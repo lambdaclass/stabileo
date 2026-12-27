@@ -116,8 +116,12 @@ export function columnTieLayout(row: ColumnRow, code: SheetCode, opts: { endZone
   } else {
     const old = aci08SetOf(code), table = ONE_SPACING[fam], one = old ? { ...table, middle: old.ref(table.middle), ends: old.ref(table.ends), joint: old.ref(table.joint) } : table;
     middle(s, one.middle);
+    if (row.endHoops) {
+      const { so, clause } = row.endHoops, lo = Math.min(row.endHoops.lo, clear / 2), confined = row.checks.crossties.confined ? { confined: true as const } : {};
+      zones.push({ kind: 'end', from: 0, to: lo, spacing: so, clause, ...confined }, { kind: 'end', from: clear - lo, to: clear, spacing: so, clause, ...confined });
+    }
     if (opts.endZones) projectEnds(one.ends);
-    else notes.push(one.note);
+    else if (!row.endHoops) notes.push(one.note);
     if (row.lap) {
       lap = { from: 0, to: Math.min(row.lap.length, clear), fits: row.lap.length <= clear + 1e-6 };
       zones.push({ kind: 'lap', from: lap.from, to: lap.to, spacing: s, clause: fam === 'aci' ? (row.lap.tension ? '§25.5.2' : '§25.5.5.1') : fam === 'is456' ? '26.2.5.1' : fam === 'nbr6118' ? '9.5.2' : old ? old.ref(row.lap.tension ? '12.15' : '12.16') : '9.3' });

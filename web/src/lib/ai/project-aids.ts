@@ -43,7 +43,7 @@ function roofLiveOf(adapterId: string | null | undefined): ProjectAids['roofLive
 }
 
 const STEEL_GRADE: Record<SteelSheetCode, string> = {
-  'cirsoc301-2018': 'iram-f24', 'aisc360-22': 'astm-a36', 'nsr10-f2': 'astm-a36', 'en1993-1-1': 'en-s275', 'is800-2007': 'is-e250', 'nbr8800-2008': 'nbr-mr250', 'e090-2006': 'astm-a36', 'nch427-2016': 'astm-a36',
+  'cirsoc301-2018': 'iram-f24', 'aisc360-22': 'astm-a36', 'nsr10-f2': 'astm-a36', 'en1993-1-1': 'en-s275', 'is800-2007': 'is-e250', 'nbr8800-2008': 'nbr-mr250', 'e090-2006': 'astm-a36', 'nch427-2016': 'astm-a36', 'ntc-acero-2023': 'astm-a36',
 };
 
 const BRIDGE: Partial<Record<LoadFamilyChoice, BridgeCode>> = { cirsoc: 'cirsoc801', eurocode: 'eurocode', uk: 'eurocode', turkey: 'eurocode' };

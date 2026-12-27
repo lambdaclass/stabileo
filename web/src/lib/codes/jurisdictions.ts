@@ -46,7 +46,7 @@ export const JURISDICTIONS: readonly Jurisdiction[] = [
   { id: 'CL', loadFamily: 'chile', lineage: ['NCH433', 'NCH432', 'DS60', 'NCH427'], options: ['nch3171-basis', 'nch1537-loads', 'nch432-wind', 'nch431-snow', 'nch433-seismic', 'ds60-2011', 'nch427-2016'] },
   {
     id: 'MX', loadFamily: 'mexico', lineage: ['NTC'],
-    options: ['ntc23-basis', 'ntc23-loads', 'ntc23-wind', 'ntc23-hail', 'ntc23-seismic'],
+    options: ['ntc-concreto-2023', 'ntc23-basis', 'ntc23-loads', 'ntc23-wind', 'ntc23-hail', 'ntc23-seismic', 'ntc-acero-2023'],
   },
   {
     id: 'EC', loadFamily: 'ecuador', lineage: ['NEC'],

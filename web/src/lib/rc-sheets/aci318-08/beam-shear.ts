@@ -1,7 +1,7 @@
 import { barArea } from '../bars';
 import type { BeamContext } from '../beam-row';
 import type { Stirrups, TorsionMode } from '../types';
-import { fytOf, rootFc, type Aci08Mat } from './basis';
+import { fytOf, reducedOf, rootFc, type Aci08Mat } from './basis';
 
 const KN = 1000;
 
@@ -12,13 +12,23 @@ export interface ShearState {
   /** cm²/m over all legs. */
   avReq: number; avMin: number;
   sMax: number;
+  /** Vs past 0.33·√f'c·bw·d, where the spacing halves. */
+  close: boolean;
   /** φ·(Vc + Vs,max), kN. */
   ceiling: number;
 }
 
-/** 11.2.1.1, 11.2.1.2 in compression and 11.2.2.3 in tension, kN; `pu` + in compression. */
-export function vcOf(t: Aci08Mat, bw: number, d: number, pu = 0, ag = bw * d): number {
+/** NTC 5.5.3.1.1 with the least stirrups and, where `rho` says there are none, 5.5.3.2.1 with the size effect, MPa; between 0.08 and 0.42·√f'c, the lower one lost under tension. */
+function ntcShearStress(t: Aci08Mat, d: number, stress: number, rho?: number): number {
+  const root = rootFc(t.fc), size = Math.min(1, Math.sqrt(2 / (1 + 0.004 * d * 1000)));
+  const v = (rho === undefined ? 0.17 : 0.66 * size * Math.cbrt(Math.max(0, rho))) * root + Math.min(stress / 6, 0.05 * t.fc);
+  return Math.min(0.42 * root, Math.max(stress < 0 ? 0 : 0.08 * root, v));
+}
+
+/** 11.2.1.1, 11.2.1.2 in compression and 11.2.2.3 in tension, kN; `pu` + in compression, `rho` the tension steel of a web without the least stirrups. */
+export function vcOf(t: Aci08Mat, bw: number, d: number, pu = 0, ag = bw * d, rho?: number): number {
   const stress = pu / ag / KN;
+  if (t.set.ntc) return ntcShearStress(t, d, stress, rho) * reducedOf(t, bw) * d * KN;
   const k = stress >= 0 ? 1 + stress / 14 : Math.max(0, 1 + 0.29 * stress);
   return 0.17 * k * rootFc(t.fc) * bw * d * KN;
 }
@@ -27,12 +37,12 @@ export function vcOf(t: Aci08Mat, bw: number, d: number, pu = 0, ag = bw * d): n
 export const avMinOf = (t: Aci08Mat, bw: number): number => Math.max(0.062 * Math.sqrt(t.fc), 0.35) * bw / fytOf(t) * 1e4;
 
 export function shearState(t: Aci08Mat, b: number, d: number, vu: number, pu: number, ag = b * d): ShearState {
-  const vc = vcOf(t, b, d, pu, ag), root = rootFc(t.fc) * b * d * KN;
+  const vc = vcOf(t, b, d, pu, ag), root = rootFc(t.fc) * reducedOf(t, b) * d * KN;
   const vs = Math.max(0, vu / t.set.phiShear - vc);
   const close = vs > 0.33 * root;
   return {
     d, vu, nu: pu, vc, vsMax: 0.66 * root,
-    avReq: vs / (fytOf(t) * KN * d) * 1e4, avMin: avMinOf(t, b),
+    avReq: vs / (fytOf(t) * KN * d) * 1e4, avMin: avMinOf(t, b), close,
     sMax: close ? Math.min(d / 4, 0.3) : Math.min(d / 2, 0.6),
     ceiling: t.set.phiShear * (vc + 0.66 * root),
   };
@@ -55,8 +65,8 @@ export interface TorsionState {
   sMax: number; sectionOk: boolean;
 }
 
-export function torsionState(t: Aci08Mat, c: Pick<BeamContext, 'cover' | 'stirrupDia'>, b: number, h: number, sh: ShearState, tq: number, mode: TorsionMode, sd = c.stirrupDia): TorsionState {
-  const tu = Math.abs(tq), acp = b * h, pcp = 2 * (b + h), root = rootFc(t.fc);
+export function torsionState(t: Aci08Mat, c: Pick<BeamContext, 'cover' | 'stirrupDia'>, width: number, h: number, sh: ShearState, tq: number, mode: TorsionMode, sd = c.stirrupDia): TorsionState {
+  const b = reducedOf(t, width), tu = Math.abs(tq), acp = b * h, pcp = 2 * (b + h), root = rootFc(t.fc);
   const axial = Math.sqrt(Math.max(0, 1 + sh.nu / (0.33 * acp * root * KN)));
   const threshold = t.set.phiShear * 0.083 * root * acp * acp / pcp * axial * KN, cracking = t.set.phiShear * 0.33 * root * acp * acp / pcp * axial * KN;
   const design = tu > threshold + 1e-9;

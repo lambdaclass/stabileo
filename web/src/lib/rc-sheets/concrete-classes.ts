@@ -21,6 +21,7 @@ const CLASSES: Record<SheetCode, ConcreteClass[]> = {
   'nbr6118-2023': [20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90].map((fc) => ({ fc, name: `C${fc}` })),
   'nsr10-c-2010': [21, 24, 28, 35, 42, 49, 56].map((fc) => ({ fc, name: `f'c ${fc} MPa` })),
   'ds60-2011': [20, 25, 30, 35, 40, 45, 50, 55, 60].map((fc) => ({ fc, name: `G${fc}` })),
+  'ntc-concreto-2023': [250, 300, 350, 400, 450, 500, 600, 700].map((kg) => ({ fc: kg / 10, name: `f'c ${kg} kg/cm²` })),
   'e060-2009': [175, 210, 245, 280, 350, 420].map((kg) => ({ fc: kg / 10, name: `f'c ${kg} kg/cm²` })),
 };
 

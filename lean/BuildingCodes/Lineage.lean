@@ -188,6 +188,8 @@ def edges : List (Code × Code × Rel) := [
   (.ACI, .NSRC, .draws),
   (.ACI, .DS60, .draws),
   (.ACI, .E060, .draws),
+  (.ACI, .NTC, .draws),
+  (.AISC, .NTC, .draws),
   (.ACI, .BCPC, .draws),
   (.AISC, .C301, .derives),
   (.AISC, .NSRF, .draws),
@@ -293,9 +295,9 @@ def rank : Code → Nat
   | .NEC => 2
   | .NSE => 2
   | .REP => 2
-  | .CSCR => 1
-  | .NTC => 0
-  | .RNC => 1
+  | .CSCR => 2
+  | .NTC => 1
+  | .RNC => 2
   | .PRBC => 2
   | .CHOC => 1
   | .CDCRD => 2
@@ -393,12 +395,14 @@ def adapters : List (String × Code) := [
   ("nsr10-c-2010", .NSRC),
   ("ds60-2011", .DS60),
   ("e060-2009", .E060),
+  ("ntc-concreto-2023", .NTC),
   ("cirsoc301-2018", .C301),
   ("nsr10-f2", .NSRF),
   ("is800-2007", .IS),
   ("nbr8800-2008", .NBR),
   ("e090-2006", .E090),
   ("nch427-2016", .NCH427),
+  ("ntc-acero-2023", .NTC),
   ("asce7-22", .ASCE7),
   ("cirsoc-101-2025", .C101),
   ("en-1990-1991", .EN),

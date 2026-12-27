@@ -8,7 +8,7 @@ import { stripAtAxial as is456AtAxial, stripCapacity as is456Strip } from './is4
 import { fywdOf, nbrMat, swMinOf, vc0Of, vrd2Of } from './nbr6118/basis';
 import { stripAtAxial as nbrAtAxial, stripCapacity as nbrStrip } from './nbr6118/section';
 import { minArea as nbrMinArea } from './nbr6118/beam-flexure';
-import { DS60_SET, E060_SET, NSR10_SET, EPS_MIN, aci08Mat, fytOf, rootFc, type Aci08Set } from './aci318-08/basis';
+import { DS60_SET, E060_SET, NSR10_SET, NTC23_SET, aci08Mat, fytOf, reducedOf, rootFc, type Aci08Set } from './aci318-08/basis';
 import { minArea as aci08MinArea } from './aci318-08/beam-flexure';
 import { avMinOf, vcOf } from './aci318-08/beam-shear';
 import { stripAtAxial as aci08AtAxial } from './aci318-08/section';
@@ -270,32 +270,32 @@ const NBR6118: RibCodeRules = {
  * least stirrups (11.4.6.1), the topping's steel by 7.12, the depth by Tables 9.5(a) and 9.5(c).
  */
 const aci08Of = (set: Aci08Set): RibCodeRules => {
-  const vc = (bw: number, d: number, m: Mat) => 1.1 * vcOf(aci08Mat(m, set), bw, d);
+  const vc = (bw: number, d: number, as: number, m: Mat) => 1.1 * vcOf(aci08Mat(m, set), bw, d, 0, bw * d, as / (bw * d));
   return {
     flexure: (as, s, d, sagging, m) => {
       if (!(as > 0)) return { phiMn: 0, ductile: true };
-      const st = aci08AtAxial({ b: s.bw, h: s.h, ...(sagging ? { flange: { bf: s.bf, hf: s.hf } } : {}), layers: [{ depth: d, area: as }] }, aci08Mat(m, set), 0);
-      return { phiMn: Math.max(0, st?.phiMn ?? 0), ductile: !!st && st.epsT >= EPS_MIN - 1e-9 };
+      const t = aci08Mat(m, set), st = aci08AtAxial({ b: s.bw, h: s.h, ...(sagging ? { flange: { bf: s.bf, hf: s.hf } } : {}), layers: [{ depth: sagging ? d : reducedOf(t, d), area: as }] }, t, 0);
+      return { phiMn: Math.max(0, st?.phiMn ?? 0), ductile: !!st && st.epsT >= t.epsMin - 1e-9 };
     },
     asMin: (bw, d, m, face) => {
       const s = face?.shape;
       return aci08MinArea(aci08Mat(m, set), { b: bw, h: s?.h ?? d, ...(s && s.bf > bw ? { flange: { bf: s.bf, hf: s.hf } } : {}) }, d, face?.sagging === false ? 'neg' : 'pos') * 1e-4;
     },
-    vc: (bw, d, _as, m) => set.phiShear * vc(bw, d, m),
-    stirrups: (vu, bw, d, _as, m) => {
-      const t = aci08Mat(m, set), vs = vu / set.phiShear - vc(bw, d, m);
+    vc: (bw, d, as, m) => set.phiShear * vc(bw, d, as, m),
+    stirrups: (vu, bw, d, as, m) => {
+      const t = aci08Mat(m, set), vs = vu / set.phiShear - vc(bw, d, as, m);
       if (vs <= 0) return 0;
-      if (vs > 0.66 * rootFc(m.fc) * bw * d * KN) return null;
+      if (vs > 0.66 * rootFc(m.fc) * reducedOf(t, bw) * d * KN) return null;
       return Math.max(avMinOf(t, bw) * 1e-4, vs / (fytOf(m) * KN * d));
     },
     stirrupSpacing: (d) => Math.min(d / 2, 0.6),
     limits: ({ bw, h, hf, spacing, clear, waffle }) => {
-      const top = Math.max(clear / 12, 0.05), most = set.joist.limits({ bw, h, spacing, clear, waffle }), apart = most.centres ? spacing : clear;
+      const part = set.joist.topping ?? 12, top = Math.max(clear / part, 0.05), most = set.joist.limits({ bw, h, spacing, clear, waffle }), apart = most.centres ? spacing : clear;
       return [
         { label: 'rcSheets.v.ribWidth', ok: bw >= 0.1 - 1e-9, clause: set.ref('8.13.2'), demand: `bw = ${cm(bw)}`, capacity: '≥ 10 cm' },
         { label: 'rcSheets.v.ribDepth', ok: h <= most.depth + 1e-9, clause: set.ref('8.13.2'), demand: `h = ${cm(h)}`, capacity: `≤ ${cm(most.depth)}` },
         { label: most.centres ? 'rcSheets.v.ribSpacing' : 'rcSheets.v.ribClear', ok: apart <= most.spacing + 1e-9, clause: set.ref(set.joist.clause), demand: cm(apart), capacity: `≤ ${most.spacingText} = ${cm(most.spacing)}` },
-        { label: 'rcSheets.v.ribTopping', ok: hf >= top - 1e-9, clause: set.ref('8.13.6.1'), demand: `hf = ${cm(hf)}`, capacity: `≥ máx(ℓc/12; 5 cm) = ${cm(top)}` },
+        { label: 'rcSheets.v.ribTopping', ok: hf >= top - 1e-9, clause: set.ref('8.13.6.1'), demand: `hf = ${cm(hf)}`, capacity: `≥ máx(ℓc/${part}; 5 cm) = ${cm(top)}` },
       ];
     },
     depth: (o) => {
@@ -307,7 +307,7 @@ const aci08Of = (set: Aci08Set): RibCodeRules => {
   };
 };
 
-const RULES: Record<SheetCode, RibCodeRules> = { 'cirsoc201-2025': ACI, 'aci318-19': ACI, 'en1992-1-1': ec2Of(EC2_SET), 'bs-en1992-1-1': ec2Of(UK_SET), 'ts500-2000': TS500, 'is456-2000': IS456, 'nbr6118-2023': NBR6118, 'nsr10-c-2010': aci08Of(NSR10_SET), 'ds60-2011': aci08Of(DS60_SET), 'e060-2009': aci08Of(E060_SET) };
+const RULES: Record<SheetCode, RibCodeRules> = { 'cirsoc201-2025': ACI, 'aci318-19': ACI, 'en1992-1-1': ec2Of(EC2_SET), 'bs-en1992-1-1': ec2Of(UK_SET), 'ts500-2000': TS500, 'is456-2000': IS456, 'nbr6118-2023': NBR6118, 'nsr10-c-2010': aci08Of(NSR10_SET), 'ds60-2011': aci08Of(DS60_SET), 'e060-2009': aci08Of(E060_SET), 'ntc-concreto-2023': aci08Of(NTC23_SET) };
 
 export const ribRules = (code: SheetCode): RibCodeRules => RULES[code];
 

@@ -23,15 +23,15 @@ export const meshLabel = (m: MeshBars): string => `Ø${m.dia} c/${cm(m.spacing)}
 
 export const meshArea = (m: MeshBars): number => (m.spacing > 0 ? barArea(m.dia) / m.spacing : 0);
 
-let beamAggregate = DEFAULT_AGGREGATE_MM;
+let beamAggregate = DEFAULT_AGGREGATE_MM, aggregateShare = 4 / 3;
 
-/** The project's largest aggregate the beams' clear spacing reads, mm (`maxAggregateMm`): set by the sheets as they read the design data, the default until then. */
-export const setBeamAggregate = (mm: number): void => { beamAggregate = mm; };
+/** The project's largest aggregate the beams' clear spacing reads, mm (`maxAggregateMm`): set by the sheets as they read the design data, the default until then; `share`, the part of it the clear spacing keeps. */
+export function setBeamAggregate(mm: number, share = 4 / 3): void { beamAggregate = mm; aggregateShare = share; }
 
 export const beamAggregateMm = (): number => beamAggregate;
 
 /** The least clear spacing between a beam's bars in a row, m: max(25 mm; db; 4/3·dagg), §25.2.1. */
-export const minClearSpacing = (dia: number): number => minClearSpacingInLayer('2025', { barDiameterMm: dia, maxAggregateSizeMm: beamAggregate }).minClear;
+export const minClearSpacing = (dia: number): number => Math.max(minClearSpacingInLayer('2025', { barDiameterMm: dia, maxAggregateSizeMm: beamAggregate }).minClear, aggregateShare * beamAggregate / 1000);
 
 /** How many bars of `dia` (mm) fit in one row across `inner` (m) at the code's least clear spacing. */
 const rowCapacity = (inner: number, dia: number) => {
@@ -154,7 +154,7 @@ export function proposeBeamFace(AsCm2: number, b: number, h: number, cover: numb
 }
 
 const singleLayerCapacity = (b: number, cover: number, stirrupDia: number, dia: number): number =>
-  barsPerRow(b - 2 * cover - 2 * stirrupDia / 1000, dia, minClearSpacingInLayer('2025', { barDiameterMm: dia, maxAggregateSizeMm: beamAggregate }), Infinity);
+  barsPerRow(b - 2 * cover - 2 * stirrupDia / 1000, dia, { ...minClearSpacingInLayer('2025', { barDiameterMm: dia, maxAggregateSizeMm: beamAggregate }), minClear: minClearSpacing(dia) }, Infinity);
 
 /** A face of the same area in at least `count` bars of one layer, the thickest that fit; none where no diameter does. */
 export function beamFaceWithBars(AsCm2: number, count: number, b: number, cover: number, stirrupDia: number, diameters: readonly number[]): BarGroup[] | null {

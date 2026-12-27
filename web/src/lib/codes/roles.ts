@@ -373,6 +373,11 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
     nameKey: 'regulations.name.e060Concrete', family: 'peru',
     maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false, tools: { sheets: true },
   },
+  {
+    adapterId: 'ntc-concreto-2023', role: 'concrete', edition: '2023',
+    nameKey: 'regulations.name.ntcConcreto', family: 'mexico',
+    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false, tools: { sheets: true },
+  },
   // ── steel: CIRSOC 301 now EXISTS in the surface, honestly unsupported ──
   {
     // Bindable and EXPERIMENTAL, like every steel code: the steel sheets check to it as a module in testing, and
@@ -409,6 +414,12 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
   {
     adapterId: 'nch427-2016', role: 'steel', edition: '2016',
     nameKey: 'regulations.name.nch427', family: 'chile',
+    maturity: 'UNSUPPORTED', requiresConfig: false, experimental: true, tools: { sheets: true },
+    noteKey: 'regulations.note.steelSheetsTesting',
+  },
+  {
+    adapterId: 'ntc-acero-2023', role: 'steel', edition: '2023',
+    nameKey: 'regulations.name.ntcAcero', family: 'mexico',
     maturity: 'UNSUPPORTED', requiresConfig: false, experimental: true, tools: { sheets: true },
     noteKey: 'regulations.note.steelSheetsTesting',
   },

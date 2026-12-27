@@ -72,6 +72,16 @@ test.describe('@smoke project codes by country', () => {
     });
   });
 
+  test.describe('Mexico', () => {
+    test.use({ appCountry: 'MX' });
+    test('the NTC of Mexico City for the loads, the earthquake, concrete and steel', async ({ pro: page }) => {
+      await openRegulations(page);
+      for (const [role, id] of Object.entries({ basis: 'ntc23-basis', loads: 'ntc23-loads', wind: 'ntc23-wind', snow: 'ntc23-hail', seismic: 'ntc23-seismic', concrete: 'ntc-concreto-2023', steel: 'ntc-acero-2023' })) {
+        await expect(picked(page, role), role).toHaveValue(id);
+      }
+    });
+  });
+
   test.describe('Bangladesh', () => {
     test.use({ appCountry: 'BD' });
     test('the BNBC 2020 for the loads, wind, earthquake and combinations, ACI 318 and AISC 360 for design', async ({ pro: page }) => {

@@ -2,11 +2,11 @@
  * The codes a steel verification sheet checks to: the regulation each one is and the project's
  * steel binding it stands for (`codes/roles.ts`).
  */
-export type SteelSheetCode = 'cirsoc301-2018' | 'aisc360-22' | 'en1993-1-1' | 'nsr10-f2' | 'is800-2007' | 'nbr8800-2008' | 'e090-2006' | 'nch427-2016';
+export type SteelSheetCode = 'cirsoc301-2018' | 'aisc360-22' | 'en1993-1-1' | 'nsr10-f2' | 'is800-2007' | 'nbr8800-2008' | 'e090-2006' | 'nch427-2016' | 'ntc-acero-2023';
 
 export interface SteelSheetCodeInfo {
   name: string;
-  country: 'AR' | 'US' | 'EU' | 'CO' | 'IN' | 'BR' | 'PE' | 'CL';
+  country: 'AR' | 'MX' | 'US' | 'EU' | 'CO' | 'IN' | 'BR' | 'PE' | 'CL';
   /** The adapter of the project's steel role this code is. */
   adapterId: string;
   /** The regulation id of its check rows (`CheckRow.code`). */
@@ -23,6 +23,7 @@ export const STEEL_SHEET_CODES: Record<SteelSheetCode, SteelSheetCodeInfo> = {
   'nbr8800-2008': { name: 'ABNT NBR 8800:2008', country: 'BR', adapterId: 'nbr8800-2008', regulation: 'nbr-8800', edition: '2008' },
   'e090-2006': { name: 'E.090 (2006)', country: 'PE', adapterId: 'e090-2006', regulation: 'e-090', edition: '2006' },
   'nch427-2016': { name: 'NCh 427/1:2016', country: 'CL', adapterId: 'nch427-2016', regulation: 'nch-427-1', edition: '2016' },
+  'ntc-acero-2023': { name: 'NTC-Acero CDMX 2023', country: 'MX', adapterId: 'ntc-acero-2023', regulation: 'ntc-acero', edition: '2023' },
 };
 
 export const STEEL_SHEET_CODE_LIST = Object.keys(STEEL_SHEET_CODES) as SteelSheetCode[];

@@ -107,7 +107,7 @@ export type SteelLoadHeight =
 // ---------------------------------------------------------------------------
 
 /** The specification the member checker applies (`cirsoc301_check.rs` `Spec`). Absent: CIRSOC 301-2018. */
-export type EngineSteelSpec = 'cirsoc301-2018' | 'aisc360-22' | 'e090-2006';
+export type EngineSteelSpec = 'cirsoc301-2018' | 'aisc360-22' | 'e090-2006' | 'ntc-acero-2023';
 /** The sheet's specification: NSR-10 F.2, NBR 8800:2008 and NCh 427/1 are checked through the AISC branch and read by `design/nsr10-f2.ts`, `design/nbr8800.ts` and `design/nch427.ts`. */
 export type SteelSpec = EngineSteelSpec | 'nsr10-f2' | 'nbr8800-2008' | 'nch427-2016';
 export const engineSpec = (s: SteelSpec): EngineSteelSpec => (s === 'nsr10-f2' || s === 'nbr8800-2008' || s === 'nch427-2016' ? 'aisc360-22' : s);
@@ -690,7 +690,7 @@ export function steelParamsForDemand(params: SteelDesignParams, demand: Concurre
 export function checkSteelInteraction(params: SteelDesignParams, demand: ConcurrentSectionDemand): SteelInteractionResult {
   const Pu = demand.Nu, Mux = demand.Mu, Muy = demand.Muy;
   const p = steelParamsForDemand(params, demand);
-  const r = run(p, { Nu: Pu, Muz: Mux, Muy, Vu: 0 });
+  const r = run(p, { Nu: Pu, Muz: Mux, Muy, Vu: demand.Vu });
   return concurrentInteractionOf(r, demand);
 }
 
@@ -718,7 +718,7 @@ export function interactionRatios(cases: ReadonlyArray<{ params: SteelDesignPara
     const p = steelParamsForDemand(c.params, c.demand);
     return engineMember(k + 1, p);
   });
-  const out = engineCheckMembers(members, cases.map((c, k) => ({ elementId: k + 1, Nu: c.demand.Nu, Muz: c.demand.Mu, Muy: c.demand.Muy, Vu: 0 })), { steps: false });
+  const out = engineCheckMembers(members, cases.map((c, k) => ({ elementId: k + 1, Nu: c.demand.Nu, Muz: c.demand.Mu, Muy: c.demand.Muy, Vu: c.demand.Vu })), { steps: false });
   if (!out) return null;
   const byId = new Map(out.map((r) => [r.elementId, r]));
   return cases.map((c, k) => {

@@ -5,7 +5,7 @@ import { evaluateCutoff } from '../cutoff';
 import type { Fmt } from '../format';
 import { aci08Mat, castOver300, ldOf, ldhOf, minBeamSteel, tensionLapOf, type Aci08Set } from './basis';
 import { beamStrip, minArea } from './beam-flexure';
-import { beamRowFor } from './beam';
+import { allowedBars, beamRowFor } from './beam';
 import { phiVnOf, shearState } from './beam-shear';
 import { stripCapacity } from './section';
 
@@ -27,7 +27,7 @@ export function lineCodeOf(set: Aci08Set): LineCode {
     },
     cutoff: (input) => {
       const r = evaluateCutoff({ ...input, fy: Math.min(input.fy, 420), edition: '2025' });
-      return r.legality === 'extraStirrups' && !set.cutWithStirrups ? { legality: 'illegal' } : r;
+      return (r.legality === 'extraStirrups' && !set.cutWithStirrups) || (r.legality === 'doubleArea' && set.ntc) ? { legality: 'illegal' } : r;
     },
     spanRow: beamRowFor(set),
     mandrel: (dia) => ACI_BENDS.mandrel(dia, 'longitudinal'),
@@ -54,5 +54,5 @@ export function lineCodeOf(set: Aci08Set): LineCode {
 
 export const lineFor = (set: Aci08Set) => {
   const code = lineCodeOf(set);
-  return (rows: BeamRow[], c: BeamContext, a: LineAdopted | undefined, fmt: Fmt): LineLayout => layoutLine(rows, c, a, fmt, code);
+  return (rows: BeamRow[], c: BeamContext, a: LineAdopted | undefined, fmt: Fmt): LineLayout => layoutLine(rows, allowedBars(c, set), a, fmt, code);
 };

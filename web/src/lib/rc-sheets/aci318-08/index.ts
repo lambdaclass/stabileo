@@ -2,7 +2,7 @@ import type { SheetRules } from '../codes';
 import { ACI_BENDS } from '../bars';
 import { uncoveredFootingRow } from '../footing-row';
 import { ACI_SLAB_PLAN } from '../slab-plan';
-import { DS60_SET, E060_SET, NSR10_SET, type Aci08Set } from './basis';
+import { DS60_SET, E060_SET, NSR10_SET, NTC23_SET, type Aci08Set } from './basis';
 import { beamRowFor } from './beam';
 import { columnRowForSet } from './column';
 import { lineCodeOf, lineFor } from './line';
@@ -24,3 +24,4 @@ const rulesOf = (set: Aci08Set): SheetRules => ({
 export const nsr10Rules = rulesOf(NSR10_SET);
 export const ds60Rules = rulesOf(DS60_SET);
 export const e060Rules = rulesOf(E060_SET);
+export const ntc23Rules = rulesOf(NTC23_SET);

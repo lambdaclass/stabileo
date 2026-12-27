@@ -1,14 +1,14 @@
 import { roundDown } from '../bars';
 import { CRITERION } from '../criteria';
 import { growColumn, layoutDias, pickPractical } from '../column-layout';
-import { barCount, columnLabel, columnShearSummary, governingColumnTuple, innerCrossties, patternInner, stackPattern, tieLabel, unverifiedColumn, type ColumnContext, type ColumnDemand, type ColumnRow, type StackPlace } from '../column-row';
+import { barCount, columnLabel, columnShearSummary, confinedTies, governingColumnTuple, innerCrossties, patternInner, stackPattern, tieLabel, unverifiedColumn, type ColumnContext, type ColumnDemand, type ColumnRow, type StackPlace } from '../column-row';
 import { stackStep, stepCheck, stockLapBasis } from '../column-stack';
 import { aciDeltaS, storeySways, swayFactor, swayMagnified } from '../column-sway';
 import type { Fmt } from '../format';
 import { COLUMN_BAR_RANGE, allowedTie, check, isGenerous, listIn, missingForceCheck, nextTie, tieDiametersOf, tieFloorOf, tieSpacingWithin, type CheckLine, type ColumnAdopted, type ComboTable, type Step, type StepGroup } from '../types';
-import { aci08Mat, compressionLapOf, ldOf, tensionLapOf, type Aci08Mat, type Aci08Set } from './basis';
+import { aci08Mat, compressionLapOf, ldOf, materialLimit, tensionLapOf, type Aci08Mat, type Aci08Set } from './basis';
 import {
-  anyTension, areaOf, axis, clearOk, crosstiesOf, evenLayout, governing, secondOrder, sectionOf, shearRatios, tieMaxOf, tuplesOf, utilOf,
+  anyTension, areaOf, axis, biaxialShear, clearOk as clearWith, crosstiesOf, eccentric, evenLayout, governing, leastTies, secondOrder, sectionOf, shearRatios, tieMaxOf, tuplesOf, utilOf,
   type AxisResult, type CaseResult, type Tuple,
 } from './column-design';
 import { materialSteps } from './steps';
@@ -17,7 +17,10 @@ const RHO_MIN = 0.01, SWAY_LIMIT = 22, PITCH = 0.3;
 
 const tieOf = (c: ColumnContext, set: Aci08Set, dia: number): number => allowedTie(c, set.tieDia(dia)) ?? tieDiametersOf(c).at(-1)!;
 
-const verifiesShear = (d: ColumnDemand, c: ColumnContext, t: Aci08Mat, a: ColumnAdopted) => shearRatios(d, c, t, a, crosstiesOf(d, a, c)).every((x) => x.x <= 1 + 1e-6 && x.y <= 1 + 1e-6);
+function verifiesShear(d: ColumnDemand, c: ColumnContext, t: Aci08Mat, a: ColumnAdopted): boolean {
+  const ct = crosstiesOf(d, a, c), one = 1 + 1e-6;
+  return shearRatios(d, c, t, a, ct).every((x) => x.x <= one && x.y <= one && (!t.set.ntc || biaxialShear(x) <= one)) && (!t.set.ntc || leastTies(d, t, a, ct) <= one);
+}
 
 function withTies(c: ColumnContext, t: Aci08Mat, a: ColumnAdopted, dia: number, minDim: number): ColumnAdopted {
   const tieDia = tieOf(c, t.set, dia);
@@ -37,7 +40,11 @@ function shearFix(d: ColumnDemand, c: ColumnContext, t: Aci08Mat, a0: ColumnAdop
   return { a, it };
 }
 
+/** 7.6.3, and 14.2.3 of the NTC with 1.5 times the aggregate. */
+const clearFor = (set: Aci08Set) => (d: ColumnDemand, c: ColumnContext, a: ColumnAdopted): boolean => clearWith(d, c, a, set.ntc ? 1.5 : 4 / 3);
+
 function propose(d: ColumnDemand, c: ColumnContext, t: Aci08Mat, ast: number, most: number, dias: readonly number[], demands: Tuple[], pattern?: StackPlace['pattern']): { layout: ColumnAdopted; iterations: number; exhausted?: true } {
+  const clearOk = clearFor(t.set);
   const minDim = Math.min(d.b, d.h);
   const strong = (a: ColumnAdopted) => !demands.length || utilOf(sectionOf(d, a, c), t, demands) <= 1 + 1e-6;
   const fits = (a: ColumnAdopted) => areaOf(a) >= ast - 1e-6 && areaOf(a) <= most + 1e-6 && clearOk(d, c, a) && strong(a);
@@ -89,19 +96,19 @@ function steelFor(d: ColumnDemand, c: ColumnContext, t: Aci08Mat, dias: readonly
 
 export const columnRowForSet = (set: Aci08Set) => (d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted | undefined, fmt: Fmt, stack: StackPlace = {}): ColumnRow => {
   if (adopted?.eurocodeBends) adopted = { ...adopted, eurocodeBends: undefined };
-  const { ref } = set, missing = missingForceCheck(d.missing, d.cases.length);
+  const { ref, ntc } = set, clearOk = clearFor(set), missing = missingForceCheck(d.missing, d.cases.length);
   if (missing) return unverifiedColumn(d, c, adopted, missing, !!adopted && clearOk(d, c, adopted), 'rcSheets.v.colSpacing');
   const t = aci08Mat(c.mat, set), Ag = d.b * d.h, minDim = Math.min(d.b, d.h);
   const sways = storeySways(d, set.swayIndex), k = swayFactor(d, 1);
   const klrSway = { x: k * d.lu / (0.3 * d.h), y: k * d.lu / (0.3 * d.b) };
-  const swayAxes = { x: sways && klrSway.x > SWAY_LIMIT, y: sways && klrSway.y > SWAY_LIMIT };
+  const swayFrom = ntc ? 0 : SWAY_LIMIT, swayAxes = { x: sways && klrSway.x > swayFrom, y: sways && klrSway.y > swayFrom };
   const deltaS = (combo: string) => (swayAxes.x || swayAxes.y ? aciDeltaS(d, combo).deltaS : 1);
   const unstable = d.cases.find((cs) => !Number.isFinite(deltaS(cs.combo)));
   if (unstable) return unverifiedColumn(d, c, adopted, check('rcSheets.v.swayStable', false, { clause: ref('10.10.7.4'), demand: `${unstable.combo} · ΣPu`, capacity: '< 0.75·ΣPc' }));
   const results: CaseResult[] = d.cases.map((cs) => {
     const magnified = swayMagnified(cs, deltaS(cs.combo), swayAxes);
     const x = axis(d, t, magnified, 'x'), y = axis(d, t, magnified, 'y');
-    return { c: cs, magnified, x, y, tuples: tuplesOf(magnified, x, y), ratio: 0 };
+    return { c: cs, magnified, x, y, tuples: eccentric(tuplesOf(magnified, x, y), d, t), ratio: 0 };
   });
   const deltaMax = Math.max(1, ...d.cases.map((cs) => deltaS(cs.combo))), second = set.secondOrder.of === 'sway' ? deltaMax : Math.max(1, ...results.map((r) => secondOrder(r)));
   const klrMost = Math.max(...(['x', 'y'] as const).map((s) => (sways ? klrSway[s] : d.lu / (0.3 * (s === 'x' ? d.h : d.b)))));
@@ -111,7 +118,10 @@ export const columnRowForSet = (set: Aci08Set) => (d: ColumnDemand, c: ColumnCon
   const lo = RHO_MIN * Ag * 1e4, cap = set.rhoMax * Ag * 1e4, most = Math.min(0.04, set.rhoMax) * Ag * 1e4;
   const { ast, impossible } = steelFor(d, c, t, dias, demands, lo, most);
   const first = propose(d, c, t, ast, most, dias, demands, stack.pattern);
-  const proposed = first.layout, a = adopted ?? proposed, sec = sectionOf(d, a, c);
+  /** NTC 6.4.4.4.2.6 f: the hoops of the ends hold every bar past 0.3·Ag·f'c or 70 MPa. */
+  const everyBar = !!ntc && (t.fc > 70 || d.cases.some((cs) => cs.pu > 0.3 * Ag * t.fc * 1000));
+  const dressed = (x: ColumnAdopted): ColumnAdopted => (ntc ? { ...x, confined: everyBar && x.nx + x.ny > 0 ? { x: x.nx, y: x.ny } : undefined } : x);
+  const proposed = dressed(first.layout), a = adopted ? dressed(adopted) : proposed, sec = sectionOf(d, a, c);
   const evaluated = results.map((r) => governingColumnTuple(r.tuples, (q) => utilOf(sec, t, [q])));
   results.forEach((r, i) => { r.ratio = evaluated[i]!.ratio; });
   const ratio = Math.max(0, ...results.map((r) => r.ratio)), gov = results.reduce<CaseResult | undefined>((w, r) => (!w || r.ratio > w.ratio ? r : w), undefined);
@@ -129,21 +139,30 @@ export const columnRowForSet = (set: Aci08Set) => (d: ColumnDemand, c: ColumnCon
   const step = stackStep(stack.offset, stack.pattern, stackPattern(a)), stepLine = stepCheck(step, fmt, CRITERION);
   const spliceLabel = tension ? 'rcSheets.v.colSpliceT' : 'rcSheets.v.colSpliceC', spliceClause = ref(tension ? '12.15, 12.17' : '12.16, 12.17');
 
+  const ends = ntc?.ends({ b: d.b, h: d.h, clear: d.lu, thinnest, fy: t.fy, ground: !!stack.onFooting || !stack.fromBelow });
+  const hx = ends ? confinedTies(d, a, c).hx : 0, hxMost = everyBar ? 0.3 : 0.5, sides = [d.b, d.h].sort((p, q) => p - q) as [number, number];
+  const both = ntc ? Math.max(0, ...sh.map(biaxialShear)) : 0, tiesLeast = ntc ? leastTies(d, t, a, ct) : 0;
+
   const verifications: CheckLine[] = [
+    ...materialLimit(t, fmt),
+    ...(ntc ? [check('rcSheets.aci08.v.size', sides[0] >= ntc.column.sideMin - 1e-9 && sides[1] / sides[0] <= ntc.column.aspect + 1e-9, { clause: '6.4.2.1.1', demand: `${fmt(sides[0] * 100, 0)} cm; ${fmt(sides[1] / sides[0], 1)}`, capacity: `≥ ${fmt(ntc.column.sideMin * 100, 0)} cm; ≤ ${ntc.column.aspect}` })] : []),
     check('rcSheets.v.biaxial', ratio <= 1 + 1e-6, { clause: ref('10.2, 10.3.6'), demand: gov?.c.combo ?? '', capacity: '', ratio }),
-    ...(second > 1 + 1e-6 ? [check(set.secondOrder.of === 'sway' ? 'rcSheets.aci08.v.swayLimit' : 'rcSheets.v.secondOrderLimit', second <= set.secondOrder.most + 1e-6, { clause: ref(set.secondOrder.clause), demand: `${set.secondOrder.of === 'sway' ? 'δs' : 'M₂/M₁'} = ${fmt(second, 2)}`, capacity: `≤ ${fmt(set.secondOrder.most, 1)}`, ratio: second / set.secondOrder.most })] : []),
-    ...(set.slendernessMax ? [check('rcSheets.aci08.v.slenderness', klrMost <= set.slendernessMax + 1e-9, { clause: '10.11.5', demand: `k·ℓu/r = ${fmt(klrMost, 1)}`, capacity: `≤ ${set.slendernessMax}`, ratio: klrMost / set.slendernessMax })] : []),
+    ...(second > 1 + 1e-6 && Number.isFinite(set.secondOrder.most) ? [check(set.secondOrder.of === 'sway' ? 'rcSheets.aci08.v.swayLimit' : 'rcSheets.v.secondOrderLimit', second <= set.secondOrder.most + 1e-6, { clause: ref(set.secondOrder.clause), demand: `${set.secondOrder.of === 'sway' ? 'δs' : 'M₂/M₁'} = ${fmt(second, 2)}`, capacity: `≤ ${fmt(set.secondOrder.most, 1)}`, ratio: second / set.secondOrder.most })] : []),
+    ...(set.slendernessMax ? [check('rcSheets.aci08.v.slenderness', klrMost <= set.slendernessMax + 1e-9, { clause: set.slendernessClause ?? '10.11.5', demand: `k·ℓu/r = ${fmt(klrMost, 1)}`, capacity: `≤ ${set.slendernessMax}`, ratio: klrMost / set.slendernessMax })] : []),
     check('rcSheets.v.rhoMin', area >= lo - 1e-6, { clause: ref('10.9.1'), demand: `${fmt(lo)} cm²`, capacity: `${fmt(area)} cm²`, ratio: area > 0 ? lo / area : Infinity }),
     check('rcSheets.v.rhoMax', area <= cap + 1e-6, { clause: ref('10.9.1'), demand: `${fmt(area / (Ag * 1e4) * 100)} %`, capacity: `≤ ${fmt(set.rhoMax * 100, 0)} %` }),
     ...(stack.fromBelow && set.rhoMax > 0.04 ? [check('rcSheets.aci08.v.rhoSplice', 2 * area <= cap + 1e-6, { clause: ref('10.9.1'), demand: `2 × ${fmt(area / (Ag * 1e4) * 100)} %`, capacity: `≤ ${fmt(set.rhoMax * 100, 0)} %` })] : []),
-    check('rcSheets.v.colSpacing', spacingOk, { clause: ref('7.6.3'), capacity: '≥ max(1.5·db; 40 mm)' }),
+    check('rcSheets.v.colSpacing', spacingOk, { clause: ref('7.6.3'), capacity: ntc ? '≥ max(1.5·db; 40 mm; 1.5·dagg)' : '≥ max(1.5·db; 40 mm)' }),
     ...(!adopted && first.exhausted ? [check('rcSheets.v.colNoLayout', false, { clause: ref('10.9.1'), demand: `${fmt(Math.max(ast, lo))} cm²`, capacity: `≤ ${fmt(area)} cm²` })] : []),
     columnShearSummary(d.cases, sh, 'x', fmt, ref('11.2, 11.4')),
     columnShearSummary(d.cases, sh, 'y', fmt, ref('11.2, 11.4')),
+    ...(both > 0 ? [check('rcSheets.aci08.v.shearBoth', both <= 1 + 1e-6, { clause: '5.5.3.9', demand: `Vux/φVnx + Vuy/φVny = ${fmt(both * 1.5, 2)}`, capacity: '≤ 1.5', ratio: both })] : []),
+    ...(ntc ? [check('rcSheets.aci08.v.leastTies', tiesLeast <= 1 + 1e-6, { clause: '6.4.3.2.1', demand: "Av/s ≥ max(0.062·√f'c; 0.35)·bw/fyt", capacity: tieLabel(a), ratio: tiesLeast })] : []),
     check('rcSheets.v.tieDia', tieDiaOk, { clause: ref('7.10.5.1'), demand: `Ø${a.tieDia}`, capacity: `≥ Ø${tieLeast} (${set.tieText})` }),
     ...(!tieDiaOk && allowedTie(c, tieLeast) === null ? [check('rcSheets.v.tieList', false, { clause: ref('7.10.5.1'), demand: `≥ Ø${tieLeast}`, capacity: tieDiametersOf(c).map((x) => `Ø${x}`).join(' ') })] : []),
     check('rcSheets.v.tieSpacing', tiesSpaced, { clause: ref('7.10.5.2'), demand: `${fmt(a.tieSpacing * 100, 1)} cm`, capacity: `${fmt(tieFloorOf(c) * 100, 1)} ≤ s ≤ ${fmt(tieMax * 100, 1)} cm` }),
     check('rcSheets.v.crossties', true, { clause: ref('7.10.5.3'), demand: '≤ 150 mm', capacity: ctText }),
+    ...(ends ? [check('rcSheets.aci08.v.endHoops', hx <= hxMost + 1e-6, { clause: '6.4.4.4.2.4, 6.4.4.4.2.6', demand: `Lo = ${fmt(ends.lo * 100, 0)} cm; so = ${fmt(Math.min(ends.so, a.tieSpacing) * 100, 1)} cm; hx = ${fmt(hx * 100, 0)} cm`, capacity: `hx ≤ ${fmt(hxMost * 100, 0)} cm` })] : []),
     ...(stack.fromBelow ? [check(spliceLabel, true, { clause: spliceClause, capacity: `${fmt(splice * 100, 0)} cm (Ø${mixed ? `${stack.belowDia}/` : ''}${longest})` })] : []),
     ...(stepLine ? [stepLine] : []),
   ];
@@ -160,7 +179,7 @@ export const columnRowForSet = (set: Aci08Set) => (d: ColumnDemand, c: ColumnCon
   const swayStep: Step = !d.sway ? { label: 'rcSheets.s.nonSway', value: '' }
     : !sways ? { label: 'rcSheets.s.storeyBraced', formula: `Q = ΣPu·Δo/(Vus·ℓc) ≤ ${fmt(set.swayIndex)} (${ref('10.10.5.2')})`, value: `Q = ${fmt(d.sway.Q, 3)}`, ok: true }
     : d.sway.secondOrder ? { label: 'rcSheets.s.storeySecondOrder', formula: `Q > ${fmt(set.swayIndex)} (${ref('10.10.5.2')}); P-Delta (${ref('10.10.4')})`, value: `Q = ${fmt(d.sway.Q, 3)}` }
-    : { label: 'rcSheets.s.storeySway', formula: `Q = ${fmt(d.sway.Q, 3)} > ${fmt(set.swayIndex)}; k = ${fmt(k, 2)}; k·ℓu/r = ${fmt(klrSway.x, 1)} · ${fmt(klrSway.y, 1)} > 22 → M = Mns + δs·Ms (${ref('10.10.7')})`, value: `δs = ${fmt(deltaMax, 3)}`, ok: true };
+    : { label: 'rcSheets.s.storeySway', formula: `Q = ${fmt(d.sway.Q, 3)} > ${fmt(set.swayIndex)}; k = ${fmt(k, 2)}; k·ℓu/r = ${fmt(klrSway.x, 1)} · ${fmt(klrSway.y, 1)} > ${swayFrom} → M = Mns + δs·Ms (${ref('10.10.7')})`, value: `δs = ${fmt(deltaMax, 3)}`, ok: true };
 
   const steps: StepGroup[] = [
     {
@@ -176,12 +195,12 @@ export const columnRowForSet = (set: Aci08Set) => (d: ColumnDemand, c: ColumnCon
     {
       title: 'rcSheets.g.interaction',
       steps: [
-        { label: 'rcSheets.aci08.s.axialCap', formula: `φPn,max = ${set.axialCap}·${fmt(set.phiTies)}·(0.85·f'c·(Ag − Ast) + fy·Ast) (${ref('10.3.6.2')})`, value: '' },
+        ntc ? { label: 'rcSheets.aci08.s.leastEccentricity', formula: `e ≥ max(0.05·h; 20 mm) (${ref('10.3.6.2')})`, value: `${fmt(ntc.eccentricity(d.h) * 1000, 0)} · ${fmt(ntc.eccentricity(d.b) * 1000, 0)} mm` } : { label: 'rcSheets.aci08.s.axialCap', formula: `φPn,max = ${set.axialCap}·${fmt(set.phiTies)}·(0.85·f'c·(Ag − Ast) + fy·Ast) (${ref('10.3.6.2')})`, value: '' },
         { label: 'rcSheets.s.tuples', formula: gov?.x.slender || gov?.y.slender ? '(Pu, Mc,x, Mc,y)' : '(Pu, Mux, Muy) i · j', value: String(all.length) },
         { label: 'rcSheets.s.rhoReq', formula: 'ρ = As/Ag (Pu, Mux, Muy)', value: `${fmt(ast / (Ag * 1e4) * 100, 2)} % → ${fmt(ast)} cm²`, ok: !impossible },
         { label: 'rcSheets.s.rhoLimits', formula: `1 % ≤ ρ ≤ ${fmt(set.rhoMax * 100, 0)} % (${ref('10.9.1')})`, value: `${fmt(area / (Ag * 1e4) * 100, 2)} %`, ok: rhoOk },
         { label: 'rcSheets.s.adopted', formula: columnLabel(a), value: `${fmt(area)} cm²`, ok: rhoOk && ratio <= 1 + 1e-6 },
-        { label: 'rcSheets.s.colSpacing', formula: 'max(1.5·db; 40 mm)', value: '', ok: spacingOk },
+        { label: 'rcSheets.s.colSpacing', formula: ntc ? 'max(1.5·db; 40 mm; 1.5·dagg)' : 'max(1.5·db; 40 mm)', value: '', ok: spacingOk },
         { label: 'rcSheets.s.biaxial', formula: gov ? `${gov.c.combo}: Pu = ${fmt(evaluated[results.indexOf(gov)]!.tuple.pu, 1)} kN` : '—', value: fmt(ratio, 3), ok: ratio <= 1 + 1e-6 },
       ],
     },
@@ -195,17 +214,18 @@ export const columnRowForSet = (set: Aci08Set) => (d: ColumnDemand, c: ColumnCon
         { label: spliceLabel, formula: `${tension ? '1.3·ℓd' : '0.071·fy·db'} ≥ 300 mm (${spliceClause})`, value: `${fmt(splice * 100, 0)} cm` },
       ],
     },
-    { title: 'rcSheets.g.proposal', steps: [adopted ? { label: 'rcSheets.s.adoptedByUser', value: '' } : { label: 'rcSheets.s.iterations', formula: 'ρ → nØ → (Pu, Mux, Muy) ≤ 1; Vu ≤ φVn', value: String(first.iterations) }] },
+    { title: 'rcSheets.g.proposal', steps: [...(ntc ? [{ label: 'rcSheets.aci08.s.ntcColumnScope', value: '' }] : []), adopted ? { label: 'rcSheets.s.adoptedByUser', value: '' } : { label: 'rcSheets.s.iterations', formula: 'ρ → nØ → (Pu, Mux, Muy) ≤ 1; Vu ≤ φVn', value: String(first.iterations) }] },
   ];
 
   return {
     family: 'column', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, cover: c.cover, demand: d,
     req: { rho: ast / (Ag * 1e4), ast, impossible, governing: gov?.c.combo ?? '', compressionDominated: !tension, barsTension: tension },
     proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : first.iterations,
-    checks: { ratio, ok, area, spacingOk, tieOk, tieMax, crossties: { x: ct.x, y: ct.y, ...(ict.x + ict.y ? { inner: { x: ict.x, y: ict.y } } : {}) }, rhoOk, shearX, shearY },
+    checks: { ratio, ok, area, spacingOk, tieOk, tieMax, crossties: { x: ct.x, y: ct.y, ...(a.confined && (a.confined.x > ct.x || a.confined.y > ct.y) ? { confined: a.confined } : {}), ...(ict.x + ict.y ? { inner: { x: ict.x, y: ict.y } } : {}) }, rhoOk, shearX, shearY },
     verifications, combos, status: ok ? (generous ? 'warn' : 'ok') : 'fail', generous, steps,
     ...stockLapBasis([...c.diameters, ...layoutDias(a)], longest, spliceOf, tensionLap),
     ...(stack.fromBelow ? { lap: { length: splice, tension } } : {}),
+    ...(ends ? { endHoops: { ...ends, so: Math.min(roundDown(ends.so, 0.005), a.tieSpacing) } } : {}),
     ...(stack.onFooting ? { onFooting: true as const } : {}),
     ...(step ? { step } : {}),
     tieFloor: tieFloorOf(c),
@@ -215,10 +235,10 @@ export const columnRowForSet = (set: Aci08Set) => (d: ColumnDemand, c: ColumnCon
 
 function slenderSteps(g: CaseResult, set: Aci08Set, f: Fmt): StepGroup {
   const ax = (name: string, r: AxisResult): Step[] => [
-    { label: 'rcSheets.s.slenderness', formula: `${name}: k = 1; ℓu/r ≤ 34 − 12·M1/M2 ≤ 40 (${set.ref('10.10.1')})`, value: `${f(r.klr, 1)} ≤ ${f(r.lim, 1)}?`, ok: !r.slender },
+    { label: 'rcSheets.s.slenderness', formula: `${name}: k = 1; ℓu/r ≤ 34 − 12·M1/M2${set.ntc ? '' : ' ≤ 40'} (${set.ref('10.10.1')})`, value: `${f(r.klr, 1)} ≤ ${f(r.lim, 1)}?`, ok: !r.slender },
     ...(r.slender ? [
       { label: 'rcSheets.aci08.s.euler', formula: `Pc = π²·EI/ℓu²; EI = 0.4·Ec·Ig/(1 + βdns) (${set.ref('10.10.6')})`, value: `${f(r.pc, 0)} kN · Cm = ${f(r.cm, 2)}` },
-      { label: 'rcSheets.s.magnifier', formula: 'δns = Cm/(1 − Pu/(0.75·Pc)); Mc = δns·max(M2; Pu·(15 + 0.03·h))', value: `${f(r.delta, 3)} → ${f(r.total)} kN·m`, ok: Number.isFinite(r.delta) },
+      { label: 'rcSheets.s.magnifier', formula: 'δns = Cm/(1 − Pu/(0.75·Pc)); Mc = δns·max(M2; Pu·' + (set.ntc ? 'max(0.05·h; 20 mm))' : '(15 + 0.03·h))'), value: `${f(r.delta, 3)} → ${f(r.total)} kN·m`, ok: Number.isFinite(r.delta) },
     ] : []),
   ];
   return { title: 'rcSheets.g.slenderness', steps: [{ label: 'rcSheets.s.governs', formula: '', value: g.c.combo }, ...ax('x', g.x), ...ax('y', g.y)] };

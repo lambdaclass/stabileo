@@ -2,8 +2,8 @@ import { faceLayout, groupsArea } from '../bars';
 import { peakSection, SECTION_NAMES, type BeamContext, type BeamDemand, type FlexureCheck, type SectionName } from '../beam-row';
 import { beamEnds } from '../deflection';
 import type { BarGroup, BeamAdopted, Signed } from '../types';
-import { EPS_CU, EPS_MIN, EPS_TENSION, minBeamSteel, type Aci08Mat } from './basis';
-import { crackingMoment, designFlexure, stripAtAxial, stripCapacity, type FlexureDesign, type Strip } from './section';
+import { EPS_CU, minBeamSteel, type Aci08Mat } from './basis';
+import { balancedSteel, crackingMoment, designFlexure, stripAtAxial, stripCapacity, type FlexureDesign, type Strip } from './section';
 
 export type BeamGeom = { b: number; h: number; flange?: { bf: number; hf: number } };
 
@@ -24,7 +24,8 @@ export const barsAt = (a: BeamAdopted, s: SectionName) => a.at?.[s] ?? { top: a.
 
 export const sectionOf = (d: BeamDemand, s: SectionName) => (s === 'start' ? d.start : s === 'span' ? d.span : d.end);
 
-export interface Aci08Flexure extends FlexureCheck { phi: number }
+/** `asMax`: the most tension steel the code lets the section take, cm². */
+export interface Aci08Flexure extends FlexureCheck { phi: number; as: number; asMax?: number }
 
 export function flexChecks(c: BeamContext, t: Aci08Mat, d: BeamDemand, a: BeamAdopted): Aci08Flexure[] {
   const sd = a.stirrups.dia;
@@ -42,10 +43,11 @@ export function flexChecks(c: BeamContext, t: Aci08Mat, d: BeamDemand, a: BeamAd
     const phiMn = Math.max(0, st?.phiMn ?? 0);
     const loaded = i.mu > 1e-6;
     const compressed = i.nc >= 0.1 * t.fc * d.b * d.h * 1000;
-    const epsTMin = compressed ? 0 : EPS_MIN;
-    const ductile = !loaded || compressed || (!!st && st.epsT >= epsTMin - 1e-9);
+    const epsTMin = compressed ? 0 : t.epsMin, most = t.set.ntc?.mostBalanced;
+    const asMax = most && loaded && !compressed ? most * balancedSteel(bs.strip, t) * 1e4 : undefined;
+    const ductile = !loaded || compressed || (!!st && st.epsT >= epsTMin - 1e-9 && (asMax === undefined || bs.as <= asMax + 1e-6));
     return {
-      ...i, phiMn, epsT: st?.epsT ?? 0, epsTMin, d: bs.d, ductile, phi: st?.phi ?? 0,
+      ...i, phiMn, epsT: st?.epsT ?? 0, epsTMin, d: bs.d, ductile, phi: st?.phi ?? 0, as: bs.as, ...(asMax !== undefined ? { asMax } : {}),
       ok: !(loaded || Math.abs(i.nc) > 1e-6) || (!!st && phiMn >= i.mu - 1e-6 && ductile),
     };
   });
@@ -57,7 +59,7 @@ export interface SectionNeed { s: SectionName; sign: 'pos' | 'neg'; env: Signed;
 export function crackingSteel(t: Aci08Mat, g: BeamGeom, depth: number, sagging: boolean, times: number): number {
   const mu = times * crackingMoment(g, t.fc, sagging), flange = sagging ? g.flange : undefined;
   const cc = 850 * t.fc * (flange?.bf ?? g.b), a = depth - Math.sqrt(depth ** 2 - 2 * mu / 0.9 / cc);
-  if (a <= (flange?.hf ?? g.h) && a / t.beta1 <= depth * EPS_CU / (EPS_CU + EPS_TENSION)) return cc * a / (t.fy * 1000) * 1e4;
+  if (a <= (flange?.hf ?? g.h) && a / t.beta1 <= depth * EPS_CU / (EPS_CU + t.epsTension)) return cc * a / (t.fy * 1000) * 1e4;
   return designFlexure({ b: g.b, h: g.h, ...(flange ? { flange } : {}) }, t, mu, 0, depth, g.h - depth).as;
 }
 

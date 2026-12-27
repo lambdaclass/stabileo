@@ -10,7 +10,7 @@ import { stripAtAxial as is456AtAxial, stripCapacity as is456Strip } from './is4
 import { goodBond, lbOf as nbrLb, nbrMat } from './nbr6118/basis';
 import { stripAtAxial as nbrAtAxial, stripCapacity as nbrStrip } from './nbr6118/section';
 import { minArea as nbrMinArea } from './nbr6118/beam-flexure';
-import { DS60_SET, E060_SET, EPS_MIN, NSR10_SET, aci08Mat, castOver300, ldOf as aci08Ld, type Aci08Set } from './aci318-08/basis';
+import { DS60_SET, E060_SET, NSR10_SET, NTC23_SET, aci08Mat, castOver300, ldOf as aci08Ld, reducedOf, type Aci08Set } from './aci318-08/basis';
 import { vcOf } from './aci318-08/beam-shear';
 import { stripAtAxial as aci08AtAxial } from './aci318-08/section';
 import type { SheetCode } from './types';
@@ -206,12 +206,12 @@ const aci08Of = (set: Aci08Set): StairCodeRules => ({
   wuFormula: set.load.formula,
   sDistMax: (h) => Math.min(set.distribution * h, set.meshMax),
   strip: (as, h, d, m) => {
-    const st = as > 0 ? aci08AtAxial({ b: 1, h, layers: [{ depth: d, area: as }] }, aci08Mat(m, set), 0) : null;
-    return { phiMn: Math.max(0, st?.phiMn ?? 0), ductile: !!st && st.epsT >= EPS_MIN - 1e-9 };
+    const t = aci08Mat(m, set), st = as > 0 ? aci08AtAxial({ b: 1, h, layers: [{ depth: reducedOf(t, d), area: as }] }, t, 0) : null;
+    return { phiMn: Math.max(0, st?.phiMn ?? 0), ductile: !!st && st.epsT >= t.epsMin - 1e-9 };
   },
   asMin: (h, _d, m) => set.shrinkage(m.fy) * h,
   distMin: (h, _as, m) => set.shrinkage(m.fy) * h,
-  shear: (d, _as, m) => set.phiShear * vcOf(aci08Mat(m, set), 1, d),
+  shear: (d, as, m) => set.phiShear * vcOf(aci08Mat(m, set), 1, d, 0, d, as / d),
   ld: (dia, top, h, m, layout) => aci08Ld(aci08Mat(m, set), dia, top && castOver300(h, layout.cover, dia), layout.cover * 1000 >= dia && layout.spacing * 1000 >= 3 * dia),
   clause: {
     thickness: set.ref('Tabla 9.5(a)'), flexure: set.ref('10.2'), min: set.ref('7.12.2.1'), spacing: set.ref('7.6.5, 10.6.4'), top: set.ref('8.3.3'), distribution: set.ref('7.12.2'),
@@ -221,7 +221,7 @@ const aci08Of = (set: Aci08Set): StairCodeRules => ({
 
 const RULES: Record<SheetCode, StairCodeRules> = {
   'cirsoc201-2025': ACI, 'aci318-19': ACI, 'en1992-1-1': ec2Of(EC2_SET), 'bs-en1992-1-1': ec2Of(UK_SET), 'ts500-2000': TS500, 'is456-2000': IS456, 'nbr6118-2023': NBR6118,
-  'nsr10-c-2010': aci08Of(NSR10_SET), 'ds60-2011': aci08Of(DS60_SET), 'e060-2009': aci08Of(E060_SET),
+  'nsr10-c-2010': aci08Of(NSR10_SET), 'ds60-2011': aci08Of(DS60_SET), 'e060-2009': aci08Of(E060_SET), 'ntc-concreto-2023': aci08Of(NTC23_SET),
 };
 
 export const stairRules = (code: SheetCode): StairCodeRules => RULES[code];

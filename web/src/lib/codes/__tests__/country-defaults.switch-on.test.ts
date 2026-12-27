@@ -43,7 +43,7 @@ describe('a new project starts from the codes of its country', () => {
   });
 
   it('Mexico: the NTC of Mexico City for the loads, ACI 318 and AISC 360 for design', () => {
-    expect(ids('MX')).toMatchObject({ basis: 'ntc23-basis', loads: 'ntc23-loads', wind: 'ntc23-wind', snow: 'ntc23-hail', seismic: 'ntc23-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
+    expect(ids('MX')).toMatchObject({ basis: 'ntc23-basis', loads: 'ntc23-loads', wind: 'ntc23-wind', snow: 'ntc23-hail', seismic: 'ntc23-seismic', thermal: null, concrete: 'ntc-concreto-2023', steel: 'ntc-acero-2023' });
   });
 
   it('India: IS 875 Parts 2 and 3, IS 1893 and IS 456 / IS 800 for the loads, IS 456 for concrete and IS 800 for steel, no snow code in its family yet', () => {

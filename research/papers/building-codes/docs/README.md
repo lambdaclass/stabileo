@@ -114,11 +114,13 @@ flowchart LR
   ACI -.-> NSRC["NSR-10 Título C<br/>Colombia"]
   ACI -. "318-08" .-> DS60["DS 60 concrete<br/>Chile"]
   ACI -.-> E060["E.060<br/>Peru"]
+  ACI -. "318-19" .-> NTC
   ACI -. "318-19" .-> BCPC["BCP 2021 concrete<br/>Pakistan"]
 
   AISC["AISC 360<br/>steel"] --> C301["CIRSOC 301-2018<br/>Argentina"]
   AISC -. "360-10" .-> NSRF["NSR-10 Título F<br/>Colombia"]
   AISC -. "LRFD 1999" .-> E090["E.090 steel<br/>Peru"]
+  AISC -. "360-16" .-> NTC
   AISC -. "360-10" .-> NCH427["NCh 427/1:2016<br/>Chile"]
 
   EN["EN 1990, 1991, 1998<br/>loads"] --> UKNA["BS EN + UK NA"]

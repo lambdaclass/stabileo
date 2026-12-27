@@ -51,6 +51,7 @@ import { withOverlaps } from '../rc-sheets/footing-overlaps';
 import { withStrapBeams } from '../rc-sheets/footing-strap';
 import { sheetStoreys, swayParts } from './rc-sheets-sway';
 import { setBeamAggregate } from '../rc-sheets/bars';
+import { aggregateShareOf } from '../rc-sheets/aci318-08/basis';
 import { setRowClearFactor } from '../rc-sheets/column-layout';
 import { CRITERIA, criteriaKey, criteriaOf, readCriteria, type CriterionId } from '../rc-sheets/criteria';
 import type { BeamDemand, BeamRow } from '../rc-sheets/beam-row';
@@ -214,7 +215,7 @@ const FROM_LOAD_FAMILY: Record<LoadFamilyChoice, SheetCode> = {
   turkey: 'ts500-2000',
   ecuador: 'aci318-19',
   brazil: 'nbr6118-2023',
-  mexico: 'aci318-19',
+  mexico: 'ntc-concreto-2023',
   india: 'is456-2000',
   colombia: 'nsr10-c-2010',
   peru: 'e060-2009',
@@ -686,8 +687,8 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   const bentIn = (d: (typeof D.beams)[number]) => data.bentLines?.[`line:${d.line?.group ?? -1}`] ?? data.bentBars === true;
   const coverTable = rules.coverTable ? { coverTable: { control: dd.executionControl !== false } } : {};
   const ties = { tieDiameters: dd.stirrupDiametersMm, minTieSpacing: dd.minTieSpacingMm / 1000, aggregate: dd.maxAggregateMm };
-  setBeamAggregate(dd.maxAggregateMm);
-  setRowClearFactor(code === 'cirsoc201-2025' || code === 'aci318-19' ? Math.max(4 / 3, crit.columnRowClear) : crit.columnRowClear);
+  setBeamAggregate(dd.maxAggregateMm, aggregateShareOf(code));
+  setRowClearFactor(code === 'cirsoc201-2025' || code === 'aci318-19' ? Math.max(4 / 3, crit.columnRowClear) : code === 'ntc-concreto-2023' ? Math.max(1.5, crit.columnRowClear) : crit.columnRowClear);
   const lowest = Math.min(0, ...(modelStore.grid?.levels ?? []).map((l) => l.z));
   const onGround = (key: string) => {
     const g = groupOf(key), t = g?.physical.typology;

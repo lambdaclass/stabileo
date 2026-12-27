@@ -749,7 +749,7 @@ pub fn cirsoc301_ratio_enclosures(
     let (phi_y, rup) = c3::tension_capacity::<Interval>(m, &mut off);
     let cap_t = rup.map(|r| phi_y.min(r)).map_err(fmt);
     let cap_c = c3::compression_capacity::<Interval>(m, &mut off).map(|c| c.phi_pn).map_err(fmt);
-    // Mn falls as the compression of the box grows (E.090 Tabla 2.5.1), so its two ends enclose it.
+    // Mn falls as the compression of the box grows (E.090 Tabla 2.5.1, NTC-Acero table 2.2.1.2.6.b), so its two ends enclose it.
     let (light, heavy) = (c3::with_web_axial(m, n.lo), c3::with_web_axial(m, n.hi));
     let mut cap_m = |strong: bool| -> Result<Interval, String> {
         let at = |m: &Cirsoc301MemberData, off: &mut c3::Steps| c3::flexure_capacity::<Interval>(m, strong, off).map(|c| c.phi_mn).map_err(|(r, _)| r.key);
@@ -782,6 +782,8 @@ pub fn cirsoc301_ratio_enclosures(
     let has_mx = tiny.lt(mx);
     let inter_runs = tri_or(has_axial.and(tri_or(has_mx, has_my)), has_mx.and(has_my));
     let single_angle = c3::shape_of(m.shape.as_deref()) == Some(c3::Shape::SingleAngle);
+    let ntc = c3::ntc::applies(m) && !single_angle;
+    let inter_runs = if ntc { c3::ntc::combines(m, inter_runs, has_mx, tiny.lt(v)) } else { inter_runs };
     let interaction = present(inter_runs, || {
         // H.1 (H.2 for a single angle, on its principal axes): the axial ratio of the demand's
         // sign (compression at Nu = 0), the flexural ratios of both axes.
@@ -801,6 +803,22 @@ pub fn cirsoc301_ratio_enclosures(
             return Ok(ar + rw + rz);
         }
         let ry = flex_y_full.clone()?;
+        if ntc {
+            let shape = c3::shape_of(m.shape.as_deref()).ok_or("shape")?;
+            let py = Interval::point(0.9) * Interval::point(m.a) * Interval::point(m.fy) * Interval::point(1000.0);
+            let at = |m: &Cirsoc301MemberData, off: &mut c3::Steps| -> Result<Interval, String> {
+                let plastic = if mx.lo == 0.0 && mx.hi == 0.0 {
+                    zero
+                } else {
+                    let cap = c3::flexure_capacity::<Interval>(m, true, off).map_err(|(r, _)| r.key)?;
+                    mx.dv(Interval::lit(0.9) * cap.mp)
+                };
+                let c = c3::ntc::Combined { compression: zero.le(n), axial: ar, squash: n.abs().dv(py), mx: flex_x, mx_plastic: plastic, my: ry, shear };
+                Ok(c3::ntc::combined(m, shape, &c, off).0)
+            };
+            let mut off = c3::Steps::new(false);
+            return Ok(at(&light, &mut off)?.hull(at(&heavy, &mut off)?));
+        }
         Ok(cirsoc301_interaction(ar, flex_x, ry))
     })?;
     let slender = |compression: bool| -> Result<Interval, String> {

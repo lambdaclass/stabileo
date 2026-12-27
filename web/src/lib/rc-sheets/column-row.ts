@@ -125,6 +125,8 @@ export interface ColumnRow {
   stockLap?: number;
   lowerAnchorage?: Record<number, { own: number; tension: number }>;
   lap?: { length: number; tension?: boolean; from?: number };
+  /** Hoops at `so` over `lo` from each joint face, m, asked by a code without chapter 18's confinement. */
+  endHoops?: { lo: number; so: number; clause: string };
   /** The bottom storey, whose bars lap with its footing's dowels. */
   onFooting?: true;
   /** Where its faces step in over the storey below: the bars from below cranked into it, or separate dowels. */
