@@ -326,6 +326,7 @@ export class AiChatSession {
     this.messages = messages;
     this.history = history;
     this.mode = mode;
+    this.cutTold = false;
     this.buildError = null;
     this.lastDescription = '';
     this.pendingIndex = -1;

@@ -346,6 +346,12 @@ describe('the summary of a draft is written with the decimal mark of its languag
     if (code !== 'en') expect(said).not.toMatch(/4\.5|12\.5/);
   });
 
+  it('a load too small for four decimals is not written as zero', async () => {
+    await setLocale('en');
+    expect(summary('create_beam', { span: 6, q: -0.00001 })).toContain('q = -0.00001 kN/m');
+    expect(summary('create_beam', { span: 6, q: -0.12345 })).toContain('q = -0.1235 kN/m');
+  });
+
   it('es: a portal frame 6.25 m wide and 3.75 m high, and a cantilever with 2.5 kN at its tip', async () => {
     await setLocale('es');
     expect(summary('create_portal_frame', { width: 6.25, height: 3.75 })).toMatch(/6,25.*3,75/);
