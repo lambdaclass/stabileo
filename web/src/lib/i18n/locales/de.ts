@@ -11989,6 +11989,7 @@ const de: Translations = {
   'ai.foot.onlySelection': "Nur meine Auswahl",
   'ai.flow.applyBeyond': "Über die Auswahl hinaus anwenden",
   'ai.draft.handChangesGone': "Der Entwurf enthielt von Hand vorgenommene Änderungen, die mit ihm verworfen wurden. Rückgängig stellt sie wieder her.",
+  'ai.draft.leftWithAccount': "Der wartende Entwurf wurde beim Kontowechsel verworfen.",
   'ai.draft.notSaved': "Der Entwurf der KI ist nicht in der gespeicherten Datei enthalten: Wenden Sie ihn zuerst an, um ihn zu behalten.",
   'ai.menu.more': "Weitere Optionen",
   'ai.menu.new': "Neue Unterhaltung",

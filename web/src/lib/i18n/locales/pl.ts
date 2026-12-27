@@ -11930,6 +11930,7 @@ const pl: Translations = {
   'ai.foot.onlySelection': "Tylko zaznaczone",
   'ai.flow.applyBeyond': "Zastosuj poza zaznaczeniem",
   'ai.draft.handChangesGone': "Szkic zawierał zmiany wprowadzone ręcznie i zniknęły razem z nim. Cofnij je przywraca.",
+  'ai.draft.leftWithAccount': "Oczekujący szkic został odrzucony przy zmianie konta.",
   'ai.draft.notSaved': "Szkic AI nie trafia do zapisanego pliku: najpierw go zastosuj, aby go zachować.",
   'ai.menu.more': "Więcej opcji",
   'ai.menu.new': "Nowa rozmowa",

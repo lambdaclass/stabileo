@@ -11990,6 +11990,7 @@ const fr: Translations = {
   'ai.foot.onlySelection': "Seulement ma sélection",
   'ai.flow.applyBeyond': "Appliquer au-delà de la sélection",
   'ai.draft.handChangesGone': "Le brouillon comportait des modifications faites à la main, parties avec lui. Annuler les rétablit.",
+  'ai.draft.leftWithAccount': "Le brouillon en attente a été abandonné lors du changement de compte.",
   'ai.draft.notSaved': "Le brouillon de l’IA n’est pas dans le fichier enregistré : appliquez-le d’abord pour le conserver.",
   'ai.menu.more': "Plus d’options",
   'ai.menu.new': "Nouvelle conversation",

@@ -12033,6 +12033,7 @@ const ja: Translations = {
   'ai.foot.onlySelection': "選択した部分のみ",
   'ai.flow.applyBeyond': "選択範囲外にも適用",
   'ai.draft.handChangesGone': "ドラフトには手動で加えた変更があり、ドラフトとともに破棄されました。元に戻すで復元できます。",
+  'ai.draft.leftWithAccount': "アカウントが切り替わったため、保留中の下書きは破棄されました。",
   'ai.draft.notSaved': "AI のドラフトは保存されるファイルに含まれません。残すには先に適用してください。",
   'ai.menu.more': "その他のオプション",
   'ai.menu.new': "新しい会話",

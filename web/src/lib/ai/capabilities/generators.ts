@@ -216,7 +216,7 @@ export function generateMultiStoryFrame3d(p: ActionParams['create_multi_story_fr
 export function executeAction(a: BuildAction, aids: EditAids = DEFAULT_GRADES): Snapshot {
   const snap = generate(a);
   const grade = projectSteel(aids);
-  if (grade) snap.materials = [[1, { id: 1, ...grade }]];
+  if (grade) snap.materials = entries(snap, 'materials').map(([id, m]) => (id === 1 ? [1, { id: 1, ...grade }] : [id, m]));
   const steel = snap.materials;
   fitMaterials(snap, aids);
   if (snap.materials !== steel) {
