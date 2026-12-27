@@ -233,7 +233,11 @@ pub(super) fn shear<T: Real>(m: &Cirsoc301MemberData, shape: Option<Shape>, st: 
     let (h, aw, clause) = match shape? {
         Shape::I | Shape::U => {
             let h = web_clear_height_mm(m);
-            (h, if h / tw <= WEB_MAX { d * tw } else { 0.0 }, "G.2")
+            if h / tw > WEB_MAX {
+                st.push("refuse.e090Web", &[("htw", n(h / tw, 1)), ("lim", n(WEB_MAX, 1))]);
+                return Some(ShearCap { phi_vn: ex(0.0), cv: ex(0.0), clause: "G.2" });
+            }
+            (h, d * tw, "G.2")
         }
         sh @ (Shape::Rhs | Shape::Box) => {
             let tf = if sh == Shape::Rhs { tw } else { tf };

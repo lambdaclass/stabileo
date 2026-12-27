@@ -126,7 +126,9 @@ fn what_e090_sends_elsewhere_or_leaves_out_is_refused_by_name() {
     }
     let thin = plates(2200.0, 400.0, 8.0, 20.0, 250.0, json!({"builtUp": true}));
     assert_eq!(check_flexure(&thin, 1.0, true).not_evaluated.unwrap().key, "c301.refuse.e090Web");
-    assert!(!check_shear(&thin, 1.0).pass);
+    let shear = check_shear(&thin, 1.0);
+    assert!(!shear.pass && shear.capacity == 0.0);
+    assert!(shear.steps.iter().any(|x| x.key.ends_with("refuse.e090Web")) && !shear.steps.iter().any(|x| x.key.ends_with("g.vnPhi")));
 }
 
 #[test]
