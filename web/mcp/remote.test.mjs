@@ -179,7 +179,9 @@ test('a long calculation tells its progress and can be cancelled, waiting or run
   for (const requestId of ['waiting', 'running']) await c.post({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId } });
   assert.equal((await waiting).message, null);
   assert.equal((await running).message, null);
-  assert.equal(g.events.filter((e) => e.status === 'cancelled').length, 2);
+  const cancelled = () => g.events.filter((e) => e.status === 'cancelled').length;
+  for (let k = 0; k < 100 && cancelled() < 2; k++) await sleep(20);
+  assert.equal(cancelled(), 2);
   const after = await c.call('list_models');
   assert.equal(after.data.models.length, 1);
   assert.ok(Math.abs(await reaction(c) - 72) < 1e-6);
