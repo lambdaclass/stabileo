@@ -1,11 +1,12 @@
 /** Figures as files, for clients that show no viewer in the chat: the app's drawings as SVG, or the whole viewer as a page. */
 import { modelStore } from '../store/model.svelte';
-import { figureSvg, figureViewOf, viewShowing, casesOfCombination, RESULT_FIGURES } from './figures';
+import { figureSvg, figureViewOf, viewShowing, casesOfCombination, RESULT_FIGURES, PLATE_MAPS, plateMapFor, type PlateMap } from './figures';
 import { modelView, withFullView } from './view';
 import { viewerPage } from './viewer-source';
 import { resultsFor } from './results';
 import { scopeOf, scopeLabel, caseIdOf, loadedCases } from './scope';
 import { writeInRoot } from './files';
+import { hasPlates } from './plates';
 import { ToolRefusal } from './refusal';
 import { MODEL_ARG, type McpTool } from './tool';
 import type { FigureView } from '../export/view-figure';
@@ -23,6 +24,7 @@ const figure: McpTool = {
     properties: {
       model: MODEL_ARG,
       content: { type: 'string', enum: [...RESULT_FIGURES], description: 'Which figure (format svg). Default model' },
+      plate_map: { type: 'string', enum: Object.keys(PLATE_MAPS), description: 'What content "plates" paints: largest or smallest principal moment, largest shear, or Von Mises stress' },
       case: { type: 'string', description: 'Load case by id, name or type' },
       combination: { type: 'string', description: 'Combination by id or name (instead of case)' },
       view: { type: 'string', enum: [...VIEWS], description: 'Where it is looked at from. Default auto: the model\'s plane for a plane model, else in perspective' },
@@ -61,9 +63,11 @@ const figure: McpTool = {
       const scope = scopeOf(args, m.selfWeight);
       const r = resultsFor(scope);
       if (!r || (scope.kind === 'case' && !loadedCases(m.selfWeight).includes(scope.id))) throw new ToolRefusal(`${scopeLabel(scope)} carries no load: there is nothing to draw for it.`);
-      if ((content === 'moment' || content === 'shear') && ![...modelStore.elements.values()].some((e) => e.type !== 'truss')) throw new ToolRefusal(`The model has truss members only: they carry no ${content === 'moment' ? 'bending moment' : 'shear'}.`, 'Draw "axial" instead.');
+      if ((content === 'moment' || content === 'shear') && modelStore.elements.size > 0 && ![...modelStore.elements.values()].some((e) => e.type !== 'truss')) throw new ToolRefusal(`The model has truss members only: they carry no ${content === 'moment' ? 'bending moment' : 'shear'}.`, 'Draw "axial" instead.');
       label = scopeLabel(scope);
-      svg = figureSvg(content, { view: asked ?? viewShowing(figureViewOf(), r.displacements), results: r, resultsName: label, loadCases: scope.kind === 'combo' ? casesOfCombination(scope.id) : [scope.id] });
+      const map = typeof args.plate_map === 'string' && Object.hasOwn(PLATE_MAPS, args.plate_map) ? args.plate_map as PlateMap : plateMapFor(r);
+      if (content === 'plates' && !hasPlates()) throw new ToolRefusal('The model has no plates.', 'Draw content "moment", "axial" or "deformed".');
+      svg = figureSvg(content === 'plates' ? 'shellMap' : content, { ...(content === 'plates' ? { shellComponent: PLATE_MAPS[map] } : {}), view: asked ?? viewShowing(figureViewOf(), r.displacements), results: r, resultsName: label, loadCases: scope.kind === 'combo' ? casesOfCombination(scope.id) : [scope.id] });
     }
     if (!svg) throw new ToolRefusal('The figure could not be drawn.');
     const out = await writeInRoot(args.file ?? `${slug(m.name)}-${content}-${slug(label)}.svg`, ['.svg'], svg, args.overwrite);

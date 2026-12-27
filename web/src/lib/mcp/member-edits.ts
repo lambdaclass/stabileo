@@ -1,6 +1,7 @@
 /** Properties an engineer sets on part of a model beyond geometry: section shapes, materials, orientation, stiffness factors, springs, temperature, divisions and load cases. */
 import { modelStore } from '../store/model.svelte';
 import { circleSection, pipeSection, rectangleSection, tubeSection } from '../interop/sections';
+import { dropPlateLoads } from './plates';
 import { ToolRefusal } from './refusal';
 import { sig } from './tool';
 
@@ -137,9 +138,10 @@ export function addThermalLoads(a: Obj, x: EditTools): number {
 export function editCases(a: Obj, done: string[], x: Pick<EditTools, 'caseOf'>): void {
   for (const c of a.clear_loads ?? []) {
     const id = x.caseOf(c);
+    const onPlates = dropPlateLoads(id);
     const ids = modelStore.loads.filter((l) => ((l.data as { caseId?: number }).caseId ?? 1) === id).map((l) => l.data.id);
     if (ids.length) modelStore.removeLoads(ids);
-    done.push(`${ids.length} load(s) removed from case ${id}`);
+    done.push(`${ids.length + onPlates} load(s) removed from case ${id}`);
   }
   for (const c of a.remove_load_cases ?? []) {
     const id = x.caseOf(c);

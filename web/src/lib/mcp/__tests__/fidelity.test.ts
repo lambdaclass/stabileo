@@ -39,7 +39,7 @@ async function project(file: string, edit: () => void): Promise<void> {
 }
 
 describe('what a project can hold that the Basic solve would change', () => {
-  it('constraints, connectors and stated self-weight are solved as they are; shells and supports in local axes (#2949) are refused; project settings are said', async () => {
+  it('constraints, connectors and stated self-weight are solved as they are, and so are shells; supports in local axes (#2949) are refused; project settings are said', async () => {
     const { call } = session();
     await call('create_model', frame);
     expect(differencesOf()).toEqual([]);
@@ -55,7 +55,7 @@ describe('what a project can hold that the Basic solve would change', () => {
     const sup = modelStore.supports.get([...modelStore.supports.keys()][0]!)!;
     Object.assign(sup, { type: 'custom3d', dofFrame: 'local', dofLocalElementId: 1, dofRestraints: { tx: true, ty: false, tz: false, rx: false, ry: false, rz: false } });
     const r = differencesOf().filter((x) => x.kind === 'refused').map((x) => x.feature);
-    expect(r).toEqual(['shells', 'local_axis_supports']);
+    expect(r).toEqual(['local_axis_supports']);
     expect(differencesOf().find((x) => x.feature === 'local_axis_supports')!.detail).toMatch(/#2949/);
     uiStore.axisConvention3D = 'rightHand';
   });

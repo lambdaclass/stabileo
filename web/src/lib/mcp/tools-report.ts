@@ -1,14 +1,18 @@
 /** The calculation memo as a PDF: model, loads, combinations, results with their certificates, figures, review and provenance. */
 import { modelStore } from '../store/model.svelte';
-import { figureSvg, figureViewOf, viewShowing, casesOfCombination } from './figures';
+import { physicalPlates } from '../store/physical-plates';
+import { plateRegions } from './plate-regions';
+import { hasPlates, plateRow } from './plates';
+import { keyOf, plateExtremes, type PlateQuantity } from './plate-results';
+import { figureSvg, figureViewOf, resultFigure, viewShowing, casesOfCombination } from './figures';
 import { placeFigure } from './pdf-figure';
 import { memberCurves } from '../export/member-curves';
 import { resultsStore } from '../store/results.svelte';
 import { buildIdentity } from '../provenance/build-identity';
 import { modelFingerprint } from './fingerprint';
 import type { AnalysisResults3D } from '../engine/types-3d';
-import { findings, memberWeightKg, resultsSummary } from './results';
-import { caseOrComboOf, scopeLabel } from './scope';
+import { findings, structureWeightKg, resultsSummary } from './results';
+import { caseOrComboOf, scopeLabel, type Scope } from './scope';
 import { selfWeightPlan } from './answers';
 import { writeInRoot } from './files';
 import { ToolRefusal } from './refusal';
@@ -23,7 +27,7 @@ type Lang = 'es' | 'en' | 'pt';
 const T: Record<Lang, Record<string, string>> = {
   en: {
     title: 'Calculation report', model: 'Model', loads: 'Load cases and combinations', results: 'Static results', reactions: 'Reactions', dynamics: 'Further analyses', review: 'Model check (the app\'s Diagnostics)', trust: 'Verification and provenance', limits: 'Scope of this report',
-    nodes: 'nodes', members: 'members', supports: 'supports', extent: 'Extent', partial: 'The first {n} of {total} are shown; the others are in the model.', steel: 'Weight of the members', material: 'Material', section: 'Section', count: 'Members', weight: 'kg', case: 'Case', type: 'Type', loadsN: 'Loads', combination: 'Combination', factors: 'Factors',
+    nodes: 'nodes', members: 'members', supports: 'supports', extent: 'Extent', partial: 'The first {n} of {total} are shown; the others are in the model.', steel: 'Weight', plate: 'Plate', plates: 'plates', thickness: 'Thickness [cm]', area: 'Area [m²]', mesh: 'Mesh [m]', figPlates: 'Map of the plates under', plateNote: 'Extremes at the centres of the elements of the mesh, in the axes of each plate, positive moments with tension on the bottom face.', material: 'Material', section: 'Section', count: 'Members', weight: 'kg', case: 'Case', type: 'Type', loadsN: 'Loads', combination: 'Combination', factors: 'Factors',
     largest: 'Largest displacement', vertical: 'Vertical reaction', maxN: 'Max. axial', maxM: 'Max. moment', certificate: 'Certificate', certified: 'certified', uncertified: 'not certified', notConverged: 'NO EQUILIBRIUM', certScope: 'The Certificate column refers to the displacement bound of each result; reactions and forces have bounds of their own (verify_result, member_results).', noModeMissed: 'Certified: no mode was missed below', completenessNot: 'That no mode was missed is not certified.', firstFactorCert: 'First factor certified between', othersComputed: 'The other factors are computed, not certified.', node: 'Node', member: 'Member',
     figure: 'Figure', figModel: 'The model and its supports.', figLoads: 'Loads of case', figReactions: 'Loads and reactions under', figMoment: 'Bending moments under', figShear: 'Shear forces under', figAxial: 'Axial forces under', figDeformed: 'Deformed shape (exaggerated) under', figMode: 'Mode shape', figBuckling: 'Buckling mode under', exaggeratedNote: 'The shape is exaggerated; its amplitude is arbitrary.', tension: 'tension', compression: 'compression', red: 'red', blue: 'blue',
     modal: 'Natural frequencies (dead loads as mass)', buckling: 'Linear buckling factors under', mode: 'Mode', freq: 'Frequency', dir: 'Direction',
@@ -33,7 +37,7 @@ const T: Record<Lang, Record<string, string>> = {
   },
   es: {
     title: 'Memoria de cálculo', model: 'Modelo', loads: 'Casos de carga y combinaciones', results: 'Resultados estáticos', reactions: 'Reacciones', dynamics: 'Otros análisis', review: 'Revisión del modelo (Diagnósticos de la app)', trust: 'Verificación y procedencia', limits: 'Alcance de esta memoria',
-    nodes: 'nudos', members: 'barras', supports: 'apoyos', extent: 'Dimensiones', partial: 'Se muestran los primeros {n} de {total}; el resto está en el modelo.', steel: 'Peso de las barras', material: 'Material', section: 'Sección', count: 'Barras', weight: 'kg', case: 'Caso', type: 'Tipo', loadsN: 'Cargas', combination: 'Combinación', factors: 'Factores',
+    nodes: 'nudos', members: 'barras', supports: 'apoyos', extent: 'Dimensiones', partial: 'Se muestran los primeros {n} de {total}; el resto está en el modelo.', steel: 'Peso', plate: 'Placa', plates: 'placas', thickness: 'Espesor [cm]', area: 'Área [m²]', mesh: 'Malla [m]', figPlates: 'Mapa de las placas con', plateNote: 'Extremos en el centro de los elementos de la malla, en los ejes de cada placa; momento positivo con tracción en la cara inferior.', material: 'Material', section: 'Sección', count: 'Barras', weight: 'kg', case: 'Caso', type: 'Tipo', loadsN: 'Cargas', combination: 'Combinación', factors: 'Factores',
     largest: 'Mayor desplazamiento', vertical: 'Reacción vertical', maxN: 'Axil máx.', maxM: 'Momento máx.', certificate: 'Certificado', certified: 'certificado', uncertified: 'sin certificar', notConverged: 'SIN EQUILIBRIO', certScope: 'La columna Certificado se refiere a la cota de desplazamientos de cada resultado; reacciones y esfuerzos tienen cotas propias (verify_result, member_results).', noModeMissed: 'Certificado: no falta ningún modo por debajo de', completenessNot: 'No está certificado que no falte ningún modo.', firstFactorCert: 'Primer factor certificado entre', othersComputed: 'Los demás factores están calculados, no certificados.', node: 'Nudo', member: 'Barra',
     figure: 'Figura', figModel: 'El modelo y sus apoyos.', figLoads: 'Cargas del caso', figReactions: 'Cargas y reacciones con', figMoment: 'Momentos flectores con', figShear: 'Esfuerzos de corte con', figAxial: 'Esfuerzos axiles con', figDeformed: 'Deformada (exagerada) con', figMode: 'Forma modal', figBuckling: 'Modo de pandeo con', exaggeratedNote: 'La forma está exagerada; su amplitud es arbitraria.', tension: 'tracción', compression: 'compresión', red: 'rojo', blue: 'azul',
     modal: 'Frecuencias propias (cargas permanentes como masa)', buckling: 'Factores de pandeo lineal con', mode: 'Modo', freq: 'Frecuencia', dir: 'Dirección',
@@ -43,7 +47,7 @@ const T: Record<Lang, Record<string, string>> = {
   },
   pt: {
     title: 'Memória de cálculo', model: 'Modelo', loads: 'Casos de carga e combinações', results: 'Resultados estáticos', reactions: 'Reações', dynamics: 'Outras análises', review: 'Revisão do modelo (Diagnósticos do app)', trust: 'Verificação e procedência', limits: 'Alcance desta memória',
-    nodes: 'nós', members: 'barras', supports: 'apoios', extent: 'Dimensões', partial: 'Mostram-se os primeiros {n} de {total}; os demais estão no modelo.', steel: 'Peso das barras', material: 'Material', section: 'Seção', count: 'Barras', weight: 'kg', case: 'Caso', type: 'Tipo', loadsN: 'Cargas', combination: 'Combinação', factors: 'Fatores',
+    nodes: 'nós', members: 'barras', supports: 'apoios', extent: 'Dimensões', partial: 'Mostram-se os primeiros {n} de {total}; os demais estão no modelo.', steel: 'Peso', plate: 'Placa', plates: 'placas', thickness: 'Espessura [cm]', area: 'Área [m²]', mesh: 'Malha [m]', figPlates: 'Mapa das placas com', plateNote: 'Extremos no centro dos elementos da malha, nos eixos de cada placa; momento positivo com tração na face inferior.', material: 'Material', section: 'Seção', count: 'Barras', weight: 'kg', case: 'Caso', type: 'Tipo', loadsN: 'Cargas', combination: 'Combinação', factors: 'Fatores',
     largest: 'Maior deslocamento', vertical: 'Reação vertical', maxN: 'Axial máx.', maxM: 'Momento máx.', certificate: 'Certificado', certified: 'certificado', uncertified: 'não certificado', notConverged: 'SEM EQUILÍBRIO', certScope: 'A coluna Certificado se refere ao limite de deslocamentos de cada resultado; reações e esforços têm limites próprios (verify_result, member_results).', noModeMissed: 'Certificado: nenhum modo falta abaixo de', completenessNot: 'Não está certificado que nenhum modo falte.', firstFactorCert: 'Primeiro fator certificado entre', othersComputed: 'Os demais fatores são calculados, não certificados.', node: 'Nó', member: 'Barra',
     figure: 'Figura', figModel: 'O modelo e seus apoios.', figLoads: 'Cargas do caso', figReactions: 'Cargas e reações com', figMoment: 'Momentos fletores com', figShear: 'Esforços cortantes com', figAxial: 'Esforços axiais com', figDeformed: 'Deformada (exagerada) com', figMode: 'Forma modal', figBuckling: 'Modo de flambagem com', exaggeratedNote: 'A forma está exagerada; sua amplitude é arbitrária.', tension: 'tração', compression: 'compressão', red: 'vermelho', blue: 'azul',
     modal: 'Frequências naturais (cargas permanentes como massa)', buckling: 'Fatores de flambagem linear com', mode: 'Modo', freq: 'Frequência', dir: 'Direção',
@@ -63,13 +67,14 @@ function largestCell(x: { largest_displacement: { total_mm: number; node: number
 }
 
 /** The case or combination that moves the structure most, at its nodes or between them: the one the report draws. */
-function governing(): { key: string; name: string; r: AnalysisResults3D; cases: number[] } | null {
+function governing(): { key: string; name: string; r: AnalysisResults3D; cases: number[]; scope: Scope } | null {
   const pick = (list: Array<[number, unknown]>, kind: 'combo' | 'case') => list.map(([id, r]) => {
     const res = r as AnalysisResults3D;
     let top = 0;
     for (const c of memberCurves(res, false)) c.p0.forEach((p, k) => { top = Math.max(top, Math.hypot(c.p1[k]!.x - p.x, c.p1[k]!.y - p.y, (c.p1[k]!.z ?? 0) - (p.z ?? 0))); });
     const name = kind === 'combo' ? modelStore.combinations.find((c) => c.id === id)?.name : modelStore.model.loadCases.find((c) => c.id === id)?.name;
-    return { key: `${kind}${id}`, name: name ?? String(id), r: res, top, cases: kind === 'combo' ? casesOfCombination(id) : [id] };
+    for (const d of res.displacements) top = Math.max(top, Math.hypot(d.ux, d.uy, d.uz));
+    return { scope: { kind, id } as Scope, key: `${kind}${id}`, name: name ?? String(id), r: res, top, cases: kind === 'combo' ? casesOfCombination(id) : [id] };
   }).sort((a, b) => b.top - a.top)[0] ?? null;
   return pick([...resultsStore.perCombo3D], 'combo') ?? pick([...resultsStore.perCase3D], 'case');
 }
@@ -121,7 +126,7 @@ const report: McpTool = {
     }
 
     pdf.heading(`1. ${t.model}`);
-    pdf.paragraph(`${modelStore.nodes.size} ${t.nodes}, ${modelStore.elements.size} ${t.members}, ${modelStore.supports.size} ${t.supports}. ${t.extent}: ${fmt(span('x'), 2, lang)} × ${fmt(span('y'), 2, lang)} × ${fmt(span('z'), 2, lang)} m. ${t.steel}: ${fmt(memberWeightKg(), 0, lang)} kg.`);
+    pdf.paragraph(`${modelStore.nodes.size} ${t.nodes}, ${modelStore.elements.size} ${t.members}, ${physicalPlates().length ? `${physicalPlates().length} ${t.plates}, ` : ''}${modelStore.supports.size} ${t.supports}. ${t.extent}: ${fmt(span('x'), 2, lang)} × ${fmt(span('y'), 2, lang)} × ${fmt(span('z'), 2, lang)} m. ${t.steel}: ${fmt(structureWeightKg(), 0, lang)} kg.`);
     const shownAs = figureViewOf();
     let figNo = 0;
     const caption = (text: string) => `${t.figure} ${++figNo}. ${text}`;
@@ -133,7 +138,13 @@ const report: McpTool = {
     }, 0);
     const used = [...modelStore.sections.values()].filter((s) => [...modelStore.elements.values()].some((e) => e.sectionId === s.id));
     pdf.table([t.section, t.count, 'A [cm²]', 'Iy [cm⁴]', 'Iz [cm⁴]', t.weight], used.map((s) => [s.name, String([...modelStore.elements.values()].filter((e) => e.sectionId === s.id).length), fmt(s.a * 1e4, 1, lang), fmt((s.iy ?? 0) * 1e8, 0, lang), fmt(s.iz * 1e8, 0, lang), fmt(weightOf(s.id), 0, lang)]), [3, 1, 1.2, 1.4, 1.4, 1.2]);
-    pdf.table([t.material, 'E [MPa]', 'Poisson', `${t.unitWeight} [kN/m³]`, 'fy [MPa]'], [...modelStore.materials.values()].filter((mt) => [...modelStore.elements.values()].some((e) => e.materialId === mt.id)).map((mt) => [mt.name, fmt(mt.e, 0, lang), String(mt.nu ?? ''), fmt(mt.rho ?? 0, 2, lang), mt.fy ? fmt(mt.fy, 0, lang) : '']), [3, 1.4, 1, 1.4, 1.2]);
+    pdf.table([t.material, 'E [MPa]', 'Poisson', `${t.unitWeight} [kN/m³]`, 'fy [MPa]'], [...modelStore.materials.values()].filter((mt) => [...modelStore.elements.values()].some((e) => e.materialId === mt.id) || physicalPlates().some((p) => p.surface.materialId === mt.id)).map((mt) => [mt.name, fmt(mt.e, 0, lang), String(mt.nu ?? ''), fmt(mt.rho ?? 0, 2, lang), mt.fy ? fmt(mt.fy, 0, lang) : '']), [3, 1.4, 1, 1.4, 1.2]);
+
+    if (physicalPlates().length) {
+      const rows = physicalPlates().map(plateRow) as Array<Record<string, any>>;
+      pdf.table([t.plate, t.material, t.thickness, t.area, t.mesh], rows.slice(0, 60).map((p) => [p.name, String(p.material), fmt(p.thickness_m * 100, 1, lang), fmt(p.area_m2, 2, lang), fmt(p.mesh_m, 2, lang)]), [2.4, 2, 1.4, 1.2, 1.2]);
+      if (rows.length > 60) pdf.paragraph(partial(60, rows.length), 8.5);
+    }
 
     pdf.heading(`2. ${t.loads}`);
     const loadCount = (id: number) => modelStore.loads.filter((l) => ((l.data as { caseId?: number }).caseId ?? 1) === id).length;
@@ -166,9 +177,18 @@ const report: McpTool = {
       const view = viewShowing(shownAs, g.r.displacements);
       const req = { view, titles: false, results: g.r, resultsName: g.name, loadCases: g.cases };
       placeFigure(pdf, figureSvg('reactions', { ...req, ...(modelStore.elements.size > 40 ? { loads: false } : {}) }), caption(`${t.figReactions} ${g.name}.`), 260);
+      if (modelStore.elements.size) {
       placeFigure(pdf, figureSvg('moment', req), caption(`${t.figMoment} ${g.name}.`), 300);
       placeFigure(pdf, figureSvg('shear', req), caption(`${t.figShear} ${g.name}.`), 300);
       placeFigure(pdf, figureSvg('axial', req), caption(`${t.figAxial} ${g.name}.`), 300);
+      }
+      if (hasPlates()) {
+        placeFigure(pdf, resultFigure('plates', g.r, g.name, g.cases, view), caption(`${t.figPlates} ${g.name}.`), 300);
+        const rows = plateRegions().slice(0, 40).map((p) => plateExtremes(p, [{ scope: g.scope, name: g.name, result: g.r }]));
+        const range = (x: Record<string, any>, q: PlateQuantity) => { const e = x.extremes[keyOf(q)]; return e ? `${fmt(e.min.value, 2, lang)} / ${fmt(e.max.value, 2, lang)}` : '0'; };
+        pdf.table([t.plate, 'Muu [kN·m/m]', 'Mvv [kN·m/m]', 'Muv [kN·m/m]', 'Nuu [kN/m]', 'Nvv [kN/m]'], rows.map((x) => [x.name, ...(['m_uu', 'm_vv', 'm_uv', 'n_uu', 'n_vv'] as const).map((q) => range(x, q))]), [1.6, 1.6, 1.6, 1.6, 1.6, 1.6], 8);
+        pdf.paragraph(t.plateNote, 8, { color: [0.4, 0.4, 0.45] });
+      }
       placeFigure(pdf, figureSvg('deformed', req), caption(`${t.figDeformed} ${g.name}.`), 300);
       pdf.heading(`${t.reactions}: ${g.name}`, 11);
       pdf.table([t.node, 'Fx [kN]', 'Fy [kN]', 'Fz [kN]', 'Mx [kN·m]', 'My [kN·m]', 'Mz [kN·m]'], g.r.reactions.slice(0, 60).map((x) => [String(x.nodeId), ...[x.fx, x.fy, x.fz, x.mx, x.my, x.mz].map((v) => fmt(v, 2, lang))]), [1, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3], 8);

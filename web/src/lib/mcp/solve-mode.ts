@@ -1,24 +1,34 @@
 /**
  * Which of the app's two 3D solves a model takes. PRO's reads what Basic's leaves out: rigid
- * diaphragms and the other constraints, connectors, the project's own self-weight rules and its
+ * diaphragms and the other constraints, connectors, plates, the project's own self-weight rules and its
  * response-spectrum cases. A model with none of them is solved as Basic does, and the two give the same.
  */
 import { modelStore } from '../store/model.svelte';
+import { isStandingPlaneModel } from '../store/materialize-space';
 import { dynamicInput } from '../store/dynamic-input';
 import type { SpectralCaseDef } from '../engine/spectral-case';
+import { physicalPlates } from '../store/physical-plates';
 import { uiStore } from '../store/ui.svelte';
 import { ToolRefusal } from './refusal';
 
 export function needsProSolve(): boolean {
   const m = modelStore.model;
   return m.analysis?.selfWeight !== undefined || !!m.constraints?.length || !!m.connectors?.size
-    || !!m.plates?.size || !!m.quads?.size || m.loadCases.some((c) => !!c.spectral);
+    || !!m.plates?.size || !!m.quads?.size || physicalPlates().length > 0 || m.loadCases.some((c) => !!c.spectral);
 }
 
-/** Sets the mode the loaded model is solved in, its load cases shown so its combinations are solved. */
+/** Sets the mode the loaded model is solved in, its load cases shown so its combinations are solved. Coordinates are read as written, z up: a model all at z = 0 is a plan, not an elevation. */
 export function setSolveMode(): void {
   uiStore.analysisMode = needsProSolve() ? 'pro' : '3d';
+  uiStore.useNative3DPresentation();
   uiStore.loadCasesEnabled = true;
+}
+
+/** A project drawn in the plane, whose y is a height, written in space coordinates as the app shows and solves it. */
+export function standUpPlaneProject(): void {
+  if (!isStandingPlaneModel(modelStore.model as never)) return;
+  uiStore.useUpright2DIn3DPresentation();
+  modelStore.ensureSpaceCoordinates();
 }
 
 /** A project saved in Basic: its self-weight is Basic's switch, and a rule left by a visit to PRO is not read. */

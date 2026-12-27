@@ -1,6 +1,6 @@
 # Stabileo MCP Local (beta)
 
-Structural analysis for AI assistants, on your machine. Stabileo MCP Local gives an assistant that speaks the Model Context Protocol (Claude Desktop, Claude Code, Codex, Cursor and others) the tools to build 3D frame and truss models and analyse them with [Stabileo](https://stabileo.com)'s open-source engine, which runs locally as WebAssembly.
+Structural analysis for AI assistants, on your machine. Stabileo MCP Local gives an assistant that speaks the Model Context Protocol (Claude Desktop, Claude Code, Codex, Cursor and others) the tools to build 3D models of frames, trusses, slabs and walls and analyse them with [Stabileo](https://stabileo.com)'s open-source engine, which runs locally as WebAssembly.
 
 - No cost during the beta, commercial use included. Open source under the AGPL-3.0, like the rest of Stabileo. The terms of the published version will be announced before launch.
 - No Stabileo account, no credits, no keys of any AI provider.
@@ -14,14 +14,14 @@ Status: beta. Read [what it does not do](docs/LIMITATIONS.md) before relying on 
 
 | | |
 |---|---|
-| Build | 13 generators from Stabileo PRO (trusses, sheds, plane and space frames, grids, vaults, domes), models written member by member, or a Stabileo file |
+| Build | 13 generators from Stabileo PRO (trusses, sheds, plane and space frames, grids, vaults, domes), models written member by member, slabs and walls with openings and elastic soil, or a Stabileo file |
 | Change | Nodes, members, sections, end releases, tension-only members, supports, nodal and member loads, support settlements, load cases, combinations; rigid diaphragms, self-weight and mass; undo |
 | Analyse | Linear static (every case and combination), modal, linear buckling and P-Delta under a named case or combination, response spectrum on a spectrum you give; every number with the engine's evidence of its own kind |
 | Check | The app's Diagnostics on the model; numbers from another program or a hand calculation compared with the model |
 | Exchange | Read and write SAP2000, ETABS, STAAD.Pro, SAF and IFC models; compare a SAP2000 or ETABS model with that program's own results; write an OpenSees script that checks the results with another engine |
 | Keep | Reproducibility bundles that replay bit for bit, PDF calculation reports, .ded project files, a link that opens the model in Stabileo |
 
-It does not check members, connections or foundations against a design code, and it does not generate wind or earthquake loads from a code. Shells, nonlinear materials, staged construction and moving loads are not offered.
+It does not check members, connections or foundations against a design code, and it does not generate wind or earthquake loads from a code. Nonlinear materials, staged construction and moving loads are not offered.
 
 ## Install
 

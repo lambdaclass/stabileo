@@ -9,6 +9,7 @@ import { solveDetailed, type DSMStepData } from '../engine/solver-detailed';
 import { solveDetailed3D } from '../engine/solver-detailed-3d';
 import type { SolverInput, SupportType } from '../engine/types';
 import type { SolverInput3D } from '../engine/types-3d';
+import { hasPlates } from './plates';
 import { ToolRefusal } from './refusal';
 import { scopeOf } from './scope';
 import { caseInput } from './case-input';
@@ -91,6 +92,7 @@ const explain: McpTool = {
     const m = ws.use(args.model);
     requireLoadedAnalysable(m);
     if (modelStore.nodes.size > 10) throw new ToolRefusal(`The model has ${modelStore.nodes.size} nodes; the step by step is for at most 10.`, 'Build a smaller one with create_model (y = 0 for a plane frame).');
+    if (hasPlates()) throw new ToolRefusal('The step by step assembles members and supports only, and this model has plates.', 'solve and plate_results take them.');
     if (modelStore.constraints.length || modelStore.model.connectors?.size) throw new ToolRefusal('The step by step assembles members and supports only; this model also has rigid diaphragms, other constraints or connectors, so its matrices would be of another structure.', 'solve and node_results take them into account.');
     if (args.combination !== undefined) throw new ToolRefusal('The step by step is for one load case.');
     const caseId = scopeOf({ case: args.case }, args.self_weight === true).id;

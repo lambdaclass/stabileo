@@ -1,8 +1,8 @@
-# Stabileo MCP Local 0.4.0-beta.7: tool catalogue
+# Stabileo MCP Local 0.4.0-beta.8: tool catalogue
 
 Generated from the server (`node server.js --catalog`); a test fails when this file and the server disagree.
 
-32 tools. "Changes the session" means it makes or changes a model of the session; "Writes a file" means it writes in the server's folder.
+34 tools. "Changes the session" means it makes or changes a model of the session; "Writes a file" means it writes in the server's folder.
 
 | Tool | Title | Effect |
 |---|---|---|
@@ -19,6 +19,8 @@ Generated from the server (`node server.js --catalog`); a test fails when this f
 | [`undo`](#undo) | Undo the last change | Changes the session |
 | [`compare_models`](#compare_models) | Compare two models | Reads only |
 | [`find_sections`](#find_sections) | Search the section catalogue | Reads only |
+| [`edit_plates`](#edit_plates) | Slabs and walls | Changes the session |
+| [`plate_results`](#plate_results) | Results of slabs and walls | Reads only |
 | [`solve`](#solve) | Solve (linear static) | Reads only |
 | [`member_results`](#member_results) | Internal forces of members | Reads only |
 | [`node_results`](#node_results) | Displacements and reactions | Reads only |
@@ -60,11 +62,13 @@ Generated from the server (`node server.js --catalog`); a test fails when this f
 | `name` | string |  |  |
 | `nodes` | array | yes |  |
 | `materials` | array | yes |  |
-| `sections` | array | yes |  |
-| `elements` | array | yes |  |
+| `sections` | array |  |  |
+| `elements` | array |  |  |
 | `supports` | array | yes |  |
 | `load_cases` | array |  | Default: 1 dead (D), 2 live (L), 3 wind (W), 4 earthquake (E); the ones that end up with no load are dropped |
 | `loads` | array |  | {"type": "nodal3d", "data": {nodeId, fx, fy, fz, mx, my, mz, caseId}} in kN and kN·m, or {"type": "distributed3d", "data": {elementId, qZI, qZJ, qYI, qYJ, qXI, qXJ, a and b (a partial load, m from node I), frame: "global", "local" or "projected" (per metre of plan), caseId}} in kN/m, or {"type": "pointOnElement3d", "data": {elementId, a (m from node I), pz, py, px, frame, caseId}} in kN, a point load on a member without a node there. Gravity is negative z |
+| `plates` | array |  | Slabs and walls, as edit_plates takes them in add |
+| `plate_loads` | array |  | Their loads, as in its add_loads |
 | `combinations` | array |  | As set_combinations takes them: cases by id, name or type |
 
 ## edit_model
@@ -124,12 +128,12 @@ Generated from the server (`node server.js --catalog`); a test fails when this f
 
 ## get_model
 
-**Read a model.** A model of the session: counts, extent, materials, sections, load cases, combinations and weight. To read the model itself, ask for one part (nodes, members, supports, loads, materials, sections) a page of 200 at a time with offset; ids, coordinates, connectivity and sections as edit_model takes them. Sections give both the catalogue's table values and the properties the engine solves with (from the drawn shape; they differ from the table in the fourth figure).
+**Read a model.** A model of the session: counts, extent, materials, sections, load cases, combinations and weight. To read the model itself, ask for one part (nodes, members, supports, loads, materials, sections, plates) a page of 200 at a time with offset; ids, coordinates, connectivity and sections as edit_model takes them. Sections give both the catalogue's table values and the properties the engine solves with (from the drawn shape; they differ from the table in the fourth figure).
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
 | `model` | string |  | Model id (m1, m2…). Default: the current model |
-| `part` | string (`nodes`, `members`, `supports`, `loads`, `materials`, `sections`) |  |  |
+| `part` | string (`nodes`, `members`, `supports`, `loads`, `materials`, `sections`, `plates`) |  |  |
 | `offset` | integer |  | First entry of the page. Default 0 |
 | `limit` | integer |  | Entries, at most 200 |
 
@@ -189,6 +193,33 @@ No arguments.
 |---|---|---|---|
 | `query` | string | yes | A name or part of one: "IPE 3", "HEB", "L 50" |
 | `limit` | integer |  | At most 50. Default 20 |
+
+## edit_plates
+
+**Slabs and walls.** Add, change, load and remove flat plates (slabs, walls, rafts), with openings, supported sides and elastic soil. The server meshes them when the call ends, in 4-node shell elements (bending, shear and membrane), and joins them to every member and plate they touch: a beam along a slab is cut at the mesh's nodes, and the answer says which members took its place. Beam and slab share one line, without eccentricity. A change meshes again, loads included. Read them with plate_results. A mesh that came with an imported model is made plates too.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `add` | array |  |  |
+| `set` | array |  |  |
+| `add_loads` | array |  |  |
+| `remove_loads` | array |  |  |
+| `remove` | array |  | Plates to remove, by id or name |
+
+## plate_results
+
+**Results of slabs and walls.** For each plate, in a named load case or combination, or with envelope over every combination: the largest and smallest bending moments, membrane forces, transverse shears and deflection, each with where it is and the bound the engine certified for it, and the largest Von Mises stress with its face. With line, one quantity along a straight line on a plate. The certificate covers the solution of the meshed model; mesh_error estimates the error of the mesh itself. A moment over a column or at a re-entrant corner grows as the mesh is refined: design it on the average over a strip, not on the peak.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `model` | string |  | Model id (m1, m2…). Default: the current model |
+| `plates` | array |  | Ids or names. Default: every plate, at most 40 |
+| `case` | string |  | Load case by id, name or type |
+| `combination` | string |  | Combination by id or name (instead of case) |
+| `envelope` | boolean |  | Each value with its combination |
+| `line` | object |  | On the one plate named in plates |
+| `mesh_error` | boolean |  | Default false |
 
 ## solve
 
@@ -383,7 +414,8 @@ No arguments.
 | Argument | Type | Required | Description |
 |---|---|---|---|
 | `model` | string |  | Model id (m1, m2…). Default: the current model |
-| `content` | string (`model`, `reactions`, `moment`, `shear`, `axial`, `deformed`) |  | Which figure (format svg). Default model |
+| `content` | string (`model`, `reactions`, `moment`, `shear`, `axial`, `plates`, `deformed`) |  | Which figure (format svg). Default model |
+| `plate_map` | string (`m_max`, `m_min`, `q_max`, `von_mises`) |  | What content "plates" paints: largest or smallest principal moment, largest shear, or Von Mises stress |
 | `case` | string |  | Load case by id, name or type |
 | `combination` | string |  | Combination by id or name (instead of case) |
 | `view` | string (`auto`, `front`, `side`, `top`, `iso`) |  | Where it is looked at from. Default auto: the model's plane for a plane model, else in perspective |

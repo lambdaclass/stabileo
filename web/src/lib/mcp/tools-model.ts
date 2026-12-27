@@ -4,7 +4,7 @@ import { compactSnapshotForAi } from '../ai/build-model';
 import { CREATE_MODEL_SCHEMA, snapshotFromSpec } from './create-model';
 import { ALL_PROFILES, profileToSectionFull } from '../data/steel-profiles';
 import { findProfile } from '../engine/generators/profile-resolve';
-import { modelSummary, memberWeightKg, resultsSummary, solvedSections } from './results';
+import { modelSummary, structureWeightKg, resultsSummary, solvedSections } from './results';
 import { built, dropUntouchedDefaults } from './answers';
 import { ToolRefusal } from './refusal';
 import { memoryReport, type Workspace } from './workspace';
@@ -14,6 +14,12 @@ import { AREA_DIRECTIONS, placeAreaLoad, type AreaDirection } from './area-loads
 import { addMaterialsAndSections, addThermalLoads, divideMembers, editCases, setMemberProperties, springsOf, SHAPE_FIELDS, SPRINGS } from './member-edits';
 import { setProjectRules } from './project-rules';
 import { COMBINATIONS_SCHEMA, parseCombinations } from './combinations';
+import { isDefinedLoad } from '../model/loads/floor-definitions';
+import { physicalPlates } from '../store/physical-plates';
+import { editPlates, plateRow, settlePlates } from './plates';
+import { PLATE_ITEM, PLATE_LOAD_ITEM } from './plate-schema';
+import { checked } from './schema-check';
+import { setSolveMode } from './solve-mode';
 import { MODEL_ARG, sig, type McpTool } from './tool';
 
 function createModelTool(): McpTool {
@@ -28,6 +34,11 @@ function createModelTool(): McpTool {
       const m = ws.create(name, { tool: 'create_model', args }, () => {
         modelStore.restore(snapshotFromSpec({ ...args, name }));
         modelStore.refreshCanonicalSections();
+        if (args.plates !== undefined) {
+          editPlates(checked({ add: args.plates, add_loads: args.plate_loads ?? [] }, { type: 'object', properties: { add: { type: 'array', items: PLATE_ITEM }, add_loads: { type: 'array', items: PLATE_LOAD_ITEM } } }, 'plates') as Record<string, unknown>, [], defaultCaseId);
+          setSolveMode();
+          settlePlates();
+        } else if (args.plate_loads !== undefined) throw new ToolRefusal('plate_loads needs plates.');
         if (args.load_cases === undefined) dropUntouchedDefaults();
         if (args.combinations !== undefined) for (const c of parseCombinations(args.combinations)) modelStore.addCombination(c.name, c.factors);
       });
@@ -231,6 +242,8 @@ function applyEdits(a: Record<string, any>): string[] {
     done.push(r.text);
   }
   const removeLoads = a.remove_loads ? ids(a.remove_loads, 'remove_loads') : [];
+  const written = removeLoads.filter((id) => modelStore.loads.some((l) => l.data.id === id && isDefinedLoad(l)));
+  if (written.length) throw new ToolRefusal(`remove_loads: load(s) ${written.slice(0, 10).join(', ')} are a plate's area load as its mesh carries it.`, 'edit_plates with remove_loads takes the plate\'s load off.');
   if (removeLoads.length) done.push(`${modelStore.removeLoads(removeLoads)} load(s) removed`);
   if (!done.length) throw new ToolRefusal('edit_model was given nothing to change.');
   return done;
@@ -311,13 +324,13 @@ const setCombinations: McpTool = {
   },
 };
 
-const PARTS = ['nodes', 'members', 'supports', 'loads', 'materials', 'sections'] as const;
+const PARTS = ['nodes', 'members', 'supports', 'loads', 'materials', 'sections', 'plates'] as const;
 const PAGE = 200;
 
 const getModel: McpTool = {
   name: 'get_model',
   title: 'Read a model',
-  description: `A model of the session: counts, extent, materials, sections, load cases, combinations and weight. To read the model itself, ask for one part (nodes, members, supports, loads, materials, sections) a page of ${PAGE} at a time with offset; ids, coordinates, connectivity and sections as edit_model takes them. Sections give both the catalogue's table values and the properties the engine solves with (from the drawn shape; they differ from the table in the fourth figure).`,
+  description: `A model of the session: counts, extent, materials, sections, load cases, combinations and weight. To read the model itself, ask for one part (nodes, members, supports, loads, materials, sections, plates) a page of ${PAGE} at a time with offset; ids, coordinates, connectivity and sections as edit_model takes them. Sections give both the catalogue's table values and the properties the engine solves with (from the drawn shape; they differ from the table in the fourth figure).`,
   inputSchema: { type: 'object', properties: { model: MODEL_ARG, part: { type: 'string', enum: [...PARTS] }, offset: { type: 'integer', description: 'First entry of the page. Default 0' }, limit: { type: 'integer', description: `Entries, at most ${PAGE}` } } },
   ui: true,
   annotations: { readOnlyHint: true },
@@ -328,6 +341,8 @@ const getModel: McpTool = {
     const snap = compactSnapshotForAi(modelStore.snapshot() as unknown as Record<string, unknown>) as Record<string, unknown>;
     const key = args.part === 'members' ? 'elements' : String(args.part);
     let all = (snap[key] as unknown[] | undefined) ?? [];
+    if (key === 'plates') all = physicalPlates().map(plateRow);
+    if (key === 'loads') all = all.filter((l) => (l as { data?: { fromDef?: unknown } }).data?.fromDef === undefined);
     if (key === 'sections') {
       const solved = solvedSections();
       all = [...modelStore.sections.values()].map((s) => ({ id: s.id, name: s.name, table: { a: s.a, iy: s.iy, iz: s.iz, ...(s.j !== undefined ? { j: s.j } : {}) }, as_solved: solved.get(s.id) }));
@@ -404,7 +419,7 @@ type Summary = ReturnType<typeof resultsSummary>;
 async function solvedSummaryOf(ws: Workspace, id: string) {
   const m = ws.use(id);
   const summary = modelSummary();
-  const kg = memberWeightKg();
+  const kg = structureWeightKg();
   await ws.solved(m);
   return { m, summary, kg, results: resultsSummary() };
 }

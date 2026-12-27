@@ -67,7 +67,7 @@ export type CertificateState =
 type MultiState =
   | { status: 'idle' }
   | { status: 'pending'; dim: Dim }
-  | { status: 'done'; dim: Dim; cases: Map<number, Certified>; combos: Map<number, Certified>; envelope: Certified | null };
+  | { status: 'done'; dim: Dim; cases: Map<number, Certified>; combos: Map<number, Certified>; envelope: Certified | null; shellUnit: Map<string, ShellBound> };
 
 const SETTLE_MS = 250;
 const MULTI_EXPORT = { '2d': 'certify_multi_case_2d', '3d': 'certify_multi_case_3d' } as const;
@@ -156,14 +156,14 @@ function createCertificateStore() {
         const c = comboByName.get(found.input.comboNames.get(id) ?? '');
         if (c) combos.set(id, fromCombination(c));
       }
-      next = { status: 'done', dim, cases, combos, envelope: found.envelope ? fromCombination(out.envelope) : null };
+      next = { status: 'done', dim, cases, combos, envelope: found.envelope ? fromCombination(out.envelope) : null, shellUnit: new Map((out.shellUnitBounds ?? []).map((b) => [shellKey(b.kind, b.elementId), b])) };
     } catch (e) {
       const reason = failed(errorText(e, 'error'));
       next = {
         status: 'done', dim,
         cases: new Map([...found.cases].map((id) => [id, reason])),
         combos: new Map([...found.combos].map((id) => [id, reason])),
-        envelope: found.envelope ? reason : null,
+        envelope: found.envelope ? reason : null, shellUnit: new Map(),
       };
     }
     if (gen !== multiGeneration) return;
@@ -194,6 +194,14 @@ function createCertificateStore() {
         case 'combo': return multiShown(dim, (m) => m.combos.get(scope.id), 'combo');
         case 'envelope': return multiShown(dim, (m) => m.envelope, 'envelope');
       }
+    },
+
+    /**
+     * A shell's bounds per unit of displacement bound, shared by the cases and combinations of the
+     * bundle: times the displacement bound of one of them, that result's. Without the rounding of its own sums.
+     */
+    shellUnitBound(kind: ShellBound['kind'], elementId: number): ShellBound | null {
+      return multi.status === 'done' ? multi.shellUnit.get(shellKey(kind, elementId)) ?? null : null;
     },
 
     /** Whether a certificate (the base solve's or the combinations') is still being computed. */

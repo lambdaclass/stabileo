@@ -15,6 +15,7 @@ import { exclusive, type Workspace } from './workspace';
 import { persistSession, stateDir, takeRecovery } from './persist';
 import { takeCallFiles, clearJournal, publications, type Publication } from './files';
 import { modelToolset } from './tools-model';
+import { plateToolset } from './tools-plates';
 import { analysisToolset } from './tools-analysis';
 import { interopToolset } from './tools-interop';
 import { trustToolset } from './tools-trust';
@@ -39,7 +40,7 @@ export function addToolset(make: () => McpTool[]): void {
 }
 
 export function mcpTools(): McpTool[] {
-  tools ??= [...modelToolset(), ...analysisToolset(), ...interopToolset(), ...trustToolset(), ...reportToolset(), ...figureToolset(), ...eduToolset(), viewData, ...extra.flatMap((make) => make())];
+  tools ??= [...modelToolset(), ...plateToolset(), ...analysisToolset(), ...interopToolset(), ...trustToolset(), ...reportToolset(), ...figureToolset(), ...eduToolset(), viewData, ...extra.flatMap((make) => make())];
   return tools;
 }
 

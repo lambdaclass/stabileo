@@ -12,7 +12,7 @@ import { modelView } from './view';
 import { READ_EXTENSIONS, WRITTEN, findingsAnswer, installOther, programOfText, readOther, writeOther } from './other-programs';
 import { openSeesScript } from './opensees';
 import { compareWithResults, RESULT_EXTENSIONS } from './program-results';
-import { dropRuleOfBasicProject } from './solve-mode';
+import { dropRuleOfBasicProject, standUpPlaneProject } from './solve-mode';
 import { MODEL_ARG, type McpTool } from './tool';
 
 export const appUrl = () => (typeof process !== 'undefined' && process.env?.STABILEO_APP_URL) || 'https://stabileo.com/app/pro';
@@ -135,10 +135,12 @@ const importModel: McpTool = {
         if (!ok) throw new ToolRefusal('The file does not open as a Stabileo project.');
         refusePlane();
         dropRuleOfBasicProject();
+        standUpPlaneProject();
       } else {
         const r = applyCode(content);
         if (!r.applied) throw new ToolRefusal(`The model code could not be read: ${r.errors.slice(0, 8).map((e) => `line ${e.line}: ${e.message}`).join('; ')}`);
         refusePlane();
+        standUpPlaneProject();
       }
     });
     m.acceptedSimplifications = args.accept_simplifications === true ? (m.differences ?? []).filter((x) => x.kind === 'simplified').map((x) => x.feature) : [];

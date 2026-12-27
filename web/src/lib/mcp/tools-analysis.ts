@@ -17,7 +17,7 @@ import { amplification } from '../engine/pdelta-amplification';
 import { modalUntilMass } from '../engine/dynamics/requests';
 import { errorText } from '../utils/error-text';
 import type { AnalysisResults3D, Displacement3D, SolverInput3D } from '../engine/types-3d';
-import { findings, KINDS, memberDeflections, memberExtremes, memberWeightKg, resultsFor, resultsSummary, summaryAnswer, FULL_UP_TO, verificationOf } from './results';
+import { findings, KINDS, memberDeflections, memberExtremes, structureWeightKg, resultsFor, resultsSummary, summaryAnswer, FULL_UP_TO, verificationOf } from './results';
 import { evaluateDiagramAt } from '../engine/diagrams-3d';
 import { diagramEvidence, displacementEvidence, memberForceEvidence, reactionEvidence } from './evidence';
 import { resultsStore } from '../store/results.svelte';
@@ -550,7 +550,7 @@ const checkModel: McpTool = {
     const mechanism = solveError ? mechanismOfModel() : null;
     const limit = Math.min(100, Math.max(1, Number(args.limit ?? 40)));
     return {
-      data: { model: m.id, revision: m.revision, solved: !solveError, ...(solveError ? { solve_refused: solveError, ...(mechanism ? { mechanism } : {}) } : {}), findings: findings(limit), weight_kg: Math.round(memberWeightKg()) },
+      data: { model: m.id, revision: m.revision, solved: !solveError, ...(solveError ? { solve_refused: solveError, ...(mechanism ? { mechanism } : {}) } : {}), findings: findings(limit), weight_kg: Math.round(structureWeightKg()) },
       view: modelView(m.id, m.name, { results: !solveError }),
     };
   },
@@ -631,7 +631,7 @@ const sweep: McpTool = {
           if (out.isError) throw new ToolRefusal(`${tool}: ${out.content[0]!.text}`);
         }
         row.members = modelStore.elements.size;
-        row.weight_kg = Math.round(memberWeightKg());
+        row.weight_kg = Math.round(structureWeightKg());
         if (analyses.has('static')) {
           await ws.solved(m);
           const s = resultsSummary();

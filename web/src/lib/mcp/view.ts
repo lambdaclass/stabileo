@@ -47,11 +47,13 @@ export interface ViewScope {
   figures: Partial<Record<ResultFigure, string>>;
   /** Per member, in `members` order: stations as x, y, z, dx, dy, dz (m), or [] when left out for size. */
   curves: number[][];
+  /** dx, dy, dz (m) of each node of `shellNodes`. */
+  moves?: number[];
   maxDisplacementMm: number;
   view: FigureView;
 }
 
-export interface ViewMode { n: number; label: string; value: number; dir?: string; character?: string; figure: string | null; curves: number[][]; view: FigureView }
+export interface ViewMode { n: number; label: string; value: number; dir?: string; character?: string; figure: string | null; curves: number[][]; moves?: number[]; view: FigureView }
 
 export interface ModelView {
   format: number;
@@ -60,6 +62,9 @@ export interface ModelView {
   nodes: number[][];
   members: number[][];
   sections: string[];
+  /** The mesh of the plates: the corners of each element, as positions in `shellNodes`, which holds node numbers. */
+  shells?: number[][];
+  shellNodes?: number[];
   supports: Array<[number, string]>;
   /** nodal: node, fx, fy, fz, case; line: member, t0, t1, qI (x, y, z), qJ (x, y, z), case; point: member, t, fx, fy, fz, case. Global, kN and kN/m. */
   loads: { nodal: number[][]; line: number[][]; point: number[][] };
@@ -106,7 +111,28 @@ function geometry(id: string, name: string): ModelView {
       point.push([l.data.elementId, r(l.data.a / axes.L), ...g.F.map((v) => r(v)), caseId]);
     }
   }
-  return { format: VIEW_FORMAT, model: { id, name }, view: figureViewOf(), nodes, members, sections, supports, loads: { nodal, line, point } };
+  return { format: VIEW_FORMAT, model: { id, name }, view: figureViewOf(), nodes, members, sections, ...shellMesh(), supports, loads: { nodal, line, point } };
+}
+
+function shellMesh(): Pick<ModelView, 'shells' | 'shellNodes'> {
+  if (!modelStore.quads.size && !modelStore.plates.size) return {};
+  const at = new Map<number, number>();
+  const place = (id: number) => { if (!at.has(id)) at.set(id, at.size); return at.get(id)!; };
+  const shells = [...modelStore.quads.values(), ...modelStore.plates.values()].map((s) => s.nodes.map(place));
+  return { shells, shellNodes: [...at.keys()] };
+}
+
+function movesOf(displacements: ReadonlyArray<{ nodeId: number; ux: number; uy: number; uz: number }>, nodes: number[] | undefined): { moves?: number[]; peak: number } {
+  if (!nodes) return { peak: 0 };
+  const by = new Map(displacements.map((d) => [d.nodeId, d]));
+  let peak = 0;
+  const moves = nodes.flatMap((id) => {
+    const d = by.get(id);
+    if (!d) return [0, 0, 0];
+    peak = Math.max(peak, Math.hypot(d.ux, d.uy, d.uz));
+    return [r(d.ux, 1e7), r(d.uy, 1e7), r(d.uz, 1e7)];
+  });
+  return { moves, peak };
 }
 
 /** Stations kept per member: every one on a small model, fewer on a large one, where the 3D view needs the shape and not its every bend. */
@@ -177,7 +203,8 @@ export function resultsView(view: ModelView, states: ResultState[], prefer?: str
   if (wanted === 'none') return view;
   const order = view.members.map((m) => m[0]!);
   const bending = view.members.some((m) => m[4] !== 1);
-  const kinds: ResultFigure[] = bending ? ['moment', 'deformed', 'reactions', 'axial', 'shear', 'model'] : ['axial', 'deformed', 'reactions', 'model'];
+  const ofMembers: ResultFigure[] = !order.length ? [] : bending ? ['moment', 'axial', 'shear'] : ['axial'];
+  const kinds: ResultFigure[] = [...(view.shells ? ['plates' as const] : []), ...ofMembers.slice(0, 1), 'deformed', 'reactions', ...ofMembers.slice(1), 'model'];
   view.kinds = kinds;
   const preferred = prefer && states.some((s) => s.key === prefer) ? prefer : states[0]?.key;
   states.sort((a, b) => Number(b.key === preferred) - Number(a.key === preferred));
@@ -201,13 +228,14 @@ export function resultsView(view: ModelView, states: ResultState[], prefer?: str
     }
     if (!Object.keys(figures).length) left++;
     const c = s.kind === 'envelope' ? { curves: [] as number[][], peak: 0 } : curvesOf(s.res, order, false);
-    const n = c.curves.reduce((t, x) => t + x.length, 0);
+    const shift = s.kind === 'envelope' ? { peak: 0 } : movesOf(s.res.displacements, view.shellNodes);
+    const n = c.curves.reduce((t, x) => t + x.length, 0) + (shift.moves?.length ?? 0);
     const keepCurves = curveNumbers + n <= BUDGET.curves;
     if (keepCurves) curveNumbers += n;
     scopes.push({
       key: s.key, name: s.name, kind: s.kind,
       certified: v.valid ? s.certified : false, ...(v.valid ? {} : { invalid: v.reason }),
-      figures, curves: keepCurves ? c.curves : [], maxDisplacementMm: r(c.peak * 1000, 1e3), view: shown,
+      figures, curves: keepCurves ? c.curves : [], ...(keepCurves && shift.moves ? { moves: shift.moves } : {}), maxDisplacementMm: r(Math.max(c.peak, shift.peak) * 1000, 1e3), view: shown,
     });
   }
   view.scopes = scopes;
@@ -233,12 +261,13 @@ export function modesView(base: ModelView, kind: 'modal' | 'buckling', modes: Ar
     const figure = svg ? packFigure(svg) : null;
     bytes += figure?.length ?? 0;
     const curves = inside ? flatten(inside, order) : curvesOf({ displacements: unit, elementForces: [] }, order, true).curves;
-    const n = curves.reduce((t, x) => t + x.length, 0);
+    const { moves } = movesOf(unit, base.shellNodes);
+    const n = curves.reduce((t, x) => t + x.length, 0) + (moves?.length ?? 0);
     const keep = numbers + n <= BUDGET.curves;
     if (keep) numbers += n;
     return {
       n: mode.n, label: mode.label, value: mode.value, ...(mode.dir ? { dir: mode.dir } : {}), ...(mode.character ? { character: mode.character } : {}),
-      figure, curves: keep ? curves : [], view: shown,
+      figure, curves: keep ? curves : [], ...(keep && moves ? { moves } : {}), view: shown,
     };
   });
   return { ...base, modes: { kind, items, ...about } };

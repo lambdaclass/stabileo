@@ -12,6 +12,7 @@ import type { ModelSnapshot } from '../store/history.svelte';
 import { runGlobalSolve } from '../engine/live-calc';
 import { settledCertificates } from './results';
 import { mechanismHint, mechanismOfModel } from './mechanism';
+import { hasPlates, settlePlates } from './plates';
 import { ToolRefusal } from './refusal';
 import { ruleText } from './project-rules';
 import { spectralCaseResults } from '../store/spectral-cases';
@@ -92,7 +93,7 @@ function weighs(on: boolean): boolean {
 
 function checkSize(): void {
   if (modelStore.elements.size > MAX_MEMBERS || modelStore.nodes.size > MAX_NODES) {
-    throw new ToolRefusal(`The model has ${modelStore.nodes.size} nodes and ${modelStore.elements.size} members; this server takes at most ${MAX_NODES} and ${MAX_MEMBERS}.`, 'Open larger models in the Stabileo app.');
+    throw new ToolRefusal(`The model has ${modelStore.nodes.size} nodes and ${modelStore.elements.size} members; this server takes at most ${MAX_NODES} and ${MAX_MEMBERS}.`, hasPlates() ? 'A larger mesh_m on the plates makes fewer nodes; larger models open in the Stabileo app.' : 'Open larger models in the Stabileo app.');
   }
 }
 
@@ -217,9 +218,11 @@ export class Workspace {
     uiStore.selfWeightCaseId = null;
     uiStore.axisConvention3D = 'rightHand';
     build();
+    setSolveMode();
+    settlePlates();
     stateSelfWeight();
     setSolveMode();
-    if (modelStore.elements.size === 0) throw new ToolRefusal('The model has no members.');
+    if (modelStore.elements.size === 0 && !hasPlates()) throw new ToolRefusal('The model has no members or plates.');
     checkSize();
     const { value: snapshot, bytes } = taken(modelStore.snapshot());
     this.makeRoom(bytes);
@@ -242,6 +245,8 @@ export class Workspace {
     let out: T;
     try {
       out = fn();
+      setSolveMode();
+      settlePlates();
       stateSelfWeight();
       checkSize();
       const next = taken(modelStore.snapshot());

@@ -11,14 +11,14 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 
-type FigureKey = 'model' | 'reactions' | 'moment' | 'shear' | 'axial' | 'deformed';
+type FigureKey = 'model' | 'reactions' | 'moment' | 'shear' | 'axial' | 'plates' | 'deformed';
 type ViewDir = 'front' | 'side' | 'top' | 'iso' | 'screen';
-interface Scope { key: string; name: string; kind: string; certified: boolean | null; invalid?: string; figures: Partial<Record<FigureKey, string>>; curves: number[][]; maxDisplacementMm: number; view?: ViewDir }
-interface Mode { n: number; label: string; value: number; dir?: string; character?: string; figure: string | null; curves: number[][]; view?: ViewDir }
+interface Scope { key: string; name: string; kind: string; certified: boolean | null; invalid?: string; figures: Partial<Record<FigureKey, string>>; curves: number[][]; moves?: number[]; maxDisplacementMm: number; view?: ViewDir }
+interface Mode { n: number; label: string; value: number; dir?: string; character?: string; figure: string | null; curves: number[][]; moves?: number[]; view?: ViewDir }
 interface ModeSet { kind: 'modal' | 'buckling'; items: Mode[]; loads?: string; verified?: boolean | null }
 interface View {
   format: number; model: { id: string; name: string }; view: ViewDir;
-  nodes: number[][]; members: number[][]; sections: string[]; supports: Array<[number, string]>;
+  nodes: number[][]; members: number[][]; sections: string[]; shells?: number[][]; shellNodes?: number[]; supports: Array<[number, string]>;
   loads: { nodal: number[][]; line: number[][]; point: number[][] };
   figure?: string | null; kinds?: FigureKey[]; scopes?: Scope[]; active?: string; modes?: ModeSet; link?: string; note?: string;
   sweep?: { param: string; rows: Array<Record<string, unknown>> };
@@ -30,9 +30,9 @@ const METRICS = {
   pt: { vertical_mm: 'Flecha vertical [mm]', largest_displacement_mm: 'Maior deslocamento [mm]', max_moment_kNm: 'Maior momento [kN·m]', max_axial_kN: 'Maior axial [kN]', weight_kg: 'Peso [kg]', freq_z: 'Primeira frequência vertical [Hz]', freq_y: 'Primeira frequência lateral [Hz]', buckling: 'Primeiro fator de flambagem' },
 };
 const WORDS = {
-  en: { twistNote: 'the members turn about their own axes: a drawing of their axes cannot show it', characters: { flexural: 'bending', torsional: 'torsion', 'flexural-torsional': 'bending and torsion' } as Record<string, string>, model: 'Structure', reactions: 'Reactions', moment: 'M', shear: 'V', axial: 'N', deformed: 'Deformed', space: '3D', figure: 'Figure', loads: 'Loads', deform: 'Deformed', scale: 'Scale', open: 'Open in Stabileo', ask: 'Ask about it', full: 'Full screen', waiting: 'Waiting for a result from Stabileo…', certified: 'certified', uncertified: 'not certified', member: 'Member', node: 'Node', mode: 'Mode', animate: 'Animate', noModel: 'No model in this result.', loading: 'Loading the drawing…', notDrawn: 'The drawing is no longer available: ask for the result again.', noEquilibrium: 'not an equilibrium of the model', ids: 'Numbers', idsTooMany: 'Too many members to number: click one to identify it', under: 'under', bucklesBelowOne: 'λ < 1: it buckles under these loads', maxDisp: 'largest displacement', envNoFigure: 'The envelope has bending moments, shear and axial forces: pick a combination for its reactions and deformed shape.', noFigure: 'This figure was left out to keep the answer small (a large model). The 3D tab shows the result; the figure tool draws it, or open the model in Stabileo.', exaggerated: 'shape exaggerated', ask_text: (id: number, sec: string, model: string, scope: string) => `Tell me about member ${id} (${sec}) of model ${model} under ${scope}: its forces, what governs it and whether it looks right.` },
-  es: { twistNote: 'las barras giran sobre su propio eje: el dibujo de los ejes no lo muestra', characters: { flexural: 'flexión', torsional: 'torsión', 'flexural-torsional': 'flexo-torsión' } as Record<string, string>, model: 'Estructura', reactions: 'Reacciones', moment: 'M', shear: 'V', axial: 'N', deformed: 'Deformada', space: '3D', figure: 'Figura', loads: 'Cargas', deform: 'Deformada', scale: 'Escala', open: 'Abrir en Stabileo', ask: 'Preguntar', full: 'Pantalla completa', waiting: 'Esperando un resultado de Stabileo…', certified: 'certificado', uncertified: 'sin certificar', member: 'Barra', node: 'Nudo', mode: 'Modo', animate: 'Animar', noModel: 'Este resultado no trae un modelo.', loading: 'Cargando el dibujo…', notDrawn: 'El dibujo ya no está disponible: volvé a pedir el resultado.', noEquilibrium: 'no es un equilibrio del modelo', ids: 'Números', idsTooMany: 'Demasiadas barras para numerar: hacé clic en una para identificarla', under: 'con', bucklesBelowOne: 'λ < 1: pandea con estas cargas', maxDisp: 'desplazamiento máximo', envNoFigure: 'La envolvente muestra momentos, cortes y axiles: elegí una combinación para ver sus reacciones y su deformada.', noFigure: 'Esta figura quedó afuera para que la respuesta no pese demasiado (modelo grande). La pestaña 3D muestra el resultado; la herramienta figure la dibuja, o abrí el modelo en Stabileo.', exaggerated: 'forma exagerada', ask_text: (id: number, sec: string, model: string, scope: string) => `Contame de la barra ${id} (${sec}) del modelo ${model} con ${scope}: sus esfuerzos, qué la gobierna y si se ve bien.` },
-  pt: { twistNote: 'as barras giram em torno do próprio eixo: o desenho dos eixos não o mostra', characters: { flexural: 'flexão', torsional: 'torção', 'flexural-torsional': 'flexo-torção' } as Record<string, string>, model: 'Estrutura', reactions: 'Reações', moment: 'M', shear: 'V', axial: 'N', deformed: 'Deformada', space: '3D', figure: 'Figura', loads: 'Cargas', deform: 'Deformada', scale: 'Escala', open: 'Abrir no Stabileo', ask: 'Perguntar', full: 'Tela cheia', waiting: 'Aguardando um resultado do Stabileo…', certified: 'certificado', uncertified: 'não certificado', member: 'Barra', node: 'Nó', mode: 'Modo', animate: 'Animar', noModel: 'Este resultado não traz um modelo.', loading: 'Carregando o desenho…', notDrawn: 'O desenho não está mais disponível: peça o resultado de novo.', noEquilibrium: 'não é um equilíbrio do modelo', ids: 'Números', idsTooMany: 'Barras demais para numerar: clique numa para identificá-la', under: 'com', bucklesBelowOne: 'λ < 1: flamba com estas cargas', maxDisp: 'deslocamento máximo', envNoFigure: 'A envoltória mostra momentos, cortantes e axiais: escolha uma combinação para ver suas reações e sua deformada.', noFigure: 'Esta figura ficou de fora para a resposta não pesar demais (modelo grande). A aba 3D mostra o resultado; a ferramenta figure a desenha, ou abra o modelo no Stabileo.', exaggerated: 'forma exagerada', ask_text: (id: number, sec: string, model: string, scope: string) => `Fale da barra ${id} (${sec}) do modelo ${model} com ${scope}: seus esforços, o que a governa e se parece certa.` },
+  en: { twistNote: 'the members turn about their own axes: a drawing of their axes cannot show it', characters: { flexural: 'bending', torsional: 'torsion', 'flexural-torsional': 'bending and torsion' } as Record<string, string>, plates: 'Plates', model: 'Structure', reactions: 'Reactions', moment: 'M', shear: 'V', axial: 'N', deformed: 'Deformed', space: '3D', figure: 'Figure', loads: 'Loads', deform: 'Deformed', scale: 'Scale', open: 'Open in Stabileo', ask: 'Ask about it', full: 'Full screen', waiting: 'Waiting for a result from Stabileo…', certified: 'certified', uncertified: 'not certified', member: 'Member', node: 'Node', mode: 'Mode', animate: 'Animate', noModel: 'No model in this result.', loading: 'Loading the drawing…', notDrawn: 'The drawing is no longer available: ask for the result again.', noEquilibrium: 'not an equilibrium of the model', ids: 'Numbers', idsTooMany: 'Too many members to number: click one to identify it', under: 'under', bucklesBelowOne: 'λ < 1: it buckles under these loads', maxDisp: 'largest displacement', envNoFigure: 'The envelope has bending moments, shear and axial forces: pick a combination for its reactions and deformed shape.', noFigure: 'This figure was left out to keep the answer small (a large model). The 3D tab shows the result; the figure tool draws it, or open the model in Stabileo.', exaggerated: 'shape exaggerated', ask_text: (id: number, sec: string, model: string, scope: string) => `Tell me about member ${id} (${sec}) of model ${model} under ${scope}: its forces, what governs it and whether it looks right.` },
+  es: { twistNote: 'las barras giran sobre su propio eje: el dibujo de los ejes no lo muestra', characters: { flexural: 'flexión', torsional: 'torsión', 'flexural-torsional': 'flexo-torsión' } as Record<string, string>, plates: 'Placas', model: 'Estructura', reactions: 'Reacciones', moment: 'M', shear: 'V', axial: 'N', deformed: 'Deformada', space: '3D', figure: 'Figura', loads: 'Cargas', deform: 'Deformada', scale: 'Escala', open: 'Abrir en Stabileo', ask: 'Preguntar', full: 'Pantalla completa', waiting: 'Esperando un resultado de Stabileo…', certified: 'certificado', uncertified: 'sin certificar', member: 'Barra', node: 'Nudo', mode: 'Modo', animate: 'Animar', noModel: 'Este resultado no trae un modelo.', loading: 'Cargando el dibujo…', notDrawn: 'El dibujo ya no está disponible: volvé a pedir el resultado.', noEquilibrium: 'no es un equilibrio del modelo', ids: 'Números', idsTooMany: 'Demasiadas barras para numerar: hacé clic en una para identificarla', under: 'con', bucklesBelowOne: 'λ < 1: pandea con estas cargas', maxDisp: 'desplazamiento máximo', envNoFigure: 'La envolvente muestra momentos, cortes y axiles: elegí una combinación para ver sus reacciones y su deformada.', noFigure: 'Esta figura quedó afuera para que la respuesta no pese demasiado (modelo grande). La pestaña 3D muestra el resultado; la herramienta figure la dibuja, o abrí el modelo en Stabileo.', exaggerated: 'forma exagerada', ask_text: (id: number, sec: string, model: string, scope: string) => `Contame de la barra ${id} (${sec}) del modelo ${model} con ${scope}: sus esfuerzos, qué la gobierna y si se ve bien.` },
+  pt: { twistNote: 'as barras giram em torno do próprio eixo: o desenho dos eixos não o mostra', characters: { flexural: 'flexão', torsional: 'torção', 'flexural-torsional': 'flexo-torção' } as Record<string, string>, plates: 'Placas', model: 'Estrutura', reactions: 'Reações', moment: 'M', shear: 'V', axial: 'N', deformed: 'Deformada', space: '3D', figure: 'Figura', loads: 'Cargas', deform: 'Deformada', scale: 'Escala', open: 'Abrir no Stabileo', ask: 'Perguntar', full: 'Tela cheia', waiting: 'Aguardando um resultado do Stabileo…', certified: 'certificado', uncertified: 'não certificado', member: 'Barra', node: 'Nó', mode: 'Modo', animate: 'Animar', noModel: 'Este resultado não traz um modelo.', loading: 'Carregando o desenho…', notDrawn: 'O desenho não está mais disponível: peça o resultado de novo.', noEquilibrium: 'não é um equilíbrio do modelo', ids: 'Números', idsTooMany: 'Barras demais para numerar: clique numa para identificá-la', under: 'com', bucklesBelowOne: 'λ < 1: flamba com estas cargas', maxDisp: 'deslocamento máximo', envNoFigure: 'A envoltória mostra momentos, cortantes e axiais: escolha uma combinação para ver suas reações e sua deformada.', noFigure: 'Esta figura ficou de fora para a resposta não pesar demais (modelo grande). A aba 3D mostra o resultado; a ferramenta figure a desenha, ou abra o modelo no Stabileo.', exaggerated: 'forma exagerada', ask_text: (id: number, sec: string, model: string, scope: string) => `Fale da barra ${id} (${sec}) do modelo ${model} com ${scope}: seus esforços, o que a governa e se parece certa.` },
 };
 type Lang = keyof typeof WORDS;
 let lang: Lang = (navigator.language || 'en').slice(0, 2) as Lang;
@@ -92,7 +92,7 @@ let selected: { kind: 'member' | 'node'; id: number } | null = null;
 
 function tabsFor(v: View): Tab[] {
   if (v.modes?.items.length) return ['figure', 'space'];
-  if (v.scopes?.length) return [...(['model', 'reactions', 'moment', 'shear', 'axial', 'deformed'] as FigureKey[]).filter((k) => !v.kinds || v.kinds.includes(k)), 'space'];
+  if (v.scopes?.length) return [...(['model', 'reactions', 'moment', 'shear', 'axial', 'plates', 'deformed'] as FigureKey[]).filter((k) => !v.kinds || v.kinds.includes(k)), 'space'];
   return ['model', 'space'];
 }
 
@@ -225,6 +225,38 @@ function lines(seg: number[], mat: LineMaterial) {
   group.add(new LineSegments2(g, mat));
 }
 
+const plateMat = new THREE.MeshLambertMaterial({ color: 0x8fa3b3, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
+const plateBentMat = new THREE.MeshLambertMaterial({ color: 0xe5482a, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false });
+const meshMat = new THREE.LineBasicMaterial({ color: 0x8fa3b3, transparent: true, opacity: 0.6 });
+const meshBentMat = new THREE.LineBasicMaterial({ color: 0xe5482a, transparent: true, opacity: 0.7 });
+
+function plates(moves: number[] | null, times: number) {
+  if (!view?.shells || !view.shellNodes) return;
+  const at: number[] = [];
+  view.shellNodes.forEach((id, k) => {
+    const p = positions[nodeIndex.get(id)!]!;
+    at.push(p.x + (moves?.[3 * k] ?? 0) * times, p.y + (moves?.[3 * k + 1] ?? 0) * times, p.z + (moves?.[3 * k + 2] ?? 0) * times);
+  });
+  const faces: number[] = [], edges: number[] = [];
+  for (const s of view.shells) {
+    for (let i = 1; i + 1 < s.length; i++) faces.push(s[0]!, s[i]!, s[i + 1]!);
+    s.forEach((a, i) => edges.push(a, s[(i + 1) % s.length]!));
+  }
+  const points = new THREE.Float32BufferAttribute(at, 3);
+  const skin = new THREE.BufferGeometry();
+  skin.setAttribute('position', points); skin.setIndex(faces); skin.computeVertexNormals();
+  group.add(new THREE.Mesh(skin, moves ? plateBentMat : plateMat));
+  const net = new THREE.BufferGeometry();
+  net.setAttribute('position', points); net.setIndex(edges);
+  group.add(new THREE.LineSegments(net, moves ? meshBentMat : meshMat));
+}
+
+function movesNow(): number[] | null {
+  if (tab !== 'space') return null;
+  const m = mode();
+  return (m ? m.moves : deformIn.checked ? scope()?.moves : null) ?? null;
+}
+
 function supportMesh(type: string): THREE.Object3D {
   const s = size * 0.018;
   const mat = new THREE.MeshLambertMaterial({ color: 0x8fa3b3 });
@@ -305,11 +337,13 @@ function render(t = 0) {
   if (!view) return;
   clear();
   const curves = curvesNow();
+  const moves = movesNow();
   const s = scope();
   const m = mode();
   let peak = 0;
   if (curves) for (const c of curves) for (let i = 0; i < c.length; i += 6) peak = Math.max(peak, Math.hypot(c[i + 3]!, c[i + 4]!, c[i + 5]!));
-  factor = curves && peak > 0 ? (size * (m ? 0.1 : 0.06) * Number(scaleIn.value)) / peak * (m && animIn.checked ? Math.sin(t / 380) : 1) : 0;
+  if (moves) for (let i = 0; i < moves.length; i += 3) peak = Math.max(peak, Math.hypot(moves[i]!, moves[i + 1]!, moves[i + 2]!));
+  factor = (curves || moves) && peak > 0 ? (size * (m ? 0.1 : 0.06) * Number(scaleIn.value)) / peak * (m && animIn.checked ? Math.sin(t / 380) : 1) : 0;
   const base: number[] = [], picked: number[] = [], bent: number[] = [];
   view.members.forEach((mem, k) => {
     const a = nodeIndex.get(mem[1]!), b = nodeIndex.get(mem[2]!);
@@ -325,6 +359,8 @@ function render(t = 0) {
       }
     }
   });
+  plates(null, 0);
+  if (moves) plates(moves, factor);
   lines(base, bent.length ? ghostMat : memberMat);
   lines(picked, pickedMat);
   lines(bent, deformMat);
@@ -566,7 +602,7 @@ async function takeResult(result: any) {
   for (const [k, m] of (v.modes?.items ?? []).entries()) modeSel.add(new Option(`${w().mode} ${m.n}: ${m.label}${m.character ? ` · ${w().characters[m.character] ?? m.character}` : ''}`, String(k)));
   modeSel.hidden = !(v.modes?.items.length);
   animIn.checked = !!v.modes?.items.length;
-  tab = v.modes?.items.length ? 'figure' : v.scopes?.length ? ((['moment', 'axial', 'deformed'] as FigureKey[]).find((k) => (!v.kinds || v.kinds.includes(k)) && v.scopes!.some((s) => s.figures[k])) ?? 'deformed') : 'model';
+  tab = v.modes?.items.length ? 'figure' : v.scopes?.length ? ((['plates', 'moment', 'axial', 'deformed'] as FigureKey[]).find((k) => (!v.kinds || v.kinds.includes(k)) && v.scopes!.some((s) => s.figures[k])) ?? 'deformed') : 'model';
   openBtn.hidden = !v.link;
   drawTabs();
   resize();

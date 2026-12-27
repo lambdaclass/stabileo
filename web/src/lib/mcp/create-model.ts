@@ -60,9 +60,11 @@ export const CREATE_MODEL_SCHEMA = {
       description: '{"type": "nodal3d", "data": {nodeId, fx, fy, fz, mx, my, mz, caseId}} in kN and kN·m, or {"type": "distributed3d", "data": {elementId, qZI, qZJ, qYI, qYJ, qXI, qXJ, a and b (a partial load, m from node I), frame: "global", "local" or "projected" (per metre of plan), caseId}} in kN/m, or {"type": "pointOnElement3d", "data": {elementId, a (m from node I), pz, py, px, frame, caseId}} in kN, a point load on a member without a node there. Gravity is negative z',
       items: { type: 'object', properties: { type: { type: 'string', enum: ['nodal3d', 'distributed3d', 'pointOnElement3d'] }, data: { type: 'object' } }, required: ['type', 'data'] },
     },
+    plates: { type: 'array', items: { type: 'object' }, description: 'Slabs and walls, as edit_plates takes them in add' },
+    plate_loads: { type: 'array', items: { type: 'object' }, description: 'Their loads, as in its add_loads' },
     combinations: { ...COMBINATIONS_SCHEMA, description: 'As set_combinations takes them: cases by id, name or type' },
   },
-  required: ['nodes', 'elements', 'materials', 'sections', 'supports'],
+  required: ['nodes', 'materials', 'supports'],
 } as const;
 
 /** The snapshot of the model the arguments describe, over the clean store's own defaults. */
@@ -103,7 +105,7 @@ export function snapshotFromSpec(spec: Obj): ModelSnapshot {
     if (e.type === 'frame' && custom.has(sec.id) && !(sec as { j?: number }).j) throw new ToolRefusal(`element ${id} is a frame member of section "${sec.name}", which has no j.`, 'Give the section its torsional constant j, or make the member a truss member.');
     return { id, type: e.type, nodeI: a.id, nodeJ: b.id, sectionId: sec.id, materialId: e.materialId, releaseI: endOf(e.end_i), releaseJ: endOf(e.end_j), ...(e.behaviour && e.behaviour !== 'linear' ? { behaviour: e.behaviour } : {}), ...(e.roll_deg ? { rollAngle: e.roll_deg } : {}) };
   }), 'elements');
-  if (!elements.size) throw new ToolRefusal('The model has no members.');
+  if (!elements.size && !spec.plates?.length) throw new ToolRefusal('The model has no members or plates.');
   const supportByNode = new Map<number, Obj>();
   list(spec.supports, 'supports', 20_000).forEach((s, i) => {
     const node = idOf(s.nodeId, `supports[${i}].nodeId`);

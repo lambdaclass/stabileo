@@ -8,7 +8,7 @@ import { certificateStore } from '../store/certificate.svelte';
 import { resultsStore } from '../store/results.svelte';
 import { diagramBound3D } from '../engine/certificate-read';
 import type { Diagram3DKind } from '../engine/diagrams-3d';
-import type { ForceBound3D, ReactionBound3D, StationBound3D } from '../engine/wasm-solver';
+import type { ForceBound3D, ReactionBound3D, ShellBound, StationBound3D } from '../engine/wasm-solver';
 import type { Scope } from './scope';
 
 export type EvidenceStatus = 'certified' | 'not_certified' | 'pending' | 'not_computed';
@@ -16,7 +16,7 @@ export type EvidenceStatus = 'certified' | 'not_certified' | 'pending' | 'not_co
 export interface Evidence {
   status: EvidenceStatus;
   /** What the bound is: which certificate of the engine covers the number. */
-  certificate?: 'displacement' | 'member_end_force' | 'diagram' | 'diagram_extreme' | 'reaction' | 'reaction_sum' | 'frequency_enclosure' | 'buckling_factor' | 'pdelta_fixed_point';
+  certificate?: 'displacement' | 'member_end_force' | 'diagram' | 'diagram_extreme' | 'reaction' | 'reaction_sum' | 'shell_centre' | 'frequency_enclosure' | 'buckling_factor' | 'pdelta_fixed_point';
   /** |exact − reported| ≤ bound, in the unit of the number it covers. */
   bound?: number;
   unit?: string;
@@ -25,10 +25,11 @@ export interface Evidence {
 
 type Done = Extract<ReturnType<typeof certificateStore.forScope>, { status: 'done' }>;
 
-/** The certificate state of a scope; a case that is the base solve itself reads the base solve's. */
+/** The certificate state of a scope; a case that is the base solve itself reads the base solve's when the bundle holds none. */
 function stateOf(scope: Scope): ReturnType<typeof certificateStore.forScope> {
   const same = scope.kind === 'case' && !!resultsStore.results3D && resultsStore.perCase3D.get(scope.id) === resultsStore.results3D;
-  return certificateStore.forScope(true, same ? { kind: 'single' } : scope);
+  const own = certificateStore.forScope(true, scope);
+  return same && own.status !== 'done' ? certificateStore.forScope(true, { kind: 'single' }) : own;
 }
 
 function without(scope: Scope, state: ReturnType<typeof certificateStore.forScope>): Evidence | null {
@@ -125,4 +126,21 @@ export function diagramEvidence(scope: Scope, member: number): Record<string, nu
     if (d) out[`${c}_${['T', 'My', 'Mz'].includes(c) ? 'kNm' : 'kN'}`] = d.extreme;
   }
   return out;
+}
+
+/** What the engine proved about one shell element's centre values, in its own axes, or why nothing is. */
+export function shellBoundOf(scope: Scope, kind: 'quad' | 'plate', id: number): ShellBound | Evidence {
+  const state = stateOf(scope);
+  const no = without(scope, state);
+  if (no) return no;
+  const d = state as Done;
+  const own = d.shellBounds.get(`${kind}:${id}`) as ShellBound | undefined;
+  if (own) return own;
+  const unit = certificateStore.shellUnitBound(kind, id);
+  if (!unit) return missing(`shell element ${id}`);
+  const times = (v: number) => v * (d.certificate as { absBound: number }).absBound * (1 + 4 * Number.EPSILON);
+  return {
+    ...unit, sigmaXx: times(unit.sigmaXx), sigmaYy: times(unit.sigmaYy), tauXy: times(unit.tauXy), mx: times(unit.mx), my: times(unit.my), mxy: times(unit.mxy),
+    qx: unit.qx === null ? null : times(unit.qx), qy: unit.qy === null ? null : times(unit.qy),
+  };
 }

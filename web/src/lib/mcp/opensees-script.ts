@@ -27,7 +27,7 @@ def build():
     for tag, xyz in NODES.items():
         ops.node(tag, *xyz)
     tied = {}
-    count = {'node': max(NODES), 'tag': max(MEMBERS)}
+    count = {'node': max(NODES), 'tag': max([0, *MEMBERS])}
 
     def new(kind):
         count[kind] += 1
@@ -49,6 +49,16 @@ def build():
             ops.node(ground, *NODES[tag])
             ops.fix(ground, 1, 1, 1, 1, 1, 1)
             spring(ground, tag, springs)
+
+    sections = {}
+    for corners, E, nu, thickness in SHELLS.values():
+        if (E, nu, thickness) not in sections:
+            sections[E, nu, thickness] = new('tag')
+            ops.section('ElasticMembranePlateSection', sections[E, nu, thickness], E, nu, thickness, 0.0)
+        ops.element('ShellMITC4' if len(corners) == 4 else 'ShellDKGT', new('tag'), *corners, sections[E, nu, thickness])
+
+    for node, master in RIGID_LINKS:
+        ops.rigidLink('beam', master, node)
 
     points = {}
     for tag, (kind, i, j, (E, G, A, J, Iy, Iz, Asy, Asz), ex, ey, ez, rel_i, rel_j, stations) in MEMBERS.items():
@@ -153,7 +163,8 @@ if __name__ == '__main__':
     worst = max([v['relative'] for group in report.values() for row in group.values() for v in row.values()] + [0.0])
     report['largest_relative_difference'] = worst
     print(json.dumps(report, indent=1, ensure_ascii=False))
-    print('Stabileo and OpenSees agree.' if worst < 1e-4 else 'Stabileo and OpenSees DIFFER: see the relative differences above.')
-    sys.exit(0 if worst < 1e-4 else 1)
+    allowed = 0.02 if SHELLS else 1e-4
+    print('Stabileo and OpenSees agree.' if worst < allowed else 'Stabileo and OpenSees DIFFER: see the relative differences above.')
+    sys.exit(0 if worst < allowed else 1)
 `,
 };

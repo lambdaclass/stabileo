@@ -6,6 +6,7 @@ import { untouchedDefaults, DEFAULT_CASE_NAME_KEYS } from '../model/default-load
 import { t } from '../i18n';
 import { modelSummary } from './results';
 import { modelView } from './view';
+import { takePreparation } from './plates';
 import { ruleText } from './project-rules';
 import { needsProSolve } from './solve-mode';
 import type { StoredModel } from './workspace';
@@ -50,5 +51,6 @@ export const nowIso = () => new Date().toISOString();
 
 /** The model's summary and its drawing, the answer of every tool that builds or changes one. */
 export function built(m: StoredModel, extra: Record<string, unknown> = {}) {
-  return { data: { model: m.id, name: m.name, revision: m.revision, ...extra, summary: modelSummary() }, view: modelView(m.id, m.name) };
+  const mesh = takePreparation();
+  return { data: { model: m.id, name: m.name, revision: m.revision, ...extra, ...(mesh ? { plates_meshed: mesh.meshed, ...(mesh.members_cut ? { members_cut_by_mesh: mesh.members_cut.slice(0, 100) } : {}) } : {}), summary: modelSummary() }, view: modelView(m.id, m.name) };
 }

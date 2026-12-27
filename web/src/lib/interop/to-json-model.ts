@@ -65,6 +65,9 @@ export function jsonSection(s: XSection, id: number): JSONModel['sections'][numb
   };
 }
 
+/** Vertical per true area: the app's plain area load, which a plate can take as its own. */
+const vertical = (l: { frame: string; dir?: readonly number[] }): boolean => l.frame === 'global' && !!l.dir && l.dir[0] === 0 && l.dir[1] === 0 && Math.abs(l.dir[2]!) === 1;
+
 /** One exchange load as the fixture's row in case `caseId`; null when its target is not in `ids`. */
 export function jsonLoad(l: XLoad, caseId: number, ids: JsonIdMaps): JSONModel['loads'][number] | null {
   switch (l.kind) {
@@ -107,7 +110,7 @@ export function jsonLoad(l: XLoad, caseId: number, ids: JsonIdMaps): JSONModel['
       const quadId = ids.shells.get(l.shell);
       return quadId === undefined ? null : { type: 'surface3d', data: {
         quadId, ...(ids.triangles.has(l.shell) ? { on: 'plate' } : {}),
-        q: l.q, frame: l.frame, ...(l.dir ? { dir: l.dir } : {}), caseId,
+        ...(vertical(l) ? { q: -l.q * l.dir![2] } : { q: l.q, frame: l.frame, ...(l.dir ? { dir: l.dir } : {}) }), caseId,
       } };
     }
   }

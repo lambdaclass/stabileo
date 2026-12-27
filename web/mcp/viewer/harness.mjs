@@ -35,6 +35,14 @@ results.buckling = await call('buckling', { combination: '1.2D + 1.6L', modes: 3
 await call('generate_structure', { kind: 'truss', params: { kind: 'parallelChord', spanM: 24, depthM: 2.4, riseM: 0, panelsPerHalf: 6 } });
 results.modal = await call('modal', { modes: 4 });
 results.sweep = await call('parametric_sweep', { kind: 'truss', params: { kind: 'parallelChord', spanM: 24, riseM: 0, panelsPerHalf: 6 }, vary: { param: 'depthM', values: [1.2, 1.6, 2.0, 2.4, 2.8] }, loads: { add_member_loads: [{ section: 2, qz: -4, case: 'D' }] }, combinations: [{ name: '1.4D', factors: { D: 1.4 } }], analyses: ['static', 'modal'] });
+await call('create_model', {
+  nodes: [[0, 0, 0], [6, 0, 0], [6, 5, 0], [0, 5, 0], [0, 0, 3], [6, 0, 3], [6, 5, 3], [0, 5, 3]].map(([x, y, z], i) => ({ id: i + 1, x, y, z })),
+  materials: [{ id: 1, name: 'C30', e: 30000, nu: 0.2, rho: 25 }], sections: [{ id: 1, name: 'C', shape: 'rectangle', b: 0.3, h: 0.4 }],
+  elements: [[1, 5], [2, 6], [3, 7], [4, 8], [5, 6], [6, 7], [7, 8], [8, 5]].map(([nodeI, nodeJ], i) => ({ id: i + 1, type: 'frame', nodeI, nodeJ, sectionId: 1, materialId: 1 })),
+  supports: [1, 2, 3, 4].map((nodeId) => ({ nodeId, type: 'fixed3d' })),
+  plates: [{ nodes: [5, 6, 7, 8], thickness_m: 0.16, mesh_m: 0.4 }], plate_loads: [{ q: 5, case: 'D' }],
+});
+results.slab = await call('solve', {});
 results.link = await call('open_in_stabileo', {});
 const withoutMeta = (r) => { const { _meta, ...rest } = r; return rest; };
 
@@ -88,6 +96,8 @@ await show('shed-buckling', results.buckling, async () => {}, 'figure');
 await show('shed-buckling-3d', results.buckling, async (f) => { await f.locator('[data-tab=space]').click(); await f.locator('#animate').uncheck(); }, 'canvas');
 await show('truss-mode', results.modal, async () => {}, 'figure');
 await show('sweep', results.sweep, async () => {}, 'chart');
+await show('slab-map', results.slab, async () => {}, 'figure');
+await show('slab-3d', results.slab, async (f) => { await f.locator('[data-tab=space]').click(); }, 'canvas');
 await show('open-link', results.link, async () => {}, 'figure');
 await show('truss-ids', results.modal, async (f) => { await f.locator('[data-tab=space]').click(); await f.locator('#animate').uncheck(); await f.locator('#modeSel').selectOption('0'); await f.locator('#ids').check(); });
 

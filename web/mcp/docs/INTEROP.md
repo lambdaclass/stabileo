@@ -17,7 +17,7 @@ Every answer carries `not_carried`: what the reader skipped or approximated, onc
 
 A plane model (`STAAD PLANE`, `FLOOR`) is held out of its plane, as STAAD.Pro holds it, and the answer says so. A model whose joints move freely is refused by `solve` with the movements and the supports that would hold them.
 
-Self-weight is on only when the file states it, in the case it states. `analysable` says whether this server can solve the model: shells are kept and not analysed here (see [LIMITATIONS.md](LIMITATIONS.md)).
+Self-weight is on only when the file states it, in the case it states. `analysable` says whether this server can solve the model: shells are solved with the mesh the file has (see [LIMITATIONS.md](LIMITATIONS.md)).
 
 ## Out: `export_model`
 
@@ -31,7 +31,7 @@ Self-weight is on only when the file states it, in the case it states. `analysab
 
 Stabileo solves the model with its own engine and sets each number beside the program's, by the names the program gives its joints, frames, cases and stories. Each family of results gets a verdict (within 2 %, within 5 %, or different) and its largest differences.
 
-The comparison solves the model as the file states it, with shells, rigid diaphragms, its own self-weight and P-Delta when the file asks for it. The rest of the tools take all of that but shells.
+The comparison solves the model as the file states it, with shells, rigid diaphragms, its own self-weight and P-Delta when the file asks for it.
 
 A difference does not say which program is right. The usual causes, in order: something listed in `not_carried`, end offsets and rigid zones, shear deformation, the self-weight each one takes, and mesh.
 
@@ -48,6 +48,7 @@ The script solves every load case with OpenSees and prints the largest differenc
 
 - Members are Timoshenko or Euler-Bernoulli elements with the section properties Stabileo's engine used; released ends are nodes of their own.
 - Member loads act on stations along the member, three per linear load, which gives the exact end forces. OpenSees's own element loads leave out end releases for point and trapezoidal loads.
-- A model with shells, constraints, one-way members, end offsets, semi-rigid joints, variable sections or settlements is refused: the script would solve another structure.
+- Plates are OpenSees's ShellMITC4 and ShellDKGT elements on the same mesh. They are not Stabileo's elements, so the two agree only as the mesh is refined: the script allows them 2 %, and 0.01 % to members alone. On a slab with beams, columns and a wall, tested in CI, the largest difference is 0.9 % with elements of 0.5 m and 0.24 % with 0.25 m.
+- A model with constraints other than rigid links, one-way members, end offsets, semi-rigid joints, variable sections or settlements is refused: the script would solve another structure.
 
 CI runs it on Linux with a frame that has releases, partial and point loads, temperature, springs, a turned column and a truss member. Stabileo and OpenSees agree there within 1 part in 100,000. Outside CI, 25 STAAD.Pro models from practice, 20 of them given the supports `check_model` offered, agreed within 2 parts in 1,000,000.

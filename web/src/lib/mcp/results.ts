@@ -3,6 +3,7 @@
  * small enough for an assistant's context. Units SI: m, kN, kN·m, mm for displacements.
  */
 import { modelStore } from '../store/model.svelte';
+import { physicalPlates } from '../store/physical-plates';
 import { uiStore } from '../store/ui.svelte';
 import { resultsStore } from '../store/results.svelte';
 import { certificateStore } from '../store/certificate.svelte';
@@ -16,6 +17,7 @@ import { validityFields, validityOf } from './validity';
 
 import { projectRulesSummary } from './project-rules';
 import { seismicSummary } from './seismic-input';
+import { platesSummary, plateWeightKg } from './plates';
 import { sig } from './tool';
 import { memberCurves, refinedPeak } from '../export/member-curves';
 
@@ -34,9 +36,9 @@ export function solvedSections(): Map<number, { a: number; iy: number; iz: numbe
   return out;
 }
 
-/** The weight of the members (kg) from the sections' table area and the materials' unit weight: the area the app's self-weight is computed with. */
-export function memberWeightKg(): number {
-  let kg = 0;
+/** The weight of the members (kg) from the sections' table area and the materials' unit weight, the area the app's self-weight is computed with, and of the plates. */
+export function structureWeightKg(): number {
+  let kg = plateWeightKg();
   for (const e of modelStore.elements.values()) {
     const a = modelStore.nodes.get(e.nodeI), b = modelStore.nodes.get(e.nodeJ);
     const sec = modelStore.sections.get(e.sectionId), mat = modelStore.materials.get(e.materialId);
@@ -48,7 +50,7 @@ export function memberWeightKg(): number {
 
 export function modelSummary() {
   const elements = [...modelStore.elements.values()];
-  const used = { materials: new Set(elements.map((e) => e.materialId)), sections: new Set(elements.map((e) => e.sectionId)) };
+  const used = { materials: new Set([...elements.map((e) => e.materialId), ...physicalPlates().map((p) => p.surface.materialId)]), sections: new Set(elements.map((e) => e.sectionId)) };
   const byType = new Map<string, number>();
   for (const l of modelStore.loads) byType.set(l.type, (byType.get(l.type) ?? 0) + 1);
   const xs = [...modelStore.nodes.values()];
@@ -70,10 +72,11 @@ export function modelSummary() {
       loads: modelStore.loads.filter((l) => ((l.data as { caseId?: number }).caseId ?? 1) === c.id).length,
     })),
     combinations: modelStore.combinations.map((c) => ({ id: c.id, name: c.name, factors: c.factors.map((f) => ({ case: f.caseId, factor: f.factor })) })),
+    ...platesSummary(),
     ...projectRulesSummary(),
     ...seismicSummary(),
     loads_by_type: Object.fromEntries(byType),
-    weight_kg: Math.round(memberWeightKg()),
+    weight_kg: Math.round(structureWeightKg()),
   };
 }
 

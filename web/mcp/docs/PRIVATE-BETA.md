@@ -12,7 +12,7 @@ Stabileo MCP will stay free for the engineers and companies who help us test it,
 
 - A computer with macOS, Windows or Linux.
 - Claude Desktop installed and signed in (claude.ai/download). The extension brings what it needs; nothing else to install.
-- The extension file we sent you: `stabileo-mcp-0.4.0-beta.7.mcpb`.
+- The extension file we sent you: `stabileo-mcp-0.4.0-beta.8.mcpb`.
 
 To check the file is the one we released, its SHA-256 fingerprint is in the message that came with it. On macOS: open Terminal, type `shasum -a 256 ` and drag the file into the window. On Windows: PowerShell, `Get-FileHash` and the file. The two must match.
 
@@ -83,12 +83,12 @@ Paste them in a new chat. The expected values come from walking each request wit
 ## Checking the package
 
 1. Compare the file's SHA-256 with the one in `SHA256SUMS`, sent with the package (how, above in "Before you start").
-2. After installing, ask the assistant "which version of Stabileo MCP and of the engine are you using?". If it does not know, Settings › Extensions › Stabileo MCP Local (beta) shows the version: it must be 0.4.0-beta.7.
+2. After installing, ask the assistant "which version of Stabileo MCP and of the engine are you using?". If it does not know, Settings › Extensions › Stabileo MCP Local (beta) shows the version: it must be 0.4.0-beta.8.
 
 ## Limitations worth knowing
 
-- It analyses 3D frames and trusses (members). It does not analyse plates or shells, and does not check sections against a design code.
-- A project made in Stabileo PRO with diaphragms, connectors, its own self-weight rule or response-spectrum cases on a spectrum of its own is analysed as in PRO. When the spectrum is a seismic code's, those cases are left out, only if you accept it, and every answer says so. A project with supports in local axes or with plates is not analysed.
+- It analyses 3D frames, trusses, slabs and walls. It does not check sections or reinforcement against a design code.
+- A project made in Stabileo PRO with diaphragms, connectors, its own self-weight rule or response-spectrum cases on a spectrum of its own is analysed as in PRO. When the spectrum is a seismic code's, those cases are left out, only if you accept it, and every answer says so. A project with supports in local axes is not analysed.
 - Each number says whether the engine proved a bound on its error; a number without a certificate is computed, not proved.
 - In full: `docs/LIMITATIONS.md` and `docs/TRUST.md`.
 

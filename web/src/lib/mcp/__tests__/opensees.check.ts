@@ -56,3 +56,20 @@ it('says so when Stabileo has a reaction where OpenSees has none', async () => {
     + "z={'displacements':{1:[0]*6},'reactions':{1:[0]*6}};o={'displacements':{'1':[0]*6},'reactions':{'1':[0,0,5,0,0,0]}};d=m.difference(o,z);print(d['forces']['relative'],d['moments']['relative'])";
   expect(execFileSync(PYTHON, ['-c', check, join(root, 'q.py')], { encoding: 'utf8' }).trim()).toBe('1.0 0.0');
 }, 60_000);
+
+it.each([[0.5, 0.01], [0.25, 0.003]])('agrees on a slab on beams and columns with a wall below, both elements nearing one answer (mesh %s m)', async (mesh_m, within) => {
+  const s = session();
+  await s.call('create_model', {
+    nodes: [[0, 0, 0], [4, 0, 0], [4, 4, 0], [0, 4, 0], [0, 0, 3], [4, 0, 3], [4, 4, 3], [0, 4, 3]].map(([x, y, z], i) => ({ id: i + 1, x, y, z })),
+    materials: [{ id: 1, name: 'C30', e: 30000, nu: 0.2, rho: 25 }],
+    sections: [{ id: 1, name: 'C', shape: 'rectangle', b: 0.3, h: 0.3 }],
+    elements: [[1, 5], [2, 6], [3, 7], [4, 8], [5, 6], [6, 7], [8, 5]].map(([nodeI, nodeJ], i) => ({ id: i + 1, type: 'frame', nodeI, nodeJ, sectionId: 1, materialId: 1 })),
+    supports: [1, 2].map((nodeId) => ({ nodeId, type: 'fixed3d' })), load_cases: [{ id: 1, name: 'Dead', type: 'D' }, { id: 2, name: 'Push', type: 'W' }],
+    plates: [{ nodes: [5, 6, 7, 8], thickness_m: 0.15, mesh_m, name: 'slab' }, { nodes: [4, 3, 7, 8], thickness_m: 0.2, mesh_m, name: 'wall', hold: [{ sides: [1], type: 'fixed' }] }],
+    plate_loads: [{ plates: ['slab'], q: 5, case: 1 }, { plates: ['slab'], q: 3, direction: '+y', case: 2 }],
+  });
+  await s.call('export_model', { format: 'opensees', file: 'plates.py' });
+  const r = solveThere('plates.py');
+  expect(r.load_cases.Dead.forces.largest_kN).toBeGreaterThan(10);
+  expect(r.largest_relative_difference, JSON.stringify(r)).toBeLessThan(within);
+}, 60_000);

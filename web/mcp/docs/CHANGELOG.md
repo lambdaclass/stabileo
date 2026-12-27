@@ -1,6 +1,26 @@
 # Changelog
 
-## 0.4.0-beta.7 (candidate for the private beta, not published)
+## 0.4.0-beta.8 (candidate for the private beta, not published)
+
+Slabs and walls.
+
+- `edit_plates` (and `plates` in `create_model`): flat plates of any outline, with openings, supported sides, elastic soil and loads per m². The server meshes them, cuts the beams they touch so that they share nodes, and says into which members.
+- `plate_results`: the largest and smallest moments, membrane forces, shears and deflection of each plate in its own axes, with where they are and the bound the engine certified, in a case, a combination or their envelope; a quantity along a line; an estimate of the error of the mesh.
+- Models with shells, imported ones too, are solved by every analysis, no longer refused.
+- The viewer, `figure` and the PDF report draw the plates: the mesh in space, its deformed shape and a colour map of the largest principal moment.
+- The OpenSees script takes plates, and the rigid links of a column inside a slab.
+- The engine certifies shell forces in every load case and combination, not only in a single solve.
+
+Corrected
+- "5 kPa" given to `add_area_loads` was refused as if it were a load per metre.
+- A model given in plan, all at z = 0 and without 3D supports, was read as an elevation when edited, and its y turned into heights. Coordinates are now always read as written, z up. A plane project of the app is stood up when it is imported, as the app shows it.
+
+Corrected in the app, for everyone
+- The stresses on the top and bottom faces of a shell were shown on the opposite face. Displacements, reactions, moments and the largest Von Mises stress were right.
+- A slab at z = 0 not meshed yet could be stood up after a change of mode, and its solve refused.
+- A vertical load per m² read from SAP2000, ETABS, STAAD.Pro or SAF is now the slab's own load, so the slab can be meshed again with another size.
+
+## 0.4.0-beta.7 (superseded by 0.4.0-beta.8, not published)
 
 Projects of Stabileo PRO solved as PRO solves them.
 

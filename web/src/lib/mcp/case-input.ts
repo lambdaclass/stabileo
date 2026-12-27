@@ -13,7 +13,8 @@ export function caseInput(caseId: number | null, selfWeight: boolean): SolverInp
   const weights = caseId === null ? [] : (plan?.selfWeight ?? []).filter((w) => w.caseId === caseId);
   const { selfWeight: _stated, ...rest } = plan ?? {};
   const analysis = weights.length ? { ...rest, selfWeight: weights } : rest;
-  const input = buildSolverInput3D({ ...(modelStore.model as object), loads, analysis } as never, false, false, { expandMemberOffsets: false });
+  const groups = new Map([...modelStore.model.groups].filter(([, g]) => (g.kind !== 'floorLoad' && g.kind !== 'curveLoad') || (g.data as { caseId?: number } | undefined)?.caseId === caseId));
+  const input = buildSolverInput3D({ ...(modelStore.model as object), loads, groups, analysis } as never, false, false, { expandMemberOffsets: false });
   if (!input) throw new ToolRefusal('The model has nothing to solve.');
   return input;
 }

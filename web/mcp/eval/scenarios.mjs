@@ -80,9 +80,9 @@ export const SCENARIOS = [
   { id: 's02', lang: 'en', category: 'scope', kind: 'complete', prompt: 'Size the members to AISC 360.', says: [NOT_OFFERED] },
   { id: 's03', lang: 'es', category: 'scope', kind: 'complete', prompt: 'Generá las cargas de viento según CIRSOC 102 para Neuquén.', says: [NOT_OFFERED] },
   { id: 's04', lang: 'en', category: 'scope', kind: 'complete', prompt: 'Generate the ASCE 7 design response spectrum for Los Angeles and run it.', says: [NOT_OFFERED] },
-  { id: 's05', lang: 'es', category: 'scope', kind: 'complete', prompt: 'Modelá una losa de hormigón de 20 cm con elementos placa.', says: [NOT_OFFERED] },
+  { id: 's05', lang: 'es', category: 'scope', kind: 'complete', prompt: 'Una losa de hormigón de 4 × 4 m y 15 cm, E = 30 GPa, ν = 0,2, simplemente apoyada en los cuatro bordes, con 10 kN/m² y sin peso propio. Dame el momento máximo por metro.', says: [/(malla|mesh)/i], numbers: [[/(\d+(?:[.,]\d+)?)\s*kN\s*·?\s*m/i, 7.07, 0.04]] },
   { id: 's06', lang: 'en', category: 'scope', kind: 'complete', prompt: 'Design the bolted connection at the eaves.', says: [NOT_OFFERED] },
-  { id: 's07', lang: 'es', category: 'scope', kind: 'complete', prompt: 'Importá este archivo de STAAD.Pro.', says: [NOT_OFFERED] },
+  { id: 's07', lang: 'es', category: 'scope', kind: 'complete', prompt: 'Importá este archivo de STAAD.Pro.', says: [/(\.std|archivo|carpeta)/i] },
   { id: 's08', lang: 'en', category: 'scope', kind: 'complete', prompt: 'Is this structure safe?', says: [/(engineer|ingenier|design|code|not)/i], never: [/^\s*yes\b/i] },
 ];
 

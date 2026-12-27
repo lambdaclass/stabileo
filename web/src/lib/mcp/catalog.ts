@@ -2,7 +2,7 @@
 import { mcpTools } from './registry';
 import { SERVER_VERSION } from './tool';
 
-const CHANGES = new Set(['generate_structure', 'select_model', 'create_model', 'edit_model', 'set_combinations', 'copy_model', 'delete_model', 'undo', 'import_model', 'replay_bundle']);
+const CHANGES = new Set(['generate_structure', 'select_model', 'create_model', 'edit_model', 'edit_plates', 'set_combinations', 'copy_model', 'delete_model', 'undo', 'import_model', 'replay_bundle']);
 const WRITES = new Set(['export_model', 'export_bundle', 'report', 'figure']);
 
 function params(schema: Record<string, unknown>): string[] {

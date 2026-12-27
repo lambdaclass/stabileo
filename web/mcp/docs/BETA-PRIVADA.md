@@ -12,7 +12,7 @@ Stabileo MCP se mantendrá gratuito para los ingenieros y las empresas que nos a
 
 - Una computadora con macOS, Windows o Linux.
 - Claude Desktop instalado y con tu cuenta iniciada (claude.ai/download). La extensión trae lo que necesita para funcionar; no hay que instalar nada más.
-- El archivo de la extensión que te mandamos: `stabileo-mcp-0.4.0-beta.7.mcpb`.
+- El archivo de la extensión que te mandamos: `stabileo-mcp-0.4.0-beta.8.mcpb`.
 
 Si querés comprobar que el archivo es el que publicamos, su huella SHA-256 está en el mensaje que lo acompaña. En macOS: abrí Terminal y escribí `shasum -a 256 ` seguido del archivo arrastrado a la ventana. En Windows: PowerShell, `Get-FileHash` y el archivo. Los dos números tienen que coincidir.
 
@@ -86,12 +86,12 @@ Copialos en un chat nuevo. Los valores esperados salen de recorrer cada pedido c
 ## Verificar el paquete
 
 1. Compará la huella SHA-256 del archivo con la de `SHA256SUMS`, que te mandamos con el paquete (cómo hacerlo, arriba en "Antes de empezar").
-2. Después de instalar, pedile al asistente: "¿qué versión de Stabileo MCP y del motor estás usando?". Si no lo sabe, en Configuración › Extensiones › Stabileo MCP Local (beta) figura la versión: tiene que ser 0.4.0-beta.7.
+2. Después de instalar, pedile al asistente: "¿qué versión de Stabileo MCP y del motor estás usando?". Si no lo sabe, en Configuración › Extensiones › Stabileo MCP Local (beta) figura la versión: tiene que ser 0.4.0-beta.8.
 
 ## Limitaciones que conviene saber
 
-- Analiza pórticos y reticulados en 3D (barras). No analiza placas ni láminas, y no verifica secciones contra un reglamento.
-- Un proyecto hecho en Stabileo PRO con diafragmas, conectores, su propia regla de peso propio o casos espectrales con un espectro propio se calcula como en PRO. Si el espectro es el de un reglamento, esos casos quedan afuera, solo si lo aceptás, y cada respuesta lo dice. Un proyecto con apoyos en ejes locales o con placas no se calcula.
+- Analiza pórticos, reticulados, losas y muros en 3D. No verifica secciones ni armaduras contra un reglamento.
+- Un proyecto hecho en Stabileo PRO con diafragmas, conectores, su propia regla de peso propio o casos espectrales con un espectro propio se calcula como en PRO. Si el espectro es el de un reglamento, esos casos quedan afuera, solo si lo aceptás, y cada respuesta lo dice. Un proyecto con apoyos en ejes locales no se calcula.
 - Cada número dice si el motor demostró una cota de su error; un número sin certificado está calculado, pero no demostrado.
 - Detalle completo: `docs/LIMITATIONS.md` y `docs/TRUST.md`.
 

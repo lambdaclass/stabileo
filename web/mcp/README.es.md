@@ -1,6 +1,6 @@
 # Stabileo MCP Local (beta)
 
-Análisis estructural para asistentes de IA, en tu computadora. Stabileo MCP Local le da a un asistente compatible con Model Context Protocol (Claude Desktop, Claude Code, Codex, Cursor y otros) las herramientas para armar modelos 3D de pórticos y reticulados y calcularlos con el motor de código abierto de [Stabileo](https://stabileo.com), que corre localmente como WebAssembly.
+Análisis estructural para asistentes de IA, en tu computadora. Stabileo MCP Local le da a un asistente compatible con Model Context Protocol (Claude Desktop, Claude Code, Codex, Cursor y otros) las herramientas para armar modelos 3D de pórticos, reticulados, losas y muros y calcularlos con el motor de código abierto de [Stabileo](https://stabileo.com), que corre localmente como WebAssembly.
 
 - Sin costo durante la beta, también para uso comercial. Código abierto bajo AGPL-3.0, como el resto de Stabileo. Las condiciones de la versión publicada se van a informar antes del lanzamiento.
 - Sin cuenta de Stabileo, sin créditos y sin claves de ningún proveedor de IA.
@@ -14,14 +14,14 @@ Estado: beta. Antes de usar un resultado, leé [lo que no hace](docs/LIMITATIONS
 
 | | |
 |---|---|
-| Armar | 13 generadores de Stabileo PRO (reticulados, galpones, pórticos planos y espaciales, emparrillados, bóvedas, cúpulas), modelos escritos barra por barra o un archivo de Stabileo |
+| Armar | 13 generadores de Stabileo PRO (reticulados, galpones, pórticos planos y espaciales, emparrillados, bóvedas, cúpulas), modelos escritos barra por barra, losas y muros con aberturas y suelo elástico, o un archivo de Stabileo |
 | Cambiar | Nudos, barras, secciones, articulaciones, barras que trabajan solo a tracción, apoyos, cargas nodales y en barras, asentamientos, casos de carga y combinaciones; diafragmas rígidos, peso propio y masa; deshacer |
 | Calcular | Estático lineal (todos los casos y combinaciones), modal, pandeo lineal y P-Delta con un caso o una combinación nombrados, y espectro de respuesta con el espectro que des |
 | Revisar | Los Diagnósticos de la app sobre el modelo; números de otro programa o de un cálculo a mano contrastados con el modelo |
 | Intercambiar | Leer y escribir modelos de SAP2000, ETABS, STAAD.Pro, SAF e IFC; comparar un modelo de SAP2000 o ETABS con los resultados de ese programa; escribir un script de OpenSees que verifica los resultados con otro motor |
 | Guardar | Paquetes reproducibles que se repiten bit a bit, memorias de cálculo en PDF, archivos .ded y un link que abre el modelo en Stabileo |
 
-No verifica barras, uniones ni fundaciones por reglamento y no genera cargas de viento ni sismo. No ofrece cáscaras, materiales no lineales, construcción por etapas ni cargas móviles.
+No verifica barras, uniones ni fundaciones por reglamento y no genera cargas de viento ni sismo. No ofrece materiales no lineales, construcción por etapas ni cargas móviles.
 
 ## Instalación
 

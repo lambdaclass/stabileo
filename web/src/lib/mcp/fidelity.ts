@@ -22,8 +22,6 @@ const RESTRAINTS = ['tx', 'ty', 'tz', 'rx', 'ry', 'rz'] as const;
 export function differencesOf(): Difference[] {
   const m = modelStore.model;
   const out: Difference[] = [];
-  const shells = (m.plates?.size ?? 0) + (m.quads?.size ?? 0);
-  if (shells) out.push({ feature: 'shells', kind: 'refused', detail: `${shells} plate or shell element(s): this server analyses members only. Open the project in Stabileo PRO.` });
   const local = [...modelStore.supports.values()].filter((s) => (s as { dofFrame?: string }).dofFrame === 'local' && RESTRAINTS.some((k) => (s as { dofRestraints?: Record<string, boolean> }).dofRestraints?.[k]));
   if (local.length) out.push({ feature: 'local_axis_supports', kind: 'refused', detail: `Support(s) at node(s) ${local.map((s) => s.nodeId).join(', ')} restrain in a member's local axes, which the engine solves today as global restraints (issue #2949): the result would be for other supports.` });
   const spectral = m.loadCases.filter((c) => !!c.spectral);

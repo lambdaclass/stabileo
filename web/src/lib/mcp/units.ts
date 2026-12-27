@@ -40,18 +40,21 @@ const KEY_DIM: Array<[RegExp, Dim]> = [
   [/^q[xyz]?[ij]?$|^q(x|y|z)(i|j)$|^q[xyz]_end$/i, 'line'],
   [/_load$/, 'area_load'],
   [/^(e|fy|fu|g)$/, 'stress'],
-  [/^rho$/, 'density'],
+  [/^(rho|ks)$/, 'density'],
   [/^a$/, 'area'],
   [/^(iy|iz|j)$/, 'inertia'],
   [/_m_s$/, 'speed'],
   [/_deg$/, 'angle'],
 ];
 
+const AREA_LOAD_LISTS = new Set(['add_area_loads', 'add_loads', 'plate_loads']);
+
 /** `within`: the collection the field sits in, which settles names two kinds of field share. */
 function dimOf(key: string, within: string): Dim | null {
   if (within === 'materials' && /^(e|fy|fu|g)$/.test(key)) return 'stress';
   if (within === 'loads' && /^(a|b)$/.test(key)) return 'length';
   if (within === 'sections' && key === 'a') return 'area';
+  if (key === 'q' && AREA_LOAD_LISTS.has(within)) return 'area_load';
   for (const [re, dim] of KEY_DIM) if (re.test(key)) return dim;
   return null;
 }

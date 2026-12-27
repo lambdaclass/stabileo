@@ -1,4 +1,4 @@
-# Compatibility of 0.4.0-beta.7
+# Compatibility of 0.4.0-beta.8
 
 "Tested" means run on the packaged files, installed from the candidate folder, not on the checkout. A protocol client driving the server over stdio is not an installation inside an assistant: the last table says which clients have run it.
 

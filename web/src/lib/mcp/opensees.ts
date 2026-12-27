@@ -30,11 +30,16 @@ const MERGE = 2e-3;
 
 const num = (v: number) => (Math.abs(v) < 1e-300 ? 0 : Number(v.toPrecision(15)));
 
+type Link = { type: 'rigidLink'; masterNode: number; slaveNode: number; dofs?: number[] };
+/** The ties of a node to another as one rigid body, as a slab's mesh writes over each column's section. */
+const rigidLinks = (): Link[] => ((modelStore.model.constraints ?? []) as unknown as Link[]).filter((c) => c.type === 'rigidLink' && (c.dofs === undefined || c.dofs.length === 6));
+
 function requireWritable(): void {
   const m = modelStore.model;
+  const links = rigidLinks();
+  const freed = new Set([...m.elements.values()].filter((e) => e.type === 'frame').flatMap((e) => [e.nodeI, e.nodeJ]));
   const why = [
-    m.plates?.size || m.quads?.size ? 'shell elements' : '',
-    m.constraints?.length ? 'constraints' : '',
+    links.length < (m.constraints?.length ?? 0) || links.some((l) => freed.has(l.slaveNode)) ? 'constraints' : '',
     m.connectors?.size ? 'connector elements' : '',
     hasNonlinearBehaviour(m as never) ? 'members or supports that act one way only, or have a force curve' : '',
     modelHasMemberOffsets(m.elements.values()) ? 'member end offsets' : '',
@@ -78,8 +83,13 @@ export function openSeesScript(m: StoredModel): { script: string; compared: { ca
   requireWritable();
   const base = caseInput(null, false);
   stabiliseOrphanRotations3D(base);
-  const framed = [...base.elements.values()].some((e) => e.type === 'frame');
+  const shells = [...(base.quads?.values() ?? []), ...(base.plates?.values() ?? [])].map((s) => {
+    const mat = base.materials.get(s.materialId)!;
+    return [[...s.nodes], num(mat.e * 1000), mat.nu, num(s.thickness)] as const;
+  });
+  const framed = [...base.elements.values()].some((e) => e.type === 'frame') || shells.length > 0;
   const notes: string[] = [];
+  if (shells.length) notes.push('The plates are solved there with OpenSees\'s own shell elements on the same mesh, which are not Stabileo\'s: the two approach the same answer as the mesh is refined, so the script allows them 2 % where members alone must agree to 0.01 %.');
 
   const members = new Map([...base.elements.values()].map((e) => {
     const ni = base.nodes.get(e.nodeI)!, nj = base.nodes.get(e.nodeJ)!;
@@ -127,6 +137,8 @@ export function openSeesScript(m: StoredModel): { script: string; compared: { ca
     table('NODES', 'node: x, y, z (m), z up', [...base.nodes.values()].map((n) => row(n.id, [n.x, n.y, n.z].map(num)))),
     table('MEMBERS', 'member: kind, node I, node J, [E, G (kPa), A (m2), J, Iy, Iz (m4), shear area with Iy, with Iz (m2; 0: rigid in shear)], local x, y, z, releases [T, My, Mz] at I and J, load stations (m from I)',
       [...members].map(([id, { e, axes, E, G, sec, stations }]) => row(id, [e.type === 'frame' ? 'frame' : 'truss', e.nodeI, e.nodeJ, [E, G, sec.a, sec.j, sec.iy, sec.iz, sec.asY ?? 0, sec.asZ ?? 0].map(num), axes.ex.map(num), axes.ey.map(num), axes.ez.map(num), [e.releaseTStart, e.releaseMyStart, e.releaseMzStart].map(Number), [e.releaseTEnd, e.releaseMyEnd, e.releaseMzEnd].map(Number), stations.map(num)]))),
+    table('SHELLS', 'corner nodes, E (kPa), Poisson ratio, thickness (m)', shells.map((s, k) => row(k + 1, s))),
+    `# node, and the node it moves with as one rigid body\nRIGID_LINKS = ${JSON.stringify(rigidLinks().map((l) => [l.slaveNode, l.masterNode]))}\n`,
     table('SUPPORTS', `node: held [ux, uy, uz, rx, ry, rz], springs (kN/m, kN m/rad)${framed ? '' : '; a truss turns no node, so every rotation is held'}`, supportRows(base, framed).map(([node, held, springs]) => row(node, [held, springs]))),
     table('CASES', 'load case: name, nodal loads [node, [Fx, Fy, Fz, Mx, My, Mz]] in global axes, member loads [member, station (-1: node I, -2: node J), the same six in local axes] (kN, kN m)', Object.entries(cases).map(([id, c]) => row(Number(id), [c.name, c.nodal, c.member]))),
     table('COMBINATIONS', 'combination: name, [[case, factor], ...]', combinations.map((c) => row(c.id, [c.name, c.factors]))),
