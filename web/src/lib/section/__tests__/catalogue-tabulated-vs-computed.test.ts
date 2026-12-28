@@ -79,11 +79,15 @@ const BOUND: Record<string, [number, number]> = {
   L: [0.03, 0.03], T: [0.02, 0.02],
   RHS: [0.006, 0.01], SHS: [0.006, 0.006], CHS: [0.012, 0.03],
   IRAMPC: [0.006, 0.006], IRAMPU: [0.006, 0.006], PKC: [0.006, 0.006],
-  BRU: [0.006, 0.006], BRUE: [0.007, 0.007], BRCHS: [0.006, 0.006], MXPC: [0.01, 0.006], ECC: [0.006, 0.006], ECG: [0.006, 0.006], ECTUB: [0.004, 0.01], ECCHS: [0.006, 0.006], ECGI: [0.006, 0.006],
+  BRU: [0.006, 0.006], BRUE: [0.007, 0.007], BRCHS: [0.006, 0.006], MXPC: [0.01, 0.006], ECC: [0.006, 0.006], ECG: [0.006, 0.006], ECTUB: [0.004, 0.004], ECCHS: [0.006, 0.006], ECGI: [0.006, 0.006],
   CLTUB: [0.006, 0.004], CLCHS: [0.006, 0.004], BDL: [0.006, 0.006], VNH: [0.004, 0.006],
   COC: [0.005, 0.006], COTUB: [0.006, 0.006], COCHS: [0.006, 0.006], PEL: [0.006, 0.006], PHL: [0.007, 0.006],
   // Round bars: exact πd²/4 and πd⁴/64 against the drawn disc's polygon.
   RD: [0.002, 0.003],
+};
+/** Rows whose mill prints an inertia off its own outline. */
+const ROW_BOUND: Record<string, [number, number]> = {
+  'INEN 40x40x4': [0.004, 0.01], 'INEN 50x50x4': [0.004, 0.006], 'INEN 50x30x3': [0.004, 0.006], 'INEN 80x40x4': [0.004, 0.006],
 };
 
 describe('tabulated A, Iy, Iz against the outline built from the dimensions', () => {
@@ -99,7 +103,7 @@ describe('tabulated A, Iy, Iz against the outline built from the dimensions', ()
       const pr = r.properties;
       const dA = pr.a * 1e4 / p.a - 1;
       const dI = Math.max(Math.abs(pr.iy * 1e8 / p.iy - 1), Math.abs(pr.iz * 1e8 / p.iz - 1));
-      const [bA, bI] = BOUND[p.family] ?? [0, 0];
+      const [bA, bI] = ROW_BOUND[p.name] ?? BOUND[p.family] ?? [0, 0];
       const printed = (v: number) => 0.5 * 10 ** -((String(v).split('.')[1] ?? '').length) / v;
       if (Math.abs(dA) > bA + printed(p.a) || dI > bI + Math.max(printed(p.iy), printed(p.iz))) {
         fails.push(`${p.name}: A ${(dA * 100).toFixed(2)}%, I ${(dI * 100).toFixed(2)}% (bound ${bA * 100}/${bI * 100}%)`);

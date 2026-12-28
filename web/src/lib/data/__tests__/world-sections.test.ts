@@ -11,12 +11,13 @@ import * as GB from '../gb-sections';
 import * as MARKET from '../market-sections';
 import * as CO from '../co-sections';
 import * as ANGLES from '../market-angles';
+import * as EC from '../ec-sections';
 import { ALL_PROFILES, FAMILY_LIST, PROFILE_FAMILIES, familyToShape, profileByName, type ProfileFamily } from '../steel-profiles';
 import { DESIGN_CODES, FAMILY_CLASSIFICATION, STANDARDS_BODIES, familyLabel } from '../section-catalog';
 import { EN_HEM } from '../en-hem';
 
 const rel = (a: number, b: number) => Math.abs(a - b) / b;
-const NEW = [...Object.values(EN), ...Object.values(ENH), ...Object.values(AU), ...Object.values(IS), ...Object.values(JIS), ...Object.values(BR), ...Object.values(BRWELD),
+const NEW = [...Object.values(EN), ...Object.values(EC), ...Object.values(ENH), ...Object.values(AU), ...Object.values(IS), ...Object.values(JIS), ...Object.values(BR), ...Object.values(BRWELD),
   ...Object.values(AISC), ...Object.values(GB), ...Object.values(MARKET), ...Object.values(CO), ...Object.values(ANGLES)].flat();
 const codeFamilies = (id: string) => DESIGN_CODES.find((c) => c.id === id)!.families;
 
