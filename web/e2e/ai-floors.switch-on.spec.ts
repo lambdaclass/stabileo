@@ -48,7 +48,8 @@ if (BUILD_FEATURES.aiFloors) test.describe('@slow Stabileo AI proposes the floor
     await expect(page.getByTestId('ai-floors-row-0')).toContainText('Flat plate');
     await expect(page.getByTestId('ai-floors-row-0')).toContainText('Left to decide: punching');
     expect(calls()).toBe(1);
-    await page.getByTestId('ai-floors-take-0').click();
+    await expect(page.getByLabel('Choose by')).toHaveValue('depth');
+    await page.getByRole('button', { name: /: Flat plate/ }).click();
     await page.getByTestId('ai-apply').click({ timeout: 20_000 });
     await expect.poll(async () => (await counts(page)).plates, { timeout: 30_000 }).toBeGreaterThan(0);
     await expect.poll(() => page.evaluate(() => window.__stabileo.hasAnalysisResults()), { timeout: 60_000 }).toBe(true);
