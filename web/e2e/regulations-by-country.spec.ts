@@ -82,6 +82,16 @@ test.describe('@smoke project codes by country', () => {
     });
   });
 
+  test.describe('Chile', () => {
+    test.use({ appCountry: 'CL' });
+    test('the NCh for the loads, wind, snow, earthquake and combinations, ACI 318 and AISC 360 for design', async ({ pro: page }) => {
+      await openRegulations(page);
+      for (const [role, id] of Object.entries({ basis: 'nch3171-basis', loads: 'nch1537-loads', wind: 'nch432-wind', snow: 'nch431-snow', seismic: 'nch433-seismic', concrete: 'aci-aisc', steel: 'aisc360-22' })) {
+        await expect(picked(page, role), role).toHaveValue(id);
+      }
+    });
+  });
+
   test.describe('Pakistan', () => {
     test.use({ appCountry: 'PK' });
     test('the BCP 2021 for the loads, wind, earthquake and combinations, ACI 318 and AISC 360 for design', async ({ pro: page }) => {

@@ -10,6 +10,7 @@ import loadColombia from './load-colombia/de';
 import loadPeru from './load-peru/de';
 import loadBangladesh from './load-bangladesh/de';
 import loadPakistan from './load-pakistan/de';
+import loadChile from './load-chile/de';
 import type { Translations } from '../types';
 
 const de: Translations = {
@@ -22,6 +23,7 @@ const de: Translations = {
   ...loadPeru,
   ...loadBangladesh,
   ...loadPakistan,
+  ...loadChile,
   ...reinforcementResults,
   ...modelDiagnostics,
   ...mesherLabels.de,
@@ -461,7 +463,9 @@ const de: Translations = {
   'landing.navLanguage': 'Sprache',
   'landing.themeToLight': 'Zum hellen Design wechseln',
   'landing.themeToDark': 'Zum dunklen Design wechseln',
-  'landing.navGithubRepo': 'GitHub-Repository',
+  "landing.navGithubStar": "Stabileo auf GitHub einen Stern geben",
+  "community.afterSolve": "Deine Berechnung ist fertig. Stabileo ist Open Source: gib uns einen Stern auf GitHub oder komm in unseren Discord.",
+  "community.starOnGithub": "Stern auf GitHub",
   'landing.navOpenEditor': 'Editor öffnen',
   'landing.openingEditor': 'Editor wird geöffnet…',
   'landing.editorDownloading': 'Heruntergeladen: {percent} %',
@@ -16991,6 +16995,10 @@ const de: Translations = {
   "admin.ads.place.final": "unten",
   "admin.ads.place.header": "Anmelden",
   "admin.ads.acq.title": "Herkunft der neuen Konten",
+  "admin.ads.acq.unattributed": "{share} der neuen Konten haben keine bekannte Herkunft: direkte Besuche und Konten ohne Eintrag.",
+  "admin.ads.acq.byCountry": "Nach Land",
+  "admin.ads.acq.countryChannels": "Kanäle (Konten)",
+  "admin.ads.acq.countryTopCampaign": "Wichtigste Kampagne (Konten → aktiviert)",
   "admin.ads.acq.help": "Aus unserer Datenbank, mit oder ohne Werbung: woher der Besuch kam, der jedes Konto erstellt hat, und was es danach tat. Zurückkommen heißt, die App zwischen Tag 1 und 7 zu nutzen; zählt nur für Konten, die mindestens 7 Tage alt sind.",
   "admin.ads.acq.accounts": "Konten",
   "admin.ads.acq.analyzed": "berechnet",

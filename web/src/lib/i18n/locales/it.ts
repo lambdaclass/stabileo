@@ -9,6 +9,7 @@ import loadColombia from './load-colombia/it';
 import loadPeru from './load-peru/it';
 import loadBangladesh from './load-bangladesh/it';
 import loadPakistan from './load-pakistan/it';
+import loadChile from './load-chile/it';
 import type { Translations } from '../types';
 const it: Translations = {
   ...loadBasis,
@@ -20,6 +21,7 @@ const it: Translations = {
   ...loadPeru,
   ...loadBangladesh,
   ...loadPakistan,
+  ...loadChile,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.planeMagnitudeUnsupported': "L’analisi 2D non combina i casi con ABS o SRSS. Usare un’analisi spaziale per queste combinazioni.",
@@ -587,6 +589,10 @@ const it: Translations = {
   'admin.ads.place.final': "in basso",
   'admin.ads.place.header': "Accedi",
   'admin.ads.acq.title': "Da dove arrivano i nuovi account",
+  "admin.ads.acq.unattributed": "{share} dei nuovi account non ha un'origine nota: visite dirette e account senza traccia.",
+  "admin.ads.acq.byCountry": "Per paese",
+  "admin.ads.acq.countryChannels": "Canali (account)",
+  "admin.ads.acq.countryTopCampaign": "Campagna principale (account → attivati)",
   'admin.ads.acq.help': "Dal nostro database, con o senza pubblicità: da dove è arrivata la visita che ha creato ogni account e che cosa ha fatto dopo. Tornare significa usare l’app tra il giorno 1 e il 7, e conta solo per account con almeno 7 giorni.",
   'admin.ads.acq.accounts': "Account",
   'admin.ads.acq.analyzed': "calcolato",
@@ -1181,7 +1187,9 @@ const it: Translations = {
   'landing.navLanguage': "Lingua",
   'landing.themeToLight': "Passa alla modalità chiara",
   'landing.themeToDark': "Passa alla modalità scura",
-  'landing.navGithubRepo': "Repository GitHub",
+  "landing.navGithubStar": "Metti una stella a Stabileo su GitHub",
+  "community.afterSolve": "Il tuo calcolo è pronto. Stabileo è open source: mettigli una stella su GitHub o unisciti a noi su Discord.",
+  "community.starOnGithub": "Stella su GitHub",
   'landing.navOpenEditor': "Apri l’editor",
   'landing.openingEditor': "Apertura dell’editor…",
   'landing.editorDownloading': 'Scaricato: {percent} %',

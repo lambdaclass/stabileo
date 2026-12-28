@@ -13,6 +13,7 @@
  *   YZ: y→horizontal, z→vertical
  */
 
+import { isPlaneRoller } from '../model/support-types';
 import { asPlaneSupport, spaceSupportInPlane } from './plane-support';
 
 export const DRAW_PLANES = ['xy', 'xz', 'yz'] as const;
@@ -381,7 +382,9 @@ export function buildSimplified2DModel(
       if (existing.type !== type2d) {
         // Take the most restrictive: fixed > pinned > roller
         const rank: Record<string, number> = { 'fixed': 3, 'pinned': 2, 'rollerX': 1, 'rollerY': 1, 'rollerZ': 1, 'spring': 1 };
-        if ((rank[type2d] ?? 0) > (rank[existing.type] ?? 0)) {
+        if (isPlaneRoller(type2d) && isPlaneRoller(existing.type)) {
+          supByMergedNode.set(mergedId, { ...existing, ...held, nodeId: mergedId, type: 'pinned' });
+        } else if ((rank[type2d] ?? 0) > (rank[existing.type] ?? 0)) {
           supByMergedNode.set(mergedId, { ...held, nodeId: mergedId, type: type2d });
         }
       }
