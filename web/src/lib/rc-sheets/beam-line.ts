@@ -246,6 +246,8 @@ export interface LineLayout {
   steel?: SteelStation[];
   /** Shear along the line over all combinations, and the design capacity of the stirrups there, kN. */
   shear: Array<{ x: number; v: number; vPos: number; vNeg: number; phiVn: number; /** Within the stretch the shear is verified over. */ checked?: boolean }>;
+  /** The capacity-design shear of each span between its faces, kN: at the faces, and the part of it that is gravity. */
+  capacityShear?: Array<{ span: number; from: number; to: number; ve: number; vg: number }>;
   /** Where the bars that reach each end of the line stop, m along it (negative before the first axis), and what holds that end. */
   ends: { from: number; to: number; start?: BeamEnd; end?: BeamEnd };
   spanAdopted: BeamAdopted[];
@@ -1216,6 +1218,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     return [{ end: sec, dia, D: mandrelOf(dia), jd: 0.8 * s.d, rho: (groupsArea(top) * 1e-4) / (s.b * s.d) }];
   });
 
+  const quakeShear = new Map<number, NonNullable<LineLayout['capacityShear']>[number]>();
   const seismicZones = (k: number): LineLayout['zones'] | null => {
     if (!c.seismic) return null;
     const s = spans[k]!, sa = spanAdopted[k]!, st = sa.stirrups;
@@ -1234,6 +1237,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       else break;
       seis = seisOf(end);
     }
+    if (Number.isFinite(seis.ve)) quakeShear.set(k, { span: k, from: s.x0 + faceL, to: s.x0 + faceR, ve: seis.ve, vg: seis.vg });
     const zone = Math.min(2 * s.h, (faceR - faceL) / 2);
     const vMid = seis.ve - seis.vg + seis.vg * Math.max(0, 1 - (2 * zone) / seis.ln);
     const perLeg = s.row.req.stirrupPerLeg;
@@ -1498,7 +1502,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     supportWidths: supports.map((_, j) => 2 * Math.max(spans[j - 1]?.row.demand.supportHalf?.end ?? 0, spans[j]?.row.demand.supportHalf?.start ?? 0)),
     posts: supports.map((_, j) => spans[j - 1]?.row.demand.posts?.end ?? spans[j]?.row.demand.posts?.start ?? null),
     proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, bars, zones, splices, joined: lastJoined, hangers, cutoffs: lastCuts, ...(lastOwn.length ? { ownCuts: lastOwn } : {}), anchorage,
-    envelope: env.map((e) => ({ x: e.xl, pos: e.pos, neg: e.neg, phiPos: e.phiPos, phiNeg: e.phiNeg })), shear, steel: lineSteel,
+    envelope: env.map((e) => ({ x: e.xl, pos: e.pos, neg: e.neg, phiPos: e.phiPos, phiNeg: e.phiNeg })), shear, steel: lineSteel, ...(quakeShear.size ? { capacityShear: [...quakeShear.values()] } : {}),
     ends: { from: Math.min(xFrom, ...bars.map((b) => b.from)), to: Math.max(xTo, ...bars.map((b) => b.to)), ...(endStart ? { start: endStart } : {}), ...(endEnd ? { end: endEnd } : {}) },
     spanAdopted, verifications, bentNotes: adopted ? adoptedBentNotes() : bentNotes, flexuralUtilization: worst, utilization: Math.max(0, ...verifications.map(v => v.ratio ?? 0)), status: ok ? (isGenerous(verifications) ? 'warn' : 'ok') : 'fail', steps,
   };
