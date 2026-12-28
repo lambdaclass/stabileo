@@ -304,11 +304,11 @@
   }
   /* The grade cell holds two facts, so it stacks them rather than running them together. */
   .grade-name { font-family: var(--st-mono, monospace); }
-  .grade-std { display: block; font-size: 0.58rem; color: var(--st-text-3); }
-  .grade-none, .grade-unknown { color: var(--st-text-3); font-size: 0.6rem; }
+  .grade-std { display: block; font-size: 0.62rem; color: var(--st-text-3); }
+  .grade-none, .grade-unknown { color: var(--st-text-3); font-size: 0.62rem; }
   .grade-unknown { border-bottom: 1px dotted var(--st-warn); }
   /* The edition and the maturity sit beside the name, quieter than it: they qualify the
      declaration rather than being the declaration. */
   .edition { font-size: 0.64rem; color: var(--st-text-2); }
-  .maturity { font-size: 0.6rem; color: var(--st-text-3); text-transform: uppercase; letter-spacing: 0.04em; }
+  .maturity { font-size: 0.62rem; color: var(--st-text-3); text-transform: uppercase; letter-spacing: 0.04em; }
 </style>

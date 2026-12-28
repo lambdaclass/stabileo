@@ -70,6 +70,8 @@ export interface ChatMessage {
   /** The AI's own reading of the solved model, beside the app's review. */
   aiReview?: ReviewModelResponse | 'running' | null;
   aiReviewError?: string;
+  /** A status the app worked out by itself: the interpreted load against the solved one. */
+  check?: 'load';
   /** Which results the AI was given with this message or read for its review: the case, combination, envelope or sum, and the model's revision. */
   read?: ViewedResults;
   /** The service still holds a request of the account's: offered to be let go. */

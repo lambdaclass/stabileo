@@ -26,6 +26,8 @@
   import { densityRecord, modalUntilMass } from '../../lib/engine/dynamics/requests';
   import { modelStore, resultsStore, uiStore } from '../../lib/store';
   import { recheckStore } from '../../lib/store/recheck.svelte';
+  import { engineStatus } from '../../lib/store/engine-status.svelte';
+  import { engineForSolve } from '../../lib/engine/engine-for-solve';
   import { t, tp } from '../../lib/i18n';
   import { te, localizeEngineText } from '../../lib/i18n/engine-text';
   import { modelHasMemberOffsets } from '../../lib/engine/member-offsets';
@@ -96,7 +98,7 @@
     if (modelStore.nodes.size > 0 && !hasLoadCarrying3D(modelStore.model)) out.push('pro.advLimitEmpty');
     return out;
   });
-  const wasmAvailable = $derived(isSolverReady());
+  const wasmAvailable = $derived(engineStatus.ready || isSolverReady());
   const elementIds = $derived([...modelStore.elements.keys()]);
   const nodeIds = $derived([...modelStore.nodes.keys()]);
 
@@ -735,7 +737,7 @@
   function offered(a: ProAnalysis, set: (s: StudySettings) => void, run: () => void | Promise<void>, read: () => Record<string, unknown> | null, source: () => Sourced | null = () => null) {
     return offerStudy(a, async (s) => {
       set(s);
-      const refused = ready(source());
+      const refused = await engineForSolve() ?? ready(source());
       if (refused) return { ok: false, error: refused };
       await run();
       const error = a === 'harmonic' ? harmError : a === 'secondOrder' ? solveError ?? pdeltaRefused : solveError;
@@ -840,7 +842,7 @@
           <button class="adv-link" onclick={() => proAnalyses.openMassAndSpectra()} title={t('proAnalysis.massFromLoads')} data-testid="adv-open-mass">{t('proAnalysis.massAndSpectra')} →</button>
         </div>
         {@render divisions()}
-        <button class="adv-run-btn" onclick={handleModal} disabled={!hasModel || solving} data-testid="adv-run-modal">{t('pro.adv.modal')}</button>
+        <button class="adv-run-btn" onclick={handleModal} disabled={!hasModel || solving || !wasmAvailable} data-testid="adv-run-modal">{t('pro.adv.modal')}</button>
       </div>
       {#if diaphragmCount > 0}<p class="adv-hint" data-testid="adv-diaphragms">{tp('pro.diaphragmsFromModel', { n: diaphragmCount })}</p>{/if}
       {#each knownIssueResultDisposition(modalResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
@@ -951,7 +953,7 @@
           {@render loadPicker('buckling')}
         </div>
         {@render divisions()}
-        <button class="adv-run-btn" onclick={handleBuckling} disabled={!hasModel || solving || !!sourceIssue('buckling')} data-testid="adv-run-buckling">{t('pro.adv.buckling')}</button>
+        <button class="adv-run-btn" onclick={handleBuckling} disabled={!hasModel || solving || !wasmAvailable || !!sourceIssue('buckling')} data-testid="adv-run-buckling">{t('pro.adv.buckling')}</button>
       </div>
       {#each knownIssueResultDisposition(bucklingResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
       {#if bucklingResult && !knownIssueResultDisposition(bucklingResult).refused}
@@ -1189,16 +1191,15 @@
   .adv-limits {
     margin: 0 12px 8px;
     padding: 6px 10px 6px 24px;
-    border-left: 2px solid var(--st-warn);
     border-radius: 4px;
-    background: color-mix(in srgb, var(--st-warn) 8%, transparent);
+    background: var(--st-warn-bg);
     color: var(--st-text-2);
     font-size: 0.75rem;
     line-height: 1.45;
   }
   .adv-limits li::marker { color: var(--st-warn); }
   .adv-wasm-warn { margin: 0 12px 6px; font-size: 0.75rem; color: var(--st-warn); }
-  .adv-error { margin: 0 12px 8px; padding: 6px 10px; border-left: 2px solid var(--st-danger); border-radius: 4px; background: color-mix(in srgb, var(--st-danger) 10%, transparent); color: var(--st-text); font-size: 0.75rem; flex-shrink: 0; }
+  .adv-error { margin: 0 12px 8px; padding: 6px 10px;  border-radius: 4px; background: color-mix(in srgb, var(--st-danger) 10%, transparent); color: var(--st-text); font-size: 0.75rem; flex-shrink: 0; }
 
   .adv-group { display: flex; flex-direction: column; gap: 10px; padding: 2px 12px 18px; }
 
@@ -1262,15 +1263,14 @@
   .adv-tab .adv-scroll :global(.adv-hint) { margin: 0; font-size: 0.75rem; font-style: normal; line-height: 1.45; color: var(--st-text-3); }
   .adv-inline {
     padding: 7px 10px;
-    border-left: 2px solid var(--st-ok);
     border-radius: 4px;
-    background: var(--st-surface-2);
+    background: color-mix(in srgb, var(--st-ok) 10%, transparent);
     color: var(--st-text);
     font-family: var(--st-mono);
     font-size: 0.75rem;
     line-height: 1.5;
   }
-  .adv-alert, .adv-refused { margin: 0; padding: 6px 10px; border-left: 2px solid var(--st-warn); border-radius: 4px; background: color-mix(in srgb, var(--st-warn) 8%, transparent); color: var(--st-text); font-size: 0.75rem; line-height: 1.45; }
+  .adv-alert, .adv-refused { margin: 0; padding: 6px 10px;  border-radius: 4px; background: var(--st-warn-bg); color: var(--st-text); font-size: 0.75rem; line-height: 1.45; }
 
   .adv-table-scroll { max-width: 100%; max-height: 220px; overflow: auto; border: 1px solid var(--st-hair); border-radius: 4px; }
   .adv-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }

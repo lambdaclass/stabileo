@@ -140,7 +140,7 @@
   .wb-t { flex: 2; align-self: flex-start; border-collapse: collapse; font-size: 0.66rem; min-width: 18rem; }
   .wb-t th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 2px 4px; }
   .wb-t td { padding: 2px 4px; border-top: 1px solid var(--st-hair); }
-  .wb-art { display: block; color: var(--st-text-3); font-size: 0.6rem; }
+  .wb-art { display: block; color: var(--st-text-3); font-size: 0.62rem; }
   .wb-r { font-family: var(--st-mono); }
   .wb-r.ok { color: var(--st-ok); }
   .wb-r.near { color: var(--st-warn); }

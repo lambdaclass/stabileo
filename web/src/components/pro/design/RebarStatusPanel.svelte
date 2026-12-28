@@ -284,12 +284,12 @@
        is the value that renders today either way — and naming it directly satisfies that
        contract outright rather than insuring against it, because `--st-hair-strong` is on
        `:root` and cannot fail to resolve. Same for `.hanger-chip` above. */
-    background: none; border: none; border-left: 2px solid var(--st-hair-strong);
+    background: none; border: none; border-left: 1px solid var(--st-hair-strong);
     color: var(--st-text-2); font-size: 0.7rem; line-height: 1.35;
     text-align: left; cursor: pointer;
   }
   /* `--st-interactive` — "you can click this" — not `--st-focus`, which is the ring. */
-  .cause:hover { color: var(--st-text); border-left-color: var(--st-interactive); }
+  .cause:hover { color: var(--st-text); background: color-mix(in srgb, var(--st-interactive) 10%, transparent); }
   .cause-n {
     flex: none; font-family: var(--st-mono); font-variant-numeric: tabular-nums;
     font-weight: 600;

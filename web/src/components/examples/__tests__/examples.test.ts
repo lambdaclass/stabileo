@@ -25,8 +25,8 @@ function run(example: typeof EXAMPLES[number], extra: Values = {}): Extract<Outc
 const readout = (out: Extract<Outcome, { status: 'ok' }>, key: string) => out.readouts.find(r => r.key === key)!;
 
 describe('catalog and contract', () => {
-  it('lists the ids the routes and the prerender use', () => {
-    expect(EXAMPLES.map(e => e.id).sort()).toEqual(TOOLS.filter(tool => tool.kind === 'model').map(tool => tool.id).sort());
+  it('lists the ids the routes and the prerender use, the concrete column with a page of its own', () => {
+    expect(EXAMPLES.map(e => e.id).sort()).toEqual([...TOOLS.filter(tool => tool.kind === 'model').map(tool => tool.id), 'rc-column'].sort());
   });
   it('compares against a zero reference by absolute difference', () => {
     expect(referenceGap(81, 80)).toEqual({ value: expect.closeTo(1.25, 12), relative: true });
