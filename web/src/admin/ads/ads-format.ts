@@ -55,6 +55,51 @@ export function channelLabel(channel: string): string {
   return known(`admin.ads.channel.${channel}`, BRANDS[channel] ?? channel);
 }
 
+/**
+ * The campaigns the ad links tag by hand, named as the ad managers name them. X's posts carry
+ * `utm_campaign=x-<language>`; the paused English campaign carried `stabileo-en`, which Meta's own
+ * links also say, so the key is the channel and the tag together.
+ */
+const KNOWN_CAMPAIGNS: Record<string, string> = {
+  'x:x-en': 'X · EN · pwvhx',
+  'x:x-es': 'X · ES · pwvhy',
+  'x:x-pt': 'X · PT · pwvhz',
+  'x:stabileo-en': 'X · EN · pttvx (paused)',
+};
+
+function withoutMetaTags(name: string): string {
+  let kept = name;
+  while (kept.endsWith(']')) {
+    const from = kept.lastIndexOf('[gos:');
+    if (from < 0 || kept.indexOf(']', from) !== kept.length - 1) break;
+    kept = kept.slice(0, from).trimEnd();
+  }
+  return kept;
+}
+
+/** Meta appends `[gos:…]` to the campaigns its assistant builds; it says nothing to a reader. */
+export function campaignLabel(channel: string, campaign: string): string {
+  const spaced = campaign.replace(/\s+/g, ' ').trim();
+  const named = withoutMetaTags(spaced) || spaced;
+  return KNOWN_CAMPAIGNS[`${channel}:${named.toLowerCase()}`] ?? (named || '—');
+}
+
+export function countryLabel(code: string): string {
+  if (code === 'unknown') return t('admin.ads.channel.unknown');
+  try {
+    return new Intl.DisplayNames([i18n.locale], { type: 'region' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** The share of accounts with no origin at all: typed the address, or nothing was kept. */
+export function unattributedShare(channels: { channel: string; accounts: number }[]): number | null {
+  const total = channels.reduce((sum, c) => sum + c.accounts, 0);
+  if (total === 0) return null;
+  return channels.filter((c) => c.channel === 'direct' || c.channel === 'unknown').reduce((sum, c) => sum + c.accounts, 0) / total;
+}
+
 export function triggerLabel(trigger: string): string {
   const [where, detail] = trigger.split('.', 2);
   if (where === 'gate' && detail) return tp('admin.ads.trigger.gate', { action: metricLabel('gate_actions', detail) });

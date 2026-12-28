@@ -83,7 +83,7 @@ describe('what a senior engineer would check', () => {
     expect(r.utilization!.ratio).toBeGreaterThan(0);
     expect(r.utilization!.elementIds.length).toBeGreaterThan(0);
     const digest = modelDigest(r);
-    expect(digest).toMatch(/^Largest displacement: [\d.]+ mm at node \d+\./);
+    expect(digest).toMatch(/^These figures are of .+\. Model revision \d+\.\nLargest displacement: [\d.]+ mm at node \d+\./);
     expect(digest).toContain(`Highest code-check ratio on the steel sheet (${STEEL_SHEET_CODES['cirsoc301-2018'].name}, ${r.steelSheet!.checked} of ${r.steelSheet!.total} steel members checked): ${r.utilization!.ratio.toFixed(2)} in ${r.utilization!.name}`);
     expect(modelDigest(await seniorReview())).not.toContain('code-check ratio');
     expect(digest).toContain('Not passing or to review:');

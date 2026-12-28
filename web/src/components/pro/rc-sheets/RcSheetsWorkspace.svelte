@@ -53,12 +53,12 @@
   import FailuresBar from '../FailuresBar.svelte';
 
   import { cardTable } from '../../../lib/ui/card-table';
-  let { onclose, tab = $bindable<SheetTab>('beam') }: { onclose: () => void; tab?: SheetTab } = $props();
+  let { onclose, tab = $bindable<SheetTab>('beam'), row = null }: { onclose: () => void; tab?: SheetTab; row?: string | null } = $props();
 
   let level = $state('');
   let failingOnly = $state(false);
   let editedOnly = $state(false);
-  let openKey = $state<string | null>(null);
+  let openKey = $state<string | null>(untrack(() => row));
   $effect(() => {
     if (!rcSheetsNav.failing) return;
     rcSheetsNav.clearFailing();

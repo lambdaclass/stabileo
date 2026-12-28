@@ -474,8 +474,10 @@ export interface StabileoTestHooks {
    * into the database's private layout.
    */
   autosaveRevisions(): Promise<Array<{ revision: number; timestamp: string; status: string }>>;
-  /** The project as File → Save writes it, as JSON text. */
+  /** The model on the canvas as a project file, as JSON text. It is what File → Save writes but while an AI draft waits: see `savedProject`. */
   serializeProject(): string;
+  /** The project as File → Save, the autosave and the cloud copy write it: while an AI draft waits, the model accepted before it. */
+  savedProject(): string;
   /** A DXF laid as a template at the origin (`pro/ai-building/dxf-template.ts`): the unit it was read in, its extent in metres. */
   loadDxfTemplate(text: string, name: string): { unit: string; extent: { x0: number; y0: number; x1: number; y1: number } | null } | null;
   /** A building by coordinates on the template, as Stabileo AI's `create_building_on_plan` places it: what was placed and refused. */
@@ -984,7 +986,8 @@ export function installE2EHooks(): void {
     canvasCount: () => document.querySelectorAll('canvas').length,
     sceneCacheStats,
     openTimeline,
-    serializeProject: () => serializeProject(),
+    serializeProject: () => serializeProject('canvas'),
+    savedProject: () => serializeProject(),
     loadDxfTemplate: (text: string, name: string) => {
       const laid = layDxfTemplate(parseCadDxf(text, name), name);
       return laid ? { unit: laid.unit, extent: laidExtent([laid.underlay]) } : null;

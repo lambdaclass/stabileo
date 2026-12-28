@@ -46,13 +46,12 @@ import { fileURLToPath } from 'node:url';
 import { captureProblem, newPrerenderPage, PRERENDER_NAVIGATION_TIMEOUT_MS, prerenderConcurrency, routePool, waitForRenderedApp } from './prerender-pool';
 import { rootHandoffScript } from './root-handoff';
 import { notFoundPage } from './not-found-page';
-import { buildStarCount, serveStarCount } from './build-stars';
 import { paperStructuredData } from './paper-structured-data';
 import { withResearchCard } from './research-card';
 import { POST_DATE, POST_LASTMOD, publicPaths, writtenIn, buildPublicFeatures, UNLISTED_PATHS } from './public-paths';
 import { redirectPage } from './redirect-page';
 import { movedPages } from '../src/lib/legacy-routes';
-import { findTool } from '../src/components/tools/registry';
+import { isMainToolPath } from '../src/lib/main-tool-routes';
 import type { Locale } from '../src/lib/i18n/offered';
 import { buildPublicLocales } from '../src/lib/i18n/offered-research';
 import { isResearchRoute } from '../src/lib/i18n/research-routes';
@@ -221,10 +220,9 @@ async function renderPostCard(page: Page, base: string, post: PostHead, out: str
  */
 const ROOT_REDIRECT = rootHandoffScript(LOCALES, DEFAULT_LOCALE);
 
-async function newCapturePage(browser: Browser, stars: number | null) {
+async function newCapturePage(browser: Browser) {
   // The static HTML is the site's dark default; a light capture would bake the light theme-color into every page.
   const page = await newPrerenderPage(() => browser.newPage({ reducedMotion: 'reduce', colorScheme: 'dark' }));
-  await serveStarCount(page, stars);
   // Read the current route on every navigation: reused pages must not accumulate
   // locale-specific init scripts or inherit the previous route's preferences.
   await page.addInitScript(() => {
@@ -330,8 +328,7 @@ async function capture(page: Page, base: string, locale: Locale, path: string) {
     await page.locator(`#app ${benchmark.selector}`).filter({ hasText: benchmark.hasText })
       .waitFor({ state: 'attached', timeout: PRERENDER_NAVIGATION_TIMEOUT_MS });
   }
-  const tool = findTool(path);
-  if (tool?.kind === 'calculator' || tool?.kind === 'batch') await page.waitForSelector('head script[data-prerendered-result]', { state: 'attached', timeout: 60_000 });
+  if (!buildPublicFeatures().tools && isMainToolPath(path)) await page.waitForSelector('head script[data-prerendered-result]', { state: 'attached', timeout: 60_000 });
   // Network idle is not rendered: a page whose next chunk is requested only after a long main-thread task looks idle in between.
   await waitForRenderedApp(page);
   const { head, body } = await page.evaluate(() => {
@@ -417,7 +414,6 @@ async function main() {
   const stop = () => new Promise<void>((done) => server.close(() => done()));
   const base = `http://127.0.0.1:${port}`;
   const browser = await chromium.launch({ args: ['--disable-dev-shm-usage'] });
-  const stars = await buildStarCount();
   const only = process.env.PRERENDER_ONLY?.split(',');
   const paths = (await publicPaths()).filter((path) => !only || only.includes(path));
   if (only && paths.length !== only.length) throw new Error(`PRERENDER_ONLY names a path the site does not publish: ${only.filter((path) => !paths.includes(path)).join(', ')}`);
@@ -429,7 +425,7 @@ async function main() {
       locale, path, href: path === '/' ? `/${locale}/` : `/${locale}${path}/`,
     })));
     const captures = await routePool(routes, concurrency,
-      () => newCapturePage(browser, stars), p => p.close(),
+      () => newCapturePage(browser), p => p.close(),
       async (p, { locale, path }) => {
         const result = await capture(p, base, locale, path);
         const { head, body, lang, href } = result;
@@ -461,7 +457,7 @@ async function main() {
     // handoff script that sends everyone else on.
     const [{ head, body, lang }] = await routePool(
       [{ href: '/', locale: DEFAULT_LOCALE, path: '/' }], 1,
-      () => newCapturePage(browser, stars), p => p.close(),
+      () => newCapturePage(browser), p => p.close(),
       async (p) => {
         const result = await capture(p, base, DEFAULT_LOCALE, '/');
         const problem = captureProblem(result, DEFAULT_LOCALE);
