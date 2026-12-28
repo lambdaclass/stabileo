@@ -6,7 +6,7 @@
   import type { Series } from '../../research/shauer2025/protocol';
   import type { Figure } from './figure';
 
-  let { figures, stale = false, dim = stale, label }: { figures: Figure[]; stale?: boolean; /** Fades the figures: an answer is taking long. */ dim?: boolean; label: string } = $props();
+  let { figures, stale = false, label }: { figures: Figure[]; stale?: boolean; label: string } = $props();
   const number = (n: number, digits = 4) => new Intl.NumberFormat(publicI18n.locale, { maximumSignificantDigits: digits }).format(n);
   const peakText = (f: Figure) => f.peak ? `${t(`tools.peak.${f.peak.label}`)} ${number(f.peak.value)}${f.peak.unit ? ` ${f.peak.unit}` : ''}` : '';
   const wide = (f: Figure) => {
@@ -19,7 +19,7 @@
   const ramp = (signed: boolean, min: number, max: number) => `linear-gradient(to right, ${Array.from({ length: 9 }, (_, k) => fieldColour(signed, min + (max - min) * k / 8, min, max)).join(', ')})`;
 </script>
 
-<div class="board" class:stale={dim} aria-busy={stale} aria-label={label} role="group" data-testid="figures">
+<div class="board" class:stale aria-busy={stale} aria-label={label} role="group" data-testid="figures">
   {#each figures as f, i (f.key)}
     <figure class="tool-figure" class:lead={i === 0 && wide(f)} data-testid={`figure-${f.key}`}>
       <figcaption>

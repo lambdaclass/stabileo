@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, untrack } from 'svelte';
+  import { onDestroy, tick, untrack } from 'svelte';
   import PublicLink from '../landing/PublicLink.svelte';
   import ParamRow from '../research/shell/ParamRow.svelte';
   import Sci from '../research/shell/Sci.svelte';
@@ -20,28 +20,26 @@
   let values = $state<Values>({});
   let outcome = $state.raw<Outcome | null>(null);
   let stale = $state(false);
-  let late = $state(false);
   let copied = $state(false);
-  let patience: ReturnType<typeof setTimeout> | null = null;
-  function wait(on: boolean) {
-    if (!on && patience) { clearTimeout(patience); patience = null; late = false; }
-    if (on) patience ??= setTimeout(() => (late = true), 400);
-  }
+  let results = $state.raw<HTMLElement>();
   const channel = workerChannel<{ id: string; values: Values }, Outcome>(
     () => new Worker(new URL('../examples/run.worker.ts', import.meta.url), { type: 'module' }),
     (reason) => ({ status: 'refused', code: 'engine', reason }),
   );
   const solver = liveSolver(
     ({ tool, snapshot }: { tool: string; snapshot: Values }) => channel.post({ id: tool, values: snapshot }),
-    (answer, input, superseded) => {
+    (answer, input) => {
       if (input.tool !== id) return;
       outcome = answer.ok ? answer.value : { status: 'refused', code: 'engine', reason: String(answer.error) };
-      stale = superseded;
-      wait(false);
-      wait(superseded);
+      stale = false;
+      void tick().then(() => {
+        // Reading the style restarts the delay before pending figures fade; without it a long drag fades them although they follow.
+        if (results) void getComputedStyle(results).opacity;
+        if (solver.busy) stale = true;
+      });
     },
   );
-  onDestroy(() => { wait(false); solver.stop(); channel.close(); });
+  onDestroy(() => { solver.stop(); channel.close(); });
 
   $effect(() => {
     const current = example;
@@ -58,7 +56,6 @@
       const query = mergeQuery(current.params, snapshot, location.search);
       if (location.search !== query) history.replaceState(history.state, '', `${location.pathname}${query}${location.hash}`);
       stale = true;
-      wait(true);
       solver.request({ tool: current.id, snapshot });
     });
   });
@@ -126,7 +123,7 @@
           </ParamRow>
         {/each}
       </form>
-      <p class="status" role="status">{#if late}{te('solving')}{/if}</p>
+      <p class="status" role="status">{#if stale}{te('solving')}{/if}</p>
       <div class="actions">
         {#if editorLink}<a class="btn btn-primary" data-testid="open-editor" href={editorLink}>{te('editor')} ↗</a>{/if}
         <button class="btn" type="button" data-testid="copy-share" onclick={copy}>{copied ? te('copied') : te('share')}</button>
@@ -137,16 +134,16 @@
   </div>
   <div class="tool-main">
     {#if outcome?.status === 'refused'}
-      <div class="viewer-refusal" class:dim={late} data-testid="viewer-refusal" data-code={outcome.code}>
+      <div class="viewer-refusal" class:dim={stale} data-testid="viewer-refusal" data-code={outcome.code}>
         <p class="warning">{te('refused')} {te(`refuse.${outcome.code}`)}</p>
       </div>
     {:else if figures.length}
-      <FigureBoard {figures} {stale} dim={late} label={t('tools.figures')} />
+      <FigureBoard {figures} {stale} label={t('tools.figures')} />
       <p class="fine">{te(viewerNote(outcome?.status === 'ok' ? outcome.notes : []))}</p>
     {:else}
       <div class="placeholder" aria-busy="true"></div>
     {/if}
-    <article class="tool-results rs-prose" class:stale aria-busy={stale} data-testid="tool-results" data-public-pending={!outcome || stale ? '' : undefined}>
+    <article bind:this={results} class="tool-results rs-prose" class:stale aria-busy={stale} data-testid="tool-results" data-public-pending={!outcome || stale ? '' : undefined}>
       <h2>{te('results')}</h2>
       <div aria-live="polite">
         {#if outcome?.status === 'refused'}

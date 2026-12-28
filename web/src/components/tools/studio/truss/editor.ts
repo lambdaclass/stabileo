@@ -2,6 +2,7 @@ import type { SolverInput } from '../../../../lib/engine/types';
 import type { EditorOptions } from '../../share';
 import { profileOf, steelOf } from '../kit/editor.svelte';
 import { loadingOn, tributary, trussModel, type Assessment, type Loads } from './assess';
+import { FACTORS, combinationName } from '../kit/catalog';
 import { GROUPS } from './shapes';
 
 /** The truss as the editor opens it: its tubes and steel, and the dead and live loads in their own cases. */
@@ -18,6 +19,6 @@ export function trussForEditor(a: Assessment, loads: Loads): { model: SolverInpu
       materials: new Map(GROUPS.map((_, k) => [k + 1, { id: k + 1, e: steel.e, nu: 0.3 }])),
       elements: new Map([...model.elements].map(([id, e]) => [id, { ...e, materialId: e.sectionId }])),
     },
-    options: { sections: new Map(GROUPS.map((group, k) => [k + 1, profileOf(sizes[group])])), materials, cases, selfWeight: true, diagram: 'axial' },
+    options: { sections: new Map(GROUPS.map((group, k) => [k + 1, profileOf(sizes[group])])), materials, cases, combinations: FACTORS[a.code].map(factors => ({ name: combinationName(factors), factors })), selfWeight: true, diagram: 'axial' },
   };
 }

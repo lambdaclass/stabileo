@@ -13,12 +13,14 @@ export type EditorOptions = {
   materials?: ReadonlyMap<number, { name: string; rho: number; fy?: number; fu?: number }>;
   /** Load case of each load of the model, in order: 1 dead, 2 live. */
   cases?: readonly number[];
+  /** Factors on the dead and the live case. */
+  combinations?: readonly { name: string; factors: readonly [number, number] }[];
   selfWeight?: boolean;
   diagram?: 'moment' | 'axial' | 'deformed';
 };
 
 export function editorUrl(model: SolverInput, name: string, options: EditorOptions = {}) {
-  const { massPerLength, sections, materials, cases, selfWeight = false, diagram = 'moment' } = options;
+  const { massPerLength, sections, materials, cases, combinations, selfWeight = false, diagram = 'moment' } = options;
   const compact = {
     m: '2d', dp: 'xy', nm: name, lx: 'zUpStrongAxis', sv: 6,
     n: [...model.nodes.values()].map(n => [n.id, n.x, n.z]),
@@ -38,6 +40,7 @@ export function editorUrl(model: SolverInput, name: string, options: EditorOptio
     }),
     s: [...model.supports.values()].map(s => [s.id, s.nodeId, s.type]),
     l: model.loads.map((l, i) => ({ ...l, data: { ...l.data, id: i + 1, caseId: cases?.[i] ?? 1 } })),
+    co: combinations?.map(({ name, factors }, i) => ({ id: i + 1, name, factors: factors.flatMap((factor, k) => (factor ? [{ caseId: k + 1, factor }] : [])) })),
     ni: [next(model.nodes.keys()), 2, 2, next(model.elements.keys()), next(model.supports.keys()), model.loads.length + 1],
     _: { autoSolve: true, diagramType: diagram, includeSelfWeight: selfWeight },
     sw: { resultsVersion: metadata.currentResultsVersion, resultsSchemaVersion: 1, analyses: [] },

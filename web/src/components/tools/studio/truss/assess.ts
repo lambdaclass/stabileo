@@ -26,6 +26,8 @@ export type Assessment = {
   sag: number; sagNode: number; sagLimit: number;
   /** Steel, kg, and the service load it carries, kN. */
   mass: number; load: number;
+  /** The [dead, live] factors behind the forces of the bars. */
+  factors: readonly (readonly [number, number])[];
   /** Σ|N| (kN) and Σ|N|·L (kN·m) under the factored loads. */
   forceSum: number; forcePath: number;
   /** Σ|N|·L over what the same steel would carry at its yield strength. */
@@ -115,6 +117,12 @@ export function designForces(code: CodeId, dead: readonly number[], live: readon
   return all.map(v => (Math.abs(v) <= 1e-9 * largest ? 0 : v));
 }
 
+/** The combinations of the code that give the force of some bar. */
+export function governingFactors(code: CodeId, dead: readonly number[], live: readonly number[]) {
+  const governs = new Set(designForces(code, dead, live).flatMap((n, k) => (n ? [FACTORS[code].findIndex(([fd, fl]) => fd * dead[k] + fl * live[k] === n)] : [])));
+  return FACTORS[code].filter((_, c) => governs.has(c));
+}
+
 const liveForces = (basis: Basis, loading: Loading) => basis.deck.map((n, k) => n * loading.live + basis.hang[k] * loading.hang);
 
 export function refuse(engine: Engine, g: Geometry, sizes: Sizes, steel: Steel): Refusal | null {
@@ -136,7 +144,7 @@ export function assess(engine: Engine, g: Geometry, code: CodeId, sizes: Sizes, 
   const held = new Map(answer.reactions.map(r => [r.nodeId, r]));
   const service = g.bars.map((_, k) => axial.get(k + 1) ?? 0);
   const live = liveForces(basisOf(engine, g, sizes, steel, loading), loading);
-  const forces = designForces(code, service.map((n, k) => n - live[k]), live);
+  const dead = service.map((n, k) => n - live[k]), forces = designForces(code, dead, live);
   const lengths = g.bars.map((_, k) => lengthOf(g, k));
   const checks = checkAxial(engine, code, g.bars.map((b, k) => ({ section: sizes[b.group], steel, length: lengths[k], n: forces[k] })));
   const bars = g.bars.map((b, k): BarResult => ({
@@ -153,7 +161,7 @@ export function assess(engine: Engine, g: Geometry, code: CodeId, sizes: Sizes, 
   const strength = bars.reduce((s, b, k) => s + sizes[g.bars[k].group].a * b.length, 0) * steel.fy * 1000;
   const governing = bars.reduce((best, b, k) => (b.ratio > bars[best].ratio ? k : best), 0);
   return {
-    geometry: g, sizes, steel, code, bars, nodes,
+    geometry: g, sizes, steel, code, bars, nodes, factors: governingFactors(code, dead, live),
     reactions: g.supports.map(s => ({ node: s.node, fx: held.get(s.node + 1)?.rx ?? 0, fz: held.get(s.node + 1)?.rz ?? 0 })),
     governing, utilisation: bars[governing].ratio,
     sag: Math.abs(nodes[sagNode].uz), sagNode, sagLimit: DEFLECTION * span * (oneSided ? 2 : 1),

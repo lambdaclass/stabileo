@@ -29,8 +29,8 @@
 <style>
   .info { position: relative; display: inline-flex; flex: none; }
   button { position: relative; width: 18px; height: 18px; min-width: 0; min-height: 0; padding: 0; border: 1px solid var(--fg-2); border-radius: 50%; background: none; color: var(--fg-2); font: italic 600 .75rem/1 Georgia, serif; cursor: pointer; }
-  button::after { content: ''; position: absolute; inset: -11px; }
+  button::after { content: ''; position: absolute; inset: -13px; }
   button:hover, button[aria-expanded='true'] { color: var(--fg); border-color: var(--fg); }
   button:focus-visible { outline: 2px solid var(--st-focus, #6fb0ea); outline-offset: 2px; }
-  .bubble { position: absolute; z-index: 30; top: calc(100% + 8px); left: -1rem; width: min(19rem, calc(100vw - 24px)); padding: .7rem .8rem; border-radius: 6px; border: 1px solid var(--st-hair-strong); background: var(--st-surface-3, #17293a); color: var(--fg); font: .875rem/1.45 var(--st-sans, sans-serif); text-align: left; white-space: normal; box-shadow: 0 8px 24px rgb(0 0 0 / .3); }
+  .bubble { position: absolute; z-index: 30; top: calc(100% + 8px); left: -1rem; width: min(19rem, calc(100vw - 24px)); padding: .7rem .8rem; border-radius: 6px; border: 1px solid var(--st-hair-strong); background: var(--st-surface-3, #17293a); color: var(--fg); font: .875rem/1.45 var(--st-sans, sans-serif); text-align: left; white-space: normal; box-shadow: 0 8px 24px color-mix(in srgb, var(--bg) 60%, transparent); }
 </style>

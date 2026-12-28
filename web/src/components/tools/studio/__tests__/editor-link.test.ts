@@ -29,6 +29,7 @@ describe('a truss opened in the editor', () => {
     expect([...store.sections.values()].map(s => [s.name, s.shape, s.a])).toEqual((['top', 'bottom', 'web'] as const).map(k => [a.sizes[k].name, 'CHS', a.sizes[k].a]));
     expect([...store.materials.values()].map(m => [m.name, m.fy])).toEqual(Array(3).fill(['S235', 235]));
     expect(new Set([...store.loads].map(l => (l.data as { caseId: number }).caseId))).toEqual(new Set([1, 2]));
+    expect(store.combinations.map(c => [c.name, c.factors])).toEqual([['1.35 D + 1.5 L', [{ caseId: 1, factor: 1.35 }, { caseId: 2, factor: 1.5 }]]]);
     const solved = engine.solve(store.buildSolverInput(true)!);
     const largest = Math.max(...a.bars.map(b => Math.abs(b.service)));
     a.bars.forEach((b, k) => expect(Math.abs(solved.elementForces.find(f => f.elementId === k + 1)!.nStart - b.service)).toBeLessThan(2e-3 * largest));
@@ -43,6 +44,19 @@ describe('a truss opened in the editor', () => {
     expect(loadFromShareLink(`#${editorUrl(model, 'truss', options).split('#')[1]}`)).toBe(true);
     expect(uiStore.includeSelfWeight).toBe(true);
     uiStore.includeSelfWeight = false;
+  });
+});
+
+describe('the combinations of a truss', () => {
+  it('are those of its code, and name the one behind the forces shown', async () => {
+    const g = shapeGeometry('pratt', 12, 1.5, 6), sections = stock('aisc360', await loadSections('aisc360', 'round'));
+    const at = (dead: number, live: number) => { const loads = { deck: 'top', dead, live, hang: 0, hangAt: 0.5 } as const; const a = size(engine, g, 'aisc360', sections, loadingOn(g, loads)); return { a, options: trussForEditor(a, loads).options }; };
+    const loaded = at(1, 2), idle = at(1, 0);
+    expect(loaded.options.combinations!.map(c => c.name)).toEqual(['1.2 D + 1.6 L', '1.4 D']);
+    expect(loaded.a.factors).toEqual([[1.2, 1.6]]);
+    expect(idle.a.factors).toEqual([[1.4, 0]]);
+    const largest = Math.max(...idle.a.bars.map(b => Math.abs(b.n)));
+    idle.a.bars.forEach(b => expect(Math.abs(b.n - 1.4 * b.service)).toBeLessThan(1e-9 * largest));
   });
 });
 

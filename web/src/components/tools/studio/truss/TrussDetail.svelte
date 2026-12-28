@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CODE_NAMES, shortName } from '../kit/catalog';
+  import { CODE_NAMES, combinationName, shortName } from '../kit/catalog';
   import { force, metres, percent } from '../kit/units';
   import type { Assessment } from './assess';
   import { ts } from '../kit/i18n';
@@ -14,7 +14,7 @@
     <div>
       <div class="table-scroll">
         <table>
-          <thead><tr><th>{ts('bar')}</th><th>{ts('tubes')}</th><th>{ts('length')}</th><th>{ts('force')}</th><th>{ts('use')}</th></tr></thead>
+          <thead><tr><th>{ts('bar')}</th><th>{ts('tubes')}</th><th>{ts('length')}</th><th>{ts('force')} <small>({a.factors.map(combinationName).join('; ')})</small></th><th>{ts('use')}</th></tr></thead>
           <tbody>
             {#each a.bars as b, k}
               {@const bar = a.geometry.bars[k]}
@@ -23,7 +23,7 @@
           </tbody>
         </table>
       </div>
-      <p>{ts('reactions')}: {a.reactions.map(r => force(r.fz)).join(' · ')}</p>
+      <p>{ts('reactions')} (D + L): {a.reactions.map(r => force(r.fz)).join(' · ')}</p>
     </div>
   {/if}
 </details>

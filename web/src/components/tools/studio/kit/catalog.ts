@@ -38,6 +38,9 @@ export const FACTORS: Record<CodeId, readonly (readonly [number, number])[]> = {
   ec3: [[1.35, 1.5]],
 };
 
+/** `1.2 D + 1.6 L` */
+export const combinationName = (factors: readonly [number, number]) => factors.flatMap((f, k) => (f ? [`${f} ${'DL'[k]}`] : [])).join(' + ');
+
 const EUROCODE = new Set(['ES', 'FR', 'DE', 'IT', 'PT', 'NL', 'BE', 'PL', 'HU', 'AT', 'GB', 'IE', 'TR', 'RU', 'CH', 'CZ', 'SK', 'RO', 'BG', 'GR', 'SE', 'DK', 'FI', 'NO', 'HR', 'SI', 'EE', 'LV', 'LT', 'LU']);
 
 /** The steel code whose method and sections the reader's country is closest to. */
