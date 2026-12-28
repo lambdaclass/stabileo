@@ -178,12 +178,12 @@
   .r3d-fams { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.74rem; color: var(--st-text-2); }
   .r3d-fams label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
   .r3d-seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--st-hair-strong); border-radius: 4px; overflow: hidden; }
-  .r3d-seg button { font-size: 0.72rem; padding: 4px 6px; border: none; background: var(--st-surface); color: var(--st-text-2); cursor: pointer; }
+  .r3d-seg button { font-size: 0.74rem; padding: 4px 6px; border: none; background: var(--st-surface); color: var(--st-text-2); cursor: pointer; }
   .r3d-seg button.on { background: var(--st-surface-3); color: var(--st-text); font-weight: 600; }
   .r3d-dias { list-style: none; margin: 2px 0 0; padding: 0; display: grid; }
   .r3d-dias button { display: flex; align-items: center; gap: 6px; width: 100%; padding: 3px 2px; border: none; background: none; color: var(--st-text); font-size: 0.74rem; cursor: pointer; text-align: left; }
   .r3d-dias button:hover { background: var(--st-surface-3); }
-  .r3d-dias span { margin-left: auto; color: var(--st-text-2); font-family: var(--st-mono); font-size: 0.68rem; }
+  .r3d-dias span { margin-left: auto; color: var(--st-text-2); font-family: var(--st-mono); font-size: 0.74rem; }
   .r3d-dias i { width: 14px; height: 4px; border-radius: 2px; }
   .r3d-dias .off { opacity: 0.45; text-decoration: line-through; }
   .r3d-ghost { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--st-text-2); cursor: pointer; }
