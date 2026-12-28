@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { modelStore, uiStore } from '..';
 
-it.fails('#3125 a 6 m truss 1 m high with 10 kN on its apex, braced across X–Z, stands on its two feet in 2D', () => {
+it('#3125 a 6 m truss 1 m high with 10 kN on its apex, braced across X–Z, stands on its two feet in 2D', () => {
   modelStore.clear();
   uiStore.analysisMode = '2d';
   uiStore.includeSelfWeight = false;
