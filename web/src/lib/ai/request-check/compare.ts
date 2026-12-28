@@ -176,24 +176,35 @@ export function compareRequest(stated: StatedRequest, drafted: Drafted, setting:
 }
 
 const HOLD_OF: Record<string, Hold> = { fixed: 'fixed', pinned: 'pinned', rollerX: 'roller', rollerZ: 'slider', rollerY: 'slider' };
-const TOLD = { create_beam: ['span', 'q', 'p_tip', 'support_left', 'support_right', 'section'], create_cantilever: ['length', 'q', 'p_tip', 'section'] } as const;
+const TOLD = {
+  create_beam: ['span', 'q', 'p_tip', 'p_mid', 'p', 'p_at', 'self_weight', 'support_left', 'support_right', 'section'],
+  create_cantilever: ['length', 'q', 'p_tip', 'p', 'p_at', 'self_weight', 'section'],
+} as const;
 
-/** The member a tool call describes, by the tools' own words: a beam's point load is at its right end. Null for any other call. */
+/**
+ * The member a tool call describes, by the tools' own words: a beam's `p_tip` is at its right end,
+ * `p_mid` at midspan and `p` at `p_at` from the left, where the tools take them. Null for any other
+ * call, and for one that gives a load no place.
+ */
 export function understood(call: ToolCall | null | undefined): DraftedBeam | null {
   if (!call || !(call.name in TOLD)) return null;
   const { interpretation: _said, ...p } = call.input as Record<string, unknown>;
   const name = call.name as keyof typeof TOLD;
   if (Object.keys(p).some((key) => !(TOLD[name] as readonly string[]).includes(key))) return null;
   const length = name === 'create_beam' ? p.span : p.length;
-  const q = p.q ?? 0, tip = p.p_tip ?? 0;
-  if (typeof length !== 'number' || !(length > 0) || typeof q !== 'number' || typeof tip !== 'number' || !Number.isFinite(q) || !Number.isFinite(tip)) return null;
+  if (typeof length !== 'number' || !(length > 0)) return null;
+  const given = [p.q ?? 0, p.p_tip ?? 0, p.p_mid ?? 0, p.p ?? 0];
+  if (!given.every((v): v is number => typeof v === 'number' && Number.isFinite(v))) return null;
+  const [q, tip, mid, placed] = given as [number, number, number, number];
+  if (placed && !(typeof p.p_at === 'number' && p.p_at >= 0 && p.p_at <= length)) return null;
   const holds = name === 'create_beam' ? [HOLD_OF[String(p.support_left ?? 'pinned')], HOLD_OF[String(p.support_right ?? 'rollerX')]] : [HOLD_OF.fixed];
   if (holds.some((h) => !h)) return null;
+  const point = (at: number, value: number, nodeId: number | null) => ({ at, value, nodeId, elementId: nodeId === null ? 1 : null, loadId: null });
   return {
     kind: 'beam', length, ends: [1, 2], elements: [1],
     supports: holds.map((hold, k) => ({ id: k + 1, nodeId: k + 1, at: k * length, hold: hold! })),
     lines: q ? [{ from: 0, to: length, qFrom: q, qTo: q, elementId: 1, loadId: null }] : [],
-    points: tip ? [{ at: length, value: tip, nodeId: 2, elementId: null, loadId: null }] : [],
+    points: [...(tip ? [point(length, tip, 2)] : []), ...(mid ? [point(length / 2, mid, null)] : []), ...(placed ? [point(p.p_at as number, placed, null)] : [])],
     others: 0,
   };
 }

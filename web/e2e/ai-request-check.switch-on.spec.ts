@@ -98,6 +98,42 @@ if (ON) {
       await expect(page.getByTestId('ai-request-applied')).toHaveClass(/tone-warning/);
     });
 
+    test('a request in three sentences, its supports told in other words and its load over the whole span, is read and compared', async ({ page }) => {
+      await drafted(page, 'New beam on two simple supports. Span 6 m. Apply 10 kN/m downward over the full span.', [beam(-10)]);
+      await expect(check(page)).toHaveAttribute('data-state', 'same');
+      await expect(row(page, 'supports')).toHaveAttribute('data-state', 'same');
+      await expect(row(page, 'supports')).toContainText('on two simple supports');
+      await expect(row(page, 'line')).toHaveAttribute('data-state', 'same');
+      await expect(row(page, 'line')).toContainText('10 kN/m downward');
+      await expect(row(page, 'line')).not.toContainText('direction not written');
+      await apply(page);
+      await expect(page.getByTestId('ai-request-applied')).toHaveClass(/tone-info/);
+      expect(await page.evaluate(() => window.__stabileo.verticalReaction2D())).toBeCloseTo(60, 6);
+    });
+
+    test('a sense said once for two loads is that of both: a draft that turns the tip load upward differs, and applying it is not said as a match', async ({ page }) => {
+      await drafted(page, 'A 3 m cantilever. Apply downward 2 kN/m and 5 kN at the tip.', [tool('create_cantilever', { length: 3, q: -2, p_tip: 5, interpretation: 'A 3 m cantilever.' })]);
+      await expect(check(page)).toHaveAttribute('data-state', 'differs');
+      await expect(row(page, 'line')).toHaveAttribute('data-state', 'same');
+      await expect(row(page, 'point')).toHaveAttribute('data-state', 'differs');
+      await expect(row(page, 'point').locator('.rc-drafted')).toContainText('5 kN upward');
+      await apply(page);
+      await expect(page.getByTestId('ai-request-applied')).toHaveClass(/tone-warning/);
+      expect(await page.evaluate(() => window.__stabileo.verticalReaction2D()), '6 kN down and 5 kN up').toBeCloseTo(1, 6);
+    });
+
+    test('a point load asked at the middle of a cantilever is outside what is read: nothing is compared', async ({ page }) => {
+      await drafted(page, 'A 3 m cantilever with 5 kN down at midspan', [tool('create_cantilever', { length: 3, p_tip: -5, interpretation: 'A 3 m cantilever.' })]);
+      await expect(check(page)).toHaveCount(0);
+      await apply(page);
+      await expect(page.getByTestId('ai-request-applied')).toHaveCount(0);
+    });
+
+    test('a cantilever asked fixed on the right is not the one the tools draw: nothing is compared', async ({ page }) => {
+      await drafted(page, 'Cantilever of 3 m, fixed at the right end, with 2 kN/m downward', [tool('create_cantilever', { length: 3, q: -2, interpretation: 'A 3 m cantilever.' })]);
+      await expect(check(page)).toHaveCount(0);
+    });
+
     test('a message that is not a complete request is not compared, and the chat goes on as it does', async ({ page }) => {
       await drafted(page, 'A 6 m beam with 10 kN/m on its left half', [beam(-10)]);
       await expect(check(page)).toHaveCount(0);

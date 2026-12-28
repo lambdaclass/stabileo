@@ -4,7 +4,7 @@ import { readRequest, type StatedRequest } from '../stated';
 
 export interface ReferenceLoad { k: 'line' | 'point'; v: number; dir: 'down' | 'up'; dirSaid: boolean; at: 'span' | 'tip' | 'mid' }
 export interface ReferenceExpect { s: 'beam' | 'cantilever'; L: number; sup: 'stated' | 'assumed'; sw: boolean | null; loads: ReferenceLoad[] }
-export interface ReferenceCase { id: string; lang: string; kind: 'valid' | 'contradictory' | 'ambiguous' | 'out-of-scope'; pair?: string; text: string; expect: ReferenceExpect | null; why?: string }
+export interface ReferenceCase { id: string; lang: string; kind: 'valid' | 'contradictory' | 'ambiguous' | 'out-of-scope'; pair?: string; set?: string; text: string; expect: ReferenceExpect | null; why?: string }
 
 export function reference(file: string): ReferenceCase[] {
   return (JSON.parse(readFileSync(fileURLToPath(new URL(`../__reference__/${file}`, import.meta.url)), 'utf8')) as { cases: ReferenceCase[] }).cases;

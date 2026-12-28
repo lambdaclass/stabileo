@@ -115,6 +115,40 @@ describe('the three comparisons, on answers written by hand', () => {
   });
 });
 
+describe('a tool call that says where its point load is, as the tools that take a place do', () => {
+  const told = (name: string, input: Record<string, unknown>) => understood({ name, input: { interpretation: 'test', ...input } });
+  const points = (name: string, input: Record<string, unknown>) => told(name, input)?.points.map((p) => [p.at, p.value]);
+
+  it.each([
+    ['at midspan', 'create_beam', { span: 6, p_mid: -10 }, [[3, -10]]],
+    ['at a distance from the left end', 'create_beam', { span: 6, p: -10, p_at: 1.5 }, [[1.5, -10]]],
+    ['on the right end, as it always was', 'create_beam', { span: 6, p_tip: -10 }, [[6, -10]]],
+    ['the three at once', 'create_beam', { span: 6, p_tip: -1, p_mid: -2, p: -3, p_at: 2 }, [[6, -1], [3, -2], [2, -3]]],
+    ['at a distance from the fixed end', 'create_cantilever', { length: 4, p: -5, p_at: 1 }, [[1, -5]]],
+    ['with a word on self-weight, which is no load', 'create_beam', { span: 6, q: -10, self_weight: true }, []],
+  ] as const)('%s', (_where, name, input, want) => {
+    expect(points(name, input)).toEqual(want);
+  });
+
+  it.each([
+    ['a load with no place', 'create_beam', { span: 6, p: -10 }],
+    ['a place off the member', 'create_beam', { span: 6, p: -10, p_at: 7 }],
+    ['a place that is no number', 'create_beam', { span: 6, p: -10, p_at: 'mid' }],
+    ['a cantilever told a load at midspan, which its tool does not take', 'create_cantilever', { length: 3, p_mid: -5 }],
+    ['a value the tools do not take', 'create_beam', { span: 6, p_quarter: -10 }],
+  ] as const)('%s is not read as a member: nothing is said of where the difference arose', (_what, name, input) => {
+    expect(told(name, input)).toBeNull();
+  });
+
+  it('a load asked at midspan and told at midspan agrees with the message; told on the right end, it differs as read', () => {
+    const stated = readRequest('Viga simplemente apoyada de 6 m con una carga puntual de 10 kN en el centro')!;
+    expect(compareRequest(stated, told('create_beam', { span: 6, p_mid: -10 })!, { selfWeight: false }).differs).toBe(false);
+    expect(compareRequest(stated, told('create_beam', { span: 6, p: -10, p_at: 3 })!, { selfWeight: false }).differs).toBe(false);
+    expect(differing({ ...compareRequest(stated, told('create_beam', { span: 6, p_tip: -10 })!, { selfWeight: false }), source: null })).toEqual(['point']);
+    expect(differing({ ...compareRequest(stated, told('create_beam', { span: 6, p: -10, p_at: 1.5 })!, { selfWeight: false }), source: null })).toEqual(['point']);
+  });
+});
+
 describe('the words of each row', () => {
   const row = (c: RequestCheck, key: Row['key']) => c.rows.find((r) => r.key === key)!;
 
