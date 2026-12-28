@@ -245,3 +245,6 @@ shifted roofs. All were corrected, and tests now cover the scoring, labels
 and audit. The protocol, networks, policies, sealed paths and primary
 estimates did not change. A complete regeneration of all 768 roofs matched
 the stored paths and summary.
+
+The final suite ran 121 shed tests. 109 passed and 12 older integration
+tests skipped for missing generated fixtures.

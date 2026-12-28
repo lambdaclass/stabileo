@@ -128,6 +128,10 @@ class EditTests(unittest.TestCase):
             fresh["explain"] = explain(roofs, policy, switches)
             for key, value in fresh.items():
                 self.assertEqual(json.loads(json.dumps(value)), summary[cohort][key])
+            designs = [finalist(r, policy, switches) for r in roofs]
+            rust = summary[cohort]["rust"]
+            self.assertEqual(rust["count"], sum(d is not None for d in designs))
+            self.assertLess(rust["max_error"], 1e-8)
             for i, row in enumerate(roofs):
                 self.assertEqual(row["index"], i)
                 for name, n, k in choices(row, policy, switches).values():

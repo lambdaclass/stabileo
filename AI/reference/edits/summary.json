@@ -1233,6 +1233,14 @@
         ],
         "roofs": 256
       }
+    },
+    "rust": {
+      "count": 443,
+      "max_error": 6.938893903907228e-14,
+      "warnings": [
+        "BU-ACCURACY",
+        "LIN-SECOND-ORDER-UNBOUNDED"
+      ]
     }
   },
   "shift": {
@@ -2469,6 +2477,14 @@
         ],
         "roofs": 128
       }
+    },
+    "rust": {
+      "count": 163,
+      "max_error": 3.5083047578154947e-14,
+      "warnings": [
+        "BU-ACCURACY",
+        "LIN-SECOND-ORDER-UNBOUNDED"
+      ]
     }
   }
 }
