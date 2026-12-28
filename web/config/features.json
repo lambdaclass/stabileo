@@ -8,6 +8,7 @@
     "proRcSheets": true,
     "diagramGame": true,
     "aiKnowledge": true,
+    "aiSayOnce": false,
     "planReading": true,
     "shedCrane": false
   },
@@ -20,6 +21,7 @@
     "proRcSheets": true,
     "diagramGame": true,
     "aiKnowledge": true,
+    "aiSayOnce": true,
     "planReading": true,
     "shedCrane": true
   },
@@ -32,6 +34,7 @@
     "proRcSheets": true,
     "diagramGame": true,
     "aiKnowledge": true,
+    "aiSayOnce": true,
     "planReading": true,
     "shedCrane": true
   }
