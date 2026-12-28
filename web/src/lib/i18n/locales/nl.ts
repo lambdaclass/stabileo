@@ -17637,6 +17637,7 @@ const nl: Translations = {
   "rcSheets.s.flange": "Effectieve flens bij veldmoment (Tabel 6.3.2.1)",
   "rcSheets.combo.name": "Combinatie",
   "rcSheets.v.wallMesh": "Net te grof voor het moment in het vlak: verfijn de wand (elementen langs de voet)",
+  "rcSheets.v.lintelMesh": "Net te grof voor het moment van de latei: verfijn de wand (elementen over de hoogte van de latei)",
   "rcSheets.v.wallBase": "De voet van de wand rust over de hele lengte (knopen vastgehouden)",
   "rcSheets.code": "Norm",
   "rcSheets.codeHint": "De bladen worden volgens deze norm berekend. Wijzigen ontwerpt elke rij opnieuw volgens de nieuwe; handmatig bewerkte staven blijven behouden en worden ertegen geverifieerd.",

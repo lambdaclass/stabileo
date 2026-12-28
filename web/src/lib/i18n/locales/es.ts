@@ -17966,6 +17966,7 @@ const es: Record<string, string> = {
   "rcSheets.s.flange": "Ala efectiva para el momento positivo (Tabla 6.3.2.1)",
   "rcSheets.combo.name": "Combinación",
   "rcSheets.v.wallMesh": "Malla insuficiente para el momento en el plano: refiná el tabique (elementos a lo largo de la base)",
+  "rcSheets.v.lintelMesh": "Malla insuficiente para el momento del dintel: refiná el tabique (elementos en la altura del dintel)",
   "rcSheets.v.wallBase": "La base del tabique apoya en toda su longitud (nodos apoyados)",
   "rcSheets.code": "Norma",
   "rcSheets.codeHint": "Las planillas calculan con esta norma. Al cambiarla se vuelven a calcular todas las filas con la nueva; las armaduras editadas a mano se conservan y se verifican con ella.",

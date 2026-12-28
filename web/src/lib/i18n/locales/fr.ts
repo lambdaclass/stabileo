@@ -17815,6 +17815,7 @@ const fr: Translations = {
   "rcSheets.s.flange": "Table effective pour le moment positif (Tableau 6.3.2.1)",
   "rcSheets.combo.name": "Combinaison",
   "rcSheets.v.wallMesh": "Maillage insuffisant pour le moment dans le plan : affinez le voile (éléments le long de la base)",
+  "rcSheets.v.lintelMesh": "Maillage insuffisant pour le moment du linteau : affinez le voile (éléments sur la hauteur du linteau)",
   "rcSheets.v.wallBase": "La base du voile repose sur toute sa longueur (nœuds tenus)",
   "rcSheets.code": "Norme",
   "rcSheets.codeHint": "Les feuilles sont calculées selon cette norme. La changer recalcule chaque ligne selon la nouvelle ; les armatures modifiées à la main sont conservées et vérifiées selon elle.",

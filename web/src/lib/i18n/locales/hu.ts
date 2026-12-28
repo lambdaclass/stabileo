@@ -17524,6 +17524,7 @@ const hu: Translations = {
   "rcSheets.s.flange": "Együttdolgozó övszélesség a pozitív nyomatékhoz",
   "rcSheets.combo.name": "Kombináció",
   "rcSheets.v.wallMesh": "A háló túl durva a síkbeli nyomatékhoz: sűrítse a fal hálóját (elemek a fal talpa mentén)",
+  "rcSheets.v.lintelMesh": "A háló túl durva az áthidaló nyomatékához: sűrítse a fal hálóját (elemek az áthidaló magassága mentén)",
   "rcSheets.v.wallBase": "A fal talpa teljes hosszán megtámasztott (megtámasztott csomópontok)",
   "rcSheets.code": "Szabvány",
   "rcSheets.codeHint": "A táblázatok ezzel a szabvánnyal számolnak. Bármikor módosítható: az alkalmazott vasalás megmarad, és az új szabvány szerint újra ellenőrizzük.",
