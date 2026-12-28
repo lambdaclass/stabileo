@@ -1,7 +1,7 @@
 import { BUILD_FEATURES, TOOLS_SKIP_REASON } from './build-features';
 import { BUILD_PUBLIC_LOCALES } from './build-locales';
 import type { Page } from '@playwright/test';
-import { test, expect } from './live-page';
+import { test, expect } from './live-page/fixtures';
 import { STUDIO_IDS, studioTitles } from '../src/components/tools/studio/titles';
 
 test.skip(!BUILD_FEATURES.tools, TOOLS_SKIP_REASON);

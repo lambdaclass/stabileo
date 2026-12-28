@@ -1,7 +1,7 @@
 import { BUILD_FEATURES, TOOLS_SKIP_REASON } from './build-features';
 import { BUILD_PUBLIC_LOCALES } from './build-locales';
 import type { Locator, Page } from '@playwright/test';
-import { test, expect } from './live-page';
+import { test, expect } from './live-page/fixtures';
 import { BATCH_IDS } from '../src/components/tools/batch';
 import { TOOL_IDS, formula, format, workedExamples } from '../src/components/tools/calculators';
 import { TOOLS, TOPICS, findTool } from '../src/components/tools/registry';
