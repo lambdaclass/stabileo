@@ -1,6 +1,6 @@
 # Concrete bar rows, turned columns and tube joints (2026-12-28)
 
-PR **#0**. Results-change entry `design-soundness-audit`. Found by property tests that run every
+PR **#3132**. Results-change entry `design-soundness-audit`. Found by property tests that run every
 design code on the same sampled members.
 
 - **EN 1992 beams** (and BS EN 1992, Código Estructural, NTC 2018). `faceLayers` took each group of
