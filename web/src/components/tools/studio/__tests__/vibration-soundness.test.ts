@@ -61,8 +61,8 @@ describe('the profile it picks', () => {
   });
 
   it('never picks one that the engine finds short, however close the formula comes to the limit', () => {
-    for (const ends of ENDS) for (const section of [sections[6], sections[12]]) for (const over of [1.00011, 1.0005, 1.0015]) {
-      const needed = PLACES.office, at = (length: number) => beam({ ends, length, carried: 2, place: 'office' });
+    for (const ends of ENDS) for (const place of Object.keys(PLACES) as Place[]) for (const over of [1.00011, 1.0005, 1.0015]) {
+      const section = sections[12], needed = PLACES[place], at = (length: number) => beam({ ends, length, carried: 2, place });
       let low = 0.5, high = 60;
       for (let k = 0; k < 60; k++) { const mid = (low + high) / 2; if (handbook(at(mid), section)[0] > needed * over) low = mid; else high = mid; }
       const pick = pickQuiet(engine, at(low), sections);
