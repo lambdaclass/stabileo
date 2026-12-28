@@ -140,7 +140,7 @@ export const BLOG_ROUTE_BOUNDARY = 'src/components/blog/BlogPage.svelte';
 export const COURSE_ROUTE_BOUNDARY = 'src/lib/course/course-route.ts';
 const GAMES_ROUTE_BOUNDARY = 'src/components/games/load-page.ts';
 
-/** Manifest key of the first of these pages the build has. A branch is measured with its base's script, so a page that moves is listed at both places. */
+/** Manifest key of the first of these pages the build has. CI measures a branch with main's script, so a page that moves is listed at both places. */
 export function detailKey(manifest, feature, details) {
   for (const detail of [details].flat()) {
     const path = `src/components/${feature}/${detail}`, name = detail.replace(/\.svelte$/, '');

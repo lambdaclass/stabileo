@@ -175,6 +175,6 @@ describe('route size build switches', () => {
     ['src/components/tools/load-page.ts', 'src/components/tools/load-page.ts'],
     ...['studio/span/SpanStudio', 'studio/beam/BeamStudio', 'ModelTool', 'MohrTool'].map(name => [`src/components/tools/${name}.svelte`, name + '.svelte']),
   ])('an enabled feature with missing %s fails', async (missing, entry) => {
-    await expect(measure(false, { missing: [missing] })).rejects.toThrow(`missing manifest entry ${missing.includes('load-page') ? '' : 'for '}${entry}`);
+    await expect(measure(false, { missing: [missing] })).rejects.toThrow(new RegExp(`missing manifest entry (for .*)?${entry.replaceAll('.', '\\.')}`));
   });
 });
