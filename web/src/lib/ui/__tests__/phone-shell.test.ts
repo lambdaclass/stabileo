@@ -88,17 +88,21 @@ describe('where the menus of the bar open', () => {
   });
 });
 
-describe('the height the bar at the foot leaves free', () => {
+describe('the height the bar leaves free', () => {
   afterEach(() => vi.unstubAllGlobals());
   it('stays that of the bar now on screen when the one it replaced goes', () => {
     const css = new Map<string, string>();
     vi.stubGlobal('document', { documentElement: { style: { setProperty: (k: string, v: string) => css.set(k, v), removeProperty: (k: string) => css.delete(k) } } });
     vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
     const bar = (height: number) => ({ getBoundingClientRect: () => ({ height }) }) as unknown as HTMLElement;
-    const basic = phoneBar(bar(50)), pro = phoneBar(bar(63.2));
+    const basic = phoneBar(bar(50), 'bottom'), pro = phoneBar(bar(63.2), 'bottom');
     basic.destroy();
     expect(css.get('--st-phone-bar-h')).toBe('64px');
+    pro.update('top');
+    expect([...css]).toEqual([['--st-phone-bar-top-h', '64px']]);
+    pro.update('bottom');
+    expect([...css]).toEqual([['--st-phone-bar-h', '64px']]);
     pro.destroy();
-    expect(css.has('--st-phone-bar-h')).toBe(false);
+    expect(css.size).toBe(0);
   });
 });

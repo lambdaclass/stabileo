@@ -2081,7 +2081,7 @@
   -->
   {#if uiStore.appMode === 'basico'}
     {#if uiStore.isMobile}
-      <div class="phone-bar" use:phoneBar data-testid="phone-bar">
+      <div class="phone-bar" class:at-foot={uiStore.phoneBarSide === 'bottom'} use:phoneBar={uiStore.phoneBarSide} data-testid="phone-bar">
         <Ribbon onOpenPanel={openBasicPanel} activePanel={basicPanel} activeDataTab={basicDataTab} />
       </div>
     {:else}
@@ -2093,7 +2093,7 @@
   {/if}
 
   {#if uiStore.appMode === 'pro' && uiStore.isMobile && !uiStore.viewerMode}
-    <div class="phone-bar" use:phoneBar data-testid="phone-bar">
+    <div class="phone-bar" class:at-foot={uiStore.phoneBarSide === 'bottom'} use:phoneBar={uiStore.phoneBarSide} data-testid="phone-bar">
     <FailuresBar foot quiet />
     <div class="pro-mobile-toolbar">
       <div class="pmt-quick">
@@ -3935,10 +3935,11 @@
 
   /* ─── Mobile PRO upper toolbar ─── */
   /* In the flow, last: fixed, it would be a stacking context and its menus would open under the sheets. */
-  .phone-bar {
-    order: 1; flex: none;
+  .phone-bar { flex: none; background: var(--st-surface); border-bottom: 1px solid var(--st-hair); }
+  .phone-bar.at-foot {
+    order: 1;
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    background: var(--st-surface);
+    border-bottom: none;
     border-top: 1px solid var(--st-hair);
   }
 
@@ -4091,7 +4092,7 @@
       right: 0;
       width: 100%;
       max-width: none;
-      height: min(var(--st-sheet-h), calc(100dvh - max(var(--st-sheet-bottom), var(--st-keyboard-h, 0px)) - var(--st-app-header-h, 54px)));
+      height: min(var(--st-sheet-h), calc(100dvh - max(var(--st-sheet-bottom), var(--st-keyboard-h, 0px)) - var(--st-app-header-h, 54px) - var(--st-phone-bar-top-h)));
       max-height: var(--st-sheet-h);
       border-left: none;
       border-top: 1px solid var(--st-hair-strong);

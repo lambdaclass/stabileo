@@ -23,7 +23,30 @@ async function drag(page: Page, dy: number, ms: number) {
 }
 
 test.describe('@smoke the phone shell in reach', () => {
+  test('the bar stands at the head until its setting, only on a phone, puts it at the foot and keeps it there', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await page.goto('/app/pro?e2e=1');
+    await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 30_000 });
+    const free = () => page.evaluate(() => ['--st-phone-bar-h', '--st-phone-bar-top-h'].map((k) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(k))));
+    const top = await box(page, 'phone-bar');
+    expect(top.y).toBeLessThan(120);
+    expect(await free()).toEqual([0, Math.ceil(top.height)]);
+    await page.evaluate(() => window.__stabileoActions.openProTab('settings'));
+    await page.getByTestId('cfg-phone-bar').selectOption('bottom');
+    const foot = await box(page, 'phone-bar');
+    expect(Math.round(foot.y + foot.height)).toBe(PHONE.height);
+    expect(await free()).toEqual([Math.ceil(foot.height), 0]);
+    await page.reload();
+    await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 30_000 });
+    expect((await box(page, 'phone-bar')).y).toBeGreaterThan(PHONE.height / 2);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.evaluate(() => window.__stabileoActions.openProTab('settings'));
+    await expect(page.getByTestId('cfg-theme')).toBeVisible();
+    await expect(page.getByTestId('cfg-phone-bar')).toHaveCount(0);
+  });
+
   test('Basic: the bar at the foot, its menu up from it, the sheet on top of it', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('stabileo-phone-bar', 'bottom'));
     await page.setViewportSize(PHONE);
     await page.goto('/app/basic?e2e=1');
     await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 30_000 });
