@@ -9,6 +9,7 @@ import loadColombia from './load-colombia/pt';
 import loadPeru from './load-peru/pt';
 import loadBangladesh from './load-bangladesh/pt';
 import loadPakistan from './load-pakistan/pt';
+import loadChile from './load-chile/pt';
 import type { Translations } from '../types';
 const pt: Translations = {
   ...loadBasis,
@@ -20,6 +21,7 @@ const pt: Translations = {
   ...loadPeru,
   ...loadBangladesh,
   ...loadPakistan,
+  ...loadChile,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "Esforços axiais com sinal indisponíveis",

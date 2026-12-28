@@ -9,6 +9,7 @@ import type { WindModel } from './wind-cases';
 import { levelLoads } from './wind-plan-forces';
 import { ringArea } from './gravity-shell-partition';
 import type { GravityLayout } from './plan-gravity';
+import type { RoofLiveInputs, RoofLiveResult } from '../../codes/cirsoc101/roof-live';
 
 type Point = { x: number; y: number };
 type Moment = { weight: number; x: number; y: number };
@@ -66,6 +67,12 @@ function nodeCentre(nodes: WindModel['nodes'], ids: readonly number[]): Point {
 export function seismicLevelLoads(nodes: WindModel['nodes'], level: LevelMass, fx: number, fy: number, accidental: number) {
   const cm = level.centreOfMass ?? unresolved(), reference = nodeCentre(nodes, level.nodeIds);
   return levelLoads(nodes, level.nodeIds, fx, fy, accidental + (cm.x - reference.x) * fy - (cm.y - reference.y) * fx);
+}
+
+/** The unreduced live load of a roof under maintenance, kN/m² of plan; 0 for a roof with an occupancy, which `roofFactor` weighs. */
+export function maintenanceRoofLive(roof: LoadPlanInput['roof'], roofLive: (i: RoofLiveInputs) => RoofLiveResult): number {
+  if (roof?.use !== 'maintenance') return 0;
+  return roofLive({ weight: roof.weight ?? 'heavy', atM2: 0, slopePercent: Math.tan((roof.slopeDeg * Math.PI) / 180) * 100 }).lr;
 }
 
 export function familySeismicMass(input: LoadPlanInput, levels: LevelMass[], sink: PlanSink,
@@ -157,10 +164,10 @@ export function familySeismicMass(input: LoadPlanInput, levels: LevelMass[], sin
 
   snowWeightByLevel(model, distributed, nodal, snowCase, levels.map(l => l.elevation), undefined,
     (k, w, x, y) => at(k, 'snow', w, { x, y }));
-  return (k: number, floorFactor: number, roofFactor: number, partition: number, snowFactor: number) => {
+  return (k: number, floorFactor: number, roofFactor: number, partition: number, snowFactor: number, maintenance = 0) => {
     if (unresolvedLive && (floorFactor > 0 || roofFactor > 0) || unresolvedSnow && snowFactor > 0) unresolved();
     const l = levels[k]!, m = sources[k]!;
-    const sourcesAtLevel: Array<[Moment, number]> = [[m.self, 1], [m.dead, 1], [m.equipment, 1], [m.floorLive, floorFactor], [m.roofLive, roofFactor], [m.area, partition]];
+    const sourcesAtLevel: Array<[Moment, number]> = [[m.self, 1], [m.dead, 1], [m.equipment, 1], [m.floorLive, floorFactor], [m.roofLive, roofFactor], [m.area, partition], [m.roof, maintenance]];
     const snow = snowFactor * m.snow.weight;
     if (snow > 0 && layout.panels.length) {
       if (input.snow?.roof || !m.roof.weight || [...layout.roof].some(id => {
@@ -170,7 +177,7 @@ export function familySeismicMass(input: LoadPlanInput, levels: LevelMass[], sin
       sourcesAtLevel.push([m.roof, snow / m.roof.weight]);
     } else sourcesAtLevel.push([m.snow, snowFactor]);
     l.superimposedKN = m.dead.weight + m.equipment.weight;
-    l.liveParticipatingKN = floorFactor * m.floorLive.weight + roofFactor * m.roofLive.weight;
+    l.liveParticipatingKN = floorFactor * m.floorLive.weight + roofFactor * m.roofLive.weight + maintenance * m.roof.weight;
     const weight = sourcesAtLevel.reduce((sum, [m, factor]) => sum + m.weight * factor, 0);
     if (!Number.isFinite(weight) || weight < 0) unresolved();
     l.weightKN = weight;

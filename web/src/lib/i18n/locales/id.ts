@@ -9,6 +9,7 @@ import loadColombia from './load-colombia/id';
 import loadPeru from './load-peru/id';
 import loadBangladesh from './load-bangladesh/id';
 import loadPakistan from './load-pakistan/id';
+import loadChile from './load-chile/id';
 import type { Translations } from '../types';
 
 const id: Translations = {
@@ -21,6 +22,7 @@ const id: Translations = {
   ...loadPeru,
   ...loadBangladesh,
   ...loadPakistan,
+  ...loadChile,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.planeMagnitudeUnsupported': "Analisis 2D tidak dapat menggabungkan kasus dengan ABS atau SRSS. Gunakan analisis ruang untuk kombinasi tersebut.",

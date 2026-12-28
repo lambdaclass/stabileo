@@ -72,6 +72,27 @@ describe('nonlinear combinations side by side', () => {
     expect(freed).toBe(sessionsSeen.size);
   });
 
+  it('bring each worker out of its cold start alone: no first job runs beside another job', async () => {
+    bracedPortal();
+    let running = 0, cold = 0, beside = 0, made = 0;
+    const done = new Set<number>();
+    class Slow extends FakeWorker {
+      constructor(private readonly at: number) { super(at); }
+      override postMessage(raw: any): void {
+        if (raw.type === 'init') { super.postMessage(raw); return; }
+        const first = !done.has(this.at);
+        if (running > 0 && (first || cold > 0)) beside++;
+        if (first) cold++;
+        running++;
+        setTimeout(() => { running--; if (first) { cold--; done.add(this.at); } super.postMessage(raw); }, 5);
+      }
+    }
+    setWorkerFactoryForTests(() => new Slow(made++));
+    expect(typeof await modelStore.solveCombinations3DParallel(false, false, true)).toBe('object');
+    expect(done.size).toBeGreaterThan(1);
+    expect(beside).toBe(0);
+  });
+
   it('stop every lane at the first refusal, tell that refusal, free every session and solve nothing on the main thread', async () => {
     bracedPortal();
     inWorkers();
