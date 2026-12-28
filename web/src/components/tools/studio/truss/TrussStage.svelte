@@ -88,6 +88,7 @@
     },
   });
   function blank(e: MouseEvent) {
+    if ((e.target as Element).closest('.handle')) return;
     if (mode !== 'add' || chosen === null) { picked = null; return; }
     const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect(), from = chosen;
     chosen = null;

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { onDestroy, type Snippet } from 'svelte';
   import PublicLink from '../../../landing/PublicLink.svelte';
   import { tBatch as t } from '../../batch-i18n';
   import { engineState, startEngine } from './engine.svelte';
@@ -20,11 +20,14 @@
   $effect(() => { void startEngine(); });
   $effect(() => { void loadStrings(publicI18n.locale); });
 
+  let saying: ReturnType<typeof setTimeout> | undefined;
+  onDestroy(() => clearTimeout(saying));
   async function copy() {
     url.commit();
     try { await navigator.clipboard.writeText(url.link); said = tk('studio.copied'); }
     catch { history.replaceState(history.state, '', url.link); said = tk('studio.copyFailed'); }
-    setTimeout(() => (said = ''), 3000);
+    clearTimeout(saying);
+    saying = setTimeout(() => (said = ''), 3000);
   }
   function key(e: KeyboardEvent) {
     if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.key.toLowerCase() !== 'z' || (e.target as HTMLElement)?.matches?.('input[type="text"], textarea')) return;
