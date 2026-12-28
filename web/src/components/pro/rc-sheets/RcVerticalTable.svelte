@@ -53,7 +53,7 @@
       <td class="n" title="Vx · Vy">{envelope(cs.map((c) => c.vx))} · {envelope(cs.map((c) => c.vy))}</td>
       <td class="n">{r.pier ? '—' : `${f2(r.req.rho * 100)} %`}</td>
       <td>{columnLabel(r.adopted)} <span class="dim">({f2(r.checks.area)})</span></td>
-      <td>{tieLabel(r.adopted)} <span class="dim" title={t('rcSheets.col.crossties')} data-testid="rc-col-crossties">⊥ {crosstiesText(r.checks.crossties)}</span></td>
+      <td>{tieLabel(r.adopted, fmt)} <span class="dim" title={t('rcSheets.col.crossties')} data-testid="rc-col-crossties">⊥ {crosstiesText(r.checks.crossties)}</span></td>
     {:else}
       {@const k = r.demand.missing?.length ? [] : r.demand.combos}
       {@const a = r.adopted}

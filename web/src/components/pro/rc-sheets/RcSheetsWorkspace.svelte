@@ -8,6 +8,8 @@
   import { footingPreview } from '../../../lib/store/rc-sheets-footing-preview.svelte';
   import { currentSheetRows, designSheets, followSheetEdits, sheetsRun, sheetsStale } from '../../../lib/store/rc-sheets-view.svelte';
   import RcSheetsProgress from './RcSheetsProgress.svelte';
+  import RcUnifyPanel from './RcUnifyPanel.svelte';
+  import RcGiveToLike from './RcGiveToLike.svelte';
   import RcCoversNotice from './RcCoversNotice.svelte';
   import RcSeismicNotice from './RcSeismicNotice.svelte';
   import RcLeftOut from './RcLeftOut.svelte';
@@ -160,6 +162,7 @@
   });
   $effect(() => fullScreenWorkspace.enter(onclose));
 
+  let unifying = $state(false);
   let head = $state<HTMLElement | null>(null);
   const FIT_STEPS = 3;
   // An expression, not a literal: with data-fit="0" written out the compiler drops every [data-fit="2"] rule as unused.
@@ -209,9 +212,10 @@
       <label class="rcw-ctl" title={t('rcSheets.onlyFailing')}><input type="checkbox" bind:checked={failingOnly} aria-label={t('rcSheets.onlyFailing')} /> <span class="wide">{t('rcSheets.onlyFailing')}</span><span class="narrow">{t('rcSheets.status.fail')}</span></label>
       <label class="rcw-ctl" title={t('rcSheets.onlyEdited')}><input type="checkbox" bind:checked={editedOnly} aria-label={t('rcSheets.onlyEdited')} data-testid="rc-only-edited" /> <span class="wide">{t('rcSheets.onlyEdited')}</span><span class="narrow">{t('rcSheets.onlyEdited')}</span></label>
       <button type="button" class="rcs-btn" title={t('rcSheets.adoptAll')} onclick={adoptShown} disabled={!proposals.length || !currentSheetRows(rows)}><span class="wide">{t('rcSheets.adoptAll')}</span><span class="narrow">{t('rcSheets.adoptAllShort')}</span></button>
+      <button type="button" class="rcs-btn" title={t('rcSheets.unify.title')} aria-expanded={unifying} onclick={() => (unifying = !unifying)} disabled={!sheetsRun.rows || !currentSheetRows(rows)} data-testid="rc-unify-open">{t('rcSheets.unify.open')}</button>
       {/if}
       <button type="button" class="rcs-btn" title={t('rcSheets.plans.export')} onclick={() => (plansOpen = true)} disabled={!sheetsRun.rows || !drawable} data-testid="rc-plans-export"><span class="wide">{t('rcSheets.plans.export')}</span><span class="narrow">{t('rcSheets.plans.exportShort')}</span></button>
-      <button type="button" class="rcs-btn" onclick={() => { rebarView.row = null; rebarView.level = ''; rebarView.on = true; onclose(); }} disabled={!drawable3D} data-testid="rc-view-3d-all">{t('rcSheets.r3d.title')}</button>
+      <button type="button" class="rcs-btn" onclick={() => { rebarView.row = null; rebarView.level = ''; rebarView.on = true; onclose(); }} disabled={!drawable3D} title={t('rcSheets.r3d.title')} aria-label={t('rcSheets.r3d.title')} data-testid="rc-view-3d-all"><span class="wide">{t('rcSheets.r3d.title')}</span><span class="narrow">3D</span></button>
       <button type="button" class="rcs-btn" title={t('rcSheets.export')} onclick={() => downloadRcSheets(rows, t)} data-testid="rc-export-workbook" disabled={stale || !rows.beam.length && !rows.column.length && !rows.slab.length && !rows.wall.length && !rows.punching.length && !rows.footing.length && !rows.stair.length}><span class="wide">{t('rcSheets.export')}</span><span class="narrow">{t('rcSheets.exportShort')}</span></button>
     </div>
     <button type="button" class="rcs-btn rcw-close" onclick={onclose} aria-label={t('rcSheets.close')} data-testid="rc-close">✕</button>
@@ -224,6 +228,7 @@
   <div class="rcw-body">
     <RcCoversNotice />
     <RcSeismicNotice />
+    {#if unifying && sheetsRun.rows && !schedule}<RcUnifyPanel {rows} {fmt} onclose={() => (unifying = false)} />{/if}
     {#if sheetsRun.rows && !schedule}<RcLeftOut left={rows.left ?? []} />{/if}
     {#if sheetsRun.progress}
       <div class="rcw-empty"><RcSheetsProgress progress={sheetsRun.progress} /></div>
@@ -347,6 +352,7 @@
                 <td colspan="14"><div class="rcw-detail">
                   {#if r.family === 'line'}
                     <button type="button" class="rcs-btn rcw-3d" onclick={() => { showRebarOf(r); onclose(); }} data-testid="rc-view-3d">{t('rcSheets.r3d.show')}</button>
+                    <RcGiveToLike {rows} of={r.key} />
                     <RcLineDetail line={r} spans={spansOf(r)} onleave={onclose} {highlight} />
                   {:else}
                     <RcRowDetail row={r} {rows} {code} {endZones} {slabCover} onleave={onclose} />

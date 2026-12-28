@@ -8,6 +8,7 @@
   import RcInteraction from './RcInteraction.svelte';
   import { chosenAt, interactionOf, type Picked } from '../../../lib/rc-sheets/interaction-view';
   import RcRowEditor from './RcRowEditor.svelte';
+  import RcGiveToLike from './RcGiveToLike.svelte';
   import RcColumnSection from './RcColumnSection.svelte';
   import RcColumnElevation from './RcColumnElevation.svelte';
   import RcSlabStrips from './RcSlabStrips.svelte';
@@ -33,6 +34,7 @@
 </script>
 
 {#if r.family !== 'punching'}<button type="button" class="rcs-btn rcw-3d" onclick={() => { showRebarOf(r); onleave(); }} data-testid="rc-view-3d">{t('rcSheets.r3d.show')}</button>{/if}
+{#if r.family === 'column' || r.family === 'slab' || r.family === 'footing'}<RcGiveToLike {rows} of={r.key} />{/if}
 {#if r.family === 'stair'}
   {#if notVerified(r)}<RcFigureUnverified />{/if}
   <RcStairDetail row={r} />

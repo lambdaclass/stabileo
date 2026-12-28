@@ -617,6 +617,33 @@ export function sheetsHavePhysical(): boolean {
   return physicalModelReadable();
 }
 
+/** The rows the structure would have with `trial` adopted: nothing is saved, and the redesigners of the rows shown are put back when it ends or is let go. */
+export function* trialRowsSteps(fmt: Fmt, trial: Readonly<Record<string, Adopted>>): Generator<SheetProgress, SheetRows, void> {
+  const kept = [redesigners, lineRedesigners, linePreviews, rowFc].map((m) => [m, new Map<unknown, unknown>(m as Map<unknown, unknown>)] as const);
+  try {
+    return yield* sheetRowsSteps(fmt, trial);
+  } finally {
+    for (const [m, was] of kept) {
+      m.clear();
+      for (const [k, v] of was) (m as Map<unknown, unknown>).set(k, v);
+    }
+  }
+}
+
+/** The bars in force and those of `next`, as the sheets' own proposals: a later change of code or design data lets them go. */
+export function adoptTogether(next: Readonly<Record<string, Adopted>>): void {
+  const d = rcSheetsData();
+  save({ ...d, adopted: JSON.parse(JSON.stringify({ ...liveAdopted(d, sheetCode()), ...next })) as Record<string, Adopted>, ...adoptionStamp(d, sheetCode()) });
+}
+
+/** The same bars set by hand on several rows, one undo step. */
+export function setAdoptedOn(keys: readonly string[], value: Adopted): void {
+  const d = withPreviewedLayout(rcSheetsData(), keys);
+  const adopted = { ...d.adopted };
+  for (const k of keys) adopted[k] = JSON.parse(JSON.stringify(value)) as Adopted;
+  save({ ...d, adopted, edited: [...new Set([...(d.edited ?? []), ...keys])] });
+}
+
 /** The sheets' rows at once (`sheetRowsSteps` run to its end). */
 export function buildSheetRows(fmt: Fmt = makeFmt(',')): SheetRows {
   const it = sheetRowsSteps(fmt);
@@ -628,14 +655,14 @@ export function buildSheetRows(fmt: Fmt = makeFmt(',')): SheetRows {
  * is designed, saying how far it has got, so a caller can let the page draw between steps
  * (`rc-sheets-view.svelte.ts`). The rows are those of `buildSheetRows`.
  */
-export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgress, SheetRows, void> {
+export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record<string, Adopted>>): Generator<SheetProgress, SheetRows, void> {
   const { sets, basis, dead } = designSets();
   const code = sheetCode();
   const rules = rulesFor(code);
   const codeName = SHEET_CODES[code].name;
   if (!sets.length) return { beam: [], line: [], column: [], slab: [], slabPlan: [], wall: [], punching: [], footing: [], stair: [], code: codeName, basis, combos: 0 };
   const dd = { ...sheetAssumptionDefaults, ...designData() };
-  const adoptedNow = liveAdopted(rcSheetsData(), code);
+  const adoptedNow = trial ?? liveAdopted(rcSheetsData(), code);
   const data = rcSheetsData();
   const key = basis === 'combinations' ? resultsStore.perCombo3D : sets[0]!.result;
   const groupsRev = modelStore.model.groups;
