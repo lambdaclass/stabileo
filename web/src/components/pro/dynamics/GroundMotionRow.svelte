@@ -119,7 +119,7 @@
   .gm-row input[type='number'] { width: 56px; }
   .gm-dir { font-weight: 700; width: 14px; }
   .gm-link { padding: 1px 6px; font-size: 0.62rem; color: var(--st-interactive); background: transparent; border: 1px solid var(--st-surface-3); border-radius: 3px; cursor: pointer; }
-  .gm-hint { margin: 0; font-size: 0.6rem; color: var(--st-text-3); }
+  .gm-hint { margin: 0; font-size: 0.62rem; color: var(--st-text-3); }
   .gm-error { margin: 0; font-size: 0.62rem; color: var(--st-danger); }
   .gm-warn { margin: 0; font-size: 0.62rem; color: var(--st-warn); }
   textarea { flex: 1; min-width: 120px; font-family: monospace; font-size: 0.62rem; }

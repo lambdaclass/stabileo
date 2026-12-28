@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../../InfoTip.svelte';
   /**
    * A stair built in the model from its flight, and designed as the same stair.
    *
@@ -93,8 +94,7 @@
 </script>
 
 <details class="sb" data-testid="stair-from-model">
-  <summary>{t('stair.ui.fromModel')}</summary>
-  <p class="muted">{t('stair.intro')}</p>
+  <summary>{t('stair.ui.fromModel')}<InfoTip text={t('stair.intro')} /></summary>
   <div class="sb-row">
     <label>{t('pro.thMaterial')}
       <select bind:value={materialId} data-testid="stair-material">{#each materials as m (m.id)}<option value={m.id}>{m.name}</option>{/each}</select>

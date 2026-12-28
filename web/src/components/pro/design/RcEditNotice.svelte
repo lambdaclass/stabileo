@@ -69,7 +69,6 @@
     gap: 0.4rem;
     margin: 0.35rem 0 0;
     padding: 0.3rem 0.5rem;
-    border-left: 3px solid var(--st-warn);
     border-radius: 4px;
     background: var(--st-warn-bg);
     font-size: 0.72rem;

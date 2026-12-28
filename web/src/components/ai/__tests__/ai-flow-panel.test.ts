@@ -112,7 +112,7 @@ describe('the two ways to take a change', () => {
 });
 
 describe('what a draft does to the model it was asked on', () => {
-  const foot = (over: object, more: object = {}) => render(AiFootprint, { props: { footprint: { added: 0, changed: 0, removed: 0, same: 0, touched: [], whole: false, ...over }, pending: true, onOnlyAsked: nothing, ...more } as never }).body;
+  const foot = (over: object, more: object = {}) => render(AiFootprint, { props: { footprint: { added: 0, changed: 0, removed: 0, same: 0, touched: [], whole: false, supports: { added: 0, changed: 0, removed: 0 }, loads: { added: 0, changed: 0, removed: 0 }, ...over }, pending: true, onOnlyAsked: nothing, onOnlySelection: nothing, ...more } as never }).body;
 
   it('counts what is new, changed, gone and as it was, and shows it on the model', () => {
     const html = foot({ added: 12, removed: 1, same: 40, touched: [1, 2] });
@@ -120,6 +120,21 @@ describe('what a draft does to the model it was asked on', () => {
     expect(ids(html)).toEqual(['ai-footprint', 'ai-show-touched']);
     expect(ids(foot({ added: 1, touched: [1] }, { pending: false }))).toEqual(['ai-footprint']);
     expect(words(foot({}))).toContain(t('ai.foot.none'));
+  });
+
+  it('says what happens to supports and loads when no member changes', () => {
+    const html = foot({ same: 3, supports: { added: 0, changed: 2, removed: 0 }, loads: { added: 1, changed: 0, removed: 1 } });
+    expect(words(html)).toContain(`${t('interop.diff.kind.support')} ~2`);
+    expect(words(html)).toContain(`${t('interop.diff.kind.loads')} +1 −1`);
+    expect(words(foot({ supports: { added: 0, changed: 1, removed: 0 } }))).not.toContain(t('ai.foot.none'));
+  });
+
+  it('warns of what changes beyond the selection the draft was asked with, and offers the change of the selection alone', () => {
+    const html = foot({ changed: 10, touched: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }, { beyond: { members: [1, 2, 3, 4, 5, 6, 9, 10], supports: 0, loads: 2 } });
+    expect(words(html)).toContain(tp('ai.foot.beyond', { what: `${t('interop.diff.kind.member')} 1-6, 9-10 · ${t('interop.diff.kind.loads')} 2` }));
+    expect(ids(html)).toEqual(['ai-footprint', 'ai-show-touched', 'ai-beyond-selection', 'ai-only-selection']);
+    expect(ids(foot({ changed: 2, touched: [7, 8] }, { beyond: { members: [], supports: 0, loads: 0 } }))).toEqual(['ai-footprint', 'ai-show-touched']);
+    expect(ids(foot({ changed: 10, touched: [1] }, { beyond: { members: [1], supports: 0, loads: 0 }, pending: false }))).toEqual(['ai-footprint', 'ai-beyond-selection']);
   });
 
   it('warns of a draft that takes the place of the whole model and offers the change alone', () => {

@@ -98,13 +98,13 @@ if (BUILD_FEATURES.proRcSheets) {
     for (const width of [1920, 1600, 1440, 1280, 1100, 900]) {
       await page.setViewportSize({ width, height: 900 });
       await expect.poll(() => ws.getByTestId('rc-head').evaluate((h) => h.scrollWidth - h.clientWidth), { message: `header overflow at ${width} px` }).toBeLessThanOrEqual(0);
+      // Everything on one row; under 1280 px the tabs take a second one, so that none is out of sight.
+      await expect.poll(async () => (await ws.locator('.rcw-head').boundingBox())!.height, { message: `header at ${width} px` }).toBeLessThan(width >= 1280 ? 52 : 84);
       const head = (await ws.locator('.rcw-head').boundingBox())!, close = (await ws.getByTestId('rc-close').boundingBox())!;
       expect(close.x + close.width, `close inside the window at ${width} px`).toBeLessThanOrEqual(width);
       await expect(ws.getByTestId('rc-plans-export')).toBeInViewport({ ratio: 1 });
       expect(close.y - head.y).toBeLessThan(14);
-      // Everything on one row: the header no taller than its tallest control.
-      expect(head.height, `header at ${width} px`).toBeLessThan(52);
-      for (const tab of ['beam', 'vertical', 'slab', 'punching']) await expect(ws.getByTestId(`rc-tab-${tab}`)).toBeInViewport();
+      for (const tab of ['beam', 'vertical', 'slab', 'punching', 'schedule']) await expect(ws.getByTestId(`rc-tab-${tab}`)).toBeInViewport({ ratio: 1 });
       expect(head.x + head.width - (close.x + close.width)).toBeLessThan(16);
     }
     await expect(ws).toHaveClass(/st-panel-scrollbars/);

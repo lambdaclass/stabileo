@@ -2,6 +2,7 @@ import { t, tp } from '../i18n';
 import { localizeEngineText } from '../i18n/engine-text';
 import { groupDiagnostics, modelChecks, withoutIssueRef } from '../pro/diagnostics-list';
 import { reviewDraft, reviewLines } from '../pro/ai-building/draft-review';
+import { magnitudeFindings } from './draft-magnitudes';
 
 export interface DraftFinding {
   /** `info` says what was not checked: nothing to fix, so it is neither counted nor sent to the AI. */
@@ -32,7 +33,7 @@ function reviewFindings(): DraftFinding[] {
 
 const ORDER = { error: 0, warning: 1, info: 2 } as const;
 
-/** The model's own checks on a draft before it is applied, and for a building what placing it left out: errors first, each kind of finding once. */
+/** The model's own checks on a draft before it is applied, for a building what placing it left out, and for any other what is out of any usual size: errors first, each kind of finding once. */
 export function draftFindings(building = false): DraftFinding[] {
   const serious = modelChecks().filter((d) => d.severity === 'error' || d.severity === 'warning');
   const left: DraftFinding[] = building && refused.length ? [{ severity: 'warning', text: tp('ai.draft.refused', { n: refused.length, list: refused.join('; ') }), count: refused.length, elementIds: [], nodeIds: [] }] : [];
@@ -46,5 +47,5 @@ export function draftFindings(building = false): DraftFinding[] {
     elementIds: [...new Set(g.items.flatMap((d) => d.elementIds ?? []))],
     nodeIds: [...new Set(g.items.flatMap((d) => d.nodeIds ?? []))],
   }));
-  return [...left, ...checks].sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
+  return [...left, ...checks, ...(building ? [] : magnitudeFindings())].sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
 }

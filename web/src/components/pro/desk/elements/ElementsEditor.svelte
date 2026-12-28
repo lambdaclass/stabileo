@@ -5,6 +5,7 @@
   picking one opens its rows.
 -->
 <script lang="ts">
+  import InfoTip from '../../../InfoTip.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import { corbelChecks, couplingChecks, openingChecks, removeEntry, setCouplingChoice } from '../../../../lib/store/special-elements';
   import { infillChecks, masonryWallChecks, placeInfillStruts, removeInfillStruts } from '../../../../lib/store/masonry-infill';
@@ -43,7 +44,7 @@
 </script>
 
 <div class="sf sel" data-testid="elements-editor">
-  <p class="muted">{t('sel.ui.lead')}</p>
+  <h4 class="pk-title">{t('desk.tab.elements')}<InfoTip text={t('sel.ui.lead')} /></h4>
 
   {#snippet sheet(fam: string)}
     {#if current && family === fam}<SteelMemberSheet rows={current} note={t(`sel.note.${fam}`)} />{/if}

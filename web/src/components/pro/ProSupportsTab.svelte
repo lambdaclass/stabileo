@@ -131,7 +131,7 @@
   .pro-sup-done { margin: 0; font-size: 0.66rem; color: var(--st-ok); }
   .pro-sup-count-to { font-size: 0.66rem; color: var(--st-text-2); }
   .pro-sup-count-to.warn { color: var(--st-warn); }
-  .sup-tag { margin-left: 4px; padding: 0 4px; border: 1px solid var(--st-hair); border-radius: 3px; font-size: 0.58rem; color: var(--st-text-3); }
+  .sup-tag { margin-left: 4px; padding: 0 4px; border: 1px solid var(--st-hair); border-radius: 3px; font-size: 0.62rem; color: var(--st-text-3); }
   .pro-edit-btn { background: none; border: none; color: var(--st-text-3); cursor: pointer; font-size: 0.72rem; }
   .pro-edit-btn:hover { color: var(--st-accent); }
 

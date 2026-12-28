@@ -104,5 +104,5 @@
   .ph-row :global(input.ph-num) { width: 64px; font-family: var(--st-mono); }
   .ph-check { font-size: 0.64rem; }
   .ph-welds { color: var(--st-warn); }
-  .ph-keys { font-size: 0.6rem; color: var(--st-text-3); }
+  .ph-keys { font-size: 0.62rem; color: var(--st-text-3); }
 </style>

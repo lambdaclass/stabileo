@@ -116,6 +116,13 @@ export class Refs {
   exists(key: string, id: unknown): boolean { return entries(this.snap, key).some(([i]) => i === idOf(id)); }
 }
 
+/** The steel a new model takes when nobody says one: the grade of the project's codes, when it is another than the generators' own. */
+export function projectSteel(aids: EditAids): Data | null {
+  if (aids.steelGrade === DEFAULT_GRADES.steelGrade) return null;
+  const preset = getMaterialPresets().find((p) => p.gradeId === aids.steelGrade);
+  return preset ? (toMaterialFields({ kind: 'preset', preset }) as unknown as Data) : null;
+}
+
 /** Gives each of these members, all of them unless said, the material its section calls for: concrete to a concrete section, steel to a profile. */
 export function fitMaterials(snap: Json, aids: EditAids, only?: (id: number) => boolean): void {
   const refs = new Refs(snap, aids);

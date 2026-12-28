@@ -6,6 +6,7 @@
   more than the model already has.
 -->
 <script lang="ts">
+  import InfoTip from '../../../InfoTip.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import { modelStore } from '../../../../lib/store';
   import { designData, patchDesignData } from '../../../../lib/store/design-data';
@@ -75,7 +76,7 @@
 </script>
 
 <div class="me" data-testid="materials-editor">
-  <p class="me-lead">{t('mat.lead')}</p>
+  <h4 class="pk-title">{t('desk.tab.materials')}<InfoTip text={t('mat.lead')} /></h4>
 
   <details class="me-sec" open data-testid="mat-timber">
     <summary>{t('mat.timber.title')} <span class="muted">· {settings.wet ? t('mat.timber.wet') : t('mat.timber.dry')}</span></summary>
@@ -111,8 +112,7 @@
   </details>
 
   <details class="me-sec" data-testid="mat-composite">
-    <summary>{t('mat.composite.title')} <span class="muted">· {tp('mat.composite.count', { n: steelMembers.filter((e) => (e as { composite?: unknown }).composite).length })}</span></summary>
-    <p class="muted">{t('mat.composite.hint')}</p>
+    <summary>{t('mat.composite.title')}<InfoTip text={t('mat.composite.hint')} /> <span class="muted">· {tp('mat.composite.count', { n: steelMembers.filter((e) => (e as { composite?: unknown }).composite).length })}</span></summary>
     <label class="me-row">{t('mat.member')}
       <select value={member ?? ''} onchange={(e) => pick(Number(e.currentTarget.value))} data-testid="mat-composite-member">
         <option value="" disabled>—</option>
@@ -164,7 +164,7 @@
 
 <style>
   .me { display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.72rem; padding: 0.5rem; overflow: auto; }
-  .me-lead, .muted { margin: 0; color: var(--st-text-2); font-size: 0.68rem; line-height: 1.35; }
+  .muted { margin: 0; color: var(--st-text-2); font-size: 0.74rem; line-height: 1.35; }
   .muted { display: inline; }
   .me-sec { border: 1px solid var(--st-hair); border-radius: 4px; padding: 0.4rem 0.5rem; display: flex; flex-direction: column; gap: 0.35rem; }
   .me-sec summary { cursor: pointer; font-weight: 600; }

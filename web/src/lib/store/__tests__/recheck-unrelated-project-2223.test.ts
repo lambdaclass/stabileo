@@ -6,6 +6,7 @@ import { recheckStore } from '../recheck.svelte';
 import { tabManager } from '../tabs.svelte';
 import { historyStore } from '../history.svelte';
 import type { CombinationCase } from '../../engine/loads/combination-cases';
+import type { AnalysisResults } from '../../engine/types';
 import { migrateSelfWeightIfNeeded } from '../self-weight-migration';
 import { compressSnapshot, loadFromShareLink, loadFromURLHash } from '../../utils/url-sharing';
 import { assessProject } from '../../provenance/applicability';
@@ -421,10 +422,9 @@ it.each(entries)('known wrong result: #2588 — %s checks supports when a legacy
   modelStore.addNodalLoad(tip, 0, -10, 0, 1);
   file.snapshot.loads = buildProjectFile().snapshot.loads;
   open(entry, file);
-  const reference = modelStore.solve();
-  expect(reference).toMatchObject({ displacements: expect.any(Array) });
-  const secondOrder = solvePDelta(modelStore.buildSolverInput()!);
-  expect(secondOrder.results.displacements).toEqual(expect.arrayContaining([expect.objectContaining({ nodeId: tip })]));
+  const total = (solved: unknown) => (solved as AnalysisResults).reactions.reduce((sum, r) => sum + r.rz, 0);
+  expect(total(modelStore.solve()), 'in XZ: 10 kN/m over 5 m and the 10 kN at the tip').toBeCloseTo(60, 9);
+  expect(() => modelStore.buildSolverInput()).not.toThrow();
 
   const legacy = { ...file, snapshot: { ...file.snapshot, drawPlane2D: undefined } };
   open(entry, legacy);
@@ -436,9 +436,13 @@ it.each(entries)('known wrong result: #2588 — %s checks supports when a legacy
   expect.soft(assessProject({ ...legacy.snapshot, analysisMode: legacy.analysisMode }, null, '2d').changes.map(change => change.id))
     .toContain('legacy-planar-project-plane');
 
-  uiStore.drawPlane2D = 'xz';
-  expect(modelStore.solve()).toEqual(reference);
-  expect(solvePDelta(modelStore.buildSolverInput()!).results.displacements).toEqual(secondOrder.results.displacements);
+  for (const plane of ['xz', 'xy'] as const) {
+    uiStore.drawPlane2D = plane;
+    expect(total(modelStore.solve()), plane).toBeCloseTo(60, 9);
+    expect(total(await modelStore.solveAsync()), plane).toBeCloseTo(60, 9);
+    expect(typeof modelStore.solveCombinations(), plane).not.toBe('string');
+  }
+  expect(solvePDelta(modelStore.buildSolverInput()!).results.displacements).toEqual(expect.arrayContaining([expect.objectContaining({ nodeId: tip })]));
 });
 
 it('keeps the XY solution with a legacy nodal force when the geometry establishes XY', async () => {

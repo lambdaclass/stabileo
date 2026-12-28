@@ -3895,6 +3895,7 @@ const ar: Translations = {
   "svc.engine.inputParseError": "خطأ في قراءة المدخلات: {detail}",
   "svc.engine.inputLocation": "(السطر {line}، العمود {column})",
   "svc.savedPlaneRequired": "اختر مستوى الرسم قبل تحليل هذا المشروع المحفوظ.",
+  "svc.customSupportOffPlane": "الركيزة عند العقدة {node} معرّفة بقيودها الخاصة، ولا توجد ركيزة ثنائية الأبعاد تعبّر عمّا تقيّده في المستوى {plane}. حلّل النموذج في الوضع ثلاثي الأبعاد، أو عيّن لتلك العقدة ركيزة ثنائية الأبعاد.",
   "svc.engine.invalidInputField": "الحقل {path} مفقود أو يحتوي على قيمة غير مدعومة.",
   "svc.engine.nonFiniteNumber": "أدخل عددًا منتهيًا في الحقل {path} (القيمة الواردة: {value}).",
   "edu.signs": "الإشارات الموجبة: Rx →، Ry ↑، M ↻",

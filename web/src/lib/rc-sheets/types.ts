@@ -187,10 +187,13 @@ export interface CheckLine {
   ok: boolean;
 }
 
+/** The axial force and moments a combination is checked with on the section, second-order effects included, and the ratio they give it. */
+export interface ForceState { n: number; mx: number; my: number; ratio: number }
+
 /** The forces of one combination on a row and how the adopted bars carry them. `headers` are i18n keys or symbols. */
 export interface ComboTable {
   headers: string[];
-  rows: Array<{ combo: string; values: string[]; ratio: number; ok: boolean }>;
+  rows: Array<{ combo: string; values: string[]; ratio: number; ok: boolean; state?: ForceState }>;
 }
 
 export interface DemandSource { combo: string; x?: number }

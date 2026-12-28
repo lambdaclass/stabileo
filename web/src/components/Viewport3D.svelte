@@ -779,7 +779,7 @@
     const ro = new ResizeObserver(() => { if (buildTimelapse.active) applyTimelapseSize(); else handleResize(); invalidate(); });
     ro.observe(container);
     handleResize();
-    sceneHost.attach({ scene, redraw: () => { toneDirty = true; invalidate(); } });
+    sceneHost.attach({ scene, redraw: () => { toneDirty = true; invalidate(); }, eye: () => ({ camera, canvas: renderer.domElement }) });
 
     // Initialize sync contexts (must be after parent groups are created)
     initSyncContexts();
