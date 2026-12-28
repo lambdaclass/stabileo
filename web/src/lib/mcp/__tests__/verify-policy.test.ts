@@ -114,6 +114,13 @@ describe('judge: agrees never contradicts the tolerance it reports', () => {
     expect(k.verdict).toBe('agrees');
     expect(k.tolerance_admits_opposite_sign).toBe(true);
     expect(k.note).toMatch(/Both read as zero to within tolerance_abs/);
+    for (const claimed of [-54, 0, 54, 150]) {
+      const wide = judge({ claimed, value: 54, scale: 54, tolerancePct: 2, toleranceAbs: 200, bound: 1e-9 });
+      expect(wide.verdict, String(claimed)).toBe('inconclusive');
+      expect(wide.note).toMatch(/larger than the value itself|as large as the value itself/);
+    }
+    expect(judge({ claimed: 0, value: 0.003, scale: 54, tolerancePct: 2, toleranceAbs: 0.01, bound: 1e-9 }).verdict).toBe('agrees');
+    expect(judge({ claimed: 200, value: 54, scale: 54, tolerancePct: 2, toleranceAbs: 100, bound: 1e-9 }).verdict).toBe('disagrees');
     const p100 = judge({ claimed: 1.2, value: 1, scale: 1000, tolerancePct: 100, toleranceAbs: 0, bound: null });
     expect(p100.verdict).toBe('inconclusive');
     expect(p100.note).toMatch(/would accept zero and the opposite sign too/);

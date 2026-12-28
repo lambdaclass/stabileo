@@ -44,8 +44,8 @@ The tolerance belongs to the number checked:
 
 | Verdict | When |
 |---|---|
-| `agrees` | \|claimed − Stabileo\| ≤ `allowed.total`. Always, with no exception: no zero band, no reference magnitude and no rounding widens it. When `tolerance_abs` is as large as Stabileo's value, both read as zero to within it and the note says the agreement says nothing about the sign |
-| `inconclusive` | Within `allowed.total` only because a relative tolerance of 100 % or more reaches past zero: it would accept 0 and the opposite sign too, so the claim is neither confirmed nor refuted (a claim of 0 kN against 36 kN with `tolerance_pct` 100) |
+| `agrees` | \|claimed − Stabileo\| ≤ `allowed.total`. Always, with no exception: no zero band, no reference magnitude and no rounding widens it. When `tolerance_abs` is as large as Stabileo's value and no more than 1 % of the largest quantity of its kind in the result, both read as zero to within it and the note says the agreement says nothing about the sign |
+| `inconclusive` | Within `allowed.total` only because the tolerance reaches past zero: a relative one of 100 % or more, or an absolute one as large as the value and above 1 % of the largest quantity of its kind. It would accept 0 and the opposite sign too, so the claim is neither confirmed nor refuted (0 kN against 36 kN with `tolerance_pct` 100; −54 kN·m against 54 with `tolerance_abs` 200) |
 | `opposite_sign` | Not within `allowed.total`, both numbers are outside the resolution (below), the signs differ and the magnitudes match within `allowed.total`: a convention to check, never an agreement |
 | `disagrees` | Anything else outside `allowed.total` |
 | `not_comparable` | Stabileo's result is not an equilibrium; a number is not finite; or, with no certificate, both numbers are below the resolution and the tolerance given cannot decide (`tolerance_abs_needed` says what would) |

@@ -4,8 +4,9 @@
  * caller, and the engine's proven bound on that very number when there is one. `agrees` means
  * |claimed − value| ≤ allowed.total, with no exception; nothing else in the model widens it. A
  * relative tolerance of 100 % or more would accept zero and the opposite sign: what falls inside it
- * is `inconclusive`. An absolute tolerance as large as the value says the caller reads it as zero,
- * and an agreement inside it is one, with a note.
+ * is `inconclusive`. An absolute tolerance as large as the value, and small against the largest
+ * quantity of its kind, says the caller reads it as zero, and an agreement inside it is one, with a
+ * note; one that is not small there would accept most of the results, and is `inconclusive` too.
  */
 
 export type Verdict = 'agrees' | 'inconclusive' | 'opposite_sign' | 'disagrees' | 'not_comparable';
@@ -44,6 +45,8 @@ export interface JudgeInput {
 
 /** Relative floating-point noise of a solved result, against its largest quantity of the same kind. */
 export const NOISE = 1e-12;
+/** An absolute tolerance up to this share of the largest quantity of its kind can read a smaller value as zero. */
+export const ZERO_SHARE = 0.01;
 /** The smallest normal double: anything below is subnormal and carries no information. */
 const TINY = 2.2250738585072014e-308;
 
@@ -69,7 +72,8 @@ export function judge(i: JudgeInput): Judgement {
   if (!Number.isFinite(i.value) || !Number.isFinite(i.claimed)) return { ...base, verdict: 'not_comparable', sign_differs: false, reason: 'not_finite', note: 'one of the numbers is not finite' };
   if (i.invalid) return { ...base, verdict: 'not_comparable', sign_differs: false, reason: 'invalid_result', note: i.invalid };
   if (Math.abs(difference) <= total) {
-    if ((signDiffers || admits) && absolute + numerical < Math.abs(i.value)) {
+    const readAsZero = absolute + numerical >= Math.abs(i.value) && absolute <= ZERO_SHARE * scale;
+    if ((signDiffers || admits) && !readAsZero) {
       return {
         ...base, verdict: 'inconclusive', sign_differs: signDiffers,
         note: signDiffers
