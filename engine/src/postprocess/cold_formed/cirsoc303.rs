@@ -65,10 +65,10 @@ fn s100(key: &str, params: &[(&str, P)]) -> Msg {
     Msg { key: format!("s100.{key}"), ..msg(key, params) }
 }
 
-fn n(v: f64, d: i32) -> P {
+pub(super) fn n(v: f64, d: i32) -> P {
     P::N(v, d)
 }
-fn s(v: impl Into<String>) -> P {
+pub(super) fn s(v: impl Into<String>) -> P {
     P::S(v.into())
 }
 
@@ -267,7 +267,7 @@ pub struct Cirsoc303CheckResult {
     pub refused: Option<Msg>,
 }
 
-fn outcome(clause: &str, demand: f64, capacity: f64, steps: Vec<Msg>, values: &[(&str, f64)]) -> CheckOutcome {
+pub(super) fn outcome(clause: &str, demand: f64, capacity: f64, steps: Vec<Msg>, values: &[(&str, f64)]) -> CheckOutcome {
     let ratio = if demand <= TINY { 0.0 } else if capacity > 0.0 { demand / capacity } else { f64::INFINITY };
     let mut v = Map::new();
     for (k, x) in values {
@@ -280,7 +280,7 @@ fn beyond_round_off(v: f64) -> f64 {
     if v.abs() > TINY { v.abs() } else { 0.0 }
 }
 
-fn not_evaluated(clause: &str, demand: f64, why: Msg, steps: Vec<Msg>) -> CheckOutcome {
+pub(super) fn not_evaluated(clause: &str, demand: f64, why: Msg, steps: Vec<Msg>) -> CheckOutcome {
     let loaded = demand > TINY;
     CheckOutcome {
         demand,
@@ -361,7 +361,7 @@ fn element_steps(st: &mut Steps, els: &[ElementResult], t: f64) {
     }
 }
 
-fn effective_error(e: EffectiveError) -> Msg {
+pub(super) fn effective_error(e: EffectiveError) -> Msg {
     match e {
         EffectiveError::LipOutsideTable => msg("refuse.lipOutsideTable", &[]),
         EffectiveError::ZedWeakAxis => msg("refuse.zedWeakAxis", &[]),
@@ -826,6 +826,9 @@ fn compression_capacity(c: &Ctx, st: &mut Steps) -> Result<(f64, &'static str), 
 
 pub fn check_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
     let code = input.member.code;
+    if code == ColdFormedCode::Is801 {
+        return super::is801::check(input);
+    }
     let r = read_member(input);
     if !code.is_s100() {
         return r;
@@ -842,7 +845,7 @@ fn read_member(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
     let m = &input.member;
     let g = m.geometry;
     let mut notes = match m.code {
-        ColdFormedCode::Cirsoc303 => vec![msg("note.code", &[]), msg("note.distortional", &[])],
+        ColdFormedCode::Cirsoc303 | ColdFormedCode::Is801 => vec![msg("note.code", &[]), msg("note.distortional", &[])],
         ColdFormedCode::Nch4272 => vec![s100("note.nch427", &[]), s100("note.distortional", &[])],
         ColdFormedCode::Nsr10F4 => vec![s100("note.nsr10", &[]), s100("note.distortional", &[])],
     };

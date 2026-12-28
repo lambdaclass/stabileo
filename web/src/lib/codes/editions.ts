@@ -83,6 +83,7 @@ export const CODE_EDITIONS: readonly CodeEdition[] = [
   foreign('e-090', 'E.090 Estructuras Metálicas', '2006'),
   foreign('nch-427-1', 'NCh 427/1 Construcción, estructuras de acero', '2016'),
   foreign('nch-427-2', 'NCh 427/2 Acero conformado en frío', '2019'),
+  foreign('is-801', 'IS 801 Cold-Formed Light Gauge Steel', '1975'),
   foreign('bcp', 'BCP', '2021'),
   foreign('ds-60', 'DS 60 (V. y U.)', '2011', [], { status: 'current', newer: 'NCh 430:2026' }),
   foreign('nch-3171', 'NCh 3171', '2017'),

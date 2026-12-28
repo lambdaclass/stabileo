@@ -3,6 +3,7 @@ import { elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, torsional
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c303Zh from './c303-zh';
 import s100Zh from './s100-zh';
+import is801Zh from './is801-zh';
 import type { Translations } from '../../types';
 
 const steelZh: Translations = {
@@ -1812,6 +1813,7 @@ const steelZh: Translations = {
   "steelSheet.proposal.noneStrength": "该系列中没有型材满足控制验算（{clause}）。请尝试其他系列、设定填板的双角钢或不同的几何形状：增加支座、减小跨度或对杆件设支撑。",
   ...c303Zh,
   ...s100Zh,
+  ...is801Zh,
   "generator.cat.shells": "曲面壳体与容器",
   'regulations.name.cythye': 'ÇYTHYE（{edition}），钢结构',
   'steelSheet.country.TR': '土耳其',

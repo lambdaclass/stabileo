@@ -31,7 +31,8 @@
   let continuous = $state(false);
   let spanRatio = $state<number | null>(null);
   let insulation = $state<number | null>(null);
-  const kindsFor = (now: Kind) => KINDS.filter((k) => k !== 'screwedInValleys' || code === 'cirsoc303-2009' || now === k);
+  const byWorkingStress = $derived(!!code && COLD_FORMED_CODES[code].workingStress === true);
+  const kindsFor = (now: Kind) => KINDS.filter((k) => now === k || (k === 'screwedInValleys' ? code === 'cirsoc303-2009' : k !== 'throughFastened' || !byWorkingStress));
   const kindText = (k: Kind) => (k === 'throughFastened' || k === 'screwedInValleys' ? label(`restraint.${k}`, 'throughFastened') : t(`c303.ui.restraint.${k}`));
   let spacing = $state(300);
   let d321 = $state(false);
@@ -114,12 +115,12 @@
     <label>{t('c303.ui.bearing')} <input type="number" min="0" step="5" bind:value={bearingN} placeholder="—" data-testid="cfe-bearing" /> mm</label>
     {#if bearingN}<label class="chk"><input type="checkbox" bind:checked={fastened} data-testid="cfe-fastened" /> {t('c303.ui.fastened')}</label>{/if}
     <label class="chk"><input type="checkbox" bind:checked={connections} data-testid="cfe-connections" /> {label('connections', 'connections')}</label>
-    <label>{t('c303.ui.method')}
+    {#if !byWorkingStress}<label>{t('c303.ui.method')}
       <select bind:value={method} data-testid="cfe-method">
         <option value="general">{label('methodGeneral', 'ltb')}</option>
         <option value="simplified">{label('methodSimplified', 'ltb')}</option>
       </select>
-    </label>
+    </label>{/if}
     <button type="button" class="spd-btn" onclick={apply} disabled={steelSheets.busy || !valleysOk} data-testid="cfe-apply">{t('c303.ui.apply')}</button>
   </div>
 {/if}

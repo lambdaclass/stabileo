@@ -3,6 +3,7 @@ import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptu
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c303Hu from './c303-hu';
 import s100Hu from './s100-hu';
+import is801Hu from './is801-hu';
 import type { Translations } from '../../types';
 
 const steelHu: Translations = {
@@ -1812,6 +1813,7 @@ const steelHu: Translations = {
   "steelSheet.proposal.noneStrength": "A család egyetlen szelvénye sem felel meg a mértékadó ellenőrzésnek ({clause}). Próbáljon más családot, megadott hézaglemezekkel ellátott szögacélpárokat vagy más geometriát: több támasz, rövidebb fesztáv vagy megtámasztott rúd.",
   ...c303Hu,
   ...s100Hu,
+  ...is801Hu,
   "generator.cat.shells": "Görbült héjak és tartályok",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), acél',
   'steelSheet.country.TR': 'Törökország',

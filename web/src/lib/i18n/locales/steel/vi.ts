@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import c303Vi from './c303-vi';
 import s100Vi from './s100-vi';
+import is801Vi from './is801-vi';
 import type { Translations } from '../../types';
 
 const steelVi: Translations = {
@@ -1810,6 +1811,7 @@ const steelVi: Translations = {
   "steel.results.check.slenderness": "Độ mảnh (D.1, E.2)",
   ...c303Vi,
   ...s100Vi,
+  ...is801Vi,
   "generator.cat.shells": "Vỏ cong và bể chứa",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), thép',
   'steelSheet.country.TR': 'Thổ Nhĩ Kỳ',

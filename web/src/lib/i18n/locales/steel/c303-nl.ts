@@ -91,7 +91,7 @@ const c303Nl: Record<string, string> = {
   'check.c303.biaxial': "Dubbele buiging",
   'c303.notEvaluated': "  NIET BEOORDEELD — {reason}",
   'c303.note.weakAxisSide': "Zwakke as: de richting die de lippen drukt (de laagste sterkte van een C) wordt aangehouden, omdat het model niet zegt naar welke kant het profiel opent.",
-  'steelSheet.reason.coldFormedCode': "Koudgevormde doorsnede: dit blad toetst haar volgens CIRSOC 303-2009, NCh 427/2:2019 of NSR-10 F.4, naargelang de staalnorm van Argentinië, Chili of Colombia. De andere normen zijn nog niet opgenomen.",
+  'steelSheet.reason.coldFormedCode': "Koudgevormde doorsnede: dit blad toetst haar volgens CIRSOC 303-2009, NCh 427/2:2019, NSR-10 F.4 of IS 801:1975, naargelang de staalnorm van Argentinië, Chili, Colombia of India. De andere normen zijn nog niet opgenomen.",
   'c303.ui.title': "CIRSOC 303-gegevens",
   'c303.ui.torsion': "Verdraaiing van het C-profiel (C.3.1)",
   'c303.ui.unset': "Niet opgegeven",

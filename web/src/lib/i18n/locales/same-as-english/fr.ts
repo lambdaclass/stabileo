@@ -1038,4 +1038,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.cl.seismic.zone',
   'autoLoad.familyName.vietnam',
   'loads.id.wind.preview',
+  'is801.klr',
 ];

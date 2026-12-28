@@ -91,7 +91,7 @@ const c303It: Record<string, string> = {
   'check.c303.biaxial': "Flessione deviata",
   'c303.notEvaluated': "  NON VALUTATO — {reason}",
   'c303.note.weakAxisSide': "Asse debole: si assume il verso che comprime i risvolti (la resistenza minore di una C), perché il modello non indica da che parte si apre il profilo.",
-  'steelSheet.reason.coldFormedCode': "Sezione formata a freddo: questo foglio la verifica con la CIRSOC 303-2009, la NCh 427/2:2019 o la NSR-10 F.4, secondo la norma dell’acciaio di Argentina, Cile o Colombia. Le altre non sono ancora incorporate.",
+  'steelSheet.reason.coldFormedCode': "Sezione formata a freddo: questo foglio la verifica con la CIRSOC 303-2009, la NCh 427/2:2019, la NSR-10 F.4 o la IS 801:1975, secondo la norma dell’acciaio di Argentina, Cile, Colombia o India. Le altre non sono ancora incorporate.",
   'c303.ui.title': "Dati CIRSOC 303",
   'c303.ui.torsion': "Rotazione della sezione C (C.3.1)",
   'c303.ui.unset': "Non dichiarato",

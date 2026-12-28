@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import c303Ru from './c303-ru';
 import s100Ru from './s100-ru';
+import is801Ru from './is801-ru';
 import type { Translations } from '../../types';
 
 const steelRu: Translations = {
@@ -1810,6 +1811,7 @@ const steelRu: Translations = {
   "steelSheet.proposal.noneStrength": "Ни один профиль сортамента не проходит определяющую проверку ({clause}). Попробуйте другой сортамент, пары уголков с заданными прокладками или другую геометрию: больше опор, меньший пролёт или раскреплённый стержень.",
   ...c303Ru,
   ...s100Ru,
+  ...is801Ru,
   "generator.cat.shells": "Криволинейные оболочки и резервуары",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), сталь',
   'steelSheet.country.TR': 'Турция',

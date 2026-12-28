@@ -3,6 +3,7 @@ import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptu
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c303It from './c303-it';
 import s100It from './s100-it';
+import is801It from './is801-it';
 import type { Translations } from '../../types';
 
 const steelIt: Translations = {
@@ -1812,6 +1813,7 @@ const steelIt: Translations = {
   "steelSheet.proposal.noneStrength": "Nessun profilo della famiglia verifica ciò che governa ({clause}). Prova un'altra famiglia, coppie di angolari con le imbottiture dichiarate o una geometria diversa: più appoggi, luce minore o l'asta vincolata.",
   ...c303It,
   ...s100It,
+  ...is801It,
   "generator.cat.shells": "Gusci curvi e serbatoi",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), acciaio',
   'steelSheet.country.TR': 'Turchia',

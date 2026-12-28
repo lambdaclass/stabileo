@@ -798,6 +798,7 @@ const overlay: Record<string, string> = {
   "interop.f.panelsNotRead": "Losas, muros y chapas todavía no se leen: sus cargas no llegan al pórtico.",
   "interop.f.partKind": "Se dejaron afuera piezas de tipo {kind}: solo se leen vigas y pilares.",
   "interop.f.surfaces": "Las superficies (losas y muros) todavía no se leen: quedaron afuera {count}.",
+  "is801.twist": "  Una carga fuera del centro de cortante hace girar al perfil C; 8.2 pide arriostramientos contra ese giro.",
   "joint.typ.check.base.anchorShear": "Anclajes a cortante",
   "joint.typ.check.blockShear": "Bloque de cortante",
   "joint.typ.check.boltShear": "Tornillos a cortante",

@@ -11,6 +11,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::effective::LipRule;
+use super::is801;
+use super::section::CfGeometry;
 use crate::postprocess::cirsoc301_check::Msg;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -22,6 +24,9 @@ pub enum ColdFormedCode {
     Nch4272,
     #[serde(rename = "nsr10-f4")]
     Nsr10F4,
+    /// Working stresses, on its own checker (`is801.rs`).
+    #[serde(rename = "is801-1975")]
+    Is801,
 }
 
 /// Geometric limits of the R factor, mm and MPa.
@@ -116,7 +121,7 @@ const REWORDED: [(&str, &str); 37] = [
 impl ColdFormedCode {
     /// The codes that adopt S100-07 or later: distortional buckling, B3.2, the 0,91/1,33 φ interaction.
     pub fn is_s100(self) -> bool {
-        self != ColdFormedCode::Cirsoc303
+        matches!(self, ColdFormedCode::Nch4272 | ColdFormedCode::Nsr10F4)
     }
 
     /// φb of the effective section when the compressed flange is stiffened.
@@ -129,6 +134,14 @@ impl ColdFormedCode {
 
     pub fn lip_rule(self) -> LipRule {
         if self.is_s100() { LipRule::Gradient } else { LipRule::Uniform }
+    }
+
+    /// The effective widths a service deflection is read on.
+    pub fn deflection_rule(self, g: &CfGeometry, fy: f64) -> LipRule {
+        match self {
+            ColdFormedCode::Is801 => LipRule::WorkingStress { lip_stiffens: is801::lip_stiffens(g, fy), deflection: true },
+            _ => self.lip_rule(),
+        }
     }
 
     /// Least bearing length of the web crippling tables, mm.

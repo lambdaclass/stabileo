@@ -3,6 +3,7 @@
 pub mod cirsoc303;
 pub mod distortional;
 pub mod effective;
+pub mod is801;
 pub mod section;
 pub mod sizing;
 pub mod spec;

@@ -91,7 +91,7 @@ const c303Zh: Record<string, string> = {
   'check.c303.biaxial': "双向受弯",
   'c303.notEvaluated': "  未验算 — {reason}",
   'c303.note.weakAxisSide': "弱轴：取使卷边受压的方向（C 形截面承载力较低的一侧），因为模型未说明截面开口朝向哪一侧。",
-  'steelSheet.reason.coldFormedCode': "冷弯截面：本表根据阿根廷、智利或哥伦比亚的钢结构规范，按 CIRSOC 303-2009、NCh 427/2:2019 或 NSR-10 F.4 验算。其他规范尚未纳入。",
+  'steelSheet.reason.coldFormedCode': "冷弯截面：本表根据阿根廷、智利、哥伦比亚或印度的钢结构规范，按 CIRSOC 303-2009、NCh 427/2:2019、NSR-10 F.4 或 IS 801:1975 验算。其他规范尚未纳入。",
   'c303.ui.title': "CIRSOC 303 条件",
   'c303.ui.torsion': "C 形截面扭转（C.3.1）",
   'c303.ui.unset': "未声明",

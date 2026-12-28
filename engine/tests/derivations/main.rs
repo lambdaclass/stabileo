@@ -28,6 +28,8 @@ mod cirsoc303_soundness;
 mod cirsoc303_sizing;
 #[path = "../cold_formed_s100.rs"]
 mod cold_formed_s100;
+#[path = "../is801_examples.rs"]
+mod is801_examples;
 #[path = "../cirsoc301_inputs.rs"]
 mod cirsoc301_inputs;
 #[path = "../tension_net_area.rs"]

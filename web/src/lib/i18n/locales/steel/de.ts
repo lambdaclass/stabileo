@@ -3,6 +3,7 @@ import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptu
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c303De from './c303-de';
 import s100De from './s100-de';
+import is801De from './is801-de';
 import type { Translations } from '../../types';
 
 const steelDe: Translations = {
@@ -1867,6 +1868,7 @@ const steelDe: Translations = {
   'steelSheet.proposal.noneStrength': 'Kein Profil der Reihe erfüllt den maßgebenden Nachweis ({clause}). Eine andere Reihe, Winkelpaare mit festgelegten Futterblechen oder eine andere Geometrie versuchen: mehr Auflager, kürzere Spannweite oder den Stab halten.',
   ...c303De,
   ...s100De,
+  ...is801De,
   "generator.cat.shells": "Gekrümmte Schalen und Behälter",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), Stahl',
   'steelSheet.country.TR': 'Türkei',

@@ -4,6 +4,7 @@ import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c301Es from './c301-es';
 import c303Es from './c303-es';
 import s100Es from './s100-es';
+import is801Es from './is801-es';
 /**
  * Claves de la superficie metálica y de los generadores, en un diccionario aparte.
  *
@@ -1330,6 +1331,7 @@ const steelEs: Record<string, string> = {
   ...c301Es,
   ...c303Es,
   ...s100Es,
+  ...is801Es,
   'steel.b41.c1': 'Alas de perfiles laminados doble Te, canales y Tes; alas de pares de ángulos en unión continua; ángulos y placas salientes de perfiles laminados',
   'steel.b41.c2': 'Alas de perfiles soldados; ángulos y elementos salientes de secciones armadas soldadas',
   'steel.b41.c3': 'Alas de ángulos simples, de ángulos dobles con separadores y demás elementos no rigidizados',

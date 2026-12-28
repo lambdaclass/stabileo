@@ -129,8 +129,8 @@ export function steelDemandsWithheld() {
  * What the steel members in `ids` are read from, as data (`steel/member-inputs.ts`): the part of
  * the model they and their chains are, and the analysis on hand cut to them.
  */
-export function memberInputsFor(ids: readonly number[]): MemberInputs {
-  const { perCombo, combinations } = stationDemandBasis();
+export function memberInputsFor(ids: readonly number[], basis = stationDemandBasis()): MemberInputs {
+  const { perCombo, combinations } = basis;
   const lengths = steelLengths(modelStore.model as never);
   // Only these members and the chains their Cb reads: the rest of the model is not asked about.
   const wanted = new Set<number>(ids);
@@ -155,8 +155,8 @@ export function memberInputsFor(ids: readonly number[]): MemberInputs {
 }
 
 /** The demands, lengths and material of the steel members in `ids`, against the analysis on hand. */
-export function membersFor(ids: readonly number[]): { members: OptimiseMember[]; materialOf: Map<number, { fy?: number; e?: number; fu?: number }> } {
-  return membersFrom(memberInputsFor(ids));
+export function membersFor(ids: readonly number[], basis = stationDemandBasis()): { members: OptimiseMember[]; materialOf: Map<number, { fy?: number; e?: number; fu?: number }> } {
+  return membersFrom(memberInputsFor(ids, basis));
 }
 
 /**

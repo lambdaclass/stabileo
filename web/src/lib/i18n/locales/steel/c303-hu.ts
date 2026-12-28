@@ -91,7 +91,7 @@ const c303Hu: Record<string, string> = {
   'check.c303.biaxial': "Ferde hajlítás",
   'c303.notEvaluated': "  NINCS KIÉRTÉKELVE — {reason}",
   'c303.note.weakAxisSide': "Gyenge tengely: a peremeket nyomó irányt veszi (egy C szelvény kisebbik ellenállása), mert a modell nem adja meg, merre nyílik a szelvény.",
-  'steelSheet.reason.coldFormedCode': "Hidegen alakított keresztmetszet: ez a munkalap a CIRSOC 303-2009, az NCh 427/2:2019 vagy az NSR-10 F.4 szerint vizsgálja, az argentin, chilei vagy kolumbiai acélszabványnak megfelelően. A többi még nincs beépítve.",
+  'steelSheet.reason.coldFormedCode': "Hidegen alakított keresztmetszet: ez a munkalap a CIRSOC 303-2009, az NCh 427/2:2019, az NSR-10 F.4 vagy az IS 801:1975 szerint vizsgálja, az argentin, chilei, kolumbiai vagy indiai acélszabványnak megfelelően. A többi még nincs beépítve.",
   'c303.ui.title': "CIRSOC 303 adatok",
   'c303.ui.torsion': "A C-szelvény elfordulása (C.3.1)",
   'c303.ui.unset': "Nincs megadva",

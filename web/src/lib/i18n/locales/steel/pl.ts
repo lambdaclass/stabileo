@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import c303Pl from './c303-pl';
 import s100Pl from './s100-pl';
+import is801Pl from './is801-pl';
 import type { Translations } from '../../types';
 
 const steelPl: Translations = {
@@ -1810,6 +1811,7 @@ const steelPl: Translations = {
   "steel.results.check.slenderness": "Smukłość (D.1, E.2)",
   ...c303Pl,
   ...s100Pl,
+  ...is801Pl,
   "generator.cat.shells": "Powłoki zakrzywione i zbiorniki",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), stal',
   'steelSheet.country.TR': 'Turcja',

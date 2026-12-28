@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import c303Ja from './c303-ja';
 import s100Ja from './s100-ja';
+import is801Ja from './is801-ja';
 import type { Translations } from '../../types';
 
 const steelJa: Translations = {
@@ -1810,6 +1811,7 @@ const steelJa: Translations = {
   "steel.results.check.slenderness": "細長比 (D.1, E.2)",
   ...c303Ja,
   ...s100Ja,
+  ...is801Ja,
   "generator.cat.shells": "曲面シェルと容器",
   'regulations.name.cythye': 'ÇYTHYE（{edition}）、鋼構造',
   'steelSheet.country.TR': 'トルコ',

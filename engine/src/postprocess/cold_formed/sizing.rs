@@ -342,7 +342,7 @@ pub fn size_member(input: &Cirsoc303SizingInput) -> Cirsoc303SizingResult {
                 }
             }
             if let Some(d) = service {
-                match deflection_ratio(check.member.code.lip_rule(), &g, d, check.member.e) {
+                match deflection_ratio(check.member.code.deflection_rule(&g, check.member.fy), &g, d, check.member.e) {
                     Some(v) => deflection = Some(deflection.map_or(v, |w: f64| w.max(v))),
                     None => deflection_unread = true,
                 }

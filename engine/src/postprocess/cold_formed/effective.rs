@@ -47,6 +47,8 @@ pub enum LipRule {
     Uniform,
     /// k and ρ from the ratio of the edge stresses (B3.2 of S100-07 and later).
     Gradient,
+    /// The widths of IS 801 5.2.1.1 at working stresses; unstiffened elements stay whole.
+    WorkingStress { lip_stiffens: bool, deflection: bool },
 }
 
 /// One plane element as reduced: its flat width, the stress and k it was reduced at, and the
@@ -75,7 +77,7 @@ pub struct ElementResult {
 }
 
 impl ElementResult {
-    fn full(part: Part, w: f64, f: f64) -> Self {
+    pub(super) fn full(part: Part, w: f64, f: f64) -> Self {
         Self {
             part,
             rule: Rule::Full,
@@ -474,6 +476,9 @@ fn reduce_elements(
     f_extreme: f64,
     e: f64,
 ) -> Result<Vec<ElementResult>, EffectiveError> {
+    if let LipRule::WorkingStress { lip_stiffens, deflection } = rule {
+        return Ok(super::is801::reduced_flats(outline, bending, sigma, lip_stiffens, deflection));
+    }
     let t = g.t;
     let mut out = Vec::with_capacity(outline.flats.len());
     let lipped = g.lipped();
@@ -576,6 +581,12 @@ pub struct EffectiveArea {
     pub elements: Vec<ElementResult>,
     pub ae: f64,
     pub ag: f64,
+}
+
+/// Area left by `reduce`, which reads each flat by its part and width.
+pub(super) fn effective_area_of(outline: &Outline, reduce: &dyn Fn(Part, f64) -> ElementResult) -> f64 {
+    let elements: Vec<ElementResult> = outline.flats.iter().map(|f| reduce(f.part, f.width())).collect();
+    assemble(outline, &elements).a
 }
 
 /// C.4: every element at the uniform stress f = Fn.

@@ -91,7 +91,7 @@ const c303Id: Record<string, string> = {
   'check.c303.biaxial': "Lentur biaksial",
   'c303.notEvaluated': "  TIDAK DIEVALUASI: {reason}",
   'c303.note.weakAxisSide': "Sumbu lemah: diambil arah yang menekan bibir (kekuatan yang lebih kecil dari penampang C), karena model tidak menyebutkan ke arah mana penampang terbuka.",
-  'steelSheet.reason.coldFormedCode': "Penampang canai dingin: lembar ini memeriksanya dengan CIRSOC 303-2009, NCh 427/2:2019, atau NSR-10 F.4, sesuai standar baja Argentina, Chili, atau Kolombia. Standar lainnya belum disertakan.",
+  'steelSheet.reason.coldFormedCode': "Penampang canai dingin: lembar ini memeriksanya dengan CIRSOC 303-2009, NCh 427/2:2019, NSR-10 F.4, atau IS 801:1975, sesuai standar baja Argentina, Chili, Kolombia, atau India. Standar lainnya belum disertakan.",
   'c303.ui.title': "Data CIRSOC 303",
   'c303.ui.torsion': "Puntir penampang C (C.3.1)",
   'c303.ui.unset': "Belum dinyatakan",

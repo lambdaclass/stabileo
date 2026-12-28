@@ -1,5 +1,5 @@
 /**
- * CIRSOC 303-2009, NCh 427/2:2019 and NSR-10 F.4 for the cold-formed C and Z members of a model: what the engine checker
+ * CIRSOC 303-2009, NCh 427/2:2019, NSR-10 F.4 and IS 801:1975 for the cold-formed C and Z members of a model: what the engine checker
  * (`engine/src/postprocess/cold_formed/cirsoc303.rs`) is given and how its checks become the rows
  * of the steel sheet. The calculation is the engine's; this module only reads the model.
  */
@@ -91,12 +91,33 @@ export interface ColdFormedMemberInput {
   secondOrder?: boolean;
   /** Absent: CIRSOC 303-2009. */
   code?: ColdFormedCode;
+  /** Combinations with wind or earthquake, for a code by working stresses (IS 801 6.1.2). */
+  transient?: ReadonlySet<number>;
+}
+
+const TRANSIENT_SHARE = 0.75;
+
+/** Cb of IS 801 6.3, on the end moments of one combination: positive ratio in reverse curvature. */
+export function endMomentCb(stations: ReadonlyArray<{ t: number; m: number }>): number {
+  if (stations.length < 2) return 1;
+  const s = [...stations].sort((a, b) => a.t - b.t);
+  const [a, b] = [s[0]!.m, s[s.length - 1]!.m];
+  const [small, large] = Math.abs(a) <= Math.abs(b) ? [a, b] : [b, a];
+  if (!(Math.abs(large) > 0) || s.some((x) => Math.abs(x.m) > Math.abs(large) * (1 + 1e-9))) return 1;
+  const r = -small / large;
+  return Math.min(1.75 + 1.05 * r + 0.3 * r * r, 2.3);
 }
 
 export function cirsoc303Request(m: ColdFormedMemberInput): { member: Record<string, unknown>; demands: Array<Record<string, unknown>> } | null {
   const fy = m.material.fy;
   if (!(fy && fy > 0) || !(m.lengths.L > 0)) return null;
-  const tuples = m.demand.tuples ?? [];
+  const working = m.code !== undefined && COLD_FORMED_CODES[m.code].workingStress === true;
+  const tuples = (m.demand.tuples ?? []).map((x) => {
+    if (!working || !m.transient?.has(x.comboId)) return x;
+    const k = TRANSIENT_SHARE;
+    return { ...x, N: k * x.N, MStrong: k * x.MStrong, MWeak: k * x.MWeak, VStrong: k * x.VStrong, VWeak: k * x.VWeak, comboName: `${k} × (${x.comboName})` };
+  });
+  const cbRead = working ? endMomentCb : cbOf;
   const L = m.lengths.L;
   const whole = (lb: number) => lb >= 0.999 * L;
   const byCombo: ReadonlyMap<number, ReadonlyArray<{ t: number; m: number }>> = m.demand.diagrams?.size
@@ -105,7 +126,7 @@ export function cirsoc303Request(m: ColdFormedMemberInput): { member: Record<str
   const cbFor = (sign: 1 | -1, lb: number) => {
     if (m.lengths.freeEnd || !whole(lb) || byCombo.size === 0) return 1;
     let cb = Infinity;
-    for (const st of byCombo.values()) if (st.some((s) => sign * s.m > 1e-9)) cb = Math.min(cb, cbOf(st));
+    for (const st of byCombo.values()) if (st.some((s) => sign * s.m > 1e-9)) cb = Math.min(cb, cbRead(st));
     return Number.isFinite(cb) ? cb : 1;
   };
   const lbTop = m.lengths.Lb;
@@ -189,6 +210,15 @@ const FORMULA: Record<string, string> = {
 
 const S100_FORMULA: Record<string, string> = { flexureCrippling: '0,91·Pu/Pn + Mu/Mnxo ≤ 1,33·φ' };
 
+const IS801_FORMULA: Record<string, string> = {
+  tension: 'N ≤ F·An', compression: 'P/A ≤ Fa', shearWeb: 'fv ≤ Fv', shearFlanges: 'fv ≤ Fv',
+  flexureXTop: 'fb ≤ Fb', flexureXBottom: 'fb ≤ Fb', flexureYWeb: 'fb ≤ Fb', flexureYTips: 'fb ≤ Fb', elements: 'w/t ≤ (w/t)max',
+  flexureShear: '√((fbw/Fbw)² + (fv/Fv)²) ≤ 1', interaction: 'fa/Fa1 + Cm·fb/((1 − fa/F′e)·Fb) ≤ 1', biaxial: 'fbx/Fbx + fby/Fby ≤ 1', webCrippling: 'P ≤ Pmax',
+};
+const FORMULAS: Record<ColdFormedCode, Record<string, string>> = {
+  'cirsoc303-2009': FORMULA, 'nch427-2-2019': { ...FORMULA, ...S100_FORMULA }, 'nsr10-f4': { ...FORMULA, ...S100_FORMULA }, 'is801-1975': { ...FORMULA, ...IS801_FORMULA },
+};
+
 export const checkFamily = (id: string) => id.replace(/\d+$/, '');
 
 /**
@@ -207,7 +237,7 @@ export function cirsoc303Rows(r: Cirsoc303Result, code: ColdFormedCode = 'cirsoc
     return {
       code: regulation, edition, clause: c.clause,
       title: `${fam}${n}`, titleKey: `check.c303.${fam}`,
-      formula: (code === 'cirsoc303-2009' ? undefined : S100_FORMULA[fam]) ?? FORMULA[fam],
+      formula: FORMULAS[code][fam],
       inputs: [],
       ...(unit ? { demand: c.demand, unit } : {}),
       ...(unit && !held ? { capacity: c.capacity } : {}),

@@ -539,4 +539,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'autoLoad.familyName.indonesia',
   'loads.id.wind.preview',
   'loads.id.seismic.derivation.period',
+  'is801.column', 'is801.crippling', 'is801.tension', 'is801.klr', 'is801.shear',
 ];

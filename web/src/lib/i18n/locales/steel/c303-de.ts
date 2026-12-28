@@ -91,7 +91,7 @@ const c303De: Record<string, string> = {
   'check.c303.biaxial': "Zweiachsige Biegung",
   'c303.notEvaluated': "  NICHT AUSGEWERTET — {reason}",
   'c303.note.weakAxisSide': "Schwache Achse: Angesetzt wird die Richtung, die die Lippen drückt (die geringere Tragfähigkeit eines C-Profils), weil das Modell nicht angibt, zu welcher Seite das Profil offen ist.",
-  'steelSheet.reason.coldFormedCode': "Kaltgeformter Querschnitt: Dieses Blatt weist ihn nach CIRSOC 303-2009, NCh 427/2:2019 oder NSR-10 F.4 nach, je nach Stahlnorm von Argentinien, Chile oder Kolumbien. Die übrigen Normen sind noch nicht eingebunden.",
+  'steelSheet.reason.coldFormedCode': "Kaltgeformter Querschnitt: Dieses Blatt weist ihn nach CIRSOC 303-2009, NCh 427/2:2019, NSR-10 F.4 oder IS 801:1975 nach, je nach Stahlnorm von Argentinien, Chile, Kolumbien oder Indien. Die übrigen Normen sind noch nicht eingebunden.",
   'c303.ui.title': "CIRSOC-303-Angaben",
   'c303.ui.torsion': "Verdrehung des C-Profils (C.3.1)",
   'c303.ui.unset': "Nicht angegeben",

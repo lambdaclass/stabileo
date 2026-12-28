@@ -3,6 +3,7 @@ import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptu
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c303Tr from './c303-tr';
 import s100Tr from './s100-tr';
+import is801Tr from './is801-tr';
 import type { Translations } from '../../types';
 
 const steelTr: Translations = {
@@ -1867,6 +1868,7 @@ const steelTr: Translations = {
   'steelSheet.proposal.noneStrength': 'Ailenin hiçbir profili belirleyici kontrolü sağlamıyor ({clause}). Başka bir aile, ara levhaları tanımlanmış köşebent çiftleri veya farklı bir geometri deneyin: daha fazla mesnet, daha kısa açıklık veya tutulmuş çubuk.',
   ...c303Tr,
   ...s100Tr,
+  ...is801Tr,
   "generator.cat.shells": "Eğrisel kabuklar ve hazneler",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), çelik',
   'steelSheet.country.TR': 'Türkiye',

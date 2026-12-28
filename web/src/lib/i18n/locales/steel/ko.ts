@@ -1,6 +1,7 @@
 import { withA360 } from './a360';
 import c303Ko from './c303-ko';
 import s100Ko from './s100-ko';
+import is801Ko from './is801-ko';
 import type { Translations } from '../../types';
 
 const steelKo: Translations = {
@@ -1810,6 +1811,7 @@ const steelKo: Translations = {
   "steel.results.check.slenderness": "세장비 (D.1, E.2)",
   ...c303Ko,
   ...s100Ko,
+  ...is801Ko,
   "generator.cat.shells": "곡면 셸과 용기",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), 강구조',
   'steelSheet.country.TR': '튀르키예',

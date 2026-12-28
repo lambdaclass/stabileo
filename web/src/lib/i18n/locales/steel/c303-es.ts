@@ -91,7 +91,7 @@ const c303Es: Record<string, string> = {
   'check.c303.biaxial': "Flexión oblicua",
   'c303.notEvaluated': "  NO EVALUADO — {reason}",
   'c303.note.weakAxisSide': "Eje débil: se toma el sentido que comprime los labios (la menor resistencia de un C), porque el modelo no dice hacia dónde abre el perfil.",
-  'steelSheet.reason.coldFormedCode': "Perfil conformado en frío: esta planilla lo verifica con CIRSOC 303-2009, NCh 427/2:2019 o NSR-10 F.4, según el reglamento de acero de Argentina, Chile o Colombia. Los demás todavía no están incorporados.",
+  'steelSheet.reason.coldFormedCode': "Perfil conformado en frío: esta planilla lo verifica con CIRSOC 303-2009, NCh 427/2:2019, NSR-10 F.4 o IS 801:1975, según el reglamento de acero de Argentina, Chile, Colombia o India. Los demás todavía no están incorporados.",
   'c303.ui.title': "Datos de CIRSOC 303",
   'c303.ui.torsion': "Giro de la sección C (C.3.1)",
   'c303.ui.unset': "Sin declarar",

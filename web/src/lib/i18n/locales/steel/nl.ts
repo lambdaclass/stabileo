@@ -3,6 +3,7 @@ import { elasticBucklingMoment, inelasticBucklingMoment, compressionForce, ruptu
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c303Nl from './c303-nl';
 import s100Nl from './s100-nl';
+import is801Nl from './is801-nl';
 import type { Translations } from '../../types';
 
 const steelNl: Translations = {
@@ -1812,6 +1813,7 @@ const steelNl: Translations = {
   "steelSheet.proposal.noneStrength": "Geen profiel van de familie voldoet aan wat maatgevend is ({clause}). Probeer een andere familie, paren hoekprofielen met vastgelegde vulplaten of een andere geometrie: meer opleggingen, een kortere overspanning of de staaf gesteund.",
   ...c303Nl,
   ...s100Nl,
+  ...is801Nl,
   "generator.cat.shells": "Gekromde schalen en reservoirs",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), staal',
   'steelSheet.country.TR': 'Turkije',

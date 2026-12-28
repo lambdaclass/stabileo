@@ -91,7 +91,7 @@ const c303Ja: Record<string, string> = {
   'check.c303.biaxial': "2 軸曲げ",
   'c303.notEvaluated': "  未評価：{reason}",
   'c303.note.weakAxisSide': "弱軸：リップを圧縮する向き（C 形断面の小さい方の耐力）を採用します。モデルからは断面がどちら向きに開いているか分からないためです。",
-  'steelSheet.reason.coldFormedCode': "冷間成形断面：このシートは、アルゼンチン、チリ、コロンビアの鋼構造規準に応じて CIRSOC 303-2009、NCh 427/2:2019、NSR-10 F.4 で検定します。その他の規準はまだ組み込まれていません。",
+  'steelSheet.reason.coldFormedCode': "冷間成形断面：このシートは、アルゼンチン、チリ、コロンビア、インドの鋼構造規準に応じて CIRSOC 303-2009、NCh 427/2:2019、NSR-10 F.4、IS 801:1975 で検定します。その他の規準はまだ組み込まれていません。",
   'c303.ui.title': "CIRSOC 303の条件",
   'c303.ui.torsion': "C形断面のねじれ（C.3.1）",
   'c303.ui.unset': "未指定",

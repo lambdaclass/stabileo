@@ -91,7 +91,7 @@ const c303Vi: Record<string, string> = {
   'check.c303.biaxial': "Uốn xiên",
   'c303.notEvaluated': "  KHÔNG ĐƯỢC ĐÁNH GIÁ: {reason}",
   'c303.note.weakAxisSide': "Trục yếu: lấy chiều làm mép gờ chịu nén (độ bền nhỏ hơn của tiết diện C), vì mô hình không cho biết tiết diện mở về phía nào.",
-  'steelSheet.reason.coldFormedCode': "Tiết diện tạo hình nguội: bảng tính này kiểm tra theo CIRSOC 303-2009, NCh 427/2:2019 hoặc NSR-10 F.4, tùy theo tiêu chuẩn thép của Argentina, Chile hoặc Colombia. Các tiêu chuẩn khác chưa được tích hợp.",
+  'steelSheet.reason.coldFormedCode': "Tiết diện tạo hình nguội: bảng tính này kiểm tra theo CIRSOC 303-2009, NCh 427/2:2019, NSR-10 F.4 hoặc IS 801:1975, tùy theo tiêu chuẩn thép của Argentina, Chile, Colombia hoặc Ấn Độ. Các tiêu chuẩn khác chưa được tích hợp.",
   'c303.ui.title': "Dữ liệu CIRSOC 303",
   'c303.ui.torsion': "Xoắn của tiết diện C (C.3.1)",
   'c303.ui.unset': "Chưa khai báo",
