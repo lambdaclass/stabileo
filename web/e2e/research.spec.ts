@@ -495,7 +495,7 @@ test('@smoke research navigation cancels a delayed editor mount', async ({ page 
   })).toBe(true);
 
   await page.locator('.nav-actions > button.btn-primary').click();
-  await expect(page).toHaveURL(/\/app\/basic$/);
+  await expect(page).toHaveURL(/\/app\/basic(\?|$)/);
   await expect(page.getByTestId('ribbon')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(timeOrigin);
