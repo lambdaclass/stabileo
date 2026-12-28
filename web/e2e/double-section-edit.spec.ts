@@ -15,7 +15,7 @@ const E = 200e6, N = 700, L = 3;
 
 /** A 3 m strut of two L 76x76x9.5 at 10 mm, pushed with 700 kN: it fails to CIRSOC 301. */
 const strut = (section: object, solvedWith: object = CURRENT_STAMP) => ({
-  version: '2.0', name: 'Strut', analysisMode: 'pro',
+  version: '2.0', analysisMode: 'pro',
   snapshot: {
     solvedWith,
     nodes: [[1, { id: 1, x: 0, y: 0, z: 0 }], [2, { id: 2, x: L, y: 0, z: 0 }]],
@@ -50,14 +50,15 @@ async function shorteningOverHooke(page: Page, area: number, solve = true): Prom
   const ux = page.getByRole('row').filter({ has: page.getByRole('cell', { name: '2', exact: true }) }).first().getByRole('cell').nth(1);
   return -Number((await ux.textContent())!.replace('−', '-')) / (N * L / (E * area));
 }
-async function open(page: Page, project: object): Promise<void> {
+/** Opened under a name of its own: the project already open has one member too. */
+async function open(page: Page, project: object, name: string): Promise<void> {
   await page.getByTestId('pr-project').click();
-  await page.getByTestId('pp-open-file').setInputFiles({ name: 'strut.ded', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)) });
-  await expect.poll(() => page.evaluate(() => window.__stabileo.modelCensus().elements)).toBe(1);
+  await page.getByTestId('pp-open-file').setInputFiles({ name: 'strut.ded', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...project, name })) });
+  await expect.poll(() => page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).name)).toBe(name);
 }
 
 test('@smoke a pair of angles changed for the pair proposed has the area and inertias of its angles, through undo, redo, save and reopen', async ({ pro: page }) => {
-  await open(page, strut(SMALL));
+  await open(page, strut(SMALL), 'Strut');
   expect(await shorteningOverHooke(page, SMALL.a)).toBeCloseTo(1, 2);
   await designPlace(page, 'steel');
   await expect(page.getByTestId('steel-open-brace')).toBeEnabled({ timeout: 30_000 });
@@ -80,7 +81,7 @@ test('@smoke a pair of angles changed for the pair proposed has the area and ine
   await expect.poll(() => sectionOf(page)).toEqual(adopted);
 
   const saved = await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()));
-  await open(page, saved);
+  await open(page, saved, 'Strut opened again');
   expect(await sectionOf(page)).toEqual(adopted);
   expect(await shorteningOverHooke(page, L127.a)).toBeCloseTo(1, 1);
 });
@@ -90,7 +91,7 @@ test.describe('a project saved while its pair had the properties of its box', ()
   test('@smoke is told so, has them back, and stays out of date until it is solved', async ({ pro: page }) => {
     const b = 0.2132, h = 0.1016;
     const boxed = { name: '2x L 102x102x12.7 ][ (h=10mm)', a: b * h, iy: b * h ** 3 / 12, iz: h * b ** 3 / 12, j: 5.2e-5, b, h, composition: { profileName: 'L 102x102x12.7', arrangement: 'doubleBack', gapMm: 10 } };
-    await open(page, strut(boxed, { ...CURRENT_STAMP, resultsVersion: CURRENT_STAMP.resultsVersion - 1, analyses: ['linear'] }));
+    await open(page, strut(boxed, { ...CURRENT_STAMP, resultsVersion: CURRENT_STAMP.resultsVersion - 1, analyses: ['linear'] }), 'Strut saved wrong');
     const notice = page.getByTestId('recheck-notice');
     await expect(notice).toContainText('A pair of angles changed in the steel verification');
     isPair(await sectionOf(page), L102);
