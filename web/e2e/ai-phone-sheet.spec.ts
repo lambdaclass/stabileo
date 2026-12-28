@@ -36,5 +36,5 @@ test('@smoke PRO phone: the on-screen keyboard lifts the sheet instead of coveri
   await covered(280);
   await expect.poll(async () => { const b = (await sheet.boundingBox())!; return [Math.round(b.y + b.height), b.y >= 0]; }).toEqual([387, true]);
   await covered(0);
-  await expect.poll(async () => { const b = (await sheet.boundingBox())!; return Math.round(b.y + b.height); }).toBe(667);
+  await expect.poll(async () => { const b = (await sheet.boundingBox())!; return Math.round(b.y + b.height); }, 'back on the bar').toBe(Math.round((await page.getByTestId('phone-bar').boundingBox())!.y));
 });
