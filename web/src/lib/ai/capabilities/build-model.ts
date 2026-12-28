@@ -535,16 +535,31 @@ function tryJson(s: string): unknown {
   }
 }
 
-export function outcomeFromText(text: string, currentSnapshot?: Record<string, unknown>): ToolOutcome {
+/** Whether an answer written as text is an action or a whole model for the app to run, and not words. */
+export function textAsksToRun(text: string): boolean {
+  const parsed = tryJson(stripFences(text.trim()));
+  return isPlainObject(parsed) && ('action' in parsed || 'snapshot' in parsed);
+}
+
+/**
+ * An answer written as text, run when it is an action or a whole model in JSON. `permit` is told
+ * the tool that does the same before anything runs, and throws when the request did not offer it:
+ * what a tool call may not do, text may not do either.
+ */
+export function outcomeFromText(text: string, currentSnapshot?: Record<string, unknown>, permit: (tool: string) => void = () => {}): ToolOutcome {
   const raw = text.trim();
   const parsed = tryJson(stripFences(raw));
 
   const actionResp = parseActionResponse(parsed);
-  if (actionResp) return outcomeFromAction(actionResp.action, actionResp.interpretation, currentSnapshot, false, projectAids());
+  if (actionResp) {
+    if (actionResp.action.action !== 'unsupported') permit(actionResp.action.action);
+    return outcomeFromAction(actionResp.action, actionResp.interpretation, currentSnapshot, false, projectAids());
+  }
 
   if (isPlainObject(parsed) && 'snapshot' in parsed && typeof parsed.interpretation === 'string') {
     const snapshot = parsed.snapshot;
     if (isPlainObject(snapshot) && 'nodes' in snapshot && 'elements' in snapshot) {
+      permit('create_model');
       const { sections, materials } = snapshot;
       const defined = Array.isArray(sections) && Array.isArray(materials) ? { ...snapshot, ...definitions({ sections, materials }, projectAids()) } : snapshot;
       validateSnapshot(defined);

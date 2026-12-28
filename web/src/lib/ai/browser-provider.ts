@@ -30,6 +30,8 @@ import {
   checkListLen,
   MAX_LIST_LEN,
   outcomeFromText,
+  textAsksToRun,
+  ofOtherDimension,
   outcomeFromToolCall,
   promptLabel,
   sanitizeLocale,
@@ -444,9 +446,10 @@ export async function buildModel(
     effort: 'medium',
     onProgress: opts.onProgress,
   };
+  const offered = new Set(tools.map((tool) => tool.name));
   const parse = (r: LlmResponse, again = false): BuildModelResponse => {
     try {
-      return buildFromResponse(r, mode, current, pro, aids, commands, again, intent === 'modify');
+      return buildFromResponse(r, mode, current, pro, aids, commands, again, intent === 'modify', offered, intent === 'ask');
     } catch (err) {
       if (err instanceof AiActionError && mentionsKey(err.message, creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
       if (err instanceof AiActionError) throw new AiToolCallError(err.message, scrubKey(rawOf(r), creds.apiKey), metaOf(r));
@@ -489,21 +492,39 @@ function refuseStartingOver(edited: Record<string, unknown>, before: Record<stri
   if (was.size > 0 && now.length > 0 && !now.some((id) => was.has(id))) throw new AiActionError(`that edit takes the whole model out and draws another; ${KEEP_THE_MODEL}. If the request does mean replacing all of it, send the same call again`);
 }
 
-function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current: Record<string, unknown> | undefined, pro: boolean, aids: ProjectAids, commands: readonly AppCommandDoc[], again: boolean, keeping: boolean): BuildModelResponse {
+/**
+ * What the answer to a request comes to. Only what the request offered is run: with no tools
+ * (Ask) the answer is words whatever it carries, and a tool the request left out is refused
+ * whether it comes as a call or written as text.
+ */
+function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current: Record<string, unknown> | undefined, pro: boolean, aids: ProjectAids, commands: readonly AppCommandDoc[], again: boolean, keeping: boolean, offered: ReadonlySet<string>, asking: boolean): BuildModelResponse {
   const meta = metaOf(resp);
+  if (asking) {
+    const said = resp.text.trim();
+    const words = resp.toolCalls.length > 0 || textAsksToRun(said) ? t('ai.ask.nothingChanged') : said;
+    return { ...toBuildResponse({ kind: 'text', message: words }, said, meta), effect: 'none' };
+  }
   if (resp.toolCalls.length > 1) throw new AiActionError(t('ai.err.oneChange'));
   const checked = (outcome: ToolOutcome): ToolOutcome => inMode(outcome, mode);
+  let written: string | null = null;
+  const permit = (tool: string): void => {
+    written = tool;
+    if (offered.has(tool)) return;
+    if (keeping) refuseReplacing(tool);
+    if (ofOtherDimension(tool, mode)) throw new AiActionError(t(isSpaceProtocol(mode) ? 'ai.err.planarInSpace' : 'ai.err.spaceInPlane'));
+    throw new AiActionError(`${JSON.stringify(tool)} is not one of the tools this request offers; nothing was built`);
+  };
   const call = resp.toolCalls[0];
   if (call) {
     const raw = rawOf(resp);
-    if (keeping) refuseReplacing(call.name);
+    permit(call.name);
     const outcome = outcomeFromToolCall(call.name, again ? withReadableSites(call.input, aids.site.codes) : call.input, current, pro, aids, commands);
     if (!outcome) throw new AiActionError(`the ${JSON.stringify(call.name)} call could not be read as a tool with valid parameters; nothing was built`);
     if (keeping && !again && outcome.kind === 'snapshot') refuseStartingOver(outcome.snapshot, current!);
     return { ...toBuildResponse(checked(outcome), raw, meta), effect: toolEffect(call.name) };
   }
   const text = resp.text.trim();
-  const outcome = checked(outcomeFromText(text, current));
+  const outcome = checked(outcomeFromText(text, current, permit));
   if (keeping && outcome.kind === 'snapshot') refuseStartingOver(outcome.snapshot, current!);
-  return { ...toBuildResponse(outcome, text, meta), effect: outcome.kind === 'snapshot' ? 'replaces' : 'none' };
+  return { ...toBuildResponse(outcome, text, meta), effect: outcome.kind !== 'snapshot' ? 'none' : written ? toolEffect(written) : 'replaces' };
 }

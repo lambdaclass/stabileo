@@ -44,6 +44,7 @@ const overlay: Record<string, string> = {
   "ai.as.concrete": "Betão",
   "ai.attach.hintPro": "Anexe fotos das plantas, ou o próprio desenho DXF, e o Stabileo AI monta a estrutura de betão: sobre uma grade a partir de imagens, sobre o desenho a partir de um DXF.",
   "ai.bestPro": "O que faz melhor: galpões com o vento e o sismo do local, comparar alternativas, edifícios de betão pré-dimensionados, pontes e estruturas a partir de uma planta.",
+  "ai.draft.notSaved": "O rascunho da IA não entra no ficheiro salvo: aplique-o primeiro para mantê-lo.",
   "ai.flow.stage.concrete": "Verificando o betão…",
   "ai.gen.columnConcrete": "de betão armado de {b} × {h} cm ({grade})",
   "ai.key.save": "Guardar chave",
