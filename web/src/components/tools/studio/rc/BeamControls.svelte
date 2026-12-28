@@ -7,7 +7,7 @@
   import { RC } from './codes';
   import { ENDS } from './forces';
   import MaterialControls from './MaterialControls.svelte';
-  import { BEAM_LIMITS, FACE, SPACINGS, type RcBeamState } from './state';
+  import { BEAM_LIMITS, FACE, SPACINGS, oneGroup, pickable, type RcBeamState } from './state';
 
   let { s, m, d, onset, onrest }: { s: RcBeamState; m: Materials; d: BeamDesign | null; onset: (patch: Partial<RcBeamState>) => void; onrest: () => void } = $props();
   const limits = (key: keyof typeof BEAM_LIMITS) => ({ min: BEAM_LIMITS[key][0], max: BEAM_LIMITS[key][1], step: BEAM_LIMITS[key][2] });
@@ -15,9 +15,8 @@
   const choose = (patch: Partial<RcBeamState>) => { onset(patch); onrest(); };
   const own = $derived(!!(s.bottom || s.top || s.stirrups));
   const bars = $derived(RC[s.code].bars.filter((v) => v <= 25)), counts = Array.from({ length: FACE - 1 }, (_, k) => k + 2);
-  const first = (face: 'bottom' | 'top') => { const g = d?.bars[face]; return g?.[0] ? { count: Math.min(FACE, g.reduce((n, x) => n + x.count, 0)), dia: g[0].dia } : { count: 2, dia: 12 }; };
-  const nearest = (v: number) => SPACINGS.reduce((a, x) => (Math.abs(x - v) < Math.abs(a - v) ? x : a));
-  const seed = () => ({ bottom: first('bottom'), top: first('top'), stirrups: { dia: d?.bars.stirrups.dia ?? 8, spacing: nearest(d?.bars.stirrups.spacing ?? 0.15) } });
+  const first = (face: 'bottom' | 'top') => oneGroup(d?.bars[face] ?? [], bars);
+  const seed = () => ({ bottom: first('bottom'), top: first('top'), stirrups: pickable(d?.bars.stirrups ?? { dia: 8, spacing: 0.15 }) });
 </script>
 
 <div class="group">

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addBar, addNode, moveNode, removeBar, removeNode } from '../truss/edit';
+import { stretches } from '../kit/draw';
 import { shapeGeometry, type Geometry } from '../truss/shapes';
 import { MAX_BARS, MAX_NODES } from '../truss/state';
 
@@ -71,5 +72,12 @@ describe('drawing a truss by hand', () => {
     expect(g.nodes).toHaveLength(MAX_NODES);
     for (let a = 0; a < 20; a++) for (let b = a + 1; b < 40; b++) g = addBar(g, a, b);
     expect(g.bars).toHaveLength(MAX_BARS);
+  });
+});
+
+describe('a line drawn only where it holds', () => {
+  it('breaks where a point is left out instead of joining across it', () => {
+    expect(stretches([1, 2, 9, 3, 9, 9, 4, 5], v => v < 5.5)).toEqual([[1, 2], [3], [4, 5]]);
+    expect(stretches([9, 9], v => v < 5)).toEqual([]);
   });
 });

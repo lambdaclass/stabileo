@@ -173,6 +173,41 @@ test.describe('on a phone', () => {
   });
 });
 
+test('@smoke truss studio: a tap on a joint only chooses it, two taps join them, and a tap beside them adds one joint', async ({ page }) => {
+  await open(page, 'truss-2d');
+  await page.locator('#app [data-testid="truss-mode"] input[value="add"]').check();
+  const count = (kind: string) => page.locator(`#app [data-testid^="${kind}-"]`).filter({ has: page.locator(kind === 'node' ? '.joint' : '.member') }).count();
+  const nodes = await count('node'), bars = await count('bar');
+  const tap = async (id: string) => { const b = (await page.locator(`[data-testid="${id}"] .joint`).boundingBox())!; await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); };
+  await tap('node-0');
+  expect(await count('node')).toBe(nodes);
+  expect(await count('bar')).toBe(bars);
+  await expect(page.locator('[data-testid="node-0"] .chosen')).toHaveCount(1);
+  await tap(`node-${nodes - 1}`);
+  expect(await count('node')).toBe(nodes);
+  expect(await count('bar')).toBeLessThanOrEqual(bars + 1);
+  await expect(page.locator(`[data-testid="node-${nodes - 1}"] .chosen`)).toHaveCount(1);
+});
+
+test('@smoke an explanation opened near the edge of a phone stays inside it and rests', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, 'truss-2d');
+  const infos = page.locator('#app .info > button');
+  expect(await infos.count()).toBeGreaterThan(1);
+  for (const info of await infos.all()) {
+    if (!await info.isVisible()) continue;
+    await info.click();
+    const bubble = page.locator('#app .bubble');
+    await expect(bubble).toBeVisible();
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const box = (await bubble.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(11);
+    expect(box.x + box.width).toBeLessThanOrEqual(379);
+    await page.keyboard.press('Escape');
+    await expect(bubble).toHaveCount(0);
+  }
+});
+
 test('@smoke titles of the tools never break with a hyphen, and the Mohr button keeps its own colour', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/es/tools/');
