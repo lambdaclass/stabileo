@@ -6,6 +6,8 @@ export const RELATED: Record<string, string[]> = {
   'continuous-beam': ['benchmarks/cross-1932', 'benchmarks/macneal-harder-1985'],
   'three-support-beam': ['benchmarks/cross-1932', 'benchmarks/macneal-harder-1985'],
   'arch': ['mechanics/heyman-1966', 'benchmarks/dadeppo-arch-1975', 'mechanics/biggins-2026'],
+  'rc-beam': ['case-studies/jakobsen-1994', 'benchmarks/mander-1988'],
+  'rc-column': ['benchmarks/mander-1988'],
   'portal-frame': ['benchmarks/lee-frame-1968', 'benchmarks/plastic-collapse'],
   'truss-2d': ['metamaterials/grossman-2026', 'form-finding/pastrana-2026', 'benchmarks/riks-crisfield'],
   'influence-line': ['benchmarks/macneal-harder-1985'],
