@@ -10,6 +10,7 @@ import loadColombia from './load-colombia/de';
 import loadPeru from './load-peru/de';
 import loadBangladesh from './load-bangladesh/de';
 import loadPakistan from './load-pakistan/de';
+import loadChile from './load-chile/de';
 import type { Translations } from '../types';
 
 const de: Translations = {
@@ -22,6 +23,7 @@ const de: Translations = {
   ...loadPeru,
   ...loadBangladesh,
   ...loadPakistan,
+  ...loadChile,
   ...reinforcementResults,
   ...modelDiagnostics,
   ...mesherLabels.de,

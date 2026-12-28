@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseNumericInput, numericOrUndefined, numericOrKeep } from '../numeric-input';
+import { parseNumericInput, numericOrUndefined, numericOrKeep, shownNumber } from '../numeric-input';
 
 describe('zero is a value, never an empty field', () => {
   /*
@@ -226,5 +226,23 @@ describe('an add-load form: a blank J end is uniform, a typed zero is a zero', (
     expect(lineLoadEnds('10', '5 kN')).toBeNull();
     expect(lineLoadEnds('abc', '')).toBeNull();
     expect(loadComponents(['10', '1.2.3'])).toBeNull();
+  });
+});
+
+describe('what a number field shows', () => {
+  it('keeps a decimal comma after the field is left, while it still says the value stored', () => {
+    expect(shownNumber('33,45', 33.45, false)).toBe('33,45');
+    expect(shownNumber('33,', 33, true)).toBe('33,');
+  });
+
+  it('gives way to a value set from elsewhere or read otherwise', () => {
+    expect(shownNumber('33,45', 53.16, false)).toBe('53.16');
+    expect(shownNumber('-33,45', 33.45, false)).toBe('33.45');
+    expect(shownNumber('', 12, false)).toBe('12');
+    expect(shownNumber(null, undefined, false)).toBe('');
+  });
+
+  it('leaves text that is not a number in sight, to be corrected', () => {
+    expect(shownNumber('12 kN', 12, false)).toBe('12 kN');
   });
 });
