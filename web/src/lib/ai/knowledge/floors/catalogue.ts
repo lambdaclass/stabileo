@@ -74,7 +74,7 @@ export function parseFloorSystems(raw: unknown): FloorSystem[] {
   });
 }
 
-export const FLOOR_SYSTEMS: readonly FloorSystem[] = parseFloorSystems(data);
+export const FLOOR_SYSTEMS: readonly FloorSystem[] = /* @__PURE__ */ parseFloorSystems(data);
 export const FLOORS_VERSION: number = data.version;
 export const paramsOf = (s: FloorSystem, code: KnowledgeCode): Readonly<Record<string, number>> => ({ ...s.params, ...s.byCode?.[code] });
 export const floorSystem = (id: string): FloorSystem | undefined => FLOOR_SYSTEMS.find((s) => s.id === id);
