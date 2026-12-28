@@ -569,6 +569,7 @@ const CHECKERS: Record<SteelSheetCode, SheetChecker> = {
   'en1993-1-1': engineChecker('en1993-1-1', EC3_SHEET),
   'nsr10-f2': appChecker('nsr10-f2', 'nsr10-f2'),
   'is800-2007': withColdFormed(engineChecker('is800-2007', IS800_SHEET), 'is800-2007'),
+  'nbr8800-2024': appChecker('nbr8800-2024', 'nbr8800-2024'),
   'nbr8800-2008': appChecker('nbr8800-2008', 'nbr8800-2008'),
   'e090-2006': appChecker('e090-2006', 'e090-2006'),
   'nch427-2016': appChecker('nch427-2016', 'nch427-2016'),

@@ -6,6 +6,7 @@ import s100Tr from './s100-tr';
 import is801Tr from './is801-tr';
 import ic103ivTr from './ic103iv-tr';
 import c302Tr from './c302-tr';
+import nbr88Tr from './nbr88-tr';
 import type { Translations } from '../../types';
 
 const steelTr: Translations = {
@@ -1873,6 +1874,7 @@ const steelTr: Translations = {
   ...is801Tr,
   ...ic103ivTr,
   ...c302Tr,
+  ...nbr88Tr,
   "generator.cat.shells": "Eğrisel kabuklar ve hazneler",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), çelik',
   'steelSheet.country.TR': 'Türkiye',

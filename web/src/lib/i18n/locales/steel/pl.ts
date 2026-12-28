@@ -4,6 +4,7 @@ import s100Pl from './s100-pl';
 import is801Pl from './is801-pl';
 import ic103ivPl from './ic103iv-pl';
 import c302Pl from './c302-pl';
+import nbr88Pl from './nbr88-pl';
 import type { Translations } from '../../types';
 
 const steelPl: Translations = {
@@ -1816,6 +1817,7 @@ const steelPl: Translations = {
   ...is801Pl,
   ...ic103ivPl,
   ...c302Pl,
+  ...nbr88Pl,
   "generator.cat.shells": "Powłoki zakrzywione i zbiorniki",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), stal',
   'steelSheet.country.TR': 'Turcja',

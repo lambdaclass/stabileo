@@ -6,6 +6,7 @@ import s100Fr from './s100-fr';
 import is801Fr from './is801-fr';
 import ic103ivFr from './ic103iv-fr';
 import c302Fr from './c302-fr';
+import nbr88Fr from './nbr88-fr';
 import type { Translations } from '../../types';
 
 const steelFr: Translations = {
@@ -1873,6 +1874,7 @@ const steelFr: Translations = {
   ...is801Fr,
   ...ic103ivFr,
   ...c302Fr,
+  ...nbr88Fr,
   "generator.cat.shells": "Coques courbes et réservoirs",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), acier',
   'steelSheet.country.TR': 'Turquie',

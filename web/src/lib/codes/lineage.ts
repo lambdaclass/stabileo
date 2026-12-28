@@ -229,7 +229,7 @@ export const LINEAGE_OF_ADAPTER: Readonly<Record<string, string>> = {
   'sni1726-basis': 'SNI1726', 'sni1726-seismic': 'SNI1726', 'sni1727-loads': 'SNI1727', 'sni1727-wind': 'SNI1727', 'sni-1727': 'SNI1727', 'sni2847-2019': 'SNI2847', 'sni1729-2020': 'SNI1729',
   'nbr8681-basis': 'NBR', 'nbr6120-loads': 'NBR', 'nbr6123-wind': 'NBR', 'nbr15421-seismic': 'NBR',
   'nsr10-c-2010': 'NSRC', 'ds60-2011': 'DS60', 'e060-2009': 'E060', 'ntc-concreto-2023': 'NTC',
-  'cirsoc301-2018': 'C301', 'nsr10-f2': 'NSRF', 'is800-2007': 'IS', 'nbr8800-2008': 'NBR', 'e090-2006': 'E090', 'nch427-2016': 'NCH427', 'ntc-acero-2023': 'NTC',
+  'cirsoc301-2018': 'C301', 'nsr10-f2': 'NSRF', 'is800-2007': 'IS', 'nbr8800-2024': 'NBR', 'nbr8800-2008': 'NBR', 'e090-2006': 'E090', 'nch427-2016': 'NCH427', 'ntc-acero-2023': 'NTC',
   'asce7-22': 'ASCE7', 'cirsoc-101-2025': 'C101', 'en-1990-1991': 'EN', 'en-1990-1991-uk': 'UKNA', 'ts498-1997': 'TS498', 'nec-15': 'NEC', 'nbr-6120': 'NBR', 'ntc-2023': 'NTC', 'is-875-2': 'IS', 'nsr-10': 'NSR', 'e-020': 'E030', 'bnbc-2020': 'BNBC', 'bcp-2021': 'BCP',
   'en-1992-1-1': 'EC2', 'bs-en-1992-1-1': 'BSEC2', 'ce-anejo-19': 'CE', 'ce2021-concrete': 'CE', 'ce2021-steel': 'CE', 'ntc-2018-concrete': 'NTCIT', 'ntc2018-concrete': 'NTCIT', 'ntc2018-steel': 'NTCIT',
 };

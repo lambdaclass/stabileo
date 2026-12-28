@@ -164,7 +164,7 @@ const messages: Translations = {
   "steelSheet.country.BR": "Brésil",
   "steelSheet.nbr8800.basis": "{clause} : la NBR 8800:2008 reprend ici la disposition de l'AISC 360-05 ; le développement est écrit avec l'AISC 360 ({aisc}) et son φ, et le rapport est lu avec γa1 = 1,10 et γa2 = 1,35 (× {factor}).",
   "steelSheet.nbr8800.held": "{clause} n'est pas évalué : la NBR 8800:2008 écrit cette vérification autrement que l'AISC 360-22 ({aisc}), et sa propre version n'est pas implémentée ici.",
-  "steelSheet.nbr8800.scope": "Le vérificateur de l'AISC 360-22 lu avec γa1 = 1,10 et γa2 = 1,35 de la NBR 8800:2008 (Tabela 3) : traction (5.2), compression avec le χ de 5.3.3, flexion (5.4.2, annexe G) avec la limite de 1,50·W·fy et l'axe faible du tableau G.1, cisaillement de l'âme de 5.4.3.1 et sollicitations combinées (5.5.1.2). Non évalués : éléments élancés comprimés (annexe F), âmes élancées (annexe H) et semelles non compactes. La NBR 8800:2008 est remplacée par l'édition 2024, pas encore implémentée.",
+  "steelSheet.nbr8800.scope": "Le vérificateur de l'AISC 360-22 lu avec γa1 = 1,10 et γa2 = 1,35 de la NBR 8800:2008 (Tabela 3) : traction (5.2), compression avec le χ de 5.3.3, flexion (5.4.2, annexe G) avec la limite de 1,50·W·fy et l'axe faible du tableau G.1, cisaillement de l'âme de 5.4.3.1 et sollicitations combinées (5.5.1.2). Non évalués : éléments élancés comprimés (annexe F), âmes élancées (annexe H) et semelles non compactes. La NBR 8800:2008 est remplacée par l'édition 2024.",
 };
 
 export default messages;

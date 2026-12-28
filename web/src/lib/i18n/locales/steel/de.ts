@@ -6,6 +6,7 @@ import s100De from './s100-de';
 import is801De from './is801-de';
 import ic103ivDe from './ic103iv-de';
 import c302De from './c302-de';
+import nbr88De from './nbr88-de';
 import type { Translations } from '../../types';
 
 const steelDe: Translations = {
@@ -1873,6 +1874,7 @@ const steelDe: Translations = {
   ...is801De,
   ...ic103ivDe,
   ...c302De,
+  ...nbr88De,
   "generator.cat.shells": "Gekrümmte Schalen und Behälter",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), Stahl',
   'steelSheet.country.TR': 'Türkei',

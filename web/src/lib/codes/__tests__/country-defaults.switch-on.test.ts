@@ -46,7 +46,7 @@ describe('a new project starts from the codes of its country', () => {
   });
 
   it('Brazil: ABNT NBR for the loads, no snow code in its family, NBR 6118 for concrete and NBR 8800 for steel', () => {
-    expect(ids('BR')).toMatchObject({ basis: 'nbr8681-basis', loads: 'nbr6120-loads', wind: 'nbr6123-wind', snow: null, seismic: 'nbr15421-seismic', thermal: null, concrete: 'nbr6118-2023', steel: 'nbr8800-2008' });
+    expect(ids('BR')).toMatchObject({ basis: 'nbr8681-basis', loads: 'nbr6120-loads', wind: 'nbr6123-wind', snow: null, seismic: 'nbr15421-seismic', thermal: null, concrete: 'nbr6118-2023', steel: 'nbr8800-2024' });
   });
 
   it('Mexico: the NTC of Mexico City for the loads, ACI 318 and AISC 360 for design', () => {

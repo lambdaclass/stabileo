@@ -4,6 +4,7 @@ import s100Ko from './s100-ko';
 import is801Ko from './is801-ko';
 import ic103ivKo from './ic103iv-ko';
 import c302Ko from './c302-ko';
+import nbr88Ko from './nbr88-ko';
 import type { Translations } from '../../types';
 
 const steelKo: Translations = {
@@ -1816,6 +1817,7 @@ const steelKo: Translations = {
   ...is801Ko,
   ...ic103ivKo,
   ...c302Ko,
+  ...nbr88Ko,
   "generator.cat.shells": "곡면 셸과 용기",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), 강구조',
   'steelSheet.country.TR': '튀르키예',

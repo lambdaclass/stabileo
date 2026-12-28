@@ -6,6 +6,7 @@ import s100It from './s100-it';
 import is801It from './is801-it';
 import ic103ivIt from './ic103iv-it';
 import c302It from './c302-it';
+import nbr88It from './nbr88-it';
 import type { Translations } from '../../types';
 
 const steelIt: Translations = {
@@ -1818,6 +1819,7 @@ const steelIt: Translations = {
   ...is801It,
   ...ic103ivIt,
   ...c302It,
+  ...nbr88It,
   "generator.cat.shells": "Gusci curvi e serbatoi",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), acciaio',
   'steelSheet.country.TR': 'Turchia',

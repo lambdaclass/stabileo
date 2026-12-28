@@ -14,6 +14,7 @@ import type { EngineSteelSpec, SteelSpec, SteelVerification } from '../codes/arg
 import type { EngineMessage } from '../../codes/message';
 import { nsrRows } from './nsr10-f2';
 import { nbr8800Rows } from './nbr8800';
+import { nbr8800NativeRows } from './nbr8800-rows';
 import { cirsoc302Rows, readsCirsoc302 } from './cirsoc302';
 import { e090Rows } from './e090';
 import { bnbcSteelRows } from './bnbc-steel';
@@ -118,6 +119,7 @@ export function steelCheckRows(v: SteelVerification, spec: SteelSpec = 'cirsoc30
   if (spec === 'sni1729-2020') return sni1729Rows(steelCheckRows(v, 'aisc360-22'));
   if (spec === 'bnbc2020-steel') return bnbcSteelRows(steelCheckRows(v, 'aisc360-22'), v);
   if (spec === 'ntc-acero-2023') return ntcAceroRows(memberRows(v, 'ntc-acero-2023'), v);
+  if (spec === 'nbr8800-2024') return nbr8800NativeRows(v);
   if (spec === 'e090-2006') return e090Rows(memberRows(v, 'e090-2006'));
   return readsCirsoc302(v) ? cirsoc302Rows(memberRows(v, spec)) : memberRows(v, spec);
 }

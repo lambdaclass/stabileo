@@ -25,9 +25,8 @@ export interface Factors {
 
 export function factorsOf(table: FactorTable, maxLoKNm2: number | undefined): Factors {
   if (table === 'nbr8800') {
-    const type = (maxLoKNm2 ?? 0) > TYPE_ONE_LIMIT_KNM2 ? 1 : 2;
     return {
-      table, type, gSup: type === 1 ? 1.35 : 1.4, gInf: 1, gExc: type === 1 ? 1.15 : 1.2, qExc: 1, q: (v) => (v === 'W' ? 1.4 : v === 'T' ? 1.2 : 1.5),
+      table, gSup: 1.35, gInf: 1, gExc: 1.15, qExc: 1, q: (v) => (v === 'W' ? 1.4 : v === 'T' ? 1.2 : 1.5),
       refs: [NBR_8800('Tabela 1', 'coeficientes de ponderação das ações'), NBR_8800('Tabela 2', 'fatores de combinação e de redução')],
     };
   }

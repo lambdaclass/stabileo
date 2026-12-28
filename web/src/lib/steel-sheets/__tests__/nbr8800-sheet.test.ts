@@ -30,7 +30,7 @@ function beam(name: string): number {
   return e;
 }
 
-const member = (code: 'nbr8800-2008' | 'aisc360-22', id: number) => buildSheet(code).pieces.flatMap((p) => p.members).find((x) => x.elementId === id)!;
+const member = (code: 'nbr8800-2024' | 'nbr8800-2008' | 'aisc360-22', id: number) => buildSheet(code).pieces.flatMap((p) => p.members).find((x) => x.elementId === id)!;
 const row = (rows: readonly CheckRow[], key: string, title?: string) => rows.find((r) => r.titleKey === `steelSheet.check.${key}` && (!title || r.title === title))!;
 const P = { Fy: 250, Fu: 400, E: 200000, A: 28.5e-4, Iz: 1943e-8, Iy: 142e-8, h: 0.2, b: 0.1, tw: 0.0056, tf: 0.0085, Zx: 220.6e-6, Sx: 194.3e-6, Zy: 44.6e-6, Sy: 28.5e-6, Lb: 2 } as never;
 
@@ -132,5 +132,26 @@ describe('the steel sheets under NBR 8800:2008', () => {
     const shear = row(br.rows, 'shear');
     expect(shear.ratio!).toBeCloseTo(shear.demand! / shear.capacity!, 6);
     expect(shear.clause).toBe('5.4.3');
+  });
+});
+
+describe('the steel sheets under NBR 8800:2024', () => {
+  beforeAll(async () => { await initSolver(); });
+  beforeEach(() => { uiStore.analysisMode = 'pro'; });
+  afterEach(() => { uiStore.analysisMode = '3d'; });
+
+  it.each(['IPE 200', 'UPN 200'])('%s across both axes: its own clauses, both shears, every number finite', (name) => {
+    const e = beam(name), m = member('nbr8800-2024', e), rows = m.rows.filter((r) => r.titleKey !== 'steelSheet.check.deflection');
+    expect(rows.every((r) => r.code === 'nbr-8800' && r.edition === '2024' && /^(5\.|D\.|E\.)/.test(r.clause!))).toBe(true);
+    const strong = row(rows, 'flexureStrong'), web = row(rows, 'shear'), flanges = row(rows, 'shear', 'Shear, weak axis');
+    for (const r of [strong, row(rows, 'flexureWeak'), web, flanges]) expect(r.ratio!).toBeCloseTo(r.demand! / r.capacity!, 6);
+    expect(row(rows, 'interaction').ratio!).toBeCloseTo(strong.ratio! + row(rows, 'flexureWeak').ratio!, 2);
+    expect(strong.derivationMessages!.some((x) => x.key === 'nbr88.m.flt')).toBe(true);
+    if (name === 'IPE 200') expect(web.capacity!).toBeCloseTo(0.6 * 200 * 5.6 * 250 / 1.1 / 1e3, 3);
+  });
+
+  it('a compact beam with no reduction agrees with AISC 360-22 over γa1', () => {
+    const e = beam('IPE 200'), us = member('aisc360-22', e), br = member('nbr8800-2024', e);
+    expect(row(br.rows, 'flexureStrong').capacity! * GAMMA_A1).toBeLessThanOrEqual(row(us.rows, 'flexureStrong').capacity! / 0.9 * (1 + 1e-6));
   });
 });

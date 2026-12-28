@@ -146,12 +146,12 @@ describe('NBR 8681, the combinations', () => {
     expect(labels({ present: present('L', 'W') }, plan('nbr6118', 'nbr_resRooms'))).toContain('1.4 D + 1.4 W + 0.7 L');
   });
 
-  it('NBR 8800 Tabela 1: permanent grouped at 1.40 up to 5 kN/m² and 1.35 above, wind 1.4, the rest 1.5', () => {
+  it('NBR 8800:2024 Tabela 1: permanent grouped at 1.35 whatever the live load, 1.15 with the earthquake, wind 1.4, the rest 1.5', () => {
     expect(labels({ present: present('L', 'W') }, plan('nbr8800'))).toEqual([
-      '1.4 D + 1.5 L + 0.84 W', '1.4 D + 1.4 W + 1.05 L', '1.0 D + 1.4 W + 1.05 L',
+      '1.35 D + 1.5 L + 0.84 W', '1.35 D + 1.4 W + 1.05 L', '1.0 D + 1.4 W + 1.05 L',
     ]);
     expect(labels({ present: present('L', 'W'), maxLoKNm2: 7.5 }, plan('nbr8800'))[0]).toBe('1.35 D + 1.5 L + 0.84 W');
-    expect(labels({ present: present('L', 'E') }, plan('nbr8800'))).toContain('1.2 D + 1.0 E + 0.7 L');
+    expect(labels({ present: present('L', 'E') }, plan('nbr8800'))).toContain('1.15 D + 1.0 E + 0.7 L');
     expect(labels({ present: present('L', 'E'), maxLoKNm2: 7.5 }, plan('nbr8800'))).toContain('1.15 D + 1.0 E + 0.7 L');
   });
 

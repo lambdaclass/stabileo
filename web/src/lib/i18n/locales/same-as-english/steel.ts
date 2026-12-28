@@ -204,6 +204,9 @@ const STEEL_SAME: Record<SteelLang, readonly string[]> = {
   ],
 };
 
+/** The lines of the NBR 8800 working that are symbols and numbers alone. */
+const SYMBOLS = ['nbr88.eq', 'nbr88.demand', 'nbr88.notEvaluated', 'nbr88.m.cb', 'nbr88.v.plate'];
+
 export function withSteelSame(list: readonly string[], lang: SteelLang): string[] {
-  return withA360Same([...list, ...STEEL_SAME[lang]], lang);
+  return withA360Same([...list, ...SYMBOLS, ...STEEL_SAME[lang]], lang);
 }
