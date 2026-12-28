@@ -60,7 +60,7 @@
   import { hasStructure, snapshotErrors } from '../lib/ai/flow/snapshot-checks';
   import { scopeAnswerPrompt, type Scope } from '../lib/ai/capabilities/choose-scope';
   import { designFingerprint } from '../lib/store/design-fingerprint';
-  import { concreteRules, steelBasis } from '../lib/ai/knowledge/project-basis';
+  import { steelBasis } from '../lib/ai/knowledge/project-basis';
   import CompareCard from './ai/CompareCard.svelte';
   import { selectionContext } from '../lib/ai/selection-context';
   import { runComparison, lightestSound, takeOption } from '../lib/review/compare-run';
@@ -98,9 +98,7 @@
   import type { KnowledgeBrief, KnowledgeChoice, Objective } from '../lib/ai/knowledge/brief';
   import { applySystemSpec } from '../lib/ai/knowledge/system-apply';
   import type { SystemSpec } from '../lib/ai/knowledge/system-spec';
-  import { te } from '../lib/i18n/engine-text';
-  import { floorOptions } from '../lib/ai/knowledge/floors/options';
-  import type { FloorBrief } from '../lib/ai/knowledge/floors/brief';
+  import { floorTaken, floorTurn } from '../lib/ai/knowledge/floors/turn';
   import FloorCard from './ai/FloorCard.svelte';
 
   /**
@@ -629,12 +627,9 @@
       drawing = { effect, ...(intent ? { intent } : {}), ...(from ? { from } : {}) };
 
       if (__PUBLIC_FEATURES__.aiFloors && resp.floors) {
-        const brief = $state.snapshot(resp.floors) as FloorBrief, rules = concreteRules();
-        chat.messages.push({
-          role: 'ai', text: resp.message || t('floors.intro'), request, turn: chat.history.length - 1,
-          floors: { brief, code: rules.code, objective: brief.objective, taken: null }, ...answer,
-        });
-        if (rules.note) chat.messages.push({ role: 'system', tone: 'info', text: te(rules.note) });
+        const { floors, note } = floorTurn(resp.floors);
+        chat.messages.push({ role: 'ai', text: resp.message || t('floors.intro'), request, turn: chat.history.length - 1, floors, ...answer });
+        if (note) chat.messages.push({ role: 'system', tone: 'info', text: note });
         scrollChatToBottom();
         return;
       }
@@ -982,13 +977,12 @@
   function takeFloor(index: number, id: string) {
     const msg = chat.messages[index], f = msg?.floors;
     if (!msg || !f || f.taken || now.modelBusy || chat.buildLoading || chat.pendingDraft) return;
-    const option = floorOptions($state.snapshot(f.brief) as FloorBrief, f.code).options.find((o) => o.id === id);
-    if (!option) return;
+    const got = floorTaken($state.snapshot(f), id);
+    if (!got) return;
     f.taken = id;
-    noteDraft(msg, `The person took ${id}: slab ${option.slabM} m${option.beams ? `, beams ${option.beams.x.b} x ${option.beams.x.h} m along X and ${option.beams.y.b} x ${option.beams.y.h} m along Y` : ', no beams'}. The app drafted it at starting sizes, not verified`);
+    noteDraft(msg, got.note);
     keepBefore();
-    const summary = planBuildingSummary(option.spec);
-    showBuildingDraft({ snapshot: null, building: option.spec, message: summary, changeSummary: summary, rawAiResponse: '' } as unknown as BuildModelResponse, msg.request ?? '', null);
+    showBuildingDraft({ snapshot: null, building: got.spec, message: got.summary, changeSummary: got.summary, rawAiResponse: '' } as unknown as BuildModelResponse, msg.request ?? '', null);
   }
 
   async function chooseKnowledge(index: number, c: KnowledgeChoice) {

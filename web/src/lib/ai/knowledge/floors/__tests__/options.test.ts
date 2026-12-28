@@ -3,6 +3,8 @@ import fc from 'fast-check';
 import { parseFloorBrief, FLOOR_OBJECTIVES, type FloorBrief } from '../brief';
 import { floorOptions, rankFloors, type FloorOption } from '../options';
 import { punchingRatio } from '../sizes';
+import { floorTaken, floorTurn } from '../turn';
+import { concreteRules } from '../../project-basis';
 import { FLOOR_SYSTEMS, paramsOf } from '../catalogue';
 
 const CODE = 'cirsoc-201-2025' as const;
@@ -129,6 +131,16 @@ describe('the floors of a regular building', () => {
     }
     expect(rankFloors(options, 'depth')[0]!.system.id).toBe('floor.flat.plate');
     expect(rankFloors(options, 'concrete')[0]!.system.id).not.toBe('floor.flat.plate');
+  });
+
+  it('takes the one the person chose as it was told, under the code it was told under', () => {
+    const { floors, note } = floorTurn(brief()), o = floorOptions(floors.brief, floors.code).options[0]!, got = floorTaken(floors, o.id)!;
+    expect(floors).toMatchObject({ objective: 'concrete', taken: null });
+    expect(note === null).toBe(concreteRules().note === null);
+    expect(got.spec).toEqual(o.spec);
+    expect(got.note).toContain(`${o.id}: slab ${o.slabM} m`);
+    expect(got.note).toContain('not verified');
+    expect(floorTaken(floors, 'floor.double.tee')).toBeNull();
   });
 
   it('reads the brief: what is missing is said, what is wrong is refused', () => {
