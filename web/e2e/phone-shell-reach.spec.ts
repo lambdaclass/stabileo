@@ -48,6 +48,16 @@ test.describe('@smoke the phone shell in reach', () => {
     await drag(page, -84, 600);
     await page.waitForTimeout(400);
     expect(Math.abs((await height()) - 55)).toBeLessThanOrEqual(2);
+    const held = await height(), at = await box(page, 'sheet-grab'), x = at.x + at.width / 2, y = at.y + at.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y - 20);
+    await page.evaluate(() => { for (const type of ['pointermove', 'pointerup', 'pointercancel']) window.dispatchEvent(new PointerEvent(type, { pointerId: 99, clientX: 40, clientY: 830 })); });
+    expect(Math.abs((await height()) - held), 'another finger on the screen neither moves nor ends the drag').toBeLessThanOrEqual(4);
+    await page.mouse.move(x, y - 60);
+    await expect.poll(async () => (await height()) - held, 'the first one goes on').toBeGreaterThan(5);
+    await page.waitForTimeout(150);
+    await page.mouse.up();
     await drag(page, -90, 60);
     await expect.poll(height).toBe(86);
     await grab.click();

@@ -144,6 +144,7 @@
   }
 
   function start(e: PointerEvent) {
+    if (e.button !== 0) return;
     // A second finger replaces the first gesture rather than racing it.
     releaseDrag?.();
     dragging = true;
@@ -155,6 +156,7 @@
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
 
     const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
       moved ||= Math.abs(ev.clientY - startY) > 6;
       if (!moved) return;
       raw = startVh + (startY - ev.clientY) / unit;
@@ -171,9 +173,10 @@
       releaseDrag = null;
     };
 
-    const cancel = () => { detach(); settle(Math.min(MAX, Math.max(MIN, vh))); };
+    const cancel = (ev: PointerEvent) => { if (ev.pointerId !== e.pointerId) return; detach(); settle(Math.min(MAX, Math.max(MIN, vh))); };
 
     const up = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
       detach();
       if (!moved) { settle(tapped(vh, initial)); return; }
       samples.push({ t: ev.timeStamp, vh: raw });
