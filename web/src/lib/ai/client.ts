@@ -449,6 +449,8 @@ export async function buildModel(
     );
   }
   if (opts.images?.length || messages?.some((m) => m.images?.length)) throw new Error(t('ai.attach.backendNoImages'));
+  // The earlier service takes no mode: it cannot be held to changing the model only, so Modify does not go through it.
+  if (opts.intent === 'modify') throw new Error(t('ai.err.modifyNeedsKey'));
   const body: Record<string, unknown> = {
     description,
     locale: locale ?? 'en',
@@ -460,6 +462,7 @@ export async function buildModel(
   if (solverDiagnostics && solverDiagnostics.length > 0) body.solverDiagnostics = solverDiagnostics;
 
   const raw: any = await post('/api/ai/build-model', body, signal);
+  if (opts.intent === 'ask') return { snapshot: null, message: raw.snapshot ? t('ai.ask.nothingChanged') : raw.message ?? raw.interpretation ?? '', rawAiResponse: raw.rawAiResponse, meta: raw.meta, effect: 'none' };
   // Normalize: old backend returns { snapshot, interpretation }, new returns { snapshot, message }
   return {
     snapshot: raw.snapshot ?? null,

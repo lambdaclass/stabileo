@@ -12677,6 +12677,7 @@ const it: Translations = {
   'ai.err.planarInSpace': "L’assistente ha proposto un modello 2D per uno 3D; chiedi di nuovo, oppure descrivilo con tutte e tre le dimensioni.",
   'ai.err.spaceInPlane': "L’assistente ha proposto un modello 3D per uno 2D; chiedi di nuovo un modello nel piano.",
   'ai.err.planeNotXY': "Questo progetto 2D è disegnato nel piano {plane}, e l’assistente non può ancora modificarlo lì. Può rispondere su di esso, oppure costruire un nuovo modello al suo posto.",
+  'ai.err.modifyNeedsKey': "Modificare non è disponibile su questa connessione. Aggiungi la tua chiave IA o usa Stabileo AI.",
   'ai.key.done': "Fatto",
   'ai.key.savedAs': "Chiave {provider} salvata (termina con {last})",
   'ai.key.privacy': "La chiave è memorizzata solo in questo browser. Viene inviata solo a {host}, mai ai server di Stabileo, e l’uso è addebitato al tuo account {provider}.",

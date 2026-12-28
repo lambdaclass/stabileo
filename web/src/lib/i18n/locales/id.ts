@@ -12121,6 +12121,7 @@ const id: Translations = {
   'ai.err.planarInSpace': "Asisten mengusulkan model 2D untuk model 3D; tanyakan lagi, atau deskripsikan dengan ketiga dimensinya.",
   'ai.err.spaceInPlane': "Asisten mengusulkan model 3D untuk model 2D; tanyakan lagi untuk model dalam bidang.",
   'ai.err.planeNotXY': "Proyek 2D ini digambar pada bidang {plane}, dan asisten belum dapat mengubahnya di sana. Asisten dapat menjawab pertanyaan tentangnya, atau membangun model baru sebagai gantinya.",
+  'ai.err.modifyNeedsKey': "Ubah tidak tersedia pada koneksi ini. Tambahkan kunci AI Anda sendiri atau gunakan Stabileo AI.",
   'ai.key.done': "Selesai",
   'ai.key.savedAs': "Kunci {provider} tersimpan (berakhiran {last})",
   'ai.key.privacy': "Kunci hanya disimpan di peramban ini. Kunci hanya dikirim ke {host}, tidak pernah ke server Stabileo, dan penggunaan ditagihkan ke akun {provider} Anda.",

@@ -12018,6 +12018,7 @@ const pl: Translations = {
   'ai.err.planarInSpace': "Asystent zaproponował model 2D zamiast 3D; zapytaj ponownie lub opisz go we wszystkich trzech wymiarach.",
   'ai.err.spaceInPlane': "Asystent zaproponował model 3D zamiast 2D; poproś ponownie o model płaski.",
   'ai.err.planeNotXY': "Ten projekt 2D jest narysowany w płaszczyźnie {plane}, a asystent nie potrafi go tam jeszcze zmieniać. Może odpowiadać na pytania o niego albo zbudować w jego miejscu nowy model.",
+  'ai.err.modifyNeedsKey': "Tryb zmiany nie jest dostępny w tym połączeniu. Dodaj własny klucz AI albo użyj Stabileo AI.",
   'ai.key.done': "Gotowe",
   'ai.key.savedAs': "Zapisano klucz {provider} (kończy się na {last})",
   'ai.key.privacy': "Klucz jest przechowywany tylko w tej przeglądarce. Jest wysyłany wyłącznie do {host}, nigdy do serwerów Stabileo, a użycie jest rozliczane na Twoim koncie {provider}.",

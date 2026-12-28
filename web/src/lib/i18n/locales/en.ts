@@ -13131,6 +13131,7 @@ const en: Record<string, string> = {
   'ai.err.planarInSpace': "The assistant proposed a 2D model for a 3D one; ask again, or describe it with all three dimensions.",
   'ai.err.spaceInPlane': "The assistant proposed a 3D model for a 2D one; ask again for a model in the plane.",
   'ai.err.planeNotXY': "This 2D project is drawn in the {plane} plane, and the assistant cannot change it there yet. It can answer about it, or build a new model in its place.",
+  'ai.err.modifyNeedsKey': "Modify is not available on this connection. Add your own AI key or use Stabileo AI.",
   'ai.key.done': "Done",
   'ai.key.savedAs': "{provider} key saved (ends in {last})",
   'ai.key.privacy': "The key is stored only in this browser. It is sent only to {host}, never to Stabileo servers, and usage is billed to your {provider} account.",

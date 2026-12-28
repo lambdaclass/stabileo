@@ -12019,6 +12019,7 @@ const vi: Translations = {
   'ai.err.planarInSpace': "Trợ lý đã đề xuất mô hình 2D cho một mô hình 3D; hãy hỏi lại, hoặc mô tả đủ cả ba chiều.",
   'ai.err.spaceInPlane': "Trợ lý đã đề xuất mô hình 3D cho một mô hình 2D; hãy hỏi lại để có mô hình trong mặt phẳng.",
   'ai.err.planeNotXY': "Dự án 2D này được vẽ trong mặt phẳng {plane}, và trợ lý chưa thể sửa nó ở đó. Trợ lý có thể trả lời về nó, hoặc dựng một mô hình mới thay cho nó.",
+  'ai.err.modifyNeedsKey': "Chế độ Sửa không dùng được trên kết nối này. Hãy thêm khóa AI của riêng bạn hoặc dùng Stabileo AI.",
   'ai.key.done': "Xong",
   'ai.key.savedAs': "Đã lưu khóa {provider} (kết thúc bằng {last})",
   'ai.key.privacy': "Khóa chỉ được lưu trong trình duyệt này. Nó chỉ được gửi tới {host}, không bao giờ gửi tới máy chủ của Stabileo, và chi phí sử dụng tính vào tài khoản {provider} của bạn.",
