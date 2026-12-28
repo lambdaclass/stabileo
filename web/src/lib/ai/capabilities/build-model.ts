@@ -39,7 +39,6 @@ import { parsePlanBuildingSpec, planBuildingSummary, type PlanBuildingSpec } fro
 import { CREATE_BRIDGE_TOOL, bridgeSummary, parseBridge } from './bridge-tool';
 import type { BridgeSpec } from '../../bridge/spec';
 import { KNOWLEDGE_BRIEF_TOOL, parseBrief, type KnowledgeBrief } from '../knowledge/brief';
-import { parseFloorBrief, type FloorBrief } from '../knowledge/floors/brief';
 import { CREATE_SYSTEM_TOOL } from '../knowledge/system-tool';
 import { parseSystemSpec, type SystemSpec } from '../knowledge/system-spec';
 import { systemSpecSummary } from '../knowledge/system-summary';
@@ -47,6 +46,7 @@ import { predimensionBuilding } from '../knowledge/building-sizes';
 import { predimensionPlanBuilding } from '../knowledge/plan-sizes';
 import { concreteRules } from '../knowledge/project-basis';
 import { projectAids, type ProjectAids } from '../project-aids';
+import { parseFloorBrief, type FloorBrief } from '../knowledge/floors/brief';
 
 export type ToolOutcome =
   | { kind: 'snapshot'; snapshot: Record<string, unknown>; message: string; changeSummary?: string }

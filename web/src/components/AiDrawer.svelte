@@ -93,15 +93,15 @@
   import KnowledgeCard from './ai/KnowledgeCard.svelte';
   import { hypothesisKeys, optionToUse } from '../lib/ai/knowledge/option-facts';
   import { withRanking } from '../lib/ai/conversation';
-  import { te } from '../lib/i18n/engine-text';
   import { unmodelledLines } from '../lib/ai/knowledge/card-text';
-  import { floorOptions } from '../lib/ai/knowledge/floors/options';
-  import type { FloorBrief } from '../lib/ai/knowledge/floors/brief';
-  import FloorCard from './ai/FloorCard.svelte';
   import { asCompareSpec, estimateSeconds, knowledgeFor, optimizeAlternatives, plainAlternative, rankResults, rankRows, rankedDigest, type Alternative, type Knowledge } from '../lib/ai/knowledge/alternatives';
   import type { KnowledgeBrief, KnowledgeChoice, Objective } from '../lib/ai/knowledge/brief';
   import { applySystemSpec } from '../lib/ai/knowledge/system-apply';
   import type { SystemSpec } from '../lib/ai/knowledge/system-spec';
+  import { te } from '../lib/i18n/engine-text';
+  import { floorOptions } from '../lib/ai/knowledge/floors/options';
+  import type { FloorBrief } from '../lib/ai/knowledge/floors/brief';
+  import FloorCard from './ai/FloorCard.svelte';
 
   /**
    * `docked` — the body without its own chrome, for rendering inside a panel.
