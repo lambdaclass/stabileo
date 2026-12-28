@@ -156,6 +156,17 @@ describe('strength', () => {
     }
   });
 
+  it('CIRSOC takes the welded square tubes at the factors of CIRSOC 302, 0.85 in tension and 0.80 in compression', () => {
+    const steel = STEEL.cirsoc301.square;
+    for (const s of sections.cirsoc301.square) for (const slenderness of [30, 90, 160]) {
+      const L = slenderness * s.r, n = 0.4 * s.a * steel.fy * 1000, lambda = slenderness / Math.PI * Math.sqrt(steel.fy / steel.e);
+      const chi = lambda <= 1.5 ? 0.658 ** (lambda * lambda) : 0.877 / (lambda * lambda);
+      const [pull, push] = checkAxial(engine, 'cirsoc301', [{ section: s, steel, length: L, n }, { section: s, steel, length: L, n: -n }]);
+      near(pull.ratio, 0.4 / 0.85, 1e-9);
+      near(push.ratio, 0.4 / (0.8 * chi), 2e-3);
+    }
+  });
+
   it('leaves out of the stock the walls the check would have to reduce', () => {
     const thin: Section = { ...sections.ec3.round[5], h: 0.3, t: 0.002 };
     for (const code of CODES) expect(wallHolds(code, thin, { ...STEEL[code].round, fy: 700 })).toBe(false);

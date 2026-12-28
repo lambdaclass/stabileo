@@ -5,8 +5,10 @@ export type AxialMember = { section: Section; steel: Steel; length: number; n: n
 export type AxialResult = { ratio: number; mode: 'tension' | 'compression' | 'none' };
 
 const KN = 1000, MPA = 1e6;
-/** Resistance factor in compression, §E.1: the one figure in which these two codes differ for a tube whose wall holds. */
-const PHI_C = { aisc360: 0.9, cirsoc301: 0.85 };
+/** Resistance factors in tension and compression. CIRSOC 301 A.1 sends welded square tubes to CIRSOC 302, which lowers both. */
+const PHI = 0.9;
+export const resistance = (code: Exclude<CodeId, 'ec3'>, form: Section['form']): Record<'tension' | 'compression', number> =>
+  code === 'aisc360' ? { tension: PHI, compression: PHI } : form === 'square' ? { tension: 0.85, compression: 0.8 } : { tension: PHI, compression: 0.85 };
 
 const plastic = (s: Section) => s.form === 'round'
   ? (s.h ** 3 - (s.h - 2 * s.t) ** 3) / 6
@@ -49,7 +51,7 @@ export function ec3Member(id: number, { section: s, steel, length }: AxialMember
  */
 export function wallHolds(code: CodeId, s: Section, steel: Steel): boolean {
   if (code === 'ec3') return ec3SectionClass(s, steel.fy) <= 3;
-  return s.form === 'round' ? s.h / s.t <= 0.11 * steel.e / steel.fy : wallSlenderness(s) <= 1.4 * Math.sqrt(steel.e / steel.fy);
+  return s.form === 'round' ? s.h / s.t <= 0.11 * steel.e / steel.fy : wallSlenderness(s) <= (code === 'cirsoc301' ? 1.3 : 1.4) * Math.sqrt(steel.e / steel.fy);
 }
 
 /** Axial strength of welded tubes with both ends held, K = 1, by the engine's member checks; `n` in kN, tension positive. */
@@ -65,7 +67,7 @@ export function checkAxial(engine: Pick<Engine, 'checkSteelMembers' | 'checkEc3M
     if (!r) throw new Error(`no check for bar ${k + 1}`);
     if (m.n === 0) return { ratio: 0, mode: 'none' };
     const mode = m.n > 0 ? 'tension' : 'compression';
-    const ratio = mode === 'tension' ? r.tensionRatio : r.compressionRatio * (code === 'cirsoc301' ? PHI_C.aisc360 / PHI_C.cirsoc301 : 1);
+    const ratio = (mode === 'tension' ? r.tensionRatio : r.compressionRatio) * (code === 'ec3' ? 1 : PHI / resistance(code, m.section.form)[mode]);
     if (!Number.isFinite(ratio) || ratio <= 0) throw new Error(`bar ${k + 1} was not checked`);
     return { ratio, mode };
   });
