@@ -4,6 +4,9 @@ const STRESS = /stress/i;
 const SHEAR = /shear/i;
 const BARS = /reinforc|rebar|\bbars?\b|\bsteel\b|stirrup/i;
 
+/** A cap over piles, never a bridge pier's or a column's. */
+const PILE_CAP = /^(?!cap (?:bars|of|depth|width))(?!.*(?:column cap|column bars|column: the cap|girders, caps)).*\bcaps?\b/is;
+
 const reinforcement: TermRule = { from: ['armadura', 'armaduras'], to: ['refuerzo', 'refuerzos'], when: BARS, becomes: 'm' };
 const stress: TermRule[] = [
   { from: ['tensión de corte', 'tensiones de corte'], to: ['esfuerzo cortante', 'esfuerzos cortantes'], when: STRESS, becomes: 'm' },
@@ -44,6 +47,8 @@ export const VARIANT_TERMS: Record<string, readonly TermRule[]> = {
   'es-ES': [
     { from: ['columna', 'columnas'], to: ['pilar', 'pilares'], when: /(?<!table )columns?/i, becomes: 'm' },
     ...shear, bolt('tornillo', 'tornillos'), wall,
+    { from: ['cabezal de pilotes', 'cabezales de pilotes'], to: ['encepado', 'encepados'], when: PILE_CAP },
+    { from: ['cabezal', 'cabezales'], to: ['encepado', 'encepados'], when: PILE_CAP },
   ],
 };
 

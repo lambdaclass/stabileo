@@ -42,6 +42,9 @@ describe('the terms of each country\'s codes', () => {
     expect(overlays['es-MX']['memo.qty.bolts']).toBe('Tornillos');
     expect(overlays['es-CL']['memo.qty.bolts']).toBe('Pernos');
     expect(overlays['es-ES']['memo.kind.column']).toBe('Pilar');
+    expect(overlays['es-ES']['fdn.kind.pileCap']).toBe('Encepado');
+    expect(overlays['es-ES']['footing.general.noPiles']).toContain('El encepado {footing}');
+    expect(Object.entries(overlays['es-ES']).filter(([k, v]) => k.startsWith('bridge.') && /encepado/i.test(v as string))).toEqual([]);
   });
 
   it('never leave an article or an adjacent adjective in the old gender', () => {
