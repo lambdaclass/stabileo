@@ -654,7 +654,8 @@
     justify-content: center;
     gap: 2px;
     align-self: center;
-    width: 120px;
+    width: max-content;
+    min-width: 120px;
     height: calc(var(--pr-body-h) - 12px);
     margin: 0 0 0 6px;
   }
@@ -744,10 +745,11 @@
   :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='5'], [data-fit='6']) .pr-cmd-label { display: none; }
   .pr-menus-each { display: contents; }
   .pr-menus-one { display: none; }
+  :is(.pr-groups, .pr-copy)[data-fit='6'] { padding-left: 0; padding-right: 0; }
   :is(.pr-groups, .pr-copy)[data-fit='6'] .pr-menus-each { display: none; }
   :is(.pr-groups, .pr-copy)[data-fit='6'] .pr-menus-one { display: contents; }
   /* And for the stages, only when some stage cannot fit beside them at this width. */
-  .pro-ribbon[data-left='1'] .pr-stages { width: 38px; }
+  .pro-ribbon[data-left='1'] .pr-stages { width: 38px; min-width: 0; }
   .pro-ribbon[data-left='1'] .pr-stage { justify-content: center; padding: 0; }
   .pro-ribbon[data-left='1'] .pr-stage-label, .pro-ribbon[data-left='1'] .pr-badge { display: none; }
 
@@ -810,7 +812,7 @@
 
   /* ── Folded: one slim row, the stages side by side ─────────────────── */
   .pro-ribbon.folded { min-height: 0; }
-  .folded .pr-stages { flex-direction: row; width: auto; height: 26px; margin: 4px 8px 4px 6px; }
+  .folded .pr-stages { flex-direction: row; width: auto; min-width: 0; height: 26px; margin: 4px 8px 4px 6px; }
   .folded .pr-stage { padding: 0 10px; border-radius: var(--st-radius); }
   .folded .pr-stage.active { background: color-mix(in srgb, var(--st-accent) 12%, transparent); box-shadow: inset 0 -2px 0 var(--st-accent); }
   .folded .pr-persist { flex-direction: row; align-items: center; padding: 0 0.4rem; }
@@ -930,7 +932,7 @@
   @media (max-width: 1240px) {
     .pr-persist .pr-cmd-label { display: none; }
     .pr-persist .pr-cmd { min-width: 34px; }
-    .pr-stages { width: 104px; }
+    .pr-stages { min-width: 104px; }
     .pr-stages:has(> :nth-child(3)) .pr-stage { font-size: 0.62rem; gap: 5px; }
   }
 
