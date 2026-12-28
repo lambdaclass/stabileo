@@ -1,3 +1,4 @@
+import type { Fmt } from './format';
 import { groupsLabel, meshLabel, stirrupsLabel } from './bars';
 import type { LineAdopted } from './beam-line';
 import { columnLabel, tieLabel } from './column-row';
@@ -9,7 +10,7 @@ import { barsKey, type UnifyType } from './unify';
 const extras = (list: readonly BarGroup[]): string => list.flatMap((g, i) => (g.count ? [`${i + 1}: ${groupsLabel([g])}`] : [])).join(' · ');
 
 /** An arrangement in parts, each named by an i18n key or its symbol; one with nothing in it is left out. */
-export function typeParts(x: Pick<UnifyType, 'family' | 'adopted'>, fmt: (v: number, d: number) => string): Array<{ label: string; text: string }> {
+export function typeParts(x: Pick<UnifyType, 'family' | 'adopted'>, fmt: Fmt): Array<{ label: string; text: string }> {
   const parts = (() => {
     switch (x.family) {
       case 'column': {
