@@ -865,7 +865,7 @@
     // Only this solve's results: one superseded by a changed model answers so, and the results on screen are not this draft's.
     const results = solved?.ok ? (is3D ? resultsStore.results3D : resultsStore.results) : null;
     const solvedError = solved && !solved.ok ? solved.error : uiStore.liveCalcError;
-    const outcome = appliedOutcome({ solvedError: solvedError ?? null, results: !!results, solver: (results as any)?.solverDiagnostics ?? [], findings: drafted?.building || drafted?.generated ? draftFindings(!!drafted.building) : [] });
+    const outcome = appliedOutcome({ solvedError: solvedError ?? null, results: !!results, solver: (results as any)?.solverDiagnostics ?? [], findings: drafted?.building || drafted?.generated ? draftFindings(!!drafted.building) : [], awaitsPerson: !is3D && uiStore.analysisPlane2D === undefined && solvedError === t('svc.savedPlaneRequired') });
     chat.lastSolverDiagnostics = outcome.diagnostics;
     chat.solverOn = modelKey(chat);
     if (results && uiStore.isMobile) solveProgress.dismiss();

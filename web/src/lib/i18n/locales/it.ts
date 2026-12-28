@@ -16971,6 +16971,7 @@ const it: Translations = {
   "svc.engine.inputParseError": "Errore di lettura dei dati: {detail}",
   "svc.engine.inputLocation": "(riga {line}, colonna {column})",
   "svc.savedPlaneRequired": "Scegli il piano di disegno prima di analizzare questo progetto salvato.",
+  "svc.planarNodalOffPlane": "Analisi rifiutata. Il carico nodale {id} al nodo {node} agisce fuori dal piano {plane} ({parts}) e un’analisi 2D in quel piano lo escluderebbe. Scegli il piano XY se il modello è stato disegnato lì, oppure inserisci quel carico dall’area di lavoro 3D.",
   "svc.engine.invalidInputField": "Il campo {path} è mancante o contiene un valore non supportato.",
   "loadPlan.blocked.seismicMassLocation": "La posizione della massa di piano non può essere stabilita da tutti i carichi gravitazionali. I casi sismici automatici e le relative combinazioni non sono disponibili.",
   "pro.stats.plates": "piastre",

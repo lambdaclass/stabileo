@@ -9734,6 +9734,7 @@ const pt: Translations = {
   "svc.engine.inputParseError": "Erro de leitura dos dados: {detail}",
   "svc.engine.inputLocation": "(linha {line}, coluna {column})",
   "svc.savedPlaneRequired": "Escolha o plano de desenho antes de analisar este projeto salvo.",
+  "svc.planarNodalOffPlane": "Análise recusada. A carga nodal {id} no nó {node} atua fora do plano {plane} ({parts}) e uma análise 2D nesse plano a deixaria de fora. Escolha o plano XY se o modelo foi desenhado nele, ou insira essa carga pelo espaço de trabalho 3D.",
   "svc.engine.invalidInputField": "O campo {path} está ausente ou contém um valor não aceito.",
   "svc.engine.nonFiniteNumber": "Insira um número finito em {path} (valor recebido: {value}).",
   'svc.engine.zeroDiagonal': "Todas as entradas da diagonal são zero: matriz singular",

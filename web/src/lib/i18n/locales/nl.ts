@@ -16720,6 +16720,7 @@ const nl: Translations = {
   "svc.engine.inputParseError": "Fout bij het lezen: {detail}",
   "svc.engine.inputLocation": "(regel {line}, kolom {column})",
   "svc.savedPlaneRequired": "Kies een tekenvlak voordat je dit opgeslagen project analyseert.",
+  "svc.planarNodalOffPlane": "Berekening geweigerd. Knooplast {id} op knoop {node} werkt buiten het {plane}-vlak ({parts}), zodat een 2D-berekening in dat vlak de last zou weglaten. Kies het XY-vlak als het model daarin is getekend, of voer die last in vanuit de 3D-werkruimte.",
   "viewport.planDefineLevels": "Niveaus definiëren",
   "viewport.planDefineLevelsHint": "Opent Niveaus en stramien om de bouwlaaghoogten in te voeren. Met niveaus kies je hier de plattegrond.",
   "viewport.planCutField": "Snede",

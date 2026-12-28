@@ -5119,6 +5119,7 @@ const zh: Translations = {
   "svc.engine.inputParseError": "输入解析错误：{detail}",
   "svc.engine.inputLocation": "（第 {line} 行，第 {column} 列）",
   "svc.savedPlaneRequired": "分析此已保存的项目之前，请选择绘图平面。",
+  "svc.planarNodalOffPlane": "分析已拒绝。节点 {node} 上的节点荷载 {id} 作用在 {plane} 平面之外（{parts}），在该平面内进行二维分析会将其忽略。如果模型是在 XY 平面内绘制的，请选择 XY 平面；否则请在三维工作区中输入该荷载。",
   "svc.engine.invalidInputField": "字段 {path} 缺失或包含不受支持的值。",
   "svc.engine.nonFiniteNumber": "请为 {path} 输入有限数值（收到的值为 {value}）。",
   "svc.engine.unresolvedMovingAxle": "无法确定移动荷载路径节点处的车轴位置。",

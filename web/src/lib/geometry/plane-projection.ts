@@ -59,6 +59,22 @@ export function remapNodalLoad2D(plane: DrawPlane, fx3d: number, fy3d: number, f
   }
 }
 
+export type PlanarNodalPart = 'fx' | 'fz' | 'my';
+
+/**
+ * The parts of a planar nodal load that a 2D solve off XY once misread.
+ *
+ * The load is told in the drawing plane: across it, up it and about its normal. It used to be
+ * read as global X, global Y and about global Z instead. In XZ that lost its vertical force and
+ * its moment; in YZ it lost its horizontal force and its moment, and put its vertical force
+ * across. Results solved that way are the ones a project is told about.
+ */
+export function planarNodalPartsOnceMisread(plane: DrawPlane, load: { fx?: number; fz?: number; my?: number }): PlanarNodalPart[] {
+  if (plane === 'xy') return [];
+  const parts: readonly PlanarNodalPart[] = plane === 'xz' ? ['fz', 'my'] : ['fx', 'fz', 'my'];
+  return parts.filter((part) => Math.abs(load[part] ?? 0) > LOAD_EPS);
+}
+
 /**
  * Below this, a projected load carries nothing and is not a load.
  *

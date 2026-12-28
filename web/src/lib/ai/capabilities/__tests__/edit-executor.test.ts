@@ -347,17 +347,24 @@ describe('edit executor', () => {
     expect(loadsOf(r).at(-1)).toMatchObject({ type: 'distributed3d', data: { elementId: column, qYI: 0, qYJ: 0, qZI: -4, qZJ: -4, frame: 'global' } });
   });
 
-  it('a 2D downward load pushes down on a beam drawn right to left too', () => {
+  it('a 2D load is stored as asked whichever way the beam was drawn: the engine reads it in the drawn axes', () => {
     const snap = makeFrame();
     const xOf = (id: unknown) => (arr(snap, 'nodes').find((n) => n[0] === id)![1] as { x: number }).x;
     const beam = arr(snap, 'elements').find(([, e]) => xOf(e.nodeI) !== xOf(e.nodeJ))!;
     if (xOf(beam[1].nodeI) < xOf(beam[1].nodeJ)) [beam[1].nodeI, beam[1].nodeJ] = [beam[1].nodeJ, beam[1].nodeI];
     const all = applyEdit({ action: 'set_all_beam_loads', params: { q: -8 } }, snap);
-    expect(loadsOf(all).filter((l) => l.data.elementId === beam[0]).map((l) => [l.data.qI, l.data.qJ])).toEqual([[8, 8]]);
+    expect(loadsOf(all).filter((l) => l.data.elementId === beam[0]).map((l) => [l.data.qI, l.data.qJ])).toEqual([[-8, -8]]);
     const one = applyEdit({ action: 'add_distributed_load', params: { element_id: beam[0], q: -8 } }, snap);
-    expect(loadsOf(one).at(-1)!.data).toMatchObject({ qI: 8, qJ: 8 });
+    expect(loadsOf(one).at(-1)!.data).toMatchObject({ qI: -8, qJ: -8 });
     const forward = applyEdit({ action: 'add_distributed_load', params: { element_id: beam[0], q: -8 } }, makeFrame());
     expect(loadsOf(forward).at(-1)!.data).toMatchObject({ qI: -8, qJ: -8 });
+  });
+
+  it('a 2D load on a member whose end has no coordinates is refused', () => {
+    const snap = makeFrame();
+    const beam = arr(snap, 'elements')[0]!;
+    snap.nodes = arr(snap, 'nodes').filter((n) => n[0] !== beam[1].nodeJ);
+    expect(() => applyEdit({ action: 'add_distributed_load', params: { element_id: beam[0], q: -8 } }, snap)).toThrow(`element ${beam[0]} has no end coordinates`);
   });
 
   it('a catalog profile change never reuses a same-named section whose properties were edited', () => {

@@ -4453,6 +4453,7 @@ const vi: Translations = {
   'svc.engine.inputParseError': "Lỗi phân tích cú pháp: {detail}",
   'svc.engine.inputLocation': "(dòng {line}, cột {column})",
   'svc.savedPlaneRequired': "Hãy chọn mặt phẳng vẽ trước khi phân tích dự án đã lưu này.",
+  'svc.planarNodalOffPlane': "Phân tích bị từ chối. Tải trọng nút {id} tại nút {node} tác dụng ngoài mặt phẳng {plane} ({parts}), nên phân tích 2D trong mặt phẳng đó sẽ bỏ qua nó. Hãy chọn mặt phẳng XY nếu mô hình được vẽ trong đó, hoặc nhập tải trọng này từ không gian làm việc 3D.",
   'svc.engine.invalidInputField': "Trường {path} bị thiếu hoặc có giá trị không được hỗ trợ.",
   'svc.engine.nonFiniteNumber': "Hãy nhập một số hữu hạn cho {path} (nhận được {value}).",
   'svc.engine.zeroDiagonal': "Mọi phần tử đường chéo đều bằng không: ma trận suy biến",

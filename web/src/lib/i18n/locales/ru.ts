@@ -4878,6 +4878,7 @@ const ru: Translations = {
   "svc.engine.inputParseError": "Ошибка разбора входных данных: {detail}",
   "svc.engine.inputLocation": "(строка {line}, столбец {column})",
   "svc.savedPlaneRequired": "Перед расчётом этого сохранённого проекта выберите плоскость чертежа.",
+  "svc.planarNodalOffPlane": "Расчёт отклонён. Узловая нагрузка {id} в узле {node} действует вне плоскости {plane} ({parts}), и плоский расчёт в этой плоскости её не учёл бы. Выберите плоскость XY, если модель построена в ней, или задайте эту нагрузку в рабочей среде 3D.",
   "svc.engine.invalidInputField": "Поле {path} отсутствует или содержит неподдерживаемое значение.",
   "svc.engine.nonFiniteNumber": "Введите конечное число для {path} (получено: {value}).",
   "edu.signs": "Положительные направления: Rx →, Ry ↑, M ↻",

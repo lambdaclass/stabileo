@@ -4555,6 +4555,7 @@ const id: Translations = {
   "svc.engine.inputParseError": "Kesalahan saat membaca masukan: {detail}",
   "svc.engine.inputLocation": "(baris {line}, kolom {column})",
   "svc.savedPlaneRequired": "Pilih bidang gambar sebelum menganalisis proyek tersimpan ini.",
+  "svc.planarNodalOffPlane": "Analisis ditolak. Beban titik {id} pada titik {node} bekerja di luar bidang {plane} ({parts}), sehingga analisis 2D pada bidang itu akan mengabaikannya. Pilih bidang XY jika model digambar di sana, atau masukkan beban itu dari ruang kerja 3D.",
   "svc.engine.invalidInputField": "Kolom {path} tidak ada atau berisi nilai yang tidak didukung.",
   "svc.engine.nonFiniteNumber": "Masukkan bilangan berhingga untuk {path} (nilai yang diterima: {value}).",
   'svc.engine.zeroDiagonal': "Semua entri diagonal bernilai nol: matriks singular",

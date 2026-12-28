@@ -55,7 +55,7 @@ const ELEMENT_TYPES = [
 const LOAD_TYPES: Record<AnalysisMode, Array<{ name: string; fields: string[]; description: string }>> = {
   '2d': [
     { name: 'nodal', fields: ['nodeId', 'fx', 'fz', 'my'], description: 'Point forces and moment at a node (kN, kN, kN·m)' },
-    { name: 'distributed', fields: ['elementId', 'qI', 'qJ'], description: 'Linearly varying load along element (kN/m), perpendicular to the member in its local axes: negative pushes down on a member drawn left to right (node I left of node J) and up on one drawn right to left, and acts sideways on a column. Draw beams left to right so negative is downward. Frame members only, never a truss member.' },
+    { name: 'distributed', fields: ['elementId', 'qI', 'qJ'], description: 'Linearly varying load along element (kN/m), perpendicular to the member: negative pushes down on any member that is not vertical, whichever of its ends is node I, and on a vertical member positive pushes toward +x. On a sloping member that is across the member, not straight down. Frame members only, never a truss member.' },
   ],
   '3d': [
     { name: 'nodal3d', fields: ['nodeId', 'fx', 'fy', 'fz', 'mx', 'my', 'mz'], description: 'Forces and moments at a node in 3D (kN, kN·m)' },
@@ -163,7 +163,7 @@ export function editToolCatalog(): GeneratorDef[] {
     ] },
     { action: 'add_distributed_load', description: 'Add distributed load on a specific element', params: [
       preq('element_id', 'u32', 'Target element ID'),
-      preq('q', 'f64', 'Load intensity (kN/m). 2D: perpendicular to the member, negative pushing down on any member that is not vertical (sideways on a column), whichever way the member was drawn. 3D: along global Z on any member, negative is downward'),
+      preq('q', 'f64', 'Load intensity (kN/m). 2D: perpendicular to the member, negative pushing down on any member that is not vertical, whichever way the member was drawn; on a vertical member positive pushes toward +x. 3D: along global Z on any member, negative is downward'),
     ] },
     { action: 'add_nodal_load', description: 'Add point load at a specific node', params: [
       preq('node_id', 'u32', 'Target node ID'),

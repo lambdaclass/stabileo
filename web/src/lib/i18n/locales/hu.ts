@@ -4192,6 +4192,7 @@ const hu: Translations = {
   "svc.engine.inputParseError": "Hiba a bemenet értelmezésekor: {detail}",
   "svc.engine.inputLocation": "({line}. sor, {column}. oszlop)",
   "svc.savedPlaneRequired": "A mentett projekt számítása előtt válassza ki a rajzsíkot.",
+  "svc.planarNodalOffPlane": "A számítás elutasítva. A(z) {node}. csomóponton lévő {id}. csomóponti teher a(z) {plane} síkon kívül hat ({parts}), ezért az ebben a síkban végzett 2D számítás kihagyná. Válassza az XY síkot, ha a modell abban készült, vagy adja meg ezt a terhet a 3D munkaterületen.",
   "svc.engine.invalidInputField": "A(z) {path} mező hiányzik vagy nem támogatott értéket tartalmaz.",
   "svc.engine.nonFiniteNumber": "Adjon meg véges számot itt: {path} (kapott érték: {value}).",
   "svc.engine.zeroDiagonal": "Minden átlóelem nulla: szinguláris mátrix",
