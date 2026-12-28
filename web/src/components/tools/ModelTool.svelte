@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, untrack } from 'svelte';
+  import { onDestroy, tick, untrack } from 'svelte';
   import PublicLink from '../landing/PublicLink.svelte';
   import ParamRow from '../research/shell/ParamRow.svelte';
   import Sci from '../research/shell/Sci.svelte';
@@ -12,7 +12,7 @@
   import { readValues, writeValues, mergeQuery, referenceGap, type Outcome, type Values } from '../examples/define';
   import { editorHref } from '../examples/editor';
   import { te } from '../examples/strings';
-  import { liveSolver, SOLVE_DELAY } from './live-solve';
+  import { liveSolver } from './live-solve';
   import { workerChannel } from './worker-channel';
 
   let { id }: { id: string } = $props();
@@ -21,18 +21,23 @@
   let outcome = $state.raw<Outcome | null>(null);
   let stale = $state(false);
   let copied = $state(false);
+  let results = $state.raw<HTMLElement>();
   const channel = workerChannel<{ id: string; values: Values }, Outcome>(
     () => new Worker(new URL('../examples/run.worker.ts', import.meta.url), { type: 'module' }),
     (reason) => ({ status: 'refused', code: 'engine', reason }),
   );
   const solver = liveSolver(
     ({ tool, snapshot }: { tool: string; snapshot: Values }) => channel.post({ id: tool, values: snapshot }),
-    (answer, input, superseded) => {
+    (answer, input) => {
       if (input.tool !== id) return;
       outcome = answer.ok ? answer.value : { status: 'refused', code: 'engine', reason: String(answer.error) };
-      stale = superseded;
+      stale = false;
+      void tick().then(() => {
+        // Reading the style restarts the delay before pending figures fade; without it a long drag fades them although they follow.
+        if (results) void getComputedStyle(results).opacity;
+        if (solver.busy) stale = true;
+      });
     },
-    { delay: SOLVE_DELAY },
   );
   onDestroy(() => { solver.stop(); channel.close(); });
 
@@ -138,7 +143,7 @@
     {:else}
       <div class="placeholder" aria-busy="true"></div>
     {/if}
-    <article class="tool-results rs-prose" class:stale aria-busy={stale} data-testid="tool-results" data-public-pending={!outcome || stale ? '' : undefined}>
+    <article bind:this={results} class="tool-results rs-prose" class:stale aria-busy={stale} data-testid="tool-results" data-public-pending={!outcome || stale ? '' : undefined}>
       <h2>{te('results')}</h2>
       <div aria-live="polite">
         {#if outcome?.status === 'refused'}

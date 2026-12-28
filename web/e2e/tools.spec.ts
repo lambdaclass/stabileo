@@ -1,11 +1,14 @@
 import { BUILD_FEATURES, TOOLS_SKIP_REASON } from './build-features';
 import { BUILD_PUBLIC_LOCALES } from './build-locales';
-import { test, expect, type Locator, type Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { test, expect } from './live-page/fixtures';
 import { BATCH_IDS } from '../src/components/tools/batch';
 import { TOOL_IDS, formula, format, workedExamples } from '../src/components/tools/calculators';
-import { TOOLS, TOPICS } from '../src/components/tools/registry';
+import { TOOLS, TOPICS, findTool } from '../src/components/tools/registry';
 
 test.skip(!BUILD_FEATURES.tools, TOOLS_SKIP_REASON);
+
+const BATCH_PAGES = BATCH_IDS.filter(id => findTool(`/tools/${id}`)?.kind === 'batch');
 
 const difference = async (agreement: Locator) => {
   const raw = await agreement.getAttribute('data-difference');
@@ -22,7 +25,7 @@ const pageOverflow = (page: Page) => page.evaluate(() => [...document.querySelec
   const box = el.getBoundingClientRect();
   return box.width > 0 && (box.right > innerWidth + 1 || box.left < -1);
 }).map(el => `${el.tagName.toLowerCase()}.${el.className}`));
-const DEFAULT_VALUES: Record<string, number> = { 'simply-supported-beam': 0.010546875, 'cantilever-beam': 0.10125, 'column-buckling': 4386.490844928604, 'continuous-beam': 0.0043870585, 'influence-line': 15, 'beam-natural-frequency': 17.453292519943297 };
+const DEFAULT_VALUES: Record<string, number> = { 'simply-supported-beam': 0.010546875, 'cantilever-beam': 0.10125, 'column-buckling': 4386.490844928604, 'influence-line': 15, 'beam-natural-frequency': 17.453292519943297 };
 
 for (const id of TOOL_IDS) test(`@smoke tools ${id} computes and opens the same model`, async ({ page, request }) => {
   const html = await (await request.get(`/en/tools/${id}/`)).text();
@@ -69,7 +72,7 @@ const figuresBelowForm = async (page: Page) => {
 };
 
 for (const [width, height] of [[360, 640], [390, 844], [844, 390], [810, 1080], [1280, 720]]) {
-  for (const id of [...TOOL_IDS, ...BATCH_IDS]) test(`@smoke tools ${id} at ${width}x${height}`, async ({ page }) => {
+  for (const id of [...TOOL_IDS, ...BATCH_PAGES]) test(`@smoke tools ${id} at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto(`/en/tools/${id}/?e2e=1`);
     await expect(page.getByTestId('agreement')).toBeVisible();
@@ -101,10 +104,8 @@ const FIGURES: Record<string, string[]> = {
   'simply-supported-beam': ['structure', 'deflection', 'shear', 'moment'],
   'cantilever-beam': ['structure', 'deflection', 'shear', 'moment'],
   'column-buckling': ['structure', 'buckling'],
-  'continuous-beam': ['structure', 'deflection', 'shear', 'moment'],
   'influence-line': ['structure', 'influence', 'deflection', 'shear', 'moment'],
   'portal-frame': ['structure', 'deflection', 'moment', 'shear', 'axial'],
-  'truss-2d': ['structure', 'axial', 'deflection'],
   'beam-natural-frequency': ['structure', 'mode1', 'mode2', 'mode3'],
   'beam-frame': ['structure', 'moment', 'shear', 'deflection'],
   'slab-on-columns': ['deflection'],
@@ -253,7 +254,7 @@ for (const locale of BUILD_PUBLIC_LOCALES) test(`@smoke tools localized index ${
 });
 
 
-for (const id of BATCH_IDS) test(`@smoke tools ${id} prerender and editor handoff`, async ({ page, request }) => {
+for (const id of BATCH_PAGES) test(`@smoke tools ${id} prerender and editor handoff`, async ({ page, request }) => {
   const html = await (await request.get(`/en/tools/${id}/`)).text();
   expect(html).toContain('id="prerender"');
   await page.goto(`/en/tools/${id}/?e2e=1`);
@@ -261,7 +262,6 @@ for (const id of BATCH_IDS) test(`@smoke tools ${id} prerender and editor handof
   expect(await difference(page.getByTestId('agreement'))).toBeLessThan(id === 'portal-frame' ? .002 : .00002);
   if (id in DEFAULT_VALUES) near(await shown(page.getByTestId('engine-value')), DEFAULT_VALUES[id], id === 'beam-natural-frequency' ? 3e-5 : 2e-5);
   if (id === 'portal-frame') near(await shown(page.getByTestId('sway')), 0.0056325, 2e-5);
-  if (id === 'truss-2d') await expect(page.getByTestId('axial-force')).toHaveText(['N1: 15 kN', 'N2: 15 kN', 'N3: 15 kN', 'N4: 15 kN', 'N5: -21.2132 kN', 'N6: -20 kN', 'N7: -20 kN', 'N8: -21.2132 kN', /^N9: /, 'N10: -10 kN', /^N11: /, 'N12: 7.07107 kN', 'N13: 7.07107 kN']);
   await expect(page.getByTestId('validity-warning')).toHaveCount(0);
   const before = await page.getByTestId(id === 'portal-frame' ? 'sway' : 'engine-value').first().textContent();
   await page.getByTestId('e').fill('100000');
@@ -331,7 +331,7 @@ for (const toolsEnabled of [true, false]) {
 // Exercise Root's in-place lazy mount separately from the ordinary full-document links.
 test('@smoke tools shared model survives a client-side editor transition', async ({ page }) => {
   await page.goto('/en/tools/continuous-beam/?e2e=1');
-  const link = page.getByRole('link', { name: /^Open in Stabileo/ });
+  const link = page.getByTestId('studio-editor');
   await expect(link).toHaveAttribute('href', /#data=2\./);
   const origin = await page.evaluate(() => performance.timeOrigin);
   await page.evaluate(href => {
@@ -343,7 +343,7 @@ test('@smoke tools shared model survives a client-side editor transition', async
   await expect(page.locator('canvas').first()).toBeVisible();
 });
 
-for (const id of [...TOOL_IDS, ...BATCH_IDS]) test(`@smoke tools ${id} shows the build's engine result before the engine downloads, and the engine agrees`, async ({ page }) => {
+for (const id of [...TOOL_IDS, ...BATCH_PAGES]) test(`@smoke tools ${id} shows the build's engine result before the engine downloads, and the engine agrees`, async ({ page }) => {
   const requested: string[] = [];
   let release!: () => void;
   const held = new Promise<void>(resolve => { release = resolve; });
@@ -379,14 +379,6 @@ test('@smoke tools warn when the deflection leaves small-deflection theory', asy
   await page.getByTestId('length').fill('0.1');
   await page.getByTestId('height').fill('100');
   await expect(page.getByTestId('validity-warning')).toHaveCount(2);
-});
-
-test('@smoke tools refuse a decimal comma in span lists', async ({ page }) => {
-  await page.goto('/es/tools/continuous-beam/?e2e=1');
-  await expect(page.getByTestId('agreement')).toBeVisible();
-  await page.locator('#spans').fill('6,5, 6');
-  await expect(page.locator('[role=alert]').filter({ hasText: '6.5' })).toBeVisible();
-  await expect(page.getByTestId('agreement')).toHaveCount(0);
 });
 
 for (const id of ['simply-supported-beam', 'beam-natural-frequency']) test(`@smoke tools ${id} localized at 390x844 and 844x390`, async ({ page }) => {

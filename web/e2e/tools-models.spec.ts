@@ -1,6 +1,7 @@
 import { BUILD_FEATURES, TOOLS_SKIP_REASON } from './build-features';
 import { BUILD_PUBLIC_LOCALES } from './build-locales';
-import { test, expect, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { test, expect } from './live-page/fixtures';
 import { TOOLS } from '../src/components/tools/registry';
 
 test.skip(!BUILD_FEATURES.tools, TOOLS_SKIP_REASON);
@@ -69,23 +70,6 @@ for (const id of ['beam-frame', 'outrigger', 'tower']) test(`@smoke an old /exam
   await expect(page.getByTestId(`value-${key}`)).toHaveText(expected);
   await expect(page.getByTestId('certificate')).toBeVisible({ timeout: 30000 });
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://stabileo.com/en/tools/${id}/`);
-});
-
-test('@smoke a model tool marks its numbers as previous while a new solve is pending, then shows the new ones', async ({ page }) => {
-  await page.goto('/en/tools/beam-frame/?e2e=1');
-  await expect(page.getByTestId('readout-maxMoment')).toBeVisible({ timeout: 30000 });
-  await expect(page.getByTestId('tool-results')).toHaveAttribute('aria-busy', 'false');
-  const pending = await page.getByTestId('param-span').evaluate(async (el: HTMLInputElement) => {
-    el.value = '8';
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    await new Promise(resolve => setTimeout(resolve, 40));
-    const results = document.querySelector('[data-testid=tool-results]')!;
-    return { busy: results.getAttribute('aria-busy'), stale: results.classList.contains('stale'), shown: document.querySelectorAll('[data-testid^=readout-]').length, figures: document.querySelector('[data-testid=figures]')!.getAttribute('aria-busy') };
-  });
-  expect(pending).toEqual({ busy: 'true', stale: true, shown: 3, figures: 'true' });
-  await expect.poll(() => value(page, 'readout-maxMoment')).toBeCloseTo(80, 6);
-  await expect(page.getByTestId('tool-results')).toHaveAttribute('aria-busy', 'false');
-  await expect(page.getByTestId('tool-results')).not.toHaveClass(/\bstale\b/);
 });
 
 type Opacities = { stale: boolean; readouts: string; figures: string[] };
@@ -235,6 +219,46 @@ const holdModelSolves = (page: Page) => page.addInitScript(() => {
 });
 
 const DIMS_AFTER_DELAY: Fade = { delay: 300, duration: 0, from: '1', to: '0.55' };
+
+test('@smoke a model tool marks its numbers as previous while a new solve is pending, then shows the new ones', async ({ page }) => {
+  await holdModelSolves(page);
+  await page.goto('/en/tools/beam-frame/?e2e=1');
+  await expect(page.getByTestId('readout-maxMoment')).toBeVisible({ timeout: 30000 });
+  await expect(page.getByTestId('tool-results')).toHaveAttribute('aria-busy', 'false');
+  const pending = await page.getByTestId('param-span').evaluate(async (el: HTMLInputElement) => {
+    const gate = (window as unknown as { __solves: HeldSolves }).__solves;
+    gate.hold = true;
+    el.value = '8';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    await gate.arrived();
+    const results = document.querySelector('[data-testid=tool-results]')!;
+    return { busy: results.getAttribute('aria-busy'), stale: results.classList.contains('stale'), shown: document.querySelectorAll('[data-testid^=readout-]').length, figures: document.querySelector('[data-testid=figures]')!.getAttribute('aria-busy') };
+  });
+  expect(pending).toEqual({ busy: 'true', stale: true, shown: 3, figures: 'true' });
+  await page.evaluate(() => (window as unknown as { __solves: HeldSolves }).__solves.release());
+  await expect.poll(() => value(page, 'readout-maxMoment')).toBeCloseTo(80, 6);
+  await expect(page.getByTestId('tool-results')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.getByTestId('tool-results')).not.toHaveClass(/\bstale\b/);
+});
+
+test('@smoke a model tool follows its slider while it moves, without fading what it shows', async ({ page }) => {
+  await page.goto('/en/tools/beam-frame/?e2e=1');
+  await expect(page.getByTestId('readout-maxMoment')).toBeVisible({ timeout: 30000 });
+  const moving = await page.getByTestId('param-span').evaluate(async (el: HTMLInputElement) => {
+    const seen = new Set<string | null>(), faded: number[] = [], [min, max] = [Number(el.min), Number(el.max)];
+    const board = document.querySelector('[data-testid=figures]')!;
+    for (let k = 0; k < 60; k++) {
+      el.value = String(min + (max - min) * (k % 30) / 29);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise(requestAnimationFrame);
+      seen.add(document.querySelector('[data-testid=readout-maxMoment]')!.getAttribute('data-value'));
+      faded.push(Number(getComputedStyle(board.querySelector('.tool-figure')!).opacity));
+    }
+    return { seen: seen.size, faded: faded.filter(o => o < 1).length };
+  });
+  expect(moving.seen).toBeGreaterThan(5);
+  expect(moving.faded).toBeLessThan(20);
+});
 
 test('@smoke under reduced motion a model tool dims pending numbers only after its delay, so a fast solve does not flash', async ({ page }) => {
   await holdModelSolves(page);

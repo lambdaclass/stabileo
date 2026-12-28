@@ -70,7 +70,7 @@ export function batchFigures(id: BatchId, r: BatchResult, t: Translate, influenc
     return [
       structure,
       deformed,
-      onMembers('moment', t('tools.fig.moment'), 'kN·m', curvesView(r.model, curves('moment'), 'moment', 'kN·m')),
+      onMembers('moment', t('tools.fig.moment'), 'kN·m', curvesView(r.model, curves('moment'), 'moment', 'kN·m', -1)),
       onMembers('shear', t('tools.fig.shear'), 'kN', curvesView(r.model, curves('shear'), 'shear', 'kN')),
       axial,
     ];
