@@ -105,13 +105,13 @@ export function integrateWindPressure(length: number, boundaries: readonly numbe
 }
 
 function projectPressure(start: number, length: number, boundaries: readonly number[], pressure: (z: number) => number,
-  declaredBreaks: readonly number[] | undefined, fixedGeometry: boolean): WindPressurePart[] {
+  declaredBreaks: readonly number[] | undefined, fixedGeometry: boolean, closes = false): WindPressurePart[] {
   if (!(Number.isFinite(length) && length > 0)) throw new WindPressureRefusal('wind.pressure.invalidCarrier');
   const local = (z: number) => z - start;
   const interiorCuts = (points: readonly number[]) => [...new Set(points.map(local).filter(s => s > 0 && s < length))].sort((a, b) => a - b);
   const cuts = [0, ...interiorCuts(fixedGeometry ? boundaries : [...boundaries, ...(declaredBreaks ?? [])]), length];
   const curvatureBreaks = fixedGeometry && declaredBreaks?.every(Number.isFinite) ? interiorCuts(declaredBreaks) : undefined;
-  const smoothBetweenCuts = !fixedGeometry && !!declaredBreaks?.every(Number.isFinite);
+  const smoothBetweenCuts = !fixedGeometry && !closes && !!declaredBreaks?.every(Number.isFinite);
   const faces = new Map([...boundaries, ...(declaredBreaks ?? [])].map(z => [local(z), z]));
   type Moments = [number, number, number, number];
   type Integral = { moments: Moments; min: number; max: number };
@@ -462,7 +462,7 @@ export function windHeightField(input: {
       const parts = components.map((f, i) => {
         const key = componentKeys[i];
         if (key !== undefined && fixedIntegrals.has(key)) return fixedIntegrals.get(key)!;
-        const parts = projectPressure(lo, hi - lo, input.boundaries ?? [], f, input.pressure.curvatureBreaks, !!fixedGeometry);
+        const parts = projectPressure(lo, hi - lo, input.boundaries ?? [], f, input.pressure.curvatureBreaks, !!fixedGeometry, !!apex);
         if (key !== undefined) fixedIntegrals.set(key, parts);
         return parts;
       });
