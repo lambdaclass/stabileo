@@ -1,4 +1,6 @@
 import type { LoadPlanInput } from '../../engine/loads/load-plan';
+import { invalidField } from '../families/code-input-guard';
+import type { EngineMessage } from '../message';
 import type { Directions, GroundType, ImportanceClass, Occupancy, PeriodSystem } from '../eurocode/inputs';
 import type { Enclosure } from '../cirsoc102/wind';
 
@@ -71,7 +73,7 @@ export function codeInput<T>(input: Pick<LoadPlanInput, 'codeInputs'>, adapterId
   return ((input.codeInputs?.[adapterId] as T | undefined) ?? {}) as T;
 }
 
-/** A value the code does not have reads as the default here, and the plans refuse it. */
+/** A value the code does not have reads as the default here, and the combinations refuse it (`basisRefusal`). */
 export function basisOf(input?: Pick<LoadPlanInput, 'codeInputs'>): Required<VnBasisInput> {
   const b = input ? codeInput<VnBasisInput>(input, VN_ADAPTER.basis) : {};
   const one = <T>(v: T | undefined, allowed: readonly T[], fallback: T): T => (v !== undefined && allowed.includes(v) ? v : fallback);
@@ -81,3 +83,6 @@ export function basisOf(input?: Pick<LoadPlanInput, 'codeInputs'>): Required<VnB
     finishesFactor: one(b.finishesFactor, FINISHES_FACTORS, BASIS_DEFAULTS.finishesFactor),
   };
 }
+
+export const basisRefusal = (input: Pick<LoadPlanInput, 'codeInputs'>): EngineMessage | null =>
+  invalidField(codeInput<VnBasisInput>(input, VN_ADAPTER.basis), { consequence: CONSEQUENCE_CLASSES, exceptional: [true, false], ownWeightFactor: OWN_WEIGHT_FACTORS, finishesFactor: FINISHES_FACTORS });

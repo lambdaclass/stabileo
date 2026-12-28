@@ -61,7 +61,7 @@ export function windInputRefusal(wi: BoWindInput): EngineMessage | undefined {
   const invalid = invalidField(wi, { windCity: [...CITIES], exposure: [...BO_EXPOSURES], enclosure: [...BO_ENCLOSURES] });
   if (invalid) return invalid;
   if (basicSpeed(wi) === undefined) return msg('loads.bo.wind.blocked.speed');
-  if (wi.kzt !== undefined && !(wi.kzt >= 1)) return msg('loads.bo.wind.blocked.kzt');
+  if (wi.kzt !== undefined && !(wi.kzt >= 1 && Number.isFinite(wi.kzt))) return msg('loads.bo.wind.blocked.kzt');
   return undefined;
 }
 

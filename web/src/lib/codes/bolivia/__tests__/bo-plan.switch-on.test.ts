@@ -42,7 +42,7 @@ describe('APNB 1225003 on a frame', () => {
   });
   it('refuses what the tables do not hold', () => {
     expect(keys(wind({}))).toEqual(['loads.bo.wind.blocked.speed']);
-    expect(keys(wind({ V: 40, kzt: 0.9 }))).toEqual(['loads.bo.wind.blocked.kzt']);
+    for (const kzt of [0.9, Infinity, NaN]) expect(keys(wind({ V: 40, kzt }))).toEqual(['loads.bo.wind.blocked.kzt']);
     expect(keys(wind({ windCity: 'constructor' }))).toEqual(['loadPlan.blocked.invalidCodeInput']);
     expect(keys(wind({ V: 40, exposure: 'A' }))).toEqual(['loadPlan.blocked.invalidCodeInput']);
     expect(keys(wind({ V: 40 }, { category: 'V' }))).toContain('loadPlan.blocked.invalidCodeInput');
