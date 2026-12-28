@@ -3,8 +3,9 @@ import { gradeById } from '../../data/structural-grades';
 import { STEEL_SHEET_CODES } from '../../steel-sheets/codes';
 import { APP_SHAPE, type AtlasTypology } from './atlas';
 import { shapeName } from './shapes';
-import { builtShape, hypothesisKeys, optionToUse, startingKgM2 } from './option-facts';
-import type { Knowledge } from './alternatives';
+import { builtShape, hypothesisKeys, optionToUse, startingKgM2, staysSaving } from './option-facts';
+import type { Alternative, Knowledge } from './alternatives';
+import type { OptionRow } from '../../review/compare-run';
 import type { KnowledgeBrief } from './brief';
 
 const num = (v: number, d = 1) => v.toLocaleString(i18n.locale, { maximumFractionDigits: d });
@@ -40,6 +41,12 @@ export function buildsLines(b: KnowledgeBrief, k: Knowledge): string[] {
 
 /** What the option the button builds takes as given. */
 export const hypothesisLines = (b: KnowledgeBrief, k: Knowledge): string[] => hypothesisKeys(k.alternatives.filter((_, i) => i === optionToUse(k.alternatives, b.objective).index)).map((key) => t(key));
+
+/** What counting on the stays takes off the portal, and that it holds only once they are designed. */
+export function staysLines(alts: readonly Alternative[], results: readonly OptionRow[]): string[] {
+  const s = staysSaving(alts, results);
+  return s ? [tp('knowledge.staysSaving', { from: num(s.from), to: num(s.to) })] : [];
+}
 
 const gradeSaid = (fyMPa: number): string => (gradeById(`en-s${fyMPa}`) ? `S${fyMPa}` : `fy ${fyMPa} MPa`);
 

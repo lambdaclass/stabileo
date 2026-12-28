@@ -13,6 +13,7 @@ import { IS800_ADDED } from '../engine/design/is800';
 import { memberContexts, runOtherCode } from '../engine/design/other-codes/run';
 import type { CheckKind, CheckReading, MemberContext, OtherCode, OtherCodeRow } from '../engine/design/other-codes/types';
 import type { SteelSpec, SteelVerification } from '../engine/codes/argentina/cirsoc301';
+import { STAYS_REASON } from '../engine/steel/flange-bracing';
 import { I_FAMILIES, mayPass, type OptimiseMember } from '../engine/steel/profile-optimise';
 import { amplifiedByCompression, checkSteelMember, heldOnFirstOrder } from '../engine/verification-service';
 import { resultsStore } from '../store/results.svelte';
@@ -386,7 +387,7 @@ export function otherCodeMember(code: SteelSheetCode, row: OtherCodeRow, disable
     : parts.map(fromPart);
   const off = new Set(r.unevaluated.flatMap((k) => disables?.[k] ?? []));
   const rows = off.size ? read.map((x) => (off.has(x.titleKey?.replace('steelSheet.check.', '') as CheckKind) ? { ...x, ratio: null, status: 'unsupported' as const } : x)) : read;
-  return memberOf(row.elementId, rows, r.unevaluated.map((u) => `steelSheet.unevaluated::${u}`));
+  return memberOf(row.elementId, rows, r.unevaluated.map((u) => (u === STAYS_REASON ? u : `steelSheet.unevaluated::${u}`)));
 }
 
 function contextsFor(ids: readonly number[]): MemberContext[] {

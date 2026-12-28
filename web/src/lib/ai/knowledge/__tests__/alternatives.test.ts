@@ -75,7 +75,7 @@ describe('knowledge for a brief', () => {
     setLocale('es');
     try {
       const k = knowledgeFor(parseBrief({ kind: 'shed', span_m: 20, length_m: 30, site: { place: 'Rosario, Santa Fe', wind_speed_m_s: 50, seismic_zone: 1 } }));
-      expect(k.alternatives.map((a) => a.label)).toEqual(['Pratt, trapecial', 'Pratt, plana L/15', 'Pórtico de alma llena con tornapuntas en las correas']);
+      expect(k.alternatives.map((a) => a.label)).toEqual(['Pratt, trapecial', 'Pratt, plana L/15', 'Pórtico de alma llena', 'Pórtico de alma llena con tornapuntas en las correas']);
       expect(plainAlternative(parseBrief({ kind: 'truss', span_m: 12 })).label).toBe('Valores del generador');
     } finally {
       setLocale('en');
@@ -87,7 +87,7 @@ describe('knowledge for a brief', () => {
     const k = knowledgeFor(shed);
     expect(k.atlas.inDomain).toBe(false);
     expect(!k.atlas.inDomain && k.atlas.reasons).toEqual([{ key: 'knowledge.out.lateral' }]);
-    expect(k.alternatives.map((a) => a.label)).toEqual(['Pratt, trapezoidal', 'Pratt, flat L/15', 'Solid-web portal with stays at the purlins']);
+    expect(k.alternatives.map((a) => a.label)).toEqual(['Pratt, trapezoidal', 'Pratt, flat L/15', 'Solid-web portal', 'Solid-web portal with stays at the purlins']);
     expect(k.alternatives.every((a) => a.source === 'rules' && a.rules.length > 0)).toBe(true);
     expect(k.alternatives[0]!.spec.site?.place).toBe('Rosario, Santa Fe');
     expect((k.alternatives[0]!.spec.params as { bayM: number; frames: number }).bayM).toBe(5);

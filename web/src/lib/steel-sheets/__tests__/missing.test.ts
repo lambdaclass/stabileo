@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { missingData } from '../missing';
+import { missingData, pendingKind } from '../missing';
 import type { SteelSheet } from '../sheet';
 
 const member = (rows: unknown[], reasons: unknown[] = []) => ({ elementId: 1, rows, reasons, reasonKeys: [], ratio: 0.5, verdict: 'incomplete' });
@@ -17,6 +17,12 @@ describe('what the sheet could not check for want of project data', () => {
       member([], [{ key: 'c301.notEvaluated', params: { reason: { key: 'c301.refuse.endRefused', params: { end: '#11 I', reason: { key: 'steel.tc.refuse.coldFormed' } } } } }]),
     ]);
     expect(missingData(s)).toEqual({ joints: 4, angles: 1, firstOrder: 1 });
+  });
+
+  it('says one reason per member: stays to design before second-order moments, and project data before either', () => {
+    const kind = (...keys: string[]) => pendingKind({ rows: [], reasons: keys.map((key) => ({ key })) });
+    const stays = 'steelSheet.reason.assumedStays', first = 'c301.refuse.firstOrderMoments';
+    expect([kind(stays), kind(first, stays), kind(first), kind(stays, 'c301.refuse.endsMissing'), kind('steelSheet.reason.held')]).toEqual(['stays', 'stays', 'secondOrder', 'data', 'other']);
   });
 
   it('has nothing to declare without a sheet', () => {

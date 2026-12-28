@@ -4,6 +4,7 @@ import type { Topology, TrussParams } from '../../engine/generators/truss-topolo
 import { findProfile } from '../../engine/generators/profile-resolve';
 import { gradeById } from '../../data/structural-grades';
 import type { ProfileFamily, SteelProfile } from '../../data/steel-profiles';
+import { overDeflection, type OptionRow } from '../../review/compare-run';
 import { lightestProfile } from './predimension';
 import type { KnowledgeBrief, Objective } from './brief';
 import type { Alternative } from './alternatives';
@@ -77,5 +78,20 @@ export const hypothesisKeys = (alts: readonly Alternative[]): string[] => [
   ...(alts.some((a) => hasStays(a.spec)) ? ['generator.assume.rafterStays'] : []),
 ];
 
+const roofOf = (s: GeneratedSpec): Omit<TrussParams, 'spanM'> | null => (s.generator === 'shed' ? (s.params as ShedParams).truss : s.generator === 'truss' ? s.params as TrussParams : null);
+
 /** A solid-web rafter whose inner flange is taken as held by stays. */
-export const hasStays = (s: GeneratedSpec): boolean => !!(s.generator === 'shed' ? (s.params as ShedParams).truss : s.generator === 'truss' ? s.params as TrussParams : null)?.rafterStays;
+export const hasStays = (s: GeneratedSpec): boolean => !!roofOf(s)?.rafterStays;
+
+/**
+ * The steel of the portal without stays and with them, kg/m², when the stays take some off and are all the
+ * lighter one still needs: every section resolved and the deflection asked for met by both.
+ */
+export function staysSaving(alts: readonly Alternative[], results: ReadonlyArray<Pick<OptionRow, 'perM2' | 'unsized' | 'unresolved' | 'deflection' | 'deflectionUnread'>>): { from: number; to: number } | null {
+  const of = (stays: boolean) => {
+    const r = results[alts.findIndex((a) => roofOf(a.spec)?.kind === 'rolledPortal' && hasStays(a.spec) === stays)];
+    return r?.perM2 && !r.unsized && !r.unresolved.length && !r.deflectionUnread && !overDeflection(r) ? r.perM2 : null;
+  };
+  const from = of(false), to = of(true);
+  return from && to && to < from ? { from, to } : null;
+}

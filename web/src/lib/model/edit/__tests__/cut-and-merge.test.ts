@@ -235,3 +235,28 @@ describe('a loaded member whose ends are offset differently, cut at a node on it
     expect(total).toBeCloseTo(-9.681 * (1.236 - 0.188), 9);
   });
 });
+
+describe('a flange held by stays at the purlins', () => {
+  it('stays an assumption on every piece of a cut member, and on the one merged back', () => {
+    const { e } = beam();
+    modelStore.updateElement(e, { bracing: { top: 'continuous', bottom: 'stays' } });
+    const mid = modelStore.addNode(2, 0, 0);
+    splitAtNodes([e], [mid]);
+    const pieces = [...modelStore.elements.values()];
+    expect(pieces).toHaveLength(2);
+    for (const p of pieces) expect(p.bracing).toEqual({ top: 'continuous', bottom: 'stays' });
+    mergeCollinear([...modelStore.elements.keys()]);
+    expect([...modelStore.elements.values()].map((x) => x.bracing)).toEqual([{ top: 'continuous', bottom: 'stays' }]);
+  });
+
+  it('is not lost by merging with a stretch that has none', () => {
+    const { e } = beam();
+    modelStore.updateElement(e, { bracing: { bottom: 'stays' } });
+    const mid = modelStore.addNode(2, 0, 0);
+    splitAtNodes([e], [mid]);
+    const [, second] = [...modelStore.elements.values()];
+    modelStore.updateElement(second!.id, { bracing: undefined });
+    mergeCollinear([...modelStore.elements.keys()]);
+    expect(modelStore.elements.size).toBe(2);
+  });
+});

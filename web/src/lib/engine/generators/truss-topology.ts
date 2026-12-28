@@ -720,10 +720,10 @@ function rolledPortal(p: TrussParams, assumptions: string[]): Topology {
   const varies = (k: number): Partial<GenMember> => (n === 2 ? { variableEnd: k === 0 ? 'b' : 'a' } : { variableAt: [fromSupport(k), fromSupport(k + 1)] });
   // Purlins hold the top flange where they land; without stays nothing holds the bottom one between the ends of the slope, nor the beam in its own plane.
   const slope = Math.hypot(p.spanM / (p.halfTruss ? 1 : 2), p.riseM);
-  const stays = !!p.rafterStays && asked > 1, piece = slope / (p.halfTruss ? n : n / 2);
+  const stays = !!p.rafterStays && asked > 1;
   const members: GenMember[] = nodes.slice(1).map((_, k) => ({
     a: k, b: k + 1, role: 'rafter' as MemberRole, type: 'frame' as const,
-    ...(asked > 1 ? { bracing: { bottom: stays ? [0, piece] : [], Lx: slope } } : {}),
+    ...(asked > 1 ? { bracing: { bottom: stays ? 'stays' as const : [], Lx: slope } } : {}),
     ...(variable ? varies(k) : {}),
   }));
   if (variable) assumptions.push('generator.assume.variableRafter');

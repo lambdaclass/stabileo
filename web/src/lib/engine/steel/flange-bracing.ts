@@ -9,8 +9,11 @@ import { COLLINEAR_COS, constraintNodes, memberLengths, type LengthModel, type M
 export type Flange = 'top' | 'bottom';
 export const FLANGES: readonly Flange[] = ['top', 'bottom'];
 
-/** Where a flange is held along one element: points from its start node, m, or along its whole length. */
-export type FlangeHold = number[] | 'continuous';
+/**
+ * Where a flange is held along one element: points from its start node, m, along its whole length, or
+ * by stays taken to stand wherever a member frames in, which nobody has designed.
+ */
+export type FlangeHold = number[] | 'continuous' | 'stays';
 
 /** Bracing stated on a steel member: each flange's holds; lengths for flexural buckling per axis, m. */
 export interface SteelBracing { top?: FlangeHold; bottom?: FlangeHold; Lx?: number; Ly?: number }
@@ -28,7 +31,7 @@ export interface FlangeSegment {
 export interface FlangeLength {
   /** The longest unbraced stretch the element lies in, m. */
   Lb: number;
-  source: 'deduced' | 'declared' | 'continuous';
+  source: 'deduced' | 'declared' | 'continuous' | 'assumed';
   /** Stated flanges only: the stretches along the element. */
   segments?: FlangeSegment[];
 }
@@ -153,13 +156,15 @@ export function flangeAlong(run: SteelRun, holds: ReadonlyArray<FlangeHold | und
   if (holds.every((h) => h === undefined)) return run.ids.map((id, i) => ({ Lb: deduced(id) ?? run.lengths[i]!, source: 'deduced' }));
   const points = [0, run.total];
   const zones: Array<[number, number]> = [];
+  let assumed = false;
   holds.forEach((h, i) => {
     const s0 = run.offsets[i]!, L = run.lengths[i]!, s1 = s0 + L;
     if (h === 'continuous') zones.push([s0, s1]);
-    else if (h) for (const x of h) { if (x >= -EPS && x <= L + EPS) points.push(run.reversed[i] ? s1 - x : s0 + x); }
-    else {
-      if (i > 0 && framing(run.nodes[i]!)) points.push(s0);
-      if (i < run.ids.length - 1 && framing(run.nodes[i + 1]!)) points.push(s1);
+    else if (Array.isArray(h)) for (const x of h) { if (x >= -EPS && x <= L + EPS) points.push(run.reversed[i] ? s1 - x : s0 + x); }
+    else if (h === undefined || h === 'stays') {
+      const at = [...(i > 0 && framing(run.nodes[i]!) ? [s0] : []), ...(i < run.ids.length - 1 && framing(run.nodes[i + 1]!) ? [s1] : [])];
+      points.push(...at);
+      if (h === 'stays' && at.length) assumed = true;
     }
   });
   const cuts = [...points, ...zones.flat()].sort((a, b) => a - b).filter((x, k, xs) => k === 0 || x - xs[k - 1]! > EPS);
@@ -177,7 +182,7 @@ export function flangeAlong(run: SteelRun, holds: ReadonlyArray<FlangeHold | und
       return { from, to, Lb, ...(!st.held && st.a >= s0 - EPS && st.b <= s1 + EPS ? { window: { tStart: from, tEnd: to } } : {}) };
     });
     const Lb = Math.max(0, ...segments.map((s) => s.Lb));
-    return { Lb, source: segments.every((s) => s.Lb === 0) ? 'continuous' : 'declared', segments };
+    return { Lb, source: segments.every((s) => s.Lb === 0) ? 'continuous' : assumed ? 'assumed' : 'declared', segments };
   });
 }
 
@@ -198,6 +203,12 @@ export function flangeLbAt(f: FlangeLength, t: number): number {
   const at = Number.isFinite(t) ? flangeSegmentsAt(f, t) : [];
   return at.length ? Math.max(...at.map((s) => s.Lb)) : f.Lb;
 }
+
+/** Why a member that counts on such stays is not verified (i18n key). */
+export const STAYS_REASON = 'steelSheet.reason.assumedStays';
+
+/** A flange counts on stays nobody has designed. */
+export const staysAssumed = (m: MemberFlanges | undefined): boolean => !!m && FLANGES.some((f) => m[f].source === 'assumed');
 
 /** Either flange is stated: the member reads a length per flange instead of one. */
 export const flangesStated = (m: MemberFlanges | undefined): m is MemberFlanges => !!m && (m.top.source !== 'deduced' || m.bottom.source !== 'deduced');

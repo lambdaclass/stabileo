@@ -1,12 +1,13 @@
 /** The selection as the AI reads it: the types and the prompt's text (`selection-context.ts` fills them). */
 import { STEEL_SHEET_CODES, type SteelSheetCode } from '../steel-sheets/codes';
+import type { PendingKind } from '../steel-sheets/missing';
 
 export const MAX_SELECTED = 12;
 
 /** What the steel sheet says of a member, read only from a sheet current on the model and results on screen. */
 export type SelectedSteel =
   | { state: 'checked'; code: SteelSheetCode; verdict: 'ok' | 'fail'; ratio: number; governs: string }
-  | { state: 'pending'; code: SteelSheetCode; reason: 'secondOrder' | 'data' | 'scope' | 'other' }
+  | { state: 'pending'; code: SteelSheetCode; reason: PendingKind }
   | { state: 'leftOut'; reason: string }
   | { state: 'unchecked'; outOfDate: boolean };
 
@@ -29,6 +30,7 @@ export interface SelectionContext { members: SelectedMember[]; nodes: number[]; 
 const PENDING: Record<Extract<SelectedSteel, { state: 'pending' }>['reason'], string> = {
   secondOrder: 'second-order moments to confirm',
   data: 'project data to declare (an end connection or an angle\'s loading)',
+  stays: 'a flange held by stays that are not in the model: design them, then state its bracing',
   scope: 'a member the sheet\'s checks do not cover',
   other: 'a check the sheet could not make',
 };
