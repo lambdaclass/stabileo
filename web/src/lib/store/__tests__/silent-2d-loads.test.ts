@@ -12,7 +12,7 @@ beforeEach(() => {
   uiStore.includeSelfWeight = false;
 });
 
-it.fails('#3108 10 kN/m asked downward of the assistant on a 6 m beam drawn right to left gives +30 kN at each support', () => {
+it('#3108 10 kN/m asked downward of the assistant on a 6 m beam drawn right to left gives +30 kN at each support', () => {
   const left = modelStore.addNode(0, 0), right = modelStore.addNode(6, 0);
   modelStore.addElement(right, left);
   modelStore.addSupport(left, 'pinned');
@@ -25,7 +25,7 @@ it.fails('#3108 10 kN/m asked downward of the assistant on a 6 m beam drawn righ
   expect(reactions.map((r) => r.rz)).toEqual([expect.closeTo(30, 9), expect.closeTo(30, 9)]);
 });
 
-it.fails('#3109 5 kN at the tip and 2 kN/m on a 3 m cantilever solved in XZ give 11 kN and 24 kN·m', () => {
+it('#3109 5 kN at the tip and 2 kN/m on a 3 m cantilever solved in XZ give 11 kN and 24 kN·m', () => {
   const root = modelStore.addNode(0, 0, 0), tip = modelStore.addNode(3, 0, 0);
   const member = modelStore.addElement(root, tip);
   modelStore.addSupport(root, 'fixed');

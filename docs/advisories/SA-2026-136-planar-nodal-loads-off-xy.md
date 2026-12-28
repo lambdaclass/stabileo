@@ -1,4 +1,4 @@
-# SA-2026-136: Basic 2D in the XZ or YZ plane solved without planar nodal loads
+# SA-2026-136: Basic 2D in the XZ or YZ plane solved without part of the planar nodal loads
 
 | | |
 |---|---|
@@ -34,9 +34,11 @@ canvas showed Z up, and choosing XZ gave the result above.
 
 The project is in Basic 2D; its drawing plane is XZ or YZ (or it was asked for on opening and XZ
 or YZ was chosen); and it has a nodal load with a vertical force or a moment (in YZ, any force or
-a moment). The registry entry tells such projects on opening. Compare the sum of the vertical
-reactions of each load case with the loads of that case: if the nodal loads are missing from the
-sum, the results were computed without them.
+a moment). The registry entry tells such projects on opening. Check the full equilibrium of
+each load case, with the reactions of the results you have: the sum of the vertical reactions,
+the sum of the horizontal ones and the moments about a point, against the loads of that case. A
+moment that was left out does not show in either sum of forces, and in YZ neither a horizontal
+force nor a vertical one that acted across the plane is carried as drawn.
 
 ## Fixed in
 

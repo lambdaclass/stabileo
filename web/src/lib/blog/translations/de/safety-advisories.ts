@@ -559,7 +559,7 @@ const body: PostBody = {
         ["SA-2026-132", "Beim Öffnen von Basic-Projekten ohne gespeicherte Zeichenebene konnte die Berechnung in der falschen Ebene erfolgen. Prüfen Sie die vorgesehene Ebene, die Lastrichtungen und die Lagerungen und wiederholen Sie die betroffenen Berechnungen, Kombinationen und Bemessungsnachweise.", "Hoch", "Nächste Version nach 0.6.4"],
         ["SA-2026-133", "Prüfen Sie die Bewehrung von Balken mit Normalkraft erneut, auch bei T- und L-Querschnitten. Unzureichende Duktilität konnte unentdeckt bleiben.", "Hoch", "Nächste Version nach 0.6.4"],
         ["SA-2026-135", "Stabileo AI kehrte Streckenlasten um, die es auf von rechts nach links gezeichnete 2D-Stäbe setzte. Eine erneute Berechnung behebt das nicht: Prüfen und korrigieren Sie das Vorzeichen dieser Lasten und wiederholen Sie dann Berechnungen und Nachweise.", "Kritisch", "Nächste Version nach 0.6.4"],
-        ["SA-2026-136", "In 2D-Projekten in Basic, die in der XZ- oder YZ-Ebene gezeichnet sind, fehlte ein Teil der Knotenlasten in der Berechnung. Berechnen Sie erneut, vergleichen Sie die Auflagerreaktionen mit den Lasten und wiederholen Sie Kombinationen und Nachweise.", "Kritisch", "Nächste Version nach 0.6.4"]
+        ["SA-2026-136", "In 2D-Projekten in Basic, die in der XZ- oder YZ-Ebene gezeichnet sind, fehlte ein Teil der Knotenlasten in der Berechnung oder wirkte in einer anderen Richtung. Berechnen Sie erneut, vergleichen Sie die Auflagerreaktionen mit den Lasten und wiederholen Sie Kombinationen und Nachweise.", "Kritisch", "Nächste Version nach 0.6.4"]
       ]
     },
     {

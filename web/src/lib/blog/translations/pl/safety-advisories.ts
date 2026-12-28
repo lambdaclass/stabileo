@@ -1270,7 +1270,7 @@ const body: PostBody = {
         ],
         ["SA-2026-133", "Sprawdź ponownie zbrojenie belek obciążonych siłą osiową, także o przekroju T i L. Niedostateczna ciągliwość mogła pozostać niezauważona.", "Wysoka", "Kolejne wydanie po 0.6.4"],
         ["SA-2026-135", "Stabileo AI odwracała obciążenia rozłożone, które dodawała do prętów 2D narysowanych od prawej do lewej. Ponowne obliczenie tego nie naprawia: sprawdź i popraw znak tych obciążeń, a następnie powtórz analizy i sprawdzenia.", "Krytyczna", "Kolejne wydanie po 0.6.4"],
-        ["SA-2026-136", "W projektach 2D w Basic narysowanych w płaszczyźnie XZ lub YZ część obciążeń węzłowych nie wchodziła do obliczeń. Oblicz ponownie, porównaj reakcje z obciążeniami, a następnie powtórz kombinacje i sprawdzenia.", "Krytyczna", "Kolejne wydanie po 0.6.4"]
+        ["SA-2026-136", "W projektach 2D w Basic narysowanych w płaszczyźnie XZ lub YZ część obciążeń węzłowych nie wchodziła do obliczeń lub działała w innym kierunku. Oblicz ponownie, porównaj reakcje z obciążeniami, a następnie powtórz kombinacje i sprawdzenia.", "Krytyczna", "Kolejne wydanie po 0.6.4"]
       ]
     },
     {
