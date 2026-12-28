@@ -90,7 +90,7 @@
   import PDeltaSummary from '../advanced/PDeltaSummary.svelte';
   import BucklingDetails from '../advanced/BucklingDetails.svelte';
   import { pdeltaBasic2D, bucklingBasic2D, withFirstModeB2, currentSecondOrder, rerunSecondOrder, runPlaneSecondOrder } from '../../lib/actions/second-order';
-  import { engineForSolveOrToast } from '../../lib/engine/engine-for-solve';
+  import { lastAskedOnceEngineIsUp } from '../../lib/engine/engine-for-solve';
   import { bucklingFailureToast } from '../../lib/engine/buckling-failure';
   import { isWasmReady, solvePDelta3D as wasmPDelta3D } from '../../lib/engine/wasm-solver';
   import { amplification } from '../../lib/engine/pdelta-amplification';
@@ -359,7 +359,7 @@
 
   async function handlePDelta() {
     if (blockedBySlidingJoints()) return;
-    if (!isWasmReady() && !await engineForSolveOrToast()) return;
+    if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
     try {
       const t0 = performance.now();
       const result = pdeltaBasic2D(uiStore.includeSelfWeight, uiStore.drawPlane2D);
@@ -377,7 +377,7 @@
 
   async function handleModal() {
     if (blockedBySlidingJoints()) return;
-    if (!isWasmReady() && !await engineForSolveOrToast()) return;
+    if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
     try {
       const input = modelStore.buildSolverInput(uiStore.includeSelfWeight);
       if (!input) { uiStore.toast(t('advanced.emptyModel'), 'error'); return; }
@@ -398,7 +398,7 @@
 
   async function handleBuckling() {
     if (blockedBySlidingJoints()) return;
-    if (!isWasmReady() && !await engineForSolveOrToast()) return;
+    if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
     try {
       const input = modelStore.buildSolverInput(uiStore.includeSelfWeight);
       if (!input) { uiStore.toast(t('advanced.emptyModel'), 'error'); return; }
@@ -427,7 +427,7 @@
 
   async function handlePlastic() {
     if (blockedBySlidingJoints()) return;
-    if (!isWasmReady() && !await engineForSolveOrToast()) return;
+    if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
     plasticWithheld = null;
     if (resultsStore.plasticResult) resultsStore.clearPlastic();
     try {
@@ -455,7 +455,7 @@
     // The train alone: the sweep drops the model's loads and settlements (`trainBase`).
     const train = getPredefinedTrains()[trainIndex];
     if (!train) return;
-    if (!isWasmReady() && !await engineForSolveOrToast()) return;
+    if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
 
     const abortController = resultsStore.startMovingLoadAnalysis();
 
@@ -493,7 +493,7 @@
 
   async function handlePDelta3D() {
     if (blockedBySlidingJoints()) return;
-    if (!isWasmReady() && !await engineForSolveOrToast()) return;
+    if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
     // A case's imposed displacement on a direction no support holds is refused by node, as Solve does.
     const refused = imposedRefusal(modelStore.model);
     if (refused) { uiStore.toast(refused, 'error'); return; }
@@ -516,7 +516,7 @@
 
   async function handleModal3D() {
     if (blockedBySlidingJoints()) return;
-    if (!isWasmReady() && !await engineForSolveOrToast()) return;
+    if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
     try {
       const meshed = modelStore.buildMeshedSolverInput3D(eigenPieces(), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: false });
       if (!meshed) { uiStore.toast(t('advanced.emptyModel'), 'error'); return; }
@@ -535,7 +535,7 @@
 
   async function handleBuckling3D() {
     if (blockedBySlidingJoints()) return;
-    if (!isWasmReady() && !await engineForSolveOrToast()) return;
+    if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
     try {
       const meshed = modelStore.buildMeshedSolverInput3D(eigenPieces(), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: false });
       if (!meshed) { uiStore.toast(t('advanced.emptyModel'), 'error'); return; }

@@ -18,7 +18,8 @@ vi.mock('../wasm-solver', async (original) => {
 
 import { modelStore, resultsStore, uiStore } from '../../store';
 import { runGlobalSolve, runLiveCalc } from '../live-calc';
-import { engineForSolve } from '../engine-for-solve';
+import { engineForSolve, lastAskedOnceEngineIsUp } from '../engine-for-solve';
+import { engineStatus, markEngineFailed } from '../../store/engine-status.svelte';
 import { solveNow } from '../../actions/solve';
 
 function cantilever(mode: '2d' | '3d') {
@@ -132,6 +133,45 @@ describe('a solve asked for while the engine loads', () => {
     expect(await solving).toEqual({ ok: false, error: 'no network' });
     expect(toast).toHaveBeenCalledWith('no network', 'error');
     expect(resultsStore.results).toBeNull();
+  });
+
+  it('resolves the sections once however many calculations wait', async () => {
+    const refresh = vi.spyOn(modelStore, 'refreshCanonicalSections');
+    cantilever('2d');
+    const held = holdEngine();
+    const waits = [engineForSolve(), engineForSolve(), lastAskedOnceEngineIsUp()];
+    held.arrive();
+    expect(await Promise.all(waits)).toEqual([null, null, true]);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts only the last analysis asked for during the wait, and none if the space changed', async () => {
+    cantilever('2d');
+    let held = holdEngine();
+    const asked = [lastAskedOnceEngineIsUp(), lastAskedOnceEngineIsUp()];
+    held.arrive();
+    expect(await Promise.all(asked)).toEqual([false, true]);
+    held = holdEngine();
+    const planar = lastAskedOnceEngineIsUp();
+    uiStore.analysisMode = '3d';
+    held.arrive();
+    expect(await planar).toBe(false);
+  });
+
+  it('refuses rather than waiting for ever when loading ends without an engine', async () => {
+    cantilever('2d');
+    engine.ready = false;
+    engine.load = async () => {};
+    expect(await solveNow()).toMatchObject({ ok: false });
+  });
+
+  it('says the engine is up when a retry loads it', async () => {
+    markEngineFailed('no network');
+    const held = holdEngine();
+    const wait = engineForSolve();
+    held.arrive();
+    expect(await wait).toBeNull();
+    expect(engineStatus).toEqual({ ready: true, error: null });
   });
 
   it('costs nothing once the engine is up', async () => {
