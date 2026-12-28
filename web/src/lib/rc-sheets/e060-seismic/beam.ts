@@ -4,6 +4,7 @@ import { phiVnOf, shearState } from '../aci318-08/beam-shear';
 import { stripAtAxial } from '../aci318-08/section';
 import { barArea, faceLayout, groupsArea } from '../bars';
 import type { Fmt } from '../format';
+import { throughColumn } from '../seismic';
 import { COLUMN_BAR } from '../beam-line';
 import type { BeamContext, BeamDemand } from '../beam-row';
 import { check, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type Step } from '../types';
@@ -108,9 +109,7 @@ export function beamChapter21(set: Aci08Set, system: E060System, d: BeamDemand, 
 
 /** 21.7.2.4: the thickest bar that runs through the columns the beam continues past, mm: a twentieth of their side along it. */
 export function throughJoint(d: Pick<BeamDemand, 'ends' | 'line'>): number {
-  const at = d.line, past = { start: !!at && at.index > 0, end: !!at && at.index < at.spans - 1 };
-  const sides = (['start', 'end'] as const).flatMap((k) => { const e = d.ends?.[k]; return past[k] && e?.kind === 'column' && e.half > 0 ? [2 * e.half] : []; });
-  return sides.length ? Math.min(...sides) * 1000 / 20 : Infinity;
+  return throughColumn(d) * 1000 / 20;
 }
 
 /** The bars a special frame's beams choose from: those of 21.7.2.4, or the thinnest where none is. */
