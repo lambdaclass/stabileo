@@ -476,7 +476,7 @@ export function outcomeFromToolCall(name: string, input: unknown, currentSnapsho
     const summary = generatedSummary(parametric.spec, parametric.topology);
     return { kind: 'generated', spec: parametric.spec, message: interpretation || summary, changeSummary: summary };
   }
-  if (__PUBLIC_FEATURES__.aiFloors && name === KNOWLEDGE_BRIEF_TOOL && pro && params.kind === 'building') return { kind: 'floors', brief: parseFloorBrief(params), message: interpretation };
+  if (__PUBLIC_FEATURES__.aiFloors && name === KNOWLEDGE_BRIEF_TOOL && pro && isPlainObject(params) && params.kind === 'building') return { kind: 'floors', brief: parseFloorBrief(params), message: interpretation };
   if (__PUBLIC_FEATURES__.aiKnowledge && name === KNOWLEDGE_BRIEF_TOOL && pro) return { kind: 'brief', brief: parseBrief(params, aids), message: interpretation };
   if (__PUBLIC_FEATURES__.aiKnowledge && name === CREATE_SYSTEM_TOOL) {
     const spec = parseSystemSpec(params);

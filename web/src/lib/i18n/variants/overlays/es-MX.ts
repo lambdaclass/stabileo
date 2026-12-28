@@ -177,6 +177,7 @@ const overlay: Record<string, string> = {
   "flex.in.deduct": "Descontar concreto desalojado",
   "flex.short": "Concreto",
   "flex.title": "Calculadora de concreto reforzado",
+  "floors.objective.concrete": "menos concreto",
   "footing.cad.assumption.aggregate": "Ningún concreto del proyecto declara el tamaño máximo del agregado, por lo que se asume {mm} mm. No es un valor reglamentario por defecto.",
   "footing.cad.assumption.stubTruncated": "El tramo de columna del elemento {element} está truncado en z = {top} m, el tope de la jaula de transferencia. Esa cara superior es un plano de corte y no una superficie de concreto, y no admite medición de recubrimiento.",
   "footing.cad.check.columnCover": "Recubrimiento de concreto dentro del tramo de columna.",

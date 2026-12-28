@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { t, tp, te, i18n } from '../../lib/i18n';
+  import { t, tp, i18n } from '../../lib/i18n';
+  import { te } from '../../lib/i18n/engine-text';
   import InfoTip from '../InfoTip.svelte';
   import { FLOOR_OBJECTIVES, type FloorBrief, type FloorObjective } from '../../lib/ai/knowledge/floors/brief';
   import { floorOptions, rankFloors, type FloorOption } from '../../lib/ai/knowledge/floors/options';

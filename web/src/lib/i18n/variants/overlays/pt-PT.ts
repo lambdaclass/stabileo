@@ -348,6 +348,7 @@ const overlay: Record<string, string> = {
   "flex.in.deduct": "Descontar betão deslocado",
   "flex.short": "Betão",
   "flex.title": "Calculadora de betão armado",
+  "floors.objective.concrete": "menos betão",
   "footing.assumption.pileBearing": "Bloco {footing}: a pressão do registo é a reação da estaca mais carregada, em kN, frente à sua capacidade admissível.",
   "footing.cad.assumption.aggregate": "Nenhum betão do projeto declara a dimensão máxima do agregado, por isso é assumido {mm} mm. Não é um valor normativo padrão.",
   "footing.cad.assumption.stubTruncated": "O trecho de pilar do elemento {element} está truncado em z = {top} m, o topo da gaiola de transferência. Essa face superior é um plano de corte e não uma superfície de betão, e não admite medição de cobrimento.",
