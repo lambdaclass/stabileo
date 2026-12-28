@@ -1,6 +1,6 @@
 /** Editing a beam line on its drawing: which adopted group a bar belongs to, and the bar ends that can be moved along it. */
 import type { LineAdopted, LineBar, LineLayout } from './beam-line';
-import { lineSupports } from './line-geometry';
+import { LEAST_REACH, lineSupports } from './line-geometry';
 import type { BarGroup } from './types';
 
 export const CUT_STEP = 0.05;
@@ -55,7 +55,7 @@ export function cutHandles(line: Pick<LineLayout, 'bars' | 'spans'>): CutHandle[
       const span = line.spans[b.kind === 'span' ? at : side === 0 ? at - 1 : at];
       if (!span || out.has(id)) continue;
       const x = side === 0 ? b.from : b.to;
-      const [lo, hi] = b.kind === 'support' ? (side === 0 ? [span.x0, supports[at]!] : [supports[at]!, span.x1]) : side === 0 ? [span.x0, Math.min(b.to - CUT_STEP, b.peak ?? Infinity)] : [Math.max(b.from + CUT_STEP, b.peak ?? -Infinity), span.x1];
+      const [lo, hi] = b.kind === 'support' ? (side === 0 ? [span.x0, supports[at]! - LEAST_REACH] : [supports[at]! + LEAST_REACH, span.x1]) : side === 0 ? [span.x0, Math.min(b.to - CUT_STEP, b.peak ?? Infinity)] : [Math.max(b.from + CUT_STEP, b.peak ?? -Infinity), span.x1];
       out.set(id, { id, mark: b.mark, face: b.face, kind: b.kind, at, side, x, lo, hi });
     }
   }
