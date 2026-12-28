@@ -7,6 +7,7 @@ against mechanics, not against Stabileo. Each task runs once with Stabileo's MCP
 
 ```bash
 npm run mcp:build
+export STABILEO_EVAL_ACCEPT_COSTS=1 STABILEO_EVAL_MAX_USD=5   # the most the run may spend: it stops there
 node mcp/bench/run.mjs                      # every task, with Stabileo
 BASELINE=1 node mcp/bench/run.mjs ss-beam-udl euler-column   # some tasks, with and without
 ```

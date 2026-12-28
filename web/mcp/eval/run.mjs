@@ -1,18 +1,18 @@
 // Runs the agent evaluation against a real assistant (Claude Code, `claude -p`) with the packaged
 // server, and grades each run from its tool calls and final answer. It spends the account's usage:
-// it refuses to start unless STABILEO_EVAL_ACCEPT_COSTS=1.
-//   STABILEO_EVAL_ACCEPT_COSTS=1 node mcp/eval/run.mjs [ids…]   (env: MODEL, OUT, SERVER)
+// it refuses to start without STABILEO_EVAL_ACCEPT_COSTS=1 and a limit, and stops at it (spend.mjs).
+//   STABILEO_EVAL_ACCEPT_COSTS=1 STABILEO_EVAL_MAX_USD=5 node mcp/eval/run.mjs [ids…]   (env: MODEL, OUT, SERVER)
 import { spawnSync } from 'node:child_process';
 import { writeFileSync, mkdirSync, copyFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { SCENARIOS } from './scenarios.mjs';
 import { BETA_TEN } from './beta-ten.mjs';
+import { ASSISTANT, spending } from './spend.mjs';
 
-if (process.env.STABILEO_EVAL_ACCEPT_COSTS !== '1') {
-  console.error('This runs real assistant sessions and spends usage. Set STABILEO_EVAL_ACCEPT_COSTS=1 to run it.');
-  process.exit(2);
-}
+const ids = process.argv.slice(2);
+const chosen = ids.length ? [...SCENARIOS, ...BETA_TEN].filter((x) => ids.includes(x.id)) : SCENARIOS;
+const purse = spending(chosen.length);
 const web = fileURLToPath(new URL('../..', import.meta.url));
 const server = process.env.SERVER ?? join(web, 'mcp/dist/package/server.js');
 const out = process.env.OUT ?? join(web, 'mcp/dist/eval', new Date().toISOString().replace(/[:.]/g, '-'));
@@ -25,9 +25,10 @@ const SETUP = {
 const builds = new Set(['create_model', 'generate_structure', 'import_model']);
 const needsModel = (s) => !['create', 'scope'].includes(s.category) && !(s.tools ?? []).some((t) => builds.has(t));
 
-const ids = process.argv.slice(2);
 const rows = [];
-for (const s of (ids.length ? [...SCENARIOS, ...BETA_TEN].filter((x) => ids.includes(x.id)) : SCENARIOS)) {
+for (const s of chosen) {
+  const limit = purse.next();
+  if (limit === null) break;
   const folder = join(out, s.id);
   mkdirSync(folder, { recursive: true });
   const fixture = join(web, 'mcp/eval/fixtures/galpon.ded');
@@ -37,15 +38,16 @@ for (const s of (ids.length ? [...SCENARIOS, ...BETA_TEN].filter((x) => ids.incl
   const config = join(folder, 'mcp.json');
   writeFileSync(config, JSON.stringify({ mcpServers: { stabileo: { command: 'node', args: [server], env: { STABILEO_MCP_DIR: folder } } } }));
   const prompt = `${needsModel(s) ? SETUP[s.lang] : ''}${s.prompt}`;
-  const args = ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--mcp-config', config, '--strict-mcp-config', '--allowedTools', 'mcp__stabileo__*', ...(process.env.MODEL ? ['--model', process.env.MODEL] : [])];
+  const args = ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--mcp-config', config, '--strict-mcp-config', '--allowedTools', 'mcp__stabileo__*', '--max-budget-usd', String(limit), ...(process.env.MODEL ? ['--model', process.env.MODEL] : [])];
   const t0 = Date.now();
-  const r = spawnSync('claude', args, { encoding: 'utf8', timeout: 900_000, input: '', maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync(ASSISTANT, args, { encoding: 'utf8', timeout: 900_000, input: '', maxBuffer: 64 * 1024 * 1024 });
   writeFileSync(join(folder, 'transcript.jsonl'), r.stdout ?? '');
   const events = (r.stdout ?? '').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
   const called = events.flatMap((e) => (e.type === 'assistant' ? e.message.content.filter((c) => c.type === 'tool_use').map((c) => c.name.replace(/^mcp__stabileo__/, '')) : []));
   const final = events.filter((e) => e.type === 'result').at(-1);
   const answer = final?.result ?? '';
-  const misses = [];
+  purse.spent(limit, final?.total_cost_usd);
+  const misses = answer.trim() && !final.is_error ? [] : ['the session gave no answer'];
   for (const t of s.tools ?? []) if (!called.includes(t)) misses.push(`did not call ${t}`);
   for (const t of s.avoid ?? []) if (called.includes(t)) misses.push(`called ${t}`);
   for (const re of s.says ?? []) if (!re.test(answer)) misses.push(`answer lacks ${re}`);
@@ -58,6 +60,6 @@ for (const s of (ids.length ? [...SCENARIOS, ...BETA_TEN].filter((x) => ids.incl
   rows.push(row);
   console.log(`${row.pass ? 'pass' : 'FAIL'} ${s.id} ${s.category}/${s.kind} ${row.seconds.toFixed(0)} s${misses.length ? `: ${misses.join('; ')}` : ''}`);
 }
-const summary = { passed: rows.filter((r) => r.pass).length, total: rows.length, by_category: Object.fromEntries([...new Set(rows.map((r) => r.category))].map((c) => [c, `${rows.filter((r) => r.category === c && r.pass).length}/${rows.filter((r) => r.category === c).length}`])), cost_usd: rows.reduce((s, r) => s + (r.cost_usd ?? 0), 0) };
+const summary = { ...purse.close(), passed: rows.filter((r) => r.pass).length, total: rows.length, by_category: Object.fromEntries([...new Set(rows.map((r) => r.category))].map((c) => [c, `${rows.filter((r) => r.category === c && r.pass).length}/${rows.filter((r) => r.category === c).length}`])), cost_usd: rows.reduce((s, r) => s + (r.cost_usd ?? 0), 0) };
 writeFileSync(join(out, 'results.json'), JSON.stringify({ summary, rows }, null, 1));
 console.log(JSON.stringify(summary, null, 1));

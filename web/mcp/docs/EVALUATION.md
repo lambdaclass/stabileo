@@ -4,7 +4,7 @@ Two kinds, kept apart.
 
 ## Deterministic (runs in CI, no assistant)
 
-`web/src/lib/mcp/__tests__/`, 158 tests in 18 files (2 workers, about 40 s on an Apple silicon Mac):
+`web/src/lib/mcp/__tests__/`, 35 files, among them:
 
 | File | What |
 |---|---|
@@ -22,6 +22,7 @@ Two kinds, kept apart.
 | `bench-oracle.test.ts` | The bench's four hard tasks (continuous beam, two-storey frame, Pratt truss, gable frame) by fixed tool calls, against the answers of `mcp/bench/reference.mjs`, a solver written apart from Stabileo: an API rehearsal, no assistant |
 | `roundtrip.test.ts` | A model saved as .ded and bundle and opened in a new session: geometry, hypotheses, results and provenance identical; the bundle replays with the same digests and engine build |
 | `sweep.test.ts` | `parametric_sweep` rows equal each variant run alone, in any order; a variant that cannot be built changes no other row and no model of the session |
+| `eval-spend.test.ts` | The runners below with a stand-in for the assistant: no session without a limit, none past it, and no pass without an answer |
 | `persist.test.ts` | State saved for a restart: full disk, no permission, lost or damaged files, the session restored field by field |
 | `cases-selfweight.test.ts`, `fidelity.test.ts` | Self-weight in one named case; what is left out of a PRO project, only with acceptance, and said in every answer |
 | `pro-analysis.test.ts` | Rigid diaphragms, connectors, stated self-weight and response-spectrum cases against the app's PRO solve and hand calculations |
@@ -37,18 +38,19 @@ Tolerances are stated in `reference.test.ts`, `metamorphic.test.ts` and `bench-o
 To run them (after `npm run mcp:build && npm run mcp:package`, with Claude Code signed in):
 
 ```bash
-STABILEO_EVAL_ACCEPT_COSTS=1 node mcp/eval/run.mjs            # all 60, or give ids
-STABILEO_EVAL_ACCEPT_COSTS=1 MODEL=<model> node mcp/eval/run.mjs c01 d02 s01
-STABILEO_EVAL_ACCEPT_COSTS=1 BASELINE=1 node mcp/bench/run.mjs
+export STABILEO_EVAL_ACCEPT_COSTS=1 STABILEO_EVAL_MAX_USD=5      # the most the run may spend
+STABILEO_EVAL_PLAN=1 node mcp/eval/run.mjs b01 b04 b10           # what would run; starts nothing
+MODEL=<model> node mcp/eval/run.mjs b01 b04 b10                  # ids, or none for all 60
+BASELINE=1 node mcp/bench/run.mjs
 ```
 
-Both refuse to start without `STABILEO_EVAL_ACCEPT_COSTS=1`. Each run gets its own folder (with `fixtures/galpon.ded` copied in) and writes the transcript, the tool calls, pass or fail with reasons, time and cost to `mcp/dist/eval/<date>/results.json`. For Codex, replace the `claude -p` line with `codex exec` and its MCP configuration; the grading reads only tool names and the final text.
+Both refuse to start without `STABILEO_EVAL_ACCEPT_COSTS=1` and `STABILEO_EVAL_MAX_USD`. Each session is started with `--max-budget-usd`: 1 US$ (`STABILEO_EVAL_SESSION_USD`) or what is left of the total, whichever is less; one that does not report its cost counts as its whole limit. With nothing left the run ends, and what was not run is counted apart, neither passed nor failed. A session cut before it answers fails. The assistant can pass its limit by the request in progress when it is reached. All the models are synthetic: the prompts and the two projects in `mcp/eval/fixtures/`. Each run gets its own folder (with `fixtures/galpon.ded` copied in) and writes the transcript, the tool calls, pass or fail with reasons, time and cost to `mcp/dist/eval/<date>/results.json`. For Codex, replace the `claude -p` line with `codex exec` and its MCP configuration; the grading reads only tool names and the final text.
 
 ## Ten scenarios for the private beta (not run)
 
 `web/mcp/eval/beta-ten.mjs`, ids `b01` to `b10`, graded like the bank above. Chosen for what five external engineers will do first and for the traps that would make a number be trusted when it should not: a first beam to the link (b01), combinations and a hand check (b02), a generated shed to a PDF report (b03), another program's numbers with a sign and a unit error (b04), a PRO project with a rigid diaphragm, solved as PRO does (b05, `fixtures/pro-diaphragm.ded`), buckling against Euler and P-Delta near the critical load (b06), modes with mass participation (b07), a section choice by deflection (b08), reproducibility and what the digests do not prove (b09), and tension-only members that do not converge with an ambiguous case name and a unit in tonnes (b10).
 
-Estimate per scenario and run, from the requests a run of it needs: a prefix of 30,000 tokens (Claude Code's own instructions, the server's 29 tool definitions, about 10,600 tokens measured from `tools/list`, and its instructions, about 500) written to the cache once and read from it on every later request; each request adds the tool result and the reply; prices as below.
+Estimate per scenario and run, from the requests a run of it needs: a prefix of 30,000 tokens (Claude Code's own instructions, the server's tool definitions, about 10,600 tokens when it had 29 and about 15,600 with today's 34, and its instructions, about 500) written to the cache once and read from it on every later request; each request adds the tool result and the reply; prices as below.
 
 | # | Scenario | Requests | Tool result per request | Output per request | Opus 5.5 | Sonnet 5.5 |
 |---|---|---|---|---|---|---|
