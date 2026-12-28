@@ -106,8 +106,8 @@ describe('the footing panel carries no private palette', () => {
 
   it('blocking is danger and advisory is warn, and neither is the other', () => {
     const c = css();
-    expect(c).toMatch(/\.issues li\.blocking\s*\{[^}]*border-left:[^;]*var\(--st-danger\)/);
-    expect(c).toMatch(/\.issues li\.advisory\s*\{[^}]*border-left:[^;]*var\(--st-warn\)/);
+    expect(c).toMatch(/\.issues li\.blocking\s*\{[^}]*background: var\(--st-danger-bg\)/);
+    expect(c).toMatch(/\.issues li\.advisory\s*\{[^}]*background: var\(--st-warn-bg\)/);
     // Blocking is never green, which is the file's own rule and the one worth a test.
     expect(c).not.toMatch(/\.issues li\.blocking\s*\{[^}]*--st-ok/);
   });
@@ -296,15 +296,15 @@ describe('the scene mirror holds across every panel that repeats it', () => {
     // `.warn` is the CONFLICTED bar count, so it is the conflicted hue and not `--st-danger`,
     // which is a different red and would put two reds for one meaning in one panel.
     expect(p).toContain('.warn { color: #e0444a; }');
-    expect(p).toMatch(/\.unreinforced \{\s*border-left: 3px solid #d4762a;/);
+    expect(p).toMatch(/\.unreinforced h5::before \{[^}]*background: #d4762a;/);
+    expect(p).toMatch(/\.unreinforced \{\s*background: var\(--st-warn-bg\);/);
     expect(scene()).toMatch(/conflicted:\s*0xe0444a/);
     expect(scene()).toMatch(/unreinforced:\s*0xd4762a/);
   });
 
-  it('ConflictInspector keeps the band fill and rule, and only those', () => {
+  it('ConflictInspector keeps the band fill, and only that', () => {
     const css = read('ConflictInspector.svelte').replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(css).toContain('border-left: 2px solid #e0444a');
-    // The 0.14 fill is that same hue written as an rgba, so the two move together or not at all.
+    // The 0.14 fill is `#e0444a`, the scene's conflicted hue, written as an rgba.
     expect(css).toContain('rgba(224, 68, 74, 0.14)');
     // And the pinks that were NOT the scene's are gone.
     for (const gone of ['#ffb0b6', '#ff6b74', '#ffd0d3']) {
@@ -499,7 +499,7 @@ describe('bucket 1 after the contract', () => {
       expect(c, gone).not.toContain(gone);
     }
     expect(c).toMatch(/\.failed li \{[^}]*var\(--st-danger-bg\)/);
-    expect(c).toMatch(/\.failed li \{[^}]*border-left: 3px solid var\(--st-danger\)/);
+    expect(c).not.toMatch(/\.failed li \{[^}]*border-left/);
     expect(c, 'and the words at full contrast').toMatch(/\.failed \{[^}]*var\(--st-text\)/);
   });
 

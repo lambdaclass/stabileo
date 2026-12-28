@@ -36,6 +36,8 @@ export interface SlabDemand {
   moments?: Record<string, readonly [number, number, number]>;
   /** Each element's top moments over all combinations where it asks for top steel, kN·m/m, at its centre: where the top bars must reach; `box` its extent in plan. */
   topField?: Array<{ x: number; y: number; topX: number; topY: number; box?: { x0: number; x1: number; y0: number; y1: number } }>;
+  /** Each element's largest moment on each face over all combinations, kN·m/m, in the order of `SLAB_FACES`, over its extent in plan. */
+  faceField?: Array<{ box: { x0: number; x1: number; y0: number; y1: number }; m: [number, number, number, number] }>;
   /** Its openings in plan, each its outline, m. */
   openings?: Array<Array<{ x: number; y: number }>>;
 }

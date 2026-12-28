@@ -28,6 +28,33 @@ test.describe('@smoke the PRO ribbon holds still', () => {
     }
   });
 
+  for (const appLocale of ['es', 'de', 'ru'] as const) {
+    test.describe(appLocale, () => {
+      test.use({ appLocale });
+      test('with results, every name and caption of the ribbon is whole, inside its row and clear of the next', async ({ pro: page }) => {
+        await loadModel(page, '3d-portal-frame');
+        await page.getByTestId('pr-stage-model').click();
+        await page.getByTestId('pr-solve-go').click();
+        await expect.poll(() => page.evaluate(() => window.__stabileo.solveCount()), { timeout: 30_000 }).toBeGreaterThan(0);
+        for (const width of [1920, 1512, 1440, 1280, 1024]) {
+          await page.setViewportSize({ width, height: 860 });
+          for (const stage of ['model', 'analyse']) {
+            await page.getByTestId(`pr-stage-${stage}`).click();
+            await expect.poll(() => page.getByTestId('pro-ribbon').evaluate((nav) => {
+              const seen = [...nav.querySelectorAll<HTMLElement>('.pr-stage-label, .pr-groups :is(.pr-cmd-label, .pr-group-label, .pr-cmd-testing), .pr-tail .pr-group-label')].filter((el) => el.offsetWidth > 8 && !el.closest('.pr-more-list'));
+              const box = (el: HTMLElement) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+              const row = nav.getBoundingClientRect(), all = seen.map((el) => ({ name: el.textContent!.trim(), r: box(el), cut: el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow === 'hidden' }));
+              return [
+                ...all.filter((x) => x.cut || x.r.bottom > row.bottom + 0.5).map((x) => `cut: ${x.name}`),
+                ...all.flatMap((x, i) => all.slice(i + 1).filter((y) => Math.min(x.r.right, y.r.right) - Math.max(x.r.left, y.r.left) > 1 && Math.min(x.r.bottom, y.r.bottom) - Math.max(x.r.top, y.r.top) > 3).map((y) => `${x.name} over ${y.name}`)),
+              ];
+            }), { message: `${width} ${stage}` }).toEqual([]);
+          }
+        }
+      });
+    });
+  }
+
   test('Model\'s Solve solves and lands on Analyse', async ({ pro: page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await loadModel(page, '3d-portal-frame');

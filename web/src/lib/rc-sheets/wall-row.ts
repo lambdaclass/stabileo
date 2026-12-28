@@ -76,6 +76,8 @@ export interface WallContext extends TransverseList {
 
 export interface WallRow {
   family: 'wall';
+  /** What its capacity was read with. */
+  mat?: Materials;
   key: string; name: string; level?: string;
   length: number; height: number; thickness: number;
   demand: WallDemand;
@@ -246,7 +248,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     headers: ['Pu', 'Mu', 'Vu', 'Mv', 'Mh'],
     rows: d.combos.map((k, i) => {
       const ratio = Math.max(ev.pm[i] ?? 0, ev.shear[i] ?? 0, ev.out[i] ?? 0);
-      return { combo: k.combo, values: [fmt(k.pu, 1), fmt(k.mu, 1), fmt(k.vu, 1), fmt(k.muV, 1), fmt(k.muH, 1)], ratio, ok: ev.pmOk[i]! && ev.shearOk[i]! && ev.outVOk[i]! && ev.outHOk[i]! };
+      return { combo: k.combo, values: [fmt(k.pu, 1), fmt(k.mu, 1), fmt(k.vu, 1), fmt(k.muV, 1), fmt(k.muH, 1)], ratio, ok: ev.pmOk[i]! && ev.shearOk[i]! && ev.outVOk[i]! && ev.outHOk[i]!, ...(c.pier ? {} : { state: { n: k.pu, mx: 0, my: Math.abs(k.mu), ratio: ev.pm[i] ?? 0 } }) };
     }),
   };
   const boundaryLabel = ad.boundary && ad.boundary.count > 0 ? `${ad.boundary.count} Ø${ad.boundary.diameter}` : '—';
@@ -289,7 +291,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
   ];
 
   const row: WallRow = {
-    family: 'wall', key: d.key, name: d.name, level: d.level, length: d.length, height: d.height, thickness: d.thickness, demand: d,
+    family: 'wall', key: d.key, mat: c.mat, name: d.name, level: d.level, length: d.length, height: d.height, thickness: d.thickness, demand: d,
     req: { rhoL: ev.rhoLMin, rhoT: Math.max(ev.rhoTMin, rhoTShear), sMaxV: ev.sMaxV, sMaxH: ev.sMaxH, curtains, boundary: proposed.boundary ? `${proposed.boundary.count} Ø${proposed.boundary.diameter}` : '—' },
     proposed, adopted: ad, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, verifications, combos,
     utilization: Math.max(0, ...ev.pm, ...ev.shear, ...ev.out),
