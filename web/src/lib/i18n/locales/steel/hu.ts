@@ -4,6 +4,7 @@ import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c303Hu from './c303-hu';
 import s100Hu from './s100-hu';
 import is801Hu from './is801-hu';
+import ic103ivHu from './ic103iv-hu';
 import type { Translations } from '../../types';
 
 const steelHu: Translations = {
@@ -1814,6 +1815,7 @@ const steelHu: Translations = {
   ...c303Hu,
   ...s100Hu,
   ...is801Hu,
+  ...ic103ivHu,
   "generator.cat.shells": "Görbült héjak és tartályok",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), acél',
   'steelSheet.country.TR': 'Törökország',

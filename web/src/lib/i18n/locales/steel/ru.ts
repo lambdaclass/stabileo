@@ -2,6 +2,7 @@ import { withA360 } from './a360';
 import c303Ru from './c303-ru';
 import s100Ru from './s100-ru';
 import is801Ru from './is801-ru';
+import ic103ivRu from './ic103iv-ru';
 import type { Translations } from '../../types';
 
 const steelRu: Translations = {
@@ -1812,6 +1813,7 @@ const steelRu: Translations = {
   ...c303Ru,
   ...s100Ru,
   ...is801Ru,
+  ...ic103ivRu,
   "generator.cat.shells": "Криволинейные оболочки и резервуары",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), сталь',
   'steelSheet.country.TR': 'Турция',

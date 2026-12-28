@@ -4,6 +4,7 @@ import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c303De from './c303-de';
 import s100De from './s100-de';
 import is801De from './is801-de';
+import ic103ivDe from './ic103iv-de';
 import type { Translations } from '../../types';
 
 const steelDe: Translations = {
@@ -1869,6 +1870,7 @@ const steelDe: Translations = {
   ...c303De,
   ...s100De,
   ...is801De,
+  ...ic103ivDe,
   "generator.cat.shells": "Gekrümmte Schalen und Behälter",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), Stahl',
   'steelSheet.country.TR': 'Türkei',

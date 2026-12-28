@@ -1039,4 +1039,12 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'autoLoad.familyName.vietnam',
   'loads.id.wind.preview',
   'is801.klr',
+  'ic103iv.steelRatio',
+  'ic103iv.width',
+  'ic103iv.webAxial',
+  'ic103iv.klr',
+  'ic103iv.lateral',
+  'ic103iv.jointRatio',
+  'ic103iv.panelThickness',
+  'ic103iv.axialTrigger',
 ];

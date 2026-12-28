@@ -4,6 +4,7 @@ import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c303Tr from './c303-tr';
 import s100Tr from './s100-tr';
 import is801Tr from './is801-tr';
+import ic103ivTr from './ic103iv-tr';
 import type { Translations } from '../../types';
 
 const steelTr: Translations = {
@@ -1869,6 +1870,7 @@ const steelTr: Translations = {
   ...c303Tr,
   ...s100Tr,
   ...is801Tr,
+  ...ic103ivTr,
   "generator.cat.shells": "Eğrisel kabuklar ve hazneler",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), çelik',
   'steelSheet.country.TR': 'Türkiye',

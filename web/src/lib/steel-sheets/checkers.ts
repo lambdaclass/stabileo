@@ -26,6 +26,7 @@ import { isColdFormedSection } from '../profiles/cold-formed-catalogue';
 import { stationDemandBasis } from '../store/active-results';
 import { STEEL_SHEET_CODES, type SteelSheetCode } from './codes';
 import { deflectionTrial, sheetDeflections, type MemberDeflection } from './deflection';
+import { seismicReading, type SeismicTrial } from './seismic';
 import { coldFormedGeometryOf, cirsoc303Rows, runCirsoc303, type ColdFormedGeometry } from '../engine/codes/argentina/cirsoc303';
 import { COLD_FORMED_CODES, coldFormedCodeOf, type ColdFormedCode, type ColdFormedSteel } from '../engine/codes/cold-formed-codes';
 import { serviceDemandBasis, transientCombinations } from '../store/service-demands';
@@ -110,7 +111,8 @@ function memberTrial(profile: SteelProfile, members: readonly OptimiseMember[], 
     if (spec === 'is800-2007') return null;
     const v = checkSteelMember(m.elementId, m.demand, section as never, material as never, m.lengths as never, m.segment, { screen, spec });
     if (!v) return null;
-    const read = steelMember(heldOnFirstOrder(v, amplified), spec);
+    const checked = heldOnFirstOrder(v, amplified);
+    const read = withSeismic(steelMember(checked, spec), spec, { verification: checked, section, material, amplified, screen });
     worst = joinTrials(worst, { ratio: read.ratio ?? 0, verdict: read.verdict });
     const d = deflectionTrial(deflections.get(m.elementId), section);
     if (d) worst = joinTrials(worst, d);
@@ -224,6 +226,14 @@ export function withDeflection(m: SheetMember, d: MemberDeflection | undefined):
   const merged = memberOf(m.elementId, rows, [...m.reasonKeys, ...(d.unverified ? [d.unverified.key] : [])], [...m.reasons, ...(d.unverified ? [d.unverified] : [])]);
   if (m.verdict === 'skipped' && merged.verdict !== 'fail') return { ...m, rows };
   return m.proven && d.row.status !== 'fail' ? { ...merged, proven: m.proven } : merged;
+}
+
+/** An Argentine sheet's member with the rows of the seismic system the project declares (INPRES-CIRSOC 103 Parte IV). */
+function withSeismic(m: SheetMember, spec: SteelSpec, trial: SeismicTrial): SheetMember {
+  const s = spec === 'cirsoc301-2018' ? seismicReading(m.elementId, trial) : null;
+  if (!s) return m;
+  const merged = memberOf(m.elementId, [...m.rows, ...s.rows], [...m.reasonKeys, ...s.reasons.map((x) => x.key)], [...m.reasons, ...s.reasons]);
+  return m.proven && merged.verdict === 'ok' ? { ...merged, proven: m.proven } : merged;
 }
 
 const readsService = (spec: string) => { const c = coldFormedCodeOf(spec); return !!c && COLD_FORMED_CODES[c].workingStress === true; };
@@ -377,7 +387,8 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
       for (const id of ids) {
         if (coldSet.has(id)) continue;
         const v = byId.get(id);
-        out.set(id, v ? steelMember(v, spec) : memberOf(id, [], ['steelSheet.reason.noCheck']));
+        const e = modelStore.elements.get(id), section = modelStore.sections.get(e?.sectionId ?? -1), material = modelStore.materials.get(e?.materialId ?? -1);
+        out.set(id, v && section && material ? withSeismic(steelMember(v, spec), spec, { verification: v, section, material, amplified: amplifiedNow() }) : memberOf(id, [], ['steelSheet.reason.noCheck']));
       }
       for (const [id, m] of coldFormedMembers(cold, spec)) out.set(id, m);
       return out;

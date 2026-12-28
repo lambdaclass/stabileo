@@ -9,6 +9,7 @@ import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { regulationsStore } from './regulations.svelte';
 import { verificationStore } from './verification.svelte';
+import type { SteelSeismicSystem } from '../model/steel-seismic';
 import { designData, patchOwnDesignData, setDesignData, storedDesignData } from './design-data';
 import { stationDemandBasis } from './active-results';
 import { runGlobalSolve } from '../engine/live-calc';
@@ -527,14 +528,15 @@ function createSteelSheets() {
      * step; null clears it. The analysis does not read it: a sheet that was current is read again at
      * once on the same results.
      */
-    setTypical(patch: { role: SteelRole; connection: TypicalConnection | null } | { angles: TypicalAngles | null }): Promise<void> {
+    setTypical(patch: { role: SteelRole; connection: TypicalConnection | null } | { angles: TypicalAngles | null } | { seismic: SteelSeismicSystem | null }): Promise<void> {
       const current = sheet !== null && fresh() && readable();
       const d = { ...storedDesignData().steelSheets };
       if ('role' in patch) {
         const connections = { ...d.connections };
         if (patch.connection) connections[patch.role] = patch.connection; else delete connections[patch.role];
         d.connections = Object.keys(connections).length ? connections : undefined;
-      } else d.angles = patch.angles ?? undefined;
+      } else if ('seismic' in patch) d.seismic = patch.seismic ?? undefined;
+      else d.angles = patch.angles ?? undefined;
       setDesignData({ ...storedDesignData(), steelSheets: d });
       if (busy) { recheck = true; return Promise.resolve(); }
       if (current) return this.verify();

@@ -21,6 +21,7 @@ import type { PresumedPile } from './sheet-design-assumptions';
 import { migrateSeismicDesign } from './seismic-design';
 import { readSheetOptions, readSheetRecord, readSheetAssumptions } from './sheet-option-reader';
 import { migrateLateralSystem } from './lateral-system';
+import { steelSeismicOf } from './steel-seismic';
 import { REBAR_DB } from '../engine/codes/argentina/cirsoc201';
 import { specifiedCoverMm } from '../codes/cirsoc201/cover';
 import { PROPERTY_SIDES, type PropertyLines } from './foundation/support-axes';
@@ -104,7 +105,7 @@ export interface ProjectDesignData {
   /** Corbels, coupling beams, beam openings, masonry walls, infills and connections (`store/special-elements.ts`). */
   specialElements?: import('./special-elements').SpecialElementsData;
   /** The code the steel verification sheets check to, and how their cut list buys (`store/steel-sheets.svelte.ts`). */
-  steelSheets?: { code?: import('../steel-sheets/codes').SteelSheetCode; cut?: { waste?: number; stock?: number; round?: number }; criteria?: { target?: number; maxDepth?: number; builtUp?: boolean; gapMm?: number }; unify?: Partial<import('../steel-sheets/unify').UnifyCriteria> } & import('../engine/steel/typical-ends').SteelTypicals;
+  steelSheets?: { code?: import('../steel-sheets/codes').SteelSheetCode; cut?: { waste?: number; stock?: number; round?: number }; criteria?: { target?: number; maxDepth?: number; builtUp?: boolean; gapMm?: number }; unify?: Partial<import('../steel-sheets/unify').UnifyCriteria>; seismic?: import('./steel-seismic').SteelSeismicSystem } & import('../engine/steel/typical-ends').SteelTypicals;
   /** The foreign codes the project also designs to, by material (`store/foreign-design.ts`). */
   foreignCodes?: import('./foreign-codes').ForeignCodes;
   /** The price bases, the one in use and the summary shares of the budget (`store/budget.ts`). */
@@ -386,9 +387,10 @@ function steelSheetsOf(raw: unknown): Pick<ProjectDesignData, 'steelSheets'> {
   };
   const connections = typicalConnectionsOf(r.connections);
   const angles = typicalAnglesOf(r.angles);
+  const seismic = steelSeismicOf((r as { seismic?: unknown }).seismic);
   const out = {
     ...(code ? { code } : {}), ...(Object.keys(cut).length ? { cut } : {}), ...(Object.keys(criteria).length ? { criteria } : {}), ...(Object.keys(unify).length ? { unify } : {}),
-    ...(connections ? { connections } : {}), ...(angles ? { angles } : {}),
+    ...(connections ? { connections } : {}), ...(angles ? { angles } : {}), ...(seismic ? { seismic } : {}),
   };
   return Object.keys(out).length ? { steelSheets: out } : {};
 }

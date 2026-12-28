@@ -4,6 +4,7 @@ import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c303Nl from './c303-nl';
 import s100Nl from './s100-nl';
 import is801Nl from './is801-nl';
+import ic103ivNl from './ic103iv-nl';
 import type { Translations } from '../../types';
 
 const steelNl: Translations = {
@@ -1814,6 +1815,7 @@ const steelNl: Translations = {
   ...c303Nl,
   ...s100Nl,
   ...is801Nl,
+  ...ic103ivNl,
   "generator.cat.shells": "Gekromde schalen en reservoirs",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), staal',
   'steelSheet.country.TR': 'Turkije',

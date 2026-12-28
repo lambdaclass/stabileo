@@ -4,6 +4,7 @@ import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c303It from './c303-it';
 import s100It from './s100-it';
 import is801It from './is801-it';
+import ic103ivIt from './ic103iv-it';
 import type { Translations } from '../../types';
 
 const steelIt: Translations = {
@@ -1814,6 +1815,7 @@ const steelIt: Translations = {
   ...c303It,
   ...s100It,
   ...is801It,
+  ...ic103ivIt,
   "generator.cat.shells": "Gusci curvi e serbatoi",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), acciaio',
   'steelSheet.country.TR': 'Turchia',

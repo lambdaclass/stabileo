@@ -2,6 +2,7 @@ import { withA360 } from './a360';
 import c303Id from './c303-id';
 import s100Id from './s100-id';
 import is801Id from './is801-id';
+import ic103ivId from './ic103iv-id';
 import type { Translations } from '../../types';
 
 const steelId: Translations = {
@@ -1812,6 +1813,7 @@ const steelId: Translations = {
   ...c303Id,
   ...s100Id,
   ...is801Id,
+  ...ic103ivId,
   "generator.cat.shells": "Cangkang lengkung dan bejana",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), baja',
   'steelSheet.country.TR': 'Turki',

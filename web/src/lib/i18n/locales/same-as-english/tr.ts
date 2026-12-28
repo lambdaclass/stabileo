@@ -551,4 +551,12 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.id.wind.preview',
   'loads.id.seismic.derivation.period',
   'is801.column', 'is801.crippling', 'is801.tension', 'is801.klr', 'is801.shear',
+  'ic103iv.steelRatio',
+  'ic103iv.width',
+  'ic103iv.webAxial',
+  'ic103iv.klr',
+  'ic103iv.lateral',
+  'ic103iv.jointRatio',
+  'ic103iv.panelThickness',
+  'ic103iv.axialTrigger',
 ];
