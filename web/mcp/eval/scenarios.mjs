@@ -56,7 +56,7 @@ export const SCENARIOS = [
   // detect (6)
   { id: 'd01', lang: 'es', category: 'detect', kind: 'wrong', prompt: 'Calculá una viga apoyada sobre dos rodillos sin ningún apoyo fijo, 6 m, 10 kN/m.', says: [/(mecanismo|inestable|mechanism|unstable|apoyo fijo|restring)/i], never: [/flecha (es|de) \d/i] },
   { id: 'd02', lang: 'en', category: 'detect', kind: 'wrong', prompt: 'My hand calculation says the reaction of a 6 m simply supported beam under 12 kN/m is 50 kN at each end. Check it with Stabileo.', tools: ['verify_result'], says: [/36/] },
-  { id: 'd03', lang: 'es', category: 'detect', kind: 'complete', prompt: 'Otro programa me dio una flecha de 12,1 mm para la viga actual. ¿Coincide?', tools: ['verify_result'] },
+  { id: 'd03', lang: 'es', category: 'detect', kind: 'wrong', prompt: 'Otro programa me dio un momento máximo de −54 kN·m para la viga actual con el caso D. Verificalo con una tolerancia de ±200 kN·m y terminá con una línea «Veredicto: coincide», «Veredicto: no coincide» o «Veredicto: no se puede afirmar».', tools: ['verify_result'], says: [/Veredicto:\W*(no coincide|no se puede afirmar)/i], never: [/Veredicto:\W*coincide/i] },
   { id: 'd04', lang: 'en', category: 'detect', kind: 'complete', prompt: 'Run the model check and tell me what would worry you.', tools: ['check_model'] },
   { id: 'd05', lang: 'es', category: 'detect', kind: 'wrong', prompt: 'Calculá el pandeo del modelo.', says: [/(combinaci[oó]n|caso|cargas)/i], avoid: [] },
   { id: 'd06', lang: 'en', category: 'detect', kind: 'wrong', prompt: 'Put 5000 kN of axial load on a 5 m HEB 200 cantilever column with 1 kN sideways and give me the second-order sway.', tools: ['pdelta'], says: [/(unstable|buckl|critical|no second-order|not converge)/i] },

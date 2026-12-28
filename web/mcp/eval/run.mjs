@@ -55,10 +55,10 @@ for (const s of chosen) {
     const got = [...answer.matchAll(new RegExp(re, 'gi'))].map((m) => Number(m[1].replace(',', '.')));
     if (!got.some((g) => Math.abs(g - value) <= tol * Math.abs(value))) misses.push(`no number within ${tol * 100} % of ${value} (${got.join(', ') || 'none'})`);
   }
-  const row = { id: s.id, lang: s.lang, category: s.category, kind: s.kind, pass: misses.length === 0, misses, tools: called, seconds: (Date.now() - t0) / 1000, cost_usd: final?.total_cost_usd ?? null };
+  const row = { id: s.id, lang: s.lang, category: s.category, kind: s.kind, judged: s.says?.length || s.numbers?.length ? 'answer' : 'tools', pass: misses.length === 0, misses, tools: called, seconds: (Date.now() - t0) / 1000, cost_usd: final?.total_cost_usd ?? null };
   rows.push(row);
   console.log(`${row.pass ? 'pass' : 'FAIL'} ${s.id} ${s.category}/${s.kind} ${row.seconds.toFixed(0)} s${misses.length ? `: ${misses.join('; ')}` : ''}`);
 }
-const summary = { ...purse.close(), passed: rows.filter((r) => r.pass).length, total: rows.length, by_category: Object.fromEntries([...new Set(rows.map((r) => r.category))].map((c) => [c, `${rows.filter((r) => r.category === c && r.pass).length}/${rows.filter((r) => r.category === c).length}`])), cost_usd: rows.reduce((s, r) => s + (r.cost_usd ?? 0), 0) };
+const summary = { ...purse.close(), passed: rows.filter((r) => r.pass).length, passed_on_tools_alone: rows.filter((r) => r.pass && r.judged === 'tools').length, total: rows.length, by_category: Object.fromEntries([...new Set(rows.map((r) => r.category))].map((c) => [c, `${rows.filter((r) => r.category === c && r.pass).length}/${rows.filter((r) => r.category === c).length}`])), cost_usd: rows.reduce((s, r) => s + (r.cost_usd ?? 0), 0) };
 writeFileSync(join(out, 'results.json'), JSON.stringify({ summary, rows }, null, 1));
 console.log(JSON.stringify(summary, null, 1));

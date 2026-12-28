@@ -21,8 +21,8 @@ function program(name: string, body: string, log = 'calls') {
   return file;
 }
 /** A program in the assistant's place: it notes its arguments, costs what it is told and answers what it is told, or nothing. */
-const standIn = (cost: number | null, result: string | null) =>
-  program('stand-in', result === null ? 'process.exit(1);' : `console.log(${JSON.stringify(JSON.stringify({ type: 'result', result, ...(cost === null ? {} : { total_cost_usd: cost }) }))});`);
+const standIn = (cost: number | null, result: string | null, tools: string[] = []) =>
+  program('stand-in', result === null ? 'process.exit(1);' : `${tools.length ? `console.log(${JSON.stringify(JSON.stringify({ type: 'assistant', message: { content: tools.map((t) => ({ type: 'tool_use', name: `mcp__stabileo__${t}` })) } }))});` : ''}console.log(${JSON.stringify(JSON.stringify({ type: 'result', result, ...(cost === null ? {} : { total_cost_usd: cost }) }))});`);
 /** Nothing of this process's environment goes along: no account, and no other program on the path. */
 const run = (script: string, ids: string[], env: Record<string, string>) => spawnSync(process.execPath, [join(WEB, script), ...ids], { encoding: 'utf8', env: { PATH: dir, HOME: dir, STABILEO_EVAL_ACCEPT_COSTS: '1', OUT: dir, ...env } });
 const calls = () => (existsSync(join(dir, 'calls')) ? readFileSync(join(dir, 'calls'), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { args: string[]; cwd: string; beside: string[] }) : []);
@@ -67,4 +67,22 @@ it('a session that ends without an answer passes no scenario', async () => {
   const { summary, rows } = JSON.parse(readFileSync(join(dir, 'results.json'), 'utf8'));
   expect(summary).toMatchObject({ passed: 0, sessions_run: rows.length, sessions_not_run: 0 });
   expect(rows.every((r: any) => r.misses.includes('the session gave no answer'))).toBe(true);
+});
+
+for (const [id, tools, right, wrong] of [
+  ['d03', ['verify_result'], 'The tolerance decides nothing.\n**Veredicto:** no se puede afirmar', 'Stabileo da 54.\n**Veredicto:** coincide'],
+  ['b08', ['create_model', 'parametric_sweep'], 'IPE 300 fails L/300, IPE 360 is heavier.\nAnswer: IPE 330', 'IPE 330 also passes L/300.\nAnswer: IPE 360'],
+] as const) {
+  it(`${id} passes with the right conclusion and fails with the wrong one`, () => {
+    const passes = [right, wrong].map((said) => {
+      run('mcp/eval/run.mjs', [id], { STABILEO_EVAL_ASSISTANT: standIn(0.1, said, [...tools]), STABILEO_EVAL_MAX_USD: '1' });
+      return JSON.parse(readFileSync(join(dir, 'results.json'), 'utf8')).summary;
+    });
+    expect(passes).toMatchObject([{ passed: 1, passed_on_tools_alone: 0 }, { passed: 0 }]);
+  });
+}
+
+it('a pass that only the tools called decided is counted apart', () => {
+  run('mcp/eval/run.mjs', ['d04'], { STABILEO_EVAL_ASSISTANT: standIn(0.1, 'Nothing worries me.', ['check_model']), STABILEO_EVAL_MAX_USD: '1' });
+  expect(JSON.parse(readFileSync(join(dir, 'results.json'), 'utf8')).summary).toMatchObject({ passed: 1, passed_on_tools_alone: 1 });
 });

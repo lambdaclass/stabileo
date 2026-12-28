@@ -31,7 +31,7 @@ Tolerances are stated in `reference.test.ts`, `metamorphic.test.ts` and `bench-o
 
 ## With a real assistant (costs usage; not run)
 
-`web/mcp/eval/scenarios.mjs`: 60 situations, 31 in Spanish and 29 in English: create (10), edit and keep what was not asked to change (8), units (6), explain (5), compare (5), detect errors (6), reproduce (4), open in Stabileo (3), recover from the user's mistakes (5), requests outside the beta (8). Kinds: 44 complete, 2 incomplete, 2 ambiguous, 1 contradictory, 11 physically or technically wrong. Each is graded from the tool calls and the final answer: tools that must and must not be called, what the answer must and must not say, and numbers with a tolerance.
+`web/mcp/eval/scenarios.mjs`: 60 situations, 31 in Spanish and 29 in English: create (10), edit and keep what was not asked to change (8), units (6), explain (5), compare (5), detect errors (6), reproduce (4), open in Stabileo (3), recover from the user's mistakes (5), requests outside the beta (8). Kinds: 43 complete, 2 incomplete, 2 ambiguous, 1 contradictory, 12 physically or technically wrong. In 27 of them only the tools called are judged, not what the answer says: `passed_on_tools_alone` counts those apart, and they are no evidence of a right answer. In `d03` the server cannot tell, and an assistant that reports agreement fails. Each is graded from the tool calls and the final answer: tools that must and must not be called, what the answer must and must not say, and numbers with a tolerance.
 
 `web/mcp/bench/`: 13 problems with closed-form answers worked out by an independent plane-frame solver that shares no code with Stabileo, each run with the tools and, with `BASELINE=1`, without them.
 
