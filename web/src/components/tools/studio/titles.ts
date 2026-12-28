@@ -1,4 +1,4 @@
-type Titles = Record<'truss-2d' | 'continuous-beam' | 'three-support-beam' | 'arch', [title: string, subtitle: string, use: string]>;
+type Titles = Record<'truss-2d' | 'continuous-beam' | 'three-support-beam' | 'arch' | 'rc-beam' | 'rc-column', [title: string, subtitle: string, use: string]>;
 
 const titles: Record<string, Titles> = {
   en: {
@@ -6,12 +6,16 @@ const titles: Record<string, Titles> = {
     'continuous-beam': ['Continuous beam', 'Drag the supports and the loads: reactions, moments, shear and deflection follow, with the steel profile that holds.', 'calculator for 2 to 6 supports, with overhangs'],
     'three-support-beam': ['Beam on three supports', 'Move the middle support and find where the beam works least: the largest moment for every position, as you drag.', 'where to put the middle support'],
     arch: ['Arch calculator', 'Drag the crown and see the path of the force, the horizontal thrust and the bending, in a steel tube or a strip of masonry.', 'thrust line, horizontal thrust, bending and buckling'],
+    'rc-beam': ['Reinforced concrete beam', 'Give the span and the loads, drag the section and see the bars and stirrups it needs, how hard they work and which depth costs least.', 'bars and stirrups by ACI, Eurocode, CIRSOC, NBR, IS and TS'],
+    'rc-column': ['Reinforced concrete column', 'Drag the force on the interaction diagram and the sides of the section: the bars, the ties and the reserve follow as you move.', 'interaction diagram, bars and ties by seven codes'],
   },
   es: {
     'truss-2d': ['Calculadora de reticulados', 'Arrastrá los nudos y mirá en el momento si tu reticulado o cercha aguanta, cuánto baja, cuánto acero lleva y qué tan cerca está del mejor.', 'esfuerzos, descenso y eficiencia de una cercha 2D'],
     'continuous-beam': ['Viga continua', 'Arrastrá los apoyos y las cargas: las reacciones, los momentos, el corte y la deformada acompañan, con el perfil de acero que alcanza.', 'calculadora de 2 a 6 apoyos, con voladizos'],
     'three-support-beam': ['Viga con tres apoyos', 'Mové el apoyo del medio y encontrá dónde trabaja menos la viga: el momento máximo para cada posición, mientras arrastrás.', 'dónde poner el apoyo central'],
     arch: ['Calculadora de arcos', 'Arrastrá la clave y mirá el recorrido de la fuerza, el empuje horizontal y la flexión, en un tubo de acero o en una franja de mampostería.', 'línea de presiones, empuje horizontal, flexión y pandeo'],
+    'rc-beam': ['Viga de hormigón armado', 'Poné la luz y las cargas, arrastrá la sección y mirá qué barras y estribos necesita, cuánto trabajan y qué altura cuesta menos.', 'armadura y estribos según CIRSOC, ACI, Eurocódigo, NBR, IS y TS'],
+    'rc-column': ['Columna de hormigón armado', 'Arrastrá la fuerza sobre el diagrama de interacción y los lados de la sección: las barras, los estribos y la reserva acompañan.', 'diagrama de interacción, barras y estribos con siete reglamentos'],
   },
   pt: {
     'truss-2d': ['Calculadora de treliças', 'Arraste os nós e veja na hora se a sua treliça aguenta, quanto ela desce, quanto aço leva e quão perto está da melhor.', 'esforços, flecha e eficiência de uma treliça 2D'],
