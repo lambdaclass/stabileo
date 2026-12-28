@@ -19,7 +19,7 @@
   const at = $derived(placeTip(new DOMRect(x, y, 0, 0), w, h, window.innerWidth, window.innerHeight));
 </script>
 
-<svelte:window onkeydown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onclose(); } }} />
+<svelte:window onkeydowncapture={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onclose(); } }} />
 <div class="card" use:portal bind:clientWidth={w} bind:clientHeight={h} style="left: {at.left}px; top: {at.top}px" role="dialog" aria-label={name} data-testid="rc-rebar-card">
   <header><strong>{name}</strong>{#if storey}<span>{storeyLabel(storey, t)}</span>{/if}<button type="button" class="x" onclick={onclose} aria-label={t('rcSheets.close')} data-testid="rc-rebar-card-close">✕</button></header>
   <p><b data-testid="rc-rebar-card-bars">{set.length} Ø{bar.dia}</b> {t(kindKey(bar.kind))}{bar.mark ? ` · ${bar.mark}` : ''}</p>
