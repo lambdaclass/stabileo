@@ -54,131 +54,136 @@ const fold = (s: string) => [...s].map((c) => c.normalize('NFD').replace(/\p{M}/
 /** Every way of saying one part after another: `each(['sin', 'sin contar'], ['', 'el'], ['peso propio'])`. */
 const each = (...parts: string[][]) => parts.reduce<string[]>((all, part) => all.flatMap((a) => part.map((b) => `${a} ${b}`.trim())), ['']);
 
-const WEIGHT = [
-  ...each(['', 'el', 'su'], ['peso propio']),
-  ...each(['', 'its', 'the'], ['self-weight', 'self weight', 'own weight']),
-  ...each(['', 'o', 'seu', 'o seu'], ['peso próprio']),
-];
-const COUNTED = [
-  ...each(['con', 'incluyendo', 'incluido', 'incluí', 'considerando', 'considerá', 'contando', 'más', 'teniendo en cuenta'], ['', 'el', 'su'], ['peso propio']),
-  ...each(['with', 'including', 'include', 'plus', 'considering', 'consider', 'counting'], ['', 'its', 'the'], ['self-weight', 'self weight', 'own weight']),
-  ...each(['com', 'incluindo', 'inclua', 'considerando', 'considere', 'contando', 'mais'], ['', 'o', 'seu', 'o seu'], ['peso próprio']),
-  ...each(WEIGHT, ['incluido', 'included', 'incluído', 'considerado', 'considered']),
-];
-const LEFT_OUT = [
-  ...each(['sin', 'sin considerar', 'sin contar', 'sin incluir', 'sin tener en cuenta', 'despreciando', 'despreciá', 'ignorando', 'ignorá', 'excluyendo'], ['', 'el', 'su'], ['peso propio']),
-  ...each(['without', 'without considering', 'without counting', 'ignoring', 'ignore', 'neglecting', 'neglect', 'excluding', 'exclude', 'disregarding', 'disregard', 'not counting', 'not including'], ['', 'its', 'the'], ['self-weight', 'self weight', 'own weight']),
-  ...each(['sem', 'sem considerar', 'sem contar', 'sem incluir', 'desprezando', 'despreze', 'desconsiderando', 'desconsidere', 'ignorando', 'ignore', 'excluindo'], ['', 'o', 'seu', 'o seu'], ['peso próprio']),
-  ...each(WEIGHT, ['excluido', 'despreciado', 'excluded', 'neglected', 'ignored', 'excluído', 'desprezado']),
-  'no self-weight', 'no self weight',
-];
-const ACTING = ['', 'actuando', 'apuntando', 'dirigida', 'dirigido', 'dirigidas', 'dirigidos', 'orientada', 'orientado', 'que actúa', 'que actúan', 'que apunta', 'acting', 'pointing', 'directed', 'straight', 'acting straight', 'pointing straight', 'that acts', 'atuando', 'apontando', 'que atua', 'que atuam'];
-const OF_THE_BEAM = ['', 'de la luz', 'de la viga', 'del vano', 'del tramo'];
-
 /**
  * Every word the reader knows. A fixed end is known on the left only, where the tools put it, a
  * load "over" something only as the whole member, and no word of negation, of part or of another
  * place is here: such a sentence is left unread, never read without it. A word that leaves
  * something out is known only together with the self-weight it leaves out, and "load" only beside
  * a value: "ignore the self-weight and the load" is not read as the first half of itself.
+ *
+ * Built when first read and not when the module loads: a call at the top of the module cannot be
+ * dropped from a build that has the reader's switch off, and its lists would stay in it.
  */
-const PHRASES: Array<[Kind, string[]]> = [
-  [{ t: 'structure', v: 'cantilever' }, [
-    'voladizo', 'ménsula', 'viga en voladizo', 'viga en ménsula', 'viga empotrada en un extremo y libre en el otro', 'viga empotrada a la izquierda y libre a la derecha',
-    'cantilever', 'cantilever beam', 'cantilevered beam', 'beam cantilevering', 'cantilevering beam', 'beam fixed at one end and free at the other', 'beam fixed at the left and free at the right', 'beam fixed at the left end and free at the right end',
-    'balanço', 'viga em balanço', 'viga engastada à esquerda e livre à direita', 'viga engastada numa extremidade e livre na outra',
-  ]],
-  [{ t: 'structure', v: 'beam' }, ['viga', 'beam']],
-  [{ t: 'cantilevered' }, ['en voladizo', 'en ménsula', 'cantilevered', 'em balanço']],
-  [{ t: 'supports' }, [
-    'simplemente apoyada', 'simplemente apoyado', 'biapoyada', 'biapoyado', 'bi-apoyada', ...each(['', 'entre', 'sobre'], ['dos apoyos simples', 'dos apoyos']),
-    'simply supported', 'simply-supported', ...each(['', 'on', 'between'], ['two simple supports', 'two supports']), 'pinned at one end and on a roller at the other', 'with a pin at one end and a roller at the other',
-    ...each(['', 'on'], ['a pin and a roller', 'a pin and roller', 'pin and roller', 'pin and roller supports']),
-    'simplesmente apoiada', 'simplesmente apoiado', 'biapoiada', 'biapoiado', 'bi-apoiada', ...each(['', 'sobre', 'entre'], ['dois apoios simples', 'dois apoios']),
-  ]],
-  [{ t: 'fixity' }, [
-    'empotrada a la izquierda', 'empotrado a la izquierda', 'empotrada en el extremo izquierdo', 'empotrado en el extremo izquierdo', 'empotrada en su extremo izquierdo', 'empotrado en su extremo izquierdo', 'libre a la derecha',
-    'fixed at the left', 'fixed at the left end', 'fixed at its left end', 'free at the right', 'free at the right end', 'from a wall',
-    'engastada à esquerda', 'engastado à esquerda', 'engastada na extremidade esquerda', 'engastado na extremidade esquerda', 'livre à direita',
-  ]],
-  [{ t: 'role' }, ['luz', 'largo', 'longitud', 'separados', 'separadas', 'span', 'spanning', 'long', 'length', 'apart', 'projecting', 'extending', 'vão', 'comprimento', 'l =', 'l=']],
-  [{ t: 'noun', v: 'line' }, [
-    'carga distribuida', 'carga uniformemente distribuida', 'carga uniforme', 'carga repartida', 'carga uniformemente repartida', 'carga lineal', 'uniforme', 'uniformes', 'uniformemente',
-    'distribuida', 'distribuidas', 'distribuido', 'distribuidos', 'repartida', 'repartidas', 'repartido', 'repartidos',
-    'distributed load', 'uniformly distributed load', 'uniform load', 'line load', 'udl', 'uniform', 'uniformly', 'uniformly at', 'distributed',
-    'carga linear', 'distribuída', 'distribuídas', 'distribuído', 'distribuídos', 'q',
-  ]],
-  [{ t: 'noun', v: 'force' }, [
-    'carga puntual', 'carga concentrada', 'fuerza puntual', 'fuerza', 'puntual', 'puntuales', 'concentrada', 'concentradas',
-    'point load', 'concentrated load', 'point force', 'force',
-    'carga pontual', 'força', 'força concentrada', 'pontual', 'pontuais', 'p',
-  ]],
-  // Without its accent "cargá" is this same word: the two are read alike, beside a value.
-  [{ t: 'noun', v: 'any' }, ['carga', 'load']],
-  [{ t: 'direction', v: 'down' }, [
-    ...each(ACTING, ['hacia abajo', 'para abajo', 'downward', 'downwards', 'down', 'para baixo']),
-    'descendente', 'descendentes', 'de arriba hacia abajo', 'de cima para baixo', '↓',
-  ]],
-  [{ t: 'direction', v: 'up' }, [
-    ...each(ACTING, ['hacia arriba', 'para arriba', 'upward', 'upwards', 'up', 'para cima']),
-    'ascendente', 'ascendentes', 'de abajo hacia arriba', 'succión', 'de succión', 'uplift', 'suction', 'de baixo para cima', 'sucção', 'de sucção', '↑',
-  ]],
-  [{ t: 'place', v: 'tip', beside: false }, [
-    'en la punta', 'en su punta', 'en la punta libre', 'en el extremo libre', 'en su extremo libre', 'en su extremo', 'donde termina', ...each(['en la punta', 'en el extremo', 'en el extremo libre'], ['del voladizo']),
-    'at the tip', 'at its tip', 'at the very tip', 'on the tip', 'at the free end', 'at its free end', 'on the free end', 'on its free end', 'at the very end', ...each(['at the tip', 'at the end', 'at the free end'], ['of the cantilever']),
-    'na ponta', 'na ponta livre', 'na extremidade livre', 'no extremo livre', ...each(['na ponta', 'na extremidade', 'na extremidade livre'], ['do balanço']),
-  ]],
-  [{ t: 'place', v: 'end', beside: false }, ['en el extremo', 'at the end', 'na extremidade']],
-  [{ t: 'place', v: 'tip', beside: true }, ['tip']],
-  [{ t: 'place', v: 'mid', beside: true }, ['centrada', 'centrado', 'central', 'midspan', 'mid-span', 'centred', 'centered']],
-  [{ t: 'place', v: 'mid', beside: false }, [
-    ...each(['en el centro', 'en el medio', 'en la mitad', 'en el punto medio', 'en su centro', 'en su punto medio', 'al centro', 'al medio', 'a la mitad', 'a mitad'], OF_THE_BEAM),
-    'at midspan', 'at mid-span', 'at mid span', 'at the midspan',
-    ...each(['in the middle', 'at the middle', 'at the center', 'at the centre', 'in the center', 'in the centre', 'at the midpoint'], ['', 'of the span', 'of the beam']),
-    ...each(['halfway along'], ['', 'the span', 'the beam', 'it']), 'at its center', 'at its centre', 'at its middle', 'at its midpoint', 'halfway',
-    'no meio do vão', 'no meio', 'no centro', 'a meio vão', 'no centro do vão', 'no meio da viga', 'no centro da viga', 'na metade do vão', 'na metade da viga', 'no ponto médio',
-  ]],
-  [{ t: 'cover' }, [
-    'en todo el largo', 'en toda la luz', 'en toda su longitud', 'en toda la longitud', 'en toda la viga', 'en todo el vano', 'a lo largo de toda la viga', 'a lo largo de toda la luz', 'sobre toda la luz',
-    'throughout', 'along its full length', 'along the full length', 'along its whole length', 'along the whole span', 'along the full span', 'along the entire span', 'over the whole beam', 'over the entire beam', 'over the full span', 'over the whole span', 'over the entire span', 'over its full length', 'over the full length',
-    'em todo o vão', 'em todo o comprimento', 'em toda a viga', 'em toda a extensão', 'ao longo de todo o vão', 'ao longo de toda a viga', 'ao longo de todo o comprimento',
-  ]],
-  [{ t: 'selfWeight', v: true, only: false, bare: true }, WEIGHT],
-  [{ t: 'selfWeight', v: true, only: false, bare: false }, COUNTED],
-  [{ t: 'selfWeight', v: true, only: true, bare: false }, [
-    'solo con su peso propio', 'solo con el peso propio', 'solo con peso propio', 'solamente con su peso propio',
-    'under its self-weight only', 'under self-weight only', 'under its own weight only', 'with self-weight only', 'with its self-weight only',
-    'apenas com o peso próprio', 'apenas com peso próprio', 'só com o peso próprio', 'somente com o peso próprio',
-  ]],
-  [{ t: 'selfWeight', v: false, only: false, bare: false }, LEFT_OUT],
-  [{ t: 'verb', sense: false }, [
-    'aplicá', 'aplicar', 'aplicale', 'poné', 'ponele', 'colocá', 'colocale', 'cargala', 'cargalo', 'repartí', 'repartile',
-    'apply', 'put', 'place', 'load it',
-    'aplique', 'coloque', 'ponha', 'carregue',
-  ]],
-  [{ t: 'verb', sense: true }, ['tirá', 'tirale', 'tirar', 'empujá', 'empujale', 'empujar', 'pull', 'push', 'puxe', 'puxar', 'empurre', 'empurrar']],
-  [{ t: 'all', both: true }, [
-    'ambas cargas actúan', 'las dos cargas actúan', 'ambas actúan', 'ambas van', 'las dos van',
-    'both loads act', 'both act', 'both loads acting', 'both acting',
-    'ambas as cargas atuam', 'as duas cargas atuam', 'ambas atuam',
-  ]],
-  [{ t: 'all', both: false }, ['actúan', 'van', 'atuam']],
-  [{ t: 'break' }, [',', 'y', 'e', 'and', 'plus', 'quanto']],
-  [{ t: 'stop' }, ['.', '?', '!', ';']],
-  [{ t: 'with' }, ['con', 'with', 'com']],
-  [{ t: 'filler' }, [
-    'de', 'del', 'una', 'un', 'la', 'el', 'su', 'en un', 'en una', 'creá', 'crear', 'armá', 'armar', 'armame', 'hacé', 'hacer', 'haceme', 'generá', 'modelá', 'modelar', 'modelame', 'dibujá', 'dibujar', 'dibujame', 'necesito', 'quiero', 'calculá', 'calculame', 'resolvé', 'resuelve', 'por favor',
-    'podés', 'puedes', 'podrías', 'nuevo', 'nueva', 'vertical', 'verticales', '=', ':', '¿', '¡',
-    'me', 'hacés', 'haces', 'armás', 'armas', 'dibujás', 'dibujas', 'modelás', 'modelas', 'generás', 'generas', 'creás', 'creas', 'calculás', 'calculas',
-    ...each(['como', 'por', 'de', 'para un', 'para este', 'para el'], ['ejemplo']), 'sometida a', 'sujeta a', 'soportando', 'que soporta',
-    'a', 'an', 'the', 'of', 'create', 'build', 'make', 'model', 'draw', 'i need', 'i want', 'give me', 'please', 'carrying', 'under', 'analyze', 'analyse', 'solve',
-    'can you', 'could you', 'would you', 'set up', 'new', 'vertically',
-    ...each(['can', 'could', 'may'], ['i'], ['get', 'have']), 'i would like', "i'd like", ...each(['as an', 'for', 'for this', 'for an'], ['example']), 'taking', 'supporting', 'bearing', 'subjected to', 'loaded with',
-    'do', 'da', 'uma', 'um', 'crie', 'criar', 'faça', 'fazer', 'gere', 'modele', 'modelar', 'desenhe', 'desenhar', 'preciso de', 'preciso', 'quero', 'calcule', 'resolva',
-    'pode', 'poderia', 'novo', 'nova', 'verticais', 'tanto',
-    ...each(['como', 'por', 'para um', 'para este', 'para o'], ['exemplo']), 'submetida a', 'sujeita a', 'suportando',
-  ]],
-];
+function phrases(): Array<[Kind, string[]]> {
+  const WEIGHT = [
+    ...each(['', 'el', 'su'], ['peso propio']),
+    ...each(['', 'its', 'the'], ['self-weight', 'self weight', 'own weight']),
+    ...each(['', 'o', 'seu', 'o seu'], ['peso próprio']),
+  ];
+  const COUNTED = [
+    ...each(['con', 'incluyendo', 'incluido', 'incluí', 'considerando', 'considerá', 'contando', 'más', 'teniendo en cuenta'], ['', 'el', 'su'], ['peso propio']),
+    ...each(['with', 'including', 'include', 'plus', 'considering', 'consider', 'counting'], ['', 'its', 'the'], ['self-weight', 'self weight', 'own weight']),
+    ...each(['com', 'incluindo', 'inclua', 'considerando', 'considere', 'contando', 'mais'], ['', 'o', 'seu', 'o seu'], ['peso próprio']),
+    ...each(WEIGHT, ['incluido', 'included', 'incluído', 'considerado', 'considered']),
+  ];
+  const LEFT_OUT = [
+    ...each(['sin', 'sin considerar', 'sin contar', 'sin incluir', 'sin tener en cuenta', 'despreciando', 'despreciá', 'ignorando', 'ignorá', 'excluyendo'], ['', 'el', 'su'], ['peso propio']),
+    ...each(['without', 'without considering', 'without counting', 'ignoring', 'ignore', 'neglecting', 'neglect', 'excluding', 'exclude', 'disregarding', 'disregard', 'not counting', 'not including'], ['', 'its', 'the'], ['self-weight', 'self weight', 'own weight']),
+    ...each(['sem', 'sem considerar', 'sem contar', 'sem incluir', 'desprezando', 'despreze', 'desconsiderando', 'desconsidere', 'ignorando', 'ignore', 'excluindo'], ['', 'o', 'seu', 'o seu'], ['peso próprio']),
+    ...each(WEIGHT, ['excluido', 'despreciado', 'excluded', 'neglected', 'ignored', 'excluído', 'desprezado']),
+    'no self-weight', 'no self weight',
+  ];
+  const ACTING = ['', 'actuando', 'apuntando', 'dirigida', 'dirigido', 'dirigidas', 'dirigidos', 'orientada', 'orientado', 'que actúa', 'que actúan', 'que apunta', 'acting', 'pointing', 'directed', 'straight', 'acting straight', 'pointing straight', 'that acts', 'atuando', 'apontando', 'que atua', 'que atuam'];
+  const OF_THE_BEAM = ['', 'de la luz', 'de la viga', 'del vano', 'del tramo'];
+
+  return [
+    [{ t: 'structure', v: 'cantilever' }, [
+      'voladizo', 'ménsula', 'viga en voladizo', 'viga en ménsula', 'viga empotrada en un extremo y libre en el otro', 'viga empotrada a la izquierda y libre a la derecha',
+      'cantilever', 'cantilever beam', 'cantilevered beam', 'beam cantilevering', 'cantilevering beam', 'beam fixed at one end and free at the other', 'beam fixed at the left and free at the right', 'beam fixed at the left end and free at the right end',
+      'balanço', 'viga em balanço', 'viga engastada à esquerda e livre à direita', 'viga engastada numa extremidade e livre na outra',
+    ]],
+    [{ t: 'structure', v: 'beam' }, ['viga', 'beam']],
+    [{ t: 'cantilevered' }, ['en voladizo', 'en ménsula', 'cantilevered', 'em balanço']],
+    [{ t: 'supports' }, [
+      'simplemente apoyada', 'simplemente apoyado', 'biapoyada', 'biapoyado', 'bi-apoyada', ...each(['', 'entre', 'sobre'], ['dos apoyos simples', 'dos apoyos']),
+      'simply supported', 'simply-supported', ...each(['', 'on', 'between'], ['two simple supports', 'two supports']), 'pinned at one end and on a roller at the other', 'with a pin at one end and a roller at the other',
+      ...each(['', 'on'], ['a pin and a roller', 'a pin and roller', 'pin and roller', 'pin and roller supports']),
+      'simplesmente apoiada', 'simplesmente apoiado', 'biapoiada', 'biapoiado', 'bi-apoiada', ...each(['', 'sobre', 'entre'], ['dois apoios simples', 'dois apoios']),
+    ]],
+    [{ t: 'fixity' }, [
+      'empotrada a la izquierda', 'empotrado a la izquierda', 'empotrada en el extremo izquierdo', 'empotrado en el extremo izquierdo', 'empotrada en su extremo izquierdo', 'empotrado en su extremo izquierdo', 'libre a la derecha',
+      'fixed at the left', 'fixed at the left end', 'fixed at its left end', 'free at the right', 'free at the right end', 'from a wall',
+      'engastada à esquerda', 'engastado à esquerda', 'engastada na extremidade esquerda', 'engastado na extremidade esquerda', 'livre à direita',
+    ]],
+    [{ t: 'role' }, ['luz', 'largo', 'longitud', 'separados', 'separadas', 'span', 'spanning', 'long', 'length', 'apart', 'projecting', 'extending', 'vão', 'comprimento', 'l =', 'l=']],
+    [{ t: 'noun', v: 'line' }, [
+      'carga distribuida', 'carga uniformemente distribuida', 'carga uniforme', 'carga repartida', 'carga uniformemente repartida', 'carga lineal', 'uniforme', 'uniformes', 'uniformemente',
+      'distribuida', 'distribuidas', 'distribuido', 'distribuidos', 'repartida', 'repartidas', 'repartido', 'repartidos',
+      'distributed load', 'uniformly distributed load', 'uniform load', 'line load', 'udl', 'uniform', 'uniformly', 'uniformly at', 'distributed',
+      'carga linear', 'distribuída', 'distribuídas', 'distribuído', 'distribuídos', 'q',
+    ]],
+    [{ t: 'noun', v: 'force' }, [
+      'carga puntual', 'carga concentrada', 'fuerza puntual', 'fuerza', 'puntual', 'puntuales', 'concentrada', 'concentradas',
+      'point load', 'concentrated load', 'point force', 'force',
+      'carga pontual', 'força', 'força concentrada', 'pontual', 'pontuais', 'p',
+    ]],
+    // Without its accent "cargá" is this same word: the two are read alike, beside a value.
+    [{ t: 'noun', v: 'any' }, ['carga', 'load']],
+    [{ t: 'direction', v: 'down' }, [
+      ...each(ACTING, ['hacia abajo', 'para abajo', 'downward', 'downwards', 'down', 'para baixo']),
+      'descendente', 'descendentes', 'de arriba hacia abajo', 'de cima para baixo', '↓',
+    ]],
+    [{ t: 'direction', v: 'up' }, [
+      ...each(ACTING, ['hacia arriba', 'para arriba', 'upward', 'upwards', 'up', 'para cima']),
+      'ascendente', 'ascendentes', 'de abajo hacia arriba', 'succión', 'de succión', 'uplift', 'suction', 'de baixo para cima', 'sucção', 'de sucção', '↑',
+    ]],
+    [{ t: 'place', v: 'tip', beside: false }, [
+      'en la punta', 'en su punta', 'en la punta libre', 'en el extremo libre', 'en su extremo libre', 'en su extremo', 'donde termina', ...each(['en la punta', 'en el extremo', 'en el extremo libre'], ['del voladizo']),
+      'at the tip', 'at its tip', 'at the very tip', 'on the tip', 'at the free end', 'at its free end', 'on the free end', 'on its free end', 'at the very end', ...each(['at the tip', 'at the end', 'at the free end'], ['of the cantilever']),
+      'na ponta', 'na ponta livre', 'na extremidade livre', 'no extremo livre', ...each(['na ponta', 'na extremidade', 'na extremidade livre'], ['do balanço']),
+    ]],
+    [{ t: 'place', v: 'end', beside: false }, ['en el extremo', 'at the end', 'na extremidade']],
+    [{ t: 'place', v: 'tip', beside: true }, ['tip']],
+    [{ t: 'place', v: 'mid', beside: true }, ['centrada', 'centrado', 'central', 'midspan', 'mid-span', 'centred', 'centered']],
+    [{ t: 'place', v: 'mid', beside: false }, [
+      ...each(['en el centro', 'en el medio', 'en la mitad', 'en el punto medio', 'en su centro', 'en su punto medio', 'al centro', 'al medio', 'a la mitad', 'a mitad'], OF_THE_BEAM),
+      'at midspan', 'at mid-span', 'at mid span', 'at the midspan',
+      ...each(['in the middle', 'at the middle', 'at the center', 'at the centre', 'in the center', 'in the centre', 'at the midpoint'], ['', 'of the span', 'of the beam']),
+      ...each(['halfway along'], ['', 'the span', 'the beam', 'it']), 'at its center', 'at its centre', 'at its middle', 'at its midpoint', 'halfway',
+      'no meio do vão', 'no meio', 'no centro', 'a meio vão', 'no centro do vão', 'no meio da viga', 'no centro da viga', 'na metade do vão', 'na metade da viga', 'no ponto médio',
+    ]],
+    [{ t: 'cover' }, [
+      'en todo el largo', 'en toda la luz', 'en toda su longitud', 'en toda la longitud', 'en toda la viga', 'en todo el vano', 'a lo largo de toda la viga', 'a lo largo de toda la luz', 'sobre toda la luz',
+      'throughout', 'along its full length', 'along the full length', 'along its whole length', 'along the whole span', 'along the full span', 'along the entire span', 'over the whole beam', 'over the entire beam', 'over the full span', 'over the whole span', 'over the entire span', 'over its full length', 'over the full length',
+      'em todo o vão', 'em todo o comprimento', 'em toda a viga', 'em toda a extensão', 'ao longo de todo o vão', 'ao longo de toda a viga', 'ao longo de todo o comprimento',
+    ]],
+    [{ t: 'selfWeight', v: true, only: false, bare: true }, WEIGHT],
+    [{ t: 'selfWeight', v: true, only: false, bare: false }, COUNTED],
+    [{ t: 'selfWeight', v: true, only: true, bare: false }, [
+      'solo con su peso propio', 'solo con el peso propio', 'solo con peso propio', 'solamente con su peso propio',
+      'under its self-weight only', 'under self-weight only', 'under its own weight only', 'with self-weight only', 'with its self-weight only',
+      'apenas com o peso próprio', 'apenas com peso próprio', 'só com o peso próprio', 'somente com o peso próprio',
+    ]],
+    [{ t: 'selfWeight', v: false, only: false, bare: false }, LEFT_OUT],
+    [{ t: 'verb', sense: false }, [
+      'aplicá', 'aplicar', 'aplicale', 'poné', 'ponele', 'colocá', 'colocale', 'cargala', 'cargalo', 'repartí', 'repartile',
+      'apply', 'put', 'place', 'load it',
+      'aplique', 'coloque', 'ponha', 'carregue',
+    ]],
+    [{ t: 'verb', sense: true }, ['tirá', 'tirale', 'tirar', 'empujá', 'empujale', 'empujar', 'pull', 'push', 'puxe', 'puxar', 'empurre', 'empurrar']],
+    [{ t: 'all', both: true }, [
+      'ambas cargas actúan', 'las dos cargas actúan', 'ambas actúan', 'ambas van', 'las dos van',
+      'both loads act', 'both act', 'both loads acting', 'both acting',
+      'ambas as cargas atuam', 'as duas cargas atuam', 'ambas atuam',
+    ]],
+    [{ t: 'all', both: false }, ['actúan', 'van', 'atuam']],
+    [{ t: 'break' }, [',', 'y', 'e', 'and', 'plus', 'quanto']],
+    [{ t: 'stop' }, ['.', '?', '!', ';']],
+    [{ t: 'with' }, ['con', 'with', 'com']],
+    [{ t: 'filler' }, [
+      'de', 'del', 'una', 'un', 'la', 'el', 'su', 'en un', 'en una', 'creá', 'crear', 'armá', 'armar', 'armame', 'hacé', 'hacer', 'haceme', 'generá', 'modelá', 'modelar', 'modelame', 'dibujá', 'dibujar', 'dibujame', 'necesito', 'quiero', 'calculá', 'calculame', 'resolvé', 'resuelve', 'por favor',
+      'podés', 'puedes', 'podrías', 'nuevo', 'nueva', 'vertical', 'verticales', '=', ':', '¿', '¡',
+      'me', 'hacés', 'haces', 'armás', 'armas', 'dibujás', 'dibujas', 'modelás', 'modelas', 'generás', 'generas', 'creás', 'creas', 'calculás', 'calculas',
+      ...each(['como', 'por', 'de', 'para un', 'para este', 'para el'], ['ejemplo']), 'sometida a', 'sujeta a', 'soportando', 'que soporta',
+      'a', 'an', 'the', 'of', 'create', 'build', 'make', 'model', 'draw', 'i need', 'i want', 'give me', 'please', 'carrying', 'under', 'analyze', 'analyse', 'solve',
+      'can you', 'could you', 'would you', 'set up', 'new', 'vertically',
+      ...each(['can', 'could', 'may'], ['i'], ['get', 'have']), 'i would like', "i'd like", ...each(['as an', 'for', 'for this', 'for an'], ['example']), 'taking', 'supporting', 'bearing', 'subjected to', 'loaded with',
+      'do', 'da', 'uma', 'um', 'crie', 'criar', 'faça', 'fazer', 'gere', 'modele', 'modelar', 'desenhe', 'desenhar', 'preciso de', 'preciso', 'quero', 'calcule', 'resolva',
+      'pode', 'poderia', 'novo', 'nova', 'verticais', 'tanto',
+      ...each(['como', 'por', 'para um', 'para este', 'para o'], ['exemplo']), 'submetida a', 'sujeita a', 'suportando',
+    ]],
+  ];
+}
 
 const END = String.raw`(?![\p{L}\p{N}²³^/·*-])`;
 const FORCE_UNIT = String.raw`(kn|kgf|n)`;
@@ -195,7 +200,7 @@ const WORD_CHAR = /[\p{L}\p{N}]/u;
 function patterns() {
   // By first letter, the longest first: the phrases are over a thousand and each is tried as plain text.
   const words = new Map<string, Array<{ phrase: string; closed: boolean; kind: Kind }>>();
-  for (const { phrase, kind } of PHRASES.flatMap(([kind, list]) => list.map((phrase) => ({ phrase: fold(phrase), kind }))).sort((a, b) => b.phrase.length - a.phrase.length)) {
+  for (const { phrase, kind } of phrases().flatMap(([kind, list]) => list.map((phrase) => ({ phrase: fold(phrase), kind }))).sort((a, b) => b.phrase.length - a.phrase.length)) {
     const sameStart = words.get(phrase[0]!) ?? [];
     words.set(phrase[0]!, sameStart);
     sameStart.push({ phrase, closed: WORD_CHAR.test(phrase.at(-1)!), kind });
