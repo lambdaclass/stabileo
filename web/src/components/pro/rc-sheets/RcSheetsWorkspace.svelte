@@ -17,7 +17,7 @@
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { groupsArea, groupsLabel, meshArea, meshLabel, stirrupsLabel } from '../../../lib/rc-sheets/bars';
   import { SLAB_FACES } from '../../../lib/rc-sheets/slab-row';
-  import { SHEET_TABS, TAB_FAMILIES, tabOf, type SheetTab } from '../../../lib/rc-sheets/types';
+  import { SHEET_TABS, TAB_FAMILIES, tabOf, type SheetFamily, type SheetTab } from '../../../lib/rc-sheets/types';
   import RcCodePicker from './RcCodePicker.svelte';
   import RcLineDetail from './RcLineDetail.svelte';
   import { lineRowStatus, type LineLayout } from '../../../lib/rc-sheets/beam-line';
@@ -53,6 +53,9 @@
   import { sheetsSolve, solveAndDesign } from '../../../lib/store/rc-sheets-solve.svelte';
   import RcTestingNotice from './RcTestingNotice.svelte';
   import FailuresBar from '../FailuresBar.svelte';
+  import RcSidePanes from './RcSidePanes.svelte';
+  import RcPaneDivider from './RcPaneDivider.svelte';
+  import { rcPanes } from '../../../lib/store/rc-panes.svelte';
 
   let { onclose, tab = $bindable<SheetTab>('beam'), row = null }: { onclose: () => void; tab?: SheetTab; row?: string | null } = $props();
 
@@ -162,6 +165,27 @@
   });
   $effect(() => fullScreenWorkspace.enter(onclose));
 
+  const PANES_FROM = 1000;
+  let desk = $state<HTMLElement | null>(null);
+  let deskWidth = $state(0), mainWidth = $state(0);
+  const beside = $derived(!!sheetsRun.rows && !sheetsRun.progress && !schedule && !uiStore.isMobile && deskWidth >= PANES_FROM);
+  const planBeside = $derived(beside && rcPanes.fold !== 'side');
+  const paneRow = $derived.by(() => {
+    if (!openKey) return null;
+    if (openRow) return { key: openRow.key, name: openRow.name, storey: storey(openRow), keys: [openRow.key] };
+    const pier = vitems.flatMap((it) => (it.kind === 'pier' && it.pier.key === openKey ? [it.pier] : []))[0];
+    return pier ? { key: pier.key, name: pier.name, storey: storeyOf('pier', pier.level, order), keys: [...pier.walls, ...pier.columns].map((r) => r.key) } : null;
+  });
+  async function openFromPane(family: SheetFamily | 'line', key: string) {
+    const r = rows[family].find((x) => x.key === key);
+    if (!r) return;
+    if (rcPanes.fold === 'main') rcPanes.setFold(null);
+    tab = family === 'line' ? 'beam' : tabOf(family);
+    slabView = 'panels';
+    if (level && storey(r as { family: StoreyFamily; level?: string }) !== level) level = '';
+    await openFromPlan(key);
+  }
+
   let unifying = $state(false);
   let head = $state<HTMLElement | null>(null);
   const FIT_STEPS = 3;
@@ -225,7 +249,9 @@
   {#if plansOpen}
     <RcPlansExport {rows} current={openRow && openRow.family !== 'punching' ? { key: openRow.key, name: openRow.name } : null} onclose={() => (plansOpen = false)} />
   {/if}
-  <div class="rcw-body">
+  <div class="rcw-desk" bind:this={desk} bind:clientWidth={deskWidth}>
+  {#if beside && rcPanes.fold === 'main'}<button type="button" class="rcw-fold" onclick={() => rcPanes.setFold(null)} data-testid="rc-unfold-main"><span>{t('rcSheets.pane.sheet')}</span></button>{/if}
+  <div class="rcw-body" class:gone={beside && rcPanes.fold === 'main'} bind:clientWidth={mainWidth} style:--rcw-w="{mainWidth}px" style:flex={beside && !rcPanes.fold ? `0 0 ${rcPanes.split * 100}%` : undefined}>
     <RcCoversNotice />
     <RcSeismicNotice />
     {#if unifying && sheetsRun.rows && !schedule}<RcUnifyPanel {rows} {fmt} onclose={() => (unifying = false)} />{/if}
@@ -242,13 +268,13 @@
     {:else if !all.length}
       <p class="rcw-empty" data-testid="rc-empty">{t(rows.basis === 'none' ? 'rcSheets.solveFirst' : `rcSheets.empty.${tab}`)}</p>
     {:else}
-      {#if tab === 'slab'}
+      {#if tab === 'slab' && (!planBeside || slabView === 'plan')}
         <div class="rcw-views" role="tablist" aria-label={t('rcSheets.slabView.label')}>
           <button type="button" role="tab" aria-selected={slabView === 'panels'} class:on={slabView === 'panels'} onclick={() => (slabView = 'panels')} data-testid="rc-slab-view-panels">{t('rcSheets.slabView.panels')}</button>
           <button type="button" role="tab" aria-selected={slabView === 'plan'} class:on={slabView === 'plan'} onclick={() => { slabView = 'plan'; if (!level && levelPlan) level = storeyOf('slab', levelPlan.level, order); }} disabled={!rows.slabPlan.length} data-testid="rc-slab-view-plan">{t('rcSheets.slabView.plan')}</button>
         </div>
       {/if}
-      {#if planFamily}
+      {#if planFamily && (!planBeside || structView === 'plan')}
         <div class="rcw-views" role="tablist" aria-label={t('rcSheets.structView.label')}>
           <button type="button" role="tab" aria-selected={structView === 'list'} class:on={structView === 'list'} onclick={() => (structView = 'list')} data-testid="rc-struct-view-list">{t('rcSheets.structView.list')}</button>
           <button type="button" role="tab" aria-selected={structView === 'plan'} class:on={structView === 'plan'} onclick={() => { structView = 'plan'; if (!level && levels.length) level = levels[0]!; }} data-testid="rc-struct-view-plan">{t('rcSheets.slabView.plan')}</button>
@@ -366,6 +392,11 @@
       {/if}
     {/if}
   </div>
+  {#if beside && rcPanes.fold !== 'side'}
+    {#if !rcPanes.fold}<RcPaneDivider {desk} />{/if}
+    <RcSidePanes {rows} row={paneRow} storey={level} onopen={openFromPane} />
+  {:else if beside}<button type="button" class="rcw-fold" onclick={() => rcPanes.setFold(null)} data-testid="rc-unfold-side"><span>{t('rcSheets.pane.views')}</span></button>{/if}
+  </div>
   <FailuresBar foot />
 </div>
 
@@ -409,7 +440,12 @@
   .rcs-btn:disabled { opacity: 0.5; cursor: default; }
   .rcw-3d { float: right; margin: 2px 0 4px 8px; }
   .rcw-testing { padding: 6px 12px 0; }
-  .rcw-body { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px 16px; }
+  .rcw-desk { flex: 1; min-height: 0; display: flex; }
+  .rcw-body { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: 8px 12px 16px; box-sizing: border-box; }
+  .rcw-body.gone { display: none; }
+  .rcw-fold { flex: none; width: 26px; padding: 12px 0; border: solid var(--st-hair); border-width: 0 1px; background: var(--st-surface-2); color: var(--st-text-2); font-size: 0.72rem; cursor: pointer; }
+  .rcw-fold:hover { color: var(--st-text); background: var(--st-surface); }
+  .rcw-fold span { writing-mode: vertical-rl; }
   .rcw-empty { color: var(--st-text-2); font-size: 0.8rem; max-width: 60ch; }
   .rcw-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
   th { position: sticky; top: 0; background: var(--st-surface-2); text-align: left; font-weight: 600; color: var(--st-text-2); padding: 4px 6px; border-bottom: 1px solid var(--st-hair); white-space: nowrap; }
@@ -430,7 +466,7 @@
   .tag.none { color: var(--st-danger); border-color: var(--st-danger); }
   tr.none td:not(.nm):not(.stc) { color: var(--st-text-3); font-style: italic; }
   tr.detail td { white-space: normal; padding: 8px; background: var(--st-surface); }
-  .rcw-detail { position: sticky; left: 8px; max-width: calc(100vw - 48px); min-width: 0; }
+  .rcw-detail { position: sticky; left: 8px; max-width: calc(var(--rcw-w, 100vw) - 48px); min-width: 0; }
   tr.detail :global(.rce) { margin-bottom: 8px; }
   .rcw-views { display: flex; gap: 2px; margin-bottom: 6px; }
   .rcw-views button { border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text-2); border-radius: 4px; padding: 3px 10px; font-size: 0.74rem; cursor: pointer; }
