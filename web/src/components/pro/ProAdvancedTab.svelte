@@ -26,6 +26,8 @@
   import { densityRecord, modalUntilMass } from '../../lib/engine/dynamics/requests';
   import { modelStore, resultsStore, uiStore } from '../../lib/store';
   import { recheckStore } from '../../lib/store/recheck.svelte';
+  import { engineStatus } from '../../lib/store/engine-status.svelte';
+  import { engineForSolve } from '../../lib/engine/engine-for-solve';
   import { t, tp } from '../../lib/i18n';
   import { te, localizeEngineText } from '../../lib/i18n/engine-text';
   import { modelHasMemberOffsets } from '../../lib/engine/member-offsets';
@@ -96,7 +98,7 @@
     if (modelStore.nodes.size > 0 && !hasLoadCarrying3D(modelStore.model)) out.push('pro.advLimitEmpty');
     return out;
   });
-  const wasmAvailable = $derived(isSolverReady());
+  const wasmAvailable = $derived(engineStatus.ready || isSolverReady());
   const elementIds = $derived([...modelStore.elements.keys()]);
   const nodeIds = $derived([...modelStore.nodes.keys()]);
 
@@ -723,7 +725,7 @@
   function offered(a: ProAnalysis, set: (s: StudySettings) => void, run: () => void | Promise<void>, read: () => Record<string, unknown> | null, source: () => Sourced | null = () => null) {
     return offerStudy(a, async (s) => {
       set(s);
-      const refused = ready(source());
+      const refused = await engineForSolve() ?? ready(source());
       if (refused) return { ok: false, error: refused };
       await run();
       const error = a === 'harmonic' ? harmError : a === 'secondOrder' ? solveError ?? pdeltaRefused : solveError;
@@ -827,7 +829,7 @@
           <button class="adv-link" onclick={() => proAnalyses.openMassAndSpectra()} title={t('proAnalysis.massFromLoads')} data-testid="adv-open-mass">{t('proAnalysis.massAndSpectra')} →</button>
         </div>
         {@render divisions()}
-        <button class="adv-run-btn" onclick={handleModal} disabled={!hasModel || solving} data-testid="adv-run-modal">{t('pro.adv.modal')}</button>
+        <button class="adv-run-btn" onclick={handleModal} disabled={!hasModel || solving || !wasmAvailable} data-testid="adv-run-modal">{t('pro.adv.modal')}</button>
       </div>
       {#if diaphragmCount > 0}<p class="adv-hint" data-testid="adv-diaphragms">{tp('pro.diaphragmsFromModel', { n: diaphragmCount })}</p>{/if}
       {#each knownIssueResultDisposition(modalResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
@@ -935,7 +937,7 @@
           {@render loadPicker('buckling')}
         </div>
         {@render divisions()}
-        <button class="adv-run-btn" onclick={handleBuckling} disabled={!hasModel || solving || !!sourceIssue('buckling')} data-testid="adv-run-buckling">{t('pro.adv.buckling')}</button>
+        <button class="adv-run-btn" onclick={handleBuckling} disabled={!hasModel || solving || !wasmAvailable || !!sourceIssue('buckling')} data-testid="adv-run-buckling">{t('pro.adv.buckling')}</button>
       </div>
       {#each knownIssueResultDisposition(bucklingResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
       {#if bucklingResult && !knownIssueResultDisposition(bucklingResult).refused}
