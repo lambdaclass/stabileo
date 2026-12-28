@@ -59,6 +59,7 @@ const SESSIONS = join(ROOT, 'sessions');
 const baseUrl = () => PUBLIC_URL || `http://127.0.0.1:${http.address()?.port ?? PORT}`;
 const keptFor = KEEP_MS >= 3_600_000 ? `${+(KEEP_MS / 3_600_000).toFixed(1)} hours` : `${Math.max(1, Math.round(KEEP_MS / 60_000))} minutes`;
 
+process.stderr.on('error', () => { /* nobody reads the log: the server goes on */ });
 /** What happened and how long it took: never an argument, an answer, a file name or an address. */
 const log = (event, more = {}) => process.stderr.write(`${JSON.stringify({ t: new Date().toISOString(), event, ...more })}\n`);
 const digest = (s) => createHash('sha256').update(s).digest();

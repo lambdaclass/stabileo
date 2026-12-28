@@ -351,6 +351,31 @@ test('a supervisor that is killed leaves its state folder as it is, and its work
   assert.ok(existsSync(join(state, 'session.json')), 'what the session confirmed stays on disk, for no one: nothing adopts it');
 });
 
+test('an engine nobody reads any more ends, instead of failing to say so for ever', { timeout: 60_000 }, async () => {
+  const child = spawn(process.execPath, [WORKER], { env: { ...process.env, ...TEMP_ENV, STABILEO_MCP_DIR: scratch('files') }, stdio: ['pipe', 'pipe', 'pipe'] });
+  open.push(child);
+  child.stdin.on('error', () => { /* it ended */ });
+  const send = (id, method, params) => child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`);
+  send(1, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'gone', version: '0' } });
+  await new Promise((r) => child.stdout.once('data', r));
+  child.stdout.destroy();
+  child.stderr.destroy();
+  for (let id = 2; id < 7; id++) { send(id, 'tools/call', { name: 'list_models', arguments: {} }); await sleep(100); }
+  assert.deepEqual(await allEnded([child.pid], 10_000), [], 'it ends on its own');
+});
+
+test('a client that closes the diagnostics alone keeps its session', { timeout: 60_000 }, async () => {
+  const s = session();
+  await s.ready;
+  const { model } = await s.ok('create_model', beam);
+  const first = s.workers.at(-1);
+  s.child.stderr.destroy();
+  process.kill(first, 'SIGKILL');
+  await s.call('list_models');
+  assert.deepEqual((await s.ok('list_models')).models.map((m) => m.id), [model], 'the worker is replaced, which the supervisor writes there, and the model is back');
+  await s.close();
+});
+
 test('a session that starts removes nothing that was there before it, and one that ends removes only its own state folder', { timeout: 120_000 }, async () => {
   const dead = session();
   await dead.ready;

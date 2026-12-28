@@ -30,6 +30,7 @@ const OWNER_FORMAT = 'stabileo-mcp-supervisor/1';
 
 let onStdoutGone = () => process.exit(0);
 process.stdout.on('error', () => onStdoutGone());
+process.stderr.on('error', () => { /* nobody reads the diagnostics: the session goes on */ });
 
 const passthrough = process.argv.slice(2).filter((a) => a.startsWith('--'));
 if (passthrough.length) {

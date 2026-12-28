@@ -15,6 +15,8 @@ if (!(major >= MIN_NODE)) {
   process.exit(1);
 }
 
+process.stdout.on('error', () => process.exit(0));
+process.stderr.on('error', () => { /* nobody reads the diagnostics; without this, reporting that fails and is reported for ever */ });
 process.on('uncaughtException', (e) => console.error('[stabileo-mcp] unexpected error, the server keeps running:', e instanceof Error ? e.message : e));
 process.on('unhandledRejection', (e) => console.error('[stabileo-mcp] unexpected error, the server keeps running:', e instanceof Error ? e.message : e));
 
