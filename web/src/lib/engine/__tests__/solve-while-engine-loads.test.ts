@@ -19,6 +19,7 @@ vi.mock('../wasm-solver', async (original) => {
 import { modelStore, resultsStore, uiStore } from '../../store';
 import { runGlobalSolve, runLiveCalc } from '../live-calc';
 import { engineForSolve } from '../engine-for-solve';
+import { solveNow } from '../../actions/solve';
 
 function cantilever(mode: '2d' | '3d') {
   modelStore.clear();
@@ -56,6 +57,33 @@ describe('a solve asked for while the engine loads', () => {
     held.arrive();
     expect(await solving).toMatchObject({ ok: true });
     expect(resultsStore.results!.reactions[0]!.rz).toBeCloseTo(3, 6);
+  });
+
+  it('waits from the Solve button, and several presses make one calculation', async () => {
+    for (const mode of ['2d', '3d'] as const) {
+      cantilever(mode);
+      const published = vi.spyOn(resultsStore, mode === '2d' ? 'setResults' : 'setResults3D');
+      const held = holdEngine();
+      const presses = [solveNow(), solveNow(), solveNow()];
+      held.arrive();
+      expect((await Promise.all(presses)).map((outcome) => outcome.ok)).toEqual([true, true, true]);
+      expect(published).toHaveBeenCalledTimes(1);
+      const reaction = mode === '2d' ? resultsStore.results!.reactions[0]!.rz : resultsStore.results3D!.reactions[0]!.fz;
+      expect(reaction).toBeCloseTo(3, 6);
+    }
+  });
+
+  it('says from the Solve button why the engine did not load, and can be pressed again', async () => {
+    cantilever('2d');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const held = holdEngine();
+    const pressed = solveNow();
+    held.fail(new Error('no network'));
+    expect(await pressed).toEqual({ ok: false, error: 'no network' });
+    const again = holdEngine();
+    const second = solveNow();
+    again.arrive();
+    expect(await second).toMatchObject({ ok: true });
   });
 
   it('waits in 3D and gives the reactions that balance the load', async () => {
