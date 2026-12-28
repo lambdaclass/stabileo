@@ -23,6 +23,21 @@
   <path d="M56 230H16 l10 -7 M16 230l10 7 M544 230H584 l-10 -7 M584 230l-10 7" stroke="var(--lp-accent)" stroke-width="3"/>
   {#each [90, 130, 170, 210, 250, 290] as x}<path d={`M${x} 24V54 m-6 -8 l6 8 l6 -8`} stroke="var(--fg-2)" stroke-width="2"/>{/each}
 </svg>
+{:else if id === 'rc-beam'}
+<svg viewBox="0 0 600 300" fill="none" aria-hidden="true">
+  <path d="M60 110H380V170H60Z" stroke="var(--fg-2)" stroke-width="3"/><path d="M66 161H374 M66 119H374" stroke="var(--lp-accent)" stroke-width="3"/>
+  {#each [78, 102, 126, 160, 200, 240, 280, 314, 338, 362] as x}<path d={`M${x} 119V161`} stroke="var(--fg-2)" stroke-width="1.5"/>{/each}
+  <path d="M60 170L45 195H75Z M380 170L365 195H395Z M35 203H85 M355 203H405" stroke="var(--fg-2)" stroke-width="2"/>
+  {#each [76, 124, 172, 220, 268, 316, 364] as x}<path d={`M${x} 50V98 m-6 -8 l6 8 l6 -8`} stroke="var(--fg-2)" stroke-width="2"/>{/each}
+  <path d="M460 60H550V230H460Z" stroke="var(--fg-2)" stroke-width="3"/><path d="M473 73H537V217H473Z" stroke="var(--fg-2)" stroke-width="2"/>
+  {#each [[481, 209, 8], [505, 209, 8], [529, 209, 8], [480, 80, 5], [530, 80, 5]] as [x, y, r]}<circle cx={x} cy={y} {r} fill="var(--lp-accent)"/>{/each}
+</svg>
+{:else if id === 'rc-column'}
+<svg viewBox="0 0 600 300" fill="none" aria-hidden="true">
+  <path d="M70 30V260 M50 200H330" stroke="var(--fg-2)" stroke-width="2"/><path d="M70 50H140C230 80 270 130 280 180L270 205L70 255" stroke="var(--lp-accent)" stroke-width="3"/><circle cx="165" cy="130" r="9" stroke="var(--fg-2)" stroke-width="3"/>
+  <path d="M400 70H550V220H400Z" stroke="var(--fg-2)" stroke-width="3"/><path d="M416 86H534V204H416Z" stroke="var(--fg-2)" stroke-width="2"/>
+  {#each [[426, 96], [475, 96], [524, 96], [426, 145], [524, 145], [426, 194], [475, 194], [524, 194]] as [x, y]}<circle cx={x} cy={y} r="8" fill="var(--lp-accent)"/>{/each}
+</svg>
 {:else if id === 'portal-frame' || id === 'truss-2d' || BEAMS.includes(id)}
 <svg viewBox="0 0 600 300" fill="none" aria-hidden="true">
   {#if id === 'portal-frame'}

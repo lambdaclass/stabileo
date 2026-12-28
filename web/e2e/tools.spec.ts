@@ -110,7 +110,6 @@ const FIGURES: Record<string, string[]> = {
   'beam-frame': ['structure', 'moment', 'shear', 'deflection'],
   'slab-on-columns': ['deflection'],
   'earthquake-frame': ['deformed', 'roof', 'ground'],
-  'rc-column': ['section', 'elevation', 'interaction'],
   outrigger: ['outrigger', 'driftSweep'],
   tower: ['mode1', 'mode2', 'mode3', 'buckling'],
 };
@@ -131,7 +130,7 @@ for (const { id } of TOOLS.filter(tool => tool.kind !== 'page')) test(`@smoke to
     await expect(figure.locator('svg').first()).toBeVisible();
     const box = (await figure.locator('svg').first().boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(80);
-    if (key === 'structure' || key === 'section' || key === 'elevation') continue;
+    if (key === 'structure') continue;
     const peak = page.getByTestId(`peak-${key}`);
     await expect(peak).toBeVisible();
     expect(Number.isFinite(Number(await peak.getAttribute('data-value')))).toBe(true);

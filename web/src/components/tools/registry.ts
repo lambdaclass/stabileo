@@ -39,7 +39,8 @@ export const TOOLS: readonly ToolEntry[] = [
   { id: 'earthquake-frame', topic: 'stability', kind: 'model', dated: { updated: '2026-11-11' } },
   { id: 'mohr-2d', topic: 'stresses', kind: 'page', dated: { updated: '2026-11-11' }, page: () => import('./MohrTool.svelte') },
   { id: 'mohr-3d', topic: 'stresses', kind: 'page', dated: { updated: '2026-11-11' }, page: () => import('./MohrTool.svelte') },
-  { id: 'rc-column', topic: 'stresses', kind: 'model', dated: { updated: '2026-11-11' } },
+  { id: 'rc-beam', topic: 'stresses', kind: 'page', dated: { updated: '2026-12-28' }, page: () => import('./studio/rc/RcBeamStudio.svelte') },
+  { id: 'rc-column', topic: 'stresses', kind: 'page', dated: { updated: '2026-12-28' }, page: () => import('./studio/rc/RcColumnStudio.svelte') },
   { id: 'slab-on-columns', topic: 'models', kind: 'model', dated: { updated: '2026-11-11' } },
   { id: 'outrigger', topic: 'models', kind: 'model', dated: { updated: '2026-11-11' } },
 ];
