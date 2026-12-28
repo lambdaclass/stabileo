@@ -90,6 +90,7 @@
   import { findingLine } from '../lib/ai/feedback';
   import { draftIssueLines, modelDigest } from '../lib/ai/model-digest';
   import { viewedResults } from '../lib/ai/results-view';
+  import { checkedLoad, interpretedLoad, solvedLoad } from '../lib/ai/interpreted-load';
   import AiReadFrom from './ai/AiReadFrom.svelte';
   import { aiTelemetry, recordFailure, recordResponse } from '../lib/ai/telemetry';
   import { AiToolCallError } from '../lib/ai/capabilities/limits';
@@ -877,6 +878,8 @@
 
   async function applyDraft() {
     finishReplay();
+    // A draft changed by hand carries what its tool was never told: the load check would read that as a difference.
+    const asDraftedByTheTool = historyStore.lastStep === chat.draftStep;
     const pendingAt = chat.pendingIndex;
     const drafted = chat.messages[pendingAt];
     if (drafted?.draft) {
@@ -925,7 +928,9 @@
     // Only this solve's results: one superseded by a changed model answers so, and the results on screen are not this draft's.
     const results = solved?.ok ? (is3D ? resultsStore.results3D : resultsStore.results) : null;
     const solvedError = solved && !solved.ok ? solved.error : uiStore.liveCalcError;
-    const outcome = appliedOutcome({ solvedError: solvedError ?? null, results: !!results, solver: (results as any)?.solverDiagnostics ?? [], findings: drafted?.building || drafted?.generated ? draftFindings(!!drafted.building) : [], awaitsPerson: !is3D && uiStore.analysisPlane2D === undefined && solvedError === t('svc.savedPlaneRequired') });
+    const told = results && !is3D && asDraftedByTheTool ? interpretedLoad(drafted?.call) : null;
+    const load = told ? checkedLoad(told, solvedLoad()) : null;
+    const outcome = appliedOutcome({ solvedError: solvedError ?? null, results: !!results, solver: (results as any)?.solverDiagnostics ?? [], findings: drafted?.building || drafted?.generated ? draftFindings(!!drafted.building) : [], awaitsPerson: !is3D && uiStore.analysisPlane2D === undefined && solvedError === t('svc.savedPlaneRequired'), loadDiffers: !!load && !load.agrees });
     chat.lastSolverDiagnostics = outcome.diagnostics;
     chat.solverOn = modelKey(chat);
     if (results && uiStore.isMobile) solveProgress.dismiss();
@@ -937,6 +942,7 @@
       ...(!results && (solved && !solved.ok ? solved.error : uiStore.liveCalcError) ? { detail: solved && !solved.ok ? solved.error : uiStore.liveCalcError! }
         : drafted?.draft ? { detail: t('ai.prov.appliedNote') } : {}),
     });
+    if (load) chat.messages.push({ role: 'system', tone: load.agrees ? 'info' : 'warning', text: load.text, check: 'load' });
     scrollChatToBottom();
   }
 
@@ -1345,11 +1351,12 @@
         {#each chat.messages as msg, i}
           <div class="chat-msg chat-{msg.role}" class:building={msg.isBuilding}>
             {#if msg.role === 'system'}
-              <div class="chat-status tone-{msg.tone ?? 'info'}" role={msg.tone === 'error' ? 'alert' : 'status'} data-testid="ai-status">
+              <div class="chat-status tone-{msg.tone ?? 'info'}" role={msg.tone === 'error' ? 'alert' : 'status'} data-testid={msg.check === 'load' ? 'ai-load-check' : 'ai-status'}>
                 <span class="status-icon" aria-hidden="true">{msg.tone === 'success' ? '✓' : msg.tone === 'warning' || msg.tone === 'error' ? '!' : 'i'}</span>
                 <span class="status-body">
                   <span class="chat-text">{msg.text}</span>
                   {#if msg.detail}<span class="status-detail">{msg.detail}</span>{/if}
+                  {#if msg.check === 'load'}<details class="status-more" data-testid="ai-load-basis"><summary>{t('ai.load.how')}</summary>{t('ai.load.basis')}</details>{/if}
                   {#if msg.release && msg.release !== 'done'}
                     <button type="button" class="next-chip release-btn" disabled={msg.release === 'running'} onclick={() => void releaseStuck(i)} data-testid="ai-release">{t('ai.service.release')}</button>
                   {/if}
@@ -1731,6 +1738,8 @@
   }
   .status-body { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
   .status-detail { color: var(--st-text-3); white-space: pre-wrap; }
+  .status-more { color: var(--st-text-3); }
+  .status-more summary { cursor: pointer; }
   .tone-info { padding-left: 0.2rem; }
   .tone-success { background: color-mix(in srgb, var(--st-ok) 9%, transparent); }
   .tone-success .status-icon { color: var(--st-ok); }
