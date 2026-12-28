@@ -2009,6 +2009,7 @@ const overlay: Record<string, string> = {
   "steel.workflow.verification.blockedCompute": "El cálculo no puede correr: faltan fuerzas o faltan datos de sección.",
   "steelSheet.aisc.loadHeight": "Una carga sobre el ala superior divide Cb por 1,4, como muestra el Comentario F1; declará la altura de carga en la barra para leerla en el centro de cortante.",
   "steelSheet.aisc.lv": "El pandeo por cortante de un tubo circular toma Lv igual a la longitud de la barra si no se da, la lectura más baja.",
+  "steelSheet.c302.interaction": "Axial, flexión, cortante y torsión",
   "steelSheet.check.deflection": "Deflexión",
   "steelSheet.check.interaction": "Axial y flexión",
   "steelSheet.check.section": "Axial y flexión, sección",

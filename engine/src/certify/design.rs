@@ -784,7 +784,9 @@ pub fn cirsoc301_ratio_enclosures(
     let single_angle = c3::shape_of(m.shape.as_deref()) == Some(c3::Shape::SingleAngle);
     let ntc = c3::ntc::applies(m) && !single_angle;
     let inter_runs = if ntc { c3::ntc::combines(m, inter_runs, has_mx, tiny.lt(v)) } else { inter_runs };
-    let interaction = present(inter_runs, || {
+    let twist = c3::cirsoc302::torsion::<Interval>(m, &mut c3::Steps::new(false)).filter(|_| f.tu.abs() > 1e-6).map(|cap| ratio(CIRSOC301_CHECK_NAMES[5], around(f.tu, 0.0, "Tu").map(|t| t.abs())?, &Ok(cap))).transpose()?;
+    let twisted = twist.map_or(Tri::False, c3::cirsoc302::significant);
+    let h1 = present(inter_runs, || {
         // H.1 (H.2 for a single angle, on its principal axes): the axial ratio of the demand's
         // sign (compression at Nu = 0), the flexural ratios of both axes.
         let ar_t = ratio(CIRSOC301_CHECK_NAMES[0], t_dem, &cap_t);
@@ -821,6 +823,21 @@ pub fn cirsoc301_ratio_enclosures(
         }
         Ok(cirsoc301_interaction(ar, flex_x, ry))
     })?;
+    let interaction = match (twist, twisted) {
+        (Some(rt), Tri::True | Tri::Unknown) => {
+            let ar = match n.lt(zero) {
+                Tri::True => tension,
+                Tri::False => compression,
+                Tri::Unknown => tension.hull(compression),
+            };
+            let elastic = |cap: &Result<Interval, String>, strong: bool| cap.clone().map(|c| c3::cirsoc302::elastic_cap(m, strong, c));
+            let rx = ratio(CIRSOC301_CHECK_NAMES[5], mx, &elastic(&cap_x, true))?;
+            let ry = ratio(CIRSOC301_CHECK_NAMES[5], my, &elastic(&cap_y, false))?;
+            let own = c3::cirsoc302::combined(ar, rx, ry, shear, rt);
+            if twisted == Tri::True { own } else { own.hull(h1) }
+        }
+        _ => h1,
+    };
     let slender = |compression: bool| -> Result<Interval, String> {
         if c3::slenderness_advisory(m) {
             return Ok(zero);
@@ -876,6 +893,7 @@ pub fn cirsoc301_demands(demands: &[BoundedSteelDemand]) -> Result<Vec<BoundedCi
                     mu_strong: d.forces.my,
                     mu_weak: d.forces.mz.unwrap_or(0.0),
                     vu: d.forces.v_strong.unwrap_or(0.0),
+                    tu: 0.0,
                 },
                 bound: d.bound,
             })

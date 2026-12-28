@@ -25,6 +25,7 @@ use serde_json::{Map, Value};
 
 use crate::certify::real::{branch, Real, Tri};
 
+pub(crate) mod cirsoc302;
 mod e090;
 pub(crate) mod ntc;
 
@@ -145,7 +146,7 @@ pub(crate) fn aisc(m: &Cirsoc301MemberData) -> bool {
 
 /// φc: 0,85 in CIRSOC 301-2018 (E.1), 0,90 in AISC 360-22 (E1).
 fn phi_c(m: &Cirsoc301MemberData) -> f64 {
-    if aisc(m) { 0.90 } else { PHI_C }
+    if aisc(m) { 0.90 } else { cirsoc302::tube(m).map_or(PHI_C, |t| t.phi_c()) }
 }
 
 /// Section and member data. Field names follow the app's `SteelDesignParams`
@@ -244,7 +245,7 @@ pub struct Cirsoc301MemberData {
     /// moment (F.9). Absent: both readings are made and the lower governs.
     #[serde(default)]
     pub stem: Option<String>,
-    /// E.090 Tabla 2.5.1 and NTC-Acero table 2.2.1.2.6.b: Pu/(φb·Py) of the compression acting with the moment, which lowers the
+    /// E.090 Tabla 2.5.1, NTC-Acero table 2.2.1.2.6.b and CIRSOC 302 Tabla 2.2.1: Pu/(φb·Py) of the compression acting with the moment, which lowers the
     /// web's λp and λr. Set by the member check, never read from the input.
     #[serde(skip)]
     pub web_axial: f64,
@@ -375,6 +376,9 @@ pub struct Cirsoc301DesignForces {
     pub mu_weak: f64,
     #[serde(rename = "Vu", default)]
     pub vu: f64,
+    /// Torsion, kN·m: read by the tubes of CIRSOC 302 (6.1, 7.2) alone.
+    #[serde(rename = "Tu", default)]
+    pub tu: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -437,6 +441,9 @@ pub struct Cirsoc301CheckResult {
     #[serde(serialize_with = "crate::check::ser_ratio", deserialize_with = "crate::check::de_ratio")]
     pub unity_ratio: f64,
     pub governing_check: String,
+    /// The regulation that governs a member CIRSOC 301 sends elsewhere: `cirsoc302-2005`, with the making it was read as.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub regulation: Option<String>,
     /// Every check run passed (ratio ≤ 1) and none was refused under load.
     pub pass: bool,
     /// Names of the loaded checks that could not be evaluated.
@@ -621,15 +628,16 @@ fn effective_net_area<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Resul
 pub fn tension_capacity<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> (T, Result<T, Refusal>) {
     let ag_mm2: T = ex::<T>(m.a) * lit(1e6);
     let pn_y = ex::<T>(m.fy) * ag_mm2.dv(lit(1000.0));
-    let phi_y = lit::<T>(PHI_T_YIELD) * pn_y;
+    let tube = cirsoc302::tube(m);
+    let phi_y = lit::<T>(tube.map_or(PHI_T_YIELD, |t| t.phi_yield())) * pn_y;
     st.push("d.yieldTitle", &[]);
-    st.push("d.yield", &[("Fy", n(m.fy, 1)), ("Ag", n(ag_mm2.mid(), 0)), ("Pn", n(pn_y.mid(), 2)), ("phiPn", n(phi_y.mid(), 2))]);
+    st.push(if tube.is_some() { "t302.yield" } else { "d.yield" }, &[("Fy", n(m.fy, 1)), ("Ag", n(ag_mm2.mid(), 0)), ("Pn", n(pn_y.mid(), 2)), ("phi", n(tube.map_or(PHI_T_YIELD, |t| t.phi_yield()), 2)), ("phiPn", n(phi_y.mid(), 2))]);
     st.push("d.ruptureTitle", &[]);
     let rupture = effective_net_area::<T>(m, st).map(|ae| {
         let ae_mm2 = ae * lit(1e6);
         let pn = ex::<T>(m.fu) * ae_mm2.dv(lit(1000.0));
-        let phi = lit::<T>(PHI_T_RUPTURE) * pn;
-        st.push("d.rupture", &[("Fu", n(m.fu, 1)), ("Ae", n(ae_mm2.mid(), 0)), ("Pn", n(pn.mid(), 2)), ("phiPn", n(phi.mid(), 2))]);
+        let phi = lit::<T>(tube.map_or(PHI_T_RUPTURE, |t| t.phi_rupture())) * pn;
+        st.push(if tube.is_some() { "t302.rupture" } else { "d.rupture" }, &[("Fu", n(m.fu, 1)), ("Ae", n(ae_mm2.mid(), 0)), ("Pn", n(pn.mid(), 2)), ("phi", n(tube.map_or(PHI_T_RUPTURE, |t| t.phi_rupture()), 2)), ("phiPn", n(phi.mid(), 2))]);
         phi
     });
     (phi_y, rupture)
@@ -704,16 +712,17 @@ fn slender_reduction<T: Real>(
     }
     if shape == Shape::Chs {
         let dt = m.h / m.tw;
-        let lim = 0.11 * e / fy;
+        let seamed = cirsoc302::tube(m).is_some();
+        let lim = if seamed { 0.114 } else { 0.11 } * e / fy;
         if dt <= lim {
-            st.push("e.chsCompact", &[("Dt", n(dt, 1)), ("lim", n(lim, 1))]);
+            st.push(if seamed { "t302.roundCompact" } else { "e.chsCompact" }, &[("Dt", n(dt, 1)), ("lim", n(lim, 1))]);
             return Ok(QResult { q: one, qs: one, qa: one, slender: false, unit: true });
         }
         if dt > 0.45 * e / fy {
             return Err(refuse("chsTooSlender", &[("Dt", n(dt, 1)), ("lim", n(0.45 * e / fy, 1))]));
         }
         let qv: T = (q(lit::<T>(0.038) * ex(e), ex::<T>(fy) * ex(dt)) + q(ex::<T>(2.0), ex(3.0))).min(one);
-        st.push("e.chsQ", &[("Dt", n(dt, 1)), ("Q", n(qv.mid(), 3))]);
+        st.push(if seamed { "t302.roundQ" } else { "e.chsQ" }, &[("Dt", n(dt, 1)), ("Q", n(qv.mid(), 3))]);
         return Ok(QResult { q: qv, qs: one, qa: qv, slender: true, unit: false });
     }
     let Some(elems) = compression_elements(m, shape) else {
@@ -792,12 +801,15 @@ fn slender_reduction<T: Real>(
                 }
             }
             "tubeWall" => {
-                lam_r = 1.40 * r;
+                let tube = cirsoc302::tube(m);
+                lam_r = tube.map_or(1.40, |t| t.wall_r()) * r;
                 if lam > lam_r {
-                    let be = (lit::<T>(1.91) * ex(elm.t) * rt * (one - q(lit::<T>(0.38), lam_t) * rt)).min(ex(elm.b));
+                    // CIRSOC 302 (4.2.7) reads f = φc·Fcr, here with Q = 1, the larger stress and so the lesser width.
+                    let (rt, c) = tube.map_or((rt, 0.38), |t| (q(ex::<T>(e), lit::<T>(t.phi_c()) * fq1).sqrt(), t.width()));
+                    let be = (lit::<T>(1.91) * ex(elm.t) * rt * (one - q(lit::<T>(c), lam_t) * rt)).min(ex(elm.b));
                     lost = lost + ex::<T>(elm.count) * (ex::<T>(elm.b) - be) * ex(elm.t);
                     lost_any = true;
-                    st.push("e.tubeBe", &[("bt", n(lam, 1)), ("lamR", n(lam_r, 1)), ("be", n(be.mid() * 1000.0, 1))]);
+                    st.push(if tube.is_some() { "t302.wallBe" } else { "e.tubeBe" }, &[("bt", n(lam, 1)), ("lamR", n(lam_r, 1)), ("be", n(be.mid() * 1000.0, 1))]);
                 }
             }
             other => return Err(refuse("elementInvalid", &[("kind", s(other))])),
@@ -1055,7 +1067,7 @@ fn pn_from_fcr<T: Real>(
     }
     let pn = fcr * ag_mm2.dv(lit(1000.0));
     let phi_pn = lit::<T>(phi_c(m)) * pn;
-    st.push("e.pn", &[("Fcr", n(fcr.mid(), 1)), ("Ag", n(ag_mm2.mid(), 0)), ("Pn", n(pn.mid(), 2)), ("phiPn", n(phi_pn.mid(), 2))]);
+    st.push(if cirsoc302::tube(m).is_some() { "t302.pn" } else { "e.pn" }, &[("Fcr", n(fcr.mid(), 1)), ("Ag", n(ag_mm2.mid(), 0)), ("Pn", n(pn.mid(), 2)), ("phi", n(phi_c(m), 2)), ("phiPn", n(phi_pn.mid(), 2))]);
     Ok(CompressionCap { phi_pn, klr, fe, fcr, q: qv, clause })
 }
 
@@ -2013,8 +2025,10 @@ fn box_flexure<T: Real>(m: &Cirsoc301MemberData, shape: Shape, strong: bool, st:
     let r = (e / fy).sqrt();
     // Table B.4.1b: CIRSOC cases 18 and 20 (tubes), 19 and 21 (boxes); AISC cases 17 and 19 (HSS), 21 and 19 (boxes).
     let fl_web = if tube { fy } else { fy - FR_WELDED };
-    let (peru, own) = (e090::applies(m), ntc::applies(m));
+    let (peru, own, c302) = (e090::applies(m), ntc::applies(m), cirsoc302::tube(m));
+    let phi_b = c302.map_or(PHI_B, |t| t.phi_b());
     let (lpf, lrf, cf) = match (us, tube) {
+        _ if c302.is_some() => c302.map_or((0.0, 0.0, 0.0), |t| (t.wall_p() * r, t.wall_r() * r, 2.0)),
         _ if peru => (500.0 / fy.sqrt(), 625.0 / fy.sqrt(), 18.0),
         (true, true) => (1.12 * r, 1.40 * r, 17.0),
         (true, false) => (1.12 * r, if own { 1.40 } else { 1.49 } * r, 21.0),
@@ -2023,6 +2037,7 @@ fn box_flexure<T: Real>(m: &Cirsoc301MemberData, shape: Shape, strong: bool, st:
     };
     let (lpw, lrw, cw) = match (us, tube) {
         _ if peru => { let (p, r) = e090::web_limits(m); (p, r, 20.0) }
+        _ if c302.is_some() => c302.map_or((0.0, 0.0, 0.0), |t| { let (p, q_) = t.web(m.web_axial); (p * r, q_ * r, if m.web_axial > 0.0 { 4.0 } else { 3.0 }) }),
         (true, _) => (2.42 * r, 5.70 * r, 19.0),
         (false, true) => (2.42 * r, 5.70 * r, 20.0),
         (false, false) => (3.76 * r, 5.70 * (e / fl_web).sqrt(), 21.0),
@@ -2031,8 +2046,8 @@ fn box_flexure<T: Real>(m: &Cirsoc301MemberData, shape: Shape, strong: bool, st:
     let lam_w = h_flat / twb;
     let cls = |l: f64, p: f64, q_: f64| if l <= p { "compact" } else if l <= q_ { "noncompact" } else { "slender" };
     let (fcls, wcls) = (cls(lam_f, lpf, lrf), cls(lam_w, lpw, lrw));
-    st.push("f.boxFlange", &[("b", n(b_flat, 1)), ("t", n(tfl, 2)), ("lam", n(lam_f, 2)), ("lamP", n(lpf, 2)), ("lamR", n(lrf, 2)), ("cls", s(fcls)), ("case", n(cf, 0))]);
-    st.push("f.boxWeb", &[("h", n(h_flat, 1)), ("t", n(twb, 2)), ("lam", n(lam_w, 2)), ("lamP", n(lpw, 2)), ("lamR", n(lrw, 2)), ("cls", s(wcls)), ("case", n(cw, 0))]);
+    st.push(if c302.is_some() { "t302.flange" } else { "f.boxFlange" }, &[("b", n(b_flat, 1)), ("t", n(tfl, 2)), ("lam", n(lam_f, 2)), ("lamP", n(lpf, 2)), ("lamR", n(lrf, 2)), ("cls", s(fcls)), ("case", n(cf, 0))]);
+    st.push(if c302.is_some() { "t302.web" } else { "f.boxWeb" }, &[("h", n(h_flat, 1)), ("t", n(twb, 2)), ("lam", n(lam_w, 2)), ("lamP", n(lpw, 2)), ("lamR", n(lrw, 2)), ("cls", s(wcls)), ("case", n(cw, 0))]);
     if wcls == "slender" {
         return Err((refuse("boxSlenderWeb", &[("lam", n(lam_w, 1)), ("lamR", n(lrw, 1))]), clause));
     }
@@ -2045,7 +2060,7 @@ fn box_flexure<T: Real>(m: &Cirsoc301MemberData, shape: Shape, strong: bool, st:
         states.push(LimitState { name: "flbNoncompact", mn });
     } else if fcls == "slender" {
         // CIRSOC F.7.3 takes be of E.7.17 (0,34) with f = Fy; AISC, F7-4 (0,38) for tubes and F7-5 (0,34) for boxes.
-        let (k, c2) = if peru { (1.91, 0.38) } else if us { (1.92, if tube || own { 0.38 } else { 0.34 }) } else { (1.91, 0.34) };
+        let (k, c2) = if let Some(t) = c302 { (1.91, t.width()) } else if peru { (1.91, 0.38) } else if us { (1.92, if tube || own { 0.38 } else { 0.34 }) } else { (1.91, 0.34) };
         let be = (k * tfl * r * (1.0 - c2 / lam_f * r)).min(b_flat);
         let lost = (b_flat - be) * tfl;
         let a = m.a * 1e6;
@@ -2076,7 +2091,7 @@ fn box_flexure<T: Real>(m: &Cirsoc301MemberData, shape: Shape, strong: bool, st:
             states.push(LimitState { name: "ltb", mn });
             (lp_out, lr_out) = (lu, lr);
         }
-    } else if strong && m.lb > 0.0 && !(us && square) {
+    } else if strong && m.lb > 0.0 && !((us || c302.is_some()) && square) {
         let a = m.a * 1e6;
         let ry = (m.i_weak * 1e12 / a).sqrt();
         let top = !peru && matches!(m.load_position.as_deref(), None | Some("topFlange"));
@@ -2105,7 +2120,7 @@ fn box_flexure<T: Real>(m: &Cirsoc301MemberData, shape: Shape, strong: bool, st:
     }
     let (mn, name) = govern(&states, st);
     st.push("f.governs", &[("clause", s(clause)), ("name", s(name)), ("Mn", n(mn.mid(), 2))]);
-    Ok(FlexureCap { phi_mn: lit::<T>(PHI_B) * mn, mp, mn, lp: lp_out, lr: lr_out, clause })
+    Ok(FlexureCap { phi_mn: lit::<T>(phi_b) * mn, mp, mn, lp: lp_out, lr: lr_out, clause })
 }
 
 /// §F.8 / AISC F8: a round tube — yielding and local buckling (identical in both).
@@ -2124,8 +2139,10 @@ fn round_tube_flexure<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Resul
     let z = m.zx.map(|z| z * 1e9).unwrap_or((d.powi(3) - di.powi(3)) / 6.0);
     let sx = m.sx.map(|v| v * 1e9).unwrap_or(std::f64::consts::PI * (d.powi(4) - di.powi(4)) / (32.0 * d));
     let fyt: T = ex(fy);
+    let seamed = cirsoc302::tube(m).is_some();
     let mp = fyt * ex::<T>(z).dv(lit(1e6));
-    let (lp, lr) = (0.07 * e / fy, 0.31 * e / fy);
+    let mp = if seamed { mp.min(lit::<T>(1.5) * fyt * ex::<T>(sx).dv(lit(1e6))) } else { mp };
+    let (lp, lr) = (if seamed { 0.071 } else { 0.07 } * e / fy, 0.31 * e / fy);
     let (mn, key) = if dt <= lp {
         (mp, "f.chsCompact")
     } else if dt <= lr {
@@ -2636,6 +2653,9 @@ pub fn shear_capacity<T: Real>(m: &Cirsoc301MemberData, st: &mut Steps) -> Shear
     st.push("g.title", &[]);
     let shape = shape_of(m.shape.as_deref());
     let us = aisc(m);
+    if let Some(own) = cirsoc302::shear(m, st) {
+        return own;
+    }
     if let (Some(Shape::SingleAngle | Shape::DoubleAngle), Some(a)) = (shape, &m.angle) {
         let k = if shape == Some(Shape::DoubleAngle) { 2.0 } else { 1.0 };
         let b = a.leg_short * 1000.0;
@@ -2822,7 +2842,8 @@ fn check_flexure_t(m: &Cirsoc301MemberData, mu: f64, strong: bool, trace: bool) 
     match flexure_capacity::<f64>(m, strong, &mut st) {
         Err((r, clause)) => refused_outcome(mu, 0.0, clause, r, st.list),
         Ok(c) => {
-            st.push("f.phiMn", &[("Mn", n(c.mn, 2)), ("phiMn", n(c.phi_mn, 2))]);
+            let own = cirsoc302::tube(m);
+            st.push(if own.is_some() { "t302.phiMn" } else { "f.phiMn" }, &[("Mn", n(c.mn, 2)), ("phi", n(own.map_or(PHI_B, |t| t.phi_b()), 2)), ("phiMn", n(c.phi_mn, 2))]);
             let ratio = ratio_of(mu, c.phi_mn);
             finish_steps(&mut st, "Mu", mu, ratio);
             outcome(mu, c.phi_mn, c.clause, vals(&[("Mp", c.mp), ("Mn", c.mn), ("Lp", c.lp), ("Lr", c.lr)]), st.list)
@@ -2932,12 +2953,13 @@ fn single_angle_h2(m: &Cirsoc301MemberData, nu: f64, mux: f64, muy: f64, ar: f64
     }
 }
 
-/// The member with the compression that acts with its moment, for the webs of E.090 and the NTC.
+/// The member with the compression that acts with its moment, for the webs of E.090, the NTC and CIRSOC 302.
 pub(crate) fn with_web_axial(m: &Cirsoc301MemberData, nu: f64) -> std::borrow::Cow<'_, Cirsoc301MemberData> {
-    if !(e090::applies(m) || ntc::applies(m)) || !(nu > 0.0) {
+    let tube = cirsoc302::tube(m);
+    if !(e090::applies(m) || ntc::applies(m) || tube.is_some()) || !(nu > 0.0) {
         return std::borrow::Cow::Borrowed(m);
     }
-    std::borrow::Cow::Owned(Cirsoc301MemberData { web_axial: nu / (PHI_B * m.a * m.fy * 1000.0), ..m.clone() })
+    std::borrow::Cow::Owned(Cirsoc301MemberData { web_axial: nu / (tube.map_or(PHI_B, |t| t.phi_b()) * m.a * m.fy * 1000.0), ..m.clone() })
 }
 
 fn single_angle(m: &Cirsoc301MemberData) -> bool {
@@ -2969,7 +2991,7 @@ pub fn check_member_with(m: &Cirsoc301MemberData, f: &Cirsoc301DesignForces, tra
     let flexure_strong = check_flexure_t(m, mux, true, trace);
     let flexure_weak = w.then(|| check_flexure_t(m, muy, false, trace));
     let shear = check_shear_t(m, vu, trace);
-    let interaction = if ntc::applies(m) && !single_angle(m) { ntc::check_combined(m, nu, mux, muy, vu, trace) } else { i.then(|| check_interaction_t(m, nu, mux, muy, trace)) };
+    let interaction = if ntc::applies(m) && !single_angle(m) { ntc::check_combined(m, nu, mux, muy, vu, trace) } else { cirsoc302::check_combined(m, f, trace).or_else(|| i.then(|| check_interaction_t(m, nu, mux, muy, trace))) };
     let slenderness = if t || c { check_slenderness_t(m, c, trace) } else { None };
     let mut list: Vec<(&str, &CheckOutcome)> = vec![("flexureStrong", &flexure_strong), ("shear", &shear)];
     if let Some(o) = &tension {
@@ -3003,7 +3025,7 @@ pub fn check_member_with(m: &Cirsoc301MemberData, f: &Cirsoc301DesignForces, tra
             gov = name;
         }
     }
-    if !(nu.is_finite() && mux.is_finite() && muy.is_finite() && vu.is_finite()) {
+    if !(nu.is_finite() && mux.is_finite() && muy.is_finite() && vu.is_finite() && f.tu.is_finite()) {
         pass = false;
         unevaluated.push("demand".into());
     }
@@ -3022,10 +3044,11 @@ pub fn check_member_with(m: &Cirsoc301MemberData, f: &Cirsoc301DesignForces, tra
         slenderness,
         unity_ratio: unity,
         governing_check: gov.into(),
+        regulation: cirsoc302::tube(m).map(|_| "cirsoc302-2005".into()),
         pass,
         unevaluated,
     };
-    let rename: Option<fn(&mut CheckOutcome)> = if ntc::applies(m) { Some(ntc::to_ntc) } else if aisc(m) { Some(to_aisc) } else if e090::applies(m) { Some(e090::to_e090) } else { None };
+    let rename: Option<fn(&mut CheckOutcome)> = if ntc::applies(m) { Some(ntc::to_ntc) } else if aisc(m) { Some(to_aisc) } else if e090::applies(m) { Some(e090::to_e090) } else if cirsoc302::tube(m).is_some() { Some(cirsoc302::to_302) } else { None };
     if let Some(rename) = rename {
         for o in [&mut result.tension, &mut result.compression, &mut result.flexure_weak, &mut result.interaction, &mut result.slenderness].into_iter().flatten() {
             rename(o);

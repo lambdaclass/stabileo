@@ -1502,6 +1502,7 @@ const overlay: Record<string, string> = {
   "steel.workflow.results.missingData": "Un dato de arriostramiento para Lb, la geometría del grupo de tornillos para el área neta, y la constante torsional donde la sección no la trae.",
   "steelSheet.aisc.loadHeight": "Una carga sobre el ala superior divide Cb por 1,4, como muestra el Comentario F1; declará la altura de carga en la barra para leerla en el centro de cortante.",
   "steelSheet.aisc.lv": "El pandeo por cortante de un tubo circular toma Lv igual a la longitud de la barra si no se da, la lectura más baja.",
+  "steelSheet.c302.interaction": "Axil, flexión, cortante y torsión",
   "steelSheet.check.shear": "Cortante",
   "steelSheet.e090.scope": "E.090:2006 por LRFD: tracción (cap. 4), compresión con el Q del Apéndice 2.5.3 (cap. 5), flexión (6.1 y Apéndice 6.1), almas esbeltas sin rigidizadores (cap. 7), cortante (6.2, 8.2) y esfuerzos combinados (8.1). Los límites del alma de la Tabla 2.5.1 bajan con la compresión axial. No se evalúan: ángulos simples en compresión o flexión, que la norma remite a una especificación aparte de AISC, almas rigidizadas ni el método ASD.",
   "steelSheet.fn.column": "Pilar",

@@ -3,6 +3,7 @@ import c303Ja from './c303-ja';
 import s100Ja from './s100-ja';
 import is801Ja from './is801-ja';
 import ic103ivJa from './ic103iv-ja';
+import c302Ja from './c302-ja';
 import type { Translations } from '../../types';
 
 const steelJa: Translations = {
@@ -1814,6 +1815,7 @@ const steelJa: Translations = {
   ...s100Ja,
   ...is801Ja,
   ...ic103ivJa,
+  ...c302Ja,
   "generator.cat.shells": "曲面シェルと容器",
   'regulations.name.cythye': 'ÇYTHYE（{edition}）、鋼構造',
   'steelSheet.country.TR': 'トルコ',

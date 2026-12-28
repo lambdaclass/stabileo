@@ -42,7 +42,7 @@ import { distinctCases } from './cirsoc301-cases';
 import { weakAxisShear } from './cirsoc301-weak-shear';
 import { utilizationStatus } from '../../design/outcome';
 import {
-  combineFabrication, combineLoadHeight, fabricationMatters, loadHeightMatters, steelNotEvaluated, steelResultLine, steelVerdict,
+  combineFabrication, combineLoadHeight, fabricationMatters, loadHeightMatters, seamMatters, steelNotEvaluated, steelResultLine, steelVerdict,
   worseSteel,
 } from './cirsoc301-verdict';
 
@@ -77,13 +77,15 @@ export interface SteelCheckNotEvaluated extends SteelNotEvaluated {
  * so. `undeclared`: it does not, and the member was read as both (`combineFabrication`).
  */
 export type SteelFabrication =
-  | { basis: 'declared'; welded: boolean }
+  | { basis: 'declared'; welded: boolean; tube?: true }
   | {
       basis: 'undeclared';
       rolled: { status: SteelStatus; ratio: number };
       welded: { status: SteelStatus; ratio: number };
       /** Which reading the reported checks are. */
       governs: 'rolled' | 'welded';
+      /** A tube: `rolled` is the seamless reading and `welded` the seamed one. */
+      tube?: boolean;
       /** True when the two verdicts differ: the member is held until the section declares it. */
       dependsOnIt: boolean;
     };
@@ -360,7 +362,7 @@ export interface SteelSlendernessResult {
 
 export interface SteelInteractionResult {
   /** H1-1a/b, or H2 for a single angle (principal axes). */
-  equation: 'H1-1a' | 'H1-1b' | 'H2';
+  equation: 'H1-1a' | 'H1-1b' | 'H2' | '7.2.1';
   value: number;   // <= 1.0 verifica
   ratio: number;
   status: SteelStatus;
@@ -409,6 +411,8 @@ export interface SteelVerification {
   notEvaluated?: SteelCheckNotEvaluated[];
   /** Rolled or welded: declared, or read both ways (`combineFabrication`). Absent where it does not matter. */
   fabrication?: SteelFabrication;
+  /** The regulation that checked a tube CIRSOC 301 sends elsewhere: `cirsoc302-2005`. */
+  regulation?: string;
   /** The load height of F.2.2: declared, or read as `combineLoadHeight` says. Absent where it does not matter. */
   loadHeight?: SteelLoadHeight;
   /**
@@ -547,8 +551,12 @@ function lengthsStep(p: SteelDesignParams): EngineMessage[] {
 
 const UNAVAILABLE: EngineMessage = { key: 'c301.refuse.engineUnavailable' };
 
+/** The torsion the checker reads: that of a tube of CIRSOC 302 (6.1, 7.2). */
+export const steelTorsion = (p: Pick<SteelDesignParams, 'shape' | 'spec'>, torsion: number): { Tu?: number } =>
+  (torsion && seamMatters(p.shape, p.spec) ? { Tu: Math.abs(torsion) } : {});
+
 /** One engine run for one demand, or null when the engine is not available. */
-function run(p: SteelDesignParams, f: { Nu: number; Muz: number; Muy: number; Vu: number }, elementId = 0, steps = true): EngineMemberResult | null {
+function run(p: SteelDesignParams, f: { Nu: number; Muz: number; Muy: number; Vu: number; Tu?: number }, elementId = 0, steps = true): EngineMemberResult | null {
   const out = engineCheckMembers([engineMember(elementId, p)], [{ elementId, ...f }], { steps });
   return out?.[0] ?? null;
 }
@@ -678,7 +686,7 @@ function slendernessOf(c: EngineCheck): SteelSlendernessResult {
 }
 
 function interactionOf(c: EngineCheck): SteelInteractionResult {
-  const equation = c.clause === 'H.2' || c.clause === 'H2' ? 'H2' : c.clause === 'H.1.1a' || c.clause === 'H1-1a' || c.clause === '8.1-1a' ? 'H1-1a' : 'H1-1b';
+  const equation = c.clause === '7.2.1' ? '7.2.1' : c.clause === 'H.2' || c.clause === 'H2' ? 'H2' : c.clause === 'H.1.1a' || c.clause === 'H1-1a' || c.clause === '8.1-1a' || c.clause === '7.1.1' ? 'H1-1a' : 'H1-1b';
   return { equation, value: c.ratio, ...common(c) };
 }
 
@@ -690,7 +698,7 @@ export function steelParamsForDemand(params: SteelDesignParams, demand: Concurre
 export function checkSteelInteraction(params: SteelDesignParams, demand: ConcurrentSectionDemand): SteelInteractionResult {
   const Pu = demand.Nu, Mux = demand.Mu, Muy = demand.Muy;
   const p = steelParamsForDemand(params, demand);
-  const r = run(p, { Nu: Pu, Muz: Mux, Muy, Vu: demand.Vu });
+  const r = run(p, { Nu: Pu, Muz: Mux, Muy, Vu: demand.Vu, ...steelTorsion(p, demand.Tu) });
   return concurrentInteractionOf(r, demand);
 }
 
@@ -718,7 +726,7 @@ export function interactionRatios(cases: ReadonlyArray<{ params: SteelDesignPara
     const p = steelParamsForDemand(c.params, c.demand);
     return engineMember(k + 1, p);
   });
-  const out = engineCheckMembers(members, cases.map((c, k) => ({ elementId: k + 1, Nu: c.demand.Nu, Muz: c.demand.Mu, Muy: c.demand.Muy, Vu: c.demand.Vu })), { steps: false });
+  const out = engineCheckMembers(members, cases.map((c, k) => ({ elementId: k + 1, Nu: c.demand.Nu, Muz: c.demand.Mu, Muy: c.demand.Muy, Vu: c.demand.Vu, ...steelTorsion(c.params, c.demand.Tu) })), { steps: false });
   if (!out) return null;
   const byId = new Map(out.map((r) => [r.elementId, r]));
   return cases.map((c, k) => {
@@ -750,11 +758,11 @@ export function withUndeclaredData(params: SteelDesignParams, each: (p: SteelDes
     const top = each({ ...q, loadPosition: 'topFlange' });
     return combineLoadHeight(top, top.overallStatus === 'fail' ? each({ ...q, loadPosition: 'web' }) : undefined);
   };
-  if (p.builtUp !== undefined || !fabricationMatters(p.shape)) {
+  if (p.builtUp !== undefined || !fabricationMatters(p.shape, p.spec)) {
     const v = byLoad(p);
-    return p.builtUp !== undefined && fabricationMatters(p.shape) ? { ...v, fabrication: { basis: 'declared', welded: p.builtUp } } : v;
+    return p.builtUp !== undefined && fabricationMatters(p.shape, p.spec) ? { ...v, fabrication: { basis: 'declared', welded: p.builtUp, ...(seamMatters(p.shape, p.spec) ? { tube: true as const } : {}) } } : v;
   }
-  return combineFabrication(byLoad({ ...p, builtUp: false }), byLoad({ ...p, builtUp: true }));
+  return combineFabrication(byLoad({ ...p, builtUp: false }), byLoad({ ...p, builtUp: true }), seamMatters(p.shape, p.spec));
 }
 
 /**
@@ -779,7 +787,7 @@ function prepareFlange(concurrent: ConcurrentSteelVerificationInput) {
   const input: SteelVerificationInput = { elementId: concurrent.elementId, params: concurrent.params,
     Nu: d.Nu, Muz: d.signedMu,
     Muy: d.axis === 'My' ? d.source.forces.mz : d.source.forces.my,
-    Vu: concurrent.combinedShear ? Math.max(d.Vu, d.VuSecondary) : d.Vu, VuWeak: d.VuSecondary };
+    Vu: concurrent.combinedShear ? Math.max(d.Vu, d.VuSecondary) : d.Vu, VuWeak: d.VuSecondary, ...steelTorsion(concurrent.params, d.Tu) };
   const p = input.params;
   const selected = steelParamsForDemand(p, d);
   const Lb = selected.Lb;
@@ -920,6 +928,7 @@ function verifyOnce(input: SteelVerificationInput, params: SteelDesignParams, tr
     diagnostics: diags.length > 0 ? diags : undefined,
     steps,
     engine: { available: true, pass: r.pass, unityRatio: r.unityRatio, governingCheck: r.governingCheck, unevaluated: r.unevaluated },
+    ...(r.regulation ? { regulation: r.regulation } : {}),
     inputs: [params],
   };
 }

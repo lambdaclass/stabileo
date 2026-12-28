@@ -6,6 +6,7 @@ import c303En from './c303-en';
 import s100En from './s100-en';
 import is801En from './is801-en';
 import ic103ivEn from './ic103iv-en';
+import c302En from './c302-en';
 /**
  * English counterpart of `steel/es.ts`. Same keys, same order — a test asserts it.
  *
@@ -1328,6 +1329,7 @@ const steelEn: Record<string, string> = {
   ...s100En,
   ...is801En,
   ...ic103ivEn,
+  ...c302En,
   'steel.b41.c1': 'Flanges of rolled I-shapes, channels and tees; legs of pairs of angles in continuous contact; angles and plates projecting from rolled shapes',
   'steel.b41.c2': 'Flanges of welded I-shapes; angles and plates projecting from welded built-up sections',
   'steel.b41.c3': 'Legs of single angles, of double angles with separators, and other unstiffened elements',

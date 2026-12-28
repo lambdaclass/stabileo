@@ -5,6 +5,7 @@ import c303Zh from './c303-zh';
 import s100Zh from './s100-zh';
 import is801Zh from './is801-zh';
 import ic103ivZh from './ic103iv-zh';
+import c302Zh from './c302-zh';
 import type { Translations } from '../../types';
 
 const steelZh: Translations = {
@@ -1816,6 +1817,7 @@ const steelZh: Translations = {
   ...s100Zh,
   ...is801Zh,
   ...ic103ivZh,
+  ...c302Zh,
   "generator.cat.shells": "曲面壳体与容器",
   'regulations.name.cythye': 'ÇYTHYE（{edition}），钢结构',
   'steelSheet.country.TR': '土耳其',

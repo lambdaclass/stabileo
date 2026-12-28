@@ -45,6 +45,7 @@ import type { ElementVerification } from './codes/argentina/cirsoc201';
 import {
   checkSteelInteraction, engineSpec, steelShapeOf, verifyFlangeCases, withUndeclaredData, worseSteelVerification, steelParamsForDemand,
   type SteelVerification, type SteelDesignParams, type SteelSpec, type SteelInteractionResult, type TensionConnection,
+  steelTorsion,
 } from './codes/argentina/cirsoc301';
 import { steelNotEvaluated, steelRatio, steelResultLine, steelVerdict, worseSteel } from './codes/argentina/cirsoc301-verdict';
 import { angleSection, type AngleCompressionInput } from './steel/angle-section';
@@ -1254,6 +1255,7 @@ function checkCompleteSteelMember(
   const cases = inputs.map(q => ({ ...q, Lb: sdp.Lb, LbNeg: sdp.LbNeg })).flatMap(q => concurrent.map(d => ({ params: paramsAt(q, d), demands: [{
     Nu: 0 - d.n, Muz: d.my, Muy: d.mz,
     Vu: flanged ? Math.abs(d.vz) : Math.max(Math.abs(d.vz), Math.abs(d.vy)),
+    ...steelTorsion(q, d.tq),
   }] })));
   return engineGateSteelCases(v, cases);
 }
@@ -1263,7 +1265,7 @@ function steelConcurrentDemands(demand: SteelMemberDemand, elementId: number): r
   const length = demand.diagramLength;
   const physicalLength = length !== undefined && Number.isFinite(length) && length > 0 ? length : NaN;
   return ConcurrentDemand.fromMemberTuples((demand.tuples ?? []).map(t => ({ elementId, coverage: t.concurrent?.coverage, inventory: t.concurrent?.inventory, comboId: t.comboId, comboName: t.comboName, forces: {
-    n: -t.N, my: t.MStrong, mz: t.MWeak, vy: t.VWeak, vz: t.VStrong, torsion: 0, t: t.t, x: t.t * physicalLength,
+    n: -t.N, my: t.MStrong, mz: t.MWeak, vy: t.VWeak, vz: t.VStrong, torsion: t.concurrent?.forces.torsion ?? 0, t: t.t, x: t.t * physicalLength,
   } })), elementId, demand.coverage);
 }
 

@@ -52,7 +52,8 @@
    * channel, tee, box: `fabricationMatters`); a change edits the section, so the analysis is run again before the next check.
    */
   const steelSection = $derived.by(() => { void modelStore.sections; const e = row ? modelStore.elements.get(row.id) : undefined; return e ? modelStore.sections.get(e.sectionId) : undefined; });
-  const fabricationOffered = $derived(!!steel && !!steelSection && fabricationMatters(steelSection.shape));
+  const fabricationOffered = $derived(!!steel && !!steelSection && (fabricationMatters(steelSection.shape) || !!steel.fabrication));
+  const madeAs = $derived(steel?.fabrication?.tube ? { rolled: 'seamless', welded: 'seamed' } : { rolled: 'rolled', welded: 'welded' });
   /*
    * The edit is the section's, so it retires the analysis like any section edit (and undoes with
    * it). The member is then solved and checked again at once, so it answers on the datum declared.
@@ -211,8 +212,8 @@
         <label class="di-fab" data-testid="desk-steel-fabrication">{t('steel.fabrication.label')}
           <select value={steelSection.fabrication ?? ''} onchange={(e) => setFabrication((e.currentTarget as HTMLSelectElement).value)}>
             <option value="">{t('steel.fabrication.undeclared')}</option>
-            <option value="rolled">{t('steel.fabrication.rolled')}</option>
-            <option value="welded">{t('steel.fabrication.welded')}</option>
+            <option value="rolled">{t(`steel.fabrication.${madeAs.rolled}`)}</option>
+            <option value="welded">{t(`steel.fabrication.${madeAs.welded}`)}</option>
           </select>
         </label>
       {/if}

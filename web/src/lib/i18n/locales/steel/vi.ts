@@ -3,6 +3,7 @@ import c303Vi from './c303-vi';
 import s100Vi from './s100-vi';
 import is801Vi from './is801-vi';
 import ic103ivVi from './ic103iv-vi';
+import c302Vi from './c302-vi';
 import type { Translations } from '../../types';
 
 const steelVi: Translations = {
@@ -1814,6 +1815,7 @@ const steelVi: Translations = {
   ...s100Vi,
   ...is801Vi,
   ...ic103ivVi,
+  ...c302Vi,
   "generator.cat.shells": "Vỏ cong và bể chứa",
   'regulations.name.cythye': 'ÇYTHYE ({edition}), thép',
   'steelSheet.country.TR': 'Thổ Nhĩ Kỳ',

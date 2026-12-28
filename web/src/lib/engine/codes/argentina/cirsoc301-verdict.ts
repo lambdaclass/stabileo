@@ -97,9 +97,14 @@ export function worseSteel<V extends SteelVerification>(a: V, b: V): V {
   return steelRatio(b, true) > steelRatio(a, true) ? b : a;
 }
 
+/** A tube under CIRSOC 301: its seam decides between that regulation and CIRSOC 302, and 302's φ (`fabrication` welded = seamed). */
+export function seamMatters(shape: string | undefined, spec: string = 'cirsoc301-2018'): boolean {
+  return spec === 'cirsoc301-2018' && (shape === 'RHS' || shape === 'CHS');
+}
+
 /** Whether the section's family has checks that read the fabrication (Fr, Tabla B.4.1 cases 1/2, 11/12, G.2's web). */
-export function fabricationMatters(shape: string | undefined): boolean {
-  return shape === 'I' || shape === 'H' || shape === 'U' || shape === 'T' || shape === 'box';
+export function fabricationMatters(shape: string | undefined, spec?: string): boolean {
+  return seamMatters(shape, spec) || shape === 'I' || shape === 'H' || shape === 'U' || shape === 'T' || shape === 'box';
 }
 
 /** Whether the member's flexure reads the load height (F.2.2: doubly symmetric I and channels). */
@@ -137,7 +142,7 @@ function unionNotEvaluated(a: SteelVerification, b: SteelVerification): SteelChe
  * verdict when both agree, held on the datum when they do not. The body reported is the one with
  * the larger ratio, and the steps say both. `inputs` keeps both readings' inputs: a pass rests on both.
  */
-export function combineFabrication<V extends SteelVerification>(rolled: V, welded: V): V {
+export function combineFabrication<V extends SteelVerification>(rolled: V, welded: V, tube = false): V {
   const sr = rolled.overallStatus, sw = welded.overallStatus;
   const rr = steelRatio(rolled), rw = steelRatio(welded);
   const same = sr === sw || (steelPasses(sr) && steelPasses(sw));
@@ -149,14 +154,18 @@ export function combineFabrication<V extends SteelVerification>(rolled: V, welde
     welded: { status: sw, ratio: rw },
     governs,
     dependsOnIt: !same,
+    ...(tube ? { tube } : {}),
   };
+  const [asRolled, asWelded] = tube ? ['sin costura', 'con costura'] : ['laminado', 'soldado'];
+  const governing = governs === 'welded' ? asWelded : asRolled;
   const overallStatus: SteelStatus = same ? (steelPasses(sr) ? body.overallStatus : sr) : 'held';
   const header = [
-    `Fabricación (laminado o soldado) no declarada en la sección: se verifica con las dos (Fr = 69 y 114 MPa, F.2.7; Tabla B.4.1, casos 1/2 y 11/12).`,
-    `  Laminado: ${word(sr)}, η = ${rr.toFixed(3)}; soldado: ${word(sw)}, η = ${rw.toFixed(3)}.`,
+    tube ? 'Fabricación del tubo (sin o con costura) no declarada en la sección: se verifica con las dos (CIRSOC 301-2018, A.1; CIRSOC 302-2005).'
+      : `Fabricación (laminado o soldado) no declarada en la sección: se verifica con las dos (Fr = 69 y 114 MPa, F.2.7; Tabla B.4.1, casos 1/2 y 11/12).`,
+    `  Como ${asRolled}: ${word(sr)}, η = ${rr.toFixed(3)}; como ${asWelded}: ${word(sw)}, η = ${rw.toFixed(3)}.`,
     same
-      ? `  El veredicto es el mismo con las dos; se muestra la verificación como ${governs === 'welded' ? 'soldado' : 'laminado'}, la de mayor η.`
-      : `  El veredicto depende de si el perfil es laminado o soldado: falta declarar la fabricación de la sección. Se muestra la verificación como ${governs === 'welded' ? 'soldado' : 'laminado'}, la de mayor η.`,
+      ? `  El veredicto es el mismo con las dos; se muestra la verificación como ${governing}, la de mayor η.`
+      : `  El veredicto depende de cómo está hecho el perfil: falta declarar la fabricación de la sección. Se muestra la verificación como ${governing}, la de mayor η.`,
   ];
   const ne = unionNotEvaluated(rolled, welded);
   const out = withHeader(body, header, overallStatus);

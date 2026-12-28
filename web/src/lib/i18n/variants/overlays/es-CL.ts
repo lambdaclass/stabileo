@@ -884,6 +884,7 @@ const overlay: Record<string, string> = {
   "steel.workflow.results.missingData": "Un dato de arriostramiento para Lb, la geometría del grupo de pernos para el área neta, y la constante torsional donde la sección no la trae.",
   "steelSheet.bracing.bottomNote": "El ala inferior se toma sujeta en cada nudo al que llega una barra. Si lo que llega (costaneras, por ejemplo) sólo sujeta el ala superior, declará los puntos del ala inferior: con succión de viento es la comprimida.",
   "steelSheet.bracing.hint": "Dónde está sujeta cada ala contra el pandeo lateral-torsional. El momento positivo comprime el ala superior y el negativo la inferior. «En los nudos»: sujeta donde llega otra barra, como se deduce sin declarar nada. «Continua»: chapa o losa fijada al ala. Con succión de viento el ala inferior queda comprimida y las costaneras sólo sujetan la superior: declarala con los puntos de sus tornapuntas. Los puntos van en metros desde el inicio de la pieza (su extremo más bajo, o el de menor x). Lx y Ly reemplazan la longitud de la barra en el pandeo flexional de cada eje. En secciones monosimétricas con doble curvatura, verificá ambas alas según F.1(4).",
+  "steelSheet.c302.interaction": "Axial, flexión, corte y torsión",
   "steelSheet.check.interaction": "Axial y flexión",
   "steelSheet.check.section": "Axial y flexión, sección",
   "steelSheet.fn.secondary": "Viga secundaria / costanera",

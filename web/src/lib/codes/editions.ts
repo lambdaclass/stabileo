@@ -113,6 +113,7 @@ export const CODE_EDITIONS: readonly CodeEdition[] = [
   foreign('nds', 'NDS', '2018'),
   foreign('inpres-cirsoc-103-iii', 'INPRES-CIRSOC 103 Parte III', '2018'),
   foreign('inpres-cirsoc-103-iv', 'INPRES-CIRSOC 103 Parte IV', '2005'),
+  foreign('cirsoc-302', 'CIRSOC 302', '2005'),
   foreign('cirsoc-601', 'CIRSOC 601', '2016'),
 ];
 

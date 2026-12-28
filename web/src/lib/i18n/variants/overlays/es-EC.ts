@@ -1353,6 +1353,7 @@ const overlay: Record<string, string> = {
   "steel.workflow.results.missingData": "Un dato de arriostramiento para Lb, la geometría del grupo de pernos para el área neta, y la constante torsional donde la sección no la trae.",
   "steelSheet.aisc.loadHeight": "Una carga sobre el ala superior divide Cb por 1,4, como muestra el Comentario F1; declará la altura de carga en la barra para leerla en el centro de cortante.",
   "steelSheet.aisc.lv": "El pandeo por cortante de un tubo circular toma Lv igual a la longitud de la barra si no se da, la lectura más baja.",
+  "steelSheet.c302.interaction": "Axial, flexión, cortante y torsión",
   "steelSheet.check.deflection": "Deflexión",
   "steelSheet.check.interaction": "Axial y flexión",
   "steelSheet.check.section": "Axial y flexión, sección",

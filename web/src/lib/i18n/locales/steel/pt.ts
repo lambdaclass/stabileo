@@ -6,6 +6,7 @@ import c303Pt from './c303-pt';
 import s100Pt from './s100-pt';
 import is801Pt from './is801-pt';
 import ic103ivPt from './ic103iv-pt';
+import c302Pt from './c302-pt';
 /**
  * Contrapartida em português de `steel/es.ts`. As mesmas chaves, na mesma ordem — um teste
  * verifica isso.
@@ -1332,6 +1333,7 @@ const steelPt: Record<string, string> = {
   ...s100Pt,
   ...is801Pt,
   ...ic103ivPt,
+  ...c302Pt,
   'steel.b41.c1': 'Mesas de perfis laminados I, canais e tês; abas de pares de cantoneiras em contato contínuo; cantoneiras e chapas salientes de perfis laminados',
   'steel.b41.c2': 'Mesas de perfis I soldados; cantoneiras e elementos salientes de seções compostas soldadas',
   'steel.b41.c3': 'Abas de cantoneiras simples, de cantoneiras duplas com espaçadores e demais elementos não enrijecidos',

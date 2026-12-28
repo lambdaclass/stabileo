@@ -1047,4 +1047,9 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'ic103iv.jointRatio',
   'ic103iv.panelThickness',
   'ic103iv.axialTrigger',
+  'c301.t302.yield',
+  'c301.t302.rupture',
+  'c301.t302.pn',
+  'c301.t302.phiMn',
+  'c301.t302.torsion',
 ];
