@@ -60,6 +60,16 @@ describe('the profile it picks', () => {
     }
   });
 
+  it('never picks one that the engine finds short, however close the formula comes to the limit', () => {
+    for (const ends of ENDS) for (const section of [sections[6], sections[12]]) for (const over of [1.00011, 1.0005, 1.0015]) {
+      const needed = PLACES.office, at = (length: number) => beam({ ends, length, carried: 2, place: 'office' });
+      let low = 0.5, high = 60;
+      for (let k = 0; k < 60; k++) { const mid = (low + high) / 2; if (handbook(at(mid), section)[0] > needed * over) low = mid; else high = mid; }
+      const pick = pickQuiet(engine, at(low), sections);
+      if (pick) expect(vibrate(engine, at(low), pick).modes[0].frequency, `${ends} ${pick.name}`).toBeGreaterThanOrEqual(needed);
+    }
+  });
+
   it('says that none does instead of offering the largest', () => {
     expect(pickQuiet(engine, beam({ length: 25, carried: 50, place: 'gym' }), sections)).toBeNull();
     expect(STEEL.ec3.beam.fy).toBe(235);
