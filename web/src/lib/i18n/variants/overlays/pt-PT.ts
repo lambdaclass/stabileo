@@ -143,6 +143,7 @@ const overlay: Record<string, string> = {
   "design.export.cannot.onDisk": "Não podemos confirmar que o ficheiro continua no seu disco: o navegador entrega o download e o perde de vista.",
   "design.export.cannot.unmodified": "Não podemos confirmar que o ficheiro não foi modificado depois.",
   "design.forcesReport.format.html": "Ficheiro HTML",
+  "design.heldRetired": "O projeto traz armaduras ou detalhamento do módulo de dimensionamento anterior, que não é mais oferecido. Continuam salvos no ficheiro. Agora o dimensionamento é feito nas planilhas.",
   "design.reason.notConcrete": "f′c = {fc} MPa está fora da faixa de betão prevista nesta norma.",
   "design.stage.needCode": "Escolha a norma de betão: governa como as armaduras são verificadas. Não calcula as armaduras nem as solicitações.",
   "design.stage.title": "Fluxo de dimensionamento de betão",
