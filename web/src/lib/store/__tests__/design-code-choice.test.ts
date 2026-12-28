@@ -62,4 +62,12 @@ describe('the steel sheets open on the project\'s steel code', () => {
     bindSteelOfSheet('en1993-1-1');
     expect(steelSheetCode()).toBe('en1993-1-1');
   });
+
+  it('with no steel role, the code of the family its loads are of', () => {
+    for (const [country, code] of [['GB', 'en1993-1-1'], ['TR', 'cythye-2018'], ['EC', 'nec15-steel']] as const) {
+      const roles = regulationsForCountry(country);
+      modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: { ...roles, steel: { ...roles.steel, adapterId: null } } as never };
+      expect(steelSheetCode(), country).toBe(code);
+    }
+  });
 });
