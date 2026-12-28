@@ -10,7 +10,7 @@ import { area as polyArea, pointInPolygon } from '../../plan-reading/geometry';
 import type { Pt } from '../../plan-reading/types';
 import { isSeismic } from './building-sizes';
 import { beamLines, fromPlan, lineSpans, spanRuns, type Beam } from './design-review';
-import { rcColumn } from './predimension';
+import { columnFloorLoad, rcColumn } from './predimension';
 import { beamLineSizes, DEFAULT_CODE, harmonizeSlabs, PANEL_SIDES, slabPanelThickness, type PanelSide, type RcOptions, type SlabPanel } from './rc-sizing';
 import { param, RULES, type KnowledgeCode } from './rules';
 
@@ -130,8 +130,8 @@ export function planSlabPanels(s: PlanBuildingSpec, level: string, code: Knowled
   return panelsFromBoxes(boxes, supports, partitions, code).map((p, a) => (p ? { slab: ids[a]!, box: boxes[a]!, ...p } : null));
 }
 
-/** The predimensioned building: the same members, every size from the rules. */
-export function predimensionPlanBuilding(s: PlanBuildingSpec, o: { code?: KnowledgeCode } = {}): PlanSizing {
+/** The predimensioned building: the same members, every size from the rules. `ownLoads` as in `predimensionBuilding`. */
+export function predimensionPlanBuilding(s: PlanBuildingSpec, o: { code?: KnowledgeCode; ownLoads?: boolean } = {}): PlanSizing {
   const code = o.code ?? DEFAULT_CODE;
   const seismic = isSeismic(s, code);
   const partitions = s.walls.some((w) => w.type !== 'concrete');
@@ -178,6 +178,7 @@ export function predimensionPlanBuilding(s: PlanBuildingSpec, o: { code?: Knowle
   }
 
   const floorLoad = s.liveLoad >= param(RULES.rcColumnArea, 'officeLiveFromKnM2', code) ? param(RULES.rcColumnArea, 'floorLoadKnM2', code) : param(RULES.rcColumnArea, 'housingFloorLoadKnM2', code);
+  const thickest = Math.max(0, ...slabs.map((x) => x.thickness)), heaviest = beams.reduce((a, b) => (b.b * b.h > a.b * a.h ? b : a), { b: 0, h: 0 });
   const storeyH = (k: number) => (s.levels[k]?.z ?? 0) - (s.levels[k - 1]?.z ?? 0);
   const columns = s.columns.map((c): PlanColumn => {
     const lo = (idx.get(c.from) ?? 0) + 1;
@@ -192,8 +193,9 @@ export function predimensionPlanBuilding(s: PlanBuildingSpec, o: { code?: Knowle
     const storeys = Math.max(1, s.levels.length - lo);
     const clear = Math.max(0, storeyH(lo) - Math.max(0, ...beams.filter((b) => idx.get(b.level) === lo).map((b) => b.h)));
     const ownWeight = (side: number) => side * side * param(RULES.rcColumnArea, 'concreteUnitWeightKnM3', code) * Math.max(...s.levels.slice(1).map((_, k) => storeyH(k + 1)));
-    let side = rcColumn(Math.max(wx * wy, 1), storeys, { corner: position === 'corner', position, clearHeightM: clear, seismic, floorLoadKnM2: floorLoad, code }).value;
-    for (let pass = 0; pass < 2; pass++) side = rcColumn(Math.max(wx * wy, 1), storeys, { corner: position === 'corner', position, clearHeightM: clear, seismic, floorLoadKnM2: floorLoad, extraKn: ownWeight(side) * storeys, code }).value;
+    const floorLoadKnM2 = o.ownLoads ? columnFloorLoad(floorLoad, s, [wx, wy], thickest, heaviest, code) : floorLoad;
+    let side = rcColumn(Math.max(wx * wy, 1), storeys, { corner: position === 'corner', position, clearHeightM: clear, seismic, floorLoadKnM2, code }).value;
+    for (let pass = 0; pass < 2; pass++) side = rcColumn(Math.max(wx * wy, 1), storeys, { corner: position === 'corner', position, clearHeightM: clear, seismic, floorLoadKnM2, extraKn: ownWeight(side) * storeys, code }).value;
     return { ...c, b: side, h: side, angle: c.angle };
   });
   used.add(RULES.rcColumnArea.id).add(RULES.rcColumnSimplified.id);

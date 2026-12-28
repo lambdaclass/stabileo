@@ -142,6 +142,21 @@ export type ColumnPosition = 'interior' | 'edge' | 'corner';
 /** `floorLoadKnM2`: the load per floor, housing or offices; `extraKn`: what the column weighs itself, added to what it carries. */
 export interface ColumnOptions { code?: KnowledgeCode; corner?: boolean; fcMPa?: number; fyMPa?: number; clearHeightM?: number; position?: ColumnPosition; seismic?: boolean; floorLoadKnM2?: number; extraKn?: number }
 
+/** The codes whose columns were measured with a building's own loads: under any other the rule keeps its average floor. */
+const OWN_LOADS_MEASURED: ReadonlySet<KnowledgeCode> = new Set(['cirsoc-201-2025']);
+
+export interface StatedLoads { deadLoad?: number; liveLoad?: number }
+
+/**
+ * The floor a column is sized for, kN/m² in service: the rule's average, or what the building states with the weight
+ * of its slab and beams where that is more. The average stands where the building does not state both loads.
+ */
+export function columnFloorLoad(averageKnM2: number, s: StatedLoads, bayM: readonly [number, number], slabM: number, beam: { b: number; h: number }, code: KnowledgeCode): number {
+  if (!OWN_LOADS_MEASURED.has(code) || !(s.deadLoad! > 0) || !(s.liveLoad! > 0)) return averageKnM2;
+  const area = bayM[0] * bayM[1], ribs = area > 0 ? (beam.b * Math.max(0, beam.h - slabM) * (bayM[0] + bayM[1])) / area : 0;
+  return Math.max(averageKnM2, param(RULES.rcColumnArea, 'concreteUnitWeightKnM3', code) * (slabM + ribs) + s.deadLoad! + s.liveLoad!);
+}
+
 /** A square column's side from the floors and the area it carries, and from its clear height when given, so its slenderness needs no check. */
 export function rcColumn(tributaryM2: number, storeys: number, opts: ColumnOptions = {}): Sized<number> {
   const out = { rules: [] as string[], outside: [] as string[] };

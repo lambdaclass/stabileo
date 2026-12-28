@@ -1,5 +1,5 @@
 import type { BuildingSpec } from '../../pro/ai-building/spec';
-import { rcBeam, rcColumn, rcSlab, rcSlabPanel } from './predimension';
+import { columnFloorLoad, rcBeam, rcColumn, rcSlab, rcSlabPanel, type StatedLoads } from './predimension';
 import { DEFAULT_CODE, framedPanel } from './rc-sizing';
 import { param, RULES, type KnowledgeCode } from './rules';
 
@@ -20,9 +20,10 @@ const gaps = (axes: readonly number[]) => axes.slice(1).map((a, i) => a - axes[i
  * Sizes for a building on a grid from its own geometry: beams from the longest span between axes,
  * slabs from the largest panel, columns from the largest tributary area and the storeys above the
  * foundation, and at least the side a corner column needs at the tallest storey not to be slender.
- * One size per kind, as the grid spec holds them.
+ * One size per kind, as the grid spec holds them. `ownLoads`: the columns for the loads the building states
+ * where they are past the rule's average floor; without it they are sized for that average whatever it states.
  */
-export function predimensionBuilding(s: Pick<BuildingSpec, 'axesX' | 'axesY' | 'levels' | 'seismicZone' | 'seismicDesign'>, code: KnowledgeCode = DEFAULT_CODE): BuildingSizes {
+export function predimensionBuilding(s: Pick<BuildingSpec, 'axesX' | 'axesY' | 'levels' | 'seismicZone' | 'seismicDesign'> & StatedLoads, code: KnowledgeCode = DEFAULT_CODE, o: { ownLoads?: boolean } = {}): BuildingSizes {
   const gx = gaps(s.axesX), gy = gaps(s.axesY);
   const longest = Math.max(...gx, ...gy, 1);
   const continuous = gx.length > 1 || gy.length > 1;
@@ -36,11 +37,15 @@ export function predimensionBuilding(s: Pick<BuildingSpec, 'axesX' | 'axesY' | '
     if (t.value > slab.value) slab = t;
   }));
   const trib = (g: number[], i: number) => ((g[i - 1] ?? 0) + (g[i] ?? 0)) / 2;
-  let area = 0;
-  for (let i = 0; i < s.axesX.length; i++) for (let j = 0; j < s.axesY.length; j++) area = Math.max(area, trib(gx, i) * trib(gy, j));
+  let area = 0, bay: [number, number] = [0, 0];
+  for (let i = 0; i < s.axesX.length; i++) for (let j = 0; j < s.axesY.length; j++) {
+    const x = trib(gx, i), y = trib(gy, j);
+    if (x * y > area) { area = x * y; bay = [x, y]; }
+  }
   const storeys = Math.max(1, s.levels.length - 1);
   const tallest = Math.max(...s.levels.slice(1).map((l, k) => l.z - s.levels[k]!.z), 0);
-  const column = rcColumn(area, storeys, { clearHeightM: Math.max(0, tallest - beam.value.h), position: s.axesX.length > 1 && s.axesY.length > 1 ? 'corner' : 'edge', seismic, code });
+  const own = o.ownLoads ? { floorLoadKnM2: columnFloorLoad(param(RULES.rcColumnArea, 'floorLoadKnM2', code), s, bay, slab.value, beam.value, code) } : {};
+  const column = rcColumn(area, storeys, { ...own, clearHeightM: Math.max(0, tallest - beam.value.h), position: s.axesX.length > 1 && s.axesY.length > 1 ? 'corner' : 'edge', seismic, code });
   return {
     column: { b: column.value, h: column.value }, beam: beam.value, slabThickness: slab.value,
     rules: [...new Set([...beam.rules, ...slab.rules, ...column.rules])],
