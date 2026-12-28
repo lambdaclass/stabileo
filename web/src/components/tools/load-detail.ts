@@ -15,10 +15,7 @@ export async function loadToolDetail(path: string) {
   if (!tool) return;
   const strings = (STUDIO_IDS as readonly string[]).includes(tool.id) ? import('./studio/kit/strings').then(m => m.loadStrings(publicI18n.locale)) : undefined;
   if (details.has(detailKey(tool))) { await strings; return; }
-  const page = tool.kind === 'page' ? tool.page()
-    : tool.kind === 'calculator' ? import('./CalculatorTool.svelte')
-      : tool.kind === 'batch' ? import('./BatchTool.svelte')
-        : import('./ModelTool.svelte');
+  const page = tool.kind === 'page' ? tool.page() : import('./ModelTool.svelte');
   const [loaded] = await Promise.all([page, strings]);
   details.set(detailKey(tool), loaded.default as unknown as Detail);
 }

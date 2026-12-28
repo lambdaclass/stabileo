@@ -36,7 +36,7 @@ async function measure(worker: boolean, options: {
     App: { name: 'App', file: 'app.js' },
     'src/components/research/load-page.ts': { file: 'research.js' },
     'src/components/tools/load-page.ts': { file: 'tools.js' },
-    ...Object.fromEntries(['CalculatorTool', 'studio/beam/BeamStudio', 'ModelTool', 'MohrTool', 'ToolViewer', 'MainBatchTool'].map(name => [
+    ...Object.fromEntries(['studio/span/SpanStudio', 'studio/beam/BeamStudio', 'ModelTool', 'MohrTool', 'ToolViewer', 'MainBatchTool'].map(name => [
       `src/components/tools/${name}.svelte`, { file: `${name}.js` },
     ])),
   };
@@ -46,7 +46,7 @@ async function measure(worker: boolean, options: {
     'app.js': '',
     'research.js': '',
     'tools.js': '',
-    'CalculatorTool.js': worker ? 'new Worker("/assets/solver-worker-fixture.js")' : '',
+    'studio/span/SpanStudio.js': worker ? 'new Worker("/assets/solver-worker-fixture.js")' : '',
     'studio/beam/BeamStudio.js': worker ? 'new Worker("/assets/solver-worker-fixture.js")' : '',
     'ModelTool.js': worker ? 'new Worker("/assets/solver-worker-fixture.js")' : '',
     'MohrTool.js': '',
@@ -96,7 +96,7 @@ describe('route worker footprint', () => {
   it('known wrong result: #2099 — first-navigation tools count solver workers and their assets exactly once', async () => {
     const { logs, files } = await measure(true);
     for (const [route, detail] of [
-      ['simply-supported-beam', 'CalculatorTool'], ['continuous-beam', 'studio/beam/BeamStudio'], ['beam-frame', 'ModelTool'],
+      ['simply-supported-beam', 'studio/span/SpanStudio'], ['continuous-beam', 'studio/beam/BeamStudio'], ['beam-frame', 'ModelTool'],
     ]) {
       const bytes = ['index.html', 'tools.js', `${detail}.js`, 'assets/solver-worker-fixture.js', 'assets/worker-dependency.js']
         .reduce((total, file) => total + Buffer.byteLength(files[file]), largestDictionary(files));
@@ -119,7 +119,7 @@ describe('route size build switches', () => {
     ['0', '0'], ['0', '1'], ['1', '0'],
   ])('known wrong result: #2099 — measure built routes and report disabled routes for research=%s tools=%s', async (research, tools) => {
     const missing = [
-      ...(tools === '0' ? ['CalculatorTool', 'studio/beam/BeamStudio', 'ModelTool', 'MohrTool'].map(name => `src/components/tools/${name}.svelte`) : []),
+      ...(tools === '0' ? ['studio/span/SpanStudio', 'studio/beam/BeamStudio', 'ModelTool', 'MohrTool'].map(name => `src/components/tools/${name}.svelte`) : []),
     ];
     const { logs, files } = await measure(false, {
       switches: { research: research === '1', tools: tools === '1' }, missing,
@@ -144,7 +144,7 @@ describe('route size build switches', () => {
 
   it.each(['/en/research/', '/en/tools/', '/en/tools/simply-supported-beam/', '/en/tools/continuous-beam/'])(
     'known wrong result: #2099 — default published %s enforces its ceiling on both sides of the boundary', async route => {
-      const options = { switches: { research: false, tools: false }, missing: ['CalculatorTool', 'studio/beam/BeamStudio', 'ModelTool', 'MohrTool'].map(name => `src/components/tools/${name}.svelte`) };
+      const options = { switches: { research: false, tools: false }, missing: ['studio/span/SpanStudio', 'studio/beam/BeamStudio', 'ModelTool', 'MohrTool'].map(name => `src/components/tools/${name}.svelte`) };
       const { files } = await measure(false, options);
       const detail = route.includes('simply-supported-beam') ? 'ToolViewer.js' : route.includes('continuous-beam') ? 'MainBatchTool.js' : null;
       const bytes = Buffer.byteLength(files['index.html']) + largestDictionary(files) + (detail ? Buffer.byteLength(files[detail]) : 0);
@@ -173,7 +173,7 @@ describe('route size build switches', () => {
   it.each([
     ['src/components/research/load-page.ts', 'src/components/research/load-page.ts'],
     ['src/components/tools/load-page.ts', 'src/components/tools/load-page.ts'],
-    ...['CalculatorTool', 'studio/beam/BeamStudio', 'ModelTool', 'MohrTool'].map(name => [`src/components/tools/${name}.svelte`, name + '.svelte']),
+    ...['studio/span/SpanStudio', 'studio/beam/BeamStudio', 'ModelTool', 'MohrTool'].map(name => [`src/components/tools/${name}.svelte`, name + '.svelte']),
   ])('an enabled feature with missing %s fails', async (missing, entry) => {
     await expect(measure(false, { missing: [missing] })).rejects.toThrow(new RegExp(`missing manifest entry (for .*)?${entry.replaceAll('.', '\\.')}`));
   });

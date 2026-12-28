@@ -1,5 +1,5 @@
 import { CODES, type CodeId } from '../kit/catalog';
-import { number, oneOf, type Schema } from '../kit/query';
+import { number, oneOf, sectionName, type Schema } from '../kit/query';
 
 export const CURVES = ['parabola', 'circle', 'catenary'] as const;
 export type CurveId = typeof CURVES[number];
@@ -29,7 +29,7 @@ export const SCHEMA: Schema<ArchState> = {
   span: number(LIMITS.span[0], LIMITS.span[1]), rise: number(0.1, 40), curve: oneOf(CURVES), ends: oneOf(ENDS),
   load: number(LIMITS.load[0], LIMITS.load[1]), half: number(LIMITS.half[0], LIMITS.half[1]), point: number(LIMITS.point[0], LIMITS.point[1]), at: number(0, 1),
   build: oneOf(['steel', 'masonry'] as const), code: oneOf(CODES),
-  section: { read: raw => (/^[\w .,/-]{0,40}$/.test(raw) ? raw : undefined), write: v => v },
+  section: sectionName,
   thickness: number(LIMITS.thickness[0], LIMITS.thickness[1]),
 };
 

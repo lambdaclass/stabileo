@@ -23,6 +23,9 @@ export const oneOf = <T extends string>(options: readonly T[]): Codec<T> => ({
 
 export const flag: Codec<boolean> = { read: raw => raw === '1' ? true : raw === '0' ? false : undefined, write: v => (v ? '1' : '0') };
 
+/** The name of a catalogue section, or nothing for the one the tool picks. */
+export const sectionName: Codec<string> = { read: raw => (/^[\w .,/-]{0,40}$/.test(raw) ? raw : undefined), write: v => v };
+
 /** Values separated by `mark`; one that cannot be read, or a count outside the range, discards the list. */
 export function listOf<T>(item: Codec<T>, min: number, max: number, mark = ','): Codec<T[]> {
   return {

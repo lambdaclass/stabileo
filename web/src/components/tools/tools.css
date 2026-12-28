@@ -28,7 +28,6 @@
 .tools .tool-inputs input[type='range'] { border: 0; background: none; padding: 0; width: 100%; accent-color: var(--lp-accent); }
 .tools .slider { display: grid; grid-template-columns: minmax(0, 1fr) 3.25rem; align-items: center; gap: .5rem; }
 .tools .slider output { font: .875rem var(--lp-mono); text-align: right; color: var(--fg); }
-.tools .paired { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; }
 .tools .status { font-size: .875rem; color: var(--fg-2); min-height: 1.5em; margin: .5rem 0 0; }
 
 .tools .results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 1rem 1.25rem; padding: 1rem 0; border-block: 1px solid var(--hair); }

@@ -1,5 +1,5 @@
 import { CODES, type CodeId } from '../kit/catalog';
-import { flag, number, oneOf, whole, type Codec, type Schema } from '../kit/query';
+import { flag, number, oneOf, sectionName, whole, type Codec, type Schema } from '../kit/query';
 import { SHAPES, shapeGeometry, type Chord, type Geometry, type Group, type ShapeId } from './shapes';
 
 export type TubeForm = 'round' | 'square';
@@ -64,14 +64,13 @@ const drawnCodec: Codec<Drawn | null> = {
   ].join(';'),
 };
 
-const name: Codec<string> = { read: raw => (/^[\w .,/-]{0,40}$/.test(raw) ? raw : undefined), write: v => v };
 
 export const SCHEMA: Schema<TrussState> = {
   shape: oneOf(SHAPES), span: number(LIMITS.span[0], LIMITS.span[1]), height: number(LIMITS.height[0], LIMITS.height[1]),
   panels: { read: raw => { const v = whole(LIMITS.panels[0], LIMITS.panels[1]).read(raw); return v === undefined ? undefined : 2 * Math.round(v / 2); }, write: String },
   deck: oneOf(['top', 'bottom'] as const), dead: number(LIMITS.dead[0], LIMITS.dead[1]), live: number(LIMITS.live[0], LIMITS.live[1]),
   hang: number(LIMITS.hang[0], LIMITS.hang[1]), hangAt: number(0, 1),
-  code: oneOf(CODES), form: oneOf(['round', 'square'] as const), auto: flag, top: name, bottom: name, web: name, drawn: drawnCodec,
+  code: oneOf(CODES), form: oneOf(['round', 'square'] as const), auto: flag, top: sectionName, bottom: sectionName, web: sectionName, drawn: drawnCodec,
 };
 
 export function geometryOf(s: Pick<TrussState, 'shape' | 'span' | 'height' | 'panels' | 'drawn'>): Geometry {

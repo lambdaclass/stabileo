@@ -1,5 +1,5 @@
 import { CODES, type CodeId } from '../kit/catalog';
-import { flag, listOf, number, oneOf, type Codec, type Schema } from '../kit/query';
+import { flag, listOf, number, oneOf, sectionName, type Codec, type Schema } from '../kit/query';
 
 export type End = 'simple' | 'fixed';
 export type PointLoad = { x: number; p: number };
@@ -31,7 +31,7 @@ export function defaultState(moving: boolean, code: CodeId): BeamState {
     : { length: 12, supports: [0, 6, 12], left: 'simple', right: 'simple', dead: 6, live: 10, on: [true, true, true, true], points: [], code, section: '' };
 }
 
-const point: Codec<PointLoad> = {
+export const pointCodec: Codec<PointLoad> = {
   read: raw => {
     const m = /^([\d.]+)_([\d.]+)$/.exec(raw);
     return m && Number(m[1]) <= LIMITS.length[1] && Number(m[2]) <= LIMITS.point[1] ? { x: Number(m[1]), p: Number(m[2]) } : undefined;
@@ -44,8 +44,8 @@ export const SCHEMA: Schema<BeamState> = {
   supports: listOf(number(0, LIMITS.length[1]), 2, MAX_SUPPORTS),
   left: oneOf(['simple', 'fixed'] as const), right: oneOf(['simple', 'fixed'] as const),
   dead: number(LIMITS.load[0], LIMITS.load[1]), live: number(LIMITS.load[0], LIMITS.load[1]),
-  on: listOf(flag, 3, MAX_SUPPORTS + 1, ''), points: listOf(point, 0, MAX_POINTS, ';'),
-  code: oneOf(CODES), section: { read: raw => (/^[\w .,/-]{0,40}$/.test(raw) ? raw : undefined), write: v => v },
+  on: listOf(flag, 3, MAX_SUPPORTS + 1, ''), points: listOf(pointCodec, 0, MAX_POINTS, ';'),
+  code: oneOf(CODES), section: sectionName,
 };
 
 const inside = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
