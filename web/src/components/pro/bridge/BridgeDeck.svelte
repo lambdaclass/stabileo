@@ -148,13 +148,13 @@
 
 <style>
   .bd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 6px; margin-top: 4px; align-items: end; }
-  .bd-l { display: flex; flex-direction: column; gap: 2px; font-size: 0.74rem; color: var(--st-text-2); }
-  .bd-l select { font-size: 0.74rem; }
+  .bd-l { display: flex; flex-direction: column; gap: 2px; font-size: 0.68rem; color: var(--st-text-2); }
+  .bd-l select { font-size: 0.72rem; }
   .bd-row { margin-top: 4px; }
   .bd-head { display: flex; align-items: baseline; gap: 6px; }
   .bd-hot { color: var(--st-accent); }
-  .bd-t { width: 100%; border-collapse: collapse; font-size: 0.74rem; margin: 4px 0; }
+  .bd-t { width: 100%; border-collapse: collapse; font-size: 0.68rem; margin: 4px 0; }
   .bd-t th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 2px; }
   .bd-t td { padding: 1px 2px; }
-  .bd-t input { width: 100%; min-width: 0; font-size: 0.74rem; }
+  .bd-t input { width: 100%; min-width: 0; font-size: 0.7rem; }
 </style>

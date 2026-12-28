@@ -93,7 +93,7 @@
 
 <style>
   .bp-tabs { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.4rem, 1fr)); gap: 4px; margin: 2px 0 6px; }
-  .bp-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px 4px; font-size: 0.74rem;
+  .bp-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px 4px; font-size: 0.64rem;
     background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); color: var(--st-text-2); cursor: pointer; }
   .bp-tab:hover { background: var(--st-surface-3); color: var(--st-text); }
   .bp-tab.on { border-color: var(--st-accent); color: var(--st-text); background: var(--st-surface-3); }
@@ -102,5 +102,5 @@
   .bp-tab svg :global(.tendon) { stroke-width: 1.8; }
   .bp-n { font-weight: 600; color: var(--st-text-3); }
   .bp-foot { position: sticky; bottom: 0; z-index: 1; }
-  .bp-issues { margin: 0 0 6px; padding-left: 1rem; font-size: 0.74rem; color: var(--st-warn); }
+  .bp-issues { margin: 0 0 6px; padding-left: 1rem; font-size: 0.66rem; color: var(--st-warn); }
 </style>

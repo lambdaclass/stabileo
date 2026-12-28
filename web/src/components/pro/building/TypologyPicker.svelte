@@ -97,7 +97,7 @@
     background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; color: var(--st-text-2); }
   .tp-chip.on { border-color: var(--st-accent); color: var(--st-text); background: var(--st-surface-3); }
   .tp-chip:disabled { opacity: 0.5; cursor: default; }
-  .tp-chip span { font-size: 0.74rem; line-height: 1.1; text-align: center; }
+  .tp-chip span { font-size: 0.62rem; line-height: 1.1; text-align: center; }
   .tp-chip svg { width: 40px; height: 28px; }
   .tp-chip svg :global(.el) { fill: color-mix(in srgb, var(--st-accent) 25%, transparent); stroke: var(--st-accent); stroke-width: 1.3; }
   .tp-chip svg :global(path.el) { fill: none; stroke-width: 2; }
@@ -112,7 +112,7 @@
   .tp-chip svg :global(.stl), .tp-card svg :global(.stl) { fill: none; stroke: var(--st-info); stroke-width: 1.2; }
   .tp-card { display: flex; gap: 8px; align-items: flex-start; margin: 2px 0 6px; padding: 6px; border: 1px solid var(--st-hair); border-radius: 4px; background: var(--st-surface-2); }
   .tp-card svg { width: 96px; height: 67px; flex: none; }
-  .tp-card p { margin: 0; font-size: 0.74rem; line-height: 1.4; color: var(--st-text-2); min-width: 0; }
+  .tp-card p { margin: 0; font-size: 0.68rem; line-height: 1.4; color: var(--st-text-2); min-width: 0; }
   .tp-card strong { color: var(--st-text); font-weight: 600; }
   .tp-card svg :global(.el) { fill: color-mix(in srgb, var(--st-accent) 25%, transparent); stroke: var(--st-accent); stroke-width: 1; }
   .tp-card svg :global(path.el) { fill: none; stroke-width: 1.6; }

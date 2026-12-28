@@ -57,7 +57,7 @@
 <style>
   .pi { display: flex; flex-direction: column; gap: 6px; }
   .pi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px 12px; }
-  .pi-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 0.74rem; color: var(--st-text-2); }
+  .pi-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 0.72rem; color: var(--st-text-2); }
   .pi input {
     min-width: 0;
     height: 30px;
@@ -75,7 +75,7 @@
   .pi-sub {
     margin: 12px 0 2px;
     font-family: var(--st-mono);
-    font-size: 0.74rem;
+    font-size: 0.62rem;
     font-weight: 400;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -101,7 +101,7 @@
   .pi-btn:hover { background: var(--st-surface-3); color: var(--st-text); }
   .pi-x { flex: none; width: 30px; padding: 0; }
   .pi-add { align-self: flex-start; }
-  .pi-hint { margin: 4px 0 0; font-size: 0.74rem; color: var(--st-text-3); }
+  .pi-hint { margin: 4px 0 0; font-size: 0.7rem; color: var(--st-text-3); }
   @media (max-width: 600px) {
     .pi-role { flex-basis: 72px; }
     .pi-date { flex-basis: 120px; }

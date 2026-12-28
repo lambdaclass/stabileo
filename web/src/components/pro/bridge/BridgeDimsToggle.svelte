@@ -6,5 +6,5 @@
 <label class="pk-check bdt"><input type="checkbox" checked={bridgeUi.dims} onchange={(e) => bridgeUi.setDims(e.currentTarget.checked)} data-testid="bridge-dims" /> {t('bridge.dims')}</label>
 
 <style>
-  .bdt { font-size: 0.74rem; color: var(--st-text-2); margin-left: auto; }
+  .bdt { font-size: 0.64rem; color: var(--st-text-2); margin-left: auto; }
 </style>

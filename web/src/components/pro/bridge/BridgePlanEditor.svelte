@@ -192,12 +192,12 @@
   .pe-v.end { fill: var(--st-accent); }
   .pe-rubber { stroke: var(--st-accent); stroke-dasharray: 4 3; stroke-width: 1.2; pointer-events: none; }
   .pe-read { font-size: 8px; fill: var(--st-text); pointer-events: none; }
-  .pe-t { width: 100%; border-collapse: collapse; font-size: 0.74rem; margin: 4px 0; }
+  .pe-t { width: 100%; border-collapse: collapse; font-size: 0.68rem; margin: 4px 0; }
   .pe-t th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 2px; }
-  .pe-t input { width: 100%; min-width: 0; font-size: 0.74rem; }
+  .pe-t input { width: 100%; min-width: 0; font-size: 0.7rem; }
   .pe-tag { font-size: 6px; fill: var(--st-text-2); font-family: var(--st-mono); pointer-events: none; }
   .pe-tag.warn { fill: var(--st-warn); font-weight: 600; }
   .pe-tag.hot { fill: var(--st-accent); font-weight: 600; }
-  .pe-cut { display: block; font-size: 0.74rem; color: var(--st-warn); }
+  .pe-cut { display: block; font-size: 0.62rem; color: var(--st-warn); }
   .pe-v:focus-visible { outline: none; stroke-width: 2.4; }
 </style>

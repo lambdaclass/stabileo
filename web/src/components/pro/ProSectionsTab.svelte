@@ -341,18 +341,18 @@
 />
 
 <style>
-  .sec-note { margin: 2px 10px; font-size: 0.74rem; color: var(--st-warn); }
+  .sec-note { margin: 2px 10px; font-size: 0.62rem; color: var(--st-warn); }
   /* The label is the button; the browser's own file control (its "Choose File" in the browser's
      language, whatever the app's) stays out of sight. */
-  .csv-import { display: inline-flex; align-items: center; margin-left: 6px; padding: 4px 10px; font-size: 0.74rem; color: var(--st-text-2); cursor: pointer; border: 1px solid var(--st-hair); border-radius: 4px; position: relative; }
+  .csv-import { display: inline-flex; align-items: center; margin-left: 6px; padding: 4px 10px; font-size: 0.7rem; color: var(--st-text-2); cursor: pointer; border: 1px solid var(--st-hair); border-radius: 4px; position: relative; }
   .csv-import:hover { border-color: var(--st-interactive); color: var(--st-text); }
   .csv-import:focus-within { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
   .csv-import input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-  .csv-report { padding: 4px 8px; font-size: 0.74rem; color: var(--st-text-2); }
+  .csv-report { padding: 4px 8px; font-size: 0.64rem; color: var(--st-text-2); }
   .csv-report p { margin: 1px 0; }
   .csv-report .warn { color: var(--st-warn); }
-  .sec-shear-all { display: flex; gap: 4px; align-items: center; margin-left: auto; font-size: 0.74rem; color: var(--st-text-3); }
-  .sec-shear-all button { padding: 1px 6px; font-size: 0.74rem; background: transparent; color: var(--st-text-2); border: 1px solid var(--st-hair); border-radius: 3px; cursor: pointer; }
+  .sec-shear-all { display: flex; gap: 4px; align-items: center; margin-left: auto; font-size: 0.62rem; color: var(--st-text-3); }
+  .sec-shear-all button { padding: 1px 6px; font-size: 0.62rem; background: transparent; color: var(--st-text-2); border: 1px solid var(--st-hair); border-radius: 3px; cursor: pointer; }
   /* ── The detail, in Basic's visual language ────────────────────── */
   .col-actions { text-align: right; white-space: nowrap; }
 
@@ -397,7 +397,7 @@
     display: flex;
     justify-content: space-between;
     gap: 0.4rem;
-    font-size: 0.74rem;
+    font-size: 0.68rem;
   }
 
   .prop > span:first-child { color: var(--st-text-3); }
@@ -417,7 +417,7 @@
     padding: 8px 10px;
   }
   .open-modal {
-    display: inline-flex; align-items: center; gap: 5px; padding: 0.24rem 0.5rem; font-size: 0.74rem; white-space: nowrap; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; padding: 0.24rem 0.5rem; font-size: 0.7rem; white-space: nowrap; cursor: pointer;
     background: var(--st-surface-2); color: var(--st-text-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius);
   }
   .open-modal:hover { color: var(--st-text); border-color: var(--st-accent); }
@@ -451,13 +451,13 @@
   .sec-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.74rem;
+    font-size: 0.72rem;
   }
   .sec-table thead { position: sticky; top: 0; z-index: 1; }
   .sec-table th {
     padding: 4px 6px;
     text-align: left;
-    font-size: 0.74rem;
+    font-size: 0.65rem;
     font-weight: 600;
     color: var(--st-text-3);
     text-transform: uppercase;
@@ -472,7 +472,7 @@
   .no-results { text-align: center !important; color: var(--st-text-3) !important; padding: 1.5rem 0 !important; font-size: 0.75rem; }
   .col-id { width: 28px; color: var(--st-text-3); font-family: monospace; text-align: center; }
   .col-name { max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .col-num { font-family: monospace; text-align: right; font-size: 0.74rem; }
+  .col-num { font-family: monospace; text-align: right; font-size: 0.68rem; }
   .del-btn {
     background: none; border:  none; color: var(--st-hair-strong); font-size: 0.9rem; cursor: pointer; padding: 0;
   }

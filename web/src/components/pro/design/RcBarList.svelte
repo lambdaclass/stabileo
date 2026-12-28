@@ -269,7 +269,7 @@
 
   .census { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; margin-left: 0.35rem; }
   .chip {
-    font-size: 0.74rem;
+    font-size: 0.66rem;
     font-weight: 600;
     padding: 0 0.35rem;
     border-radius: 3px;
@@ -321,7 +321,7 @@
   /* The mark leads: same weight as the rest of the row, first in reading order. */
   .bar-mark { min-width: 3rem; font-weight: 600; }
 
-  .bar-state { font-size: 0.74rem; font-weight: 600; white-space: nowrap; }
+  .bar-state { font-size: 0.68rem; font-weight: 600; white-space: nowrap; }
   .st-provisional { color: var(--st-provisional-text); }
   .st-unmarked { color: var(--st-warn); }
   /* Marked is the ordinary case, so it is stated without being emphasised. */
@@ -339,7 +339,7 @@
    */
   .bar-id {
     font-family: monospace;
-    font-size: 0.74rem;
+    font-size: 0.68rem;
     color: var(--st-text-2);
     user-select: all;
   }
@@ -362,7 +362,7 @@
     align-items: baseline;
     gap: 0.2rem;
     font: inherit;
-    font-size: 0.74rem;
+    font-size: 0.7rem;
     padding: 0.05rem 0.35rem;
     border: 1px solid var(--st-hair-strong);
     border-radius: 3px;
@@ -382,7 +382,7 @@
   .lock-note {
     flex-basis: 100%;
     margin: 0 0 0.15rem;
-    font-size: 0.74rem;
+    font-size: 0.68rem;
     color: var(--st-text-2);
   }
   /* A pin that reaches past its own member is the fact the line exists for. */
@@ -396,7 +396,7 @@
     align-items: baseline;
     gap: 0.25rem 0.4rem;
     margin: 0.25rem 0 0;
-    font-size: 0.74rem;
+    font-size: 0.68rem;
     color: var(--st-text-2);
   }
   .pins:empty { margin: 0; }
@@ -408,7 +408,7 @@
   .bar-note {
     flex-basis: 100%;
     margin: 0 0 0.15rem;
-    font-size: 0.74rem;
+    font-size: 0.68rem;
     color: var(--st-text-2);
   }
   /* Same measurement, same token: the members a bar belongs to are read, not decoration. */

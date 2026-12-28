@@ -113,7 +113,7 @@
   .pm-group-title {
     margin: 0 0 3px;
     font-family: var(--st-mono);
-    font-size: 0.74rem;
+    font-size: 0.62rem;
     font-weight: 400;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -155,13 +155,13 @@
   /* N, My, Vz are notation, so the label takes the mono face when it is one. */
   .pm-cell-label.symbol {
     font-family: var(--st-mono);
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     font-weight: 600;
     letter-spacing: 0.02em;
   }
 
   .pm-cell-label {
-    font-size: 0.74rem;
+    font-size: 0.62rem;
     line-height: 1.15;
     text-align: center;
     max-width: 100%;

@@ -68,7 +68,7 @@
 
 <style>
   .rpu-fig { margin: 0; display: inline-flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid var(--st-hair); border-radius: 6px; background: var(--st-surface-2); }
-  figcaption { font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); }
+  figcaption { font-size: 0.7rem; font-weight: 600; color: var(--st-text-2); }
   .slab { fill: var(--st-surface-3, rgba(128, 128, 128, 0.12)); stroke: none; }
   .edge { stroke: var(--st-text-2); stroke-width: 2; }
   .col { fill: color-mix(in srgb, var(--st-section-grey) 45%, transparent); stroke: var(--st-text-2); stroke-width: 1; }
@@ -78,7 +78,7 @@
   .dim { stroke: var(--st-text-3); stroke-width: 1; }
   .lbl { font-size: 10px; fill: var(--st-text); text-anchor: middle; font-family: var(--st-mono); }
   .lbl.small { font-size: 9px; fill: var(--st-text-2); }
-  .rpu-notes { margin: 0; padding-left: 14px; font-size: 0.74rem; color: var(--st-text-2); max-width: 42ch; }
+  .rpu-notes { margin: 0; padding-left: 14px; font-size: 0.66rem; color: var(--st-text-2); max-width: 42ch; }
   .warn { color: var(--st-warn); }
   .bad { color: var(--st-danger); }
 </style>

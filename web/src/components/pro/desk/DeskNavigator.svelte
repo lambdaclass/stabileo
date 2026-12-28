@@ -76,17 +76,17 @@
   .dn { display: flex; flex-direction: column; gap: 6px; min-height: 0; padding: 8px; border-right: 1px solid var(--st-hair); width: 17rem; }
   @media (max-width: 1100px) { .dn { width: 14rem; } }
   @media (max-width: 960px) { .dn { width: 12rem; } }
-  .dn-level { display: flex; flex-direction: column; gap: 2px; font-size: 0.74rem; color: var(--st-text-2); }
+  .dn-level { display: flex; flex-direction: column; gap: 2px; font-size: 0.68rem; color: var(--st-text-2); }
   .dn-filters { display: flex; flex-wrap: wrap; gap: 3px; }
-  .dn-filters button, .dn-step button { font-size: 0.74rem; padding: 1px 6px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text-2); border-radius: 10px; cursor: pointer; }
+  .dn-filters button, .dn-step button { font-size: 0.64rem; padding: 1px 6px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text-2); border-radius: 10px; cursor: pointer; }
   .dn-filters .on { border-color: var(--st-accent); color: var(--st-text); }
-  .dn-step { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--st-text-2); }
+  .dn-step { display: flex; align-items: center; gap: 6px; font-size: 0.66rem; color: var(--st-text-2); }
   .dn-list { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; min-height: 4.5rem; }
-  .dn-row { display: flex; align-items: center; gap: 6px; width: 100%; padding: 2px 4px; background: none; border: none; text-align: left; cursor: pointer; color: var(--st-text); font-size: 0.74rem; }
+  .dn-row { display: flex; align-items: center; gap: 6px; width: 100%; padding: 2px 4px; background: none; border: none; text-align: left; cursor: pointer; color: var(--st-text); font-size: 0.7rem; }
   .dn-row.on { background: var(--st-surface-3); }
   .dn-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dn-ratio { font-variant-numeric: tabular-nums; color: var(--st-text-2); }
-  .dn-empty { font-size: 0.74rem; color: var(--st-text-3); padding: 4px; }
+  .dn-empty { font-size: 0.68rem; color: var(--st-text-3); padding: 4px; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--st-text-3); flex: none; }
   .dot.st-ok { background: var(--st-ok); } .dot.st-warn { background: var(--st-warn); }
   .dot.st-fail, .dot.st-provisional { background: var(--st-danger); }

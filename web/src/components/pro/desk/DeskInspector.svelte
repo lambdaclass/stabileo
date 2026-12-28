@@ -258,31 +258,31 @@
   @media (max-width: 1100px) { .di { width: 16rem; } }
   @media (max-width: 960px) { .di { width: 14rem; } }
   @media (max-width: 767px) { .di { width: auto; border-left: none; } }
-  .di-hint { color: var(--st-text-3); font-size: 0.74rem; }
-  .di-fab { display: flex; gap: 6px; align-items: baseline; font-size: 0.74rem; color: var(--st-text-2); }
-  .di-fab select { font-size: 0.74rem; }
+  .di-hint { color: var(--st-text-3); font-size: 0.72rem; }
+  .di-fab { display: flex; gap: 6px; align-items: baseline; font-size: 0.7rem; color: var(--st-text-2); }
+  .di-fab select { font-size: 0.7rem; }
   .di-holds { margin: 0; font-size: 0.74rem; color: var(--st-text); background: var(--st-warn-bg); padding: 4px 8px; border-radius: var(--st-radius); }
   .di-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
   .di-head h4 { margin: 0; font-size: 0.82rem; flex: 1 1 100%; }
-  .di-status { font-size: 0.74rem; padding: 0 6px; border-radius: 8px; border: 1px solid var(--st-hair-strong); }
+  .di-status { font-size: 0.7rem; padding: 0 6px; border-radius: 8px; border: 1px solid var(--st-hair-strong); }
   .di-status.st-ok { border-color: var(--st-ok); } .di-status.st-warn { border-color: var(--st-warn); }
   .di-status.st-fail, .di-status.st-provisional { border-color: var(--st-danger); }
-  .di-decision { font-size: 0.74rem; color: var(--st-text-2); }
+  .di-decision { font-size: 0.68rem; color: var(--st-text-2); }
   .di-actions { display: flex; flex-wrap: wrap; gap: 4px; }
-  .di-actions button, .di-copies button { font-size: 0.74rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
+  .di-actions button, .di-copies button { font-size: 0.68rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
   .di-actions button:disabled { opacity: 0.45; cursor: default; }
   .di-note { font-size: 0.74rem; color: var(--st-text-2); background: var(--st-surface-3); padding: 4px 8px; margin: 0; border-radius: var(--st-radius); }
-  .di-steel { font-size: 0.74rem; border-collapse: collapse; }
+  .di-steel { font-size: 0.7rem; border-collapse: collapse; }
   .di-steel td { padding: 1px 6px; border-top: 1px solid var(--st-hair); }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
-  .di-notices { list-style: none; margin: 0; padding: 0; font-size: 0.74rem; }
+  .di-notices { list-style: none; margin: 0; padding: 0; font-size: 0.7rem; }
   .di-fix { color: var(--st-text-2); }
   .di-copies, .di-frame { border-top: 1px solid var(--st-hair); padding-top: 6px; }
   .di-frame h5 { margin: 0 0 4px; font-size: 0.74rem; }
   .di-hint.st-fail { color: var(--st-danger); }
-  .di-open-frame { margin-top: 4px; font-size: 0.74rem; padding: 2px 8px; border: 1px solid var(--st-accent); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
+  .di-open-frame { margin-top: 4px; font-size: 0.68rem; padding: 2px 8px; border: 1px solid var(--st-accent); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
   .di-copies h5 { margin: 0 0 4px; font-size: 0.74rem; }
   .di-copies ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-  .di-copies li { display: flex; align-items: center; gap: 4px; font-size: 0.74rem; }
+  .di-copies li { display: flex; align-items: center; gap: 4px; font-size: 0.68rem; }
   .di-copy { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

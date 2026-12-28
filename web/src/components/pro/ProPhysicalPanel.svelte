@@ -146,16 +146,16 @@
 <style>
   .ph-filter { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
   .ph-filter .on { border-color: var(--st-accent); color: var(--st-text); }
-  .ph-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
+  .ph-table { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
   .ph-table th { text-align: left; font-weight: 500; color: var(--st-text-2); padding: 3px 4px; border-bottom: 1px solid var(--st-hair); }
   .ph-table td { padding: 2px 4px; border-bottom: 1px solid var(--st-hair); }
-  .ph-table select { font-size: 0.74rem; max-width: 6.2rem; text-overflow: ellipsis; }
-  .ph-levels { white-space: nowrap; font-size: 0.74rem; }
+  .ph-table select { font-size: 0.7rem; max-width: 6.2rem; text-overflow: ellipsis; }
+  .ph-levels { white-space: nowrap; font-size: 0.66rem; }
   .ph-name { background: none; border: none; color: var(--st-accent); cursor: pointer; padding: 0; font: inherit; }
-  .ph-th { width: 4rem; font-size: 0.74rem; }
+  .ph-th { width: 4rem; font-size: 0.7rem; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
   .mono { font-family: monospace; }
-  .ph-src { font-size: 0.74rem; padding: 0 5px; border-radius: 3px; border: 1px solid var(--st-hair-strong); }
+  .ph-src { font-size: 0.64rem; padding: 0 5px; border-radius: 3px; border: 1px solid var(--st-hair-strong); }
   .ph-src-inferred { border-color: var(--st-warn); }
   .ph-src-declared { border-color: var(--st-ok); }
 </style>

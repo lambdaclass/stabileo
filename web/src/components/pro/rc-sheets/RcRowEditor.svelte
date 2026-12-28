@@ -199,13 +199,13 @@
 <style>
   .rce { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
   fieldset { border: 1px solid var(--st-hair); border-radius: 6px; padding: 4px 8px 6px; margin: 0; display: flex; flex-direction: column; gap: 4px; }
-  legend { font-size: 0.74rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--st-text-2); padding: 0 4px; }
-  label { display: flex; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--st-text); }
+  legend { font-size: 0.66rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--st-text-2); padding: 0 4px; }
+  label { display: flex; align-items: center; gap: 4px; font-size: 0.72rem; color: var(--st-text); }
   label span { color: var(--st-text-2); }
   input[type='number'] { width: 4.2em; }
-  input, select { font-size: 0.74rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair); border-radius: 4px; padding: 1px 3px; }
+  input, select { font-size: 0.72rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair); border-radius: 4px; padding: 1px 3px; }
   .rce-actions { display: flex; align-items: center; gap: 8px; align-self: center; }
-  .hint { font-size: 0.74rem; color: var(--st-text-3); }
-  .warn { margin: 0; max-width: 22em; font-size: 0.74rem; color: var(--st-danger); }
-  .rcs-btn { font-size: 0.74rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 3px 8px; cursor: pointer; }
+  .hint { font-size: 0.7rem; color: var(--st-text-3); }
+  .warn { margin: 0; max-width: 22em; font-size: 0.7rem; color: var(--st-danger); }
+  .rcs-btn { font-size: 0.72rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 3px 8px; cursor: pointer; }
 </style>

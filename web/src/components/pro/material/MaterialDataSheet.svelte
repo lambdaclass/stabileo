@@ -112,10 +112,10 @@
 </div>
 
 <style>
-  .sheet { display: flex; flex-direction: column; gap: 10px; font-size: 0.74rem; }
+  .sheet { display: flex; flex-direction: column; gap: 10px; font-size: 0.72rem; }
   section { display: flex; flex-direction: column; gap: 4px; }
   h4 {
-    margin: 0; font-size: 0.74rem; font-weight: 600; text-transform: uppercase;
+    margin: 0; font-size: 0.68rem; font-weight: 600; text-transform: uppercase;
     letter-spacing: 0.04em; color: var(--st-text-3);
   }
   dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; }
@@ -125,8 +125,8 @@
   th[scope='row'] { text-align: left; font-weight: 400; color: var(--st-text-2); padding: 2px 0; }
   td { padding: 2px 0 2px 10px; color: var(--st-text); }
   .mono { font-family: var(--st-mono, monospace); }
-  .basis { color: var(--st-text-3); font-size: 0.74rem; white-space: nowrap; }
-  tr.why td { padding: 0 0 4px; color: var(--st-text-3); font-size: 0.74rem; line-height: 1.35; }
+  .basis { color: var(--st-text-3); font-size: 0.65rem; white-space: nowrap; }
+  tr.why td { padding: 0 0 4px; color: var(--st-text-3); font-size: 0.64rem; line-height: 1.35; }
   .note { margin: 0; color: var(--st-text-2); line-height: 1.4; }
   ul { margin: 0; padding-left: 1.1em; color: var(--st-text-2); line-height: 1.4; }
   /* A material the app cannot classify is a different order of problem from a thin card. */

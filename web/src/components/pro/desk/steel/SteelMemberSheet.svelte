@@ -58,7 +58,7 @@
 </div>
 
 <style>
-  .sms { font-size: 0.74rem; }
+  .sms { font-size: 0.7rem; }
   .sms-head { margin: 0 0 4px; color: var(--st-text-2); }
   .sms-t { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
   .sms-t th, .sms-t td { padding: 1px 4px; border-top: 1px solid var(--st-hair); text-align: left; font-weight: 400; }
@@ -68,6 +68,6 @@
   .sms-row { background: none; border: none; color: inherit; font: inherit; padding: 0; cursor: pointer; text-align: left; }
   .sms-row:focus-visible { outline: 2px solid var(--st-value); }
   .sms-c { color: var(--st-text-3); }
-  .sms-d pre { margin: 2px 0; white-space: pre-wrap; font-size: 0.74rem; color: var(--st-text-2); }
-  .sms-note { color: var(--st-text-3); font-size: 0.74rem; margin: 4px 0 0; }
+  .sms-d pre { margin: 2px 0; white-space: pre-wrap; font-size: 0.64rem; color: var(--st-text-2); }
+  .sms-note { color: var(--st-text-3); font-size: 0.64rem; margin: 4px 0 0; }
 </style>

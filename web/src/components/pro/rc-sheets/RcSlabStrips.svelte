@@ -95,9 +95,9 @@
 
 <style>
   .rst { padding: 6px 8px; margin: 6px 0 8px; border: 1px solid var(--st-hair); border-radius: 6px; background: var(--st-surface-2); width: fit-content; max-width: 100%; box-sizing: border-box; }
-  h6 { margin: 0 0 4px; font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); display: flex; align-items: center; gap: 4px; }
+  h6 { margin: 0 0 4px; font-size: 0.72rem; font-weight: 600; color: var(--st-text-2); display: flex; align-items: center; gap: 4px; }
   .faces { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
-  .faces button { font-size: 0.74rem; border: 1px solid var(--st-hair); background: var(--st-surface); color: var(--st-text-2); border-radius: 4px; padding: 3px 8px; cursor: pointer; }
+  .faces button { font-size: 0.72rem; border: 1px solid var(--st-hair); background: var(--st-surface); color: var(--st-text-2); border-radius: 4px; padding: 3px 8px; cursor: pointer; }
   .faces button.on { border-color: var(--st-accent); color: var(--st-text); font-weight: 600; }
   .row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-start; }
   svg { max-width: 100%; height: auto; }
@@ -117,10 +117,10 @@
   .base { stroke: var(--st-text-3); stroke-width: 0.8; }
   .peak { fill: var(--st-accent); stroke: var(--st-surface-2); stroke-width: 1.5; }
   .peak.bad { fill: var(--st-danger); }
-  .read { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 4px 0; font-size: 0.74rem; color: var(--st-text-2); font-variant-numeric: tabular-nums; }
+  .read { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 4px 0; font-size: 0.72rem; color: var(--st-text-2); font-variant-numeric: tabular-nums; }
   .read b, .read strong { color: var(--st-text); }
   .read.bad span:not(.v) b, .v.bad b { color: var(--st-danger); }
   .edit { display: flex; flex-wrap: wrap; gap: 6px 10px; }
-  label { display: grid; gap: 2px; font-size: 0.74rem; color: var(--st-text-2); }
+  label { display: grid; gap: 2px; font-size: 0.68rem; color: var(--st-text-2); }
   input, select { font-size: 0.76rem; width: 6em; box-sizing: border-box; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair); border-radius: 4px; padding: 3px 4px; }
 </style>

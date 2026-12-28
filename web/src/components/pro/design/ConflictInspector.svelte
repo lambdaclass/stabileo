@@ -115,7 +115,7 @@
      error from the band below it, whose rule is the conflict red.
   */
   .head.overlap strong { color: var(--st-danger); }
-  .head span { color: var(--text-muted, var(--st-text-2)); font-size: 0.74rem; }
+  .head span { color: var(--text-muted, var(--st-text-2)); font-size: 0.7rem; }
   dl {
     display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 0.5rem;
     margin: 0; font-size: 0.74rem;
@@ -129,13 +129,13 @@
        `--st-text`, which is the trade `FootingMatPhysicalPanel` measured — a status hue as
        body text costs more contrast than it buys. */
     background: rgba(224, 68, 74, 0.14);
-    color: var(--st-text); font-size: 0.74rem; line-height: 1.35;
+    color: var(--st-text); font-size: 0.72rem; line-height: 1.35;
     border-radius: var(--st-radius);
   }
   .actions { display: flex; gap: 0.35rem; flex-wrap: wrap; }
   .actions button {
     background: none; border: 1px solid var(--st-border, var(--st-hair-strong)); border-radius: 4px;
-    color: inherit; font-size: 0.74rem; padding: 0.2rem 0.45rem; cursor: pointer;
+    color: inherit; font-size: 0.72rem; padding: 0.2rem 0.45rem; cursor: pointer;
   }
   .actions button:hover { border-color: var(--st-interactive); color: var(--st-text); }
 </style>

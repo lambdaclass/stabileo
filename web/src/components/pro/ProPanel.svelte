@@ -382,7 +382,7 @@
 
   .pro-head-title {
     font-family: var(--st-mono);
-    font-size: 0.74rem;
+    font-size: 0.68rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--st-text-2);
@@ -421,7 +421,7 @@
 
   .pro-solve-error-x { flex: none; margin-left: auto; min-width: 26px; min-height: 26px; padding: 0; border: none; background: transparent; color: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
   .pro-solve-error.dismissible { display: flex; align-items: flex-start; gap: 8px; }
-  .pro-solve-error { padding: 4px 10px; font-size: 0.74rem; color: var(--st-danger); background: rgba(229, 72, 42, 0.1); border-bottom: 1px solid var(--st-surface-3); }
+  .pro-solve-error { padding: 4px 10px; font-size: 0.7rem; color: var(--st-danger); background: rgba(229, 72, 42, 0.1); border-bottom: 1px solid var(--st-surface-3); }
 
   /* ─── Content area ─── */
   .pro-content {
@@ -488,7 +488,7 @@
     padding: 8px;
     border-radius: 4px;
     overflow-x: auto;
-    font-size: 0.74rem;
+    font-size: 0.7rem;
     margin: 8px 0;
     white-space: pre-wrap;
     word-break: break-all;
@@ -500,7 +500,7 @@
     color: var(--st-text-2);
     border-radius: 4px;
     cursor: pointer;
-    font-size: 0.74rem;
+    font-size: 0.72rem;
   }
 
   /* ── The table gets the panel's whole scroll ──────────────────────

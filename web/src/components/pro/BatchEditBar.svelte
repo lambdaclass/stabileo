@@ -28,10 +28,10 @@
     display: flex; flex-direction: column; gap: 6px;
     margin: 6px 10px; padding: 6px 8px 8px;
     border: 1px solid var(--st-accent); border-radius: var(--st-radius);
-    background: var(--st-surface-2); font-size: 0.74rem; color: var(--st-text-2);
+    background: var(--st-surface-2); font-size: 0.7rem; color: var(--st-text-2);
   }
   .be-title { font-weight: 600; color: var(--st-text); }
   .be-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; }
-  .be-fields :global(label) { display: flex; flex-direction: column; gap: 2px; font-size: 0.74rem; color: var(--st-text-3); }
+  .be-fields :global(label) { display: flex; flex-direction: column; gap: 2px; font-size: 0.64rem; color: var(--st-text-3); }
   .be-fields :global(select), .be-fields :global(input) { min-width: 7rem; }
 </style>

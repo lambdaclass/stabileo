@@ -52,14 +52,14 @@
 <style>
   .cr > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
   .cr-h { font-size: 0.78rem; font-weight: 500; }
-  .cr-sum { font-size: 0.74rem; color: var(--st-text-2); }
+  .cr-sum { font-size: 0.68rem; color: var(--st-text-2); }
   .cr-fam { border: 1px solid var(--st-hair); border-radius: 4px; padding: 2px 6px 4px; margin: 6px 0 0; }
-  .cr-fam legend { font-size: 0.74rem; color: var(--st-text-2); padding: 0 2px; }
+  .cr-fam legend { font-size: 0.68rem; color: var(--st-text-2); padding: 0 2px; }
   .cr-opt { display: flex; flex-direction: column; gap: 1px; margin: 4px 0 2px; }
-  .cr-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.74rem; color: var(--st-text-2); }
+  .cr-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.72rem; color: var(--st-text-2); }
   .cr-opt.changed .cr-name { color: var(--st-text); font-weight: 500; }
   .cr-val { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
-  .cr-val input { width: 4.5rem; font-size: 0.74rem; }
-  .cr-unit { font-size: 0.74rem; font-family: var(--st-mono); color: var(--st-text-2); }
-  .cr-reset { margin-top: 6px; font-size: 0.74rem; }
+  .cr-val input { width: 4.5rem; font-size: 0.72rem; }
+  .cr-unit { font-size: 0.66rem; font-family: var(--st-mono); color: var(--st-text-2); }
+  .cr-reset { margin-top: 6px; font-size: 0.7rem; }
 </style>

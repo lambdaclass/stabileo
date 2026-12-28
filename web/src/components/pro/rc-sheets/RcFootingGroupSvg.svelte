@@ -80,7 +80,7 @@
 <style>
   .rft { margin: 0; display: inline-flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid var(--st-hair); border-radius: 6px; background: var(--st-surface-2); max-width: 100%; overflow-x: auto; }
   .projection { margin: 0; }
-  figcaption { font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); }
+  figcaption { font-size: 0.7rem; font-weight: 600; color: var(--st-text-2); }
   .rft-views { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
   .conc { fill: var(--st-surface-3); stroke: var(--st-text-2); stroke-width: 1; }
   .col { fill: var(--st-hair-strong); stroke: var(--st-text-2); stroke-width: 1; }

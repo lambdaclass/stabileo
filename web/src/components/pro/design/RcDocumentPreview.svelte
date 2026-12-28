@@ -219,10 +219,10 @@
   .preview { margin-top: 0.5rem; border-top: 1px solid var(--st-hair); padding-top: 0.4rem; }
   h4 { margin: 0 0 0.2rem; font-size: 0.74rem; font-weight: 600; color: var(--st-text); }
   .note, .scope, .table-name {
-    margin: 0.15rem 0 0; font-size: 0.74rem; line-height: 1.4; color: var(--st-text-2);
+    margin: 0.15rem 0 0; font-size: 0.68rem; line-height: 1.4; color: var(--st-text-2);
   }
   .scope { color: var(--st-text); }
-  .err { margin: 0.15rem 0 0; font-size: 0.74rem; color: var(--st-danger); }
+  .err { margin: 0.15rem 0 0; font-size: 0.68rem; color: var(--st-danger); }
 
   .actions { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.3rem; }
   .actions button, .sheet-nav button {
@@ -231,7 +231,7 @@
     border-radius: 4px;
     background: var(--st-surface-3);
     color: var(--st-text);
-    font-size: 0.74rem;
+    font-size: 0.68rem;
     cursor: pointer;
   }
   .actions button:hover, .sheet-nav button:hover:not(:disabled) {
@@ -244,7 +244,7 @@
 
   .sheet-nav {
     display: flex; align-items: center; gap: 0.4rem; margin-top: 0.3rem;
-    font-size: 0.74rem; color: var(--st-text);
+    font-size: 0.7rem; color: var(--st-text);
   }
   .sheet-nav .of { color: var(--st-text-2); font-variant-numeric: tabular-nums; }
   /* A useful minimum, like `SheetPreview`: below this the drawing is decoration. */
@@ -256,7 +256,7 @@
 
   /* Wide content scrolls inside its own box; the panel never scrolls sideways. */
   .table-wrap { margin-top: 0.25rem; overflow-x: auto; }
-  table { border-collapse: collapse; font-size: 0.74rem; font-family: var(--st-mono); }
+  table { border-collapse: collapse; font-size: 0.62rem; font-family: var(--st-mono); }
   td {
     border: 1px solid var(--st-hair);
     padding: 0.05rem 0.25rem;

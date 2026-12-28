@@ -133,14 +133,14 @@
 
 <style>
   .wb { display: flex; flex-direction: column; height: 340px; min-height: 0; border-top: 1px solid var(--st-hair-strong); background: var(--st-surface); }
-  .wb-head { display: flex; align-items: center; gap: 8px; padding: 4px 8px; font-size: 0.74rem; border-bottom: 1px solid var(--st-hair); flex-wrap: wrap; }
-  .wb-meta { color: var(--st-text-3); font-size: 0.74rem; }
+  .wb-head { display: flex; align-items: center; gap: 8px; padding: 4px 8px; font-size: 0.72rem; border-bottom: 1px solid var(--st-hair); flex-wrap: wrap; }
+  .wb-meta { color: var(--st-text-3); font-size: 0.66rem; }
   .wb-body { display: flex; gap: 10px; padding: 6px 8px; overflow: auto; min-height: 0; flex: 1; }
   .wb-charts { flex: 3; min-width: 0; }
-  .wb-t { flex: 2; align-self: flex-start; border-collapse: collapse; font-size: 0.74rem; min-width: 18rem; }
+  .wb-t { flex: 2; align-self: flex-start; border-collapse: collapse; font-size: 0.66rem; min-width: 18rem; }
   .wb-t th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 2px 4px; }
   .wb-t td { padding: 2px 4px; border-top: 1px solid var(--st-hair); }
-  .wb-art { display: block; color: var(--st-text-3); font-size: 0.74rem; }
+  .wb-art { display: block; color: var(--st-text-3); font-size: 0.62rem; }
   .wb-r { font-family: var(--st-mono); }
   .wb-r.ok { color: var(--st-ok); }
   .wb-r.near { color: var(--st-warn); }

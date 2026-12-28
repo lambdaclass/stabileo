@@ -136,7 +136,7 @@
 <style>
   .br-bar { height: 6px; background: var(--st-surface-3); border-radius: 3px; overflow: hidden; }
   .br-bar div { height: 100%; background: var(--st-accent); transition: width 0.2s; }
-  .br-t { width: 100%; border-collapse: collapse; font-size: 0.74rem; margin-bottom: 4px; }
+  .br-t { width: 100%; border-collapse: collapse; font-size: 0.68rem; margin-bottom: 4px; }
   .br-t th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 2px 3px; }
   .br-t td { padding: 2px 3px; border-top: 1px solid var(--st-hair); }
   .br-t tbody tr { cursor: pointer; }

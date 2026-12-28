@@ -20,7 +20,7 @@
 {/if}
 
 <style>
-  .recheck { margin: 0; padding: 0.3rem 0.45rem; font-size: 0.74rem; line-height: 1.35; color: var(--st-text); background: var(--st-surface-2); border: 1px solid var(--st-hair-strong); border-radius: 4px; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
-  button { font-size: 0.74rem; padding: 0.1rem 0.45rem; background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; }
+  .recheck { margin: 0; padding: 0.3rem 0.45rem; font-size: 0.68rem; line-height: 1.35; color: var(--st-text); background: var(--st-surface-2); border: 1px solid var(--st-hair-strong); border-radius: 4px; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+  button { font-size: 0.68rem; padding: 0.1rem 0.45rem; background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; }
   button:disabled { opacity: 0.55; cursor: progress; }
 </style>

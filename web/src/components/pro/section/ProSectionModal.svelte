@@ -581,7 +581,7 @@
   .body { display: flex; gap: 12px; padding: 0 14px; flex: 1; min-height: 0; }
   .build-modes { display: flex; gap: 4px; margin-bottom: 6px; }
   .build-modes button {
-    padding: 3px 10px; font-size: 0.74rem; cursor: pointer; background: transparent;
+    padding: 3px 10px; font-size: 0.7rem; cursor: pointer; background: transparent;
     color: var(--st-text-2); border: 1px solid var(--st-hair); border-radius: 4px;
   }
   .build-modes button.active { border-color: var(--st-interactive); color: var(--st-text); }
@@ -596,17 +596,17 @@
     background: var(--st-bg);
   }
   .controls { display: flex; flex-direction: column; gap: 6px; }
-  label { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--st-text-2); }
+  label { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--st-text-2); }
   label > span:first-child { min-width: 5.5rem; }
   select, input {
     background: var(--st-bg); color: var(--st-text);
     border: 1px solid var(--st-surface-3); border-radius: 3px;
-    padding: 3px 5px; font-size: 0.74rem;
+    padding: 3px 5px; font-size: 0.72rem;
   }
   input { width: 5rem; text-align: right; }
   .unit { color: var(--st-text-3); }
-  .note { margin: 0; font-size: 0.74rem; color: var(--st-warn); line-height: 1.35; }
-  details summary { cursor: pointer; font-size: 0.74rem; color: var(--st-text-2); padding: 4px 0; }
+  .note { margin: 0; font-size: 0.68rem; color: var(--st-warn); line-height: 1.35; }
+  details summary { cursor: pointer; font-size: 0.72rem; color: var(--st-text-2); padding: 4px 0; }
 
   footer {
     display: flex; align-items: center; gap: 8px;
@@ -614,7 +614,7 @@
   }
   .current { flex: 1; font-family: var(--st-mono, monospace); font-size: 0.74rem; color: var(--st-text); }
   footer button { padding: 5px 14px; font-size: 0.74rem; border-radius: 4px; cursor: pointer; }
-  .confirm { display: inline-flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--st-text); }
+  .confirm { display: inline-flex; align-items: center; gap: 6px; font-size: 0.7rem; color: var(--st-text); }
   .ghost { background: transparent; color: var(--st-text-2); border: 1px solid var(--st-hair); }
   .primary { background: var(--st-accent-fill); color: var(--st-text-on-accent); border: 1px solid var(--st-accent-fill); }
 

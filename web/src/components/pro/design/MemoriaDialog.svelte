@@ -144,8 +144,8 @@
   .close:hover { color: var(--st-text); }
   .memo-body { flex: 1; display: grid; grid-template-columns: 15rem 1fr; min-height: 0; }
   aside { border-right: 1px solid var(--st-surface-3); padding: 0.75rem; overflow: auto; display: flex; flex-direction: column; gap: 0.5rem; }
-  h3 { margin: 0; font-size: 0.74rem; color: var(--st-text-2); text-transform: uppercase; }
-  .lang { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.74rem; color: var(--st-text-2); }
+  h3 { margin: 0; font-size: 0.72rem; color: var(--st-text-2); text-transform: uppercase; }
+  .lang { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.7rem; color: var(--st-text-2); }
   select { font-size: 0.75rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; padding: 0.15rem 0.3rem; }
   .tree, .tree ul { list-style: none; margin: 0; padding: 0; }
   .tree ul { padding-left: 1.1rem; }

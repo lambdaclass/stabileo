@@ -425,7 +425,7 @@
     padding: 0.24rem 0.45rem;
     border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius);
     background: var(--st-surface-2); color: var(--st-text-2);
-    font: inherit; font-size: 0.74rem; white-space: nowrap; cursor: pointer;
+    font: inherit; font-size: 0.7rem; white-space: nowrap; cursor: pointer;
   }
   .dim-like:hover { color: var(--st-text); border-color: var(--st-accent); }
   .dim-like.on { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
@@ -484,7 +484,7 @@
   }
 
   .toggle-arrow {
-    font-size: 0.74rem;
+    font-size: 0.65rem;
     color: var(--st-text-3);
   }
 
@@ -576,7 +576,7 @@
   /* Errors / success */
 
   .mesh-hint {
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     color: var(--st-text-3);
     font-style: italic;
     line-height: 1.4;
@@ -592,7 +592,7 @@
     background: color-mix(in srgb, var(--st-value) 6%, transparent);
     border: 1px solid color-mix(in srgb, var(--st-value) 15%, transparent);
     border-radius: 4px;
-    font-size: 0.74rem;
+    font-size: 0.68rem;
     line-height: 1.45;
     color: var(--st-text-2);
   }
@@ -605,7 +605,7 @@
 
   .rec-icon {
     flex-shrink: 0;
-    font-size: 0.74rem;
+    font-size: 0.72rem;
   }
 
   .rec-text {
@@ -613,7 +613,7 @@
   }
 
   .rec-warning {
-    font-size: 0.74rem;
+    font-size: 0.65rem;
     color: var(--st-warn);
     padding: 2px 8px 2px 22px;
     line-height: 1.4;
@@ -632,13 +632,13 @@
   }
   .shell-info-toggle {
     width: 100%; text-align: left; background: none; border:  1px solid var(--st-hair); cursor: pointer;
-    color: var(--st-text-2); font-size: 0.74rem; font-weight: 600; padding: 7px 9px;
+    color: var(--st-text-2); font-size: 0.72rem; font-weight: 600; padding: 7px 9px;
   }
   .shell-info-body { padding: 0 10px 8px; }
-  .shell-info-body p { margin: 4px 0; font-size: 0.74rem; line-height: 1.4; color: var(--st-text-2); }
+  .shell-info-body p { margin: 4px 0; font-size: 0.68rem; line-height: 1.4; color: var(--st-text-2); }
   .shell-warn {
     margin: 0 8px 8px; padding: 6px 9px; border-radius: 4px;
     background: rgba(120, 80, 0, 0.25); border: 1px solid var(--st-warn);
-    color: var(--st-warn); font-size: 0.74rem; line-height: 1.35;
+    color: var(--st-warn); font-size: 0.68rem; line-height: 1.35;
   }
 </style>

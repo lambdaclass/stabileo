@@ -143,13 +143,13 @@
 
 <style>
   .gr-storeys { display: flex; gap: 6px; align-items: flex-start; }
-  .gr-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px; margin-bottom: 6px; font-size: 0.74rem;
+  .gr-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px; margin-bottom: 6px; font-size: 0.68rem;
      background: var(--st-surface-3);
     border-radius: var(--st-radius);
   }
   .gr-wrap { flex-wrap: wrap; align-items: flex-end; }
   .gr-more { margin-top: 6px; }
-  .gr-field { display: flex; flex-direction: column; gap: 2px; font-size: 0.74rem; color: var(--st-text-3); }
+  .gr-field { display: flex; flex-direction: column; gap: 2px; font-size: 0.62rem; color: var(--st-text-3); }
   .gr-field input, .gr-field :global(input) { min-width: 0; }
   .gr-unit { display: flex; align-items: center; gap: 4px; }
   .gr-unit input { flex: 1; }
@@ -157,6 +157,6 @@
   .gr-narrow { width: 72px; }
   .gr-narrow :global(input) { width: 100%; }
   .gr-sec > summary { cursor: pointer; list-style: revert; }
-  .gr-sum { font-weight: 400; color: var(--st-text-3); text-transform: none; letter-spacing: 0; font-size: 0.74rem; }
+  .gr-sum { font-weight: 400; color: var(--st-text-3); text-transform: none; letter-spacing: 0; font-size: 0.66rem; }
   :global(.gr .gr-del) { margin-left: auto; }
 </style>

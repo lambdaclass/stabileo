@@ -200,7 +200,7 @@
   */
   h3, h4 {
     margin: 0 0 0.3rem;
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -214,7 +214,7 @@
   }
   label.slider { flex-direction: column; align-items: stretch; gap: 0.15rem; }
   label span.empty { opacity: 0.55; }
-  label em { font-style: normal; font-size: 0.74rem; opacity: 0.8; }
+  label em { font-style: normal; font-size: 0.68rem; opacity: 0.8; }
   hr { border: none; border-top: 1px solid var(--st-hair); margin: 0.35rem 0; }
   select, input[type='range'] { width: 100%; font-size: 0.76rem; }
   .section-cut button {
@@ -224,7 +224,7 @@
     padding: 0.2rem 0.5rem;
   }
   .tally h4 { margin: 0.35rem 0 0.15rem; font-size: 0.75rem; }
-  .tally table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
+  .tally table { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
   .tally th {
     text-align: left; font-weight: 400; color: var(--st-text-2);
     padding: 0.08rem 0;
@@ -235,12 +235,12 @@
   }
   .tally .totals {
     display: flex; flex-direction: column; gap: 0.05rem;
-    margin: 0 0 0.25rem; font-size: 0.74rem; color: var(--st-text-2);
+    margin: 0 0 0.25rem; font-size: 0.72rem; color: var(--st-text-2);
   }
   .tally .totals strong { color: var(--st-text); float: right; }
   .empty-families {
     display: flex; flex-direction: column; gap: 0.05rem;
-    margin: 0.3rem 0 0; font-size: 0.74rem; color: var(--st-text-2);
+    margin: 0.3rem 0 0; font-size: 0.7rem; color: var(--st-text-2);
   }
   .empty-families .why { opacity: 0.8; margin-top: 0.15rem; }
 </style>

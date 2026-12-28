@@ -41,8 +41,8 @@
 
 <style>
   .dt { display: flex; flex-direction: column; min-width: 0; }
-  .dt-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 10px; font-size: 0.74rem; }
+  .dt-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 10px; font-size: 0.72rem; }
   .dt-blockers { margin: 0; flex-basis: 100%; color: var(--st-warn); }
-  .dt-count { font-size: 0.74rem; padding: 0 6px; border-radius: 8px; border: 1px solid var(--st-hair-strong); color: var(--st-text-2); }
+  .dt-count { font-size: 0.66rem; padding: 0 6px; border-radius: 8px; border: 1px solid var(--st-hair-strong); color: var(--st-text-2); }
   .dt-auto { display: inline-flex; align-items: center; gap: 4px; color: var(--st-text-2); }
 </style>

@@ -212,27 +212,27 @@
     surface it measures 3.74 against the 4.5 that copy needs, which is exactly what
     `h1c-documents-flow.spec.ts`'s contrast audit reported when this list first appeared.
   */
-  .note { margin: 0; font-size: 0.74rem; color: var(--st-text-2); line-height: 1.4; }
+  .note { margin: 0; font-size: 0.7rem; color: var(--st-text-2); line-height: 1.4; }
 
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
-  li { font-size: 0.74rem; }
+  li { font-size: 0.72rem; }
 
   .line { display: flex; flex-wrap: wrap; gap: 0.3rem 0.5rem; margin: 0; align-items: baseline; }
   .kind { font-weight: 600; color: var(--st-text); }
-  .file { font-family: var(--st-mono); font-size: 0.74rem; color: var(--st-text-2); }
-  .rev, .at { font-size: 0.74rem; color: var(--st-text-2); }
+  .file { font-family: var(--st-mono); font-size: 0.68rem; color: var(--st-text-2); }
+  .rev, .at { font-size: 0.66rem; color: var(--st-text-2); }
 
   /* Stale is information: amber, and worded as a comparison rather than as a failure. */
-  .stale { margin: 0.05rem 0 0; font-size: 0.74rem; color: var(--st-warn); }
-  .failed { margin: 0.05rem 0 0; font-size: 0.74rem; color: var(--st-danger); }
+  .stale { margin: 0.05rem 0 0; font-size: 0.68rem; color: var(--st-warn); }
+  .failed { margin: 0.05rem 0 0; font-size: 0.68rem; color: var(--st-danger); }
   .elements, .retouch {
-    margin: 0.05rem 0 0; font-size: 0.74rem; color: var(--st-text-2); line-height: 1.35;
+    margin: 0.05rem 0 0; font-size: 0.68rem; color: var(--st-text-2); line-height: 1.35;
   }
   /* "We have no record" is the one that must not read like "none": amber, like every other
      absence of a fact on this surface. */
   .retouch[data-retouch='unknown'] { color: var(--st-warn); }
 
-  .split { margin: 0 0 0.35rem; font-size: 0.74rem; line-height: 1.4; color: var(--st-text-2); }
+  .split { margin: 0 0 0.35rem; font-size: 0.7rem; line-height: 1.4; color: var(--st-text-2); }
   .split > span { display: block; }
   /* What will NOT survive the next run is the half a reader has to act on. */
   .replaced { color: var(--st-warn); }
@@ -241,7 +241,7 @@
     margin-top: 0.4rem;
     padding-left: 0.9rem;
     list-style: disc;
-    font-size: 0.74rem;
+    font-size: 0.64rem;
     color: var(--st-text-2);
     line-height: 1.35;
   }

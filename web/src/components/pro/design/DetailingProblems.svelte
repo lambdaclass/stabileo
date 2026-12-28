@@ -244,7 +244,7 @@
   /* The counts, as chips. Glyph and number, so severity never rides on colour alone. */
   .summary { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; }
   .chip {
-    font-size: 0.74rem;
+    font-size: 0.68rem;
     font-weight: 600;
     padding: 0.05rem 0.4rem;
     border-radius: 3px;
@@ -253,7 +253,7 @@
   .chip.ok { color: var(--st-ok); }
   .chip.err { color: var(--st-danger); }
   .chip.warn { color: var(--st-warn); }
-  .ok-line { margin: 0; font-size: 0.74rem; color: var(--st-text-2); }
+  .ok-line { margin: 0; font-size: 0.72rem; color: var(--st-text-2); }
 
   /*
     A group is a rank, and the rank is carried by a left rule as well as by the order. Removing
@@ -273,12 +273,12 @@
     flex-wrap: wrap;
   }
   .group-title {
-    font-size: 0.74rem;
+    font-size: 0.7rem;
     font-weight: 600;
     color: var(--st-text);
   }
 
-  .conflict-nav { display: inline-flex; align-items: center; gap: 0.2rem; font-size: 0.74rem; }
+  .conflict-nav { display: inline-flex; align-items: center; gap: 0.2rem; font-size: 0.68rem; }
   .conflict-nav button {
     background: none;
     border: 1px solid var(--st-hair-strong);
@@ -320,7 +320,7 @@
     text-align: left;
     cursor: pointer;
     color: var(--st-text-2);
-    font-size: 0.74rem;
+    font-size: 0.68rem;
   }
   .row:hover { color: var(--st-text); }
   .row:focus-visible, .go:focus-visible {
@@ -337,19 +337,19 @@
   .pair-lead { font-weight: 600; color: var(--st-text); overflow: hidden; text-overflow: ellipsis; }
   .pair-ids {
     font-family: var(--st-mono, monospace);
-    font-size: 0.74rem;
+    font-size: 0.62rem;
     color: var(--st-text-3);
     overflow: hidden;
     text-overflow: ellipsis;
     user-select: all;
   }
-  .pair-class { font-size: 0.74rem; color: var(--st-text-2); }
+  .pair-class { font-size: 0.62rem; color: var(--st-text-2); }
   .nums { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .short { color: var(--st-danger); font-weight: 600; }
 
   .actions { display: flex; gap: 0.2rem; flex-wrap: wrap; }
   .go {
-    font-size: 0.74rem;
+    font-size: 0.64rem;
     padding: 0 0.3rem;
     border: 1px solid var(--st-hair-strong);
     border-radius: 3px;
@@ -360,12 +360,12 @@
   }
   .go:hover { background: var(--st-surface-3); }
 
-  .detail { margin: 0.3rem 0 0; font-size: 0.74rem; color: var(--st-text-2); }
+  .detail { margin: 0.3rem 0 0; font-size: 0.68rem; color: var(--st-text-2); }
 
   .plain {
     margin: 0.15rem 0 0;
     padding-left: 1rem;
-    font-size: 0.74rem;
+    font-size: 0.68rem;
     color: var(--st-text-2);
   }
 

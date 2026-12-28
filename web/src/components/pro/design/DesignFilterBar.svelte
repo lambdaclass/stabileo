@@ -192,18 +192,18 @@
   .chips { display: flex; gap: 3px; flex-wrap: wrap; }
   .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px;
     background: var(--st-surface-3); border: 1px solid var(--st-hair-strong); border-radius: 10px;
-    color: var(--st-text-2); font-size: 0.74rem; cursor: pointer; }
+    color: var(--st-text-2); font-size: 0.7rem; cursor: pointer; }
   .chip:hover { background: var(--st-surface-3); }
   .chip.active { background: var(--st-surface-3); border-color: var(--st-info); color: var(--st-text); }
   .chip:focus-visible { outline: 2px solid var(--st-value); outline-offset: 1px; }
   .chip-sm { border-radius: 3px; }
-  .chip-count { font-family: monospace; font-size: 0.74rem; opacity: 0.8; }
+  .chip-count { font-family: monospace; font-size: 0.64rem; opacity: 0.8; }
   .search { flex: 1; min-width: 140px; padding: 3px 7px; background: var(--st-surface);
-    border: 1px solid var(--st-hair-strong); border-radius: 3px; color: var(--st-text); font-size: 0.74rem; }
-  .lbl { font-size: 0.74rem; color: var(--st-text-2); }
+    border: 1px solid var(--st-hair-strong); border-radius: 3px; color: var(--st-text); font-size: 0.72rem; }
+  .lbl { font-size: 0.7rem; color: var(--st-text-2); }
   .group-row { border-top: 1px dashed var(--st-surface-3); padding-top: 4px; }
   .picker { max-width: 260px; padding: 2px 5px; background: var(--st-surface);
-    border: 1px solid var(--st-hair-strong); border-radius: 3px; color: var(--st-text); font-size: 0.74rem; }
-  .refused { font-size: 0.74rem; color: var(--st-text-2); font-style: italic; }
-  .group-note { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.74rem; color: var(--st-warn); }
+    border: 1px solid var(--st-hair-strong); border-radius: 3px; color: var(--st-text); font-size: 0.7rem; }
+  .refused { font-size: 0.66rem; color: var(--st-text-2); font-style: italic; }
+  .group-note { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.66rem; color: var(--st-warn); }
 </style>

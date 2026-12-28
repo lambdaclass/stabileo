@@ -30,8 +30,8 @@
   .epc { pointer-events: auto; display: flex; flex-direction: column; gap: 5px; box-sizing: border-box; padding: 0.55rem 0.75rem; border-radius: var(--st-radius); background: var(--st-surface); border: 1px solid var(--st-hair-strong);  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); font-size: 0.8rem; color: var(--st-text); }
   .epc-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
   .epc-head strong { font-weight: 600; }
-  .epc-time { font-family: var(--st-mono); font-size: 0.74rem; color: var(--st-text-3); }
-  .epc-sub { font-size: 0.74rem; color: var(--st-text-2); }
+  .epc-time { font-family: var(--st-mono); font-size: 0.72rem; color: var(--st-text-3); }
+  .epc-sub { font-size: 0.72rem; color: var(--st-text-2); }
   progress { width: 100%; height: 6px; appearance: none; border: none; border-radius: 3px; background: var(--st-surface-3); overflow: hidden; }
   progress::-webkit-progress-bar { background: var(--st-surface-3); border-radius: 3px; }
   progress::-moz-progress-bar { background: var(--st-accent); border-radius: 3px; }

@@ -131,7 +131,7 @@
 </div>
 
 <style>
-  .je { padding: 8px; font-size: 0.74rem; display: flex; flex-direction: column; gap: 6px; }
+  .je { padding: 8px; font-size: 0.72rem; display: flex; flex-direction: column; gap: 6px; }
   .je-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .je-head label, .je-form label { display: flex; align-items: center; gap: 4px; color: var(--st-text-2); }
   .je-head input { width: 3.5rem; }
@@ -146,9 +146,9 @@
   .je-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
   .je-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 3px 8px; align-content: start; }
   .je-form h5 { grid-column: 1 / -1; margin: 0; font-size: 0.76rem; }
-  .je-form input { width: 4rem; font-size: 0.74rem; }
+  .je-form input { width: 4rem; font-size: 0.7rem; }
   .je-row { grid-column: 1 / -1; display: flex; gap: 6px; }
-  .je-btn { font-size: 0.74rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
+  .je-btn { font-size: 0.68rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
   .je-primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .je-res { border-collapse: collapse; width: 100%; }
   .je-res td { padding: 2px 6px; border-top: 1px solid var(--st-hair); }

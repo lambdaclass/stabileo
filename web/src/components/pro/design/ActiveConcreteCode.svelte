@@ -43,18 +43,18 @@
 
 <style>
   .code-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem; }
-  .code-indicator { display: inline-flex; align-items: baseline; gap: 0.35rem; font-size: 0.74rem; }
+  .code-indicator { display: inline-flex; align-items: baseline; gap: 0.35rem; font-size: 0.72rem; }
   .code-role { color: var(--st-text-2); }
   .code-name { font-weight: 600; color: var(--st-text); }
   .code-indicator.unbound .code-name { color: var(--st-warn); }
-  .code-gate { font-size: 0.74rem; color: var(--st-warn); display: inline-flex; gap: 0.35rem; flex-wrap: wrap; }
+  .code-gate { font-size: 0.68rem; color: var(--st-warn); display: inline-flex; gap: 0.35rem; flex-wrap: wrap; }
   .code-gate-link {
     background: none; border: 0; padding: 0;
     color: var(--st-interactive); text-decoration: underline; cursor: pointer;
-    font-size: 0.74rem;
+    font-size: 0.68rem;
   }
   .code-change {
-    font-size: 0.74rem; padding: 2px 8px; border-radius: 4px; cursor: pointer;
+    font-size: 0.68rem; padding: 2px 8px; border-radius: 4px; cursor: pointer;
     border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text);
   }
   .code-gate-link:focus-visible, .code-change:focus-visible { outline: 2px solid var(--st-value); outline-offset: 1px; }

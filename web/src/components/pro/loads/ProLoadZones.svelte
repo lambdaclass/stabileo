@@ -59,8 +59,8 @@
 
 <style>
   .lz { display: flex; flex-direction: column; gap: 5px; padding-top: 6px; border-top: 1px solid var(--st-hair); }
-  .lz-title { font-size: 0.74rem; font-weight: 600; color: var(--st-text); }
-  .lz-hint { margin: 0; font-size: 0.74rem; color: var(--st-text-3); }
+  .lz-title { font-size: 0.66rem; font-weight: 600; color: var(--st-text); }
+  .lz-hint { margin: 0; font-size: 0.62rem; color: var(--st-text-3); }
   .lz-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
   .lz-openings label { display: inline-flex; align-items: center; gap: 3px; }
   .lz-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }

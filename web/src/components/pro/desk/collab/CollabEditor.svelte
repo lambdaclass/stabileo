@@ -133,19 +133,19 @@
 </div>
 
 <style>
-  .sf { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem; font-size: 0.74rem; overflow: auto; }
-  .muted { margin: 0; color: var(--st-text-2); font-size: 0.74rem; line-height: 1.35; }
+  .sf { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem; font-size: 0.72rem; overflow: auto; }
+  .muted { margin: 0; color: var(--st-text-2); font-size: 0.68rem; line-height: 1.35; }
   .sf-sec { border: 1px solid var(--st-hair); border-radius: 4px; padding: 0.4rem 0.5rem; display: flex; flex-direction: column; gap: 0.35rem; }
   .sf-sec summary { cursor: pointer; font-weight: 600; }
   .sf-t { width: 100%; border-collapse: collapse; }
   .sf-t td, .sf-t th { padding: 2px 4px; border-top: 1px solid var(--st-hair); text-align: left; }
   .sf-form { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: end; margin: 0.3rem 0; }
-  .sf-form label { display: flex; flex-direction: column; gap: 0.1rem; color: var(--st-text-2); font-size: 0.74rem; }
+  .sf-form label { display: flex; flex-direction: column; gap: 0.1rem; color: var(--st-text-2); font-size: 0.66rem; }
   .sf-form label.wide { flex: 1 1 16rem; }
-  input, select { font-size: 0.74rem; width: 7rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; padding: 0.1rem 0.3rem; }
+  input, select { font-size: 0.72rem; width: 7rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; padding: 0.1rem 0.3rem; }
   .wide input { width: 100%; }
   input[type='file'], input[type='checkbox'] { width: auto; }
   select { width: auto; }
-  button { font-size: 0.74rem; padding: 0.15rem 0.45rem; background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; }
+  button { font-size: 0.7rem; padding: 0.15rem 0.45rem; background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; }
   button.link { background: none; border: none; color: var(--st-value); padding: 0 0.3rem; }
 </style>

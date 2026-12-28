@@ -455,7 +455,7 @@
     padding: 0.5rem 0.6rem;
     border: 1px dashed var(--st-hair-strong);
     border-radius: 4px;
-    font-size: 0.74rem;
+    font-size: 0.7rem;
     color: var(--st-text-2);
   }
 
@@ -470,23 +470,23 @@
 
   /* What this stage is, before what it holds. Copy contrast, so `--st-text-2`. */
   .vs-detailing {
-    margin: 0 0 0.3rem; font-size: 0.74rem; line-height: 1.4; color: var(--st-text-2);
+    margin: 0 0 0.3rem; font-size: 0.7rem; line-height: 1.4; color: var(--st-text-2);
   }
 
   /* The scope, in the same register as the readiness line it qualifies. */
   .doc-scope {
     margin: 0.15rem 0 0;
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     line-height: 1.35;
     color: var(--st-text-2);
   }
   .doc-scope .out { display: block; margin-top: 0.1rem; }
 
-  .doc-state { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; font-size: 0.74rem; color: var(--st-text-2); }
-  .badge { font-size: 0.74rem; font-weight: 600; padding: 0.02rem 0.35rem; border-radius: 3px; background: var(--st-surface-3); color: var(--st-text); }
-  .muted { margin: 0; font-size: 0.74rem; color: var(--st-text-2); }
-  .warn { margin: 0; font-size: 0.74rem; color: var(--st-warn); }
-  .err { margin: 0; font-size: 0.74rem; color: var(--st-danger); }
+  .doc-state { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; font-size: 0.7rem; color: var(--st-text-2); }
+  .badge { font-size: 0.66rem; font-weight: 600; padding: 0.02rem 0.35rem; border-radius: 3px; background: var(--st-surface-3); color: var(--st-text); }
+  .muted { margin: 0; font-size: 0.7rem; color: var(--st-text-2); }
+  .warn { margin: 0; font-size: 0.68rem; color: var(--st-warn); }
+  .err { margin: 0; font-size: 0.68rem; color: var(--st-danger); }
 
   /*
     The exports, as one group on the tokens.
@@ -501,7 +501,7 @@
     border-radius: 4px;
     background: var(--st-surface-3);
     color: var(--st-text);
-    font-size: 0.74rem;
+    font-size: 0.7rem;
     cursor: pointer;
   }
   .doc-actions button:hover, .actions button:hover:not(:disabled) { background: var(--st-hair-strong); }
@@ -518,26 +518,26 @@
   .review { border-top: 1px solid var(--st-hair); padding-top: 0.5rem; }
   .doc-contents {
     display: grid; grid-template-columns: auto auto; gap: 0.05rem 0.5rem;
-    margin: 0.3rem 0 0; font-size: 0.74rem; justify-content: start;
+    margin: 0.3rem 0 0; font-size: 0.7rem; justify-content: start;
   }
   .doc-contents dt { color: var(--st-text-2); }
   .doc-contents dd {
     margin: 0; font-family: var(--st-mono); font-variant-numeric: tabular-nums;
   }
   .doc-regs {
-    margin: 0.2rem 0 0; font-size: 0.74rem; color: var(--st-text-2);
+    margin: 0.2rem 0 0; font-size: 0.66rem; color: var(--st-text-2);
     font-family: var(--st-mono);
   }
-  .disclaimer { margin: 0 0 0.3rem; font-size: 0.74rem; line-height: 1.35; color: var(--st-text-2); }
-  .reviewed { margin: 0 0 0.3rem; font-size: 0.74rem; color: var(--st-ok); }
+  .disclaimer { margin: 0 0 0.3rem; font-size: 0.66rem; line-height: 1.35; color: var(--st-text-2); }
+  .reviewed { margin: 0 0 0.3rem; font-size: 0.68rem; color: var(--st-ok); }
 
-  .notice { padding: 0.35rem 0.5rem; border-radius: 4px; background: var(--st-surface-3); font-size: 0.74rem; }
+  .notice { padding: 0.35rem 0.5rem; border-radius: 4px; background: var(--st-surface-3); font-size: 0.68rem; }
   .notice.warning { background: var(--st-warn-bg); border-radius: var(--st-radius); }
   .notice.error { background: var(--st-danger-bg); color: var(--st-danger); border-radius: var(--st-radius); }
   .ack { display: flex; align-items: baseline; gap: 0.35rem; margin-top: 0.2rem; cursor: pointer; }
 
   /* Label above control, one spacing, nothing touching an edge. */
-  .field { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.74rem; color: var(--st-text-2); }
+  .field { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.68rem; color: var(--st-text-2); }
   .field input, .field textarea {
     padding: 0.2rem 0.35rem;
     border: 1px solid var(--st-hair-strong);
@@ -545,14 +545,14 @@
     background: var(--st-bg);
     color: var(--st-text);
     font: inherit;
-    font-size: 0.74rem;
+    font-size: 0.7rem;
   }
 
   .actions { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.2rem; }
-  .need { margin: 0.15rem 0 0; font-size: 0.74rem; color: var(--st-text-2); }
+  .need { margin: 0.15rem 0 0; font-size: 0.66rem; color: var(--st-text-2); }
 
-  .superseded-docs { font-size: 0.74rem; color: var(--st-text-2); }
+  .superseded-docs { font-size: 0.68rem; color: var(--st-text-2); }
   .superseded-docs ul { margin: 0.2rem 0 0; padding-left: 1rem; }
   .doc-places { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
-  .doc-places button { font-size: 0.74rem; padding: 2px 10px; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; cursor: pointer; }
+  .doc-places button { font-size: 0.72rem; padding: 2px 10px; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; cursor: pointer; }
 </style>

@@ -17,5 +17,5 @@
   .mpc { pointer-events: auto; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box; padding: 0.55rem 0.75rem; border-radius: var(--st-radius); background: var(--st-surface); border: 1px solid var(--st-hair-strong);  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); font-size: 0.8rem; color: var(--st-text); }
   .mpc strong { font-weight: 600; }
   .mpc :global(.mpb) { font-size: 0.74rem; }
-  .mpc-undo { font-size: 0.74rem; color: var(--st-text-3); }
+  .mpc-undo { font-size: 0.7rem; color: var(--st-text-3); }
 </style>

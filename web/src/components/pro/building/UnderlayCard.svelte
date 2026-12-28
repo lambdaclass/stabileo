@@ -38,9 +38,9 @@
 </div>
 
 <style>
-  .ul-h { margin: 0 0 4px; font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); text-transform: uppercase; letter-spacing: 0.04em; }
-  .ul-all { display: flex; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--st-text-2); margin-top: 4px; }
-  .ul-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; margin-top: 6px; }
+  .ul-h { margin: 0 0 4px; font-size: 0.66rem; font-weight: 600; color: var(--st-text-2); text-transform: uppercase; letter-spacing: 0.04em; }
+  .ul-all { display: flex; align-items: center; gap: 4px; font-size: 0.66rem; color: var(--st-text-2); margin-top: 4px; }
+  .ul-table { width: 100%; border-collapse: collapse; font-size: 0.66rem; margin-top: 6px; }
   .ul-table :global(th) { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 1px 3px; }
   .ul-table :global(td) { padding: 1px 3px; }
 </style>

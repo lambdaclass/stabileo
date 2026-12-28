@@ -143,5 +143,5 @@
   .mb-row input, .mb-row :global(input.mb-num) { width: 56px; }
   .mb-joints { display: flex; flex-direction: column; gap: 3px; padding-top: 0.35rem; border-top: 1px solid var(--st-hair); }
   .mb-end { font-weight: 600; width: 12px; }
-  .mb-dof { display: flex; gap: 2px; align-items: center; font-family: var(--st-mono); font-size: 0.74rem; }
+  .mb-dof { display: flex; gap: 2px; align-items: center; font-family: var(--st-mono); font-size: 0.62rem; }
 </style>

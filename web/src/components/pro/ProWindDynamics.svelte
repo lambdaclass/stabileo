@@ -142,16 +142,16 @@
 
 <style>
   .wd { display: flex; flex-direction: column; gap: 5px; padding: 6px 0; border-top: 1px solid var(--st-hair); }
-  .wd-title { font-size: 0.74rem; font-weight: 600; color: var(--st-text); }
-  .wd-src { border: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.74rem; color: var(--st-text-2); }
-  .wd-src legend { font-size: 0.74rem; color: var(--st-text-3); padding: 0; margin-bottom: 2px; }
+  .wd-title { font-size: 0.7rem; font-weight: 600; color: var(--st-text); }
+  .wd-src { border: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.7rem; color: var(--st-text-2); }
+  .wd-src legend { font-size: 0.66rem; color: var(--st-text-3); padding: 0; margin-bottom: 2px; }
   .wd-opt { display: inline-flex; align-items: center; gap: 4px; }
-  .wd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 0.74rem; color: var(--st-text-2); }
+  .wd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 0.7rem; color: var(--st-text-2); }
   .wd-row label { display: inline-flex; align-items: center; gap: 4px; }
   .wd :global(.wd-num) { width: 58px; font-family: var(--st-mono); }
-  .wd-hint { margin: 0; font-size: 0.74rem; color: var(--st-text-3); line-height: 1.35; }
-  .wd-read { margin: 2px 0; padding-left: 16px; font-size: 0.74rem; color: var(--st-text); }
+  .wd-hint { margin: 0; font-size: 0.62rem; color: var(--st-text-3); line-height: 1.35; }
+  .wd-read { margin: 2px 0; padding-left: 16px; font-size: 0.68rem; color: var(--st-text); }
   .wd-read li { margin-bottom: 3px; }
-  .wd-steps { font-size: 0.74rem; font-family: var(--st-mono); color: var(--st-text-2); }
+  .wd-steps { font-size: 0.64rem; font-family: var(--st-mono); color: var(--st-text-2); }
   .wd-steps td { padding: 0 10px 0 0; }
 </style>

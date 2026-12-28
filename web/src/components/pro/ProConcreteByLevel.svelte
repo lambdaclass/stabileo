@@ -39,6 +39,6 @@
 
 <style>
   .cl-h { margin: 0 0 4px; font-size: 0.78rem; font-weight: 500; }
-  .cl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.74rem; margin: 4px 0; }
+  .cl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.7rem; margin: 4px 0; }
   .cl-hint { color: var(--st-text-2); }
 </style>

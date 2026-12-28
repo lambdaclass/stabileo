@@ -187,7 +187,7 @@
   .cr-table td { padding: 1px 2px; }
   .cr .cr-wrap .cr-table select { width: auto; height: 24px; }
   .cr .cr-wrap .cr-table input.cr-f { width: 40px; height: 24px; padding: 0 4px; text-align: right; font-family: var(--st-mono); }
-  .cr-label td { font-family: monospace; font-size: 0.74rem; color: var(--st-text-3); padding-bottom: 4px; border-bottom: 1px solid var(--st-hair); }
+  .cr-label td { font-family: monospace; font-size: 0.62rem; color: var(--st-text-3); padding-bottom: 4px; border-bottom: 1px solid var(--st-hair); }
   .cr-x { background: none; border: none; color: var(--st-text-3); cursor: pointer; }
   .cr-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   .cr-lib { display: flex; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px dashed var(--st-hair); }

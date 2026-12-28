@@ -60,7 +60,7 @@
 
 <style>
   .wsf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 6px; }
-  .wsf-grid :global(label) { display: flex; flex-direction: column; gap: 2px; font-size: 0.74rem; color: var(--st-text-2); min-width: 0; }
-  .wsf-grid :global(input), .wsf-grid :global(select) { font-size: 0.74rem; min-width: 0; }
-  .wsf-info { margin: 4px 0 0; font-size: 0.74rem; color: var(--st-text-3); }
+  .wsf-grid :global(label) { display: flex; flex-direction: column; gap: 2px; font-size: 0.66rem; color: var(--st-text-2); min-width: 0; }
+  .wsf-grid :global(input), .wsf-grid :global(select) { font-size: 0.72rem; min-width: 0; }
+  .wsf-info { margin: 4px 0 0; font-size: 0.64rem; color: var(--st-text-3); }
 </style>

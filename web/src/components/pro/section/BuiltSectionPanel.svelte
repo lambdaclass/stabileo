@@ -181,19 +181,19 @@
   .build { display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
   .cats { display: flex; gap: 4px; }
   .cats button {
-    padding: 4px 10px; font-size: 0.74rem; cursor: pointer;
+    padding: 4px 10px; font-size: 0.72rem; cursor: pointer;
     background: transparent; color: var(--st-text-2);
     border: 1px solid var(--st-hair); border-radius: 4px;
   }
   .cats button.active { background: var(--st-surface-3); color: var(--st-text); }
-  label { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--st-text-2); }
+  label { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--st-text-2); }
   label > span:first-child { min-width: 8rem; }
-  .desc { margin: 0; font-size: 0.74rem; color: var(--st-text-3); line-height: 1.35; }
+  .desc { margin: 0; font-size: 0.68rem; color: var(--st-text-3); line-height: 1.35; }
   .params { display: flex; flex-direction: column; gap: 4px; }
   select, input {
     background: var(--st-bg); color: var(--st-text);
     border: 1px solid var(--st-surface-3); border-radius: 3px;
-    padding: 3px 5px; font-size: 0.74rem;
+    padding: 3px 5px; font-size: 0.72rem;
   }
   input { width: 6rem; text-align: right; }
   .unit { color: var(--st-text-3); }
@@ -203,7 +203,7 @@
   }
   .out {
     display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0;
-    font-size: 0.74rem; font-family: var(--st-mono, monospace);
+    font-size: 0.72rem; font-family: var(--st-mono, monospace);
   }
   dt { color: var(--st-text-2); }
   dd { margin: 0; color: var(--st-text); }

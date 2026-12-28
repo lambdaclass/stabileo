@@ -35,6 +35,6 @@
   .c1 { fill: none; stroke: var(--st-value); stroke-width: 1.5; }
   .c2 { fill: none; stroke: var(--st-warn); stroke-width: 1.5; }
   .d1 { fill: var(--st-value); } .d2 { fill: var(--st-warn); }
-  .lg { font-size: 0.74rem; color: var(--st-text-3); margin: 2px 0 0; }
+  .lg { font-size: 0.64rem; color: var(--st-text-3); margin: 2px 0 0; }
   .c1t { color: var(--st-value); } .c2t { color: var(--st-warn); }
 </style>

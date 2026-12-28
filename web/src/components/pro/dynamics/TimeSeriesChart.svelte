@@ -99,7 +99,7 @@
 
 <style>
   .tsc { display: flex; flex-direction: column; gap: 2px; }
-  .tsc-readout { font-size: 0.74rem; color: var(--st-text-2); font-family: monospace; }
+  .tsc-readout { font-size: 0.66rem; color: var(--st-text-2); font-family: monospace; }
   svg { width: 100%; height: auto; touch-action: none; cursor: ew-resize; }
   .grid { stroke: var(--st-canvas-axis); stroke-width: 1; }
   .tick { font-size: 8px; fill: var(--st-text-3); font-family: monospace; }

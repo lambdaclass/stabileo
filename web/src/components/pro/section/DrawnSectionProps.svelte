@@ -74,13 +74,13 @@
 </div>
 
 <style>
-  .props { font-size: 0.74rem; color: var(--st-text-2); }
+  .props { font-size: 0.7rem; color: var(--st-text-2); }
   table { border-collapse: collapse; width: 100%; }
   th { text-align: left; font-weight: normal; color: var(--st-text-3); padding: 1px 4px 1px 0; white-space: nowrap; }
   td { text-align: right; font-family: var(--st-mono, monospace); color: var(--st-text); padding: 1px 0 1px 4px; }
   td.u { text-align: left; color: var(--st-text-3); font-family: inherit; }
   .parts th, .parts td { text-align: right; padding: 1px 3px; }
   tr.void td { color: var(--st-text-3); }
-  .note { margin: 0 0 4px; font-size: 0.74rem; color: var(--st-text-3); line-height: 1.35; }
+  .note { margin: 0 0 4px; font-size: 0.66rem; color: var(--st-text-3); line-height: 1.35; }
   summary { cursor: pointer; padding: 4px 0; }
 </style>

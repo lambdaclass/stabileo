@@ -27,7 +27,7 @@
   polyline { fill: none; stroke-width: 1.5; }
   .u { stroke: var(--st-value); }
   .phi { stroke: var(--st-text-2); stroke-dasharray: 3 2; }
-  figcaption { font-size: 0.74rem; color: var(--st-text-3); display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  figcaption { font-size: 0.62rem; color: var(--st-text-3); display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
   .k { display: inline-block; width: 12px; height: 0; border-top: 2px solid; margin-left: 6px; }
   .k.u { border-color: var(--st-value); }
   .k.phi { border-color: var(--st-text-2); border-top-style: dashed; }

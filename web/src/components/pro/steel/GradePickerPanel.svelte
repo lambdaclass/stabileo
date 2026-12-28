@@ -358,82 +358,82 @@
     font-size: 1rem; line-height: 1; cursor: pointer; padding: 2px 5px;
   }
   .not-a-check {
-    margin: 0; font-size: 0.74rem; line-height: 1.4; color: var(--st-warn);
+    margin: 0; font-size: 0.63rem; line-height: 1.4; color: var(--st-warn);
     background: var(--st-warn-bg); padding: 4px 8px;
     border-radius: var(--st-radius);
   }
   .search {
-    font-size: 0.74rem; padding: 5px 7px;
+    font-size: 0.72rem; padding: 5px 7px;
     background: var(--st-surface); color: var(--st-text);
     border: 1px solid var(--st-hair); border-radius: 4px;
   }
   .filters { display: flex; flex-direction: column; gap: 4px; }
   .chips { display: flex; flex-wrap: wrap; gap: 3px; }
   .chip {
-    font-size: 0.74rem; padding: 2px 6px; border-radius: 3px; cursor: pointer;
+    font-size: 0.62rem; padding: 2px 6px; border-radius: 3px; cursor: pointer;
     background: var(--st-surface); color: var(--st-text-2); border: 1px solid var(--st-hair);
   }
   .chip.on { background: var(--st-accent); color: var(--st-surface); border-color: var(--st-accent); }
   .chip.clear { color: var(--st-text-3); }
-  .code { display: flex; align-items: center; gap: 5px; font-size: 0.74rem; color: var(--st-text-2); }
+  .code { display: flex; align-items: center; gap: 5px; font-size: 0.64rem; color: var(--st-text-2); }
   .code select {
-    flex: 1; min-width: 0; font-size: 0.74rem; padding: 2px 4px;
+    flex: 1; min-width: 0; font-size: 0.66rem; padding: 2px 4px;
     background: var(--st-bg); color: var(--st-text);
     border: 1px solid var(--st-surface-3); border-radius: 3px;
   }
-  .hint { margin: 0; font-size: 0.74rem; color: var(--st-text-3); line-height: 1.35; }
-  .count { margin: 0; font-size: 0.74rem; color: var(--st-text-3); }
+  .hint { margin: 0; font-size: 0.62rem; color: var(--st-text-3); line-height: 1.35; }
+  .count { margin: 0; font-size: 0.62rem; color: var(--st-text-3); }
   /* Bounded so the card below stays reachable without scrolling the whole panel at 720 px. */
   .list { max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; }
   .grp {
     position: sticky; top: 0; margin: 4px 0 2px; padding: 2px 0;
     background: var(--st-surface-2, var(--st-surface));
-    font-size: 0.74rem; font-weight: 600; color: var(--st-text-2);
+    font-size: 0.62rem; font-weight: 600; color: var(--st-text-2);
   }
   .row {
     display: grid; grid-template-columns: 6.5rem 1fr auto; align-items: baseline; gap: 6px;
     width: 100%; text-align: left; cursor: pointer;
     background: none; border: none; border-radius: 3px; padding: 3px 5px;
-    color: var(--st-text); font-size: 0.74rem;
+    color: var(--st-text); font-size: 0.67rem;
   }
   .row.cur { background: var(--st-hair); }
   .row.sel .nm { color: var(--st-accent); font-weight: 600; }
   .nm { font-family: var(--st-mono, monospace); }
-  .std { font-size: 0.74rem; color: var(--st-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .num { font-family: var(--st-mono, monospace); font-size: 0.74rem; color: var(--st-text-2); }
+  .std { font-size: 0.62rem; color: var(--st-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .num { font-family: var(--st-mono, monospace); font-size: 0.62rem; color: var(--st-text-2); }
   .banded { color: var(--st-warn); }
-  .empty { margin: 8px 4px; font-size: 0.74rem; color: var(--st-text-3); line-height: 1.45; }
+  .empty { margin: 8px 4px; font-size: 0.66rem; color: var(--st-text-3); line-height: 1.45; }
 
   .card {
     display: flex; flex-direction: column; gap: 5px;
     border-top: 1px solid var(--st-hair); padding-top: 6px;
   }
   .card-head { margin: 0; display: flex; flex-direction: column; gap: 1px; }
-  .card-name { font-family: var(--st-mono, monospace); font-size: 0.74rem; color: var(--st-text); }
-  .card-meta { font-size: 0.74rem; color: var(--st-text-3); }
-  .warn { margin: 0; font-size: 0.74rem; color: var(--st-warn); line-height: 1.4; }
+  .card-name { font-family: var(--st-mono, monospace); font-size: 0.72rem; color: var(--st-text); }
+  .card-meta { font-size: 0.62rem; color: var(--st-text-3); }
+  .warn { margin: 0; font-size: 0.62rem; color: var(--st-warn); line-height: 1.4; }
   .props { margin: 0; display: flex; flex-direction: column; gap: 2px; }
   .prop { display: flex; flex-direction: column; }
   .prop dt, .prop dd { margin: 0; }
-  .prop { font-size: 0.74rem; }
+  .prop { font-size: 0.64rem; }
   .prop dt { color: var(--st-text-2); }
   .prop dd { display: flex; align-items: baseline; gap: 6px; }
   .val { font-family: var(--st-mono, monospace); color: var(--st-text); }
   .basis {
-    font-size: 0.74rem; padding: 0 3px; border-radius: 2px;
+    font-size: 0.62rem; padding: 0 3px; border-radius: 2px;
     border: 1px solid var(--st-hair); color: var(--st-text-3);
   }
   /* Derived and typical are the two the reader has to notice; published values are the default
      and are not tinted, so nothing reads as an alarm about an ordinary number. */
   .basis-derived, .basis-typicalValue { color: var(--st-warn); border-color: var(--st-warn); }
-  .note { margin: 1px 0 0; font-size: 0.74rem; color: var(--st-text-3); line-height: 1.35; }
+  .note { margin: 1px 0 0; font-size: 0.62rem; color: var(--st-text-3); line-height: 1.35; }
   .bands { display: flex; flex-direction: column; gap: 1px; }
-  .bands-title { margin: 0; font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); }
-  .band { margin: 0; font-family: var(--st-mono, monospace); font-size: 0.74rem; color: var(--st-text); }
-  .bands-by { margin: 1px 0 0; font-size: 0.74rem; color: var(--st-text-3); line-height: 1.35; }
-  .pairing { margin: 0; font-size: 0.74rem; line-height: 1.4; color: var(--st-text-2); }
+  .bands-title { margin: 0; font-size: 0.62rem; font-weight: 600; color: var(--st-text-2); }
+  .band { margin: 0; font-family: var(--st-mono, monospace); font-size: 0.62rem; color: var(--st-text); }
+  .bands-by { margin: 1px 0 0; font-size: 0.62rem; color: var(--st-text-3); line-height: 1.35; }
+  .pairing { margin: 0; font-size: 0.62rem; line-height: 1.4; color: var(--st-text-2); }
   .pairing-unusual { color: var(--st-warn); }
-  .src-note { margin: 0; font-size: 0.74rem; color: var(--st-text-3); line-height: 1.4; }
+  .src-note { margin: 0; font-size: 0.62rem; color: var(--st-text-3); line-height: 1.4; }
 
   /* One focus ring for every control in the panel, as the metallic surface already does. */
   button:focus-visible,

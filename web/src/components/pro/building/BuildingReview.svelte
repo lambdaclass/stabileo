@@ -68,8 +68,8 @@
 </section>
 
 <style>
-  .br-ok { margin: 0; font-size: 0.74rem; color: var(--st-ok); }
-  .br-h { margin: 6px 0 2px; font-size: 0.74rem; color: var(--st-text-2); }
+  .br-ok { margin: 0; font-size: 0.72rem; color: var(--st-ok); }
+  .br-h { margin: 6px 0 2px; font-size: 0.7rem; color: var(--st-text-2); }
   .br-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
   .br-item { width: 100%; text-align: left; border: none; background: var(--st-warn-bg); color: var(--st-text);
     font-size: 0.74rem; padding: 3px 6px; cursor: pointer;
@@ -79,5 +79,5 @@
   .br-item.info { background: var(--st-surface-2); color: var(--st-text-2); }
   .br-item:hover { background: var(--st-surface-3); }
   .br-row { display: flex; gap: 4px; align-items: stretch; }
-  .br-fix { flex: none; font-size: 0.74rem; white-space: nowrap; }
+  .br-fix { flex: none; font-size: 0.64rem; white-space: nowrap; }
 </style>

@@ -134,12 +134,12 @@
 </div>
 
 <style>
-  .sco { display: flex; flex-direction: column; gap: 4px; margin: 4px 0; font-size: 0.74rem; color: var(--st-text-2); }
+  .sco { display: flex; flex-direction: column; gap: 4px; margin: 4px 0; font-size: 0.64rem; color: var(--st-text-2); }
   .sco-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .sco-row label { display: inline-flex; gap: 4px; align-items: center; }
   .sco-row input[type='number'] { width: 64px; }
   .sco-row input:not([type]) { width: 96px; }
-  .sco-unit, .sco-hint { font-size: 0.74rem; color: var(--st-text-3); margin: 0; }
+  .sco-unit, .sco-hint { font-size: 0.62rem; color: var(--st-text-3); margin: 0; }
   .sco-line summary { cursor: pointer; color: var(--st-text); }
-  .sco :global(.pk-btn) { min-height: 22px; padding: 0.1rem 0.5rem; font-size: 0.74rem; }
+  .sco :global(.pk-btn) { min-height: 22px; padding: 0.1rem 0.5rem; font-size: 0.62rem; }
 </style>

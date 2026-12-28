@@ -92,13 +92,13 @@
   .editor { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
   .region { background: var(--st-surface-2); border: 1px solid var(--st-surface-3); border-radius: 4px; padding: 5px 7px; }
   .region-head { display: flex; gap: 5px; margin-bottom: 3px; }
-  .region-title { font-size: 0.74rem; font-weight: 600; color: var(--st-info); }
+  .region-title { font-size: 0.7rem; font-weight: 600; color: var(--st-info); }
   .line { display: flex; align-items: center; gap: 4px; margin: 2px 0; flex-wrap: wrap; }
-  .num { width: 46px; padding: 1px 4px; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 3px; color: var(--st-text); font-size: 0.74rem; }
+  .num { width: 46px; padding: 1px 4px; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 3px; color: var(--st-text); font-size: 0.7rem; }
   .line :global(input.num-sp) { width: 56px; }
-  .sel { padding: 1px 3px; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 3px; color: var(--st-text); font-size: 0.74rem; }
-  .sub { font-size: 0.74rem; color: var(--st-text-2); }
-  .total { font-family: monospace; font-size: 0.74rem; color: var(--st-text-2); }
+  .sel { padding: 1px 3px; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 3px; color: var(--st-text); font-size: 0.7rem; }
+  .sub { font-size: 0.64rem; color: var(--st-text-2); }
+  .total { font-family: monospace; font-size: 0.66rem; color: var(--st-text-2); }
   .total.bad { color: var(--st-danger); font-weight: 700; }
   .conc { fill: var(--st-surface-3); stroke: var(--st-value); stroke-width: 1; }
   .bar { fill: var(--st-ok); }

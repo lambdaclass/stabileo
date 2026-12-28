@@ -115,7 +115,7 @@
 
 <style>
   .bl-lv { margin: 2px 0; }
-  .bl-lv > summary { display: flex; align-items: center; gap: 6px; padding: 2px 0; font-size: 0.74rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--st-text-2); cursor: pointer; }
+  .bl-lv > summary { display: flex; align-items: center; gap: 6px; padding: 2px 0; font-size: 0.64rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--st-text-2); cursor: pointer; }
   .bl-lv > summary span { font-weight: 400; color: var(--st-text-3); }
   .bl-lv > :global(.ei) { margin-left: 6px; }
   .bl-chk { display: inline-flex; align-items: center; gap: 4px; }

@@ -67,7 +67,7 @@
     padding: 0.3rem 0.5rem;
     border-radius: 4px;
     background: var(--st-warn-bg);
-    font-size: 0.74rem;
+    font-size: 0.7rem;
     line-height: 1.4;
     color: var(--st-text);
   }

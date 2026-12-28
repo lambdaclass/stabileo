@@ -174,25 +174,25 @@
   .editor { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
   .region { background: var(--st-surface-2); border: 1px solid var(--st-surface-3); border-radius: 4px; padding: 5px 7px; }
   .region-head { display: flex; align-items: center; gap: 5px; margin-bottom: 3px; flex-wrap: wrap; }
-  .region-title { font-size: 0.74rem; font-weight: 600; color: var(--st-info); }
-  .total { font-size: 0.74rem; color: var(--st-text-2); font-family: monospace; margin-left: auto; }
+  .region-title { font-size: 0.7rem; font-weight: 600; color: var(--st-info); }
+  .total { font-size: 0.66rem; color: var(--st-text-2); font-family: monospace; margin-left: auto; }
   .line { display: flex; align-items: center; gap: 4px; margin: 2px 0; }
-  .line.empty { color: var(--st-text-2); font-size: 0.74rem; font-style: italic; }
-  .idx { font-family: monospace; font-size: 0.74rem; color: var(--st-text-2); width: 16px; }
+  .line.empty { color: var(--st-text-2); font-size: 0.66rem; font-style: italic; }
+  .idx { font-family: monospace; font-size: 0.64rem; color: var(--st-text-2); width: 16px; }
   .num, .line :global(input.num) { width: 44px; padding: 1px 4px; background: var(--st-surface); border: 1px solid var(--st-hair-strong);
-    border-radius: 3px; color: var(--st-text); font-size: 0.74rem; }
+    border-radius: 3px; color: var(--st-text); font-size: 0.7rem; }
   .num-sm { width: 34px; } .num-sp, .line :global(input.num-sp) { width: 54px; }
   .sel { padding: 1px 3px; background: var(--st-surface); border: 1px solid var(--st-hair-strong);
-    border-radius: 3px; color: var(--st-text); font-size: 0.74rem; }
+    border-radius: 3px; color: var(--st-text); font-size: 0.7rem; }
   .sel-sm { width: 46px; }
-  .area { font-family: monospace; font-size: 0.74rem; color: var(--st-text-2); }
-  .sub { font-size: 0.74rem; color: var(--st-text-2); }
+  .area { font-family: monospace; font-size: 0.64rem; color: var(--st-text-2); }
+  .sub { font-size: 0.64rem; color: var(--st-text-2); }
   /* `.warn` by class name, an error by content — it reads "does not fit". `--st-danger`
      matches what it says rather than what it is called. The name is left alone: renaming it
      touches the markup and the tests, and the colour was the defect. */
-  .warn { font-size: 0.74rem; color: var(--st-danger); font-weight: 700; }
+  .warn { font-size: 0.64rem; color: var(--st-danger); font-weight: 700; }
   .mini { padding: 0 5px; background: var(--st-surface-3); border: 1px solid var(--st-info);
-    border-radius: 3px; color: var(--st-text-2); font-size: 0.74rem; cursor: pointer; }
+    border-radius: 3px; color: var(--st-text-2); font-size: 0.64rem; cursor: pointer; }
   .mini:hover { background: var(--st-hair-strong); }
   .mini:focus-visible { outline: 2px solid var(--st-value); outline-offset: 1px; }
   .mini-rm { color: var(--st-text-2); border-color: var(--st-accent); }

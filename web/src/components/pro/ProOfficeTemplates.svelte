@@ -110,6 +110,6 @@
   .ot-item + .ot-item { border-top: 1px solid var(--st-hair); }
   .ot-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .ot-name { font-size: 0.8rem; font-weight: 600; color: var(--st-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ot-meta { font-size: 0.74rem; color: var(--st-text-3); }
-  .ot-hint { margin: 0; font-size: 0.74rem; color: var(--st-text-2); }
+  .ot-meta { font-size: 0.68rem; color: var(--st-text-3); }
+  .ot-hint { margin: 0; font-size: 0.72rem; color: var(--st-text-2); }
 </style>

@@ -123,10 +123,10 @@
   .fam-state[data-state='provisional'] { background: var(--st-provisional-bg); }
   .fam-state[data-state='designed'] { background: color-mix(in srgb, var(--st-ok) 10%, transparent); }
   .fam-state-head { margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
-  .fam-state-why { font-size: 0.74rem; line-height: 1.45; color: var(--st-text-2); }
+  .fam-state-why { font-size: 0.68rem; line-height: 1.45; color: var(--st-text-2); }
   /* Glifo + palabra: el estado se lee con el color quitado. */
   .st-badge {
-    font-size: 0.74rem; font-weight: 600; white-space: nowrap;
+    font-size: 0.66rem; font-weight: 600; white-space: nowrap;
     padding: 1px 6px; border-radius: 3px;
     background: var(--st-surface-3); color: var(--st-text);
   }
@@ -139,17 +139,17 @@
   */
   .st-badge[data-state='provisional'] { color: var(--st-provisional-text); }
   .st-badge[data-state='designed'] { color: var(--st-ok); }
-  .fam-scope { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 0; font-size: 0.74rem; }
+  .fam-scope { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 0; font-size: 0.66rem; }
   .fam-scope dt { color: var(--st-text-2); font-weight: 600; white-space: nowrap; }
   .fam-scope dd { margin: 0; color: var(--st-text-2); line-height: 1.4; }
-  .fam-error { margin: 6px 0 0; font-size: 0.74rem; color: var(--st-danger); line-height: 1.4; }
+  .fam-error { margin: 6px 0 0; font-size: 0.66rem; color: var(--st-danger); line-height: 1.4; }
   /* Un guion, no un cero: la ausencia de dato no es una cantidad. */
   .off-family {
     margin: 8px 0; padding: 7px 9px; border-radius: 4px;
     border: 1px solid var(--st-hair); background: var(--st-surface);
   }
-  .off-head { margin: 0 0 4px; font-size: 0.74rem; font-weight: 600; color: var(--st-text); }
+  .off-head { margin: 0 0 4px; font-size: 0.68rem; font-weight: 600; color: var(--st-text); }
   .off-n { font-weight: 400; color: var(--st-text-2); margin-left: 6px; }
-  .off-why { margin: 0; font-size: 0.74rem; line-height: 1.45; color: var(--st-text-2); }
-  .scope-vs-all { margin: 8px 0; font-size: 0.74rem; line-height: 1.45; color: var(--st-text-2); }
+  .off-why { margin: 0; font-size: 0.64rem; line-height: 1.45; color: var(--st-text-2); }
+  .scope-vs-all { margin: 8px 0; font-size: 0.66rem; line-height: 1.45; color: var(--st-text-2); }
 </style>

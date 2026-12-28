@@ -38,7 +38,7 @@
 {/if}
 
 <style>
-  .pl { margin: 0 8px 10px; font-size: 0.74rem; color: var(--st-text-2); }
+  .pl { margin: 0 8px 10px; font-size: 0.73rem; color: var(--st-text-2); }
   .pl-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 4px 0; font-weight: 600; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 180px; overflow: auto; }
   .pl-row { width: 100%; display: flex; gap: 6px; align-items: center; padding: 3px 6px; background: none; border: 1px solid transparent; border-radius: var(--st-radius); color: inherit; font: inherit; cursor: pointer; text-align: left; }
@@ -48,7 +48,7 @@
   .pl-dim { color: var(--st-text-3); }
   .pl-mesh { font-weight: 400; display: inline-flex; gap: 4px; align-items: center; margin-left: auto; }
   .pl-btn { padding: 2px 8px; background: var(--st-surface-3); color: var(--st-text-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; cursor: pointer; font-weight: 400; }
-  .chip { padding: 0 6px; border-radius: 9px; font-size: 0.74rem; border: 1px solid var(--st-hair-strong); }
+  .chip { padding: 0 6px; border-radius: 9px; font-size: 0.66rem; border: 1px solid var(--st-hair-strong); }
   .chip-current { color: var(--st-ok, #5cb85c); border-color: currentColor; }
   .chip-stale { color: var(--st-warn, #d9a441); border-color: currentColor; }
   .chip-unmeshed { color: var(--st-text-3); }

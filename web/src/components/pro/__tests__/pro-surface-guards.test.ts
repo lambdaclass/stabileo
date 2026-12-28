@@ -12,8 +12,8 @@ describe('the surfaces of PRO', () => {
   });
 
   it('raises only what is under the floor, and once', () => {
-    const was = '.a { font-size: 0.6rem; } .b { font-size: .9rem; } .c { font: 600 0.7rem/1.2 var(--st-sans); } .d { font-size: 9px; }';
-    const now = '.a { font-size: 0.74rem; } .b { font-size: .9rem; } .c { font: 600 0.74rem/1.2 var(--st-sans); } .d { font-size: 9px; }';
+    const was = '.a { font-size: 0.56rem; } .b { font-size: .9rem; } .c { font: 600 0.6rem/1.2 var(--st-sans); } .d { font-size: 9px; }';
+    const now = '.a { font-size: 0.62rem; } .b { font-size: .9rem; } .c { font: 600 0.62rem/1.2 var(--st-sans); } .d { font-size: 9px; }';
     expect(raise(was)).toBe(now);
     expect(raise(now)).toBe(now);
   });

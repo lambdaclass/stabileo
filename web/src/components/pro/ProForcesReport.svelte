@@ -319,7 +319,7 @@
 
 <style>
   .fr { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.4rem 0.2rem; }
-  .fr-lead { margin: 0; font-size: 0.74rem; line-height: 1.35; color: var(--st-text-2); }
+  .fr-lead { margin: 0; font-size: 0.7rem; line-height: 1.35; color: var(--st-text-2); }
 
   .fr-group {
     border: 1px solid var(--st-hair);
@@ -331,7 +331,7 @@
     gap: 0.1rem;
   }
   .fr-group legend {
-    font-size: 0.74rem;
+    font-size: 0.66rem;
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -343,7 +343,7 @@
     display: flex;
     align-items: baseline;
     gap: 0.35rem;
-    font-size: 0.74rem;
+    font-size: 0.7rem;
     color: var(--st-text);
     cursor: pointer;
   }
@@ -359,7 +359,7 @@
     color: var(--st-text-2);
   }
 
-  .fr-note { margin: 0.2rem 0 0; font-size: 0.74rem; line-height: 1.35; color: var(--st-text-2); }
+  .fr-note { margin: 0.2rem 0 0; font-size: 0.66rem; line-height: 1.35; color: var(--st-text-2); }
 
   .fr-actions { display: flex; gap: 0.3rem; }
   .fr-actions button {
@@ -368,23 +368,23 @@
     border-radius: 4px;
     background: var(--st-surface-3);
     color: var(--st-text);
-    font-size: 0.74rem;
+    font-size: 0.7rem;
     cursor: pointer;
   }
   .fr-actions button:hover:not(:disabled) { background: var(--st-hair-strong); }
   .fr-actions button:disabled { opacity: 0.6; cursor: not-allowed; }
   .fr-actions button:focus-visible { outline: 2px solid var(--st-value); outline-offset: 1px; }
 
-  .fr-need { margin: 0; font-size: 0.74rem; line-height: 1.35; color: var(--st-text-2); }
-  .fr-done { margin: 0; font-size: 0.74rem; color: var(--st-ok); }
-  .fr-err { margin: 0; font-size: 0.74rem; color: var(--st-danger); }
+  .fr-need { margin: 0; font-size: 0.66rem; line-height: 1.35; color: var(--st-text-2); }
+  .fr-done { margin: 0; font-size: 0.68rem; color: var(--st-ok); }
+  .fr-err { margin: 0; font-size: 0.68rem; color: var(--st-danger); }
 
   .fr-isnot {
     
     background: var(--st-warn-bg);
     border-radius: 4px;
     padding: 0.35rem 0.5rem;
-    font-size: 0.74rem;
+    font-size: 0.66rem;
     line-height: 1.35;
     color: var(--st-text-2);
   }

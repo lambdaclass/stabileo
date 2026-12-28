@@ -248,10 +248,24 @@
   let navEl: HTMLElement | undefined = $state();
   let leftLevel = $state(0);
   let measured = $state<Record<string, number>>({});
+  let relief = $state<Record<string, string>>({});
   const GROUP_STEPS = 6;
+  /** The last step that still writes the commands' names. */
+  const NAMED_STEPS = 2;
+  /** A name of three lines is taller than the row: it gets a wider cell, or the caption's height, or both, or the next step's smaller name; failing all, its icon alone. */
+  function relieve(copy: HTMLElement, from: number, room: number): { level: number; relief: string } {
+    const fits = (level: number, relief: string) => {
+      copy.dataset.fit = String(level); copy.dataset.relief = relief;
+      return copy.scrollHeight <= copy.clientHeight + 1 && copy.offsetWidth <= room;
+    };
+    for (let level = from; level <= Math.max(from, NAMED_STEPS); level++) {
+      for (const relief of ['', 'wide', 'bare', 'wide bare']) if (fits(level, relief)) return { level, relief };
+    }
+    return { level: Math.max(from, NAMED_STEPS + 1), relief: 'bare' };
+  }
   function fit(): void {
     const nav = navEl;
-    if (!nav || !ribbonOpen) { leftLevel = 0; measured = {}; return; }
+    if (!nav || !ribbonOpen) { leftLevel = 0; measured = {}; relief = {}; return; }
     const fixed = ['.pr-persist', '.pr-stages', '.pr-side'].map((q) => nav.querySelector<HTMLElement>(q));
     const copies = [...nav.querySelectorAll<HTMLElement>('.pr-measure > .pr-copy')];
     let left = 0, levels: Record<string, number> = {};
@@ -264,6 +278,7 @@
       let pending = copies;
       for (let level = 0; level <= GROUP_STEPS && pending.length; level++) {
         for (const copy of pending) copy.dataset.fit = String(level);
+        for (const copy of pending) delete copy.dataset.relief;
         const widths = pending.map((copy) => copy.offsetWidth);
         pending = pending.filter((copy, i) => { if (widths[i]! <= room) { levels[copy.dataset.stage!] = level; return false; } return true; });
       }
@@ -272,9 +287,13 @@
     }
     leftLevel = Math.min(left, 1);
     nav.dataset.left = String(leftLevel);
-    measured = levels;
+    const taken = fixed.reduce((sum, el) => sum + (el ? el.offsetWidth + parseFloat(getComputedStyle(el).marginLeft) : 0), 0);
+    const settled = copies.map((copy) => [copy.dataset.stage!, relieve(copy, levels[copy.dataset.stage!]!, nav.clientWidth - taken)] as const);
+    measured = Object.fromEntries(settled.map(([stage, s]) => [stage, s.level]));
+    relief = Object.fromEntries(settled.map(([stage, s]) => [stage, s.relief]));
   }
   const groupLevel = $derived(measured[activeStage] ?? 0);
+  const groupRelief = $derived(relief[activeStage] || undefined);
   const hasPlates = $derived(moreOpen === 'solve-settings' && plateMeshSummary().total > 0);
   $effect(() => {
     const nav = navEl;
@@ -550,8 +569,8 @@
     (`DeskProcessBar.svelte`), and the rail holds every place.
   -->
   {#if ribbonOpen && !(stage.id === 'design' && deskUi.open)}
-  <div class="pr-groups" data-fit={groupLevel}>{@render stageRow(stage, true)}</div>
-  {#if stage.id === 'model'}<div class="pr-tail" data-fit={groupLevel}>{@render solveGo(true)}</div>{/if}
+  <div class="pr-groups" data-fit={groupLevel} data-relief={groupRelief}>{@render stageRow(stage, true)}</div>
+  {#if stage.id === 'model'}<div class="pr-tail" data-fit={groupLevel} data-relief={groupRelief}>{@render solveGo(true)}</div>{/if}
   {:else}
   <span class="pr-fill"></span>
   {/if}
@@ -606,14 +625,14 @@
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     height: 26px; min-width: 26px; padding: 0 6px;
     border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius);
-    background: var(--st-surface); color: var(--st-text-3); font-size: 0.74rem; cursor: pointer; white-space: nowrap;
+    background: var(--st-surface); color: var(--st-text-3); font-size: 0.7rem; cursor: pointer; white-space: nowrap;
   }
   .pr-search:hover { color: var(--st-text-2); border-color: var(--st-accent); }
   .pr-search-label { display: none; }
   .folded .pr-search-label { display: inline; }
   .pr-badge {
     font-family: var(--st-mono);
-    font-size: 0.74rem;
+    font-size: 0.62rem;
     line-height: 1;
     padding: 0.12rem 0.25rem;
     border-radius: 2px;
@@ -635,7 +654,7 @@
     justify-content: center;
     gap: 2px;
     align-self: center;
-    width: 116px;
+    width: 120px;
     height: calc(var(--pr-body-h) - 12px);
     margin: 0 0 0 6px;
   }
@@ -646,16 +665,16 @@
     max-height: 26px;
     display: flex;
     align-items: center;
-    gap: 7px;
-    padding: 0 8px;
+    gap: 5px;
+    padding: 0 4px 0 7px;
     background: transparent;
     border: none;
     border-radius: var(--st-radius) 0 0 var(--st-radius);
     color: var(--st-text-3);
     font-family: var(--st-mono);
-    font-size: 0.74rem;
+    font-size: 0.68rem;
     font-weight: 600;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     cursor: pointer;
     white-space: nowrap;
@@ -678,7 +697,7 @@
     border-right: 1px solid var(--st-hair);
   }
   .pr-persist .pr-cmd { min-width: 52px; padding: 0.3rem; }
-  .pr-persist .pr-cmd-label { font-size: 0.74rem; line-height: 1.15; }
+  .pr-persist .pr-cmd-label { font-size: 0.63rem; line-height: 1.15; }
   @media (max-width: 1500px) {
     .pr-group.pr-persist { padding-left: 0.95rem; padding-right: 0.45rem; }
     .pr-persist .pr-cmd { min-width: 46px; }
@@ -721,6 +740,7 @@
     line-height: 1.08;
     text-align: center;
   }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='2'] .pr-cmd:not(.pr-menu-item) .pr-cmd-label { font-size: 0.62rem; }
   :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='5'], [data-fit='6']) .pr-cmd-label { display: none; }
   .pr-menus-each { display: contents; }
   .pr-menus-one { display: none; }
@@ -742,14 +762,14 @@
   .pr-sub {
     display: inline-flex; align-items: center; justify-content: center; gap: 3px;
     padding: 0 6px; line-height: 1.35; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius);
-    background: none; color: var(--st-text-3); font-family: var(--st-sans); font-size: 0.74rem; white-space: nowrap; cursor: pointer;
+    background: none; color: var(--st-text-3); font-family: var(--st-sans); font-size: 0.62rem; white-space: nowrap; cursor: pointer;
   }
   .pr-sub:hover, .pr-sub.active { color: var(--st-text); border-color: var(--st-accent); }
   .pr-settings { min-width: 15rem; padding: 8px 10px; gap: 6px; }
-  .pr-settings-title { margin: 0; font-family: var(--st-mono); font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
+  .pr-settings-title { margin: 0; font-family: var(--st-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
   .pr-settings-mesh :global(.amc) { max-width: none; padding: 0; gap: 6px; font-size: 0.74rem; }
   .pr-settings-mesh :global(.amc-btn) { padding: 2px 8px; }
-  .pr-settings-empty { margin: 0; font-size: 0.74rem; color: var(--st-text-3); }
+  .pr-settings-empty { margin: 0; font-size: 0.72rem; color: var(--st-text-3); }
 
   /* Solve, at the end of Model's row whatever the width. */
   .pr-tail { flex: none; display: flex; align-items: stretch; height: var(--pr-body-h); padding: 0.2rem 0 0; }
@@ -823,7 +843,7 @@
     border-radius: var(--st-radius);
     color: var(--st-text-2);
     font-family: var(--st-sans);
-    font-size: 0.74rem;
+    font-size: 0.68rem;
     padding: 0.18rem 0.35rem;
     cursor: pointer;
     transition: background 0.12s, color 0.12s, border-color 0.12s;
@@ -857,14 +877,27 @@
   .pr-cmd.active .pr-menu-sym { color: inherit; }
   .pr-menu-text { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; }
   .pr-menu-text .pr-cmd-label { font-weight: 600; color: var(--st-text); }
-  .pr-menu-desc { max-width: 19rem; font-size: 0.74rem; line-height: 1.3; color: var(--st-text-3); white-space: normal; }
+  .pr-menu-desc { max-width: 19rem; font-size: 0.66rem; line-height: 1.3; color: var(--st-text-3); white-space: normal; }
   .pr-cmd-label { white-space: nowrap; }
-  .pr-cmd-testing { padding: 0 4px; border: 1px solid var(--st-warn); border-radius: 3px; background: color-mix(in srgb, var(--st-warn) 14%, transparent); color: var(--st-text); font-size: 0.74rem; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+  .pr-cmd-testing { padding: 0 4px; border: 1px solid var(--st-warn); border-radius: 3px; background: color-mix(in srgb, var(--st-warn) 14%, transparent); color: var(--st-text); font-size: 0.62rem; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-relief~='wide'] .pr-cmd:not(.pr-menu-item) .pr-cmd-label { max-width: 4.5rem; }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-relief~='bare'] .pr-group-label { display: none; }
+  /* The badge beside the icon, as much room on the other side, so the icon stays centred and the next command is clear of it. */
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='0'] .pr-cmd:not(.pr-menu-item):has(.pr-cmd-testing) { display: grid; grid-template-columns: 1fr auto 1fr; justify-items: center; align-content: start; column-gap: 4px; }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='0'] .pr-cmd:not(.pr-menu-item):has(.pr-cmd-testing) .pr-icon { grid-area: 1 / 2; }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='0'] .pr-cmd:not(.pr-menu-item):has(.pr-cmd-testing) .pr-cmd-testing { grid-area: 1 / 3; align-self: center; justify-self: start; }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='0'] .pr-cmd:not(.pr-menu-item):has(.pr-cmd-testing) .pr-cmd-label { grid-area: 2 / 1 / 3 / 4; }
+  :is(.pr-groups, .pr-tail, .pr-copy) .pr-cmd:not(.pr-menu-item) { position: relative; }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='0'] .pr-cmd:has(.pr-cmd-testing) .pr-cmd-label { max-width: none; white-space: nowrap; }
+  :is(.pr-groups, .pr-tail, .pr-copy):not([data-fit='0']) .pr-cmd:not(.pr-menu-item) .pr-cmd-testing {
+    position: absolute; top: 3px; left: calc(50% + 9px); width: 7px; height: 7px; padding: 0; overflow: hidden; border-radius: 50%; background: var(--st-warn); color: transparent; font-size: 0; line-height: 0;
+  }
 
   /* A symbol is a symbol: mono, so N and My read as notation, not as words. */
   .pr-cmd-label.symbol {
     font-family: var(--st-mono);
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     letter-spacing: 0.02em;
   }
 
@@ -873,7 +906,7 @@
     margin: 0.15rem 0 0;
     text-align: center;
     font-family: var(--st-mono);
-    font-size: 0.74rem;
+    font-size: 0.62rem;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--st-text-3);
@@ -898,7 +931,7 @@
     .pr-persist .pr-cmd-label { display: none; }
     .pr-persist .pr-cmd { min-width: 34px; }
     .pr-stages { width: 104px; }
-    .pr-stages:has(> :nth-child(3)) .pr-stage { font-size: 0.74rem; gap: 5px; }
+    .pr-stages:has(> :nth-child(3)) .pr-stage { font-size: 0.62rem; gap: 5px; }
   }
 
 </style>

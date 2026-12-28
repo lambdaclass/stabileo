@@ -66,7 +66,7 @@
   .sup { border: 1px solid var(--st-hair-strong); border-radius: 6px; padding: 6px 10px; display: flex; flex-direction: column; gap: 6px; font-size: 0.74rem; }
   .sup-h { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
   .grow { flex: 1; }
-  .dim { color: var(--st-text-3); font-size: 0.74rem; }
+  .dim { color: var(--st-text-3); font-size: 0.72rem; }
   .sum { color: var(--st-text); font-variant-numeric: tabular-nums; }
   .btn { font: inherit; font-size: 0.74rem; border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 3px 10px; cursor: pointer; white-space: nowrap; }
   .btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
@@ -75,7 +75,7 @@
   .sup-more summary { cursor: pointer; color: var(--st-text-2); }
   .sup-t { border-collapse: collapse; width: 100%; max-width: 760px; margin-top: 4px; }
   .sup-t th, .sup-t td { text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--st-hair); vertical-align: top; }
-  .sup-t th { font-weight: 600; color: var(--st-text-3); font-size: 0.74rem; }
+  .sup-t th { font-weight: 600; color: var(--st-text-3); font-size: 0.68rem; }
   .sup-t .n { text-align: right; font-variant-numeric: tabular-nums; }
   .pf { font-weight: 600; }
   .bad, .warn { color: var(--st-amber-text); margin: 0; }

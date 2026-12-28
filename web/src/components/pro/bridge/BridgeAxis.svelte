@@ -83,9 +83,9 @@
 
 <style>
   .ba-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 6px; }
-  .ba-t { width: 100%; border-collapse: collapse; font-size: 0.74rem; margin-bottom: 4px; }
+  .ba-t { width: 100%; border-collapse: collapse; font-size: 0.68rem; margin-bottom: 4px; }
   .ba-t th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 2px; }
   .ba-t td { padding: 1px 2px; }
-  .ba-t input { width: 100%; min-width: 0; font-size: 0.74rem; }
+  .ba-t input { width: 100%; min-width: 0; font-size: 0.7rem; }
   .ba-head { display: flex; align-items: baseline; gap: 6px; }
 </style>

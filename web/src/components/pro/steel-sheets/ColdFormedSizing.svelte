@@ -123,10 +123,10 @@
   .cfs label { display: flex; gap: 0.4rem; align-items: center; justify-content: space-between; }
   .cfs label.chk { justify-content: flex-start; }
   .cfs > label, .cfs > fieldset, .cfs > .note { max-width: 380px; }
-  .spd-btn { font: inherit; font-size: 0.74rem; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; padding: 3px 9px; cursor: pointer; justify-self: start; }
+  .spd-btn { font: inherit; font-size: 0.72rem; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; padding: 3px 9px; cursor: pointer; justify-self: start; }
   .spd-btn:disabled { opacity: 0.5; cursor: default; }
   .spd-btn:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
-  .cfs-t .spd-btn { padding: 1px 6px; font-size: 0.74rem; }
+  .cfs-t .spd-btn { padding: 1px 6px; font-size: 0.68rem; }
   .cfs fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0.8rem; }
   .cfs legend { font-size: 0.75rem; color: var(--st-text-3); }
   .cfs input[type='number'] { max-width: 6rem; }
@@ -134,7 +134,7 @@
   .note.warn { color: var(--st-amber-text); }
   .note ul { margin: 0.2rem 0 0; padding-left: 1rem; }
   .dim { color: var(--st-text-3); font-weight: 400; }
-  .cfs-t { width: auto; border-collapse: collapse; font-size: 0.74rem; }
+  .cfs-t { width: auto; border-collapse: collapse; font-size: 0.72rem; }
   .cfs-t th, .cfs-t td { padding: 2px 4px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--st-border); }
   .cfs-t td:last-child .spd-btn { white-space: nowrap; }
   .cfs-t tr.chosen td { font-weight: 600; }
@@ -143,5 +143,5 @@
   .cfs-t tr.fails .st { color: var(--st-red-text); }
   .cfs-t tr.filtered .st, .cfs-t tr.refused .st { color: var(--st-text-3); }
   .why { display: block; color: var(--st-text-3); }
-  .link { background: none; border: 0; padding: 0; color: var(--st-text-3); text-decoration: underline; cursor: pointer; font-size: 0.74rem; justify-self: start; }
+  .link { background: none; border: 0; padding: 0; color: var(--st-text-3); text-decoration: underline; cursor: pointer; font-size: 0.72rem; justify-self: start; }
 </style>
