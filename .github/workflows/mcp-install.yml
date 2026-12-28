@@ -61,7 +61,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends libblas3 liblapack3 libgfortran5 >/dev/null
           STABILEO_OPENSEES_PYTHON="$RUNNER_TEMP/opensees/bin/python" nix develop --command bash -c "cd web && npx vitest run --config vitest.opensees.config.ts"
       - name: The candidate verifier refuses every inconsistent folder
-        run: nix develop --command node --test --test-reporter=spec web/mcp/verify.test.mjs
+        run: nix develop --command node --test --test-reporter=spec web/mcp/verify.test.mjs web/mcp/engine-evidence.test.mjs
       - name: Build, package and stage the candidates
         run: |
           nix develop --command bash -c "cd web && npm run mcp:build && npm run mcp:package && (cd mcp/dist/package && npm pack --pack-destination ..) && npm run mcp:stage"
@@ -80,7 +80,7 @@ jobs:
           for i in $(seq 30); do curl -fsS http://127.0.0.1:8931/health && break; sleep 1; done
           nix develop --command bash -c "cd web && node mcp/remote-sdk.mjs http://127.0.0.1:8931/mcp 100" || { docker logs remote; exit 1; }
           docker rm -f remote
-      - name: The engine is main's (evidence, not a gate)
+      - name: The engine against main's (evidence, not a gate)
         run: |
           git fetch --no-tags origin main
           base=$(git merge-base origin/main HEAD)
@@ -97,7 +97,7 @@ jobs:
             echo "- WASM in the candidates (built at $head, with this machine's paths): $(sha256sum web/src/lib/wasm/dedaliano_engine_bg.wasm | cut -d' ' -f1)"
             echo "- WASM built with the paths of the build machine mapped to fixed names, at the merge base: $at_base"
             echo "- the same at $head: $at_head"
-            echo "- the two differ only in the commit they record: $diff"
+            echo "- bytes that differ between the two, inside and outside the commit they record: $diff"
           } | tee -a "$GITHUB_STEP_SUMMARY" engine-evidence/summary.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
