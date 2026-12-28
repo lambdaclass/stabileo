@@ -1,0 +1,1 @@
+import { createWebConfig } from '../../vite.config'; import features from './features.json'; export default createWebConfig(features);
