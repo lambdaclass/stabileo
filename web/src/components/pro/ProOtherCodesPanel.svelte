@@ -303,7 +303,7 @@
   .oc-state.pass { color: var(--st-ok); }
   .oc-state.fail { color: var(--st-danger); }
   .oc-state.incomplete { color: var(--st-warn); }
-  .oc-missing td { font-size: 0.6rem; color: var(--st-text-3); border-bottom: 1px solid var(--st-hair); }
+  .oc-missing td { font-size: 0.62rem; color: var(--st-text-3); border-bottom: 1px solid var(--st-hair); }
   .oc-skipped { margin-top: 8px; font-size: 0.64rem; color: var(--st-text-2); }
   .oc-cert { margin: 0 0 6px; padding: 2px 6px; border: 1px solid var(--st-warn); border-radius: 4px; font-size: 0.64rem; color: var(--st-text-2); cursor: help; }
   .oc-cert.ok { border-color: var(--st-ok); }

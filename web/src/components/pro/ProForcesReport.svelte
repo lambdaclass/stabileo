@@ -380,8 +380,8 @@
   .fr-err { margin: 0; font-size: 0.68rem; color: var(--st-danger); }
 
   .fr-isnot {
-    border-left: 2px solid var(--st-warn);
-    background: var(--st-surface-3);
+    
+    background: var(--st-warn-bg);
     border-radius: 4px;
     padding: 0.35rem 0.5rem;
     font-size: 0.66rem;

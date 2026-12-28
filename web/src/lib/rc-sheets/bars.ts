@@ -99,10 +99,23 @@ export function faceBars(groups: readonly BarGroup[], b: number, cover: number, 
   return out;
 }
 
-export function faceLayout(groups: readonly BarGroup[], b: number, cover: number, stirrupDia: number): {
-  centroidFromFace: number; fits: boolean; clear: number[];
-} {
-  const bars = faceBars(groups, b, cover, stirrupDia);
+interface FaceLayout { centroidFromFace: number; fits: boolean; clear: number[] }
+
+export const faceLayout = (groups: readonly BarGroup[], b: number, cover: number, stirrupDia: number): FaceLayout =>
+  layoutOf(faceBars(groups, b, cover, stirrupDia), b, cover, stirrupDia);
+
+/** Whether a face lays out in at most two rows, and the bars of each row; more bars than two rows of the thinnest hold are not laid out. */
+export function rowsInTwo(groups: readonly BarGroup[], b: number, cover: number, stirrupDia: number): { fits: boolean; rows: number[] } {
+  const used = groups.filter((g) => g.count > 0);
+  if (!used.length) return { fits: true, rows: [] };
+  const most = 2 * rowCapacity(b - 2 * cover - 2 * stirrupDia / 1000, Math.min(...used.map((g) => g.dia)));
+  if (used.reduce((n, g) => n + g.count, 0) > most) return { fits: false, rows: [] };
+  const bars = faceBars(used, b, cover, stirrupDia), rows: number[] = [];
+  for (const { row } of bars) rows[row] = (rows[row] ?? 0) + 1;
+  return { fits: rows.length <= 2 && layoutOf(bars, b, cover, stirrupDia).fits, rows };
+}
+
+function layoutOf(bars: ReturnType<typeof faceBars>, b: number, cover: number, stirrupDia: number): FaceLayout {
   const area = bars.reduce((s, x) => s + barArea(x.dia), 0);
   const moment = bars.reduce((s, x) => s + barArea(x.dia) * x.depth, 0);
   const clear: number[] = [];
@@ -133,11 +146,7 @@ export function proposeBeamFace(AsCm2: number, b: number, h: number, cover: numb
   const perLayer = Math.max(2, singleLayerCapacity(b, cover, stirrupDia, dia));
   const first: BarGroup[] = n <= perLayer ? [{ count: n, dia }] : [{ count: perLayer, dia }, { count: Math.max(2, n - perLayer), dia }];
   if (!allowed.length) return first;
-  const layered = (g: BarGroup[]) => {
-    const bars = faceBars(g, b, cover, stirrupDia);
-    const rows = [...new Set(bars.map((x) => x.row))].map((r) => bars.filter((x) => x.row === r).length);
-    return { fits: faceLayout(g, b, cover, stirrupDia).fits && rows.length <= 2, rows };
-  };
+  const layered = (g: BarGroup[]) => rowsInTwo(g, b, cover, stirrupDia);
   const single = allowed.map((d) => [{ count: Math.max(2, Math.ceil(AsCm2 / barArea(d) - 1e-9)), dia: d }]);
   const mixed = allowed.slice(1).flatMap((big, i) => {
     const small = allowed[i]!;

@@ -302,7 +302,7 @@
   .vp-seg button + button { border-left: 1px solid var(--st-hair-strong); }
   .vp-seg button.on { background: var(--st-selected-bg); color: var(--st-text); }
   .vp-cubes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-  .vp-cube { flex-direction: column; gap: 2px; min-height: 48px; padding: 4px 2px; font-size: 0.6rem; }
+  .vp-cube { flex-direction: column; gap: 2px; min-height: 48px; padding: 4px 2px; font-size: 0.62rem; }
   .vp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
   .vp-list li { display: flex; gap: 4px; align-items: center; }
   .vp-indent { padding-left: 1.3rem; }
@@ -313,5 +313,5 @@
   .vp-legend { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.62rem; color: var(--st-text-2); }
   .vp-legend li { display: inline-flex; gap: 4px; align-items: center; }
   .vp-swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
-  kbd { font-size: 0.58rem; color: var(--st-text-3); border: 1px solid var(--st-hair); border-radius: 2px; padding: 0 3px; font-family: var(--st-mono); }
+  kbd { font-size: 0.62rem; color: var(--st-text-3); border: 1px solid var(--st-hair); border-radius: 2px; padding: 0 3px; font-family: var(--st-mono); }
 </style>

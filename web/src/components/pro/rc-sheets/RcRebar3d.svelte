@@ -96,6 +96,6 @@
   .r3d-fams { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.72rem; color: var(--st-text-2); }
   .r3d-fams label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
   .r3d-ghost { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--st-text-2); cursor: pointer; }
-  .r3d-unverified { margin: 0; padding: 4px 8px; border-left: 3px solid var(--st-rc-unverified); font-size: 0.72rem; line-height: 1.4; color: var(--st-text); }
+  .r3d-unverified { margin: 0; padding: 4px 8px; background: color-mix(in srgb, var(--st-rc-unverified) 10%, transparent); font-size: 0.74rem; line-height: 1.4; color: var(--st-text); border-radius: var(--st-radius); }
   .r3d-hint { margin: 0; font-size: 0.68rem; line-height: 1.45; color: var(--st-text-3); }
 </style>

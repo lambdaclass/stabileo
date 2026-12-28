@@ -261,7 +261,7 @@
   .di-hint { color: var(--st-text-3); font-size: 0.72rem; }
   .di-fab { display: flex; gap: 6px; align-items: baseline; font-size: 0.7rem; color: var(--st-text-2); }
   .di-fab select { font-size: 0.7rem; }
-  .di-holds { margin: 0; font-size: 0.72rem; color: var(--st-text); border-left: 2px solid var(--st-warn); padding-left: 6px; }
+  .di-holds { margin: 0; font-size: 0.74rem; color: var(--st-text); background: var(--st-warn-bg); padding: 4px 8px; border-radius: var(--st-radius); }
   .di-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
   .di-head h4 { margin: 0; font-size: 0.82rem; flex: 1 1 100%; }
   .di-status { font-size: 0.7rem; padding: 0 6px; border-radius: 8px; border: 1px solid var(--st-hair-strong); }
@@ -271,7 +271,7 @@
   .di-actions { display: flex; flex-wrap: wrap; gap: 4px; }
   .di-actions button, .di-copies button { font-size: 0.68rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
   .di-actions button:disabled { opacity: 0.45; cursor: default; }
-  .di-note { font-size: 0.68rem; color: var(--st-text-2); border-left: 2px solid var(--st-accent); padding-left: 6px; margin: 0; }
+  .di-note { font-size: 0.74rem; color: var(--st-text-2); background: var(--st-surface-3); padding: 4px 8px; margin: 0; border-radius: var(--st-radius); }
   .di-steel { font-size: 0.7rem; border-collapse: collapse; }
   .di-steel td { padding: 1px 6px; border-top: 1px solid var(--st-hair); }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
