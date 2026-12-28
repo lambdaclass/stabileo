@@ -34,7 +34,7 @@
 </div>
 
 <style>
-  .card { position: fixed; z-index: 900; display: grid; gap: 4px; min-width: 180px; max-width: min(300px, calc(100vw - 16px)); box-sizing: border-box; padding: 8px 10px; background: var(--st-surface); border: 1px solid var(--st-hair); border-radius: 8px; box-shadow: 0 4px 14px rgb(0 0 0 / 0.2); font-size: 0.76rem; color: var(--st-text); }
+  .card { position: fixed; z-index: 900; display: grid; gap: 4px; min-width: 180px; max-width: min(300px, calc(100vw - 16px)); box-sizing: border-box; padding: 8px 10px; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 8px; font-size: 0.76rem; color: var(--st-text); }
   header { display: flex; align-items: baseline; gap: 8px; }
   header span { color: var(--st-text-2); }
   .x { margin-left: auto; min-width: 24px; min-height: 24px; background: none; border: none; color: var(--st-text-2); cursor: pointer; }
