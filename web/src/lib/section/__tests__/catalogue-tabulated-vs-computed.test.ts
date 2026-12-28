@@ -80,6 +80,7 @@ const BOUND: Record<string, [number, number]> = {
   IRAMPC: [0.006, 0.006], IRAMPU: [0.006, 0.006], PKC: [0.006, 0.006],
   BRU: [0.006, 0.006], BRUE: [0.007, 0.007], BRCHS: [0.006, 0.006], MXPC: [0.01, 0.006], ECC: [0.006, 0.006], ECG: [0.006, 0.006], ECTUB: [0.004, 0.004],
   CLTUB: [0.006, 0.004], CLCHS: [0.006, 0.004], BDL: [0.006, 0.006], VNH: [0.004, 0.006],
+  COC: [0.005, 0.006], COTUB: [0.006, 0.006], COCHS: [0.006, 0.006], PEL: [0.006, 0.006], PHL: [0.007, 0.006],
   // Round bars: exact πd²/4 and πd⁴/64 against the drawn disc's polygon.
   RD: [0.002, 0.003],
 };

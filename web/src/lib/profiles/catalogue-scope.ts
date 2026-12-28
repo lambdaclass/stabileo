@@ -9,7 +9,7 @@ import type { ProfileFamily } from '../data/steel-profiles';
 import type { SectionSeries, StandardsBody } from '../data/section-catalog';
 import type { ProfileQuery, ProfileSource } from './catalogue';
 
-export type CatalogueRegion = 'AR' | 'EU' | 'GB' | 'US' | 'BR' | 'AU' | 'IN' | 'JP' | 'CN' | 'MX' | 'EC' | 'CL' | 'BD' | 'VN';
+export type CatalogueRegion = 'AR' | 'EU' | 'GB' | 'US' | 'BR' | 'AU' | 'IN' | 'JP' | 'CN' | 'MX' | 'EC' | 'CL' | 'BD' | 'VN' | 'CO' | 'PE' | 'PH';
 
 /**
  * A country or region is the set of bodies that publish its dimensional standards.
@@ -33,6 +33,9 @@ export const CATALOGUE_REGIONS: readonly { id: CatalogueRegion; bodies: readonly
   { id: 'CL', bodies: ['Cintac'], gradeRegion: 'US' },
   { id: 'BD', bodies: ['BSTI'], gradeRegion: 'US' },
   { id: 'VN', bodies: ['STAMEQ'], gradeRegion: 'JP' },
+  { id: 'CO', bodies: ['Colmena'], gradeRegion: 'US' },
+  { id: 'PE', bodies: ['Aceros Arequipa'], gradeRegion: 'US' },
+  { id: 'PH', bodies: ['BPS'], gradeRegion: 'US' },
 ];
 
 /** Everything, one design code, or one country — written as the value a `<select>` carries. */

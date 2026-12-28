@@ -44,7 +44,7 @@ export type GeometryFidelity =
   | 'propertiesOnly';
 
 /** The bodies that publish the dimensional standards, in the order the picker lists them. */
-export const STANDARDS_BODIES = ['IRAM-IAS', 'CEN', 'DIN', 'BSI', 'ASTM/AISC', 'ABNT', 'SA/SNZ', 'BIS', 'JISC', 'SAC', 'Pentaka', 'Ternium', 'Kubiec', 'INEN', 'Cintac', 'BSTI', 'STAMEQ'] as const;
+export const STANDARDS_BODIES = ['IRAM-IAS', 'CEN', 'DIN', 'BSI', 'ASTM/AISC', 'ABNT', 'SA/SNZ', 'BIS', 'JISC', 'SAC', 'Pentaka', 'Ternium', 'Kubiec', 'INEN', 'Cintac', 'BSTI', 'STAMEQ', 'Colmena', 'Aceros Arequipa', 'BPS'] as const;
 export type StandardsBody = (typeof STANDARDS_BODIES)[number];
 
 export interface FamilyClassification {
@@ -121,6 +121,11 @@ export const FAMILY_CLASSIFICATION: Record<ProfileFamily, FamilyClassification> 
   CLCHS: { family: 'CLCHS', standard: 'Cintac «Tubulares»', standardsBody: 'Cintac', country: 'CL', label: 'CHS (Cintac)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
   BDL: { family: 'BDL', standard: 'BDS ISO 657-1', standardsBody: 'BSTI', country: 'BD', label: 'L (BDS)', material: 'hot-rolled-steel', series: 'angle', fidelity: 'exact' },
   VNH: { family: 'VNH', standard: 'TCVN 7571-16', standardsBody: 'STAMEQ', country: 'VN', label: 'H (TCVN)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  COC: { family: 'COC', standard: 'NTC 5685', standardsBody: 'Colmena', country: 'CO', label: 'C (Colmena)', material: 'cold-formed-steel', series: 'channel', fidelity: 'exact' },
+  COTUB: { family: 'COTUB', standard: 'NTC 4526', standardsBody: 'Colmena', country: 'CO', label: 'RHS (Colmena)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  COCHS: { family: 'COCHS', standard: 'NTC 4526', standardsBody: 'Colmena', country: 'CO', label: 'CHS (Colmena)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  PEL: { family: 'PEL', standard: 'Aceros Arequipa HT-103', standardsBody: 'Aceros Arequipa', country: 'PE', label: 'L (Arequipa)', material: 'hot-rolled-steel', series: 'angle', fidelity: 'exact' },
+  PHL: { family: 'PHL', standard: 'PNS 657', standardsBody: 'BPS', country: 'PH', label: 'L (PNS)', material: 'hot-rolled-steel', series: 'angle', fidelity: 'exact' },
   AISCW: { family: 'AISCW', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'W (AISC)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
   AISCHP: { family: 'AISCHP', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'HP (AISC)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
   AISCM: { family: 'AISCM', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'M (AISC)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'propertiesOnly' },
@@ -308,6 +313,23 @@ export const DESIGN_CODES: DesignCode[] = [
   {
     id: 'tcvn-5575', label: 'TCVN 5575', region: 'VN', gradeRegion: 'JP',
     families: ['VNH', 'JISI', 'JISC'],
+  },
+  // Colombia also buys IPE and HEA (Acesco); the Philippines JIS and GB shapes (Regan); Bolivia Brazilian and Peruvian ones.
+  {
+    id: 'nsr-10', label: 'NSR-10', region: 'CO', gradeRegion: 'US',
+    families: ['AISCW', 'AISCHP', 'AISCS', 'AISCC', 'AISCMC', 'AISCWT', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE', 'IPE', 'HEA', 'COC', 'COTUB', 'COCHS'],
+  },
+  {
+    id: 'e-090', label: 'E.090', region: 'PE', gradeRegion: 'US',
+    families: ['AISCW', 'AISCHP', 'AISCS', 'AISCC', 'AISCMC', 'AISCWT', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE', 'PEL'],
+  },
+  {
+    id: 'nscp-2015', label: 'NSCP 2015', region: 'PH', gradeRegion: 'US',
+    families: ['AISCW', 'AISCHP', 'AISCS', 'AISCC', 'AISCMC', 'AISCWT', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE', 'JISH', 'JISC', 'GBH', 'GBHK', 'GBC', 'PHL'],
+  },
+  {
+    id: 'aisc-360-bo', label: 'AISC 360 · Bolivia', region: 'BO', gradeRegion: 'US',
+    families: ['AISCW', 'AISCHP', 'AISCS', 'AISCC', 'AISCMC', 'AISCWT', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE', 'BRW', 'BRHP', 'PEL'],
   },
 ];
 

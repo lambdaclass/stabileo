@@ -675,6 +675,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'cat.region.CL',
   'cat.region.VN',
   'cat.region.JP',
+  'cat.region.PE',
   'rcSheets.wallFig.horizontal',
   'rcSheets.exportShort',
   'rcSheets.placement.at',

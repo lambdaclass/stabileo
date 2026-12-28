@@ -465,6 +465,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "cat.region.IN",
   "cat.region.EC",
   "cat.region.CL",
+  "cat.region.PE",
   "rcSheets.placement.at",
   "rcSheets.cut.extension",
   "rcSheets.cut.noTension",

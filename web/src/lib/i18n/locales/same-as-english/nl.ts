@@ -194,6 +194,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "cat.region.VN",
   "cat.region.IN",
   "cat.region.JP",
+  "cat.region.CO",
+  "cat.region.PE",
   "cat.series.i-beam",
   "check.opening.demand",
   "cloud.modeBasic",
