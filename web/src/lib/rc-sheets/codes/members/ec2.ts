@@ -1,12 +1,10 @@
-import { crackedInertia, effectiveInertia } from '../../../codes/cirsoc201/effective-inertia';
 import { sectionResistance } from '../../../engine/design/eurocode/ec2-column';
 import { ec2Deflection, withBeamDeflection } from '../../deflection';
 import { EC2_SET, matOf, UK_SET, type Ec2Set } from '../../ec2/basis';
 import { makeBeamRow } from '../../ec2/beam-row';
 import { makeColumnRow } from '../../ec2/column-row';
+import { MECHANICS } from './mechanics';
 import { sweepNeutralAxis, type MemberRules } from './types';
-
-const MECHANICS = { crackedInertia, effectiveInertia };
 
 function membersOf(set: Ec2Set, options?: { ldMaxK: number }): MemberRules {
   const beam = makeBeamRow(set) as MemberRules['beamRow'];
