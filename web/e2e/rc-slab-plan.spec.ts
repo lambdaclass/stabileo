@@ -1,5 +1,5 @@
 import { BUILD_FEATURES } from './build-features';
-import { test, expect, loadModel, solveModel } from './fixtures';
+import { test, expect, loadModel, solveModel, foldSideViews } from './fixtures';
 import { setDesignOption } from './design-options';
 if (BUILD_FEATURES.proRcSheets) {
 
@@ -26,6 +26,7 @@ if (BUILD_FEATURES.proRcSheets) {
     await page.getByTestId('rc-open-slab').click();
     const ws = page.getByTestId('rc-sheets-workspace');
     await expect(ws.getByTestId('rc-table-slab')).toBeVisible();
+    await foldSideViews(page);
     await ws.getByTestId('rc-slab-view-plan').click();
     await expect(ws.getByTestId('rc-table-slab')).toHaveCount(0);
     const level = ws.locator('.rcw-tools select');
