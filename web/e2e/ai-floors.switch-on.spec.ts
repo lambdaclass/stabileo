@@ -66,7 +66,10 @@ if (BUILD_FEATURES.aiFloors) test.describe('@slow Stabileo AI proposes the floor
     expect(await page.evaluate(() => window.__stabileoActions.solve())).toMatchObject({ ok: true });
     expect(await reactions()).toEqual(first);
     await page.getByTestId('tb-undo').click();
+    await expect.poll(async () => (await counts(page)).nodes, 'the mesh of the first solve is a step of its own').toBe(3 * 3 * 3);
+    await page.getByTestId('tb-undo').click();
     await expect.poll(async () => (await counts(page)).nodes).toBe(0);
+    await page.getByTestId('tb-redo').click();
     await page.getByTestId('tb-redo').click();
     await expect.poll(() => counts(page)).toEqual(applied);
     const saved = await page.evaluate(() => window.__stabileo.serializeProject());
@@ -82,7 +85,7 @@ if (BUILD_FEATURES.aiFloors) test.describe('@slow Stabileo AI proposes the floor
     await expect(page.getByTestId('ai-floors-none')).toBeVisible();
     await expect(page.getByTestId('ai-floors-refused')).toContainText('14');
     await page.getByTestId('ai-floors-conceptual').locator('summary').click();
-    await expect(page.getByTestId('ai-floors-conceptual')).toContainText('Double');
+    await expect(page.getByTestId('ai-floors-conceptual')).toContainText('Prestressed double tees');
     await expect(page.locator('[data-testid^="ai-floors-take-"]')).toHaveCount(0);
     await expect(page.getByTestId('ai-floors-assumed')).toBeVisible();
   });

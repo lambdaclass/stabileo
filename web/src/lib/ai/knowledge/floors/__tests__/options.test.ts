@@ -39,6 +39,19 @@ describe('the floors of a regular building', () => {
     const r = punchingRatio({ position: 'interior', sideM: 0.4, tributaryM2: 36 }, 0.2, { dead: 6.5, live: 2 }, 25, CODE);
     const d = 0.165, q = 1.2 * 6.5 + 1.6 * 2, v = 1.15 * q * (36 - 0.565 ** 2), c = 0.75 * 0.33 * 5 * 1000 * 4 * 0.565 * d;
     expect(r).toBeCloseTo(v / c, 6);
+    const deep = 0.365, size = Math.sqrt(2 / (1 + deep / 0.25)), across = 0.4 + deep;
+    expect(size).toBeLessThan(0.91);
+    expect(punchingRatio({ position: 'interior', sideM: 0.4, tributaryM2: 36 }, 0.4, { dead: 6.5, live: 2 }, 25, CODE)).toBeCloseTo((1.15 * q * (36 - across ** 2)) / (0.75 * 0.33 * size * 5 * 1000 * 4 * across * deep), 6);
+  });
+
+  it('counts the concrete of its columns with that of its floors', () => {
+    for (const id of ['floor.flat.plate', 'floor.solid.beams']) {
+      const b = brief({ spans_x: [6, 6], spans_y: [5, 5], storeys: 3 }), o = of(b, id)[0]!, { columns, beams } = o.spec;
+      const long = (m: { from: readonly number[]; to: readonly number[] }) => Math.hypot(m.to[0]! - m.from[0]!, m.to[1]! - m.from[1]!);
+      const columnM3 = columns.reduce((v, c) => v + c.b * c.h * 9, 0), beamM3 = beams.reduce((v, m) => v + m.b * m.h * long(m), 0), under = beams.reduce((v, m) => v + m.b * long(m), 0);
+      expect(columnM3).toBeGreaterThan(0);
+      expect(o.concreteM * 3 * 120, id).toBeCloseTo(columnM3 + beamM3 + o.slabM * (3 * 120 - under), 1);
+    }
   });
 
   it('under EN 1992 the shear is taken at twice the depth, about the sides inside the slab', () => {
@@ -53,6 +66,7 @@ describe('the floors of a regular building', () => {
   it('under EN 1992 every floor has depths of its own, near the ones a worked example of the book gives', () => {
     const b = brief({ spans_x: [5, 5, 5], spans_y: [5, 5], storeys: 3 });
     expect(of(b, 'floor.solid.beams', EC)[0]!.slabM).toBeCloseTo(0.19, 6);
+    expect(of(brief({ spans_x: [6, 6, 6], spans_y: [5, 5], storeys: 3 }), 'floor.solid.beams', EC)[0]!.slabM, 'by its short span').toBeCloseTo(0.19, 6);
     expect(of(b, 'floor.solid.beams', EC)[0]!.rules).not.toContain('rc.slab.thickness');
     expect(of(brief({ spans_x: [8, 8, 8], spans_y: [8, 8, 8] }), 'floor.joist.beams', EC)[0]!.slabM).toBeCloseTo(Math.ceil((8 / 20.8 + 0.04) / 0.05) * 0.05, 6);
     expect(of(b, 'floor.flat.plate', EC)[0]!.slabM).toBeGreaterThanOrEqual(5 / 25);
@@ -61,7 +75,7 @@ describe('the floors of a regular building', () => {
     expect(paramsOf(flat, CODE).divisor).toBeUndefined();
   });
 
-  it('widens the columns of a low building for its slab to hold in shear, and takes the least concrete of the pairs that do', () => {
+  it('widens the columns of a low building for its slab to hold in shear, and takes the thinnest slab that does', () => {
     const b = brief({ spans_x: [7, 7], spans_y: [7, 7], storeys: 1 }), o = of(b, 'floor.flat.plate')[0]!;
     expect(o.columnsM.interior).toBeGreaterThan(0.3);
     expect(o.columnsM.interior).toBeLessThanOrEqual(7 / 12);

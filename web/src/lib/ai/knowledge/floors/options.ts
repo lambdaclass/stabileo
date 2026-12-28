@@ -116,7 +116,7 @@ function build(s: BuiltSystem, b: FloorBrief, code: KnowledgeCode, along?: 'x' |
     const p = paramsOf(s, code), most = floorTo(Math.max(...b.spansX, ...b.spansY) / p.maxColumnDivisor!, COLUMN_STEP);
     for (const floor of beamlessDepths(s, x, y, param(RULES.rcColumnSimplified, 'minSideM', code), code)) {
       const w = whole(floor), punching = widenColumns(b, w.columns, floor.depthM, { dead: w.floorKnM2 + b.deadKnM2, live: b.liveKnM2 }, most, code);
-      if (punching <= 1 && (!found || ownOf(w) < ownOf(found.w) - 1e-9)) found = { floor, w, punching };
+      if (punching <= 1) { found = { floor, w, punching }; break; }
     }
     if (!found) return msg('floors.out.punching', { depth: p.maxDepthM!, side: most });
   }
