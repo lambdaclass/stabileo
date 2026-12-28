@@ -1,8 +1,10 @@
 import { barArea, beamFaceWithBars, faceBars, faceLayout, groupsArea, groupsLabel, moreStirrup, proposeBeamFace, proposeStirrups, roundDown, stirrupsLabel } from '../bars';
-import { axialOnlyChecks, beamBarWhere, compressionMargin, hangerBar, peakSection, searchFaces, shearDepth, zeroMomentRatio } from '../beam-row';
+import { axialOnlyChecks, beamBarWhere, beamContext, compressionMargin, hangerBar, improveSeismic, peakSection, searchFaces, shearDepth, zeroMomentRatio } from '../beam-row';
 import { SECTION_NAMES, type BeamContext, type BeamDemand, type BeamRow, type SectionName } from '../beam-row';
+import { beamChapter21, jointDiameters } from '../e060-seismic/beam';
+import { leastHoop, frameOf } from '../e060-seismic/rules';
 import type { Fmt } from '../format';
-import { check, flangeUnknownCheck, isGenerous, missingForceCheck, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type Step, type StepGroup, type Stirrups } from '../types';
+import { allowedTie, check, flangeUnknownCheck, isGenerous, missingForceCheck, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type Step, type StepGroup, type Stirrups } from '../types';
 import { Z_MAX, aci08Mat, crackSpacing, serviceStress, skinSpacing, type Aci08Mat, type Aci08Set } from './basis';
 import { barsAt, beamStrip, flexChecks, flexureNeeds, phiMnOf, sectionOf, type Aci08Flexure, type SectionNeed } from './beam-flexure';
 import { phiVnOf, shearState, torsionBarDia, torsionBars, torsionState, type ShearState, type TorsionState } from './beam-shear';
@@ -132,7 +134,8 @@ function improve(a: BeamAdopted, e: Evaluation, d: BeamDemand, c: BeamContext): 
   return next;
 }
 
-export const beamRowFor = (set: Aci08Set) => (d: BeamDemand, c: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt): BeamRow => {
+export const beamRowFor = (set: Aci08Set) => (d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt): BeamRow => {
+  const system = set.id === 'e060' ? given.seismic?.e060 : undefined, c = beamContext(system ? { ...given, diameters: jointDiameters(given.diameters, system, [d]) } : given);
   const t = aci08Mat(c.mat, set), needs = flexureNeeds(c, t, d);
   const heavier = (p: SectionNeed, q: SectionNeed) => (q.r.asReq > p.r.asReq + 1e-9 || (Math.abs(q.r.asReq - p.r.asReq) <= 1e-9 && q.env.value > p.env.value) ? q : p);
   const gPos = needs.pos.reduce(heavier), hogging = needs.neg.filter((x) => x.env.value > 1e-6);
@@ -153,12 +156,21 @@ export const beamRowFor = (set: Aci08Set) => (d: BeamDemand, c: BeamContext, ado
     top: topReq > 0 || compTop > 0 ? proposeBeamFace(Math.max(topReq, compTop), d.b, d.h, c.cover, c.stirrupDia, c.diameters) : [{ count: 2, dia: hangerBar(c) }],
     stirrups: proposeStirrups(perLegOf(first, 2), 2, roundDown(spacingOf(first)), c),
   };
-  let proposed = initial, iterations = 0, ev = evaluate(d, c, t, proposed, req);
+  const seisOf = (x: BeamAdopted) => (system ? beamChapter21(set, system, d, c, x, (s) => barsAt(x, s), fmt) : null);
+  if (system) {
+    const hoop = allowedTie(c, leastHoop(Math.max(...[...initial.bottom, ...initial.top].map((g) => g.dia)), frameOf(system), 'beam'));
+    if (hoop !== null && hoop > initial.stirrups.dia) initial.stirrups.dia = hoop;
+  }
+  let proposed = initial, iterations = 0, ev = evaluate(d, c, t, proposed, req), seis = seisOf(proposed);
   const loop = () => {
-    for (let k = 0; !ev.all && k < MAX_ITERATIONS; k++) {
+    for (let k = 0; !(ev.all && (!seis || seis.checks.every((x) => x.ok))) && k < MAX_ITERATIONS * (seis ? 2 : 1); k++) {
       iterations++;
-      proposed = improve(proposed, ev, d, c);
+      const before = JSON.stringify(proposed);
+      if (!ev.all) proposed = improve(proposed, ev, d, c);
+      if (seis) proposed = improveSeismic(proposed, seis, d, c);
+      if (JSON.stringify(proposed) === before) break;
       ev = evaluate(d, c, t, proposed, req);
+      seis = seisOf(proposed);
     }
   };
   loop();
@@ -166,11 +178,12 @@ export const beamRowFor = (set: Aci08Set) => (d: BeamDemand, c: BeamContext, ado
     const faces = searchFaces(proposed, Math.max(bottomReq, compBottom), Math.max(topReq, compTop), d, c, (x) => flexChecks(c, t, d, x).every((f) => f.ok));
     proposed = faces ?? { ...proposed, bottom: initial.bottom, top: initial.top };
     ev = evaluate(d, c, t, proposed, req);
+    seis = seisOf(proposed);
     if (faces) loop();
   }
-  const a = adopted ?? proposed, e = adopted ? evaluate(d, c, t, a, req) : ev;
+  const a = adopted ?? proposed, e = adopted ? evaluate(d, c, t, a, req) : ev, quake = adopted ? seisOf(a) : seis;
   const missing = missingForceCheck(d.missing, d.combos.length, d.oblique);
-  const verifications = [...(missing ? [missing] : []), ...flangeUnknownCheck(d), ...checks(d, t, e, a, req, fmt)];
+  const verifications = [...(missing ? [missing] : []), ...flangeUnknownCheck(d), ...checks(d, t, e, a, req, fmt), ...(quake?.checks ?? [])];
   const generous = isGenerous(verifications);
   const steps: StepGroup[] = [
     dataSteps(d, c, t, fmt),
@@ -178,6 +191,7 @@ export const beamRowFor = (set: Aci08Set) => (d: BeamDemand, c: BeamContext, ado
     ...(topReq > 0 ? [flexureSteps('rcSheets.g.flexTop', t, gNeg, a.top, e.flex.filter((x) => x.sign === 'neg'), fmt)] : []),
     shearSteps(t, e, a.stirrups, fmt),
     torsionSteps(t, c, e, a, fmt),
+    ...(quake ? [{ title: 'rcSheets.g.seismic21', steps: quake.steps }] : []),
     { title: 'rcSheets.g.proposal', steps: [adopted ? { label: 'rcSheets.s.adoptedByUser', value: '' } : { label: 'rcSheets.s.iterations', formula: 'As(d) → φMn ≥ Mu; εt ≥ 0.005; s ≤ s,max', value: String(iterations), ok: ev.all }] },
   ];
   return {

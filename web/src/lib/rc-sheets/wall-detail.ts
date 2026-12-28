@@ -114,8 +114,11 @@ export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
     const minimum = wallTieRule(code)(Math.max(a.vertical.diameter, a.boundary?.diameter ?? 0));
     if (fam === 'aci' && h.dia < minimum) throw new WallTieUnavailable(minimum);
     boundary = { length: zone, rho, special: seis.special, ties: { dia: h.dia, spacing: h.spacing, clause: h.clause, legs: h.legsAcross } };
-    notes.push(seis.special
-      ? { key: 'rcSheets.wallFig.n.special', clause: '§18.10.6.3, §18.10.6.4', params: { l: Math.round(zone * 100), sigma: seis.sigma.toFixed(1), tdia: h.dia, ts: Math.round(h.spacing * 1000) / 10, legs: h.legsAcross } }
+    if (fam === 'aci08' && !(seis.special && seis.byStress)) notes.push(seis.special
+      ? { key: 'rcSheets.wallFig.n.special21', clause: '21.9.7', params: { l: Math.round(zone * 100), c: Math.round(seis.c * 100), tdia: h.dia, ts: Math.round(h.spacing * 1000) / 10, legs: h.legsAcross } }
+      : { key: 'rcSheets.wallFig.n.edgeTies21', clause: h.clause, params: { l: Math.round(zone * 100), tdia: h.dia, ts: Math.round(h.spacing * 1000) / 10 } });
+    else notes.push(seis.special
+      ? { key: 'rcSheets.wallFig.n.special', clause: fam === 'aci08' ? '21.9.7.5, 21.9.7.6' : '§18.10.6.3, §18.10.6.4', params: { l: Math.round(zone * 100), sigma: seis.sigma.toFixed(1), tdia: h.dia, ts: Math.round(h.spacing * 1000) / 10, legs: h.legsAcross } }
       : { key: 'rcSheets.wallFig.n.edgeTies', clause: '§18.10.6.5(a)', params: { l: Math.round(zone * 100), tdia: h.dia, ts: Math.round(h.spacing * 1000) / 10 } });
   } else if (ext.length) {
     const pitch = Math.max(0.05, 2 * a.boundary!.diameter / 1000);
@@ -137,7 +140,8 @@ export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
   }
 
   if (fam === 'aci' && !seis) notes.push({ key: 'rcSheets.wallFig.n.ordinary', clause: '§11.7, §18.10' });
-  else if (seis && !seis.hoops) notes.push({ key: 'rcSheets.wallFig.n.noBoundary', clause: '§18.10.6.3', params: { sigma: seis.sigma.toFixed(1) } });
+  else if (seis && !seis.hoops && fam === 'aci08' && !seis.byStress) notes.push({ key: 'rcSheets.wallFig.n.noBoundary21', clause: '21.9.7.4', params: { c: Math.round(seis.c * 100) } });
+  else if (seis && !seis.hoops) notes.push({ key: 'rcSheets.wallFig.n.noBoundary', clause: fam === 'aci08' ? '21.9.7.5' : '§18.10.6.3', params: { sigma: seis.sigma.toFixed(1) } });
 
   let crossTies: WallDetail['crossTies'] = null;
   const rhoV = curtains * barArea(a.vertical.diameter) * 1e-4 / (a.vertical.spacing * t);

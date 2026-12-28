@@ -17,7 +17,7 @@ const rulesOf = (set: Aci08Set): SheetRules => ({
     ...ACI_SLAB_PLAN, line: lineCodeOf(set),
     clause: { topReach: set.ref('13.3.8.1'), cantilever: set.ref('12.12'), bottomEmbed: set.ref('13.3.3'), development: set.ref('12.2, 12.5, 12.15'), corners: set.ref('13.3.6'), integrity: set.ref('13.3.8.5') },
   },
-  seismic: false,
+  seismic: set.id === 'e060',
   bends: { ...ACI_BENDS, clause: set.ref('7.1, 7.2') },
 });
 

@@ -376,6 +376,7 @@ const overlay: Record<string, string> = {
   "rcSheets.alt.nothing": "No verifica ni con el doble de sección ni con un concreto de hasta {max} MPa: revisá el modelo.",
   "rcSheets.coversNotice.ground": "{kind}: {cover} mm ({origin}). Base sobre concreto de limpieza: el recubrimiento libre requerido es de {min} mm, sin contar la capa de limpieza.",
   "rcSheets.designData.concreteHint": "Asigna el concreto de columnas, vigas, losas y tabiques a la vez, en todos los niveles o en uno. Cambia el material del modelo: después hay que volver a calcularlo.",
+  "rcSheets.e060.v.concrete": "Resistencia del concreto en elementos sísmicos",
   "rcSheets.empty.beam": "No hay vigas de concreto con sección rectangular.",
   "rcSheets.empty.column": "No hay columnas de concreto con sección rectangular.",
   "rcSheets.empty.vertical": "No hay columnas de concreto con sección rectangular ni tabiques con placas verticales y espesor definido.",

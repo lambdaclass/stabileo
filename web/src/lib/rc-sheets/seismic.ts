@@ -12,6 +12,8 @@ export interface Seismic {
   overstrength: number;
   /** A member declared outside the seismic-force-resisting system (§18.14): it keeps its confinement but not the special frame's lap rule. */
   gravity?: true;
+  /** Under E.060 chapter 21 in place of chapter 18: the building's lateral system. */
+  e060?: import('./e060-seismic/rules').E060System;
 }
 
 /**

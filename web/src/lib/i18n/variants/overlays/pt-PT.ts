@@ -702,6 +702,7 @@ const overlay: Record<string, string> = {
   "rcSheets.coversNotice.exposed": "{kind}: {cover} mm ({origin}). Expostos ao tempo ou em contacto com o solo, a tabela pede ao menos {min} mm.",
   "rcSheets.coversNotice.ground": "{kind}: {cover} mm ({origin}). Na base sobre betão de limpeza, o cobrimento exigido é de {min} mm, excluindo a camada de limpeza.",
   "rcSheets.designData.concreteHint": "Atribui o betão de pilares, vigas, lajes e paredes de uma vez, em todos os níveis ou em um. Muda o material do modelo: depois é preciso calculá-lo de novo.",
+  "rcSheets.e060.v.concrete": "Resistência do betão em elementos sísmicos",
   "rcSheets.empty.beam": "Não há vigas de betão com seção retangular.",
   "rcSheets.empty.column": "Não há pilares de betão com seção retangular.",
   "rcSheets.empty.vertical": "Não há pilares de betão com seção retangular nem paredes com placas verticais e espessura definida.",

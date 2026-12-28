@@ -1,4 +1,5 @@
 import { barArea, roundDown } from '../bars';
+import { raisedDemand, wallChapter21 } from '../e060-seismic/wall';
 import type { Fmt } from '../format';
 import { grownWallMesh } from '../wall-curtain-layout';
 import { wallBoundaryFits } from '../wall-member';
@@ -11,32 +12,49 @@ import { alphaC, evaluateWall, wallShear, type WallEval } from './wall-design';
 
 const T_MIN = 0.1, AXIAL_MAX = 0.35;
 
+/** The checks of E.060 21.9 more vertical bars answer, and those the search goes on for. */
+const UPRIGHT = new Set(['rcSheets.e060.v.wallSquat', 'rcSheets.e060.v.wallCracking', 'rcSheets.e060.v.wallJoint']);
+const WITH_BARS = new Set([...UPRIGHT, 'rcSheets.e060.v.wallCurtains']);
+
 const ok1 = (v: number) => v <= 1 + 1e-6;
 const steelOk = (e: WallEval) => e.rhoL >= e.limits.rhoL - 1e-9 && e.rhoT >= e.limits.rhoT - 1e-9;
 
+const NO_FMT: Fmt = () => '';
+const systemOf = (c: WallContext, t: Aci08Mat) => (t.set.id === 'e060' ? c.seismic?.e060 : undefined);
+
+/** The forces the wall is checked under with its bars: E.060 21.9.5.3 raises the earthquake's shear to their strength. */
+const demandWith = (d: WallDemand, c: WallContext, t: Aci08Mat, a: WallAdopted): WallDemand => {
+  const system = systemOf(c, t);
+  return system ? raisedDemand(d, c, t, a, system, c.place) : d;
+};
+
 function proposeWall(d: WallDemand, c: WallContext, t: Aci08Mat): { a: WallAdopted; e: WallEval; iterations: number } {
   const probe = evaluateWall(d, c, t, { vertical: { diameter: c.barDia, spacing: 0.2 }, horizontal: { diameter: c.barDia, spacing: 0.2 }, curtains: 1 });
-  const { curtains, sMaxV, sMaxH } = probe.limits, thickestBoundary = t.set.walls === 'ds60' ? d.thickness * 1000 / 9 : Infinity;
+  const system = systemOf(c, t), evaluated = (x: WallAdopted) => evaluateWall(demandWith(d, c, t, x), c, t, x);
+  const quakeOf = (x: WallAdopted) => (system ? wallChapter21(d, c, t, x, system, c.place, NO_FMT).checks.filter((k) => !k.ok).map((k) => k.label) : []);
+  const { sMaxV, sMaxH } = probe.limits, curtains: 1 | 2 = system && d.thickness >= 0.2 - 1e-9 ? 2 : probe.limits.curtains;
+  const thickestBoundary = t.set.walls === 'ds60' ? d.thickness * 1000 / 9 : Infinity;
   const meshFor = (rho: number, most: number) => ({ diameter: c.barDia, spacing: Math.max(0.075, roundDown(Math.min(most, curtains * barArea(c.barDia) * 1e-4 / Math.max(rho * d.thickness, 1e-9)))) });
   let a: WallAdopted = { vertical: meshFor(probe.limits.rhoL, sMaxV), horizontal: meshFor(Math.max(probe.limits.rhoT, probe.rhoTShear), sMaxH), curtains };
-  let e = evaluateWall(d, c, t, a), iterations = 0;
+  let e = evaluated(a), short = quakeOf(a), iterations = 0;
   const boundaries = boundaryBars(c.diameters).filter((x) => x <= thickestBoundary + 1e-9).flatMap((diameter) => [2, 4, 6, 8, 10, 12].map((count) => ({ count, diameter })))
     .sort((p, q) => p.count * barArea(p.diameter) - q.count * barArea(q.diameter));
   const closer = (mesh: 'vertical' | 'horizontal') => {
     const spacing = a[mesh].spacing;
     a = spacing > 0.1 + 1e-9 ? { ...a, [mesh]: { ...a[mesh], spacing: roundDown(spacing - 0.025) } } : grownWallMesh(d.thickness, c.cover, a, mesh, nextWallBar(c.diameters, a[mesh].diameter));
   };
-  while (iterations < 24 && !(e.pm.every(ok1) && e.out.every(ok1) && e.slender.every(ok1) && e.shear.every(ok1) && steelOk(e))) {
+  while (iterations < 24 && !(e.pm.every(ok1) && e.out.every(ok1) && e.slender.every(ok1) && e.shear.every(ok1) && steelOk(e) && !short.some((x) => WITH_BARS.has(x)))) {
     iterations++;
+    if (short.includes('rcSheets.e060.v.wallCurtains')) a = { ...a, curtains: 2 };
     if (!e.pm.every(ok1)) {
       const now = a.boundary ? a.boundary.count * barArea(a.boundary.diameter) : 0;
       const next = boundaries.find((b) => b.count * barArea(b.diameter) > now + 1e-9 && wallBoundaryFits(d.length, d.thickness, c.cover, { ...a, boundary: b }));
       if (next) a = { ...a, boundary: next };
       else closer('vertical');
     }
-    if (!e.outV.every(ok1) || !e.slender.every(ok1) || e.rhoL < e.limits.rhoL - 1e-9) closer('vertical');
+    if (!e.outV.every(ok1) || !e.slender.every(ok1) || e.rhoL < e.limits.rhoL - 1e-9 || short.some((x) => UPRIGHT.has(x))) closer('vertical');
     if (!e.shear.every(ok1) || !e.outH.every(ok1) || e.rhoT < e.limits.rhoT - 1e-9) closer('horizontal');
-    e = evaluateWall(d, c, t, a);
+    e = evaluated(a); short = quakeOf(a);
   }
   return { a, e, iterations };
 }
@@ -44,10 +62,11 @@ function proposeWall(d: WallDemand, c: WallContext, t: Aci08Mat): { a: WallAdopt
 export const wallRowForSet = (set: Aci08Set) => (d: WallDemand, c: WallContext, adopted: WallAdopted | undefined, fmt: Fmt): WallRow => {
   const decree = set.walls === 'ds60', peru = set.walls === 'e060';
   const t = aci08Mat(c.mat, set), { ref } = set, found = proposeWall(d, c, t);
-  const a = adopted ?? found.a, e = adopted ? evaluateWall(d, c, t, a) : found.e, lim = e.limits;
+  const a = adopted ?? found.a, q = demandWith(d, c, t, a), e = adopted ? evaluateWall(q, c, t, a) : found.e, lim = e.limits;
+  const system = systemOf(c, t), quake = system ? wallChapter21(d, c, t, a, system, c.place, fmt) : null;
   const top = (xs: number[]) => xs.reduce((w, x, i) => (x > xs[w]! ? i : w), 0), most = (xs: number[]) => Math.max(0, ...xs);
   const nameOf = (xs: number[]) => d.combos[top(xs)]?.combo ?? '', pct = (x: number) => `${fmt(x * 100, 3)} %`;
-  const gov = wallShearGoverning(d.combos, e.shear, e.phiVn), rhoTNeed = Math.max(lim.rhoT, e.rhoTShear);
+  const gov = wallShearGoverning(q.combos, e.shear, e.phiVn), rhoTNeed = Math.max(lim.rhoT, e.rhoTShear);
   const shearClause = ref(decree ? '21.9.4, 9.3.4' : '11.9'), steelClause = ref(!lim.heavy && !peru ? '14.3' : decree ? '21.9.2.1' : '11.9.9');
   const tMin = peru ? Math.max(T_MIN, d.height / 25) : T_MIN, aspect = (c.wallHeight ?? d.height) / d.length;
   const bounded = !!a.boundary && a.boundary.count > 0, thinWall = d.thickness < d.height / 16 - 1e-9;
@@ -66,6 +85,7 @@ export const wallRowForSet = (set: Aci08Set) => (d: WallDemand, c: WallContext, 
     ...(decree && bounded ? [check('rcSheets.aci08.v.wallBoundaryBar', a.boundary!.diameter <= d.thickness * 1000 / 9 + 1e-9, { clause: ref('21.9.2.4'), demand: `Ø${a.boundary!.diameter}`, capacity: `≤ t/9 = ${fmt(d.thickness * 1000 / 9, 1)} mm` })] : []),
     check('rcSheets.v.wallThickness', d.thickness >= tMin - 1e-6, { clause: peru ? '21.9.3.2' : ref('14.5.3.1'), demand: `${fmt(d.thickness * 100, 0)} cm`, capacity: `≥ ${fmt(tMin * 100, peru ? 1 : 0)} cm` }),
   ];
+  if (quake) verifications.push(...quake.checks);
   const allOk = verifications.every((v) => v.ok), generous = isGenerous(verifications);
   const combos: ComboTable = {
     headers: ['Pu', 'Mu', 'Vu', 'Mv', 'Mh'],
@@ -105,6 +125,7 @@ export const wallRowForSet = (set: Aci08Set) => (d: WallDemand, c: WallContext, 
         ...(e.slender.some((x) => x > 0) ? [{ label: 'rcSheets.s.magnifier', formula: 'δns = 1/(1 − Pu/(0.75·Pc)); Pc = π²·0.25·Ec·Ig/ℓu²; Mc = δns·max(Mv; Pu·(15 + 0.03·h))', value: `${fmt(e.delta, 3)} → ${fmt(most(e.slender), 3)}`, ok: e.slender.every(ok1) }] : []),
       ],
     },
+    ...(quake ? [{ title: 'rcSheets.g.seismic21', steps: quake.steps }] : []),
     {
       title: 'rcSheets.g.proposal',
       steps: [{ label: 'rcSheets.s.adopted', formula: wallLabel(a), value: '' }, adopted ? { label: 'rcSheets.s.adoptedByUser', value: '' } : { label: 'rcSheets.s.iterations', formula: 'ρmin → As,ends → (Pu, Mu), Vu, (Mv, Mh)', value: String(found.iterations) }],
@@ -119,6 +140,7 @@ export const wallRowForSet = (set: Aci08Set) => (d: WallDemand, c: WallContext, 
     cover: c.cover, hLap: lapOf(a.horizontal.diameter, true),
     vLaps: [...new Set([a.vertical.diameter, ...(bounded ? [a.boundary!.diameter] : [])])].map((dia) => ({ dia, lap: lapOf(dia) })),
     status: allOk ? (generous ? 'warn' : 'ok') : 'fail', generous, steps,
+    ...(quake ? { seismic: quake.seismic } : {}),
     ...(c.tieDiameters ? { tieDiameters: c.tieDiameters } : {}), ...(c.minTieSpacing !== undefined ? { minTieSpacing: c.minTieSpacing } : {}),
   };
 };

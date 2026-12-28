@@ -21,7 +21,7 @@ const EDITION = '2025' as const;
  * moments per metre on the vertical and the horizontal bars; and the base's signed resultant in
  * global axes about the plan origin (`CutForces`), which a pier sums.
  */
-export interface WallComboForces { combo: string; pu: number; mu: number; vu: number; muV: number; muH: number; global?: import('./piers').CutForces }
+export interface WallComboForces { combo: string; seismic?: boolean; pu: number; mu: number; vu: number; muV: number; muH: number; global?: import('./piers').CutForces }
 
 export interface WallDemand {
   memberKeys?: readonly string[];
@@ -68,6 +68,8 @@ export interface WallContext extends TransverseList {
   belowSpecial?: boolean;
   /** The height of the whole wall this storey belongs to, m; absent, the storey's own. */
   wallHeight?: number;
+  /** Where this storey stands in the whole wall (E.060 21.9.5.3). */
+  place?: import('./e060-seismic/wall').WallPlace;
   /** A wall of a pier: its in-plane axial force and bending are the pier's, and `boundary` the least end bars the pier asks of it. */
   pier?: { boundary?: { count: number; diameter: number } };
 }

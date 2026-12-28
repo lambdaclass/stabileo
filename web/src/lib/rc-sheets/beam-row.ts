@@ -95,6 +95,8 @@ export interface BeamDemand {
   supportHalf?: { start: number; end: number };
   /** The gravity shear 1,2D + L from the solved cases, kN, larger end; NaN where the cases are not solved. */
   gravityShear?: number;
+  /** The most shear of the combinations with the earthquake taken 2.5 times, kN (E.060 21.4.3 (b)). */
+  amplifiedShear?: number;
   /** What holds each end of the span: a column or wall, a support alone, a beam it frames into, or nothing (a cantilever's tip). */
   ends?: { start: BeamEnd; end: BeamEnd };
   posts?: { start?: SupportPost; end?: SupportPost };
@@ -402,7 +404,7 @@ function improve(a: BeamAdopted, e: Evaluation, d: BeamDemand, c: BeamContext): 
   return next;
 }
 
-function improveSeismic(a: BeamAdopted, s: NonNullable<ReturnType<typeof beamSeismic>>, d: BeamDemand, c: BeamContext): BeamAdopted {
+export function improveSeismic(a: BeamAdopted, s: Pick<ReturnType<typeof beamSeismic>, 'checks' | 'sZone' | 'veCapped' | 'more'>, d: BeamDemand, c: BeamContext): BeamAdopted {
   const next: BeamAdopted = JSON.parse(JSON.stringify(a));
   const bad = (label: string) => s.checks.some((k) => k.label === label && !k.ok);
   if (bad('rcSheets.v.seisBeamHoops') || bad('rcSheets.v.seisBeamVe')) {
@@ -412,7 +414,12 @@ function improveSeismic(a: BeamAdopted, s: NonNullable<ReturnType<typeof beamSei
     else if (thicker) next.stirrups = { ...next.stirrups, dia: thicker };
     else if (!s.veCapped && moreLegsHold(next)) next.stirrups.legs += 2;
   }
-  if (bad('rcSheets.v.seisBeamHalf') || bad('rcSheets.v.seisBeamQuarter')) {
+  if (bad('rcSheets.e060.v.legs')) {
+    const asked = next.stirrups.legs + 1;
+    const face = asked > (next.bottom[0]?.count ?? 0) ? beamFaceWithBars(groupsArea(next.bottom), asked, d.b, c.cover, next.stirrups.dia, LONG(c)) : next.bottom;
+    if (face) { next.bottom = face; next.stirrups.legs = asked; }
+  }
+  if (bad('rcSheets.v.seisBeamHalf') || bad('rcSheets.e060.v.beamThird') || bad('rcSheets.v.seisBeamQuarter')) {
     const more = s.more;
     if (more.bottom > 1e-6) next.bottom = bumpFace(next.bottom, d, c, next.stirrups.dia);
     if (more.top > 1e-6) next.top = bumpFace(next.top, d, c, next.stirrups.dia);
