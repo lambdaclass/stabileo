@@ -360,6 +360,22 @@ describe('edit executor', () => {
     expect(loadsOf(forward).at(-1)!.data).toMatchObject({ qI: -8, qJ: -8 });
   });
 
+  it.each([false, true])('a section change by ids changes those members and leaves every other one as it was (3D: %s)', (threeD) => {
+    const snap = threeD ? makeMultiStory3d() : makeMultiStory();
+    const ids = arr(snap, 'elements').filter(([, e]) => e.type !== 'truss').map(([id]) => id);
+    const picked = [ids[1]!, ids[ids.length - 2]!];
+    const r = applyEdit({ action: 'change_section', params: { section: 'HEB 400', element_ids: picked } }, snap);
+    const sectionOf = (s: Snap, id: number) => { const e = arr(s, 'elements').find((x) => x[0] === id)![1]; return JSON.stringify(arr(s, 'sections').find((x) => x[0] === e.sectionId)![1]); };
+    for (const id of picked) expect(JSON.parse(sectionOf(r, id)).name).toBe('HEB 400');
+    for (const [id, e] of arr(snap, 'elements')) {
+      if (picked.includes(id)) continue;
+      expect(arr(r, 'elements').find((x) => x[0] === id)![1], `member ${id}`).toEqual(e);
+      expect(sectionOf(r, id), `section of member ${id}`).toBe(sectionOf(snap, id));
+    }
+    for (const key of ['nodes', 'supports', 'materials'] as const) expect(r[key]).toEqual(snap[key]);
+    expect(r.loads).toEqual(snap.loads);
+  });
+
   it('a 2D load on a member whose end has no coordinates is refused', () => {
     const snap = makeFrame();
     const beam = arr(snap, 'elements')[0]!;

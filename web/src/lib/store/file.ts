@@ -22,7 +22,8 @@ import { saveFile } from '../export/save-file';
 import { milestone } from '../tracking/activity.svelte';
 import type { TabState } from './tabs.svelte';
 import { resetSwitchBackup } from './switch-2d';
-import { baseWithWeight, storedViewTab, viewBase, viewEdited } from './view-base.svelte';
+import { baseWithWeight, storedViewTab, viewBase, viewEdited, viewEditedAs } from './view-base.svelte';
+import { pendingDrafts, storedDraftTab } from './pending-draft';
 import { t, tp } from '../i18n';
 import { plainDeepCopy, findUncloneablePath } from '../utils/plain-deep-copy';
 import {
@@ -237,7 +238,7 @@ export function sessionPayload(): { content: string; filename: string } {
  * The detailing is not copied again: the snapshot's is already a plain, frozen copy shared with
  * every other snapshot of the same version, so the returned file's detailing cannot be written.
  */
-export function buildProjectFile(): DedalFile {
+export function buildProjectFile(of: 'accepted' | 'canvas' = 'accepted'): DedalFile {
   const snapshot = modelStore.snapshot();
   const file = plainDeepCopy<DedalFile>({
     version: DEDAL_FILE_VERSION,
@@ -264,9 +265,13 @@ export function buildProjectFile(): DedalFile {
     ...(__PUBLIC_FEATURES__.planReading && planReading.reading ? { planReading: planReading.capture()! } : {}),
   });
   file.snapshot.detailing = snapshot.detailing;
+  const waiting = of === 'canvas' ? null : pendingDrafts.acceptedIn(tabManager.activeTabId);
+  const weight = waiting?.selfWeight
+    ? { includeSelfWeight: waiting.selfWeight.on, selfWeightCaseId: waiting.selfWeight.caseId }
+    : { includeSelfWeight: uiStore.includeSelfWeight, selfWeightCaseId: uiStore.selfWeightCaseId };
   const base = viewBase.current;
-  if (base && !viewEdited()) {
-    const kept = baseWithWeight(base, { includeSelfWeight: uiStore.includeSelfWeight, selfWeightCaseId: uiStore.selfWeightCaseId });
+  if (base && !(waiting ? viewEditedAs(waiting.model) : viewEdited())) {
+    const kept = baseWithWeight(base, weight);
     Object.assign(file, plainDeepCopy({
       snapshot: { ...kept.snapshot, detailing: undefined },
       appMode: base.mode === 'pro' ? 'pro' : 'basico',
@@ -275,6 +280,9 @@ export function buildProjectFile(): DedalFile {
       selfWeightCaseId: kept.selfWeightCaseId,
     }));
     file.snapshot.detailing = base.snapshot.detailing;
+  } else if (waiting) {
+    Object.assign(file, plainDeepCopy({ snapshot: { ...waiting.model, detailing: undefined }, ...(waiting.selfWeight ? weight : {}) }));
+    file.snapshot.detailing = waiting.model.detailing;
   }
   return file;
 }
@@ -289,8 +297,8 @@ export function statedSelfWeightCaseId(): number | null {
   return chosen !== null && modelStore.model.loadCases.some((c) => c.id === chosen) ? chosen : null;
 }
 
-export function serializeProject(): string {
-  const file = buildProjectFile();
+export function serializeProject(of: 'accepted' | 'canvas' = 'accepted'): string {
+  const file = buildProjectFile(of);
   if (!unifiedPlates()) return JSON.stringify(file);
   const detailing = file.snapshot.detailing;
   const refusals = detailing?.designRefusals;
@@ -514,13 +522,13 @@ const SESSION_TAB_MODES = new Set(['2d', '3d', 'pro', 'edu']);
  * payload already uses for the same job.
  */
 function sessionTabsCopy(): TabState[] {
-  return plainDeepCopy(tabManager.tabs);
+  return plainDeepCopy(tabManager.tabs.map(storedDraftTab));
 }
 
 const HISTORY_KEYS = new Set(['undoStack', 'redoStack', 'undoKinds', 'redoKinds']);
 
 function workspaceTab(tab: TabState, staged: StagedDetailing[]): TabState {
-  tab = storedViewTab(tab);
+  tab = storedViewTab(storedDraftTab(tab));
   const out: Record<string, unknown> = { undoStack: [], redoStack: [], undoKinds: [], redoKinds: [] };
   for (const [k, v] of Object.entries(tab)) if (!HISTORY_KEYS.has(k) && k !== 'detailingRef') out[k] = v;
   const { light, heavy } = splitDetailing(tab.modelSnapshot.detailing);
@@ -695,6 +703,7 @@ function validateDedalFile(data: unknown): data is DedalFile {
 // ─── Save / Load ────────────────────────────────────────────────
 
 export function saveProject(): void {
+  if (pendingDrafts.acceptedIn(tabManager.activeTabId)) uiStore.toast(t('ai.draft.notSaved'), 'info');
   const { content, filename } = projectPayload();
   saveFile(filename, () => new Blob([content], { type: 'application/json' }), 'save');
 }

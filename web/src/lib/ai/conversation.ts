@@ -162,3 +162,9 @@ export function carryHandEdits(list: Assumption[], before: readonly Assumption[]
 export function isClearCommand(text: string): boolean {
   return /^\s*(?:please\s+|por favor\s+)?(?:clean|clear|reset|limpiar|limpiá|limpia|limpar|borrar|borrá|borra|vaciar|vaciá|vacía|apagar)(?:\s+(?:todo|el modelo|la estructura|the model|everything|all|tudo|o modelo))?\s*[.!]*\s*$/i.test(text);
 }
+
+/** Sent with a request again when its draft reached past what the person had selected. */
+export function onlySelectionPrompt(text: string, asked: { elements: readonly number[]; nodes: readonly number[] }): string {
+  const what = [asked.elements.length ? `members ${asked.elements.join(', ')}` : '', asked.nodes.length ? `nodes ${asked.nodes.join(', ')}` : ''].filter(Boolean).join(' and ');
+  return `${text}\n\nThe person asked this of what they had selected on the canvas: ${what}. Change only those, with the supports and loads that stand on them, and leave every other member, support and load exactly as it is: do not change a section or a material that other members share, give the selected ones their own. If it cannot be done without changing something else, change nothing and say what and why in one sentence.`;
+}

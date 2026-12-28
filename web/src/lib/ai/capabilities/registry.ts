@@ -188,6 +188,10 @@ const PLANAR_GENERATORS = new Set(['create_beam', 'create_cantilever', 'create_c
 const offeredIn = (action: string, mode: string): boolean =>
   (isSpaceProtocol(mode) ? !PLANAR_GENERATORS.has(action) : !action.endsWith('_3d'));
 
+/** Whether a generator is left out of a workspace for its dimension alone: a plane one in space, or a space one in the plane. */
+export const ofOtherDimension = (tool: string, mode: string): boolean =>
+  generatorCatalog().some((g) => g.action === tool) && !offeredIn(tool, mode);
+
 const modeOf = (mode: string): AnalysisMode => (isSpaceProtocol(mode) ? '3d' : '2d');
 
 export function promptText(analysisMode: string): string {
