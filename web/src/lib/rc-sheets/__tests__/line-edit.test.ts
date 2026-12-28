@@ -29,6 +29,14 @@ describe('the bar ends that can be moved', () => {
     expect(cutHandles(l).map((h) => [h.id, h.mark])).toEqual([['support:1:1', 'C'], ['support:1:0', 'D']]);
   });
 
+  it('of a span\'s bars never pass the section of its largest moment, which the layout always covers', () => {
+    const l = line([{ ...bar('F', 'span', 'bottom', 0.8, 4.1, [0]), peak: 2.63 } as LineBar]);
+    const [from, to] = [handle('span:0:0', l), handle('span:0:1', l)];
+    expect([from.lo, from.hi, to.lo, to.hi]).toEqual([0, 2.63, 2.63, 5]);
+    expect(snapCut(l, from, 4)).toBe(2.63);
+    expect(snapCut(l, to, 1)).toBe(2.63);
+  });
+
   it('land on a step from their axis and never leave their span', () => {
     fc.assert(fc.property(fc.constantFrom(...cutHandles(line())), fc.double({ min: -5, max: 20, noNaN: true }), (h, x) => {
       const to = snapCut(line(), h, x);
@@ -77,6 +85,12 @@ describe('the bars a drawn bar stands for', () => {
     expect(withBars(adopted, { kind: 'continuous', face: 'top' }, { dia: 16 })).toEqual({ ...adopted, top: { count: 2, dia: 16 } });
     expect(withStirrups(adopted, 1, { spacing: 0.1 }).stirrups).toEqual([adopted.stirrups![0], { legs: 2, dia: 8, spacing: 0.1 }]);
     expect(withBars(adopted, { kind: 'bent', at: [0] }, { count: 3 })).toEqual(adopted);
+  });
+
+  it('of a span the line no longer has are read on its last one', () => {
+    expect(stretchOf(line(), { kind: 'stirrups', span: 4 })).toEqual([5, 11]);
+    expect(stretchOf(line(), { kind: 'span', at: [4] })).toEqual([5, 11]);
+    expect(stretchOf(line(), { kind: 'support', at: [6] })).toEqual([8, 11]);
   });
 
   it('are read over the spans they answer for', () => {

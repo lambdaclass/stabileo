@@ -7,7 +7,7 @@ import { columnLabel, crosstiesText, tieLabel, type ColumnRow } from './column-r
 import { SLAB_FACES, type SlabRow } from './slab-row';
 import { wallLabel, type WallRow } from './wall-row';
 import type { CheckLine } from './types';
-import { readRow } from './governing';
+import { readRow, shortName } from './governing';
 import type { PunchingRow } from './punching-row';
 import type { FootingRow } from './footing-types';
 import type { StairRow } from './stair-row';
@@ -35,7 +35,7 @@ export function rcSheetsWorkbook(rows: { beam: BeamRow[]; line?: LineLayout[]; c
   const governs = tr('rcSheets.col.governs');
   const decides = (r: { verifications: readonly CheckLine[] }) => {
     const { ratio: strength, governs: g } = readRow(r);
-    return [strength === null ? '—' : r3(strength), g ? tr(g.check.label) : '—'];
+    return [strength === null ? '—' : r3(strength), g ? [tr(shortName(g.check.label)), ...(g.member ? [safeText(g.member)] : [])].join(' · ') : '—'];
   };
   const beams: WorkbookSheet['rows'] = [head, [
     name, level, 'b (cm)', 'h (cm)', 'L (m)', 'Mu+ (kN·m)', 'Mu− (kN·m)', 'Vu (kN)', 'Tu (kN·m)',

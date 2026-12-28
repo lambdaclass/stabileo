@@ -174,6 +174,8 @@ export interface LineBar {
   runs: Array<{ face: 'top' | 'bottom'; from: number; to: number }>;
   /** The supports or spans whose adopted group it is; absent on the continuous bars. */
   at?: number[];
+  /** Of a span's extra bars, the section of the largest moment, which they always cover, m. */
+  peak?: number;
 }
 
 /** The faces a bar works at x along the line: none on its inclined legs. */
@@ -631,6 +633,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       if (lf && (lf.ok || set?.from !== undefined)) noteCut('bottom', { x: s.x0 + from, legality: lf.ok ? lf.legality : 'illegal', ...(set?.from !== undefined ? { own: { placed: xStar - from, needed: xStar - least.from } } : {}) });
       if (lt && (lt.ok || set?.to !== undefined)) noteCut('bottom', { x: s.x0 + to, legality: lt.ok ? lt.legality : 'illegal', ...(set?.to !== undefined ? { own: { placed: to - xStar, needed: least.to - xStar } } : {}) });
       add('bottom', 'span', g, s.x0 + from, s.x0 + to, [false, false], undefined, [k]);
+      bars[bars.length - 1]!.peak = s.x0 + xStar;
     });
     spans.forEach((s, k) => {
       const g = a.bent?.[k];

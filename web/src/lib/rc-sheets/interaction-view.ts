@@ -30,6 +30,14 @@ export function pierInteraction(walls: readonly WallRow[]): InteractionSource | 
   return { kind: 'pier', combos: f.states.map(({ combo, ...state }) => ({ combo, state })), open: () => pierCapacity(f.section) };
 }
 
+export interface Picked { at: number; combo: string }
+/** The combination to show: the one picked, wherever a new design left it, or the one that uses the section most. */
+export function chosenAt(s: Pick<InteractionSource, 'combos'>, picked: Picked | null): number {
+  const is = (c?: CombinationState) => !!picked && c?.combo === picked.combo && !!c.state;
+  const at = picked && is(s.combos[picked.at]) ? picked.at : s.combos.findIndex(is);
+  return at >= 0 ? at : worstState(s.combos.map((c) => c.state));
+}
+
 function reading<T>(s: InteractionSource, f: (c: Capacity) => T): T | null {
   const c = s.open();
   if (!c) return null;
@@ -74,6 +82,12 @@ export function roundTicks(min: number, max: number, count = 5): number[] {
   const out: number[] = [];
   for (let k = Math.ceil(lo / step - 1e-9); k <= Math.floor(hi / step + 1e-9); k++) out.push(k === 0 ? 0 : k * step);
   return out;
+}
+
+/** The decimals that tell the ticks apart. */
+export function tickDecimals(ticks: readonly number[]): number {
+  for (let d = 0; d < 6; d++) if (ticks.every((v) => Math.abs(v - Number(v.toFixed(d))) <= 1e-9 * Math.max(1, Math.abs(v)))) return d;
+  return 6;
 }
 
 export function extent(p: Plot): { x0: number; x1: number; y0: number; y1: number } {
