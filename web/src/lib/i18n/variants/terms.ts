@@ -4,6 +4,9 @@ const STRESS = /stress/i;
 const SHEAR = /shear/i;
 const BARS = /reinforc|rebar|\bbars?\b|\bsteel\b|stirrup/i;
 
+/** The columns of a table, a sheet or a matrix, which Spain does not call «pilares». */
+const DATA_COLUMN = /columns?: name|\brows? and (?:its )?columns?\b|column in the \w+ table|\bcolumns required\b|columns from Excel|\bstation columns\b|single(?:-| )column (?:record|needs)|has no column (?:for|to name)\b|\bper column is|sort on this column|state is the last column|\bCSV\b.*column|spreadsheet.*column|\bheader\b|unit suffix|column supplies|column names in|contains data|column "\{|^Loads\. One sheet|empty column|sheets(?: and|,) columns|line \{line\}, column/is;
+
 const reinforcement: TermRule = { from: ['armadura', 'armaduras'], to: ['refuerzo', 'refuerzos'], when: BARS, becomes: 'm' };
 const stress: TermRule[] = [
   { from: ['tensión de corte', 'tensiones de corte'], to: ['esfuerzo cortante', 'esfuerzos cortantes'], when: STRESS, becomes: 'm' },
@@ -20,7 +23,7 @@ const shear: TermRule[] = [
   { from: ['corte', 'cortes'], to: ['cortante', 'cortantes'], when: SHEAR },
 ];
 const bolt = (one: string, many: string): TermRule => ({ from: ['bulón', 'bulones'], to: [one, many], when: /bolt/i });
-const deflection: TermRule = { from: ['flecha', 'flechas'], to: ['deflexión', 'deflexiones'], when: /deflect/i };
+const deflection: TermRule = { from: ['flecha', 'flechas'], to: ['deflexión', 'deflexiones'], when: /deflect/i, unless: /\bse flechan?\b/i };
 const wall: TermRule = { from: ['tabique', 'tabiques'], to: ['muro', 'muros'], when: /^(?!.*partition).*wall/is, unless: /\bmuros?\b/i };
 const frame: TermRule = { from: ['pórtico', 'pórticos'], to: ['marco', 'marcos'], when: /frame/i };
 const purlin = (one: string, many: string, becomes?: 'm'): TermRule => ({ from: ['correa', 'correas'], to: [one, many], when: /purlin/i, unless: /largueros?/i, becomes });
@@ -42,7 +45,7 @@ export const VARIANT_TERMS: Record<string, readonly TermRule[]> = {
     { from: ['ala', 'alas'], to: ['patín', 'patines'], when: /flange/i, becomes: 'm' },
   ],
   'es-ES': [
-    { from: ['columna', 'columnas'], to: ['pilar', 'pilares'], when: /(?<!table )columns?/i, becomes: 'm' },
+    { from: ['columna', 'columnas'], to: ['pilar', 'pilares'], when: new RegExp(`^(?!.*(?:${DATA_COLUMN.source})).*(?<!table )columns?`, 'is'), becomes: 'm' },
     ...shear, bolt('tornillo', 'tornillos'), wall,
   ],
 };
@@ -50,6 +53,9 @@ export const VARIANT_TERMS: Record<string, readonly TermRule[]> = {
 /** Agreement across a distance the rules do not reach, by the noun that came in: its pronouns and predicates. */
 export const TERM_FIXES: Readonly<Record<string, readonly (readonly [string, string])[]>> = {
   refuerzo: [
+    ['Refuerzo superior Ø{d} continua', 'Refuerzo superior Ø{d} continuo'],
+    ['Refuerzo de piel: no verificada', 'Refuerzo de piel: no verificado'],
+    ['Refuerzo superior: NO EVALUADA. Nada de lo anterior demuestra que sea innecesaria', 'Refuerzo superior: NO EVALUADO. Nada de lo anterior demuestra que sea innecesario'],
     ['refuerzo superior, que no fue evaluada', 'refuerzo superior, que no fue evaluado'],
     ['el refuerzo superior NO fue evaluada', 'el refuerzo superior NO fue evaluado'],
     ['el refuerzo SUPERIOR no fue evaluada', 'el refuerzo SUPERIOR no fue evaluado'],
@@ -58,6 +64,11 @@ export const TERM_FIXES: Readonly<Record<string, readonly (readonly [string, str
     ['Refuerzo traccionado, como máximo 0,90 de la balanceada', 'Refuerzo traccionado, como máximo 0,90 del balanceado'],
   ],
   esfuerzo: [
+    ['Esfuerzo principal máxima', 'Esfuerzo principal máximo'],
+    ['Si es positiva = ', 'Si es positivo = '],
+    [', negativa = ', ', negativo = '],
+    ['Comparala con la normal', 'Comparalo con el normal'],
+    ['la mayor y el menor esfuerzo', 'el mayor y el menor esfuerzo'],
     ['Von Mises máxima', 'Von Mises máximo'],
     ['Se aplica y es exacta: tubo circular. El esfuerzo crece linealmente con el radio, mínima en el diámetro interior y máxima en', 'Se aplica y es exacta: tubo circular. El esfuerzo crece linealmente con el radio, mínimo en el diámetro interior y máximo en'],
     ['esfuerzo tangencial máxima', 'esfuerzo tangencial máximo'],
@@ -71,6 +82,10 @@ export const TERM_FIXES: Readonly<Record<string, readonly (readonly [string, str
     ['Fuerzas de todas las combinaciones (faltan los de', 'Fuerzas de todas las combinaciones (faltan las de'],
   ],
   patín: [
+    ['el negativo la inferior', 'el negativo el inferior'],
+    ['sólo sujetan la superior: declarala', 'sólo sujetan el superior: declaralo'],
+    ['«En los nudos»: sujeta', '«En los nudos»: sujeto'],
+    ['Patín de losa no verificada', 'Patín de losa no verificado'],
     ['Los flujos de las dos patines', 'Los flujos de los dos patines'],
     ['el patín queda más angosta', 'el patín queda más angosto'],
     ['Dónde está sujeta cada patín', 'Dónde está sujeto cada patín'],
@@ -83,6 +98,7 @@ export const TERM_FIXES: Readonly<Record<string, readonly (readonly [string, str
     ['patín no compacta', 'patín no compacto'],
   ],
   pilar: [
+    ['rigidizá el pilar o arriostrala', 'rigidizá el pilar o arriostralo'],
     ['El pilar se lleva lo que llega a ella', 'El pilar se lleva lo que llega a él'],
     ['llega a los pilares que toca y comparte su malla con ellas', 'llega a los pilares que toca y comparte su malla con ellos'],
     ['quedan colgadas y se eliminaron', 'quedan colgados y se eliminaron'],

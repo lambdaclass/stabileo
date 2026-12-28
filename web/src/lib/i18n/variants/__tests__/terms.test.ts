@@ -23,8 +23,18 @@ describe('the terms of each country\'s codes', () => {
   it('carry the new noun\'s gender to the words beside it', () => {
     expect(applyTermRules('La armadura inferior X necesaria y mínima', 'Required reinforcement', peru)).toBe('El refuerzo inferior X necesario y mínimo');
     expect(applyTermRules('Falta de la armadura colocada en cada cara', 'reinforcement', peru)).toBe('Falta del refuerzo colocado en cada cara');
+    expect(applyTermRules('ninguna de las armaduras, con la mayor armadura y las dos armaduras', 'reinforcement', peru)).toBe('ninguno de los refuerzos, con el mayor refuerzo y los dos refuerzos');
+    expect(applyTermRules('la segunda columna, la próxima columna y una sola columna', 'columns', spain)).toBe('el segundo pilar, el próximo pilar y un solo pilar');
     expect(applyTermRules('Todos los esfuerzos internos', 'All internal forces', peru)).toBe('Todas las fuerzas internas');
     expect(applyTermRules('{n} columna(s) y cabriadas', '{n} column(s) and trusses', spain)).toBe('{n} pilar(es) y cabriadas');
+  });
+
+  it('leave the verb «flechar» and the columns of a table, a sheet or a matrix alone', () => {
+    expect(overlays['es-CO']['float.thermalGradientTip'] ?? 'se flecha').toContain('se flecha');
+    const data = /^(?:xls\.(?!err\.duplicatePhysicalColumn)|csvSections\.|dsm\.step2\.why|fm\.mx\.hinges|pro\.paste|pro\.shellTableLegend|pro\.th\.|project\.importHelp|shellFaces\.note|tables\.|svc\.engine|design\.forcesReport\.(?:magnitudes|note)|conn\.gap\.torsion|seismic\.assumed\.groupCAsB|profileTable\.)/;
+    expect(Object.entries(overlays['es-ES']).filter(([key, text]) => data.test(key) && /pilar/i.test(text)).map(([key]) => key)).toEqual([]);
+    expect(overlays['es-ES']['footing.run.noColumn']).toContain('pilar');
+    expect(overlays['es-ES']['ex.pro-canopy-toll.purpose']).toContain('una fila de pilares');
   });
 
   it('do not chain: México\'s tracción is tensión and its tensión is esfuerzo', () => {
@@ -46,10 +56,10 @@ describe('the terms of each country\'s codes', () => {
 
   it('never leave an article or an adjacent adjective in the old gender', () => {
     const wrong: Record<string, RegExp> = {
-      'es-PE': /\b(?:[Ll]as?|[Uu]nas?|[Ee]stas?|ninguna|otra) (?:refuerzos?|esfuerzos?)\b|\b(?:[Ll]os|[Ee]l|[Uu]n|del|al) fuerzas?\b|\brefuerzos? \p{L}+[ai]das?\b/u,
-      'es-CO': /\b(?:[Ll]as?|[Uu]nas?|[Ee]stas?|ninguna|otra) (?:refuerzos?|esfuerzos?)\b|\b(?:[Ll]os|[Ee]l|[Uu]n|del|al) fuerzas?\b/u,
-      'es-MX': /\b(?:[Ll]as?|[Uu]nas?|[Ee]stas?|ninguna|otra) (?:refuerzos?|esfuerzos?|patín|patines|largueros?)\b|\b(?:[Ll]os|[Ee]l|[Uu]n|del|al) fuerzas?\b/u,
-      'es-ES': /\b(?:[Ll]as?|[Uu]nas?|[Ee]stas?|ninguna|otra) pilar(?:es)?\b|\bpilar(?:es)? \p{L}+[ai]das\b/u,
+      'es-PE': /\b(?:[Ll]as?|[Uu]nas?|[Ee]stas?|ninguna(?: de los?)?|ambas|otra|[Ll]a (?:mayor|menor|segunda|próxima|última)|[Ll]as dos|una solo) (?:refuerzos?|esfuerzos?)\b|\b(?:[Ll]os|[Ee]l|[Uu]n|del|al) fuerzas?\b|\brefuerzos? \p{L}+[ai]das?\b/u,
+      'es-CO': /\b(?:[Ll]as?|[Uu]nas?|[Ee]stas?|ninguna(?: de los?)?|ambas|otra|[Ll]a (?:mayor|menor|segunda|próxima|última)|[Ll]as dos|una solo) (?:refuerzos?|esfuerzos?)\b|\b(?:[Ll]os|[Ee]l|[Uu]n|del|al) fuerzas?\b/u,
+      'es-MX': /\b(?:[Ll]as?|[Uu]nas?|[Ee]stas?|ninguna(?: de los?)?|ambas|otra|[Ll]a (?:mayor|menor|segunda|próxima|última)|[Ll]as dos|una solo) (?:refuerzos?|esfuerzos?|patín|patines|largueros?)\b|\b(?:[Ll]os|[Ee]l|[Uu]n|del|al) fuerzas?\b/u,
+      'es-ES': /\b(?:[Ll]as?|[Uu]nas?|[Ee]stas?|ninguna(?: de los?)?|ambas|otra|[Ll]a (?:mayor|menor|segundo|próximo|último)|[Ll]as dos|una solo) pilar(?:es)?\b|\bpilar(?:es)? \p{L}+[ai]das\b/u,
     };
     for (const [id, pattern] of Object.entries(wrong)) {
       expect(Object.entries(overlays[id]).filter(([, text]) => pattern.test(text)).map(([key]) => key), id).toEqual([]);

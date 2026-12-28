@@ -82,6 +82,7 @@ const PLANE_FORCES: VariantRule[] = [...SPACE_FORCES, ['V', 'Fz'], ['M', 'My']];
 
 /** Rules that hold only in the named entries: N and T are also newtons, nodes, periods and tee sections. */
 export const VARIANT_KEY_RULES: Record<string, readonly { keys: readonly string[]; rules: readonly VariantRule[] }[]> = {
+  'es-ES': [{ rules: [['Pilar', 'Columna']], keys: ['tables.column'] }],
   'en-IN': [
     {
       rules: SPACE_FORCES,
