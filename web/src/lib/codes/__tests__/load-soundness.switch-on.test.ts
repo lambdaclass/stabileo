@@ -49,11 +49,14 @@ const peak = (rs: Resultant[]) => Math.max(0, ...rs.map((r) => Math.hypot(r.x, r
 const moved = (m: LoadModelData, f: (x: number, y: number) => [number, number]): LoadModelData => ({ ...m, nodes: new Map([...m.nodes].map(([k, n]) => { const [x, y] = f(n.x, n.y); return [k, { ...n, x, y }]; })) });
 const close = (a: number, b: number, what: string) => expect(Math.abs(a - b), `${what}: ${a} against ${b}`).toBeLessThanOrEqual(1e-6 * Math.max(1, Math.abs(a), Math.abs(b)));
 
+/** Buildings taller than the code's simplified method reaches: the plan names the limit instead of planning. */
+const OUT_OF_REACH = ['loads.is.wind.blocked.slender', 'seismic.blocked.heightOverTable25'];
+
 describe.each(LOAD_FAMILY_CHOICES)('%s: any building at any site the code covers', (family) => {
   const sampled = deferred(() => fc.sample(fc.tuple(building, HAZARD[family]), SAMPLES).map(([b, z]) => {
     const m = buildingModel(family, b), p = buildLoadPlan(inputOf(family, b, z, m));
     return { b, z, m, p, r: resultants(p, m) };
-  }));
+  }).filter((s) => !otherRefusals(s.p).some((k) => OUT_OF_REACH.includes(k))));
   const each = (check: (b: Building, z: Hazard, p: LoadPlan, r: Resultant[], m: LoadModelData) => void) => {
     for (const s of sampled()) {
       try { check(s.b, s.z, s.p, s.r, s.m); } catch (e) { throw new Error(`${JSON.stringify([s.b, s.z])}\n${(e as Error).message}`); }
@@ -61,6 +64,7 @@ describe.each(LOAD_FAMILY_CHOICES)('%s: any building at any site the code covers
   };
 
   it('is planned, with every number finite, wind and earthquake present and in both senses', () => {
+    expect(sampled().length).toBeGreaterThan(SAMPLES.numRuns / 2);
     each((_b, _z, p, r) => {
       expect(otherRefusals(p)).toEqual([]);
       expect(badNumbers(p)).toEqual([]);

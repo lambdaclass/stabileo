@@ -27,7 +27,8 @@ const beamDemand = (x: Beam, k = 1): BeamDemand => {
   return { key: 'beam:1:0', name: 'V1', length: 6, b: x.b, h: x.h, start: sec(0, 0, neg), span: sec(3, pos, 0), end: sec(6, 0, neg), negAny: { value: neg }, nNegAny: 0, vu: { value: vu }, nAtV: 0, tu: { value: 0 }, combos };
 };
 /** Lines on loads the sample does not give: service combinations. */
-const failing = (lines: readonly CheckLine[]) => lines.filter((l) => !l.ok && !/NoService$/.test(l.label)).map((l) => l.label);
+/** The face steel of a deep TS 500 web is asked for apart: no proposal carries it. */
+const failing = (lines: readonly CheckLine[]) => lines.filter((l) => !l.ok && !/NoService$|ts500\.v\.skin$/.test(l.label)).map((l) => l.label);
 /** Once a load fails the bars, no larger one lets them pass. */
 const failsForGood = (ratios: readonly number[]) => ratios.every((r, i) => i === 0 || ratios[i - 1]! <= 1.0001 || r > 1);
 const LOADS = [0.6, 0.8, 1, 1.15, 1.4, 1.8, 2.4, 3.2];
