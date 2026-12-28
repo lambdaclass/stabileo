@@ -503,7 +503,7 @@
   });
 
   /** Whether an answer changes or reads the model, and so waits for its tab; words land in their chat at once. */
-  const needsModel = (r: BuildModelResponse) => !!(r.app || r.brief || r.floors || r.system || r.compare || r.building || r.generated || r.bridge || r.snapshot);
+  const needsModel = (r: BuildModelResponse) => !!(r.app || r.brief || (__PUBLIC_FEATURES__.aiFloors && r.floors) || r.system || r.compare || r.building || r.generated || r.bridge || r.snapshot);
 
   /** The answer to a request once it can be used: null when its tab was closed meanwhile. */
   async function answered(run: () => Promise<BuildModelResponse>): Promise<BuildModelResponse | null> {
@@ -622,7 +622,7 @@
         return;
       }
 
-      if (correcting && (resp.brief || resp.floors || resp.system || resp.compare || resp.building || resp.generated || resp.bridge)) replacePending(correcting);
+      if (correcting && (resp.brief || (__PUBLIC_FEATURES__.aiFloors && resp.floors) || resp.system || resp.compare || resp.building || resp.generated || resp.bridge)) replacePending(correcting);
       const effect = resp.effect ?? 'replaces';
       const from = opts.on ? 'fromReviewed' : effect === 'edits' && modelKey(chat) !== on && designFingerprint() !== print ? 'fromAsked' : undefined;
       if (!chat.pendingDraft && (correcting ? chat.beforeDraft === null : true)) keepBefore(from && base);
@@ -1081,7 +1081,7 @@
       building: spec,
       assumptions: kept.list,
       ...(kept.edited.length ? { edited: kept.edited } : {}),
-      ...(resp.meta ? { meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens } } : {}),
+      ...(!__PUBLIC_FEATURES__.aiFloors || resp.meta ? { meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens } } : {}),
     }, resp.meta, balanceBefore);
     scrollChatToBottom();
   }
