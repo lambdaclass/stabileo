@@ -53,7 +53,7 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 /** A compact numeric summary of a solved model for the AI, within `maxBytes`, the lines that do not fit counted. */
 export function resultsDigest(d: DigestInput, maxBytes = DIGEST_BYTES): string {
   const lines: string[] = [];
-  if (d.view && (d.displacements?.length || d.reactions?.length || d.byCase?.length)) lines.push(d.view);
+  if (d.view) lines.push(d.view);
   if (d.displacements?.length) {
     let worst = d.displacements[0]!, worstU = -1;
     for (const r of d.displacements) {

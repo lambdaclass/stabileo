@@ -9,6 +9,7 @@ import loadColombia from './load-colombia/ru';
 import loadPeru from './load-peru/ru';
 import loadBangladesh from './load-bangladesh/ru';
 import loadPakistan from './load-pakistan/ru';
+import loadChile from './load-chile/ru';
 import type { Translations } from '../types';
 
 const ru: Translations = {
@@ -21,6 +22,7 @@ const ru: Translations = {
   ...loadPeru,
   ...loadBangladesh,
   ...loadPakistan,
+  ...loadChile,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.planeMagnitudeUnsupported': "Плоский расчёт не поддерживает сочетания ABS и SRSS. Используйте для них пространственный расчёт.",
@@ -592,6 +594,10 @@ const ru: Translations = {
   'admin.ads.place.final': "внизу",
   'admin.ads.place.header': "Войти",
   'admin.ads.acq.title': "Откуда пришли новые аккаунты",
+  "admin.ads.acq.unattributed": "{share} новых аккаунтов не имеют известного источника: прямые заходы и аккаунты без записи.",
+  "admin.ads.acq.byCountry": "По странам",
+  "admin.ads.acq.countryChannels": "Каналы (аккаунты)",
+  "admin.ads.acq.countryTopCampaign": "Главная кампания (аккаунты → активированы)",
   'admin.ads.acq.help': "Из нашей базы данных, с рекламой или без: откуда пришёл визит, создавший каждый аккаунт, и что он делал дальше. Возвращение означает использование приложения между 1-м и 7-м днём; считается только для аккаунтов старше 7 дней.",
   'admin.ads.acq.accounts': "Аккаунты",
   'admin.ads.acq.analyzed': "с расчётом",
@@ -844,7 +850,9 @@ const ru: Translations = {
   'landing.navLanguage': "Язык",
   'landing.themeToLight': "Переключиться на светлую тему",
   'landing.themeToDark': "Переключиться на тёмную тему",
-  'landing.navGithubRepo': "Репозиторий GitHub",
+  "landing.navGithubStar": "Поставить звезду Stabileo на GitHub",
+  "community.afterSolve": "Ваш расчёт готов. Stabileo открыт: поставьте звезду на GitHub или присоединяйтесь к нам в Discord.",
+  "community.starOnGithub": "Звезда на GitHub",
   'landing.navOpenEditor': "Открыть редактор",
   'landing.openingEditor': 'Открывается редактор…',
   'landing.editorDownloading': 'Загружено: {percent} %',

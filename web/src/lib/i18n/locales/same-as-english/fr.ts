@@ -1000,4 +1000,8 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.bd.wind.preview',
   'autoLoad.familyName.pakistan',
   'loads.pk.wind.preview',
+  'loads.cl.altitude',
+  'loads.cl.wind.place',
+  'loads.cl.seismic.comuna',
+  'loads.cl.seismic.zone',
 ];

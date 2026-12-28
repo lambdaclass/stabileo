@@ -9,6 +9,7 @@ import loadColombia from './load-colombia/zh';
 import loadPeru from './load-peru/zh';
 import loadBangladesh from './load-bangladesh/zh';
 import loadPakistan from './load-pakistan/zh';
+import loadChile from './load-chile/zh';
 import type { Translations } from '../types';
 
 const zh: Translations = {
@@ -21,6 +22,7 @@ const zh: Translations = {
   ...loadPeru,
   ...loadBangladesh,
   ...loadPakistan,
+  ...loadChile,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "无法确定轴力的正负",
@@ -527,6 +529,10 @@ const zh: Translations = {
   "admin.ads.place.final": "底部",
   "admin.ads.place.header": "登录",
   "admin.ads.acq.title": "新账户的来源",
+  "admin.ads.acq.unattributed": "{share} 的新账户没有已知来源：直接访问和没有记录的账户。",
+  "admin.ads.acq.byCountry": "按国家",
+  "admin.ads.acq.countryChannels": "渠道（账户）",
+  "admin.ads.acq.countryTopCampaign": "主要广告系列（账户 → 已激活）",
   "admin.ads.acq.help": "来自我们的数据库，无论有无广告：创建每个账户的访问来自哪里，以及之后做了什么。回访指在第 1 至 7 天之间使用应用，仅统计创建至少 7 天的账户。",
   "admin.ads.acq.accounts": "账户",
   "admin.ads.acq.analyzed": "已求解",
@@ -1121,7 +1127,9 @@ const zh: Translations = {
   "landing.navLanguage": "语言",
   "landing.themeToLight": "切换到浅色模式",
   "landing.themeToDark": "切换到深色模式",
-  "landing.navGithubRepo": "GitHub 仓库",
+  "landing.navGithubStar": "在 GitHub 上为 Stabileo 加星",
+  "community.afterSolve": "分析已完成。Stabileo 是开源的：在 GitHub 上为它加星，或加入我们的 Discord。",
+  "community.starOnGithub": "GitHub 加星",
   "landing.navOpenEditor": "打开编辑器",
   "landing.openingEditor": "正在打开编辑器…",
   "landing.editorDownloading": "已下载：{percent}%",

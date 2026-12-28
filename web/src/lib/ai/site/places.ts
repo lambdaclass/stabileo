@@ -3,6 +3,7 @@ import { TOWNS } from '../../codes/india/is-spectrum';
 import { DEPARTMENTS as CO_DEPARTMENTS, municipalitiesOf } from '../../codes/colombia/nsr-municipios';
 import { DEPARTMENTS as PE_DEPARTMENTS, districtKey, districtsOf, provincesOf } from '../../codes/peru/e030-districts';
 import { seismicPlaces, windPlaces, type BdPlace } from '../../codes/bangladesh/places';
+import { REGIONS as CL_REGIONS, comunaKey, comunasOf } from '../../codes/chile/nch433-comunas';
 
 const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[.'’]/g, '').replace(/\s+/g, ' ').trim();
 const parts = (place: string): string[] => place.split(/[,/;]/).map(plain).filter(Boolean);
@@ -59,4 +60,16 @@ export function peruvianDistrict(place: string): string | undefined {
   const near = rest.length ? hits.filter((x) => rest.every((q) => [plain(x.p), plain(x.d), 'peru'].includes(q))) : hits;
   const pick = near.length === 1 ? near[0] : near.find((x) => plain(x.p) === first && plain(x.d) === first) ?? near.find((x) => plain(x.p) === first);
   return pick ? districtKey(pick.d, pick.p, pick.name) : undefined;
+}
+
+/** A commune of NCh 433 Table 1, named alone or with its region; no two communes share a name. */
+export function chileanCommune(place: string): string | undefined {
+  const all = CL_REGIONS.flatMap((region) => comunasOf(region).map((name) => ({ region, name })));
+  const named = parts(place), regions = new Set(CL_REGIONS.map(plain));
+  // Valparaíso, Los Lagos and three more name a region and a commune: the part that is only a commune says which.
+  for (const p of [...named.filter((x) => !regions.has(x)), ...named]) {
+    const hit = all.find((x) => plain(x.name) === p);
+    if (hit) return comunaKey(hit.region, hit.name);
+  }
+  return undefined;
 }

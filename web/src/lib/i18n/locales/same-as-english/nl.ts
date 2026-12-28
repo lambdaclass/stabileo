@@ -842,4 +842,9 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'regulations.name.bcpWind',
   'loads.pk.wind.preview',
   'loads.pk.seismic.derivation.period',
+  'regulations.name.nch432',
+  'loads.cl.wind.title',
+  'loads.cl.wind.place.antarctica',
+  'loads.cl.seismic.zone',
+  'loads.cl.seismic.derivation.shear',
 ];

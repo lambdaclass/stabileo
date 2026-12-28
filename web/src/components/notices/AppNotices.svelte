@@ -2,6 +2,7 @@
   import { t, i18n } from '../../lib/i18n';
   import { historyStore, uiStore } from '../../lib/store';
   import type { AppNotice } from '../../lib/notices/notice-order';
+  import CommunityNotice from './CommunityNotice.svelte';
   import ResultsDisclaimer from '../legal/ResultsDisclaimer.svelte';
   import UsageNotice from '../legal/UsageNotice.svelte';
   import JointPromptCard from '../pro/joints/JointPromptCard.svelte';
@@ -50,6 +51,7 @@
     {:else if current === 'whatsNew'}<WhatsNewNotice />
     {:else if current === 'tokensReceived'}<TokensReceivedNotice ontry={ontryai} />
     {:else if current === 'usage'}<UsageNotice />
+    {:else if current === 'community'}<CommunityNotice />
     {:else if current === 'videos'}<ProVideosOffer />{/if}
   </div>
 {/if}

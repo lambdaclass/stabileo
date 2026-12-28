@@ -1,9 +1,9 @@
 import { derived, type ClauseRef, type ProvenancedValue } from '../regulation';
 import { msg, round, type EngineMessage } from '../message';
 import { type LevelMass, type LoadPlanInput, type PlanSink, type SeismicPlanDetail } from '../../engine/loads/load-plan';
-import { familySeismicMass, seismicLevelLoads } from '../../engine/loads/family-seismic-mass';
+import { familySeismicMass, maintenanceRoofLive, seismicLevelLoads } from '../../engine/loads/family-seismic-mass';
 import { MX_ADAPTER, SEISMIC_DEFAULTS, codeInput, groupOf, type Material, type NtcSeismicInput } from './inputs';
-import { ratiosOf, roofRow } from './ntc-loads';
+import { ntcRoofLive, ratiosOf, roofRow } from './ntc-loads';
 import { NTC_SISMO } from './refs';
 import { invalidField } from '../families/code-input-guard';
 
@@ -68,7 +68,8 @@ export function planNtcSeismic(input: LoadPlanInput, levels: LevelMass[], sink: 
   const roofKey = input.roof?.use === 'occupancy' ? input.roof.occupancyKey : roofRow(Math.tan(((input.roof?.slopeDeg ?? 0) * Math.PI) / 180) * 100);
   const roof = ratiosOf(roofKey)?.wa ?? floor;
   const weigh = familySeismicMass(input, levels, sink, -1);
-  levels.forEach((l, i) => { if (l.elevation > base + 1e-6) weigh(i, floor, roof, 0, 0); });
+  const atRoof = roof * maintenanceRoofLive(input.roof, ntcRoofLive);
+  levels.forEach((l, i) => { if (l.elevation > base + 1e-6) weigh(i, floor, roof, 0, 0, atRoof); });
   const elevated = levels.map((l) => ({ l, w: l.weightKN })).filter((x) => x.l.elevation > base + 1e-6 && x.w > 0);
   const W = elevated.reduce((s, x) => s + x.w, 0);
   if (W <= 0) { sink.unsupportedKeys.push(msg('loadPlan.unsupported.noSeismicMass')); return out; }

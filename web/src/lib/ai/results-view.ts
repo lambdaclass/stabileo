@@ -1,6 +1,7 @@
 import { resultsStore } from '../store/results.svelte';
 import { modelStore } from '../store/model.svelte';
 import { uiStore } from '../store/ui.svelte';
+import { selfWeightFor } from '../engine/self-weight';
 import { promptLabel } from './capabilities/limits';
 import type { ArtifactView } from './client';
 
@@ -24,7 +25,13 @@ export interface ViewedResults {
 
 const solvedCases = () => (uiStore.is3DWorkspace ? resultsStore.perCase3D : resultsStore.perCase);
 const solvedCombos = () => (uiStore.is3DWorkspace ? resultsStore.perCombo3D : resultsStore.perCombo);
-const loadedCases = () => new Set(modelStore.loads.map((l) => (l.data as { caseId?: number }).caseId ?? 1));
+const loadedCases = () => {
+  const weighing = { analysis: modelStore.solveAnalysis(uiStore.analysisMode === 'pro', uiStore.includeSelfWeight) };
+  return new Set([
+    ...modelStore.loads.map((l) => (l.data as { caseId?: number }).caseId ?? 1),
+    ...modelStore.model.loadCases.filter((c) => selfWeightFor(weighing, c, uiStore.includeSelfWeight).length > 0).map((c) => c.id),
+  ]);
+};
 const caseName = (id: number) => modelStore.model.loadCases.find((c) => c.id === id)?.name ?? null;
 
 /** The results on screen: a load case, a combination, the envelope of the combinations, or every load case added without factors. Null with none. */
@@ -57,7 +64,7 @@ export function viewedLine(v: ViewedResults): string {
     : v.kind === 'combination' ? `combination${named}`
     : v.kind === 'envelope' ? `the envelope of the ${v.count} combinations: absolute maxima, not a state in equilibrium`
     : `the ${v.count} load cases added together without factors: not a load case, a combination or a design state`;
-  if (v.kind === 'sum' && v.together === false) return `The results on screen add ${v.count} load cases without factors, some of which never act together (wind, snow, an earthquake or others): no figure is given for that sum. What each case does alone follows. Model revision ${v.modelRevision}.`;
+  if (v.kind === 'sum' && v.together === false) return `The results on screen add ${v.count} load cases without factors, some of which never act together (wind, snow, an earthquake or others): no figure is given for that sum. ${solvedCases().size > 0 ? 'What each case does alone follows' : 'The cases were not solved one by one, so there is no figure of any of them either'}. Model revision ${v.modelRevision}.`;
   return `These figures are of ${what}. Model revision ${v.modelRevision}.`;
 }
 

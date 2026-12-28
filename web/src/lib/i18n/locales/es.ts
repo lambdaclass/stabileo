@@ -9,6 +9,7 @@ import loadColombia from './load-colombia/es';
 import loadPeru from './load-peru/es';
 import loadBangladesh from './load-bangladesh/es';
 import loadPakistan from './load-pakistan/es';
+import loadChile from './load-chile/es';
 const es: Record<string, string> = {
   ...loadBasis,
   ...loadEcuador,
@@ -19,6 +20,7 @@ const es: Record<string, string> = {
   ...loadPeru,
   ...loadBangladesh,
   ...loadPakistan,
+  ...loadChile,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "Esfuerzos axiales con signo no disponibles",
@@ -496,6 +498,10 @@ const es: Record<string, string> = {
   'admin.ads.place.final': 'final',
   'admin.ads.place.header': 'Ingresar',
   'admin.ads.acq.title': 'Origen de las cuentas nuevas',
+  "admin.ads.acq.unattributed": "{share} de las cuentas nuevas no tiene origen conocido: visitas directas y cuentas sin registro.",
+  "admin.ads.acq.byCountry": "Por país",
+  "admin.ads.acq.countryChannels": "Canales (cuentas)",
+  "admin.ads.acq.countryTopCampaign": "Campaña principal (cuentas → activadas)",
   'admin.ads.acq.help': "De nuestra base, con o sin publicidad: de dónde vino la visita que creó cada cuenta y qué hizo después. Volver es usar la app entre el día 1 y el 7, y solo cuenta para cuentas de al menos 7 días.",
   'admin.ads.acq.accounts': 'Cuentas',
   'admin.ads.acq.analyzed': 'calcularon',
@@ -1095,7 +1101,9 @@ const es: Record<string, string> = {
   'landing.navLanguage': 'Idioma',
   'landing.themeToLight': 'Cambiar a modo claro',
   'landing.themeToDark': 'Cambiar a modo oscuro',
-  'landing.navGithubRepo': 'Repositorio en GitHub',
+  "landing.navGithubStar": "Dale una estrella a Stabileo en GitHub",
+  "community.afterSolve": "Cálculo listo. Stabileo es de código abierto: dejale una estrella en GitHub o sumate al Discord.",
+  "community.starOnGithub": "Estrella en GitHub",
   'landing.navOpenEditor': 'Abrir el editor',
   'landing.openingEditor': 'Abriendo el editor…',
   'landing.editorDownloading': 'Descargado: {percent} %',

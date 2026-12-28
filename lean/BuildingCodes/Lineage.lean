@@ -16,6 +16,7 @@ inductive Code where
   | SBC
   | NSR
   | NCH432
+  | NCH433
   | TBDY
   | UBC
   | NSCP
@@ -81,7 +82,7 @@ inductive Rel where
   | derives | draws | resembles
   deriving DecidableEq, Repr
 
-def allCodes : List Code := [.NEHRP, .ASCE7, .C101, .C102, .C104, .IC103, .SNI1726, .SNI1727, .BCP, .SBC, .NSR, .NCH432, .TBDY, .UBC, .NSCP, .BNBC, .ACI, .C201, .SNI2847, .NSRC, .E060, .E030, .BCPC, .AISC, .C301, .NSRF, .EN, .UKNA, .NAS, .TCVN9386, .EC2, .BSEC2, .NBR, .TS500, .TS498, .SP, .TCVN5574, .IR2800, .ECP201, .KZ, .TCVN2737, .NEC, .NSE, .REP, .CSCR, .NTC, .RNC, .PRBC, .CHOC, .CDCRD, .SI413, .RPA, .KSEN, .ESEN, .SANS, .RPS, .DBC, .OSC, .ISC, .SGNA, .THMR, .TWRC, .MNBC, .NBC105, .IS, .NBC103, .NTCIT, .CTE, .CE, .SIA, .NPR9998]
+def allCodes : List Code := [.NEHRP, .ASCE7, .C101, .C102, .C104, .IC103, .SNI1726, .SNI1727, .BCP, .SBC, .NSR, .NCH432, .NCH433, .TBDY, .UBC, .NSCP, .BNBC, .ACI, .C201, .SNI2847, .NSRC, .E060, .E030, .BCPC, .AISC, .C301, .NSRF, .EN, .UKNA, .NAS, .TCVN9386, .EC2, .BSEC2, .NBR, .TS500, .TS498, .SP, .TCVN5574, .IR2800, .ECP201, .KZ, .TCVN2737, .NEC, .NSE, .REP, .CSCR, .NTC, .RNC, .PRBC, .CHOC, .CDCRD, .SI413, .RPA, .KSEN, .ESEN, .SANS, .RPS, .DBC, .OSC, .ISC, .SGNA, .THMR, .TWRC, .MNBC, .NBC105, .IS, .NBC103, .NTCIT, .CTE, .CE, .SIA, .NPR9998]
 
 def implemented : Code → Bool
   | .NEHRP => false
@@ -95,7 +96,8 @@ def implemented : Code → Bool
   | .BCP => true
   | .SBC => false
   | .NSR => true
-  | .NCH432 => false
+  | .NCH432 => true
+  | .NCH433 => true
   | .TBDY => true
   | .UBC => false
   | .NSCP => false
@@ -171,6 +173,7 @@ def edges : List (Code × Code × Rel) := [
   (.ASCE7, .SBC, .draws),
   (.ASCE7, .NSR, .draws),
   (.ASCE7, .NCH432, .draws),
+  (.ASCE7, .NCH433, .draws),
   (.NEHRP, .TBDY, .draws),
   (.UBC, .NSCP, .draws),
   (.ASCE7, .BNBC, .draws),
@@ -245,6 +248,7 @@ def rank : Code → Nat
   | .SBC => 2
   | .NSR => 2
   | .NCH432 => 2
+  | .NCH433 => 2
   | .TBDY => 1
   | .UBC => 0
   | .NSCP => 1
@@ -360,6 +364,12 @@ def adapters : List (String × Code) := [
   ("bnbc2020-loads", .BNBC),
   ("bnbc2020-wind", .BNBC),
   ("bnbc2020-seismic", .BNBC),
+  ("nch3171-basis", .NCH433),
+  ("nch1537-loads", .NCH433),
+  ("nch431-snow", .NCH433),
+  ("nch433-seismic", .NCH433),
+  ("nch432-wind", .NCH432),
+  ("nch-1537", .NCH433),
   ("bcp2021-basis", .BCP),
   ("bcp2021-loads", .BCP),
   ("bcp2021-wind", .BCP),

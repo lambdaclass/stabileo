@@ -9,6 +9,7 @@ import loadColombia from './load-colombia/ko';
 import loadPeru from './load-peru/ko';
 import loadBangladesh from './load-bangladesh/ko';
 import loadPakistan from './load-pakistan/ko';
+import loadChile from './load-chile/ko';
 import type { Translations } from '../types';
 
 const ko: Translations = {
@@ -21,6 +22,7 @@ const ko: Translations = {
   ...loadPeru,
   ...loadBangladesh,
   ...loadPakistan,
+  ...loadChile,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.planeMagnitudeUnsupported': "2차원 해석은 ABS 또는 SRSS로 하중 케이스를 조합할 수 없습니다. 해당 조합에는 공간 해석을 사용하세요.",
@@ -592,6 +594,10 @@ const ko: Translations = {
   'admin.ads.place.final': "하단",
   'admin.ads.place.header': "로그인",
   'admin.ads.acq.title': "신규 계정의 유입 경로",
+  "admin.ads.acq.unattributed": "새 계정의 {share}는 출처를 알 수 없습니다: 직접 방문과 기록이 없는 계정.",
+  "admin.ads.acq.byCountry": "국가별",
+  "admin.ads.acq.countryChannels": "채널(계정)",
+  "admin.ads.acq.countryTopCampaign": "주요 캠페인(계정 → 활성화)",
   'admin.ads.acq.help': "광고 여부와 관계없이 우리 데이터베이스 기준: 각 계정을 만든 방문이 어디서 왔고 그다음 무엇을 했는지. 재방문은 1일차부터 7일차 사이에 앱을 사용하는 것이며, 만든 지 7일 이상 된 계정만 집계합니다.",
   'admin.ads.acq.accounts': "계정",
   'admin.ads.acq.analyzed': "해석함",
@@ -846,7 +852,9 @@ const ko: Translations = {
   'landing.navLanguage': "언어",
   'landing.themeToLight': "라이트 모드로 전환",
   'landing.themeToDark': "다크 모드로 전환",
-  'landing.navGithubRepo': "GitHub 저장소",
+  "landing.navGithubStar": "GitHub에서 Stabileo에 스타 주기",
+  "community.afterSolve": "해석이 완료되었습니다. Stabileo는 오픈 소스입니다. GitHub에서 스타를 주거나 Discord에 참여하세요.",
+  "community.starOnGithub": "GitHub 스타",
   'landing.navOpenEditor': "편집기 열기",
   'landing.openingEditor': '편집기를 여는 중…',
   'landing.editorDownloading': '내려받음: {percent}%',
