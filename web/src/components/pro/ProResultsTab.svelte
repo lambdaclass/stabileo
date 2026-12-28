@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import { resultComponents } from '../../lib/axes/result-components';
   import { axesStore } from '../../lib/axes/axes.svelte';
   import { userDof } from '../../lib/axes/typed-frame';
@@ -789,7 +790,7 @@
             {#if activeExtreme}
               <div class="pro-query-card" onclick={() => selectQueryElement(activeExtreme.elementId)} role="button" tabindex="0" onkeydown={(e) => e.key === 'Enter' && selectQueryElement(activeExtreme.elementId)}>
                 <span class="pqc-label">{t('pro.queryGoverningValue')}</span>
-                <span class="pqc-val">{queryComponent} = {fmtQ(activeExtreme.value, queryQty)} {unitQ(queryQty)}</span>
+                <span class="pqc-val">{forceSymbol(queryComponent ?? '')} = {fmtQ(activeExtreme.value, queryQty)} {unitQ(queryQty)}</span>
                 <span class="pqc-meta">{t('pro.elemLabel')} {activeExtreme.elementId} · {t('pro.queryEnd')} {activeExtreme.end} · {activeSourceLabel}</span>
               </div>
             {:else}
@@ -828,7 +829,7 @@
                 {t('pro.queryExportCaption')
                   .replace('{kind}', exportMeta.sourceKind)
                   .replace('{source}', exportMeta.sourceName)
-                  .replace('{component}', queryComponent ?? '')
+                  .replace('{component}', forceSymbol(queryComponent ?? ''))
                   .replace('{n}', String(exportCount))}
               </div>
             {/if}
@@ -881,10 +882,10 @@
               <tr>
                 <th>{t('pro.elemLabel')}</th>
                 <th>{t('report.ext')}</th>
-                <th>N ({unitQ('force')})</th>
-                <th>Vy ({unitQ('force')})</th>
-                <th>Vz ({unitQ('force')})</th>
-                <th>T ({unitQ('moment')})</th>
+                <th>{forceSymbol('N')} ({unitQ('force')})</th>
+                <th>{forceSymbol('Vy')} ({unitQ('force')})</th>
+                <th>{forceSymbol('Vz')} ({unitQ('force')})</th>
+                <th>{forceSymbol('T')} ({unitQ('moment')})</th>
                 <th>My ({unitQ('moment')})</th>
                 <th>Mz ({unitQ('moment')})</th>
               </tr>

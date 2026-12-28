@@ -4,6 +4,7 @@
    * length along it: the segments' own diagrams side by side, a jump at a joint kept as a jump.
    * The largest and smallest value, where they are, and the whole piece as CSV.
    */
+  import { forceSymbol } from '../../../lib/i18n/force-symbols';
   import { modelStore, resultsStore, uiStore } from '../../../lib/store';
   import { t, tp } from '../../../lib/i18n';
   import { selectedPiece } from '../../../lib/store/curved-members';
@@ -60,7 +61,7 @@
     <header>
       <strong>{name}</strong>
       <div class="prs-kinds" role="group">
-        {#each PIECE_KINDS as k (k)}<button class:on={kind === k} onclick={() => (kind = k)} data-testid="piece-kind-{k}">{LABEL[k]}</button>{/each}
+        {#each PIECE_KINDS as k (k)}<button class:on={kind === k} onclick={() => (kind = k)} data-testid="piece-kind-{k}">{forceSymbol(LABEL[k])}</button>{/each}
       </div>
     </header>
     {#if !stations}

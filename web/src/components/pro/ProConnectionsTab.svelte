@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import InfoTip from '../InfoTip.svelte';
   import JointTypologyPanel from './connections/JointTypologyPanel.svelte';
   import JointsOverview from './connections/JointsOverview.svelte';
@@ -1252,7 +1253,7 @@
       {#if jointForces}
         <div class="conn-forces-table">
           <table>
-            <thead><tr><th>{t('pro.elemLabel')}</th><th>{t('report.ext')}</th><th>N</th><th>Vy</th><th>Vz</th><th>My</th><th>Mz</th></tr></thead>
+            <thead><tr><th>{t('pro.elemLabel')}</th><th>{t('report.ext')}</th>{#each ['N', 'Vy', 'Vz'] as s (s)}<th>{forceSymbol(s)}</th>{/each}<th>My</th><th>Mz</th></tr></thead>
             <tbody>
               {#each jointForces.elements as ef}
                 <tr>

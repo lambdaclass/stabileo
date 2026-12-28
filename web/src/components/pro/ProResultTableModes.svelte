@@ -1,4 +1,5 @@
 <script module lang="ts">
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import { downloadResultText } from '../../lib/export/provenance-attach';
   export type TableMode = 'current' | 'all' | 'summary' | 'envelope' | 'maxType';
   /** Which result sets the across-set views read. */
@@ -82,6 +83,7 @@
   const opts = $derived<TableOptions>({ entities, resultant, stations: isNode ? 2 : stations, axes: axesStore.choice });
   const withStations = $derived(!isNode && stations > 2);
   const cols = $derived(columnsOf(kind, opts));
+  const sym = (c: { label: string }) => (kind === 'forces' ? forceSymbol(c.label) : c.label);
 
   const all = $derived(mode === 'all' ? allRows(kind, sources, opts, byEntity ? 'entity' : 'source') : []);
   const summary = $derived(mode === 'summary' ? summaryRows(kind, sources, opts) : []);
@@ -113,7 +115,7 @@
   /** The table on screen as a header and rows, full precision in the units shown: what both exports write. */
   function table(): { header: string[]; rows: Array<Array<string | number>> } {
     const id = isNode ? t('pro.nodeLabel') : t('pro.elemLabel');
-    const head = (c: { label: string; qty: import('../../lib/utils/units').Quantity }) => `${c.label} (${unitQ(c.qty)})`;
+    const head = (c: { label: string; qty: import('../../lib/utils/units').Quantity }) => `${sym(c)} (${unitQ(c.qty)})`;
     const q = (v: number, c: number) => toQ(v, cols[c]!.qty);
     const at = isNode ? [] : withStations ? ['x (m)'] : [t('tables.end')];
     const atOf = (r: { end?: 'i' | 'j'; x?: number }) => (isNode ? [] : withStations ? [r.x ?? ''] : [r.end ?? '']);
@@ -134,7 +136,7 @@
     }
     const d = (g: (typeof byType)[number]['axial'], m: (typeof MAX_TYPES)[number]) => (g ? [toQ(g.value, m.qty), g.stationX, g.comboName] : ['', '', '']);
     return {
-      header: [id, 'L (m)', ...MAX_TYPES.flatMap((m) => [`${m.label} (${unitQ(m.qty)})`, 'x (m)', t('tables.source')])],
+      header: [id, 'L (m)', ...MAX_TYPES.flatMap((m) => [`${forceSymbol(m.label)} (${unitQ(m.qty)})`, 'x (m)', t('tables.source')])],
       rows: byType.map((r) => [r.elementId, r.length, ...MAX_TYPES.flatMap((m) => d(r[m.key], m))]),
     };
   }
@@ -215,7 +217,7 @@
 {#if mode === 'all'}
   <div class="pro-res-table-wrap">
     <table class="pro-res-table" data-testid="tm-all">
-      <thead><tr><th>{t('tables.source')}</th><th>{isNode ? t('pro.nodeLabel') : t('pro.elemLabel')}</th>{#if !isNode}<th>{withStations ? 'x (m)' : 'Ext.'}</th>{/if}{#each cols as c (c.key)}<th>{c.label} ({unitQ(c.qty)})</th>{/each}</tr></thead>
+      <thead><tr><th>{t('tables.source')}</th><th>{isNode ? t('pro.nodeLabel') : t('pro.elemLabel')}</th>{#if !isNode}<th>{withStations ? 'x (m)' : 'Ext.'}</th>{/if}{#each cols as c (c.key)}<th>{sym(c)} ({unitQ(c.qty)})</th>{/each}</tr></thead>
       <tbody>
         {#each all.slice(0, ROW_CAP) as r, i (i)}
           <tr onclick={() => pick(r.entity)} style="cursor:pointer" class:tm-first={byEntity && (i === 0 || all[i - 1]!.entity !== r.entity)}>
@@ -234,7 +236,7 @@
       <tbody>
         {#each summary as s (s.column.key)}
           <tr>
-            <td class="col-id">{s.column.label} ({unitQ(s.column.qty)})</td>
+            <td class="col-id">{sym(s.column)} ({unitQ(s.column.qty)})</td>
             {#if s.max}<td class="col-num">{fmtQ(s.max.value, s.column.qty)}</td><td class="col-id tm-link" onclick={() => pick(s.max!.entity)}>{where(s.max)}</td><td class="tm-src">{s.max.source.name}</td>{:else}<td colspan="3">—</td>{/if}
             {#if s.min}<td class="col-num">{fmtQ(s.min.value, s.column.qty)}</td><td class="col-id tm-link" onclick={() => pick(s.min!.entity)}>{where(s.min)}</td><td class="tm-src">{s.min.source.name}</td>{:else}<td colspan="3">—</td>{/if}
           </tr>
@@ -245,7 +247,7 @@
 {:else if mode === 'envelope'}
   <div class="pro-res-table-wrap">
     <table class="pro-res-table" data-testid="tm-envelope">
-      <thead><tr><th>{isNode ? t('pro.nodeLabel') : t('pro.elemLabel')}</th>{#if !isNode}<th>{withStations ? 'x (m)' : 'Ext.'}</th>{/if}<th></th>{#each cols as c (c.key)}<th>{c.label} ({unitQ(c.qty)})</th>{/each}</tr></thead>
+      <thead><tr><th>{isNode ? t('pro.nodeLabel') : t('pro.elemLabel')}</th>{#if !isNode}<th>{withStations ? 'x (m)' : 'Ext.'}</th>{/if}<th></th>{#each cols as c (c.key)}<th>{sym(c)} ({unitQ(c.qty)})</th>{/each}</tr></thead>
       <tbody>
         {#each envelope.slice(0, ROW_CAP) as r, i (i)}
           <tr onclick={() => pick(r.entity)} style="cursor:pointer">
@@ -270,7 +272,7 @@
   <div class="pro-res-table-wrap">
     <table class="pro-res-table" data-testid="tm-maxtype">
       <thead>
-        <tr><th rowspan="2">{t('pro.elemLabel')}</th>{#each MAX_TYPES as m (m.key)}<th colspan="3">{m.label}</th>{/each}</tr>
+        <tr><th rowspan="2">{t('pro.elemLabel')}</th>{#each MAX_TYPES as m (m.key)}<th colspan="3">{forceSymbol(m.label)}</th>{/each}</tr>
         <tr>{#each MAX_TYPES as m (m.key)}<th>{unitQ(m.qty)}</th><th>x (m)</th><th>{t('tables.source')}</th>{/each}</tr>
       </thead>
       <tbody>

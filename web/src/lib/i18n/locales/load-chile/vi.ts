@@ -203,7 +203,7 @@ const messages: Translations = {
   "loads.cl.seismic.derivation.storey": "{dir}, cao độ {level} m: F = {f} kN (6.2.5).",
   "loads.cl.seismic.derivation.torsion": "Xoắn ngẫu nhiên: ±{e} % kích thước mặt bằng ở tầng trên cùng, bên dưới tỷ lệ theo chiều cao (6.2.8).",
   "loads.cl.seismic.note.drift": "Chuyển vị lệch tầng giữa các tâm khối lượng giới hạn ở {x} h theo X và {y} h theo Y (5.9.2): hãy kiểm tra trong kết quả.",
-  "loads.cl.seismic.note.conditional": "Với {levels} tầng và {height} m, 6.2.1 chỉ cho phép phân tích tĩnh khi H/T trên 40 m/s và mômen lật khác dưới 10 % so với phân tích dạng dao động: hãy kiểm tra cả hai.",
+  "loads.cl.seismic.note.conditional": "Với {levels} tầng và {height} m, 6.2.1 chỉ cho phép phân tích tĩnh khi H/T trên 40 m/s và mô men lật khác dưới 10 % so với phân tích dạng dao động: hãy kiểm tra cả hai.",
   "loads.cl.seismic.note.notAllowed": "Với {levels} tầng và {height} m, 6.2.1 không cho phép phân tích tĩnh: chỉ dùng các lực này làm ước tính ban đầu và hãy chạy phân tích dạng dao động.",
   "loads.cl.seismic.note.modalIgnored": "Phân tích dạng dao động được yêu cầu không được dùng: kế hoạch này áp dụng phân tích tĩnh của 6.2.",
   "loads.cl.seismic.note.notCovered": "Tác động đứng lên ban công, mái đua và mái hiên (5.8.2), khoảng cách giữa các nhà (5.10) và khoảng cách đến đứt gãy của Bảng 4 không được tạo: hãy kiểm tra riêng.",

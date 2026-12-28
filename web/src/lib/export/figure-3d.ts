@@ -22,6 +22,7 @@
  * figure moves their corners with the nodes. A figure can be drawn from a fixed view (plan, the
  * two elevations, isometric) and from results other than the ones on screen (`FigureOptions`).
  */
+import { forceSymbol } from '../i18n/force-symbols';
 import { modelStore, resultsStore, uiStore } from '../store';
 import { computeLocalAxes3D } from '../engine/local-axes-3d';
 import { projectNodeToScene, shouldProjectModelToXZ } from '../geometry/coordinate-system';
@@ -418,7 +419,7 @@ export function createFigure3DRenderer(): Figure2DRenderer {
                 const shown = isMoment && !r3d.magnitude && !bounded ? -dg.maxAbsValue : dg.maxAbsValue;
                 const value = fmtF(shown, isMoment ? 'moment' : 'force');
                 const label = bounded ? `${tr('figures.diagramMagnitudeBound')} ${value}` : value;
-                labels.add({ text: `${SYM[kind]} ${label}`, colour: col.stroke, font: 'bold 10.5px sans-serif', box: { x: s.x + (dx / l) * 8, y: s.y + (dy / l) * 8 + 4, width: 0, height: 0, dirX: dx / l, dirY: dy / l, priority: Math.abs(dg.maxAbsValue), anchorX: 'center', sweep: 'any' } });
+                labels.add({ text: `${forceSymbol(SYM[kind])} ${label}`, colour: col.stroke, font: 'bold 10.5px sans-serif', box: { x: s.x + (dx / l) * 8, y: s.y + (dy / l) * 8 + 4, width: 0, height: 0, dirX: dx / l, dirY: dy / l, priority: Math.abs(dg.maxAbsValue), anchorX: 'center', sweep: 'any' } });
               }
             }
           }

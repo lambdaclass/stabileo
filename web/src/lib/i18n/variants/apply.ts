@@ -1,16 +1,16 @@
 /** A replacement a variant makes in its language's text: whole words or phrases only, in their base-dictionary spelling. */
 export type VariantRule = readonly [from: string, to: string];
 
-const LETTER = '\\p{L}\\p{M}\\p{N}';
+export const LETTER = '\\p{L}\\p{M}\\p{N}';
 
-function casings(from: string, to: string): [string, string][] {
+export function casings(from: string, to: string): [string, string][] {
   const upperFirst = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
   const pairs: [string, string][] = [[from, to], [upperFirst(from), upperFirst(to)]];
   if (from.length > 1) pairs.push([from.toLocaleUpperCase(), to.toLocaleUpperCase()]);
   return pairs;
 }
 
-function escape(s: string): string {
+export function escape(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 

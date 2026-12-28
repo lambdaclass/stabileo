@@ -105,7 +105,7 @@ const messages: Translations = {
   "loads.ntc.seismic.derivation.level": "Cao độ {level} m: w = {w} kN.",
   "loads.ntc.seismic.derivation.coefficient": "c = {c}, k = {k}, Q = {q}: Q' = 1 + (Q − 1)/√k = {qp}; R = {k1} · {r0} = {r}; Vo/Wo = c/(Q'R) = {coefficient}. Chiều cao {h} m, giới hạn {limit} m.",
   "loads.ntc.seismic.derivation.storey": "Cao độ {level} m: F = {f} kN.",
-  "loads.ntc.seismic.derivation.torsion": "Xoắn ngẫu nhiên (§2.3): ea = [0,05 + 0,05 (i − 1)/(n − 1)] b tại mỗi tầng, đặt dưới dạng mômen tầng với cả hai dấu.",
+  "loads.ntc.seismic.derivation.torsion": "Xoắn ngẫu nhiên (§2.3): ea = [0,05 + 0,05 (i − 1)/(n − 1)] b tại mỗi tầng, đặt dưới dạng mô men tầng với cả hai dấu.",
   "loads.ntc.seismic.case": "Động đất {dir} {sign}ea (NTC-Sismo)",
   "loads.ntc.seismic.note.modalIgnored": "Phân tích dao động trong hộp thoại không được dùng với NTC-Sismo trong phiên bản này: các lực là lực của phương pháp tĩnh.",
   "loads.ntc.seismic.note.notCovered": "Xoắn tự nhiên (1,5 es), hiệu ứng bậc hai, hiệu ứng hai phương, phần giảm của §6.4 và kiểm tra chuyển vị tầng không được tạo: hãy kiểm tra riêng.",

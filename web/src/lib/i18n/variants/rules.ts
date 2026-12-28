@@ -42,6 +42,8 @@ export const VARIANT_RULES: Record<string, readonly VariantRule[]> = {
     ['viga de fundación', 'viga de cimentación'], ['vigas de fundación', 'vigas de cimentación'],
     ['cielorraso', 'cielo raso'], ['cielorrasos', 'cielos rasos'],
   ],
+  'es-EC': [['viga de fundación', 'viga de cimentación'], ['vigas de fundación', 'vigas de cimentación'], ...MAT],
+  'es-BO': [['platea', 'losa de fundación'], ['plateas', 'losas de fundación'], ['platea de fundación', 'losa de fundación'], ['plateas de fundación', 'losas de fundación']],
   'es-MX': [
     ['hormigón armado', 'concreto reforzado'], ...CONCRETE, ...MAT,
     ['viga de fundación', 'contratrabe'], ['vigas de fundación', 'contratrabes'],
@@ -67,5 +69,32 @@ export const VARIANT_RULES: Record<string, readonly VariantRule[]> = {
     ['equipe', 'equipa'], ['equipes', 'equipas'],
     ['contato', 'contacto'], ['contatos', 'contactos'],
     ['salvar', 'guardar'], ['baixar', 'transferir'],
+  ],
+};
+
+/** Member forces as the reader's country writes them, for the symbols the code draws itself (`force-symbols.ts`). */
+export const FORCE_SYMBOLS: Record<string, Readonly<Record<string, string>>> = {
+  'en-IN': { N: 'Fx', Vy: 'Fy', Vz: 'Fz', T: 'Mx' },
+};
+
+const SPACE_FORCES: VariantRule[] = Object.entries(FORCE_SYMBOLS['en-IN']);
+const PLANE_FORCES: VariantRule[] = [...SPACE_FORCES, ['V', 'Fz'], ['M', 'My']];
+
+/** Rules that hold only in the named entries: N and T are also newtons, nodes, periods and tee sections. */
+export const VARIANT_KEY_RULES: Record<string, readonly { keys: readonly string[]; rules: readonly VariantRule[] }[]> = {
+  'en-IN': [
+    {
+      rules: SPACE_FORCES,
+      keys: [
+        'admin.metrics.v.diagram.shearY', 'admin.metrics.v.diagram.shearZ', 'axes.diagNote', 'help.diagramShear', 'demo.basics2d.resultsDesc', 'demo.basics3d.resultsDesc',
+        'viewport3d.shearY', 'viewport3d.shearZ', 'viewport3d.axial', 'dsm.step9.axial', 'dsm.step9.shearY', 'dsm.step9.shearZ',
+        'stress.rotDecompHelp', 'stress.forces3dHelp', 'stress.note2dNoTorsion', 'results.shearZTooltip', 'results.shearYTooltip', 'results.axialNTooltip',
+        'excel.maxN', 'excel.maxVy', 'excel.maxVz', 'wb.conv.memberForces', 'conn.gap.torsion.exists',
+        'list.col.n', 'list.col.vy', 'list.col.vz', 'list.col.t', 'ribbon.shearZ', 'calcReport.shearY', 'calcReport.shearZ',
+        'tooltip.diagAxial.title', 'exam.force.axial', 'figures.axial', 'proExport.dxf.axial',
+      ],
+    },
+    { rules: [...SPACE_FORCES, ['V (shear y/z)', 'Fy / Fz (shear)'], ['M / T (label)', 'M (label)']], keys: ['despiece.legendAxial', 'despiece.legendShear', 'despiece.legendMoment'] },
+    { rules: PLANE_FORCES, keys: ['despiece.basisLocalHint', 'dsm.step9.shearV', 'dsm.step9.momentM', 'ctxHelp.results.step2', 'proReport.figForces', 'advHelp.despiece.text'] },
   ],
 };

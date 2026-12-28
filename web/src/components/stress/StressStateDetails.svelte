@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import type { SectionStressResult } from '../../lib/engine/section-stress';
   import type { SectionStressResult3D } from '../../lib/engine/section-stress-3d';
   import { i18n, t, tp } from '../../lib/i18n';
@@ -50,12 +51,12 @@
         <span class="ssp-help" title={t('stress.sigmaBiaxHelp')}>?</span>
       </div>
       <div class="ssp-stress-row">
-        <span>&tau;<sub>Vy</sub> =</span>
+        <span>&tau;<sub>{forceSymbol('Vy')}</sub> =</span>
         <span class="ssp-stress-val">{fmt(analysis3D.tauVyAtFiber)} MPa</span>
         <span class="ssp-stress-hint">(Jourawski, {t('stress.planeXY')})</span>
       </div>
       <div class="ssp-stress-row">
-        <span>&tau;<sub>Vz</sub> =</span>
+        <span>&tau;<sub>{forceSymbol('Vz')}</sub> =</span>
         <span class="ssp-stress-val">{fmt(analysis3D.tauVzAtFiber)} MPa</span>
         <span class="ssp-stress-hint">(Jourawski, {t('stress.planeXZ')})</span>
       </div>

@@ -51,7 +51,7 @@ export const ROADMAP: readonly RoadmapEntry[] = [
   ]),
   ...planned('steel', [
     ['BS EN 1993-1-1 + UK NA', 'GB'],
-    ['SNI 1729', 'ID'], ['NSCP 2015', 'PH'], ['SBC 306', 'SA'],
+    ['NSCP 2015', 'PH'], ['SBC 306', 'SA'],
   ]),
   { area: 'masonry', key: 'tms402', name: 'TMS 402', country: 'US', state: 'planned' },
   { area: 'timber', key: 'nds', name: 'NDS 2018', country: 'US', state: 'planned' },
