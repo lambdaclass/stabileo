@@ -176,8 +176,8 @@
   .pg-draw :global(figure) { width: 100%; margin: 0; }
   .pg-text { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; padding: 0.45rem 0.55rem 0.4rem; }
   .pg-name { font-size: 0.8rem; font-weight: 600; color: var(--st-text); }
-  .pg-purpose { font-family: var(--st-mono); font-size: 0.6rem; color: var(--st-text-3); }
-  .pg-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; font-family: var(--st-mono); font-size: 0.6rem; color: var(--st-text-3); }
+  .pg-purpose { font-family: var(--st-mono); font-size: 0.62rem; color: var(--st-text-3); }
+  .pg-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; font-family: var(--st-mono); font-size: 0.62rem; color: var(--st-text-3); }
   .pg-heavy { padding: 0 0.3rem; border-radius: 999px; color: var(--st-warn); border: 1px solid var(--st-warn); }
   .pg-vars { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 0.55rem 0.4rem; }
   .pg-star { color: var(--st-accent); margin-right: 2px; }

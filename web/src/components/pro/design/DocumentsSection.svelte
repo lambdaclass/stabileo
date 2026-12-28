@@ -532,8 +532,8 @@
   .reviewed { margin: 0 0 0.3rem; font-size: 0.68rem; color: var(--st-ok); }
 
   .notice { padding: 0.35rem 0.5rem; border-radius: 4px; background: var(--st-surface-3); font-size: 0.68rem; }
-  .notice.warning { border-left: 2px solid var(--st-warn); }
-  .notice.error { border-left: 2px solid var(--st-danger); color: var(--st-danger); }
+  .notice.warning { background: var(--st-warn-bg); border-radius: var(--st-radius); }
+  .notice.error { background: var(--st-danger-bg); color: var(--st-danger); border-radius: var(--st-radius); }
   .ack { display: flex; align-items: baseline; gap: 0.35rem; margin-top: 0.2rem; cursor: pointer; }
 
   /* Label above control, one spacing, nothing touching an edge. */

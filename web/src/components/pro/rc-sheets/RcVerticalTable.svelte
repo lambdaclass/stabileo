@@ -126,7 +126,7 @@
   .n { text-align: right; font-family: var(--st-mono); }
   .dim { color: var(--st-text-3); }
   .nm { font-weight: 600; }
-  .tag { margin-left: 4px; font-size: 0.6rem; border: 1px solid var(--st-hair); border-radius: 3px; padding: 0 3px; color: var(--st-text-3); }
+  .tag { margin-left: 4px; font-size: 0.62rem; border: 1px solid var(--st-hair); border-radius: 3px; padding: 0 3px; color: var(--st-text-3); }
   .stc { font-weight: 600; }
   tr.st-ok .stc { color: var(--st-ok); }
   tr.st-warn .stc { color: var(--st-text-2); }

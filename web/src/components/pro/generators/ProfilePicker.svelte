@@ -161,7 +161,7 @@
     border: 1px solid var(--st-hair); border-radius: 3px;
   }
   .tname { font-family: var(--st-mono, monospace); }
-  .tmeta { font-size: 0.6rem; color: var(--st-text-3); }
+  .tmeta { font-size: 0.62rem; color: var(--st-text-3); }
   .trigger:focus-visible { outline: 2px solid var(--st-focus, var(--st-accent)); outline-offset: 1px; }
 
   .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }

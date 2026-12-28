@@ -10,7 +10,7 @@
   import { designSheets, followSheetEdits, sheetSize, sheetsRun, sheetsStale } from '../../../lib/store/rc-sheets-view.svelte';
   import RcSheetsProgress from './RcSheetsProgress.svelte';
   import RcCoversNotice from './RcCoversNotice.svelte';
-  import { SHEET_TABS, TAB_FAMILIES, type SheetTab } from '../../../lib/rc-sheets/types';
+  import { SHEET_TABS, type SheetTab } from '../../../lib/rc-sheets/types';
   import RcLeftOut from './RcLeftOut.svelte';
   import RcExportLog from './RcExportLog.svelte';
   import RcSheetsWorkspace from './RcSheetsWorkspace.svelte';
@@ -20,7 +20,7 @@
   import { SHEET_CODES, verifies } from '../../../lib/rc-sheets/types';
   import { sheetCode } from '../../../lib/store/rc-sheets.svelte';
   import { rulesFor } from '../../../lib/rc-sheets/codes';
-  import { shownFootings } from '../../../lib/rc-sheets/footing-layouts';
+  import { tabRows } from '../../../lib/store/rc-sheets-failing';
   import { unmeshableWalls } from '../../../lib/rc-sheets/wall-mesh-notice';
   import { unifiedPlates } from '../../../lib/features';
   import ProDesignDataPanel from '../ProDesignDataPanel.svelte';
@@ -40,7 +40,7 @@
   const rows = $derived(solved && hasPhysical ? sheetsRun.rows : null);
   const stale = $derived(sheetsStale());
   const seismicOn = $derived.by(() => { void modelStore.designData; return rcSheetsData().seismic === true && rulesFor(code).seismic; });
-  const stat = (list: SheetRow[]) => ({ n: list.length, ok: list.filter((r) => verifies(r.status)).length, fail: list.filter((r) => r.status === 'fail').length, none: list.filter((r) => r.status === 'none').length });
+  const stat = (list: Array<Pick<SheetRow, 'status'>>) => ({ n: list.length, ok: list.filter((r) => verifies(r.status)).length, fail: list.filter((r) => r.status === 'fail').length, none: list.filter((r) => r.status === 'none').length });
 
   function openAt(k: SheetTab) { tab = k; open = true; }
   $effect(() => { if (rcSheetsNav.pending) openAt(rcSheetsNav.take()!); });
@@ -101,7 +101,7 @@
     <RcLeftOut left={rows.left ?? []} />
     <ul class="rcp-fams">
       {#each SHEET_TABS as k (k)}
-        {@const s = stat(k === 'beam' ? rows.line.map((l) => ({ status: l.status === 'fail' || rows.beam.some((r) => r.demand.line?.group === l.group && r.status === 'fail') ? 'fail' : 'ok' })) as never : TAB_FAMILIES[k].flatMap((f) => (f === 'footing' ? shownFootings(rows, footingPreview.system) : rows[f]) as SheetRow[]))}
+        {@const s = stat(tabRows(rows, k, footingPreview.system))}
         <li>
           <button type="button" onclick={() => openAt(k)} disabled={!s.n} data-testid={`rc-open-${k}`}>
             <span>{t(`rcSheets.tab.${k}`)}</span>

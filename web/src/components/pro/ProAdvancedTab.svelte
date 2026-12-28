@@ -1191,16 +1191,15 @@
   .adv-limits {
     margin: 0 12px 8px;
     padding: 6px 10px 6px 24px;
-    border-left: 2px solid var(--st-warn);
     border-radius: 4px;
-    background: color-mix(in srgb, var(--st-warn) 8%, transparent);
+    background: var(--st-warn-bg);
     color: var(--st-text-2);
     font-size: 0.75rem;
     line-height: 1.45;
   }
   .adv-limits li::marker { color: var(--st-warn); }
   .adv-wasm-warn { margin: 0 12px 6px; font-size: 0.75rem; color: var(--st-warn); }
-  .adv-error { margin: 0 12px 8px; padding: 6px 10px; border-left: 2px solid var(--st-danger); border-radius: 4px; background: color-mix(in srgb, var(--st-danger) 10%, transparent); color: var(--st-text); font-size: 0.75rem; flex-shrink: 0; }
+  .adv-error { margin: 0 12px 8px; padding: 6px 10px;  border-radius: 4px; background: color-mix(in srgb, var(--st-danger) 10%, transparent); color: var(--st-text); font-size: 0.75rem; flex-shrink: 0; }
 
   .adv-group { display: flex; flex-direction: column; gap: 10px; padding: 2px 12px 18px; }
 
@@ -1264,15 +1263,14 @@
   .adv-tab .adv-scroll :global(.adv-hint) { margin: 0; font-size: 0.75rem; font-style: normal; line-height: 1.45; color: var(--st-text-3); }
   .adv-inline {
     padding: 7px 10px;
-    border-left: 2px solid var(--st-ok);
     border-radius: 4px;
-    background: var(--st-surface-2);
+    background: color-mix(in srgb, var(--st-ok) 10%, transparent);
     color: var(--st-text);
     font-family: var(--st-mono);
     font-size: 0.75rem;
     line-height: 1.5;
   }
-  .adv-alert, .adv-refused { margin: 0; padding: 6px 10px; border-left: 2px solid var(--st-warn); border-radius: 4px; background: color-mix(in srgb, var(--st-warn) 8%, transparent); color: var(--st-text); font-size: 0.75rem; line-height: 1.45; }
+  .adv-alert, .adv-refused { margin: 0; padding: 6px 10px;  border-radius: 4px; background: var(--st-warn-bg); color: var(--st-text); font-size: 0.75rem; line-height: 1.45; }
 
   .adv-table-scroll { max-width: 100%; max-height: 220px; overflow: auto; border: 1px solid var(--st-hair); border-radius: 4px; }
   .adv-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }

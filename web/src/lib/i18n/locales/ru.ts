@@ -12149,7 +12149,7 @@ const ru: Translations = {
   'switch2d.tabNote': "Показано в этой вкладке, исходная модель сохранена: она вернётся, когда вы перейдёте в режим выше. Чтобы редактировать плоскую модель, откройте её в новой вкладке.",
   'appShell.modePlane': "Basic 2D",
   'appShell.modeSpace': "Basic 3D",
-  'appShell.modeProfessional': "Профессиональный",
+  'appShell.modeProfessional': "Профи",
   'downgrade.titleSpace': "Перейти в Basic 3D",
   'downgrade.titlePlane': "Перейти в Basic 2D",
   'downgrade.intro': "В Basic нет оболочек: они читаются как эквивалентные стержни. Вы можете увидеть модель в Basic в этой вкладке: оригинал остаётся сохранённым и вернётся, когда вы вернётесь в Professional. Чтобы редактировать её в Basic, откройте копию в новой вкладке.",

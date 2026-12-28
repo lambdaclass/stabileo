@@ -146,14 +146,15 @@ test.describe('@slow the physical mat paints from tokens', () => {
       }
     });
 
-  test('each issue band carries full-contrast text and its own status rule',
+  test('each issue band carries full-contrast text on its own status tint',
     async ({ pro: page }) => {
       await openPhysicalMat(page);
       const [text, danger, warn] = await Promise.all([
         resolvedToken(page, '--st-text'),
-        resolvedToken(page, '--st-danger'),
-        resolvedToken(page, '--st-warn'),
+        resolvedToken(page, '--st-danger-bg'),
+        resolvedToken(page, '--st-warn-bg'),
       ]);
+      expect(danger).not.toBe(warn);
 
       /*
        * Asserted per CLASS, and the coverage is stated rather than implied.
@@ -164,19 +165,19 @@ test.describe('@slow the physical mat paints from tokens', () => {
        * the blocking band and read as though both were checked.
        */
       const seen: string[] = [];
-      for (const [cls, rule] of [['blocking', danger], ['advisory', warn]] as const) {
+      for (const [cls, tint] of [['blocking', danger], ['advisory', warn]] as const) {
         const bands = panel(page).locator(`.issues li.${cls}`);
         const n = await bands.count();
         if (n === 0) continue;
         seen.push(`${cls}×${n}`);
         for (let i = 0; i < n; i++) {
           const band = bands.nth(i);
-          // The message stays at full contrast; that is the whole point of the rule carrying
+          // The message stays at full contrast; that is the whole point of the tint carrying
           // the status instead of the text.
           expect(await band.evaluate((el) => getComputedStyle(el).color),
             `${cls}[${i}] message contrast`).toBe(text);
-          expect(await band.evaluate((el) => getComputedStyle(el).borderLeftColor),
-            `${cls}[${i}] status rule`).toBe(rule);
+          expect(await band.evaluate((el) => getComputedStyle(el).backgroundColor),
+            `${cls}[${i}] status tint`).toBe(tint);
         }
       }
       expect(seen.length, 'this fixture must show at least one band').toBeGreaterThan(0);
@@ -298,8 +299,6 @@ test.describe('@slow bucket 1 after the contract', () => {
       const li = band.locator('li').first();
       expect(await li.evaluate((el) => getComputedStyle(el).backgroundColor))
         .toBe(await resolvedToken(page, '--st-danger-bg'));
-      expect(await li.evaluate((el) => getComputedStyle(el).borderLeftColor))
-        .toBe(await resolvedToken(page, '--st-danger'));
       expect(await band.evaluate((el) => getComputedStyle(el).color))
         .toBe(await resolvedToken(page, '--st-text'));
       // The pair that is gone, both of which look close enough to survive a screenshot.

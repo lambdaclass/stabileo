@@ -84,5 +84,5 @@
   .ms-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0 6px; font-size: 0.62rem; color: var(--st-text-2); }
   .ms-bar label { display: inline-flex; gap: 4px; align-items: center; }
   .ms-csv { margin-left: auto; min-height: 22px; padding: 0.1rem 0.5rem; font-size: 0.62rem; }
-  .ms-note { margin: 4px 0; font-size: 0.6rem; color: var(--st-text-3); }
+  .ms-note { margin: 4px 0; font-size: 0.62rem; color: var(--st-text-3); }
 </style>

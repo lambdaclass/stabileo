@@ -50,6 +50,7 @@
   import { modelStore, resultsStore } from '../../../lib/store';
   import { sheetsSolve, solveAndDesign } from '../../../lib/store/rc-sheets-solve.svelte';
   import RcTestingNotice from './RcTestingNotice.svelte';
+  import FailuresBar from '../FailuresBar.svelte';
 
   let { onclose, tab = $bindable<SheetTab>('beam') }: { onclose: () => void; tab?: SheetTab } = $props();
 
@@ -57,6 +58,11 @@
   let failingOnly = $state(false);
   let editedOnly = $state(false);
   let openKey = $state<string | null>(null);
+  $effect(() => {
+    if (!rcSheetsNav.failing) return;
+    rcSheetsNav.clearFailing();
+    untrack(() => { failingOnly = true; editedOnly = false; schedule = false; level = ''; openKey = null; structView = 'list'; slabView = 'panels'; });
+  });
   let slabView = $state<'panels' | 'plan'>('panels');
   let structView = $state<'list' | 'plan'>('list');
   let schedule = $state(false);
@@ -354,6 +360,7 @@
       {/if}
     {/if}
   </div>
+  <FailuresBar foot />
 </div>
 
 <style>
@@ -409,7 +416,7 @@
   .need::after { content: ' →'; }
   .dim { color: var(--st-text-3); }
   .nm { font-weight: 600; }
-  .tag { margin-left: 4px; font-size: 0.6rem; border: 1px solid var(--st-hair); border-radius: 3px; padding: 0 3px; color: var(--st-text-3); }
+  .tag { margin-left: 4px; font-size: 0.62rem; border: 1px solid var(--st-hair); border-radius: 3px; padding: 0 3px; color: var(--st-text-3); }
   .stc { font-weight: 600; }
   tr.st-ok .stc { color: var(--st-ok); }
   tr.st-warn .stc { color: var(--st-text-2); }
