@@ -47,12 +47,12 @@ export function readQuery<S extends object>(schema: Schema<S>, defaults: S, sear
   return state;
 }
 
-/** `search` with the state's values that differ from the defaults; parameters that are not the tool's stay. */
-export function writeQuery<S extends object>(schema: Schema<S>, defaults: S, state: S, search: string): string {
+/** `search` with the state's values that differ from the defaults, and those of `always`; parameters that are not the tool's stay. */
+export function writeQuery<S extends object>(schema: Schema<S>, defaults: S, state: S, search: string, always: readonly (keyof S & string)[] = []): string {
   const query = new URLSearchParams(search);
   for (const key of Object.keys(schema) as (keyof S & string)[]) {
     const text = schema[key].write(state[key]);
-    if (text === schema[key].write(defaults[key])) query.delete(key);
+    if (text === schema[key].write(defaults[key]) && !always.includes(key)) query.delete(key);
     else query.set(key, text);
   }
   const text = query.toString().replaceAll('%2C', ',').replaceAll('%3B', ';').replaceAll('%3A', ':');

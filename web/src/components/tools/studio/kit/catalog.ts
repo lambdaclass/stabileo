@@ -4,12 +4,12 @@ export const CODE_NAMES: Record<CodeId, string> = { cirsoc301: 'CIRSOC 301', ais
 
 export type Form = 'round' | 'square' | 'beam';
 
-/** Name, depth, width and wall (mm), area (cm²), strong-axis inertia (cm⁴), mass (kg/m). */
-export type CatalogRow = [name: string, h: number, b: number, t: number, a: number, i: number, mass: number];
+/** Name, depth, width and wall or flange (mm), area (cm²), strong-axis inertia (cm⁴), mass (kg/m), and the web of an I (mm). */
+export type CatalogRow = [name: string, h: number, b: number, t: number, a: number, i: number, mass: number, web?: number];
 export type CatalogFile = Record<CodeId, Record<Form, CatalogRow[]>>;
 
 /** A steel section in m, m², m⁴ and kg/m. */
-export type Section = { name: string; form: Form; h: number; b: number; t: number; a: number; i: number; r: number; w: number; mass: number };
+export type Section = { name: string; form: Form; h: number; b: number; t: number; a: number; i: number; r: number; w: number; mass: number; web: number };
 
 export type Steel = { grade: string; fy: number; fu: number; e: number };
 
@@ -46,9 +46,9 @@ export function codeOfCountry(country: string): CodeId {
   return EUROCODE.has(country) ? 'ec3' : 'aisc360';
 }
 
-export function sectionOf([name, h, b, t, a, i, mass]: CatalogRow, form: Form): Section {
+export function sectionOf([name, h, b, t, a, i, mass, web = t]: CatalogRow, form: Form): Section {
   const A = a * 1e-4, I = i * 1e-8, H = h / 1000;
-  return { name, form, h: H, b: b / 1000, t: t / 1000, a: A, i: I, r: Math.sqrt(I / A), w: I / (H / 2), mass };
+  return { name, form, h: H, b: b / 1000, t: t / 1000, a: A, i: I, r: Math.sqrt(I / A), w: I / (H / 2), mass, web: web / 1000 };
 }
 
 let file: Promise<CatalogFile> | null = null;
@@ -56,3 +56,6 @@ export async function loadSections(code: CodeId, form: Form): Promise<Section[]>
   file ??= import('./catalog.json').then(m => m.default as unknown as CatalogFile);
   return (await file)[code][form].map(row => sectionOf(row, form));
 }
+
+/** A section's name without the catalogue it comes from. */
+export const shortName = (s: Pick<Section, 'name'>) => s.name.replace(/^(AISC|CF) /, '');

@@ -54,22 +54,37 @@ function screen(engine: Engine, sections: readonly Section[], task: Task, t: Tri
 
 const sound = (a: Assessment) => a.utilisation <= 1 && a.sag <= a.sagLimit;
 
-/** Screens every trial for strength, then sizes the lightest ones in full until none left could be lighter. */
-export function* search(engine: Engine, sections: readonly Section[], task: Task): Generator<void, Candidate | null> {
+export type Found = { best: Candidate | null; byShape: Partial<Record<ShapeId, Candidate>> };
+
+/** Screens every trial for strength, then sizes the lightest in full until none left could be lighter, and the lightest of each shape. */
+export function* search(engine: Engine, sections: readonly Section[], task: Task): Generator<void, Found> {
   const screened: (Trial & { mass: number })[] = [];
   for (const trial of trials(task)) {
     screened.push({ ...trial, mass: screen(engine, sections, task, trial) });
     yield;
   }
   screened.sort((a, b) => a.mass - b.mass);
-  let best: Candidate | null = null;
-  for (const t of screened.slice(0, 8)) {
-    if (best && t.mass >= best.mass) break;
-    const height = t.depth * task.span;
-    const g = shapeGeometry(t.shape, task.span, height, t.panels);
+  const found: Found = { best: null, byShape: {} };
+  const done = new Set<Trial>();
+  const full = (t: Trial) => {
+    done.add(t);
+    const height = t.depth * task.span, g = shapeGeometry(t.shape, task.span, height, t.panels);
     const a = size(engine, g, task.code, sections, loadingOn(g, task.loads));
-    if (sound(a) && (!best || a.mass < best.mass)) best = { shape: t.shape, height, panels: t.panels, mass: a.mass };
+    if (!sound(a)) return;
+    const candidate: Candidate = { shape: t.shape, height, panels: t.panels, mass: a.mass };
+    if (!found.best || a.mass < found.best.mass) found.best = candidate;
+    const own = found.byShape[t.shape];
+    if (!own || a.mass < own.mass) found.byShape[t.shape] = candidate;
+  };
+  for (const t of screened.slice(0, 8)) {
+    if (found.best && t.mass >= found.best.mass) break;
+    full(t);
     yield;
   }
-  return best;
+  for (const shape of task.shapes) for (const t of screened.filter(s => s.shape === shape).slice(0, 2)) {
+    if (done.has(t)) continue;
+    full(t);
+    yield;
+  }
+  return found;
 }

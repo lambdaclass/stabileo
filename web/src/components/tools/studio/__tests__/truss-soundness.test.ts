@@ -7,6 +7,7 @@ import { checkAxial, wallHolds } from '../kit/axial-check';
 import { CODES, FACTORS, STEEL, loadSections, type CodeId, type Section } from '../kit/catalog';
 import { DEFLECTION, assess, basisOf, determinate, hangNode, loadingOn, refuse, selfWeight, size, sizesAt, stock, tributary, trussModel, type Loads } from '../truss/assess';
 import { SHAPES, mirrorNode, shapeGeometry, type Geometry, type ShapeId } from '../truss/shapes';
+import { mechanismOf } from '../truss/mechanism';
 import { rivals, search, trials } from '../truss/search';
 import { levelOf, scoreOf } from '../truss/verdict';
 
@@ -229,7 +230,8 @@ describe('search', () => {
   it('finds the truss that sizing every trial in full finds', () => {
     for (const [span, live, hang] of [[8, 1.5, 0], [14, 5, 10]] as const) {
       const task = { span, code: 'ec3' as const, loads: { ...LOADS, live, hang }, shapes: rivals('pratt') };
-      const best = finish(search(engine, sections.ec3.round, task))!;
+      const found = finish(search(engine, sections.ec3.round, task)), best = found.best!;
+      for (const shape of task.shapes) expect(found.byShape[shape]!.mass).toBeGreaterThanOrEqual(best.mass);
       const all = trials(task).map(t => {
         const g = shapeGeometry(t.shape, span, t.depth * span, t.panels);
         return size(engine, g, 'ec3', sections.ec3.round, loadingOn(g, task.loads));
@@ -243,7 +245,7 @@ describe('search', () => {
   it('scores 100 at the best truss found, less for a heavier one, and puts strength before economy', () => {
     const g = shapeGeometry('pratt', 12, 0.6, 12);
     const task = { span: 12, code: 'ec3' as const, loads: LOADS, shapes: rivals('pratt') };
-    const best = finish(search(engine, sections.ec3.round, task))!;
+    const best = finish(search(engine, sections.ec3.round, task)).best!;
     const poor = size(engine, g, 'ec3', sections.ec3.round, loadingOn(g, LOADS));
     const top = shapeGeometry(best.shape, 12, best.height, best.panels);
     expect(scoreOf(size(engine, top, 'ec3', sections.ec3.round, loadingOn(top, LOADS)), best.mass)).toBe(100);
@@ -252,6 +254,30 @@ describe('search', () => {
     expect(levelOf({ ...poor, utilisation: 0.5, sag: 2 * poor.sagLimit }, 100)).toBe('sags');
     expect(levelOf({ ...poor, utilisation: 0.5, sag: 0 }, 90)).toBe('good');
     expect(levelOf({ ...poor, utilisation: 0.5, sag: 0 }, 30)).toBe('heavy');
+  });
+});
+
+describe('mechanisms', () => {
+  it('agrees with the engine on which trusses move, taking out each web bar in turn', () => {
+    for (const shape of SHAPES) {
+      const g = shapeGeometry(shape, 12, 2, 6), sizes = sizesAt(sections.ec3.round, { top: 4, bottom: 4, web: 4 });
+      expect(mechanismOf(g)).toBeNull();
+      g.bars.forEach((_, k) => {
+        const cut = { ...g, bars: g.bars.filter((_, j) => j !== k) };
+        const refusal = refuse(engine, cut, sizes, STEEL.ec3.round), found = mechanismOf(cut);
+        expect(found !== null, `${shape} without ${k}`).toBe(refusal !== null);
+        for (const b of found ? cut.bars : []) {
+          const p = cut.nodes[b.a], q = cut.nodes[b.b], u = found!.move[b.a], v = found!.move[b.b];
+          near((q.x - p.x) * (v.ux - u.ux) + (q.z - p.z) * (v.uz - u.uz), 0, 0, 1e-8);
+        }
+      });
+    }
+  });
+
+  it('marks the four corners of a panel left without its diagonal', () => {
+    const g = shapeGeometry('pratt', 8, 2, 4), diagonal = g.bars.findIndex(b => b.group === 'web' && g.nodes[b.a].x !== g.nodes[b.b].x && Math.max(g.nodes[b.a].x, g.nodes[b.b].x) === 4);
+    const corners = mechanismOf({ ...g, bars: g.bars.filter((_, k) => k !== diagonal) })!.corners.map(k => [g.nodes[k].x, g.nodes[k].z]).sort();
+    expect(corners).toEqual([[2, 0], [2, 2], [4, 0], [4, 2]]);
   });
 });
 

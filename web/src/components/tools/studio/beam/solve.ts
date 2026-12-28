@@ -13,12 +13,14 @@ export type BeamResult = {
   reactions: { x: number; r: number; m: number }[];
   /** Largest sagging and hogging moment, the larger of the two, shear and deflection. */
   sagging: Extreme; hogging: Extreme; peak: Extreme; shearPeak: Extreme; sag: Extreme;
-  /** The span the largest deflection is in, m; the free length for an overhang. */
-  sagSpan: number;
+  /** The deflection nearest to its limit, or farthest past it: a 300th of its span, or twice that for the tip of an overhang. */
+  sagLimit: number; sagUse: number; sagWorst: Extreme;
   /** Largest bending stress, MPa, and its share of the yield strength. */
   stress: number; use: number;
   total: number;
 };
+
+export const DEFLECTION = 1 / 300;
 
 type Bay = { from: number; to: number; q: number };
 
@@ -77,7 +79,12 @@ export function solveBeam(engine: Engine, s: BeamState, section: Section): BeamR
   const sagging = extreme(moment, (v, best) => v > 0 && farther(v, best)), hogging = extreme(moment, (v, best) => v < 0 && farther(v, best));
   const peak = Math.abs(hogging.v) > sagging.v ? hogging : sagging;
   const sag = extreme(deflection, farther);
-  const bay = bays(s).find(b => sag.x >= b.from - 1e-9 && sag.x <= b.to + 1e-9);
+  const sags = bays(s).map((b, k, all) => {
+    const free = (k === 0 && s.supports[0] > 1e-9) || (k === all.length - 1 && s.supports[s.supports.length - 1] < s.length - 1e-9);
+    const worst = extreme(deflection.filter(([x]) => x >= b.from - 1e-9 && x <= b.to + 1e-9), farther);
+    return { worst, limit: DEFLECTION * (b.to - b.from) * (free ? 2 : 1) };
+  });
+  const tight = sags.reduce((a, b) => (Math.abs(b.worst.v) / b.limit > Math.abs(a.worst.v) / a.limit * (1 + 1e-9) ? b : a));
   const stress = Math.abs(peak.v) / section.w / 1000;
   return {
     model, moment, shear, deflection,
@@ -85,7 +92,7 @@ export function solveBeam(engine: Engine, s: BeamState, section: Section): BeamR
       const r = held.get(model.supports.get(k + 1)!.nodeId);
       return { x, r: clean(r?.rz ?? 0, total), m: clean(r?.my ?? 0, total * s.length) };
     }),
-    sagging, hogging, peak, shearPeak: extreme(shear, farther), sag, sagSpan: bay ? bay.to - bay.from : s.length,
+    sagging, hogging, peak, shearPeak: extreme(shear, farther), sag, sagLimit: tight.limit, sagUse: Math.abs(tight.worst.v) / tight.limit, sagWorst: tight.worst,
     stress, use: stress / steel.fy, total,
   };
 }

@@ -2,6 +2,7 @@ import type { SolverInput } from '../../../../lib/engine/types';
 import type { Engine } from '../kit/engine.svelte';
 import { STEEL, type Section } from '../kit/catalog';
 import { clean } from '../kit/units';
+import { forcesOf, type ArchForces } from './forces';
 import { axis } from './shape';
 import type { ArchState } from './state';
 
@@ -84,25 +85,29 @@ export function beamMoments(xs: readonly number[], down: readonly number[]): num
   return xs.map((x, j) => left * x - down.reduce((s, p, k) => s + (k < j ? p * (x - xs[k]) : 0), 0));
 }
 
-export function solveArch(engine: Engine, s: ArchState, section: Section): ArchResult {
+/** The engine's solution of the arch. */
+export function engineForces(engine: Engine, s: ArchState, model: SolverInput): ArchForces {
+  const answer = engine.solve(model), n = SEGMENTS;
+  const forces = new Map(answer.elementForces.map(f => [f.elementId, f])), pieces = Array.from({ length: n }, (_, k) => forces.get(k + 1)!);
+  const moved = new Map(answer.displacements.map(d => [d.nodeId, d])), held = new Map(answer.reactions.map(r => [r.nodeId, r]));
+  const tie = s.ends === 'tied' ? forces.get(n + 1)!.nStart : 0;
+  return {
+    n: pieces.map(f => f.nStart), v: pieces.map(f => f.vStart), m: [-pieces[0].mStart, ...pieces.map(f => -f.mEnd)],
+    moved: [...model.nodes.keys()].map(id => ({ ux: moved.get(id)?.ux ?? 0, uz: moved.get(id)?.uz ?? 0 })),
+    horizontal: s.ends === 'tied' ? tie : Math.abs(held.get(1)?.rx ?? 0), vertical: [held.get(1)?.rz ?? 0, held.get(n + 1)?.rz ?? 0], tie,
+  };
+}
+
+/** The arch as the engine solves it or, without one, by the force method: the same numbers, fast enough to follow a drag. */
+export function solveArch(engine: Engine | null, s: ArchState, section: Section): ArchResult {
   const { model, down, tieArea } = archModel(s, section);
-  const answer = engine.solve(model), n = SEGMENTS, props = archSection(s, section);
-  const nodes = [...model.nodes.values()], xs = nodes.map(v => v.x), zs = nodes.map(v => v.z);
-  const forces = new Map(answer.elementForces.map(f => [f.elementId, f]));
-  const moved = new Map(answer.displacements.map(d => [d.nodeId, d]));
-  const held = new Map(answer.reactions.map(r => [r.nodeId, r]));
+  const { n: axial, v: shear, m, moved, horizontal, vertical, tie } = engine ? engineForces(engine, s, model) : forcesOf(s, model, down);
+  const n = SEGMENTS, props = archSection(s, section);
+  const nodes = [...model.nodes.values()], xs = nodes.map(v => v.x), zs = nodes.map(v => v.z ?? 0);
   const total = down.reduce((a, b) => a + b, 0), scale = total * s.span;
-  const tieForce = s.ends === 'tied' ? forces.get(n + 1)!.nStart : 0;
-  const horizontal = s.ends === 'tied' ? tieForce : Math.abs(held.get(1)?.rx ?? 0);
   const stations = xs.map((x, k): Station => {
-    const before = k > 0 ? forces.get(k)! : null, after = k < n ? forces.get(k + 1)! : null;
-    const mean = (a: number | undefined, b: number | undefined) => ((a ?? b!) + (b ?? a!)) / 2;
-    return {
-      x, z: zs[k],
-      n: clean(-mean(before?.nEnd, after?.nStart), total),
-      m: clean(-mean(before?.mEnd, after?.mStart), scale),
-      v: clean(mean(before?.vEnd, after?.vStart), total),
-    };
+    const mean = (of: readonly number[]) => (of[Math.max(0, k - 1)] + of[Math.min(n - 1, k)]) / 2;
+    return { x, z: zs[k], n: clean(-mean(axial), total), m: clean(m[k], scale), v: clean(mean(shear), total) };
   });
   const largest = (of: (p: Station) => number) => stations.reduce((best, p) => (of(p) > of(best) * (1 + 1e-9) ? p : best));
   const worst = largest(p => Math.abs(p.n) / props.a + Math.abs(p.m) / props.w);
@@ -111,15 +116,14 @@ export function solveArch(engine: Engine, s: ArchState, section: Section): ArchR
   return {
     model, stations, horizontal, total,
     thrust: horizontal > 1e-9 * total ? stations.map(p => [p.x, p.z + p.m / horizontal]) : [],
-    moved: nodes.map(v => ({ ux: moved.get(v.id)?.ux ?? 0, uz: moved.get(v.id)?.uz ?? 0 })),
-    vertical: [held.get(1)?.rz ?? 0, held.get(n + 1)?.rz ?? 0],
+    moved, vertical,
     axial: largest(p => p.n), bending: largest(p => Math.abs(p.m)),
     beamMoment: Math.max(...beamMoments(xs, down)),
-    sag: Math.max(...[...moved.values()].map(d => Math.abs(d.uz))),
+    sag: Math.max(...moved.map(d => Math.abs(d.uz))),
     length: xs.slice(1).reduce((t, x, k) => t + Math.hypot(x - xs[k], zs[k + 1] - zs[k]), 0),
     stress, use: s.build === 'steel' ? stress / STEEL[s.code][section.form].fy : 0, worst,
     eccentricity: s.build === 'masonry' ? (eccentric.n > 0 ? Math.abs(eccentric.m) / eccentric.n / s.thickness : Infinity) : 0,
-    tie: s.ends === 'tied' ? { force: tieForce, area: tieArea } : null,
+    tie: s.ends === 'tied' ? { force: tie, area: tieArea } : null,
   };
 }
 

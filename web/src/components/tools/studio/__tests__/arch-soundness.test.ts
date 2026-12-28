@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import * as engine from '../../../../lib/engine/wasm-solver';
 import { STEEL, loadSections, type Section } from '../kit/catalog';
 import { archBuckling, archLoads, archModel, archSection, beamMoments, solveArch } from '../arch/solve';
+import { SAFETY, WORKING, bucklingEstimate, pickTube, straightBeam } from '../arch/pick';
 import { axis, catenaryParameter } from '../arch/shape';
 import { CURVES, ENDS, LIMITS, defaultState, settle, type ArchState } from '../arch/state';
 
@@ -90,6 +91,52 @@ describe('any arch', () => {
       const r = solveArch(engine, arch({ curve, ends, build, span, rise: share * span, half: 10, point: 30 }), section);
       for (const v of [r.horizontal, r.stress, r.sag, r.axial.n, r.bending.m, r.length]) expect(Number.isFinite(v), `${curve} ${ends} ${build} ${span} ${share}`).toBe(true);
     }
+  });
+});
+
+describe('the force method, which follows a drag', () => {
+  it.each(ENDS)('%s: gives what the engine gives', (ends) => {
+    for (const curve of CURVES) for (const build of ['steel', 'masonry'] as const) for (const [span, share] of [[6, 0.5], [20, 0.25], [60, 0.08]] as const) {
+      const s = arch({ ends, curve, build, span, rise: share * span, load: 7, half: 6, point: 20, at: 0.37 });
+      const fast = solveArch(null, s, section), slow = solveArch(engine, s, section), what = `${curve} ${build} ${span} ${share}`;
+      const close = (a: number, b: number, scale: number) => expect(Math.abs(a - b), `${what}: ${a} against ${b}`).toBeLessThanOrEqual(1e-6 * scale);
+      close(fast.horizontal, slow.horizontal, slow.total);
+      fast.vertical.forEach((v, k) => close(v, slow.vertical[k], slow.total));
+      fast.stations.forEach((p, k) => { close(p.n, slow.stations[k].n, slow.total); close(p.v, slow.stations[k].v, slow.total); close(p.m, slow.stations[k].m, slow.beamMoment); });
+      fast.moved.forEach((d, k) => { close(d.uz, slow.moved[k].uz, slow.sag); close(d.ux, slow.moved[k].ux, slow.sag); });
+      close(fast.tie?.force ?? 0, slow.tie?.force ?? 0, slow.total);
+    }
+  });
+  it('takes a small part of a frame', () => {
+    const s = arch({ ends: 'fixed', half: 6 }), times: number[] = [];
+    for (let k = 0; k < 40; k++) { const t = performance.now(); solveArch(null, s, section); times.push(performance.now() - t); }
+    expect(times.sort((a, b) => a - b)[20]).toBeLessThan(8);
+  });
+});
+
+describe('tube', () => {
+  it('is the lightest that holds, at every end and shape, and the engine agrees that it does not buckle', async () => {
+    for (const code of ['ec3', 'cirsoc301', 'aisc360'] as const) {
+      const tubes = [...await loadSections(code, 'round')].sort((a, b) => a.mass - b.mass);
+      for (const ends of ENDS) for (const half of [0, 6]) {
+        const s = settle({ ...defaultState(code), ends, half }), { section: tube, result, holds } = pickTube(s, tubes);
+        expect(holds, `${code} ${ends} ${half}`).toBe(true);
+        expect(result.stress).toBeLessThanOrEqual(WORKING * STEEL[code].round.fy * (1 + 1e-9));
+        expect(finish(archBuckling(engine, result.model))!).toBeGreaterThanOrEqual(SAFETY);
+        const lighter = tubes[tubes.indexOf(tube) - 1], less = lighter && solveArch(null, s, lighter);
+        if (less) expect(less.stress > WORKING * STEEL[code].round.fy || bucklingEstimate(s, less, lighter.i) < 1.15 * SAFETY).toBe(true);
+      }
+    }
+  });
+  it('gives the heaviest and says so when none holds', async () => {
+    const tubes = [...await loadSections('ec3', 'round')].sort((a, b) => a.mass - b.mass);
+    const { section: tube, holds } = pickTube(arch({ span: 60, rise: 5, load: 60, half: 60 }), tubes);
+    expect(holds).toBe(false); expect(tube).toBe(tubes[tubes.length - 1]);
+  });
+  it('the straight beam it is compared with holds the moment and does not sag past L/300', async () => {
+    const beams = [...await loadSections('ec3', 'beam')].sort((a, b) => a.mass - b.mass), s = arch({ span: 12, rise: 3, load: 8 }), r = solveArch(null, s, section), beam = straightBeam(s, r, beams)!;
+    expect(r.beamMoment / beam.w / 1000).toBeLessThanOrEqual(WORKING * STEEL.ec3.beam.fy);
+    expect(5 * r.beamMoment * s.span ** 2 / (48 * STEEL.ec3.beam.e * 1000 * beam.i)).toBeLessThanOrEqual(s.span / 300);
   });
 });
 

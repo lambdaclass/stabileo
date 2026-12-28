@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as engine from '../../../../lib/engine/wasm-solver';
 import { continuousReactions } from '../../batch';
-import { STEEL, loadSections, type Section } from '../kit/catalog';
+import { CODES, STEEL, loadSections, type Section } from '../kit/catalog';
+import { WORKING, pickSection } from '../beam/pick';
 import { bays, solveBeam } from '../beam/solve';
 import { MIN_GAP, defaultState, reach, settle, stretch, type BeamState } from '../beam/state';
 import { sweep, type Goal } from '../beam/sweep';
@@ -151,5 +152,24 @@ describe('state', () => {
   it('stretching keeps the proportions, so moments grow with L² and deflections with L⁴', () => {
     const s = beam({ length: 10, supports: [0, 3.5, 10] }), a = solve(s), b = solve(stretch(s, 20));
     near(b.peak.v, 4 * a.peak.v, 1e-8); near(b.sag.v, 16 * a.sag.v, 1e-6);
+  });
+});
+
+describe('profile', () => {
+  it.each(CODES)('%s: the one it picks holds and does not sag past its limit when solved with its own inertia, and the one before it does not', async (code) => {
+    const sections = [...await loadSections(code, 'beam')].sort((a, b) => a.mass - b.mass), fy = STEEL[code].beam.fy;
+    for (const over of [{ length: 10 }, { length: 6, dead: 30 }, { length: 14, supports: [0, 7, 14], live: 12 }, { length: 12, supports: [2, 10], points: [{ x: 6, p: 60 }] }]) {
+      const s = beam({ code, ...over }), pick = pickSection(s, solveBeam(engine, s, sections[0]), sections[0], sections)!;
+      const holds = (c: Section) => { const r = solveBeam(engine, s, c); return r.stress <= WORKING * fy * (1 + 1e-9) && r.sagUse <= 1 + 1e-9; };
+      expect(holds(pick), pick.name).toBe(true);
+      const k = sections.indexOf(pick);
+      expect(k).toBeGreaterThan(0);
+      for (const lighter of sections.slice(0, k)) expect(holds(lighter), lighter.name).toBe(false);
+    }
+  });
+
+  it('says that none holds instead of offering the largest', async () => {
+    const sections = await loadSections('ec3', 'beam'), s = beam({ length: 40, supports: [0, 40], dead: 100 });
+    expect(pickSection(s, solveBeam(engine, s, sections[0]), sections[0], sections)).toBeNull();
   });
 });
