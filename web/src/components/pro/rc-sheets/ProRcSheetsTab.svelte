@@ -42,7 +42,8 @@
   const seismicOn = $derived.by(() => { void modelStore.designData; return rcSheetsData().seismic === true && rulesFor(code).seismic; });
   const stat = (list: Array<Pick<SheetRow, 'status'>>) => ({ n: list.length, ok: list.filter((r) => verifies(r.status)).length, fail: list.filter((r) => r.status === 'fail').length, none: list.filter((r) => r.status === 'none').length });
 
-  function openAt(k: SheetTab) { tab = k; open = true; }
+  let openRow = $state<string | null>(null);
+  function openAt(k: SheetTab, row: string | null = null) { tab = k; openRow = row; open = true; }
   $effect(() => { if (rcSheetsNav.pending) openAt(rcSheetsNav.take()!); });
   const bridge = $derived.by(() => { void modelStore.model.groups; return bridgeData()?.spec ?? null; });
   function toBridgeRebar() { bridgeUi.step = 'rebar'; uiStore.proActiveTab = 'bridge'; }
@@ -114,7 +115,7 @@
       <button type="button" class="rcs-btn primary" onclick={() => openAt(tab)} data-testid="rc-open">{t('rcSheets.open')}</button>
       <button type="button" class="rcs-btn" onclick={() => downloadRcSheets(rows, t)} disabled={stale} title={stale ? t('rcSheets.exportStale') : undefined} data-testid="rc-export-workbook">{t('rcSheets.export')}</button>
     </div>
-    <RcRebar3d {rows} />
+    <RcRebar3d {rows} onopen={openAt} />
     {#if seismicOn}<p class="rcp-note">{t('rcSheets.scopeNoteSeismic')}</p>{/if}
   {/if}
   <details class="rcp-more" data-testid="rc-design-data">
@@ -124,7 +125,7 @@
 </div>
 
 {#if open}
-  <RcSheetsWorkspace bind:tab onclose={() => (open = false)} />
+  <RcSheetsWorkspace bind:tab row={openRow} onclose={() => (open = false)} />
 {/if}
 
 <style>
