@@ -10,6 +10,7 @@
   import { followCountry, seedProStarterLibrary } from './lib/pro/pro-starter-library';
   import ProQuickEdit from './components/pro/ProQuickEdit.svelte';
   import ProgressToasts from './components/ProgressToasts.svelte';
+  import { fullScreenWorkspace } from './lib/store/fullscreen-workspace.svelte';
   import type { Snippet } from 'svelte';
   import { is3DWorkspace } from './lib/utils/workspace';
   import { captureFigure } from './lib/export/figure';
@@ -2624,7 +2625,7 @@
 {/snippet}
 
 {#snippet toastContainer(progress?: Snippet)}
-  <div class="toast-container" class:toast-over-sheet={uiStore.isMobile && uiStore.appMode === 'basico' && basicPanel !== null}>
+  <div class="toast-container" class:toast-over-sheet={uiStore.isMobile && uiStore.appMode === 'basico' && basicPanel !== null} class:toast-over-workspace={fullScreenWorkspace.open}>
     {@render progress?.()}
     {#each uiStore.toasts as toast (toast.id)}
       <div class="toast toast-{toast.type}">
@@ -4275,6 +4276,10 @@
       top: auto;
       /* Measured in PRO, above the viewer's legends (see `LEGEND_SELECTOR`). */
       bottom: var(--st-toast-bottom, calc(12px + max(var(--st-phone-bar-h), env(safe-area-inset-bottom, 0px))));
+    }
+
+    .toast-container.toast-over-workspace {
+      bottom: calc(44px + env(safe-area-inset-bottom, 0px));
     }
 
     .toast-container.toast-over-sheet {

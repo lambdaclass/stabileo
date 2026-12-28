@@ -6,6 +6,7 @@
   import type { SheetPiece, SteelSheet } from '../../../lib/steel-sheets/sheet';
   import type { MemberVerdict } from '../../../lib/steel-sheets/checkers';
   import type { Proposal } from '../../../lib/steel-sheets/proposals';
+  import { cardTable } from '../../../lib/ui/card-table';
   import SteelPieceDetail from './SteelPieceDetail.svelte';
   import Tip from './Tip.svelte';
   import { noProposalReason } from '../../../lib/steel-sheets/no-proposal';
@@ -32,7 +33,7 @@
 </script>
 
 <div class="spt-wrap" bind:clientWidth={wrapW}>
-  <table class="spt" data-testid="steel-piece-table">
+  <table class="spt st-cards" use:cardTable data-testid="steel-piece-table">
     <thead>
       <tr>
         <th class="ck"><input type="checkbox" checked={allOn} onchange={toggleAll} aria-label={t('steelSheet.bulk.selectAll')} data-testid="steel-select-all" /></th>

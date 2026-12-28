@@ -32,6 +32,8 @@ import { setNonlinearSideBySide } from '../engine/solver-service';
 import { aiTelemetry } from '../ai/telemetry';
 import { openDeskAt } from '../pro/design-navigation';
 import { viewportCanvas } from './viewport-canvas';
+import { screenLabels } from '../three/label-declutter';
+import { sceneHost } from '../viewport3d/scene-host.svelte';
 import { discretizationStore } from '../store/discretization.svelte';
 import { drawState } from '../store/draw-state.svelte';
 import { projectWorld } from '../viewport3d/camera-probe';
@@ -373,6 +375,8 @@ export interface StabileoTestHooks {
   resultIds(): { cases: number[]; combos: number[] };
   orientationSuspectCount(): number;
   undoCount(): number;
+  /** The load labels in the 3D scene, and how many of them are drawn. */
+  loadLabels(): { total: number; visible: number };
   /** Non-background pixel count of the main canvas — a blank-render sanity check. */
   canvasInkRatio(): number;
   /** Project regulation settings, as persisted. Read-only. */
@@ -948,6 +952,7 @@ export function installE2EHooks(): void {
     resultIds: () => ({ cases: [...resultsStore.perCase3D.keys()], combos: [...resultsStore.perCombo3D.keys()] }),
     orientationSuspectCount: () => verificationStore.orientationSuspectCount,
     undoCount: () => historyStore.undoCount,
+    loadLabels: () => screenLabels(sceneHost.current?.scene.getObjectByName('loads')),
     canvasInkRatio,
     codeSettings: () => JSON.parse(JSON.stringify(modelStore.model.codeSettings ?? null)),
     analysisSettings: () => JSON.parse(JSON.stringify(modelStore.analysis ?? null)),

@@ -109,6 +109,18 @@ test.describe('@smoke the phone shell in reach', () => {
     await expect.poll(height, 'it opens again at a height it can be used at').toBe(22);
   });
 
+  test('PRO: the load labels leave the model in sight, and come back with a larger screen', async ({ pro: page }) => {
+    await loadModel(page, 'pro-edificio-7p');
+    const shown = () => page.evaluate(() => window.__stabileo.loadLabels());
+    await expect.poll(async () => (await shown()).total).toBeGreaterThan(0);
+    const wide = await shown();
+    expect(wide.visible).toBe(wide.total);
+    await page.setViewportSize(PHONE);
+    await expect.poll(async () => { const n = await shown(); return n.visible > 0 && n.visible < n.total; }).toBe(true);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect.poll(async () => { const n = await shown(); return n.total - n.visible; }).toBe(0);
+  });
+
   if (BUILD_FEATURES.proRcSheets) {
     test('PRO: what fails stays above the bar and opens its rows', async ({ pro: page }) => {
       await loadModel(page, 'rc-qa-diagnostic');
@@ -124,6 +136,23 @@ test.describe('@smoke the phone shell in reach', () => {
       const ws = page.getByTestId('rc-sheets-workspace');
       await expect(ws).toBeVisible();
       await expect(ws.locator('.rcw-ctl input[type="checkbox"]').first()).toBeChecked();
+      const row = ws.getByTestId('rc-row').first();
+      for (const cell of [row.locator('td.nm'), row.getByTestId('rc-row-status'), row.getByTestId('rc-row-ratio')]) {
+        await expect(cell).toBeVisible();
+        const b = (await cell.boundingBox())!;
+        expect(b.x).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.width).toBeLessThanOrEqual(PHONE.width);
+      }
+      const named = await row.locator('td').evaluateAll((tds) => tds.filter((td) => td.textContent?.trim() && !(td as HTMLElement).dataset.label).length);
+      expect(named, 'every value has its column’s name').toBe(0);
+      await ws.getByTestId('rc-tab-schedule').click();
+      await expect.poll(async () => { const tabOn = (await ws.getByTestId('rc-tab-schedule').boundingBox())!; return tabOn.x >= 0 && tabOn.x + tabOn.width <= PHONE.width; }, { message: 'the tab chosen is in sight' }).toBe(true);
+      const byDia = (await ws.getByTestId('rc-bbs-by-dia').boundingBox())!;
+      expect(byDia.x + byDia.width, 'the summary by diameter is whole').toBeLessThanOrEqual(PHONE.width);
+      const sketch = ws.getByTestId('rc-bbs-row').first().locator('td.sk');
+      const drawn = (await sketch.boundingBox())!;
+      expect(drawn.x + drawn.width, 'the bent shape is on the screen').toBeLessThanOrEqual(PHONE.width);
+      await ws.getByTestId('rc-tab-beam').click();
       const all = await ws.locator('.rcw-head button, .rcw-head select').evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent).map((e) => Math.round(e.getBoundingClientRect().height)));
       expect(Math.min(...all), 'its controls are tall enough for a finger').toBeGreaterThanOrEqual(40);
       const cut = await ws.locator('.rcw-tools button, .rcw-tools select, .rcw-close').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.left < 0 || r.right > window.innerWidth).length);

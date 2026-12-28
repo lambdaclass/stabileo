@@ -52,6 +52,7 @@
   import RcTestingNotice from './RcTestingNotice.svelte';
   import FailuresBar from '../FailuresBar.svelte';
 
+  import { cardTable } from '../../../lib/ui/card-table';
   let { onclose, tab = $bindable<SheetTab>('beam') }: { onclose: () => void; tab?: SheetTab } = $props();
 
   let level = $state('');
@@ -160,6 +161,15 @@
   });
   $effect(() => fullScreenWorkspace.enter(onclose));
 
+  let tabBar = $state<HTMLElement | null>(null);
+  $effect(() => {
+    void tab; void schedule;
+    const bar = tabBar;
+    void tick().then(() => {
+      const on = bar?.querySelector<HTMLElement>('[aria-selected="true"]');
+      if (bar && on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
+    });
+  });
   let head = $state<HTMLElement | null>(null);
   const FIT_STEPS = 3;
   // An expression, not a literal: with data-fit="0" written out the compiler drops every [data-fit="2"] rule as unused.
@@ -190,7 +200,7 @@
     <span class="rcw-code" data-testid="rc-code"><RcCodePicker compact /></span>
     <span class="rcw-dim rcw-basis">{basisText}</span>
     {#if stale && !sheetsRun.progress}<span class="rcw-dim rcw-stale" data-testid="rc-stale">{t('rcSheets.staleShort')}</span><button type="button" class="rcs-btn" onclick={() => (resultsStore.results3D ? designSheets() : solveAndDesign())} disabled={sheetsSolve.busy} data-testid="rc-redesign">{t('rcSheets.redesign')}</button>{/if}
-    <div class="rcw-tabs" role="tablist">
+    <div class="rcw-tabs" role="tablist" bind:this={tabBar}>
       {#each SHEET_TABS as k (k)}
         <button type="button" role="tab" aria-selected={!schedule && tab === k} class:on={!schedule && tab === k} data-testid={`rc-tab-${k}`} title={t(`rcSheets.tab.${k}`)} onclick={() => { tab = k; schedule = false; level = ''; openKey = null; highlight = []; }}>
           {#if k === 'vertical'}<span class="tl-long">{t('rcSheets.tab.vertical')}</span><span class="tl-short">{t('rcSheets.tab.verticalShort')}</span>{:else}{t(`rcSheets.tab.${k}`)}{/if} <small>{counts[k].n}{counts[k].fail ? ` · ${counts[k].fail} ✗` : ''}</small>
@@ -267,7 +277,7 @@
       {:else if tab === 'vertical'}
         <RcVerticalTable items={vitems} {rows} {code} {endZones} {slabCover} {edited} bind:openKey onpick={pick} onleave={onclose} />
       {:else}
-      <table class="rcw-table" data-testid={`rc-table-${tab}`}>
+      <table class="rcw-table st-cards" use:cardTable data-testid={`rc-table-${tab}`}>
         <thead>
           {#if tab === 'beam'}
             <tr><th>{t('rcSheets.col.name')}</th><th>{t('rcSheets.col.level')}</th><th class="n">{t('rcSheets.line.spans')}</th><th class="n">L</th>
