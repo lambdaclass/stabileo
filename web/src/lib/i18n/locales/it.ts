@@ -17445,6 +17445,7 @@ const it: Translations = {
   "rcSheets.s.flange": "Ala efficace per momento positivo (Tabella 6.3.2.1)",
   "rcSheets.combo.name": "Combinazione",
   "rcSheets.v.wallMesh": "Mesh troppo rada per il momento nel piano: infittisci la parete (elementi lungo la base)",
+  "rcSheets.v.lintelMesh": "Mesh troppo rada per il momento dell'architrave: infittisci la parete (elementi nell'altezza dell'architrave)",
   "rcSheets.v.wallBase": "La base della parete poggia lungo tutta la sua lunghezza (nodi vincolati)",
   "rcSheets.code": "Normativa",
   "rcSheets.codeHint": "Le tabelle sono calcolate con questa normativa. Cambiarla riprogetta ogni riga con la nuova; le barre modificate a mano si mantengono e vengono verificate con essa.",

@@ -8,4 +8,4 @@ A cantilever wall 4 m long and 3 m high, loaded at its top with 120 kN down and 
 
 **The vertical steel of a reinforced wall.** Equation 7-3 asks for Avm ≥ (1.45 − 0.45·hn/L)·Ahm, which is more than Ahm in a wall longer than it is high, and 7-4 keeps Avm between Ahm/3 and Ahm. Applied one by one, no such wall could verify. Read together, 7-4 bounds what 7-3 asks for.
 
-The change concerns projects with a masonry wall whose material is stated. Concrete walls give the same numbers as before.
+The change concerns projects with a masonry wall whose material is stated. Concrete walls have their own correction, [In-plane moment of concrete walls and lintels](2026-12-wall-in-plane-moment.md).

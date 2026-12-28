@@ -18284,6 +18284,7 @@ const vi: Translations = {
   'rcSheets.s.flange': "Cánh hữu hiệu khi chịu mô men dương (Bảng 6.3.2.1)",
   'rcSheets.combo.name': "Tổ hợp",
   'rcSheets.v.wallMesh': "Lưới quá thô cho mô men trong mặt phẳng: hãy chia mịn tường (phần tử dọc chân tường)",
+  'rcSheets.v.lintelMesh': "Lưới quá thô cho mô men của lanh tô: hãy chia mịn tường (phần tử theo chiều cao lanh tô)",
   'rcSheets.v.wallBase': "Chân tường tựa trên toàn bộ chiều dài (các nút được giữ)",
   'rcSheets.code': "Tiêu chuẩn",
   'rcSheets.codeHint': "Bảng tính được tính theo tiêu chuẩn này. Thay đổi nó sẽ thiết kế lại mọi dòng theo tiêu chuẩn mới; các thanh sửa thủ công được giữ lại và kiểm tra theo tiêu chuẩn đó.",

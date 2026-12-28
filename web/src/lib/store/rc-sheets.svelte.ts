@@ -13,6 +13,8 @@ import { resultsStore } from './results.svelte';
 import { physicalGroups, physicalThickness } from './physical';
 import { flangeless, routeOf } from '../rc-sheets/typology-routes';
 import { lintelBeamDemand } from '../rc-sheets/lintel-demand';
+import { LINTEL_MESH_CHECK } from '../rc-sheets/wall-mesh-notice';
+import { check as checkLine } from '../rc-sheets/types';
 import { couplingLines, openingBars } from '../rc-sheets/wall-openings-row';
 import { withPunchingOpenings } from '../rc-sheets/punching-openings';
 import { ribDemands, type RibSystemInput } from '../rc-sheets/rib-demands';
@@ -884,7 +886,8 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
       const ctx = beamCtx(d);
       const row = rules.beamRow(d, ctx, adoptedNow[l.key] as BeamAdopted | undefined, fmt);
       const coupling = couplingLines(row, { code, seismic: !!seismic, fc: ctx.mat.fc, fy, cover: ctx.cover, diameters: dd.longDiametersMm });
-      return { ...row, verifications: [...row.verifications, ...coupling.lines], ...(coupling.diagonal ? { diagonal: coupling.diagonal } : {}), status: coupling.lines.some((x) => !x.ok) ? 'fail' as const : row.status };
+      const lines = [...((l.depthElements ?? 2) < 2 ? [checkLine(LINTEL_MESH_CHECK, false, { clause: '', demand: String(l.depthElements ?? 0), capacity: '≥ 2' })] : []), ...coupling.lines];
+      return { ...row, verifications: [...row.verifications, ...lines], ...(coupling.diagonal ? { diagonal: coupling.diagonal } : {}), status: lines.some((x) => !x.ok) ? 'fail' as const : row.status };
     });
     wall[i] = withHeld({ ...r, ...(r.demand.openings?.length ? { openingBars: openingBars(code, r.req.curtains, dd.longDiametersMm, r.hLap) } : {}), ...(lintels.length ? { lintels } : {}) }, lintels, 'rcSheets.v.lintel');
   });

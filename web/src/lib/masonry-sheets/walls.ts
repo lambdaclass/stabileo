@@ -137,7 +137,7 @@ export function baseForces({ wall, demand }: WallReading, set: string, result: A
   const c = demand.combos.find((x) => x.combo === set);
   if (!c?.global) return null;
   const { x1, y1, x2, y2 } = wall.plan, ux = (x2 - x1) / wall.axis, uy = (y2 - y1) / wall.axis, g = c.global;
-  let n = g.n, v = -(g.vx * ux + g.vy * uy), m = g.mx * uy - g.my * ux - g.n * (((x1 + x2) / 2) * ux + ((y1 + y2) / 2) * uy) + (c.within ?? 0);
+  let n = g.n, v = -(g.vx * ux + g.vy * uy), m = g.mx * uy - g.my * ux - g.n * (((x1 + x2) / 2) * ux + ((y1 + y2) / 2) * uy);
   const columns: number[] = [];
   for (const col of wall.columns) {
     const ef = forcesOf(result).get(col.elementId);

@@ -13,15 +13,16 @@ import { render } from 'svelte/server';
 import RcWallOpenings from '../../../components/pro/rc-sheets/RcWallOpenings.svelte';
 import { openingPieces, lintelPieces } from '../../rc-sheets/schedule/pieces';
 import { rulesFor } from '../../rc-sheets/codes';
+import { missingInput } from '../../rc-sheets/missing-input';
 
 const levels: Level[] = [{ id: 'N0', name: 'PB', z: 0 }, { id: 'N1', name: 'P1', z: 3 }];
 beforeAll(async () => { await initSolver(); });
 beforeEach(() => { uiStore.analysisMode = 'pro'; modelStore.clear(); historyStore.clear(); resultsStore.clear(); modelStore.setGrid({ axes: [], levels }); });
 
-function wallWithOpenings() {
+function wallWithOpenings(door = 2.1) {
   const conc = modelStore.addMaterial({ name: 'H-25', e: 23500, nu: 0.2, rho: 25, fy: 25, fc: 25 });
   placeWallOnPlan({ a: { x: 0, y: 0 }, b: { x: 6, y: 0 }, thickness: 0.2, levels, levelFrom: 'N0', levelTo: 'N1', materialId: conc, meshSize: 0.5, fixBase: true,
-    openings: [{ offset: 1, width: 1, sill: 0, height: 2.1 }, { offset: 3.5, width: 1.2, sill: 0.9, height: 1.2 }] });
+    openings: [{ offset: 1, width: 1, sill: 0, height: door }, { offset: 3.5, width: 1.2, sill: 0.9, height: 1.2 }] });
   const top = [...modelStore.nodes.values()].filter((n) => Math.abs((n.z ?? 0) - 3) < 1e-6);
   const caseId = modelStore.model.loadCases[0]!.id;
   for (const n of top) modelStore.addNodalLoad3D(n.id, 2, 0, -20, 0, 0, 0, caseId);
@@ -69,6 +70,14 @@ describe('a wall with a door and a window in the sheets', () => {
       const ends = Math.max(Math.abs(c.nStart), Math.abs(c.nEnd));
       expect(Math.abs(c.nSpan), `${l.name} ${c.combo}: the axial force at mid-span is of the ends' order, not twice it`).toBeLessThan(1.25 * ends + 0.5);
     }
+  });
+
+  it('a lintel with one shell over its depth asks for a finer mesh, and never verifies', () => {
+    wallWithOpenings(2.6);
+    const low = rows().wall.flatMap((w) => w.lintels ?? []).find((l) => l.demand.h < 0.5)!;
+    expect(low.status).toBe('fail');
+    expect(low.verifications).toContainEqual(expect.objectContaining({ label: 'rcSheets.v.lintelMesh', ok: false, demand: '1' }));
+    expect(missingInput({ status: 'fail', verifications: [{ label: 'rcSheets.v.lintelMesh', ok: false }] })).toBe('rcSheets.status.needsMesh');
   });
 
   it('designs each lintel as a beam of the code, puts the bars round the openings, and leaves no part of the wall undesigned', () => {

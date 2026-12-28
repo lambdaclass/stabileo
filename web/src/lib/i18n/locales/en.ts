@@ -18095,6 +18095,7 @@ const en: Record<string, string> = {
   "rcSheets.s.flange": "Effective flange for sagging (Table 6.3.2.1)",
   "rcSheets.combo.name": "Combination",
   "rcSheets.v.wallMesh": "Mesh too coarse for the in-plane moment: refine the wall (elements along the base)",
+  "rcSheets.v.lintelMesh": "Mesh too coarse for the lintel's moment: refine the wall (elements over the lintel's depth)",
   "rcSheets.v.wallBase": "The wall's base rests along its whole length (nodes held)",
   "rcSheets.code": "Code",
   "rcSheets.codeHint": "The sheets are computed to this code. Changing it designs every row again to the new one; bars edited by hand are kept and verified to it.",
