@@ -115,6 +115,7 @@ export const FEATURE_IDS = [
   'malformedAuthoredStructure', 'separatedPlanarEccentricConnection', 'reducedPlanarMpc', 'xyConstraintProjection',
   'uncombinedLoadCases', 'namedEnvelopeSources',
   'ssiHistory', 'linearScreenResult', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'globalInclinedSnow', 'familySnowAdapter', 'turkishParkingOccupancy', 'usPassengerGarage', 'usSlabReduction', 'wind', 'timeHistorySpec',
+  'memberEndOffsets',
   'groupedCombinationRules', 'crossSymbolCombinationAlternatives', 'loadPlanInCompositeCase', 'loadPlanCombinationSupplements', 'flatRoofSnowCombinations',
   'occupiedGeneratedLoadCases', 'repeatedUngroupedRuleTerms', 'emptyManualLoadAlternatives', 'retiredAutoLoadsCases',
   'repeatedCombinationRuleActions', 'superposedCombinations', 'repeatedCombinationCases', 'zeroOrOpposingCombinationFactors', 'explicitNotionalCombinationCases',
@@ -942,7 +943,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     if (e.type !== 'truss' && e.type !== 'cable' && e.sectionId !== undefined && fiberSections.has(String(e.sectionId))) f.add('fiberMembers');
     if (e.type !== 'truss' && e.type !== 'cable' && e.sectionId !== undefined && hognestadSections.has(String(e.sectionId))) f.add('hognestadFiberMembers');
     if (e.arc) f.add('arcMembers');
-    if (offsetMoves(e.offset?.i) || offsetMoves(e.offset?.j)) f.add('eccentricities');
+    if (offsetMoves(e.offset?.i) || offsetMoves(e.offset?.j)) { f.add('eccentricities'); if (e.type === 'frame') f.add('memberEndOffsets'); }
     const compositeOf = e.sectionId === undefined ? undefined : compositeReference.get(e.sectionId);
     if ((e.stiffness?.iy ?? 1) !== 1 || (e.stiffness?.iz ?? 1) !== 1 || (compositeOf !== undefined && compositeOf !== e.materialId)) f.add('scaledMemberInertia');
     const fam = familyOf(e.materialId);

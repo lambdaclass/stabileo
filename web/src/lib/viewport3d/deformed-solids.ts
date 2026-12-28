@@ -14,6 +14,7 @@ import { DeformedMembers, type MemberSolid } from '../three/deformed-members';
 import { DeformedShells, type ShellSolid } from '../three/deformed-shells';
 import type { ElementsBatched } from '../three/elements-batched';
 import { memberStations, type MemberStations } from '../three/member-stations';
+import { movedMemberEnds } from '../engine/member-offsets';
 import { COLORS } from '../three/selection-helpers';
 
 type Pt = { x: number; y: number; z: number };
@@ -81,8 +82,9 @@ export class DeformedSolids {
       const nodeI = this.at(e.nodeI), nodeJ = this.at(e.nodeJ), dispI = disp.get(e.nodeI), dispJ = disp.get(e.nodeJ);
       if (!nodeI || !nodeJ || !dispI || !dispJ) continue;
       const section = modelStore.sections.get(e.sectionId), f = forces.get(e.id);
+      const ends = movedMemberEnds(e, nodeI, nodeJ, dispI, dispJ, section?.rotation);
       const s = memberStations(e, {
-        nodeI, nodeJ, dispI, dispJ, quick: !deformedView.exact, roll: (e.rollAngle ?? 0) + (section?.rotation ?? 0),
+        nodeI: ends.pI, nodeJ: ends.pJ, dispI: ends.dI, dispJ: ends.dJ, quick: !deformedView.exact, roll: (e.rollAngle ?? 0) + (section?.rotation ?? 0),
         ...(f ? { forces: f, ei: eiOf(modelStore.materials.get(e.materialId), section, modelStore.analysis, solveStiffnessFactors(modelStore.model, e.id)) } : {}),
       });
       if (s) out.set(e.id, s);

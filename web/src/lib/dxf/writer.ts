@@ -49,6 +49,7 @@ import type { Element, Load, Node, Plate, Quad, Section, Support, Material } fro
 import { computeDiagram3D, computeGlobalMax3D, envelopeDiagrams3D, getDiagramLocalDirection, type Diagram3DKind } from '../engine/diagrams-3d';
 import { computeDiagramDisplayDirection } from '../three/diagram-render-3d';
 import { computeDeformedShape3D, type ElementEI } from '../three/deformed-shape-3d';
+import { movedMemberEnds } from '../engine/member-offsets';
 import { eiOf } from '../engine/member-deflection';
 import { solveStiffnessFactors } from '../engine/member-behaviour';
 import { distributedGlobalEnds, memberFrame3D } from '../engine/member-loads';
@@ -441,7 +442,8 @@ export function writeDxf(model: DxfModel, opts: DxfWriteOptions, tr: (key: strin
       const ei: ElementEI | undefined = eiOf(model.materials.get(e.materialId), model.sections.get(e.sectionId), model.analysis, solveStiffnessFactors(model, e.id));
       const localY = (e.localYx !== undefined && e.localYy !== undefined && e.localYz !== undefined) ? { x: e.localYx, y: e.localYy, z: e.localYz } : undefined;
       const roll = (e.rollAngle ?? 0) + (model.sections.get(e.sectionId)?.rotation ?? 0);
-      const curve = computeDeformedShape3D(pI, pJ, dI, dJ, forces, scale, ei, localY, roll || undefined);
+      const ends = movedMemberEnds(e, pI, pJ, dI, dJ, model.sections.get(e.sectionId)?.rotation);
+      const curve = computeDeformedShape3D(ends.pI, ends.pJ, ends.dI, ends.dJ, forces, scale, ei, localY, roll || undefined);
       polyline(L, curve.map((v) => ({ x: v.x, y: v.y, z: v.z })));
     }
     for (const s of shellList) {
