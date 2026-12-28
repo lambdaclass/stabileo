@@ -35,6 +35,8 @@ function strutsOf(profiles: readonly SteelProfile[]): Map<number, SteelProfile> 
 
 const about = (r: CheckRow, what: string) => r.titleKey?.endsWith(what) ?? false;
 /** What is wrong with a row whatever the code: no number, a strength past first principles, or one with neither ratio nor reason. */
+const STRIDE = Number(process.env.CATALOGUE_STRIDE ?? 40);
+
 function wrong(p: SteelProfile, m: SheetMember | undefined): string[] {
   if (!m) return ['not read'];
   if (!m.rows.length) return m.verdict === 'skipped' && m.reasonKeys.length ? [] : [`no rows, ${m.verdict}`];
@@ -60,9 +62,10 @@ describe('every section of the catalogue reaches the steel checks sound', () => 
     expect(bad).toEqual([]);
   }, 60_000);
 
-  it.runIf(process.env.WHOLE_CATALOGUE)('all of them under AISC 360-22', () => {
-    for (let i = 0; i < ALL_PROFILES.length; i += BATCH) {
-      const ids = strutsOf(ALL_PROFILES.slice(i, i + BATCH)), read = checkerFor('aisc360-22').check([...ids.keys()]);
+  it('one in every CATALOGUE_STRIDE of them under AISC 360-22', () => {
+    const profiles = ALL_PROFILES.filter((_p, k) => k % STRIDE === 0);
+    for (let i = 0; i < profiles.length; i += BATCH) {
+      const ids = strutsOf(profiles.slice(i, i + BATCH)), read = checkerFor('aisc360-22').check([...ids.keys()]);
       expect([...ids].flatMap(([id, p]) => wrong(p, read.get(id)).map((x) => `${p.name} ${x}`))).toEqual([]);
     }
   }, 1_800_000);
