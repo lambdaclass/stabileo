@@ -52,7 +52,7 @@
    * channel, tee, box: `fabricationMatters`); a change edits the section, so the analysis is run again before the next check.
    */
   const steelSection = $derived.by(() => { void modelStore.sections; const e = row ? modelStore.elements.get(row.id) : undefined; return e ? modelStore.sections.get(e.sectionId) : undefined; });
-  const fabricationOffered = $derived(!!steel && !!steelSection && (fabricationMatters(steelSection.shape) || !!steel.fabrication));
+  const fabricationOffered = $derived(!!steel && !!steelSection && (fabricationMatters(steelSection.shape, steel.inputs?.[0]?.spec) || !!steel.fabrication));
   const madeAs = $derived(steel?.fabrication?.tube ? { rolled: 'seamless', welded: 'seamed' } : { rolled: 'rolled', welded: 'welded' });
   /*
    * The edit is the section's, so it retires the analysis like any section edit (and undoes with

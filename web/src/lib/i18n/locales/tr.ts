@@ -22217,7 +22217,7 @@ const tr: Translations = {
   "ex.pro-clt-tower.look": "rüzgârın ne kadarını CLT çekirdeğin aldığı ve döşemelerin sehimi",
   "ex.pro-timber-gridshell": "Lamine ahşap gridshell",
   "ex.pro-timber-gridshell.purpose": "Şantiyede bükülmüş, bulunmuş bir biçimdeki çıtalar",
-  "ex.pro-timber-gridshell.desc": "36 × 24 m’lik bir gridshell; 60 × 120 mm çift C24 ahşap çıtalar 2 m’lik ızgaranın her kesişiminde bulonlı ve tüm kenar boyunca mafsallıdır. Biçimi, düzgün yük altında eşit kuvvet yoğunluklu asılı ağın ters çevrilmiş halidir ve 7 m yüksekliğe ölçeklenmiştir: kendi ağırlığı için funiküler bir biçim. 0,25 kN/m² örtü ve CIRSOC 101-2025 hafif çatı hareketli yükü (0,40 kN/m²). Rüzgâr yok: CIRSOC 102 bu biçim için katsayı vermez. Kombinasyonlar P-Delta ile; basıncın kabuğu ne kadar yumuşattığını gösterir.",
+  "ex.pro-timber-gridshell.desc": "36 × 24 m’lik bir gridshell; 60 × 120 mm çift C24 ahşap çıtalar 2 m’lik ızgaranın her kesişiminde bulonlu ve tüm kenar boyunca mafsallıdır. Biçimi, düzgün yük altında eşit kuvvet yoğunluklu asılı ağın ters çevrilmiş halidir ve 7 m yüksekliğe ölçeklenmiştir: kendi ağırlığı için funiküler bir biçim. 0,25 kN/m² örtü ve CIRSOC 101-2025 hafif çatı hareketli yükü (0,40 kN/m²). Rüzgâr yok: CIRSOC 102 bu biçim için katsayı vermez. Kombinasyonlar P-Delta ile; basıncın kabuğu ne kadar yumuşattığını gösterir.",
   "ex.pro-timber-gridshell.look": "çıtaların neredeyse yalnızca basınçla çalışması ve sehimin P-Delta ile ne kadar arttığı",
   "ex.pro-confined-masonry-house": "Kuşatılmış yığma ev",
   "ex.pro-confined-masonry-house.purpose": "INPRES-CIRSOC 103 Kısım III’e göre hatıl kolonlu ve kirişli duvarlar",

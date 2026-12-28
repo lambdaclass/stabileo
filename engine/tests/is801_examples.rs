@@ -138,6 +138,16 @@ fn combined_forces_amplify_the_moment() {
 }
 
 #[test]
+fn a_combination_without_axial_force_beside_a_compressed_one_is_evaluated() {
+    let demand = |n: f64, mx: f64| json!({ "n": n, "mx": mx });
+    let alone = |d: Value| check(json!({}), json!([d])).checks.iter().map(|c| c.outcome.ratio).fold(0.0, f64::max);
+    let both = check(json!({}), json!([demand(10.0, 0.5), demand(0.0, 1.5)]));
+    let worst = named(&both, "interaction");
+    assert!(worst.outcome.not_evaluated.is_none());
+    close(worst.outcome.ratio, alone(demand(10.0, 0.5)).max(alone(demand(0.0, 1.5))), 1e-9, "interaction over both");
+}
+
+#[test]
 fn what_the_code_leaves_out_is_not_a_pass() {
     let r = check(json!({ "torsionRestrained": null }), json!([{ "mx": 0.1 }]));
     assert!(!r.pass && r.unevaluated == ["torsion"]);

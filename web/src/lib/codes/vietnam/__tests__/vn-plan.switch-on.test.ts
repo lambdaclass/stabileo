@@ -30,6 +30,14 @@ describe('TCVN 2737 combinations', () => {
     expect(factors(strength({ consequence: 'C1' })[0]!)).toBe('1 D + 1.131 D');
     expect(factors(strength({ exceptional: true })[0]!)).toBe('1.32 D + 1.56 D');
   });
+  it('a class or a factor the code does not have stops the plan instead of reading as C2', () => {
+    for (const basis of [{ consequence: 'C4' }, { ownWeightFactor: 1.2 }, { finishesFactor: 0.9 }, { exceptional: 'yes' }] as unknown as VnBasisInput[]) {
+      const [field, value] = Object.entries(basis)[0]!;
+      const plan = wind({ w0: 0.95 }, {}, basis);
+      expect(plan.combinations).toEqual([]);
+      expect(plan.blockedKeys).toContainEqual({ key: 'loadPlan.blocked.invalidCodeInput', params: { field, value: String(value) } });
+    }
+  });
   it('without finishes only the own weight is factored, and a caller with one dead load takes the larger', () => {
     expect(factors(strength({}, { dead: [] })[0]!)).toBe('1.1 D');
     expect(factors(vnStrength(present({})).combinations[0]!)).toBe('1.3 D');

@@ -6,6 +6,7 @@ describe('the Vietnamese places the assistant finds', () => {
   it.each([
     ['Hà Nội', 'Hà Nội/Quận Hoàn Kiếm', 0.95], ['Hanoi, Vietnam', 'Hà Nội/Quận Hoàn Kiếm', 0.95], ['Đà Nẵng', 'Đà Nẵng/Quận Hải Châu', 1.25], ['Da Nang', 'Đà Nẵng/Quận Hải Châu', 1.25],
     ['Hải Phòng', 'Hải Phòng/Quận Hồng Bàng', 1.55], ['Thủy Nguyên, Hải Phòng', 'Hải Phòng/Huyện Thủy Nguyên', 1.25], ['Ho Chi Minh City', 'Hồ Chí Minh/Quận 1', 0.95],
+    ['Yên Định, Thanh Hóa', 'Thanh Hóa/Huyện Yên Định', 1.25],
   ])('%s', (said, district, w0) => {
     expect(vietnameseSeismicPlace(said)).toBe(district);
     expect(windPlaceOf(vietnameseWindPlace(said))?.w0).toBe(w0);

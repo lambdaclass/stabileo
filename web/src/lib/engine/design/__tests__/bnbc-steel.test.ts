@@ -12,8 +12,8 @@ const ry = Math.sqrt(142e-8 / 28.5e-4);
 
 describe('BNBC 2020, Part VI chapter 10, over AISC 360-05', () => {
   it('numbers the sections as the gazette does', () => {
-    expect(['D2', 'E3', 'F6', 'G2.1(a)', 'G2.2', 'G3', 'G4', 'G5', 'G6', 'H1-1a', 'H1-1b', undefined].map(bnbcClause))
-      .toEqual(['10.4.2', '10.5.3', '10.6.6', '10.7.2.1(a)', '10.7.3', '10.7.4', '10.7.5', '10.7.6', '10.7.7', '10.8.1 (6.10.147a)', '10.8.1 (6.10.147b)', '']);
+    expect(['D2', 'E3', 'F6', 'G2.1(a)', 'G2.2', 'G3', 'G4', 'G5', 'G6', 'H1-1a', 'H1-1b', 'H2-1', undefined].map(bnbcClause))
+      .toEqual(['10.4.2', '10.5.3', '10.6.6', '10.7.2.1(a)', '10.7.3', '10.7.4', '10.7.5', '10.7.6', '10.7.7', '10.8.1 (6.10.147a)', '10.8.1 (6.10.147b)', '10.8.2-1', '']);
   });
 
   it('bounds KL/r at 150 in compression and 300 in tension, each after its own check', () => {
