@@ -10,7 +10,7 @@ import { checkTorsion2025 } from '../codes/cirsoc201/torsion';
 import { ConcurrentDemand, type ConcurrentSectionDemand } from '../engine/concurrent-demand';
 import { transverseSpacingLimits } from '../codes/cirsoc201/transverse-spacing';
 import { proposeSkin } from '../codes/cirsoc201/skin';
-import { mainBarCoverMm } from '../codes/cirsoc201/cover';
+import { mainCoverCheck } from './main-cover';
 import { barArea, beamFaceWithBars, faceBars, faceLayout, groupsArea, groupsLabel, moreStirrup, proposeBeamFace, proposeStirrups, roundDown, stirrupsLabel } from './bars';
 import type { Fmt } from './format';
 import { beamSeismic, jointBars, seismicBeamDiameters, type Seismic } from './seismic';
@@ -716,12 +716,6 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
     proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, flexure: e.flex, verifications, combos: { headers: combos.headers, rows: combos.rows.map(({ short: _, ...r }) => r) },
     status: allOk ? (generous ? 'warn' : 'ok') : 'fail', generous, steps,
   };
-}
-
-/** Table 20.5.1.3.1: the cover to the stirrup plus the stirrup, at least max(35; db + 5) mm under execution control. */
-export function mainCoverCheck(cover: number, stirrupMm: number, db: number, control: boolean, fmt: Fmt): CheckLine {
-  const have = cover * 1000 + stirrupMm, need = mainBarCoverMm(db, control);
-  return check('rcSheets.v.mainCover', have >= need - 1e-6, { clause: 'Tabla 20.5.1.3.1', demand: `${fmt(have, 0)} mm`, capacity: `≥ ${control ? 'max(35; db + 5)' : 'max(40; db + 10)'} = ${fmt(need, 0)} mm` });
 }
 
 const largestBar = (a: BeamAdopted): number =>

@@ -13,7 +13,7 @@ import { compressionLapMm, deriveCompressionDevelopment, deriveLap, type Compres
 export type { CompressionLapCode };
 import { mixedLap, stockLapBasis, stackStep, stepCheck, type StackStep } from './column-stack';
 import { unbracedClearLimit } from '../codes/cirsoc201/transverse-cage';
-import { mainCoverCheck } from './beam-row';
+import { mainCoverCheck } from './main-cover';
 import { columnAxialRange, columnConfinementOf, columnSeismic, type ConfinedTies, type Seismic } from './seismic';
 import { columnLeastMn } from '../engine/design/seismic/frame-checks';
 import { highAxialColumn } from '../engine/design/seismic/capacity';
