@@ -5,7 +5,7 @@ import type { SolverInput3D } from '../types-3d';
 
 beforeAll(async () => { await initSolver(); });
 
-it.fails('#3153 a strip cantilevered 2 m and loaded down at its tip is pulled on its upper face at the support', () => {
+it('#3153 a strip cantilevered 2 m and loaded down at its tip is pulled on its upper face at the support', () => {
   const T = 0.2, DX = 0.2, SPANS = 10, TIP = 20, PULL = 200;
   const id = (i: number, j: number) => 2 * i + j + 1;
   const nodes = new Map(Array.from({ length: SPANS + 1 }, (_, i) => [0, 1].map((j) => [id(i, j), { id: id(i, j), x: i * DX, y: j / 2, z: 0 }] as const)).flat());
