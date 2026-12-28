@@ -1,7 +1,7 @@
 {
   "id": "whole-body-rotation-3d-refused",
   "date": "2026-12-28",
-  "prs": [],
+  "prs": [3154],
   "area": "analysis",
   "when": {
     "allOf": [

@@ -37,21 +37,21 @@ function deflectionFixedAtBothEnds(L: number, load: (id: number) => void, change
   return serviceDeflections([id], serviceSets().sets).get(id)!.max;
 }
 
-it.fails('#3148 a 6 m beam fixed at both ends with its inertia at 0.35 deflects q·L⁴/(384·E·0.35 I)', () => {
+it('#3148 a 6 m beam fixed at both ends with its inertia at 0.35 deflects q·L⁴/(384·E·0.35 I)', () => {
   const d = deflectionFixedAtBothEnds(6,
     (id) => modelStore.addDistributedLoad3D(id, 0, 0, -12, -12, undefined, undefined, 1),
     (id) => modelStore.updateElement(id, { stiffness: { iy: 0.35, iz: 0.35 } } as never));
   expect(d / ((12 * 6 ** 4) / (384 * EI * 0.35))).toBeCloseTo(1, 3);
 });
 
-it.fails('#3149 a 5 m beam fixed at both ends, 0.50 m longer at each, deflects P·Lc³/(192·E·I) under a load at its middle', () => {
+it('#3149 a 5 m beam fixed at both ends, 0.50 m longer at each, deflects P·Lc³/(192·E·I) under a load at its middle', () => {
   const d = deflectionFixedAtBothEnds(5,
     (id) => modelStore.addPointLoadOnElement3D(id, 3, 0, -60, 1),
     (id) => modelStore.setElementOffset(id, { frame: 'global', i: { x: -0.5, y: 0, z: 0 }, j: { x: 0.5, y: 0, z: 0 } }));
   expect(d / ((60 * 6 ** 3) / (192 * EI))).toBeCloseTo(1, 2);
 });
 
-it.fails('#3150 a beam free to turn about the vertical through its start is refused under a vertical load', () => {
+it('#3150 a beam free to turn about the vertical through its start is refused under a vertical load', () => {
   const start = modelStore.addNode(0, 0, 0), end = modelStore.addNode(5, 0, 0), beam = modelStore.addElement(start, end);
   modelStore.addSupport(start, 'custom3d', undefined, { dofRestraints: { ...FIXED, ry: false, rz: false } });
   modelStore.addSupport(end, 'custom3d', undefined, { dofRestraints: { tx: false, ty: false, tz: true, rx: false, ry: false, rz: false } });
@@ -60,7 +60,7 @@ it.fails('#3150 a beam free to turn about the vertical through its start is refu
   expect(modelStore.solve3D(false, false, false)).toMatch(/mechanism/);
 });
 
-it.fails('#3151 a pair 2L4x4x1/2 at 3/8 in read from STAAD has the 1.83 in radius of the AISC Manual between its angles', () => {
+it('#3151 a pair 2L4x4x1/2 at 3/8 in read from STAAD has the 1.83 in radius of the AISC Manual between its angles', () => {
   const { model } = readStaad(`STAAD SPACE
 UNIT INCHES KIP
 JOINT COORDINATES
@@ -77,7 +77,7 @@ FINISH
   expect(Math.sqrt(pair.iz / pair.a) / 0.0254).toBeCloseTo(1.83, 2);
 });
 
-it.fails('#3152 a 6 × 4 m slab drawn at z = 0 bends under 5 kN/m² after going to Basic 3D and back', () => {
+it('#3152 a 6 × 4 m slab drawn at z = 0 bends under 5 kN/m² after going to Basic 3D and back', () => {
   const outline = [[0, 0], [6, 0], [6, 4], [0, 4]].map(([x, y]) => modelStore.addNode(x!, y!, 0));
   const { id } = createPlate({ outline, materialId: [...modelStore.materials.keys()][0]!, thickness: 0.2 }) as { id: number };
   addPlateLoad(id, 1, 5);

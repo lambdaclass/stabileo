@@ -1,7 +1,7 @@
 {
   "id": "deflection-with-rigid-offsets",
   "date": "2026-12-28",
-  "prs": [],
+  "prs": [3154],
   "area": "design",
   "when": {
     "all": [
