@@ -86,5 +86,10 @@
   small { display: block; color: var(--st-text-3); font-size: 0.74rem; }
   .fail b { color: var(--st-danger); }
   .unknown { color: var(--st-text-2); }
-  @media (max-width: 820px) { .det { grid-template-columns: minmax(0, 1fr); padding: 8px; } }
+  @media (max-width: 820px) {
+    .det { grid-template-columns: minmax(0, 1fr); padding: 8px 0; }
+    fieldset { min-width: 0; }
+    td, th { padding-inline: 5px; }
+    small { overflow-wrap: anywhere; }
+  }
 </style>

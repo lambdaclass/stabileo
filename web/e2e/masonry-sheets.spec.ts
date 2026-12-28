@@ -50,6 +50,13 @@ test.describe('@smoke the masonry sheets', () => {
     await expect(fk).toHaveAttribute('placeholder', '4.5');
     await ws.getByTestId('masonry-set-group').selectOption('1');
     await expect(fk).toHaveAttribute('placeholder', '5.5');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByTestId('pmt-stage-analyse').click();
+    await page.getByTestId('pm-cmd-masonrySheets').click();
+    await page.getByTestId('masonry-open').click();
+    await rows.first().click();
+    const within = async (id: string) => { const b = (await ws.getByTestId(id).first().boundingBox())!; return b.x >= 0 && b.x + b.width <= 390; };
+    for (const id of ['masonry-row-status', 'masonry-elevation', 'masonry-part-vertical', 'masonry-check']) expect(await within(id), id).toBe(true);
     await page.keyboard.press('Escape');
     await expect(ws.getByTestId('masonry-detail')).toHaveCount(0);
     await page.keyboard.press('Escape');

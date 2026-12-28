@@ -18,6 +18,7 @@
   const dia = $derived((mm: number) => fmt(mm, Number.isInteger(mm) ? 0 : 1));
   const read = $derived<MasonryReading | null>(reading.kind === 'read' ? reading : null);
   const shown = $derived((read?.sheet.designs ?? []).filter((d) => (!failing || d.status === 'fail') && (!storey || d.wall.storey === storey)));
+  const tied = $derived(shown.some((d) => d.column || d.beam));
   const size = (d: MasonryDesign) => `${fmt(d.wall.L)} × ${fmt(d.wall.h)} × ${fmt(d.wall.t * 100, 0)}`;
   const status = (d: MasonryDesign) => (d.status === 'fail' ? 'fail' : d.status === 'ok' || d.status === 'nearLimit' ? 'ok' : 'none');
   $effect(() => fullScreenWorkspace.enter(onclose));
@@ -55,15 +56,15 @@
       {/if}
       <div class="scroll">
         <table class="walls">
-          <thead><tr><th>{t('masonrySheet.wall')}</th><th>{t('rcSheets.col.level')}</th><th>L × h (m) × t (cm)</th><th>{t('masonrySheet.columns')}</th><th>{t('masonrySheet.beam')}</th><th>{t('sel.mas.bars')}</th><th class="n">V (kN)</th><th class="n">{t('rcSheets.col.ratio')}</th><th>{t('masonrySheet.governs')}</th><th>{t('rcSheets.col.status')}</th></tr></thead>
+          <thead><tr><th>{t('masonrySheet.wall')}</th><th class="wide">{t('rcSheets.col.level')}</th><th>L × h (m) × t (cm)</th>{#if tied}<th class="wide">{t('masonrySheet.columns')}</th><th class="wide">{t('masonrySheet.beam')}</th>{/if}<th class="wide">{t('sel.mas.bars')}</th><th class="n wide">V (kN)</th><th class="n">{t('rcSheets.col.ratio')}</th><th class="wide">{t('masonrySheet.governs')}</th><th>{t('rcSheets.col.status')}</th></tr></thead>
           <tbody>
             {#each shown as d (d.wall.key)}
               {@const st = status(d)}
               <tr class="row" class:open={openKey === d.wall.key} onclick={() => (openKey = openKey === d.wall.key ? null : d.wall.key)} data-testid="masonry-row" data-key={d.wall.key}>
-                <td><button type="button" aria-expanded={openKey === d.wall.key}>{d.wall.name}</button></td><td>{d.wall.level ?? d.wall.storey}</td><td>{size(d)}</td>
-                <td>{d.column ? `${d.wall.columns.length} × ${fmt(d.column.d * 100, 0)} cm · ${d.column.bars} Ø${dia(d.column.barDia)}` : '—'}</td><td>{d.beam ? `${d.beam.bars} Ø${dia(d.beam.barDia)}` : '—'}</td>
-                <td>{[d.horizontal ? `${d.horizontal.bars} Ø${dia(d.horizontal.barDia)} c/${fmt(d.horizontal.s * 100, 0)}` : '', d.vertical ? `Ø${dia(d.vertical.dia)} c/${fmt(d.vertical.s * 100, 0)}` : ''].filter(Boolean).join(' · ') || '—'}</td>
-                <td class="n">{fmt(d.shear.demand, 0)}</td><td class="n"><b>{d.ratio === null ? '—' : fmt(d.ratio)}</b></td><td>{d.governing?.titleKey ? t(d.governing.titleKey) : ''}</td>
+                <td><button type="button" aria-expanded={openKey === d.wall.key}>{d.wall.name}</button></td><td class="wide">{d.wall.level ?? d.wall.storey}</td><td>{size(d)}</td>
+                {#if tied}<td class="wide">{d.column ? `${d.wall.columns.length} × ${fmt(d.column.d * 100, 0)} cm · ${d.column.bars} Ø${dia(d.column.barDia)}` : '—'}</td><td class="wide">{d.beam ? `${d.beam.bars} Ø${dia(d.beam.barDia)}` : '—'}</td>{/if}
+                <td class="wide">{[d.horizontal ? `${d.horizontal.bars} Ø${dia(d.horizontal.barDia)} c/${fmt(d.horizontal.s * 100, 0)}` : '', d.vertical ? `Ø${dia(d.vertical.dia)} c/${fmt(d.vertical.s * 100, 0)}` : ''].filter(Boolean).join(' · ') || '—'}</td>
+                <td class="n wide">{fmt(d.shear.demand, 0)}</td><td class="n"><b>{d.ratio === null ? '—' : fmt(d.ratio)}</b></td><td class="wide">{d.governing?.titleKey ? t(d.governing.titleKey) : ''}</td>
                 <td class="st-{st}" data-testid="masonry-row-status">{t(`rcSheets.status.${st}`)}</td>
               </tr>
               {#if openKey === d.wall.key}<tr><td colspan="10" class="cell"><MasonryWallDetail design={d} /></td></tr>{/if}
@@ -93,6 +94,7 @@
   .row:hover, .row.open { background: var(--st-surface-2); }
   .row button { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: inherit; cursor: pointer; text-align: left; }
   .cell { padding: 0; }
+  @media (max-width: 820px) { .walls .wide { display: none; } .walls th, .walls td { padding-inline: 5px; } .walls .cell { padding: 0; } }
   .st-ok { color: var(--st-ok); font-weight: 600; }
   .st-fail, .fail { color: var(--st-danger); font-weight: 600; }
   .st-none { color: var(--st-text-2); }
