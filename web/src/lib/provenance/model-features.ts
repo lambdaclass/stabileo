@@ -101,7 +101,7 @@ export const FEATURE_IDS = [
   'ordinaryDetailLap', 'largeBvbsMark', 'physicalDesignThickness', 'unreviewedLoadRoleStamp', 'individualNearLevelFlange', 'concreteSlabDiagonal', 'deferredSlabPanels', 'physicalPlateDefinitions', 'physicalPlateSubthresholdOffsets', 'independentlyGeneratedLoads', 'loadProducerHistory', 'physicalPlateCellFields', 'physicalPlatePointMasses', 'plateMeshRigidLinks', 'curvedPlateOpenings', 'plateOpeningLoops', 'wholeSlabLoadDefinitions', 'planarQuarterTurnMemberLoads', 'planarGlobalAxisMemberLoads', 'prestressMemberLoads', 'nearEndSpatialPointLoads', 'tinyDistributedLoads',
   'shortOffAxisStrap', 'secondaryFootingReactions', 'wallEdgeRestraints', 'savedFootingPropertyLines', 'physicalPlateSprings', 'orphanedBatchAssignment', 'restrictedMemberForceTable', 'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
   'slabSystems',
-  'slabLikeShells',
+  'slabLikeShells', 'slabStoodUp',
   'connectors', 'connectorsWithShear', 'invalidStoredProjectInput', 'pathAnalysis',
   'shellThermalLoads', 'heatedFirstMaterialWithCoefficient', 'invalidThermalCoefficient', 'outOfRangeMaterialCoefficient', 'nonpositiveThermalCoefficient', 'assumedThermalFamily',
   'stagedConstruction', 'generatedStructures', 'nodalMoments', 'trussMemberLoads', 'memberLoads', 'pointOrPartialMemberLoads', 'memberThermalLoads', 'areaDeadLoads', 'unresolvedDeadLoadRows', 'opposedShellPressures', 'roofShellFrameLinks', 'smallMemberSelfWeight', 'smallGeneratedLineLoads', 'opposedGeneratedLineLoads', 'generatedLoads', 'generatedWindLoads', 'windMemberAcrossLevel', 'generatedSeismicLoads', 'connectedSeismicBraceCrossing', 'crossedSeismicColumn', 'supportedSeismicGable', 'unverifiedGeneratedSeismicLoads',
@@ -749,6 +749,21 @@ function hasIndividualNearLevelFlange(s: FeatureSnapshot, concrete: (e: Elem) =>
     && q.nodes.some(i => q.nodes!.some(j => candidates.get(i)?.has(j))));
 }
 
+/** A plate declared a slab or raft whose outline stands in the X–Z plane at y = 0: a vertical one is declared a wall. */
+function hasStoodUpSlab(s: FeatureSnapshot, ids: ReadonlySet<number>): boolean {
+  const groups = new Map(s.groups), nodes = new Map(s.nodes);
+  for (const id of ids) {
+    const group = groups.get(id), data = group?.data as { kind?: string } | undefined;
+    if (data?.kind !== 'slab') continue;
+    const outer = plateSurfaceOf({ data: data as Record<string, unknown> })?.loops[0] ?? 0;
+    const outline = (group?.members?.nodes ?? []).slice(0, outer).map((n) => nodes.get(n));
+    if (outline.length < 3 || outline.some((n) => !n || Math.abs(n.y) > 1e-9)) continue;
+    const z = outline.map((n) => n!.z ?? 0);
+    if (Math.max(...z) - Math.min(...z) > 1e-6) return true;
+  }
+  return false;
+}
+
 function hasPhysicalPlateCellFields(s: FeatureSnapshot, ids: ReadonlySet<number>): boolean {
   const groups = new Map(s.groups), quads = new Map(s.quads), triangles = new Map(s.plates);
   const loads = featureLoads(s.loads).filter(load => load.type === 'surface3d' || load.type === 'thermalQuad3d');
@@ -1075,6 +1090,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (values(s.groups).some((g) => ['slab', 'stair', 'ramp'].includes(String((g?.data as { kind?: unknown } | undefined)?.kind)) && ((g?.members?.quads?.length ?? 0) + (g?.members?.plates?.length ?? 0) > 0 || plateSurfaceOf({ data: g?.data as Record<string, unknown> }) !== null))) f.add('slabLikeShells');
   if (physicalPlates.size) {
     f.add('physicalPlateDefinitions');
+    if (hasStoodUpSlab(s, physicalPlates)) f.add('slabStoodUp');
     if (hasSubthresholdPlateOffset(s, physicalPlates)) f.add('physicalPlateSubthresholdOffsets');
     if (hasPhysicalPlateCellFields(s, physicalPlates)) f.add('physicalPlateCellFields');
     for (const group of values(s.groups)) {
