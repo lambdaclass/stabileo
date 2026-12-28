@@ -56,7 +56,7 @@ export function sectionOf([name, h, b, t, a, i, mass, web = t]: CatalogRow, form
 
 let file: Promise<CatalogFile> | null = null;
 export async function loadSections(code: CodeId, form: Form): Promise<Section[]> {
-  file ??= import('./catalog.json').then(m => m.default as unknown as CatalogFile);
+  file ??= import('./catalog.json').then(m => m.default as unknown as CatalogFile, error => { file = null; throw error; });
   return (await file)[code][form].map(row => sectionOf(row, form));
 }
 

@@ -4,6 +4,19 @@ const p = (v: number) => v.toFixed(1);
 
 export const linePath = (points: readonly Pt[]) => points.map(([x, y], k) => `${k ? 'L' : 'M'}${p(x)} ${p(y)}`).join('');
 
+/** The stretches of `points` that `keep`, each on its own. */
+export function stretches<P>(points: readonly P[], keep: (p: P) => boolean): P[][] {
+  const out: P[][] = [];
+  let open = false;
+  for (const p of points) {
+    if (!keep(p)) { open = false; continue; }
+    if (!open) out.push([]);
+    open = true;
+    out[out.length - 1].push(p);
+  }
+  return out;
+}
+
 /** The area between a curve and the horizontal at `base`. */
 export const areaPath = (points: readonly Pt[], base: number) =>
   points.length ? `M${p(points[0][0])} ${p(base)}${points.map(([x, y]) => `L${p(x)} ${p(y)}`).join('')}L${p(points[points.length - 1][0])} ${p(base)}Z` : '';

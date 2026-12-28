@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { tk } from './i18n';
 
   let { label, children }: { label: string; children: Snippet } = $props();
@@ -11,18 +11,18 @@
 
   $effect(() => {
     if (!open || !bubble) return;
-    const box = bubble.getBoundingClientRect(), margin = 12;
-    shift += Math.max(margin - box.left, 0) - Math.max(box.right - (document.documentElement.clientWidth - margin), 0);
+    const box = bubble.getBoundingClientRect(), margin = 12, moved = untrack(() => shift);
+    shift = Math.max(margin - box.left + moved, 0) - Math.max(box.right - moved - (document.documentElement.clientWidth - margin), 0);
     const away = (e: Event) => { if (!root?.contains(e.target as Node)) open = false; };
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { open = false; root?.querySelector('button')?.focus(); } };
     document.addEventListener('pointerdown', away, true);
     document.addEventListener('keydown', key);
-    return () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', key); shift = 0; };
+    return () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', key); };
   });
 </script>
 
 <span class="info" bind:this={root}>
-  <button type="button" aria-expanded={open} aria-controls={uid} aria-label={tk('studio.about', { what: label })} onclick={() => (open = !open)}>i</button>
+  <button type="button" aria-expanded={open} aria-controls={uid} aria-label={tk('studio.about', { what: label })} onclick={() => { shift = 0; open = !open; }}>i</button>
   {#if open}<span class="bubble" id={uid} role="note" bind:this={bubble} style:transform="translateX({shift}px)">{@render children()}</span>{/if}
 </span>
 

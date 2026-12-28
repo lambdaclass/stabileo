@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Handle from '../kit/Handle.svelte';
-  import { arrowPath, dimensionPath, linePath, loadPath, supportPath, type Pt } from '../kit/draw';
+  import { arrowPath, dimensionPath, linePath, loadPath, stretches, supportPath, type Pt } from '../kit/draw';
   import { clamp, fitFrame, type Frame } from '../kit/frame';
   import { fixed, force, metres, millimetres, moment } from '../kit/units';
   import type { ArchResult } from './solve';
@@ -45,7 +45,7 @@
     const most = Math.max(...r.moved.map(d => Math.hypot(d.ux, d.uz)), 1e-12), k = reach / most;
     return points.map((p, j): Pt => [f.x(p.x) + r.moved[j].ux * k, f.z(p.z) - r.moved[j].uz * k]);
   });
-  const thrust = $derived((r?.thrust ?? []).filter(([, h]) => h < 2.2 * s.rise + 1 && h > -s.rise - 1).map(([m, h]): Pt => [f.x(m), f.z(h)]));
+  const thrust = $derived(stretches(r?.thrust ?? [], ([, h]) => h < 2.2 * s.rise + 1 && h > -s.rise - 1).filter(run => run.length > 1).map(run => linePath(run.map(([m, h]): Pt => [f.x(m), f.z(h)]))).join(''));
   const mark = $derived.by(() => {
     if (!r || view === 'thrust') return null;
     const of = view === 'axial' ? r.axial : r.bending, k = points.findIndex(p => p.x === of.x);
@@ -84,7 +84,7 @@
     {#if drawn}<path class="ribbon {view}" d={ribbon(drawn)} />{/if}
     <path class="arch" class:thin={s.build === 'masonry'} d={linePath(line)} />
     {#if bent}<path class="bent" d={linePath(bent)} />{/if}
-    {#if thrust.length > 1}<path class="thrust" d={linePath(thrust)} data-testid="arch-thrust" />{/if}
+    {#if thrust}<path class="thrust" d={thrust} data-testid="arch-thrust" />{/if}
     {#if mark}<circle class="peak" cx={mark.at[0]} cy={mark.at[1]} r="3" /><text x={clamp(mark.at[0], 40, f.width - 40)} y={mark.at[1] - 8} text-anchor="middle" class="strong">{mark.text}</text>{/if}
 
     {#each [0, 1] as end}

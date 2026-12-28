@@ -19,6 +19,6 @@ let asked = false;
 
 /** The address that opens a model in the editor; null until the encoder has loaded, and in a page that is not in a browser. */
 export function editorLink(model: SolverInput, name: string, options: EditorOptions): string | null {
-  if (!asked && typeof window !== 'undefined') { asked = true; queueMicrotask(() => void import('../../share').then(m => { encode = m.editorUrl; })); }
+  if (!asked && typeof window !== 'undefined') { asked = true; queueMicrotask(() => void import('../../share').then(m => { encode = m.editorUrl; }, () => { asked = false; })); }
   return encode?.(model, name, options) ?? null;
 }
