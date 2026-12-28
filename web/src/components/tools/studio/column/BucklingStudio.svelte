@@ -66,7 +66,7 @@
 
   let width = $state(800), top = $state<number | null>(null);
   const wide = $derived(width >= 620), side = $derived(wide ? Math.min(300, width * 0.36) : width * 0.38), tall = $derived(wide ? 400 : 330);
-  const most = $derived.by(() => { const v = Math.max(1.25 * (curve?.code[0][1] ?? 100), 1.15 * design.n), p = 10 ** Math.floor(Math.log10(v)); return [1, 1.5, 2, 3, 4, 5, 6, 8, 10].map(k => k * p).find(k => k >= v)!; });
+  const most = $derived.by(() => { const v = Math.max(1.25 * (curve?.code[0][1] ?? 100), 1.6 * design.n), p = 10 ** Math.floor(Math.log10(v)); return [1, 1.5, 2, 3, 4, 5, 6, 8, 10].map(k => k * p).find(k => k >= v)!; });
   const tidy = (v: number) => Math.min(LIMITS.height[1], Math.max(LIMITS.height[0], Number(v.toFixed(1))));
 </script>
 

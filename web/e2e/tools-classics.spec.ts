@@ -75,9 +75,11 @@ test('@smoke column: the force is dragged past what its tube holds, and a brace 
   expect(await level(page)).toBe('good');
   expect(await read(page, 'column-length')).toBeCloseTo(4, 2);
   const tube = await page.getByTestId('column-mass').textContent(), mass = await read(page, 'column-mass');
-  await page.getByTestId('studio-section').selectOption({ index: await page.getByTestId('studio-section').evaluate((el: HTMLSelectElement) => Math.max(1, [...el.options].findIndex(o => o.value) + 6)) });
+  const shelf = page.getByTestId('studio-section'), names = await shelf.locator('option').allTextContents(), auto = names[0].split(': ')[1];
+  await shelf.selectOption({ label: names.slice(1).find(name => name.startsWith(auto))! });
   await settled(page);
-  expect(await drag(page, 'strength-point', 0, -170, 'column-force')).toBeGreaterThan(8);
+  expect(await level(page)).toBe('good');
+  expect(await drag(page, 'strength-point', 0, -80, 'column-force')).toBeGreaterThan(8);
   expect(await level(page)).toBe('fails');
   expect(await read(page, 'column-force')).toBeGreaterThan(await read(page, 'column-strength'));
 
@@ -96,7 +98,7 @@ test('@smoke column: the force is dragged past what its tube holds, and a brace 
 test('@smoke column: the way its ends are held changes the length that buckles', async ({ page }) => {
   await open(page, 'column-buckling', EC);
   const lengths: number[] = [];
-  for (const end of await page.getByTestId('column-ends').getByRole('radio').all()) { await end.check(); await settled(page); lengths.push(await read(page, 'column-length')); }
+  for (const ends of ['pinned', 'fixedPinned', 'fixed', 'flagpole']) { await page.getByTestId('column-ends').selectOption(ends); await settled(page); lengths.push(await read(page, 'column-length')); }
   expect(lengths.map(v => v / 4)).toEqual([1, 0.7, 0.5, 2].map(v => expect.closeTo(v, 1)));
 });
 
@@ -113,7 +115,7 @@ test('@smoke portal frame: a ridge and fixed bases follow the finger, and the ed
   expect(param(page, 'bases')).toBe('fixed');
   expect(await read(page, 'portal-sway')).toBeLessThan(sway);
   const pushed = await read(page, 'portal-moment');
-  expect(await drag(page, 'wind-handle', 60, 0, 'portal-moment')).toBeGreaterThan(3);
+  expect(await drag(page, 'wind-handle', -40, 0, 'portal-moment')).toBeGreaterThan(3);
   expect(Number(param(page, 'wind'))).toBeGreaterThan(12);
   expect(await read(page, 'portal-moment')).not.toBe(pushed);
   await type(page, 'field-wind', '0');
