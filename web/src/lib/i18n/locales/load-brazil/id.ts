@@ -179,6 +179,20 @@ const messages: Translations = {
   "steelSheet.nbr8800.basis": "{clause}: NBR 8800:2008 di sini mengambil ketentuan AISC 360-05; uraiannya ditulis dengan AISC 360 ({aisc}) dan φ-nya, dan rasionya dibaca dengan γa1 = 1,10 dan γa2 = 1,35 (× {factor}).",
   "steelSheet.nbr8800.held": "{clause} tidak diperiksa: NBR 8800:2008 menulis pemeriksaan ini berbeda dari AISC 360-22 ({aisc}), dan versinya sendiri belum diterapkan di sini.",
   "steelSheet.nbr8800.scope": "Pemeriksa AISC 360-22 yang dibaca dengan γa1 = 1,10 dan γa2 = 1,35 dari NBR 8800:2008 (Tabela 3): tarik (5.2), tekan dengan χ dari 5.3.3, lentur (5.4.2, Lampiran G) dengan batas 1,50·W·fy dan sumbu lemah Tabel G.1, geser badan menurut 5.4.3.1, gaya kombinasi (5.5.1.2). Tidak diperiksa: elemen langsing tertekan (Lampiran F), badan langsing (Lampiran H) dan sayap tidak kompak. NBR 8800:2008 telah digantikan oleh edisi 2024.",
+  "check.composite.contribution": "Kontribusi baja",
+  "check.composite.slenderness": "Kelangsingan tereduksi",
+  "check.composite.cover": "Selimut beton profil",
+  "check.composite.rebarMin": "Tulangan longitudinal minimum",
+  "check.composite.studSize": "Diameter stud",
+  "check.composite.slabShear": "Geser longitudinal pada pelat",
+  "check.composite.slabRebar": "Tulangan transversal minimum pelat",
+  "mat.composite.deck": "Tinggi dek baja (m)",
+  "mat.composite.ribs": "Rusuk dek",
+  "mat.composite.ribsAcross": "Tegak lurus balok",
+  "mat.composite.ribsAlong": "Sejajar balok",
+  "mat.composite.perRib": "Stud per rusuk",
+  "mat.composite.asT": "Tulangan transversal pelat (cm²/m)",
+  "mat.scope.compositeNbr.limit": "NBR 8800 Lampiran L dan M: balok sederhana plastis, tabung terisi beton, dan profil terbungkus beton. Di luar cakupan: tahap konstruksi tanpa penyangga, lendutan dan getaran penampang komposit, serta penyaluran beban pada kolom.",
 };
 
 export default messages;

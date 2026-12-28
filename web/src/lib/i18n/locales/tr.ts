@@ -9467,7 +9467,7 @@ const tr: Translations = {
   'mat.scope.timber.limit': 'Dikdörtgen ve dairesel kesitler; referans değerleri tasarımcı girer; ahşap birleşimler kapsam dışı.',
   'mat.scope.aluminium.limit': '1 ile 3 arası sınıf kesitler; kaynak yok; doğrusal etkileşim.',
   'mat.scope.coldFormed.limit': 'Dudaklı U profiller; distorsiyonel burkulma değerlendirilmez.',
-  'mat.scope.composite.limit': 'Kompakt dolgulu ve gömülü kolonlar; dolu döşemeli kirişler; kolon eğilmesi yalnızca çelik profilden alınır.',
+  'mat.scope.composite.limit': 'Kompakt dolgulu ve gömülü kolonlar; döşeme altındaki kirişler, çelik saclı veya sacsız; kolon eğilmesi yalnızca çelik profilden alınır.',
   'memo.fam.timber': 'Ahşap',
   'memo.fam.aluminium': 'Alüminyum',
   'memo.fam.coldFormed': 'Soğuk şekillendirilmiş çelik',

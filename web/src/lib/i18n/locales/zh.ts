@@ -10306,7 +10306,7 @@ const zh: Translations = {
   "mat.scope.timber.limit": "矩形和圆形截面；参考值由设计人输入；木连接不在范围内。",
   "mat.scope.aluminium.limit": "1 至 3 类截面；无焊缝；线性相互作用。",
   "mat.scope.coldFormed.limit": "卷边槽钢；未评估畸变屈曲。",
-  "mat.scope.composite.limit": "密实的钢管混凝土柱和型钢混凝土柱；带实心楼板的梁；柱的受弯仅按钢截面计算。",
+  "mat.scope.composite.limit": "密实的钢管混凝土柱和型钢混凝土柱；楼板下的梁（有无压型钢板均可）；柱的受弯仅按钢截面计算。",
   "memo.fam.timber": "木材",
   "memo.fam.aluminium": "铝",
   "memo.fam.coldFormed": "冷弯薄壁型钢",

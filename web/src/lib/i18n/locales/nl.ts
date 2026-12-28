@@ -9658,7 +9658,7 @@ const nl: Translations = {
   "mat.scope.timber.limit": "Rechthoekige en ronde doorsneden; referentiewaarden ingevoerd door de ontwerper; houtverbindingen vallen buiten het bereik.",
   "mat.scope.aluminium.limit": "Doorsneden klasse 1 tot 3; geen lassen; lineaire interactie.",
   "mat.scope.coldFormed.limit": "Kanaalprofielen met lip; vervormingsknik niet beoordeeld.",
-  "mat.scope.composite.limit": "Compacte gevulde en ingestorte kolommen; liggers met een massieve vloer; kolombuiging uitsluitend van het stalen profiel genomen.",
+  "mat.scope.composite.limit": "Compacte gevulde en ingestorte kolommen; liggers onder een vloer, met of zonder staalplaat; kolombuiging uitsluitend van het stalen profiel genomen.",
   "memo.fam.timber": "Hout",
   "memo.fam.aluminium": "Aluminium",
   "memo.fam.coldFormed": "Koudgevormd staal",

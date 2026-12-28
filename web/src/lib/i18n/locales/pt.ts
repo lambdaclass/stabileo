@@ -10951,7 +10951,7 @@ const pt: Translations = {
   'mat.scope.timber.limit': 'Seções retangulares e circulares; valores de referência informados pelo projetista; ligações de madeira fora do escopo.',
   'mat.scope.aluminium.limit': 'Seções de classe 1 a 3; sem soldas; interação linear.',
   'mat.scope.coldFormed.limit': 'Perfis U enrijecidos; a flambagem distorcional não é avaliada.',
-  'mat.scope.composite.limit': 'Pilares preenchidos compactos e revestidos; vigas com laje maciça; a flexão dos pilares é tomada do perfil sozinho.',
+  'mat.scope.composite.limit': 'Pilares preenchidos compactos e revestidos; vigas sob laje, com ou sem fôrma de aço; a flexão dos pilares é tomada do perfil sozinho.',
   'memo.fam.timber': 'Madeira',
   'memo.fam.aluminium': 'Alumínio',
   'memo.fam.coldFormed': 'Formados a frio',

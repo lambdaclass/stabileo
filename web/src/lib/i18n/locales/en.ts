@@ -10440,7 +10440,7 @@ const en: Record<string, string> = {
   'mat.scope.timber.limit': 'Rectangular and round sections; reference values entered by the designer; timber connections out of scope.',
   'mat.scope.aluminium.limit': 'Class 1 to 3 sections; no welds; linear interaction.',
   'mat.scope.coldFormed.limit': 'Lipped channels; distortional buckling not evaluated.',
-  'mat.scope.composite.limit': 'Compact filled and encased columns; beams with a solid slab; column flexure taken from the steel shape alone.',
+  'mat.scope.composite.limit': 'Compact filled and encased columns; beams under a slab, on a deck or not; column flexure taken from the steel shape alone.',
   'memo.fam.timber': 'Timber',
   'memo.fam.aluminium': 'Aluminum',
   'memo.fam.coldFormed': 'Cold-formed steel',

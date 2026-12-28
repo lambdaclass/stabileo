@@ -132,4 +132,21 @@ describe('other materials in the design', () => {
       expect(r.rows[0]).toMatchObject({ status: 'unsupported', ratio: null, titleKey: 'check.timber.class' });
     });
   });
+
+  it('a composite column follows the steel code: NBR 8800 Annex M when the project binds it', () => {
+    const useSteel = (id: string) => { regulationsStore.requestChange('steel', id); regulationsStore.applyPending('designRegulation'); };
+    const before = regulationsStore.roles.steel.adapterId!;
+    const { comp } = model();
+    runMaterialChecks();
+    expect(materialCheckState.results.get(comp)!.code).toBe('aisc-360');
+    try {
+      useSteel('nbr8800-2024');
+      runMaterialChecks();
+      const r = materialCheckState.results.get(comp)!;
+      expect(r.code).toBe('nbr-8800');
+      expect(r.rows.every((x) => x.code === 'nbr-8800' && x.edition === '2024')).toBe(true);
+      expect(r.rows.find((x) => x.titleKey === 'check.composite.contribution')!.ratio).toBeGreaterThan(0);
+      expect(memoriaInput((k) => k, 'en').scope.find((x) => x.feature === 'mat.scope.composite')).toMatchObject({ code: 'nbr-8800', limitation: 'mat.scope.compositeNbr.limit' });
+    } finally { useSteel(before); }
+  });
 });

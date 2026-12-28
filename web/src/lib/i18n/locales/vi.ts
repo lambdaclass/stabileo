@@ -9431,7 +9431,7 @@ const vi: Translations = {
   'mat.scope.timber.limit': "Tiết diện chữ nhật và tròn; giá trị tham chiếu do người thiết kế nhập; liên kết gỗ nằm ngoài phạm vi.",
   'mat.scope.aluminium.limit': "Tiết diện cấp 1 đến 3; không có mối hàn; tương tác tuyến tính.",
   'mat.scope.coldFormed.limit': "Thép chữ C có gờ; chưa đánh giá mất ổn định biến dạng tiết diện.",
-  'mat.scope.composite.limit': "Cột nhồi và cột bọc bê tông đặc chắc; dầm có sàn đặc; uốn của cột chỉ tính theo thép hình.",
+  'mat.scope.composite.limit': "Cột nhồi và cột bọc bê tông đặc chắc; dầm dưới bản sàn, có hoặc không có tôn sóng; uốn của cột chỉ tính theo thép hình.",
   'memo.fam.timber': "Gỗ",
   'memo.fam.aluminium': "Nhôm",
   'memo.fam.coldFormed': "Thép tạo hình nguội",

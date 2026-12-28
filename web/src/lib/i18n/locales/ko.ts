@@ -9532,7 +9532,7 @@ const ko: Translations = {
   'mat.scope.timber.limit': "직사각형 및 원형 단면. 기준값은 설계자가 입력하며, 목재 접합부는 범위 밖입니다.",
   'mat.scope.aluminium.limit': "1~3등급 단면. 용접 없음. 선형 상관식.",
   'mat.scope.coldFormed.limit': "립 채널. 뒤틀림 좌굴은 평가하지 않습니다.",
-  'mat.scope.composite.limit': "조밀한 충전 기둥과 매입 기둥. 중실 슬래브가 있는 보. 기둥의 휨은 강재 형강만으로 취급합니다.",
+  'mat.scope.composite.limit': "조밀한 충전 기둥과 매입 기둥. 슬래브 아래의 보(데크 유무 무관). 기둥의 휨은 강재 형강만으로 취급합니다.",
   'memo.fam.timber': "목재",
   'memo.fam.aluminium': "알루미늄",
   'memo.fam.coldFormed': "냉간성형강",

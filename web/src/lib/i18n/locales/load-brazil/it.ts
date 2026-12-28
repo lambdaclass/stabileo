@@ -179,6 +179,20 @@ const messages: Translations = {
   "steelSheet.nbr8800.basis": "{clause}: la NBR 8800:2008 adotta qui la disposizione dell'AISC 360-05; lo svolgimento è scritto con l'AISC 360 ({aisc}) e il suo φ, e il rapporto è letto con γa1 = 1,10 e γa2 = 1,35 (× {factor}).",
   "steelSheet.nbr8800.held": "{clause} non è valutato: la NBR 8800:2008 scrive questa verifica diversamente dall'AISC 360-22 ({aisc}), e la sua versione non è implementata qui.",
   "steelSheet.nbr8800.scope": "Il verificatore dell'AISC 360-22 letto con γa1 = 1,10 e γa2 = 1,35 della NBR 8800:2008 (Tabela 3): trazione (5.2), compressione con il χ di 5.3.3, flessione (5.4.2, allegato G) con il limite di 1,50·W·fy e l'asse debole della tabella G.1, taglio dell'anima di 5.4.3.1 e sollecitazioni composte (5.5.1.2). Non valutati: elementi snelli compressi (allegato F), anime snelle (allegato H) e ali non compatte. La NBR 8800:2008 è sostituita dall'edizione 2024.",
+  "check.composite.contribution": "Contributo dell'acciaio",
+  "check.composite.slenderness": "Snellezza ridotta",
+  "check.composite.cover": "Copriferro del profilo",
+  "check.composite.rebarMin": "Armatura longitudinale minima",
+  "check.composite.studSize": "Diametro del piolo",
+  "check.composite.slabShear": "Taglio longitudinale nella soletta",
+  "check.composite.slabRebar": "Armatura trasversale minima della soletta",
+  "mat.composite.deck": "Altezza della lamiera grecata (m)",
+  "mat.composite.ribs": "Nervature della lamiera",
+  "mat.composite.ribsAcross": "Perpendicolari alla trave",
+  "mat.composite.ribsAlong": "Parallele alla trave",
+  "mat.composite.perRib": "Pioli per nervatura",
+  "mat.composite.asT": "Armatura trasversale della soletta (cm²/m)",
+  "mat.scope.compositeNbr.limit": "NBR 8800, allegati L e M: travi appoggiate in campo plastico, tubi riempiti e profili rivestiti. Fuori ambito: la fase di costruzione senza puntelli, la freccia e la vibrazione della sezione composta e l'introduzione dei carichi nelle colonne.",
 };
 
 export default messages;

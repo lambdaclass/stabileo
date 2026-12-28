@@ -131,6 +131,7 @@ const overlay: Record<string, string> = {
   "check.c303.shearFlanges": "Cortante en las alas",
   "check.c303.shearWeb": "Cortante en el alma",
   "check.composite.shear": "Cortante",
+  "check.composite.slabShear": "Cortante longitudinal en la losa",
   "check.corbel.demand": "Cortante de la ménsula",
   "check.corbel.shearLimit": "Límite de cortante de la sección",
   "check.corbel.span": "Luz de cortante sobre altura",

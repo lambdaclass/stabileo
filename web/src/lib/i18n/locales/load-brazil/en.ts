@@ -179,6 +179,20 @@ const messages: Translations = {
   "steelSheet.nbr8800.basis": "{clause}: NBR 8800:2008 takes AISC 360-05's provision here; the working is written with AISC 360 ({aisc}) and its φ, and the ratio is read with γa1 = 1.10 and γa2 = 1.35 (× {factor}).",
   "steelSheet.nbr8800.held": "{clause} is not evaluated: NBR 8800:2008 writes this check differently from AISC 360-22 ({aisc}), and its own version is not implemented here.",
   "steelSheet.nbr8800.scope": "The AISC 360-22 checker read with NBR 8800:2008's γa1 = 1.10 and γa2 = 1.35 (Tabela 3): tension (5.2), compression with χ of 5.3.3, flexure (5.4.2, Annex G) with the cap of 1.50·W·fy and the weak axis of Tabela G.1, web shear of 5.4.3.1, combined forces (5.5.1.2). Not evaluated: slender elements in compression (Annex F), slender webs (Annex H) and non-compact flanges. NBR 8800:2008 is superseded by the 2024 edition.",
+  "check.composite.contribution": "Steel contribution",
+  "check.composite.slenderness": "Reduced slenderness",
+  "check.composite.cover": "Concrete cover of the shape",
+  "check.composite.rebarMin": "Minimum longitudinal reinforcement",
+  "check.composite.studSize": "Stud diameter",
+  "check.composite.slabShear": "Longitudinal shear in the slab",
+  "check.composite.slabRebar": "Minimum transverse reinforcement of the slab",
+  "mat.composite.deck": "Steel deck height (m)",
+  "mat.composite.ribs": "Deck ribs",
+  "mat.composite.ribsAcross": "Across the beam",
+  "mat.composite.ribsAlong": "Along the beam",
+  "mat.composite.perRib": "Studs per rib",
+  "mat.composite.asT": "Transverse reinforcement of the slab (cm²/m)",
+  "mat.scope.compositeNbr.limit": "NBR 8800 Annexes L and M: simply supported plastic beams, filled tubes and encased shapes. Out of scope: the construction stage without shores, composite deflection and vibration, and load introduction in columns.",
 };
 
 export default messages;

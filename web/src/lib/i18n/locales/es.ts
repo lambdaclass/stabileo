@@ -10433,7 +10433,7 @@ const es: Record<string, string> = {
   'mat.scope.timber.limit': 'Secciones rectangulares y circulares; valores de referencia ingresados por el proyectista; uniones de madera fuera de alcance.',
   'mat.scope.aluminium.limit': 'Secciones clase 1 a 3; sin soldaduras; interacción lineal.',
   'mat.scope.coldFormed.limit': 'Canales con labios; el pandeo distorsional no se evalúa.',
-  'mat.scope.composite.limit': 'Columnas rellenas compactas y embebidas; vigas con losa maciza; la flexión de columnas se toma del perfil solo.',
+  'mat.scope.composite.limit': 'Columnas rellenas compactas y embebidas; vigas bajo losa, con chapa colaborante o sin ella; la flexión de columnas se toma del perfil solo.',
   'memo.fam.timber': 'Madera',
   'memo.fam.aluminium': 'Aluminio',
   'memo.fam.coldFormed': 'Conformados en frío',

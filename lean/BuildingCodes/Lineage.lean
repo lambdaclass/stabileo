@@ -443,6 +443,7 @@ def adapters : List (String × Code) := [
   ("cirsoc301-2018", .C301),
   ("nsr10-f2", .NSRF),
   ("is800-2007", .IS),
+  ("nbr8800-2024", .NBR),
   ("nbr8800-2008", .NBR),
   ("e090-2006", .E090),
   ("nch427-2016", .NCH427),

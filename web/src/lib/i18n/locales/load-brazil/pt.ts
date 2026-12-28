@@ -179,6 +179,20 @@ const messages: Translations = {
   "steelSheet.nbr8800.basis": "{clause}: a NBR 8800:2008 adota aqui a disposição da AISC 360-05; o desenvolvimento é escrito com a AISC 360 ({aisc}) e seu φ, e a razão é lida com γa1 = 1,10 e γa2 = 1,35 (× {factor}).",
   "steelSheet.nbr8800.held": "{clause} não é avaliado: a NBR 8800:2008 escreve esta verificação de forma diferente da AISC 360-22 ({aisc}), e sua versão própria não está implementada aqui.",
   "steelSheet.nbr8800.scope": "O verificador da AISC 360-22 lido com γa1 = 1,10 e γa2 = 1,35 da NBR 8800:2008 (Tabela 3): tração (5.2), compressão com o χ de 5.3.3, flexão (5.4.2, Anexo G) com o limite de 1,50·W·fy e o eixo de menor inércia da Tabela G.1, cisalhamento da alma de 5.4.3.1 e esforços combinados (5.5.1.2). Não avaliados: elementos esbeltos comprimidos (Anexo F), almas esbeltas (Anexo H) e mesas não compactas. A NBR 8800:2008 foi substituída pela edição de 2024.",
+  "check.composite.contribution": "Contribuição do aço",
+  "check.composite.slenderness": "Esbeltez reduzida",
+  "check.composite.cover": "Cobrimento de concreto do perfil",
+  "check.composite.rebarMin": "Armadura longitudinal mínima",
+  "check.composite.studSize": "Diâmetro do conector",
+  "check.composite.slabShear": "Cisalhamento longitudinal na laje",
+  "check.composite.slabRebar": "Armadura de costura mínima",
+  "mat.composite.deck": "Altura da fôrma de aço (m)",
+  "mat.composite.ribs": "Nervuras da fôrma",
+  "mat.composite.ribsAcross": "Perpendiculares à viga",
+  "mat.composite.ribsAlong": "Paralelas à viga",
+  "mat.composite.perRib": "Conectores por nervura",
+  "mat.composite.asT": "Armadura de costura da laje (cm²/m)",
+  "mat.scope.compositeNbr.limit": "NBR 8800, anexos L e M: vigas biapoiadas em regime plástico, tubos preenchidos e perfis revestidos. Fora do escopo: a fase de construção não escorada, a flecha e a vibração da seção mista e a introdução de cargas em pilares.",
 };
 
 export default messages;

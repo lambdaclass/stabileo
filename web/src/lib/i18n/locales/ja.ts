@@ -9533,7 +9533,7 @@ const ja: Translations = {
   'mat.scope.timber.limit': "矩形断面と円形断面。基準値は設計者が入力。木材の接合部は対象外。",
   'mat.scope.aluminium.limit': "クラス 1 から 3 の断面。溶接なし。線形相関。",
   'mat.scope.coldFormed.limit': "リップ溝形鋼。ディストーション座屈は未評価。",
-  'mat.scope.composite.limit': "コンパクトな充填柱と被覆柱。中実スラブ付きの梁。柱の曲げは鋼形鋼のみで評価。",
+  'mat.scope.composite.limit': "コンパクトな充填柱と被覆柱。スラブ下の梁（デッキの有無を問わず）。柱の曲げは鋼形鋼のみで評価。",
   'memo.fam.timber': "木材",
   'memo.fam.aluminium': "アルミニウム",
   'memo.fam.coldFormed': "冷間成形鋼",

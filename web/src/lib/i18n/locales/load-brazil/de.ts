@@ -179,6 +179,20 @@ const messages: Translations = {
   "steelSheet.nbr8800.basis": "{clause}: NBR 8800:2008 übernimmt hier die Regel der AISC 360-05; der Rechengang ist mit AISC 360 ({aisc}) und deren φ geschrieben, das Verhältnis wird mit γa1 = 1,10 und γa2 = 1,35 gelesen (× {factor}).",
   "steelSheet.nbr8800.held": "{clause} wird nicht nachgewiesen: NBR 8800:2008 schreibt diesen Nachweis anders als AISC 360-22 ({aisc}), und die eigene Fassung ist hier nicht umgesetzt.",
   "steelSheet.nbr8800.scope": "Der Nachweis nach AISC 360-22, gelesen mit γa1 = 1,10 und γa2 = 1,35 der NBR 8800:2008 (Tabela 3): Zug (5.2), Druck mit χ nach 5.3.3, Biegung (5.4.2, Anhang G) mit der Grenze 1,50·W·fy und der schwachen Achse nach Tabela G.1, Stegquerkraft nach 5.4.3.1, kombinierte Beanspruchung (5.5.1.2). Nicht nachgewiesen: schlanke gedrückte Teile (Anhang F), schlanke Stege (Anhang H) und nicht kompakte Gurte. NBR 8800:2008 ist durch die Ausgabe 2024 ersetzt.",
+  "check.composite.contribution": "Stahlanteil",
+  "check.composite.slenderness": "Bezogene Schlankheit",
+  "check.composite.cover": "Betondeckung des Profils",
+  "check.composite.rebarMin": "Mindestlängsbewehrung",
+  "check.composite.studSize": "Dübeldurchmesser",
+  "check.composite.slabShear": "Längsschub in der Platte",
+  "check.composite.slabRebar": "Mindestquerbewehrung der Platte",
+  "mat.composite.deck": "Höhe des Profilblechs (m)",
+  "mat.composite.ribs": "Rippen des Profilblechs",
+  "mat.composite.ribsAcross": "Quer zum Träger",
+  "mat.composite.ribsAlong": "Längs zum Träger",
+  "mat.composite.perRib": "Dübel je Rippe",
+  "mat.composite.asT": "Querbewehrung der Platte (cm²/m)",
+  "mat.scope.compositeNbr.limit": "NBR 8800, Anhänge L und M: plastisch bemessene Einfeldträger, ausbetonierte Rohre und einbetonierte Profile. Außerhalb des Umfangs: der Bauzustand ohne Unterstützung, Durchbiegung und Schwingung des Verbundquerschnitts sowie die Lasteinleitung in Stützen.",
 };
 
 export default messages;

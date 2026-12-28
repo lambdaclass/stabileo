@@ -9129,7 +9129,7 @@ const hu: Translations = {
   "mat.scope.timber.limit": "Téglalap és kör keresztmetszetek; a tervező által megadott referenciaértékek; a faszerkezeti kapcsolatok hatókörön kívül esnek.",
   "mat.scope.aluminium.limit": "1–3. osztályú keresztmetszetek; hegesztések nélkül; lineáris interakció.",
   "mat.scope.coldFormed.limit": "Peremezett U-szelvények; a torzulásos kihajlás nincs értékelve.",
-  "mat.scope.composite.limit": "Kompakt kitöltött és beágyazott oszlopok; tömör födémmel készült gerendák; az oszlop hajlítása csak az acélszelvényből véve.",
+  "mat.scope.composite.limit": "Kompakt kitöltött és beágyazott oszlopok; lemez alatti gerendák, trapézlemezzel vagy anélkül; az oszlop hajlítása csak az acélszelvényből véve.",
   "memo.fam.timber": "Faszerkezet",
   "memo.fam.aluminium": "Alumínium",
   "memo.fam.coldFormed": "Hidegen alakított acél",

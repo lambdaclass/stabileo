@@ -179,6 +179,20 @@ const messages: Translations = {
   "steelSheet.nbr8800.basis": "{clause}: NBR 8800:2008은 여기서 AISC 360-05의 규정을 따름; 계산 과정은 AISC 360({aisc})과 그 φ로 쓰고, 비는 γa1 = 1.10, γa2 = 1.35로 읽음(× {factor}).",
   "steelSheet.nbr8800.held": "{clause}은(는) 검토하지 않음: NBR 8800:2008은 이 검토를 AISC 360-22({aisc})와 다르게 쓰며, 그 자체 형식은 여기에 구현되어 있지 않음.",
   "steelSheet.nbr8800.scope": "NBR 8800:2008의 γa1 = 1.10, γa2 = 1.35(Tabela 3)로 읽는 AISC 360-22 검토: 인장(5.2), 5.3.3의 χ에 의한 압축, 1.50·W·fy 상한과 표 G.1 약축을 포함한 휨(5.4.2, 부록 G), 5.4.3.1 웨브 전단, 조합 응력(5.5.1.2). 검토하지 않음: 압축 세장 판요소(부록 F), 세장 웨브(부록 H), 비조밀 플랜지. NBR 8800:2008은 2024년판으로 대체됨.",
+  "check.composite.contribution": "강재 기여율",
+  "check.composite.slenderness": "환산 세장비",
+  "check.composite.cover": "형강 콘크리트 피복",
+  "check.composite.rebarMin": "최소 축방향 철근",
+  "check.composite.studSize": "스터드 지름",
+  "check.composite.slabShear": "슬래브 종방향 전단",
+  "check.composite.slabRebar": "슬래브 최소 횡방향 철근",
+  "mat.composite.deck": "데크플레이트 높이 (m)",
+  "mat.composite.ribs": "데크 골 방향",
+  "mat.composite.ribsAcross": "보에 직각",
+  "mat.composite.ribsAlong": "보에 평행",
+  "mat.composite.perRib": "골당 스터드 수",
+  "mat.composite.asT": "슬래브 횡방향 철근 (cm²/m)",
+  "mat.scope.compositeNbr.limit": "NBR 8800 부속서 L, M: 단순지지 소성 설계 보, 충전 강관, 매입 형강. 범위 밖: 동바리 없는 시공 단계, 합성 단면의 처짐과 진동, 기둥의 하중 도입.",
 };
 
 export default messages;

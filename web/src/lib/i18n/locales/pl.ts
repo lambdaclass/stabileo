@@ -9430,7 +9430,7 @@ const pl: Translations = {
   'mat.scope.timber.limit': "Przekroje prostokątne i okrągłe; wartości odniesienia wprowadzone przez projektanta; połączenia drewniane poza zakresem.",
   'mat.scope.aluminium.limit': "Przekroje klas 1 do 3; bez spoin; interakcja liniowa.",
   'mat.scope.coldFormed.limit': "Ceowniki z usztywnieniem; wyboczenie dystorsyjne nieoceniane.",
-  'mat.scope.composite.limit': "Zwarte słupy wypełnione i obetonowane; belki z płytą pełną; zginanie słupa przejmowane tylko przez kształtownik stalowy.",
+  'mat.scope.composite.limit': "Zwarte słupy wypełnione i obetonowane; belki pod płytą, z blachą fałdową lub bez niej; zginanie słupa przejmowane tylko przez kształtownik stalowy.",
   'memo.fam.timber': "Drewno",
   'memo.fam.aluminium': "Aluminium",
   'memo.fam.coldFormed': "Stal formowana na zimno",

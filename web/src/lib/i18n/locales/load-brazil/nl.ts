@@ -179,6 +179,20 @@ const messages: Translations = {
   "steelSheet.nbr8800.basis": "{clause}: NBR 8800:2008 neemt hier de bepaling van AISC 360-05 over; de uitwerking is geschreven met AISC 360 ({aisc}) en diens φ, en de verhouding wordt gelezen met γa1 = 1,10 en γa2 = 1,35 (× {factor}).",
   "steelSheet.nbr8800.held": "{clause} wordt niet getoetst: NBR 8800:2008 schrijft deze toets anders dan AISC 360-22 ({aisc}), en de eigen versie is hier niet geïmplementeerd.",
   "steelSheet.nbr8800.scope": "De toetsing van AISC 360-22 gelezen met γa1 = 1,10 en γa2 = 1,35 van NBR 8800:2008 (Tabela 3): trek (5.2), druk met χ van 5.3.3, buiging (5.4.2, bijlage G) met de grens 1,50·W·fy en de zwakke as van tabel G.1, dwarskracht van het lijf volgens 5.4.3.1, gecombineerde krachten (5.5.1.2). Niet getoetst: slanke gedrukte delen (bijlage F), slanke lijven (bijlage H) en niet-compacte flenzen. NBR 8800:2008 is vervangen door de uitgave 2024.",
+  "check.composite.contribution": "Staalaandeel",
+  "check.composite.slenderness": "Relatieve slankheid",
+  "check.composite.cover": "Betondekking van het profiel",
+  "check.composite.rebarMin": "Minimale langswapening",
+  "check.composite.studSize": "Deuveldiameter",
+  "check.composite.slabShear": "Langsafschuiving in de vloer",
+  "check.composite.slabRebar": "Minimale dwarswapening van de vloer",
+  "mat.composite.deck": "Hoogte van de staalplaat (m)",
+  "mat.composite.ribs": "Ribben van de staalplaat",
+  "mat.composite.ribsAcross": "Dwars op de ligger",
+  "mat.composite.ribsAlong": "Evenwijdig aan de ligger",
+  "mat.composite.perRib": "Deuvels per rib",
+  "mat.composite.asT": "Dwarswapening van de vloer (cm²/m)",
+  "mat.scope.compositeNbr.limit": "NBR 8800, bijlagen L en M: vrij opgelegde plastische liggers, gevulde buizen en omhulde profielen. Buiten het bereik: de bouwfase zonder stempels, doorbuiging en trilling van de samengestelde doorsnede en lastinleiding in kolommen.",
 };
 
 export default messages;

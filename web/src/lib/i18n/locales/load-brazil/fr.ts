@@ -179,6 +179,20 @@ const messages: Translations = {
   "steelSheet.nbr8800.basis": "{clause} : la NBR 8800:2008 reprend ici la disposition de l'AISC 360-05 ; le développement est écrit avec l'AISC 360 ({aisc}) et son φ, et le rapport est lu avec γa1 = 1,10 et γa2 = 1,35 (× {factor}).",
   "steelSheet.nbr8800.held": "{clause} n'est pas évalué : la NBR 8800:2008 écrit cette vérification autrement que l'AISC 360-22 ({aisc}), et sa propre version n'est pas implémentée ici.",
   "steelSheet.nbr8800.scope": "Le vérificateur de l'AISC 360-22 lu avec γa1 = 1,10 et γa2 = 1,35 de la NBR 8800:2008 (Tabela 3) : traction (5.2), compression avec le χ de 5.3.3, flexion (5.4.2, annexe G) avec la limite de 1,50·W·fy et l'axe faible du tableau G.1, cisaillement de l'âme de 5.4.3.1 et sollicitations combinées (5.5.1.2). Non évalués : éléments élancés comprimés (annexe F), âmes élancées (annexe H) et semelles non compactes. La NBR 8800:2008 est remplacée par l'édition 2024.",
+  "check.composite.contribution": "Contribution de l'acier",
+  "check.composite.slenderness": "Élancement réduit",
+  "check.composite.cover": "Enrobage du profilé",
+  "check.composite.rebarMin": "Armature longitudinale minimale",
+  "check.composite.studSize": "Diamètre du goujon",
+  "check.composite.slabShear": "Cisaillement longitudinal dans la dalle",
+  "check.composite.slabRebar": "Armature transversale minimale de la dalle",
+  "mat.composite.deck": "Hauteur du bac acier (m)",
+  "mat.composite.ribs": "Nervures du bac",
+  "mat.composite.ribsAcross": "Perpendiculaires à la poutre",
+  "mat.composite.ribsAlong": "Parallèles à la poutre",
+  "mat.composite.perRib": "Goujons par nervure",
+  "mat.composite.asT": "Armature transversale de la dalle (cm²/m)",
+  "mat.scope.compositeNbr.limit": "NBR 8800, annexes L et M : poutres isostatiques en plasticité, tubes remplis et profilés enrobés. Hors périmètre : la phase de construction sans étais, la flèche et la vibration de la section mixte, et l'introduction des charges dans les poteaux.",
 };
 
 export default messages;

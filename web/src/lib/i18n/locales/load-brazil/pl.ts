@@ -179,6 +179,20 @@ const messages: Translations = {
   "steelSheet.nbr8800.basis": "{clause}: NBR 8800:2008 przejmuje tu przepis AISC 360-05; obliczenia zapisano według AISC 360 ({aisc}) i jej φ, a stosunek odczytano z γa1 = 1,10 i γa2 = 1,35 (× {factor}).",
   "steelSheet.nbr8800.held": "{clause} nie jest sprawdzane: NBR 8800:2008 zapisuje to sprawdzenie inaczej niż AISC 360-22 ({aisc}), a jej własna wersja nie jest tu zaimplementowana.",
   "steelSheet.nbr8800.scope": "Sprawdzenie AISC 360-22 odczytane z γa1 = 1,10 i γa2 = 1,35 według NBR 8800:2008 (Tabela 3): rozciąganie (5.2), ściskanie z χ z 5.3.3, zginanie (5.4.2, załącznik G) z ograniczeniem 1,50·W·fy i osią słabą z tablicy G.1, ścinanie środnika według 5.4.3.1, siły złożone (5.5.1.2). Niesprawdzane: smukłe elementy ściskane (załącznik F), smukłe środniki (załącznik H) i niezwarte pasy. NBR 8800:2008 zastąpiono wydaniem z 2024 roku.",
+  "check.composite.contribution": "Udział stali",
+  "check.composite.slenderness": "Smukłość względna",
+  "check.composite.cover": "Otulina betonowa kształtownika",
+  "check.composite.rebarMin": "Minimalne zbrojenie podłużne",
+  "check.composite.studSize": "Średnica sworznia",
+  "check.composite.slabShear": "Ścinanie podłużne w płycie",
+  "check.composite.slabRebar": "Minimalne zbrojenie poprzeczne płyty",
+  "mat.composite.deck": "Wysokość blachy fałdowej (m)",
+  "mat.composite.ribs": "Żebra blachy",
+  "mat.composite.ribsAcross": "Prostopadłe do belki",
+  "mat.composite.ribsAlong": "Równoległe do belki",
+  "mat.composite.perRib": "Sworznie w żebrze",
+  "mat.composite.asT": "Zbrojenie poprzeczne płyty (cm²/m)",
+  "mat.scope.compositeNbr.limit": "NBR 8800, załączniki L i M: belki swobodnie podparte w stanie plastycznym, rury wypełnione i kształtowniki obetonowane. Poza zakresem: faza montażu bez podpór, ugięcie i drgania przekroju zespolonego oraz wprowadzanie obciążeń w słupach.",
 };
 
 export default messages;

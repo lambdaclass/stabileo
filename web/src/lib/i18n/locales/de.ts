@@ -9459,7 +9459,7 @@ const de: Translations = {
   'mat.scope.timber.limit': 'Rechteck- und Rundquerschnitte; Referenzwerte vom Planer eingegeben; Holzverbindungen außerhalb des Umfangs.',
   'mat.scope.aluminium.limit': 'Querschnitte der Klassen 1 bis 3; ohne Schweißnähte; lineare Interaktion.',
   'mat.scope.coldFormed.limit': 'C-Profile mit Lippe; Formänderungsknicken nicht untersucht.',
-  'mat.scope.composite.limit': 'Kompakte gefüllte und einbetonierte Stützen; Träger mit Massivdecke; Stützenbiegung nur aus dem Stahlprofil.',
+  'mat.scope.composite.limit': 'Kompakte gefüllte und einbetonierte Stützen; Träger unter einer Decke, mit oder ohne Profilblech; Stützenbiegung nur aus dem Stahlprofil.',
   'memo.fam.timber': 'Holz',
   'memo.fam.aluminium': 'Aluminium',
   'memo.fam.coldFormed': 'Kaltgeformter Stahl',

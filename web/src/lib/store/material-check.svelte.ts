@@ -1,7 +1,7 @@
 /**
  * The members of the other materials, checked with the design: timber by the project's timber code (`timber-check.ts`), aluminium
  * by EN 1999-1-1, cold-formed steel by CIRSOC 303 (the AISI S100 checker it adopts), and
- * steel-concrete members by AISC 360-10 Chapter I. One result per member, as check rows, beside
+ * steel-concrete members by the steel code's composite chapter (`composite-check.ts`). One result per member, as check rows, beside
  * the concrete and the hot-rolled steel the design already reads.
  *
  * Which checker a member gets: a composite definition on the element first, then the material
@@ -20,7 +20,8 @@ import { isColdFormedSection } from '../profiles/cold-formed-catalogue';
 import { gradeById } from '../data/structural-grades';
 import { timberMemberRows, timberRegulation } from './timber-check';
 import { aluminiumCheckRows, type AluSection } from '../engine/design/materials/aluminium';
-import { compositeCheckRows, type SteelShape } from '../engine/design/materials/composite';
+import type { CompositeSpec, SteelShape } from '../engine/design/materials/composite';
+import { compositeMemberRows, compositeRegulation } from './composite-check';
 import { statusOfRatio, worstStatus, type CheckRow } from '../design-contract';
 
 export type OtherMaterialFamily = 'timber' | 'aluminium' | 'coldFormed' | 'composite';
@@ -81,7 +82,7 @@ export function runMaterialChecks(): { checked: number } | { refused: 'noResults
   const sharesOf = new Map(combos.map((c) => [c.id, c.factors.map((f) => ({ type: caseType.get(f.caseId) ?? '', factor: f.factor }))]));
   const out = new Map<number, MaterialMemberResult>();
   const cfs: MemberContext[] = [];
-  const settings = designData().timber ?? { wet: false }, timber = timberRegulation();
+  const settings = designData().timber ?? { wet: false }, timber = timberRegulation(), composite = compositeRegulation();
   for (const ctx of contexts) {
     const fam = otherFamilyOf(ctx.element as never, ctx.section as never, ctx.material as never)!;
     const geo = { L: ctx.L, Lb: ctx.Lb, ...(ctx.kStrong !== undefined ? { kStrong: ctx.kStrong } : {}), ...(ctx.kWeak !== undefined ? { kWeak: ctx.kWeak } : {}) };
@@ -92,9 +93,8 @@ export function runMaterialChecks(): { checked: number } | { refused: 'noResults
       const g = gradeById((ctx.material as { gradeId?: string }).gradeId ?? '');
       out.set(ctx.elementId, result(ctx.elementId, fam, 'en-1999-1-1', g ? aluminiumCheckRows(aluSection(ctx.section), { fo: g.fy, fu: g.fu, designation: g.designation }, geo, forces) : [unsupported('en-1999-1-1', '3.2', 'Grade', 'check.alu.grade', 'catalogued EN AW grade')]));
     } else if (fam === 'composite') {
-      const spec = (ctx.element as { composite?: import('../engine/design/materials/composite').CompositeSpec }).composite!;
-      out.set(ctx.elementId, result(ctx.elementId, fam, 'aisc-360', compositeCheckRows(steelShape(ctx.section, ctx.material.fy ?? 250), spec, geo,
-        forces.map((f) => ({ n: f.n, v: Math.max(Math.abs(f.vStrong), Math.abs(f.vWeak)), mStrong: f.mStrong, mWeak: f.mWeak, comboName: f.comboName, x: f.x })))));
+      const spec = (ctx.element as { composite?: CompositeSpec }).composite!;
+      out.set(ctx.elementId, result(ctx.elementId, fam, composite.code, compositeMemberRows(composite, steelShape(ctx.section, ctx.material.fy ?? 250), spec, geo, forces)));
     } else cfs.push(ctx);
   }
   // Cold-formed: the AISI S100 checker CIRSOC 303 adopts, its governing reading per member.

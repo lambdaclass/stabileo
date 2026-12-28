@@ -9460,7 +9460,7 @@ const fr: Translations = {
   'mat.scope.timber.limit': 'Sections rectangulaires et circulaires ; valeurs de référence saisies par le concepteur ; assemblages bois hors périmètre.',
   'mat.scope.aluminium.limit': 'Sections de classe 1 à 3 ; sans soudures ; interaction linéaire.',
   'mat.scope.coldFormed.limit': 'Profilés en C à bords tombés ; voilement par distorsion non évalué.',
-  'mat.scope.composite.limit': 'Poteaux remplis et enrobés compacts ; poutres avec dalle pleine ; flexion des poteaux reprise par le seul profilé en acier.',
+  'mat.scope.composite.limit': 'Poteaux remplis et enrobés compacts ; poutres sous dalle, avec ou sans bac acier ; flexion des poteaux reprise par le seul profilé en acier.',
   'memo.fam.timber': 'Bois',
   'memo.fam.aluminium': 'Aluminium',
   'memo.fam.coldFormed': 'Acier formé à froid',

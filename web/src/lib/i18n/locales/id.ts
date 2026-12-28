@@ -9533,7 +9533,7 @@ const id: Translations = {
   'mat.scope.timber.limit': "Penampang persegi dan bulat; nilai acuan dimasukkan oleh perencana; sambungan kayu di luar cakupan.",
   'mat.scope.aluminium.limit': "Penampang kelas 1 sampai 3; tanpa las; interaksi linier.",
   'mat.scope.coldFormed.limit': "Kanal berbibir; tekuk distorsional tidak dievaluasi.",
-  'mat.scope.composite.limit': "Kolom terisi dan terselubung yang kompak; balok dengan pelat lantai padat; lentur kolom diambil dari profil baja saja.",
+  'mat.scope.composite.limit': "Kolom terisi dan terselubung yang kompak; balok di bawah pelat, dengan atau tanpa dek baja; lentur kolom diambil dari profil baja saja.",
   'memo.fam.timber': "Kayu",
   'memo.fam.aluminium': "Aluminium",
   'memo.fam.coldFormed': "Baja canai dingin",

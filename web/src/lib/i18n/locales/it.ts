@@ -10090,7 +10090,7 @@ const it: Translations = {
   'mat.scope.timber.limit': "Sezioni rettangolari e circolari; valori di riferimento inseriti dal progettista; collegamenti in legno fuori ambito.",
   'mat.scope.aluminium.limit': "Sezioni di classe da 1 a 3; senza saldature; interazione lineare.",
   'mat.scope.coldFormed.limit': "Profilati a C con labbri; instabilità distorsionale non valutata.",
-  'mat.scope.composite.limit': "Pilastri riempiti e rivestiti compatti; travi con soletta piena; flessione dei pilastri presa dal solo profilato in acciaio.",
+  'mat.scope.composite.limit': "Pilastri riempiti e rivestiti compatti; travi sotto soletta, con o senza lamiera grecata; flessione dei pilastri presa dal solo profilato in acciaio.",
   'memo.fam.timber': "Legno",
   'memo.fam.aluminium': "Alluminio",
   'memo.fam.coldFormed': "Acciaio formato a freddo",

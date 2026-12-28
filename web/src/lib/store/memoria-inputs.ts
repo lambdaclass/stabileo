@@ -10,6 +10,7 @@
  * shared equally among the elements a mark belongs to.
  */
 import { timberRegulation } from './timber-check';
+import { compositeRegulation } from './composite-check';
 import { modelStore } from './model.svelte';
 import { verificationStore } from './verification.svelte';
 import { detailingStore } from './detailing.svelte';
@@ -108,8 +109,8 @@ export function deflectionCheckRows(): Map<number, CheckRow> {
   return out;
 }
 
-const OTHER_CODE: Record<string, string> = { aluminium: 'en-1999-1-1', coldFormed: 'cirsoc-303', composite: 'aisc-360' };
-const OTHER_CLAUSES: Record<string, string[]> = { aluminium: ['6.2', '6.3'], coldFormed: ['C', 'D'], composite: ['I2', 'I3', 'I4', 'I5'] };
+const OTHER_CODE: Record<string, string> = { aluminium: 'en-1999-1-1', coldFormed: 'cirsoc-303' };
+const OTHER_CLAUSES: Record<string, string[]> = { aluminium: ['6.2', '6.3'], coldFormed: ['C', 'D'] };
 
 export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
   const m = modelStore.model, lv = levelNamer();
@@ -542,8 +543,8 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
     scope: [
       ...(anyConcrete ? scopeOf(CIRSOC201_CAPABILITIES_2025, 'cirsoc-201', tr) : []), ...(anySteel ? scopeOf(CIRSOC301_CAPABILITIES, 'cirsoc-301', tr) : []),
       ...[...new Set([...materialCheckState.results.values()].map((r) => r.family))].map((f) => {
-        const timber = f === 'timber' ? timberRegulation() : null;
-        return { code: timber?.code ?? OTHER_CODE[f], feature: `mat.scope.${f}`, offered: false, clauses: timber?.clauses ?? OTHER_CLAUSES[f], limitation: tr(timber?.limitKey ?? `mat.scope.${f}.limit`) };
+        const own = f === 'timber' ? timberRegulation() : f === 'composite' ? compositeRegulation() : null;
+        return { code: own?.code ?? OTHER_CODE[f], feature: `mat.scope.${f}`, offered: false, clauses: own?.clauses ?? OTHER_CLAUSES[f], limitation: tr(own?.limitKey ?? `mat.scope.${f}.limit`) };
       }),
       ...fx.flatMap((code) => FOREIGN_MATRIX[code].rows.map((r) => ({ code: FX_CODE[code], feature: r.feature, offered: offeredStatus(r.status), clauses: r.clauses.split('; '),
         ...(r.note || !offeredStatus(r.status) ? { limitation: [offeredStatus(r.status) ? '' : tr(`fx.status.${r.status}`), r.note ? tr(r.note) : ''].filter(Boolean).join(': ') } : {}) }))),
