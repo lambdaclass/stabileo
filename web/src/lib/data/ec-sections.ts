@@ -2,7 +2,8 @@
  * ec-sections.ts — IPAC, «Catálogo Nacional» pp. 8–10 and 32: the tube and purlins of Ecuador that Kubiec's and Novacero's
  * sheets in market-sections.ts do not list.
  *
- *   RHS, CHS   to NTE INEN 2415, inside corner radius equal to the wall.
+ *   RHS, CHS   to NTE INEN 2415, inside corner radius equal to the wall. The 3/4" x 2 is left out: it is listed at 19.10 mm
+ *              and its inertia is that of 19.05.
  *   G          lipped channels to NTE INEN 1623, inside bend radius equal to the sheet. The catalogue prints the mass of a
  *              6 m bar; here it is per metre.
  *
@@ -155,7 +156,6 @@ export const EC_CHS: SteelProfile[] = [
   { family: 'ECCHS', name: 'INEN CHS 19.1x1.4', h: 19.1, b: 19.1, a: 0.78, iy: 0.3, iz: 0.3, weight: 0.61, t: 1.4 },
   { family: 'ECCHS', name: 'INEN CHS 19.1x1.5', h: 19.1, b: 19.1, a: 0.83, iy: 0.32, iz: 0.32, weight: 0.65, t: 1.5 },
   { family: 'ECCHS', name: 'INEN CHS 19.1x1.8', h: 19.1, b: 19.1, a: 0.98, iy: 0.37, iz: 0.37, weight: 0.77, t: 1.8 },
-  { family: 'ECCHS', name: 'INEN CHS 19.1x2', h: 19.1, b: 19.1, a: 1.07, iy: 0.39, iz: 0.39, weight: 0.84, t: 2 },
   { family: 'ECCHS', name: 'INEN CHS 22.2x1.4', h: 22.2, b: 22.2, a: 0.92, iy: 0.5, iz: 0.5, weight: 0.72, t: 1.4 },
   { family: 'ECCHS', name: 'INEN CHS 22.2x1.5', h: 22.2, b: 22.2, a: 0.98, iy: 0.53, iz: 0.53, weight: 0.77, t: 1.5 },
   { family: 'ECCHS', name: 'INEN CHS 22.2x1.8', h: 22.2, b: 22.2, a: 1.16, iy: 0.61, iz: 0.61, weight: 0.91, t: 1.8 },

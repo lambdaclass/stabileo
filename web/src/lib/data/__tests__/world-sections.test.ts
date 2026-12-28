@@ -39,7 +39,7 @@ describe('the world section catalogues', () => {
     expect([count('AISCC'), count('AISCMC'), count('AISCL'), count('AISCHSS'), count('AISCHSSR'), count('AISCPIPE')]).toEqual([32, 40, 137, 525, 189, 51]);
     expect([count('GBH'), count('GBHK'), count('GBI'), count('GBC'), count('GBPC'), count('GBL')]).toEqual([431, 378, 45, 41, 38, 215]);
     expect([count('GBSHS'), count('GBRHS'), count('GBCHS')]).toEqual([337, 601, 117]);
-    expect([count('BRU'), count('BRUE'), count('BRCHS'), count('MXPC'), count('ECC'), count('ECG'), count('ECTUB'), count('ECCHS'), count('ECGI')]).toEqual([21, 25, 142, 6, 16, 16, 188, 68, 64]);
+    expect([count('BRU'), count('BRUE'), count('BRCHS'), count('MXPC'), count('ECC'), count('ECG'), count('ECTUB'), count('ECCHS'), count('ECGI')]).toEqual([21, 25, 142, 6, 16, 16, 188, 67, 64]);
     expect([count('CLTUB'), count('CLCHS'), count('BDL'), count('VNH')]).toEqual([64, 21, 32, 40]);
     expect([count('COC'), count('COTUB'), count('COCHS'), count('PEL'), count('PHL')]).toEqual([46, 58, 18, 23, 70]);
     for (const p of NEW) expect(PROFILE_FAMILIES[p.family], p.name).toContain(p);
