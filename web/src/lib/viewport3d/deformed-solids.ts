@@ -5,6 +5,7 @@ import { viewVisibility, visibleElements, visiblePlates, visibleQuads } from '..
 import { viewCategories } from '../store/view-categories.svelte';
 import { deformedView } from '../store/deformed-view.svelte';
 import { eiOf } from '../engine/member-deflection';
+import { solveStiffnessFactors } from '../engine/member-behaviour';
 import { resolveShellOffsetGlobal } from '../engine/shell-offsets';
 import type { Displacement3D, ElementForces3D } from '../engine/types-3d';
 import type { Element } from '../store/model.svelte';
@@ -82,7 +83,7 @@ export class DeformedSolids {
       const section = modelStore.sections.get(e.sectionId), f = forces.get(e.id);
       const s = memberStations(e, {
         nodeI, nodeJ, dispI, dispJ, quick: !deformedView.exact, roll: (e.rollAngle ?? 0) + (section?.rotation ?? 0),
-        ...(f ? { forces: f, ei: eiOf(modelStore.materials.get(e.materialId), section, modelStore.analysis) } : {}),
+        ...(f ? { forces: f, ei: eiOf(modelStore.materials.get(e.materialId), section, modelStore.analysis, solveStiffnessFactors(modelStore.model, e.id)) } : {}),
       });
       if (s) out.set(e.id, s);
     }

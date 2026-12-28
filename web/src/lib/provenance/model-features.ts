@@ -107,6 +107,7 @@ export const FEATURE_IDS = [
   'stagedConstruction', 'generatedStructures', 'nodalMoments', 'trussMemberLoads', 'memberLoads', 'pointOrPartialMemberLoads', 'memberThermalLoads', 'areaDeadLoads', 'unresolvedDeadLoadRows', 'opposedShellPressures', 'roofShellFrameLinks', 'smallMemberSelfWeight', 'smallGeneratedLineLoads', 'opposedGeneratedLineLoads', 'generatedLoads', 'generatedWindLoads', 'windMemberAcrossLevel', 'generatedSeismicLoads', 'connectedSeismicBraceCrossing', 'crossedSeismicColumn', 'supportedSeismicGable', 'unverifiedGeneratedSeismicLoads',
   'generatedWidthGravity', 'generatedPanelGravity', 'generatedPanelGravityShells', 'directionalPlanFloor', 'memberFloorZones', 'unpublishedZoneLiveLoads', 'possibleOccupancySubstitution', 'manualOccupancyReduction', 'magnitudeCombinations',
   'partialDistributedMemberLoads', 'distributedMemberLoads', 'spatialDistributedLoadOrientation', 'unplaceablePlanarPointLoads', 'planarStartCoupleWithoutProjection', 'legacyPlanarPointCoupleAliases', 'invalidPlanarNodalMomentAliases', 'nullPlanarMomentAliases', 'invalidPlanarMemberTorsion', 'invalidDynamicMaterialDensity', 'negativeShellSelfWeightDensity', 'invalidShellSelfWeightDensity', 'invalidSelfWeightGroup', 'invalidSelfWeightTarget', 'scopedMemberSelfWeight', 'selfWeight', 'nonstandardPlanarSelfWeight', 'standaloneGravityToggleOff', 'nodalForces', 'forceSummaryResults',
+  'scaledMemberInertia',
   'malformedAuthoredLoad',
   'addedAuthoredLoadRefusal', 'legacyPlanarProjectPlane', 'planarNodalLoadOffDrawingPlane', 'spaceSupportReadByRestraints', 'emptyRigidLinkMask',
   'malformedAuthoredStructure', 'separatedPlanarEccentricConnection', 'reducedPlanarMpc', 'xyConstraintProjection',
@@ -133,6 +134,7 @@ interface Elem {
   hingeStart?: boolean; hingeEnd?: boolean;
   rollAngle?: number; localYx?: number; localYy?: number; localYz?: number;
   semiRigid?: unknown; reinforcement?: unknown;
+  stiffness?: { iy?: number; iz?: number };
   tensionConnection?: { i?: TensionEndSnapshot; j?: TensionEndSnapshot };
   unbracedLength?: number;
   bracing?: { top?: readonly unknown[] | string; bottom?: readonly unknown[] | string };
@@ -908,6 +910,12 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     f.add('missingDerivedPlasticMaterial');
   }
   const sectionMaterials = new Map<number, string>();
+  const compositeReference = new Map(values(s.sections).flatMap((section) => {
+    const drawn = (section as { drawn?: { refMaterialId?: number; parts?: Array<{ materialId?: number; void?: boolean }> } }).drawn;
+    const reference = drawn?.refMaterialId;
+    const composite = reference != null && Array.isArray(drawn!.parts) && drawn!.parts.some((part) => !part.void && part.materialId != null && part.materialId !== reference);
+    return composite ? [[section.id, reference] as const] : [];
+  }));
   for (const e of elements) {
     if (e.sectionId !== undefined) {
       const material = materials.get(e.materialId);
@@ -925,6 +933,8 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     if (e.type !== 'truss' && e.type !== 'cable' && e.sectionId !== undefined && hognestadSections.has(String(e.sectionId))) f.add('hognestadFiberMembers');
     if (e.arc) f.add('arcMembers');
     if (offsetMoves(e.offset?.i) || offsetMoves(e.offset?.j)) f.add('eccentricities');
+    const compositeOf = e.sectionId === undefined ? undefined : compositeReference.get(e.sectionId);
+    if ((e.stiffness?.iy ?? 1) !== 1 || (e.stiffness?.iz ?? 1) !== 1 || (compositeOf !== undefined && compositeOf !== e.materialId)) f.add('scaledMemberInertia');
     const fam = familyOf(e.materialId);
     if (fam === 'timber' || fam === 'aluminium') f.add('timberOrAluminiumMembers');
     if (fam === 'steel') {
