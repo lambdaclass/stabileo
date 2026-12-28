@@ -498,7 +498,7 @@ pub(super) fn check(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
                 let amplified = fa / fa_allowed + strong_of(x, &|v| v.1) / ex + weak_of(x) / ey;
                 amplified.max(fa / fa0 + strong_of(x, &|v| v.0.section) + weak_of(x))
             } else {
-                let axial = if -x.n > AXIAL_LOADED { -x.n / pull } else { 0.0 };
+                let axial = if -x.n <= AXIAL_LOADED { 0.0 } else { -x.n / pull };
                 axial + strong_of(x, &|v| v.0.member) + weak_of(x)
             }
         };
