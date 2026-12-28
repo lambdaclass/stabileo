@@ -94,7 +94,7 @@ export function briefToolDefinition(interpretation: Record<string, unknown>, aid
         wind_suction_kn_m2: { type: 'number', description: 'Net wind suction on the roof, kN/m², when known; leave it out for gravity alone' },
         bottom_chord_bracing: { type: 'string', enum: ['each', 'every2', 'supports'], description: 'Where the bottom chord is braced out of plane: at every node (default), every second node, or only at the supports' },
         roof_slope_deg: { type: 'number', description: 'Slope of a pitched roof, degrees (10 % is 5.7); leave it out for flat parallel chords' },
-        max_depth_m: { type: 'number', description: 'The deepest truss that can be transported whole, m (often 3)' },
+        max_depth_m: { type: 'number', description: 'The deepest truss that can be transported whole, m (often 3)' + (__PUBLIC_FEATURES__.aiFloors ? '; a building\'s: the deepest floor allowed, beams included' : '') },
         objective: { type: 'string', enum: [...OBJECTIVES, ...(__PUBLIC_FEATURES__.aiFloors ? ['concrete', 'depth'] : [])], description: 'What to rank the options by: least steel, fewest distinct profiles, fewest joints, least deflection. Default weight' + (__PUBLIC_FEATURES__.aiFloors ? '; a building\'s: concrete (default), depth or weight' : '') },
         site: siteSchema(aids.site.codes, aids.site.titles),
         interpretation,
