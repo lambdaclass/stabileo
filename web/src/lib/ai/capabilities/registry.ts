@@ -24,7 +24,7 @@ export interface ToolDef {
   strict?: boolean;
 }
 
-type ParamType = 'f64' | 'u32' | 'string' | '[f64]' | '[u32]';
+type ParamType = 'f64' | 'u32' | 'string' | 'bool' | '[f64]' | '[u32]';
 
 interface ParamDef {
   name: string;
@@ -63,6 +63,8 @@ const LOAD_TYPES: Record<AnalysisMode, Array<{ name: string; fields: string[]; d
   ],
 };
 
+const SELF_WEIGHT = "Count the members' own weight (true) or not (false); only when the person says which";
+
 export function generatorCatalog(): GeneratorDef[] {
   return [
     { action: 'create_beam', description: 'Simply supported beam', params: [
@@ -71,13 +73,20 @@ export function generatorCatalog(): GeneratorDef[] {
       pdef('support_left', 'string', 'pinned', 'Left support type'),
       pdef('support_right', 'string', 'rollerX', 'Right support type'),
       popt('section', 'string', "Section name (e.g. 'IPE 300', or 'H.A. Rect 30x60 cm' for concrete)"),
-      popt('p_tip', 'f64', 'Point load at right end (kN)'),
+      popt('p_tip', 'f64', 'Point load on the right end node, on its support (kN, negative = down); within the span use p_mid or p'),
+      popt('p_mid', 'f64', 'Point load at midspan (kN, negative = down)'),
+      popt('p', 'f64', 'Point load at p_at (kN, negative = down)'),
+      popt('p_at', 'f64', 'Distance of p from the left end (m), 0 to span'),
+      popt('self_weight', 'bool', SELF_WEIGHT),
     ] },
     { action: 'create_cantilever', description: 'Cantilever beam (fixed at left, free at right)', params: [
       preq('length', 'f64', 'Cantilever length (m)'),
       popt('p_tip', 'f64', 'Point load at tip (kN, negative = down)'),
       popt('q', 'f64', 'Distributed load (kN/m)'),
       popt('section', 'string', 'Section name'),
+      popt('p', 'f64', 'Point load at p_at (kN, negative = down)'),
+      popt('p_at', 'f64', 'Distance of p from the fixed end (m), 0 to length'),
+      popt('self_weight', 'bool', SELF_WEIGHT),
     ] },
     { action: 'create_continuous_beam', description: 'Multi-span continuous beam', params: [
       preq('spans', '[f64]', 'Array of span lengths (m)'),
@@ -231,7 +240,7 @@ function paramSchema(p: ParamDef): Record<string, unknown> {
   const prop: Record<string, unknown> =
     p.type === '[f64]' ? { type: 'array', items: { type: 'number' } }
     : p.type === '[u32]' ? { type: 'array', items: { type: 'integer' } }
-    : { type: p.type === 'f64' ? 'number' : p.type === 'u32' ? 'integer' : 'string' };
+    : { type: p.type === 'f64' ? 'number' : p.type === 'u32' ? 'integer' : p.type === 'bool' ? 'boolean' : 'string' };
   prop.description = p.description;
   if (p.default !== undefined) prop.default = p.default;
   return prop;

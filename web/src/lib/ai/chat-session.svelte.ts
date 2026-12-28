@@ -37,6 +37,8 @@ export interface ChatMessage {
   request?: string;
   building?: AnyBuildingSpec;
   assumptions?: Assumption[];
+  /** On the draft of a new plane model: what its tool was told of the members' own weight, null when nothing. */
+  selfWeight?: boolean | null;
   findings?: DraftFinding[];
   trust?: string;
   edited?: string[];
