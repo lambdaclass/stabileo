@@ -31,7 +31,7 @@ test.describe('@smoke the phone shell in reach', () => {
     const top = await box(page, 'phone-bar');
     expect(top.y).toBeLessThan(120);
     expect(await free()).toEqual([0, Math.ceil(top.height)]);
-    await page.evaluate(() => window.__stabileoActions.openProTab('settings'));
+    await page.getByTestId('pro-settings').click();
     await page.getByTestId('cfg-phone-bar').selectOption('bottom');
     const foot = await box(page, 'phone-bar');
     expect(Math.round(foot.y + foot.height)).toBe(PHONE.height);
@@ -43,6 +43,21 @@ test.describe('@smoke the phone shell in reach', () => {
     await page.evaluate(() => window.__stabileoActions.openProTab('settings'));
     await expect(page.getByTestId('cfg-theme')).toBeVisible();
     await expect(page.getByTestId('cfg-phone-bar')).toHaveCount(0);
+  });
+
+  test('Basic: the bar at the head, its results menu down from it, every command free to tap', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await page.goto('/app/basic?e2e=1');
+    await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 30_000 });
+    await loadModel(page, 'portal-frame');
+    await solveModel(page);
+    const bar = await box(page, 'phone-bar'), axial = page.getByTestId('rb-cmd-axial');
+    if (!(await axial.isVisible())) await page.getByTestId('rb-cluster-results').click();
+    await expect(axial).toBeVisible();
+    expect((await box(page, 'rb-cmd-axial')).y).toBeGreaterThanOrEqual(bar.y + bar.height);
+    const covered = await page.locator('.rb-pop .rb-cmd').evaluateAll((els) => els.filter((e) => { const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !at || !e.contains(at); }).map((e) => e.getAttribute('data-testid')));
+    expect(covered).toEqual([]);
+    await axial.click();
   });
 
   test('Basic: the bar at the foot, its menu up from it, the sheet on top of it', async ({ page }) => {
