@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { holdPrerender } from '../../../../lib/prerender-hold';
   import { tBatch } from '../../batch-i18n';
   import { Background } from '../kit/background.svelte';
-  import { STEEL, loadSections, shortName, type CodeId, type Section } from '../kit/catalog';
+  import { STEEL, shortName } from '../kit/catalog';
   import { editorLink, profileOf, steelOf } from '../kit/editor.svelte';
   import { engineState } from '../kit/engine.svelte';
   import { tk, tb } from '../kit/i18n';
   import { readerCode } from '../kit/reader';
+  import { Shelf } from '../kit/shelf.svelte';
   import Studio from '../kit/Studio.svelte';
   import { fixed, force, mass, metres, millimetres, moment, percent, quantity } from '../kit/units';
   import { UrlState } from '../kit/url-state.svelte';
@@ -26,15 +26,9 @@
   let wanted = $state(1);
   const focus = $derived(Math.min(wanted, s.supports.length - 1));
 
-  let shelf = $state.raw<{ code: CodeId; sections: Section[] } | null>(null);
-  $effect(() => {
-    const { code } = s;
-    if (shelf?.code === code) return;
-    let live = true;
-    void holdPrerender(loadSections(code, 'beam').then(all => { if (live) shelf = { code, sections: [...all].sort((a, b) => a.mass - b.mass) }; }));
-    return () => { live = false; };
-  });
-  const sections = $derived(shelf?.code === s.code ? shelf.sections : null);
+  const shelf = new Shelf();
+  $effect(() => shelf.ask(s.code, 'beam'));
+  const sections = $derived(shelf.of(s.code, 'beam'));
   const by = $derived(sections?.[0] ?? null);
   const rough = $derived(engineState.solver && by ? solveBeam(engineState.solver, s, by) : null);
   const section = $derived.by(() => {

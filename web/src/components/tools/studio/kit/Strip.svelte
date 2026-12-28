@@ -22,6 +22,10 @@
   const y = $derived((v: number) => (flat ? base : base - (down ? -v : v) * scale));
   const drawn = $derived(points.map(([m, v]): Pt => [x(m), y(v)]));
   const inside = (px: number) => Math.min(width - 34, Math.max(34, px));
+  /** East Asian characters take the width of two others. */
+  const named = $derived(7.3 * [...title].reduce((sum, c) => sum + (c >= '\u1100' ? 1.7 : 1), 0));
+  /** A mark written over the title moves to its right. */
+  const clear = $derived((px: number, py: number) => (py < top + 26 && inside(px) - 30 < 14 + named ? 8 + named + 40 : inside(px)));
   const under = $derived((v: number) => (down ? v > 0 : v < 0));
 </script>
 
@@ -33,7 +37,8 @@
   {#if cursor !== null}<path d="M{x(cursor)} {top + 14}V{top + height - 2}" class="cursor" />{/if}
   {#each marks as mark}
     <circle cx={x(mark.x)} cy={y(mark.v)} r="3.2" class="dot" />
-    <text x={inside(x(mark.x))} y={y(mark.v) + (under(mark.v) !== !!mark.inner ? 15 : -7)} text-anchor="middle" class="strong">{mark.text}</text>
+    {@const at = y(mark.v) + (under(mark.v) !== !!mark.inner ? 15 : -7)}
+    <text x={clear(x(mark.x), at)} y={at} text-anchor="middle" class="strong">{mark.text}</text>
   {/each}
 </g>
 

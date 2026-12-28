@@ -4,6 +4,11 @@ import { readQuery, writeQuery, type Schema } from '../kit/query';
 import { UrlState } from '../kit/url-state.svelte';
 import * as arch from '../arch/state';
 import * as beam from '../beam/state';
+import * as column from '../column/state';
+import * as influence from '../influence/state';
+import * as portal from '../portal/state';
+import * as span from '../span/state';
+import * as vibration from '../vibration/state';
 import * as truss from '../truss/state';
 import * as rc from '../rc/state';
 import { RC, RC_CODES, strengths, type RcCode } from '../rc/codes';
@@ -60,6 +65,54 @@ describe('a state in a link', () => {
     }), { numRuns: 200, seed: 7 });
   });
 
+  const code = fc.constantFrom(...CODES), section = fc.constantFrom('', 'IPE 300');
+
+  it.each(['simply-supported-beam', 'cantilever-beam'] as const)('a %s comes back the same', (id) => {
+    const states = fc.record({ length: between(span.LENGTH[id]), load: between(span.LOAD), points: fc.array(fc.record({ x: fc.integer({ min: 0, max: 10 }), p: between(span.POINT) }), { maxLength: 4 }), code, section });
+    fc.assert(fc.property(states, ({ points, ...s }) => {
+      const state = span.settle({ ...s, points: points.map(p => ({ x: p.x * s.length / 10, p: p.p })) }), back = span.settle(through(span.schema(id), span.defaultState(id, 'ec3'), state));
+      state.points.forEach((p, k) => { expect(back.points[k].x).toBeCloseTo(p.x, 3); expect(back.points[k].p).toBe(p.p); });
+      expect({ ...back, points: back.points.length }).toEqual({ ...state, points: state.points.length });
+    }), { numRuns: 200, seed: 7 });
+  });
+
+  it('a steel column comes back the same', () => {
+    const L = column.LIMITS;
+    const states = fc.record({ height: between(L.height), ends: fc.constantFrom(...column.ENDS), brace: fc.oneof(fc.constant(0), between(L.brace)), dead: between(L.force), live: between(L.force), form: fc.constantFrom('round' as const, 'square' as const), code, section });
+    fc.assert(fc.property(states, raw => { const state = column.settle(raw); expect(column.settle(through(column.SCHEMA, column.defaultState('ec3'), state))).toEqual(state); }), { numRuns: 200, seed: 7 });
+  });
+
+  it('a portal frame comes back the same', () => {
+    const L = portal.LIMITS;
+    const states = fc.record({ span: between(L.span), height: between(L.height), share: between(L.rise), bases: fc.constantFrom('pinned' as const, 'fixed' as const), dead: between(L.load), live: between(L.load), wind: between(L.wind), code, section });
+    fc.assert(fc.property(states, ({ share, ...s }) => {
+      const state = portal.settle({ ...s, rise: Number((share * s.span).toPrecision(5)) }), back = portal.settle(through(portal.SCHEMA, portal.defaultState('ec3'), state));
+      expect(back.rise).toBeCloseTo(state.rise, 3);
+      expect({ ...back, rise: 0 }).toEqual({ ...state, rise: 0 });
+    }), { numRuns: 200, seed: 7 });
+  });
+
+  it('a vibrating beam comes back the same', () => {
+    const states = fc.record({ length: between(vibration.LIMITS.length), ends: fc.constantFrom(...vibration.ENDS), carried: between(vibration.LIMITS.carried), place: fc.constantFrom('walk' as const, 'dance' as const, 'gym' as const), code, section });
+    fc.assert(fc.property(states, state => { expect(through(vibration.SCHEMA, vibration.defaultState('ec3'), state)).toEqual(state); }), { numRuns: 200, seed: 7 });
+  });
+
+  it('an influence line comes back the same, the vehicle where it was', () => {
+    const L = influence.LIMITS;
+    const states = fc.record({
+      length: between(L.length), supports: fc.uniqueArray(fc.integer({ min: 0, max: 10 }), { minLength: 2, maxLength: influence.MAX_SUPPORTS }), effect: fc.constantFrom(...influence.EFFECTS), at: fc.integer({ min: 0, max: 10 }), support: fc.integer({ min: 0, max: 4 }),
+      vehicle: fc.constantFrom(...influence.VEHICLES), axle: between(L.axle), base: between(L.base), back: fc.boolean(), lane: between(L.lane), front: fc.integer({ min: -3, max: 14 }), code, section,
+    });
+    fc.assert(fc.property(states, s => {
+      const state = influence.settle({ ...s, supports: s.supports.map(x => x * s.length / 10), at: s.at * s.length / 10, front: s.front * s.length / 10 });
+      const back = influence.settle(through(influence.SCHEMA, influence.defaultState('ec3'), state));
+      state.supports.forEach((x, k) => expect(back.supports[k]).toBeCloseTo(x, 3));
+      expect(back.at).toBeCloseTo(state.at, 3);
+      expect(back.front).toBeCloseTo(state.front, 3);
+      expect({ ...back, supports: 0, at: 0, front: 0 }).toEqual({ ...state, supports: 0, at: 0, front: 0 });
+    }), { numRuns: 200, seed: 7 });
+  });
+
   const maybe = <T,>(value: fc.Arbitrary<T>) => fc.option(value, { nil: null });
   const materials = (code: RcCode) => ({
     code: fc.constant(code), fc: fc.constantFrom(0, ...strengths(code).map(c => c.fc)), fy: fc.constantFrom(0, ...RC[code].steels.map(s => s.fy)), cover: fc.constantFrom(0, 0.02, 0.035, 0.07), parity: between(rc.SHARED_LIMITS.parity),
@@ -103,6 +156,30 @@ describe('a state in a link', () => {
       if (column.bars) expect(RC[column.code].bars).toContain(column.bars.dia);
       for (const m of [rc.materialsOf(beam, 0), rc.materialsOf(column, 1)]) { expect(m.fc).toBeGreaterThanOrEqual(16); expect(m.fy).toBeGreaterThanOrEqual(400); expect(m.cover).toBeGreaterThanOrEqual(0.02); }
     }), { numRuns: 300, seed: 7 });
+  });
+
+  it('whatever a link says about a beam, a column, a frame or a vehicle, the state stays within its limits', () => {
+    const junk = fc.oneof(fc.string({ maxLength: 20 }), fc.constantFrom('1e999', '-5', 'NaN', '0,0,0', '9,9', '30,1,8', '0_5;99_5', '1_-4', 'truck', 'flagpole', 'cantilever', 'ec3'), fc.double().map(String));
+    const keys = [span.schema('cantilever-beam'), column.SCHEMA, portal.SCHEMA, vibration.SCHEMA, influence.SCHEMA].flatMap(schema => Object.keys(schema));
+    const within = (v: number, [min, max]: readonly [number, number, number], what: string) => { expect(v, what).toBeGreaterThanOrEqual(min); expect(v, what).toBeLessThanOrEqual(max); };
+    fc.assert(fc.property(fc.dictionary(fc.constantFrom(...new Set(keys)), junk), query => {
+      const search = `?${new URLSearchParams(query)}`;
+      for (const id of ['simply-supported-beam', 'cantilever-beam'] as const) {
+        const s = span.settle(readQuery(span.schema(id), span.defaultState(id, 'ec3'), search));
+        within(s.length, span.LENGTH[id], 'length'); within(s.load, span.LOAD, 'load');
+        for (const p of s.points) { within(p.x, [0, s.length, 0], 'x'); within(p.p, span.POINT, 'p'); }
+      }
+      const c = column.settle(readQuery(column.SCHEMA, column.defaultState('ec3'), search));
+      within(c.height, column.LIMITS.height, 'height'); within(c.dead + c.live, [0, 2 * column.LIMITS.force[1], 0], 'force');
+      if (c.brace !== 0) within(c.brace, [column.LIMITS.brace[0], column.topBrace(c.ends), 0], 'brace');
+      const f = portal.settle(readQuery(portal.SCHEMA, portal.defaultState('ec3'), search));
+      within(f.span, portal.LIMITS.span, 'span'); within(f.height, portal.LIMITS.height, 'height'); within(f.rise, [0, portal.LIMITS.rise[1] * f.span, 0], 'rise');
+      const v = readQuery(vibration.SCHEMA, vibration.defaultState('ec3'), search);
+      within(v.length, vibration.LIMITS.length, 'length'); within(v.carried, vibration.LIMITS.carried, 'carried');
+      const i = influence.settle(readQuery(influence.SCHEMA, influence.defaultState('ec3'), search)), track = influence.track(i);
+      within(i.length, influence.LIMITS.length, 'length'); within(i.at, [0, i.length, 0], 'at'); within(i.support, [0, i.supports.length - 1, 0], 'support'); within(i.front, [...track, 0] as const, 'front');
+      expect(i.supports.every((x, k) => x >= -1e-9 && x <= i.length + 1e-9 && (k === 0 || x - i.supports[k - 1] >= influence.MIN_GAP * i.length * (1 - 1e-6)))).toBe(true);
+    }), { numRuns: 400, seed: 7 });
   });
 
   it('whatever a link says, the state stays within its limits', () => {

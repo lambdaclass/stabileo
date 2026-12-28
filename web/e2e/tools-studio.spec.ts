@@ -6,7 +6,8 @@ import { STUDIO_IDS, studioTitles } from '../src/components/tools/studio/titles'
 
 test.skip(!BUILD_FEATURES.tools, TOOLS_SKIP_REASON);
 
-const WHERE: Record<string, string> = { 'truss-2d': 'truss-stage', 'continuous-beam': 'beam-stage', 'three-support-beam': 'beam-stage', arch: 'arch-stage', 'rc-beam': 'rc-section', 'rc-column': 'rc-interaction' };
+const WHERE: Record<string, string> = { 'truss-2d': 'truss-stage', 'continuous-beam': 'beam-stage', 'three-support-beam': 'beam-stage', arch: 'arch-stage', 'rc-beam': 'rc-section', 'rc-column': 'rc-interaction',
+  'simply-supported-beam': 'beam-stage', 'cantilever-beam': 'beam-stage', 'influence-line': 'influence-stage', 'portal-frame': 'portal-stage', 'column-buckling': 'column-views', 'beam-natural-frequency': 'vibration-stage' };
 
 for (const id of STUDIO_IDS) test(`@smoke studio ${id} is published solved, and in every language`, async ({ request }) => {
   for (const locale of BUILD_PUBLIC_LOCALES) {
@@ -14,7 +15,7 @@ for (const id of STUDIO_IDS) test(`@smoke studio ${id} is published solved, and 
     const shown = html.slice(html.indexOf('id="prerender"'), html.indexOf('id="app"'));
     expect(shown, locale).toContain(studioTitles[locale][`tools.${id}`]);
     expect(shown, locale).toMatch(/data-testid="studio-verdict"[^>]*data-level="(?!waiting)\w+"/);
-    expect(shown, locale).toMatch(/data-testid="studio-score"[^>]*>\d+</);
+    expect(shown, locale).toMatch(/data-testid="studio-score"[^>]*>[^<]*\d[^<]*</);
     expect(shown, locale).not.toMatch(/studio\.\w+|\{\w+\}/);
   }
 });

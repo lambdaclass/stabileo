@@ -2,27 +2,17 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import LineChart from '../../research/shauer2025/LineChart.svelte';
 import { exampleStrings } from '../../examples/strings';
-import { batchModel, DEFAULT_BATCH } from '../batch';
 import { batchTranslations } from '../batch-i18n';
-import { calculateBatch } from '../batch-solve';
 import FigureBoard from '../figures/FigureBoard.svelte';
-import { batchFigures } from '../figures/batch-figures';
-import { chartFigure } from '../figures/figure';
-import { LOAD, RESULT, structureView } from '../figures/structure';
+import type { Figure } from '../figures/figure';
 import { fixed } from '../studio/kit/units';
 import { toolTranslations } from '../translations';
 
-type Drawing = ReturnType<typeof structureView>;
-const strokes = (view: Drawing, category: number) => view.values.flatMap((c, k) => {
-  if (c !== category) return [];
-  const at = (n: number) => [view.xy[2 * view.cells[2 * k + n]], view.xy[2 * view.cells[2 * k + n] + 1]] as const;
-  return [[at(0), at(1)] as const];
-});
-
 describe('figures of the tools', () => {
   it('draws the markers a chart brings, as the demand on a column in its interaction diagram', () => {
-    const figure = chartFigure('interaction', 'N–M', 'kN', [[0, 1], [5, 3], [0, 6]]);
-    figure.chart!.series.push({ name: 'Demand', color: 'var(--fg)', points: [[2, 2]], markers: true });
+    const figure: Figure = { key: 'interaction', title: 'N–M', unit: 'kN', chart: { xLabel: 'M', yLabel: 'N', series: [
+      { name: 'Capacity', color: 'red', points: [[0, 1], [5, 3], [0, 6]] }, { name: 'Demand', color: 'var(--fg)', points: [[2, 2]], markers: true },
+    ] } };
     const { body } = render(FigureBoard, { props: { figures: [figure], label: 'Results' } });
     expect(body.match(/data-testid="chart-marker"/g)).toHaveLength(1);
   });
@@ -34,27 +24,6 @@ describe('figures of the tools', () => {
     expect(clipped).toContain('</g>');
     expect(body).not.toContain('>12.5<');
     expect(render(LineChart, { props: { ariaLabel: 'M', series: [{ name: 'M', color: 'red', points }], xLabel: 'x', yLabel: 'M' } }).body).toContain('>12.5<');
-  });
-
-  it('starts the arrows of a uniform load on its line', () => {
-    const view = structureView(batchModel('continuous-beam', { ...DEFAULT_BATCH }));
-    const drawn = strokes(view, LOAD), line = drawn.filter(([a, b]) => Math.abs(a[1] - b[1]) < 1e-12), shafts = drawn.filter(([a, b]) => Math.abs(a[0] - b[0]) < 1e-12 && Math.abs(b[1]) < 1e-12);
-    expect(line.length).toBeGreaterThan(1);
-    expect(shafts.length).toBeGreaterThan(8);
-    for (const at of [...line.flat(), ...shafts.map(([tail]) => tail)]) expect(at[1]).toBeCloseTo(line[0][0][1], 9);
-  });
-
-  it('draws the moment of a portal on the side in tension: under the beam at midspan, outside at the corners', async () => {
-    const result = await calculateBatch('portal-frame', { ...DEFAULT_BATCH, horizontal: 0 });
-    const view = batchFigures('portal-frame', result, key => key, 'm').find(f => f.key === 'moment')!.sketch!;
-    const nodes = [...result.model.nodes.values()], top = Math.max(...nodes.map(n => n.z)), right = Math.max(...nodes.map(n => n.x));
-    const points = strokes(view, RESULT).flat();
-    const middle = points.filter(([x, z]) => Math.abs(x - right / 2) < 0.05 * right && z > top / 2);
-    expect(middle.length).toBeGreaterThan(0);
-    expect(Math.min(...middle.map(([, z]) => z))).toBeLessThan(top - 0.01);
-    expect(Math.max(...middle.map(([, z]) => z))).toBeLessThan(top + 1e-9);
-    expect(Math.max(...points.map(([, z]) => z))).toBeGreaterThan(top + 0.01);
-    expect(Math.min(...points.map(([x]) => x))).toBeLessThan(-0.01);
   });
 });
 

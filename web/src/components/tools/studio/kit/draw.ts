@@ -45,3 +45,16 @@ export const dimensionPath = (x0: number, y0: number, x1: number, y1: number) =>
   const tick = (x: number, y: number) => (vertical ? `M${p(x - t)} ${p(y)}h${2 * t}` : `M${p(x)} ${p(y - t)}v${2 * t}`);
   return `M${p(x0)} ${p(y0)}L${p(x1)} ${p(y1)}${tick(x0, y0)}${tick(x1, y1)}`;
 };
+
+/** A smooth curve through the points, for shapes the engine gives at a few places. */
+export function curvePath(points: readonly Pt[]): string {
+  if (points.length < 3) return linePath(points);
+  const n = (v: number) => v.toFixed(1), slope = (k: number): Pt => {
+    const a = points[Math.max(0, k - 1)], b = points[Math.min(points.length - 1, k + 1)], share = k === 0 || k === points.length - 1 ? 1 : 2;
+    return [(b[0] - a[0]) / share, (b[1] - a[1]) / share];
+  };
+  return points.slice(1).reduce((path, p, k) => {
+    const from = points[k], out = slope(k), into = slope(k + 1);
+    return `${path}C${n(from[0] + out[0] / 3)} ${n(from[1] + out[1] / 3)} ${n(p[0] - into[0] / 3)} ${n(p[1] - into[1] / 3)} ${n(p[0])} ${n(p[1])}`;
+  }, `M${n(points[0][0])} ${n(points[0][1])}`);
+}

@@ -95,8 +95,6 @@ it('keeps WASM structural entry points and raw load conversion in the audited ca
     'components/research/zheng2014/case.ts dynamic',
     'components/research/zienkiewiczZhu1987/case.ts dynamic',
     'components/toolbar/ToolbarAdvanced.svelte solvePDelta3D',
-    'components/tools/BatchTool.svelte dynamic',
-    'components/tools/CalculatorTool.svelte dynamic',
     'components/tools/MainBatchTool.svelte dynamic',
     'components/tools/MainToolsPage.svelte dynamic',
     'components/tools/batch-solve.ts prepareLoadSession2D',

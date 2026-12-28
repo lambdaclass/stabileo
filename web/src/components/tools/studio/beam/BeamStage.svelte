@@ -11,9 +11,9 @@
   import { LIMITS, reach, stretch, type BeamState } from './state';
   import { tb } from '../kit/i18n';
 
-  let { s, r, sweep, scale, focus = $bindable(), badge, onset, onhold, onrest }: {
+  let { s, r, sweep, scale, focus = $bindable(), badge, locked = false, lengths = LIMITS.length, onset, onhold, onrest }: {
     s: BeamState; r: BeamResult | null; sweep: Sweep | null; /** What a swept value is multiplied by to read it for the profile shown. */ scale: number;
-    focus: number; badge: Snippet; onset: (patch: Partial<BeamState>) => void; onhold: () => void; onrest: () => void;
+    focus: number; badge: Snippet; /** The supports stay where they are. */ locked?: boolean; lengths?: readonly [min: number, max: number, step: number]; onset: (patch: Partial<BeamState>) => void; onhold: () => void; onrest: () => void;
   } = $props();
 
   let width = $state(800);
@@ -74,7 +74,7 @@
   }
   const kind = (i: number) => (i === 0 && s.left === 'fixed' ? 'fixedLeft' : i === s.supports.length - 1 && s.right === 'fixed' ? 'fixedRight' : i === 0 ? 'pinned' : 'roller');
   const toggle = (i: number) => { onset({ on: s.on.map((v, j) => (j === i ? !v : v)) }); onrest(); };
-  const long = (m: number) => clamp(Math.round(m / LIMITS.length[2]) * LIMITS.length[2], LIMITS.length[0], LIMITS.length[1]);
+  const long = (m: number) => clamp(Number((Math.round(m / lengths[2]) * lengths[2]).toFixed(6)), lengths[0], lengths[1]);
 </script>
 
 <div class="canvas" bind:clientWidth={width}>
@@ -104,7 +104,7 @@
     {/each}
 
     {#each s.supports as at, i}
-      {@const path = supportPath(kind(i), 0, 3)}{@const range = reach(s, i)}{@const still = range[1] - range[0] < 1e-9}
+      {@const path = supportPath(kind(i), 0, 3)}{@const range = reach(s, i)}{@const still = locked || range[1] - range[0] < 1e-9}
       {#if still}
         <g transform="translate({x(at)} {beamY})"><path class="ground" d={path.ground} /><path class="support" d={path.outline} /></g>
       {:else}
@@ -114,8 +114,8 @@
       {/if}
       {#if r}<text x={clamp(x(at), 24, width - 24)} y={beamY + 47 + 13 * near[i]} text-anchor="middle" class="strong" class:up={r.reactions[i].r < 0}>{force(r.reactions[i].r)}</text>{/if}
     {/each}
-    <Handle x={x(s.length)} y={beamY + 68} axis="x" r={5.5} hit={16} label={tb('length')} value={s.length} min={LIMITS.length[0]} max={LIMITS.length[1]} valuetext={metres(s.length)} testid="length-handle"
-      start={() => { frozen = s.length; onhold(); }} end={() => { frozen = null; onrest(); }} move={at => onset(stretch(s, long(back(at.x))))} nudge={(dx, dz, large) => onset(stretch(s, long(s.length + (dx || dz) * (large ? 2 : 0.5))))} />
+    <Handle x={x(s.length)} y={beamY + 68} axis="x" r={5.5} hit={16} label={tb('length')} value={s.length} min={lengths[0]} max={lengths[1]} valuetext={metres(s.length)} testid="length-handle"
+      start={() => { frozen = s.length; onhold(); }} end={() => { frozen = null; onrest(); }} move={at => onset(stretch(s, long(back(at.x))))} nudge={(dx, dz, large) => onset(stretch(s, long(s.length + (dx || dz) * (large ? 4 : 1) * lengths[2])))} />
 
     {#if sweep && curve.length}
       <Strip points={curve} {x} top={sweepTop} height={sweepHeight} {width} title={tb(`sweep.${sweep.goal}`)} tone="var(--st-provisional)" cursor={here?.x ?? null} marks={isBest ? sweepMarks.slice(1).map(m => ({ ...m, text: say(m.v) })) : sweepMarks.map((m, i) => ({ ...m, inner: i === 0, text: `${tb(i ? 'here' : 'best')}: ${say(m.v)}` }))} />
