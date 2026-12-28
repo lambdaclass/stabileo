@@ -1508,7 +1508,7 @@ const steelEs: Record<string, string> = {
   'steelSheet.unevaluated': 'Sin evaluar: {what}',
   'steelSheet.reason.noCheck': 'La barra no se verificó.',
   'steelSheet.reason.held': 'Una verificación quedó retenida: mirá el desarrollo.',
-  'steelSheet.reason.assumedStays': 'Un ala se toma sujeta por tornapuntas que no están en el modelo. Dimensionalas y después declará en «Arriostramiento lateral» dónde queda sujeta.',
+  'steelSheet.reason.assumedStays': 'Un ala se toma sujeta por tornapuntas que no están en el modelo. Dimensionalas y después declará en «Arriostramiento lateral» en qué puntos van.',
   'steelSheet.check.tension': 'Tracción',
   'steelSheet.check.compression': 'Compresión',
   'steelSheet.check.flexureStrong': 'Flexión, eje fuerte',

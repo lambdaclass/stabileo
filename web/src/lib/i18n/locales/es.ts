@@ -14725,7 +14725,7 @@ const es: Record<string, string> = {
   "knowledge.alt.usual": "{web} L/{ratio}, canto usual",
   "knowledge.alt.portalStayed": "Pórtico de alma llena con tornapuntas en las correas",
   "knowledge.alt.portal": "Pórtico de alma llena",
-  "knowledge.staysSaving": "Con tornapuntas el pórtico baja de {from} a {to} kg/m²: el ala interior queda sujeta en cada correa y no solo en los extremos del faldón. Ese peso vale si las dimensionás y las detallás; sin ellas corresponde el de {from} kg/m².",
+  "knowledge.staysSaving": "Con tornapuntas el pórtico baja de {from} a {to} kg/m²: las tornapuntas sujetan el ala interior en cada correa y no solo en los extremos del faldón. Ese peso vale si las dimensionás y las detallás; sin ellas corresponde el de {from} kg/m².",
   "knowledge.alt.plain": "Valores del generador",
   "knowledge.review.columnTransfer": "{n} columnas del nivel {level} no apoyan sobre una columna ni un tabique de abajo (por ejemplo en {at}): piden una viga de transferencia, cara y lenta; alineálas con las de abajo (experimental).",
   "knowledge.review.wallSlender": "Tabiques de {t} m con una altura libre de {ratio} veces su espesor ({level}): pasado 20 son esbeltos; engrosalos (experimental).",
