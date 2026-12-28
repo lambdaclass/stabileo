@@ -1,5 +1,7 @@
 # Structural design experiments
 
+**Can a world model plan sequences of edits near buckling?** [Milestone 9](shed/EDIT_WORLD.md) cut wrong stability decisions from 1.39% to 0.43% against strong physics on fresh roofs. The designs it led to were no lighter, so physics remains the default planner.
+
 **Does a richer sizing space give search more to do?** [Zoned section edits](shed/ZONED_EDITS.md) split each truss into eight tube zones. On 192 fresh spatial roofs, switching to zone edits after six checks gave designs averaging 3.79% lighter than lightest-first web edits.
 
 **Can a learned tree improve a proven catalogue minimum?** [AlphaStructure v2](shed/ALPHASTRUCTURE.md) uses the remaining solver budget for web edits on 384 fresh roofs. Lightest-first edits were competitive with the trained tree.

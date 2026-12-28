@@ -25,14 +25,17 @@ from edit_switch import (
     Watch,
     best_known,
     decide,
+    edited,
     finish,
     gains,
     pick,
+    source,
     train,
     tune,
 )
 from edit_world import KINDS
 from open_truss import Genome, rust_audit
+from tubes import AREA
 
 PLANNERS = ("frozen", "reduced", "refined")
 DRAWS = 10000
@@ -182,6 +185,61 @@ def plan_report(roofs, policy, switches):
     return out
 
 
+def explain(roofs, policy, switches):
+    """Exploratory. Where forecast quality does and does not reach the design."""
+    kg = masses(roofs, policy, switches)
+    system = lighter(kg["refined_choice"], kg["reduced"])
+    worst = np.argsort(system, kind="stable")[:3]
+    out = {
+        "worst_roofs": [[int(i), float(system[i])] for i in worst],
+        "system_without_worst_three": float(np.delete(system, worst).mean()),
+        "saved_vs_catalogue": compare_arms(kg["reduced"], kg["catalogue"]),
+        "matched_start": {},
+        "checked_forecasts": {},
+    }
+    for name in ("frozen", "refined"):
+        for checks in (2, 4, 7, 11):
+            means = []
+            for r in roofs:
+                pairs = [
+                    (edited(p, name, checks), edited(p, "reduced", checks))
+                    for p in r["path"]
+                ]
+                gains = [100 * (1 - a / b) for a, b in pairs if max(a, b) < np.inf]
+                if gains:
+                    means.append(np.mean(gains))
+            out["matched_start"][f"{name}@{checks}"] = {
+                "roofs": len(means),
+                "mean_pct": float(np.mean(means)),
+                "interval": interval(means, 0.95),
+            }
+    for name in PLANNERS:
+        said = [
+            t["passed"]
+            for r in roofs
+            for p in r["path"]
+            for t in p[name]["trace"]
+            if t["forecast"] <= 1
+        ]
+        out["checked_forecasts"][name] = {
+            "forecast_passes": len(said),
+            "failed": len(said) - sum(said),
+        }
+    saved = {"truss": 0.0, "transverse": 0.0}
+    for r in roofs:
+        design = finalist(r, policy, switches, "reduced")
+        if design is None or design[2] is None:
+            continue
+        web, base, sizes = design
+        b = source(r)
+        roof = Roof(b, Genome.base(list(genomes(b))[web], base))
+        change = (AREA[roof.base] - AREA[np.array(sizes)]) * roof.metres * 7850e-6
+        saved["truss"] += float(change[:8].sum())
+        saved["transverse"] += float(change[8:].sum())
+    out["edit_kg_saved"] = saved
+    return out
+
+
 def decision_errors(guess, data):
     """Wrong pass or fail calls per buckling-regime roof."""
     y = data["y"].max(1) <= 0
@@ -256,6 +314,7 @@ def main():
     for cohort in ("test", "shift"):
         roofs = read(paths / f"paths-{cohort}.json.gz")
         out[cohort] = plan_report(roofs, policy, switches)
+        out[cohort]["explain"] = explain(roofs, policy, switches)
         if args.data:
             data = dict(np.load(args.data / f"{cohort}.npz"))
             nets = {

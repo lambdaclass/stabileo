@@ -7,7 +7,7 @@ from unittest.mock import patch
 import numpy as np
 from edit_live import plan
 from edit_plan import BUDGET, propose, refine
-from edit_report import PLANNERS, choices, load_switch, plan_report
+from edit_report import PLANNERS, choices, explain, load_switch, plan_report
 from edit_state import GROUPS, HIGH, LOW, Frozen, Reduced, Roof, solve_state
 from edit_study import COHORTS, ROOT, SEEDS, genomes, problem, read, restore, walk
 from edit_switch import finish
@@ -101,6 +101,7 @@ class EditTests(unittest.TestCase):
         for cohort in ("test", "shift"):
             roofs = read(ROOT / f"paths-{cohort}.json.gz")
             fresh = plan_report(roofs, policy, switches)
+            fresh["explain"] = explain(roofs, policy, switches)
             for key, value in fresh.items():
                 self.assertEqual(json.loads(json.dumps(value)), summary[cohort][key])
             for i, row in enumerate(roofs):
@@ -136,11 +137,15 @@ class EditTests(unittest.TestCase):
         policy = json.loads((ROOT / "policy.json").read_text())
         switches = load_switch(ROOT / "switch.npz")
         for i, row in enumerate(read(ROOT / "paths-test.json.gz")[:4]):
-            for name in ("reduced", "refined"):
+            for name, key in (
+                ("physics", "reduced"),
+                ("reduced", "reduced_choice"),
+                ("refined", "refined_choice"),
+            ):
                 run = plan(problem("test", i), name)
                 self.assertLessEqual(len(run["trace"]), BUDGET)
                 self.assertFalse(run["eligible_for_design"])
-                arm = choices(row, policy, switches)[f"{name}_choice"]
+                arm = choices(row, policy, switches)[key]
                 self.assertEqual(arm[1:], (run["catalogue_checks"], run["edited"]))
                 expected = finish(row, *arm)
                 if np.isfinite(expected):

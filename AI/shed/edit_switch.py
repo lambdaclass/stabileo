@@ -214,7 +214,7 @@ def decide(watch, gains, cap, margin):
     """Switch once waiting looks worse by the margin, and never after the cap."""
     last = min(len(watch.roof["path"]), cap)
     for n in range(1, last + 1):
-        if n == last or gains[n] >= margin:
+        if n == last or (np.isfinite(margin) and gains[n] >= margin):
             return n, watch.now(n)[1]
 
 
