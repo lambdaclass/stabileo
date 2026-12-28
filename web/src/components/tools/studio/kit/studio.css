@@ -26,7 +26,7 @@
 .studio .verdict { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .25rem 1rem; align-items: center; padding: .8rem 1rem; border: 1px solid var(--hair); border-left: 4px solid var(--tone, var(--fg-2)); border-radius: 8px; background: var(--card); }
 .studio .verdict h2 { font: 600 1.125rem/1.25 var(--lp-display); margin: 0; color: var(--tone, var(--fg)); }
 .studio .verdict p { margin: .15rem 0 0; font-size: .9375rem; line-height: 1.4; color: var(--fg); min-height: 2.8em; }
-.studio .verdict p button { padding: .1rem .3rem; min-height: 28px; border: 0; background: none; color: var(--st-interactive); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.studio .verdict p button { position: relative; padding: .1rem .3rem; min-height: 28px; border: 0; background: none; color: var(--st-interactive); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .studio .verdict p button:focus-visible { outline: 2px solid var(--st-focus, #6fb0ea); }
 .studio .verdict h2 { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
 .studio .stale { opacity: .55; }
@@ -88,6 +88,7 @@
 @media (max-width: 59.99rem) and (max-height: 34rem) { .studio .canvas { position: relative; } }
 @media (any-pointer: coarse) { .studio .act, .studio select { min-height: 44px; } }
 .landing.research .studio :is(.info button, .tick input) { min-width: 0; min-height: 0; }
-.landing.research .studio .verdict p button { min-width: 0; min-height: 32px; }
-@media (any-pointer: coarse) { .landing.research .studio .verdict p button, .studio .toolbar .choice label { min-height: 44px; } }
+.landing.research .studio .verdict p button { min-width: 0; min-height: 28px; }
+.studio .verdict p button::after { content: ''; position: absolute; inset: -8px 0; }
+@media (any-pointer: coarse) { .studio .toolbar .choice label { min-height: 44px; } }
 @media (max-width: 30rem) { .studio .act { padding-inline: .55rem; font-size: .8125rem; } }

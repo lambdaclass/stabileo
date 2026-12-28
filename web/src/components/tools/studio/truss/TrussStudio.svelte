@@ -93,7 +93,7 @@
   {#snippet stage()}
     <div class="toolbar">
       <Choice label={ts('mode')} hideLabel value={mode} options={(['move', 'add', 'erase'] as const).map(id => ({ id, label: ts(`mode.${id}`) }))} onchange={v => (mode = v)} testid="truss-mode" />
-      <Choice label={ts('view')} hideLabel value={view} options={(['forces', 'use', 'moved'] as const).map(id => ({ id, label: ts(`view.${id}`) }))} onchange={v => (view = v)} testid="truss-view" />
+      <Choice label={ts('view')} hideLabel value={view} options={(['forces', 'use', 'moved'] as const).map(id => ({ id, label: ts(`show.${id}`) }))} onchange={v => (view = v)} testid="truss-view" />
       <label class="tick"><input type="checkbox" bind:checked={symmetric} />{ts('symmetric')}</label>
       <label class="tick"><input type="checkbox" bind:checked={values} />{ts('values')}</label>
     </div>

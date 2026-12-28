@@ -81,7 +81,7 @@
   });
   const set = (patch: Partial<ArchState>) => url.set(patch);
   const rest = () => url.commit();
-  const LEGEND = $derived([['thrustLine', 'var(--st-provisional)'], ...(s.build === 'masonry' ? [['middle', 'var(--st-ok)']] : []), ...(view === 'moment' ? [['momentLine', 'var(--st-tension)']] : view === 'axial' ? [['axialLine', 'var(--dev)']] : view === 'moved' ? [['view.moved', 'var(--st-ok)']] : [])]);
+  const LEGEND = $derived([['thrustLine', 'var(--st-provisional)'], ...(s.build === 'masonry' ? [['middle', 'var(--st-ok)']] : []), ...(view === 'moment' ? [['momentLine', 'var(--st-tension)']] : view === 'axial' ? [['axialLine', 'var(--dev)']] : view === 'moved' ? [['show.moved', 'var(--st-ok)']] : [])]);
 </script>
 
 <Studio {id} state={url} pending={!r || !current} editor={link}>
@@ -93,7 +93,7 @@
   {/snippet}
   {#snippet stage()}
     <div class="toolbar">
-      <Choice label={ta('view')} hideLabel value={view} options={(['thrust', 'moment', 'axial', 'moved'] as const).map(id => ({ id, label: ta(`view.${id}`) }))} onchange={v => (picked = v)} testid="arch-view" />
+      <Choice label={ta('view')} hideLabel value={view} options={(['thrust', 'moment', 'axial', 'moved'] as const).map(id => ({ id, label: ta(`show.${id}`) }))} onchange={v => (picked = v)} testid="arch-view" />
       <span class="legend">{#each LEGEND as [key, colour] (key)}<span><i style:--c={colour}></i>{ta(key)}</span>{/each}</span>
     </div>
     <ArchStage {s} {r} {view} {badge} onset={set} onhold={() => url.hold()} onrest={rest} />
