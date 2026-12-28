@@ -151,7 +151,7 @@
   .st-fdn { display: flex; align-items: center; gap: 4px; font-size: 0.66rem; color: var(--st-text-2); margin: 0 0 4px; }
   .st-sec { padding: 0 4px 0 0; width: 34px; }
   .st-band.fdn { background: repeating-linear-gradient(135deg, var(--st-surface-2) 0 3px, var(--st-hair-strong) 3px 4px); }
-  .st-sec-h { font-size: 0.58rem; }
+  .st-sec-h { font-size: 0.62rem; }
   .st-band { position: relative; display: block; width: 30px; height: 24px; cursor: pointer; border-bottom: 1.5px solid var(--st-hair-strong);
     background: var(--st-surface-2); }
   .st-band:hover { background: var(--st-surface-3); }

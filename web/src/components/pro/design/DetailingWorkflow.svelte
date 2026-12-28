@@ -511,7 +511,7 @@
   .notice.warning { background: var(--st-surface-3); color: var(--st-text); }
   .notice.error {
     background: var(--st-danger-bg); color: var(--st-text);
-    border-left: 3px solid var(--st-danger);
+    border-radius: var(--st-radius);
   }
   .ok { color: var(--st-ok); }
   /*

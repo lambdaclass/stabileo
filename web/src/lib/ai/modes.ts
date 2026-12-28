@@ -3,6 +3,8 @@
  * the AI; the others hold it to one: Model builds, Modify only changes the model on the canvas,
  * Ask never touches it, Review runs the app's review of the solved model.
  */
+import { i18n, t } from '../i18n';
+
 export type AiMode = 'auto' | 'build' | 'modify' | 'review' | 'ask';
 /** What a request to the AI may do, when the person said it by the mode they chose. */
 export type AiIntent = 'build' | 'modify' | 'ask';
@@ -16,11 +18,20 @@ const SLASH: Record<string, AiMode> = {
   preguntar: 'ask', ask: 'ask', consultar: 'ask', explicar: 'ask', explain: 'ask', perguntar: 'ask', fragen: 'ask', demander: 'ask',
 };
 
+const SHOWN: ReadonlyArray<readonly [AiMode, string]> = [['build', 'ai.mode.build'], ['modify', 'ai.mode.modify'], ['review', 'ai.mode.review'], ['ask', 'ai.mode.ask']];
+const firstWord = (s: string): string => /^[\p{L}]+/u.exec(s.trim().toLocaleLowerCase(i18n.locale))?.[0] ?? '';
+
+/** The mode whose name on screen, in the language the app is in, starts with this word: what is shown can be typed. */
+function modeShown(word: string): AiMode | undefined {
+  const typed = firstWord(word);
+  return typed ? SHOWN.find(([, key]) => firstWord(t(key)) === typed)?.[0] : undefined;
+}
+
 /** A leading `/word` naming a mode, and the text after it; null when the text does not start with one. */
 export function slashMode(text: string): { mode: AiMode; rest: string } | null {
   const m = /^\/([\p{L}]+)(?:\s+|$)/u.exec(text.trim());
   if (!m) return null;
-  const mode = SLASH[m[1]!.toLowerCase()];
+  const mode = SLASH[m[1]!.toLowerCase()] ?? modeShown(m[1]!);
   return mode ? { mode, rest: text.trim().slice(m[0].length).trim() } : null;
 }
 
@@ -30,3 +41,25 @@ export const MODE_NOTE: Record<AiIntent, string> = {
   modify: 'The person chose the Modify mode: do exactly what they ask on the model on the canvas, and nothing else. Whatever they did not mention stays as it is: geometry, sections, materials, supports, loads, load cases and combinations. Use edit_model or another edit tool, pick what to change with where, and never build the model again. Take out and add nodes, members, slabs, supports and loads only in the part the request is about. When the change needs something beside it to stand and carry its loads (a column under a new beam, the columns that carry a new crane, a section that no longer fits its material, a load that loses its member), do that too and say so in one sentence. What else you would improve, name it in one sentence as a suggestion and leave it as it is. A question is answered in plain text, and a request to calculate, check or show something with use_app.',
   ask: 'The person chose the Ask mode: answer in plain text only. Do not build or change anything, even if the message reads like a request to: then say that you do it as soon as they choose the Auto mode, not how to do it by hand.',
 };
+
+/** What the composer does with what was typed. */
+export type Composed =
+  | { do: 'mode'; mode: AiMode }
+  | { do: 'review'; text: string }
+  | { do: 'send'; text: string; intent?: AiIntent };
+
+/**
+ * What a message typed in the composer comes to, with the mode chosen and whether a draft waits.
+ * A draft that waits is corrected by whatever is sent, in the way the draft itself was asked;
+ * only a question (Ask) leaves it exactly as it is. A leading slash names the mode with a draft
+ * too, and is never sent as part of the message.
+ */
+export function composed(raw: string, mode: AiMode, draftWaits: boolean): Composed {
+  const slash = slashMode(raw);
+  const chosen = slash?.mode ?? mode;
+  const text = slash ? slash.rest : raw.trim();
+  if (slash && !text && slash.mode !== 'review' && !draftWaits) return { do: 'mode', mode: slash.mode };
+  if (draftWaits) return chosen === 'ask' ? { do: 'send', text, intent: 'ask' } : { do: 'send', text };
+  if (chosen === 'review') return { do: 'review', text };
+  return chosen === 'auto' ? { do: 'send', text } : { do: 'send', text, intent: chosen };
+}

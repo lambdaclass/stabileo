@@ -1296,16 +1296,16 @@
   .al-nav { border-right: 1px solid var(--st-hair); overflow-y: auto; padding: 8px 0; display: flex; flex-direction: column; gap: 10px; }
   .al-nav-group { display: flex; flex-direction: column; }
   .al-nav-title {
-    padding: 2px 14px 4px; font-family: var(--st-mono); font-size: 0.6rem; letter-spacing: 0.1em;
+    padding: 2px 14px 4px; font-family: var(--st-mono); font-size: 0.62rem; letter-spacing: 0.1em;
     text-transform: uppercase; color: var(--st-text-3);
   }
   .al-nav-item {
     display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto; align-items: center; gap: 6px;
-    padding: 6px 12px 6px 11px; background: none; border: none; border-left: 2px solid transparent;
+    padding: 6px 12px 6px 11px; background: none; border: none; 
     color: var(--st-text-2); font: inherit; text-align: left; cursor: pointer;
   }
   .al-nav-item:hover { background: var(--st-surface-3); color: var(--st-text); }
-  .al-nav-item.active { background: var(--st-surface-3); color: var(--st-text); border-left-color: var(--st-accent); }
+  .al-nav-item.active { background: color-mix(in srgb, var(--st-accent) 12%, transparent); color: var(--st-text); }
   .al-nav-item:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: -2px; }
   .al-nav-sym { font-family: var(--st-mono); font-size: 0.66rem; color: var(--st-text-3); }
   .al-nav-item:not(:has(.al-nav-sym)) .al-nav-label { grid-column: 1 / 3; }
@@ -1358,12 +1358,12 @@
   /* ── Text ── */
   .al-dialog :global(.al-hint) { margin: 0; font-size: 0.64rem; line-height: 1.45; color: var(--st-text-3); }
   .al-dialog :global(.al-warn) {
-    margin: 0; padding: 5px 8px; border-left: 2px solid var(--st-warn); background: var(--st-surface-3);
-    border-radius: 0 var(--st-radius) var(--st-radius) 0; color: var(--st-text); font-size: 0.68rem; line-height: 1.45;
+    margin: 0; padding: 5px 8px;  background: var(--st-warn-bg);
+    border-radius: var(--st-radius); color: var(--st-text); font-size: 0.74rem; line-height: 1.45;
   }
   .al-dialog :global(.al-error) {
-    margin: 0; padding: 5px 8px; border-left: 2px solid var(--st-danger); background: var(--st-surface-3);
-    border-radius: 0 var(--st-radius) var(--st-radius) 0; color: var(--st-text); font-size: 0.68rem; line-height: 1.45;
+    margin: 0; padding: 5px 8px;  background: var(--st-danger-bg);
+    border-radius: var(--st-radius); color: var(--st-text); font-size: 0.74rem; line-height: 1.45;
   }
   .al-dialog :global(.al-readout) {
     margin: 0; padding: 6px 8px; background: var(--st-surface-3); border-radius: var(--st-radius);

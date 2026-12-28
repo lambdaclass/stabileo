@@ -630,8 +630,8 @@
     text-align: center;
   }
 
-  .col-node { width: 50px; }
-  .col-name { width: 13%; }
+  .col-node { width: 58px; }
+  .col-name { width: 14%; }
   .col-node input, .col-name input {
     width: 100%;
     padding: 4px 5px;
@@ -666,7 +666,7 @@
     outline: none;
   }
 
-  .col-spec { width: 88px; max-width: 9rem; }
+  .col-spec { width: 112px; max-width: 9rem; }
   th.col-spec { overflow: hidden; text-overflow: ellipsis; letter-spacing: 0; }
   .spec-btn {
     max-width: 100%; padding: 2px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;

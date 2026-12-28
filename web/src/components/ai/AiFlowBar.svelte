@@ -17,7 +17,8 @@
     /** There are results to review; without them a review calculates first. */
     solved?: boolean;
     /** A draft waits for its answer. */
-    pending?: { applyDisabled: boolean; discardDisabled: boolean; toFix: number; onApply: () => void; onDiscard: () => void; onFix: () => void } | null;
+    /** `beyond`: the draft changes what was not selected; applying it then is said in the button, and the selection alone is offered beside it. */
+    pending?: { applyDisabled: boolean; discardDisabled: boolean; toFix: number; beyond?: boolean; onApply: () => void; onOnlySelection?: () => void; onDiscard: () => void; onFix: () => void } | null;
     onStep: (id: StepId) => void;
     onContinue: () => void;
     onReviewAgain: () => void;
@@ -38,7 +39,14 @@
 
 {#if pending && !now}
   <div class="bar" data-testid="ai-draft-actions">
-    <button type="button" class="step primary" onclick={pending.onApply} disabled={pending.applyDisabled} data-testid="ai-apply">{t('pro.apply')}</button>
+    {#if pending.beyond}
+      {#if pending.onOnlySelection}
+        <button type="button" class="step primary" onclick={pending.onOnlySelection} disabled={pending.applyDisabled} data-testid="ai-only-selection-apply">{t('ai.foot.onlySelection')}</button>
+      {/if}
+      <button type="button" class="step" onclick={pending.onApply} disabled={pending.applyDisabled} data-testid="ai-apply-beyond">{t('ai.flow.applyBeyond')}</button>
+    {:else}
+      <button type="button" class="step primary" onclick={pending.onApply} disabled={pending.applyDisabled} data-testid="ai-apply">{t('pro.apply')}</button>
+    {/if}
     {#if pending.toFix > 0}
       <button type="button" class="step" onclick={pending.onFix} disabled={pending.discardDisabled} data-testid="ai-draft-ask-fix">{tpn('ai.flow.fix', pending.toFix)}</button>
     {/if}

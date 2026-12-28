@@ -114,7 +114,7 @@
   .pm-group-title {
     margin: 0 0 3px;
     font-family: var(--st-mono);
-    font-size: 0.58rem;
+    font-size: 0.62rem;
     font-weight: 400;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -162,7 +162,7 @@
   }
 
   .pm-cell-label {
-    font-size: 0.56rem;
+    font-size: 0.62rem;
     line-height: 1.15;
     text-align: center;
     max-width: 100%;
