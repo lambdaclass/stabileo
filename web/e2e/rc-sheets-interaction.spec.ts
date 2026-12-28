@@ -41,7 +41,6 @@ if (BUILD_FEATURES.proRcSheets) {
     await table.locator(`tbody tr[data-at="${other}"] button`).click();
     await expect(first.locator('.pt.on')).toHaveAttribute('data-at', other);
     const name = (await table.locator(`tbody tr[data-at="${other}"] td`).first().textContent())!.trim();
-    await page.mouse.move(0, 0);
     await expect(ws.getByTestId('rc-interaction-reading').locator('strong')).toHaveText(name);
     await first.locator(`[data-testid="rc-interaction-point"][data-at="${start}"]`).dispatchEvent('click');
     await expect.poll(chosen).toBe(start);

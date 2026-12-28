@@ -60,13 +60,14 @@ function rectCapacity(code: keyof typeof RECT, section: ts500.RectSection, mat: 
   const read = code === 'ts500-2000' ? (() => { const t = ts500Mat(mat); return { limits: ts500.axialLimits(section, t), contour: (n: number) => ts500.contour(section, t, n) }; })()
     : code === 'is456-2000' ? (() => { const t = is456Mat(mat); return { limits: is456.axialLimits(section, t), contour: (n: number) => is456.contour(section, t, n) }; })()
     : (() => { const t = nbrMat(mat); return { limits: nbr6118.axialLimits(section, t), contour: (n: number) => nbr6118.contour(section, t, n) }; })();
-  let last: { n: number; points: ReturnType<typeof read.contour> } | null = null;
+  const at = new Map<number, ReturnType<typeof read.contour>>();
   return {
     limits: read.limits,
     along(n, mx, my) {
       if (n > read.limits.max || n < read.limits.min) return null;
-      if (last?.n !== n) last = { n, points: read.contour(n) };
-      return rayOn(last.points, Math.abs(mx), Math.abs(my));
+      let points = at.get(n);
+      if (!points) at.set(n, (points = read.contour(n)));
+      return rayOn(points, Math.abs(mx), Math.abs(my));
     },
   };
 }
@@ -85,7 +86,9 @@ function ec2ColumnCapacity(row: ColumnRow, mat: Materials, set: Ec2Set): Capacit
     along(n, mx, my) {
       const rx = momentAt(n, about.x, m, set.p.es), ry = momentAt(n, about.y, m, set.p.es);
       if (rx === null || ry === null) return null;
-      const size = Math.hypot(mx, my), c = Math.abs(mx) / size, s = Math.abs(my) / size;
+      const size = Math.hypot(mx, my);
+      if (size < 1e-12) return Math.min(rx, ry);
+      const c = Math.abs(mx) / size, s = Math.abs(my) / size;
       const ex = c / row.h, ey = s / row.b;
       const apart = slendernessAlike && (Math.min(ex, ey) <= 1e-12 || Math.min(ex, ey) / Math.max(ex, ey) <= 0.2);
       if (apart) return Math.min(c > 1e-12 ? rx / c : Infinity, s > 1e-12 ? ry / s : Infinity);
@@ -112,7 +115,7 @@ export function wallCapacity(row: WallRow, code: SheetCode): Capacity | null {
   if (set) {
     const m = matOf(row.mat.fc, row.mat.fy, set.p), shape = { b: row.thickness, h: row.length };
     const layers: Layer[] = bars.map((b) => ({ y: row.length / 2 - b.x, area: b.area }));
-    const plane: PlaneSection = { ...shape, d2: row.cover, as: 0, bars: bars.map((b) => ({ at: b.x, as: b.area })) };
+    const plane: PlaneSection = { ...shape, d2: row.cover, as: bars.reduce((s, b) => s + b.area, 0), bars: bars.map((b) => ({ at: b.x, as: b.area })) };
     return {
       limits: { max: sectionResistance(1e3 * shape.h, plane, m, set.p.es).n, min: sectionResistance(1e-6 * shape.h, plane, m, set.p.es).n },
       along: (n) => momentCapacity(n, shape, layers, m)?.mrd ?? null,

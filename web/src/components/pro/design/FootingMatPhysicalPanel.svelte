@@ -403,19 +403,7 @@
   tr.chosen { background: var(--st-selected-bg); font-weight: 600; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; }
   .issues li { font-size: 0.74rem; padding: 0.15rem 0.4rem; border-radius: 3px; }
-  /*
-     Blocking is never green; a policy note is never red.
-
-     The status rides the left RULE and the message keeps `--st-text`. Measured, because the
-     obvious version is worse: `--st-danger` on `--st-surface-3` is 4.89:1, which passes AA,
-     while the `#ffe4e4`-on-`#5c1a1a` band it replaces was 10.80:1. Halving a paragraph's
-     contrast to gain a hue is a bad trade, and `DesignToolbar`'s `.banner-warn` already had
-     the answer: full-contrast text, status-coloured border. 14.4:1 here.
-
-     Unchanged and worth naming: blocking vs advisory is distinguished by colour alone, and
-     was before this too. `concrete-status-tokens.test.ts` records it as an open gap rather
-     than letting the tokenisation pass for a fix of it.
-  */
+  /* Blocking is never green and a policy note never red; the tint carries the status, as status-coloured text loses half the contrast. */
   .issues li.blocking {
     background: var(--st-danger-bg); color: var(--st-text);
     border-radius: var(--st-radius);

@@ -158,7 +158,7 @@
   .bd-toggle:hover { color: var(--st-text); }
   .bd-chev { color: var(--st-text-3); width: 0.8em; }
   .bd-steps ol { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin: 0; padding: 0; list-style: none; }
-  .bd-step { width: 100%; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; padding: 5px 2px 3px; font-size: 0.74rem; line-height: 1.15;
+  .bd-step { width: 100%; height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; padding: 5px 2px 3px; font-size: 0.74rem; line-height: 1.15;
     background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); color: var(--st-text-2); cursor: pointer; text-align: center; overflow: hidden; }
   .bd-label { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .bd-step:hover { background: var(--st-surface-3); color: var(--st-text); }

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import type { LineAdopted, LineLayout } from '../../../lib/rc-sheets/beam-line';
   import { cutHandles, snapCut, withCut, type CutHandle, type LineTarget } from '../../../lib/rc-sheets/line-edit';
   import type { ChartKind } from '../../../lib/rc-sheets/line-charts';
@@ -15,16 +15,26 @@
   let target = $state.raw<LineTarget | null>(null);
   let held = $state.raw<CutHandle | null>(null);
   let trial = $state.raw<{ of: LineLayout; bars: LineAdopted; line: LineLayout } | null>(null);
+  /** What was adopted here and the sheets have not built yet. */
+  let sent: { of: LineLayout; bars: LineAdopted } | null = null;
+  const lineKey = untrack(() => line.key);
+  $effect.pre(() => { void line; untrack(() => { trial = null; sent = null; }); });
   const shown = $derived(trial && trial.of === line ? trial.line : line);
   const handles = $derived(cutHandles(shown));
   let frame = 0, asked = 0;
   let release: (() => void) | null = null;
 
-  function commit(bars: LineAdopted) { if (JSON.stringify(bars) !== JSON.stringify(line.adopted)) setAdopted(line.key, bars); }
-  function tryAt(h: CutHandle, x: number) {
-    const bars = withCut(line, h, x), lay = linePreviewOf(line.key);
-    if (lay) trial = { of: line, bars, line: lay(bars) };
+  const latest = () => (sent?.of === line ? sent.bars : line.adopted);
+  const cutAt = (h: CutHandle, x: number) => withCut({ adopted: latest(), spans: line.spans }, h, x);
+  function show(bars: LineAdopted) { const lay = linePreviewOf(lineKey); if (lay) trial = { of: line, bars, line: lay(bars) }; }
+  function commit(bars: LineAdopted) {
+    if (pending) { clearTimeout(pending.timer); pending = null; }
+    if (JSON.stringify(bars) === JSON.stringify(latest())) return;
+    sent = { of: line, bars };
+    show(bars);
+    setAdopted(lineKey, bars);
   }
+  const tryAt = (h: CutHandle, x: number) => show(cutAt(h, x));
   const targetFor = (h: CutHandle): LineTarget => ({ kind: h.kind, at: [h.at] });
   function hold(h: CutHandle, e: PointerEvent) {
     if (e.button !== 0) return;
@@ -44,7 +54,7 @@
     };
     const end = (keep: boolean) => {
       release?.();
-      if (keep && Math.abs(asked - h.x) > 1e-9) { tryAt(h, asked); commit(withCut(line, h, asked)); } else trial = null;
+      if (keep && Math.abs(asked - h.x) > 1e-9) commit(cutAt(h, asked)); else if (sent?.of === line) show(sent.bars); else trial = null;
     };
     const up = (u: PointerEvent) => { if (u.pointerId === id) end(true); };
     const cancel = (u: PointerEvent) => { if (u.pointerId === id) end(false); };
@@ -62,12 +72,12 @@
     if (pending && pending.id !== h.id) flush();
     if (pending) clearTimeout(pending.timer);
     target = targetFor(h);
-    const x = snapCut(line, h, to), bars = withCut(line, h, x);
-    tryAt(h, x);
+    const x = snapCut(line, h, to), bars = cutAt(h, x);
+    show(bars);
     pending = { id: h.id, run: () => commit(bars), timer: setTimeout(flush, 400) };
   }
   onDestroy(() => { release?.(); flush(); });
-  function moveTo(h: CutHandle, x: number) { target = target ?? targetFor(h); commit(withCut(line, h, snapCut(line, h, x))); }
+  function moveTo(h: CutHandle, x: number) { flush(); target = target ?? targetFor(h); commit(cutAt(h, snapCut(line, h, x))); }
   let scale = $state(1);
   const edit = $derived<LineEditing>({ handles, target, held: held?.id ?? null, pick: (p) => (target = p), hold, nudge });
 </script>

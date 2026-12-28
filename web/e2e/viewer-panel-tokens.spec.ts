@@ -302,13 +302,13 @@ test.describe('@slow inside the workspace overlay', () => {
           .evaluate((el) => getComputedStyle(el).color)).toBe(warn);
       }
 
-      // `ConflictInspector` — the band whose fill and rule stay the scene's.
+      // `ConflictInspector` — the band whose fill stays the scene's.
       const band = page.getByTestId('rebar-conflict-warning');
       if (await band.count()) {
         seen.push('conflict-band');
         expect(await band.evaluate((el) => getComputedStyle(el).color)).toBe(text);
-        expect(await band.evaluate((el) => getComputedStyle(el).borderLeftColor))
-          .toBe(await resolve(page, '#e0444a'));
+        expect(await band.evaluate((el) => getComputedStyle(el).backgroundColor))
+          .toBe(await resolve(page, 'rgba(224, 68, 74, 0.14)'));
       }
 
       /*

@@ -55,7 +55,7 @@ export function cutHandles(line: Pick<LineLayout, 'bars' | 'spans'>): CutHandle[
       const span = line.spans[b.kind === 'span' ? at : side === 0 ? at - 1 : at];
       if (!span || out.has(id)) continue;
       const x = side === 0 ? b.from : b.to;
-      const [lo, hi] = b.kind === 'support' ? (side === 0 ? [span.x0, supports[at]!] : [supports[at]!, span.x1]) : side === 0 ? [span.x0, b.to - CUT_STEP] : [b.from + CUT_STEP, span.x1];
+      const [lo, hi] = b.kind === 'support' ? (side === 0 ? [span.x0, supports[at]!] : [supports[at]!, span.x1]) : side === 0 ? [span.x0, Math.min(b.to - CUT_STEP, b.peak ?? Infinity)] : [Math.max(b.from + CUT_STEP, b.peak ?? -Infinity), span.x1];
       out.set(id, { id, mark: b.mark, face: b.face, kind: b.kind, at, side, x, lo, hi });
     }
   }
@@ -119,7 +119,7 @@ export function faceUse(line: Pick<LineLayout, 'envelope'>, face: 'top' | 'botto
 export function stretchOf(line: Pick<LineLayout, 'spans'>, target: LineTarget): [number, number] {
   const n = line.spans.length - 1, clamp = (k: number) => Math.min(n, Math.max(0, k));
   if (target.kind === 'continuous') return [0, line.spans[n]!.x1];
-  if (target.kind === 'stirrups') return [line.spans[target.span]!.x0, line.spans[target.span]!.x1];
+  if (target.kind === 'stirrups') return [line.spans[clamp(target.span)]!.x0, line.spans[clamp(target.span)]!.x1];
   const lo = Math.min(...target.at), hi = Math.max(...target.at);
   if (target.kind === 'span') return [line.spans[clamp(lo)]!.x0, line.spans[clamp(hi)]!.x1];
   const mid = (k: number) => (line.spans[k]!.x0 + line.spans[k]!.x1) / 2;

@@ -64,7 +64,7 @@
   <InfoTip text={t('rcSheets.edit.hint')} testid="rc-line-edit-hint" />
 </div>
 {#if notVerified(line, spans)}<RcFigureUnverified />{/if}
-<RcLineEdit {line} marks={showMarks || highlight.length > 0} {highlight} envelope={showEnvelope} {chart} {onBeam} cuts={showCuts ? sections.flatMap((g) => g.at.map((x) => ({ x, label: g.label }))) : []} />
+{#key line.key}<RcLineEdit {line} marks={showMarks || highlight.length > 0} {highlight} envelope={showEnvelope} {chart} {onBeam} cuts={showCuts ? sections.flatMap((g) => g.at.map((x) => ({ x, label: g.label }))) : []} />{/key}
 <h5 class="rcd-h">{t('rcSheets.sections')}</h5>
 <div class="rcd-secs">
   {#each sections as g (g.key)}

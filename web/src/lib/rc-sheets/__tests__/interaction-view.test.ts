@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
-import { chosenPlots, axialPlots, extent, roundTicks, type InteractionSource } from '../interaction-view';
+import { chosenAt, chosenPlots, axialPlots, extent, roundTicks, tickDecimals, type InteractionSource } from '../interaction-view';
 import type { Capacity } from '../interaction';
 import type { ForceState } from '../types';
 
@@ -75,5 +75,30 @@ describe('round ticks', () => {
   it('an empty range gives only zero', () => {
     expect(roundTicks(0, 0)).toEqual([0]);
     expect(roundTicks(0, Infinity)).toEqual([0]);
+  });
+});
+
+describe('the combination on show', () => {
+  const of = (...combos: string[]) => ({ combos: combos.map((combo, i) => ({ combo, state: st(100, 10 * (i + 1), 0) })) });
+
+  it('is the worst until one is picked, and the one picked follows its name to where a new design leaves it', () => {
+    expect(chosenAt(of('A', 'B', 'C'), null)).toBe(2);
+    expect(chosenAt(of('A', 'B', 'C'), { at: 0, combo: 'A' })).toBe(0);
+    expect(chosenAt(of('X', 'A', 'B', 'C'), { at: 0, combo: 'A' })).toBe(1);
+    expect(chosenAt(of('X', 'Y'), { at: 0, combo: 'A' })).toBe(1);
+  });
+
+  it('of two with one name, is the one that was picked', () => {
+    expect(chosenAt(of('A', 'A', 'B'), { at: 1, combo: 'A' })).toBe(1);
+  });
+});
+
+describe('the numbers on the axes', () => {
+  it('take the decimals that tell them apart, whatever the range', () => {
+    expect([[0, 50, 100], [0, 2.5, 5], [0, 0.25, 0.5], [0, 0.025, 0.05]].map(tickDecimals)).toEqual([0, 1, 2, 3]);
+    fc.assert(fc.property(fc.double({ min: 1e-3, max: 1e6, noNaN: true }), fc.integer({ min: 2, max: 8 }), (max, count) => {
+      const ticks = roundTicks(0, max, count), d = tickDecimals(ticks);
+      expect(new Set(ticks.map((v) => v.toFixed(d))).size).toBe(ticks.length);
+    }), { numRuns: 300, seed: 20261228 });
   });
 });

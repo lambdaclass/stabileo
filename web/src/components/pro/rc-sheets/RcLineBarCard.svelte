@@ -27,7 +27,7 @@
   const short = $derived((line.ownCuts ?? []).filter((c) => marks.includes(c.mark) && c.placed < c.needed - 1e-6));
   const title = $derived(target.kind === 'stirrups' ? `${t('rcSheets.col.stirrups')} · ${line.spans[target.span]?.name ?? ''}` : `${t(`rcSheets.line.kind.${target.kind}`)} ${marks.join(', ')}`);
   const setCount = (e: Event) => { const el = e.currentTarget as HTMLInputElement, v = countInput(el.value, Number(el.min), 12); el.value = String(v); onchange(withBars(line.adopted, target, { count: v })); };
-  function setEnd(e: Event, h: CutHandle) { const el = e.currentTarget as HTMLInputElement, v = el.valueAsNumber; if (Number.isFinite(v)) onmove(h, v); else el.value = h.x.toFixed(2); }
+  function setEnd(e: Event, h: CutHandle) { const el = e.currentTarget as HTMLInputElement, v = el.valueAsNumber; el.value = h.x.toFixed(2); if (Number.isFinite(v)) onmove(h, v); }
   function setSpacing(e: Event) { const el = e.currentTarget as HTMLInputElement, v = spacingInput(el.value, 5, 40); el.value = String(Math.round(v * 1000) / 10); if (target.kind === 'stirrups') onchange(withStirrups(line.adopted, target.span, { spacing: v })); }
 </script>
 
@@ -48,7 +48,7 @@
   </div>
   <p class="read" data-testid="rc-card-reading" aria-live="polite">
     {#if use}<span class:bad={use.ratio > 1 + 1e-6}>{target.kind === 'stirrups' ? 'Vu/φVn' : 'Mu/φMn'} = <b>{Number.isFinite(use.ratio) ? fmt(use.ratio) : '∞'}</b> (x = {fmt(use.x)} m)</span>{/if}
-    {#each short as c (c.x)}<span class="bad">{tp('rcSheets.edit.tooShort', { mark: c.mark, n: fmt(c.needed - c.placed) })}</span>{/each}
+    {#each short as c (`${c.mark}:${c.x}`)}<span class="bad">{tp('rcSheets.edit.tooShort', { mark: c.mark, n: fmt(c.needed - c.placed) })}</span>{/each}
     <span class="status st-{line.status}">{t(`rcSheets.status.${line.status}`)}</span>
   </p>
 </div>
