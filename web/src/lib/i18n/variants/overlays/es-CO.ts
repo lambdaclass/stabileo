@@ -394,6 +394,7 @@ const overlay: Record<string, string> = {
   "rcSheets.order.concreteLine": "concreto {m3} m³",
   "rcSheets.order.note": "por nivel: concreto y barras de {length} m por diámetro, con {waste} % de desperdicio en el acero; el concreto no suma lo que queda en la cañería de la bomba",
   "rcSheets.order.wasteNote": "Acero con {waste} % de desperdicio. El concreto no incluye el que recorre la cañería de la bomba.",
+  "rcSheets.pm.sidesHint": "Azul: concreto comprimido y barras a compresión. Rojo: barras a tracción. La línea de trazo y punto es el eje neutro cuando la sección alcanza su resistencia de diseño con el axil de la combinación indicada, la que lo hace más profundo. Abajo, las deformaciones a lo largo de la sección.",
   "rcSheets.progressFoundationsGroup": "Agrupando bases en combinadas, corridas y losas de cimentación",
   "rcSheets.r3d.ghost": "Concreto (fantasma)",
   "rcSheets.r3d.hint": "Las barras que proponen las planillas, donde las dibujan. Las barras que no verifican se dibujan en magenta: las automáticas quedan fuera de los planos y de la planilla de doblado; las puestas a mano siguen allí marcadas Sin verificar. Mientras se ven, el modelo queda oculto; el concreto puede mostrarse como un fantasma.",
