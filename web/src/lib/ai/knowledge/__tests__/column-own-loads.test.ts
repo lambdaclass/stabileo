@@ -8,6 +8,7 @@ import { predimensionPlanBuilding } from '../plan-sizes';
 import { columnFloorLoad, rcColumn } from '../predimension';
 import { KNOWLEDGE_CODES, type KnowledgeCode } from '../rules';
 import { historyStore, modelStore, uiStore } from '../../../store';
+import { setStoreyLoad } from '../../../model/building/storey-loads';
 
 const AR: KnowledgeCode = 'cirsoc-201-2025';
 const all = (n: number) => Array.from({ length: n * n }, (_, k) => [Math.floor(k / n), k % n] as [number, number]);
@@ -28,6 +29,17 @@ describe('the floor a column is sized for', () => {
     expect(columnFloorLoad(10, { deadLoad: 2.5, liveLoad: 5 }, [6, 6], 0.14, beam, AR)).toBeCloseTo(25 * (0.14 + (0.2 * 0.36 * 12) / 36) + 7.5, 9);
     expect(columnFloorLoad(10, { deadLoad: 1, liveLoad: 2 }, [6, 6], 0.12, beam, AR)).toBe(10);
     expect(columnFloorLoad(8, { deadLoad: 2.5, liveLoad: 2 }, [5, 5], 0.13, { b: 0.2, h: 0.45 }, AR)).toBeGreaterThan(8);
+  });
+
+  it('counts each weight once, in service: the slab over the bay, the beams only below it, and the loads as they are stated', () => {
+    const [slab, below, dead, live] = [25 * 0.14, (25 * 0.2 * (0.5 - 0.14) * (6 + 6)) / (6 * 6), 2.5, 5];
+    expect([slab, below, slab + below + dead + live].map((x) => +x.toFixed(6))).toEqual([3.5, 0.6, 11.6]);
+    expect(columnFloorLoad(10, { deadLoad: dead, liveLoad: live }, [6, 6], 0.14, beam, AR)).toBeCloseTo(11.6, 9);
+    expect(columnFloorLoad(0, { deadLoad: dead, liveLoad: live }, [6, 6], 0.5, beam, AR)).toBeCloseTo(25 * 0.5 + dead + live, 9);
+    const n = (11.6 * 36 * 4) / 1000, area = (2.1 * n) / (0.01 * 420 + 0.85 * 25);
+    expect([n, Math.sqrt(area)].map((x) => +x.toFixed(3))).toEqual([1.67, 0.371]);
+    expect(rcColumn(36, 4, { code: AR, floorLoadKnM2: 11.6 }).value).toBe(0.4);
+    expect(rcColumn(36, 4, { code: AR }).value).toBe(0.35);
   });
 
   it('is the average when a load is not stated, and under every code it was not measured with', () => {
@@ -68,11 +80,26 @@ describe('the columns of a building the AI sizes', () => {
     expect(rcColumn(36, 10, { code: AR }).value).toBe(0.55);
   });
 
-  it('of a model already drafted stay as they were saved', () => {
+  it('take the bay with the largest area where the spans are unequal', () => {
+    const s = { ...placed(grid(6, 4, 2.5, 5)), axesX: [0, 4, 12, 17], axesY: [0, 6, 11, 18] }, asked = predimensionBuilding(s, AR, { ownLoads: true });
+    const bay: [number, number] = [(8 + 5) / 2, (5 + 7) / 2], floorLoadKnM2 = columnFloorLoad(10, s, bay, asked.slabThickness, asked.beam, AR);
+    expect(floorLoadKnM2).toBeGreaterThan(10);
+    expect(asked.column.b).toBe(rcColumn(bay[0] * bay[1], 4, { code: AR, floorLoadKnM2, clearHeightM: 3 - asked.beam.h, position: 'corner' }).value);
+  });
+
+  it('are the ones stated when the request gives them, whatever it is loaded with', () => {
+    const given = { ...grid(6, 4, 2.5, 7.5), predimension: false, column_section: { b: 0.3, h: 0.6 } };
+    expect(placed(given).column).toEqual({ b: 0.3, h: 0.6 });
+  });
+
+  it('of a model already drafted stay as they were saved, and when a floor changes its use', () => {
     uiStore.analysisMode = 'pro';
     draftBuilding(placed(grid(6, 4, 2.5, 5)));
     const sizes = () => [...modelStore.sections.values()].map((x) => [x.name, x.b, x.h]), before = sizes();
     modelStore.restore(structuredClone(modelStore.snapshot()));
+    expect(sizes()).toEqual(before);
+    const level = modelStore.grid!.levels.find((l) => l.z === 6)!;
+    setStoreyLoad(level, 'live', 2);
     expect(sizes()).toEqual(before);
   });
 });
