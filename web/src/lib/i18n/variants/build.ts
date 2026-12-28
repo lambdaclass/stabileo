@@ -35,7 +35,11 @@ export function variantOverlays(): Record<string, Record<string, string>> {
       const termed = Object.fromEntries(Object.entries(base).map(([key, text]) => [key, agree(text, applyTermRules(text, BASE.en[key] ?? '', terms))]));
       const overlay = { ...changedEntries(base, termed), ...buildOverlay(termed, rules) };
       for (const { keys, rules: own } of VARIANT_KEY_RULES[id] ?? []) {
-        for (const key of keys) overlay[key] = applyVariantRules(overlay[key] ?? base[key], own);
+        for (const key of keys) {
+          const text = applyVariantRules(overlay[key] ?? base[key], own);
+          if (text === base[key]) delete overlay[key];
+          else overlay[key] = text;
+        }
       }
       return [id, Object.fromEntries(Object.entries(overlay).sort(([a], [b]) => (a < b ? -1 : 1)))];
     }),

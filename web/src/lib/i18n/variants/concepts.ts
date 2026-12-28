@@ -19,11 +19,14 @@ const TO_MASCULINE: Record<string, string> = {
   la: 'el', las: 'los', una: 'un', unas: 'unos', 'de la': 'del', 'a la': 'al',
   esta: 'este', estas: 'estos', esa: 'ese', esas: 'esos', ninguna: 'ningún', alguna: 'algún', otra: 'otro', otras: 'otros',
   mucha: 'mucho', poca: 'poco', toda: 'todo', misma: 'mismo', nueva: 'nuevo', primera: 'primer', última: 'último', segunda: 'segundo', sola: 'solo', próxima: 'próximo',
+  'la mayor': 'el mayor', 'la menor': 'el menor', 'las dos': 'los dos', ambas: 'ambos', 'ninguna de las': 'ninguno de los', 'una sola': 'un solo',
+  'la primera': 'el primer', 'la segunda': 'el segundo', 'la última': 'el último', 'la próxima': 'el próximo',
   'toda la': 'todo el', 'todas las': 'todos los', 'la misma': 'el mismo', 'las mismas': 'los mismos',
 };
 const TO_FEMININE: Record<string, string> = {
   el: 'la', los: 'las', un: 'una', unos: 'unas', del: 'de la', al: 'a la',
   este: 'esta', estos: 'estas', ese: 'esa', esos: 'esas', ningún: 'ninguna', algún: 'alguna', otro: 'otra', otros: 'otras', todo: 'toda',
+  'el mayor': 'la mayor', 'el menor': 'la menor', 'los dos': 'las dos', ambos: 'ambas', 'ninguno de los': 'ninguna de las', 'un solo': 'una sola',
   'todo el': 'toda la', 'todos los': 'todas las', 'los mismos': 'las mismas',
 };
 
