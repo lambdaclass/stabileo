@@ -8,7 +8,9 @@ alias StabileoRepo.Schemas.Account
 run = System.fetch_env!("FULLSTACK_RUN")
 
 people =
-  for name <- ~w(buyer twice decline packs refund lost), into: %{} do
+  for name <-
+        ~w(buyer twice decline packs refund lost panel tabs crash partial late ends erased beside),
+      into: %{} do
     account =
       %{
         email: "fs-#{run}-#{name}@example.com",
@@ -17,18 +19,21 @@ people =
         password: DemoPassword.value()
       }
       |> Account.registration_changeset()
+      |> Ecto.Changeset.put_change(:google_subject, "dev-fs-#{run}-#{name}@example.com")
       |> Repo.insert!()
 
     {:ok, _} = StabileoAuth.Consents.record_sign_up(account, %{}, %{})
     {:ok, api} = StabileoAuth.sign_in(account, %{}, "app")
     {:ok, page} = StabileoAuth.sign_in(account, %{}, "app")
+    {:ok, other} = StabileoAuth.sign_in(account, %{}, "app")
 
     {name,
      %{
        id: account.id,
        email: account.email,
        access: api.access_token,
-       refresh: page.refresh_token
+       refresh: page.refresh_token,
+       refresh2: other.refresh_token
      }}
   end
 

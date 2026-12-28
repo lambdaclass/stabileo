@@ -55,6 +55,8 @@ cors_headers = [
   "X-Stabileo-AI-Operation",
   "X-Stabileo-AI-Session",
   "X-Stabileo-AI-Attempt",
+  "X-Stabileo-AI-Reservation",
+  "X-Stabileo-AI-Step",
   "Anthropic-Version",
   "Anthropic-Dangerous-Direct-Browser-Access",
   "X-Stainless-Arch",

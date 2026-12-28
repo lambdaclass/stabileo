@@ -10,7 +10,9 @@ set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 export INST="${INST:-7}" MIX_ENV=dev DEV_DB="${DEV_DB:-stabileo_e2e_fullstack}" BILLING_PROVIDER=simulated
-unset PADDLE_API_KEY PADDLE_CLIENT_TOKEN PADDLE_WEBHOOK_SECRET OPENROUTER_API_KEY STRIPE_SECRET_KEY
+unset PADDLE_API_KEY PADDLE_CLIENT_TOKEN PADDLE_WEBHOOK_SECRET STRIPE_SECRET_KEY
+# The AI service looks configured, and any call it made would reach a closed local port.
+export OPENROUTER_API_KEY=fullstack-no-key OPENROUTER_BASE_URL=http://127.0.0.1:9
 api=$((4100 + INST * 10)) web=$((4000 + INST * 10)) admin=$((4001 + INST * 10))
 work="$(mktemp -d)"
 export FULLSTACK_RUN="$(date +%s)" FULLSTACK_PEOPLE="$work/people.json"
@@ -21,7 +23,8 @@ for port in $api $web $admin; do
 done
 
 pids=()
-stop() { for pid in "${pids[@]}"; do pkill -P "$pid" 2>/dev/null || true; kill "$pid" 2>/dev/null || true; done; rm -rf "$work"; }
+export FULLSTACK_RESTART="$work/restart.sh"
+stop() { for pid in "${pids[@]}" $(cat "$work/restarted" 2>/dev/null); do pkill -P "$pid" 2>/dev/null || true; kill "$pid" 2>/dev/null || true; done; rm -rf "$work"; }
 trap stop EXIT
 
 cd "$root/backend"
@@ -30,6 +33,16 @@ mix ecto.migrate --quiet
 mix run apps/stabileo_repo/priv/repo/seeds.exs >"$work/seed.log" 2>&1 || { tail -40 "$work/seed.log"; exit 1; }
 mix run "$root/scripts/billing-sandbox/fullstack/seed.exs" >"$work/people.log" 2>&1 || { tail -40 "$work/people.log"; exit 1; }
 mix phx.server >"$work/backend.log" 2>&1 & pids+=($!)
+cat >"$FULLSTACK_RESTART" <<EOF
+set -euo pipefail
+kill -9 \$(lsof -nP -tiTCP:$api -sTCP:LISTEN)
+while lsof -nP -iTCP:$api -sTCP:LISTEN >/dev/null; do sleep 0.2; done
+cd "$root/backend"
+nohup mix phx.server >>"$work/backend.log" 2>&1 &
+echo \$! >>"$work/restarted"
+for _ in \$(seq 1 60); do curl -fsS -o /dev/null "$FULLSTACK_API/api/v1/billing/config" 2>/dev/null && exit 0; sleep 1; done
+exit 1
+EOF
 cd "$root/web"
 VITE_API_URL="$FULLSTACK_API" node_modules/.bin/vite --port "$web" --strictPort >"$work/web.log" 2>&1 & pids+=($!)
 VITE_APP_TYPE=admin VITE_API_URL="$FULLSTACK_API" node_modules/.bin/vite --port "$admin" --strictPort >"$work/admin.log" 2>&1 & pids+=($!)
