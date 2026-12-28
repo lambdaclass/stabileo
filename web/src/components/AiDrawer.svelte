@@ -4,7 +4,7 @@
   import { resultsStore, modelStore, uiStore, historyStore } from '../lib/store';
   import { solveProgress } from '../lib/store/solve-progress.svelte';
   import type { ModelProvenance } from '../lib/model/provenance';
-  import { t, tp, tpn, i18n } from '../lib/i18n';
+  import { t, tp, tpn, te, i18n } from '../lib/i18n';
   import { aiKeys } from '../lib/ai/keys.svelte';
   import { aiService, formatTokens } from '../lib/ai/service.svelte';
   import { aiApi } from '../lib/api/ai';
@@ -60,7 +60,7 @@
   import { hasStructure, snapshotErrors } from '../lib/ai/flow/snapshot-checks';
   import { scopeAnswerPrompt, type Scope } from '../lib/ai/capabilities/choose-scope';
   import { designFingerprint } from '../lib/store/design-fingerprint';
-  import { steelBasis } from '../lib/ai/knowledge/project-basis';
+  import { concreteRules, steelBasis } from '../lib/ai/knowledge/project-basis';
   import CompareCard from './ai/CompareCard.svelte';
   import { selectionContext } from '../lib/ai/selection-context';
   import { runComparison, lightestSound, takeOption } from '../lib/review/compare-run';
@@ -94,6 +94,9 @@
   import { hypothesisKeys, optionToUse } from '../lib/ai/knowledge/option-facts';
   import { withRanking } from '../lib/ai/conversation';
   import { unmodelledLines } from '../lib/ai/knowledge/card-text';
+  import { floorOptions } from '../lib/ai/knowledge/floors/options';
+  import type { FloorBrief } from '../lib/ai/knowledge/floors/brief';
+  import FloorCard from './ai/FloorCard.svelte';
   import { asCompareSpec, estimateSeconds, knowledgeFor, optimizeAlternatives, plainAlternative, rankResults, rankRows, rankedDigest, type Alternative, type Knowledge } from '../lib/ai/knowledge/alternatives';
   import type { KnowledgeBrief, KnowledgeChoice, Objective } from '../lib/ai/knowledge/brief';
   import { applySystemSpec } from '../lib/ai/knowledge/system-apply';
@@ -499,7 +502,7 @@
   });
 
   /** Whether an answer changes or reads the model, and so waits for its tab; words land in their chat at once. */
-  const needsModel = (r: BuildModelResponse) => !!(r.app || r.brief || r.system || r.compare || r.building || r.generated || r.bridge || r.snapshot);
+  const needsModel = (r: BuildModelResponse) => !!(r.app || r.brief || r.floors || r.system || r.compare || r.building || r.generated || r.bridge || r.snapshot);
 
   /** The answer to a request once it can be used: null when its tab was closed meanwhile. */
   async function answered(run: () => Promise<BuildModelResponse>): Promise<BuildModelResponse | null> {
@@ -618,12 +621,22 @@
         return;
       }
 
-      if (correcting && (resp.brief || resp.system || resp.compare || resp.building || resp.generated || resp.bridge)) replacePending(correcting);
+      if (correcting && (resp.brief || resp.floors || resp.system || resp.compare || resp.building || resp.generated || resp.bridge)) replacePending(correcting);
       const effect = resp.effect ?? 'replaces';
       const from = opts.on ? 'fromReviewed' : effect === 'edits' && modelKey(chat) !== on && designFingerprint() !== print ? 'fromAsked' : undefined;
       if (!chat.pendingDraft && (correcting ? chat.beforeDraft === null : true)) keepBefore(from && base);
       drawing = { effect, ...(intent ? { intent } : {}), ...(from ? { from } : {}) };
 
+      if (__PUBLIC_FEATURES__.aiFloors && resp.floors) {
+        const brief = $state.snapshot(resp.floors) as FloorBrief, rules = concreteRules();
+        chat.messages.push({
+          role: 'ai', text: resp.message || t('floors.intro'), request, turn: chat.history.length - 1,
+          floors: { brief, code: rules.code, objective: brief.objective, taken: null }, ...answer,
+        });
+        if (rules.note) chat.messages.push({ role: 'system', tone: 'info', text: te(rules.note) });
+        scrollChatToBottom();
+        return;
+      }
       if (__PUBLIC_FEATURES__.aiKnowledge && resp.brief) {
         const brief = $state.snapshot(resp.brief) as KnowledgeBrief;
         const basis = steelBasis();
@@ -964,6 +977,19 @@
     scrollChatToBottom();
   }
 
+  /** Drafts one of the floors proposed, as the app sized it; no AI call. */
+  function takeFloor(index: number, id: string) {
+    const msg = chat.messages[index], f = msg?.floors;
+    if (!msg || !f || f.taken || now.modelBusy || chat.buildLoading || chat.pendingDraft) return;
+    const option = floorOptions($state.snapshot(f.brief) as FloorBrief, f.code).options.find((o) => o.id === id);
+    if (!option) return;
+    f.taken = id;
+    noteDraft(msg, `The person took ${id}: slab ${option.slabM} m${option.beams ? `, beams ${option.beams.x.b} x ${option.beams.x.h} m along X and ${option.beams.y.b} x ${option.beams.y.h} m along Y` : ', no beams'}. The app drafted it at starting sizes, not verified`);
+    keepBefore();
+    const summary = planBuildingSummary(option.spec);
+    showBuildingDraft({ snapshot: null, building: option.spec, message: summary, changeSummary: summary, rawAiResponse: '' } as unknown as BuildModelResponse, msg.request ?? '', null);
+  }
+
   async function chooseKnowledge(index: number, c: KnowledgeChoice) {
     const msg = chat.messages[index];
     const k = msg?.knowledge;
@@ -1054,7 +1080,7 @@
       building: spec,
       assumptions: kept.list,
       ...(kept.edited.length ? { edited: kept.edited } : {}),
-      meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
+      ...(resp.meta ? { meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens } } : {}),
     }, resp.meta, balanceBefore);
     scrollChatToBottom();
   }
@@ -1323,6 +1349,9 @@
             {/if}
             {#if msg.fromReviewed}<p class="starts-from" data-testid="ai-from-reviewed">{t('ai.flow.fromReviewed')}</p>
             {:else if msg.fromAsked}<p class="starts-from" data-testid="ai-from-asked">{t('ai.flow.fromAsked')}</p>{/if}
+            {#if __PUBLIC_FEATURES__.aiFloors && msg.floors}
+              <FloorCard brief={msg.floors.brief} code={msg.floors.code} objective={msg.floors.objective} taken={msg.floors.taken} busy={now.modelBusy || chat.buildLoading || !!chat.pendingDraft} onRank={(o) => { msg.floors!.objective = o; }} onTake={(id) => takeFloor(i, id)} />
+            {/if}
             {#if msg.footprint && msg.draft && (!msg.fate || msg.fate === 'applied')}
               <AiFootprint footprint={msg.footprint} pending={i === chat.pendingIndex && !!chat.pendingDraft && !chat.buildLoading} onOnlyAsked={msg.intent === 'build' ? undefined : onlyAsked} />
             {/if}

@@ -14,6 +14,8 @@ import { placeBridge } from '../bridge-place';
 import { applySystemSpec } from '../knowledge/system-apply';
 import { knowledgeFor } from '../knowledge/alternatives';
 import { optionToUse } from '../knowledge/option-facts';
+import { floorOptions, rankFloors } from '../knowledge/floors/options';
+import { concreteRules } from '../knowledge/project-basis';
 import { benchModelFromStore } from './model';
 import { scoreModel, type BenchExpect, type BenchScore } from './score';
 
@@ -79,6 +81,11 @@ function place(o: ToolOutcome, left: Left): boolean {
     return true;
   }
   if (o.kind === 'bridge') { placeBridge(o.spec); return true; }
+  if (o.kind === 'floors') {
+    const best = rankFloors(floorOptions(o.brief, concreteRules().code).options, o.brief.objective)[0];
+    if (best) draftBuilding(best.spec);
+    return !!best;
+  }
   if (o.kind === 'system') { applySystemSpec(o.spec); return true; }
   if (o.kind === 'brief') {
     const { alternatives } = knowledgeFor(o.brief);

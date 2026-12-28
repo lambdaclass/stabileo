@@ -7,6 +7,8 @@ import type { GeneratedSpec } from './capabilities/parametric';
 import type { AskSpec } from './capabilities/ask';
 import type { KnowledgeBrief, KnowledgeChoice, Objective } from './knowledge/brief';
 import type { Unmodelled } from './knowledge/option-facts';
+import type { FloorBrief, FloorObjective } from './knowledge/floors/brief';
+import type { KnowledgeCode } from './knowledge/rules';
 import type { Knowledge } from './knowledge/alternatives';
 import type { LlmProgress } from './providers/types';
 import type { ModelSnapshot } from '../store/history.svelte';
@@ -70,6 +72,8 @@ export interface ChatMessage {
   hypotheses?: string[];
   /** A brief the app answers from its accumulated knowledge, and the option the person took. */
   knowledge?: { brief: KnowledgeBrief; knowledge: Knowledge; chosen: KnowledgeChoice | null };
+  /** A concrete building's floors, proposed on this device under a code; what they come to is worked out again from the brief. */
+  floors?: { brief: FloorBrief; code: KnowledgeCode; objective: FloorObjective; taken: string | null };
   /** The AI's own reading of the solved model, beside the app's review. */
   aiReview?: ReviewModelResponse | 'running' | null;
   aiReviewError?: string;

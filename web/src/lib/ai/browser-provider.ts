@@ -328,6 +328,9 @@ function toBuildResponse(outcome: ToolOutcome, raw: string, meta: ReviewMeta): B
   if (outcome.kind === 'brief') {
     return { snapshot: null, brief: outcome.brief, message: outcome.message, rawAiResponse: raw, meta };
   }
+  if (outcome.kind === 'floors') {
+    return { snapshot: null, floors: outcome.brief, message: outcome.message, rawAiResponse: raw, meta };
+  }
   if (outcome.kind === 'bridge') {
     return { snapshot: null, bridge: outcome.spec, message: outcome.message, changeSummary: outcome.changeSummary, rawAiResponse: raw, meta };
   }

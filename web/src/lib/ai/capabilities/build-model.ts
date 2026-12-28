@@ -39,6 +39,7 @@ import { parsePlanBuildingSpec, planBuildingSummary, type PlanBuildingSpec } fro
 import { CREATE_BRIDGE_TOOL, bridgeSummary, parseBridge } from './bridge-tool';
 import type { BridgeSpec } from '../../bridge/spec';
 import { KNOWLEDGE_BRIEF_TOOL, parseBrief, type KnowledgeBrief } from '../knowledge/brief';
+import { parseFloorBrief, type FloorBrief } from '../knowledge/floors/brief';
 import { CREATE_SYSTEM_TOOL } from '../knowledge/system-tool';
 import { parseSystemSpec, type SystemSpec } from '../knowledge/system-spec';
 import { systemSpecSummary } from '../knowledge/system-summary';
@@ -54,6 +55,7 @@ export type ToolOutcome =
   | { kind: 'bridge'; spec: BridgeSpec; message: string; changeSummary: string }
   | { kind: 'system'; spec: SystemSpec; message: string; changeSummary: string }
   | { kind: 'brief'; brief: KnowledgeBrief; message: string }
+  | { kind: 'floors'; brief: FloorBrief; message: string }
   | { kind: 'ask'; ask: AskSpec; message: string }
   | { kind: 'scope'; scope: ScopeSpec; message: string }
   | { kind: 'compare'; compare: CompareSpec; message: string }
@@ -220,7 +222,7 @@ export function buildPromptParts(locale: string, mode: string, ctx?: ModelContex
   return { system: systemText(safeLocale, capabilities + fixed, proRules), context: context ? `\n\n${context}` : '' };
 }
 
-const knowledgeRules = (pro: boolean, aids: ProjectAids) => `${pro ? 'For a steel shed, warehouse or roof truss, call knowledge_brief with what the request says instead of create_shed or create_roof_truss: the app builds, sizes and compares the options from the solutions computed ahead, and the person chooses how to go on. Call create_shed or create_roof_truss directly only when they ask to skip that, or for a shed on reinforced concrete columns (columns: {kind: "concrete"}), which knowledge_brief does not have. ' : ''}To combine systems (a shed with a mezzanine, a roof of several spans, a special sector) or to change a structure placed with create_system, use create_system, with the same id to change it: what the person drew by hand stays.${pro ? `\n\n${designKnowledge(aids)}` : ''}`;
+const knowledgeRules = (pro: boolean, aids: ProjectAids) => `${pro ? 'For a steel shed, warehouse or roof truss, call knowledge_brief with what the request says instead of create_shed or create_roof_truss: the app builds, sizes and compares the options from the solutions computed ahead, and the person chooses how to go on. Call create_shed or create_roof_truss directly only when they ask to skip that, or for a shed on reinforced concrete columns (columns: {kind: "concrete"}), which knowledge_brief does not have. ' : ''}${__PUBLIC_FEATURES__.aiFloors && pro ? 'For a new reinforced or precast concrete building given only by its spans and storeys, call knowledge_brief with kind "building" instead of create_building: the app proposes the floor systems and builds the one the person takes. With a plan, walls, stairs, sizes or a floor already chosen, create it as asked. ' : ''}To combine systems (a shed with a mezzanine, a roof of several spans, a special sector) or to change a structure placed with create_system, use create_system, with the same id to change it: what the person drew by hand stays.${pro ? `\n\n${designKnowledge(aids)}` : ''}`;
 
 const designKnowledge = (aids: ProjectAids) => `${DESIGN_KNOWLEDGE.replace('{seismic}', aids.inpresZones ? 'Where the place is in an INPRES-CIRSOC 103 zone of 2 to 4 (Mendoza, San Juan, for instance): pass it as seismic_zone' : aids.site.titles.seismic ? `Where ${aids.site.titles.seismic} asks at the place for ductile frames or walls: pass seismic_design: true` : 'Where the ground shakes')}`;
 
@@ -474,6 +476,7 @@ export function outcomeFromToolCall(name: string, input: unknown, currentSnapsho
     const summary = generatedSummary(parametric.spec, parametric.topology);
     return { kind: 'generated', spec: parametric.spec, message: interpretation || summary, changeSummary: summary };
   }
+  if (__PUBLIC_FEATURES__.aiFloors && name === KNOWLEDGE_BRIEF_TOOL && pro && params.kind === 'building') return { kind: 'floors', brief: parseFloorBrief(params), message: interpretation };
   if (__PUBLIC_FEATURES__.aiKnowledge && name === KNOWLEDGE_BRIEF_TOOL && pro) return { kind: 'brief', brief: parseBrief(params, aids), message: interpretation };
   if (__PUBLIC_FEATURES__.aiKnowledge && name === CREATE_SYSTEM_TOOL) {
     const spec = parseSystemSpec(params);

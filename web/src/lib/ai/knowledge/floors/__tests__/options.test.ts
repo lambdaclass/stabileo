@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest';
+import fc from 'fast-check';
+import { parseFloorBrief, FLOOR_OBJECTIVES, type FloorBrief } from '../brief';
+import { floorOptions, rankFloors, type FloorOption } from '../options';
+import { punchingRatio } from '../sizes';
+import { FLOOR_SYSTEMS, paramsOf } from '../catalogue';
+
+const CODE = 'cirsoc-201-2025' as const;
+const brief = (o: Record<string, unknown> = {}): FloorBrief => parseFloorBrief({ spans_x: [6, 6, 6], spans_y: [5, 5], storeys: 4, storey_height_m: 3, dead_load: 1.5, live_load: 2, ...o });
+const EC = 'en-1992-1-1' as const;
+const of = (b: FloorBrief, id: string, code: Parameters<typeof floorOptions>[1] = CODE) => floorOptions(b, code).options.filter((o) => o.system.id === id);
+const why = (b: FloorBrief, id: string, code: Parameters<typeof floorOptions>[1] = CODE) => floorOptions(b, code).refused.filter((r) => r.system.id === id).map((r) => r.reason.key);
+
+describe('the floors of a regular building', () => {
+  it('sizes a solid slab by hand: 6 × 5 m on beams', () => {
+    const [o] = of(brief(), 'floor.solid.beams');
+    expect(o!.slabM).toBeCloseTo(Math.ceil(100 * Math.max(0.12, (6 * (0.8 + 420 / 1400)) / (36 + 9 * 1.2))) / 100, 6);
+    expect(o!.beams!.x.h).toBeCloseTo(0.5, 6);
+    expect(o!.floorM).toBeCloseTo(0.5, 6);
+    expect(o!.spec.columns).toHaveLength(4 * 3);
+    expect(o!.spec.beams).toHaveLength(4 * (3 * 3 + 2 * 4));
+    expect(o!.spec.slabs).toHaveLength(4 * 6);
+  });
+
+  it('sizes joists by the ends of their worst span, and tries them both ways', () => {
+    const joists = of(brief({ spans_x: [8, 8], spans_y: [6, 6, 6] }), 'floor.joist.beams');
+    expect(joists.map((o) => [o.along, o.slabM])).toEqual([['x', 0.45], ['y', 0.35]]);
+    expect(joists.map((o) => new Set(o.spec.slabs.map((s) => s.direction)))).toEqual([new Set([0]), new Set([90])]);
+  });
+
+  it('takes the plank its span asks for, and loads its topping once', () => {
+    const [along] = of(brief({ spans_x: [9, 9], spans_y: [6, 6] }), 'floor.hollowcore.beams');
+    expect(along!.slabM).toBeGreaterThanOrEqual(9 / 35);
+    expect(along!.spec.deadLoad).toBeCloseTo(1.5 + 0.05 * 25, 6);
+    expect(along!.spec.slabs.every((s) => s.type === 'hollowCore' && s.thickness === along!.slabM)).toBe(true);
+  });
+
+  it('shear about a column agrees with a sum by hand', () => {
+    const r = punchingRatio({ position: 'interior', sideM: 0.4, tributaryM2: 36 }, 0.2, { dead: 6.5, live: 2 }, 25, CODE);
+    const d = 0.165, q = 1.2 * 6.5 + 1.6 * 2, v = 1.15 * q * (36 - 0.565 ** 2), c = 0.75 * 0.33 * 5 * 1000 * 4 * 0.565 * d;
+    expect(r).toBeCloseTo(v / c, 6);
+  });
+
+  it('under EN 1992 the shear is taken at twice the depth, and at the column where that is worse', () => {
+    const load = { dead: 6.5, live: 2 }, d = 0.165, q = 1.35 * 6.5 + 1.5 * 2, k = Math.min(2, 1 + Math.sqrt(200 / 165));
+    const vRdc = 0.12 * k * (0.5 * 25) ** (1 / 3);
+    const inside = 0.4 ** 2 + 4 * 0.4 * 0.33 + Math.PI * 0.33 ** 2, u1 = 4 * 0.4 + 2 * Math.PI * 0.33;
+    expect(punchingRatio({ position: 'interior', sideM: 0.4, tributaryM2: 36 }, 0.2, load, 25, EC)).toBeCloseTo((1.15 * q * (36 - inside)) / (1000 * vRdc * u1 * d), 6);
+    const atFace = (1.5 * q * (9 - 0.1 ** 2)) / (1000 * 0.4 * 0.6 * 0.9 * (25 / 1.5) * 0.2 * d);
+    expect(punchingRatio({ position: 'corner', sideM: 0.1, tributaryM2: 9 }, 0.2, load, 25, EC)).toBeCloseTo(atFace, 6);
+  });
+
+  it('under EN 1992 every floor has depths of its own, near the ones a worked example of the book gives', () => {
+    const b = brief({ spans_x: [5, 5, 5], spans_y: [5, 5], storeys: 3 });
+    expect(of(b, 'floor.solid.beams', EC)[0]!.slabM).toBeCloseTo(0.19, 6);
+    expect(of(b, 'floor.solid.beams', EC)[0]!.rules).not.toContain('rc.slab.thickness');
+    expect(of(brief({ spans_x: [8, 8, 8], spans_y: [8, 8, 8] }), 'floor.joist.beams', EC)[0]!.slabM).toBeCloseTo(Math.ceil((8 / 20.8 + 0.04) / 0.05) * 0.05, 6);
+    expect(of(b, 'floor.flat.plate', EC)[0]!.slabM).toBeGreaterThanOrEqual(5 / 25);
+    const flat = FLOOR_SYSTEMS.find((s) => s.id === 'floor.flat.plate')!;
+    expect(Math.abs(9 / paramsOf(flat, EC).divisor! / 0.35 - 1)).toBeLessThan(0.05);
+    expect(paramsOf(flat, CODE).divisor).toBeUndefined();
+  });
+
+  it('thickens a slab with no beams until its columns hold in shear, and turns it down when none does', () => {
+    const light = of(brief({ spans_x: [6, 6], spans_y: [6, 6], storeys: 2 }), 'floor.flat.plate')[0]!;
+    const heavy = of(brief({ spans_x: [6, 6], spans_y: [6, 6], storeys: 2, live_load: 5 }), 'floor.flat.plate')[0]!;
+    expect(light.punching).toBeLessThanOrEqual(1);
+    expect(heavy.slabM).toBeGreaterThan(light.slabM);
+    expect(why(brief({ spans_x: [7.5, 7.5], spans_y: [7.5, 7.5], storeys: 1, live_load: 15 }), 'floor.flat.plate')).toEqual(['floors.out.punching']);
+  });
+
+  it('says why a system is left out: span, earthquake, proportions, code, depth, storeys', () => {
+    expect(why(brief({ spans_x: [8, 8] }), 'floor.solid.beams')).toEqual(['floors.out.span']);
+    expect(why(brief({ seismic_zone: 4 }), 'floor.flat.plate')).toEqual(['floors.out.seismic']);
+    expect(why(brief({ seismic_design: true }), 'floor.flat.posttensioned')).toEqual(['floors.out.seismic']);
+    expect(why(brief({ spans_x: [6, 6], spans_y: [2.8] }), 'floor.solid.beams')).toEqual(['floors.out.aspect']);
+    expect(why(brief({ spans_x: [4, 6.5], spans_y: [5] }), 'floor.flat.plate')).toEqual(['floors.out.uneven']);
+    const aciOnly = FLOOR_SYSTEMS.map((s) => ({ ...s, codes: [CODE] }));
+    expect(floorOptions(brief(), EC, aciOnly).refused.map((r) => r.reason.key)).toContain('floors.out.code');
+    expect(floorOptions(brief(), EC, aciOnly).options).toEqual([]);
+    expect(why(brief({ max_depth_m: 0.35 }), 'floor.solid.beams')).toEqual(['floors.out.depth']);
+    expect(floorOptions(brief({ storeys: 14 }), CODE)).toMatchObject({ options: [], conceptual: [] });
+  });
+
+  it('only tells of a conceptual system: no structure comes with it', () => {
+    const a = floorOptions(brief({ spans_x: [12, 12], spans_y: [9] }), CODE);
+    expect(a.conceptual.map((c) => c.system.id)).toEqual(['floor.doubletee', 'frame.precast.pinned', 'floor.flat.posttensioned']);
+    expect(a.conceptual[0]!.depthM).toEqual([0.34, 0.48]);
+    expect(a.options.every((o) => o.system.modality === 'generates')).toBe(true);
+    expect(JSON.stringify(a.conceptual)).not.toContain('columns');
+  });
+
+  it('tells apart the planks along each span when the spans differ, and only then', () => {
+    const planks = (o: Record<string, unknown>) => rankFloors(floorOptions(brief(o), CODE).options, 'concrete').filter((x) => x.system.id === 'floor.hollowcore.beams').map((x) => x.runM).sort((a, b) => a! - b!);
+    expect(planks({ spans_x: [10, 10], spans_y: [6, 6], storeys: 1 })).toEqual([6, 10]);
+    expect(planks({ spans_x: [6, 6, 6], spans_y: [6, 6], storeys: 1 })).toEqual([6]);
+  });
+
+  it('ranks by what is asked, one way round of each system over the same span', () => {
+    const { options } = floorOptions(brief({ spans_x: [6, 6], spans_y: [6, 6, 6], storeys: 3 }), CODE);
+    const key = { concrete: (o: FloorOption) => o.concreteM, depth: (o: FloorOption) => o.floorM, weight: (o: FloorOption) => o.ownKnM2 };
+    for (const objective of FLOOR_OBJECTIVES) {
+      const ranked = rankFloors(options, objective);
+      expect(new Set(ranked.map((o) => o.system.id)).size).toBe(ranked.length);
+      expect(key[objective](ranked[0]!)).toBe(Math.min(...options.map(key[objective])));
+    }
+    expect(rankFloors(options, 'depth')[0]!.system.id).toBe('floor.flat.plate');
+    expect(rankFloors(options, 'concrete')[0]!.system.id).not.toBe('floor.flat.plate');
+  });
+
+  it('reads the brief: what is missing is said, what is wrong is refused', () => {
+    expect(parseFloorBrief({ spans_x: [6], spans_y: [5], storeys: 2 })).toMatchObject({ storeyM: 3, deadKnM2: 1.5, liveKnM2: 2, objective: 'concrete', assumed: ['storeyM', 'deadKnM2', 'liveKnM2'] });
+    expect(brief().assumed).toEqual([]);
+    for (const o of [{ spans_x: [] }, { spans_x: [6, '5'] }, { spans_y: [NaN] }, { storeys: 2.5 }, { storeys: 0 }, { live_load: -1 }, { seismic_zone: 5 }]) expect(() => brief(o), JSON.stringify(o)).toThrow();
+  });
+
+  it('holds for any regular building: closed geometry, sizes that carry on, weights that follow the volumes', { timeout: 60_000 }, () => {
+    const span = fc.integer({ min: 40, max: 100 }).map((v) => v / 10), list = fc.array(span, { minLength: 1, maxLength: 4 });
+    fc.assert(fc.property(list, list, fc.integer({ min: 1, max: 8 }), fc.integer({ min: 0, max: 10 }), fc.boolean(), (spans_x, spans_y, storeys, live, seismic_design) => {
+      const b = brief({ spans_x, spans_y, storeys, live_load: live / 2, seismic_design }), code = live % 2 ? EC : CODE, a = floorOptions(b, code);
+      const area = spans_x.reduce((s, v) => s + v, 0) * spans_y.reduce((s, v) => s + v, 0);
+      for (const o of a.options) {
+        for (const level of o.spec.levels.slice(1)) {
+          const slabs = o.spec.slabs.filter((s) => s.level === level.name).reduce((n, s) => n + Math.abs(s.outline!.reduce((t, p, i) => { const q = s.outline![(i + 1) % s.outline!.length]!; return t + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2, 0);
+          expect(slabs).toBeCloseTo(area, 1);
+        }
+        expect(Math.min(...Object.values(o.columnsM).filter((v) => v > 0))).toBeGreaterThanOrEqual(seismic_design ? 0.3 : 0.25);
+        expect(o.ownKnM2).toBeCloseTo(o.concreteM * 25, 1);
+        expect(o.floorM).toBeGreaterThanOrEqual(o.slabM);
+        expect(o.punching ?? 0).toBeLessThanOrEqual(1);
+      }
+      expect(a.options.length + a.refused.length).toBeGreaterThanOrEqual(5);
+      const more = floorOptions({ ...b, liveKnM2: b.liveKnM2 + 3 }, code);
+      for (const o of more.options) { const lighter = a.options.find((x) => x.id === o.id); expect(lighter && lighter.concreteM <= o.concreteM + 1e-9, `${o.id} with more load takes no less concrete`).toBe(true); }
+    }), { seed: 20261228, numRuns: 150 });
+  });
+});

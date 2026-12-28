@@ -8,6 +8,7 @@ export type BuildFeatures = Readonly<{
   proRcSheets: boolean;
   aiKnowledge: boolean;
   shedCrane: boolean;
+  aiFloors: boolean;
   planReading: boolean;
 }>;
 

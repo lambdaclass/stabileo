@@ -79,6 +79,8 @@ export interface BuildModelResponse {
   bridge?: import('../bridge/spec').BridgeSpec;
   system?: import('./knowledge/system-spec').SystemSpec;
   brief?: import('./knowledge/brief').KnowledgeBrief;
+  /** A regular concrete building: the app proposes and sizes its floors itself. */
+  floors?: import('./knowledge/floors/brief').FloorBrief;
   /** What the AI read and asks before building, in place of a model. */
   ask?: import('./capabilities/ask').AskSpec;
   /** The two ways to take a change of the model, for the person to choose, in place of a model. */

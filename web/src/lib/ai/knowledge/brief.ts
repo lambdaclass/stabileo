@@ -66,14 +66,24 @@ export function parseBrief(input: unknown, aids: ProjectAids = projectAids()): K
   };
 }
 
+const FLOOR_FIELDS = {
+  spans_x: { type: 'array', items: { type: 'number' }, description: 'A building: its spans along X, m' },
+  spans_y: { type: 'array', items: { type: 'number' }, description: 'A building: its spans along Y, m' },
+  storeys: { type: 'integer', description: 'A building: floors above the base' },
+  storey_height_m: { type: 'number' },
+  seismic_zone: { type: 'integer', description: 'A building: INPRES-CIRSOC 103 zone, 0 to 4' },
+  seismic_design: { type: 'boolean', description: 'A building: the place asks for ductile concrete' },
+};
+
 export function briefToolDefinition(interpretation: Record<string, unknown>, aids: ProjectAids = projectAids()) {
   return {
     name: KNOWLEDGE_BRIEF_TOOL,
-    description: 'The brief of a steel shed, warehouse or roof truss, instead of the structure: the app builds, sizes, checks and ranks the options from solutions computed ahead, and the person chooses',
+    description: 'The brief of a steel shed, warehouse or roof truss, instead of the structure: the app builds, sizes, checks and ranks the options from solutions computed ahead, and the person chooses' + (__PUBLIC_FEATURES__.aiFloors ? '. Or, with kind "building", of a concrete building given by its spans: the app proposes and sizes its floors' : ''),
     input_schema: {
       type: 'object',
       properties: {
-        kind: { type: 'string', enum: ['shed', 'truss'] },
+        kind: { type: 'string', enum: ['shed', 'truss', ...(__PUBLIC_FEATURES__.aiFloors ? ['building'] : [])] },
+        ...(__PUBLIC_FEATURES__.aiFloors ? FLOOR_FIELDS : {}),
         span_m: { type: 'number', description: 'Span, m' },
         length_m: { type: 'number', description: 'A shed\'s length, m' },
         clear_height_m: { type: 'number', description: 'A shed\'s clear height, m. Default 6' },
@@ -85,11 +95,11 @@ export function briefToolDefinition(interpretation: Record<string, unknown>, aid
         bottom_chord_bracing: { type: 'string', enum: ['each', 'every2', 'supports'], description: 'Where the bottom chord is braced out of plane: at every node (default), every second node, or only at the supports' },
         roof_slope_deg: { type: 'number', description: 'Slope of a pitched roof, degrees (10 % is 5.7); leave it out for flat parallel chords' },
         max_depth_m: { type: 'number', description: 'The deepest truss that can be transported whole, m (often 3)' },
-        objective: { type: 'string', enum: [...OBJECTIVES], description: 'What to rank the options by: least steel, fewest distinct profiles, fewest joints, least deflection. Default weight' },
+        objective: { type: 'string', enum: [...OBJECTIVES, ...(__PUBLIC_FEATURES__.aiFloors ? ['concrete', 'depth'] : [])], description: 'What to rank the options by: least steel, fewest distinct profiles, fewest joints, least deflection. Default weight' + (__PUBLIC_FEATURES__.aiFloors ? '; a building\'s: concrete (default), depth or weight' : '') },
         site: siteSchema(aids.site.codes, aids.site.titles),
         interpretation,
       },
-      required: ['kind', 'span_m', 'interpretation'],
+      required: ['kind', ...(__PUBLIC_FEATURES__.aiFloors ? [] : ['span_m']), 'interpretation'],
     },
   };
 }
