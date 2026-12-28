@@ -1,4 +1,5 @@
 import { isSolidCircle } from '../section/solid-circle';
+import { storedAsItsBox } from '../section/boxed-assembly';
 import { EngineMessageError } from '../codes/message';
 import { systemPermitted } from '../codes/families/international-load-codes';
 import type { Sdc } from '../codes/asce7/seismic-systems';
@@ -99,6 +100,7 @@ export const FEATURE_IDS = [
   'concreteMembers', 'concreteBarSchedule', 'seismicFrameAssessment', 'seismicSheetDesign', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure',
   'listedStandaloneSpatialCase', 'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'savedWallDesign', 'ignoredAdoptedReinforcement', 'inactivePlacementRules', 'savedBeamDetailing', 'savedBarSchedule', 'shellEdgeLoads', 'eccentricities', 'unifiedCoarseShellRemesh', 'unifiedPlateSurfaceMesh',
   'ordinaryDetailLap', 'largeBvbsMark', 'physicalDesignThickness', 'unreviewedLoadRoleStamp', 'individualNearLevelFlange', 'concreteSlabDiagonal', 'deferredSlabPanels', 'physicalPlateDefinitions', 'physicalPlateSubthresholdOffsets', 'independentlyGeneratedLoads', 'loadProducerHistory', 'physicalPlateCellFields', 'physicalPlatePointMasses', 'plateMeshRigidLinks', 'curvedPlateOpenings', 'plateOpeningLoops', 'wholeSlabLoadDefinitions', 'planarQuarterTurnMemberLoads', 'planarGlobalAxisMemberLoads', 'prestressMemberLoads', 'nearEndSpatialPointLoads', 'tinyDistributedLoads',
+  'composedSectionAsRectangle',
   'shortOffAxisStrap', 'secondaryFootingReactions', 'wallEdgeRestraints', 'savedFootingPropertyLines', 'physicalPlateSprings', 'orphanedBatchAssignment', 'restrictedMemberForceTable', 'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
   'slabSystems',
   'slabLikeShells',
@@ -221,6 +223,8 @@ export interface FeatureContext {
   resultScopes?: Set<string>;
   storedLoads?: FeatureSnapshot['loads'];
   storedElements?: FeatureSnapshot['elements'];
+  /** The sections as the file has them: opening one gives a pair stored as its box its own properties back. */
+  storedSections?: FeatureSnapshot['sections'];
   drawPlane2D?: DrawPlane;
   /** The workspace the project opens in (the file's `analysisMode`). */
   analysisMode?: string;
@@ -405,6 +409,11 @@ export const UNVERIFIED_SEISMIC_FEATURE = 'unverifiedGeneratedSeismicLoads';
 
 export function requiresCurrentLoadReview(feature: string): feature is 'unverifiedGeneratedSeismicLoads' | 'unpublishedZoneLiveLoads' | 'possibleOccupancySubstitution' | 'manualOccupancyReduction' | 'unreviewedLoadRoleStamp' {
   return feature === UNVERIFIED_SEISMIC_FEATURE || feature === 'unpublishedZoneLiveLoads' || feature === 'possibleOccupancySubstitution' || feature === 'manualOccupancyReduction' || feature === 'unreviewedLoadRoleStamp';
+}
+
+/** What solving again does not change: its notice comes back for as long as the project is stored that way. */
+export function outlivesSolving(feature: string): boolean {
+  return feature === 'composedSectionAsRectangle';
 }
 
 function isStandardGravityRule(rule: unknown): boolean {
@@ -907,6 +916,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     && !Object.hasOwn(plastic.mpOverrides ?? {}, e.sectionId) && !Object.hasOwn(plastic.materials, e.materialId))) {
     f.add('missingDerivedPlasticMaterial');
   }
+  if (values(ctx.storedSections ?? s.sections).some(storedAsItsBox)) f.add('composedSectionAsRectangle');
   const sectionMaterials = new Map<number, string>();
   for (const e of elements) {
     if (e.sectionId !== undefined) {

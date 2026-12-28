@@ -560,7 +560,8 @@ const body: PostBody = {
         ["SA-2026-133", "T ve L kesitler dahil, eksenel kuvvet altındaki kirişlerin donatısını yeniden kontrol edin. Sünekliğin yetersiz olduğu durumlar gözden kaçmış olabilir.", "Yüksek", "0.6.4’ten sonraki ilk sürüm"],
         ["SA-2026-135", "Stabileo AI, sağdan sola çizilmiş 2B çubuklara eklediği yayılı yükleri ters çeviriyordu. Yeniden hesaplamak bunu düzeltmez: bu yüklerin işaretini kontrol edip düzeltin, ardından analizleri ve tasarım kontrollerini tekrarlayın.", "Kritik", "0.6.4’ten sonraki ilk sürüm"],
         ["SA-2026-136", "XZ veya YZ düzleminde çizilmiş Basic 2B projelerinde düğüm yüklerinin bir kısmı hesaba girmiyor veya başka bir yönde etkiyordu. Yeniden hesaplayın, reaksiyonları yüklerle karşılaştırın, ardından birleşimleri ve tasarım kontrollerini tekrarlayın.", "Kritik", "0.6.4’ten sonraki ilk sürüm"],
-        ["SA-2026-137", "XZ veya YZ düzlemindeki Basic 2B projelerinde ve 2B’ye aktarılan 3B modellerde serbest düğümler tutulabiliyor, çubuklar kuvvetsiz kalabiliyordu. Yeniden hesaplayın; model 3B’den geldiyse onu yeniden 2B’ye aktarın. Ardından birleşimleri ve tasarım kontrollerini tekrarlayın.", "Kritik", "0.6.4’ten sonraki ilk sürüm"]
+        ["SA-2026-137", "XZ veya YZ düzlemindeki Basic 2B projelerinde ve 2B’ye aktarılan 3B modellerde serbest düğümler tutulabiliyor, çubuklar kuvvetsiz kalabiliyordu. Yeniden hesaplayın; model 3B’den geldiyse onu yeniden 2B’ye aktarın. Ardından birleşimleri ve tasarım kontrollerini tekrarlayın.", "Kritik", "0.6.4’ten sonraki ilk sürüm"],
+        ["SA-2026-139", "PRO’da çelik doğrulamasında başka bir çiftin yerine benimsenen köşebent çifti, dolu bir dikdörtgenin alanı ve ataletleriyle hesaplanıyordu: yer değiştirmeler ve gerilmeler gerçekten küçük, hiperstatik yapılarda kuvvetler yanlış dağılmış oluyordu. Projeyi açın, yeniden hesaplayın ve komşu çubukları kontrol edin.", "Kritik", "0.6.4’ten sonraki ilk sürüm"]
       ]
     },
     {
