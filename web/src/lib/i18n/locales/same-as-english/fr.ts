@@ -25,6 +25,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'steelSheet.ntcAcero.linear',
   'steelSheet.ntcAcero.momentShear',
   'steelSheet.ntcAcero.slenderness',
+  'loads.ntc.wind.country.altitude',
   'loads.ntc.basis.title',
   'loads.ntc.wind.title',
   'loads.ntc.seismic.zone',

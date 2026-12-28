@@ -10,6 +10,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'exData.sec.role.conductor',
   'exData.sec.role.diagrid',
   'loads.is.basis.title',
+  'loads.ntc.wind.country.case',
   'loads.ntc.hail.derivation.hs',
   'regulations.name.ntcCriterios',
   'regulations.name.ntcViento',

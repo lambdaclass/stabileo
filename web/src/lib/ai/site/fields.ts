@@ -132,7 +132,9 @@ export const SITE_FIELDS: Readonly<Record<string, readonly SiteField[]>> = {
     soil('site', ['A', 'B', 'C', 'D', 'E'], 'D', 'NBR 15421 Tabela 2'),
   ],
   'ntc23-wind': [
-    wind('vr', [15, 70], 'Regional gust speed VR of NTC-Viento 2023 for the place and a 50-year return period (Mexico City about 30 to 36)'),
+    { role: 'wind', key: 'place', param: 'wind_region', label: msg('ai.site.f.region'), options: ['cdmx', 'country'], optionKey: 'loads.ntc.wind.place.', fallback: 'cdmx', required: true, description: 'cdmx: Mexico City, by NTC-Viento 2023; country: anywhere else in Mexico, by the CFE method as INIFED prints it' },
+    wind('vr', [15, 90], 'Regional 3 s gust speed VR for the place. Mexico City: NTC-Viento 2023, 50-year return period, about 30 to 36. Elsewhere: the CFE map, 200-year return period (it prints km/h: divide by 3.6)'),
+    altitude('wind', 'altitudeM'),
     { ...terrain('roughness', ['R1', 'R2', 'R3', 'R4'], 'R2', 'Roughness, NTC-Viento Tabla 3.1.3.1: R1 open flat, R2 farmland with few obstructions, R3 suburbs, R4 centres of large cities') },
   ],
   'ntc23-seismic': [

@@ -124,6 +124,15 @@ describe('the previews show the values the plan uses', () => {
     expect(render(NtcWindInput, { props: { value: {}, onchange } }).body).not.toContain('ntc-wind-bands');
     expect(render(NtcWindInput, { props: { value: { vr: 36, roughness: 'R2' }, onchange } }).body).toContain('0.674');
   });
+  it('Mexico outside its capital: VR in km/h, the air of the site and an FT of its own', () => {
+    setLocale('en');
+    const html = render(NtcWindInput, { props: { value: { place: 'country', vr: 150 / 3.6, roughness: 'R3', altitudeM: 2000, minTempC: 8, ft: 1.2 }, onchange } }).body;
+    expect(html).toContain('value="150"');
+    expect(html).toContain('mx-wind-ft');
+    expect(html).not.toContain('ntc-wind-alcaldia');
+    expect(html).toContain((0.612714 * 1.44).toFixed(3));
+    expect(render(NtcWindInput, { props: { value: { place: 'country' }, onchange } }).body).toContain('from the CFE map');
+  });
   it('NTC-Viento: a colonia gives VR at the period of the group chosen in the combinations pane', () => {
     setLocale('en');
     const value = { colonia: { alcaldia: 'Álvaro Obregón', name: 'Corpus Christy' } };
