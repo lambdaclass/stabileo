@@ -109,7 +109,8 @@ def assemble(b, g):
     return xyz, np.asarray(bars), np.asarray(fixed), loads, float(mass.sum())
 
 
-def solve(model, *, detail=False):
+def solve(model, *, detail=False, grip=1.0):
+    """An optional grip per bar softens its stiffness, never its strength."""
     xyz, bars, fixed, loads, kg = model
     a, z, s = bars.T
     delta = xyz[z] - xyz[a]
@@ -119,7 +120,7 @@ def solve(model, *, detail=False):
     B = (incidence[:, :, None] * (delta / length[:, None])[:, None, :]).reshape(
         len(s), -1
     )[:, free]
-    stiffness = 200 * AREA[s] / length
+    stiffness = 200 * AREA[s] * grip / length
     K = B.T @ (stiffness[:, None] * B)
     f = loads.reshape(len(loads), -1)[:, free].T
     u = np.linalg.solve(K, f)
@@ -166,10 +167,10 @@ def solve(model, *, detail=False):
     return result
 
 
-def rust_audit(model, exe):
+def rust_audit(model, exe, grip=None):
     """Independent Rust stiffness, equilibrium, force and eigenvalue replay."""
     xyz, bars, fixed, loads, _ = model
-    result, u, axial = solve(model, detail=True)
+    result, u, axial = solve(model, detail=True, grip=1.0 if grip is None else grip)
     elements = {}
     for k, (i, j, s) in enumerate(bars.tolist(), 1):
         e = {
@@ -197,6 +198,15 @@ def rust_audit(model, exe):
         }
         for i, (a, r) in enumerate(zip(AREA, R2, strict=True))
     }
+    if grip is not None:
+        # Rust has no connection stiffness, so each bar gets its own soft section.
+        for k, (e, scale) in enumerate(zip(elements.values(), grip, strict=True), 1):
+            soft = sections[e["sectionId"]]
+            elements[k] = {**e, "sectionId": 100 + k}
+            sections[100 + k] = {
+                key: 100 + k if key == "id" else value * float(scale)
+                for key, value in soft.items()
+            }
     supports = {
         i + 1: {
             "nodeId": i + 1,
