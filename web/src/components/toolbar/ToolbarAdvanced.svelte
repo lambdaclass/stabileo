@@ -90,9 +90,9 @@
   import PDeltaSummary from '../advanced/PDeltaSummary.svelte';
   import BucklingDetails from '../advanced/BucklingDetails.svelte';
   import { pdeltaBasic2D, bucklingBasic2D, withFirstModeB2, currentSecondOrder, rerunSecondOrder, runPlaneSecondOrder } from '../../lib/actions/second-order';
-  import { initSolver, isWasmReady } from '../../lib/engine/wasm-solver';
+  import { lastAskedOnceEngineIsUp } from '../../lib/engine/engine-for-solve';
   import { bucklingFailureToast } from '../../lib/engine/buckling-failure';
-  import { solvePDelta3D as wasmPDelta3D } from '../../lib/engine/wasm-solver';
+  import { isWasmReady, solvePDelta3D as wasmPDelta3D } from '../../lib/engine/wasm-solver';
   import { amplification } from '../../lib/engine/pdelta-amplification';
   import { getPredefinedTrains, solveMovingLoadsAsync } from '../../lib/engine/moving-loads';
   import type { SectionMp } from '../../lib/engine/plastic-moments';
@@ -357,21 +357,9 @@
     return false;
   }
 
-  async function ensureWasmReady(context: string): Promise<boolean> {
-    if (isWasmReady()) return true;
-    try {
-      console.warn(`[${context}] WASM solver not ready, initializing now...`);
-      await initSolver();
-      return true;
-    } catch (e: any) {
-      console.error(`[${context}] WASM initialization failed:`, e);
-      uiStore.toast(e?.message || t('toast.solverInitFailed'), 'error');
-      return false;
-    }
-  }
-
-  function handlePDelta() {
+  async function handlePDelta() {
     if (blockedBySlidingJoints()) return;
+    if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
     try {
       const t0 = performance.now();
       const result = pdeltaBasic2D(uiStore.includeSelfWeight, uiStore.drawPlane2D);
@@ -387,8 +375,9 @@
   /** PRO keeps the elements per member in the project; Basic, with its second-order options. */
   const eigenPieces = () => (uiStore.analysisMode === 'pro' ? eigenDivisionsOf(modelStore.analysis) : secondOrderSettings.value.n);
 
-  function handleModal() {
+  async function handleModal() {
     if (blockedBySlidingJoints()) return;
+    if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
     try {
       const input = modelStore.buildSolverInput(uiStore.includeSelfWeight);
       if (!input) { uiStore.toast(t('advanced.emptyModel'), 'error'); return; }
@@ -407,8 +396,9 @@
   }
 
 
-  function handleBuckling() {
+  async function handleBuckling() {
     if (blockedBySlidingJoints()) return;
+    if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
     try {
       const input = modelStore.buildSolverInput(uiStore.includeSelfWeight);
       if (!input) { uiStore.toast(t('advanced.emptyModel'), 'error'); return; }
@@ -435,8 +425,9 @@
   /** The panel speaks for itself: a tracker reference is for the team, not a place to send the reader. */
   const withoutIssueRef = (text: string) => text.replace(/\s*\(#\d+\)\s*$/, '');
 
-  function handlePlastic() {
+  async function handlePlastic() {
     if (blockedBySlidingJoints()) return;
+    if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
     plasticWithheld = null;
     if (resultsStore.plasticResult) resultsStore.clearPlastic();
     try {
@@ -464,6 +455,7 @@
     // The train alone: the sweep drops the model's loads and settlements (`trainBase`).
     const train = getPredefinedTrains()[trainIndex];
     if (!train) return;
+    if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
 
     const abortController = resultsStore.startMovingLoadAnalysis();
 
@@ -501,7 +493,7 @@
 
   async function handlePDelta3D() {
     if (blockedBySlidingJoints()) return;
-    if (!await ensureWasmReady('handlePDelta3D')) return;
+    if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
     // A case's imposed displacement on a direction no support holds is refused by node, as Solve does.
     const refused = imposedRefusal(modelStore.model);
     if (refused) { uiStore.toast(refused, 'error'); return; }
@@ -524,7 +516,7 @@
 
   async function handleModal3D() {
     if (blockedBySlidingJoints()) return;
-    if (!await ensureWasmReady('handleModal3D')) return;
+    if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
     try {
       const meshed = modelStore.buildMeshedSolverInput3D(eigenPieces(), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: false });
       if (!meshed) { uiStore.toast(t('advanced.emptyModel'), 'error'); return; }
@@ -543,7 +535,7 @@
 
   async function handleBuckling3D() {
     if (blockedBySlidingJoints()) return;
-    if (!await ensureWasmReady('handleBuckling3D')) return;
+    if (!isWasmReady() && !await lastAskedOnceEngineIsUp()) return;
     try {
       const meshed = modelStore.buildMeshedSolverInput3D(eigenPieces(), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { basic: uiStore.analysisMode !== 'pro', expandMemberOffsets: false });
       if (!meshed) { uiStore.toast(t('advanced.emptyModel'), 'error'); return; }
