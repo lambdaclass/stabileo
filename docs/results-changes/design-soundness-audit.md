@@ -14,6 +14,15 @@ design code on the same sampled members.
   one, and the chord's bending enters its stress function.
 - **Cracking by bar spacing** (ACI 318-19, EN 1992). When the thinnest bar of the list still stood too
   far apart, the proposal failed its own check. It now adds a bar.
+- **Wall proposals.** The five copies of the loop that sizes a wall's bars stopped after 12 or 24 steps
+  and could hand over bars that failed their own checks (EN 1992, IS 456). One loop now goes on until
+  the bars verify or no larger bar fits, and a larger bar opens its spacing so the steel grows a
+  little at a time.
+- **EN 1993 shear on slender webs.** Past h/t = 72ε/η the web needs EN 1993-1-5, which is not read. The
+  member was already held as incomplete, but its shear row, read at midspan where V = 0, showed as
+  verified. The row now says it is not evaluated.
+- **IRAM MC channels** had no torsion constant, and a 3D solve with one stopped. They take the J the
+  AISC Shapes Database gives the same sections.
 
 Values that do not change, but are now given: NBR 8800 beams with non-compact or slender flanges
 (FLM), which were held; the summary of seismic loads, which named the X base shear when Y governed.

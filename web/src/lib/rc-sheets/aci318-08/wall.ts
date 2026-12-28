@@ -1,9 +1,8 @@
 import { barArea, roundDown } from '../bars';
 import type { Fmt } from '../format';
-import { grownWallMesh } from '../wall-curtain-layout';
-import { wallBoundaryFits } from '../wall-member';
+import { boundaryBars, settleWall } from '../wall-proposal';
 import { WALL_MESH_CHECK } from '../wall-mesh-notice';
-import { WALL_BASE_FORMULA, boundaryBars, nextWallBar, wallLabel, wallShearGoverning, type WallContext, type WallDemand, type WallRow } from '../wall-row';
+import { WALL_BASE_FORMULA, wallLabel, wallShearGoverning, type WallContext, type WallDemand, type WallRow } from '../wall-row';
 import { check, isGenerous, ratioOf, type CheckLine, type ComboTable, type StepGroup, type WallAdopted } from '../types';
 import { aci08Mat, ldOf, materialLimit, tensionLapOf, type Aci08Mat, type Aci08Set } from './basis';
 import { materialSteps } from './steps';
@@ -12,33 +11,16 @@ import { alphaC, evaluateWall, wallShear, type WallEval } from './wall-design';
 const T_MIN = 0.1, AXIAL_MAX = 0.35;
 
 const ok1 = (v: number) => v <= 1 + 1e-6;
-const steelOk = (e: WallEval) => e.rhoL >= e.limits.rhoL - 1e-9 && e.rhoT >= e.limits.rhoT - 1e-9;
 
 function proposeWall(d: WallDemand, c: WallContext, t: Aci08Mat): { a: WallAdopted; e: WallEval; iterations: number } {
   const probe = evaluateWall(d, c, t, { vertical: { diameter: c.barDia, spacing: 0.2 }, horizontal: { diameter: c.barDia, spacing: 0.2 }, curtains: 1 });
   const { curtains, sMaxV, sMaxH } = probe.limits, thickestBoundary = t.set.walls === 'ds60' ? d.thickness * 1000 / 9 : Infinity;
   const meshFor = (rho: number, most: number) => ({ diameter: c.barDia, spacing: Math.max(0.075, roundDown(Math.min(most, curtains * barArea(c.barDia) * 1e-4 / Math.max(rho * d.thickness, 1e-9)))) });
-  let a: WallAdopted = { vertical: meshFor(probe.limits.rhoL, sMaxV), horizontal: meshFor(Math.max(probe.limits.rhoT, probe.rhoTShear), sMaxH), curtains };
-  let e = evaluateWall(d, c, t, a), iterations = 0;
-  const boundaries = boundaryBars(c.diameters).filter((x) => x <= thickestBoundary + 1e-9).flatMap((diameter) => [2, 4, 6, 8, 10, 12].map((count) => ({ count, diameter })))
-    .sort((p, q) => p.count * barArea(p.diameter) - q.count * barArea(q.diameter));
-  const closer = (mesh: 'vertical' | 'horizontal') => {
-    const spacing = a[mesh].spacing;
-    a = spacing > 0.1 + 1e-9 ? { ...a, [mesh]: { ...a[mesh], spacing: roundDown(spacing - 0.025) } } : grownWallMesh(d.thickness, c.cover, a, mesh, nextWallBar(c.diameters, a[mesh].diameter));
-  };
-  while (iterations < 24 && !(e.pm.every(ok1) && e.out.every(ok1) && e.slender.every(ok1) && e.shear.every(ok1) && steelOk(e))) {
-    iterations++;
-    if (!e.pm.every(ok1)) {
-      const now = a.boundary ? a.boundary.count * barArea(a.boundary.diameter) : 0;
-      const next = boundaries.find((b) => b.count * barArea(b.diameter) > now + 1e-9 && wallBoundaryFits(d.length, d.thickness, c.cover, { ...a, boundary: b }));
-      if (next) a = { ...a, boundary: next };
-      else closer('vertical');
-    }
-    if (!e.outV.every(ok1) || !e.slender.every(ok1) || e.rhoL < e.limits.rhoL - 1e-9) closer('vertical');
-    if (!e.shear.every(ok1) || !e.outH.every(ok1) || e.rhoT < e.limits.rhoT - 1e-9) closer('horizontal');
-    e = evaluateWall(d, c, t, a);
-  }
-  return { a, e, iterations };
+  const start: WallAdopted = { vertical: meshFor(probe.limits.rhoL, sMaxV), horizontal: meshFor(Math.max(probe.limits.rhoT, probe.rhoTShear), sMaxH), curtains };
+  return settleWall(d, c, start, (a) => evaluateWall(d, c, t, a), (x) => ({
+    inPlane: !x.pm.every(ok1), vertical: !x.outV.every(ok1) || !x.slender.every(ok1) || x.rhoL < x.limits.rhoL - 1e-9,
+    horizontal: !x.shear.every(ok1) || !x.outH.every(ok1) || x.rhoT < Math.max(x.limits.rhoT, x.rhoTShear) - 1e-9,
+  }), { boundary: boundaryBars(c.diameters).filter((x) => x <= thickestBoundary + 1e-9), mesh: c.diameters });
 }
 
 export const wallRowForSet = (set: Aci08Set) => (d: WallDemand, c: WallContext, adopted: WallAdopted | undefined, fmt: Fmt): WallRow => {

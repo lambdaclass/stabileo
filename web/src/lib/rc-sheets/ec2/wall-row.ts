@@ -1,19 +1,18 @@
 import { ec2Shear } from '../../engine/design/eurocode/ec2-beam';
 import { ec2CreepCoefficient } from '../../engine/design/eurocode/ec2-params';
-import { grownWallMesh, wallCurtainLayout, wallStripDepth } from '../wall-curtain-layout';
-import { wallBoundaryArea, wallBoundaryFits, wallEndStrips, wallVerticalBars } from '../wall-member';
+import { wallCurtainLayout, wallStripDepth } from '../wall-curtain-layout';
+import { settleWall } from '../wall-proposal';
+import { wallBoundaryArea, wallEndStrips, wallVerticalBars } from '../wall-member';
 import { wallTieListCheck } from '../wall-detail';
 import { barArea, roundDown } from '../bars';
 import type { Fmt } from '../format';
-import { boundaryBars, nextWallBar, wallLabel, wallShearGoverning, WALL_BASE_FORMULA, type WallContext, type WallDemand, type WallRow } from '../wall-row';
+import { wallLabel, wallShearGoverning, WALL_BASE_FORMULA, type WallContext, type WallDemand, type WallRow } from '../wall-row';
 import { check, ratioOf, type CheckLine, type ComboTable, type StepGroup, type WallAdopted, isGenerous } from '../types';
 import { lapLength, matOf, momentCapacity, shearCapacity, type Ec2Set, type Layer, type Mat } from './basis';
 import { ruleTexts, wallHorizontalMin } from './rules';
 import { WALL_MESH_CHECK } from '../wall-mesh-notice';
 
 const KPA = 1000;
-const MAX_ITERATIONS = 12;
-
 const rhoOf = (m: { diameter: number; spacing: number }, curtains: number, t: number) => (m.spacing > 0 ? (curtains * barArea(m.diameter) * 1e-4) / (m.spacing * t) : 0);
 
 function inPlane(d: WallDemand, c: WallContext, a: WallAdopted, m: Mat, N: number, M: number): number {
@@ -103,23 +102,11 @@ export function makeWallRow(set: Ec2Set) {
     const curtains = 2 as const;
     const meshFor = (dia: number, rho: number, sMax: number) => ({ diameter: dia, spacing: roundDown(Math.max(0.075, Math.min(sMax, (curtains * barArea(dia) * 1e-4) / Math.max(rho * d.thickness, 1e-9)))) });
     const first = evaluate(set, d, c, { vertical: { diameter: c.barDia, spacing: 0.2 }, horizontal: { diameter: c.barDia, spacing: 0.2 }, curtains }, m);
-    let a: WallAdopted = { vertical: meshFor(c.barDia, first.rhoVMin, first.sMaxV), horizontal: meshFor(c.barDia, Math.max(first.rhoHMin, first.rhoHShear), first.sMaxH), curtains };
-    let e = evaluate(set, d, c, a, m), iterations = 0;
-    const boundaries = boundaryBars(c.diameters).flatMap((diameter) => [2, 4, 6, 8, 10, 12].map((count) => ({ count, diameter })))
-      .sort((p, q) => p.count * barArea(p.diameter) - q.count * barArea(q.diameter));
-    const holds = (x: Eval) => x.pm.every(ok1) && x.out.every((o) => ok1(o.u)) && x.outH.every(ok1) && x.shear.every(ok1) && x.rhoV >= x.rhoVMin - 1e-9 && x.rhoH >= x.rhoHMin - 1e-9;
-    while (!holds(e) && iterations < MAX_ITERATIONS) {
-      iterations++;
-      if (!e.pm.every(ok1)) {
-        const cur = a.boundary ? a.boundary.count * barArea(a.boundary.diameter) : 0;
-        const next = boundaries.find((b) => b.count * barArea(b.diameter) > cur + 1e-9 && wallBoundaryFits(d.length, d.thickness, c.cover, { ...a, boundary: b }));
-        a = next ? { ...a, boundary: next } : { ...a, vertical: { ...a.vertical, spacing: roundDown(Math.max(0.075, a.vertical.spacing - 0.025)) } };
-      }
-      if (!e.out.every((o) => ok1(o.u)) || e.rhoV < e.rhoVMin - 1e-9) a = a.vertical.spacing > 0.1 + 1e-9 ? { ...a, vertical: { ...a.vertical, spacing: roundDown(a.vertical.spacing - 0.025) } } : grownWallMesh(d.thickness, c.cover, a, 'vertical', nextWallBar(c.diameters, a.vertical.diameter));
-      if (!e.shear.every(ok1) || !e.outH.every(ok1) || e.rhoH < e.rhoHMin - 1e-9) a = a.horizontal.spacing > 0.1 + 1e-9 ? { ...a, horizontal: { ...a.horizontal, spacing: roundDown(a.horizontal.spacing - 0.025) } } : grownWallMesh(d.thickness, c.cover, a, 'horizontal', nextWallBar(c.diameters, a.horizontal.diameter));
-      e = evaluate(set, d, c, a, m);
-    }
-    const proposed = a;
+    const start: WallAdopted = { vertical: meshFor(c.barDia, first.rhoVMin, first.sMaxV), horizontal: meshFor(c.barDia, Math.max(first.rhoHMin, first.rhoHShear), first.sMaxH), curtains };
+    const { a: proposed, e, iterations } = settleWall(d, c, start, (a) => evaluate(set, d, c, a, m), (x) => ({
+      inPlane: !x.pm.every(ok1), vertical: !x.out.every((o) => ok1(o.u)) || x.rhoV < x.rhoVMin - 1e-9,
+      horizontal: !x.shear.every(ok1) || !x.outH.every(ok1) || x.rhoH < Math.max(x.rhoHMin, x.rhoHShear) - 1e-9,
+    }));
     const ad = adopted ?? proposed;
     const ev = adopted ? evaluate(set, d, c, ad, m) : e;
     const worst = (xs: number[]) => xs.reduce((w, x, i) => (x > xs[w]! ? i : w), 0);
