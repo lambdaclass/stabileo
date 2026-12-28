@@ -8,7 +8,7 @@ import { writeProfile } from '../steel-optimise.svelte';
 
 beforeAll(async () => { await initSolver(); });
 
-it.fails('#3144 a 3 m strut of two angles, changed for the pair the steel sheets propose, shortens N·L/(E·A)', () => {
+it('#3144 a 3 m strut of two angles, changed for the pair the steel sheets propose, shortens N·L/(E·A)', () => {
   historyStore.clear();
   modelStore.clear();
   uiStore.analysisMode = 'pro';

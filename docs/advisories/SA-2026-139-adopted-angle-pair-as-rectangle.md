@@ -63,5 +63,6 @@ its area by hand.
 Found in an internal review on 2026-12-28. Areas and inertias: AISC Manual and DIN 1026-1, placed
 about the common axis. Results change:
 [results-change record](../results-changes/2026-12-double-section-edit-keeps-properties.md).
-Regression: `web/src/lib/store/__tests__/section-edit-own-properties.test.ts`,
+Regression: `web/src/lib/store/__tests__/adopted-angle-pair.test.ts` (#3144),
+`web/src/lib/store/__tests__/section-edit-own-properties.test.ts`,
 `web/e2e/double-section-edit.spec.ts`.
