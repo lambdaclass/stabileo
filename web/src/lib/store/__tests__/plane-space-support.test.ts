@@ -186,6 +186,37 @@ describe('a roof truss drawn in space coordinates', () => {
   });
 });
 
+describe('two feet that come to one node when a 3D model is projected onto X–Z', () => {
+  it.each([
+    ['rollerXY', 'rollerYZ'],
+    ['rollerYZ', 'rollerXY'],
+  ] as const)('a %s and a %s hold it both ways, whichever was placed first', (first, second) => {
+    start('3d');
+    const front = modelStore.addNode(0, 0, 0), back = modelStore.addNode(0, 3, 0);
+    const far = modelStore.addNode(6, 0, 0), top = modelStore.addNode(3, 3, 2);
+    modelStore.addElement(front, far);
+    modelStore.addElement(back, top);
+    modelStore.addSupport(front, first);
+    modelStore.addSupport(back, second);
+    modelStore.addSupport(far, 'pinned3d');
+    expect(projectOnto('xz').ok).toBe(true);
+    expect([...modelStore.supports.values()].map((s) => s.type)).toEqual(['pinned', 'pinned']);
+  });
+
+  it('two that hold the same direction stay one roller', () => {
+    start('3d');
+    const front = modelStore.addNode(0, 0, 0), back = modelStore.addNode(0, 3, 0);
+    const far = modelStore.addNode(6, 0, 0), top = modelStore.addNode(3, 3, 2);
+    modelStore.addElement(front, far);
+    modelStore.addElement(back, top);
+    modelStore.addSupport(front, 'rollerXY');
+    modelStore.addSupport(back, 'rollerXY');
+    modelStore.addSupport(far, 'pinned3d');
+    expect(projectOnto('xz').ok).toBe(true);
+    expect([...modelStore.supports.values()].map((s) => s.type)).toEqual(['rollerX', 'pinned']);
+  });
+});
+
 describe('who is told that a 3D support is read by what it holds', () => {
   const ID = 'space-support-read-by-restraints-in-plane';
   const project = (drawPlane2D: string | undefined, support: Record<string, unknown>) => ({
