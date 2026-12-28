@@ -20,7 +20,7 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(data.getByTestId('seismic-overstrength')).toHaveValue('1.25');
     await system.selectOption('walls');
     await expect.poll(() => page.evaluate(() => window.__stabileo.serializeProject())).toContain('"e060System":"walls"');
-    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+    await page.getByTestId('tb-undo').click();
     await expect(system).toHaveValue('frames');
     await page.getByTestId('rc-panel-code').getByTestId('rc-code-select').selectOption('nsr10-c-2010');
     await expect(system).toHaveCount(0);
