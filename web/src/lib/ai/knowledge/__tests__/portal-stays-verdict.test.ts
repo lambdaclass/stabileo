@@ -1,15 +1,17 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import '../../../store/index';
-import { ensureLocale, setLocale } from '../../../i18n';
+import { ensureLocale, setLocale, t } from '../../../i18n';
 import { uiStore } from '../../../store';
 import { modelStore } from '../../../store/model.svelte';
 import { patchOwnDesignData } from '../../../store/design-data';
-import { steelSheets } from '../../../store/steel-sheets.svelte';
+import { cutSettings, steelSheets } from '../../../store/steel-sheets.svelte';
 import { verificationStore } from '../../../store/verification.svelte';
 import { initSolver } from '../../../engine/wasm-solver';
 import { pendingKind } from '../../../steel-sheets/missing';
 import { pieceRuns, readFlange } from '../../../steel-sheets/bracing';
 import { steelSheetDocuments } from '../../../steel-sheets/documents';
+import { cutPiecesOf, piecesCsv, steelSheetsWorkbook } from '../../../steel-sheets/export';
+import { cutList } from '../../../steel-sheets/cut-list';
 import { buildSheet } from '../../../steel-sheets/sheet';
 import { runGlobalSolve } from '../../../engine/live-calc';
 import { steelCoverage, steelSheetItems } from '../../../review/senior-review';
@@ -100,6 +102,29 @@ describe('a portal sized counting on stays nobody has designed', () => {
     await steelSheets.verify();
     const documents = steelSheetDocuments('en')!;
     for (const id of ids) expect(documents.get(id)!.notes.join(' ')).toContain('stays');
+  }, 60_000);
+
+  it('is not verified under IS 800 either, where the twin without stays is what is recommended', async () => {
+    const { results } = await bothPortals('is800-2007'), [plain, counting] = results as [OptionResult, OptionResult];
+    expect(counting.kg).toBeLessThan(0.9 * plain.kg);
+    expect([passes(plain), passes(counting), plain.pending, counting.pending > 0]).toEqual([true, false, 0, true]);
+    expect(rankResults([plain, counting], 'weight').map((r) => [r.index, r.sound])).toEqual([[0, true], [1, false]]);
+  }, 120_000);
+
+  it('takes the assumption with it in the files the sheet is exported to, and only on the pieces that count on it', async () => {
+    inCode('en1993-1-1');
+    await takeOption(stayed);
+    const { pieces } = buildSheet('en1993-1-1'), said = t('steelSheet.reason.assumedStays'), settings = cutSettings();
+    const counting = pieces.filter((p) => p.members.some((m) => rafters().includes(m.elementId)));
+    const book = steelSheetsWorkbook(pieces, new Map(), cutList(cutPiecesOf(pieces, t), settings), { ...settings, round: 0 }, t, (v) => v);
+    const verdicts = book[1]!.rows.slice(1).map((r) => String(r.at(-1)));
+    expect(counting.length).toBeGreaterThan(0);
+    expect(verdicts.filter((v) => v === `incomplete. ${said}`)).toHaveLength(counting.length);
+    expect(verdicts.filter((v) => v !== `incomplete. ${said}`)).toEqual(expect.arrayContaining(['ok']));
+    expect(piecesCsv(pieces, 'column', new Map(), t, (v) => v)).not.toContain(said);
+
+    await takeOption(free);
+    expect(piecesCsv(buildSheet('en1993-1-1').pieces, 'beam', new Map(), t, (v) => v)).not.toContain(said);
   }, 60_000);
 
   it('is held in the design table of CIRSOC 301 too, whatever the analysis, and a member that fails still fails', async () => {
