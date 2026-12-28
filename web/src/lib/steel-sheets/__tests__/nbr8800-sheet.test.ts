@@ -4,7 +4,7 @@ import { verificationStore } from '../../store/verification.svelte';
 import { initSolver } from '../../engine/wasm-solver';
 import { profileByName, profileToSectionFull } from '../../data/steel-profiles';
 import { buildSheet } from '../sheet';
-import { GAMMA_A1, nbr8800Rows, webShearRd, weakAxisRd } from '../../engine/design/nbr8800';
+import { GAMMA_A1, flangeBucklingMn, nbr8800Rows, webShearRd, weakAxisRd } from '../../engine/design/nbr8800';
 import type { CheckRow } from '../../design-contract';
 import { STEEL_SHEET_CODES } from '../codes';
 
@@ -41,6 +41,26 @@ describe('NBR 8800:2008 read through AISC 360-22', () => {
     expect(STEEL_SHEET_CODES['nbr8800-2008']).toMatchObject({ country: 'BR', regulation: 'nbr-8800', edition: '2008' });
   });
 
+  it('flange local buckling of Tabela G.1, note 6: rolled and welded, both axes', () => {
+    const I = { ...(P as object), b: 0.2, h: 0.19, tw: 0.0065, tf: 0.01, Zx: 429.5e-6, Sx: 388.6e-6, Zy: 203.8e-6, Sy: 133.6e-6, Fy: 345 } as Record<string, unknown>;
+    const fl = (o: object) => flangeBucklingMn({ ...I, ...o } as never, 429.5e-6, 388.6e-6);
+    const lp = 0.38 * Math.sqrt(200000 / 345), lr = 0.83 * Math.sqrt(200000 / 241.5), mpl = 429.5e-3 * 345, mr = 0.7 * 388.6e-3 * 345;
+    expect(fl({})).toBeCloseTo(mpl - (mpl - mr) * (10 - lp) / (lr - lp), 9);
+    expect(fl({ tf: 0.02 })).toBeCloseTo(mpl, 9);
+    expect(fl({ tf: 0.004 })).toBeCloseTo(0.69 * 200000 * 388.6e-3 / 625, 9);
+    const kc = 4 / Math.sqrt(170 / 6.5);
+    expect(fl({ builtUp: true, tf: 0.004, hw: 0.17 })).toBeCloseTo(0.9 * 200000 * Math.min(0.76, kc) * 388.6e-3 / 625, 9);
+    const [strong] = nbr8800Rows([{ code: 'aisc-360', edition: '2022', clause: 'F3', title: '', titleKey: 'steelSheet.check.flexureStrong', inputs: [], demand: 50, capacity: 132, ratio: 50 / 132, status: 'ok' }], { inputs: [I as never] });
+    expect(strong!.capacity).toBeCloseTo(fl({}) / GAMMA_A1, 9);
+    expect(strong!.ratio).toBeCloseTo(50 * GAMMA_A1 / fl({}), 9);
+    expect(weakAxisRd(I as never)).toBeCloseTo(flangeBucklingMn(I as never, 203.8e-6, 133.6e-6) / GAMMA_A1, 9);
+  });
+
+  it('the welded VS 550x64 of UFPR\'s Capítulo 5, example 5.1: MRd = 359.37 kN·m by FLM', () => {
+    const vs = { Fy: 250, E: 200000, h: 0.55, hw: 0.531, b: 0.25, tw: 0.0063, tf: 0.0095, builtUp: true };
+    expect(Math.abs(flangeBucklingMn(vs as never, 1730e-6, 1550e-6) / 1.1 - 359.37)).toBeLessThan(0.3);
+  });
+
   it('holds what it writes otherwise, and the interaction with it', () => {
     const r = (titleKey: string, clause: string, ratio = 0.5, title = ''): CheckRow => ({ code: 'aisc-360', edition: '2022', clause, title, titleKey: `steelSheet.check.${titleKey}`, inputs: [], demand: 1, capacity: 2, ratio, status: 'ok' });
     const rows = nbr8800Rows([r('tension', 'D2'), r('compression', 'E7'), r('flexureStrong', 'F2'), r('interaction', 'H1-1a')], { inputs: [P] });
@@ -56,7 +76,7 @@ describe('NBR 8800:2008 read through AISC 360-22', () => {
     expect(kept).toMatchObject({ code: 'nbr-8800', ratio: null, status: 'unsupported', derivationMessages: [{ key: 'engine.reason' }] });
     expect(recommended).toMatchObject({ clause: '5.2.8', ratio: 1.1, status: 'nearLimit' });
     expect(noCapacity!.status).toBe('unsupported');
-    const noncompact = nbr8800Rows([r('flexureStrong', 'F3'), r('compression', 'E3')], { inputs: [P] });
+    const noncompact = nbr8800Rows([r('flexureStrong', 'F5'), r('compression', 'E3')], { inputs: [P] });
     expect(noncompact[0]!.status).toBe('unsupported');
     expect(noncompact[1]!.ratio).toBeCloseTo(0.5 * 0.99, 9);
   });

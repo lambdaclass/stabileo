@@ -463,7 +463,8 @@ export function otherCodeMember(code: SteelSheetCode, row: OtherCodeRow, disable
     ? [...r.rows.map((x) => ({ ...x, ...at })), ...parts.filter((p) => !r.rows!.some((x) => x.clause === p.clause) && ADDED.has(p.clause)).map(fromPart)]
     : parts.map(fromPart);
   const off = new Set(r.unevaluated.flatMap((k) => disables?.[k] ?? []));
-  const rows = off.size ? read.map((x) => (off.has(x.titleKey?.replace('steelSheet.check.', '') as CheckKind) ? { ...x, ratio: null, status: 'unsupported' as const } : x)) : read;
+  const isOff = (x: CheckRow) => off.has(x.titleKey?.replace('steelSheet.check.', '') as CheckKind) || r.unevaluated.some((u) => u.startsWith(`${x.title} `));
+  const rows = read.map((x): CheckRow => (isOff(x) ? { ...x, ratio: null, status: 'unsupported' } : x));
   return memberOf(row.elementId, rows, r.unevaluated.map((u) => `steelSheet.unevaluated::${u}`));
 }
 
