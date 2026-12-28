@@ -17,6 +17,13 @@ describe('the order of the app notices', () => {
     expect(nextNotice({ usage: true, whatsNew: true, disclaimer: true })).toBe('disclaimer');
   });
 
+  it('invites to the community only once nothing about the results or the person is waiting', () => {
+    expect(nextNotice({ community: true, disclaimer: true })).toBe('disclaimer');
+    expect(nextNotice({ community: true, usage: true })).toBe('usage');
+    expect(nextNotice({ community: true }, true)).toBeNull();
+    expect(nextNotice({ community: true })).toBe('community');
+  });
+
   it('holds what can wait while there is no room for it', () => {
     expect(nextNotice({ usage: true, whatsNew: true, videos: true }, true)).toBeNull();
     expect(nextNotice({ usage: true, restore: true }, true)).toBe('restore');
