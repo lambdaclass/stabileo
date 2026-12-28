@@ -700,6 +700,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'rcSheets.cut.doubleArea',
   'rcSheets.cut.extra',
   'rcSheets.cut.unplanned',
+  'rcSheets.pane.stripMax',
   'admin.col.institution',
   'admin.metrics.institution',
   'admin.institutions.name',
