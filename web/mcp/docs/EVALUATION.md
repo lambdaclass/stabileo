@@ -4,7 +4,7 @@ Two kinds, kept apart.
 
 ## Deterministic (runs in CI, no assistant)
 
-`web/src/lib/mcp/__tests__/`, 35 files, among them:
+`web/src/lib/mcp/__tests__/`, 34 files, among them:
 
 | File | What |
 |---|---|
@@ -22,7 +22,6 @@ Two kinds, kept apart.
 | `bench-oracle.test.ts` | The bench's four hard tasks (continuous beam, two-storey frame, Pratt truss, gable frame) by fixed tool calls, against the answers of `mcp/bench/reference.mjs`, a solver written apart from Stabileo: an API rehearsal, no assistant |
 | `roundtrip.test.ts` | A model saved as .ded and bundle and opened in a new session: geometry, hypotheses, results and provenance identical; the bundle replays with the same digests and engine build |
 | `sweep.test.ts` | `parametric_sweep` rows equal each variant run alone, in any order; a variant that cannot be built changes no other row and no model of the session |
-| `eval-spend.test.ts` | The runners below with a stand-in for the assistant: no session without a limit, none past it, and no pass without an answer |
 | `persist.test.ts` | State saved for a restart: full disk, no permission, lost or damaged files, the session restored field by field |
 | `cases-selfweight.test.ts`, `fidelity.test.ts` | Self-weight in one named case; what is left out of a PRO project, only with acceptance, and said in every answer |
 | `pro-analysis.test.ts` | Rigid diaphragms, connectors, stated self-weight and response-spectrum cases against the app's PRO solve and hand calculations |
@@ -44,7 +43,7 @@ MODEL=<model> node mcp/eval/run.mjs b01 b04 b10                  # ids, or none 
 BASELINE=1 node mcp/bench/run.mjs
 ```
 
-Both refuse to start without `STABILEO_EVAL_ACCEPT_COSTS=1` and `STABILEO_EVAL_MAX_USD`. Each session is started with `--max-budget-usd`: 1 US$ (`STABILEO_EVAL_SESSION_USD`) or what is left of the total, whichever is less; one that does not report its cost counts as its whole limit. With nothing left the run ends, and what was not run is counted apart, neither passed nor failed. A session cut before it answers fails. The assistant can pass its limit by the request in progress when it is reached. Each session runs in an empty folder outside the repository, without the assistant's own tools and without the settings of whoever runs it: the expected answers are files of this repository, and a `CLAUDE.md` in reach would change what is measured. All the models are synthetic: the prompts and the two projects in `mcp/eval/fixtures/`. Each run gets its own folder (with `fixtures/galpon.ded` copied in) and writes the transcript, the tool calls, pass or fail with reasons, time and cost to `mcp/dist/eval/<date>/results.json`. For Codex, replace what `ask` in `mcp/eval/spend.mjs` starts with `codex exec` and its MCP configuration; the grading reads only tool names and the final text.
+`mcp/eval/spend.test.mjs` runs both with a stand-in for the assistant, at no cost. Both refuse to start without `STABILEO_EVAL_ACCEPT_COSTS=1` and `STABILEO_EVAL_MAX_USD`. Each session is started with `--max-budget-usd`: 1 US$ (`STABILEO_EVAL_SESSION_USD`) or what is left of the total, whichever is less; one that does not report its cost counts as its whole limit. With nothing left the run ends, and what was not run is counted apart, neither passed nor failed. A session cut before it answers fails. The assistant can pass its limit by the request in progress when it is reached. Each session runs in an empty folder outside the repository, without the assistant's own tools and without the settings of whoever runs it: the expected answers are files of this repository, and a `CLAUDE.md` in reach would change what is measured. All the models are synthetic: the prompts and the two projects in `mcp/eval/fixtures/`. Each run gets its own folder (with `fixtures/galpon.ded` copied in) and writes the transcript, the tool calls, pass or fail with reasons, time and cost to `mcp/dist/eval/<date>/results.json`. For Codex, replace what `ask` in `mcp/eval/spend.mjs` starts with `codex exec` and its MCP configuration; the grading reads only tool names and the final text.
 
 ## Ten scenarios for the private beta (not run)
 
