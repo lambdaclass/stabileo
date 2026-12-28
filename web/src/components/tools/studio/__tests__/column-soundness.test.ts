@@ -62,12 +62,12 @@ describe('strength', () => {
     }
   });
 
-  /** AISC 360 §E3; CIRSOC 301 is the same with 0.85 for 0.90. */
-  it.each([['aisc360', 0.9], ['cirsoc301', 0.85]] as const)('%s by hand', async (code, phi) => {
-    const { fy, e } = STEEL[code].square, all = await loadSections(code, 'square');
-    for (const tube of [all[3], all[20]]) for (const length of [1, 3, 6]) {
+  /** AISC 360 §E3. CIRSOC keeps it with 0.85 for a round tube, and 0.80 for a welded square one (CIRSOC 302). */
+  it.each([['aisc360', 'square', 0.9], ['aisc360', 'round', 0.9], ['cirsoc301', 'square', 0.8], ['cirsoc301', 'round', 0.85]] as const)('%s by hand, %s', async (code, form, phi) => {
+    const { fy, e } = STEEL[code][form], all = await loadSections(code, form);
+    for (const tube of [all[3], all[Math.min(20, all.length - 1)]]) for (const length of [1, 3, 6]) {
       const slender = length / tube.r, fe = Math.PI ** 2 * e / slender ** 2, fcr = fy / fe <= 2.25 ? 0.658 ** (fy / fe) * fy : 0.877 * fe;
-      near(strengths(engine, column({ code }), [{ section: tube, length }])[0], phi * fcr * tube.a * 1000, 2e-3);
+      near(strengths(engine, column({ code, form }), [{ section: tube, length }])[0], phi * fcr * tube.a * 1000, 2e-3);
     }
   });
 
