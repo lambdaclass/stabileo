@@ -18657,6 +18657,7 @@ const tr: Translations = {
   "rcSheets.plans.download": "İndir",
   "rcSheets.plans.cancel": "İptal",
   "rcSheets.plans.none": "Bu seçimle çizilecek bir şey yok.",
+  "rcSheets.plans.eachOf": "{n} özdeş; miktarlar bir adet için",
   "rcSheets.incomplete": "{name} eksik: doğrulanmayan {with} ile ortak donatısı var; ortak donatılar dışarıda bırakılır.",
   "rcSheets.plans.refused": "Doğrulanmadı, çizilmez: {names}.",
   "rcSheets.bbs.unverified": "Doğrulanmadı, büküm listesine alınmaz: {names}.",

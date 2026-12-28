@@ -19026,6 +19026,7 @@ const pl: Translations = {
   'rcSheets.plans.download': "Pobierz",
   'rcSheets.plans.cancel': "Anuluj",
   'rcSheets.plans.none': "Nic do narysowania przy tym wyborze.",
+  'rcSheets.plans.eachOf': "{n} jednakowych; ilości dla jednego",
   'rcSheets.incomplete': "{name} niekompletny: dzieli pręty z {with}, który nie spełnia warunków; wspólne pręty pominięto.",
   'rcSheets.plans.refused': "Niezweryfikowane, nienarysowane: {names}.",
   'rcSheets.bbs.unverified': "Niezweryfikowane, pominięte w zestawieniu: {names}.",

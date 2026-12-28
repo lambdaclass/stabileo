@@ -18469,6 +18469,7 @@ const nl: Translations = {
   "rcSheets.plans.download": "Downloaden",
   "rcSheets.plans.cancel": "Annuleren",
   "rcSheets.plans.none": "Niets te tekenen met deze keuze.",
+  "rcSheets.plans.eachOf": "{n} gelijk; hoeveelheden per stuk",
   "rcSheets.incomplete": "{name} onvolledig: deelt staven met {with}, dat niet voldoet; de gedeelde staven zijn weggelaten.",
   "rcSheets.plans.refused": "Niet geverifieerd, niet getekend: {names}.",
   "rcSheets.bbs.unverified": "Niet geverifieerd, weggelaten uit de staat: {names}.",

@@ -19026,6 +19026,7 @@ const vi: Translations = {
   'rcSheets.plans.download': "Tải xuống",
   'rcSheets.plans.cancel': "Hủy",
   'rcSheets.plans.none': "Không có gì để vẽ với lựa chọn này.",
+  'rcSheets.plans.eachOf': "{n} giống nhau; khối lượng cho một",
   'rcSheets.incomplete': "{name} chưa đầy đủ: dùng chung thanh thép với {with}, cấu kiện này không đạt; các thanh dùng chung bị loại ra.",
   'rcSheets.plans.refused': "Chưa kiểm tra đạt, không được vẽ: {names}.",
   'rcSheets.bbs.unverified': "Chưa kiểm tra đạt, bị loại khỏi bảng thống kê: {names}.",

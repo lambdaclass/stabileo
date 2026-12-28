@@ -1,6 +1,6 @@
 /**
  * What the reinforcement drawings are drawn with: the layers (`ST-ARM-<layer>-Ø<d>` for the bars,
- * `ST-COTA`, `ST-TEXTO`, `ST-HORM`, `ST-EJES`), primitives in model millimetres, and a drawing
+ * `ST-COTA`, `ST-TEXTO`, `ST-HORM`, `ST-EJES`, `ST-REPARTO` for the width a bar is spread over), primitives in model millimetres, and a drawing
  * framed by what it holds. Texts and symbols that print at a fixed paper size are sized through
  * the drawing's scale.
  */
@@ -11,7 +11,7 @@ import type { Fmt } from '../format';
 
 export type { Tr };
 
-export const COTA = 'ST-COTA', TEXTO = 'ST-TEXTO', HORM = 'ST-HORM', EJES = 'ST-EJES', RAYADO = 'ST-RAYADO';
+export const COTA = 'ST-COTA', TEXTO = 'ST-TEXTO', HORM = 'ST-HORM', EJES = 'ST-EJES', RAYADO = 'ST-RAYADO', REPARTO = 'ST-REPARTO';
 
 /** Top and bottom bars, bent-up bars, stirrups and ties, column bars, the four slab layers, a wall's verticals, horizontals and edge bars. */
 export type ArmLayer = 'SUP' | 'INF' | 'LEV' | 'EST' | 'LONG' | 'INFX' | 'INFY' | 'SUPX' | 'SUPY' | 'VERT' | 'HOR' | 'BORDE';

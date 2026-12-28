@@ -18809,6 +18809,7 @@ const es: Record<string, string> = {
   "rcSheets.plans.download": "Descargar",
   "rcSheets.plans.cancel": "Cancelar",
   "rcSheets.plans.none": "No hay nada que dibujar con esta elección.",
+  "rcSheets.plans.eachOf": "{n} iguales; cantidades de una",
   "rcSheets.incomplete": "{name} incompleta: comparte barras con {with}, que no verifica; las barras compartidas quedan fuera.",
   "rcSheets.plans.refused": "Sin verificar, no se dibujan: {names}.",
   "rcSheets.bbs.unverified": "Sin verificar, fuera de la planilla de doblado: {names}.",

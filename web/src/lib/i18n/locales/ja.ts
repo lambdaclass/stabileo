@@ -19026,6 +19026,7 @@ const ja: Translations = {
   'rcSheets.plans.download': "ダウンロード",
   'rcSheets.plans.cancel': "キャンセル",
   'rcSheets.plans.none': "この選択では描画するものがありません。",
+  'rcSheets.plans.eachOf': "同一{n}個、数量は1個分",
   'rcSheets.incomplete': "{name} は不完全です：検定を満たさない {with} と鉄筋を共有しているため、共有鉄筋は除外しています。",
   'rcSheets.plans.refused': "未検証のため描画しません：{names}。",
   'rcSheets.bbs.unverified': "未検証のため配筋表から除外：{names}。",

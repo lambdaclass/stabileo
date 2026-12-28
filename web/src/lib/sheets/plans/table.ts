@@ -30,6 +30,7 @@ export function drawTable(spec: TableSpec): { primitives: Primitive[]; width: nu
   const xs: number[] = [0];
   for (const c of spec.columns) xs.push(xs[xs.length - 1]! + c.width);
   for (const x of xs.slice(1, -1)) out.push({ kind: 'line', layer: L, a: { x, y: 0 }, b: { x, y: height } });
+  const texts = (s: string, j: number, yMid: number, bold = false): Primitive[] => s.split('\n').map((line, k, all) => text(line, j, yMid + ((all.length - 1) / 2 - k) * th * 1.4, bold));
   const text = (s: string, j: number, yMid: number, bold = false): Primitive => {
     const c = spec.columns[j]!, align = c.align ?? 'left';
     const x = align === 'left' ? xs[j]! + 1.5 : align === 'right' ? xs[j + 1]! - 1.5 : (xs[j]! + xs[j + 1]!) / 2;
@@ -37,13 +38,13 @@ export function drawTable(spec: TableSpec): { primitives: Primitive[]; width: nu
   };
   let y = height - rh;
   out.push({ kind: 'line', layer: L, a: { x: 0, y }, b: { x: width, y } });
-  spec.columns.forEach((c, j) => out.push(text(c.label, j, y + rh / 2, true)));
+  spec.columns.forEach((c, j) => out.push(...texts(c.label, j, y + rh / 2, true)));
   spec.rows.forEach((r, i) => {
     const h = heights[i]!;
     y -= h;
     if (i < spec.rows.length - 1) out.push({ kind: 'line', layer: L, a: { x: 0, y }, b: { x: width, y } });
     r.forEach((cell, j) => {
-      if (typeof cell === 'string') { if (cell) out.push(text(cell, j, y + h / 2)); return; }
+      if (typeof cell === 'string') { if (cell) out.push(...texts(cell, j, y + h / 2)); return; }
       const lines = cell.text ? cell.text.split('\n') : [];
       const room = h - lines.length * (th * 1.4) - 3, w = xs[j + 1]! - xs[j]! - 4;
       const b = bounds(cell.figure), fw = b.x1 - b.x0 || 1, fhh = b.y1 - b.y0 || 1;

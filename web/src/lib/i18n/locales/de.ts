@@ -18656,6 +18656,7 @@ const de: Translations = {
   "rcSheets.plans.download": "Herunterladen",
   "rcSheets.plans.cancel": "Abbrechen",
   "rcSheets.plans.none": "Mit dieser Auswahl gibt es nichts zu zeichnen.",
+  "rcSheets.plans.eachOf": "{n} gleiche; Mengen je Stück",
   "rcSheets.incomplete": "{name} unvollständig: teilt Stäbe mit {with}, das nicht nachgewiesen ist; die gemeinsamen Stäbe fehlen.",
   "rcSheets.plans.refused": "Nicht nachgewiesen, nicht gezeichnet: {names}.",
   "rcSheets.bbs.unverified": "Nicht nachgewiesen, nicht in der Biegeliste: {names}.",

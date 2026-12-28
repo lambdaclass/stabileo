@@ -19026,6 +19026,7 @@ const ko: Translations = {
   'rcSheets.plans.download': "다운로드",
   'rcSheets.plans.cancel': "취소",
   'rcSheets.plans.none': "이 선택으로는 그릴 것이 없습니다.",
+  'rcSheets.plans.eachOf': "동일 {n}개, 수량은 1개 기준",
   'rcSheets.incomplete': "{name} 불완전: 검토를 만족하지 않는 {with}와(과) 철근을 공유하므로 공유 철근은 제외합니다.",
   'rcSheets.plans.refused': "미검증으로 그리지 않음: {names}.",
   'rcSheets.bbs.unverified': "미검증으로 상세표에서 제외: {names}.",

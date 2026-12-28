@@ -124,11 +124,11 @@ describe('elements drawn alike', () => {
     const twin = { ...low!, key: 'column:2:0', name: 'C2' }, other = { ...low!, key: 'column:3:0', name: 'C3', b: 0.5 };
     const rows = { line: [], beam: [], column: [low!, twin, other], slab: [], slabPlan: [], wall: [] };
     const { drawings } = planDrawings(rows, { families: ['vertical'], levels: null }, { format: 'A1', scales: DEFAULT_PLAN_SCALES, code: 'cirsoc201-2025', endZones: false, slabCover: 0.02, fmt, tr });
-    const titles = drawings.map((d) => d.title);
+    const titles = drawings.map((d) => d.title), own = drawings.filter((d) => !d.key.startsWith('columns:table'));
     expect(titles.some((t) => t.includes('C1 = C2'))).toBe(true);
     expect(titles.some((t) => t.includes('C2') && !t.includes('C1 = C2'))).toBe(false);
     expect(titles.some((t) => t.includes('C3'))).toBe(true);
-    expect(drawings.length).toBe(2 * planDrawings({ ...rows, column: [low!] }, { families: ['vertical'], levels: null }, { format: 'A1', scales: DEFAULT_PLAN_SCALES, code: 'cirsoc201-2025', endZones: false, slabCover: 0.02, fmt, tr }).drawings.length);
+    expect(own.length).toBe(2 * planDrawings({ ...rows, column: [low!] }, { families: ['vertical'], levels: null }, { format: 'A1', scales: DEFAULT_PLAN_SCALES, code: 'cirsoc201-2025', endZones: false, slabCover: 0.02, fmt, tr }).drawings.length);
   });
 });
 

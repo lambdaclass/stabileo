@@ -45,23 +45,23 @@ export function columnElevationPrimitives(row: ColumnRow, o: ColumnPlanOptions, 
       ps.push(seg(arm('LONG', bar.dia), pt(x * K, z * K), pt(u * K, v * K), bar.dia));
     }
   }
+  const off = STUB / s + 6, notesAt = b + STUB + (off - STUB / s + 8) * s;
   if (layout.lap) {
     const lf = layout.lap.from * K, lt = layout.lap.to * K;
     ps.push(dim(pt(inset, lf), pt(inset, lt), 3, o.tr('rcSheets.elev.lapLength', { l: cm(o.fmt, layout.lap.to - layout.lap.from) })));
     const note = row.onFooting ? o.tr('rcSheets.elev.footDowels', { off: o.fmt(lapIn * Math.SQRT2 / 10, 1) })
       : row.step ? o.tr(row.step.dowels ? 'rcSheets.elev.dowels' : 'rcSheets.elev.crank', { off: o.fmt(row.step.offset * 100, 1) })
         : o.tr('rcSheets.elev.lapCrank', { off: o.fmt(lapIn * Math.SQRT2 / 10, 1) });
-    ps.push(label(pt(b / 2, bottom / 2), note, 2.2));
+    ps.push(label(pt(notesAt, bottom / 2), note, 2.2));
   }
   const est = arm('EST', layout.dia), ti = row.cover * K + layout.dia / 2;
   for (const y of layout.ties) ps.push(seg(est, pt(ti, y * K), pt(b - ti, y * K), layout.dia));
   ps.push(dim(pt(0, 0), pt(0, clear), STUB / s + 6, `lu = ${cm(o.fmt, layout.clear)}`));
   ps.push(dim(pt(0, -jb), pt(b, -jb), -5, cm(o.fmt, row.b)));
-  const off = STUB / s + 6;
   for (const z of tieSegments(layout)) {
     ps.push(dim(pt(b, z.to * K), pt(b, z.from * K), off, cm(o.fmt, z.to - z.from)));
     const c = Math.round(z.spacing * 1000) / 10;
-    ps.push(label(pt(b + STUB + (off - STUB / s + 8) * s, ((z.from + z.to) / 2) * K), `${o.tr(`rcSheets.elev.${z.kind}`)} Ø${layout.dia} c/${o.fmt(c, Number.isInteger(c) ? 0 : 1)} (${tiesIn(layout, z)})`, 2.2));
+    ps.push(label(pt(notesAt, ((z.from + z.to) / 2) * K), `${o.tr(`rcSheets.elev.${z.kind}`)} Ø${layout.dia} c/${o.fmt(c, Number.isInteger(c) ? 0 : 1)} (${tiesIn(layout, z)})`, 2.2));
   }
   return ps;
 }

@@ -18820,6 +18820,7 @@ const en: Record<string, string> = {
   "rcSheets.plans.download": "Download",
   "rcSheets.plans.cancel": "Cancel",
   "rcSheets.plans.none": "Nothing to draw with this choice.",
+  "rcSheets.plans.eachOf": "{n} alike; quantities for one",
   "rcSheets.incomplete": "{name} incomplete: shares bars with {with}, which does not verify; the shared bars are left out.",
   "rcSheets.plans.refused": "Not verified, not drawn: {names}.",
   "rcSheets.bbs.unverified": "Not verified, left out of the schedule: {names}.",

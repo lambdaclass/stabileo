@@ -15,8 +15,23 @@ import { TEXTO, arm, type ArmLayer, type PlanCtx } from './draw';
 /** Rows per table: a sketch row is 13 mm, so one table fits an A3 sheet's drawable height. */
 export const SCHEDULE_ROWS = 12;
 
-/** The mark as the elevation reads it: equal bars by every letter they carry there. */
-export const scheduleMark = (r: Pick<ScheduleRow, 'mark' | 'elevation'>): string => (r.elevation.length > 1 ? r.elevation.join('=') : r.mark);
+const MARK_CHARS = 11;
+
+/** The mark as the drawing reads it: equal bars by every mark they carry there, three or more numbers in a row as `15–20`, broken to the column's width. */
+export function scheduleMark(r: Pick<ScheduleRow, 'mark' | 'elevation'>): string {
+  if (r.elevation.length < 2) return r.mark;
+  const runs: string[][] = [];
+  for (const m of r.elevation) {
+    const run = runs[runs.length - 1], last = run?.[run.length - 1];
+    if (last !== undefined && /^\d+$/.test(m) && /^\d+$/.test(last) && Number(m) === Number(last) + 1) run!.push(m);
+    else runs.push([m]);
+  }
+  const parts = runs.flatMap((run) => (run.length > 2 ? [`${run[0]}–${run[run.length - 1]}`] : run));
+  return parts.slice(1).reduce((s, part) => {
+    const line = s.slice(s.lastIndexOf('\n') + 1);
+    return line.length + 1 + part.length > MARK_CHARS ? `${s}=\n${part}` : `${s}=${part}`;
+  }, parts[0]!);
+}
 
 function figure(r: ScheduleRow, layer: ArmLayer): Primitive[] {
   const d = sketchOf(r.shape);

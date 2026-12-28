@@ -18167,6 +18167,7 @@ const it: Translations = {
   "rcSheets.plans.download": "Scarica",
   "rcSheets.plans.cancel": "Annulla",
   "rcSheets.plans.none": "Nulla da disegnare con questa scelta.",
+  "rcSheets.plans.eachOf": "{n} uguali; quantità per uno",
   "rcSheets.incomplete": "{name} incompleto: condivide barre con {with}, che non verifica; le barre condivise sono escluse.",
   "rcSheets.plans.refused": "Non verificati, non disegnati: {names}.",
   "rcSheets.bbs.unverified": "Non verificati, esclusi dalla distinta: {names}.",

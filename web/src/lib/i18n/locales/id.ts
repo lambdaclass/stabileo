@@ -19026,6 +19026,7 @@ const id: Translations = {
   'rcSheets.plans.download': "Unduh",
   'rcSheets.plans.cancel': "Batal",
   'rcSheets.plans.none': "Tidak ada yang digambar dengan pilihan ini.",
+  'rcSheets.plans.eachOf': "{n} sama; jumlah untuk satu",
   'rcSheets.incomplete': "{name} tidak lengkap: berbagi batang dengan {with}, yang tidak memenuhi; batang yang dibagi tidak disertakan.",
   'rcSheets.plans.refused': "Tidak terverifikasi, tidak digambar: {names}.",
   'rcSheets.bbs.unverified': "Tidak terverifikasi, tidak dimasukkan ke jadwal: {names}.",

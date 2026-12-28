@@ -18316,6 +18316,7 @@ const hu: Translations = {
   "rcSheets.plans.download": "Letöltés",
   "rcSheets.plans.cancel": "Mégse",
   "rcSheets.plans.none": "Ezzel a választással nincs mit rajzolni.",
+  "rcSheets.plans.eachOf": "{n} egyforma; mennyiségek egyre",
   "rcSheets.incomplete": "{name} hiányos: közös vasai vannak ezzel: {with}, amely nem igazolt; a közös vasak kimaradnak.",
   "rcSheets.plans.refused": "Nem igazolt, nem rajzoljuk meg: {names}.",
   "rcSheets.bbs.unverified": "Nem igazolt, kimarad a hajlítási jegyzékből: {names}.",

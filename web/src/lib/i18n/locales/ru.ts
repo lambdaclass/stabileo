@@ -18624,6 +18624,7 @@ const ru: Translations = {
   'rcSheets.plans.download': "Скачать",
   'rcSheets.plans.cancel': "Отмена",
   'rcSheets.plans.none': "При таком выборе чертить нечего.",
+  'rcSheets.plans.eachOf': "{n} одинаковых; количество на один",
   'rcSheets.incomplete': "{name} неполный: имеет общие стержни с {with}, который не проходит проверку; общие стержни не включены.",
   'rcSheets.plans.refused': "Не проверено, не начерчено: {names}.",
   'rcSheets.bbs.unverified': "Не проверено, исключено из ведомости: {names}.",
