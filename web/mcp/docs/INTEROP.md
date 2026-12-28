@@ -19,6 +19,8 @@ A plane model (`STAAD PLANE`, `FLOOR`) is held out of its plane, as STAAD.Pro ho
 
 Self-weight is on only when the file states it, in the case it states. `analysable` says whether this server can solve the model: shells are solved with the mesh the file has (see [LIMITATIONS.md](LIMITATIONS.md)).
 
+STAAD.Pro counts shear deformation unless the file has `SET SHEAR`. Shear areas the file declares (`AY`, `AZ` of a `PRIS` property or a user table) are used here; those STAAD.Pro computes itself for its own tables are not in the file, so the members with them bend and do not deform in shear, which matters in short, deep members.
+
 ## Out: `export_model`
 
 `sap2000`, `etabs`, `staad`, `saf` and `ifc` write the current model for those programs; `not_carried` lists what the format has no place for. Tests write a model in each format, read it back, solve it and compare every reaction and displacement with the original.

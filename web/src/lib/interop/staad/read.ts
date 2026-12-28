@@ -22,7 +22,7 @@ export function staadDof(word: string, zUp: boolean): Dof | null {
 const USER_TABLE_TYPES = new Set(['WIDE FLANGE', 'CHANNEL', 'ANGLE', 'DOUBLE ANGLE', 'TEE', 'PIPE', 'TUBE', 'GENERAL', 'ISECTION', 'PRISMATIC']);
 const USER_TABLE_POWERS: Record<string, number[]> = {
   'WIDE FLANGE': [2, 1, 1, 1, 1, 4, 4, 4, 2, 2], PIPE: [1, 1, 2, 2], TUBE: [2, 1, 1, 1, 4, 4, 4, 2, 2],
-  CHANNEL: [2, 1, 1, 1, 1, 4, 4, 4, 1, 2, 2], PRISMATIC: [2, 4, 4, 4, 2, 2, 1, 1, 1, 1],
+  CHANNEL: [2, 1, 1, 1, 1, 4, 4, 4, 1, 2, 2], PRISMATIC: [2, 4, 4, 4, 2, 2, 1, 1],
 };
 
 type Block =
@@ -32,7 +32,7 @@ type Block =
 
 export function readStaad(text: string, fileName = 'STAAD model'): { model: ExchangeModel; report: ExchangeReport } {
   const s: StaadState = {
-    f: new Findings(), L: 0.3048, F: FORCE.KIP!, imperial: true, zUp: false,
+    f: new Findings(), L: 0.3048, F: FORCE.KIP!, imperial: true, zUp: false, noShear: false,
     joints: new Map(), members: new Map(), shells: new Map(), pmembers: new Map(),
     materials: new Map(), memberMaterial: new Map(), memberOverrides: new Map(), shellMaterial: new Map(),
     memberSection: new Map(), shellThickness: new Map(), beta: new Map(), truss: new Set(), behaviour: new Map(),
@@ -112,6 +112,7 @@ export function readStaad(text: string, fileName = 'STAAD model'): { model: Exch
     if (head === 'END' && w[1] === 'JOB') { block = 'none'; return true; }
     if (head === 'SET') {
       if (w[1] === 'Z' && w[2] === 'UP') { s.zUp = true; s.f.approximated('staad.zUp', {}, at); }
+      if (w[1] === 'SHEAR') s.noShear = true;
       return true;
     }
     if (two === 'JOINT COORDINATES' || two === 'JOINT COORDINATE') {

@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readStaad } from '../staad/read';
+import { writeStaad } from '../staad/write';
 import { canadianAliases, tableOf } from '../staad/properties';
 import { initSolver } from '../../engine/wasm-solver';
 
@@ -100,5 +101,42 @@ describe('what STAAD files in use hold', () => {
   it('places a load along the member between its offsets', () => {
     const { model } = readStaad(file('STAAD SPACE', 'MEMBER PROPERTY EUROPEAN\n1 2 TABLE ST IPE300\nMEMBER OFFSET\n1 START 0.5 0 0\n1 END -0.5 0 0', 'LOAD 1 D\nMEMBER LOAD\n1 UNI GY -3 0 5'));
     expect(model.loads[0]).not.toHaveProperty('a');
+  });
+
+  describe('the shear areas a file declares', () => {
+    const PRIS = 'MEMBER PROPERTY\n1 PRIS AX 0.08 IX 0.0007 IY 0.0003 IZ 0.001 AY 0.068 AZ 0.05\n2 PRIS AX 0.08 IX 0.0007 IY 0.0003 IZ 0.001 AY 0.068 AZ 0';
+    const table = (type: string, row: string) => readStaad(file(`STAAD SPACE\nUNIT METER KN\nSTART USER TABLE\nTABLE 1\nUNIT METER KN\n${type}\nMINE\n${row}\nEND`, 'MEMBER PROPERTY\n1 2 UPTABLE 1 MINE'));
+
+    it('reach the section on the side of the inertia they go with, a zero one leaving shear out of its plane', () => {
+      const [both, one] = readStaad(file('STAAD SPACE', PRIS)).model.sections;
+      expect([both!.iy, both!.asy, both!.iz, both!.asz]).toEqual([0.001, 0.068, 0.0003, 0.05]);
+      expect(one!.asy).toBe(0.068);
+      expect(one!.asz! / one!.a).toBeGreaterThan(1e5);
+      expect(readStaad(file('STAAD SPACE', 'MEMBER PROPERTY\n1 2 PRIS AX 0.08 IX 0.0007 IY 0.0003 IZ 0.001')).model.sections[0]!.asy).toBeUndefined();
+    });
+
+    it('are left out by SET SHEAR', () => {
+      expect(readStaad(file('STAAD SPACE\nSET SHEAR', PRIS)).model.sections.map((s) => [s.asy, s.asz])).toEqual([[undefined, undefined], [undefined, undefined]]);
+    });
+
+    it('come from a user table too, each type with its own order of values', () => {
+      const of = (type: string, row: string) => { const s = table(type, row).model.sections[0]!; return { a: s.a, iy: s.iy, iz: s.iz, j: s.j, asy: s.asy, asz: s.asz }; };
+      expect(of('WIDE FLANGE', '0.01 0.3 0.01 0.2 0.015 2E-4 6E-5 8E-7 0.003 0.005')).toEqual({ a: 0.01, iy: 2e-4, iz: 6e-5, j: 8e-7, asy: 0.003, asz: 0.005 });
+      expect(of('CHANNEL', '0.01 0.3 0.01 0.1 0.015 2E-4 6E-5 8E-7 0.03 0.003 0.005')).toEqual({ a: 0.01, iy: 2e-4, iz: 6e-5, j: 8e-7, asy: 0.003, asz: 0.005 });
+      expect(of('TUBE', '0.01 0.3 0.2 0.01 2E-4 6E-5 1E-4 0.006 0.004')).toEqual({ a: 0.01, iy: 2e-4, iz: 6e-5, j: 1e-4, asy: 0.006, asz: 0.004 });
+      expect(of('PIPE', '0.2 0.18 0.003 0.003')).toMatchObject({ asy: 0.003, asz: 0.003 });
+      expect(of('WIDE FLANGE', '0.01 0.3 0.01 0.2 0.015 2E-4 6E-5 8E-7 0 0').asy).toBeUndefined();
+    });
+
+    it('a PRISMATIC row holds eight values, IZ before IY and IX last', () => {
+      const { model, report } = table('PRISMATIC', '0.08 0.001 0.0003 0.0007 0.068 0.05 0.4 0.2');
+      expect(model.sections[0]).toMatchObject({ a: 0.08, iy: 0.001, iz: 0.0003, j: 0.0007, asy: 0.068, asz: 0.05, h: 0.4, b: 0.2 });
+      expect(report.findings.some((x) => x.level === 'blocking')).toBe(false);
+    });
+
+    it('are written back', () => {
+      const x = readStaad(file('STAAD SPACE', PRIS)).model;
+      expect(readStaad(writeStaad(x).text).model.sections.map((s) => [s.asy, s.asz])).toEqual(x.sections.map((s) => [s.asy, s.asz]));
+    });
   });
 });

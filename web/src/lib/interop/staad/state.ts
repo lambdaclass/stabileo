@@ -31,6 +31,8 @@ export interface StaadState {
   F: number;
   imperial: boolean;
   zUp: boolean;
+  /** `SET SHEAR`: the analysis leaves shear deformation out. */
+  noShear: boolean;
   joints: Map<number, Vec3>;
   members: Map<number, StaadMember>;
   shells: Map<number, StaadShell>;

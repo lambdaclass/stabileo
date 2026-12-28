@@ -85,7 +85,7 @@ export function assemble(s: StaadState, name: string): ExchangeModel {
   }
 
   x.materials = [...materials.values()];
-  x.sections = [...sections.values()];
+  x.sections = [...sections.values()].map(({ asy, asz, ...rest }) => (s.noShear || !asy || !asz ? rest : { ...rest, asy, asz }));
   for (const [node, sp] of s.supports) if (s.joints.has(node)) x.supports.push({ node: String(node), fixed: sp.fixed, ...(sp.springs ? { springs: sp.springs } : {}) });
 
   if (s.structure !== 'SPACE') {

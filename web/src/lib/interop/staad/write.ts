@@ -287,6 +287,7 @@ function floorRange(l: Extract<XLoad, { kind: 'area' }>): string | null {
 
 function prismatic(s: XSection): string {
   const parts = [`AX ${fmt(s.a)}`, `IX ${fmt(s.j ?? 0)}`, `IY ${fmt(s.iz)}`, `IZ ${fmt(s.iy)}`];
+  if (s.asy && s.asz) parts.push(`AY ${fmt(s.asy)}`, `AZ ${fmt(s.asz)}`);
   if (s.h) parts.push(`YD ${fmt(s.h)}`);
   if (s.b) parts.push(`ZD ${fmt(s.b)}`);
   return `PRIS ${parts.join(' ')}`;

@@ -140,3 +140,16 @@ describe('the OpenSees script', () => {
     expect(await s.refusal('export_model', { format: 'opensees', file: 'q.py' })).toMatch(/one way only/);
   });
 });
+
+it('a STAAD.Pro member with a declared shear area deflects in bending and in shear, and SET SHEAR leaves the shear out', async () => {
+  const s = session(), L = 2, P = 100, E = 2.5e7, nu = 0.25, I = 0.001, As = 0.02;
+  const text = (set: string) => `STAAD SPACE\n${set}UNIT METER KN\nJOINT COORDINATES\n1 0 0 0; 2 ${L} 0 0\nMEMBER INCIDENCES\n1 1 2\nDEFINE MATERIAL START\nISOTROPIC C\nE ${E}\nPOISSON ${nu}\nDENSITY 0\nEND DEFINE MATERIAL\nMEMBER PROPERTY\n1 PRIS AX 0.08 IX 0.0007 IY 0.0003 IZ ${I} AY ${As} AZ ${As}\nCONSTANTS\nMATERIAL C ALL\nSUPPORTS\n1 FIXED\nLOAD 1 LOADTYPE Live TITLE P\nJOINT LOAD\n2 FY -${P}\nPERFORM ANALYSIS\nFINISH\n`;
+  const tip = async (set: string) => {
+    await s.call('import_model', { text: text(set), name: set || 'shear' });
+    return -(await s.call('node_results', { nodes: [2], case: '1' })).result.displacements[0].uz_mm;
+  };
+  const bending = (P * L ** 3) / (3 * E * I) * 1000, shear = (P * L) / ((E / (2 * (1 + nu))) * As) * 1000;
+  expect(shear / bending).toBeGreaterThan(0.09);
+  expect((await tip('')) / (bending + shear)).toBeCloseTo(1, 5);
+  expect((await tip('SET SHEAR\n')) / bending).toBeCloseTo(1, 5);
+});

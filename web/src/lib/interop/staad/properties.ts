@@ -2,7 +2,7 @@ import { ALL_PROFILES, profileByName, type SteelProfile } from '../../data/steel
 import { resolveProfile } from '../../engine/generators/profile-resolve';
 import { composeBuiltUp } from '../../engine/generators/built-up-section';
 import type { XSection } from '../exchange';
-import { catalogueProfile, catalogueSection, circleSection, pipeSection, propertySection, rectangleSection, type CatalogueTable } from '../sections';
+import { catalogueProfile, catalogueSection, circleSection, pipeSection, propertySection, rectangleSection, RIGID_IN_SHEAR, type CatalogueTable } from '../sections';
 import { isNum } from './lexer';
 
 export const TABLES: Record<string, CatalogueTable> = {
@@ -189,20 +189,26 @@ export function tableSection(id: string, kind: string, name: string, table: Cata
   return { section: null, note: { code: 'staad.tableKindUnsupported', params: { kind, name } } };
 }
 
+/** The section with the shear areas its file declares, m²: STAAD leaves shear deformation out of a plane whose area is zero. */
+function withShear(s: XSection, ay = 0, az = 0): XSection {
+  if (!(ay > 0) && !(az > 0)) return s;
+  return { ...s, asy: ay > 0 ? ay : RIGID_IN_SHEAR * s.a, asz: az > 0 ? az : RIGID_IN_SHEAR * s.a };
+}
+
 /** A `PRIS` property from its keyword and value pairs, already in metres. */
 export function prismaticSection(id: string, kv: Map<string, number>): Resolved {
   const yd = kv.get('YD'), zd = kv.get('ZD');
   if (kv.has('YB') || kv.has('ZB')) return { section: null, note: { code: 'staad.prismaticTee', params: {} } };
   if (kv.has('AX') && kv.has('IZ')) {
     const iz = kv.get('IZ')!, iy = kv.get('IY') ?? iz;
-    return { section: propertySection(id, `PRIS AX ${round(kv.get('AX')!)}`, { a: kv.get('AX')!, iy: iz, iz: iy, j: kv.get('IX'), b: zd, h: yd }) };
+    return { section: withShear(propertySection(id, `PRIS AX ${round(kv.get('AX')!)}`, { a: kv.get('AX')!, iy: iz, iz: iy, j: kv.get('IX'), b: zd, h: yd }), kv.get('AY'), kv.get('AZ')) };
   }
-  if (yd !== undefined && zd !== undefined) return { section: rectangleSection(id, zd, yd) };
-  if (yd !== undefined) return { section: circleSection(id, yd) };
+  if (yd !== undefined && zd !== undefined) return { section: withShear(rectangleSection(id, zd, yd), kv.get('AY'), kv.get('AZ')) };
+  if (yd !== undefined) return { section: withShear(circleSection(id, yd), kv.get('AY'), kv.get('AZ')) };
   return { section: null, note: { code: 'staad.prismaticIncomplete', params: {} } };
 }
 
-const USER_TABLE_COUNTS: Record<string, number> = { 'WIDE FLANGE': 10, PIPE: 4, TUBE: 9, CHANNEL: 11, PRISMATIC: 10 };
+const USER_TABLE_COUNTS: Record<string, number> = { 'WIDE FLANGE': 10, PIPE: 4, TUBE: 9, CHANNEL: 11, PRISMATIC: 8 };
 
 /** The number of values a user-table row of this type holds, or null for a type not read. */
 export const userTableCount = (type: string) => USER_TABLE_COUNTS[type] ?? null;
@@ -211,24 +217,24 @@ export const userTableCount = (type: string) => USER_TABLE_COUNTS[type] ?? null;
 export function userTableSection(id: string, type: string, name: string, v: number[]): XSection | null {
   switch (type) {
     case 'WIDE FLANGE': {
-      const [ax, d, tw, wf, tf, iz, iy, ix] = v as [number, number, number, number, number, number, number, number];
-      return { id, name, shape: 'I', a: ax, iy: iz, iz: iy, j: ix, h: d, b: wf, tw, tf };
+      const [ax, d, tw, wf, tf, iz, iy, ix, ay, az] = v as [number, number, number, number, number, number, number, number, number, number];
+      return withShear({ id, name, shape: 'I', a: ax, iy: iz, iz: iy, j: ix, h: d, b: wf, tw, tf }, ay, az);
     }
     case 'PIPE': {
-      const [od, idia] = v as [number, number];
-      return pipeSection(id, od, (od - idia) / 2, name);
+      const [od, idia, ay, az] = v as [number, number, number, number];
+      return withShear(pipeSection(id, od, (od - idia) / 2, name), ay, az);
     }
     case 'TUBE': {
-      const [ax, d, wf, tf, iz, iy, ix] = v as [number, number, number, number, number, number, number];
-      return { id, name, shape: 'RHS', a: ax, iy: iz, iz: iy, j: ix, h: d, b: wf, t: tf };
+      const [ax, d, wf, tf, iz, iy, ix, ay, az] = v as [number, number, number, number, number, number, number, number, number];
+      return withShear({ id, name, shape: 'RHS', a: ax, iy: iz, iz: iy, j: ix, h: d, b: wf, t: tf }, ay, az);
     }
     case 'CHANNEL': {
-      const [ax, d, tw, wf, tf, iz, iy, ix] = v as [number, number, number, number, number, number, number, number];
-      return { id, name, shape: 'U', a: ax, iy: iz, iz: iy, j: ix, h: d, b: wf, tw, tf };
+      const [ax, d, tw, wf, tf, iz, iy, ix, , ay, az] = v as [number, number, number, number, number, number, number, number, number, number, number];
+      return withShear({ id, name, shape: 'U', a: ax, iy: iz, iz: iy, j: ix, h: d, b: wf, tw, tf }, ay, az);
     }
     case 'PRISMATIC': {
-      const [ax, ix, iy, iz, , , yd, zd] = v as number[];
-      return propertySection(id, name, { a: ax!, iy: iz!, iz: iy!, j: ix, b: zd || undefined, h: yd || undefined });
+      const [ax, iz, iy, ix, ay, az, yd, zd] = v as number[];
+      return withShear(propertySection(id, name, { a: ax!, iy: iz!, iz: iy!, j: ix, b: zd || undefined, h: yd || undefined }), ay, az);
     }
   }
   return null;
