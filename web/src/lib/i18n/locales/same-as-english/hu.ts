@@ -488,6 +488,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "rcSheets.cut.doubleArea",
   "rcSheets.cut.extra",
   "rcSheets.cut.unplanned",
+  "rcSheets.pane.stripMax",
   'admin.ads.spend.src.import',
   'admin.ads.spend.src.meta_api',
   "planDraw.key.load",
