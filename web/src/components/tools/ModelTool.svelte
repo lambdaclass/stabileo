@@ -12,7 +12,7 @@
   import { readValues, writeValues, mergeQuery, referenceGap, type Outcome, type Values } from '../examples/define';
   import { editorHref } from '../examples/editor';
   import { te } from '../examples/strings';
-  import { liveSolver, SOLVE_DELAY } from './live-solve';
+  import { liveSolver } from './live-solve';
   import { workerChannel } from './worker-channel';
 
   let { id }: { id: string } = $props();
@@ -20,7 +20,13 @@
   let values = $state<Values>({});
   let outcome = $state.raw<Outcome | null>(null);
   let stale = $state(false);
+  let late = $state(false);
   let copied = $state(false);
+  let patience: ReturnType<typeof setTimeout> | null = null;
+  function wait(on: boolean) {
+    if (!on && patience) { clearTimeout(patience); patience = null; late = false; }
+    if (on) patience ??= setTimeout(() => (late = true), 400);
+  }
   const channel = workerChannel<{ id: string; values: Values }, Outcome>(
     () => new Worker(new URL('../examples/run.worker.ts', import.meta.url), { type: 'module' }),
     (reason) => ({ status: 'refused', code: 'engine', reason }),
@@ -31,10 +37,11 @@
       if (input.tool !== id) return;
       outcome = answer.ok ? answer.value : { status: 'refused', code: 'engine', reason: String(answer.error) };
       stale = superseded;
+      wait(false);
+      wait(superseded);
     },
-    { delay: SOLVE_DELAY },
   );
-  onDestroy(() => { solver.stop(); channel.close(); });
+  onDestroy(() => { wait(false); solver.stop(); channel.close(); });
 
   $effect(() => {
     const current = example;
@@ -51,6 +58,7 @@
       const query = mergeQuery(current.params, snapshot, location.search);
       if (location.search !== query) history.replaceState(history.state, '', `${location.pathname}${query}${location.hash}`);
       stale = true;
+      wait(true);
       solver.request({ tool: current.id, snapshot });
     });
   });
@@ -118,7 +126,7 @@
           </ParamRow>
         {/each}
       </form>
-      <p class="status" role="status">{#if stale}{te('solving')}{/if}</p>
+      <p class="status" role="status">{#if late}{te('solving')}{/if}</p>
       <div class="actions">
         {#if editorLink}<a class="btn btn-primary" data-testid="open-editor" href={editorLink}>{te('editor')} ↗</a>{/if}
         <button class="btn" type="button" data-testid="copy-share" onclick={copy}>{copied ? te('copied') : te('share')}</button>
@@ -129,11 +137,11 @@
   </div>
   <div class="tool-main">
     {#if outcome?.status === 'refused'}
-      <div class="viewer-refusal" class:dim={stale} data-testid="viewer-refusal" data-code={outcome.code}>
+      <div class="viewer-refusal" class:dim={late} data-testid="viewer-refusal" data-code={outcome.code}>
         <p class="warning">{te('refused')} {te(`refuse.${outcome.code}`)}</p>
       </div>
     {:else if figures.length}
-      <FigureBoard {figures} {stale} label={t('tools.figures')} />
+      <FigureBoard {figures} {stale} dim={late} label={t('tools.figures')} />
       <p class="fine">{te(viewerNote(outcome?.status === 'ok' ? outcome.notes : []))}</p>
     {:else}
       <div class="placeholder" aria-busy="true"></div>

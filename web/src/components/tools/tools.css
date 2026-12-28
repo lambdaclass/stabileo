@@ -2,11 +2,11 @@
 .tools main.sec { padding: clamp(1rem, 2.5vw, 1.75rem) 0 4rem; }
 .tools .tools-wrap { max-width: 96rem; --lp-gut: clamp(1rem, 3vw, 2.5rem); }
 .tools .tools-wrap.gallery { max-width: 76rem; }
-.tools h1 { font: 600 clamp(1.75rem, 3.2vw, 2.5rem)/1.12 var(--lp-display); margin: .25rem 0 .5rem; overflow-wrap: anywhere; hyphens: auto; text-wrap: balance; }
+.tools h1 { font: 600 clamp(1.75rem, 3.2vw, 2.5rem)/1.12 var(--lp-display); margin: .25rem 0 .5rem; overflow-wrap: break-word; text-wrap: balance; }
 .tools .lead { font-size: 1rem; line-height: 1.5; color: var(--fg); margin: 0; }
 .tools .crumb { font-size: .9375rem; color: var(--fg-2); margin: 0; }
 .tools .crumb a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
-.tools a:not(.btn), .tools a:visited:not(.btn) { color: inherit; text-underline-offset: 3px; }
+.tools a:not(.btn, .mh-btn), .tools a:visited:not(.btn, .mh-btn) { color: inherit; text-underline-offset: 3px; }
 .tools .btn { min-height: 44px; min-width: 44px; }
 .tools .warning { border-left: 3px solid var(--st-warn, #e5482a); padding-left: .75rem; color: var(--fg); }
 .tools .fine { font-size: .875rem; color: var(--fg-2); }

@@ -78,7 +78,7 @@ export function drawStructure(s: Sketch, model: SolverInput, h: number) {
       const { a, L, tx, tz, nx, nz } = ends(model, load.data.elementId);
       const q = load.data.qI || load.data.qJ;
       if (!q) continue;
-      const up = -Math.sign(q) * h * 3.5;
+      const up = -Math.sign(q) * h * 3;
       s.line(a.x + nx * up, a.z + nz * up, a.x + tx * L + nx * up, a.z + tz * L + nz * up);
       const count = Math.max(1, Math.round(L / spacing));
       for (let k = 0; k <= count; k++) {
@@ -97,12 +97,13 @@ export function structureView(model: SolverInput, field = 'structure'): View {
   return s.view(field, '', boundsOf(s.xy, 0.06));
 }
 
-export function curvesView(model: SolverInput, curves: MemberCurve[], field: string, unit: string): View {
+/** Diagrams on the members; `side` −1 draws positive values under a member that goes from left to right, as moments go on the tension side. */
+export function curvesView(model: SolverInput, curves: MemberCurve[], field: string, unit: string, side: 1 | -1 = 1): View {
   const s = new Sketch();
   const size = modelSize(model);
   for (const el of model.elements.values()) { const { a, b } = ends(model, el.id); s.line(a.x, a.z, b.x, b.z); }
   const largest = Math.max(1e-20, ...curves.flatMap(c => c.points.map(p => Math.abs(p[1]))));
-  const scale = size * 0.15 / largest;
+  const scale = side * size * 0.15 / largest;
   s.category = RESULT;
   let peak: { value: number; at: [number, number] } = { value: 0, at: [0, 0] };
   let lastTick: [number, number] | null = null;
