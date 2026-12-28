@@ -11,6 +11,7 @@ export interface TableSpec {
   rows: Cell[][];
   /** Row height for text rows; a row holding a figure grows to `figureHeight`. */
   rowHeight?: number;
+  headerHeight?: number;
   figureHeight?: number;
   textHeight?: number;
   /** Model millimetres per paper millimetre for every figure, so sizes compare across cells.
@@ -22,10 +23,10 @@ const L = 'TB-LINE', T = 'TB-TEXT';
 
 /** The table with its lower left at (0, 0), the header on top. */
 export function drawTable(spec: TableSpec): { primitives: Primitive[]; width: number; height: number } {
-  const rh = spec.rowHeight ?? 7, fh = spec.figureHeight ?? 30, th = spec.textHeight ?? 2.5;
+  const rh = spec.rowHeight ?? 7, fh = spec.figureHeight ?? 30, th = spec.textHeight ?? 2.5, hh = spec.headerHeight ?? rh;
   const width = spec.columns.reduce((a, c) => a + c.width, 0);
   const heights = spec.rows.map((r) => (r.some((c) => typeof c !== 'string') ? fh : rh));
-  const height = rh + heights.reduce((a, h) => a + h, 0);
+  const height = hh + heights.reduce((a, h) => a + h, 0);
   const out: Primitive[] = [{ kind: 'polyline', layer: L, closed: true, points: [{ x: 0, y: 0 }, { x: width, y: 0 }, { x: width, y: height }, { x: 0, y: height }] }];
   const xs: number[] = [0];
   for (const c of spec.columns) xs.push(xs[xs.length - 1]! + c.width);
@@ -36,9 +37,9 @@ export function drawTable(spec: TableSpec): { primitives: Primitive[]; width: nu
     const x = align === 'left' ? xs[j]! + 1.5 : align === 'right' ? xs[j + 1]! - 1.5 : (xs[j]! + xs[j + 1]!) / 2;
     return { kind: 'text', layer: T, at: { x, y: yMid - th / 2 }, text: s, height: bold ? th * 1.05 : th, align };
   };
-  let y = height - rh;
+  let y = height - hh;
   out.push({ kind: 'line', layer: L, a: { x: 0, y }, b: { x: width, y } });
-  spec.columns.forEach((c, j) => out.push(...texts(c.label, j, y + rh / 2, true)));
+  spec.columns.forEach((c, j) => out.push(...texts(c.label, j, y + hh / 2, true)));
   spec.rows.forEach((r, i) => {
     const h = heights[i]!;
     y -= h;

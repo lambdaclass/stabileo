@@ -7,7 +7,7 @@ import { modelStore } from './model.svelte';
 import { designData } from './design-data';
 import { downloadBlob } from './file';
 import { rowsCode } from './rc-sheets-schedule';
-import type { SheetRows } from './rc-sheets.svelte';
+import { concreteOfRow, type SheetRows } from './rc-sheets.svelte';
 import { i18n } from '../i18n';
 import { decimalFor, makeFmt } from '../rc-sheets/format';
 import type { Tr } from '../rc-sheets/plans/draw';
@@ -50,6 +50,7 @@ export function buildPlanExport(rows: SheetRows, req: PlanExportRequest, tr: Tr,
   const { drawings, levels } = planDrawings(planRows(rows, req.selection), req.selection, {
     format: req.format, scales: req.scales, code: rowsCode(rows), endZones: dd.columnEndZones === true, slabCover: dd.covers.slab,
     fmt: makeFmt(decimalFor(i18n.locale)), tr,
+    data: { fy: dd.rebarFy, concreteOf: concreteOfRow, ...(dd.exposure ? { exposure: String(dd.exposure) } : {}) },
   });
   if (!drawings.length) return { sheets: 0, file: null };
   const sheets = planSheets(drawings, levels, req.format, project, tr);

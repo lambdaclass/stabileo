@@ -4,6 +4,7 @@
  * (Cyrillic, Chinese, Polish «ł») is drawn once with the reader's own system font and embedded as a
  * bitmap glyph that maps back to its character, so it prints, searches and copies like the rest.
  */
+import { plainContext } from '../theme/ink';
 
 /** A letter as a bitmap of one-bit rows, top down: `left` and `top` place it from the pen on the baseline, all in 1/`em` of the text height. */
 export interface GlyphBitmap { em: number; advance: number; left: number; top: number; width: number; height: number; rows: Uint8Array }
@@ -33,14 +34,12 @@ export function pdfDocString(s: string): string {
 
 /** Paints a letter with the browser's sans-serif; null where there is no canvas. */
 export function canvasPainter(em = 96): GlyphPainter {
-  type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
-  let ctx: Context | null | undefined;
+  let ctx: CanvasRenderingContext2D | null | undefined;
   const size = em * 2;
   return (ch) => {
     if (ctx === undefined) {
-      const canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(size, size)
-        : typeof document !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: size, height: size }) : null;
-      ctx = (canvas?.getContext('2d', { willReadFrequently: true }) ?? null) as Context | null;
+      const canvas = typeof document !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: size, height: size }) : null;
+      ctx = canvas && plainContext(canvas, { willReadFrequently: true });
     }
     if (!ctx) return null;
     const x0 = em / 2, base = em * 1.4;

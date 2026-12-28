@@ -30,6 +30,7 @@ import { settingOut } from '../fixed-points';
 import type { StairRow } from '../stair-row';
 import type { FootingRow } from '../footing-types';
 import { columnTable } from './column-table';
+import { dataTable, type PlanData } from './data-table';
 import { levelRange, nameList } from './names';
 import type { Tr } from './draw';
 import type { GridAxis, StructurePlan } from '../structure-plan';
@@ -70,6 +71,7 @@ export interface PlanSelection { families: readonly PlanFamily[]; levels: readon
 
 export interface PlanOptions {
   format: PlanFormat; scales: PlanScales; code: SheetCode; endZones: boolean; slabCover: number; fmt: Fmt; tr: Tr;
+  data?: PlanData;
 }
 
 const levelOk = (sel: PlanSelection, level: string | undefined) => !sel.levels || sel.levels.includes(level ?? '');
@@ -152,6 +154,15 @@ export function planDrawings(rows: PlanRows, sel: PlanSelection, o: PlanOptions)
   }
   drawings.push(...alikeRows((rows.footing ?? []).filter((r) => want('footing', r.key, r.level)), (row) => mark(row.key, footingPlans(row, { ...e, code: o.code, group: group('footing', row.level) }))));
   drawings.push(...alikeRows((rows.stair ?? []).filter((r) => want('stair', r.key, r.level)), (row) => mark(row.key, stairPlans(row, { ...e, code: o.code, group: group('stair', row.level) }))));
+  if (o.data && !sel.element && drawings.length) {
+    const shown = <R extends { level?: string }>(f: PlanFamily, list: readonly R[] | undefined) => (sel.families.includes(f) ? (list ?? []).filter((r) => levelOk(sel, r.level)) : []);
+    const table = dataTable({
+      line: shown('beam', rows.line), column: shown('vertical', rows.column), wall: shown('vertical', rows.wall),
+      slab: shown('slab', rows.slab), footing: shown('footing', rows.footing), stair: shown('stair', rows.stair),
+    }, o.data, o.code, o.slabCover, o.tr);
+    const lead = drawings.find((x) => x.group)?.group;
+    if (table) drawings.unshift({ ...table, ...(lead ? { group: lead } : {}) });
+  }
   return { drawings, levels };
 }
 
