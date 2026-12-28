@@ -376,7 +376,9 @@
   .rcw-head[data-fit="2"] .tl-long, .rcw-head[data-fit="3"] .tl-long { display: none; }
   .rcw-head[data-fit="2"] .tl-short, .rcw-head[data-fit="3"] .tl-short { display: inline; }
   .rcw-head[data-fit="2"] .rcw-code :global(select), .rcw-head[data-fit="3"] .rcw-code :global(select) { max-width: 11rem; }
-  .rcw-head[data-fit="3"] .rcw-tabs { flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+  .rcw-head[data-fit="3"] { flex-wrap: wrap; }
+  .rcw-head[data-fit="3"] .rcw-tools { margin-left: auto; }
+  .rcw-head[data-fit="3"] .rcw-tabs { order: 1; flex: 1 1 100%; min-width: 0; margin-left: 0; overflow-x: auto; scrollbar-width: thin; }
   .rcw-head strong { font-family: var(--st-display); font-size: 0.9rem; }
   .rcw-dim { font-size: 0.72rem; color: var(--st-text-3); }
   .rcw-stale { color: var(--st-warn); }

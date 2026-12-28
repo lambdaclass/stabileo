@@ -45,12 +45,14 @@
   <RcResize row={r} walls={rows.wall} {onleave} />
   {#if r.family !== 'punching'}<RcRowEditor row={r} />{/if}
 {/if}
+{#snippet diagram()}{#if source && chosen !== null}<RcInteraction {source} selected={chosen} onpick={pick} />{/if}{/snippet}
 {#if r.family === 'column'}
   <RcFixedPoint row={r} />
   {#if notVerified(r)}<RcFigureUnverified />{/if}
   <div class="rcw-secs">
     <RcColumnSection row={r} all={rows.column} {code} {endZones} />
     <RcColumnElevation row={r} rows={rows.column} {code} {endZones} />
+    {@render diagram()}
   </div>
 {:else if r.family === 'slab'}
   {#if notVerified(r)}<RcFigureUnverified />{/if}
@@ -63,7 +65,7 @@
 {:else if r.family === 'punching' && r.figure}
   <div class="rcw-secs"><RcPunchingSvg fig={r.figure} name={r.name} /></div>
 {/if}
-{#if source && chosen !== null}<div class="rcw-secs"><RcInteraction {source} selected={chosen} onpick={pick} /></div>{/if}
+{#if source && r.family !== 'column'}<div class="rcw-secs">{@render diagram()}</div>{/if}
 <RcChecks lines={r.verifications} kind={r.family === 'beam' || r.family === 'column' ? r.family : undefined} />
 {#if 'combos' in r}
   <details open={r.status === 'fail'}>
