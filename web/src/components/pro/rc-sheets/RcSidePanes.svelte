@@ -6,6 +6,7 @@
   import { FOUNDATIONS, levelOfStorey, storeyLabel, storeyOf, storeysUp } from '../../../lib/rc-sheets/storeys';
   import type { SheetFamily } from '../../../lib/rc-sheets/types';
   import RcLevelMap from './RcLevelMap.svelte';
+  import RcFrameElevation from './RcFrameElevation.svelte';
   import RcSlabPlan from './RcSlabPlan.svelte';
 
   export interface PaneRow { key: string; name: string; storey: string; keys: readonly string[] }
@@ -15,7 +16,7 @@
     { label: 'rcSheets.pane.group.plan', views: ['plan', 'bars'] },
     { label: 'rcSheets.pane.group.slabs', views: ['use', 'bottomX', 'bottomY', 'topX', 'topY', 'stripsX', 'stripsY', 'deflection'] },
     { label: 'rcSheets.pane.group.foundation', views: ['footingBars', 'pressure'] },
-    { label: 'rcSheets.pane.group.model', views: ['3d'] },
+    { label: 'rcSheets.pane.group.model', views: ['frame', '3d'] },
   ];
   const order = $derived(rows.levels ?? []);
   const storeys = $derived(storeysUp([
@@ -47,7 +48,7 @@
         <select value={p.view} onchange={(e) => rcPanes.setView(p.id, e.currentTarget.value as PaneView)} aria-label={t('rcSheets.pane.view')} data-testid="rc-pane-view">
           {#each GROUPS as g (g.label)}<optgroup label={t(g.label)}>{#each g.views as v (v)}<option value={v}>{t(`rcSheets.pane.view.${v}`)}</option>{/each}</optgroup>{/each}
         </select>
-        {#if !ofFoundations(p.view)}
+        {#if !ofFoundations(p.view) && p.view !== 'frame'}
           <select value={at} onchange={(e) => rcPanes.setStorey(p.id, e.currentTarget.value)} aria-label={t('rcSheets.col.level')} data-testid="rc-pane-storey">
             {#each storeys as s (s)}<option value={s}>{storeyLabel(s, t)}</option>{/each}
           </select>
@@ -65,6 +66,7 @@
       <div class="body" class:scroll={p.view === 'bars'}>
         {#if p.view === '3d'}
           {#await import('./RcRebarPane.svelte') then { default: RcRebarPane }}<RcRebarPane {rows} {row} storey={at} />{/await}
+        {:else if p.view === 'frame'}<RcFrameElevation {rows} {selected} {onopen} />
         {:else if p.view === 'bars'}
           {@const plan = slabPlanOf(at)}
           {#if plan}{#key plan.level}<RcSlabPlan {plan} />{/key}{:else}<p class="none">{t('rcSheets.pane.noSlabs')}</p>{/if}

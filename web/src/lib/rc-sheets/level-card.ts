@@ -16,7 +16,7 @@ export interface CardRows { line: LineLayout[]; beam: BeamRow[]; column: ColumnR
 
 export interface LevelCard { name: string; status: RowStatus; size: string; bars: string; reading: RowReading }
 
-export function levelCard(rows: CardRows, items: readonly PlanItem[], family: SheetFamily | 'line' | 'footing', key: string): LevelCard | null {
+export function levelCard(rows: CardRows, items: ReadonlyArray<Pick<PlanItem, 'key' | 'bars'>>, family: SheetFamily | 'line' | 'footing', key: string): LevelCard | null {
   const drawn = items.find((it) => it.key === key)?.bars ?? '';
   const section = (...m: number[]) => `${m.map((x) => centimetres(x)).join('×')} cm`;
   if (family === 'line') {

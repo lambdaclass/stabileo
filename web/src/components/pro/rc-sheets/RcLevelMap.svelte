@@ -1,7 +1,8 @@
 <script lang="ts">
   import { i18n, t, tp } from '../../../lib/i18n';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
-  import { fitView, panBy, wheelFactor, zoomAt, type PlanView } from '../../../lib/rc-sheets/plan-view';
+  import { fitView } from '../../../lib/rc-sheets/plan-view';
+  import { planGestures } from './plan-gestures.svelte';
   import { cellBands, columnLines, momentField, pressureMap, stripDiagrams, stripOutline, triangleBands, useField, type MapField } from '../../../lib/rc-sheets/level-map';
   import { deflectionTriangles, levelMapOf } from '../../../lib/store/rc-level-map';
   import { scaleBarLength, type PlanItem, type Pt } from '../../../lib/rc-sheets/structure-plan';
@@ -25,13 +26,12 @@
   const BANDS = 10, BUBBLE = 10, DIM_ROW = 22, NAMES_FROM = 14, BARS_FROM = 46, DRAWER = 206;
 
   let w = $state(0), h = $state(0);
-  let moved = $state.raw<PlanView | null>(null);
   let hover = $state.raw<Target | null>(null);
   const map = $derived(levelMapOf(storey, rows));
   const home = $derived(fitView(map.bounds, w, Math.max(120, h - (section ? DRAWER : 0)), map.axes.length ? 58 : 40));
-  const v = $derived(moved ?? home);
-  const limits = $derived([home.k * 0.4, Math.max(home.k * 40, 400)] as const);
-  $effect(() => { void storey; moved = null; cut = null; });
+  const view2d = planGestures(() => home, () => [w, h]);
+  const v = $derived(view2d.view);
+  $effect(() => { void storey; view2d.fit(); cut = null; });
 
   const face = $derived(view === 'bottomX' || view === 'bottomY' || view === 'topX' || view === 'topY' ? view : null);
   const field = $derived<MapField | null>(face ? momentField(map.slabs, face) : view === 'use' ? useField(map.slabs) : view === 'pressure' ? pressureMap(rows.footing) : null);
@@ -99,48 +99,9 @@
   type Target = { family: SheetFamily | 'line'; key: string };
   const familyOf = (it: PlanItem): Target['family'] => (it.kind === 'beam' ? 'line' : it.kind);
   const isOn = (key: string) => selected.has(key);
-  const open = (x: Target) => { if (!dragged) onopen(x.family, x.key); };
+  const open = (x: Target) => { if (!view2d.dragged) onopen(x.family, x.key); };
   const enter = (e: KeyboardEvent, x: Target) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onopen(x.family, x.key); } };
 
-  let svg = $state<SVGSVGElement | null>(null);
-  let dragged = false;
-  const fingers = new Map<number, { x: number; y: number }>();
-  const local = (e: { clientX: number; clientY: number }) => { const r = svg!.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-  function wheel(e: WheelEvent) {
-    e.preventDefault();
-    const p = local(e);
-    moved = zoomAt(v, p.x, p.y, wheelFactor(e.deltaY, e.deltaMode), limits);
-  }
-  $effect(() => {
-    const el = svg;
-    if (!el) return;
-    el.addEventListener('wheel', wheel, { passive: false });
-    return () => el.removeEventListener('wheel', wheel);
-  });
-  function press(e: PointerEvent) {
-    if (e.pointerType === 'mouse' && e.button > 1) return;
-    if (!fingers.size) dragged = false;
-    fingers.set(e.pointerId, local(e));
-  }
-  function drag(e: PointerEvent) {
-    const was = fingers.get(e.pointerId);
-    if (!was) return;
-    const now = local(e);
-    if (fingers.size === 1) {
-      if (!dragged && Math.hypot(now.x - was.x, now.y - was.y) < 4) return;
-      if (!dragged) svg?.setPointerCapture(e.pointerId);
-      dragged = true;
-      moved = panBy(v, now.x - was.x, now.y - was.y);
-    } else if (fingers.size === 2) {
-      const other = [...fingers].find(([id]) => id !== e.pointerId)![1];
-      const d0 = Math.hypot(was.x - other.x, was.y - other.y), d1 = Math.hypot(now.x - other.x, now.y - other.y);
-      dragged = true;
-      if (d0 > 1) moved = zoomAt(panBy(v, (now.x - was.x) / 2, (now.y - was.y) / 2), (now.x + other.x) / 2, (now.y + other.y) / 2, d1 / d0, limits);
-    }
-    fingers.set(e.pointerId, now);
-  }
-  const lift = (e: PointerEvent) => { fingers.delete(e.pointerId); };
-  const zoomBy = (f: number) => (moved = zoomAt(v, w / 2, h / 2, f, limits));
 </script>
 
 {#snippet hit(x: Target, label: string, on: boolean, body: import('svelte').Snippet)}
@@ -152,7 +113,7 @@
 
 <div class="rlm" class:painted style:--lift={section ? `${DRAWER}px` : undefined} bind:clientWidth={w} bind:clientHeight={h} data-testid="rc-level-map" data-storey={storey} data-view={view} data-zoom={(v.k / home.k).toFixed(3)}>
   {#if w && h && !empty}
-    <svg bind:this={svg} width={w} height={h} role="application" aria-label={t(`rcSheets.pane.view.${view}`)} onpointerdown={press} onpointermove={drag} onpointerup={lift} onpointercancel={lift} ondblclick={() => (moved = null)}>
+    <svg use:view2d.surface width={w} height={h} role="application" aria-label={t(`rcSheets.pane.view.${view}`)} ondblclick={view2d.fit}>
       <g transform="matrix({v.k} 0 0 {-v.k} {v.x} {v.y})">
         {#each map.slabs as r (r.key)}
           {@const b = r.demand.bounds}
@@ -174,7 +135,7 @@
         {/each}
         {#each strips as s, i (i)}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-          <path d="{outline(stripOutline(s, stripUnit * s.width))}Z" class="strip {s.layer}" class:bad={s.ratio > 1} data-testid="rc-map-strip" data-layer={s.layer} data-at={s.at} onclick={() => { if (!dragged) { cut = { dir: s.dir, at: s.at }; cutShown = true; } }} />
+          <path d="{outline(stripOutline(s, stripUnit * s.width))}Z" class="strip {s.layer}" class:bad={s.ratio > 1} data-testid="rc-map-strip" data-layer={s.layer} data-at={s.at} onclick={() => { if (!view2d.dragged) { cut = { dir: s.dir, at: s.at }; cutShown = true; } }} />
         {/each}
         {#if section}<line class="cutline" data-testid="rc-map-cut" x1={section.dir === 'x' ? section.from : section.at} x2={section.dir === 'x' ? section.to : section.at} y1={section.dir === 'x' ? section.at : section.from} y2={section.dir === 'x' ? section.at : section.to} />{/if}
         {#each map.axes as a (a.name + a.a.join())}<line x1={a.a[0]} y1={a.a[1]} x2={a.b[0]} y2={a.b[1]} class="axis" />{/each}
@@ -212,9 +173,9 @@
       </g>
     </svg>
     <div class="tools" role="group" aria-label={t('rcSheets.pane.zoom')}>
-      <button type="button" onclick={() => zoomBy(1.4)} title={t('rcSheets.pane.zoomIn')} aria-label={t('rcSheets.pane.zoomIn')} data-testid="rc-map-in">+</button>
-      <button type="button" onclick={() => zoomBy(1 / 1.4)} title={t('rcSheets.pane.zoomOut')} aria-label={t('rcSheets.pane.zoomOut')} data-testid="rc-map-out">−</button>
-      <button type="button" onclick={() => (moved = null)} title={t('rcSheets.pane.fit')} aria-label={t('rcSheets.pane.fit')} disabled={!moved} data-testid="rc-map-fit">⤢</button>
+      <button type="button" onclick={() => view2d.zoomBy(1.4)} title={t('rcSheets.pane.zoomIn')} aria-label={t('rcSheets.pane.zoomIn')} data-testid="rc-map-in">+</button>
+      <button type="button" onclick={() => view2d.zoomBy(1 / 1.4)} title={t('rcSheets.pane.zoomOut')} aria-label={t('rcSheets.pane.zoomOut')} data-testid="rc-map-out">−</button>
+      <button type="button" onclick={view2d.fit} title={t('rcSheets.pane.fit')} aria-label={t('rcSheets.pane.fit')} disabled={!view2d.moved} data-testid="rc-map-fit">⤢</button>
     </div>
     <div class="scale" style="width: {bar * v.k}px">{fmt(bar, bar < 1 ? 1 : 0)} m</div>
     {#if range}
