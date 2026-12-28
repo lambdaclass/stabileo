@@ -69,7 +69,7 @@
   import { askAnswerPrompt, type AskSpec } from '../lib/ai/capabilities/ask';
   import { buildingAssumptions, snapshotAssumptions, withEdits, type AnyBuildingSpec, type Assumption, type EditableField } from '../lib/ai/assumptions';
   import { draftFindings, noteRefused } from '../lib/ai/draft-check';
-  import { saySelfWeight, selfWeightAssumption, selfWeightTold, takeSelfWeight } from '../lib/ai/draft-self-weight';
+  import { saySelfWeight, selfWeightAssumption, selfWeightTold, takeSelfWeight, tieSelfWeight } from '../lib/ai/draft-self-weight';
   import { appliedOutcome } from '../lib/ai/applied-outcome';
   import { designDraftFindings } from '../lib/ai/knowledge/design-findings';
   import { aiProvenance } from '../lib/ai/ai-provenance';
@@ -368,6 +368,7 @@
       throw err;
     }
     chat.draftStep = historyStore.lastStep;
+    chat.selfWeightAsDrafted = uiStore.selfWeightMark;
     resultsStore.clear();
     const draft = canvas();
     revealDraft(draft, false);
@@ -924,6 +925,7 @@
     settleDraft(drafted, 'applied');
     aiTelemetry.applied();
     chat.pendingIndex = -1;
+    tieSelfWeight(chat);
     chat.selfWeightBeforeDraft = null;
     restoreDraftView();
     chat.pendingDraft = null;

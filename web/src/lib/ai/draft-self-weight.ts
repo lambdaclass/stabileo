@@ -1,4 +1,5 @@
 import { t } from '../i18n';
+import { historyStore } from '../store/history.svelte';
 import { uiStore } from '../store/ui.svelte';
 import type { Assumption } from './assumptions';
 import { parseAction } from './capabilities/actions';
@@ -15,10 +16,24 @@ export function selfWeightTold(call: ToolCall | null | undefined): boolean | nul
 }
 
 /** Sets the project as the tool said, keeping what it was in `held` for the draft to give back; told nothing, it touches nothing. */
-export function takeSelfWeight(held: { selfWeightBeforeDraft: { on: boolean; caseId: number | null } | null }, told: boolean | null): void {
+export function takeSelfWeight(held: { selfWeightBeforeDraft: { on: boolean; caseId: number | null } | null; selfWeightAsDrafted: number | null }, told: boolean | null): void {
   if (told === null) return;
   held.selfWeightBeforeDraft ??= { on: uiStore.includeSelfWeight, caseId: uiStore.selfWeightCaseId };
   uiStore.includeSelfWeight = told;
+  held.selfWeightAsDrafted = uiStore.selfWeightMark;
+}
+
+/**
+ * On applying: leaves what the draft did to the project's self-weight on the draft's undo step, so
+ * undoing the applied model gives the setting back and redoing it sets it again. Nothing is tied
+ * when it was set again while the draft waited: it is the person's then.
+ */
+export function tieSelfWeight(held: { selfWeightBeforeDraft: { on: boolean; caseId: number | null } | null; selfWeightAsDrafted: number | null; draftStep: object | null }): void {
+  const before = held.selfWeightBeforeDraft;
+  const after = { on: uiStore.includeSelfWeight, caseId: uiStore.selfWeightCaseId };
+  if (!before || uiStore.selfWeightMark !== held.selfWeightAsDrafted) return;
+  if (before.on === after.on && before.caseId === after.caseId) return;
+  historyStore.tieSelfWeight(held.draftStep, { ...before }, after);
 }
 
 /** Writes on the draft what its tool was told and what the calculation will read, among what the model assumes. */

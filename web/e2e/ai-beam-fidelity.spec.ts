@@ -19,6 +19,23 @@ const check = (page: Page) => page.getByTestId('ai-draft-check');
 const weightRow = (page: Page) => page.getByTestId('ai-assumption-selfWeight');
 const loadLine = (page: Page) => page.getByTestId('ai-load-check');
 const loadSaid = (page: Page) => loadLine(page).locator('.chat-text');
+const undo = (page: Page) => page.keyboard.press('ControlOrMeta+z');
+const redo = (page: Page) => page.keyboard.press('ControlOrMeta+Shift+z');
+const supports = (page: Page) => page.evaluate(() => window.__stabileo.supportCount());
+const setWeight = (page: Page, on: boolean) => page.evaluate((v) => window.__stabileo.setSelfWeight(v), on);
+/** The calculation the toolbar runs, and the reaction at each support it leaves. */
+async function solved(page: Page): Promise<number[]> {
+  await page.evaluate(() => window.__stabileoActions.solve());
+  return (await reactions(page))!;
+}
+async function reloaded(page: Page) {
+  await page.evaluate(() => window.__stabileoActions.autosaveNow());
+  await page.reload();
+  await page.waitForFunction(() => !!(window as { __stabileoActions?: unknown }).__stabileoActions, null, { timeout: 40_000 });
+  const banner = page.getByTestId('autosave-prompt');
+  if (await banner.isVisible({ timeout: 15_000 }).catch(() => false)) await banner.locator('button.restore').click();
+  await expect.poll(() => page.evaluate(() => window.__stabileo.nodeCount()), { timeout: 15_000 }).toBeGreaterThan(0);
+}
 
 async function near(page: Page, up: number[], moment: number, digits = 3) {
   const got = (await reactions(page))!;
@@ -127,9 +144,10 @@ test.describe("@smoke The members' own weight of a new beam, from the tool to th
     await expect(loadSaid(page)).toHaveText("Interpreted load: 60 kN downward. The reactions solved carry it. The calculation also counts the members' own weight, 2.53 kN, which no tool is told and this comparison leaves out.");
     expect(await savedWeight(page)).toBe(true);
 
-    await page.keyboard.press('ControlOrMeta+z');
+    await undo(page);
     await expect.poll(() => members(page)).toBe(0);
-    expect(await weightOn(page), 'the setting is the project\'s, outside the undo history, as when ticked by hand').toBe(true);
+    expect(await weightOn(page), 'the draft set it, so undoing the draft gives it back').toBe(false);
+    expect(await savedWeight(page)).toBe(false);
   });
 
   test('asked for and then discarded: the project is as it was, and a tab opened meanwhile starts as the project was', async ({ page }) => {
@@ -214,5 +232,196 @@ test.describe("@smoke The members' own weight of a new beam, from the tool to th
     await apply(page);
     await near(page, [30, 30], 45);
     await expect(loadSaid(page)).toHaveText('Interpreted load: 60 kN downward. The reactions solved carry it.');
+  });
+});
+
+const HEAVY_CANTILEVER = tool('create_cantilever', { length: 3, q: -2, self_weight: true, interpretation: 'A 3 m cantilever with 2 kN/m and its own weight.' });
+const ASK_CANTILEVER = 'A 3 m cantilever with 2 kN/m and self-weight';
+/** 2 kN/m on 3 m and 3 m of IPE 300 at 78.5 kN/m³. */
+const WITH_WEIGHT = 6 + 3 * 78.5 * 0.005381;
+
+test.describe("@smoke Undoing an applied beam takes back the self-weight its draft set, and nobody else's", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/app/basic?e2e=1');
+  });
+
+  test("a model of the person's own, with its load and without self-weight: undo gives back the model, the setting and the answer, and redo the draft's", async ({ page }) => {
+    await page.evaluate(() => window.__stabileoActions.loadExample('simply-supported'));
+    expect(await weightOn(page)).toBe(false);
+    const own = await solved(page);
+    expect(own).toHaveLength(2);
+
+    await answerWith(page, [HEAVY_CANTILEVER]);
+    await openAi(page);
+    await ask(page, ASK_CANTILEVER);
+    await drafted(page);
+    await apply(page);
+    const first = (await reactions(page))!;
+    expect(first, 'the first solve counts the weight once').toHaveLength(1);
+    expect(first[0]).toBeCloseTo(WITH_WEIGHT, 3);
+    expect([await weightOn(page), await savedWeight(page)]).toEqual([true, true]);
+
+    await undo(page);
+    await expect.poll(() => supports(page)).toBe(2);
+    expect([await weightOn(page), await savedWeight(page)]).toEqual([false, false]);
+    const back = await solved(page);
+    back.forEach((v, k) => expect(v).toBeCloseTo(own[k]!, 9));
+
+    await redo(page);
+    await expect.poll(() => supports(page)).toBe(1);
+    expect([await weightOn(page), await savedWeight(page)]).toEqual([true, true]);
+    expect((await solved(page))[0]).toBeCloseTo(first[0]!, 9);
+
+    await undo(page);
+    await expect.poll(() => supports(page)).toBe(2);
+    expect(await weightOn(page)).toBe(false);
+  });
+
+  test('a draft moved by hand before it is applied: the first undo takes the move alone, the second the draft and the setting', async ({ page }) => {
+    await page.evaluate(() => window.__stabileoActions.loadExample('simply-supported'));
+    await answerWith(page, [HEAVY_CANTILEVER]);
+    await openAi(page);
+    await ask(page, ASK_CANTILEVER);
+    await drafted(page);
+    const tip = await page.evaluate(() => (JSON.parse(window.__stabileo.serializeProject()) as { snapshot: { nodes: Array<[number, { x: number }]> } }).snapshot.nodes.find(([, n]) => n.x === 3)![0]);
+    await page.evaluate((id) => window.__stabileoActions.moveNode(id, 4, 0, 0), tip);
+    await apply(page);
+    expect((await reactions(page))![0], '4 m of load and of weight').toBeCloseTo(8 + 4 * 78.5 * 0.005381, 3);
+
+    await undo(page);
+    expect(await weightOn(page), 'the cantilever is still there, 3 m again').toBe(true);
+    expect((await solved(page))[0]).toBeCloseTo(WITH_WEIGHT, 3);
+    await undo(page);
+    await expect.poll(() => supports(page)).toBe(2);
+    expect(await weightOn(page)).toBe(false);
+  });
+
+  test('set by hand after applying: undo takes the model back and leaves the setting as the person set it, and so does redo', async ({ page }) => {
+    await page.evaluate(() => window.__stabileoActions.loadExample('simply-supported'));
+    await answerWith(page, [HEAVY_CANTILEVER]);
+    await openAi(page);
+    await ask(page, ASK_CANTILEVER);
+    await drafted(page);
+    await apply(page);
+
+    await setWeight(page, false);
+    await setWeight(page, true);
+    await undo(page);
+    await expect.poll(() => supports(page)).toBe(2);
+    expect(await weightOn(page), 'on again, by hand: it stays on').toBe(true);
+
+    await setWeight(page, false);
+    await redo(page);
+    await expect.poll(() => supports(page)).toBe(1);
+    expect(await weightOn(page)).toBe(false);
+    expect((await solved(page))[0], 'the cantilever without its weight').toBeCloseTo(6, 6);
+    await undo(page);
+    await expect.poll(() => supports(page)).toBe(2);
+    expect(await weightOn(page)).toBe(false);
+  });
+
+  test('a reload brings back what undo and redo left: the own model without the weight, or the applied one with it', async ({ page }) => {
+    await page.evaluate(() => window.__stabileoActions.loadExample('simply-supported'));
+    await answerWith(page, [HEAVY_CANTILEVER]);
+    await openAi(page);
+    await ask(page, ASK_CANTILEVER);
+    await drafted(page);
+    await apply(page);
+    await undo(page);
+    await expect.poll(() => supports(page)).toBe(2);
+    await redo(page);
+    await expect.poll(() => supports(page)).toBe(1);
+    await reloaded(page);
+    expect([await supports(page), await weightOn(page)]).toEqual([1, true]);
+    expect((await solved(page))[0]).toBeCloseTo(WITH_WEIGHT, 3);
+  });
+
+  test('undone and then reloaded: the own model, without the weight', async ({ page }) => {
+    await page.evaluate(() => window.__stabileoActions.loadExample('simply-supported'));
+    const own = await solved(page);
+    await answerWith(page, [HEAVY_CANTILEVER]);
+    await openAi(page);
+    await ask(page, ASK_CANTILEVER);
+    await drafted(page);
+    await apply(page);
+    await undo(page);
+    await expect.poll(() => supports(page)).toBe(2);
+    await reloaded(page);
+    expect([await supports(page), await weightOn(page)]).toEqual([2, false]);
+    (await solved(page)).forEach((v, k) => expect(v).toBeCloseTo(own[k]!, 9));
+  });
+
+  test("another tab, set its own way meanwhile, keeps it; back in the draft's tab undo still gives the setting back", async ({ page }) => {
+    const toTab = async (k: number) => {
+      await page.getByTestId('tab-switcher').click();
+      await page.getByTestId('tab-switcher-tab').nth(k).click();
+      await expect(page.getByTestId('tab-switcher-panel')).toHaveCount(0);
+    };
+    await page.evaluate(() => window.__stabileoActions.loadExample('simply-supported'));
+    await answerWith(page, [HEAVY_CANTILEVER]);
+    await openAi(page);
+    await ask(page, ASK_CANTILEVER);
+    await drafted(page);
+    await apply(page);
+
+    await page.getByTestId('tab-switcher').click();
+    await page.getByTestId('tab-switcher-new').click();
+    await expect(page.getByTestId('tab-switcher-panel')).toHaveCount(0);
+    await setWeight(page, false);
+    await undo(page);
+    expect(await weightOn(page), 'nothing of the other tab to undo here').toBe(false);
+
+    await toTab(0);
+    await expect.poll(() => supports(page)).toBe(1);
+    expect(await weightOn(page)).toBe(true);
+    await undo(page);
+    await expect.poll(() => supports(page)).toBe(2);
+    expect(await weightOn(page)).toBe(false);
+    await redo(page);
+    await expect.poll(() => supports(page)).toBe(1);
+    expect(await weightOn(page)).toBe(true);
+
+    await toTab(1);
+    expect(await weightOn(page), 'and the other tab is as it was left').toBe(false);
+  });
+
+  test('a generated truss, which counts its own weight: undone, the project leaves it out again as it did, and redone it counts it', async ({ page }) => {
+    await answerWith(page, [tool('create_roof_truss', { span_m: 12, interpretation: 'A 12 m roof truss.' })]);
+    await openAi(page);
+    expect(await weightOn(page)).toBe(false);
+    await ask(page, 'A 12 m roof truss');
+    await drafted(page);
+    await apply(page);
+    expect([await weightOn(page), await savedWeight(page)]).toEqual([true, true]);
+    const first = await solved(page);
+
+    await undo(page);
+    await expect.poll(() => members(page)).toBe(0);
+    expect([await weightOn(page), await savedWeight(page)]).toEqual([false, false]);
+    await redo(page);
+    await expect.poll(() => members(page)).toBeGreaterThan(0);
+    expect(await weightOn(page)).toBe(true);
+    (await solved(page)).forEach((v, k) => expect(v).toBeCloseTo(first[k]!, 9));
+
+    await setWeight(page, true);
+    await undo(page);
+    await expect.poll(() => members(page)).toBe(0);
+    expect(await weightOn(page), 'asked for again by hand: it stays').toBe(true);
+  });
+
+  test('discarded instead of applied: the own model and its answer, and no redo brings the weight back', async ({ page }) => {
+    await page.evaluate(() => window.__stabileoActions.loadExample('simply-supported'));
+    const own = await solved(page);
+    await answerWith(page, [HEAVY_CANTILEVER]);
+    await openAi(page);
+    await ask(page, ASK_CANTILEVER);
+    await drafted(page);
+    expect(await weightOn(page)).toBe(true);
+    await page.getByTestId('ai-discard').click();
+    await expect(page.getByTestId('ai-apply')).toHaveCount(0);
+    expect([await supports(page), await weightOn(page)]).toEqual([2, false]);
+    (await solved(page)).forEach((v, k) => expect(v).toBeCloseTo(own[k]!, 9));
+    await redo(page);
+    expect(await weightOn(page)).toBe(false);
   });
 });

@@ -100,10 +100,10 @@ describe('what the tool is told of the members\' own weight', () => {
 });
 
 describe('what a draft does to the project\'s setting, and what it keeps to give back', () => {
-  type Held = { selfWeightBeforeDraft: { on: boolean; caseId: number | null } | null };
+  type Held = { selfWeightBeforeDraft: { on: boolean; caseId: number | null } | null; selfWeightAsDrafted: number | null };
 
   it('told on in a project that leaves it out: on, and the project as it was is kept', () => {
-    const held: Held = { selfWeightBeforeDraft: null };
+    const held: Held = { selfWeightBeforeDraft: null, selfWeightAsDrafted: null };
     uiStore.selfWeightCaseId = 3;
     takeSelfWeight(held, true);
     expect(uiStore.includeSelfWeight).toBe(true);
@@ -112,7 +112,7 @@ describe('what a draft does to the project\'s setting, and what it keeps to give
   });
 
   it('told off in a project that counts it: off, and the project as it was is kept', () => {
-    const held: Held = { selfWeightBeforeDraft: null };
+    const held: Held = { selfWeightBeforeDraft: null, selfWeightAsDrafted: null };
     uiStore.includeSelfWeight = true;
     takeSelfWeight(held, false);
     expect(uiStore.includeSelfWeight).toBe(false);
@@ -120,7 +120,7 @@ describe('what a draft does to the project\'s setting, and what it keeps to give
   });
 
   it.each([true, false])('told nothing in a project at %s: nothing changes and nothing is kept', (on) => {
-    const held: Held = { selfWeightBeforeDraft: null };
+    const held: Held = { selfWeightBeforeDraft: null, selfWeightAsDrafted: null };
     uiStore.includeSelfWeight = on;
     takeSelfWeight(held, null);
     expect(uiStore.includeSelfWeight).toBe(on);
@@ -128,7 +128,7 @@ describe('what a draft does to the project\'s setting, and what it keeps to give
   });
 
   it('a draft that takes the place of another keeps what the project was before the first', () => {
-    const held: Held = { selfWeightBeforeDraft: { on: false, caseId: null } };
+    const held: Held = { selfWeightBeforeDraft: { on: false, caseId: null }, selfWeightAsDrafted: null };
     uiStore.includeSelfWeight = true;
     takeSelfWeight(held, true);
     expect(held.selfWeightBeforeDraft, 'the first draft had turned it on: the project was off').toEqual({ on: false, caseId: null });
