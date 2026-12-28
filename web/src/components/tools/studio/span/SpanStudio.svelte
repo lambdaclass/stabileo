@@ -118,7 +118,7 @@
     {#if book && measured}
       <details open><summary>{tk('studio.book')}</summary><div><table data-testid="handbook"><thead><tr><th></th><th>{tk('studio.formula')}</th><th>{tk('studio.byFormula')}</th><th>{tk('studio.byEngine')}</th></tr></thead>
         <tbody>{#each book as line (line.what)}<tr><td>{line.what === 'moment' ? tb('peak') : line.what === 'shear' ? tb('shearPeak') : tb('goal.deflection')}</td><td translate="no">{line.text}</td><td data-testid={`book-${line.what}`}>{say[line.what](line.value)}</td><td data-testid={`engine-${line.what}`}>{measured[line.what]}</td></tr>{/each}</tbody></table>
-        {#if shown}<p>E = {fixed(STEEL[s.code].beam.e / 1000, 0)} GPa · I = {quantity(shown.i * 1e8)} cm⁴</p>{/if}</div></details>
+        {#if shown}<p translate="no">E = {fixed(STEEL[s.code].beam.e / 1000, 0)} GPa · I = {quantity(shown.i * 1e8)} cm⁴</p>{/if}</div></details>
     {/if}
     <details><summary>{tb('method')}</summary><div><p>{tn('method.text')}</p></div></details>
   {/snippet}

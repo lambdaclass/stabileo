@@ -99,7 +99,7 @@
   {/snippet}
   {#snippet controls()}<ColumnControls {s} section={shown} sections={tubes ?? []} onset={set} onrest={rest} />{/snippet}
   {#snippet below()}
-    <details><summary>{tb('method')}</summary><div><p>{tl('method.text', { code: CODE_NAMES[s.code] })}</p>{#if shown}<p>E = {fixed(STEEL[s.code][s.form].e / 1000, 0)} GPa · I = {quantity(shown.i * 1e8)} cm⁴ · A = {quantity(shown.a * 1e4)} cm² · r = {quantity(shown.r * 100)} cm</p>{/if}</div></details>
+    <details><summary>{tb('method')}</summary><div><p>{tl('method.text', { code: CODE_NAMES[s.code] })}</p>{#if shown}<p translate="no">E = {fixed(STEEL[s.code][s.form].e / 1000, 0)} GPa · I = {quantity(shown.i * 1e8)} cm⁴ · A = {quantity(shown.a * 1e4)} cm² · r = {quantity(shown.r * 100)} cm</p>{/if}</div></details>
   {/snippet}
 </Studio>
 
