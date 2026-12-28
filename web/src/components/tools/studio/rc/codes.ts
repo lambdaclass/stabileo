@@ -1,10 +1,10 @@
 import { concreteClasses } from '../../../../lib/rc-sheets/concrete-classes';
-import type { SheetCode } from '../../../../lib/rc-sheets/types';
+import type { MemberCode } from '../../../../lib/rc-sheets/codes/members';
 import { i18n, publicI18n } from '../../../../lib/i18n/store.svelte';
 import { browserLanguages } from '../../../../lib/i18n/browser-languages';
 import { countryOf } from '../../../../lib/i18n/user-country';
 
-export type RcCode = SheetCode;
+export type RcCode = MemberCode;
 
 export type CodeData = {
   name: string;
