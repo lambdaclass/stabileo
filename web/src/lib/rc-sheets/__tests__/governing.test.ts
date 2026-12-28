@@ -14,15 +14,16 @@ const NOT_STRENGTH = `al alDia alSpacing asMax barDia capBandSpacing capPileUpli
   flangeWidth footAnchor footBand footBetweenLines footCapital footCarried footCarriedLine footCodeOut footColumnInside footColumnLift footColumnMoment footColumnTie
   footContact footDowelAnchor footDowelArea footDowelCover footGroup footGroupAnchor footMin footMinD footNeedsSoil footNoColumn footNoCompression footNoService footNoSoil
   footOut footOverlap footPier footPresumedSoil footPunchDetail footPunchSection footRigid footRigidUnknown footSpacing footSpacingTop footStrapNoPartner footStripPlaced
-  footTieArm footTieLoad footTieNoPartner footTieOffset footTieStretch footTopAnchor footWinklerContact footWinklerSettle forcesMissing legs lineBottomRun lineEndAnchor
-  lineFit lineHangers lineHookFit lineHooks lineInflectionLd lineIntegrity lineMinimum lineOwnCut lineSeismicBent lineSeismicBent21 lineSplices lineStations linkMin longList mainCover minBottom minTop
-  noForceCombos obliqueRoll pileBarAnchor pileInput pileLayers pileLine pileLineClear pilePresumed pileSpacing pileStrata pileUplift punchEdgeMoment punchingEdge
-  punchingIntegrity punchingLinks punchingNoDimensions punchingNoForces punchingNotEstablished punchingRho punchingUnsupported rhoBal rhoMax rhoMin ribClear ribDepth
-  ribDepthSpan ribHeads ribMin ribSpacing ribTopping ribToppingMesh ribWidth ribs secondOrderLimit seisBeamDims seisBeamHalf seisBeamHoops seisBeamQuarter seisBeamRho
-  seisColAsh seisColDim seisColHx seisColRho seisColSo sideBars skin skinNotDrawn slabDia slabDistribution slabMin slabSpacing slabSum slender90 slenderLimit slenderMax
-  spanLineUnchecked stairDistribution stairMin stairSpacing stairThickness stairThicknesses stairTop stirrupLegs stirrupSpacing swayStable tieDia tieList tieSpacing
-  torsionCompat torsionMin torsionMinOnly torsionNeglect transverseMin unsupported wallBase wallBoundaryAsh wallCurtains wallEdgeTies wallJoint wallJointRefused wallLinks
-  wallMesh wallRhoL wallRhoT wallRhoVMax wallSeisCurtains wallSeisRho wallSpacing wallSpecialBoundary wallThickness wallTieFloor wallTieFloorBars wideLegs xd`.split(/\s+/);
+  footTieArm footTieLoad footTieNoPartner footTieOffset footTieStretch footTopAnchor footWinklerContact footWinklerSettle forcesMissing heldDia heldSpacing legs
+  lineBottomRun lineEndAnchor lineFit lineHangers lineHookFit lineHooks lineInflectionLd lineIntegrity lineMinimum lineOwnCut lineSeismicBent lineSeismicBent21 lineSplices
+  lineStations linkMin longList mainCover minBottom minTop noForceCombos obliqueRoll pileBarAnchor pileInput pileLayers pileLine pileLineClear pilePresumed pileSpacing
+  pileStrata pileUplift punchEdgeMoment punchingEdge punchingIntegrity punchingLinks punchingNoDimensions punchingNoForces punchingNotEstablished punchingRho
+  punchingUnsupported rhoBal rhoMax rhoMin ribClear ribDepth ribDepthSpan ribHeads ribMin ribSpacing ribTopping ribToppingMesh ribWidth ribs secondOrderLimit seisBeamDims
+  seisBeamHalf seisBeamHoops seisBeamQuarter seisBeamRho seisColAsh seisColDim seisColHx seisColRho seisColSo seisJointDepth sideBars skin skinNotDrawn slabDia
+  slabDistribution slabMin slabSpacing slabSum slender90 slenderLimit slenderMax spanLineUnchecked stairDistribution stairMin stairSpacing stairThickness stairThicknesses
+  stairTop stirrupLegs stirrupSpacing swayStable tieDia tieList tieSpacing torsionCompat torsionMin torsionMinOnly torsionNeglect transverseMin unsupported wallBase
+  wallBoundaryAsh wallCurtains wallEdgeTies wallJoint wallJointRefused wallLinks wallMesh wallRhoL wallRhoT wallRhoVMax wallSeisCurtains wallSeisRho wallSpacing
+  wallSpecialBoundary wallThickness wallTieFloor wallTieFloorBars wideLegs xd`.split(/\s+/);
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
