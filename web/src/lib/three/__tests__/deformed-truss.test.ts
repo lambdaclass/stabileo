@@ -80,6 +80,12 @@ describe('deformed shape of a member with rigid offsets', () => {
     expect(Math.max(...ps.map((p) => Math.abs(p.z))) / closed).toBeCloseTo(1, 4);
   });
 
+  it('a plane model drawn in XZ takes no offsets, as in its solve', () => {
+    const el = new Map([[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1, offset: { frame: 'global', i: { x: 0.4, y: 0, z: 0 } } }]]) as never;
+    const ps = points(createDeformedLines(el, NODES, still, FORCES, 1, EI, undefined, undefined, false, true));
+    expect(ps[0]!.x).toBe(0);
+  });
+
   it('its ends go with the turn of the joints', () => {
     const { ps } = lines(0.4, [{ nodeId: 1, ux: 0, uy: 0, uz: 0, rx: 0, ry: 0.01, rz: 0 }, { nodeId: 2, ux: 0, uy: 0, uz: 0, rx: 0, ry: 0, rz: 0 }] as never);
     expect(ps[0]!.z).toBeCloseTo(-0.004, 6);

@@ -59,7 +59,7 @@ export class DeformedSolids {
     return `${uiStore.renderMode3D}|${uiStore.planView3D}|${modelStore.modelVersion}|${viewVisibility.version}|${viewCategories.hiddenKey}|${deformedView.exact}|${projected}`;
   }
 
-  constructor(private readonly rest: RestScene, private readonly nodes: ReadonlyMap<number, { x: number; y: number; z?: number }>, field: DeformedField, readonly key: string, private readonly surfaceColor: () => number) {
+  constructor(private readonly rest: RestScene, private readonly nodes: ReadonlyMap<number, { x: number; y: number; z?: number }>, field: DeformedField, readonly key: string, private readonly surfaceColor: () => number, private readonly projected = false) {
     this.group.name = 'deformed-solids';
     if (this.volumes && !viewCategories.isHidden('members')) this.buildMembers(field);
     if (!viewCategories.isHidden('shells')) this.buildShells(field);
@@ -82,7 +82,7 @@ export class DeformedSolids {
       const nodeI = this.at(e.nodeI), nodeJ = this.at(e.nodeJ), dispI = disp.get(e.nodeI), dispJ = disp.get(e.nodeJ);
       if (!nodeI || !nodeJ || !dispI || !dispJ) continue;
       const section = modelStore.sections.get(e.sectionId), f = forces.get(e.id);
-      const ends = movedMemberEnds(e, nodeI, nodeJ, dispI, dispJ, section?.rotation);
+      const ends = this.projected ? { pI: nodeI, pJ: nodeJ, dI: dispI, dJ: dispJ } : movedMemberEnds(e, nodeI, nodeJ, dispI, dispJ, section?.rotation);
       const s = memberStations(e, {
         nodeI: ends.pI, nodeJ: ends.pJ, dispI: ends.dI, dispJ: ends.dJ, quick: !deformedView.exact, roll: (e.rollAngle ?? 0) + (section?.rotation ?? 0),
         ...(f ? { forces: f, ei: eiOf(modelStore.materials.get(e.materialId), section, modelStore.analysis, solveStiffnessFactors(modelStore.model, e.id)) } : {}),

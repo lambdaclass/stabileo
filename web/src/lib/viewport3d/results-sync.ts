@@ -306,7 +306,7 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
   if (ctx.deformedSolids?.key === solidsKey) ctx.deformedSolids.move(field);
   else {
     ctx.deformedSolids?.dispose();
-    ctx.deformedSolids = new DeformedSolids(ctx, getProjectedNodes(), field, solidsKey, () => surfaceColor);
+    ctx.deformedSolids = new DeformedSolids(ctx, getProjectedNodes(), field, solidsKey, () => surfaceColor, projectFlag());
   }
   const solids = ctx.deformedSolids;
   ctx.restFaded = undefined;
@@ -332,6 +332,7 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
     sigHand,
     modelStore.sections,
     !staticDeformed && exact,
+    projectFlag(),
   );
   const setLinesScale = ctx.deformedGroup.userData.setScale as (s: number) => void;
   ctx.deformedGroup.userData.setScale = (s: number) => { setLinesScale(s); solids.scale.value = s; };

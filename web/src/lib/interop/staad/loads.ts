@@ -126,6 +126,7 @@ function readInclinedLoad(s: StaadState, c: StaadCase, ids: number[], rest: stri
     if (!/^[FM][XYZ]$/.test(forces[k]!) || !isNum(forces[k + 1])) return false;
     parts.push([forces[k]!, Number(forces[k + 1])]);
   }
+  const read: RawLoad[] = [];
   for (const node of ids) {
     const joint = s.joints.get(node);
     const target = kind === 'REFJT' ? s.joints.get(p[0]!) : kind === 'REF' ? (p.map((v) => v * s.L) as Vec3) : undefined;
@@ -139,8 +140,9 @@ function readInclinedLoad(s: StaadState, c: StaadCase, ids: number[], rest: stri
       const d = toStabileo(axes[key[1]!]!, s.zUp);
       if (key[0] === 'F') f = add(f, scaled(d, v * s.F)); else m = add(m, scaled(d, v * s.F * s.L));
     }
-    c.loads.push({ kind: 'joint', node, f, m });
+    read.push({ kind: 'joint', node, f, m });
   }
+  c.loads.push(...read);
   return true;
 }
 

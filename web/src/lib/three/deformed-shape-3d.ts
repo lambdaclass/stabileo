@@ -117,6 +117,8 @@ export function createDeformedLines(
   sections?: Map<number, { rotation?: number }>,
   /** Without forces, curve each member by its end rotations, as a mode shape's members bend. */
   curved = false,
+  /** A plane model drawn in XZ: the solve takes no rigid offsets in it. */
+  flat = false,
 ): THREE.Group {
   const group = new THREE.Group();
   group.userData = { type: 'deformed' };
@@ -145,7 +147,7 @@ export function createDeformedLines(
     const motionI = dispMap.get(elem.nodeI);
     const motionJ = dispMap.get(elem.nodeJ);
     if (!motionI || !motionJ) continue;
-    const { pI: nI, pJ: nJ, dI, dJ } = movedMemberEnds(elem, jointI, jointJ, motionI, motionJ, sections?.get(elem.sectionId)?.rotation);
+    const { pI: nI, pJ: nJ, dI, dJ } = flat ? { pI: jointI, pJ: jointJ, dI: motionI, dJ: motionJ } : movedMemberEnds(elem, jointI, jointJ, motionI, motionJ, sections?.get(elem.sectionId)?.rotation);
 
     let p0: THREE.Vector3[] = [];
     let p1: THREE.Vector3[] = [];

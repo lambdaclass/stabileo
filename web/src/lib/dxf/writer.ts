@@ -442,7 +442,7 @@ export function writeDxf(model: DxfModel, opts: DxfWriteOptions, tr: (key: strin
       const ei: ElementEI | undefined = eiOf(model.materials.get(e.materialId), model.sections.get(e.sectionId), model.analysis, solveStiffnessFactors(model, e.id));
       const localY = (e.localYx !== undefined && e.localYy !== undefined && e.localYz !== undefined) ? { x: e.localYx, y: e.localYy, z: e.localYz } : undefined;
       const roll = (e.rollAngle ?? 0) + (model.sections.get(e.sectionId)?.rotation ?? 0);
-      const ends = movedMemberEnds(e, pI, pJ, dI, dJ, model.sections.get(e.sectionId)?.rotation);
+      const ends = model.flat ? { pI, pJ, dI, dJ } : movedMemberEnds(e, pI, pJ, dI, dJ, model.sections.get(e.sectionId)?.rotation);
       const curve = computeDeformedShape3D(ends.pI, ends.pJ, ends.dI, ends.dJ, forces, scale, ei, localY, roll || undefined);
       polyline(L, curve.map((v) => ({ x: v.x, y: v.y, z: v.z })));
     }
