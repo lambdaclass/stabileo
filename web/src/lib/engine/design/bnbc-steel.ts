@@ -21,7 +21,7 @@ export function bnbcClause(aisc: string | undefined): string {
   const m = /^([B-K])(\d+)(.*)$/.exec(aisc ?? '');
   if (!m) return aisc ?? '';
   const [, letter, sec, rest] = m as unknown as [string, string, string, string];
-  if (letter === 'H' && rest.startsWith('-')) return `10.8.1 (6.10.147${rest.slice(-1)})`;
+  if (letter === 'H' && sec === '1' && rest.startsWith('-')) return `10.8.1 (6.10.147${rest.slice(-1)})`;
   if (letter === 'G' && sec === '2' && /^\.2(?!\d)/.test(rest)) return `10.7.3${rest.slice(2)}`;
   return `10.${CHAPTER[letter]}.${letter === 'G' ? SHEAR_SECTION[sec] ?? sec : sec}${rest}`;
 }
