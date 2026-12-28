@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SHEET_MAX, SHEET_MIN, dragged, glide, restAt, speedOf, tapped } from '../sheet-motion';
 import { menuPlace } from '../menu-place';
+import { phoneBar } from '../phone-bar';
 
 describe('the bottom sheet under a finger', () => {
   it('follows it between its ends and gives a little past them, always the same way', () => {
@@ -51,6 +52,7 @@ describe('the bottom sheet under a finger', () => {
   it('a tap opens it to the top and another brings it back', () => {
     expect(tapped(45, 45)).toBe(SHEET_MAX);
     expect(tapped(SHEET_MAX, 45)).toBe(45);
+    expect(tapped(SHEET_MAX, 10)).toBe(SHEET_MIN);
   });
 });
 
@@ -82,5 +84,21 @@ describe('where the menus of the bar open', () => {
   it('up from the foot of the window, down from its head, inside it either way', () => {
     expect(menuPlace({ top: 780, bottom: 830 }, 844)).toBe('bottom:68px;max-height:768px;overflow-y:auto');
     expect(menuPlace({ top: 54, bottom: 104 }, 844)).toBe('top:108px;max-height:728px;overflow-y:auto');
+    expect(menuPlace({ top: 6, bottom: 8 }, 12)).toContain('max-height:0px');
+  });
+});
+
+describe('the height the bar at the foot leaves free', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('stays that of the bar now on screen when the one it replaced goes', () => {
+    const css = new Map<string, string>();
+    vi.stubGlobal('document', { documentElement: { style: { setProperty: (k: string, v: string) => css.set(k, v), removeProperty: (k: string) => css.delete(k) } } });
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+    const bar = (height: number) => ({ getBoundingClientRect: () => ({ height }) }) as unknown as HTMLElement;
+    const basic = phoneBar(bar(50)), pro = phoneBar(bar(63.2));
+    basic.destroy();
+    expect(css.get('--st-phone-bar-h')).toBe('64px');
+    pro.destroy();
+    expect(css.has('--st-phone-bar-h')).toBe(false);
   });
 });

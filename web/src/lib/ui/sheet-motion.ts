@@ -33,7 +33,7 @@ export function speedOf(samples: ReadonlyArray<{ t: number; vh: number }>): numb
 }
 
 /** A tap on the handle: all the way up, or back to where it opens. */
-export const tapped = (vh: number, initial: number): number => (vh > (initial + SHEET_MAX) / 2 ? initial : SHEET_MAX);
+export const tapped = (vh: number, initial: number): number => (vh > (initial + SHEET_MAX) / 2 ? Math.max(SHEET_MIN, initial) : SHEET_MAX);
 
 const REST_MS = 240;
 /** Moves a value to `to`, slowing down, and says when it is there; the function returned stops it. Where less motion is asked for, at once. */
