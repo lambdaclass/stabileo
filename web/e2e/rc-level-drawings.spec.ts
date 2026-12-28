@@ -47,5 +47,18 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(cut).toHaveCount(0);
     await map.getByTestId('rc-strip-open').click();
     await expect(cut).toHaveCount(1);
+
+    await view.selectOption('frame');
+    const frame = ws.getByTestId('rc-frame-elevation'), axis = frame.getByTestId('rc-frame-axis');
+    const axes = await axis.locator('option').count();
+    expect(axes).toBeGreaterThan(1);
+    await axis.selectOption({ index: axes - 1 });
+    const column = frame.locator('[data-testid="rc-frame-item"][data-kind="column"]').first(), name = (await column.getAttribute('data-key'))!;
+    await expect(frame.getByTestId('rc-frame-moment').first()).toBeAttached();
+    await frame.getByTestId('rc-frame-moments').uncheck();
+    await expect(frame.getByTestId('rc-frame-moment')).toHaveCount(0);
+    await column.click();
+    await expect(ws.locator(`[data-testid="rc-row"][data-key="${name}"]`)).toHaveClass(/open/);
+    await expect(frame.locator('[data-on]')).toHaveAttribute('data-key', name);
   });
 }

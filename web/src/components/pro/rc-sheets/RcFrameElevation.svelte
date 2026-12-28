@@ -23,7 +23,7 @@
   const holds = (id: string) => frames.elevation(id)?.items.some((i) => selected.has(i.key)) ?? false;
   const line = $derived(frames.lines.find((l) => l.id === picked) ?? (selected.size ? frames.lines.find((l) => holds(l.id)) : undefined) ?? frames.lines[0]);
   const e = $derived(line ? frames.elevation(line.id) : null);
-  const home = $derived(fitView(e?.bounds ?? { x0: 0, y0: 0, x1: 1, y1: 1 }, w, h, 58));
+  const home = $derived(fitView(e?.bounds ?? { x0: 0, y0: 0, x1: 1, y1: 1 }, w, h, 72));
   const g = planGestures(() => home, () => [w, h]);
   const v = $derived(g.view);
   $effect(() => { void line?.id; g.fit(); });
@@ -48,7 +48,7 @@
   {#if w && h && e && line}
     <svg use:g.surface width={w} height={h} role="application" aria-label={t('rcSheets.pane.view.frame')} ondblclick={g.fit}>
       <g transform="matrix({v.k} 0 0 {-v.k} {v.x} {v.y})">
-        {#each e.levels as l (l.name)}<line x1={e.bounds.x0 - 40 / v.k} x2={e.bounds.x1 + 20 / v.k} y1={l.z} y2={l.z} class="level" />{/each}
+        {#each e.levels as l (l.name)}<line x1={e.bounds.x0 - 60 / v.k} x2={e.bounds.x1 + 20 / v.k} y1={l.z} y2={l.z} class="level" />{/each}
         {#each e.items as i (i.key)}
           <g class="hit st-{i.status}" class:on={selected.has(i.key)} class:hov={hover?.key === i.key} role="button" tabindex="0" aria-label={`${i.name} · ${i.bars}`} data-testid="rc-frame-item" data-key={i.key} data-kind={i.kind} data-on={selected.has(i.key) || undefined}
             onclick={() => { if (!g.dragged) open(i); }} onkeydown={(k) => { if (k.key === 'Enter' || k.key === ' ') { k.preventDefault(); open(i); } }}
@@ -59,11 +59,11 @@
         {#if moments}{#each e.envelopes as m (m.key)}<path d={side(m.points, 'pos')} class="m pos" data-testid="rc-frame-moment" /><path d={side(m.points, 'neg')} class="m neg" />{/each}{/if}
       </g>
       <g transform="translate({v.x} {v.y})" class="texts">
-        {#each e.levels as l (l.name)}<text x={X(e.bounds.x0) - 42} y={Y(l.z) - 4} class="lev" data-testid="rc-frame-level">{l.name} {l.z >= 0 ? '+' : '−'}{fmt(Math.abs(l.z), 2)}</text>{/each}
+        {#each e.levels as l (l.name)}<text x={X(e.bounds.x0) - 8} y={Y(l.z) - 4} class="lev" data-testid="rc-frame-level">{l.name} {l.z >= 0 ? '+' : '−'}{fmt(Math.abs(l.z), 2)}</text>{/each}
         {#each gaps as d (d.mid)}{#if d.len * v.k > 26}<text x={X(d.mid)} y={Y(e.bounds.y0) + DIM_ROW} class="dim">{fmt(d.len, 2)}</text>{/if}{/each}
         {#each e.posts as s (s)}<line x1={X(s)} x2={X(s)} y1={Y(e.bounds.y0) + 6} y2={Y(e.bounds.y0) + DIM_ROW + 3} class="lead" />{/each}
         {#if v.k >= NAMES_FROM}{#each e.items as i (i.key)}
-          {@const x = X(i.label[0]) + (i.upright ? 8 : 0)}{@const y = Y(i.label[1]) + (i.kind === 'beam' ? -7 : 0)}
+          {@const x = X(i.label[0]) + (i.upright ? 11 : 0)}{@const y = Y(i.label[1]) + (i.kind === 'beam' ? -7 : 0)}
           <text {x} {y} class="lbl" class:on={selected.has(i.key)} transform={i.upright ? `rotate(-90 ${x} ${y})` : undefined}>{text(i)}</text>
         {/each}{/if}
       </g>
@@ -103,7 +103,7 @@
   .texts { pointer-events: none; }
   text { font-size: 10px; font-family: var(--st-mono); fill: var(--st-text); text-anchor: middle; paint-order: stroke; stroke: var(--st-surface); stroke-width: 2.5px; }
   .dim { fill: var(--st-text-2); }
-  .lev { fill: var(--st-text-2); text-anchor: start; }
+  .lev { fill: var(--st-text-2); text-anchor: end; }
   .lbl.on { fill: var(--st-info); font-weight: 700; }
   .pick { position: absolute; left: 8px; top: 8px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; max-width: calc(100% - 60px); font-size: 0.72rem; color: var(--st-text); }
   .pick select { font-size: 0.72rem; padding: 2px 4px; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair); border-radius: 4px; }
