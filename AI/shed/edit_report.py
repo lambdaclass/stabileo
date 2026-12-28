@@ -27,6 +27,7 @@ from edit_switch import (
     decide,
     edited,
     finish,
+    fixed,
     gains,
     pick,
     source,
@@ -34,7 +35,7 @@ from edit_switch import (
     tune,
 )
 from edit_world import KINDS
-from open_truss import Genome, rust_audit
+from open_truss import Genome, rust_audit, solve
 from tubes import AREA
 
 PLANNERS = ("frozen", "reduced", "refined")
@@ -185,6 +186,35 @@ def plan_report(roofs, policy, switches):
     return out
 
 
+def matched(roofs, name, checks):
+    """Mean advantage over reduced from equal starts where both find a pass."""
+    means = []
+    for r in roofs:
+        pairs = [
+            (edited(p, name, checks), edited(p, "reduced", checks)) for p in r["path"]
+        ]
+        gains = [100 * (1 - a / b) for a, b in pairs if max(a, b) < np.inf]
+        if gains:
+            means.append(np.mean(gains))
+    return means
+
+
+def hindsight(roofs, policy, reference):
+    """Separate the value of choosing the roof from choosing the switch time."""
+    p = policy["reduced"]
+    best = {"roof": [], "time": [], "both": []}
+    for r in roofs:
+        last = len(r["path"])
+        n = min(p["checks"], last)
+        times = range(1, last + 1)
+        best["roof"].append(min(finish(r, "reduced", n, i) for i in range(n)))
+        best["time"].append(min(fixed(r, "reduced", p["rule"], m) for m in times))
+        best["both"].append(
+            min(finish(r, "reduced", m, i) for m in times for i in range(m))
+        )
+    return {k: float(lighter(np.array(v), reference).mean()) for k, v in best.items()}
+
+
 def explain(roofs, policy, switches):
     """Exploratory. Where forecast quality does and does not reach the design."""
     kg = masses(roofs, policy, switches)
@@ -192,35 +222,34 @@ def explain(roofs, policy, switches):
     worst = np.argsort(system, kind="stable")[:3]
     out = {
         "worst_roofs": [[int(i), float(system[i])] for i in worst],
-        "system_without_worst_three": float(np.delete(system, worst).mean()),
+        "system_without_three_each_side": float(np.sort(system)[3:-3].mean()),
+        "hindsight": hindsight(roofs, policy, kg["reduced"]),
         "saved_vs_catalogue": compare_arms(kg["reduced"], kg["catalogue"]),
         "matched_start": {},
+        "matched_two_edits": {},
         "checked_forecasts": {},
     }
     for name in ("frozen", "refined"):
         for checks in (2, 4, 7, 11):
-            means = []
-            for r in roofs:
-                pairs = [
-                    (edited(p, name, checks), edited(p, "reduced", checks))
-                    for p in r["path"]
-                ]
-                gains = [100 * (1 - a / b) for a, b in pairs if max(a, b) < np.inf]
-                if gains:
-                    means.append(np.mean(gains))
+            means = matched(roofs, name, checks)
             out["matched_start"][f"{name}@{checks}"] = {
                 "roofs": len(means),
                 "mean_pct": float(np.mean(means)),
                 "interval": interval(means, 0.95),
             }
+    for regime, odd in (("stable", 0), ("buckling", 1)):
+        means = matched([r for r in roofs if r["index"] % 2 == odd], "refined", 2)
+        out["matched_two_edits"][regime] = {
+            "roofs": len(means),
+            "mean_pct": float(np.mean(means)),
+            "interval": interval(means, 0.95),
+        }
     for name in PLANNERS:
-        said = [
-            t["passed"]
-            for r in roofs
-            for p in r["path"]
-            for t in p[name]["trace"]
-            if t["forecast"] <= 1
-        ]
+        said = []
+        for r in roofs:
+            _, n, i = choices(r, policy, switches)[name]
+            trace = r["path"][i][name]["trace"][: BUDGET - n]
+            said += [t["passed"] for t in trace if t["forecast"] <= 1]
         out["checked_forecasts"][name] = {
             "forecast_passes": len(said),
             "failed": len(said) - sum(said),
@@ -230,7 +259,7 @@ def explain(roofs, policy, switches):
         design = finalist(r, policy, switches, "reduced")
         if design is None or design[2] is None:
             continue
-        web, base, sizes = design
+        web, base, sizes, _ = design
         b = source(r)
         roof = Roof(b, Genome.base(list(genomes(b))[web], base))
         change = (AREA[roof.base] - AREA[np.array(sizes)]) * roof.metres * 7850e-6
@@ -272,20 +301,22 @@ def finalist(roof, policy, switches, arm="refined_choice"):
         return None
     for row in roof["path"][:n]:
         if row["passed"] and row["kg"] == kg:
-            return row["web"], row["sizes"], None
+            return row["web"], row["sizes"], None, kg
     row = roof["path"][i]
     for r in row[name]["trace"][: BUDGET - n]:
         if r["passed"] and r["kg"] == kg:
-            return row["web"], row["sizes"], r["sizes"]
+            return row["web"], row["sizes"], r["sizes"], kg
     raise ValueError("Missing finalist")
 
 
 def audit(job):
     cohort, index, design, exe = job
     b = problem(cohort, index)
-    web, base, sizes = design
+    web, base, sizes, kg = design
     roof = Roof(b, Genome.base(list(genomes(b))[web], base))
     model = roof.model(roof.base if sizes is None else sizes)
+    if not np.isclose(model[-1], kg) or not solve(model, grip=roof.grip)["passed"]:
+        raise ValueError("Finalist does not match its passing record")
     return rust_audit(model, exe, roof.grip)
 
 

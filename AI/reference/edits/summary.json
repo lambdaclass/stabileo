@@ -621,7 +621,12 @@
           -9.190061532133132
         ]
       ],
-      "system_without_worst_three": 0.2876460710284467,
+      "system_without_three_each_side": 0.20773373826085578,
+      "hindsight": {
+        "roof": 0.4296501297704409,
+        "time": 0.3767210010108556,
+        "both": 0.5158079332426573
+      },
       "saved_vs_catalogue": {
         "mean_pct": 28.480345554686117,
         "interval": [
@@ -700,18 +705,36 @@
           ]
         }
       },
+      "matched_two_edits": {
+        "stable": {
+          "roofs": 254,
+          "mean_pct": 0.18910216364711813,
+          "interval": [
+            0.025605294909510766,
+            0.3794269037141259
+          ]
+        },
+        "buckling": {
+          "roofs": 188,
+          "mean_pct": 0.31912885176056444,
+          "interval": [
+            0.15065674236805465,
+            0.5045174749173986
+          ]
+        }
+      },
       "checked_forecasts": {
         "frozen": {
-          "forecast_passes": 10699,
-          "failed": 3285
+          "forecast_passes": 1301,
+          "failed": 372
         },
         "reduced": {
-          "forecast_passes": 8323,
-          "failed": 1618
+          "forecast_passes": 979,
+          "failed": 113
         },
         "refined": {
-          "forecast_passes": 7229,
-          "failed": 462
+          "forecast_passes": 903,
+          "failed": 36
         }
       },
       "edit_kg_saved": {
@@ -1834,7 +1857,12 @@
           -3.420666364657654
         ]
       ],
-      "system_without_worst_three": 0.29983161172602324,
+      "system_without_three_each_side": 0.2003355241949257,
+      "hindsight": {
+        "roof": 0.3339154987934065,
+        "time": 0.44167120615633376,
+        "both": 0.4864105042132035
+      },
       "saved_vs_catalogue": {
         "mean_pct": 17.6320339902018,
         "interval": [
@@ -1913,18 +1941,36 @@
           ]
         }
       },
+      "matched_two_edits": {
+        "stable": {
+          "roofs": 102,
+          "mean_pct": -0.0968902667830174,
+          "interval": [
+            -0.2488138561202728,
+            0.034638186191037555
+          ]
+        },
+        "buckling": {
+          "roofs": 61,
+          "mean_pct": 0.48173307834213647,
+          "interval": [
+            0.17964949183174553,
+            0.8486442095822586
+          ]
+        }
+      },
       "checked_forecasts": {
         "frozen": {
-          "forecast_passes": 5193,
-          "failed": 1815
+          "forecast_passes": 485,
+          "failed": 170
         },
         "reduced": {
-          "forecast_passes": 3777,
-          "failed": 812
+          "forecast_passes": 344,
+          "failed": 54
         },
         "refined": {
-          "forecast_passes": 3341,
-          "failed": 271
+          "forecast_passes": 306,
+          "failed": 15
         }
       },
       "edit_kg_saved": {

@@ -21,12 +21,28 @@ def planner(name, nets, b, web):
     return Learned(nets, context(b, web[: len(web) // 2]))
 
 
+def outside(b):
+    """Fields beyond the roofs used for training and policy tuning."""
+    soft = b.get("grip", 1.0) < 1
+    ranges = {
+        "span": (24, 32),
+        "depth": (3, 5),
+        "lift": (0, 1.25),
+        "gravity": (5, 11),
+        "uplift": (7, 14),
+        "width": (4, 7.5),
+        "wind": (0.001, 0.005) if soft else (0.04, 0.18),
+        "grip": (0.002, 0.02) if soft else (1, 1),
+    }
+    return [k for k, (low, high) in ranges.items() if not low <= b.get(k, 1.0) <= high]
+
+
 PLANNERS = ("physics", "reduced", "refined")
 
 
 def plan(b, name="physics", root=ROOT):
     """Tuned switch time, then edits until the cap. Physics uses no network."""
-    outside = check_brief({k: v for k, v in b.items() if k != "grip"})
+    check_brief({k: v for k, v in b.items() if k != "grip"})
     if not b["width"] or not 0 < b.get("grip", 1.0) <= 1:
         raise ValueError("Expected a spatial brief and grip between zero and one")
     if name not in PLANNERS:
@@ -83,7 +99,7 @@ def plan(b, name="physics", root=ROOT):
         "trace": trace,
         "pick": best,
         "tubes_mm": None if best is None else TUBES[trace[best]["zone_tubes"]].tolist(),
-        "extrapolated_fields": outside,
+        "extrapolated_fields": outside(b),
         "eligible_for_design": False,
         "unevaluated": OPEN_CHECKS
         + ["nonlinear_stability", "joint_detailing", "section_transitions"],

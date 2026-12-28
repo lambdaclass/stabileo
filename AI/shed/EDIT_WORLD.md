@@ -74,25 +74,40 @@ chose never to switch early, so learned timing and learned choice coincide.
 
 ## Results
 
-**The world model forecasts stability far better than strong physics, but
-that did not make better roofs within 12 checks.** The learned system is
-therefore not recommended. Use reduced-basis planning with its fixed
+**Near buckling, the world model makes far fewer wrong pass or fail calls
+than strong physics. On the 512 test roofs that did not make measurably
+lighter designs within 12 checks.** The learned system is therefore not
+recommended. Use reduced-basis planning with its fixed
 switch. That is the live default.
 
 | Primary endpoint, 512 test roofs | Result | 97.5% interval | Supported |
 |---|---:|---:|---|
 | Learned system lighter than strong physics | 0.068% | −0.349 to 0.377 | No |
-| Change in wrong stability-regime decisions | −0.960 points | −1.339 to −0.627 | Yes |
+| Change in wrong pass or fail calls near buckling | −0.960 points | −1.339 to −0.627 | Yes |
 
 On the first endpoint 46 roofs were lighter, 446 tied and 20 heavier. The
 learned system found a pass on 443 roofs and strong physics on 442. On the
-second, wrong calls fell from 1.388% to 0.427% of edit sequences.
+second, wrong calls fell from 1.388% to 0.427% of edit sequences. These
+calls cover strength and travel as well as stability.
+
+On the 256 shifted roofs, an exploratory cohort, the learned system was
+0.255% lighter [97.5% interval 0.057, 0.480] and passed 163 roofs against
+161. Refined planning with a fixed rule was 0.190% lighter [95% interval
+0.044, 0.353]. The frozen rule uses the test roofs only, so this does not
+change the recommendation. It is a reason to test again.
+
+Rust replayed all 606 finalists of the learned system, 443 test and 163
+shifted. Displacements, forces and buckling factors agreed, with a largest
+absolute inverse factor error of 6.94 × 10⁻¹⁴. Every design kept the
+`BU-ACCURACY` and `LIN-SECOND-ORDER-UNBOUNDED` warnings. Mass, member
+strength and pass status are checked in Python only.
 
 ### Forecasting sequences and buckling
 
 Counts are over 24,576 edit sequences on 256 buckling-regime test roofs, of
 which 9,923 were unstable. The error columns give the mean percent error in
-peak buckling demand after 1, 2, 4 and 8 or more edits.
+peak buckling demand after 1, 2, 4 and 8 or more net size steps. Random
+edits can cancel, so 231 sequences end where they began.
 
 | Forecaster | 1 | 2 | 4 | 8+ | False passes | Missed unstable |
 |---|---:|---:|---:|---:|---:|---:|
@@ -107,7 +122,9 @@ peak buckling demand after 1, 2, 4 and 8 or more edits.
   with the number of edits near buckling. Learned error grows slowly.
 * For member forces and travel the reduced basis is already within 0.7%
   on average after eight edits, so little is left to learn.
-* Correcting good physics worked best. The latent rollout, closest to a
+* Refined made the fewest wrong calls, 0.427% against 0.541% for hybrid,
+  but the two are not clearly separated. Hybrid had slightly lower mean
+  buckling error, and direct did best after eight steps. The latent rollout, closest to a
   MuZero-style model, was the weakest network. It had 288,000 training
   sequences and 12,000 updates, while the others had 960,000 and 40,000.
   At the same smaller scale it also trailed the direct and hybrid networks
@@ -135,10 +152,13 @@ strong physics on all 512 roofs, with exploratory 95% intervals.
   average than 12 catalogue checks. About 80% of the steel removed came
   from transverse members, which Milestone 8 held fixed. That share rests
   on this screen having no minimum bracing rule or connection design.
-* **Which roof to edit matters more than when.** A learned choice recovered
-  nearly half of the hindsight headroom with strong physics. Letting it
-  also move the switch time added nothing. On shifted roofs the same choice
-  gave 0.116 [−0.000, 0.245], so this needs its own confirmation.
+* **Learning helped choose the roof, not the time.** A learned choice
+  recovered nearly half of the hindsight headroom with strong physics.
+  Letting it also move the switch time added nothing. Timing still has
+  value in principle. With hindsight, the best roof at the fixed time gains
+  0.430%, the best time with the fixed rule 0.377% and both 0.516%. On
+  shifted roofs these are 0.334%, 0.442% and 0.486%, and the learned choice
+  gave 0.116 [−0.000, 0.245]. It needs its own confirmation.
 
 ### Why better forecasts did not help
 
@@ -146,22 +166,28 @@ This analysis was added after seeing the results.
 
 * **Checks repair forecasts.** Starting both planners from the same roof,
   refined was 0.244% lighter after two edits and equal after four or more.
-  This compares only starts where both found a pass.
+  This compares only starts where both found a pass. Near buckling the
+  two-edit gain was 0.319% [0.151, 0.505] on test and 0.482% [0.180, 0.849]
+  on shifted roofs. On stable shifted roofs there was none.
 * **Near misses are expensive.** Refined planning switched after check 8,
   leaving four edits. On roofs 148 and 281 all four missed the limit by
-  0.03–0.75% and the design fell back to one about 50% heavier. Without the
-  three worst roofs the system's mean advantage would be 0.288%.
-* **Fewer wasted checks.** Of edits forecast to pass and then checked, 6%
-  failed with refined, 19% with reduced and 31% with frozen.
+  0.03–0.75% and the design fell back to one about 50% heavier. Two roofs
+  out of 512 therefore set the width of the primary interval. Dropping the
+  three largest losses and the three largest gains leaves 0.208%.
+* **Fewer wasted checks.** In the fixed-rule runs, 4.0% of edits forecast to
+  pass failed their check with refined, 11.5% with reduced and 28.6% with
+  frozen.
 
 ## What this means for Milestone 10
 
-1. Keep reduced-basis physics as the default forecaster. Use the learned
-   correction where buckling can govern, or where checks are scarce.
+1. Keep reduced-basis physics as the default forecaster. Test the learned
+   correction where buckling can govern and only one or two edits remain.
+   That is where it helped from equal starts.
 2. Plan for forecast error. Test a small safety margin and hold back a
    check for a conservative design. Confirm both on fresh roofs, because
    the need for them was found on these.
-3. Confirm learned roof choice with strong physics as a primary endpoint.
+3. Confirm learned roof choice with strong physics as a primary endpoint,
+   and repeat the full system on longer, wider roofs.
 4. Use a design space where solving is truly costly. A full check here
    takes a few milliseconds, less than one planning step. Learned forecasts
    can only pay off with nonlinear stability, dynamics or larger models.
@@ -182,7 +208,8 @@ created by a unit test before the freeze.
 
 ## Reproduction
 
-Install the [CPU requirements](../requirements.txt). From the project root:
+Install the [CPU requirements](../requirements.txt). From the project root,
+the live command uses physics by default. The learned planner is optional.
 
 ```sh
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
@@ -191,9 +218,13 @@ python3 AI/shed/edit_live.py AI/reference/edits/example.json --planner refined
 python3 AI/shed/test_edits.py
 ```
 
-To regenerate the sealed evidence, use a fresh output directory. Fitting
-uses `edit_study.py labels`, `fit` and `paths` on the `train`, `dev` and
-`value` cohorts, then `edit_report.py tune`.
+To refit, run `edit_study.py labels` on 10,000 `train` and 200 `dev` roofs,
+then `fit --updates 40000 --threads 4`. Run `paths` on 2,400 `value` roofs
+and `edit_report.py tune`. Only the refined networks are stored here. The
+hybrid, direct and rollout rows need a refit, with 3,000 training roofs and
+12,000 updates for rollout.
+
+To regenerate the sealed evidence, use a fresh output directory.
 
 ```sh
 python3 AI/shed/edit_study.py labels --cohort test --count 512 --out AI/runs/edits/data
@@ -203,3 +234,14 @@ python3 AI/shed/edit_study.py paths --cohort test --count 512 --names frozen red
 Repeat with `--cohort shift --count 256`, copy the policy, switch and
 network files into the output, and run `edit_report.py score` with `--root`
 and `--data`. Add `--rust` for the independent replay.
+
+## Verification
+
+An independent review recomputed both primary endpoints and every table row
+with separate code and matched 3,678 stored states with its own solver. It
+found one blocker, the Rust result missing from the first report, and
+several claims that went too far. It also pointed out the omitted result on
+shifted roofs. All were corrected, and tests now cover the scoring, labels
+and audit. The protocol, networks, policies, sealed paths and primary
+estimates did not change. A complete regeneration of all 768 roofs matched
+the stored paths and summary.

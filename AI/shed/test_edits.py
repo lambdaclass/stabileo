@@ -7,12 +7,36 @@ from unittest.mock import patch
 import numpy as np
 from edit_live import plan
 from edit_plan import BUDGET, propose, refine
-from edit_report import PLANNERS, choices, explain, load_switch, plan_report
+from edit_report import (
+    PLANNERS,
+    audit,
+    choices,
+    decision_errors,
+    explain,
+    finalist,
+    load_switch,
+    plan_report,
+)
 from edit_state import GROUPS, HIGH, LOW, Frozen, Reduced, Roof, solve_state
-from edit_study import COHORTS, ROOT, SEEDS, genomes, problem, read, restore, walk
+from edit_study import (
+    COHORTS,
+    ROOT,
+    SEEDS,
+    accuracy,
+    genomes,
+    label,
+    problem,
+    read,
+    restore,
+    walk,
+)
 from edit_switch import finish
 from edit_world import KINDS, Anchor, EditModel, Learned, context
-from open_truss import Genome, solve
+from open_truss import Genome, rust_audit, solve
+from tubes import AREA
+
+PINNED_STEPS = [4, 6, 4, 3, 2, 6, 3, 3]
+PINNED_SUM = -13.4268
 
 
 def roof(i, cohort="dev"):
@@ -132,6 +156,78 @@ class EditTests(unittest.TestCase):
                     [list(t.sizes) for t, _ in trace],
                     [t["sizes"] for t in row[name]["trace"][:4]],
                 )
+
+    def test_scores(self):
+        y = np.full((4, 12), -1.0)
+        y[1, 0] = y[2, 8] = y[3, 11] = 0.1
+        guess = np.full((4, 12), -1.0)
+        guess[0, 4] = guess[2, 9] = 0.1
+        data = {
+            "y": y,
+            "roof": np.array([1, 1, 3, 3]),
+            "steps": np.array([1, 2, 4, 9]),
+        }
+        # Roof 1 has a false failure and a false pass. Roof 3 misses one of two.
+        np.testing.assert_allclose(decision_errors(guess, data), [1.0, 0.5])
+        both = {k: np.concatenate([v, v]) for k, v in data.items()}
+        both["roof"] = np.repeat([1, 2], 4)
+        soft = accuracy(np.concatenate([guess, y]), both)["buckling"]
+        for key, value in {
+            "passes": 1,
+            "false_passes": 2,
+            "false_failures": 1,
+            "unstable": 2,
+            "missed_unstable": 1,
+            "false_unstable": 0,
+        }.items():
+            self.assertEqual(soft[key], value, key)
+
+    def test_label(self):
+        first = label(("dev", 1, 2, 4))
+        for key, value in label(("dev", 1, 2, 4)).items():
+            np.testing.assert_array_equal(first[key], value)
+        self.assertEqual(first["steps"].tolist(), PINNED_STEPS)
+        self.assertAlmostEqual(float(first["y"].sum()), PINNED_SUM, places=3)
+
+    def test_rust_payload(self):
+        _, _, r = roof(1)
+        sent = {}
+
+        def stop(*_, **kwargs):
+            sent.update(json.loads(kwargs["input"]))
+            raise InterruptedError
+
+        sizes = walk(np.random.default_rng(2), r.base, 6)
+        with (
+            patch("open_truss.subprocess.run", side_effect=stop),
+            self.assertRaises(InterruptedError),
+        ):
+            rust_audit(r.model(sizes), "unused", r.grip)
+        model = sent["model"]
+        area = [
+            model["sections"][str(e["sectionId"])]["a"] * 1e6
+            for e in model["elements"].values()
+        ]
+        np.testing.assert_allclose(area, AREA[sizes[r.group]] * r.grip)
+
+    def test_audited_design(self):
+        policy = json.loads((ROOT / "policy.json").read_text())
+        switches = load_switch(ROOT / "switch.npz")
+        rows = read(ROOT / "paths-test.json.gz")[:8]
+        edited = 0
+        for i, row in enumerate(rows):
+            design = finalist(row, policy, switches)
+            if design is None:
+                continue
+            with patch("edit_report.rust_audit") as rust:
+                audit(("test", i, design, "unused"))
+                self.assertAlmostEqual(rust.call_args.args[0][-1], design[3])
+                grip = problem("test", i)["grip"]
+                self.assertAlmostEqual(rust.call_args.args[2].min(), grip)
+                edited += design[2] is not None
+                with self.assertRaises(ValueError):
+                    audit(("test", i, (*design[:3], design[3] + 1), "unused"))
+        self.assertGreater(edited, 0)
 
     def test_live(self):
         policy = json.loads((ROOT / "policy.json").read_text())
