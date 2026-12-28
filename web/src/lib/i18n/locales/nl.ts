@@ -9956,7 +9956,7 @@ const nl: Translations = {
   "sel.note.opening": "Vierendeelmethode van de boven- en onderrand bij de opening; CIRSOC 201 heeft geen eigen artikel voor openingen in liggers.",
   "sel.note.masonry": "INPRES-CIRSOC 103 deel III met de krachten aan de voet van de wand.",
   "sel.note.infill": "Equivalente diagonale drukdiagonaal (breedte volgens Mainstone, FEMA 356 7.5.2.1); de formule staat niet in de teksten van de repository.",
-  "sel.note.hss": "AISC 360-10 hoofdstuk K, de basis van CIRSOC 301; het hoofdstuk K verwijst naar CIRSOC 302, dat niet in de repository staat.",
+  'sel.note.hss': "Onder CIRSOC 301 worden de knopen getoetst volgens CIRSOC 302-2005, 9.4; onder een andere staalnorm volgens AISC 360-10 hoofdstuk K.",
   "sel.note.dowel": "Vloeimodi van NDS 12.3, die CIRSOC 601 volgt; de stuikspanningen zijn de opgegeven.",
   "sel.corbel.bw": "bw (cm)",
   "sel.corbel.h": "h bij de aanzet (cm)",

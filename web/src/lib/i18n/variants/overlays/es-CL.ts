@@ -139,6 +139,7 @@ const overlay: Record<string, string> = {
   "check.coupling.asBeam": "Viga de acople como viga de marco",
   "check.deck.construction": "Chapa como moldaje",
   "check.ec2.axialNotEvaluated": "Axial en la viga, sin evaluar",
+  "check.hss.gapAxial": "Axial del cordón en la separación",
   "check.steel.H1": "Flexión y axial combinados",
   "codes.aggregate.formDimension": "d_agg = {dagg} mm excede 1/5 de la menor separación entre moldajes ({limit} mm).",
   "config.axialColorsSwapped": "Axial con colores: tracción en azul y compresión en rojo",

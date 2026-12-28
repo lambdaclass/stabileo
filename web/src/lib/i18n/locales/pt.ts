@@ -11249,7 +11249,7 @@ const pt: Translations = {
   'sel.note.opening': 'Método de Vierendeel dos banzos acima e abaixo da abertura; a CIRSOC 201 não tem artigo próprio para aberturas em vigas.',
   'sel.note.masonry': 'INPRES-CIRSOC 103 Parte III com os esforços na base da parede.',
   'sel.note.infill': 'Biela diagonal equivalente (largura de Mainstone, FEMA 356 7.5.2.1); a fórmula não está nos textos do repositório.',
-  'sel.note.hss': 'AISC 360-10, capítulo K, base da CIRSOC 301; seu capítulo K remete à CIRSOC 302, que não está no repositório.',
+  'sel.note.hss': "Com a CIRSOC 301, os nós são verificados pela CIRSOC 302-2005, 9.4. Com outra norma de aço, pela AISC 360-10, capítulo K.",
   'sel.note.dowel': 'Modos de escoamento da NDS 12.3, que a CIRSOC 601 segue; as resistências de embutimento são as declaradas.',
   'sel.corbel.bw': 'bw (cm)',
   'sel.corbel.h': 'h na face (cm)',

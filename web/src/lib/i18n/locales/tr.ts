@@ -9765,7 +9765,7 @@ const tr: Translations = {
   'sel.note.opening': 'Boşluğun üstündeki ve altındaki başlıklar için Vierendeel yöntemi; CIRSOC 201\'de kiriş boşlukları için ayrı bir madde yoktur.',
   'sel.note.masonry': 'Duvar tabanındaki kuvvetlerle INPRES-CIRSOC 103 Kısım III.',
   'sel.note.infill': 'Eşdeğer diyagonal basınç çubuğu (Mainstone genişliği, FEMA 356 7.5.2.1); formül deponun metinlerinde yer almaz.',
-  'sel.note.hss': 'CIRSOC 301\'in temeli olan AISC 360-10 bölüm K; bu bölüm K, depoda bulunmayan CIRSOC 302\'ye yönlendirir.',
+  'sel.note.hss': "CIRSOC 301 ile düğümler CIRSOC 302-2005, 9.4’e göre, başka bir çelik yönetmeliğiyle AISC 360-10 bölüm K’ye göre kontrol edilir.",
   'sel.note.dowel': 'CIRSOC 601\'in izlediği NDS 12.3 akma modları; ezilme dayanımları beyan edilen değerlerdir.',
   'sel.corbel.bw': 'bw (cm)',
   'sel.corbel.h': 'Yüzde h (cm)',

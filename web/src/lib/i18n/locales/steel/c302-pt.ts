@@ -19,6 +19,9 @@ const c302Pt: Record<string, string> = {
   'steel.fabrication.seamed': "com costura",
   'steel.sheet.seamUndeclared': "Fabricação do tubo não declarada: sem costura η = {rolled}, com costura η = {welded}. As linhas são a leitura como {shown}.",
   'verdict.hold.steelSeam': "o resultado depende de o tubo ter costura (sem costura η = {rolled}, com costura η = {welded}): declare a fabricação da seção",
+  'check.hss.collapse': "Colapso geral",
+  'check.hss.sidewall': "Parede lateral do banzo",
+  'check.hss.gapAxial': "Axial do banzo no afastamento",
 };
 
 export default c302Pt;

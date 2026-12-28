@@ -19,6 +19,9 @@ const c302Ja: Record<string, string> = {
   'steel.fabrication.seamed': "継目あり",
   'steel.sheet.seamUndeclared': "鋼管の製作方法が未宣言: 継目なし η = {rolled}, 継目あり η = {welded}. 各行は「{shown}」とした結果。",
   'verdict.hold.steelSeam': "結果は鋼管の継目の有無による (継目なし η = {rolled}, 継目あり η = {welded}): 断面の製作方法を宣言してください",
+  'check.hss.collapse': "全体崩壊",
+  'check.hss.sidewall': "弦材の側壁",
+  'check.hss.gapAxial': "隙間部の弦材軸力",
 };
 
 export default c302Ja;

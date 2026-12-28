@@ -19,6 +19,9 @@ const c302Hu: Record<string, string> = {
   'steel.fabrication.seamed': "varratos",
   'steel.sheet.seamUndeclared': "A cső gyártása nincs megadva: varrat nélküli η = {rolled}, varratos η = {welded}. A sorok ezt az olvasatot mutatják: {shown}.",
   'verdict.hold.steelSeam': "az eredmény attól függ, van-e varrata a csőnek (varrat nélküli η = {rolled}, varratos η = {welded}): adja meg a keresztmetszet gyártási módját",
+  'check.hss.collapse': "Általános tönkremenetel",
+  'check.hss.sidewall': "Az öv oldalfala",
+  'check.hss.gapAxial': "Övnormálerő a hézagban",
 };
 
 export default c302Hu;

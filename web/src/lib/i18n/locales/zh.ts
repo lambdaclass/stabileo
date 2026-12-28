@@ -10604,7 +10604,7 @@ const zh: Translations = {
   "sel.note.opening": "洞口上下弦杆的 Vierendeel 法；CIRSOC 201 没有专门针对梁洞口的条文。",
   "sel.note.masonry": "INPRES-CIRSOC 103 第三部分，取墙底的内力。",
   "sel.note.infill": "等效斜压杆（Mainstone 宽度，FEMA 356 7.5.2.1）；该公式不在仓库的文本中。",
-  "sel.note.hss": "AISC 360-10 第 K 章，即 CIRSOC 301 的依据；其第 K 章指向 CIRSOC 302，而仓库中没有该规范。",
+  'sel.note.hss': "采用 CIRSOC 301 时，节点按 CIRSOC 302-2005 第 9.4 条验算；采用其他钢结构规范时，按 AISC 360-10 第 K 章验算。",
   "sel.note.dowel": "NDS 12.3 的屈服模式，CIRSOC 601 遵循之；承压强度取所规定的数值。",
   "sel.corbel.bw": "bw (cm)",
   "sel.corbel.h": "柱边处 h (cm)",

@@ -9728,7 +9728,7 @@ const pl: Translations = {
   'sel.note.opening': "Metoda Vierendeela dla pasów nad i pod otworem; CIRSOC 201 nie ma osobnego artykułu o otworach w belkach.",
   'sel.note.masonry': "INPRES-CIRSOC 103 część III z siłami u podstawy ściany.",
   'sel.note.infill': "Zastępczy krzyżulec ściskany (szerokość wg Mainstone'a, FEMA 356 7.5.2.1); wzoru nie ma w tekstach repozytorium.",
-  'sel.note.hss': "AISC 360-10 rozdział K, podstawa CIRSOC 301; jej rozdział K odsyła do CIRSOC 302, której nie ma w repozytorium.",
+  'sel.note.hss': "Przy CIRSOC 301 węzły sprawdza się według CIRSOC 302-2005, 9.4, a przy innej normie stalowej według AISC 360-10, rozdział K.",
   'sel.note.dowel': "Postacie uplastycznienia wg NDS 12.3, za którą idzie CIRSOC 601; wytrzymałości na docisk są podanymi wartościami.",
   'sel.corbel.bw': "bw (cm)",
   'sel.corbel.h': "h przy licu (cm)",

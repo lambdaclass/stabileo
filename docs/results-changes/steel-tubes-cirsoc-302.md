@@ -23,4 +23,8 @@ and seamed round ones to CIRSOC 302-2005. The app checked every tube with CIRSOC
 A 200×100×4 tube of Fy = 310 MPa, L = 3 m, by hand and by the engine: seamed φPn = 409.5 kN,
 φMn = 40.09 kN·m, φVn = 252.96 kN, φTn = 23.76 kN·m; seamless 437.8, 42.44 and 267.84.
 
-Not covered: concentrated forces on tubes (chapter 8) and tube joints (chapter 9).
+- **Truss joints.** T, Y, X and gapped K joints under axial force take 9.4 (Tablas 9.4.1, 9.4.2, 9.4.6
+  and 9.4.7), where they were read by AISC 360-10 chapter K. Other steel codes keep chapter K.
+
+Not covered: concentrated forces on tubes (chapter 8), and overlapped joints, branch moments, multiplanar
+joints, reinforcing plates and flanged splices (chapter 9).

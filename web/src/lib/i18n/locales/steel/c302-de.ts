@@ -19,6 +19,9 @@ const c302De: Record<string, string> = {
   'steel.fabrication.seamed': "geschweißt (mit Naht)",
   'steel.sheet.seamUndeclared': "Herstellung des Hohlprofils nicht angegeben: nahtlos η = {rolled}, geschweißt (mit Naht) η = {welded}. Die Zeilen zeigen die Lesart „{shown}“.",
   'verdict.hold.steelSeam': "das Ergebnis hängt davon ab, ob das Hohlprofil eine Naht hat (nahtlos η = {rolled}, geschweißt (mit Naht) η = {welded}): Herstellung des Querschnitts angeben",
+  'check.hss.collapse': "Gesamtversagen",
+  'check.hss.sidewall': "Seitenwand des Gurts",
+  'check.hss.gapAxial': "Gurtnormalkraft im Spalt",
 };
 
 export default c302De;

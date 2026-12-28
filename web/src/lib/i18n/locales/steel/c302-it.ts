@@ -19,6 +19,9 @@ const c302It: Record<string, string> = {
   'steel.fabrication.seamed': "con saldatura",
   'steel.sheet.seamUndeclared': "Fabbricazione del tubo non dichiarata: senza saldatura η = {rolled}, con saldatura η = {welded}. Le righe sono la lettura: {shown}.",
   'verdict.hold.steelSeam': "il risultato dipende dal fatto che il tubo abbia una saldatura (senza saldatura η = {rolled}, con saldatura η = {welded}): dichiara la fabbricazione della sezione",
+  'check.hss.collapse': "Collasso generale",
+  'check.hss.sidewall': "Parete laterale del corrente",
+  'check.hss.gapAxial': "Assiale del corrente nella distanza",
 };
 
 export default c302It;

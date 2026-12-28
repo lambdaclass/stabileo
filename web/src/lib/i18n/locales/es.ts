@@ -10731,7 +10731,7 @@ const es: Record<string, string> = {
   'sel.note.opening': 'Método de Vierendeel de los cordones sobre y bajo el hueco; CIRSOC 201 no tiene artículo propio para huecos en vigas.',
   'sel.note.masonry': 'INPRES-CIRSOC 103 Parte III con los esfuerzos en la base del muro.',
   'sel.note.infill': 'Biela diagonal equivalente (ancho de Mainstone, FEMA 356 7.5.2.1); la fórmula no está en los textos del repositorio.',
-  'sel.note.hss': 'AISC 360-10, capítulo K, base de CIRSOC 301; su capítulo K remite a CIRSOC 302, que no está en el repositorio.',
+  'sel.note.hss': "Con CIRSOC 301, los nudos se verifican por CIRSOC 302-2005, 9.4. Con otra norma de acero, por AISC 360-10, capítulo K.",
   'sel.note.dowel': 'Modos de fluencia de NDS 12.3, que sigue CIRSOC 601; las resistencias de aplastamiento son las declaradas.',
   'sel.corbel.bw': 'bw (cm)',
   'sel.corbel.h': 'h en la cara (cm)',

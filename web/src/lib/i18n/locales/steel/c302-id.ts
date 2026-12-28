@@ -19,6 +19,9 @@ const c302Id: Record<string, string> = {
   'steel.fabrication.seamed': "berkampuh",
   'steel.sheet.seamUndeclared': "Pembuatan pipa tidak dinyatakan: tanpa kampuh η = {rolled}, berkampuh η = {welded}. Baris menampilkan pembacaan: {shown}.",
   'verdict.hold.steelSeam': "hasil bergantung pada ada tidaknya kampuh pipa (tanpa kampuh η = {rolled}, berkampuh η = {welded}): nyatakan pembuatan penampang",
+  'check.hss.collapse': "Keruntuhan umum",
+  'check.hss.sidewall': "Dinding samping batang tepi",
+  'check.hss.gapAxial': "Gaya aksial batang tepi di celah",
 };
 
 export default c302Id;

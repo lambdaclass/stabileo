@@ -19,6 +19,9 @@ const c302Zh: Record<string, string> = {
   'steel.fabrication.seamed': "有缝",
   'steel.sheet.seamUndeclared': "钢管制造方式未声明: 无缝 η = {rolled}, 有缝 η = {welded}. 各行为按“{shown}”的结果。",
   'verdict.hold.steelSeam': "结果取决于钢管是否有缝 (无缝 η = {rolled}, 有缝 η = {welded}): 请声明截面制造方式",
+  'check.hss.collapse': "整体破坏",
+  'check.hss.sidewall': "弦杆侧壁",
+  'check.hss.gapAxial': "间隙处弦杆轴力",
 };
 
 export default c302Zh;

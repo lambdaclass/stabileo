@@ -9831,7 +9831,7 @@ const ja: Translations = {
   'sel.note.opening': "開口の上下の弦材によるヴィーレンディール法。CIRSOC 201 には梁の開口に固有の条項がありません。",
   'sel.note.masonry': "INPRES-CIRSOC 103 第 III 部。壁脚の力を用います。",
   'sel.note.infill': "等価な斜め圧縮ストラット（Mainstone の幅、FEMA 356 7.5.2.1）。この式はリポジトリの文書には含まれていません。",
-  'sel.note.hss': "CIRSOC 301 の基礎である AISC 360-10 第 K 章。その第 K 章は CIRSOC 302 を指していますが、リポジトリにはありません。",
+  'sel.note.hss': "CIRSOC 301 では節点を CIRSOC 302-2005 の 9.4 で、他の鋼構造規準では AISC 360-10 第 K 章で検定します。",
   'sel.note.dowel': "CIRSOC 601 が採用する NDS 12.3 の降伏モード。支圧強度は指定された値です。",
   'sel.corbel.bw': "bw（cm）",
   'sel.corbel.h': "柱面の h（cm）",

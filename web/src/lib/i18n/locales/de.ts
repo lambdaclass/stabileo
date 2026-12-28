@@ -9757,7 +9757,7 @@ const de: Translations = {
   'sel.note.opening': 'Vierendeel-Verfahren für die Gurte ober- und unterhalb der Öffnung; CIRSOC 201 hat keinen eigenen Artikel für Balkenöffnungen.',
   'sel.note.masonry': 'INPRES-CIRSOC 103 Teil III mit den Schnittgrößen am Wandfuß.',
   'sel.note.infill': 'Äquivalente Diagonaldruckstrebe (Breite nach Mainstone, FEMA 356 7.5.2.1); die Formel ist nicht in den Texten des Repositoriums enthalten.',
-  'sel.note.hss': 'AISC 360-10 Kapitel K, die Grundlage von CIRSOC 301; dessen Kapitel K verweist auf CIRSOC 302, das nicht im Repositorium enthalten ist.',
+  'sel.note.hss': "Mit CIRSOC 301 werden die Knoten nach CIRSOC 302-2005, 9.4 nachgewiesen, mit jeder anderen Stahlnorm nach AISC 360-10 Kapitel K.",
   'sel.note.dowel': 'Versagensmodi nach NDS 12.3, dem CIRSOC 601 folgt; die Lochleibungsfestigkeiten sind die angegebenen.',
   'sel.corbel.bw': 'bw (cm)',
   'sel.corbel.h': 'h an der Anschnittfläche (cm)',

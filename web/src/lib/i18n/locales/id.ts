@@ -9831,7 +9831,7 @@ const id: Translations = {
   'sel.note.opening': "Metode Vierendeel pada batang tepi di atas dan di bawah bukaan; CIRSOC 201 tidak memiliki pasal tersendiri untuk bukaan balok.",
   'sel.note.masonry': "INPRES-CIRSOC 103 Bagian III dengan gaya pada dasar dinding.",
   'sel.note.infill': "Strat diagonal ekuivalen (lebar Mainstone, FEMA 356 7.5.2.1); rumusnya tidak ada dalam teks repositori.",
-  'sel.note.hss': "AISC 360-10 bab K, dasar CIRSOC 301; bab K-nya merujuk ke CIRSOC 302, yang tidak ada dalam repositori.",
+  'sel.note.hss': "Dengan CIRSOC 301, titik buhul diperiksa menurut CIRSOC 302-2005, 9.4; dengan standar baja lain, menurut AISC 360-10 bab K.",
   'sel.note.dowel': "Moda leleh NDS 12.3, yang diikuti CIRSOC 601; kekuatan tumpu adalah yang dinyatakan.",
   'sel.corbel.bw': "bw (cm)",
   'sel.corbel.h': "h pada muka (cm)",

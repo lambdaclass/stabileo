@@ -19,6 +19,9 @@ const c302Vi: Record<string, string> = {
   'steel.fabrication.seamed': "có mối hàn",
   'steel.sheet.seamUndeclared': "Chưa khai báo cách chế tạo ống: không mối hàn η = {rolled}, có mối hàn η = {welded}. Các hàng là kết quả với: {shown}.",
   'verdict.hold.steelSeam': "kết quả phụ thuộc ống có mối hàn hay không (không mối hàn η = {rolled}, có mối hàn η = {welded}): hãy khai báo cách chế tạo tiết diện",
+  'check.hss.collapse': "Phá hoại tổng thể",
+  'check.hss.sidewall': "Thành bên thanh cánh",
+  'check.hss.gapAxial': "Lực dọc thanh cánh tại khe hở",
 };
 
 export default c302Vi;

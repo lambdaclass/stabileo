@@ -19,6 +19,9 @@ const c302Pl: Record<string, string> = {
   'steel.fabrication.seamed': "ze szwem",
   'steel.sheet.seamUndeclared': "Nie zadeklarowano wykonania rury: bez szwu η = {rolled}, ze szwem η = {welded}. Wiersze pokazują odczyt: {shown}.",
   'verdict.hold.steelSeam': "wynik zależy od tego, czy rura ma szew (bez szwu η = {rolled}, ze szwem η = {welded}): zadeklaruj sposób wykonania przekroju",
+  'check.hss.collapse': "Zniszczenie ogólne",
+  'check.hss.sidewall': "Ścianka boczna pasa",
+  'check.hss.gapAxial': "Siła osiowa pasa w odstępie",
 };
 
 export default c302Pl;

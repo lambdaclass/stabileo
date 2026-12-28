@@ -10388,7 +10388,7 @@ const it: Translations = {
   'sel.note.opening': "Metodo Vierendeel dei correnti sopra e sotto l’apertura; il CIRSOC 201 non ha un articolo proprio per le aperture nelle travi.",
   'sel.note.masonry': "INPRES-CIRSOC 103 Parte III con le sollecitazioni alla base della parete.",
   'sel.note.infill': "Puntone diagonale equivalente (larghezza di Mainstone, FEMA 356 7.5.2.1); la formula non è nei testi del repository.",
-  'sel.note.hss': "AISC 360-10 capitolo K, la base del CIRSOC 301; il suo capitolo K rimanda al CIRSOC 302, che non è nel repository.",
+  'sel.note.hss': "Con la CIRSOC 301 i nodi si verificano secondo la CIRSOC 302-2005, 9.4; con un’altra norma per l’acciaio, secondo AISC 360-10, capitolo K.",
   'sel.note.dowel': "Modi di snervamento di NDS 12.3, che il CIRSOC 601 segue; le resistenze a rifollamento sono quelle dichiarate.",
   'sel.corbel.bw': "bw (cm)",
   'sel.corbel.h': "h alla faccia (cm)",

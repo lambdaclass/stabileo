@@ -9729,7 +9729,7 @@ const vi: Translations = {
   'sel.note.opening': "Phương pháp Vierendeel cho các thanh biên phía trên và phía dưới lỗ mở; CIRSOC 201 không có điều riêng cho lỗ mở trong dầm.",
   'sel.note.masonry': "INPRES-CIRSOC 103 Phần III với nội lực tại chân tường.",
   'sel.note.infill': "Thanh chống chéo tương đương (bề rộng Mainstone, FEMA 356 7.5.2.1); công thức không có trong các văn bản của kho mã nguồn.",
-  'sel.note.hss': "AISC 360-10 chương K, cơ sở của CIRSOC 301; chương K của nó dẫn đến CIRSOC 302, không có trong kho mã nguồn.",
+  'sel.note.hss': "Với CIRSOC 301, nút được kiểm tra theo CIRSOC 302-2005, 9.4; với tiêu chuẩn thép khác, theo AISC 360-10 chương K.",
   'sel.note.dowel': "Các dạng chảy dẻo của NDS 12.3, mà CIRSOC 601 áp dụng; cường độ ép mặt là các giá trị đã nêu.",
   'sel.corbel.bw': "bw (cm)",
   'sel.corbel.h': "h tại mặt cột (cm)",

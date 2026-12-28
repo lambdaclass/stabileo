@@ -19,6 +19,9 @@ const c302Es: Record<string, string> = {
   'steel.fabrication.seamed': "con costura",
   'steel.sheet.seamUndeclared': "Fabricación del tubo no declarada: sin costura η = {rolled}, con costura η = {welded}. Las filas son la lectura como {shown}.",
   'verdict.hold.steelSeam': "el resultado depende de si el tubo tiene costura (sin costura η = {rolled}, con costura η = {welded}): declará la fabricación de la sección",
+  'check.hss.collapse': "Colapso general",
+  'check.hss.sidewall': "Pared lateral del cordón",
+  'check.hss.gapAxial': "Axil del cordón en la separación",
 };
 
 export default c302Es;

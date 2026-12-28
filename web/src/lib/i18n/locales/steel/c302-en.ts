@@ -19,6 +19,9 @@ const c302En: Record<string, string> = {
   'steel.fabrication.seamed': "seamed",
   'steel.sheet.seamUndeclared': "Tube seam not declared: seamless η = {rolled}, seamed η = {welded}. The rows are the reading as {shown}.",
   'verdict.hold.steelSeam': "the result depends on whether the tube has a seam (seamless η = {rolled}, seamed η = {welded}): declare how the section is made",
+  'check.hss.collapse': "General collapse",
+  'check.hss.sidewall': "Chord side wall",
+  'check.hss.gapAxial': "Chord axial force in the gap",
 };
 
 export default c302En;

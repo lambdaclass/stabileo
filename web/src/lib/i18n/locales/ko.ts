@@ -9830,7 +9830,7 @@ const ko: Translations = {
   'sel.note.opening': "개구부 위아래 현재의 비렌딜 방법. CIRSOC 201에는 보 개구부에 대한 별도 조항이 없습니다.",
   'sel.note.masonry': "벽 하부의 부재력을 적용한 INPRES-CIRSOC 103 제III부.",
   'sel.note.infill': "등가 대각 압축대(Mainstone 폭, FEMA 356 7.5.2.1). 이 식은 저장소 텍스트에 없습니다.",
-  'sel.note.hss': "CIRSOC 301의 기초가 되는 AISC 360-10 제K장. 이 장은 CIRSOC 302를 가리키며, 이는 저장소에 없습니다.",
+  'sel.note.hss': "CIRSOC 301에서는 절점을 CIRSOC 302-2005, 9.4로, 다른 강구조 기준에서는 AISC 360-10 제K장으로 검토합니다.",
   'sel.note.dowel': "CIRSOC 601이 따르는 NDS 12.3의 항복 모드. 지압강도는 명시된 값입니다.",
   'sel.corbel.bw': "bw (cm)",
   'sel.corbel.h': "면에서의 h (cm)",

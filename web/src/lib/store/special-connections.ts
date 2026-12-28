@@ -6,7 +6,7 @@
  *    type follows from the geometry (one branch: T or Y by its angle; two on one side: K; two on
  *    opposite sides: X) unless stated. The forces are those of the combination that loads the
  *    branches most (the sum of their axial forces), the chord's on its side with the lower
- *    compression. Checked by AISC 360-10 chapter K (`hss-truss.ts`), the base of CIRSOC 301.
+ *    compression. Checked by CIRSOC 302 9.4 (`cirsoc302-truss.ts`) under CIRSOC 301, by AISC 360-10 chapter K (`hss-truss.ts`) otherwise.
  *  · Timber connections: the fastener and the members' bearing values the person states, and the
  *    force, stated or read from a member's largest axial force; NDS 12.3 (`timber-dowel.ts`).
  */
@@ -16,6 +16,8 @@ import { envelopeAt, specialElements, statusOf } from './special-elements';
 import { gradeById } from '../data/structural-grades';
 import { extractForcesAtStation } from '../engine/station-forces';
 import { hssTrussRows, type HssBranch, type HssJoint, type HssTrussInput } from '../engine/design/connections/hss-truss';
+import { cirsoc302TrussRows } from '../engine/design/connections/cirsoc302-truss';
+import { regulationsStore } from './regulations.svelte';
 import { timberConnectionRows } from '../engine/design/connections/timber-dowel';
 import type { CheckRow } from '../design-contract';
 import type { DowelEntry, HssJointEntry } from '../model/special-elements';
@@ -77,6 +79,7 @@ const axialAt = (r: ReturnType<typeof activePerCombo3D> extends Map<number, infe
 };
 
 export function hssJointChecks(): HssJointCheck[] {
+  const steelCode = regulationsStore.binding('steel').adapterId, argentine = !steelCode || steelCode.startsWith('cirsoc301');
   let sets = [...activePerCombo3D().values()];
   const single = sets.length === 0 ? activeResultSet3D() : null;
   if (single) sets = [single];
@@ -84,18 +87,18 @@ export function hssJointChecks(): HssJointCheck[] {
     const g = hssJointGeometry(entry.nodeId);
     const chordM = g ? memberOf(g.chord[0]) : null;
     if (!g || !chordM || !sets.length) {
-      const rows: CheckRow[] = [{ code: 'aisc-360', edition: '2010', clause: 'K2', title: 'Tubular joint', titleKey: 'check.hss.geometry', formula: !g || !chordM ? 'a hollow chord and hollow branches at the node' : 'solve the model', inputs: [], ratio: null, status: 'notVerified' }];
+      const rows: CheckRow[] = [{ ...(argentine ? { code: 'cirsoc-302', edition: '2005', clause: '9.4' } : { code: 'aisc-360', edition: '2010', clause: 'K2' }), title: 'Tubular joint', titleKey: 'check.hss.geometry', formula: !g || !chordM ? 'a hollow chord and hollow branches at the node' : 'solve the model', inputs: [], ratio: null, status: 'notVerified' }];
       return { entry, joint: g?.joint ?? null, input: null, rows, status: 'notVerified' };
     }
     // The combination that loads the branches most.
     let gov = sets[0]!, most = -1;
     for (const r of sets) { const s = g.branches.reduce((a, b) => a + Math.abs(axialAt(r, b.elementId, entry.nodeId)), 0); if (s > most) { most = s; gov = r; } }
     const branches = g.branches.map((b) => { const m = memberOf(b.elementId); return m ? { ...(m.m as HssBranch), theta: b.theta, P: axialAt(gov, b.elementId, entry.nodeId) } : null; }).filter((b): b is HssBranch => !!b);
-    const chordP = Math.max(...g.chord.map((id) => axialAt(gov, id, entry.nodeId)));
+    const sides = g.chord.map((id) => axialAt(gov, id, entry.nodeId)), chordP = Math.max(...sides);
     const joint = entry.joint ?? g.joint;
-    const input: HssTrussInput = { joint, shape: chordM.shape, chord: chordM.m as HssTrussInput['chord'], branches, chordForce: { P: chordP },
+    const input: HssTrussInput = { joint, shape: chordM.shape, chord: chordM.m as HssTrussInput['chord'], branches, chordForce: { P: chordP }, gapForce: Math.max(...sides.map(Math.abs)),
       ...(entry.gap !== undefined ? { gap: entry.gap } : {}), ...(entry.e !== undefined ? { e: entry.e } : {}) };
-    const rows = hssTrussRows(input);
+    const rows = argentine ? cirsoc302TrussRows(input) : hssTrussRows(input);
     return { entry, joint, input, rows, status: statusOf(rows) };
   });
 }

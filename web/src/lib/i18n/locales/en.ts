@@ -10738,7 +10738,7 @@ const en: Record<string, string> = {
   'sel.note.opening': 'Vierendeel method of the chords above and below the opening; CIRSOC 201 has no article of its own for beam openings.',
   'sel.note.masonry': 'INPRES-CIRSOC 103 Part III with the forces at the wall\'s base.',
   'sel.note.infill': 'Equivalent diagonal strut (Mainstone width, FEMA 356 7.5.2.1); the formula is not in the repository\'s texts.',
-  'sel.note.hss': 'AISC 360-10 chapter K, the base of CIRSOC 301; its chapter K points to CIRSOC 302, which is not in the repository.',
+  'sel.note.hss': "Under CIRSOC 301 the joints are checked by CIRSOC 302-2005, 9.4. Under any other steel code, by AISC 360-10 chapter K.",
   'sel.note.dowel': 'Yield modes of NDS 12.3, which CIRSOC 601 follows; the bearing strengths are the stated ones.',
   'sel.corbel.bw': 'bw (cm)',
   'sel.corbel.h': 'h at the face (cm)',

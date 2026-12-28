@@ -19,6 +19,9 @@ const c302Ru: Record<string, string> = {
   'steel.fabrication.seamed': "со швом",
   'steel.sheet.seamUndeclared': "Изготовление трубы не задано: бесшовный η = {rolled}, со швом η = {welded}. Строки показывают вариант: {shown}.",
   'verdict.hold.steelSeam': "результат зависит от того, есть ли у трубы шов (бесшовный η = {rolled}, со швом η = {welded}): задайте изготовление сечения",
+  'check.hss.collapse': "Общее разрушение",
+  'check.hss.sidewall': "Боковая стенка пояса",
+  'check.hss.gapAxial': "Осевая сила пояса в зазоре",
 };
 
 export default c302Ru;

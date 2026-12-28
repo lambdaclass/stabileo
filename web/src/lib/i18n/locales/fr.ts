@@ -9758,7 +9758,7 @@ const fr: Translations = {
   'sel.note.opening': 'Méthode Vierendeel des membrures au-dessus et au-dessous de l\'ouverture ; le CIRSOC 201 n\'a pas d\'article propre aux ouvertures dans les poutres.',
   'sel.note.masonry': 'INPRES-CIRSOC 103 partie III avec les efforts à la base du mur.',
   'sel.note.infill': 'Bielle diagonale équivalente (largeur de Mainstone, FEMA 356 7.5.2.1) ; la formule ne figure pas dans les textes du dépôt.',
-  'sel.note.hss': 'AISC 360-10 chapitre K, la base du CIRSOC 301 ; son chapitre K renvoie au CIRSOC 302, qui n\'est pas dans le dépôt.',
+  'sel.note.hss': "Avec CIRSOC 301, les nœuds sont vérifiés selon CIRSOC 302-2005, 9.4 ; avec une autre norme acier, selon AISC 360-10, chapitre K.",
   'sel.note.dowel': 'Modes de plastification du NDS 12.3, que suit le CIRSOC 601 ; les portances locales sont celles indiquées.',
   'sel.corbel.bw': 'bw (cm)',
   'sel.corbel.h': 'h au nu (cm)',

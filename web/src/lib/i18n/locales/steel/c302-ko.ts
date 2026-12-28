@@ -19,6 +19,9 @@ const c302Ko: Record<string, string> = {
   'steel.fabrication.seamed': "이음매 있음",
   'steel.sheet.seamUndeclared': "강관 제작 방식 미지정: 이음매 없음 η = {rolled}, 이음매 있음 η = {welded}. 각 행은 «{shown}»으로 본 결과.",
   'verdict.hold.steelSeam': "결과는 강관의 이음매 유무에 따라 달라짐 (이음매 없음 η = {rolled}, 이음매 있음 η = {welded}): 단면 제작 방식을 지정하세요",
+  'check.hss.collapse': "전체 붕괴",
+  'check.hss.sidewall': "현재 측벽",
+  'check.hss.gapAxial': "간격부 현재 축력",
 };
 
 export default c302Ko;

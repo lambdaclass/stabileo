@@ -9427,7 +9427,7 @@ const hu: Translations = {
   "sel.note.opening": "A nyílás feletti és alatti övek Vierendeel-módszere; a CIRSOC 201-nek nincs külön cikke a gerendanyílásokra.",
   "sel.note.masonry": "INPRES-CIRSOC 103, III. rész, a fal talpánál fellépő erőkkel.",
   "sel.note.infill": "Egyenértékű átlós rúd (Mainstone-szélesség, FEMA 356 7.5.2.1); a képlet nem szerepel a tárház szövegeiben.",
-  "sel.note.hss": "AISC 360-10 K. fejezet, a CIRSOC 301 alapja; K. fejezete a CIRSOC 302-re utal, amely nincs a tárházban.",
+  'sel.note.hss': "A CIRSOC 301 mellett a csomópontokat a CIRSOC 302-2005, 9.4 szerint, más acélszabványnál az AISC 360-10 K. fejezete szerint ellenőrizzük.",
   "sel.note.dowel": "Az NDS 12.3 folyási módjai, amelyeket a CIRSOC 601 követ; a palástnyomási szilárdságok a megadottak.",
   "sel.corbel.bw": "bw (cm)",
   "sel.corbel.h": "h a lapnál (cm)",

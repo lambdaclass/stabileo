@@ -19,6 +19,9 @@ const c302Fr: Record<string, string> = {
   'steel.fabrication.seamed': "soudé (avec soudure)",
   'steel.sheet.seamUndeclared': "Fabrication du tube non déclarée: sans soudure η = {rolled}, soudé (avec soudure) η = {welded}. Les lignes sont la lecture : {shown}.",
   'verdict.hold.steelSeam': "le résultat dépend de la présence d’une soudure dans le tube (sans soudure η = {rolled}, soudé (avec soudure) η = {welded}): déclarez la fabrication de la section",
+  'check.hss.collapse': "Ruine générale",
+  'check.hss.sidewall': "Paroi latérale de la membrure",
+  'check.hss.gapAxial': "Effort normal de la membrure dans l’espacement",
 };
 
 export default c302Fr;

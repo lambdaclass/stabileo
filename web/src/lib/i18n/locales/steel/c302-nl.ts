@@ -19,6 +19,9 @@ const c302Nl: Record<string, string> = {
   'steel.fabrication.seamed': "met naad",
   'steel.sheet.seamUndeclared': "Fabricage van de buis niet opgegeven: naadloos η = {rolled}, met naad η = {welded}. De rijen tonen de lezing: {shown}.",
   'verdict.hold.steelSeam': "het resultaat hangt ervan af of de buis een naad heeft (naadloos η = {rolled}, met naad η = {welded}): geef de fabricage van de doorsnede op",
+  'check.hss.collapse': "Algemeen bezwijken",
+  'check.hss.sidewall': "Zijwand van de randstaaf",
+  'check.hss.gapAxial': "Normaalkracht van de randstaaf in de opening",
 };
 
 export default c302Nl;

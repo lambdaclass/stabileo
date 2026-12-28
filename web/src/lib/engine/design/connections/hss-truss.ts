@@ -2,10 +2,9 @@
  * HSS-to-HSS truss connections: T, Y, cross (X) and gapped K joints of round and rectangular
  * hollow sections, under the branches' axial forces.
  *
- * CIRSOC 301-2018 leaves its chapter K undeveloped and sends the reader to CIRSOC 302-05, whose
- * text is not in this repo. The equations here are those of AISC 360-10 chapter K (K2.1 round,
- * K2.2 rectangular), the specification CIRSOC 301-2018 is built on; its text is not in the repo
- * either, so the rows carry `code: 'aisc-360'`, read as experimental. Each joint is first held
+ * A project under CIRSOC 301 takes CIRSOC 302-2005 instead (`cirsoc302-truss.ts`). The equations here
+ * are those of AISC 360-10 chapter K (K2.1 round, K2.2 rectangular); its text is not in the repo,
+ * so the rows carry `code: 'aisc-360'`, read as experimental. Each joint is first held
  * against its limits of applicability (Tables K2.1A and K2.2A): outside them the equations do not
  * apply and the only row says which limit fails.
  *
@@ -53,6 +52,8 @@ export interface HssTrussInput {
   gap?: number; e?: number;
   /** Chord force on the side of the joint with the lower compression: axial kN (+ tension) and the moment kN·m that tensions the connecting face. */
   chordForce?: { P: number; M?: number };
+  /** Axial force of the chord in the gap of a K, kN; the larger of the two sides. */
+  gapForce?: number;
   /** Modulus, MPa. */
   E?: number;
 }

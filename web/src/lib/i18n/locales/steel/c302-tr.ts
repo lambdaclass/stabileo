@@ -19,6 +19,9 @@ const c302Tr: Record<string, string> = {
   'steel.fabrication.seamed': "dikişli",
   'steel.sheet.seamUndeclared': "Boru imalatı beyan edilmedi: dikişsiz η = {rolled}, dikişli η = {welded}. Satırlar şu okumadır: {shown}.",
   'verdict.hold.steelSeam': "sonuç borunun dikişli olup olmadığına bağlı (dikişsiz η = {rolled}, dikişli η = {welded}): kesitin imalatını beyan edin",
+  'check.hss.collapse': "Genel göçme",
+  'check.hss.sidewall': "Başlık yan cidarı",
+  'check.hss.gapAxial': "Aralıkta başlık eksenel kuvveti",
 };
 
 export default c302Tr;
