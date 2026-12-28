@@ -5,7 +5,7 @@ import type { ImposedLoadCode } from '../families/load-codes';
 import type { LoadPlanInput } from '../../engine/loads/load-plan';
 import { groupRoofLoadsBy } from '../eurocode/roof-live-cases';
 import { areaOf, isLongTerm, liveFactor, longTermShare, type Area } from './tcvn-loads';
-import { basisOf, type ConsequenceClass, type VnBasisInput } from './inputs';
+import { basisOf, basisRefusal, type ConsequenceClass, type VnBasisInput } from './inputs';
 import { TCVN2737, TCVN9386 } from './refs';
 
 /** Table H.1. */
@@ -42,6 +42,8 @@ interface Context {
 }
 
 function contextOf(input?: LoadPlanInput): Context {
+  const invalid = input && basisRefusal(input);
+  if (invalid) throw new EngineMessageError(invalid);
   const floorKey = input?.occupancyKey, floor = areaOf(floorKey);
   const roofKey = input?.roof?.use === 'occupancy' ? input.roof.occupancyKey : undefined, roofArea = areaOf(roofKey);
   const laid = input?.dead === undefined ? undefined : input.dead.some((d) => (d.q ?? 0) !== 0) || (input.roof?.dead ?? 0) !== 0;
