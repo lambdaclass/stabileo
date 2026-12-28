@@ -19623,6 +19623,8 @@ const es: Record<string, string> = {
   "rcSheets.stair.asLoadsSpan": "resuelta como un solo tramo simplemente apoyado, como se cargó sobre sus apoyos",
   "rcSheets.stair.presumedTitle": "Supuesto (revisalo)",
   "rcSheets.stair.section": "Corte longitudinal",
+  "rcSheets.stair.forcesHint": "Momento y corte por metro de ancho, bajo el corte: el tramo como losa simplemente apoyada con las cargas mayoradas, y en trazos la resistencia de las barras adoptadas. En los extremos colados con sus apoyos, el momento negativo con el que se arman las barras superiores. Tocá otro tramo para abrirlo.",
+  "rcSheets.stair.openFlight": "Abrir {name}",
   "rcSheets.stair.level": "NPT {level}",
   "rcSheets.stair.bars.main": "Principal",
   "rcSheets.stair.bars.top": "Superior",

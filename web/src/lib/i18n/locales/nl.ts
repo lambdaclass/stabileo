@@ -19274,6 +19274,8 @@ const nl: Translations = {
   "rcSheets.stair.presumedLoads": "1 kN/m² afwerking en een veranderlijke trapbelasting",
   "rcSheets.stair.presumedTitle": "Aangenomen (controleer het)",
   "rcSheets.stair.section": "Langsdoorsnede",
+  "rcSheets.stair.forcesHint": "Moment en dwarskracht per meter breedte, onder de doorsnede: de trapvlucht als vrij opgelegde plaat met de rekenbelastingen en, gestreept, de weerstand van de gekozen staven. Aan uiteinden die met hun opleggingen zijn gestort, het negatieve moment waarvoor de bovenstaven dienen. Klik op een andere trapvlucht om die te openen.",
+  "rcSheets.stair.openFlight": "{name} openen",
   "rcSheets.stair.level": "Afgewerkt vloerpeil {level}",
   "rcSheets.stair.bars.main": "Hoofd",
   "rcSheets.stair.bars.top": "Boven",

@@ -381,7 +381,7 @@
                     <RcGiveToLike {rows} of={r.key} />
                     <RcLineDetail line={r} spans={spansOf(r)} onleave={onclose} {highlight} />
                   {:else}
-                    <RcRowDetail row={r} {rows} {code} {endZones} {slabCover} onleave={onclose} />
+                    <RcRowDetail row={r} {rows} {code} {endZones} {slabCover} onleave={onclose} onopen={(key) => (openKey = key)} />
                   {/if}
                 </div></td>
               </tr>

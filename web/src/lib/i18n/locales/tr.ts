@@ -19471,6 +19471,8 @@ const tr: Translations = {
   "rcSheets.stair.asLoadsSpan": "mesnetlerine yük olarak verildiği gibi tek basit mesnetli açıklık olarak çözüldü",
   "rcSheets.stair.presumedTitle": "Varsayılan (kontrol edin)",
   "rcSheets.stair.section": "Boyuna kesit",
+  "rcSheets.stair.forcesHint": "Kesitin altında, metre genişlik başına moment ve kesme kuvveti: arttırılmış yükler altında basit mesnetli döşeme olarak merdiven kolu ve kesik çizgiyle seçilen donatının dayanımı. Mesnetleriyle birlikte dökülen uçlarda, üst donatının hesaplandığı negatif moment. Başka bir kolu açmak için tıklayın.",
+  "rcSheets.stair.openFlight": "{name} kolunu aç",
   "rcSheets.stair.level": "Bitmiş döşeme kotu {level}",
   "rcSheets.stair.bars.main": "Ana",
   "rcSheets.stair.bars.top": "Üst",

@@ -19199,6 +19199,8 @@ const zh: Translations = {
   "rcSheets.stair.asLoadsSpan": "按作为荷载施加在支座上的方式，作为单一简支跨计算",
   "rcSheets.stair.presumedTitle": "假定（请核查）",
   "rcSheets.stair.section": "纵剖面",
+  "rcSheets.stair.forcesHint": "剖面下方为每米宽度的弯矩和剪力：梯段按简支板承受设计荷载计算，虚线为所采用钢筋的承载力。与支座整体浇筑的端部示出配置上部钢筋所用的负弯矩。点击其他梯段可打开。",
+  "rcSheets.stair.openFlight": "打开 {name}",
   "rcSheets.stair.level": "完成面标高 {level}",
   "rcSheets.stair.bars.main": "主筋",
   "rcSheets.stair.bars.top": "上部",

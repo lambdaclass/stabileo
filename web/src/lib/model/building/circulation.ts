@@ -52,8 +52,17 @@ export interface Landing {
   corners: P2[];
   /** The quadrilaterals it is built of, sharing their corners with the flights that land on it. */
   parts: P2[][];
-  /** Its length along the walking line, m. */
+  /** Its length along the walking line, m: round the turn, on a half landing. */
   run: number;
+}
+
+/** How far a landing goes on past the end of a flight that meets it, along the flight, m: what it adds to the flight's span. */
+export function landingDepth(f: { a: P2; b: P2 }, landing: { parts: ReadonlyArray<readonly P2[]> }): number {
+  const L = Math.hypot(f.b.x - f.a.x, f.b.y - f.a.y) || 1, u = { x: (f.b.x - f.a.x) / L, y: (f.b.y - f.a.y) / L };
+  const along = landing.parts.flat().map((p) => (p.x - f.a.x) * u.x + (p.y - f.a.y) * u.y);
+  if (!along.length) return 0;
+  const lo = Math.min(...along), hi = Math.max(...along);
+  return Math.max(0, (lo + hi) / 2 > L / 2 ? hi - L : -lo);
 }
 
 /** The fewest risers a flight may have (CTE DB-SUA 4.2.2, DIN 18065); fewer between two square turns join the landings. */

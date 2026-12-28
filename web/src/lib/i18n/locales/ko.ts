@@ -19840,6 +19840,8 @@ const ko: Translations = {
   'rcSheets.stair.asLoadsSpan': "지점에 올린 대로, 단순 지지 한 경간으로 해석",
   'rcSheets.stair.presumedTitle': "가정(확인하세요)",
   'rcSheets.stair.section': "종단면",
+  'rcSheets.stair.forcesHint': '단면 아래는 폭 1 m당 모멘트와 전단력입니다. 계수하중을 받는 단순지지 슬래브로 본 계단참 사이 구간이며, 파선은 채택한 철근의 강도입니다. 지지부와 일체로 타설한 끝에는 상부 철근을 정하는 부모멘트를 표시합니다. 다른 구간을 누르면 열립니다.',
+  'rcSheets.stair.openFlight': '{name} 열기',
   'rcSheets.stair.level': "FL {level}",
   'rcSheets.stair.bars.main': "주철근",
   'rcSheets.stair.bars.top': "상부",

@@ -19840,6 +19840,8 @@ const vi: Translations = {
   'rcSheets.stair.asLoadsSpan': "giải như một nhịp tựa đơn, đúng như khi đặt lên các gối tựa",
   'rcSheets.stair.presumedTitle': "Giả định (cần kiểm tra)",
   'rcSheets.stair.section': "Mặt cắt dọc",
+  'rcSheets.stair.forcesHint': 'Mô men và lực cắt trên mỗi mét bề rộng, dưới mặt cắt: vế thang tính như bản kê đơn giản với tải trọng tính toán, nét đứt là khả năng chịu lực của cốt thép đã chọn. Ở các đầu đổ liền khối với gối, mô men âm dùng để bố trí cốt thép lớp trên. Bấm vào vế khác để mở.',
+  'rcSheets.stair.openFlight': 'Mở {name}',
   'rcSheets.stair.level': "Cốt hoàn thiện {level}",
   'rcSheets.stair.bars.main': "Chính",
   'rcSheets.stair.bars.top': "Trên",

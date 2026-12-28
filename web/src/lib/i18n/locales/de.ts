@@ -19470,6 +19470,8 @@ const de: Translations = {
   "rcSheets.stair.asLoadsSpan": "als ein frei aufliegendes Feld bemessen, wie sie auf ihre Auflager gesetzt wurde",
   "rcSheets.stair.presumedTitle": "Angenommen (bitte prüfen)",
   "rcSheets.stair.section": "Längsschnitt",
+  "rcSheets.stair.forcesHint": "Moment und Querkraft je Meter Breite unter dem Schnitt: der Lauf als gelenkig gelagerte Platte mit den Bemessungslasten, gestrichelt der Widerstand der gewählten Stäbe. An Enden, die mit ihren Auflagern betoniert sind, das negative Moment, für das die oberen Stäbe bemessen sind. Zum Öffnen einen anderen Lauf anklicken.",
+  "rcSheets.stair.openFlight": "{name} öffnen",
   "rcSheets.stair.level": "OKFF {level}",
   "rcSheets.stair.bars.main": "Haupt",
   "rcSheets.stair.bars.top": "Oben",

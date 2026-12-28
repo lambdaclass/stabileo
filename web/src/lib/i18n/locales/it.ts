@@ -18981,6 +18981,8 @@ const it: Translations = {
   "rcSheets.stair.asLoadsSpan": "calcolata come un'unica campata semplicemente appoggiata, come è stata posta sui suoi appoggi",
   "rcSheets.stair.presumedTitle": "Presunto (verificalo)",
   "rcSheets.stair.section": "Sezione longitudinale",
+  "rcSheets.stair.forcesHint": "Momento e taglio per metro di larghezza, sotto la sezione: la rampa come soletta semplicemente appoggiata con i carichi fattorizzati e, tratteggiata, la resistenza delle barre adottate. Alle estremità gettate con gli appoggi, il momento negativo per cui sono disposte le barre superiori. Fai clic su un’altra rampa per aprirla.",
+  "rcSheets.stair.openFlight": "Apri {name}",
   "rcSheets.stair.level": "Quota {level}",
   "rcSheets.stair.bars.main": "Principali",
   "rcSheets.stair.bars.top": "Superiori",

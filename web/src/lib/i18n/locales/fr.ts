@@ -19470,6 +19470,8 @@ const fr: Translations = {
   "rcSheets.stair.asLoadsSpan": "calculée comme une seule travée sur appuis simples, telle qu'elle a été posée sur ses appuis",
   "rcSheets.stair.presumedTitle": "Supposé (à vérifier)",
   "rcSheets.stair.section": "Coupe longitudinale",
+  "rcSheets.stair.forcesHint": "Moment et effort tranchant par mètre de largeur, sous la coupe : la volée comme dalle simplement appuyée sous les charges pondérées et, en tirets, la résistance des barres adoptées. Aux extrémités coulées avec leurs appuis, le moment négatif pour lequel sont prévues les barres supérieures. Cliquez sur une autre volée pour l’ouvrir.",
+  "rcSheets.stair.openFlight": "Ouvrir {name}",
   "rcSheets.stair.level": "Niveau fini {level}",
   "rcSheets.stair.bars.main": "Principales",
   "rcSheets.stair.bars.top": "Supérieures",

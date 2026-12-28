@@ -19429,6 +19429,8 @@ const ru: Translations = {
   'rcSheets.stair.presumedLoads': "1 kN/m² отделки и временная нагрузка на лестницу",
   'rcSheets.stair.presumedTitle': "Принято (проверьте)",
   'rcSheets.stair.section': "Продольный разрез",
+  'rcSheets.stair.forcesHint': 'Момент и поперечная сила на метр ширины, под разрезом: марш как свободно опёртая плита под расчётными нагрузками, штриховая линия — несущая способность принятых стержней. На концах, забетонированных вместе с опорами, — отрицательный момент, на который поставлена верхняя арматура. Нажмите на другой марш, чтобы открыть его.',
+  'rcSheets.stair.openFlight': 'Открыть {name}',
   'rcSheets.stair.level': "Отм. чистого пола {level}",
   'rcSheets.stair.bars.main': "Основные",
   'rcSheets.stair.bars.top': "Верхние",

@@ -19840,6 +19840,8 @@ const id: Translations = {
   'rcSheets.stair.asLoadsSpan': "dihitung sebagai satu bentang tertumpu sederhana, sebagaimana dibebankan pada tumpuannya",
   'rcSheets.stair.presumedTitle': "Dianggap (periksa)",
   'rcSheets.stair.section': "Potongan memanjang",
+  'rcSheets.stair.forcesHint': 'Momen dan geser per meter lebar, di bawah potongan: ruas tangga sebagai pelat tertumpu sederhana dengan beban terfaktor dan, garis putus, kekuatan tulangan yang dipakai. Di ujung yang dicor menyatu dengan tumpuannya, momen negatif yang menentukan tulangan atas. Klik ruas lain untuk membukanya.',
+  'rcSheets.stair.openFlight': 'Buka {name}',
   'rcSheets.stair.level': "Elevasi lantai jadi {level}",
   'rcSheets.stair.bars.main': "Utama",
   'rcSheets.stair.bars.top': "Atas",

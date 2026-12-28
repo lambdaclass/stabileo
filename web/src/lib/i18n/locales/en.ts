@@ -19634,6 +19634,8 @@ const en: Record<string, string> = {
   "rcSheets.stair.asLoadsSpan": "solved as one simply supported span, as it was put on its supports",
   "rcSheets.stair.presumedTitle": "Presumed (check it)",
   "rcSheets.stair.section": "Longitudinal section",
+  "rcSheets.stair.forcesHint": "Moment and shear per metre of width, under the section: the flight as a simply supported slab with the factored loads and, dashed, the strength of the bars adopted. At ends cast with their supports, the negative moment the top bars are given for. Click another flight to open it.",
+  "rcSheets.stair.openFlight": "Open {name}",
   "rcSheets.stair.level": "FFL {level}",
   "rcSheets.stair.bars.main": "Main",
   "rcSheets.stair.bars.top": "Top",

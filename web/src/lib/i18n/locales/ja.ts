@@ -19840,6 +19840,8 @@ const ja: Translations = {
   'rcSheets.stair.asLoadsSpan': "支点に載せたとおり、単純支持の 1 スパンとして解析",
   'rcSheets.stair.presumedTitle': "仮定（確認してください）",
   'rcSheets.stair.section': "縦断面",
+  'rcSheets.stair.forcesHint': '断面図の下は幅1 mあたりの曲げモーメントとせん断力です。階段を単純支持スラブとして係数倍荷重で求め、破線は採用した鉄筋の耐力を示します。支持部と一体打ちの端部には、上端筋を決める負の曲げモーメントを示します。ほかの階段部分をクリックすると開きます。',
+  'rcSheets.stair.openFlight': '{name} を開く',
   'rcSheets.stair.level': "FL {level}",
   'rcSheets.stair.bars.main': "主筋",
   'rcSheets.stair.bars.top': "上端",

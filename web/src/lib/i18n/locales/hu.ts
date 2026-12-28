@@ -19449,6 +19449,8 @@ const hu: Translations = {
   "rcSheets.stair.asLoadsSpan": "egyetlen kéttámaszú mezőként méretezve, ahogy a támaszaira terhelésként került",
   "rcSheets.stair.presumedTitle": "Feltételezett (ellenőrizd)",
   "rcSheets.stair.section": "Hosszmetszet",
+  "rcSheets.stair.forcesHint": "Nyomaték és nyíróerő méter szélességenként a metszet alatt: a kar kéttámaszú lemezként a mértékadó terhekkel, szaggatottan az alkalmazott betétek ellenállása. A támaszaikkal együtt betonozott végeknél az a negatív nyomaték, amelyre a felső betétek készülnek. Kattintson egy másik karra a megnyitásához.",
+  "rcSheets.stair.openFlight": "{name} megnyitása",
   "rcSheets.stair.level": "Kész padlószint {level}",
   "rcSheets.stair.bars.main": "Fő",
   "rcSheets.stair.bars.top": "Felső",

@@ -19276,6 +19276,8 @@ const pt: Translations = {
   "rcSheets.stair.asLoadsSpan": "resolvida como um único vão simplesmente apoiado, como foi carregada sobre os apoios",
   "rcSheets.stair.presumedTitle": "Suposto (confira)",
   "rcSheets.stair.section": "Corte longitudinal",
+  "rcSheets.stair.forcesHint": "Momento e cortante por metro de largura, sob o corte: o lance como laje simplesmente apoiada com as cargas majoradas e, em tracejado, a resistência das barras adotadas. Nas extremidades concretadas com os apoios, o momento negativo para o qual se armam as barras superiores. Clique em outro lance para abri-lo.",
+  "rcSheets.stair.openFlight": "Abrir {name}",
   "rcSheets.stair.level": "Nível acabado {level}",
   "rcSheets.stair.bars.main": "Principal",
   "rcSheets.stair.bars.top": "Superior",

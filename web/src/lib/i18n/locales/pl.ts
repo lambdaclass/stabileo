@@ -19840,6 +19840,8 @@ const pl: Translations = {
   'rcSheets.stair.asLoadsSpan': "obliczona jako jedno przęsło swobodnie podparte, tak jak została oparta na podporach",
   'rcSheets.stair.presumedTitle': "Przyjęte (sprawdź)",
   'rcSheets.stair.section': "Przekrój podłużny",
+  'rcSheets.stair.forcesHint': 'Moment i siła poprzeczna na metr szerokości, pod przekrojem: bieg jako płyta swobodnie podparta pod obciążeniem obliczeniowym, linią przerywaną nośność przyjętych prętów. Na końcach betonowanych razem z podporami moment ujemny, na który dobrano pręty górne. Kliknij inny bieg, aby go otworzyć.',
+  'rcSheets.stair.openFlight': 'Otwórz {name}',
   'rcSheets.stair.level': "Poziom posadzki {level}",
   'rcSheets.stair.bars.main': "Główne",
   'rcSheets.stair.bars.top': "Górne",
