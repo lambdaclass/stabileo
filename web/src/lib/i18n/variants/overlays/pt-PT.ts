@@ -731,6 +731,7 @@ const overlay: Record<string, string> = {
   "rcSheets.plans.formats": "Ficheiros",
   "rcSheets.plans.licence": "Registo profissional",
   "rcSheets.plans.tb.licence": "Registo",
+  "rcSheets.pm.sidesHint": "Azul: betão comprimido e barras em compressão. Vermelho: barras em tração. A linha traço-ponto é a linha neutra quando a seção atinge a resistência de cálculo com a força normal da combinação indicada, a que a torna mais profunda. Abaixo, as deformações ao longo da seção.",
   "rcSheets.r3d.ghost": "Betão (fantasma)",
   "rcSheets.r3d.hint": "As barras que as planilhas propõem, onde os desenhos as colocam. As barras que não verificam são desenhadas em magenta: as automáticas ficam fora das plantas e da tabela de dobramento; as definidas à mão continuam lá marcadas Não verificado. Enquanto elas aparecem, o modelo fica oculto; o betão pode ser mostrado como um fantasma.",
   "rcSheets.s.cc": "Compressão no betão e braço",
