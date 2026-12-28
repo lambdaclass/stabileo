@@ -37,6 +37,18 @@ test.describe('@smoke the masonry sheets', () => {
     await ws.getByTestId('masonry-code').selectOption('e070');
     await expect(ws.locator('[data-key="check.e070.cracking"]')).toBeVisible();
     await expect(ws.getByTestId('masonry-storeys')).toBeVisible();
+    await ws.getByTestId('masonry-code').selectOption('tms402');
+    await expect(ws.locator('[data-key="check.tms402.shearCapacity"]')).toBeVisible();
+    await expect(ws.getByTestId('masonry-set-kind')).toBeDisabled();
+    await expect(ws.getByTestId('masonry-vertical-endDia')).toHaveValue(/^(12\.7|15\.9|19\.1|22\.2|25\.4)$/);
+    await ws.getByTestId('masonry-set-class').selectOption('ordinary');
+    await expect(ws.locator('[data-key="check.tms402.shearCapacity"]')).toHaveCount(0);
+    await ws.getByTestId('masonry-code').selectOption('ec6');
+    await expect(ws.locator('[data-key="check.ec6.shear"]')).toBeVisible();
+    const fk = ws.getByTestId('masonry-set-fm');
+    await expect(fk).toHaveAttribute('placeholder', '4.5');
+    await ws.getByTestId('masonry-set-group').selectOption('1');
+    await expect(fk).toHaveAttribute('placeholder', '5.5');
     await page.keyboard.press('Escape');
     await expect(ws.getByTestId('masonry-detail')).toHaveCount(0);
     await page.keyboard.press('Escape');

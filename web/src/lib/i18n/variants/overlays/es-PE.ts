@@ -332,6 +332,7 @@ const overlay: Record<string, string> = {
   "lore.en-1992-1-1.trivia": "Nombra al concreto por su resistencia en cilindro Y en cubo — C25/30 es un solo concreto, no una opción, porque el ensayo en cubo da más alto para el mismo material. Su módulo sale de la resistencia MEDIA, y por eso queda bastante por encima del de ACI para la misma clase.",
   "masonrySheet.none": "El modelo no tiene muros de albañilería. Declará un tabique como de albañilería desde su elemento físico.",
   "masonrySheet.title": "Planillas de albañilería",
+  "masonrySheet.unit.concrete": "bloque de concreto",
   "mat.composite.hint": "Un miembro de acero se vuelve mixto: columna rellena de concreto, perfil embebido en concreto armado, o viga bajo losa con conectores.",
   "mat.lead": "Madera (CIRSOC 601), aluminio (EN 1999-1-1), conformados en frío (CIRSOC 303) y miembros mixtos acero-concreto (AISC 360-10, capítulo I, al que remite CIRSOC 301). Sus resultados son cálculos: se informan como dentro del límite o excedidos.",
   "matCat.concrete": "Concretos",

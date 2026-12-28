@@ -1,11 +1,17 @@
 import type { E070Tie, E070Unit } from '../engine/design/masonry/e070';
 import type { ConfiningElement, MasonryUnit, MortarType } from '../engine/design/masonry/confined-masonry';
+import type { TmsGrout, TmsUnit, TmsWallClass } from '../engine/design/masonry/tms402';
+import type { Ec6Group, Ec6Unit } from '../engine/design/masonry/ec6';
 
-export type MasonrySheetCode = 'inpres-cirsoc-103-iii' | 'e070';
-export const MASONRY_SHEET_CODES: Record<MasonrySheetCode, { name: string; country: 'AR' | 'PE' }> = {
-  'inpres-cirsoc-103-iii': { name: 'INPRES-CIRSOC 103-III 2018', country: 'AR' },
-  e070: { name: 'E.070 Albañilería 2006', country: 'PE' },
+export type MasonrySheetCode = 'inpres-cirsoc-103-iii' | 'e070' | 'tms402' | 'ec6';
+export type MasonryKind = 'confined' | 'joints' | 'reinforced';
+export const MASONRY_SHEET_CODES: Record<MasonrySheetCode, { name: string; country: 'AR' | 'PE' | 'US' | 'EU'; /** The kinds of wall the code covers, the first in place of any other. */ kinds: readonly MasonryKind[] }> = {
+  'inpres-cirsoc-103-iii': { name: 'INPRES-CIRSOC 103-III 2018', country: 'AR', kinds: ['confined', 'joints', 'reinforced'] },
+  e070: { name: 'E.070 Albañilería 2006', country: 'PE', kinds: ['confined', 'reinforced'] },
+  tms402: { name: 'TMS 402-22', country: 'US', kinds: ['reinforced'] },
+  ec6: { name: 'EN 1996-1-1 + EN 1998-1', country: 'EU', kinds: ['confined', 'reinforced'] },
 };
+export const kindUnder = (code: MasonrySheetCode, kind: MasonryKind): MasonryKind => (MASONRY_SHEET_CODES[code].kinds.includes(kind) ? kind : MASONRY_SHEET_CODES[code].kinds[0]!);
 
 /** What the person adopts for one wall; anything absent is proposed. */
 export interface MasonryAdopted {
@@ -17,11 +23,15 @@ export interface MasonryAdopted {
 export interface MasonrySheetData {
   code?: MasonrySheetCode;
   zone: 1 | 2 | 3 | 4;
-  kind: 'confined' | 'joints' | 'reinforced';
+  kind: MasonryKind;
   /** INPRES-CIRSOC 103: Tablas 2.4 and 2.5. */
   unit: MasonryUnit; mortar: MortarType;
   /** E.070: Tabla 9. */
   peUnit: E070Unit;
+  /** TMS 402. */
+  usUnit: TmsUnit; grout: TmsGrout; wallClass: TmsWallClass;
+  /** EN 1996-1-1: the unit, its group and strength fb, the mortar's strength, and γM. */
+  euUnit: Ec6Unit; group: Ec6Group; fb: number; fj: number; gammaM: number;
   /** f'm and shear strength from tests, MPa. */
   fm?: number; vm?: number;
   fc: number; fy: number;
@@ -31,7 +41,8 @@ export interface MasonrySheetData {
 }
 
 export const defaultMasonrySheet = (): MasonrySheetData => ({
-  zone: 3, kind: 'confined', unit: 'solidBrick', mortar: 'I', peUnit: 'kingKongIndustrial', fc: 20, fy: 420,
+  zone: 3, kind: 'confined', unit: 'solidBrick', mortar: 'I', peUnit: 'kingKongIndustrial', usUnit: 'concrete', grout: 'full', wallClass: 'special',
+  euUnit: 'clay', group: 2, fb: 10, fj: 10, gammaM: 2.2, fc: 20, fy: 420,
   u: 1, soil: 1.05, r: 3, c1: 0.9, liveShare: 0.25, walls: {},
 });
 
@@ -65,7 +76,10 @@ export function readMasonrySheet(raw: unknown, peUnits: readonly E070Unit[]): Ma
   return {
     ...(code ? { code } : {}), zone: (pick(String(r.zone), ['1', '2', '3', '4']) ? Number(r.zone) : d.zone) as MasonrySheetData['zone'],
     kind: pick(r.kind, ['confined', 'joints', 'reinforced']) ?? d.kind, unit: pick(r.unit, ['solidBrick', 'hollowCeramic', 'hollowConcrete']) ?? d.unit,
-    mortar: pick(r.mortar, ['E', 'I', 'N', 'NA']) ?? d.mortar, peUnit: pick(r.peUnit, peUnits) ?? d.peUnit, ...(fm ? { fm } : {}), ...(vm ? { vm } : {}),
+    mortar: pick(r.mortar, ['E', 'I', 'N', 'NA']) ?? d.mortar, peUnit: pick(r.peUnit, peUnits) ?? d.peUnit,
+    usUnit: pick(r.usUnit, ['clay', 'concrete']) ?? d.usUnit, grout: pick(r.grout, ['full', 'partial']) ?? d.grout, wallClass: pick(r.wallClass, ['ordinary', 'intermediate', 'special']) ?? d.wallClass,
+    euUnit: pick(r.euUnit, ['clay', 'silicate', 'concrete']) ?? d.euUnit, group: (pick(String(r.group), ['1', '2', '3', '4']) ? Number(r.group) : d.group) as Ec6Group,
+    fb: within(r.fb, 1, 100) ?? d.fb, fj: within(r.fj, 1, 30) ?? d.fj, gammaM: within(r.gammaM, 1, 3) ?? d.gammaM, ...(fm ? { fm } : {}), ...(vm ? { vm } : {}),
     fc: within(r.fc, 10, 60) ?? d.fc, fy: within(r.fy, 200, 700) ?? d.fy, u: within(r.u, 0.5, 2) ?? d.u, soil: within(r.soil, 0.5, 3) ?? d.soil, r: within(r.r, 1, 8) ?? d.r,
     c1: within(r.c1, 0.1, 5) ?? d.c1, liveShare: within(r.liveShare, 0, 1) ?? d.liveShare, walls,
   };

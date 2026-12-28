@@ -320,6 +320,7 @@ const overlay: Record<string, string> = {
   "loads.pk.seismic.assumption.system": "Se suponen pórticos especiales de concreto reforzado resistentes a momento.",
   "lore.cirsoc-201.trivia": "Adaptado del ACI 318, y por eso comparte su expresión del módulo E = 4700·√f'c. El concreto argentino se especifica por su resistencia característica en PROBETA CILÍNDRICA, de ahí H-25 para 25 MPa.",
   "lore.en-1992-1-1.trivia": "Nombra al concreto por su resistencia en cilindro Y en cubo — C25/30 es un solo concreto, no una opción, porque el ensayo en cubo da más alto para el mismo material. Su módulo sale de la resistencia MEDIA, y por eso queda bastante por encima del de ACI para la misma clase.",
+  "masonrySheet.unit.concrete": "bloque de concreto",
   "mat.composite.hint": "Un miembro de acero se vuelve mixto: columna rellena de concreto, perfil embebido en concreto reforzado, o viga bajo losa con conectores.",
   "mat.lead": "Madera (CIRSOC 601), aluminio (EN 1999-1-1), conformados en frío (CIRSOC 303) y miembros mixtos acero-concreto (AISC 360-10, capítulo I, al que remite CIRSOC 301). Sus resultados son cálculos: se informan como dentro del límite o excedidos.",
   "matCat.concrete": "Concretos",

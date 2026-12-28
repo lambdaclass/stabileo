@@ -27,7 +27,8 @@ export function adoptMasonry(key: string, part: keyof MasonryAdopted, value: Mas
   if (Object.keys(now).length) walls[key] = now; else delete walls[key];
   patchMasonrySheet({ walls });
 }
-export const masonryCode = (): MasonrySheetCode => masonrySettings().code ?? (modelStore.model.regulations?.roles?.seismic?.adapterId === 'e030-seismic' ? 'e070' : 'inpres-cirsoc-103-iii');
+const codeBeside = (seismic: string): MasonrySheetCode => (seismic === 'e030-seismic' ? 'e070' : seismic.startsWith('asce7') ? 'tms402' : seismic.startsWith('en1998') ? 'ec6' : 'inpres-cirsoc-103-iii');
+export const masonryCode = (): MasonrySheetCode => masonrySettings().code ?? codeBeside(modelStore.model.regulations?.roles?.seismic?.adapterId ?? '');
 
 export const hasMasonryWalls = (): boolean => physicalGroups().some(isMasonry);
 
@@ -37,13 +38,18 @@ const plus = (a: BaseForces, b: BaseForces): BaseForces => ({ n: a.n + b.n, v: a
 export interface MasonryReading { sheet: MasonrySheet; storeys: number; /** Walls with forces missing from some result. */ unread: string[]; readings: WallReading[] }
 export type MasonryState = { kind: 'none' } | { kind: 'unsolved' } | { kind: 'noCases' } | { kind: 'noQuake' } | ({ kind: 'read' } & MasonryReading);
 
+function carriesQuake(id: number): boolean | undefined {
+  const { combinations, loadCases } = modelStore.model, c = combinations.find((x) => x.id === id);
+  return c?.factors.some((f) => f.factor !== 0 && loadCases.find((k) => k.id === f.caseId)?.type === 'E');
+}
+
 const LIVE = new Set(['L', 'Lr', 'S']);
 /** The walls read and designed with what the project states now. */
 export function readMasonry(settings: MasonrySheetData = { ...masonrySettings(), code: masonryCode() }): MasonryState {
   if (!hasMasonryWalls()) return { kind: 'none' };
   const single = resultsStore.perCombo3D.size ? null : activeResultSet3D();
-  const combos = [...activePerCombo3D()].map(([id, result]) => ({ name: `c${id}`, result, label: modelStore.model.combinations.find((c) => c.id === id)?.name ?? `${id}` }));
-  if (single) combos.push({ name: 'c0', result: single, label: '' });
+  const combos = [...activePerCombo3D()].map(([id, result]) => ({ name: `c${id}`, result, label: modelStore.model.combinations.find((c) => c.id === id)?.name ?? `${id}`, seismic: carriesQuake(id) }));
+  if (single) combos.push({ name: 'c0', result: single, label: '', seismic: undefined });
   if (!combos.length) return { kind: 'unsolved' };
   const cases = [...resultsStore.perCase3D].map(([id, result]) => ({ name: `k${id}`, result, type: modelStore.model.loadCases.find((c) => c.id === id)?.type ?? '' }));
   if (settings.code === 'e070' && !cases.some((c) => c.type === 'D' || c.type === '')) return { kind: 'noCases' };
@@ -55,7 +61,7 @@ export function readMasonry(settings: MasonrySheetData = { ...masonrySettings(),
     const total = (keep: (type: string) => boolean) => by.filter((c) => keep(c.type)).reduce((a, c) => plus(a, c.f!), nothing(r));
     const loads: WallLoads = {
       dead: total((x) => x === 'D' || x === ''), live: total((x) => LIVE.has(x)), quakes: by.filter((c) => c.type === 'E').map((c) => c.f!),
-      combos: co.map((c) => ({ name: c.label, ...c.f! })),
+      combos: co.map((c) => ({ name: c.label, ...c.f!, ...(c.seismic === undefined ? {} : { seismic: c.seismic }) })),
     };
     return [{ wall: r.wall, loads }];
   });

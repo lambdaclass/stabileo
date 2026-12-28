@@ -587,6 +587,7 @@ const overlay: Record<string, string> = {
   "loads.tr.system.A33": "pórticos e paredes de betão armado de ductilidade limitada",
   "lore.cirsoc-201.trivia": "Adaptado do ACI 318, e por isso compartilha sua expressão do módulo E = 4700·√f'c. O betão argentino é especificado pela resistência característica em CORPO DE PROVA CILÍNDRICO, daí H-25 para 25 MPa.",
   "lore.en-1992-1-1.trivia": "Nomeia o betão pela resistência em cilindro E em cubo — C25/30 é um único betão, não uma escolha, porque o ensaio em cubo dá mais alto para o mesmo material. Seu módulo vem da resistência MÉDIA, e por isso fica bem acima do do ACI para a mesma classe.",
+  "masonrySheet.unit.concrete": "bloco de betão",
   "mat.composite.hint": "Um elemento de aço torna-se misto: pilar preenchido com betão, perfil revestido de betão armado, ou viga sob laje com conectores.",
   "mat.lead": "Madeira (CIRSOC 601), alumínio (EN 1999-1-1), perfis formados a frio (CIRSOC 303) e elementos mistos aço-betão (AISC 360-10, capítulo I, ao qual o CIRSOC 301 remete). Os resultados são cálculos: são informados como dentro do limite ou excedidos.",
   "mat.save": "Guardar",

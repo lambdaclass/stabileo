@@ -5,9 +5,12 @@ import { e070Wall, e070StoreyRows, E070_UNITS, type E070Result, type E070Tie, ty
 import { confinedWallRows, masonryStrengths, reinforcedWallMn, type ConfinedWallInput, type ConfiningElement } from '../engine/design/masonry/confined-masonry';
 import { longestPanel, type BaseForces, type MasonryWall } from './walls';
 import type { MasonryAdopted, MasonrySheetData } from './types';
+import { designTms402 } from './design-tms402';
+import { designEc6 } from './design-ec6';
+import { BARS, DEPTHS, first, LAYERS, passes, verdict } from './propose';
 
 /** Forces the design reads: under gravity in service, in each earthquake case, and in each design combination. */
-export interface WallLoads { dead: BaseForces; live: BaseForces; quakes: readonly BaseForces[]; combos: readonly (BaseForces & { name: string })[] }
+export interface WallLoads { dead: BaseForces; live: BaseForces; quakes: readonly BaseForces[]; combos: readonly (BaseForces & { name: string; /** It carries an earthquake; absent when the results do not say. */ seismic?: boolean })[] }
 
 export interface MasonryDesign {
   wall: MasonryWall;
@@ -18,32 +21,16 @@ export interface MasonryDesign {
   horizontal?: { bars: number; barDia: number; s: number };
   vertical?: { endBars: number; endDia: number; dia: number; s: number };
   own: { column: boolean; beam: boolean; horizontal: boolean; vertical: boolean };
+  /** Its vertical bars are gathered at the ends as well as spread along it. */
+  ends?: boolean;
   /** The wall's modelled tie column is too small, and a deeper one is proposed. */
   deeper?: boolean;
   shear: { demand: number; strength: number }; axial: number;
   e070?: E070Result;
 }
 
-const BARS: readonly (readonly [number, number])[] = [[4, 8], [4, 10], [4, 12], [6, 12], [4, 16], [6, 16], [8, 16], [6, 20], [8, 20]];
-const DEPTHS = [0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6] as const;
 const TIES: readonly (readonly [number, number])[] = [[6, 0.1], [6, 0.075], [6, 0.05], [8, 0.1], [8, 0.075], [8, 0.05], [10, 0.075], [10, 0.05]];
-const LAYERS: readonly (readonly [number, number, number])[] = [[1, 6, 0.2], [2, 6, 0.2], [2, 6, 0.15], [2, 8, 0.2], [2, 8, 0.15], [2, 10, 0.2], [2, 10, 0.15], [2, 12, 0.2], [2, 12, 0.15], [2, 12, 0.1]];
 const ENDS: readonly (readonly [number, number])[] = [[2, 10], [2, 12], [2, 16], [4, 12], [4, 16], [4, 20], [6, 20], [8, 20], [8, 25]];
-
-const passes = (rows: readonly CheckRow[], keys: RegExp) => rows.filter((r) => keys.test(r.titleKey ?? '')).every((r) => r.ratio !== null && r.ratio <= 1 + 1e-9);
-/** The first candidate that passes, or the last with none that does. */
-function first<T>(candidates: readonly T[], ok: (c: T) => boolean): { value: T; found: boolean } {
-  const hit = candidates.find(ok);
-  return hit === undefined ? { value: candidates[candidates.length - 1]!, found: false } : { value: hit, found: true };
-}
-
-export function governingRow(rows: readonly CheckRow[]): CheckRow | null {
-  return rows.reduce<CheckRow | null>((a, r) => (r.ratio !== null && (a === null || r.ratio > (a.ratio ?? -1)) ? r : a), null);
-}
-function verdict(rows: CheckRow[]): Pick<MasonryDesign, 'rows' | 'status' | 'ratio' | 'governing'> {
-  const governing = governingRow(rows);
-  return { rows, status: rows.length ? worstStatus(rows.map((r) => r.status)) : 'notVerified', governing, ratio: governing?.ratio ?? null };
-}
 
 const panels = (w: MasonryWall) => w.columns.map((c, i, all) => ((all[i + 1]?.s ?? c.s) - (all[i - 1]?.s ?? c.s)) / 2 / w.axis);
 /** The least and the largest gravity on the end tie columns and on the inner ones: their own, and their share of the wall's (8.6.3). */
@@ -103,7 +90,7 @@ export function designE070(w: MasonryWall, loads: WallLoads, o: MasonrySheetData
   }
   const result = e070Wall(input({ ...(column ? { column } : {}), ...(beam ? { beam } : {}), ...(horizontal ? { horizontal } : {}), ...(confined ? {} : { vertical: vert }) }));
   return {
-    wall: w, ...verdict(result.rows), own, ...(deeper ? { deeper } : {}), ...(column ? { column } : {}), ...(beam ? { beam } : {}), ...(horizontal ? { horizontal } : {}), ...(confined ? {} : { vertical: vert }),
+    wall: w, ...verdict(result.rows), own, ...(deeper ? { deeper } : {}), ...(column ? { column } : {}), ...(beam ? { beam } : {}), ...(horizontal ? { horizontal } : {}), ...(confined ? {} : { vertical: vert, ends: true }),
     shear: { demand: ve, strength: 0.55 * result.vmr }, axial: result.sigma, e070: result,
   };
 }
@@ -180,7 +167,7 @@ export function masonrySheet({ walls, settings: o, storeys, area }: SheetInput):
   const by = new Map<string, MasonryDesign>();
   const groundOf = (w: MasonryWall): MasonryDesign | undefined => { let d = w.below ? by.get(w.below) : undefined; while (d?.wall.below && by.get(d.wall.below)) d = by.get(d.wall.below); return d; };
   for (const { wall, loads } of [...walls].sort((p, q) => p.wall.storey - q.wall.storey))
-    by.set(wall.key, o.code === 'e070' ? designE070(wall, loads, o, storeys, groundOf(wall)) : designInpres(wall, loads, o, storeys));
+    by.set(wall.key, o.code === 'e070' ? designE070(wall, loads, o, storeys, groundOf(wall)) : o.code === 'tms402' ? designTms402(wall, loads, o) : o.code === 'ec6' ? designEc6(wall, loads, o) : designInpres(wall, loads, o, storeys));
   const designs = [...by.values()], checks: StoreyCheck[] = [];
   if (o.code === 'e070') for (let storey = 1; storey <= storeys; storey++) for (const direction of ['x', 'y'] as const) {
     const here = designs.filter((d) => d.wall.storey === storey && d.wall.direction === direction && d.e070);

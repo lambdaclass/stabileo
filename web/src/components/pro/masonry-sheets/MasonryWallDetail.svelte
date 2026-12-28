@@ -1,14 +1,14 @@
 <script lang="ts">
   import { t, i18n } from '../../../lib/i18n';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
-  import { adoptMasonry, masonrySettings } from '../../../lib/store/masonry-sheets.svelte';
+  import { adoptMasonry, masonryCode, masonrySettings } from '../../../lib/store/masonry-sheets.svelte';
   import type { MasonryDesign } from '../../../lib/masonry-sheets/design';
   import InfoTip from '../../InfoTip.svelte';
   import MasonryElevation from './MasonryElevation.svelte';
 
   let { design: d }: { design: MasonryDesign } = $props();
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
-  const DIAS = [6, 8, 10, 12, 16, 20, 25];
+  const DIAS = $derived(masonryCode() === 'tms402' ? [12.7, 15.9, 19.1, 22.2, 25.4] : [6, 8, 10, 12, 16, 20, 25]);
   type Part = 'column' | 'beam' | 'horizontal' | 'vertical';
   interface Field { key: string; label: string; value: number; cm?: boolean; dia?: boolean }
   const inpres = $derived(!d.e070);
@@ -17,11 +17,11 @@
     const c = d.column, b = d.beam, h = d.horizontal, v = d.vertical;
     if (c) out.push({ part: 'column', label: t('masonrySheet.columns'), fields: [
       { key: inpres ? 'h' : 'd', label: t('masonrySheet.depth'), value: c.d, cm: true }, { key: 'bars', label: t('sel.mas.bars'), value: c.bars }, { key: 'barDia', label: 'Ø', value: c.barDia, dia: true },
-      { key: 'tieDia', label: t('rcSheets.col.ties'), value: c.tieDia, dia: true }, { key: inpres ? 'sCritical' : 's', label: 'c/ (cm)', value: c.s, cm: true }] });
+      { key: 'tieDia', label: t('rcSheets.col.ties'), value: c.tieDia, dia: true }, { key: d.column?.sNormal !== undefined && masonryCode() !== 'ec6' ? 'sCritical' : 's', label: 'c/ (cm)', value: c.s, cm: true }] });
     if (b) out.push({ part: 'beam', label: t('masonrySheet.beam'), fields: [{ key: 'bars', label: t('sel.mas.bars'), value: b.bars }, { key: 'barDia', label: 'Ø', value: b.barDia, dia: true }] });
     if (h) out.push({ part: 'horizontal', label: t('masonrySheet.horizontal'), fields: [{ key: 'bars', label: t('sel.mas.bars'), value: h.bars }, { key: 'barDia', label: 'Ø', value: h.barDia, dia: true }, { key: 's', label: 'c/ (cm)', value: h.s, cm: true }] });
     if (v) out.push({ part: 'vertical', label: t('masonrySheet.vertical'), fields: [
-      ...(inpres ? [] : [{ key: 'endBars', label: t('masonrySheet.ends'), value: v.endBars }, { key: 'endDia', label: 'Ø', value: v.endDia, dia: true }]), { key: 'dia', label: 'Ø', value: v.dia, dia: true }, { key: 's', label: 'c/ (cm)', value: v.s, cm: true }] });
+      ...(!d.ends ? [] : [{ key: 'endBars', label: t('masonrySheet.ends'), value: v.endBars }, { key: 'endDia', label: 'Ø', value: v.endDia, dia: true }]), { key: 'dia', label: 'Ø', value: v.dia, dia: true }, { key: 's', label: 'c/ (cm)', value: v.s, cm: true }] });
     return out;
   });
   function set(part: Part, f: Field, e: Event) {

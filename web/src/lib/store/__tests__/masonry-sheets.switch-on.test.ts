@@ -12,6 +12,7 @@ import { adoptMasonry, masonryCode, masonrySettings, patchMasonrySheet, readMaso
 import { defaultMasonryChoice, setMasonryChoice } from '../masonry-infill';
 import { baseForces } from '../../masonry-sheets/walls';
 import { masonrySheet } from '../../masonry-sheets/design';
+import { MASONRY_SHEET_CODES } from '../../masonry-sheets/types';
 import { memberAxes } from '../rc-sheets-piers';
 
 beforeAll(async () => { await wasmSolver.initSolver(); });
@@ -64,12 +65,12 @@ for (const prepared of [false, true]) for (const [id, storeys, count] of [['pro-
     }
   });
 
-  for (const code of ['inpres-cirsoc-103-iii', 'e070'] as const) for (const kind of ['confined', 'reinforced'] as const) it(`${code}, ${kind}: what is proposed fails only where no bar or tie could help`, () => {
+  for (const code of ['inpres-cirsoc-103-iii', 'e070', 'ec6', 'tms402'] as const) for (const kind of MASONRY_SHEET_CODES[code].kinds.filter((k) => k !== 'joints')) it(`${code}, ${kind}: what is proposed fails only where no bar or tie could help`, () => {
     patchMasonrySheet({ code, kind, ...(code === 'e070' ? { peUnit: kind === 'reinforced' ? 'blockP74' : 'kingKongIndustrial' } : { unit: kind === 'reinforced' ? 'hollowConcrete' : 'solidBrick' }) });
     const { sheet } = read();
     expect(sheet.designs).toHaveLength(count);
     const failing = sheet.designs.flatMap((d) => d.rows.filter((x) => x.status === 'fail').map((x) => `${x.titleKey!.replace(/^check\./, '')}`));
-    const ofTheMasonry = /thickness|length|axial|cracking|panel|columnSpacing|midBeam|masonry\.shear$|shearStress|edges|outOfPlane|out[A-Z]/;
+    const ofTheMasonry = /slenderness|axialStress|maxSteel|thickness|length|axial|cracking|panel|columnSpacing|midBeam|masonry\.shear$|shearStress|edges|outOfPlane|out[A-Z]/;
     expect(failing.filter((k) => !ofTheMasonry.test(k))).toEqual([]);
     for (const d of sheet.designs) for (const row of d.rows) expect(Number.isNaN(row.ratio ?? 0), `${d.wall.name} ${row.titleKey}`).toBe(false);
     if (process.env.SHOW) console.log(code, kind, JSON.stringify(sheet.designs.map((d) => [d.wall.name, +d.wall.L.toFixed(2), d.wall.columns.length, d.status, d.ratio, d.governing?.titleKey, d.column, d.beam?.bars, d.beam?.barDia, d.horizontal, d.vertical])), JSON.stringify(sheet.storeys.map((s) => [s.storey, s.direction, s.rows.map((x) => [x.demand, x.capacity])])));
@@ -111,6 +112,22 @@ for (const prepared of [false, true]) for (const [id, storeys, count] of [['pro-
     expect(masonryCode()).toBe('inpres-cirsoc-103-iii');
   });
 });
+
+it('starts from the masonry code that goes with the project\'s earthquake', () => {
+  modelStore.clear();
+  const beside = (adapterId: string) => { modelStore.model.regulations = { roles: { seismic: { adapterId } } } as never; return masonryCode(); };
+  expect(['e030-seismic', 'asce7-22-seismic', 'en1998-1', 'inpres103-2018'].map(beside)).toEqual(['e070', 'tms402', 'ec6', 'inpres-cirsoc-103-iii']);
+});
+
+it('a combination says whether it carries an earthquake, and the partial factors follow', async () => {
+  await open('pro-confined-masonry-house', false);
+  patchMasonrySheet({ code: 'ec6', kind: 'confined' });
+  const quakes = modelStore.model.loadCases.filter((c) => c.type === 'E'), clauses = () => read().sheet.designs.flatMap((d) => d.rows.map((x) => x.code));
+  expect(clauses()).toContain('en-1998-1');
+  for (const c of quakes) c.type = 'W';
+  expect(clauses()).not.toContain('en-1998-1');
+  for (const c of quakes) c.type = 'E';
+}, 120_000);
 
 it('starts from what the first wall already states, until the sheets state their own', () => {
   modelStore.clear();
