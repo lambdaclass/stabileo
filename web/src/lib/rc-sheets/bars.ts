@@ -39,15 +39,15 @@ const rowCapacity = (inner: number, dia: number) => {
   return Math.max(2, Math.floor((inner + gap) / (dia / 1000 + gap) + 1e-9));
 };
 
-function fillRow(edgeDias: number[], pool: number[], slots: number): number[] {
-  const counts = new Map<number, number>();
-  for (const d of pool) counts.set(d, (counts.get(d) ?? 0) + 1);
+/** `pool`: bars left to place by diameter, so a row costs the same however many there are. */
+function fillRow(edgeDias: number[], pool: ReadonlyMap<number, number>, slots: number): number[] {
+  const counts = new Map(pool);
   const pairs: Array<[number, number]> = [];
   for (const d of [...counts.keys()].sort((p, q) => q - p)) {
     while ((counts.get(d) ?? 0) >= 2 && 2 * pairs.length + 2 <= slots) { pairs.push([d, d]); counts.set(d, counts.get(d)! - 2); }
   }
-  const singles = [...counts.entries()].flatMap(([d, n]) => Array<number>(n).fill(d)).sort((p, q) => q - p);
-  const taken = singles.slice(0, Math.max(0, Math.min(singles.length, slots - 2 * pairs.length)));
+  const taken: number[] = [];
+  for (const [d, n] of [...counts].sort((p, q) => q[0] - p[0])) for (let k = 0; k < n && taken.length < slots - 2 * pairs.length; k++) taken.push(d);
   const centre = taken.length % 2 === 1 ? [taken.shift()!] : [];
   for (let i = 0; i + 1 < taken.length; i += 2) pairs.push([taken[i]!, taken[i + 1]!]);
   return [...edgeDias.slice(0, 1), ...pairs.map((p) => p[0]), ...centre, ...[...pairs].reverse().map((p) => p[1]), ...edgeDias.slice(1)];
@@ -65,17 +65,17 @@ export function faceBars(groups: readonly BarGroup[], b: number, cover: number, 
   if (!used.length) return [];
   const inner = b - 2 * cover - 2 * stirrupDia / 1000;
   const corner = used[0]!;
-  const pool: number[] = [];
-  if (corner.count === 1) pool.push(corner.dia);
-  else for (let k = 2; k < corner.count; k++) pool.push(corner.dia);
-  for (const g of used.slice(1)) for (let k = 0; k < g.count; k++) pool.push(g.dia);
-  pool.sort((p, q) => q - p);
+  const pool = new Map<number, number>();
+  const add = (dia: number, n: number) => { if (n > 0) pool.set(dia, (pool.get(dia) ?? 0) + n); };
+  add(corner.dia, corner.count === 1 ? 1 : Math.ceil(corner.count) - 2);
+  for (const g of used.slice(1)) add(g.dia, Math.ceil(g.count));
+  let left = [...pool.values()].reduce((s, n) => s + n, 0);
   const rows: number[][] = [];
   let first = true;
-  while (first || pool.length) {
+  while (first || left > 0) {
     const edgeDias = first && corner.count >= 2 ? [corner.dia, corner.dia] : [];
-    const smallest = pool.at(-1) ?? corner.dia;
-    let slots = Math.min(pool.length, Math.max(0, rowCapacity(inner, smallest) - edgeDias.length));
+    const smallest = left > 0 ? Math.min(...pool.keys()) : corner.dia;
+    let slots = Math.min(left, Math.max(0, rowCapacity(inner, smallest) - edgeDias.length));
     let ordered = fillRow(edgeDias, pool, slots);
     while (slots > 0 && ordered.length > 1) {
       const pitch = (inner - Math.max(...ordered) / 1000) / (ordered.length - 1);
@@ -85,7 +85,8 @@ export function faceBars(groups: readonly BarGroup[], b: number, cover: number, 
     const inside = edgeDias.length ? ordered.slice(1, -1) : ordered;
     if (!ordered.length) break;
     rows.push(ordered);
-    for (const d of inside) pool.splice(pool.indexOf(d), 1);
+    for (const d of inside) { const n = pool.get(d)! - 1; if (n > 0) pool.set(d, n); else pool.delete(d); }
+    left -= inside.length;
     first = false;
   }
   const out: Array<{ x: number; depth: number; dia: number; row: number }> = [];
@@ -99,6 +100,13 @@ export function faceBars(groups: readonly BarGroup[], b: number, cover: number, 
   return out;
 }
 
+/** The bars of each row, in order: `faceBars` gives them row by row. */
+export function barRows<T extends { row: number }>(bars: readonly T[]): T[][] {
+  const rows: T[][] = [];
+  for (const x of bars) (rows[x.row] ??= []).push(x);
+  return rows;
+}
+
 export function faceLayout(groups: readonly BarGroup[], b: number, cover: number, stirrupDia: number): {
   centroidFromFace: number; fits: boolean; clear: number[];
 } {
@@ -107,8 +115,8 @@ export function faceLayout(groups: readonly BarGroup[], b: number, cover: number
   const moment = bars.reduce((s, x) => s + barArea(x.dia) * x.depth, 0);
   const clear: number[] = [];
   let fits = true;
-  for (const r of [...new Set(bars.map((x) => x.row))]) {
-    const row = bars.filter((x) => x.row === r).sort((p, q) => p.x - q.x);
+  for (const unsorted of barRows(bars)) {
+    const row = [...unsorted].sort((p, q) => p.x - q.x);
     for (let k = 1; k < row.length; k++) {
       const gap = row[k]!.x - row[k - 1]!.x - (row[k]!.dia + row[k - 1]!.dia) / 2000;
       clear.push(gap);
@@ -135,7 +143,7 @@ export function proposeBeamFace(AsCm2: number, b: number, h: number, cover: numb
   if (!allowed.length) return first;
   const layered = (g: BarGroup[]) => {
     const bars = faceBars(g, b, cover, stirrupDia);
-    const rows = [...new Set(bars.map((x) => x.row))].map((r) => bars.filter((x) => x.row === r).length);
+    const rows = barRows(bars).map((r) => r.length);
     return { fits: faceLayout(g, b, cover, stirrupDia).fits && rows.length <= 2, rows };
   };
   const single = allowed.map((d) => [{ count: Math.max(2, Math.ceil(AsCm2 / barArea(d) - 1e-9)), dia: d }]);
@@ -165,6 +173,12 @@ export function beamFaceWithBars(AsCm2: number, count: number, b: number, cover:
   }
   return null;
 }
+
+/** A face whose bars stand too far apart in the thinnest diameter of the list: one bar more. */
+export const oneBarMore = (groups: readonly BarGroup[]): BarGroup[] => {
+  const used = groups.filter((g) => g.count > 0);
+  return used.length ? [{ count: used.reduce((n, g) => n + g.count, 0) + 1, dia: used[0]!.dia }] : [...groups];
+};
 
 const nearest = (list: readonly number[], d: number): number =>
   list.length ? list.reduce((a, x) => (Math.abs(x - d) < Math.abs(a - d) ? x : a)) : d;

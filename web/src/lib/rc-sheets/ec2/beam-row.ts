@@ -1,5 +1,5 @@
 import { ec2Shear } from '../../engine/design/eurocode/ec2-beam';
-import { barArea, faceLayout, groupsArea, moreStirrup, proposeBeamFace, proposeStirrups, roundDown } from '../bars';
+import { barArea, faceLayout, groupsArea, moreStirrup, proposeBeamFace, oneBarMore, proposeStirrups, roundDown } from '../bars';
 import { beamBarWhere, hangerBar, peakSection, searchFaces, shearDepth, torsionLayout } from '../beam-row';
 import { SECTION_NAMES, type BeamContext, type BeamDemand, type BeamRow, type FlexureCheck, type SectionName } from '../beam-row';
 import type { Fmt } from '../format';
@@ -205,7 +205,7 @@ function bumpFace(groups: BarGroup[], d: BeamDemand, c: BeamContext, sd: number)
 function finerFace(groups: BarGroup[], d: BeamDemand, c: BeamContext, sd: number): BarGroup[] {
   const cur = groups.find((g) => g.count > 0)?.dia ?? GUESS_DIA;
   const pool = LONG(c).filter((x) => x < cur);
-  return proposeBeamFace(groupsArea(groups), d.b, d.h, c.cover, sd, pool.length ? pool : LONG(c));
+  return pool.length ? proposeBeamFace(groupsArea(groups), d.b, d.h, c.cover, sd, pool) : oneBarMore(groups);
 }
 
 function improve(a: BeamAdopted, e: BeamEval, d: BeamDemand, c: BeamContext): BeamAdopted {
