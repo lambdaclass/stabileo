@@ -6,8 +6,7 @@
   import RcChecks from './RcChecks.svelte';
   import RcCombos from './RcCombos.svelte';
   import RcInteraction from './RcInteraction.svelte';
-  import { interactionOf } from '../../../lib/rc-sheets/interaction-view';
-  import { worstState } from '../../../lib/rc-sheets/interaction';
+  import { chosenAt, interactionOf, type Picked } from '../../../lib/rc-sheets/interaction-view';
   import RcRowEditor from './RcRowEditor.svelte';
   import RcColumnSection from './RcColumnSection.svelte';
   import RcColumnElevation from './RcColumnElevation.svelte';
@@ -27,9 +26,9 @@
 
   let { row: r, rows, code, endZones, slabCover, onleave }: { row: SheetRow; rows: SheetRows; code: SheetCode; endZones: boolean; slabCover: number; onleave: () => void } = $props();
   const source = $derived((r.family === 'column' || r.family === 'wall') && !notBuilt(r) ? interactionOf(r, code) : null);
-  let picked = $state<number | null>(null);
-  const chosen = $derived(source ? (picked !== null && source.combos[picked]?.state ? picked : worstState(source.combos.map((c) => c.state))) : null);
-  const pick = (at: number) => { picked = at; };
+  let picked = $state.raw<Picked | null>(null);
+  const chosen = $derived(source ? chosenAt(source, picked) : null);
+  const pick = (at: number) => { picked = { at, combo: source?.combos[at]?.combo ?? '' }; };
 </script>
 
 {#if r.family !== 'punching'}<button type="button" class="rcs-btn rcw-3d" onclick={() => { showRebarOf(r); onleave(); }} data-testid="rc-view-3d">{t('rcSheets.r3d.show')}</button>{/if}

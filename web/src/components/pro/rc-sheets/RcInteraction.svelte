@@ -21,7 +21,7 @@
     <h6>{t('rcSheets.pm.title')} <InfoTip text={t('rcSheets.pm.hint')} /></h6>
     <div class="ri-plots">
       {#each plots as p (p.key)}
-        <RcInteractionPlot plot={p} title={title(p)} {selected} names={name} {onpick} onhover={(at) => (hovered = at)} />
+        <RcInteractionPlot plot={p} title={title(p)} {selected} names={name} onpick={(at) => { hovered = null; onpick(at); }} onhover={(at) => (hovered = at)} />
       {/each}
     </div>
     {#if shown?.state}
