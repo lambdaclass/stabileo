@@ -15,7 +15,7 @@ and seamed round ones to CIRSOC 302-2005. The app checked every tube with CIRSOC
 - **Walls.** The limits of Tabla 2.2.1 by making, the webs with the compression that acts with the
   moment, and the effective widths of 4.2.7 and 5.1.16.
 - **Shear.** 5.2: Fn/(0.6·Fy) by 2.45·√(E/Fy), 3.07·√(E/Fy) and 4.52·E/(h/t)²; a round tube by its
-  length and D/t. Beyond h/t = 260 the check is held.
+  length and D/t. Beyond h/t = 260 the regulation gives no strength and the member fails.
 - **Torsion.** 6.1, and the interaction 7.2.1 where Tu exceeds 0.2·φT·Tn.
 - **Seam.** The section's fabrication says it (`rolled` seamless, `welded` seamed). Undeclared, the
   member is read both ways and held only where the verdict differs.
