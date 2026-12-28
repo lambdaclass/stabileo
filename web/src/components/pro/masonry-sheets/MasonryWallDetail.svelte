@@ -10,7 +10,7 @@
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
   const DIAS = $derived(masonryCode() === 'tms402' ? [12.7, 15.9, 19.1, 22.2, 25.4] : [6, 8, 10, 12, 16, 20, 25]);
   type Part = 'column' | 'beam' | 'horizontal' | 'vertical';
-  interface Field { key: string; label: string; value: number; cm?: boolean; dia?: boolean }
+  interface Field { key: string; label: string; value: number; cm?: boolean; dia?: boolean; apart?: boolean }
   const inpres = $derived(!d.e070);
   const parts = $derived.by(() => {
     const out: { part: Part; label: string; fields: Field[] }[] = [];
@@ -21,7 +21,7 @@
     if (b) out.push({ part: 'beam', label: t('masonrySheet.beam'), fields: [{ key: 'bars', label: t('sel.mas.bars'), value: b.bars }, { key: 'barDia', label: 'Ø', value: b.barDia, dia: true }] });
     if (h) out.push({ part: 'horizontal', label: t('masonrySheet.horizontal'), fields: [{ key: 'bars', label: t('sel.mas.bars'), value: h.bars }, { key: 'barDia', label: 'Ø', value: h.barDia, dia: true }, { key: 's', label: 'c/ (cm)', value: h.s, cm: true }] });
     if (v) out.push({ part: 'vertical', label: t('masonrySheet.vertical'), fields: [
-      ...(!d.ends ? [] : [{ key: 'endBars', label: t('masonrySheet.ends'), value: v.endBars }, { key: 'endDia', label: 'Ø', value: v.endDia, dia: true }]), { key: 'dia', label: 'Ø', value: v.dia, dia: true }, { key: 's', label: 'c/ (cm)', value: v.s, cm: true }] });
+      ...(!d.ends ? [] : [{ key: 'endBars', label: t('masonrySheet.ends'), value: v.endBars }, { key: 'endDia', label: 'Ø', value: v.endDia, dia: true }]), { key: 'dia', label: 'Ø', value: v.dia, dia: true, apart: d.ends }, { key: 's', label: 'c/ (cm)', value: v.s, cm: true }] });
     return out;
   });
   function set(part: Part, f: Field, e: Event) {
@@ -43,8 +43,8 @@
       <fieldset data-testid="masonry-part-{p.part}">
         <legend>{p.label}</legend>
         {#each p.fields as f (f.key)}
-          <label><span>{f.label}</span>
-            {#if f.dia}<select value={f.value} onchange={(e) => set(p.part, f, e)} data-testid="masonry-{p.part}-{f.key}">{#each DIAS.includes(f.value) ? DIAS : [...DIAS, f.value].sort((x, y) => x - y) as x (x)}<option value={x}>Ø{x}</option>{/each}</select>
+          <label class:apart={f.apart}><span>{f.label}</span>
+            {#if f.dia}<select value={f.value} onchange={(e) => set(p.part, f, e)} data-testid="masonry-{p.part}-{f.key}">{#each DIAS.includes(f.value) ? DIAS : [...DIAS, f.value].sort((x, y) => x - y) as x (x)}<option value={x}>Ø{fmt(x, Number.isInteger(x) ? 0 : 1)}</option>{/each}</select>
             {:else}<input type="number" min="1" step={f.cm ? 0.5 : 1} value={f.cm ? +(f.value * 100).toFixed(1) : f.value} onchange={(e) => set(p.part, f, e)} data-testid="masonry-{p.part}-{f.key}" />{/if}
           </label>
         {/each}
@@ -75,6 +75,7 @@
   fieldset { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 10px; margin: 0; padding: 6px 10px 8px; border: 1px solid var(--st-hair); border-radius: 6px; }
   legend { font-size: 0.74rem; font-weight: 600; padding: 0 4px; }
   label { display: grid; gap: 2px; font-size: 0.74rem; color: var(--st-text-2); }
+  .apart { margin-left: 4px; padding-left: 13px; border-left: 1px solid var(--st-hair-strong); }
   input, select { font: inherit; font-size: 0.78rem; width: 64px; height: 28px; box-sizing: border-box; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; padding: 0 6px; }
   fieldset button { font-size: 0.74rem; height: 28px; padding: 0 9px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: var(--st-surface-2); color: var(--st-text); cursor: pointer; }
   .note { margin: 0; font-size: 0.76rem; color: var(--st-text-2); }

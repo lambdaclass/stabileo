@@ -5,6 +5,8 @@
 
   let { design: d }: { design: MasonryDesign } = $props();
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
+  const dia = $derived((mm: number) => fmt(mm, Number.isInteger(mm) ? 0 : 1));
+  const cm = $derived((m: number) => fmt(m * 100, Math.abs(m * 100 - Math.round(m * 100)) < 0.05 ? 0 : 1));
   const uid = $props.id();
   const w = $derived(d.wall);
   const W = 560, PAD = 46;
@@ -47,13 +49,14 @@
   {#if d.beam}
     <rect x={px(-(w.L - w.axis) / 2)} y={py(w.h)} width={w.L * scale} height={d.beam.d * scale} class="tie" class:bad={failing(/beam/)} />
     {#each [0.03, d.beam.d - 0.03] as z (z)}<line x1={px(-(w.L - w.axis) / 2 + 0.03)} x2={px(w.axis + (w.L - w.axis) / 2 - 0.03)} y1={py(w.h - z)} y2={py(w.h - z)} class="main" />{/each}
-    <text x={W / 2} y={top - 12} text-anchor="middle">{d.beam.bars} Ø{d.beam.barDia}{d.beam.tieDia ? ` · Ø${d.beam.tieDia} c/${fmt((d.beam.s ?? 0) * 100, 1)}` : ''}</text>
+    <text x={W / 2} y={top - 12} text-anchor="middle">{d.beam.bars} Ø{dia(d.beam.barDia)}{d.beam.tieDia ? ` · Ø${dia(d.beam.tieDia)} c/${cm(d.beam.s ?? 0)}` : ''}</text>
   {/if}
-  {#each w.columns.slice(1) as c, i (c.s)}<text x={(px(w.columns[i]!.s) + px(c.s)) / 2} y={py(0) + 18} text-anchor="middle" class="dim">{fmt(c.s - w.columns[i]!.s)}</text>{/each}
+  {#each d.column ? w.columns.slice(1) : [] as c, i (c.s)}<text x={(px(w.columns[i]!.s) + px(c.s)) / 2} y={py(0) + 18} text-anchor="middle" class="dim">{fmt(c.s - w.columns[i]!.s)}</text>{/each}
   <text x={W / 2} y={py(0) + 38} text-anchor="middle" class="dim">L = {fmt(w.L)} m · h = {fmt(w.h)} m · t = {fmt(w.t * 100, 0)} cm</text>
-  {#if d.horizontal}<text x={W - 4} y={py(w.h / 2)} text-anchor="end" class="dim">{d.horizontal.bars} Ø{d.horizontal.barDia} c/{fmt(d.horizontal.s * 100, 1)}</text>{/if}
 </svg>
-{#if d.column}<p class="cap">{t('masonrySheet.columns')}: {fmt(d.column.b * 100, 0)}×{fmt(d.column.d * 100, 0)} cm · {d.column.bars} Ø{d.column.barDia} · Ø{d.column.tieDia} c/{fmt(d.column.s * 100, 1)}</p>{/if}
+{#if d.column}<p class="cap">{t('masonrySheet.columns')}: {fmt(d.column.b * 100, 0)}×{fmt(d.column.d * 100, 0)} cm · {d.column.bars} Ø{dia(d.column.barDia)} · Ø{dia(d.column.tieDia)} c/{cm(d.column.s)}</p>{/if}
+{#if d.horizontal}<p class="cap" data-testid="masonry-caption-horizontal">{t('masonrySheet.horizontal')}: {d.horizontal.bars} Ø{dia(d.horizontal.barDia)} c/{cm(d.horizontal.s)}</p>{/if}
+{#if d.vertical}<p class="cap" data-testid="masonry-caption-vertical">{t('masonrySheet.vertical')}: {d.ends ? `2 × ${d.vertical.endBars} Ø${dia(d.vertical.endDia)} + ` : ''}Ø{dia(d.vertical.dia)} c/{cm(d.vertical.s)}</p>{/if}
 
 <style>
   svg { width: 100%; max-width: 640px; height: auto; display: block; font-family: var(--st-mono); font-size: 11px; }

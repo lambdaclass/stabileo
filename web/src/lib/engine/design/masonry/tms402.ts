@@ -92,14 +92,14 @@ export function tms402Wall(w: TmsWall): TmsResult {
   const av = w.horizontal.bars * barArea(w.horizontal.barDia), dv = w.L, yieldStrain = w.fy / ES;
 
   const pu = Math.max(0, ...w.loads.map((l) => l.n)), phiPn = TMS_PHI.compression * tmsAxial(w.fm, an, w.h, w.t);
-  rows.push(row('axial', 'Axial load with slenderness', '9.3.3.1.1', 'Pu ≤ φ·0,80·[0,80·f\'m·An]·[1 − (h/140r)²], or (70r/h)² where h/r > 99', pu, phiPn, 'kN', [inp('An', an, 'm²'), inp('h/r', w.h / (w.t / Math.sqrt(12))), inp('φ', TMS_PHI.compression)]));
+  rows.push(row('axial', 'Axial load with slenderness', '9.3.3.1.1', 'Pu ≤ φ·0,80·[0,80·f\'m·An]·[1 − (h/140r)²]; h/r > 99: (70r/h)²', pu, phiPn, 'kN', [inp('An', an, 'm²'), inp('h/r', w.h / (w.t / Math.sqrt(12))), inp('φ', TMS_PHI.compression)]));
 
   const strength = w.loads.map((l) => {
     const s = wallMoment(section, l.n), phi = s ? tmsPhi(s.tension, w.fy) : TMS_PHI.compression;
     return { l, mn: s?.M ?? 0, phi, demand: Math.abs(l.m), capacity: phi * (s?.M ?? 0) };
   });
   const bend = worst(strength);
-  if (bend) rows.push(row('flexure', 'In-plane flexure with axial load', '9.1.4, 9.3.3.1.1', 'Mu ≤ φ·Mn; block of 0,80·f\'m over 0,80·c', bend.demand, bend.capacity, 'kN·m', [inp('Pu', bend.l.n, 'kN'), inp('φ', bend.phi), inp('Mn', bend.mn, 'kN·m')]));
+  if (bend) rows.push(row('flexure', 'In-plane flexure with axial load', '9.1.4, 9.3.3.1.1', 'Mu ≤ φ·Mn; 0,80·f\'m; a = 0,80·c', bend.demand, bend.capacity, 'kN·m', [inp('Pu', bend.l.n, 'kN'), inp('φ', bend.phi), inp('Mn', bend.mn, 'kN·m')]));
 
   const cuts = strength.map(({ l, mn }) => {
     const s = tmsShear({ fm: w.fm, fy: w.fy, anv: an, dv, v: l.v, m: l.m, n: l.n, av, s: w.horizontal.s, grout: w.grout });
@@ -121,7 +121,7 @@ export function tms402Wall(w: TmsWall): TmsResult {
   rows.push(row('spacingH', 'Spacing of the horizontal bars', special ? '7.3.2.5, 9.3.3.2.3' : '9.3.3.2.3', special ? 's ≤ min(L/3; h/3; dv/2; 1219 mm)' : 's ≤ min(dv/2; 1219 mm)', w.horizontal.s * 1000, maxH * 1000, 'mm'));
   rows.push(row('spacingV', 'Spacing of the vertical bars', special ? '7.3.2.5' : w.wallClass === 'intermediate' ? '7.3.2.4' : '7.3.2.3', special ? 's ≤ min(L/3; h/3; 1219 mm)' : `s ≤ ${Math.round(maxV * 1000)} mm`, sv * 1000, maxV * 1000, 'mm'));
   const least = Math.min(av, barArea(w.vertical.dia), w.vertical.endBars * barArea(w.vertical.endDia));
-  if (least < NO4 - 1e-6) rows.push(row('minBar', 'Least bar, vertical and horizontal', '7.3.2.3, 7.3.2.5', 'No. 4 (Ø12,7 mm) or larger', NO4, least, 'mm²'));
+  if (least < NO4 - 1e-6) rows.push(row('minBar', 'Least bar, vertical and horizontal', '7.3.2.3, 7.3.2.5', 'As ≥ No. 4 (Ø12,7 mm)', NO4, least, 'mm²'));
   if (special) {
     rows.push(row('rhoH', 'Horizontal steel ratio', '7.3.2.5', 'ρh ≥ 0,0007', 0.0007, rhoH, '—'));
     rows.push(row('rhoV', 'Vertical steel ratio', '7.3.2.5', 'ρv ≥ 0,0007', 0.0007, rhoV, '—'));
@@ -134,7 +134,7 @@ export function tms402Wall(w: TmsWall): TmsResult {
     }));
     const s = wallMoment(section, w.service), strain = s ? (alpha * yieldStrain) / Math.max(s.tension, 1e-9) : Infinity;
     rows.push(light <= strain
-      ? row('maxSteel', 'Most vertical steel', '9.3.5.6.1', 'Pu ≤ 0,10·Ag·f\'m, with Mu/(Vu·dv) ≤ 1 or Vu ≤ 0,25·An·√f\'m and Mu/(Vu·dv) ≤ 3', light, 1, '—')
+      ? row('maxSteel', 'Most vertical steel', '9.3.5.6.1', 'Pu ≤ 0,10·Ag·f\'m; Mu/(Vu·dv) ≤ 1 | Vu ≤ 0,25·An·√f\'m, Mu/(Vu·dv) ≤ 3', light, 1, '—')
       : row('maxSteel', 'Most vertical steel', '9.3.5.6', `εs ≥ ${alpha}·εy at the farthest bar under D + 0,75·L`, alpha * yieldStrain, s ? Math.max(0, s.tension) : 0, '—'));
   }
   const out = worst(w.loads.map((l) => ({ l, ...across(w, share, l.n, Math.abs(l.across)) })));

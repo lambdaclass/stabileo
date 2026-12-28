@@ -41,6 +41,7 @@ test.describe('@smoke the masonry sheets', () => {
     await expect(ws.locator('[data-key="check.tms402.shearCapacity"]')).toBeVisible();
     await expect(ws.getByTestId('masonry-set-kind')).toBeDisabled();
     await expect(ws.getByTestId('masonry-vertical-endDia')).toHaveValue(/^(12\.7|15\.9|19\.1|22\.2|25\.4)$/);
+    await expect(ws.getByTestId('masonry-caption-vertical')).toContainText(/Ø[\d.,]+ c\/\d+$/);
     await ws.getByTestId('masonry-set-class').selectOption('ordinary');
     await expect(ws.locator('[data-key="check.tms402.shearCapacity"]')).toHaveCount(0);
     await ws.getByTestId('masonry-code').selectOption('ec6');

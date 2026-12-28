@@ -88,19 +88,20 @@ function vertical(rows: CheckRow[], w: Ec6Wall): void {
     return a <= b && n > 0 ? { ...eccentric, bend: null } : { ...centred, bend };
   });
   const axial = worst(list), bending = worst(list.flatMap((x) => (x.bend ? [x.bend] : [])));
-  if (axial) rows.push(row('axial', 'Axial load with slenderness', '6.1.2', 'NEd ≤ Φ·t·L·fd; Φ of 6.1.2.2 and Annex G', axial.demand, axial.capacity, 'kN', [inp('fk', w.fk, 'MPa'), inp('e', axial.e * 1000, 'mm'), inp('hef/t', w.h / w.t)]));
+  if (axial) rows.push(row('axial', 'Axial load with slenderness', '6.1.2', 'NEd ≤ Φ·t·L·fd', axial.demand, axial.capacity, 'kN', [inp('fk', w.fk, 'MPa'), inp('e', axial.e * 1000, 'mm'), inp('hef/t', w.h / w.t)]));
   if (bending && bending.demand > 1e-9) rows.push(row('outOfPlane', 'Bending across the wall', '6.3.1', 'MEd ≤ (fxk1/γM + σd)·t²/6', bending.demand, bending.capacity, 'kN·m/m', [inp('fxk1', w.fxk1, 'MPa')]));
 }
 
 function flexure(rows: CheckRow[], w: Ec6Wall, bars: readonly WallBar[]): void {
   const turned = bars.map((b) => ({ ...b, x: w.L - b.x }));
+  const most = w.group === 1 && w.unit !== 'concrete' ? 0.4 : 0.3;
   const list = w.loads.flatMap((l) => [bars, turned].map((at) => {
     const g = ec6Partial(w.gammaM, !!l.seismic), fd = w.fk / g.m, d = Math.max(...at.map((b) => b.x));
     const s = wallMoment({ L: w.L, b: w.t, bars: at, fy: w.fyk / g.s, stress: fd, depth: 0.8, strain: w.group === 1 ? 0.0035 : 0.002 }, l.n);
-    return { l, demand: Math.abs(l.m), capacity: Math.min(s?.M ?? 0, (w.group === 1 && w.unit !== 'concrete' ? 0.4 : 0.3) * fd * 1000 * w.t * d * d) };
+    return { l, demand: Math.abs(l.m), capacity: Math.min(s?.M ?? 0, most * fd * 1000 * w.t * d * d) };
   }));
   const at = worst(list);
-  if (at) rows.push(row('flexure', 'In-plane flexure with axial load', w.kind === 'confined' ? '6.9.2(1)' : '6.6.2', 'MEd ≤ MRd; block of fd over 0,8·x, no bars in compression; MRd ≤ 0,4·fd·t·d² (0,3 for concrete units and groups 2 to 4)', at.demand, at.capacity, 'kN·m', [inp('NEd', at.l.n, 'kN'), inp('fk', w.fk, 'MPa')]));
+  if (at) rows.push(row('flexure', 'In-plane flexure with axial load', w.kind === 'confined' ? '6.9.2(1)' : '6.6.2', `MEd ≤ MRd; λ·x = 0,8·x; MRd ≤ ${most === 0.4 ? '0,4' : '0,3'}·fd·t·d²`, at.demand, at.capacity, 'kN·m', [inp('NEd', at.l.n, 'kN'), inp('fk', w.fk, 'MPa')]));
 }
 
 function shear(rows: CheckRow[], w: Ec6Wall): number {
@@ -115,8 +116,8 @@ function shear(rows: CheckRow[], w: Ec6Wall): number {
   const at = worst(list);
   if (!at) return 0;
   rows.push(w.kind === 'confined'
-    ? row('shear', 'In-plane shear', '6.9.2(2)', 'VEd ≤ fvk/γM·t·l + ΣVRd,c of the tie columns; fvk = fvk0 + 0,4·σd ≤ 0,065·fb', at.demand, at.capacity, 'kN', [inp('fvk', at.fvk, 'MPa'), inp('VRd,m', at.masonry, 'kN'), inp('ΣVRd,c', at.tie, 'kN')])
-    : row('shear', 'In-plane shear', '6.7.2', 'VEd ≤ fvd·t·l + 0,9·Asw·fyd ≤ 2,0 N/mm²·t·l; Asw crossed at 45°', at.demand, at.capacity, 'kN', [inp('fvk', at.fvk, 'MPa'), inp('VRd1', at.masonry, 'kN'), inp('VRd2', at.steel, 'kN')]));
+    ? row('shear', 'In-plane shear', '6.9.2(2)', 'VEd ≤ fvk/γM·t·l + ΣVRd,c; fvk = fvk0 + 0,4·σd ≤ 0,065·fb', at.demand, at.capacity, 'kN', [inp('fvk', at.fvk, 'MPa'), inp('VRd,m', at.masonry, 'kN'), inp('ΣVRd,c', at.tie, 'kN')])
+    : row('shear', 'In-plane shear', '6.7.2', 'VEd ≤ fvd·t·l + 0,9·Asw·fyd ≤ 2,0 N/mm²·t·l', at.demand, at.capacity, 'kN', [inp('fvk', at.fvk, 'MPa'), inp('VRd1', at.masonry, 'kN'), inp('VRd2', at.steel, 'kN')]));
   return at.capacity;
 }
 
@@ -146,9 +147,9 @@ export function ec6Wall(w: Ec6Wall): Ec6Result {
       capacity = shear(rows, w);
       rows.push(row('columnSpacing', 'Tie column spacing', '8.4(3)', '≤ 4 m', lm, 4, 'm'));
       tieRows(rows, 'column', tie, w.seismic);
-    } else rows.push(missing('columns', 'Tie columns', '8.4(1)', 'tie columns at both ends of the wall'));
+    } else rows.push(missing('columns', 'Tie columns', '8.4(1)', ''));
     rows.push(row('midBeam', 'Panel height', '8.4(3)', '≤ 4 m between tie beams', w.h, 4, 'm'));
-    if (w.beam) tieRows(rows, 'beam', w.beam, w.seismic); else rows.push(missing('beam', 'Tie beam', '8.4(1)', 'state the tie beam'));
+    if (w.beam) tieRows(rows, 'beam', w.beam, w.seismic); else rows.push(missing('beam', 'Tie beam', '8.4(1)', ''));
   } else if (w.vertical && w.horizontal) {
     const v = w.vertical, hz = w.horizontal, bars = barsAlong(w.L, v), cl = w.seismic ? 'EN 1998-1, 9.5.4' : '8.2.3';
     flexure(rows, w, bars);
@@ -158,6 +159,6 @@ export function ec6Wall(w: Ec6Wall): Ec6Result {
     rows.push(row('spacingH', 'Spacing of the horizontal bars', w.seismic ? `${cl}(1)` : '8.2.7(3)', 's ≤ 600 mm', hz.s * 1000, 600, 'mm'));
     rows.push(row('spacingV', 'Spacing of the vertical bars', '8.2.7(3)', 's ≤ 600 mm', Math.min(v.s, w.L) * 1000, 600, 'mm'));
     if (w.seismic) rows.push(row('endBars', 'Bars at each end', `${cl}(8)`, 'As ≥ 200 mm²', 200, v.endBars * barArea(v.endDia), 'mm²'));
-  } else rows.push(missing('reinforcement', 'Reinforcement of the wall', '6.6', 'state the vertical and the horizontal bars'));
+  } else rows.push(missing('reinforcement', 'Reinforcement of the wall', '6.6', ''));
   return { rows, shear: capacity, axial: Math.max(0, ...w.loads.map((l) => l.n)) };
 }

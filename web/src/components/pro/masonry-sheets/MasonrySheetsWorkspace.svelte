@@ -15,6 +15,7 @@
   let failing = $state(false);
   let storey = $state(0);
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
+  const dia = $derived((mm: number) => fmt(mm, Number.isInteger(mm) ? 0 : 1));
   const read = $derived<MasonryReading | null>(reading.kind === 'read' ? reading : null);
   const shown = $derived((read?.sheet.designs ?? []).filter((d) => (!failing || d.status === 'fail') && (!storey || d.wall.storey === storey)));
   const size = (d: MasonryDesign) => `${fmt(d.wall.L)} × ${fmt(d.wall.h)} × ${fmt(d.wall.t * 100, 0)}`;
@@ -60,8 +61,8 @@
               {@const st = status(d)}
               <tr class="row" class:open={openKey === d.wall.key} onclick={() => (openKey = openKey === d.wall.key ? null : d.wall.key)} data-testid="masonry-row" data-key={d.wall.key}>
                 <td><button type="button" aria-expanded={openKey === d.wall.key}>{d.wall.name}</button></td><td>{d.wall.level ?? d.wall.storey}</td><td>{size(d)}</td>
-                <td>{d.column ? `${d.wall.columns.length} × ${fmt(d.column.d * 100, 0)} cm · ${d.column.bars} Ø${d.column.barDia}` : '—'}</td><td>{d.beam ? `${d.beam.bars} Ø${d.beam.barDia}` : '—'}</td>
-                <td>{[d.horizontal ? `${d.horizontal.bars} Ø${d.horizontal.barDia} c/${fmt(d.horizontal.s * 100, 0)}` : '', d.vertical ? `Ø${d.vertical.dia} c/${fmt(d.vertical.s * 100, 0)}` : ''].filter(Boolean).join(' · ') || '—'}</td>
+                <td>{d.column ? `${d.wall.columns.length} × ${fmt(d.column.d * 100, 0)} cm · ${d.column.bars} Ø${dia(d.column.barDia)}` : '—'}</td><td>{d.beam ? `${d.beam.bars} Ø${dia(d.beam.barDia)}` : '—'}</td>
+                <td>{[d.horizontal ? `${d.horizontal.bars} Ø${dia(d.horizontal.barDia)} c/${fmt(d.horizontal.s * 100, 0)}` : '', d.vertical ? `Ø${dia(d.vertical.dia)} c/${fmt(d.vertical.s * 100, 0)}` : ''].filter(Boolean).join(' · ') || '—'}</td>
                 <td class="n">{fmt(d.shear.demand, 0)}</td><td class="n"><b>{d.ratio === null ? '—' : fmt(d.ratio)}</b></td><td>{d.governing?.titleKey ? t(d.governing.titleKey) : ''}</td>
                 <td class="st-{st}" data-testid="masonry-row-status">{t(`rcSheets.status.${st}`)}</td>
               </tr>

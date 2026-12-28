@@ -136,10 +136,10 @@ function columnRows(rows: CheckRow[], w: E070Wall, c: E070Tie, f: { v: number; t
 }
 
 function confinedRows(rows: CheckRow[], w: E070Wall, r: E070Result): void {
-  rows.push(row('storeys', 'Height of the building', '8.6', 'five storeys or fewer', w.storeys, 5, '—'));
+  rows.push(row('storeys', 'Height of the building', '8.6', '≤ 5', w.storeys, 5, '—'));
   rows.push(row('concrete', 'Concrete of the ties', '7.2.1f', 'f\'c ≥ 17,15 MPa', 17.15, w.fc, 'MPa'));
   const ratio = w.horizontal ? (w.horizontal.bars * barArea(w.horizontal.barDia)) / (w.horizontal.s * 1000 * w.t * 1000) : 0;
-  if (r.needsHorizontal) rows.push(row('horizontalSteel', 'Horizontal reinforcement', '8.6.1', 'ρ = As/(s·t) ≥ 0,001, where Vu ≥ Vm, σm ≥ 0,05·f\'m or a first storey of more than three', 0.001, ratio, '—', [inp('Vu', r.vu, 'kN'), inp('Vm', r.vmr, 'kN'), inp('σm', r.sigma, 'MPa')]));
+  if (r.needsHorizontal) rows.push(row('horizontalSteel', 'Horizontal reinforcement', '8.6.1', 'ρ = As/(s·t) ≥ 0,001', 0.001, ratio, '—', [inp('Vu', r.vu, 'kN'), inp('Vm', r.vmr, 'kN'), inp('σm', r.sigma, 'MPa')]));
   if (!w.columns) { rows.push(missing('columns', 'Tie columns', '7.2.1a', 'state the tie columns')); }
   else {
     const c = w.columns, lm = c.n <= 2 ? w.L : Math.max(c.lm, w.L / 2);
@@ -170,7 +170,7 @@ export const reinforcedPhi = (pu: number, w: Pick<E070Wall, 'fm' | 't' | 'L'>): 
 export const reinforcedMn = (as: number, fy: number, L: number, pu: number): number => (as * fy * 0.8 * L) / 1000 + (pu * L) / 2;
 
 function reinforcedRows(rows: CheckRow[], w: E070Wall, r: E070Result): void {
-  if (!w.vertical || !w.horizontal) { rows.push(missing('reinforcement', 'Reinforcement of the wall', '8.7.1.1', 'state the vertical and the horizontal bars')); return; }
+  if (!w.vertical || !w.horizontal) { rows.push(missing('reinforcement', 'Reinforcement of the wall', '8.7.1.1', '')); return; }
   const v = w.vertical, hz = w.horizontal, first = w.storey === 1;
   const as = v.endBars * barArea(v.endDia), mu = 1.25 * Math.abs(w.me), vu = 1.25 * Math.abs(w.ve);
   const pmin = 0.9 * w.pg, phi = reinforcedPhi(pmin, w), mn = reinforcedMn(as, w.fy, w.L, pmin);
@@ -191,7 +191,7 @@ function reinforcedRows(rows: CheckRow[], w: E070Wall, r: E070Result): void {
   if (first) rows.push(row('spacingH', 'Spacing of the horizontal bars', '8.7.1.4', w.zone === 1 ? 's ≤ 800 mm' : 's ≤ 450 mm; 200 mm in more than three storeys', hz.s * 1000, w.zone === 1 ? 800 : w.storeys > 3 ? 200 : 450, 'mm'));
   if (w.freeEnds) {
     const pu = 1.25 * w.pm, su = (pu / (w.t * w.L) + (6 * mu) / (w.t * w.L * w.L)) / 1000;
-    if (su < 0.3 * w.fm || !w.edgeConfinement) rows.push(row('edges', 'Compression at the free ends', '8.7.4', 'Pu/A + Mu·y/I < 0,3·f\'m, or confined ends', su, 0.3 * w.fm, 'MPa', [inp('Pu', pu, 'kN')]));
+    if (su < 0.3 * w.fm || !w.edgeConfinement) rows.push(row('edges', 'Compression at the free ends', '8.7.4', 'Pu/A + Mu·y/I < 0,3·f\'m', su, 0.3 * w.fm, 'MPa', [inp('Pu', pu, 'kN')]));
     else rows.push(row('edges', 'Compression at the free ends', '8.7.4', 'confined ends: Db ≥ s/13', (w.edgeConfinement * 1000) / 13, v.endDia, 'mm', [inp('σu', su, 'MPa')]));
   }
 }
@@ -215,7 +215,7 @@ export function panelMoment(edges: 1 | 2 | 3 | 4, L: number, h: number): { m: nu
 function outOfPlaneRows(rows: CheckRow[], w: E070Wall, r: E070Result, meets711: boolean): void {
   const o = w.out;
   if (o?.edges === 4 && meets711 && !o.eccentricMoment) { r.outExempt = true; return; }
-  if (!o) { rows.push(missing('outOfPlane', 'Loads across the wall', '9.2.3', 'state how the panel is held, and Z·U·C1')); return; }
+  if (!o) { rows.push(missing('outOfPlane', 'Loads across the wall', '9.2.3', 'Z·U·C1')); return; }
   const span = w.kind === 'confined' && w.columns ? w.columns.lm : w.L, { m, a } = panelMoment(o.edges, span, w.h);
   const q = 0.8 * o.zuc1 * o.gamma * o.e, mt = m * q * a * a + (o.eccentricMoment ?? 0);
   const fb = (6 * mt) / (w.t * w.t) / 1000, fa = w.pg / (w.L * w.t) / 1000;
