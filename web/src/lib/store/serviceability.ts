@@ -20,7 +20,8 @@ import { crackedBasis, type CrackedBasis } from './cracked-deflection';
 import { sheetBeamBars, type SheetBeamBarsReader } from './rc-sheet-readers';
 import { materialFamilyOf } from '../engine/steel/material-family';
 import { memberKindOf } from '../engine/design/member-grouping';
-import { ruleFor, readDeflection, DEFAULT_BEAM_RULE, type DeflectionRule, type RuleContext } from '../engine/deflection-limits';
+import { usesNbrStability } from './steel-demand-basis';
+import { ruleFor, readDeflection, DEFAULT_BEAM_RULE, NBR_8800_BEAM_LIMIT, type DeflectionRule, type RuleContext } from '../engine/deflection-limits';
 
 /** The span limit a beam is checked against when the project states none. */
 export const DEFLECTION_LIMIT = `L/${DEFAULT_BEAM_RULE.n}` as const;
@@ -82,9 +83,12 @@ export function ruleContext(): RuleContext {
   for (const g of modelStore.model.groups.values()) {
     for (const id of g.members.elements ?? []) groupsOf.set(id, [...(groupsOf.get(id) ?? []), g.id]);
   }
+  const nbr = usesNbrStability();
+  const isSteel = (id: number) => materialFamilyOf(modelStore.materials.get(modelStore.elements.get(id)?.materialId ?? -1) as never).family === 'steel';
   return {
     kindOf: (id) => memberKindOf(modelStore.model as never, id),
     groupsOf: (id) => groupsOf.get(id) ?? [],
+    beamLimitOf: (id) => (nbr && isSteel(id) ? NBR_8800_BEAM_LIMIT : DEFAULT_BEAM_RULE.n),
   };
 }
 

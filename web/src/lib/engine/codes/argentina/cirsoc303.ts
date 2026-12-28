@@ -112,6 +112,7 @@ export function cirsoc303Request(m: ColdFormedMemberInput): { member: Record<str
   const fy = m.material.fy;
   if (!(fy && fy > 0) || !(m.lengths.L > 0)) return null;
   const working = m.code !== undefined && COLD_FORMED_CODES[m.code].workingStress === true;
+  const gMPa = m.code && COLD_FORMED_CODES[m.code].gMPa;
   const tuples = (m.demand.tuples ?? []).map((x) => {
     if (!working || !m.transient?.has(x.comboId)) return x;
     const k = TRANSIENT_SHARE;
@@ -146,6 +147,7 @@ export function cirsoc303Request(m: ColdFormedMemberInput): { member: Record<str
       Fy: fy,
       ...(m.material.fu ? { Fu: m.material.fu } : {}),
       E: m.material.e && m.material.e > 1e4 ? m.material.e : ES_MPA,
+      ...(gMPa ? { G: gMPa } : {}),
       length: L,
       kxLx: m.lengths.Lx ?? L,
       kyLy: m.lengths.Ly ?? m.lengths.Lb,
@@ -215,8 +217,13 @@ const IS801_FORMULA: Record<string, string> = {
   flexureXTop: 'fb ≤ Fb', flexureXBottom: 'fb ≤ Fb', flexureYWeb: 'fb ≤ Fb', flexureYTips: 'fb ≤ Fb', elements: 'w/t ≤ (w/t)max',
   flexureShear: '√((fbw/Fbw)² + (fv/Fv)²) ≤ 1', interaction: 'fa/Fa1 + Cm·fb/((1 − fa/F′e)·Fb) ≤ 1', biaxial: 'fbx/Fbx + fby/Fby ≤ 1', webCrippling: 'P ≤ Pmax',
 };
+const NBR_FORMULA: Record<string, string> = {
+  tension: 'NSd ≤ Nt,Rd', compression: 'NSd ≤ Nc,Rd', shearWeb: 'VSd ≤ VRd', shearFlanges: 'VSd ≤ VRd', webCrippling: 'FSd ≤ FRd',
+  flexureXTop: 'MSd ≤ MRd', flexureXBottom: 'MSd ≤ MRd', flexureYWeb: 'MSd ≤ MRd', flexureYTips: 'MSd ≤ MRd', elements: 'b/t ≤ (b/t)máx',
+  flexureShear: '(MSd/MRd)² + (VSd/VRd)² ≤ 1', interaction: 'NSd/NRd + Mx,Sd/Mx,Rd + My,Sd/My,Rd ≤ 1', biaxial: 'Mx,Sd/Mx,Rd + My,Sd/My,Rd ≤ 1',
+};
 const FORMULAS: Record<ColdFormedCode, Record<string, string>> = {
-  'cirsoc303-2009': FORMULA, 'nch427-2-2019': { ...FORMULA, ...S100_FORMULA }, 'nsr10-f4': { ...FORMULA, ...S100_FORMULA }, 'is801-1975': { ...FORMULA, ...IS801_FORMULA },
+  'cirsoc303-2009': FORMULA, 'nch427-2-2019': { ...FORMULA, ...S100_FORMULA }, 'nsr10-f4': { ...FORMULA, ...S100_FORMULA }, 'is801-1975': { ...FORMULA, ...IS801_FORMULA }, 'nbr14762-2010': { ...FORMULA, ...NBR_FORMULA },
 };
 
 export const checkFamily = (id: string) => id.replace(/\d+$/, '');

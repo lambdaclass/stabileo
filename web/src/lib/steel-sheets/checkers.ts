@@ -23,7 +23,7 @@ import { verificationStore } from '../store/verification.svelte';
 import { steelVerificationSteps } from '../store/steel-check';
 import { candidateSection, membersFor, profileFields } from '../store/steel-optimise.svelte';
 import { isColdFormedSection } from '../profiles/cold-formed-catalogue';
-import { stationDemandBasis } from '../store/active-results';
+import { stabilityForces, steelDemandBasis } from '../store/steel-demand-basis';
 import { STEEL_SHEET_CODES, type SteelSheetCode } from './codes';
 import { deflectionTrial, sheetDeflections, type MemberDeflection } from './deflection';
 import { seismicReading, type SeismicTrial } from './seismic';
@@ -84,10 +84,10 @@ function sectionFor(profile: SteelProfile, own: import('../store/model.svelte').
 }
 
 /** The results the sheet reads flag their moments as amplified by compression beyond a first-order reading: every steel member is held on them. */
-export const amplifiedNow = () => amplifiedByCompression(stationDemandBasis().perCombo.values());
+export const amplifiedNow = () => amplifiedByCompression(steelDemandBasis().perCombo.values());
 
 /** The demands carry the second-order effects: every combination solved by P-Delta, none flagged as first-order. */
-const secondOrder = (amplified: boolean) => !amplified && modelStore.analysis?.perCombination === 'pdelta';
+const secondOrder = (amplified: boolean) => !amplified && (modelStore.analysis?.perCombination === 'pdelta' || stabilityForces() !== null);
 
 /**
  * How `profile` does on `members`, each read as the sheet reads it (`steelMember`: the rows and
@@ -237,7 +237,7 @@ function withSeismic(m: SheetMember, spec: SteelSpec, trial: SeismicTrial): Shee
 }
 
 const readsService = (spec: string) => { const c = coldFormedCodeOf(spec); return !!c && COLD_FORMED_CODES[c].workingStress === true; };
-const coldFormedBasis = (spec: string) => (readsService(spec) ? serviceDemandBasis() : stationDemandBasis());
+const coldFormedBasis = (spec: string) => (readsService(spec) ? serviceDemandBasis() : steelDemandBasis());
 const transientFor = (code: ColdFormedCode) => (COLD_FORMED_CODES[code].workingStress ? transientCombinations() : undefined);
 
 /**
@@ -469,7 +469,7 @@ export function otherCodeMember(code: SteelSheetCode, row: OtherCodeRow, disable
 }
 
 function contextsFor(ids: readonly number[]): MemberContext[] {
-  const { perCombo, combinations } = stationDemandBasis();
+  const { perCombo, combinations } = steelDemandBasis();
   return memberContexts(modelStore.model as never, perCombo, combinations, ids);
 }
 

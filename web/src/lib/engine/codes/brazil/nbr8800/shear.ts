@@ -42,7 +42,7 @@ export function shearStrength(p: SteelDesignParams, s: NbrSection, axis: 'strong
     case 'box': { const [h, t] = strong ? [s.h, s.tw] : [s.bf - 2 * s.tw, s.tf]; return plate(2 * h * t, h / t, 5, s, '5.4.3.2', steps); }
     case 'T': return strong ? plate(s.d * s.tw, s.d / s.tw, 1.2, s, '5.4.3.3', steps) : plate(s.bf * s.tf / 1.5, s.bf / 2 / s.tf, 1.2, s, '5.5.2.3', steps);
     case 'CHS': return roundTube(p, s, steps);
-    default: return elastic(s.A, s.family === 'rod' ? 4 / 3 : 1.5, s.fy, steps);
+    case 'rod': case 'solid': return elastic(s.A, s.family === 'rod' ? 4 / 3 : 1.5, s.fy, steps);
   }
 }
 

@@ -27,6 +27,7 @@ const overlay: Record<string, string> = {
   "autoLoad.windDyn.eR": "e_R, shear centre to mass centre (2.4-5)",
   "behaviour.label": "Behaviour",
   "behaviour.title": "Behaviour of {n} selected members",
+  "bolt.minSpacing.nbr": "NBR 8800 6.3.9: 2.7 diameters between centres (preferably 3), and one clear diameter between holes.",
   "bolt.minSpacing.threeDiameters": "Three times the nominal diameter, centre to centre of holes.",
   "building.align.centre": "centred",
   "building.beam.drawHint": "Draw each beam as a rectangle from one support to the other, or capture it with one click between the two lines of a wall: it takes that width, goes on the storey's ceiling and frames into the column, wall or beam each end reaches.",

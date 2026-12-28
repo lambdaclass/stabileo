@@ -38,7 +38,7 @@ export function plateElements(s: NbrSection): PlateElement[] {
     case 'T': return [{ name: 'flange', b: s.bf / 2, t: s.tf, lim: flangeLim, kind: 'AL', count: 2 }, { name: 'stem', b: s.d, t: s.tw, lim: 0.75 * r, kind: 'AL', count: 1 }];
     case 'RHS': return [s.bf, s.d].map((b) => ({ name: 'wall', b: Math.max(0, b - 4 * s.tf), t: s.tf, lim: 1.4 * r, kind: 'tube', count: 2 }));
     case 'box': return [{ name: 'flange', b: s.bf - 2 * s.tw, t: s.tf, lim: 1.49 * r, kind: 'AA', count: 2 }, { name: 'web', b: s.h, t: s.tw, lim: 1.49 * r, kind: 'AA', count: 2 }];
-    default: return [];
+    case 'CHS': case 'rod': case 'solid': return [];
   }
 }
 

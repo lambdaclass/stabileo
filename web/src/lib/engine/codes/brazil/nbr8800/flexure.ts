@@ -242,7 +242,7 @@ export function flexureStrength(p: SteelDesignParams, s: NbrSection, axis: 'stro
     case 'box': case 'RHS': return closedFlexure(p, s, axis, steps);
     case 'CHS': return roundTube(s, steps);
     case 'T': return axis === 'strong' ? teeFlexure(p, s, steps) : teeWeak(s, steps);
-    default: return solidBar(p, s, axis, steps);
+    case 'rod': case 'solid': return solidBar(p, s, axis, steps);
   }
 }
 

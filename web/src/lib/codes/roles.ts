@@ -522,6 +522,11 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
     maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false,
   },
   {
+    adapterId: 'nbr7190-2022', role: 'timber', edition: '2022',
+    nameKey: 'regulations.name.nbr7190', family: 'brazil',
+    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false,
+  },
+  {
     adapterId: 'masonry', role: 'masonry', edition: 'TMS 402-16',
     nameKey: 'regulations.name.tms402', family: 'other',
     maturity: 'UNSUPPORTED', requiresConfig: false,

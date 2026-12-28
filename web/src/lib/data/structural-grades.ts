@@ -516,7 +516,7 @@ export const MATERIAL_DESIGN_CODES: DesignCode[] = [
   { id: 'aisc-360-16', name: 'AISC 360-16', region: 'US', families: ['hot-rolled'], format: 'LRFD+ASD', gradeRegions: ['US'] },
   { id: 'aisc-360-22', name: 'AISC 360-22', region: 'US', families: ['hot-rolled'], format: 'LRFD+ASD', gradeRegions: ['US'] },
   { id: 'en-1993-1-1', name: 'EN 1993-1-1:2005', region: 'EU', families: ['hot-rolled'], format: 'partial-factors', gradeRegions: ['EU'] },
-  { id: 'nbr-8800', name: 'NBR 8800:2008', region: 'BR', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['BR'] },
+  { id: 'nbr-8800', name: 'NBR 8800:2024', region: 'BR', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['BR'] },
   { id: 'as-4100', name: 'AS 4100:2020', region: 'AU', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['AU', 'EU'] },
   { id: 'csa-s16', name: 'CSA S16:19', region: 'CA', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US'] },
   { id: 'sans-10162-1', name: 'SANS 10162-1:2011', region: 'ZA', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['ZA', 'EU'] },

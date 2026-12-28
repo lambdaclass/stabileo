@@ -5,7 +5,7 @@
  */
 import type { SteelSpec } from './argentina/cirsoc301';
 
-export type ColdFormedCode = 'cirsoc303-2009' | 'nch427-2-2019' | 'nsr10-f4' | 'is801-1975';
+export type ColdFormedCode = 'cirsoc303-2009' | 'nch427-2-2019' | 'nsr10-f4' | 'is801-1975' | 'nbr14762-2010';
 
 /** What a declaration is asked for by: the twist of a C, the R factor, the end connection, the critical moment. */
 export type ColdFormedClause = 'torsion' | 'throughFastened' | 'connections' | 'ltb';
@@ -19,6 +19,8 @@ export interface ColdFormedCodeInfo {
   clauses?: Readonly<Record<ColdFormedClause, string>>;
   /** Checked by working stresses, on the service combinations. */
   workingStress?: true;
+  /** Shear modulus the code states; absent, the engine's 77 200 MPa. */
+  gMPa?: number;
 }
 
 export const COLD_FORMED_CODES: Readonly<Record<ColdFormedCode, ColdFormedCodeInfo>> = {
@@ -30,6 +32,10 @@ export const COLD_FORMED_CODES: Readonly<Record<ColdFormedCode, ColdFormedCodeIn
   'nsr10-f4': {
     name: 'NSR-10 F.4', regulation: 'nsr-10-f', edition: '2010',
     clauses: { torsion: 'F.4.3.3.1', throughFastened: 'F.4.4.6.1.1', connections: 'F.4.3.2(c)', ltb: 'F.4.3.3.1.2.1' },
+  },
+  'nbr14762-2010': {
+    name: 'NBR 14762', regulation: 'nbr-14762', edition: '2010', gMPa: 77000,
+    clauses: { torsion: '9.8.2', throughFastened: 'Anexo F', connections: '9.6.2', ltb: '9.8.2.2' },
   },
   'is801-1975': {
     name: 'IS 801', regulation: 'is-801', edition: '1975', workingStress: true,
@@ -45,6 +51,8 @@ const OF_STEEL: Partial<Record<ColdFormedSteel, ColdFormedCode>> = {
   'nch427-2016': 'nch427-2-2019',
   'nsr10-f2': 'nsr10-f4',
   'is800-2007': 'is801-1975',
+  'nbr8800-2024': 'nbr14762-2010',
+  'nbr8800-2008': 'nbr14762-2010',
 };
 
 export const coldFormedCodeOf = (steel: string): ColdFormedCode | undefined => OF_STEEL[steel as ColdFormedSteel];

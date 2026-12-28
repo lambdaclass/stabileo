@@ -10,6 +10,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::cirsoc303::{PHI_B_LTB, PHI_C, PHI_T, PHI_T_COMBINED, PHI_T_RUPTURE, PHI_V};
 use super::effective::LipRule;
 use super::is801;
 use super::section::CfGeometry;
@@ -27,6 +28,20 @@ pub enum ColdFormedCode {
     /// Working stresses, on its own checker (`is801.rs`).
     #[serde(rename = "is801-1975")]
     Is801,
+    /// NBR 14762:2010: the widths and buckling curves of S100 with factors, shear and combined forces of its own.
+    #[serde(rename = "nbr14762-2010")]
+    Nbr14762,
+}
+
+/// The factor on each strength; 1/γ for a code that divides.
+#[derive(Debug, Clone, Copy)]
+pub struct Factors {
+    pub tension: f64,
+    pub rupture: f64,
+    pub compression: f64,
+    pub flexure: f64,
+    pub shear: f64,
+    pub tension_combined: f64,
 }
 
 /// Geometric limits of the R factor, mm and MPa.
@@ -38,47 +53,48 @@ pub struct RLimits {
     pub min_fu_to_fy: Option<f64>,
 }
 
-/// CIRSOC 303 clause, NCh 427/2 clause, NSR-10 clause.
-const CLAUSES: [(&str, &str, &str); 34] = [
-    ("B.1", "B1", "F.4.2.1"),
-    ("B.1.1", "B1.1", "F.4.2.1.1"),
-    ("B.1.2", "B1.2", "F.4.2.1.2"),
-    ("B.2.1", "B2.1", "F.4.2.2.1"),
-    ("B.2.3", "B2.3", "F.4.2.2.3"),
-    ("B.3.1", "B3.1", "F.4.2.3.1"),
-    ("B.3.2", "B3.2", "F.4.2.3.2"),
-    ("B.4.2", "B4", "F.4.2.4"),
-    ("C.2", "C2", "F.4.3.2"),
-    ("C.2(c)", "C2", "F.4.3.2(c)"),
-    ("C.3.1", "C3.1", "F.4.3.3.1"),
-    ("C.3.1.1", "C3.1.1", "F.4.3.3.1.1"),
-    ("C.3.1.2.1", "C3.1.2.1", "F.4.3.3.1.2.1"),
-    ("C.3.1.3", "D6.1.1", "F.4.4.6.1.1"),
-    ("C.3.1.4", "C3.1.2.1", "F.4.3.3.1.2.1"),
-    ("dist.flexure", "C3.1.4", "F.4.3.3.1.4"),
-    ("dist.compression", "C4.2", "F.4.3.4.2"),
-    ("C.3.2.1", "C3.2.1", "F.4.3.3.2.1"),
-    ("C.3.2.1-2", "C3.2.1-2", "F.4.3.3-45"),
-    ("C.3.2.1-3", "C3.2.1-3", "F.4.3.3-46"),
-    ("C.3.2.1-4", "C3.2.1-4b", "F.4.3.3-47b"),
-    ("C.3.3", "C3.3.2", "F.4.3.3.3.1"),
-    ("C.3.4.1", "C3.4.1", "F.4.3.3.4.1"),
-    ("C.3-3", "C3.4.1-2", "F.4.3.3-2"),
-    ("C.3-4", "C3.4.1-3", "F.4.3.3-3"),
-    ("C.3.5", "C3.5.2", "F.4.3.3.5.1"),
-    ("C.4", "C4.1", "F.4.3.4.1"),
-    ("C.4.2", "C4.1.2", "F.4.3.4.1.2"),
-    ("C.4.3", "C4.1.3", "F.4.3.4.1.3"),
-    ("C.5", "C5", "F.4.3.5"),
-    ("C.5.1", "C5.1.2", "F.4.3.5.1.1"),
-    ("C.5.2.1", "C5.2.2", "F.4.3.5.2.1"),
-    ("table.k", "B4-1", "F.4.2.4-1"),
-    ("table.r", "D6.1.1-1", "F.4.4.6-1"),
+/// CIRSOC 303 clause, NCh 427/2 clause, NSR-10 clause, NBR 14762 clause.
+const CLAUSES: [(&str, &str, &str, &str); 35] = [
+    ("B.1", "B1", "F.4.2.1", "9.1.2"),
+    ("B.1.1", "B1.1", "F.4.2.1.1", "Tabela 4"),
+    ("B.1.2", "B1.2", "F.4.2.1.2", "Tabela 4"),
+    ("B.2.1", "B2.1", "F.4.2.2.1", "9.2.2"),
+    ("B.2.3", "B2.3", "F.4.2.2.3", "Tabela 5"),
+    ("B.3.1", "B3.1", "F.4.2.3.1", "Tabela 6"),
+    ("B.3.2", "B3.2", "F.4.2.3.2", "Tabela 6"),
+    ("B.4.2", "B4", "F.4.2.4", "9.2.3"),
+    ("C.2", "C2", "F.4.3.2", "9.6.2"),
+    ("C.2(c)", "C2", "F.4.3.2(c)", "9.6.2"),
+    ("C.3.1", "C3.1", "F.4.3.3.1", "9.8.2"),
+    ("C.3.1.1", "C3.1.1", "F.4.3.3.1.1", "9.8.2.1"),
+    ("C.3.1.2.1", "C3.1.2.1", "F.4.3.3.1.2.1", "9.8.2.2"),
+    ("C.3.1.3", "D6.1.1", "F.4.4.6.1.1", "Anexo F"),
+    ("C.3.1.4", "C3.1.2.1", "F.4.3.3.1.2.1", "9.8.2.2"),
+    ("dist.flexure", "C3.1.4", "F.4.3.3.1.4", "9.8.2.3"),
+    ("dist.compression", "C4.2", "F.4.3.4.2", "9.7.3"),
+    ("C.3.2.1", "C3.2.1", "F.4.3.3.2.1", "9.8.3"),
+    ("C.3.2.1-2", "C3.2.1-2", "F.4.3.3-45", "9.8.3"),
+    ("C.3.2.1-3", "C3.2.1-3", "F.4.3.3-46", "9.8.3"),
+    ("C.3.2.1-4", "C3.2.1-4b", "F.4.3.3-47b", "9.8.3"),
+    ("C.3.3", "C3.3.2", "F.4.3.3.3.1", "9.8.4"),
+    ("C.3.4.1", "C3.4.1", "F.4.3.3.4.1", "Anexo D"),
+    ("C.3-3", "C3.4.1-2", "F.4.3.3-2", "Anexo D"),
+    ("C.3-4", "C3.4.1-3", "F.4.3.3-3", "Anexo D"),
+    ("C.3.5", "C3.5.2", "F.4.3.3.5.1", "Anexo D"),
+    ("C.4", "C4.1", "F.4.3.4.1", "9.7.2"),
+    ("C.4.2", "C4.1.2", "F.4.3.4.1.2", "9.7.2.2"),
+    ("C.4.3", "C4.1.3", "F.4.3.4.1.3", "9.7.2.1"),
+    ("C.5", "C5", "F.4.3.5", "9.9"),
+    ("C.5.1", "C5.1.2", "F.4.3.5.1.1", "9.9"),
+    ("C.5.2.1", "C5.2.2", "F.4.3.5.2.1", "9.9"),
+    ("table.k", "B4-1", "F.4.2.4-1", "9.2.3"),
+    ("table.r", "D6.1.1-1", "F.4.4.6-1", "Anexo F"),
+    ("C.4(c)", "C4", "F.4.3.4", "9.7.4"),
 ];
 
 /// The step texts that name a clause of CIRSOC 303, with the clause they stand on. Under the other
 /// two codes the text is `s100.<key>` and carries the clause as `cl`.
-const REWORDED: [(&str, &str); 37] = [
+const REWORDED: [(&str, &str); 38] = [
     ("b.edge", "B.4.2"),
     ("b.gradient", "B.2.3"),
     ("b1.web", "B.1.2"),
@@ -116,24 +132,39 @@ const REWORDED: [(&str, &str); 37] = [
     ("refuse.connection", "C.2(c)"),
     ("refuse.secondOrder", "C.5.2.1"),
     ("c35", "C.3.5"),
+    ("c4.klr", "C.4(c)"),
 ];
 
 impl ColdFormedCode {
     /// The codes that adopt S100-07 or later: distortional buckling, B3.2, the 0,91/1,33 φ interaction.
     pub fn is_s100(self) -> bool {
-        matches!(self, ColdFormedCode::Nch4272 | ColdFormedCode::Nsr10F4)
+        matches!(self, ColdFormedCode::Nch4272 | ColdFormedCode::Nsr10F4 | ColdFormedCode::Nbr14762)
     }
 
     /// φb of the effective section when the compressed flange is stiffened.
     pub fn phi_b_stiffened(self) -> f64 {
         match self {
             ColdFormedCode::Nch4272 => 0.90,
+            ColdFormedCode::Nbr14762 => 1.0 / 1.10,
             _ => 0.95,
         }
     }
 
+    pub fn factors(self) -> Factors {
+        match self {
+            ColdFormedCode::Nbr14762 => {
+                Factors { tension: 1.0 / 1.10, rupture: 1.0 / 1.35, compression: 1.0 / 1.20, flexure: 1.0 / 1.10, shear: 1.0 / 1.10, tension_combined: 1.0 / 1.10 }
+            }
+            _ => Factors { tension: PHI_T, rupture: PHI_T_RUPTURE, compression: PHI_C, flexure: PHI_B_LTB, shear: PHI_V, tension_combined: PHI_T_COMBINED },
+        }
+    }
+
     pub fn lip_rule(self) -> LipRule {
-        if self.is_s100() { LipRule::Gradient } else { LipRule::Uniform }
+        match self {
+            ColdFormedCode::Nbr14762 => LipRule::CompressedWidth,
+            _ if self.is_s100() => LipRule::Gradient,
+            _ => LipRule::Uniform,
+        }
     }
 
     /// The effective widths a service deflection is read on.
@@ -157,9 +188,9 @@ impl ColdFormedCode {
     }
 
     pub fn clause(self, cirsoc: &str) -> String {
-        let row = CLAUSES.iter().find(|(c, _, _)| *c == cirsoc);
+        let row = CLAUSES.iter().find(|(c, ..)| *c == cirsoc);
         match (self, row) {
-            (ColdFormedCode::Nch4272, Some((_, c, _))) | (ColdFormedCode::Nsr10F4, Some((_, _, c))) => (*c).into(),
+            (ColdFormedCode::Nch4272, Some((_, c, _, _))) | (ColdFormedCode::Nsr10F4, Some((_, _, c, _))) | (ColdFormedCode::Nbr14762, Some((_, _, _, c))) => (*c).into(),
             _ => cirsoc.into(),
         }
     }

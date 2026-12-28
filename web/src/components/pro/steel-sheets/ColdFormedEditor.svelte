@@ -32,7 +32,7 @@
   let spanRatio = $state<number | null>(null);
   let insulation = $state<number | null>(null);
   const byWorkingStress = $derived(!!code && COLD_FORMED_CODES[code].workingStress === true);
-  const kindsFor = (now: Kind) => KINDS.filter((k) => now === k || (k === 'screwedInValleys' ? code === 'cirsoc303-2009' : k !== 'throughFastened' || !byWorkingStress));
+  const kindsFor = (now: Kind) => KINDS.filter((k) => now === k || (k === 'screwedInValleys' ? code === 'cirsoc303-2009' : k !== 'throughFastened' || (!byWorkingStress && code !== 'nbr14762-2010')));
   const kindText = (k: Kind) => (k === 'throughFastened' || k === 'screwedInValleys' ? label(`restraint.${k}`, 'throughFastened') : t(`c303.ui.restraint.${k}`));
   let spacing = $state(300);
   let d321 = $state(false);

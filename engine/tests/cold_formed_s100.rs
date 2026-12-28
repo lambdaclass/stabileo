@@ -14,6 +14,7 @@ use serde_json::{json, Value};
 
 const NCH: &str = "nch427-2-2019";
 const NSR: &str = "nsr10-f4";
+const NBR: &str = "nbr14762-2010";
 
 fn c(h: f64, b: f64, d: f64, t: f64) -> CfGeometry {
     CfGeometry { shape: CfShape::C, h, b, d, t, r: 0.0 }
@@ -147,7 +148,7 @@ fn web_crippling_with_bending_follows_the_s100_interaction() {
 #[test]
 fn no_text_cites_cirsoc_and_both_codes_name_their_own_clauses() {
     let shapes = [json!({ "shape": "C", "h": 200.0, "b": 70.0, "d": 20.0, "t": 2.0, "r": 2.0 }), json!({ "shape": "Z", "h": 200.0, "b": 70.0, "d": 20.0, "t": 2.0, "r": 2.0 }), json!({ "shape": "C", "h": 120.0, "b": 50.0, "d": 0.0, "t": 2.0, "r": 2.0 })];
-    for code in [NCH, NSR] {
+    for code in [NCH, NSR, NBR] {
         for g in &shapes {
             for bottom in [json!({ "kind": "none" }), json!({ "kind": "throughFastened", "panelConditions": true }), json!({ "kind": "screwedInValleys", "spacingMm": 300.0, "bracingD321": true })] {
                 let m = json!({ "geometry": g, "length": 3.0, "topFlange": bottom, "bottomFlange": bottom, "torsionRestrained": false, "connectionsChecked": false, "secondOrder": false, "bearings": [{ "position": "interior", "twoFlange": true, "fastened": true, "nMm": 50.0, "pu": 2.0, "mu": 1.0 }] });
@@ -157,7 +158,7 @@ fn no_text_cites_cirsoc_and_both_codes_name_their_own_clauses() {
                     assert!(!text.contains(old), "{code}: {old} in {text}");
                 }
                 for c in &r.checks {
-                    let own = if code == NSR { c.outcome.clause.starts_with("F.4.") } else { !c.outcome.clause.starts_with("F.") && !c.outcome.clause.contains("dist") };
+                    let own = if code == NBR { ["9.", "Tabela", "Anexo"].iter().any(|p| c.outcome.clause.starts_with(p)) } else if code == NSR { c.outcome.clause.starts_with("F.4.") } else { !c.outcome.clause.starts_with("F.") && !c.outcome.clause.contains("dist") };
                     assert!(own, "{code}: {} cites {}", c.id, c.outcome.clause);
                 }
             }
@@ -167,7 +168,7 @@ fn no_text_cites_cirsoc_and_both_codes_name_their_own_clauses() {
 
 #[test]
 fn more_load_or_more_length_never_reads_better() {
-    for code in [NCH, NSR] {
+    for code in [NCH, NSR, NBR] {
         for shape in ["C", "Z"] {
             for (h, b, d) in [(100.0, 50.0, 15.0), (200.0, 70.0, 20.0), (250.0, 80.0, 25.0), (120.0, 50.0, 0.0)] {
                 for t in [1.6, 2.5] {

@@ -28,6 +28,8 @@ mod cirsoc303_examples;
 mod cirsoc303_soundness;
 #[path = "../cirsoc303_sizing.rs"]
 mod cirsoc303_sizing;
+#[path = "../cold_formed_nbr14762.rs"]
+mod cold_formed_nbr14762;
 #[path = "../cold_formed_s100.rs"]
 mod cold_formed_s100;
 #[path = "../is801_examples.rs"]

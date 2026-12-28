@@ -47,8 +47,16 @@ pub enum LipRule {
     Uniform,
     /// k and ρ from the ratio of the edge stresses (B3.2 of S100-07 and later).
     Gradient,
+    /// The k of `Gradient`, with the reduction on the compressed part alone (Tabelas 5 and 6 of NBR 14762).
+    CompressedWidth,
     /// The widths of IS 801 5.2.1.1 at working stresses; unstiffened elements stay whole.
     WorkingStress { lip_stiffens: bool, deflection: bool },
+}
+
+impl LipRule {
+    fn gradient(self) -> bool {
+        matches!(self, LipRule::Gradient | LipRule::CompressedWidth)
+    }
 }
 
 /// One plane element as reduced: its flat width, the stress and k it was reduced at, and the
@@ -132,9 +140,12 @@ fn uniform_unstiffened(part: Part, w: f64, t: f64, f: f64, e: f64, rule: Rule) -
 
 /// B3.2(a) of S100-07 and later: `sup` at the supported edge, where the effective width is
 /// measured from, and `free` at the other.
-fn gradient_unstiffened(part: Part, w: f64, t: f64, sup: f64, free: f64, e: f64) -> ElementResult {
+fn gradient_unstiffened(rule: LipRule, part: Part, w: f64, t: f64, sup: f64, free: f64, e: f64) -> ElementResult {
     if sup <= 0.0 && free <= 0.0 {
         return ElementResult::full(part, w, sup.max(free));
+    }
+    if rule == LipRule::CompressedWidth && (sup <= 0.0 || free <= 0.0) {
+        return reversed_unstiffened(part, w, t, sup, free, e);
     }
     let f1 = sup.max(free);
     let psi = if sup >= free { (free / sup).abs() } else { (sup / free).abs() };
@@ -156,9 +167,28 @@ fn gradient_unstiffened(part: Part, w: f64, t: f64, sup: f64, free: f64, e: f64)
     ElementResult { rule: Rule::UnstiffenedGradient, k, lambda, rho, be, f: f1, psi: Some(psi), pieces: vec![(0.0, be)], ..ElementResult::full(part, w, f1) }
 }
 
+/// Tabela 6 of NBR 14762 with the stress changing sign: the tensioned part is whole.
+fn reversed_unstiffened(part: Part, w: f64, t: f64, sup: f64, free: f64, e: f64) -> ElementResult {
+    let (f1, f2) = (sup.max(free), sup.min(free));
+    let psi = (f2 / f1).abs();
+    let p = psi.min(1.0);
+    let k = if free > 0.0 { 0.57 + 0.21 * p + 0.07 * p * p } else { 1.70 + 5.0 * p + 17.1 * p * p };
+    let (lambda, reduction, _) = reduce(w, t, k, f1, e);
+    let bc = w / (1.0 + psi);
+    let lost = bc * (1.0 - reduction);
+    let pieces = if lost <= 0.0 {
+        vec![(0.0, w)]
+    } else if free > 0.0 {
+        vec![(0.0, w - lost)]
+    } else {
+        vec![(0.0, bc - lost), (bc, w)]
+    };
+    ElementResult { rule: Rule::UnstiffenedGradient, k, lambda, rho: 1.0 - lost / w, be: w - lost, f: f1, psi: Some(psi), pieces, ..ElementResult::full(part, w, f1) }
+}
+
 /// B.2.3(a): f1 at the `from` end, f2 at the `to` end (f1 ≥ f2 when both compress), with h0 and
 /// b0 the out-to-out dimensions of Fig. B.2-3. `hc`: compressed length from the `from` end.
-fn gradient_stiffened(part: Part, w: f64, t: f64, f1: f64, f2: f64, h0: f64, b0: f64, e: f64) -> ElementResult {
+fn gradient_stiffened(rule: LipRule, part: Part, w: f64, t: f64, f1: f64, f2: f64, h0: f64, b0: f64, e: f64) -> ElementResult {
     if f1 <= 0.0 && f2 <= 0.0 {
         return ElementResult::full(part, w, f1.max(f2));
     }
@@ -173,7 +203,7 @@ fn gradient_stiffened(part: Part, w: f64, t: f64, f1: f64, f2: f64, h0: f64, b0:
         bee = r.2;
         hc = w * f1 / (f1 - f2);
         be1 = bee / (3.0 + psi);
-        be2 = if h0 / b0 <= 4.0 { if psi > 0.236 { bee / 2.0 } else { bee - be1 } } else { bee / (1.0 + psi) - be1 };
+        be2 = if h0 / b0 <= 4.0 || rule == LipRule::CompressedWidth { if psi > 0.236 { bee / 2.0 } else { bee - be1 } } else { bee / (1.0 + psi) - be1 };
     } else {
         k = 4.0 + 2.0 * (1.0 - psi).powi(3) + 2.0 * (1.0 - psi);
         let r = reduce(w, t, k, f1, e);
@@ -208,8 +238,8 @@ fn gradient_stiffened(part: Part, w: f64, t: f64, f1: f64, f2: f64, h0: f64, b0:
 /// (Table B.4-1 stops there).
 fn edge_stiffened(w: f64, dl: f64, dd: f64, t: f64, f: f64, (f3, f_tip): (f64, f64), rule: LipRule, e: f64, flange: Part, lip: Part) -> Option<(ElementResult, ElementResult)> {
     let s = 1.28 * (e / f).sqrt();
-    let lip_eff = if rule == LipRule::Gradient && f3 != f_tip {
-        gradient_unstiffened(lip, dl, t, f3, f_tip, e)
+    let lip_eff = if rule.gradient() && f3 != f_tip {
+        gradient_unstiffened(rule, lip, dl, t, f3, f_tip, e)
     } else if f3 > 0.0 { uniform_unstiffened(lip, dl, t, f3, e, Rule::UnstiffenedGradient) } else { ElementResult::full(lip, dl, f3) };
     let ds_prime = lip_eff.effective_width();
     let is = dl.powi(3) * t / 12.0;
@@ -487,7 +517,7 @@ fn reduce_elements(
         let w = f.width();
         let (s_from, s_to) = (sigma(f.from), sigma(f.to));
         let el = match (bending, f.part) {
-            (Bending::Strong, Part::Web) => gradient_stiffened(Part::Web, w, t, s_from, s_to, g.h, g.b, e),
+            (Bending::Strong, Part::Web) => gradient_stiffened(rule, Part::Web, w, t, s_from, s_to, g.h, g.b, e),
             (Bending::Strong, Part::TopFlange) if s_from > 0.0 => {
                 if lipped {
                     let lip = flat(outline, Part::TopLip).unwrap();
@@ -509,9 +539,9 @@ fn reduce_elements(
             (Bending::WeakWebCompressed, Part::Web) => uniform_stiffened(Part::Web, w, t, f_extreme, e),
             (Bending::WeakWebCompressed, Part::TopFlange | Part::BottomFlange) => {
                 if lipped {
-                    gradient_stiffened(f.part, w, t, s_from, s_to, g.b, g.h, e)
-                } else if rule == LipRule::Gradient {
-                    gradient_unstiffened(f.part, w, t, s_from, s_to, e)
+                    gradient_stiffened(rule, f.part, w, t, s_from, s_to, g.b, g.h, e)
+                } else if rule.gradient() {
+                    gradient_unstiffened(rule, f.part, w, t, s_from, s_to, e)
                 } else if s_from.max(s_to) > 0.0 {
                     uniform_unstiffened(f.part, w, t, s_from.max(s_to), e, Rule::UnstiffenedGradient)
                 } else {
@@ -526,9 +556,9 @@ fn reduce_elements(
             (Bending::WeakTipsCompressed, Part::TopFlange | Part::BottomFlange) => {
                 let f1 = s_to;
                 if lipped && lip_adequate(g, w, f1, e) {
-                    gradient_stiffened(f.part, w, t, s_from, s_to, g.b, g.h, e)
-                } else if rule == LipRule::Gradient {
-                    gradient_unstiffened(f.part, w, t, s_from, s_to, e)
+                    gradient_stiffened(rule, f.part, w, t, s_from, s_to, g.b, g.h, e)
+                } else if rule.gradient() {
+                    gradient_unstiffened(rule, f.part, w, t, s_from, s_to, e)
                 } else if f1 > 0.0 {
                     let k = 0.43;
                     let (lambda, rho, be) = reduce(w, t, k, f1, e);

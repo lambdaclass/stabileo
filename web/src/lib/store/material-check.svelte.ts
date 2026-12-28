@@ -1,5 +1,5 @@
 /**
- * The members of the other materials, checked with the design: timber by CIRSOC 601, aluminium
+ * The members of the other materials, checked with the design: timber by the project's timber code (`timber-check.ts`), aluminium
  * by EN 1999-1-1, cold-formed steel by CIRSOC 303 (the AISI S100 checker it adopts), and
  * steel-concrete members by AISC 360-10 Chapter I. One result per member, as check rows, beside
  * the concrete and the hot-rolled steel the design already reads.
@@ -18,7 +18,7 @@ import { materialFamilyOf } from '../engine/steel/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { isColdFormedSection } from '../profiles/cold-formed-catalogue';
 import { gradeById } from '../data/structural-grades';
-import { timberCheckRows, timberSection } from '../engine/design/materials/timber';
+import { timberMemberRows, timberRegulation } from './timber-check';
 import { aluminiumCheckRows, type AluSection } from '../engine/design/materials/aluminium';
 import { compositeCheckRows, type SteelShape } from '../engine/design/materials/composite';
 import { statusOfRatio, worstStatus, type CheckRow } from '../design-contract';
@@ -78,16 +78,16 @@ export function runMaterialChecks(): { checked: number } | { refused: 'noResults
   const contexts = memberContexts(m as never, perCombo, combos).filter((c) => otherFamilyOf(c.element as never, c.section as never, c.material as never));
   const caseType = new Map(m.loadCases.map((c) => [c.id, c.type ?? '']));
   const typesOf = new Map(combos.map((c) => [c.id, c.factors.filter((f) => f.factor !== 0).map((f) => caseType.get(f.caseId) ?? '')]));
+  const sharesOf = new Map(combos.map((c) => [c.id, c.factors.map((f) => ({ type: caseType.get(f.caseId) ?? '', factor: f.factor }))]));
   const out = new Map<number, MaterialMemberResult>();
   const cfs: MemberContext[] = [];
-  const settings = designData().timber ?? { wet: false };
+  const settings = designData().timber ?? { wet: false }, timber = timberRegulation();
   for (const ctx of contexts) {
     const fam = otherFamilyOf(ctx.element as never, ctx.section as never, ctx.material as never)!;
     const geo = { L: ctx.L, Lb: ctx.Lb, ...(ctx.kStrong !== undefined ? { kStrong: ctx.kStrong } : {}), ...(ctx.kWeak !== undefined ? { kWeak: ctx.kWeak } : {}) };
-    const forces = ctx.demands.map((d) => ({ n: d.forces.n, vStrong: d.forces.vz, vWeak: d.forces.vy, mStrong: d.forces.my, mWeak: d.forces.mz, comboName: d.comboName, x: d.stationX, caseTypes: typesOf.get(d.comboId) ?? [] }));
+    const forces = ctx.demands.map((d) => ({ n: d.forces.n, vStrong: d.forces.vz, vWeak: d.forces.vy, mStrong: d.forces.my, mWeak: d.forces.mz, comboName: d.comboName, x: d.stationX, caseTypes: typesOf.get(d.comboId) ?? [], shares: sharesOf.get(d.comboId) ?? [] }));
     if (fam === 'timber') {
-      const sec = timberSection(ctx.section as never), ref = (ctx.material as { timber?: import('../engine/design/materials/timber').TimberReference }).timber!;
-      out.set(ctx.elementId, result(ctx.elementId, fam, 'cirsoc-601', sec ? timberCheckRows(ref, sec, settings, geo, forces) : [unsupported('cirsoc-601', '3.1', 'Section', 'check.timber.section', 'rectangular or round section')]));
+      out.set(ctx.elementId, result(ctx.elementId, fam, timber.code, timberMemberRows(timber, ctx, settings, geo, forces)));
     } else if (fam === 'aluminium') {
       const g = gradeById((ctx.material as { gradeId?: string }).gradeId ?? '');
       out.set(ctx.elementId, result(ctx.elementId, fam, 'en-1999-1-1', g ? aluminiumCheckRows(aluSection(ctx.section), { fo: g.fy, fu: g.fu, designation: g.designation }, geo, forces) : [unsupported('en-1999-1-1', '3.2', 'Grade', 'check.alu.grade', 'catalogued EN AW grade')]));

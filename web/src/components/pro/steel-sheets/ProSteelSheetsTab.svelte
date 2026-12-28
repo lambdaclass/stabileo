@@ -17,6 +17,7 @@
   import SteelLeftOut from './SteelLeftOut.svelte';
   import { downloadSteelWorkbook } from '../../../lib/steel-sheets/download';
   import { activeCombinations } from '../../../lib/store/active-results';
+  import NbrStability from './NbrStability.svelte';
   import SteelCodePicker from './SteelCodePicker.svelte';
   import SteelSheetsWorkspace from './SteelSheetsWorkspace.svelte';
   import SteelSheetProgress from './SteelSheetProgress.svelte';
@@ -44,6 +45,7 @@
 <div class="ssp" data-testid="steel-sheets-panel">
   <div data-testid="steel-testing-notice"><RcTestingNotice /></div>
   <SteelCodePicker about={t('steelSheet.lede')} />
+  <NbrStability />
   {#if !open}<SteelSheetProgress />{/if}
   <SteelLeftOut />
   {#if steelSheets.error}<p class="ssp-err" role="alert" data-testid="steel-sheet-error">{t(steelSheets.error)}</p>{/if}

@@ -259,7 +259,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "lore.nbr-14762-2010.body",
   "lore.nbr-14762-2010.since",
   "lore.nbr-6118.body",
-  "lore.nbr-8800-2008.body",
+  "lore.nbr-8800-2024.body",
   "mat.timber.f.e",
   "mat.timber.f.emin",
   "materials.aggregateShort",

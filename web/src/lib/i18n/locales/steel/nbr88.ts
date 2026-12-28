@@ -6,6 +6,21 @@ export interface Nbr88Words {
   length: string; dimensions: string; shape: string; ends: string; angleData: string; angleEnds: string; angleRatio: string; angleWall: string; angleSlender: string;
   connectorSpacing: string; connectorKind: string; connectorFar: string; tubeWall: string; webTooSlender: string; webArea: string; channelWeb: string; teeWeak: string; torsionWall: string;
   scope: string;
+  stabTitle: string;
+  stabHint: string;
+  swaySmall: string;
+  swayMedium: string;
+  swayLarge: string;
+  stabUsed: string;
+  stabNone: string;
+  crippling: string;
+  webBuckling: string;
+  baseFriction: string;
+  nbrAnchors: string;
+  minimumForce: string;
+  boltSpacing: string;
+  boltEdge: string;
+  weldThinner: string;
 }
 
 const range = 'λ = {lam}, λp = {lp}, λr = {lr} → Mn = {Mn} kN·m';
@@ -37,4 +52,19 @@ export const nbr88Texts = (w: Nbr88Words): Record<string, string> => ({
   'nbr88.refuse.tubeWall': `${w.tubeWall}: D/t = {dt} > {lim}`, 'nbr88.refuse.webTooSlender': `${w.webTooSlender}: h/tw = {ht} > {lim} (E.1)`, 'nbr88.refuse.webArea': `${w.webArea}: ar = {ar} > 10 (E.2)`,
   'nbr88.refuse.channelWeb': `${w.channelWeb}: h/tw = {ht} > {lim}`, 'nbr88.refuse.teeWeak': `${w.teeWeak} (b/2tf = {lam}, 0.56·√(E/fy) = {lim})`, 'nbr88.refuse.torsionWall': `${w.torsionWall}: h/t > 260 (5.5.2.1.3)`,
   'nbr88.scope': w.scope,
+  'nbr88.stab.title': w.stabTitle,
+  'nbr88.stab.hint': w.stabHint,
+  'nbr88.stab.class.small': w.swaySmall,
+  'nbr88.stab.class.medium': w.swayMedium,
+  'nbr88.stab.class.large': w.swayLarge,
+  'nbr88.stab.used': w.stabUsed,
+  'nbr88.stab.none': w.stabNone,
+  'joint.typ.check.webCrippling': w.crippling,
+  'joint.typ.check.webBuckling': w.webBuckling,
+  'joint.typ.check.base.friction': w.baseFriction,
+  'joint.typ.assume.nbrAnchors': w.nbrAnchors,
+  'joint.typ.assume.minimumForce': w.minimumForce,
+  'bolt.minSpacing.nbr': w.boltSpacing,
+  'bolt.minEdge.nbr': w.boltEdge,
+  'weld.note.minimumFromThinner': w.weldThinner,
 });

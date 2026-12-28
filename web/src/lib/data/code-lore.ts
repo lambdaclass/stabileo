@@ -38,7 +38,7 @@ export interface CodeLore {
  * WHICH codes have an entry. What the entry says is not its business.
  */
 const KNOWN = new Set([
-  'cirsoc-301-2005', 'aisc-360-16', 'aisc-360-22', 'en-1993-1-1-2005', 'nbr-8800-2008',
+  'cirsoc-301-2005', 'aisc-360-16', 'aisc-360-22', 'en-1993-1-1-2005', 'nbr-8800-2024',
   'cirsoc-303-2009', 'aisi-s100-16', 'en-1993-1-3-2006', 'nbr-14762-2010',
   'en-1999-1-1-2007', 'adm-2020', 'cirsoc-701-2010',
   'en-1993-1-4-2006', 'aisc-design-guide-27',
