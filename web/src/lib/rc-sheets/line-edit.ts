@@ -1,6 +1,6 @@
 /** Editing a beam line on its drawing: which adopted group a bar belongs to, and the bar ends that can be moved along it. */
-import type { LineAdopted, LineBar, LineLayout } from './beam-line';
-import { LEAST_REACH, lineSupports } from './line-geometry';
+import { LEAST_REACH, type LineAdopted, type LineBar, type LineLayout } from './beam-line';
+import { lineSupports } from './line-geometry';
 import type { BarGroup } from './types';
 
 export const CUT_STEP = 0.05;

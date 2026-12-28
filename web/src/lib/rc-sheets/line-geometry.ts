@@ -13,9 +13,6 @@ import type { Fmt } from './format';
 
 type Spans = Pick<LineLayout, 'spans'>;
 
-/** What a bar over a support keeps past its axis however short it is made, m. */
-export const LEAST_REACH = 0.05;
-
 export const lineSupports = (line: Spans): number[] => [0, ...line.spans.map((s) => s.x1)];
 
 export const spanIndexAt = (line: Spans, x: number): number => Math.max(0, line.spans.findIndex((s) => x >= s.x0 - 1e-9 && x <= s.x1 + 1e-9));

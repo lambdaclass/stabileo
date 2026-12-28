@@ -15,9 +15,11 @@ import { beamContext, beamRow, phiMnOf, sectionQuery, type BeamContext, type Bea
 import type { Fmt } from './format';
 import { CRITERION, critOf } from './criteria';
 import { stockCutShapes, stockSpliceCentres } from './stock-cuts';
-import { LEAST_REACH } from './line-geometry';
 import { developedLength, hookedStraight, shapeWeight, type BarShape } from './shape';
 import { BEAM_BAR_RANGE, check, governingRatio, GENEROUS_BELOW, isGenerous, listIn, nextTie, ratioOf, tieFloorOf, type BarGroup, type BeamAdopted, type CheckLine, type RowStatus, type StepGroup, type Stirrups } from './types';
+
+/** What a bar over a support keeps past its axis however short it is made, m. */
+export const LEAST_REACH = 0.05;
 
 const SHEAR_PHI = 0.75;
 
