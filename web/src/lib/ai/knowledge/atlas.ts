@@ -195,12 +195,16 @@ export function queryTruss(q: AtlasQuery, t: AtlasTable = table): AtlasAnswer {
   return { ...same, rows: same.rows.map((r) => ({ ...r, liveKnM2: q.liveKnM2, kgM2: Math.round((r.kgM2 / share) * 100) / 100, equivalent: true })) };
 }
 
+export interface AppShape { kind: 'pratt' | 'trapezoidal'; web: 'pratt' | 'howe' | 'warrenPosts'; pointed?: true }
+
 /**
- * The generator's web pattern with the very geometry a typology was computed with. The study's
- * Warren has two diagonals a panel meeting at mid-panel on top, and its K opens towards midspan:
- * the generator's patterns of those names are other trusses, so they are read only.
+ * The generator's truss with the very geometry a typology was computed with. The study's Warren
+ * has two diagonals a panel meeting at mid-panel on top, its K opens towards midspan and its Fink
+ * has four panels over three: the generator has none of the three, so they are read only.
  */
-export const APP_WEB: Record<AtlasTypology, 'pratt' | 'howe' | null> = {
-  pratt: 'pratt', howe: 'howe', warren: null, k: null, warren_v: null, fink: null,
-  trapecial_howe: null, trapecial_pratt: null, triangular_howe: null, triangular_pratt: null,
+export const APP_SHAPE: Record<AtlasTypology, AppShape | null> = {
+  pratt: { kind: 'pratt', web: 'pratt' }, howe: { kind: 'pratt', web: 'howe' }, warren_v: { kind: 'pratt', web: 'warrenPosts' },
+  trapecial_pratt: { kind: 'trapezoidal', web: 'pratt' }, trapecial_howe: { kind: 'trapezoidal', web: 'howe' },
+  triangular_pratt: { kind: 'trapezoidal', web: 'pratt', pointed: true }, triangular_howe: { kind: 'trapezoidal', web: 'howe', pointed: true },
+  warren: null, k: null, fink: null,
 };

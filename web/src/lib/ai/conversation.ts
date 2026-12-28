@@ -134,6 +134,9 @@ export function withNote(content: string, note: string): string {
   return `${content}\n[${note}]`;
 }
 
+/** The objective the person last ranked a comparison by, in place of the one before. */
+export const withRanking = (content: string, ranking: string): string => withNote(content.replace(/\n\[Ranked again by [^\]]*\]/, ''), `Ranked again by ${ranking}`);
+
 export type DraftFate = 'applied' | 'discarded' | 'replaced';
 
 export const NOTE: Record<DraftFate, string> = {

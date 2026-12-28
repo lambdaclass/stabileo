@@ -15,8 +15,8 @@ export type Unmodelled = 'suction' | 'bottomBracing';
 
 export function unmodelledConditions(b: KnowledgeBrief): Unmodelled[] {
   return [
-    ...((b.suctionKnM2 ?? 0) > 0 && !b.site ? ['suction' as const] : []),
-    ...(b.bottomBracing && b.bottomBracing !== 'each' ? ['bottomBracing' as const] : []),
+    ...(b.kind === 'shed' && (b.suctionKnM2 ?? 0) > 0 && !b.site ? ['suction' as const] : []),
+    ...(b.kind === 'shed' && b.bottomBracing && b.bottomBracing !== 'each' ? ['bottomBracing' as const] : []),
   ];
 }
 
@@ -33,8 +33,8 @@ export interface BuiltShape { depthM: number | null; panels: number | null; stee
 
 export function builtShape(spec: GeneratedSpec): BuiltShape {
   const p = trussOf(spec);
-  const flat = p.kind === 'pratt' || p.kind === 'parallelChord';
-  return { depthM: flat ? p.depthM : null, panels: flat ? p.panelsPerHalf * (p.halfTruss ? 1 : 2) : null, steel: gradeById(spec.gradeId)?.designation ?? spec.gradeId };
+  const depthM = p.kind === 'pratt' || p.kind === 'parallelChord' ? p.depthM : p.kind === 'trapezoidal' ? p.endDepthM + p.riseM : null;
+  return { depthM, panels: depthM === null ? null : p.panelsPerHalf * (p.halfTruss ? 1 : 2), steel: gradeById(spec.gradeId)?.designation ?? spec.gradeId };
 }
 
 /** Every steel member of the model an option builds, kg per square metre of roof. */

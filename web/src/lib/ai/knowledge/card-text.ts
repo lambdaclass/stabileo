@@ -1,15 +1,16 @@
 import { i18n, t, tp } from '../../i18n';
 import { gradeById } from '../../data/structural-grades';
 import { STEEL_SHEET_CODES } from '../../steel-sheets/codes';
-import { APP_WEB, type AtlasTypology } from './atlas';
+import { APP_SHAPE, type AtlasTypology } from './atlas';
+import { shapeName } from './shapes';
 import { builtShape, optionToUse, startingKgM2 } from './option-facts';
 import type { Knowledge } from './alternatives';
 import type { KnowledgeBrief } from './brief';
 
 const num = (v: number, d = 1) => v.toLocaleString(i18n.locale, { maximumFractionDigits: d });
 
-const NAME: Partial<Record<AtlasTypology, string>> = { pratt: 'Pratt', howe: 'Howe', warren: 'Warren', k: 'K', fink: 'Fink' };
-const typologyName = (typ: AtlasTypology): string => NAME[typ] ?? (typ === 'warren_v' ? t('knowledge.typ.warrenPosts') : typ.replace('_', ' '));
+const READ_ONLY: Partial<Record<AtlasTypology, string>> = { warren: 'Warren', k: 'K', fink: 'Fink' };
+const typologyName = (typ: AtlasTypology): string => { const shape = APP_SHAPE[typ]; return shape ? shapeName(shape) : READ_ONLY[typ]!; };
 
 export function referenceLine(k: Knowledge): { text: string; readOnly: boolean } | null {
   const best = k.atlas.inDomain ? k.atlas.rows[0] : undefined;
@@ -19,7 +20,7 @@ export function referenceLine(k: Knowledge): { text: string; readOnly: boolean }
     typology: typologyName(best.typology), r: num(best.spanOverDepth), min: num(best.band[0]), max: num(best.band[1]), kg: num(best.kgM2, 2),
     fy: num(s.fyMPa), code: s.code === 'cirsoc301' ? STEEL_SHEET_CODES['cirsoc301-2018'].name : s.code,
   });
-  return { text, readOnly: APP_WEB[best.typology] === null };
+  return { text, readOnly: APP_SHAPE[best.typology] === null };
 }
 
 export function buildsLines(b: KnowledgeBrief, k: Knowledge): string[] {

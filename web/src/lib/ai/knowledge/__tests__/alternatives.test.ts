@@ -3,15 +3,14 @@ import '../../../store/index';
 import { uiStore } from '../../../store';
 import { modelStore } from '../../../store/model.svelte';
 import { historyStore } from '../../../store/history.svelte';
-import { parseBrief } from '../brief';
+import { OBJECTIVES, parseBrief } from '../brief';
 import { ensureLocale, setLocale } from '../../../i18n';
-import { asCompareSpec, estimateSeconds, knowledgeFor, optimizeAlternatives, plainAlternative, rankResults, rankedDigest } from '../alternatives';
+import { asCompareSpec, estimateSeconds, knowledgeFor, optimizeAlternatives, plainAlternative, rankResults, rankRows, rankedDigest } from '../alternatives';
 import type { DesignBasis } from '../predimension';
 import { runComparison, type OptionResult } from '../../../review/compare-run';
 import { placeGenerated } from '../../generated-place';
 import { runGlobalSolve } from '../../../engine/live-calc';
 import { buildSheet } from '../../../steel-sheets/sheet';
-import { pendingKind } from '../../../steel-sheets/missing';
 import { steelSheetCode } from '../../../store/steel-sheets.svelte';
 
 const S275: DesignBasis = { loadCode: 'cirsoc-101-2025', steelCode: 'cirsoc-301-2018', steelFyMPa: 275, steelGradeId: 'en-s275' };
@@ -118,7 +117,8 @@ describe('knowledge for a brief', () => {
     const rules = knowledgeFor(parseBrief({ kind: 'truss', span_m: 24, wind_suction_kn_m2: 1.2, spacing_m: 7 }));
     expect(rules.atlas.inDomain).toBe(false);
     expect(rules.warnings).toContain('steel.truss.suction.typology');
-    expect(rules.alternatives[0]!.label, 'the Warren the rule was studied on is not the one the generator builds').toMatch(/^Pratt/);
+    expect(rules.alternatives[0]!.label).toMatch(/^Warren with posts/);
+    expect((rules.alternatives[0]!.spec.params as { webPattern: string }).webPattern).toBe('warrenPosts');
   });
 
   it('builds the generator\'s own defaults for "generate without studied configurations"', () => {
@@ -155,7 +155,7 @@ describe('knowledge for a brief', () => {
 });
 
 describe('the options built and sized by the app, with no LLM', () => {
-  it('the Pratt of 12 m from the atlas row r1, with its post, S275 and the tube joints declared: the steel sheet fails no member at the atlas profiles, holding the compressed ones on first-order moments', async () => {
+  it('the Pratt of 12 m from the atlas row r1, with its post, S275 and the tube joints declared: the steel sheet leaves no member pending, and turns down only the bottom chord, whose bending as a continuous member the study left out', async () => {
     uiStore.analysisMode = 'pro';
     modelStore.clear(); historyStore.clear();
     const pratt = knowledgeFor(truss, S275).alternatives.find((a) => a.atlas?.typology === 'pratt')!;
@@ -165,13 +165,20 @@ describe('the options built and sized by the app, with no LLM', () => {
     expect([...modelStore.elements.values()].every((e) => (e as { tensionConnection?: { i?: { weld?: string } } }).tensionConnection?.i?.weld === 'perimeter')).toBe(true);
     await runGlobalSolve();
     const sheet = buildSheet(steelSheetCode());
-    expect(sheet.counts.fail).toBe(0);
-    expect(sheet.counts.ok + sheet.counts.incomplete).toBe(modelStore.elements.size);
-    for (const g of sheet.groups) expect(g.ratio!, g.sectionName).toBeLessThanOrEqual(1);
-    for (const m of sheet.groups.flatMap((g) => g.members).filter((x) => x.verdict !== 'ok')) expect(pendingKind(m)).toBe('secondOrder');
+    expect(sheet.counts.incomplete).toBe(0);
+    const bad = sheet.groups.flatMap((g) => g.members).filter((m) => m.verdict !== 'ok');
+    expect(bad.length).toBeGreaterThan(0);
+    expect(bad.length + sheet.counts.ok).toBe(modelStore.elements.size);
+    for (const m of bad) {
+      const e = modelStore.elements.get(m.elementId)!;
+      expect(modelStore.sections.get(e.sectionId)!.name).toBe('CF SHS 40x40x2.5');
+      for (const n of [e.nodeI, e.nodeJ]) expect(modelStore.nodes.get(n)!.z ?? 0).toBeCloseTo(0, 6);
+      expect(m.rows.filter((r) => r.status === 'fail').map((r) => r.clause)).toEqual(['H1-1a']);
+      expect(m.rows.find((r) => r.clause === 'D.2')!.ratio).toBeLessThan(0.95);
+    }
   }, 240_000);
 
-  it('a 12 m truss: each option is placed, sized by the steel sheet and weighed, the model on the canvas comes back, and none is recommended while the sheet holds members on first-order moments', async () => {
+  it('a 12 m truss: each option is placed, sized by the steel sheet and weighed, the model on the canvas comes back, and the lightest the sheet verified whole is recommended, under each objective without computing again', async () => {
     uiStore.analysisMode = 'pro';
     modelStore.clear(); historyStore.clear();
     const k = knowledgeFor(truss);
@@ -181,11 +188,13 @@ describe('the options built and sized by the app, with no LLM', () => {
     const pratt = k.alternatives.findIndex((a) => a.atlas?.typology === 'pratt');
     expect(results[pratt]!.code).toBe('cirsoc301-2018');
     expect(results[pratt]!.unresolved).toEqual([]);
-    expect(results[pratt]!.pending).toBeGreaterThan(0);
-    expect(results[pratt]!.converged).toBe(false);
-    expect(results[pratt]!.worst).toBeNull();
-    expect(ranked.every((r) => !r.sound)).toBe(true);
-    expect(rankedDigest(k.alternatives, results, ranked, 'weight')).toMatch(/steel members the sheet could not verify/);
+    expect(results.every((r) => r.converged && r.pending === 0 && r.worst! <= 1)).toBe(true);
+    expect(ranked.every((r) => r.sound)).toBe(true);
+    expect(results[ranked[0]!.index]!.kg).toBe(Math.min(...results.map((r) => r.kg)));
+    expect(rankedDigest(k.alternatives, results, ranked, 'weight')).toMatch(/1\. .*worst ratio 0\.\d+/);
+    const rows = results.map(({ snapshot: _, ...row }) => row);
+    for (const o of OBJECTIVES) expect(rankRows(rows, o), o).toEqual(rankResults(results, o));
+    expect(rankRows(rows, 'weight', ['suction']).some((r) => r.sound)).toBe(false);
     expect(rankedDigest(k.alternatives, results, ranked, 'weight')).toContain('Hypothesis: tube members welded all around the perimeter at their ends, U = 1');
     expect(modelStore.elements.size).toBe(0);
   }, 240_000);

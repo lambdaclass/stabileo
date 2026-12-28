@@ -6,6 +6,7 @@ import type { DraftFinding } from './draft-check';
 import type { GeneratedSpec } from './capabilities/parametric';
 import type { AskSpec } from './capabilities/ask';
 import type { KnowledgeBrief, KnowledgeChoice, Objective } from './knowledge/brief';
+import type { Unmodelled } from './knowledge/option-facts';
 import type { Knowledge } from './knowledge/alternatives';
 import type { LlmProgress } from './providers/types';
 import type { ModelSnapshot } from '../store/history.svelte';
@@ -60,6 +61,8 @@ export interface ChatMessage {
   recommended?: number;
   /** What the options were ranked by, where it is not their weight. */
   rankedBy?: Objective;
+  /** What of the brief the options compared do not carry: ranked again, none of them wins either. */
+  unmodelled?: Unmodelled[];
   taken?: number;
   /** The generator's own assumptions (i18n keys), written onto the provenance when applied. */
   generatorAssumptions?: string[];

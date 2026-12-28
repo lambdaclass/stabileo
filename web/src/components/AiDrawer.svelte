@@ -93,8 +93,8 @@
   import KnowledgeCard from './ai/KnowledgeCard.svelte';
   import { optionToUse } from '../lib/ai/knowledge/option-facts';
   import { unmodelledLines } from '../lib/ai/knowledge/card-text';
-  import { asCompareSpec, estimateSeconds, knowledgeFor, optimizeAlternatives, plainAlternative, rankResults, rankedDigest, type Alternative, type Knowledge } from '../lib/ai/knowledge/alternatives';
-  import type { KnowledgeBrief, KnowledgeChoice } from '../lib/ai/knowledge/brief';
+  import { asCompareSpec, estimateSeconds, knowledgeFor, optimizeAlternatives, plainAlternative, rankResults, rankRows, rankedDigest, type Alternative, type Knowledge } from '../lib/ai/knowledge/alternatives';
+  import type { KnowledgeBrief, KnowledgeChoice, Objective } from '../lib/ai/knowledge/brief';
   import { applySystemSpec } from '../lib/ai/knowledge/system-apply';
   import type { SystemSpec } from '../lib/ai/knowledge/system-spec';
 
@@ -990,7 +990,20 @@
     const ranked = rankResults(results, brief.objective, known.unmodelled);
     row.recommended = ranked[0]!.sound ? ranked[0]!.index : -1;
     row.rankedBy = brief.objective;
+    row.unmodelled = known.unmodelled;
+    row.turn = msg.turn;
     noteDraft(msg, rankedDigest(alts, results, ranked, brief.objective, null, known.unmodelled));
+  }
+
+  /** A comparison already computed, ranked by another objective: nothing is built, solved or sent to the AI. */
+  function rankAgain(index: number, objective: Objective) {
+    const row = chat.messages[index];
+    if (!row || !Array.isArray(row.comparison)) return;
+    const best = rankRows(row.comparison, objective, row.unmodelled)[0];
+    row.recommended = best?.sound ? best.index : -1;
+    row.rankedBy = objective;
+    const entry = row.turn === undefined ? undefined : chat.history[row.turn];
+    if (entry && best) chat.history[row.turn!] = { ...entry, content: withRanking(entry.content, `${objective}: ${row.comparison[best.index]!.label}${best.sound ? '' : ', not verified'}`) };
   }
 
   $effect(() => {
@@ -1290,7 +1303,7 @@
               <div class="change-summary">{msg.changeSummary}</div>
             {/if}
             {#if msg.comparison}
-              <CompareCard rows={msg.comparison} progress={msg.comparisonNow ?? ''} done={!chat.comparing || msg.recommended !== undefined} recommended={msg.recommended ?? -1} rankedBy={msg.rankedBy ?? 'weight'} taken={msg.taken ?? -1} hypotheses={msg.hypotheses ?? []} busy={now.modelBusy || !!chat.pendingDraft} onTake={(k) => takeCompared(i, k)} />
+              <CompareCard rows={msg.comparison} progress={msg.comparisonNow ?? ''} done={!chat.comparing || msg.recommended !== undefined} recommended={msg.recommended ?? -1} rankedBy={msg.rankedBy ?? 'weight'} taken={msg.taken ?? -1} hypotheses={msg.hypotheses ?? []} busy={now.modelBusy || !!chat.pendingDraft} onTake={(k) => takeCompared(i, k)} onRank={(o) => rankAgain(i, o)} />
             {/if}
             {#if msg.review}
               <SeniorReviewCard review={msg.review} changed={!!msg.reviewedOn && msg.reviewedOn !== modelKey(chat)} onReadAi={msg.aiReview === undefined && msg.reviewId !== undefined && msg.reviewId === chat.reviewed?.id && !chat.busy ? () => void flow.readWithAi(msg) : undefined} />

@@ -223,6 +223,7 @@ const steelNl: Translations = {
   "generator.webPattern.pratt": "Pratt (diagonalen dalen naar het midden van de overspanning, op trek bij neerwaartse zwaartekrachtbelasting)",
   "generator.webPattern.howe": "Howe (diagonalen stijgen naar het midden van de overspanning, op druk bij neerwaartse zwaartekrachtbelasting)",
   "generator.webPattern.warren": "Warren (wisselende diagonalen, geen stijlen)",
+  "generator.webPattern.warrenPosts": "Warren met stijlen (wisselende diagonalen en een stijl in elke knoop)",
   "generator.webPattern.x": "X (twee diagonalen per vak)",
   "generator.webPattern.k": "K (diagonalen die elkaar ontmoeten op halve hoogte van de stijl)",
   "generator.ui.all": "Generatoren",

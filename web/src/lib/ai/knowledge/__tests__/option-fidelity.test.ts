@@ -7,9 +7,10 @@ import type { ShedParams } from '../../../engine/generators/shed';
 import type { TrussParams } from '../../../engine/generators/truss-topology';
 import { parseBrief, type KnowledgeBrief } from '../brief';
 import { knowledgeFor, optimizeAlternatives, rankResults, type Alternative } from '../alternatives';
-import { APP_WEB, atlasTable, queryAtlas, queryTruss, type AtlasRow, type AtlasTypology } from '../atlas';
+import { APP_SHAPE, atlasTable, queryAtlas, queryTruss, type AtlasRow, type AtlasTypology } from '../atlas';
 import { optionToUse, startingKgM2 } from '../option-facts';
 import { buildsLines, referenceLine, unmodelledLines } from '../card-text';
+import { webName } from '../shapes';
 import type { DesignBasis } from '../predimension';
 
 beforeAll(async () => { await ensureLocale('en'); setLocale('en'); });
@@ -31,6 +32,7 @@ function kgByDefinition(r: AtlasRow): number | null {
   const total: Partial<Record<AtlasTypology, () => number>> = {
     pratt: () => chords + n * whole * kg(web) + (n + 1) * h * kg(post),
     howe: () => chords + n * whole * kg(web) + (n + 1) * h * kg(post),
+    warren_v: () => chords + n * whole * kg(web) + (n + 1) * h * kg(post),
     warren: () => chords - p * kg(r.profiles.topChord) + 2 * n * half * kg(web),
   };
   return total[r.typology] ? total[r.typology]!() / (r.spanM * r.scenario.spacingM) : null;
@@ -53,14 +55,14 @@ describe('a studied typology and the geometry the app builds', () => {
     for (const r of checked) expect(Math.abs(kgByDefinition(r)! / r.kgM2 - 1), `${r.typology} ${r.spanM} m ${r.liveKnM2}`).toBeLessThan(TOLERANCE);
   });
 
-  it('is built only where the model weighs the same: Pratt and Howe', () => {
-    const mapped = rows.filter((r) => APP_WEB[r.typology]);
-    expect(new Set(mapped.map((r) => r.typology))).toEqual(new Set(['pratt', 'howe']));
-    for (const r of mapped) expect(Math.abs(built(r, APP_WEB[r.typology]!) / r.kgM2 - 1), `${r.typology} ${r.spanM} m ${r.liveKnM2}`).toBeLessThan(TOLERANCE);
+  it('is built only where the model weighs the same: Pratt, Howe and Warren with posts', () => {
+    const mapped = rows.filter((r) => APP_SHAPE[r.typology]);
+    expect(new Set(mapped.map((r) => r.typology))).toEqual(new Set(['pratt', 'howe', 'warren_v']));
+    for (const r of mapped) expect(Math.abs(built(r, APP_SHAPE[r.typology]!.web) / r.kgM2 - 1), `${r.typology} ${r.spanM} m ${r.liveKnM2}`).toBeLessThan(TOLERANCE);
   });
 
   it('is read only where the generator\'s pattern of its name is another truss: Warren with half the diagonals, and K opening the other way', () => {
-    expect([APP_WEB.warren, APP_WEB.k]).toEqual([null, null]);
+    expect([APP_SHAPE.warren, APP_SHAPE.k]).toEqual([null, null]);
     const app = (r: AtlasRow, web: string) => parseTruss({ span_m: r.spanM, kind: 'pratt', web, depth_m: r.depthM, panels_per_half: r.panels / 2 }).topology;
     const warren = rows.filter((r) => r.typology === 'warren'), k = rows.filter((r) => r.typology === 'k');
     expect(Math.min(warren.length, k.length)).toBeGreaterThan(10);
@@ -75,14 +77,23 @@ describe('a studied typology and the geometry the app builds', () => {
 });
 
 describe('what the first button promises and what it builds', () => {
-  it.each([[36, 'Warren with posts'], [42, 'Warren with posts'], [48, 'Warren with posts']])('at %i m the lightest studied typology is a reference, and the button says and builds a Pratt', (span_m, studied) => {
+  it.each([36, 42, 48])('at %i m the Warren with posts studied as the lightest is the one the button says and builds', (span_m) => {
     const b = truss({ span_m, live_load: 2 }), k = knowledgeFor(b, S275);
-    const reference = referenceLine(k)!;
-    expect(reference.text).toContain(studied);
-    expect(reference.readOnly).toBe(true);
+    expect(referenceLine(k)).toMatchObject({ readOnly: false });
+    expect(referenceLine(k)!.text).toContain('Warren with posts');
     const a = used(k, b), p = a.spec.params as TrussParams;
-    expect(p.webPattern).toBe('pratt');
+    expect(p.webPattern).toBe('warrenPosts');
     expect(buildsLines(b, k)[0]).toContain(`${a.label}, ${p.depthM.toLocaleString('en', { maximumFractionDigits: 2 })} m deep, ${p.panelsPerHalf * 2} panels, S275`);
+    expect(Math.abs(a.startingKgM2! / a.atlas!.kgM2 - 1)).toBeLessThan(TOLERANCE);
+  });
+
+  it('where a Warren without posts is the lightest studied, it stays a reference and the button says and builds another', () => {
+    const b = truss({ span_m: 24, live_load: 1, bottom_chord_bracing: 'every2' }), k = knowledgeFor(b, S275);
+    expect(k.atlas.inDomain && k.atlas.rows[0]!.typology).toBe('warren');
+    expect(referenceLine(k)).toMatchObject({ readOnly: true });
+    const a = used(k, b);
+    expect((a.spec.params as TrussParams).webPattern).toBe('pratt');
+    expect(buildsLines(b, k)[0]).toContain(a.label);
     expect(a.startingKgM2!).toBeGreaterThan(k.atlas.inDomain ? k.atlas.rows[0]!.kgM2 : Infinity);
   });
 
@@ -105,7 +116,7 @@ describe('what the first button promises and what it builds', () => {
     for (const live_load of [0.5, 1, 2]) for (const span_m of [12, 15, 18, 21, 24, 27, 30, 36, 42, 48]) {
       const b = truss({ span_m, live_load }), k = knowledgeFor(b, F24);
       const a = used(k, b), p = a.spec.params as TrussParams;
-      expect(a.label.toLowerCase().startsWith(p.webPattern)).toBe(true);
+      expect(a.label.startsWith(`${webName(p.webPattern as 'pratt')} L/`)).toBe(true);
       expect(buildsLines(b, k)[0]).toContain(`${p.panelsPerHalf * 2} panels`);
       const posts = topologyOf(a.spec).members.filter((m) => m.role === 'post').length;
       expect(posts).toBe(p.panelsPerHalf * 2 + 1);
@@ -201,14 +212,14 @@ describe('the study read under the same line loads', () => {
 });
 
 describe('what the brief asks and the models do not carry', () => {
-  it('is said, and no option stands as verified for it', () => {
-    const b = truss({ wind_suction_kn_m2: 1.2, bottom_chord_bracing: 'supports' }), k = knowledgeFor(b, S275);
+  it('is said for a shed given a suction and no place, and no option stands as verified for it', () => {
+    const b = parseBrief({ kind: 'shed', span_m: 24, length_m: 36, spacing_m: 6, live_load: 1, dead_load: 0.35, wind_suction_kn_m2: 1.2, bottom_chord_bracing: 'supports' }), k = knowledgeFor(b, S275);
     expect(k.unmodelled).toEqual(['suction', 'bottomBracing']);
     expect(unmodelledLines(b, k)[0]).toContain('1.2 kN/m²');
     const ok = { label: '', summary: '', kg: 1, perM2: 1, code: 'cirsoc301-2018', worst: 0.9, deflection: { n: 400, limit: 300 }, converged: true, unresolved: [], pending: 0, snapshot: { nodes: [], elements: [], sections: [] } } as never;
     expect(rankResults([ok], 'weight')[0]!.sound).toBe(true);
     expect(rankResults([ok], 'weight', k.unmodelled)[0]!.sound).toBe(false);
-    expect(knowledgeFor(truss(), S275).unmodelled).toBeUndefined();
+    expect(knowledgeFor(truss({ wind_suction_kn_m2: 1.2, bottom_chord_bracing: 'supports' }), S275).unmodelled, 'a lone truss carries both').toBeUndefined();
   });
 });
 

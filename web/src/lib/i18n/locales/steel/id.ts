@@ -221,6 +221,7 @@ const steelId: Translations = {
   "generator.webPattern.pratt": "Pratt (diagonal turun ke tengah bentang, tarik)",
   "generator.webPattern.howe": "Howe (diagonal naik ke tengah bentang, tekan)",
   "generator.webPattern.warren": "Warren (diagonal berselang-seling, tanpa batang vertikal)",
+  "generator.webPattern.warrenPosts": "Warren dengan batang vertikal (diagonal berselang-seling dan satu batang vertikal di setiap titik buhul)",
   "generator.webPattern.x": "X (dua diagonal per panel)",
   "generator.webPattern.k": "K (diagonal bertemu di setengah tinggi batang vertikal)",
   "generator.ui.all": "Generator",

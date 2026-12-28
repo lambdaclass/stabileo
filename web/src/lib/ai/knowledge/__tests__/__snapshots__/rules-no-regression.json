@@ -2187,6 +2187,7 @@
        "deadLoad": 0.25,
        "liveLoad": 0.96,
        "spacingM": 6,
+       "secondOrder": true,
        "tubeJoints": "perimeter"
       },
       "summary": "Truss: Parallel chords, flat, 12 m span. 17 members.",
@@ -2198,9 +2199,10 @@
         "spacing_m": 6,
         "dead_load": 0.25,
         "live_load": 0.96,
+        "second_order": true,
         "kind": "pratt",
-        "web": "pratt",
         "depth_m": 2.11,
+        "web": "pratt",
         "panels_per_half": 2,
         "profiles": {
          "chord": "CF SHS 80x80x3.5",
@@ -2289,6 +2291,7 @@
        "deadLoad": 0.25,
        "liveLoad": 0.96,
        "spacingM": 6,
+       "secondOrder": true,
        "tubeJoints": "perimeter"
       },
       "summary": "Truss: Parallel chords, flat, 12 m span. 25 members.",
@@ -2300,9 +2303,10 @@
         "spacing_m": 6,
         "dead_load": 0.25,
         "live_load": 0.96,
+        "second_order": true,
         "kind": "pratt",
-        "web": "howe",
         "depth_m": 1.71,
+        "web": "howe",
         "panels_per_half": 3,
         "profiles": {
          "chord": "CF SHS 70x70x3.5",
@@ -2390,6 +2394,7 @@
        "deadLoad": 0.25,
        "liveLoad": 0.96,
        "spacingM": 6,
+       "secondOrder": true,
        "tubeJoints": "perimeter"
       },
       "summary": "Truss: Parallel chords, flat, 12 m span. 65 members.",
@@ -2401,6 +2406,7 @@
         "spacing_m": 6,
         "dead_load": 0.25,
         "live_load": 0.96,
+        "second_order": true,
         "kind": "pratt",
         "web": "pratt",
         "depth_m": 0.8,
@@ -2469,6 +2475,7 @@
       "deadLoad": 0.25,
       "liveLoad": 0.96,
       "spacingM": 6,
+      "secondOrder": true,
       "tubeJoints": "perimeter"
      },
      "summary": "Truss: Parallel chords, flat, 12 m span. 17 members.",
@@ -2480,9 +2487,10 @@
        "spacing_m": 6,
        "dead_load": 0.25,
        "live_load": 0.96,
+       "second_order": true,
        "kind": "pratt",
-       "web": "pratt",
        "depth_m": 2.2,
+       "web": "pratt",
        "panels_per_half": 2,
        "profiles": {
         "chord": "CF SHS 80x80x3.5",
@@ -2575,6 +2583,7 @@
       "deadLoad": 0.25,
       "liveLoad": 0.96,
       "spacingM": 6,
+      "secondOrder": true,
       "tubeJoints": "perimeter"
      },
      "summary": "Truss: Parallel chords, flat, 12 m span. 17 members.",
@@ -2586,9 +2595,10 @@
        "spacing_m": 6,
        "dead_load": 0.25,
        "live_load": 0.96,
+       "second_order": true,
        "kind": "pratt",
-       "web": "pratt",
        "depth_m": 2.11,
+       "web": "pratt",
        "panels_per_half": 2,
        "profiles": {
         "chord": "CF SHS 80x80x3.5",
@@ -2681,6 +2691,7 @@
       "deadLoad": 0.25,
       "liveLoad": 0.96,
       "spacingM": 6,
+      "secondOrder": true,
       "tubeJoints": "perimeter"
      },
      "summary": "Truss: Parallel chords, flat, 12 m span. 17 members.",
@@ -2692,9 +2703,10 @@
        "spacing_m": 6,
        "dead_load": 0.25,
        "live_load": 0.96,
+       "second_order": true,
        "kind": "pratt",
-       "web": "pratt",
        "depth_m": 1.42,
+       "web": "pratt",
        "panels_per_half": 2,
        "profiles": {
         "chord": "CF SHS 80x80x3.5",
@@ -2988,6 +3000,7 @@
        "deadLoad": 0.25,
        "liveLoad": 0.96,
        "spacingM": 6,
+       "secondOrder": true,
        "tubeJoints": "perimeter"
       },
       "summary": "Truss: Parallel chords, flat, 18 m span. 17 members.",
@@ -2999,9 +3012,10 @@
         "spacing_m": 6,
         "dead_load": 0.25,
         "live_load": 0.96,
+        "second_order": true,
         "kind": "pratt",
-        "web": "pratt",
         "depth_m": 2.89,
+        "web": "pratt",
         "panels_per_half": 2,
         "profiles": {
          "chord": "CF SHS 120x120x4",
@@ -3090,6 +3104,7 @@
        "deadLoad": 0.25,
        "liveLoad": 0.96,
        "spacingM": 6,
+       "secondOrder": true,
        "tubeJoints": "perimeter"
       },
       "summary": "Truss: Parallel chords, flat, 18 m span. 33 members.",
@@ -3101,9 +3116,10 @@
         "spacing_m": 6,
         "dead_load": 0.25,
         "live_load": 0.96,
+        "second_order": true,
         "kind": "pratt",
-        "web": "howe",
         "depth_m": 2.34,
+        "web": "howe",
         "panels_per_half": 4,
         "profiles": {
          "chord": "CF SHS 90x90x3.5",
@@ -3191,6 +3207,7 @@
        "deadLoad": 0.25,
        "liveLoad": 0.96,
        "spacingM": 6,
+       "secondOrder": true,
        "tubeJoints": "perimeter"
       },
       "summary": "Truss: Parallel chords, flat, 18 m span. 65 members.",
@@ -3202,6 +3219,7 @@
         "spacing_m": 6,
         "dead_load": 0.25,
         "live_load": 0.96,
+        "second_order": true,
         "kind": "pratt",
         "web": "pratt",
         "depth_m": 1.2,
@@ -3270,6 +3288,7 @@
       "deadLoad": 0.25,
       "liveLoad": 0.96,
       "spacingM": 6,
+      "secondOrder": true,
       "tubeJoints": "perimeter"
      },
      "summary": "Truss: Parallel chords, flat, 18 m span. 17 members.",
@@ -3281,9 +3300,10 @@
        "spacing_m": 6,
        "dead_load": 0.25,
        "live_load": 0.96,
+       "second_order": true,
        "kind": "pratt",
-       "web": "pratt",
        "depth_m": 2.89,
+       "web": "pratt",
        "panels_per_half": 2,
        "profiles": {
         "chord": "CF SHS 120x120x4",
@@ -3578,6 +3598,7 @@
        "deadLoad": 0.25,
        "liveLoad": 0.96,
        "spacingM": 6,
+       "secondOrder": true,
        "tubeJoints": "perimeter"
       },
       "summary": "Truss: Parallel chords, flat, 24 m span. 25 members.",
@@ -3589,9 +3610,10 @@
         "spacing_m": 6,
         "dead_load": 0.25,
         "live_load": 0.96,
+        "second_order": true,
         "kind": "pratt",
-        "web": "pratt",
         "depth_m": 3.32,
+        "web": "pratt",
         "panels_per_half": 3,
         "profiles": {
          "chord": "CF SHS 140x140x4",
@@ -3680,6 +3702,7 @@
        "deadLoad": 0.25,
        "liveLoad": 0.96,
        "spacingM": 6,
+       "secondOrder": true,
        "tubeJoints": "perimeter"
       },
       "summary": "Truss: Parallel chords, flat, 24 m span. 33 members.",
@@ -3691,9 +3714,10 @@
         "spacing_m": 6,
         "dead_load": 0.25,
         "live_load": 0.96,
+        "second_order": true,
         "kind": "pratt",
-        "web": "howe",
         "depth_m": 3.32,
+        "web": "howe",
         "panels_per_half": 4,
         "profiles": {
          "chord": "CF SHS 120x120x4",
@@ -3781,6 +3805,7 @@
        "deadLoad": 0.25,
        "liveLoad": 0.96,
        "spacingM": 6,
+       "secondOrder": true,
        "tubeJoints": "perimeter"
       },
       "summary": "Truss: Parallel chords, flat, 24 m span. 65 members.",
@@ -3792,6 +3817,7 @@
         "spacing_m": 6,
         "dead_load": 0.25,
         "live_load": 0.96,
+        "second_order": true,
         "kind": "pratt",
         "web": "pratt",
         "depth_m": 1.6,
@@ -3860,6 +3886,7 @@
       "deadLoad": 0.25,
       "liveLoad": 0.96,
       "spacingM": 6,
+      "secondOrder": true,
       "tubeJoints": "perimeter"
      },
      "summary": "Truss: Parallel chords, flat, 24 m span. 25 members.",
@@ -3871,9 +3898,10 @@
        "spacing_m": 6,
        "dead_load": 0.25,
        "live_load": 0.96,
+       "second_order": true,
        "kind": "pratt",
-       "web": "pratt",
        "depth_m": 3.55,
+       "web": "pratt",
        "panels_per_half": 3,
        "profiles": {
         "chord": "CF SHS 140x140x4",
@@ -3966,6 +3994,7 @@
       "deadLoad": 0.25,
       "liveLoad": 0.96,
       "spacingM": 6,
+      "secondOrder": true,
       "tubeJoints": "perimeter"
      },
      "summary": "Truss: Parallel chords, flat, 24 m span. 25 members.",
@@ -3977,9 +4006,10 @@
        "spacing_m": 6,
        "dead_load": 0.25,
        "live_load": 0.96,
+       "second_order": true,
        "kind": "pratt",
-       "web": "pratt",
        "depth_m": 3.32,
+       "web": "pratt",
        "panels_per_half": 3,
        "profiles": {
         "chord": "CF SHS 140x140x4",
@@ -4072,6 +4102,7 @@
       "deadLoad": 0.25,
       "liveLoad": 0.96,
       "spacingM": 6,
+      "secondOrder": true,
       "tubeJoints": "perimeter"
      },
      "summary": "Truss: Parallel chords, flat, 24 m span. 25 members.",
@@ -4083,9 +4114,10 @@
        "spacing_m": 6,
        "dead_load": 0.25,
        "live_load": 0.96,
+       "second_order": true,
        "kind": "pratt",
-       "web": "pratt",
        "depth_m": 2.84,
+       "web": "pratt",
        "panels_per_half": 3,
        "profiles": {
         "chord": "CF SHS 140x140x4",
@@ -4380,6 +4412,7 @@
        "deadLoad": 0.25,
        "liveLoad": 0.96,
        "spacingM": 6,
+       "secondOrder": true,
        "tubeJoints": "perimeter"
       },
       "summary": "Truss: Parallel chords, flat, 36 m span. 41 members.",
@@ -4391,9 +4424,10 @@
         "spacing_m": 6,
         "dead_load": 0.25,
         "live_load": 0.96,
+        "second_order": true,
         "kind": "pratt",
-        "web": "pratt",
         "depth_m": 2.5,
+        "web": "pratt",
         "panels_per_half": 5,
         "profiles": {
          "chord": "CF SHS 180x180x8",
@@ -4485,6 +4519,7 @@
        "deadLoad": 0.25,
        "liveLoad": 0.96,
        "spacingM": 6,
+       "secondOrder": true,
        "tubeJoints": "perimeter"
       },
       "summary": "Truss: Parallel chords, flat, 36 m span. 41 members.",
@@ -4496,9 +4531,10 @@
         "spacing_m": 6,
         "dead_load": 0.25,
         "live_load": 0.96,
+        "second_order": true,
         "kind": "pratt",
-        "web": "howe",
         "depth_m": 2.5,
+        "web": "howe",
         "panels_per_half": 5,
         "profiles": {
          "chord": "CF SHS 180x180x8",
@@ -4531,6 +4567,113 @@
         "topChord": "CF SHS 160x160x4",
         "bottomChord": "CF SHS 90x90x6",
         "web": "CF SHS 150x150x4",
+        "post": "CF SHS 70x70x3"
+       },
+       "scenario": {
+        "deflection": 300,
+        "slopeDeg": 0,
+        "spacingM": 6,
+        "deadKnM2": 0.35,
+        "suctionKnM2": 0,
+        "bottomBracing": "each",
+        "supports": "bottomPinRoller",
+        "chords": "cf_shs",
+        "webs": "cf_shs",
+        "fyMPa": 275,
+        "code": "cirsoc301",
+        "deflectionBase": "D+L"
+       },
+       "interpolated": true,
+       "tooDeep": true,
+       "source": "atlas-v1",
+       "equivalent": true
+      },
+      "adapted": [
+       "depth",
+       "steel",
+       "interpolated"
+      ]
+     },
+     {
+      "label": "Warren with posts L/14.4",
+      "spec": {
+       "kind": "generated",
+       "generator": "truss",
+       "params": {
+        "kind": "pratt",
+        "spanM": 36,
+        "endDepthM": 1.8,
+        "riseM": 3.6,
+        "depthM": 2.5,
+        "plateauM": 0,
+        "panelsPerHalf": 5,
+        "halfTruss": false,
+        "archCurve": "semiArch",
+        "webPattern": "warrenPosts",
+        "subdivideDiagonals": false,
+        "chordContinuity": "frame",
+        "webContinuity": "truss"
+       },
+       "profiles": {
+        "chord": "CF SHS 150x150x10",
+        "post": "CF SHS 100x100x3",
+        "diagonal": "CF SHS 140x140x6"
+       },
+       "profilesGiven": [],
+       "replaced": [],
+       "bottomChord": "CF SHS 200x200x5",
+       "gradeId": "iram-f24",
+       "deadLoad": 0.25,
+       "liveLoad": 0.96,
+       "spacingM": 6,
+       "secondOrder": true,
+       "tubeJoints": "perimeter"
+      },
+      "summary": "Truss: Parallel chords, flat, 36 m span. 41 members.",
+      "members": 41,
+      "call": {
+       "name": "create_roof_truss",
+       "input": {
+        "span_m": 36,
+        "spacing_m": 6,
+        "dead_load": 0.25,
+        "live_load": 0.96,
+        "second_order": true,
+        "kind": "pratt",
+        "depth_m": 2.5,
+        "web": "warrenPosts",
+        "panels_per_half": 5,
+        "profiles": {
+         "chord": "CF SHS 150x150x10",
+         "diagonal": "CF SHS 140x140x6",
+         "post": "CF SHS 100x100x3",
+         "bottom_chord": "CF SHS 200x200x5"
+        },
+        "interpretation": "Warren with posts L/14.4"
+       }
+      },
+      "startingKgM2": 18.364084379818184,
+      "source": "atlas",
+      "rules": [
+       "steel.truss.transport.depth"
+      ],
+      "atlas": {
+       "typology": "warren_v",
+       "spanM": 36,
+       "liveKnM2": 0.96,
+       "deflection": 300,
+       "spanOverDepth": 9.46,
+       "band": [
+        7.46,
+        11.46
+       ],
+       "panels": 10,
+       "kgM2": 11.11,
+       "depthM": 3.83,
+       "profiles": {
+        "topChord": "CF SHS 150x150x5",
+        "bottomChord": "CF SHS 140x140x4",
+        "web": "CF SHS 140x140x4",
         "post": "CF SHS 70x70x3"
        },
        "scenario": {
@@ -4603,6 +4746,7 @@
       "deadLoad": 0.25,
       "liveLoad": 0.96,
       "spacingM": 6,
+      "secondOrder": true,
       "tubeJoints": "perimeter"
      },
      "summary": "Truss: Parallel chords, flat, 36 m span. 41 members.",
@@ -4614,9 +4758,10 @@
        "spacing_m": 6,
        "dead_load": 0.25,
        "live_load": 0.96,
+       "second_order": true,
        "kind": "pratt",
-       "web": "pratt",
        "depth_m": 2.5,
+       "web": "pratt",
        "panels_per_half": 5,
        "profiles": {
         "chord": "CF SHS 180x180x8",
@@ -4914,6 +5059,7 @@
        "deadLoad": 0.25,
        "liveLoad": 0.96,
        "spacingM": 6,
+       "secondOrder": true,
        "tubeJoints": "perimeter"
       },
       "summary": "Truss: Parallel chords, flat, 30 m span. 33 members.",
@@ -4925,9 +5071,10 @@
         "spacing_m": 6,
         "dead_load": 0.25,
         "live_load": 0.96,
+        "second_order": true,
         "kind": "pratt",
-        "web": "pratt",
         "depth_m": 4.15,
+        "web": "pratt",
         "panels_per_half": 4,
         "profiles": {
          "chord": "CF SHS 160x160x4",
@@ -5016,6 +5163,7 @@
        "deadLoad": 0.25,
        "liveLoad": 0.96,
        "spacingM": 6,
+       "secondOrder": true,
        "tubeJoints": "perimeter"
       },
       "summary": "Truss: Parallel chords, flat, 30 m span. 41 members.",
@@ -5027,9 +5175,10 @@
         "spacing_m": 6,
         "dead_load": 0.25,
         "live_load": 0.96,
+        "second_order": true,
         "kind": "pratt",
-        "web": "howe",
         "depth_m": 3.42,
+        "web": "howe",
         "panels_per_half": 5,
         "profiles": {
          "chord": "CF SHS 160x160x4",
@@ -5117,6 +5266,7 @@
        "deadLoad": 0.25,
        "liveLoad": 0.96,
        "spacingM": 6,
+       "secondOrder": true,
        "tubeJoints": "perimeter"
       },
       "summary": "Truss: Parallel chords, flat, 30 m span. 65 members.",
@@ -5128,6 +5278,7 @@
         "spacing_m": 6,
         "dead_load": 0.25,
         "live_load": 0.96,
+        "second_order": true,
         "kind": "pratt",
         "web": "pratt",
         "depth_m": 2,
@@ -5196,6 +5347,7 @@
       "deadLoad": 0.25,
       "liveLoad": 0.96,
       "spacingM": 6,
+      "secondOrder": true,
       "tubeJoints": "perimeter"
      },
      "summary": "Truss: Parallel chords, flat, 30 m span. 33 members.",
@@ -5207,9 +5359,10 @@
        "spacing_m": 6,
        "dead_load": 0.25,
        "live_load": 0.96,
+       "second_order": true,
        "kind": "pratt",
-       "web": "pratt",
        "depth_m": 4.29,
+       "web": "pratt",
        "panels_per_half": 4,
        "profiles": {
         "chord": "CF SHS 160x160x4",
@@ -5302,6 +5455,7 @@
       "deadLoad": 0.25,
       "liveLoad": 0.96,
       "spacingM": 6,
+      "secondOrder": true,
       "tubeJoints": "perimeter"
      },
      "summary": "Truss: Parallel chords, flat, 30 m span. 33 members.",
@@ -5313,9 +5467,10 @@
        "spacing_m": 6,
        "dead_load": 0.25,
        "live_load": 0.96,
+       "second_order": true,
        "kind": "pratt",
-       "web": "pratt",
        "depth_m": 4.15,
+       "web": "pratt",
        "panels_per_half": 4,
        "profiles": {
         "chord": "CF SHS 160x160x4",
@@ -5408,6 +5563,7 @@
       "deadLoad": 0.25,
       "liveLoad": 0.96,
       "spacingM": 6,
+      "secondOrder": true,
       "tubeJoints": "perimeter"
      },
      "summary": "Truss: Parallel chords, flat, 30 m span. 33 members.",
@@ -5419,9 +5575,10 @@
        "spacing_m": 6,
        "dead_load": 0.25,
        "live_load": 0.96,
+       "second_order": true,
        "kind": "pratt",
-       "web": "pratt",
        "depth_m": 3.25,
+       "web": "pratt",
        "panels_per_half": 4,
        "profiles": {
         "chord": "CF SHS 160x160x4",
@@ -5754,8 +5911,8 @@
         "live_load": 0.5,
         "truss": {
          "kind": "pratt",
-         "web": "pratt",
          "depth_m": 1.91,
+         "web": "pratt",
          "panels_per_half": 3
         },
         "profiles": {
@@ -6079,8 +6236,8 @@
        "live_load": 0.5,
        "truss": {
         "kind": "pratt",
-        "web": "pratt",
         "depth_m": 2,
+        "web": "pratt",
         "panels_per_half": 3
        },
        "profiles": {
@@ -6209,8 +6366,8 @@
        "live_load": 0.5,
        "truss": {
         "kind": "pratt",
-        "web": "pratt",
         "depth_m": 1.91,
+        "web": "pratt",
         "panels_per_half": 3
        },
        "profiles": {
@@ -6339,8 +6496,8 @@
        "live_load": 0.5,
        "truss": {
         "kind": "pratt",
-        "web": "pratt",
         "depth_m": 1.5,
+        "web": "pratt",
         "panels_per_half": 3
        },
        "profiles": {
@@ -6675,8 +6832,8 @@
         "live_load": 0.96,
         "truss": {
          "kind": "pratt",
-         "web": "pratt",
          "depth_m": 3.32,
+         "web": "pratt",
          "panels_per_half": 3
         },
         "profiles": {
@@ -7003,8 +7160,8 @@
        "live_load": 0.96,
        "truss": {
         "kind": "pratt",
-        "web": "pratt",
         "depth_m": 3.55,
+        "web": "pratt",
         "panels_per_half": 3
        },
        "profiles": {
@@ -7134,8 +7291,8 @@
        "live_load": 0.96,
        "truss": {
         "kind": "pratt",
-        "web": "pratt",
         "depth_m": 3.32,
+        "web": "pratt",
         "panels_per_half": 3
        },
        "profiles": {
@@ -7265,8 +7422,8 @@
        "live_load": 0.96,
        "truss": {
         "kind": "pratt",
-        "web": "pratt",
         "depth_m": 2.84,
+        "web": "pratt",
         "panels_per_half": 3
        },
        "profiles": {
@@ -7565,8 +7722,8 @@
         "live_load": 0.96,
         "truss": {
          "kind": "pratt",
-         "web": "pratt",
          "depth_m": 4.29,
+         "web": "pratt",
          "panels_per_half": 4
         },
         "profiles": {
@@ -7891,8 +8048,8 @@
        "live_load": 0.96,
        "truss": {
         "kind": "pratt",
-        "web": "pratt",
         "depth_m": 4.39,
+        "web": "pratt",
         "panels_per_half": 4
        },
        "profiles": {
@@ -8022,8 +8179,8 @@
        "live_load": 0.96,
        "truss": {
         "kind": "pratt",
-        "web": "pratt",
         "depth_m": 4.29,
+        "web": "pratt",
         "panels_per_half": 4
        },
        "profiles": {
@@ -8153,8 +8310,8 @@
        "live_load": 0.96,
        "truss": {
         "kind": "pratt",
-        "web": "pratt",
         "depth_m": 3.4,
+        "web": "pratt",
         "panels_per_half": 4
        },
        "profiles": {
@@ -8452,8 +8609,8 @@
         "live_load": 0.96,
         "truss": {
          "kind": "pratt",
-         "web": "pratt",
          "depth_m": 5.11,
+         "web": "pratt",
          "panels_per_half": 6
         },
         "profiles": {
@@ -8512,7 +8669,7 @@
       ]
      },
      {
-      "label": "Howe L/8.5",
+      "label": "Warren with posts L/9.2",
       "spec": {
        "kind": "generated",
        "generator": "shed",
@@ -8535,12 +8692,12 @@
          "spanM": 45,
          "endDepthM": 2.3,
          "riseM": 4.5,
-         "depthM": 5.29,
+         "depthM": 4.89,
          "plateauM": 0,
          "panelsPerHalf": 6,
          "halfTruss": false,
          "archCurve": "semiArch",
-         "webPattern": "howe",
+         "webPattern": "warrenPosts",
          "subdivideDiagonals": false,
          "chordContinuity": "frame",
          "webContinuity": "truss"
@@ -8556,7 +8713,7 @@
        },
        "profiles": {
         "chord": "CF SHS 300x300x6",
-        "post": "CF SHS 140x140x4",
+        "post": "CF SHS 120x120x3",
         "diagonal": "CF SHS 250x250x6",
         "beam": "IPE 200",
         "purlin": "UPN 160",
@@ -8583,40 +8740,40 @@
         "live_load": 0.96,
         "truss": {
          "kind": "pratt",
-         "web": "howe",
-         "depth_m": 5.29,
+         "depth_m": 4.89,
+         "web": "warrenPosts",
          "panels_per_half": 6
         },
         "profiles": {
          "chord": "CF SHS 300x300x6",
          "diagonal": "CF SHS 250x250x6",
-         "post": "CF SHS 140x140x4",
+         "post": "CF SHS 120x120x3",
          "bottom_chord": "CF SHS 180x180x10"
         },
-        "interpretation": "Howe L/8.5"
+        "interpretation": "Warren with posts L/9.2"
        }
       },
-      "startingKgM2": 47.087666916577376,
+      "startingKgM2": 44.76612538527792,
       "source": "atlas",
       "rules": [],
       "atlas": {
-       "typology": "howe",
+       "typology": "warren_v",
        "spanM": 45,
        "liveKnM2": 0.96,
        "deflection": 300,
-       "spanOverDepth": 8.5,
+       "spanOverDepth": 9.2,
        "band": [
-        7.35,
-        10.2
+        8.05,
+        11.4
        ],
        "panels": 12,
-       "kgM2": 13.92,
-       "depthM": 5.29,
+       "kgM2": 13.61,
+       "depthM": 4.93,
        "profiles": {
         "topChord": "CF SHS 250x250x6.3",
         "bottomChord": "CF SHS 150x150x10",
         "web": "CF SHS 200x200x6",
-        "post": "CF SHS 120x120x4"
+        "post": "CF SHS 100x100x3"
        },
        "scenario": {
         "deflection": 300,
@@ -8817,8 +8974,8 @@
        "live_load": 0.96,
        "truss": {
         "kind": "pratt",
-        "web": "pratt",
         "depth_m": 6.12,
+        "web": "pratt",
         "panels_per_half": 6
        },
        "profiles": {
@@ -8948,8 +9105,8 @@
        "live_load": 0.96,
        "truss": {
         "kind": "pratt",
-        "web": "pratt",
         "depth_m": 5.11,
+        "web": "pratt",
         "panels_per_half": 6
        },
        "profiles": {
@@ -9079,8 +9236,8 @@
        "live_load": 0.96,
        "truss": {
         "kind": "pratt",
-        "web": "pratt",
         "depth_m": 4.41,
+        "web": "pratt",
         "panels_per_half": 6
        },
        "profiles": {

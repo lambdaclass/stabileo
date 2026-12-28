@@ -250,6 +250,7 @@ const steelTr: Translations = {
   'generator.webPattern.pratt': 'Pratt (diyagonaller açıklık ortasına doğru iner, çekmede)',
   'generator.webPattern.howe': 'Howe (diyagonaller açıklık ortasına doğru yükselir, basınçta)',
   'generator.webPattern.warren': 'Warren (dönüşümlü diyagonaller, dikmesiz)',
+  'generator.webPattern.warrenPosts': 'Dikmeli Warren (dönüşümlü diyagonaller ve her düğümde bir dikme)',
   'generator.webPattern.x': 'X (panel başına iki diyagonal)',
   'generator.webPattern.k': 'K (diyagonaller dikmenin orta yüksekliğinde buluşur)',
   'generator.ui.all': 'Oluşturucular',

@@ -49,6 +49,9 @@ export interface OptionResult {
   unresolved: string[];
   /** Steel members the sheet could not verify: data to declare, second order, out of its scope, left out. */
   pending: number;
+  /** Joints and distinct profiles of the option sized, for the other objectives; a comparison kept from before has neither. */
+  joints?: number;
+  profiles?: number;
   unsized?: Unsized;
   /** The option sized, as the canvas would hold it. */
   snapshot: ModelSnapshot;
@@ -60,6 +63,11 @@ export type OptionRow = Omit<OptionResult, 'snapshot'>;
 export interface SheetProgress { stage: FixStage; round: number; done: number; total: number }
 
 export interface CompareProgress { option: number; total: number; label: string; sizing: SheetProgress | null }
+
+export function distinctProfiles(s: ModelSnapshot): number {
+  const used = new Set(s.elements.map(([, e]) => e.sectionId));
+  return new Set(s.sections.filter(([id]) => used.has(id)).map(([, x]) => x.name)).size;
+}
 
 /** Steel weight of the model's members, kg. */
 export function steelWeightKg(): number {
@@ -166,11 +174,12 @@ export async function runComparison(spec: CompareSpec, onProgress: (p: ComparePr
       const kg = steelWeightKg();
       const area = planArea() ?? (o.spec.spacingM ? (o.spec.params as TrussParams).spanM * o.spec.spacingM : null);
       const limit = spec.deflectionLimit ?? 0, deflection = sized.unsized ? null : optionDeflection(o.spec, limit);
+      const snapshot = plainDeepCopy(modelStore.snapshot()) as ModelSnapshot;
       out.push({
         label: o.label, summary: o.summary, kg, perM2: area ? kg / area : null,
-        ...sized,
+        ...sized, joints: snapshot.nodes.length, profiles: distinctProfiles(snapshot),
         deflection, ...(limit > 0 && !deflection ? { deflectionUnread: true as const } : {}),
-        snapshot: plainDeepCopy(modelStore.snapshot()) as ModelSnapshot,
+        snapshot,
       });
       onOption?.(out.at(-1)!);
     }

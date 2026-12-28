@@ -69,7 +69,7 @@ if (BUILD_FEATURES.aiKnowledge) test.describe('@slow Stabileo AI answers a truss
     await expect(page.getByTestId('ai-knowledge-studied')).toContainText('span/depth');
     for (const c of ['use', 'compare', 'optimize', 'explore', 'plain']) await expect(page.getByTestId(`ai-knowledge-${c}`)).toBeVisible();
     await expect(page.getByTestId('ai-knowledge-hypothesis')).toContainText('welded all around the perimeter');
-    await expect(page.getByTestId('ai-knowledge-builds')).toContainText(/The first button builds: (Pratt|Howe) L\/[\d.]+, [\d.]+ m deep, \d+ panels, .* kg\/m² of steel, unverified/);
+    await expect(page.getByTestId('ai-knowledge-builds')).toContainText(/The first button builds: (Pratt|Howe|Warren with posts) L\/[\d.]+, [\d.]+ m deep, \d+ panels, .* kg\/m² of steel, unverified/);
     await page.getByTestId('ai-knowledge-use').click();
     await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId('ai-knowledge-chosen')).toContainText('Use the accumulated knowledge');
@@ -80,11 +80,11 @@ if (BUILD_FEATURES.aiKnowledge) test.describe('@slow Stabileo AI answers a truss
     expect(chords.length).toBeGreaterThan(0);
   });
 
-  test('at 36 m the studied Warren stays a reference, and what the first button promises is what is drafted, applied, solved, saved and opened again', async ({ pro: page }) => {
+  test('at 36 m the lightest studied, a Warren with posts, is what the first button promises, and that is what is drafted, applied, solved, saved and opened again', async ({ pro: page }) => {
     await openWithAnswers(page, [() => toolUseStream('knowledge_brief', { ...BRIEF, span_m: 36, live_load: 2, interpretation: 'A 36 m roof truss, trusses 6 m apart.' })]);
     await expect(page.getByTestId('ai-knowledge-studied')).toContainText('Warren with posts', { timeout: 20_000 });
-    await expect(page.getByTestId('ai-knowledge-readonly')).toContainText('stays as a reference');
-    const promised = (await page.getByTestId('ai-knowledge-builds').textContent())!.match(/builds: Pratt L\/[\d.]+, ([\d.]+) m deep, (\d+) panels, (\S+)\. /)!;
+    await expect(page.getByTestId('ai-knowledge-readonly')).toHaveCount(0);
+    const promised = (await page.getByTestId('ai-knowledge-builds').textContent())!.match(/builds: Warren with posts L\/[\d.]+, ([\d.]+) m deep, (\d+) panels, (\S+)\. /)!;
     expect(promised).not.toBeNull();
     const [depth, panels, steel] = [Number(promised[1]), Number(promised[2]), promised[3]!];
     const built = () => page.evaluate(() => {
@@ -118,23 +118,32 @@ if (BUILD_FEATURES.aiKnowledge) test.describe('@slow Stabileo AI answers a truss
     expect(await reactions()).toEqual(first);
   });
 
-  test('comparing typologies asks first, then builds, sizes with the steel sheet and ranks them, and the AI gets the numbers to explain, none as verified while the sheet holds members', async ({ pro: page }) => {
+  test('comparing typologies asks first, then builds, sizes with the steel sheet and ranks them, the winner verified whole, another objective ranks them again without the AI, and the AI gets the numbers to explain', async ({ pro: page }) => {
     const bodies = await openWithAnswers(page, [() => toolUseStream('knowledge_brief', BRIEF), () => textStream('The first option is the lightest.')]);
     await page.getByTestId('ai-knowledge-compare').click({ timeout: 20_000 });
     await expect(page.getByTestId('ai-knowledge-confirm')).toContainText('Builds, sizes and weighs');
     await page.getByTestId('ai-knowledge-confirm-yes').click();
     await expect(page.getByTestId('ai-compare-row-2')).toBeVisible({ timeout: 180_000 });
     await expect(page.getByTestId('ai-compare-take-0')).toBeEnabled({ timeout: 180_000 });
-    await expect(page.getByTestId('ai-compare-hypothesis')).toContainText('U = 1');
-    await expect(page.getByTestId('ai-compare').locator('tr.best')).toHaveCount(0);
-    await expect(page.getByTestId('ai-compare-pending-0')).toBeVisible();
+    await expect(page.getByTestId('ai-compare-hypothesis').filter({ hasText: 'U = 1' })).toHaveCount(1);
+    const best = page.getByTestId('ai-compare').locator('tr.best');
+    await expect(best).toHaveCount(1);
+    await expect(page.locator('[data-testid^="ai-compare-pending-"]')).toHaveCount(0);
+    const cells = (k: number) => page.getByTestId(`ai-compare-row-${k}`).locator('td').allTextContents();
+    const lightest = Math.min(...await Promise.all([0, 1, 2].map(async (k) => Number((await cells(k))[2]))));
+    expect(Number((await best.locator('td').allTextContents())[2])).toBe(lightest);
+    await page.getByTestId('ai-compare-rank').selectOption('joints');
+    const joints = await Promise.all([0, 1, 2].map(async (k) => Number(await page.getByTestId(`ai-compare-count-${k}`).textContent())));
+    expect(Number(await best.locator('[data-testid^="ai-compare-count-"]').textContent())).toBe(Math.min(...joints));
+    expect(bodies, 'ranked on this device').toHaveLength(1);
     await page.locator('.chat-input').fill('Which one would you take?');
     await page.getByTestId('ai-send').click();
     await expect.poll(() => bodies.length, { timeout: 20_000 }).toBe(2);
     const sent = bodies[1]!.messages.map((m) => m.text).join('\n');
     expect(sent).toContain('Options built, sized and checked with the steel sheet (CIRSOC 301-2018), and ranked by weight:');
-    expect(sent).not.toMatch(/worst ratio/);
-    expect(sent).toMatch(/steel members the sheet could not verify/);
+    expect(sent).toMatch(/worst ratio 0\.\d+/);
+    expect(sent).not.toMatch(/steel members the sheet could not verify/);
+    expect(sent).toContain('[Ranked again by joints: ');
     expect(sent).toMatch(/1\. .*: [\d.]+ t, .*\d+ profiles, \d+ joints/);
     expect(sent.match(/^\d\. /gm)).toHaveLength(3);
     expect(sent).toContain('Hypothesis: tube members welded all around the perimeter at their ends, U = 1');

@@ -223,6 +223,7 @@ const steelZh: Translations = {
   "generator.webPattern.pratt": "Pratt（斜腹杆向跨中下降，受拉）",
   "generator.webPattern.howe": "Howe（斜腹杆向跨中上升，受压）",
   "generator.webPattern.warren": "Warren（斜腹杆交替布置，无竖杆）",
+  "generator.webPattern.warrenPosts": "带竖杆的 Warren（斜腹杆交替布置，每个节点设竖杆）",
   "generator.webPattern.x": "X（每节间两根斜腹杆）",
   "generator.webPattern.k": "K（斜腹杆交汇于竖杆中部高度）",
   "generator.ui.all": "生成器",

@@ -252,7 +252,9 @@ export function generatedAssumptions(g: GeneratedSpec, text: string, material: s
       { key: 'dead', label: t('ai.as.roofDead'), value: `${fmt(g.deadLoad)} kN/m²`, source: loadMentioned(text, g.deadLoad) ? 'message' : 'assistant', edit: [{ field: 'deadLoad', value: g.deadLoad, unit: 'kN/m²' }] },
       { key: 'live', label: t('ai.as.roofLive'), value: `${fmt(g.liveLoad)} kN/m²`, source: loadMentioned(text, g.liveLoad) ? 'message' : 'assistant', edit: [{ field: 'liveLoad', value: g.liveLoad, unit: 'kN/m²' }] },
       { key: 'selfWeight', label: t('ai.as.selfWeight'), value: t('ai.as.selfWeightValue'), source: 'app' },
-      ...(g.generator === 'shed' && pro ? siteAssumptions((g.params as ShedParams).purlins === false ? null : g.site, text) : [{ key: 'wind', label: t('ai.as.wind'), value: t('ai.as.windValue'), source: 'app' as const }]),
+      ...(g.generator === 'shed' && pro ? siteAssumptions((g.params as ShedParams).purlins === false ? null : g.site, text) : [{ key: 'wind', label: t('ai.as.wind'), value: g.suctionKnM2 ? `${fmt(g.suctionKnM2)} kN/m²` : t('ai.as.windValue'), source: g.suctionKnM2 && loadMentioned(text, g.suctionKnM2) ? 'message' as const : g.suctionKnM2 ? 'assistant' as const : 'app' as const }]),
+      ...(g.bottomBracing ? [{ key: 'bottomChord', label: t('ai.as.bottomChord'), value: t(`ai.as.bottomChordHeld.${g.bottomBracing}`), source: 'assistant' as const }] : []),
+      ...(g.secondOrder ? [{ key: 'analysis', label: t('ai.as.analysis'), value: t('knowledge.secondOrder'), source: 'app' as const }] : []),
     );
   } else {
     out.push({ key: 'loads', label: t('ai.as.loads'), value: t('ai.as.noLoads'), source: 'app' });
