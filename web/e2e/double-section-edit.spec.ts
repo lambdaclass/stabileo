@@ -66,7 +66,7 @@ test('@smoke a pair of angles changed for the pair proposed has the area and ine
   await expect(row).toHaveAttribute('data-verdict', 'fail');
   await page.getByTestId('steel-only-failing').check();
   await page.getByTestId('steel-adopt').click();
-  await expect(page.getByTestId('steel-fix-report').getByTestId('steel-fix-change-0')).toContainText(/L 76x76x9.5.*L 127x127x11.1/, { timeout: 60_000 });
+  await expect(page.getByTestId('steel-fix-report').getByTestId('steel-fix-change-0')).toContainText(/L 76x76x9.5.*L 127x127x11.1/, { timeout: 30_000 });
 
   const adopted = await sectionOf(page);
   expect(adopted.composition).toEqual({ profileName: 'L 127x127x11.1', arrangement: 'doubleBack', gapMm: 10 });
