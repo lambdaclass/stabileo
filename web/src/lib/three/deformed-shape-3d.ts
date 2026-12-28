@@ -19,6 +19,7 @@ import type { Displacement3D, ElementForces3D } from '../engine/types-3d';
 import type { Node, Element } from '../store/model.svelte';
 import { memberLocalCurve, type ElementEI, type LocalCurve } from '../engine/member-deflection';
 import { takesNoBending } from '../engine/member-loads';
+import { movedMemberEnds } from '../engine/member-offsets';
 
 const SEGMENTS_PER_ELEMENT = 20;
 
@@ -137,13 +138,14 @@ export function createDeformedLines(
   const bases: number[] = [];
   const disps: number[] = [];
   for (const [, elem] of elements) {
-    const nI = nodes.get(elem.nodeI);
-    const nJ = nodes.get(elem.nodeJ);
-    if (!nI || !nJ) continue;
+    const jointI = nodes.get(elem.nodeI);
+    const jointJ = nodes.get(elem.nodeJ);
+    if (!jointI || !jointJ) continue;
 
-    const dI = dispMap.get(elem.nodeI);
-    const dJ = dispMap.get(elem.nodeJ);
-    if (!dI || !dJ) continue;
+    const motionI = dispMap.get(elem.nodeI);
+    const motionJ = dispMap.get(elem.nodeJ);
+    if (!motionI || !motionJ) continue;
+    const { pI: nI, pJ: nJ, dI, dJ } = movedMemberEnds(elem, jointI, jointJ, motionI, motionJ, sections?.get(elem.sectionId)?.rotation);
 
     let p0: THREE.Vector3[] = [];
     let p1: THREE.Vector3[] = [];
