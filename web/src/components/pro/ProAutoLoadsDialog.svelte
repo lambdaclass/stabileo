@@ -1305,7 +1305,7 @@
     color: var(--st-text-2); font: inherit; text-align: left; cursor: pointer;
   }
   .al-nav-item:hover { background: var(--st-surface-3); color: var(--st-text); }
-  .al-nav-item.active { background: var(--st-surface-3); color: var(--st-text);  }
+  .al-nav-item.active { background: color-mix(in srgb, var(--st-accent) 12%, transparent); color: var(--st-text); }
   .al-nav-item:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: -2px; }
   .al-nav-sym { font-family: var(--st-mono); font-size: 0.74rem; color: var(--st-text-3); }
   .al-nav-item:not(:has(.al-nav-sym)) .al-nav-label { grid-column: 1 / 3; }

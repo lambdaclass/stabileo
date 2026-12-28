@@ -721,7 +721,6 @@
     line-height: 1.08;
     text-align: center;
   }
-  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='2'] .pr-cmd:not(.pr-menu-item) .pr-cmd-label { font-size: 0.74rem; }
   :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='5'], [data-fit='6']) .pr-cmd-label { display: none; }
   .pr-menus-each { display: contents; }
   .pr-menus-one { display: none; }
