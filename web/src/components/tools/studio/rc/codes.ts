@@ -24,7 +24,7 @@ const EUROPE = { bars: [10, 12, 14, 16, 20, 25, 28, 32], ties: [6, 8, 10, 12] } 
 
 export const RC: Record<RcCode, CodeData> = {
   'cirsoc201-2025': { name: 'CIRSOC 201-2025', fc: 25, steels: [{ name: 'ADN 420', fy: 420 }, { name: 'ADN 500', fy: 500 }], factors: [[1.2, 1.6], [1.4, 0]], bars: [10, 12, 16, 20, 25, 32], ties: [6, 8, 10, 12], cover: [0.03, 0.03] },
-  'aci318-19': { name: 'ACI 318-19', fc: 27.6, steels: [{ name: 'A615 Gr 60', fy: 420 }], factors: [[1.2, 1.6], [1.4, 0]], bars: [10, 12, 16, 20, 25, 32], ties: [10, 12], cover: [0.04, 0.04] },
+  'aci318-19': { name: 'ACI 318-19', fc: 27.6, steels: [{ name: 'A615 Gr 420', fy: 420 }], factors: [[1.2, 1.6], [1.4, 0]], bars: [10, 12, 16, 20, 25, 32], ties: [10, 12], cover: [0.04, 0.04] },
   'en1992-1-1': { name: 'Eurocode 2', fc: 25, steels: [{ name: 'B500B', fy: 500 }], factors: [[1.35, 1.5]], ...EUROPE, cover: [0.03, 0.03] },
   'bs-en1992-1-1': { name: 'Eurocode 2 + UK NA', fc: 30, steels: [{ name: 'B500B', fy: 500 }], factors: [[1.35, 1.5]], bars: [10, 12, 16, 20, 25, 32], ties: [8, 10, 12], cover: [0.03, 0.03] },
   'ts500-2000': { name: 'TS 500', fc: 30, steels: [{ name: 'B420C', fy: 420 }, { name: 'B500C', fy: 500 }], factors: [[1.4, 1.6]], bars: [12, 14, 16, 18, 20, 22, 25, 28, 32], ties: [8, 10, 12], cover: [0.025, 0.025] },

@@ -27,7 +27,7 @@ describe('tool registry', () => {
     expect(TOOLS.filter(tool => tool.kind === 'calculator').map(tool => tool.id).sort()).toEqual([...TOOL_IDS].sort());
     expect(TOOLS.filter(tool => tool.kind === 'batch').map(tool => tool.id).sort()).toEqual(BATCH_IDS.filter(id => !STUDIO_IDS.some(studio => studio === id)).sort());
     expect(TOOLS.filter(tool => tool.kind === 'page').map(tool => tool.id).sort()).toEqual([...STUDIO_IDS, 'mohr-2d', 'mohr-3d'].sort());
-    expect(TOOLS.filter(tool => tool.kind === 'model').map(tool => tool.id).sort()).toEqual(EXAMPLES.map(e => e.id).sort());
+    expect(TOOLS.filter(tool => tool.kind === 'model').map(tool => tool.id).sort()).toEqual(EXAMPLES.map(e => e.id).filter(id => !STUDIO_IDS.some(studio => studio === id)).sort());
   });
 
   it('files every tool under a topic and keeps a slot for stresses', () => {

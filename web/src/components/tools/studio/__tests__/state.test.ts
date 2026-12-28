@@ -5,6 +5,9 @@ import { UrlState } from '../kit/url-state.svelte';
 import * as arch from '../arch/state';
 import * as beam from '../beam/state';
 import * as truss from '../truss/state';
+import * as rc from '../rc/state';
+import { RC, RC_CODES, strengths, type RcCode } from '../rc/codes';
+import { PARTS } from '../rc/forces';
 import { SHAPES } from '../truss/shapes';
 import { CODES } from '../kit/catalog';
 
@@ -55,6 +58,51 @@ describe('a state in a link', () => {
       expect(back.rise).toBeCloseTo(state.rise, 4);
       expect({ ...back, rise: 0 }).toEqual({ ...state, rise: 0 });
     }), { numRuns: 200, seed: 7 });
+  });
+
+  const maybe = <T,>(value: fc.Arbitrary<T>) => fc.option(value, { nil: null });
+  const materials = (code: RcCode) => ({
+    code: fc.constant(code), fc: fc.constantFrom(0, ...strengths(code).map(c => c.fc)), fy: fc.constantFrom(0, ...RC[code].steels.map(s => s.fy)), cover: fc.constantFrom(0, 0.02, 0.035, 0.07), parity: between(rc.SHARED_LIMITS.parity),
+  });
+
+  it('a concrete beam comes back the same', () => {
+    const states = fc.constantFrom(...RC_CODES).chain(code => {
+      const bars = maybe(fc.record({ count: fc.integer({ min: 2, max: rc.FACE }), dia: fc.constantFrom(...RC[code].bars.filter(d => d <= 25)) })), L = rc.BEAM_LIMITS;
+      return fc.record({
+        ...materials(code), from: fc.constantFrom('span' as const, 'section' as const), ends: fc.constantFrom('simple' as const, 'oneEnd' as const, 'both' as const, 'cantilever' as const), span: between(L.span), dead: between(L.dead), live: between(L.live), point: between(L.point),
+        at: fc.integer({ min: 0, max: PARTS }).map(k => k / PARTS), moment: between(L.moment), shear: between(L.shear), up: fc.boolean(), b: between(L.b), h: between(L.h), bottom: bars, top: bars,
+        stirrups: maybe(fc.record({ dia: fc.constantFrom(...RC[code].ties), spacing: fc.constantFrom(...rc.SPACINGS) })),
+      });
+    });
+    fc.assert(fc.property(states, state => { expect(rc.settleBeam(through(rc.BEAM_SCHEMA, rc.beamDefaults(state.code), state))).toEqual(state); }), { numRuns: 300, seed: 7 });
+  });
+
+  it('a concrete column comes back the same', () => {
+    const states = fc.constantFrom(...RC_CODES).chain(code => {
+      const L = rc.COLUMN_LIMITS, inner = fc.integer({ min: 0, max: rc.FACE - 2 });
+      return fc.record({ ...materials(code), n: between(L.n), m: between(L.m), height: between(L.height), b: between(L.b), h: between(L.h), bars: maybe(fc.record({ dia: fc.constantFrom(...RC[code].bars.filter(d => d >= 12)), nx: inner, ny: inner })) });
+    });
+    fc.assert(fc.property(states, state => { expect(rc.settleColumn(through(rc.COLUMN_SCHEMA, rc.columnDefaults(state.code), state))).toEqual(state); }), { numRuns: 300, seed: 7 });
+  });
+
+  it('bars, steels and strengths another code sells go back to the usual ones when the code changes', () => {
+    const beam = rc.settleBeam({ ...rc.beamDefaults('nbr6118-2023'), code: 'cirsoc201-2025', bottom: { count: 3, dia: 12.5 }, top: { count: 2, dia: 16 }, stirrups: { dia: 6.3, spacing: 0.15 }, fy: 415, fc: 27.6 });
+    expect(beam).toMatchObject({ bottom: null, top: { count: 2, dia: 16 }, stirrups: null, fy: 0, fc: 0 });
+    expect(rc.materialsOf(beam, 0)).toEqual({ fc: 25, fy: 420, cover: 0.03 });
+  });
+
+  it('whatever a link says about concrete, the state stays within its limits', () => {
+    const junk = fc.oneof(fc.string({ maxLength: 12 }), fc.double({ noNaN: false }).map(String), fc.constantFrom('', '-1', '1e9', '3x16', '3x16x2', '9x99', 'x', 'NaNx16', '2x-16', 'cantilever', 'is456-2000'));
+    const within = (s: Record<string, unknown>, limits: Record<string, readonly [number, number, number]>) => { for (const [key, [min, max]] of Object.entries(limits)) { expect(s[key], key).toBeGreaterThanOrEqual(min); expect(s[key], key).toBeLessThanOrEqual(max); } };
+    fc.assert(fc.property(fc.dictionary(fc.constantFrom(...Object.keys(rc.BEAM_SCHEMA), ...Object.keys(rc.COLUMN_SCHEMA)), junk), query => {
+      const search = `?${new URLSearchParams(query)}`;
+      const beam = rc.settleBeam(readQuery(rc.BEAM_SCHEMA, rc.beamDefaults('en1992-1-1'), search)), column = rc.settleColumn(readQuery(rc.COLUMN_SCHEMA, rc.columnDefaults('en1992-1-1'), search));
+      within(beam, rc.BEAM_LIMITS); within(column, rc.COLUMN_LIMITS);
+      for (const g of [beam.bottom, beam.top]) if (g) { expect(RC[beam.code].bars).toContain(g.dia); expect(g.count).toBeGreaterThanOrEqual(2); expect(g.count).toBeLessThanOrEqual(rc.FACE); }
+      if (beam.stirrups) expect(beam.stirrups.spacing).toBeGreaterThanOrEqual(0.05);
+      if (column.bars) expect(RC[column.code].bars).toContain(column.bars.dia);
+      for (const m of [rc.materialsOf(beam, 0), rc.materialsOf(column, 1)]) { expect(m.fc).toBeGreaterThanOrEqual(16); expect(m.fy).toBeGreaterThanOrEqual(400); expect(m.cover).toBeGreaterThanOrEqual(0.02); }
+    }), { numRuns: 300, seed: 7 });
   });
 
   it('whatever a link says, the state stays within its limits', () => {

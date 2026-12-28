@@ -21,7 +21,7 @@ it('known wrong result: #1950 — switches off preserve main public routes, nav 
   off();
   const prerender = (await publicPaths()).sort();
   expect(prerender).toEqual(main.routes);
-  const candidates = [...main.routes, '/tools/mohr-2d', '/tools/mohr-3d', '/tools/beam-frame', '/tools/tower', '/tools/earthquake-frame', '/tools/rc-column', '/tools/slab-on-columns', '/tools/outrigger', '/tools/arch', '/tools/three-support-beam', '/diagram-game', '/games', '/games/diagram-game', '/register', '/terms', '/privacy', '/usage-data'];
+  const candidates = [...main.routes, '/tools/mohr-2d', '/tools/mohr-3d', '/tools/beam-frame', '/tools/tower', '/tools/earthquake-frame', '/tools/rc-column', '/tools/slab-on-columns', '/tools/outrigger', '/tools/arch', '/tools/three-support-beam', '/tools/rc-beam', '/diagram-game', '/games', '/games/diagram-game', '/register', '/terms', '/privacy', '/usage-data'];
   const routes = candidates.filter(path => path === '/' || routeKind(new URL(`https://stabileo.test/en${path === '/' ? '' : path}/`)).kind !== 'landing').sort();
   expect(routes).toEqual(main.routes);
   const { SITE_NAV } = await import('../components/site/site-nav');
@@ -77,7 +77,7 @@ it.each(Array.from({ length: 8 }, (_, mask) => mask))('known wrong result: #1950
   vi.stubGlobal('__PUBLIC_FEATURES__', flags);
   const paths = await publicPaths();
   const models = ['beam-frame', 'slab-on-columns', 'earthquake-frame', 'rc-column', 'outrigger', 'tower'].map(id => `/tools/${id}`);
-  const expected = [...main.routes.filter(path => !flags.tools || !path.startsWith('/examples/')), ...(flags.tools ? [...models, '/tools/arch', '/tools/three-support-beam', '/tools/mohr-2d', '/tools/mohr-3d'] : []), ...(flags.diagramGame ? ['/games', '/games/diagram-game'] : [])].sort();
+  const expected = [...main.routes.filter(path => !flags.tools || !path.startsWith('/examples/')), ...(flags.tools ? [...models, '/tools/arch', '/tools/three-support-beam', '/tools/rc-beam', '/tools/mohr-2d', '/tools/mohr-3d'] : []), ...(flags.diagramGame ? ['/games', '/games/diagram-game'] : [])].sort();
   expect(paths.sort()).toEqual(expected);
   for (const path of main.research) {
     expect(writtenIn(path).includes('hu'), path).toBe(flags.research && PUBLIC_LOCALES.includes('hu'));

@@ -18,15 +18,15 @@ const LABELS: Record<Topic, string> = {
   fit: 'fitBottom fitTop colSpacing colMaxPitch colCornerLargest longList',
   stirrups: 'stirrupSpacing stirrupLegs wideLegs transverseMin linkMin legs',
   ties: 'tieSpacing tieDia tieList crossties',
-  size: 'colMinSide colSize colNoLayout mainCover',
+  size: 'colMinSide colSize mainCover',
   slender: 'slenderMax secondOrderLimit swayStable slenderLimit slender90 unsupported',
 };
 const TOPIC = new Map(TOPICS.flatMap((topic) => LABELS[topic].split(' ').map((key) => [key, topic] as const)));
 
 /** Side bars, which the page asks for beside the drawing and does not place. */
 const SIDE_BARS = new Set(['skin', 'sideBars', 'skinNotDrawn']);
-/** Bending and shear together, already said one by one. */
-const TOGETHER = new Set(['everyCombo', 'concurrentBeamStations']);
+/** What follows from other checks, and what to call it when none of them fails: bending and shear together, and no set of bars being enough. */
+const FOLLOWS = new Map<string, Topic>([['everyCombo', 'bending'], ['concurrentBeamStations', 'bending'], ['colNoLayout', 'fit']]);
 /** The steel a face needs, for its strength or as the minimum. */
 const NEEDED = new Set(['minBottom', 'minTop']);
 /** Laps, torsion, and answers that the page gave nothing to read. */
@@ -39,7 +39,7 @@ const keyOf = (label: string) => label.replace(/^rcSheets\.(?:[a-z0-9]+\.)?[uv]\
 export function topicOf(label: string): Topic | null | undefined {
   const key = keyOf(label);
   if (NEEDED.has(key)) return 'minimum';
-  return OUTSIDE.has(key) || SIDE_BARS.has(key) || TOGETHER.has(key) ? null : TOPIC.get(key);
+  return OUTSIDE.has(key) || SIDE_BARS.has(key) || FOLLOWS.has(key) ? null : TOPIC.get(key);
 }
 
 export const asksSideBars = (lines: readonly CheckLine[]) => lines.some((l) => SIDE_BARS.has(keyOf(l.label)));
@@ -55,13 +55,14 @@ export function gather(lines: readonly CheckLine[], more: readonly Check[] = [])
   for (const line of lines) {
     const topic = topicOf(line.label);
     if (topic === null || (topic === undefined && line.ok) || NEEDED.has(keyOf(line.label))) continue;
-    add({ topic: topic ?? 'size', ratio: line.ratio ?? (line.ok ? 0 : Infinity), ok: line.ok });
+    add({ topic: topic ?? 'size', ratio: line.ok && topic === 'minimum' ? 0 : line.ratio ?? (line.ok ? 0 : Infinity), ok: line.ok });
   }
   const failed = (topic: Topic) => worst.get(topic)?.ok === false;
   const needed = lines.filter((l) => NEEDED.has(keyOf(l.label))), short = needed.filter((l) => !l.ok);
   if (short.length && !failed('bending')) add({ topic: 'minimum', ratio: Math.max(...short.map((l) => l.ratio ?? Infinity)), ok: false });
   else if (needed.length && !short.length) add({ topic: 'minimum', ratio: 0, ok: true });
-  if (lines.some((l) => !l.ok && TOGETHER.has(keyOf(l.label))) && ![...worst.values()].some((c) => !c.ok)) add({ topic: 'bending', ratio: Infinity, ok: false });
+  const follows = lines.filter((l) => !l.ok).flatMap((l) => FOLLOWS.get(keyOf(l.label)) ?? []);
+  if (follows.length && ![...worst.values()].some((c) => !c.ok)) add({ topic: follows[0]!, ratio: Infinity, ok: false });
   return [...worst.values()].sort((a, b) => Number(a.ok) - Number(b.ok) || b.ratio - a.ratio);
 }
 

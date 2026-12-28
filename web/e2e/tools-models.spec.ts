@@ -340,28 +340,17 @@ test('@smoke model tools report the engine refusing a model with no load', async
 
 test('@smoke a model the engine refuses says why in place of its drawings', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/en/tools/rc-column/?barDia=12&e2e=1');
-  await expect(page.getByTestId('figure-section').locator('svg')).toBeVisible({ timeout: 30000 });
-  await page.getByTestId('param-b').fill('0.45');
+  await page.goto('/en/tools/beam-frame/?e2e=1');
+  await expect(page.getByTestId('figures').locator('svg').first()).toBeVisible({ timeout: 30000 });
+  await page.getByTestId('param-load').fill('0');
   const reason = page.getByTestId('viewer-refusal');
-  await expect(reason).toHaveAttribute('data-code', 'needsCrossties');
-  await expect(reason).toContainText('needs a crosstie');
+  await expect(reason).toHaveAttribute('data-code', 'noLoad');
+  await expect(reason).toContainText('there is no load');
   await expect(page.getByTestId('figures')).toHaveCount(0);
-  await expect(page.getByTestId('refusal')).toHaveAttribute('data-code', 'needsCrossties');
-  await page.getByTestId('param-b').fill('0.4');
-  await expect(page.getByTestId('figure-section').locator('svg')).toBeVisible();
+  await expect(page.getByTestId('refusal')).toHaveAttribute('data-code', 'noLoad');
+  await page.getByTestId('param-load').fill('10');
+  await expect(page.getByTestId('figures').locator('svg').first()).toBeVisible();
   await expect(reason).toHaveCount(0);
-});
-
-test('@smoke rc-column solves at its widest section with the default three bars per face', async ({ page }) => {
-  await page.goto('/en/tools/rc-column/?e2e=1');
-  await expect(page.getByTestId('certificate')).toBeVisible({ timeout: 30000 });
-  await expect(page.getByTestId('param-b')).toHaveAttribute('max', '0.45');
-  await slide(page, 'b', 0.8);
-  await expect(page.getByTestId('value-b')).toHaveText('0.45');
-  await expect(page.getByTestId('certificate')).toBeVisible();
-  await expect(page.getByTestId('refusal')).toHaveCount(0);
-  await expect(page.getByTestId('figure-section').locator('svg')).toBeVisible();
 });
 
 const LEGENDS: [string, string, string, string, RegExp][] = [
@@ -398,17 +387,13 @@ for (const id of MODEL_IDS) test(`@smoke model tool ${id} draws its figures with
   await expect(board.getByText(/stabileo viewer/i)).toHaveCount(0);
 });
 
-const CERTIFICATE: Record<string, string> = { 'rc-column': 'unavailable' };
-
 for (const id of MODEL_IDS) test(`@smoke model tool ${id} solves in the browser`, async ({ page }) => {
   await page.goto(`/en/tools/${id}/?e2e=1`);
-  await expect(page.getByTestId('certificate')).toHaveAttribute('data-status', CERTIFICATE[id] ?? 'certified', { timeout: 30000 });
+  await expect(page.getByTestId('certificate')).toHaveAttribute('data-status', 'certified', { timeout: 30000 });
   await expect(page.getByTestId('figures').locator('svg').first()).toBeVisible();
 });
 
 const CLOSED_FORMS: [string, string, string, number][] = [
-  ['rc-column', '?b=0.3&h=0.6&fc=30', 'squashLoad', 1e-9],
-  ['rc-column', '?b=0.3&h=0.6&fc=30', 'balancedM', 1e-6],
   ['outrigger', '?position=0.3&storeys=30', 'topDrift', 1e-6],
   ['outrigger', '?position=0.3&storeys=30', 'columnForce', 1e-6],
   ['tower', '?topMass=100', 'f1', 1e-4],
