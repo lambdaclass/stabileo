@@ -64,6 +64,8 @@ const overlay: Record<string, string> = {
   "loads.occupancy.cielorraso_liviano": "Cielos falsos — áreas de almacenamiento liviano",
   "loads.occupancy.cielorraso_mantenimiento": "Cielos falsos — accesibles con fines de mantenimiento",
   "loads.occupancy.cielorraso_ocasional": "Cielos falsos — áreas de almacenamiento ocasional",
+  "masonrySheet.none": "El modelo no tiene muros de albañilería. Declará un tabique como de albañilería desde su elemento físico.",
+  "masonrySheet.title": "Planillas de albañilería",
   "memo.fam.masonry": "Albañilería",
   "memo.qty.formwork": "Moldaje",
   "physical.desc.wall.masonry": "Muro de albañilería, a compresión y corte.",

@@ -41,6 +41,8 @@ const overlay: Record<string, string> = {
   "loads.nsr.seismic.system.masonryConfined": "Albañilería confinada",
   "loads.ntc.seismic.hint": "Método estático (§6.3): Vo/Wo = c/(Q'R'), con Q' en la meseta del espectro y R = k1 R0 (R0 = 2,0 para Q ≥ 3 y albañilería, 1,75 en los demás casos). No se admite para el Grupo A ni por encima de 30 m regular o 20 m irregular (40 y 30 m en la Zona A).",
   "loads.ntc.seismic.material.masonry": "albañilería",
+  "masonrySheet.none": "El modelo no tiene muros de albañilería. Declará un tabique como de albañilería desde su elemento físico.",
+  "masonrySheet.title": "Planillas de albañilería",
   "memo.fam.masonry": "Albañilería",
   "physical.desc.wall.masonry": "Muro de albañilería, a compresión y corte.",
   "physical.review.place.masonry": "albañilería",

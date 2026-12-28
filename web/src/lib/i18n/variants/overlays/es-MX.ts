@@ -40,6 +40,7 @@ const overlay: Record<string, string> = {
   "cad.assume.concrete": "Concreto {grade}: f'c = {fc} MPa, E = {e} MPa. No se genera armadura; el diseño y la verificación son un paso aparte.",
   "cad.concreteGrade": "Concreto",
   "check.deck.bond": "Adherencia chapa-concreto",
+  "check.e070.concrete": "Concreto de los encadenados",
   "codes.aggregate.shotcreteLimit": "Concreto proyectado: d_agg = {dagg} mm excede el límite de {limit} mm.",
   "codes.concreteEdition": "Reglamento de concreto (CIRSOC 201)",
   "codes.shotcrete": "Colocado por concreto proyectado",

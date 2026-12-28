@@ -1,0 +1,45 @@
+import { test, expect, ribbonCmd, solveModel } from './fixtures';
+
+test.describe('@smoke the masonry sheets', () => {
+  test('a solved house reads its walls, a changed bar follows and goes back, and the code changes its checks', async ({ pro: page }) => {
+    await page.getByTestId('pr-project').click();
+    await page.getByTestId('tb-file').click();
+    await page.getByTestId('tb-open-example').click();
+    await page.getByTestId('pl-shelf-mad').click();
+    await page.locator('[data-example="pro-confined-masonry-house"] .pp-ex').click();
+    await expect.poll(() => page.evaluate(() => window.__stabileo.quadIds().length), { timeout: 30_000 }).toBeGreaterThan(50);
+    await solveModel(page);
+    await page.getByTestId('pr-stage-analyse').click();
+    await ribbonCmd(page, 'masonrySheets');
+    await page.getByTestId('masonry-open').click();
+    const ws = page.getByTestId('masonry-workspace'), rows = ws.getByTestId('masonry-row');
+    await expect(rows).toHaveCount(5);
+    await expect(ws.getByTestId('masonry-unread')).toHaveCount(0);
+
+    await rows.first().click();
+    await expect(ws.getByTestId('masonry-elevation')).toBeVisible();
+    const bars = ws.getByTestId('masonry-beam-bars'), proposed = await bars.inputValue();
+    await bars.fill('6');
+    await bars.press('Enter');
+    await expect(rows.first()).toContainText('6 Ø');
+    await ws.getByTestId('masonry-revert-beam').click();
+    await expect(bars).toHaveValue(proposed);
+
+    const depth = ws.getByTestId('masonry-column-h'), columnBars = ws.getByTestId('masonry-column-bars');
+    await depth.fill('45');
+    await depth.press('Enter');
+    await columnBars.fill('10');
+    await columnBars.press('Enter');
+    await expect(columnBars).toHaveValue('10');
+    await expect(depth).toHaveValue('45');
+    await ws.getByTestId('masonry-revert-column').click();
+
+    await ws.getByTestId('masonry-code').selectOption('e070');
+    await expect(ws.locator('[data-key="check.e070.cracking"]')).toBeVisible();
+    await expect(ws.getByTestId('masonry-storeys')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(ws.getByTestId('masonry-detail')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(ws).toHaveCount(0);
+  });
+});

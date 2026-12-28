@@ -104,6 +104,7 @@ const overlay: Record<string, string> = {
   "check.deck.bond": "Aderência cofragem-betão",
   "check.deck.construction": "Cofragem de aço como cofragem",
   "check.deck.profile": "Cofragem de aço",
+  "check.e070.concrete": "Betão dos confinamentos",
   "cloud.limitMany": "Sua conta gratuita guarda até {max} projetos na nuvem. Para guardar o que está aberto, substitua ou apague um dos salvos.",
   "cloud.limitOne": "Sua conta gratuita guarda {max} projeto na nuvem. Para guardar o que está aberto, substitua o salvo.",
   "cloud.saveAsCopy": "Guardar como cópia",

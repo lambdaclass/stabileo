@@ -5,7 +5,7 @@ import { shellCentreRows, shellLocalAxes, type ShellCentreRow, type ShellModel }
 import { woodArmer } from '../engine/wood-armer';
 import { effectiveFlange, type FlangeSide } from '../codes/cirsoc201/effective-flange';
 import type { SlabBeside } from '../engine/design/beam-flange';
-import { wallBaseEdges, wallBaseResultants } from './wall-design';
+import { momentWithinShells, wallBaseEdges, wallBaseResultants } from './wall-design';
 import { joinedIntervals, lintelCut, lintelOf, openingBoxes, pierCuts, pierHeight } from './wall-openings';
 import type { AnalysisResults3D, ElementForces3D } from '../engine/types-3d';
 import type { BeamComboForces, BeamDemand, BeamEnd, SectionEnv, SupportPost } from './beam-row';
@@ -1104,7 +1104,7 @@ export function wallDemands(m: DemandInput): WallDemand[] {
           }
           if (read.size < keys.size) { missing.push(set.name); continue; }
           const { pu, mu, vu } = wallBaseResultants(strips, centre);
-          combos.push({ combo: set.name, pu, mu: Math.abs(mu), vu: Math.abs(vu), muV, muH, global: gl });
+          combos.push({ combo: set.name, pu, mu: Math.abs(mu), vu: Math.abs(vu), muV, muH, global: gl, within: momentWithinShells(strips) });
         }
         return { combos, missing };
       };

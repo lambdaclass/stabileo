@@ -21,7 +21,7 @@ const EDITION = '2025' as const;
  * moments per metre on the vertical and the horizontal bars; and the base's signed resultant in
  * global axes about the plan origin (`CutForces`), which a pier sums.
  */
-export interface WallComboForces { combo: string; pu: number; mu: number; vu: number; muV: number; muH: number; global?: import('./piers').CutForces }
+export interface WallComboForces { combo: string; pu: number; mu: number; vu: number; muV: number; muH: number; global?: import('./piers').CutForces; /** `momentWithinShells` of the cut, kN·m. */ within?: number }
 
 export interface WallDemand {
   memberKeys?: readonly string[];
