@@ -117,10 +117,13 @@ export function directionalWindCases(input: LoadPlanInput, b: WindBuilding, site
         if (!refs.includes(text.refs.min)) refs.push(text.refs.min);
       }
     });
-    const field = (pressure: (z: number) => number, to = extent, cut: number[] = []) => windHeightField({
-      model: input.model, axis, from: base, to: base + to, region: region ?? undefined,
-      boundaries: [...site.breaks.map((z) => base + z), ...cut], pressure, width: across > 0 ? across : input.tributaryWidth,
-    });
+    const field = (pressure: (z: number) => number, to = extent, cut: number[] = []) => {
+      const boundaries = [...site.breaks.map((z) => base + z), ...cut];
+      return windHeightField({
+        model: input.model, axis, from: base, to: base + to, region: region ?? undefined,
+        boundaries, pressure: Object.assign(pressure, { curvatureBreaks: boundaries }), width: across > 0 ? across : input.tributaryWidth,
+      });
+    };
     const roofRise = top > extent + 1e-6;
     const minimumField = roofRise
       ? field((z) => (z - base <= extent + 1e-9 ? site.minimum.wall : site.minimum.roof), top, [base + extent])

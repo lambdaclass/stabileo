@@ -220,7 +220,7 @@ function planWindUnchecked(input: LoadPlanInput, levels: LevelMass[], sink: Plan
         const roofRise = top > h + 1e-6;
         const design = service || profile || (region && across === 0) ? pressure : windHeightField({
           model: input.model, axis: dir, from, to: roofRise ? top : h, region: region ?? undefined, boundaries: roofRise ? [...boundaries, h] : boundaries, levels: elevations,
-          pressure: (z) => (z <= h + 1e-9 ? MIN_WALL_KNM2 : MIN_ROOF_KNM2), width: across > 0 ? across : input.tributaryWidth,
+          pressure: Object.assign((z: number) => (z <= h + 1e-9 ? MIN_WALL_KNM2 : MIN_ROOF_KNM2), { curvatureBreaks: [...boundaries, h] }), width: across > 0 ? across : input.tributaryWidth,
         });
         const atNodes = (loads: Map<number, number>, raw: Map<number, number>): WindLevel[] => [...loads].map(([id, force]) => ({ elevation: input.model.nodes.get(id)!.z ?? 0, nodeIds: [id], force, pressureForce: raw.get(id) ?? 0 }));
         const windLevels = atNodes(pressure.loads, pressure.loads);

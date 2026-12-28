@@ -8,6 +8,7 @@ import { IMPORTANCE_SEISMIC, PERIOD_PARAMETERS, SYSTEMS, designCategory, distrib
 import { systemPermitted } from '../asce7/seismic-systems';
 import { PSF } from '../asce7/refs';
 import { SITE_CLASSES_716, type SiteClass716, type Spectrum716 } from './spectrum';
+import { governingAxis } from '../families/governing-axis';
 
 export const STORAGE_SHARE = 0.25;
 export const PARTITION_MIN_KNM2 = 10 * PSF;
@@ -177,7 +178,7 @@ export function planSeismic716<I extends SeismicFields716>(code: SeismicCode716<
   sink.unsupportedKeys.push(msg(`${p}.note.notCovered`));
   for (const n of code.notes) sink.unsupportedKeys.push(msg(`${p}.note.${n}`));
 
-  const main = (dirs.x ? byAxis.x : byAxis.y)!;
+  const main = governingAxis(byAxis, (a) => a.v);
   const detail: PlanDetail716 = { source: 'manual', stories: [], c: main.cs, t: ta, ta, r: main.r, elf: { sds: sp.sds, sd1: sp.sd1, ie, sdc, rho, byAxis } };
   out.seismicWeight = derived(W, [REF.w], 'kN');
   out.baseShear = derived(main.v, [REF.v], 'kN');

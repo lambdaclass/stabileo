@@ -11,6 +11,7 @@ import { district } from './e030-districts';
 import {
   CT, MIN_C_OVER_R, USE_FACTOR, ZONE_Z, distributionK, findSystem, site, staticAllowed, staticC, storeyForces, systemRefusal, type SystemRow,
 } from './e030-spectrum';
+import { governingAxis } from '../families/governing-axis';
 
 export const ACCIDENTAL = 0.05;
 export const STORAGE_SHARE = 0.8;
@@ -161,7 +162,7 @@ export function planPeSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
   if (input.seismic.modal !== undefined) sink.unsupportedKeys.push(msg('loads.pe.seismic.note.modalIgnored', { ...c30 }));
   sink.unsupportedKeys.push(msg('loads.pe.seismic.note.notCovered', { ...c30 }));
 
-  const main = (dirs.x ? byAxis.x : byAxis.y)!;
+  const main = governingAxis(byAxis, (a) => a.v);
   const pe: PeDetail = { zone, z, u, s: st.s, tp: st.tp, tl: st.tl, hn, byAxis };
   const detail: PePlanDetail = { source: 'manual', stories: [], c: main.v / P, t: main.t, ta: main.t, r: main.r, pe };
   out.seismicWeight = derived(P, [cite(article(c30.cMass!))], 'kN');

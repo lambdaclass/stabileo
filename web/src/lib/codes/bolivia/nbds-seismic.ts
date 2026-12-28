@@ -9,6 +9,7 @@ import { boCrowded, boPartition, boRoofLive, boStorage, findBoOccupancy } from '
 import { IMPORTANCE, PERIOD, SYSTEMS, boSpectrum, designCategory, distributionK, findSystem, seismicCoefficient, staticAllowed, type Coefficient, type SystemRow } from './nbds-spectrum';
 import { townOf } from './nbds-towns';
 import { NBDS } from './refs';
+import { governingAxis } from '../families/governing-axis';
 
 export const ACCIDENTAL = 0.05;
 export const LIVE_SHARE = 0.25;
@@ -155,7 +156,7 @@ export function planBoSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
     msg('loads.bo.seismic.note.drift', { x: system.x.drift, y: system.y.drift, cdx: system.x.cd, cdy: system.y.cd }),
   );
 
-  const main = (dirs.x ? byAxis.x : byAxis.y)!;
+  const main = governingAxis(byAxis, (a) => a.v);
   const bo: BoDetail = { s0, fa: sp.fa, fv: sp.fv, ie, tau, sdc, hn, byAxis };
   const detail: BoPlanDetail = { source: 'manual', stories: [], c: main.cs, t, ta: t, r: main.r, bo };
   out.seismicWeight = derived(W, [NBDS('Artículo 13')], 'kN');

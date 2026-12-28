@@ -11,6 +11,7 @@ import { comuna } from './nch433-comunas';
 import { storeyForces } from './nch433-spectrum';
 import { dropCirsocSeismic, weighLevels } from './seismic-levels';
 import { IMPORTANCE, JOINTS, SITE, STATIC_HEIGHT_M, STATIC_LEVELS, SYSTEMS, ZONE_AR, dampingOf, findIndustrialSystem, industrialCoefficient, staticAllowed, verticalCoefficient, type Governs } from './nch2369-tables';
+import { governingAxis } from '../families/governing-axis';
 
 /** 4.5.2. */
 export const COMPONENT_SHARE = 0.3;
@@ -129,7 +130,7 @@ export function planClIndustrial(input: LoadPlanInput, levels: LevelMass[], sink
   if (input.seismic.modal !== undefined) sink.unsupportedKeys.push(msg('loads.cl.seismic.ind.note.modalIgnored'));
   sink.unsupportedKeys.push(msg('loads.cl.seismic.ind.note.drift'), msg('loads.cl.seismic.ind.note.operation'), msg('loads.cl.seismic.ind.note.notCovered'));
 
-  const main = (dirs.x ? byAxis.x : byAxis.y)!;
+  const main = governingAxis(byAxis, (a) => a.v);
   const clIndustrial: IndustrialDetail = { zone, ar, importance: I, site, s: st.s, height: H, cv, share: Math.max(floor, roof), byAxis };
   const detail: ClIndustrialPlanDetail = { source: 'manual', stories: [], c: main.c, t: main.t ?? 0, ta: main.t ?? 0, r: main.r, clIndustrial };
   out.seismicWeight = derived(P, [N2369('5.1.2')], 'kN');

@@ -9,6 +9,7 @@ import { N433 } from './refs';
 import { comuna } from './nch433-comunas';
 import { dropCirsocSeismic, weighLevels } from './seismic-levels';
 import { IMPORTANCE, SITE, SYSTEMS, ZONE_A0, findSystem, seismicCoefficient, staticScope, storeyForces, systemRefusal, type Governs } from './nch433-spectrum';
+import { governingAxis } from '../families/governing-axis';
 
 /** 6.2.8, times Zk/H at each level. */
 export const ACCIDENTAL = 0.1;
@@ -123,7 +124,7 @@ export function planClSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
   if (input.seismic.modal !== undefined) sink.unsupportedKeys.push(msg('loads.cl.seismic.note.modalIgnored'));
   sink.unsupportedKeys.push(msg('loads.cl.seismic.note.drift', { x: system.x.drift, y: system.y.drift }), msg('loads.cl.seismic.note.notCovered'), msg('loads.cl.seismic.note.inForce'));
 
-  const main = (dirs.x ? byAxis.x : byAxis.y)!;
+  const main = governingAxis(byAxis, (a) => a.v);
   const cl: ClDetail = { zone, a0, importance: I, site, s: st.s, height: H, byAxis };
   const detail: ClPlanDetail = { source: 'manual', stories: [], c: main.v / P, t: main.t ?? 0, ta: main.t ?? 0, r: main.r, cl };
   out.seismicWeight = derived(P, [N433('5.5.1')], 'kN');
