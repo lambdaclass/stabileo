@@ -54,5 +54,23 @@ if (BUILD_FEATURES.proRcSheets) {
 
     await card.getByTestId('rc-card-auto').click();
     await expect.poll(x).toBeCloseTo(before, 6);
+
+    const step = before > 1.5 ? 'ArrowLeft' : 'ArrowRight';
+    await handle.press(step);
+    await card.getByTestId('rc-card-count').evaluate((el: HTMLInputElement) => { el.value = '3'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+    const nudged = await x();
+    expect(nudged).not.toBe(before);
+    await page.waitForTimeout(600);
+    await expect(page.getByTestId('rc-building')).toHaveCount(0, { timeout: 30_000 });
+    await expect(card.getByTestId('rc-card-count'), 'an edit made while the arrow keys rest is not undone by them').toHaveValue('3');
+    expect(await x(), 'nor the step they took lost').toBeCloseTo(nudged, 6);
+
+    await page.evaluate(() => {
+      const set = (id: string, v: string) => { const el = document.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-testid="rc-bar-card"] [data-testid="${id}"]`)!; el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); };
+      set('rc-card-count', '4'); set('rc-card-dia', '12');
+    });
+    await expect(page.getByTestId('rc-building')).toHaveCount(0, { timeout: 30_000 });
+    await expect(card.getByTestId('rc-card-count'), 'two edits in a row are both kept').toHaveValue('4');
+    await expect(card.getByTestId('rc-card-dia')).toHaveValue('12');
   });
 }
