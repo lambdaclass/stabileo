@@ -68,6 +68,7 @@ const overlay: Record<string, string> = {
   "masonrySheet.title": "Planillas de albañilería",
   "memo.fam.masonry": "Albañilería",
   "memo.qty.formwork": "Moldaje",
+  "modelColours.masonry": "Muros de albañilería",
   "physical.desc.wall.masonry": "Muro de albañilería, a compresión y corte.",
   "physical.review.place.masonry": "albañilería",
   "physical.typ.infill": "de albañilería de relleno",

@@ -44,6 +44,7 @@ const overlay: Record<string, string> = {
   "masonrySheet.none": "El modelo no tiene muros de albañilería. Declará un tabique como de albañilería desde su elemento físico.",
   "masonrySheet.title": "Planillas de albañilería",
   "memo.fam.masonry": "Albañilería",
+  "modelColours.masonry": "Muros de albañilería",
   "physical.desc.wall.masonry": "Muro de albañilería, a compresión y corte.",
   "physical.review.place.masonry": "albañilería",
   "physical.typ.infill": "de albañilería de relleno",

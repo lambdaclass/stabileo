@@ -18,6 +18,16 @@ test.describe('@smoke the masonry sheets', () => {
 
     await rows.first().click();
     await expect(ws.getByTestId('masonry-elevation')).toBeVisible();
+    const planWalls = ws.getByTestId('masonry-plan-wall');
+    await expect(planWalls).toHaveCount(5);
+    const firstKey = (await ws.locator('[data-testid="masonry-plan-wall"][aria-pressed="true"]').getAttribute('data-key'))!;
+    const other = ws.locator('[data-testid="masonry-plan-wall"][aria-pressed="false"]').first(), otherKey = (await other.getAttribute('data-key'))!;
+    await other.focus();
+    await page.keyboard.press('Enter');
+    await expect(ws.locator(`[data-testid="masonry-plan-wall"][data-key="${otherKey}"]`)).toHaveAttribute('aria-pressed', 'true');
+    await ws.locator(`[data-testid="masonry-plan-wall"][data-key="${firstKey}"]`).focus();
+    await page.keyboard.press('Enter');
+    await expect(ws.getByTestId('masonry-elevation')).toBeVisible();
     const bars = ws.getByTestId('masonry-beam-bars'), proposed = await bars.inputValue();
     await bars.fill('6');
     await bars.press('Enter');
@@ -61,5 +71,28 @@ test.describe('@smoke the masonry sheets', () => {
     await expect(ws.getByTestId('masonry-detail')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(ws).toHaveCount(0);
+  });
+
+  test('masonry walls are drawn with their bond, brick at first, block or plain from the settings', async ({ pro: page }) => {
+    const shaderErrors: string[] = [];
+    page.on('console', (m) => { if (/THREE\.WebGLProgram|Shader Error/.test(m.text())) shaderErrors.push(m.text()); });
+    await page.getByTestId('pr-project').click();
+    await page.getByTestId('tb-file').click();
+    await page.getByTestId('tb-open-example').click();
+    await page.getByTestId('pl-shelf-mad').click();
+    await page.locator('[data-example="pro-confined-masonry-house"] .pp-ex').click();
+    await expect.poll(() => page.evaluate(() => window.__stabileo.quadIds().length), { timeout: 30_000 }).toBeGreaterThan(50);
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.keyboard.type('Settings');
+    await page.keyboard.press('Enter');
+    const look = page.getByTestId('cfg-model-masonry'), canvas = page.locator('.viewport3d-wrapper canvas').first();
+    await expect(look).toHaveValue('brick');
+    const shot = async (v: string) => { await look.selectOption(v); await page.waitForTimeout(400); return (await canvas.screenshot()).toString('base64'); };
+    const plain = await shot('plain'), brick = await shot('brick'), block = await shot('block');
+    expect(brick === plain).toBe(false);
+    expect(block === brick).toBe(false);
+    expect(await shot('plain') === plain).toBe(true);
+    expect(shaderErrors).toEqual([]);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('stabileo-model-colours') ?? 'null').masonry)).toBe('plain');
   });
 });

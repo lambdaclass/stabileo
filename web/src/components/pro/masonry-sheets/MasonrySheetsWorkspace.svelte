@@ -67,7 +67,7 @@
                 <td class="n wide">{fmt(d.shear.demand, 0)}</td><td class="n"><b>{d.ratio === null ? '—' : fmt(d.ratio)}</b></td><td class="wide">{d.governing?.titleKey ? t(d.governing.titleKey) : ''}</td>
                 <td class="st-{st}" data-testid="masonry-row-status">{t(`rcSheets.status.${st}`)}</td>
               </tr>
-              {#if openKey === d.wall.key}<tr><td colspan="10" class="cell"><MasonryWallDetail design={d} /></td></tr>{/if}
+              {#if openKey === d.wall.key}<tr><td colspan="10" class="cell"><MasonryWallDetail design={d} storey={read?.sheet.designs.filter((x) => x.wall.storey === d.wall.storey) ?? []} onpick={(key) => (openKey = key)} /></td></tr>{/if}
             {/each}
           </tbody>
         </table>

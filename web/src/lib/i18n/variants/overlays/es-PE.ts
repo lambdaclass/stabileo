@@ -349,6 +349,7 @@ const overlay: Record<string, string> = {
   "memo.fam.masonry": "Albañilería",
   "memo.hyp.crackedInertia": "Rigidez de los elementos de concreto según los factores indicados.",
   "memo.qty.concrete": "Concreto",
+  "modelColours.masonry": "Muros de albañilería",
   "notice.D001.fix": "Agrandá la sección o subí la clase de concreto; revisá las cargas si la demanda es inesperada.",
   "notice.D106.fix": "Aumentá la sección o el concreto.",
   "notice.D118.cause": "Falta el concreto del elemento o no es un concreto.",

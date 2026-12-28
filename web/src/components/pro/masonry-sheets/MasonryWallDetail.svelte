@@ -5,8 +5,9 @@
   import type { MasonryDesign } from '../../../lib/masonry-sheets/design';
   import InfoTip from '../../InfoTip.svelte';
   import MasonryElevation from './MasonryElevation.svelte';
+  import MasonryPlan from './MasonryPlan.svelte';
 
-  let { design: d }: { design: MasonryDesign } = $props();
+  let { design: d, storey = [], onpick }: { design: MasonryDesign; storey?: readonly MasonryDesign[]; onpick?: (key: string) => void } = $props();
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
   const DIAS = $derived(masonryCode() === 'tms402' ? [12.7, 15.9, 19.1, 22.2, 25.4] : [6, 8, 10, 12, 16, 20, 25]);
   type Part = 'column' | 'beam' | 'horizontal' | 'vertical';
@@ -39,6 +40,7 @@
 <div class="det" data-testid="masonry-detail">
   <div class="draw"><MasonryElevation design={d} /></div>
   <div class="side">
+    {#if storey.length > 1 && onpick}<MasonryPlan designs={storey} selected={d.wall.key} {onpick} />{/if}
     {#each parts as p (p.part)}
       <fieldset data-testid="masonry-part-{p.part}">
         <legend>{p.label}</legend>
