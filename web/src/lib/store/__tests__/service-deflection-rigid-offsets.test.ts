@@ -14,7 +14,7 @@ const PINNED = { ...FIXED, ry: false };
 const ROLLER = { ...PINNED, tx: false };
 type Vec = [number, number, number];
 type Load = 'distributed' | 'point' | 'moment' | 'self-weight';
-interface Case { L: number; ends: [object, object | null]; i?: Vec; j?: Vec; load?: Load }
+interface Case { L: number; ends: [object, object | null]; i?: Vec; j?: Vec; load?: Load; at?: number }
 
 beforeAll(async () => { await initSolver(); });
 let selfWeight = true;
@@ -42,7 +42,7 @@ function deflection(c: Case, drawnBetweenItsEnds = false) {
   const xyz = (v?: Vec) => (v ? { x: v[0], y: v[1], z: v[2] } : undefined);
   if (!drawnBetweenItsEnds) modelStore.setElementOffset(id, { frame: 'global', i: xyz(c.i), j: xyz(c.j) });
   if (!c.load || c.load === 'distributed') modelStore.addDistributedLoad3D(id, 0, 0, -Q, -Q, undefined, undefined, 1);
-  if (c.load === 'point') modelStore.addPointLoadOnElement3D(id, 2.5, 0, -60, 1);
+  if (c.load === 'point') modelStore.addPointLoadOnElement3D(id, c.at ?? 2.5, 0, -60, 1);
   if (c.load === 'moment') modelStore.addNodalLoad3D(joints[0]!, 0, 0, 0, 0, 50, 0, 1);
   const r = modelStore.solveCombinations3D(c.load === 'self-weight', false, true);
   if (!r || typeof r === 'string') throw new Error(String(r));
@@ -64,6 +64,12 @@ describe('the deflection of a member with rigid offsets', () => {
     const own = (5 * Q * Lc ** 4) / (384 * EI) + ((Q * Lc) / 2) * a * Lc ** 2 / (8 * EI);
     expect(d.max / own).toBeCloseTo(1, 6);
     expect(d.middle / own).toBeCloseTo(1, 6);
+  });
+
+  it.each([0.5, 1])('fixed at both ends, %d m out at each, 60 kN at the middle: P·Lc³/192EI', (a) => {
+    const Lc = 5 + 2 * a, d = deflection({ L: 5, ends: [FIXED, FIXED], i: [-a, 0, 0], j: [a, 0, 0], load: 'point', at: Lc / 2 });
+    expect(d.max / ((60 * Lc ** 3) / (192 * EI))).toBeCloseTo(1, 6);
+    expect(d.length).toBeCloseTo(Lc, 9);
   });
 
   it.each<[string, Case]>([
