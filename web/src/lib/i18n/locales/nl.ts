@@ -11966,6 +11966,7 @@ const nl: Translations = {
   "config.designInPro": "Normatief ontwerp inschakelen (in ontwikkeling)",
   "config.designInProHint": "Voegt de fase Ontwerp toe: dimensionering, wapening, detaillering en tekeningen. Voor modelleren, berekenen, resultaten lezen en exporteren is ze niet nodig. Wat het project al aan ontwerp bevat, blijft bewaard zolang ze uit staat.",
   "design.heldWhileOff": "Het project bevat normatief ontwerp (wapening of detaillering), dat in de PRO-instellingen is uitgeschakeld. Het blijft hoe dan ook bewaard.",
+  "design.heldRetired": "Het project bevat wapening of detaillering uit de eerdere ontwerpmodule, die niet meer wordt aangeboden. Ze blijft in het bestand bewaard. Ontwerpen gebeurt nu in de ontwerpbladen.",
   "design.enable": "Ontwerp inschakelen",
   "design.linkAsks": "Deze link opent normatief ontwerp, dat in de PRO-instellingen is uitgeschakeld.",
   "design.enableForVisit": "Ontwerp inschakelen voor dit bezoek",

@@ -11679,6 +11679,7 @@ const id: Translations = {
   'config.designInPro': "Aktifkan desain normatif (dalam pengembangan)",
   'config.designInProHint': "Menambahkan tahap Desain: penentuan ukuran, tulangan, detailing, dan gambar. Pemodelan, perhitungan, pembacaan hasil, dan ekspor tidak membutuhkannya. Apa yang sudah dimiliki proyek dari desain tetap disimpan selama fitur ini mati.",
   'design.heldWhileOff': "Proyek memuat desain normatif (tulangan atau detailing), yang mati pada pengaturan PRO. Desain tetap disimpan dalam kedua keadaan.",
+  'design.heldRetired': "Proyek memuat tulangan atau detailing dari modul desain sebelumnya, yang tidak lagi ditawarkan. Data itu tetap tersimpan di dalam berkas. Desain kini dilakukan di lembar desain.",
   'design.enable': "Aktifkan desain",
   'design.linkAsks': "Tautan ini membuka desain normatif, yang mati pada pengaturan PRO.",
   'design.enableForVisit': "Aktifkan desain untuk kunjungan ini",

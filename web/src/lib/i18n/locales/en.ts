@@ -12659,6 +12659,7 @@ const en: Record<string, string> = {
   'config.designInPro': 'Turn on normative design (in development)',
   'config.designInProHint': 'Adds the Design stage: sizing, reinforcement, detailing and drawings. Modeling, solving, reading results and exporting do not need it. What the project already holds of design is kept while it is off.',
   'design.heldWhileOff': "The project holds normative design (reinforcement or detailing), which is off in PRO's settings. It is kept either way.",
+  'design.heldRetired': "The project holds reinforcement or detailing from the earlier design module, which is no longer offered. It stays saved in the file. Design is now done in the design sheets.",
   'design.enable': "Turn on design",
   'design.linkAsks': "This link opens normative design, which is off in PRO's settings.",
   'design.enableForVisit': "Turn on design for this visit",

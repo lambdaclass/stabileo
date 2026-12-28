@@ -5,6 +5,7 @@
  */
 import { modelStore } from './model.svelte';
 import { uiStore } from './ui.svelte';
+import { designStageOffered } from '../features';
 import { t } from '../i18n';
 
 export function projectHoldsDesign(): boolean {
@@ -30,7 +31,8 @@ export function noteDesignHeldIfOff(analysisMode: string | undefined = uiStore.a
   const key = `${modelStore.model.name}|${modelStore.elements.size}|${modelStore.nodes.size}`;
   if (told.has(key)) return;
   told.add(key);
-  uiStore.toast(t('design.heldWhileOff'), 'info', 'enable-design');
+  if (designStageOffered()) uiStore.toast(t('design.heldWhileOff'), 'info', 'enable-design');
+  else uiStore.toast(t('design.heldRetired'), 'info');
 }
 
 /**

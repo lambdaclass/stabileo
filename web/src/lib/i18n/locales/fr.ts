@@ -11628,6 +11628,7 @@ const fr: Translations = {
   'config.designInPro': 'Activer le dimensionnement normatif (en développement)',
   'config.designInProHint': 'Ajoute l\'étape Dimensionnement : prédimensionnement, armatures, ferraillage et plans. La modélisation, le calcul, la lecture des résultats et l\'export n\'en ont pas besoin. Ce que le projet contient déjà en dimensionnement est conservé tant qu\'il est désactivé.',
   'design.heldWhileOff': 'Le projet contient du dimensionnement normatif (armatures ou ferraillage), désactivé dans les paramètres de PRO. Il est conservé dans tous les cas.',
+  'design.heldRetired': "Le projet contient des armatures ou du ferraillage de l'ancien module de dimensionnement, qui n'est plus proposé. Ils restent enregistrés dans le fichier. Le dimensionnement se fait désormais dans les fiches.",
   'design.enable': 'Activer le dimensionnement',
   'design.linkAsks': 'Ce lien ouvre le dimensionnement normatif, désactivé dans les paramètres de PRO.',
   'design.enableForVisit': 'Activer le dimensionnement pour cette visite',

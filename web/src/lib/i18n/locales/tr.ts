@@ -11635,6 +11635,7 @@ const tr: Translations = {
   'config.designInPro': 'Yönetmeliğe göre tasarımı aç (geliştirme aşamasında)',
   'config.designInProHint': 'Tasarım aşamasını ekler: boyutlandırma, donatı, detaylandırma ve paftalar. Modelleme, hesaplama, sonuçları okuma ve dışa aktarma buna ihtiyaç duymaz. Kapalıyken projede zaten bulunan tasarım verileri korunur.',
   'design.heldWhileOff': 'Proje, PRO ayarlarında kapalı olan yönetmeliğe göre tasarım verileri (donatı veya detaylandırma) içeriyor. Her iki durumda da korunur.',
+  'design.heldRetired': "Proje, artık sunulmayan önceki tasarım modülünden donatı veya detaylandırma içeriyor. Bunlar dosyada kayıtlı kalır. Tasarım artık föylerde yapılır.",
   'design.enable': 'Tasarımı aç',
   'design.linkAsks': 'Bu bağlantı, PRO ayarlarında kapalı olan yönetmeliğe göre tasarımı açar.',
   'design.enableForVisit': 'Bu ziyaret için tasarımı aç',

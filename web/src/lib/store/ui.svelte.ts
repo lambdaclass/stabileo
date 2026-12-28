@@ -1,4 +1,4 @@
-import { reinforcementSheets, unifiedPlates } from '../features';
+import { designStageOffered, reinforcementSheets, unifiedPlates } from '../features';
 // UI state store
 
 import { DEFAULT_OSNAP, OSNAP_MODES, type OsnapMode } from '../model/osnap-modes';
@@ -150,7 +150,7 @@ function createUIStore() {
    * holds of it (bars, decisions, sheets) stays in the file untouched.
    */
   let designInPro = $state(
-    hasLocalStorage() ? localStorage.getItem('stabileo-design-in-pro') === '1' : false,
+    designStageOffered() && hasLocalStorage() ? localStorage.getItem('stabileo-design-in-pro') === '1' : false,
   );
   let supportType = $state<SupportTool>('pinned');
   let loadType = $state<LoadTool>('nodal');
@@ -762,6 +762,7 @@ function createUIStore() {
     get buildingDesignInputsAvailable() { return reinforcementSheets() || designInPro; },
     get designInPro() { return designInPro; },
     set designInPro(v: boolean) {
+      if (v && !designStageOffered()) return;
       designInPro = v;
       try { localStorage.setItem('stabileo-design-in-pro', v ? '1' : '0'); } catch { /* private mode */ }
     },
@@ -769,7 +770,7 @@ function createUIStore() {
      * Design on for this session only, the browser's setting untouched. Called from the reader's
      * own answer to a link that names a place of design (`askDesignForLink`), never by the link.
      */
-    designForSession() { designInPro = true; },
+    designForSession() { designInPro = designStageOffered(); },
 
     get moveMode() { return moveMode; },
     set moveMode(v: 'view' | 'nodes') { moveMode = v; },

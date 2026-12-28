@@ -11273,6 +11273,7 @@ const hu: Translations = {
   "config.designInPro": "Szabványos méretezés bekapcsolása (fejlesztés alatt)",
   "config.designInProHint": "Hozzáadja a Méretezés szakaszt: keresztmetszet-méretezés, vasalás, vasalástervezés és rajzok. A modellezéshez, számításhoz, eredmények olvasásához és exportáláshoz nincs rá szükség. Amit a projekt már tartalmaz a méretezésből, az megmarad, amíg ki van kapcsolva.",
   "design.heldWhileOff": "A projekt szabványos méretezést (vasalást vagy vasalástervezést) tartalmaz, amely ki van kapcsolva a PRO beállításaiban. Így is, úgy is megmarad.",
+  "design.heldRetired": "A projekt a korábbi, már nem elérhető méretezési modulból származó vasalást vagy vasalástervet tartalmaz. Ezek a fájlban mentve maradnak. A méretezés mostantól a méretezési lapokon történik.",
   "design.enable": "Méretezés bekapcsolása",
   "design.linkAsks": "Ez a hivatkozás a szabványos méretezést nyitja meg, amely ki van kapcsolva a PRO beállításaiban.",
   "design.enableForVisit": "Méretezés bekapcsolása erre a látogatásra",

@@ -12648,6 +12648,7 @@ const es: Record<string, string> = {
   'config.designInPro': 'Activar el diseño normativo (en desarrollo)',
   'config.designInProHint': 'Agrega la etapa Diseño: dimensionado, armado, detallado y planos. Modelar, calcular, revisar resultados y exportar no lo necesitan. Lo que el proyecto ya tenga de diseño se conserva aunque esté apagado.',
   'design.heldWhileOff': "El proyecto tiene diseño normativo (armaduras o detallado), que está apagado en la configuración de PRO. Se conserva igual.",
+  'design.heldRetired': "El proyecto trae armaduras o detallado del módulo de diseño anterior, que ya no se ofrece. Quedan guardados en el archivo. Ahora se diseña con las planillas.",
   'design.enable': "Activar el diseño",
   'design.linkAsks': "Este enlace abre el diseño normativo, que está apagado en la configuración de PRO.",
   'design.enableForVisit': "Activar el diseño en esta visita",

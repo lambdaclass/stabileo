@@ -11678,6 +11678,7 @@ const ko: Translations = {
   'config.designInPro': "규준 설계 켜기 (개발 중)",
   'config.designInProHint': "설계 단계를 추가합니다: 단면 산정, 배근, 상세, 도면. 모델링, 해석, 결과 확인, 내보내기에는 필요하지 않습니다. 프로젝트에 이미 있는 설계 내용은 꺼 두어도 유지됩니다.",
   'design.heldWhileOff': "프로젝트에 PRO 설정에서 꺼져 있는 규준 설계(배근 또는 상세)가 있습니다. 켜든 끄든 유지됩니다.",
+  'design.heldRetired': "프로젝트에 더 이상 제공되지 않는 이전 설계 모듈의 배근 또는 상세가 있습니다. 파일에 그대로 저장됩니다. 이제 설계는 설계 시트에서 합니다.",
   'design.enable': "설계 켜기",
   'design.linkAsks': "이 링크는 PRO 설정에서 꺼져 있는 규준 설계를 엽니다.",
   'design.enableForVisit': "이번 방문에만 설계 켜기",

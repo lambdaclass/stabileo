@@ -9,6 +9,7 @@ import { proPhoneStage } from '../../pro/phone-stage.svelte';
 import { runProCommand } from '../../pro/run-command';
 import { buildProStages, proCmds } from '../../pro/stages';
 import { steelCoverage } from '../../review/senior-review';
+import { designStageOffered } from '../../features';
 import { modelStore, uiStore } from '../../store';
 import { designRunStore } from '../../store/design-run.svelte';
 import { announceDesignOn } from '../../store/design-presence';
@@ -87,7 +88,7 @@ const own = (): AppCommand[] => [
   viewLayer(),
   { id: 'check_steel', label: t('steelSheet.cmd'), says: 'verify every steel member with the project\'s code: utilisation, what fails and why', onModel: true, run: checkSteel },
   { id: 'size_steel', label: t('proRibbon.cmdSteelProfiles'), says: 'change the steel profiles that fail, round after round, until they verify', onModel: true, run: sizeSteel },
-  { id: 'design_concrete', label: t('design.cmd.designAll'), says: 'design the reinforcement of every concrete member with the project\'s code', onModel: true, run: designConcrete },
+  ...(designStageOffered() ? [{ id: 'design_concrete', label: t('design.cmd.designAll'), says: 'design the reinforcement of every concrete member with the project\'s code', onModel: true, run: designConcrete }] : []),
   { id: 'use_codes', label: t('autoLoad.family'), says: 'the family of codes the project uses', takes: { family: oneOf(...LOAD_FAMILY_CHOICES) }, needs: ['family'], run: ({ family }) => chooseCodes(family as LoadFamilyChoice) },
 ];
 
@@ -103,7 +104,7 @@ function fromRibbon(): AppCommand[] {
     solved: resultsStore.results3D !== null || resultsStore.results !== null,
     canSolve: modelStore.nodes.size > 0 && !solveRunning(), canReport: !solveRunning(),
     onSolve: () => {}, onReport: () => window.dispatchEvent(new Event('stabileo-open-report')),
-    onRebar3D: () => { openRebar3DView(); }, canRebar3D: canOpenRebar3D, rebar3DMissingSteps, design: true,
+    onRebar3D: () => { openRebar3DView(); }, canRebar3D: canOpenRebar3D, rebar3DMissingSteps, design: designStageOffered(),
   });
   const ofDesign = new Set(proCmds(stages.filter((s) => s.id === 'design')).map((c) => c.id));
   return paletteEntries(stages, t, paletteActions()).filter((e) => !Object.hasOwn(DONE_BY, e.cmd.id)).map((e) => ({

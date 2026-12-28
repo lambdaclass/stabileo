@@ -83,7 +83,6 @@ test('@slow a restored tab cannot bring the verification colouring back while de
 });
 
 test('@smoke a link to a place of design asks first, and turns design on for that visit only', async ({ browser }) => {
-  // The address the CIRSOC 201 post links to (`blog/posts/cirsoc-201-flexure.ts`, `PostEmbed`).
   const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const page = await ctx.newPage();
   await openFresh(page, `${PRO_URL}&example=rc-beam-flexure&proTab=design`);

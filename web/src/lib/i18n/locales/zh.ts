@@ -12454,6 +12454,7 @@ const zh: Translations = {
   "config.designInPro": "开启规范设计（开发中）",
   "config.designInProHint": "添加设计阶段：截面选型、配筋、构造和图纸。建模、求解、查看结果和导出不需要它。关闭期间，项目中已有的设计内容会保留。",
   "design.heldWhileOff": "项目包含规范设计内容（配筋或构造），而它在 PRO 设置中已关闭。无论是否开启，这些内容都会保留。",
+  "design.heldRetired": "项目包含来自旧设计模块的配筋或构造，该模块已不再提供。这些内容仍保存在文件中。现在请在设计表中进行设计。",
   "design.enable": "开启设计",
   "design.linkAsks": "此链接会打开规范设计，而它在 PRO 设置中已关闭。",
   "design.enableForVisit": "本次访问开启设计",

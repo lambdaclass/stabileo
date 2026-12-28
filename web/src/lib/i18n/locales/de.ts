@@ -11627,6 +11627,7 @@ const de: Translations = {
   'config.designInPro': 'Normbemessung einschalten (in Entwicklung)',
   'config.designInProHint': 'Fügt die Phase „Bemessung“ hinzu: Dimensionierung, Bewehrung, Bewehrungsführung und Pläne. Modellieren, Berechnen, Ergebnisse lesen und Exportieren benötigen sie nicht. Was das Projekt bereits an Bemessung enthält, bleibt erhalten, solange sie ausgeschaltet ist.',
   'design.heldWhileOff': 'Das Projekt enthält Normbemessung (Bewehrung oder Bewehrungsführung), die in den PRO-Einstellungen ausgeschaltet ist. Sie bleibt in jedem Fall erhalten.',
+  'design.heldRetired': "Das Projekt enthält Bewehrung oder Bewehrungsführung aus dem früheren Bemessungsmodul, das nicht mehr angeboten wird. Sie bleibt in der Datei gespeichert. Bemessen wird jetzt in den Bemessungsblättern.",
   'design.enable': 'Bemessung einschalten',
   'design.linkAsks': 'Dieser Link öffnet die Normbemessung, die in den PRO-Einstellungen ausgeschaltet ist.',
   'design.enableForVisit': 'Bemessung für diesen Besuch einschalten',

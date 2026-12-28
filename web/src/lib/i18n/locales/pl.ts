@@ -11576,6 +11576,7 @@ const pl: Translations = {
   'config.designInPro': "Włącz wymiarowanie normowe (w przygotowaniu)",
   'config.designInProHint': "Dodaje etap Wymiarowanie: dobór przekrojów, zbrojenie, rysunki konstrukcyjne i rysunki. Modelowanie, obliczanie, odczyt wyników i eksport go nie wymagają. To, co projekt już zawiera z wymiarowania, jest zachowywane, gdy jest wyłączone.",
   'design.heldWhileOff': "Projekt zawiera wymiarowanie normowe (zbrojenie lub rysunki konstrukcyjne), które jest wyłączone w ustawieniach PRO. W obu przypadkach jest zachowywane.",
+  'design.heldRetired': "Projekt zawiera zbrojenie lub rysunki konstrukcyjne z wcześniejszego modułu wymiarowania, który nie jest już dostępny. Pozostają zapisane w pliku. Wymiarowanie odbywa się teraz w arkuszach.",
   'design.enable': "Włącz wymiarowanie",
   'design.linkAsks': "Ten link otwiera wymiarowanie normowe, które jest wyłączone w ustawieniach PRO.",
   'design.enableForVisit': "Włącz wymiarowanie na tę wizytę",

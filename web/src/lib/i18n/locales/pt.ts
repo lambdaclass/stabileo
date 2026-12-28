@@ -9181,6 +9181,7 @@ const pt: Translations = {
   'config.designInPro': 'Ativar o dimensionamento normativo (em desenvolvimento)',
   'config.designInProHint': 'Adiciona a etapa Dimensionamento: dimensionamento, armadura, detalhamento e desenhos. Modelar, calcular, revisar resultados e exportar não precisam dele. O que o projeto já tiver de dimensionamento é mantido mesmo desativado.',
   'design.heldWhileOff': "O projeto tem dimensionamento normativo (armaduras ou detalhamento), que está desativado nas configurações do PRO. É mantido de qualquer forma.",
+  'design.heldRetired': "O projeto traz armaduras ou detalhamento do módulo de dimensionamento anterior, que não é mais oferecido. Continuam salvos no arquivo. Agora o dimensionamento é feito nas planilhas.",
   'design.enable': "Ativar o dimensionamento",
   'design.linkAsks': "Este link abre o dimensionamento normativo, que está desativado nas configurações do PRO.",
   'design.enableForVisit': "Ativar o dimensionamento nesta visita",

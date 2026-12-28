@@ -12235,6 +12235,7 @@ const it: Translations = {
   'config.designInPro': "Attiva il progetto normativo (in sviluppo)",
   'config.designInProHint': "Aggiunge la fase Progetto: dimensionamento, armatura, dettagli costruttivi e disegni. Modellazione, calcolo, lettura dei risultati ed esportazione non ne hanno bisogno. Ciò che il progetto contiene già del progetto normativo viene conservato mentre è disattivato.",
   'design.heldWhileOff': "Il progetto contiene un progetto normativo (armatura o dettagli costruttivi), che è disattivato nelle impostazioni di PRO. Viene conservato in ogni caso.",
+  'design.heldRetired': "Il progetto contiene armature o dettagli costruttivi del modulo di progetto precedente, che non è più disponibile. Restano salvati nel file. Ora il progetto si svolge nelle schede.",
   'design.enable': "Attiva il progetto",
   'design.linkAsks': "Questo link apre il progetto normativo, che è disattivato nelle impostazioni di PRO.",
   'design.enableForVisit': "Attiva il progetto per questa visita",

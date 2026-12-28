@@ -11577,6 +11577,7 @@ const vi: Translations = {
   'config.designInPro': "Bật thiết kế theo tiêu chuẩn (đang phát triển)",
   'config.designInProHint': "Thêm giai đoạn Thiết kế: chọn kích thước, cốt thép, bố trí chi tiết và bản vẽ. Mô hình hóa, tính toán, đọc kết quả và xuất không cần đến nó. Những gì dự án đã có về thiết kế vẫn được giữ khi tắt.",
   'design.heldWhileOff': "Dự án có thiết kế theo tiêu chuẩn (cốt thép hoặc bố trí chi tiết), đang tắt trong cài đặt của PRO. Dù bật hay tắt, nó vẫn được giữ lại.",
+  'design.heldRetired': "Dự án có cốt thép hoặc bố trí chi tiết từ mô-đun thiết kế trước đây, hiện không còn được cung cấp. Chúng vẫn được lưu trong tệp. Việc thiết kế nay được thực hiện trong các bảng thiết kế.",
   'design.enable': "Bật thiết kế",
   'design.linkAsks': "Liên kết này mở thiết kế theo tiêu chuẩn, đang tắt trong cài đặt của PRO.",
   'design.enableForVisit': "Bật thiết kế cho lần truy cập này",
