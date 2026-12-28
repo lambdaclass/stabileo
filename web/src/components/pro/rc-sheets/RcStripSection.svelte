@@ -15,6 +15,7 @@
   const Y = (mu: number, layer: 'bottom' | 'top') => AXIS + (layer === 'bottom' ? 1 : -1) * (mu / top) * ROOM;
   const area = (steps: readonly StripStep[], layer: 'bottom' | 'top') => (steps.length
     ? `M${X(steps[0]!.from)} ${AXIS}${steps.map((q) => `L${X(q.from)} ${Y(q.mu, layer)}L${X(q.to)} ${Y(q.mu, layer)}`).join('')}L${X(steps[steps.length - 1]!.to)} ${AXIS}Z` : '');
+  const edge = (x: number, side: 1 | -1) => (x === (side < 0 ? s.from : s.to) ? x + side * (s.supports.find((q) => Math.abs(q.at - x) < 0.06)?.half ?? 0) : x);
   const LAYERS = ['bottom', 'top'] as const;
   const shownBars = $derived(s.bars.map((b, i) => ({ b, row: s.bars.slice(0, i).filter((q) => q.layer === b.layer && Math.min(q.to, b.to) - Math.max(q.from, b.from) > 0.05).length % 2 })));
   const barY = (layer: 'bottom' | 'top', row: number) => (layer === 'top' ? SLAB_Y + 3 + row * 2.5 : SLAB_Y + SLAB - 3 - row * 2.5);
@@ -31,7 +32,7 @@
     {#if w}
       <svg width={w} height={H} role="img" aria-label={t('rcSheets.strip.open')}>
         {#each s.spans as p (p.key)}
-          <rect x={X(p.from)} y={SLAB_Y} width={(p.to - p.from) * k} height={SLAB} class="slab" />
+          <rect x={X(edge(p.from, -1))} y={SLAB_Y} width={(edge(p.to, 1) - edge(p.from, -1)) * k} height={SLAB} class="slab" />
           {#if (p.to - p.from) * k > 40}<text x={(X(p.from) + X(p.to)) / 2} y={SLAB_Y - 20} class="name">{p.name} · {fmt(p.to - p.from, 2)} m</text>{/if}
           {#each LAYERS as l (l)}
             <path d={area(p[l], l)} class="m {l}" data-testid="rc-strip-moment" data-layer={l} />

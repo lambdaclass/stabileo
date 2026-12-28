@@ -70,7 +70,7 @@
   const cm = (m: number) => fmt(m * 100, 0);
   const painted = $derived(view !== 'plan' && view !== 'footingBars');
   const labelK = $derived(2 ** (Math.round(Math.log2(Math.max(v.k, 1e-6)) * 2) / 2));
-  const text = (it: PlanItem) => (painted || labelK < BARS_FROM ? it.name : `${it.name} · ${it.bars}`);
+  const text = (it: PlanItem) => (view !== 'plan' || labelK < BARS_FROM ? it.name : `${it.name} · ${it.bars}`);
   const labels = $derived.by(() => {
     if (labelK < NAMES_FROM) return [];
     const at = placeStructureLabels(map.items, text, { char: 5.6 / labelK, height: 11 / labelK, gap: 3 / labelK });
