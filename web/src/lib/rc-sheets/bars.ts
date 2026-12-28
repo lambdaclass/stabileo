@@ -3,9 +3,10 @@ import { chooseBars } from '../engine/codes/argentina/cirsoc201-bars';
 import { barsPerRow, layerClearBetween, minClearSpacingInLayer } from '../codes/cirsoc201/spacing';
 import { minMandrelDiameter, standardHook } from '../codes/cirsoc201/bar-geometry';
 import type { BendRules } from './shape';
-import { centimetres, decimalFor } from './format';
+import { centimetres, decimalFor, type Fmt } from './format';
 import { i18n } from '../i18n';
-import { DEFAULT_AGGREGATE_MM, SLAB_BAR_RANGE, allowedTie, inRange, nextTie, tieDiametersOf, tieFloorOf, type BarGroup, type MeshBars, type Stirrups, type TransverseList } from './types';
+import { DEFAULT_AGGREGATE_MM, SLAB_BAR_RANGE, allowedTie, check, inRange, nextTie, tieDiametersOf, tieFloorOf, type BarGroup, type CheckLine, type MeshBars, type Stirrups, type TransverseList } from './types';
+import { mainBarCoverMm } from '../codes/cirsoc201/cover';
 
 export const barArea = (dia: number): number => rebarGroupArea({ count: 1, diameter: dia });
 
@@ -223,3 +224,9 @@ export const ACI_BENDS: BendRules = {
   crossTieHooks: [135, 90],
   clause: '§25.3.1, §25.3.2',
 };
+
+/** Table 20.5.1.3.1: the cover to the stirrup plus the stirrup, at least max(35; db + 5) mm under execution control. */
+export function mainCoverCheck(cover: number, stirrupMm: number, db: number, control: boolean, fmt: Fmt): CheckLine {
+  const have = cover * 1000 + stirrupMm, need = mainBarCoverMm(db, control);
+  return check('rcSheets.v.mainCover', have >= need - 1e-6, { clause: 'Tabla 20.5.1.3.1', demand: `${fmt(have, 0)} mm`, capacity: `≥ ${control ? 'max(35; db + 5)' : 'max(40; db + 10)'} = ${fmt(need, 0)} mm` });
+}
