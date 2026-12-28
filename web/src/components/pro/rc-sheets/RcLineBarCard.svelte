@@ -54,7 +54,7 @@
 </div>
 
 <style>
-  .card { display: grid; gap: 6px; width: max-content; max-width: 100%; box-sizing: border-box; padding: 8px 10px; background: var(--st-surface); border: 1px solid var(--st-hair); border-radius: 8px; box-shadow: 0 4px 14px rgb(0 0 0 / 0.18); font-size: 0.74rem; color: var(--st-text); }
+  .card { display: grid; gap: 6px; width: max-content; max-width: 100%; box-sizing: border-box; padding: 8px 10px; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 8px; font-size: 0.74rem; color: var(--st-text); }
   .card.live .fields { opacity: 0.6; }
   header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .x { background: none; border: none; color: var(--st-text-2); cursor: pointer; font-size: 0.8rem; min-width: 24px; min-height: 24px; }
