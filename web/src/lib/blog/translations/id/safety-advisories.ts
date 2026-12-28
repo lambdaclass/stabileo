@@ -1268,7 +1268,9 @@ const body: PostBody = {
           "Tinggi",
           "Rilis berikutnya setelah 0.6.4"
         ],
-        ["SA-2026-133", "Periksa kembali tulangan balok dengan gaya aksial, termasuk penampang T dan L. Kekurangan daktilitas bisa luput dari pemeriksaan.", "Tinggi", "Rilis berikutnya setelah 0.6.4"]
+        ["SA-2026-133", "Periksa kembali tulangan balok dengan gaya aksial, termasuk penampang T dan L. Kekurangan daktilitas bisa luput dari pemeriksaan.", "Tinggi", "Rilis berikutnya setelah 0.6.4"],
+        ["SA-2026-135", "Stabileo AI membalik beban merata yang ditambahkannya pada batang 2D yang digambar dari kanan ke kiri. Menghitung ulang tidak memperbaikinya: periksa dan perbaiki tanda beban tersebut, lalu ulangi analisis dan pemeriksaan desain.", "Kritis", "Rilis berikutnya setelah 0.6.4"],
+        ["SA-2026-136", "Pada proyek 2D Basic yang digambar pada bidang XZ atau YZ, sebagian beban titik tidak masuk perhitungan. Hitung ulang, bandingkan reaksi dengan beban, lalu ulangi kombinasi dan pemeriksaan desain.", "Kritis", "Rilis berikutnya setelah 0.6.4"]
       ]
     },
     {

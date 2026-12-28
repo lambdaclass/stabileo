@@ -1268,7 +1268,9 @@ const body: PostBody = {
           "Alta",
           "Prossimo rilascio dopo la 0.6.4"
         ],
-        ["SA-2026-133", "Ricontrolla le armature delle travi soggette a sforzo assiale, incluse le sezioni a T e a L. Una duttilità insufficiente poteva passare inosservata.", "Alta", "Prossimo rilascio dopo la 0.6.4"]
+        ["SA-2026-133", "Ricontrolla le armature delle travi soggette a sforzo assiale, incluse le sezioni a T e a L. Una duttilità insufficiente poteva passare inosservata.", "Alta", "Prossimo rilascio dopo la 0.6.4"],
+        ["SA-2026-135", "Stabileo AI invertiva i carichi distribuiti che aggiungeva alle aste 2D disegnate da destra a sinistra. Ricalcolare non lo corregge: controlla e correggi il segno di questi carichi, poi ripeti le analisi e le verifiche.", "Critica", "Prossimo rilascio dopo la 0.6.4"],
+        ["SA-2026-136", "Nei progetti 2D di Basic disegnati nel piano XZ o YZ, una parte dei carichi nodali restava fuori dal calcolo. Ricalcola, confronta le reazioni con i carichi, poi ripeti le combinazioni e le verifiche.", "Critica", "Prossimo rilascio dopo la 0.6.4"]
       ]
     },
     {

@@ -557,7 +557,9 @@ const body: PostBody = {
         ["SA-2026-130", "Düzlemsel elastik analiz, bir mekanizma için uyarı vermeden tüm yer değiştirmeleri sıfır olarak döndürebiliyordu. Eğilme mafsallarını ve kısıtları kontrol edin, istenmeyen mekanizmaları giderin ve etkilenen analizleri ve tasarım kontrollerini tekrarlayın.", "Yüksek", "0.6.4’ten sonraki ilk sürüm"],
         ["SA-2026-131", "Analiz, uyarı vermeden yapısal giriş alanlarını, kısıtları, birleşim yöntemlerini, yer hareketini veya yapım aşaması yüklerini atlayabiliyor ya da yanlış yorumlayabiliyordu. Girdileri düzeltin ve etkilenen analizleri, birleşimleri ve tasarım kontrollerini tekrarlayın.", "Yüksek", "0.6.4’ten sonraki ilk sürüm"],
         ["SA-2026-132", "Çizim düzlemi kaydedilmemiş Basic projeleri yeniden açıldığında yanlış düzlemde çözülebiliyordu. Amaçlanan düzlemi, yük yönlerini ve kısıtları doğrulayın, ardından etkilenen analizleri, birleşimleri ve tasarım kontrollerini tekrarlayın.", "Yüksek", "0.6.4’ten sonraki ilk sürüm"],
-        ["SA-2026-133", "T ve L kesitler dahil, eksenel kuvvet altındaki kirişlerin donatısını yeniden kontrol edin. Sünekliğin yetersiz olduğu durumlar gözden kaçmış olabilir.", "Yüksek", "0.6.4’ten sonraki ilk sürüm"]
+        ["SA-2026-133", "T ve L kesitler dahil, eksenel kuvvet altındaki kirişlerin donatısını yeniden kontrol edin. Sünekliğin yetersiz olduğu durumlar gözden kaçmış olabilir.", "Yüksek", "0.6.4’ten sonraki ilk sürüm"],
+        ["SA-2026-135", "Stabileo AI, sağdan sola çizilmiş 2B çubuklara eklediği yayılı yükleri ters çeviriyordu. Yeniden hesaplamak bunu düzeltmez: bu yüklerin işaretini kontrol edip düzeltin, ardından analizleri ve tasarım kontrollerini tekrarlayın.", "Kritik", "0.6.4’ten sonraki ilk sürüm"],
+        ["SA-2026-136", "XZ veya YZ düzleminde çizilmiş Basic 2B projelerinde düğüm yüklerinin bir kısmı hesaba girmiyordu. Yeniden hesaplayın, reaksiyonları yüklerle karşılaştırın, ardından birleşimleri ve tasarım kontrollerini tekrarlayın.", "Kritik", "0.6.4’ten sonraki ilk sürüm"]
       ]
     },
     {

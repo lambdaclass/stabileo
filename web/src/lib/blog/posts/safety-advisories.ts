@@ -263,7 +263,9 @@ export const safetyAdvisories: Post = {
             ["SA-2026-130", "El análisis elástico plano podía devolver desplazamientos nulos para un mecanismo sin advertencia. Revisá las liberaciones de flexión y las restricciones, corregí cualquier mecanismo no previsto y repetí los análisis y las verificaciones de diseño afectados.", "Alta", "Próxima versión después de la 0.6.4"],
             ["SA-2026-131", "El análisis podía omitir o interpretar mal, sin aviso, campos estructurales, restricciones, métodos de combinación, movimientos del suelo o cargas de etapa. Corregí los datos de entrada y repetí los análisis, las combinaciones y las verificaciones de diseño afectados.", "Alta", "Próxima versión después de la 0.6.4"],
             ["SA-2026-132", "Los proyectos de Basic reabiertos sin un plano de dibujo guardado podían resolverse en el plano equivocado. Confirmá el plano original, las direcciones de las cargas y las restricciones, y repetí los análisis, las combinaciones y las verificaciones de diseño afectados.", "Alta", "Próxima versión después de la 0.6.4"],
-            ["SA-2026-133", "Volvé a verificar la armadura de las vigas con esfuerzo axial, incluidas las de sección T y L. Una falla de ductilidad podía pasar inadvertida.", "Alta", "Próxima versión después de la 0.6.4"]
+            ["SA-2026-133", "Volvé a verificar la armadura de las vigas con esfuerzo axial, incluidas las de sección T y L. Una falla de ductilidad podía pasar inadvertida.", "Alta", "Próxima versión después de la 0.6.4"],
+            ["SA-2026-135", "La IA de Stabileo invertía las cargas distribuidas que agregaba a barras 2D dibujadas de derecha a izquierda. Volver a calcular no lo corrige: revisá el signo de esas cargas, corregilo y repetí los análisis y las verificaciones.", "Crítica", "Próxima versión después de la 0.6.4"],
+            ["SA-2026-136", "En proyectos 2D de Basic dibujados en el plano XZ o YZ, parte de las cargas nodales quedaba fuera del cálculo. Volvé a calcular, compará las reacciones con las cargas y repetí las combinaciones y las verificaciones.", "Crítica", "Próxima versión después de la 0.6.4"]
           ],
         },
         {
@@ -680,7 +682,9 @@ export const safetyAdvisories: Post = {
             ["SA-2026-130", "Planar elastic analysis could return all-zero displacements for a mechanism without warning. Check bending releases and restraints, resolve any unintended mechanism and rerun affected analyses and design checks.", "High", "Next release after 0.6.4"],
             ["SA-2026-131", "Analysis could silently omit or misread structural fields, constraints, combination methods, ground motion or stage loads. Correct the inputs and rerun the affected analyses, combinations and design checks.", "High", "Next release after 0.6.4"],
             ["SA-2026-132", "Reopened Basic projects without a saved drawing plane could solve in the wrong plane. Confirm the intended plane, load directions and restraints, then rerun the affected analyses, combinations and design checks.", "High", "Next release after 0.6.4"],
-            ["SA-2026-133", "Recheck reinforcement in beams with axial force, including T and L sections. A ductility failure could go undetected.", "High", "Next release after 0.6.4"]
+            ["SA-2026-133", "Recheck reinforcement in beams with axial force, including T and L sections. A ductility failure could go undetected.", "High", "Next release after 0.6.4"],
+            ["SA-2026-135", "Stabileo AI reversed the distributed loads it added to 2D members drawn right to left. Solving again does not correct it: check the sign of those loads, correct it, then rerun the analyses and design checks.", "Critical", "Next release after 0.6.4"],
+            ["SA-2026-136", "In Basic 2D projects drawn in the XZ or YZ plane, part of the nodal loads was left out of the solve. Solve again, compare the reactions with the loads, then rerun combinations and design checks.", "Critical", "Next release after 0.6.4"]
           ],
         },
         {
@@ -1097,7 +1101,9 @@ export const safetyAdvisories: Post = {
             ["SA-2026-130", "A análise elástica plana podia retornar deslocamentos todos nulos para um mecanismo sem aviso. Verifique as liberações à flexão e as restrições, corrija qualquer mecanismo não previsto e refaça as análises e verificações de projeto afetadas.", "Alta", "Próxima versão após a 0.6.4"],
             ["SA-2026-131", "A análise podia omitir ou interpretar incorretamente, sem aviso, campos estruturais, restrições, métodos de combinação, movimentos do solo ou cargas de etapas. Corrija os dados de entrada e refaça as análises, combinações e verificações de projeto afetadas.", "Alta", "Próxima versão após a 0.6.4"],
             ["SA-2026-132", "Projetos do Basic reabertos sem um plano de desenho salvo podiam ser analisados no plano errado. Confirme o plano original, as direções das cargas e as restrições e refaça as análises, combinações e verificações de projeto afetadas.", "Alta", "Próxima versão após a 0.6.4"],
-            ["SA-2026-133", "Verifique novamente a armadura de vigas com esforço axial, inclusive as de seção T e L. Uma falha de ductilidade podia passar despercebida.", "Alta", "Próxima versão após a 0.6.4"]
+            ["SA-2026-133", "Verifique novamente a armadura de vigas com esforço axial, inclusive as de seção T e L. Uma falha de ductilidade podia passar despercebida.", "Alta", "Próxima versão após a 0.6.4"],
+            ["SA-2026-135", "A IA do Stabileo invertia as cargas distribuídas que adicionava a barras 2D desenhadas da direita para a esquerda. Recalcular não corrige: verifique o sinal dessas cargas, corrija-o e refaça as análises e verificações.", "Crítica", "Próxima versão após a 0.6.4"],
+            ["SA-2026-136", "Em projetos 2D do Basic desenhados no plano XZ ou YZ, parte das cargas nodais ficava fora do cálculo. Recalcule, compare as reações com as cargas e refaça as combinações e verificações.", "Crítica", "Próxima versão após a 0.6.4"]
           ],
         },
         {

@@ -1268,7 +1268,9 @@ const body: PostBody = {
           "Cao",
           "Bản phát hành sau 0.6.4"
         ],
-        ["SA-2026-133", "Hãy kiểm tra lại cốt thép dầm chịu lực dọc, kể cả tiết diện chữ T và L. Tình trạng thiếu độ dẻo có thể đã bị bỏ sót.", "Cao", "Bản phát hành sau 0.6.4"]
+        ["SA-2026-133", "Hãy kiểm tra lại cốt thép dầm chịu lực dọc, kể cả tiết diện chữ T và L. Tình trạng thiếu độ dẻo có thể đã bị bỏ sót.", "Cao", "Bản phát hành sau 0.6.4"],
+        ["SA-2026-135", "Stabileo AI đã đảo chiều tải phân bố mà nó thêm vào các thanh 2D vẽ từ phải sang trái. Tính lại không sửa được lỗi này: hãy kiểm tra và sửa dấu của các tải đó, rồi thực hiện lại phân tích và kiểm tra thiết kế.", "Nghiêm trọng", "Bản phát hành sau 0.6.4"],
+        ["SA-2026-136", "Trong các dự án 2D của Basic vẽ trong mặt phẳng XZ hoặc YZ, một phần tải trọng nút không được đưa vào phép tính. Hãy tính lại, so sánh phản lực với tải trọng, rồi thực hiện lại các tổ hợp và kiểm tra thiết kế.", "Nghiêm trọng", "Bản phát hành sau 0.6.4"]
       ]
     },
     {
