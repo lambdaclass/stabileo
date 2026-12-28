@@ -5160,11 +5160,13 @@ function createModelStore() {
       }
       const updated: Section = { ...sec, ...patch, id };
       // Auto-calculate A, Iy, Iz, J from b×h ONLY for manual edits (no shape
-      // specified) on sections WITHOUT canonical geometry: on a geometry-backed
+      // specified, no area and inertias of its own: a pair of angles brings both
+      // and its overall b×h) on sections WITHOUT canonical geometry: on a geometry-backed
       // section the derived values are outputs of the polygons, and writing
       // rectangle-formula numbers over them is how a catalogue IPE ends up
       // displaying a rectangle's area in the table.
-      if (data.shape === undefined && sec.canonical?.kind !== 'geometry-backed') {
+      const bringsItsOwn = data.a !== undefined && data.iy !== undefined && data.iz !== undefined;
+      if (data.shape === undefined && !bringsItsOwn && sec.canonical?.kind !== 'geometry-backed') {
         const b = data.b ?? sec.b;
         const h = data.h ?? sec.h;
         if (b !== undefined && h !== undefined && b > 0 && h > 0 && (data.b !== undefined || data.h !== undefined)) {

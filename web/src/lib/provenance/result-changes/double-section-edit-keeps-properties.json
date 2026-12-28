@@ -1,0 +1,51 @@
+{
+  "id": "double-section-edit-keeps-properties",
+  "date": "2026-12-28",
+  "prs": [],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "composedSectionAsRectangle"
+    ]
+  },
+  "title": {
+    "en": "A double section edited in PRO took the properties of a solid rectangle",
+    "es": "Una sección doble editada en PRO quedó con las propiedades de un rectángulo macizo",
+    "pt": "Uma seção dupla editada no PRO ficou com as propriedades de um retângulo maciço",
+    "de": "Ein in PRO bearbeiteter Doppelquerschnitt erhielt die Werte eines vollen Rechtecks",
+    "fr": "Une section double modifiée dans PRO a pris les propriétés d'un rectangle plein",
+    "hu": "Egy PRO-ban szerkesztett kettős szelvény tömör téglalap jellemzőit kapta",
+    "tr": "PRO'da düzenlenen çift kesit, dolu dikdörtgen özellikleri aldı",
+    "it": "Una sezione doppia modificata in PRO ha preso le proprietà di un rettangolo pieno",
+    "nl": "Een in PRO bewerkte dubbele doorsnede kreeg de eigenschappen van een massieve rechthoek",
+    "zh": "在 PRO 中编辑的双肢截面被写成实心矩形的特性",
+    "ru": "Составное сечение, изменённое в PRO, получило характеристики сплошного прямоугольника",
+    "id": "Penampang ganda yang diubah di PRO memakai sifat persegi panjang pejal",
+    "ja": "PRO で編集した組合せ断面が中実の長方形の値になっていました",
+    "vi": "Tiết diện kép sửa trong PRO nhận đặc trưng của hình chữ nhật đặc",
+    "ko": "PRO에서 편집한 조립 단면이 속이 찬 직사각형의 값으로 저장되었습니다",
+    "pl": "Przekrój podwójny edytowany w PRO przyjął właściwości pełnego prostokąta"
+  },
+  "explanation": {
+    "en": "This project has a section made of two or more profiles whose area and inertias are those of a solid rectangle as large as the whole. It happened when a double section was changed for another, or its gap was edited: the area became about 4 to 5 times too large and an inertia up to 10 times, so deflections and stresses came out too small. Choose the section again in PRO, Sections, and solve the project; solving alone does not correct it.",
+    "es": "Este proyecto tiene una sección de dos o más perfiles cuya área e inercias son las de un rectángulo macizo del tamaño del conjunto. Pasaba al cambiar una sección doble por otra o al editar su separación: el área quedaba unas 4 a 5 veces mayor y una inercia hasta 10 veces, y las flechas y tensiones salían menores que las reales. Volvé a elegir la sección en PRO, Secciones, y calculá el proyecto; calcular solo no lo corrige.",
+    "pt": "Este projeto tem uma seção de dois ou mais perfis cuja área e inércias são as de um retângulo maciço do tamanho do conjunto. Acontecia ao trocar uma seção dupla por outra ou ao editar o afastamento: a área ficava cerca de 4 a 5 vezes maior e uma inércia até 10 vezes, e as flechas e tensões saíam menores que as reais. Escolha a seção novamente em PRO, Seções, e calcule o projeto; só calcular não corrige.",
+    "de": "Dieses Projekt enthält einen Querschnitt aus zwei oder mehr Profilen, dessen Fläche und Trägheitsmomente die eines vollen Rechtecks von der Größe des Ganzen sind. Das geschah, wenn ein Doppelquerschnitt durch einen anderen ersetzt oder sein Abstand bearbeitet wurde: Die Fläche wurde etwa 4- bis 5-mal, ein Trägheitsmoment bis zu 10-mal zu groß, Durchbiegungen und Spannungen fielen zu klein aus. Wählen Sie den Querschnitt in PRO unter Querschnitte neu und berechnen Sie das Projekt; nur neu zu berechnen genügt nicht.",
+    "fr": "Ce projet contient une section de deux profilés ou plus dont l'aire et les inerties sont celles d'un rectangle plein de la taille de l'ensemble. Cela arrivait en remplaçant une section double par une autre ou en modifiant son écartement : l'aire devenait environ 4 à 5 fois trop grande et une inertie jusqu'à 10 fois, et les flèches et contraintes sortaient trop petites. Choisissez à nouveau la section dans PRO, Sections, puis lancez le calcul ; recalculer seul ne corrige rien.",
+    "hu": "A projektben van egy két vagy több profilból álló szelvény, amelynek területe és inerciái egy akkora tömör téglalapéi, mint az egész szelvény. Ez akkor történt, amikor egy kettős szelvényt másikra cseréltek, vagy a hézagát szerkesztették: a terület körülbelül 4–5-szörösére, az egyik inercia akár 10-szeresére nőtt, így a lehajlások és feszültségek túl kicsik lettek. Válassza ki újra a szelvényt a PRO Szelvények lapján, majd számítsa újra a projektet; az újraszámítás önmagában nem javítja.",
+    "tr": "Bu projede iki ya da daha çok profilden oluşan ve alanı ile ataletleri bütünün boyutundaki dolu bir dikdörtgeninkiler olan bir kesit var. Çift kesit başka bir çift kesitle değiştirildiğinde ya da aralığı düzenlendiğinde oluyordu: alan yaklaşık 4–5 kat, bir atalet 10 kata kadar büyük çıkıyor, sehimler ve gerilmeler olduğundan küçük görünüyordu. Kesiti PRO, Kesitler bölümünde yeniden seçin ve projeyi çözün; yalnızca çözmek düzeltmez.",
+    "it": "Questo progetto ha una sezione di due o più profili la cui area e le cui inerzie sono quelle di un rettangolo pieno grande quanto l'insieme. Succedeva cambiando una sezione doppia con un'altra o modificandone la distanza: l'area diventava circa 4-5 volte più grande e un'inerzia fino a 10 volte, e frecce e tensioni risultavano minori di quelle reali. Scegli di nuovo la sezione in PRO, Sezioni, e calcola il progetto; ricalcolare soltanto non lo corregge.",
+    "nl": "Dit project heeft een doorsnede van twee of meer profielen waarvan de oppervlakte en traagheidsmomenten die van een massieve rechthoek ter grootte van het geheel zijn. Dat gebeurde als een dubbele doorsnede door een andere werd vervangen of als de tussenafstand werd aangepast: de oppervlakte werd ongeveer 4 tot 5 keer en een traagheidsmoment tot 10 keer te groot, zodat doorbuigingen en spanningen te klein uitkwamen. Kies de doorsnede opnieuw in PRO, Doorsneden, en bereken het project; alleen opnieuw berekenen herstelt het niet.",
+    "zh": "本项目中有一个由两个或多个型材组成的截面，其面积和惯性矩是与整体外形同尺寸的实心矩形的数值。把一个双肢截面换成另一个，或修改其间距时会发生这种情况：面积约偏大 4 至 5 倍，某一惯性矩最多偏大 10 倍，因此挠度和应力偏小。请在 PRO 的截面页重新选择该截面，然后计算项目；仅重新计算不能修正。",
+    "ru": "В проекте есть сечение из двух или более профилей, площадь и моменты инерции которого равны значениям сплошного прямоугольника с габаритами всего сечения. Так происходило при замене одного парного сечения другим или при изменении зазора: площадь становилась примерно в 4–5 раз больше, а один из моментов инерции до 10 раз, поэтому прогибы и напряжения получались заниженными. Выберите сечение заново в PRO, раздел сечений, и пересчитайте проект; одного пересчёта недостаточно.",
+    "id": "Proyek ini memiliki penampang dari dua profil atau lebih yang luas dan inersianya adalah milik persegi panjang pejal seukuran keseluruhannya. Ini terjadi ketika penampang ganda diganti dengan yang lain atau jaraknya diubah: luasnya menjadi sekitar 4 sampai 5 kali lebih besar dan salah satu inersia hingga 10 kali, sehingga lendutan dan tegangan terlalu kecil. Pilih kembali penampang itu di PRO, Penampang, lalu hitung proyek; menghitung ulang saja tidak memperbaikinya.",
+    "ja": "このプロジェクトには、二つ以上の形鋼からなる断面で、断面積と断面二次モーメントが全体寸法の中実長方形の値になっているものがあります。組合せ断面を別のものに替えたとき、または間隔を編集したときに起こりました。断面積は約 4～5 倍、断面二次モーメントの一方は最大 10 倍になり、たわみと応力が小さく出ていました。PRO の断面で断面を選び直してから再計算してください。再計算だけでは直りません。",
+    "vi": "Dự án này có tiết diện gồm hai hay nhiều thép hình mà diện tích và mô men quán tính là của một hình chữ nhật đặc có kích thước bằng cả cụm. Lỗi xảy ra khi đổi một tiết diện kép sang tiết diện khác hoặc sửa khoảng hở: diện tích lớn hơn khoảng 4 đến 5 lần và một mô men quán tính lớn hơn đến 10 lần, nên độ võng và ứng suất nhỏ hơn thực tế. Hãy chọn lại tiết diện trong PRO, mục Tiết diện, rồi tính dự án; chỉ tính lại thì không sửa được.",
+    "ko": "이 프로젝트에는 둘 이상의 형강으로 이루어진 단면 중 단면적과 단면2차모멘트가 전체 크기의 속이 찬 직사각형 값인 것이 있습니다. 조립 단면을 다른 것으로 바꾸거나 간격을 편집할 때 발생했습니다. 단면적은 약 4~5배, 한쪽 단면2차모멘트는 최대 10배까지 커져 처짐과 응력이 작게 나왔습니다. PRO의 단면에서 단면을 다시 선택한 뒤 해석하세요. 다시 해석하는 것만으로는 고쳐지지 않습니다.",
+    "pl": "Projekt zawiera przekrój z dwóch lub więcej profili, którego pole i momenty bezwładności są takie jak dla pełnego prostokąta o wymiarach całości. Działo się tak przy zamianie przekroju podwójnego na inny lub przy zmianie jego rozstawu: pole było około 4–5 razy za duże, a jeden z momentów bezwładności do 10 razy, więc ugięcia i naprężenia wychodziły za małe. Wybierz przekrój ponownie w PRO, Przekroje, i oblicz projekt; samo ponowne obliczenie tego nie naprawia."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-double-section-edit-keeps-properties.md",
+    "heading": "A double section edited in place keeps its own area and inertias"
+  }
+}
