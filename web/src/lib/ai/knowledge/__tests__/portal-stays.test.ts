@@ -13,6 +13,7 @@ import { memberLengths } from '../../../engine/steel/unbraced-length';
 import type { ShedParams } from '../../../engine/generators/shed';
 import { placeGenerated } from '../../generated-place';
 import { parseShed, type GeneratedSpec } from '../../capabilities/parametric';
+import { parametricToolDefinitions } from '../../capabilities/parametric-tools';
 import type { OptionResult } from '../../../review/compare-run';
 import { parseBrief } from '../brief';
 import { knowledgeFor, plainAlternative, rankedDigest, rankResults, type Alternative } from '../alternatives';
@@ -90,5 +91,7 @@ describe('stays from the purlins to the inner flange of a solid-web rafter', () 
     expect(hypothesisKeys([plainAlternative(b)])).toEqual([]);
     const asked = parseShed({ span_m: 16, bay_m: 6, frames: 2, clear_height_m: 6, columns: { kind: 'solid' }, truss: { kind: 'rolledPortal' }, interpretation: 'x' });
     expect(hasStays(asked.spec)).toBe(false);
+    const told = parametricToolDefinitions(true, {}).find((d) => d.name === portal.call.name)!.input_schema as unknown as { properties: { truss: { properties: Record<string, { description?: string }> } } };
+    expect(told.properties.truss.properties.flange_stays!.description).toContain('to be detailed');
   });
 });
