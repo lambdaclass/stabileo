@@ -79,7 +79,7 @@ describe('the truss atlas', () => {
     }
   });
 
-  it('builds the flat typologies the app has, and reads the pitched and Fink ones only', () => {
-    expect(Object.entries(APP_WEB).filter(([, w]) => w).map(([k]) => k).sort()).toEqual(['howe', 'k', 'pratt', 'warren']);
+  it('builds the typologies the generator has with the studied geometry, and reads the others only', () => {
+    expect(Object.entries(APP_WEB).filter(([, w]) => w).map(([k]) => k).sort()).toEqual(['howe', 'pratt']);
   });
 });

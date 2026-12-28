@@ -6,6 +6,7 @@ import { historyStore } from '../../../store/history.svelte';
 import { parseBrief } from '../brief';
 import { ensureLocale, setLocale } from '../../../i18n';
 import { asCompareSpec, estimateSeconds, knowledgeFor, optimizeAlternatives, plainAlternative, rankResults, rankedDigest } from '../alternatives';
+import type { DesignBasis } from '../predimension';
 import { runComparison, type OptionResult } from '../../../review/compare-run';
 import { placeGenerated } from '../../generated-place';
 import { runGlobalSolve } from '../../../engine/live-calc';
@@ -13,6 +14,7 @@ import { buildSheet } from '../../../steel-sheets/sheet';
 import { pendingKind } from '../../../steel-sheets/missing';
 import { steelSheetCode } from '../../../store/steel-sheets.svelte';
 
+const S275: DesignBasis = { loadCode: 'cirsoc-101-2025', steelCode: 'cirsoc-301-2018', steelFyMPa: 275, steelGradeId: 'en-s275' };
 const truss = parseBrief({ kind: 'truss', span_m: 12, spacing_m: 6, live_load: 0.5, dead_load: 0.35, interpretation: 'x' });
 
 describe('knowledge for a brief', () => {
@@ -22,8 +24,8 @@ describe('knowledge for a brief', () => {
     expect(() => parseBrief({ kind: 'truss', span_m: 500 })).toThrow(/span_m/);
   });
 
-  it('inside the atlas, builds the lightest typologies the app has at their best depth, with the atlas profiles', () => {
-    const k = knowledgeFor(truss);
+  it('inside the atlas, builds the lightest typologies the app has at their best depth, with the atlas profiles in the steel studied', () => {
+    const k = knowledgeFor(truss, S275);
     expect(k.atlas.inDomain).toBe(true);
     expect(k.alternatives.length).toBeGreaterThanOrEqual(2);
     expect(k.alternatives.length).toBeLessThanOrEqual(3);
@@ -35,6 +37,7 @@ describe('knowledge for a brief', () => {
       expect(p.kind).toBe('pratt');
       expect(p.depthM).toBeCloseTo(12 / a.atlas!.spanOverDepth, 2);
       expect(a.spec.profiles.chord).toBe(a.atlas!.profiles.topChord);
+      expect(a.spec.bottomChord).toBe(a.atlas!.profiles.bottomChord);
       expect(a.spec.profilesGiven).toEqual([]);
     }
   });
@@ -114,7 +117,8 @@ describe('knowledge for a brief', () => {
     for (const a of k.alternatives) expect((a.spec.params as { depthM: number }).depthM).toBeLessThanOrEqual(1.5);
     const rules = knowledgeFor(parseBrief({ kind: 'truss', span_m: 24, wind_suction_kn_m2: 1.2, spacing_m: 7 }));
     expect(rules.atlas.inDomain).toBe(false);
-    expect(rules.alternatives[0]!.label).toMatch(/^Warren/);
+    expect(rules.warnings).toContain('steel.truss.suction.typology');
+    expect(rules.alternatives[0]!.label, 'the Warren the rule was studied on is not the one the generator builds').toMatch(/^Pratt/);
   });
 
   it('builds the generator\'s own defaults for "generate without studied configurations"', () => {
@@ -154,7 +158,7 @@ describe('the options built and sized by the app, with no LLM', () => {
   it('the Pratt of 12 m from the atlas row r1, with its post, S275 and the tube joints declared: the steel sheet fails no member at the atlas profiles, holding the compressed ones on first-order moments', async () => {
     uiStore.analysisMode = 'pro';
     modelStore.clear(); historyStore.clear();
-    const pratt = knowledgeFor(truss).alternatives.find((a) => a.atlas?.typology === 'pratt')!;
+    const pratt = knowledgeFor(truss, S275).alternatives.find((a) => a.atlas?.typology === 'pratt')!;
     expect(pratt.atlas).toMatchObject({ spanM: 12, liveKnM2: 0.5, spanOverDepth: 8, panels: 6, profiles: { topChord: 'CF SHS 60x60x3', web: 'CF SHS 30x30x2.5', post: 'CF SHS 40x40x2.5' } });
     expect(pratt.spec).toMatchObject({ gradeId: 'en-s275', tubeJoints: 'perimeter', profiles: { chord: 'CF SHS 60x60x3', diagonal: 'CF SHS 30x30x2.5', post: 'CF SHS 40x40x2.5' } });
     placeGenerated(pratt.spec, 'x');

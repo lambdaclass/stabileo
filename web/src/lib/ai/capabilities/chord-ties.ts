@@ -166,9 +166,9 @@ export function ownColumnSections(json: Json, t: Topology, clearHeight: number):
  * A truss's bottom chord as a section of its own, apart from the top chord: one carries the roof's
  * compression held at every purlin, the other the uplift's held only at the tie lines, and a shared
  * section is sized for the worse of both. A chord member is a bottom one where another chord of
- * its truss runs above it.
+ * its truss runs above it. It takes `profile` when given, else the top chord's.
  */
-export function ownBottomChordSections(json: Json, t: Topology, clearHeight: number): Json {
+export function ownBottomChordSections(json: Json, t: Topology, clearHeight: number, profile?: string): Json {
   const at = new Map(json.nodes.map((n) => [n.id, n]));
   const chords = json.elements.flatMap((e, k) => {
     if (t.members[k]?.role !== 'chord') return [];
@@ -195,7 +195,7 @@ export function ownBottomChordSections(json: Json, t: Topology, clearHeight: num
     if (id === undefined) {
       id = nextId++;
       own.set(e.sectionId, id);
-      added.push({ ...json.sections.find((s) => s.id === e.sectionId)!, id });
+      added.push(profile ? catalogueSection(id, profile) : { ...json.sections.find((s) => s.id === e.sectionId)!, id });
     }
     return { ...e, sectionId: id };
   });

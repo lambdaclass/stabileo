@@ -79,6 +79,8 @@ export interface GeneratedSpec {
   params: ShedParams | TrussParams | FootbridgeParams | StructureParams;
   /** Profile name per role, every role the topology uses. */
   profiles: Partial<Record<MemberRole, string>>;
+  /** The trusses' bottom chord, where it is not the top chord's profile. */
+  bottomChord?: string;
   /** Roles whose profile the AI named. */
   profilesGiven: MemberRole[];
   /** Profiles the AI named that the catalogue does not have, and the one used instead. */
@@ -151,6 +153,7 @@ function finite<T extends { nodes: ReadonlyArray<{ x: number; y: number }> }>(to
 /** Starting profiles that replace the generator's own, by role: the predimensioning's, when a caller has them. */
 export interface ParseOptions {
   starting?: Partial<Record<MemberRole, string>>;
+  bottomChord?: string;
   /** What the project's codes were when it was asked for: the project's now when absent. */
   aids?: ProjectAids;
   /** The site already read, in place of the call's. */
@@ -170,6 +173,12 @@ function profilesFor(t: Topology, generator: GeneratorId, given: unknown, sizes:
     if (name) replaced.push({ role, asked: given, used: start[role] });
   }
   return { profiles, profilesGiven, replaced };
+}
+
+/** The bottom chord's own profile, given or to start from; the schema leaves it out, and a call the app wrote carries it. */
+function bottomChordOf(given: unknown, starting: string | undefined): { bottomChord?: string } {
+  const asked = obj(given).bottom_chord, name = typeof asked === 'string' && resolveProfile(asked.trim()) ? asked.trim() : starting;
+  return name ? { bottomChord: name } : {};
 }
 
 function gradeOf(o: Record<string, unknown>, aids: ProjectAids): { gradeId: string; gradeAsked?: string } {
@@ -243,7 +252,7 @@ export function parseShed(input: unknown, opts: ParseOptions = {}): { spec: Gene
   return {
     topology,
     spec: {
-      kind: 'generated', generator: 'shed', params, ...sized, ...(Object.keys(varying).length ? { varying } : {}), ...gradeOf(o, aids),
+      kind: 'generated', generator: 'shed', params, ...sized, ...bottomChordOf(o.profiles, opts.bottomChord), ...(Object.keys(varying).length ? { varying } : {}), ...gradeOf(o, aids),
       deadLoad: loadOf(o.dead_load, 'dead_load', ROOF_DEAD_DEFAULT),
       liveLoad: loadOf(o.live_load, 'live_load', aids.roofLive.kNm2),
       ...(site ? { site } : {}),
@@ -264,7 +273,7 @@ export function parseTruss(input: unknown, opts: ParseOptions = {}): { spec: Gen
   return {
     topology,
     spec: {
-      kind: 'generated', generator: 'truss', params, ...sized, ...(params.variableSection ? { varying: { rafter: taperEnds('rafter', o.taper, sized.profiles.rafter!) } } : {}), ...gradeOf(o, aids),
+      kind: 'generated', generator: 'truss', params, ...sized, ...bottomChordOf(o.profiles, opts.bottomChord), ...(params.variableSection ? { varying: { rafter: taperEnds('rafter', o.taper, sized.profiles.rafter!) } } : {}), ...gradeOf(o, aids),
       deadLoad: loadOf(o.dead_load, 'dead_load', ROOF_DEAD_DEFAULT),
       liveLoad: loadOf(o.live_load, 'live_load', aids.roofLive.kNm2),
       spacingM,
@@ -336,7 +345,10 @@ export function buildGenerated(spec: GeneratedSpec, topology: Topology, name: st
     : detailed;
   const shed = spec.generator === 'shed' ? (spec.params as ShedParams) : null;
   const footbridge = spec.generator === 'footbridge' ? (spec.params as FootbridgeParams) : null;
-  const g = footbridge ? { ...withGrade, json: footbridgeSections(asBuilt, topology, footbridge, spec.profiles.chord!) } : { ...withGrade, json: shed ? ownBottomChordSections(ownColumnSections(withChordTies(asBuilt, topology, shed.clearHeightM), topology, shed.clearHeightM), topology, shed.clearHeightM) : asBuilt };
+  const roofed = shed ? ownBottomChordSections(ownColumnSections(withChordTies(asBuilt, topology, shed.clearHeightM), topology, shed.clearHeightM), topology, shed.clearHeightM, spec.bottomChord)
+    : spec.generator === 'truss' && spec.bottomChord ? ownBottomChordSections(asBuilt, topology, 0, spec.bottomChord)
+    : asBuilt;
+  const g = { ...withGrade, json: footbridge ? footbridgeSections(asBuilt, topology, footbridge, spec.profiles.chord!) : roofed };
   if (spec.deadLoad === null || spec.liveLoad === null) return g;
   if (spec.generator === 'footbridge') return { ...g, json: { ...g.json, loads: deckLoads(g.json, topology, spec.deadLoad, spec.liveLoad) } };
   const loads: GeneratedModel['json']['loads'] = [];

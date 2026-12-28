@@ -26,6 +26,8 @@ export function lightestProfile(family: ProfileFamily, ok: (p: SteelProfile) => 
  */
 export interface DesignBasis {
   loadCode?: KnowledgeCode; steelCode: KnowledgeCode; concreteCode?: KnowledgeCode; steelFyMPa?: number;
+  /** The project's steel in the grade catalogue, which every option is built in. */
+  steelGradeId?: string;
   uls?: { dead: number; live: number }; phi?: number;
   /** The codes by name, where the library's configurations were studied under others: a starting point the steel sheet then checks. */
   startingPoint?: { loads: string; steel: string };

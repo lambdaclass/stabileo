@@ -69,6 +69,7 @@ if (BUILD_FEATURES.aiKnowledge) test.describe('@slow Stabileo AI answers a truss
     await expect(page.getByTestId('ai-knowledge-studied')).toContainText('span/depth');
     for (const c of ['use', 'compare', 'optimize', 'explore', 'plain']) await expect(page.getByTestId(`ai-knowledge-${c}`)).toBeVisible();
     await expect(page.getByTestId('ai-knowledge-hypothesis')).toContainText('welded all around the perimeter');
+    await expect(page.getByTestId('ai-knowledge-builds')).toContainText(/The first button builds: (Pratt|Howe) L\/[\d.]+, [\d.]+ m deep, \d+ panels, .* kg\/m² of steel, unverified/);
     await page.getByTestId('ai-knowledge-use').click();
     await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId('ai-knowledge-chosen')).toContainText('Use the accumulated knowledge');
@@ -77,6 +78,44 @@ if (BUILD_FEATURES.aiKnowledge) test.describe('@slow Stabileo AI answers a truss
       return p.snapshot.sections.map(([, s]) => s.name).filter((n) => n.startsWith('CF SHS'));
     });
     expect(chords.length).toBeGreaterThan(0);
+  });
+
+  test('at 36 m the studied Warren stays a reference, and what the first button promises is what is drafted, applied, solved, saved and opened again', async ({ pro: page }) => {
+    await openWithAnswers(page, [() => toolUseStream('knowledge_brief', { ...BRIEF, span_m: 36, live_load: 2, interpretation: 'A 36 m roof truss, trusses 6 m apart.' })]);
+    await expect(page.getByTestId('ai-knowledge-studied')).toContainText('Warren with posts', { timeout: 20_000 });
+    await expect(page.getByTestId('ai-knowledge-readonly')).toContainText('stays as a reference');
+    const promised = (await page.getByTestId('ai-knowledge-builds').textContent())!.match(/builds: Pratt L\/[\d.]+, ([\d.]+) m deep, (\d+) panels, (\S+)\. /)!;
+    expect(promised).not.toBeNull();
+    const [depth, panels, steel] = [Number(promised[1]), Number(promised[2]), promised[3]!];
+    const built = () => page.evaluate(() => {
+      const { snapshot: s } = JSON.parse(window.__stabileo.serializeProject()) as { snapshot: { nodes: Array<[number, { x: number; z?: number }]>; elements: Array<[number, { nodeI: number; nodeJ: number; materialId: number }]>; materials: Array<[number, { name: string }]> } };
+      const at = new Map(s.nodes), z = s.nodes.map(([, n]) => n.z ?? 0), top = Math.max(...z), low = Math.min(...z);
+      const ends = s.elements.map(([, e]) => [at.get(e.nodeI)!, at.get(e.nodeJ)!] as const);
+      const used = new Set(s.elements.map(([, e]) => e.materialId));
+      return {
+        span: Math.max(...s.nodes.map(([, n]) => n.x)) - Math.min(...s.nodes.map(([, n]) => n.x)), depth: top - low,
+        posts: ends.filter(([a, b]) => Math.abs(a.x - b.x) < 1e-6).length,
+        diagonals: ends.filter(([a, b]) => Math.abs(a.x - b.x) > 1e-6 && Math.abs((a.z ?? 0) - (b.z ?? 0)) > 1e-6).length,
+        steels: s.materials.filter(([id]) => used.has(id)).map(([, m]) => m.name),
+      };
+    });
+    await page.getByTestId('ai-knowledge-use').click();
+    await page.getByTestId('ai-apply').click({ timeout: 20_000 });
+    await expect.poll(async () => (await built()).posts, { timeout: 20_000 }).toBe(panels + 1);
+    const applied = await built();
+    expect(applied.span).toBeCloseTo(36, 3);
+    expect(applied.depth).toBeCloseTo(depth, 2);
+    expect(applied.diagonals).toBe(panels);
+    expect(applied.steels.join(' ')).toContain(steel);
+    await expect.poll(() => page.evaluate(() => window.__stabileo.hasAnalysisResults()), { timeout: 45_000 }).toBe(true);
+    const reactions = () => page.evaluate(() => window.__stabileo.caseReactions().map((c) => Math.round(c.fz * 100) / 100));
+    const first = await reactions();
+    expect(first.some((fz) => Math.abs(fz - 2 * 36 * 6) < 0.5), `vertical reactions by case: ${first.join(', ')}`).toBe(true);
+    const saved = await page.evaluate(() => window.__stabileo.serializeProject());
+    expect(await page.evaluate((json) => window.__stabileoActions.loadProject(JSON.parse(json)), saved)).toBe(true);
+    expect(await built()).toEqual(applied);
+    expect(await page.evaluate(() => window.__stabileoActions.solve())).toMatchObject({ ok: true });
+    expect(await reactions()).toEqual(first);
   });
 
   test('comparing typologies asks first, then builds, sizes with the steel sheet and ranks them, and the AI gets the numbers to explain, none as verified while the sheet holds members', async ({ pro: page }) => {

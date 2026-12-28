@@ -1,12 +1,14 @@
 <script lang="ts">
   import { t, tp, i18n } from '../../lib/i18n';
-  import type { OptionRow } from '../../lib/review/compare-run';
+  import { overDeflection, type OptionRow } from '../../lib/review/compare-run';
+  import type { Objective } from '../../lib/ai/knowledge/brief';
   import { STEEL_SHEET_CODES } from '../../lib/steel-sheets/codes';
 
   let {
     rows,
     progress = '',
     recommended = -1,
+    rankedBy = 'weight',
     taken = -1,
     busy = false,
     done = true,
@@ -16,6 +18,7 @@
     rows: OptionRow[] | 'running';
     progress?: string;
     recommended?: number;
+    rankedBy?: Objective;
     taken?: number;
     busy?: boolean;
     /** Every option is in: the recommendation and the choice are open. */
@@ -44,11 +47,13 @@
           <tr class:best={k === recommended && !legacy} data-testid="ai-compare-row-{k}">
             <td>
               <span class="label">{r.label}</span>
-              {#if k === recommended && !legacy}<span class="badge">{t('compare.best')}</span>{/if}
+              {#if k === recommended && !legacy}<span class="badge">{rankedBy === 'weight' ? t('compare.best') : tp('compare.bestFor', { objective: t(`knowledge.objective.${rankedBy}`) })}</span>{/if}
               {#if r.unsized}<span class="note" data-testid="ai-compare-unsized-{k}">{t(`compare.unsized.${r.unsized}`)}</span>
               {:else if !r.converged}<span class="note">{t('compare.notConverged')}</span>{/if}
               {#if r.unresolved.length}<span class="note">{tp('compare.unresolved', { list: r.unresolved.join(', ') })}</span>{/if}
               {#if r.pending}<span class="note" data-testid="ai-compare-pending-{k}">{tp('compare.pending', { n: r.pending })}</span>{/if}
+              {#if overDeflection(r)}<span class="note" data-testid="ai-compare-deflection-{k}">{tp('compare.overDeflection', { limit: r.deflection!.limit })}</span>
+              {:else if r.deflectionUnread}<span class="note">{t('compare.deflectionUnread')}</span>{/if}
             </td>
             <td class="n">{num(r.kg / 1000, 1)} t</td>
             <td class="n">{r.perM2 !== null ? num(r.perM2, 1) : '—'}</td>
