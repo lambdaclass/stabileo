@@ -260,3 +260,32 @@ describe('a sloping load on a member a new one cuts', () => {
     expect(b).toMatchObject({ qYI: 3, qYJ: 3, frame: 'global' });
   });
 });
+
+describe('a field a definition does not have is never dropped in silence', () => {
+  const before = () => JSON.stringify(frame('3d'));
+
+  it.each([
+    ['a material added with its yield strength misspelled', { do: 'add', what: 'material', data: { name: 'Acero', e: 200000, fy_mpa: 355 } }, /a material has no fy_mpa; it takes grade, family, name, e, nu, rho, fy, fu, fc, alpha/],
+    ['a material set with a density nobody reads', { do: 'set', what: 'material', where: { name: 'A36' }, data: { density: 7850 } }, /a material has no density/],
+    ['a section added with its height misspelled', { do: 'add', what: 'section', data: { shape: 'rect', b: 0.3, heigth: 0.5 } }, /a section has no heigth; it takes name, rotation_deg, shape, b, h/],
+    ['a section set with a profile and a made-up field', { do: 'set', what: 'section', where: { name: 'HEB 200' }, data: { profile: 'IPE 300', steel: 'S355' } }, /a section has no steel; it takes name, rotation_deg, profile/],
+    ['section properties with an inertia nobody reads', { do: 'add', what: 'section', data: { name: 'Mine', properties: { a: 0.01, iz: 1e-4, ix: 1e-4 } } }, /section properties has no ix; it takes a, iy, iz, j/],
+    ['two fields at once', { do: 'add', what: 'material', data: { grade: 'S275', yield: 275, modulus: 210000 } }, /a material has no yield, modulus/],
+  ] as const)('%s is refused naming it, and nothing changes', (_what, edit, why) => {
+    const model = frame('3d');
+    expect(() => applyChanges(model, [edit], DEFAULT_GRADES)).toThrow(why);
+    expect(JSON.stringify(model)).toBe(before());
+  });
+
+  it('the fields it does have are taken as written', () => {
+    expect(last(change({ do: 'add', what: 'material', data: { name: 'Acero', e: 210000, nu: 0.3, rho: 78.5, fy: 355, fu: 510 } }).materials!)).toMatchObject({ name: 'Acero', e: 210000, fy: 355, fu: 510 });
+    expect(addSection({ shape: 'rect', b: 0.3, h: 0.5, name: 'V 30x50' })).toMatchObject({ name: 'V 30x50', b: 0.3, h: 0.5 });
+    expect(addSection({ name: 'Mine', properties: { a: 0.01, iy: 2e-4, iz: 1e-4, j: 5e-5 } })).toMatchObject({ name: 'Mine', a: 0.01, iz: 1e-4 });
+  });
+
+  it('a catalogue profile written with values half remembered is the catalogue profile', () => {
+    const s = addSection({ profile: 'IPE 300', h: 0.3, b: 0.15, a: 0.005 });
+    expect(s.name).toBe('IPE 300');
+    expect(s.a as number).toBeCloseTo(0.00538, 5);
+  });
+});

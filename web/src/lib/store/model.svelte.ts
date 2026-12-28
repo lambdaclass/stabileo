@@ -82,6 +82,8 @@ import { solveCasesOnly2D, solveCasesOnly3D } from '../engine/solver-service';
 import { computeInfluenceLine as computeInfluenceLineFn } from '../engine/influence-service';
 import { checkStretch, checkPosition, editKeepsPlace, loadedLength } from '../model/loads/load-stretch';
 import { to2D, remapNodalLoad2D, remapMoment2D, type DrawPlane } from '../geometry/plane-projection';
+import { asPlaneSupport, spaceSupportInPlane } from '../geometry/plane-support';
+import { tp } from '../i18n';
 import { type Element3DMetadata, type MemberOffset } from '../model/element-3d-metadata';
 import type { ModelProvenance } from '../model/provenance';
 export type { MemberOffset, MemberOffsetVec } from '../model/element-3d-metadata';
@@ -1378,16 +1380,12 @@ function createModelStore() {
       }
     }
 
-    // Remap 3D supports to 2D equivalents
-    const sup3dTo2d: Record<string, string> = {
-      'fixed3d': 'fixed', 'pinned3d': 'pinned', 'spring3d': 'spring',
-      'rollerXZ': 'rollerX', 'rollerXY': 'rollerX', 'rollerYZ': 'rollerX',
-      'custom3d': 'pinned',
-    };
     const remappedSupports = new Map<number, any>();
     for (const [id, sup] of model.supports) {
-      const type2d = sup3dTo2d[sup.type] ?? sup.type;
-      remappedSupports.set(id, { ...sup, type: type2d });
+      const kind = spaceSupportInPlane(plane, sup);
+      if (kind === null) throw new ModelInputError(tp('svc.customSupportOffPlane', { node: sup.nodeId, plane: plane.toUpperCase() }));
+      if (kind === 'none') continue;
+      remappedSupports.set(id, kind ? asPlaneSupport(sup, kind) : { ...sup, type: sup.type === 'spring3d' ? 'spring' : sup.type });
     }
 
     // Connectors are pure node-id + stiffness pairs — no geometry to remap.

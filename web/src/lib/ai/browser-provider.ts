@@ -301,10 +301,14 @@ export async function interpretResults(
   };
 }
 
+const SPACE_ONLY: ReadonlySet<ToolOutcome['kind']> = new Set(['generated', 'building', 'bridge', 'system']);
+
 function inMode(outcome: ToolOutcome, mode: AnalysisMode): ToolOutcome {
   if (outcome.kind === 'snapshot' && isSpaceProtocol(outcome.snapshot.analysisMode) !== isSpaceProtocol(mode)) {
     throw new AiActionError(t(isSpaceProtocol(mode) ? 'ai.err.planarInSpace' : 'ai.err.spaceInPlane'));
   }
+  const planeTruss = outcome.kind === 'generated' && outcome.spec.generator === 'truss';
+  if (SPACE_ONLY.has(outcome.kind) && !planeTruss && !isSpaceProtocol(mode)) throw new AiActionError(t('ai.err.spaceInPlane'));
   return outcome;
 }
 

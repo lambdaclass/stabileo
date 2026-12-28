@@ -820,7 +820,8 @@ const body: PostBody = {
         ["SA-2026-132", "A mentett rajzsík nélkül újranyitott Basic-projekteknél a számítás hibás síkban történhetett. Ellenőrizze a tervezett síkot, a teherirányokat és a megtámasztásokat, majd ismételje meg az érintett számításokat, kombinációkat és méretezési ellenőrzéseket.", "Magas", "A 0.6.4 utáni következő kiadás"],
         ["SA-2026-133", "Ellenőrizze újra a normálerővel terhelt gerendák vasalását, a T és L szelvényeket is beleértve. Az elégtelen duktilitás észrevétlen maradhatott.", "Magas", "A 0.6.4 utáni következő kiadás"],
         ["SA-2026-135", "A Stabileo AI megfordította azokat a megoszló terheket, amelyeket jobbról balra rajzolt 2D rudakra helyezett. Az újraszámítás ezt nem javítja: ellenőrizze és javítsa e terhek előjelét, majd ismételje meg a számításokat és az ellenőrzéseket.", "Kritikus", "A 0.6.4 utáni következő kiadás"],
-        ["SA-2026-136", "A Basic XZ vagy YZ síkban rajzolt 2D projektjeiben a csomóponti terhek egy része kimaradt a számításból, vagy más irányban hatott. Számítsa újra, vesse össze a reakciókat a terhekkel, majd ismételje meg a kombinációkat és az ellenőrzéseket.", "Kritikus", "A 0.6.4 utáni következő kiadás"]
+        ["SA-2026-136", "A Basic XZ vagy YZ síkban rajzolt 2D projektjeiben a csomóponti terhek egy része kimaradt a számításból, vagy más irányban hatott. Számítsa újra, vesse össze a reakciókat a terhekkel, majd ismételje meg a kombinációkat és az ellenőrzéseket.", "Kritikus", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-137", "A Basic XZ vagy YZ síkú 2D projektjei és a 2D-be átvitt 3D modellek szabad csomópontokat is megtámaszthattak, és rudakat erő nélkül hagyhattak. Számítsa újra; ha a modell 3D-ből származik, vigye át újra 2D-be. Ezután ismételje meg a kombinációkat és az ellenőrzéseket.", "Kritikus", "A 0.6.4 utáni következő kiadás"]
       ]
     },
     {

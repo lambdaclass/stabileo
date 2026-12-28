@@ -1270,7 +1270,8 @@ const body: PostBody = {
         ],
         ["SA-2026-133", "Controleer opnieuw de wapening van balken met normaalkracht, ook bij T- en L-doorsneden. Onvoldoende ductiliteit kon onopgemerkt blijven.", "Hoog", "Volgende release na 0.6.4"],
         ["SA-2026-135", "Stabileo AI keerde de verdeelde belastingen om die het toevoegde aan 2D-staven die van rechts naar links zijn getekend. Opnieuw berekenen corrigeert dit niet: controleer en corrigeer het teken van die belastingen en herhaal daarna de berekeningen en toetsingen.", "Kritiek", "Volgende release na 0.6.4"],
-        ["SA-2026-136", "In 2D-projecten in Basic die in het XZ- of YZ-vlak zijn getekend, bleef een deel van de knooplasten buiten de berekening of werkte het in een andere richting. Bereken opnieuw, vergelijk de reacties met de belastingen en herhaal daarna de combinaties en toetsingen.", "Kritiek", "Volgende release na 0.6.4"]
+        ["SA-2026-136", "In 2D-projecten in Basic die in het XZ- of YZ-vlak zijn getekend, bleef een deel van de knooplasten buiten de berekening of werkte het in een andere richting. Bereken opnieuw, vergelijk de reacties met de belastingen en herhaal daarna de combinaties en toetsingen.", "Kritiek", "Volgende release na 0.6.4"],
+        ["SA-2026-137", "2D-projecten in Basic in het XZ- of YZ-vlak, en 3D-modellen die naar 2D zijn omgezet, konden vrije knopen vasthouden en staven zonder kracht laten. Bereken opnieuw; komt het model uit 3D, zet het dan opnieuw om naar 2D. Herhaal daarna de combinaties en toetsingen.", "Kritiek", "Volgende release na 0.6.4"]
       ]
     },
     {
