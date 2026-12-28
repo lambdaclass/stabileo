@@ -11,6 +11,7 @@
   import RcRowEditor from './RcRowEditor.svelte';
   import RcColumnSection from './RcColumnSection.svelte';
   import RcColumnElevation from './RcColumnElevation.svelte';
+  import RcSlabStrips from './RcSlabStrips.svelte';
   import RcSlabLayers from './RcSlabLayers.svelte';
   import RcWallDetail from './RcWallDetail.svelte';
   import RcWallOpenings from './RcWallOpenings.svelte';
@@ -53,6 +54,7 @@
   </div>
 {:else if r.family === 'slab'}
   {#if notVerified(r)}<RcFigureUnverified />{/if}
+  <RcSlabStrips row={r} />
   <div class="rcw-secs"><RcSlabLayers row={r} cover={slabCover} /></div>
   {#if r.openingBars?.length}<RcSlabOpenings row={r} />{/if}
   {#if r.ribs?.length}<RcSlabRibs ribs={r.ribs} />{/if}

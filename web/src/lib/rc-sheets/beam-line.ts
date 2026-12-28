@@ -141,7 +141,18 @@ export interface LineAdopted {
   /** Span bars bent up over both supports of each span, where the line is laid out with bent bars. */
   bent?: BarGroup[];
   stirrups?: Stirrups[];
+  /** Where the extra bars stop, set by hand; an end left out takes the code's own position. */
+  cuts?: OwnCuts;
 }
+
+/** Per support, how far its extra top bars reach into the span before and after it, from its axis; per span, where its extra bottom bars start and stop, from the span's first axis. m. */
+export interface OwnCuts {
+  top?: Array<{ before?: number; after?: number } | null>;
+  bottom?: Array<{ from?: number; to?: number } | null>;
+}
+
+/** An end set by hand against the shortest the code's extension, development and one-third rules allow, m from the axis it is read from (a span bar's: from its section of largest moment). */
+export interface OwnCut { mark: string; face: 'top' | 'bottom'; x: number; placed: number; needed: number }
 
 export interface LineBar {
   mark: string;
@@ -161,6 +172,8 @@ export interface LineBar {
   shape: BarShape;
   /** Where along the line it lies at a face and carries tension there; a straight bar has one run, a bent one three. */
   runs: Array<{ face: 'top' | 'bottom'; from: number; to: number }>;
+  /** The supports or spans whose adopted group it is; absent on the continuous bars. */
+  at?: number[];
 }
 
 /** The faces a bar works at x along the line: none on its inclined legs. */
@@ -205,6 +218,7 @@ export interface LineLayout {
   hangers: Array<{ end: 'start' | 'end'; vu: number; area: number; count: number; stirrups: Stirrups }>;
   /** Where extra bars stop in a span, and which §9.7.3.5 provision allows it. A cut none allows is not made: the bar runs on to the support. */
   cutoffs: Array<{ mark: string; face: 'top' | 'bottom'; x: number; legality: CutoffLegality }>;
+  ownCuts?: OwnCut[];
   anchorage: Array<{ dia: number; ld: number; ldTop: number; ldh: number; lap: number }>;
   envelope: Array<{ x: number; pos: number; neg: number; phiPos: number; phiNeg: number }>;
   steel?: SteelStation[];
@@ -481,7 +495,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const next = () => String.fromCharCode(65 + (mark++ % 26)) + (mark > 26 ? String(Math.floor((mark - 1) / 26)) : '');
     /** Hooks turn toward the joint's mid-depth (R18.8.5; the course's end support): top bars down, bottom bars up, their tail held to the beam's depth (`tailFor`). */
     const turnOf = (face: 'top' | 'bottom'): 1 | -1 => (face === 'top' ? -1 : 1);
-    const add = (face: 'top' | 'bottom', kind: LineBar['kind'], g: BarGroup, from: number, to: number, hooksAsked: [boolean, boolean], bent?: { shape: BarShape; runs: LineBar['runs'] }) => {
+    const add = (face: 'top' | 'bottom', kind: LineBar['kind'], g: BarGroup, from: number, to: number, hooksAsked: [boolean, boolean], bent?: { shape: BarShape; runs: LineBar['runs'] }, at?: number[]) => {
       if (g.count <= 0 || to - from < 1e-6) return;
       const inner = c.cover + sdOf(0) / 1000 + g.dia / 2000;
       const ends = [turnOf(face), turnOf(face)] as [1 | -1, 1 | -1];
@@ -536,7 +550,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
         if (hook180[1]) pts.splice(pts.length - 1, 1, [to, y + ends[1] * r], [to - back, y + ends[1] * r]);
       }
       const runs = bent?.runs ?? [{ face, from, to }];
-      bars.push({ mark: id, face, kind, bars: g, from, to, hooks, ...(hook180[0] || hook180[1] ? { hook180 } : {}), ...(anchor[0] || anchor[1] ? { anchor } : {}), length: developedLength(shape), weight: shapeWeight(shape, g.count), shape, runs });
+      bars.push({ mark: id, face, kind, bars: g, from, to, hooks, ...(hook180[0] || hook180[1] ? { hook180 } : {}), ...(anchor[0] || anchor[1] ? { anchor } : {}), length: developedLength(shape), weight: shapeWeight(shape, g.count), shape, runs, ...(at ? { at } : {}) });
     };
     add('bottom', 'continuous', a.bottom, xFrom, xTo, [true, true]);
     add('top', 'continuous', a.top, xFrom, xTo, [true, true]);
@@ -548,7 +562,12 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       certifyCut(a, stOf(k), () => ({ top: [a.top], bottom: [a.bottom] }), k, x, face, dia, towardEnd);
     const cuts: Array<{ face: 'top' | 'bottom'; x: number; legality: CutoffLegality; bar: number }> = [];
     const joined: Array<{ bar: number; from: number; to: number; supports: [number, number] }> = [];
-    type Cut = { x: number; legality: CutoffLegality };
+    type Cut = { x: number; legality: CutoffLegality; own?: { placed: number; needed: number } };
+    const own: Array<Omit<OwnCut, 'mark'> & { bar: number }> = [];
+    const noteCut = (face: 'top' | 'bottom', cut: Cut) => {
+      cuts.push({ face, x: cut.x, legality: cut.legality, bar: bars.length });
+      if (cut.own) own.push({ face, x: cut.x, ...cut.own, bar: bars.length });
+    };
     const tops = supports.map((xs, j) => {
       const g = a.supportTop[j];
       if (!g || g.count <= 0) return null;
@@ -563,31 +582,34 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
         const ln = Math.max(0, s.L - (line[k] ?? 0) - (line[k + 1] ?? 0));
         const third = groupsArea([a.top]) < (groupsArea([a.top]) + groupsArea([g])) / 3 ? inflection + Math.max(ext, ln / 16) : 0;
         const face = (fromStart ? s.row.demand.faces?.start : s.row.demand.faces?.end) ?? 0;
-        const dist = Math.min(s.L, step(Math.max(need + ext, face + ld, third)));
+        const needed = Math.max(need + ext, face + ld, third);
+        const set = a.cuts?.top?.[j]?.[fromStart ? 'after' : 'before'];
+        const dist = Math.min(s.L, set === undefined ? step(needed) : Math.max(0, set));
         if (dist >= s.L - 1e-6) return { dist };
         const x = fromStart ? dist : s.L - dist, l = legality(k, x, 'top', g.dia, fromStart);
+        if (set !== undefined) return { dist, cut: { x: s.x0 + x, legality: l.ok ? l.legality : 'illegal', own: { placed: dist, needed: Math.min(s.L, needed) } } };
         if (!l.ok) return { dist: s.L };
         return { dist, cut: { x: s.x0 + x, legality: l.legality } };
       };
       const l = j > 0 ? reach(j - 1, false) : { dist: -xFrom }, r = j < spans.length ? reach(j, true) : { dist: xTo - total };
       return { j, g, ld, from: xs - l.dist, to: xs + r.dist, cuts: [l.cut, r.cut] as [Cut | undefined, Cut | undefined] };
     });
-    const addTop = (g: BarGroup, from: number, to: number, hooks: [boolean, boolean], ends: Array<Cut | undefined>) => {
-      for (const x of ends) if (x) cuts.push({ face: 'top', x: x.x, legality: x.legality, bar: bars.length });
-      add('top', 'support', g, from, to, hooks);
+    const addTop = (g: BarGroup, from: number, to: number, hooks: [boolean, boolean], ends: Array<Cut | undefined>, at: number[]) => {
+      for (const x of ends) if (x) noteCut('top', x);
+      add('top', 'support', g, from, to, hooks, undefined, at);
     };
     const lastSupport = supports.length - 1;
     for (let j = 0; j <= lastSupport; j++) {
       const t = tops[j];
       if (!t) continue;
       let j1 = j;
-      for (let n = tops[j1 + 1]; joinTops && n && n.g.dia === t.g.dia && n.from - tops[j1]!.to < extOf(spans[j1]!, t.g.dia, true) - 1e-6; n = tops[j1 + 1]) j1++;
-      if (j1 === j) { addTop(t.g, t.from, t.to, [j === 0, j === lastSupport], t.cuts); continue; }
+      for (let n = tops[j1 + 1]; joinTops && n && n.g.dia === t.g.dia && !tops[j1]!.cuts[1]?.own && !n.cuts[0]?.own && n.from - tops[j1]!.to < extOf(spans[j1]!, t.g.dia, true) - 1e-6; n = tops[j1 + 1]) j1++;
+      if (j1 === j) { addTop(t.g, t.from, t.to, [j === 0, j === lastSupport], t.cuts, [j]); continue; }
       const chain = tops.slice(j, j1 + 1) as Array<NonNullable<(typeof tops)[number]>>;
       const n = Math.min(...chain.map((x) => x.g.count));
       joined.push({ bar: bars.length, from: t.from, to: chain[chain.length - 1]!.to, supports: [j, j1] });
-      addTop({ count: n, dia: t.g.dia }, t.from, chain[chain.length - 1]!.to, [j === 0, j1 === lastSupport], [t.cuts[0], chain[chain.length - 1]!.cuts[1]]);
-      for (const x of chain) if (x.g.count > n) addTop({ count: x.g.count - n, dia: x.g.dia }, x.from, x.to, [x.j === 0, x.j === lastSupport], x.cuts);
+      addTop({ count: n, dia: t.g.dia }, t.from, chain[chain.length - 1]!.to, [j === 0, j1 === lastSupport], [t.cuts[0], chain[chain.length - 1]!.cuts[1]], chain.map((x) => x.j));
+      for (const x of chain) if (x.g.count > n) addTop({ count: x.g.count - n, dia: x.g.dia }, x.from, x.to, [x.j === 0, x.j === lastSupport], x.cuts, [x.j]);
       j = j1;
     }
     spans.forEach((s, k) => {
@@ -599,13 +621,16 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       const ext = extOf(s, g.dia, false);
       const xStar = s.row.demand.span.x;
       const xa = over.length ? Math.min(...over.map((o) => o.e.x)) : xStar, xb = over.length ? Math.max(...over.map((o) => o.e.x)) : xStar;
-      let from = Math.max(0, Math.floor(Math.min(xa - ext, xStar - ld) / 0.05 + 1e-9) * 0.05), to = Math.min(s.L, step(Math.max(xb + ext, xStar + ld)));
+      const least = { from: Math.max(0, Math.min(xa - ext, xStar - ld)), to: Math.min(s.L, Math.max(xb + ext, xStar + ld)) };
+      const set = a.cuts?.bottom?.[k];
+      let from = set?.from !== undefined ? Math.min(Math.max(0, set.from), xStar) : Math.max(0, Math.floor(Math.min(xa - ext, xStar - ld) / 0.05 + 1e-9) * 0.05);
+      let to = set?.to !== undefined ? Math.max(Math.min(s.L, set.to), xStar) : Math.min(s.L, step(Math.max(xb + ext, xStar + ld)));
       const lf = from > 1e-6 ? legality(k, from, 'bottom', g.dia, false) : null, lt = to < s.L - 1e-6 ? legality(k, to, 'bottom', g.dia, true) : null;
-      if (lf && !lf.ok) from = 0;
-      if (lt && !lt.ok) to = s.L;
-      if (lf?.ok) cuts.push({ face: 'bottom', x: s.x0 + from, legality: lf.legality, bar: bars.length });
-      if (lt?.ok) cuts.push({ face: 'bottom', x: s.x0 + to, legality: lt.legality, bar: bars.length });
-      add('bottom', 'span', g, s.x0 + from, s.x0 + to, [false, false]);
+      if (lf && !lf.ok && set?.from === undefined) from = 0;
+      if (lt && !lt.ok && set?.to === undefined) to = s.L;
+      if (lf && (lf.ok || set?.from !== undefined)) noteCut('bottom', { x: s.x0 + from, legality: lf.ok ? lf.legality : 'illegal', ...(set?.from !== undefined ? { own: { placed: xStar - from, needed: xStar - least.from } } : {}) });
+      if (lt && (lt.ok || set?.to !== undefined)) noteCut('bottom', { x: s.x0 + to, legality: lt.ok ? lt.legality : 'illegal', ...(set?.to !== undefined ? { own: { placed: to - xStar, needed: least.to - xStar } } : {}) });
+      add('bottom', 'span', g, s.x0 + from, s.x0 + to, [false, false], undefined, [k]);
     });
     spans.forEach((s, k) => {
       const g = a.bent?.[k];
@@ -639,7 +664,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       add('bottom', 'bent', g, from, to, hooks, {
         shape: { pts, mandrel: bentMandrel, dia: g.dia },
         runs: [{ face: 'top', from, to: xl }, { face: 'bottom', from: xl + run, to: xr - run }, { face: 'top', from: xr, to }],
-      });
+      }, [k]);
     });
     for (const bar of bars) {
       if (bar.length <= STOCK_LENGTH) continue;
@@ -709,12 +734,14 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       bar.weight = shapeWeight(shape, g.count);
     }
     lastCuts = cuts.map((x) => ({ mark: bars[x.bar]?.mark ?? '', face: x.face, x: x.x, legality: x.legality }));
+    lastOwn = own.map(({ bar, ...x }) => ({ mark: bars[bar]?.mark ?? '', ...x }));
     lastJoined = joined.map((x) => ({ mark: bars[x.bar]?.mark ?? '', from: x.from, to: x.to, supports: x.supports }));
     lastSplices = laps; lastMisfits = misfits; lastStraight = straight; lastOverStock = overStock;
     return bars;
   };
   let lastCuts: LineLayout['cutoffs'] = [];
   let lastJoined: LineLayout['joined'] = [];
+  let lastOwn: OwnCut[] = [];
   let lastSplices: LineLayout['splices'] = [];
   let lastMisfits: HookMisfit[] = [];
   let lastStraight: StraightEnd[] = [];
@@ -1391,6 +1418,9 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     ...(worstPi ? [check('rcSheets.v.lineInflectionLd', worstPi.ld <= worstPi.reach + 1e-6, { clause: code.text.clause.inflection, demand: `ld Ø${a.bottom.dia} = ${fmt(worstPi.ld * 100, 0)} cm`, capacity: `Mn/Vu + ℓa = ${fmt(worstPi.reach * 100, 0)} cm (x = ${fmt(worstPi.x)} m)`, ratio: worstPi.ld / Math.max(1e-9, worstPi.reach) })] : []),
     ...(hangers.length ? [check('rcSheets.v.lineHangers', false, { clause: '—', capacity: hangers.map((h) => `${h.end === 'start' ? '←' : '→'} Vu = ${fmt(h.vu)} kN: ${fmt(h.area)} cm² · ${h.count} × ${stirrupsLabel(h.stirrups).replace(/ c\/\d+$/, '')}`).join(' · ') })] : []),
     ...(lastCuts.some(cut => cut.legality === 'illegal') ? [check('rcSheets.s.lineCutoff', false, { demand: lastCuts.filter(cut => cut.legality === 'illegal').map(cut => cut.mark).join(', ') })] : []),
+    ...((w) => (w ? [check('rcSheets.v.lineOwnCut', w.placed >= w.needed - 1e-6, {
+      clause: code.text.formula.cut, demand: `${w.mark} (x = ${fmt(w.x)} m): ≥ ${fmt(w.needed)} m`, capacity: `${fmt(w.placed)} m`, ratio: ratioOf(w.needed, w.placed),
+    })] : []))(lastOwn.reduce<OwnCut | undefined>((w, x) => (!w || x.needed - x.placed > w.needed - w.placed ? x : w), undefined)),
     check('rcSheets.v.lineFit', fitOk, { clause: code.text.clause.fit }),
     check('rcSheets.v.lineHooks', hookOk, { clause: code.text.clause.hooks, ...(shortHook ? { demand: `${shortHook.mark} ${shortHook.end === 0 ? '←' : '→'}: ldh Ø${shortHook.dia} = ${fmt(shortHook.ldh * 100, 0)} cm > ${fmt(Math.max(0, shortHook.room) * 100, 0)} cm` } : {}), capacity: anchorage.map((x) => `Ø${x.dia}: ldh ${fmt(x.ldh * 100, 0)} cm`).join(' · ') }),
     ...(worstShear ? [check('rcSheets.v.lineShear', !missingStations.length && ratioOf(worstShear.v, worstShear.phiVn) <= 1 + 1e-6, { clause: code.text.clause.shear, demand: `${fmt(worstShear.v)} kN (x = ${fmt(worstShear.x)} m)`, capacity: `${fmt(worstShear.phiVn)} kN`, ratio: ratioOf(worstShear.v, worstShear.phiVn) })] : []),
@@ -1438,7 +1468,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     cover: c.cover,
     supportWidths: supports.map((_, j) => 2 * Math.max(spans[j - 1]?.row.demand.supportHalf?.end ?? 0, spans[j]?.row.demand.supportHalf?.start ?? 0)),
     posts: supports.map((_, j) => spans[j - 1]?.row.demand.posts?.end ?? spans[j]?.row.demand.posts?.start ?? null),
-    proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, bars, zones, splices, joined: lastJoined, hangers, cutoffs: lastCuts, anchorage,
+    proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, bars, zones, splices, joined: lastJoined, hangers, cutoffs: lastCuts, ...(lastOwn.length ? { ownCuts: lastOwn } : {}), anchorage,
     envelope: env.map((e) => ({ x: e.xl, pos: e.pos, neg: e.neg, phiPos: e.phiPos, phiNeg: e.phiNeg })), shear, steel: lineSteel,
     ends: { from: Math.min(xFrom, ...bars.map((b) => b.from)), to: Math.max(xTo, ...bars.map((b) => b.to)), ...(endStart ? { start: endStart } : {}), ...(endEnd ? { end: endEnd } : {}) },
     spanAdopted, verifications, bentNotes: adopted ? adoptedBentNotes() : bentNotes, flexuralUtilization: worst, utilization: Math.max(0, ...verifications.map(v => v.ratio ?? 0)), status: ok ? (isGenerous(verifications) ? 'warn' : 'ok') : 'fail', steps,
