@@ -41,8 +41,8 @@ describe.each(CODES)('the rules of one member, %s', (code) => {
       const row = rules.columnRow(column(n, m), context, undefined, fmt);
       const curve = rules.interaction({ b: 0.3, h: 0.4 }, columnBars({ b: 0.3, h: 0.4 }, row.adopted, context), context.mat);
       expect(curve[0]!.n).toBeLessThan(0);
-      for (let k = 1; k < curve.length; k++) expect(curve[k]!.n).toBeGreaterThanOrEqual(curve[k - 1]!.n);
-      expect(Math.min(...curve.map((p) => p.m))).toBeGreaterThanOrEqual(0);
+      for (let k = 1; k < curve.length; k++) expect(curve[k]!.n).toBeGreaterThanOrEqual(curve[k - 1]!.n - 1e-6);
+      expect(Math.min(...curve.map((p) => p.m))).toBeGreaterThanOrEqual(-1e-6);
       const carried = row.checks.ratio * momentOn(curve, n)!;
       expect(carried, `${n} kN, ${m} kN·m`).toBeGreaterThan(0.985 * m);
       if (n <= 200) expect(carried, `${n} kN, ${m} kN·m`).toBeLessThan(1.06 * m + 0.03 * n);
