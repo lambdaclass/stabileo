@@ -3,6 +3,8 @@
  * the AI; the others hold it to one: Model builds, Modify only changes the model on the canvas,
  * Ask never touches it, Review runs the app's review of the solved model.
  */
+import { i18n, t } from '../i18n';
+
 export type AiMode = 'auto' | 'build' | 'modify' | 'review' | 'ask';
 /** What a request to the AI may do, when the person said it by the mode they chose. */
 export type AiIntent = 'build' | 'modify' | 'ask';
@@ -16,11 +18,20 @@ const SLASH: Record<string, AiMode> = {
   preguntar: 'ask', ask: 'ask', consultar: 'ask', explicar: 'ask', explain: 'ask', perguntar: 'ask', fragen: 'ask', demander: 'ask',
 };
 
+const SHOWN: ReadonlyArray<readonly [AiMode, string]> = [['build', 'ai.mode.build'], ['modify', 'ai.mode.modify'], ['review', 'ai.mode.review'], ['ask', 'ai.mode.ask']];
+const firstWord = (s: string): string => /^[\p{L}]+/u.exec(s.trim().toLocaleLowerCase(i18n.locale))?.[0] ?? '';
+
+/** The mode whose name on screen, in the language the app is in, starts with this word: what is shown can be typed. */
+function modeShown(word: string): AiMode | undefined {
+  const typed = firstWord(word);
+  return typed ? SHOWN.find(([, key]) => firstWord(t(key)) === typed)?.[0] : undefined;
+}
+
 /** A leading `/word` naming a mode, and the text after it; null when the text does not start with one. */
 export function slashMode(text: string): { mode: AiMode; rest: string } | null {
   const m = /^\/([\p{L}]+)(?:\s+|$)/u.exec(text.trim());
   if (!m) return null;
-  const mode = SLASH[m[1]!.toLowerCase()];
+  const mode = SLASH[m[1]!.toLowerCase()] ?? modeShown(m[1]!);
   return mode ? { mode, rest: text.trim().slice(m[0].length).trim() } : null;
 }
 

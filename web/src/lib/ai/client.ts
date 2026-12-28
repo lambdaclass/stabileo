@@ -198,6 +198,8 @@ export function buildModelContext(store: ModelStoreView): ModelContext {
 // ─── Artifact construction ─────────────────────────────────────
 
 // All fields are camelCase to match the Rust backend's #[serde(rename_all = "camelCase")]
+export interface ArtifactView { kind: string; name: string | null; count: number; modelRevision: number; note: string }
+
 interface SolverRunArtifact {
   meta: {
     engineVersion: string;
@@ -222,6 +224,8 @@ interface SolverRunArtifact {
   equilibrium: null;
   timings: null;
   resultSummary: null;
+  /** Which results the figures below are of, and the revision of the model they were solved for. */
+  resultsOf: ArtifactView | null;
   fingerprint: {
     nDisplacements: number;
     nReactions: number;
@@ -252,6 +256,7 @@ export function buildArtifact(
   results: AnalysisResultsLike,
   nNodes: number,
   nElements: number,
+  resultsOf: ArtifactView | null = null,
 ): SolverRunArtifact {
   const diags = (results.solverDiagnostics ?? []).map(d => ({
     code: d.code,
@@ -292,6 +297,7 @@ export function buildArtifact(
     equilibrium: null,
     timings: null,
     resultSummary: null,
+    resultsOf,
     fingerprint: {
       nDisplacements: results.displacements.length,
       nReactions: results.reactions.length,

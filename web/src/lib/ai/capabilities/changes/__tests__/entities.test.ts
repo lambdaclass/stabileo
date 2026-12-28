@@ -289,3 +289,12 @@ describe('a field a definition does not have is never dropped in silence', () =>
     expect(s.a as number).toBeCloseTo(0.00538, 5);
   });
 });
+
+describe('a name is found as the model was shown it', () => {
+  it('a load case with brackets in its name is found by the name without them', () => {
+    const model = frame('3d');
+    model.loadCases[2]!.name = 'Wind [X+]';
+    const s = applyChanges(model, [{ do: 'add', what: 'load', data: { type: 'nodal3d', node: 2, fx: 3, case: 'Wind X+' } }], DEFAULT_GRADES).snapshot as unknown as Snap;
+    expect(s.loads.at(-1)!.data).toMatchObject({ nodeId: 2, fx: 3, caseId: 3 });
+  });
+});

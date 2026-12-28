@@ -324,3 +324,42 @@ describe('every generator offered in 2D leaves a model that solves in the plane 
     expect(solved.ok ? '' : solved.error).toBe('');
   });
 });
+
+describe('the summary of a draft is written with the decimal mark of its language', () => {
+  const summary = (name: string, input: Record<string, unknown>) => {
+    start();
+    const o = outcomeFromToolCall(name, { interpretation: '', ...input });
+    if (o?.kind !== 'snapshot') throw new Error(`no model: ${o?.kind}`);
+    return o.changeSummary ?? o.message;
+  };
+
+  it.each([
+    ['en', '4.5', '-12.5'],
+    ['es', '4,5', '-12,5'],
+    ['pt', '4,5', '-12,5'],
+    ['de', '4,5', '-12,5'],
+  ] as const)('%s: a 4.5 m beam with 12.5 kN/m', async (code, span, q) => {
+    await setLocale(code);
+    const said = summary('create_beam', { span: 4.5, q: -12.5 });
+    expect(said).toContain(`${span} m`);
+    expect(said).toContain(`q = ${q} kN/m`);
+    if (code !== 'en') expect(said).not.toMatch(/4\.5|12\.5/);
+  });
+
+  it('a load too small for four decimals is not written as zero', async () => {
+    await setLocale('en');
+    expect(summary('create_beam', { span: 6, q: -0.00001 })).toContain('q = -0.00001 kN/m');
+    expect(summary('create_beam', { span: 6, q: -0.12345 })).toContain('q = -0.1235 kN/m');
+  });
+
+  it('es: a portal frame 6.25 m wide and 3.75 m high, and a cantilever with 2.5 kN at its tip', async () => {
+    await setLocale('es');
+    expect(summary('create_portal_frame', { width: 6.25, height: 3.75 })).toMatch(/6,25.*3,75/);
+    expect(summary('create_cantilever', { length: 2.5, p_tip: -2.5 })).toContain('P = -2,5 kN');
+  });
+
+  it('whole numbers stay whole, with no grouping: 6000 m', async () => {
+    await setLocale('es');
+    expect(summary('create_beam', { span: 6000, q: -10 })).toContain('6000 m');
+  });
+});
