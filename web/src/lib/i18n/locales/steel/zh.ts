@@ -1818,6 +1818,10 @@ const steelZh: Translations = {
   'steelSheet.cythye.basis': '{clause}：ÇYTHYE 在此处与 AISC 360-16 一致；计算过程采用 AISC 360 的公式与编号（{aisc}）。',
   'steelSheet.cythye.scope': '2016 年法规的 2018 年 2 月文本，采用荷载与抗力系数设计法（YDKT）。第 7 至 11 章与 AISC 360-16 一致，因此采用 AISC 360-22 的验算。受压时 Lc/i 不超过 200，受拉时 L/i 不超过 300。有两项验算比法规更严：矩形实心杆取到 1.5·My，而法规允许 1.6·My；矩形管还验算法规未要求的 AISC F7.4 弯扭屈曲。未评估：安全系数设计法（GKT）和 TBDY 2018 的钢结构体系。焊接管按壁厚的 0.93 倍计算（5.4.2），但 EN 10210 热成型管以及表中已给出设计壁厚的 AISC 管除外。',
   'steelSheet.cythye.slenderness': '  长细比 {klr}，最大 {limit}（{clause}）',
+  'regulations.name.sni1729': 'SNI 1729（{edition}），钢结构',
+  'steelSheet.country.ID': '印度尼西亚',
+  'steelSheet.sni1729.basis': '{clause}：SNI 1729 在此处即 AISC 360-16，编号相同。',
+  'steelSheet.sni1729.scope': '该标准未作修改地采用 AISC 360-16，因此以 SNI 1729 的条款采用 AISC 360-22 的验算。有一项验算比标准更严：矩形实心杆取到 1.5·My，而标准允许 1.6·My。钢管按壁厚的 0.93 倍计算（B4.2），AISC 钢管除外，其表格已给出设计壁厚。不评估：容许强度设计（DKI）以及 SNI 7860 的抗震规定。',
 };
 
 export default withA360(steelZh, 'zh');

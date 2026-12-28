@@ -146,6 +146,7 @@ flowchart LR
   ASCE7 -. "7-10" .-> NEC["NEC-15<br/>Ecuador"]
   AISC -. "360-10" .-> NEC
   AISC -. "360-16" .-> CYTHYE["ÇYTHYE 2018<br/>Türkiye"]
+  AISC -. "360-16" .-> SNI1729["SNI 1729:2020<br/>Indonesia"]
   ASCE7 -. "7-22" .-> NSE["AGIES NSE 2024<br/>Guatemala"]
   ACI -. "318S-19" .-> NSE
   ASCE7 -. "7-05" .-> REP["REP-2021<br/>Panamá"]
@@ -209,7 +210,7 @@ already runs, and whether the code text is available for free.
 | United States | ASCE 7-22 (in Stabileo) | ACI 318-19 and 318-25 | ASCE and ACI sell them; site data are free in the ASCE Hazard Tool |
 | Hispanic America | NTC CDMX 2023; NSR-10; E.020, E.030-2026; NCh 433:2026 and NCh 432:2025 from February 2027 (NCh 433 Of1996 Mod2009 and NCh 432.Of71 until then) | NTC CDMX; NSR-10 Título C and DS 60, both on ACI 318S-08; E.060 | mostly official and free |
 | India | IS 875 parts 1, 2, 3 and 5; IS 1893-1:2016 | IS 456:2000, IS 13920:2016 | official BIS portal, free with registration |
-| Indonesia | SNI 1727:2020, SNI 1726:2019 | SNI 2847:2019 | SNI 1726 official and free |
+| Indonesia | SNI 1727:2020, SNI 1726:2019 | SNI 2847:2019; steel to SNI 1729:2020 | SNI 1726 official and free |
 | Brazil | NBR 6120:2019, 6123:2023, 8681, 15421:2023 | NBR 6118:2023 | sold by ABNT |
 | China | GB 55001-2021 and GB 55002-2021 over GB 50009-2012 and GB/T 50011-2010 (2024 edition) | GB 55008-2021 over GB/T 50010-2010 (2024 edition) | the general codes are official and free |
 | Pakistan, Philippines, Bangladesh, Saudi Arabia | BCP 2021, NSCP 2015, BNBC 2020, SBC 2024 | ACI-based chapters of the same codes | mixed |

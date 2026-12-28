@@ -465,6 +465,12 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
     noteKey: 'regulations.note.steelSheetsTesting',
   },
   {
+    adapterId: 'sni1729-2020', role: 'steel', edition: '2020',
+    nameKey: 'regulations.name.sni1729', family: 'indonesia',
+    maturity: 'UNSUPPORTED', requiresConfig: false, experimental: true, tools: { sheets: true },
+    noteKey: 'regulations.note.steelSheetsTesting',
+  },
+  {
     adapterId: 'is800-2007', role: 'steel', edition: '2007',
     nameKey: 'regulations.name.is800', family: 'india',
     maturity: 'UNSUPPORTED', requiresConfig: false, experimental: true, tools: { sheets: true },

@@ -1816,6 +1816,10 @@ const steelId: Translations = {
   'steelSheet.cythye.basis': '{clause}: di sini ÇYTHYE mengikuti AISC 360-16; perhitungan ditulis dengan persamaan dan penomoran AISC 360 ({aisc}).',
   'steelSheet.cythye.scope': 'Peraturan tahun 2016 dalam teks Februari 2018, dengan faktor beban dan ketahanan (YDKT). Bab 7 sampai 11 mengikuti AISC 360-16, sehingga pemeriksaan AISC 360-22 berlaku. Lc/i paling besar 200 pada tekan dan L/i paling besar 300 pada tarik. Dua pemeriksaan lebih ketat daripada peraturan: batang persegi panjang berhenti di 1,5·My, sedangkan peraturan mengizinkan 1,6·My, dan pipa persegi panjang juga diperiksa terhadap tekuk torsi lateral AISC F7.4, yang tidak diminta peraturan. Tidak dievaluasi: desain dengan faktor keamanan (GKT) dan sistem baja TBDY 2018. Pipa las dihitung dengan 0,93 tebal dindingnya (5.4.2), kecuali pipa EN 10210 yang diselesaikan panas dan pipa AISC, yang tabelnya sudah memberi tebal desain.',
   'steelSheet.cythye.slenderness': '  Kelangsingan {klr}, paling besar {limit} ({clause})',
+  'regulations.name.sni1729': 'SNI 1729 ({edition}), baja',
+  'steelSheet.country.ID': 'Indonesia',
+  'steelSheet.sni1729.basis': '{clause}: di sini SNI 1729 sama dengan AISC 360-16, dengan penomoran yang sama.',
+  'steelSheet.sni1729.scope': 'Mengadopsi AISC 360-16 tanpa perubahan, sehingga pemeriksaan AISC 360-22 berlaku dengan pasal-pasal SNI 1729. Satu pemeriksaan lebih ketat daripada standar: batang persegi panjang berhenti di 1,5·My, sedangkan standar mengizinkan 1,6·My. Pipa dihitung dengan 0,93 tebal dindingnya (B4.2), kecuali pipa AISC, yang tabelnya sudah memberi tebal desain. Tidak dievaluasi: desain kekuatan izin (DKI) dan ketentuan seismik SNI 7860.',
 };
 
 export default withA360(steelId, 'id');

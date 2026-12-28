@@ -1873,6 +1873,10 @@ const steelDe: Translations = {
   'steelSheet.cythye.basis': '{clause}: ÇYTHYE folgt hier AISC 360-16; die Rechnung ist mit den Ausdrücken und Nummern der AISC 360 ({aisc}) geschrieben.',
   'steelSheet.cythye.scope': 'Verordnung von 2016 in der Fassung vom Februar 2018, mit Last- und Widerstandsbeiwerten (YDKT). Ihre Abschnitte 7 bis 11 folgen AISC 360-16, daher gilt der Nachweis der AISC 360-22. Lc/i endet bei 200 unter Druck und L/i bei 300 unter Zug. Zwei Nachweise sind strenger als die Verordnung: Rechteckstäbe enden bei 1,5·My, wo sie 1,6·My zulässt, und Rechteckrohre erhalten zusätzlich das Biegedrillknicken nach AISC F7.4, das sie nicht verlangt. Nicht geführt werden die Bemessung mit Sicherheitsbeiwerten (GKT) und die Stahlsysteme der TBDY 2018. Geschweißte Rohre gehen mit dem 0,93-fachen ihrer Wanddicke ein (5.4.2), außer warmgefertigten nach EN 10210 und denen des AISC, deren Tabellen schon die Bemessungswanddicke angeben.',
   'steelSheet.cythye.slenderness': '  Schlankheit {klr}, höchstens {limit} ({clause})',
+  'regulations.name.sni1729': 'SNI 1729 ({edition}), Stahl',
+  'steelSheet.country.ID': 'Indonesien',
+  'steelSheet.sni1729.basis': '{clause}: SNI 1729 entspricht hier AISC 360-16, mit derselben Nummerierung.',
+  'steelSheet.sni1729.scope': 'Übernimmt AISC 360-16 unverändert, daher gilt der Nachweis der AISC 360-22 mit den Abschnitten der SNI 1729. Ein Nachweis ist strenger als die Norm: Rechteckstäbe enden bei 1,5·My, die Norm erlaubt 1,6·My. Hohlprofile werden mit 0,93 ihrer Wanddicke angesetzt (B4.2), außer denen der AISC, deren Tabellen bereits die Bemessungswanddicke angeben. Nicht nachgewiesen: die Bemessung mit zulässigen Festigkeiten (DKI) und die Erdbebenregeln der SNI 7860.',
 };
 
 export default withA360(steelDe, 'de');

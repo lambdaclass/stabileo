@@ -108,9 +108,9 @@ export type SteelLoadHeight =
 
 /** The specification the member checker applies (`cirsoc301_check.rs` `Spec`). Absent: CIRSOC 301-2018. */
 export type EngineSteelSpec = 'cirsoc301-2018' | 'aisc360-22' | 'e090-2006' | 'ntc-acero-2023';
-/** The sheet's specification: NSR-10 F.2, NBR 8800:2008, NCh 427/1, BNBC 2020, NEC-SE-AC and ÇYTHYE are checked through the AISC branch and read by `design/nsr10-f2.ts`, `design/nbr8800.ts`, `design/nch427.ts`, `design/bnbc-steel.ts`, `design/nec-ac.ts` and `design/cythye.ts`. */
-export type SteelSpec = EngineSteelSpec | 'nsr10-f2' | 'nbr8800-2008' | 'nch427-2016' | 'bnbc2020-steel' | 'nec15-steel' | 'cythye-2018';
-export const engineSpec = (s: SteelSpec): EngineSteelSpec => (s === 'nsr10-f2' || s === 'nbr8800-2008' || s === 'nch427-2016' || s === 'bnbc2020-steel' || s === 'nec15-steel' || s === 'cythye-2018' ? 'aisc360-22' : s);
+/** The sheet's specification: NSR-10 F.2, NBR 8800:2008, NCh 427/1, BNBC 2020, NEC-SE-AC, ÇYTHYE and SNI 1729 are checked through the AISC branch and read by `design/nsr10-f2.ts`, `design/nbr8800.ts`, `design/nch427.ts`, `design/bnbc-steel.ts`, `design/nec-ac.ts`, `design/cythye.ts` and `design/sni1729.ts`. */
+export type SteelSpec = EngineSteelSpec | 'nsr10-f2' | 'nbr8800-2008' | 'nch427-2016' | 'bnbc2020-steel' | 'nec15-steel' | 'cythye-2018' | 'sni1729-2020';
+export const engineSpec = (s: SteelSpec): EngineSteelSpec => (s === 'nsr10-f2' || s === 'nbr8800-2008' || s === 'nch427-2016' || s === 'bnbc2020-steel' || s === 'nec15-steel' || s === 'cythye-2018' || s === 'sni1729-2020' ? 'aisc360-22' : s);
 
 export interface SteelDesignParams {
   spec?: EngineSteelSpec;

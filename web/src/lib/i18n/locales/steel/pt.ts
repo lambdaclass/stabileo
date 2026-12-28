@@ -1696,5 +1696,9 @@ const steelPt: Record<string, string> = {
   'steelSheet.cythye.basis': '{clause}: a ÇYTHYE segue aqui a AISC 360-16; o desenvolvimento é escrito com as expressões e a numeração da AISC 360 ({aisc}).',
   'steelSheet.cythye.scope': 'Regulamento de 2016 no texto de fevereiro de 2018, por fatores de carga e resistência (YDKT). As seções 7 a 11 seguem a AISC 360-16, por isso se aplica o verificador da AISC 360-22. Lc/i vai até 200 na compressão e L/i até 300 na tração. Duas verificações são mais exigentes que o regulamento: as barras retangulares vão até 1,5·My, onde ele admite 1,6·My, e os tubos retangulares levam também a flambagem lateral com torção de AISC F7.4, que ele não pede. Não são avaliados o dimensionamento por fatores de segurança (GKT) nem os sistemas de aço da TBDY 2018. Os tubos soldados são calculados com 0,93 da espessura (5.4.2), exceto os acabados a quente EN 10210 e os AISC, cujas tabelas já dão a espessura de cálculo.',
   'steelSheet.cythye.slenderness': '  Esbeltez {klr}, no máximo {limit} ({clause})',
+  'regulations.name.sni1729': 'SNI 1729 ({edition}), aço',
+  'steelSheet.country.ID': 'Indonésia',
+  'steelSheet.sni1729.basis': '{clause}: a SNI 1729 é aqui a AISC 360-16, com a mesma numeração.',
+  'steelSheet.sni1729.scope': 'Adota a AISC 360-16 sem alterações, por isso se aplica o verificador da AISC 360-22 com os itens da SNI 1729. Uma verificação é mais rigorosa que a norma: as barras retangulares vão até 1,5·My, enquanto a norma permite 1,6·My. Os tubos são considerados com 0,93 da parede (B4.2), exceto os da AISC, cujas tabelas já dão a espessura de cálculo. Não são avaliados o dimensionamento por resistência admissível (DKI) nem os requisitos sísmicos da SNI 7860.',
 };
 export default withA360(steelPt, 'pt');

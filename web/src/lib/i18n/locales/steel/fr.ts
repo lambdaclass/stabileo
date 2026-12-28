@@ -1873,6 +1873,10 @@ const steelFr: Translations = {
   'steelSheet.cythye.basis': '{clause} : ÇYTHYE suit ici l’AISC 360-16 ; le calcul est écrit avec les expressions et la numérotation de l’AISC 360 ({aisc}).',
   'steelSheet.cythye.scope': 'Règlement de 2016 dans son texte de février 2018, par facteurs de charge et de résistance (YDKT). Ses sections 7 à 11 suivent l’AISC 360-16, le vérificateur de l’AISC 360-22 s’applique donc. Lc/i est limité à 200 en compression et L/i à 300 en traction. Deux vérifications sont plus sévères que le règlement : les barres rectangulaires s’arrêtent à 1,5·My, là où il admet 1,6·My, et les tubes rectangulaires reçoivent aussi le déversement de l’AISC F7.4, qu’il ne demande pas. Non évalués : le calcul par facteurs de sécurité (GKT) et les systèmes en acier du TBDY 2018. Les tubes soudés sont pris avec 0,93 de leur épaisseur (5.4.2), sauf ceux finis à chaud EN 10210 et ceux de l’AISC, dont les tables donnent déjà l’épaisseur de calcul.',
   'steelSheet.cythye.slenderness': '  Élancement {klr}, au plus {limit} ({clause})',
+  'regulations.name.sni1729': 'SNI 1729 ({edition}), acier',
+  'steelSheet.country.ID': 'Indonésie',
+  'steelSheet.sni1729.basis': '{clause} : la SNI 1729 est ici l’AISC 360-16, avec la même numérotation.',
+  'steelSheet.sni1729.scope': 'Adopte l’AISC 360-16 sans modification ; le vérificateur de l’AISC 360-22 s’applique donc avec les articles de la SNI 1729. Une vérification est plus sévère que la norme : les barres rectangulaires s’arrêtent à 1,5·My, alors que la norme admet 1,6·My. Les tubes sont pris avec 0,93 de leur paroi (B4.2), sauf ceux de l’AISC, dont les tables donnent déjà l’épaisseur de calcul. Non évalués : le calcul en résistance admissible (DKI) et les dispositions sismiques de la SNI 7860.',
 };
 
 export default withA360(steelFr, 'fr');

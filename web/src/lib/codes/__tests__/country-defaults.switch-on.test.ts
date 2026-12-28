@@ -81,8 +81,8 @@ describe('a new project starts from the codes of its country', () => {
     expect(ids('VN')).toMatchObject({ basis: 'tcvn2737-basis', loads: 'tcvn2737-loads', wind: 'tcvn2737-wind', snow: null, seismic: 'tcvn9386-seismic', thermal: null });
   });
 
-  it('Indonesia: SNI 1727 for the loads and wind, SNI 1726 for the earthquake and combinations, SNI 2847 for concrete and AISC 360 for steel', () => {
-    expect(ids('ID')).toMatchObject({ basis: 'sni1726-basis', loads: 'sni1727-loads', wind: 'sni1727-wind', snow: null, seismic: 'sni1726-seismic', thermal: null, concrete: 'sni2847-2019', steel: 'aisc360-22' });
+  it('Indonesia: SNI 1727 for the loads and wind, SNI 1726 for the earthquake and combinations, SNI 2847 for concrete and SNI 1729 for steel', () => {
+    expect(ids('ID')).toMatchObject({ basis: 'sni1726-basis', loads: 'sni1727-loads', wind: 'sni1727-wind', snow: null, seismic: 'sni1726-seismic', thermal: null, concrete: 'sni2847-2019', steel: 'sni1729-2020' });
   });
 
   it('a country whose codes Stabileo has not adapted yet takes the American ones', () => {

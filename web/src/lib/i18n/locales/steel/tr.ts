@@ -1873,6 +1873,10 @@ const steelTr: Translations = {
   'steelSheet.cythye.basis': '{clause}: ÇYTHYE burada AISC 360-16 ile aynıdır; hesap AISC 360 ifadeleri ve numaralarıyla yazılır ({aisc}).',
   'steelSheet.cythye.scope': '2016 tarihli yönetmeliğin Şubat 2018 metni, yük ve dayanım katsayıları ile (YDKT). 7–11. bölümler AISC 360-16 ile aynı esasları izler, bu nedenle AISC 360-22 denetimi uygulanır. Basınçta Lc/i en çok 200, çekmede L/i en çok 300 olur. İki denetim yönetmelikten daha sıkıdır: dikdörtgen dolu çubuklar 1,5·My ile sınırlanır (yönetmelik 1,6·My verir) ve dikdörtgen kutu profillere yönetmeliğin istemediği AISC F7.4 yanal burulmalı burkulması da uygulanır. Güvenlik katsayıları ile tasarım (GKT) ve TBDY 2018 çelik sistemleri değerlendirilmez. Kaynaklı boru ve kutu profiller et kalınlığının 0,93 katı ile hesaplanır (5.4.2); sıcak bitirilmiş EN 10210 profilleri ve tabloları tasarım et kalınlığını veren AISC profilleri bunun dışındadır.',
   'steelSheet.cythye.slenderness': '  Narinlik {klr}, en çok {limit} ({clause})',
+  'regulations.name.sni1729': 'SNI 1729 ({edition}), çelik',
+  'steelSheet.country.ID': 'Endonezya',
+  'steelSheet.sni1729.basis': '{clause}: SNI 1729 burada AISC 360-16 ile aynıdır, numaralar da aynıdır.',
+  'steelSheet.sni1729.scope': 'AISC 360-16 değişiklik yapılmadan benimsenmiştir; bu nedenle AISC 360-22 denetimi SNI 1729 maddeleriyle uygulanır. Bir denetim standarttan daha sıkıdır: dikdörtgen çubuklar 1,5·My ile sınırlanır, standart 1,6·My değerine izin verir. Borular et kalınlığının 0,93’ü ile alınır (B4.2); tabloları tasarım kalınlığını zaten veren AISC boruları hariçtir. Değerlendirilmeyenler: güvenlik katsayıları ile tasarım (DKI) ve SNI 7860 deprem kuralları.',
 };
 
 export default withA360(steelTr, 'tr');

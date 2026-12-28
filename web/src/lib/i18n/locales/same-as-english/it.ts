@@ -73,6 +73,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'steelSheet.e090.girder',
   'steelSheet.e090.girderFcr',
   'steelSheet.country.IN',
+  'steelSheet.country.ID',
   'regulations.name.aisc360',
   "admin.ads.acq.hours",
   "admin.ads.channel.google",

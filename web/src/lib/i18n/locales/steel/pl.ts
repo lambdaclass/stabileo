@@ -1816,6 +1816,10 @@ const steelPl: Translations = {
   'steelSheet.cythye.basis': '{clause}: ÇYTHYE jest tu zgodne z AISC 360-16; obliczenia zapisano wyrażeniami i numeracją AISC 360 ({aisc}).',
   'steelSheet.cythye.scope': 'Rozporządzenie z 2016 r. w tekście z lutego 2018 r., metodą współczynników obciążenia i nośności (YDKT). Rozdziały od 7 do 11 są zgodne z AISC 360-16, stosuje się więc sprawdzenie AISC 360-22. Lc/i sięga 200 przy ściskaniu, a L/i 300 przy rozciąganiu. Dwa sprawdzenia są ostrzejsze niż rozporządzenie: pręty prostokątne kończą na 1,5·My, gdzie dopuszcza ono 1,6·My, a rury prostokątne otrzymują też zwichrzenie według AISC F7.4, którego ono nie wymaga. Nie sprawdza się projektowania ze współczynnikami bezpieczeństwa (GKT) ani układów stalowych TBDY 2018. Rury spawane przyjmuje się z 0,93 grubości ścianki (5.4.2), z wyjątkiem wykończonych na gorąco według EN 10210 i rur AISC, których tablice podają już grubość obliczeniową.',
   'steelSheet.cythye.slenderness': '  Smukłość {klr}, najwyżej {limit} ({clause})',
+  'regulations.name.sni1729': 'SNI 1729 ({edition}), stal',
+  'steelSheet.country.ID': 'Indonezja',
+  'steelSheet.sni1729.basis': '{clause}: SNI 1729 to tutaj AISC 360-16, z tą samą numeracją.',
+  'steelSheet.sni1729.scope': 'Przyjmuje AISC 360-16 bez zmian, stosuje się więc sprawdzenie AISC 360-22 z punktami SNI 1729. Jedno sprawdzenie jest surowsze niż norma: pręty prostokątne kończą się na 1,5·My, a norma dopuszcza 1,6·My. Rury przyjmuje się z 0,93 grubości ścianki (B4.2), z wyjątkiem rur AISC, których tablice podają już grubość obliczeniową. Nie sprawdza się: projektowania według nośności dopuszczalnej (DKI) ani wymagań sejsmicznych SNI 7860.',
 };
 
 export default withA360(steelPl, 'pl');

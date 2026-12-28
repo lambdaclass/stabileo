@@ -2,7 +2,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { CheckRow } from '../../../design-contract';
 import { initSolver } from '../../wasm-solver';
 import { checkSteelCompression, checkSteelFlexure, checkSteelShear, type SteelDesignParams } from '../../codes/argentina/cirsoc301';
-import { cythyeClause, cythyeRows, withDesignWall } from '../cythye';
+import { cythyeClause, cythyeRows } from '../cythye';
+import { withDesignWall } from '../tube-design-wall';
 
 const row = (clause: string, kind: string, ratio: number): CheckRow => ({
   code: 'aisc-360', edition: '2022', clause, title: kind, titleKey: `steelSheet.check.${kind}`, inputs: [], demand: 10, capacity: 20, unit: 'kN', ratio, status: 'ok',
@@ -63,7 +64,7 @@ describe("the worked examples of the ministry's guide", () => {
 
   it('10.7: a welded tube 168.3×10 in shear, on 0.93 of its wall (5.4.2)', () => {
     const tube: SteelDesignParams = { ...S355, Fy: 235, Fu: 360, shape: 'CHS', A: 4970e-6, Iz: 1564e-8, Iy: 1564e-8, h: 0.1683, b: 0.1683, tw: 0.01, tf: 0.01, L: 3, Lb: 3 };
-    expect(checkSteelShear(withDesignWall(tube, 'CFCHS'), 168).phiVn / (0.9 * 0.6 * 235 * 4645.5 / 2 / 1000)).toBeCloseTo(1, 1.9);
+    expect(checkSteelShear(withDesignWall(tube, 'cythye-2018', 'CFCHS'), 168).phiVn / (0.9 * 0.6 * 235 * 4645.5 / 2 / 1000)).toBeCloseTo(1, 1.9);
   });
 });
 
@@ -71,7 +72,7 @@ describe('the design wall of a tube (5.4.2)', () => {
   const tube: SteelDesignParams = { ...S355, shape: 'RHS', A: 50e-4, Iz: 1e-5, Iy: 1e-5, h: 0.2, b: 0.1, tw: 0.01, tf: 0.01, L: 3, Lb: 3, tensionConnection: { resolved: { Ae: 40e-4, steps: [] } } as never };
 
   it('goes with the area, the inertias and the net area, and keeps the radius of gyration', () => {
-    const p = withDesignWall(tube, 'CFRHS');
+    const p = withDesignWall(tube, 'cythye-2018', 'CFRHS');
     expect(p.tw).toBeCloseTo(0.0093, 12);
     expect(p.A).toBeCloseTo(46.5e-4, 12);
     expect(p.Iy / p.A).toBeCloseTo(tube.Iy / tube.A, 12);
@@ -80,9 +81,9 @@ describe('the design wall of a tube (5.4.2)', () => {
   });
 
   it('is the whole wall for hot-finished tubes, for AISC tables and for what is not a tube', () => {
-    expect(withDesignWall(tube, 'HFRHS')).toBe(tube);
-    expect(withDesignWall(tube, 'AISCHSS')).toBe(tube);
-    expect(withDesignWall({ ...tube, shape: 'box' }, undefined).A).toBe(tube.A);
-    expect(withDesignWall(tube, undefined).A).toBeLessThan(tube.A);
+    expect(withDesignWall(tube, 'cythye-2018', 'HFRHS')).toBe(tube);
+    expect(withDesignWall(tube, 'cythye-2018', 'AISCHSS')).toBe(tube);
+    expect(withDesignWall({ ...tube, shape: 'box' }, 'cythye-2018', undefined).A).toBe(tube.A);
+    expect(withDesignWall(tube, 'cythye-2018', undefined).A).toBeLessThan(tube.A);
   });
 });

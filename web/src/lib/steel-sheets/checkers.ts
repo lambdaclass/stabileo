@@ -499,6 +499,7 @@ const CHECKERS: Record<SteelSheetCode, SheetChecker> = {
   'bnbc2020-steel': appChecker('bnbc2020-steel', 'bnbc2020-steel'),
   'nec15-steel': appChecker('nec15-steel', 'nec15-steel'),
   'cythye-2018': appChecker('cythye-2018', 'cythye-2018'),
+  'sni1729-2020': appChecker('sni1729-2020', 'sni1729-2020'),
 };
 
 export const checkerFor = (code: SteelSheetCode): SheetChecker => CHECKERS[code];

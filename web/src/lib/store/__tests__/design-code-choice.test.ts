@@ -64,7 +64,7 @@ describe('the steel sheets open on the project\'s steel code', () => {
   });
 
   it('with no steel role, the code of the family its loads are of', () => {
-    for (const [country, code] of [['GB', 'en1993-1-1'], ['TR', 'cythye-2018'], ['EC', 'nec15-steel']] as const) {
+    for (const [country, code] of [['GB', 'en1993-1-1'], ['TR', 'cythye-2018'], ['ID', 'sni1729-2020'], ['EC', 'nec15-steel']] as const) {
       const roles = regulationsForCountry(country);
       modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: { ...roles, steel: { ...roles.steel, adapterId: null } } as never };
       expect(steelSheetCode(), country).toBe(code);

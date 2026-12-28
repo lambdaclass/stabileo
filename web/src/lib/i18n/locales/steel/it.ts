@@ -1818,6 +1818,10 @@ const steelIt: Translations = {
   'steelSheet.cythye.basis': '{clause}: la ÇYTHYE segue qui l’AISC 360-16; lo svolgimento è scritto con le espressioni e la numerazione dell’AISC 360 ({aisc}).',
   'steelSheet.cythye.scope': 'Regolamento del 2016 nel testo di febbraio 2018, a fattori di carico e resistenza (YDKT). Le sezioni da 7 a 11 seguono l’AISC 360-16, quindi si applica il verificatore dell’AISC 360-22. Lc/i arriva a 200 in compressione e L/i a 300 in trazione. Due verifiche sono più severe del regolamento: le barre rettangolari si fermano a 1,5·My, dove esso ammette 1,6·My, e i tubi rettangolari ricevono anche l’instabilità flesso-torsionale di AISC F7.4, che esso non chiede. Non sono valutati il progetto a fattori di sicurezza (GKT) e i sistemi in acciaio della TBDY 2018. I tubi saldati si calcolano con 0,93 del loro spessore (5.4.2), salvo quelli finiti a caldo EN 10210 e quelli AISC, le cui tabelle danno già lo spessore di calcolo.',
   'steelSheet.cythye.slenderness': '  Snellezza {klr}, al massimo {limit} ({clause})',
+  'regulations.name.sni1729': 'SNI 1729 ({edition}), acciaio',
+  'steelSheet.country.ID': 'Indonesia',
+  'steelSheet.sni1729.basis': '{clause}: la SNI 1729 è qui l’AISC 360-16, con la stessa numerazione.',
+  'steelSheet.sni1729.scope': 'Adotta l’AISC 360-16 senza modifiche, quindi si applica il verificatore dell’AISC 360-22 con i punti della SNI 1729. Una verifica è più severa della norma: le barre rettangolari si fermano a 1,5·My, mentre la norma ammette 1,6·My. I tubi sono presi con 0,93 della parete (B4.2), tranne quelli AISC, le cui tabelle danno già lo spessore di calcolo. Non valutati: il progetto a resistenza ammissibile (DKI) e i requisiti sismici della SNI 7860.',
 };
 
 export default withA360(steelIt, 'it');

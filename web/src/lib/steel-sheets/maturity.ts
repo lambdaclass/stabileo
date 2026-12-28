@@ -18,6 +18,7 @@ const VALIDATED: Record<SteelSheetCode, boolean> = {
   'bnbc2020-steel': false,
   'nec15-steel': false,
   'cythye-2018': false,
+  'sni1729-2020': false,
 };
 
 export const codeValidated = (code: SteelSheetCode): boolean => VALIDATED[code];
