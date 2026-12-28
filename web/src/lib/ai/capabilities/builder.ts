@@ -1,4 +1,4 @@
-import { isSpaceProtocol, supportTypesFor } from './protocol';
+import { PLANE_PROTOCOL, isSpaceProtocol, supportTypesFor } from './protocol';
 import { AiActionError } from './limits';
 import { sectionFields } from './changes/define-section';
 import { concreteSectionNamed } from '../../data/common-concrete-sections';
@@ -105,6 +105,7 @@ export class Builder {
   toSnapshot(): Snapshot {
     return {
       analysisMode: this.analysisMode,
+      ...(isSpaceProtocol(this.analysisMode) ? {} : { drawPlane2D: PLANE_PROTOCOL }),
       nodes: this.nodes,
       materials: [[1, this.materials[0]]],
       sections: this.sections,

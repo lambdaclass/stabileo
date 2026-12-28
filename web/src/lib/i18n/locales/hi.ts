@@ -3906,6 +3906,7 @@ const hi: Translations = {
   "svc.engine.inputParseError": "इनपुट पढ़ने में त्रुटि: {detail}",
   "svc.engine.inputLocation": "(पंक्ति {line}, स्तंभ {column})",
   "svc.savedPlaneRequired": "इस सहेजे गए प्रोजेक्ट के विश्लेषण से पहले ड्रॉइंग तल चुनें।",
+  "svc.customSupportOffPlane": "नोड {node} का सपोर्ट अपने ही अवरोधों से परिभाषित है, और कोई 2D सपोर्ट यह नहीं बताता कि वह {plane} तल में क्या रोकता है। मॉडल का 3D में विश्लेषण करें, या उस नोड को 2D सपोर्ट दें।",
   "svc.engine.invalidInputField": "फ़ील्ड {path} मौजूद नहीं है या उसका मान समर्थित नहीं है।",
   "svc.engine.nonFiniteNumber": "{path} में एक परिमित संख्या दर्ज करें (प्राप्त मान: {value})।",
   "edu.sketch.commit": "इस आरेख का उपयोग करें",
