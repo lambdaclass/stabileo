@@ -47,7 +47,7 @@ export const NTC23_SET: Aci08Set = {
   minSteel: { root: 0.25, flat: 1.4 },
   shrinkage: () => 0.0018,
   meshMax: 0.45, distribution: 5, crack: 'spacing',
-  development: { good: [2.1, 1.7], poor: [1.4, 1.1] }, weakLap: 4 / 3, weakLapUnder: 25,
+  development: { good: [2.1, 1.7], poor: [1.4, 1.1], smallUpTo: 19.1 }, weakLap: 4 / 3, weakLapUnder: 25,
   swayIndex: 0.08, cmMin: 0.4, slendernessMax: 100, slendernessClause: '3.3.5.2.2.1',
   secondOrder: { most: Infinity, of: 'sway', clause: '10.10.7' },
   cutWithStirrups: true, crackedInertia: false,

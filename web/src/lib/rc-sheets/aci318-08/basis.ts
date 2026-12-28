@@ -98,7 +98,7 @@ export const NSR10_SET: Aci08Set = {
 };
 
 export const DS60_SET: Aci08Set = {
-  ...ACI_318_08, id: 'ds60', ref: (clauses) => clauses, axialCap: 0.8, rhoMax: 0.08,
+  ...ACI_318_08, id: 'ds60', ref: (clauses) => clauses, axialCap: 0.8, rhoMax: 0.08, development: { ...ACI_318_08.development, smallUpTo: 19.1 },
   tieDia: (dia) => [6, 8, 10, 12, 16].find((x) => x >= dia / 3 - 1e-9) ?? 16,
   tieText: 'Øe ≥ Øℓ/3 (DS 60)',
   walls: 'ds60', load: { ...ACI_318_08.load, clause: 'NCh 3171' },

@@ -13,7 +13,7 @@ import { optionRule } from '../../design-options';
 import { makeFmt } from '../../format';
 import { ribRules } from '../../rib-codes';
 import { stairRules } from '../../stair-codes';
-import { DS60_SET, E060_SET, NSR10_SET, NTC23_SET, aci08Mat, aggregateShareOf, compressionLapOf, phiOf } from '../basis';
+import { DS60_SET, E060_SET, NSR10_SET, NTC23_SET, aci08Mat, aggregateShareOf, compressionLapOf, ldOf, phiOf } from '../basis';
 import { axialLimits } from '../biaxial';
 import { shearState, torsionState, vcOf } from '../beam-shear';
 import { axis, biaxialShear, eccentric } from '../column-design';
@@ -30,6 +30,12 @@ const failed = (r: Row) => r.verifications.filter((v) => !v.ok).map((v) => v.lab
 const line = (r: Row, label: string) => r.verifications.find((v) => v.label === label);
 
 describe('NTC 2023 materials and φ', () => {
+  it('counts the Ø20 bar past the No. 6 in development', () => {
+    const ld = (dia: number) => ldOf(aci08Mat({ fc: 25, fy: 420 }, NTC23_SET), dia, false, true) / dia;
+    expect(ld(19)).toBeCloseTo(ld(16), 12);
+    expect(ld(20) / ld(16)).toBeCloseTo(2.1 / 1.7, 12);
+  });
+
   it('β1 leaves 0.85 at 30 MPa and reaches 0.65 at 56', () => {
     expect([25, 30, 42, 56, 70].map((fc) => +aci08Mat({ fc, fy: 420 }, NTC23_SET).beta1.toFixed(9))).toEqual([0.85, 0.85, 0.75, 0.65, 0.65]);
   });
