@@ -2,7 +2,7 @@ import { Findings, countsOf, type ExchangeReport } from '../report';
 import { ALL_FIXED, PINNED, type Dof, type ExchangeModel, type XMaterial, type XRelease, type Vec3 } from '../exchange';
 import { FORCE, IMPERIAL_LENGTH, LENGTH, isInt, isNum, readList, statements, type Statement } from './lexer';
 import { BUILT_IN, kindOf, namedMaterial } from './materials';
-import { TABLES, pairs, prismaticSection, tableSection, userTableCount, userTableSection } from './properties';
+import { TABLE_KINDS, pairs, prismaticSection, tableOf, tableSection, userTableCount, userTableSection } from './properties';
 import { readLoadStatement, startCase } from './loads';
 import { assemble } from './assemble';
 import type { StaadState } from './state';
@@ -22,22 +22,22 @@ export function staadDof(word: string, zUp: boolean): Dof | null {
 const USER_TABLE_TYPES = new Set(['WIDE FLANGE', 'CHANNEL', 'ANGLE', 'DOUBLE ANGLE', 'TEE', 'PIPE', 'TUBE', 'GENERAL', 'ISECTION', 'PRISMATIC']);
 const USER_TABLE_POWERS: Record<string, number[]> = {
   'WIDE FLANGE': [2, 1, 1, 1, 1, 4, 4, 4, 2, 2], PIPE: [1, 1, 2, 2], TUBE: [2, 1, 1, 1, 4, 4, 4, 2, 2],
-  CHANNEL: [2, 1, 1, 1, 1, 4, 4, 4, 1, 2, 2], PRISMATIC: [2, 4, 4, 4, 2, 2, 1, 1, 1, 1],
+  CHANNEL: [2, 1, 1, 1, 1, 4, 4, 4, 1, 2, 2], PRISMATIC: [2, 4, 4, 4, 2, 2, 1, 1],
 };
 
 type Block =
   | 'none' | 'joints' | 'members' | 'elements' | 'pmembers' | 'define-material' | 'mprop' | 'pprop' | 'eprop'
   | 'constants' | 'pconstants' | 'supports' | 'release' | 'truss' | 'tension' | 'compression' | 'offset' | 'poffset'
-  | 'usertable' | 'load' | 'comb' | 'reference' | 'skip' | 'design';
+  | 'usertable' | 'group' | 'load' | 'comb' | 'reference' | 'skip' | 'design';
 
 export function readStaad(text: string, fileName = 'STAAD model'): { model: ExchangeModel; report: ExchangeReport } {
   const s: StaadState = {
-    f: new Findings(), L: 0.3048, F: FORCE.KIP!, imperial: true, zUp: false,
+    f: new Findings(), L: 0.3048, F: FORCE.KIP!, imperial: true, zUp: false, noShear: false,
     joints: new Map(), members: new Map(), shells: new Map(), pmembers: new Map(),
     materials: new Map(), memberMaterial: new Map(), memberOverrides: new Map(), shellMaterial: new Map(),
     memberSection: new Map(), shellThickness: new Map(), beta: new Map(), truss: new Set(), behaviour: new Map(),
     releases: new Map(), offsets: new Map(), supports: new Map(), cases: [], references: new Map(), combinations: [],
-    userTables: new Map(), pdelta: false, sub: '', current: null,
+    userTables: new Map(), groups: new Map(), structure: 'SPACE', pdelta: false, sub: '', current: null,
   };
   let block = 'none' as Block;
   let table = 'any' as CatalogueTable;
@@ -47,7 +47,8 @@ export function readStaad(text: string, fileName = 'STAAD model'): { model: Exch
   let sawUnit = false;
 
   const stmts = statements(text);
-  for (const st of stmts) {
+  for (const written of stmts) {
+    const st = block === 'group' || !s.groups.size ? written : { ...written, w: written.w.flatMap((t) => s.groups.get(t)?.map(String) ?? [t]) };
     const w = st.w;
     const head = w[0]!;
     const at = `${st.line}`;
@@ -69,6 +70,11 @@ export function readStaad(text: string, fileName = 'STAAD model'): { model: Exch
     if (block === 'define-material') {
       if (head === 'END') { block = 'none'; material = null; continue; }
       readMaterial(st);
+      continue;
+    }
+    if (block === 'group') {
+      if (head === 'END') { block = 'none'; continue; }
+      if (head.startsWith('_')) s.groups.set(head, readList(w, 1).ids);
       continue;
     }
     if (block === 'reference' && head === 'END') { block = 'none'; continue; }
@@ -99,11 +105,14 @@ export function readStaad(text: string, fileName = 'STAAD model'): { model: Exch
     const w = st.w, head = w[0]!, two = `${head} ${w[1] ?? ''}`, at = `${st.line}`;
     if (['STAAD', 'START', 'INPUT', 'PAGE', 'PRINT', 'ENGINEER', 'JOB', 'IGNORE'].includes(head) && !(head === 'START' && w[1] === 'USER')) {
       if (head === 'START' && w[1] === 'JOB') block = 'skip';
+      if (head === 'START' && w[1] === 'GROUP') block = 'group';
+      if (head === 'STAAD' && (w[1] === 'PLANE' || w[1] === 'FLOOR' || w[1] === 'TRUSS')) s.structure = w[1];
       return true;
     }
     if (head === 'END' && w[1] === 'JOB') { block = 'none'; return true; }
     if (head === 'SET') {
       if (w[1] === 'Z' && w[2] === 'UP') { s.zUp = true; s.f.approximated('staad.zUp', {}, at); }
+      if (w[1] === 'SHEAR') s.noShear = true;
       return true;
     }
     if (two === 'JOINT COORDINATES' || two === 'JOINT COORDINATE') {
@@ -122,8 +131,9 @@ export function readStaad(text: string, fileName = 'STAAD model'): { model: Exch
     if (two === 'START USER') { block = 'usertable'; return true; }
     if ((head === 'MEMBER' || head === 'PMEMBER') && w[1] === 'PROPERTY') {
       block = head === 'PMEMBER' ? 'pprop' : 'mprop';
-      table = TABLES[w[2] ?? ''] ?? (w[2] ? 'any' : table === 'any' ? 'any' : table);
-      if (w[2] && !TABLES[w[2]]) s.f.approximated('staad.unknownTable', { table: w[2] }, at);
+      const named = w[2] ? tableOf(w[2]) : null;
+      table = named ?? (w[2] ? 'any' : table);
+      if (w[2] && !named) s.f.approximated('staad.unknownTable', { table: w[2] }, at);
       return true;
     }
     if (two === 'ELEMENT PROPERTY') { block = 'eprop'; return true; }
@@ -313,8 +323,11 @@ export function readStaad(text: string, fileName = 'STAAD model'): { model: Exch
     if (!targets.length) { s.f.skipped('staad.notRead', undefined, at, st.raw); return; }
     let resolved: ReturnType<typeof tableSection> | null = null;
     if (rest[0] === 'TABLE') {
-      const kind = rest[1] ?? 'ST';
-      const name = rest[2] ?? '';
+      const from = TABLE_KINDS.has(rest[1] ?? '') || !TABLE_KINDS.has(rest[2] ?? '') ? 1 : 2;
+      const name = rest[from + 1] ?? '';
+      const plates = ['WP', 'TH', 'BW', 'BT'].map((k) => rest.indexOf(k)).filter((k) => k >= 0).map((k) => Number(rest[k + 1]));
+      const written = rest[from] ?? 'ST';
+      const kind = (written === 'TC' || written === 'BC' || written === 'TB') && plates.length && plates.every((v) => v === 0) ? 'ST' : written;
       const sp = rest.indexOf('SP');
       const gap = sp >= 0 && isNum(rest[sp + 1]) ? Number(rest[sp + 1]) * s.L : 0;
       resolved = tableSection(`${kind}:${name}:${gap}`, kind, name, table, gap);
@@ -388,8 +401,8 @@ export function readStaad(text: string, fileName = 'STAAD model'): { model: Exch
     const at = `${st.line}`;
     if (!ids.length || !rest.length) { s.f.skipped('staad.notRead', undefined, at, st.raw); return; }
     if (rest[0] === 'PINNED') { for (const n of ids) s.supports.set(n, { fixed: { ...PINNED } }); return; }
-    if (rest[0] !== 'FIXED') {
-      s.f.skipped(rest[0] === 'ENFORCED' ? 'staad.enforced' : 'staad.supportKind', { kind: rest[0]! }, at, st.raw);
+    if (rest[0] !== 'FIXED' && rest[0] !== 'ENFORCED') {
+      s.f.skipped('staad.supportKind', { kind: rest[0]! }, at, st.raw);
       return;
     }
     const fixed = { ...ALL_FIXED };
