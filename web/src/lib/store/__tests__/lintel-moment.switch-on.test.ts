@@ -9,7 +9,7 @@ import type { AnalysisResults3D } from '../../engine/types-3d';
 beforeAll(async () => { await initSolver(); });
 beforeEach(() => { modelStore.clear(); uiStore.analysisMode = 'pro'; uiStore.includeSelfWeight = false; });
 
-const DOOR = { u0: 1.5, u1: 3, z1: 2 }, H = 3, L = 4.5;
+const DOOR = { u0: 1.5, u1: 3, z1: 2 }, H = 3;
 
 /** Two piers joined by the lintel over a door, pushed along the wall at its top. */
 function coupled(o: { deep: number; across?: number; heading?: number; reversed?: boolean; lift?: number }) {
@@ -26,7 +26,7 @@ function coupled(o: { deep: number; across?: number; heading?: number; reversed?
     const q = [node(i, j), node(i + 1, j), node(i + 1, j + 1), node(i, j + 1)];
     quads.push(modelStore.addQuad((reversed ? q.reverse() : q) as [number, number, number, number], 1, 0.2));
   }
-  const base = us.flatMap((u, i) => (at.has(`${i},0`) ? [at.get(`${i},0`)!] : []));
+  const base = us.flatMap((_, i) => (at.has(`${i},0`) ? [at.get(`${i},0`)!] : []));
   for (const n of base) modelStore.addSupport(n, 'fixed3d');
   for (const i of [0, us.length - 1]) modelStore.addNodalLoad3D(node(i, zs.length - 1), 50 * c, 50 * s, lift, 0, 0, 0);
   const result = modelStore.solve3D(false, false, true);
