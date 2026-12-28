@@ -4,6 +4,7 @@
  * 3.1 (cylinder/cube), TS 500's Table 3.1 and, for ACI 318-19, which names none, the strengths
  * specified in psi in steps of 1000 psi.
  */
+import { ec2SetOf } from './ec2/basis';
 import type { SheetCode } from './types';
 
 export interface ConcreteClass { fc: number; name: string; cube?: number }
@@ -16,6 +17,8 @@ const CLASSES: Record<SheetCode, ConcreteClass[]> = {
   'aci318-19': [3000, 4000, 5000, 6000, 7000, 8000].map((psi) => ({ fc: Math.round(psi * 0.00689476 * 10) / 10, name: `f'c ${psi} psi` })),
   'en1992-1-1': EN,
   'bs-en1992-1-1': EN,
+  'ce2021-concrete': EN.filter((k) => k.fc >= 25).map((k) => ({ ...k, name: `HA-${k.fc}` })),
+  'ntc2018-concrete': [...EN.filter((k) => k.fc >= 16), { fc: 28, cube: 35, name: 'C28/35' }, { fc: 32, cube: 40, name: 'C32/40' }].sort((a, b) => a.fc - b.fc),
   'ts500-2000': [16, 18, 20, 25, 30, 35, 40, 45, 50].map((fc) => ({ fc, name: `C${fc}` })),
   'is456-2000': [20, 25, 30, 35, 40, 45, 50, 55, 60].map((fc) => ({ fc, name: `M${fc}` })),
   'nbr6118-2023': [20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90].map((fc) => ({ fc, name: `C${fc}` })),
@@ -36,7 +39,7 @@ export function concreteClassOf(code: SheetCode, fc: number): ConcreteClass {
 
 /** The modulus a new material of that class takes, MPa: EN 1992-1-1 Table 3.1 from fcm, TS 500 3250·√fck + 14000, else 4700·√f'c (§19.2.2.1). */
 export function concreteModulus(code: SheetCode, fc: number): number {
-  if (code === 'en1992-1-1' || code === 'bs-en1992-1-1') return Math.round(22000 * ((fc + 8) / 10) ** 0.3);
+  if (ec2SetOf(code)) return Math.round(22000 * ((fc + 8) / 10) ** 0.3);
   if (code === 'ts500-2000') return Math.round(3250 * Math.sqrt(fc) + 14000);
   if (code === 'is456-2000') return Math.round(5000 * Math.sqrt(fc));
   if (code === 'nbr6118-2023') return Math.round(Math.min(1, 0.8 + 0.2 * fc / 80) * (fc <= 50 ? 5600 * Math.sqrt(fc) : 21500 * (fc / 10 + 1.25) ** (1 / 3)));

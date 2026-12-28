@@ -1820,6 +1820,14 @@ const steelJa: Translations = {
   'steelSheet.country.ID': 'インドネシア',
   'steelSheet.sni1729.basis': '{clause}：SNI 1729 はここで AISC 360-16 と同一で、番号も同じです。',
   'steelSheet.sni1729.scope': 'AISC 360-16 を変更なしで採用しているため、AISC 360-22 の検定を SNI 1729 の条項で用います。規格より厳しい検定が一つあります。矩形棒は 1.5·My までとし、規格は 1.6·My まで認めます。鋼管は肉厚の 0.93 倍で計算します（B4.2）。ただし AISC の鋼管は表がすでに設計肉厚を示すため除きます。許容強度設計（DKI）と SNI 7860 の耐震規定は評価しません。',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), 鋼構造',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), 鋼構造',
+  'steelSheet.country.ES': 'スペイン',
+  'steelSheet.country.IT': 'イタリア',
+  'steelSheet.ce.basis': '{clause}：ここでの Anejo 22 は、同じ番号の EN 1993-1-1 です。',
+  'steelSheet.ce.scope': '部材は Código Estructural の Anejo 22 によります。条番号が同じ EN 1993-1-1 に、スペインの部分係数 γM0 = γM1 = 1.05、γM2 = 1.25 を用いたものです。荷重組合せはプロジェクトの荷重規準によります。対象外：火災（Anejo 23）、接合部（Anejo 26）、疲労（Anejo 27）、耐震規定。',
+  'steelSheet.ntc2018.basis': '{clause}：EN 1993-1-1、{ec3} によります。',
+  'steelSheet.ntc2018.scope': '部材は NTC 2018 の 4.2 により、γM0 = γM1 = 1.05、γM2 = 1.25 とします。横座屈は一般の場合（β = 1、λLT,0 = 0.2）と Tab. 4.2.IX(b) の曲線を用います。圧縮と曲げの組合せは、4.2.4.1.3.3 が認めるとおり EN 1993-1-1 の 6.3.3 によります。荷重組合せはプロジェクトの荷重規準によります。対象外：接合（4.2.8）、疲労、第 7 章の耐震規定。',
 };
 
 export default withA360(steelJa, 'ja');

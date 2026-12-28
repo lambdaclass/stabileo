@@ -21,9 +21,16 @@ describe('a new project starts from the codes of its country', () => {
   });
 
   it('a CEN member: the Eurocodes, and for masonry and timber the codes Stabileo checks them to', () => {
-    for (const c of ['DE', 'ES', 'IT', 'FR']) {
+    for (const c of ['DE', 'FR']) {
       expect(ids(c)).toMatchObject({ basis: 'en1990', loads: 'en1991-1-1', wind: 'en1991-1-4', snow: 'en1991-1-3', seismic: 'en1998-1', concrete: 'eurocode', steel: 'eurocode3', masonry: 'inpres103-iii-2018', timber: 'cirsoc601-2016' });
     }
+  });
+
+  it('Spain and Italy: the Eurocodes for the loads, their own code for concrete and steel', () => {
+    const loads = { basis: 'en1990', loads: 'en1991-1-1', wind: 'en1991-1-4', snow: 'en1991-1-3', seismic: 'en1998-1' };
+    expect(ids('ES')).toMatchObject({ ...loads, concrete: 'ce2021-concrete', steel: 'ce2021-steel' });
+    expect(ids('IT')).toMatchObject({ ...loads, concrete: 'ntc2018-concrete', steel: 'ntc2018-steel' });
+    for (const c of ['ES', 'IT']) expect(validateStack(regulationsForCountry(c)).problems.filter((p) => p.key === 'regulations.problem.materialFamilyDiffers').flatMap((p) => p.roles), c).not.toEqual(expect.arrayContaining(['concrete']));
   });
 
   it('the United Kingdom: the UK annexes, no seismic code in its family, Eurocode 3 for steel', () => {

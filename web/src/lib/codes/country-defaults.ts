@@ -11,6 +11,8 @@ const EUROCODE_COUNTRIES: ReadonlySet<string> = new Set([
   'LU', 'MT', 'NL', 'NO', 'PL', 'PT', 'RO', 'RS', 'SK', 'SI', 'ES', 'SE', 'CH', 'MK',
 ]);
 
+const EUROCODE_BASED: ReadonlySet<string> = new Set(['GB', 'ES', 'IT']);
+
 const byId = (id: string): Jurisdiction | undefined => JURISDICTIONS.find((j) => j.id === id);
 
 /** The jurisdiction a country's codes come from: its own, the Eurocodes for CEN members, else the United States. */
@@ -19,12 +21,18 @@ export function jurisdictionOfCountry(country: string): Jurisdiction {
   return byId(c) ?? (EUROCODE_COUNTRIES.has(c) ? byId('EU')! : byId('US')!);
 }
 
+/** The jurisdiction whose load codes a country follows: its own, else the Eurocodes. */
+export function loadJurisdictionOf(country: string): Jurisdiction {
+  const own = jurisdictionOfCountry(country);
+  return own.loadFamily ? own : byId('EU')!;
+}
+
 /**
- * Where a role with no code of the country's own looks next: the United Kingdom to the Eurocodes, everyone to the
+ * Where a role with no code of the country's own looks next: the United Kingdom, Spain and Italy to the Eurocodes, everyone to the
  * United States, and last to Argentina, whose codes every build carries.
  */
 function chainOf(j: Jurisdiction): Jurisdiction[] {
-  const ids = [j.id, ...(j.id === 'GB' ? ['EU'] : []), 'US', 'AR'];
+  const ids = [j.id, ...(EUROCODE_BASED.has(j.id) ? ['EU'] : []), 'US', 'AR'];
   return [...new Set(ids)].map(byId).filter((x): x is Jurisdiction => !!x);
 }
 

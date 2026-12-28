@@ -1,6 +1,8 @@
 import { slabVc } from '../engine/design/slabs/one-way-shear';
 import { shearSqrtFc } from '../engine/codes/argentina/cirsoc201-basis';
-import { matOf, minSteel, momentCapacity, shearCapacity, xuLimit, EC2_SET, UK_SET, type Ec2Set } from './ec2/basis';
+import { matOf, minSteel, momentCapacity, shearCapacity, xuLimit, CE_SET, EC2_SET, NTC_SET, UK_SET, grossModulus, type Ec2Set } from './ec2/basis';
+import { linkSpacing, slabSpacing } from './ec2/rules';
+import { ntcClause, ntcClauses } from './ec2/ntc-clauses';
 import { rhoMinBeam, ts500Mat, vcrOf, vmaxOf } from './ts500/basis';
 import { balancedArea, stripCapacity } from './ts500/section';
 import { is456Mat, rhoMinBeam as is456RhoMin, tauC, tauCMax } from './is456/basis';
@@ -124,7 +126,7 @@ const ec2Of = (set: Ec2Set): RibCodeRules => {
       const r = momentCapacity(0, shape, [{ y: d, area: as }], em);
       return r ? { phiMn: r.mrd, ductile: r.x / d <= xuLimit(em.fck, set.p) + 1e-9 } : { phiMn: 0, ductile: false };
     },
-    asMin: (bw, d, m) => minSteel(mat(m), set.p, bw, d),
+    asMin: (bw, d, m, face) => minSteel(mat(m), set.p, bw, d, face?.shape.h ?? d / 0.9, face && grossModulus({ b: face.shape.bw, h: face.shape.h, bf: face.shape.bf, hf: face.shape.hf }, face.sagging)),
     vc: (bw, d, as, m) => shearCapacity(bw, d, as, 0, mat(m), set.p, 0).vrdc,
     stirrups: (vu, bw, d, as, m) => {
       const em = mat(m);
@@ -135,7 +137,7 @@ const ec2Of = (set: Ec2Set): RibCodeRules => {
       for (let k = 0; k < 50; k++) { const mid = (lo + hi) / 2; if (shearCapacity(bw, d, as, mid, em, set.p, 0).vrd >= vu) hi = mid; else lo = mid; }
       return Math.max(hi, shearCapacity(bw, d, as, hi, em, set.p, 0).rhoWMin * bw);
     },
-    stirrupSpacing: (d) => Math.min(0.75 * d, 0.6),
+    stirrupSpacing: (d) => Math.min(linkSpacing(set, d), 0.6),
     limits: ({ bw, h, hf, spacing, clear }) => {
       const top = Math.max(clear / 10, 0.05);
       return [
@@ -155,7 +157,7 @@ const ec2Of = (set: Ec2Set): RibCodeRules => {
       const ratio = span / d;
       return { ok: ratio <= limit + 1e-9, demand: `l/d = ${ratio.toFixed(1)}`, capacity: `≤ ${limit.toFixed(1)}`, ratio: ratio / limit, clause: '§7.4.2' };
     },
-    topping: (hf, m) => ({ asMin: minSteel(mat(m), set.p, 1, hf / 2), sMax: Math.min(3.5 * hf, 0.45), clause: '§9.3.1.1' }),
+    topping: (hf, m) => ({ asMin: minSteel(mat(m), set.p, 1, hf / 2, hf), sMax: slabSpacing(hf, false, false, set), clause: '§9.3.1.1' }),
     clause: { flexure: '§6.1', min: '§9.2.1.1(1)', shear: '§6.2.2(1)', stirrups: '§6.2.3' },
   };
 };
@@ -307,7 +309,14 @@ const aci08Of = (set: Aci08Set): RibCodeRules => {
   };
 };
 
-const RULES: Record<SheetCode, RibCodeRules> = { 'cirsoc201-2025': ACI, 'aci318-19': ACI, 'en1992-1-1': ec2Of(EC2_SET), 'bs-en1992-1-1': ec2Of(UK_SET), 'ts500-2000': TS500, 'is456-2000': IS456, 'nbr6118-2023': NBR6118, 'nsr10-c-2010': aci08Of(NSR10_SET), 'ds60-2011': aci08Of(DS60_SET), 'e060-2009': aci08Of(E060_SET), 'ntc-concreto-2023': aci08Of(NTC23_SET), 'bnbc2020-concrete': aci08Of(BNBC_SET), 'sni2847-2019': aci08Of(SNI2847_SET) };
+const ntcOf = (r: RibCodeRules): RibCodeRules => ({
+  ...r, clause: ntcClauses(r.clause),
+  limits: (...a) => r.limits(...a).map((l) => ({ ...l, ...(l.clause && { clause: ntcClause(l.clause) }) })),
+  depth: (...a) => { const d = r.depth(...a); return d && { ...d, clause: ntcClause(d.clause) }; },
+  topping: (...a) => { const p = r.topping(...a); return { ...p, clause: ntcClause(p.clause) }; },
+});
+
+const RULES: Record<SheetCode, RibCodeRules> = { 'cirsoc201-2025': ACI, 'aci318-19': ACI, 'en1992-1-1': ec2Of(EC2_SET), 'bs-en1992-1-1': ec2Of(UK_SET), 'ts500-2000': TS500, 'is456-2000': IS456, 'nbr6118-2023': NBR6118, 'nsr10-c-2010': aci08Of(NSR10_SET), 'ds60-2011': aci08Of(DS60_SET), 'e060-2009': aci08Of(E060_SET), 'ntc-concreto-2023': aci08Of(NTC23_SET), 'bnbc2020-concrete': aci08Of(BNBC_SET), 'sni2847-2019': aci08Of(SNI2847_SET), 'ce2021-concrete': ec2Of(CE_SET), 'ntc2018-concrete': ntcOf(ec2Of(NTC_SET)) };
 
 export const ribRules = (code: SheetCode): RibCodeRules => RULES[code];
 

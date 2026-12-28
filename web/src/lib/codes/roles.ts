@@ -357,6 +357,16 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
     maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false, tools: { sheets: true },
   },
   {
+    adapterId: 'ce2021-concrete', role: 'concrete', edition: '2021',
+    nameKey: 'regulations.name.ceConcrete', family: 'eurocode',
+    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false, tools: { sheets: true },
+  },
+  {
+    adapterId: 'ntc2018-concrete', role: 'concrete', edition: '2018',
+    nameKey: 'regulations.name.ntc2018Concrete', family: 'eurocode',
+    maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false, tools: { sheets: true },
+  },
+  {
     adapterId: 'ts500-2000', role: 'concrete', edition: '2000',
     nameKey: 'regulations.name.ts500', family: 'turkey',
     maturity: 'IMPLEMENTED_PROVISIONAL', requiresConfig: false, tools: { sheets: true },
@@ -479,6 +489,18 @@ export const ROLE_CATALOG: readonly RoleOption[] = Object.freeze([
   {
     adapterId: 'eurocode3', role: 'steel', edition: '2005',
     nameKey: 'regulations.name.en1993_1_1', family: 'eurocode',
+    maturity: 'UNSUPPORTED', requiresConfig: false, experimental: true, tools: { sheets: true },
+    noteKey: 'regulations.note.steelSheetsTesting',
+  },
+  {
+    adapterId: 'ce2021-steel', role: 'steel', edition: '2021',
+    nameKey: 'regulations.name.ceSteel', family: 'eurocode',
+    maturity: 'UNSUPPORTED', requiresConfig: false, experimental: true, tools: { sheets: true },
+    noteKey: 'regulations.note.steelSheetsTesting',
+  },
+  {
+    adapterId: 'ntc2018-steel', role: 'steel', edition: '2018',
+    nameKey: 'regulations.name.ntc2018Steel', family: 'eurocode',
     maturity: 'UNSUPPORTED', requiresConfig: false, experimental: true, tools: { sheets: true },
     noteKey: 'regulations.note.steelSheetsTesting',
   },

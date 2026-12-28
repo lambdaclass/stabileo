@@ -1822,6 +1822,14 @@ const steelNl: Translations = {
   'steelSheet.country.ID': 'Indonesië',
   'steelSheet.sni1729.basis': '{clause}: SNI 1729 is hier AISC 360-16, met dezelfde nummering.',
   'steelSheet.sni1729.scope': 'Neemt AISC 360-16 ongewijzigd over, dus geldt de toets van AISC 360-22 met de artikelen van SNI 1729. Eén toets is strenger dan de norm: rechthoekige staven stoppen bij 1,5·My, waar de norm 1,6·My toestaat. Buizen worden met 0,93 van hun wanddikte genomen (B4.2), behalve die van AISC, waarvan de tabellen al de rekenwanddikte geven. Niet getoetst: ontwerp op toelaatbare sterkte (DKI) en de seismische bepalingen van SNI 7860.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), staal',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), staal',
+  'steelSheet.country.ES': 'Spanje',
+  'steelSheet.country.IT': 'Italië',
+  'steelSheet.ce.basis': '{clause}: Anejo 22 is hier EN 1993-1-1, met dezelfde nummering.',
+  'steelSheet.ce.scope': 'Staven volgens Anejo 22 van de Código Estructural, dat is EN 1993-1-1 met dezelfde nummering en de partiële factoren van Spanje: γM0 = γM1 = 1,05 en γM2 = 1,25. De combinaties komen uit de belastingsnormen van het project. Niet beoordeeld: brand (Anejo 23), verbindingen (Anejo 26), vermoeiing (Anejo 27) en de seismische bepalingen.',
+  'steelSheet.ntc2018.basis': '{clause}: gelezen uit EN 1993-1-1, {ec3}.',
+  'steelSheet.ntc2018.scope': 'Staven volgens 4.2 van de NTC 2018, met γM0 = γM1 = 1,05 en γM2 = 1,25. Kip volgt het algemene geval (β = 1, λLT,0 = 0,2) met de krommen van Tab. 4.2.IX(b). Buiging met druk volgt EN 1993-1-1, 6.3.3, zoals 4.2.4.1.3.3 toestaat. De combinaties komen uit de belastingsnormen van het project. Niet beoordeeld: verbindingen (4.2.8), vermoeiing en de seismische bepalingen van hoofdstuk 7.',
 };
 
 export default withA360(steelNl, 'nl');

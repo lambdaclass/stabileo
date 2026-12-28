@@ -1822,6 +1822,14 @@ const steelZh: Translations = {
   'steelSheet.country.ID': '印度尼西亚',
   'steelSheet.sni1729.basis': '{clause}：SNI 1729 在此处即 AISC 360-16，编号相同。',
   'steelSheet.sni1729.scope': '该标准未作修改地采用 AISC 360-16，因此以 SNI 1729 的条款采用 AISC 360-22 的验算。有一项验算比标准更严：矩形实心杆取到 1.5·My，而标准允许 1.6·My。钢管按壁厚的 0.93 倍计算（B4.2），AISC 钢管除外，其表格已给出设计壁厚。不评估：容许强度设计（DKI）以及 SNI 7860 的抗震规定。',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), 钢结构',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), 钢结构',
+  'steelSheet.country.ES': '西班牙',
+  'steelSheet.country.IT': '意大利',
+  'steelSheet.ce.basis': '{clause}：此处 Anejo 22 即 EN 1993-1-1，编号相同。',
+  'steelSheet.ce.scope': '杆件按 Código Estructural 的 Anejo 22 验算，即编号相同的 EN 1993-1-1，采用西班牙的分项系数：γM0 = γM1 = 1.05，γM2 = 1.25。荷载组合来自项目的荷载规范。不验算：防火（Anejo 23）、节点（Anejo 26）、疲劳（Anejo 27）和抗震规定。',
+  'steelSheet.ntc2018.basis': '{clause}：取自 EN 1993-1-1，{ec3}。',
+  'steelSheet.ntc2018.scope': '杆件按 NTC 2018 的 4.2 验算，γM0 = γM1 = 1.05，γM2 = 1.25。弯扭屈曲采用一般情况（β = 1，λLT,0 = 0.2）和 Tab. 4.2.IX(b) 的曲线。压弯按 EN 1993-1-1 的 6.3.3，4.2.4.1.3.3 允许这样做。荷载组合来自项目的荷载规范。不验算：连接（4.2.8）、疲劳和第 7 章的抗震规定。',
 };
 
 export default withA360(steelZh, 'zh');

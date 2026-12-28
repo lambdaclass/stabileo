@@ -1696,5 +1696,13 @@ const steelEn: Record<string, string> = {
   'steelSheet.country.ID': 'Indonesia',
   'steelSheet.sni1729.basis': '{clause}: SNI 1729 is AISC 360-16 here, with the same numbering.',
   'steelSheet.sni1729.scope': 'Adopts AISC 360-16 without changes, so the AISC 360-22 checker applies with the clauses of SNI 1729. One check is stricter than the standard: rectangular bars stop at 1.5·My, where it allows 1.6·My. Tubes are taken with 0.93 of their wall (B4.2), except AISC ones, whose tables already give the design wall. Not evaluated: allowable strength design (DKI) and the seismic provisions of SNI 7860.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), steel',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), steel',
+  'steelSheet.country.ES': 'Spain',
+  'steelSheet.country.IT': 'Italy',
+  'steelSheet.ce.basis': '{clause}: Anejo 22 is EN 1993-1-1 here, with the same numbering.',
+  'steelSheet.ce.scope': 'Members to Anejo 22 of the Código Estructural, which is EN 1993-1-1 with the same clause numbers and Spain’s partial factors: γM0 = γM1 = 1.05 and γM2 = 1.25. The combinations come from the project’s load codes. Not evaluated: fire (Anejo 23), joints (Anejo 26), fatigue (Anejo 27) and the seismic provisions.',
+  'steelSheet.ntc2018.basis': '{clause}: read from EN 1993-1-1, {ec3}.',
+  'steelSheet.ntc2018.scope': 'Members to 4.2 of the NTC 2018, with γM0 = γM1 = 1.05 and γM2 = 1.25. Lateral-torsional buckling uses the general case (β = 1, λLT,0 = 0.2) and the curves of Tab. 4.2.IX(b). Bending with compression follows EN 1993-1-1, 6.3.3, as 4.2.4.1.3.3 allows. The combinations come from the project’s load codes. Not evaluated: connections (4.2.8), fatigue and the seismic provisions of chapter 7.',
 };
 export default withA360(steelEn, 'en');

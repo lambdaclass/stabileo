@@ -1820,6 +1820,14 @@ const steelPl: Translations = {
   'steelSheet.country.ID': 'Indonezja',
   'steelSheet.sni1729.basis': '{clause}: SNI 1729 to tutaj AISC 360-16, z tą samą numeracją.',
   'steelSheet.sni1729.scope': 'Przyjmuje AISC 360-16 bez zmian, stosuje się więc sprawdzenie AISC 360-22 z punktami SNI 1729. Jedno sprawdzenie jest surowsze niż norma: pręty prostokątne kończą się na 1,5·My, a norma dopuszcza 1,6·My. Rury przyjmuje się z 0,93 grubości ścianki (B4.2), z wyjątkiem rur AISC, których tablice podają już grubość obliczeniową. Nie sprawdza się: projektowania według nośności dopuszczalnej (DKI) ani wymagań sejsmicznych SNI 7860.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), stal',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), stal',
+  'steelSheet.country.ES': 'Hiszpania',
+  'steelSheet.country.IT': 'Włochy',
+  'steelSheet.ce.basis': '{clause}: Anejo 22 to tutaj EN 1993-1-1 z tą samą numeracją.',
+  'steelSheet.ce.scope': 'Pręty według Anejo 22 Código Estructural, czyli EN 1993-1-1 z tą samą numeracją i hiszpańskimi współczynnikami częściowymi: γM0 = γM1 = 1,05 oraz γM2 = 1,25. Kombinacje pochodzą z norm obciążeń projektu. Nie są oceniane: pożar (Anejo 23), węzły (Anejo 26), zmęczenie (Anejo 27) i wymagania sejsmiczne.',
+  'steelSheet.ntc2018.basis': '{clause}: na podstawie EN 1993-1-1, {ec3}.',
+  'steelSheet.ntc2018.scope': 'Pręty według 4.2 NTC 2018, z γM0 = γM1 = 1,05 i γM2 = 1,25. Zwichrzenie według przypadku ogólnego (β = 1, λLT,0 = 0,2) i krzywych z Tab. 4.2.IX(b). Zginanie ze ściskaniem według EN 1993-1-1, 6.3.3, na co pozwala 4.2.4.1.3.3. Kombinacje pochodzą z norm obciążeń projektu. Nie są oceniane: połączenia (4.2.8), zmęczenie i wymagania sejsmiczne rozdziału 7.',
 };
 
 export default withA360(steelPl, 'pl');

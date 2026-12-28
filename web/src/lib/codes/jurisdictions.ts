@@ -4,7 +4,8 @@ import type { LoadFamilyChoice } from './families/stacks';
 /**
  * The countries and regions Stabileo's codes belong to: which load family each follows and which role options and
  * sheet codes are its own. `id` is also the region of its section catalogue and its reinforcing steels. `lineage`
- * names the node of `lineage.ts` a country's codes hang from, for the ones still planned.
+ * names the node of `lineage.ts` a country's codes hang from, for the ones still planned. One without
+ * `loadFamily` has its own design codes only and loads by the Eurocodes.
  */
 export interface Jurisdiction {
   id: string;
@@ -30,6 +31,8 @@ export const JURISDICTIONS: readonly Jurisdiction[] = [
     id: 'GB', loadFamily: 'uk',
     options: ['en1990-uk', 'en1991-1-1-uk', 'en1991-1-3-uk', 'en1991-1-4-uk', 'bs-en1992-1-1'],
   },
+  { id: 'ES', lineage: ['CE'], options: ['ce2021-concrete', 'ce2021-steel'] },
+  { id: 'IT', lineage: ['NTCIT'], options: ['ntc2018-concrete', 'ntc2018-steel'] },
   {
     id: 'TR', loadFamily: 'turkey',
     options: ['ts500-2000-basis', 'ts498-1997-loads', 'ts498-1997-wind', 'ts498-1997-snow', 'tbdy2018', 'ts500-2000', 'cythye-2018'],

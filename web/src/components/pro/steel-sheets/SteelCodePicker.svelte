@@ -3,7 +3,7 @@
   import { steelSheets } from '../../../lib/store/steel-sheets.svelte';
   import { STEEL_SHEET_CODE_LIST, STEEL_SHEET_CODES, type SteelSheetCode } from '../../../lib/steel-sheets/codes';
   import { CIRSOC301_JS_ASSUMPTIONS } from '../../../lib/engine/design/adapters/cirsoc301-capabilities';
-  import { EC3, IS800_SHEET } from '../../../lib/engine/design/other-codes/steel-codes';
+  import { CE_STEEL_SHEET, EC3, IS800_SHEET, NTC_STEEL_SHEET } from '../../../lib/engine/design/other-codes/steel-codes';
   import Tip from './Tip.svelte';
 
   let { compact = false, about = '' }: { compact?: boolean; about?: string } = $props();
@@ -20,6 +20,8 @@
       : steelSheets.code === 'aisc360-22' ? AISC_ASSUMPTIONS.map((k) => t(k)).join(' · ')
       : steelSheets.code === 'nsr10-f2' ? NSR_ASSUMPTIONS.map((k) => t(k)).join(' · ')
       : steelSheets.code === 'is800-2007' ? t(IS800_SHEET.coverageKey)
+      : steelSheets.code === 'ce2021-steel' ? t(CE_STEEL_SHEET.coverageKey)
+      : steelSheets.code === 'ntc2018-steel' ? t(NTC_STEEL_SHEET.coverageKey)
       : steelSheets.code === 'nbr8800-2008' ? t('steelSheet.nbr8800.scope')
       : steelSheets.code === 'e090-2006' ? t('steelSheet.e090.scope')
       : steelSheets.code === 'nch427-2016' ? NCH_ASSUMPTIONS.map((k) => t(k)).join(' · ')

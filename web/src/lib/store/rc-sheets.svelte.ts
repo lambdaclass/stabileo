@@ -1,3 +1,5 @@
+import { ec2SetOf } from '../rc-sheets/ec2/basis';
+import { jurisdictionOfOption } from '../codes/jurisdictions';
 import { GRAVITY_TYPES, gravityEndShears, seismicGravityFactors } from '../engine/design/seismic/gravity-shear';
 import { slabMeshBars } from '../model/reinforcement-bars';
 import { sheetAssumptionDefaults } from '../model/sheet-design-assumptions';
@@ -64,7 +66,7 @@ import { withWallJoint } from '../rc-sheets/wall-joint';
 import { SLAB_FACES, type SlabRow } from '../rc-sheets/slab-row';
 import type { WallRow } from '../rc-sheets/wall-row';
 import { makeFmt, type Fmt } from '../rc-sheets/format';
-import { defaultRcSheetsData, RC_SHEETS_LOGIC, SHEET_CODES, SHEET_FAMILIES, withMissingForces, type SheetCode, type Adopted, type BeamAdopted, type ColumnAdopted, type RcSheetsData, type RowStatus, type StoredRcSheets, type SheetFamily, type SlabAdopted, type TorsionMode, type WallAdopted } from '../rc-sheets/types';
+import { defaultRcSheetsData, RC_SHEETS_LOGIC, SHEET_CODES, SHEET_FAMILIES, sheetCodeOfOption, withMissingForces, type SheetCode, type Adopted, type BeamAdopted, type ColumnAdopted, type RcSheetsData, type RowStatus, type StoredRcSheets, type SheetFamily, type SlabAdopted, type TorsionMode, type WallAdopted } from '../rc-sheets/types';
 import { withSpanLineCheck } from '../rc-sheets/span-line-adoption';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { sheetsLeftOut, type LeftOut } from '../rc-sheets/coverage';
@@ -233,10 +235,16 @@ export function sheetCode(): SheetCode {
   return codeOf(designData().rcSheets);
 }
 
+/** The sheet of a concrete code whose country has no load codes of its own here (Spain, Italy): the load family cannot name it. */
+function designOnlySheet(adapterId: string | null | undefined): SheetCode | undefined {
+  const home = jurisdictionOfOption(adapterId ?? '');
+  return home && !home.loadFamily ? sheetCodeOfOption(adapterId) : undefined;
+}
+
 function codeOf(d: Pick<RcSheetsData, 'code'> | undefined): SheetCode {
   const own = d?.code;
   if (own && SHEET_CODES[own]) return own;
-  return FROM_PROJECT[designData().foreignCodes?.concrete ?? ''] ?? FROM_LOAD_FAMILY[loadFamilyOfRegulations(regulationsStore.roles) ?? 'cirsoc'];
+  return FROM_PROJECT[designData().foreignCodes?.concrete ?? ''] ?? designOnlySheet(regulationsStore.roles.concrete?.adapterId) ?? FROM_LOAD_FAMILY[loadFamilyOfRegulations(regulationsStore.roles) ?? 'cirsoc'];
 }
 
 export function setSheetCode(code: SheetCode): void {
@@ -637,7 +645,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   const groupsRev = modelStore.model.groups;
   const crit = criteriaOf(dd.designOptions?.criteria);
   const opts = { faces: data.faces === true, flange: data.flange === true, flangeIn: flangeFilter(), swayKMin: rules.swayFloor ? crit.columnSwayKMin : 1 };
-  const european = code === 'en1992-1-1' || code === 'bs-en1992-1-1';
+  const european = !!ec2SetOf(code);
   const liveShare = dd.designOptions?.deflection?.sustained;
   const optsKey = JSON.stringify({ ...opts, european, liveShare, flangeBeams: designData().designOptions?.flangeBeams ?? null, sets: sets.map((x) => x.name) });
   let dem = demandCache.get(key);

@@ -968,7 +968,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     setup?.balance === 'strap' || setup?.position === 'corner' || setup?.position === 'edge')) f.add('strappedFootings');
   const sheetConcrete = s.designData?.rcSheets?.code;
   if (['ec2', 'ec2-uk'].includes(s.designData?.foreignCodes?.concrete ?? '') ||
-      ['en1992-1-1', 'bs-en1992-1-1'].includes(sheetConcrete ?? '') || f.has('enServiceBasis')) f.add('ec2ColumnDesign');
+      ['en1992-1-1', 'bs-en1992-1-1', 'ce2021-concrete', 'ntc2018-concrete'].includes(sheetConcrete ?? '') || f.has('enServiceBasis')) f.add('ec2ColumnDesign');
   if (f.has('ec2ColumnDesign') && [...elements, ...values(s.quads), ...values(s.plates)].some(e => {
     if (e.materialId === undefined) return false;
     const family = familyOf(e.materialId), material = materials.get(e.materialId);

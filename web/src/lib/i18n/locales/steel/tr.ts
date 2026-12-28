@@ -1877,6 +1877,14 @@ const steelTr: Translations = {
   'steelSheet.country.ID': 'Endonezya',
   'steelSheet.sni1729.basis': '{clause}: SNI 1729 burada AISC 360-16 ile aynıdır, numaralar da aynıdır.',
   'steelSheet.sni1729.scope': 'AISC 360-16 değişiklik yapılmadan benimsenmiştir; bu nedenle AISC 360-22 denetimi SNI 1729 maddeleriyle uygulanır. Bir denetim standarttan daha sıkıdır: dikdörtgen çubuklar 1,5·My ile sınırlanır, standart 1,6·My değerine izin verir. Borular et kalınlığının 0,93’ü ile alınır (B4.2); tabloları tasarım kalınlığını zaten veren AISC boruları hariçtir. Değerlendirilmeyenler: güvenlik katsayıları ile tasarım (DKI) ve SNI 7860 deprem kuralları.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), çelik',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), çelik',
+  'steelSheet.country.ES': 'İspanya',
+  'steelSheet.country.IT': 'İtalya',
+  'steelSheet.ce.basis': '{clause}: Anejo 22 burada aynı numaralandırmayla EN 1993-1-1’dir.',
+  'steelSheet.ce.scope': 'Çubuklar Código Estructural’ın Anejo 22’sine göredir: aynı madde numaralarıyla EN 1993-1-1 ve İspanya’nın kısmi katsayıları, γM0 = γM1 = 1,05 ve γM2 = 1,25. Birleşimler projenin yük yönetmeliklerinden gelir. Değerlendirilmeyenler: yangın (Anejo 23), birleşim noktaları (Anejo 26), yorulma (Anejo 27) ve deprem kuralları.',
+  'steelSheet.ntc2018.basis': '{clause}: EN 1993-1-1, {ec3} maddesinden okunur.',
+  'steelSheet.ntc2018.scope': 'Çubuklar NTC 2018, 4.2’ye göredir: γM0 = γM1 = 1,05 ve γM2 = 1,25. Yanal burulmalı burkulma genel durumu (β = 1, λLT,0 = 0,2) ve Tab. 4.2.IX(b) eğrilerini kullanır. Basınçla eğilme, 4.2.4.1.3.3’ün izin verdiği gibi EN 1993-1-1, 6.3.3’e uyar. Birleşimler projenin yük yönetmeliklerinden gelir. Değerlendirilmeyenler: birleşim noktaları (4.2.8), yorulma ve 7. bölümün deprem kuralları.',
 };
 
 export default withA360(steelTr, 'tr');

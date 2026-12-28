@@ -1820,6 +1820,14 @@ const steelVi: Translations = {
   'steelSheet.country.ID': 'Indonesia',
   'steelSheet.sni1729.basis': '{clause}: ở đây SNI 1729 chính là AISC 360-16, cùng cách đánh số.',
   'steelSheet.sni1729.scope': 'Áp dụng AISC 360-16 không thay đổi, nên dùng bộ kiểm tra AISC 360-22 với các điều của SNI 1729. Một kiểm tra chặt hơn tiêu chuẩn: thanh chữ nhật dừng ở 1,5·My, trong khi tiêu chuẩn cho phép 1,6·My. Ống được tính với 0,93 chiều dày thành (B4.2), trừ ống AISC, vì bảng của chúng đã cho chiều dày thiết kế. Không đánh giá: thiết kế theo độ bền cho phép (DKI) và các quy định động đất của SNI 7860.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), thép',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), thép',
+  'steelSheet.country.ES': 'Tây Ban Nha',
+  'steelSheet.country.IT': 'Ý',
+  'steelSheet.ce.basis': '{clause}: Anejo 22 ở đây là EN 1993-1-1, cùng cách đánh số.',
+  'steelSheet.ce.scope': 'Thanh theo Anejo 22 của Código Estructural, tức EN 1993-1-1 với cùng cách đánh số và các hệ số riêng của Tây Ban Nha: γM0 = γM1 = 1,05 và γM2 = 1,25. Tổ hợp lấy từ tiêu chuẩn tải trọng của dự án. Không đánh giá: cháy (Anejo 23), liên kết (Anejo 26), mỏi (Anejo 27) và các quy định kháng chấn.',
+  'steelSheet.ntc2018.basis': '{clause}: lấy từ EN 1993-1-1, {ec3}.',
+  'steelSheet.ntc2018.scope': 'Thanh theo 4.2 của NTC 2018, với γM0 = γM1 = 1,05 và γM2 = 1,25. Mất ổn định xoắn uốn dùng trường hợp tổng quát (β = 1, λLT,0 = 0,2) và các đường cong của Tab. 4.2.IX(b). Uốn kèm nén theo EN 1993-1-1, 6.3.3, như 4.2.4.1.3.3 cho phép. Tổ hợp lấy từ tiêu chuẩn tải trọng của dự án. Không đánh giá: liên kết (4.2.8), mỏi và các quy định kháng chấn của chương 7.',
 };
 
 export default withA360(steelVi, 'vi');

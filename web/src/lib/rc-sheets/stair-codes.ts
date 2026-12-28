@@ -2,7 +2,9 @@ import { slabVc } from '../engine/design/slabs/one-way-shear';
 import { stripCapacity as cirsocStrip, stripStrain } from '../engine/codes/argentina/losas';
 import { cirsocSlabDevelopment } from './slab-row';
 import { withCriterion } from './criteria';
-import { designAnchorage, matOf, minSteel, momentCapacity, shearCapacity, xuLimit, EC2_SET, UK_SET, type Ec2Set } from './ec2/basis';
+import { designAnchorage, matOf, minSteel, momentCapacity, shearCapacity, xuLimit, CE_SET, EC2_SET, NTC_SET, UK_SET, type Ec2Set } from './ec2/basis';
+import { slabSpacing } from './ec2/rules';
+import { ntcClauses } from './ec2/ntc-clauses';
 import { lbOf, ts500Mat, vcrOf } from './ts500/basis';
 import { balancedArea, stripCapacity as ts500Strip } from './ts500/section';
 import { is456Mat, ktOf, ldOf as is456Ld, tauC } from './is456/basis';
@@ -82,10 +84,10 @@ const ec2Of = (set: Ec2Set): StairCodeRules => {
       const em = mat(m), r = momentCapacity(0, { b: 1, h }, [{ y: d, area: as }], em);
       return r ? { phiMn: r.mrd, ductile: r.x / d <= xuLimit(em.fck, set.p) + 1e-9 } : { phiMn: 0, ductile: false };
     },
-    asMin: (_h, d, m) => minSteel(mat(m), set.p, 1, d),
+    asMin: (h, d, m) => minSteel(mat(m), set.p, 1, d, h),
     distMin: (_h, asMain) => 0.2 * asMain,
-    sMax: (h) => Math.min(3 * h, 0.4),
-    sDistMax: (h) => Math.min(3.5 * h, 0.45),
+    sMax: (h) => slabSpacing(h, true, false, set),
+    sDistMax: (h) => slabSpacing(h, false, false, set),
     shear: (d, as, m) => shearCapacity(1, d, as, 0, mat(m), set.p, 0).vrdc,
     depth: ({ developed, ends, d, asReq, asProv, m }) => {
       const fck = m.fc, K = ends === 'simple' ? 1 : 1.3, rho0 = 1e-3 * Math.sqrt(fck), rho = Math.max(asReq, 1e-9) / d;
@@ -219,9 +221,12 @@ const aci08Of = (set: Aci08Set): StairCodeRules => ({
   },
 });
 
+const ntcOf = (r: StairCodeRules): StairCodeRules => ({ ...r, clause: ntcClauses(r.clause) });
+
 const RULES: Record<SheetCode, StairCodeRules> = {
   'cirsoc201-2025': ACI, 'aci318-19': ACI, 'en1992-1-1': ec2Of(EC2_SET), 'bs-en1992-1-1': ec2Of(UK_SET), 'ts500-2000': TS500, 'is456-2000': IS456, 'nbr6118-2023': NBR6118,
   'nsr10-c-2010': aci08Of(NSR10_SET), 'ds60-2011': aci08Of(DS60_SET), 'e060-2009': aci08Of(E060_SET), 'ntc-concreto-2023': aci08Of(NTC23_SET), 'bnbc2020-concrete': aci08Of(BNBC_SET), 'sni2847-2019': aci08Of(SNI2847_SET),
+  'ce2021-concrete': ec2Of(CE_SET), 'ntc2018-concrete': ntcOf(ec2Of(NTC_SET)),
 };
 
 export const stairRules = (code: SheetCode): StairCodeRules => RULES[code];

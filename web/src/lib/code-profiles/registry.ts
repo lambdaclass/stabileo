@@ -19,6 +19,8 @@ import tcvn2737 from './profiles/loads/tcvn-2737.json';
 import sni1727 from './profiles/loads/sni-1727.json';
 import en1992 from './profiles/rc/en-1992-1-1.json';
 import en1992uk from './profiles/rc/bs-en-1992-1-1.json';
+import ceAnejo19 from './profiles/rc/ce-anejo-19.json';
+import ntc2018 from './profiles/rc/ntc-2018.json';
 
 export const SHIPPED_PROFILES: readonly unknown[] = [
   cirsoc101,
@@ -40,6 +42,8 @@ export const SHIPPED_PROFILES: readonly unknown[] = [
   sni1727,
   en1992,
   en1992uk,
+  ceAnejo19,
+  ntc2018,
 ];
 
 let documents: ReturnType<typeof indexProfiles>;

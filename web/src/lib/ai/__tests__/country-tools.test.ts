@@ -100,13 +100,13 @@ describe('the AI in every country', () => {
       draftBuilding((o as unknown as { spec: never }).spec);
       const used = new Set([...modelStore.elements.values()].map((e) => modelStore.materials.get(e.materialId)!.gradeId));
       const aci = ['CO', 'PE', 'MX', 'EC', 'BD', 'PK', 'CL', 'BO', 'VN', 'ID'].includes(c);
-      expect([...used]).toEqual([{ AR: 'cirsoc-h25', EU: 'en-c25', GB: 'en-c25', TR: 'en-c25', BR: 'nbr-c25', IN: 'is-m25' }[c as string] ?? (aci || c === 'US' ? 'aci-4000' : '')]);
+      expect([...used]).toEqual([{ AR: 'cirsoc-h25', EU: 'en-c25', ES: 'en-c25', IT: 'en-c25', GB: 'en-c25', TR: 'en-c25', BR: 'nbr-c25', IN: 'is-m25' }[c as string] ?? (aci || c === 'US' ? 'aci-4000' : '')]);
     });
 
     it('a bridge comes with a design code of its region', () => {
       const o = call('create_bridge', { spans_m: [20] });
       if (o?.kind !== 'bridge') throw new Error(`create_bridge answered ${o?.kind}`);
-      expect(o.spec.code).toBe({ AR: 'cirsoc801', EU: 'eurocode', GB: 'eurocode', TR: 'eurocode' }[c as string] ?? 'aashto');
+      expect(o.spec.code).toBe({ AR: 'cirsoc801', EU: 'eurocode', ES: 'eurocode', IT: 'eurocode', GB: 'eurocode', TR: 'eurocode' }[c as string] ?? 'aashto');
     });
   });
 });

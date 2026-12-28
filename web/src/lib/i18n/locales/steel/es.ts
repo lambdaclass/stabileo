@@ -1702,5 +1702,13 @@ const steelEs: Record<string, string> = {
   'steelSheet.country.ID': 'Indonesia',
   'steelSheet.sni1729.basis': '{clause}: la SNI 1729 es aquí la AISC 360-16, con la misma numeración.',
   'steelSheet.sni1729.scope': 'Adopta la AISC 360-16 sin cambios, así que se aplica el verificador de la AISC 360-22 con los artículos de la SNI 1729. Una verificación es más exigente que la norma: las barras rectangulares llegan hasta 1,5·My, cuando la norma permite 1,6·My. Los tubos se toman con 0,93 de su pared (B4.2), salvo los de AISC, cuyas tablas ya dan el espesor de cálculo. No se evalúan el diseño por resistencia admisible (DKI) ni los requisitos sísmicos de la SNI 7860.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), acero',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), acero',
+  'steelSheet.country.ES': 'España',
+  'steelSheet.country.IT': 'Italia',
+  'steelSheet.ce.basis': '{clause}: el Anejo 22 es aquí la EN 1993-1-1, con la misma numeración.',
+  'steelSheet.ce.scope': 'Barras según el Anejo 22 del Código Estructural, que es la EN 1993-1-1 con la misma numeración y los coeficientes parciales de España: γM0 = γM1 = 1,05 y γM2 = 1,25. Las combinaciones salen de las normas de cargas del proyecto. No se evalúan el fuego (Anejo 23), las uniones (Anejo 26), la fatiga (Anejo 27) ni los requisitos sísmicos.',
+  'steelSheet.ntc2018.basis': '{clause}: leído de la EN 1993-1-1, {ec3}.',
+  'steelSheet.ntc2018.scope': 'Barras según 4.2 de las NTC 2018, con γM0 = γM1 = 1,05 y γM2 = 1,25. El pandeo lateral usa el caso general (β = 1, λLT,0 = 0,2) y las curvas de la Tab. 4.2.IX(b). La flexocompresión sigue la EN 1993-1-1, 6.3.3, como permite 4.2.4.1.3.3. Las combinaciones salen de las normas de cargas del proyecto. No se evalúan las uniones (4.2.8), la fatiga ni los requisitos sísmicos del capítulo 7.',
 };
 export default withA360(steelEs, 'es');

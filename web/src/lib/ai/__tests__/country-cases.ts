@@ -5,6 +5,8 @@ export const COUNTRY_SITES: Record<Jurisdiction['id'], Record<string, unknown>> 
   AR: { place: 'Neuquén, Neuquén', wind_speed_m_s: 55, exposure: 'C', altitude_m: 270, ground_snow_kn_m2: 0.3, seismic_zone: 2, soil: 'SD' },
   US: { place: 'Salt Lake City, Utah', wind_speed_m_s: 46, exposure: 'C', altitude_m: 1288, ground_snow_kn_m2: 1.9, sds_g: 1, sd1_g: 0.6, s1_g: 0.55, tl_s: 8, soil: 'D' },
   EU: { place: "L'Aquila, Italia", wind_speed_m_s: 27, terrain: 'II', altitude_m: 714, ground_snow_kn_m2: 2.2, ground_acceleration_g: 0.26, soil: 'B' },
+  ES: { place: 'Granada', wind_speed_m_s: 26, terrain: 'II', altitude_m: 680, ground_snow_kn_m2: 0.6, ground_acceleration_g: 0.23, soil: 'C' },
+  IT: { place: 'Messina', wind_speed_m_s: 29, terrain: 'II', altitude_m: 10, ground_snow_kn_m2: 0.6, ground_acceleration_g: 0.25, soil: 'B' },
   GB: { place: 'Aberdeen', wind_speed_m_s: 25, altitude_m: 60, terrain: 'II', snow_zone: 4 },
   TR: { place: 'Erzurum', snow_zone: 'IV', altitude_m: 1890, ss_g: 0.75, s1_g: 0.22, soil: 'ZC' },
   BR: { place: 'Fortaleza, Ceará', wind_speed_m_s: 30, terrain: 'II', ground_acceleration_g: 0.05, soil: 'D' },
@@ -23,7 +25,7 @@ export const COUNTRY_SITES: Record<Jurisdiction['id'], Record<string, unknown>> 
 
 /** The actions of the site each code writes a load case for at the place above, on a roof under 15 %. */
 export const COUNTRY_ACTIONS: Record<Jurisdiction['id'], string[]> = {
-  AR: ['S', 'W', 'E'], US: ['S', 'W', 'E'], EU: ['S', 'W', 'E'], GB: ['S', 'W'], TR: ['S', 'W', 'E'], BR: ['W', 'E'],
+  AR: ['S', 'W', 'E'], US: ['S', 'W', 'E'], EU: ['S', 'W', 'E'], ES: ['S', 'W', 'E'], IT: ['S', 'W', 'E'], GB: ['S', 'W'], TR: ['S', 'W', 'E'], BR: ['W', 'E'],
   MX: ['S', 'W', 'E'], IN: ['W', 'E'], CO: ['S', 'W', 'E'], PE: ['S', 'W', 'E'], EC: ['S', 'W', 'E'], BD: ['W', 'E'], PK: ['W', 'E'], CL: ['S', 'W', 'E'], BO: ['W', 'E'], VN: ['W', 'E'], ID: ['W', 'E'],
 };
 

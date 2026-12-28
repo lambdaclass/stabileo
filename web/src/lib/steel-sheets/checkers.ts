@@ -8,8 +8,9 @@ import type { CheckRow } from '../design-contract';
 import type { EngineMessage } from '../codes/message';
 import { statusOfRatio } from '../design-contract/status';
 import { steelCheckRows } from '../engine/design/check-rows';
-import { EC3_SHEET, IS800_SHEET } from '../engine/design/other-codes/steel-codes';
-import { IS800_ADDED } from '../engine/design/is800';
+import { EC3_SHEET, IS800_SHEET, CE_STEEL_SHEET, NTC_STEEL_SHEET } from '../engine/design/other-codes/steel-codes';
+import { IS800 } from '../engine/design/is800';
+import { NTC_STEEL } from '../engine/design/ec3-national';
 import { memberContexts, runOtherCode } from '../engine/design/other-codes/run';
 import type { CheckKind, CheckReading, MemberContext, OtherCode, OtherCodeRow } from '../engine/design/other-codes/types';
 import type { SteelSpec, SteelVerification } from '../engine/codes/argentina/cirsoc301';
@@ -361,7 +362,7 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
   };
 }
 
-const ADDED: ReadonlySet<string> = new Set(['6.3.1.4', '6.3.4', ...IS800_ADDED]);
+const ADDED: ReadonlySet<string> = new Set([(c: string) => c, IS800.clause, NTC_STEEL.clause].flatMap((clause) => ['6.3.1.4', '6.3.4'].map(clause)));
 
 const CHECK_TITLES: Record<CheckKind, string> = {
   tension: 'Tension', compression: 'Compression', flexureStrong: 'Flexure, strong axis', flexureWeak: 'Flexure, weak axis',
@@ -500,6 +501,8 @@ const CHECKERS: Record<SteelSheetCode, SheetChecker> = {
   'nec15-steel': appChecker('nec15-steel', 'nec15-steel'),
   'cythye-2018': appChecker('cythye-2018', 'cythye-2018'),
   'sni1729-2020': appChecker('sni1729-2020', 'sni1729-2020'),
+  'ce2021-steel': engineChecker('ce2021-steel', CE_STEEL_SHEET),
+  'ntc2018-steel': engineChecker('ntc2018-steel', NTC_STEEL_SHEET),
 };
 
 export const checkerFor = (code: SteelSheetCode): SheetChecker => CHECKERS[code];

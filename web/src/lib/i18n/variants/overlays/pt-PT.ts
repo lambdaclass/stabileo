@@ -777,6 +777,8 @@ const overlay: Record<string, string> = {
   "regulations.aggregateOwnedByMaterial": "É exigido pela norma de betão para o espaçamento mínimo entre barras, mas é uma propriedade da mistura. Define-se no material de betão.",
   "regulations.migration.aggregateMoved": "A dimensão máxima do agregado ({mm} mm) foi movida para o material de betão, onde corresponde.",
   "regulations.name.bnbcConcrete": "BNBC ({edition}), betão",
+  "regulations.name.ceConcrete": "Código Estructural ({edition}), betão",
+  "regulations.name.ntc2018Concrete": "NTC ({edition}), betão",
   "regulations.name.ntcConcreto": "NTC-Betão, CDMX ({edition})",
   "regulations.name.sni2847": "SNI 2847 ({edition}), betão",
   "regulations.problem.concreteIncomplete": "A norma de betão ({adapter}) está atribuída, mas a sua configuração está incompleta.",

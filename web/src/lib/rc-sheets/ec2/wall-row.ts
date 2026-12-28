@@ -8,6 +8,7 @@ import type { Fmt } from '../format';
 import { boundaryBars, nextWallBar, wallLabel, wallShearGoverning, WALL_BASE_FORMULA, type WallContext, type WallDemand, type WallRow } from '../wall-row';
 import { check, ratioOf, type CheckLine, type ComboTable, type StepGroup, type WallAdopted, isGenerous } from '../types';
 import { lapLength, matOf, momentCapacity, shearCapacity, type Ec2Set, type Layer, type Mat } from './basis';
+import { ruleTexts, wallHorizontalMin } from './rules';
 import { WALL_MESH_CHECK } from '../wall-mesh-notice';
 
 const KPA = 1000;
@@ -26,7 +27,7 @@ function inPlane(d: WallDemand, c: WallContext, a: WallAdopted, m: Mat, N: numbe
 
 interface OutRead { u: number; lambda: number; lambdaLim: number; slender: boolean; mEd: number; mrd: number }
 
-function outOfPlane(d: WallDemand, c: WallContext, a: WallAdopted, m: Mat, N: number, muV: number, muH: number): { v: OutRead; h: number } {
+function outOfPlane(set: Ec2Set, d: WallDemand, c: WallContext, a: WallAdopted, m: Mat, N: number, muV: number, muH: number): { v: OutRead; h: number } {
   const t = d.thickness, centres = wallCurtainLayout(t, c.cover, a);
   const nSigned = N / Math.max(d.length, 1e-6), n = Math.max(0, nSigned);
   const asV = barArea(a.vertical.diameter) * 1e-4 / a.vertical.spacing, asH = barArea(a.horizontal.diameter) * 1e-4 / a.horizontal.spacing;
@@ -39,7 +40,7 @@ function outOfPlane(d: WallDemand, c: WallContext, a: WallAdopted, m: Mat, N: nu
   };
   const l0 = d.height, lambda = (l0 * Math.sqrt(12)) / t;
   const nu = n / (t * m.fcd * KPA);
-  const lambdaLim = nu > 0 ? (20 * 0.7 * 1.1 * 0.7) / Math.sqrt(nu) : Number.POSITIVE_INFINITY;
+  const lambdaLim = nu > 0 ? (set.p.lambdaLimPlain ?? set.p.lambdaLimCoeff * 0.7 * 1.1 * 0.7) / Math.sqrt(nu) : Number.POSITIVE_INFINITY;
   const slender = lambda > lambdaLim;
   let mEd = muV;
   if (slender) {
@@ -83,12 +84,12 @@ function evaluate(set: Ec2Set, d: WallDemand, c: WallContext, a: WallAdopted, m:
   const s0 = links.reduce<typeof links[number] | undefined>((g, x) => (!g || x.rho > g.rho + 1e-12 || (Math.abs(x.rho - g.rho) <= 1e-12 && x.over > g.over) ? x : g), undefined)?.s
     ?? ec2Shear({ bw: t, d: dd, fck: m.fck, fyk: m.fyk, asl, VEd: 0 }, p);
   const rhoHShear = Math.max(0, ...links.map((x) => x.rho));
-  const outs = d.combos.map((k) => wallEndStrips(k.pu, k.mu, d.length).map((n) => outOfPlane(d, c, a, m, n * d.length, k.muV, k.muH)).reduce((w, x) => (x.v.u > w.v.u ? x : w)));
+  const outs = d.combos.map((k) => wallEndStrips(k.pu, k.mu, d.length).map((n) => outOfPlane(set, d, c, a, m, n * d.length, k.muV, k.muH)).reduce((w, x) => (x.v.u > w.v.u ? x : w)));
   return {
     pm: d.combos.map((k) => inPlane(d, c, a, m, k.pu, k.mu)),
     out: outs.map((o) => o.v), outH: outs.map((o) => o.h),
     shear: d.combos.map((k, i) => ratioOf(k.vu, shear[i]!.vrd)),
-    rhoV, rhoH, rhoVMin: 0.002, rhoHMin: Math.max(0.25 * rhoVTotal, 0.001), rhoHShear, rhoVTotal,
+    rhoV, rhoH, rhoVMin: 0.002, rhoHMin: wallHorizontalMin(set, m.fyk, t, rhoVTotal), rhoHShear, rhoVTotal,
     sMaxV: Math.min(3 * t, 0.4), sMaxH: 0.4,
     vrd: shear.map((s) => s.vrd), vrdc: s0.vrdc, cot: s0.cotTheta,
   };
@@ -166,7 +167,7 @@ export function makeWallRow(set: Ec2Set) {
           { label: 'rcSheets.ec2.s.wallShearModel', formula: 'bw = t, d = 0.8·lw, z = 0.9·d, σcp = NEd/(lw·t) (6.2.2(1), 6.2.3(3))', value: '' },
           { label: 'rcSheets.ec2.s.vrdc', formula: 'VRd,c (6.2.2(1))', value: `${fmt(ev.vrdc)} kN` },
           { label: 'rcSheets.ec2.s.wallRhoTReq', formula: 'ρh = VEd/(z·fywd·cotθ)/t', value: `${fmt(ev.rhoHShear * 100, 3)} % (cotθ = ${fmt(ev.cot, 2)})` },
-          { label: 'rcSheets.s.wallMin', formula: 'ρv ≥ 0.002 (9.6.2(1)); ρh ≥ max(0.25·ρv; 0.001) (9.6.3(1))', value: `${fmt(ev.rhoVMin * 100, 3)} · ${fmt(ev.rhoHMin * 100, 3)} %` },
+          { label: 'rcSheets.s.wallMin', formula: ruleTexts(set).wallMin, value: `${fmt(ev.rhoVMin * 100, 3)} · ${fmt(ev.rhoHMin * 100, 3)} %` },
           { label: 'rcSheets.s.wallVn', formula: 'VRd = max(VRd,c; min(VRd,s; VRd,max))', value: `${fmt(gov.capacity)} kN`, ok: ev.shear.every(ok1) },
         ],
       },
@@ -175,7 +176,7 @@ export function makeWallRow(set: Ec2Set) {
         steps: [
           { label: 'rcSheets.ec2.s.wallBoundary', formula: 'As,ext', value: boundaryLabel },
           { label: 'rcSheets.s.wallPM', formula: 'MRd(NEd) ≥ max(MEd; NEd·e0), e0 = max(lw/30; 20 mm) (6.1(4))', value: `${fmt(Math.max(0, ...ev.pm), 3)} (${d.combos[ipm]?.combo ?? ''})`, ok: ev.pm.every(ok1) },
-          ...(gOut ? [{ label: 'rcSheets.s.slenderness', formula: 'λ = hw·√12/t; λlim = 20·0.7·1.1·0.7/√n (5.8.3.1(1)), l0 = hw', value: `${fmt(gOut.lambda, 1)} ≤ ${fmt(Number.isFinite(gOut.lambdaLim) ? gOut.lambdaLim : 0, 1)}?`, ok: !gOut.slender }] : []),
+          ...(gOut ? [{ label: 'rcSheets.s.slenderness', formula: `λ = hw·√12/t; ${ruleTexts(set).wallLambdaLim} (5.8.3.1(1)), l0 = hw`, value: `${fmt(gOut.lambda, 1)} ≤ ${fmt(Number.isFinite(gOut.lambdaLim) ? gOut.lambdaLim : 0, 1)}?`, ok: !gOut.slender }] : []),
           { label: 'rcSheets.s.wallOut', formula: 'MEd,v (+ NEd·l0/400 + M2, 5.8.8) ≤ MRd(NEd/lw), b = 1 m; MEd,h ≤ MRd', value: `${fmt(Math.max(0, ...outU), 3)}`, ok: outU.every(ok1) },
         ],
       },
@@ -199,7 +200,7 @@ export function makeWallRow(set: Ec2Set) {
       ...(c.tieDiameters ? { tieDiameters: c.tieDiameters } : {}),
     ...(c.minTieSpacing !== undefined ? { minTieSpacing: c.minTieSpacing } : {}),
     };
-    const unlisted = wallTieListCheck(row, set.uk ? 'bs-en1992-1-1' : 'en1992-1-1');
+    const unlisted = wallTieListCheck(row, set.code);
     if (unlisted) { row.verifications.push(unlisted); row.status = 'fail'; }
     return row;
   };

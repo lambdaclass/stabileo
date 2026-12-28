@@ -1820,6 +1820,14 @@ const steelId: Translations = {
   'steelSheet.country.ID': 'Indonesia',
   'steelSheet.sni1729.basis': '{clause}: di sini SNI 1729 sama dengan AISC 360-16, dengan penomoran yang sama.',
   'steelSheet.sni1729.scope': 'Mengadopsi AISC 360-16 tanpa perubahan, sehingga pemeriksaan AISC 360-22 berlaku dengan pasal-pasal SNI 1729. Satu pemeriksaan lebih ketat daripada standar: batang persegi panjang berhenti di 1,5·My, sedangkan standar mengizinkan 1,6·My. Pipa dihitung dengan 0,93 tebal dindingnya (B4.2), kecuali pipa AISC, yang tabelnya sudah memberi tebal desain. Tidak dievaluasi: desain kekuatan izin (DKI) dan ketentuan seismik SNI 7860.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), baja',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), baja',
+  'steelSheet.country.ES': 'Spanyol',
+  'steelSheet.country.IT': 'Italia',
+  'steelSheet.ce.basis': '{clause}: Anejo 22 di sini adalah EN 1993-1-1, dengan penomoran yang sama.',
+  'steelSheet.ce.scope': 'Batang menurut Anejo 22 dari Código Estructural, yaitu EN 1993-1-1 dengan penomoran yang sama dan faktor parsial Spanyol: γM0 = γM1 = 1,05 dan γM2 = 1,25. Kombinasi berasal dari peraturan beban proyek. Tidak dievaluasi: kebakaran (Anejo 23), sambungan (Anejo 26), fatik (Anejo 27) dan ketentuan seismik.',
+  'steelSheet.ntc2018.basis': '{clause}: dibaca dari EN 1993-1-1, {ec3}.',
+  'steelSheet.ntc2018.scope': 'Batang menurut 4.2 NTC 2018, dengan γM0 = γM1 = 1,05 dan γM2 = 1,25. Tekuk torsi lateral memakai kasus umum (β = 1, λLT,0 = 0,2) dan kurva Tab. 4.2.IX(b). Lentur dengan tekan mengikuti EN 1993-1-1, 6.3.3, seperti diizinkan 4.2.4.1.3.3. Kombinasi berasal dari peraturan beban proyek. Tidak dievaluasi: sambungan (4.2.8), fatik dan ketentuan seismik bab 7.',
 };
 
 export default withA360(steelId, 'id');

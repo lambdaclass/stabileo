@@ -1822,6 +1822,14 @@ const steelHu: Translations = {
   'steelSheet.country.ID': 'Indonézia',
   'steelSheet.sni1729.basis': '{clause}: az SNI 1729 itt az AISC 360-16, azonos számozással.',
   'steelSheet.sni1729.scope': 'Változtatás nélkül átveszi az AISC 360-16-ot, ezért az AISC 360-22 ellenőrzése érvényes az SNI 1729 pontjaival. Egy ellenőrzés szigorúbb a szabványnál: a téglalap keresztmetszetű rudak 1,5·My-ig mennek, a szabvány 1,6·My-t enged. A csövek falvastagságának 0,93-szorosa számít (B4.2), kivéve az AISC csöveket, amelyek táblázatai már a tervezési falvastagságot adják. Nem vizsgált: a megengedett szilárdság szerinti tervezés (DKI) és az SNI 7860 földrengési előírásai.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), acél',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), acél',
+  'steelSheet.country.ES': 'Spanyolország',
+  'steelSheet.country.IT': 'Olaszország',
+  'steelSheet.ce.basis': '{clause}: az Anejo 22 itt az EN 1993-1-1, azonos számozással.',
+  'steelSheet.ce.scope': 'Rudak a Código Estructural Anejo 22 melléklete szerint, amely az EN 1993-1-1 azonos számozással és Spanyolország parciális tényezőivel: γM0 = γM1 = 1,05 és γM2 = 1,25. A kombinációk a projekt teherszabványaiból jönnek. Nem vizsgált: tűz (Anejo 23), csomópontok (Anejo 26), fáradás (Anejo 27) és a földrengési előírások.',
+  'steelSheet.ntc2018.basis': '{clause}: az EN 1993-1-1, {ec3} pontjából.',
+  'steelSheet.ntc2018.scope': 'Rudak az NTC 2018 4.2 pontja szerint, γM0 = γM1 = 1,05 és γM2 = 1,25 értékkel. A kifordulás az általános esetet (β = 1, λLT,0 = 0,2) és a Tab. 4.2.IX(b) görbéit követi. A nyomott-hajlított rúd az EN 1993-1-1, 6.3.3 szerint, ahogy a 4.2.4.1.3.3 megengedi. A kombinációk a projekt teherszabványaiból jönnek. Nem vizsgált: kapcsolatok (4.2.8), fáradás és a 7. fejezet földrengési előírásai.',
 };
 
 export default withA360(steelHu, 'hu');

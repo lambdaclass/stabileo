@@ -107,9 +107,9 @@ export const LINEAGE_NODES: readonly LineageNode[] = [
   node('NBC105', 'NBC 105:2025, Nepal'),
   node('IS', 'IS 875, IS 1893, India', true),
   node('NBC103', 'NBC 103, NBC 104, Nepal'),
-  node('NTCIT', 'NTC 2018, Italy'),
+  node('NTCIT', 'NTC 2018, Italy', true),
   node('CTE', 'CTE DB SE, SE-AE, Spain'),
-  node('CE', 'Código Estructural, Spain'),
+  node('CE', 'Código Estructural, Spain', true),
   node('SIA', 'SIA 260–267, Switzerland'),
   node('NPR9998', 'NPR 9998, Netherlands'),
 ];
@@ -203,6 +203,7 @@ export const LINEAGE_EDGES: readonly LineageEdge[] = [
   draws('EN', 'NTCIT', 'EN procedures, own hazard grid'),
   draws('EN', 'CTE', 'close'),
   derives('EC2', 'CE'),
+  draws('EC2', 'NTCIT', 'what it leaves to EN'),
   draws('EN', 'SIA', 'close'),
   draws('EN', 'NPR9998', 'EN 1998, in part'),
 ];
@@ -230,7 +231,7 @@ export const LINEAGE_OF_ADAPTER: Readonly<Record<string, string>> = {
   'nsr10-c-2010': 'NSRC', 'ds60-2011': 'DS60', 'e060-2009': 'E060', 'ntc-concreto-2023': 'NTC',
   'cirsoc301-2018': 'C301', 'nsr10-f2': 'NSRF', 'is800-2007': 'IS', 'nbr8800-2008': 'NBR', 'e090-2006': 'E090', 'nch427-2016': 'NCH427', 'ntc-acero-2023': 'NTC',
   'asce7-22': 'ASCE7', 'cirsoc-101-2025': 'C101', 'en-1990-1991': 'EN', 'en-1990-1991-uk': 'UKNA', 'ts498-1997': 'TS498', 'nec-15': 'NEC', 'nbr-6120': 'NBR', 'ntc-2023': 'NTC', 'is-875-2': 'IS', 'nsr-10': 'NSR', 'e-020': 'E030', 'bnbc-2020': 'BNBC', 'bcp-2021': 'BCP',
-  'en-1992-1-1': 'EC2', 'bs-en-1992-1-1': 'BSEC2',
+  'en-1992-1-1': 'EC2', 'bs-en-1992-1-1': 'BSEC2', 'ce-anejo-19': 'CE', 'ce2021-concrete': 'CE', 'ce2021-steel': 'CE', 'ntc-2018-concrete': 'NTCIT', 'ntc2018-concrete': 'NTCIT', 'ntc2018-steel': 'NTCIT',
 };
 
 export function lineageNode(id: string): LineageNode | undefined {

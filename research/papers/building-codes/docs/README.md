@@ -183,6 +183,7 @@ flowchart LR
   EN -. "EN procedures, own hazard grid" .-> NTCIT["NTC 2018<br/>Italy"]
   EN -. "close" .-> CTE["CTE DB SE, SE-AE<br/>Spain"]
   EC2 --> CE["Código Estructural<br/>Spain"]
+  EC2 -. "what it leaves to EN" .-> NTCIT
   EN -. "close" .-> SIA["SIA 260–267<br/>Switzerland"]
   EN -. "EN 1998, in part" .-> NPR9998["NPR 9998<br/>Netherlands"]
 ```
@@ -214,7 +215,7 @@ already runs, and whether the code text is available for free.
 | Brazil | NBR 6120:2019, 6123:2023, 8681, 15421:2023 | NBR 6118:2023 | sold by ABNT |
 | China | GB 55001-2021 and GB 55002-2021 over GB 50009-2012 and GB/T 50011-2010 (2024 edition) | GB 55008-2021 over GB/T 50010-2010 (2024 edition) | the general codes are official and free |
 | Pakistan, Philippines, Bangladesh, Saudi Arabia | BCP 2021, NSCP 2015, BNBC 2020, SBC 2024 | ACI-based chapters of the same codes | mixed |
-| Europe | EN with more national annexes; Italy's NTC 2018, Spain's CTE and NCSE-02, Switzerland's SIA codes; the second generation from 2028 | EN 1992-1-1; Spain's Código Estructural | first generation in legal repositories; several annexes free |
+| Europe | EN with more national annexes; Italy's NTC 2018, Spain's CTE and NCSE-02, Switzerland's SIA codes; the second generation from 2028 | EN 1992-1-1; concrete and steel to Spain's Código Estructural and to Italy's NTC 2018 | first generation in legal repositories; several annexes free |
 | Türkiye | TS 498, TBDY 2018 (in Stabileo) | TS 500:2000; steel to ÇYTHYE 2018 | TBDY official and free |
 | Russia, Central Asia, Vietnam | SP 20.13330, SP 14.13330 (base 2018 text with OSR-2015 maps); SP RK 2.03-30-2017*; TCVN 2737:2023, TCVN 9386-1:2025 | SP 63.13330; TCVN 5574:2018 (a transcription of SP 63) | Russian legal databases; Kazakh text free; Vietnamese 2025 seismic annex sold |
 | Korea, Japan | KDS 41 12 00 and 41 17 00; Building Standard Law, its Enforcement Order and MLIT notifications | KDS 14 20; AIJ RC standard 2024 | Korea and the Japanese law official and free; AIJ sold |

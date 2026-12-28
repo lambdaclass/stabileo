@@ -1877,6 +1877,14 @@ const steelFr: Translations = {
   'steelSheet.country.ID': 'Indonésie',
   'steelSheet.sni1729.basis': '{clause} : la SNI 1729 est ici l’AISC 360-16, avec la même numérotation.',
   'steelSheet.sni1729.scope': 'Adopte l’AISC 360-16 sans modification ; le vérificateur de l’AISC 360-22 s’applique donc avec les articles de la SNI 1729. Une vérification est plus sévère que la norme : les barres rectangulaires s’arrêtent à 1,5·My, alors que la norme admet 1,6·My. Les tubes sont pris avec 0,93 de leur paroi (B4.2), sauf ceux de l’AISC, dont les tables donnent déjà l’épaisseur de calcul. Non évalués : le calcul en résistance admissible (DKI) et les dispositions sismiques de la SNI 7860.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), acier',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), acier',
+  'steelSheet.country.ES': 'Espagne',
+  'steelSheet.country.IT': 'Italie',
+  'steelSheet.ce.basis': '{clause} : l’Anejo 22 est ici l’EN 1993-1-1, avec la même numérotation.',
+  'steelSheet.ce.scope': 'Barres selon l’Anejo 22 du Código Estructural, c’est-à-dire l’EN 1993-1-1 avec la même numérotation et les coefficients partiels de l’Espagne : γM0 = γM1 = 1,05 et γM2 = 1,25. Les combinaisons viennent des normes de charges du projet. Non évalués : le feu (Anejo 23), les assemblages (Anejo 26), la fatigue (Anejo 27) et les dispositions sismiques.',
+  'steelSheet.ntc2018.basis': '{clause} : lu dans l’EN 1993-1-1, {ec3}.',
+  'steelSheet.ntc2018.scope': 'Barres selon le 4.2 des NTC 2018, avec γM0 = γM1 = 1,05 et γM2 = 1,25. Le déversement suit le cas général (β = 1, λLT,0 = 0,2) et les courbes du Tab. 4.2.IX(b). La flexion composée suit l’EN 1993-1-1, 6.3.3, comme le permet 4.2.4.1.3.3. Les combinaisons viennent des normes de charges du projet. Non évalués : les assemblages (4.2.8), la fatigue et les dispositions sismiques du chapitre 7.',
 };
 
 export default withA360(steelFr, 'fr');

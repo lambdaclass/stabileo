@@ -1700,5 +1700,13 @@ const steelPt: Record<string, string> = {
   'steelSheet.country.ID': 'Indonésia',
   'steelSheet.sni1729.basis': '{clause}: a SNI 1729 é aqui a AISC 360-16, com a mesma numeração.',
   'steelSheet.sni1729.scope': 'Adota a AISC 360-16 sem alterações, por isso se aplica o verificador da AISC 360-22 com os itens da SNI 1729. Uma verificação é mais rigorosa que a norma: as barras retangulares vão até 1,5·My, enquanto a norma permite 1,6·My. Os tubos são considerados com 0,93 da parede (B4.2), exceto os da AISC, cujas tabelas já dão a espessura de cálculo. Não são avaliados o dimensionamento por resistência admissível (DKI) nem os requisitos sísmicos da SNI 7860.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), aço',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), aço',
+  'steelSheet.country.ES': 'Espanha',
+  'steelSheet.country.IT': 'Itália',
+  'steelSheet.ce.basis': '{clause}: o Anejo 22 é aqui a EN 1993-1-1, com a mesma numeração.',
+  'steelSheet.ce.scope': 'Barras segundo o Anejo 22 do Código Estructural, que é a EN 1993-1-1 com a mesma numeração e os coeficientes parciais da Espanha: γM0 = γM1 = 1,05 e γM2 = 1,25. As combinações vêm das normas de ações do projeto. Não são avaliados o incêndio (Anejo 23), as ligações (Anejo 26), a fadiga (Anejo 27) nem os requisitos sísmicos.',
+  'steelSheet.ntc2018.basis': '{clause}: lido da EN 1993-1-1, {ec3}.',
+  'steelSheet.ntc2018.scope': 'Barras segundo 4.2 das NTC 2018, com γM0 = γM1 = 1,05 e γM2 = 1,25. A flambagem lateral com torção usa o caso geral (β = 1, λLT,0 = 0,2) e as curvas da Tab. 4.2.IX(b). A flexocompressão segue a EN 1993-1-1, 6.3.3, como permite 4.2.4.1.3.3. As combinações vêm das normas de ações do projeto. Não são avaliadas as ligações (4.2.8), a fadiga nem os requisitos sísmicos do capítulo 7.',
 };
 export default withA360(steelPt, 'pt');

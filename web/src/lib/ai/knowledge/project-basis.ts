@@ -24,9 +24,9 @@ const nameOf = (binding: RoleBinding): string => { const m = bindingLabel(bindin
 
 const CIRSOC_LOADS = 'cirsoc101-2025-basis';
 
-/** Resistance factor of yielding in tension and in bending: AISC 360-22 D2 and F1, NSR-10 F.2.4.2 and F.2.6.1, γM0 of EN 1993-1-1 6.1, γm0 of IS 800 Table 5, γa1 of NBR 8800 Tabela 3, E.090 4.1.1 and 6.1.1, NCh 427/1 D.2 and F.1. */
+/** Resistance factor of yielding in tension and in bending: AISC 360-22 D2 and F1, NSR-10 F.2.4.2 and F.2.6.1, γM0 of EN 1993-1-1 6.1, 1.05 of Código Estructural A22 6.1 and NTC 2018 Tab. 4.2.VII, γm0 of IS 800 Table 5, γa1 of NBR 8800 Tabela 3, E.090 4.1.1 and 6.1.1, NCh 427/1 D.2 and F.1. */
 const YIELDING: Record<Exclude<SteelSheetCode, 'cirsoc301-2018'>, number> = {
-  'aisc360-22': 0.9, 'nsr10-f2': 0.9, 'en1993-1-1': 1, 'is800-2007': 1 / 1.1, 'nbr8800-2008': 1 / 1.1, 'e090-2006': 0.9, 'nch427-2016': 0.9, 'ntc-acero-2023': 0.9, 'bnbc2020-steel': 0.9, 'nec15-steel': 0.9, 'cythye-2018': 0.9, 'sni1729-2020': 0.9,
+  'aisc360-22': 0.9, 'nsr10-f2': 0.9, 'en1993-1-1': 1, 'is800-2007': 1 / 1.1, 'nbr8800-2008': 1 / 1.1, 'e090-2006': 0.9, 'nch427-2016': 0.9, 'ntc-acero-2023': 0.9, 'bnbc2020-steel': 0.9, 'nec15-steel': 0.9, 'cythye-2018': 0.9, 'sni1729-2020': 0.9, 'ce2021-steel': 1 / 1.05, 'ntc2018-steel': 1 / 1.05,
 };
 
 /** The factors a roof's dead and maintenance loads take together, the live one leading, in the project's own combinations for steel. */
@@ -57,7 +57,7 @@ export function steelBasis(reg: ProjectRegulations = regulationsStore.roles, she
   };
 }
 
-const CONCRETE: Record<string, KnowledgeCode> = { cirsoc: 'cirsoc-201-2025', eurocode: 'en-1992-1-1', 'bs-en1992-1-1': 'en-1992-1-1' };
+const CONCRETE: Record<string, KnowledgeCode> = { cirsoc: 'cirsoc-201-2025', eurocode: 'en-1992-1-1', 'bs-en1992-1-1': 'en-1992-1-1', 'ce2021-concrete': 'en-1992-1-1', 'ntc2018-concrete': 'en-1992-1-1' };
 
 /** The proportions a concrete building is sized and reviewed by, and what to say of them when the project's code is not the one they were studied under. */
 export function concreteRules(concrete = regulationsStore.roles.concrete): { code: KnowledgeCode; note: EngineMessage | null } {

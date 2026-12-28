@@ -1820,6 +1820,14 @@ const steelKo: Translations = {
   'steelSheet.country.ID': '인도네시아',
   'steelSheet.sni1729.basis': '{clause}: 여기에서 SNI 1729는 AISC 360-16과 같으며 번호도 같습니다.',
   'steelSheet.sni1729.scope': 'AISC 360-16을 변경 없이 채택하므로 AISC 360-22 검토를 SNI 1729 조항으로 적용합니다. 한 가지 검토는 기준보다 엄격합니다. 직사각형 강봉은 1.5·My까지이며 기준은 1.6·My까지 허용합니다. 강관은 두께의 0.93배로 계산합니다(B4.2). 다만 AISC 강관은 표가 이미 설계 두께를 제시하므로 제외합니다. 허용강도설계(DKI)와 SNI 7860의 내진 규정은 평가하지 않습니다.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), 강구조',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), 강구조',
+  'steelSheet.country.ES': '스페인',
+  'steelSheet.country.IT': '이탈리아',
+  'steelSheet.ce.basis': '{clause}: 여기서 Anejo 22는 번호가 같은 EN 1993-1-1입니다.',
+  'steelSheet.ce.scope': '부재는 Código Estructural의 Anejo 22를 따릅니다. 조항 번호가 같은 EN 1993-1-1에 스페인의 부분계수 γM0 = γM1 = 1.05, γM2 = 1.25를 적용한 것입니다. 하중조합은 프로젝트의 하중 기준에서 옵니다. 평가하지 않는 항목: 화재(Anejo 23), 접합부(Anejo 26), 피로(Anejo 27), 내진 규정.',
+  'steelSheet.ntc2018.basis': '{clause}: EN 1993-1-1, {ec3}에서 가져왔습니다.',
+  'steelSheet.ntc2018.scope': '부재는 NTC 2018의 4.2를 따르며 γM0 = γM1 = 1.05, γM2 = 1.25입니다. 횡비틀림좌굴은 일반적인 경우(β = 1, λLT,0 = 0.2)와 Tab. 4.2.IX(b)의 곡선을 씁니다. 압축과 휨의 조합은 4.2.4.1.3.3이 허용하는 대로 EN 1993-1-1의 6.3.3을 따릅니다. 하중조합은 프로젝트의 하중 기준에서 옵니다. 평가하지 않는 항목: 접합(4.2.8), 피로, 7장의 내진 규정.',
 };
 
 export default withA360(steelKo, 'ko');

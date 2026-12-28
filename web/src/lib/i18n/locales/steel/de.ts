@@ -1877,6 +1877,14 @@ const steelDe: Translations = {
   'steelSheet.country.ID': 'Indonesien',
   'steelSheet.sni1729.basis': '{clause}: SNI 1729 entspricht hier AISC 360-16, mit derselben Nummerierung.',
   'steelSheet.sni1729.scope': 'Übernimmt AISC 360-16 unverändert, daher gilt der Nachweis der AISC 360-22 mit den Abschnitten der SNI 1729. Ein Nachweis ist strenger als die Norm: Rechteckstäbe enden bei 1,5·My, die Norm erlaubt 1,6·My. Hohlprofile werden mit 0,93 ihrer Wanddicke angesetzt (B4.2), außer denen der AISC, deren Tabellen bereits die Bemessungswanddicke angeben. Nicht nachgewiesen: die Bemessung mit zulässigen Festigkeiten (DKI) und die Erdbebenregeln der SNI 7860.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), Stahl',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), Stahl',
+  'steelSheet.country.ES': 'Spanien',
+  'steelSheet.country.IT': 'Italien',
+  'steelSheet.ce.basis': '{clause}: Der Anejo 22 ist hier die EN 1993-1-1 mit derselben Nummerierung.',
+  'steelSheet.ce.scope': 'Stäbe nach Anejo 22 des Código Estructural, also der EN 1993-1-1 mit derselben Nummerierung und den spanischen Teilsicherheitsbeiwerten: γM0 = γM1 = 1,05 und γM2 = 1,25. Die Kombinationen kommen aus den Lastnormen des Projekts. Nicht nachgewiesen: Brand (Anejo 23), Anschlüsse (Anejo 26), Ermüdung (Anejo 27) und die Erdbebenregeln.',
+  'steelSheet.ntc2018.basis': '{clause}: aus EN 1993-1-1, {ec3}, gelesen.',
+  'steelSheet.ntc2018.scope': 'Stäbe nach 4.2 der NTC 2018 mit γM0 = γM1 = 1,05 und γM2 = 1,25. Das Biegedrillknicken folgt dem allgemeinen Fall (β = 1, λLT,0 = 0,2) mit den Kurven der Tab. 4.2.IX(b). Biegung mit Druck folgt EN 1993-1-1, 6.3.3, wie 4.2.4.1.3.3 es zulässt. Die Kombinationen kommen aus den Lastnormen des Projekts. Nicht nachgewiesen: Verbindungen (4.2.8), Ermüdung und die Erdbebenregeln des Kapitels 7.',
 };
 
 export default withA360(steelDe, 'de');

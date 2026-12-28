@@ -151,6 +151,26 @@ test.describe('@smoke project codes by country', () => {
     });
   });
 
+  test.describe('Spain', () => {
+    test.use({ appCountry: 'ES' });
+    test('the Eurocodes for the loads and the Código Estructural for concrete and steel', async ({ pro: page }) => {
+      await openRegulations(page);
+      for (const [role, id] of Object.entries({ basis: 'en1990', loads: 'en1991-1-1', wind: 'en1991-1-4', snow: 'en1991-1-3', seismic: 'en1998-1', concrete: 'ce2021-concrete', steel: 'ce2021-steel' })) {
+        await expect(picked(page, role), role).toHaveValue(id);
+      }
+    });
+  });
+
+  test.describe('Italy', () => {
+    test.use({ appCountry: 'IT' });
+    test('the Eurocodes for the loads and the NTC 2018 for concrete and steel', async ({ pro: page }) => {
+      await openRegulations(page);
+      for (const [role, id] of Object.entries({ basis: 'en1990', loads: 'en1991-1-1', wind: 'en1991-1-4', snow: 'en1991-1-3', seismic: 'en1998-1', concrete: 'ntc2018-concrete', steel: 'ntc2018-steel' })) {
+        await expect(picked(page, role), role).toHaveValue(id);
+      }
+    });
+  });
+
   test.describe('a CEN member', () => {
     test.use({ appCountry: 'DE' });
     test('the Eurocodes', async ({ pro: page }) => {

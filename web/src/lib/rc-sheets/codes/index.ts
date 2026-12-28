@@ -17,7 +17,7 @@ import { compressionLapMm, deriveCompressionDevelopment, deriveHookedDevelopment
 import { mainBarCoverMm } from '../../codes/cirsoc201/cover';
 import { crackedInertia, effectiveInertia } from '../../codes/cirsoc201/effective-inertia';
 import { aciDeflection, ec2Deflection, is456Deflection, nbr6118Deflection, ts500Deflection, withBeamDeflection, withSlabDeflection, type DeflectionCode, type DeflectionMechanics } from '../deflection';
-import { ec2Rules, ukRules } from '../ec2';
+import { ceRules, ec2Rules, ntcCited, ntcRules, ukRules } from '../ec2';
 import { ts500Rules } from '../ts500';
 import { is456Rules } from '../is456';
 import { nbr6118Rules } from '../nbr6118';
@@ -85,6 +85,8 @@ const RULES: Record<SheetCode, SheetRules> = {
   'aci318-19': withDeflection(aciRules, aciDeflection(MECHANICS, 'aci')),
   'en1992-1-1': withDeflection(ec2Rules, ec2Deflection(MECHANICS)),
   'bs-en1992-1-1': withDeflection(ukRules, ec2Deflection(MECHANICS, { ldMaxK: 40 })),
+  'ce2021-concrete': withDeflection(ceRules, ec2Deflection(MECHANICS)),
+  'ntc2018-concrete': ntcCited(withDeflection(ntcRules, ec2Deflection(MECHANICS))),
   'ts500-2000': withDeflection(ts500Rules, ts500Deflection(MECHANICS)),
   'is456-2000': withDeflection(is456Rules, is456Deflection(MECHANICS)),
   'nbr6118-2023': withDeflection(nbr6118Rules, nbr6118Deflection(MECHANICS)),

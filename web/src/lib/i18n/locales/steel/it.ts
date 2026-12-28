@@ -1822,6 +1822,14 @@ const steelIt: Translations = {
   'steelSheet.country.ID': 'Indonesia',
   'steelSheet.sni1729.basis': '{clause}: la SNI 1729 è qui l’AISC 360-16, con la stessa numerazione.',
   'steelSheet.sni1729.scope': 'Adotta l’AISC 360-16 senza modifiche, quindi si applica il verificatore dell’AISC 360-22 con i punti della SNI 1729. Una verifica è più severa della norma: le barre rettangolari si fermano a 1,5·My, mentre la norma ammette 1,6·My. I tubi sono presi con 0,93 della parete (B4.2), tranne quelli AISC, le cui tabelle danno già lo spessore di calcolo. Non valutati: il progetto a resistenza ammissibile (DKI) e i requisiti sismici della SNI 7860.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), acciaio',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), acciaio',
+  'steelSheet.country.ES': 'Spagna',
+  'steelSheet.country.IT': 'Italia',
+  'steelSheet.ce.basis': '{clause}: l’Anejo 22 è qui la EN 1993-1-1, con la stessa numerazione.',
+  'steelSheet.ce.scope': 'Aste secondo l’Anejo 22 del Código Estructural, cioè la EN 1993-1-1 con la stessa numerazione e i coefficienti parziali della Spagna: γM0 = γM1 = 1,05 e γM2 = 1,25. Le combinazioni vengono dalle norme sui carichi del progetto. Non valutati: il fuoco (Anejo 23), i collegamenti (Anejo 26), la fatica (Anejo 27) e i requisiti sismici.',
+  'steelSheet.ntc2018.basis': '{clause}: letto dalla EN 1993-1-1, {ec3}.',
+  'steelSheet.ntc2018.scope': 'Aste secondo il 4.2 delle NTC 2018, con γM0 = γM1 = 1,05 e γM2 = 1,25. L’instabilità flesso-torsionale usa il caso generale (β = 1, λLT,0 = 0,2) e le curve della Tab. 4.2.IX(b). La presso-flessione segue la EN 1993-1-1, 6.3.3, come consente il 4.2.4.1.3.3. Le combinazioni vengono dalle norme sui carichi del progetto. Non valutati: le unioni (4.2.8), la fatica e i requisiti sismici del capitolo 7.',
 };
 
 export default withA360(steelIt, 'it');

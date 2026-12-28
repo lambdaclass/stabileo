@@ -166,9 +166,9 @@ def implemented : Code → Bool
   | .NBC105 => false
   | .IS => true
   | .NBC103 => false
-  | .NTCIT => false
+  | .NTCIT => true
   | .CTE => false
-  | .CE => false
+  | .CE => true
   | .SIA => false
   | .NPR9998 => false
 
@@ -258,6 +258,7 @@ def edges : List (Code × Code × Rel) := [
   (.EN, .NTCIT, .draws),
   (.EN, .CTE, .resembles),
   (.EC2, .CE, .derives),
+  (.EC2, .NTCIT, .draws),
   (.EN, .SIA, .resembles),
   (.EN, .NPR9998, .draws)
 ]
@@ -460,7 +461,13 @@ def adapters : List (String × Code) := [
   ("bnbc-2020", .BNBC),
   ("bcp-2021", .BCP),
   ("en-1992-1-1", .EC2),
-  ("bs-en-1992-1-1", .BSEC2)
+  ("bs-en-1992-1-1", .BSEC2),
+  ("ce-anejo-19", .CE),
+  ("ce2021-concrete", .CE),
+  ("ce2021-steel", .CE),
+  ("ntc-2018-concrete", .NTCIT),
+  ("ntc2018-concrete", .NTCIT),
+  ("ntc2018-steel", .NTCIT)
 ]
 
 end Lineage
