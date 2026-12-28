@@ -2,14 +2,14 @@
 // with BASELINE=1, without any tool. Usage:
 //   node mcp/bench/run.mjs [task ids…]   (env: BASELINE=1, MODEL=…, TOL=2 (%), OUT=dir)
 // Costs real API usage: each task is one `claude -p` run, within the limit of ../eval/spend.mjs.
-import { spawnSync } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import { TASKS, ANSWER_FORMAT } from './tasks.mjs';
-import { ASSISTANT, spending } from '../eval/spend.mjs';
+import { ask, spending } from '../eval/spend.mjs';
 
 const web = fileURLToPath(new URL('../..', import.meta.url));
-const out = process.env.OUT ?? `${web}/mcp/dist/bench`;
+const out = resolve(process.env.OUT ?? `${web}/mcp/dist/bench`);
 mkdirSync(out, { recursive: true });
 const config = `${out}/mcp.json`;
 writeFileSync(config, JSON.stringify({ mcpServers: { stabileo: { command: 'node', args: [`${web}/mcp/dist/package/server.js`] } } }));
@@ -25,11 +25,10 @@ for (const task of tasks) {
     const limit = purse.next();
     if (limit === null) break;
     const prompt = `${task.prompt}\n${mode === 'stabileo' ? 'Use the Stabileo tools to compute it.' : 'Compute it yourself.'}\n${ANSWER_FORMAT(task)}`;
-    const args = ['-p', prompt, '--output-format', 'json', '--max-budget-usd', String(limit), ...(process.env.MODEL ? ['--model', process.env.MODEL] : [])];
-    if (mode === 'stabileo') args.push('--mcp-config', config, '--strict-mcp-config', '--allowedTools', 'mcp__stabileo__*');
-    else args.push('--strict-mcp-config', '--disallowedTools', 'Bash,Edit,Write,Read,WebFetch,WebSearch,Agent,Task,NotebookEdit,Glob,Grep');
+    const args = ['-p', prompt, '--output-format', 'json'];
+    if (mode === 'stabileo') args.push('--mcp-config', config, '--allowedTools', 'mcp__stabileo__*');
     const t0 = Date.now();
-    const r = spawnSync(ASSISTANT, args, { encoding: 'utf8', timeout: 600_000, input: '' });
+    const r = ask(args, limit, 600_000);
     const secs = (Date.now() - t0) / 1000;
     let text = '', cost = null;
     try { const j = JSON.parse(r.stdout); text = j.result ?? ''; cost = j.total_cost_usd ?? null; } catch { text = r.stdout ?? ''; }

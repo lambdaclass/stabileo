@@ -2,20 +2,19 @@
 // server, and grades each run from its tool calls and final answer. It spends the account's usage:
 // it refuses to start without STABILEO_EVAL_ACCEPT_COSTS=1 and a limit, and stops at it (spend.mjs).
 //   STABILEO_EVAL_ACCEPT_COSTS=1 STABILEO_EVAL_MAX_USD=5 node mcp/eval/run.mjs [ids…]   (env: MODEL, OUT, SERVER)
-import { spawnSync } from 'node:child_process';
 import { writeFileSync, mkdirSync, copyFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { SCENARIOS } from './scenarios.mjs';
 import { BETA_TEN } from './beta-ten.mjs';
-import { ASSISTANT, spending } from './spend.mjs';
+import { ask, spending } from './spend.mjs';
 
 const ids = process.argv.slice(2);
 const chosen = ids.length ? [...SCENARIOS, ...BETA_TEN].filter((x) => ids.includes(x.id)) : SCENARIOS;
 const purse = spending(chosen.length);
 const web = fileURLToPath(new URL('../..', import.meta.url));
-const server = process.env.SERVER ?? join(web, 'mcp/dist/package/server.js');
-const out = process.env.OUT ?? join(web, 'mcp/dist/eval', new Date().toISOString().replace(/[:.]/g, '-'));
+const server = resolve(process.env.SERVER ?? join(web, 'mcp/dist/package/server.js'));
+const out = resolve(process.env.OUT ?? join(web, 'mcp/dist/eval', new Date().toISOString().replace(/[:.]/g, '-')));
 mkdirSync(out, { recursive: true });
 
 const SETUP = {
@@ -38,9 +37,9 @@ for (const s of chosen) {
   const config = join(folder, 'mcp.json');
   writeFileSync(config, JSON.stringify({ mcpServers: { stabileo: { command: 'node', args: [server], env: { STABILEO_MCP_DIR: folder } } } }));
   const prompt = `${needsModel(s) ? SETUP[s.lang] : ''}${s.prompt}`;
-  const args = ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--mcp-config', config, '--strict-mcp-config', '--allowedTools', 'mcp__stabileo__*', '--max-budget-usd', String(limit), ...(process.env.MODEL ? ['--model', process.env.MODEL] : [])];
+  const args = ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--mcp-config', config, '--allowedTools', 'mcp__stabileo__*'];
   const t0 = Date.now();
-  const r = spawnSync(ASSISTANT, args, { encoding: 'utf8', timeout: 900_000, input: '', maxBuffer: 64 * 1024 * 1024 });
+  const r = ask(args, limit, 900_000);
   writeFileSync(join(folder, 'transcript.jsonl'), r.stdout ?? '');
   const events = (r.stdout ?? '').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
   const called = events.flatMap((e) => (e.type === 'assistant' ? e.message.content.filter((c) => c.type === 'tool_use').map((c) => c.name.replace(/^mcp__stabileo__/, '')) : []));

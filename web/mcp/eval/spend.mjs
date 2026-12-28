@@ -1,10 +1,24 @@
-// The limit on what an evaluation with a real assistant spends. Nothing starts without one; each
-// session is given at most what is left of it, and what a session does not report counts as spent whole.
+// The limit on what an evaluation with a real assistant spends, and the session it is spent in. Nothing
+// starts without a limit; each session is given at most what is left of it, and what a session does not
+// report counts as spent whole. A session runs in an empty folder outside the repository and without the
+// assistant's own tools: the expected answers are files of this repository.
 //   STABILEO_EVAL_ACCEPT_COSTS=1 STABILEO_EVAL_MAX_USD=<total> [STABILEO_EVAL_SESSION_USD=1] [STABILEO_EVAL_PLAN=1]
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 const amount = (name) => { const v = Number(process.env[name]); return Number.isFinite(v) && v > 0 ? v : null; };
 const cents = (v) => Math.round(v * 1e4) / 1e4;
 
-export const ASSISTANT = process.env.STABILEO_EVAL_ASSISTANT ?? 'claude';
+const OWN_TOOLS = 'Bash,Edit,Write,Read,WebFetch,WebSearch,Agent,Task,NotebookEdit,Glob,Grep';
+
+export function ask(args, limit, timeout) {
+  const cwd = mkdtempSync(join(tmpdir(), 'stabileo-eval-'));
+  const own = ['--strict-mcp-config', '--setting-sources', 'project', '--disallowedTools', OWN_TOOLS, '--max-budget-usd', String(limit), ...(process.env.MODEL ? ['--model', process.env.MODEL] : [])];
+  try { return spawnSync(process.env.STABILEO_EVAL_ASSISTANT ?? 'claude', [...args, ...own], { cwd, encoding: 'utf8', timeout, input: '', maxBuffer: 64 * 1024 * 1024 }); }
+  finally { rmSync(cwd, { recursive: true, force: true }); }
+}
 
 /** What governs the run of `sessions` sessions, or the end of the process when it may not start. */
 export function spending(sessions) {

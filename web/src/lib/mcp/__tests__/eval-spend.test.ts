@@ -1,9 +1,9 @@
 /** The evaluation runners with a stand-in for the assistant: what stops the spending, and what is never counted as a pass. */
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 
 const WEB = join(import.meta.dirname, '../../../..');
 let dir: string;
@@ -16,7 +16,7 @@ afterEach(() => {
 
 function program(name: string, body: string, log = 'calls') {
   const file = join(dir, name);
-  writeFileSync(file, `#!${process.execPath}\nrequire('node:fs').appendFileSync(${JSON.stringify(join(dir, log))}, JSON.stringify(process.argv.slice(2)) + '\\n');\n${body}\n`);
+  writeFileSync(file, `#!${process.execPath}\nrequire('node:fs').appendFileSync(${JSON.stringify(join(dir, log))}, JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd(), beside: require('node:fs').readdirSync('.') }) + '\\n');\n${body}\n`);
   chmodSync(file, 0o755);
   return file;
 }
@@ -25,8 +25,9 @@ const standIn = (cost: number | null, result: string | null) =>
   program('stand-in', result === null ? 'process.exit(1);' : `console.log(${JSON.stringify(JSON.stringify({ type: 'result', result, ...(cost === null ? {} : { total_cost_usd: cost }) }))});`);
 /** Nothing of this process's environment goes along: no account, and no other program on the path. */
 const run = (script: string, ids: string[], env: Record<string, string>) => spawnSync(process.execPath, [join(WEB, script), ...ids], { encoding: 'utf8', env: { PATH: dir, HOME: dir, STABILEO_EVAL_ACCEPT_COSTS: '1', OUT: dir, ...env } });
-const calls = () => (existsSync(join(dir, 'calls')) ? readFileSync(join(dir, 'calls'), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as string[]) : []);
-const budgets = () => calls().map((a) => Number(a[a.indexOf('--max-budget-usd') + 1]));
+const calls = () => (existsSync(join(dir, 'calls')) ? readFileSync(join(dir, 'calls'), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { args: string[]; cwd: string; beside: string[] }) : []);
+const after = (args: string[], flag: string) => args[args.indexOf(flag) + 1];
+const budgets = () => calls().map((c) => Number(after(c.args, '--max-budget-usd')));
 
 for (const [script, ids] of [['mcp/eval/run.mjs', ['c01', 'c02', 'c03', 'c04']], ['mcp/bench/run.mjs', []]] as const) {
   it(`${script} starts nothing without a limit, nor in a plan`, () => {
@@ -42,6 +43,15 @@ for (const [script, ids] of [['mcp/eval/run.mjs', ['c01', 'c02', 'c03', 'c04']],
     const r = run(script, [...ids], { STABILEO_EVAL_ASSISTANT: standIn(0.4, 'x'), STABILEO_EVAL_MAX_USD: '1', STABILEO_EVAL_SESSION_USD: '0.5' });
     expect(budgets()).toEqual([0.5, 0.5, 0.2]);
     expect(r.stdout).toMatch(/limit reached: \d+ session\(s\) not run/);
+  });
+
+  it(`${script} keeps the expected answers and this repository out of the session`, () => {
+    run(script, [...ids], { STABILEO_EVAL_ASSISTANT: standIn(0.4, 'x'), STABILEO_EVAL_MAX_USD: '0.4', BASELINE: '1' });
+    const [c] = calls();
+    expect(relative(realpathSync(join(WEB, '..')), realpathSync(join(c.cwd, '..')))).toMatch(/^\.\./);
+    expect(c.beside).toEqual([]);
+    expect(after(c.args, '--disallowedTools').split(',')).toEqual(expect.arrayContaining(['Read', 'Grep', 'Glob', 'Bash', 'WebFetch']));
+    expect(after(c.args, '--setting-sources')).toBe('project');
   });
 
   it(`${script} counts a session that does not say what it cost as its whole limit`, () => {
