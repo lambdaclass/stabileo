@@ -29,6 +29,8 @@ const YIELDING: Record<Exclude<SteelSheetCode, 'cirsoc301-2018'>, number> = {
   'aisc360-22': 0.9, 'nsr10-f2': 0.9, 'en1993-1-1': 1, 'is800-2007': 1 / 1.1, 'nbr8800-2008': 1 / 1.1, 'e090-2006': 0.9, 'nch427-2016': 0.9, 'ntc-acero-2023': 0.9, 'bnbc2020-steel': 0.9, 'nec15-steel': 0.9, 'cythye-2018': 0.9, 'sni1729-2020': 0.9, 'ce2021-steel': 1 / 1.05, 'ntc2018-steel': 1 / 1.05,
 };
 
+const EN_1993: ReadonlySet<SteelSheetCode> = new Set<SteelSheetCode>(['en1993-1-1', 'ce2021-steel', 'ntc2018-steel']);
+
 /** The factors a roof's dead and maintenance loads take together, the live one leading, in the project's own combinations for steel. */
 export function roofFactors(reg: ProjectRegulations): { dead: number; live: number } | null {
   const basis = loadCodeFor(reg.basis.adapterId) as CombinationCode | undefined;
@@ -51,7 +53,7 @@ export function steelBasis(reg: ProjectRegulations = regulationsStore.roles, she
   const steel = fy ? { steelFyMPa: fy } : {};
   if (reg.basis.adapterId === CIRSOC_LOADS && sheet === 'cirsoc301-2018') return { loadCode: 'cirsoc-101-2025', steelCode: 'cirsoc-301-2018', ...steel };
   return {
-    steelCode: sheet === 'cirsoc301-2018' ? 'cirsoc-301-2018' : sheet === 'en1993-1-1' ? 'en-1993-1-1' : 'aisc-360-10',
+    steelCode: sheet === 'cirsoc301-2018' ? 'cirsoc-301-2018' : EN_1993.has(sheet) ? 'en-1993-1-1' : 'aisc-360-10',
     uls, ...(sheet === 'cirsoc301-2018' ? {} : { phi: YIELDING[sheet] }), ...steel,
     startingPoint: { loads: nameOf(reg.basis), steel: STEEL_SHEET_CODES[sheet].name },
   };
