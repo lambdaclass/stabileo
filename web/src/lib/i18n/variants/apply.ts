@@ -14,14 +14,23 @@ export function escape(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+const COMPILED = new WeakMap<readonly VariantRule[], { map: Map<string, string>; pattern: RegExp }>();
+function compiled(rules: readonly VariantRule[]) {
+  let entry = COMPILED.get(rules);
+  if (!entry) {
+    const ordered = [...rules].sort((a, b) => b[0].length - a[0].length).flatMap(([f, t]) => casings(f, t));
+    entry = { map: new Map(ordered), pattern: new RegExp(`(?<![${LETTER}])(${ordered.map(([f]) => escape(f)).join('|')})(?![${LETTER}])`, 'gu') };
+    COMPILED.set(rules, entry);
+  }
+  return entry;
+}
+
 /**
  * Apply the rules to one string, longest phrase first, leaving `{placeholders}`, `inline code`, URLs and
  * anything inside an HTML tag untouched.
  */
 export function applyVariantRules(text: string, rules: readonly VariantRule[]): string {
-  const ordered = [...rules].sort((a, b) => b[0].length - a[0].length).flatMap(([f, t]) => casings(f, t));
-  const map = new Map(ordered);
-  const pattern = new RegExp(`(?<![${LETTER}])(${ordered.map(([f]) => escape(f)).join('|')})(?![${LETTER}])`, 'gu');
+  const { map, pattern } = compiled(rules);
   return text
     .split(/(\{[^}]*\}|`[^`]*`|https?:\/\/\S+|<[^>]+>)/u)
     .map((part, i) => (i % 2 ? part : part.replace(pattern, (m) => map.get(m) ?? m)))

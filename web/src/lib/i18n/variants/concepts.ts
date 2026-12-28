@@ -42,7 +42,8 @@ const upperFirst = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
 
 /** Every rule in one pass, so that México's tracción → tensión and tensión → esfuerzo do not chain. */
 export function applyTermRules(text: string, english: string, rules: readonly TermRule[]): string {
-  const live = rules.filter((r) => r.when.test(english) && !r.unless?.test(text));
+  const lower = text.toLocaleLowerCase();
+  const live = rules.filter((r) => r.from.some((f) => lower.includes(f.toLocaleLowerCase())) && r.when.test(english) && !r.unless?.test(text));
   if (live.length === 0) return text;
   const target = new Map<string, { to: string; becomes?: 'm' | 'f' }>();
   for (const { from, to, becomes } of live) {

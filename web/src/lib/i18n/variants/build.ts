@@ -15,9 +15,10 @@ const BASE: Record<string, Record<string, string>> = {
   pt: { ...pt, ...steelPt } as Record<string, string>,
 };
 
-const has = (text: string, noun: string) => new RegExp(`(?<![\\p{L}])${noun.replace('í', '[ií]')}(?:s|es)?(?![\\p{L}])`, 'iu').test(text);
+const NOUNS = new Map(Object.keys(TERM_FIXES).map((noun) => [noun, new RegExp(`(?<![\\p{L}])${noun.replace('í', '[ií]')}(?:s|es)?(?![\\p{L}])`, 'iu')]));
+const has = (text: string, noun: string) => NOUNS.get(noun)!.test(text);
 const agree = (from: string, to: string) =>
-  Object.entries(TERM_FIXES)
+  from === to ? to : Object.entries(TERM_FIXES)
     .filter(([noun]) => has(to, noun) && !has(from, noun))
     .flatMap(([, fixes]) => fixes)
     .reduce((text, [wrong, right]) => text.replaceAll(wrong, right), to);
