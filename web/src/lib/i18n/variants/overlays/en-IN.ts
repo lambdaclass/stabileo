@@ -287,6 +287,8 @@ const overlay: Record<string, string> = {
   "floorLoad.problem.eccentricZone": "This floor zone would need eccentric member loads. Use a shell load or a one-way zone centred across the span.",
   "floors.assumed.storeyM": "storey height",
   "floors.brief": "{x} × {y} m, {n} storeys of {h} m, D {d} + L {l} kN/m²",
+  "floors.need.wetJoints": "wet joints that give the continuity modelled",
+  "floors.none": "No floor of the catalogue suits this grid. The reason for each is below.",
   "floors.out.storeys": "the catalogue goes up to {max} storeys; taller needs a lateral system of its own",
   "footing.assumption.layerOrderResolved": "Physical layer order resolved: {order} — the {lower} mat goes in the lower layer ({rationale}). Each direction is designed at its REAL effective depth: dX = {dx} m, dY = {dy} m, with bar centrelines at {ex} mm and {ey} mm above the underside. PR18-A's conservative envelope no longer applies; it described a bar sitting one diameter above the real one.",
   "footing.cad.assumption.sampler": "Bar extents and interface crossings were measured on the arc-aware production centreline sampler at a {tolerance} mm chord tolerance, the same path the collision detector follows.",
