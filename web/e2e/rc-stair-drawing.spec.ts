@@ -26,7 +26,7 @@ if (BUILD_FEATURES.proRcSheets) {
     expect(phi).toBeGreaterThan(m);
     await expect(fig.getByTestId('rc-stair-mark')).toHaveCount(6);
 
-    await fig.getByTestId('rc-stair-other').click();
+    await fig.getByTestId('rc-stair-other').locator('text').first().click();
     await expect(ws.getByTestId('rc-stair-figure')).toContainText('E1-2');
     await expect(ws.getByTestId('rc-stair-figure').getByTestId('rc-stair-level')).toContainText(['+1,50', '+3,00']);
 
