@@ -63,6 +63,14 @@ describe('the conversation held outside the panel', () => {
     expect(kept.messages).toHaveLength(2);
   });
 
+  it('a fresh one is told again when its history is cut', async () => {
+    const { s } = session();
+    s.messages.push({ role: 'user', text: 'a beam' });
+    s.cutTold = true;
+    await s.reset();
+    expect(s.cutTold).toBe(false);
+  });
+
   it('is busy while a draft waits or a request, a comparison, a review or a sizing runs', () => {
     const { s } = session();
     expect(s.busy).toBe(false);
