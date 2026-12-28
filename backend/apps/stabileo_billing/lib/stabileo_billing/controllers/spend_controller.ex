@@ -6,13 +6,16 @@ defmodule StabileoBilling.Controllers.SpendController do
   alias StabileoBilling.{SandboxAi, Spend}
 
   def show(conn, _params) do
-    with :ok <- enabled(), do: json(conn, %{data: Spend.summary(me(conn))})
+    with :ok <- enabled(),
+         {:ok, summary} <- Spend.summary(me(conn)),
+         do: json(conn, %{data: summary})
   end
 
   def set_limits(conn, params) do
-    with :ok <- enabled(), {:ok, _} <- Spend.set_limits(me(conn), params) do
-      json(conn, %{data: Spend.summary(me(conn))})
-    end
+    with :ok <- enabled(),
+         {:ok, _} <- Spend.set_limits(me(conn), params),
+         {:ok, summary} <- Spend.summary(me(conn)),
+         do: json(conn, %{data: summary})
   end
 
   def estimate(conn, params) do

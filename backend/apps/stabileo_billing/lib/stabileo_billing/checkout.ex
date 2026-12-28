@@ -223,7 +223,11 @@ defmodule StabileoBilling.Checkout do
            Repo.get_by(BillingOrder, id: uuid, account_id: account_id) || {:error, :not_found},
          :ok <- rate_limit(:billing_refresh, account_id, 40) do
       sync(order)
-      {:ok, Repo.get!(BillingOrder, order.id)}
+
+      case Repo.get(BillingOrder, order.id) do
+        nil -> {:error, :not_found}
+        current -> {:ok, current}
+      end
     end
   end
 
@@ -254,14 +258,20 @@ defmodule StabileoBilling.Checkout do
     end
   end
 
-  defp expire_if_old(order) do
-    order = Repo.get!(BillingOrder, order.id)
-
-    if (order.status == "open" and order.expires_at) &&
-         DateTime.compare(order.expires_at, DateTime.utc_now()) == :lt,
-       do: order |> BillingOrder.update_changeset(%{status: "expired"}) |> Repo.update(),
-       else: {:ok, order}
+  defp expire_if_old(%BillingOrder{id: id}) do
+    case Repo.get(BillingOrder, id) do
+      nil -> {:error, :not_found}
+      order -> if(overdue?(order), do: expire(order), else: {:ok, order})
+    end
   end
+
+  defp overdue?(%{status: "open", expires_at: %DateTime{} = at}),
+    do: DateTime.compare(at, DateTime.utc_now()) == :lt
+
+  defp overdue?(_order), do: false
+
+  defp expire(order),
+    do: order |> BillingOrder.update_changeset(%{status: "expired"}) |> Repo.update()
 
   def list(account_id, params) do
     from(o in BillingOrder, where: o.account_id == ^account_id, preload: [price: :product])

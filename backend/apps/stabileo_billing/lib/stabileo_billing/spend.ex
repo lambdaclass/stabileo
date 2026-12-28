@@ -53,34 +53,44 @@ defmodule StabileoBilling.Spend do
         monthly_cap_micros: credits_param(params["monthly_cap_credits"])
       }
 
-      (Repo.get_by(AiSpendLimit, account_id: id, mode: mode) || %AiSpendLimit{})
-      |> AiSpendLimit.changeset(attrs)
-      |> Repo.insert_or_update()
+      Repo.transaction(fn -> put_limits(attrs) end)
     end
   end
 
-  @doc "Where the account stands: balance, held, available, spent this month, its limits and warnings."
+  defp put_limits(%{account_id: id, mode: mode} = attrs) do
+    AccountLock.share!(id)
+
+    (Repo.get_by(AiSpendLimit, account_id: id, mode: mode) || %AiSpendLimit{})
+    |> AiSpendLimit.changeset(attrs)
+    |> Repo.insert_or_update()
+    |> case do
+      {:ok, limit} -> limit
+      {:error, changeset} -> Repo.rollback(changeset)
+    end
+  end
+
+  @doc """
+  Where the account stands: balance, held, available, spent this month, its limits and warnings.
+  `{:error, :account_unavailable}` for an account restricted or erased meanwhile.
+  """
   def summary(%Account{} = account) do
     mode = StabileoBilling.mode()
 
-    {:ok, summary} =
-      Repo.transaction(fn ->
-        balance = current(account, mode)
-        pos = position(account, balance)
+    Repo.transaction(fn ->
+      balance = current(account, mode)
+      pos = position(account, balance)
 
-        %{
-          mode: mode,
-          balance_micros: pos.balance_micros,
-          held_micros: pos.held_micros,
-          available_micros: pos.available_micros,
-          spent_month_micros: pos.spent_month_micros,
-          committed_month_micros: pos.committed_month_micros,
-          limits: pos.limits,
-          warnings: warnings(account, mode, pos)
-        }
-      end)
-
-    summary
+      %{
+        mode: mode,
+        balance_micros: pos.balance_micros,
+        held_micros: pos.held_micros,
+        available_micros: pos.available_micros,
+        spent_month_micros: pos.spent_month_micros,
+        committed_month_micros: pos.committed_month_micros,
+        limits: pos.limits,
+        warnings: warnings(account, mode, pos)
+      }
+    end)
   end
 
   @doc """
@@ -142,9 +152,8 @@ defmodule StabileoBilling.Spend do
   def reserve(%Account{} = account, params) do
     with {:ok, mode} <- writable(),
          {:ok, key} <- key(params["idempotency_key"]),
-         {:ok, quote_id} <- uuid(params["quote_id"], "quote_id") do
-      settle(account, mode)
-
+         {:ok, quote_id} <- uuid(params["quote_id"], "quote_id"),
+         :ok <- settle(account, mode) do
       Repo.transaction(fn -> reserve_locked(account, mode, key, quote_id, params) end)
       |> unwrap()
     end
@@ -265,25 +274,26 @@ defmodule StabileoBilling.Spend do
   @doc "The account's own hold, with its events, or `:not_found`. Holds past their time are expired first."
   def hold(%Account{} = account, hold_id) do
     mode = StabileoBilling.mode()
-    if mode == "test", do: settle(account, mode)
 
-    with {:ok, hold} <- own_hold(account, mode, hold_id),
+    with :ok <- if(mode == "test", do: settle(account, mode), else: :ok),
+         {:ok, hold} <- own_hold(account, mode, hold_id),
          do: {:ok, %{hold: hold, events: Holds.events(hold)}}
   end
 
   @doc false
   def on_hold(account, mode, hold_id, fun) do
-    settle(account, mode)
+    with :ok <- settle(account, mode) do
+      Repo.transaction(fn -> run_on_hold(account, mode, hold_id, fun) end) |> unwrap()
+    end
+  end
 
-    Repo.transaction(fn ->
-      balance = current(account, mode)
+  defp run_on_hold(account, mode, hold_id, fun) do
+    balance = current(account, mode)
 
-      case own_hold(account, mode, hold_id) do
-        {:ok, hold} -> hold_result(fun.(balance, hold))
-        {:error, reason} -> Repo.rollback(reason)
-      end
-    end)
-    |> unwrap()
+    case own_hold(account, mode, hold_id) do
+      {:ok, hold} -> hold_result(fun.(balance, hold))
+      {:error, reason} -> Repo.rollback(reason)
+    end
   end
 
   defp hold_result({:ok, value}), do: value
@@ -378,7 +388,9 @@ defmodule StabileoBilling.Spend do
 
   # Commits what time already decided before a call that may roll back, so a refused step or
   # reservation does not undo an expiry.
-  defp settle(account, mode), do: {:ok, _} = Repo.transaction(fn -> current(account, mode) end)
+  defp settle(account, mode) do
+    with {:ok, _} <- Repo.transaction(fn -> current(account, mode) end), do: :ok
+  end
 
   @doc false
   def position(%Account{} = account, balance) do

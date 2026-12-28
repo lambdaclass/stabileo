@@ -536,7 +536,7 @@ defmodule StabileoBilling.RandomTimelineTest do
         settle()
         balance = conserved(account)
         held = held(s, Clock.utc_now())
-        summary = Spend.summary(account)
+        {:ok, summary} = Spend.summary(account)
 
         assert summary.held_micros == held,
                "timeline #{n}, step #{i} (#{op}): held #{summary.held_micros}, reference #{held}"

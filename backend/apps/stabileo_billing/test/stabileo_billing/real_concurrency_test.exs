@@ -503,7 +503,7 @@ defmodule StabileoBilling.RealConcurrencyTest do
                )
 
         db(fn ->
-          assert StabileoBilling.Spend.summary(account).held_micros == credits(100)
+          assert SpendHelpers.summary!(account).held_micros == credits(100)
           SpendHelpers.conserved!(account)
         end)
       end

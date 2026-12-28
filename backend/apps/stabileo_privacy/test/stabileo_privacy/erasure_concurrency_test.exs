@@ -57,7 +57,10 @@ defmodule StabileoPrivacy.ErasureConcurrencyTest do
 
     Application.put_env(:stabileo_repo, :account_lock_hook, fn stage, account_id ->
       case Process.get(:pause_at) do
-        {^stage, ^account_id, parent} ->
+        {^stage, ^account_id, parent, skip} when skip > 0 ->
+          Process.put(:pause_at, {stage, account_id, parent, skip - 1})
+
+        {^stage, ^account_id, parent, 0} ->
           Process.delete(:pause_at)
           send(parent, {:paused, self()})
           receive(do: (:resume -> :ok))
@@ -70,13 +73,14 @@ defmodule StabileoPrivacy.ErasureConcurrencyTest do
     :ok
   end
 
-  # Runs `fun` in a task that stops right after taking `stage` on the account, and answers once it has.
-  defp paused(stage, account_id, fun) do
+  # Runs `fun` in a task that stops right after taking `stage` on the account (`skip` times later
+  # when given), and answers once it has.
+  defp paused(stage, account_id, fun, skip \\ 0) do
     parent = self()
 
     task =
       Task.async(fn ->
-        Process.put(:pause_at, {stage, account_id, parent})
+        Process.put(:pause_at, {stage, account_id, parent, skip})
         fun.()
       end)
 
@@ -161,6 +165,111 @@ defmodule StabileoPrivacy.ErasureConcurrencyTest do
              )
 
       assert StabileoBilling.Workers.CloseErased.pending?(ErasedAccount.hash(account.id))
+    end
+  end
+
+  describe "credits set aside for an AI operation" do
+    alias StabileoAi.Ledger
+    alias StabileoBilling.{SandboxAi, Spend}
+
+    alias StabileoRepo.Schemas.{
+      AiBalance,
+      AiCreditHold,
+      AiCreditHoldEvent,
+      AiCreditLot,
+      AiLedgerEntry
+    }
+
+    @held [AiBalance, AiCreditHold, AiCreditHoldEvent, AiCreditLot, AiLedgerEntry]
+
+    # A step locks the account when it settles what is due and again when it charges.
+    @charging 2
+
+    defp holding(account) do
+      {:ok, _} =
+        Repo.transaction(fn ->
+          {:ok, _, _} =
+            Ledger.post(Ledger.lock(account.id, "test"), "purchase", 5_000_000, %{
+              source: "test",
+              external_id: "grant-" <> account.id,
+              lot: %{origin: "purchase"}
+            })
+        end)
+
+      {:ok, quote} = Spend.estimate(account, %{"operation" => "chat"})
+
+      {:ok, hold} =
+        Spend.reserve(account, %{
+          "quote_id" => quote.quote_id,
+          "idempotency_key" => "intent-" <> account.id,
+          "confirm" => quote.quote_id
+        })
+
+      hold
+    end
+
+    defp step(account, hold) do
+      SandboxAi.step(
+        account,
+        %{hold_id: hold.id, step_key: "step-" <> account.id, operation: "chat"},
+        %{
+          "model" => hold.model,
+          "messages" => [%{"role" => "user", "content" => "una pregunta"}],
+          "max_completion_tokens" => 512
+        }
+      )
+    end
+
+    defp rows(account),
+      do: for(s <- @held, do: Repo.aggregate(where(s, account_id: ^account.id), :count))
+
+    test "a step already charging finishes and is charged once; the erasure then takes everything, and only that account's" do
+      [account, other] = for _ <- 1..2, do: Fixtures.google_account()
+      [hold, _others] = for a <- [account, other], do: holding(a)
+      others = rows(other)
+      request = Fixtures.verified_erasure(account)
+
+      running = paused(:shared, account.id, fn -> step(account, hold) end, @charging)
+      restriction = Task.async(fn -> Erasure.restrict(request) end)
+      assert waiting?(restriction)
+
+      assert {:ok, %{charged_micros: charged, replayed: false}} = resume(running)
+      assert charged > 0
+      assert {:ok, restricted} = Task.await(restriction, 10_000)
+
+      usage =
+        Repo.all(
+          from(e in AiLedgerEntry, where: e.account_id == ^account.id and e.kind == "usage")
+        )
+
+      assert Enum.map(usage, & &1.amount_micros) == [-charged]
+
+      assert {:ok, %{status: "executed"}} = Erasure.execute(restricted)
+      assert rows(account) == [0, 0, 0, 0, 0]
+      assert rows(other) == others
+    end
+
+    test "a step that waited for the restriction is refused and charges nothing; one after the erasure too" do
+      account = Fixtures.google_account()
+      hold = holding(account)
+      balance = Repo.get_by!(AiBalance, account_id: account.id, mode: "test").balance_micros
+      request = Fixtures.verified_erasure(account)
+
+      restriction = paused(:exclusive, account.id, fn -> Erasure.restrict(request) end)
+      late = Task.async(fn -> step(account, hold) end)
+      assert waiting?(late)
+
+      assert {:ok, restricted} = resume(restriction)
+      assert {:error, :account_unavailable} = Task.await(late, 10_000)
+
+      assert Repo.get_by!(AiBalance, account_id: account.id, mode: "test").balance_micros ==
+               balance
+
+      assert Repo.reload!(hold).consumed_micros == 0
+
+      assert {:ok, %{status: "executed"}} = Erasure.execute(restricted)
+      assert {:error, :account_unavailable} = step(account, hold)
+      assert rows(account) == [0, 0, 0, 0, 0]
     end
   end
 

@@ -40,7 +40,7 @@ defmodule StabileoBilling.HoldPoliciesTest do
     conserved!(account)
 
     Clock.set(DateTime.add(now, 601))
-    s = Spend.summary(account)
+    {:ok, s} = Spend.summary(account)
     assert s.balance_micros == 0 and s.available_micros == 0
     assert {:error, :insufficient_credits} = step(account, hold, "exp-step-02")
     assert List.last(kinds(hold)) == "consumed"
@@ -58,7 +58,7 @@ defmodule StabileoBilling.HoldPoliciesTest do
     {:ok, _} = step(account, hold, "ref-step-01")
 
     {:ok, _} = Simulator.refund(pack.id, %{"type" => "full"})
-    s = Spend.summary(account)
+    {:ok, s} = Spend.summary(account)
     assert s.balance_micros == 0 and s.available_micros == 0
     assert {:error, :insufficient_credits} = step(account, hold, "ref-step-02")
     conserved!(account)
@@ -83,7 +83,7 @@ defmodule StabileoBilling.HoldPoliciesTest do
     {:ok, _} = Simulated.cancel_subscription(sub.external_id, :immediately)
     :ok = flush()
 
-    s = Spend.summary(account)
+    {:ok, s} = Spend.summary(account)
     assert s.balance_micros <= credits(500)
     assert {:ok, r} = step(account, hold, "cancel-step-2", operation: "build_shed")
     assert r.charged_micros > 0
@@ -95,7 +95,7 @@ defmodule StabileoBilling.HoldPoliciesTest do
     sub = Repo.get_by!(BillingSubscription, account_id: poor.id)
     {:ok, _} = Simulated.cancel_subscription(sub.external_id, :immediately)
     :ok = flush()
-    assert Spend.summary(poor).balance_micros == 0
+    assert summary!(poor).balance_micros == 0
 
     assert {:error, :insufficient_credits} =
              step(poor, held, "cancel-step-3", operation: "build_shed")
@@ -109,7 +109,7 @@ defmodule StabileoBilling.HoldPoliciesTest do
     tab_a = reserve!(account, "build_model")
     tab_b = reserve!(account, "chat")
     assert tab_a.id != tab_b.id
-    s = Spend.summary(account)
+    {:ok, s} = Spend.summary(account)
     assert s.held_micros == tab_a.reserved_micros + tab_b.reserved_micros
     third = quote!(account, "build_model")
     assert third.blocked_by == "available"
@@ -165,11 +165,11 @@ defmodule StabileoBilling.HoldPoliciesTest do
 
     Clock.set(~U[2027-01-31 23:55:00.000000Z])
     hold = reserve!(account, "conversation")
-    assert Spend.summary(account).committed_month_micros == hold.reserved_micros
+    assert summary!(account).committed_month_micros == hold.reserved_micros
 
     Clock.set(~U[2027-02-01 00:05:00.000000Z])
     {:ok, r} = step(account, hold, "month-step-1")
-    s = Spend.summary(account)
+    {:ok, s} = Spend.summary(account)
     assert s.spent_month_micros == r.charged_micros
     assert s.committed_month_micros == hold.reserved_micros
     conserved!(account)
@@ -218,7 +218,7 @@ defmodule StabileoBilling.HoldPoliciesTest do
     grant(account, 300, %{origin: "promo", expires_at: DateTime.add(now, 60)})
     reserve!(account, "build_model")
     Clock.set(DateTime.add(now, 61))
-    s = Spend.summary(account)
+    {:ok, s} = Spend.summary(account)
     assert s.available_micros == 0 and s.balance_micros == 0
     assert Account.summary(account).credits.balance_micros == 0
   end

@@ -27,6 +27,11 @@ defmodule StabileoBilling.SpendHelpers do
     balance
   end
 
+  def summary!(account) do
+    {:ok, summary} = Spend.summary(account)
+    summary
+  end
+
   def key, do: "intent-" <> Integer.to_string(System.unique_integer([:positive]))
 
   def quote!(account, op, extra \\ %{}) do

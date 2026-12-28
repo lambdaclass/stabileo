@@ -176,7 +176,7 @@ defmodule StabileoBilling.SandboxAiTest do
     assert usage_count(hold) == 4
     released = Enum.find(Holds.events(hold), &(&1.kind == "released"))
     assert released.micros == closed.reserved_micros - closed.consumed_micros
-    s = Spend.summary(account)
+    {:ok, s} = Spend.summary(account)
     assert s.held_micros == 0 and s.balance_micros == credits(1_000) - closed.consumed_micros
     assert {:ok, ^closed} = Spend.close(account, hold.id, "failed")
     conserved!(account)

@@ -7,14 +7,17 @@ defmodule StabileoBilling.ErasureTest do
   use StabileoBilling.DataCase, async: false
 
   import StabileoBilling.PaddleBuilder
+  import StabileoBilling.SpendHelpers, only: [quote!: 2, reserve: 3, reserve!: 2, step: 3]
 
-  alias StabileoBilling.{Erasure, HttpStub, Workers.CloseErased}
+  alias StabileoBilling.{Erasure, HttpStub, Spend, Workers.CloseErased}
   alias StabileoRepo.AccountLock
 
   alias StabileoRepo.Schemas.{
+    Account,
     AiBalance,
     AiCreditLot,
     AiLedgerEntry,
+    AiSpendLimit,
     BillingAdjustment,
     BillingCustomer,
     BillingEvent,
@@ -254,6 +257,76 @@ defmodule StabileoBilling.ErasureTest do
 
     assert {:error, :account_unavailable} =
              StabileoBilling.Checkout.start(a, %{"price_id" => price("pro").id})
+  end
+
+  test "a restricted account's spending is refused by name, writes nothing and never crashes", %{
+    account: a
+  } do
+    hold = reserve!(a, "chat")
+    {:ok, _} = step(a, hold, "before-restriction")
+    quote = quote!(a, "chat")
+    before = {Repo.reload!(hold), Repo.aggregate(AiLedgerEntry, :count)}
+
+    a |> Ecto.Changeset.change(restricted_at: now(), is_active: false) |> Repo.update!()
+
+    for {name, call} <- [
+          step: fn -> step(a, hold, "after-restriction") end,
+          replay: fn -> step(a, hold, "before-restriction") end,
+          reserve: fn -> reserve(a, quote, confirm: true) end,
+          close: fn -> Spend.close(a, hold.id, "cancelled") end,
+          hold: fn -> Spend.hold(a, hold.id) end,
+          hold_by_key: fn -> Spend.hold_by_key(a, hold.idempotency_key) end,
+          estimate: fn -> Spend.estimate(a, %{"operation" => "chat"}) end,
+          summary: fn -> Spend.summary(a) end
+        ],
+        do: assert({name, call.()} == {name, {:error, :account_unavailable}})
+
+    assert {Repo.reload!(hold), Repo.aggregate(AiLedgerEntry, :count)} == before
+  end
+
+  test "limits set by a restricted account are refused and not kept", %{account: a} do
+    a |> Ecto.Changeset.change(restricted_at: now(), is_active: false) |> Repo.update!()
+
+    assert {:error, :account_unavailable} =
+             Spend.set_limits(a, %{"monthly_cap_credits" => 10})
+
+    refute Repo.exists?(from(l in AiSpendLimit, where: l.account_id == ^a.id))
+  end
+
+  describe "an erasure that commits while the person's own request is at the provider" do
+    defp erased_meanwhile(account, answer) do
+      HttpStub.put(fn _method, _path, _body ->
+        if Repo.get(Account, account.id), do: erase(account)
+        ok(answer)
+      end)
+    end
+
+    test "cancelling and keeping the plan answer that the account is gone; the subscription still ends",
+         %{account: a} do
+      for call <- [&StabileoBilling.Account.cancel/1, &StabileoBilling.Account.reactivate/1] do
+        Repo.transaction(fn ->
+          erased_meanwhile(a, subscription(a, updated_at: ~U[2026-12-23 05:00:00Z]))
+          assert {:error, :account_unavailable} = call.(a)
+          refute Repo.exists?(BillingSubscription)
+          assert CloseErased.pending?(ErasedAccount.hash(a.id))
+          Repo.rollback(:next)
+        end)
+      end
+    end
+
+    test "the browser's return finds no order; what was paid is kept without owner and asks for its refund",
+         %{account: a, pro: pro} do
+      open = a |> order(pro) |> Ecto.Changeset.change(external_id: "txn_back") |> Repo.update!()
+      erased_meanwhile(a, payment(a, pro, "txn_back", sub: "sub_back", order: open))
+
+      assert {:error, :not_found} = StabileoBilling.Checkout.refresh(a, open.id)
+
+      row = Repo.get_by!(BillingTransaction, external_id: "txn_back")
+      assert {row.account_id, row.credits_granted_micros} == {nil, 0}
+
+      assert Repo.get_by!(BillingIssue, external_id: "txn_back").kind ==
+               "erased_account_payment"
+    end
   end
 
   describe "ending at the provider" do

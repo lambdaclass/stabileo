@@ -96,7 +96,7 @@ defmodule StabileoBilling.SpendTest do
                {credits(239), "build_model", "intermedio", "anthropic/claude-sonnet-5.5",
                 q.quote_id}
 
-      s = Spend.summary(account)
+      {:ok, s} = Spend.summary(account)
 
       assert {s.held_micros, s.available_micros, s.balance_micros} ==
                {credits(239), credits(761), credits(1_000)}
@@ -203,7 +203,7 @@ defmodule StabileoBilling.SpendTest do
         |> Enum.uniq()
 
       assert length(ids) == 1
-      assert Spend.summary(account).held_micros == credits(20)
+      assert summary!(account).held_micros == credits(20)
       conserved!(account)
     end
 
@@ -230,7 +230,7 @@ defmodule StabileoBilling.SpendTest do
 
       assert {:ok, again} = reserve(account, q, key: k)
       assert again.id == hold.id and again.status == "cancelled"
-      assert Spend.summary(account).held_micros == 0
+      assert summary!(account).held_micros == 0
 
       assert {:error, {:idempotency_key_reused, %{status: "cancelled"}}} =
                reserve(account, quote!(account, "chat"), key: k)
@@ -276,13 +276,13 @@ defmodule StabileoBilling.SpendTest do
 
       third = quote!(account, "chat")
       assert third.fits
-      assert Spend.summary(account).committed_month_micros == credits(20)
+      assert summary!(account).committed_month_micros == credits(20)
       assert {:ok, _} = reserve(account, third)
 
       fourth = quote!(account, "chat")
       assert fourth.blocked_by == "monthly_cap"
       assert {:error, {:spend_refused, %{reason: "monthly_cap"}}} = reserve(account, fourth)
-      assert Enum.any?(Spend.summary(account).warnings, &(&1.kind == "monthly_cap_reached"))
+      assert Enum.any?(summary!(account).warnings, &(&1.kind == "monthly_cap_reached"))
     end
 
     test "what is available: exactly enough fits, one credit short does not", %{account: _} do
@@ -330,7 +330,7 @@ defmodule StabileoBilling.SpendTest do
                &match?({:error, {:spend_refused, %{reason: "available"}}}, &1)
              )
 
-      assert Spend.summary(account).held_micros == credits(100)
+      assert summary!(account).held_micros == credits(100)
       conserved!(account)
     end
 
@@ -351,7 +351,7 @@ defmodule StabileoBilling.SpendTest do
         |> Enum.count(&match?({:ok, _}, &1))
 
       assert ok == 5
-      assert Spend.summary(account).committed_month_micros == credits(50)
+      assert summary!(account).committed_month_micros == credits(50)
     end
   end
 

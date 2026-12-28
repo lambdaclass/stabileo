@@ -176,7 +176,7 @@ defmodule StabileoBilling.SandboxAi do
              do: {:ok, %{hold: hold, steps: Enum.map(results, &step_summary/1)}}
 
       {:error, reason} ->
-        {:ok, _hold} = Spend.close(account, hold.id, "failed")
+        Spend.close(account, hold.id, "failed")
         {:error, reason}
     end
   end

@@ -118,11 +118,15 @@ defmodule StabileoBilling.Account do
              {:error, :billing_no_subscription},
          {:ok, raw} <- fun.(provider, sub.external_id) |> provider_result(),
          {:ok, snapshot} <- Payload.subscription(raw),
-         {:ok, {:ok, saved}} <-
+         {:ok, applied} <-
            Repo.transaction(fn ->
              Fulfillment.apply_subscription(provider.name(), provider.mode(), snapshot)
            end) do
-      {:ok, Repo.preload(saved, [price: :product], force: true)}
+      case applied do
+        {:ok, :erased} -> {:error, :account_unavailable}
+        {:ok, saved} -> {:ok, Repo.preload(saved, [price: :product], force: true)}
+        {:error, _reason} -> {:error, :billing_provider_error}
+      end
     end
   end
 
