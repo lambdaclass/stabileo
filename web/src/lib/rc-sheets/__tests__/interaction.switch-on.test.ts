@@ -7,6 +7,7 @@ import { axialCurve, columnCapacity, momentContour, pierCapacity, wallCapacity, 
 import { checkPier, pierBars } from '../pier-design';
 import { recognizePiers, type PierColumn, type PierWall } from '../piers';
 import type { ColumnAdopted, ForceState, SheetCode, WallAdopted } from '../types';
+import { wallVerticalBars } from '../wall-member';
 import type { WallDemand, WallRow } from '../wall-row';
 
 const fmt = makeFmt('.');
@@ -158,6 +159,22 @@ describe('the curve against a calculation by hand', () => {
     expect(exact).toBeDefined();
     return exact!;
   }
+});
+
+describe('the section at the ends of its range', () => {
+  it('reads a moment in no direction as the least of its two planes', () => {
+    for (const code of CODES) {
+      const m = using(columnCapacity(column(code, 0.3, 0.5, [{ n: 500, mx: 30, my: 20 }]), code), (c) => [c.along(500, 0, 0), c.along(500, 1, 0)!, c.along(500, 0, 1)!]);
+      expect(Number.isNaN(m[0]), code).toBe(false);
+      if (EC2.includes(code)) expect(m[0]).toBeCloseTo(Math.min(m[1]!, m[2]!), 6);
+    }
+  });
+
+  it('EN 1992-1-1: a wall ends in tension at the yield of all its bars', () => {
+    const row = wall('en1992-1-1', [{ n: 300, mx: 0, my: 100 }]);
+    const as = wallVerticalBars(row.length, row.thickness, row.cover, row.adopted).reduce((s, b) => s + b.area, 0);
+    using(wallCapacity(row, 'en1992-1-1'), (c) => expect(c.limits.min).toBeCloseTo(-as * (420 / 1.15) * 1000, 1));
+  });
 });
 
 describe('a pier', () => {
