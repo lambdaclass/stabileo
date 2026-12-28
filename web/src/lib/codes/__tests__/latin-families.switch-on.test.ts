@@ -92,8 +92,8 @@ describe.each(FAMILIES)('%s: the plan of a frame', (family) => {
   it.each([1, 3, 6])('%s storeys: the two senses of each wind direction are opposite', (storeys) => {
     const p = plan(storeys);
     const wind = p.cases.map((c, i) => ({ c, i })).filter(({ c }) => c.type === 'W');
-    // NCh 432 and APNB 1225003 have three pressure cases for each sense.
-    expect(wind).toHaveLength(family === 'chile' || family === 'bolivia' ? 12 : 4);
+    // NCh 432 and APNB 1225003 have three pressure cases for each sense; NBR 6123 6.1.4 a centred and two eccentric ones.
+    expect(wind).toHaveLength(['chile', 'bolivia', 'brazil'].includes(family) ? 12 : 4);
     for (const axis of ['x', 'y'] as const) {
       const sums = wind.map(({ i }) => lateral(p, i, axis)).sort((a, b) => a - b);
       expect(sums.at(-1)).toBeGreaterThan(0);
