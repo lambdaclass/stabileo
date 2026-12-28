@@ -127,29 +127,29 @@
   .jr-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
   .jr-head h4 { margin: 0; font-size: 0.78rem; color: var(--st-text); }
   .jr-actions { display: inline-flex; align-items: center; gap: 8px; }
-  .jr-marks { display: inline-flex; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--st-text-2); }
-  .jr-intro, .jr-clean, .jr-summary { margin: 0; font-size: 0.74rem; line-height: 1.45; color: var(--st-text-2); }
+  .jr-marks { display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; color: var(--st-text-2); }
+  .jr-intro, .jr-clean, .jr-summary { margin: 0; font-size: 0.72rem; line-height: 1.45; color: var(--st-text-2); }
   .jr-clean { color: var(--st-ok); }
-  .jr-sweep { display: flex; flex-direction: column; gap: 4px; font-size: 0.74rem; color: var(--st-text-2); }
+  .jr-sweep { display: flex; flex-direction: column; gap: 4px; font-size: 0.72rem; color: var(--st-text-2); }
   .jr-bar { display: block; height: 4px; border-radius: 2px; background: var(--st-surface-3); overflow: hidden; }
   .jr-bar span { display: block; height: 100%; background: var(--st-accent); transition: width 60ms linear; }
-  .jr-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--st-text-2); }
+  .jr-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.7rem; color: var(--st-text-2); }
   .jr-bulk label { display: inline-flex; align-items: center; gap: 4px; margin-right: auto; }
-  .jr-kind { margin: 0.4rem 0 0; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--st-text-3); }
+  .jr-kind { margin: 0.4rem 0 0; font-size: 0.66rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--st-text-3); }
   .jr-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-  .jr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px; border: 1px solid var(--st-hair); border-radius: 4px; background: var(--st-surface); font-size: 0.74rem; }
+  .jr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px; border: 1px solid var(--st-hair); border-radius: 4px; background: var(--st-surface); font-size: 0.72rem; }
   .jr-row.hover { border-color: var(--st-accent); }
   .jr-row.muted { opacity: 0.7; }
   .jr-text { flex: 1; min-width: 10rem; display: flex; flex-direction: column; gap: 1px; text-align: left; border: none; background: transparent; color: var(--st-text); padding: 0; cursor: pointer; font: inherit; }
-  .jr-text small { color: var(--st-text-3); font-size: 0.74rem; }
-  .jr-tag { flex: none; font-size: 0.74rem; font-weight: 600; padding: 1px 6px; border-radius: 8px; color: var(--st-text-3); background: color-mix(in srgb, var(--st-text) 6%, transparent); }
+  .jr-text small { color: var(--st-text-3); font-size: 0.64rem; }
+  .jr-tag { flex: none; font-size: 0.62rem; font-weight: 600; padding: 1px 6px; border-radius: 8px; color: var(--st-text-3); background: color-mix(in srgb, var(--st-text) 6%, transparent); }
   .jr-tag.rec { color: var(--st-value); background: color-mix(in srgb, var(--st-value) 14%, transparent); }
   .jr-tag.block { color: var(--st-danger); background: color-mix(in srgb, var(--st-danger) 14%, transparent); }
-  .jr-stair { font-size: 0.74rem; }
+  .jr-stair { font-size: 0.68rem; }
   .jr-row-actions { display: inline-flex; gap: 4px; margin-left: auto; }
-  .jr-report p { margin: 0; font-size: 0.74rem; }
+  .jr-report p { margin: 0; font-size: 0.72rem; }
   .jr-report .ok { color: var(--st-ok); }
   .jr-report .warn { color: var(--st-warn); }
-  .jr-report ul { margin: 2px 0 0; padding-left: 1rem; font-size: 0.74rem; color: var(--st-text-2); }
-  .jr-dismissed summary { font-size: 0.74rem; color: var(--st-text-3); cursor: pointer; }
+  .jr-report ul { margin: 2px 0 0; padding-left: 1rem; font-size: 0.68rem; color: var(--st-text-2); }
+  .jr-dismissed summary { font-size: 0.7rem; color: var(--st-text-3); cursor: pointer; }
 </style>

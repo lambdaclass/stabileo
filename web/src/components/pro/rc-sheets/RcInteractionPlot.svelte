@@ -49,7 +49,7 @@
 
 <style>
   .rip { margin: 0; min-width: 0; }
-  figcaption { font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); padding-left: 4px; }
+  figcaption { font-size: 0.7rem; font-weight: 600; color: var(--st-text-2); padding-left: 4px; }
   svg { display: block; max-width: 100%; height: auto; }
   .grid { stroke: var(--st-hair); stroke-width: 1; }
   .grid.zero { stroke: var(--st-text-3); }

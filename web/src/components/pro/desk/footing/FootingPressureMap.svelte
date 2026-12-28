@@ -64,5 +64,5 @@
   .pm-post { fill: var(--st-text); }
   .pm-pile { fill: none; stroke: var(--st-info); stroke-width: 1.2; }
   .pm-t { font-size: 8px; fill: var(--st-text); }
-  .pm-read { margin: 3px 0 0; font-size: 0.74rem; color: var(--st-text-2); font-variant-numeric: tabular-nums; }
+  .pm-read { margin: 3px 0 0; font-size: 0.68rem; color: var(--st-text-2); font-variant-numeric: tabular-nums; }
 </style>

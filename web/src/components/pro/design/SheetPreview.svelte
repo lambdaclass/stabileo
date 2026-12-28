@@ -172,14 +172,14 @@
   .sheet-figure { margin: 0.5rem 0; display: flex; flex-direction: column; gap: 0.25rem; }
   .sheet-caption {
     display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
-    font-size: 0.74rem; color: var(--st-text-2);
+    font-size: 0.72rem; color: var(--st-text-2);
   }
   .sheet-title { font-weight: 600; color: var(--st-text); }
   .sheet-kind { font-weight: 400; color: var(--st-text-2); }
   .sheet-expand {
     background: var(--st-surface-3); border: 1px solid var(--st-interactive);
     color: var(--st-text); border-radius: 4px; padding: 2px 8px;
-    font-size: 0.74rem; cursor: pointer; white-space: nowrap;
+    font-size: 0.7rem; cursor: pointer; white-space: nowrap;
   }
   .sheet-expand:hover { background: var(--st-hair-strong); }
   .sheet-expand:focus-visible { outline: 2px solid var(--st-value); outline-offset: 1px; }
@@ -239,12 +239,12 @@
   .sheet-modal-body :global(svg) { display: block; }
   /* The zoom layer, not the SVG: scaling the element keeps the drawing's own geometry untouched. */
   .zoom-layer { transform-origin: top left; width: max-content; }
-  .zoom { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.74rem; color: var(--st-text-2); }
+  .zoom { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.72rem; color: var(--st-text-2); }
   .zoom button {
     min-width: 1.6rem;
     background: var(--st-surface-3); border: 1px solid var(--st-hair-strong);
     color: var(--st-text); border-radius: 4px; padding: 2px 6px;
-    font-size: 0.74rem; cursor: pointer;
+    font-size: 0.72rem; cursor: pointer;
   }
   .zoom button:hover:not(:disabled) { background: var(--st-hair-strong); }
   .zoom button:disabled { opacity: 0.5; cursor: not-allowed; }

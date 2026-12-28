@@ -177,23 +177,23 @@
 
 <style>
   .dd-h { margin: 0 0 4px; font-size: 0.78rem; font-weight: 500; }
-  .dd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.74rem; margin: 4px 0; }
-  .dd-inline { display: flex; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--st-text-2); }
-  .dd-inline input { width: 4.5rem; font-size: 0.74rem; }
-  .dd-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
+  .dd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.7rem; margin: 4px 0; }
+  .dd-inline { display: flex; align-items: center; gap: 4px; font-size: 0.7rem; color: var(--st-text-2); }
+  .dd-inline input { width: 4.5rem; font-size: 0.72rem; }
+  .dd-table { width: 100%; border-collapse: collapse; font-size: 0.7rem; }
   .dd-table th { text-align: left; font-weight: 500; color: var(--st-text-2); padding: 2px 4px; }
   .dd-table td { padding: 2px 4px; border-top: 1px solid var(--st-hair); }
-  .dd-table input { width: 3.6rem; font-size: 0.74rem; }
+  .dd-table input { width: 3.6rem; font-size: 0.7rem; }
   .dd-num { font-variant-numeric: tabular-nums; color: var(--st-text-2); }
   .dd-under td { color: var(--st-warn); }
   .dd-warn { color: var(--st-warn); }
-  .dd-sub { font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); margin-top: 4px; }
+  .dd-sub { font-size: 0.66rem; font-weight: 600; color: var(--st-text-2); margin-top: 4px; }
   /* Read as working copy in its own place of design, so its hints meet AA (--st-text-2). */
   .dd :global(.pk-hint:not(.dd-warn)) { color: var(--st-text-2); }
   .dd-chips { display: flex; flex-wrap: wrap; gap: 3px; margin: 3px 0 6px; }
-  .dd-chip { font-size: 0.74rem; padding: 1px 7px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text-2); border-radius: 10px; cursor: pointer; }
+  .dd-chip { font-size: 0.66rem; padding: 1px 7px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text-2); border-radius: 10px; cursor: pointer; }
   .dd-chip.on { border-color: var(--st-accent); color: var(--st-text); background: var(--st-surface-3); }
   .dd-gap { margin-top: 10px; }
   .dd-more > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
-  .dd-sum { font-size: 0.74rem; color: var(--st-text-2); }
+  .dd-sum { font-size: 0.68rem; color: var(--st-text-2); }
 </style>

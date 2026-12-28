@@ -39,7 +39,7 @@
   .gg-cat { display: flex; flex-direction: column; gap: 6px; }
   .gg-title {
     margin: 0; padding-bottom: 3px; border-bottom: 1px solid var(--st-hair);
-    font-family: var(--st-mono); font-size: 0.74rem; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3);
+    font-family: var(--st-mono); font-size: 0.64rem; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3);
   }
   .gg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
   .gg-card {
@@ -51,5 +51,5 @@
   .gg-card:hover { border-color: var(--st-accent); background: var(--st-surface-3); color: var(--st-text); }
   .gg-card:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
   .gg-fig { display: block; height: 78px; overflow: hidden; pointer-events: none; }
-  .gg-name { font-size: 0.74rem; font-weight: 600; color: var(--st-text); }
+  .gg-name { font-size: 0.72rem; font-weight: 600; color: var(--st-text); }
 </style>

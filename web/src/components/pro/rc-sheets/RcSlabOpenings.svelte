@@ -38,11 +38,11 @@
 
 <style>
   .rso { margin: 0; display: flex; flex-direction: column; gap: 4px; }
-  figcaption { font-size: 0.74rem; font-weight: 600; color: var(--st-text); }
+  figcaption { font-size: 0.72rem; font-weight: 600; color: var(--st-text); }
   svg { max-width: 100%; height: auto; }
   .slab { fill: var(--st-surface-2); stroke: var(--st-text-2); stroke-width: 1; }
   .hole { fill: var(--st-surface); stroke: var(--st-text-2); stroke-width: 1; }
   .trim { stroke: var(--st-accent); stroke-width: 1.6; }
   .trim.top { stroke-dasharray: 4 2; }
-  ul { margin: 0; padding-left: 1.1em; font-size: 0.74rem; color: var(--st-text-2); }
+  ul { margin: 0; padding-left: 1.1em; font-size: 0.68rem; color: var(--st-text-2); }
 </style>

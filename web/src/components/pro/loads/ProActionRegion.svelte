@@ -58,10 +58,10 @@
 </div>
 
 <style>
-  .ar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.74rem; color: var(--st-text-2); }
+  .ar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.7rem; color: var(--st-text-2); }
   .ar label { display: inline-flex; align-items: center; gap: 4px; }
   .ar-box { display: inline-flex; flex-wrap: wrap; gap: 4px 8px; }
   .ar-box :global(.ar-num) { width: 48px; }
-  .ar-unit { font-size: 0.74rem; color: var(--st-text-3); }
-  .ar-empty { font-size: 0.74rem; color: var(--st-warn); }
+  .ar-unit { font-size: 0.66rem; color: var(--st-text-3); }
+  .ar-empty { font-size: 0.66rem; color: var(--st-warn); }
 </style>

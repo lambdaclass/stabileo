@@ -114,13 +114,13 @@
 </div>
 
 <style>
-  .gm { display: flex; flex-direction: column; gap: 3px; padding: 4px 0; border-top: 1px solid var(--st-surface-3); font-size: 0.74rem; color: var(--st-text-2); }
+  .gm { display: flex; flex-direction: column; gap: 3px; padding: 4px 0; border-top: 1px solid var(--st-surface-3); font-size: 0.66rem; color: var(--st-text-2); }
   .gm-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .gm-row input[type='number'] { width: 56px; }
   .gm-dir { font-weight: 700; width: 14px; }
-  .gm-link { padding: 1px 6px; font-size: 0.74rem; color: var(--st-interactive); background: transparent; border: 1px solid var(--st-surface-3); border-radius: 3px; cursor: pointer; }
-  .gm-hint { margin: 0; font-size: 0.74rem; color: var(--st-text-3); }
-  .gm-error { margin: 0; font-size: 0.74rem; color: var(--st-danger); }
-  .gm-warn { margin: 0; font-size: 0.74rem; color: var(--st-warn); }
-  textarea { flex: 1; min-width: 120px; font-family: monospace; font-size: 0.74rem; }
+  .gm-link { padding: 1px 6px; font-size: 0.62rem; color: var(--st-interactive); background: transparent; border: 1px solid var(--st-surface-3); border-radius: 3px; cursor: pointer; }
+  .gm-hint { margin: 0; font-size: 0.62rem; color: var(--st-text-3); }
+  .gm-error { margin: 0; font-size: 0.62rem; color: var(--st-danger); }
+  .gm-warn { margin: 0; font-size: 0.62rem; color: var(--st-warn); }
+  textarea { flex: 1; min-width: 120px; font-family: monospace; font-size: 0.62rem; }
 </style>

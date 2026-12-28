@@ -97,7 +97,7 @@
   .pm-stage {
     flex: none;
     font-family: var(--st-mono);
-    font-size: 0.74rem;
+    font-size: 0.66rem;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--st-text-2);

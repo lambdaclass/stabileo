@@ -39,10 +39,10 @@
 {/if}
 
 <style>
-  .nl { display: flex; flex-direction: column; gap: 2px; margin: 4px 0; padding: 5px 7px; border: 1px solid var(--st-hair); border-radius: 4px; font-size: 0.74rem; color: var(--st-text-2); line-height: 1.35; }
+  .nl { display: flex; flex-direction: column; gap: 2px; margin: 4px 0; padding: 5px 7px; border: 1px solid var(--st-hair); border-radius: 4px; font-size: 0.66rem; color: var(--st-text-2); line-height: 1.35; }
   .nl.warn { border-color: var(--st-warn); }
   .title { color: var(--st-text); font-weight: 600; }
-  .cables { border-collapse: collapse; font-family: var(--st-mono); font-size: 0.74rem; }
+  .cables { border-collapse: collapse; font-family: var(--st-mono); font-size: 0.62rem; }
   .cables th { font-weight: normal; color: var(--st-text-3); text-align: right; padding: 1px 4px; }
   .cables td { text-align: right; padding: 1px 4px; }
 </style>

@@ -63,7 +63,7 @@
 </div>
 
 <style>
-  .cl-bands { width: auto; border-collapse: collapse; font-size: 0.74rem; font-variant-numeric: tabular-nums; }
+  .cl-bands { width: auto; border-collapse: collapse; font-size: 0.66rem; font-variant-numeric: tabular-nums; }
   .cl-bands th, .cl-bands td { padding: 2px 10px 2px 0; text-align: left; color: var(--st-text-2); }
   .cl-bands th { color: var(--st-text-3); font-weight: 500; }
 </style>

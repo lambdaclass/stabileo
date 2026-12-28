@@ -172,16 +172,16 @@
   .dl-label { color: var(--st-text-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dl-qty { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; }
   .dl-inline { display: inline-flex; align-items: center; gap: 4px; color: var(--st-text-3); white-space: nowrap; }
-  .dl-part { font-size: 0.74rem; }
+  .dl-part { font-size: 0.66rem; }
   .dl .dl-row :global(input.dl-num) { width: 64px; }
   .dl-unit, .dl-value { color: var(--st-text-3); font-family: var(--st-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .dl-value { color: var(--st-value); min-width: 6.5rem; text-align: right; }
   .dl-del { background: none; border: none; color: var(--st-text-3); cursor: pointer; font-size: 0.75rem; padding: 0; }
   .dl-del:hover { color: var(--st-danger); }
-  .dl-note { font-size: 0.74rem; color: var(--st-text-3); line-height: 1.4; padding: 2px 2px 0; }
-  .dl-err { font-size: 0.74rem; color: var(--st-danger); line-height: 1.4; padding: 2px 2px 0; }
+  .dl-note { font-size: 0.64rem; color: var(--st-text-3); line-height: 1.4; padding: 2px 2px 0; }
+  .dl-err { font-size: 0.66rem; color: var(--st-danger); line-height: 1.4; padding: 2px 2px 0; }
   .dl-add { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
   .dl-add .dl-select { flex: 1; min-width: 0; }
-  .dl-part-check { font-size: 0.74rem; color: var(--st-text-3); line-height: 1.45; margin-top: 4px; }
+  .dl-part-check { font-size: 0.66rem; color: var(--st-text-3); line-height: 1.45; margin-top: 4px; }
   .dl-part-check.warn { color: var(--st-warn); }
 </style>

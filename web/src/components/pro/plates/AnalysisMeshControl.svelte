@@ -26,7 +26,7 @@
 {/if}
 
 <style>
-  .amc { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 6px; font-size: 0.74rem; color: var(--st-text-3); max-width: 150px; }
+  .amc { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 6px; font-size: 0.66rem; color: var(--st-text-3); max-width: 150px; }
   .amc-state { color: var(--st-text-2); }
   .amc-state.warn { color: var(--st-warn, #d9a441); }
   .amc-check { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; }

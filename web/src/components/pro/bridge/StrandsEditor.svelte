@@ -160,10 +160,10 @@
   .bt-head { display: flex; align-items: baseline; gap: 6px; }
   .bt-lab { font-size: 6px; fill: var(--st-text-3); font-family: var(--st-mono); }
   .bt-lab.end { text-anchor: end; }
-  .bt-t { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
+  .bt-t { width: 100%; border-collapse: collapse; font-size: 0.68rem; }
   .bt-t th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 2px; }
-  .bt-t input { width: 100%; min-width: 0; font-size: 0.74rem; }
+  .bt-t input { width: 100%; min-width: 0; font-size: 0.7rem; }
   .bt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 6px; align-items: end; }
-  .bt-l { display: flex; flex-direction: column; gap: 2px; font-size: 0.74rem; color: var(--st-text-2); }
-  .bt-l select { font-size: 0.74rem; }
+  .bt-l { display: flex; flex-direction: column; gap: 2px; font-size: 0.68rem; color: var(--st-text-2); }
+  .bt-l select { font-size: 0.72rem; }
 </style>

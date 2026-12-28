@@ -97,9 +97,9 @@
 </div>
 
 <style>
-  .sa { display: flex; flex-direction: column; gap: 6px; font-size: 0.74rem; }
+  .sa { display: flex; flex-direction: column; gap: 6px; font-size: 0.68rem; }
   .sa-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; }
-  .sa-f { display: flex; flex-direction: column; gap: 2px; font-size: 0.74rem; color: var(--st-text-3); }
+  .sa-f { display: flex; flex-direction: column; gap: 2px; font-size: 0.62rem; color: var(--st-text-3); }
   .sa-f :global(input) { width: 4.5rem; }
   .sa-grow { flex: 1 1 120px; }
   .sa-grow input { width: 100%; }
@@ -109,7 +109,7 @@
   .sa-head { font-weight: 600; color: var(--st-text-2); }
   .sa-table { border-collapse: collapse; }
   .sa-table td { padding: 0 3px; }
-  .sa-cell, .sa-table :global(input.sa-cell) { width: 4rem; font-size: 0.74rem; background: transparent; border: 1px solid transparent; color: var(--st-text); }
+  .sa-cell, .sa-table :global(input.sa-cell) { width: 4rem; font-size: 0.66rem; background: transparent; border: 1px solid transparent; color: var(--st-text); }
   .sa-table :global(input.sa-cell:focus) { border-color: var(--st-interactive); background: var(--st-surface); }
   .sa-table :global(input.sa-num) { text-align: right; font-family: var(--st-mono); }
   .sa-unit { color: var(--st-text-3); }

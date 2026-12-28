@@ -41,7 +41,7 @@
 
 <style>
   .rss { margin: 0; max-width: 100%; overflow-x: auto; }
-  figcaption { font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); margin-bottom: 4px; }
+  figcaption { font-size: 0.72rem; font-weight: 600; color: var(--st-text-2); margin-bottom: 4px; }
   .conc { fill: var(--st-surface-2); stroke: var(--st-text-3); stroke-width: 1; }
   .bar { fill: none; stroke: var(--st-accent); stroke-width: 1.6; }
   .bar.landing { stroke: var(--st-warn); }

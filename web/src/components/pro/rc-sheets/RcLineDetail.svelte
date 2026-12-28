@@ -107,23 +107,23 @@
 
 <style>
   tr.hl td { background: color-mix(in srgb, var(--st-warn) 22%, transparent); font-weight: 600; }
-  .rcd { width: 100%; border-collapse: collapse; font-size: 0.74rem; margin-bottom: 8px; }
+  .rcd { width: 100%; border-collapse: collapse; font-size: 0.72rem; margin-bottom: 8px; }
   th { text-align: left; font-weight: 600; color: var(--st-text-2); padding: 3px 6px; border-bottom: 1px solid var(--st-hair); background: var(--st-surface-2); }
   td { padding: 2px 6px; border-bottom: 1px solid var(--st-hair); color: var(--st-text); }
   .n { text-align: right; font-family: var(--st-mono); }
   details { margin: 4px 0 8px; }
-  summary { cursor: pointer; font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); margin-bottom: 4px; }
-  .rcd-h { margin: 8px 0 4px; font-size: 0.74rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--st-text-2); }
+  summary { cursor: pointer; font-size: 0.72rem; font-weight: 600; color: var(--st-text-2); margin-bottom: 4px; }
+  .rcd-h { margin: 8px 0 4px; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--st-text-2); }
   .rcd-span { border: 1px solid var(--st-hair); border-radius: 6px; padding: 4px 8px; margin-bottom: 4px; }
   .rcd-toggle { background: none; border: none; color: var(--st-text); font-size: 0.74rem; cursor: pointer; display: flex; gap: 8px; padding: 2px 0; }
   .st-ok .rcd-toggle span { color: var(--st-ok); }
   .st-warn .rcd-toggle span { color: var(--st-text-2); }
   .st-fail .rcd-toggle span { color: var(--st-danger); }
   .rcd-secs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-  .rcd-note { margin: 2px 0 4px; font-size: 0.74rem; color: var(--st-text-2); }
+  .rcd-note { margin: 2px 0 4px; font-size: 0.7rem; color: var(--st-text-2); }
   .rcd-toggles { display: flex; flex-wrap: wrap; gap: 4px 14px; }
-  .rcd-chart { font-size: 0.74rem; padding: 0 4px; background: var(--st-surface-2); color: var(--st-text-2); border: 1px solid var(--st-hair); border-radius: 4px; }
-  .rcd-marks { display: inline-flex; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--st-text-2); margin: 2px 0 4px; cursor: pointer; }
-  .rcd-seat { font-size: 0.74rem; color: var(--st-text-2); margin: 0 0 6px; }
+  .rcd-chart { font-size: 0.7rem; padding: 0 4px; background: var(--st-surface-2); color: var(--st-text-2); border: 1px solid var(--st-hair); border-radius: 4px; }
+  .rcd-marks { display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; color: var(--st-text-2); margin: 2px 0 4px; cursor: pointer; }
+  .rcd-seat { font-size: 0.72rem; color: var(--st-text-2); margin: 0 0 6px; }
   .rcd-seat.assumed { color: var(--st-warn, var(--st-text-2)); }
 </style>

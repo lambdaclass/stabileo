@@ -98,9 +98,9 @@
 </div>
 
 <style>
-  .sf { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem; font-size: 0.74rem; overflow: auto; }
-  .muted { margin: 0; color: var(--st-text-2); font-size: 0.74rem; line-height: 1.35; }
-  .warn { margin: 0; color: var(--st-warn); font-size: 0.74rem; }
+  .sf { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem; font-size: 0.72rem; overflow: auto; }
+  .muted { margin: 0; color: var(--st-text-2); font-size: 0.68rem; line-height: 1.35; }
+  .warn { margin: 0; color: var(--st-warn); font-size: 0.68rem; }
   .sf-sec { border: 1px solid var(--st-hair); border-radius: 4px; padding: 0.4rem 0.5rem; display: flex; flex-direction: column; gap: 0.35rem; }
   .sf-sec > summary { cursor: pointer; font-weight: 600; }
   .sf-t { width: 100%; border-collapse: collapse; }
@@ -109,8 +109,8 @@
   .sf-t tr.on td { background: var(--st-surface-3); }
   .st-excluded { color: var(--st-text-2); }
   .sf-form { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: end; margin: 0.3rem 0; }
-  .sf-form label { display: flex; flex-direction: column; gap: 0.1rem; color: var(--st-text-2); font-size: 0.74rem; }
-  select { font-size: 0.74rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; padding: 0.1rem 0.3rem; }
-  button { font-size: 0.74rem; padding: 0.15rem 0.45rem; background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; }
+  .sf-form label { display: flex; flex-direction: column; gap: 0.1rem; color: var(--st-text-2); font-size: 0.66rem; }
+  select { font-size: 0.72rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; padding: 0.1rem 0.3rem; }
+  button { font-size: 0.7rem; padding: 0.15rem 0.45rem; background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; }
   button.link { background: none; border: none; color: var(--st-value); padding: 0 0.3rem; }
 </style>

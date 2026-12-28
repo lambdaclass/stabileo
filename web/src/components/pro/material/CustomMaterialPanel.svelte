@@ -143,15 +143,15 @@
 
 <style>
   .custom { display: flex; flex-direction: column; gap: 6px; padding: 4px 2px; }
-  label { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--st-text-2); }
+  label { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--st-text-2); }
   label > span:first-child { min-width: 8rem; }
   input, .custom :global(input.cm-num) {
     background: var(--st-bg); color: var(--st-text);
     border: 1px solid var(--st-surface-3); border-radius: 3px;
-    padding: 3px 5px; font-size: 0.74rem; width: 8rem; text-align: right;
+    padding: 3px 5px; font-size: 0.72rem; width: 8rem; text-align: right;
   }
   input[type='text']:not([inputmode]) { text-align: left; }
-  .unit { color: var(--st-text-3); font-size: 0.74rem; }
-  .note { margin: 0; font-size: 0.74rem; color: var(--st-text-3); line-height: 1.35; }
+  .unit { color: var(--st-text-3); font-size: 0.68rem; }
+  .note { margin: 0; font-size: 0.68rem; color: var(--st-text-3); line-height: 1.35; }
   input:focus-visible, .custom :global(input.cm-num:focus-visible) { outline: 2px solid var(--st-value); outline-offset: 1px; }
 </style>

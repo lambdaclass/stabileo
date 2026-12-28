@@ -37,8 +37,8 @@
 
 <style>
   .lr { border-top: 1px solid var(--st-hair); padding-top: 6px; }
-  .lr-row { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--st-text-2); }
-  .lr-row select { font-size: 0.74rem; padding: 1px 4px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: var(--st-surface); color: var(--st-text); }
-  .lr-hint { margin: 4px 0 0; font-size: 0.74rem; color: var(--st-text-3); }
+  .lr-row { display: flex; align-items: center; gap: 6px; font-size: 0.7rem; color: var(--st-text-2); }
+  .lr-row select { font-size: 0.68rem; padding: 1px 4px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: var(--st-surface); color: var(--st-text); }
+  .lr-hint { margin: 4px 0 0; font-size: 0.68rem; color: var(--st-text-3); }
   .lr-warn { color: var(--st-warn); }
 </style>

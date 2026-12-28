@@ -41,7 +41,7 @@
   .pg-lede { margin: 0; color: var(--st-text-2); }
   .pg-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
   .pg-step { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--st-hair); }
-  .pg-n { font-family: var(--st-mono); font-size: 0.74rem; color: var(--st-accent); text-align: center; }
+  .pg-n { font-family: var(--st-mono); font-size: 0.7rem; color: var(--st-accent); text-align: center; }
   .pg-text { display: flex; flex-direction: column; gap: 1px; }
   .pg-text b { color: var(--st-text); font-weight: 600; }
   .pg-open { padding: 3px 10px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: var(--st-surface-2); color: var(--st-text-2); font: inherit; font-size: 0.74rem; cursor: pointer; }

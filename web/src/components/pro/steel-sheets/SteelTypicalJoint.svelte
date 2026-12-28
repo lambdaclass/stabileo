@@ -53,8 +53,8 @@
   .stj-role { color: var(--st-text-2); }
   select { max-width: 220px; }
   .stj-f { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-  .stj-f label { display: inline-flex; align-items: center; gap: 3px; color: var(--st-text-3); font-size: 0.74rem; }
-  select, input { font: inherit; font-size: 0.74rem; height: 24px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; min-width: 0; }
+  .stj-f label { display: inline-flex; align-items: center; gap: 3px; color: var(--st-text-3); font-size: 0.68rem; }
+  select, input { font: inherit; font-size: 0.72rem; height: 24px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; min-width: 0; }
   input { width: 46px; }
   select:focus-visible, input:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
 </style>

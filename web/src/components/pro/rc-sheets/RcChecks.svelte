@@ -40,7 +40,7 @@
 
 <style>
   .rcc-wrap { max-width: 100%; overflow-x: auto; margin-bottom: 8px; }
-  .rcc { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
+  .rcc { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
   th { text-align: left; font-weight: 600; color: var(--st-text-2); padding: 3px 6px; border-bottom: 1px solid var(--st-hair); background: var(--st-surface-2); }
   td { padding: 2px 6px; border-bottom: 1px solid var(--st-hair); color: var(--st-text); vertical-align: top; }
   td:first-child { min-width: 12em; }
@@ -50,6 +50,6 @@
   .st { width: 1.4em; text-align: center; font-weight: 700; color: var(--st-ok); }
   tr.bad td { color: var(--st-danger); }
   tr.bad .st { color: var(--st-danger); }
-  .why { display: block; font-size: 0.74rem; color: var(--st-text-2); margin: 2px 0; }
-  .fix { margin-left: 6px; font-size: 0.74rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 1px 6px; cursor: pointer; }
+  .why { display: block; font-size: 0.68rem; color: var(--st-text-2); margin: 2px 0; }
+  .fix { margin-left: 6px; font-size: 0.68rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 1px 6px; cursor: pointer; }
 </style>

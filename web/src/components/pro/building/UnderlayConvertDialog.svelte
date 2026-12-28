@@ -94,7 +94,7 @@
   .cv-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 16px; }
   .cv { width: min(560px, 100%); max-height: 90vh; overflow: auto; background: var(--st-surface); color: var(--st-text-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); padding: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 0.75rem; }
   h3 { margin: 0; font-size: 0.9rem; color: var(--st-text); }
-  .cv-hint { margin: 0; color: var(--st-text-3); font-size: 0.74rem; }
+  .cv-hint { margin: 0; color: var(--st-text-3); font-size: 0.7rem; }
   .cv-cols { display: flex; gap: 10px; flex-wrap: wrap; }
   fieldset { flex: 1 1 200px; border: 1px solid var(--st-hair); border-radius: var(--st-radius); display: flex; flex-direction: column; gap: 2px; max-height: 9rem; overflow: auto; }
   legend { color: var(--st-text-2); }

@@ -25,8 +25,8 @@
 </label>
 
 <style>
-  .bn { display: flex; flex-direction: column; gap: 2px; font-size: 0.74rem; color: var(--st-text-2); min-width: 0; }
-  .bn input { font-size: 0.74rem; width: 100%; min-width: 0; }
+  .bn { display: flex; flex-direction: column; gap: 2px; font-size: 0.68rem; color: var(--st-text-2); min-width: 0; }
+  .bn input { font-size: 0.72rem; width: 100%; min-width: 0; }
   .bn-u { color: var(--st-text-3); }
   .bn.hot .bn-l { color: var(--st-accent); }
 </style>

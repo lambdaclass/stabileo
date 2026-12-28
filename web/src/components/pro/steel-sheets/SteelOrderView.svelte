@@ -135,7 +135,7 @@
   .seg button:focus-visible, input:focus-visible, select:focus-visible, .link:focus-visible, .pf button:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
   .warn { margin: 0; padding: 5px 8px; border-radius: 4px; background: color-mix(in srgb, var(--st-warn) 12%, transparent); color: var(--st-text); }
   .tbl { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  .tbl th { text-align: left; font-weight: 500; font-size: 0.74rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--st-text-3); padding: 6px; border-bottom: 1px solid var(--st-hair-strong); white-space: nowrap; position: sticky; top: 0; background: var(--st-surface); }
+  .tbl th { text-align: left; font-weight: 500; font-size: 0.64rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--st-text-3); padding: 6px; border-bottom: 1px solid var(--st-hair-strong); white-space: nowrap; position: sticky; top: 0; background: var(--st-surface); }
   .tbl td { padding: 5px 6px; border-bottom: 1px solid var(--st-hair); }
   .n { text-align: right; white-space: nowrap; }
   .big { font-weight: 600; }
@@ -148,7 +148,7 @@
   .fh td { background: var(--st-surface-2); font-weight: 600; }
   .od > td { background: var(--st-surface-2); padding: 6px 10px 8px 24px; }
   .sub { border-collapse: collapse; min-width: 320px; }
-  .sub th { font-size: 0.74rem; text-transform: uppercase; color: var(--st-text-3); font-weight: 500; padding: 2px 8px; text-align: left; }
+  .sub th { font-size: 0.62rem; text-transform: uppercase; color: var(--st-text-3); font-weight: 500; padding: 2px 8px; text-align: left; }
   .sub td { padding: 2px 8px; border-bottom: 1px solid var(--st-hair); }
   .pcs { display: flex; flex-wrap: wrap; gap: 4px; }
   .link { background: none; border: 0; padding: 0 2px; font: inherit; color: var(--st-interactive); cursor: pointer; text-decoration: underline; }

@@ -60,10 +60,10 @@
 
 <style>
   .ss-h { margin: 0 0 4px; font-size: 0.78rem; font-weight: 500; }
-  .ss-inline { display: flex; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--st-text-2); }
-  .ss-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; margin: 4px 0; }
+  .ss-inline { display: flex; align-items: center; gap: 4px; font-size: 0.7rem; color: var(--st-text-2); }
+  .ss-table { width: 100%; border-collapse: collapse; font-size: 0.68rem; margin: 4px 0; }
   .ss-table th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 1px 3px; }
-  .ss-table input { width: 100%; min-width: 0; font-size: 0.74rem; }
-  .ss-n { width: 3.6rem; font-size: 0.74rem; }
+  .ss-table input { width: 100%; min-width: 0; font-size: 0.68rem; }
+  .ss-n { width: 3.6rem; font-size: 0.68rem; }
   .ss-warn { color: var(--st-warn); }
 </style>

@@ -128,7 +128,7 @@
     margin: 0.25rem 0 0;
     padding-left: 0.4rem;
     border-left: 1px solid var(--st-hair-strong);
-    font-size: 0.74rem;
+    font-size: 0.7rem;
     line-height: 1.35;
     color: var(--st-text-2);
   }

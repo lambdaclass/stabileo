@@ -209,7 +209,7 @@
 <style>
   .ltt-wrap { overflow-x: auto; }
   .ltt { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
-  .ltt th { padding: 4px 5px; text-align: left; font-size: 0.74rem; font-weight: 600; color: var(--st-text-3); text-transform: uppercase; white-space: nowrap; background: var(--st-surface); border-bottom: 1px solid var(--st-hair); }
+  .ltt th { padding: 4px 5px; text-align: left; font-size: 0.64rem; font-weight: 600; color: var(--st-text-3); text-transform: uppercase; white-space: nowrap; background: var(--st-surface); border-bottom: 1px solid var(--st-hair); }
   .ltt td { padding: 2px 5px; border-bottom: 1px solid var(--st-surface-2); color: var(--st-text-2); white-space: nowrap; }
   .ltt tbody tr { cursor: pointer; }
   .ltt tbody tr:hover { background: color-mix(in srgb, var(--st-value) 8%, transparent); }
@@ -218,10 +218,10 @@
   .col-check input { margin: 0; }
   .col-id { width: 32px; color: var(--st-text-3); font-family: var(--st-mono); }
   .col-num { font-family: var(--st-mono); text-align: right; }
-  .col-case { font-size: 0.74rem; color: var(--st-text-3); }
-  .col-how { font-size: 0.74rem; color: var(--st-text-3); }
-  .col-def { font-size: 0.74rem; color: var(--st-text-3); }
-  .ltt :global(.inp-cell) { background: transparent; border: 1px solid transparent; border-radius: 3px; color: var(--st-text); font-size: 0.74rem; font-family: var(--st-mono); padding: 2px 4px; width: 60px; text-align: right; }
+  .col-case { font-size: 0.66rem; color: var(--st-text-3); }
+  .col-how { font-size: 0.64rem; color: var(--st-text-3); }
+  .col-def { font-size: 0.64rem; color: var(--st-text-3); }
+  .ltt :global(.inp-cell) { background: transparent; border: 1px solid transparent; border-radius: 3px; color: var(--st-text); font-size: 0.72rem; font-family: var(--st-mono); padding: 2px 4px; width: 60px; text-align: right; }
   .ltt :global(.inp-cell:hover) { border-color: var(--st-hair-strong); }
   .ltt :global(.inp-cell:focus) { background: var(--st-surface-3); border-color: var(--st-accent); outline: none; }
   .ltt :global(select.inp-cell) { width: auto; max-width: 9rem; text-align: left; font-family: var(--st-sans); }

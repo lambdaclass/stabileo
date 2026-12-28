@@ -103,12 +103,12 @@
   .cp { width: min(560px, calc(100vw - 32px)); background: var(--st-surface); border: 1px solid var(--st-surface-3); border-radius: 8px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4); overflow: hidden; }
   .cp input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: none; border-bottom: 1px solid var(--st-surface-3); background: transparent; color: var(--st-text); font-size: 0.85rem; outline: none; }
   .cp ul { list-style: none; margin: 0; padding: 4px 0; max-height: 50vh; overflow-y: auto; }
-  .cp li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 12px; font-size: 0.74rem; color: var(--st-text); cursor: pointer; }
+  .cp li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 12px; font-size: 0.72rem; color: var(--st-text); cursor: pointer; }
   .cp li.on { background: var(--st-selected-bg); }
   .cp li.off { color: var(--st-text-3); cursor: default; }
-  .cp-path { color: var(--st-text-3); font-size: 0.74rem; white-space: nowrap; }
+  .cp-path { color: var(--st-text-3); font-size: 0.64rem; white-space: nowrap; }
   .cp li.deep { flex-direction: column; gap: 2px; }
   .cp li.deep .cp-label { color: var(--st-text-2); line-height: 1.35; }
   .cp li.deep .cp-path { color: var(--st-accent); }
-  .cp li.cp-sep { padding: 8px 12px 3px; font-family: var(--st-mono); font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); cursor: default; }
+  .cp li.cp-sep { padding: 8px 12px 3px; font-family: var(--st-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); cursor: default; }
 </style>

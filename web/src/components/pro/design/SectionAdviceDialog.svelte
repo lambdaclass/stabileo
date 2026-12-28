@@ -108,13 +108,13 @@
     border-radius: 6px; box-shadow: 0 12px 40px rgba(0,0,0,0.6); padding: 12px 14px;
     display: flex; flex-direction: column; gap: 7px; }
   h2 { margin: 0; font-size: 0.9rem; color: var(--st-text); }
-  .prelim { margin: 0; font-size: 0.74rem; color: var(--st-warn); font-style: italic; }
-  .grid { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 0.74rem; color: var(--st-text-2); }
+  .prelim { margin: 0; font-size: 0.7rem; color: var(--st-warn); font-style: italic; }
+  .grid { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 0.72rem; color: var(--st-text-2); }
   .mono { font-family: monospace; }
   .strong { font-weight: 700; color: var(--st-text); }
-  .reason { margin: 0; font-size: 0.74rem; color: var(--st-text-2); }
-  .shared { margin: 0; font-size: 0.74rem; color: var(--st-text); }
-  .guard { margin: 0; font-size: 0.74rem; color: var(--st-text-2); }
+  .reason { margin: 0; font-size: 0.7rem; color: var(--st-text-2); }
+  .shared { margin: 0; font-size: 0.7rem; color: var(--st-text); }
+  .guard { margin: 0; font-size: 0.68rem; color: var(--st-text-2); }
   .actions { display: flex; gap: 7px; justify-content: flex-end; }
   .btn { padding: 4px 11px; background: var(--st-surface-3); border: 1px solid var(--st-info);
     border-radius: 4px; color: var(--st-text); font-size: 0.74rem; font-weight: 600; cursor: pointer; }

@@ -296,25 +296,25 @@
 
 <style>
   .go-out { display: flex; flex-direction: column; gap: 6px; }
-  .warn { margin: 0; font-size: 0.74rem; color: var(--st-warn); }
+  .warn { margin: 0; font-size: 0.68rem; color: var(--st-warn); }
   .go {
     padding: 6px 10px; font-size: 0.76rem; font-weight: 600; cursor: pointer;
     background: var(--st-hair-strong); border: 1px solid var(--st-interactive); border-radius: 3px; color: var(--st-text);
   }
   .go:disabled { opacity: 0.45; cursor: not-allowed; border-color: var(--st-hair-strong); }
   .go:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 2px; }
-  .result { margin: 0; font-size: 0.74rem; color: var(--st-ok); }
+  .result { margin: 0; font-size: 0.7rem; color: var(--st-ok); }
   .go-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
-  .go-modes { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.74rem; color: var(--st-text); }
+  .go-modes { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.7rem; color: var(--st-text); }
   .go-mode { display: flex; gap: 4px; align-items: center; }
   /* Under the box column, where the field it explains starts. */
   .go-note, .go-schema { margin: 0 0 0 calc(var(--gr-l, 8.5rem) + 8px); }
-  .go-note { font-size: 0.74rem; line-height: 1.4; color: var(--st-text-3); }
+  .go-note { font-size: 0.62rem; line-height: 1.4; color: var(--st-text-3); }
   .go-schema { width: calc(100% - var(--gr-l, 8.5rem) - 8px); max-width: 300px; background: var(--st-surface-3); border-radius: var(--st-radius); }
   .go-xyz { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-  .go-ax { font-size: 0.74rem; color: var(--st-text-3); }
+  .go-ax { font-size: 0.64rem; color: var(--st-text-3); }
   .go-ax:not(:first-child) { margin-left: 4px; }
-  .go-unit { font-size: 0.74rem; color: var(--st-text-3); }
+  .go-unit { font-size: 0.64rem; color: var(--st-text-3); }
   /* Narrower than the form's numbers, so the three fit on one line. */
   :global(.gr .gr-cell input.go-xyz-in[inputmode='decimal']) { width: 4.2rem; }
   :global(.gr .gr-cell select.go-short) { width: 5.5rem; }

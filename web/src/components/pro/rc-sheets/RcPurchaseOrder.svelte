@@ -71,5 +71,5 @@
   .tbl th, .tbl td { padding: 3px 8px; border-bottom: 1px solid var(--st-hair); text-align: left; }
   .tbl .n { text-align: right; font-variant-numeric: tabular-nums; }
   .tbl tr.tot td { font-weight: 600; border-top: 1px solid var(--st-hair-strong); }
-  .rcs-btn { font-size: 0.74rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 3px 8px; cursor: pointer; }
+  .rcs-btn { font-size: 0.72rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 3px 8px; cursor: pointer; }
 </style>

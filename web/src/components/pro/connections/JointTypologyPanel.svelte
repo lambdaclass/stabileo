@@ -90,16 +90,16 @@
 </section>
 
 <style>
-  .jt { border: 1px solid var(--st-hair); border-radius: 4px; padding: 6px 8px; margin: 6px 0; font-size: 0.74rem; }
+  .jt { border: 1px solid var(--st-hair); border-radius: 4px; padding: 6px 8px; margin: 6px 0; font-size: 0.72rem; }
   .jt-row, .jt-params { display: flex; gap: 6px; align-items: flex-end; flex-wrap: wrap; }
   .jt-params { margin-top: 6px; }
-  label { display: flex; flex-direction: column; gap: 2px; color: var(--st-text-2); font-size: 0.74rem; }
+  label { display: flex; flex-direction: column; gap: 2px; color: var(--st-text-2); font-size: 0.66rem; }
   label.jt-check { flex-direction: row; align-items: center; }
-  input, select { font: inherit; font-size: 0.74rem; padding: 1px 4px; width: 5rem; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 3px; color: var(--st-text); }
+  input, select { font: inherit; font-size: 0.72rem; padding: 1px 4px; width: 5rem; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 3px; color: var(--st-text); }
   input[type='checkbox'] { width: auto; }
-  .jt-btn { font: inherit; font-size: 0.74rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: var(--st-surface-3); color: var(--st-text); cursor: pointer; }
+  .jt-btn { font: inherit; font-size: 0.7rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: var(--st-surface-3); color: var(--st-text); cursor: pointer; }
   .jt-btn:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--st-value); outline-offset: 1px; }
-  .jt-state { font-size: 0.74rem; padding: 1px 6px; border-radius: 3px; border: 1px solid var(--st-hair-strong); }
+  .jt-state { font-size: 0.66rem; padding: 1px 6px; border-radius: 3px; border: 1px solid var(--st-hair-strong); }
   .jt-state[data-state='exceeded'], .jt-state[data-state='unresolved'] { color: var(--st-danger); border-color: var(--st-danger); }
   .jt-note, .jt-n { color: var(--st-text-2); margin: 4px 0 0; }
   .jt-why { color: var(--st-warn); margin: 4px 0 0; }

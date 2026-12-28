@@ -191,8 +191,8 @@
 
 <style>
   .rwd-fig { margin: 0; display: inline-flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid var(--st-hair); border-radius: 6px; background: var(--st-surface-2); max-width: 100%; }
-  figcaption { font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); }
-  .rwd-toggles { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 0.74rem; color: var(--st-text-2); }
+  figcaption { font-size: 0.7rem; font-weight: 600; color: var(--st-text-2); }
+  .rwd-toggles { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 0.68rem; color: var(--st-text-2); }
   .tg { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
   .tg.off { opacity: 0.5; cursor: default; }
   .sw { width: 14px; height: 0; border-top: 2px solid var(--c); display: inline-block; }
@@ -217,7 +217,7 @@
   .dim.end { text-anchor: end; }
   .dim.tag { fill: var(--st-text-2); font-weight: 600; }
   .rwd-detail { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 12px; }
-  .rwd-k { flex-basis: 100%; font-size: 0.74rem; color: var(--st-text-3); }
+  .rwd-k { flex-basis: 100%; font-size: 0.66rem; color: var(--st-text-3); }
   svg { max-width: 100%; height: auto; }
-  .rwd-notes { margin: 0; padding-left: 14px; font-size: 0.74rem; color: var(--st-text-2); max-width: 64ch; }
+  .rwd-notes { margin: 0; padding-left: 14px; font-size: 0.66rem; color: var(--st-text-2); max-width: 64ch; }
 </style>

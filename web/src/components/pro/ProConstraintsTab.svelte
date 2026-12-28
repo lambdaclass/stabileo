@@ -450,8 +450,8 @@
   .ln-danger { color: var(--st-danger); }
   /* The shared table sits inside the card, edge to edge. */
   .ln-table { margin: 0 -0.7rem -0.7rem; border-top: 1px solid var(--st-hair); max-height: 320px; overflow: auto; }
-  .ln-conn { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
-  .ln-conn th { padding: 4px 6px; text-align: left; font-family: var(--st-mono); font-size: 0.74rem; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--st-text-3); border-bottom: 1px solid var(--st-hair); }
+  .ln-conn { width: 100%; border-collapse: collapse; font-size: 0.68rem; }
+  .ln-conn th { padding: 4px 6px; text-align: left; font-family: var(--st-mono); font-size: 0.62rem; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--st-text-3); border-bottom: 1px solid var(--st-hair); }
   .ln-conn td { padding: 4px 6px; border-bottom: 1px solid var(--st-hair); color: var(--st-text-2); }
   .ln-cid { width: 28px; color: var(--st-text-3); font-family: var(--st-mono); }
   .ln-nowrap { white-space: nowrap; }

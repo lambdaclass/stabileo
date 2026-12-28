@@ -131,18 +131,18 @@
 <style>
   .sb { border: 1px solid var(--st-hair); border-radius: 4px; padding: 0.4rem 0.5rem; display: flex; flex-direction: column; gap: 0.35rem; }
   .sb summary { cursor: pointer; font-weight: 600; }
-  .sb h5 { margin: 0.3rem 0 0; font-size: 0.74rem; color: var(--st-text-2); }
+  .sb h5 { margin: 0.3rem 0 0; font-size: 0.68rem; color: var(--st-text-2); }
   .sb-row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: end; }
-  .sb-row label { display: flex; flex-direction: column; gap: 0.1rem; color: var(--st-text-2); font-size: 0.74rem; }
+  .sb-row label { display: flex; flex-direction: column; gap: 0.1rem; color: var(--st-text-2); font-size: 0.66rem; }
   .sb-row .sb-check { flex-direction: row; align-items: center; gap: 0.3rem; }
-  .muted { margin: 0; color: var(--st-text-2); font-size: 0.74rem; line-height: 1.35; }
-  input { font-size: 0.74rem; width: 4.5rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; padding: 0.1rem 0.3rem; }
+  .muted { margin: 0; color: var(--st-text-2); font-size: 0.68rem; line-height: 1.35; }
+  input { font-size: 0.72rem; width: 4.5rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; padding: 0.1rem 0.3rem; }
   input[type='checkbox'] { width: auto; }
-  select { font-size: 0.74rem; max-width: 14rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; }
-  button { font-size: 0.74rem; padding: 0.15rem 0.45rem; background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; }
+  select { font-size: 0.72rem; max-width: 14rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; }
+  button { font-size: 0.7rem; padding: 0.15rem 0.45rem; background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; }
   button:disabled { opacity: 0.45; cursor: default; }
   .sb-primary { border-color: var(--st-accent); }
-  .sb-warn { margin: 0; font-size: 0.74rem; color: var(--st-warn); }
-  .sb-error { margin: 0; font-size: 0.74rem; color: var(--st-danger); }
-  .sb-ok { margin: 0; font-size: 0.74rem; color: var(--st-ok); }
+  .sb-warn { margin: 0; font-size: 0.68rem; color: var(--st-warn); }
+  .sb-error { margin: 0; font-size: 0.7rem; color: var(--st-danger); }
+  .sb-ok { margin: 0; font-size: 0.7rem; color: var(--st-ok); }
 </style>

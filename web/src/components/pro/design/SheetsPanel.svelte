@@ -244,21 +244,21 @@
 
 <style>
   .sheets { border-top: 1px solid var(--st-hair); padding-top: 0.5rem; display: flex; flex-direction: column; gap: 0.35rem; }
-  .lead, .muted { margin: 0; font-size: 0.74rem; color: var(--st-text-2); line-height: 1.35; }
+  .lead, .muted { margin: 0; font-size: 0.68rem; color: var(--st-text-2); line-height: 1.35; }
   .settings { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-  .settings label, .rev { display: flex; flex-direction: column; gap: 0.1rem; font-size: 0.74rem; color: var(--st-text-2); }
+  .settings label, .rev { display: flex; flex-direction: column; gap: 0.1rem; font-size: 0.64rem; color: var(--st-text-2); }
   .settings select, .settings input, .rev input {
-    font-size: 0.74rem; padding: 0.1rem 0.25rem; background: var(--st-surface-2); color: var(--st-text);
+    font-size: 0.7rem; padding: 0.1rem 0.25rem; background: var(--st-surface-2); color: var(--st-text);
     border: 1px solid var(--st-hair-strong); border-radius: 3px;
   }
   .settings input[type='number'] { width: 4rem; }
-  .kinds summary { font-size: 0.74rem; cursor: pointer; color: var(--st-text); }
+  .kinds summary { font-size: 0.68rem; cursor: pointer; color: var(--st-text); }
   .kinds .muted { display: inline; }
   .kind-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.1rem 0.5rem; padding: 0.25rem 0; }
-  .kind-list label { display: flex; align-items: center; gap: 0.25rem; font-size: 0.74rem; color: var(--st-text); }
+  .kind-list label { display: flex; align-items: center; gap: 0.25rem; font-size: 0.66rem; color: var(--st-text); }
   .actions { display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .actions button {
-    font-size: 0.74rem; padding: 0.2rem 0.5rem; background: var(--st-surface-3); color: var(--st-text);
+    font-size: 0.7rem; padding: 0.2rem 0.5rem; background: var(--st-surface-3); color: var(--st-text);
     border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer;
   }
   .actions button:hover { background: var(--st-hair-strong); }
@@ -266,7 +266,7 @@
   .list li { display: flex; align-items: end; gap: 0.3rem; }
   .list li.on .pick { border-color: var(--st-interactive); }
   .pick {
-    flex: 1; min-width: 0; display: flex; gap: 0.4rem; align-items: baseline; text-align: left; font-size: 0.74rem;
+    flex: 1; min-width: 0; display: flex; gap: 0.4rem; align-items: baseline; text-align: left; font-size: 0.68rem;
     padding: 0.15rem 0.3rem; background: none; color: var(--st-text); border: 1px solid var(--st-hair); border-radius: 3px; cursor: pointer;
   }
   .num { font-weight: 600; min-width: 2.6rem; flex: none; }
@@ -277,8 +277,8 @@
   .preview { border: 1px solid var(--st-hair); border-radius: 3px; padding: 0.25rem; }
   .preview :global(svg) { display: block; width: 100%; height: auto; }
   .conflicts { color: var(--st-warn); padding-left: 1rem; }
-  .setup > summary { font-size: 0.74rem; cursor: pointer; color: var(--st-text); }
+  .setup > summary { font-size: 0.7rem; cursor: pointer; color: var(--st-text); }
   .jump, .one { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-  .jump button, .one button { font-size: 0.74rem; padding: 1px 8px; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; cursor: pointer; }
+  .jump button, .one button { font-size: 0.66rem; padding: 1px 8px; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; cursor: pointer; }
   .jump button.on { border-color: var(--st-value); }
 </style>

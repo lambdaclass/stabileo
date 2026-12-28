@@ -11,7 +11,7 @@
 </div>
 
 <style>
-  .mpb { display: flex; flex-direction: column; gap: 2px; font-size: 0.74rem; color: var(--st-text-2); min-width: 140px; }
+  .mpb { display: flex; flex-direction: column; gap: 2px; font-size: 0.68rem; color: var(--st-text-2); min-width: 140px; }
   progress { width: 100%; height: 6px; appearance: none; border: none; border-radius: 3px; background: var(--st-surface-3); overflow: hidden; }
   progress::-webkit-progress-bar { background: var(--st-surface-3); border-radius: 3px; }
   progress::-webkit-progress-value { background: var(--st-accent); border-radius: 3px; }

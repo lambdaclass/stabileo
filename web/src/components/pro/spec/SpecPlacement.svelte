@@ -95,20 +95,20 @@
   .pl-ref { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 6px; border: 1px solid var(--st-hair); border-radius: var(--st-radius); background: none; color: var(--st-text-2); text-align: left; cursor: pointer; }
   .pl-ref.on { border-color: var(--st-accent); color: var(--st-text); background: var(--st-selected-bg); }
   .pl-ref span { font-size: 0.74rem; font-weight: 600; }
-  .pl-ref small { font-size: 0.74rem; color: var(--st-text-3); line-height: 1.3; }
+  .pl-ref small { font-size: 0.66rem; color: var(--st-text-3); line-height: 1.3; }
   .pl-ref svg { width: 100%; height: 44px; }
   .pl-ref .slab { fill: var(--st-surface-3); stroke: var(--st-text-3); stroke-width: 0.8; }
   .pl-ref .beam { fill: var(--st-surface-3); stroke: var(--st-text-2); stroke-width: 0.8; }
   .pl-ref .node { stroke: var(--st-accent); stroke-width: 1; stroke-dasharray: 3 2; }
   .pl-edges { margin-top: 8px; }
-  .pl-note { font-size: 0.74rem; color: var(--st-text-2); margin: 6px 0 0; line-height: 1.35; }
-  .pl-all { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; font-size: 0.74rem; color: var(--st-text-2); }
+  .pl-note { font-size: 0.7rem; color: var(--st-text-2); margin: 6px 0 0; line-height: 1.35; }
+  .pl-all { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; font-size: 0.72rem; color: var(--st-text-2); }
   .pl-grid { display: grid; grid-template-columns: repeat(3, 14px); gap: 3px; padding: 4px; border: 1px dashed var(--st-hair-strong); }
   .pl-grid button { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--st-text-3); background: none; padding: 0; cursor: pointer; }
   .pl-grid button.on { background: var(--st-accent); border-color: var(--st-accent); }
-  .pl-stacks { border-collapse: collapse; font-size: 0.74rem; width: 100%; }
+  .pl-stacks { border-collapse: collapse; font-size: 0.72rem; width: 100%; }
   .pl-stacks th, .pl-stacks td { padding: 2px 6px; text-align: left; }
   .pl-stacks th { font-weight: 500; color: var(--st-text); }
   .pl-xy { color: var(--st-text-3); }
-  .pl-stacks select { font-size: 0.74rem; }
+  .pl-stacks select { font-size: 0.72rem; }
 </style>

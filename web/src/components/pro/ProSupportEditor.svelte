@@ -137,7 +137,7 @@
 </div>
 
 <style>
-  .se { display: flex; flex-direction: column; gap: 4px; font-size: 0.74rem; color: var(--st-text-2); }
+  .se { display: flex; flex-direction: column; gap: 4px; font-size: 0.64rem; color: var(--st-text-2); }
   .se-grid { border-collapse: collapse; }
   .se-grid th { font-weight: 500; color: var(--st-text-3); text-align: left; padding: 1px 4px; }
   .se-grid td { padding: 1px 4px; }
@@ -146,6 +146,6 @@
   .se-curve { width: 150px; }
   .se-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .se-mono { font-family: var(--st-mono); }
-  button { padding: 1px 6px; font-size: 0.74rem; background: transparent; color: var(--st-text-2); border: 1px solid var(--st-hair); border-radius: 3px; cursor: pointer; }
-  .se-unit { color: var(--st-text-3); font-size: 0.74rem; white-space: nowrap; }
+  button { padding: 1px 6px; font-size: 0.62rem; background: transparent; color: var(--st-text-2); border: 1px solid var(--st-hair); border-radius: 3px; cursor: pointer; }
+  .se-unit { color: var(--st-text-3); font-size: 0.62rem; white-space: nowrap; }
 </style>

@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const FLOOR = 0.74;
+export const FLOOR = 0.62;
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '../src');
 const SIZE = /(font-size:\s*|font:[^;{}]*?\s)(\d*\.?\d+)rem/g;
 

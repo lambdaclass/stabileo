@@ -29,6 +29,6 @@
 
 <style>
   .rsr { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
-  h5 { font-size: 0.74rem; font-weight: 600; color: var(--st-text); margin: 0; }
-  .note { margin: 0; font-size: 0.74rem; color: var(--st-text-2); }
+  h5 { font-size: 0.72rem; font-weight: 600; color: var(--st-text); margin: 0; }
+  .note { margin: 0; font-size: 0.68rem; color: var(--st-text-2); }
 </style>

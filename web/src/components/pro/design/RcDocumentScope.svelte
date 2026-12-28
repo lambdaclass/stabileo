@@ -189,7 +189,7 @@
     finding `concrete-copy-contrast` reported seven times on this branch.
   */
   .base, .statement, .note {
-    margin: 0.15rem 0 0; font-size: 0.74rem; line-height: 1.4; color: var(--st-text-2);
+    margin: 0.15rem 0 0; font-size: 0.7rem; line-height: 1.4; color: var(--st-text-2);
   }
   /* What is about to leave is the sentence a reader acts on. */
   .statement { color: var(--st-text); font-weight: 500; }
@@ -203,7 +203,7 @@
     border-radius: 4px;
     background: var(--st-surface-3);
     color: var(--st-text);
-    font-size: 0.74rem;
+    font-size: 0.68rem;
     cursor: pointer;
   }
   .actions button:hover:not(:disabled) { background: var(--st-hair-strong); }
@@ -212,13 +212,13 @@
   .picker summary:focus-visible,
   .row input:focus-visible { outline: 2px solid var(--st-value); outline-offset: 1px; }
 
-  .picker { margin-top: 0.35rem; font-size: 0.74rem; color: var(--st-text-2); }
+  .picker { margin-top: 0.35rem; font-size: 0.7rem; color: var(--st-text-2); }
   .picker summary { cursor: pointer; }
   fieldset {
     margin: 0.3rem 0 0; padding: 0.2rem 0.35rem;
     border: 1px solid var(--st-hair); border-radius: 4px;
   }
-  legend { font-size: 0.74rem; color: var(--st-text); padding: 0 0.2rem; }
+  legend { font-size: 0.68rem; color: var(--st-text); padding: 0 0.2rem; }
   .count { font-family: var(--st-mono); color: var(--st-text-2); }
   /* A bounded list: a level of a real building holds hundreds of members. */
   .rows {
@@ -227,6 +227,6 @@
   }
   .row {
     display: flex; align-items: baseline; gap: 0.25rem;
-    font-size: 0.74rem; color: var(--st-text); cursor: pointer;
+    font-size: 0.68rem; color: var(--st-text); cursor: pointer;
   }
 </style>

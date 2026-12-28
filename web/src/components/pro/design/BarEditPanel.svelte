@@ -87,11 +87,11 @@
   .be { display: flex; flex-direction: column; gap: 5px; padding-top: 6px; border-top: 1px solid var(--st-hair); }
   h4 { margin: 0; font-size: 0.74rem; }
   .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; }
-  label { display: flex; flex-direction: column; gap: 2px; font-size: 0.74rem; color: var(--st-text-2); }
+  label { display: flex; flex-direction: column; gap: 2px; font-size: 0.68rem; color: var(--st-text-2); }
   label.chk { flex-direction: row; align-items: center; gap: 4px; }
-  input, select { font-size: 0.74rem; background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; padding: 1px 4px; }
-  button { align-self: flex-start; font-size: 0.74rem; padding: 2px 10px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
-  .hint { margin: 0; font-size: 0.74rem; color: var(--st-text-2); line-height: 1.35; }
-  .state { margin: 0; font-size: 0.74rem; color: var(--st-ok, var(--st-text)); }
+  input, select { font-size: 0.7rem; background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; padding: 1px 4px; }
+  button { align-self: flex-start; font-size: 0.7rem; padding: 2px 10px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
+  .hint { margin: 0; font-size: 0.68rem; color: var(--st-text-2); line-height: 1.35; }
+  .state { margin: 0; font-size: 0.7rem; color: var(--st-ok, var(--st-text)); }
   .state.bad { color: var(--st-danger); }
 </style>

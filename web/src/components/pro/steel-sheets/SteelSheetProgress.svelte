@@ -21,6 +21,6 @@
   .ssg-label { white-space: nowrap; font-variant-numeric: tabular-nums; }
   .ssg-label b { color: var(--st-text); font-weight: 600; }
   progress { flex: 1; min-width: 120px; height: 6px; accent-color: var(--st-interactive); }
-  .ssg-btn { font: inherit; font-size: 0.74rem; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; padding: 3px 9px; cursor: pointer; }
+  .ssg-btn { font: inherit; font-size: 0.72rem; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; padding: 3px 9px; cursor: pointer; }
   .ssg-btn:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
 </style>

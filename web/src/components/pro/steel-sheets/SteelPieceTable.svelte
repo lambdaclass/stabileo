@@ -81,7 +81,7 @@
 <style>
   .spt-wrap { overflow-x: auto; }
   .spt { width: 100%; border-collapse: collapse; font-size: 0.74rem; font-variant-numeric: tabular-nums; }
-  .spt th { text-align: left; font-weight: 500; font-size: 0.74rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--st-text-3); padding: 6px 6px; border-bottom: 1px solid var(--st-hair-strong); white-space: nowrap; position: sticky; top: 0; background: var(--st-surface); }
+  .spt th { text-align: left; font-weight: 500; font-size: 0.64rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--st-text-3); padding: 6px 6px; border-bottom: 1px solid var(--st-hair-strong); white-space: nowrap; position: sticky; top: 0; background: var(--st-surface); }
   .spt td { padding: 5px 6px; border-bottom: 1px solid var(--st-hair); white-space: nowrap; }
   .spt .n { text-align: right; }
   .ck { width: 22px; }
@@ -102,8 +102,8 @@
   .big { font-weight: 600; }
   .dim { color: var(--st-text-3); }
   .bad { color: var(--st-red-text); }
-  .tag { display: inline-block; font-size: 0.74rem; font-weight: 700; padding: 0 4px; border-radius: 3px; background: var(--st-accent-fill); color: var(--st-text-on-accent); }
+  .tag { display: inline-block; font-size: 0.62rem; font-weight: 700; padding: 0 4px; border-radius: 3px; background: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .detail > td { padding: 0; background: var(--st-surface-2); white-space: normal; }
   .detail-in { position: sticky; left: 0; box-sizing: border-box; }
-  .spt-note { margin: 6px 0 0; font-size: 0.74rem; color: var(--st-text-3); }
+  .spt-note { margin: 6px 0 0; font-size: 0.68rem; color: var(--st-text-3); }
 </style>

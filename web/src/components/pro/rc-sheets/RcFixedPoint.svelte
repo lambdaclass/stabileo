@@ -21,5 +21,5 @@
 {/if}
 
 <style>
-  .rfp { display: inline-flex; gap: 6px; align-items: center; font-size: 0.74rem; margin: 2px 0 6px; }
+  .rfp { display: inline-flex; gap: 6px; align-items: center; font-size: 0.72rem; margin: 2px 0 6px; }
 </style>
