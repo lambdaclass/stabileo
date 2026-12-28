@@ -9,6 +9,7 @@ import loadColombia from './load-colombia/id';
 import loadPeru from './load-peru/id';
 import loadBangladesh from './load-bangladesh/id';
 import loadPakistan from './load-pakistan/id';
+import loadChile from './load-chile/id';
 import type { Translations } from '../types';
 
 const id: Translations = {
@@ -21,6 +22,7 @@ const id: Translations = {
   ...loadPeru,
   ...loadBangladesh,
   ...loadPakistan,
+  ...loadChile,
   ...reinforcementResults,
   ...modelDiagnostics,
   'svc.planeMagnitudeUnsupported': "Analisis 2D tidak dapat menggabungkan kasus dengan ABS atau SRSS. Gunakan analisis ruang untuk kombinasi tersebut.",
@@ -592,6 +594,10 @@ const id: Translations = {
   'admin.ads.place.final': "bawah",
   'admin.ads.place.header': "Masuk",
   'admin.ads.acq.title': "Dari mana akun baru berasal",
+  "admin.ads.acq.unattributed": "{share} akun baru tidak memiliki asal yang diketahui: kunjungan langsung dan akun tanpa catatan.",
+  "admin.ads.acq.byCountry": "Menurut negara",
+  "admin.ads.acq.countryChannels": "Saluran (akun)",
+  "admin.ads.acq.countryTopCampaign": "Kampanye utama (akun → teraktivasi)",
   'admin.ads.acq.help': "Dari basis data kami, dengan atau tanpa iklan: dari mana kunjungan yang membuat setiap akun berasal dan apa yang dilakukannya kemudian. Kembali berarti menggunakan aplikasi antara hari ke-1 dan ke-7, hanya dihitung untuk akun berumur minimal 7 hari.",
   'admin.ads.acq.accounts': "Akun",
   'admin.ads.acq.analyzed': "dihitung",
@@ -846,7 +852,9 @@ const id: Translations = {
   'landing.navLanguage': "Bahasa",
   'landing.themeToLight': "Beralih ke mode terang",
   'landing.themeToDark': "Beralih ke mode gelap",
-  'landing.navGithubRepo': "Repositori GitHub",
+  "landing.navGithubStar": "Beri bintang Stabileo di GitHub",
+  "community.afterSolve": "Analisis Anda selesai. Stabileo bersifat open source: beri bintang di GitHub atau bergabung di Discord.",
+  "community.starOnGithub": "Bintang di GitHub",
   'landing.navOpenEditor': "Buka editor",
   'landing.openingEditor': 'Membuka editor…',
   'landing.editorDownloading': 'Terunduh: {percent}%',

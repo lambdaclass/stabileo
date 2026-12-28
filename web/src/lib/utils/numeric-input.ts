@@ -199,3 +199,10 @@ export function lineLoadEnds(rawI: string, rawJ: string): [number, number] | nul
   const j = parseDecimal(rawJ);
   return j === null ? null : [i, j];
 }
+
+/** What a number field shows: the text typed while it is being typed, while it is not a number, or while it still says the value stored (a decimal comma stays); the value otherwise. */
+export function shownNumber(draft: string | null, value: number | undefined, editing: boolean): string {
+  const n = draft === null || draft.trim() === '' ? null : parseDecimal(draft);
+  const kept = draft !== null && (editing || (draft.trim() !== '' && (n === null || n === value)));
+  return kept ? draft : String(value ?? '');
+}

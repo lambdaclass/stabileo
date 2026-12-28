@@ -10,6 +10,7 @@ import loadColombia from './load-colombia/fr';
 import loadPeru from './load-peru/fr';
 import loadBangladesh from './load-bangladesh/fr';
 import loadPakistan from './load-pakistan/fr';
+import loadChile from './load-chile/fr';
 import type { Translations } from '../types';
 
 const fr: Translations = {
@@ -22,6 +23,7 @@ const fr: Translations = {
   ...loadPeru,
   ...loadBangladesh,
   ...loadPakistan,
+  ...loadChile,
   ...reinforcementResults,
   ...modelDiagnostics,
   ...mesherLabels.fr,
@@ -461,7 +463,9 @@ const fr: Translations = {
   'landing.navLanguage': 'Langue',
   'landing.themeToLight': 'Passer en mode clair',
   'landing.themeToDark': 'Passer en mode sombre',
-  'landing.navGithubRepo': 'Dépôt GitHub',
+  "landing.navGithubStar": "Mettre une étoile à Stabileo sur GitHub",
+  "community.afterSolve": "Votre calcul est prêt. Stabileo est open source : mettez-lui une étoile sur GitHub ou rejoignez-nous sur Discord.",
+  "community.starOnGithub": "Étoile sur GitHub",
   'landing.navOpenEditor': 'Ouvrir l\'éditeur',
   'landing.openingEditor': 'Ouverture de l’éditeur…',
   'landing.editorDownloading': 'Téléchargé : {percent} %',
@@ -16981,6 +16985,10 @@ const fr: Translations = {
   "admin.ads.place.final": "en bas",
   "admin.ads.place.header": "Se connecter",
   "admin.ads.acq.title": "Origine des nouveaux comptes",
+  "admin.ads.acq.unattributed": "{share} des nouveaux comptes n'ont pas d'origine connue : visites directes et comptes sans trace.",
+  "admin.ads.acq.byCountry": "Par pays",
+  "admin.ads.acq.countryChannels": "Canaux (comptes)",
+  "admin.ads.acq.countryTopCampaign": "Campagne principale (comptes → activés)",
   "admin.ads.acq.help": "De notre base, avec ou sans publicité : d’où venait la visite qui a créé chaque compte et ce qu’il a fait ensuite. Revenir signifie utiliser l’application entre les jours 1 et 7, compté seulement pour les comptes d’au moins 7 jours.",
   "admin.ads.acq.accounts": "Comptes",
   "admin.ads.acq.analyzed": "ont calculé",

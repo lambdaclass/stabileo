@@ -9,6 +9,7 @@ import loadColombia from './load-colombia/hu';
 import loadPeru from './load-peru/hu';
 import loadBangladesh from './load-bangladesh/hu';
 import loadPakistan from './load-pakistan/hu';
+import loadChile from './load-chile/hu';
 import type { Translations } from '../types';
 
 const hu: Translations = {
@@ -21,6 +22,7 @@ const hu: Translations = {
   ...loadPeru,
   ...loadBangladesh,
   ...loadPakistan,
+  ...loadChile,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "A normálerők előjele nem határozható meg",
@@ -466,7 +468,9 @@ const hu: Translations = {
   "landing.navLanguage": "Nyelv",
   "landing.themeToLight": "Váltás világos módra",
   "landing.themeToDark": "Váltás sötét módra",
-  "landing.navGithubRepo": "GitHub-tároló",
+  "landing.navGithubStar": "Csillag a Stabileónak a GitHubon",
+  "community.afterSolve": "Kész a számításod. A Stabileo nyílt forráskódú: adj neki csillagot a GitHubon, vagy csatlakozz a Discordhoz.",
+  "community.starOnGithub": "Csillag a GitHubon",
   "landing.navOpenEditor": "Szerkesztő megnyitása",
   "landing.openingEditor": "A szerkesztő megnyitása…",
   "landing.editorDownloading": "Letöltve: {percent} %",
@@ -16832,6 +16836,10 @@ const hu: Translations = {
   "admin.ads.place.final": "alul",
   "admin.ads.place.header": "Bejelentkezés",
   "admin.ads.acq.title": "Honnan érkeztek az új fiókok",
+  "admin.ads.acq.unattributed": "Az új fiókok {share} részének nincs ismert forrása: közvetlen látogatások és nyilvántartás nélküli fiókok.",
+  "admin.ads.acq.byCountry": "Országonként",
+  "admin.ads.acq.countryChannels": "Csatornák (fiókok)",
+  "admin.ads.acq.countryTopCampaign": "Fő kampány (fiókok → aktiválva)",
   "admin.ads.acq.help": "Saját adatbázisunkból, hirdetéssel vagy anélkül: honnan jött az egyes fiókokat létrehozó látogatás, és mit tett utána. A visszatérés az alkalmazás használata az 1. és 7. nap között; csak a legalább 7 napos fiókoknál számít.",
   "admin.ads.acq.accounts": "Fiókok",
   "admin.ads.acq.analyzed": "számított",

@@ -1,5 +1,5 @@
 import { msg, type EngineMessage } from '../../codes/message';
-import { bangladeshiSeismicTown, bangladeshiWindTown, colombianMunicipality, indianCity, indianTown, peruvianDistrict } from './places';
+import { bangladeshiSeismicTown, bangladeshiWindTown, chileanCommune, colombianMunicipality, indianCity, indianTown, peruvianDistrict } from './places';
 
 export type SiteValue = number | string;
 export type SiteRole = 'basis' | 'wind' | 'snow' | 'seismic';
@@ -40,6 +40,8 @@ const terrain = (key: string, options: readonly SiteValue[], fallback: SiteValue
   ({ role: 'wind', key, param: 'terrain', label: msg('ai.site.f.terrain'), options, fallback, description: `${description}. Default ${fallback}` });
 const altitude = (role: SiteRole, key: string, more: Partial<SiteField> = {}): SiteField =>
   ({ role, key, param: 'altitude_m', label: msg('ai.site.f.altitude'), unit: 'm', range: [0, 5500], description: 'Site altitude above sea level, m', ...more });
+const latitudeS = (role: SiteRole, source: string): SiteField =>
+  ({ role, key: 'latitudeS', param: 'latitude_s_deg', label: msg('ai.site.f.latitudeS'), unit: '°', range: [17, 57], required: true, description: `Latitude of the site in degrees south, positive (Santiago 33.45). ${source}` });
 const groundSnow = (key: string, source: string, range: readonly [number, number] = [0, 25]): SiteField =>
   ({ role: 'snow', key, param: 'ground_snow_kn_m2', label: msg('ai.site.f.groundSnow'), unit: 'kN/m²', range, required: true, description: `${source}, kN/m² (never psf); 0 where it does not snow` });
 const soil = (key: string, options: readonly SiteValue[], fallback: SiteValue, table: string): SiteField =>
@@ -196,5 +198,21 @@ export const SITE_FIELDS: Readonly<Record<string, readonly SiteField[]>> = {
     acceleration('ss', 'ss_g', 'S_S', 'SS of the place from BCP 2021 Figure 1613.2.1(1), 2 % in 50 years', [0, 3]),
     acceleration('s1', 's1_g', 'S_1', 'S1 of the place from BCP 2021 Figure 1613.2.1(2)', [0, 1.5]),
     soil('siteClass', ['A', 'B', 'C', 'D', 'E'], 'D', 'ASCE 7-16 Chapter 20 (BCP 2021 Section 1613.2.2)'),
+  ],
+  'nch3171-basis': [use('basis', 'category', RISK, 'II', 'Occupancy category, NCh 433:2026 Tabla 3: II ordinary, III schools, prisons and crowds, IV hospitals and emergency services')],
+  'nch432-wind': [
+    latitudeS('wind', 'NCh 432:2025 Tabla 1 reads V from it and the altitude'),
+    altitude('wind', 'altitudeM', { required: true }),
+    { role: 'wind', key: 'exposure', param: 'exposure', label: msg('autoLoad.windExposure'), options: ['B', 'C', 'D'], fallback: 'C', description: 'Exposure, NCh 432:2025 5.5.3: B urban, suburban or wooded, C open terrain with scattered obstructions, D flat unobstructed terrain and water. Default C' },
+  ],
+  'nch431-snow': [
+    latitudeS('snow', 'NCh 431:2010 Tabla 1 reads the ground snow from it and the altitude'),
+    altitude('snow', 'altitudeM', { required: true }),
+    { ...groundSnow('pg', 'Ground snow of a site study. Leave it out: NCh 431 Tabla 1 gives it from latitude and altitude, except high in the Andes where it prints no value'), required: false },
+  ],
+  'nch433-seismic': [
+    { role: 'seismic', key: 'nchZone', param: 'seismic_zone', label: msg('ai.site.f.seismicZone'), options: [1, 2, 3], integer: true, required: true, description: 'Seismic zone of the commune, NCh 433:2026 Tabla 1 (the coast is mostly 3, the Andes 1 or 2)' },
+    { role: 'seismic', key: 'comuna', param: 'place', label: msg('ai.site.f.city'), description: '', find: chileanCommune, gives: ['nchZone'] },
+    soil('site', ['A', 'B', 'C', 'D', 'E'], 'D', 'NCh 433:2026 Tabla 2'),
   ],
 };

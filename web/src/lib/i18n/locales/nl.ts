@@ -9,6 +9,7 @@ import loadColombia from './load-colombia/nl';
 import loadPeru from './load-peru/nl';
 import loadBangladesh from './load-bangladesh/nl';
 import loadPakistan from './load-pakistan/nl';
+import loadChile from './load-chile/nl';
 import type { Translations } from '../types';
 
 const nl: Translations = {
@@ -21,6 +22,7 @@ const nl: Translations = {
   ...loadPeru,
   ...loadBangladesh,
   ...loadPakistan,
+  ...loadChile,
   ...reinforcementResults,
   ...modelDiagnostics,
   "svc.accountingMismatch": "Berekening geweigerd. Belastinggeval {case}, {component}. Ingevoerd {entered}, samengesteld {assembled}.",
@@ -519,6 +521,10 @@ const nl: Translations = {
   "admin.ads.place.final": "onder",
   "admin.ads.place.header": "Inloggen",
   "admin.ads.acq.title": "Waar nieuwe accounts vandaan kwamen",
+  "admin.ads.acq.unattributed": "{share} van de nieuwe accounts heeft geen bekende herkomst: directe bezoeken en accounts zonder gegevens.",
+  "admin.ads.acq.byCountry": "Per land",
+  "admin.ads.acq.countryChannels": "Kanalen (accounts)",
+  "admin.ads.acq.countryTopCampaign": "Belangrijkste campagne (accounts → geactiveerd)",
   "admin.ads.acq.help": "Uit onze database, met of zonder advertenties: waar het bezoek dat elk account aanmaakte vandaan kwam en wat het daarna deed. Terugkomen betekent de app gebruiken tussen dag 1 en 7, alleen geteld voor accounts van minstens 7 dagen oud.",
   "admin.ads.acq.accounts": "Accounts",
   "admin.ads.acq.analyzed": "berekend",
@@ -771,7 +777,9 @@ const nl: Translations = {
   "landing.navLanguage": "Taal",
   "landing.themeToLight": "Overschakelen naar de lichte modus",
   "landing.themeToDark": "Overschakelen naar de donkere modus",
-  "landing.navGithubRepo": "GitHub-repository",
+  "landing.navGithubStar": "Geef Stabileo een ster op GitHub",
+  "community.afterSolve": "Je berekening is klaar. Stabileo is open source: geef een ster op GitHub of kom bij ons op Discord.",
+  "community.starOnGithub": "Ster op GitHub",
   "landing.navOpenEditor": "De editor openen",
   "landing.openingEditor": "De editor openen…",
   "landing.editorDownloading": "Gedownload: {percent} %",

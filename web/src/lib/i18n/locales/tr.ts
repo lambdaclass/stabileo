@@ -9,6 +9,7 @@ import loadColombia from './load-colombia/tr';
 import loadPeru from './load-peru/tr';
 import loadBangladesh from './load-bangladesh/tr';
 import loadPakistan from './load-pakistan/tr';
+import loadChile from './load-chile/tr';
 import type { Translations } from '../types';
 
 const tr: Translations = {
@@ -21,6 +22,7 @@ const tr: Translations = {
   ...loadPeru,
   ...loadBangladesh,
   ...loadPakistan,
+  ...loadChile,
   ...reinforcementResults,
   ...modelDiagnostics,
   'whatif.paint.axialUnavailable': "Eksenel kuvvetlerin işareti belirlenemiyor",
@@ -468,7 +470,9 @@ const tr: Translations = {
   'landing.navLanguage': 'Dil',
   'landing.themeToLight': 'Açık moda geç',
   'landing.themeToDark': 'Koyu moda geç',
-  'landing.navGithubRepo': 'GitHub deposu',
+  "landing.navGithubStar": "GitHub'da Stabileo'ya yıldız ver",
+  "community.afterSolve": "Analiziniz hazır. Stabileo açık kaynaklıdır: GitHub'da yıldız verin ya da Discord'a katılın.",
+  "community.starOnGithub": "GitHub'da yıldız",
   'landing.navOpenEditor': 'Düzenleyiciyi aç',
   'landing.openingEditor': 'Düzenleyici açılıyor…',
   'landing.editorDownloading': 'İndirilen: %{percent}',
@@ -16982,6 +16986,10 @@ const tr: Translations = {
   "admin.ads.place.final": "alt",
   "admin.ads.place.header": "Giriş yap",
   "admin.ads.acq.title": "Yeni hesapların kaynağı",
+  "admin.ads.acq.unattributed": "Yeni hesapların {share} kadarının bilinen bir kaynağı yok: doğrudan ziyaretler ve kaydı olmayan hesaplar.",
+  "admin.ads.acq.byCountry": "Ülkeye göre",
+  "admin.ads.acq.countryChannels": "Kanallar (hesaplar)",
+  "admin.ads.acq.countryTopCampaign": "Öne çıkan kampanya (hesaplar → etkinleşen)",
   "admin.ads.acq.help": "Veritabanımızdan, reklamlı ya da reklamsız: her hesabı oluşturan ziyaretin nereden geldiği ve sonra ne yaptığı. Geri dönmek, uygulamayı 1. ile 7. günler arasında kullanmaktır; yalnızca en az 7 günlük hesaplar için sayılır.",
   "admin.ads.acq.accounts": "Hesaplar",
   "admin.ads.acq.analyzed": "hesapladı",
