@@ -58,7 +58,7 @@
   table { border-collapse: collapse; }
   th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 1px 3px; }
   td { padding: 1px 3px; }
-  .fp-name { width: 7rem; font-size: 0.62rem; }
-  .fp-num { width: 3.2rem; font-size: 0.62rem; }
+  .fp-name { width: 7rem; font-size: 0.74rem; }
+  .fp-num { width: 3.2rem; font-size: 0.74rem; }
   .fp-x { background: none; border: none; color: var(--st-text-3); cursor: pointer; }
 </style>

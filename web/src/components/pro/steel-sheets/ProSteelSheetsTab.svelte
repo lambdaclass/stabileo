@@ -23,6 +23,7 @@
   import Tip from './Tip.svelte';
   import SteelDesignData from './SteelDesignData.svelte';
   import type { SheetTab } from './tabs';
+  import { steelFailingNav } from '../../../lib/store/steel-sheets-failing.svelte';
 
   let open = $state(false);
   let tab = $state<SheetTab>('column');
@@ -38,6 +39,7 @@
   });
 
   function openAt(k: SheetTab) { tab = k; open = true; }
+  $effect(() => { if (steelFailingNav.pending) open = true; });
   const firstTab = (): SheetTab => ROLE_ORDER.find((r) => roleCounts(sheet?.pieces ?? [], r).n > 0) ?? 'order';
 </script>
 
@@ -93,14 +95,14 @@
 <style>
   .ssp { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; color: var(--st-text); }
   .ssp-intro { margin: 0; font-size: 0.76rem; line-height: 1.45; color: var(--st-text-2); }
-  .ssp-note, .ssp-basis { margin: 0; font-size: 0.72rem; color: var(--st-text-3); }
-  .ssp-warn { margin: 0; font-size: 0.72rem; color: var(--st-amber-text); }
-  .ssp-err { margin: 0; font-size: 0.72rem; color: var(--st-red-text); }
+  .ssp-note, .ssp-basis { margin: 0; font-size: 0.74rem; color: var(--st-text-3); }
+  .ssp-warn { margin: 0; font-size: 0.74rem; color: var(--st-amber-text); }
+  .ssp-err { margin: 0; font-size: 0.74rem; color: var(--st-red-text); }
   .ssp-fams { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
   .ssp-fams button { width: 100%; display: flex; justify-content: space-between; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 5px 8px; font: inherit; font-size: 0.76rem; cursor: pointer; }
   .ssp-fams button:disabled { opacity: 0.55; cursor: default; }
   .ssp-fams button:focus-visible, .ssp-btn:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
-  .cnt { color: var(--st-text-3); font-size: 0.7rem; font-variant-numeric: tabular-nums; }
+  .cnt { color: var(--st-text-3); font-size: 0.74rem; font-variant-numeric: tabular-nums; }
   .cnt .fail { color: var(--st-red-text); font-weight: 600; }
   .cnt .inc { color: var(--st-amber-text); font-weight: 600; }
   .ssp-actions { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -114,7 +116,7 @@
   .ssp-dd-btn:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 2px; }
   .ssp-basis { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
   .ssp-fo { color: var(--st-amber-text); }
-  .ssp-due { margin-left: auto; padding: 0 7px; border-radius: 8px; background: color-mix(in srgb, var(--st-warn) 18%, transparent); color: var(--st-amber-text); font-size: 0.68rem; font-weight: 600; }
+  .ssp-due { margin-left: auto; padding: 0 7px; border-radius: 8px; background: color-mix(in srgb, var(--st-warn) 18%, transparent); color: var(--st-amber-text); font-size: 0.74rem; font-weight: 600; }
   .ssp-due + .ssp-dd-caret { margin-left: 6px; }
   .ssp-dd-caret { margin-left: auto; color: var(--st-text-3); transition: transform 0.15s; }
   .ssp-more[open] > .ssp-dd-btn { border-color: var(--st-accent); }

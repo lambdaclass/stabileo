@@ -244,28 +244,28 @@
   .fx { display: flex; flex-direction: column; gap: 6px; padding: 8px; }
   .fx-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .fx-head h4 { margin: 0; font-size: 0.82rem; }
-  .fx-head button { font-size: 0.7rem; padding: 2px 9px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
+  .fx-head button { font-size: 0.74rem; padding: 2px 9px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
   .fx-head button:disabled { opacity: 0.45; cursor: default; }
   .fx-head .fx-primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
-  .fx-worst { font-size: 0.68rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
-  .fx-badge { font-size: 0.66rem; padding: 1px 7px; border-radius: 9px; background: var(--st-surface-3); color: var(--st-text-2); }
+  .fx-worst { font-size: 0.74rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
+  .fx-badge { font-size: 0.74rem; padding: 1px 7px; border-radius: 9px; background: var(--st-surface-3); color: var(--st-text-2); }
   .fx-badge.bad, .bad { color: var(--st-danger); }
-  .fx-hint { font-size: 0.7rem; color: var(--st-text-3); margin: 0; }
-  .fx-legend { font-size: 0.66rem; color: var(--st-text-3); margin: 0; }
+  .fx-hint { font-size: 0.74rem; color: var(--st-text-3); margin: 0; }
+  .fx-legend { font-size: 0.74rem; color: var(--st-text-3); margin: 0; }
   .need { color: var(--st-danger); } .give { color: var(--st-ok); } .shift { color: var(--st-warn); }
-  .fx-view { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 0.68rem; color: var(--st-text-2); }
+  .fx-view { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 0.74rem; color: var(--st-text-2); }
   .fx-view label { display: flex; align-items: center; gap: 4px; }
-  .fx-view select { font-size: 0.68rem; }
-  .fx-view button { font-size: 0.68rem; padding: 1px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
+  .fx-view select { font-size: 0.74rem; }
+  .fx-view button { font-size: 0.74rem; padding: 1px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
   .fx-view button.on { border-color: var(--st-accent); color: var(--st-accent); }
   .fx-cut { display: inline-flex; align-items: center; gap: 3px; }
   .fx-cut button { padding: 0 5px; }
-  .fx-point { font-size: 0.7rem; border-collapse: collapse; }
+  .fx-point { font-size: 0.74rem; border-collapse: collapse; }
   .fx-point th, .fx-point td { padding: 1px 8px; text-align: right; font-variant-numeric: tabular-nums; }
   .fx-point th:first-child, .fx-point td:first-child { text-align: left; }
   .fx-cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 8px; }
   .fx-members h5 { margin: 0 0 4px; font-size: 0.74rem; }
-  .fx-m { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.68rem; padding: 1px 0; border-bottom: 1px solid var(--st-hair); }
+  .fx-m { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.74rem; padding: 1px 0; border-bottom: 1px solid var(--st-hair); }
   .fx-c { color: var(--st-danger); }
   @media (max-width: 900px) { .fx-cols { grid-template-columns: 1fr; } }
 </style>

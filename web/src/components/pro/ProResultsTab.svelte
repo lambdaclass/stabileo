@@ -1117,7 +1117,7 @@
                     <td>{diag.metric}</td>
                     <td class="col-num">{fmtNum(diag.value)}</td>
                     <td class="col-num">{fmtNum(diag.threshold)}</td>
-                    <td style="font-size:0.6rem">{diag.message}</td>
+                    <td style="font-size:0.74rem">{diag.message}</td>
                   </tr>
                 {/each}
               </tbody>
@@ -1156,7 +1156,7 @@
     border-radius: var(--st-radius);
     color: var(--st-text-3);
     font-family: var(--st-sans);
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     padding: 0.18rem 0.45rem;
     cursor: pointer;
     white-space: nowrap;
@@ -1170,7 +1170,7 @@
   /* The count is a value, so it takes the value colour and the mono face. */
   .res-tab-n {
     font-family: var(--st-mono);
-    font-size: 0.62rem;
+    font-size: 0.74rem;
     color: var(--st-value);
   }
 
@@ -1191,7 +1191,7 @@
     border: none;
     color: var(--st-text-2);
     font-family: var(--st-sans);
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     padding: 0.22rem 0.5rem;
     cursor: pointer;
     white-space: nowrap;
@@ -1231,7 +1231,7 @@
   .pro-solve-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
   .pro-sw-label {
-    font-size: 0.65rem;
+    font-size: 0.74rem;
     color: var(--st-text-3);
     display: flex;
     align-items: center;
@@ -1244,7 +1244,7 @@
   .pro-res-status {
     display: block;
     margin: 8px 10px 0;
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     color: var(--st-value);
     font-weight: 500;
   }
@@ -1271,7 +1271,7 @@
     border: 1px solid var(--st-hair);
     border-radius: 6px;
   }
-  .rp-title { margin: 0; font-family: var(--st-mono); font-size: 0.62rem; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase; color: var(--st-text-3); }
+  .rp-title { margin: 0; font-family: var(--st-mono); font-size: 0.74rem; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase; color: var(--st-text-3); }
   .rp-field { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; column-gap: 10px; font-size: 0.75rem; color: var(--st-text-2); }
   .rp-sel {
     min-height: 30px;
@@ -1334,7 +1334,7 @@
     box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.6);
   }
   .rp-out-list[hidden] { display: none; }
-  .rp-out-group { margin: 6px 6px 2px; font-family: var(--st-mono); font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
+  .rp-out-group { margin: 6px 6px 2px; font-family: var(--st-mono); font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
   .rp-out-list .res-tab { justify-content: space-between; width: 100%; padding: 5px 8px; font-size: 0.76rem; color: var(--st-text-2); }
   .rp-out-list .res-tab.on { border-color: transparent; background: var(--st-surface-3); }
 
@@ -1373,7 +1373,7 @@
   }
 
   .pro-viz-val {
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     font-family: monospace;
     color: var(--st-value);
     min-width: 36px;
@@ -1411,7 +1411,7 @@
 
   .res-detail > summary::before {
     content: '▸ ';
-    font-size: 0.55rem;
+    font-size: 0.74rem;
     color: var(--st-text-3);
   }
 
@@ -1421,7 +1421,7 @@
 
   .pro-res-section-title {
     padding: 5px 10px;
-    font-size: 0.62rem;
+    font-size: 0.74rem;
     font-weight: 600;
     color: var(--st-text-2);
     text-transform: uppercase;
@@ -1432,25 +1432,25 @@
   .res-count {
     font-weight: 400;
     color: var(--st-text-3);
-    font-size: 0.58rem;
+    font-size: 0.74rem;
   }
 
   .pro-res-table-wrap { overflow-x: auto; }
 
-  .pro-res-table { width: 100%; border-collapse: collapse; font-size: 0.68rem; }
+  .pro-res-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
   .pro-res-table thead { position: sticky; top: 0; z-index: 1; }
   .pro-res-table th {
-    padding: 4px 5px; text-align: left; font-size: 0.56rem; font-weight: 600;
+    padding: 4px 5px; text-align: left; font-size: 0.74rem; font-weight: 600;
     color: var(--st-text-3); text-transform: uppercase; background: var(--st-surface); border-bottom: 1px solid var(--st-surface-3);
   }
   .pro-res-table td { padding: 3px 5px; border-bottom: 1px solid var(--st-surface-2); color: var(--st-text-2); }
   .col-id { width: 30px; color: var(--st-text-3); font-family: monospace; text-align: center; }
-  .col-num { font-family: monospace; text-align: right; font-size: 0.66rem; }
-  .col-end { font-size: 0.6rem; color: var(--st-text-3); font-weight: 600; text-align: center; width: 20px; }
-  .col-type { font-size: 0.62rem; color: var(--st-info); text-align: center; width: 40px; }
+  .col-num { font-family: monospace; text-align: right; font-size: 0.74rem; }
+  .col-end { font-size: 0.74rem; color: var(--st-text-3); font-weight: 600; text-align: center; width: 20px; }
+  .col-type { font-size: 0.74rem; color: var(--st-info); text-align: center; width: 40px; }
 
   .shell-table-label {
-    font-size: 0.66rem; font-weight: 600; color: var(--st-text-2);
+    font-size: 0.74rem; font-weight: 600; color: var(--st-text-2);
     margin: 8px 0 3px; display: flex; gap: 6px; align-items: baseline;
   }
   .shell-table-label:first-child { margin-top: 0; }
@@ -1458,8 +1458,8 @@
   .pro-res-table tr.selected td { background: rgba(0, 255, 255, 0.12); }
 
   .shell-table-legend {
-    font-size: 0.6rem; color: var(--st-text-2); line-height: 1.4; margin: 2px 0 6px;
-    padding: 4px 6px; border-left: 2px solid var(--st-hair-strong); background: rgba(40, 70, 90, 0.25);
+    font-size: 0.74rem; color: var(--st-text-2); line-height: 1.4; margin: 2px 0 6px;
+    padding: 4px 6px; border-left: 1px solid var(--st-hair-strong); background: rgba(40, 70, 90, 0.25);
   }
   /* Governing cell (largest |value|) in a shell column */
   .pro-res-table td.gov {
@@ -1469,12 +1469,12 @@
   /* Negligible-column header marker */
   .pro-res-table th.th-zero { color: var(--st-text-3); }
   .zero-badge {
-    font-size: 0.5rem; font-weight: 700; color: var(--st-surface); background: var(--st-text-3);
+    font-size: 0.74rem; font-weight: 700; color: var(--st-surface); background: var(--st-text-3);
     border-radius: 3px; padding: 0 3px; margin-left: 3px; vertical-align: middle;
   }
   /* Peak |value| summary footer row */
   .pro-res-table tfoot .shell-peak-row td {
-    border-top: 1px solid var(--st-surface-3); font-size: 0.6rem; color: var(--st-value);
+    border-top: 1px solid var(--st-surface-3); font-size: 0.74rem; color: var(--st-value);
     font-weight: 600; background: color-mix(in srgb, var(--st-surface-3) 60%, transparent);
   }
   .pro-res-table tfoot .shell-peak-row td:first-child { text-align: left; font-family: inherit; }
@@ -1485,7 +1485,7 @@
   }
 
   .col-node-id {
-    font-size: 0.54rem;
+    font-size: 0.74rem;
     font-family: monospace;
     color: var(--st-text-3);
     text-align: right;
@@ -1517,7 +1517,7 @@
   /* The threshold's input is drawn by `QuantityInput`: the field's look, reached from here. */
   .pro-query :global(.pq-threshold-wrap) { flex: 1; min-width: 0; }
   .pro-query :global(input.pq-threshold) {
-    flex: 1; min-width: 0; padding: 2px 4px; font-size: 0.64rem; font-family: monospace;
+    flex: 1; min-width: 0; padding: 2px 4px; font-size: 0.74rem; font-family: monospace;
     background: var(--st-surface-3); border: 1px solid var(--st-surface-3); border-radius: 3px; color: var(--st-text-2);
   }
 
@@ -1533,21 +1533,21 @@
     cursor: pointer;
   }
   .pro-query-card:hover { border-color: var(--st-value); }
-  .pqc-label { font-size: 0.55rem; color: var(--st-text-3); text-transform: uppercase; font-weight: 600; }
+  .pqc-label { font-size: 0.74rem; color: var(--st-text-3); text-transform: uppercase; font-weight: 600; }
   .pqc-val { font-size: 0.9rem; font-family: monospace; color: var(--st-value); font-weight: 600; }
-  .pqc-meta { font-size: 0.6rem; color: var(--st-text-3); font-family: monospace; }
+  .pqc-meta { font-size: 0.74rem; color: var(--st-text-3); font-family: monospace; }
 
   .pro-query-empty {
     padding: 6px 8px;
     margin-top: 3px;
-    font-size: 0.66rem;
+    font-size: 0.74rem;
     font-style: italic;
     color: var(--st-text-3);
     text-align: center;
   }
 
   .pro-query-rowcount {
-    font-size: 0.58rem;
+    font-size: 0.74rem;
     color: var(--st-text-3);
     margin-top: 4px;
   }
@@ -1566,7 +1566,7 @@
     align-self: flex-start;
     margin-top: 6px;
     padding: 4px 12px;
-    font-size: 0.64rem;
+    font-size: 0.74rem;
     font-weight: 600;
     color: var(--st-text-2);
     background: var(--st-surface-3);
@@ -1579,15 +1579,15 @@
 
   .pro-query-export-cap {
     margin-top: 4px;
-    font-size: 0.58rem;
+    font-size: 0.74rem;
     color: var(--st-text-3);
     font-style: italic;
   }
 
   .pro-viz-png {
-    margin-left: auto; padding: 1px 7px; font-size: 0.62rem; color: var(--st-text-2); background: var(--st-surface-2);
+    margin-left: auto; padding: 1px 7px; font-size: 0.74rem; color: var(--st-text-2); background: var(--st-surface-2);
     border: 1px solid var(--st-hair-strong); border-radius: 3px; cursor: pointer;
   }
-  .pro-res-hint { margin: 2px 8px 6px; font-size: 0.62rem; color: var(--st-text-3); }
+  .pro-res-hint { margin: 2px 8px 6px; font-size: 0.74rem; color: var(--st-text-3); }
   .cert-pm { opacity: 0.7; font-size: 0.85em; cursor: help; white-space: nowrap; }
 </style>

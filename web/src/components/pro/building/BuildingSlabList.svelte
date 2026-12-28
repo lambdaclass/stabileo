@@ -93,12 +93,12 @@
 
 <style>
   .sl-lv { margin: 2px 0; }
-  .sl-lv > summary { display: flex; align-items: center; gap: 6px; padding: 2px 0; font-size: 0.64rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--st-text-2); cursor: pointer; }
+  .sl-lv > summary { display: flex; align-items: center; gap: 6px; padding: 2px 0; font-size: 0.74rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--st-text-2); cursor: pointer; }
   .sl-lv > summary span { font-weight: 400; color: var(--st-text-3); }
   .sl-lv > :global(.ei) { margin-left: 6px; }
   .sl-rest b { color: var(--st-ok); font-weight: 600; }
   .sl-rest.warn b { color: var(--st-warn); }
   .sl-rest.bad b { color: var(--st-danger, var(--st-accent)); }
   .sl-acts { flex-wrap: wrap; gap: 4px; }
-  .sl-acts .pk-btn { font-size: 0.64rem; }
+  .sl-acts .pk-btn { font-size: 0.74rem; }
 </style>

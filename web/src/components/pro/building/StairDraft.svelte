@@ -56,6 +56,6 @@
 
 <style>
   .sd-mode { display: inline-flex; gap: 2px; padding: 2px; border-radius: 4px; background: var(--st-surface-2); align-self: flex-start; }
-  .sd-mode button { border: none; background: none; color: var(--st-text-2); font-size: 0.66rem; padding: 2px 8px; border-radius: 3px; cursor: pointer; }
+  .sd-mode button { border: none; background: none; color: var(--st-text-2); font-size: 0.74rem; padding: 2px 8px; border-radius: 3px; cursor: pointer; }
   .sd-mode button.on { background: var(--st-surface-3); color: var(--st-text); }
 </style>

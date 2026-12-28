@@ -65,7 +65,7 @@
 </div>
 
 <style>
-  .spp-h { margin: 0 0 6px; font-size: 0.72rem; color: var(--st-text-3); }
+  .spp-h { margin: 0 0 6px; font-size: 0.74rem; color: var(--st-text-3); }
   .spp-e { font-size: 0.74rem; color: var(--st-text-3); }
   ul { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; border: 1px solid var(--st-hair); border-radius: 4px; }
   li + li { border-top: 1px solid var(--st-hair); }
@@ -74,7 +74,7 @@
   button:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: -2px; }
   li.cur button { background: var(--st-selected-bg); cursor: default; }
   .spp-n { font-weight: 600; font-variant-numeric: tabular-nums; }
-  .spp-w { color: var(--st-text-3); font-size: 0.7rem; }
-  .spp-wait { color: var(--st-text-3); font-size: 0.72rem; min-width: 64px; }
-  .spp-tag { font-size: 0.64rem; padding: 1px 6px; border-radius: 8px; background: var(--st-surface-3); color: var(--st-text-2); }
+  .spp-w { color: var(--st-text-3); font-size: 0.74rem; }
+  .spp-wait { color: var(--st-text-3); font-size: 0.74rem; min-width: 64px; }
+  .spp-tag { font-size: 0.74rem; padding: 1px 6px; border-radius: 8px; background: var(--st-surface-3); color: var(--st-text-2); }
 </style>

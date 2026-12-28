@@ -200,14 +200,14 @@
   .fe-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 70vh; overflow: auto; }
   .fe-list button { width: 100%; text-align: left; padding: 3px 6px; border: 1px solid transparent; border-radius: 3px; background: none; color: inherit; font: inherit; cursor: pointer; }
   .fe-list button.on { border-color: var(--st-interactive); background: var(--st-surface-3); }
-  .fe-kind { color: var(--st-text-2); font-size: 0.66rem; }
-  .fe-lock { color: var(--st-warn); margin-left: 4px; font-size: 0.6rem; }
+  .fe-kind { color: var(--st-text-2); font-size: 0.74rem; }
+  .fe-lock { color: var(--st-warn); margin-left: 4px; font-size: 0.74rem; }
   .fe-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .fe-card { background: var(--st-surface-2); border: 1px solid var(--st-surface-3); border-radius: 4px; padding: 6px 8px; }
   h5 { margin: 0 0 4px; font-size: 0.74rem; color: var(--st-info); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  h6 { margin: 6px 0 2px; font-size: 0.68rem; color: var(--st-text-2); }
+  h6 { margin: 6px 0 2px; font-size: 0.74rem; color: var(--st-text-2); }
   .fe-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
-  .fe-sub { color: var(--st-text-2); font-size: 0.66rem; font-weight: 400; }
+  .fe-sub { color: var(--st-text-2); font-size: 0.74rem; font-weight: 400; }
   .fe-hint { color: var(--st-text-2); margin: 4px 0 0; }
   .fe-warn { color: var(--st-warn); margin: 6px 0 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .fe-t { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
@@ -218,7 +218,7 @@
   .fe-t input { width: 4.2rem; } .fe-t select { width: 4.4rem; }
   .fe-views { display: flex; gap: 12px; flex-wrap: wrap; }
   .fe-views > div { flex: 1 1 260px; min-width: 0; }
-  button { font: inherit; cursor: pointer; padding: 1px 7px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: var(--st-surface-3); color: var(--st-text); font-size: 0.68rem; }
+  button { font: inherit; cursor: pointer; padding: 1px 7px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: var(--st-surface-3); color: var(--st-text); font-size: 0.74rem; }
   button:disabled { opacity: 0.6; cursor: not-allowed; }
   button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--st-value); outline-offset: 1px; }
   input, select { font: inherit; padding: 1px 3px; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 3px; color: var(--st-text); }

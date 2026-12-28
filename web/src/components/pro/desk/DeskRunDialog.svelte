@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * «Size…»: the one dialog every design button opens (`deskUi.ask`), and the one command it runs
    * (`rcDesign`). What it will cover is chosen here and said before it runs: every member, the
@@ -86,8 +87,7 @@
 
 {#if deskUi.ask}
   <div class="rd" role="dialog" aria-label={t('desk.size')} data-testid="desk-run-options">
-    <h4>{t('desk.size')}</h4>
-    <p>{t('desk.designHint')}</p>
+    <h4>{t('desk.size')}<InfoTip text={t('desk.designHint')} /></h4>
     <fieldset data-testid="desk-run-scope">
       <legend>{t('desk.scope')}</legend>
       {#each SCOPES as s (s)}
@@ -117,8 +117,7 @@
       </fieldset>
     {/if}
     {#if scope === 'all'}
-      <label><input type="checkbox" bind:checked={resize} data-testid="desk-run-resize" /> {t('desk.resize')}</label>
-      <p class="rd-scope">{t('desk.resizeHint')}</p>
+      <label><input type="checkbox" bind:checked={resize} data-testid="desk-run-resize" /> {t('desk.resize')}</label><InfoTip text={t('desk.resizeHint')} />
     {/if}
     <label><input type="checkbox" bind:checked={steel} data-testid="desk-run-steel" /> {t('desk.withSteel')}</label>
     {#if confirming}
@@ -137,19 +136,19 @@
   .rd p { margin: 0; color: var(--st-text-2); }
   .rd fieldset { border: 1px solid var(--st-hair); border-radius: 4px; display: flex; flex-direction: column; gap: 4px; }
   .rd .rd-confirm { color: var(--st-warn); }
-  .rd .rd-scope { font-size: 0.7rem; }
+  .rd .rd-scope { font-size: 0.74rem; }
   .rd-actions { display: flex; justify-content: flex-end; gap: 6px; }
-  .rd-actions button { font-size: 0.72rem; padding: 3px 10px; border-radius: 4px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); cursor: pointer; }
+  .rd-actions button { font-size: 0.74rem; padding: 3px 10px; border-radius: 4px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); cursor: pointer; }
   .rd-actions .rd-primary { border-color: var(--st-accent-fill); background: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .rd-actions button:disabled { opacity: 0.5; cursor: default; }
   @media (max-height: 600px) { .rd { top: 40px; max-height: calc(100vh - 56px); } }
   .rp { position: fixed; z-index: 906; top: 110px; left: 50%; transform: translateX(-50%); width: min(24rem, 92vw); background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 6px; padding: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); display: flex; flex-direction: column; gap: 6px; font-size: 0.74rem; box-sizing: border-box; }
   .rp p { margin: 0; }
-  .rp .rp-sub { color: var(--st-text-2); font-size: 0.7rem; }
+  .rp .rp-sub { color: var(--st-text-2); font-size: 0.74rem; }
   .rp-bar { height: 4px; border-radius: 2px; background: var(--st-hair); overflow: hidden; position: relative; }
   .rp-bar span { position: absolute; inset: 0 auto 0 0; width: 35%; background: var(--st-accent); border-radius: 2px; animation: rp-slide 1.2s ease-in-out infinite; }
   @keyframes rp-slide { from { left: -35%; } to { left: 100%; } }
   @media (prefers-reduced-motion: reduce) { .rp-bar span { animation: none; width: 100%; opacity: 0.5; } }
-  .rp button { align-self: flex-end; font-size: 0.72rem; padding: 3px 10px; border-radius: 4px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); cursor: pointer; }
+  .rp button { align-self: flex-end; font-size: 0.74rem; padding: 3px 10px; border-radius: 4px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); cursor: pointer; }
   .rp button:disabled { opacity: 0.5; cursor: default; }
 </style>

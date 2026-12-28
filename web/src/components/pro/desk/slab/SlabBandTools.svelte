@@ -76,13 +76,13 @@
 </div>
 
 <style>
-  .st { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--st-hair); font-size: 0.7rem; }
+  .st { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--st-hair); font-size: 0.74rem; }
   .st-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
   .st label { display: inline-flex; align-items: center; gap: 3px; color: var(--st-text-2); }
-  .st input[type='number'] { width: 3.6rem; font-size: 0.7rem; }
-  .st .st-wide input { width: 12rem; font-size: 0.7rem; }
-  .st select { font-size: 0.7rem; }
-  .st button { font-size: 0.68rem; padding: 1px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
+  .st input[type='number'] { width: 3.6rem; font-size: 0.74rem; }
+  .st .st-wide input { width: 12rem; font-size: 0.74rem; }
+  .st select { font-size: 0.74rem; }
+  .st button { font-size: 0.74rem; padding: 1px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
   .st button:disabled { opacity: 0.45; cursor: default; }
   .st-hint { margin: 0; color: var(--st-text-3); }
 </style>

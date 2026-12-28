@@ -36,12 +36,12 @@
 </details>
 
 <style>
-  .tb summary { font-size: 0.68rem; cursor: pointer; color: var(--st-text); }
-  .tb { font-size: 0.66rem; color: var(--st-text-2); }
+  .tb summary { font-size: 0.74rem; cursor: pointer; color: var(--st-text); }
+  .tb { font-size: 0.74rem; color: var(--st-text-2); }
   .row, .vals { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; margin: 0.25rem 0; }
   label { display: flex; flex-direction: column; gap: 0.1rem; }
-  .lines textarea { width: 100%; font-size: 0.66rem; }
-  input, select, button, textarea { font-size: 0.66rem; padding: 0.05rem 0.3rem; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; }
+  .lines textarea { width: 100%; font-size: 0.74rem; }
+  input, select, button, textarea { font-size: 0.74rem; padding: 0.05rem 0.3rem; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; }
   input[type='number'] { width: 4.5rem; }
   .vals input { width: 8rem; }
   button { cursor: pointer; }

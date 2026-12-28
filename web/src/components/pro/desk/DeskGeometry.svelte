@@ -25,11 +25,11 @@
 
 <style>
   .dg { padding: 10px; overflow: auto; }
-  .dg-run { font-size: 0.72rem; padding: 3px 10px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
-  .dg-ok { font-size: 0.72rem; color: var(--st-ok); }
-  ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 0.7rem; }
-  li { border-left: 2px solid var(--st-hair-strong); padding-left: 6px; }
-  li.sev-error { border-left-color: var(--st-danger); } li.sev-warning { border-left-color: var(--st-warn); }
+  .dg-run { font-size: 0.74rem; padding: 3px 10px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
+  .dg-ok { font-size: 0.74rem; color: var(--st-ok); }
+  ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 0.74rem; }
+  li { border-left: 1px solid var(--st-hair-strong); padding-left: 6px; }
+  li.sev-error { background: var(--st-danger-bg); } li.sev-warning { background: var(--st-warn-bg); }
   .dg-code { font-family: var(--st-mono, monospace); color: var(--st-text-3); }
   li button { background: none; border: none; color: var(--st-accent); cursor: pointer; padding: 0 2px; font: inherit; }
 </style>

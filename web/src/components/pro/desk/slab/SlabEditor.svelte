@@ -183,9 +183,9 @@
 </div>
 
 <style>
-  .se { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 8px; padding: 8px; font-size: 0.72rem; }
+  .se { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 8px; padding: 8px; font-size: 0.74rem; }
   .se-list ul { list-style: none; margin: 0; padding: 0; max-height: 70vh; overflow: auto; }
-  .se-list li button { width: 100%; text-align: left; font-size: 0.68rem; padding: 2px 4px; border: none; background: none; color: var(--st-text-2); cursor: pointer; }
+  .se-list li button { width: 100%; text-align: left; font-size: 0.74rem; padding: 2px 4px; border: none; background: none; color: var(--st-text-2); cursor: pointer; }
   .se-list li button.on { background: var(--st-surface-3); color: var(--st-text); }
   .se-svg { width: 100%; max-width: 560px; background: var(--st-surface); border: 1px solid var(--st-hair); border-radius: 4px; }
   .se-panel { fill: var(--st-surface-2); stroke: var(--st-text-3); }
@@ -197,11 +197,11 @@
   .se-col { fill: var(--st-text-2); }
   .se-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 18rem); gap: 10px; }
   .se-cols h5 { margin: 6px 0 4px; font-size: 0.74rem; }
-  .se-base input, .se-grid input, .se-row input { width: 3.6rem; font-size: 0.7rem; }
+  .se-base input, .se-grid input, .se-row input { width: 3.6rem; font-size: 0.74rem; }
   .se-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 3px 8px; }
   .se-grid label, .se-row label { display: flex; align-items: center; gap: 4px; color: var(--st-text-2); }
   .se-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
-  .se-btn { font-size: 0.68rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
+  .se-btn { font-size: 0.74rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
   .se-primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .se-danger { border-color: var(--st-danger); color: var(--st-danger); margin-top: 4px; }
   .se-checks { border-collapse: collapse; width: 100%; }

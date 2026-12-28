@@ -249,27 +249,27 @@
       rgba(221, 170, 0, 0.14) 0 6px, rgba(120, 92, 0, 0.14) 6px 12px);
     color: var(--st-warn);
   }
-  .banner p { margin: 0; font-size: 0.72rem; line-height: 1.45; }
+  .banner p { margin: 0; font-size: 0.74rem; line-height: 1.45; }
   .banner-tag { font-size: 0.95rem; line-height: 1.2; }
   .head h3 { margin: 0; font-size: 0.86rem; font-weight: 600; }
-  .sub { margin: 2px 0 0; font-size: 0.7rem; color: var(--st-text-2); }
-  .code-line { display: flex; gap: 6px; align-items: center; font-size: 0.72rem; }
+  .sub { margin: 2px 0 0; font-size: 0.74rem; color: var(--st-text-2); }
+  .code-line { display: flex; gap: 6px; align-items: center; font-size: 0.74rem; }
   .tag {
-    font-size: 0.64rem; font-weight: 600; padding: 1px 5px; border-radius: 3px;
+    font-size: 0.74rem; font-weight: 600; padding: 1px 5px; border-radius: 3px;
     background: var(--st-surface-3); color: var(--st-text);
   }
   .muted { color: var(--st-text-3); }
-  .notices { margin: 0; padding-left: 16px; font-size: 0.7rem; color: var(--st-text-2); }
+  .notices { margin: 0; padding-left: 16px; font-size: 0.74rem; color: var(--st-text-2); }
   .notices li { margin-bottom: 3px; line-height: 1.4; }
   .empty { padding: 12px; border: 1px dashed var(--st-hair); border-radius: 4px; }
   .empty p { margin: 0 0 6px; font-size: 0.74rem; color: var(--st-text-2); }
   .census-title { font-weight: 600; }
-  .census { list-style: none; margin: 0; padding: 0; font-size: 0.72rem; }
+  .census { list-style: none; margin: 0; padding: 0; font-size: 0.74rem; }
   .census li { display: flex; justify-content: space-between; padding: 1px 0; color: var(--st-text-2); }
   .summary { margin: 0; font-size: 0.74rem; color: var(--st-text); }
-  .inferred { margin: 0; font-size: 0.68rem; color: var(--st-warn); }
+  .inferred { margin: 0; font-size: 0.74rem; color: var(--st-warn); }
   .table-wrap { flex: none; overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.7rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
   th, td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--st-surface-3); }
   th { color: var(--st-text-2); font-weight: 600; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -277,15 +277,15 @@
   .gaps summary { cursor: pointer; font-size: 0.74rem; font-weight: 600; }
   .gaps summary:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 2px; }
   .count {
-    font-size: 0.66rem; font-weight: 600; padding: 0 5px; border-radius: 3px;
+    font-size: 0.74rem; font-weight: 600; padding: 0 5px; border-radius: 3px;
     background: rgba(128, 128, 128, 0.3);
   }
-  .gaps-intro { margin: 6px 0; font-size: 0.68rem; color: var(--st-text-2); }
-  .gaps ul { margin: 0; padding-left: 16px; font-size: 0.68rem; }
+  .gaps-intro { margin: 6px 0; font-size: 0.74rem; color: var(--st-text-2); }
+  .gaps ul { margin: 0; padding-left: 16px; font-size: 0.74rem; }
   .gaps li { margin-bottom: 5px; line-height: 1.4; }
   .gaps strong { display: block; color: var(--st-text); font-weight: 600; }
   .limitation { color: var(--st-text-2); }
-  .refs { display: block; color: var(--st-text-3); font-family: monospace; font-size: 0.64rem; }
+  .refs { display: block; color: var(--st-text-3); font-family: monospace; font-size: 0.74rem; }
 
   /*
     One focus ring for every control in this panel.
@@ -304,11 +304,11 @@
   }
   /* The grade cell holds two facts, so it stacks them rather than running them together. */
   .grade-name { font-family: var(--st-mono, monospace); }
-  .grade-std { display: block; font-size: 0.58rem; color: var(--st-text-3); }
-  .grade-none, .grade-unknown { color: var(--st-text-3); font-size: 0.6rem; }
+  .grade-std { display: block; font-size: 0.74rem; color: var(--st-text-3); }
+  .grade-none, .grade-unknown { color: var(--st-text-3); font-size: 0.74rem; }
   .grade-unknown { border-bottom: 1px dotted var(--st-warn); }
   /* The edition and the maturity sit beside the name, quieter than it: they qualify the
      declaration rather than being the declaration. */
-  .edition { font-size: 0.64rem; color: var(--st-text-2); }
-  .maturity { font-size: 0.6rem; color: var(--st-text-3); text-transform: uppercase; letter-spacing: 0.04em; }
+  .edition { font-size: 0.74rem; color: var(--st-text-2); }
+  .maturity { font-size: 0.74rem; color: var(--st-text-3); text-transform: uppercase; letter-spacing: 0.04em; }
 </style>

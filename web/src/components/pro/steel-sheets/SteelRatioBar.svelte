@@ -20,7 +20,7 @@
   .ok .srb-fill { background: var(--st-ok); }
   .warn .srb-fill { background: var(--st-warn); }
   .fail .srb-fill { background: var(--st-danger); }
-  .srb-n { font-size: 0.72rem; color: var(--st-text-2); }
+  .srb-n { font-size: 0.74rem; color: var(--st-text-2); }
   .fail .srb-n { color: var(--st-danger); font-weight: 600; }
   .none .srb-n { color: var(--st-text-3); }
 </style>

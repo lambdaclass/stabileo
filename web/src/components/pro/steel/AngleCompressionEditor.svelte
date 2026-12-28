@@ -101,7 +101,7 @@
 {/if}
 
 <style>
-  .ang-list { margin: 4px 0 0; padding-left: 16px; font-size: 0.62rem; }
-  .ang select, .ang input { font-size: 0.65rem; }
+  .ang-list { margin: 4px 0 0; padding-left: 16px; font-size: 0.74rem; }
+  .ang select, .ang input { font-size: 0.74rem; }
   .ang input { width: 80px; }
 </style>

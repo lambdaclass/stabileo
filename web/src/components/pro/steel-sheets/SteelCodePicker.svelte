@@ -30,7 +30,7 @@
 </label>
 
 <style>
-  .scp { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 0.72rem; color: var(--st-text-3); }
+  .scp { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 0.74rem; color: var(--st-text-3); }
   .scp.compact { width: auto; }
   .scp-r { display: inline-flex; align-items: center; gap: 6px; }
   .scp select { font: inherit; font-size: 0.76rem; font-weight: 600; height: 28px; padding: 0 6px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; }

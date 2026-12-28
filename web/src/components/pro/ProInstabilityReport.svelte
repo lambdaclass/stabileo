@@ -47,8 +47,8 @@
 
 <style>
   .instab { border-color: var(--st-danger); }
-  .instab-lead { margin: 0 0 6px; font-size: 0.68rem; color: var(--st-text-2); }
-  .instab-part { margin: 0 0 4px; font-size: 0.66rem; color: var(--st-text-2); }
-  .instab-table { width: 100%; border-collapse: collapse; font-size: 0.64rem; margin-bottom: 4px; }
+  .instab-lead { margin: 0 0 6px; font-size: 0.74rem; color: var(--st-text-2); }
+  .instab-part { margin: 0 0 4px; font-size: 0.74rem; color: var(--st-text-2); }
+  .instab-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; margin-bottom: 4px; }
   .instab-table th, .instab-table td { padding: 2px 4px; border-bottom: 1px solid var(--st-hair); text-align: left; }
 </style>

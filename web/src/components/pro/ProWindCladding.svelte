@@ -88,7 +88,7 @@
 {/if}
 
 <style>
-  .al-table { width: 100%; border-collapse: collapse; font-size: 0.66rem; font-variant-numeric: tabular-nums; }
+  .al-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; font-variant-numeric: tabular-nums; }
   .al-table th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 3px 4px; border-bottom: 1px solid var(--st-hair); }
   .al-table td { padding: 3px 4px; border-bottom: 1px solid var(--st-hair); color: var(--st-text-2); }
 </style>

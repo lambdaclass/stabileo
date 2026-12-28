@@ -168,21 +168,21 @@
   .dp-step { display: inline-flex; align-items: center; gap: 5px; font-size: 0.74rem; padding: 3px 9px; border-radius: 4px; border: 1px solid var(--st-hair); background: none; color: var(--st-text-2); cursor: pointer; white-space: nowrap; }
   .dp-step:hover { background: var(--st-surface-3); color: var(--st-text); }
   .dp-step.on { border-color: var(--st-accent); color: var(--st-text); background: var(--st-surface-2, var(--st-surface)); }
-  .dp-mark { display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; border-radius: 50%; font-size: 0.62rem; border: 1px solid var(--st-hair-strong); color: var(--st-text-2); }
+  .dp-mark { display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; border-radius: 50%; font-size: 0.74rem; border: 1px solid var(--st-hair-strong); color: var(--st-text-2); }
   .dp-step[data-state='complete'] .dp-mark { border-color: var(--st-ok); color: var(--st-ok); }
   .dp-step[data-state='current'] .dp-mark { border-color: var(--st-accent); color: var(--st-text); }
   .dp-step[data-state='blocked'] { opacity: 0.6; }
-  .dp-count { font-size: 0.62rem; padding: 0 5px; border-radius: 8px; background: var(--st-danger-fill); color: var(--st-text-on-accent); }
+  .dp-count { font-size: 0.74rem; padding: 0 5px; border-radius: 8px; background: var(--st-danger-fill); color: var(--st-text-on-accent); }
   .dp-actions { display: flex; align-items: center; gap: 6px; padding-left: 10px; border-left: 1px solid var(--st-hair); min-height: 1.6rem; }
   .dp-actions:empty { display: none; }
-  .dp-actions button { font-size: 0.72rem; padding: 3px 10px; border-radius: 4px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); cursor: pointer; white-space: nowrap; }
+  .dp-actions button { font-size: 0.74rem; padding: 3px 10px; border-radius: 4px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); cursor: pointer; white-space: nowrap; }
   .dp-actions .dp-primary { border-color: var(--st-accent-fill); background: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .dp-actions button:disabled { opacity: 0.5; cursor: default; }
   .dp-status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; flex: 1; }
-  .dp-note, .dp-warn, .dp-next { font-size: 0.7rem; color: var(--st-text-2); }
+  .dp-note, .dp-warn, .dp-next { font-size: 0.74rem; color: var(--st-text-2); }
   .dp-warn { color: var(--st-warn); }
-  .dp-drafts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 0.7rem; color: var(--st-text); border-left: 2px solid var(--st-warn); padding-left: 6px; }
-  .dp-drafts button { font-size: 0.68rem; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); cursor: pointer; }
+  .dp-drafts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--st-text); background: var(--st-warn-bg); padding: 4px 8px; border-radius: var(--st-radius); }
+  .dp-drafts button { font-size: 0.74rem; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); cursor: pointer; }
   .dp-close { margin-left: auto; background: none; border: none; color: var(--st-text-2); font-size: 1rem; cursor: pointer; }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
   /* A short window: one line, scrolled sideways, rather than two rows over the viewer. */
@@ -197,6 +197,6 @@
     .dp-step { padding: 3px 6px; }
     .dp-actions { padding-left: 0; border-left: none; }
   }
-  .dp-tol { display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; color: var(--st-text-2); }
-  .dp-tol input { width: 3.4rem; font-size: 0.7rem; }
+  .dp-tol { display: inline-flex; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--st-text-2); }
+  .dp-tol input { width: 3.4rem; font-size: 0.74rem; }
 </style>

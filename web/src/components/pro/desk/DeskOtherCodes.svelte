@@ -34,7 +34,7 @@
 <style>
   .dc { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .dc-modes { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px 0; }
-  .dc-mode { flex: 1 1 16rem; display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text-2); cursor: pointer; font-size: 0.7rem; }
+  .dc-mode { flex: 1 1 16rem; display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text-2); cursor: pointer; font-size: 0.74rem; }
   .dc-mode strong { font-size: 0.76rem; color: var(--st-text); }
   .dc-mode em { font-style: normal; color: var(--st-text-3); }
   .dc-mode.on { border-color: var(--st-accent); background: var(--st-surface-2, var(--st-surface)); }

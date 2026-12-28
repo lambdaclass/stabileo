@@ -316,16 +316,16 @@
   svg.shape text { fill: var(--st-text-2); font-family: var(--st-sans); }
 
   /* The total leads the two lines under the drawing: it is what gets cut. */
-  .total { display: block; font-size: 0.68rem; font-weight: 600; color: var(--st-text); }
-  .bends { display: block; font-size: 0.64rem; color: var(--st-text-2); }
-  .hooks { display: block; font-size: 0.64rem; color: var(--st-text-2); }
+  .total { display: block; font-size: 0.74rem; font-weight: 600; color: var(--st-text); }
+  .bends { display: block; font-size: 0.74rem; color: var(--st-text-2); }
+  .hooks { display: block; font-size: 0.74rem; color: var(--st-text-2); }
   /*
     That the hooks were folded is a statement about the DRAWING, so it sits under the table with
     the other things the table says about itself. Dim rather than amber: it is the ordinary
     case for a tie, not a gap.
   */
-  .folded { margin: 0.15rem 0 0; font-size: 0.64rem; color: var(--st-text-2); line-height: 1.35; }
-  .code { font-family: var(--st-mono); font-size: 0.7rem; }
+  .folded { margin: 0.15rem 0 0; font-size: 0.74rem; color: var(--st-text-2); line-height: 1.35; }
+  .code { font-family: var(--st-mono); font-size: 0.74rem; }
   /* No picture is a statement, not a blank. Amber, because it is a gap the reader must act on. */
-  .nodiagram { display: block; font-size: 0.64rem; color: var(--st-warn); line-height: 1.3; }
+  .nodiagram { display: block; font-size: 0.74rem; color: var(--st-warn); line-height: 1.3; }
 </style>

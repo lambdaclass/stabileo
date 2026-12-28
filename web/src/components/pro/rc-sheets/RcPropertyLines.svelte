@@ -129,11 +129,11 @@
   .pier.edge, .pier.corner { stroke: var(--st-warn); }
   .rpl-side { display: flex; flex-direction: column; gap: 6px; max-width: 32ch; }
   .rpl-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-  .rpl-chips button { font-size: 0.72rem; padding: 2px 8px; border: 1px solid var(--st-hair); border-radius: 4px; background: var(--st-surface-2); color: var(--st-text-2); cursor: pointer; }
+  .rpl-chips button { font-size: 0.74rem; padding: 2px 8px; border: 1px solid var(--st-hair); border-radius: 4px; background: var(--st-surface-2); color: var(--st-text-2); cursor: pointer; }
   .rpl-chips button.on { border-color: var(--st-warn); color: var(--st-warn); font-weight: 600; }
-  .rpl-none { font-size: 0.72rem; color: var(--st-warn); }
+  .rpl-none { font-size: 0.74rem; color: var(--st-warn); }
   .rpl-apply { display: flex; flex-wrap: wrap; gap: 6px; }
-  .rpl-apply button { font-size: 0.72rem; padding: 4px 10px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: var(--st-surface-2); color: var(--st-text); cursor: pointer; }
+  .rpl-apply button { font-size: 0.74rem; padding: 4px 10px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: var(--st-surface-2); color: var(--st-text); cursor: pointer; }
   .rpl-apply button.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
-  .rpl-note { font-size: 0.72rem; color: var(--st-text-3); }
+  .rpl-note { font-size: 0.74rem; color: var(--st-text-3); }
 </style>

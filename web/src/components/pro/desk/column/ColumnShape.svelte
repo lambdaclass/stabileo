@@ -34,9 +34,9 @@
 </section>
 
 <style>
-  .cs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.7rem; color: var(--st-text-2); margin: 4px 0; }
+  .cs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.74rem; color: var(--st-text-2); margin: 4px 0; }
   .cs label { display: flex; align-items: center; gap: 4px; }
-  .cs input { width: 3.6rem; font-size: 0.7rem; }
-  .cs select { font-size: 0.7rem; }
-  .cs button { font-size: 0.68rem; padding: 1px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
+  .cs input { width: 3.6rem; font-size: 0.74rem; }
+  .cs select { font-size: 0.74rem; }
+  .cs button { font-size: 0.74rem; padding: 1px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
 </style>

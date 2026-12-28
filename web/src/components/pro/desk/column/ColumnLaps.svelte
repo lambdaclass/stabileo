@@ -46,13 +46,13 @@
 <style>
   .cl { margin-top: 6px; border: 1px solid var(--st-hair); border-radius: 4px; padding: 6px 8px; background: var(--st-surface-2); }
   .cl h5 { margin: 0 0 4px; font-size: 0.74rem; }
-  .cl table { border-collapse: collapse; font-size: 0.7rem; }
+  .cl table { border-collapse: collapse; font-size: 0.74rem; }
   .cl td { padding: 1px 8px 1px 0; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
   .ref { color: var(--st-text-3); }
-  .cl input { width: 4rem; font-size: 0.7rem; }
+  .cl input { width: 4rem; font-size: 0.74rem; }
   .cl-row { display: flex; gap: 6px; margin-top: 4px; }
-  .cl button { font-size: 0.68rem; padding: 1px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
+  .cl button { font-size: 0.74rem; padding: 1px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
   .bad { color: var(--st-danger); }
-  .cl-hint { margin: 4px 0 0; font-size: 0.68rem; }
+  .cl-hint { margin: 4px 0 0; font-size: 0.74rem; }
 </style>

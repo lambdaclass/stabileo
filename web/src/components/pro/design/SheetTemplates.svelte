@@ -33,12 +33,12 @@
 </details>
 
 <style>
-  .st summary { font-size: 0.68rem; cursor: pointer; color: var(--st-text); }
-  .st { font-size: 0.66rem; color: var(--st-text-2); }
+  .st summary { font-size: 0.74rem; cursor: pointer; color: var(--st-text); }
+  .st { font-size: 0.74rem; color: var(--st-text-2); }
   .row { display: flex; gap: 0.3rem; margin: 0.25rem 0; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; }
   li { display: flex; align-items: center; gap: 0.3rem; }
-  input, button { font-size: 0.66rem; padding: 0.05rem 0.3rem; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; }
+  input, button { font-size: 0.74rem; padding: 0.05rem 0.3rem; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; }
   button { cursor: pointer; }
   button:disabled { opacity: 0.45; }
   .muted { margin: 0; }

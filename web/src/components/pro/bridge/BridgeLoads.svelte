@@ -103,8 +103,8 @@
 
 <style>
   .bl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 6px; align-items: end; }
-  .bl-l { display: flex; flex-direction: column; gap: 2px; font-size: 0.68rem; color: var(--st-text-2); }
-  .bl-l select { font-size: 0.72rem; }
+  .bl-l { display: flex; flex-direction: column; gap: 2px; font-size: 0.74rem; color: var(--st-text-2); }
+  .bl-l select { font-size: 0.74rem; }
   .bl-svg { width: 100%; height: auto; background: var(--st-surface-2); border-radius: var(--st-radius); margin: 4px 0; }
   .bl-truck { fill: var(--st-surface-3); stroke: var(--st-text-3); stroke-width: 0.8; }
   .bl-wheel { fill: var(--st-text-2); }

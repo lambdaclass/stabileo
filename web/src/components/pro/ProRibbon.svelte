@@ -606,14 +606,14 @@
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     height: 26px; min-width: 26px; padding: 0 6px;
     border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius);
-    background: var(--st-surface); color: var(--st-text-3); font-size: 0.7rem; cursor: pointer; white-space: nowrap;
+    background: var(--st-surface); color: var(--st-text-3); font-size: 0.74rem; cursor: pointer; white-space: nowrap;
   }
   .pr-search:hover { color: var(--st-text-2); border-color: var(--st-accent); }
   .pr-search-label { display: none; }
   .folded .pr-search-label { display: inline; }
   .pr-badge {
     font-family: var(--st-mono);
-    font-size: 0.58rem;
+    font-size: 0.74rem;
     line-height: 1;
     padding: 0.12rem 0.25rem;
     border-radius: 2px;
@@ -653,7 +653,7 @@
     border-radius: var(--st-radius) 0 0 var(--st-radius);
     color: var(--st-text-3);
     font-family: var(--st-mono);
-    font-size: 0.68rem;
+    font-size: 0.74rem;
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -678,7 +678,7 @@
     border-right: 1px solid var(--st-hair);
   }
   .pr-persist .pr-cmd { min-width: 52px; padding: 0.3rem; }
-  .pr-persist .pr-cmd-label { font-size: 0.63rem; line-height: 1.15; }
+  .pr-persist .pr-cmd-label { font-size: 0.74rem; line-height: 1.15; }
   @media (max-width: 1500px) {
     .pr-group.pr-persist { padding-left: 0.95rem; padding-right: 0.45rem; }
     .pr-persist .pr-cmd { min-width: 46px; }
@@ -721,7 +721,7 @@
     line-height: 1.08;
     text-align: center;
   }
-  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='2'] .pr-cmd:not(.pr-menu-item) .pr-cmd-label { font-size: 0.6rem; }
+  :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='2'] .pr-cmd:not(.pr-menu-item) .pr-cmd-label { font-size: 0.74rem; }
   :is(.pr-groups, .pr-tail, .pr-copy):is([data-fit='5'], [data-fit='6']) .pr-cmd-label { display: none; }
   .pr-menus-each { display: contents; }
   .pr-menus-one { display: none; }
@@ -743,14 +743,14 @@
   .pr-sub {
     display: inline-flex; align-items: center; justify-content: center; gap: 3px;
     padding: 0 6px; line-height: 1.35; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius);
-    background: none; color: var(--st-text-3); font-family: var(--st-sans); font-size: 0.6rem; white-space: nowrap; cursor: pointer;
+    background: none; color: var(--st-text-3); font-family: var(--st-sans); font-size: 0.74rem; white-space: nowrap; cursor: pointer;
   }
   .pr-sub:hover, .pr-sub.active { color: var(--st-text); border-color: var(--st-accent); }
   .pr-settings { min-width: 15rem; padding: 8px 10px; gap: 6px; }
-  .pr-settings-title { margin: 0; font-family: var(--st-mono); font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
+  .pr-settings-title { margin: 0; font-family: var(--st-mono); font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
   .pr-settings-mesh :global(.amc) { max-width: none; padding: 0; gap: 6px; font-size: 0.74rem; }
   .pr-settings-mesh :global(.amc-btn) { padding: 2px 8px; }
-  .pr-settings-empty { margin: 0; font-size: 0.72rem; color: var(--st-text-3); }
+  .pr-settings-empty { margin: 0; font-size: 0.74rem; color: var(--st-text-3); }
 
   /* Solve, at the end of Model's row whatever the width. */
   .pr-tail { flex: none; display: flex; align-items: stretch; height: var(--pr-body-h); padding: 0.2rem 0 0; }
@@ -824,7 +824,7 @@
     border-radius: var(--st-radius);
     color: var(--st-text-2);
     font-family: var(--st-sans);
-    font-size: 0.68rem;
+    font-size: 0.74rem;
     padding: 0.18rem 0.35rem;
     cursor: pointer;
     transition: background 0.12s, color 0.12s, border-color 0.12s;
@@ -858,14 +858,14 @@
   .pr-cmd.active .pr-menu-sym { color: inherit; }
   .pr-menu-text { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; }
   .pr-menu-text .pr-cmd-label { font-weight: 600; color: var(--st-text); }
-  .pr-menu-desc { max-width: 19rem; font-size: 0.66rem; line-height: 1.3; color: var(--st-text-3); white-space: normal; }
+  .pr-menu-desc { max-width: 19rem; font-size: 0.74rem; line-height: 1.3; color: var(--st-text-3); white-space: normal; }
   .pr-cmd-label { white-space: nowrap; }
-  .pr-cmd-testing { padding: 0 4px; border: 1px solid var(--st-warn); border-radius: 3px; background: color-mix(in srgb, var(--st-warn) 14%, transparent); color: var(--st-text); font-size: 0.56rem; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+  .pr-cmd-testing { padding: 0 4px; border: 1px solid var(--st-warn); border-radius: 3px; background: color-mix(in srgb, var(--st-warn) 14%, transparent); color: var(--st-text); font-size: 0.74rem; font-weight: 600; line-height: 1.4; white-space: nowrap; }
 
   /* A symbol is a symbol: mono, so N and My read as notation, not as words. */
   .pr-cmd-label.symbol {
     font-family: var(--st-mono);
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     letter-spacing: 0.02em;
   }
 
@@ -874,7 +874,7 @@
     margin: 0.15rem 0 0;
     text-align: center;
     font-family: var(--st-mono);
-    font-size: 0.58rem;
+    font-size: 0.74rem;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--st-text-3);
@@ -899,7 +899,7 @@
     .pr-persist .pr-cmd-label { display: none; }
     .pr-persist .pr-cmd { min-width: 34px; }
     .pr-stages { width: 104px; }
-    .pr-stages:has(> :nth-child(3)) .pr-stage { font-size: 0.58rem; gap: 5px; }
+    .pr-stages:has(> :nth-child(3)) .pr-stage { font-size: 0.74rem; gap: 5px; }
   }
 
 </style>

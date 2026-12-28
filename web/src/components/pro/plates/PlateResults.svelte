@@ -108,7 +108,7 @@
 {/if}
 
 <style>
-  .pr { margin: 6px 0 10px; padding: 8px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: var(--st-surface-2); font-size: 0.72rem; color: var(--st-text-2); display: flex; flex-direction: column; gap: 4px; }
+  .pr { margin: 6px 0 10px; padding: 8px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: var(--st-surface-2); font-size: 0.74rem; color: var(--st-text-2); display: flex; flex-direction: column; gap: 4px; }
   header { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
   header strong { color: var(--st-text); }
   .pr-dim { color: var(--st-text-3); margin: 0; }

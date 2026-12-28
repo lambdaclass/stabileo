@@ -111,7 +111,7 @@
     background: var(--st-surface-2);
     color: var(--st-text-2);
     font: inherit;
-    font-size: 0.68rem;
+    font-size: 0.74rem;
     cursor: pointer;
   }
   .fold:hover { background: var(--st-surface-3); color: var(--st-text); }

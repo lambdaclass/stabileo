@@ -231,49 +231,49 @@
 
 <style>
   .notices { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
-  .notice { display: grid; grid-template-columns: auto 1fr; gap: 0 6px; font-size: 0.68rem; padding: 3px 5px; border-left: 2px solid var(--st-hair-strong); }
-  .notice-error { border-left-color: var(--st-danger); }
-  .notice-warning { border-left-color: var(--st-warn); }
+  .notice { display: grid; grid-template-columns: auto 1fr; gap: 0 6px; font-size: 0.74rem; padding: 3px 5px; border-left: 1px solid var(--st-hair-strong); }
+  .notice-error { background: var(--st-danger-bg); }
+  .notice-warning { background: var(--st-warn-bg); }
   .notice-code { font-family: var(--st-mono, monospace); color: var(--st-text-3); grid-row: span 2; }
   .notice-fix { color: var(--st-text-2); }
   .detail { display: flex; flex-direction: column; gap: 5px; }
-  .axes-line { display: flex; gap: 8px; flex-wrap: wrap; font-size: 0.68rem; color: var(--st-text-2); }
+  .axes-line { display: flex; gap: 8px; flex-wrap: wrap; font-size: 0.74rem; color: var(--st-text-2); }
   /* Figures in the app's own face, aligned (QA of 20-oct: three faces in one panel). */
   .mono { font-variant-numeric: tabular-nums; }
-  .small { font-size: 0.64rem; }
+  .small { font-size: 0.74rem; }
   .muted { color: var(--st-text-2); }
   .cert { display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
-    padding: 4px 7px; border-radius: 4px; font-size: 0.68rem; }
+    padding: 4px 7px; border-radius: 4px; font-size: 0.74rem; }
   .verdict { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 4px 6px; margin-bottom: 4px;
-    border: 1px solid var(--st-text-3); border-radius: 4px; font-size: 0.7rem; }
+    border: 1px solid var(--st-text-3); border-radius: 4px; font-size: 0.74rem; }
   .verdict-held { border-color: var(--st-warn); }
   .verdict-holds { color: var(--st-text); }
   .cert-local { background: var(--st-surface-3); border: 1px solid var(--st-text-3); color: var(--st-text); }
   .cert-scope { color: var(--st-text-2); }
-  .local-title { margin: 6px 0 2px; font-size: 0.72rem; }
+  .local-title { margin: 6px 0 2px; font-size: 0.74rem; }
   .cert-ok { background: rgba(34,204,102,0.10); border: 1px solid var(--st-ok); color: var(--st-text); }
   /* A violet fill on a badge whose border and label are both neutral, for a state that means
      "there is no certificate". `--st-provisional-bg` would be the near match and the wrong
      answer: an absence is not a provisional result, and the violet was quietly claiming it
      was. `--st-surface-3` is what its own border and text already said. */
   .cert-none { background: var(--st-surface-3); border: 1px solid var(--st-text-3); color: var(--st-text); }
-  .reason { font-size: 0.67rem; color: var(--st-text-2); padding-left: 4px; }
+  .reason { font-size: 0.74rem; color: var(--st-text-2); padding-left: 4px; }
   .limiting { display: flex; gap: 4px; flex-wrap: wrap; }
   .lim-chip { padding: 0 5px; background: var(--st-surface-3); border: 1px solid var(--st-text-3);
-    border-radius: 3px; font-size: 0.62rem; color: var(--st-text); }
-  .prov-note { display: flex; gap: 6px; align-items: center; font-size: 0.67rem; }
+    border-radius: 3px; font-size: 0.74rem; color: var(--st-text); }
+  .prov-note { display: flex; gap: 6px; align-items: center; font-size: 0.74rem; }
   /* The fourth site of the orange that was never `--st-warn` — beside a border that already
      was. One hue now. */
   .advice { border: 1px solid var(--st-warn); background: var(--st-warn-bg);
     border-radius: 4px; padding: 5px 7px; display: flex; flex-direction: column; gap: 3px; }
-  .advice-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 0.7rem; color: var(--st-text); }
-  .prelim { font-size: 0.62rem; color: var(--st-warn); font-style: italic; }
-  .advice-body { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.68rem; color: var(--st-text); }
+  .advice-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 0.74rem; color: var(--st-text); }
+  .prelim { font-size: 0.74rem; color: var(--st-warn); font-style: italic; }
+  .advice-body { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.74rem; color: var(--st-text); }
   .advice-btn { align-self: flex-start; padding: 2px 8px; background: var(--st-hair-strong);
     border: 1px solid var(--st-warn); border-radius: 3px; color: var(--st-text);
-    font-size: 0.68rem; font-weight: 600; cursor: pointer; }
+    font-size: 0.74rem; font-weight: 600; cursor: pointer; }
   .advice-btn:focus-visible { outline: 2px solid var(--st-value); outline-offset: 1px; }
-  table.checks { width: 100%; border-collapse: collapse; font-size: 0.67rem; }
+  table.checks { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
   table.checks th { text-align: left; padding: 2px 5px; border-bottom: 1px solid var(--st-hair-strong); color: var(--st-info); }
   table.checks td { padding: 2px 5px; border-bottom: 1px solid var(--st-surface-3); color: var(--st-text); }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -281,13 +281,13 @@
   .chk-fail td { color: var(--st-danger); }
   .chk-warn td { color: var(--st-warn); }
   .desc-row td { border-bottom: 1px solid var(--st-surface-3); }
-  .desc { font-size: 0.62rem; color: var(--st-text-2); padding-left: 12px !important; }
-  .none-note { display: flex; gap: 6px; align-items: center; font-size: 0.68rem; }
+  .desc { font-size: 0.74rem; color: var(--st-text-2); padding-left: 12px !important; }
+  .none-note { display: flex; gap: 6px; align-items: center; font-size: 0.74rem; }
   .fold { border: 1px solid var(--st-surface-3); border-radius: 4px; padding: 3px 6px; }
-  .fold summary { cursor: pointer; font-size: 0.68rem; color: var(--st-info); }
+  .fold summary { cursor: pointer; font-size: 0.74rem; color: var(--st-info); }
   .memos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px; margin-top: 4px; }
-  .memo-title { font-size: 0.66rem; font-weight: 700; color: var(--st-text-2); }
-  .memo-step { font-size: 0.62rem; color: var(--st-text-2); font-variant-numeric: tabular-nums; }
+  .memo-title { font-size: 0.74rem; font-weight: 700; color: var(--st-text-2); }
+  .memo-step { font-size: 0.74rem; color: var(--st-text-2); font-variant-numeric: tabular-nums; }
   .diagram { margin-top: 4px; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
 </style>

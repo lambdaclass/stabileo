@@ -182,14 +182,14 @@
 </div>
 
 <style>
-  .ms { display: flex; flex-direction: column; gap: 5px; font-size: 0.68rem; color: var(--st-text-2); }
+  .ms { display: flex; flex-direction: column; gap: 5px; font-size: 0.74rem; color: var(--st-text-2); }
   .ms-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .ms-row :global(input.ms-num) { width: 60px; }
-  .ms-unit { font-size: 0.66rem; color: var(--st-text-3); }
+  .ms-unit { font-size: 0.74rem; color: var(--st-text-3); }
   .ms-wide { flex: 1; min-width: 120px; }
-  .ms-hint { margin: 0; font-size: 0.62rem; color: var(--st-text-3); }
-  .ms-warn { margin: 0; font-size: 0.62rem; color: var(--st-warn); }
-  .ms-sides { border-collapse: collapse; font-size: 0.64rem; }
+  .ms-hint { margin: 0; font-size: 0.74rem; color: var(--st-text-3); }
+  .ms-warn { margin: 0; font-size: 0.74rem; color: var(--st-warn); }
+  .ms-sides { border-collapse: collapse; font-size: 0.74rem; }
   .ms-sides th { font-weight: 500; color: var(--st-text-3); text-align: left; padding: 1px 4px; }
   .ms-sides td { padding: 1px 4px; }
   .ms-sides input { width: 56px; }

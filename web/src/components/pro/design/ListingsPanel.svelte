@@ -63,7 +63,7 @@
 </section>
 
 <style>
-  .lp { border-top: 1px solid var(--st-hair); padding-top: 0.5rem; display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.68rem; color: var(--st-text-2); }
+  .lp { border-top: 1px solid var(--st-hair); padding-top: 0.5rem; display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.74rem; color: var(--st-text-2); }
   h4 { margin: 0; font-size: 0.78rem; color: var(--st-text); }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; }
   li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem; }
@@ -72,7 +72,7 @@
   .row, .cols { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; }
   .cfg { padding: 0.25rem 0 0.4rem 0.8rem; display: flex; flex-direction: column; gap: 0.25rem; }
   label { display: inline-flex; align-items: center; gap: 0.2rem; }
-  input, button { font-size: 0.66rem; padding: 0.05rem 0.3rem; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; }
+  input, button { font-size: 0.74rem; padding: 0.05rem 0.3rem; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; }
   input[type='number'] { width: 3.2rem; }
   button { cursor: pointer; }
   .muted { margin: 0; }

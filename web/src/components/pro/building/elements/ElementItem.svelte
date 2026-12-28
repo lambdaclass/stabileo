@@ -49,7 +49,7 @@
 <style>
   .ei { border-top: 1px solid var(--st-hair); }
   .ei:first-child { border-top: none; }
-  .ei-line { display: flex; align-items: center; gap: 6px; padding: 3px 2px; cursor: pointer; list-style: none; font-size: 0.68rem; border-radius: 3px; }
+  .ei-line { display: flex; align-items: center; gap: 6px; padding: 3px 2px; cursor: pointer; list-style: none; font-size: 0.74rem; border-radius: 3px; }
   .ei-line::-webkit-details-marker { display: none; }
   .ei-line::before { content: '▸'; color: var(--st-text-3); width: 0.8em; flex: none; }
   .ei[open] > .ei-line::before { content: '▾'; }
@@ -62,12 +62,12 @@
   .ei-btn:hover { color: var(--st-text); background: var(--st-surface-3); }
   .ei-del:hover { color: var(--st-danger, var(--st-accent)); }
   .ei-body { display: flex; flex-direction: column; gap: 6px; padding: 4px 4px 8px 16px; }
-  .ei-rename { display: flex; align-items: center; gap: 6px; font-size: 0.66rem; color: var(--st-text-2); }
-  .ei-rename input { flex: 1; min-width: 0; font-size: 0.72rem; }
+  .ei-rename { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--st-text-2); }
+  .ei-rename input { flex: 1; min-width: 0; font-size: 0.74rem; }
   .ei-body :global(.ei-grid) { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 6px; }
-  .ei-body :global(.ei-grid label) { display: flex; flex-direction: column; gap: 2px; font-size: 0.66rem; color: var(--st-text-2); min-width: 0; }
-  .ei-body :global(.ei-grid input), .ei-body :global(.ei-grid select) { font-size: 0.72rem; min-width: 0; }
-  .ei-body :global(.ei-row) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.66rem; color: var(--st-text-2); }
-  .ei-body :global(.ei-sub) { margin: 2px 0 0; font-size: 0.6rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--st-text-3); }
-  .ei-body :global(.ei-info) { margin: 0; font-size: 0.64rem; color: var(--st-text-3); }
+  .ei-body :global(.ei-grid label) { display: flex; flex-direction: column; gap: 2px; font-size: 0.74rem; color: var(--st-text-2); min-width: 0; }
+  .ei-body :global(.ei-grid input), .ei-body :global(.ei-grid select) { font-size: 0.74rem; min-width: 0; }
+  .ei-body :global(.ei-row) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--st-text-2); }
+  .ei-body :global(.ei-sub) { margin: 2px 0 0; font-size: 0.74rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--st-text-3); }
+  .ei-body :global(.ei-info) { margin: 0; font-size: 0.74rem; color: var(--st-text-3); }
 </style>

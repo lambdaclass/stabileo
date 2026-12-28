@@ -104,8 +104,8 @@
 
 <style>
   .rst { margin: 0; display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid var(--st-hair); border-radius: 6px; background: var(--st-surface-2); }
-  figcaption { font-size: 0.72rem; font-weight: 600; color: var(--st-text-2); }
-  .rst-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.68rem; color: var(--st-text-2); }
+  figcaption { font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); }
+  .rst-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.74rem; color: var(--st-text-2); }
   .lg { display: inline-flex; align-items: center; gap: 4px; }
   .lg i { width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
   .dim { color: var(--st-text-3); }
@@ -133,6 +133,6 @@
   .item.hov .lbl, .item:focus-visible .lbl { text-decoration: underline; }
   .scale line { stroke: var(--st-text-2); stroke-width: 1.2; }
   .sct { font-size: 9px; fill: var(--st-text-2); dominant-baseline: central; font-family: var(--st-mono); }
-  .note { margin: 0; font-size: 0.68rem; color: var(--st-text-3); max-width: 110ch; min-height: 1.2em; }
+  .note { margin: 0; font-size: 0.74rem; color: var(--st-text-3); max-width: 110ch; min-height: 1.2em; }
   .note.bad { color: var(--st-danger); }
 </style>

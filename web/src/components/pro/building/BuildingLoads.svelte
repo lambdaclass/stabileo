@@ -134,17 +134,17 @@
 <ProAutoLoadsDialog open={autoOpen} onclose={() => (autoOpen = false)} />
 
 <style>
-  .bl-show { display: flex; align-items: center; gap: 4px; font-size: 0.7rem; color: var(--st-text-2); margin: 0 0 4px; }
-  .bl-h { margin: 8px 0 4px; font-size: 0.66rem; font-weight: 600; color: var(--st-text-2); text-transform: uppercase; letter-spacing: 0.04em; }
-  .bl-t { width: 100%; border-collapse: collapse; font-size: 0.68rem; }
+  .bl-show { display: flex; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--st-text-2); margin: 0 0 4px; }
+  .bl-h { margin: 8px 0 4px; font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); text-transform: uppercase; letter-spacing: 0.04em; }
+  .bl-t { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
   .bl-t th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 1px 3px; }
   .bl-t td { padding: 1px 3px; }
   .bl-t select { font: inherit; max-width: 9rem; }
   .bl-u { font-weight: 400; color: var(--st-text-3); }
   .bl-num { width: 3.6em; text-align: right; font: inherit; }
-  .bl-all { margin-top: 4px; font-size: 0.66rem; }
-  .bl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 3px 0; font-size: 0.68rem; color: var(--st-text-2); }
+  .bl-all { margin-top: 4px; font-size: 0.74rem; }
+  .bl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 3px 0; font-size: 0.74rem; color: var(--st-text-2); }
   .bl-fac { margin-top: 8px; }
-  .bl-fac summary { cursor: pointer; font-size: 0.68rem; color: var(--st-text-2); }
+  .bl-fac summary { cursor: pointer; font-size: 0.74rem; color: var(--st-text-2); }
   .bl-row select { font: inherit; max-width: 9rem; }
 </style>

@@ -17,6 +17,6 @@
 {/if}
 
 <style>
-  .variable-notice { padding: 5px 9px; border-radius: 4px; font-size: 0.73rem; line-height: 1.45;
+  .variable-notice { padding: 5px 9px; border-radius: 4px; font-size: 0.74rem; line-height: 1.45;
     background: var(--st-warn-bg); border: 1px solid var(--st-warn); color: var(--st-text); }
 </style>

@@ -5,6 +5,7 @@
   without an amount and counted as missing.
 -->
 <script lang="ts">
+  import InfoTip from '../../../InfoTip.svelte';
   import { t, tp, i18n } from '../../../../lib/i18n';
   import {
     activeBase, budgetSettings, currentBudget, describeItem, downloadBudgetBc3, downloadBudgetCsv, downloadBudgetXlsx,
@@ -45,7 +46,7 @@
 </script>
 
 <div class="sf" data-testid="budget-editor">
-  <p class="muted">{t('bud.ui.lead')}</p>
+  <h4 class="pk-title">{t('desk.tab.budget')}<InfoTip text={t('bud.ui.lead')} /></h4>
 
   <details class="sf-sec" bind:open={basesOpen} data-testid="budget-bases">
     <summary>{t('bud.ui.bases')} <span class="muted">· {base ? `${base.name} (${base.location}, ${base.currency})` : t('bud.ui.noBase')}</span></summary>
@@ -110,8 +111,8 @@
 </div>
 
 <style>
-  .sf { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem; font-size: 0.72rem; overflow: auto; }
-  .muted { margin: 0; color: var(--st-text-2); font-size: 0.68rem; line-height: 1.35; }
+  .sf { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem; font-size: 0.74rem; overflow: auto; }
+  .muted { margin: 0; color: var(--st-text-2); font-size: 0.74rem; line-height: 1.35; }
   .sf-sec { border: 1px solid var(--st-hair); border-radius: 4px; padding: 0.4rem 0.5rem; display: flex; flex-direction: column; gap: 0.35rem; }
   .sf-sec summary { cursor: pointer; font-weight: 600; }
   .sf-t { width: 100%; border-collapse: collapse; }
@@ -119,13 +120,13 @@
   .sf-t .n { text-align: right; font-variant-numeric: tabular-nums; }
   .sf-t tr.chap td { font-weight: 600; background: var(--st-surface-2); }
   .sf-form { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: end; margin: 0.3rem 0; }
-  .sf-form label { display: flex; flex-direction: column; gap: 0.1rem; color: var(--st-text-2); font-size: 0.66rem; }
+  .sf-form label { display: flex; flex-direction: column; gap: 0.1rem; color: var(--st-text-2); font-size: 0.74rem; }
   .sf-form label.wide { flex: 1 1 18rem; }
-  input, select, textarea { font-size: 0.72rem; width: 6.5rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; padding: 0.1rem 0.3rem; }
+  input, select, textarea { font-size: 0.74rem; width: 6.5rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; padding: 0.1rem 0.3rem; }
   textarea { width: 100%; font-family: var(--st-mono); }
   input.price { width: 5.5rem; text-align: right; }
   input[type='file'] { width: auto; }
   select { width: auto; }
-  button { font-size: 0.7rem; padding: 0.15rem 0.45rem; background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; }
+  button { font-size: 0.74rem; padding: 0.15rem 0.45rem; background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; }
   button.link { background: none; border: none; color: var(--st-value); padding: 0 0.3rem; }
 </style>

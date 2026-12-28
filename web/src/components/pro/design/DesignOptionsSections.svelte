@@ -228,19 +228,19 @@
 <style>
   .do > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
   .do-h { font-size: 0.78rem; font-weight: 500; }
-  .do-sum { font-size: 0.68rem; color: var(--st-text-2); }
+  .do-sum { font-size: 0.74rem; color: var(--st-text-2); }
   .do-opt { display: flex; flex-direction: column; gap: 1px; margin: 6px 0 2px; }
-  .do-chk { display: flex; align-items: flex-start; gap: 6px; font-size: 0.72rem; color: var(--st-text-2); line-height: 1.35; }
-  .do-inline { display: flex; align-items: center; gap: 4px; font-size: 0.72rem; color: var(--st-text-2); }
-  .do-inline input { width: 4.5rem; font-size: 0.72rem; }
-  .do-cl { font-size: 0.64rem; font-family: var(--st-mono); color: var(--st-text-2); padding-left: 20px; }
-  .do-off { font-size: 0.66rem; color: var(--st-warn); padding-left: 20px; }
+  .do-chk { display: flex; align-items: flex-start; gap: 6px; font-size: 0.74rem; color: var(--st-text-2); line-height: 1.35; }
+  .do-inline { display: flex; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--st-text-2); }
+  .do-inline input { width: 4.5rem; font-size: 0.74rem; }
+  .do-cl { font-size: 0.74rem; font-family: var(--st-mono); color: var(--st-text-2); padding-left: 20px; }
+  .do-off { font-size: 0.74rem; color: var(--st-warn); padding-left: 20px; }
   .do-opt.off .do-chk { opacity: 0.6; }
   .do-sub { margin-top: 6px; }
   .do-classes { display: flex; flex-wrap: wrap; gap: 2px 10px; padding-left: 20px; }
-  .do-cls { display: inline-flex; align-items: center; gap: 3px; font-size: 0.68rem; color: var(--st-text-2); }
-  .do-advice { margin: 6px 0 2px; font-size: 0.7rem; line-height: 1.4; color: var(--st-text-2); }
+  .do-cls { display: inline-flex; align-items: center; gap: 3px; font-size: 0.74rem; color: var(--st-text-2); }
+  .do-advice { margin: 6px 0 2px; font-size: 0.74rem; line-height: 1.4; color: var(--st-text-2); }
   .do-advice.warn { color: var(--st-warn); }
   .do-label { font-weight: 600; color: var(--st-text); }
-  .do-rules { margin: 2px 0 0; padding-left: 2.2em; font-size: 0.68rem; line-height: 1.45; color: var(--st-text-2); }
+  .do-rules { margin: 2px 0 0; padding-left: 2.2em; font-size: 0.74rem; line-height: 1.45; color: var(--st-text-2); }
 </style>

@@ -69,7 +69,7 @@
     background: var(--st-surface-2);
     color: var(--st-text-2);
     font: inherit;
-    font-size: 0.7rem;
+    font-size: 0.74rem;
     white-space: nowrap;
     cursor: pointer;
   }

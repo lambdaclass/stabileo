@@ -78,18 +78,18 @@
 </section>
 
 <style>
-  .fc { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; font-size: 0.7rem; }
-  .fc h5 { margin: 0; font-size: 0.72rem; }
+  .fc { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; font-size: 0.74rem; }
+  .fc h5 { margin: 0; font-size: 0.74rem; }
   .fc-row { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
   .fc-row label { display: flex; align-items: center; gap: 4px; color: var(--st-text-2); }
-  .fc-row input { width: 3.6rem; font-size: 0.7rem; }
-  .fc select { font-size: 0.7rem; max-width: 100%; }
+  .fc-row input { width: 3.6rem; font-size: 0.74rem; }
+  .fc select { font-size: 0.74rem; max-width: 100%; }
   .fc-table { border-collapse: collapse; width: 100%; }
   .fc-table th { text-align: left; font-weight: 600; padding-top: 4px; }
   .fc-table td { padding: 1px 6px 1px 0; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
   .st-length, .st-section, .st-noSource { color: var(--st-danger); }
-  .fc button { align-self: flex-start; font-size: 0.68rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
+  .fc button { align-self: flex-start; font-size: 0.74rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
   .fc button:disabled { opacity: 0.45; cursor: default; }
   .fc-hint { margin: 0; color: var(--st-text-3); }
 </style>

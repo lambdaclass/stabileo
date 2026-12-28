@@ -35,14 +35,14 @@
 </section>
 
 <style>
-  .jo { font-size: 0.72rem; margin: 6px 0; }
+  .jo { font-size: 0.74rem; margin: 6px 0; }
   .jo-row { display: flex; gap: 6px; flex-wrap: wrap; }
-  .jo-btn { font: inherit; font-size: 0.7rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: var(--st-surface-3); color: var(--st-text); cursor: pointer; }
+  .jo-btn { font: inherit; font-size: 0.74rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: var(--st-surface-3); color: var(--st-text); cursor: pointer; }
   .jo-n { color: var(--st-text-2); margin: 4px 0 0; }
   .jo-t { border-collapse: collapse; width: 100%; margin-top: 4px; font-variant-numeric: tabular-nums; }
   .jo-t td { padding: 1px 4px; border-top: 1px solid var(--st-hair); }
   .jo-t .num { text-align: right; }
   .jo-t tr.bad td { color: var(--st-danger); }
-  .jo-t .why { color: var(--st-text-3); font-size: 0.64rem; }
+  .jo-t .why { color: var(--st-text-3); font-size: 0.74rem; }
   .jo-link { background: none; border: none; color: var(--st-value); font: inherit; cursor: pointer; padding: 0; }
 </style>

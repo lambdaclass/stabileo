@@ -10,7 +10,7 @@
   import { designSheets, followSheetEdits, sheetSize, sheetsRun, sheetsStale } from '../../../lib/store/rc-sheets-view.svelte';
   import RcSheetsProgress from './RcSheetsProgress.svelte';
   import RcCoversNotice from './RcCoversNotice.svelte';
-  import { SHEET_TABS, TAB_FAMILIES, type SheetTab } from '../../../lib/rc-sheets/types';
+  import { SHEET_TABS, type SheetTab } from '../../../lib/rc-sheets/types';
   import RcLeftOut from './RcLeftOut.svelte';
   import RcExportLog from './RcExportLog.svelte';
   import RcSheetsWorkspace from './RcSheetsWorkspace.svelte';
@@ -20,7 +20,7 @@
   import { SHEET_CODES, verifies } from '../../../lib/rc-sheets/types';
   import { sheetCode } from '../../../lib/store/rc-sheets.svelte';
   import { rulesFor } from '../../../lib/rc-sheets/codes';
-  import { shownFootings } from '../../../lib/rc-sheets/footing-layouts';
+  import { tabRows } from '../../../lib/store/rc-sheets-failing';
   import { unmeshableWalls } from '../../../lib/rc-sheets/wall-mesh-notice';
   import { unifiedPlates } from '../../../lib/features';
   import ProDesignDataPanel from '../ProDesignDataPanel.svelte';
@@ -40,7 +40,7 @@
   const rows = $derived(solved && hasPhysical ? sheetsRun.rows : null);
   const stale = $derived(sheetsStale());
   const seismicOn = $derived.by(() => { void modelStore.designData; return rcSheetsData().seismic === true && rulesFor(code).seismic; });
-  const stat = (list: SheetRow[]) => ({ n: list.length, ok: list.filter((r) => verifies(r.status)).length, fail: list.filter((r) => r.status === 'fail').length, none: list.filter((r) => r.status === 'none').length });
+  const stat = (list: Array<Pick<SheetRow, 'status'>>) => ({ n: list.length, ok: list.filter((r) => verifies(r.status)).length, fail: list.filter((r) => r.status === 'fail').length, none: list.filter((r) => r.status === 'none').length });
 
   function openAt(k: SheetTab) { tab = k; open = true; }
   $effect(() => { if (rcSheetsNav.pending) openAt(rcSheetsNav.take()!); });
@@ -101,7 +101,7 @@
     <RcLeftOut left={rows.left ?? []} />
     <ul class="rcp-fams">
       {#each SHEET_TABS as k (k)}
-        {@const s = stat(k === 'beam' ? rows.line.map((l) => ({ status: l.status === 'fail' || rows.beam.some((r) => r.demand.line?.group === l.group && r.status === 'fail') ? 'fail' : 'ok' })) as never : TAB_FAMILIES[k].flatMap((f) => (f === 'footing' ? shownFootings(rows, footingPreview.system) : rows[f]) as SheetRow[]))}
+        {@const s = stat(tabRows(rows, k, footingPreview.system))}
         <li>
           <button type="button" onclick={() => openAt(k)} disabled={!s.n} data-testid={`rc-open-${k}`}>
             <span>{t(`rcSheets.tab.${k}`)}</span>
@@ -129,16 +129,16 @@
 
 <style>
   .rcp { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; }
-  .rcp-note { margin: 0; font-size: 0.7rem; line-height: 1.45; color: var(--st-text-3); }
+  .rcp-note { margin: 0; font-size: 0.74rem; line-height: 1.45; color: var(--st-text-3); }
   .rcp-code { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--st-text-2); }
   .rcp-code strong { color: var(--st-text); }
-  .rcp-basis { margin: 0; font-size: 0.72rem; color: var(--st-text-2); }
+  .rcp-basis { margin: 0; font-size: 0.74rem; color: var(--st-text-2); }
   .rcp-basis.warn { color: var(--st-warn); }
   .rcp-bridge { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 8px; border: 1px solid var(--st-hair); border-radius: 4px; background: var(--st-surface-2); }
   .rcp-fams { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
   .rcp-fams button { width: 100%; display: flex; justify-content: space-between; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 5px 8px; font-size: 0.76rem; cursor: pointer; }
   .rcp-fams button:disabled { opacity: 0.55; cursor: default; }
-  .cnt { color: var(--st-text-3); font-size: 0.7rem; }
+  .cnt { color: var(--st-text-3); font-size: 0.74rem; }
   .rcp-actions { display: flex; gap: 6px; }
   .rcp-more { border-top: 1px solid var(--st-hair); padding-top: 8px; }
   .rcp-dd-btn { list-style: none; display: flex; align-items: center; gap: 7px; padding: 6px 10px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: var(--st-surface-2); color: var(--st-text); font-size: 0.76rem; font-weight: 500; cursor: pointer; }

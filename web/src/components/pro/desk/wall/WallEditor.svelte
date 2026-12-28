@@ -170,9 +170,9 @@
 </div>
 
 <style>
-  .we { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 8px; padding: 8px; font-size: 0.72rem; }
+  .we { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 8px; padding: 8px; font-size: 0.74rem; }
   .we-list ul { list-style: none; margin: 0; padding: 0; max-height: 70vh; overflow: auto; }
-  .we-list li button { width: 100%; text-align: left; font-size: 0.68rem; padding: 2px 4px; border: none; background: none; color: var(--st-text-2); cursor: pointer; }
+  .we-list li button { width: 100%; text-align: left; font-size: 0.74rem; padding: 2px 4px; border: none; background: none; color: var(--st-text-2); cursor: pointer; }
   .we-list li button.on { background: var(--st-surface-3); color: var(--st-text); }
   .we-svg { width: 100%; max-width: 520px; background: var(--st-surface); border: 1px solid var(--st-hair); border-radius: 4px; }
   .we-wall { fill: var(--st-surface-2); stroke: var(--st-text-3); stroke-width: 0.8; cursor: pointer; }
@@ -184,11 +184,11 @@
   .we-cols h5 { margin: 6px 0 4px; font-size: 0.74rem; }
   .we-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 3px 8px; }
   .we-grid label, .we-row label { display: flex; align-items: center; gap: 4px; color: var(--st-text-2); }
-  .we-grid input, .we-row input, .we-grid select { width: 4rem; font-size: 0.7rem; }
+  .we-grid input, .we-row input, .we-grid select { width: 4rem; font-size: 0.74rem; }
   .we-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
-  .we-btn { font-size: 0.68rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
+  .we-btn { font-size: 0.74rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
   .we-primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
-  .we-badge { font-size: 0.64rem; padding: 0 6px; border-radius: 8px; background: var(--st-surface-3); color: var(--st-text-2); font-weight: 400; }
+  .we-badge { font-size: 0.74rem; padding: 0 6px; border-radius: 8px; background: var(--st-surface-3); color: var(--st-text-2); font-weight: 400; }
   .we-checks { border-collapse: collapse; width: 100%; }
   .we-checks td { padding: 2px 6px; border-top: 1px solid var(--st-hair); }
   .num { text-align: right; font-variant-numeric: tabular-nums; }

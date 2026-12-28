@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * The steel members in tension, with yield (D.2.1) and rupture on Ae = An·U (D.2.2), from the
    * analysis on hand — the design result the end-connection data exists for.
@@ -102,8 +103,7 @@
 </script>
 
 <div class="tr" data-testid="tc-results">
-  <h5 class="tr-title">{t('steel.tc.results.title')}</h5>
-  <p class="line">{t('steel.tc.results.hint')}</p>
+  <h5 class="tr-title">{t('steel.tc.results.title')}<InfoTip text={t('steel.tc.results.hint')} /></h5>
   <p class="line warn">{t('steel.tc.results.experimental')}</p>
   {#if rowsError}
     <p class="line warn" role="alert" data-testid="tc-results-engine">{rowsError}</p>
@@ -159,11 +159,11 @@
 <style>
   .tr { margin-top: 8px; }
   .tr :global(td), .tr :global(th) { padding: 2px 6px; }
-  .tr-title { margin: 0 0 2px; font-size: 0.72rem; }
+  .tr-title { margin: 0 0 2px; font-size: 0.74rem; }
   .num { font-family: var(--st-mono); text-align: right; white-space: nowrap; }
   .ne { color: var(--st-warn); }
   .ratio { font-family: var(--st-mono); }
-  .dim { color: var(--st-text-3); font-size: 0.6rem; margin-left: 4px; }
-  .link { background: none; border: none; color: var(--st-accent); cursor: pointer; font-size: 0.62rem; padding: 0 0 0 6px; text-decoration: underline; }
-  pre { margin: 0; white-space: pre-wrap; font-size: 0.6rem; font-family: var(--st-mono); }
+  .dim { color: var(--st-text-3); font-size: 0.74rem; margin-left: 4px; }
+  .link { background: none; border: none; color: var(--st-accent); cursor: pointer; font-size: 0.74rem; padding: 0 0 0 6px; text-decoration: underline; }
+  pre { margin: 0; white-space: pre-wrap; font-size: 0.74rem; font-family: var(--st-mono); }
 </style>

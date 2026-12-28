@@ -78,6 +78,6 @@
   .outline { fill: var(--st-value); fill-opacity: 0.14; stroke: var(--st-value); stroke-width: 1.2; }
   .dim line { stroke: var(--st-text-3); stroke-width: 0.8; }
   .dim text { fill: var(--st-text-2); font-size: 9.5px; font-family: var(--st-mono, monospace); }
-  figcaption { font-size: 0.66rem; color: var(--st-text-2); font-family: var(--st-mono, monospace); padding-top: 3px; }
+  figcaption { font-size: 0.74rem; color: var(--st-text-2); font-family: var(--st-mono, monospace); padding-top: 3px; }
   .u { color: var(--st-text-3); font-family: var(--st-sans, sans-serif); }
 </style>

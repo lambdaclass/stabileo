@@ -91,7 +91,7 @@
   .bs-spans { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; }
   .bs-span { display: flex; gap: 2px; align-items: flex-end; width: 7rem; }
   .bs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 6px; margin-top: 4px; align-items: end; }
-  .bs-l { display: flex; flex-direction: column; gap: 2px; font-size: 0.68rem; color: var(--st-text-2); }
-  .bs-l select { font-size: 0.72rem; }
+  .bs-l { display: flex; flex-direction: column; gap: 2px; font-size: 0.74rem; color: var(--st-text-2); }
+  .bs-l select { font-size: 0.74rem; }
   .bs-head { display: flex; align-items: baseline; gap: 6px; }
 </style>

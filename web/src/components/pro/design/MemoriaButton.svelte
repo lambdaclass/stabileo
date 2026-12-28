@@ -11,7 +11,7 @@
 
 <style>
   .memo-open {
-    font-size: 0.7rem; padding: 0.2rem 0.5rem; background: var(--st-surface-3); color: var(--st-text);
+    font-size: 0.74rem; padding: 0.2rem 0.5rem; background: var(--st-surface-3); color: var(--st-text);
     border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer;
   }
   .memo-open:hover { background: var(--st-hair-strong); }

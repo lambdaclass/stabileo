@@ -20,7 +20,7 @@
 {/if}
 
 <style>
-  .pk { padding: 1px 8px; font-size: 0.64rem; background: none; border: 1px dashed var(--st-hair); border-radius: 4px; color: var(--st-text-2); cursor: pointer; }
+  .pk { padding: 1px 8px; font-size: 0.74rem; background: none; border: 1px dashed var(--st-hair); border-radius: 4px; color: var(--st-text-2); cursor: pointer; }
   .pk:hover { border-color: var(--st-interactive); color: var(--st-text); }
-  .pk-now { font-size: 0.62rem; color: var(--st-text-3); }
+  .pk-now { font-size: 0.74rem; color: var(--st-text-3); }
 </style>

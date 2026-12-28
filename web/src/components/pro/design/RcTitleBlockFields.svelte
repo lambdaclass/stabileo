@@ -131,7 +131,7 @@
     align-items: baseline;
     gap: 0.4rem;
     margin: 0.2rem 0;
-    font-size: 0.72rem;
+    font-size: 0.74rem;
   }
   label > span { min-width: 5.5rem; color: var(--st-text-2); }
   input[type='text'] {
@@ -143,19 +143,19 @@
     background: var(--st-surface-2);
     color: var(--st-text);
     font: inherit;
-    font-size: 0.72rem;
+    font-size: 0.74rem;
   }
   input[type='text']:focus-visible { outline: 2px solid var(--st-value); outline-offset: 1px; }
   input[type='text']:disabled { opacity: 0.55; cursor: not-allowed; }
 
   /* A sentence, so `--st-text-2`: `--st-text-3` is for glyphs and rules and measures under
      AA as copy — see `tokens.css` and `RcExportLog`. */
-  .unnamed { margin: 0.15rem 0 0; font-size: 0.68rem; color: var(--st-text-2); line-height: 1.35; }
+  .unnamed { margin: 0.15rem 0 0; font-size: 0.74rem; color: var(--st-text-2); line-height: 1.35; }
   /* The comment two lines up applies to this heading as well, and it was the one exception
      left: measured at 3,74 against 4,5. Uppercase and letter-spacing carry the hierarchy. */
   .codes-head {
     margin: 0.45rem 0 0.15rem;
-    font-size: 0.66rem;
+    font-size: 0.74rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--st-text-2);
@@ -167,7 +167,7 @@
     align-items: baseline;
     flex-wrap: wrap;
     gap: 0.3rem;
-    font-size: 0.7rem;
+    font-size: 0.74rem;
   }
   .code-text { color: var(--st-text); }
 

@@ -444,7 +444,7 @@
 <style>
 
   .stage-note {
-    margin: 0 0 0.5rem; font-size: 0.72rem; line-height: 1.4; color: var(--st-text-2);
+    margin: 0 0 0.5rem; font-size: 0.74rem; line-height: 1.4; color: var(--st-text-2);
   }
   .floor-families { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.75rem 1rem; font-size: 0.82rem; }
   .commands { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
@@ -464,7 +464,7 @@
     border-radius: 4px;
     background: var(--st-surface-3);
     color: var(--st-text);
-    font-size: 0.7rem;
+    font-size: 0.74rem;
   }
   button:hover:not(:disabled) { background: var(--st-hair-strong); }
   button:active:not(:disabled) { background: var(--st-hair); }
@@ -482,7 +482,7 @@
     padding: 0.3rem 0.6rem; display: flex; align-items: center; gap: 0.35rem;
   }
   .families button.active { border-bottom-color: currentColor; font-weight: 600; }
-  .n { font-size: 0.7rem; font-weight: 600; padding: 0.05rem 0.3rem; border-radius: 3px; background: var(--st-hair); }
+  .n { font-size: 0.74rem; font-weight: 600; padding: 0.05rem 0.3rem; border-radius: 3px; background: var(--st-hair); }
   .empty { opacity: 0.75; font-style: italic; }
   table { border-collapse: collapse; width: 100%; font-size: 0.78rem; }
   /*
@@ -496,7 +496,7 @@
 
      The build reported it as an unused selector the whole time.
   */
-  .no-n { font-size: 0.66rem; color: var(--st-text-2); margin-left: 3px; }
+  .no-n { font-size: 0.74rem; color: var(--st-text-2); margin-left: 3px; }
   th, td {
     text-align: left; padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--st-border);
   }
@@ -504,7 +504,7 @@
   /* Over-utilised is never green. */
   .num.over { color: var(--st-danger); font-weight: 600; }
   .ceiling {
-    margin-left: 0.3rem; font-size: 0.68rem; font-weight: 600; padding: 0.05rem 0.3rem;
+    margin-left: 0.3rem; font-size: 0.74rem; font-weight: 600; padding: 0.05rem 0.3rem;
     border-radius: 3px; background: var(--st-surface-2); color: var(--st-text);
   }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; }
@@ -519,7 +519,7 @@
 
   /* The contract: what it does, what it leaves alone, what comes next. */
   .contract { margin: 0.35rem 0; display: flex; flex-direction: column; gap: 0.25rem; }
-  .contract dt { font-size: 0.68rem; font-weight: 600; color: var(--st-text); }
-  .contract dd { margin: 0; font-size: 0.66rem; line-height: 1.35; color: var(--st-text-2); }
-  .running-note { font-size: 0.68rem; color: var(--st-text-2); }
+  .contract dt { font-size: 0.74rem; font-weight: 600; color: var(--st-text); }
+  .contract dd { margin: 0; font-size: 0.74rem; line-height: 1.35; color: var(--st-text-2); }
+  .running-note { font-size: 0.74rem; color: var(--st-text-2); }
 </style>

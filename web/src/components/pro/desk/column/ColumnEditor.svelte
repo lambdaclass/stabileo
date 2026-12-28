@@ -154,12 +154,12 @@
 </div>
 
 <style>
-  .ce { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 8px; padding: 8px; font-size: 0.72rem; }
+  .ce { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 8px; padding: 8px; font-size: 0.74rem; }
   .ce-list ul { list-style: none; margin: 6px 0 0; padding: 0; max-height: 60vh; overflow: auto; }
-  .ce-list li button { width: 100%; text-align: left; font-size: 0.68rem; padding: 2px 4px; border: none; background: none; color: var(--st-text-2); cursor: pointer; }
+  .ce-list li button { width: 100%; text-align: left; font-size: 0.74rem; padding: 2px 4px; border: none; background: none; color: var(--st-text-2); cursor: pointer; }
   .ce-list li button.on { background: var(--st-surface-3); color: var(--st-text); }
-  .ce-row { display: flex; gap: 4px; } .ce-row input { flex: 1; min-width: 0; font-size: 0.7rem; }
-  .ce-btn { margin-top: 4px; font-size: 0.68rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
+  .ce-row { display: flex; gap: 4px; } .ce-row input { flex: 1; min-width: 0; font-size: 0.74rem; }
+  .ce-btn { margin-top: 4px; font-size: 0.74rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
   .ce-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .ce-head h4 { margin: 0; font-size: 0.8rem; }
   .ce-table { border-collapse: collapse; width: 100%; margin-top: 4px; }

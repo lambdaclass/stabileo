@@ -42,11 +42,11 @@
   .dg-pop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; width: min(26rem, 90vw); padding: 8px 10px; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); box-shadow: 0 4px 16px rgb(0 0 0 / 0.2); }
   .dg-title { margin: 0 0 6px; font-size: 0.74rem; font-weight: 600; color: var(--st-text); }
   ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  .dg-head { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--st-text); }
-  .dg-n { display: inline-grid; place-items: center; width: 1.1rem; height: 1.1rem; border-radius: 50%; font-size: 0.62rem; border: 1px solid var(--st-hair-strong); }
+  .dg-head { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--st-text); }
+  .dg-n { display: inline-grid; place-items: center; width: 1.1rem; height: 1.1rem; border-radius: 50%; font-size: 0.74rem; border: 1px solid var(--st-hair-strong); }
   li[data-state='complete'] .dg-n { border-color: var(--st-ok); color: var(--st-ok); }
-  .dg-state { margin-left: auto; font-size: 0.64rem; color: var(--st-text-2); }
-  .dg-head button { font-size: 0.66rem; padding: 1px 8px; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; cursor: pointer; }
-  .dg-what, .dg-todo { margin: 2px 0 0 1.6rem; font-size: 0.66rem; line-height: 1.35; color: var(--st-text-2); }
+  .dg-state { margin-left: auto; font-size: 0.74rem; color: var(--st-text-2); }
+  .dg-head button { font-size: 0.74rem; padding: 1px 8px; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; cursor: pointer; }
+  .dg-what, .dg-todo { margin: 2px 0 0 1.6rem; font-size: 0.74rem; line-height: 1.35; color: var(--st-text-2); }
   .dg-todo { color: var(--st-warn); }
 </style>

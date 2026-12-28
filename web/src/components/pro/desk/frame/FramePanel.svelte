@@ -128,15 +128,15 @@
 </div>
 
 <style>
-  .fp { display: flex; flex-direction: column; gap: 6px; font-size: 0.7rem; }
+  .fp { display: flex; flex-direction: column; gap: 6px; font-size: 0.74rem; }
   .fp-card { border: 1px solid var(--st-hair); border-radius: 4px; padding: 6px 8px; background: var(--st-surface-2); }
   .fp-card h5 { margin: 0 0 4px; font-size: 0.74rem; font-weight: 600; }
   .fp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 3px 8px; }
   .fp-grid label, .fp-row label { display: flex; align-items: center; gap: 4px; color: var(--st-text-2); }
-  .fp-grid input, .fp-row input { width: 3.8rem; font-size: 0.7rem; }
+  .fp-grid input, .fp-row input { width: 3.8rem; font-size: 0.74rem; }
   .fp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
   .fp-check { gap: 3px; }
   .fp-hint { margin: 3px 0; color: var(--st-text-3); }
-  .fp button { font-size: 0.68rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
+  .fp button { font-size: 0.74rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
   .fp .fp-danger { margin-top: 4px; border-color: var(--st-danger); color: var(--st-danger); }
 </style>

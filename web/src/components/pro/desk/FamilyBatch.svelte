@@ -95,20 +95,20 @@
 </details>
 
 <style>
-  .fb { border: 1px solid var(--st-hair); border-radius: 4px; padding: 4px 8px; background: var(--st-surface-2); font-size: 0.7rem; margin-top: 8px; }
-  .fb summary { cursor: pointer; font-weight: 600; font-size: 0.72rem; }
+  .fb { border: 1px solid var(--st-hair); border-radius: 4px; padding: 4px 8px; background: var(--st-surface-2); font-size: 0.74rem; margin-top: 8px; }
+  .fb summary { cursor: pointer; font-weight: 600; font-size: 0.74rem; }
   .fb-items { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 4px 0; max-height: 7rem; overflow: auto; }
   .fb-items label, .fb-fields label { display: inline-flex; align-items: center; gap: 4px; color: var(--st-text-2); }
   .fb-fields { display: flex; flex-wrap: wrap; gap: 6px; }
   .fb-fields fieldset { border: 1px solid var(--st-hair); border-radius: 4px; padding: 2px 6px; display: flex; flex-wrap: wrap; gap: 4px 8px; }
-  .fb-fields legend { font-size: 0.68rem; color: var(--st-text-2); }
-  .fb-fields input[type='number'] { width: 3.4rem; font-size: 0.7rem; }
-  .fb-fields select { font-size: 0.7rem; }
+  .fb-fields legend { font-size: 0.74rem; color: var(--st-text-2); }
+  .fb-fields input[type='number'] { width: 3.4rem; font-size: 0.74rem; }
+  .fb-fields select { font-size: 0.74rem; }
   .fb-table { border-collapse: collapse; width: 100%; margin-top: 4px; }
   .fb-table td { padding: 1px 6px 1px 0; vertical-align: top; }
   .fb-table tr.blocked td:last-child { color: var(--st-danger); }
   .fb-table tr.same td { color: var(--st-text-3); }
-  .fb button { margin-top: 4px; font-size: 0.68rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
+  .fb button { margin-top: 4px; font-size: 0.74rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
   .fb button:disabled { opacity: 0.45; cursor: default; }
   .fb-hint { margin: 4px 0 0; color: var(--st-text-3); }
 </style>

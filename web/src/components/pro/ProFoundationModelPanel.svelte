@@ -285,16 +285,16 @@
 
 <style>
   .fd-h { margin: 0 0 4px; font-size: 0.78rem; font-weight: 500; }
-  .fd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.7rem; margin: 4px 0; }
-  .fd-inline { display: flex; align-items: center; gap: 4px; color: var(--st-text-2); font-size: 0.7rem; }
-  .fd-inline input { width: 4.2rem; font-size: 0.72rem; }
+  .fd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.74rem; margin: 4px 0; }
+  .fd-inline { display: flex; align-items: center; gap: 4px; color: var(--st-text-2); font-size: 0.74rem; }
+  .fd-inline input { width: 4.2rem; font-size: 0.74rem; }
   .fd-label { color: var(--st-text-2); }
-  .fd-status { border-left: 2px solid var(--st-accent); padding-left: 6px; }
-  .fd-list { margin: 4px 0; padding-left: 16px; font-size: 0.7rem; }
+  .fd-status { background: var(--st-surface-3); padding: 4px 8px; border-radius: var(--st-radius); }
+  .fd-list { margin: 4px 0; padding-left: 16px; font-size: 0.74rem; }
   .fd-note { color: var(--st-text-3); }
   .fd-warn { color: var(--st-warn); }
   .fd-seg { display: inline-flex; gap: 2px; margin: 6px 0 4px; }
-  .fd-seg button { font-size: 0.66rem; padding: 1px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text-2); border-radius: 3px; cursor: pointer; }
+  .fd-seg button { font-size: 0.74rem; padding: 1px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text-2); border-radius: 3px; cursor: pointer; }
   .fd-seg .on { border-color: var(--st-accent); color: var(--st-text); }
   .fd-plan { width: 100%; max-height: 16rem; background: var(--st-surface); border: 1px solid var(--st-hair); }
   .fd-foot { fill: color-mix(in srgb, var(--st-text-3) 25%, transparent); stroke: var(--st-text-2); }

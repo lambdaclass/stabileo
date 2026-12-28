@@ -346,11 +346,11 @@
 
 <style>
   .ml-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--st-surface-2); border: 1px solid var(--st-hair); border-radius: 6px; }
-  .ml-card-title { margin: 0; font-family: var(--st-mono); font-size: 0.62rem; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase; color: var(--st-text-3); }
+  .ml-card-title { margin: 0; font-family: var(--st-mono); font-size: 0.74rem; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase; color: var(--st-text-3); }
   .ml-card :global(.ml-run) { flex: 1; min-height: 34px; font-weight: 600; }
   .ml { display: flex; flex-direction: column; gap: 10px; font-size: 0.75rem; color: var(--st-text-2); }
   .ml-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .ml-hint, .ml-path { margin: 0; font-size: 0.72rem; line-height: 1.45; color: var(--st-text-3); }
+  .ml-hint, .ml-path { margin: 0; font-size: 0.74rem; line-height: 1.45; color: var(--st-text-3); }
   .ml :global(.ml-num) { width: 80px; }
   .ml-name { width: 140px; }
   .ml-axles { border-collapse: collapse; align-self: flex-start; }
@@ -358,7 +358,7 @@
   .ml-axles td { padding: 1px 6px; }
   .ml-card > .pk-btn { align-self: flex-start; }
   .ml-wrap { overflow-x: auto; }
-  .ml-table { border-collapse: collapse; font-size: 0.72rem; }
+  .ml-table { border-collapse: collapse; font-size: 0.74rem; }
   .ml-table th, .ml-table td { padding: 3px 8px; border-bottom: 1px solid var(--st-hair); text-align: right; }
   .ml-table th:first-child, .ml-table td:first-child { text-align: left; }
   .ml-table tbody tr:hover { background: var(--st-surface-2); }

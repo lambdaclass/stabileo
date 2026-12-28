@@ -5,6 +5,7 @@
   tables.
 -->
 <script lang="ts">
+  import InfoTip from '../../../InfoTip.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import { modelStore } from '../../../../lib/store';
   import { detailingStore } from '../../../../lib/store/detailing.svelte';
@@ -76,7 +77,7 @@
 </script>
 
 <div class="sf" data-testid="special-floors">
-  <p class="muted">{t('sfl.lead')}</p>
+  <h4 class="pk-title">{t('desk.tab.special')}<InfoTip text={t('sfl.lead')} /></h4>
 
   <details class="sf-sec" open data-testid="spec-panels">
     <summary>{t('sfl.panels')} <span class="muted">· {tp('sfl.count', { n: panels.length })}</span></summary>
@@ -165,19 +166,19 @@
 </div>
 
 <style>
-  .sf { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem; font-size: 0.72rem; overflow: auto; }
-  .muted { margin: 0; color: var(--st-text-2); font-size: 0.68rem; line-height: 1.35; display: inline; }
+  .sf { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem; font-size: 0.74rem; overflow: auto; }
+  .muted { margin: 0; color: var(--st-text-2); font-size: 0.74rem; line-height: 1.35; display: inline; }
   .sf-sec { border: 1px solid var(--st-hair); border-radius: 4px; padding: 0.4rem 0.5rem; display: flex; flex-direction: column; gap: 0.35rem; }
   .sf-sec summary { cursor: pointer; font-weight: 600; }
   .sf-t { width: 100%; border-collapse: collapse; }
   .sf-t td { padding: 2px 4px; border-top: 1px solid var(--st-hair); cursor: pointer; }
   .sf-t tr.on td { background: var(--st-surface-3); }
   .sf-form { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: end; margin: 0.3rem 0; }
-  .sf-form label, .sf-row { display: flex; flex-direction: column; gap: 0.1rem; color: var(--st-text-2); font-size: 0.66rem; }
+  .sf-form label, .sf-row { display: flex; flex-direction: column; gap: 0.1rem; color: var(--st-text-2); font-size: 0.74rem; }
   .sf-row { flex-direction: row; align-items: center; gap: 0.4rem; }
-  input, select { font-size: 0.72rem; width: 5.5rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; padding: 0.1rem 0.3rem; }
+  input, select { font-size: 0.74rem; width: 5.5rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; padding: 0.1rem 0.3rem; }
   select { width: auto; }
-  h6 { margin: 0.3rem 0 0; font-size: 0.7rem; }
-  button { font-size: 0.7rem; padding: 0.15rem 0.45rem; background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; }
+  h6 { margin: 0.3rem 0 0; font-size: 0.74rem; }
+  button { font-size: 0.74rem; padding: 0.15rem 0.45rem; background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; }
   button.link { background: none; border: none; color: var(--st-value); padding: 0 0.3rem; }
 </style>

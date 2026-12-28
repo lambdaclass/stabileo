@@ -265,15 +265,15 @@
 </div>
 
 <style>
-  .held { margin: 4px 0 0; font-size: 0.72rem; color: var(--st-text-2); }
+  .held { margin: 4px 0 0; font-size: 0.74rem; color: var(--st-text-2); }
   .project-verdict { margin-top: 6px; font-size: 0.74rem; }
-  .pv-reasons { margin: 2px 0 0 1rem; padding: 0; font-size: 0.7rem; color: var(--st-text-2); }
+  .pv-reasons { margin: 2px 0 0 1rem; padding: 0; font-size: 0.74rem; color: var(--st-text-2); }
 
   .overview { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.1rem 0 0.2rem; }
 
 
   .total { margin: 0 0 0.2rem; font-size: 0.75rem; font-weight: 600; color: var(--st-text); }
-  .empty { margin: 0; font-size: 0.7rem; color: var(--st-text-2); }
+  .empty { margin: 0; font-size: 0.74rem; color: var(--st-text-2); }
 
   /*
     A grid, not a wrapping line.
@@ -290,7 +290,7 @@
     grid-template-columns: 1rem 2.2rem 1fr;
     align-items: baseline;
     gap: 0.3rem;
-    font-size: 0.7rem;
+    font-size: 0.74rem;
     color: var(--st-text-2);
   }
   .glyph { text-align: center; }
@@ -337,10 +337,10 @@
   /* Disabled is dimmer and still legible — it has to be readable to be an instruction. */
   .open3d-btn:disabled { opacity: 0.6; cursor: not-allowed; border-color: var(--st-hair-strong); }
   .n3d {
-    font-size: 0.66rem; font-weight: 700;
+    font-size: 0.74rem; font-weight: 700;
     padding: 0 0.3rem; border-radius: 3px;
     background: var(--st-surface); color: var(--st-text-2);
   }
-  .need { margin: 0; font-size: 0.66rem; color: var(--st-text-2); }
-  .err { margin: 0; font-size: 0.66rem; color: var(--st-danger); }
+  .need { margin: 0; font-size: 0.74rem; color: var(--st-text-2); }
+  .err { margin: 0; font-size: 0.74rem; color: var(--st-danger); }
 </style>

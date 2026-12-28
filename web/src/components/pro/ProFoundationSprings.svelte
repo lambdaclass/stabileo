@@ -85,5 +85,5 @@
   .fs-go { align-self: flex-start; }
   .fs-row { display: flex; gap: 6px; align-items: center; }
   .fs-row :global(input.fs-ks) { width: 80px; }
-  .fs-hint { margin: 0; font-size: 0.64rem; color: var(--st-text-3); line-height: 1.4; }
+  .fs-hint { margin: 0; font-size: 0.74rem; color: var(--st-text-3); line-height: 1.4; }
 </style>

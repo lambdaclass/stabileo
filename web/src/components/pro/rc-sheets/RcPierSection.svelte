@@ -46,7 +46,7 @@
 
 <style>
   .rps { margin: 0; display: inline-flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid var(--st-hair); border-radius: 6px; background: var(--st-surface-2); max-width: 100%; }
-  figcaption { font-size: 0.7rem; font-weight: 600; color: var(--st-text-2); }
+  figcaption { font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); }
   svg { max-width: 100%; height: auto; }
   .conc { fill: var(--st-surface-3, rgba(128, 128, 128, 0.12)); stroke: var(--st-text-3); stroke-width: 1; }
   .col { fill: color-mix(in srgb, var(--st-rc-c2) 14%, transparent); stroke: var(--st-text-2); stroke-width: 1; stroke-dasharray: 3 2; }
@@ -54,5 +54,5 @@
   .bar.bnd { fill: var(--st-text); }
   .nm { font-size: 10px; fill: var(--st-text-2); text-anchor: middle; dominant-baseline: middle; font-family: var(--st-mono); paint-order: stroke; stroke: var(--st-surface-2); stroke-width: 3px; }
   .col-tag { font-weight: 600; dominant-baseline: auto; }
-  .rps-notes { margin: 0; padding-left: 14px; font-size: 0.66rem; color: var(--st-text-2); max-width: 64ch; }
+  .rps-notes { margin: 0; padding-left: 14px; font-size: 0.74rem; color: var(--st-text-2); max-width: 64ch; }
 </style>

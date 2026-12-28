@@ -496,7 +496,7 @@
     flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left;
     /* Its width never counts toward the row's: appearing, it cannot push the actions onto a second line. */
     contain: inline-size;
-    padding: 0; border: none; background: none; color: var(--st-accent); font: inherit; font-size: 0.7rem; cursor: pointer;
+    padding: 0; border: none; background: none; color: var(--st-accent); font: inherit; font-size: 0.74rem; cursor: pointer;
   }
   .pro-elems-spec:hover { text-decoration: underline; }
   .pro-elems {
@@ -549,7 +549,7 @@
 
   .pro-paste-error {
     padding: 4px 10px;
-    font-size: 0.7rem;
+    font-size: 0.74rem;
     color: var(--st-danger);
     background: rgba(229, 72, 42, 0.1);
     border-bottom: 1px solid var(--st-hair-strong);
@@ -578,7 +578,7 @@
   .pro-elems-table th {
     padding: 6px 4px;
     text-align: left;
-    font-size: 0.68rem;
+    font-size: 0.74rem;
     font-weight: 600;
     color: var(--st-text-3);
     text-transform: uppercase;
@@ -609,14 +609,14 @@
 
   .pro-arc-fields { display: flex; gap: 8px; }
   .pro-arc-field { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
-  .pro-arc-field span { font-size: 0.66rem; color: var(--st-text-3); }
+  .pro-arc-field span { font-size: 0.74rem; color: var(--st-text-3); }
   .pro-arc-field input { width: 100%; }
 
   .pro-arc-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .pro-arc-row label { font-size: 0.7rem; color: var(--st-text-3); }
+  .pro-arc-row label { font-size: 0.74rem; color: var(--st-text-3); }
   .pro-arc-row input { width: 58px; }
-  .pro-arc-note { font-size: 0.68rem; color: var(--st-text-3); }
-  .pro-arc-err { font-size: 0.7rem; color: var(--st-danger); }
+  .pro-arc-note { font-size: 0.74rem; color: var(--st-text-3); }
+  .pro-arc-err { font-size: 0.74rem; color: var(--st-danger); }
 
   .pro-elems-table tbody tr:hover { background: color-mix(in srgb, var(--st-value) 8%, transparent); }
   .pro-elems-table tr.selected { background: var(--st-selected-bg); box-shadow: inset 3px 0 0 var(--st-selected, var(--st-accent)); }
@@ -658,7 +658,7 @@
     border: 1px solid transparent;
     border-radius: 3px;
     color: var(--st-text-2);
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     cursor: pointer;
   }
   .col-mat :global(select:focus), .col-sec :global(select:focus) {
@@ -671,7 +671,7 @@
   .spec-btn {
     max-width: 100%; padding: 2px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     background: none; border: 1px solid transparent; border-radius: var(--st-radius);
-    color: var(--st-text-3); font-size: 0.68rem; cursor: pointer; text-align: left;
+    color: var(--st-text-3); font-size: 0.74rem; cursor: pointer; text-align: left;
   }
   .spec-btn.set { color: var(--st-warn); border-color: var(--st-hair-strong); }
   .spec-btn:hover { color: var(--st-text); border-color: var(--st-accent); }

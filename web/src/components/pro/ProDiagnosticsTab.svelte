@@ -380,11 +380,11 @@
   .post-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .post-head h4 { margin: 0; font-size: 0.78rem; color: var(--st-text); }
   .post-export { display: inline-flex; gap: 4px; }
-  .post-part { margin: 0.6rem 0 0.25rem; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--st-text-3); }
+  .post-part { margin: 0.6rem 0 0.25rem; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--st-text-3); }
   .post-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-  .post-line { line-height: 1.45; display: flex; gap: 8px; width: 100%; text-align: left; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text-2); border-radius: var(--st-radius); padding: 6px 8px; font-size: 0.72rem; cursor: pointer; }
+  .post-line { line-height: 1.45; display: flex; gap: 8px; width: 100%; text-align: left; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text-2); border-radius: var(--st-radius); padding: 6px 8px; font-size: 0.74rem; cursor: pointer; }
   .post-line:disabled { cursor: default; }
-  .post-line small { display: block; color: var(--st-text-3); font-size: 0.64rem; }
+  .post-line small { display: block; color: var(--st-text-3); font-size: 0.74rem; }
   .post-sev { flex: none; font-weight: 600; min-width: 4.5em; }
   .post-line.sev-error .post-sev { color: var(--st-danger); }
   .post-line.sev-warning .post-sev { color: var(--st-warn); }
@@ -400,7 +400,7 @@
   .diag-notify h4 {
     margin: 0 0 0.4rem;
     font-family: var(--st-display);
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -414,11 +414,11 @@
   .diag-notify-toggle input:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 2px; }
   .diag-notify-scope {
     margin: 0.35rem 0 0;
-    font-size: 0.7rem; line-height: 1.45; color: var(--st-text-2);
+    font-size: 0.74rem; line-height: 1.45; color: var(--st-text-2);
   }
   .diag-notify-kind {
     margin: 0.4rem 0 0;
-    font-size: 0.72rem; color: var(--st-text-2);
+    font-size: 0.74rem; color: var(--st-text-2);
   }
   /* Each category reads differently without depending on the colour to say which. */
   .diag-notify-kind[data-kind='blocking'] { color: var(--st-danger); font-weight: 600; }
@@ -426,7 +426,7 @@
   .diag-notify-kind[data-kind='clean'] { color: var(--st-text-3); }
   .diag-notify-state {
     margin: 0.35rem 0 0;
-    font-size: 0.72rem; font-weight: 600; color: var(--st-warn);
+    font-size: 0.74rem; font-weight: 600; color: var(--st-warn);
   }
 
   .diag-panel {
@@ -446,7 +446,7 @@
   }
 
   .diag-auto-label {
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     color: var(--st-text-3);
   }
 
@@ -538,7 +538,7 @@
   .diag-source {
     padding: 2px 8px;
     border-radius: 3px;
-    font-size: 0.65rem;
+    font-size: 0.74rem;
     font-weight: 600;
     text-transform: uppercase;
     background: color-mix(in srgb, var(--st-text) 5%, transparent);
@@ -559,30 +559,30 @@
   }
 
   .diag-tooltip-text {
-    font-size: 0.65rem;
+    font-size: 0.74rem;
     color: var(--st-text-3);
     font-style: italic;
   }
 
   .diag-group > summary { list-style: none; cursor: pointer; }
   .diag-group > summary::-webkit-details-marker { display: none; }
-  .diag-count { flex: none; font-size: 0.68rem; font-weight: 600; padding: 1px 6px; border-radius: 9px; background: var(--st-surface-3); color: var(--st-text-2); }
+  .diag-count { flex: none; font-size: 0.74rem; font-weight: 600; padding: 1px 6px; border-radius: 9px; background: var(--st-surface-3); color: var(--st-text-2); }
   .diag-group-items { display: flex; flex-direction: column; gap: 1px; padding: 0 0 6px 38px; }
   .diag-sub { display: flex; flex-wrap: wrap; gap: 6px; text-align: left; border: none; background: none; color: inherit; padding: 3px 6px; cursor: pointer; border-radius: 3px; }
   .diag-sub:hover { background: color-mix(in srgb, var(--st-value) 5%, transparent); }
   .diag-sub .diag-details { width: auto; padding-left: 0; }
-  .diag-sub-msg { width: 100%; font-size: 0.72rem; }
+  .diag-sub-msg { width: 100%; font-size: 0.74rem; }
 
   .diag-refs {
     font-family: monospace;
-    font-size: 0.68rem;
+    font-size: 0.74rem;
     color: var(--st-text-3);
   }
 
   .diag-details {
     width: 100%;
     font-family: monospace;
-    font-size: 0.65rem;
+    font-size: 0.74rem;
     color: var(--st-text-3);
     padding-left: 26px;
   }

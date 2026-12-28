@@ -40,14 +40,14 @@
   .bdb-btn {
     display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px 0 4px; max-width: 100%;
     border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: var(--st-surface-2);
-    color: var(--st-text-2); font-size: 0.68rem; cursor: pointer; white-space: nowrap;
+    color: var(--st-text-2); font-size: 0.74rem; cursor: pointer; white-space: nowrap;
   }
   .bdb-btn:hover { background: var(--st-surface-3); color: var(--st-text); }
   .bdb-btn.main { color: var(--st-text); border-color: color-mix(in srgb, var(--st-accent) 45%, var(--st-hair-strong)); }
   .bdb-glyph { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 3px; color: var(--st-accent); background: var(--st-surface); }
   .bdb-label { overflow: hidden; text-overflow: ellipsis; }
-  .bdb-btn kbd { font: inherit; font-size: 0.58rem; color: var(--st-text-3); border: 1px solid var(--st-hair-strong); border-radius: 3px; padding: 0 3px; }
+  .bdb-btn kbd { font: inherit; font-size: 0.74rem; color: var(--st-text-3); border: 1px solid var(--st-hair-strong); border-radius: 3px; padding: 0 3px; }
   .bdb-btn.on { color: var(--st-text); border-color: var(--st-accent); background: color-mix(in srgb, var(--st-accent) 14%, var(--st-surface)); }
   .bdb-btn.on .bdb-glyph { background: var(--st-accent); color: var(--st-surface); }
-  .bdb-stop { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--st-accent); }
+  .bdb-stop { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--st-accent); }
 </style>

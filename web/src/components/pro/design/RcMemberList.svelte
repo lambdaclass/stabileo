@@ -373,7 +373,7 @@
     gap: 0.5rem;
     font-family: var(--st-sans);
   }
-  .note { margin: 0; font-size: 0.72rem; line-height: 1.4; color: var(--st-text-2); }
+  .note { margin: 0; font-size: 0.74rem; line-height: 1.4; color: var(--st-text-2); }
 
   /* The entry to the viewer, and the sentence that explains a refusal. */
   .open3d {
@@ -387,7 +387,7 @@
     padding: 3px 9px;
     border: 1px solid var(--st-info); border-radius: 4px;
     background: var(--st-surface-3); color: var(--st-text);
-    font: inherit; font-size: 0.72rem; font-weight: 600;
+    font: inherit; font-size: 0.74rem; font-weight: 600;
     cursor: pointer;
   }
   .open3d-btn:hover:not(:disabled) { background: var(--st-hair-strong); }
@@ -397,14 +397,14 @@
   .n3d { font-family: var(--st-mono); font-variant-numeric: tabular-nums; }
   /* `--st-text-2` and not `--st-text-3`: this is copy a reader has to read, which is the
      measurement `concrete-copy-contrast` records about the eight sites below. */
-  .need { font-size: 0.68rem; color: var(--st-text-2); }
-  .err { margin: 0; font-size: 0.7rem; line-height: 1.35; color: var(--st-text); }
+  .need { font-size: 0.74rem; color: var(--st-text-2); }
+  .err { margin: 0; font-size: 0.74rem; line-height: 1.35; color: var(--st-text); }
 
   .group { display: flex; flex-direction: column; gap: 0.3rem; }
   /* A group heading is read. Uppercase and letter-spacing carry the hierarchy, not dimming. */
   h5 {
     margin: 0;
-    font-size: 0.66rem;
+    font-size: 0.74rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--st-text-2);
@@ -416,7 +416,7 @@
     flex-wrap: wrap;
     gap: 0.2rem 0.5rem;
     margin: 0;
-    font-size: 0.72rem;
+    font-size: 0.74rem;
   }
   .family-name { color: var(--st-text); font-weight: 600; }
   .census { color: var(--st-text-2); }
@@ -443,7 +443,7 @@
     background: var(--st-surface-2);
     color: var(--st-text-2);
     font: inherit;
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     text-align: left;
     cursor: pointer;
   }
@@ -469,7 +469,7 @@
     An element id is the thing a reader looks up to find the member on a drawing. It is the last
     string on this row that should be the hardest to read.
   */
-  .row-id { font-family: var(--st-mono); font-size: 0.66rem; color: var(--st-text-2); }
-  .row-state { font-size: 0.66rem; color: var(--st-text-2); }
+  .row-id { font-family: var(--st-mono); font-size: 0.74rem; color: var(--st-text-2); }
+  .row-state { font-size: 0.74rem; color: var(--st-text-2); }
   button.undetailed .row-label { color: var(--st-text-2); }
 </style>

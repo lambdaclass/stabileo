@@ -408,7 +408,7 @@
 
   .pro-btn-sm {
     padding: 4px 10px;
-    font-size: 0.72rem;
+    font-size: 0.74rem;
   }
 
   .pro-btn-danger {
@@ -423,7 +423,7 @@
 
   .pro-paste-error {
     padding: 4px 10px;
-    font-size: 0.7rem;
+    font-size: 0.74rem;
     color: var(--st-danger);
     background: rgba(229, 72, 42, 0.1);
     border-bottom: 1px solid var(--st-hair-strong);
@@ -431,7 +431,7 @@
 
   .pro-paste-hint {
     padding: 6px 12px;
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     color: var(--st-text-3);
     font-style: italic;
     border-bottom: 1px solid var(--st-surface-3);
@@ -460,7 +460,7 @@
   .pro-nodes-table th {
     padding: 6px 8px;
     text-align: left;
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     font-weight: 600;
     color: var(--st-text-3);
     text-transform: uppercase;
@@ -496,7 +496,7 @@
     width: 36px;
     color: var(--st-text-3);
     font-family: monospace;
-    font-size: 0.7rem;
+    font-size: 0.74rem;
     text-align: center;
   }
 

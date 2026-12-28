@@ -48,12 +48,12 @@
 </section>
 
 <style>
-  .fo { border: 1px solid var(--st-hair); border-radius: 4px; padding: 6px 8px; background: var(--st-surface-2); font-size: 0.7rem; }
+  .fo { border: 1px solid var(--st-hair); border-radius: 4px; padding: 6px 8px; background: var(--st-surface-2); font-size: 0.74rem; }
   .fo h5 { margin: 0 0 4px; font-size: 0.74rem; font-weight: 600; }
   .fo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 3px; }
   .fo-row label { display: flex; align-items: center; gap: 4px; color: var(--st-text-2); }
-  .fo-row input { width: 3.8rem; font-size: 0.7rem; }
+  .fo-row input { width: 3.8rem; font-size: 0.74rem; }
   .fo-row.bad { color: var(--st-danger); }
-  .fo button { font-size: 0.68rem; padding: 1px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
+  .fo button { font-size: 0.74rem; padding: 1px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
   .fo-hint { margin: 3px 0 0; color: var(--st-text-3); }
 </style>

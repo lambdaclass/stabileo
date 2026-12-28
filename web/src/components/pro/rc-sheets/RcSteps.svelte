@@ -38,8 +38,8 @@
 <style>
   .rcs-steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 10px; min-width: 0; }
   section { min-width: 0; border: 1px solid var(--st-hair); border-radius: var(--st-radius-lg, 6px); background: var(--st-surface-2); padding: 6px 8px; overflow: hidden; }
-  h5 { margin: 0 0 4px; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--st-text-2); }
-  ol { list-style: none; margin: 0; padding: 0; font-size: 0.72rem; }
+  h5 { margin: 0 0 4px; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--st-text-2); }
+  ol { list-style: none; margin: 0; padding: 0; font-size: 0.74rem; }
   li { display: grid; grid-template-columns: minmax(9em, 32%) minmax(0, 1fr) 1.2em; gap: 2px 8px; padding: 3px 2px; border-top: 1px solid var(--st-hair); color: var(--st-text); }
   li:first-child { border-top: none; }
   li.note { grid-template-columns: minmax(0, 1fr) 1.2em; }

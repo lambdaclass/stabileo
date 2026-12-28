@@ -101,11 +101,11 @@
 
 <style>
   .dt-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0 6px; }
-  .dt-basis { font-size: 0.6rem; color: var(--st-text-3); }
+  .dt-basis { font-size: 0.74rem; color: var(--st-text-3); }
   .dt-refused { color: var(--st-danger); }
-  .dt-csv { margin-left: auto; min-height: 22px; padding: 0.1rem 0.5rem; font-size: 0.62rem; }
-  .dt-src { font-size: 0.6rem; color: var(--st-text-3); white-space: nowrap; }
-  .dt-note { margin: 4px 0; font-size: 0.6rem; color: var(--st-text-3); }
+  .dt-csv { margin-left: auto; min-height: 22px; padding: 0.1rem 0.5rem; font-size: 0.74rem; }
+  .dt-src { font-size: 0.74rem; color: var(--st-text-3); white-space: nowrap; }
+  .dt-note { margin: 4px 0; font-size: 0.74rem; color: var(--st-text-3); }
   .dt-cant { color: var(--st-text-3); }
   .dt-ok { color: var(--st-ok); }
   .dt-warn { color: var(--st-warn); }

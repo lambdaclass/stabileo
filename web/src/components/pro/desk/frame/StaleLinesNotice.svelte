@@ -48,8 +48,8 @@
 
 <style>
   .stale { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid var(--st-warn, var(--st-hair-strong)); border-radius: 4px; background: var(--st-surface-2, var(--st-surface)); }
-  .lead, .row p { margin: 0; font-size: 0.7rem; color: var(--st-text); line-height: 1.35; }
+  .lead, .row p { margin: 0; font-size: 0.74rem; color: var(--st-text); line-height: 1.35; }
   .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
   .acts { display: flex; gap: 4px; }
-  .acts button { font-size: 0.68rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
+  .acts button { font-size: 0.74rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
 </style>

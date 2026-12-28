@@ -389,12 +389,12 @@
     background: var(--st-surface-2);
     color: var(--st-text);
     font: inherit;
-    font-size: 0.72rem;
+    font-size: 0.74rem;
   }
 
   .agg-input:hover { border-color: var(--st-hair-strong); }
   .agg-input:focus { outline: none; border-color: var(--st-accent); }
-  .agg-input::placeholder { color: var(--st-text-3); font-family: var(--st-sans); font-size: 0.62rem; }
+  .agg-input::placeholder { color: var(--st-text-3); font-family: var(--st-sans); font-size: 0.74rem; }
 
   /* A material with no concrete in it has no aggregate to state. */
   .na { color: var(--st-text-3); }
@@ -430,7 +430,7 @@
     display: flex;
     justify-content: space-between;
     gap: 0.4rem;
-    font-size: 0.68rem;
+    font-size: 0.74rem;
   }
 
   .prop > span:first-child { color: var(--st-text-3); }
@@ -451,7 +451,7 @@
   }
   /* The trigger. Same shape as the sections tab's, because it is the same decision. */
   .open-modal {
-    display: inline-flex; align-items: center; gap: 5px; padding: 0.24rem 0.5rem; font-size: 0.7rem; white-space: nowrap; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; padding: 0.24rem 0.5rem; font-size: 0.74rem; white-space: nowrap; cursor: pointer;
     background: var(--st-surface-2); color: var(--st-text-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius);
   }
   .open-modal:hover { color: var(--st-text); border-color: var(--st-accent); }
@@ -487,13 +487,13 @@
   .mat-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.72rem;
+    font-size: 0.74rem;
   }
   .mat-table thead { position: sticky; top: 0; z-index: 1; }
   .mat-table th {
     padding: 4px 5px;
     text-align: left;
-    font-size: 0.65rem;
+    font-size: 0.74rem;
     font-weight: 600;
     color: var(--st-text-3);
     text-transform: uppercase;
@@ -511,7 +511,7 @@
   }
   .col-id { width: 28px; color: var(--st-text-3); font-family: monospace; text-align: center; }
   .col-name { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .col-num { font-family: monospace; text-align: right; font-size: 0.68rem; }
+  .col-num { font-family: monospace; text-align: right; font-size: 0.74rem; }
   .del-btn {
     background: none; border:  none; color: var(--st-hair-strong); font-size: 0.9rem; cursor: pointer; padding: 0;
   }

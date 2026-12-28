@@ -61,7 +61,7 @@
 <style>
   .dl { display: flex; flex-direction: column; min-width: 0; }
   .dl-actions { display: flex; gap: 6px; padding: 6px 10px 0; }
-  .dl-actions button { font-size: 0.72rem; padding: 3px 10px; border-radius: 4px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); cursor: pointer; }
+  .dl-actions button { font-size: 0.74rem; padding: 3px 10px; border-radius: 4px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); cursor: pointer; }
   .dl-actions button:disabled { opacity: 0.45; cursor: default; }
   .dl-actions { align-items: center; flex-wrap: wrap; }
   .dl-code { margin-left: auto; }

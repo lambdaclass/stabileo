@@ -130,14 +130,14 @@
 
   .bar {
     padding: 3px 10px;
-    font-size: 0.7rem;
+    font-size: 0.74rem;
     border-radius: 3px;
   }
 
   .mobile {
     flex: 1;
     padding: 8px 4px;
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     border-radius: 4px;
   }
 </style>

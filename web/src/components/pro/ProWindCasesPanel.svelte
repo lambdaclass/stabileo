@@ -183,7 +183,7 @@
   .wc-dot { fill: var(--st-accent); stroke: var(--st-surface); stroke-width: 2; }
   .wc-dot.on { r: 5; }
   .wc-hit { fill: transparent; }
-  .wc-table { border-collapse: collapse; font-family: var(--st-mono); font-size: 0.64rem; font-variant-numeric: tabular-nums; }
+  .wc-table { border-collapse: collapse; font-family: var(--st-mono); font-size: 0.74rem; font-variant-numeric: tabular-nums; }
   .wc-table th, .wc-table td { padding: 2px 8px; border-bottom: 1px solid var(--st-hair); text-align: right; }
   .wc-table th { color: var(--st-text-3); font-weight: 500; }
 </style>

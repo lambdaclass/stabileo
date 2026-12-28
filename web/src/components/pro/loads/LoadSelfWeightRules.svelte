@@ -68,12 +68,12 @@
 
 <style>
   .sw { display: flex; flex-direction: column; gap: 4px; }
-  .sw-title { margin: 0; font-size: 0.68rem; font-weight: 600; color: var(--st-text-2); text-transform: uppercase; letter-spacing: 0.04em; }
+  .sw-title { margin: 0; font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); text-transform: uppercase; letter-spacing: 0.04em; }
   .sw-table { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
-  .sw-table th { padding: 4px 5px; text-align: left; font-size: 0.64rem; font-weight: 600; color: var(--st-text-3); text-transform: uppercase; border-bottom: 1px solid var(--st-hair); }
+  .sw-table th { padding: 4px 5px; text-align: left; font-size: 0.74rem; font-weight: 600; color: var(--st-text-3); text-transform: uppercase; border-bottom: 1px solid var(--st-hair); }
   .sw-table td { padding: 2px 5px; border-bottom: 1px solid var(--st-surface-2); color: var(--st-text-2); }
   .num { text-align: right; font-family: var(--st-mono); }
-  .inp { background: transparent; border: 1px solid transparent; border-radius: 3px; color: var(--st-text); font: inherit; font-size: 0.72rem; padding: 2px 4px; }
+  .inp { background: transparent; border: 1px solid transparent; border-radius: 3px; color: var(--st-text); font: inherit; font-size: 0.74rem; padding: 2px 4px; }
   .inp:hover { border-color: var(--st-hair-strong); }
   input.inp { width: 60px; }
   .del { background: none; border: none; color: var(--st-text-3); font-size: 1rem; cursor: pointer; padding: 0; }

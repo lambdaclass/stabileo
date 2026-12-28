@@ -36,12 +36,12 @@
 {/if}
 
 <style>
-  .rck { width: 100%; border-collapse: collapse; font-size: 0.72rem; margin-bottom: 8px; }
+  .rck { width: 100%; border-collapse: collapse; font-size: 0.74rem; margin-bottom: 8px; }
   th { text-align: left; font-weight: 600; color: var(--st-text-2); padding: 3px 6px; border-bottom: 1px solid var(--st-hair); background: var(--st-surface-2); }
   td { padding: 2px 6px; border-bottom: 1px solid var(--st-hair); color: var(--st-text); }
   .n { font-family: var(--st-mono); text-align: right; white-space: nowrap; }
   .st { width: 1.4em; text-align: center; font-weight: 700; color: var(--st-ok); }
-  .q { font-size: 0.72rem; margin: 0 0 4px; padding: 3px 6px; width: min(100%, 18rem); background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair); border-radius: 4px; }
+  .q { font-size: 0.74rem; margin: 0 0 4px; padding: 3px 6px; width: min(100%, 18rem); background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair); border-radius: 4px; }
   .sort, .pick { font: inherit; color: inherit; background: none; border: none; padding: 0; cursor: pointer; text-align: inherit; }
   .pick { width: 100%; }
   .sort:hover, .pick:hover { text-decoration: underline; }

@@ -199,16 +199,16 @@
 
 <style>
   .rcs-bbs { --bbs-head: 25px; }
-  .bar { position: sticky; top: -8px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 4px 0 6px; background: var(--st-surface); font-size: 0.72rem; color: var(--st-text-2); }
+  .bar { position: sticky; top: -8px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 4px 0 6px; background: var(--st-surface); font-size: 0.74rem; color: var(--st-text-2); }
   .bar label { display: flex; align-items: center; gap: 4px; }
-  .bar select, .bar input { font-size: 0.72rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair); border-radius: 4px; }
+  .bar select, .bar input { font-size: 0.74rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair); border-radius: 4px; }
   .bar input { width: 4.5em; }
   .views { display: flex; flex-wrap: wrap; gap: 2px; }
   .views button { border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text-2); border-radius: 4px; padding: 3px 10px; font-size: 0.74rem; cursor: pointer; }
   .views button.on { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
-  .rcs-btn { font-size: 0.72rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 3px 8px; cursor: pointer; }
+  .rcs-btn { font-size: 0.74rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 3px 8px; cursor: pointer; }
   .rcs-btn:disabled { opacity: 0.5; cursor: default; }
-  .tbl { border-collapse: separate; border-spacing: 0; font-size: 0.72rem; margin-bottom: 10px; }
+  .tbl { border-collapse: separate; border-spacing: 0; font-size: 0.74rem; margin-bottom: 10px; }
   caption { text-align: left; font-weight: 600; color: var(--st-text-2); padding: 2px 0 4px; }
   th { position: sticky; top: 0; background: var(--st-surface-2); text-align: left; font-weight: 600; color: var(--st-text-2); padding: 4px 6px; border-bottom: 1px solid var(--st-hair); white-space: nowrap; }
   .main th { top: var(--bbs-bar); z-index: 2; height: var(--bbs-head); box-sizing: border-box; }
@@ -222,8 +222,8 @@
   .link:hover { text-decoration-style: solid; }
   .mk .link { border: none; background: none; font: inherit; font-weight: 600; cursor: pointer; padding: 0; }
   .els { white-space: normal; max-width: 26em; }
-  .chip { border: 1px solid var(--st-hair); background: var(--st-surface-2); border-radius: 3px; padding: 0 4px; margin: 1px 2px 1px 0; font-size: 0.7rem; cursor: pointer; }
-  .more { border: 1px solid var(--st-hair); background: var(--st-surface); color: var(--st-text-2); border-radius: 3px; padding: 0 4px; font-size: 0.68rem; cursor: pointer; }
+  .chip { border: 1px solid var(--st-hair); background: var(--st-surface-2); border-radius: 3px; padding: 0 4px; margin: 1px 2px 1px 0; font-size: 0.74rem; cursor: pointer; }
+  .more { border: 1px solid var(--st-hair); background: var(--st-surface); color: var(--st-text-2); border-radius: 3px; padding: 0 4px; font-size: 0.74rem; cursor: pointer; }
   .n { text-align: right; font-family: var(--st-mono); }
   .mk { font-weight: 600; font-family: var(--st-mono); }
   .mk small { font-weight: 400; color: var(--st-text-3); }
@@ -231,6 +231,6 @@
   .tot td { font-weight: 600; }
   tfoot td { position: sticky; bottom: -16px; background: var(--st-surface-2); border-top: 1px solid var(--st-hair); }
   .sums { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
-  .dim { font-size: 0.7rem; color: var(--st-text-3); max-width: 90ch; margin: 4px 0; font-weight: 400; }
+  .dim { font-size: 0.74rem; color: var(--st-text-3); max-width: 90ch; margin: 4px 0; font-weight: 400; }
   .warn { color: var(--st-warn); }
 </style>

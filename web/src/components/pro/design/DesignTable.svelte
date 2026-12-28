@@ -193,7 +193,7 @@
      panel scrolls instead, which is the honest failure.
   */
   .table-scroll { flex: 1; overflow: auto; min-height: 9rem; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
   /*
      A sticky header hides the row you scrolled to.
      ─────────────────────────────────────────────
@@ -223,7 +223,7 @@
   .col-id { width: 62px; font-family: monospace; }
   .span-of { display: block; font-size: 10px; color: var(--st-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .col-type { width: 58px; }
-  .col-elev { width: 92px; font-family: monospace; font-size: 0.68rem; }
+  .col-elev { width: 92px; font-family: monospace; font-size: 0.74rem; }
   .col-ratio { width: 110px; }
   .col-status { width: 34px; }
   .col-flags { width: 190px; }

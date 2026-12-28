@@ -81,16 +81,16 @@
 <style>
   .spt-wrap { overflow-x: auto; }
   .spt { width: 100%; border-collapse: collapse; font-size: 0.74rem; font-variant-numeric: tabular-nums; }
-  .spt th { text-align: left; font-weight: 500; font-size: 0.64rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--st-text-3); padding: 6px 6px; border-bottom: 1px solid var(--st-hair-strong); white-space: nowrap; position: sticky; top: 0; background: var(--st-surface); }
+  .spt th { text-align: left; font-weight: 500; font-size: 0.74rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--st-text-3); padding: 6px 6px; border-bottom: 1px solid var(--st-hair-strong); white-space: nowrap; position: sticky; top: 0; background: var(--st-surface); }
   .spt td { padding: 5px 6px; border-bottom: 1px solid var(--st-hair); white-space: nowrap; }
   .spt .n { text-align: right; }
   .ck { width: 22px; }
   .th-tip, .none-why { display: inline-flex; align-items: center; gap: 4px; }
   .row { cursor: pointer; }
   .row:hover { background: var(--st-surface-2); }
+  .row.fail { background: var(--st-danger-bg); }
+  .row.incomplete, .row.skipped { background: var(--st-warn-bg); }
   .row.open { background: var(--st-selected-bg); }
-  .row.fail { box-shadow: inset 3px 0 0 var(--st-danger); }
-  .row.incomplete, .row.skipped { box-shadow: inset 3px 0 0 var(--st-warn); }
   .nm button { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--st-text); cursor: pointer; }
   .nm button:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 2px; }
   .pf { font-weight: 500; }
@@ -102,8 +102,8 @@
   .big { font-weight: 600; }
   .dim { color: var(--st-text-3); }
   .bad { color: var(--st-red-text); }
-  .tag { display: inline-block; font-size: 0.6rem; font-weight: 700; padding: 0 4px; border-radius: 3px; background: var(--st-accent-fill); color: var(--st-text-on-accent); }
+  .tag { display: inline-block; font-size: 0.74rem; font-weight: 700; padding: 0 4px; border-radius: 3px; background: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .detail > td { padding: 0; background: var(--st-surface-2); white-space: normal; }
   .detail-in { position: sticky; left: 0; box-sizing: border-box; }
-  .spt-note { margin: 6px 0 0; font-size: 0.68rem; color: var(--st-text-3); }
+  .spt-note { margin: 6px 0 0; font-size: 0.74rem; color: var(--st-text-3); }
 </style>

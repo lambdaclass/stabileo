@@ -252,12 +252,12 @@
 
 <style>
   .fl-target { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  .fl { display: flex; flex-direction: column; gap: 6px; font-size: 0.68rem; color: var(--st-text-2); }
-  .fl-hint { margin: 0; font-size: 0.62rem; color: var(--st-text-3); }
-  .fl-warn { margin: 0; font-size: 0.62rem; color: var(--st-warn); }
+  .fl { display: flex; flex-direction: column; gap: 6px; font-size: 0.74rem; color: var(--st-text-2); }
+  .fl-hint { margin: 0; font-size: 0.74rem; color: var(--st-text-3); }
+  .fl-warn { margin: 0; font-size: 0.74rem; color: var(--st-warn); }
   .fl-warn-inline { color: var(--st-warn); font-weight: 600; }
   .fl-summary { margin: 0; }
-  .fl-title { font-size: 0.66rem; font-weight: 600; color: var(--st-text); margin-top: 4px; }
+  .fl-title { font-size: 0.74rem; font-weight: 600; color: var(--st-text); margin-top: 4px; }
   .fl-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; align-items: center; }
   .fl-range { display: flex; flex-direction: column; gap: 2px; }
   .fl-range-label { color: var(--st-text-3); }
@@ -267,7 +267,7 @@
   .fl-panel { fill: color-mix(in srgb, var(--st-accent) 22%, transparent); stroke: var(--st-accent); stroke-width: 1.5; }
   .fl-panel-off { fill: url(#fl-hatch); stroke: var(--st-warn); stroke-width: 1.5; stroke-dasharray: 4 3; }
   .fl-hatch-line { stroke: var(--st-warn); stroke-width: 1; opacity: 0.6; }
-  .fl-table { width: 100%; border-collapse: collapse; font-size: 0.64rem; }
+  .fl-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
   .fl-table th { text-align: left; color: var(--st-text-3); font-weight: 600; padding: 2px 4px; border-bottom: 1px solid var(--st-hair); }
   .fl-table td { padding: 2px 4px; border-bottom: 1px solid var(--st-surface-2); }
   .fl-n { font-family: var(--st-mono); text-align: right; }

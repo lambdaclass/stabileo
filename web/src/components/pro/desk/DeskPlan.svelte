@@ -74,7 +74,7 @@
   .mc.sel { stroke: var(--st-accent); stroke-width: 0.05; }
   .cm { fill: none; stroke: var(--st-accent); stroke-width: 0.06; }
   .cr line { stroke: var(--st-text); }
-  .dp-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.64rem; color: var(--st-text-2); padding: 4px 8px; }
+  .dp-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.74rem; color: var(--st-text-2); padding: 4px 8px; }
   .lg { display: inline-block; width: 10px; height: 4px; margin-right: 4px; background: var(--st-text-3); vertical-align: middle; }
   .lg.st-ok { background: var(--st-ok); } .lg.st-warn { background: var(--st-warn); } .lg.st-fail { background: var(--st-danger); }
 </style>

@@ -157,5 +157,5 @@
   svg { width: 100%; height: 100%; display: block; padding: 2px; box-sizing: border-box; }
   /* The void, and only the void: a solid polygon overrides both of these from its `style`. */
   polygon { fill: var(--st-bg); fill-opacity: 1; }
-  .none { font-size: 0.7rem; color: var(--st-text-2); }
+  .none { font-size: 0.74rem; color: var(--st-text-2); }
 </style>

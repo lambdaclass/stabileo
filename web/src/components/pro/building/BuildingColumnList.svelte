@@ -237,14 +237,14 @@
   .cl-fp button { width: 10px; height: 10px; padding: 0; border: 1px solid var(--st-text-3); border-radius: 50%; background: none; cursor: pointer; }
   .cl-fp button.on { background: var(--st-accent); border-color: var(--st-accent); }
   .cl-fp-l { color: var(--st-text-3); }
-  .cl-p { border-collapse: collapse; font-size: 0.64rem; }
+  .cl-p { border-collapse: collapse; font-size: 0.74rem; }
   .cl-p th { font-weight: 500; color: var(--st-text-3); padding: 0 4px; text-align: left; }
   .cl-p td { padding: 1px 4px; }
   .cl-num { width: 3.6em; font: inherit; }
   .cl-size { width: 4.6em; font: inherit; }
   .cl-op { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
-  .cl-op-h { font-size: 0.64rem; font-weight: 600; color: var(--st-text-2); }
+  .cl-op-h { font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); }
   .cl-op-add { display: flex; gap: 4px; }
-  .cl-op-add .pk-btn { font-size: 0.64rem; }
-  .cl-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; font-size: 0.68rem; }
+  .cl-op-add .pk-btn { font-size: 0.74rem; }
+  .cl-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; font-size: 0.74rem; }
 </style>

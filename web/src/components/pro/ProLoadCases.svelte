@@ -255,28 +255,28 @@
 </form>
 
 <style>
-  .lc-vis-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 0 6px; font-size: 0.72rem; color: var(--st-text-2); }
+  .lc-vis-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 0 6px; font-size: 0.74rem; color: var(--st-text-2); }
   .lc-vis-all { display: inline-flex; gap: 4px; margin-left: auto; }
   .lc-warn { color: var(--st-warn); }
   .lc-scale { display: inline-flex; align-items: center; gap: 4px; }
-  .lc-scale select { background: var(--st-surface-3); border: 1px solid var(--st-hair); border-radius: 3px; color: var(--st-text-2); font-size: 0.68rem; }
+  .lc-scale select { background: var(--st-surface-3); border: 1px solid var(--st-hair); border-radius: 3px; color: var(--st-text-2); font-size: 0.74rem; }
 
   .lc-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
-  .lc-table th { padding: 4px 6px; font-size: 0.62rem; font-weight: 600; color: var(--st-text-3); text-transform: uppercase; text-align: left; border-bottom: 1px solid var(--st-hair); }
+  .lc-table th { padding: 4px 6px; font-size: 0.74rem; font-weight: 600; color: var(--st-text-3); text-transform: uppercase; text-align: left; border-bottom: 1px solid var(--st-hair); }
   .lc-table td { padding: 3px 6px; border-bottom: 1px solid var(--st-surface-2); }
   .lc-table tbody tr { cursor: pointer; transition: background 0.1s; }
   .lc-table tbody tr:hover { background: var(--st-surface-3); }
   .lc-table tbody tr.active { background: var(--st-selected-bg); box-shadow: inset 3px 0 0 var(--st-value); }
   .lc-type { width: 48px; }
-  .lc-count { width: 40px; text-align: center; color: var(--st-text-3); font-family: var(--st-mono); font-size: 0.68rem; }
+  .lc-count { width: 40px; text-align: center; color: var(--st-text-3); font-family: var(--st-mono); font-size: 0.74rem; }
   .lc-narrow { width: 22px; text-align: center; padding-left: 2px; padding-right: 2px; }
-  .cell { background: transparent; border: 1px solid transparent; border-radius: var(--st-radius); color: var(--st-text-2); font-size: 0.72rem; padding: 1px 3px; }
+  .cell { background: transparent; border: 1px solid transparent; border-radius: var(--st-radius); color: var(--st-text-2); font-size: 0.74rem; padding: 1px 3px; }
   .cell:hover { border-color: var(--st-hair-strong); }
   .cell:focus { background: var(--st-surface-3); border-color: var(--st-hair-strong); outline: none; }
   .lc-name { width: 100%; }
   .lc-code, .lc-x { background: none; border: none; color: var(--st-text-3); font-size: 0.8rem; line-height: 1; cursor: pointer; padding: 0 2px; }
   .lc-code:hover { color: var(--st-accent); }
-  .lc-only { font-size: 0.68rem; }
+  .lc-only { font-size: 0.74rem; }
   @media (hover: hover) {
     .lc-only { opacity: 0; }
     tr:hover .lc-only, .lc-only:focus-visible { opacity: 1; }
@@ -296,22 +296,22 @@
     display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 8px;
     margin-top: 8px; padding: 6px 8px 8px;
     border: 1px dashed var(--st-hair-strong); border-radius: var(--st-radius);
-    font-size: 0.7rem;
+    font-size: 0.74rem;
   }
   .lc-new-title { flex-basis: 100%; color: var(--st-text); font-weight: 600; }
   .lc-new-field { display: flex; flex-direction: column; gap: 2px; }
   .lc-new-grow { flex: 1; min-width: 7rem; }
   .lc-new-grow input { width: 100%; }
   .lc-name-cell { display: flex; align-items: center; gap: 4px; }
-  .lc-confirm td { background: var(--st-surface-2); font-size: 0.68rem; color: var(--st-text-2); }
+  .lc-confirm td { background: var(--st-surface-2); font-size: 0.74rem; color: var(--st-text-2); }
   .lc-confirm td span { margin-right: 6px; }
   .lc-danger { color: var(--st-danger); border-color: var(--st-danger); }
   .lc-details td { background: var(--st-surface-2); cursor: default; }
-  .lc-notional { margin-top: 8px; font-size: 0.7rem; color: var(--st-text-2); }
+  .lc-notional { margin-top: 8px; font-size: 0.74rem; color: var(--st-text-2); }
   .lc-notional summary { cursor: pointer; color: var(--st-text); font-weight: 600; }
   .lc-not-row { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: 4px; }
   .lc-not-row label { display: inline-flex; align-items: center; gap: 3px; }
   .lc-not-num { width: 56px; font-family: var(--st-mono); }
-  .lc-alt { flex: none; padding: 0 5px; line-height: 16px; border: 1px solid var(--st-hair); border-radius: var(--st-radius); color: var(--st-text-3); font-size: 0.6rem; }
+  .lc-alt { flex: none; padding: 0 5px; line-height: 16px; border: 1px solid var(--st-hair); border-radius: var(--st-radius); color: var(--st-text-3); font-size: 0.74rem; }
   .lc-loop { color: var(--st-warn); border-color: var(--st-warn); }
 </style>

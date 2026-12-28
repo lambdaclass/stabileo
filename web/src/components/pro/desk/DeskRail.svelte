@@ -104,16 +104,16 @@
   @media (max-width: 960px) { .dr { width: 12rem; } }
   .dr-step { margin: 0 0 4px; font-size: 0.78rem; font-weight: 600; color: var(--st-text); }
   .dr-sub { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px 0 4px 10px; }
-  .dr button { text-align: left; white-space: nowrap; font-size: 0.72rem; padding: 2px 8px; border: 1px solid transparent; background: none; color: var(--st-text-2); border-radius: 4px; cursor: pointer; }
+  .dr button { text-align: left; white-space: nowrap; font-size: 0.74rem; padding: 2px 8px; border: 1px solid transparent; background: none; color: var(--st-text-2); border-radius: 4px; cursor: pointer; }
   .dr button:hover:not(:disabled) { background: var(--st-surface-3); color: var(--st-text); }
   .dr button:disabled { opacity: 0.45; cursor: default; }
-  .dr-sub button { font-size: 0.68rem; padding: 1px 6px; border-color: var(--st-hair); }
+  .dr-sub button { font-size: 0.74rem; padding: 1px 6px; border-color: var(--st-hair); }
   .dr .on { border-color: var(--st-accent); color: var(--st-text); }
-  .dr-sec { margin: 6px 0 1px; font-family: var(--st-mono); font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
+  .dr-sec { margin: 6px 0 1px; font-family: var(--st-mono); font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
   .dr-sec:empty { margin: 3px 0 0; border-top: 1px solid var(--st-hair); }
   .dr-menus { display: flex; gap: 4px; margin-top: 6px; }
   .dr-menus .dr-menu > button { border-color: var(--st-hair-strong); }
-  .dr-note { margin: 4px 0 0; font-size: 0.68rem; color: var(--st-text-2); border-left: 2px solid var(--st-accent); padding-left: 6px; }
+  .dr-note { margin: 4px 0 0; font-size: 0.74rem; color: var(--st-text-2); background: var(--st-surface-3); padding: 4px 8px; border-radius: var(--st-radius); }
   .dr-menu { position: relative; }
   .dr-menu-list { position: absolute; left: 0; top: calc(100% + 2px); z-index: 5; display: flex; flex-direction: column; gap: 2px; padding: 4px; min-width: 12rem; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 4px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); }
   .dr-menu-list button { text-align: left; }

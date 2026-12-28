@@ -112,7 +112,7 @@
   .spd-prof { font-size: 0.82rem; font-weight: 600; }
   .spd-facts { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0; }
   .spd-facts div { display: flex; flex-direction: column; padding: 2px 8px; border: 1px solid var(--st-hair); border-radius: 4px; background: var(--st-surface); min-width: 52px; }
-  .spd-facts dt { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--st-text-3); }
+  .spd-facts dt { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--st-text-3); }
   .spd-facts dd { margin: 0; font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .ratio.fail dd { color: var(--st-red-text); }
   .ratio.warn dd { color: var(--st-amber-text); }
@@ -120,21 +120,21 @@
   .ratio.prov dd { color: var(--st-provisional-text); }
   .spd-grid { display: grid; grid-template-columns: minmax(260px, 380px) minmax(0, 1fr); gap: 16px; }
   .spd-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-  h4 { margin: 4px 0 0; display: flex; align-items: center; gap: 6px; font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--st-text-3); font-weight: 600; }
+  h4 { margin: 4px 0 0; display: flex; align-items: center; gap: 6px; font-size: 0.74rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--st-text-3); font-weight: 600; }
   .dim { color: var(--st-text-3); font-weight: 400; }
-  .note { margin: 0; font-size: 0.72rem; color: var(--st-text-3); }
+  .note { margin: 0; font-size: 0.74rem; color: var(--st-text-3); }
   .note.warn { color: var(--st-amber-text); }
   .prop { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.74rem; }
-  .spd-btn { font: inherit; font-size: 0.72rem; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; padding: 3px 9px; cursor: pointer; }
+  .spd-btn { font: inherit; font-size: 0.74rem; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; padding: 3px 9px; cursor: pointer; }
   .spd-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .spd-btn:disabled { opacity: 0.5; cursor: default; }
   .spd-btn:focus-visible, .spd-members button:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
   .spd-more summary { cursor: pointer; font-size: 0.74rem; color: var(--st-text-2); display: flex; align-items: center; gap: 6px; }
   .spd-members { display: flex; flex-wrap: wrap; gap: 4px; }
-  .spd-members button { font: inherit; font-size: 0.7rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); border-radius: 10px; background: var(--st-surface); color: var(--st-text-2); cursor: pointer; }
+  .spd-members button { font: inherit; font-size: 0.74rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); border-radius: 10px; background: var(--st-surface); color: var(--st-text-2); cursor: pointer; }
   .spd-members button.on { border-color: var(--st-interactive); color: var(--st-text); }
   .spd-members button.fail { color: var(--st-red-text); }
-  .proven { margin: 0; font-size: 0.72rem; color: var(--st-text-2); display: flex; align-items: center; gap: 6px; }
-  .reasons { margin: 0; padding-left: 16px; font-size: 0.72rem; color: var(--st-amber-text); }
+  .proven { margin: 0; font-size: 0.74rem; color: var(--st-text-2); display: flex; align-items: center; gap: 6px; }
+  .reasons { margin: 0; padding-left: 16px; font-size: 0.74rem; color: var(--st-amber-text); }
   @media (max-width: 900px) { .spd-grid { grid-template-columns: minmax(0, 1fr); } }
 </style>

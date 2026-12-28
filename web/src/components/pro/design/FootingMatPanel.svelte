@@ -203,7 +203,7 @@
   .row.punching { margin-top: 0.5rem; font-weight: 600; }
   .regions-title { margin: 0.4rem 0 0.15rem; font-size: 0.74rem; opacity: 0.85; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; }
-  .regions li, .clauses li { font-size: 0.72rem; font-variant-numeric: tabular-nums; }
+  .regions li, .clauses li { font-size: 0.74rem; font-variant-numeric: tabular-nums; }
   .issues { margin-top: 0.4rem; }
   .issues li { font-size: 0.74rem; padding: 0.15rem 0.4rem; border-radius: 3px; }
   /* Blocking is never green. */
@@ -214,7 +214,7 @@
     margin: 0.4rem 0 0; font-size: 0.74rem; padding: 0.25rem 0.4rem; border-radius: 3px;
     background: var(--st-surface-3); color: var(--st-text);
   }
-  .badge { font-size: 0.68rem; font-weight: 600; padding: 0.05rem 0.3rem; border-radius: 3px; }
+  .badge { font-size: 0.74rem; font-weight: 600; padding: 0.05rem 0.3rem; border-radius: 3px; }
   /* Neutral, like `FootingMatPhysicalPanel`'s MODELED badge and for the same reason: a
      designed footing is not a verified one, and no status hue may suggest otherwise. */
   .badge.status-DESIGNED { background: var(--st-surface-3); }

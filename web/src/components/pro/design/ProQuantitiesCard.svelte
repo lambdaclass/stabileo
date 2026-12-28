@@ -63,11 +63,11 @@
 </section>
 
 <style>
-  .qty { margin: 8px 0; font-size: 0.66rem; color: var(--st-text-2); }
+  .qty { margin: 8px 0; font-size: 0.74rem; color: var(--st-text-2); }
   .qty-t { border-collapse: collapse; margin: 4px 0; }
   .qty-t th, .qty-t td { padding: 2px 8px; text-align: left; border-bottom: 1px solid var(--st-surface-2); }
   .qty-t .num { text-align: right; font-variant-numeric: tabular-nums; }
   .qty-line { margin: 4px 0; }
-  .qty-hint { margin: 2px 0; font-size: 0.6rem; color: var(--st-text-2); }
+  .qty-hint { margin: 2px 0; font-size: 0.74rem; color: var(--st-text-2); }
   .qty-actions { display: flex; gap: 6px; }
 </style>

@@ -340,7 +340,7 @@
   .cmd-group { display: flex; flex-direction: column; gap: 3px; padding-right: 10px; }
   .cmd-group + .cmd-group { border-left: 1px solid var(--st-hair); padding-left: 10px; }
   .group-label {
-    font-size: 0.62rem;
+    font-size: 0.74rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--st-text-3);
@@ -357,7 +357,7 @@
   .progress { display: flex; align-items: center; gap: 8px; }
   .progress-bar { flex: 1; height: 5px; background: var(--st-surface-3); border-radius: 3px; overflow: hidden; }
   .progress-fill { height: 100%; background: var(--st-accent); transition: width 0.15s linear; }
-  .progress-text { font-size: 0.7rem; color: var(--st-text-2); font-family: monospace; }
+  .progress-text { font-size: 0.74rem; color: var(--st-text-2); font-family: monospace; }
 
   /*
      `Ver modelo 3D` reads as the end of the row, because it is: everything to its left
@@ -372,7 +372,7 @@
   }
   .cmd-3d:hover:not(:disabled) { background: var(--st-hair-strong); }
   .cmd-3d-count {
-    font-family: var(--st-mono); font-size: 0.66rem; font-weight: 600;
+    font-family: var(--st-mono); font-size: 0.74rem; font-weight: 600;
     padding: 0 4px; border-radius: 2px;
     background: var(--st-hair); color: var(--st-text-2);
   }
@@ -390,7 +390,7 @@
     border: 1px solid var(--st-warn);
     border-radius: 4px;
     color: var(--st-warn);
-    font-size: 0.72rem; font-weight: 600;
+    font-size: 0.74rem; font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
   }
@@ -399,7 +399,7 @@
 
   .open3d-error {
     margin: 0.3rem 0 0;
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     color: var(--st-warn);
   }
   /*
@@ -426,7 +426,7 @@
   */
 
   .banner { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-    padding: 5px 9px; border-radius: 4px; font-size: 0.73rem; line-height: 1.45; }
+    padding: 5px 9px; border-radius: 4px; font-size: 0.74rem; line-height: 1.45; }
   .banner-block { background: var(--st-danger-bg); border: 1px solid var(--st-danger); color: var(--st-text); }
   /* Orange to amber, authorised as a semantic correction: `rgba(255,102,0,.13)` was a fifth
      amber family that existed in three files and matched neither `--st-amber` nor
@@ -438,7 +438,7 @@
     background: repeating-linear-gradient(45deg, rgba(138,143,122,0.16) 0 6px, rgba(93,97,84,0.16) 6px 12px); }
   .banner-btn { padding: 2px 8px; background: color-mix(in srgb, var(--st-text) 8%, transparent);
     border: 1px solid color-mix(in srgb, var(--st-text) 18%, transparent); border-radius: 3px; color: inherit;
-    font-size: 0.7rem; font-weight: 600; cursor: pointer; }
+    font-size: 0.74rem; font-weight: 600; cursor: pointer; }
   .banner-btn:hover { background: color-mix(in srgb, var(--st-text) 16%, transparent); }
   .banner-btn:focus-visible { outline: 2px solid var(--st-value); outline-offset: 1px; }
 </style>

@@ -56,12 +56,12 @@
 </details>
 
 <style>
-  .se summary { font-size: 0.68rem; cursor: pointer; color: var(--st-text); }
-  .muted { display: inline; font-size: 0.66rem; color: var(--st-text-2); }
-  ol { margin: 0.25rem 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.66rem; }
+  .se summary { font-size: 0.74rem; cursor: pointer; color: var(--st-text); }
+  .muted { display: inline; font-size: 0.74rem; color: var(--st-text-2); }
+  ol { margin: 0.25rem 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.74rem; }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem; }
   .name { flex: 1; min-width: 0; text-align: left; }
-  button, select, input { font-size: 0.66rem; padding: 0.05rem 0.3rem; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; }
+  button, select, input { font-size: 0.74rem; padding: 0.05rem 0.3rem; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; }
   button { cursor: pointer; }
   button:disabled { opacity: 0.45; cursor: default; }
   .opts { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; padding: 0.2rem 0 0.3rem; }

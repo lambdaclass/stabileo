@@ -94,13 +94,13 @@
 </div>
 
 <style>
-  .us { display: flex; flex-direction: column; gap: 4px; font-size: 0.68rem; color: var(--st-text-2); }
+  .us { display: flex; flex-direction: column; gap: 4px; font-size: 0.74rem; color: var(--st-text-2); }
   .us-head { display: flex; align-items: center; gap: 8px; }
   .us-title { font-weight: 600; color: var(--st-text); }
   .us-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
   .us-name { width: 150px; }
   .us-edit { display: flex; flex-direction: column; gap: 4px; padding: 4px 0 6px 10px; }
-  .us-edit textarea { width: 100%; font-family: var(--st-mono); font-size: 0.68rem; background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair); border-radius: 3px; }
+  .us-edit textarea { width: 100%; font-family: var(--st-mono); font-size: 0.74rem; background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair); border-radius: 3px; }
   .us-err { color: var(--st-danger); }
   .us-x { background: none; border: none; color: var(--st-text-3); cursor: pointer; }
   .us-plot { width: 100%; max-width: 260px; background: var(--st-surface-3); border-radius: var(--st-radius); }

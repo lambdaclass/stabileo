@@ -84,7 +84,7 @@
 
 <style>
   .rce-fig { margin: 0; display: inline-flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid var(--st-hair); border-radius: 6px; background: var(--st-surface-2); }
-  figcaption { font-size: 0.7rem; font-weight: 600; color: var(--st-text-2); }
+  figcaption { font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); }
   .conc { fill: var(--st-surface-3, rgba(128, 128, 128, 0.12)); stroke: var(--st-text-3); stroke-width: 1; }
   .beam { fill: color-mix(in srgb, var(--st-section-grey) 20%, transparent); stroke: var(--st-text-3); stroke-width: 1; stroke-dasharray: 3 2; }
   .bar { fill: none; stroke: var(--st-rc-bar); stroke-width: 2.2; }
@@ -99,7 +99,7 @@
   .lbl { font-size: 10px; fill: var(--st-text-2); font-family: var(--st-mono); }
   .lbl.small-note { font-size: 9px; text-anchor: middle; }
   .lbl.strong { fill: var(--st-text); font-weight: 600; }
-  .rce-notes { margin: 0; padding-left: 14px; font-size: 0.66rem; color: var(--st-text-2); font-family: var(--st-mono); max-width: 46ch; }
+  .rce-notes { margin: 0; padding-left: 14px; font-size: 0.74rem; color: var(--st-text-2); font-family: var(--st-mono); max-width: 46ch; }
   .dimnote { color: var(--st-text-3); }
   .why { color: var(--st-text-2); font-family: var(--st-font, inherit); list-style: none; margin-left: -14px; margin-top: 2px; }
 </style>

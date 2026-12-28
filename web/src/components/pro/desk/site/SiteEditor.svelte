@@ -4,6 +4,7 @@
   animation; the auxiliary means and collective protections by level; the budget phase by phase.
 -->
 <script lang="ts">
+  import InfoTip from '../../../InfoTip.svelte';
   import { ask } from '../../../../lib/store/ask.svelte';
   import { onDestroy } from 'svelte';
   import { t, tp, i18n } from '../../../../lib/i18n';
@@ -45,7 +46,7 @@
 </script>
 
 <div class="sf site" data-testid="site-editor">
-  <p class="muted">{t('site.ui.lead')}</p>
+  <h4 class="pk-title">{t('desk.tab.site')}<InfoTip text={t('site.ui.lead')} /></h4>
   <div class="sf-form">
     <label>{t('site.ui.start')} <input type="date" bind:value={start} data-testid="site-start" /></label>
     <label>{t('site.ui.days')} <input inputmode="numeric" bind:value={days} data-testid="site-days" /></label>
@@ -81,11 +82,10 @@
   {/if}
 
   <details class="sf-sec" data-testid="site-safety">
-    <summary>{t('site.ui.safety')} <span class="muted">· {tp('sfl.count', { n: safety.length })}</span></summary>
+    <summary>{t('site.ui.safety')}<InfoTip text={t('site.ui.safetyNote')} /> <span class="muted">· {tp('sfl.count', { n: safety.length })}</span></summary>
     <table class="sf-t"><tbody>
       {#each safety as s, i (i)}<tr><td>{s.level}</td><td>{t(`bud.item.${s.kind}`)}</td><td>{f2(s.quantity)} {s.unit === 'm' ? 'm' : 'm²'}</td><td>{order.find((b) => b.phase.id === s.phaseId)?.phase.name ?? '—'}</td></tr>{/each}
     </tbody></table>
-    <p class="muted">{t('site.ui.safetyNote')}</p>
   </details>
 
   <details class="sf-sec" data-testid="site-budget">
@@ -100,8 +100,8 @@
 </div>
 
 <style>
-  .sf { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem; font-size: 0.72rem; overflow: auto; }
-  .muted { margin: 0; color: var(--st-text-2); font-size: 0.68rem; line-height: 1.35; }
+  .sf { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem; font-size: 0.74rem; overflow: auto; }
+  .muted { margin: 0; color: var(--st-text-2); font-size: 0.74rem; line-height: 1.35; }
   .sf-sec { border: 1px solid var(--st-hair); border-radius: 4px; padding: 0.4rem 0.5rem; display: flex; flex-direction: column; gap: 0.35rem; }
   .sf-sec summary { cursor: pointer; font-weight: 600; }
   .sf-t { width: 100%; border-collapse: collapse; }
@@ -109,12 +109,12 @@
   .sf-t .n { text-align: right; font-variant-numeric: tabular-nums; }
   .sf-t tr.on td { background: var(--st-surface-3); }
   .sf-form { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: end; margin: 0.3rem 0; }
-  .sf-form label { display: flex; flex-direction: column; gap: 0.1rem; color: var(--st-text-2); font-size: 0.66rem; }
+  .sf-form label { display: flex; flex-direction: column; gap: 0.1rem; color: var(--st-text-2); font-size: 0.74rem; }
   .sf-form label.wide { flex: 1 1 14rem; }
-  input { font-size: 0.72rem; width: 4.5rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; padding: 0.1rem 0.3rem; }
+  input { font-size: 0.74rem; width: 4.5rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; padding: 0.1rem 0.3rem; }
   input.name { width: 14rem; }
   input[type='date'] { width: 8rem; }
   input[type='range'] { width: 100%; }
-  button { font-size: 0.7rem; padding: 0.15rem 0.45rem; background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; }
+  button { font-size: 0.74rem; padding: 0.15rem 0.45rem; background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; }
   button.link { background: none; border: none; color: var(--st-value); padding: 0 0.3rem; }
 </style>

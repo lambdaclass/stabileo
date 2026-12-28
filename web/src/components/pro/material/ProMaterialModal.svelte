@@ -419,7 +419,7 @@
 
   .divisions { display: flex; gap: 4px; padding: 0 14px 8px; }
   .divisions button {
-    padding: 4px 10px; font-size: 0.72rem; cursor: pointer;
+    padding: 4px 10px; font-size: 0.74rem; cursor: pointer;
     background: transparent; color: var(--st-text-2);
     border: 1px solid var(--st-hair); border-radius: 4px;
   }
@@ -436,14 +436,14 @@
   .body { display: flex; gap: 12px; padding: 0 14px; flex: 1; min-height: 0; }
   .axes { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px; }
   .kind { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-  .kind span { font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--st-text-3); }
+  .kind span { font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--st-text-3); }
   .kind select {
     height: 32px; padding: 0 8px; background: var(--st-bg); color: var(--st-text);
     border: 1px solid var(--st-hair); border-radius: 4px; font-size: 0.78rem;
   }
   .group {
     position: sticky; top: 0; margin: 4px 0 2px; padding: 3px 4px; background: var(--st-surface);
-    font-size: 0.62rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--st-text-3);
+    font-size: 0.74rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--st-text-3);
   }
   .list { flex: 1; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; }
   .row {
@@ -453,16 +453,16 @@
   }
   .row.cursor { background: var(--st-surface-3); border-color: var(--st-hair); }
   .name { font-size: 0.75rem; color: var(--st-text); font-weight: 500; }
-  .meta { font-size: 0.66rem; color: var(--st-text-3); }
+  .meta { font-size: 0.74rem; color: var(--st-text-3); }
   .side { width: 280px; flex-shrink: 0; overflow-y: auto; }
   /* The grade panel brings its own two-column layout, so it takes the whole body. */
   .grades { flex: 1; min-width: 0; overflow: auto; }
-  details summary { cursor: pointer; font-size: 0.72rem; color: var(--st-text-2); padding: 4px 0; }
-  .note { margin: 0; font-size: 0.7rem; color: var(--st-text-2); }
+  details summary { cursor: pointer; font-size: 0.74rem; color: var(--st-text-2); padding: 4px 0; }
+  .note { margin: 0; font-size: 0.74rem; color: var(--st-text-2); }
 
   footer { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--st-hair); }
   .current { font-family: var(--st-mono, monospace); font-size: 0.74rem; }
-  .caveat { flex: 1; font-size: 0.66rem; color: var(--st-text-3); line-height: 1.3; }
+  .caveat { flex: 1; font-size: 0.74rem; color: var(--st-text-3); line-height: 1.3; }
   footer button { padding: 5px 14px; font-size: 0.74rem; border-radius: 4px; cursor: pointer; }
   .ghost { background: transparent; color: var(--st-text-2); border: 1px solid var(--st-hair); }
   .primary { background: var(--st-accent-fill); color: var(--st-text-on-accent); border: 1px solid var(--st-accent-fill); }

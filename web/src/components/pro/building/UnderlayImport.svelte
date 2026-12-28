@@ -214,8 +214,8 @@
   .ul-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .ul-warn { color: var(--st-warn); }
   .ul-setup { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
-  .ul-inline { display: flex; align-items: center; gap: 4px; font-size: 0.66rem; color: var(--st-text-2); }
-  .ul-layers { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 0.66rem; max-height: 9rem; overflow: auto; }
+  .ul-inline { display: flex; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--st-text-2); }
+  .ul-layers { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 0.74rem; max-height: 9rem; overflow: auto; }
   .ul-layers .off { opacity: 0.6; }
   .ul-n { color: var(--st-text-3); }
   .ul-preview { width: 100%; max-width: 320px; background: var(--st-bg); border: 1px solid var(--st-hair); border-radius: var(--st-radius); cursor: crosshair; }
@@ -225,11 +225,11 @@
   .ul-preview rect.off { opacity: 0.35; }
   .ul-preview text { fill: var(--st-text-2); font-size: 9px; }
   .ul-preview .ref { fill: var(--st-accent); }
-  .ul-regions { width: 100%; border-collapse: collapse; font-size: 0.64rem; }
+  .ul-regions { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
   .ul-regions th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 1px 3px; }
   .ul-regions td { padding: 1px 3px; }
   .ul-regions tr.on td { background: var(--st-surface-3); }
-  .ul-name { width: 6.5rem; font-size: 0.64rem; }
-  .ul-num { width: 3.2rem; font-size: 0.64rem; }
+  .ul-name { width: 6.5rem; font-size: 0.74rem; }
+  .ul-num { width: 3.2rem; font-size: 0.74rem; }
   .ul-mono { font-family: var(--st-font-mono, monospace); white-space: nowrap; }
 </style>

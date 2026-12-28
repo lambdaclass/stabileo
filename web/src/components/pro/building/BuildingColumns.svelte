@@ -36,10 +36,10 @@
 
 <style>
   .bk-as { display: inline-flex; gap: 2px; padding: 2px; margin: 4px 0; border-radius: 4px; background: var(--st-surface-2); }
-  .bk-as button { border: none; background: none; color: var(--st-text-2); font-size: 0.68rem; padding: 2px 8px; border-radius: 3px; cursor: pointer; }
+  .bk-as button { border: none; background: none; color: var(--st-text-2); font-size: 0.74rem; padding: 2px 8px; border-radius: 3px; cursor: pointer; }
   .bk-as button.on { background: var(--st-surface-3); color: var(--st-text); }
   .bk-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 12px; margin: 4px 0; }
-  .bk-field { display: flex; flex-direction: column; gap: 2px; font-size: 0.7rem; color: var(--st-text-2); }
-  .bk-field select { font-size: 0.72rem; max-width: 12rem; }
-  .bk-check { display: flex; align-items: center; gap: 4px; font-size: 0.7rem; color: var(--st-text-2); }
+  .bk-field { display: flex; flex-direction: column; gap: 2px; font-size: 0.74rem; color: var(--st-text-2); }
+  .bk-field select { font-size: 0.74rem; max-width: 12rem; }
+  .bk-check { display: flex; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--st-text-2); }
 </style>

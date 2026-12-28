@@ -28,6 +28,6 @@
 {/if}
 
 <style>
-  .dc { margin: 6px 10px; padding: 6px 8px; border: 1px solid var(--st-danger); border-radius: 4px; font-size: 0.66rem; color: var(--st-text-2); display: flex; flex-direction: column; gap: 2px; }
-  .dc strong { color: var(--st-danger); font-size: 0.68rem; }
+  .dc { margin: 6px 10px; padding: 6px 8px; border: 1px solid var(--st-danger); border-radius: 4px; font-size: 0.74rem; color: var(--st-text-2); display: flex; flex-direction: column; gap: 2px; }
+  .dc strong { color: var(--st-danger); font-size: 0.74rem; }
 </style>

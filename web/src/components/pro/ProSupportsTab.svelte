@@ -128,11 +128,11 @@
 
 <style>
   .sup-kind { white-space: nowrap; }
-  .pro-sup-done { margin: 0; font-size: 0.66rem; color: var(--st-ok); }
-  .pro-sup-count-to { font-size: 0.66rem; color: var(--st-text-2); }
+  .pro-sup-done { margin: 0; font-size: 0.74rem; color: var(--st-ok); }
+  .pro-sup-count-to { font-size: 0.74rem; color: var(--st-text-2); }
   .pro-sup-count-to.warn { color: var(--st-warn); }
-  .sup-tag { margin-left: 4px; padding: 0 4px; border: 1px solid var(--st-hair); border-radius: 3px; font-size: 0.58rem; color: var(--st-text-3); }
-  .pro-edit-btn { background: none; border: none; color: var(--st-text-3); cursor: pointer; font-size: 0.72rem; }
+  .sup-tag { margin-left: 4px; padding: 0 4px; border: 1px solid var(--st-hair); border-radius: 3px; font-size: 0.74rem; color: var(--st-text-3); }
+  .pro-edit-btn { background: none; border: none; color: var(--st-text-3); cursor: pointer; font-size: 0.74rem; }
   .pro-edit-btn:hover { color: var(--st-accent); }
 
 
@@ -150,7 +150,7 @@
   .pro-sup-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
   .pro-sup-table thead { position: sticky; top: 0; z-index: 1; }
   .pro-sup-table th {
-    padding: 6px 8px; text-align: left; font-size: 0.7rem; font-weight: 600;
+    padding: 6px 8px; text-align: left; font-size: 0.74rem; font-weight: 600;
     color: var(--st-text-3); text-transform: uppercase; background: var(--st-surface); border-bottom: 1px solid var(--st-surface-3);
   }
   .pro-sup-table td { padding: 5px 8px; border-bottom: 1px solid var(--st-surface-2); color: var(--st-text-2); }

@@ -155,19 +155,19 @@
   .pick { position: relative; }
   .trigger {
     display: flex; flex-direction: column; gap: 1px;
-    font-size: 0.68rem;
+    font-size: 0.74rem;
     padding: 3px 7px; min-width: 9rem; text-align: left; cursor: pointer;
     background: var(--st-surface); color: var(--st-text);
     border: 1px solid var(--st-hair); border-radius: 3px;
   }
   .tname { font-family: var(--st-mono, monospace); }
-  .tmeta { font-size: 0.6rem; color: var(--st-text-3); }
+  .tmeta { font-size: 0.74rem; color: var(--st-text-3); }
   .trigger:focus-visible { outline: 2px solid var(--st-focus, var(--st-accent)); outline-offset: 1px; }
 
   .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
-  .lbl { min-width: 6.5rem; font-size: 0.7rem; color: var(--st-text-2); }
+  .lbl { min-width: 6.5rem; font-size: 0.74rem; color: var(--st-text-2); }
   /* Indented past the figure and the label, so a note lines up under the controls. */
-  .note { margin: 0 0 6px calc(6.5rem + 40px); font-size: 0.65rem; color: var(--st-warn); line-height: 1.35; }
+  .note { margin: 0 0 6px calc(6.5rem + 40px); font-size: 0.74rem; color: var(--st-warn); line-height: 1.35; }
 
   /*
     One focus ring for every control in this panel.

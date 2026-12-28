@@ -50,5 +50,5 @@
   .cg-item input, .cg-head input { accent-color: var(--st-accent); margin: 2px 0 0; flex: none; }
   .cg-item.off { opacity: 0.45; cursor: not-allowed; }
   .cg-text { display: flex; flex-direction: column; min-width: 0; }
-  .cg-text small { color: var(--st-text-3); font-size: 0.7rem; }
+  .cg-text small { color: var(--st-text-3); font-size: 0.74rem; }
 </style>

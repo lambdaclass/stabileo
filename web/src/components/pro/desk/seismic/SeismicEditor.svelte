@@ -104,7 +104,7 @@
   .se { display: flex; flex-direction: column; gap: 8px; font-size: 0.74rem; padding: 2px; }
   .se-card { background: var(--st-surface-2); border: 1px solid var(--st-surface-3); border-radius: 4px; padding: 6px 8px; }
   h5 { margin: 0 0 4px; font-size: 0.74rem; color: var(--st-info); }
-  .se-hint { color: var(--st-text-2); font-size: 0.68rem; margin: 2px 0; }
+  .se-hint { color: var(--st-text-2); font-size: 0.74rem; margin: 2px 0; }
   .se-warn { color: var(--st-warn); margin: 0; }
   .se-sum { margin: 4px 0; }
   .se-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
@@ -112,9 +112,9 @@
   .se-t td, .se-t th { padding: 1px 6px; border-bottom: 1px solid var(--st-surface-3); text-align: left; font-weight: 400; }
   .se-t .num { text-align: right; }
   .se-t .bad, tr.soft td:first-child { color: var(--st-danger); }
-  .se-flag { font-size: 0.62rem; border: 1px solid var(--st-danger); border-radius: 3px; padding: 0 3px; }
+  .se-flag { font-size: 0.74rem; border: 1px solid var(--st-danger); border-radius: 3px; padding: 0 3px; }
   .se-t input { width: 4rem; }
-  input, button { font: inherit; font-size: 0.7rem; padding: 1px 4px; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 3px; color: var(--st-text); }
+  input, button { font: inherit; font-size: 0.74rem; padding: 1px 4px; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 3px; color: var(--st-text); }
   input[type='checkbox'] { width: auto; }
   button { background: var(--st-surface-3); cursor: pointer; padding: 1px 8px; }
   button:disabled { opacity: 0.6; cursor: not-allowed; }

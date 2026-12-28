@@ -65,9 +65,9 @@
 </details>
 
 <style>
-  .dl { margin: 4px 0 6px; font-size: 0.64rem; }
+  .dl { margin: 4px 0 6px; font-size: 0.74rem; }
   .dl summary { cursor: pointer; color: var(--st-text); }
   .dl-row { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
   .dl-row input[type='number'] { width: 56px; }
-  .dl :global(.pk-btn) { min-height: 22px; padding: 0.1rem 0.5rem; font-size: 0.62rem; }
+  .dl :global(.pk-btn) { min-height: 22px; padding: 0.1rem 0.5rem; font-size: 0.74rem; }
 </style>

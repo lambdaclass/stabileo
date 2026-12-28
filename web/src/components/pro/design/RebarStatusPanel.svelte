@@ -202,7 +202,7 @@
      `.rail > *` rule in `RebarWorkspace.svelte`. */
   .status { display: flex; flex-direction: column; gap: 0.45rem; }
   h3, h4 { margin: 0; font-size: 0.82rem; }
-  .hint { margin: 0; font-size: 0.72rem; color: var(--st-text-2); }
+  .hint { margin: 0; font-size: 0.74rem; color: var(--st-text-2); }
   ul { list-style: none; margin: 0; padding: 0; }
   .counts { display: flex; flex-direction: column; gap: 0.15rem; }
   .count-row, .element {
@@ -247,7 +247,7 @@
      stays off the state palette, so no reader takes it for one of the seven. */
   .cause.hanger { display: flex; width: 100%; }
   .hanger-chip {
-    font-size: 0.68rem; padding: 0 0.28rem; border-radius: 3px;
+    font-size: 0.74rem; padding: 0 0.28rem; border-radius: 3px;
     border: 1px solid var(--st-hair-strong); color: var(--st-text-2); white-space: nowrap;
   }
   .st-refused .dot { background: #d4762a; }
@@ -269,7 +269,7 @@
    */
   .elements { flex: 0 0 auto; }
   .reason {
-    margin: 0 0 0.25rem 1.4rem; font-size: 0.7rem;
+    margin: 0 0 0.25rem 1.4rem; font-size: 0.74rem;
     color: var(--st-text-2);
   }
   /* The shared cause sits UNDER its state row and indented to it, so it reads as an
@@ -284,12 +284,12 @@
        is the value that renders today either way — and naming it directly satisfies that
        contract outright rather than insuring against it, because `--st-hair-strong` is on
        `:root` and cannot fail to resolve. Same for `.hanger-chip` above. */
-    background: none; border: none; border-left: 2px solid var(--st-hair-strong);
-    color: var(--st-text-2); font-size: 0.7rem; line-height: 1.35;
+    background: none; border: none; border-left: 1px solid var(--st-hair-strong);
+    color: var(--st-text-2); font-size: 0.74rem; line-height: 1.35;
     text-align: left; cursor: pointer;
   }
   /* `--st-interactive` — "you can click this" — not `--st-focus`, which is the ring. */
-  .cause:hover { color: var(--st-text); border-left-color: var(--st-interactive); }
+  .cause:hover { color: var(--st-text); background: color-mix(in srgb, var(--st-interactive) 10%, transparent); }
   .cause-n {
     flex: none; font-family: var(--st-mono); font-variant-numeric: tabular-nums;
     font-weight: 600;

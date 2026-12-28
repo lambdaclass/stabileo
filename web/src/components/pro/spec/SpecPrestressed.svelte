@@ -146,11 +146,11 @@
 </div>
 
 <style>
-  .sp-t { width: 100%; border-collapse: collapse; font-size: 0.68rem; margin-top: 4px; }
+  .sp-t { width: 100%; border-collapse: collapse; font-size: 0.74rem; margin-top: 4px; }
   .sp-t th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 2px; }
   .sp-t td { padding: 2px; border-top: 1px solid var(--st-hair); }
   .sp-t tr.on td { background: var(--st-surface-3); }
-  .sp-t select { font-size: 0.7rem; }
+  .sp-t select { font-size: 0.74rem; }
   .sp-act { display: flex; gap: 4px; justify-content: flex-end; }
   .sp-link { background: none; border: none; padding: 0; color: var(--st-interactive); cursor: pointer; font-size: inherit; text-align: left; }
   .sp-r { font-family: var(--st-mono); }
@@ -158,7 +158,7 @@
   .sp-r.near { color: var(--st-warn); }
   .sp-r.fail { color: var(--st-danger); font-weight: 600; }
   .sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 6px; align-items: end; border: none; padding: 0; margin: 4px 0; }
-  .sp-l { display: flex; flex-direction: column; gap: 2px; font-size: 0.68rem; color: var(--st-text-2); }
-  .sp-l select { font-size: 0.72rem; }
-  .sp-sub { margin: 8px 0 2px; font-size: 0.66rem; font-weight: 500; color: var(--st-text-3); text-transform: uppercase; letter-spacing: 0.04em; }
+  .sp-l { display: flex; flex-direction: column; gap: 2px; font-size: 0.74rem; color: var(--st-text-2); }
+  .sp-l select { font-size: 0.74rem; }
+  .sp-sub { margin: 8px 0 2px; font-size: 0.74rem; font-weight: 500; color: var(--st-text-3); text-transform: uppercase; letter-spacing: 0.04em; }
 </style>

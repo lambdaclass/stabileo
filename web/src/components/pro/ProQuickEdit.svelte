@@ -225,12 +225,12 @@
 {/if}
 
 <style>
-  .qe { display: flex; flex-direction: column; gap: 8px; font-size: 0.72rem; color: var(--st-text-2); min-width: 230px; }
+  .qe { display: flex; flex-direction: column; gap: 8px; font-size: 0.74rem; color: var(--st-text-2); min-width: 230px; }
   .qe-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .qe-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .qe-row { display: flex; align-items: flex-end; gap: 8px; }
   .qe-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-  .qe-field > span { font-size: 0.64rem; color: var(--st-text-3); }
+  .qe-field > span { font-size: 0.74rem; color: var(--st-text-3); }
   .qe-narrow { max-width: 7rem; }
   .qe select, .qe input, .qe :global(input.qe-num) {
     box-sizing: border-box; width: 100%; height: 26px; padding: 0 6px;
@@ -248,5 +248,5 @@
   .qe-btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .qe-link { align-self: flex-start; background: none; border: none; padding: 0; color: var(--st-text-2); text-decoration: underline; font: inherit; cursor: pointer; }
   .qe-link:hover { color: var(--st-text); }
-  .qe-err { margin: 0; font-size: 0.66rem; color: var(--st-danger); }
+  .qe-err { margin: 0; font-size: 0.74rem; color: var(--st-danger); }
 </style>

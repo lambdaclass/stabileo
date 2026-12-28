@@ -121,12 +121,12 @@
 </div>
 
 <style>
-  .sf { display: flex; flex-direction: column; gap: 5px; font-size: 0.68rem; color: var(--st-text-2); }
+  .sf { display: flex; flex-direction: column; gap: 5px; font-size: 0.74rem; color: var(--st-text-2); }
   .sf-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .sf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 8px; }
   .sf-grid label { display: flex; justify-content: space-between; gap: 4px; align-items: center; }
   .sf-grid input, .sf-grid select, .sf-grid :global(input.sf-num), .sf-row :global(input.sf-num) { width: 64px; }
   .sf-grid select { width: 92px; }
-  .sf-hint { margin: 0; font-size: 0.62rem; color: var(--st-text-3); }
-  .sf-warn { margin: 0; font-size: 0.62rem; color: var(--st-warn); }
+  .sf-hint { margin: 0; font-size: 0.74rem; color: var(--st-text-3); }
+  .sf-warn { margin: 0; font-size: 0.74rem; color: var(--st-warn); }
 </style>

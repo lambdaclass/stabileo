@@ -94,7 +94,7 @@
     position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 30;
     background: var(--st-surface); border: 1px solid var(--st-accent); border-radius: var(--st-radius);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); padding: 6px 10px; display: flex; flex-direction: column; gap: 4px;
-    font-size: 0.68rem; color: var(--st-text-2); max-width: min(760px, calc(100% - 32px));
+    font-size: 0.74rem; color: var(--st-text-2); max-width: min(760px, calc(100% - 32px));
   }
   .ph-head { display: flex; gap: 10px; align-items: baseline; }
   .ph-title { font-weight: 600; color: var(--st-text); }
@@ -102,7 +102,7 @@
   .ph-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .ph-row label { display: flex; gap: 4px; align-items: center; }
   .ph-row :global(input.ph-num) { width: 64px; font-family: var(--st-mono); }
-  .ph-check { font-size: 0.64rem; }
+  .ph-check { font-size: 0.74rem; }
   .ph-welds { color: var(--st-warn); }
-  .ph-keys { font-size: 0.6rem; color: var(--st-text-3); }
+  .ph-keys { font-size: 0.74rem; color: var(--st-text-3); }
 </style>

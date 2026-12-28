@@ -44,7 +44,7 @@
     padding: 0.24rem 0.45rem;
     border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius);
     background: var(--st-surface-2); color: var(--st-text-2);
-    font: inherit; font-size: 0.7rem; white-space: nowrap; cursor: pointer;
+    font: inherit; font-size: 0.74rem; white-space: nowrap; cursor: pointer;
   }
   .wr-btn:hover { color: var(--st-text); border-color: var(--st-accent); }
   .wr-btn.on { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }

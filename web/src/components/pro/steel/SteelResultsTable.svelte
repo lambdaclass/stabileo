@@ -176,14 +176,14 @@
 <style>
   .sr { margin-top: 8px; }
   .sr :global(td), .sr :global(th) { padding: 2px 6px; }
-  .sr-title { margin: 0 0 2px; font-size: 0.72rem; }
+  .sr-title { margin: 0 0 2px; font-size: 0.74rem; }
   .num { font-family: var(--st-mono); text-align: right; white-space: nowrap; }
   .ne, .st-notEvaluated, .why { color: var(--st-warn); }
   .st-fail { color: var(--st-danger, var(--st-warn)); font-weight: 600; }
   .st-pass { color: var(--st-text-2); }
-  .badge { font-family: var(--st-mono); font-size: 0.6rem; border: 1px solid var(--st-border); border-radius: 3px; padding: 0 4px; color: var(--st-text-2); }
-  .dim { color: var(--st-text-3); font-size: 0.6rem; }
-  .link { background: none; border: none; color: var(--st-accent); cursor: pointer; font-size: 0.62rem; padding: 0; text-decoration: underline; }
+  .badge { font-family: var(--st-mono); font-size: 0.74rem; border: 1px solid var(--st-border); border-radius: 3px; padding: 0 4px; color: var(--st-text-2); }
+  .dim { color: var(--st-text-3); font-size: 0.74rem; }
+  .link { background: none; border: none; color: var(--st-accent); cursor: pointer; font-size: 0.74rem; padding: 0; text-decoration: underline; }
   .checks { margin: 4px 0; }
-  pre { margin: 4px 0 0; white-space: pre-wrap; font-size: 0.6rem; font-family: var(--st-mono); }
+  pre { margin: 4px 0 0; white-space: pre-wrap; font-size: 0.74rem; font-family: var(--st-mono); }
 </style>

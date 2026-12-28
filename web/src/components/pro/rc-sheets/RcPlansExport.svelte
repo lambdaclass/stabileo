@@ -117,10 +117,10 @@
   .rcp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 12px; }
   .rcp-grid > label { flex-direction: column; align-items: stretch; gap: 2px; color: var(--st-text-2); }
   .rcp-grid select, .rcp-grid input[type='text'] { font-size: 0.74rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair); border-radius: 4px; padding: 2px 4px; }
-  .rcp-note { margin: 0; color: var(--st-text-3); font-size: 0.68rem; }
+  .rcp-note { margin: 0; color: var(--st-text-3); font-size: 0.74rem; }
   .rcp-note.bad { color: var(--st-danger); }
   .rcp-actions { display: flex; justify-content: flex-end; gap: 8px; }
-  .rcs-btn { font-size: 0.72rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 3px 10px; cursor: pointer; }
+  .rcs-btn { font-size: 0.74rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 3px 10px; cursor: pointer; }
   .rcs-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .rcs-btn:disabled { opacity: 0.5; cursor: default; }
 </style>

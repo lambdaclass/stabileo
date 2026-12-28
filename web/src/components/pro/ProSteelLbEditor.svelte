@@ -100,5 +100,5 @@
   .lb-field { display: flex; flex: 1; min-width: 0; }
   .lb-field :global(.lb-qi) { flex: 1; min-width: 0; }
   .lb-field :global(input.lb-in) { flex: 1; min-width: 0; width: 100%; }
-  .lb-now { margin: 0 0 4px; font-size: 0.64rem; color: var(--st-text-2); }
+  .lb-now { margin: 0 0 4px; font-size: 0.74rem; color: var(--st-text-2); }
 </style>

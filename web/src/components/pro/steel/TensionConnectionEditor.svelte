@@ -332,17 +332,17 @@
 <style>
   .tc { margin-top: 6px; }
   .tc-bare { display: flex; flex-direction: column; gap: 0.45rem; }
-  .tc-now { margin: 0 0 4px; font-size: 0.64rem; color: var(--st-text-2); }
+  .tc-now { margin: 0 0 4px; font-size: 0.74rem; color: var(--st-text-2); }
   .tc-seg { display: flex; gap: 4px; flex-wrap: wrap; margin: 4px 0; }
   .tc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 4px 8px; }
-  .tc-field { display: flex; flex-direction: column; gap: 2px; font-size: 0.64rem; color: var(--st-text-2); }
+  .tc-field { display: flex; flex-direction: column; gap: 2px; font-size: 0.74rem; color: var(--st-text-2); }
   .tc-field input, .tc-field select { width: 100%; min-width: 0; }
-  .tc-check { font-size: 0.66rem; display: flex; gap: 4px; align-items: center; margin: 4px 0; }
-  .tc-sub { margin: 6px 0 2px; font-size: 0.66rem; font-weight: 600; color: var(--st-text); }
-  .tc-table { width: 100%; border-collapse: collapse; font-size: 0.64rem; }
+  .tc-check { font-size: 0.74rem; display: flex; gap: 4px; align-items: center; margin: 4px 0; }
+  .tc-sub { margin: 6px 0 2px; font-size: 0.74rem; font-weight: 600; color: var(--st-text); }
+  .tc-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
   .tc-table th, .tc-table td { padding: 2px 4px; border-bottom: 1px solid var(--st-hair); text-align: left; }
   .tc-table .num { font-family: var(--st-mono); text-align: right; white-space: nowrap; }
-  .tc-clause { color: var(--st-text-3); font-size: 0.58rem; }
+  .tc-clause { color: var(--st-text-3); font-size: 0.74rem; }
   .tc-refused { color: var(--st-warn); }
   .tc-warn { color: var(--st-warn); }
   .tc-joint { margin: 4px 0; text-align: left; white-space: normal; }

@@ -95,15 +95,15 @@
 </section>
 
 <style>
-  .tp { display: flex; flex-direction: column; gap: 4px; font-size: 0.7rem; }
+  .tp { display: flex; flex-direction: column; gap: 4px; font-size: 0.74rem; }
   h4 { margin: 6px 0 2px; font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); }
-  .tp-hint { margin: 0; font-size: 0.62rem; color: var(--st-text-3); }
+  .tp-hint { margin: 0; font-size: 0.74rem; color: var(--st-text-3); }
   .tp-row { display: flex; gap: 4px; align-items: center; }
   .tp-row input { flex: 1; min-width: 0; }
   .tp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
   .tp-list li { display: flex; gap: 4px; align-items: center; }
   .tp-name { flex: 1; font-weight: 600; color: var(--st-text); }
-  button { padding: 2px 8px; font-size: 0.64rem; cursor: pointer; background: transparent; color: var(--st-text-2); border: 1px solid var(--st-hair); border-radius: 3px; }
+  button { padding: 2px 8px; font-size: 0.74rem; cursor: pointer; background: transparent; color: var(--st-text-2); border: 1px solid var(--st-hair); border-radius: 3px; }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
-  textarea { width: 100%; font-family: var(--st-mono); font-size: 0.62rem; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-surface-3); border-radius: 3px; }
+  textarea { width: 100%; font-family: var(--st-mono); font-size: 0.74rem; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-surface-3); border-radius: 3px; }
 </style>

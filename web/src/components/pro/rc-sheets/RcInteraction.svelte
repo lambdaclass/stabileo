@@ -38,9 +38,9 @@
 
 <style>
   .ri { padding: 6px 8px; border: 1px solid var(--st-hair); border-radius: 6px; background: var(--st-surface-2); min-width: 0; max-width: 100%; }
-  h6 { margin: 0 0 4px; font-size: 0.72rem; font-weight: 600; color: var(--st-text-2); display: flex; align-items: center; gap: 4px; }
+  h6 { margin: 0 0 4px; font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); display: flex; align-items: center; gap: 4px; }
   .ri-plots { display: flex; flex-wrap: wrap; gap: 6px 12px; }
-  .ri-read { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 6px 0 0; font-size: 0.72rem; color: var(--st-text-2); font-family: var(--st-mono); }
+  .ri-read { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 6px 0 0; font-size: 0.74rem; color: var(--st-text-2); font-family: var(--st-mono); }
   .ri-read strong { color: var(--st-text); font-family: var(--st-sans); }
   .ri-read.bad .r { color: var(--st-danger); font-weight: 600; }
 </style>

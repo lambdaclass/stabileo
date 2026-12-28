@@ -78,20 +78,20 @@
 </div>
 
 <style>
-  .sbe { display: flex; flex-direction: column; gap: 6px; font-size: 0.72rem; }
+  .sbe { display: flex; flex-direction: column; gap: 6px; font-size: 0.74rem; }
   .sbe-row { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 2px 8px; }
   .sbe-name { font-weight: 600; color: var(--st-text-2); }
   .sbe-lb { grid-column: 2; color: var(--st-text-3); font-variant-numeric: tabular-nums; }
   .sbe-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-  .sbe-chips button, .sbe-apply { font: inherit; font-size: 0.7rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); border-radius: 10px; background: var(--st-surface); color: var(--st-text-2); cursor: pointer; }
+  .sbe-chips button, .sbe-apply { font: inherit; font-size: 0.74rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); border-radius: 10px; background: var(--st-surface); color: var(--st-text-2); cursor: pointer; }
   .sbe-chips button.on { border-color: var(--st-accent-fill); background: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .sbe-apply:disabled { opacity: 0.5; cursor: default; }
-  .sbe-more { align-self: flex-start; background: none; border: 0; padding: 0; font: inherit; font-size: 0.7rem; color: var(--st-text-2); cursor: pointer; }
+  .sbe-more { align-self: flex-start; background: none; border: 0; padding: 0; font: inherit; font-size: 0.74rem; color: var(--st-text-2); cursor: pointer; }
   .sbe-chips button:focus-visible, .sbe-apply:focus-visible, .sbe-more:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
   .sbe-inputs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; }
   .sbe-inputs .sbe-name { width: 76px; align-self: center; }
-  label { display: flex; flex-direction: column; gap: 2px; color: var(--st-text-3); font-size: 0.66rem; }
+  label { display: flex; flex-direction: column; gap: 2px; color: var(--st-text-3); font-size: 0.74rem; }
   .sbe-grow { flex: 1; min-width: 110px; }
-  input { font: inherit; font-size: 0.72rem; padding: 2px 4px; width: 64px; }
+  input { font: inherit; font-size: 0.74rem; padding: 2px 4px; width: 64px; }
   .sbe-grow input { width: 100%; }
 </style>

@@ -109,7 +109,7 @@
   .spacer { flex: 1 1 auto; }
   /* The same pill the design surface uses for a state, not a lookalike. */
   .badge {
-    font-size: 0.7rem; padding: 0.1rem 0.45rem; border-radius: 3px; font-weight: 600;
+    font-size: 0.74rem; padding: 0.1rem 0.45rem; border-radius: 3px; font-weight: 600;
     background: var(--st-surface-3); color: var(--st-text);
   }
   .rev, .sum { font-size: 0.74rem; color: var(--st-text-2); }

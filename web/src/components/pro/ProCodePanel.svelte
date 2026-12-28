@@ -189,38 +189,38 @@
 </div>
 
 <style>
-  .cp { display: flex; flex-direction: column; gap: 6px; font-size: 0.72rem; height: 100%; padding: 0.75rem 0 0.9rem; box-sizing: border-box; }
+  .cp { display: flex; flex-direction: column; gap: 6px; font-size: 0.74rem; height: 100%; padding: 0.75rem 0 0.9rem; box-sizing: border-box; }
   .cp-sync {
     display: flex; align-items: center; gap: 8px; padding: 6px 8px;
-    border: 1px solid var(--st-hair-strong); border-left: 3px solid var(--st-ok); border-radius: 4px;
-    background: var(--st-surface-2); color: var(--st-text-2); font-size: 0.7rem;
+    border: 1px solid var(--st-hair-strong);  border-radius: 4px;
+    background: var(--st-surface-2); color: var(--st-text-2); font-size: 0.74rem;
   }
   .cp-sync-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--st-ok); }
-  .cp-sync[data-state='behind'], .cp-sync[data-state='edited'], .cp-sync[data-state='json'] { border-left-color: var(--st-warn); }
+  .cp-sync[data-state='behind'], .cp-sync[data-state='edited'], .cp-sync[data-state='json'] { background: var(--st-warn-bg); }
   .cp-sync[data-state='behind'] .cp-sync-dot, .cp-sync[data-state='edited'] .cp-sync-dot, .cp-sync[data-state='json'] .cp-sync-dot { background: var(--st-warn); }
-  .cp-sync[data-state='both'] { border-left-color: var(--st-danger); }
+  .cp-sync[data-state='both'] { background: var(--st-danger-bg); }
   .cp-sync[data-state='both'] .cp-sync-dot { background: var(--st-danger); }
   .cp-bar { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
   .cp-gap { flex: 1; }
   button {
-    padding: 3px 8px; font-size: 0.66rem; color: var(--st-text); background: var(--st-surface-3);
+    padding: 3px 8px; font-size: 0.74rem; color: var(--st-text); background: var(--st-surface-3);
     border: 1px solid var(--st-hair-strong); border-radius: 3px; cursor: pointer;
   }
   button:disabled { opacity: 0.35; cursor: not-allowed; }
   .cp-primary { border-color: var(--st-accent); }
   button.lit { background: var(--st-accent-fill); border-color: var(--st-accent); color: var(--st-text-on-accent); }
-  .cp-status { margin: 0; color: var(--st-text-3); font-size: 0.64rem; }
+  .cp-status { margin: 0; color: var(--st-text-3); font-size: 0.74rem; }
   textarea {
     flex: 1; min-height: 320px; width: 100%; box-sizing: border-box; resize: vertical;
-    font-family: ui-monospace, monospace; font-size: 0.66rem; line-height: 1.45; tab-size: 2;
+    font-family: ui-monospace, monospace; font-size: 0.74rem; line-height: 1.45; tab-size: 2;
     background: var(--st-surface-2); color: var(--st-text-2); border: 1px solid var(--st-surface-3); border-radius: 3px; padding: 6px;
   }
-  .cp-errors { color: var(--st-danger); font-size: 0.66rem; }
+  .cp-errors { color: var(--st-danger); font-size: 0.74rem; }
   .cp-errors p { margin: 0 0 2px; }
   .cp-errors ul { margin: 0; padding-left: 1rem; }
-  .cp-line { padding: 0 4px; font-size: 0.62rem; color: var(--st-interactive); background: transparent; border: none; text-decoration: underline; }
+  .cp-line { padding: 0 4px; font-size: 0.74rem; color: var(--st-interactive); background: transparent; border: none; text-decoration: underline; }
   .cp-done { margin: 0; color: var(--st-ok); }
-  .cp-covers { color: var(--st-text-3); font-size: 0.64rem; }
+  .cp-covers { color: var(--st-text-3); font-size: 0.74rem; }
   .cp-covers ul { margin: 4px 0; padding-left: 1rem; }
   .cp-covers p { margin: 0; font-style: italic; }
 </style>

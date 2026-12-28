@@ -237,7 +237,7 @@
   .dx-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; align-items: start; }
   .dx-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   @media (max-width: 560px) { .dx-cols { grid-template-columns: 1fr; } }
-  .dx-head { font-size: 0.7rem; color: var(--st-text-3); text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid var(--st-hair); padding-bottom: 2px; }
+  .dx-head { font-size: 0.74rem; color: var(--st-text-3); text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid var(--st-hair); padding-bottom: 2px; }
   .dx-all { flex: none; }
   .xs-seg { justify-self: start; align-self: flex-start; }
   .dx-all { display: inline-flex; gap: 8px; }

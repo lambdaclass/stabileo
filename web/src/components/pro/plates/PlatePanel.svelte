@@ -315,7 +315,7 @@
   .tone-warn { color: var(--st-warn, #d9a441); }
   .tone-bad { color: var(--st-danger, #e06c6c); }
   .pp-warn { color: var(--st-warn, #d9a441); }
-  .pp-msg { margin: 0; color: var(--st-text-3); font-size: 0.7rem; }
+  .pp-msg { margin: 0; color: var(--st-text-3); font-size: 0.74rem; }
   .pp-msg { color: var(--st-text-2); }
   .pp select, .pp-text, .pp :global(input.pp-num) { padding: 2px 5px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; }
   .pp :global(input.pp-num) { width: 64px; font-family: var(--st-font-mono, monospace); }
@@ -328,7 +328,7 @@
   .pp-btn.danger { color: var(--st-danger, #e06c6c); }
   .pp-x { background: none; border: none; color: var(--st-text-3); cursor: pointer; font-size: 0.9rem; }
   .pp-name { min-width: 36px; color: var(--st-text); }
-  .chip { padding: 1px 6px; border-radius: 9px; font-size: 0.68rem; border: 1px solid var(--st-hair-strong); }
+  .chip { padding: 1px 6px; border-radius: 9px; font-size: 0.74rem; border: 1px solid var(--st-hair-strong); }
   .chip-current { color: var(--st-ok, #5cb85c); border-color: currentColor; }
   .chip-stale { color: var(--st-warn, #d9a441); border-color: currentColor; }
   .chip-unmeshed { color: var(--st-text-3); }

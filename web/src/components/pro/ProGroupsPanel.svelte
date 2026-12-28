@@ -140,10 +140,10 @@
   .gp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   .gp-item { padding: 6px 8px; background: var(--st-surface-3); border: 1px solid var(--st-hair); border-radius: var(--st-radius); display: flex; flex-direction: column; gap: 5px; }
   .gp-head { display: flex; align-items: center; gap: 8px; }
-  .gp-title { background: transparent; border: none; padding: 0; color: var(--st-interactive); font-weight: 600; text-align: left; cursor: pointer; font-size: 0.72rem; }
-  .gp-kind { color: var(--st-text-3); font-size: 0.62rem; font-family: var(--st-mono); }
-  .gp-count { margin-left: auto; color: var(--st-text-3); font-size: 0.62rem; }
+  .gp-title { background: transparent; border: none; padding: 0; color: var(--st-interactive); font-weight: 600; text-align: left; cursor: pointer; font-size: 0.74rem; }
+  .gp-kind { color: var(--st-text-3); font-size: 0.74rem; font-family: var(--st-mono); }
+  .gp-count { margin-left: auto; color: var(--st-text-3); font-size: 0.74rem; }
   .gp-actions { display: flex; gap: 4px; flex-wrap: wrap; }
-  .gp-actions :global(.pk-btn) { min-height: 22px; padding: 0.1rem 0.5rem; font-size: 0.64rem; }
+  .gp-actions :global(.pk-btn) { min-height: 22px; padding: 0.1rem 0.5rem; font-size: 0.74rem; }
   .gp-actions :global(.gp-del) { border-color: var(--st-danger); }
 </style>

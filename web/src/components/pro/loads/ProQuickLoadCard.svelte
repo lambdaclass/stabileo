@@ -169,19 +169,19 @@
   .ql-kind {
     display: flex; flex-direction: column; align-items: center; gap: 4px;
     padding: 8px 4px 6px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius);
-    background: var(--st-surface-2); color: var(--st-text-2); font: inherit; font-size: 0.68rem; line-height: 1.2;
+    background: var(--st-surface-2); color: var(--st-text-2); font: inherit; font-size: 0.74rem; line-height: 1.2;
     text-align: center; cursor: pointer;
   }
   .ql-kind:hover { color: var(--st-text); border-color: var(--st-accent); }
   .ql-kind.on { border-color: var(--st-accent); background: color-mix(in srgb, var(--st-accent) 10%, var(--st-surface-2)); color: var(--st-text); }
   .ql-kind.on svg { color: var(--st-accent); }
   .ql-grid { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 7px 10px; align-items: center; }
-  .ql-l { font-size: 0.72rem; color: var(--st-text-3); text-align: right; }
+  .ql-l { font-size: 0.74rem; color: var(--st-text-3); text-align: right; }
   .ql-grid select { justify-self: start; max-width: 100%; padding: 3px 6px; font-size: 0.74rem; }
   .ql-dirs { display: inline-flex; justify-self: start; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); overflow: hidden; }
   .ql-dirs button {
     padding: 4px 10px; border: 0; border-right: 1px solid var(--st-hair); background: none;
-    color: var(--st-text-2); font: inherit; font-size: 0.72rem; cursor: pointer;
+    color: var(--st-text-2); font: inherit; font-size: 0.74rem; cursor: pointer;
   }
   .ql-dirs button:last-child { border-right: 0; }
   .ql-dirs button.on { background: var(--st-surface-3); color: var(--st-accent); box-shadow: inset 0 -2px 0 var(--st-accent); }
@@ -192,27 +192,27 @@
     color: var(--st-text); font-family: var(--st-mono); font-size: 0.8rem;
   }
   .ql-value :global(.ql-in:focus) { outline: none; border-color: var(--st-accent); }
-  .ql-u { font-size: 0.7rem; color: var(--st-text-3); }
-  .ql-sign { font-size: 0.66rem; color: var(--st-text-3); }
-  .ql-error { margin: 0; font-size: 0.68rem; color: var(--st-danger); }
-  .ql-done { margin: 0; font-size: 0.68rem; color: var(--st-ok); }
+  .ql-u { font-size: 0.74rem; color: var(--st-text-3); }
+  .ql-sign { font-size: 0.74rem; color: var(--st-text-3); }
+  .ql-error { margin: 0; font-size: 0.74rem; color: var(--st-danger); }
+  .ql-done { margin: 0; font-size: 0.74rem; color: var(--st-ok); }
   .ql-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .ql-add {
     flex: none; padding: 0.35rem 1rem; border: 1px solid var(--st-accent-fill); border-radius: var(--st-radius);
     background: var(--st-accent-fill); color: var(--st-text-on-accent); font: inherit; font-size: 0.74rem; cursor: pointer;
   }
-  .ql-count { font-size: 0.68rem; color: var(--st-text-2); }
+  .ql-count { font-size: 0.74rem; color: var(--st-text-2); }
   .ql-count.warn { color: var(--st-warn); }
   .ql-options {
     margin-left: auto; display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 9px;
     border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: none; color: var(--st-text-2);
-    font: inherit; font-size: 0.7rem; cursor: pointer;
+    font: inherit; font-size: 0.74rem; cursor: pointer;
   }
   .ql-options:hover, .ql-more:hover { color: var(--st-text); border-color: var(--st-accent); }
   .ql-more {
     display: flex; align-items: center; gap: 7px; width: 100%; min-height: 34px; margin-top: -4px; padding: 0 10px; box-sizing: border-box;
     border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: var(--st-surface-2); color: var(--st-text-2);
-    font: inherit; font-size: 0.72rem; text-align: left; cursor: pointer;
+    font: inherit; font-size: 0.74rem; text-align: left; cursor: pointer;
   }
   .ql-more.open { color: var(--st-text); }
   .ql-more-label { flex: 1; min-width: 0; }

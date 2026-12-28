@@ -91,10 +91,10 @@
 </details>
 
 <style>
-  .dc summary { font-size: 0.68rem; cursor: pointer; color: var(--st-text); }
-  .muted { display: inline; font-size: 0.66rem; color: var(--st-text-2); }
-  .lead, .note, .hint { margin: 0.2rem 0; font-size: 0.64rem; color: var(--st-text-2); }
-  .warn { margin: 0.2rem 0; font-size: 0.64rem; color: var(--st-warn); }
+  .dc summary { font-size: 0.74rem; cursor: pointer; color: var(--st-text); }
+  .muted { display: inline; font-size: 0.74rem; color: var(--st-text-2); }
+  .lead, .note, .hint { margin: 0.2rem 0; font-size: 0.74rem; color: var(--st-text-2); }
+  .warn { margin: 0.2rem 0; font-size: 0.74rem; color: var(--st-warn); }
   .fam { margin: 0.15rem 0 0.15rem 0.5rem; }
   .fam-actions { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.2rem 0; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
@@ -103,13 +103,13 @@
   .preview { border-radius: 3px; overflow: hidden; display: flex; align-items: center; justify-content: center; min-height: 4rem; }
   .preview :global(svg) { width: 100%; height: auto; max-height: 9rem; }
   .body { min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
-  .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem; font-size: 0.68rem; color: var(--st-text); }
+  .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem; font-size: 0.74rem; color: var(--st-text); }
   .code { font-variant-numeric: tabular-nums; font-weight: 600; }
-  .badge { font-size: 0.58rem; padding: 0 0.3rem; border-radius: 3px; border: 1px solid var(--st-hair-strong); color: var(--st-text-2); }
-  .tech { margin: 0; font-size: 0.62rem; line-height: 1.35; color: var(--st-text-2); }
-  .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; font-size: 0.64rem; color: var(--st-text-2); }
+  .badge { font-size: 0.74rem; padding: 0 0.3rem; border-radius: 3px; border: 1px solid var(--st-hair-strong); color: var(--st-text-2); }
+  .tech { margin: 0; font-size: 0.74rem; line-height: 1.35; color: var(--st-text-2); }
+  .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; font-size: 0.74rem; color: var(--st-text-2); }
   .ctl label { display: flex; align-items: center; gap: 0.25rem; }
-  button, select { font-size: 0.66rem; padding: 0.05rem 0.3rem; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; }
+  button, select { font-size: 0.74rem; padding: 0.05rem 0.3rem; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; }
   button { cursor: pointer; }
   button:disabled, select:disabled { opacity: 0.45; cursor: default; }
 </style>

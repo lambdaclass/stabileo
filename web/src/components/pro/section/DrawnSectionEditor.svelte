@@ -346,22 +346,22 @@
 
 <style>
   .drawn-editor { display: flex; flex-direction: column; gap: 6px; }
-  .bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.7rem; color: var(--st-text-2); }
+  .bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.74rem; color: var(--st-text-2); }
   .bar.add span { color: var(--st-text-3); }
   label { display: flex; align-items: center; gap: 4px; }
   .name input { width: 12rem; }
-  input, select { background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-surface-3); border-radius: 3px; padding: 2px 4px; font-size: 0.7rem; }
+  input, select { background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-surface-3); border-radius: 3px; padding: 2px 4px; font-size: 0.74rem; }
   .file input { width: 11rem; }
-  button { padding: 2px 8px; font-size: 0.68rem; background: transparent; color: var(--st-text-2); border: 1px solid var(--st-hair); border-radius: 3px; cursor: pointer; }
+  button { padding: 2px 8px; font-size: 0.74rem; background: transparent; color: var(--st-text-2); border: 1px solid var(--st-hair); border-radius: 3px; cursor: pointer; }
   button:hover { color: var(--st-text); border-color: var(--st-interactive); }
   .main { display: flex; gap: 10px; min-height: 0; }
   .left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
   .right { width: 210px; flex-shrink: 0; }
   .chips { display: flex; flex-wrap: wrap; gap: 4px; }
   .chips button.on { border-color: var(--st-selected); color: var(--st-text); }
-  .issues { margin: 0; padding-left: 1rem; font-size: 0.68rem; line-height: 1.4; }
+  .issues { margin: 0; padding-left: 1rem; font-size: 0.74rem; line-height: 1.4; }
   .issues .error { color: var(--st-danger); }
   .issues .warning { color: var(--st-text-3); }
-  .note { margin: 0; font-size: 0.68rem; color: var(--st-text-3); line-height: 1.35; }
+  .note { margin: 0; font-size: 0.74rem; color: var(--st-text-3); line-height: 1.35; }
   .note.refused { color: var(--st-danger); }
 </style>

@@ -35,8 +35,8 @@
 
 <style>
   .lc { padding: 4px 0; overflow-x: auto; }
-  .lc-note { margin: 0; font-size: 0.72rem; color: var(--st-text-2); }
-  table { border-collapse: collapse; font-size: 0.72rem; width: 100%; }
+  .lc-note { margin: 0; font-size: 0.74rem; color: var(--st-text-2); }
+  table { border-collapse: collapse; font-size: 0.74rem; width: 100%; }
   th { text-align: left; font-weight: 500; color: var(--st-text-2); padding: 2px 6px; }
   td { padding: 2px 6px; border-top: 1px solid var(--st-hair); color: var(--st-text); }
   .num { font-variant-numeric: tabular-nums; white-space: nowrap; }

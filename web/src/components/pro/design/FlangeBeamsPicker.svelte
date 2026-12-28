@@ -81,12 +81,12 @@
 </div>
 
 <style>
-  .fb { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 6px 22px; font-size: 0.72rem; }
+  .fb { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 6px 22px; font-size: 0.74rem; }
   .fb-seg { display: inline-grid; grid-auto-flow: column; gap: 2px; padding: 2px; border-radius: 4px; background: var(--st-surface-2); justify-self: start; width: max-content; }
-  .fb-seg button { border: none; background: none; color: var(--st-text-2); padding: 3px 10px; border-radius: 3px; cursor: pointer; font-size: 0.7rem; }
+  .fb-seg button { border: none; background: none; color: var(--st-text-2); padding: 3px 10px; border-radius: 3px; cursor: pointer; font-size: 0.74rem; }
   .fb-seg button.on { background: var(--st-surface-3); color: var(--st-accent); box-shadow: inset 0 0 0 1px var(--st-hair-strong); }
   .fb-add { display: flex; gap: 4px; }
-  .fb-add input { flex: 1; min-width: 0; font-size: 0.72rem; padding: 2px 6px; border: 1px solid var(--st-hair); border-radius: 4px; background: var(--st-surface); color: var(--st-text); }
+  .fb-add input { flex: 1; min-width: 0; font-size: 0.74rem; padding: 2px 6px; border: 1px solid var(--st-hair); border-radius: 4px; background: var(--st-surface); color: var(--st-text); }
   .fb-sel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px; border: 1px dashed var(--st-accent); border-radius: 4px; }
   .fb-names { color: var(--st-text); font-weight: 600; }
   .fb-empty { margin: 0; color: var(--st-text-3); }
@@ -100,5 +100,5 @@
   .fb-lv { color: var(--st-text-3); }
   .fb-x { border: none; background: none; color: var(--st-text-3); cursor: pointer; font-size: 0.85rem; }
   .fb-x:hover, .fb-del:not(:disabled) { color: var(--st-danger); }
-  button { font-size: 0.7rem; }
+  button { font-size: 0.74rem; }
 </style>

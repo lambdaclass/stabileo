@@ -415,19 +415,19 @@
 
 <style>
   .wl { display: flex; flex-direction: column; gap: 6px; }
-  .wl :global(.wl-check) { font-size: 0.72rem; color: var(--st-text-3); display: flex; align-items: center; gap: 4px; }
-  .wl :global(.wl-hint) { margin: 0; font-size: 0.62rem; color: var(--st-text-3); line-height: 1.35; }
-  .wl-error { margin: 0; font-size: 0.66rem; color: var(--st-danger); }
-  .wl-done { margin: 0; font-size: 0.66rem; color: var(--st-ok); }
+  .wl :global(.wl-check) { font-size: 0.74rem; color: var(--st-text-3); display: flex; align-items: center; gap: 4px; }
+  .wl :global(.wl-hint) { margin: 0; font-size: 0.74rem; color: var(--st-text-3); line-height: 1.35; }
+  .wl-error { margin: 0; font-size: 0.74rem; color: var(--st-danger); }
+  .wl-done { margin: 0; font-size: 0.74rem; color: var(--st-ok); }
   /* The same button and count as the Add support card. */
   .wl-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .wl-add { flex: none; padding: 0.3rem 0.8rem; border: 1px solid var(--st-accent-fill); border-radius: var(--st-radius); background: var(--st-accent-fill); color: var(--st-text-on-accent); font: inherit; font-size: 0.72rem; cursor: pointer; }
-  .wl-count { font-size: 0.66rem; color: var(--st-text-2); }
+  .wl-add { flex: none; padding: 0.3rem 0.8rem; border: 1px solid var(--st-accent-fill); border-radius: var(--st-radius); background: var(--st-accent-fill); color: var(--st-text-on-accent); font: inherit; font-size: 0.74rem; cursor: pointer; }
+  .wl-count { font-size: 0.74rem; color: var(--st-text-2); }
   .wl-count.warn { color: var(--st-warn); }
   .wl-simple {
     align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 0 9px 0 6px;
     border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: var(--st-surface-2); color: var(--st-text-2);
-    font: inherit; font-size: 0.7rem; cursor: pointer;
+    font: inherit; font-size: 0.74rem; cursor: pointer;
   }
   .wl-simple:hover { color: var(--st-text); border-color: var(--st-accent); }
   @media (pointer: coarse) { .wl-simple { min-height: 44px; padding-right: 14px; } }
@@ -441,7 +441,7 @@
   .wl-body-mobile { flex-direction: column; align-items: stretch; }
   .wl-body-mobile > :global(.lsw) { width: 100%; max-width: 420px; }
   .wl-fields { flex: 1 1 0; min-width: 236px; display: flex; flex-direction: column; gap: 5px;
-    margin-left: 6px; padding-left: 10px; border-left: 2px solid var(--st-hair); }
+    margin-left: 6px; padding-left: 10px; border-left: 1px solid var(--st-hair); }
   /*
    * One grid for every kind's fields, the slab form's too: a column of names, cells of one width,
    * the unit after the row. A vector is a row with X, Y, Z (or I, J) headed above it, so a value
@@ -451,19 +451,19 @@
   .wl :global(.fg-r) { display: grid; grid-template-columns: var(--fg-l) repeat(3, minmax(38px, var(--fg-c))) auto; gap: 6px; align-items: center; }
   /* In the fields, each name sits against its own cell. */
   .wl-fields :global(.fg-l) { text-align: right; padding-right: 2px; }
-  .wl :global(.fg-head) { font-size: 0.62rem; color: var(--st-text-3); text-align: center; margin-bottom: -3px; }
-  .wl :global(.fg-l) { font-size: 0.7rem; color: var(--st-text-3); line-height: 1.15; overflow-wrap: break-word; hyphens: auto; }
-  .wl :global(.fg-u) { font-size: 0.64rem; color: var(--st-text-3); white-space: nowrap; }
+  .wl :global(.fg-head) { font-size: 0.74rem; color: var(--st-text-3); text-align: center; margin-bottom: -3px; }
+  .wl :global(.fg-l) { font-size: 0.74rem; color: var(--st-text-3); line-height: 1.15; overflow-wrap: break-word; hyphens: auto; }
+  .wl :global(.fg-u) { font-size: 0.74rem; color: var(--st-text-3); white-space: nowrap; }
   .wl :global(.fg-wide) { grid-column: 2 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .wl :global(.fg-full) { grid-column: 1 / -1; }
   .wl :global(.qi) { width: 100%; min-width: 0; }
   .wl :global(input.fg-in), .wl :global(select.fg-in), .wl :global(select.fg-wide) {
     width: 100%; min-width: 0; box-sizing: border-box; padding: 3px 5px;
     background: var(--st-surface-3); border: 1px solid var(--st-surface-3); border-radius: 3px;
-    color: var(--st-text); font-size: 0.72rem; font-family: var(--st-mono);
+    color: var(--st-text); font-size: 0.74rem; font-family: var(--st-mono);
   }
   .wl :global(select.fg-in), .wl :global(select.fg-wide) { font-family: var(--st-sans); }
   .wl :global(select.fg-wide) { width: auto; max-width: 100%; min-width: 0; }
   .wl :global(input.fg-in:focus), .wl :global(select:focus) { outline: none; border-color: var(--st-accent); }
-  .wl-toward { font-size: 0.7rem; color: var(--st-text-2); }
+  .wl-toward { font-size: 0.74rem; color: var(--st-text-2); }
 </style>

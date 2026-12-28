@@ -122,11 +122,11 @@
   .pp-routes { display: flex; flex-wrap: wrap; gap: 10px; }
   .pp-route { flex: 1 1 16rem; border: 1px solid var(--st-hair-strong); border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 6px; background: var(--st-surface); }
   .pp-route h4 { margin: 0; font-size: 0.82rem; }
-  .pp h5 { margin: 0; font-size: 0.7rem; color: var(--st-text-2); text-transform: uppercase; letter-spacing: 0.06em; font-family: var(--st-mono); }
+  .pp h5 { margin: 0; font-size: 0.74rem; color: var(--st-text-2); text-transform: uppercase; letter-spacing: 0.06em; font-family: var(--st-mono); }
   .pp ul { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 2px; }
   .pp-hint { margin: 0; color: var(--st-text-3); }
   .pp-actions { display: flex; flex-wrap: wrap; gap: 4px; }
-  .pp-actions button { font-size: 0.72rem; padding: 3px 10px; border-radius: 4px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); cursor: pointer; }
+  .pp-actions button { font-size: 0.74rem; padding: 3px 10px; border-radius: 4px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); cursor: pointer; }
   .pp-actions button:disabled { opacity: 0.45; cursor: default; }
   .pp-actions .pp-primary { border-color: var(--st-accent); }
   .pp-overview { border: 1px solid var(--st-hair); border-radius: 6px; padding-top: 6px; }

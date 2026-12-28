@@ -31,9 +31,9 @@
 {/if}
 
 <style>
-  .fh { border: 1px solid var(--st-hair); border-radius: 4px; padding: 6px 8px; background: var(--st-surface-2); font-size: 0.7rem; margin-top: 6px; }
+  .fh { border: 1px solid var(--st-hair); border-radius: 4px; padding: 6px 8px; background: var(--st-surface-2); font-size: 0.74rem; margin-top: 6px; }
   .fh h5 { margin: 0 0 4px; font-size: 0.74rem; font-weight: 600; }
   .fh-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 3px; }
   .fh-row.bad { color: var(--st-danger); }
-  .fh button { font-size: 0.68rem; padding: 1px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
+  .fh button { font-size: 0.74rem; padding: 1px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
 </style>

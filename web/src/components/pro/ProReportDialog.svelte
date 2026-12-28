@@ -348,9 +348,9 @@
   .rpt-file-btn { position: relative; display: inline-flex; padding: 3px 10px; font-size: 0.74rem; color: var(--st-text-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); cursor: pointer; }
   .rpt-file-btn:focus-within { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
   .rpt-file-input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-  .rpt-error { font-size: 0.72rem; color: var(--st-danger); }
+  .rpt-error { font-size: 0.74rem; color: var(--st-danger); }
   .rpt-link { padding: 0; background: none; border: none; color: var(--st-interactive); cursor: pointer; font: inherit; text-decoration: underline; }
-  .rpt-small { padding: 2px 8px; font-size: 0.72rem; border-radius: var(--st-radius); border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text-2); cursor: pointer; }
+  .rpt-small { padding: 2px 8px; font-size: 0.74rem; border-radius: var(--st-radius); border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text-2); cursor: pointer; }
   .rpt-small:disabled { opacity: 0.45; cursor: not-allowed; }
   .rpt-figure { display: flex; gap: 6px; align-items: center; }
   .rpt-figure img { width: 64px; height: auto; border: 1px solid var(--st-hair); }

@@ -40,8 +40,8 @@
 <style>
   .sl-go { padding: 0; background: none; border: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .sl-go:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
-  .sl { padding: 6px 10px; font-size: 0.66rem; color: var(--st-text-2); }
-  .sl-empty { margin: 4px 0 0; font-size: 0.62rem; color: var(--st-text-3); }
+  .sl { padding: 6px 10px; font-size: 0.74rem; color: var(--st-text-2); }
+  .sl-empty { margin: 4px 0 0; font-size: 0.74rem; color: var(--st-text-3); }
   table { width: 100%; border-collapse: collapse; }
   th { text-align: left; font-weight: normal; color: var(--st-text-3); padding: 2px 4px; border-bottom: 1px solid var(--st-hair); }
   td { padding: 2px 4px; border-bottom: 1px solid var(--st-hair); }

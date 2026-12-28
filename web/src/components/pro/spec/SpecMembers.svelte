@@ -164,6 +164,6 @@
 <style>
   .sm-title { margin: 0; font-weight: 600; color: var(--st-text); font-size: 0.74rem; }
   .sm-grid { display: grid; grid-template-columns: 16px repeat(3, 32px); gap: 2px 6px; align-items: center; }
-  .sm-h { font-family: var(--st-mono); font-size: 0.62rem; color: var(--st-text-3); }
+  .sm-h { font-family: var(--st-mono); font-size: 0.74rem; color: var(--st-text-3); }
   .sm-num { width: 72px; }
 </style>

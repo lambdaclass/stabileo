@@ -75,7 +75,7 @@
   /* The summary reads what the parts changed; set apart, square-cornered, at the right. */
   .spec-nav .spec-summary { margin-left: auto; border-radius: var(--st-radius); border-style: dashed; color: var(--st-text-3); }
   .spec-nav .spec-summary.active { border-style: solid; color: var(--st-text); }
-  .spec-nav button { font-size: 0.64rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--st-hair); background: none; color: var(--st-text-2); cursor: pointer; }
+  .spec-nav button { font-size: 0.74rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--st-hair); background: none; color: var(--st-text-2); cursor: pointer; }
   .spec-nav button.active { border-color: var(--st-text-2); color: var(--st-text); background: var(--st-surface-3); }
   .spec-body { overflow-y: auto; min-height: 0; }
   /* The parts are PRO panel kit columns (`.pk`): the gutter is theirs. */

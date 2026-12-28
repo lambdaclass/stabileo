@@ -45,11 +45,11 @@
 <style>
   .gp { display: flex; flex-direction: column; gap: 4px; min-width: 9rem; max-width: 16rem; flex: none; }
   .gp-nav { display: flex; align-items: center; gap: 4px; }
-  .gp-now { flex: 1; text-align: center; font-size: 0.68rem; font-weight: 600; color: var(--st-text); }
+  .gp-now { flex: 1; text-align: center; font-size: 0.74rem; font-weight: 600; color: var(--st-text); }
   .gp-grid { display: grid; gap: 2px; align-items: stretch; }
-  .gp-h { font-size: 0.6rem; color: var(--st-text-3); text-align: center; align-self: end; }
+  .gp-h { font-size: 0.74rem; color: var(--st-text-3); text-align: center; align-self: end; }
   .gp-h.row { text-align: right; align-self: center; padding-right: 3px; }
-  .gp-cell { font-family: var(--st-mono); font-size: 0.62rem; padding: 3px 2px; border-radius: 3px; border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); cursor: pointer; color: var(--st-text); }
+  .gp-cell { font-family: var(--st-mono); font-size: 0.74rem; padding: 3px 2px; border-radius: 3px; border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); cursor: pointer; color: var(--st-text); }
   .gp-cell.ok { border-color: color-mix(in srgb, var(--st-ok) 60%, transparent); color: var(--st-ok); }
   .gp-cell.near { border-color: var(--st-warn); color: var(--st-warn); }
   .gp-cell.fail { border-color: var(--st-danger); background: var(--st-danger-bg); color: var(--st-danger); font-weight: 600; }

@@ -84,9 +84,9 @@
 
 <style>
   .sv-num { width: 72px; }
-  .sv-table { width: 100%; border-collapse: collapse; font-size: 0.66rem; font-variant-numeric: tabular-nums; }
+  .sv-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; font-variant-numeric: tabular-nums; }
   .sv-table th { text-align: right; font-weight: 500; color: var(--st-text-3); padding: 2px 4px; border-bottom: 1px solid var(--st-hair); }
   .sv-table td { text-align: right; padding: 2px 4px; color: var(--st-text-2); border-bottom: 1px solid var(--st-hair); }
   .sv-table th:first-child, .sv-table td:first-child { text-align: left; }
-  .pk-warn { margin: 0; font-size: 0.66rem; color: var(--st-warn); line-height: 1.4; }
+  .pk-warn { margin: 0; font-size: 0.74rem; color: var(--st-warn); line-height: 1.4; }
 </style>

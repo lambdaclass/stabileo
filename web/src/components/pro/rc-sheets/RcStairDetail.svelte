@@ -40,8 +40,8 @@
 {/if}
 
 <style>
-  .note { font-size: 0.72rem; color: var(--st-text-2); margin: 2px 0 6px; }
-  .rse { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 4px 0 8px; font-size: 0.72rem; }
+  .note { font-size: 0.74rem; color: var(--st-text-2); margin: 2px 0 6px; }
+  .rse { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 4px 0 8px; font-size: 0.74rem; }
   .rse label { display: inline-flex; gap: 4px; align-items: center; }
   .rse input { width: 56px; }
   .rcw-secs { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 8px; min-width: 0; }

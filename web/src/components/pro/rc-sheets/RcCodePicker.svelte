@@ -18,6 +18,6 @@
 
 <style>
   .rcc { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.76rem; color: var(--st-text-2); }
-  .rcc.compact { justify-content: flex-start; font-size: 0.72rem; }
+  .rcc.compact { justify-content: flex-start; font-size: 0.74rem; }
   .rcc select { text-overflow: ellipsis; font: inherit; font-weight: 600; padding: 3px 6px; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; }
 </style>

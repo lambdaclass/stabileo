@@ -253,7 +253,7 @@
   .cf { border-top: 1px solid var(--st-hair); margin-top: 1rem; padding-top: 0.75rem; }
   h3 { font-size: 0.85rem; margin: 0 0 0.5rem; color: var(--st-text); }
 
-  .scope { list-style: none; margin: 0 0 0.75rem; padding: 0; font-size: 0.72rem; }
+  .scope { list-style: none; margin: 0 0 0.75rem; padding: 0; font-size: 0.74rem; }
   .scope li { display: flex; gap: 0.4rem; align-items: baseline; padding: 0.15rem 0; }
   .mark { flex: none; width: 0.7rem; font-weight: 600; }
   /*
@@ -267,7 +267,7 @@
   .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
   @media (max-width: 640px) { .grid { grid-template-columns: minmax(0, 1fr); } }
 
-  .field { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.72rem; }
+  .field { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.74rem; }
   .field.wide { margin-bottom: 0.3rem; }
   .field input {
     background: transparent; color: var(--st-text);
@@ -284,24 +284,24 @@
   }
   .shape-btn.active { border-color: var(--st-interactive); color: var(--st-interactive); }
 
-  .hint { font-size: 0.68rem; opacity: 0.75; margin: 0.3rem 0 0; }
+  .hint { font-size: 0.74rem; opacity: 0.75; margin: 0.3rem 0 0; }
   .hint.error { color: var(--st-warn); opacity: 1; }
-  .reject { font-size: 0.72rem; color: var(--st-warn); margin: 0; }
-  .warn { font-size: 0.68rem; color: var(--st-warn); margin: 0.4rem 0 0; }
+  .reject { font-size: 0.74rem; color: var(--st-warn); margin: 0; }
+  .warn { font-size: 0.74rem; color: var(--st-warn); margin: 0.4rem 0 0; }
 
   .designation { font-size: 0.8rem; font-weight: 600; margin: 0 0 0.4rem; color: var(--st-value); }
   .preview { width: 100%; max-width: 140px; height: auto; display: block; margin: 0 auto 0.4rem; }
   .preview path { fill: none; stroke: var(--st-text); stroke-width: 2.5; }
 
-  table { border-collapse: collapse; font-size: 0.72rem; width: 100%; }
+  table { border-collapse: collapse; font-size: 0.74rem; width: 100%; }
   th { text-align: left; font-weight: 400; opacity: 0.75; padding: 0.1rem 0.5rem 0.1rem 0; }
   td { text-align: right; font-variant-numeric: tabular-nums; color: var(--st-value); }
-  .basis { font-size: 0.66rem; opacity: 0.7; margin: 0.25rem 0 0; }
+  .basis { font-size: 0.74rem; opacity: 0.7; margin: 0.25rem 0 0; }
 
   .add {
     margin-top: 0.6rem; background: transparent; color: var(--st-interactive);
     border: 1px solid var(--st-interactive); border-radius: 3px;
     padding: 0.25rem 0.7rem; font: inherit; font-size: 0.75rem; cursor: pointer;
   }
-  .added { font-size: 0.68rem; margin: 0.3rem 0 0; color: var(--st-value); }
+  .added { font-size: 0.74rem; margin: 0.3rem 0 0; color: var(--st-value); }
 </style>

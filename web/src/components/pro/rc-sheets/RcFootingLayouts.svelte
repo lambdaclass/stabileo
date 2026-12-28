@@ -236,9 +236,9 @@
 </div>
 
 <style>
-  .rfl { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 8px; font-size: 0.72rem; }
+  .rfl { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 8px; font-size: 0.74rem; }
   .rfl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .rfl-title { font-weight: 600; color: var(--st-text-2); text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.66rem; }
+  .rfl-title { font-weight: 600; color: var(--st-text-2); text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.74rem; }
   .rfl-state { color: var(--st-warn); }
   .rfl-state.on { color: var(--st-ok); }
   table { border-collapse: collapse; }
@@ -249,14 +249,14 @@
   tr.pick:hover td { background: color-mix(in srgb, var(--st-accent) 6%, transparent); }
   .rfl-name { padding: 0; border: none; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
   .rfl-name[aria-pressed='true'] { font-weight: 600; }
-  .tag { margin-left: 4px; font-size: 0.64rem; padding: 0 4px; border-radius: 3px; border: 1px solid var(--st-hair-strong); color: var(--st-text-2); }
+  .tag { margin-left: 4px; font-size: 0.74rem; padding: 0 4px; border-radius: 3px; border: 1px solid var(--st-hair-strong); color: var(--st-text-2); }
   .tag.on { border-color: var(--st-ok); color: var(--st-ok); }
   .rfl-block { display: flex; flex-direction: column; gap: 4px; padding: 6px 0 8px; border-bottom: 1px solid var(--st-hair); }
   .rfl-grid { display: grid; grid-template-columns: max-content 7em max-content 1fr; gap: 4px 8px; align-items: center; font-size: 0.74rem; }
   .rfl-grid > label { text-align: right; color: var(--st-text-2); }
   .rfl-grid input { width: 100%; }
   .rfl-fold > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
-  .rfl-sum { color: var(--st-text-2); font-size: 0.7rem; font-variant-numeric: tabular-nums; }
+  .rfl-sum { color: var(--st-text-2); font-size: 0.74rem; font-variant-numeric: tabular-nums; }
   .rfl-piles { width: auto; }
   .rfl-piles input { width: 5em; }
   .rfl-gap { margin-top: 6px; }
@@ -265,8 +265,8 @@
   .rfl-compare { align-self: flex-start; }
   .rfl-layers { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 0; }
   .rfl-layers > summary { cursor: pointer; }
-  .rfl-sub { color: var(--st-text-2); font-weight: 600; font-size: 0.7rem; }
-  .rec { font-size: 0.64rem; color: var(--st-accent); border: 1px solid var(--st-accent); border-radius: 3px; padding: 0 3px; }
+  .rfl-sub { color: var(--st-text-2); font-weight: 600; font-size: 0.74rem; }
+  .rec { font-size: 0.74rem; color: var(--st-accent); border: 1px solid var(--st-accent); border-radius: 3px; padding: 0 3px; }
   .bad { color: var(--st-danger); font-weight: 600; }
   .needs { font-weight: 400; white-space: nowrap; }
   .hint { margin: 0; color: var(--st-text-3); }

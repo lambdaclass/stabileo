@@ -203,24 +203,24 @@
 <style>
   .br-total { font-size: 0.76rem; margin: 4px 0 2px; }
   .br-exp { gap: 4px; }
-  .br-d > summary { cursor: pointer; font-size: 0.72rem; font-weight: 600; display: flex; gap: 6px; align-items: baseline; }
-  .br-sum { font-weight: 400; color: var(--st-text-3); font-size: 0.66rem; }
+  .br-d > summary { cursor: pointer; font-size: 0.74rem; font-weight: 600; display: flex; gap: 6px; align-items: baseline; }
+  .br-sum { font-weight: 400; color: var(--st-text-3); font-size: 0.74rem; }
   .br-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 6px; align-items: end; margin-top: 6px; }
-  .br-l { display: flex; flex-direction: column; gap: 2px; font-size: 0.68rem; color: var(--st-text-2); }
-  .br-t { width: 100%; border-collapse: collapse; font-size: 0.66rem; margin-top: 4px; }
+  .br-l { display: flex; flex-direction: column; gap: 2px; font-size: 0.74rem; color: var(--st-text-2); }
+  .br-t { width: 100%; border-collapse: collapse; font-size: 0.74rem; margin-top: 4px; }
   .br-t th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 2px; }
   .br-t td { padding: 2px; border-top: 1px solid var(--st-hair); vertical-align: top; }
   .br-t.inner { margin: 4px 0; }
   .br-t tr.on > td { background: var(--st-surface-3); }
-  .br-bars { color: var(--st-text-3); font-family: var(--st-mono); font-size: 0.62rem; }
+  .br-bars { color: var(--st-text-3); font-family: var(--st-mono); font-size: 0.74rem; }
   .br-el { max-width: 9rem; }
   .br-sk { width: 120px; }
   .br-detail { background: var(--st-surface-2); }
   .br-link { background: none; border: none; padding: 0; color: var(--st-interactive); cursor: pointer; font-size: inherit; text-align: left; }
-  .br-art { display: block; color: var(--st-text-3); font-size: 0.6rem; }
+  .br-art { display: block; color: var(--st-text-3); font-size: 0.74rem; }
   .br-r { font-family: var(--st-mono); }
   .br-r.ok { color: var(--st-ok); }
   .br-r.near { color: var(--st-warn); }
   .br-r.fail { color: var(--st-danger); font-weight: 600; }
-  .br-sub { margin: 8px 0 2px; font-size: 0.66rem; font-weight: 500; color: var(--st-text-3); text-transform: uppercase; letter-spacing: 0.04em; }
+  .br-sub { margin: 8px 0 2px; font-size: 0.74rem; font-weight: 500; color: var(--st-text-3); text-transform: uppercase; letter-spacing: 0.04em; }
 </style>

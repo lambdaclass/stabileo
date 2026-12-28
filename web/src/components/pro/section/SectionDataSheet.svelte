@@ -158,10 +158,10 @@
 </div>
 
 <style>
-  .sheet { display: flex; flex-direction: column; gap: 10px; font-size: 0.72rem; }
+  .sheet { display: flex; flex-direction: column; gap: 10px; font-size: 0.74rem; }
   section { display: flex; flex-direction: column; gap: 4px; }
   h4 {
-    margin: 0; font-size: 0.68rem; font-weight: 600; text-transform: uppercase;
+    margin: 0; font-size: 0.74rem; font-weight: 600; text-transform: uppercase;
     letter-spacing: 0.04em; color: var(--st-text-3);
   }
   dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; }
@@ -172,7 +172,7 @@
   td { padding: 2px 0 2px 10px; color: var(--st-text); }
   .mono { font-family: var(--st-mono, monospace); }
   /* Provenance is present on every row and never competes with the value for attention. */
-  .basis { color: var(--st-text-3); font-size: 0.65rem; white-space: nowrap; }
+  .basis { color: var(--st-text-3); font-size: 0.74rem; white-space: nowrap; }
   .note { margin: 0; color: var(--st-text-2); line-height: 1.4; }
   ul { margin: 0; padding-left: 1.1em; color: var(--st-text-2); line-height: 1.4; }
   li.geometry { color: var(--st-warn); }

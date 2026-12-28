@@ -58,7 +58,7 @@
 </div>
 
 <style>
-  .rp-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 0.7rem; }
+  .rp-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 0.74rem; }
   .rp svg { width: 100%; max-width: 520px; display: block; margin-top: 4px; }
   .rp-beam { stroke: var(--st-warn); stroke-width: 4; stroke-dasharray: 6 3; cursor: pointer; }
   .rp-beam.prim { stroke: var(--st-info); }
@@ -66,7 +66,7 @@
   .rp-beam:focus-visible { outline: none; stroke-width: 6; }
   .rp-col { fill: var(--st-text); }
   .rp-key.prim { color: var(--st-info); } .rp-key.sec { color: var(--st-warn); }
-  .rp-hint { color: var(--st-text-2); font-size: 0.7rem; }
-  select, button { font: inherit; font-size: 0.68rem; padding: 1px 6px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: var(--st-surface); color: var(--st-text); }
+  .rp-hint { color: var(--st-text-2); font-size: 0.74rem; }
+  select, button { font: inherit; font-size: 0.74rem; padding: 1px 6px; border: 1px solid var(--st-hair-strong); border-radius: 4px; background: var(--st-surface); color: var(--st-text); }
   button { background: var(--st-surface-3); cursor: pointer; }
 </style>

@@ -115,13 +115,13 @@
 </div>
 
 <style>
-  .rcz { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 8px; padding: 5px 8px; border: 1px solid var(--st-hair); border-radius: 6px; background: var(--st-surface-2); font-size: 0.72rem; color: var(--st-text-2); }
+  .rcz { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 8px; padding: 5px 8px; border: 1px solid var(--st-hair); border-radius: 6px; background: var(--st-surface-2); font-size: 0.74rem; color: var(--st-text-2); }
   .hint { color: var(--st-text); }
   .hint.grow { color: var(--st-warn); font-weight: 600; }
   .hint.none { color: var(--st-danger); }
   .dim { color: var(--st-text-3); }
   .alt { display: inline-flex; align-items: center; gap: 6px; }
   .sp { flex: 1; }
-  .rcz-btn { font-size: 0.72rem; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
+  .rcz-btn { font-size: 0.74rem; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
   .rcz-btn:hover { border-color: var(--st-accent); }
 </style>

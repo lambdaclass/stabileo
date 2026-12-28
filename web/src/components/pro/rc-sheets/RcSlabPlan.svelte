@@ -126,8 +126,8 @@
 
 <style>
   .rsp { margin: 0; display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid var(--st-hair); border-radius: 6px; background: var(--st-surface-2); }
-  figcaption { font-size: 0.72rem; font-weight: 600; color: var(--st-text-2); }
-  .rsp-toggles { display: flex; gap: 12px; font-size: 0.7rem; color: var(--st-text-2); }
+  figcaption { font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); }
+  .rsp-toggles { display: flex; gap: 12px; font-size: 0.74rem; color: var(--st-text-2); }
   .tg { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
   .tg.off { opacity: 0.5; cursor: default; }
   svg { background: var(--st-surface); border-radius: 4px; }
@@ -152,11 +152,11 @@
   .k-integrity .rod { stroke-width: 2.6; }
   .hl .rod { stroke-width: 4; filter: drop-shadow(0 0 3px var(--st-warn)); }
   .hl .lbl { font-weight: 700; fill: var(--st-warn); }
-  .note { margin: 0; font-size: 0.68rem; color: var(--st-text-3); max-width: 110ch; }
+  .note { margin: 0; font-size: 0.74rem; color: var(--st-text-3); max-width: 110ch; }
   .note.bad { color: var(--st-danger); }
   .note.warn { color: var(--st-warn); }
-  summary { cursor: pointer; font-size: 0.72rem; font-weight: 600; color: var(--st-text-2); }
-  .sched { border-collapse: collapse; font-size: 0.7rem; margin: 4px 0; }
+  summary { cursor: pointer; font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); }
+  .sched { border-collapse: collapse; font-size: 0.74rem; margin: 4px 0; }
   .sched th, .sched td { padding: 2px 6px; border-bottom: 1px solid var(--st-hair); text-align: left; white-space: nowrap; }
   .sched .n { text-align: right; font-family: var(--st-mono); }
 </style>

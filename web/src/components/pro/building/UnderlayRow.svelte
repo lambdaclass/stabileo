@@ -168,17 +168,17 @@
 <style>
   .ul-link { background: none; border: none; color: var(--st-text); font: inherit; cursor: pointer; padding: 0; text-align: left; }
   .ul-detail td { padding: 4px 6px 8px; background: var(--st-surface-2); }
-  .ul-inline { display: inline-flex; align-items: center; gap: 4px; font-size: 0.66rem; }
-  .ul-num { width: 3.6rem; font-size: 0.66rem; }
+  .ul-inline { display: inline-flex; align-items: center; gap: 4px; font-size: 0.74rem; }
+  .ul-num { width: 3.6rem; font-size: 0.74rem; }
   .ul-range { width: 4rem; }
   .ul-act { white-space: nowrap; }
-  .ul-align summary { cursor: pointer; font-size: 0.68rem; color: var(--st-text-2); }
-  .ul-pair { gap: 4px; align-items: center; font-size: 0.66rem; }
-  .ul-layer-table { border-collapse: collapse; font-size: 0.64rem; margin: 4px 0; }
+  .ul-align summary { cursor: pointer; font-size: 0.74rem; color: var(--st-text-2); }
+  .ul-pair { gap: 4px; align-items: center; font-size: 0.74rem; }
+  .ul-layer-table { border-collapse: collapse; font-size: 0.74rem; margin: 4px 0; }
   .ul-layer-table th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 1px 6px 1px 0; }
   .ul-file { position: relative; display: inline-flex; cursor: pointer; }
   .ul-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .ul-file.disabled { opacity: 0.5; }
   .pk-btn.on { border-color: var(--st-accent); }
-  .ul-use { flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 0.66rem; margin-top: 4px; }
+  .ul-use { flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 0.74rem; margin-top: 4px; }
 </style>

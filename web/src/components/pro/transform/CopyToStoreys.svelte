@@ -49,7 +49,7 @@
 {/if}
 
 <style>
-  .ct-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.7rem; margin: 4px 0; }
+  .ct-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.74rem; margin: 4px 0; }
   .ct-inline { display: flex; align-items: center; gap: 4px; color: var(--st-text-2); }
   .ct-label { color: var(--st-text-2); }
 </style>

@@ -75,12 +75,12 @@
 
 <style>
   .rcs-fig { margin: 0; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 8px; border: 1px solid var(--st-hair); border-radius: 6px; background: var(--st-surface-2); }
-  figcaption { font-size: 0.7rem; font-weight: 600; color: var(--st-text-2); }
+  figcaption { font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); }
   .conc { fill: var(--st-surface-3, rgba(128, 128, 128, 0.12)); stroke: var(--st-text-3); stroke-width: 1; }
   .hoop, .tie { fill: none; stroke: var(--st-text-2); }
   .bar { fill: var(--st-text); }
   .dim { font-size: 10px; fill: var(--st-text-3); text-anchor: middle; font-family: var(--st-mono); }
-  .note { font-size: 0.68rem; font-family: var(--st-mono); color: var(--st-text-2); max-width: 15rem; text-align: center; }
+  .note { font-size: 0.74rem; font-family: var(--st-mono); color: var(--st-text-2); max-width: 15rem; text-align: center; }
   .mk { font-size: 10px; font-weight: 700; fill: var(--st-text); font-family: var(--st-mono); }
   .lead { stroke: var(--st-text-3); stroke-width: 0.8; }
   .hoop { stroke-linejoin: round; stroke-linecap: round; }

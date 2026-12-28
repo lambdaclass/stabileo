@@ -196,20 +196,20 @@
 {#if fromTemplate}<UseZonesFromTemplate onclose={() => (fromTemplate = false)} />{/if}
 
 <style>
-  .uz { display: flex; flex-direction: column; gap: 5px; padding-top: 6px; border-top: 1px solid var(--st-hair); font-size: 0.66rem; color: var(--st-text-2); }
+  .uz { display: flex; flex-direction: column; gap: 5px; padding-top: 6px; border-top: 1px solid var(--st-hair); font-size: 0.74rem; color: var(--st-text-2); }
   .uz-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
   .uz-title { font-weight: 600; color: var(--st-text); }
-  .uz-hint { margin: 0; font-size: 0.62rem; color: var(--st-text-3); }
+  .uz-hint { margin: 0; font-size: 0.74rem; color: var(--st-text-3); }
   .uz-row, .uz-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
   .uz-bulk { padding: 4px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); }
   .uz-copy { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
-  .uz-name { width: 7rem; font-size: 0.64rem; }
+  .uz-name { width: 7rem; font-size: 0.74rem; }
   .uz-drawing { color: var(--st-accent); }
   .uz-table { width: 100%; border-collapse: collapse; }
   .uz-table th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 1px 3px; }
   .uz-table td { padding: 1px 3px; border-bottom: 1px solid var(--st-hair); }
   .uz-table td.num { text-align: right; font-family: var(--st-mono); }
-  .uz-table select { max-width: 11rem; font-size: 0.62rem; }
+  .uz-table select { max-width: 11rem; font-size: 0.74rem; }
   .uz-level td { color: var(--st-text); font-weight: 600; background: var(--st-surface-2); }
   .uz-dim { color: var(--st-text-3); }
   .uz-warn { color: var(--st-warn, #d9a441); }

@@ -36,11 +36,11 @@
 {/if}
 
 <style>
-  .st { margin-top: 10px; font-size: 0.72rem; }
+  .st { margin-top: 10px; font-size: 0.74rem; }
   h5 { margin: 0 0 4px; font-size: 0.74rem; color: var(--st-info); }
   table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
   th, td { padding: 1px 6px; border-top: 1px solid var(--st-hair); text-align: left; font-weight: 400; }
   .num { text-align: right; }
   .sum td { font-weight: 600; }
-  .st-n { color: var(--st-text-3); font-size: 0.64rem; margin: 3px 0 0; }
+  .st-n { color: var(--st-text-3); font-size: 0.74rem; margin: 3px 0 0; }
 </style>

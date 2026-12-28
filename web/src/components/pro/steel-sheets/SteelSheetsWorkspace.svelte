@@ -34,11 +34,20 @@
   import { familyByWeight } from '../../../lib/engine/steel/profile-optimise';
   import type { ProfileFamily } from '../../../lib/data/steel-profiles';
   import { SHEET_TABS, type SheetTab } from './tabs';
+  import FailuresBar from '../FailuresBar.svelte';
+  import { steelFailingNav } from '../../../lib/store/steel-sheets-failing.svelte';
+  import { untrack } from 'svelte';
 
   let { onclose, tab = $bindable<SheetTab>('column') }: { onclose: () => void; tab?: SheetTab } = $props();
 
   let level = $state('');
   let failingOnly = $state(false);
+  $effect(() => {
+    const role = steelFailingNav.pending;
+    if (!role) return;
+    steelFailingNav.clear();
+    untrack(() => { tab = role; failingOnly = true; proposedOnly = false; level = ''; openKey = null; });
+  });
   let proposedOnly = $state(false);
   let openKey = $state<string | null>(null);
   let selected = $state<ReadonlySet<string>>(new Set());
@@ -224,6 +233,7 @@
       </aside>
     {/if}
   </div>
+  <FailuresBar foot />
 </div>
 
 <style>
@@ -232,7 +242,7 @@
   .ssw-name { white-space: nowrap; }
   /* The side panel says it too: the tools come first on a laptop. */
   @media (max-width: 1560px) { .ssw-basis { display: none; } }
-  .ssw-dim { font-size: 0.72rem; color: var(--st-text-3); white-space: nowrap; }
+  .ssw-dim { font-size: 0.74rem; color: var(--st-text-3); white-space: nowrap; }
   .ssw-dim.warn { color: var(--st-amber-text); }
   .ssw-tabs { display: flex; gap: 2px; margin-left: auto; }
   .ssw-tabs button { font: inherit; font-size: 0.76rem; padding: 5px 10px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--st-text-2); cursor: pointer; white-space: nowrap; }
@@ -241,15 +251,15 @@
   .ssw-tools { flex-basis: 100%; display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
   .ssw-sep { flex: 1; }
   .ssw-act { display: inline-flex; align-items: center; gap: 4px; }
-  .ssw-ctl { display: inline-flex; align-items: center; gap: 4px; font-size: 0.72rem; color: var(--st-text-2); white-space: nowrap; }
-  .ssw-ctl select { font: inherit; font-size: 0.72rem; height: 26px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; }
+  .ssw-ctl { display: inline-flex; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--st-text-2); white-space: nowrap; }
+  .ssw-ctl select { font: inherit; font-size: 0.74rem; height: 26px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; }
   .ssw-btn { font: inherit; font-size: 0.74rem; border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 4px 10px; cursor: pointer; white-space: nowrap; }
   .ssw-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .ssw-btn:disabled { opacity: 0.5; cursor: default; }
   .ssw-btn .kg { margin-left: 6px; font-variant-numeric: tabular-nums; opacity: 0.85; }
   .ssw-btn:focus-visible, .ssw-tabs button:focus-visible, .ssw-ctl select:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
   .ssw-close { position: absolute; top: 8px; right: 12px; min-width: 30px; }
-  .ssw-due { margin-left: 6px; padding: 0 6px; border-radius: 8px; background: color-mix(in srgb, var(--st-warn) 18%, transparent); color: var(--st-amber-text); font-size: 0.66rem; font-weight: 600; }
+  .ssw-due { margin-left: 6px; padding: 0 6px; border-radius: 8px; background: color-mix(in srgb, var(--st-warn) 18%, transparent); color: var(--st-amber-text); font-size: 0.74rem; font-weight: 600; }
   .ssw-btn.on { border-color: var(--st-interactive); }
   .ssw-bulk { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 6px 10px; border-radius: 6px; background: var(--st-selected-bg); font-size: 0.74rem; position: sticky; top: 0; z-index: 2; }
   .ssw-frame { flex: 1; min-height: 0; display: flex; }

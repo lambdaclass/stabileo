@@ -82,11 +82,11 @@
 {/if}
 
 <style>
-  .sc summary { font-size: 0.68rem; cursor: pointer; color: var(--st-text); }
-  .sc { font-size: 0.66rem; color: var(--st-text-2); }
+  .sc summary { font-size: 0.74rem; cursor: pointer; color: var(--st-text); }
+  .sc { font-size: 0.74rem; color: var(--st-text-2); }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin: 0.2rem 0; }
   label { display: inline-flex; align-items: center; gap: 0.2rem; }
-  input, select, button { font-size: 0.66rem; padding: 0.05rem 0.3rem; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; max-width: 100%; }
+  input, select, button { font-size: 0.74rem; padding: 0.05rem 0.3rem; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; max-width: 100%; }
   input[type='number'] { width: 3.6rem; }
   button { cursor: pointer; }
   button:disabled { opacity: 0.45; }

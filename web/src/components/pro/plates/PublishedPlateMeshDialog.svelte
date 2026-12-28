@@ -119,7 +119,7 @@
   .pmd-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 16px; }
   .pmd { width: min(520px, 100%); max-height: 90vh; overflow: auto; background: var(--st-surface); color: var(--st-text-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); padding: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 0.76rem; }
   h3 { margin: 0; font-size: 0.9rem; color: var(--st-text); }
-  .pmd-hint { margin: 0; color: var(--st-text-3); font-size: 0.7rem; }
+  .pmd-hint { margin: 0; color: var(--st-text-3); font-size: 0.74rem; }
   .pmd-progress { display: flex; gap: 8px; align-items: center; }
   .pmd-table { width: 100%; border-collapse: collapse; }
   .pmd-table th, .pmd-table td { text-align: left; padding: 3px 5px; border-bottom: 1px solid var(--st-hair); }

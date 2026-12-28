@@ -190,9 +190,9 @@
   .cad-export .failed p { margin: 0 0 0.2rem; font-weight: 600; }
   .cad-export .failed li {
     padding: 0.15rem 0.4rem; border-radius: 3px;
-    background: var(--st-danger-bg); border-left: 3px solid var(--st-danger);
+    background: var(--st-danger-bg); 
   }
   .cad-export .details li { background: none; opacity: 0.85; }
-  .cad-export .details code { font-size: 0.7rem; word-break: break-all; }
-  .note { margin: 0.3rem 0 0; font-size: 0.72rem; opacity: 0.75; line-height: 1.35; }
+  .cad-export .details code { font-size: 0.74rem; word-break: break-all; }
+  .note { margin: 0.3rem 0 0; font-size: 0.74rem; opacity: 0.75; line-height: 1.35; }
 </style>

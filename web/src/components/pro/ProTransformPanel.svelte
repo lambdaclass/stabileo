@@ -360,7 +360,7 @@
   .tp-sel { margin: 0; color: var(--st-text-3); }
   .tp-field { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--st-text-2); }
   .tp-field input, .tp-field select, .tp-row input, .tp-row :global(input.tp-num), .tp-row select {
-    padding: 3px 5px; font-size: 0.68rem; background: var(--st-surface); border: 1px solid var(--st-surface-3);
+    padding: 3px 5px; font-size: 0.74rem; background: var(--st-surface); border: 1px solid var(--st-surface-3);
     border-radius: 3px; color: var(--st-text-2);
   }
   .tp-field input { width: 70px; text-align: right; }
@@ -369,14 +369,14 @@
   .tp-row { display: flex; gap: 6px; flex-wrap: wrap; }
   .tp-row label { display: flex; align-items: center; gap: 3px; color: var(--st-text-3); }
   .tp-row input, .tp-row :global(input.tp-num) { width: 58px; text-align: right; }
-  .tp-unit { display: inline-flex; align-items: center; gap: 4px; color: var(--st-text-3); font-size: 0.66rem; }
+  .tp-unit { display: inline-flex; align-items: center; gap: 4px; color: var(--st-text-3); font-size: 0.74rem; }
   .tp-linkrow select { max-width: 110px; }
   .tp-check { display: flex; align-items: center; gap: 6px; color: var(--st-text-2); cursor: pointer; }
   .tp-link {
-    align-self: flex-start; padding: 2px 6px; font-size: 0.62rem; color: var(--st-interactive);
+    align-self: flex-start; padding: 2px 6px; font-size: 0.74rem; color: var(--st-interactive);
     background: transparent; border: 1px solid var(--st-surface-3); border-radius: 3px; cursor: pointer;
   }
   .tp-err { margin: 0; color: var(--st-warn); }
   .tp-done { margin: 0; color: var(--st-ok); }
-  .tp-note { margin: 0; color: var(--st-text-3); font-size: 0.64rem; }
+  .tp-note { margin: 0; color: var(--st-text-3); font-size: 0.74rem; }
 </style>

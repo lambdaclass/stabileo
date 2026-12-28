@@ -32,7 +32,7 @@
 
 <style>
   .outdated {
-    margin: 0; padding: 0.3rem 0.45rem; font-size: 0.68rem; line-height: 1.35;
+    margin: 0; padding: 0.3rem 0.45rem; font-size: 0.74rem; line-height: 1.35;
     color: var(--st-warn); background: var(--st-warn-bg); border: 1px solid var(--st-warn); border-radius: 4px;
   }
   .under-audit {

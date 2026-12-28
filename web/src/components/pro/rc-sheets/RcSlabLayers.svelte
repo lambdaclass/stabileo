@@ -99,8 +99,8 @@
 
 <style>
   .rsl-fig { margin: 0; display: inline-flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid var(--st-hair); border-radius: 6px; background: var(--st-surface-2); }
-  figcaption { font-size: 0.7rem; font-weight: 600; color: var(--st-text-2); }
-  .rsl-toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 10px; font-size: 0.68rem; color: var(--st-text-2); }
+  figcaption { font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); }
+  .rsl-toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 10px; font-size: 0.74rem; color: var(--st-text-2); }
   .rsl-tg { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
   .rsl-tg.off { opacity: 0.5; cursor: default; }
   .rsl-tg .v { font-family: var(--st-mono); color: var(--st-text-3); margin-left: 2px; }
@@ -116,7 +116,7 @@
   .dim.start { text-anchor: start; }
   .axes line { stroke: var(--st-text-3); }
   .axes text { font-size: 9px; fill: var(--st-text-3); }
-  .note { font-size: 0.66rem; color: var(--st-text-3); }
+  .note { font-size: 0.74rem; color: var(--st-text-3); }
   .rsl-plans { display: flex; flex-wrap: wrap; gap: 4px; }
   .ttl { font-size: 10px; fill: var(--st-text-2); font-weight: 600; }
 </style>

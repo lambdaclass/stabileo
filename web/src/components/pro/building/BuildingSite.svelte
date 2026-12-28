@@ -134,13 +134,13 @@
 {/if}
 
 <style>
-  .bs-table { width: 100%; border-collapse: collapse; font-size: 0.7rem; }
+  .bs-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
   .bs-table th { text-align: right; font-weight: 400; color: var(--st-text-2); padding: 2px 8px 2px 0; white-space: nowrap; width: 1%; }
   .bs-table td { padding: 2px 0; }
-  .bs-table select { font-size: 0.72rem; min-width: 8rem; }
+  .bs-table select { font-size: 0.74rem; min-width: 8rem; }
   .bs-apply { text-align: right; }
-  .bs-apply .pk-btn { font-size: 0.66rem; }
-  .bs-new { margin-top: 6px; font-size: 0.68rem; }
-  .bs-codes { margin: 0 0 6px; font-size: 0.7rem; color: var(--st-text); }
-  .bs-more summary { cursor: pointer; font-size: 0.7rem; color: var(--st-text-2); }
+  .bs-apply .pk-btn { font-size: 0.74rem; }
+  .bs-new { margin-top: 6px; font-size: 0.74rem; }
+  .bs-codes { margin: 0 0 6px; font-size: 0.74rem; color: var(--st-text); }
+  .bs-more summary { cursor: pointer; font-size: 0.74rem; color: var(--st-text-2); }
 </style>

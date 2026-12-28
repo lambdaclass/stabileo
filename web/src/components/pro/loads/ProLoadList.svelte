@@ -280,16 +280,16 @@
   .ll-seg button + button { border-left: 1px solid var(--st-hair); }
   .ll-seg button.on { background: var(--st-selected-bg, var(--st-surface-3)); color: var(--st-accent); }
   .ll-line select { font: inherit; padding: 2px 4px; max-width: 12rem; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); }
-  .ll-dir { padding: 2px 7px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: none; color: var(--st-accent); font: inherit; font-size: 0.66rem; cursor: pointer; }
+  .ll-dir { padding: 2px 7px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: none; color: var(--st-accent); font: inherit; font-size: 0.74rem; cursor: pointer; }
   .ll-all { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
-  .ll-count { margin-left: auto; color: var(--st-text-3); font-family: var(--st-mono); font-size: 0.7rem; }
+  .ll-count { margin-left: auto; color: var(--st-text-3); font-family: var(--st-mono); font-size: 0.74rem; }
   .ll-empty { margin: 12px 0; color: var(--st-text-3); font-style: italic; text-align: center; }
   .ll-body { max-height: min(56vh, 620px); overflow: auto; border: 1px solid var(--st-hair); border-radius: var(--st-radius); background: var(--st-surface-2); }
   .ll-group { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 5px 8px; background: var(--st-surface); border-top: 1px solid var(--st-hair-strong); border-bottom: 1px solid var(--st-hair); }
   .ll-group input { margin: 0; }
   .ll-fold { display: inline-flex; gap: 6px; align-items: center; padding: 0; border: none; background: none; color: var(--st-text); font: inherit; font-weight: 600; cursor: pointer; }
-  .ll-n { color: var(--st-text-3); font-family: var(--st-mono); font-size: 0.7rem; }
-  .ll-kind { padding: 6px 8px 2px; font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--st-text-3); }
+  .ll-n { color: var(--st-text-3); font-family: var(--st-mono); font-size: 0.74rem; }
+  .ll-kind { padding: 6px 8px 2px; font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--st-text-3); }
   .ll-ops, .ll-code { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .ll-ops { padding: 6px 8px; border: 1px solid var(--st-accent); border-radius: var(--st-radius); background: var(--st-surface); }
   .ll-ops-n { font-weight: 600; color: var(--st-text); margin-right: 4px; }
@@ -297,11 +297,11 @@
   .ll-k input { width: 3.5rem; font: inherit; }
   .ll-danger { color: var(--st-danger, #e06c6c); }
   .ll-code { padding-top: 6px; border-top: 1px solid var(--st-hair); }
-  .ll-code-title { display: inline-flex; align-items: center; gap: 3px; margin-right: 4px; font-family: var(--st-mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
+  .ll-code-title { display: inline-flex; align-items: center; gap: 3px; margin-right: 4px; font-family: var(--st-mono); font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
   .pk-btn.on { border-color: var(--st-accent); color: var(--st-text); }
   .ll-paste { display: flex; flex-direction: column; gap: 6px; }
-  .ll-paste textarea { width: 100%; box-sizing: border-box; font-family: var(--st-mono); font-size: 0.72rem; padding: 6px; resize: vertical; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); }
-  .ll-errors { margin: 0; padding-left: 1rem; color: var(--st-danger, #e06c6c); font-size: 0.72rem; }
+  .ll-paste textarea { width: 100%; box-sizing: border-box; font-family: var(--st-mono); font-size: 0.74rem; padding: 6px; resize: vertical; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); }
+  .ll-errors { margin: 0; padding-left: 1rem; color: var(--st-danger, #e06c6c); font-size: 0.74rem; }
   .ll-paste-actions { display: flex; gap: 6px; }
   .ll-go { border-color: var(--st-accent); color: var(--st-text); }
   .ll-hint { flex: 1; color: var(--st-text-3); align-self: center; }

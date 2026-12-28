@@ -59,10 +59,10 @@
   header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .x { background: none; border: none; color: var(--st-text-2); cursor: pointer; font-size: 0.8rem; min-width: 24px; min-height: 24px; }
   .fields { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-end; }
-  label { display: grid; gap: 2px; font-size: 0.68rem; color: var(--st-text-2); }
+  label { display: grid; gap: 2px; font-size: 0.74rem; color: var(--st-text-2); }
   input, select { font-size: 0.76rem; width: 5.2em; box-sizing: border-box; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair); border-radius: 4px; padding: 3px 4px; }
-  .auto { font-size: 0.72rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 4px 8px; cursor: pointer; }
-  .read { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; font-size: 0.72rem; color: var(--st-text-2); font-variant-numeric: tabular-nums; }
+  .auto { font-size: 0.74rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 4px 8px; cursor: pointer; }
+  .read { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; font-size: 0.74rem; color: var(--st-text-2); font-variant-numeric: tabular-nums; }
   .read b { color: var(--st-text); }
   .bad, .bad b, .st-fail { color: var(--st-danger); }
   .st-ok { color: var(--st-ok); }

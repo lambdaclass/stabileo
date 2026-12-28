@@ -61,8 +61,8 @@
 {/if}
 
 <style>
-  .cl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.7rem; margin: 4px 0; color: var(--st-text-2); }
-  .cl-table { border-collapse: collapse; font-size: 0.7rem; margin: 2px 0 6px; }
+  .cl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.74rem; margin: 4px 0; color: var(--st-text-2); }
+  .cl-table { border-collapse: collapse; font-size: 0.74rem; margin: 2px 0 6px; }
   .cl-table td { padding: 2px 8px 2px 0; }
   .cl-hint { color: var(--st-text-2); margin: 4px 0; }
   .cl-done { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

@@ -287,35 +287,35 @@
 <style>
   .adv-panel { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; }
   .adv-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .adv-label { font-size: 0.68rem; color: var(--st-text-3); display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .adv-label { font-size: 0.74rem; color: var(--st-text-3); display: flex; align-items: center; gap: 4px; white-space: nowrap; }
   /* Global under the panel: the force amplitude's input is drawn by `QuantityInput`. */
   .adv-panel :global(.adv-num) {
-    width: 55px; padding: 3px 5px; font-size: 0.68rem; background: var(--st-surface);
+    width: 55px; padding: 3px 5px; font-size: 0.74rem; background: var(--st-surface);
     border: 1px solid var(--st-surface-3); border-radius: 3px; color: var(--st-text-2); text-align: right;
   }
   .adv-panel :global(.adv-num-wide) { width: 70px; }
   .adv-sel {
-    padding: 3px 5px; font-size: 0.68rem; background: var(--st-surface);
+    padding: 3px 5px; font-size: 0.74rem; background: var(--st-surface);
     border: 1px solid var(--st-surface-3); border-radius: 3px; color: var(--st-text-2); cursor: pointer;
   }
-  .adv-check { font-size: 0.7rem; color: var(--st-text-2); display: flex; align-items: center; gap: 4px; cursor: pointer; }
-  .adv-hint { font-size: 0.6rem; color: var(--st-text-3); font-style: italic; }
-  .adv-inline { font-size: 0.68rem; color: var(--st-text-2); padding: 2px 0; font-family: monospace; }
-  .adv-error { font-size: 0.64rem; color: var(--st-danger); }
-  .adv-warn { font-size: 0.62rem; color: var(--st-warn); }
+  .adv-check { font-size: 0.74rem; color: var(--st-text-2); display: flex; align-items: center; gap: 4px; cursor: pointer; }
+  .adv-hint { font-size: 0.74rem; color: var(--st-text-3); font-style: italic; }
+  .adv-inline { font-size: 0.74rem; color: var(--st-text-2); padding: 2px 0; font-family: monospace; }
+  .adv-error { font-size: 0.74rem; color: var(--st-danger); }
+  .adv-warn { font-size: 0.74rem; color: var(--st-warn); }
   .adv-accel-area { display: flex; flex-direction: column; gap: 2px; }
   .adv-textarea {
-    width: 100%; padding: 4px 6px; font-size: 0.64rem; font-family: monospace; background: var(--st-surface-2);
+    width: 100%; padding: 4px 6px; font-size: 0.74rem; font-family: monospace; background: var(--st-surface-2);
     border: 1px solid var(--st-surface-3); border-radius: 3px; color: var(--st-text-2); resize: vertical; min-height: 32px;
   }
   .adv-textarea::placeholder { color: var(--st-text-3); }
-  .adv-file { font-size: 0.64rem; color: var(--st-text-2); max-width: 100%; }
+  .adv-file { font-size: 0.74rem; color: var(--st-text-2); max-width: 100%; }
   .adv-link {
-    padding: 2px 6px; font-size: 0.62rem; color: var(--st-interactive);
+    padding: 2px 6px; font-size: 0.74rem; color: var(--st-interactive);
     background: transparent; border: 1px solid var(--st-surface-3); border-radius: 3px; cursor: pointer;
   }
   .adv-run-btn {
-    align-self: flex-start; padding: 5px 14px; font-size: 0.72rem; font-weight: 600; color: var(--st-text);
+    align-self: flex-start; padding: 5px 14px; font-size: 0.74rem; font-weight: 600; color: var(--st-text);
     background: linear-gradient(135deg, var(--st-surface-3), var(--st-hair-strong));
     border: 1px solid var(--st-value); border-radius: 4px; cursor: pointer; white-space: nowrap;
   }

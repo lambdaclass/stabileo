@@ -140,7 +140,7 @@
 
 <style>
   .st-wrap { flex: 1; min-width: 0; overflow-x: auto; }
-  .st { width: 100%; border-collapse: collapse; font-size: 0.68rem; }
+  .st { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
   .st th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 1px 3px; white-space: nowrap; }
   .st td { padding: 1px 3px; white-space: nowrap; }
   .st tr.on td { background: color-mix(in srgb, var(--st-accent) 10%, transparent); }
@@ -148,10 +148,10 @@
   .st input[type='checkbox'], .st input[type='radio'] { padding: 0; }
   .st-name { width: 4.2em; }
   .st-num { width: 3.4em; text-align: right; }
-  .st-fdn { display: flex; align-items: center; gap: 4px; font-size: 0.66rem; color: var(--st-text-2); margin: 0 0 4px; }
+  .st-fdn { display: flex; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--st-text-2); margin: 0 0 4px; }
   .st-sec { padding: 0 4px 0 0; width: 34px; }
   .st-band.fdn { background: repeating-linear-gradient(135deg, var(--st-surface-2) 0 3px, var(--st-hair-strong) 3px 4px); }
-  .st-sec-h { font-size: 0.58rem; }
+  .st-sec-h { font-size: 0.74rem; }
   .st-band { position: relative; display: block; width: 30px; height: 24px; cursor: pointer; border-bottom: 1.5px solid var(--st-hair-strong);
     background: var(--st-surface-2); }
   .st-band:hover { background: var(--st-surface-3); }

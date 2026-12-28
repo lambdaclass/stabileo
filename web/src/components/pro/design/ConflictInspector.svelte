@@ -115,7 +115,7 @@
      error from the band below it, whose rule is the conflict red.
   */
   .head.overlap strong { color: var(--st-danger); }
-  .head span { color: var(--text-muted, var(--st-text-2)); font-size: 0.7rem; }
+  .head span { color: var(--text-muted, var(--st-text-2)); font-size: 0.74rem; }
   dl {
     display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 0.5rem;
     margin: 0; font-size: 0.74rem;
@@ -124,17 +124,18 @@
   dd { margin: 0; font-family: var(--st-mono); font-variant-numeric: tabular-nums; }
   .warn {
     margin: 0.2rem 0 0; padding: 0.3rem 0.4rem;
-    /* Fill and rule frozen: `#e0444a` is `conflicted: 0xe0444a` in the 3-D scene and the
+    /* Fill frozen: `#e0444a` is `conflicted: 0xe0444a` in the 3-D scene and the
        0.14 fill is that same hue, so they move together or not at all. The SENTENCE takes
        `--st-text`, which is the trade `FootingMatPhysicalPanel` measured — a status hue as
        body text costs more contrast than it buys. */
-    background: rgba(224, 68, 74, 0.14); border-left: 2px solid #e0444a;
-    color: var(--st-text); font-size: 0.72rem; line-height: 1.35;
+    background: rgba(224, 68, 74, 0.14);
+    color: var(--st-text); font-size: 0.74rem; line-height: 1.35;
+    border-radius: var(--st-radius);
   }
   .actions { display: flex; gap: 0.35rem; flex-wrap: wrap; }
   .actions button {
     background: none; border: 1px solid var(--st-border, var(--st-hair-strong)); border-radius: 4px;
-    color: inherit; font-size: 0.72rem; padding: 0.2rem 0.45rem; cursor: pointer;
+    color: inherit; font-size: 0.74rem; padding: 0.2rem 0.45rem; cursor: pointer;
   }
   .actions button:hover { border-color: var(--st-interactive); color: var(--st-text); }
 </style>
