@@ -726,6 +726,7 @@ const overlay: Record<string, string> = {
   "rcSheets.order.concreteLine": "betão {m3} m³",
   "rcSheets.order.note": "por nível: betão e barras de {length} m por diâmetro, com {waste} % de perda no aço; o betão não inclui o que fica na tubulação da bomba",
   "rcSheets.order.wasteNote": "Aço com {waste} % de perda. O betão não inclui o que percorre a tubulação da bomba.",
+  "rcSheets.pane.view.pressure": "Pressão de contacto",
   "rcSheets.plans.download": "Transferir",
   "rcSheets.plans.formats": "Ficheiros",
   "rcSheets.plans.licence": "Registo profissional",
