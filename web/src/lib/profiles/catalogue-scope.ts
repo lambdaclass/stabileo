@@ -29,7 +29,7 @@ export const CATALOGUE_REGIONS: readonly { id: CatalogueRegion; bodies: readonly
   { id: 'JP', bodies: ['JISC'], gradeRegion: 'JP' },
   { id: 'CN', bodies: ['SAC'], gradeRegion: 'CN' },
   { id: 'MX', bodies: ['Ternium'], gradeRegion: 'US' },
-  { id: 'EC', bodies: ['INEN', 'Kubiec'], gradeRegion: 'US' },
+  { id: 'EC', bodies: ['INEN', 'Kubiec', 'IPAC'], gradeRegion: 'US' },
   { id: 'CL', bodies: ['Cintac'], gradeRegion: 'US' },
   { id: 'BD', bodies: ['BSTI'], gradeRegion: 'US' },
   { id: 'VN', bodies: ['STAMEQ'], gradeRegion: 'JP' },

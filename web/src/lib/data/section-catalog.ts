@@ -44,7 +44,7 @@ export type GeometryFidelity =
   | 'propertiesOnly';
 
 /** The bodies that publish the dimensional standards, in the order the picker lists them. */
-export const STANDARDS_BODIES = ['IRAM-IAS', 'CEN', 'DIN', 'BSI', 'ASTM/AISC', 'ABNT', 'SA/SNZ', 'BIS', 'JISC', 'SAC', 'Pentaka', 'Ternium', 'Kubiec', 'INEN', 'Cintac', 'BSTI', 'STAMEQ', 'Colmena', 'Aceros Arequipa', 'BPS'] as const;
+export const STANDARDS_BODIES = ['IRAM-IAS', 'CEN', 'DIN', 'BSI', 'ASTM/AISC', 'ABNT', 'SA/SNZ', 'BIS', 'JISC', 'SAC', 'Pentaka', 'Ternium', 'Kubiec', 'IPAC', 'INEN', 'Cintac', 'BSTI', 'STAMEQ', 'Colmena', 'Aceros Arequipa', 'BPS'] as const;
 export type StandardsBody = (typeof STANDARDS_BODIES)[number];
 
 export interface FamilyClassification {
@@ -116,6 +116,8 @@ export const FAMILY_CLASSIFICATION: Record<ProfileFamily, FamilyClassification> 
   MXPC: { family: 'MXPC', standard: 'Ternium «Polín C»', standardsBody: 'Ternium', country: 'MX', label: 'Polín C (Ternium)', material: 'cold-formed-steel', series: 'channel', fidelity: 'exact' },
   ECC: { family: 'ECC', standard: 'Kubiec «Canales C»', standardsBody: 'Kubiec', country: 'EC', label: 'C (Kubiec)', material: 'cold-formed-steel', series: 'channel', fidelity: 'exact' },
   ECG: { family: 'ECG', standard: 'Kubiec «Correas G»', standardsBody: 'Kubiec', country: 'EC', label: 'G (Kubiec)', material: 'cold-formed-steel', series: 'channel', fidelity: 'exact' },
+  ECGI: { family: 'ECGI', standard: 'NTE INEN 1623', standardsBody: 'IPAC', country: 'EC', label: 'G (IPAC)', material: 'cold-formed-steel', series: 'channel', fidelity: 'exact' },
+  ECCHS: { family: 'ECCHS', standard: 'NTE INEN 2415', standardsBody: 'INEN', country: 'EC', label: 'CHS (INEN)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
   ECTUB: { family: 'ECTUB', standard: 'NTE INEN 2415', standardsBody: 'INEN', country: 'EC', label: 'RHS (INEN)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
   CLTUB: { family: 'CLTUB', standard: 'Cintac «Tubulares»', standardsBody: 'Cintac', country: 'CL', label: 'RHS (Cintac)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
   CLCHS: { family: 'CLCHS', standard: 'Cintac «Tubulares»', standardsBody: 'Cintac', country: 'CL', label: 'CHS (Cintac)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
@@ -300,7 +302,7 @@ export const DESIGN_CODES: DesignCode[] = [
   },
   {
     id: 'nec-se-ac', label: 'NEC-SE-AC', region: 'EC', gradeRegion: 'US',
-    families: ['AISCW', 'AISCHP', 'AISCS', 'AISCC', 'AISCMC', 'AISCWT', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE', 'ECC', 'ECG', 'ECTUB'],
+    families: ['AISCW', 'AISCHP', 'AISCS', 'AISCC', 'AISCMC', 'AISCWT', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE', 'ECC', 'ECG', 'ECGI', 'ECTUB', 'ECCHS'],
   },
   {
     id: 'nch-427', label: 'NCh 427', region: 'CL', gradeRegion: 'US',

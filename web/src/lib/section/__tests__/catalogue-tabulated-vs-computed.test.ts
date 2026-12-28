@@ -49,7 +49,8 @@ const sec = (p: P) => ({ id: 1, name: p.name, a: p.a * 1e-4, iy: p.iy * 1e-8, iz
  *   PC, PU, Pentaka C: the mills' linear-method values (bends as arcs, r = t), printed to three or
  *     four figures; the thinnest Pentaka C (0,9 mm) prints A to two decimals.
  *   Market mills (market-sections.ts): bends as printed or r = t. The Cintac tubes' I is the
- *     outline's own; what they answer to is the mass. Polín C prints A to one decimal.
+ *     outline's own; what they answer to is the mass. Polín C prints A to one decimal. IPAC's tubes of
+ *     b/t ≤ 12 print A to the digit and I up to 0.9 % from the outline (40x40x4).
  */
 const BOUND: Record<string, [number, number]> = {
   IPE: [0.006, 0.006], HEA: [0.006, 0.006], HEB: [0.006, 0.006], HEM: [0.006, 0.006],
@@ -78,7 +79,7 @@ const BOUND: Record<string, [number, number]> = {
   L: [0.03, 0.03], T: [0.02, 0.02],
   RHS: [0.006, 0.01], SHS: [0.006, 0.006], CHS: [0.012, 0.03],
   IRAMPC: [0.006, 0.006], IRAMPU: [0.006, 0.006], PKC: [0.006, 0.006],
-  BRU: [0.006, 0.006], BRUE: [0.007, 0.007], BRCHS: [0.006, 0.006], MXPC: [0.01, 0.006], ECC: [0.006, 0.006], ECG: [0.006, 0.006], ECTUB: [0.004, 0.004],
+  BRU: [0.006, 0.006], BRUE: [0.007, 0.007], BRCHS: [0.006, 0.006], MXPC: [0.01, 0.006], ECC: [0.006, 0.006], ECG: [0.006, 0.006], ECTUB: [0.004, 0.01], ECCHS: [0.006, 0.006], ECGI: [0.006, 0.006],
   CLTUB: [0.006, 0.004], CLCHS: [0.006, 0.004], BDL: [0.006, 0.006], VNH: [0.004, 0.006],
   COC: [0.005, 0.006], COTUB: [0.006, 0.006], COCHS: [0.006, 0.006], PEL: [0.006, 0.006], PHL: [0.007, 0.006],
   // Round bars: exact πd²/4 and πd⁴/64 against the drawn disc's polygon.
