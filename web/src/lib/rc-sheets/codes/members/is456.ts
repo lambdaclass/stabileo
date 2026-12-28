@@ -1,13 +1,13 @@
-import { crackedInertia } from '../../../codes/cirsoc201/effective-inertia';
 import { is456Deflection, withBeamDeflection } from '../../deflection';
 import { is456Mat } from '../../is456/basis';
 import { beamRow } from '../../is456/beam';
 import { axialLimits, rectState } from '../../is456/biaxial';
 import { columnRow } from '../../is456/column';
+import { MECHANICS } from './mechanics';
 import { sweepNeutralAxis, type MemberRules } from './types';
 
 export const is456Members: MemberRules = {
-  beamRow: withBeamDeflection(beamRow as never, is456Deflection({ crackedInertia })) as MemberRules['beamRow'],
+  beamRow: withBeamDeflection(beamRow as never, is456Deflection(MECHANICS)) as MemberRules['beamRow'],
   sectionRow: beamRow as MemberRules['beamRow'],
   columnRow: columnRow as MemberRules['columnRow'],
   interaction: ({ b, h }, bars, mat) => {
