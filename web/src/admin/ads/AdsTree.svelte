@@ -2,7 +2,7 @@
   import { SvelteSet } from 'svelte/reactivity';
   import { t, tp } from '../../lib/i18n';
   import type { AcquisitionSummary, CampaignSummary } from '../../lib/api/marketing-admin';
-  import { channelLabel, costEach, costPer, count, money, percent, ratio } from './ads-format';
+  import { channelLabel, costEach, costPer, count, money, percent, ratio, campaignLabel } from './ads-format';
   import { costBasis } from './cost-basis.svelte';
 
   let { campaigns }: { campaigns: CampaignSummary[] } = $props();
@@ -20,7 +20,7 @@
     const out: Line[] = [];
     for (const c of campaigns) {
       const cid = JSON.stringify([c.channel, c.campaign]);
-      out.push({ id: cid, depth: 0, title: c.campaign, meta: channelLabel(c.channel), row: c, expandable: c.ad_sets.length > 0 });
+      out.push({ id: cid, depth: 0, title: campaignLabel(c.channel, c.campaign), meta: channelLabel(c.channel), row: c, expandable: c.ad_sets.length > 0 });
       if (!open.has(cid)) continue;
       for (const s of c.ad_sets) {
         const sid = JSON.stringify([c.channel, c.campaign, s.ad_set]);

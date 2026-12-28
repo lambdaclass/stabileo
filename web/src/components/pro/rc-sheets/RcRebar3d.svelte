@@ -39,7 +39,7 @@
   const bounds = $derived(boxed ? barBounds(inScope) : null);
   const box = $derived(share && bounds ? boxAt(bounds, share) : null);
   const pickedSet = $derived(picked && shown.includes(picked.bar) ? setOf(shown, picked.bar) : []);
-  const unverified = $derived(rows ? unverifiedShown(inScope, rows) : []);
+  const unverified = $derived(rows ? unverifiedShown(shown, rows) : []);
   const ghosts = $derived(rebarView.on && rebarView.ghost && rows ? shownGhosts(sheetGhosts3d(rows), shown, rebarView) : []);
 
   $effect(() => {

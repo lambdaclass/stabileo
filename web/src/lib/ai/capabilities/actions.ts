@@ -83,6 +83,9 @@ const EDIT_ACTIONS: ReadonlySet<ActionName> = new Set<ActionName>([
   'add_lateral_loads', 'add_distributed_load', 'add_nodal_load', 'delete_element', 'delete_load', 'edit_model',
 ]);
 
+/** The values of a tool that are numbers: its sizes and its loads. */
+export const numericParams = (name: ActionName): string[] => SPECS[name].filter(([, kind]) => kind !== 'string').map(([field]) => field);
+
 export function isEdit(action: BuildAction): boolean {
   return EDIT_ACTIONS.has(action.action);
 }

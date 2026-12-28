@@ -138,6 +138,21 @@ describe('what is already recorded', () => {
     expect(sent).toHaveLength(calls);
   });
 
+  it('an analysis the app started is not the person\'s however long it takes', async () => {
+    const { analysisFinished, skipNextAnalysis } = await import('../activity.svelte');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const startedAt = Date.now();
+      skipNextAnalysis();
+      vi.setSystemTime(startedAt + 120_000);
+      expect(analysisFinished(true, startedAt)).toBe(false);
+      expect(analysisFinished(true, Date.now())).toBe(true);
+      expect(analysisFinished(false, Date.now())).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('a skip the app asked for expires if its solve never finishes', async () => {
     const { analysisFinished, skipNextAnalysis } = await import('../activity.svelte');
     auth.isAuthenticated = true;

@@ -84,7 +84,9 @@ defmodule StabileoMarketing.SignupSources do
     {"whatsapp", "whatsapp"},
     {"wa.me", "whatsapp"},
     {"pinterest", "pinterest"},
-    {"reddit", "reddit"}
+    {"reddit", "reddit"},
+    {"github.com", "github"},
+    {"news.ycombinator.com", "hackernews"}
   ]
 
   @mail_hosts ~w(mail.google.com outlook.live.com outlook.office.com mail.yahoo.com)

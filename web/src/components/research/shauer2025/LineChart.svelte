@@ -28,6 +28,7 @@
     dataTable = false,
     scrubber = false,
     xFrom = 0,
+    xExact = false,
   }: {
     series: Series[];
     scatter?: Snippet<[Series, (v: number) => number, (v: number) => number]>;
@@ -53,6 +54,8 @@
     scrubber?: boolean;
     /** Where the x axis starts; the default keeps the origin in view. */
     xFrom?: number;
+    /** Ends the x axis where the data end instead of at the next round tick. */
+    xExact?: boolean;
   } = $props();
 
   const strings = $derived(chartStrings());
@@ -92,7 +95,9 @@
   const ty = (v: number) => (log ? Math.log10(Math.max(v, 1e-300)) : v);
   const all = $derived(series.flatMap((s) => s.points).filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]) && (!log || p[1] > 0)));
   const xHi = $derived(Math.max(-Infinity, ...all.map((p) => p[0])));
-  const xt = $derived(niceTicks(xFrom, xHi > xFrom ? xHi : xFrom + 1));
+  const xRound = $derived(niceTicks(xFrom, xHi > xFrom ? xHi : xFrom + 1));
+  const cut = $derived(xExact && xHi > xFrom);
+  const xt = $derived(cut ? { ...xRound, ticks: xRound.ticks.filter((t) => t <= xHi * (1 + 1e-9)) } : xRound);
   const yVals = $derived([...all.map((p) => ty(p[1])), ...rules.map((r) => ty(r.y))]);
   const yLo = $derived(log ? Math.floor(Math.min(...yVals)) : Math.min(0, ...yVals));
   const yHi = $derived(log ? Math.ceil(Math.max(...yVals)) : Math.max(1e-12, ...yVals));
@@ -100,7 +105,7 @@
   const yExp = $derived(log ? 0 : (() => { const m = Math.max(Math.abs(yLo), Math.abs(yHi)); return m > 0 && (m < 1e-2 || m >= 1e4) ? Math.floor(Math.log10(m)) : 0; })());
   const yt = $derived(log ? { ticks: Array.from({ length: yHi - yLo + 1 }, (_, i) => yLo + i).filter((_, i, a) => a.length <= 6 || i % 2 === 0), step: 1 } : niceTicks(yLo / 10 ** yExp, (yHi + 0.04 * (yHi - yLo)) / 10 ** yExp));
   const x0 = $derived(xt.ticks[0]);
-  const x1 = $derived(xt.ticks[xt.ticks.length - 1]);
+  const x1 = $derived(cut ? xHi : xt.ticks[xt.ticks.length - 1]);
   const y0 = $derived(log ? yt.ticks[0] : yt.ticks[0] * 10 ** yExp);
   const y1 = $derived(log ? Math.max(yHi, yt.ticks[yt.ticks.length - 1]) : yt.ticks[yt.ticks.length - 1] * 10 ** yExp);
   const sx = (x: number) => M.l + ((x - x0) / (x1 - x0 || 1)) * (width - M.l - M.r);
@@ -152,7 +157,7 @@
       {/if}
     {/each}
     {#each xt.ticks as t, i (t)}
-      <text x={sx(t)} y={height - M.b + 15} class="tick" text-anchor={i === xt.ticks.length - 1 ? 'end' : i === 0 ? 'start' : 'middle'}>{fmtX(t)}</text>
+      <text x={sx(t)} y={height - M.b + 15} class="tick" text-anchor={i === xt.ticks.length - 1 && width - M.r - sx(t) < 12 ? 'end' : i === 0 ? 'start' : 'middle'}>{fmtX(t)}</text>
     {/each}
     {#if !log}<line x1={M.l} x2={width - M.r} y1={sy(0)} y2={sy(0)} class="axis" />{/if}
     <text x={width - M.r} y={height - 3} class="label" text-anchor="end">{xLabel}</text>
@@ -177,13 +182,13 @@
           {#if m.p}<circle cx={sx(m.p[0])} cy={sy(m.p[1])} r="4" style:fill={m.s.color} stroke="var(--st-surface, #0f1e2b)" stroke-width="2" />{/if}
         {/each}
       {/if}
-      {#if point}
-        <circle cx={sx(point[0])} cy={sy(point[1])} r="5" style:fill={series.find((s) => !s.dashed)?.color ?? 'var(--fg)'} stroke="var(--st-surface, #0f1e2b)" stroke-width="2" data-testid="chart-point" />
-      {/if}
       {#if readout}
         <line x1={sx(readout.x)} x2={sx(readout.x)} y1={M.t} y2={height - M.b} class="cross" />
       {/if}
     </g>
+    {#if point}
+      <circle cx={sx(point[0])} cy={sy(point[1])} r="5" style:fill={series.find((s) => !s.dashed)?.color ?? 'var(--fg)'} stroke="var(--st-surface, #0f1e2b)" stroke-width="2" data-testid="chart-point" />
+    {/if}
     {#if marker !== null && markerLabel}
       <text x={sx(marker)} y={M.t - 6} class="tick" text-anchor="middle">{markerLabel}</text>
     {/if}
