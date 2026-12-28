@@ -1,5 +1,6 @@
 <script lang="ts">
   import InfoTip from '../../InfoTip.svelte';
+  import { portal } from '../../../lib/utils/portal';
   /**
    * «Size…»: the one dialog every design button opens (`deskUi.ask`), and the one command it runs
    * (`rcDesign`). What it will cover is chosen here and said before it runs: every member, the
@@ -86,7 +87,7 @@
 {/if}
 
 {#if deskUi.ask}
-  <div class="rd" role="dialog" aria-label={t('desk.size')} data-testid="desk-run-options">
+  <div class="rd st-pro-surface" use:portal role="dialog" aria-label={t('desk.size')} data-testid="desk-run-options">
     <h4>{t('desk.size')}<InfoTip text={t('desk.designHint')} /></h4>
     <fieldset data-testid="desk-run-scope">
       <legend>{t('desk.scope')}</legend>
@@ -117,7 +118,7 @@
       </fieldset>
     {/if}
     {#if scope === 'all'}
-      <label><input type="checkbox" bind:checked={resize} data-testid="desk-run-resize" /> {t('desk.resize')}</label><InfoTip text={t('desk.resizeHint')} />
+      <div><label><input type="checkbox" bind:checked={resize} data-testid="desk-run-resize" /> {t('desk.resize')}</label><InfoTip text={t('desk.resizeHint')} /></div>
     {/if}
     <label><input type="checkbox" bind:checked={steel} data-testid="desk-run-steel" /> {t('desk.withSteel')}</label>
     {#if confirming}
@@ -131,7 +132,8 @@
 {/if}
 
 <style>
-  .rd { position: fixed; z-index: 905; top: 110px; left: 50%; transform: translateX(-50%); width: min(28rem, 92vw); max-height: calc(100vh - 130px); overflow: auto; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 6px; padding: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); display: flex; flex-direction: column; gap: 8px; font-size: 0.74rem; box-sizing: border-box; }
+  /* Over the notices (1100): one of them would cover its buttons. */
+  .rd { position: fixed; z-index: 1101; top: 110px; left: 50%; transform: translateX(-50%); width: min(28rem, 92vw); max-height: calc(100vh - 130px); overflow: auto; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 6px; padding: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); display: flex; flex-direction: column; gap: 8px; font-size: 0.74rem; box-sizing: border-box; }
   .rd h4 { margin: 0; }
   .rd p { margin: 0; color: var(--st-text-2); }
   .rd fieldset { border: 1px solid var(--st-hair); border-radius: 4px; display: flex; flex-direction: column; gap: 4px; }
