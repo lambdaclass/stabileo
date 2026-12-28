@@ -26,6 +26,8 @@
   import { noArrangement, rowMark, rowNeeds } from '../../../lib/store/rc-sheets-resize';
   import RcRowDetail from './RcRowDetail.svelte';
   import RcVerticalTable from './RcVerticalTable.svelte';
+  import RcVerdictCells from './RcVerdictCells.svelte';
+  import { readLine, readRow } from '../../../lib/rc-sheets/governing';
   import { verticalItems } from '../../../lib/rc-sheets/vertical-list';
   import { meshText } from '../../../lib/rc-sheets/footing-mesh';
   import { FOOTING_SIZINGS } from '../../../lib/rc-sheets/footing-types';
@@ -198,8 +200,8 @@
           {#each levels as l (l)}<option value={l}>{storeyLabel(l, t)}</option>{/each}
         </select>
       </label>
-      <label class="rcw-ctl" title={t('rcSheets.onlyFailing')}><input type="checkbox" bind:checked={failingOnly} aria-label={t('rcSheets.onlyFailing')} /> <span class="wide">{t('rcSheets.onlyFailing')}</span><span class="narrow">✗</span></label>
-      <label class="rcw-ctl" title={t('rcSheets.onlyEdited')}><input type="checkbox" bind:checked={editedOnly} aria-label={t('rcSheets.onlyEdited')} data-testid="rc-only-edited" /> <span class="wide">{t('rcSheets.onlyEdited')}</span><span class="narrow">✎</span></label>
+      <label class="rcw-ctl" title={t('rcSheets.onlyFailing')}><input type="checkbox" bind:checked={failingOnly} aria-label={t('rcSheets.onlyFailing')} /> <span class="wide">{t('rcSheets.onlyFailing')}</span><span class="narrow">{t('rcSheets.status.fail')}</span></label>
+      <label class="rcw-ctl" title={t('rcSheets.onlyEdited')}><input type="checkbox" bind:checked={editedOnly} aria-label={t('rcSheets.onlyEdited')} data-testid="rc-only-edited" /> <span class="wide">{t('rcSheets.onlyEdited')}</span><span class="narrow">{t('rcSheets.onlyEdited')}</span></label>
       <button type="button" class="rcs-btn" title={t('rcSheets.adoptAll')} onclick={adoptShown} disabled={!proposals.length || !currentSheetRows(rows)}><span class="wide">{t('rcSheets.adoptAll')}</span><span class="narrow">{t('rcSheets.adoptAllShort')}</span></button>
       {/if}
       <button type="button" class="rcs-btn" title={t('rcSheets.plans.export')} onclick={() => (plansOpen = true)} disabled={!sheetsRun.rows || !drawable} data-testid="rc-plans-export"><span class="wide">{t('rcSheets.plans.export')}</span><span class="narrow">{t('rcSheets.plans.exportShort')}</span></button>
@@ -263,18 +265,18 @@
         <thead>
           {#if tab === 'beam'}
             <tr><th>{t('rcSheets.col.name')}</th><th>{t('rcSheets.col.level')}</th><th class="n">{t('rcSheets.line.spans')}</th><th class="n">L</th>
-              <th>{t('rcSheets.line.runBottom')}</th><th>{t('rcSheets.line.runTop')}</th><th>{t('rcSheets.line.supports')}</th><th>{t('rcSheets.line.spans')} +</th><th>{t('rcSheets.col.stirrups')}</th><th class="n">{t('rcSheets.col.ratio')}</th><th>{t('rcSheets.col.status')}</th></tr>
+              <th>{t('rcSheets.line.runBottom')}</th><th>{t('rcSheets.line.runTop')}</th><th>{t('rcSheets.line.supports')}</th><th>{t('rcSheets.line.spans')} +</th><th>{t('rcSheets.col.stirrups')}</th><th class="n">{t('rcSheets.col.ratio')}</th><th>{t('rcSheets.col.governs')}</th><th>{t('rcSheets.col.status')}</th></tr>
           {:else if tab === 'punching'}
-            <tr><th>{t('rcSheets.col.name')}</th><th>{t('rcSheets.col.level')}</th><th>{t('rcSheets.s.punchPosition')}</th><th class="n">Vu</th><th class="n">φVc</th><th class="n">{t('rcSheets.col.ratio')}</th><th>{t('rcSheets.col.status')}</th></tr>
+            <tr><th>{t('rcSheets.col.name')}</th><th>{t('rcSheets.col.level')}</th><th>{t('rcSheets.s.punchPosition')}</th><th class="n">Vu</th><th class="n">φVc</th><th class="n">{t('rcSheets.col.ratio')}</th><th>{t('rcSheets.col.governs')}</th><th>{t('rcSheets.col.status')}</th></tr>
           {:else if tab === 'stair'}
             <tr><th>{t('rcSheets.col.name')}</th><th>{t('rcSheets.col.level')}</th><th>{t('rcSheets.stair.col.flight')}</th><th class="n">ℓ</th><th class="n">h</th>
-              <th>{t('rcSheets.stair.bars.main')}</th><th>{t('rcSheets.stair.bars.top')}</th><th>{t('rcSheets.stair.bars.dist')}</th><th class="n">{t('rcSheets.col.ratio')}</th><th>{t('rcSheets.col.status')}</th></tr>
+              <th>{t('rcSheets.stair.bars.main')}</th><th>{t('rcSheets.stair.bars.top')}</th><th>{t('rcSheets.stair.bars.dist')}</th><th class="n">{t('rcSheets.col.ratio')}</th><th>{t('rcSheets.col.governs')}</th><th>{t('rcSheets.col.status')}</th></tr>
           {:else if tab === 'footing'}
             <tr><th>{t('rcSheets.col.name')}</th><th>{t('rcSheets.col.level')}</th><th>{t('rcSheets.foot.kind')}</th><th>B × L × h</th><th class="n">N</th><th class="n">{t('rcSheets.foot.soil')}</th>
-              <th>{t('rcSheets.foot.mesh.x')}</th><th>{t('rcSheets.foot.mesh.y')}</th><th>{t('rcSheets.foot.dowels')}</th><th class="n">{t('rcSheets.col.ratio')}</th><th>{t('rcSheets.col.status')}</th></tr>
+              <th>{t('rcSheets.foot.mesh.x')}</th><th>{t('rcSheets.foot.mesh.y')}</th><th>{t('rcSheets.foot.dowels')}</th><th class="n">{t('rcSheets.col.ratio')}</th><th>{t('rcSheets.col.governs')}</th><th>{t('rcSheets.col.status')}</th></tr>
           {:else}
             <tr><th>{t('rcSheets.col.name')}</th><th>{t('rcSheets.col.level')}</th><th>{t('rcSheets.col.slabKind')}</th><th class="n">h</th><th>Lx × Ly</th>
-              {#each SLAB_FACES as f (f)}<th>{t(`rcSheets.face.${f}`)}</th>{/each}<th>{t('rcSheets.col.status')}</th></tr>
+              {#each SLAB_FACES as f (f)}<th>{t(`rcSheets.face.${f}`)}</th>{/each}<th class="n">{t('rcSheets.col.ratio')}</th><th>{t('rcSheets.col.governs')}</th><th>{t('rcSheets.col.status')}</th></tr>
           {/if}
         </thead>
         <tbody>
@@ -292,7 +294,6 @@
                 <td data-testid="rc-line-supports">{extra.supports}</td>
                 <td data-testid="rc-line-spans">{extra.spans}{#if r.bentNotes.length && !r.bars.some((b) => b.kind === 'bent')} <span class="dim" title={r.bentNotes.map((n) => tp(`rcSheets.line.noBent.${n.reason}`, { span: n.span !== undefined ? r.spans[n.span]?.name ?? '' : '', clause: n.clause ?? '' })).join(' ')} data-testid="rc-line-no-bent">{` · ${t('rcSheets.line.noBentShort')}`}</span>{/if}</td>
                 <td>{[...new Set((r.adopted.stirrups ?? []).map((x) => stirrupsLabel(x)))].join(' · ')}</td>
-                <td class="n">{fmt(r.utilization, 2)}</td>
               {:else if r.family === 'beam'}
                 <td>{fmt(r.b * 100, 0)}×{fmt(r.h * 100, 0)}</td>
                 <td class="n">{f1(Math.max(r.demand.start.pos.value, r.demand.span.pos.value, r.demand.end.pos.value))}</td>
@@ -307,7 +308,6 @@
                 <td data-testid="rc-punch-position">{r.position === 'interior' || r.position === 'edge' || r.position === 'corner' ? t(`rcSheets.punchPos.${r.position}`) : '—'}</td>
                 <td class="n">{f1(r.vu)}</td>
                 <td class="n">{f1(r.phiVc)}</td>
-                <td class="n">{fmt(r.utilization, 2)}</td>
               {:else if r.family === 'stair'}
                 {@const bar = (b: { dia: number; spacing: number } | undefined) => (b ? meshLabel(b) : '—')}
                 <td data-testid="rc-stair-flight">{#if r.demand.spec.ramp}{fmt(r.section.run, 2)} × {fmt(r.section.rise, 2)} m{:else}{r.demand.spec.steps} × {fmt(r.demand.spec.riser * 100, 1)}/{fmt(r.demand.spec.tread * 100, 1)}{/if}{#if r.demand.source === 'model'}<span class="dim" title={t('rcSheets.stair.fromModel')}> · {t('rcSheets.stair.model')}</span>{/if}</td>
@@ -316,7 +316,6 @@
                 <td>{bar(r.adopted.main)}</td>
                 <td>{bar(r.adopted.top)}</td>
                 <td>{bar(r.adopted.dist)}</td>
-                <td class="n">{fmt(r.utilization, 2)}</td>
               {:else if r.family === 'footing'}
                 <td data-testid="rc-footing-kind" data-kind={r.cap ? 'pileCap' : r.group ? r.group.kind : r.combined ? 'combined' : r.edge?.position ?? 'centred'}>{r.cap ? t('rcSheets.footKind.pileCap') : r.group ? t(`rcSheets.footKind.${r.group.kind}`) : r.combined ? t('rcSheets.footKind.combined') : t(`rcSheets.footPos.${r.edge?.position ?? 'centred'}`)}{#if r.cap}<span class="dim"> · {r.cap.piles.length} Ø{Math.round(r.cap.diameter * 100)}</span>{/if}{#if r.edge}<span class="dim"> · {t(`rcSheets.footBal.short.${r.edge.balance}`)}</span>{/if}{#if r.group}<span class="dim"> · {r.group.columns.length}</span>{/if}</td>
                 <td>{r.B > 0 ? `${fmt(r.B * 100, 0)}×${fmt(r.L * 100, 0)}×${fmt(r.h * 100, 0)}` : '—'}</td>
@@ -325,7 +324,6 @@
                 <td>{meshText(r.adopted.x)}</td>
                 <td>{meshText(r.adopted.y)}</td>
                 <td>{r.adopted.dowels && !r.uncovered ? dowelsText(r) : '—'}</td>
-                <td class="n">{fmt(r.utilization, 2)}</td>
               {:else if r.family === 'slab'}
                 {@const kind = slabSpanKind(r, rows.slabPlan)}
                 <td title={t(`rcSheets.slabKind.${kind}.long`)} data-testid="rc-slab-kind" data-kind={kind}>{t(`rcSheets.slabKind.${kind}`)}</td>
@@ -335,11 +333,12 @@
                   <td><span class="need">{f2(r.faces[f].asReq)}</span> {r.adopted[f].dia ? meshLabel(r.adopted[f]) : '—'} <span class="dim">({f2(meshArea(r.adopted[f]))})</span></td>
                 {/each}
               {/if}
+              <RcVerdictCells reading={r.family === 'line' ? readLine(r, spansOf(r)) : readRow(r)} />
               <td class="stc" data-testid="rc-row-status">{t(needs(r) ?? (nothingFits(r) ? 'rcSheets.status.noArrangement' : r.family === 'footing' && onlyOverlaps(r) ? 'rcSheets.status.overlap' : `rcSheets.status.${r.status}`))}</td>
             </tr>
             {#if openKey === r.key}
               <tr class="detail">
-                <td colspan="13"><div class="rcw-detail">
+                <td colspan="14"><div class="rcw-detail">
                   {#if r.family === 'line'}
                     <button type="button" class="rcs-btn rcw-3d" onclick={() => { showRebarOf(r); onclose(); }} data-testid="rc-view-3d">{t('rcSheets.r3d.show')}</button>
                     <RcLineDetail line={r} spans={spansOf(r)} onleave={onclose} {highlight} />
@@ -376,8 +375,12 @@
   .tl-short { display: none; }
   .rcw-head[data-fit="2"] .tl-long, .rcw-head[data-fit="3"] .tl-long { display: none; }
   .rcw-head[data-fit="2"] .tl-short, .rcw-head[data-fit="3"] .tl-short { display: inline; }
-  .rcw-head[data-fit="2"] .rcw-code :global(select), .rcw-head[data-fit="3"] .rcw-code :global(select) { max-width: 11rem; }
-  .rcw-head[data-fit="3"] .rcw-tabs { flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+  .rcw-head[data-fit="2"] .rcw-code :global(select), .rcw-head[data-fit="3"] .rcw-code :global(select) { max-width: 9rem; }
+  .rcw-head[data-fit="2"] .rcw-tabs button, .rcw-head[data-fit="3"] .rcw-tabs button { padding-left: 6px; padding-right: 6px; }
+  .rcw-head[data-fit="2"] .rcw-tools, .rcw-head[data-fit="3"] .rcw-tools { gap: 5px; }
+  .rcw-head[data-fit="3"] { flex-wrap: wrap; }
+  .rcw-head[data-fit="3"] .rcw-tools { margin-left: auto; }
+  .rcw-head[data-fit="3"] .rcw-tabs { order: 1; flex: 1 1 100%; min-width: 0; margin-left: 0; overflow-x: auto; scrollbar-width: thin; }
   .rcw-head strong { font-family: var(--st-display); font-size: 0.9rem; }
   .rcw-dim { font-size: 0.72rem; color: var(--st-text-3); }
   .rcw-stale { color: var(--st-warn); }

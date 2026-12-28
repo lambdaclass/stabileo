@@ -5,6 +5,8 @@
   import RcSteps from './RcSteps.svelte';
   import RcChecks from './RcChecks.svelte';
   import RcCombos from './RcCombos.svelte';
+  import RcInteraction from './RcInteraction.svelte';
+  import { chosenAt, interactionOf, type Picked } from '../../../lib/rc-sheets/interaction-view';
   import RcRowEditor from './RcRowEditor.svelte';
   import RcColumnSection from './RcColumnSection.svelte';
   import RcColumnElevation from './RcColumnElevation.svelte';
@@ -23,6 +25,10 @@
   import { notBuilt, notVerified } from '../../../lib/store/rc-sheets-resize';
 
   let { row: r, rows, code, endZones, slabCover, onleave }: { row: SheetRow; rows: SheetRows; code: SheetCode; endZones: boolean; slabCover: number; onleave: () => void } = $props();
+  const source = $derived((r.family === 'column' || r.family === 'wall') && !notBuilt(r) ? interactionOf(r, code) : null);
+  let picked = $state.raw<Picked | null>(null);
+  const chosen = $derived(source ? chosenAt(source, picked) : null);
+  const pick = (at: number) => { picked = { at, combo: source?.combos[at]?.combo ?? '' }; };
 </script>
 
 {#if r.family !== 'punching'}<button type="button" class="rcs-btn rcw-3d" onclick={() => { showRebarOf(r); onleave(); }} data-testid="rc-view-3d">{t('rcSheets.r3d.show')}</button>{/if}
@@ -37,12 +43,14 @@
   <RcResize row={r} walls={rows.wall} {onleave} />
   {#if r.family !== 'punching'}<RcRowEditor row={r} />{/if}
 {/if}
+{#snippet diagram()}{#if source && chosen !== null}<RcInteraction {source} selected={chosen} onpick={pick} />{/if}{/snippet}
 {#if r.family === 'column'}
   <RcFixedPoint row={r} />
   {#if notVerified(r)}<RcFigureUnverified />{/if}
   <div class="rcw-secs">
     <RcColumnSection row={r} all={rows.column} {code} {endZones} />
     <RcColumnElevation row={r} rows={rows.column} {code} {endZones} />
+    {@render diagram()}
   </div>
 {:else if r.family === 'slab'}
   {#if notVerified(r)}<RcFigureUnverified />{/if}
@@ -54,11 +62,12 @@
 {:else if r.family === 'punching' && r.figure}
   <div class="rcw-secs"><RcPunchingSvg fig={r.figure} name={r.name} /></div>
 {/if}
+{#if source && r.family !== 'column'}<div class="rcw-secs">{@render diagram()}</div>{/if}
 <RcChecks lines={r.verifications} kind={r.family === 'beam' || r.family === 'column' ? r.family : undefined} />
 {#if 'combos' in r}
   <details open={r.status === 'fail'}>
     <summary>{t('rcSheets.combo.title')} ({r.combos.rows.length})</summary>
-    <RcCombos table={r.combos} />
+    <RcCombos table={r.combos} selected={chosen} onpick={source ? pick : undefined} />
   </details>
 {/if}
 <details open>
