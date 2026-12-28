@@ -11,6 +11,8 @@ import type { SheetCode } from '../../rc-sheets/types';
 
 const PILE_CAPS_DESIGNED: SheetCode[] = ['cirsoc201-2025', 'aci318-19'];
 const CAP_TIE_ONLY = ['footing M1', 'footing M2'];
+/** Their 35 × 35 cm carry chapter 21's strong column only with more steel than E.060 10.9.1 leaves room for at the laps. */
+const SPLICE_SHORT = ['column C2', 'column C8', 'column C2', 'column C8'];
 
 function failingLabels(name: string): string[] {
   const row = buildSheetRows().footing.find((r) => r.name === name)!;
@@ -28,7 +30,11 @@ describe('the proposals of framed examples verify in every code', () => {
         expect(failingUnder(code), code).toEqual(capTie ? CAP_TIE_ONLY : []);
         if (capTie) for (const name of ['M1', 'M2']) expect(failingLabels(name), `${code} ${name}`).toEqual(['rcSheets.u.capTie']);
       }
-      if (id !== 'pro-concrete-wall-storehouse') for (const code of CODES) expect(failingUnder(code, true), `${code} seismic`).toEqual([]);
+      if (id !== 'pro-concrete-wall-storehouse') for (const code of CODES) {
+        const short = id === '3d-building' && code === 'e060-2009';
+        expect(failingUnder(code, true), `${code} seismic`).toEqual(short ? SPLICE_SHORT : []);
+        if (short) for (const c of buildSheetRows().column.filter((r) => r.status === 'fail')) expect(c.verifications.filter((v) => !v.ok).map((v) => v.label), c.name).toEqual(['rcSheets.aci08.v.rhoSplice']);
+      }
     }, 300000);
   }
 });
