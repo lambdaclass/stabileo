@@ -69,7 +69,7 @@ export function parseBrief(input: unknown, aids: ProjectAids = projectAids()): K
 export function briefToolDefinition(interpretation: Record<string, unknown>, aids: ProjectAids = projectAids()) {
   return {
     name: KNOWLEDGE_BRIEF_TOOL,
-    description: 'For a steel shed, warehouse or roof truss, write the brief instead of the structure: the app looks up the solutions computed ahead for similar trusses, builds two or three options with its generators, sizes and checks them with the steel sheet in the project\'s code and ranks them by the objective, with no rule of thumb. The person chooses how to go on. Use create_shed or create_roof_truss only when they ask to skip it',
+    description: 'The brief of a steel shed, warehouse or roof truss, instead of the structure: the app builds, sizes, checks and ranks the options from solutions computed ahead, and the person chooses',
     input_schema: {
       type: 'object',
       properties: {
