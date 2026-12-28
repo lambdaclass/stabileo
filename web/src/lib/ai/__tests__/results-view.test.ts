@@ -213,3 +213,43 @@ describe('load cases that never act together', () => {
     expect(modelDigest(null)).toMatch(/^These figures are of load case "Wind suction"\. Model revision \d+\.\n.*\n.*total vertical -72 kN/);
   });
 });
+
+describe('the self-weight the app adds', () => {
+  async function solved(mode: '2d' | '3d', type: 'D' | 'L' | 'W'): Promise<void> {
+    uiStore.analysisMode = mode;
+    modelStore.clear();
+    historyStore.clear();
+    resultsStore.clear();
+    const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(6, 0, 0);
+    const member = modelStore.addElement(a, b);
+    const on = modelStore.model.loadCases.find((c) => c.type === type)!.id;
+    modelStore.addSupport(a, mode === '2d' ? 'pinned' : 'fixed3d');
+    modelStore.addSupport(b, mode === '2d' ? 'rollerX' : 'fixed3d');
+    if (mode === '2d') modelStore.addDistributedLoad(member, -10, -10, undefined, undefined, on);
+    else modelStore.addNodalLoad3D(b, 0, 0, -60, 0, 0, 0, on);
+    uiStore.includeSelfWeight = true;
+    const end = await runGlobalSolve();
+    if (!end.ok) throw new Error(end.error);
+    together();
+  }
+
+  it.each(['2d', '3d'] as const)('beside a live load makes a sum in %s, not the live load case', async (mode) => {
+    await solved(mode, 'L');
+    expect(Number(total())).toBeGreaterThan(60);
+    expect(viewedResults()).toMatchObject({ kind: 'sum', count: 2, together: true });
+    expect(first()).toContain('the 2 load cases added together without factors');
+  });
+
+  it('in the dead load case is part of that case', async () => {
+    await solved('2d', 'D');
+    expect(viewedResults()).toMatchObject({ kind: 'case', name: modelStore.model.loadCases.find((c) => c.type === 'D')!.name });
+  });
+
+  it('beside wind, with the cases not solved one by one, promises no figure that does not follow', async () => {
+    await solved('3d', 'W');
+    expect(resultsStore.perCase3D.size).toBe(0);
+    const digest = modelDigest(null);
+    expect(digest).toContain('The cases were not solved one by one');
+    expect(digest).not.toMatch(/follows|total vertical/);
+  });
+});
