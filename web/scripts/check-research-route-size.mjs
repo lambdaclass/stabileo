@@ -118,7 +118,7 @@ try {
     tools: {
       '/en/tools/': { published: null, expanded: null },
       '/en/tools/simply-supported-beam/': { published: 'ToolViewer.svelte', expanded: 'CalculatorTool.svelte' },
-      '/en/tools/continuous-beam/': { published: 'MainBatchTool.svelte', expanded: 'BatchTool.svelte' },
+      '/en/tools/continuous-beam/': { published: 'MainBatchTool.svelte', expanded: 'studio/beam/BeamStudio.svelte' },
       '/en/tools/beam-frame/': { expanded: 'ModelTool.svelte' },
       '/en/tools/mohr-2d/': { expanded: 'MohrTool.svelte' },
     },
