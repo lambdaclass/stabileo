@@ -49,5 +49,8 @@ if (BUILD_FEATURES.proRcSheets) {
     await table.getByTestId('rc-combos-sort').click();
     const ratios = (await table.locator('tbody tr td:nth-last-child(2)').allTextContents()).map((x) => Number(x.replace(',', '.')));
     expect(ratios).toEqual([...ratios].sort((a, b) => b - a));
+
+    await page.setViewportSize({ width: 900, height: 900 });
+    for (const id of ['rc-tab-beam', 'rc-tab-vertical', 'rc-tab-schedule', 'rc-only-edited', 'rc-close']) await expect(ws.getByTestId(id)).toBeInViewport({ ratio: 1 });
   });
 }
