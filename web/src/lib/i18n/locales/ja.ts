@@ -18288,6 +18288,7 @@ const ja: Translations = {
   'rcSheets.s.flange': "正曲げに対する有効フランジ（表 6.3.2.1）",
   'rcSheets.combo.name': "組合せ",
   'rcSheets.v.wallMesh': "面内モーメントに対してメッシュが粗すぎます：壁を細分化してください（基部に沿った要素）",
+  'rcSheets.v.lintelMesh': "まぐさのモーメントに対してメッシュが粗すぎます：壁を細分化してください（まぐさのせい方向の要素）",
   'rcSheets.v.wallBase': "壁の基部は全長にわたって支持されています（節点を拘束）",
   'rcSheets.code': "規準",
   'rcSheets.codeHint': "図面はこの規準で計算します。変更するとすべての行を新しい規準で再設計します。手動で編集した鉄筋は保持され、その規準で検定されます。",

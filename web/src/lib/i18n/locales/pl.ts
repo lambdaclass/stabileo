@@ -18288,6 +18288,7 @@ const pl: Translations = {
   'rcSheets.s.flange': "Półka efektywna przy momencie dodatnim (tablica 6.3.2.1)",
   'rcSheets.combo.name': "Kombinacja",
   'rcSheets.v.wallMesh': "Siatka zbyt zgrubna dla momentu w płaszczyźnie: zagęść siatkę ściany (elementy wzdłuż podstawy)",
+  'rcSheets.v.lintelMesh': "Siatka zbyt zgrubna dla momentu nadproża: zagęść siatkę ściany (elementy na wysokości nadproża)",
   'rcSheets.v.wallBase': "Podstawa ściany opiera się na całej długości (węzły podparte)",
   'rcSheets.code': "Norma",
   'rcSheets.codeHint': "Arkusze są obliczane według tej normy. Jej zmiana ponownie wymiaruje każdy wiersz według nowej normy; pręty edytowane ręcznie są zachowywane i weryfikowane według niej.",

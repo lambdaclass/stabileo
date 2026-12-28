@@ -17934,6 +17934,7 @@ const tr: Translations = {
   "rcSheets.s.flange": "Pozitif moment için etkili tabla (Tablo 6.3.2.1)",
   "rcSheets.combo.name": "Kombinasyon",
   "rcSheets.v.wallMesh": "Düzlem içi moment için ağ yetersiz: perdeyi sıklaştırın (taban boyunca eleman)",
+  "rcSheets.v.lintelMesh": "Lento momenti için ağ yetersiz: perdeyi sıklaştırın (lento yüksekliği boyunca eleman)",
   "rcSheets.v.wallBase": "Perdenin tabanı tüm boyunca oturuyor (tutulan düğümler)",
   "rcSheets.code": "Yönetmelik",
   "rcSheets.codeHint": "Tablolar bu standarda göre hesaplanır. Değiştirildiğinde her satır yenisine göre yeniden hesaplanır; elle düzenlenen donatı korunur ve ona göre doğrulanır.",

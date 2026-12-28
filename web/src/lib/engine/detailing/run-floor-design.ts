@@ -44,7 +44,8 @@ import type { Maturity } from '../../codes/maturity';
 import { msg, type EngineMessage } from '../../codes/message';
 import { designSlabPanel, type SlabDesignResult } from './slab-design';
 import { designWall, type WallDesignResult } from './wall-design';
-import { wallBaseEdges, wallBaseResultants } from '../../rc-sheets/wall-design';
+import { stressAlongWall } from './wall-axes';
+import { momentWithinShells, wallBaseEdges, wallBaseResultants } from '../../rc-sheets/wall-design';
 import {
   familyHash, familyRecordId,
   FAMILY_RECORD_SCHEMA_VERSION, recordStatusFor,
@@ -580,7 +581,8 @@ export function runFloorDesign(input: RunFloorDesignInput): RunFloorDesignResult
     slabs.push(design);
   }
 
-  for (const group of groupWallPieces(wallPieces, storeyOf)) {
+  for (const pieces of groupWallPieces(wallPieces, storeyOf)) {
+    const group = pieces.map((g) => ({ ...g, stress: stressAlongWall(g.stress, g.pts, pieces[0]!.normal) }));
     const first = group[0]!;
     const n = first.normal;
     // Horizontal direction along the wall: the plan normal turned a quarter.
@@ -611,9 +613,11 @@ export function runFloorDesign(input: RunFloorDesignInput): RunFloorDesignResult
     const thickness = Math.min(...group.map((g) => g.shell.thickness));
     const centre = (u(start) + u(end)) / 2;
     const supplied = input.wallDemands?.get(first.shell.id);
-    const { pu, mu, vu } = wallBaseResultants(bottom.map(({ shell, stress, edge }) => ({
+    const strips = bottom.map(({ shell, stress, edge, pts }) => ({
       u: edge.u, width: edge.width, thickness: shell.thickness, sigma: stress.sigmaYy, tau: stress.tauXy,
-    })), centre);
+      dz: pts.reduce((z, p) => z + (p.z ?? 0), 0) / pts.length - baseZ,
+    }));
+    const { pu, mu: read, vu } = wallBaseResultants(strips, centre), mu = read + momentWithinShells(strips);
     const resolvedMoment = new Set(bottom.map(piece => piece.shell.id)).size > 1;
     const demands = supplied ?? { pu, muInPlane: Math.abs(mu), vuInPlane: Math.abs(vu) };
     if (!supplied && !resolvedMoment) {

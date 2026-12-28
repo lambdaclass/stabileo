@@ -17737,6 +17737,7 @@ const pt: Translations = {
   "rcSheets.s.flange": "Mesa efetiva para o momento positivo (Tabela 6.3.2.1)",
   "rcSheets.combo.name": "Combinação",
   "rcSheets.v.wallMesh": "Malha insuficiente para o momento no plano: refine a parede (elementos ao longo da base)",
+  "rcSheets.v.lintelMesh": "Malha insuficiente para o momento da verga: refine a parede (elementos na altura da verga)",
   "rcSheets.v.wallBase": "A base da parede se apoia em todo o comprimento (nós apoiados)",
   "rcSheets.code": "Norma",
   "rcSheets.codeHint": "As planilhas calculam com esta norma. Ao trocá-la, todas as linhas são calculadas de novo com a nova; as armaduras editadas à mão se mantêm e são verificadas com ela.",

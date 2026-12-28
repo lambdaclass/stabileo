@@ -21,7 +21,7 @@ const EDITION = '2025' as const;
  * moments per metre on the vertical and the horizontal bars; and the base's signed resultant in
  * global axes about the plan origin (`CutForces`), which a pier sums.
  */
-export interface WallComboForces { combo: string; pu: number; mu: number; vu: number; muV: number; muH: number; global?: import('./piers').CutForces; /** `momentWithinShells` of the cut, kN·m. */ within?: number }
+export interface WallComboForces { combo: string; pu: number; mu: number; vu: number; muV: number; muH: number; global?: import('./piers').CutForces }
 
 export interface WallDemand {
   memberKeys?: readonly string[];
@@ -57,7 +57,7 @@ export interface WallDemand {
 export interface LintelCombo { combo: string; seismic?: boolean; vStart: number; mStart: number; nStart: number; vEnd: number; mEnd: number; nEnd: number; /** At the lintel's inner mesh line nearest mid-span, `xSpan` from its start (m); absent with none. */ mSpan?: number; nSpan?: number; xSpan?: number }
 
 /** The wall over an opening, between its head and the storey's top, as the beam it spans as, m. */
-export interface LintelDemand { key: string; name: string; box: WallOpeningBox; span: number; depth: number; thickness: number; memberKeys: string[]; combos: LintelCombo[] }
+export interface LintelDemand { key: string; name: string; box: WallOpeningBox; span: number; depth: number; thickness: number; memberKeys: string[]; /** Shells over its depth at the edge with fewest: one gives no moment. */ depthElements?: number; combos: LintelCombo[] }
 
 export interface WallContext extends TransverseList {
   mat: Materials; cover: number; barDia: number; diameters: readonly number[]; seismic?: import('./seismic').Seismic;
