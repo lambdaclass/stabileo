@@ -37,10 +37,18 @@ describe('the bar at the foot of PRO says what fails', () => {
     expect(out).not.toContain('failures-rc-slab');
   });
 
-  it('a stale count says so, and each family opens its own sheet', () => {
-    const open = publish('rc', [{ tab: 'beam', label: 'rcSheets.tab.beam', fail: 1 }], true);
+  it('a stale count says so', () => {
+    publish('rc', [{ tab: 'beam', label: 'rcSheets.tab.beam', fail: 1 }], true);
     registerFailing('steel', none);
     expect(html()).toMatch(/class="[^"]*\bstale\b/);
+    publish('rc', [{ tab: 'beam', label: 'rcSheets.tab.beam', fail: 0 }], true);
+    expect(html(true), 'none failing, in results the model has left behind').toMatch(/class="[^"]*\bstale\b/);
+    publish('steel', [{ tab: 'brace', label: 'steelSheet.role.brace', fail: 2 }]);
+    expect(html(), 'the total counts the sheet that is behind').toMatch(/class="[^"]*\bstale\b/);
+  });
+
+  it('each family opens its own sheet', () => {
+    const open = publish('rc', [{ tab: 'beam', label: 'rcSheets.tab.beam', fail: 1 }], true);
     failingNow()![0]!.open();
     expect(open).toHaveBeenCalledWith('beam');
   });

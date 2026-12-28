@@ -1,11 +1,11 @@
 <script lang="ts">
   import { t, tpn } from '../../lib/i18n';
-  import { failingNow } from '../../lib/store/failing-members.svelte';
+  import { failingNow, failingStale } from '../../lib/store/failing-members.svelte';
 
   /** What fails in the sheets, by family, always at the foot of the screen; each opens its rows that fail. */
   let { foot = false }: { foot?: boolean } = $props();
   const chips = $derived(failingNow());
-  const stale = $derived(!!chips?.some((c) => c.stale));
+  const stale = $derived(failingStale());
   const total = $derived(chips?.reduce((n, c) => n + c.fail, 0) ?? 0);
 </script>
 

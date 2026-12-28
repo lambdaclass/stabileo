@@ -66,7 +66,7 @@
     {#if arc?.geo}
       <p class="pc-dim">{tp('pieces.arcGeo', { r: fmtQ(arc.geo.radius, 'length'), unit: unitQ('length'), sweep: ((arc.geo.sweep * 180) / Math.PI).toFixed(1) })}</p>
       <div class="pc-row">
-        <label>{t('pieces.segments')}<InfoTip text={t('pieces.drawingNote')} /> <input type="number" min="1" max="64" bind:value={segments} data-testid="piece-segments" /></label>
+        <label>{t('pieces.segments')} <input type="number" min="1" max="64" bind:value={segments} data-testid="piece-segments" /></label><InfoTip text={t('pieces.drawingNote')} />
         <span class="pc-dim">{tp('pieces.chordError', { e: fmtQ(err, 'length'), unit: unitQ('length') })}</span>
         <button class="pc-btn" disabled={segments === p.segments.length} onclick={remake} data-testid="piece-remake">{t('pieces.remake')}</button>
       </div>
