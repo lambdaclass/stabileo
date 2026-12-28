@@ -12,7 +12,7 @@ if (BUILD_FEATURES.proRcSheets) {
     await page.getByTestId('pr-stage-analyse').click();
     await page.getByTestId('pr-cmd-rcSheets').click();
     await page.getByTestId('rc-design').click();
-    await expect(page.getByTestId('rc-building')).toHaveCount(0, { timeout: 60_000 });
+    await expect(page.getByTestId('rc-building')).toHaveCount(0, { timeout: 30_000 });
 
     const bar = page.locator('.status-bar').getByTestId('failures-bar');
     await expect(bar).toBeVisible();
