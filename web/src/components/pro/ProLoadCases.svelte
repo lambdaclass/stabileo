@@ -312,6 +312,6 @@
   .lc-not-row { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: 4px; }
   .lc-not-row label { display: inline-flex; align-items: center; gap: 3px; }
   .lc-not-num { width: 56px; font-family: var(--st-mono); }
-  .lc-alt { flex: none; padding: 0 5px; line-height: 16px; border: 1px solid var(--st-hair); border-radius: var(--st-radius); color: var(--st-text-3); font-size: 0.6rem; }
+  .lc-alt { flex: none; padding: 0 5px; line-height: 16px; border: 1px solid var(--st-hair); border-radius: var(--st-radius); color: var(--st-text-3); font-size: 0.62rem; }
   .lc-loop { color: var(--st-warn); border-color: var(--st-warn); }
 </style>

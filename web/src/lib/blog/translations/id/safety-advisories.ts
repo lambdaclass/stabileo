@@ -1269,7 +1269,11 @@ const body: PostBody = {
           "Rilis berikutnya setelah 0.6.4"
         ],
         ["SA-2026-133", "Periksa kembali tulangan balok dengan gaya aksial, termasuk penampang T dan L. Kekurangan daktilitas bisa luput dari pemeriksaan.", "Tinggi", "Rilis berikutnya setelah 0.6.4"],
-        ["SA-2026-134", "Tegangan pada sisi atas dan bawah pelat dan cangkang ditampilkan pada sisi yang berlawanan di tabel hasil, buku kerja, dan peta warna. Baca kembali nilainya.", "Tinggi", "Rilis berikutnya setelah 0.6.4"]
+        ["SA-2026-134", "Tegangan pada sisi atas dan bawah pelat dan cangkang ditampilkan pada sisi yang berlawanan di tabel hasil, buku kerja, dan peta warna. Baca kembali nilainya.", "Tinggi", "Rilis berikutnya setelah 0.6.4"],
+        ["SA-2026-135", "Stabileo AI membalik beban merata yang ditambahkannya pada batang 2D yang digambar dari kanan ke kiri. Menghitung ulang tidak memperbaikinya: periksa dan perbaiki tanda beban tersebut, lalu ulangi analisis dan pemeriksaan desain.", "Kritis", "Rilis berikutnya setelah 0.6.4"],
+        ["SA-2026-136", "Pada proyek 2D Basic yang digambar pada bidang XZ atau YZ, sebagian beban nodal tidak masuk perhitungan atau bekerja ke arah lain. Hitung ulang, bandingkan reaksi dengan beban, lalu ulangi kombinasi dan pemeriksaan desain.", "Kritis", "Rilis berikutnya setelah 0.6.4"],
+        ["SA-2026-137", "Proyek 2D Basic pada bidang XZ atau YZ, dan model 3D yang dibawa ke 2D, dapat menahan titik yang sebenarnya bebas dan membuat batang tanpa gaya. Hitung ulang; jika model berasal dari 3D, bawa lagi ke 2D. Lalu ulangi kombinasi dan pemeriksaan desain.", "Kritis", "Rilis berikutnya setelah 0.6.4"],
+        ["SA-2026-139", "Di PRO, sepasang siku yang diadopsi dalam verifikasi baja sebagai pengganti pasangan lain dihitung dengan luas dan inersia persegi panjang pejal: perpindahan dan tegangan lebih kecil dari yang sebenarnya, dan gaya terbagi keliru pada struktur statis tak tentu. Buka proyek, hitung ulang, dan periksa batang di sekitarnya.", "Kritis", "Rilis berikutnya setelah 0.6.4"]
       ]
     },
     {

@@ -5,6 +5,7 @@
   numbered packages and compared with the model now.
 -->
 <script lang="ts">
+  import InfoTip from '../../../InfoTip.svelte';
   import { t, tp, i18n } from '../../../../lib/i18n';
   import { uiStore } from '../../../../lib/store';
   import {
@@ -53,7 +54,7 @@
 </script>
 
 <div class="sf" data-testid="collab-editor">
-  <p class="muted">{t('fed.ui.lead')}</p>
+  <h4 class="pk-title">{t('desk.tab.collab')}<InfoTip text={t('fed.ui.lead')} /></h4>
 
   <details class="sf-sec" open data-testid="fed-links">
     <summary>{t('fed.ui.links')} <span class="muted">· {tp('sfl.count', { n: fed.links.length })}</span></summary>

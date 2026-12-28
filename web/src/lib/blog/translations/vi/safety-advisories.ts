@@ -1269,7 +1269,11 @@ const body: PostBody = {
           "Bản phát hành sau 0.6.4"
         ],
         ["SA-2026-133", "Hãy kiểm tra lại cốt thép dầm chịu lực dọc, kể cả tiết diện chữ T và L. Tình trạng thiếu độ dẻo có thể đã bị bỏ sót.", "Cao", "Bản phát hành sau 0.6.4"],
-        ["SA-2026-134", "Ứng suất ở mặt trên và mặt dưới của tấm và vỏ đã được hiển thị ở mặt đối diện trong bảng kết quả, sổ tính và bản đồ màu. Hãy đọc lại các giá trị này.", "Cao", "Bản phát hành sau 0.6.4"]
+        ["SA-2026-134", "Ứng suất ở mặt trên và mặt dưới của tấm và vỏ đã được hiển thị ở mặt đối diện trong bảng kết quả, sổ tính và bản đồ màu. Hãy đọc lại các giá trị này.", "Cao", "Bản phát hành sau 0.6.4"],
+        ["SA-2026-135", "Stabileo AI đã đảo chiều tải phân bố mà nó thêm vào các thanh 2D vẽ từ phải sang trái. Tính lại không sửa được lỗi này: hãy kiểm tra và sửa dấu của các tải đó, rồi thực hiện lại phân tích và kiểm tra thiết kế.", "Nghiêm trọng", "Bản phát hành sau 0.6.4"],
+        ["SA-2026-136", "Trong các dự án 2D của Basic vẽ trong mặt phẳng XZ hoặc YZ, một phần tải trọng nút không được đưa vào phép tính hoặc tác dụng theo hướng khác. Hãy tính lại, so sánh phản lực với tải trọng, rồi thực hiện lại các tổ hợp và kiểm tra thiết kế.", "Nghiêm trọng", "Bản phát hành sau 0.6.4"],
+        ["SA-2026-137", "Các dự án 2D của Basic trong mặt phẳng XZ hoặc YZ, và các mô hình 3D được chuyển sang 2D, có thể đã giữ những nút tự do và khiến các thanh không có lực. Hãy tính lại; nếu mô hình đến từ 3D, hãy chuyển lại sang 2D. Sau đó thực hiện lại các tổ hợp và kiểm tra thiết kế.", "Nghiêm trọng", "Bản phát hành sau 0.6.4"],
+        ["SA-2026-139", "Trong PRO, một cặp thép góc được chấp nhận trong phần kiểm tra thép thay cho một cặp khác đã được tính với diện tích và mô men quán tính của hình chữ nhật đặc: chuyển vị và ứng suất nhỏ hơn thực tế, và nội lực phân phối sai trong kết cấu siêu tĩnh. Hãy mở dự án, tính lại và kiểm tra các thanh lân cận.", "Nghiêm trọng", "Bản phát hành sau 0.6.4"]
       ]
     },
     {

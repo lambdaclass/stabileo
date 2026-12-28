@@ -1,4 +1,4 @@
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { solvePDelta } from '../../engine/wasm-solver';
 import { modelStore, uiStore } from '..';
 
@@ -94,3 +94,73 @@ it.each(['axial', 'roll', 'reversal', 'offset', 'inclined global'] as const)(
     await expectProjectionRefused('xy');
   },
 );
+
+function planarCantilever(plane: 'xy' | 'xz' | 'yz') {
+  const { root, tip, member } = distributedCantilever(plane);
+  uiStore.analysisPlane2D = plane;
+  return { root, tip, member };
+}
+
+type PlaneSolved = { reactions: Array<{ nodeId: number; rx: number; rz: number; my: number }> };
+
+it.each(['xy', 'xz', 'yz'] as const)('a 5 kN tip load and 2 kN/m on the 2 m cantilever drawn in %s: 9 kN and 14 kN·m', (plane) => {
+  const { root, tip, member } = planarCantilever(plane);
+  modelStore.addNodalLoad(tip, 0, -5, 0);
+  modelStore.addDistributedLoad(member, -2);
+  const s = modelStore.solve(false, plane) as PlaneSolved;
+  expect(s.reactions).toMatchObject([{ nodeId: root, rz: expect.closeTo(2 * length + 5, 12) }]);
+  expect(Math.abs(s.reactions[0]!.my)).toBeCloseTo(2 * length * length / 2 + 5 * length, 12);
+});
+
+/** A planar nodal load is told in the drawing plane: across it, up it and in it. At the root of the 2 m cantilever its reactions are the load's own, by hand. */
+const AT_THE_TIP = [
+  ['a vertical force', [0, -5, 0]],
+  ['a moment', [0, 0, 4]],
+  ['a vertical force and a moment', [0, -5, 4]],
+  ['a force along the member beside a vertical one', [7, -5, 0]],
+  ['a force along the member alone', [7, 0, 0]],
+] as const;
+
+describe.each(['xy', 'xz', 'yz'] as const)('a planar nodal load on a cantilever drawn in %s', (plane) => {
+  it.each(AT_THE_TIP)('%s acts in the plane, whole, by every way of solving', async (_what, [fx, fz, my]) => {
+    const { root, tip } = planarCantilever(plane);
+    modelStore.addNodalLoad(tip, fx, fz, my);
+    const before = structuredClone(modelStore.snapshot().loads);
+    const s = modelStore.solve(false, plane) as PlaneSolved;
+    expect(s.reactions).toMatchObject([{ nodeId: root, rx: expect.closeTo(-fx, 12), rz: expect.closeTo(-fz, 12) }]);
+    expect(Math.abs(s.reactions[0]!.my), 'the moment at the root: the couple and the force at 2 m').toBeCloseTo(Math.abs(my + length * fz), 12);
+    expect(((await modelStore.solveAsync(false, plane)) as PlaneSolved).reactions).toEqual(s.reactions);
+    expect(() => modelStore.buildSolverInput(false, plane)).not.toThrow();
+    expect(modelStore.snapshot().loads, 'the load stays as it was entered').toEqual(before);
+  });
+
+  it('a load written with its older field names acts the same', () => {
+    const { root, tip } = planarCantilever(plane);
+    const load = modelStore.addNodalLoad(tip, 0, 0, 0);
+    const saved = structuredClone(modelStore.snapshot());
+    const older = { type: 'nodal', data: { id: load, nodeId: tip, fx: 0, fy: -5, mz: 4 } };
+    modelStore.restore({ ...saved, loads: saved.loads.map((l) => (l.data.id === load ? older : l)) } as never);
+    uiStore.analysisPlane2D = plane;
+    const s = modelStore.solve(false, plane) as PlaneSolved;
+    expect(s.reactions).toMatchObject([{ nodeId: root, rz: expect.closeTo(5, 12) }]);
+    expect(Math.abs(s.reactions[0]!.my)).toBeCloseTo(6, 12);
+  });
+});
+
+it('an older project that never said its plane: asked first, and then 9 kN and 14 kN·m in XZ as in XY', () => {
+  const { tip, member } = planarCantilever('xy');
+  modelStore.addNodalLoad(tip, 0, -5, 0);
+  modelStore.addDistributedLoad(member, -2);
+  const { drawPlane2D: _, ...older } = structuredClone(modelStore.snapshot());
+  modelStore.clear();
+  modelStore.restore(older as never);
+  expect(uiStore.analysisPlane2D).toBeUndefined();
+  expect(modelStore.solve(false)).toBe('Choose a drawing plane before analyzing this saved project.');
+
+  for (const plane of ['xz', 'xy'] as const) {
+    uiStore.drawPlane2D = plane;
+    const s = modelStore.solve(false) as PlaneSolved;
+    expect(s.reactions[0]!.rz, plane).toBeCloseTo(9, 12);
+    expect(Math.abs(s.reactions[0]!.my), plane).toBeCloseTo(14, 12);
+  }
+});

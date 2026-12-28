@@ -28,6 +28,10 @@ const nextReleaseAdvisories = [
   'SA-2026-132-stored-project-drawing-plane.md',
   'SA-2026-133-beam-ductility.md',
   'SA-2026-134-shell-faces.md',
+  'SA-2026-135-ai-reversed-2d-loads.md',
+  'SA-2026-136-planar-nodal-loads-off-xy.md',
+  'SA-2026-137-space-supports-read-by-name-in-2d.md',
+  'SA-2026-139-adopted-angle-pair-as-rectangle.md',
 ];
 
 export function nextReleaseAdvisoryBlocks(status: string, linkText: string): Block[] {

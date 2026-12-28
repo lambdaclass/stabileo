@@ -4,6 +4,7 @@ import { buildingIssues, type BuildingIssue } from '../model/building/review';
 import { callsForChange, type SeniorReview } from '../review/senior-review';
 import { tp } from '../i18n';
 import { resultsDigest, type DigestInput, type Pointed } from './feedback';
+import { reactionsByCase, viewedLine, viewedResults } from './results-view';
 
 /** The building's incidences that call for a change, worded as the Building panel lists them. */
 export function issueLines(issues: readonly BuildingIssue[]): Pointed[] {
@@ -22,10 +23,17 @@ function buildingIssuesSafe(): BuildingIssue[] {
 export function modelDigest(review?: SeniorReview | null, withFailing = true): string {
   const r3 = resultsStore.results3D, r2 = resultsStore.results;
   const input: DigestInput = {};
-  if (r3) {
+  const viewed = viewedResults();
+  // Cases that never act together added up are no state: the sum's own figures are left out, each case's are given.
+  const noState = viewed?.kind === 'sum' && viewed.together === false;
+  if (viewed) {
+    input.view = viewedLine(viewed);
+    if (viewed.kind === 'sum') input.byCase = reactionsByCase();
+  }
+  if (!noState && r3) {
     input.displacements = r3.displacements;
     input.reactions = r3.reactions;
-  } else if (r2) {
+  } else if (!noState && r2) {
     input.displacements = r2.displacements.map((d) => ({ nodeId: d.nodeId, ux: d.ux, uz: d.uz }));
     input.reactions = r2.reactions.map((r) => ({ nodeId: r.nodeId, fx: r.rx, fz: r.rz }));
   }

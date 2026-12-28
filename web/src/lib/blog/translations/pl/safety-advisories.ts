@@ -1269,7 +1269,11 @@ const body: PostBody = {
           "Kolejne wydanie po 0.6.4"
         ],
         ["SA-2026-133", "Sprawdź ponownie zbrojenie belek obciążonych siłą osiową, także o przekroju T i L. Niedostateczna ciągliwość mogła pozostać niezauważona.", "Wysoka", "Kolejne wydanie po 0.6.4"],
-        ["SA-2026-134", "Naprężenia na górnej i dolnej powierzchni płyt i powłok były pokazywane na przeciwnej powierzchni w tabeli wyników, skoroszycie i na mapie kolorów. Odczytaj je ponownie.", "Wysoka", "Kolejne wydanie po 0.6.4"]
+        ["SA-2026-134", "Naprężenia na górnej i dolnej powierzchni płyt i powłok były pokazywane na przeciwnej powierzchni w tabeli wyników, skoroszycie i na mapie kolorów. Odczytaj je ponownie.", "Wysoka", "Kolejne wydanie po 0.6.4"],
+        ["SA-2026-135", "Stabileo AI odwracała obciążenia rozłożone, które dodawała do prętów 2D narysowanych od prawej do lewej. Ponowne obliczenie tego nie naprawia: sprawdź i popraw znak tych obciążeń, a następnie powtórz analizy i sprawdzenia.", "Krytyczna", "Kolejne wydanie po 0.6.4"],
+        ["SA-2026-136", "W projektach 2D w Basic narysowanych w płaszczyźnie XZ lub YZ część obciążeń węzłowych nie wchodziła do obliczeń lub działała w innym kierunku. Oblicz ponownie, porównaj reakcje z obciążeniami, a następnie powtórz kombinacje i sprawdzenia.", "Krytyczna", "Kolejne wydanie po 0.6.4"],
+        ["SA-2026-137", "Projekty 2D w Basic w płaszczyźnie XZ lub YZ oraz modele 3D przeniesione do 2D mogły podpierać swobodne węzły i pozostawiać pręty bez sił. Oblicz ponownie; jeśli model pochodzi z 3D, przenieś go do 2D jeszcze raz. Następnie powtórz kombinacje i sprawdzenia.", "Krytyczna", "Kolejne wydanie po 0.6.4"],
+        ["SA-2026-139", "W PRO para kątowników przyjęta w sprawdzeniu stali zamiast innej pary była liczona z polem i momentami bezwładności pełnego prostokąta: przemieszczenia i naprężenia mniejsze od rzeczywistych oraz błędny rozdział sił w konstrukcjach statycznie niewyznaczalnych. Otwórz projekt, oblicz ponownie i sprawdź sąsiednie pręty.", "Krytyczna", "Kolejne wydanie po 0.6.4"]
       ]
     },
     {

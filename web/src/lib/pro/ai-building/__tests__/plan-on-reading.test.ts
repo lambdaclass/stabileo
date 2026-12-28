@@ -39,11 +39,11 @@ function covered(z: number, x: number, y: number): boolean {
 describe('a building on the plan without a confirmed reading (the DXF template, and every build while planReading is off)', () => {
   beforeEach(() => { modelStore.clear(); historyStore.clear(); });
 
-  it('is placed as written, as before the reading existed: a stair into a closed roof stands and the roof stays whole', () => {
+  it('is placed as written: a stair into a closed roof stands, the roof stays whole, and the slab left over its 6.72 m² of plan is a problem', () => {
     const r = build(ringBuilding({ levels: [['PB', 0], ['Techo', 3]], slabs: [{ level: 'Techo', outline: RING, thickness: 0.12 }], stairs: [{ bottom: 'PB', top: 'Techo' }] }));
     expect(stairs()).toHaveLength(1);
     expect(net(3)).toBeCloseTo(RING_AREA, 6);
-    expect(problems(r)).toBe('');
+    expect(problems(r)).toMatch(/^stair 1 \(PB→Techo\): slab L1 at 3\.00 m still lies over 6\.72 m² of its well$/);
     expect(notes(r)).not.toMatch(/reading|well/);
   });
 

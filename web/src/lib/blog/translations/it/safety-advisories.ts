@@ -1269,7 +1269,11 @@ const body: PostBody = {
           "Prossimo rilascio dopo la 0.6.4"
         ],
         ["SA-2026-133", "Ricontrolla le armature delle travi soggette a sforzo assiale, incluse le sezioni a T e a L. Una duttilità insufficiente poteva passare inosservata.", "Alta", "Prossimo rilascio dopo la 0.6.4"],
-        ["SA-2026-134", "Le tensioni sulle facce superiore e inferiore di piastre e gusci erano mostrate sulla faccia opposta nella tabella dei risultati, nella cartella di lavoro e nella mappa dei colori. Rileggile.", "Alta", "Prossimo rilascio dopo la 0.6.4"]
+        ["SA-2026-134", "Le tensioni sulle facce superiore e inferiore di piastre e gusci erano mostrate sulla faccia opposta nella tabella dei risultati, nella cartella di lavoro e nella mappa dei colori. Rileggile.", "Alta", "Prossimo rilascio dopo la 0.6.4"],
+        ["SA-2026-135", "Stabileo AI invertiva i carichi distribuiti che aggiungeva alle aste 2D disegnate da destra a sinistra. Ricalcolare non lo corregge: controlla e correggi il segno di questi carichi, poi ripeti le analisi e le verifiche.", "Critica", "Prossimo rilascio dopo la 0.6.4"],
+        ["SA-2026-136", "Nei progetti 2D di Basic disegnati nel piano XZ o YZ, una parte dei carichi nodali restava fuori dal calcolo o agiva in un’altra direzione. Ricalcola, confronta le reazioni con i carichi, poi ripeti le combinazioni e le verifiche.", "Critica", "Prossimo rilascio dopo la 0.6.4"],
+        ["SA-2026-137", "I progetti 2D di Basic nel piano XZ o YZ, e i modelli 3D portati in 2D, potevano vincolare nodi liberi e lasciare aste senza sforzo. Ricalcola; se il modello viene dal 3D, portalo di nuovo in 2D. Poi ripeti le combinazioni e le verifiche.", "Critica", "Prossimo rilascio dopo la 0.6.4"],
+        ["SA-2026-139", "In PRO, una coppia di angolari adottata nella verifica dell'acciaio al posto di un'altra era calcolata con l'area e le inerzie di un rettangolo pieno: spostamenti e tensioni inferiori a quelli reali e sforzi ripartiti male nelle strutture iperstatiche. Apri il progetto, ricalcola e controlla le aste vicine.", "Critica", "Prossimo rilascio dopo la 0.6.4"]
       ]
     },
     {

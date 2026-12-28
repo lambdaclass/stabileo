@@ -32,7 +32,7 @@ describe('the examples moved under the tools, and the index became the catalogue
     expect(paths.includes('/examples')).toBe(true);
     const ids = TOOLS.map(tool => tool.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const id of FORMER_EXAMPLES) expect(TOOLS.find(tool => tool.id === id)?.kind, id).toBe('model');
+    for (const id of FORMER_EXAMPLES) expect(TOOLS.find(tool => tool.id === id)?.kind, id).toBe(id === 'rc-column' ? 'page' : 'model');
   });
 
   it('keeps the language, the trailing slash, the query and the fragment', () => {
