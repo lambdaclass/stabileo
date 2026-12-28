@@ -13,10 +13,17 @@ Slabs and walls.
 - The engine certifies shell forces in every load case and combination, not only in a single solve.
 
 Corrected
+- `verify_result`: a `tolerance_abs` as large as the value itself agreed with anything inside it, the opposite sign included (−54 kN·m against 54 with ±200). It is `inconclusive` now, unless it is small against the largest quantity of its kind, where both numbers read as zero.
+- The private beta guides named an earlier version's file in the installation steps.
+- An engine whose client is gone ends. Two answers nobody read were enough to leave it running for ever at full load on one processor.
+- A client that closes the diagnostics (stderr) keeps its session; the supervisor used to end on its next message there.
+- `import_model` said shells are not analysed, and the refusal of `self_weight` in a project with its own rule named a field that does not exist.
 - "5 kPa" given to `add_area_loads` was refused as if it were a load per metre.
 - A model given in plan, all at z = 0 and without 3D supports, was read as an elevation when edited, and its y turned into heights. Coordinates are now always read as written, z up. A plane project of the app is stood up when it is imported, as the app shows it.
 
 Corrected in the app, for everyone
+- STAAD.Pro files: the shear areas declared for a `PRIS` property or a user table (`AY`, `AZ`) were dropped without a word, so those members did not deform in shear; they are read now, and written back. `SET SHEAR` is honoured.
+- STAAD.Pro files: a `PRISMATIC` user table was read with IX and IZ exchanged when its rows had ten values, and not read at all with the eight the program's manual gives.
 - The stresses on the top and bottom faces of a shell were shown on the opposite face. Displacements, reactions, moments and the largest Von Mises stress were right.
 - A slab at z = 0 not meshed yet could be stood up after a change of mode, and its solve refused.
 - A vertical load per m² read from SAP2000, ETABS, STAAD.Pro or SAF is now the slab's own load, so the slab can be meshed again with another size. A STAAD.Pro building with one-element walls beside loaded slabs was refused for this.

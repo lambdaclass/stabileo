@@ -312,7 +312,7 @@ export class Workspace {
   async withSelfWeight<T>(m: StoredModel, on: unknown, fn: () => T | Promise<T>): Promise<T> {
     this.use(m.id);
     const was = m.selfWeight;
-    if (typeof on === 'boolean' && on !== was && needsProSolve()) throw new ToolRefusal(`This model states its own self-weight (${was ? modelStore.model.analysis!.selfWeight!.map(ruleText).join('; ') : 'none'}), so self_weight does not switch it.`, `edit_model with set_self_weight ${was ? '[] takes it off' : '[{"case": "D"}] puts it in a case'}.`);
+    if (typeof on === 'boolean' && on !== was && needsProSolve()) throw new ToolRefusal(`This model states its own self-weight (${was ? modelStore.model.analysis!.selfWeight!.map(ruleText).join('; ') : 'none'}), so self_weight does not switch it.`, `set_project_rules with self_weight ${was ? '[] takes it off' : '[{"case": "D"}] puts it in a case'}.`);
     if (typeof on === 'boolean') m.selfWeight = on;
     try { return await fn(); } catch (e) { m.selfWeight = was; applySelfWeight(m); throw e; }
   }

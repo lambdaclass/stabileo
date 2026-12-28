@@ -18,7 +18,7 @@ Si querés comprobar que el archivo es el que publicamos, su huella SHA-256 est�
 
 ## Instalar
 
-1. Hacé doble clic en `stabileo-mcp-0.3.0-beta.6.mcpb`. Si no se abre con Claude Desktop, abrí Claude Desktop, andá a Configuración › Extensiones y arrastrá el archivo a esa ventana.
+1. Hacé doble clic en `stabileo-mcp-0.4.0-beta.8.mcpb`. Si no se abre con Claude Desktop, abrí Claude Desktop, andá a Configuración › Extensiones y arrastrá el archivo a esa ventana.
 2. Claude Desktop (Settings › Extensions, Configuración › Extensiones si lo tenés en español) muestra lo que pide la extensión:
    - la carpeta donde guarda modelos, informes y archivos de reproducibilidad (por defecto, `Stabileo MCP` dentro de Documentos);
    - el idioma de los mensajes de la app: vacío toma el de tu computadora; `es`, `en` o `pt` lo fijan.
@@ -97,9 +97,9 @@ Copialos en un chat nuevo. Los valores esperados salen de recorrer cada pedido c
 
 ## Qué cambia respecto de las betas anteriores
 
-La beta.6 es la beta.5 con dos correcciones en las respuestas (P-Delta ya no dice que convergió cuando no hay solución de segundo orden; las instrucciones al asistente dicen qué deja una caída) y un control más estricto de los archivos que se entregan. La beta.5 corrigió la beta.4: al arrancar, la beta.4 podía borrar carpetas de otros programas en la carpeta temporal del sistema si su nombre empezaba igual. La beta.5 no borra nada al arrancar y, al cerrar, solo borra su propia carpeta de estado después de comprobar que es la que creó. No instales ni uses la beta.4.
+La 0.3.0-beta.6 es la beta.5 con dos correcciones en las respuestas (P-Delta ya no dice que convergió cuando no hay solución de segundo orden; las instrucciones al asistente dicen qué deja una caída) y un control más estricto de los archivos que se entregan. La beta.5 corrigió la beta.4: al arrancar, la beta.4 podía borrar carpetas de otros programas en la carpeta temporal del sistema si su nombre empezaba igual. La beta.5 no borra nada al arrancar y, al cerrar, solo borra su propia carpeta de estado después de comprobar que es la que creó. No instales ni uses la beta.4.
 
-Desde la beta.4 la herramienta tiene un supervisor: un cálculo largo se puede cancelar sin perder la sesión, si el proceso de cálculo se cae la sesión vuelve sola, y cada operación interrumpida dice qué hizo realmente. Para eso, mientras dura la sesión, los modelos se guardan en una carpeta temporal (ver "Qué datos van a cada lado"). La beta.3 (`stabileo-mcp-0.3.0-beta.3.mcpb`) queda solo como referencia para diagnóstico: no la instales junto con la beta.6.
+Desde la beta.4 la herramienta tiene un supervisor: un cálculo largo se puede cancelar sin perder la sesión, si el proceso de cálculo se cae la sesión vuelve sola, y cada operación interrumpida dice qué hizo realmente. Para eso, mientras dura la sesión, los modelos se guardan en una carpeta temporal (ver "Qué datos van a cada lado"). La beta.3 (`stabileo-mcp-0.3.0-beta.3.mcpb`) queda solo como referencia para diagnóstico: no la instales junto con esta.
 
 ## Qué datos van a cada lado
 

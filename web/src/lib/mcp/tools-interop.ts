@@ -96,7 +96,7 @@ const MAX_TEXT = 2_000_000;
 const importModel: McpTool = {
   name: 'import_model',
   title: 'Import a model',
-  description: 'A model from a file, as a new model of the session: a Stabileo project (.ded) or model code (.txt), or a model of another program: SAP2000 (.s2k), ETABS (.e2k), STAAD.Pro (.std), SAF (.xlsx: RFEM, SCIA Engineer, FEM-Design and others), IFC 4 Structural Analysis View (.ifc), or Revit and Tekla through Stabileo\'s add-ins (.json). Files are read from the server\'s folder only (list_files shows it); text formats can also be given as text. For another program\'s file the answer lists what was skipped or approximated: tell the engineer before giving results. Members are what this version analyses: shells are kept and not analysed.',
+  description: 'A model from a file, as a new model of the session: a Stabileo project (.ded) or model code (.txt), or a model of another program: SAP2000 (.s2k), ETABS (.e2k), STAAD.Pro (.std), SAF (.xlsx: RFEM, SCIA Engineer, FEM-Design and others), IFC 4 Structural Analysis View (.ifc), or Revit and Tekla through Stabileo\'s add-ins (.json). Files are read from the server\'s folder only (list_files shows it); text formats can also be given as text. For another program\'s file the answer lists what was skipped or approximated: tell the engineer before giving results. Its shells become plates (edit_plates).',
   inputSchema: {
     type: 'object',
     properties: {

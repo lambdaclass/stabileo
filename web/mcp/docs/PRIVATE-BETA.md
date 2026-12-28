@@ -18,7 +18,7 @@ To check the file is the one we released, its SHA-256 fingerprint is in the mess
 
 ## Install
 
-1. Double-click `stabileo-mcp-0.3.0-beta.6.mcpb`. If it does not open in Claude Desktop, open Claude Desktop, go to Settings › Extensions and drag the file into that window.
+1. Double-click `stabileo-mcp-0.4.0-beta.8.mcpb`. If it does not open in Claude Desktop, open Claude Desktop, go to Settings › Extensions and drag the file into that window.
 2. Claude Desktop shows what the extension asks for:
    - the folder where it keeps models, reports and reproducibility files (by default `Stabileo MCP` in Documents);
    - the language of the app's messages: empty takes your computer's; `en`, `es` or `pt` sets it.
@@ -94,9 +94,9 @@ Paste them in a new chat. The expected values come from walking each request wit
 
 ## What changes from earlier betas
 
-Beta.6 is beta.5 with two corrections to its answers (P-Delta no longer says it converged when there is no second-order solution; the instructions to the assistant say what a crash leaves) and a stricter check of the files handed out. Beta.5 corrected beta.4: when it started, beta.4 could delete folders of other programs in the system's temporary folder whose name began the same way. Beta.5 deletes nothing when it starts, and when it ends it deletes only its own state folder, after checking it is the one it made. Do not install or use beta.4.
+0.3.0-beta.6 is beta.5 with two corrections to its answers (P-Delta no longer says it converged when there is no second-order solution; the instructions to the assistant say what a crash leaves) and a stricter check of the files handed out. Beta.5 corrected beta.4: when it started, beta.4 could delete folders of other programs in the system's temporary folder whose name began the same way. Beta.5 deletes nothing when it starts, and when it ends it deletes only its own state folder, after checking it is the one it made. Do not install or use beta.4.
 
-Since beta.4 the tool has a supervisor: a long calculation can be cancelled without losing the session, the session comes back on its own if the calculation process fails, and every interrupted operation says what it really did. For that, the models are kept in a temporary folder while the session lasts (see "What data goes where"). Beta.3 (`stabileo-mcp-0.3.0-beta.3.mcpb`) is kept only as a reference for diagnosis: do not install it next to beta.6.
+Since beta.4 the tool has a supervisor: a long calculation can be cancelled without losing the session, the session comes back on its own if the calculation process fails, and every interrupted operation says what it really did. For that, the models are kept in a temporary folder while the session lasts (see "What data goes where"). Beta.3 (`stabileo-mcp-0.3.0-beta.3.mcpb`) is kept only as a reference for diagnosis: do not install it next to this one.
 
 ## What data goes where
 

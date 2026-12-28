@@ -46,7 +46,7 @@ With a simplification accepted, every answer (`solve`, the results, `verify_resu
 
 ## Slabs and walls
 
-Plates are flat, of constant thickness and one linear elastic, isotropic material, solved with 4-node shell elements (MITC4; 3-node DKT where a triangle is needed) that carry bending, transverse shear and in-plane forces.
+Plates are flat, of constant thickness and one linear elastic, isotropic material, solved with 4-node shell elements (MITC4; 3-node DKT where a triangle is needed) that carry bending, transverse shear and in-plane forces. A side held as pinned or vertical is a soft simple support: its nodes are held in position and free to turn. A thick slab on it deflects a little more than thin-plate tables say (2.7 % for 0.18 m over 6 × 4 m); held against twisting along its sides too, the same slab is within 0.2 % of the closed form with shear.
 
 - **The mesh is an approximation.** A certificate bounds the error of solving the meshed model, not the error of the mesh. `mesh_error` estimates that one, for a load case, over the whole model. Solve again with a smaller `mesh_m` and compare the values you use. On a square slab simply supported on four sides, 16 elements per side give the deflection of the thin plate theory within 3 % and its moments within 2 %.
 - **Peaks.** Moments are the elements' own at their centres, so the value at an edge or over a support is slightly inside it. Over a column and at a re-entrant corner the moment has no limit as the mesh is refined: read it with `line` and average over a strip.

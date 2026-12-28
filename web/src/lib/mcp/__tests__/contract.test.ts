@@ -2,8 +2,9 @@
 import { describe, it, expect } from 'vitest';
 import { mcpTools, MCP_INSTRUCTIONS } from '../registry';
 import { knowledgePrompts, knowledgeResources } from '../knowledge';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { toolCatalogue } from '../catalog';
+import { SERVER_VERSION } from '../tool';
 import { session } from './helpers';
 
 export const BETA_TOOLS = [
@@ -17,6 +18,20 @@ export const BETA_TOOLS = [
 describe('the tools offered', () => {
   it('are the ones the published catalogue lists, word for word', () => {
     expect(readFileSync(new URL('../../../../mcp/docs/TOOLS.md', import.meta.url), 'utf8')).toBe(toolCatalogue());
+  });
+
+  it.each(['PRIVATE-BETA', 'BETA-PRIVADA'])('%s names the extension file of this version in the steps to install it', (guide) => {
+    const files = readFileSync(new URL(`../../../../mcp/docs/${guide}.md`, import.meta.url), 'utf8').split(/## (?:What changes from|Qué cambia respecto)/)[0]!.match(/stabileo-mcp-[\w.-]+\.mcpb/g)!;
+    expect(files.length).toBeGreaterThan(1);
+    expect(new Set(files)).toEqual(new Set([`stabileo-mcp-${SERVER_VERSION}.mcpb`]));
+  });
+
+  it('are named with fields they have, wherever a refusal says how to go on', () => {
+    const dir = new URL('../', import.meta.url), tools = new Map(mcpTools().map((t) => [t.name, t.inputSchema.properties as Record<string, unknown>]));
+    const said = readdirSync(dir).filter((f) => f.endsWith('.ts')).flatMap((f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/\b([a-z]+(?:_[a-z]+)+) with ([a-z]+(?:_[a-z]+)*)\b/g)]);
+    const wrong = said.filter(([, tool, field]) => tools.has(tool!) && field !== 'the' && !(field! in tools.get(tool!)!)).map(([text]) => text);
+    expect(said.filter(([, tool]) => tools.has(tool!)).length).toBeGreaterThan(3);
+    expect(wrong).toEqual([]);
   });
 
   it('are the beta\'s, and none of the ones kept out of it', () => {
