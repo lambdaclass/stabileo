@@ -31,6 +31,7 @@ import { offeredStatus, type ForeignCodeId } from '../engine/design/foreign/matr
 import { corbelChecks, couplingChecks, openingChecks } from './special-elements';
 import { infillChecks, masonryWallChecks } from './masonry-infill';
 import { dowelChecks, hssJointChecks } from './special-connections';
+import { tubeLoadChecks } from './tube-loads';
 import { deflectionChecks } from './serviceability';
 import { caseSumRefusalText } from './case-sum';
 import { concreteCheckRows, steelCheckRows } from '../engine/design/check-rows';
@@ -374,6 +375,7 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
   for (const c of masonryWallChecks()) elements.push({ id: `ms-${c.key}`, family: 'masonry', name: c.name, data: [['L × H × t', `${n2(c.L)} × ${n2(c.H)} × ${n2(c.t)} m`]], rows: c.rows, notes: [] });
   for (const c of infillChecks()) elements.push({ id: `in-${c.entry.id}`, family: 'masonry', name: `${tr('memo.el.infill')} ${c.entry.name}`, data: c.strut ? [['a', `${n2(c.strut.width)} m`]] : [], rows: c.rows, notes: [tr('sel.note.infill')] });
   for (const c of hssJointChecks()) elements.push({ id: `hj-${c.entry.id}`, family: 'connection', name: `${tr('memo.el.node')} ${c.entry.nodeId} (${c.joint ?? '—'})`, data: [], rows: c.rows, notes: [] });
+  for (const c of tubeLoadChecks()) elements.push({ id: `tl-${c.entry.id}`, family: 'connection', name: `${tr('report.loadMember')} ${c.entry.elementId} — ${tr(`sel.tubeLoads.${c.entry.kind}`)}`, data: [['x', `${n2(c.entry.x)} m`]], rows: c.rows, notes: [tr('sel.note.tubeLoads')] });
   for (const c of dowelChecks()) elements.push({ id: `dw-${c.entry.id}`, family: 'connection', name: c.entry.name, data: [['n', String(c.entry.n)]], rows: c.rows, notes: [] });
   // The foreign codes the project also designs to.
   const fx = [foreignCodes().concrete, foreignCodes().steel].filter((c): c is ForeignCodeId => !!c && c !== 'cirsoc');

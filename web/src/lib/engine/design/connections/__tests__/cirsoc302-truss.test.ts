@@ -45,7 +45,7 @@ describe('CIRSOC 302-2005, 9.4: rectangular chord', () => {
   });
 
   it('a K whose gap passes 1,5·(1 − β)·B is read as two Y joints', () => {
-    const rows = cirsoc302TrussRows({ joint: 'K', shape: 'rect', chord: { B: 200, H: 200, t: 10, ...steel }, gap: 150, branches: [sq(120, 6, 45, -100), sq(120, 6, 45, 100)] });
+    const rows = cirsoc302TrussRows({ joint: 'K', shape: 'rect', chord: { B: 200, H: 200, t: 10, ...steel }, gap: 125, branches: [sq(120, 6, 45, -100), sq(120, 6, 45, 100)] });
     expect(rows.map((r) => r.clause)).toEqual(['Tabla 9.4.6', 'Tabla 9.4.7 (9.4.23)', 'Tabla 9.4.7 (9.4.23)']);
   });
 

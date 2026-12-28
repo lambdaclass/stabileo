@@ -250,6 +250,7 @@ const overlay: Record<string, string> = {
   "check.ec2.shearMax": "Cortante: bielas y estribos",
   "check.fire.timberShear": "Cortante de la sección residual",
   "check.footing.shear": "Cortante en una dirección",
+  "check.hss.chordShear": "Cortante del cordón",
   "check.hss.gapShear": "Cortante del cordón en la separación",
   "check.joint.shear": "Cortante en el nudo",
   "check.masonry.columnAxial": "Tracción del pilar de encadenado",

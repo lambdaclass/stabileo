@@ -166,7 +166,7 @@ function laid(model: SpanSourceModel, ids: number[], rev: boolean[], run: number
 const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /** An element's local axes, as the solve reads them. */
-function axesOf(model: SpanAxesModel, id: number): LocalAxes3D {
+export function axesOf(model: SpanAxesModel, id: number): LocalAxes3D {
   const e = model.elements.get(id)!;
   const a = model.nodes.get(e.nodeI)!, b = model.nodes.get(e.nodeJ)!;
   const localY = e.localYx !== undefined && e.localYy !== undefined && e.localYz !== undefined
