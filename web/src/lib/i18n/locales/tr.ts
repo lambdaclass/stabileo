@@ -13843,6 +13843,8 @@ const tr: Translations = {
   "ai.read.sum": "çarpansız toplanmış {n} yük durumu (tasarım durumu değil)",
   "ai.read.older": "Model o zamandan beri değişti.",
   "ai.history.cut": "Bu konuşma uzun: ilk {n} mesajı artık asistana gönderilmiyor. Orada söylenen bir şey hâlâ önemliyse yeniden söyleyin veya yeni bir sohbet başlatın.",
+  "ai.load.how": "Nasıl karşılaştırıldı",
+  "ai.load.basis": "Model, çubukların öz ağırlığı olmadan ve tüm yükleri birlikte çözüldü. Bu, modelin araca bildirilen yükü taşıdığını söyler. İsteğin anlaşıldığını ya da modelin doğru olduğunu söylemez.",
   "ai.load.agrees": "Yorumlanan yük: {what}. Hesaplanan mesnet tepkileri bu yükü karşılıyor.",
   "ai.load.differs": "Hesaplanan mesnet tepkileri yorumlanan yüke uymuyor: {what}. Bu sonuçları kullanmadan önce yükleri ve mesnetleri kontrol edin.",
   "ai.load.down": "{v} kN aşağı doğru",

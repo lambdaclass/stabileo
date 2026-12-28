@@ -14886,6 +14886,8 @@ const en: Record<string, string> = {
   "ai.read.sum": "the {n} load cases added without factors (not a design state)",
   "ai.read.older": "The model changed since.",
   "ai.history.cut": "This conversation is long: its first {n} messages are no longer sent to the assistant. If something said in them still matters, say it again or start a new chat.",
+  "ai.load.how": "How it was compared",
+  "ai.load.basis": "The model was solved without the members' own weight, with all its loads at once. This says the model carries the load its tool was told. It does not say the request was understood, nor that the model is right.",
   "ai.load.agrees": "Interpreted load: {what}. The reactions solved carry it.",
   "ai.load.differs": "The reactions solved are not the interpreted load: {what}. Check the loads and the supports before using these results.",
   "ai.load.down": "{v} kN downward",

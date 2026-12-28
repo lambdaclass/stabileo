@@ -13833,6 +13833,8 @@ const fr: Translations = {
   "ai.read.sum": "les {n} cas de charge additionnés sans coefficients (pas un état de calcul)",
   "ai.read.older": "Le modèle a changé depuis.",
   "ai.history.cut": "Cette conversation est longue : ses {n} premiers messages ne sont plus envoyés à l’assistant. Si quelque chose qui y a été dit compte encore, répétez-le ou commencez une nouvelle discussion.",
+  "ai.load.how": "Comment la comparaison a été faite",
+  "ai.load.basis": "Le modèle a été calculé sans le poids propre des barres, avec toutes ses charges à la fois. Cela dit que le modèle porte la charge indiquée à l’outil. Cela ne dit pas que la demande a été comprise ni que le modèle est juste.",
   "ai.load.agrees": "Charge interprétée : {what}. Les réactions calculées l’équilibrent.",
   "ai.load.differs": "Les réactions calculées ne correspondent pas à la charge interprétée : {what}. Vérifiez les charges et les appuis avant d’utiliser ces résultats.",
   "ai.load.down": "{v} kN vers le bas",

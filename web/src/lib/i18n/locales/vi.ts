@@ -20401,6 +20401,8 @@ const vi: Translations = {
   'ai.read.sum': "{n} trường hợp tải cộng lại không nhân hệ số (không phải trạng thái thiết kế)",
   'ai.read.older': "Mô hình đã thay đổi sau đó.",
   'ai.history.cut': "Cuộc trò chuyện này đã dài: {n} tin nhắn đầu tiên không còn được gửi cho trợ lý. Nếu điều gì trong đó vẫn quan trọng, hãy nhắc lại hoặc bắt đầu cuộc trò chuyện mới.",
+  'ai.load.how': "Cách so sánh",
+  'ai.load.basis': "Mô hình được giải không kể trọng lượng bản thân của thanh, với tất cả tải trọng cùng lúc. Điều này cho biết mô hình chịu tải trọng mà công cụ nhận được. Nó không cho biết yêu cầu đã được hiểu đúng hay mô hình là đúng.",
   'ai.load.agrees': "Tải trọng được hiểu: {what}. Các phản lực tính được cân bằng với nó.",
   'ai.load.differs': "Các phản lực tính được không khớp với tải trọng được hiểu: {what}. Hãy kiểm tra tải trọng và gối trước khi dùng các kết quả này.",
   'ai.load.down': "{v} kN hướng xuống",

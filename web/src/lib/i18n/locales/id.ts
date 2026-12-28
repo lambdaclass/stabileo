@@ -20401,6 +20401,8 @@ const id: Translations = {
   'ai.read.sum': "{n} kasus beban dijumlahkan tanpa faktor (bukan keadaan desain)",
   'ai.read.older': "Model sudah berubah sejak itu.",
   'ai.history.cut': "Percakapan ini panjang: {n} pesan pertamanya tidak lagi dikirim ke asisten. Jika ada yang masih penting di dalamnya, ulangi atau mulai obrolan baru.",
+  'ai.load.how': "Cara membandingkannya",
+  'ai.load.basis': "Model dihitung tanpa berat sendiri batang, dengan semua bebannya sekaligus. Ini menyatakan bahwa model memikul beban yang diberikan kepada alat. Ini tidak menyatakan bahwa permintaan telah dipahami atau bahwa model sudah benar.",
   'ai.load.agrees': "Beban yang ditafsirkan: {what}. Reaksi hasil hitungan memikulnya.",
   'ai.load.differs': "Reaksi hasil hitungan tidak sesuai dengan beban yang ditafsirkan: {what}. Periksa beban dan tumpuan sebelum memakai hasil ini.",
   'ai.load.down': "{v} kN ke bawah",

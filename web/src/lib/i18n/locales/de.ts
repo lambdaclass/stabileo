@@ -13833,6 +13833,8 @@ const de: Translations = {
   "ai.read.sum": "{n} Lastfälle ohne Beiwerte addiert (kein Bemessungszustand)",
   "ai.read.older": "Das Modell wurde seitdem geändert.",
   "ai.history.cut": "Diese Unterhaltung ist lang: Ihre ersten {n} Nachrichten werden nicht mehr an den Assistenten gesendet. Wenn etwas daraus noch wichtig ist, wiederholen Sie es oder beginnen Sie einen neuen Chat.",
+  "ai.load.how": "So wurde verglichen",
+  "ai.load.basis": "Das Modell wurde ohne das Eigengewicht der Stäbe mit allen Lasten zugleich berechnet. Das besagt, dass das Modell die Last trägt, die dem Werkzeug genannt wurde. Es besagt nicht, dass die Anfrage verstanden wurde oder dass das Modell richtig ist.",
   "ai.load.agrees": "Interpretierte Last: {what}. Die berechneten Auflagerkräfte tragen sie.",
   "ai.load.differs": "Die berechneten Auflagerkräfte entsprechen nicht der interpretierten Last: {what}. Prüfen Sie Lasten und Lager, bevor Sie diese Ergebnisse verwenden.",
   "ai.load.down": "{v} kN nach unten",

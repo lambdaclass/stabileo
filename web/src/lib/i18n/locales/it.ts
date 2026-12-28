@@ -14144,6 +14144,8 @@ const it: Translations = {
   "ai.read.sum": "i {n} casi di carico sommati senza coefficienti (non uno stato di progetto)",
   "ai.read.older": "Il modello è cambiato dopo.",
   "ai.history.cut": "Questa conversazione è lunga: i suoi primi {n} messaggi non vengono più inviati all’assistente. Se qualcosa detto lì conta ancora, ripetilo o inizia una nuova chat.",
+  "ai.load.how": "Come è stato confrontato",
+  "ai.load.basis": "Il modello è stato risolto senza il peso proprio delle aste, con tutti i suoi carichi insieme. Questo dice che il modello porta il carico indicato allo strumento. Non dice che la richiesta sia stata capita né che il modello sia corretto.",
   "ai.load.agrees": "Carico interpretato: {what}. Le reazioni calcolate lo equilibrano.",
   "ai.load.differs": "Le reazioni calcolate non corrispondono al carico interpretato: {what}. Verifica i carichi e i vincoli prima di usare questi risultati.",
   "ai.load.down": "{v} kN verso il basso",

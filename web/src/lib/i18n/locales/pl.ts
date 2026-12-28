@@ -20401,6 +20401,8 @@ const pl: Translations = {
   'ai.read.sum': "suma {n} przypadków obciążenia bez współczynników (nie stan obliczeniowy)",
   'ai.read.older': "Model zmienił się od tego czasu.",
   'ai.history.cut': "Ta rozmowa jest długa: jej pierwsze {n} wiadomości nie są już wysyłane do asystenta. Jeśli coś z nich nadal ma znaczenie, powtórz to albo zacznij nowy czat.",
+  'ai.load.how': "Jak porównano",
+  'ai.load.basis': "Model obliczono bez ciężaru własnego prętów, ze wszystkimi obciążeniami naraz. To mówi, że model przenosi obciążenie podane narzędziu. Nie mówi, że prośba została zrozumiana ani że model jest poprawny.",
   'ai.load.agrees': "Zinterpretowane obciążenie: {what}. Obliczone reakcje je równoważą.",
   'ai.load.differs': "Obliczone reakcje nie odpowiadają zinterpretowanemu obciążeniu: {what}. Sprawdź obciążenia i podpory, zanim użyjesz tych wyników.",
   'ai.load.down': "{v} kN w dół",

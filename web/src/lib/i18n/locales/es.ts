@@ -14875,6 +14875,8 @@ const es: Record<string, string> = {
   "ai.read.sum": "los {n} casos de carga sumados sin mayorar (ningún estado de diseño)",
   "ai.read.older": "El modelo cambió después.",
   "ai.history.cut": "Esta conversación es larga: sus primeros {n} mensajes ya no se envían al asistente. Si algo de lo dicho ahí todavía importa, repetilo o empezá un chat nuevo.",
+  "ai.load.how": "Cómo se comparó",
+  "ai.load.basis": "El modelo se resolvió sin el peso propio de las barras, con todas sus cargas a la vez. Esto dice que el modelo lleva la carga que recibió la herramienta. No dice que el pedido se haya entendido ni que el modelo esté bien.",
   "ai.load.agrees": "Carga interpretada: {what}. Las reacciones calculadas la equilibran.",
   "ai.load.differs": "Las reacciones calculadas no corresponden a la carga interpretada: {what}. Revisá las cargas y los apoyos antes de usar estos resultados.",
   "ai.load.down": "{v} kN hacia abajo",

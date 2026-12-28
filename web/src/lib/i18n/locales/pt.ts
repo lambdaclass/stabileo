@@ -14528,6 +14528,8 @@ const pt: Translations = {
   "ai.read.sum": "os {n} casos de carga somados sem majorar (nenhum estado de projeto)",
   "ai.read.older": "O modelo mudou depois.",
   "ai.history.cut": "Esta conversa está longa: as primeiras {n} mensagens já não são enviadas ao assistente. Se algo dito nelas ainda importa, repita ou comece um novo chat.",
+  "ai.load.how": "Como foi comparado",
+  "ai.load.basis": "O modelo foi resolvido sem o peso próprio das barras, com todas as suas cargas de uma vez. Isto diz que o modelo leva a carga que a ferramenta recebeu. Não diz que o pedido foi entendido nem que o modelo está certo.",
   "ai.load.agrees": "Carga interpretada: {what}. As reações calculadas a equilibram.",
   "ai.load.differs": "As reações calculadas não correspondem à carga interpretada: {what}. Verifique as cargas e os apoios antes de usar estes resultados.",
   "ai.load.down": "{v} kN para baixo",

@@ -17,6 +17,11 @@ test.describe('@smoke The load a tool was told, against what the model solves', 
     const check = page.getByTestId('ai-load-check');
     await expect(check).toHaveText(/Interpreted load: 11 kN downward\. The reactions solved carry it\./);
     await expect(check).toHaveClass(/tone-info/);
+    const basis = page.getByTestId('ai-load-basis');
+    await expect(basis).not.toHaveAttribute('open', '');
+    await basis.locator('summary').click();
+    await expect(basis).toContainText("without the members' own weight");
+    await expect(basis).toContainText('It does not say the request was understood');
     expect(await page.evaluate(() => window.__stabileo.verticalReaction2D())).toBeCloseTo(11, 6);
     expect(sent, 'no request is made for it').toHaveLength(1);
   });

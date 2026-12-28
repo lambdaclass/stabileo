@@ -36,4 +36,10 @@ describe('what a draft applied came to', () => {
     expect(o).toMatchObject({ key: 'ai.appliedWithIssues', n: 1 });
     expect(o.diagnostics).toEqual([{ code: 'A', severity: 'warning', message: 'a' }]);
   });
+
+  it('solved, but the reactions are not the load the tool was told: applied, and not said as a success', () => {
+    expect(appliedOutcome({ solvedError: null, results: true, solver: [], findings: [], loadDiffers: true })).toEqual({ key: 'ai.applied', tone: 'warning', n: 0, diagnostics: [] });
+    expect(appliedOutcome({ solvedError: null, results: true, solver: [], findings: [], loadDiffers: false }).tone).toBe('success');
+  });
 });
+

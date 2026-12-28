@@ -13235,6 +13235,8 @@ const hu: Translations = {
   "ai.read.sum": "{n} tehereset tényezők nélküli összege (nem tervezési állapot)",
   "ai.read.older": "A modell azóta megváltozott.",
   "ai.history.cut": "Ez a beszélgetés hosszú: az első {n} üzenete már nem jut el az asszisztenshez. Ha valami fontos hangzott el bennük, ismételje meg, vagy kezdjen új csevegést.",
+  "ai.load.how": "Hogyan történt az összevetés",
+  "ai.load.basis": "A modell a rudak önsúlya nélkül, minden terhével egyszerre lett megoldva. Ez azt mondja, hogy a modell az eszköznek megadott terhet viseli. Nem mondja, hogy a kérés érthető volt, és azt sem, hogy a modell helyes.",
   "ai.load.agrees": "Értelmezett teher: {what}. A számított reakciók egyensúlyozzák.",
   "ai.load.differs": "A számított reakciók nem felelnek meg az értelmezett tehernek: {what}. Ellenőrizze a terheket és a támaszokat, mielőtt felhasználja ezeket az eredményeket.",
   "ai.load.down": "{v} kN lefelé",

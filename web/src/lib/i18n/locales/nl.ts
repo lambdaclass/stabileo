@@ -13783,6 +13783,8 @@ const nl: Translations = {
   "ai.read.sum": "de {n} belastinggevallen opgeteld zonder factoren (geen ontwerptoestand)",
   "ai.read.older": "Het model is sindsdien gewijzigd.",
   "ai.history.cut": "Dit gesprek is lang: de eerste {n} berichten worden niet meer naar de assistent gestuurd. Als iets daaruit nog van belang is, herhaal het dan of begin een nieuwe chat.",
+  "ai.load.how": "Hoe er is vergeleken",
+  "ai.load.basis": "Het model is berekend zonder het eigen gewicht van de staven, met al zijn belastingen tegelijk. Dit zegt dat het model de belasting draagt die het gereedschap kreeg. Het zegt niet dat de vraag begrepen is of dat het model klopt.",
   "ai.load.agrees": "Geïnterpreteerde belasting: {what}. De berekende reacties dragen ze.",
   "ai.load.differs": "De berekende reacties komen niet overeen met de geïnterpreteerde belasting: {what}. Controleer de belastingen en de opleggingen voordat je deze resultaten gebruikt.",
   "ai.load.down": "{v} kN omlaag",
