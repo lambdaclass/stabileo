@@ -20360,7 +20360,7 @@ const pl: Translations = {
   'floors.out.uneven': "sąsiednie rozpiętości różnią się ponad {max} razy",
   'floors.out.storeys': "katalog sięga {max} kondygnacji; wyżej potrzebny jest osobny układ usztywniający",
   'floors.out.deep': "ta rozpiętość wymaga większej wysokości niż ma system",
-  'floors.out.punching': "nawet przy grubości {depth} m przebicie przy słupach nie przechodzi",
+  'floors.out.punching': "płyta {depth} m na słupach {side} m nie wytrzymuje przebicia bez zbrojenia na ścinanie",
   'floors.out.depth': "wychodzi {v} m, a podano najwyżej {max} m",
   'floors.hint': "Wymiary startowe do porównania układów przy tych samych obciążeniach. Nic nie jest sprawdzone: zbuduj jeden, oblicz i sprawdź w arkuszach.",
   'compare.bestFor': "Pierwszy spełniający sprawdzenie, kryterium: {objective}",

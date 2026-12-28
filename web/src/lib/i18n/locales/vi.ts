@@ -20360,7 +20360,7 @@ const vi: Translations = {
   'floors.out.uneven': "các nhịp liền kề chênh hơn {max} lần",
   'floors.out.storeys': "danh mục đến {max} tầng; cao hơn cần hệ chịu lực ngang riêng",
   'floors.out.deep': "nhịp này cần chiều cao vượt hệ sàn",
-  'floors.out.punching': "dày {depth} m vẫn không đạt chọc thủng tại cột",
+  'floors.out.punching': "sàn dày {depth} m trên cột {side} m không chịu được chọc thủng khi không có cốt thép chống cắt",
   'floors.out.depth': "cao {v} m, trong khi yêu cầu tối đa {max} m",
   'floors.hint': "Kích thước ban đầu để so sánh các hệ dưới cùng tải trọng. Chưa kiểm tra gì: hãy dựng, tính và kiểm tra bằng bảng tính.",
   'compare.bestFor': "Phương án đầu tiên đạt kiểm tra, theo {objective}",

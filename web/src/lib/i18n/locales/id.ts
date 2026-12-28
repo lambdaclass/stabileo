@@ -20360,7 +20360,7 @@ const id: Translations = {
   'floors.out.uneven': "bentang bersebelahan berbeda lebih dari {max} kali",
   'floors.out.storeys': "katalog sampai {max} lantai; lebih tinggi perlu sistem lateral sendiri",
   'floors.out.deep': "bentang itu butuh tinggi melebihi sistem",
-  'floors.out.punching': "dengan tebal {depth} m pun geser pons di kolom belum cukup",
+  'floors.out.punching': "pelat {depth} m di atas kolom {side} m tidak menahan geser pons tanpa tulangan geser",
   'floors.out.depth': "tingginya {v} m, padahal diminta maksimal {max} m",
   'floors.hint': "Ukuran awal untuk membandingkan sistem dengan beban yang sama. Belum ada yang diverifikasi: bangun satu, hitung, lalu periksa dengan lembar hitung.",
   'compare.bestFor': "Yang pertama lolos verifikasi, menurut {objective}",

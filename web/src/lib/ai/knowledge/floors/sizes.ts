@@ -57,7 +57,7 @@ export function plankDepth(s: BuiltSystem, along: readonly LineSpan[]): FloorDep
 
 export interface ColumnShear { position: Position; sideM: number; tributaryM2: number }
 
-/** Demand over capacity in shear about a square column, with no shear reinforcement: at d/2 with vc = 0.33 λs √f'c (ACI 318-19 22.6.5.2, 22.5.5.1.3), or at 2d and at its face by EN 1992-1-1. */
+/** Demand over capacity in shear about a square column, with no shear reinforcement: at d/2 with vc = 0.33 λs √f'c (ACI 318-19 22.6.5.2, 22.5.5.1.3), or at 2d (EN 1992-1-1 6.4.2, 6.4.4). */
 export function punchingRatio(c: ColumnShear, depthM: number, load: { dead: number; live: number }, fcMPa: number, code: KnowledgeCode): number {
   const d = depthM - TO_BARS;
   if (isEurocode(code)) return eurocodePunching(c, d, load, fcMPa);
@@ -76,11 +76,9 @@ const FACES = { interior: 4, edge: 3, corner: 2 } as const, QUARTERS = { interio
 function eurocodePunching(c: ColumnShear, d: number, load: { dead: number; live: number }, fck: number): number {
   const faces = FACES[c.position], quarters = QUARTERS[c.position], r = 2 * d, side = c.sideM;
   const u1 = faces * side + (quarters * Math.PI * r) / 2, inside = side ** 2 + faces * side * r + (quarters * Math.PI * r ** 2) / 4;
-  const u0 = c.position === 'interior' ? 4 * side : c.position === 'edge' ? Math.min(side + 3 * d, 3 * side) : Math.min(3 * d, 2 * side);
   const k = Math.min(2, 1 + Math.sqrt(0.2 / d)), shear = UNBALANCED[c.position] * (EC.dead * load.dead + EC.live * load.live);
   const vRdc = Math.max((0.18 / EC.gammaC) * k * Math.cbrt(100 * EC.bars * fck), 0.035 * k ** 1.5 * Math.sqrt(fck));
-  const vMax = 0.4 * 0.6 * (1 - fck / 250) * (fck / EC.gammaC);
-  return Math.max((shear * (c.tributaryM2 - inside)) / (1000 * vRdc * u1 * d), (shear * (c.tributaryM2 - side ** 2)) / (1000 * vMax * u0 * d));
+  return (shear * (c.tributaryM2 - inside)) / (1000 * vRdc * u1 * d);
 }
 
 /** The depths a beamless floor is tried at, from what its deflection asks for to the deepest its system goes. */

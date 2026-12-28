@@ -14103,7 +14103,7 @@ const it: Translations = {
   "floors.out.uneven": "luci vicine differiscono più di {max} volte",
   "floors.out.storeys": "il catalogo arriva a {max} piani; più in alto serve un sistema laterale proprio",
   "floors.out.deep": "quella luce chiede più altezza di quella del sistema",
-  "floors.out.punching": "anche con {depth} m di soletta il punzonamento ai pilastri non passa",
+  "floors.out.punching": "una soletta di {depth} m su pilastri di {side} m non resiste al punzonamento senza armatura a taglio",
   "floors.out.depth": "viene alta {v} m e hai chiesto al massimo {max} m",
   "floors.hint": "Misure di partenza per confrontare i sistemi con gli stessi carichi. Nulla è verificato: costruirne uno, calcolarlo e controllarlo con i fogli.",
   "compare.bestFor": "La prima che verifica, per {objective}",

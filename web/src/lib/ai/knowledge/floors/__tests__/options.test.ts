@@ -41,13 +41,13 @@ describe('the floors of a regular building', () => {
     expect(r).toBeCloseTo(v / c, 6);
   });
 
-  it('under EN 1992 the shear is taken at twice the depth, and at the column where that is worse', () => {
+  it('under EN 1992 the shear is taken at twice the depth, about the sides inside the slab', () => {
     const load = { dead: 6.5, live: 2 }, d = 0.165, q = 1.35 * 6.5 + 1.5 * 2, k = Math.min(2, 1 + Math.sqrt(200 / 165));
     const vRdc = 0.12 * k * (0.5 * 25) ** (1 / 3);
     const inside = 0.4 ** 2 + 4 * 0.4 * 0.33 + Math.PI * 0.33 ** 2, u1 = 4 * 0.4 + 2 * Math.PI * 0.33;
     expect(punchingRatio({ position: 'interior', sideM: 0.4, tributaryM2: 36 }, 0.2, load, 25, EC)).toBeCloseTo((1.15 * q * (36 - inside)) / (1000 * vRdc * u1 * d), 6);
-    const atFace = (1.5 * q * (9 - 0.1 ** 2)) / (1000 * 0.4 * 0.6 * 0.9 * (25 / 1.5) * 0.2 * d);
-    expect(punchingRatio({ position: 'corner', sideM: 0.1, tributaryM2: 9 }, 0.2, load, 25, EC)).toBeCloseTo(atFace, 6);
+    const edge = 0.4 ** 2 + 3 * 0.4 * 0.33 + (Math.PI * 0.33 ** 2) / 2, uEdge = 3 * 0.4 + Math.PI * 0.33;
+    expect(punchingRatio({ position: 'edge', sideM: 0.4, tributaryM2: 18 }, 0.2, load, 25, EC)).toBeCloseTo((1.4 * q * (18 - edge)) / (1000 * vRdc * uEdge * d), 6);
   });
 
   it('under EN 1992 every floor has depths of its own, near the ones a worked example of the book gives', () => {
@@ -59,6 +59,15 @@ describe('the floors of a regular building', () => {
     const flat = FLOOR_SYSTEMS.find((s) => s.id === 'floor.flat.plate')!;
     expect(Math.abs(9 / paramsOf(flat, EC).divisor! / 0.35 - 1)).toBeLessThan(0.05);
     expect(paramsOf(flat, CODE).divisor).toBeUndefined();
+  });
+
+  it('widens the columns of a low building for its slab to hold in shear, and takes the least concrete of the pairs that do', () => {
+    const b = brief({ spans_x: [7, 7], spans_y: [7, 7], storeys: 1 }), o = of(b, 'floor.flat.plate')[0]!;
+    expect(o.columnsM.interior).toBeGreaterThan(0.3);
+    expect(o.columnsM.interior).toBeLessThanOrEqual(7 / 12);
+    const load = { dead: o.ownKnM2 + 1.5, live: 2 };
+    expect(punchingRatio({ position: 'interior', sideM: o.columnsM.interior - 0.05, tributaryM2: 49 }, o.slabM, load, 25, CODE)).toBeGreaterThan(1);
+    expect(o.slabM).toBeLessThan(0.3);
   });
 
   it('thickens a slab with no beams until its columns hold in shear, and turns it down when none does', () => {

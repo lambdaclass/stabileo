@@ -42,6 +42,8 @@ export interface FloorAnswer {
 }
 
 const sum = (v: readonly number[]) => v.reduce((a, b) => a + b, 0);
+const COLUMN_STEP = 0.05;
+const floorTo = (v: number, step: number) => round(Math.floor(v / step + 1e-9) * step, 3);
 const round = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d;
 const lineOf = (spans: readonly number[]): LineSpan[] => spans.map((spanM, i) => ({ spanM, ends: (Number(i > 0) + Number(i < spans.length - 1)) as 0 | 1 | 2 }));
 const axesOf = (spans: readonly number[]) => spans.reduce<number[]>((a, s) => [...a, round(a.at(-1)! + s, 4)], [0]);
@@ -74,6 +76,17 @@ function columnSides(b: FloorBrief, floorKnM2: number, clearM: number, code: Kno
   return { sides, at, rules: [...rules] };
 }
 
+/** Widens each kind of column until the slab holds about it in shear, no further than `most`; returns the worst that is left. */
+function widenColumns(b: FloorBrief, columns: ReturnType<typeof columnSides>, depthM: number, load: { dead: number; live: number }, most: number, code: KnowledgeCode): number {
+  const worst = { interior: 0, edge: 0, corner: 0 };
+  for (let i = 0; i <= b.spansX.length; i++) for (let j = 0; j <= b.spansY.length; j++) { const p = columns.at(i, j); worst[p] = Math.max(worst[p], tributary(b.spansX, i) * tributary(b.spansY, j)); }
+  return Math.max(...(Object.keys(worst) as Position[]).filter((p) => worst[p] > 0).map((position) => {
+    const ratio = () => punchingRatio({ position, sideM: columns.sides[position], tributaryM2: worst[position] }, depthM, load, concreteFc(code), code);
+    while (ratio() > 1 && columns.sides[position] + COLUMN_STEP <= most + 1e-9) columns.sides[position] = round(columns.sides[position] + COLUMN_STEP, 3);
+    return ratio();
+  }));
+}
+
 function build(s: BuiltSystem, b: FloorBrief, code: KnowledgeCode, along?: 'x' | 'y'): FloorOption | EngineMessage {
   const x = lineOf(b.spansX), y = lineOf(b.spansY), rc = { code, seismic: isSeismic(b, code) }, rules = new Set<string>();
   const line = (spans: LineSpan[]): Size => { const z = beamLineSizes(spans, rc); return { b: z.width, h: Math.max(...z.depths) }; };
@@ -91,6 +104,7 @@ function build(s: BuiltSystem, b: FloorBrief, code: KnowledgeCode, along?: 'x' |
     const floorM = Math.max(slabM, beams?.x.h ?? 0, beams?.y.h ?? 0);
     return { slabM, floorKnM2, floorM, columns: columnSides(b, floorKnM2 + b.deadKnM2 + b.liveKnM2, b.storeyM - floorM, code) };
   };
+  const ownOf = (w: ReturnType<typeof whole>) => w.floorKnM2 + (GAMMA * b.storeyM * sum(b.spansX.concat(0).flatMap((_, i) => b.spansY.concat(0).map((__, j) => w.columns.sides[w.columns.at(i, j)] ** 2)))) / area;
   let found: { floor: FloorDepth; w: ReturnType<typeof whole>; punching?: number } | null = null;
   if (beams) {
     const span = along === 'y' ? y : x;
@@ -99,25 +113,18 @@ function build(s: BuiltSystem, b: FloorBrief, code: KnowledgeCode, along?: 'x' |
     if (s.slab === 'solid' && !isEurocode(code)) rules.add(RULES.rcSlabThickness.id);
     found = { floor, w: whole(floor) };
   } else {
-    const least = param(RULES.rcColumnSimplified, 'minSideM', code);
-    for (const floor of beamlessDepths(s, x, y, least, code)) {
-      const w = whole(floor), load = { dead: w.floorKnM2 + b.deadKnM2, live: b.liveKnM2 };
-      let worst = 0;
-      for (let i = 0; i <= x.length; i++) for (let j = 0; j <= y.length; j++) {
-        const position = w.columns.at(i, j);
-        worst = Math.max(worst, punchingRatio({ position, sideM: w.columns.sides[position], tributaryM2: tributary(b.spansX, i) * tributary(b.spansY, j) }, floor.depthM, load, concreteFc(code), code));
-      }
-      if (worst <= 1) { found = { floor, w, punching: worst }; break; }
+    const p = paramsOf(s, code), most = floorTo(Math.max(...b.spansX, ...b.spansY) / p.maxColumnDivisor!, COLUMN_STEP);
+    for (const floor of beamlessDepths(s, x, y, param(RULES.rcColumnSimplified, 'minSideM', code), code)) {
+      const w = whole(floor), punching = widenColumns(b, w.columns, floor.depthM, { dead: w.floorKnM2 + b.deadKnM2, live: b.liveKnM2 }, most, code);
+      if (punching <= 1 && (!found || ownOf(w) < ownOf(found.w) - 1e-9)) found = { floor, w, punching };
     }
-    if (!found) return msg('floors.out.punching', { depth: paramsOf(s, code).maxDepthM! });
+    if (!found) return msg('floors.out.punching', { depth: p.maxDepthM!, side: most });
   }
   const { floor, w } = found;
   if (b.maxDepthM !== undefined && w.floorM > b.maxDepthM + 1e-9) return msg('floors.out.depth', { v: round(w.floorM, 2), max: b.maxDepthM });
   w.columns.rules.forEach((r) => rules.add(r));
 
-  const ax = axesOf(b.spansX), ay = axesOf(b.spansY);
-  const columnsM3 = b.storeys * b.storeyM * sum(ax.flatMap((_, i) => ay.map((__, j) => w.columns.sides[w.columns.at(i, j)] ** 2)));
-  const ownKnM2 = w.floorKnM2 + (GAMMA * columnsM3) / (area * b.storeys);
+  const ownKnM2 = ownOf(w);
   return {
     id: `${s.id}${along ? `.${along}` : ''}`, system: s, ...(along ? { along, runM: Math.max(...(along === 'x' ? b.spansX : b.spansY)) } : {}),
     spec: specOf(b, deadKnM2, { s, along, slabM: floor.depthM, beams, sideAt: (i, j) => w.columns.sides[w.columns.at(i, j)] }),

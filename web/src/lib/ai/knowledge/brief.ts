@@ -67,12 +67,12 @@ export function parseBrief(input: unknown, aids: ProjectAids = projectAids()): K
 }
 
 const FLOOR_FIELDS = {
-  spans_x: { type: 'array', items: { type: 'number' }, description: 'A building: its spans along X, m' },
-  spans_y: { type: 'array', items: { type: 'number' }, description: 'A building: its spans along Y, m' },
-  storeys: { type: 'integer', description: 'A building: floors above the base' },
+  spans_x: { type: 'array', items: { type: 'number' }, description: 'A building, along X, m' },
+  spans_y: { type: 'array', items: { type: 'number' }, description: 'Along Y, m' },
+  storeys: { type: 'integer', description: 'Above the base' },
   storey_height_m: { type: 'number' },
-  seismic_zone: { type: 'integer', description: 'A building: INPRES-CIRSOC 103 zone, 0 to 4' },
-  seismic_design: { type: 'boolean', description: 'A building: the place asks for ductile concrete' },
+  seismic_zone: { type: 'integer', description: 'INPRES-CIRSOC 103, 0 to 4' },
+  seismic_design: { type: 'boolean', description: 'The place asks for ductile concrete' },
 };
 
 export function briefToolDefinition(interpretation: Record<string, unknown>, aids: ProjectAids = projectAids()) {

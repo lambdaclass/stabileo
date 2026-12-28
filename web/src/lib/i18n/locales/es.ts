@@ -14834,7 +14834,7 @@ const es: Record<string, string> = {
   "floors.out.uneven": "hay luces vecinas que difieren más de {max} veces",
   "floors.out.storeys": "el catálogo llega hasta {max} pisos; más alto pide un sistema lateral propio",
   "floors.out.deep": "la altura que pide esa luz pasa la del sistema",
-  "floors.out.punching": "con {depth} m de losa todavía no alcanza el punzonado en las columnas",
+  "floors.out.punching": "con losa de {depth} m y columnas de {side} m no resiste el punzonado sin armadura de corte",
   "floors.out.depth": "da {v} m de altura y pediste {max} m como máximo",
   "floors.hint": "Medidas de arranque para comparar sistemas con las mismas cargas. Nada está verificado: armá uno, calculalo y revisalo con las planillas.",
   "compare.bestFor": "La primera que verifica, por {objective}",

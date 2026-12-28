@@ -13742,7 +13742,7 @@ const nl: Translations = {
   "floors.out.uneven": "naburige overspanningen verschillen meer dan {max} keer",
   "floors.out.storeys": "de catalogus gaat tot {max} verdiepingen; hoger vraagt een eigen stabiliteitssysteem",
   "floors.out.deep": "die overspanning vraagt meer hoogte dan het systeem heeft",
-  "floors.out.punching": "ook met {depth} m dikte voldoet de pons bij de kolommen niet",
+  "floors.out.punching": "een plaat van {depth} m op kolommen van {side} m houdt het bij pons niet zonder dwarskrachtwapening",
   "floors.out.depth": "hij wordt {v} m hoog en u vroeg hoogstens {max} m",
   "floors.hint": "Startmaten om systemen onder dezelfde lasten te vergelijken. Niets is getoetst: bouw er een, bereken en controleer hem met de bladen.",
   "compare.bestFor": "De eerste die voldoet, op {objective}",

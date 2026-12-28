@@ -13792,7 +13792,7 @@ const fr: Translations = {
   "floors.out.uneven": "des portées voisines diffèrent de plus de {max} fois",
   "floors.out.storeys": "le catalogue va jusqu'à {max} niveaux ; plus haut, il faut un contreventement propre",
   "floors.out.deep": "cette portée demande plus de hauteur que n'en a le système",
-  "floors.out.punching": "même avec {depth} m d'épaisseur, le poinçonnement aux poteaux ne passe pas",
+  "floors.out.punching": "une dalle de {depth} m sur des poteaux de {side} m ne résiste pas au poinçonnement sans armatures d’effort tranchant",
   "floors.out.depth": "elle fait {v} m de haut et vous demandez {max} m au plus",
   "floors.hint": "Dimensions de départ pour comparer les systèmes sous les mêmes charges. Rien n'est vérifié : construisez-en un, calculez-le et contrôlez-le avec les feuilles.",
   "compare.bestFor": "La première qui vérifie, par {objective}",

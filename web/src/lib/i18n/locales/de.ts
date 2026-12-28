@@ -13792,7 +13792,7 @@ const de: Translations = {
   "floors.out.uneven": "benachbarte Spannweiten unterscheiden sich um mehr als das {max}-Fache",
   "floors.out.storeys": "der Katalog reicht bis {max} Geschosse; höher braucht ein eigenes Aussteifungssystem",
   "floors.out.deep": "die Spannweite braucht mehr Höhe, als das System hat",
-  "floors.out.punching": "auch mit {depth} m Dicke reicht das Durchstanzen an den Stützen nicht",
+  "floors.out.punching": "eine {depth} m dicke Platte auf {side} m breiten Stützen hält dem Durchstanzen ohne Schubbewehrung nicht stand",
   "floors.out.depth": "sie wird {v} m hoch, gewünscht sind höchstens {max} m",
   "floors.hint": "Startmaße zum Vergleich der Systeme unter gleichen Lasten. Nichts ist nachgewiesen: bauen, berechnen und mit den Tabellen prüfen.",
   "compare.bestFor": "Die erste nachgewiesene, nach {objective}",

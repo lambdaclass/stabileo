@@ -14487,7 +14487,7 @@ const pt: Translations = {
   "floors.out.uneven": "há vãos vizinhos que diferem mais de {max} vezes",
   "floors.out.storeys": "o catálogo vai até {max} pavimentos; mais alto pede um sistema lateral próprio",
   "floors.out.deep": "a altura que esse vão pede passa a do sistema",
-  "floors.out.punching": "mesmo com {depth} m de laje a punção nos pilares não passa",
+  "floors.out.punching": "com laje de {depth} m e pilares de {side} m não resiste à punção sem armadura de cisalhamento",
   "floors.out.depth": "dá {v} m de altura e você pediu no máximo {max} m",
   "floors.hint": "Medidas iniciais para comparar sistemas com as mesmas cargas. Nada está verificado: monte um, calcule e confira com as planilhas.",
   "compare.bestFor": "A primeira que verifica, por {objective}",

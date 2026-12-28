@@ -20360,7 +20360,7 @@ const ja: Translations = {
   'floors.out.uneven': "隣り合うスパンの比が {max} を超える",
   'floors.out.storeys': "カタログは {max} 階まで。それ以上は専用の水平抵抗系が必要",
   'floors.out.deep': "このスパンには高さが足りない",
-  'floors.out.punching': "厚さ {depth} m でも柱まわりのパンチングが足りない",
+  'floors.out.punching': "厚さ {depth} m のスラブと {side} m の柱では、せん断補強なしではパンチングに耐えられない",
   'floors.out.depth': "高さ {v} m となり、指定の上限 {max} m を超える",
   'floors.hint': "同じ荷重でシステムを比べるための初期寸法です。未検証なので、モデル化して解析し、シートで確認してください。",
   'compare.bestFor': "検証を満たす最初の案（基準: {objective}）",

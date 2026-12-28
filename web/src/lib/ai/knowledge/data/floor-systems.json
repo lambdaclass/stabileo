@@ -23,7 +23,7 @@
     },
     {
       "id": "floor.flat.plate", "family": "monolithic", "modality": "generates", "slab": "solid", "beams": false,
-      "spanM": [4, 7.5], "params": { "edgeDivisor": 30, "innerDivisor": 33, "minDepthM": 0.16, "maxDepthM": 0.3, "stepM": 0.01, "maxAspect": 2, "maxNeighbourRatio": 1.5 },
+      "spanM": [4, 7.5], "params": { "edgeDivisor": 30, "innerDivisor": 33, "minDepthM": 0.16, "maxDepthM": 0.3, "stepM": 0.01, "maxColumnDivisor": 12, "maxAspect": 2, "maxNeighbourRatio": 1.5 },
       "byCode": { "en-1992-1-1": { "divisor": 25, "maxDepthM": 0.35 } },
       "excludes": ["seismic"], "needs": ["punching", "lateral"],
       "codes": ["cirsoc-201-2025", "cirsoc-201-2005", "aci-318-19", "en-1992-1-1"],
@@ -32,7 +32,7 @@
     },
     {
       "id": "floor.waffle", "family": "monolithic", "modality": "generates", "slab": "waffle", "beams": false,
-      "spanM": [7, 9.4], "params": { "divisor": 20, "maxRibDepthRatio": 3.5, "minDepthM": 0.3, "maxDepthM": 0.45, "stepM": 0.05, "maxAspect": 1.5, "maxNeighbourRatio": 1.5 },
+      "spanM": [7, 9.4], "params": { "divisor": 20, "maxRibDepthRatio": 3.5, "minDepthM": 0.3, "maxDepthM": 0.45, "stepM": 0.05, "maxColumnDivisor": 12, "maxAspect": 1.5, "maxNeighbourRatio": 1.5 },
       "excludes": ["seismic"], "needs": ["punching", "lateral"],
       "codes": ["cirsoc-201-2025", "cirsoc-201-2005", "aci-318-19", "en-1992-1-1"],
       "capabilities": { "predimension": "yes", "generate": "yes", "analyse": "yes", "verify": "partial" },

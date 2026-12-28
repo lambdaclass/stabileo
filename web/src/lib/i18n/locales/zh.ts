@@ -14392,7 +14392,7 @@ const zh: Translations = {
   "floors.out.uneven": "相邻跨度之比大于 {max}",
   "floors.out.storeys": "目录最多 {max} 层；更高需专门的抗侧体系",
   "floors.out.deep": "该跨度所需高度超出体系范围",
-  "floors.out.punching": "板厚 {depth} m 时柱处冲切仍不满足",
+  "floors.out.punching": "{depth} m 厚的板支承在 {side} m 的柱上，不配抗剪钢筋时抗冲切不足",
   "floors.out.depth": "高度为 {v} m，要求不超过 {max} m",
   "floors.hint": "相同荷载下比较各体系的初始尺寸，均未验算：请建模、计算并用计算表校核。",
   "compare.bestFor": "通过验算的首选方案，依据：{objective}",

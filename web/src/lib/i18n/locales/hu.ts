@@ -13194,7 +13194,7 @@ const hu: Translations = {
   "floors.out.uneven": "a szomszédos fesztávok több mint {max}-szeresen eltérnek",
   "floors.out.storeys": "a katalógus {max} szintig terjed; magasabbhoz külön merevítőrendszer kell",
   "floors.out.deep": "ez a fesztáv nagyobb magasságot kér, mint amit a rendszer ad",
-  "floors.out.punching": "{depth} m vastagsággal sem felel meg átszúródásra az oszlopoknál",
+  "floors.out.punching": "egy {depth} m vastag lemez {side} m-es oszlopokon nyírási vasalás nélkül nem felel meg átszúródásra",
   "floors.out.depth": "{v} m magas lenne, Ön legfeljebb {max} m-t kért",
   "floors.hint": "Kiinduló méretek a rendszerek azonos terhek melletti összehasonlításához. Semmi sincs ellenőrizve: építsen meg egyet, számítsa ki, és ellenőrizze a táblázatokkal.",
   "compare.bestFor": "Az első igazolt változat, szempont: {objective}",

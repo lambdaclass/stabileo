@@ -20360,7 +20360,7 @@ const ko: Translations = {
   'floors.out.uneven': "인접 경간의 비가 {max}를 초과",
   'floors.out.storeys': "목록은 {max}층까지이며 그 이상은 별도의 횡력 시스템이 필요",
   'floors.out.deep': "이 경간에는 시스템 높이가 부족함",
-  'floors.out.punching': "두께 {depth} m에서도 기둥부 뚫림전단이 부족함",
+  'floors.out.punching': "{side} m 기둥 위 {depth} m 슬래브는 전단보강 없이는 뚫림전단을 견디지 못합니다",
   'floors.out.depth': "높이가 {v} m로 요청한 최대 {max} m를 초과",
   'floors.hint': "같은 하중에서 시스템을 비교하기 위한 초기 치수입니다. 검증된 값이 아니므로 모델을 만들고 해석한 뒤 시트로 확인하세요.",
   'compare.bestFor': "검증된 첫 번째 안, 기준: {objective}",

@@ -14845,7 +14845,7 @@ const en: Record<string, string> = {
   "floors.out.uneven": "neighbouring spans differ by more than {max} times",
   "floors.out.storeys": "the catalogue goes up to {max} storeys; taller needs a lateral system of its own",
   "floors.out.deep": "that span asks for more depth than the system has",
-  "floors.out.punching": "even {depth} m deep it does not hold in punching at the columns",
+  "floors.out.punching": "a {depth} m slab on {side} m columns does not hold in punching without shear reinforcement",
   "floors.out.depth": "it comes to {v} m deep and you asked for {max} m at most",
   "floors.hint": "Starting sizes to compare systems under the same loads. Nothing is verified: build one, solve it and check it with the sheets.",
   "compare.bestFor": "The first that verifies, by {objective}",

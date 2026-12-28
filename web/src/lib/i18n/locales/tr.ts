@@ -13802,7 +13802,7 @@ const tr: Translations = {
   "floors.out.uneven": "komşu açıklıklar {max} kattan fazla farklı",
   "floors.out.storeys": "katalog {max} kata kadar; daha yükseği kendi yanal sistemini ister",
   "floors.out.deep": "bu açıklık sistemin yüksekliğinden fazlasını istiyor",
-  "floors.out.punching": "{depth} m kalınlıkta bile kolonlarda zımbalama yetmiyor",
+  "floors.out.punching": "{side} m kolonlar üzerinde {depth} m döşeme, kesme donatısı olmadan zımbalamaya dayanmıyor",
   "floors.out.depth": "{v} m yükseklik çıkıyor, en çok {max} m istediniz",
   "floors.hint": "Sistemleri aynı yükler altında karşılaştırmak için başlangıç boyutları. Hiçbiri doğrulanmadı: birini kurun, çözün ve çizelgelerle kontrol edin.",
   "compare.bestFor": "Doğrulanan ilk seçenek, ölçüt: {objective}",
