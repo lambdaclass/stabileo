@@ -14,7 +14,7 @@
   const GROUPS: Array<{ label: string; views: PaneView[] }> = [
     { label: 'rcSheets.pane.group.plan', views: ['plan', 'bars'] },
     { label: 'rcSheets.pane.group.slabs', views: ['use', 'bottomX', 'bottomY', 'topX', 'topY', 'stripsX', 'stripsY', 'deflection'] },
-    { label: 'rcSheets.pane.group.foundation', views: ['pressure'] },
+    { label: 'rcSheets.pane.group.foundation', views: ['footingBars', 'pressure'] },
     { label: 'rcSheets.pane.group.model', views: ['3d'] },
   ];
   const order = $derived(rows.levels ?? []);
@@ -24,7 +24,8 @@
   ], order));
   const selected = $derived(new Set(row?.keys ?? []));
   const follow = $derived(row && storeys.includes(row.storey) ? row.storey : storey && storeys.includes(storey) ? storey : storeys.find((s) => s !== FOUNDATIONS) ?? storeys[0] ?? '');
-  const shown = (p: SidePane) => (p.view === 'pressure' ? FOUNDATIONS : p.storey && storeys.includes(p.storey) ? p.storey : follow);
+  const ofFoundations = (v: PaneView) => v === 'pressure' || v === 'footingBars';
+  const shown = (p: SidePane) => (ofFoundations(p.view) ? FOUNDATIONS : p.storey && storeys.includes(p.storey) ? p.storey : follow);
   const results = $derived(mapResults());
   let result = $state('');
   const chosen = $derived(results.some((r) => r.id === result) ? result : results[0]?.id ?? '');
@@ -46,7 +47,7 @@
         <select value={p.view} onchange={(e) => rcPanes.setView(p.id, e.currentTarget.value as PaneView)} aria-label={t('rcSheets.pane.view')} data-testid="rc-pane-view">
           {#each GROUPS as g (g.label)}<optgroup label={t(g.label)}>{#each g.views as v (v)}<option value={v}>{t(`rcSheets.pane.view.${v}`)}</option>{/each}</optgroup>{/each}
         </select>
-        {#if p.view !== 'pressure'}
+        {#if !ofFoundations(p.view)}
           <select value={at} onchange={(e) => rcPanes.setStorey(p.id, e.currentTarget.value)} aria-label={t('rcSheets.col.level')} data-testid="rc-pane-storey">
             {#each storeys as s (s)}<option value={s}>{storeyLabel(s, t)}</option>{/each}
           </select>
