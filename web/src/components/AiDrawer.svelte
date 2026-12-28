@@ -4,7 +4,7 @@
   import { resultsStore, modelStore, uiStore, historyStore } from '../lib/store';
   import { solveProgress } from '../lib/store/solve-progress.svelte';
   import type { ModelProvenance } from '../lib/model/provenance';
-  import { t, tp, tpn, te, i18n } from '../lib/i18n';
+  import { t, tp, tpn, i18n } from '../lib/i18n';
   import { aiKeys } from '../lib/ai/keys.svelte';
   import { aiService, formatTokens } from '../lib/ai/service.svelte';
   import { aiApi } from '../lib/api/ai';
@@ -93,6 +93,7 @@
   import KnowledgeCard from './ai/KnowledgeCard.svelte';
   import { hypothesisKeys, optionToUse } from '../lib/ai/knowledge/option-facts';
   import { withRanking } from '../lib/ai/conversation';
+  import { te } from '../lib/i18n/engine-text';
   import { unmodelledLines } from '../lib/ai/knowledge/card-text';
   import { floorOptions } from '../lib/ai/knowledge/floors/options';
   import type { FloorBrief } from '../lib/ai/knowledge/floors/brief';
