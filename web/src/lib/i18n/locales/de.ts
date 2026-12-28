@@ -13707,7 +13707,7 @@ const de: Translations = {
   "ai.as.footbridgeChecks": "Prüfung der Fußgängerbrücke",
   "ai.as.footbridgeChecksValue": "Durchbiegung unter Fußgängerlast bis L/{n} und erste vertikale Eigenfrequenz von mindestens {hz} Hz",
   "ai.footbridge.noLateral": "Fußgängerbrücke ohne Wind und Erdbeben: nur Schwerelasten.",
-  "ai.truss.suctionGiven": "Der resultierende Windsog ist der von dir angegebene, senkrecht zur Dachfläche nach außen auf die Knoten des Obergurts angesetzt. Keine Norm hat ihn berechnet.",
+  "ai.truss.suctionGiven": "Der resultierende Windsog ist der von Ihnen angegebene, senkrecht zur Dachfläche nach außen auf die Knoten des Obergurts angesetzt. Keine Norm hat ihn berechnet.",
   "senior.footbridgeSagFails": "Die Brücke biegt sich unter Fußgängerlast {mm} mm durch: L/{n}, mehr als L/{limit}",
   "senior.footbridgeSagOk": "Durchbiegung unter Fußgängerlast: {mm} mm, L/{n} (Grenze L/{limit})",
   "senior.footbridgeSagWhy": "Eine Brücke, die beim Begehen stark nachgibt, wirkt unsicher, auch wenn sie trägt. Der AASHTO-Leitfaden für Fußgängerbrücken begrenzt die Durchbiegung aus Fußgängerlast auf die Spannweite durch 360. Abhilfe schaffen höhere Träger oder schwerere Gurte.",
