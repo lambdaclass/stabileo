@@ -1,0 +1,51 @@
+{
+  "id": "staad-double-angles",
+  "date": "2026-12-28",
+  "prs": [],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "aiscAnglePairs"
+    ]
+  },
+  "title": {
+    "en": "Double AISC angles imported from STAAD.Pro",
+    "es": "Ángulos dobles AISC importados de STAAD.Pro",
+    "pt": "Cantoneiras duplas AISC importadas do STAAD.Pro",
+    "de": "Aus STAAD.Pro importierte AISC-Doppelwinkel",
+    "fr": "Cornières doubles AISC importées de STAAD.Pro",
+    "hu": "STAAD.Pro-ból importált kettős AISC szögacélok",
+    "tr": "STAAD.Pro'dan içe aktarılan çift AISC köşebentler",
+    "it": "Angolari doppi AISC importati da STAAD.Pro",
+    "nl": "Dubbele AISC-hoekprofielen uit STAAD.Pro",
+    "zh": "从 STAAD.Pro 导入的 AISC 双角钢",
+    "ru": "Парные уголки AISC, импортированные из STAAD.Pro",
+    "id": "Siku ganda AISC yang diimpor dari STAAD.Pro",
+    "ja": "STAAD.Pro から読み込んだ AISC の二丁合せ山形鋼",
+    "vi": "Thép góc đôi AISC nhập từ STAAD.Pro",
+    "ko": "STAAD.Pro에서 가져온 AISC 2중 ㄱ형강",
+    "pl": "Podwójne kątowniki AISC zaimportowane ze STAAD.Pro"
+  },
+  "explanation": {
+    "en": "This project has a pair of AISC angles read from a STAAD.Pro file. Its inertia about the axis between the two angles was too large, about 1.9 times for 2L4x4x1/2 and 2.3 for 2L6x4x1/2, because each angle was placed as if its centroid were at the middle of its legs. Pairs with the short legs together (SD) were read with the long ones together. Import the file again, or choose the section again, and solve; solving alone keeps the old values.",
+    "es": "Este proyecto tiene un par de ángulos AISC leído de un archivo de STAAD.Pro. Su inercia respecto del eje que pasa entre los dos ángulos era mayor que la real, unas 1,9 veces en 2L4x4x1/2 y 2,3 en 2L6x4x1/2, porque cada ángulo se ubicaba como si su centro de gravedad estuviera en el medio de sus alas. Los pares con las alas cortas juntas (SD) entraban con las largas juntas. Volvé a importar el archivo, o a elegir la sección, y calculá; calcular solo conserva los valores viejos.",
+    "pt": "Este projeto tem um par de cantoneiras AISC lido de um arquivo do STAAD.Pro. A inércia em torno do eixo entre as duas cantoneiras era maior que a real, cerca de 1,9 vezes em 2L4x4x1/2 e 2,3 em 2L6x4x1/2, porque cada cantoneira era posicionada como se o centroide estivesse no meio das abas. Os pares com as abas curtas juntas (SD) entravam com as longas juntas. Importe o arquivo novamente, ou escolha a seção novamente, e calcule; só calcular mantém os valores antigos.",
+    "de": "Dieses Projekt enthält ein Paar AISC-Winkel aus einer STAAD.Pro-Datei. Das Trägheitsmoment um die Achse zwischen den Winkeln war zu groß, etwa 1,9-mal bei 2L4x4x1/2 und 2,3-mal bei 2L6x4x1/2, weil jeder Winkel so angeordnet wurde, als läge sein Schwerpunkt in der Mitte seiner Schenkel. Paare mit den kurzen Schenkeln aneinander (SD) wurden mit den langen gelesen. Importieren Sie die Datei neu oder wählen Sie den Querschnitt neu und berechnen Sie; nur neu zu berechnen behält die alten Werte.",
+    "fr": "Ce projet contient une paire de cornières AISC lue dans un fichier STAAD.Pro. Son inertie autour de l'axe entre les deux cornières était trop grande, environ 1,9 fois pour 2L4x4x1/2 et 2,3 pour 2L6x4x1/2, car chaque cornière était placée comme si son centre de gravité était au milieu de ses ailes. Les paires à ailes courtes accolées (SD) étaient lues avec les ailes longues accolées. Importez à nouveau le fichier, ou choisissez à nouveau la section, puis lancez le calcul ; recalculer seul conserve les anciennes valeurs.",
+    "hu": "A projektben van egy STAAD.Pro fájlból beolvasott AISC szögacélpár. A két szögacél közötti tengelyre vett inerciája túl nagy volt, 2L4x4x1/2 esetén körülbelül 1,9-szeres, 2L6x4x1/2 esetén 2,3-szeres, mert minden szögacél úgy került a helyére, mintha a súlypontja a szárai közepén lenne. A rövid szárukkal összefordított párokat (SD) a hosszú szárukkal összefordítva olvastuk be. Importálja újra a fájlt, vagy válassza ki újra a szelvényt, majd számítson; az újraszámítás önmagában megtartja a régi értékeket.",
+    "tr": "Bu projede bir STAAD.Pro dosyasından okunan AISC köşebent çifti var. İki köşebent arasındaki eksene göre ataleti fazla büyüktü; 2L4x4x1/2 için yaklaşık 1,9 kat, 2L6x4x1/2 için 2,3 kat. Nedeni, her köşebendin ağırlık merkezi kollarının ortasındaymış gibi yerleştirilmesiydi. Kısa kolları sırt sırta olan çiftler (SD) uzun kolları sırt sırta okunuyordu. Dosyayı yeniden içe aktarın ya da kesiti yeniden seçin ve çözün; yalnızca çözmek eski değerleri korur.",
+    "it": "Questo progetto ha una coppia di angolari AISC letta da un file di STAAD.Pro. La sua inerzia rispetto all'asse tra i due angolari era troppo grande, circa 1,9 volte per 2L4x4x1/2 e 2,3 per 2L6x4x1/2, perché ogni angolare veniva posizionato come se il baricentro fosse a metà delle ali. Le coppie con le ali corte accostate (SD) venivano lette con quelle lunghe accostate. Importa di nuovo il file, o scegli di nuovo la sezione, e calcola; ricalcolare soltanto mantiene i vecchi valori.",
+    "nl": "Dit project heeft een paar AISC-hoekprofielen uit een STAAD.Pro-bestand. Het traagheidsmoment om de as tussen de twee hoekprofielen was te groot, ongeveer 1,9 keer voor 2L4x4x1/2 en 2,3 keer voor 2L6x4x1/2, omdat elk hoekprofiel werd geplaatst alsof het zwaartepunt in het midden van de benen lag. Paren met de korte benen tegen elkaar (SD) werden met de lange benen tegen elkaar gelezen. Importeer het bestand opnieuw, of kies de doorsnede opnieuw, en bereken; alleen opnieuw berekenen behoudt de oude waarden.",
+    "zh": "本项目中有一对从 STAAD.Pro 文件读入的 AISC 角钢。其绕两角钢之间轴线的惯性矩偏大，2L4x4x1/2 约为 1.9 倍，2L6x4x1/2 约为 2.3 倍，原因是每个角钢按形心位于肢宽中点来布置。短肢相并 (SD) 的组合被读成长肢相并。请重新导入文件或重新选择截面，然后计算；仅重新计算会保留旧值。",
+    "ru": "В проекте есть пара уголков AISC, прочитанная из файла STAAD.Pro. Её момент инерции относительно оси между уголками был завышен, примерно в 1,9 раза для 2L4x4x1/2 и в 2,3 раза для 2L6x4x1/2, потому что каждый уголок размещался так, будто его центр тяжести находится посередине полок. Пары с короткими полками вместе (SD) читались с длинными полками вместе. Импортируйте файл заново или выберите сечение заново и выполните расчёт; один пересчёт сохраняет старые значения.",
+    "id": "Proyek ini memiliki sepasang siku AISC yang dibaca dari berkas STAAD.Pro. Inersianya terhadap sumbu di antara kedua siku terlalu besar, sekitar 1,9 kali untuk 2L4x4x1/2 dan 2,3 kali untuk 2L6x4x1/2, karena setiap siku ditempatkan seolah titik beratnya berada di tengah kakinya. Pasangan dengan kaki pendek saling membelakangi (SD) dibaca dengan kaki panjang yang saling membelakangi. Impor kembali berkasnya, atau pilih kembali penampangnya, lalu hitung; menghitung ulang saja mempertahankan nilai lama.",
+    "ja": "このプロジェクトには、STAAD.Pro のファイルから読み込んだ AISC 山形鋼の組があります。各山形鋼の図心が脚の中央にあるものとして配置されていたため、二本の間の軸まわりの断面二次モーメントが大きすぎ、2L4x4x1/2 で約 1.9 倍、2L6x4x1/2 で約 2.3 倍でした。短脚どうしを合わせた組 (SD) は長脚どうしとして読まれていました。ファイルを読み込み直すか断面を選び直して解析してください。再計算だけでは古い値のままです。",
+    "vi": "Dự án này có một cặp thép góc AISC đọc từ tệp STAAD.Pro. Mô men quán tính quanh trục nằm giữa hai thép góc lớn hơn thực tế, khoảng 1,9 lần với 2L4x4x1/2 và 2,3 lần với 2L6x4x1/2, vì mỗi thép góc được đặt như thể trọng tâm nằm ở giữa cánh. Các cặp ghép cánh ngắn (SD) được đọc thành ghép cánh dài. Hãy nhập lại tệp, hoặc chọn lại tiết diện, rồi tính; chỉ tính lại thì vẫn giữ giá trị cũ.",
+    "ko": "이 프로젝트에는 STAAD.Pro 파일에서 읽은 AISC ㄱ형강 한 쌍이 있습니다. 각 형강의 도심이 다리 중앙에 있는 것처럼 배치되어 두 형강 사이 축에 대한 단면2차모멘트가 너무 컸습니다. 2L4x4x1/2는 약 1.9배, 2L6x4x1/2는 약 2.3배였습니다. 짧은 다리를 맞댄 조합(SD)은 긴 다리를 맞댄 것으로 읽혔습니다. 파일을 다시 가져오거나 단면을 다시 선택한 뒤 해석하세요. 다시 해석하는 것만으로는 이전 값이 유지됩니다.",
+    "pl": "Projekt zawiera parę kątowników AISC wczytaną z pliku STAAD.Pro. Jej moment bezwładności względem osi między kątownikami był za duży, około 1,9 raza dla 2L4x4x1/2 i 2,3 raza dla 2L6x4x1/2, bo każdy kątownik umieszczano tak, jakby jego środek ciężkości leżał w połowie ramion. Pary złączone krótkimi ramionami (SD) wczytywano jako złączone długimi. Zaimportuj plik ponownie albo wybierz przekrój ponownie i oblicz; samo ponowne obliczenie zachowuje stare wartości."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-staad-double-angles.md",
+    "heading": "Sections read from STAAD.Pro files"
+  }
+}
