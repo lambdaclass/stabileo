@@ -95,6 +95,7 @@
   const needs = (r: ListRow) => rowNeeds(r, r.family === 'line' ? spansOf(r) : []);
   type ListRow = SheetRow | (LineLayout & { family: 'line'; status: 'ok' | 'warn' | 'fail' });
   const footingView = $derived(shownFootings(rows, footingPreview.system));
+  const paneRows = $derived<SheetRows>({ ...rows, footing: footingView });
   const tabRows = (k: SheetTab) => (k === 'beam' ? rows.line.map((l) => ({ ...l, family: 'line' as const, status: lineStatus(l) })) : k === 'footing' ? footingView : TAB_FAMILIES[k].flatMap((f) => rows[f] as ListRow[])) as ListRow[];
   const all = $derived(tabRows(tab));
   const vlevels = $derived(verticalItems(rows.column, rows.wall).map((it) => (it.kind === 'row' ? it.row.level : it.pier.level) ?? ''));
@@ -394,7 +395,7 @@
   </div>
   {#if beside && rcPanes.fold !== 'side'}
     {#if !rcPanes.fold}<RcPaneDivider {desk} />{/if}
-    <RcSidePanes {rows} row={paneRow} storey={level} onopen={openFromPane} />
+    <RcSidePanes rows={paneRows} row={paneRow} storey={level} onopen={openFromPane} />
   {:else if beside}<button type="button" class="rcw-fold" onclick={() => rcPanes.setFold(null)} data-testid="rc-unfold-side"><span>{t('rcSheets.pane.views')}</span></button>{/if}
   </div>
   <FailuresBar foot />
