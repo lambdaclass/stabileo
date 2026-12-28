@@ -145,6 +145,7 @@ flowchart LR
 
   ASCE7 -. "7-10" .-> NEC["NEC-15<br/>Ecuador"]
   AISC -. "360-10" .-> NEC
+  AISC -. "360-16" .-> CYTHYE["ÇYTHYE 2018<br/>Türkiye"]
   ASCE7 -. "7-22" .-> NSE["AGIES NSE 2024<br/>Guatemala"]
   ACI -. "318S-19" .-> NSE
   ASCE7 -. "7-05" .-> REP["REP-2021<br/>Panamá"]
@@ -213,7 +214,7 @@ already runs, and whether the code text is available for free.
 | China | GB 55001-2021 and GB 55002-2021 over GB 50009-2012 and GB/T 50011-2010 (2024 edition) | GB 55008-2021 over GB/T 50010-2010 (2024 edition) | the general codes are official and free |
 | Pakistan, Philippines, Bangladesh, Saudi Arabia | BCP 2021, NSCP 2015, BNBC 2020, SBC 2024 | ACI-based chapters of the same codes | mixed |
 | Europe | EN with more national annexes; Italy's NTC 2018, Spain's CTE and NCSE-02, Switzerland's SIA codes; the second generation from 2028 | EN 1992-1-1; Spain's Código Estructural | first generation in legal repositories; several annexes free |
-| Türkiye | TS 498, TBDY 2018 (in Stabileo) | TS 500:2000 | TBDY official and free |
+| Türkiye | TS 498, TBDY 2018 (in Stabileo) | TS 500:2000; steel to ÇYTHYE 2018 | TBDY official and free |
 | Russia, Central Asia, Vietnam | SP 20.13330, SP 14.13330 (base 2018 text with OSR-2015 maps); SP RK 2.03-30-2017*; TCVN 2737:2023, TCVN 9386-1:2025 | SP 63.13330; TCVN 5574:2018 (a transcription of SP 63) | Russian legal databases; Kazakh text free; Vietnamese 2025 seismic annex sold |
 | Korea, Japan | KDS 41 12 00 and 41 17 00; Building Standard Law, its Enforcement Order and MLIT notifications | KDS 14 20; AIJ RC standard 2024 | Korea and the Japanese law official and free; AIJ sold |
 | Iran, Egypt | Standard 2800, 5th edition (mandatory for new public contracts from June 2026), Topic 6; ECP 201-2012 | Topic 9; ECP 203-2020 | Iran official and free; Egypt sold by HBRC |

@@ -45,6 +45,7 @@ inductive Code where
   | NBR
   | TS500
   | TS498
+  | CYTHYE
   | SP
   | TCVN5574
   | IR2800
@@ -87,7 +88,7 @@ inductive Rel where
   | derives | draws | resembles
   deriving DecidableEq, Repr
 
-def allCodes : List Code := [.NEHRP, .ASCE7, .C101, .C102, .C104, .IC103, .SNI1726, .SNI1727, .BCP, .SBC, .NSR, .NCH432, .NCH433, .NCH2369, .NBBO, .TBDY, .UBC, .NSCP, .BNBC, .ACI, .C201, .SNI2847, .NSRC, .DS60, .E060, .E030, .BCPC, .AISC, .C301, .NSRF, .E090, .NCH427, .EN, .UKNA, .NAS, .TCVN9386, .EC2, .BSEC2, .NBR, .TS500, .TS498, .SP, .TCVN5574, .IR2800, .ECP201, .KZ, .TCVN2737, .NEC, .NSE, .REP, .CSCR, .NTC, .RNC, .PRBC, .CHOC, .CDCRD, .SI413, .RPA, .KSEN, .ESEN, .SANS, .RPS, .DBC, .OSC, .ISC, .SGNA, .THMR, .TWRC, .MNBC, .NBC105, .IS, .NBC103, .NTCIT, .CTE, .CE, .SIA, .NPR9998]
+def allCodes : List Code := [.NEHRP, .ASCE7, .C101, .C102, .C104, .IC103, .SNI1726, .SNI1727, .BCP, .SBC, .NSR, .NCH432, .NCH433, .NCH2369, .NBBO, .TBDY, .UBC, .NSCP, .BNBC, .ACI, .C201, .SNI2847, .NSRC, .DS60, .E060, .E030, .BCPC, .AISC, .C301, .NSRF, .E090, .NCH427, .EN, .UKNA, .NAS, .TCVN9386, .EC2, .BSEC2, .NBR, .TS500, .TS498, .CYTHYE, .SP, .TCVN5574, .IR2800, .ECP201, .KZ, .TCVN2737, .NEC, .NSE, .REP, .CSCR, .NTC, .RNC, .PRBC, .CHOC, .CDCRD, .SI413, .RPA, .KSEN, .ESEN, .SANS, .RPS, .DBC, .OSC, .ISC, .SGNA, .THMR, .TWRC, .MNBC, .NBC105, .IS, .NBC103, .NTCIT, .CTE, .CE, .SIA, .NPR9998]
 
 def implemented : Code → Bool
   | .NEHRP => false
@@ -111,7 +112,7 @@ def implemented : Code → Bool
   | .BNBC => true
   | .ACI => false
   | .C201 => true
-  | .SNI2847 => false
+  | .SNI2847 => true
   | .NSRC => true
   | .DS60 => true
   | .E060 => true
@@ -131,6 +132,7 @@ def implemented : Code → Bool
   | .NBR => true
   | .TS500 => true
   | .TS498 => true
+  | .CYTHYE => true
   | .SP => false
   | .TCVN5574 => false
   | .IR2800 => false
@@ -192,6 +194,7 @@ def edges : List (Code × Code × Rel) := [
   (.ACI, .BNBC, .draws),
   (.AISC, .BNBC, .draws),
   (.AISC, .NEC, .draws),
+  (.AISC, .CYTHYE, .draws),
   (.ACI, .C201, .derives),
   (.ACI, .SNI2847, .draws),
   (.ACI, .NSRC, .draws),
@@ -299,6 +302,7 @@ def rank : Code → Nat
   | .NBR => 1
   | .TS500 => 1
   | .TS498 => 0
+  | .CYTHYE => 1
   | .SP => 0
   | .TCVN5574 => 1
   | .IR2800 => 2
@@ -363,6 +367,7 @@ def adapters : List (String × Code) := [
   ("ts498-1997-wind", .TS498),
   ("ts498-1997-snow", .TS498),
   ("tbdy2018", .TBDY),
+  ("cythye-2018", .CYTHYE),
   ("nec15-basis", .NEC),
   ("nec15-loads", .NEC),
   ("nec15-wind", .NEC),
@@ -420,6 +425,7 @@ def adapters : List (String × Code) := [
   ("sni1727-loads", .SNI1727),
   ("sni1727-wind", .SNI1727),
   ("sni-1727", .SNI1727),
+  ("sni2847-2019", .SNI2847),
   ("nbr8681-basis", .NBR),
   ("nbr6120-loads", .NBR),
   ("nbr6123-wind", .NBR),

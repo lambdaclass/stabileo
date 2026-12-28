@@ -1,7 +1,7 @@
 import type { CheckRow } from '../../design-contract';
 import { statusOfRatio } from '../../design-contract/status';
 import type { EngineMessage } from '../../codes/message';
-import type { AngleParams, SteelDesignParams } from '../codes/argentina/cirsoc301';
+import type { AngleParams, SteelDesignParams, SteelVerification } from '../codes/argentina/cirsoc301';
 
 /** KL/r about the worse of the two geometric axes; null for an angle, whose least radius is about neither. */
 export function klr(p: SteelDesignParams): number | null {
@@ -34,4 +34,32 @@ export function limitRow(as: { code: string; edition: string; clause: string; ma
 export function withRowAfter(rows: CheckRow[], titleKey: string, row: CheckRow): CheckRow[] {
   const at = rows.findIndex((r) => r.titleKey === titleKey);
   return [...rows.slice(0, at + 1), row, ...rows.slice(at + 1)];
+}
+
+/** A single angle on its least radius; a pair on its own two axes. */
+export function memberSlenderness(p: SteelDesignParams): number | null {
+  const shape = p.shape as string;
+  if (shape === '2L') return klr({ ...p, shape: 'I' });
+  if (shape !== 'L') return klr(p);
+  return p.angle ? Math.max((p.Kx ?? 1) * (p.Lx ?? p.L), (p.Ky ?? 1) * (p.Ly ?? p.L)) / leastAngleRadius(p.angle) : null;
+}
+
+export interface SlendernessLimits {
+  code: string; edition: string;
+  limits: Readonly<Record<'compression' | 'tension', { clause: string; max: number }>>;
+  note: (params: { klr: string; limit: number; clause: string }) => EngineMessage;
+}
+
+/** Each limit after the check of its own force; rods and cables have none. */
+export function withSlendernessLimits(rows: CheckRow[], v: Pick<SteelVerification, 'inputs'>, as: SlendernessLimits): CheckRow[] {
+  const all = (v.inputs ?? []).filter((p) => (p.shape as string) !== 'rod').map(memberSlenderness).filter((x): x is number => x !== null);
+  if (!all.length) return rows;
+  const demand = Math.max(...all);
+  let out = rows;
+  for (const kind of ['compression', 'tension'] as const) {
+    const after = `steelSheet.check.${kind}`, { clause, max } = as.limits[kind];
+    if (!out.some((r) => r.titleKey === after)) continue;
+    out = withRowAfter(out, after, limitRow({ code: as.code, edition: as.edition, clause, max, tension: kind === 'tension', note: as.note({ klr: demand.toFixed(1), limit: max, clause }) }, demand));
+  }
+  return out;
 }

@@ -57,6 +57,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'regulations.name.nch427',
   'steelSheet.nch427.slenderness',
   'steelSheet.bnbc.slenderness',
+  'steelSheet.country.TR',
   'regulations.name.necAc',
   'steelSheet.e090.shearYielding',
   'steelSheet.e090.shearInelastic',

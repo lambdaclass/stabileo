@@ -3,15 +3,16 @@ import { check, type CheckLine, type Materials, type SheetCode } from '../types'
 import { BNBC_SET } from './bnbc2020';
 import { E060_SET } from './e060';
 import { NTC23_SET } from './ntc2023';
+import { SNI2847_SET } from './sni2847';
 
 export const ES = 2e5;
 export const EPS_CU = 0.003;
 /** 10.3.4: a section is tension-controlled from this net tensile strain; 10.3.5: a member under 0.10·f'c·Ag of axial force reaches at least the other. */
 export const EPS_TENSION = 0.005, EPS_MIN = 0.004;
 
-/** What a country changes in ACI 318-08: NSR-10 Título C numbers its clauses with a C and lowers the axial cap and the steel of columns; Chile's DS 60 changes ties and walls; Bangladesh's BNBC renumbers it; Peru's E.060 comes from 318-05 with φ, least steel, cracking, development, walls and deflection of its own; Mexico City's NTC 2023 follows 318-19 with what `ntc` holds. */
+/** What a country changes in ACI 318-08: NSR-10 Título C numbers its clauses with a C and lowers the axial cap and the steel of columns; Chile's DS 60 changes ties and walls; Bangladesh's BNBC and Indonesia's SNI 2847 renumber it; Peru's E.060 comes from 318-05 with φ, least steel, cracking, development, walls and deflection of its own; Mexico City's NTC 2023 follows 318-19 with what `ntc` holds. */
 export interface Aci08Set {
-  id: 'nsr10' | 'ds60' | 'e060' | 'ntc23' | 'bnbc';
+  id: 'nsr10' | 'ds60' | 'e060' | 'ntc23' | 'bnbc' | 'sni2847';
   ref: (clauses: string) => string;
   /** The share of φ·Po a tied column takes (10.3.6.2). */
   axialCap: number;
@@ -104,9 +105,9 @@ export const DS60_SET: Aci08Set = {
   joist: { clause: '8.13.3', limits: ({ bw }) => ({ depth: 3.5 * bw, spacing: 0.75, spacingText: '75 cm', centres: false }) },
 };
 
-const SETS: Partial<Record<SheetCode, Aci08Set>> = { 'nsr10-c-2010': NSR10_SET, 'ds60-2011': DS60_SET, 'e060-2009': E060_SET, 'ntc-concreto-2023': NTC23_SET, 'bnbc2020-concrete': BNBC_SET };
+const SETS: Partial<Record<SheetCode, Aci08Set>> = { 'nsr10-c-2010': NSR10_SET, 'ds60-2011': DS60_SET, 'e060-2009': E060_SET, 'ntc-concreto-2023': NTC23_SET, 'bnbc2020-concrete': BNBC_SET, 'sni2847-2019': SNI2847_SET };
 
-export { BNBC_SET, E060_SET, NTC23_SET };
+export { BNBC_SET, E060_SET, NTC23_SET, SNI2847_SET };
 
 /** The set of a code built on ACI 318-08; undefined for the others. */
 export const aci08SetOf = (code: SheetCode): Aci08Set | undefined => SETS[code];

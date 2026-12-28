@@ -17,6 +17,7 @@ import { nbr8800Rows } from './nbr8800';
 import { e090Rows } from './e090';
 import { bnbcSteelRows } from './bnbc-steel';
 import { nch427Rows } from './nch427';
+import { cythyeRows } from './cythye';
 import { necAcRows } from './nec-ac';
 import { ntcAceroRows } from './ntc-acero';
 import { CIRSOC201_DESIGN_EDITION } from '../codes/argentina/cirsoc201-basis';
@@ -111,6 +112,7 @@ export function steelCheckRows(v: SteelVerification, spec: SteelSpec = 'cirsoc30
   if (spec === 'nbr8800-2008') return nbr8800Rows(steelCheckRows(v, 'aisc360-22'), v);
   if (spec === 'nch427-2016') return nch427Rows(steelCheckRows(v, 'aisc360-22'), v);
   if (spec === 'nec15-steel') return necAcRows(steelCheckRows(v, 'aisc360-22'));
+  if (spec === 'cythye-2018') return cythyeRows(steelCheckRows(v, 'aisc360-22'), v);
   if (spec === 'bnbc2020-steel') return bnbcSteelRows(steelCheckRows(v, 'aisc360-22'), v);
   if (spec === 'ntc-acero-2023') return ntcAceroRows(memberRows(v, 'ntc-acero-2023'), v);
   if (spec === 'e090-2006') return e090Rows(memberRows(v, 'e090-2006'));

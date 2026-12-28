@@ -1813,6 +1813,11 @@ const steelZh: Translations = {
   ...c303Zh,
   ...s100Zh,
   "generator.cat.shells": "曲面壳体与容器",
+  'regulations.name.cythye': 'ÇYTHYE（{edition}），钢结构',
+  'steelSheet.country.TR': '土耳其',
+  'steelSheet.cythye.basis': '{clause}：ÇYTHYE 在此处与 AISC 360-16 一致；计算过程采用 AISC 360 的公式与编号（{aisc}）。',
+  'steelSheet.cythye.scope': '2016 年法规的 2018 年 2 月文本，采用荷载与抗力系数设计法（YDKT）。第 7 至 11 章与 AISC 360-16 一致，因此采用 AISC 360-22 的验算。受压时 Lc/i 不超过 200，受拉时 L/i 不超过 300。有两项验算比法规更严：矩形实心杆取到 1.5·My，而法规允许 1.6·My；矩形管还验算法规未要求的 AISC F7.4 弯扭屈曲。未评估：安全系数设计法（GKT）和 TBDY 2018 的钢结构体系。焊接管按壁厚的 0.93 倍计算（5.4.2），但 EN 10210 热成型管以及表中已给出设计壁厚的 AISC 管除外。',
+  'steelSheet.cythye.slenderness': '  长细比 {klr}，最大 {limit}（{clause}）',
 };
 
 export default withA360(steelZh, 'zh');

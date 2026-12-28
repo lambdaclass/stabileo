@@ -1811,6 +1811,11 @@ const steelVi: Translations = {
   ...c303Vi,
   ...s100Vi,
   "generator.cat.shells": "Vỏ cong và bể chứa",
+  'regulations.name.cythye': 'ÇYTHYE ({edition}), thép',
+  'steelSheet.country.TR': 'Thổ Nhĩ Kỳ',
+  'steelSheet.cythye.basis': '{clause}: ở đây ÇYTHYE theo AISC 360-16; phần tính toán viết bằng công thức và cách đánh số của AISC 360 ({aisc}).',
+  'steelSheet.cythye.scope': 'Quy định năm 2016 theo bản tháng 2 năm 2018, theo hệ số tải trọng và sức kháng (YDKT). Các chương 7 đến 11 theo AISC 360-16, nên áp dụng bộ kiểm tra AISC 360-22. Lc/i tối đa 200 khi nén và L/i tối đa 300 khi kéo. Hai kiểm tra chặt hơn quy định: thanh đặc chữ nhật dừng ở 1,5·My, trong khi quy định cho phép 1,6·My, và ống chữ nhật còn được kiểm tra mất ổn định xoắn ngang theo AISC F7.4, điều quy định không yêu cầu. Không đánh giá: thiết kế theo hệ số an toàn (GKT) và các hệ kết cấu thép của TBDY 2018. Ống hàn được tính với 0,93 chiều dày thành (5.4.2), trừ ống hoàn thiện nóng EN 10210 và ống AISC, vì bảng của chúng đã cho chiều dày tính toán.',
+  'steelSheet.cythye.slenderness': '  Độ mảnh {klr}, tối đa {limit} ({clause})',
 };
 
 export default withA360(steelVi, 'vi');

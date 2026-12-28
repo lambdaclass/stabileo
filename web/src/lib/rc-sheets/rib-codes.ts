@@ -8,7 +8,7 @@ import { stripAtAxial as is456AtAxial, stripCapacity as is456Strip } from './is4
 import { fywdOf, nbrMat, swMinOf, vc0Of, vrd2Of } from './nbr6118/basis';
 import { stripAtAxial as nbrAtAxial, stripCapacity as nbrStrip } from './nbr6118/section';
 import { minArea as nbrMinArea } from './nbr6118/beam-flexure';
-import { BNBC_SET, DS60_SET, E060_SET, NSR10_SET, NTC23_SET, aci08Mat, fytOf, reducedOf, rootFc, type Aci08Set } from './aci318-08/basis';
+import { BNBC_SET, DS60_SET, E060_SET, NSR10_SET, NTC23_SET, SNI2847_SET, aci08Mat, fytOf, reducedOf, rootFc, type Aci08Set } from './aci318-08/basis';
 import { minArea as aci08MinArea } from './aci318-08/beam-flexure';
 import { avMinOf, vcOf } from './aci318-08/beam-shear';
 import { stripAtAxial as aci08AtAxial } from './aci318-08/section';
@@ -307,7 +307,7 @@ const aci08Of = (set: Aci08Set): RibCodeRules => {
   };
 };
 
-const RULES: Record<SheetCode, RibCodeRules> = { 'cirsoc201-2025': ACI, 'aci318-19': ACI, 'en1992-1-1': ec2Of(EC2_SET), 'bs-en1992-1-1': ec2Of(UK_SET), 'ts500-2000': TS500, 'is456-2000': IS456, 'nbr6118-2023': NBR6118, 'nsr10-c-2010': aci08Of(NSR10_SET), 'ds60-2011': aci08Of(DS60_SET), 'e060-2009': aci08Of(E060_SET), 'ntc-concreto-2023': aci08Of(NTC23_SET), 'bnbc2020-concrete': aci08Of(BNBC_SET) };
+const RULES: Record<SheetCode, RibCodeRules> = { 'cirsoc201-2025': ACI, 'aci318-19': ACI, 'en1992-1-1': ec2Of(EC2_SET), 'bs-en1992-1-1': ec2Of(UK_SET), 'ts500-2000': TS500, 'is456-2000': IS456, 'nbr6118-2023': NBR6118, 'nsr10-c-2010': aci08Of(NSR10_SET), 'ds60-2011': aci08Of(DS60_SET), 'e060-2009': aci08Of(E060_SET), 'ntc-concreto-2023': aci08Of(NTC23_SET), 'bnbc2020-concrete': aci08Of(BNBC_SET), 'sni2847-2019': aci08Of(SNI2847_SET) };
 
 export const ribRules = (code: SheetCode): RibCodeRules => RULES[code];
 

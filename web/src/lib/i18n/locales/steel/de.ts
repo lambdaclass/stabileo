@@ -1868,6 +1868,11 @@ const steelDe: Translations = {
   ...c303De,
   ...s100De,
   "generator.cat.shells": "Gekrümmte Schalen und Behälter",
+  'regulations.name.cythye': 'ÇYTHYE ({edition}), Stahl',
+  'steelSheet.country.TR': 'Türkei',
+  'steelSheet.cythye.basis': '{clause}: ÇYTHYE folgt hier AISC 360-16; die Rechnung ist mit den Ausdrücken und Nummern der AISC 360 ({aisc}) geschrieben.',
+  'steelSheet.cythye.scope': 'Verordnung von 2016 in der Fassung vom Februar 2018, mit Last- und Widerstandsbeiwerten (YDKT). Ihre Abschnitte 7 bis 11 folgen AISC 360-16, daher gilt der Nachweis der AISC 360-22. Lc/i endet bei 200 unter Druck und L/i bei 300 unter Zug. Zwei Nachweise sind strenger als die Verordnung: Rechteckstäbe enden bei 1,5·My, wo sie 1,6·My zulässt, und Rechteckrohre erhalten zusätzlich das Biegedrillknicken nach AISC F7.4, das sie nicht verlangt. Nicht geführt werden die Bemessung mit Sicherheitsbeiwerten (GKT) und die Stahlsysteme der TBDY 2018. Geschweißte Rohre gehen mit dem 0,93-fachen ihrer Wanddicke ein (5.4.2), außer warmgefertigten nach EN 10210 und denen des AISC, deren Tabellen schon die Bemessungswanddicke angeben.',
+  'steelSheet.cythye.slenderness': '  Schlankheit {klr}, höchstens {limit} ({clause})',
 };
 
 export default withA360(steelDe, 'de');

@@ -59,6 +59,7 @@ import type { MemberDesignResult, DesignCheckSummary } from './design-check-resu
 import { isDesigned, isDesignedMember, maskAxialDemand } from './design/behaviour-demands';
 import { isVariableMember, memberSectionAt } from '../section/variable';
 import { BNBC_CB_MAX } from './design/bnbc-steel';
+import { withDesignWall } from './design/cythye';
 
 // ─── Station Demands ─────────────────────────────────────────
 
@@ -1164,6 +1165,7 @@ function checkCompleteSteelMember(
   } else if (ang.kind === 'refused') {
     sdp.shape = `angle-${ang.detail ?? ang.reason}`;
   }
+  if (opts.spec === 'cythye-2018') Object.assign(sdp, withDesignWall(sdp, (section as { profileFamily?: string }).profileFamily));
 
 
   // An I or a channel takes each shear on its own elements (G.2 web, G.6 flanges); any other

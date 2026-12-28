@@ -1691,5 +1691,10 @@ const steelPt: Record<string, string> = {
   'steelSheet.proposal.noneSlender': 'Nenhum perfil da família atende a esbeltez: KL/r = {klr} e o limite é {limit} ({clause}). Muda com um comprimento de flambagem menor (travar um ponto intermediário, unir as diagonais em X onde se cruzam), com a barra trabalhando só à tração, outra família de maior raio de giração (tubos) ou pares de cantoneiras com espaçadores declarados.',
   'steelSheet.proposal.noneStrength': 'Nenhum perfil da família verifica o que governa ({clause}). Tente outra família, pares de cantoneiras com espaçadores declarados ou uma geometria diferente: mais apoios, menor vão ou a barra travada.',
   "generator.cat.shells": "Cascas curvas e reservatórios",
+  'regulations.name.cythye': 'ÇYTHYE ({edition}), aço',
+  'steelSheet.country.TR': 'Turquia',
+  'steelSheet.cythye.basis': '{clause}: a ÇYTHYE segue aqui a AISC 360-16; o desenvolvimento é escrito com as expressões e a numeração da AISC 360 ({aisc}).',
+  'steelSheet.cythye.scope': 'Regulamento de 2016 no texto de fevereiro de 2018, por fatores de carga e resistência (YDKT). As seções 7 a 11 seguem a AISC 360-16, por isso se aplica o verificador da AISC 360-22. Lc/i vai até 200 na compressão e L/i até 300 na tração. Duas verificações são mais exigentes que o regulamento: as barras retangulares vão até 1,5·My, onde ele admite 1,6·My, e os tubos retangulares levam também a flambagem lateral com torção de AISC F7.4, que ele não pede. Não são avaliados o dimensionamento por fatores de segurança (GKT) nem os sistemas de aço da TBDY 2018. Os tubos soldados são calculados com 0,93 da espessura (5.4.2), exceto os acabados a quente EN 10210 e os AISC, cujas tabelas já dão a espessura de cálculo.',
+  'steelSheet.cythye.slenderness': '  Esbeltez {klr}, no máximo {limit} ({clause})',
 };
 export default withA360(steelPt, 'pt');

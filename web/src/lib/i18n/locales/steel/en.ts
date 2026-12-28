@@ -1687,5 +1687,10 @@ const steelEn: Record<string, string> = {
   'steelSheet.proposal.noneSlender': 'No profile of the family meets the slenderness: KL/r = {klr} against a limit of {limit} ({clause}). A shorter buckling length changes it (brace an intermediate point, join crossed braces where they cross), as does a member working in tension only, a family with a larger radius of gyration (tubes) or pairs of angles with their fillers declared.',
   'steelSheet.proposal.noneStrength': 'No profile of the family passes what governs ({clause}). Try another family, pairs of angles with their fillers declared, or a different geometry: more supports, a shorter span or the member braced.',
   "generator.cat.shells": "Curved shells and vessels",
+  'regulations.name.cythye': 'ÇYTHYE ({edition}), steel',
+  'steelSheet.country.TR': 'Türkiye',
+  'steelSheet.cythye.basis': '{clause}: ÇYTHYE follows AISC 360-16 here; the working is written with the expressions and numbering of AISC 360 ({aisc}).',
+  'steelSheet.cythye.scope': 'Regulation of 2016 in its text of February 2018, by load and resistance factors (YDKT). Its sections 7 to 11 follow AISC 360-16, so the AISC 360-22 checker applies. Lc/i stops at 200 in compression and L/i at 300 in tension. Two checks are stricter than the regulation: rectangular bars stop at 1.5·My, where it allows 1.6·My, and rectangular tubes also take the lateral-torsional buckling of AISC F7.4, which it does not ask for. Not evaluated: design by safety factors (GKT) and the steel systems of TBDY 2018. Welded tubes are taken with 0.93 of their wall (5.4.2), except hot-finished EN 10210 ones and AISC ones, whose tables already give the design wall.',
+  'steelSheet.cythye.slenderness': '  Slenderness {klr}, at most {limit} ({clause})',
 };
 export default withA360(steelEn, 'en');

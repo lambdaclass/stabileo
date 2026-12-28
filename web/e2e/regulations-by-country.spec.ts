@@ -72,6 +72,16 @@ test.describe('@smoke project codes by country', () => {
     });
   });
 
+  test.describe('Türkiye', () => {
+    test.use({ appCountry: 'TR' });
+    test('TS 498 and TBDY 2018 for the actions, TS 500 for concrete and ÇYTHYE for steel', async ({ pro: page }) => {
+      await openRegulations(page);
+      for (const [role, id] of Object.entries({ loads: 'ts498-1997-loads', seismic: 'tbdy2018', concrete: 'ts500-2000', steel: 'cythye-2018' })) {
+        await expect(picked(page, role), role).toHaveValue(id);
+      }
+    });
+  });
+
   test.describe('Mexico', () => {
     test.use({ appCountry: 'MX' });
     test('the NTC of Mexico City for the loads, the earthquake, concrete and steel', async ({ pro: page }) => {
@@ -133,9 +143,9 @@ test.describe('@smoke project codes by country', () => {
 
   test.describe('Indonesia', () => {
     test.use({ appCountry: 'ID' });
-    test('SNI 1727 for the loads and wind and SNI 1726 for the earthquake and combinations, ACI 318 and AISC 360 for design', async ({ pro: page }) => {
+    test('SNI 1727 for the loads and wind, SNI 1726 for the earthquake and combinations, SNI 2847 for concrete and AISC 360 for steel', async ({ pro: page }) => {
       await openRegulations(page);
-      for (const [role, id] of Object.entries({ basis: 'sni1726-basis', loads: 'sni1727-loads', wind: 'sni1727-wind', seismic: 'sni1726-seismic', concrete: 'aci-aisc', steel: 'aisc360-22' })) {
+      for (const [role, id] of Object.entries({ basis: 'sni1726-basis', loads: 'sni1727-loads', wind: 'sni1727-wind', seismic: 'sni1726-seismic', concrete: 'sni2847-2019', steel: 'aisc360-22' })) {
         await expect(picked(page, role), role).toHaveValue(id);
       }
     });

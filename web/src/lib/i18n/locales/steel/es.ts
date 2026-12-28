@@ -1693,5 +1693,10 @@ const steelEs: Record<string, string> = {
   'steelSheet.proposal.noneSlender': 'Ningún perfil de la familia cumple la esbeltez: KL/r = {klr} y el límite es {limit} ({clause}). Lo cambia acortar la longitud de pandeo (arriostrar un punto intermedio, unir las cruces donde se cortan), que la barra trabaje sólo a tracción, otra familia de mayor radio de giro (tubos) o pares de ángulos con sus forros declarados.',
   'steelSheet.proposal.noneStrength': 'Ningún perfil de la familia verifica lo que gobierna ({clause}). Probá otra familia, pares de ángulos con sus forros declarados o una geometría distinta: más apoyos, menos luz o la barra arriostrada.',
   "generator.cat.shells": "Placas curvas y depósitos",
+  'regulations.name.cythye': 'ÇYTHYE ({edition}), acero',
+  'steelSheet.country.TR': 'Turquía',
+  'steelSheet.cythye.basis': '{clause}: la ÇYTHYE sigue aquí a la AISC 360-16; el desarrollo se escribe con las expresiones y la numeración de la AISC 360 ({aisc}).',
+  'steelSheet.cythye.scope': 'Reglamento de 2016 en su texto de febrero de 2018, por factores de carga y resistencia (YDKT). Sus secciones 7 a 11 siguen a la AISC 360-16, así que se aplica el verificador de la AISC 360-22. Lc/i llega hasta 200 en compresión y L/i hasta 300 en tracción. Dos verificaciones son más exigentes que el reglamento: las barras rectangulares llegan a 1,5·My, donde admite 1,6·My, y los tubos rectangulares llevan además el pandeo lateral torsional de AISC F7.4, que no pide. No se evalúan el diseño por factores de seguridad (GKT) ni los sistemas de acero de la TBDY 2018. Los tubos soldados se calculan con 0,93 de su espesor (5.4.2), salvo los terminados en caliente EN 10210 y los AISC, cuyas tablas ya dan el espesor de cálculo.',
+  'steelSheet.cythye.slenderness': '  Esbeltez {klr}, como máximo {limit} ({clause})',
 };
 export default withA360(steelEs, 'es');

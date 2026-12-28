@@ -6,14 +6,14 @@
  */
 import type { CheckRow } from '../../design-contract';
 import { msg } from '../../codes/message';
-import type { SteelDesignParams, SteelVerification } from '../codes/argentina/cirsoc301';
-import { klr, leastAngleRadius, limitRow, withRowAfter } from './aisc-slenderness';
+import type { SteelVerification } from '../codes/argentina/cirsoc301';
+import { withSlendernessLimits } from './aisc-slenderness';
 import { aisc10Rows, SHEAR_SECTION } from './nsr10-f2';
 
 export const BNBC_CODE = 'bnbc';
 export const BNBC_EDITION = '2020';
 export const BNBC_CB_MAX = 3;
-const KLR_MAX = { compression: 150, tension: 300 } as const;
+const LIMITS = { compression: { clause: '10.5.2', max: 150 }, tension: { clause: '10.4.1', max: 300 } } as const;
 const CHAPTER: Readonly<Record<string, number>> = { B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, H: 8, I: 9, J: 10, K: 11 };
 
 /** E3 → 10.5.3, G2.1(a) → 10.7.2.1(a), G4 → 10.7.5; the equations H1-1a and H1-1b are (6.10.147a) and (6.10.147b). */
@@ -26,24 +26,7 @@ export function bnbcClause(aisc: string | undefined): string {
   return `10.${CHAPTER[letter]}.${letter === 'G' ? SHEAR_SECTION[sec] ?? sec : sec}${rest}`;
 }
 
-/** A single angle on its least radius; a pair on its own two axes. */
-function slenderness(p: SteelDesignParams): number | null {
-  const shape = p.shape as string;
-  if (shape === '2L') return klr({ ...p, shape: 'I' });
-  if (shape !== 'L') return klr(p);
-  return p.angle ? Math.max((p.Kx ?? 1) * (p.Lx ?? p.L), (p.Ky ?? 1) * (p.Ly ?? p.L)) / leastAngleRadius(p.angle) : null;
-}
-
 export function bnbcSteelRows(rows: readonly CheckRow[], v: Pick<SteelVerification, 'inputs'>): CheckRow[] {
-  let out = aisc10Rows(rows, { code: BNBC_CODE, edition: BNBC_EDITION, clauseOf: bnbcClause, basisKey: 'steelSheet.bnbc.basis', heldKey: 'steelSheet.bnbc.held' });
-  // A rod or cable is outside 10.4.1.
-  const all = (v.inputs ?? []).filter((p) => (p.shape as string) !== 'rod').map(slenderness).filter((x): x is number => x !== null);
-  if (!all.length) return out;
-  const demand = Math.max(...all);
-  for (const kind of ['compression', 'tension'] as const) {
-    const after = `steelSheet.check.${kind}`, clause = kind === 'compression' ? '10.5.2' : '10.4.1', max = KLR_MAX[kind];
-    if (!out.some((r) => r.titleKey === after)) continue;
-    out = withRowAfter(out, after, limitRow({ code: BNBC_CODE, edition: BNBC_EDITION, clause, max, tension: kind === 'tension', note: msg('steelSheet.bnbc.slenderness', { klr: demand.toFixed(1), limit: max, clause }) }, demand));
-  }
-  return out;
+  const own = aisc10Rows(rows, { code: BNBC_CODE, edition: BNBC_EDITION, clauseOf: bnbcClause, basisKey: 'steelSheet.bnbc.basis', heldKey: 'steelSheet.bnbc.held' });
+  return withSlendernessLimits(own, v, { code: BNBC_CODE, edition: BNBC_EDITION, limits: LIMITS, note: (p) => msg('steelSheet.bnbc.slenderness', p) });
 }

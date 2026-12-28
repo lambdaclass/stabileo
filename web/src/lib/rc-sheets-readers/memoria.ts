@@ -41,6 +41,7 @@ export const SHEET_CODE_ROW: Record<SheetCode, { code: string; edition: string }
   'e060-2009': { code: 'e-060', edition: '2009' },
   'ntc-concreto-2023': { code: 'ntc-concreto', edition: '2023' },
   'bnbc2020-concrete': { code: 'bnbc', edition: '2020' },
+  'sni2847-2019': { code: 'sni-2847', edition: '2019' },
 };
 
 function statusOf(l: CheckLine): DesignStatus {

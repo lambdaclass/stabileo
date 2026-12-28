@@ -1813,6 +1813,11 @@ const steelHu: Translations = {
   ...c303Hu,
   ...s100Hu,
   "generator.cat.shells": "Görbült héjak és tartályok",
+  'regulations.name.cythye': 'ÇYTHYE ({edition}), acél',
+  'steelSheet.country.TR': 'Törökország',
+  'steelSheet.cythye.basis': '{clause}: az ÇYTHYE itt az AISC 360-16-ot követi; a levezetés az AISC 360 kifejezéseivel és számozásával készül ({aisc}).',
+  'steelSheet.cythye.scope': 'A 2016-os rendelet a 2018. februári szövegével, teher- és ellenállási tényezőkkel (YDKT). A 7–11. fejezet az AISC 360-16-ot követi, ezért az AISC 360-22 ellenőrzése érvényes. Az Lc/i nyomásnál legfeljebb 200, az L/i húzásnál legfeljebb 300. Két ellenőrzés szigorúbb a rendeletnél: a téglalap rudak 1,5·My-ig mennek, ahol az 1,6·My-t enged, a téglalap zártszelvények pedig az AISC F7.4 szerinti kifordulást is megkapják, amelyet az nem kér. Nem értékelt: a biztonsági tényezős méretezés (GKT) és a TBDY 2018 acélrendszerei. A hegesztett csöveket falvastagságuk 0,93-szorosával számítja (5.4.2), kivéve az EN 10210 szerinti melegen készülteket és az AISC csöveit, amelyek táblázatai már a tervezési falvastagságot adják.',
+  'steelSheet.cythye.slenderness': '  Karcsúság {klr}, legfeljebb {limit} ({clause})',
 };
 
 export default withA360(steelHu, 'hu');

@@ -1813,6 +1813,11 @@ const steelNl: Translations = {
   ...c303Nl,
   ...s100Nl,
   "generator.cat.shells": "Gekromde schalen en reservoirs",
+  'regulations.name.cythye': 'ÇYTHYE ({edition}), staal',
+  'steelSheet.country.TR': 'Turkije',
+  'steelSheet.cythye.basis': '{clause}: ÇYTHYE volgt hier AISC 360-16; de berekening is geschreven met de uitdrukkingen en nummering van AISC 360 ({aisc}).',
+  'steelSheet.cythye.scope': 'Voorschrift uit 2016 in de tekst van februari 2018, met belastings- en weerstandsfactoren (YDKT). De hoofdstukken 7 tot en met 11 volgen AISC 360-16, dus geldt de toetsing van AISC 360-22. Lc/i gaat tot 200 bij druk en L/i tot 300 bij trek. Twee toetsen zijn strenger dan het voorschrift: rechthoekige staven gaan tot 1,5·My, waar het 1,6·My toelaat, en rechthoekige kokers krijgen ook de kip van AISC F7.4, die het niet vraagt. Niet getoetst: het ontwerp met veiligheidsfactoren (GKT) en de staalsystemen van TBDY 2018. Gelaste buizen en kokers worden met 0,93 van hun wanddikte berekend (5.4.2), behalve warmvervaardigde volgens EN 10210 en die van AISC, waarvan de tabellen de rekendikte al geven.',
+  'steelSheet.cythye.slenderness': '  Slankheid {klr}, hoogstens {limit} ({clause})',
 };
 
 export default withA360(steelNl, 'nl');

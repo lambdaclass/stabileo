@@ -446,6 +446,7 @@ const overlay: Record<string, string> = {
   "regulations.aggregateOwnedByMaterial": "Lo exige el reglamento de concreto para la separación mínima entre barras, pero es una propiedad de la mezcla. Se define en el material de concreto.",
   "regulations.migration.aggregateMoved": "El tamaño máximo del agregado ({mm} mm) se movió al material de concreto, donde corresponde.",
   "regulations.name.bnbcConcrete": "BNBC ({edition}), concreto",
+  "regulations.name.sni2847": "SNI 2847 ({edition}), concreto",
   "regulations.problem.concreteIncomplete": "El reglamento de concreto ({adapter}) está asignado pero su configuración está incompleta.",
   "regulations.problem.concreteUnbound": "El proyecto no tiene un reglamento de concreto asignado.",
   "regulations.problem.concreteUnsupported": "El reglamento de concreto asignado ({adapter} {edition}) no está soportado para diseño.",

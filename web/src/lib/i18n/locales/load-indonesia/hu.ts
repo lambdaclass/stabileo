@@ -3,6 +3,7 @@ import type { Translations } from '../../types';
 const messages: Translations = {
   "autoLoad.familyName.indonesia": "SNI (Indonézia)",
   "regulations.name.sni1726": "SNI 1726 ({edition}), kombinációk",
+  "regulations.name.sni2847": "SNI 2847 ({edition}), vasbeton",
   "regulations.name.sni1727Loads": "SNI 1727 ({edition}), hasznos terhek",
   "regulations.name.sni1727Wind": "SNI 1727 ({edition}), szél",
   "regulations.name.sni1726Seismic": "SNI 1726 ({edition}), földrengés",

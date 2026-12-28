@@ -778,6 +778,7 @@ const overlay: Record<string, string> = {
   "regulations.migration.aggregateMoved": "A dimensão máxima do agregado ({mm} mm) foi movida para o material de betão, onde corresponde.",
   "regulations.name.bnbcConcrete": "BNBC ({edition}), betão",
   "regulations.name.ntcConcreto": "NTC-Betão, CDMX ({edition})",
+  "regulations.name.sni2847": "SNI 2847 ({edition}), betão",
   "regulations.problem.concreteIncomplete": "A norma de betão ({adapter}) está atribuída, mas a sua configuração está incompleta.",
   "regulations.problem.concreteUnbound": "O projeto não tem uma norma de betão atribuída.",
   "regulations.problem.concreteUnsupported": "A norma de betão atribuída ({adapter} {edition}) não é suportada para dimensionamento.",

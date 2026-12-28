@@ -2,11 +2,11 @@
  * The codes a steel verification sheet checks to: the regulation each one is and the project's
  * steel binding it stands for (`codes/roles.ts`).
  */
-export type SteelSheetCode = 'cirsoc301-2018' | 'aisc360-22' | 'en1993-1-1' | 'nsr10-f2' | 'is800-2007' | 'nbr8800-2008' | 'e090-2006' | 'nch427-2016' | 'ntc-acero-2023' | 'bnbc2020-steel' | 'nec15-steel';
+export type SteelSheetCode = 'cirsoc301-2018' | 'aisc360-22' | 'en1993-1-1' | 'nsr10-f2' | 'is800-2007' | 'nbr8800-2008' | 'e090-2006' | 'nch427-2016' | 'ntc-acero-2023' | 'bnbc2020-steel' | 'nec15-steel' | 'cythye-2018';
 
 export interface SteelSheetCodeInfo {
   name: string;
-  country: 'AR' | 'MX' | 'US' | 'EU' | 'CO' | 'IN' | 'BR' | 'PE' | 'CL' | 'BD' | 'EC';
+  country: 'AR' | 'MX' | 'US' | 'EU' | 'CO' | 'IN' | 'BR' | 'PE' | 'CL' | 'BD' | 'EC' | 'TR';
   /** The adapter of the project's steel role this code is. */
   adapterId: string;
   /** The regulation id of its check rows (`CheckRow.code`). */
@@ -26,6 +26,7 @@ export const STEEL_SHEET_CODES: Record<SteelSheetCode, SteelSheetCodeInfo> = {
   'ntc-acero-2023': { name: 'NTC-Acero CDMX 2023', country: 'MX', adapterId: 'ntc-acero-2023', regulation: 'ntc-acero', edition: '2023' },
   'bnbc2020-steel': { name: 'BNBC 2020', country: 'BD', adapterId: 'bnbc2020-steel', regulation: 'bnbc', edition: '2020' },
   'nec15-steel': { name: 'NEC-SE-AC', country: 'EC', adapterId: 'nec15-steel', regulation: 'nec-se-ac', edition: '2015' },
+  'cythye-2018': { name: 'ÇYTHYE 2018', country: 'TR', adapterId: 'cythye-2018', regulation: 'cythye', edition: '2018' },
 };
 
 export const STEEL_SHEET_CODE_LIST = Object.keys(STEEL_SHEET_CODES) as SteelSheetCode[];

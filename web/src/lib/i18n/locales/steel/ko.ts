@@ -1811,6 +1811,11 @@ const steelKo: Translations = {
   ...c303Ko,
   ...s100Ko,
   "generator.cat.shells": "곡면 셸과 용기",
+  'regulations.name.cythye': 'ÇYTHYE ({edition}), 강구조',
+  'steelSheet.country.TR': '튀르키예',
+  'steelSheet.cythye.basis': '{clause}: ÇYTHYE는 여기에서 AISC 360-16을 따릅니다. 계산은 AISC 360의 식과 번호({aisc})로 적습니다.',
+  'steelSheet.cythye.scope': '2016년 규정의 2018년 2월 조문이며, 하중·저항계수설계법(YDKT)을 따릅니다. 7장부터 11장까지 AISC 360-16을 따르므로 AISC 360-22 검토를 적용합니다. 압축의 Lc/i는 200, 인장의 L/i는 300이 한도입니다. 두 검토는 규정보다 엄격합니다. 직사각형 강봉은 규정이 1.6·My까지 허용하지만 1.5·My까지만 보고, 각형강관은 규정이 요구하지 않는 AISC F7.4의 횡비틀림좌굴도 검토합니다. 안전계수 설계(GKT)와 TBDY 2018의 강구조 시스템은 평가하지 않습니다. 용접 강관은 두께의 0.93배로 계산합니다(5.4.2). 다만 열간 마감한 EN 10210 강관과, 표에 이미 설계 두께가 있는 AISC 강관은 제외합니다.',
+  'steelSheet.cythye.slenderness': '  세장비 {klr}, 최대 {limit} ({clause})',
 };
 
 export default withA360(steelKo, 'ko');

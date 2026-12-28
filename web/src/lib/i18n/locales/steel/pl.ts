@@ -1811,6 +1811,11 @@ const steelPl: Translations = {
   ...c303Pl,
   ...s100Pl,
   "generator.cat.shells": "Powłoki zakrzywione i zbiorniki",
+  'regulations.name.cythye': 'ÇYTHYE ({edition}), stal',
+  'steelSheet.country.TR': 'Turcja',
+  'steelSheet.cythye.basis': '{clause}: ÇYTHYE jest tu zgodne z AISC 360-16; obliczenia zapisano wyrażeniami i numeracją AISC 360 ({aisc}).',
+  'steelSheet.cythye.scope': 'Rozporządzenie z 2016 r. w tekście z lutego 2018 r., metodą współczynników obciążenia i nośności (YDKT). Rozdziały od 7 do 11 są zgodne z AISC 360-16, stosuje się więc sprawdzenie AISC 360-22. Lc/i sięga 200 przy ściskaniu, a L/i 300 przy rozciąganiu. Dwa sprawdzenia są ostrzejsze niż rozporządzenie: pręty prostokątne kończą na 1,5·My, gdzie dopuszcza ono 1,6·My, a rury prostokątne otrzymują też zwichrzenie według AISC F7.4, którego ono nie wymaga. Nie sprawdza się projektowania ze współczynnikami bezpieczeństwa (GKT) ani układów stalowych TBDY 2018. Rury spawane przyjmuje się z 0,93 grubości ścianki (5.4.2), z wyjątkiem wykończonych na gorąco według EN 10210 i rur AISC, których tablice podają już grubość obliczeniową.',
+  'steelSheet.cythye.slenderness': '  Smukłość {klr}, najwyżej {limit} ({clause})',
 };
 
 export default withA360(steelPl, 'pl');

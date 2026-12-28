@@ -131,10 +131,17 @@ describe('the coverage roadmap', () => {
   });
 
   it('drops a planned code once the registries count it under their own key', () => {
-    const shipped: Census = { ...census, concrete: [...census.concrete, { key: 'nbr6118-2023', name: 'NBR 6118', country: 'BR' }], masonry: [...census.masonry, { key: 'TMS 402', name: 'TMS 402', country: 'US' }] };
-    expect(pending(census, 'concrete', 'planned').map((e) => e.name)).toContain('NBR 6118');
-    expect(pending(shipped, 'concrete', 'planned').map((e) => e.name)).not.toContain('NBR 6118');
+    const shipped: Census = { ...census, concrete: [...census.concrete, { key: 'nscp-2015', name: 'NSCP 2015', country: 'PH' }], masonry: [...census.masonry, { key: 'TMS 402', name: 'TMS 402', country: 'US' }] };
+    expect(pending(census, 'concrete', 'planned').map((e) => e.name)).toContain('NSCP 2015');
+    expect(pending(shipped, 'concrete', 'planned').map((e) => e.name)).not.toContain('NSCP 2015');
     expect(pending(shipped, 'masonry', 'planned')).toEqual([]);
+  });
+
+  it('plans no concrete or steel code for a country whose own code the sheets design to', () => {
+    for (const area of ['concrete', 'steel'] as const) {
+      const own = new Set(census[area].map((e) => e.country));
+      expect(pending(census, area, 'planned').filter((e) => own.has(e.country)).map((e) => e.name), area).toEqual([]);
+    }
   });
 
   it('gives every entry a name the page can show', () => {

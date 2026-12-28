@@ -30,8 +30,8 @@ describe('a new project starts from the codes of its country', () => {
     expect(ids('GB')).toMatchObject({ basis: 'en1990-uk', loads: 'en1991-1-1-uk', wind: 'en1991-1-4-uk', snow: 'en1991-1-3-uk', seismic: null, concrete: 'bs-en1992-1-1', steel: 'eurocode3' });
   });
 
-  it('Türkiye: TS 500, TS 498 and TBDY 2018, and AISC 360 for steel', () => {
-    expect(ids('TR')).toMatchObject({ basis: 'ts500-2000-basis', loads: 'ts498-1997-loads', seismic: 'tbdy2018', concrete: 'ts500-2000', steel: 'aisc360-22' });
+  it('Türkiye: TS 500, TS 498 and TBDY 2018, and ÇYTHYE for steel', () => {
+    expect(ids('TR')).toMatchObject({ basis: 'ts500-2000-basis', loads: 'ts498-1997-loads', seismic: 'tbdy2018', concrete: 'ts500-2000', steel: 'cythye-2018' });
   });
 
   it('Ecuador: NEC-15 for the loads, ACI 318 and AISC 360 for design', () => {
@@ -81,8 +81,8 @@ describe('a new project starts from the codes of its country', () => {
     expect(ids('VN')).toMatchObject({ basis: 'tcvn2737-basis', loads: 'tcvn2737-loads', wind: 'tcvn2737-wind', snow: null, seismic: 'tcvn9386-seismic', thermal: null });
   });
 
-  it('Indonesia: SNI 1727 for the loads and wind and SNI 1726 for the earthquake and combinations, ACI 318 and AISC 360 for design', () => {
-    expect(ids('ID')).toMatchObject({ basis: 'sni1726-basis', loads: 'sni1727-loads', wind: 'sni1727-wind', snow: null, seismic: 'sni1726-seismic', thermal: null, concrete: 'aci-aisc', steel: 'aisc360-22' });
+  it('Indonesia: SNI 1727 for the loads and wind, SNI 1726 for the earthquake and combinations, SNI 2847 for concrete and AISC 360 for steel', () => {
+    expect(ids('ID')).toMatchObject({ basis: 'sni1726-basis', loads: 'sni1727-loads', wind: 'sni1727-wind', snow: null, seismic: 'sni1726-seismic', thermal: null, concrete: 'sni2847-2019', steel: 'aisc360-22' });
   });
 
   it('a country whose codes Stabileo has not adapted yet takes the American ones', () => {

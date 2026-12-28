@@ -1811,6 +1811,11 @@ const steelJa: Translations = {
   ...c303Ja,
   ...s100Ja,
   "generator.cat.shells": "曲面シェルと容器",
+  'regulations.name.cythye': 'ÇYTHYE（{edition}）、鋼構造',
+  'steelSheet.country.TR': 'トルコ',
+  'steelSheet.cythye.basis': '{clause}：ÇYTHYE はここで AISC 360-16 に従います。計算は AISC 360 の式と番号（{aisc}）で記します。',
+  'steelSheet.cythye.scope': '2016 年の規則の 2018 年 2 月の条文で、荷重・抵抗係数設計（YDKT）によります。第 7 章から第 11 章は AISC 360-16 に従うため、AISC 360-22 の検定を用います。圧縮の Lc/i は 200 まで、引張の L/i は 300 までです。規則より厳しい検定が二つあります。矩形棒は 1.5·My まで（規則は 1.6·My まで）とし、角形鋼管には規則が求めない AISC F7.4 の横座屈も検定します。安全率設計（GKT）と TBDY 2018 の鋼構造システムは評価しません。溶接鋼管は板厚の 0.93 倍で計算します（5.4.2）。ただし、熱間仕上げの EN 10210 の鋼管と、表が設計板厚を示す AISC の鋼管は除きます。',
+  'steelSheet.cythye.slenderness': '  細長比 {klr}、上限 {limit}（{clause}）',
 };
 
 export default withA360(steelJa, 'ja');

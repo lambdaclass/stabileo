@@ -44,13 +44,13 @@ export const ROADMAP: readonly RoadmapEntry[] = [
     ['NBC 105', 'NP'], ['SP 14.13330', 'RU'], ['SP RK 2.03-30', 'KZ'],
   ]),
   ...planned('concrete', [
-    ['NSR-10 Título C', 'CO'], ['E.060', 'PE'], ['NCh 430 + DS 60', 'CL'], ['NTC CDMX', 'MX'], ['NSE 2024', 'GT'], ['REP-2021', 'PA'], ['NBR 6118', 'BR'],
-    ['CSA A23.3', 'CA'], ['AS 3600', 'AU'], ['NZS 3101', 'NZ'], ['NTC 2018', 'IT'], ['IS 456', 'IN'], ['SNI 2847', 'ID'], ['BCP 2021', 'PK'],
+    ['NSE 2024', 'GT'], ['REP-2021', 'PA'],
+    ['CSA A23.3', 'CA'], ['AS 3600', 'AU'], ['NZS 3101', 'NZ'], ['NTC 2018', 'IT'], ['BCP 2021', 'PK'],
     ['NSCP 2015', 'PH'], ['SBC 304', 'SA'], ['ECP 203', 'EG'], ['GB 50010', 'CN'], ['AIJ RC Standard', 'JP'], ['KDS 14 20', 'KR'],
     ['NBC 110', 'NP'], ['SP 63.13330', 'RU'], ['TCVN 5574', 'VN'],
   ]),
   ...planned('steel', [
-    ['BS EN 1993-1-1 + UK NA', 'GB'], ['ÇYTHYE 2016', 'TR'], ['NCh 427/1', 'CL'], ['NBR 8800', 'BR'], ['IS 800', 'IN'],
+    ['BS EN 1993-1-1 + UK NA', 'GB'],
     ['SNI 1729', 'ID'], ['NSCP 2015', 'PH'], ['SBC 306', 'SA'],
   ]),
   { area: 'masonry', key: 'tms402', name: 'TMS 402', country: 'US', state: 'planned' },

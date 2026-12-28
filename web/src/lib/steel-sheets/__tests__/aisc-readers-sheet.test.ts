@@ -27,7 +27,7 @@ function beam(name: string, lateral: number, length = 4, at?: number): number {
   return e;
 }
 
-const strength = (code: 'bnbc2020-steel' | 'nec15-steel' | 'aisc360-22', id: number): CheckRow[] =>
+const strength = (code: 'bnbc2020-steel' | 'nec15-steel' | 'cythye-2018' | 'aisc360-22', id: number): CheckRow[] =>
   buildSheet(code).pieces.flatMap((p) => p.members).find((x) => x.elementId === id)!.rows.filter((r) => r.titleKey !== 'steelSheet.check.deflection');
 const row = (rows: readonly CheckRow[], key: string) => rows.find((r) => r.titleKey === `steelSheet.check.${key}`)!;
 
@@ -39,6 +39,7 @@ describe('the steel sheets under the codes that take AISC 360 as their own', () 
   it.each([
     ['bnbc2020-steel', 'BD', 'bnbc', '2020', '10.6.2', '10.7.2.1'],
     ['nec15-steel', 'EC', 'nec-se-ac', '2015', 'AISC 360-10 F2', 'AISC 360-10 G2.1'],
+    ['cythye-2018', 'TR', 'cythye', '2018', '9.2', '10.2.1'],
   ] as const)('%s: a compact beam has the capacities of AISC 360-22 under its own clauses', (code, country, id, edition, flexure, shear) => {
     expect(STEEL_SHEET_CODES[code]).toMatchObject({ country, regulation: id, edition });
     const e = beam('IPE 200', 0.1), own = strength(code, e), us = strength('aisc360-22', e);
@@ -54,5 +55,15 @@ describe('the steel sheets under the codes that take AISC 360 as their own', () 
     const cbOf = (code: 'bnbc2020-steel' | 'aisc360-22') => Math.max(...(row(strength(code, e), 'flexureStrong').derivationMessages ?? []).map((m) => Number(m.params?.Cb ?? 0)));
     expect(cbOf('aisc360-22')).toBeGreaterThan(3);
     expect(cbOf('bnbc2020-steel')).toBe(3);
+  });
+
+  it('ÇYTHYE reads a cold-formed tube with 0.93 of its wall and a hot-finished one with all of it', () => {
+    const wall = (name: string) => {
+      const e = beam(name, 0), shear = (code: 'cythye-2018' | 'aisc360-22') => row(strength(code, e), 'shear').capacity!;
+      return shear('cythye-2018') / shear('aisc360-22');
+    };
+    expect(wall('HF SHS 100x100x5')).toBeCloseTo(1, 9);
+    // The clear web h − 3t grows a little as the wall thins: 0.93 × (100 − 13.95)/(100 − 15).
+    expect(wall('CF SHS 100x100x5')).toBeCloseTo(0.93 * 86.05 / 85, 6);
   });
 });

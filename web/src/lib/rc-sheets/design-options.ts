@@ -5,7 +5,7 @@
  * and in slabs, denser ties at column ends and chapter 18. Projects that kept them under
  * `rcSheets` read them from there until they are stated anew.
  */
-import { BNBC_SET, DS60_SET, E060_SET, NSR10_SET, NTC23_SET, aci08SetOf } from './aci318-08/basis';
+import { BNBC_SET, DS60_SET, E060_SET, NSR10_SET, NTC23_SET, SNI2847_SET, aci08SetOf } from './aci318-08/basis';
 import type { SheetCode, TorsionMode } from './types';
 import { CRITERION, readCriteria, type CriteriaValues } from './criteria';
 
@@ -97,11 +97,11 @@ export function migrateDesignOptions(own: unknown, legacy: unknown): DesignOptio
   return Object.keys(out).length ? out : undefined;
 }
 
-type Family = 'aci' | 'cirsoc' | 'ec2' | 'ts500' | 'is456' | 'nbr6118' | 'nsr10' | 'ds60' | 'e060' | 'ntc23' | 'bnbc';
+type Family = 'aci' | 'cirsoc' | 'ec2' | 'ts500' | 'is456' | 'nbr6118' | 'nsr10' | 'ds60' | 'e060' | 'ntc23' | 'bnbc' | 'sni2847';
 const familyOf = (code: SheetCode): Family => aci08SetOf(code)?.id ?? (code === 'cirsoc201-2025' ? 'cirsoc' : code === 'aci318-19' ? 'aci' : code === 'ts500-2000' ? 'ts500' : code === 'is456-2000' ? 'is456' : code === 'nbr6118-2023' ? 'nbr6118' : 'ec2');
 
-const aci08 = (clauses: string) => ({ nsr10: NSR10_SET.ref(clauses), ds60: DS60_SET.ref(clauses), e060: E060_SET.ref(clauses), ntc23: NTC23_SET.ref(clauses), bnbc: BNBC_SET.ref(clauses) });
-const both = (key: string) => ({ nsr10: key, ds60: key, e060: key, ntc23: key, bnbc: key });
+const aci08 = (clauses: string) => ({ nsr10: NSR10_SET.ref(clauses), ds60: DS60_SET.ref(clauses), e060: E060_SET.ref(clauses), ntc23: NTC23_SET.ref(clauses), bnbc: BNBC_SET.ref(clauses), sni2847: SNI2847_SET.ref(clauses) });
+const both = (key: string) => ({ nsr10: key, ds60: key, e060: key, ntc23: key, bnbc: key, sni2847: key });
 
 /** The clause an option applies under each code, empty where the code has none of its own; `off`, the i18n key of why it does not apply there. */
 const RULES: Record<DesignOptionKey, Partial<Record<Family, string>> & { off?: Partial<Record<Family, string>> }> = {
@@ -120,7 +120,7 @@ const RULES: Record<DesignOptionKey, Partial<Record<Family, string>> & { off?: P
   alternatives: { cirsoc: `§19.2; ${CRITERION}`, aci: '§19.2', ec2: 'Table 3.1', ts500: 'Table 3.1', is456: 'Table 2', nbr6118: '8.2.1', ...aci08('5.1') },
 };
 
-const CODE_NAME: Record<SheetCode, string> = { 'cirsoc201-2025': 'CIRSOC 201-2025', 'aci318-19': 'ACI 318-19', 'en1992-1-1': 'EN 1992-1-1', 'bs-en1992-1-1': 'BS EN 1992-1-1', 'ts500-2000': 'TS 500', 'is456-2000': 'IS 456', 'nbr6118-2023': 'NBR 6118', 'nsr10-c-2010': 'NSR-10', 'ds60-2011': 'DS 60', 'e060-2009': 'E.060', 'ntc-concreto-2023': 'NTC-Concreto', 'bnbc2020-concrete': 'BNBC 2020' };
+const CODE_NAME: Record<SheetCode, string> = { 'cirsoc201-2025': 'CIRSOC 201-2025', 'aci318-19': 'ACI 318-19', 'en1992-1-1': 'EN 1992-1-1', 'bs-en1992-1-1': 'BS EN 1992-1-1', 'ts500-2000': 'TS 500', 'is456-2000': 'IS 456', 'nbr6118-2023': 'NBR 6118', 'nsr10-c-2010': 'NSR-10', 'ds60-2011': 'DS 60', 'e060-2009': 'E.060', 'ntc-concreto-2023': 'NTC-Concreto', 'bnbc2020-concrete': 'BNBC 2020', 'sni2847-2019': 'SNI 2847' };
 
 /** What an option applies under the active code: its clause, with the code's name; and, where it does not apply, the i18n key of why. */
 export function optionRule(key: DesignOptionKey, code: SheetCode): { clause: string; off?: string } {
