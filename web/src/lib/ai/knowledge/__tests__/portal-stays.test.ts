@@ -53,6 +53,9 @@ describe('stays from the purlins to the inner flange of a solid-web rafter', () 
         for (const e of of) {
           expect(flanges.get(e.id)!.bottom.Lb).toBeCloseTo(stays ? slope / panels : slope, 6);
           expect(flanges.get(e.id)!.top.Lb).toBeCloseTo(slope / panels, 6);
+          const holds = e.bracing!.bottom as number[];
+          expect(holds).toHaveLength(stays ? 2 : 0);
+          if (stays) expect(holds[1]).toBeCloseTo(slope / panels, 6);
         }
       }
     }), { numRuns: Number(process.env.FC_RUNS ?? 12), seed });
@@ -74,6 +77,12 @@ describe('stays from the purlins to the inner flange of a solid-web rafter', () 
     expect(free.ratio).toBeGreaterThan(1.2);
     expect(free.moment).toBeCloseTo(held.moment, 2);
   }, 60_000);
+
+  it('come with the portal both when the study covers the request and when only the rules do', () => {
+    const studied = knowledgeFor(brief({ span_m: 24, length_m: 36, live_load: 1, dead_load: 0.35 })), ruled = knowledgeFor(brief({ span_m: 24, roof_slope_deg: 45 }));
+    expect([studied.atlas.inDomain, ruled.atlas.inDomain]).toEqual([true, false]);
+    for (const k of [studied, ruled]) expect(hasStays(portalOf(k.alternatives).spec)).toBe(true);
+  });
 
   it('are said wherever the option is read, and a plain portal does not claim them', () => {
     const b = brief(), k = knowledgeFor(b), portal = portalOf(k.alternatives);
