@@ -18477,7 +18477,7 @@ const nl: Translations = {
   "rcSheets.fig.unverified": "Niet geverifieerd: deze staven voldoen niet; bouw er niet mee.",
   "rcSheets.plans.note": "Model in echte millimeters, maten als DIMENSION-entiteiten en een vector-PDF op bladformaat. Een tekening die op haar schaal niet op het blad past, gaat naar het volgende formaat; een lang aanzicht wordt bij de assen gesneden.",
   "rcSheets.plans.data.title": "Materialen, dekkingen en verankeringen",
-  "rcSheets.plans.data.element": "Element",
+  "rcSheets.plans.data.element": "Onderdeel",
   "rcSheets.plans.data.cover": "Betondekking (mm)",
   "rcSheets.plans.data.lengths": "Verankeringen en overlappingen per diameter, in cm: de grootste van de getekende elementen",
   "rcSheets.plans.data.ld": "Rechte verankering in balken",
