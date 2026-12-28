@@ -42,16 +42,16 @@
 {/if}
 
 <style>
-  .rce { display: flex; flex-direction: column; gap: 3px; font-size: 0.74rem; color: var(--st-text-2); }
-  h5 { margin: 0; font-size: 0.74rem; color: var(--st-text); }
+  .rce { display: flex; flex-direction: column; gap: 3px; font-size: 0.7rem; color: var(--st-text-2); }
+  h5 { margin: 0; font-size: 0.72rem; color: var(--st-text); }
   ul { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 2px; }
-  code { font-size: 0.74rem; color: var(--st-text); }
+  code { font-size: 0.68rem; color: var(--st-text); }
   .dim { color: var(--st-text-3); margin: 0; }
   .st { margin-left: 4px; color: var(--st-ok); }
   .st.old { color: var(--st-warn); font-weight: 600; }
   .rce-outbox { display: flex; align-items: flex-start; gap: 8px; padding: 5px 8px; border: 1px solid var(--st-warn); border-radius: var(--st-radius); background: color-mix(in srgb, var(--st-warn) 8%, transparent); }
-  .rce-out { margin: 0; flex: 1; font-size: 0.74rem; line-height: 1.4; color: var(--st-warn); }
-  .rce-close { border: none; background: none; padding: 0 2px; color: var(--st-text-2); cursor: pointer; font-size: 0.74rem; line-height: 1.4; }
+  .rce-out { margin: 0; flex: 1; font-size: 0.72rem; line-height: 1.4; color: var(--st-warn); }
+  .rce-close { border: none; background: none; padding: 0 2px; color: var(--st-text-2); cursor: pointer; font-size: 0.72rem; line-height: 1.4; }
   .rce-close:hover { color: var(--st-text); }
   .rce-close:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 2px; }
 </style>

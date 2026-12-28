@@ -13,6 +13,6 @@
 {:else}<InfoTip {text} {testid} />{/if}
 
 <style>
-  .tip { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--st-amber-text); color: var(--st-amber-text); font-size: 0.74rem; font-weight: 700; line-height: 1; cursor: help; flex: none; }
+  .tip { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--st-amber-text); color: var(--st-amber-text); font-size: 0.62rem; font-weight: 700; line-height: 1; cursor: help; flex: none; }
   .tip:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
 </style>

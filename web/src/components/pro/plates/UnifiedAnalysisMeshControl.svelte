@@ -45,7 +45,7 @@
 {/if}
 
 <style>
-  .amc { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 6px; font-size: 0.74rem; color: var(--st-text-3); max-width: 150px; }
+  .amc { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 6px; font-size: 0.66rem; color: var(--st-text-3); max-width: 150px; }
   .amc.unified { max-width: 170px; }
   .amc-state { color: var(--st-text-2); }
   .amc.unified .amc-state { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

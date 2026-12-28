@@ -59,7 +59,7 @@
   .gs[open] > .gs-head::before { transform: rotate(90deg); }
   .gs-title {
     font-family: var(--st-mono);
-    font-size: 0.74rem;
+    font-size: 0.64rem;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--st-text-2);
@@ -69,7 +69,7 @@
   .gs-sum {
     min-width: 0;
     margin-left: auto;
-    font-size: 0.74rem;
+    font-size: 0.66rem;
     color: var(--st-text-3);
     white-space: nowrap;
     overflow: hidden;

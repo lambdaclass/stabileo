@@ -48,13 +48,13 @@
 
 <style>
   .rwo { margin: 0; display: flex; flex-direction: column; gap: 4px; }
-  figcaption, h5 { font-size: 0.74rem; font-weight: 600; color: var(--st-text); margin: 0; }
+  figcaption, h5 { font-size: 0.72rem; font-weight: 600; color: var(--st-text); margin: 0; }
   svg { max-width: 100%; height: auto; }
   .wall { fill: var(--st-surface-2); stroke: var(--st-text-2); stroke-width: 1; }
   .hole { fill: var(--st-surface); stroke: var(--st-text-2); stroke-width: 1; }
   .trim { stroke: var(--st-accent); stroke-width: 1.6; }
   .tag { font-size: 9px; text-anchor: middle; fill: var(--st-text); font-weight: 600; }
   .dim { font-size: 8px; text-anchor: middle; fill: var(--st-text-3); }
-  .note { margin: 0; font-size: 0.74rem; color: var(--st-text-2); }
+  .note { margin: 0; font-size: 0.68rem; color: var(--st-text-2); }
   .rwo-lintel { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
 </style>

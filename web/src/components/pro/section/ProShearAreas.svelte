@@ -49,8 +49,8 @@
 </div>
 
 <style>
-  .sa { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; font-size: 0.74rem; color: var(--st-text-2); }
+  .sa { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; font-size: 0.66rem; color: var(--st-text-2); }
   .sa-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .sa-row input { width: 64px; }
-  .sa-hint { margin: 0; font-size: 0.74rem; color: var(--st-text-3); }
+  .sa-hint { margin: 0; font-size: 0.62rem; color: var(--st-text-3); }
 </style>

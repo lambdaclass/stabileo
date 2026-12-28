@@ -104,12 +104,12 @@
   @media (max-width: 960px) { .dr { width: 12rem; } }
   .dr-step { margin: 0 0 4px; font-size: 0.78rem; font-weight: 600; color: var(--st-text); }
   .dr-sub { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px 0 4px 10px; }
-  .dr button { text-align: left; white-space: nowrap; font-size: 0.74rem; padding: 2px 8px; border: 1px solid transparent; background: none; color: var(--st-text-2); border-radius: 4px; cursor: pointer; }
+  .dr button { text-align: left; white-space: nowrap; font-size: 0.72rem; padding: 2px 8px; border: 1px solid transparent; background: none; color: var(--st-text-2); border-radius: 4px; cursor: pointer; }
   .dr button:hover:not(:disabled) { background: var(--st-surface-3); color: var(--st-text); }
   .dr button:disabled { opacity: 0.45; cursor: default; }
-  .dr-sub button { font-size: 0.74rem; padding: 1px 6px; border-color: var(--st-hair); }
+  .dr-sub button { font-size: 0.68rem; padding: 1px 6px; border-color: var(--st-hair); }
   .dr .on { border-color: var(--st-accent); color: var(--st-text); }
-  .dr-sec { margin: 6px 0 1px; font-family: var(--st-mono); font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
+  .dr-sec { margin: 6px 0 1px; font-family: var(--st-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
   .dr-sec:empty { margin: 3px 0 0; border-top: 1px solid var(--st-hair); }
   .dr-menus { display: flex; gap: 4px; margin-top: 6px; }
   .dr-menus .dr-menu > button { border-color: var(--st-hair-strong); }

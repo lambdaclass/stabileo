@@ -115,8 +115,8 @@
 
 <style>
   .bt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 6px; align-items: end; }
-  .bt-l { display: flex; flex-direction: column; gap: 2px; font-size: 0.74rem; color: var(--st-text-2); }
-  .bt-l select { font-size: 0.74rem; }
+  .bt-l { display: flex; flex-direction: column; gap: 2px; font-size: 0.68rem; color: var(--st-text-2); }
+  .bt-l select { font-size: 0.72rem; }
   .bt-svg { width: 100%; height: auto; background: var(--st-surface-2); border-radius: var(--st-radius); margin: 4px 0; }
   .bt-deck { fill: var(--st-surface-3); stroke: var(--st-text-3); stroke-width: 0.6; }
   .bt-cg { stroke: var(--st-text-3); stroke-dasharray: 3 2; stroke-width: 0.5; }
@@ -124,10 +124,10 @@
   .bt-tendon { fill: none; stroke: var(--st-vermillion); stroke-width: 1.4; }
   .bt-pt { fill: var(--st-surface); stroke: var(--st-vermillion); stroke-width: 1; }
   .bt-pt.end { fill: var(--st-vermillion); }
-  .bt-t { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
+  .bt-t { width: 100%; border-collapse: collapse; font-size: 0.68rem; }
   .bt-head { display: flex; align-items: baseline; gap: 6px; }
   .bt-lab { font-size: 5.5px; fill: var(--st-text-2); font-family: var(--st-mono); }
   .bt-lab.hot { fill: var(--st-accent); font-weight: 600; }
   .bt-t th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 2px; }
-  .bt-t input, .bt-t select { width: 100%; min-width: 0; font-size: 0.74rem; }
+  .bt-t input, .bt-t select { width: 100%; min-width: 0; font-size: 0.7rem; }
 </style>

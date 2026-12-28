@@ -60,12 +60,12 @@
 </details>
 
 <style>
-  .sd summary { font-size: 0.74rem; cursor: pointer; color: var(--st-text); }
-  .sd { font-size: 0.74rem; color: var(--st-text-2); }
+  .sd summary { font-size: 0.68rem; cursor: pointer; color: var(--st-text); }
+  .sd { font-size: 0.66rem; color: var(--st-text-2); }
   table { border-collapse: collapse; margin: 0.25rem 0; }
   th, td { padding: 0.05rem 0.4rem 0.05rem 0; text-align: left; font-weight: normal; }
   input[type='number'] { width: 3.2rem; }
-  input, button { font-size: 0.74rem; padding: 0.05rem 0.3rem; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; }
+  input, button { font-size: 0.66rem; padding: 0.05rem 0.3rem; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; }
   button { cursor: pointer; }
   .chk { display: flex; align-items: center; gap: 0.25rem; }
   .lbl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; margin: 0.25rem 0; }

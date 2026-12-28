@@ -62,5 +62,5 @@
 </ElementList>
 
 <style>
-  .sl-warn { flex: 1; margin: 0; font-size: 0.74rem; }
+  .sl-warn { flex: 1; margin: 0; font-size: 0.66rem; }
 </style>

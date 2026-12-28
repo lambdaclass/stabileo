@@ -291,11 +291,11 @@
   .oc-codes { display: flex; flex-wrap: wrap; gap: 4px; }
   .oc-code.on { border-color: var(--st-accent); color: var(--st-accent); }
   .oc-coverage {
-    margin: 4px 0 8px; padding: 6px 8px; font-size: 0.74rem; line-height: 1.45;
+    margin: 4px 0 8px; padding: 6px 8px; font-size: 0.64rem; line-height: 1.45;
     color: var(--st-text-2); background: var(--st-surface-2); border-radius: 4px;
   }
-  .oc-summary { margin: 0 0 6px; font-size: 0.74rem; color: var(--st-text-2); }
-  .oc-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
+  .oc-summary { margin: 0 0 6px; font-size: 0.68rem; color: var(--st-text-2); }
+  .oc-table { width: 100%; border-collapse: collapse; font-size: 0.62rem; }
   .oc-table th, .oc-table td { padding: 3px 4px; border-bottom: 1px solid var(--st-hair); text-align: left; }
   .oc-table .num { text-align: right; font-family: monospace; }
   .oc-row { cursor: pointer; }
@@ -303,9 +303,9 @@
   .oc-state.pass { color: var(--st-ok); }
   .oc-state.fail { color: var(--st-danger); }
   .oc-state.incomplete { color: var(--st-warn); }
-  .oc-missing td { font-size: 0.74rem; color: var(--st-text-3); border-bottom: 1px solid var(--st-hair); }
-  .oc-skipped { margin-top: 8px; font-size: 0.74rem; color: var(--st-text-2); }
-  .oc-cert { margin: 0 0 6px; padding: 2px 6px; border: 1px solid var(--st-warn); border-radius: 4px; font-size: 0.74rem; color: var(--st-text-2); cursor: help; }
+  .oc-missing td { font-size: 0.62rem; color: var(--st-text-3); border-bottom: 1px solid var(--st-hair); }
+  .oc-skipped { margin-top: 8px; font-size: 0.64rem; color: var(--st-text-2); }
+  .oc-cert { margin: 0 0 6px; padding: 2px 6px; border: 1px solid var(--st-warn); border-radius: 4px; font-size: 0.64rem; color: var(--st-text-2); cursor: help; }
   .oc-cert.ok { border-color: var(--st-ok); }
   .oc-cert.pending { border-color: var(--st-hair); opacity: 0.7; cursor: default; }
   .oc-cert-cell { font-family: monospace; white-space: nowrap; cursor: help; }

@@ -69,16 +69,16 @@
 </div>
 
 <style>
-  .pm { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 0.74rem; color: var(--st-text-2); }
+  .pm { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 0.68rem; color: var(--st-text-2); }
   .pm-title { font-weight: 600; color: var(--st-text); }
   .pm-table { width: 100%; border-collapse: collapse; }
-  .pm-table th { padding: 2px 4px; text-align: left; font-size: 0.74rem; font-weight: 600; color: var(--st-text-3); }
+  .pm-table th { padding: 2px 4px; text-align: left; font-size: 0.62rem; font-weight: 600; color: var(--st-text-3); }
   .pm-table td { padding: 2px 4px; }
   .pm-num {
-    width: 60px; padding: 2px 4px; font-size: 0.74rem; font-family: var(--st-mono); background: var(--st-surface);
+    width: 60px; padding: 2px 4px; font-size: 0.68rem; font-family: var(--st-mono); background: var(--st-surface);
     border: 1px solid var(--st-surface-3); border-radius: 3px; color: var(--st-text-2); text-align: right;
   }
   .pm-row { display: flex; flex-wrap: wrap; gap: 4px 8px; }
   .pm-x { background: none; border: none; color: var(--st-text-3); cursor: pointer; }
-  .pm-error { font-size: 0.74rem; color: var(--st-danger); }
+  .pm-error { font-size: 0.62rem; color: var(--st-danger); }
 </style>

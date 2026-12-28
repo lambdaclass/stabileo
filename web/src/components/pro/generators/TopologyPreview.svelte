@@ -102,7 +102,7 @@
   .legend {
     display: flex; flex-wrap: wrap; gap: 8px;
     padding: 3px 6px; border-top: 1px solid #17324f;
-    font-size: 0.74rem; color: var(--st-text-2);
+    font-size: 0.64rem; color: var(--st-text-2);
   }
   .item { display: inline-flex; align-items: center; gap: 3px; }
   .swatch { width: 9px; height: 3px; border-radius: 1px; }

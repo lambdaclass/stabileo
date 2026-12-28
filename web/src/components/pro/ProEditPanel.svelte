@@ -339,12 +339,12 @@
   .ep-row label { display: flex; align-items: center; gap: 4px; color: var(--st-text-3); }
   .ep-row input[type='number'] { width: 56px; text-align: right; }
   .ep-row :global(input.ep-num) { width: 56px; text-align: right; }
-  .ep-note { margin: 0; font-size: 0.74rem; color: var(--st-text-3); line-height: 1.35; }
+  .ep-note { margin: 0; font-size: 0.64rem; color: var(--st-text-3); line-height: 1.35; }
   .ep-note.warn { color: var(--st-warn); }
-  .ep-unit { color: var(--st-text-3); font-size: 0.74rem; }
+  .ep-unit { color: var(--st-text-3); font-size: 0.64rem; }
   .ep-findings { margin: 0; padding-left: 1rem; display: flex; flex-direction: column; gap: 4px; color: var(--st-text-2); }
   .ep-findings li { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  .ep-findings :global(.pk-btn) { min-height: 20px; padding: 0.1rem 0.5rem; font-size: 0.74rem; }
+  .ep-findings :global(.pk-btn) { min-height: 20px; padding: 0.1rem 0.5rem; font-size: 0.62rem; }
   .ep-overlaps { list-style: none; margin: 3px 0 0; padding: 0 0 0 10px; display: flex; flex-wrap: wrap; gap: 3px 8px; }
-  .ep-pair { background: none; border: none; padding: 0; color: var(--st-interactive, var(--st-accent)); font: inherit; font-size: 0.74rem; cursor: pointer; text-decoration: underline dotted; }
+  .ep-pair { background: none; border: none; padding: 0; color: var(--st-interactive, var(--st-accent)); font: inherit; font-size: 0.66rem; cursor: pointer; text-decoration: underline dotted; }
 </style>

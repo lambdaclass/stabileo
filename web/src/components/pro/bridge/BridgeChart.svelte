@@ -82,7 +82,7 @@
 
 <style>
   .bc { margin: 0 0 6px; min-width: 0; }
-  figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; font-size: 0.74rem; color: var(--st-text-2); }
+  figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; font-size: 0.66rem; color: var(--st-text-2); }
   .bc-title { font-weight: 600; color: var(--st-text); }
   .bc-unit { font-weight: 400; color: var(--st-text-3); }
   .bc-legend { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -104,5 +104,5 @@
   .lim-bad { color: var(--st-danger); stroke: var(--st-danger); }
   .lim-warn { color: var(--st-amber); stroke: var(--st-amber); }
   .lim-note { color: var(--st-text-3); stroke: var(--st-text-3); }
-  .bc-read { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.74rem; font-family: var(--st-mono); color: var(--st-text-2); }
+  .bc-read { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.64rem; font-family: var(--st-mono); color: var(--st-text-2); }
 </style>

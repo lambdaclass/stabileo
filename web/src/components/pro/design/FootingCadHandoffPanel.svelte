@@ -193,6 +193,6 @@
     background: var(--st-danger-bg); 
   }
   .cad-export .details li { background: none; opacity: 0.85; }
-  .cad-export .details code { font-size: 0.74rem; word-break: break-all; }
-  .note { margin: 0.3rem 0 0; font-size: 0.74rem; opacity: 0.75; line-height: 1.35; }
+  .cad-export .details code { font-size: 0.7rem; word-break: break-all; }
+  .note { margin: 0.3rem 0 0; font-size: 0.72rem; opacity: 0.75; line-height: 1.35; }
 </style>

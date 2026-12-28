@@ -97,5 +97,5 @@
 
 <style>
   .qi { display: inline-flex; align-items: center; gap: 4px; }
-  .qi-unit { font-size: 0.74rem; color: var(--st-text-3); white-space: nowrap; }
+  .qi-unit { font-size: 0.66rem; color: var(--st-text-3); white-space: nowrap; }
 </style>

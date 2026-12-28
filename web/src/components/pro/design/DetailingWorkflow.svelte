@@ -444,7 +444,7 @@
     padding-bottom: 0.3rem;
     border-bottom: 1px solid var(--st-hair);
   }
-  .result { margin: 0; font-size: 0.74rem; color: var(--st-text-2); }
+  .result { margin: 0; font-size: 0.7rem; color: var(--st-text-2); }
 
   .list-toggle {
     display: inline-flex; align-items: baseline; gap: 0.3rem;
@@ -453,7 +453,7 @@
     border-radius: 4px;
     background: none;
     color: var(--st-text-2);
-    font-size: 0.74rem;
+    font-size: 0.68rem;
     cursor: pointer;
   }
   .list-toggle:hover { background: var(--st-surface-3); color: var(--st-text); }
@@ -477,12 +477,12 @@
   .assemblies button.selected { border-color: currentColor; background: var(--st-selected-bg); }
   .assemblies button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
   .label { flex: 1; }
-  .members { flex-basis: 100%; font-size: 0.74rem; color: var(--st-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .find { width: 100%; box-sizing: border-box; margin: 0 0 4px; font-size: 0.74rem; padding: 2px 6px; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; }
-  .to-sheets { font-size: 0.74rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
+  .members { flex-basis: 100%; font-size: 0.64rem; color: var(--st-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .find { width: 100%; box-sizing: border-box; margin: 0 0 4px; font-size: 0.7rem; padding: 2px 6px; background: var(--st-surface-2); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; }
+  .to-sheets { font-size: 0.68rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
   header { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; }
   .badges { display: flex; gap: 0.35rem; flex-wrap: wrap; }
-  .state, .maturity, .rev, .superseded { font-size: 0.74rem; font-weight: 600; padding: 0.1rem 0.4rem; border-radius: 3px; }
+  .state, .maturity, .rev, .superseded { font-size: 0.7rem; font-weight: 600; padding: 0.1rem 0.4rem; border-radius: 3px; }
   .state { background: var(--st-surface-3); }
   .state-constructible, .state-reviewed, .state-issued { background: var(--st-surface-3); color: var(--st-text); }
   /* Provisional, stale and superseded are never green. */
@@ -495,7 +495,7 @@
     border: 1px solid var(--st-danger);
   }
   .progress { list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.5rem 0; padding: 0; }
-  .progress li { font-size: 0.74rem; padding: 0.15rem 0.45rem; border-radius: 3px; background: var(--st-surface-3); opacity: 0.6; }
+  .progress li { font-size: 0.7rem; padding: 0.15rem 0.45rem; border-radius: 3px; background: var(--st-surface-3); opacity: 0.6; }
   /*
      `--st-text` on `--st-green` measures 4.06, and no text colour fixes it: dark ink on that
      fill is 4.18. `tokens.css` says why — the plain hues are "for fills, rules and figures,
@@ -539,7 +539,7 @@
     align-items: baseline;
     gap: 0.3rem;
     margin-top: 0.25rem;
-    font-size: 0.74rem;
+    font-size: 0.72rem;
   }
   .station :global(input) {
     width: 5.5rem;
@@ -553,7 +553,7 @@
   }
   .station :global(input:focus-visible) { outline: 2px solid var(--st-value); outline-offset: 1px; }
   /* What the control accepts, stated rather than discovered by being refused. */
-  .station .range { color: var(--st-text-3); font-size: 0.74rem; }
+  .station .range { color: var(--st-text-3); font-size: 0.66rem; }
 
   /*
     The schedule's rules left with the schedule, to `RcBendingSchedule.svelte`. Svelte scopes

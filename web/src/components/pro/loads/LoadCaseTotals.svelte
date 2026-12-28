@@ -56,8 +56,8 @@
 
 <style>
   .lt-totals { display: flex; flex-direction: column; gap: 2px; }
-  .lt-title { margin: 0 0 2px; font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); text-transform: uppercase; letter-spacing: 0.04em; }
-  .lt-total-row { display: flex; flex-wrap: wrap; gap: 4px 10px; font-family: var(--st-mono); font-size: 0.74rem; color: var(--st-text-2); }
+  .lt-title { margin: 0 0 2px; font-size: 0.68rem; font-weight: 600; color: var(--st-text-2); text-transform: uppercase; letter-spacing: 0.04em; }
+  .lt-total-row { display: flex; flex-wrap: wrap; gap: 4px 10px; font-family: var(--st-mono); font-size: 0.66rem; color: var(--st-text-2); }
   .lt-total-case { font-family: var(--st-sans); font-weight: 600; color: var(--st-text); min-width: 6rem; }
   .lt-note { font-family: var(--st-sans); color: var(--st-text-3); }
   .lt-warn { font-family: var(--st-sans); color: var(--st-warn); }

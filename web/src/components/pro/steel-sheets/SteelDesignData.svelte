@@ -82,7 +82,7 @@
   .sdd { display: flex; flex-direction: column; gap: 10px; font-size: 0.74rem; color: var(--st-text); padding-top: 8px; }
   section { display: flex; flex-direction: column; gap: 5px; }
   .due { margin-left: auto; padding: 0 6px; border-radius: 8px; background: color-mix(in srgb, var(--st-warn) 18%, transparent); color: var(--st-amber-text); text-transform: none; letter-spacing: 0; font-weight: 600; }
-  h4 { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 0.74rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--st-text-3); font-weight: 600; }
+  h4 { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 0.66rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--st-text-3); font-weight: 600; }
   .joints { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 5px 8px; color: var(--st-text-2); }
   .row { display: flex; align-items: center; gap: 6px; color: var(--st-text-2); }
   .row > span:first-child { flex: 0 1 auto; }
@@ -90,6 +90,6 @@
   .chk > span { flex: 1; }
   input[type='number'] { width: 56px; }
   select { max-width: 150px; }
-  input[type='number'], select { font: inherit; font-size: 0.74rem; height: 24px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; }
+  input[type='number'], select { font: inherit; font-size: 0.72rem; height: 24px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; }
   input:focus-visible, select:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
 </style>

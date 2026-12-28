@@ -858,7 +858,7 @@
   .gen-crumb { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
   .gen-back {
     padding: 2px 8px; background: none; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius);
-    color: var(--st-text-2); font: inherit; font-size: 0.74rem; cursor: pointer;
+    color: var(--st-text-2); font: inherit; font-size: 0.7rem; cursor: pointer;
   }
   .gen-back:hover { color: var(--st-text); border-color: var(--st-accent); }
   .gen-current { font-size: 0.8rem; font-weight: 600; color: var(--st-text); }
@@ -872,7 +872,7 @@
   .gen-dock-body { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; }
   .gen-actions { flex-shrink: 0; padding-top: 8px; }
   .dock-toggle {
-    align-self: flex-end; padding: 2px 8px; font-size: 0.74rem; cursor: pointer;
+    align-self: flex-end; padding: 2px 8px; font-size: 0.64rem; cursor: pointer;
     background: transparent; color: var(--st-text-3);
     border: 1px solid var(--st-hair); border-radius: 3px;
   }
@@ -906,65 +906,65 @@
   }
   h3 { margin: 0; font-size: 0.86rem; font-weight: 600; }
   h4 { margin: 6px 0 2px; font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); }
-  .sub { margin: 2px 0 0; font-size: 0.74rem; color: var(--st-text-2); }
+  .sub { margin: 2px 0 0; font-size: 0.7rem; color: var(--st-text-2); }
   /*
     The form: sections of rows, every name in one column and every box in the next (`GenRow`).
     The name column narrows with the panel, down to a width that still holds two short words.
   */
   .gen-form { --gr-l: clamp(6.5rem, 34%, 9rem); display: flex; flex-direction: column; }
-  .gen-form .unit { font-size: 0.74rem; color: var(--st-text-3); }
+  .gen-form .unit { font-size: 0.66rem; color: var(--st-text-3); }
   /* A note about the field above it, under the box column where that field starts. */
   .gen-form :global(.gen-note) {
     margin: -1px 0 3px calc(var(--gr-l) + 8px);
-    font-size: 0.74rem; line-height: 1.4; color: var(--st-text-3);
+    font-size: 0.62rem; line-height: 1.4; color: var(--st-text-3);
   }
-  .gen-groups { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 0.74rem; }
+  .gen-groups { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 0.7rem; }
   .gen-groups li { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 3px; }
   .gen-groups li.editing { background: var(--st-surface-3); }
-  .problems { margin: 0; padding-left: 16px; font-size: 0.74rem; color: var(--st-danger); }
+  .problems { margin: 0; padding-left: 16px; font-size: 0.68rem; color: var(--st-danger); }
   /* Warn, not error: the model will generate. `--st-warn` is the token that means exactly
      "this is going to cost you something", which is what an unsolvable roof is. */
   .notice {
-    margin: 6px 0 0; font-size: 0.74rem; line-height: 1.45; color: var(--st-warn);
+    margin: 6px 0 0; font-size: 0.68rem; line-height: 1.45; color: var(--st-warn);
     background: var(--st-warn-bg); padding: 4px 8px;
     border-radius: var(--st-radius);
   }
   /* Side by side where the panel is wide enough, so two drawings do not take the whole dock. */
   .previews { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px; }
   .preview { border: 1px solid var(--st-surface-3); border-radius: 4px; padding: 6px 8px; }
-  .totals { margin: 0; font-size: 0.74rem; color: var(--st-text); font-variant-numeric: tabular-nums; }
+  .totals { margin: 0; font-size: 0.72rem; color: var(--st-text); font-variant-numeric: tabular-nums; }
   /* The per-role legend moved into the preview, beside the colours it names. */
   .assume { margin-top: 5px; }
-  .assume summary { cursor: pointer; font-size: 0.74rem; color: var(--st-text-2); }
+  .assume summary { cursor: pointer; font-size: 0.68rem; color: var(--st-text-2); }
   .assume summary:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 2px; }
-  .assume ul { margin: 4px 0 0; padding-left: 16px; font-size: 0.74rem; color: var(--st-text-2); line-height: 1.4; }
+  .assume ul { margin: 4px 0 0; padding-left: 16px; font-size: 0.66rem; color: var(--st-text-2); line-height: 1.4; }
   .count { padding: 0 4px; border-radius: 3px; background: rgba(128,128,128,0.3); }
-  .warn { margin: 0; font-size: 0.74rem; color: var(--st-warn); }
+  .warn { margin: 0; font-size: 0.68rem; color: var(--st-warn); }
   .go {
     padding: 6px 10px; font-size: 0.76rem; font-weight: 600; cursor: pointer;
     background: var(--st-hair-strong); border: 1px solid var(--st-interactive); border-radius: 3px; color: var(--st-text);
   }
   .go:disabled { opacity: 0.45; cursor: not-allowed; border-color: var(--st-hair-strong); }
   .go:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 2px; }
-  .result { margin: 0; font-size: 0.74rem; color: var(--st-ok); }
-  .model-note { margin: 0; font-size: 0.74rem; color: var(--st-text-3); }
+  .result { margin: 0; font-size: 0.7rem; color: var(--st-ok); }
+  .model-note { margin: 0; font-size: 0.66rem; color: var(--st-text-3); }
 
   /* The material row reads like a profile row, because it is the same kind of choice. */
   .grade-line {
     display: grid; grid-template-columns: var(--gr-l) auto auto auto; justify-content: start;
     align-items: center; gap: 4px 8px; margin: 4px 0 2px;
   }
-  .grade-name { text-align: right; font-size: 0.74rem; color: var(--st-text-2); }
+  .grade-name { text-align: right; font-size: 0.7rem; color: var(--st-text-2); }
   .grade-trigger {
-    font-family: var(--st-mono, monospace); font-size: 0.74rem;
+    font-family: var(--st-mono, monospace); font-size: 0.68rem;
     padding: 3px 7px; min-width: 7.5rem; text-align: left; cursor: pointer;
     background: var(--st-surface); color: var(--st-text);
     border: 1px solid var(--st-hair); border-radius: 3px;
   }
-  .grade-meta { font-size: 0.74rem; color: var(--st-text-3); }
+  .grade-meta { font-size: 0.62rem; color: var(--st-text-3); }
   .grade-clear {
     background: none; border: none; cursor: pointer;
-    font-size: 0.74rem; color: var(--st-text-3); text-decoration: underline;
+    font-size: 0.62rem; color: var(--st-text-3); text-decoration: underline;
   }
 
   /*
@@ -986,7 +986,7 @@
   /* The help line, beside the preview's pin. Above the drawing, so it can open over it. */
   .gen-dock-head { position: relative; z-index: 3; display: flex; align-items: center; gap: 8px; }
   .gen-dock-head .dock-toggle { flex-shrink: 0; }
-  .gen-help { position: relative; flex: 1; min-width: 0; height: 1.35em; font-size: 0.74rem; line-height: 1.35; }
+  .gen-help { position: relative; flex: 1; min-width: 0; height: 1.35em; font-size: 0.64rem; line-height: 1.35; }
   .gen-help-text {
     position: absolute; top: 0; left: 0; right: 0; margin: 0;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;

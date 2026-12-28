@@ -47,7 +47,7 @@
   .rt-icon { display: flex; flex: none; }
   .rt-text { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
   .rt-sym { font-family: var(--st-mono); font-size: 0.86rem; font-weight: 600; color: inherit; }
-  .rt-name { font-size: 0.74rem; line-height: 1.25; color: var(--st-text-3); }
+  .rt-name { font-size: 0.72rem; line-height: 1.25; color: var(--st-text-3); }
   .rt-name.solo { font-size: 0.8rem; font-weight: 600; color: inherit; }
   .rt-tile.on .rt-name { color: inherit; }
 </style>

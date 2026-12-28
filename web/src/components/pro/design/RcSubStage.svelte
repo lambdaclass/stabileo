@@ -134,7 +134,7 @@
     margin-top: 0.05rem;
     border: 1px dashed var(--st-hair-strong);
     border-radius: 50%;
-    font-size: 0.74rem;
+    font-size: 0.65rem;
     line-height: 1;
     color: var(--st-text-2);
   }
@@ -148,18 +148,18 @@
   .title-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem; }
   .title { font-size: 0.8rem; font-weight: 600; color: var(--st-text); }
 
-  .state { font-size: 0.74rem; color: var(--st-text-2); }
+  .state { font-size: 0.68rem; color: var(--st-text-2); }
   .substage[data-state='done'] .state { color: var(--st-ok); }
 
   .badge {
-    font-size: 0.74rem;
+    font-size: 0.68rem;
     padding: 0 0.3rem;
     border-radius: 999px;
     background: var(--st-surface-3);
     color: var(--st-text-2);
   }
-  .attention { font-size: 0.74rem; color: var(--st-warn); }
-  .purpose { font-size: 0.74rem; line-height: 1.35; color: var(--st-text-2); }
+  .attention { font-size: 0.68rem; color: var(--st-warn); }
+  .purpose { font-size: 0.7rem; line-height: 1.35; color: var(--st-text-2); }
 
   .body { padding: 0 0.5rem 0.5rem; }
 </style>

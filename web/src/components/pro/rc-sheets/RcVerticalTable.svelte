@@ -126,7 +126,7 @@
   .n { text-align: right; font-family: var(--st-mono); }
   .dim { color: var(--st-text-3); }
   .nm { font-weight: 600; }
-  .tag { margin-left: 4px; font-size: 0.74rem; border: 1px solid var(--st-hair); border-radius: 3px; padding: 0 3px; color: var(--st-text-3); }
+  .tag { margin-left: 4px; font-size: 0.62rem; border: 1px solid var(--st-hair); border-radius: 3px; padding: 0 3px; color: var(--st-text-3); }
   .stc { font-weight: 600; }
   tr.st-ok .stc { color: var(--st-ok); }
   tr.st-warn .stc { color: var(--st-text-2); }
@@ -137,9 +137,9 @@
   .rcw-detail { position: sticky; left: 8px; max-width: calc(100vw - 48px); min-width: 0; }
   tr.detail :global(.rce) { margin-bottom: 8px; }
   details { margin: 4px 0 8px; }
-  summary { cursor: pointer; font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); margin-bottom: 4px; }
-  .rcs-btn { font-size: 0.74rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 3px 8px; cursor: pointer; }
+  summary { cursor: pointer; font-size: 0.72rem; font-weight: 600; color: var(--st-text-2); margin-bottom: 4px; }
+  .rcs-btn { font-size: 0.72rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 3px 8px; cursor: pointer; }
   .rcw-3d { float: right; margin: 2px 0 4px 8px; }
   .rcw-secs { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin: 6px 0 8px; min-width: 0; }
-  .hint { margin: 2px 0 6px; font-size: 0.74rem; color: var(--st-text-2); max-width: 80ch; }
+  .hint { margin: 2px 0 6px; font-size: 0.7rem; color: var(--st-text-2); max-width: 80ch; }
 </style>

@@ -30,7 +30,7 @@
 {/if}
 
 <style>
-  .rclo { margin: 0; font-size: 0.74rem; line-height: 1.45; color: var(--st-text); border: 1px solid var(--st-warn); border-radius: 4px; padding: 4px 8px; max-width: 120ch; }
+  .rclo { margin: 0; font-size: 0.72rem; line-height: 1.45; color: var(--st-text); border: 1px solid var(--st-warn); border-radius: 4px; padding: 4px 8px; max-width: 120ch; }
   summary { cursor: pointer; color: var(--st-warn); font-weight: 600; }
   ul { margin: 4px 0 0; padding-left: 1.2em; }
   p { margin: 4px 0 0; color: var(--st-text-2); }

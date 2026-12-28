@@ -202,7 +202,7 @@
      though both report measured values in the same rail — a clearance in one, a diameter and
      a length in the other. Same treatment now. */
   dd { margin: 0; font-family: var(--st-mono); font-variant-numeric: tabular-nums; }
-  .hint { margin: 0; font-size: 0.74rem; color: var(--text-muted, var(--st-text-2)); }
+  .hint { margin: 0; font-size: 0.72rem; color: var(--text-muted, var(--st-text-2)); }
   .sel-status { margin: 0.3rem 0 0; font-size: 0.74rem; }
   /* The same amber the workspace banner uses. One colour, one meaning — so this pair and
      `TorsionBanner`'s moved to the tokens together. Tokenising one of the two would have
@@ -229,18 +229,18 @@
     display: block;
     font-family: var(--st-sans);
     font-variant-numeric: normal;
-    font-size: 0.74rem;
+    font-size: 0.7rem;
     line-height: 1.35;
     color: var(--st-text-2);
   }
   .sel-reason {
-    margin: 0.15rem 0 0; font-size: 0.74rem; line-height: 1.35;
+    margin: 0.15rem 0 0; font-size: 0.7rem; line-height: 1.35;
     color: var(--text-muted, var(--st-text-2));
   }
   .sel-actions { display: flex; gap: 0.35rem; margin-top: 0.3rem; }
   .sel-actions button {
     background: none; border: 1px solid var(--st-border, var(--st-hair-strong)); border-radius: 4px;
-    color: inherit; font-size: 0.74rem; padding: 0.2rem 0.45rem; cursor: pointer;
+    color: inherit; font-size: 0.72rem; padding: 0.2rem 0.45rem; cursor: pointer;
   }
   .sel-actions button:hover { border-color: var(--st-interactive); color: var(--st-text); }
 </style>

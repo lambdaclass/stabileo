@@ -171,12 +171,12 @@
 
 <style>
   .lt { display: flex; flex-direction: column; gap: 4px; padding-top: 4px; border-top: 1px solid var(--st-surface-3); margin-top: 4px; }
-  .lt-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.74rem; color: var(--st-text-3); }
+  .lt-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.72rem; color: var(--st-text-3); }
   .lt-label { min-width: 4.5rem; }
   .lt-row :global(.lt-num) { width: 60px; }
   .lt-wide { flex: 1; min-width: 8rem; }
   .lt-row :global(input), .lt-row select { padding: 3px 5px; background: var(--st-surface-3); border: 1px solid var(--st-surface-3); border-radius: 3px; color: var(--st-text); font-size: 0.74rem; font-family: var(--st-mono); }
-  .lt-hint { font-size: 0.74rem; color: var(--st-text-3); }
-  .pk { padding: 1px 8px; font-size: 0.74rem; background: none; border: 1px dashed var(--st-hair); border-radius: 4px; color: var(--st-text-2); cursor: pointer; }
+  .lt-hint { font-size: 0.64rem; color: var(--st-text-3); }
+  .pk { padding: 1px 8px; font-size: 0.64rem; background: none; border: 1px dashed var(--st-hair); border-radius: 4px; color: var(--st-text-2); cursor: pointer; }
   .pk:hover { border-color: var(--st-interactive); color: var(--st-text); }
 </style>

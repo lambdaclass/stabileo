@@ -56,9 +56,9 @@
 
 <style>
   .da { display: flex; flex-direction: column; gap: 6px; }
-  .da-settings label { display: flex; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--st-text-2); }
+  .da-settings label { display: flex; align-items: center; gap: 4px; font-size: 0.66rem; color: var(--st-text-2); }
   .da-settings input { width: 4.5rem; }
-  .da-table { border-collapse: collapse; font-size: 0.74rem; width: 100%; }
+  .da-table { border-collapse: collapse; font-size: 0.64rem; width: 100%; }
   .da-table th { text-align: left; color: var(--st-text-3); font-weight: normal; padding: 2px 4px; }
   .da-table td { padding: 2px 4px; border-top: 1px solid var(--st-hair); color: var(--st-text); }
   .da-table .num { text-align: right; font-family: var(--st-mono, monospace); }

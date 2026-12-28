@@ -95,7 +95,7 @@
 
 <style>
   .lm-sub { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--st-hair); }
-  .lm-h, :global(.ul-h) { margin: 0 0 4px; font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); text-transform: uppercase; letter-spacing: 0.04em; }
+  .lm-h, :global(.ul-h) { margin: 0 0 4px; font-size: 0.66rem; font-weight: 600; color: var(--st-text-2); text-transform: uppercase; letter-spacing: 0.04em; }
   .lm-file { position: relative; overflow: hidden; }
   .lm-file input, .lm-relink input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .lm-relink { position: relative; text-decoration: underline; cursor: pointer; margin-left: 4px; }

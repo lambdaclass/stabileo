@@ -146,33 +146,33 @@
 <style>
   .ms { display: flex; flex-direction: column; gap: 4px; }
   .ms-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .ms-title { font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); }
+  .ms-title { font-size: 0.68rem; font-weight: 600; color: var(--st-text-2); }
   .ms-sel {
-    padding: 3px 5px; font-size: 0.74rem; background: var(--st-surface);
+    padding: 3px 5px; font-size: 0.66rem; background: var(--st-surface);
     border: 1px solid var(--st-surface-3); border-radius: 3px; color: var(--st-text-2); cursor: pointer; max-width: 100%;
   }
   .ms-params { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .ms-label { font-size: 0.74rem; color: var(--st-text-3); display: flex; align-items: center; gap: 4px; }
-  .ms-hint { font-size: 0.74rem; color: var(--st-text-3); font-style: italic; }
-  .ms-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
+  .ms-label { font-size: 0.66rem; color: var(--st-text-3); display: flex; align-items: center; gap: 4px; }
+  .ms-hint { font-size: 0.62rem; color: var(--st-text-3); font-style: italic; }
+  .ms-table { width: 100%; border-collapse: collapse; font-size: 0.68rem; }
   .ms-table th {
-    padding: 3px 5px; text-align: left; font-size: 0.74rem; font-weight: 600; color: var(--st-text-3);
+    padding: 3px 5px; text-align: left; font-size: 0.62rem; font-weight: 600; color: var(--st-text-3);
     text-transform: uppercase; background: var(--st-surface); border-bottom: 1px solid var(--st-surface-3);
   }
   .ms-table td { padding: 3px 5px; border-bottom: 1px solid var(--st-surface-2); color: var(--st-text-2); }
-  .ms-type { color: var(--st-text-3); font-family: monospace; font-size: 0.74rem; }
+  .ms-type { color: var(--st-text-3); font-family: monospace; font-size: 0.62rem; }
   .ms-num {
-    width: 55px; padding: 3px 5px; font-size: 0.74rem; background: var(--st-surface);
+    width: 55px; padding: 3px 5px; font-size: 0.68rem; background: var(--st-surface);
     border: 1px solid var(--st-surface-3); border-radius: 3px; color: var(--st-text-2); text-align: right;
   }
   .ms-val { font-family: monospace; }
-  .ms-basis { font-size: 0.74rem; color: var(--st-text-3); }
+  .ms-basis { font-size: 0.62rem; color: var(--st-text-3); }
   .ms-basis.unlisted { color: var(--st-warn); }
   .ms-link {
-    align-self: flex-start; padding: 2px 6px; font-size: 0.74rem; color: var(--st-interactive);
+    align-self: flex-start; padding: 2px 6px; font-size: 0.62rem; color: var(--st-interactive);
     background: transparent; border: 1px solid var(--st-surface-3); border-radius: 3px; cursor: pointer;
   }
-  .ms-summary { font-size: 0.74rem; color: var(--st-text-2); font-family: monospace; }
-  .ms-warn { font-size: 0.74rem; color: var(--st-warn); }
-  .ms-error { font-size: 0.74rem; color: var(--st-danger); }
+  .ms-summary { font-size: 0.68rem; color: var(--st-text-2); font-family: monospace; }
+  .ms-warn { font-size: 0.62rem; color: var(--st-warn); }
+  .ms-error { font-size: 0.62rem; color: var(--st-danger); }
 </style>

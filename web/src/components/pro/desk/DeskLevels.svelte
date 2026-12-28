@@ -53,7 +53,7 @@
 
 <style>
   .dl { padding: 10px; overflow: auto; }
-  table { border-collapse: collapse; font-size: 0.74rem; width: 100%; }
+  table { border-collapse: collapse; font-size: 0.72rem; width: 100%; }
   th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 2px 6px; }
   td { padding: 2px 6px; border-top: 1px solid var(--st-hair); }
   .num { font-variant-numeric: tabular-nums; }

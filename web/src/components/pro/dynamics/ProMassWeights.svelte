@@ -38,7 +38,7 @@
 </div>
 
 <style>
-  .mw { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 0.74rem; color: var(--st-text-2); }
+  .mw { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 0.68rem; color: var(--st-text-2); }
   .mw-title { font-weight: 600; color: var(--st-text); }
   .mw-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
   .mw :global(.mw-num) { width: 56px; font-family: var(--st-mono); }

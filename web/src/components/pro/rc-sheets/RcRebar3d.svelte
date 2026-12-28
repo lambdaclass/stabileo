@@ -168,14 +168,14 @@
   .r3d-btn.on:hover:not(:disabled) { background: var(--st-accent-fill-hover); color: var(--st-text-on-accent); }
   .r3d-btn:disabled { opacity: 0.55; cursor: default; border-color: var(--st-hair-strong); }
   .r3d-btn:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 2px; }
-  .r3d-n { margin-left: auto; font-size: 0.74rem; font-weight: 400; opacity: 0.85; font-family: var(--st-mono); }
+  .r3d-n { margin-left: auto; font-size: 0.7rem; font-weight: 400; opacity: 0.85; font-family: var(--st-mono); }
   fieldset { border: 1px solid var(--st-hair); border-radius: 6px; padding: 4px 8px 6px; margin: 0; display: flex; flex-direction: column; gap: 4px; }
-  legend { font-size: 0.74rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--st-text-2); padding: 0 4px; }
+  legend { font-size: 0.66rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--st-text-2); padding: 0 4px; }
   .r3d-row { display: flex; justify-content: space-between; gap: 8px; font-size: 0.74rem; color: var(--st-text); }
-  .r3d-link { border: none; background: none; padding: 0; color: var(--st-accent, var(--st-text)); text-decoration: underline; cursor: pointer; font-size: 0.74rem; }
+  .r3d-link { border: none; background: none; padding: 0; color: var(--st-accent, var(--st-text)); text-decoration: underline; cursor: pointer; font-size: 0.72rem; }
   .r3d-field { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.74rem; color: var(--st-text-2); }
   .r3d-field select { font: inherit; padding: 2px 6px; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; }
-  .r3d-fams { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.74rem; color: var(--st-text-2); }
+  .r3d-fams { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.72rem; color: var(--st-text-2); }
   .r3d-fams label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
   .r3d-seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--st-hair-strong); border-radius: 4px; overflow: hidden; }
   .r3d-seg button { font-size: 0.74rem; padding: 4px 6px; border: none; background: var(--st-surface); color: var(--st-text-2); cursor: pointer; }
@@ -188,5 +188,5 @@
   .r3d-dias .off { opacity: 0.45; text-decoration: line-through; }
   .r3d-ghost { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--st-text-2); cursor: pointer; }
   .r3d-unverified { margin: 0; padding: 4px 8px; background: color-mix(in srgb, var(--st-rc-unverified) 10%, transparent); font-size: 0.74rem; line-height: 1.4; color: var(--st-text); border-radius: var(--st-radius); }
-  .r3d-hint { margin: 0; font-size: 0.74rem; line-height: 1.45; color: var(--st-text-3); }
+  .r3d-hint { margin: 0; font-size: 0.68rem; line-height: 1.45; color: var(--st-text-3); }
 </style>

@@ -59,7 +59,7 @@
     border: 1px solid var(--st-accent); border-radius: var(--st-radius);
     background: var(--st-surface-2);
     display: flex; flex-direction: column; gap: 8px;
-    font-size: 0.74rem;
+    font-size: 0.72rem;
   }
   .wc-head { display: flex; align-items: center; justify-content: space-between; }
   .wc-title { font-weight: 600; color: var(--st-text); }

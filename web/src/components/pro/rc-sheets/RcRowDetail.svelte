@@ -79,9 +79,9 @@
 
 <style>
   details { margin: 4px 0 8px; }
-  .rcw-unverified { font-size: 0.74rem; color: var(--st-danger); margin: 4px 0 8px; }
-  summary { cursor: pointer; font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); margin-bottom: 4px; }
-  .rcs-btn { font-size: 0.74rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 3px 8px; cursor: pointer; }
+  .rcw-unverified { font-size: 0.72rem; color: var(--st-danger); margin: 4px 0 8px; }
+  summary { cursor: pointer; font-size: 0.72rem; font-weight: 600; color: var(--st-text-2); margin-bottom: 4px; }
+  .rcs-btn { font-size: 0.72rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 3px 8px; cursor: pointer; }
   .rcw-3d { float: right; margin: 2px 0 4px 8px; }
   .rcw-secs { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin: 6px 0 8px; min-width: 0; }
 </style>

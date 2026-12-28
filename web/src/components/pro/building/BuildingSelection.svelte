@@ -208,18 +208,18 @@
 <style>
   .bs { margin-bottom: 8px; }
   .bs-head { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
-  .bs-names { font-size: 0.74rem; color: var(--st-text-2); }
+  .bs-names { font-size: 0.68rem; color: var(--st-text-2); }
   .bs-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 3px 0; }
-  .bs-row .pk-btn { font-size: 0.74rem; padding: 2px 8px; }
+  .bs-row .pk-btn { font-size: 0.68rem; padding: 2px 8px; }
   .bs-del { color: var(--st-danger, var(--st-text)); }
-  .bs-label { font-size: 0.74rem; color: var(--st-text-3); margin-right: 2px; }
-  .bs-check { display: inline-flex; align-items: center; gap: 3px; font-size: 0.74rem; color: var(--st-text-2); }
-  .bs-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 6px; margin: 4px 0; font-size: 0.74rem;
+  .bs-label { font-size: 0.66rem; color: var(--st-text-3); margin-right: 2px; }
+  .bs-check { display: inline-flex; align-items: center; gap: 3px; font-size: 0.68rem; color: var(--st-text-2); }
+  .bs-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 6px; margin: 4px 0; font-size: 0.68rem;
     border: 1px solid var(--st-warn, var(--st-hair-strong)); border-radius: var(--st-radius); }
   .bs-fp { display: inline-grid; grid-template-columns: repeat(3, 11px); gap: 2px; }
   .bs-fp button { width: 11px; height: 11px; padding: 0; border: 1px solid var(--st-hair-strong); border-radius: 2px; background: var(--st-surface); cursor: pointer; }
   .bs-fp button.on { background: var(--st-accent); border-color: var(--st-accent); }
   .bs-actions { margin-top: 6px; }
-  .bs-slab { margin: 6px 0 2px; font-size: 0.74rem; font-weight: 600; color: var(--st-text); }
-  .bs-done { margin: 2px 0 0; color: var(--st-ok); font-size: 0.74rem; }
+  .bs-slab { margin: 6px 0 2px; font-size: 0.7rem; font-weight: 600; color: var(--st-text); }
+  .bs-done { margin: 2px 0 0; color: var(--st-ok); font-size: 0.66rem; }
 </style>

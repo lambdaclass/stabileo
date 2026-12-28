@@ -130,16 +130,16 @@
 
 <style>
   .rcp { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; }
-  .rcp-note { margin: 0; font-size: 0.74rem; line-height: 1.45; color: var(--st-text-3); }
+  .rcp-note { margin: 0; font-size: 0.7rem; line-height: 1.45; color: var(--st-text-3); }
   .rcp-code { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--st-text-2); }
   .rcp-code strong { color: var(--st-text); }
-  .rcp-basis { margin: 0; font-size: 0.74rem; color: var(--st-text-2); }
+  .rcp-basis { margin: 0; font-size: 0.72rem; color: var(--st-text-2); }
   .rcp-basis.warn { color: var(--st-warn); }
   .rcp-bridge { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 8px; border: 1px solid var(--st-hair); border-radius: 4px; background: var(--st-surface-2); }
   .rcp-fams { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
   .rcp-fams button { width: 100%; display: flex; justify-content: space-between; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 5px 8px; font-size: 0.76rem; cursor: pointer; }
   .rcp-fams button:disabled { opacity: 0.55; cursor: default; }
-  .cnt { color: var(--st-text-3); font-size: 0.74rem; }
+  .cnt { color: var(--st-text-3); font-size: 0.7rem; }
   .rcp-actions { display: flex; gap: 6px; }
   .rcp-more { border-top: 1px solid var(--st-hair); padding-top: 8px; }
   .rcp-dd-btn { list-style: none; display: flex; align-items: center; gap: 7px; padding: 6px 10px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); background: var(--st-surface-2); color: var(--st-text); font-size: 0.76rem; font-weight: 500; cursor: pointer; }

@@ -73,7 +73,7 @@
   .badge {
     display: inline-flex; align-items: center; gap: 3px;
     padding: 1px 5px; border-radius: 3px;
-    font-size: 0.74rem; font-weight: 600; line-height: 1.4;
+    font-size: 0.68rem; font-weight: 600; line-height: 1.4;
     white-space: nowrap; border: 1px solid transparent;
   }
   .badge-text { font-weight: 500; }

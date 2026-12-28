@@ -355,7 +355,7 @@
   .foundations { display: flex; flex-direction: column; gap: 1rem; padding: 0.75rem 1rem; font-size: 0.82rem; }
   header { display: flex; align-items: center; gap: 0.5rem; }
   h4 { margin: 0; font-size: 0.85rem; }
-  .count { font-size: 0.74rem; font-weight: 600; padding: 0.1rem 0.4rem; border-radius: 3px; background: var(--st-hair); }
+  .count { font-size: 0.72rem; font-weight: 600; padding: 0.1rem 0.4rem; border-radius: 3px; background: var(--st-hair); }
   .note { margin: 0.2rem 0 0.4rem; font-size: 0.75rem; opacity: 0.85; }
   .empty { opacity: 0.75; font-style: italic; }
   ul { list-style: none; margin: 0.4rem 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
@@ -381,7 +381,7 @@
   .issues li.blocking { background: var(--st-surface-2); color: var(--st-danger); }
   .issues li.advisory { background: var(--st-surface-3); color: var(--st-warn); }
   .badge.incomplete {
-    margin-left: auto; font-size: 0.74rem; font-weight: 600; padding: 0.1rem 0.35rem;
+    margin-left: auto; font-size: 0.7rem; font-weight: 600; padding: 0.1rem 0.35rem;
     border-radius: 3px; background: var(--st-surface-3); color: var(--st-danger);
   }
   /*
@@ -400,7 +400,7 @@
     border-radius: 4px;
     background: var(--st-surface-3);
     color: var(--st-text);
-    font-size: 0.74rem;
+    font-size: 0.7rem;
   }
   button:hover:not(:disabled) { background: var(--st-hair-strong); }
   button:active:not(:disabled) { background: var(--st-hair); }

@@ -18,6 +18,6 @@
 
 <style>
   .rf { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-  .rf button { font-size: 0.74rem; padding: 0.2rem 0.55rem; background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; }
+  .rf button { font-size: 0.7rem; padding: 0.2rem 0.55rem; background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; }
   .rf button:disabled { opacity: 0.45; cursor: default; }
 </style>

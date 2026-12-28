@@ -370,40 +370,40 @@
   .head { display: flex; align-items: center; justify-content: space-between; }
   h2 { margin: 0; font-size: 0.92rem; color: var(--st-text); }
   .x { background: none; border:  1px solid var(--st-hair); color: var(--st-text-2); font-size: 1.2rem; cursor: pointer; line-height: 1; }
-  .meta { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.74rem; color: var(--st-text-2); }
+  .meta { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.72rem; color: var(--st-text-2); }
   .muted { color: var(--st-text-2); }
-  .piece-hint { margin: 3px 0 0; font-size: 0.74rem; line-height: 1.35; color: var(--st-text-3); }
-  .piece-apply { font-size: 0.74rem; padding: 2px 8px; margin-top: 3px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
+  .piece-hint { margin: 3px 0 0; font-size: 0.64rem; line-height: 1.35; color: var(--st-text-3); }
+  .piece-apply { font-size: 0.68rem; padding: 2px 8px; margin-top: 3px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
   .piece-apply:disabled { opacity: 0.45; cursor: default; }
   .warn-inline { color: var(--st-text); }
   .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 6px; }
   fieldset { border: 1px solid var(--st-surface-3); border-radius: 4px; padding: 4px 7px 6px; margin: 0; }
-  legend { font-size: 0.74rem; color: var(--st-info); padding: 0 4px; }
-  label { display: flex; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--st-text-2); margin: 2px 0; }
+  legend { font-size: 0.66rem; color: var(--st-info); padding: 0 4px; }
+  label { display: flex; align-items: center; gap: 4px; font-size: 0.68rem; color: var(--st-text-2); margin: 2px 0; }
   /* The spacing fields are QuantityInput's: its input and wrapper take the same look. */
   label :global(.qi-fill) { flex: 1; min-width: 0; }
   input[type="number"], input[type="text"], select, label :global(.qi-fill input) {
     flex: 1; min-width: 0; padding: 1px 4px; background: var(--st-surface);
-    border: 1px solid var(--st-hair-strong); border-radius: 3px; color: var(--st-text); font-size: 0.74rem; }
+    border: 1px solid var(--st-hair-strong); border-radius: 3px; color: var(--st-text); font-size: 0.7rem; }
   input:focus-visible, select:focus-visible, button:focus-visible, label :global(.qi-fill input:focus-visible) {
     outline: 2px solid var(--st-value); outline-offset: 1px; }
-  .protect { display: flex; gap: 6px; align-items: center; font-size: 0.74rem;
+  .protect { display: flex; gap: 6px; align-items: center; font-size: 0.7rem;
     padding: 4px 7px; background: rgba(255,204,102,0.08); border: 1px solid var(--st-hair-strong); border-radius: 4px; }
   .preview { border: 1px solid var(--st-surface-3); border-radius: 4px; padding: 5px 7px; }
-  .preview-head { display: flex; gap: 8px; align-items: baseline; font-size: 0.74rem; color: var(--st-info); }
+  .preview-head { display: flex; gap: 8px; align-items: baseline; font-size: 0.7rem; color: var(--st-info); }
   .preview-list { max-height: 240px; overflow: auto; margin-top: 3px; }
   .prow { display: flex; gap: 7px; align-items: center; flex-wrap: wrap;
-    padding: 1px 0; font-size: 0.74rem; color: var(--st-text); border-bottom: 1px solid var(--st-surface-3); }
+    padding: 1px 0; font-size: 0.66rem; color: var(--st-text); border-bottom: 1px solid var(--st-surface-3); }
   .prow.blocked { color: var(--st-text); }
   .prow.nochange { color: var(--st-text-2); }
   .pid { min-width: 34px; } .pkind { min-width: 46px; color: var(--st-text-2); }
   .pblock { flex: 1; } .pchanges { flex: 1; } .putil { color: var(--st-text-2); }
   .mono { font-family: monospace; }
-  .summary { margin-top: 4px; font-size: 0.74rem; color: var(--st-text-2); font-weight: 600; }
-  .bulk-warn { margin-top: 3px; font-size: 0.74rem; color: var(--st-text); }
-  .pad { padding: 6px; font-size: 0.74rem; }
+  .summary { margin-top: 4px; font-size: 0.7rem; color: var(--st-text-2); font-weight: 600; }
+  .bulk-warn { margin-top: 3px; font-size: 0.68rem; color: var(--st-text); }
+  .pad { padding: 6px; font-size: 0.7rem; }
   .actions { display: flex; gap: 7px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
-  .confirm { display: flex; gap: 5px; align-items: center; font-size: 0.74rem; }
+  .confirm { display: flex; gap: 5px; align-items: center; font-size: 0.68rem; }
   .confirm input { width: 70px; }
   .btn { padding: 4px 11px; background: var(--st-surface-3); border: 1px solid var(--st-info);
     border-radius: 4px; color: var(--st-text); font-size: 0.74rem; font-weight: 600; cursor: pointer; }

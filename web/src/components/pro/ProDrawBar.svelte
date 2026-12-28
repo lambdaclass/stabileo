@@ -131,13 +131,13 @@
 {/if}
 
 <style>
-  .db-osnap { position: relative; margin-left: auto; font-size: 0.74rem; }
+  .db-osnap { position: relative; margin-left: auto; font-size: 0.72rem; }
   .db-osnap summary { cursor: pointer; padding: 2px 8px; border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); list-style: none; color: var(--st-text-2); }
   .db-osnap[open] summary { border-color: var(--st-accent); color: var(--st-text); }
   .db-osnap-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; width: 240px; padding: 8px; display: flex; flex-direction: column; gap: 4px; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); box-shadow: 0 6px 18px rgb(0 0 0 / 0.3); }
   .db-osnap-list label { display: flex; gap: 6px; align-items: center; color: var(--st-text); }
   .db-osnap-list label.off { color: var(--st-text-3); }
-  .db-osnap-list p { margin: 4px 0 0; color: var(--st-text-3); font-size: 0.74rem; line-height: 1.4; }
+  .db-osnap-list p { margin: 4px 0 0; color: var(--st-text-3); font-size: 0.66rem; line-height: 1.4; }
   .db {
     position: absolute;
     top: 10px;
@@ -154,7 +154,7 @@
     border-radius: var(--st-radius-lg);
     box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.7);
     backdrop-filter: blur(4px);
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     color: var(--st-text-2);
   }
   .db-head { display: flex; align-items: center; gap: 12px; }
@@ -195,5 +195,5 @@
   }
   .db-btn:disabled { opacity: 0.4; cursor: default; }
   .db-stop:hover, .db-btn:hover:not(:disabled) { color: var(--st-text); border-color: var(--st-accent); }
-  kbd { font-size: 0.74rem; padding: 0 3px; border: 1px solid var(--st-hair); border-radius: 3px; color: var(--st-text-3); }
+  kbd { font-size: 0.62rem; padding: 0 3px; border: 1px solid var(--st-hair); border-radius: 3px; color: var(--st-text-3); }
 </style>

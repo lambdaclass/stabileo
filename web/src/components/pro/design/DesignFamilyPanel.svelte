@@ -360,7 +360,7 @@
 <style>
   .subtitle {
     margin: 0 0 0.4rem;
-    font-size: 0.74rem;
+    font-size: 0.7rem;
     color: var(--st-text-2);
     line-height: 1.35;
   }
@@ -381,13 +381,13 @@
     gap: 0.5rem;
     padding: 0.1rem 0;
     border-bottom: 1px solid var(--st-hair);
-    font-size: 0.74rem;
+    font-size: 0.72rem;
   }
   .frow label { display: inline-flex; align-items: baseline; gap: 0.35rem; cursor: pointer; min-width: 0; }
   .frow input:focus-visible { outline: 2px solid var(--st-value); outline-offset: 1px; }
   .fname { color: var(--st-text); }
-  .census { color: var(--st-text-2); font-size: 0.74rem; white-space: nowrap; }
-  .fstate { font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); white-space: nowrap; }
+  .census { color: var(--st-text-2); font-size: 0.68rem; white-space: nowrap; }
+  .fstate { font-size: 0.68rem; font-weight: 600; color: var(--st-text-2); white-space: nowrap; }
   /* Colour supports the glyph and the word; it never carries the state alone. */
   .frow[data-state='designed'] .fstate { color: var(--st-ok); }
   .frow[data-state='refused'] .fstate,
@@ -399,18 +399,18 @@
   /* The three scopes, so the difference is read rather than discovered by pressing. */
   .scopes { margin: 0.35rem 0; display: flex; flex-direction: column; gap: 0.2rem; }
   .scopes div { display: grid; grid-template-columns: 1fr; gap: 0.05rem; }
-  .scopes dt { font-size: 0.74rem; font-weight: 600; color: var(--st-text); }
-  .scopes dd { margin: 0; font-size: 0.74rem; line-height: 1.35; color: var(--st-text-2); }
+  .scopes dt { font-size: 0.68rem; font-weight: 600; color: var(--st-text); }
+  .scopes dd { margin: 0; font-size: 0.66rem; line-height: 1.35; color: var(--st-text-2); }
 
   .empty-state {
     margin: 0.4rem 0 0;
     padding: 0.5rem 0.6rem;
     border: 1px dashed var(--st-hair-strong);
     border-radius: 4px;
-    font-size: 0.74rem;
+    font-size: 0.7rem;
     color: var(--st-text-2);
   }
-  .hint { margin: 0.3rem 0 0; font-size: 0.74rem; color: var(--st-text-2); line-height: 1.35; }
+  .hint { margin: 0.3rem 0 0; font-size: 0.66rem; color: var(--st-text-2); line-height: 1.35; }
   label {
     display: flex; align-items: center; gap: 0.3rem;
     font-size: 0.78rem; cursor: pointer;
@@ -425,13 +425,13 @@
     a focus ring, which none of these controls had.
   */
   .bulk button {
-    font-size: 0.74rem; padding: 0.12rem 0.45rem; cursor: pointer;
+    font-size: 0.7rem; padding: 0.12rem 0.45rem; cursor: pointer;
     background: none; border: 1px solid var(--st-hair-strong); border-radius: 3px;
     color: var(--st-text-2);
   }
   .bulk button:hover { background: var(--st-surface-3); color: var(--st-text); }
   .summary { margin: 0; font-size: 0.78rem; }
-  .note, .cols { margin: 0; font-size: 0.74rem; color: var(--st-text-2); }
+  .note, .cols { margin: 0; font-size: 0.7rem; color: var(--st-text-2); }
   .run {
     align-self: flex-start; font-size: 0.74rem; font-weight: 600;
     padding: 0.25rem 0.7rem; cursor: pointer;
@@ -451,7 +451,7 @@
      a contract: this is the design results table and the viewer paints nothing in it. So the
      token applies — and it reads better, 4.89 at worst against this red's own 4.2. */
   tr.failed td.state { color: var(--st-danger); }
-  .err td { text-align: left; color: var(--st-danger); font-size: 0.74rem; }
+  .err td { text-align: left; color: var(--st-danger); font-size: 0.72rem; }
   .totals { margin: 0.2rem 0 0; font-size: 0.76rem; font-variant-numeric: tabular-nums; }
   .actions { margin-top: 0.4rem; }
   .actions .primary {

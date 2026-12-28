@@ -164,21 +164,21 @@
 
 <style>
   .part-editor { display: flex; flex-direction: column; gap: 6px; padding: 6px; border: 1px solid var(--st-hair); border-radius: 4px; }
-  .row { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--st-text-2); flex-wrap: wrap; }
-  .head strong { color: var(--st-text); font-size: 0.74rem; }
+  .row { display: flex; align-items: center; gap: 6px; font-size: 0.7rem; color: var(--st-text-2); flex-wrap: wrap; }
+  .head strong { color: var(--st-text); font-size: 0.72rem; }
   .grow { flex: 1; }
   .grid { display: flex; flex-wrap: wrap; gap: 6px 10px; }
-  label { display: flex; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--st-text-2); }
+  label { display: flex; align-items: center; gap: 4px; font-size: 0.7rem; color: var(--st-text-2); }
   label.wide { width: 100%; }
   label.wide input, label.wide textarea, label.wide select { flex: 1; }
   label.check { gap: 3px; }
   input, select, textarea {
     background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-surface-3);
-    border-radius: 3px; padding: 2px 4px; font-size: 0.74rem;
+    border-radius: 3px; padding: 2px 4px; font-size: 0.7rem;
   }
   input[type='number'] { width: 4.6rem; text-align: right; }
   textarea { font-family: var(--st-mono, monospace); resize: vertical; }
-  button { padding: 2px 8px; font-size: 0.74rem; background: transparent; color: var(--st-text-2); border: 1px solid var(--st-hair); border-radius: 3px; cursor: pointer; }
+  button { padding: 2px 8px; font-size: 0.68rem; background: transparent; color: var(--st-text-2); border: 1px solid var(--st-hair); border-radius: 3px; cursor: pointer; }
   button:hover:not(:disabled) { color: var(--st-text); border-color: var(--st-interactive); }
-  .note { margin: 0; font-size: 0.74rem; color: var(--st-warn); }
+  .note { margin: 0; font-size: 0.66rem; color: var(--st-warn); }
 </style>

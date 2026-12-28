@@ -141,12 +141,12 @@
 </div>
 
 <style>
-  .po { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 0.74rem; color: var(--st-text-2); }
+  .po { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 0.66rem; color: var(--st-text-2); }
   .po-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .po-check { display: inline-flex; gap: 4px; align-items: center; }
   .po-readout { font-variant-numeric: tabular-nums; color: var(--st-text); }
-  .po-hint { margin: 0; font-size: 0.74rem; color: var(--st-text-3); }
-  .po-warn { margin: 0; font-size: 0.74rem; color: var(--st-warn); }
+  .po-hint { margin: 0; font-size: 0.62rem; color: var(--st-text-3); }
+  .po-warn { margin: 0; font-size: 0.62rem; color: var(--st-warn); }
   svg { width: 100%; max-width: 420px; height: auto; touch-action: none; }
   .po-axis { stroke: var(--st-surface-3); stroke-width: 1; }
   .po-tick, .po-label { fill: var(--st-text-3); font-size: 8px; }

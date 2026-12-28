@@ -60,7 +60,7 @@
   .gr-name {
     grid-column: 1;
     text-align: right;
-    font-size: 0.74rem;
+    font-size: 0.7rem;
     line-height: 1.15;
     color: var(--st-text-2);
     overflow-wrap: break-word;
@@ -73,7 +73,7 @@
     gap: 6px;
     flex-wrap: wrap;
     min-width: 0;
-    font-size: 0.74rem;
+    font-size: 0.7rem;
     color: var(--st-text-2);
   }
   .gr-check .gr-cell { gap: 6px; }
@@ -102,7 +102,7 @@
     border: 1px solid var(--st-hair-strong);
     border-radius: 3px;
     padding: 3px 5px;
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     font-family: var(--st-mono);
   }
   .gr-cell :global(input[type='number']),

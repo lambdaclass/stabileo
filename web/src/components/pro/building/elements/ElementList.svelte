@@ -20,9 +20,9 @@
   .el { padding-bottom: 6px; }
   .el-head { display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; }
   .el-head::-webkit-details-marker { display: none; }
-  .el-head::before { content: '▸'; color: var(--st-text-3); font-size: 0.74rem; width: 0.8em; }
+  .el-head::before { content: '▸'; color: var(--st-text-3); font-size: 0.7rem; width: 0.8em; }
   .el[open] > .el-head::before { content: '▾'; }
   .el-head :global(.pk-heading) { margin: 0; }
-  .el-n { margin-left: auto; font-size: 0.74rem; color: var(--st-text-3); background: var(--st-surface-2); border-radius: 8px; padding: 0 6px; }
+  .el-n { margin-left: auto; font-size: 0.64rem; color: var(--st-text-3); background: var(--st-surface-2); border-radius: 8px; padding: 0 6px; }
   .el-body { display: flex; flex-direction: column; margin-top: 4px; }
 </style>

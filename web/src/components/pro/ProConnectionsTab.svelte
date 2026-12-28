@@ -1489,7 +1489,7 @@
   .conn-banner {
     margin: 0 0 8px; padding: 7px 9px; border-radius: 4px;
     background: rgba(221, 170, 0, 0.10); border: 1px solid var(--st-warn);
-    color: var(--st-text); font-size: 0.74rem; line-height: 1.45;
+    color: var(--st-text); font-size: 0.68rem; line-height: 1.45;
   }
   /*
     The obsolete-joints notice.
@@ -1507,7 +1507,7 @@
     margin: 0; padding: 7px 9px; border-radius: 4px;
     /* The neutral surface, not the warning one: «no geometry yet» is a state, not a problem. */
     background: var(--st-surface-2); border-left: 1px solid var(--st-hair-strong);
-    font-size: 0.74rem; line-height: 1.45; color: var(--st-text-2);
+    font-size: 0.66rem; line-height: 1.45; color: var(--st-text-2);
     display: flex; flex-direction: column; gap: 2px;
   }
   .conn-scene-empty-title { font-weight: 600; color: var(--st-text); }
@@ -1515,34 +1515,34 @@
   .conn-scene-inspect {
     padding: 3px 9px; border-radius: 3px; cursor: pointer;
     background: var(--st-surface-2); color: var(--st-text);
-    border: 1px solid var(--st-hair-strong); font-size: 0.74rem;
+    border: 1px solid var(--st-hair-strong); font-size: 0.66rem;
   }
   .conn-scene-inspect:hover { border-color: var(--st-text-2); }
-  .conn-scene-mode { display: flex; align-items: center; gap: 5px; font-size: 0.74rem; color: var(--st-text-2); }
+  .conn-scene-mode { display: flex; align-items: center; gap: 5px; font-size: 0.66rem; color: var(--st-text-2); }
   .conn-scene-mode select {
     background: var(--st-surface-2); color: var(--st-text);
     border: 1px solid var(--st-hair-strong); border-radius: 3px;
-    font-size: 0.74rem; padding: 2px 4px;
+    font-size: 0.66rem; padding: 2px 4px;
   }
 
   .conn-obsolete {
     margin: 0 0 8px; padding: 7px 9px; border-radius: 4px;
     background: var(--st-warn-bg); 
-    font-size: 0.74rem; line-height: 1.45; color: var(--st-text);
+    font-size: 0.66rem; line-height: 1.45; color: var(--st-text);
   }
   .conn-obsolete-title { margin: 0 0 3px; font-weight: 600; }
-  .conn-obsolete-why { margin: 0 0 5px; color: var(--st-text-2); font-size: 0.74rem; }
+  .conn-obsolete-why { margin: 0 0 5px; color: var(--st-text-2); font-size: 0.64rem; }
   .conn-obsolete-list {
     list-style: none; margin: 0 0 6px; padding: 0;
     display: flex; flex-direction: column; gap: 3px;
   }
   .conn-obsolete-list li { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
   .conn-obsolete-node { font-family: var(--st-mono, monospace); color: var(--st-text); }
-  .conn-obsolete-reason { color: var(--st-text-2); font-size: 0.74rem; }
+  .conn-obsolete-reason { color: var(--st-text-2); font-size: 0.64rem; }
   .conn-obsolete-drop, .conn-obsolete-drop-all {
     background: transparent; color: var(--st-text-2);
     border: 1px solid var(--st-hair); border-radius: 3px;
-    padding: 1px 7px; font-size: 0.74rem; cursor: pointer;
+    padding: 1px 7px; font-size: 0.62rem; cursor: pointer;
   }
   .conn-obsolete-drop:hover, .conn-obsolete-drop-all:hover { color: var(--st-text); }
   .conn-obsolete-drop:focus-visible, .conn-obsolete-drop-all:focus-visible {
@@ -1551,47 +1551,47 @@
 
   /* One sentence explaining a section, in the panel's own secondary colour. */
   .conn-explain {
-    margin: 0 0 6px; font-size: 0.74rem; line-height: 1.45; color: var(--st-text-2);
+    margin: 0 0 6px; font-size: 0.66rem; line-height: 1.45; color: var(--st-text-2);
   }
   /* Which members meet, split by material — the fact a mixed joint turns on. */
   .conn-members {
     display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
-    margin: 0 0 6px; font-size: 0.74rem;
+    margin: 0 0 6px; font-size: 0.66rem;
   }
   .conn-members-title { color: var(--st-text-2); font-weight: 600; }
   .conn-members-metallic { color: var(--st-text); font-family: var(--st-mono, monospace); }
   .conn-members-other { color: var(--st-text-3); font-family: var(--st-mono, monospace); }
-  .conn-members em { font-style: normal; font-family: var(--st-sans); font-size: 0.74rem; }
+  .conn-members em { font-style: normal; font-family: var(--st-sans); font-size: 0.62rem; }
   .conn-forces-block { margin-top: 8px; }
   /* A result-side warning: louder than an explanation, quieter than a failure. */
   .conn-warn {
     margin: 6px 0 0; padding: 5px 8px; 
-    font-size: 0.74rem; line-height: 1.45; color: var(--st-text);
+    font-size: 0.66rem; line-height: 1.45; color: var(--st-text);
     background: var(--st-warn-bg);
     border-radius: var(--st-radius);
   }
   /* The maturity line each calculating section repeats. Never green, never a tick. */
   .conn-experimental {
-    margin: 8px 0 0; font-size: 0.74rem; line-height: 1.45; color: var(--st-warn);
+    margin: 8px 0 0; font-size: 0.63rem; line-height: 1.45; color: var(--st-warn);
   }
   .conn-empty-note {
-    margin: 4px 0; font-size: 0.74rem; color: var(--st-text-3); line-height: 1.45;
+    margin: 4px 0; font-size: 0.66rem; color: var(--st-text-3); line-height: 1.45;
   }
   .conn-gaps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .conn-gap { border-left: 1px solid var(--st-hair-strong); padding-left: 8px; }
   /* Affects the result: the border says so before the words do — and the words still do. */
   .conn-gap[data-affects='true'] { background: var(--st-warn-bg); }
-  .conn-gap-title { margin: 0 0 4px; font-size: 0.74rem; font-weight: 600; color: var(--st-text); }
+  .conn-gap-title { margin: 0 0 4px; font-size: 0.7rem; font-weight: 600; color: var(--st-text); }
   .conn-gap-facets {
     display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 0;
-    font-size: 0.74rem; line-height: 1.4;
+    font-size: 0.64rem; line-height: 1.4;
   }
   .conn-gap-facets dt { color: var(--st-text-3); font-weight: 600; white-space: nowrap; }
   .conn-gap-facets dd { margin: 0; color: var(--st-text-2); }
-  .conn-gap-note { margin: 4px 0 0; font-size: 0.74rem; color: var(--st-text-3); line-height: 1.4; }
+  .conn-gap-note { margin: 4px 0 0; font-size: 0.63rem; color: var(--st-text-3); line-height: 1.4; }
 
   .conn-filtered {
-    margin: 4px 0 6px; font-size: 0.74rem; line-height: 1.4; color: var(--st-text-2);
+    margin: 4px 0 6px; font-size: 0.66rem; line-height: 1.4; color: var(--st-text-2);
   }
 
   .conn-tab { display: flex; flex-direction: column; height: 100%; overflow-y: auto; }
@@ -1601,12 +1601,12 @@
   /* A blocked emptiness is not the same as an ordinary one, and reads differently. */
   .conn-empty-blocked { color: var(--st-warn); text-align: left; }
   .conn-empty-blocked p { margin: 0 0 4px; line-height: 1.4; }
-  .conn-why { color: var(--st-text-2); font-size: 0.74rem; }
+  .conn-why { color: var(--st-text-2); font-size: 0.68rem; }
 
   .jd-sub { display: flex; flex-direction: column; gap: 4px; margin-top: 8px;
     border-top: 1px solid var(--st-hair); padding-top: 6px; }
   .jd-add {
-    padding: 2px 8px; font-size: 0.74rem; cursor: pointer;
+    padding: 2px 8px; font-size: 0.64rem; cursor: pointer;
     background: transparent; color: var(--st-text-2);
     border: 1px solid var(--st-hair); border-radius: 3px;
   }
@@ -1614,37 +1614,37 @@
 
   .jd { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
   .jd-head { display: flex; align-items: baseline; justify-content: space-between; }
-  .jd-title { font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); }
+  .jd-title { font-size: 0.72rem; font-weight: 600; color: var(--st-text-2); }
   /* A state is a word, never a colour alone — and `designed` is not green: it is not an approval. */
-  .jd-state { font-size: 0.74rem; color: var(--st-text-2); }
+  .jd-state { font-size: 0.68rem; color: var(--st-text-2); }
   .jd-state[data-state='exceeded'] { color: var(--st-danger, var(--st-warn)); }
   .jd-state[data-state='notVerifiable'], .jd-state[data-state='incomplete'] { color: var(--st-warn); }
-  .jd-demands { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 0; font-size: 0.74rem; }
+  .jd-demands { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 0; font-size: 0.7rem; }
   .jd-demands dt { color: var(--st-text-2); }
   .jd-demands dd { margin: 0; }
-  .jd-from { color: var(--st-text-3); font-size: 0.74rem; margin-left: 6px; }
+  .jd-from { color: var(--st-text-3); font-size: 0.64rem; margin-left: 6px; }
   /* Warning-coloured and inline with the form it belongs to, not a toast: the field the user
      just left is still under their eye, and a message that scrolls away with the panel is a
      message they will act on after the value is already stored. */
   .jd-problem {
-    grid-column: 1 / -1; margin: 2px 0 0; font-size: 0.74rem;
+    grid-column: 1 / -1; margin: 2px 0 0; font-size: 0.65rem;
     color: var(--st-warn); line-height: 1.35;
   }
   .jd-form { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
-  .jd-form label { display: flex; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--st-text-2); }
+  .jd-form label { display: flex; align-items: center; gap: 4px; font-size: 0.68rem; color: var(--st-text-2); }
   .jd-form label > span { min-width: 5.5rem; }
   .jd-form input, .jd-form select, .jd-form :global(input.jd-qi) {
     background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-surface-3);
-    border-radius: 3px; padding: 2px 4px; font-size: 0.74rem; width: 5rem;
+    border-radius: 3px; padding: 2px 4px; font-size: 0.68rem; width: 5rem;
   }
-  .jd-checks { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
+  .jd-checks { width: 100%; border-collapse: collapse; font-size: 0.68rem; }
   .jd-checks th[scope='row'] { text-align: left; font-weight: 400; color: var(--st-text-2); padding: 2px 0; }
   .jd-checks td { padding: 2px 0 2px 8px; }
-  .jd-clause { color: var(--st-text-3); font-size: 0.74rem; white-space: nowrap; }
+  .jd-clause { color: var(--st-text-3); font-size: 0.64rem; white-space: nowrap; }
   .jd-checks tr[data-state='exceeded'] .jd-state-cell { color: var(--st-warn); }
-  .jd-checks tr.why td { padding: 0 0 4px; color: var(--st-text-3); font-size: 0.74rem; line-height: 1.3; }
-  .jd-missing { margin: 0; padding-left: 1.1em; font-size: 0.74rem; color: var(--st-warn); }
-  .jd-plate { margin: 0; font-size: 0.74rem; color: var(--st-text-2); }
+  .jd-checks tr.why td { padding: 0 0 4px; color: var(--st-text-3); font-size: 0.62rem; line-height: 1.3; }
+  .jd-missing { margin: 0; padding-left: 1.1em; font-size: 0.66rem; color: var(--st-warn); }
+  .jd-plate { margin: 0; font-size: 0.68rem; color: var(--st-text-2); }
   .jd-plate.warn { color: var(--st-warn); }
   .mono { font-family: var(--st-mono, monospace); }
 
@@ -1653,23 +1653,23 @@
   .conn-joint-list { max-height: 180px; overflow-y: auto; }
   .conn-joint-row {
     display: flex; align-items: center; gap: 8px; width: 100%;
-    padding: 5px 10px; font-size: 0.74rem; color: var(--st-text-2); background: transparent;
+    padding: 5px 10px; font-size: 0.72rem; color: var(--st-text-2); background: transparent;
     border: none; border-bottom: 1px solid var(--st-surface-2); cursor: pointer; text-align: left;
   }
   .conn-joint-row:hover { background: color-mix(in srgb, var(--st-value) 5%, transparent); }
   .conn-joint-row.active { background: color-mix(in srgb, var(--st-value) 10%, transparent); color: var(--st-text); }
   .conn-node-id { font-weight: 600; color: var(--st-value); min-width: 35px; }
   .conn-elem-count { color: var(--st-text-3); }
-  .conn-support-badge { font-size: 0.74rem; padding: 1px 5px; background: rgba(217, 164, 65, 0.2); color: var(--st-warn); border-radius: 3px; }
-  .conn-coords { color: var(--st-text-3); font-family: monospace; font-size: 0.74rem; margin-left: auto; }
+  .conn-support-badge { font-size: 0.62rem; padding: 1px 5px; background: rgba(217, 164, 65, 0.2); color: var(--st-warn); border-radius: 3px; }
+  .conn-coords { color: var(--st-text-3); font-family: monospace; font-size: 0.65rem; margin-left: auto; }
 
   .conn-forces-table { padding: 6px 10px; }
-  .conn-forces-table table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
-  .conn-forces-table th { font-size: 0.74rem; color: var(--st-text-3); text-transform: uppercase; font-weight: 600; text-align: right; padding: 3px 4px; border-bottom: 1px solid var(--st-surface-3); }
+  .conn-forces-table table { width: 100%; border-collapse: collapse; font-size: 0.7rem; }
+  .conn-forces-table th { font-size: 0.62rem; color: var(--st-text-3); text-transform: uppercase; font-weight: 600; text-align: right; padding: 3px 4px; border-bottom: 1px solid var(--st-surface-3); }
   .conn-forces-table td { padding: 3px 4px; border-bottom: 1px solid var(--st-surface-2); color: var(--st-text-2); }
-  .mono { font-family: monospace; text-align: right; font-size: 0.74rem; }
-  .conn-force-summary { font-size: 0.74rem; color: var(--st-text-3); padding: 4px 0; font-family: monospace; }
-  .conn-no-results { font-size: 0.74rem; color: var(--st-text-3); font-style: italic; padding: 10px; }
+  .mono { font-family: monospace; text-align: right; font-size: 0.7rem; }
+  .conn-force-summary { font-size: 0.68rem; color: var(--st-text-3); padding: 4px 0; font-family: monospace; }
+  .conn-no-results { font-size: 0.72rem; color: var(--st-text-3); font-style: italic; padding: 10px; }
 
   .conn-check-details { border-bottom: 1px solid var(--st-surface-3); }
   .conn-check-summary {
@@ -1680,35 +1680,35 @@
   .conn-check-body { padding: 6px 10px 10px; }
 
   .conn-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 6px; }
-  .conn-form-grid label { font-size: 0.74rem; color: var(--st-text-3); display: flex; align-items: center; gap: 4px; }
+  .conn-form-grid label { font-size: 0.68rem; color: var(--st-text-3); display: flex; align-items: center; gap: 4px; }
   .conn-inp, .conn-form-grid :global(input.conn-inp), .conn-force-inputs :global(input.conn-inp) {
     width: 60px; padding: 3px 5px; background: var(--st-surface-3); border: 1px solid var(--st-surface-3);
-    border-radius: 3px; color: var(--st-text); font-size: 0.74rem; font-family: monospace; text-align: right;
+    border-radius: 3px; color: var(--st-text); font-size: 0.72rem; font-family: monospace; text-align: right;
   }
   .conn-inp:focus, .conn-form-grid :global(input.conn-inp:focus), .conn-force-inputs :global(input.conn-inp:focus) { border-color: var(--st-value); outline: none; }
   .conn-sel {
     padding: 3px 5px; background: var(--st-surface-3); border: 1px solid var(--st-surface-3);
-    border-radius: 3px; color: var(--st-text); font-size: 0.74rem;
+    border-radius: 3px; color: var(--st-text); font-size: 0.72rem;
   }
   .conn-sel:focus { border-color: var(--st-text-2); outline: none; }
-  .conn-check-label { font-size: 0.74rem; color: var(--st-text-3); display: flex; align-items: center; gap: 4px; cursor: pointer; }
+  .conn-check-label { font-size: 0.68rem; color: var(--st-text-3); display: flex; align-items: center; gap: 4px; cursor: pointer; }
   .conn-check-label input { accent-color: var(--st-text-2); }
 
   .conn-force-inputs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
-  .conn-force-inputs label { font-size: 0.74rem; color: var(--st-text-3); display: flex; align-items: center; gap: 4px; }
+  .conn-force-inputs label { font-size: 0.68rem; color: var(--st-text-3); display: flex; align-items: center; gap: 4px; }
   .conn-btn-auto {
-    padding: 3px 8px; font-size: 0.74rem; color: var(--st-text-2); background: transparent;
+    padding: 3px 8px; font-size: 0.65rem; color: var(--st-text-2); background: transparent;
     border: 1px solid var(--st-value); border-radius: 3px; cursor: pointer;
   }
   .conn-btn-auto:hover { background: color-mix(in srgb, var(--st-value) 10%, transparent); }
   .conn-btn-verify {
-    padding: 4px 12px; font-size: 0.74rem; font-weight: 600; color: var(--st-text);
+    padding: 4px 12px; font-size: 0.72rem; font-weight: 600; color: var(--st-text);
     background: var(--st-surface-3); border:  1px solid var(--st-info); border-radius: 4px; cursor: pointer;
   }
   .conn-btn-verify:hover { background: var(--st-hair-strong); }
 
   .conn-result-card {
-    padding: 6px 8px; border-radius: 4px; font-size: 0.74rem;
+    padding: 6px 8px; border-radius: 4px; font-size: 0.7rem;
     background: color-mix(in srgb, var(--st-value) 5%, transparent); border: 1px solid var(--st-surface-3);
   }
   /*
@@ -1722,17 +1722,17 @@
   .conn-result-governing { display: flex; justify-content: space-between; padding: 4px 0 0; font-weight: 600; color: var(--st-text); border-top: 1px solid var(--st-surface-3); margin-top: 4px; }
   /* The outcome, in words. `aux-within` is the panel's ordinary text colour — there is no
      success token here, which is the whole point of the state being auxiliary. */
-  .conn-aux-state { font-size: 0.74rem; font-weight: 600; text-transform: lowercase; }
+  .conn-aux-state { font-size: 0.68rem; font-weight: 600; text-transform: lowercase; }
   .conn-aux-state.aux-within { color: var(--st-text-2); }
   .conn-aux-state.aux-near { color: var(--st-warn); }
   .conn-aux-state.aux-over { color: var(--st-danger); }
   /* Says what the card is before any number in it is read. */
   .conn-aux-label {
-    margin: 0 0 4px; font-size: 0.74rem; line-height: 1.35; color: var(--st-text-3);
+    margin: 0 0 4px; font-size: 0.62rem; line-height: 1.35; color: var(--st-text-3);
     text-transform: uppercase; letter-spacing: 0.04em;
   }
   /* And where the joint's actual state comes from, so this card is not mistaken for it. */
   .conn-aux-normative {
-    margin: 4px 0 0; font-size: 0.74rem; line-height: 1.35; color: var(--st-text-3);
+    margin: 4px 0 0; font-size: 0.62rem; line-height: 1.35; color: var(--st-text-3);
   }
 </style>

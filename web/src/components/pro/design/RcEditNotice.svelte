@@ -71,7 +71,7 @@
     padding: 0.3rem 0.5rem;
     border-radius: 4px;
     background: var(--st-warn-bg);
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     line-height: 1.35;
   }
   .edited-what { flex: 1; min-width: 12rem; color: var(--st-text); }
@@ -82,7 +82,7 @@
     background: var(--st-surface-2);
     color: var(--st-text-2);
     font: inherit;
-    font-size: 0.74rem;
+    font-size: 0.7rem;
     cursor: pointer;
   }
   .regen:hover:not(:disabled) { background: var(--st-surface-3); color: var(--st-text); }

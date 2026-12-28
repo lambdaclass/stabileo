@@ -279,7 +279,7 @@
   .regs {
     container-type: inline-size;
     padding: 0.1rem 0 0.3rem;
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     color: var(--st-text-2);
   }
 
@@ -304,7 +304,7 @@
     background: var(--st-bg);
     color: var(--st-text);
     font: inherit;
-    font-size: 0.74rem;
+    font-size: 0.72rem;
   }
   .regs :global(select:hover),
   .regs :global(input[type='text']:hover) { border-color: var(--st-interactive); }
@@ -329,7 +329,7 @@
     border-radius: 4px;
     background: var(--st-surface-3);
     color: var(--st-text);
-    font-size: 0.74rem;
+    font-size: 0.7rem;
     cursor: pointer;
   }
   .regs :global(button:hover) { background: var(--st-hair-strong); }
@@ -342,7 +342,7 @@
     gap: 0.15rem;
     margin-bottom: 0.6rem;
   }
-  .jurisdiction label { font-size: 0.74rem; color: var(--st-text-2); }
+  .jurisdiction label { font-size: 0.68rem; color: var(--st-text-2); }
   .jurisdiction label:nth-of-type(2) { margin-top: 0.25rem; }
   @container (min-width: 26rem) {
     .jurisdiction { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: baseline; gap: 0.25rem 0.5rem; }
@@ -364,7 +364,7 @@
   @container (min-width: 26rem) {
     .row { grid-template-columns: 9rem minmax(0, 1fr) auto; gap: 0.5rem; }
   }
-  .role-name { font-size: 0.74rem; font-weight: 600; color: var(--st-text); }
+  .role-name { font-size: 0.72rem; font-weight: 600; color: var(--st-text); }
   .pickers {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 9.5rem);
@@ -374,18 +374,18 @@
   .roles > li.group {
     padding: 0.6rem 0 0.15rem;
     border: 0;
-    font-size: 0.74rem;
+    font-size: 0.66rem;
     font-weight: 600;
     letter-spacing: 0.02em;
     color: var(--st-text-3);
   }
   .roles > li.group:first-child { padding-top: 0.45rem; }
   .tools-differ p { margin: 0 0 0.3rem; }
-  .role-purpose { margin: 0.2rem 0 0; font-size: 0.74rem; line-height: 1.35; color: var(--st-text-2); }
+  .role-purpose { margin: 0.2rem 0 0; font-size: 0.66rem; line-height: 1.35; color: var(--st-text-2); }
   .row .badge { justify-self: start; }
   .badge {
     display: inline-block;
-    font-size: 0.74rem; font-weight: 600;
+    font-size: 0.66rem; font-weight: 600;
     padding: 0.02rem 0.35rem; border-radius: 3px;
     background: var(--st-surface-3); color: var(--st-text);
     white-space: nowrap;
@@ -402,7 +402,7 @@
   details.advanced { margin: 0.25rem 0 0; }
   details.advanced summary {
     cursor: pointer;
-    font-size: 0.74rem;
+    font-size: 0.68rem;
     color: var(--st-interactive);
   }
   dl {
@@ -410,11 +410,11 @@
     grid-template-columns: auto minmax(0, 1fr);
     gap: 0.1rem 0.5rem;
     margin: 0.2rem 0 0;
-    font-size: 0.74rem;
+    font-size: 0.68rem;
   }
   dt { font-weight: 600; color: var(--st-text-2); }
   dd { margin: 0; color: var(--st-text-2); }
-  .note { font-size: 0.74rem; line-height: 1.35; color: var(--st-text-2); margin: 0.25rem 0 0; }
+  .note { font-size: 0.66rem; line-height: 1.35; color: var(--st-text-2); margin: 0.25rem 0 0; }
 
   /* ── Notices ──────────────────────────────────────────────────── */
   .notice {
@@ -422,7 +422,7 @@
     padding: 0.4rem 0.5rem;
     border-radius: 4px;
     line-height: 1.4;
-    font-size: 0.74rem;
+    font-size: 0.68rem;
     background: var(--st-surface-3);
     color: var(--st-text);
   }
@@ -435,8 +435,8 @@
   /* The cancel is the quieter of the two, by weight rather than by being invisible. */
   .actions :global(button.secondary) { background: none; }
 
-  .later-title { margin: 0.35rem 0 0; font-size: 0.74rem; font-weight: 600; color: var(--st-text-2); }
-  .later { list-style: none; margin: 0.15rem 0 0; padding: 0; font-size: 0.74rem; }
+  .later-title { margin: 0.35rem 0 0; font-size: 0.66rem; font-weight: 600; color: var(--st-text-2); }
+  .later { list-style: none; margin: 0.15rem 0 0; padding: 0; font-size: 0.68rem; }
   .later li { padding: 0.2rem 0; border-top: 1px solid var(--st-hair); }
   .later strong { color: var(--st-text); font-weight: 600; margin-right: 0.3rem; }
   .jurisdiction-more { margin-bottom: 0.4rem; }
@@ -448,8 +448,8 @@
     border: 1px dashed var(--st-hair-strong);
     border-radius: 4px;
   }
-  .crossref strong { font-size: 0.74rem; color: var(--st-text); }
-  .crossref p { margin: 0.2rem 0 0.35rem; font-size: 0.74rem; line-height: 1.35; color: var(--st-text-2); }
+  .crossref strong { font-size: 0.7rem; color: var(--st-text); }
+  .crossref p { margin: 0.2rem 0 0.35rem; font-size: 0.66rem; line-height: 1.35; color: var(--st-text-2); }
 
   li.error { color: var(--st-danger); }
   li.warning { color: var(--st-warn); }

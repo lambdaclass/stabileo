@@ -27,9 +27,9 @@
   .sfr { border: 1px solid var(--st-hair); border-radius: 4px; padding: 8px 10px; background: var(--st-surface); font-size: 0.74rem; }
   .sfr-h { margin: 0 0 6px; color: var(--st-text); }
   table { width: 100%; border-collapse: collapse; }
-  th { text-align: left; font-weight: 500; font-size: 0.74rem; text-transform: uppercase; color: var(--st-text-3); padding: 3px 6px; }
+  th { text-align: left; font-weight: 500; font-size: 0.66rem; text-transform: uppercase; color: var(--st-text-3); padding: 3px 6px; }
   td { padding: 3px 6px; border-top: 1px solid var(--st-hair); font-variant-numeric: tabular-nums; }
   .num { text-align: right; }
   tfoot td { font-weight: 600; }
-  .sfr-n { margin: 6px 0 0; color: var(--st-text-3); font-size: 0.74rem; }
+  .sfr-n { margin: 6px 0 0; color: var(--st-text-3); font-size: 0.7rem; }
 </style>

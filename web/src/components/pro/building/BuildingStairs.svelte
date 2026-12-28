@@ -68,16 +68,16 @@
 
 <style>
   .bs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 6px; margin: 4px 0 6px; }
-  .bs-grid label { display: flex; flex-direction: column; gap: 2px; font-size: 0.74rem; color: var(--st-text-2); }
-  .bs-grid input { font-size: 0.74rem; }
+  .bs-grid label { display: flex; flex-direction: column; gap: 2px; font-size: 0.68rem; color: var(--st-text-2); }
+  .bs-grid input { font-size: 0.72rem; }
   .bs-chips { display: flex; flex-wrap: wrap; gap: 3px; margin: 4px 0; }
-  .bs-chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; font-size: 0.74rem; border-radius: 10px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text-2); }
+  .bs-chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; font-size: 0.64rem; border-radius: 10px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text-2); }
   .bs-chip.ramp { border-style: dashed; }
   .bs-land { color: var(--st-text-3); }
   .bs-n { width: 3.4em; min-width: 0; padding: 0 2px; font: inherit; text-align: center; line-height: 1.3; }
   details > summary { cursor: pointer; }
   .bs-mode { display: inline-flex; gap: 2px; padding: 2px; margin: 0 0 4px; border-radius: 4px; background: var(--st-surface-2); }
-  .bs-mode button { border: none; background: none; color: var(--st-text-2); font-size: 0.74rem; padding: 2px 8px; border-radius: 3px; cursor: pointer; }
+  .bs-mode button { border: none; background: none; color: var(--st-text-2); font-size: 0.68rem; padding: 2px 8px; border-radius: 3px; cursor: pointer; }
   .bs-mode button.on { background: var(--st-surface-3); color: var(--st-text); }
-  .bs-view { display: flex; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--st-text-2); margin: 0 0 4px; }
+  .bs-view { display: flex; align-items: center; gap: 4px; font-size: 0.66rem; color: var(--st-text-2); margin: 0 0 4px; }
 </style>

@@ -170,7 +170,7 @@
     margin-top: 0.05rem;
     border-radius: 50%;
     border: 1px solid var(--st-hair-strong);
-    font-size: 0.74rem;
+    font-size: 0.66rem;
     font-weight: 700;
     color: var(--st-text-2);
   }
@@ -182,7 +182,7 @@
   .title { font-size: 0.85rem; font-weight: 600; color: var(--st-text); }
 
   .state {
-    font-size: 0.74rem;
+    font-size: 0.65rem;
     font-weight: 600;
     letter-spacing: 0.02em;
     color: var(--st-text-2);
@@ -192,19 +192,19 @@
   .stage[data-state='current'] .state { color: var(--st-interactive); }
 
   .badge {
-    font-size: 0.74rem; font-weight: 600;
+    font-size: 0.68rem; font-weight: 600;
     padding: 0.02rem 0.35rem; border-radius: 3px;
     background: var(--st-surface-3); color: var(--st-text);
   }
   /* Attention is never green, and it carries its own glyph. */
   .attention {
-    font-size: 0.74rem; font-weight: 600;
+    font-size: 0.66rem; font-weight: 600;
     padding: 0.02rem 0.35rem; border-radius: 3px;
     background: var(--st-surface-3); color: var(--st-warn);
   }
 
   .purpose {
-    font-size: 0.74rem;
+    font-size: 0.7rem;
     line-height: 1.35;
     color: var(--st-text-2);
   }

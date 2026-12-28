@@ -159,11 +159,11 @@
 <style>
   .tr { margin-top: 8px; }
   .tr :global(td), .tr :global(th) { padding: 2px 6px; }
-  .tr-title { margin: 0 0 2px; font-size: 0.74rem; }
+  .tr-title { margin: 0 0 2px; font-size: 0.72rem; }
   .num { font-family: var(--st-mono); text-align: right; white-space: nowrap; }
   .ne { color: var(--st-warn); }
   .ratio { font-family: var(--st-mono); }
-  .dim { color: var(--st-text-3); font-size: 0.74rem; margin-left: 4px; }
-  .link { background: none; border: none; color: var(--st-accent); cursor: pointer; font-size: 0.74rem; padding: 0 0 0 6px; text-decoration: underline; }
-  pre { margin: 0; white-space: pre-wrap; font-size: 0.74rem; font-family: var(--st-mono); }
+  .dim { color: var(--st-text-3); font-size: 0.62rem; margin-left: 4px; }
+  .link { background: none; border: none; color: var(--st-accent); cursor: pointer; font-size: 0.62rem; padding: 0 0 0 6px; text-decoration: underline; }
+  pre { margin: 0; white-space: pre-wrap; font-size: 0.62rem; font-family: var(--st-mono); }
 </style>

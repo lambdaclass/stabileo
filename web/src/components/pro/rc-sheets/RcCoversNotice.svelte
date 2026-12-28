@@ -18,8 +18,8 @@
 {/if}
 
 <style>
-  .rcn { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 0 0 6px; padding: 6px 10px; border: 1px solid var(--st-warn); border-radius: 4px; font-size: 0.74rem; line-height: 1.45; color: var(--st-text); background: color-mix(in srgb, var(--st-warn) 10%, transparent); max-width: 120ch; }
+  .rcn { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 0 0 6px; padding: 6px 10px; border: 1px solid var(--st-warn); border-radius: 4px; font-size: 0.72rem; line-height: 1.45; color: var(--st-text); background: color-mix(in srgb, var(--st-warn) 10%, transparent); max-width: 120ch; }
   ul { margin: 0; padding-left: 1.2em; }
   p { margin: 0; color: var(--st-text-2); }
-  .rcn-btn { font-size: 0.74rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 3px 8px; cursor: pointer; }
+  .rcn-btn { font-size: 0.72rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 3px 8px; cursor: pointer; }
 </style>
