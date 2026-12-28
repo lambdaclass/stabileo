@@ -1,0 +1,51 @@
+{
+  "id": "deflection-on-solved-inertia",
+  "date": "2026-12-28",
+  "prs": [],
+  "area": "design",
+  "when": {
+    "all": [
+      "scaledMemberInertia"
+    ]
+  },
+  "title": {
+    "en": "Deflection between nodes with the inertia of the analysis",
+    "es": "Flecha entre nudos con la inercia del análisis",
+    "pt": "Flecha entre nós com a inércia da análise",
+    "de": "Durchbiegung zwischen Knoten mit der Steifigkeit der Berechnung",
+    "fr": "Flèche entre nœuds avec l'inertie de l'analyse",
+    "hu": "Csomópontok közötti lehajlás az analízis inerciájával",
+    "tr": "Düğümler arası sehim, analizin ataletiyle",
+    "it": "Freccia tra i nodi con l'inerzia dell'analisi",
+    "nl": "Doorbuiging tussen knopen met de traagheid van de berekening",
+    "zh": "节点之间的挠度采用分析所用的惯性矩",
+    "ru": "Прогиб между узлами с жёсткостью расчёта",
+    "id": "Lendutan antarnodus dengan inersia analisis",
+    "ja": "節点間のたわみを解析の断面二次モーメントで算定",
+    "vi": "Độ võng giữa các nút theo mô men quán tính của phân tích",
+    "ko": "해석에 쓴 단면2차모멘트로 구한 절점 사이의 처짐",
+    "pl": "Ugięcie między węzłami z bezwładnością z analizy"
+  },
+  "explanation": {
+    "en": "Recheck deflections and drawn deformed shapes of members with an inertia factor (Specifications, Members), or with a composite section whose reference material isn't the member's. The deflection between a member's nodes was read with the full inertia although the analysis used the reduced one: 65% too small in a fixed-ended member at 0.35. Reinforced concrete deflection checks applied the factor twice, and read up to 1/factor too large. Forces, reactions and node displacements don't change.",
+    "es": "Volvé a revisar las flechas y las deformadas de las barras con factor de inercia (Especificaciones, Barras) o con una sección compuesta cuyo material de referencia no es el de la barra. La flecha entre los nudos de una barra se leía con la inercia completa aunque el análisis usara la reducida: 65 % menor en una barra biempotrada con 0,35. La verificación de flecha del hormigón armado aplicaba el factor dos veces y daba hasta 1/factor de más. Las solicitaciones, las reacciones y los desplazamientos de los nudos no cambian.",
+    "pt": "Verifique novamente as flechas e as deformadas das barras com fator de inércia (Especificações, Barras) ou com uma seção composta cujo material de referência não é o da barra. A flecha entre os nós de uma barra era lida com a inércia total, embora a análise usasse a reduzida: 65 % menor numa barra biengastada com 0,35. A verificação de flecha do concreto armado aplicava o fator duas vezes e dava até 1/fator a mais. Os esforços, as reações e os deslocamentos dos nós não mudam.",
+    "de": "Prüfen Sie Durchbiegungen und Verformungsbilder von Stäben mit Trägheitsfaktor oder mit einem Verbundquerschnitt, dessen Bezugsmaterial nicht das des Stabs ist, erneut. Die Durchbiegung zwischen den Knoten eines Stabs wurde mit der vollen Trägheit gelesen, obwohl die Berechnung die abgeminderte verwendete: 65 % zu klein bei einem beidseitig eingespannten Stab mit 0,35. Der Durchbiegungsnachweis für Stahlbeton wendete den Faktor zweimal an und lag bis zu 1/Faktor zu hoch. Schnittgrößen, Auflagerkräfte und Knotenverschiebungen ändern sich nicht.",
+    "fr": "Revérifiez les flèches et les déformées des barres avec un facteur d'inertie, ou avec une section mixte dont le matériau de référence n'est pas celui de la barre. La flèche entre les nœuds d'une barre était lue avec l'inertie entière alors que l'analyse utilisait l'inertie réduite : 65 % trop petite pour une barre biencastrée à 0,35. La vérification de flèche du béton armé appliquait le facteur deux fois et donnait jusqu'à 1/facteur en trop. Les efforts, les réactions et les déplacements des nœuds ne changent pas.",
+    "hu": "Ellenőrizze újra azoknak a rudaknak a lehajlását és alakváltozási ábráját, amelyeknek inerciatényezőjük van, vagy olyan öszvérszelvényük, amelynek referenciaanyaga nem a rúdé. A rúd csomópontjai közötti lehajlást a teljes inerciával számoltuk, pedig az analízis a csökkentettet használta: egy mindkét végén befogott, 0,35-ös tényezőjű rúdnál 65%-kal kisebb érték jött ki. A vasbeton lehajlásellenőrzés a tényezőt kétszer alkalmazta, és legfeljebb 1/tényező arányban többet adott. Az igénybevételek, a reakciók és a csomóponti elmozdulások nem változnak.",
+    "tr": "Atalet çarpanı olan ya da referans malzemesi elemanınkinden farklı kompozit kesitli elemanların sehimlerini ve şekil değiştirme çizimlerini yeniden kontrol edin. Analiz azaltılmış ataleti kullandığı hâlde düğümler arasındaki sehim tam ataletle okunuyordu: iki ucu ankastre, çarpanı 0,35 olan bir elemanda %65 küçük. Betonarme sehim kontrolü çarpanı iki kez uyguluyor ve 1/çarpan katına kadar büyük değer veriyordu. Kesit tesirleri, mesnet tepkileri ve düğüm yer değiştirmeleri değişmez.",
+    "it": "Ricontrolla le frecce e le deformate delle aste con un fattore d'inerzia o con una sezione composta il cui materiale di riferimento non è quello dell'asta. La freccia tra i nodi di un'asta era letta con l'inerzia intera anche se l'analisi usava quella ridotta: 65% in meno in un'asta biincastrata con 0,35. La verifica di freccia del cemento armato applicava il fattore due volte e dava fino a 1/fattore in più. Le sollecitazioni, le reazioni e gli spostamenti dei nodi non cambiano.",
+    "nl": "Controleer de doorbuigingen en vervormde vormen opnieuw van staven met een traagheidsfactor, of met een samengestelde doorsnede waarvan het referentiemateriaal niet dat van de staaf is. De doorbuiging tussen de knopen van een staaf werd gelezen met de volledige traagheid, terwijl de berekening de gereduceerde gebruikte: 65% te klein bij een tweezijdig ingeklemde staaf met 0,35. De doorbuigingstoets van gewapend beton paste de factor twee keer toe en gaf tot 1/factor te veel. Snedekrachten, reacties en knoopverplaatsingen veranderen niet.",
+    "zh": "请重新检查设有惯性矩系数的杆件，以及组合截面参考材料与杆件材料不同的杆件的挠度和变形图。分析使用了折减后的惯性矩，而杆件节点之间的挠度却按全惯性矩读取：两端固定、系数为 0.35 的杆件偏小 65%。钢筋混凝土挠度验算把该系数用了两次，结果最多偏大到 1/系数 倍。内力、反力和节点位移不变。",
+    "ru": "Проверьте заново прогибы и деформированные схемы стержней с коэффициентом к моменту инерции или с составным сечением, у которого материал приведения не совпадает с материалом стержня. Прогиб между узлами стержня определялся по полному моменту инерции, хотя в расчёте использовался сниженный: на 65 % меньше для стержня, защемлённого с двух концов, при 0,35. Проверка прогиба железобетона применяла коэффициент дважды и давала значение до 1/коэффициент раза больше. Усилия, реакции и перемещения узлов не меняются.",
+    "id": "Periksa kembali lendutan dan bentuk terdeformasi batang yang memiliki faktor inersia, atau yang penampang kompositnya memakai material acuan berbeda dari material batang. Lendutan di antara nodus batang dibaca dengan inersia penuh padahal analisis memakai inersia tereduksi: 65% terlalu kecil pada batang terjepit di kedua ujung dengan faktor 0,35. Pemeriksaan lendutan beton bertulang menerapkan faktor itu dua kali dan memberi nilai hingga 1/faktor lebih besar. Gaya dalam, reaksi, dan perpindahan nodus tidak berubah.",
+    "ja": "断面二次モーメントの係数を設定した部材、または合成断面の基準材料が部材の材料と異なる部材について、たわみと変形図を再確認してください。解析は低減後の値を使っていましたが、部材の節点間のたわみは低減前の値で読み取られていました。両端固定で係数 0.35 の部材では 65% 小さい値でした。鉄筋コンクリートのたわみ検定では係数が二重に適用され、最大で 1/係数 倍の値になっていました。断面力、反力、節点変位は変わりません。",
+    "vi": "Hãy kiểm tra lại độ võng và hình biến dạng của các thanh có hệ số mô men quán tính, hoặc có tiết diện liên hợp mà vật liệu quy đổi khác vật liệu của thanh. Độ võng giữa các nút của thanh được đọc với mô men quán tính đầy đủ dù phân tích dùng giá trị đã giảm: nhỏ hơn 65% ở thanh ngàm hai đầu với hệ số 0,35. Phép kiểm tra độ võng của bê tông cốt thép áp dụng hệ số hai lần và cho giá trị lớn hơn đến 1/hệ số lần. Nội lực, phản lực và chuyển vị nút không thay đổi.",
+    "ko": "단면2차모멘트 계수를 지정한 부재나 합성 단면의 기준 재료가 부재 재료와 다른 부재의 처짐과 변형 형상을 다시 확인하세요. 해석은 감소된 값을 썼지만 부재 절점 사이의 처짐은 감소 전 값으로 읽었습니다. 양단 고정이고 계수가 0.35인 부재에서는 65% 작았습니다. 철근콘크리트 처짐 검토는 계수를 두 번 적용해 최대 1/계수 배까지 크게 나왔습니다. 부재력, 반력, 절점 변위는 바뀌지 않습니다.",
+    "pl": "Sprawdź ponownie ugięcia i odkształcone kształty prętów ze współczynnikiem momentu bezwładności lub z przekrojem zespolonym, którego materiał odniesienia nie jest materiałem pręta. Ugięcie między węzłami pręta odczytywano z pełnym momentem bezwładności, choć analiza używała zredukowanego: o 65% za małe w pręcie obustronnie utwierdzonym przy 0,35. Sprawdzenie ugięcia żelbetu stosowało współczynnik dwa razy i dawało wynik do 1/współczynnik raza większy. Siły wewnętrzne, reakcje i przemieszczenia węzłów się nie zmieniają."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-deflection-on-solved-inertia.md",
+    "heading": "Deflection between nodes on the inertia of the solve"
+  }
+}
