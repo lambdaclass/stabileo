@@ -115,11 +115,13 @@ export function faceUse(line: Pick<LineLayout, 'envelope'>, face: 'top' | 'botto
   return worst;
 }
 
-/** The stretch of the line a target's bars answer for: the spans either side of a support, or the span. */
+/** The stretch of the line a target's bars answer for: to the middle of the spans either side of a support, or the span. */
 export function stretchOf(line: Pick<LineLayout, 'spans'>, target: LineTarget): [number, number] {
   const n = line.spans.length - 1, clamp = (k: number) => Math.min(n, Math.max(0, k));
   if (target.kind === 'continuous') return [0, line.spans[n]!.x1];
   if (target.kind === 'stirrups') return [line.spans[target.span]!.x0, line.spans[target.span]!.x1];
   const lo = Math.min(...target.at), hi = Math.max(...target.at);
-  return target.kind === 'support' ? [line.spans[clamp(lo - 1)]!.x0, line.spans[clamp(hi)]!.x1] : [line.spans[clamp(lo)]!.x0, line.spans[clamp(hi)]!.x1];
+  if (target.kind === 'span') return [line.spans[clamp(lo)]!.x0, line.spans[clamp(hi)]!.x1];
+  const mid = (k: number) => (line.spans[k]!.x0 + line.spans[k]!.x1) / 2;
+  return [lo > 0 ? mid(clamp(lo - 1)) : 0, hi <= n ? mid(hi) : line.spans[n]!.x1];
 }

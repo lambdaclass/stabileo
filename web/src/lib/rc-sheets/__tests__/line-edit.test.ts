@@ -81,9 +81,9 @@ describe('the bars a drawn bar stands for', () => {
 
   it('are read over the spans they answer for', () => {
     const l = line();
-    expect(stretchOf(l, { kind: 'support', at: [0] })).toEqual([0, 5]);
-    expect(stretchOf(l, { kind: 'support', at: [1] })).toEqual([0, 11]);
-    expect(stretchOf(l, { kind: 'support', at: [2] })).toEqual([5, 11]);
+    expect(stretchOf(l, { kind: 'support', at: [0] })).toEqual([0, 2.5]);
+    expect(stretchOf(l, { kind: 'support', at: [1] })).toEqual([2.5, 8]);
+    expect(stretchOf(l, { kind: 'support', at: [2] })).toEqual([8, 11]);
     expect(stretchOf(l, { kind: 'span', at: [1] })).toEqual([5, 11]);
     const env = { envelope: [{ x: 0, pos: 0, neg: 50, phiPos: 40, phiNeg: 100 }, { x: 2, pos: 30, neg: 0, phiPos: 40, phiNeg: 40 }, { x: 6, pos: 5, neg: 10, phiPos: 40, phiNeg: 0 }] };
     expect(faceUse(env, 'top', 0, 5)).toEqual({ ratio: 0.5, x: 0 });
