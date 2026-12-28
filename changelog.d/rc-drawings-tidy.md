@@ -7,7 +7,3 @@
 - Structure plans have axes and dimensions even without a grid, out to the slab's edge; a beam is one outline and a slab's edge is drawn once.
 - The slab plans draw every bar their schedule lists, the base mesh included; names keep off the figures, the beams and the columns.
 - Dimensions are written clear above their line, long captions break inside the sheet, and tables stand apart.
-
-### Fixed
-
-- PDF drawings and listings write Greek letters and signs (σ, φ, ≥), and Cyrillic, Chinese, Japanese, Korean, Polish, Czech, Turkish, Hungarian and Vietnamese text, which came out as «?».
