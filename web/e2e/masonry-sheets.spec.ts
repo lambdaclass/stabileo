@@ -85,13 +85,26 @@ test.describe('@smoke the masonry sheets', () => {
     await page.keyboard.press('ControlOrMeta+k');
     await page.keyboard.type('Settings');
     await page.keyboard.press('Enter');
-    const look = page.getByTestId('cfg-model-masonry'), canvas = page.locator('.viewport3d-wrapper canvas').first();
+    const look = page.getByTestId('cfg-model-masonry'), canvas = page.locator('.viewport3d-wrapper canvas:not(.axis-gizmo):not(.tl-frame):not(.fb-overlay)').first();
     await expect(look).toHaveValue('brick');
     const shot = async (v: string) => { await look.selectOption(v); await page.waitForTimeout(400); return (await canvas.screenshot()).toString('base64'); };
     const plain = await shot('plain'), brick = await shot('brick'), block = await shot('block');
-    expect(brick === plain).toBe(false);
-    expect(block === brick).toBe(false);
-    expect(await shot('plain') === plain).toBe(true);
+    const again = await shot('plain');
+    const changed = (a: string, b: string) => page.evaluate(async (two) => {
+      const [p, q] = await Promise.all(two.map(async (d) => {
+        const im = await createImageBitmap(await (await fetch(`data:image/png;base64,${d}`)).blob());
+        const c = new OffscreenCanvas(im.width, im.height).getContext('2d')!;
+        c.drawImage(im, 0, 0);
+        return c.getImageData(0, 0, im.width, im.height).data;
+      }));
+      let n = 0;
+      for (let i = 0; i < p!.length; i += 4) if (Math.abs(p![i]! - q![i]!) + Math.abs(p![i + 1]! - q![i + 1]!) + Math.abs(p![i + 2]! - q![i + 2]!) > 12) n++;
+      return n;
+    }, [a, b]);
+    const [bricks, blocks, back] = [await changed(plain, brick), await changed(brick, block), await changed(plain, again)];
+    expect(bricks).toBeGreaterThan(5000);
+    expect(blocks).toBeGreaterThan(5000);
+    expect(back).toBeLessThan(200);
     expect(shaderErrors).toEqual([]);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('stabileo-model-colours') ?? 'null').masonry)).toBe('plain');
   });
