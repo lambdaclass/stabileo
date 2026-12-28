@@ -113,7 +113,7 @@
     </dl>
     {#if d}<Checks checks={d.checks} />{/if}
     {#if d?.sideBars}<p class="hint" data-testid="rc-side-bars">{tc('sideBars')}</p>{/if}
-    <CostCurve {sweep} h={s.h} {cost} ok={d?.ok ?? false} {width} onpick={take} />
+    <CostCurve {sweep} h={s.h} {cost} ok={d?.ok ?? false} {width} onpick={(h) => { if (current) take(h); }} />
   {/snippet}
   {#snippet controls()}<BeamControls {s} {m} {d} onset={set} onrest={rest} />{/snippet}
   {#snippet below()}

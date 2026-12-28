@@ -7,13 +7,13 @@
   import { RC } from './codes';
   import type { ColumnBars, ColumnDesign } from './column-design';
   import MaterialControls from './MaterialControls.svelte';
-  import { COLUMN_LIMITS, FACE, type RcColumnState } from './state';
+  import { COLUMN_LIMITS, FACE, oneColumn, type RcColumnState } from './state';
 
   let { s, m, d, onset, onrest }: { s: RcColumnState; m: Materials; d: ColumnDesign | null; onset: (patch: Partial<RcColumnState>) => void; onrest: () => void } = $props();
   const limits = (key: keyof typeof COLUMN_LIMITS) => ({ min: COLUMN_LIMITS[key][0], max: COLUMN_LIMITS[key][1], step: COLUMN_LIMITS[key][2] });
   const size = (key: 'b' | 'h') => ({ value: s[key] * 100, min: COLUMN_LIMITS[key][0] * 100, max: COLUMN_LIMITS[key][1] * 100, step: 1, unit: 'cm', places: 0, onchange: (v: number) => onset({ [key]: Number((v / 100).toFixed(3)) }), onrest });
   const choose = (patch: Partial<RcColumnState>) => { onset(patch); onrest(); };
-  const seed = (): ColumnBars => ({ dia: d?.bars.corner ?? 16, nx: d?.bars.nx ?? 1, ny: d?.bars.ny ?? 1 });
+  const seed = (): ColumnBars => (d ? oneColumn(d.bars, RC[s.code].bars) : { dia: 16, nx: 1, ny: 1 });
   const inner = Array.from({ length: FACE - 1 }, (_, k) => k);
 </script>
 

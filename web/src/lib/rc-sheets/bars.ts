@@ -107,6 +107,7 @@ export const faceLayout = (groups: readonly BarGroup[], b: number, cover: number
 /** Whether a face lays out in at most two rows, and the bars of each row; more bars than two rows of the thinnest hold are not laid out. */
 export function rowsInTwo(groups: readonly BarGroup[], b: number, cover: number, stirrupDia: number): { fits: boolean; rows: number[] } {
   const used = groups.filter((g) => g.count > 0);
+  if (!used.length) return { fits: true, rows: [] };
   const most = 2 * rowCapacity(b - 2 * cover - 2 * stirrupDia / 1000, Math.min(...used.map((g) => g.dia)));
   if (used.reduce((n, g) => n + g.count, 0) > most) return { fits: false, rows: [] };
   const bars = faceBars(used, b, cover, stirrupDia), rows: number[] = [];

@@ -5,7 +5,7 @@ import { REINFORCING_STEELS } from '../../../../lib/data/reinforcing-steels';
 import * as engine from '../../../../lib/engine/wasm-solver';
 import { loadCodeFor } from '../../../../lib/codes/families';
 import type { CombinationCode } from '../../../../lib/codes/families/load-codes';
-import { barArea } from '../../../../lib/rc-sheets/bars';
+import { barArea, groupsArea, rowsInTwo } from '../../../../lib/rc-sheets/bars';
 import { memberRulesFor, momentOn, type MemberRules } from '../../../../lib/rc-sheets/codes/members';
 import { modelStore } from '../../../../lib/store/model.svelte';
 import { decompressSnapshot } from '../../../../lib/utils/url-sharing';
@@ -19,7 +19,7 @@ import { barMass, costOf, tieMass } from '../rc/cost';
 import { beamForEditor, columnForEditor } from '../rc/editor';
 import { ENDS, curvesOf, unitResponses } from '../rc/forces';
 import { sayBars, sayColumn } from '../rc/labels';
-import { beamDefaults, columnDefaults, materialsOf } from '../rc/state';
+import { FACE, SPACINGS, beamDefaults, columnDefaults, materialsOf, oneColumn, oneGroup, pickable } from '../rc/state';
 import { depthsBetween, levelOf, price, scoreOf, sweepDepths } from '../rc/sweep';
 
 const { gamma } = eurocodeLoads.combinations;
@@ -238,4 +238,52 @@ describe('what it costs', () => {
 
 it('a reader starts with the code of their country', () => {
   expect(['AR', 'BR', 'IN', 'TR', 'GB', 'DE', 'US', 'MX'].map(rcCodeOfCountry)).toEqual(['cirsoc201-2025', 'nbr6118-2023', 'is456-2000', 'ts500-2000', 'bs-en1992-1-1', 'en1992-1-1', 'aci318-19', 'aci318-19']);
+});
+
+describe('choosing the bars by hand', () => {
+  it('starts from no less steel than the automatic bars, of a diameter and a count the lists have', () => {
+    for (const code of RC_CODES) {
+      const bars = RC[code].bars.filter((v) => v <= 25), [small, big] = [bars[bars.length - 3]!, bars[bars.length - 1]!];
+      for (const groups of [[{ count: 2, dia: big }, { count: 2, dia: small }], [{ count: 2, dia: small }, { count: 2, dia: big }], [{ count: 5, dia: small }, { count: 4, dia: small }], [{ count: 3, dia: bars[0]! }]]) {
+        const one = oneGroup(groups, bars);
+        expect(groupsArea([one]), `${code} ${JSON.stringify(groups)}`).toBeGreaterThanOrEqual(groupsArea(groups) - 1e-9);
+        expect(bars).toContain(one.dia);
+        expect(one.count).toBeGreaterThanOrEqual(2);
+        expect(one.count).toBeLessThanOrEqual(FACE);
+      }
+    }
+    expect(oneGroup([{ count: 3, dia: 16 }], [12, 16, 20, 25])).toEqual({ count: 3, dia: 16 });
+  });
+
+  it('keeps an automatic design that holds holding, in beams and in columns', () => {
+    for (const code of RC_CODES) {
+      const m = materialsOf(beamDefaults(code), 0), bars = RC[code].bars.filter((v) => v <= 25);
+      for (const moment of [40, 110, 180, 260]) {
+        const auto = designSection(rules[code], code, 0.3, 0.6, moment, 90, m);
+        const own = designSection(rules[code], code, 0.3, 0.6, moment, 90, m, { bottom: oneGroup(auto.bars.bottom, bars), top: oneGroup(auto.bars.top, bars), stirrups: pickable(auto.bars.stirrups) });
+        const bending = (d: typeof auto) => d.checks.find((c) => c.topic === 'bending')?.ratio ?? 0;
+        if (auto.ok) expect(bending(own), `${code} ${moment}`).toBeLessThanOrEqual(1);
+      }
+      const c = materialsOf(columnDefaults(code), 1);
+      for (const [n, moment] of [[900, 60], [1500, 160], [400, 220]] as const) {
+        const auto = designColumn(rules[code], code, 0.4, 0.4, { n, m: moment, height: 3 }, c);
+        const own = designColumn(rules[code], code, 0.4, 0.4, { n, m: moment, height: 3 }, c, oneColumn(auto.bars, RC[code].bars));
+        if (auto.ok) expect(own.capacity!, `${code} ${n} ${moment}`).toBeGreaterThanOrEqual(auto.capacity! * 0.999);
+      }
+    }
+  });
+
+  it('fits a crowded column in the counts the lists have without losing steel', () => {
+    const crowded = { corner: 16, nx: 9, dx: 16, ny: 2, dy: 12, tieDia: 8, tieSpacing: 0.15, inner: { nx: 2, ny: 0, dia: 16 } } as Parameters<typeof oneColumn>[0];
+    const one = oneColumn(crowded, [12, 16, 20, 25, 32]);
+    expect(one).toEqual({ dia: 20, nx: FACE - 2, ny: 2 });
+    expect((4 + 2 * one.nx + 2 * one.ny) * barArea(one.dia)).toBeGreaterThanOrEqual(26 * barArea(16) + 4 * barArea(12));
+  });
+
+  it('offers a spacing no wider than the one it starts from', () => {
+    expect([0.07, 0.075, 0.16, 0.25, 0.6].map((spacing) => pickable({ dia: 8, spacing }).spacing)).toEqual([0.075, 0.075, 0.15, 0.25, 0.3]);
+    expect(SPACINGS).toContain(pickable({ dia: 8, spacing: 0.21 }).spacing);
+  });
+
+  it('a face without bars fits', () => expect(rowsInTwo([{ count: 0, dia: 16 }], 0.3, 0.03, 8)).toEqual({ fits: true, rows: [] }));
 });

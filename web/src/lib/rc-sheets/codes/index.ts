@@ -71,8 +71,6 @@ export const ACI_FOOTING_ANCHORAGE: FootingAnchorage = {
 const aciRules: SheetRules = { beamRow, beamLine, columnRow: columnRowFor(ACI_COLUMN), slabRow: slabRowFor(ACI_SLAB_ROW), wallRow: (d, c, a, fmt) => wallRow(d, c, a, fmt, 'aci318-19'), punchingRow, footingRow: footingRowFor({ ...ACI_ONE_WAY, anchorage: ACI_FOOTING_ANCHORAGE }), slabPlan: ACI_SLAB_PLAN, seismic: true, bends: ACI_BENDS, piers: true };
 const cirsocRules: SheetRules = { ...aciRules, wallRow, beamRow: (d, c, a, fmt) => beamRow(d, { ...c, course: true }, a, fmt), beamLine: (rows, c, a, fmt) => beamLine(rows, { ...c, course: true }, a, fmt, CIRSOC_2025_LINE), columnRow: columnRowFor(CIRSOC_COLUMN), slabRow: slabRowFor(CIRSOC_SLAB_ROW), footingRow: footingRowFor({ ...CIRSOC_ONE_WAY, anchorage: CIRSOC_FOOTING_ANCHORAGE }), slabPlan: CIRSOC_SLAB_PLAN, bends: CIRSOC_BENDS, coverTable: { mainBarMm: mainBarCoverMm }, swayFloor: true };
 
-/** The cracked section and Bischoff's effective inertia, which every code's deflection reads through here. */
-
 /** A code's beam and slab rows with their deflection checked (`deflection.ts`). */
 const withDeflection = (r: SheetRules, code: DeflectionCode): SheetRules =>
   ({ ...r, beamRow: withBeamDeflection(r.beamRow as never, code) as typeof beamRow, slabRow: withSlabDeflection(r.slabRow as never, code) as typeof slabRow });

@@ -1,4 +1,5 @@
-import type { BarGroup } from '../../../../lib/rc-sheets/types';
+import { barArea, groupsArea } from '../../../../lib/rc-sheets/bars';
+import type { BarGroup, ColumnAdopted } from '../../../../lib/rc-sheets/types';
 import type { Materials } from './beam-design';
 import { RC, RC_CODES, steelOf, strengths, type RcCode } from './codes';
 import type { ColumnBars } from './column-design';
@@ -35,6 +36,25 @@ export const COLUMN_LIMITS = { n: [0, 6000, 10], m: [0, 1000, 1], height: [2, 8,
 /** Bars one face takes at the most, and stirrup spacings to choose from, m. */
 export const FACE = 8;
 export const SPACINGS = [0.075, 0.1, 0.125, 0.15, 0.175, 0.2, 0.225, 0.25, 0.3] as const;
+
+/** The spacing to choose from that is no wider, or the closest one. */
+export const pickable = (s: StirrupPick): StirrupPick => ({ dia: s.dia, spacing: SPACINGS.findLast((x) => x <= s.spacing + 1e-9) ?? SPACINGS[0] });
+
+/** One group with no less steel than `groups`, of their main diameter or the next one up that a face takes. */
+export function oneGroup(groups: readonly BarGroup[], diameters: readonly number[]): BarGroup {
+  if (!groups.length) return { count: 2, dia: 12 };
+  const area = groupsArea(groups), main = groups.reduce((a, g) => (groupsArea([g]) > groupsArea([a]) ? g : a)).dia;
+  const all = diameters.filter((dia) => dia >= main).map((dia) => ({ dia, count: Math.max(2, Math.ceil(area / barArea(dia) - 1e-9)) }));
+  return all.find((g) => g.count <= FACE) ?? { count: FACE, dia: diameters[diameters.length - 1]! };
+}
+
+/** One diameter all round with no less steel than `auto`, whose bars may be of several and in inner rows. */
+export function oneColumn(auto: ColumnAdopted, diameters: readonly number[]): ColumnBars {
+  const { inner } = auto, rows = inner?.rows ?? 1, nx = Math.min(auto.nx, FACE - 2), ny = Math.min(auto.ny, FACE - 2), bars = 4 + 2 * nx + 2 * ny;
+  const area = 4 * barArea(auto.corner) + 2 * auto.nx * barArea(auto.dx) + 2 * auto.ny * barArea(auto.dy) + (inner ? 2 * rows * (inner.nx + inner.ny) * barArea(inner.dia) : 0);
+  const least = Math.max(auto.corner, nx ? auto.dx : 0, ny ? auto.dy : 0), up = diameters.filter((dia) => dia >= least);
+  return { dia: up.find((dia) => bars * barArea(dia) >= area - 1e-9) ?? diameters[diameters.length - 1]!, nx, ny };
+}
 
 const range = ([min, max]: readonly [number, number, number]) => number(min, max);
 const numbers = (raw: string) => raw.split('x').map(Number);
@@ -75,7 +95,7 @@ function materials<S extends Shared>(s: S): S {
 const inBeam = (code: RcCode, g: BarGroup | null) => (g && known(RC[code].bars, g.dia) && g.dia <= 25 ? g : null);
 
 export const settleBeam = (s: RcBeamState): RcBeamState => ({
-  ...materials(s), at: Math.round(clamp(s.at, 0, 1) * PARTS) / PARTS, bottom: inBeam(s.code, s.bottom), top: inBeam(s.code, s.top), stirrups: s.stirrups && known(RC[s.code].ties, s.stirrups.dia) ? s.stirrups : null,
+  ...materials(s), at: Math.round(clamp(s.at, 0, 1) * PARTS) / PARTS, bottom: inBeam(s.code, s.bottom), top: inBeam(s.code, s.top), stirrups: s.stirrups && known(RC[s.code].ties, s.stirrups.dia) ? pickable(s.stirrups) : null,
 });
 export const settleColumn = (s: RcColumnState): RcColumnState => ({ ...materials(s), bars: s.bars && known(RC[s.code].bars, s.bars.dia) && s.bars.dia >= 12 ? s.bars : null });
 

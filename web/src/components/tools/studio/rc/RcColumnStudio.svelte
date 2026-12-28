@@ -97,7 +97,7 @@
       <div><dt>{tc('concrete')}</dt><dd data-testid="rc-concrete">{bill ? `${fixed(bill.concrete, 2)} m³` : '–'}</dd><small>{RC[s.code].name}</small></div>
     </dl>
     {#if d}<Checks checks={d.checks} />{/if}
-    <CostCurve {sweep} h={s.h} {cost} ok={d?.ok ?? false} {width} onpick={take} />
+    <CostCurve {sweep} h={s.h} {cost} ok={d?.ok ?? false} {width} onpick={(h) => { if (current) take(h); }} />
   {/snippet}
   {#snippet controls()}<ColumnControls {s} {m} {d} onset={set} onrest={rest} />{/snippet}
   {#snippet below()}
