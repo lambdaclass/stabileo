@@ -17664,6 +17664,7 @@ const fr: Translations = {
   "rcSheets.e060.s.wallAxis": "Axe neutre avec les barres en place",
   "rcSheets.e060.v.hoopDia": "Diamètre minimal du cadre",
   "rcSheets.e060.v.concrete": "Résistance du béton des éléments sismiques",
+  "rcSheets.e060.v.continuous": "Acier minimal continu sur les deux faces",
   "rcSheets.e060.v.legs": "Distance entre brins aux extrémités confinées",
   "rcSheets.e060.v.jointDepth": "Poteau d’au moins 20·db là où les barres le traversent",
   "rcSheets.e060.v.wallCurtains": "Deux nappes d’armatures",

@@ -98,6 +98,8 @@ export interface LineSeismic {
   /** The first hoop from the support's face, m, and the hogging steel's share the bottom run starts from. */
   first(c: BeamContext): number;
   share(c: BeamContext): { value: number; label: string; clause: string };
+  /** The hoops along a lap at a section `d` deep, m. */
+  lapHoops(c: BeamContext, d: number): number;
 }
 
 const CHAPTER_18: LineSeismic = {
@@ -105,6 +107,7 @@ const CHAPTER_18: LineSeismic = {
   hoops: (d, c, a, at, fmt) => beamSeismic(d, { ...c, overstrength: c.seismic!.overstrength }, a, at, fmt),
   first: () => 0.05, // §18.6.4.4
   share: () => ({ value: 0.5, label: 'rcSheets.v.seisBeamHalf', clause: '§18.6.3.2' }),
+  lapHoops: (_c, d) => Math.min(d / 4, 0.1),
 };
 
 /** The bars of one layer of a face: how many across what width, m. */
@@ -1207,7 +1210,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     let mid = { ...end, spacing: Math.max(end.spacing, roundDown(Math.min(s.row.req.sMax, s.d / 2, perLeg > 0 ? barArea(end.dia) / perLeg : Infinity))) };
     const inSpan = lastSplices.filter(sp => sp.x + sp.length / 2 > s.x0 + faceL && sp.x - sp.length / 2 < s.x0 + faceR);
     if (inSpan.length) {
-      const limit = Math.min(0.1, ...inSpan.map(sp => (s.h - faceLayout(sectionCage(a, bars, k, sp.x)[sp.face], s.b, c.cover, end.dia).centroidFromFace) / 4));
+      const limit = Math.min(...inSpan.map(sp => seismicRules.lapHoops(c, s.h - faceLayout(sectionCage(a, bars, k, sp.x)[sp.face], s.b, c.cover, end.dia).centroidFromFace)));
       mid.spacing = Math.min(mid.spacing, adopted ? Math.max(st.spacing, roundDown(limit)) : Math.max(floor, roundDown(limit)));
     }
     const nMid = axialOver(s, faceL + zone, faceR - zone);
@@ -1367,7 +1370,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       return covering.length > 0 && covering.every(z => {
         const cage = sectionCage(a, bars, k, sp.x);
         const depth = s.h - faceLayout(cage[sp.face], s.b, c.cover, z.stirrups.dia).centroidFromFace;
-        return z.stirrups.spacing <= Math.min(depth / 4, 0.1);
+        return z.stirrups.spacing <= seismicRules.lapHoops(c, depth);
       });
     });
   });

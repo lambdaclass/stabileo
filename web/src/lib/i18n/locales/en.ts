@@ -17826,6 +17826,7 @@ const en: Record<string, string> = {
   "rcSheets.e060.s.wallAxis": "Neutral axis with the bars placed",
   "rcSheets.e060.v.hoopDia": "Least hoop diameter",
   "rcSheets.e060.v.concrete": "Concrete strength in seismic members",
+  "rcSheets.e060.v.continuous": "Continuous minimum steel in both faces",
   "rcSheets.e060.v.legs": "Distance between legs in the confined ends",
   "rcSheets.e060.v.jointDepth": "Column at least 20·db deep where the bars pass through",
   "rcSheets.e060.v.wallCurtains": "Two curtains of reinforcement",

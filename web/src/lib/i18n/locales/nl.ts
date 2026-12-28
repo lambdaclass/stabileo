@@ -17516,6 +17516,7 @@ const nl: Translations = {
   "rcSheets.e060.s.wallAxis": "Neutrale lijn met de geplaatste staven",
   "rcSheets.e060.v.hoopDia": "Kleinste beugeldiameter",
   "rcSheets.e060.v.concrete": "Betonsterkte in seismische elementen",
+  "rcSheets.e060.v.continuous": "Doorgaande minimumwapening aan beide zijden",
   "rcSheets.e060.v.legs": "Afstand tussen beugelbenen in de omsloten uiteinden",
   "rcSheets.e060.v.jointDepth": "Kolom minstens 20·db diep waar de staven doorlopen",
   "rcSheets.e060.v.wallCurtains": "Twee wapeningslagen",

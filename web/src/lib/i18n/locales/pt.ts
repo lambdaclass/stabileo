@@ -17468,6 +17468,7 @@ const pt: Translations = {
   "rcSheets.e060.s.wallAxis": "Linha neutra com as barras colocadas",
   "rcSheets.e060.v.hoopDia": "Diâmetro mínimo do estribo",
   "rcSheets.e060.v.concrete": "Resistência do concreto em elementos sísmicos",
+  "rcSheets.e060.v.continuous": "Armadura mínima contínua nas duas faces",
   "rcSheets.e060.v.legs": "Distância entre ramos nas extremidades confinadas",
   "rcSheets.e060.v.jointDepth": "Pilar de pelo menos 20·db onde as barras o atravessam",
   "rcSheets.e060.v.wallCurtains": "Duas malhas de armadura",

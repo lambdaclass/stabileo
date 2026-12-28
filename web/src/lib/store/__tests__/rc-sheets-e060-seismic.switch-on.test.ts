@@ -13,11 +13,15 @@ const members = (rows: Rows) => [...rows.beam, ...rows.line, ...rows.column, ...
 const labels = (rows: Rows) => new Set(members(rows).flatMap((r) => r.verifications.map((v) => v.label)));
 
 describe('E.060 chapter 21 on solved buildings', () => {
-  for (const id of ['3d-building', 'pro-rc-frame-area-loads', 'pro-concrete-wall-storehouse']) it(`${id}: every proposal verifies under the four systems, citing E.060 alone`, async () => {
+  for (const id of ['3d-building', 'pro-rc-frame-area-loads', 'pro-concrete-wall-storehouse']) it(`${id}: every beam, line and wall verifies under the four systems, and every column a 6 % lap lets, citing E.060 alone`, async () => {
     await solveExample(id);
     for (const system of E060_SYSTEMS) {
       patchSeismic({ e060System: system });
-      expect(failingUnder('e060-2009', true), system).toEqual([]);
+      const special = system === 'frames' || system === 'dual2';
+      expect([...new Set(failingUnder('e060-2009', true))], system).toEqual(id === '3d-building' && special ? ['column C2', 'column C8'] : []);
+      const rows = buildSheetRows(), least = [...rows.beam, ...rows.line].flatMap((r) => r.verifications.filter((v) => v.label === 'rcSheets.e060.v.continuous'));
+      if (id !== 'pro-concrete-wall-storehouse') expect(least.length).toBeGreaterThan(0);
+      for (const r of rows.column.filter((x) => x.status === 'fail')) expect(r.verifications.filter((v) => !v.ok).map((v) => v.label), r.name).toEqual(['rcSheets.aci08.v.rhoSplice']);
       const clauses = members(buildSheetRows()).flatMap((r) => r.verifications.map((v) => v.clause ?? ''));
       expect(clauses.filter((x) => x.includes('§18.')), system).toEqual([]);
     }
@@ -39,7 +43,7 @@ describe('E.060 chapter 21 on solved buildings', () => {
     expect(other()).toBe(before);
   }, 300000);
 
-  it('what fails is what fails without the chapter, spans of two depths in one line, and the joints of its special frames', async () => {
+  it('what fails is what fails without the chapter: spans of two depths in one line', async () => {
     await solveExample('rc-qa-diagnostic');
     const plain = failingUnder('e060-2009').filter((x) => x.startsWith('line'));
     for (const system of E060_SYSTEMS) {
@@ -47,7 +51,7 @@ describe('E.060 chapter 21 on solved buildings', () => {
       const bad = failingUnder('e060-2009', true), rows = buildSheetRows();
       expect(bad.filter((x) => x.startsWith('line')), system).toEqual(plain);
       const failed = [...rows.line, ...rows.column].flatMap((r) => r.verifications.filter((v) => !v.ok).map((v) => v.label));
-      expect([...new Set(failed)].sort(), system).toEqual(system === 'frames' || system === 'dual2' ? ['rcSheets.v.lineFit', 'rcSheets.v.seisJoint'] : ['rcSheets.v.lineFit']);
+      expect([...new Set(failed)].sort(), system).toEqual(['rcSheets.v.lineFit']);
     }
   }, 300000);
 });

@@ -17664,6 +17664,7 @@ const de: Translations = {
   "rcSheets.e060.s.wallAxis": "Neutrale Achse mit den eingebauten Stäben",
   "rcSheets.e060.v.hoopDia": "Mindestdurchmesser der Bügel",
   "rcSheets.e060.v.concrete": "Betonfestigkeit in Erdbebenbauteilen",
+  "rcSheets.e060.v.continuous": "Durchgehende Mindestbewehrung auf beiden Seiten",
   "rcSheets.e060.v.legs": "Abstand der Bügelschenkel in den umschnürten Enden",
   "rcSheets.e060.v.jointDepth": "Stütze mindestens 20·db tief, wo die Stäbe durchlaufen",
   "rcSheets.e060.v.wallCurtains": "Zwei Bewehrungslagen",

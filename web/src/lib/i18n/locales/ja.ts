@@ -18035,6 +18035,7 @@ const ja: Translations = {
   'rcSheets.e060.s.wallAxis': '配筋後の中立軸',
   'rcSheets.e060.v.hoopDia': '帯筋の最小径',
   'rcSheets.e060.v.concrete': '耐震部材のコンクリート強度',
+  'rcSheets.e060.v.continuous': '上下両面の連続最小鉄筋',
   'rcSheets.e060.v.legs': '拘束端部の補強筋の脚間隔',
   'rcSheets.e060.v.jointDepth': '鉄筋が貫通する柱のせいは 20·db 以上',
   'rcSheets.e060.v.wallCurtains': 'ダブル配筋',

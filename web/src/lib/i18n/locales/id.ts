@@ -18035,6 +18035,7 @@ const id: Translations = {
   'rcSheets.e060.s.wallAxis': 'Garis netral dengan tulangan terpasang',
   'rcSheets.e060.v.hoopDia': 'Diameter sengkang terkecil',
   'rcSheets.e060.v.concrete': 'Kekuatan beton elemen gempa',
+  'rcSheets.e060.v.continuous': 'Tulangan minimum menerus di kedua sisi',
   'rcSheets.e060.v.legs': 'Jarak antar kaki di ujung terkekang',
   'rcSheets.e060.v.jointDepth': 'Kolom sedalam minimal 20·db di tempat tulangan menembus',
   'rcSheets.e060.v.wallCurtains': 'Dua lapis tulangan',

@@ -419,7 +419,7 @@ export function improveSeismic(a: BeamAdopted, s: Pick<ReturnType<typeof beamSei
     const face = asked > (next.bottom[0]?.count ?? 0) ? beamFaceWithBars(groupsArea(next.bottom), asked, d.b, c.cover, next.stirrups.dia, LONG(c)) : next.bottom;
     if (face) { next.bottom = face; next.stirrups.legs = asked; }
   }
-  if (bad('rcSheets.v.seisBeamHalf') || bad('rcSheets.e060.v.beamThird') || bad('rcSheets.v.seisBeamQuarter')) {
+  if (bad('rcSheets.v.seisBeamHalf') || bad('rcSheets.e060.v.beamThird') || bad('rcSheets.v.seisBeamQuarter') || bad('rcSheets.e060.v.continuous')) {
     const more = s.more;
     if (more.bottom > 1e-6) next.bottom = bumpFace(next.bottom, d, c, next.stirrups.dia);
     if (more.top > 1e-6) next.top = bumpFace(next.top, d, c, next.stirrups.dia);

@@ -17176,6 +17176,7 @@ const it: Translations = {
   "rcSheets.e060.s.wallAxis": "Asse neutro con le barre disposte",
   "rcSheets.e060.v.hoopDia": "Diametro minimo della staffa",
   "rcSheets.e060.v.concrete": "Resistenza del calcestruzzo negli elementi sismici",
+  "rcSheets.e060.v.continuous": "Armatura minima continua su entrambe le facce",
   "rcSheets.e060.v.legs": "Distanza tra i bracci nelle estremità confinate",
   "rcSheets.e060.v.jointDepth": "Pilastro di almeno 20·db dove le barre lo attraversano",
   "rcSheets.e060.v.wallCurtains": "Due reti di armatura",

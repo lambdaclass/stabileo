@@ -17815,6 +17815,7 @@ const es: Record<string, string> = {
   "rcSheets.e060.s.wallAxis": "Eje neutro con las barras colocadas",
   "rcSheets.e060.v.hoopDia": "Diámetro mínimo del estribo",
   "rcSheets.e060.v.concrete": "Resistencia del hormigón en elementos sísmicos",
+  "rcSheets.e060.v.continuous": "Acero mínimo corrido en las dos caras",
   "rcSheets.e060.v.legs": "Separación entre ramas en los extremos confinados",
   "rcSheets.e060.v.jointDepth": "Columna de al menos 20·db donde las barras la atraviesan",
   "rcSheets.e060.v.wallCurtains": "Dos cortinas de armadura",

@@ -1,5 +1,5 @@
 import { aci08Mat, type Aci08Set } from '../aci318-08/basis';
-import { beamStrip } from '../aci318-08/beam-flexure';
+import { beamStrip, minArea } from '../aci318-08/beam-flexure';
 import { phiVnOf, shearState } from '../aci318-08/beam-shear';
 import { stripAtAxial } from '../aci318-08/section';
 import { barArea, faceLayout, groupsArea } from '../bars';
@@ -18,6 +18,15 @@ export function nominalMoment(d: BeamDemand, c: BeamContext, set: Aci08Set, side
   return Math.max(0, stripAtAxial(s.strip, aci08Mat(c.mat, set), 0)?.m ?? 0);
 }
 
+/** 21.5.2.1 and 21.4.4.1: the steel of 10.5 in both faces all along the beam, 10.5.3 aside; the section and face nearest to it or furthest under, cm². */
+export function continuousSteel(d: BeamDemand, c: BeamContext, set: Aci08Set, sections: Sections, sd: number) {
+  const t = aci08Mat(c.mat, set);
+  return Object.values(sections).flatMap((s) => (['bottom', 'top'] as const).map((face) => {
+    const has = groupsArea(s[face]), need = minArea(t, d, d.h - faceLayout(s[face], d.b, c.cover, sd).centroidFromFace, face === 'bottom' ? 'pos' : 'neg');
+    return { face, has, need };
+  })).reduce((worst, x) => (x.has - x.need < worst.has - worst.need ? x : worst));
+}
+
 /** 21.5.2.2 and 21.4.4.3: sagging over hogging at each face, and a quarter of the faces' largest everywhere; `more` is the steel short of it, cm². */
 export function faceStrengths(d: BeamDemand, c: BeamContext, set: Aci08Set, sections: Sections, sd: number, share: number) {
   const list = [sections.start, sections.span, sections.end].map((s) => ({ s, pos: nominalMoment(d, c, set, s, true, sd), neg: nominalMoment(d, c, set, s, false, sd) }));
@@ -31,7 +40,9 @@ export function faceStrengths(d: BeamDemand, c: BeamContext, set: Aci08Set, sect
       if (has > 0 && asks[face] > has) more[face] = Math.max(more[face], groupsArea(x.s[face]) * (asks[face] / has - 1));
     }
   }
-  return { ends, maxEnd, minAny, quarterOk: maxEnd > 0 && minAny >= 0.25 * maxEnd - 1e-9, halfOk: ends.every((x) => x.pos >= share * x.neg - 1e-9), more };
+  const least = continuousSteel(d, c, set, sections, sd);
+  more[least.face] = Math.max(more[least.face], least.need - least.has);
+  return { ends, maxEnd, minAny, least, quarterOk: maxEnd > 0 && minAny >= 0.25 * maxEnd - 1e-9, halfOk: ends.every((x) => x.pos >= share * x.neg - 1e-9), more };
 }
 
 /** 21.5.4.1 and 21.4.3: the end moments of either direction over the clear span, with the gravity shear; where 21.4.3 (b) is known, the lesser of the two. */
@@ -70,6 +81,7 @@ export function beamChapter21(set: Aci08Set, system: E060System, d: BeamDemand, 
     check('rcSheets.e060.v.hoopDia', sd >= hoopLeast - 1e-9, { clause: rules.beam.hoops, demand: `Ø${fmt(sd, 0)}`, capacity: `≥ ${fmt(hoopLeast, 1)} mm` }),
     check(special ? 'rcSheets.v.seisBeamHalf' : 'rcSheets.e060.v.beamThird', faces.halfOk, { clause: rules.beam.faces }),
     check('rcSheets.v.seisBeamQuarter', faces.quarterOk, { clause: rules.beam.faces, demand: `${fmt(faces.minAny)} kN·m`, capacity: `≥ ${fmt(0.25 * faces.maxEnd)} kN·m` }),
+    check('rcSheets.e060.v.continuous', faces.least.has >= faces.least.need * (1 - 1e-3) - 1e-6, { clause: rules.beam.least, demand: `${faces.least.face === 'bottom' ? '↓' : '↑'} ${fmt(faces.least.has)} cm²`, capacity: `≥ ${fmt(faces.least.need)} cm² (10.5)`, ratio: ratioOf(faces.least.need, faces.least.has) }),
     check('rcSheets.e060.v.concrete', concreteAllowed(c.mat.fc), { clause: '21.3.2', demand: `f'c = ${fmt(c.mat.fc, 0)} MPa`, capacity: `${FC_RANGE.min} … ${FC_RANGE.max} MPa` }),
     ...(special ? [
       ...(Number.isFinite(through) ? [check('rcSheets.e060.v.jointDepth', thickest <= through + 1e-9, { clause: '21.7.2.4', demand: `20·db = ${cm(0.02 * thickest)}`, capacity: cm(through * 0.02), ratio: ratioOf(thickest, through) })] : []),

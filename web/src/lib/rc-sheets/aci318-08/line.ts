@@ -7,10 +7,9 @@ import { aci08Mat, castOver300, ldOf, ldhOf, minBeamSteel, tensionLapOf, type Ac
 import { beamStrip, minArea } from './beam-flexure';
 import { beamRowFor } from './beam';
 import { phiVnOf, shearState } from './beam-shear';
-import { beamRowFor } from './beam';
 import { stripCapacity } from './section';
 import { beamChapter21, endRoom, faceStrengths, jointDiameters } from '../e060-seismic/beam';
-import { DEFAULT_E060_SYSTEM, FRAME_RULES, frameOf } from '../e060-seismic/rules';
+import { DEFAULT_E060_SYSTEM, FRAME_RULES, frameOf, lapHoopSpacing } from '../e060-seismic/rules';
 
 const systemOf = (c: BeamContext) => c.seismic?.e060 ?? DEFAULT_E060_SYSTEM, ruleOf = (c: BeamContext) => FRAME_RULES[frameOf(systemOf(c))];
 
@@ -25,6 +24,7 @@ export function lineCodeOf(set: Aci08Set): LineCode {
       hoops: (d, c, a, at, fmt) => beamChapter21(set, systemOf(c), d, c, a, at, fmt),
       first: (c) => ruleOf(c).beam.firstHoop,
       share: (c) => ({ value: ruleOf(c).faceShare, label: frameOf(systemOf(c)) === 'special' ? 'rcSheets.v.seisBeamHalf' : 'rcSheets.e060.v.beamThird', clause: ruleOf(c).beam.faces }),
+      lapHoops: (c, d) => lapHoopSpacing(frameOf(systemOf(c)), d),
     } } : {}),
     development: ld,
     hooked: (c, dia) => ldhOf(mat(c), dia),
@@ -64,14 +64,14 @@ export function lineCodeOf(set: Aci08Set): LineCode {
 }
 
 export const lineFor = (set: Aci08Set) => {
-  const code = lineCodeOf(set);
+  const code = lineCodeOf(set), chapter21: LineCode = { ...code, memberSurplus: undefined };
   return (given: BeamRow[], c: BeamContext, a: LineAdopted | undefined, fmt: Fmt): LineLayout => {
     if (set.id !== 'e060' || !c.seismic?.e060) return layoutLine(given, c, a, fmt, code);
     const demands = given.map((r) => r.demand), diameters = jointDiameters(c.diameters, c.seismic.e060, demands);
     const lay = (list: readonly number[], from: BeamRow[]) => {
       const hoop = Math.max(...from.map((r) => r.proposed.stirrups.dia));
       const rows = from.map((r) => (r.proposed.stirrups.dia < hoop ? { ...r, proposed: { ...r.proposed, stirrups: { ...r.proposed.stirrups, dia: hoop } } } : r));
-      return layoutLine(rows, { ...c, diameters: list }, a, fmt, code);
+      return layoutLine(rows, { ...c, diameters: list }, a, fmt, chapter21);
     };
     const room = endRoom(demands, c.cover, Math.max(...given.map((r) => r.proposed.stirrups.dia))), anchored = a ? [] : diameters.filter((x) => code.hooked(c, x) <= room + 1e-9);
     if (!anchored.length || anchored.length === diameters.length) return lay(diameters, given);

@@ -13,7 +13,7 @@ import { materialSteps } from './steps';
 
 const MAX_ITERATIONS = 14;
 
-interface Requirement { bottom: number; top: number; bySection: BeamRow['req']['bySection'] }
+interface Requirement { /** 10.5.3 does not apply. */ always?: boolean; bottom: number; top: number; bySection: BeamRow['req']['bySection'] }
 interface ShearCase { combo: string; sh: ShearState; tor: TorsionState }
 interface ComboRatio { combo: string; pos: number; neg: number; stir: number; shear: number; ratio: number }
 /** `s` is the widest gap between the outer bars, m, or Z, kN/mm; `count` the bars that would meet the limit. */
@@ -136,16 +136,16 @@ function improve(a: BeamAdopted, e: Evaluation, d: BeamDemand, c: BeamContext): 
 
 export const beamRowFor = (set: Aci08Set) => (d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt): BeamRow => {
   const system = set.id === 'e060' ? given.seismic?.e060 : undefined, c = beamContext(system ? { ...given, diameters: jointDiameters(given.diameters, system, [d]) } : given);
-  const t = aci08Mat(c.mat, set), needs = flexureNeeds(c, t, d);
+  const t = aci08Mat(c.mat, set), needs = flexureNeeds(c, t, d, !!system);
   const heavier = (p: SectionNeed, q: SectionNeed) => (q.r.asReq > p.r.asReq + 1e-9 || (Math.abs(q.r.asReq - p.r.asReq) <= 1e-9 && q.env.value > p.env.value) ? q : p);
   const gPos = needs.pos.reduce(heavier), hogging = needs.neg.filter((x) => x.env.value > 1e-6);
   const gNeg = (hogging.length ? hogging : needs.neg).reduce(heavier);
-  const bottomReq = gPos.r.asReq, topReq = hogging.length ? gNeg.r.asReq : 0;
+  const bottomReq = gPos.r.asReq, topReq = hogging.length || system ? gNeg.r.asReq : 0;
   const req: Requirement = {
-    bottom: bottomReq, top: topReq,
+    bottom: bottomReq, top: topReq, always: !!system,
     bySection: [
-      ...needs.pos.filter((x) => x.env.value > 1e-6 || x.s === 'span').map((x) => ({ section: x.s, sign: 'pos' as const, req: x.r.asReq })),
-      ...hogging.map((x) => ({ section: x.s, sign: 'neg' as const, req: x.r.asReq })),
+      ...needs.pos.filter((x) => system || x.env.value > 1e-6 || x.s === 'span').map((x) => ({ section: x.s, sign: 'pos' as const, req: x.r.asReq })),
+      ...(system ? needs.neg : hogging).map((x) => ({ section: x.s, sign: 'neg' as const, req: x.r.asReq })),
     ],
   };
   const sh0 = shearState(t, d.b, gPos.r.d, d.vu.value, d.nAtV, d.b * d.h), first: ShearCase = { combo: '', sh: sh0, tor: torsionState(t, c, d.b, d.h, sh0, d.tu.value, c.torsion) };
@@ -210,7 +210,7 @@ function checks(d: BeamDemand, t: Aci08Mat, e: Evaluation, a: BeamAdopted, req: 
   const { ref } = t.set, loaded = e.flex.filter((x) => x.mu > 1e-6);
   const least = loaded.filter((x) => x.epsTMin > 0).reduce<Aci08Flexure | undefined>((w, x) => (!w || x.epsT < w.epsT ? x : w), undefined);
   const { sh } = e.shear, { tor } = e.torsion, sec = e.section.tor;
-  const area = (label: string, ok: boolean, need: number, bars: BarGroup[]) => check(label, ok, { clause: ref('10.5.1, 10.5.3'), demand: `${fmt(need)} cm²`, capacity: `${fmt(groupsArea(bars))} cm²`, ratio: ratioOf(need, groupsArea(bars)) });
+  const area = (label: string, ok: boolean, need: number, bars: BarGroup[]) => check(label, ok, { clause: ref(req.always ? '10.5.1' : '10.5.1, 10.5.3'), demand: `${fmt(need)} cm²`, capacity: `${fmt(groupsArea(bars))} cm²`, ratio: ratioOf(need, groupsArea(bars)) });
   const worst = e.combos.reduce<ComboRatio | undefined>((w, x) => (!w || x.ratio > w.ratio ? x : w), undefined);
   return [
     ...loaded.map((x) => check(x.sign === 'pos' ? `rcSheets.v.flexPos.${x.section}` : `rcSheets.v.flexNeg.${x.section}`, x.phiMn >= x.mu - 1e-6, { clause: ref('10.2, 9.3.2'), demand: `${fmt(x.mu)} kN·m`, capacity: `${fmt(x.phiMn)} kN·m`, ratio: ratioOf(x.mu, x.phiMn) })),
@@ -297,7 +297,7 @@ function flexureSteps(title: string, t: Aci08Mat, need: SectionNeed, bars: BarGr
       ...(r.asComp > 1e-6 ? [{ label: 'rcSheets.s.compression', formula: `As,lim (εt = 0.005) = ${f(r.asLim)} cm²; A's = ΔMn/((d − d')·f's)`, value: `${f(r.asComp)} cm²` }] : []),
       { label: 'rcSheets.s.asStrength', formula: 'φMn(As) = Mu', value: `${f(r.as)} cm²`, ok: !r.impossible },
     ]),
-    { label: 'rcSheets.s.asMin', formula: `${t.set.minSteel.cracking ? "max(0.22·√f'c·bw·d/fy; As(φMn = 1.2·Mcr))" : "max(0.25·√f'c; 1.4)·bw·d/fy"} ≤ 4/3·As (${ref('10.5.1, 10.5.3')})`, value: `${f(r.asMin)} cm²` },
+    { label: 'rcSheets.s.asMin', formula: `${t.set.minSteel.cracking ? "max(0.22·√f'c·bw·d/fy; As(φMn = 1.2·Mcr))" : "max(0.25·√f'c; 1.4)·bw·d/fy"}${need.r.always ? ` (${ref('10.5.1')})` : ` ≤ 4/3·As (${ref('10.5.1, 10.5.3')})`}`, value: `${f(r.asMin)} cm²` },
     { label: 'rcSheets.s.asReq', formula: 'max(As; As,min)', value: `${f(r.asReq)} cm²` },
     { label: 'rcSheets.s.adopted', formula: groupsLabel(bars), value: `${f(groupsArea(bars))} cm²`, ok: groupsArea(bars) >= r.asReq - 1e-6 },
   ];

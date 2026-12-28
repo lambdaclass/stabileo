@@ -17665,6 +17665,7 @@ const tr: Translations = {
   "rcSheets.e060.s.wallAxis": "Yerleştirilen donatıyla tarafsız eksen",
   "rcSheets.e060.v.hoopDia": "En küçük etriye çapı",
   "rcSheets.e060.v.concrete": "Deprem elemanlarında beton dayanımı",
+  "rcSheets.e060.v.continuous": "Her iki yüzde sürekli minimum donatı",
   "rcSheets.e060.v.legs": "Sarılmış uçlarda kollar arası uzaklık",
   "rcSheets.e060.v.jointDepth": "Çubukların geçtiği yerde kolon en az 20·db",
   "rcSheets.e060.v.wallCurtains": "İki donatı sırası",

@@ -3,8 +3,16 @@ import { effectiveJointArea } from '../../../engine/design/seismic/frame-checks'
 import { wallPlaces } from '../../wall-stack';
 import { capacityShear, jointDiameters, throughJoint, widthLimit } from '../beam';
 import { columnCapacity } from '../column';
-import { ashPerMetre, beamHoopSpacing, columnHoopSpacing, columnOutsideSpacing, concreteAllowed, confinedLength, frameOf, leastHoop, E060_SYSTEMS, REDUCTION } from '../rules';
+import { ashPerMetre, beamHoopSpacing, columnHoopSpacing, columnOutsideSpacing, concreteAllowed, confinedLength, frameOf, lapHoopSpacing, leastHoop, E060_SYSTEMS, REDUCTION } from '../rules';
 import { crackingDemand, jointFriction, plasticHeight, raisedShear, yields } from '../wall';
+
+describe('the hoops along a lap', () => {
+  it('d/4 up to 150 mm in special frames (21.5.2.3), d/2 under 21.4 (21.4.4.5)', () => {
+    expect(lapHoopSpacing('special', 0.44)).toBeCloseTo(0.11, 9);
+    expect(lapHoopSpacing('special', 0.8)).toBe(0.15);
+    expect(lapHoopSpacing('limited', 0.44)).toBeCloseTo(0.22, 9);
+  });
+});
 
 describe('E.060 21.1, 21.2: which rules a building follows', () => {
   it('frames and type II duals take 21.5 to 21.7; walls and type I duals, 21.4', () => {

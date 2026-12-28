@@ -18035,6 +18035,7 @@ const vi: Translations = {
   'rcSheets.e060.s.wallAxis': 'Trục trung hòa với cốt thép đã bố trí',
   'rcSheets.e060.v.hoopDia': 'Đường kính đai nhỏ nhất',
   'rcSheets.e060.v.concrete': 'Cường độ bê tông cấu kiện kháng chấn',
+  'rcSheets.e060.v.continuous': 'Cốt thép tối thiểu liên tục ở cả hai mặt',
   'rcSheets.e060.v.legs': 'Khoảng cách giữa các nhánh ở đầu bó',
   'rcSheets.e060.v.jointDepth': 'Cột sâu ít nhất 20·db nơi thanh thép xuyên qua',
   'rcSheets.e060.v.wallCurtains': 'Hai lớp cốt thép',

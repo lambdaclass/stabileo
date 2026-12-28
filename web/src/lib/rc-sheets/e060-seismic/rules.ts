@@ -16,19 +16,19 @@ export interface FrameRules {
   /** The share of a face's hogging strength its sagging strength reaches. */
   faceShare: number;
   shareText: string;
-  beam: { shear: string; hoops: string; faces: string; firstHoop: number };
+  beam: { shear: string; hoops: string; faces: string; least: string; firstHoop: number };
   column: { shear: string; hoops: string; rho: string; outside: string; joint: string; lap: string };
 }
 
 export const FRAME_RULES: Record<E060Frame, FrameRules> = {
   special: {
     probable: 1.25, faceShare: 1 / 2, shareText: '1/2',
-    beam: { shear: '21.5.4.1', hoops: '21.5.3.2', faces: '21.5.2.2', firstHoop: 0.05 },
+    beam: { shear: '21.5.4.1', hoops: '21.5.3.2', faces: '21.5.2.2', least: '21.5.2.1', firstHoop: 0.05 },
     column: { shear: '21.6.5.1', hoops: '21.6.4.2', rho: '21.6.3.1', outside: '21.6.4.5', joint: '21.7.3.1', lap: '21.6.3.2' },
   },
   limited: {
     probable: 1, faceShare: 1 / 3, shareText: '1/3',
-    beam: { shear: '21.4.3', hoops: '21.4.4.4', faces: '21.4.4.3', firstHoop: 0.1 },
+    beam: { shear: '21.4.3', hoops: '21.4.4.4', faces: '21.4.4.3', least: '21.4.4.1', firstHoop: 0.1 },
     column: { shear: '21.4.3', hoops: '21.4.5.3', rho: '21.4.5.1', outside: '21.4.5.4', joint: '21.4.5.5', lap: '12.17' },
   },
 };
@@ -54,6 +54,9 @@ export function beamHoopSpacing(frame: E060Frame, d: number, thinnest: number, h
     { name: '24·de', value: 24 * hoop / 1000 }, { name: '300 mm', value: 0.3 },
   ]);
 }
+
+/** The hoops along a beam's lap, m: 21.5.2.3, and 21.4.4.5, which asks no more there than elsewhere. */
+export const lapHoopSpacing = (frame: E060Frame, d: number): number => (frame === 'special' ? Math.min(d / 4, 0.15) : d / 2);
 
 /** The hoops of a column over Lo, m: 21.6.4.2 and 21.4.5.3. */
 export function columnHoopSpacing(frame: E060Frame, minDim: number, thinnest: number) {

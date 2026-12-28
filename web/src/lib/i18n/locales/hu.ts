@@ -17375,6 +17375,7 @@ const hu: Translations = {
   "rcSheets.e060.s.wallAxis": "Semleges tengely a beépített betétekkel",
   "rcSheets.e060.v.hoopDia": "Legkisebb kengyelátmérő",
   "rcSheets.e060.v.concrete": "Beton szilárdsága a földrengési elemekben",
+  "rcSheets.e060.v.continuous": "Átmenő minimális vasalás mindkét oldalon",
   "rcSheets.e060.v.legs": "Kengyelszárak távolsága a közrefogott végeken",
   "rcSheets.e060.v.jointDepth": "Az oszlop legalább 20·db mély, ahol a betétek átfutnak",
   "rcSheets.e060.v.wallCurtains": "Két vasalási háló",

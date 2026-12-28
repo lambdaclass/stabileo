@@ -17402,6 +17402,7 @@ const zh: Translations = {
   "rcSheets.e060.s.wallAxis": "按实配钢筋的中和轴",
   "rcSheets.e060.v.hoopDia": "箍筋最小直径",
   "rcSheets.e060.v.concrete": "抗震构件的混凝土强度",
+  "rcSheets.e060.v.continuous": "上下两面通长最小配筋",
   "rcSheets.e060.v.legs": "约束端箍筋肢距",
   "rcSheets.e060.v.jointDepth": "钢筋贯穿处柱截面高度不小于 20·db",
   "rcSheets.e060.v.wallCurtains": "双层钢筋网",

@@ -18035,6 +18035,7 @@ const ko: Translations = {
   'rcSheets.e060.s.wallAxis': '배근 후 중립축',
   'rcSheets.e060.v.hoopDia': '띠철근 최소 지름',
   'rcSheets.e060.v.concrete': '내진 부재의 콘크리트 강도',
+  'rcSheets.e060.v.continuous': '양면 연속 최소 철근',
   'rcSheets.e060.v.legs': '구속 단부의 다리 간격',
   'rcSheets.e060.v.jointDepth': '철근이 관통하는 기둥 깊이 20·db 이상',
   'rcSheets.e060.v.wallCurtains': '복배근',

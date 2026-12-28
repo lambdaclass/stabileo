@@ -18035,6 +18035,7 @@ const pl: Translations = {
   'rcSheets.e060.s.wallAxis': 'Oś obojętna z ułożonymi prętami',
   'rcSheets.e060.v.hoopDia': 'Najmniejsza średnica strzemion',
   'rcSheets.e060.v.concrete': 'Wytrzymałość betonu w elementach sejsmicznych',
+  'rcSheets.e060.v.continuous': 'Ciągłe zbrojenie minimalne przy obu powierzchniach',
   'rcSheets.e060.v.legs': 'Odległość ramion w skrępowanych końcach',
   'rcSheets.e060.v.jointDepth': 'Słup o głębokości co najmniej 20·db tam, gdzie pręty przechodzą',
   'rcSheets.e060.v.wallCurtains': 'Dwie warstwy zbrojenia',

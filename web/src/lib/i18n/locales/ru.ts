@@ -17671,6 +17671,7 @@ const ru: Translations = {
   'rcSheets.e060.s.wallAxis': 'Нейтральная ось с установленной арматурой',
   'rcSheets.e060.v.hoopDia': 'Наименьший диаметр хомута',
   'rcSheets.e060.v.concrete': 'Прочность бетона сейсмических элементов',
+  'rcSheets.e060.v.continuous': 'Непрерывная минимальная арматура у обеих граней',
   'rcSheets.e060.v.legs': 'Расстояние между ветвями в обжатых концах',
   'rcSheets.e060.v.jointDepth': 'Колонна не менее 20·db там, где проходят стержни',
   'rcSheets.e060.v.wallCurtains': 'Две сетки арматуры',

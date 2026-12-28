@@ -6,6 +6,7 @@ import type { BeamContext, BeamDemand, SectionEnv } from '../../beam-row';
 import { columnBars, type ColumnContext, type ColumnDemand } from '../../column-row';
 import { columnTieLayout } from '../../column-ties';
 import { makeFmt } from '../../format';
+import { wallDetail } from '../../wall-detail';
 import type { WallContext, WallDemand } from '../../wall-row';
 import { E060_SYSTEMS, REDUCTION, type E060System } from '../rules';
 import { DRIFT, raisedDemand, wallNominal } from '../wall';
@@ -77,6 +78,41 @@ const column = (over: Partial<ColumnDemand> = {}): ColumnDemand => ({ key: 'colu
 ], ...over });
 const colCtx = (s?: E060System): ColumnContext => ({ mat: M, cover: 0.04, tieDia: 8, diameters: [12, 16, 20, 25], tieDiameters: [8, 10, 12], minTieSpacing: 0.05, ...(s ? quake(s) : {}) });
 
+describe('the steel of 10.5 all along both faces (21.4.4.1, 21.5.2.1)', () => {
+  const light = () => beam({ h: 0.6, start: env(0.2, 5, 20), span: env(L / 2, 15, 5), end: env(L - 0.2, 5, 20), negAny: { value: 20 }, vu: { value: 25 }, gravityShear: 20,
+    combos: [{ combo: 'S', seismic: true, mStart: -20, mSpan: 15, mEnd: -20, mPos: 15, mNeg: 20, nStart: 0, nSpan: 0, nEnd: 0, v: 25, nV: 0, t: 0 }],
+    env: beam().env!.map((p) => ({ ...p, pos: p.pos / 6, neg: p.neg * 20 / 170, v: 25 })) });
+  // 30 × 60, f'c 28, fy 420, d = 600 − 40 − 8 − 8 = 544 mm: 0.22·√28·300·544/420 = 452 mm²; 1.2·Mcr asks 354 mm².
+  const AS_MIN = 4.52;
+  const bars = (count: number) => ({ bottom: [{ count, dia: 16 }], top: [{ count, dia: 16 }], stirrups: { dia: 10, legs: 2, spacing: 0.1 } });
+
+  it.each(E060_SYSTEMS)('%s: a third more than the analysis is no way out, as it is without the chapter', (s) => {
+    const plain = e060Rules.beamRow(light(), beamCtx(), undefined, f), own = e060Rules.beamRow(light(), beamCtx(s), undefined, f);
+    expect(plain.req.bottom).toBeLessThan(0.5 * AS_MIN);
+    expect(own.req.bottom).toBeCloseTo(AS_MIN, 1);
+    expect(own.req.top).toBeCloseTo(AS_MIN, 1);
+    expect(failed(own)).toEqual([]);
+    expect(line(own, 'rcSheets.e060.v.continuous')!.clause).toBe(s === 'frames' || s === 'dual2' ? '21.5.2.1' : '21.4.4.1');
+  });
+
+  it('2 Ø16 (4.02 cm²) adopted fail it and 3 Ø16 (6.03 cm²) pass', () => {
+    expect(failed(e060Rules.beamRow(light(), beamCtx('walls'), bars(2), f))).toContain('rcSheets.e060.v.continuous');
+    expect(failed(e060Rules.beamRow(light(), beamCtx('walls'), bars(3), f))).not.toContain('rcSheets.e060.v.continuous');
+    expect(failed(e060Rules.beamRow(light(), beamCtx(), bars(2), f))).toEqual([]);
+  });
+
+  it('the line keeps it in the bars that run from end to end', () => {
+    for (const s of E060_SYSTEMS) {
+      const r = e060Rules.beamRow(light(), beamCtx(s), undefined, f), l = e060Rules.beamLine([r], beamCtx(s), undefined, f);
+      expect(failed(l), s).toEqual([]);
+      for (const face of ['top', 'bottom'] as const) {
+        const run = l.bars.filter((b) => b.face === face && b.kind === 'continuous').reduce((t, b) => t + b.bars.count * Math.PI * b.bars.dia ** 2 / 400, 0);
+        expect(run, `${s} ${face}`).toBeGreaterThanOrEqual(AS_MIN - 0.05);
+      }
+    }
+  });
+});
+
 describe('E.060 chapter 21 in the column sheets', () => {
   it.each(E060_SYSTEMS)('%s: the proposal answers every check, and its hoops hold Lo, the middle and the lap', (s) => {
     const r = e060Rules.columnRow(column(), colCtx(s), undefined, f);
@@ -145,6 +181,19 @@ describe('E.060 21.9 in the wall sheets', () => {
     const light = e060Rules.wallRow(low, wallCtx('walls', { belowSpecial: true, place: { storey: 1, above: 3, plastic: 4 } }), undefined, f);
     expect(light.seismic!.special).toBe(true);
     expect(e060Rules.wallRow(low, wallCtx('walls', { belowSpecial: true, place: { storey: 3, above: 9, plastic: 4 } }), undefined, f).seismic!.special).toBe(false);
+  });
+
+  it('its drawing says which edges it has by the clauses of 21.9.7, none of ACI 318-19', () => {
+    const seen = new Set<string>();
+    for (const s of E060_SYSTEMS) for (const k of [0.1, 0.5, 1, 2, 3]) {
+      const d = wall({ combos: wall().combos.map((x) => ({ ...x, pu: x.pu * k, mu: x.mu * k })) }), r = e060Rules.wallRow(d, wallCtx(s, { place: base }), undefined, f);
+      if (r.status === 'fail') continue;
+      const notes = wallDetail(r, 'e060-2009').notes, edge = notes.filter((n) => /special|edgeTies|noBoundary/.test(n.key));
+      expect(notes.some((n) => (n.clause ?? '').includes('§18')), `${s} ${k}`).toBe(false);
+      for (const n of edge) { expect(n.key).toMatch(/21$/); expect(n.clause).toMatch(/^21\.9\.7/); seen.add(n.key); }
+      expect(edge.some((n) => n.key.endsWith('special21')), `${s} ${k}`).toBe(!!r.seismic!.special);
+    }
+    expect(seen.size).toBeGreaterThan(1);
   });
 
   it('above where it yields the shear is the analysis\'s', () => {
