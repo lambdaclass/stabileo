@@ -30,8 +30,8 @@ export interface Aci08Set {
   meshMax: number; distribution: number;
   /** Bars held apart by 10.6.4, or by Z = fs·∛(dc·Act) ≤ 26 kN/mm. */
   crack: 'spacing' | 'z';
-  /** What divides fy·db/√f'c in ℓd, up to 3/4" and past it, with room round the bar and without. */
-  development: { good: readonly [number, number]; poor: readonly [number, number] };
+  /** What divides fy·db/√f'c in ℓd, up to `smallUpTo` mm (20, the 3/4" bar, where absent) and past it, with room round the bar and without. */
+  development: { good: readonly [number, number]; poor: readonly [number, number]; smallUpTo?: number };
   /** What a compression lap grows by under 21 MPa. */
   weakLap: number;
   swayIndex: number; cmMin: number;
@@ -68,7 +68,7 @@ export const NSR10_SET: Aci08Set = {
 };
 
 export const DS60_SET: Aci08Set = {
-  ...ACI_318_08, id: 'ds60', ref: (clauses) => clauses, axialCap: 0.8, rhoMax: 0.08,
+  ...ACI_318_08, id: 'ds60', ref: (clauses) => clauses, axialCap: 0.8, rhoMax: 0.08, development: { ...ACI_318_08.development, smallUpTo: 19.1 },
   tieDia: (dia) => [6, 8, 10, 12, 16].find((x) => x >= dia / 3 - 1e-9) ?? 16,
   tieText: 'Øe ≥ Øℓ/3 (DS 60)',
   walls: 'ds60', load: { ...ACI_318_08.load, clause: 'NCh 3171' },
@@ -153,7 +153,7 @@ export const skinSpacing = (t: Pick<Aci08Mat, 'fy' | 'set'>, clearCover: number)
 
 /** 12.2.2: the favourable cases, for bars one diameter apart and covered with ties along them or two apart with none, where `well`; the others where it is not. ψt = 1.3 over 300 mm of fresh concrete (12.2.4); never under 300 mm. */
 export function ldOf(t: Pick<Aci08Mat, 'fc' | 'fy' | 'set'>, dia: number, over300 = false, well = false): number {
-  const k = (well ? t.set.development.good : t.set.development.poor)[dia <= 20 ? 0 : 1];
+  const k = (well ? t.set.development.good : t.set.development.poor)[dia <= (t.set.development.smallUpTo ?? 20) ? 0 : 1];
   return Math.max(300, t.fy * (over300 ? 1.3 : 1) * dia / (k * rootFc(t.fc))) / 1000;
 }
 
