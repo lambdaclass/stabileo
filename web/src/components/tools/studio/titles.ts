@@ -44,10 +44,10 @@ const titles: Record<string, Titles> = {
     arch: ['Ívkalkulátor', 'Húzza az ív tetőpontját, és nézze meg az erő útját, a vízszintes oldalnyomást és a hajlítást acélcsőben vagy falazott sávban.', 'támaszvonal, oldalnyomás, hajlítás és kihajlás'],
   },
   zh: {
-    'truss-2d': ['桁架计算器', '拖动节点，立即看到桁架能否承重、下挠多少、用多少钢，以及离最优方案还有多远。', '二维桁架的杆件内力、挠度与效率'],
-    'continuous-beam': ['连续梁', '拖动支座和荷载：支座反力、弯矩、剪力和挠度随之变化，并给出够用的型钢。', '2 至 6 个支座的计算器，可带悬臂'],
-    'three-support-beam': ['三支座梁', '移动中间支座，找到梁受力最小的位置：拖动时显示每个位置的最大弯矩。', '中间支座放在哪里'],
-    arch: ['拱计算器', '拖动拱顶，查看钢管或砌体条带中力的路径、水平推力和弯曲。', '压力线、水平推力、弯曲与屈曲'],
+    'truss-2d': ['桁架计算器', '拖动节点，立即看到桁架能否承重、下挠多少、用多少钢，以及离最优方案还有多远，每根杆的受力同时显示在图上。', '二维桁架的杆件内力、挠度与效率'],
+    'continuous-beam': ['连续梁', '拖动支座和荷载：支座反力、弯矩、剪力和挠度随之变化，并从真实的型钢表中给出够用而又最轻的型钢。', '2 至 6 个支座的计算器，可带悬臂'],
+    'three-support-beam': ['三支座梁', '移动中间支座，找到梁受力最小的位置：拖动的同时，图上显示支座在每个位置时梁中的最大弯矩和支座反力。', '中间支座放在哪里'],
+    arch: ['拱计算器', '拖动拱顶，查看钢管或砌体条带中力的传递路径、水平推力和弯曲，并立即知道这座拱能否承受荷载、会不会失稳。', '压力线、水平推力、弯曲与屈曲'],
   },
   nl: {
     'truss-2d': ['Vakwerkcalculator', 'Versleep de knopen en zie meteen of uw vakwerk het houdt, hoeveel het doorbuigt, hoeveel staal het vraagt en hoe dicht het bij het beste zit.', 'staafkrachten, doorbuiging en efficiëntie van een 2D-vakwerk'],
@@ -71,7 +71,7 @@ const titles: Record<string, Titles> = {
     'truss-2d': ['トラス計算ツール', '節点をドラッグすると、トラスが荷重に耐えるか、どれだけたわむか、鋼材がどれだけ必要か、最良の案にどれだけ近いかがすぐに分かります。', '2D トラスの部材力・たわみ・効率'],
     'continuous-beam': ['連続梁', '支点と荷重をドラッグすると、反力、曲げモーメント、せん断力、たわみが追従し、耐えられる形鋼も示します。', '支点 2〜6 個、張り出し付きの計算ツール'],
     'three-support-beam': ['3 点支持の梁', '中央の支点を動かして、梁の負担が最も小さくなる位置を見つけます。ドラッグしながら、各位置の最大曲げモーメントが見えます。', '中央の支点をどこに置くか'],
-    arch: ['アーチ計算ツール', '頂部をドラッグして、鋼管または組積造の帯における力の流れ、水平推力、曲げを確かめます。', '圧力線・水平推力・曲げ・座屈'],
+    arch: ['アーチ計算ツール', '頂部をドラッグして、鋼管または組積造の帯における力の流れ、水平推力、曲げをその場で確かめます。', '圧力線・水平推力・曲げ・座屈'],
   },
   vi: {
     'truss-2d': ['Máy tính giàn', 'Kéo các nút và thấy ngay giàn của bạn có chịu được không, võng bao nhiêu, tốn bao nhiêu thép và gần phương án tốt nhất đến đâu.', 'nội lực thanh, độ võng và hiệu quả của giàn 2D'],
@@ -83,7 +83,7 @@ const titles: Record<string, Titles> = {
     'truss-2d': ['트러스 계산기', '절점을 끌면 트러스가 하중을 견디는지, 얼마나 처지는지, 강재가 얼마나 드는지, 가장 좋은 안에 얼마나 가까운지 바로 볼 수 있습니다.', '2D 트러스의 부재력, 처짐, 효율'],
     'continuous-beam': ['연속보', '지점과 하중을 끌면 반력, 모멘트, 전단력, 처짐이 따라 바뀌고 견딜 수 있는 형강도 알려 줍니다.', '지점 2~6개, 내민보 포함 계산기'],
     'three-support-beam': ['세 지점으로 받친 보', '가운데 지점을 옮겨 보가 가장 적게 힘을 받는 위치를 찾아 보세요. 끄는 동안 위치마다 최대 모멘트가 보입니다.', '가운데 지점을 어디에 둘까'],
-    arch: ['아치 계산기', '아치 꼭대기를 끌어 강관이나 조적 띠에서 힘이 지나는 길, 수평 추력, 휨을 확인하세요.', '압력선, 수평 추력, 휨, 좌굴'],
+    arch: ['아치 계산기', '아치 꼭대기를 끌어 강관이나 조적 띠에서 힘이 지나는 길, 수평 추력, 휨을 그 자리에서 바로 확인하세요.', '압력선, 수평 추력, 휨, 좌굴'],
   },
   pl: {
     'truss-2d': ['Kalkulator kratownic', 'Przeciągnij węzły i od razu zobacz, czy kratownica wytrzyma, o ile się ugnie, ile potrzebuje stali i jak blisko jej do najlepszej.', 'siły w prętach, ugięcie i efektywność kratownicy 2D'],
