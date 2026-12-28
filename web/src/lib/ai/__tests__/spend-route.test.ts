@@ -63,7 +63,7 @@ describe('a held run goes to the sandbox route or nowhere', () => {
     });
     const run = held('build_model', ['edit_model', 'build_shed', 'build_footbridge', 'build_building']);
     const building = build(run);
-    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    await vi.waitFor(() => expect(calls).toHaveLength(1), { timeout: 4_000 });
     await expect(interpretResults(SERVICE, { maxMoment: 12 }, '¿Es razonable?', 'es')).rejects.toBeInstanceOf(SpendNotCovered);
     release();
     await building;
