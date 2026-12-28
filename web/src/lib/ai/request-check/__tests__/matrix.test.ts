@@ -58,7 +58,7 @@ function answer(e: ReferenceExpect, variant: Variant): Answer | null {
 }
 
 type Count = { asked: number; compared: number; unread: number; falseWarnings: string[]; missed: string[] };
-const cases: Array<ReferenceCase & { set: string }> = ['v1', 'earlier', 'codex', 'v2'].flatMap((set) => reference(`reference-${set}.json`).map((c) => ({ ...c, set })));
+const cases: Array<ReferenceCase & { set: string }> = ['v1', 'earlier', 'codex', 'v2', 'codex-2', 'v3'].flatMap((set) => reference(`reference-${set}.json`).map((c) => ({ ...c, set })));
 const valid = cases.filter((c): c is ReferenceCase & { set: string; expect: ReferenceExpect } => c.expect !== null);
 
 beforeEach(() => emptyPlane());

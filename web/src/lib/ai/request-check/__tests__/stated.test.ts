@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readRequest } from '../stated';
 import { inReferenceTerms, reference, sameReading, verdict, type ReferenceCase } from './measure';
 
-const all = ['reference-v1.json', 'reference-earlier.json', 'reference-codex.json', 'reference-v2.json'].flatMap(reference);
+const all = ['reference-v1.json', 'reference-earlier.json', 'reference-codex.json', 'reference-v2.json', 'reference-codex-2.json', 'reference-v3.json'].flatMap(reference);
 const read = all.filter((c) => c.expect && verdict(c) === 'read');
 
 describe('a request is read from its own words', () => {
@@ -206,17 +206,20 @@ describe('self-weight said bare, and given as a load', () => {
     expect(said('Viga biapoyada de 6 m con peso propio de 2 kN/m')).toBeNull();
     expect(said('Simply supported beam of 6 m with a self-weight of 2 kN/m')).toBeNull();
     expect(said('Viga biapoyada de 6 m con 10 kN/m y el doble de peso propio')).toBeNull();
-    expect(said('Viga biapoyada de 6 m con 10 kN/m y sin considerar peso propio')).toBeNull();
+    expect(said('Viga biapoyada de 6 m con 10 kN/m y sin considerar peso propio')!.sw).toBe(false);
+    expect(said('Viga biapoyada de 6 m con 10 kN/m y sin considerar')).toBeNull();
   });
 });
 
-/** The word then makes a phrase the reader knows: the article Portuguese puts there, which states the same, and "no self-weight", which states the contrary and is read as such. */
-const MAKES_A_KNOWN_PHRASE: Record<string, string[]> = {
-  o: [
-    'Viga biapoiada de 6 m com 10 kN/m, sem o peso próprio', 'Viga biapoiada de 6 m com 10 kN/m, com o peso próprio', 'Viga biapoiada de 5 m com 3 kN/m para baixo sem o peso próprio.',
-    'Viga em balanço de 2 m com 4 kN/m para baixo e o peso próprio.', 'Viga em balanço de 3 m com 2 kN/m para baixo e o peso próprio',
-  ],
-  no: ['A 2 m cantilever with 3 kN/m downward and no self-weight'],
+/**
+ * A word put in may make a phrase the reader knows. The article Portuguese puts before self-weight
+ * and "entre" before two supports state the same. "No" and "not" right before the words for
+ * self-weight state the contrary of them, which is what the sentence then says and how it is read.
+ */
+const STATES_THE_SAME: Record<string, RegExp> = { o: / o peso próprio/, entre: / entre (dos apoyos|dois apoios) / };
+const LEAVES_SELF_WEIGHT_OUT: Record<string, RegExp> = {
+  no: / no self[- ]weight/, not: / not including (its own weight|self-weight)/,
+  sin: / sin (el |su )?peso propio/, sem: / sem (o |seu )?peso próprio/, without: / without (its |the )?(self[- ]weight|own weight)/,
 };
 
 /** The cuts that fall inside "dos metros y medio" or "two and a half": what is left states another length, which its own words do state. */
@@ -229,7 +232,10 @@ function cutsInsideAHalf(words: string[]): Set<number> {
   return inside;
 }
 
-const FOREIGN = ['no', 'not', 'nunca', 'otra', 'another', 'izquierda', 'left', 'derecha', 'right', 'triangular', 'kip', 'aproximadamente', 'about', 'o', 'or', 'ou', 'cada', 'entre', 'between', 'momento', 'pórtico', '3d', '-', 'x', '7', 'mitad', 'half', 'metade', 'solo', 'only', 'salvo', 'except', 'menos', 'horizontal', 'tres', 'three'];
+const FOREIGN = ['no', 'not', 'nunca', 'otra', 'another', 'izquierda', 'left', 'derecha', 'right', 'triangular', 'kip', 'aproximadamente', 'about', 'o', 'or', 'ou', 'cada', 'entre', 'between', 'momento', 'pórtico', '3d', '-', 'x', '7', 'mitad', 'half', 'metade', 'solo', 'only', 'salvo', 'except', 'menos', 'horizontal', 'tres', 'three',
+  'sin', 'sem', 'without', 'doble', 'double', 'parcial', 'partial', 'casi', 'almost', 'maybe', 'ni', 'nor', 'excepto', 'primer', 'first', 'second', '→', 'lateral',
+  // Made of two words the reader knows, written as one: a word ends where its letters end.
+  'ya', 'dela', 'ala', 'conla', 'ofthe'];
 
 describe('every word has to be known: a word the reader does not know leaves the request unread', () => {
   it('the requests the reader reads are enough to try it on', () => {
@@ -237,15 +243,22 @@ describe('every word has to be known: a word the reader does not know leaves the
   });
 
   it.each(FOREIGN)('%s, put between any two words of any request that is read', (word) => {
-    const stillRead: string[] = [];
+    const wrong: string[] = [];
+    let same = 0, contrary = 0;
     for (const c of read as ReferenceCase[]) {
-      const words = c.text.split(' ');
+      const words = c.text.split(' '), want = inReferenceTerms(readRequest(c.text)!);
       for (let at = 0; at <= words.length; at++) {
         const text = [...words.slice(0, at), word, ...words.slice(at)].join(' ');
-        if (readRequest(text)) stillRead.push(text);
+        const got = readRequest(text);
+        if (!got) continue;
+        const now = inReferenceTerms(got);
+        if (STATES_THE_SAME[word]?.test(text) && sameReading(now, want)) same++;
+        else if (LEAVES_SELF_WEIGHT_OUT[word]?.test(text) && want.sw === true && now.sw === false && sameReading({ ...now, sw: true }, want)) contrary++;
+        else wrong.push(text);
       }
     }
-    expect(stillRead).toEqual(MAKES_A_KNOWN_PHRASE[word] ?? []);
+    expect(wrong).toEqual([]);
+    expect([same > 0, contrary > 0]).toEqual([word in STATES_THE_SAME, word in LEAVES_SELF_WEIGHT_OUT]);
   });
 
   it('"no self-weight" made by a word put in is read as what it says', () => {
@@ -271,15 +284,19 @@ describe('every word has to be known: a word the reader does not know leaves the
   });
 
   it('a request cut short at any word is unread, or states what its own words state', () => {
+    // "A 2 m beam" cut from "a 2 m beam, cantilevered" is a beam: its own words say no more.
+    const CANTILEVERED = /(en voladizo|en ménsula|em balanço|cantilevered)/i;
     for (const c of read as ReferenceCase[]) {
       const words = c.text.split(' '), half = cutsInsideAHalf(words);
       for (let keep = 1; keep < words.length; keep++) {
         if (half.has(keep)) continue;
-        const got = readRequest(words.slice(0, keep).join(' '));
+        const kept = words.slice(0, keep).join(' ');
+        const got = readRequest(kept);
         if (!got) continue;
         const want = inReferenceTerms(readRequest(c.text)!);
         const cut = inReferenceTerms(got);
-        expect(cut.s === want.s && cut.L === want.L, `${words.slice(0, keep).join(' ')}`).toBe(true);
+        const structure = CANTILEVERED.test(c.text) && !CANTILEVERED.test(kept) && !/(voladizo|ménsula|balanço|cantilever)/i.test(kept) ? 'beam' : want.s;
+        expect(cut.s === structure && cut.L === want.L, kept).toBe(true);
         expect(cut.loads.every((l) => want.loads.some((w) => w.k === l.k && w.v === l.v && w.at === l.at)), words.slice(0, keep).join(' ')).toBe(true);
       }
     }

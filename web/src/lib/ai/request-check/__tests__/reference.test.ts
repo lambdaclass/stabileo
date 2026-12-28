@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { reference, tally, verdict } from './measure';
 
-describe.each(['reference-v1.json', 'reference-earlier.json', 'reference-codex.json', 'reference-v2.json'])('%s', (file) => {
+describe.each(['reference-v1.json', 'reference-earlier.json', 'reference-codex.json', 'reference-v2.json', 'reference-codex-2.json', 'reference-v3.json'])('%s', (file) => {
   const cases = reference(file);
 
   it('no request is read as anything but what it states', () => {
@@ -48,3 +48,43 @@ describe('the new variants and their minimal pairs', () => {
     expect(cases.filter((c) => c.kind === 'valid' && verdict(c) === 'abstained').map((c) => c.id)).toEqual(['v2-es-16', 'v2-en-16', 'v2-pt-14']);
   });
 });
+
+describe('the second independent set of 2026-12-28, now a known one too', () => {
+  const cases = reference('reference-codex-2.json');
+  const of = (set: string, lang?: string) => cases.filter((c) => c.set === set && (!lang || c.lang === lang));
+  const readOf = (set: string, lang?: string) => of(set, lang).filter((c) => verdict(c) === 'read').length;
+
+  it.each(['es', 'en', 'pt'])('the 10 plain requests and the 10 reworded ones in %s are read as stated', (lang) => {
+    expect([of('base', lang).length, of('var', lang).length]).toEqual([10, 10]);
+    expect([readOf('base', lang), readOf('var', lang)]).toEqual([10, 10]);
+  });
+
+  it('the 30 that state no single request of this scope are left unread', () => {
+    expect(of('limite')).toHaveLength(30);
+    expect(of('limite').filter((c) => verdict(c) === 'abstained')).toHaveLength(30);
+  });
+});
+
+describe('the variants by wording class written after it, and their minimal pairs', () => {
+  const cases = reference('reference-v3.json');
+
+  it('every sentence that must not pass is left unread', () => {
+    const others = cases.filter((c) => c.expect === null);
+    expect(others).toHaveLength(65);
+    expect(others.filter((c) => verdict(c) !== 'abstained').map((c) => c.text)).toEqual([]);
+  });
+
+  it('every wording class has sentences that may pass and sentences that must not', () => {
+    const classes = [...new Set(cases.map((c) => c.pair!))];
+    expect(classes).toHaveLength(12);
+    for (const k of classes) {
+      expect(cases.some((c) => c.pair === k && c.expect), k).toBe(true);
+      expect(cases.some((c) => c.pair === k && !c.expect), k).toBe(true);
+    }
+  });
+
+  it('the 47 valid ones are read as stated', () => {
+    expect(cases.filter((c) => c.expect).map((c) => verdict(c))).toEqual(Array(47).fill('read'));
+  });
+});
+

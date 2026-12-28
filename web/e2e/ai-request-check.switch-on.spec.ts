@@ -143,6 +143,46 @@ if (ON) {
       await expect(page.getByTestId('ai-load-check')).toHaveText(/Interpreted load: 60 kN downward/);
     });
 
+    test('millimetres, newtons and the symbols L and q are read to the numbers the draft holds', async ({ page }) => {
+      await drafted(page, 'Simply supported beam, L = 4800 mm, q = 6000 N/m acting downwards', [tool('create_beam', { span: 4.8, q: -6, interpretation: 'A 4.8 m beam.' })]);
+      await expect(check(page)).toHaveAttribute('data-state', 'same');
+      await expect(row(page, 'length')).toHaveAttribute('data-state', 'same');
+      await expect(row(page, 'length')).toContainText('4.8 m');
+      await expect(row(page, 'line')).toHaveAttribute('data-state', 'same');
+      await expect(row(page, 'line')).toContainText('6 kN/m downward');
+      await expect(row(page, 'line')).not.toContainText('direction not written');
+    });
+
+    test('a beam said to be cantilevered with a tip load, drafted as a beam on two supports: the difference is shown', async ({ page }) => {
+      await drafted(page, 'A 3 m beam, cantilevered, with a 5 kN downward tip load', [tool('create_beam', { span: 3, p_tip: -5, interpretation: 'A 3 m beam.' })]);
+      await expect(check(page)).toHaveAttribute('data-state', 'differs');
+      await expect(row(page, 'supports')).toHaveAttribute('data-state', 'differs');
+      await expect(row(page, 'length')).toHaveAttribute('data-state', 'same');
+      await apply(page);
+      await expect(page.getByTestId('ai-request-applied')).toHaveClass(/tone-warning/);
+    });
+
+    test('self-weight left out in other words is read as left out, beside a sense said once for two loads', async ({ page }) => {
+      await drafted(page, 'Ignore self weight. A 3 m cantilever. Apply downward 2 kN/m and 5 kN at the tip.', [tool('create_cantilever', { length: 3, q: -2, p_tip: -5, interpretation: 'A 3 m cantilever.' })]);
+      await expect(check(page)).toHaveAttribute('data-state', 'same');
+      await expect(row(page, 'selfWeight')).toHaveAttribute('data-state', 'same');
+      await expect(row(page, 'line')).not.toContainText('direction not written');
+      await expect(row(page, 'point')).toHaveAttribute('data-state', 'same');
+      await expect(row(page, 'point')).not.toContainText('direction not written');
+    });
+
+    test('a value given as the weight itself is not a load to add: nothing is compared', async ({ page }) => {
+      await drafted(page, 'Simply supported beam of 6 m with self-weight: 2 kN/m downward', [beam(-2)]);
+      await expect(check(page)).toHaveCount(0);
+      await apply(page);
+      await expect(page.getByTestId('ai-request-applied')).toHaveCount(0);
+    });
+
+    test('"the central beam" does not place its load at midspan: nothing is compared', async ({ page }) => {
+      await drafted(page, 'Central simply supported beam of 6 m with 10 kN downward', [tool('create_beam', { span: 6, p_tip: -10, interpretation: 'A 6 m beam.' })]);
+      await expect(check(page)).toHaveCount(0);
+    });
+
     test('a draft changed by hand loses its comparison, and nothing is said of the message once it is applied', async ({ page }) => {
       await drafted(page, BEAM, [beam(-1)]);
       await expect(check(page)).toHaveAttribute('data-state', 'differs');
