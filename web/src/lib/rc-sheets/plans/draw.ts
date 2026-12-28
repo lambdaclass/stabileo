@@ -37,6 +37,20 @@ export function bubble(c: P, mark: string, scale: number): Primitive[] {
   return [{ kind: 'circle', layer: TEXTO, c, r: 2.6 * scale }, label(pt(c.x, c.y - (h / 2) * scale), mark, h, 'center')];
 }
 
+/** A text broken at its spaces into lines of at most `chars`, a full-width character counted as two; a longer word is broken where it must. */
+export function wrapped(s: string, chars: number): string[] {
+  const out: string[] = [], wide = (c: string) => (/[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\uff00-\uff60]/.test(c) ? 2 : 1);
+  const size = (t: string) => [...t].reduce((n, c) => n + wide(c), 0);
+  let line = '';
+  for (const word of s.split(' ')) {
+    if (line && size(line) + 1 + size(word) <= chars) { line += ` ${word}`; continue; }
+    if (line) out.push(line);
+    line = '';
+    for (const c of word) { if (line && size(line) + wide(c) > chars) { out.push(line); line = ''; } line += c; }
+  }
+  return line ? [...out, line] : out;
+}
+
 /** Text at a paper height as it extends in model units. */
 function textBox(p: Extract<Primitive, { kind: 'text' }>, scale: number): P[] {
   const w = p.text.length * p.height * 0.6 * scale, h = p.height * scale;

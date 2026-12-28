@@ -32,7 +32,8 @@ import type { FootingRow } from '../footing-types';
 import { columnTable } from './column-table';
 import { levelRange, nameList } from './names';
 import type { Tr } from './draw';
-import type { StructurePlan } from '../structure-plan';
+import type { GridAxis, StructurePlan } from '../structure-plan';
+import { foundationPlanDrawing, foundationTable } from './foundation-plan';
 import { settingOutDrawing, structurePlanDrawing } from './structure-plan';
 
 export type PlanFormat = 'A3' | 'A1' | 'A0';
@@ -46,6 +47,8 @@ export const DEFAULT_PLAN_SCALES: PlanScales = { elevation: 20, plan: 50 };
 
 /** `structure`: each family's level plans, drawn ahead of its elements when families are asked for. */
 export interface PlanRows { line: LineLayout[]; beam: BeamRow[]; column: ColumnRow[]; slab: SlabRow[]; slabPlan: LevelPlan[]; wall: WallRow[]; footing?: FootingRow[]; stair?: StairRow[]; punching?: readonly PunchingRow[]; structure?: readonly StructurePlan[]; levels?: readonly string[];
+  /** The grid's axes, and the footings left out for not verifying: the foundation plan shows where they stand. */
+  axes?: readonly GridAxis[]; refusedFootings?: readonly FootingRow[];
   /** Keys of hand-set rows drawn although they do not verify: their drawings carry the Not verified mark. */
   unverified?: readonly string[];
   /** Panels drawn without the packages they share with a panel that does not verify. */
@@ -138,6 +141,14 @@ export function planDrawings(rows: PlanRows, sel: PlanSelection, o: PlanOptions)
     const placed = ds.map((d) => onFloor(d, plan.level));
     const titled = short.length ? placed.map((d) => ({ ...d, title: `${d.title} — ${short.join('; ')}` })) : placed;
     drawings.push(...(failing.length ? marked(titled, failing) : titled));
+  }
+  if (!sel.element && sel.families.includes('footing')) {
+    const listed = (rows.footing ?? []).filter((r) => levelOk(sel, r.level)), out = (rows.refusedFootings ?? []).filter((r) => levelOk(sel, r.level));
+    for (const r of listed) group('footing', r.level);
+    const fo = { ...p, code: o.code, group: fam('footing') }, floors = [...new Set([...listed, ...out].map((r) => r.level || '—'))], g = formatGeometry(o.format).drawable;
+    const plan = foundationPlanDrawing(listed, out, rows.axes ?? [], fo);
+    const items = listed.map((r) => ({ key: r.key, name: r.name, level: r.level ?? '' }));
+    if (plan) drawings.push(markItems({ ...plan, floors }, items, floors.length === 1 ? listed[0]!.level ?? '' : ''), ...foundationTable(listed, flagged, { ...fo, maxHeight: g.y1 - g.y0 - CAPTION_MM }).map((d) => ({ ...d, floors })));
   }
   drawings.push(...alikeRows((rows.footing ?? []).filter((r) => want('footing', r.key, r.level)), (row) => mark(row.key, footingPlans(row, { ...e, code: o.code, group: group('footing', row.level) }))));
   drawings.push(...alikeRows((rows.stair ?? []).filter((r) => want('stair', r.key, r.level)), (row) => mark(row.key, stairPlans(row, { ...e, code: o.code, group: group('stair', row.level) }))));

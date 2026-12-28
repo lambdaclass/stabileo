@@ -42,7 +42,7 @@ export function planRows(rows: SheetRows, sel: PlanSelection, structure: readonl
   const unverified = handSetUnverifiedRows(rows).map((r) => r.key), marked = new Set(unverified);
   const geometryOnly = (it: StructurePlan['items'][number]) => (out.has(it.key) ? { ...it, bars: '', notVerified: true, ...(it.kind === 'column' ? { rebars: [] } : {}) } : marked.has(it.key) ? { ...it, notVerified: true } : it);
   const incomplete = incompleteRows(rows).map(({ key, name, with: w }) => ({ key, name, with: w }));
-  return { ...verifiedRows(rows), structure: structure.map((sp) => ({ ...sp, items: sp.items.map(geometryOnly) })), ...(unverified.length ? { unverified } : {}), ...(incomplete.length ? { incomplete } : {}) };
+  return { ...verifiedRows(rows), axes: modelStore.grid?.axes ?? [], refusedFootings: rows.footing.filter((r) => out.has(r.key)), structure: structure.map((sp) => ({ ...sp, items: sp.items.map(geometryOnly) })), ...(unverified.length ? { unverified } : {}), ...(incomplete.length ? { incomplete } : {}) };
 }
 
 export function buildPlanExport(rows: SheetRows, req: PlanExportRequest, tr: Tr, project: PlanProject, base: string) {

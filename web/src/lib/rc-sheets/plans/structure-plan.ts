@@ -26,7 +26,7 @@ const poly = (p: readonly Pt[], fill = false): Primitive => ({ kind: 'polyline',
 export const FIXED_SYMBOL_M = 0.06;
 
 /** Lines through the columns, or the beams' ends where none are drawn, one per position each way: what a plan without a grid is dimensioned to. */
-function memberLines(plan: StructurePlan, under: readonly ColumnFoot[]): PlanAxisLine[] {
+export function memberLines(plan: StructurePlan, under: readonly ColumnFoot[]): PlanAxisLine[] {
   const cols: Pt[] = [...under.map((k) => [k.x, k.y] as Pt), ...plan.items.flatMap((it) => (it.kind === 'column' ? [it.fixed?.at ?? it.at] : []))];
   const pts = cols.length ? cols : plan.items.flatMap((it) => (it.kind === 'beam' ? it.spans.flatMap((s) => [s.a, s.b]) : []));
   const at = (k: 0 | 1) => [...new Set(pts.map((p) => Math.round(p[k] * K)))].sort((a, b) => a - b).map((v) => v / K);
