@@ -95,6 +95,7 @@ describe('the material a grade produces', () => {
   it('carries the grade properties and its identity', () => {
     const g = gradeById('iram-f24')!;
     const m = materialFromGrade(g);
+    expect(m.fu).toBe(g.fu);
     expect(m.name).toBe('F-24');
     expect(m.fy).toBe(240);
     expect(m.e).toBe(g.e);

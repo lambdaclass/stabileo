@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { toMaterialFields, declaresGrade, choiceGradeId } from '../material-choice';
 import { materialDataSheet } from '../data-sheet';
-import { searchPresets, type MaterialPreset } from '../../data/material-presets';
+import { getMaterialPresets, searchPresets, type MaterialPreset } from '../../data/material-presets';
 import { structuralGradeSource } from '../../grades/catalogue';
 import { materialFamilyOf } from '../../engine/steel/material-family';
 import { catalogueGradeFamily } from '../../engine/steel/grade-family';
@@ -46,6 +46,13 @@ describe('the field the tab was dropping', () => {
       family: 'aluminium',
       basis: 'declaredGrade',
     });
+  });
+
+  it('every catalogued preset keeps the strengths its checks read', () => {
+    for (const p of getMaterialPresets()) {
+      const fields = toMaterialFields({ kind: 'preset', preset: p });
+      expect({ fy: fields.fy, fu: fields.fu, fc: fields.fc }, p.name).toEqual({ fy: p.fy, fu: p.fu, fc: p.fc });
+    }
   });
 
   it('and steel stops resting on a magnitude', () => {

@@ -59,6 +59,7 @@ const overlay: Record<string, string> = {
   "appShell.feedbackTip": "Um erro, uma dúvida ou algo que falta: a equipa do Stabileo lê.",
   "appShell.file": "Ficheiro",
   "appShell.openFile": "Abrir ficheiro…",
+  "appShell.userGuide": "Guia do utilizador",
   "appShell.videosNote": "Os vídeos ficam em Ficheiro › Ver tutoriais.",
   "autoLoad.f1High": "Elevada — depósitos, ficheiros",
   "autoLoad.windDyn.betaHint": "A norma não o fixa. Orientativo pelo comentário C 1.9: aço 1 %, betão 2 % em serviço; 2,5 % a 3 % perto da resistência; chaminés e torres de aço 0,15 % a 1 %.",

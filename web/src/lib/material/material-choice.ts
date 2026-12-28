@@ -65,6 +65,7 @@ export interface MaterialFields {
   rho: number;
   /** MPa. Absent for a material with no yield point. */
   fy?: number;
+  fc?: number;
   /** MPa. */
   fu?: number;
   /** 1/°C. Absent: the family's (`engine/thermal-alpha.ts`). */

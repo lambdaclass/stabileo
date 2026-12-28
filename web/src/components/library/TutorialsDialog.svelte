@@ -8,6 +8,7 @@
   import { searchTutorials, type SearchEntry } from '../../lib/tour/tutorial-search';
   import { uiStore } from '../../lib/store';
   import { publishedVideos, videoUrl } from '../../lib/pro/videos';
+  import LearnLinks from './LearnLinks.svelte';
 
   const YOUTUBE_CHANNEL = 'https://www.youtube.com/@stabileoapp';
   const YOUTUBE_HANDLE = '@stabileoapp ↗';
@@ -196,6 +197,7 @@
       </div>
     {/if}
 
+    <p class="tut-learn"><LearnLinks place="tutorials" /></p>
     <a class="tut-youtube" href={YOUTUBE_CHANNEL} target="_blank" rel="noopener noreferrer" data-testid="tutorials-youtube">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8zM10 15V9l5.2 3z" /></svg>
       <span>{t('appShell.youtubeChannel')}</span>
@@ -336,6 +338,7 @@
   .tut-secs { flex: none; font-family: var(--st-mono); font-size: 0.66rem; color: var(--st-text-3); white-space: nowrap; }
   .tut-empty { margin: 12px 0; font-size: 0.8rem; color: var(--st-text-2); text-align: center; }
 
+  .tut-learn { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0 0; padding: 0 12px; }
   .tut-youtube {
     margin-top: 8px;
     display: flex;

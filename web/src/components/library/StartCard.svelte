@@ -8,6 +8,7 @@
   import { SHOWN_PRO_EXAMPLES } from '../../lib/pro/example-catalog';
   import { loadProExample } from '../../lib/pro/load-pro-example';
   import ExamplePreview from './ExamplePreview.svelte';
+  import LearnLinks from './LearnLinks.svelte';
 
   let { mode, onShow }: { mode: 'basico' | 'pro'; onShow?: () => void } = $props();
 
@@ -63,6 +64,7 @@
     <div class="start-links">
       <button class="start-link" onclick={() => examplesUi.open('examples', shelf)} data-testid="start-all-examples">{t('appShell.startAllExamples')} →</button>
       <button class="start-link" onclick={() => examplesUi.open('tutorials')} data-testid="start-tutorials">{t('appShell.tutorials')} →</button>
+      <LearnLinks place="start" />
       <span class="start-spacer"></span>
       <button class="start-off" onclick={() => (examplesUi.startOff = true)} data-testid="start-off">{t('appShell.startHide')}</button>
     </div>

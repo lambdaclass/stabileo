@@ -82,7 +82,8 @@
         // and its questions and answers with the same text the reader sees.
         graph: [
           {
-            '@type': 'WebPage',
+            '@type': standing.kind === 'lesson' ? ['WebPage', 'LearningResource'] : 'WebPage',
+            ...(standing.kind === 'lesson' ? { learningResourceType: 'Exercise', isAccessibleForFree: true } : {}),
             '@id': url,
             url,
             name: standingBody.title,
@@ -94,11 +95,11 @@
           },
           stabileoSoftware(
             publicI18n.locale,
-            standingBody.blocks.some((b) => b.k === 'table')
+            standing.kind !== 'lesson' && standingBody.blocks.some((b) => b.k === 'table')
               ? { featureList: standingBody.blocks.flatMap((b) => (b.k === 'table' ? b.rows.map((r) => `${r[0]}: ${r[1]}`) : [])) }
               : {},
           ),
-          breadcrumbs(publicI18n.locale, [['Stabileo', '/'], [standingBody.title, standing.path]]),
+          breadcrumbs(publicI18n.locale, [['Stabileo', '/'], ...(standing.kind === 'lesson' ? [[inLocale(findStandingPage('/learn')!.i18n, publicI18n.locale).title, '/learn'] as [string, string]] : []), [standingBody.title, standing.path]]),
           ...(standingBody.faq.length
             ? [
                 {
@@ -186,9 +187,11 @@
         <h1 class="display post-title">{standingBody.title}</h1>
         <p class="post-excerpt">{standingBody.lead}</p>
 
-        <div class="standing-cta">
-          <button class="btn btn-primary" onclick={() => enterApp()}>{t('blog.openEditor')}</button>
-        </div>
+        {#if standing.kind !== 'lesson'}
+          <div class="standing-cta">
+            <button class="btn btn-primary" onclick={() => enterApp()}>{t('blog.openEditor')}</button>
+          </div>
+        {/if}
 
         <div class="post-body">
           <BlogBlocks blocks={standingBody.blocks} />
@@ -199,10 +202,12 @@
           {/each}
         </div>
 
-        <div class="post-foot">
-          <button class="btn btn-primary" onclick={() => enterApp()}>{t('blog.openEditor')}</button>
-          <PublicLink to="/blog" class="link-arrow">{t('blog.allPosts')}</PublicLink>
-        </div>
+        {#if standing.kind !== 'lesson'}
+          <div class="post-foot">
+            <button class="btn btn-primary" onclick={() => enterApp()}>{t('blog.openEditor')}</button>
+            <PublicLink to="/blog" class="link-arrow">{t('blog.allPosts')}</PublicLink>
+          </div>
+        {/if}
       </div>
     </article>
   {:else if slug && !post}

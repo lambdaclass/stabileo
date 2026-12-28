@@ -45,6 +45,9 @@ function translated(code: string): string[] {
   });
 }
 
+/** Published in English, Spanish and Portuguese; readers of the other languages get the English pages. */
+const isWorkbook = (path: string) => path === '/learn' || path.startsWith('/learn/');
+
 describe('the languages offered', () => {
   it('are each either complete or being translated, never neither', () => {
     const complete = completeLocales();
@@ -101,8 +104,15 @@ for (const code of OFFERED_LOCALES) {
 
       it('has every blog post and standing page written in it', () => {
         const posts = POSTS.filter((p) => !(p.i18n as Record<string, unknown>)[code]).map((p) => p.slug);
-        const pages = STANDING_PAGES.filter((p) => !(p.i18n as Record<string, unknown>)[code]).map((p) => p.path);
+        const pages = STANDING_PAGES.filter((p) => !isWorkbook(p.path) && !(p.i18n as Record<string, unknown>)[code]).map((p) => p.path);
         expect({ posts, pages }).toEqual({ posts: [], pages: [] });
+      });
+
+      it('has the whole workbook written in it, or none of it', () => {
+        const workbook = STANDING_PAGES.filter((p) => isWorkbook(p.path));
+        const written = workbook.filter((p) => (p.i18n as Record<string, unknown>)[code]);
+        expect(workbook.length).toBeGreaterThan(1);
+        expect([0, workbook.length]).toContain(written.length);
       });
     } else {
       it('does not go backwards', () => {

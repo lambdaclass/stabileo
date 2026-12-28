@@ -14,7 +14,7 @@ import { memberContexts, runOtherCode } from '../engine/design/other-codes/run';
 import type { CheckKind, CheckReading, MemberContext, OtherCode, OtherCodeRow } from '../engine/design/other-codes/types';
 import type { SteelSpec, SteelVerification } from '../engine/codes/argentina/cirsoc301';
 import { I_FAMILIES, mayPass, type OptimiseMember } from '../engine/steel/profile-optimise';
-import { amplifiedByCompression, checkSteelMember, heldOnFirstOrder } from '../engine/verification-service';
+import { amplifiedByCompression, checkSteelMember, heldOnFirstOrder, missingSteelInputs, steelInputGapKey } from '../engine/verification-service';
 import { resultsStore } from '../store/results.svelte';
 import type { ProfileFamily, SteelProfile } from '../data/steel-profiles';
 import { modelStore } from '../store/model.svelte';
@@ -231,7 +231,7 @@ export function coldFormedMember(m: OptimiseMember, geometry: ColdFormedGeometry
   if (spec !== 'cirsoc301-2018') return memberOf(m.elementId, [], ['steelSheet.reason.coldFormedCode']);
   const declarations = modelStore.elements.get(m.elementId)?.coldFormed;
   const r = runCirsoc303({ elementId: m.elementId, geometry, material, lengths: m.lengths as never, demand: m.demand, declarations, secondOrder: secondOrder(amplified) });
-  if (!r) return memberOf(m.elementId, [], ['steelSheet.reason.noCheck']);
+  if (!r) return memberOf(m.elementId, [], notCheckedReasons(m.elementId));
   if (r.refused) return memberOf(m.elementId, [], [r.refused.key], [r.refused]);
   const rows = cirsoc303Rows(r);
   const held = r.checks.filter((c) => c.notEvaluated && (c.ratio === null || !Number.isFinite(c.ratio))).map((c) => c.notEvaluated!);
@@ -257,6 +257,14 @@ export function coldFormedSizingRequest(ids: readonly number[], criteria: ColdFo
     };
   });
   return sizingRequest(inputs, criteria, geometry);
+}
+
+/** That a member was not checked, and the section or material data it lacks. */
+function notCheckedReasons(elementId: number): string[] {
+  const element = modelStore.elements.get(elementId);
+  const section = modelStore.sections.get(element?.sectionId ?? -1), material = modelStore.materials.get(element?.materialId ?? -1);
+  const gaps = section && material && !coldFormedGeometryOf(section) ? missingSteelInputs(section, material) : [];
+  return ['steelSheet.reason.noCheck', ...gaps.map(steelInputGapKey)];
 }
 
 /** A member from the app's own verification (CIRSOC 301-2018, or AISC 360-22 through the same checker). */
@@ -288,7 +296,7 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
       for (const id of ids) {
         if (coldSet.has(id)) continue;
         const v = byId.get(id);
-        out.set(id, v ? steelMember(v, spec) : memberOf(id, [], ['steelSheet.reason.noCheck']));
+        out.set(id, v ? steelMember(v, spec) : memberOf(id, [], notCheckedReasons(id)));
       }
       const withheld = cold.length ? steelDemandsWithheld() : null;
       if (withheld) for (const id of cold) out.set(id, memberOf(id, [], [withheld]));
@@ -299,9 +307,9 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
           const sec = modelStore.sections.get(modelStore.elements.get(m.elementId)?.sectionId ?? -1);
           const g = coldFormedGeometryOf(sec)!;
           const material = materialOf.get(m.elementId);
-          out.set(m.elementId, material ? coldFormedMember(m, g, material, spec, amplified) : memberOf(m.elementId, [], ['steelSheet.reason.noCheck']));
+          out.set(m.elementId, material ? coldFormedMember(m, g, material, spec, amplified) : memberOf(m.elementId, [], notCheckedReasons(m.elementId)));
         }
-        for (const id of cold) if (!out.has(id)) out.set(id, memberOf(id, [], ['steelSheet.reason.noCheck']));
+        for (const id of cold) if (!out.has(id)) out.set(id, memberOf(id, [], notCheckedReasons(id)));
       }
       return out;
     },
@@ -405,7 +413,7 @@ function engineChecker(code: SteelSheetCode, other: OtherCode): SheetChecker {
         const these = ids.slice(i, i + ENGINE_STEP);
         const run = runOtherCode(other, contextsFor(these));
         for (const row of run.rows) out.set(row.elementId, otherCodeMember(code, row, other.disables));
-        for (const id of these) if (!out.has(id)) out.set(id, memberOf(id, [], [run.errorKey ?? 'steelSheet.reason.noCheck']));
+        for (const id of these) if (!out.has(id)) out.set(id, memberOf(id, [], run.errorKey ? [run.errorKey] : notCheckedReasons(id)));
         yield { done: Math.min(i + ENGINE_STEP, ids.length), total: ids.length };
       }
       return out;

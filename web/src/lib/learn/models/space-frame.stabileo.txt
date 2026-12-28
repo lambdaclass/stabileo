@@ -1,0 +1,43 @@
+stabileo-model 1
+name "Exercise 7: 3D cantilever"
+axes zUpStrongAxis
+
+# Materials
+material 1 name="Steel A36" userDefined=false e=200000 nu=0.3 rho=78.5 fy=250 fu=400
+material 2 name="A500 Gr.C (circular)" e=200000 nu=0.3 rho=78.5 fy=317 fu=427 gradeId="astm-a500c-round"
+
+# Sections
+section 1 name="CHS 168.3x7.1" a=0.003595615623886591 iy=0.00001170186363014599 iz=0.00001170186363014599 j=0.00002340372726029198 b=0.1683 h=0.1683 shape="CHS" tw=0.0070999999999999995 tf=0.0070999999999999995 profileFamily="CHS" t=0.0070999999999999995
+
+# Nodes: id x y z
+node 1 0 0
+node 2 3 0
+node 3 3 2
+
+# Members: id type nodeI nodeJ
+member 1 frame 1 2 materialId=2 sectionId=1
+member 2 frame 2 3 materialId=2 sectionId=1
+
+# Supports: id node type
+support 1 1 fixed3d dofRestraints={"tx":true,"ty":true,"tz":true,"rx":true,"ry":true,"rz":true} dofFrame="global"
+
+# Load cases: id type name
+case 1 D "Dead load"
+case 2 L "Live load"
+case 3 W "Wind"
+case 4 E "Earthquake"
+
+# Combinations: id name case*factor ...
+combination 1 "1.2D + 1.6L" 1*1.2 2*1.6
+combination 2 "1.4D" 1*1.4
+combination 3 "1.2D + L + 1.6W" 1*1.2 2*1 3*1.6
+combination 4 "1.2D + L + E" 1*1.2 2*1 4*1
+
+# Loads: type id fields
+load nodal3d 1 nodeId=3 fx=0 fy=0 fz=-10 mx=0 my=0 mz=0 caseId=1
+
+# Project settings
+geotechnical {"version":1,"profiles":[],"defaultProfileId":null}
+footingMatPreferences {"bottomMatDiameterXmm":16,"bottomMatDiameterYmm":16,"bottomMatSpacingPolicy":"AUTO_CODE_COMPLIANT","bottomMatLayerOrder":"AUTO"}
+codeSettings {"version":1,"jurisdiction":{"name":"","basis":"unstated"},"concreteEdition":"2025","loadEdition":"2025","windEdition":"2025","concrete":{"maxAggregateSizeMm":null,"shotcrete":false}}
+regulations {"version":2,"roles":{"basis":{"role":"basis","adapterId":"asce7-22-basis","nameKey":"regulations.name.asce7","edition":"ASCE/SEI 7-22","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"loads":{"role":"loads","adapterId":"asce7-22-loads","nameKey":"regulations.name.asce7","edition":"ASCE/SEI 7-22","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"applied","appliedAtRevision":0,"refs":[]},"wind":{"role":"wind","adapterId":"asce7-22-wind","nameKey":"regulations.name.asce7Wind","edition":"ASCE/SEI 7-22","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"applied","appliedAtRevision":0,"refs":[]},"snow":{"role":"snow","adapterId":"asce7-22-snow","nameKey":"regulations.name.asce7Snow","edition":"ASCE/SEI 7-22","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"applied","appliedAtRevision":0,"refs":[]},"seismic":{"role":"seismic","adapterId":"asce7-22-seismic","nameKey":"regulations.name.asce7Seismic","edition":"ASCE/SEI 7-22","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"applied","appliedAtRevision":0,"refs":[]},"thermal":{"role":"thermal","adapterId":null,"nameKey":"","edition":"","maturity":"UNSUPPORTED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"unset","appliedAtRevision":null,"refs":[]},"concrete":{"role":"concrete","adapterId":"aci-aisc","nameKey":"regulations.name.aci318","edition":"2019","maturity":"IMPLEMENTED_PROVISIONAL","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"steel":{"role":"steel","adapterId":"aisc360-22","nameKey":"regulations.name.aisc360","edition":"2022","maturity":"UNSUPPORTED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"masonry":{"role":"masonry","adapterId":"inpres103-iii-2018","nameKey":"regulations.name.inpres103iii","edition":"2018","maturity":"IMPLEMENTED_PROVISIONAL","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"timber":{"role":"timber","adapterId":"cirsoc601-2016","nameKey":"regulations.name.cirsoc601","edition":"2016","maturity":"IMPLEMENTED_PROVISIONAL","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]}}}

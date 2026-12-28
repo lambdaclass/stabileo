@@ -85,6 +85,7 @@ export interface MaterialFromGrade {
   nu: number;
   rho: number;
   fy: number;
+  fu: number;
   gradeId: string;
 }
 
@@ -102,6 +103,7 @@ export function materialFromGrade(grade: StructuralGrade): MaterialFromGrade {
     nu: grade.nu,
     rho: grade.rho,
     fy: grade.fy,
+    fu: grade.fu,
     gradeId: grade.id,
   };
 }

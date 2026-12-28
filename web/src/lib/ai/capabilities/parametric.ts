@@ -36,6 +36,7 @@ import {
 } from '../../engine/generators/structures';
 import { FOOTBRIDGE_WEBS, THROUGH_MIN_DEPTH_M, defaultFootbridge, generateFootbridge, validateFootbridge, type FootbridgeParams } from '../../engine/generators/footbridge';
 import { emitModel, requiredRoles, defaultProfileSpec, type GeneratedModel } from '../../engine/generators/emit';
+import { gradeMaterial } from '../../engine/generators/grade-material';
 import { resolveProfile } from '../../engine/generators/profile-resolve';
 import type { MemberRole } from '../../engine/generators/member-roles';
 import { structuralGradeSource } from '../../grades/catalogue';
@@ -324,10 +325,7 @@ export function parseStructure(input: unknown, opts: ParseOptions = {}): { spec:
 export function buildGenerated(spec: GeneratedSpec, topology: Topology, name: string): GeneratedModel {
   const profiles = Object.fromEntries(Object.entries(spec.profiles).map(([role, p]) => [role, defaultProfileSpec(p!)]));
   const grade = structuralGradeSource.byId(spec.gradeId);
-  const material = grade ? { name: grade.designation, e: grade.eMPa, nu: grade.nu, rho: grade.rhoKNM3, fy: grade.fyMPa, gradeId: grade.id } : undefined;
-  const emitted = emitModel(topology, { name, ...withTapers(profiles, spec.varying), ...(material ? { material } : {}) });
-  // The emitter carries no ultimate strength; the steel check needs it and reads it nowhere else.
-  const withGrade = grade ? { ...emitted, json: { ...emitted.json, materials: emitted.json.materials.map((m) => ({ ...m, fu: grade.fuMPa })) } } : emitted;
+  const withGrade = emitModel(topology, { name, ...withTapers(profiles, spec.varying), ...(grade ? { material: gradeMaterial(grade) } : {}) });
   const detailed = designedAsBuilt(spec.concrete ? withConcreteColumns(withGrade.json, topology, spec.concrete) : withGrade.json, topology);
   // A footbridge's crosses are angles that take compression too: with no lateral load a tension-only
   // pair carries nothing, and the trusses' ends would stand on nothing but pinned webs.

@@ -2,6 +2,7 @@
   import { uiStore } from '../lib/store';
   import { t } from '../lib/i18n';
   import ProGuide from './pro/help/ProGuide.svelte';
+  import LearnLinks from './library/LearnLinks.svelte';
 
   let view = $state<'guide' | 'keys'>('guide');
   const guide = $derived(uiStore.appMode === 'pro' && view === 'guide');
@@ -93,6 +94,7 @@
         </div>
       </div>
       {/if}
+      <p class="help-learn"><LearnLinks place="help" /></p>
       <p class="help-hint">{t('help.closeHint')}</p>
     </div>
   </div>
@@ -179,6 +181,8 @@
     font-family: var(--st-mono); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--st-text-3);
   }
   .help-tabs button.on { color: var(--st-text); border-bottom-color: var(--st-accent); }
+
+  .help-learn { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 1rem 0 0; }
 
   .help-columns {
     display: grid;

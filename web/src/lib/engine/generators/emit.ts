@@ -67,6 +67,8 @@ export interface GeneratorMaterial {
   rho: number;
   /** MPa. */
   fy: number;
+  /** MPa. Without it the steel checks have no rupture strength and hold the member back. */
+  fu?: number;
   /**
    * The catalogued grade this came from, when it came from one.
    *
@@ -291,6 +293,7 @@ export function emitModel(t: Topology, opts: EmitOptions): GeneratedModel {
       nu: material.nu,
       rho: material.rho,
       fy: material.fy,
+      ...(material.fu ? { fu: material.fu } : {}),
       ...(material.gradeId ? { gradeId: material.gradeId } : {}),
     }],
     sections,

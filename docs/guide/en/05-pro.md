@@ -4,8 +4,9 @@ PRO is the mode for **finite elements and complex models**. Besides members in s
 **plates and shells** (slabs, walls, rafts), constraints between nodes, loads generated to code,
 and it runs dynamic and non-linear analyses.
 
-This chapter covers modelling and analysis: the **Model** and **Analyse** tabs, importing models
-and the report.
+This chapter covers the whole path of a project: the **Model** and **Analyse** tabs, importing
+models, the report, and the sheets that size steel and concrete. To learn by doing, two of the
+[solved exercises](https://stabileo.com/en/learn/) are complete projects in PRO.
 
 ![A model in PRO: a concrete frame with a slab and a wall modelled as plates](img/pro-model.webp)
 
@@ -615,6 +616,30 @@ loads and any section changed on them by hand.
 **Templates:** a piece of the model is saved by name and placed again with the ghost; it is shared
 by copying its code.
 
+### Building modeler, storey by storey
+
+**Modelers › Building modeler, storey by storey** draws a building on the plan of each storey. The
+steps follow the order of the work, and each one can be opened at any time; one that needs an
+earlier one says what is missing.
+
+![The building modeler, with the loads of each storey and the review](img/pro-building-modeler.webp)
+
+1. **Stories.** Type the heights, "3.5; 3; 3", and the bays of the grid in each direction, "5; 5",
+   and press **Generate**. A DXF drawing can go under each storey.
+2. **Columns and walls.** Click where two axes cross or draw the rectangle. **To** says up to which
+   level a column goes, so one click can raise it through the whole building.
+3. **Beams.** With the method **Axis**, each click joins the previous one: a chain of clicks draws a
+   beam per bay. They go on the storey's ceiling.
+4. **Slabs.** One click inside a panel closed by beams or walls; or a rectangle or a polygon.
+5. **Stairs and ramps**, drawn along the walking line.
+6. **Review and loads.** A dead and a live load per storey, in kN/m², on top of the self-weight, which
+   is on from the start. The review lists what does not hold together: a beam end that reaches
+   nothing, a slab with free sides, a column with nothing under it.
+
+**Transform › Copy between levels** repeats a storey on others without duplicating what is already
+there. What is drawn is the analysis model itself: any member can then be edited like the rest.
+[Exercise 10](https://stabileo.com/en/learn/concrete-building/) builds one from start to finish.
+
 ## Importing models
 
 From **Project**:
@@ -831,7 +856,7 @@ frequencies and shapes but not reliable mass ratios.
 sections: the letterhead, the content and the figures. It carries model data (each table can be
 left out) and the model drawn as **Figure 1** with node and member numbers, load details with the
 loaded model, results, the summary of extremes (along the members) and the envelope over the
-combinations, the statics, the deflections, the **design check** as the Design panel ran it (each
+combinations, the statics, the deflections, the **design check** as the [Design stage](#the-design-stage) ran it, when it is on (each
 member with its own reinforcement, the governing check, demand, capacity and utilization; the
 report does not size members on its own), the **story drift** with the panel's computation on
 condition D, the advanced analyses you ran (each one can be left out), the **figures** you add from the view (each with its caption and scale), material quantities
@@ -846,11 +871,77 @@ The **quantities** (in Documents too) take the concrete and structural steel fro
 the reinforcement from the **detailing**, by diameter; the steel ratio is taken over the detailed
 members.
 
-## The Design tab
+## Designing: the concrete and steel sheets
 
-The Design stage opens on steel design when most members are steel, and on the concrete workflow
-otherwise. Every design panel names the combinations that have no forces (no second-order
-equilibrium) and calls the design incomplete while there are any.
+After solving, the **Analyse** tab opens two sheets, **Concrete sheets** and **Steel sheets**. They
+read the forces of the design combinations, check every member to the code you choose and list the
+result in a table, one row per member. Both are **modules in testing**: check independently any
+result that will be built.
+
+The two work the same way. A **ratio** below 1 passes and above 1 fails; clicking a row shows each
+check with its clause, its demand and its strength, and the working behind it. When the model, the
+results or the design data change, the sheet says it is **out of date** and has to be run again.
+
+### Steel sheets
+
+![A steel sheet to AISC 360-22: the rafters fail and the sheet proposes another profile](img/pro-steel-sheet.webp)
+
+The codes are CIRSOC 301-2018, ANSI/AISC 360-22, EN 1993-1-1, NSR-10 Título F.2, IS 800 and
+ABNT NBR 8800. The panel sorts the pieces into **Columns**, **Beams** and **Braces**, and gives the
+kilograms of the **Order**.
+
+- **Second order first.** AISC 360 and CIRSOC 301 ask for second-order forces. Set
+  **Specifications › Analysis › Each combination** to **P-Delta** before solving; with a linear
+  analysis, members in compression are left as not confirmed.
+- **What a mark means.** ✗ fails. **?** is a check without a datum the code needs, such as the end
+  connection of a tension member: it is never counted as a pass. **Data missing** lists every one
+  and lets you fill them in.
+- **Assumptions.** Click a row to state its lateral bracing (**At the joints**, **Continuous**,
+  **L/2**…) and its buckling lengths. They change the result as much as the profile does: a rafter
+  held at midspan needs far less steel than one held only at its ends.
+- **Correct the failing ones** gives each failing group the lightest profile of its family that
+  passes, solves again, because a stiffer member attracts more force, and repeats until all pass or
+  no profile of the family does.
+- **Adopt proposals** goes further: it also makes lighter the members that have strength to spare.
+- **Unify profiles** reduces how many different profiles you buy, within the extra steel you admit.
+- **Order** and **Cut list** nest the pieces into commercial bars. **Whole sheet as Excel** and
+  **Export CSV** take everything out.
+
+Each of those changes is one step of **Undo**. [Exercise 9](https://stabileo.com/en/learn/steel-shed/)
+goes from an empty project to a corrected shed.
+
+### Concrete sheets
+
+![A concrete sheet to ACI 318-19, with the bars, stirrups and ratio of each beam](img/pro-concrete-sheet.webp)
+
+The codes are CIRSOC 201-2025, ACI 318-19, EN 1992-1-1, BS EN 1992-1-1 with the UK annex, TS 500,
+IS 456 and ABNT NBR 6118. **Design reinforcement** computes the bars, and the panel counts the
+members of each family and how many fail: beams, columns and walls, slabs, punching, footings and
+stairs. Slabs are meshed when solving; walls need elements of about 0.5 m along their base.
+
+- **Open the sheets** shows a table per family. A beam has its bottom and top bars, the extra ones at
+  each support, its stirrups and its ratio; a slab, its bars in both directions; a footing, its
+  sides and depth.
+- **Propose and adopt.** The program proposes the bars. **Adopt** takes them, and any row can be
+  edited by hand: a bar changed by hand is checked, not replaced.
+- **Design data** holds what the design assumes: covers, bar sizes, spacings, the soil under the
+  footings. Look at it before trusting a footing.
+- **Level plan** and **Drawings** draw the reinforcement to scale, in DXF and PDF. **Bending
+  schedule** lists every bar with its shape, and **Excel** exports the tables. **Bars in 3D** draws
+  them in the model.
+- **What is left out.** Members the sheets cannot design are listed with the reason. They have no
+  row, no drawing and no schedule: design them by other means.
+
+If something fails, the row says which check governs. A slab that fails by deflection needs depth, a
+column that fails in punching needs a thicker slab or a drop panel: more bars do not fix either.
+After changing a size, solve again, since the forces change with it.
+
+## The Design stage
+
+**Settings › Turn on normative design (in development)** adds a third stage, **Design**, with the
+design desk and the detailing. The sheets above do not need it. It opens on steel design when most
+members are steel, and on the concrete workflow otherwise. Every design panel names the combinations
+that have no forces (no second-order equilibrium) and calls the design incomplete while there are any.
 
 ### Reinforced concrete
 

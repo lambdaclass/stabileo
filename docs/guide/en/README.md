@@ -18,8 +18,11 @@ GitHub works: every page ends with links to the previous and the next one.
 | 2 | [Basic mode in 2D](02-basic-2d.md) | Nodes, members, hinges, supports, loads, materials, sections, combinations and results in the plane. |
 | 3 | [Basic mode in 3D](03-basic-3d.md) | What changes in space: six degrees of freedom, local axes, torsion, and how to go back to 2D. |
 | 4 | [Advanced tools in Basic mode](04-advanced-tools.md) | Kinematic analysis, section analysis, second order, buckling, dynamics, plastic collapse, influence lines and the stiffness method step by step. |
-| 5 | [PRO mode](05-pro.md) | Finite elements: slabs and walls, constraints, load generation, drawing import and the advanced analyses. |
+| 5 | [PRO mode](05-pro.md) | Finite elements: slabs and walls, constraints, load generation, drawing import, the advanced analyses and the sheets that size steel and concrete. |
 | 6 | [Theory](06-theory.md) | Conventions, the stiffness method, the Euler-Bernoulli beam, stress theories, and plate and shell finite elements. |
+
+**To practise**, the [workbook](https://stabileo.com/en/learn/) has ten solved exercises, from a beam to
+a concrete building, with the results you should get and the finished model of each one.
 
 If you have never used the program, start with 1. If you came to understand why a result is what
 it is, 6 can be read on its own.

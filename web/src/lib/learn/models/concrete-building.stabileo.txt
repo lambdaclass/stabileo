@@ -1,0 +1,148 @@
+stabileo-model 1
+name "Exercise 10: concrete building"
+axes zUpStrongAxis
+
+# Materials
+material 1 name="A992 steel" e=200000 nu=0.3 rho=78.5 fy=345 fu=450 gradeId="astm-a992" standard="ASTM A992" region="US" userDefined=false
+material 2 name="f'c 4000 psi" e=24692 nu=0.2 rho=24 fy=27.6 fc=27.6 gradeId="aci-4000" standard="ACI 318" region="US"
+
+# Sections
+section 1 name="IPN 300" a=0.0069 iy=0.000098 iz=0.00000451 j=4.666e-7 b=0.125 h=0.3 shape="I" tw=0.0108 tf=0.0162
+section 2 a=0.09 iy=0.0006749999999999998 iz=0.0006749999999999998 j=0.0011393999999999996 b=0.3 h=0.3 shape="rect" name="Rect 30x30 cm"
+section 3 a=0.1 iy=0.0020833333333333333 iz=0.00033333333333333343 j=0.0009980433066666668 b=0.2 h=0.5 shape="rect" name="Rect 20x50 cm"
+
+# Nodes: id x y z
+node 1 0 0
+node 2 0 0 3.5
+node 3 0 0 6.5
+node 4 0 0 9.5
+node 5 0 5
+node 6 0 5 3.5
+node 7 0 5 6.5
+node 8 0 5 9.5
+node 9 5 0
+node 10 5 0 3.5
+node 11 5 0 6.5
+node 12 5 0 9.5
+node 13 5 5
+node 14 5 5 3.5
+node 15 5 5 6.5
+node 16 5 5 9.5
+node 17 10 0
+node 18 10 0 3.5
+node 19 10 0 6.5
+node 20 10 0 9.5
+node 21 10 5
+node 22 10 5 3.5
+node 23 10 5 6.5
+node 24 10 5 9.5
+
+# Members: id type nodeI nodeJ
+member 1 frame 1 2 materialId=2 sectionId=2 rollAngle=90
+member 2 frame 2 3 materialId=2 sectionId=2 rollAngle=90
+member 3 frame 3 4 materialId=2 sectionId=2 rollAngle=90
+member 4 frame 5 6 materialId=2 sectionId=2 rollAngle=90
+member 5 frame 6 7 materialId=2 sectionId=2 rollAngle=90
+member 6 frame 7 8 materialId=2 sectionId=2 rollAngle=90
+member 7 frame 9 10 materialId=2 sectionId=2 rollAngle=90
+member 8 frame 10 11 materialId=2 sectionId=2 rollAngle=90
+member 9 frame 11 12 materialId=2 sectionId=2 rollAngle=90
+member 10 frame 13 14 materialId=2 sectionId=2 rollAngle=90
+member 11 frame 14 15 materialId=2 sectionId=2 rollAngle=90
+member 12 frame 15 16 materialId=2 sectionId=2 rollAngle=90
+member 13 frame 17 18 materialId=2 sectionId=2 rollAngle=90
+member 14 frame 18 19 materialId=2 sectionId=2 rollAngle=90
+member 15 frame 19 20 materialId=2 sectionId=2 rollAngle=90
+member 16 frame 21 22 materialId=2 sectionId=2 rollAngle=90
+member 17 frame 22 23 materialId=2 sectionId=2 rollAngle=90
+member 18 frame 23 24 materialId=2 sectionId=2 rollAngle=90
+member 19 frame 10 2 materialId=2 sectionId=3 offset={"frame":"global","i":{"x":0,"y":0,"z":-0.25},"j":{"x":0,"y":0,"z":-0.25}}
+member 20 frame 2 6 materialId=2 sectionId=3 offset={"frame":"global","i":{"x":0,"y":0,"z":-0.25},"j":{"x":0,"y":0,"z":-0.25}}
+member 21 frame 6 14 materialId=2 sectionId=3 offset={"frame":"global","i":{"x":0,"y":0,"z":-0.25},"j":{"x":0,"y":0,"z":-0.25}}
+member 22 frame 14 22 materialId=2 sectionId=3 offset={"frame":"global","i":{"x":0,"y":0,"z":-0.25},"j":{"x":0,"y":0,"z":-0.25}}
+member 23 frame 22 18 materialId=2 sectionId=3 offset={"frame":"global","i":{"x":0,"y":0,"z":-0.25},"j":{"x":0,"y":0,"z":-0.25}}
+member 24 frame 18 10 materialId=2 sectionId=3 offset={"frame":"global","i":{"x":0,"y":0,"z":-0.25},"j":{"x":0,"y":0,"z":-0.25}}
+member 25 frame 10 14 materialId=2 sectionId=3 offset={"frame":"global","i":{"x":0,"y":0,"z":-0.25},"j":{"x":0,"y":0,"z":-0.25}}
+member 26 frame 11 3 materialId=2 sectionId=3 offset={"frame":"global","i":{"x":0,"y":0,"z":-0.25},"j":{"x":0,"y":0,"z":-0.25}}
+member 27 frame 3 7 materialId=2 sectionId=3 offset={"frame":"global","i":{"x":0,"y":0,"z":-0.25},"j":{"x":0,"y":0,"z":-0.25}}
+member 28 frame 7 15 materialId=2 sectionId=3 offset={"frame":"global","i":{"x":0,"y":0,"z":-0.25},"j":{"x":0,"y":0,"z":-0.25}}
+member 29 frame 15 23 materialId=2 sectionId=3 offset={"frame":"global","i":{"x":0,"y":0,"z":-0.25},"j":{"x":0,"y":0,"z":-0.25}}
+member 30 frame 23 19 materialId=2 sectionId=3 offset={"frame":"global","i":{"x":0,"y":0,"z":-0.25},"j":{"x":0,"y":0,"z":-0.25}}
+member 31 frame 19 11 materialId=2 sectionId=3 offset={"frame":"global","i":{"x":0,"y":0,"z":-0.25},"j":{"x":0,"y":0,"z":-0.25}}
+member 32 frame 11 15 materialId=2 sectionId=3 offset={"frame":"global","i":{"x":0,"y":0,"z":-0.25},"j":{"x":0,"y":0,"z":-0.25}}
+member 33 frame 12 4 materialId=2 sectionId=3 offset={"frame":"global","i":{"x":0,"y":0,"z":-0.25},"j":{"x":0,"y":0,"z":-0.25}}
+member 34 frame 4 8 materialId=2 sectionId=3 offset={"frame":"global","i":{"x":0,"y":0,"z":-0.25},"j":{"x":0,"y":0,"z":-0.25}}
+member 35 frame 8 16 materialId=2 sectionId=3 offset={"frame":"global","i":{"x":0,"y":0,"z":-0.25},"j":{"x":0,"y":0,"z":-0.25}}
+member 36 frame 16 24 materialId=2 sectionId=3 offset={"frame":"global","i":{"x":0,"y":0,"z":-0.25},"j":{"x":0,"y":0,"z":-0.25}}
+member 37 frame 24 20 materialId=2 sectionId=3 offset={"frame":"global","i":{"x":0,"y":0,"z":-0.25},"j":{"x":0,"y":0,"z":-0.25}}
+member 38 frame 20 12 materialId=2 sectionId=3 offset={"frame":"global","i":{"x":0,"y":0,"z":-0.25},"j":{"x":0,"y":0,"z":-0.25}}
+member 39 frame 12 16 materialId=2 sectionId=3 offset={"frame":"global","i":{"x":0,"y":0,"z":-0.25},"j":{"x":0,"y":0,"z":-0.25}}
+
+# Supports: id node type
+support 1 1 fixed3d
+support 2 5 fixed3d
+support 3 9 fixed3d
+support 4 13 fixed3d
+support 5 17 fixed3d
+support 6 21 fixed3d
+
+# Load cases: id type name
+case 1 D "Dead load"
+case 2 L "Live load"
+case 3 W "Wind"
+case 4 E "Earthquake"
+
+# Combinations: id name case*factor ...
+combination 1 "1.2D + 1.6L" 1*1.2 2*1.6
+combination 2 "1.4D" 1*1.4
+combination 3 "1.2D + L + 1.6W" 1*1.2 2*1 3*1.6
+combination 4 "1.2D + L + E" 1*1.2 2*1 4*1
+
+# Groups: id kind name
+group 1 physicalMember "C1" origin="user" members={"elements":[1,2,3]} data={"kind":"column","provenance":"declared","levelFrom":"lvmy577uyv0","levelTo":"lvmy577uyv3","fixedPoint":[0,0],"typology":"concrete"}
+group 2 physicalMember "C2" origin="user" members={"elements":[4,5,6]} data={"kind":"column","provenance":"declared","levelFrom":"lvmy577uyv0","levelTo":"lvmy577uyv3","fixedPoint":[0,0],"typology":"concrete"}
+group 3 physicalMember "C3" origin="user" members={"elements":[7,8,9]} data={"kind":"column","provenance":"declared","levelFrom":"lvmy577uyv0","levelTo":"lvmy577uyv3","fixedPoint":[0,0],"typology":"concrete"}
+group 4 physicalMember "C4" origin="user" members={"elements":[10,11,12]} data={"kind":"column","provenance":"declared","levelFrom":"lvmy577uyv0","levelTo":"lvmy577uyv3","fixedPoint":[0,0],"typology":"concrete"}
+group 5 physicalMember "C5" origin="user" members={"elements":[13,14,15]} data={"kind":"column","provenance":"declared","levelFrom":"lvmy577uyv0","levelTo":"lvmy577uyv3","fixedPoint":[0,0],"typology":"concrete"}
+group 6 physicalMember "C6" origin="user" members={"elements":[16,17,18]} data={"kind":"column","provenance":"declared","levelFrom":"lvmy577uyv0","levelTo":"lvmy577uyv3","fixedPoint":[0,0],"typology":"concrete"}
+group 7 physicalMember "V1" origin="user" members={"elements":[19]} data={"kind":"beam","provenance":"declared","levelFrom":"lvmy577uyv1","levelTo":"lvmy577uyv1","typology":"dropped"}
+group 8 physicalMember "V2" origin="user" members={"elements":[20]} data={"kind":"beam","provenance":"declared","levelFrom":"lvmy577uyv1","levelTo":"lvmy577uyv1","typology":"dropped"}
+group 9 physicalMember "V3" origin="user" members={"elements":[21]} data={"kind":"beam","provenance":"declared","levelFrom":"lvmy577uyv1","levelTo":"lvmy577uyv1","typology":"dropped"}
+group 10 physicalMember "V4" origin="user" members={"elements":[22]} data={"kind":"beam","provenance":"declared","levelFrom":"lvmy577uyv1","levelTo":"lvmy577uyv1","typology":"dropped"}
+group 11 physicalMember "V5" origin="user" members={"elements":[23]} data={"kind":"beam","provenance":"declared","levelFrom":"lvmy577uyv1","levelTo":"lvmy577uyv1","typology":"dropped"}
+group 12 physicalMember "V6" origin="user" members={"elements":[24]} data={"kind":"beam","provenance":"declared","levelFrom":"lvmy577uyv1","levelTo":"lvmy577uyv1","typology":"dropped"}
+group 13 physicalMember "V7" origin="user" members={"elements":[25]} data={"kind":"beam","provenance":"declared","levelFrom":"lvmy577uyv1","levelTo":"lvmy577uyv1","typology":"dropped"}
+group 14 physicalMember "L1" origin="user" members={"nodes":[10,14,6,2]} data={"kind":"slab","provenance":"declared","levelFrom":"lvmy577uyv1","levelTo":"lvmy577uyv1","surface":{"loops":[4],"materialId":2,"thickness":0.15,"mesh":{"size":0.5,"element":"quad","followMembers":true},"edgeSupports":[],"face":"top"},"typology":"solid","edges":["beam","beam","beam","beam"]}
+group 15 physicalMember "L2" origin="user" members={"nodes":[10,18,22,14]} data={"kind":"slab","provenance":"declared","levelFrom":"lvmy577uyv1","levelTo":"lvmy577uyv1","surface":{"loops":[4],"materialId":2,"thickness":0.15,"mesh":{"size":0.5,"element":"quad","followMembers":true},"edgeSupports":[],"face":"top"},"typology":"solid","edges":["beam","beam","beam","beam"]}
+group 16 physicalMember "V8" origin="user" members={"elements":[26],"quads":[],"plates":[]} data={"kind":"beam","provenance":"declared","levelFrom":"lvmy577uyv2","levelTo":"lvmy577uyv2","typology":"dropped"}
+group 17 physicalMember "V9" origin="user" members={"elements":[27],"quads":[],"plates":[]} data={"kind":"beam","provenance":"declared","levelFrom":"lvmy577uyv2","levelTo":"lvmy577uyv2","typology":"dropped"}
+group 18 physicalMember "V10" origin="user" members={"elements":[28],"quads":[],"plates":[]} data={"kind":"beam","provenance":"declared","levelFrom":"lvmy577uyv2","levelTo":"lvmy577uyv2","typology":"dropped"}
+group 19 physicalMember "V11" origin="user" members={"elements":[29],"quads":[],"plates":[]} data={"kind":"beam","provenance":"declared","levelFrom":"lvmy577uyv2","levelTo":"lvmy577uyv2","typology":"dropped"}
+group 20 physicalMember "V12" origin="user" members={"elements":[30],"quads":[],"plates":[]} data={"kind":"beam","provenance":"declared","levelFrom":"lvmy577uyv2","levelTo":"lvmy577uyv2","typology":"dropped"}
+group 21 physicalMember "V13" origin="user" members={"elements":[31],"quads":[],"plates":[]} data={"kind":"beam","provenance":"declared","levelFrom":"lvmy577uyv2","levelTo":"lvmy577uyv2","typology":"dropped"}
+group 22 physicalMember "V14" origin="user" members={"elements":[32],"quads":[],"plates":[]} data={"kind":"beam","provenance":"declared","levelFrom":"lvmy577uyv2","levelTo":"lvmy577uyv2","typology":"dropped"}
+group 25 physicalMember "V15" origin="user" members={"elements":[33],"quads":[],"plates":[]} data={"kind":"beam","provenance":"declared","levelFrom":"lvmy577uyv3","levelTo":"lvmy577uyv3","typology":"dropped"}
+group 26 physicalMember "V16" origin="user" members={"elements":[34],"quads":[],"plates":[]} data={"kind":"beam","provenance":"declared","levelFrom":"lvmy577uyv3","levelTo":"lvmy577uyv3","typology":"dropped"}
+group 27 physicalMember "V17" origin="user" members={"elements":[35],"quads":[],"plates":[]} data={"kind":"beam","provenance":"declared","levelFrom":"lvmy577uyv3","levelTo":"lvmy577uyv3","typology":"dropped"}
+group 28 physicalMember "V18" origin="user" members={"elements":[36],"quads":[],"plates":[]} data={"kind":"beam","provenance":"declared","levelFrom":"lvmy577uyv3","levelTo":"lvmy577uyv3","typology":"dropped"}
+group 29 physicalMember "V19" origin="user" members={"elements":[37],"quads":[],"plates":[]} data={"kind":"beam","provenance":"declared","levelFrom":"lvmy577uyv3","levelTo":"lvmy577uyv3","typology":"dropped"}
+group 30 physicalMember "V20" origin="user" members={"elements":[38],"quads":[],"plates":[]} data={"kind":"beam","provenance":"declared","levelFrom":"lvmy577uyv3","levelTo":"lvmy577uyv3","typology":"dropped"}
+group 31 physicalMember "V21" origin="user" members={"elements":[39],"quads":[],"plates":[]} data={"kind":"beam","provenance":"declared","levelFrom":"lvmy577uyv3","levelTo":"lvmy577uyv3","typology":"dropped"}
+group 34 physicalMember "L3" origin="user" members={"nodes":[11,15,7,3]} data={"kind":"slab","provenance":"declared","levelFrom":"lvmy577uyv2","levelTo":"lvmy577uyv2","surface":{"loops":[4],"materialId":2,"thickness":0.15,"mesh":{"size":0.5,"element":"quad","followMembers":true},"edgeSupports":[],"face":"top"},"typology":"solid","edges":["beam","beam","beam","beam"]}
+group 35 physicalMember "L4" origin="user" members={"nodes":[12,16,8,4]} data={"kind":"slab","provenance":"declared","levelFrom":"lvmy577uyv3","levelTo":"lvmy577uyv3","surface":{"loops":[4],"materialId":2,"thickness":0.15,"mesh":{"size":0.5,"element":"quad","followMembers":true},"edgeSupports":[],"face":"top"},"typology":"solid","edges":["beam","beam","beam","beam"]}
+group 36 physicalMember "L5" origin="user" members={"nodes":[11,19,23,15]} data={"kind":"slab","provenance":"declared","levelFrom":"lvmy577uyv2","levelTo":"lvmy577uyv2","surface":{"loops":[4],"materialId":2,"thickness":0.15,"mesh":{"size":0.5,"element":"quad","followMembers":true},"edgeSupports":[],"face":"top"},"typology":"solid","edges":["beam","beam","beam","beam"]}
+group 37 physicalMember "L6" origin="user" members={"nodes":[12,20,24,16]} data={"kind":"slab","provenance":"declared","levelFrom":"lvmy577uyv3","levelTo":"lvmy577uyv3","surface":{"loops":[4],"materialId":2,"thickness":0.15,"mesh":{"size":0.5,"element":"quad","followMembers":true},"edgeSupports":[],"face":"top"},"typology":"solid","edges":["beam","beam","beam","beam"]}
+group 38 floorLoad "N1 · CM" origin="user" members={} data={"caseId":1,"q":1.5,"target":{"by":"level","z":3.5},"distribution":"slab","storey":"lvmy577uyv1","storeyLoad":"dead"}
+group 39 floorLoad "N1 · Q" origin="user" members={} data={"caseId":2,"q":2,"target":{"by":"level","z":3.5},"distribution":"slab","storey":"lvmy577uyv1","storeyLoad":"live"}
+group 40 floorLoad "N2 · CM" origin="user" members={} data={"caseId":1,"q":1.5,"target":{"by":"level","z":6.5},"distribution":"slab","storey":"lvmy577uyv2","storeyLoad":"dead"}
+group 41 floorLoad "N2 · Q" origin="user" members={} data={"caseId":2,"q":2,"target":{"by":"level","z":6.5},"distribution":"slab","storey":"lvmy577uyv2","storeyLoad":"live"}
+group 42 floorLoad "N3 · CM" origin="user" members={} data={"caseId":1,"q":1.5,"target":{"by":"level","z":9.5},"distribution":"slab","storey":"lvmy577uyv3","storeyLoad":"dead"}
+group 43 floorLoad "N3 · Q" origin="user" members={} data={"caseId":2,"q":1,"target":{"by":"level","z":9.5},"distribution":"slab","storey":"lvmy577uyv3","storeyLoad":"live"}
+
+# Project settings
+grid {"axes":[{"id":"axmy577v5k4","name":"1","axis":"x","at":0},{"id":"axmy577v5k5","name":"2","axis":"x","at":5},{"id":"axmy577v5k6","name":"3","axis":"x","at":10},{"id":"axmy577v9y7","name":"A","axis":"y","at":0},{"id":"axmy577v9y8","name":"B","axis":"y","at":5}],"levels":[{"id":"lvmy577uyv0","name":"N0","z":0},{"id":"lvmy577uyv1","name":"N1","z":3.5},{"id":"lvmy577uyv2","name":"N2","z":6.5},{"id":"lvmy577uyv3","name":"N3","z":9.5}]}
+analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}]}
+geotechnical {"version":1,"profiles":[],"defaultProfileId":null}
+footingMatPreferences {"bottomMatDiameterXmm":16,"bottomMatDiameterYmm":16,"bottomMatSpacingPolicy":"AUTO_CODE_COMPLIANT","bottomMatLayerOrder":"AUTO"}
+codeSettings {"version":1,"jurisdiction":{"name":"","basis":"unstated"},"concreteEdition":"2025","loadEdition":"2025","windEdition":"2025","concrete":{"maxAggregateSizeMm":null,"shotcrete":false}}
+regulations {"version":2,"roles":{"basis":{"role":"basis","adapterId":"asce7-22-basis","nameKey":"regulations.name.asce7","edition":"ASCE/SEI 7-22","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"loads":{"role":"loads","adapterId":"asce7-22-loads","nameKey":"regulations.name.asce7","edition":"ASCE/SEI 7-22","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"applied","appliedAtRevision":0,"refs":[]},"wind":{"role":"wind","adapterId":"asce7-22-wind","nameKey":"regulations.name.asce7Wind","edition":"ASCE/SEI 7-22","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"applied","appliedAtRevision":0,"refs":[]},"snow":{"role":"snow","adapterId":"asce7-22-snow","nameKey":"regulations.name.asce7Snow","edition":"ASCE/SEI 7-22","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"applied","appliedAtRevision":0,"refs":[]},"seismic":{"role":"seismic","adapterId":"asce7-22-seismic","nameKey":"regulations.name.asce7Seismic","edition":"ASCE/SEI 7-22","maturity":"VALIDATED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"applied","appliedAtRevision":0,"refs":[]},"thermal":{"role":"thermal","adapterId":null,"nameKey":"","edition":"","maturity":"UNSUPPORTED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":false,"state":"unset","appliedAtRevision":null,"refs":[]},"concrete":{"role":"concrete","adapterId":"aci-aisc","nameKey":"regulations.name.aci318","edition":"2019","maturity":"IMPLEMENTED_PROVISIONAL","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"steel":{"role":"steel","adapterId":"aisc360-22","nameKey":"regulations.name.aisc360","edition":"2022","maturity":"UNSUPPORTED","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"masonry":{"role":"masonry","adapterId":"inpres103-iii-2018","nameKey":"regulations.name.inpres103iii","edition":"2018","maturity":"IMPLEMENTED_PROVISIONAL","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]},"timber":{"role":"timber","adapterId":"cirsoc601-2016","nameKey":"regulations.name.cirsoc601","edition":"2016","maturity":"IMPLEMENTED_PROVISIONAL","jurisdiction":"","adoption":"unstated","settings":{},"configComplete":true,"state":"applied","appliedAtRevision":0,"refs":[]}}}
