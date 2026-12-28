@@ -20249,7 +20249,7 @@ const ko: Translations = {
   'knowledge.alt.triangular': "{web}, 삼각형",
   'knowledge.alt.flat': "{web}, 평행현 L/{ratio}",
   'knowledge.alt.usual': "{web} L/{ratio}, 일반 춤",
-  'knowledge.alt.portal': "충복형 문형 라멘",
+  'knowledge.alt.portalStayed': "중도리 위치에 버팀재를 둔 충복형 문형 라멘",
   'knowledge.alt.plain': "생성기 기본값",
   'knowledge.review.columnTransfer': "{level} 레벨의 기둥 {n}개가 아래 기둥이나 벽 위에 놓이지 않습니다(예: {at}). 비싸고 느린 전이보가 필요하니 아래 기둥과 맞추세요(실험적).",
   'knowledge.review.wallSlender': "두께 {t} m 벽의 순높이가 두께의 {ratio}배입니다({level}). 20을 넘으면 세장하므로 두껍게 하세요(실험적).",

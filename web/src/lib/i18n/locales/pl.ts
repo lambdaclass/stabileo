@@ -20249,7 +20249,7 @@ const pl: Translations = {
   'knowledge.alt.triangular': "{web}, trójkątna",
   'knowledge.alt.flat': "{web}, o pasach równoległych L/{ratio}",
   'knowledge.alt.usual': "{web} L/{ratio}, zwykła wysokość",
-  'knowledge.alt.portal': "Rama pełnościenna",
+  'knowledge.alt.portalStayed': "Rama pełnościenna z zastrzałami przy płatwiach",
   'knowledge.alt.plain': "Wartości domyślne generatora",
   'knowledge.review.columnTransfer': "{n} słupów poziomu {level} nie stoi na słupie ani ścianie poniżej (np. w {at}): wymagają belki przejściowej, drogiej i powolnej; wyrównaj je ze słupami poniżej (eksperymentalne).",
   'knowledge.review.wallSlender': "Ściany grubości {t} m o wysokości w świetle {ratio} razy większej niż grubość ({level}): powyżej 20 są smukłe; pogrub je (eksperymentalne).",

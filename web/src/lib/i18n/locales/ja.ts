@@ -20249,7 +20249,7 @@ const ja: Translations = {
   'knowledge.alt.triangular': "{web}、三角形",
   'knowledge.alt.flat': "{web}、平行弦 L/{ratio}",
   'knowledge.alt.usual': "{web} L/{ratio}、通常のせい",
-  'knowledge.alt.portal': "充腹門形ラーメン",
+  'knowledge.alt.portalStayed': "母屋位置に方杖を設けた充腹門形ラーメン",
   'knowledge.alt.plain': "ジェネレーターの既定値",
   'knowledge.review.columnTransfer': "{level} の柱 {n} 本が下の柱や壁の上にありません（例：{at}）。高価で工期のかかる転換梁が必要になるので、下の柱にそろえてください（実験的）。",
   'knowledge.review.wallSlender': "厚さ {t} m の壁の内法高さが厚さの {ratio} 倍です（{level}）。20 を超えると細長いので厚くしてください（実験的）。",

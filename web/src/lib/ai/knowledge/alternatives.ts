@@ -6,7 +6,7 @@ import { STEEL_SHEET_CODES } from '../../steel-sheets/codes';
 import { APP_SHAPE, queryTruss, type AppShape, type AtlasAnswer, type AtlasRow } from './atlas';
 import { queryPitched } from './pitched-atlas';
 import { depthOfInput, roofRise, shapeInput, shapeName, webName } from './shapes';
-import { enlarged, startingKgM2, unmodelledConditions, type Adaptation, type Unmodelled } from './option-facts';
+import { enlarged, hasStays, startingKgM2, unmodelledConditions, type Adaptation, type Unmodelled } from './option-facts';
 import { gradeById } from '../../data/structural-grades';
 import { DEFAULT_BASIS, frameSpacing, roofProfiles, trussDepth, type DesignBasis } from './predimension';
 import { RULES, param, paramList } from './rules';
@@ -63,6 +63,9 @@ type Starting = NonNullable<Parameters<typeof parseShed>[1]>['starting'];
 /** The hypothesis every option of the knowledge path is sized on, shown with it wherever it is read. */
 export const TUBE_JOINTS = 'tube members welded all around the perimeter at their ends, U = 1 (AISC 360 Table D3.1 case 1), to verify in the detail';
 
+/** What a solid-web portal of the knowledge path is sized on: the books' depths take it, and the stays are not members. */
+export const RAFTER_STAYS = 'the inner flange of a solid-web rafter held at every purlin by a stay that is not in the model, to design and detail';
+
 function build(b: KnowledgeBrief, input: Record<string, unknown>, starting: Starting, label: string, more: { tubeJoints?: boolean; bottomChord?: string } = {}) {
   const { tubeJoints = true, bottomChord } = more;
   const profiles = { ...starting, ...(bottomChord ? { bottom_chord: bottomChord } : {}) };
@@ -115,7 +118,7 @@ function fromRules(b: KnowledgeBrief, spacing: number, basis: DesignBasis): Alte
   const shapes: Array<{ label: string; truss: Record<string, unknown>; columns?: Record<string, unknown>; kind: 'flat' | 'pitched' | 'rolled'; depthM?: number }> = [
     { label: tp('knowledge.alt.trapezoidal', { web: name }), truss: { kind: 'trapezoidal', web, ...sloped }, kind: 'pitched', depthM: endDepth + (rise || b.spanM / param(RULES.trussPitchedRise, 'riseDivisor', code)) },
     ...(rise > 0 ? [] : [{ label: tp('knowledge.alt.flat', { web: name, ratio: Math.round(b.spanM / flat.value.depthM) }), truss: { kind: 'pratt', web, depth_m: flat.value.depthM, panels_per_half: flat.value.panels / 2 }, kind: 'flat' as const, depthM: flat.value.depthM }]),
-    ...(b.kind === 'shed' && b.spanM <= param(RULES.shedPortalOrTruss, 'portalCompareMaxSpanM', code) ? [{ label: t('knowledge.alt.portal'), truss: { kind: 'rolledPortal', ...sloped }, columns: { kind: 'solid' }, kind: 'rolled' as const }] : []),
+    ...(b.kind === 'shed' && b.spanM <= param(RULES.shedPortalOrTruss, 'portalCompareMaxSpanM', code) ? [{ label: t('knowledge.alt.portalStayed'), truss: { kind: 'rolledPortal', flange_stays: true, ...sloped }, columns: { kind: 'solid' }, kind: 'rolled' as const }] : []),
   ];
   return shapes.slice(0, MAX_ALTERNATIVES).map((s) => {
     const sized = roofProfiles(c, { truss: s.kind, basis, ...(s.depthM ? { depthM: s.depthM } : {}) });
@@ -139,8 +142,8 @@ function usualDepth(b: KnowledgeBrief, spacing: number, web: AppShape['web'], ba
 function portal(b: KnowledgeBrief, spacing: number, basis: DesignBasis): Alternative {
   const c = { spanM: b.spanM, bayM: spacing, heightM: b.clearHeightM ?? 6, deadKnM2: b.deadKnM2, liveKnM2: b.liveKnM2 };
   const sized = roofProfiles(c, { truss: 'rolled', basis });
-  const label = t('knowledge.alt.portal');
-  return { label, ...build(b, { ...baseInput(b, spacing, basis.steelGradeId), truss: { kind: 'rolledPortal', ...(b.roofSlopeDeg ? { rise_m: Math.round(roofRise(b) * 1000) / 1000 } : {}) }, columns: { kind: 'solid' } }, sized.value, label), source: 'rules', rules: [...new Set([RULES.shedPortalOrTruss.id, ...sized.rules])] };
+  const label = t('knowledge.alt.portalStayed');
+  return { label, ...build(b, { ...baseInput(b, spacing, basis.steelGradeId), truss: { kind: 'rolledPortal', flange_stays: true, ...(b.roofSlopeDeg ? { rise_m: Math.round(roofRise(b) * 1000) / 1000 } : {}) }, columns: { kind: 'solid' } }, sized.value, label), source: 'rules', rules: [...new Set([RULES.shedPortalOrTruss.id, ...sized.rules])] };
 }
 
 /**
@@ -263,7 +266,8 @@ export function rankedDigest(alts: readonly Alternative[], results: readonly Opt
     const a = alts[r.index]!, res = results[r.index]!;
     return `${k + 1}. ${a.label}: ${(r.kg / 1000).toFixed(2)} t${res.perM2 ?? (areaM2 ? r.kg / areaM2 : null) ? `, ${(res.perM2 ?? r.kg / areaM2!).toFixed(1)} kg/m²` : ''}, ${r.profiles} profiles, ${r.joints} joints, deflection ${r.deflectionN ? `L/${r.deflectionN}` : 'n/a'}${res.worst !== null ? `, worst ratio ${res.worst.toFixed(2)}` : ''}${verdictText(res, r.sound)} (${a.source}${a.rules.length ? `: ${a.rules.join(', ')}` : ''})`;
   });
-  const hypothesis = alts.some((a) => a.spec.tubeJoints) ? `\nHypothesis: ${TUBE_JOINTS}.` : '';
+  const taken = [...(alts.some((a) => a.spec.tubeJoints) ? [TUBE_JOINTS] : []), ...(alts.some((a) => hasStays(a.spec)) ? [RAFTER_STAYS] : [])];
+  const hypothesis = taken.length ? `\nHypothes${taken.length > 1 ? 'e' : 'i'}s: ${taken.join('; ')}.` : '';
   const missing = unmodelled.length ? `\nNot on these models, so none is verified for the brief: ${unmodelled.map((u) => UNMODELLED_SAID[u]).join('; ')}.` : '';
   const code = results.map((x) => x.code).find((c) => c);
   return `Options built, ${code ? `sized and checked with the steel sheet (${STEEL_SHEET_CODES[code].name})` : 'not sized: the steel sheet could not run on them, their profiles are the generator\'s and unverified'}, and ranked by ${objective}:\n${lines.join('\n')}${hypothesis}${missing}`;

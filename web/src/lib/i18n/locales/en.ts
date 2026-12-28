@@ -14734,7 +14734,7 @@ const en: Record<string, string> = {
   "knowledge.alt.triangular": "{web}, triangular",
   "knowledge.alt.flat": "{web}, flat L/{ratio}",
   "knowledge.alt.usual": "{web} L/{ratio}, usual depth",
-  "knowledge.alt.portal": "Solid-web portal",
+  "knowledge.alt.portalStayed": "Solid-web portal with stays at the purlins",
   "knowledge.alt.plain": "Generator defaults",
   "knowledge.review.columnTransfer": "{n} columns of level {level} stand on no column or wall below (at {at}, for one): they need a transfer beam, costly and slow; line them up with those below (experimental).",
   "knowledge.review.wallSlender": "Walls {t} m thick with a clear height of {ratio} times their thickness ({level}): past 20 they are slender; make them thicker (experimental).",

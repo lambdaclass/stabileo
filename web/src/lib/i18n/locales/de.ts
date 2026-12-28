@@ -13681,7 +13681,7 @@ const de: Translations = {
   "knowledge.alt.triangular": "{web}, dreieckig",
   "knowledge.alt.flat": "{web}, parallelgurtig L/{ratio}",
   "knowledge.alt.usual": "{web} L/{ratio}, übliche Höhe",
-  "knowledge.alt.portal": "Vollwandrahmen",
+  "knowledge.alt.portalStayed": "Vollwandrahmen mit Streben an den Pfetten",
   "knowledge.alt.plain": "Vorgaben des Generators",
   "knowledge.review.columnTransfer": "{n} Stützen der Ebene {level} stehen auf keiner Stütze und keiner Wand darunter (z. B. bei {at}): Sie brauchen einen Abfangträger, teuer und langsam; richten Sie sie an den unteren aus (experimentell).",
   "knowledge.review.wallSlender": "Wände von {t} m Dicke mit einer lichten Höhe des {ratio}-Fachen ihrer Dicke ({level}): über 20 sind sie schlank; machen Sie sie dicker (experimentell).",

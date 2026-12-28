@@ -13681,7 +13681,7 @@ const fr: Translations = {
   "knowledge.alt.triangular": "{web}, triangulaire",
   "knowledge.alt.flat": "{web}, plane L/{ratio}",
   "knowledge.alt.usual": "{web} L/{ratio}, hauteur usuelle",
-  "knowledge.alt.portal": "Portique à âme pleine",
+  "knowledge.alt.portalStayed": "Portique à âme pleine avec bracons aux pannes",
   "knowledge.alt.plain": "Valeurs du générateur",
   "knowledge.review.columnTransfer": "{n} poteaux du niveau {level} ne reposent sur aucun poteau ni voile en dessous (par exemple en {at}) : il faut une poutre de transfert, coûteuse et lente ; alignez-les sur ceux du dessous (expérimental).",
   "knowledge.review.wallSlender": "Voiles de {t} m avec une hauteur libre de {ratio} fois leur épaisseur ({level}) : au-delà de 20 ils sont élancés ; épaississez-les (expérimental).",

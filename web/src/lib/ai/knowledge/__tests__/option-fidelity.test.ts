@@ -247,7 +247,7 @@ describe('the solid-web portal', () => {
   it('stands on solid columns of the profile its rule sized, with no lattice anywhere', () => {
     for (const site of [undefined, { place: 'Rosario', wind_speed_m_s: 50, seismic_zone: 1 }]) {
       const k = knowledgeFor(parseBrief({ kind: 'shed', span_m: 20, length_m: 30, clear_height_m: 6, spacing_m: 6, live_load: 1, dead_load: 0.35, ...(site ? { site } : {}) }), S275);
-      const portal = k.alternatives.find((a) => a.label === 'Solid-web portal')!;
+      const portal = k.alternatives.find((a) => a.label === 'Solid-web portal with stays at the purlins')!;
       const { counts } = topologyOf(portal.spec);
       expect(counts).toMatchObject({ chord: 0, post: 0, diagonal: 0 });
       expect(counts.column).toBeGreaterThan(0);

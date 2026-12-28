@@ -5970,7 +5970,7 @@
       ]
      },
      {
-      "label": "Solid-web portal",
+      "label": "Solid-web portal with stays at the purlins",
       "spec": {
        "kind": "generated",
        "generator": "shed",
@@ -6002,7 +6002,8 @@
          "subdivideDiagonals": false,
          "chordContinuity": "frame",
          "webContinuity": "truss",
-         "rafterPanels": 5
+         "rafterPanels": 5,
+         "rafterStays": true
         },
         "purlins": true,
         "wallBracing": true,
@@ -6039,7 +6040,8 @@
         "dead_load": 0.35,
         "live_load": 0.5,
         "truss": {
-         "kind": "rolledPortal"
+         "kind": "rolledPortal",
+         "flange_stays": true
         },
         "columns": {
          "kind": "solid"
@@ -6049,7 +6051,7 @@
          "column": "IPE 330",
          "purlin": "UPN 100"
         },
-        "interpretation": "Solid-web portal"
+        "interpretation": "Solid-web portal with stays at the purlins"
        }
       },
       "startingKgM2": 28.231787226022234,
@@ -6892,7 +6894,7 @@
       ]
      },
      {
-      "label": "Solid-web portal",
+      "label": "Solid-web portal with stays at the purlins",
       "spec": {
        "kind": "generated",
        "generator": "shed",
@@ -6924,7 +6926,8 @@
          "subdivideDiagonals": false,
          "chordContinuity": "frame",
          "webContinuity": "truss",
-         "rafterPanels": 8
+         "rafterPanels": 8,
+         "rafterStays": true
         },
         "purlins": true,
         "wallBracing": true,
@@ -6961,7 +6964,8 @@
         "dead_load": 0.25,
         "live_load": 0.96,
         "truss": {
-         "kind": "rolledPortal"
+         "kind": "rolledPortal",
+         "flange_stays": true
         },
         "columns": {
          "kind": "solid"
@@ -6971,7 +6975,7 @@
          "column": "IPE 550",
          "purlin": "UPN 120"
         },
-        "interpretation": "Solid-web portal"
+        "interpretation": "Solid-web portal with stays at the purlins"
        }
       },
       "startingKgM2": 34.20511801015155,
@@ -7782,7 +7786,7 @@
       ]
      },
      {
-      "label": "Solid-web portal",
+      "label": "Solid-web portal with stays at the purlins",
       "spec": {
        "kind": "generated",
        "generator": "shed",
@@ -7814,7 +7818,8 @@
          "subdivideDiagonals": false,
          "chordContinuity": "frame",
          "webContinuity": "truss",
-         "rafterPanels": 10
+         "rafterPanels": 10,
+         "rafterStays": true
         },
         "purlins": true,
         "wallBracing": true,
@@ -7851,7 +7856,8 @@
         "dead_load": 0.25,
         "live_load": 0.96,
         "truss": {
-         "kind": "rolledPortal"
+         "kind": "rolledPortal",
+         "flange_stays": true
         },
         "columns": {
          "kind": "solid"
@@ -7861,7 +7867,7 @@
          "column": "IPE 750 x 134",
          "purlin": "UPN 160"
         },
-        "interpretation": "Solid-web portal"
+        "interpretation": "Solid-web portal with stays at the purlins"
        }
       },
       "startingKgM2": 39.8267676590326,

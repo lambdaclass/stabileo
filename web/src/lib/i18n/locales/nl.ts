@@ -13631,7 +13631,7 @@ const nl: Translations = {
   "knowledge.alt.triangular": "{web}, driehoekig",
   "knowledge.alt.flat": "{web}, vlak L/{ratio}",
   "knowledge.alt.usual": "{web} L/{ratio}, gebruikelijke hoogte",
-  "knowledge.alt.portal": "Portaal met volle lijf",
+  "knowledge.alt.portalStayed": "Portaal met volle lijf en schoren bij de gordingen",
   "knowledge.alt.plain": "Standaardwaarden van de generator",
   "knowledge.review.columnTransfer": "{n} kolommen van niveau {level} staan op geen kolom of wand eronder (bijvoorbeeld bij {at}): ze vragen een overdrachtsbalk, duur en traag; lijn ze uit met die eronder (experimenteel).",
   "knowledge.review.wallSlender": "Wanden van {t} m met een vrije hoogte van {ratio} keer hun dikte ({level}): boven 20 zijn ze slank; maak ze dikker (experimenteel).",

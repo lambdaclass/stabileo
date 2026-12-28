@@ -20249,7 +20249,7 @@ const id: Translations = {
   'knowledge.alt.triangular': "{web}, segitiga",
   'knowledge.alt.flat': "{web}, sejajar L/{ratio}",
   'knowledge.alt.usual': "{web} L/{ratio}, tinggi lazim",
-  'knowledge.alt.portal': "Portal badan penuh",
+  'knowledge.alt.portalStayed': "Portal badan penuh dengan skur di gording",
   'knowledge.alt.plain': "Nilai bawaan generator",
   'knowledge.review.columnTransfer': "{n} kolom di level {level} tidak berdiri di atas kolom atau dinding di bawahnya (misalnya di {at}): perlu balok transfer, mahal dan lambat; sejajarkan dengan kolom di bawah (eksperimental).",
   'knowledge.review.wallSlender': "Dinding setebal {t} m dengan tinggi bersih {ratio} kali tebalnya ({level}): di atas 20 tergolong langsing; pertebal (eksperimental).",

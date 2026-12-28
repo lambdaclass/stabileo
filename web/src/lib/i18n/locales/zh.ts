@@ -14281,7 +14281,7 @@ const zh: Translations = {
   "knowledge.alt.triangular": "{web}，三角形",
   "knowledge.alt.flat": "{web}，平行弦 L/{ratio}",
   "knowledge.alt.usual": "{web} L/{ratio}，常用高度",
-  "knowledge.alt.portal": "实腹门式刚架",
+  "knowledge.alt.portalStayed": "檩条处设隅撑的实腹门式刚架",
   "knowledge.alt.plain": "生成器默认值",
   "knowledge.review.columnTransfer": "{level} 层有 {n} 根柱下方没有柱或墙支承（例如 {at}）：需要转换梁，造价高且施工慢；请与下层柱对齐（实验性）。",
   "knowledge.review.wallSlender": "厚 {t} m 的墙净高为厚度的 {ratio} 倍（{level}）：超过 20 即为细长墙；请加厚（实验性）。",

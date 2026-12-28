@@ -70,3 +70,12 @@ export function optionToUse(options: readonly Alternative[], objective: Objectiv
   const byWeight = studied.map(weigh).sort((x, y) => x.kg - y.kg || x.index - y.index);
   return { index: byWeight[0]?.index ?? 0, settled: objective === 'weight' && byWeight.length > 0 };
 }
+
+/** The keys of what these options take as given, to say with them. */
+export const hypothesisKeys = (alts: readonly Alternative[]): string[] => [
+  ...(alts.some((a) => a.spec.tubeJoints) ? ['knowledge.tubeJoints'] : []),
+  ...(alts.some((a) => hasStays(a.spec)) ? ['generator.assume.rafterStays'] : []),
+];
+
+/** A solid-web rafter whose inner flange is taken as held by stays. */
+export const hasStays = (s: GeneratedSpec): boolean => !!(s.generator === 'shed' ? (s.params as ShedParams).truss : s.generator === 'truss' ? s.params as TrussParams : null)?.rafterStays;

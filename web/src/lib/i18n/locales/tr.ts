@@ -13691,7 +13691,7 @@ const tr: Translations = {
   "knowledge.alt.triangular": "{web}, üçgen",
   "knowledge.alt.flat": "{web}, düz L/{ratio}",
   "knowledge.alt.usual": "{web} L/{ratio}, olağan yükseklik",
-  "knowledge.alt.portal": "Dolu gövdeli çerçeve",
+  "knowledge.alt.portalStayed": "Aşıklarda payandalı dolu gövdeli çerçeve",
   "knowledge.alt.plain": "Üretecin varsayılanları",
   "knowledge.review.columnTransfer": "{level} seviyesindeki {n} kolon alttaki bir kolona veya perdeye oturmuyor (örneğin {at}): pahalı ve yavaş bir transfer kirişi gerekir; onları alttakilerle hizalayın (deneysel).",
   "knowledge.review.wallSlender": "{t} m kalınlığında, serbest yüksekliği kalınlığının {ratio} katı olan perdeler ({level}): 20'yi aşınca narindirler; kalınlaştırın (deneysel).",

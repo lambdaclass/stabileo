@@ -13895,7 +13895,7 @@ const ru: Translations = {
   "knowledge.alt.triangular": "{web}, треугольная",
   "knowledge.alt.flat": "{web}, с параллельными поясами L/{ratio}",
   "knowledge.alt.usual": "{web} L/{ratio}, обычная высота",
-  "knowledge.alt.portal": "Рама сплошного сечения",
+  "knowledge.alt.portalStayed": "Рама сплошного сечения с подкосами у прогонов",
   "knowledge.alt.plain": "Значения генератора по умолчанию",
   "knowledge.review.columnTransfer": "{n} колонн уровня {level} не опираются на колонну или стену снизу (например, в {at}): нужна передаточная балка, дорогая и медленная; совместите их с нижними (экспериментально).",
   "knowledge.review.wallSlender": "Стены толщиной {t} м со свободной высотой в {ratio} раз больше толщины ({level}): свыше 20 они гибкие; утолщите их (экспериментально).",

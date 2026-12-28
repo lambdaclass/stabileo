@@ -20249,7 +20249,7 @@ const vi: Translations = {
   'knowledge.alt.triangular': "{web}, tam giác",
   'knowledge.alt.flat': "{web}, cánh song song L/{ratio}",
   'knowledge.alt.usual': "{web} L/{ratio}, chiều cao thông dụng",
-  'knowledge.alt.portal': "Khung bụng đặc",
+  'knowledge.alt.portalStayed': "Khung bụng đặc có thanh chống tại xà gồ",
   'knowledge.alt.plain': "Giá trị mặc định của bộ tạo",
   'knowledge.review.columnTransfer': "{n} cột của tầng {level} không đứng trên cột hay vách nào bên dưới (ví dụ tại {at}): cần dầm chuyển, tốn kém và chậm; hãy thẳng hàng với cột bên dưới (thử nghiệm).",
   'knowledge.review.wallSlender': "Vách dày {t} m có chiều cao thông thủy gấp {ratio} lần chiều dày ({level}): quá 20 là mảnh; hãy làm dày hơn (thử nghiệm).",

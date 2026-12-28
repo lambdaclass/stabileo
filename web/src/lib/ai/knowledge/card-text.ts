@@ -3,7 +3,7 @@ import { gradeById } from '../../data/structural-grades';
 import { STEEL_SHEET_CODES } from '../../steel-sheets/codes';
 import { APP_SHAPE, type AtlasTypology } from './atlas';
 import { shapeName } from './shapes';
-import { builtShape, optionToUse, startingKgM2 } from './option-facts';
+import { builtShape, hypothesisKeys, optionToUse, startingKgM2 } from './option-facts';
 import type { Knowledge } from './alternatives';
 import type { KnowledgeBrief } from './brief';
 
@@ -37,6 +37,9 @@ export function buildsLines(b: KnowledgeBrief, k: Knowledge): string[] {
     ...(a.adapted?.includes('interpolated') ? [t('knowledge.adapted.interpolated')] : []),
   ];
 }
+
+/** What the option the button builds takes as given. */
+export const hypothesisLines = (b: KnowledgeBrief, k: Knowledge): string[] => hypothesisKeys(k.alternatives.filter((_, i) => i === optionToUse(k.alternatives, b.objective).index)).map((key) => t(key));
 
 const gradeSaid = (fyMPa: number): string => (gradeById(`en-s${fyMPa}`) ? `S${fyMPa}` : `fy ${fyMPa} MPa`);
 

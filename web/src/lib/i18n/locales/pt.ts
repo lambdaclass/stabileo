@@ -14376,7 +14376,7 @@ const pt: Translations = {
   "knowledge.alt.triangular": "{web}, triangular",
   "knowledge.alt.flat": "{web}, plana L/{ratio}",
   "knowledge.alt.usual": "{web} L/{ratio}, altura usual",
-  "knowledge.alt.portal": "Pórtico de alma cheia",
+  "knowledge.alt.portalStayed": "Pórtico de alma cheia com mãos-francesas nas terças",
   "knowledge.alt.plain": "Valores do gerador",
   "knowledge.review.columnTransfer": "{n} pilares do nível {level} não se apoiam em um pilar nem em uma parede abaixo (por exemplo em {at}): pedem uma viga de transição, cara e lenta; alinhe-os com os de baixo (experimental).",
   "knowledge.review.wallSlender": "Paredes de {t} m com altura livre de {ratio} vezes a espessura ({level}): acima de 20 são esbeltas; engrosse-as (experimental).",

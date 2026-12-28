@@ -13083,7 +13083,7 @@ const hu: Translations = {
   "knowledge.alt.triangular": "{web}, háromszög",
   "knowledge.alt.flat": "{web}, párhuzamos övű L/{ratio}",
   "knowledge.alt.usual": "{web} L/{ratio}, szokásos magasság",
-  "knowledge.alt.portal": "Tömör gerincű keret",
+  "knowledge.alt.portalStayed": "Tömör gerincű keret könyökökkel a szelemeneknél",
   "knowledge.alt.plain": "A generátor alapértékei",
   "knowledge.review.columnTransfer": "A(z) {level} szint {n} oszlopa nem áll alsó oszlopon vagy falon (például itt: {at}): kiváltó gerendát kívánnak, drága és lassú; igazítsa őket az alsókhoz (kísérleti).",
   "knowledge.review.wallSlender": "{t} m vastag falak, a vastagságuk {ratio}-szorosának megfelelő szabad magassággal ({level}): 20 fölött karcsúk; vastagítsa őket (kísérleti).",

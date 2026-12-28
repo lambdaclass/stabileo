@@ -13992,7 +13992,7 @@ const it: Translations = {
   "knowledge.alt.triangular": "{web}, triangolare",
   "knowledge.alt.flat": "{web}, piana L/{ratio}",
   "knowledge.alt.usual": "{web} L/{ratio}, altezza usuale",
-  "knowledge.alt.portal": "Portale ad anima piena",
+  "knowledge.alt.portalStayed": "Portale ad anima piena con puntoni agli arcarecci",
   "knowledge.alt.plain": "Valori del generatore",
   "knowledge.review.columnTransfer": "{n} pilastri del livello {level} non poggiano su un pilastro né su un setto sottostante (per esempio in {at}): richiedono una trave di trasferimento, costosa e lenta; allineali a quelli sotto (sperimentale).",
   "knowledge.review.wallSlender": "Setti di {t} m con un’altezza libera di {ratio} volte lo spessore ({level}): oltre 20 sono snelli; ispessiscili (sperimentale).",

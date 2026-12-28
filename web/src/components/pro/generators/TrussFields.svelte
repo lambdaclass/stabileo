@@ -78,4 +78,10 @@
     <input type="checkbox" checked={!!p.variableSection} onchange={(e) => { p.variableSection = e.currentTarget.checked; }} data-testid="gen-variable-rafter" />
   </GenRow>
   <p class="gen-note">{t('generator.ui.variableRafterHelp')}</p>
+  {#if (p.rafterPanels ?? 1) > 1}
+    <GenRow name={t('generator.ui.rafterStays')} check>
+      <input type="checkbox" checked={!!p.rafterStays} onchange={(e) => { p.rafterStays = e.currentTarget.checked; }} data-testid="gen-rafter-stays" />
+    </GenRow>
+    <p class="gen-note">{t('generator.ui.rafterStaysHelp')}</p>
+  {/if}
 {/if}

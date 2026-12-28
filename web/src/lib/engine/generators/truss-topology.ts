@@ -155,6 +155,8 @@ export interface TrussParams {
    * purlins, bracing and roof loads to bear along it. Absent: each half is one member.
    */
   rafterPanels?: number;
+  /** `rolledPortal` only: stays from every purlin to the beam's inner flange, which hold it there. They are not members of the model. */
+  rafterStays?: boolean;
 }
 
 export const DEFAULT_TRUSS_PARAMS: TrussParams = Object.freeze({
@@ -716,14 +718,16 @@ function rolledPortal(p: TrussParams, assumptions: string[]): Topology {
   // Of variable section, each half grows from its support toward mid-span.
   const fromSupport = (i: number) => 1 - Math.abs(1 - (2 * i) / n);
   const varies = (k: number): Partial<GenMember> => (n === 2 ? { variableEnd: k === 0 ? 'b' : 'a' } : { variableAt: [fromSupport(k), fromSupport(k + 1)] });
-  // Purlins hold the top flange where they land; nothing holds the bottom one between the ends of the slope, nor the beam in its own plane.
+  // Purlins hold the top flange where they land; without stays nothing holds the bottom one between the ends of the slope, nor the beam in its own plane.
   const slope = Math.hypot(p.spanM / (p.halfTruss ? 1 : 2), p.riseM);
+  const stays = !!p.rafterStays && asked > 1, piece = slope / (p.halfTruss ? n : n / 2);
   const members: GenMember[] = nodes.slice(1).map((_, k) => ({
     a: k, b: k + 1, role: 'rafter' as MemberRole, type: 'frame' as const,
-    ...(asked > 1 ? { bracing: { bottom: [], Lx: slope } } : {}),
+    ...(asked > 1 ? { bracing: { bottom: stays ? [0, piece] : [], Lx: slope } } : {}),
     ...(variable ? varies(k) : {}),
   }));
   if (variable) assumptions.push('generator.assume.variableRafter');
+  if (stays) assumptions.push('generator.assume.rafterStays');
   const supports: GenSupport[] = [
     { node: 0, type: 'pinned' },
     { node: nodes.length - 1, type: 'rollerX' },
