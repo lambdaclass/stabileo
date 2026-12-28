@@ -498,7 +498,7 @@ pub(super) fn check(input: &Cirsoc303CheckInput) -> Cirsoc303CheckResult {
                 let amplified = fa / fa_allowed + strong_of(x, &|v| v.1) / ex + weak_of(x) / ey;
                 amplified.max(fa / fa0 + strong_of(x, &|v| v.0.section) + weak_of(x))
             } else {
-                (if x.n < -AXIAL_LOADED { -x.n / pull } else { 0.0 }) + strong_of(x, &|v| v.0.member) + weak_of(x)
+                crate::check::positive_part(-x.n) / pull + strong_of(x, &|v| v.0.member) + weak_of(x)
             }
         };
         let (worst, at) = governing(d, value);
