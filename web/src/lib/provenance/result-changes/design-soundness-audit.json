@@ -1,0 +1,60 @@
+{
+  "id": "design-soundness-audit",
+  "date": "2026-12-28",
+  "prs": [
+    0
+  ],
+  "area": "design",
+  "when": {
+    "allOf": [
+      [
+        "concreteMembers",
+        "steelTubes"
+      ]
+    ]
+  },
+  "quantities": [
+    "rc",
+    "member"
+  ],
+  "title": {
+    "en": "Concrete bar rows, turned columns and tube joints",
+    "es": "Filas de barras, columnas giradas y nudos de tubos",
+    "pt": "Camadas de barras, pilares girados e nós de tubos",
+    "de": "Bewehrungslagen, gedrehte Stützen und Hohlprofilknoten",
+    "fr": "Lits d’armatures, poteaux tournés et nœuds de tubes",
+    "hu": "Vassorok, elforgatott oszlopok és csőcsomópontok",
+    "tr": "Donatı sıraları, döndürülmüş kolonlar ve boru düğümleri",
+    "it": "Strati di barre, pilastri ruotati e nodi di tubi",
+    "nl": "Wapeningslagen, gedraaide kolommen en buisknopen",
+    "zh": "钢筋排数、旋转柱和钢管节点",
+    "ru": "Ряды арматуры, повёрнутые колонны и узлы труб",
+    "id": "Lapis tulangan, kolom terputar, dan buhul pipa",
+    "ja": "鉄筋の段数、回転した柱、鋼管接合部",
+    "vi": "Lớp cốt thép, cột xoay và nút ống",
+    "ko": "철근 단수, 회전한 기둥, 강관 접합부",
+    "pl": "Rzędy prętów, obrócone słupy i węzły rur"
+  },
+  "explanation": {
+    "en": "Three design readings change. Under EN 1992 and the codes built on it, a beam face whose bars do not fit in one row was read as a single row, which overstated its effective depth and moment strength; the rows are now the ones drawn. The storey stability of columns with a rotated section or their own local axis read the shear along the wrong direction and could take a sway storey as braced. Welded joints between tubes now read every combination and the chord’s bending. Re-run the concrete sheets, and the steel check if the model has welded tube joints.",
+    "es": "Cambian tres lecturas de diseño. Con EN 1992 y las normas que se basan en ella, una cara de viga cuyas barras no entran en una fila se leía como una sola fila, lo que sobrestimaba la altura útil y la resistencia a flexión; ahora se leen las filas que se dibujan. La estabilidad de piso de columnas con la sección girada o con un eje local propio leía el corte en la dirección equivocada y podía tomar como arriostrado un piso desplazable. Los nudos soldados entre tubos ahora leen todas las combinaciones y la flexión del cordón. Volvé a correr las planillas de hormigón, y la verificación de acero si el modelo tiene nudos soldados de tubos.",
+    "pt": "Três leituras de projeto mudam. Com a EN 1992 e as normas baseadas nela, uma face de viga cujas barras não cabem em uma camada era lida como uma só, o que superestimava a altura útil e o momento resistente; agora são lidas as camadas desenhadas. A estabilidade do pavimento com pilares de seção girada ou eixo local próprio lia a força cortante na direção errada e podia tomar como contraventado um pavimento deslocável. Os nós soldados entre tubos agora leem todas as combinações e a flexão da corda. Refaça as planilhas de concreto, e a verificação de aço se o modelo tiver nós soldados de tubos.",
+    "de": "Drei Bemessungen ändern sich. Nach EN 1992 und den darauf beruhenden Normen wurde eine Balkenseite, deren Stäbe nicht in eine Lage passen, als eine Lage gelesen; statische Nutzhöhe und Momententragfähigkeit waren zu groß. Nun gelten die gezeichneten Lagen. Die Geschossstabilität von Stützen mit gedrehtem Querschnitt oder eigener lokaler Achse las die Querkraft in der falschen Richtung und konnte ein verschiebliches Geschoss als ausgesteift einstufen. Geschweißte Hohlprofilknoten lesen nun alle Kombinationen und die Biegung des Gurts. Die Betonblätter erneut ausführen, bei geschweißten Hohlprofilknoten auch den Stahlnachweis.",
+    "fr": "Trois lectures de calcul changent. Avec l’EN 1992 et les normes qui en dérivent, une face de poutre dont les barres ne tiennent pas en un lit était lue comme un seul lit, ce qui surestimait la hauteur utile et le moment résistant ; les lits lus sont désormais ceux du dessin. La stabilité d’étage des poteaux à section tournée ou à axe local propre lisait l’effort tranchant dans la mauvaise direction et pouvait prendre un étage à nœuds déplaçables pour contreventé. Les nœuds soudés entre tubes lisent désormais toutes les combinaisons et la flexion de la membrure. Relancez les feuilles de béton, et la vérification acier si le modèle a des nœuds de tubes soudés.",
+    "hu": "Három méretezési olvasat változik. Az EN 1992 és a rá épülő szabványok szerint az a gerendaoldal, amelynek vasai nem férnek el egy sorban, egyetlen sorként szerepelt, ami túlbecsülte a hasznos magasságot és a nyomatéki ellenállást; most a kirajzolt sorok számítanak. Az elforgatott keresztmetszetű vagy saját helyi tengelyű oszlopok szintstabilitása rossz irányban olvasta a nyíróerőt, és egy kilendülő szintet merevítettnek vehetett. A csövek hegesztett csomópontjai most minden kombinációt és az öv hajlítását is figyelembe veszik. Futtassa újra a betonlapokat, hegesztett csőcsomópontok esetén az acélellenőrzést is.",
+    "tr": "Üç tasarım okuması değişiyor. EN 1992 ve ona dayanan yönetmeliklerde, donatıları tek sıraya sığmayan bir kiriş yüzü tek sıra olarak okunuyor, faydalı yükseklik ve moment dayanımı fazla çıkıyordu; artık çizilen sıralar okunur. Kesiti döndürülmüş veya kendi yerel ekseni olan kolonlarda kat stabilitesi kesme kuvvetini yanlış doğrultuda okuyor, yanal ötelenen bir katı ötelenmesi önlenmiş sayabiliyordu. Borular arası kaynaklı düğümler artık bütün kombinasyonları ve başlığın eğilmesini okur. Beton tablolarını, modelde kaynaklı boru düğümü varsa çelik kontrolünü de yeniden çalıştırın.",
+    "it": "Cambiano tre letture di progetto. Con la EN 1992 e le norme che ne derivano, un lato di trave le cui barre non stanno in uno strato era letto come uno strato solo, e altezza utile e momento resistente erano sovrastimati; ora si leggono gli strati disegnati. La stabilità di piano dei pilastri con sezione ruotata o asse locale proprio leggeva il taglio nella direzione sbagliata e poteva prendere per controventato un piano a nodi spostabili. I nodi saldati tra tubi ora leggono tutte le combinazioni e la flessione del corrente. Rilancia i fogli del calcestruzzo, e la verifica dell’acciaio se il modello ha nodi saldati di tubi.",
+    "nl": "Drie ontwerplezingen veranderen. Volgens EN 1992 en de normen die erop steunen werd een balkzijde waarvan de staven niet in één laag passen als één laag gelezen, waardoor de nuttige hoogte en de momentweerstand te groot waren; nu gelden de getekende lagen. De verdiepingsstabiliteit van kolommen met een gedraaide doorsnede of een eigen lokale as las de dwarskracht in de verkeerde richting en kon een ongeschoorde verdieping als geschoord aannemen. Gelaste knopen tussen buizen lezen nu alle combinaties en de buiging van de rand. Voer de betonbladen opnieuw uit, en de staaltoetsing als het model gelaste buisknopen heeft.",
+    "zh": "三项设计计算有变化。按 EN 1992 及以其为基础的规范，梁的一侧钢筋一排放不下时，过去仍按一排计算，高估了有效高度和受弯承载力；现在按图中绘制的排数计算。截面旋转或自定义局部轴的柱，其楼层稳定性读取了错误方向的剪力，可能把有侧移楼层当作无侧移楼层。钢管焊接节点现在读取所有组合以及弦杆弯矩。请重新运行混凝土计算表；模型中有钢管焊接节点时，也请重新运行钢结构验算。",
+    "ru": "Меняются три расчёта. По EN 1992 и основанным на нём нормам грань балки, стержни которой не помещаются в один ряд, считалась одним рядом, что завышало рабочую высоту и прочность на изгиб; теперь берутся начерченные ряды. Устойчивость этажа при колоннах с повёрнутым сечением или собственной местной осью читала поперечную силу не в том направлении и могла принять податливый этаж за раскреплённый. Сварные узлы труб теперь читают все сочетания и изгиб пояса. Повторите расчёт ведомостей бетона, а при сварных узлах труб и проверку стали.",
+    "id": "Tiga pembacaan desain berubah. Menurut EN 1992 dan standar yang didasarkan padanya, sisi balok yang tulangannya tidak muat dalam satu lapis dibaca sebagai satu lapis sehingga tinggi efektif dan kuat lenturnya terlalu besar; kini yang dibaca adalah lapis yang digambar. Stabilitas tingkat pada kolom dengan penampang terputar atau sumbu lokal sendiri membaca gaya geser pada arah yang salah dan dapat menganggap tingkat bergoyang sebagai tidak bergoyang. Buhul las antarpipa kini membaca semua kombinasi dan lentur batang tepi. Jalankan ulang lembar beton, dan pemeriksaan baja bila model memiliki buhul pipa las.",
+    "ja": "設計の読み取りが 3 点変わります。EN 1992 とそれに基づく規準では、1 段に収まらない梁の鉄筋を 1 段として読み、有効せいと曲げ耐力を過大に見ていました。今後は図に描かれる段で計算します。断面を回転した柱や独自の局所軸を持つ柱では、層の安定性がせん断力を誤った方向で読み、横移動する層を拘束された層とみなすことがありました。鋼管の溶接接合部は、全ての組合せと弦材の曲げを読むようになりました。コンクリートのシートをやり直し、鋼管の溶接接合部がある場合は鋼材照査もやり直してください。",
+    "vi": "Ba cách đọc thiết kế thay đổi. Theo EN 1992 và các tiêu chuẩn dựa trên nó, mặt dầm có thanh thép không đủ chỗ trong một lớp trước đây được đọc như một lớp, làm chiều cao làm việc và khả năng chịu uốn bị tính quá lớn; nay đọc đúng các lớp được vẽ. Ổn định tầng của cột có tiết diện xoay hoặc trục cục bộ riêng đọc lực cắt sai phương và có thể coi tầng có chuyển vị ngang là tầng được giằng. Nút hàn giữa các ống nay đọc mọi tổ hợp và mô men uốn của thanh cánh. Hãy chạy lại các bảng bê tông, và cả kiểm tra thép nếu mô hình có nút ống hàn.",
+    "ko": "설계에서 세 가지가 바뀝니다. EN 1992와 이를 따르는 기준에서 한 단에 들어가지 않는 보 철근을 한 단으로 읽어 유효깊이와 휨강도를 크게 보았습니다. 이제 도면에 그려지는 단으로 계산합니다. 단면을 회전했거나 고유 국부축이 있는 기둥에서는 층 안정성이 전단력을 잘못된 방향으로 읽어 횡변위 층을 횡지지된 층으로 볼 수 있었습니다. 강관 용접 접합부는 이제 모든 조합과 현재의 휨을 읽습니다. 콘크리트 시트를 다시 실행하고, 강관 용접 접합부가 있으면 강재 검토도 다시 실행하세요.",
+    "pl": "Zmieniają się trzy odczyty wymiarowania. Według EN 1992 i norm na niej opartych strona belki, której pręty nie mieszczą się w jednym rzędzie, była czytana jako jeden rząd, co zawyżało wysokość użyteczną i nośność na zginanie; teraz liczą się rzędy narysowane. Stateczność kondygnacji przy słupach z obróconym przekrojem lub własną osią lokalną czytała siłę poprzeczną w złym kierunku i mogła uznać kondygnację przesuwną za usztywnioną. Spawane węzły rur czytają teraz wszystkie kombinacje i zginanie pasa. Uruchom ponownie arkusze żelbetowe, a przy spawanych węzłach rur także sprawdzenie stali."
+  },
+  "changelog": {
+    "file": "docs/results-changes/design-soundness-audit.md",
+    "heading": "Concrete bar rows, turned columns and tube joints (2026-12-28)"
+  }
+}
