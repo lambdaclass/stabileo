@@ -14,15 +14,19 @@ export type Terrain = 'I' | 'II' | 'III' | 'IV' | 'V';
 export type StatisticalGroup = 1 | 2 | 3 | 4 | 5;
 export type WindStructure = 'concreteFrame' | 'concreteWalls' | 'steelWelded';
 export const WIND_STRUCTURES: readonly WindStructure[] = ['concreteFrame', 'concreteWalls', 'steelWelded'];
+export type WindTorsion = 'none' | 'isolated' | 'neighbours';
+/** 6.1.4: the eccentricity of the drag as a fraction of the face the wind meets. */
+export const WIND_ECCENTRICITY: Readonly<Record<WindTorsion, number>> = { none: 0, isolated: 0.075, neighbours: 0.15 };
 export interface NbrWindInput {
   v0?: number;
   s1?: number;
   category?: Terrain;
   group?: StatisticalGroup;
   structure?: WindStructure;
+  torsion?: WindTorsion;
   directions?: Axes;
 }
-export const WIND_DEFAULTS = { v0: 35, s1: 1, category: 'IV' as Terrain, group: 3 as StatisticalGroup, structure: 'concreteFrame' as WindStructure };
+export const WIND_DEFAULTS = { v0: 35, s1: 1, category: 'IV' as Terrain, group: 3 as StatisticalGroup, structure: 'concreteFrame' as WindStructure, torsion: 'isolated' as WindTorsion };
 
 export type SiteClass = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
 export type UseCategory = 'I' | 'II' | 'III';

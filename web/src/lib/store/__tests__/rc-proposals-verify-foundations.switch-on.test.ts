@@ -24,6 +24,6 @@ describe('the proposals of a frame and a mat verify, or declare their alternativ
     await solveExample('mat-foundation');
     for (const code of ['cirsoc201-2025', 'aci318-19'] as const) expect(failingUnder(code), code).toEqual([]);
     for (const code of ['en1992-1-1', 'bs-en1992-1-1'] as const) expect(failingUnder(code), code).toEqual(['line V13']);
-    expect(failingUnder('ts500-2000')).toEqual(['line V3', 'line V4', 'line V6', 'line V13', 'line V14']);
+    expect(failingUnder('ts500-2000')).toEqual(['line V3', 'line V4', 'line V6', 'line V13']);
   }, 600000);
 });

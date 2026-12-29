@@ -51,6 +51,12 @@ class DirectAnalysisStore {
     return this.designReady ? this.result!.perCombo : null;
   }
 
+  /** AISC's own method, also in a project whose last run was NBR 8800's. */
+  runDirectMethod(): Promise<void> {
+    delete this.settings.method;
+    return this.run();
+  }
+
   async run(): Promise<void> {
     if (this.running) return;
     const m = modelStore.model;

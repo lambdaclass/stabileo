@@ -5,6 +5,7 @@ import { check, ratioOf, type BeamAdopted, type CheckLine, type ComboTable, type
 import { shearCapacity, xuLimit, type Ec2Set, type Mat } from './basis';
 import { barsAt, beamCapacity, geomOf } from './beam-section';
 import { strutMax, torsionMax, torsionSteel } from './beam-checks';
+import { ruleTexts } from './rules';
 import { shearDepth } from '../beam-row';
 import { ec2FlangeWidth } from './flange';
 import { linkSpacingLimit, shearSteel, type BeamEval, type BeamReq } from './beam-row';
@@ -107,7 +108,7 @@ export function beamSteps(set: Ec2Set, d: BeamDemand, c: BeamContext, req: BeamR
     dataSteps(set, d, c, m, f),
     flexureSteps('rcSheets.g.flexBottom', set, meta.gPos, req, e, a.bottom, 'pos', m, f),
     ...(req.top > 0 ? [flexureSteps('rcSheets.g.flexTop', set, meta.gNeg, req, e, a.top, 'neg', m, f)] : []),
-    shearSteps(d, req, e, a, f),
+    shearSteps(set, d, req, e, a, f),
     torsionSteps(d, req, e, a, f),
     crackSteps(req, e, f),
     {
@@ -160,7 +161,7 @@ function flexureSteps(title: string, set: Ec2Set, g: ReqItem, req: BeamReq, e: B
     steps.push({ label: 'rcSheets.s.asStrength', formula: 'As = (η·fcd·b·λx + As2·σs2 − NEd)/fyd', value: `${f(r.as * 1e4)} cm²` });
   }
   steps.push(
-    { label: 'rcSheets.s.asMin', formula: 'As,min = max(0.26·fctm/fyk; 0.0013)·bt·d (9.2.1.1(1))', value: `${f(g.asMin)} cm²` },
+    { label: 'rcSheets.s.asMin', formula: `${ruleTexts(set).beamMin} (9.2.1.1(1))`, value: `${f(g.asMin)} cm²` },
     { label: 'rcSheets.ec2.s.asMax', formula: 'As,max = 0.04·Ac (9.2.1.1(3))', value: `${f(req.asMax)} cm²` },
     { label: 'rcSheets.s.asReq', formula: 'As,req', value: `${f(sign === 'pos' ? req.bottom : req.top)} cm²` },
     { label: 'rcSheets.s.adopted', formula: groupsLabel(bars), value: `${f(groupsArea(bars))} cm²`, ok: groupsArea(bars) >= (sign === 'pos' ? req.bottom : req.top) - 1e-6 },
@@ -172,18 +173,18 @@ function flexureSteps(title: string, set: Ec2Set, g: ReqItem, req: BeamReq, e: B
   return { title, steps };
 }
 
-function shearSteps(d: BeamDemand, req: BeamReq, e: BeamEval, a: BeamAdopted, f: Fmt): StepGroup {
-  const s = req.shear;
+function shearSteps(set: Ec2Set, d: BeamDemand, req: BeamReq, e: BeamEval, a: BeamAdopted, f: Fmt): StepGroup {
+  const s = req.shear, p = set.p, texts = ruleTexts(set);
   return {
     title: 'rcSheets.g.shear',
     steps: [
       { label: 'rcSheets.s.vu', formula: 'VEd', value: `${f(d.vu.value)} kN${d.vu.source ? ` (${d.vu.source.combo})` : ''}` },
       { label: 'rcSheets.ec2.s.vrdc', formula: 'VRd,c = [CRd,c·k·(100·ρl·fck)^⅓ + k1·σcp]·bw·d ≥ (vmin + k1·σcp)·bw·d (6.2.2(1))', value: `k = ${f(s.k, 3)}; ρl = ${f(s.rhoL * 100, 3)} %; σcp = ${f(req.sigmaCp, 2)} MPa → ${f(s.vrdc)} kN` },
-      { label: 'rcSheets.ec2.s.strut', formula: `VRd,max = bw·z·ν1·fcd/(cotθ + tanθ), z = 0.9·d, ${f(1, 0)} ≤ cotθ ≤ ${f(2.5, 1)} (6.2.3(2), (3))`, value: `cotθ = ${f(req.cot, 3)}; VRd,max = ${f(e.vrdMax)} kN` },
+      { label: 'rcSheets.ec2.s.strut', formula: `VRd,max = bw·z·ν1·fcd/(cotθ + tanθ), z = 0.9·d, ${texts.strut}, ${f(p.cotThetaMin, 0)} ≤ cotθ ≤ ${f(p.cotThetaMax, 1)} (6.2.3(2), 6.2.3(3))`, value: `cotθ = ${f(req.cot, 3)}; VRd,max = ${f(e.vrdMax)} kN` },
       { label: 'rcSheets.s.avReq', formula: 'Asw/s = VEd/(z·fywd·cotθ) (6.8)', value: `${f(req.aswS)} cm²/m` },
-      { label: 'rcSheets.s.avMin', formula: 'ρw,min = 0.08·√fck/fyk (9.2.2(5))', value: `${f(s.rhoWMin * 1000, 3)} ‰ → ${f(s.aswMin * 1e4)} cm²/m` },
+      { label: 'rcSheets.s.avMin', formula: `${texts.linkMin} (9.2.2(5))`, value: `${f(s.rhoWMin * 1000, 3)} ‰ → ${f(s.aswMin * 1e4)} cm²/m` },
       { label: 'rcSheets.ec2.s.legs', formula: 'st,max = min(0.75·d; 600 mm) (9.2.2(8))', value: `${req.legs} · st,max = ${f(req.stMax * 100, 1)} cm` },
-      { label: 'rcSheets.s.sMax', formula: req.neglect ? 'sl,max = 0.75·d (9.2.2(6))' : 'min(0.75·d; uk/8; min(b; h)) (9.2.2(6), 9.2.3(3))', value: `${f(req.sMax * 100, 1)} cm` },
+      { label: 'rcSheets.s.sMax', formula: req.neglect ? `${texts.linkSpacing} (9.2.2(6))` : `${texts.torsionSpacing} (9.2.2(6), 9.2.3(3))`, value: `${f(req.sMax * 100, 1)} cm` },
       { label: 'rcSheets.s.stirrups', formula: stirrupsLabel(a.stirrups), value: '' },
       { label: 'rcSheets.s.verifyShear', formula: 'VRd = max(VRd,c; min(Asw/s·z·fywd·cotθ; VRd,max))', value: `${f(e.vrd)} ≥ VEd = ${f(d.vu.value)} kN`, ok: e.shearOk },
     ],

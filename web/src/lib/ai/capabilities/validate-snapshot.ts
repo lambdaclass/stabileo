@@ -27,6 +27,7 @@ const LOAD_SPACE: Record<string, boolean> = {
 const LOAD_REQUIRED: Record<string, readonly string[]> = {
   nodal: ['fx', 'fz', 'my'],
   distributed: ['qI', 'qJ'],
+  pointOnElement: ['a', 'p'],
   nodal3d: ['fx', 'fy', 'fz', 'mx', 'my', 'mz'],
   distributed3d: ['qYI', 'qYJ', 'qZI', 'qZJ'],
 };
@@ -116,10 +117,12 @@ export function validateSnapshot(snapshot: unknown, { existingModel = false } = 
     coords.set(id, [data.x as number, data.y as number, space ? (data.z as number | undefined) ?? 0 : 0]);
   }
 
+  const lengths = new Map<number, number>();
   for (const entry of elements) {
     const [id, data] = parseEntry(entry);
     const [a, b] = [coords.get(asU64(data.nodeI) ?? -1), coords.get(asU64(data.nodeJ) ?? -1)];
-    if (a && b && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < MIN_LENGTH) throw new AiActionError(`element ${id} has zero length`);
+    if (a && b) lengths.set(id, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]));
+    if (a && b && lengths.get(id)! < MIN_LENGTH) throw new AiActionError(`element ${id} has zero length`);
   }
 
   for (const entry of sections) {
@@ -196,6 +199,10 @@ export function validateSnapshot(snapshot: unknown, { existingModel = false } = 
     }
     for (const key of LOAD_REQUIRED[type] ?? []) {
       if (asF64(outer.data[key]) === undefined) throw new AiActionError(`${type} load has no finite ${key}`);
+    }
+    if (!existingModel && type === 'pointOnElement') {
+      const at = outer.data.a as number, length = lengths.get(ref) ?? 0;
+      if (at < 0 || at > length * (1 + 1e-9)) throw new AiActionError(`pointOnElement load on element ${ref}: a must lie between 0 and the member's length (${length} m), got ${at}`);
     }
     for (const [key, v] of Object.entries(outer.data)) {
       if (typeof v === 'number' && !Number.isFinite(v)) throw new AiActionError(`${type} load: ${key} is not finite`);

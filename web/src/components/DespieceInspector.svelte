@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { forceSymbol, planeForceSymbol } from '../lib/i18n/force-symbols';
   import { modelStore, uiStore, resultsStore } from '../lib/store';
   import { t } from '../lib/i18n';
   import { inspectMember, inspectNode } from '../lib/canvas/draw-despiece';
@@ -93,7 +94,7 @@
     {:else}
       <table class="dsp-table">
         <thead>
-          <tr><th>{t('despiece.colMember')}</th>{#each actions[0].components as c}<th>{c.label} ({unitQ(qtyOf(c.label))})</th>{/each}</tr>
+          <tr><th>{t('despiece.colMember')}</th>{#each actions[0].components as c}<th>{is3D ? forceSymbol(c.label) : planeForceSymbol(c.label)} ({unitQ(qtyOf(c.label))})</th>{/each}</tr>
         </thead>
         <tbody>
           {#each actions as a}
