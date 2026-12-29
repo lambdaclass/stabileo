@@ -83,3 +83,36 @@ test('an IPE turned on its side is read on its weak axis, in the table and in th
   expect(Math.abs(s.max - weak), `${s.max} for ${weak}`).toBeLessThan(0.02 * weak);
   expect(Math.abs(s.top - weak)).toBeLessThan(0.03 * weak);
 });
+
+test('in the plane, a member with no outline is left uncoloured, and pointing at it says why @smoke', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/app/basic?e2e=1');
+  await page.waitForFunction(() => window.__stabileo?.solverReady());
+  await page.evaluate(() => window.__stabileoActions.loadModelData({
+    name: 'Angle with no dimensions',
+    materials: [{ id: 1, name: 'Steel', e: 200000, nu: 0.3, rho: 0, fy: 250 }],
+    sections: [{ id: 1, name: 'Angle', shape: 'L', a: 19.15e-4, iy: 176.7e-8, iz: 176.7e-8, j: 1e-7 }],
+    nodes: [{ id: 1, x: -4, y: 0, z: 0 }, { id: 2, x: 0, y: 0, z: 0 }],
+    elements: [{ id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }],
+    supports: [{ id: 1, nodeId: 1, type: 'fixed' }],
+    loads: [{ type: 'pointOnElement', data: { id: 1, elementId: 1, a: 4, p: -2, caseId: 1 } }],
+    plates: [], quads: [], constraints: [],
+    loadCases: [{ id: 1, name: 'Live', type: 'L' }], combinations: [{ id: 1, name: 'Live', factors: [{ caseId: 1, factor: 1 }] }],
+  }));
+  await page.evaluate(() => window.__stabileoActions.solve());
+  await page.getByTestId('rb-cmd-stress').click();
+  await expect(page.getByTestId('colour-map-sections')).toContainText('1');
+
+  const drawn = await page.evaluateHandle(() => {
+    const seen = new Set<string>(), fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (...args) { seen.add(args[0]); return fillText.apply(this, args); };
+    return seen;
+  });
+  const at = await page.evaluate(() => {
+    const a = window.__stabileo.nodeScreenPos(1)!, b = window.__stabileo.nodeScreenPos(2)!;
+    return { x: a.x + 0.4 * (b.x - a.x), y: a.y + 0.4 * (b.y - a.y) };
+  });
+  await page.mouse.move(at.x, at.y);
+  await expect.poll(async () => errors[0] ?? (await drawn.evaluate((s) => [...s].some((v) => /outline|contorno/.test(v))))).toBe(true);
+});

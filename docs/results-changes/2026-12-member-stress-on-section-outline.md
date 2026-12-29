@@ -1,6 +1,6 @@
 # Member stresses on the section's own outline and axes
 
-The solver gives each member's N, My and Mz along its axes. The stresses shown on screen are worked out from them afterwards, by the member stress table and its CSV, the workbook's Stresses sheet, the section stress panel and the colour maps. Those readings were wrong in sections that are turned or not symmetric. The forces were right.
+The solver gives each member's N, My and Mz along its axes. The stresses shown on screen are worked out from them afterwards, by the member stress table and its CSV, the workbook's Stresses sheet, the section stress panel and the colour maps. Those readings were wrong in sections that are turned or not symmetric, most often too small: of 72 readings of angles and pairs of angles measured in the app, 44 were low by up to 47 %, 6 were high by up to 12 % and 22 were right. A turned section bent the other way read too high instead of too low. The forces were right.
 
 ## What was wrong
 
