@@ -11,6 +11,7 @@ import { toolDefinitions } from '../capabilities/registry';
 import { buildSystemPrompt } from '../capabilities/build-model';
 import { normalizeSnapshotReleases } from '../build-model';
 import { saySelfWeight, selfWeightAssumption, selfWeightTold, takeSelfWeight } from '../draft-self-weight';
+import { buildPromptParts } from '../capabilities';
 import { runGlobalSolve } from '../../engine/live-calc';
 import { checkedLoad, interpretedLoad, solvedLoad } from '../interpreted-load';
 
@@ -58,6 +59,17 @@ describe('what the tool is told of the members\' own weight', () => {
     const p = (toolDefinitions('2d', false).find((t) => t.name === name)!.input_schema.properties as Record<string, { type: string; description: string }>).self_weight!;
     expect(p.type).toBe('boolean');
     expect(p.description).toMatch(/only when the person says which/);
+    expect(p.description).toMatch(/on top of the loads \(true\)/);
+    expect(p.description).toMatch(/A load plus self-weight is true; a load that already includes it is false/);
+  });
+
+  it('the rule tells a load plus the weight from a load that already includes it, in every language it is asked in', () => {
+    for (const locale of ['es', 'en', 'pt']) {
+      const { system } = buildPromptParts(locale, '2d');
+      expect(system).toContain('«10 kN/m plus self-weight» is true: the weight comes on top. «10 kN/m including self-weight» is false: the load already holds it. Either way q is the number they gave.');
+      expect(system).toContain('never add it to q');
+    }
+    expect(buildPromptParts('es', '3d').system).not.toContain('including self-weight');
   });
 
   it.each([

@@ -63,7 +63,7 @@ const LOAD_TYPES: Record<AnalysisMode, Array<{ name: string; fields: string[]; d
   ],
 };
 
-const SELF_WEIGHT = "Count the members' own weight (true) or not (false); only when the person says which";
+const SELF_WEIGHT = "Count the members' own weight on top of the loads (true) or not (false); only when the person says which. A load plus self-weight is true; a load that already includes it is false";
 
 export function generatorCatalog(): GeneratorDef[] {
   return [
