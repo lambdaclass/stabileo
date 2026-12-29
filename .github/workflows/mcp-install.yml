@@ -191,6 +191,7 @@ jobs:
             .nvmrc
             web/package.json
             web/mcp/viewer
+            web/mcp/demos
             .github/actions/browser-deps
             .github/scripts/browser-deps.py
             .github/scripts/retry-infra.sh
@@ -211,7 +212,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/viewer" && cd "$RUNNER_TEMP/viewer" && npm init -y > /dev/null
           npm install --no-audit --no-fund "$(ls "$GITHUB_WORKSPACE"/candidates/*.tgz)" "@modelcontextprotocol/sdk@$sdk" "@playwright/test@$playwright"
           node_modules/.bin/playwright install chromium
-          cp "$GITHUB_WORKSPACE/web/mcp/viewer/harness.mjs" .
+          cp -R "$GITHUB_WORKSPACE/web/mcp/viewer" "$GITHUB_WORKSPACE/web/mcp/demos" .
       - name: Install Chromium system dependencies
         uses: ./.github/actions/browser-deps
         with:
@@ -221,12 +222,16 @@ jobs:
       - name: The viewer draws every figure, the 3D view and the chart in an MCP Apps host page
         run: |
           cd "$RUNNER_TEMP/viewer"
-          STABILEO_SERVER="$PWD/node_modules/@stabileo/mcp/supervisor.mjs" node harness.mjs --check "$RUNNER_TEMP/viewer-screens"
+          STABILEO_SERVER="$PWD/node_modules/@stabileo/mcp/supervisor.mjs" node viewer/harness.mjs --check "$RUNNER_TEMP/viewer-screens"
+      - name: The examples of stabileo.com/mcp still give the numbers the page quotes
+        run: |
+          cd "$RUNNER_TEMP/viewer"
+          STABILEO_SERVER="$PWD/node_modules/@stabileo/mcp/supervisor.mjs" node demos/landing.mjs "$RUNNER_TEMP/viewer-screens/landing"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: mcp-viewer-screens
-          path: ${{ runner.temp }}/viewer-screens/*.png
+          path: ${{ runner.temp }}/viewer-screens/**/*.png
 
   summary:
     needs: [build, install, viewer]

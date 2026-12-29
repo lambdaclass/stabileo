@@ -91,10 +91,11 @@ if (out) {
   const { tools } = await client.listTools();
   const html = (await client.readResource({ uri: tools.find((t) => t._meta?.ui?.resourceUri)._meta.ui.resourceUri })).contents[0].text;
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 900, height: 620 }, deviceScaleFactor: 2 });
+  const page = await browser.newPage({ viewport: { width: 900, height: 620 }, deviceScaleFactor: 3 });
   await page.exposeFunction('report', () => {});
   await page.exposeFunction('callServer', (p) => client.callTool(p));
   await page.setContent(hostPage('en'));
+  await page.locator('#v').evaluate((v) => { v.style.width = '560px'; v.style.border = '0'; v.style.borderRadius = '0'; });
   const f = page.frameLocator('#v');
   const tab = (name) => f.locator(`[data-tab=${name}]`).click();
   const combination = async () => f.locator('#scope').selectOption(await f.locator('#scope option', { hasText: '1.2D' }).first().getAttribute('value'));
