@@ -1,0 +1,53 @@
+{
+  "id": "stair-half-landing-span",
+  "date": "2026-12-29",
+  "prs": [
+    3162
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "turningStairs"
+    ]
+  },
+  "title": {
+    "en": "Span of stairs with a half landing",
+    "es": "Luz de las escaleras con descanso intermedio",
+    "pt": "Vão das escadas com patamar intermediário",
+    "de": "Stützweite von Treppen mit Halbpodest",
+    "fr": "Portée des escaliers à palier intermédiaire",
+    "tr": "Ara sahanlıklı merdivenlerin açıklığı",
+    "hu": "Közbenső pihenős lépcsők fesztávja",
+    "it": "Luce delle scale con pianerottolo intermedio",
+    "nl": "Overspanning van trappen met een tussenbordes",
+    "zh": "带中间平台楼梯的计算跨度",
+    "ru": "Пролёт лестниц с промежуточной площадкой",
+    "id": "Bentang tangga dengan bordes antara",
+    "ja": "踊り場で折り返す階段のスパン",
+    "vi": "Nhịp cầu thang có chiếu nghỉ",
+    "ko": "중간 계단참이 있는 계단의 경간",
+    "pl": "Rozpiętość schodów ze spocznikiem międzypiętrowym"
+  },
+  "explanation": {
+    "en": "Concrete sheets now span each flight over the depth of the landing it meets. Where the stair turns, they used to span it over the whole way round the turn, which asked for more steel and thickness than needed. Open the stair sheets again and review any bars adopted before.",
+    "es": "Las planillas de hormigón ahora toman como luz de cada tramo la profundidad del descanso al que llega. Donde la escalera gira, antes tomaban todo el recorrido del giro, lo que pedía más armadura y espesor de los necesarios. Vuelva a abrir las planillas de escaleras y revise la armadura adoptada antes.",
+    "pt": "As planilhas de concreto agora consideram no vão de cada lance a profundidade do patamar a que ele chega. Onde a escada muda de direção, antes consideravam todo o percurso da volta, o que exigia mais armadura e espessura do que o necessário. Abra novamente as planilhas de escadas e revise a armadura adotada antes.",
+    "de": "Die Betontabellen setzen für jeden Lauf nun die Tiefe des anschließenden Podests an. An Richtungswechseln wurde bisher der gesamte Weg um die Wendung angesetzt, was mehr Bewehrung und Dicke als nötig verlangte. Öffnen Sie die Treppentabellen erneut und prüfen Sie zuvor übernommene Bewehrung.",
+    "fr": "Les tableaux de béton prennent désormais pour chaque volée la profondeur du palier qu’elle rejoint. Aux changements de direction, ils prenaient tout le parcours du virage, ce qui demandait plus d’armatures et d’épaisseur que nécessaire. Rouvrez les tableaux d’escaliers et vérifiez les armatures adoptées auparavant.",
+    "tr": "Betonarme tabloları artık her kolun açıklığında ulaştığı sahanlığın derinliğini kullanır. Merdivenin döndüğü yerde önceden dönüşün tüm yolu alınıyordu; bu, gerekenden fazla donatı ve kalınlık istiyordu. Merdiven tablolarını yeniden açın ve önceden seçilen donatıyı gözden geçirin.",
+    "hu": "A vasbeton táblázatok mostantól minden lépcsőkar fesztávjában a csatlakozó pihenő mélységét veszik figyelembe. A fordulónál korábban a forduló teljes útját számították, ami a szükségesnél több vasalást és nagyobb vastagságot kívánt. Nyissa meg újra a lépcsők táblázatait, és ellenőrizze a korábban elfogadott vasalást.",
+    "it": "Le tabelle del calcestruzzo ora considerano nella luce di ogni rampa la profondità del pianerottolo a cui arriva. Dove la scala gira, prima consideravano tutto il percorso della svolta, richiedendo più armatura e spessore del necessario. Riaprire le tabelle delle scale e ricontrollare l’armatura adottata in precedenza.",
+    "nl": "De betonstaten rekenen voor de overspanning van elke traparm nu met de diepte van het bordes waarop die aankomt. Waar de trap draait, rekenden ze eerder met de hele weg door de bocht, wat meer wapening en dikte vroeg dan nodig. Open de trapstaten opnieuw en controleer eerder overgenomen wapening.",
+    "zh": "混凝土计算表现在按每个梯段所接平台的深度确定计算跨度。此前在楼梯转折处按整个转折路径计算，所需配筋和板厚偏大。请重新打开楼梯计算表，并复核此前已采用的配筋。",
+    "ru": "В расчётных таблицах железобетона пролёт каждого марша теперь включает глубину площадки, к которой он примыкает. На повороте лестницы раньше учитывался весь путь поворота, что требовало больше арматуры и большей толщины, чем нужно. Откройте таблицы лестниц заново и проверьте ранее принятую арматуру.",
+    "id": "Lembar perhitungan beton kini memakai kedalaman bordes yang ditemui setiap lajur tangga sebagai bagian bentangnya. Di tempat tangga berbelok, sebelumnya dipakai seluruh lintasan belokan sehingga tulangan dan tebal yang diminta lebih besar dari yang perlu. Buka kembali lembar tangga dan tinjau tulangan yang sudah diterapkan sebelumnya.",
+    "ja": "コンクリート計算表では、各階段のスパンに、接続する踊り場の奥行きを用いるようになりました。以前は折り返し部分で曲がる経路全体を含めていたため、必要以上の鉄筋量と厚さを求めていました。階段の計算表を開き直し、以前に採用した配筋を確認してください。",
+    "vi": "Bảng tính bê tông nay lấy chiều sâu của chiếu nghỉ mà mỗi vế thang nối vào để tính nhịp. Ở chỗ thang đổi hướng, trước đây bảng tính lấy toàn bộ đường vòng, nên yêu cầu cốt thép và chiều dày lớn hơn mức cần thiết. Hãy mở lại bảng tính cầu thang và xem lại cốt thép đã chọn trước đó.",
+    "ko": "콘크리트 계산표는 이제 각 계단 경사부가 만나는 계단참의 깊이를 경간에 포함합니다. 이전에는 계단이 꺾이는 곳에서 돌아가는 경로 전체를 포함하여 필요 이상의 철근량과 두께를 요구했습니다. 계단 계산표를 다시 열고 이전에 채택한 배근을 검토하십시오.",
+    "pl": "Arkusze żelbetowe przyjmują teraz w rozpiętości każdego biegu głębokość spocznika, do którego on dochodzi. W miejscu zmiany kierunku przyjmowały wcześniej całą drogę zakrętu, co wymagało większego zbrojenia i grubości, niż potrzeba. Otwórz ponownie arkusze schodów i sprawdź wcześniej przyjęte zbrojenie."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-stair-half-landing-span.md",
+    "heading": "Span of stairs with a half landing"
+  }
+}
