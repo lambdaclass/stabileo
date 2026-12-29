@@ -2,6 +2,7 @@
 <script lang="ts">
   import InfoTip from '../../../InfoTip.svelte';
   import { t } from '../../../../lib/i18n';
+  import { num } from '../../../../lib/steel-sheets/format';
 
   let { cf = $bindable() }: { cf: Record<string, string> } = $props();
   const seated = $derived(!!cf.jKind && cf.jKind !== 'endPlate');
@@ -20,7 +21,7 @@
   </select></label>
   {#if cf.jKind}
     <label>{t('hog.ha')} <input inputmode="decimal" bind:value={cf.jHa} data-testid="hog-ha" /></label>
-    <label>βvm <select bind:value={cf.jBeta} data-testid="hog-beta"><option value="0.85">0,85</option><option value="0.9">0,90</option><option value="0.95">0,95</option></select></label>
+    <label>βvm <select bind:value={cf.jBeta} data-testid="hog-beta"><option value="0.85">{num(0.85, 2)}</option><option value="0.9">{num(0.9, 2)}</option><option value="0.95">{num(0.95, 2)}</option></select></label>
     <label>{t('hog.load')} <select bind:value={cf.jLoad}><option value="uniform">{t('hog.load.uniform')}</option><option value="thirds">{t('hog.load.thirds')}</option></select></label>
   {/if}
   {#if seated}

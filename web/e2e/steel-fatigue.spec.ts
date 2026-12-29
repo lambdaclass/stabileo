@@ -19,7 +19,7 @@ const floor = {
     materials: [[1, { id: 1, name: 'A572 Gr. 50', e: 200000, nu: 0.3, rho: 78.5, fy: 345, fu: 450 }]],
     sections: [[1, { id: 1, name: 'IPE 400', profileFamily: 'IPE', shape: 'I', a: 84.5e-4, iy: 23130e-8, iz: 1318e-8, j: 51.1e-8, h: 0.4, b: 0.18, tw: 0.0086, tf: 0.0135 }]],
     supports: corners.map((nodeId, k) => [k + 1, { id: k + 1, nodeId, type: 'fixed3d' }]),
-    loads: [1, 2].flatMap((caseId) => secondaries.map((_, k) => ({ type: 'distributed3d', data: { id: k + 1 + 4 * (caseId - 1), elementId: mains.length + k + 1, caseId, qYI: 0, qYJ: 0, qZI: -9, qZJ: -9 } }))),
+    loads: [1, 2].flatMap((caseId) => secondaries.map((_, k) => ({ type: 'distributed3d', data: { id: k + 1 + 4 * (caseId - 1), elementId: mains.length + k + 1, caseId, qYI: 0, qYJ: 0, qZI: -6, qZJ: -6 } }))),
     loadCases: [{ id: 1, name: 'Dead', type: 'D' }, { id: 2, name: 'Cart', type: 'L' }],
     combinations: [{ id: 1, name: 'U', factors: [{ caseId: 1, factor: 1.35 }, { caseId: 2, factor: 1.5 }] }],
     nextId: { node: 13, element: 14, material: 2, section: 2, support: 7, load: 9, loadCase: 3, combination: 2 },
@@ -45,7 +45,7 @@ test('@smoke fatigue reads a detail and its cycles, and a composite beam takes t
   await expect(row).toHaveAttribute('data-verdict', 'missing');
   await page.getByTestId('fat-case-2').check();
   await expect(row).toHaveAttribute('data-verdict', 'fail');
-  await expect(row).toContainText('18');
+  await expect(row).toContainText('39.9');
   await page.getByTestId('fat-cycles').fill('10000');
   await page.getByTestId('fat-cycles').press('Tab');
   await expect(row).toHaveAttribute('data-verdict', 'ok');

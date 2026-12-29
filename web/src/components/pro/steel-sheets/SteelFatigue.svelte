@@ -87,9 +87,11 @@
   .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
   .scroll { overflow-x: auto; }
   label { display: inline-flex; align-items: center; gap: 4px; color: var(--st-text-2); }
-  fieldset { display: flex; flex-wrap: wrap; gap: 4px 12px; min-width: 0; margin: 0; border: 1px solid var(--st-hair); border-radius: 4px; color: var(--st-text-2); }
+  fieldset { display: flex; flex-wrap: wrap; gap: 4px 12px; min-width: 0; margin: 0; padding: 0; border: 0; color: var(--st-text-2); }
+  legend { float: left; padding: 0; }
   input, select, .bar button { font: inherit; font-size: 0.74rem; height: 26px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; }
   select { max-width: 260px; }
+  input[type=checkbox] { height: auto; margin: 0; }
   .bar button { padding: 0 10px; cursor: pointer; }
   .bar button:disabled { opacity: 0.55; cursor: not-allowed; }
   input[type='number'] { width: 84px; }
