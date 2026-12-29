@@ -1128,6 +1128,25 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       if (!raised.size) break;
       proposed = next; bars = layout(proposed); env = verify(proposed, bars); iterations++;
     }
+    for (let guard = 0; code.spanRow && guard < 12; guard++) {
+      const sa = spanAdoptedOf(proposed, bars);
+      const next: LineAdopted = JSON.parse(JSON.stringify(proposed));
+      const raised = new Set<string>();
+      spans.forEach((s, k) => {
+        for (const w of spanRowOf(k, sa[k]!).wide ?? []) {
+          const at = w.face === 'bottom' ? `b${k}` : Math.abs(w.x - s.L / 2) < s.L / 6 ? 'run' : `t${w.x < s.L / 2 ? k : k + 1}`;
+          if (raised.has(at)) continue;
+          raised.add(at);
+          if (at === 'run') next.top = oneMore(next.top);
+          else if (w.face === 'bottom') next.spanBottom[k] = oneMore(next.spanBottom[k]!);
+          else { const j = Number(at.slice(1)); next.supportTop[j] = oneMore(next.supportTop[j]!); }
+        }
+      });
+      if (!raised.size) break;
+      const nextBars = layout(next);
+      if (fitsFaces(proposed, bars) && !fitsFaces(next, nextBars)) { bars = layout(proposed); break; }
+      proposed = next; bars = nextBars; env = verify(proposed, bars); iterations++;
+    }
     if (code.spanRow) {
       const score = (p: LineAdopted) => {
         const laid = layout(p), e = verify(p, laid), sa = spanAdoptedOf(p, laid);

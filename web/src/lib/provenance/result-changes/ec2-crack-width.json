@@ -1,0 +1,57 @@
+{
+  "id": "ec2-crack-width",
+  "date": "2026-12-29",
+  "prs": [
+    0
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteBarSchedule",
+      "ec2ColumnDesign"
+    ]
+  },
+  "quantities": [
+    "rc"
+  ],
+  "title": {
+    "en": "Crack width of beams and slabs under Eurocode 2",
+    "es": "Ancho de fisura de vigas y losas con el Eurocódigo 2",
+    "pt": "Abertura de fissura de vigas e lajes pelo Eurocódigo 2",
+    "de": "Rissbreite von Balken und Platten nach Eurocode 2",
+    "fr": "Ouverture de fissure des poutres et dalles selon l'Eurocode 2",
+    "hu": "Gerendák és lemezek repedéstágassága az Eurocode 2 szerint",
+    "tr": "Eurocode 2'ye göre kiriş ve döşemelerde çatlak genişliği",
+    "it": "Ampiezza delle fessure di travi e solette secondo l'Eurocodice 2",
+    "nl": "Scheurwijdte van balken en platen volgens Eurocode 2",
+    "zh": "欧洲规范 2 下梁和板的裂缝宽度",
+    "ru": "Ширина раскрытия трещин балок и плит по Еврокоду 2",
+    "id": "Lebar retak balok dan pelat menurut Eurocode 2",
+    "ja": "ユーロコード 2 における梁とスラブのひび割れ幅",
+    "vi": "Bề rộng vết nứt của dầm và sàn theo Eurocode 2",
+    "ko": "유로코드 2에 따른 보와 슬래브의 균열 폭",
+    "pl": "Szerokość rys belek i płyt według Eurokodu 2"
+  },
+  "explanation": {
+    "en": "Review the beams and the slabs thicker than 20 cm designed under Eurocode 2, its United Kingdom annex, the Código Estructural or the NTC 2018. Their cracks were controlled with the tables of bar spacing and diameter, which assume a cover of 25 mm and accept thick bars far apart. The sheets now calculate the crack width of 7.3.4, with the real cover, and compare it with 0.3 mm. With covers of 40 mm or more, or few thick bars, some reinforcement that passed now needs more bars; some that failed now passes. Strength does not change.",
+    "es": "Revisá las vigas y las losas de más de 20 cm diseñadas con el Eurocódigo 2, su anexo del Reino Unido, el Código Estructural o las NTC 2018. La fisuración se controlaba con las tablas de separación y diámetro de barras, que suponen un recubrimiento de 25 mm y aceptan barras gruesas muy separadas. Ahora las planillas calculan el ancho de fisura de 7.3.4, con el recubrimiento real, y lo comparan con 0,3 mm. Con recubrimientos de 40 mm o más, o con pocas barras gruesas, algunas armaduras que verificaban ahora necesitan más barras; otras que no verificaban ahora sí. La resistencia no cambia.",
+    "pt": "Revise as vigas e as lajes com mais de 20 cm dimensionadas pelo Eurocódigo 2, seu anexo do Reino Unido, o Código Estructural ou as NTC 2018. A fissuração era controlada pelas tabelas de espaçamento e diâmetro das barras, que supõem um cobrimento de 25 mm e aceitam barras grossas muito afastadas. Agora as planilhas calculam a abertura de fissura de 7.3.4, com o cobrimento real, e a comparam com 0,3 mm. Com cobrimentos de 40 mm ou mais, ou com poucas barras grossas, algumas armaduras que passavam agora precisam de mais barras; outras que não passavam agora passam. A resistência não muda.",
+    "de": "Prüfen Sie die Balken und die über 20 cm dicken Platten, die nach Eurocode 2, seinem britischen Anhang, dem Código Estructural oder den NTC 2018 bemessen wurden. Die Rissbreite wurde über die Tabellen für Stababstand und Stabdurchmesser begrenzt, die eine Betondeckung von 25 mm voraussetzen und dicke, weit auseinanderliegende Stäbe zulassen. Jetzt wird die Rissbreite nach 7.3.4 mit der tatsächlichen Betondeckung berechnet und mit 0,3 mm verglichen. Bei Deckungen ab 40 mm oder wenigen dicken Stäben braucht manche bisher ausreichende Bewehrung nun mehr Stäbe; andere, die nicht ausreichte, genügt jetzt. Die Tragfähigkeit ändert sich nicht.",
+    "fr": "Vérifiez les poutres et les dalles de plus de 20 cm dimensionnées selon l'Eurocode 2, son annexe britannique, le Código Estructural ou les NTC 2018. La fissuration était maîtrisée par les tableaux d'espacement et de diamètre des barres, qui supposent un enrobage de 25 mm et acceptent de grosses barres très espacées. Les feuilles calculent maintenant l'ouverture de fissure de 7.3.4, avec l'enrobage réel, et la comparent à 0,3 mm. Avec un enrobage de 40 mm ou plus, ou peu de grosses barres, certaines armatures qui convenaient demandent plus de barres; d'autres qui ne convenaient pas conviennent. La résistance ne change pas.",
+    "hu": "Ellenőrizze az Eurocode 2, annak brit melléklete, a Código Estructural vagy az NTC 2018 szerint tervezett gerendákat és a 20 cm-nél vastagabb lemezeket. A repedéseket eddig a vastávolság és a vasátmérő táblázatai korlátozták, amelyek 25 mm betonfedést tételeznek fel, és elfogadják az egymástól távoli vastag betéteket. A lapok most a 7.3.4 szerinti repedéstágasságot számítják a valódi betonfedéssel, és 0,3 mm-rel vetik össze. Legalább 40 mm fedésnél vagy kevés vastag betétnél egyes eddig megfelelő vasalásokhoz több betét kell; mások, amelyek nem feleltek meg, most megfelelnek. A teherbírás nem változik.",
+    "tr": "Eurocode 2, Birleşik Krallık eki, Código Estructural veya NTC 2018 ile tasarlanan kirişleri ve 20 cm'den kalın döşemeleri gözden geçirin. Çatlaklar, 25 mm pas payı varsayan ve birbirinden uzak kalın donatıları kabul eden aralık ve çap tablolarıyla sınırlanıyordu. Tablolar artık 7.3.4'teki çatlak genişliğini gerçek pas payıyla hesaplıyor ve 0,3 mm ile karşılaştırıyor. 40 mm ve üzeri pas payında ya da az sayıda kalın donatıda, daha önce yeterli olan bazı donatılar şimdi daha fazla çubuk gerektiriyor; yetersiz olan bazıları ise artık yeterli. Dayanım değişmiyor.",
+    "it": "Riveda le travi e le solette più spesse di 20 cm progettate con l'Eurocodice 2, il suo annesso britannico, il Código Estructural o le NTC 2018. La fessurazione era controllata con le tabelle di interasse e diametro delle barre, che presuppongono un copriferro di 25 mm e accettano barre grosse molto distanti. Ora i fogli calcolano l'ampiezza delle fessure di 7.3.4, con il copriferro reale, e la confrontano con 0,3 mm. Con copriferri di 40 mm o più, o con poche barre grosse, alcune armature che verificavano richiedono ora più barre; altre che non verificavano ora verificano. La resistenza non cambia.",
+    "nl": "Controleer de balken en de platen dikker dan 20 cm die zijn ontworpen volgens Eurocode 2, de Britse bijlage, de Código Estructural of de NTC 2018. De scheurvorming werd beheerst met de tabellen voor staafafstand en -diameter, die een dekking van 25 mm aannemen en dikke staven ver uit elkaar toelaten. De bladen berekenen nu de scheurwijdte van 7.3.4 met de werkelijke dekking en vergelijken die met 0,3 mm. Bij een dekking van 40 mm of meer, of bij weinig dikke staven, vraagt sommige wapening die voldeed nu meer staven; andere die niet voldeed, voldoet nu wel. De sterkte verandert niet.",
+    "zh": "请复核按欧洲规范 2、其英国附录、西班牙结构规范或 NTC 2018 设计的梁以及厚度超过 20 cm 的板。此前裂缝按钢筋间距和直径表控制，这些表假定保护层为 25 mm，并接受间距很大的粗钢筋。现在表单按 7.3.4 以实际保护层计算裂缝宽度，并与 0.3 mm 比较。保护层为 40 mm 及以上，或只有少量粗钢筋时，部分原先满足的配筋现在需要更多钢筋；也有原先不满足的现在满足。承载力不变。",
+    "ru": "Проверьте балки и плиты толще 20 см, рассчитанные по Еврокоду 2, его британскому приложению, Código Estructural или NTC 2018. Раскрытие трещин ограничивалось таблицами шага и диаметра стержней, которые предполагают защитный слой 25 мм и допускают толстые, далеко расположенные стержни. Теперь листы вычисляют ширину раскрытия трещин по 7.3.4 с фактическим защитным слоем и сравнивают её с 0,3 мм. При слое 40 мм и более или при немногих толстых стержнях часть прежде достаточного армирования требует больше стержней; часть недостаточного теперь проходит. Прочность не меняется.",
+    "id": "Tinjau kembali balok dan pelat yang lebih tebal dari 20 cm yang dirancang menurut Eurocode 2, lampiran Britania Raya, Código Estructural, atau NTC 2018. Retak dikendalikan dengan tabel jarak dan diameter batang, yang menganggap selimut 25 mm dan menerima batang besar yang berjauhan. Kini lembar menghitung lebar retak pasal 7.3.4 dengan selimut sebenarnya dan membandingkannya dengan 0,3 mm. Dengan selimut 40 mm atau lebih, atau sedikit batang besar, sebagian tulangan yang dulu memenuhi kini memerlukan lebih banyak batang; sebagian yang dulu tidak memenuhi kini memenuhi. Kekuatan tidak berubah.",
+    "ja": "ユーロコード 2、その英国附属書、Código Estructural または NTC 2018 で設計した梁と、厚さ 20 cm を超えるスラブを見直してください。ひび割れは鉄筋の間隔と径の表で制御していましたが、この表はかぶり 25 mm を前提とし、間隔の大きい太い鉄筋も認めます。現在は 7.3.4 のひび割れ幅を実際のかぶりで計算し、0.3 mm と比較します。かぶりが 40 mm 以上の場合や太い鉄筋が少ない場合、これまで満足していた配筋の一部は鉄筋を増やす必要があり、満足していなかった一部は満足するようになります。耐力は変わりません。",
+    "vi": "Hãy xem lại các dầm và các sàn dày hơn 20 cm được thiết kế theo Eurocode 2, phụ lục của Vương quốc Anh, Código Estructural hoặc NTC 2018. Trước đây vết nứt được kiểm soát bằng bảng khoảng cách và đường kính thanh, vốn giả thiết lớp bảo vệ 25 mm và chấp nhận các thanh lớn đặt xa nhau. Nay các bảng tính bề rộng vết nứt theo 7.3.4 với lớp bảo vệ thực và so với 0,3 mm. Với lớp bảo vệ từ 40 mm trở lên, hoặc ít thanh lớn, một số cốt thép trước đây đạt nay cần thêm thanh; một số trước đây không đạt nay đạt. Khả năng chịu lực không đổi.",
+    "ko": "유로코드 2, 영국 부속서, Código Estructural 또는 NTC 2018로 설계한 보와 두께 20 cm를 넘는 슬래브를 다시 검토하십시오. 지금까지 균열은 철근 간격과 직경 표로 제어했는데, 이 표는 피복 25 mm를 가정하고 간격이 넓은 굵은 철근도 허용합니다. 이제 시트는 7.3.4의 균열 폭을 실제 피복으로 계산하여 0.3 mm와 비교합니다. 피복이 40 mm 이상이거나 굵은 철근이 적은 경우, 만족하던 배근 일부는 철근이 더 필요하고, 만족하지 않던 일부는 이제 만족합니다. 강도는 변하지 않습니다.",
+    "pl": "Sprawdź belki oraz płyty grubsze niż 20 cm zaprojektowane według Eurokodu 2, jego załącznika brytyjskiego, Código Estructural lub NTC 2018. Zarysowanie ograniczano tablicami rozstawu i średnicy prętów, które zakładają otulinę 25 mm i dopuszczają grube pręty w dużym rozstawie. Teraz arkusze obliczają szerokość rys według 7.3.4 z rzeczywistą otuliną i porównują ją z 0,3 mm. Przy otulinie 40 mm lub większej albo przy niewielu grubych prętach część zbrojenia, które wystarczało, wymaga teraz więcej prętów; część, która nie wystarczała, teraz wystarcza. Nośność się nie zmienia."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-ec2-crack-width.md",
+    "heading": "Crack width of beams and slabs under Eurocode 2"
+  }
+}

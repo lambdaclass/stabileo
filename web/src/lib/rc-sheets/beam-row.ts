@@ -171,6 +171,8 @@ export interface BeamRow {
   /** Rounds the proposal took to verify, 0 for bars a person adopted. */
   iterations: number;
   flexure: FlexureCheck[];
+  /** Where a face's cracks are wider than the code allows, m along the span; only for the codes that calculate them. */
+  wide?: ReadonlyArray<{ face: 'top' | 'bottom'; x: number }>;
   verifications: CheckLine[];
   combos: ComboTable;
   status: RowStatus;

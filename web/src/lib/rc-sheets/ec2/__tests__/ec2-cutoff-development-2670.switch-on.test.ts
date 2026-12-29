@@ -20,7 +20,7 @@ function rowsOf(set: Ec2Set, hog: number) {
   });
   return [0, 1].map((k) => {
     const d: BeamDemand & Serviceable = {
-      service: { dead: { k: 0, m: 100 }, live: { k: 0, m: 0 }, roof: { k: 0, m: 0 }, names: { dead: 'D', live: 'L', roof: 'Lr' } },
+      service: { dead: { k: 0, m: 0.65 * (150 - hog / 2) }, live: { k: 0, m: 0 }, roof: { k: 0, m: 0 }, names: { dead: 'D', live: 'L', roof: 'Lr' } },
       key: `beam:1:${k}`, name: 'V1', length: L, b: 0.3, h: 0.6,
       start: env(0, 0, k === 1 ? hog : 0), span: env(3, 150 - hog / 2, 0), end: env(L, 0, k === 0 ? hog : 0),
       negAny: { value: 0 }, nNegAny: 0, vu: { value: 150 }, nAtV: 0, tu: { value: 0 }, combos: [] as BeamComboForces[],
