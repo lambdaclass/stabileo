@@ -10886,7 +10886,7 @@ const pt: Translations = {
   'ifc.export.concrete': 'Concreto',
   'ifc.previewTitle': 'Vista do que é importado',
   'desk.tab.materials': 'Outros materiais',
-  'mat.lead': 'Madeira (CIRSOC 601, NBR 7190-1), alumínio (EN 1999-1-1), perfis formados a frio (CIRSOC 303) e elementos mistos aço-concreto (AISC 360-10, capítulo I, ao qual o CIRSOC 301 remete). Os resultados são cálculos: são informados como dentro do limite ou excedidos.',
+  'mat.lead': 'Madeira (CIRSOC 601, NBR 7190-1), alumínio (EN 1999-1-1), perfis formados a frio (CIRSOC 303) e elementos mistos aço-concreto (NBR 8800, AISC 360-10, capítulo I, ao qual o CIRSOC 301 remete). Os resultados são cálculos: são informados como dentro do limite ou excedidos.',
   'mat.timber.title': 'Madeira',
   'mat.timber.dry': 'serviço seco',
   'mat.timber.wet': 'serviço úmido',

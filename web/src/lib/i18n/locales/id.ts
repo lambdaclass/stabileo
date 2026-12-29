@@ -9468,7 +9468,7 @@ const id: Translations = {
   'ifc.export.concrete': "Beton",
   'ifc.previewTitle': "Tampilan dari yang diimpor",
   'desk.tab.materials': "Material lain",
-  'mat.lead': "Kayu (CIRSOC 601, NBR 7190-1), aluminium (EN 1999-1-1), baja canai dingin (CIRSOC 303), dan batang komposit baja-beton (AISC 360-10, Bab I, yang dirujuk CIRSOC 301). Hasilnya berupa perhitungan: dibaca sebagai dalam batas atau melampaui batas.",
+  'mat.lead': "Kayu (CIRSOC 601, NBR 7190-1), aluminium (EN 1999-1-1), baja canai dingin (CIRSOC 303), dan batang komposit baja-beton (NBR 8800, AISC 360-10, Bab I, yang dirujuk CIRSOC 301). Hasilnya berupa perhitungan: dibaca sebagai dalam batas atau melampaui batas.",
   'mat.timber.title': "Kayu",
   'mat.timber.dry': "layanan kering",
   'mat.timber.wet': "layanan basah",

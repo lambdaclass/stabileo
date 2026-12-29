@@ -9593,7 +9593,7 @@ const nl: Translations = {
   "ifc.export.concrete": "Beton",
   "ifc.previewTitle": "Weergave van wat wordt geïmporteerd",
   "desk.tab.materials": "Overige materialen",
-  "mat.lead": "Hout (CIRSOC 601, NBR 7190-1), aluminium (EN 1999-1-1), koudgevormd staal (CIRSOC 303) en staal-betonstaven in combinatie (AISC 360-10, hoofdstuk I, waarnaar CIRSOC 301 verwijst). Hun resultaten zijn berekeningen: ze lezen als binnen de grens of overschrijdend.",
+  "mat.lead": "Hout (CIRSOC 601, NBR 7190-1), aluminium (EN 1999-1-1), koudgevormd staal (CIRSOC 303) en staal-betonstaven in combinatie (NBR 8800, AISC 360-10, hoofdstuk I, waarnaar CIRSOC 301 verwijst). Hun resultaten zijn berekeningen: ze lezen als binnen de grens of overschrijdend.",
   "mat.timber.title": "Hout",
   "mat.timber.dry": "droge omstandigheden",
   "mat.timber.wet": "natte omstandigheden",

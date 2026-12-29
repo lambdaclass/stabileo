@@ -9395,7 +9395,7 @@ const fr: Translations = {
   'ifc.export.concrete': 'Béton',
   'ifc.previewTitle': 'Vue de ce qui est importé',
   'desk.tab.materials': 'Autres matériaux',
-  'mat.lead': 'Bois (CIRSOC 601, NBR 7190-1), aluminium (EN 1999-1-1), acier formé à froid (CIRSOC 303) et barres mixtes acier-béton (AISC 360-10, chapitre I, auquel renvoie le CIRSOC 301). Leurs résultats sont des calculs : ils se lisent comme dans la limite ou au-delà.',
+  'mat.lead': 'Bois (CIRSOC 601, NBR 7190-1), aluminium (EN 1999-1-1), acier formé à froid (CIRSOC 303) et barres mixtes acier-béton (NBR 8800, AISC 360-10, chapitre I, auquel renvoie le CIRSOC 301). Leurs résultats sont des calculs : ils se lisent comme dans la limite ou au-delà.',
   'mat.timber.title': 'Bois',
   'mat.timber.dry': 'service sec',
   'mat.timber.wet': 'service humide',

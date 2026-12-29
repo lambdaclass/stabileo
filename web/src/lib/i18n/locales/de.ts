@@ -9394,7 +9394,7 @@ const de: Translations = {
   'ifc.export.concrete': 'Beton',
   'ifc.previewTitle': 'Ansicht der importierten Daten',
   'desk.tab.materials': 'Weitere Materialien',
-  'mat.lead': 'Holz (CIRSOC 601, NBR 7190-1), Aluminium (EN 1999-1-1), kaltgeformter Stahl (CIRSOC 303) und Stahl-Beton-Verbundbauteile (AISC 360-10, Kapitel I, auf das CIRSOC 301 verweist). Ihre Ergebnisse sind Berechnungen: Sie lauten innerhalb des Grenzwerts oder überschritten.',
+  'mat.lead': 'Holz (CIRSOC 601, NBR 7190-1), Aluminium (EN 1999-1-1), kaltgeformter Stahl (CIRSOC 303) und Stahl-Beton-Verbundbauteile (NBR 8800, AISC 360-10, Kapitel I, auf das CIRSOC 301 verweist). Ihre Ergebnisse sind Berechnungen: Sie lauten innerhalb des Grenzwerts oder überschritten.',
   'mat.timber.title': 'Holz',
   'mat.timber.dry': 'Trockenbedingungen',
   'mat.timber.wet': 'Feuchtbedingungen',

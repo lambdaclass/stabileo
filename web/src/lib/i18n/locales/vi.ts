@@ -9366,7 +9366,7 @@ const vi: Translations = {
   'ifc.export.concrete': "Bê tông",
   'ifc.previewTitle': "Xem những gì được nhập vào",
   'desk.tab.materials': "Vật liệu khác",
-  'mat.lead': "Gỗ (CIRSOC 601, NBR 7190-1), nhôm (EN 1999-1-1), thép tạo hình nguội (CIRSOC 303) và cấu kiện liên hợp thép-bê tông (AISC 360-10, Chương I, được CIRSOC 301 dẫn chiếu). Kết quả của chúng là các phép tính: được hiển thị là trong giới hạn hoặc vượt giới hạn.",
+  'mat.lead': "Gỗ (CIRSOC 601, NBR 7190-1), nhôm (EN 1999-1-1), thép tạo hình nguội (CIRSOC 303) và cấu kiện liên hợp thép-bê tông (NBR 8800, AISC 360-10, Chương I, được CIRSOC 301 dẫn chiếu). Kết quả của chúng là các phép tính: được hiển thị là trong giới hạn hoặc vượt giới hạn.",
   'mat.timber.title': "Gỗ",
   'mat.timber.dry': "điều kiện sử dụng khô",
   'mat.timber.wet': "điều kiện sử dụng ẩm",

@@ -393,7 +393,7 @@ const overlay: Record<string, string> = {
   "lore.cirsoc-701-2010.trivia": "Argentina's aluminium code, which follows the American ADM tradition rather than the European one.",
   "lore.en-1999-1-1-2007.trivia": "Eurocode 9 is the youngest of the Eurocodes. Aluminium has no yield plateau, so it designs on a 0.2% proof stress, and it must account for the heat-affected zone: welding an aluminium member can halve its strength locally, which no steel code has to say.",
   "mat.fam.aluminium": "aluminium",
-  "mat.lead": "Timber (CIRSOC 601, NBR 7190-1), aluminium (EN 1999-1-1), cold-formed steel (CIRSOC 303) and composite steel-concrete members (AISC 360-10, Chapter I, which CIRSOC 301 refers to). Their results are calculations: they read as within the limit or exceeding it.",
+  "mat.lead": "Timber (CIRSOC 601, NBR 7190-1), aluminium (EN 1999-1-1), cold-formed steel (CIRSOC 303) and composite steel-concrete members (NBR 8800, AISC 360-10, Chapter I, which CIRSOC 301 refers to). Their results are calculations: they read as within the limit or exceeding it.",
   "mat.scope.aluminium": "Aluminium members",
   "matCat.aluminum": "Aluminium",
   "matCat.catalogue": "Catalogue",

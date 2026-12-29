@@ -9468,7 +9468,7 @@ const ja: Translations = {
   'ifc.export.concrete': "コンクリート",
   'ifc.previewTitle': "インポートされる内容のビュー",
   'desk.tab.materials': "その他の材料",
-  'mat.lead': "木材（CIRSOC 601, NBR 7190-1）、アルミニウム（EN 1999-1-1）、冷間成形鋼（CIRSOC 303）、合成鋼コンクリート部材（AISC 360-10 第 I 章。CIRSOC 301 が参照）。これらの結果は計算値で、制限内か超過かで表示されます。",
+  'mat.lead': "木材（CIRSOC 601, NBR 7190-1）、アルミニウム（EN 1999-1-1）、冷間成形鋼（CIRSOC 303）、合成鋼コンクリート部材（NBR 8800, AISC 360-10 第 I 章。CIRSOC 301 が参照）。これらの結果は計算値で、制限内か超過かで表示されます。",
   'mat.timber.title': "木材",
   'mat.timber.dry': "乾燥使用",
   'mat.timber.wet': "湿潤使用",

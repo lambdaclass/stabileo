@@ -10368,7 +10368,7 @@ const es: Record<string, string> = {
   'ifc.export.concrete': 'Hormigón',
   'ifc.previewTitle': 'Vista de lo que se importa',
   'desk.tab.materials': 'Otros materiales',
-  'mat.lead': 'Madera (CIRSOC 601, NBR 7190-1), aluminio (EN 1999-1-1), conformados en frío (CIRSOC 303) y miembros mixtos acero-hormigón (AISC 360-10, capítulo I, al que remite CIRSOC 301). Sus resultados son cálculos: se informan como dentro del límite o excedidos.',
+  'mat.lead': 'Madera (CIRSOC 601, NBR 7190-1), aluminio (EN 1999-1-1), conformados en frío (CIRSOC 303) y miembros mixtos acero-hormigón (NBR 8800, AISC 360-10, capítulo I, al que remite CIRSOC 301). Sus resultados son cálculos: se informan como dentro del límite o excedidos.',
   'mat.timber.title': 'Madera',
   'mat.timber.dry': 'servicio seco',
   'mat.timber.wet': 'servicio húmedo',

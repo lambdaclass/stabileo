@@ -1662,7 +1662,7 @@ const overlay: Record<string, string> = {
   "mat.composite.asT": "Refuerzo transversal de la losa (cm²/m)",
   "mat.composite.hint": "Un miembro de acero se vuelve mixto: columna rellena de concreto, perfil embebido en concreto reforzado, o viga bajo losa con conectores.",
   "mat.composite.rebar": "Refuerzo (cm²)",
-  "mat.lead": "Madera (CIRSOC 601, NBR 7190-1), aluminio (EN 1999-1-1), conformados en frío (CIRSOC 303) y miembros mixtos acero-concreto (AISC 360-10, capítulo I, al que remite CIRSOC 301). Sus resultados son cálculos: se informan como dentro del límite o excedidos.",
+  "mat.lead": "Madera (CIRSOC 601, NBR 7190-1), aluminio (EN 1999-1-1), conformados en frío (CIRSOC 303) y miembros mixtos acero-concreto (NBR 8800, AISC 360-10, capítulo I, al que remite CIRSOC 301). Sus resultados son cálculos: se informan como dentro del límite o excedidos.",
   "mat.scope.compositeNbr.limit": "NBR 8800, anexos L y M: vigas plásticas simplemente apoyadas, tubos rellenos y perfiles embebidos. Fuera de alcance: la etapa de obra sin apuntalar, la deflexión y la vibración de la sección mixta, y la introducción de cargas en columnas.",
   "mat.scope.timberNbr.limit": "Secciones rectangulares y circulares según NBR 7190-1; compresión perpendicular a las fibras, entalladuras, uniones y deflexión con fluencia fuera de alcance.",
   "mat.timber.f.ft": "Ft (tensión)",

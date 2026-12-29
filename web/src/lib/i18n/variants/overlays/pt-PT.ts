@@ -618,7 +618,7 @@ const overlay: Record<string, string> = {
   "mat.composite.deck": "Altura da cofragem de aço (m)",
   "mat.composite.hint": "Um elemento de aço torna-se misto: pilar preenchido com betão, perfil revestido de betão armado, ou viga sob laje com conectores.",
   "mat.composite.ribs": "Nervuras da cofragem",
-  "mat.lead": "Madeira (CIRSOC 601, NBR 7190-1), alumínio (EN 1999-1-1), perfis formados a frio (CIRSOC 303) e elementos mistos aço-betão (AISC 360-10, capítulo I, ao qual o CIRSOC 301 remete). Os resultados são cálculos: são informados como dentro do limite ou excedidos.",
+  "mat.lead": "Madeira (CIRSOC 601, NBR 7190-1), alumínio (EN 1999-1-1), perfis formados a frio (CIRSOC 303) e elementos mistos aço-betão (NBR 8800, AISC 360-10, capítulo I, ao qual o CIRSOC 301 remete). Os resultados são cálculos: são informados como dentro do limite ou excedidos.",
   "mat.save": "Guardar",
   "mat.scope.composite.limit": "Pilares preenchidos compactos e revestidos; vigas sob laje, com ou sem cofragem de aço; a flexão dos pilares é tomada do perfil sozinho.",
   "matCat.concrete": "Betões",

@@ -9467,7 +9467,7 @@ const ko: Translations = {
   'ifc.export.concrete': "콘크리트",
   'ifc.previewTitle': "가져올 내용 보기",
   'desk.tab.materials': "기타 재료",
-  'mat.lead': "목재(CIRSOC 601, NBR 7190-1), 알루미늄(EN 1999-1-1), 냉간성형강(CIRSOC 303), 강재-콘크리트 합성 부재(AISC 360-10 제I장, CIRSOC 301이 참조). 이 결과는 계산값이며, 한계 이내 또는 초과로 표시됩니다.",
+  'mat.lead': "목재(CIRSOC 601, NBR 7190-1), 알루미늄(EN 1999-1-1), 냉간성형강(CIRSOC 303), 강재-콘크리트 합성 부재(NBR 8800, AISC 360-10 제I장, CIRSOC 301이 참조). 이 결과는 계산값이며, 한계 이내 또는 초과로 표시됩니다.",
   'mat.timber.title': "목재",
   'mat.timber.dry': "건조 사용",
   'mat.timber.wet': "습윤 사용",

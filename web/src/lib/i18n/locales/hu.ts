@@ -9064,7 +9064,7 @@ const hu: Translations = {
   "ifc.export.concrete": "Beton",
   "ifc.previewTitle": "Az importált tartalom nézete",
   "desk.tab.materials": "Egyéb anyagok",
-  "mat.lead": "Faszerkezet (CIRSOC 601, NBR 7190-1), alumínium (EN 1999-1-1), hidegen alakított acél (CIRSOC 303) és együttdolgozó acél-beton rudak (AISC 360-10, I. fejezet, amelyre a CIRSOC 301 hivatkozik). Az eredményeik számítások: a határon belülinek vagy azt túllépőnek olvashatók.",
+  "mat.lead": "Faszerkezet (CIRSOC 601, NBR 7190-1), alumínium (EN 1999-1-1), hidegen alakított acél (CIRSOC 303) és együttdolgozó acél-beton rudak (NBR 8800, AISC 360-10, I. fejezet, amelyre a CIRSOC 301 hivatkozik). Az eredményeik számítások: a határon belülinek vagy azt túllépőnek olvashatók.",
   "mat.timber.title": "Faszerkezet",
   "mat.timber.dry": "száraz használat",
   "mat.timber.wet": "nedves használat",

@@ -10375,7 +10375,7 @@ const en: Record<string, string> = {
   'ifc.export.concrete': 'Concrete',
   'ifc.previewTitle': 'View of what is imported',
   'desk.tab.materials': 'Other materials',
-  'mat.lead': 'Timber (CIRSOC 601, NBR 7190-1), aluminum (EN 1999-1-1), cold-formed steel (CIRSOC 303) and composite steel-concrete members (AISC 360-10, Chapter I, which CIRSOC 301 refers to). Their results are calculations: they read as within the limit or exceeding it.',
+  'mat.lead': 'Timber (CIRSOC 601, NBR 7190-1), aluminum (EN 1999-1-1), cold-formed steel (CIRSOC 303) and composite steel-concrete members (NBR 8800, AISC 360-10, Chapter I, which CIRSOC 301 refers to). Their results are calculations: they read as within the limit or exceeding it.',
   'mat.timber.title': 'Timber',
   'mat.timber.dry': 'dry service',
   'mat.timber.wet': 'wet service',

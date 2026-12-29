@@ -9402,7 +9402,7 @@ const tr: Translations = {
   'ifc.export.concrete': 'Beton',
   'ifc.previewTitle': 'İçe aktarılanın görünümü',
   'desk.tab.materials': 'Diğer malzemeler',
-  'mat.lead': 'Ahşap (CIRSOC 601, NBR 7190-1), alüminyum (EN 1999-1-1), soğuk şekillendirilmiş çelik (CIRSOC 303) ve çelik-beton kompozit elemanlar (CIRSOC 301\'in atıf yaptığı AISC 360-10, Bölüm I). Sonuçları hesaptır: sınır içinde veya sınırı aşıyor olarak okunur.',
+  'mat.lead': 'Ahşap (CIRSOC 601, NBR 7190-1), alüminyum (EN 1999-1-1), soğuk şekillendirilmiş çelik (CIRSOC 303) ve çelik-beton kompozit elemanlar (CIRSOC 301\'in atıf yaptığı NBR 8800, AISC 360-10, Bölüm I). Sonuçları hesaptır: sınır içinde veya sınırı aşıyor olarak okunur.',
   'mat.timber.title': 'Ahşap',
   'mat.timber.dry': 'kuru kullanım',
   'mat.timber.wet': 'nemli kullanım',

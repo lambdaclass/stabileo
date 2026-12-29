@@ -9365,7 +9365,7 @@ const pl: Translations = {
   'ifc.export.concrete': "Beton",
   'ifc.previewTitle': "Widok importowanych danych",
   'desk.tab.materials': "Inne materiały",
-  'mat.lead': "Drewno (CIRSOC 601, NBR 7190-1), aluminium (EN 1999-1-1), stal formowana na zimno (CIRSOC 303) i elementy zespolone stalowo-betonowe (AISC 360-10, rozdział I, do którego odsyła CIRSOC 301). Ich wyniki są obliczeniami: odczytuje się je jako mieszczące się w granicy lub ją przekraczające.",
+  'mat.lead': "Drewno (CIRSOC 601, NBR 7190-1), aluminium (EN 1999-1-1), stal formowana na zimno (CIRSOC 303) i elementy zespolone stalowo-betonowe (NBR 8800, AISC 360-10, rozdział I, do którego odsyła CIRSOC 301). Ich wyniki są obliczeniami: odczytuje się je jako mieszczące się w granicy lub ją przekraczające.",
   'mat.timber.title': "Drewno",
   'mat.timber.dry': "warunki suche",
   'mat.timber.wet': "warunki wilgotne",

@@ -10025,7 +10025,7 @@ const it: Translations = {
   'ifc.export.concrete': "Calcestruzzo",
   'ifc.previewTitle': "Vista di ciò che viene importato",
   'desk.tab.materials': "Altri materiali",
-  'mat.lead': "Legno (CIRSOC 601, NBR 7190-1), alluminio (EN 1999-1-1), acciaio formato a freddo (CIRSOC 303) e aste miste acciaio-calcestruzzo (AISC 360-10, Capitolo I, a cui rimanda il CIRSOC 301). I loro risultati sono calcoli: si leggono come entro il limite o superiore.",
+  'mat.lead': "Legno (CIRSOC 601, NBR 7190-1), alluminio (EN 1999-1-1), acciaio formato a freddo (CIRSOC 303) e aste miste acciaio-calcestruzzo (NBR 8800, AISC 360-10, Capitolo I, a cui rimanda il CIRSOC 301). I loro risultati sono calcoli: si leggono come entro il limite o superiore.",
   'mat.timber.title': "Legno",
   'mat.timber.dry': "servizio in ambiente asciutto",
   'mat.timber.wet': "servizio in ambiente umido",

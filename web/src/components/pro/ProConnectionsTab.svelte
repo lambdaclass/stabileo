@@ -1315,7 +1315,7 @@
     blockedBy={t('conn.sec.bolts.blocked')}
     badge={boltResult ? `${(boltResult.governingRatio * 100).toFixed(0)}%` : undefined}
     testid="conn-sec-bolts"
-    hint={selectedJoint ? t('conn.bolts.grades', { ref: codeRef.table }) : undefined}
+    hint={selectedJoint ? tp('conn.bolts.grades', { ref: codeRef.table }) : undefined}
     hintTestid="conn-bolt-grades"
     bind:open={openBolts}
   >
@@ -1347,7 +1347,7 @@
             <div class="conn-result-row"><span>{t('conn.bearing')}</span><span>φRn={fmtQ(boltResult.phiRnBearing, 'force')} {unitQ('force')} — {(boltResult.ratioBearing * 100).toFixed(0)}%</span></div>
             <div class="conn-result-row"><span>{t('conn.interaction')}</span><span>{(boltResult.ratioInteraction * 100).toFixed(0)}%</span></div>
             <div class="conn-result-governing">
-              {t('conn.governing')}: {(boltResult.governingRatio * 100).toFixed(0)}%<InfoTip text={t('conn.bolts.resultsExplain', { phi: codeRef.phi })} testid="conn-bolt-explain" />
+              {t('conn.governing')}: {(boltResult.governingRatio * 100).toFixed(0)}%<InfoTip text={tp('conn.bolts.resultsExplain', { phi: codeRef.phi })} testid="conn-bolt-explain" />
               <span class="conn-aux-state {auxTone(boltResult.status)}" data-aux-state={boltResult.status}>
                 {t(auxStateKey(boltResult.status))}
               </span>

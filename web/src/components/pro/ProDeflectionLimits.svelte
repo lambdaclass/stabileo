@@ -34,7 +34,7 @@
 </script>
 
 <details class="dl pk-card" data-testid="defl-limits">
-  <summary>{t('defl.limits.title')}<InfoTip text={t('defl.limits.hint', { n: defaultN })} />: <strong>{rules.length ? tp('defl.limits.nRules', { n: rules.length }) : t('defl.limits.default', { n: defaultN })}</strong></summary>
+  <summary>{t('defl.limits.title')}<InfoTip text={tp('defl.limits.hint', { n: defaultN })} />: <strong>{rules.length ? tp('defl.limits.nRules', { n: rules.length }) : tp('defl.limits.default', { n: defaultN })}</strong></summary>
   {#each rules as r (r.id)}
     <div class="dl-row" data-testid="defl-rule">
       <select value={r.scope.kind} onchange={(e) => setScopeKind(r, e.currentTarget.value as DeflectionScope['kind'])} aria-label={t('defl.limits.scope')}>

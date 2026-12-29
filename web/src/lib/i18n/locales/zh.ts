@@ -10241,7 +10241,7 @@ const zh: Translations = {
   "ifc.export.concrete": "混凝土",
   "ifc.previewTitle": "导入内容的视图",
   "desk.tab.materials": "其他材料",
-  "mat.lead": "木材（CIRSOC 601, NBR 7190-1）、铝（EN 1999-1-1）、冷弯薄壁型钢（CIRSOC 303）以及钢-混凝土组合构件（AISC 360-10 第 I 章，CIRSOC 301 引用该章）。其结果为计算结果：显示为未超限值或超限。",
+  "mat.lead": "木材（CIRSOC 601, NBR 7190-1）、铝（EN 1999-1-1）、冷弯薄壁型钢（CIRSOC 303）以及钢-混凝土组合构件（NBR 8800, AISC 360-10 第 I 章，CIRSOC 301 引用该章）。其结果为计算结果：显示为未超限值或超限。",
   "mat.timber.title": "木材",
   "mat.timber.dry": "干燥使用环境",
   "mat.timber.wet": "潮湿使用环境",
