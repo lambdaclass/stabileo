@@ -104,7 +104,7 @@ export class Riders {
   }
 
   /** Both ends of an arrow move with the one that touches the structure. */
-  private arrows(base: Float32Array, known: Map<number, Anchor | null>, id: (x: number, y: number, z: number) => number): void {
+  private arrows(base: Numbers, known: Map<number, Anchor | null>, id: (x: number, y: number, z: number) => number): void {
     for (let i = 0; i + 5 < base.length; i += 6) {
       const p = { x: base[i]!, y: base[i + 1]!, z: base[i + 2]! }, q = { x: base[i + 3]!, y: base[i + 4]!, z: base[i + 5]! };
       let a = this.index.nearest(p, ON), b = this.index.nearest(q, ON);
