@@ -8,17 +8,19 @@
   import { usesNbrStability } from '../../../../lib/store/steel-demand-basis';
   import { t, tp } from '../../../../lib/i18n';
   import { modelStore } from '../../../../lib/store';
-  import { detailingStore } from '../../../../lib/store/detailing.svelte';
+  import { slabJointShears } from '../../../../lib/store/slab-joint-shear';
   import {
-    headChecks, matChecks, patchSpecial, pileChecks, saveDeckProfile, savePlankType, setHead, setSlabSystem, specialData, specialPanels,
+    headChecks, matChecks, patchSpecial, pileChecks, saveDeckProfile, savePlankType, setHead, setSlabSystem, specialData, specialPanels, type SpecialTypology,
   } from '../../../../lib/store/special-floors';
   import type { RibbedGeometry } from '../../../../lib/engine/design/slabs/ribbed';
   import SteelMemberSheet from '../steel/SteelMemberSheet.svelte';
 
-  const panels = $derived(specialPanels());
-  const heads = $derived(headChecks());
-  const mat = $derived(matChecks());
-  const piles = $derived(pileChecks());
+  let { only }: { only?: readonly SpecialTypology[] } = $props();
+  const foundations = $derived(!only || only.includes('waffle'));
+  const panels = $derived(specialPanels().filter((p) => !only || only.includes(p.typology)));
+  const heads = $derived(foundations ? headChecks() : []);
+  const mat = $derived(foundations ? matChecks() : null);
+  const piles = $derived(foundations ? pileChecks() : []);
   const sd = $derived(specialData());
   let selected = $state<string | null>(null);
   const panel = $derived(panels.find((p) => p.key === selected) ?? null);
@@ -68,7 +70,7 @@
   }
 
   // ── Heads
-  const joints = $derived([...new Set(detailingStore.assemblies.flatMap((a) => (a.families ?? []).flatMap((r) => (r.family === 'slab' ? r.punching.map((p) => p.nodeId) : []))))].sort((a, b) => a - b));
+  const joints = $derived([...slabJointShears().keys()].sort((a, b) => a - b));
   let head = $state<Record<string, string>>({ node: '', bx: '', by: '', depth: '', capital: '' });
   function saveHead() {
     const n = Number(head.node);
@@ -136,6 +138,7 @@
     {#if note}<p class="muted" data-testid="spec-note">{note}</p>{/if}
   </details>
 
+  {#if foundations}
   <details class="sf-sec" data-testid="spec-heads">
     <summary>{t('sfl.heads')} <span class="muted">· {tp('sfl.count', { n: heads.length })}</span></summary>
     <div class="sf-form">
@@ -165,6 +168,7 @@
       <SteelMemberSheet rows={p.rows} note={t('sfl.note.piles')} />
     {/each}
   </details>
+  {/if}
 </div>
 
 <style>

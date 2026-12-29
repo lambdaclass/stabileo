@@ -1307,6 +1307,7 @@ const overlay: Record<string, string> = {
   "otherCodes.skip.noDemand": "sin fuerzas en las combinaciones activas",
   "otherCodes.skip.noReinforcement": "la barra no tiene refuerzo cargado",
   "otherCodes.skip.notConcrete": "el material no es concreto",
+  "otherSheet.cmdDesc": "Madera, aluminio, losas especiales y postesadas, ménsulas, albañilería, fuego y pisos débiles, cada uno con sus verificaciones",
   "outdated.memoria": "El detallado es de un modelo anterior: las filas que salen de él (punzonado, refuerzos) no describen el modelo actual.",
   "physical.automaticExplain": "Qué es cada conjunto de barras y placas: vigas continuas, columnas de varios pisos, losas, muros, riostras. Se leen solos del modelo mientras lo armás, y el diseño toma el tipo de acá. Lo inferido de la geometría se marca; corregilo y queda declarado.",
   "physical.desc.beam.flat": "Del espesor de la losa y más ancha que alta. Se arma como una franja de losa reforzada; el cortante se verifica sobre su ancho.",

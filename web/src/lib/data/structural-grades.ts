@@ -523,6 +523,16 @@ export const MATERIAL_DESIGN_CODES: DesignCode[] = [
   { id: 'is-800', name: 'IS 800:2007', region: 'IN', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['IN', 'EU'] },
   { id: 'aij-steel', name: 'AIJ Design Standard for Steel Structures:2005', region: 'JP', families: ['hot-rolled'], format: 'allowable', gradeRegions: ['JP'] },
   { id: 'gb-50017', name: 'GB 50017-2017', region: 'CN', families: ['hot-rolled'], format: 'partial-factors', gradeRegions: ['CN'] },
+  { id: 'ntc-acero', name: 'NTC-Acero CDMX 2023', region: 'MX', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US'] },
+  { id: 'nec-se-ac', name: 'NEC-SE-AC (2015)', region: 'EC', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US'] },
+  { id: 'nch-427', name: 'NCh 427/1:2016', region: 'CL', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US'] },
+  { id: 'nsr-10-f', name: 'NSR-10 Título F.2', region: 'CO', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US'] },
+  { id: 'e-090', name: 'E.090 (2006)', region: 'PE', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US'] },
+  { id: 'bnbc-2020', name: 'BNBC 2020', region: 'BD', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US'] },
+  { id: 'sni-1729', name: 'SNI 1729:2020', region: 'ID', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US', 'JP'] },
+  { id: 'codigo-estructural', name: 'Código Estructural, Anejo 22', region: 'ES', families: ['hot-rolled'], format: 'partial-factors', gradeRegions: ['EU'] },
+  { id: 'ntc-2018', name: 'NTC 2018', region: 'IT', families: ['hot-rolled'], format: 'partial-factors', gradeRegions: ['EU'] },
+  { id: 'cythye', name: 'ÇYTHYE 2018', region: 'TR', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['EU'] },
 
   // Cold-formed
   { id: 'cirsoc-303', name: 'CIRSOC 303:2009', region: 'AR', families: ['cold-formed'], format: 'LRFD', gradeRegions: ['AR', 'US'] },

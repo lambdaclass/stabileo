@@ -31,6 +31,7 @@ import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { applyPlateMeshes, physicalPlates, planPlateMesh, plateEntry, plateShellKeys, plateStatus, type PlateMeshPlan } from './physical-plates';
 import { designData, patchOwnDesignData, setDesignData, storedDesignData } from './design-data';
 import { activePerCombo3D, activeResultSet3D } from './active-results';
+import { softFactor, storeyOf } from '../engine/design/seismic/soft-storey';
 import { hasSeismicLoads, seismicCaseIds, seismicSettings } from './seismic-design.svelte';
 import { DESIGN_OPTION_FLAGS, readDeflectionSettings, type AlternativeOptions, type DeflectionSettings, type DesignOptionFlag, type DesignOptions } from '../rc-sheets/design-options';
 import { defaultLevelName, sortedLevels } from '../model/grid';
@@ -464,11 +465,13 @@ function demandInput(sets: DemandSet[], dead: AnalysisResults3D[], opts: { faces
     };
   });
   const noFlange = new Set(groups.filter((g) => g.kind === 'beam' && flangeless(g.typology)).flatMap((g) => g.elements));
+  const soft = seismicSettings().softStoreys;
   const storeys = sheetStoreys(groups.filter((g) => g.kind === 'column').flatMap((g) => g.elements), sets, opts.swayKMin);
   return {
     nodes: modelStore.nodes, elements: modelStore.elements as never, sections: modelStore.sections as never,
     supportNodes: new Set(supportsByNode.keys()),
     storeyOf: (id) => storeys.get(id),
+    ...(soft.levels.length ? { softStorey: (kind, zTop) => (storeyOf(soft.levels, zTop) === null ? null : softFactor(soft, kind)) } : {}),
     shells: { nodes: modelStore.nodes, quads: modelStore.quads, plates: modelStore.plates },
     groups, sets, dead, faces: opts.faces,
     ...((fm) => ((f, sb) => ({ slabSides: (id: number) => ((g) => (g && g !== 'unknown' ? g.sides.length : 0))(f.get(id)), slabsBeside: (id: number) => sb.get(id), ...(opts.flange ? { flangeSides: (id: number) => (opts.flangeIn(id) && !noFlange.has(id) ? ((g) => (g === 'unknown' ? g : g?.sides ?? []))(f.get(id)) : undefined) } : {}) }))(beamFlangeSides(fm), beamSlabsBeside(fm)))({ nodes: modelStore.nodes, elements: modelStore.elements, sections: modelStore.sections, quads: concreteQuads() }),
@@ -647,7 +650,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   const opts = { faces: data.faces === true, flange: data.flange === true, flangeIn: flangeFilter(), swayKMin: rules.swayFloor ? crit.columnSwayKMin : 1 };
   const european = !!ec2SetOf(code);
   const liveShare = dd.designOptions?.deflection?.sustained;
-  const optsKey = JSON.stringify({ ...opts, european, liveShare, flangeBeams: designData().designOptions?.flangeBeams ?? null, sets: sets.map((x) => x.name) });
+  const optsKey = JSON.stringify({ ...opts, soft: seismicSettings().softStoreys, european, liveShare, flangeBeams: designData().designOptions?.flangeBeams ?? null, sets: sets.map((x) => x.name) });
   let dem = demandCache.get(key);
   if (!dem || dem.groupsRev !== groupsRev || dem.opts !== optsKey) {
     const input = demandInput(sets, dead, opts);

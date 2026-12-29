@@ -73,6 +73,8 @@
         {/each}
         <li><button type="button" onclick={() => openAt('order')} data-testid="steel-open-order"><span>{t('steelSheet.tab.order')}</span><span class="cnt">{num(tonnes, 2)} t</span></button></li>
         <li><button type="button" onclick={() => openAt('cut')} data-testid="steel-open-cut"><span>{t('steelSheet.tab.cut')}</span><span class="cnt">{sheet.pieces.length}</span></button></li>
+        <li><button type="button" onclick={() => openAt('joints')} data-testid="steel-open-joints"><span>{t('desk.tab.joint')}</span></button></li>
+        <li><button type="button" onclick={() => openAt('composite')} data-testid="steel-open-composite"><span>{t('mat.scope.composite')}</span></button></li>
         {#if usesNbrStability()}<li><button type="button" onclick={() => openAt('vibration')} data-testid="steel-open-vibration"><span>{t('vib.title')}</span></button></li>{/if}
       </ul>
       <div class="ssp-actions">

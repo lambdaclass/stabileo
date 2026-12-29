@@ -85,7 +85,7 @@ describe('a new project starts from the codes of its country', () => {
   });
 
   it('Vietnam: TCVN 2737 for the loads, wind and combinations and TCVN 9386-1 for the earthquake', () => {
-    expect(ids('VN')).toMatchObject({ basis: 'tcvn2737-basis', loads: 'tcvn2737-loads', wind: 'tcvn2737-wind', snow: null, seismic: 'tcvn9386-seismic', thermal: null });
+    expect(ids('VN')).toMatchObject({ basis: 'tcvn2737-basis', loads: 'tcvn2737-loads', wind: 'tcvn2737-wind', snow: null, seismic: 'tcvn9386-seismic', thermal: null, concrete: 'eurocode', steel: 'eurocode3' });
   });
 
   it('Indonesia: SNI 1727 for the loads and wind, SNI 1726 for the earthquake and combinations, SNI 2847 for concrete and SNI 1729 for steel', () => {

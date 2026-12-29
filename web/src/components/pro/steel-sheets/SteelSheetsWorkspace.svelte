@@ -34,6 +34,10 @@
   import { familyByWeight } from '../../../lib/engine/steel/profile-optimise';
   import type { ProfileFamily } from '../../../lib/data/steel-profiles';
   import SteelVibration from './SteelVibration.svelte';
+  import ProConnectionsTab from '../ProConnectionsTab.svelte';
+  import CompositeEditor from '../desk/materials/CompositeEditor.svelte';
+  import MaterialResults from '../desk/materials/MaterialResults.svelte';
+  import SpecialFloorsEditor from '../desk/special/SpecialFloorsEditor.svelte';
   import { usesNbrStability } from '../../../lib/store/steel-demand-basis';
   import { isRoleTab, sheetTabs, tabLabel, type SheetTab } from './tabs';
 
@@ -216,6 +220,12 @@
         <SteelCutListView pieces={sheet.pieces} stale={steelSheets.outOfDate || steelSheets.busy} {validated} onopen={openPiece} />
       {:else if tab === 'vibration'}
         <SteelVibration pieces={sheet.pieces} {validated} onopen={openPiece} />
+      {:else if tab === 'joints'}
+        <ProConnectionsTab />
+      {:else if tab === 'composite'}
+        <CompositeEditor open />
+        <MaterialResults families={['composite']} sheet />
+        <SpecialFloorsEditor only={['composite']} />
       {:else if shown.length === 0}
         <p class="ssw-empty" data-testid="steel-role-empty">{t(roleCounts(sheet.pieces, tab as never).n ? 'steelSheet.emptyFilter' : 'steelSheet.emptyRole')}</p>
       {:else}

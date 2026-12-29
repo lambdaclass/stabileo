@@ -46,6 +46,7 @@ const overlay: Record<string, string> = {
   "loads.ntc.seismic.material.masonry": "albañilería",
   "loads.vn.basis.concrete": "hormigón de más de 1600 kg/m³, albañilería o madera",
   "memo.fam.masonry": "Albañilería",
+  "otherSheet.cmdDesc": "Madera, aluminio, losas especiales y postesadas, ménsulas, albañilería, fuego y pisos débiles, cada uno con sus verificaciones",
   "physical.desc.wall.masonry": "Muro de albañilería, a compresión y corte.",
   "physical.review.place.masonry": "albañilería",
   "physical.typ.infill": "de albañilería de relleno",

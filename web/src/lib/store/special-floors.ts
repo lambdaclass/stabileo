@@ -15,7 +15,7 @@
 import { modelStore } from './model.svelte';
 import { physicalGroups } from './physical';
 import { designData, patchOwnDesignData } from './design-data';
-import { detailingStore } from './detailing.svelte';
+import { slabJointShears } from './slab-joint-shear';
 import { activePerCombo3D, activeResultSet3D } from './active-results';
 import { collectNodeReactions } from './detailing-footing-inputs';
 import { readSlabPanel, type PanelReading } from './slab-panel-reading';
@@ -104,11 +104,7 @@ export function specialPanels(): SpecialPanel[] {
 /** The columns under the flat slab with a drop or a capital: their limits and two-way shear. */
 export function headChecks(): Array<{ nodeId: number; head: HeadChoice; rows: CheckRow[]; status: CheckRow['status'] }> {
   const heads = specialData().heads ?? {}, dd = designData(), m = modelStore.model;
-  const joints = new Map<number, { Vu: number; position: string | null; comboName: string | null; columnElementId: number }>();
-  for (const a of detailingStore.assemblies) for (const r of a.families ?? []) {
-    if (r.family !== 'slab') continue;
-    for (const p of r.punching) { const prev = joints.get(p.nodeId); if (!prev || p.Vu > prev.Vu) joints.set(p.nodeId, { Vu: p.Vu, position: p.position, comboName: p.governingCombination, columnElementId: p.columnElementId }); }
-  }
+  const joints = slabJointShears();
   const axesX = (m.grid?.axes ?? []).filter((a) => a.axis === 'x').map((a) => a.at).sort((a, b) => a - b);
   const axesY = (m.grid?.axes ?? []).filter((a) => a.axis === 'y').map((a) => a.at).sort((a, b) => a - b);
   const bay = (axes: number[], v: number) => { const i = axes.findIndex((a) => Math.abs(a - v) < 0.05); return i < 0 ? 0 : Math.max(i > 0 ? axes[i]! - axes[i - 1]! : 0, i < axes.length - 1 ? axes[i + 1]! - axes[i]! : 0); };

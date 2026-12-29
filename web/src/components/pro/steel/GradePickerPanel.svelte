@@ -183,6 +183,7 @@
 
   <input
     bind:this={input}
+      data-autofocus
     bind:value={text}
     class="search"
     type="search"

@@ -31,6 +31,9 @@ export const OTHER_FAMILIES: readonly OtherMaterialFamily[] = ['timber', 'alumin
 
 export interface MaterialMemberResult { elementId: number; family: OtherMaterialFamily; code: string; rows: CheckRow[]; utilization: number | null; status: CheckRow['status'] }
 
+/** The note on what a result was checked by: the code that wrote it, not the family's usual one. */
+export const materialNoteKey = (r: Pick<MaterialMemberResult, 'family' | 'code'>): string => `mat.note.${r.family}${r.code.startsWith('nbr-') ? 'Nbr' : ''}`;
+
 let results = $state<Map<number, MaterialMemberResult>>(new Map());
 export const materialCheckState = { get results() { return results; } };
 

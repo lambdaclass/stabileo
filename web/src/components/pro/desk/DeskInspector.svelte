@@ -6,7 +6,7 @@
    * buttons that change it (lock, revert, redesign, equalize), its checks with their notices, and
    * the copies of the level's bars.
    */
-  import { materialCheckState } from '../../../lib/store/material-check.svelte';
+  import { materialCheckState, materialNoteKey } from '../../../lib/store/material-check.svelte';
   import SteelMemberSheet from './steel/SteelMemberSheet.svelte';
   import { modelStore, uiStore } from '../../../lib/store';
   import { t, tp } from '../../../lib/i18n';
@@ -204,7 +204,7 @@
       <VerificationDetail elementId={row.id} {ctx} provided={verificationStore.providedFor(row.id) ?? null} outcome={verificationStore.outcomeFor(row.id)} hideVerdict />
     {:else if row.material !== 'concrete' && row.material !== 'steel'}
       {@const res = materialCheckState.results.get(row.id)}
-      {#if res}<SteelMemberSheet rows={res.rows} elementId={row.id} note={t(`mat.note.${res.family}`)} />{/if}
+      {#if res}<SteelMemberSheet rows={res.rows} elementId={row.id} note={t(materialNoteKey(res))} />{/if}
     {:else if row.material === 'steel' && !steel}
       <ul class="di-notices">{#each row.codes as c}<li><b>{c}</b> {t(`notice.${c}.cause`)} <span class="di-fix">{t(`notice.${c}.fix`)}</span></li>{/each}</ul>
     {:else if steel}

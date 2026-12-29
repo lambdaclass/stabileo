@@ -25,15 +25,9 @@ import { regulationsStore } from './regulations.svelte';
 import { resultsStore } from './results.svelte';
 import { reportStoryDrifts } from '../engine/pro-report-inputs';
 import { materialCheckState } from './material-check.svelte';
-import { headChecks, matChecks, pileChecks, specialPanels } from './special-floors';
-import { ptPanels, stairChecks } from './stairs-pt';
-import { fireChecks } from './fire';
 import { FOREIGN_MATRIX, foreignCodes, foreignRun } from './foreign-design';
 import { offeredStatus, type ForeignCodeId } from '../engine/design/foreign/matrix';
-import { corbelChecks, couplingChecks, openingChecks } from './special-elements';
-import { infillChecks, masonryWallChecks } from './masonry-infill';
-import { dowelChecks, hssJointChecks } from './special-connections';
-import { tubeLoadChecks } from './tube-loads';
+import { fireElements, floorElements, particularElements, postTensionElements, stairElements } from './particular-elements';
 import { deflectionChecks } from './serviceability';
 import { usesNbrStability } from './steel-demand-basis';
 import { caseSumRefusalText } from './case-sum';
@@ -368,21 +362,7 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
       notes: (d.assumptions ?? []).map((k) => tr(k)),
     });
   }
-  // Ribbed, hollow-core and composite-deck panels; drop panels and capitals; the mat; the piles.
-  for (const p of specialPanels()) elements.push({ id: `sp-${p.key}`, family: 'slab', name: `${p.name} (${tr(`physical.typ.${p.typology}`)})`, data: [[tr('memo.el.span'), `${n2(p.reading.span)} m (${p.reading.dir})`]], rows: p.rows, notes: [] });
-  for (const h of headChecks()) elements.push({ id: `hd-${h.nodeId}`, family: 'slab', name: `${tr('memo.el.node')} ${h.nodeId} — ${tr('memo.el.head')}`, data: [], rows: h.rows, notes: [] });
-  const mt = matChecks();
-  if (mt) elements.push({ id: 'mat', family: 'footing', name: tr('memo.el.mat'), data: [[tr('memo.el.nodes'), String(mt.nodes)]], rows: mt.rows, notes: [] });
-  for (const p of pileChecks()) elements.push({ id: `pl-${p.footingId}`, family: 'footing', name: `${tr('memo.el.piles')} ${p.footingId}`, data: [], rows: p.rows, notes: [] });
-  // Particular elements: corbels, coupling beams, openings, masonry walls and infills, connections.
-  for (const c of corbelChecks()) elements.push({ id: `cb-${c.entry.id}`, family: 'beam', name: `${tr('memo.el.corbel')} ${c.entry.name}`, data: c.vu !== null ? [['Vu', `${n2(c.vu)} kN`]] : [], rows: c.rows, notes: [] });
-  for (const c of couplingChecks()) elements.push({ id: `cp-${c.elementId}`, family: 'beam', name: `${tr('memo.el.coupling')} ${c.elementId}`, data: [['ln/h', n2(c.h ? c.ln / c.h : 0)]], rows: c.rows, notes: [] });
-  for (const c of openingChecks()) elements.push({ id: `op-${c.entry.id}`, family: 'beam', name: `${tr('memo.el.opening')} ${c.entry.elementId}`, data: [['x', `${n2(c.entry.x)} m`], ['lo × ho', `${n2(c.entry.lo)} × ${n2(c.entry.ho)} m`]], rows: c.rows, notes: [tr('sel.note.opening')] });
-  for (const c of masonryWallChecks()) elements.push({ id: `ms-${c.key}`, family: 'masonry', name: c.name, data: [['L × H × t', `${n2(c.L)} × ${n2(c.H)} × ${n2(c.t)} m`]], rows: c.rows, notes: [] });
-  for (const c of infillChecks()) elements.push({ id: `in-${c.entry.id}`, family: 'masonry', name: `${tr('memo.el.infill')} ${c.entry.name}`, data: c.strut ? [['a', `${n2(c.strut.width)} m`]] : [], rows: c.rows, notes: [tr('sel.note.infill')] });
-  for (const c of hssJointChecks()) elements.push({ id: `hj-${c.entry.id}`, family: 'connection', name: `${tr('memo.el.node')} ${c.entry.nodeId} (${c.joint ?? '—'})`, data: [], rows: c.rows, notes: [] });
-  for (const c of tubeLoadChecks()) elements.push({ id: `tl-${c.entry.id}`, family: 'connection', name: `${tr('report.loadMember')} ${c.entry.elementId} — ${tr(`sel.tubeLoads.${c.entry.kind}`)}`, data: [['x', `${n2(c.entry.x)} m`]], rows: c.rows, notes: [tr('sel.note.tubeLoads')] });
-  for (const c of dowelChecks()) elements.push({ id: `dw-${c.entry.id}`, family: 'connection', name: c.entry.name, data: [['n', String(c.entry.n)]], rows: c.rows, notes: [] });
+  elements.push(...floorElements(tr, n2), ...particularElements(tr, n2));
   // The foreign codes the project also designs to.
   const fx = [foreignCodes().concrete, foreignCodes().steel].filter((c): c is ForeignCodeId => !!c && c !== 'cirsoc');
   for (const code of fx) {
@@ -401,17 +381,7 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
         rows: [{ code: FX_CODE[code], edition: FOREIGN_MATRIX[code].edition, title: tr(sk.reasonKey), titleKey: sk.reasonKey, inputs: [], ratio: null, status: 'notVerified' }], notes: [tr('fx.memo.notVerified')] });
     }
   }
-  // Fire resistance, for the rating the project states.
-  for (const c of fireChecks()) elements.push({ id: `fi-${c.id}`, family: 'fire', name: c.name, data: c.data, rows: c.rows, notes: [tr(`fire.note.${c.family}`)] });
-  // Post-tensioned panels and stairs.
-  for (const p of ptPanels()) {
-    const data: Array<[string, string]> = [[tr('memo.el.span'), `${n2(p.readings.x?.span ?? 0)} × ${n2(p.readings.y?.span ?? 0)} m`], [tr('memo.el.thickness'), `${n2(p.h)} m`]];
-    for (const d of ['x', 'y'] as const) { const b = p.balance[d]; if (b) data.push([`wb ${d}`, `${n2(b.wb)} kN/m² (${Math.round((100 * b.wb) / b.wDead)} % wD)`]); }
-    elements.push({ id: `pt-${p.key}`, family: 'slab', name: `${p.name} (${tr('physical.typ.postTensioned')})`, data, rows: p.rows, notes: [tr('pt.note')] });
-  }
-  for (const s of stairChecks()) elements.push({ id: `st-${s.entry.id}`, family: 'slab', name: `${tr('memo.el.stair')} ${s.entry.name}`,
-    data: [[tr('memo.el.span'), `${n2(s.design.geometry.span)} m`], [tr('memo.el.thickness'), `${n2(s.entry.waist)} m`], ['wu', `${n2(s.design.loads.wuFlight)} / ${n2(s.design.loads.wuLanding)} kN/m²`]],
-    rows: s.rows, notes: [tr(s.entry.ends === 'simple' ? 'stair.note.simple' : 'stair.note.monolithic')] });
+  elements.push(...fireElements(tr), ...postTensionElements(tr, n2), ...stairElements(tr, n2));
 
   // Timber, aluminium, cold-formed and composite members, from their own checkers.
   for (const r of materialCheckState.results.values()) {

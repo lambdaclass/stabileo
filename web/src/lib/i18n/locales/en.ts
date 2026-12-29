@@ -10717,7 +10717,7 @@ const en: Record<string, string> = {
   'fire.family.steel': 'steel',
   'fire.family.concrete': 'concrete',
   'fire.family.timber': 'timber',
-  'fire.note.steel': 'Steel temperature by EN 1993-1-2 under the ISO 834 standard fire, critical temperature by ky,θ. μ0 is the cold utilisation times ηfi.',
+  'fire.note.steel': 'Steel temperature by EN 1993-1-2 under the ISO 834 standard fire, critical temperature by ky,θ. μ0 is the cold utilization times ηfi.',
   'fire.note.concrete': 'Against the table of minimums the project entered.',
   'fire.note.timber': 'Residual section with the stated charring rate and d0 layer; stresses only, no stability.',
   'sel.ui.lead': 'Corbels, coupling beams, openings in beams, masonry, infills and connections. Each family lists its elements with their state; pick one to open its checks.',
