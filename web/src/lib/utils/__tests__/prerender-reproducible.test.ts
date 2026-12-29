@@ -43,7 +43,7 @@ async function prerender(out: string, concurrency: string, paths = PAGES) {
     cwd: WEB_ROOT,
     timeout: 300_000,
     maxBuffer: 32 * 1024 * 1024,
-    env: { ...process.env, PRERENDER_OUT: out, PRERENDER_ONLY: paths.join(','), PRERENDER_GITHUB_STARS: '1234', PRERENDER_CONCURRENCY: concurrency },
+    env: { ...process.env, PRERENDER_OUT: out, PRERENDER_ONLY: paths.join(','), PRERENDER_CONCURRENCY: concurrency },
   });
 }
 
@@ -128,9 +128,10 @@ describe('two prerenders of one build are byte-identical (#875)', () => {
     });
   }, 300_000);
 
-  it('the pinned star count reached the header instead of a per-page fetch', () => {
+  it('the header invites to star the repository without a count that would change between builds', () => {
     for (const page of ['en/index.html', 'es/blog/index.html', 'en/blog/bars-or-finite-elements/index.html', 'en/coverage/index.html']) {
-      expect(readFileSync(join(FIRST, page), 'utf8')).toMatch(/>1\.2k</);
+      const link = readFileSync(join(FIRST, page), 'utf8').match(/<a\b[^>]*data-testid="nav-github-star"[^>]*>([\s\S]*?)<\/a>/);
+      expect(link?.[1].replace(/<[^>]*>/g, '').trim(), page).toBe('★ GitHub');
     }
   });
 });
@@ -152,7 +153,7 @@ ${source}`);
 
     await execFileAsync('npx', ['tsx', 'scripts/prerender.ts'], {
       cwd: WEB_ROOT, timeout: 300_000, maxBuffer: 32 * 1024 * 1024,
-      env: { ...process.env, PRERENDER_OUT: out, PRERENDER_ONLY: '/tools/slab-on-columns', PRERENDER_GITHUB_STARS: 'none' },
+      env: { ...process.env, PRERENDER_OUT: out, PRERENDER_ONLY: '/tools/slab-on-columns' },
     });
     const html = readFileSync(join(out, 'zh/tools/slab-on-columns/index.html'), 'utf8');
     expect(html.includes('data-testid="readout-maxDeflection"'), 'the rendered slab result is missing').toBe(true);

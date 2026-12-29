@@ -4,9 +4,9 @@
  * 200, which AISC 360 only recommends.
  */
 import type { CheckRow } from '../../design-contract';
-import { statusOfRatio } from '../../design-contract/status';
 import { msg } from '../../codes/message';
-import type { SteelDesignParams, SteelVerification } from '../codes/argentina/cirsoc301';
+import type { SteelVerification } from '../codes/argentina/cirsoc301';
+import { klr, limitRow, withRowAfter } from './aisc-slenderness';
 import { aisc10Rows, SHEAR_SECTION } from './nsr10-f2';
 
 export const NCH427_CODE = 'nch-427-1';
@@ -23,24 +23,14 @@ export function nchClause(aisc: string | undefined): string {
   return `${letter}.${letter === 'G' ? SHEAR_SECTION[sec] ?? sec : sec}${rest}`;
 }
 
-/** KL/r about the worse of the two geometric axes; null for an angle, whose least radius is about neither. */
-export function klr(p: SteelDesignParams): number | null {
-  const shape = p.shape ?? 'I';
-  if (!['I', 'H', 'U', 'T', 'box', 'RHS', 'CHS', 'rect', 'solid', 'rod'].includes(shape) || !(p.A > 0 && p.Iz > 0 && p.Iy > 0)) return null;
-  return Math.max((p.Kx ?? 1) * (p.Lx ?? p.L) / Math.sqrt(p.Iz / p.A), (p.Ky ?? 1) * (p.Ly ?? p.L) / Math.sqrt(p.Iy / p.A));
-}
-
 /** The AISC 360-22 rows of a member as NCh 427/1's, with E.2's limit where the member is compressed. */
 export function nch427Rows(rows: readonly CheckRow[], v: Pick<SteelVerification, 'inputs'>): CheckRow[] {
   const out = aisc10Rows(rows, { code: NCH427_CODE, edition: NCH427_EDITION, clauseOf: nchClause, basisKey: 'steelSheet.nch427.basis', heldKey: 'steelSheet.nch427.held' });
-  const at = out.findIndex((r) => r.titleKey === 'steelSheet.check.compression');
+  if (!out.some((r) => r.titleKey === 'steelSheet.check.compression')) return out;
   const all = (v.inputs ?? []).map(klr).filter((x): x is number => x !== null);
-  if (at < 0 || !all.length) return out;
-  const demand = Math.max(...all), ratio = demand / KLR_MAX;
-  const row: CheckRow = {
-    code: NCH427_CODE, edition: NCH427_EDITION, clause: 'E.2', title: 'Compression slenderness', titleKey: 'steelSheet.check.slenderness', formula: 'KL/r ≤ 200',
-    inputs: [{ symbol: 'KL/r', value: demand, unit: '' }], demand, capacity: KLR_MAX, unit: '', ratio, status: statusOfRatio(ratio),
-    derivationMessages: [msg('steelSheet.nch427.slenderness', { klr: demand.toFixed(1), limit: KLR_MAX })],
-  };
-  return [...out.slice(0, at + 1), row, ...out.slice(at + 1)];
+  if (!all.length) return out;
+  const demand = Math.max(...all);
+  return withRowAfter(out, 'steelSheet.check.compression', limitRow({
+    code: NCH427_CODE, edition: NCH427_EDITION, clause: 'E.2', max: KLR_MAX, note: msg('steelSheet.nch427.slenderness', { klr: demand.toFixed(1), limit: KLR_MAX }),
+  }, demand));
 }

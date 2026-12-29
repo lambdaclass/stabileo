@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import InfoTip from '../InfoTip.svelte';
   import JointTypologyPanel from './connections/JointTypologyPanel.svelte';
   import JointsOverview from './connections/JointsOverview.svelte';
@@ -8,6 +9,7 @@
   import { designCombinationsWithheld } from '../../lib/store/active-results';
   import { jointStateKey } from '../../lib/connection/joint-design';
   import { BOLT_GRADES } from '../../lib/connection/bolted-joint';
+  import { jointCode } from '../../lib/store/steel-demand-basis';
   import { TABULATED_DIAMETERS_MM } from '../../lib/connection/bolt-geometry';
   import { modelStore, resultsStore, uiStore } from '../../lib/store';
   import { steelStore } from '../../lib/store/steel.svelte';
@@ -351,6 +353,10 @@
     weldVu = Math.round(jointForces.maxV * 10) / 10;
   }
 
+  const codeRef = $derived(jointCode() === 'nbr8800'
+    ? { bolts: 'NBR 8800 6.3', welds: 'NBR 8800 6.2', table: 'NBR 8800 6.3.3', phi: '1/1,35' }
+    : { bolts: 'CIRSOC 301 J3', welds: 'CIRSOC 301 J2', table: 'CIRSOC 301 J.3.2', phi: '0,75' });
+
   function runBoltCheck() {
     boltResult = checkBoltGroup({
       diameter: boltDia,
@@ -363,6 +369,7 @@
       edgeDistance: boltEdgeDist,
       Vu: boltVu,
       Tu: boltTu,
+      code: jointCode(),
     });
   }
 
@@ -373,6 +380,7 @@
       Fexx: weldFexx,
       Vu: weldVu,
       plateThickness: weldPlateThickness,
+      code: jointCode(),
     });
   }
 
@@ -1252,7 +1260,7 @@
       {#if jointForces}
         <div class="conn-forces-table">
           <table>
-            <thead><tr><th>{t('pro.elemLabel')}</th><th>{t('report.ext')}</th><th>N</th><th>Vy</th><th>Vz</th><th>My</th><th>Mz</th></tr></thead>
+            <thead><tr><th>{t('pro.elemLabel')}</th><th>{t('report.ext')}</th>{#each ['N', 'Vy', 'Vz'] as s (s)}<th>{forceSymbol(s)}</th>{/each}<th>My</th><th>Mz</th></tr></thead>
             <tbody>
               {#each jointForces.elements as ef}
                 <tr>
@@ -1307,7 +1315,7 @@
     blockedBy={t('conn.sec.bolts.blocked')}
     badge={boltResult ? `${(boltResult.governingRatio * 100).toFixed(0)}%` : undefined}
     testid="conn-sec-bolts"
-    hint={selectedJoint ? t('conn.bolts.grades') : undefined}
+    hint={selectedJoint ? tp('conn.bolts.grades', { ref: codeRef.table }) : undefined}
     hintTestid="conn-bolt-grades"
     bind:open={openBolts}
   >
@@ -1339,7 +1347,7 @@
             <div class="conn-result-row"><span>{t('conn.bearing')}</span><span>φRn={fmtQ(boltResult.phiRnBearing, 'force')} {unitQ('force')} — {(boltResult.ratioBearing * 100).toFixed(0)}%</span></div>
             <div class="conn-result-row"><span>{t('conn.interaction')}</span><span>{(boltResult.ratioInteraction * 100).toFixed(0)}%</span></div>
             <div class="conn-result-governing">
-              {t('conn.governing')}: {(boltResult.governingRatio * 100).toFixed(0)}%<InfoTip text={t('conn.bolts.resultsExplain')} testid="conn-bolt-explain" />
+              {t('conn.governing')}: {(boltResult.governingRatio * 100).toFixed(0)}%<InfoTip text={tp('conn.bolts.resultsExplain', { phi: codeRef.phi })} testid="conn-bolt-explain" />
               <span class="conn-aux-state {auxTone(boltResult.status)}" data-aux-state={boltResult.status}>
                 {t(auxStateKey(boltResult.status))}
               </span>

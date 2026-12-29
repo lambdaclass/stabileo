@@ -338,7 +338,7 @@
               <h4>{t('prop.stresses')}</h4>
               <div class="property-row">
                 <span>σ_max:</span>
-                <span>{dv(Math.max(stress.sigmaStart, stress.sigmaEnd), 'stress').toFixed(1)} {ul('stress')}</span>
+                <span>{stress.sigmaStart !== null && stress.sigmaEnd !== null ? `${dv(Math.max(stress.sigmaStart, stress.sigmaEnd), 'stress').toFixed(1)} ${ul('stress')}` : '—'}</span>
               </div>
               <div class="property-row">
                 <span>τ_max:</span>
@@ -346,8 +346,9 @@
               </div>
               <div class="property-row">
                 <span>σ_vm:</span>
-                <span>{dv(Math.max(stress.vonMisesStart, stress.vonMisesEnd), 'stress').toFixed(1)} {ul('stress')}</span>
+                <span>{stress.vonMisesStart !== null && stress.vonMisesEnd !== null ? `${dv(Math.max(stress.vonMisesStart, stress.vonMisesEnd), 'stress').toFixed(1)} ${ul('stress')}` : '—'}</span>
               </div>
+              {#if stress.sigmaStart === null}<p class="env-note">{t('mstress.noOutline')}</p>{/if}
               {#if stress.ratio !== null}
                 <div class="property-row">
                   <span>Ratio:</span>

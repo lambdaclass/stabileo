@@ -6,7 +6,7 @@
  * the values the code recommends (`EC2_RECOMMENDED`, rows coded `en-1992-1-1`) and those of the UK
  * National Annex to BS EN 1992-1-1 (`EC2_UK`, rows coded `bs-en-1992-1-1`). Units: MPa, m.
  */
-export { EC2_RECOMMENDED, EC2_UK } from './ec2-parameter-sets';
+export { EC2_ES, EC2_IT, EC2_RECOMMENDED, EC2_UK } from './ec2-parameter-sets';
 
 export interface Ec2Params {
   /** Row code: `en-1992-1-1` or `bs-en-1992-1-1`. */
@@ -40,6 +40,20 @@ export interface Ec2Params {
   lambdaLimCoeff: number;
   /** Modulus of the reinforcement, MPa (3.2.7(4)). */
   es: number;
+  /** A fixed ν for the concrete struts, weakened past half of fcd in compression, and no VRd,c under axial tension (NTC 2018 4.1.2.3.5). */
+  strutNu?: number;
+  /** Minimum links ratio whatever the concrete, instead of `linkMinCoeff` (NTC 2018 4.1.6.1.1), and the largest link spacing, m. */
+  linkMinRatio?: number; linkMaxAbs?: number;
+  /** Minimum tension steel by the cracking moment of the gross section over this share of h as lever arm, instead of `beamMinFctm` (Código Estructural, Anejo 19, 9.2.1.1(1)). */
+  beamMinLever?: number;
+  /** The fyd a column's minimum steel is computed with at most, MPa (Código Estructural, Anejo 19, 9.5.2(2)). */
+  colMinFydMax?: number;
+  /** λlim = this/√n, instead of `lambdaLimCoeff`·A·B·C/√n (NTC 2018 4.1.2.3.9.2). */
+  lambdaLimPlain?: number;
+  /** The least eccentricity as l0 over this, instead of h/30 (NTC 2018 4.1.2.3.4.2); never under 20 mm. */
+  minEccLength?: number;
+  /** The least straight anchorage of a bar without a hook: `bar` diameters, `min` m (NTC 2018 4.1.2.3.10). */
+  straightAnchorage?: { bar: number; min: number };
 }
 
 export interface Ec2Material {
@@ -80,6 +94,26 @@ export function ec2Material(fck: number, fyk: number, p: Ec2Params): Ec2Material
   const fckShear = Math.min(fck, p.shearFckMax);
   return { fcd: (p.alphaCC * fck) / p.gammaC, fckShear, fcdShear: (p.alphaCCShear * fckShear) / p.gammaC, fctm, fcm, ecm, fyd, eyd: fyd / p.es, lambda, eta, ecu3, ec3 };
 }
+
+/** Minimum tension steel (9.2.1.1(1)), m²: `bt` the width in tension, `modulus` the gross section's at its fibre in tension, m³. */
+export const ec2MinTensionSteel = (m: { fctm: number; fyd: number }, fyk: number, p: Ec2Params, bt: number, d: number, h: number, modulus = (bt * h * h) / 6): number =>
+  p.beamMinLever === undefined
+    ? Math.max((p.beamMinFctm * m.fctm) / fyk, p.beamMinAbs) * bt * d
+    : (modulus * ec2FlexuralTension(m.fctm, h)) / (p.beamMinLever * h * m.fyd);
+
+/** ν of the concrete between shear cracks (6.6N), or the set's fixed one. */
+export const ec2Nu = (fckShear: number, p: Ec2Params): number => p.strutNu ?? 0.6 * (1 - fckShear / 250);
+
+/** αc of a compressed member where the set reads it, never above 1: NTC 2018 4.1.2.3.5.2 allows up to 1,25. */
+export const ec2StrutFactor = (sigmaCp: number, fcd: number, p: Ec2Params): number =>
+  p.strutNu === undefined ? 1 : Math.max(0, Math.min(1, 2.5 * (1 - sigmaCp / fcd)));
+
+export const ec2LinkMinRatio = (fck: number, fyk: number, p: Ec2Params): number => p.linkMinRatio ?? (p.linkMinCoeff * Math.sqrt(fck)) / fyk;
+
+export const ec2LinkMaxSpacing = (d: number, p: Ec2Params): number => Math.min(p.linkMaxSpacing * d, p.linkMaxAbs ?? Infinity);
+
+/** Mean flexural tensile strength (3.1.8(1)), h in m. */
+export const ec2FlexuralTension = (fctm: number, h: number): number => Math.max(1.6 - h, 1) * fctm;
 
 /**
  * The final creep coefficient φ(∞,t0) by Annex B of EN 1992-1-1 (B.1, B.2, B.4, B.5, B.8b), for

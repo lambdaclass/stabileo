@@ -96,6 +96,7 @@ function checkCodeStatus(v: unknown, where: string): CodeStatus {
     if (!isObj(x) || typeof x.date !== 'string' || typeof x.engine !== 'string' || typeof x.cases !== 'number' || typeof x.report !== 'string') bad(`${where}.verification`, 'needs date, engine, cases and report');
     out.verification = x as unknown as Verification;
   }
+  if (out.status === 'checked' && !out.verification) bad(where, 'a checked rule carries its verification: date, engine, cases and report');
   return out;
 }
 

@@ -22,6 +22,13 @@
  * the dimensions its family needs comes back properties-only — the same answer
  * it would get if it had been created that way — and keeps its declared A/I/J
  * so it still solves globally.
+ *
+ * # The one declared value that is replaced
+ *
+ * A section of several profiles keeps the area and inertias it declares, unless they are those of
+ * its overall box, which no arrangement of profiles has (`boxed-assembly.ts`): an edit wrote them
+ * over its own. The make-up is stored with the section, and its properties are composed from it as
+ * they were when it was chosen.
  */
 
 import type { Section } from '../store/model.svelte';
@@ -29,6 +36,9 @@ import { resolveSectionState, type SectionState } from './state';
 import { isSolverReady } from '../engine/wasm-solver';
 import { CANONICAL_STATE_VERSION } from './version';
 import { currentProfileName } from '../data/steel-profiles';
+import { composeBuiltUp, isBuiltUpArrangement } from '../engine/generators/built-up-section';
+import { canCompose, resolveProfile } from '../engine/generators/profile-resolve';
+import { storedAsItsBox } from './boxed-assembly';
 
 /** Outcome of restoring one section, for auditing and tests. */
 export type RestoreOutcome =
@@ -50,6 +60,31 @@ export interface RestoredSection {
   outcome: RestoreOutcome;
 }
 
+/** The steel sheets named the pair as the part of a section that a generator had made of one angle. */
+const PAIR_NAME = /^2x (.+) \]\[(?: \(h=(\d+)mm\))?$/;
+
+/**
+ * A section stored with the properties of its overall box, with those of the profiles it is made of;
+ * and a pair stored as one profile, with the two it is, when they give the properties it holds.
+ * Left as it is while their centroid is not known: before the engine is up, or when the catalogue
+ * does not give it.
+ */
+export function withItsProfiles(sec: Section): Section {
+  const boxed = storedAsItsBox(sec);
+  const named = sec.composition?.arrangement === 'single' ? PAIR_NAME.exec(sec.composition.profileName) : null;
+  if (!boxed && !named) return sec;
+  const made = named ? { profileName: named[1]!, arrangement: 'doubleBack', gapMm: Number(named[2] ?? 0) } : sec.composition!;
+  if (!isBuiltUpArrangement(made.arrangement) || made.arrangement === 'single') return sec;
+  const part = resolveProfile(made.profileName);
+  if (!part || canCompose(part, made.arrangement)) return sec;
+  const { a, iy, iz, j, b, h } = composeBuiltUp(part.profile, made.arrangement, made.gapMm / 1000);
+  if (!boxed) {
+    const same = [[sec.a, a], [sec.iy, iy], [sec.iz, iz], [sec.b, b], [sec.h, h]].every(([own, pair]) => Math.abs(own! / pair! - 1) < 1e-6);
+    return same ? { ...sec, composition: made } : sec;
+  }
+  return { ...sec, a, iy, iz, j: j ?? undefined, b, h, composition: made };
+}
+
 /**
  * Restore one section's canonical state.
  *
@@ -62,7 +97,7 @@ export interface RestoredSection {
  * re-resolve every section would otherwise pay right after the load.
  */
 export function restoreSectionState(saved: Section, opts: { torsion?: boolean } = {}): RestoredSection {
-  const sec = saved.name && currentProfileName(saved.name) !== saved.name ? { ...saved, name: currentProfileName(saved.name) } : saved;
+  const sec = withItsProfiles(saved.name && currentProfileName(saved.name) !== saved.name ? { ...saved, name: currentProfileName(saved.name) } : saved);
   const stored = sec.canonical;
 
   // ── Engine not up yet ────────────────────────────────────────

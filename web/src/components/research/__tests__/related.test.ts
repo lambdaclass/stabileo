@@ -5,9 +5,10 @@ import { RELATED, RELATED_COPY, relatedPaths } from '../related';
 import { LINK_NAMES } from '../related-names';
 import { TOOL_IDS } from '../../tools/calculators';
 import { BATCH_IDS } from '../../tools/batch';
+import { STUDIO_IDS } from '../../tools/studio/titles';
 
 const papers = EXPERIMENTS.map((e) => e.path);
-const tools = [...TOOL_IDS, ...BATCH_IDS].map((id) => `/tools/${id}`);
+const tools = [...new Set([...TOOL_IDS, ...BATCH_IDS, ...STUDIO_IDS])].map((id) => `/tools/${id}`);
 
 describe('research and tools link to each other', () => {
   it('every calculator has related research, and every target is a published page', () => {

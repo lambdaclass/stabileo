@@ -2,7 +2,7 @@ import { meshArea, meshLabel, proposeMesh } from '../bars';
 import type { Fmt } from '../format';
 import { SLAB_FACES, slabSpan, withBase, type SlabContext, type SlabDemand, type SlabFace, type SlabFaceResult, type SlabRow } from '../slab-row';
 import { check, isGenerous, ratioOf, type CheckLine, type ComboTable, type MeshBars, type SlabAdopted, type Step, type StepGroup } from '../types';
-import { EPS_MIN, aci08Mat, crackSpacing, zSpacing, type Aci08Mat, type Aci08Set } from './basis';
+import { aci08Mat, crackSpacing, materialLimit, reducedOf, zSpacing, type Aci08Mat, type Aci08Set } from './basis';
 import { vcOf } from './beam-shear';
 import { designFlexure, stripAtAxial } from './section';
 import { materialSteps } from './steps';
@@ -21,7 +21,7 @@ export const slabRowForSet = (set: Aci08Set) => (d: SlabDemand, c: SlabContext, 
   const sMaxOf = (f: SlabFace, clear: number, dia: number) => (!oneWay ? Math.min(2 * d.h, widest) : isMain(f) ? Math.min(3 * d.h, widest, byZ ? zSpacing(t.fy, clear + dia / 2000) : crackSpacing(t.fy, clear)) : Math.min(set.distribution * d.h, widest));
   const mm = `${fmt(widest * 1000, 0)} mm`;
   const reqOf = (f: SlabFace, outerDia: number, innerDia: number): Need => {
-    const outer = f.endsWith('X'), depth = d.h - c.cover - (outer ? outerDia / 2000 : outerDia / 1000 + innerDia / 2000), mu = Math.max(0, d.m[f].value);
+    const outer = f.endsWith('X'), laid = d.h - c.cover - (outer ? outerDia / 2000 : outerDia / 1000 + innerDia / 2000), depth = f.startsWith('top') ? reducedOf(t, laid) : laid, mu = Math.max(0, d.m[f].value);
     const as = mu > 1e-6 ? designFlexure({ b: 1, h: d.h }, t, mu, 0, depth, d.h - depth).as : 0;
     const least = mu > 1e-6 || f.startsWith(cantilever ? 'top' : 'bottom') ? asMin : 0;
     return { mu, d: depth, asStrength: as, asMin: least, asReq: Math.max(as, least), sMax: sMaxOf(f, c.cover + (outer ? 0 : outerDia / 1000), outer ? outerDia : innerDia) };
@@ -47,16 +47,19 @@ export const slabRowForSet = (set: Aci08Set) => (d: SlabDemand, c: SlabContext, 
   for (const f of SLAB_FACES) {
     const r = need[f], st = strength(r, a[f]), phiMn = Math.max(0, st?.phiMn ?? 0);
     strain[f] = st?.epsT ?? 0;
-    faces[f] = { ...r, phiMn, ok: meshArea(a[f]) >= r.asReq - 1e-6 && phiMn >= r.mu - 1e-6 && (a[f].dia === 0 || a[f].spacing <= r.sMax + 1e-6) && (r.mu <= 1e-6 || strain[f] >= EPS_MIN - 1e-9) };
+    faces[f] = { ...r, phiMn, ok: meshArea(a[f]) >= r.asReq - 1e-6 && phiMn >= r.mu - 1e-6 && (a[f].dia === 0 || a[f].spacing <= r.sMax + 1e-6) && (r.mu <= 1e-6 || strain[f] >= t.epsMin - 1e-9) };
   }
   const depthOf = (dir: 'X' | 'Y') => Math.min(faces[`bottom${dir}`].d, ...(meshArea(a[`top${dir}`]) > 0 ? [faces[`top${dir}`].d] : []));
-  const shear = { x: { vu: d.q?.x.value ?? 0, phiVc: set.phiShear * vcOf(t, 1, depthOf('X')) }, y: { vu: d.q?.y.value ?? 0, phiVc: set.phiShear * vcOf(t, 1, depthOf('Y')) } };
+  const rhoOf = (dir: 'X' | 'Y') => Math.min(...([`bottom${dir}`, `top${dir}`] as SlabFace[]).map((f) => meshArea(a[f])).filter((x) => x > 0)) * 1e-4 / depthOf(dir);
+  const phiVcOf = (dir: 'X' | 'Y') => { const rho = rhoOf(dir), depth = depthOf(dir); return set.phiShear * vcOf(t, 1, depth, 0, depth, Number.isFinite(rho) ? rho : 0); };
+  const shear = { x: { vu: d.q?.x.value ?? 0, phiVc: phiVcOf('X') }, y: { vu: d.q?.y.value ?? 0, phiVc: phiVcOf('Y') } };
   const loaded = SLAB_FACES.filter((f) => faces[f].mu > 1e-6), reinforced = SLAB_FACES.filter((f) => faces[f].asReq > 0);
   const stiffest = loaded.reduce<SlabFace | undefined>((w, f) => (!w || strain[f] < strain[w] ? f : w), undefined);
   const shearLine = (dir: 'x' | 'y') => check(dir === 'x' ? 'rcSheets.v.slabShearX' : 'rcSheets.v.slabShearY', shear[dir].vu <= shear[dir].phiVc + 1e-6, { clause: ref('11.2.1.1, 11.11.1.1'), demand: `${fmt(shear[dir].vu)} kN/m`, capacity: `${fmt(shear[dir].phiVc)} kN/m`, ratio: ratioOf(shear[dir].vu, shear[dir].phiVc) });
   const verifications: CheckLine[] = [
+    ...materialLimit(t, fmt),
     ...loaded.map((f) => check(`rcSheets.v.slab.${f}`, faces[f].phiMn >= faces[f].mu - 1e-6, { clause: ref('10.2, 9.3.2'), demand: `${fmt(faces[f].mu)} kN·m/m`, capacity: `${fmt(faces[f].phiMn)} kN·m/m`, ratio: ratioOf(faces[f].mu, faces[f].phiMn) })),
-    ...(stiffest ? [check('rcSheets.v.ductility', strain[stiffest] >= EPS_MIN - 1e-9, { clause: ref('10.3.5'), demand: `εt = ${fmt(strain[stiffest] * 1000)} ‰`, capacity: '≥ 4 ‰' })] : []),
+    ...(stiffest ? [check('rcSheets.v.ductility', strain[stiffest] >= t.epsMin - 1e-9, { clause: ref('10.3.5'), demand: `εt = ${fmt(strain[stiffest] * 1000)} ‰`, capacity: `≥ ${fmt(t.epsMin * 1000, set.ntc ? 1 : 0)} ‰` })] : []),
     ...reinforced.map((f) => check(`rcSheets.v.slabMin.${f}`, meshArea(a[f]) >= faces[f].asReq - 1e-6, { clause: ref('10.5.4, 7.12.2.1'), demand: `${fmt(faces[f].asReq)} cm²/m`, capacity: `${fmt(meshArea(a[f]))} cm²/m`, ratio: ratioOf(faces[f].asReq, meshArea(a[f])) })),
     check('rcSheets.v.slabSpacing', SLAB_FACES.every((f) => a[f].dia === 0 || a[f].spacing <= faces[f].sMax + 1e-6), { clause: ref(oneWay ? '7.6.5, 7.12.2.2, 10.6.4' : '13.3.2'), capacity: `≤ ${fmt(Math.min(...(reinforced.length ? reinforced : SLAB_FACES).map((f) => faces[f].sMax)) * 100, 0)} cm` }),
     ...(d.q && sp.shear.x ? [shearLine('x')] : []),
@@ -87,7 +90,7 @@ export const slabRowForSet = (set: Aci08Set) => (d: SlabDemand, c: SlabContext, 
     ...SLAB_FACES.map((f) => faceSteps(f, d, t, faces[f], a[f], fmt)),
     ...(d.q ? [{
       title: 'rcSheets.g.slabShear',
-      steps: [{ label: 'rcSheets.s.vc', formula: `φ·0.17·√f'c·b·d (${ref('11.2.1.1')}, b = 1 m)`, value: '' }, ...(sp.shear.x ? [shearStep('x')] : []), ...(sp.shear.y ? [shearStep('y')] : []), { label: 'rcSheets.s.punchingOut', value: '' }],
+      steps: [{ label: 'rcSheets.s.vc', formula: `${set.ntc ? "φ·0.66·λs·∛ρ·√f'c·b·d ≥ φ·0.08·√f'c·b·d" : "φ·0.17·√f'c·b·d"} (${ref('11.2.1.1')}, b = 1 m)`, value: '' }, ...(sp.shear.x ? [shearStep('x')] : []), ...(sp.shear.y ? [shearStep('y')] : []), { label: 'rcSheets.s.punchingOut', value: '' }],
     }] : []),
   ];
   return {

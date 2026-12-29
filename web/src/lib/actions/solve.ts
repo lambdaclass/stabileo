@@ -20,6 +20,8 @@ import { ask } from '../store/ask.svelte';
 import { hasInvalid2DDisplacements } from '../geometry/coordinate-system';
 import { reportModelDiagnostics, toolbarSolveNotice } from '../engine/solve-diagnostics';
 import { runGlobalSolve, lastSolveFailure, solveNoticeCount } from '../engine/live-calc';
+import { engineForSolve } from '../engine/engine-for-solve';
+import { isWasmReady } from '../engine/wasm-solver';
 import { refusedOutright } from '../engine/analysis-cost';
 import { solveProgress } from '../store/solve-progress.svelte';
 import { requestAutosave } from '../store/autosave-service';
@@ -77,11 +79,21 @@ export async function ensureResults(): Promise<SolveOutcome> {
   return solveNow();
 }
 
+let waitingForEngine: Promise<SolveOutcome> | null = null;
+
+async function solveOnceEngineIsUp(): Promise<SolveOutcome> {
+  const error = await engineForSolve();
+  if (!error) return solveNow();
+  uiStore.toast(error, 'error');
+  return { ok: false, error };
+}
+
 /**
  * Solve now and say how it went. In 3D through `runGlobalSolve`, with the base solved directly as
  * this entry point always had it (a provenance names it, `store/result-provenance.ts`).
  */
 export async function solveNow(): Promise<SolveOutcome> {
+  if (!isWasmReady()) return (waitingForEngine ??= solveOnceEngineIsUp().finally(() => { waitingForEngine = null; }));
   if (!uiStore.is3DWorkspace) {
     const startedAt = performance.now();
     reportModelDiagnostics();

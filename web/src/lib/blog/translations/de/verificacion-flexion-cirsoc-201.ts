@@ -143,7 +143,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Unten finden Sie das Modell: einen Einfeldträger mit 5 m Spannweite, 20×40, H-25, mit 12 kN/m ständiger Last und 8 kN/m Nutzlast zuzüglich Eigengewicht. Es öffnet sich im Bemessungsablauf von PRO, mit CIRSOC 201 als geltender Bemessungsnorm."
+      "t": "Unten finden Sie das Modell: einen Einfeldträger mit 5 m Spannweite, 20×40, H-25, mit 12 kN/m ständiger Last und 8 kN/m Nutzlast zuzüglich Eigengewicht. Es öffnet sich in den Betonblättern von PRO, mit CIRSOC 201 als geltender Bemessungsnorm."
     },
     {
       "k": "img",
@@ -156,8 +156,8 @@ const body: PostBody = {
     {
       "k": "embed",
       "mode": "pro",
-      "query": "example=rc-beam-flexure&proTab=design",
-      "label": "Der Balken in Stabileo, im Bemessungsablauf von PRO. Ist die Bemessung ausgeschaltet, klicken Sie im Hinweis auf „Bemessung für diesen Besuch einschalten“. Drei Schaltflächen, in dieser Reihenfolge: „Schnittgrößen ermitteln“, „Erforderliche Bewehrung berechnen“ und „Bemessen…“. Erst die dritte wählt die Stäbe, und solange es keine Stäbe gibt, gibt es nichts nachzuweisen: Die Tabelle zeigt „keine Bewehrung“. Das Feld von 5 m ist mit zwei Elementen modelliert. Mit der Standard-Betondeckung von 30 mm wählt die Bemessung 5 Ø16 in zwei Lagen, und beide erfüllen den Nachweis bei einer Ausnutzung D/C = 0,94. Maßgebend ist die Höchstbewehrung im Feld (Max steel (span)): Der Querschnitt muss zugbestimmt bleiben, mit εt ≥ 5,1‰. Ändern Sie die Last und berechnen Sie erneut. Die normgemäße Bemessung in PRO befindet sich noch in Entwicklung; das Betonmodul ist der Teil, der implementiert und getestet ist."
+      "query": "example=rc-beam-flexure&proTab=rcSheets",
+      "label": "Der Balken in Stabileo PRO, in „Betonblätter“. Klicken Sie auf „Berechnen“, kehren Sie zu „Betonblätter“ zurück und klicken Sie auf „Bewehrung bemessen“. Unter „Balken“ stehen dann die gewählten Stäbe, die Ausnutzung und der maßgebende Nachweis. Ändern Sie die Last und berechnen Sie erneut. Die Betonblätter sind in der Testphase: Prüfen Sie die Ergebnisse unabhängig."
     },
     {
       "k": "h",

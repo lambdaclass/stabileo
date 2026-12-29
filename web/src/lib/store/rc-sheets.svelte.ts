@@ -1,3 +1,5 @@
+import { ec2SetOf } from '../rc-sheets/ec2/basis';
+import { jurisdictionOfOption } from '../codes/jurisdictions';
 import { GRAVITY_TYPES, gravityEndShears, seismicGravityFactors } from '../engine/design/seismic/gravity-shear';
 import { slabMeshBars } from '../model/reinforcement-bars';
 import { sheetAssumptionDefaults } from '../model/sheet-design-assumptions';
@@ -13,6 +15,8 @@ import { resultsStore } from './results.svelte';
 import { physicalGroups, physicalThickness } from './physical';
 import { flangeless, routeOf } from '../rc-sheets/typology-routes';
 import { lintelBeamDemand } from '../rc-sheets/lintel-demand';
+import { LINTEL_MESH_CHECK } from '../rc-sheets/wall-mesh-notice';
+import { check as checkLine } from '../rc-sheets/types';
 import { couplingLines, openingBars } from '../rc-sheets/wall-openings-row';
 import { withPunchingOpenings } from '../rc-sheets/punching-openings';
 import { ribDemands, type RibSystemInput } from '../rc-sheets/rib-demands';
@@ -31,6 +35,7 @@ import { designData, patchOwnDesignData, setDesignData, storedDesignData } from 
 import { activePerCombo3D, activeResultSet3D } from './active-results';
 import { DEFAULT_E060_SYSTEM, E060_GRAVITY, E060_JOINT, E060_JOINT_CLAUSES, frameOf } from '../rc-sheets/e060-seismic/rules';
 import { plasticHeight } from '../rc-sheets/e060-seismic/wall';
+import { softFactor, storeyOf } from '../engine/design/seismic/soft-storey';
 import { hasSeismicLoads, seismicCaseIds, seismicSettings } from './seismic-design.svelte';
 import { DESIGN_OPTION_FLAGS, readDeflectionSettings, type AlternativeOptions, type DeflectionSettings, type DesignOptionFlag, type DesignOptions } from '../rc-sheets/design-options';
 import { defaultLevelName, sortedLevels } from '../model/grid';
@@ -53,6 +58,7 @@ import { withOverlaps } from '../rc-sheets/footing-overlaps';
 import { withStrapBeams } from '../rc-sheets/footing-strap';
 import { sheetStoreys, swayParts } from './rc-sheets-sway';
 import { setBeamAggregate } from '../rc-sheets/bars';
+import { aggregateShareOf } from '../rc-sheets/aci318-08/basis';
 import { setRowClearFactor } from '../rc-sheets/column-layout';
 import { CRITERIA, criteriaKey, criteriaOf, readCriteria, type CriterionId } from '../rc-sheets/criteria';
 import type { BeamDemand, BeamRow } from '../rc-sheets/beam-row';
@@ -65,7 +71,7 @@ import { withWallJoint } from '../rc-sheets/wall-joint';
 import { SLAB_FACES, type SlabRow } from '../rc-sheets/slab-row';
 import type { WallRow } from '../rc-sheets/wall-row';
 import { makeFmt, type Fmt } from '../rc-sheets/format';
-import { defaultRcSheetsData, RC_SHEETS_LOGIC, SHEET_CODES, SHEET_FAMILIES, withMissingForces, type SheetCode, type Adopted, type BeamAdopted, type ColumnAdopted, type RcSheetsData, type RowStatus, type StoredRcSheets, type SheetFamily, type SlabAdopted, type TorsionMode, type WallAdopted } from '../rc-sheets/types';
+import { defaultRcSheetsData, RC_SHEETS_LOGIC, SHEET_CODES, SHEET_FAMILIES, sheetCodeOfOption, withMissingForces, type SheetCode, type Adopted, type BeamAdopted, type ColumnAdopted, type RcSheetsData, type RowStatus, type StoredRcSheets, type SheetFamily, type SlabAdopted, type TorsionMode, type WallAdopted } from '../rc-sheets/types';
 import { withSpanLineCheck } from '../rc-sheets/span-line-adoption';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { sheetsLeftOut, type LeftOut } from '../rc-sheets/coverage';
@@ -216,13 +222,16 @@ const FROM_LOAD_FAMILY: Record<LoadFamilyChoice, SheetCode> = {
   turkey: 'ts500-2000',
   ecuador: 'aci318-19',
   brazil: 'nbr6118-2023',
-  mexico: 'aci318-19',
+  mexico: 'ntc-concreto-2023',
   india: 'is456-2000',
   colombia: 'nsr10-c-2010',
   peru: 'e060-2009',
-  bangladesh: 'aci318-19',
+  bangladesh: 'bnbc2020-concrete',
   pakistan: 'aci318-19',
   chile: 'ds60-2011',
+  bolivia: 'aci318-19',
+  vietnam: 'en1992-1-1',
+  indonesia: 'sni2847-2019',
 };
 const FROM_PROJECT: Record<string, SheetCode> = { aci318: 'aci318-19', ec2: 'en1992-1-1', 'ec2-uk': 'bs-en1992-1-1' };
 
@@ -231,10 +240,16 @@ export function sheetCode(): SheetCode {
   return codeOf(designData().rcSheets);
 }
 
+/** The sheet of a concrete code whose country has no load codes of its own here (Spain, Italy): the load family cannot name it. */
+function designOnlySheet(adapterId: string | null | undefined): SheetCode | undefined {
+  const home = jurisdictionOfOption(adapterId ?? '');
+  return home && !home.loadFamily ? sheetCodeOfOption(adapterId) : undefined;
+}
+
 function codeOf(d: Pick<RcSheetsData, 'code'> | undefined): SheetCode {
   const own = d?.code;
   if (own && SHEET_CODES[own]) return own;
-  return FROM_PROJECT[designData().foreignCodes?.concrete ?? ''] ?? FROM_LOAD_FAMILY[loadFamilyOfRegulations(regulationsStore.roles) ?? 'cirsoc'];
+  return FROM_PROJECT[designData().foreignCodes?.concrete ?? ''] ?? designOnlySheet(regulationsStore.roles.concrete?.adapterId) ?? FROM_LOAD_FAMILY[loadFamilyOfRegulations(regulationsStore.roles) ?? 'cirsoc'];
 }
 
 export function setSheetCode(code: SheetCode): void {
@@ -454,11 +469,13 @@ function demandInput(sets: DemandSet[], dead: AnalysisResults3D[], opts: { faces
     };
   });
   const noFlange = new Set(groups.filter((g) => g.kind === 'beam' && flangeless(g.typology)).flatMap((g) => g.elements));
+  const soft = seismicSettings().softStoreys;
   const storeys = sheetStoreys(groups.filter((g) => g.kind === 'column').flatMap((g) => g.elements), sets, opts.swayKMin);
   return {
     nodes: modelStore.nodes, elements: modelStore.elements as never, sections: modelStore.sections as never,
     supportNodes: new Set(supportsByNode.keys()),
     storeyOf: (id) => storeys.get(id),
+    ...(soft.levels.length ? { softStorey: (kind, zTop) => (storeyOf(soft.levels, zTop) === null ? null : softFactor(soft, kind)) } : {}),
     shells: { nodes: modelStore.nodes, quads: modelStore.quads, plates: modelStore.plates },
     groups, sets, dead, faces: opts.faces,
     ...((fm) => ((f, sb) => ({ slabSides: (id: number) => ((g) => (g && g !== 'unknown' ? g.sides.length : 0))(f.get(id)), slabsBeside: (id: number) => sb.get(id), ...(opts.flange ? { flangeSides: (id: number) => (opts.flangeIn(id) && !noFlange.has(id) ? ((g) => (g === 'unknown' ? g : g?.sides ?? []))(f.get(id)) : undefined) } : {}) }))(beamFlangeSides(fm), beamSlabsBeside(fm)))({ nodes: modelStore.nodes, elements: modelStore.elements, sections: modelStore.sections, quads: concreteQuads() }),
@@ -641,9 +658,9 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   const groupsRev = modelStore.model.groups;
   const crit = criteriaOf(dd.designOptions?.criteria);
   const opts = { faces: data.faces === true, flange: data.flange === true, flangeIn: flangeFilter(), swayKMin: rules.swayFloor ? crit.columnSwayKMin : 1 };
-  const european = code === 'en1992-1-1' || code === 'bs-en1992-1-1';
+  const european = !!ec2SetOf(code);
   const liveShare = dd.designOptions?.deflection?.sustained;
-  const optsKey = JSON.stringify({ ...opts, european, ...(code === 'e060-2009' ? { e060: true } : {}), liveShare, flangeBeams: designData().designOptions?.flangeBeams ?? null, sets: sets.map((x) => x.name) });
+  const optsKey = JSON.stringify({ ...opts, soft: seismicSettings().softStoreys, european, ...(code === 'e060-2009' ? { e060: true } : {}), liveShare, flangeBeams: designData().designOptions?.flangeBeams ?? null, sets: sets.map((x) => x.name) });
   let dem = demandCache.get(key);
   if (!dem || dem.groupsRev !== groupsRev || dem.opts !== optsKey) {
     const input = demandInput(sets, dead, opts);
@@ -695,8 +712,8 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   const bentIn = (d: (typeof D.beams)[number]) => data.bentLines?.[`line:${d.line?.group ?? -1}`] ?? data.bentBars === true;
   const coverTable = rules.coverTable ? { coverTable: { control: dd.executionControl !== false } } : {};
   const ties = { tieDiameters: dd.stirrupDiametersMm, minTieSpacing: dd.minTieSpacingMm / 1000, aggregate: dd.maxAggregateMm };
-  setBeamAggregate(dd.maxAggregateMm);
-  setRowClearFactor(code === 'cirsoc201-2025' || code === 'aci318-19' ? Math.max(4 / 3, crit.columnRowClear) : crit.columnRowClear);
+  setBeamAggregate(dd.maxAggregateMm, aggregateShareOf(code));
+  setRowClearFactor(code === 'cirsoc201-2025' || code === 'aci318-19' ? Math.max(4 / 3, crit.columnRowClear) : code === 'ntc-concreto-2023' ? Math.max(1.5, crit.columnRowClear) : crit.columnRowClear);
   const lowest = Math.min(0, ...(modelStore.grid?.levels ?? []).map((l) => l.z));
   const onGround = (key: string) => {
     const g = groupOf(key), t = g?.physical.typology;
@@ -905,7 +922,8 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
       const ctx = beamCtx(d);
       const row = rules.beamRow(d, ctx, adoptedNow[l.key] as BeamAdopted | undefined, fmt);
       const coupling = couplingLines(row, { code, seismic: !!seismic, fc: ctx.mat.fc, fy, cover: ctx.cover, diameters: dd.longDiametersMm });
-      return { ...row, verifications: [...row.verifications, ...coupling.lines], ...(coupling.diagonal ? { diagonal: coupling.diagonal } : {}), status: coupling.lines.some((x) => !x.ok) ? 'fail' as const : row.status };
+      const lines = [...((l.depthElements ?? 2) < 2 ? [checkLine(LINTEL_MESH_CHECK, false, { clause: '', demand: String(l.depthElements ?? 0), capacity: '≥ 2' })] : []), ...coupling.lines];
+      return { ...row, verifications: [...row.verifications, ...lines], ...(coupling.diagonal ? { diagonal: coupling.diagonal } : {}), status: lines.some((x) => !x.ok) ? 'fail' as const : row.status };
     });
     wall[i] = withHeld({ ...r, ...(r.demand.openings?.length ? { openingBars: openingBars(code, r.req.curtains, dd.longDiametersMm, r.hLap) } : {}), ...(lintels.length ? { lintels } : {}) }, lintels, 'rcSheets.v.lintel');
   });

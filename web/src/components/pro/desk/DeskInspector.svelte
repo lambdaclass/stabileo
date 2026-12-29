@@ -6,7 +6,7 @@
    * buttons that change it (lock, revert, redesign, equalize), its checks with their notices, and
    * the copies of the level's bars.
    */
-  import { materialCheckState } from '../../../lib/store/material-check.svelte';
+  import { materialCheckState, materialNoteKey } from '../../../lib/store/material-check.svelte';
   import SteelMemberSheet from './steel/SteelMemberSheet.svelte';
   import { modelStore, uiStore } from '../../../lib/store';
   import { t, tp } from '../../../lib/i18n';
@@ -52,7 +52,8 @@
    * channel, tee, box: `fabricationMatters`); a change edits the section, so the analysis is run again before the next check.
    */
   const steelSection = $derived.by(() => { void modelStore.sections; const e = row ? modelStore.elements.get(row.id) : undefined; return e ? modelStore.sections.get(e.sectionId) : undefined; });
-  const fabricationOffered = $derived(!!steel && !!steelSection && fabricationMatters(steelSection.shape));
+  const fabricationOffered = $derived(!!steel && !!steelSection && (fabricationMatters(steelSection.shape, steel.inputs?.[0]?.spec) || !!steel.fabrication));
+  const madeAs = $derived(steel?.fabrication?.tube ? { rolled: 'seamless', welded: 'seamed' } : { rolled: 'rolled', welded: 'welded' });
   /*
    * The edit is the section's, so it retires the analysis like any section edit (and undoes with
    * it). The member is then solved and checked again at once, so it answers on the datum declared.
@@ -203,7 +204,7 @@
       <VerificationDetail elementId={row.id} {ctx} provided={verificationStore.providedFor(row.id) ?? null} outcome={verificationStore.outcomeFor(row.id)} hideVerdict />
     {:else if row.material !== 'concrete' && row.material !== 'steel'}
       {@const res = materialCheckState.results.get(row.id)}
-      {#if res}<SteelMemberSheet rows={res.rows} elementId={row.id} note={t(`mat.note.${res.family}`)} />{/if}
+      {#if res}<SteelMemberSheet rows={res.rows} elementId={row.id} note={t(materialNoteKey(res))} />{/if}
     {:else if row.material === 'steel' && !steel}
       <ul class="di-notices">{#each row.codes as c}<li><b>{c}</b> {t(`notice.${c}.cause`)} <span class="di-fix">{t(`notice.${c}.fix`)}</span></li>{/each}</ul>
     {:else if steel}
@@ -211,8 +212,8 @@
         <label class="di-fab" data-testid="desk-steel-fabrication">{t('steel.fabrication.label')}
           <select value={steelSection.fabrication ?? ''} onchange={(e) => setFabrication((e.currentTarget as HTMLSelectElement).value)}>
             <option value="">{t('steel.fabrication.undeclared')}</option>
-            <option value="rolled">{t('steel.fabrication.rolled')}</option>
-            <option value="welded">{t('steel.fabrication.welded')}</option>
+            <option value="rolled">{t(`steel.fabrication.${madeAs.rolled}`)}</option>
+            <option value="welded">{t(`steel.fabrication.${madeAs.welded}`)}</option>
           </select>
         </label>
       {/if}

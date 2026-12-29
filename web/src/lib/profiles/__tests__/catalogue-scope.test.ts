@@ -10,6 +10,7 @@ const english: Record<string, string> = {
   AR: 'Argentina', EU: 'Europe', GB: 'United Kingdom', US: 'United States', BR: 'Brazil',
   AU: 'Australia and New Zealand', IN: 'India', JP: 'Japan', CN: 'China',
   MX: 'Mexico', EC: 'Ecuador', CL: 'Chile', BD: 'Bangladesh', VN: 'Vietnam',
+  CO: 'Colombia', PE: 'Peru', PH: 'Philippines',
 };
 const name = (r: string) => english[r];
 
@@ -59,6 +60,7 @@ describe('narrowing the catalogue by code or by country', () => {
     expect(scopeGradeRegion(source, 'region:JP')).toBe('JP');
     expect(scopeGradeRegion(source, 'code:nch-427')).toBe('US');
     expect(scopeGradeRegion(source, 'region:VN')).toBe('JP');
+    for (const s of ['region:CO', 'region:PE', 'region:PH', 'code:nsr-10', 'code:aisc-360-bo'] as const) expect(scopeGradeRegion(source, s), s).toBe('US');
   });
 });
 
@@ -79,7 +81,7 @@ describe('finding a family', () => {
     expect(familyName(source, 'IPE')).toBe('IPE');
     expect(familyStandard(source, 'L')).toBe('IRAM-IAS U 500-558 / EN 10056-1');
     expect(familyRegions(source, 'L')).toEqual(['AR', 'EU']);
-    expect(codesOffering(source, 'IPE').map((c) => c.id)).toEqual(['cirsoc-301', 'eurocode-3']);
+    expect(codesOffering(source, 'IPE').map((c) => c.id)).toEqual(['cirsoc-301', 'eurocode-3', 'cythye', 'codigo-estructural', 'ntc-2018', 'nsr-10']);
     expect(familyStandard(source, 'IPE')).toBe('EN 10365 / IRAM-IAS U 500-215-5');
     expect(familyRegions(source, 'IPN')).toEqual(['AR', 'EU']);
   });

@@ -6,7 +6,7 @@
  *
  * Units inside: mm, MPa, kN, kN·m. The parts it draws are in metres, in global coordinates.
  */
-import type { BoltGrade } from '../bolted-joint';
+import type { BoltGrade, JointCodeId } from '../provisions';
 
 export type Typology = 'basePinned' | 'baseFixed' | 'endPlate' | 'shearTab' | 'splice' | 'gusset' | 'knee' | 'apex';
 export const TYPOLOGIES: readonly Typology[] = ['basePinned', 'baseFixed', 'endPlate', 'shearTab', 'splice', 'gusset', 'knee', 'apex'];
@@ -40,6 +40,8 @@ export interface TypologyContext {
   support: 'fixed' | 'pinned' | null;
   /** Concrete under a base, MPa. */
   concreteFc?: number;
+  /** The steel code; CIRSOC 301 when absent. */
+  code?: JointCodeId;
 }
 
 export interface TypologyParams {

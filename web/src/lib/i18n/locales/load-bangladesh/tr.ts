@@ -202,6 +202,14 @@ const messages: Translations = {
   "loads.bd.seismic.system.E4": "Orta çerçeveli ikili sistem: olağan betonarme perdeler",
   "loads.bd.seismic.system.F": "İkili sistem: olağan çerçeveler ve olağan betonarme perdeler",
   "loads.bd.seismic.system.G": "Depreme özel detaylandırılmamış çelik sistemler",
+  "regulations.name.bnbcConcrete": "BNBC ({edition}), betonarme",
+  "regulations.name.bnbcSteel": "BNBC ({edition}), çelik",
+  "steelSheet.country.BD": "Bangladeş",
+  "steelSheet.bnbc.basis": "{clause}: BNBC 2020, ANSI/AISC 360-05'u benimser; hesap adımları AISC 360 ({aisc}) ifadeleri ve numaralandırmasıyla yazılır, bunlar burada BNBC 2020'ninkilerle aynıdır.",
+  "steelSheet.bnbc.held": "{clause} değerlendirilmedi: AISC 360-22 ({aisc}) bu kontrolü BNBC 2020'nin benimsediği AISC 360-05'dan farklı yazar ve 2005 sürümü uygulanmamıştır.",
+  "steelSheet.bnbc.scope": "BNBC 2020'nin AISC 360-05'unun aynı şeyi söylediği yerlerde AISC 360-22 çubuk kontrolü (10.4, 10.5.3, 10.6.2, 10.6.3, 10.6.6 ile 10.6.8 arası, 10.7, 10.8). Değerlendirilmeyenler: basınç altında narin elemanlı çubuklar (10.5.7), basınç altında korniyerler ve çok parçalı çubuklar (10.5.5, 10.5.6), eğilmede narin gövdeler (10.6.4, 10.6.5), T'ler, korniyerler ve dolu kesitler (10.6.9 ile 10.6.13 arası) ve h/tw oranı 1,10·√(5·E/Fy) üzerindeki gövdeler. KL/r ≤ 150 (10.5.2), 300 (10.4.1).",
+  "steelSheet.bnbc.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (BNBC 2020, {clause})",
+  "rcSheets.aci08.s.bnbcAggregate": "Taş agregası. Tuğla agregasıyla Ec 3750·√f'c olur (5.13.2.2) ve büzülme-sıcaklık donatısı bunun 1,5 katıdır (8.1.11.2(b)); ikisi de hesaplanmaz.",
 };
 
 export default messages;

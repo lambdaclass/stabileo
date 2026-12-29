@@ -30,6 +30,7 @@
  * elements, and computing it needs the member's net and gross areas at the connection. Reported
  * as an outstanding check rather than quietly dropped.
  */
+import { CIRSOC_301, jointProvisions, type JointCodeId } from './provisions';
 
 /** How the fillet is laid, which changes the effective throat — §J.2.2(a). */
 export type WeldProcess = 'manual' | 'submergedArc';
@@ -61,6 +62,7 @@ export interface WeldInput {
   loading?: WeldLoading;
   /** Required shear on the weld, kN. */
   demandKN?: number;
+  code?: JointCodeId;
 }
 
 export type WeldCheckState = 'adequate' | 'exceeded' | 'unavailable';
@@ -96,21 +98,13 @@ export interface WeldDesign {
   missingKeys: readonly string[];
 }
 
-/** φ for shear on the effective area of a fillet — Tabla J.2.5. */
-const PHI = 0.6;
-
 /**
  * Tabla J.2.4 — minimum leg, mm, by the thickness of the thicker part joined.
  *
  * Transcribed as ranges rather than a formula, because that is how the table is written and a
  * fitted curve would answer for thicknesses the table brackets differently.
  */
-export function minimumLegMm(thickerPartMm: number): number {
-  if (thickerPartMm <= 6) return 3;
-  if (thickerPartMm <= 13) return 5;
-  if (thickerPartMm <= 19) return 6;
-  return 8;
-}
+export const minimumLegMm = (thickerPartMm: number): number => CIRSOC_301.minimumLeg(thickerPartMm, thickerPartMm);
 
 /**
  * §J.2.2(b) — maximum leg along an edge, mm.
@@ -118,9 +112,7 @@ export function minimumLegMm(thickerPartMm: number): number {
  * «Menor o igual que el espesor del material para cordones a lo largo de los bordes de material
  * de espesor menor que 6 mm» and «menos 2 mm» at or above 6 mm.
  */
-export function maximumLegMm(thinnerPartMm: number): number {
-  return thinnerPartMm < 6 ? thinnerPartMm : thinnerPartMm - 2;
-}
+export const maximumLegMm = (thinnerPartMm: number): number => CIRSOC_301.maximumLeg(thinnerPartMm);
 
 /**
  * §J.2.2(a) — effective throat, mm.
@@ -129,9 +121,9 @@ export function maximumLegMm(thinnerPartMm: number): number {
  * 9 mm, and the theoretical throat plus 3 mm above it — a real difference of up to 40 %, which
  * is why the process is an input rather than an assumption.
  */
-export function effectiveThroatMm(legMm: number, process: WeldProcess = 'manual'): number {
+export function effectiveThroatMm(legMm: number, process: WeldProcess = 'manual', code?: JointCodeId): number {
   if (process !== 'submergedArc') return 0.707 * legMm;
-  return legMm <= 9 ? legMm : 0.707 * legMm + 3;
+  return jointProvisions(code).submergedThroat(legMm);
 }
 
 /**
@@ -158,8 +150,9 @@ const none = (id: WeldCheck['id'], clause: string, keys: string[]): WeldCheck =>
 export function designFilletWeld(input: WeldInput): WeldDesign {
   const {
     legMm, lengthMm, runs = 1, fexxMPa, thickerPartMm, thinnerPartMm,
-    process = 'manual', loading = 'endLoaded', demandKN,
+    process = 'manual', loading = 'endLoaded', demandKN, code,
   } = input;
+  const cp = jointProvisions(code), ref = cp.clause;
 
   if (!(legMm && legMm > 0) || !(lengthMm && lengthMm > 0)) {
     return {
@@ -178,7 +171,7 @@ export function designFilletWeld(input: WeldInput): WeldDesign {
   if (!(thinnerPartMm && thinnerPartMm > 0)) missing.push('weld.missing.thinnerPart');
   if (demandKN === undefined) missing.push('weld.missing.demand');
 
-  const throat = effectiveThroatMm(legMm, process);
+  const throat = effectiveThroatMm(legMm, process, code);
   const le = effectiveLengthMm(lengthMm, legMm, loading);
   // Awe in cm²: throat and length in mm → /100.
   const areaCm2 = (throat * le * runs) / 100;
@@ -187,49 +180,49 @@ export function designFilletWeld(input: WeldInput): WeldDesign {
 
   // ── §J.2.4 electrode strength ───────────────────────────────────
   if (!fexxMPa || demandKN === undefined) {
-    checks.push(none('strength', 'J.2.4', [
+    checks.push(none('strength', ref.weldStrength, [
       ...(fexxMPa ? [] : ['weld.missing.fexx']),
       ...(demandKN === undefined ? ['weld.missing.demand'] : []),
     ]));
   } else {
-    // Rn = φ (0,60 FEXX) Awe (10⁻¹)
-    const cap = PHI * 0.6 * fexxMPa * areaCm2 * 0.1;
+    const cap = cp.weld * 0.6 * fexxMPa * areaCm2 * 0.1;
     checks.push({
       id: 'strength', state: demandKN <= cap ? 'adequate' : 'exceeded',
-      clause: 'J.2.4', value: demandKN, limit: cap,
+      clause: ref.weldStrength, value: demandKN, limit: cap,
       noteKeys: [`weld.process.${process}`, `weld.loading.${loading}`],
     });
   }
 
   // ── Tabla J.2.4 minimum leg ─────────────────────────────────────
-  checks.push(thickerPartMm
+  const least = code === 'nbr8800' ? thinnerPartMm : thickerPartMm;
+  checks.push(least
     ? {
-        id: 'minimumSize', state: legMm >= minimumLegMm(thickerPartMm) ? 'adequate' : 'exceeded',
-        clause: 'J.2.2(b)', value: legMm, limit: minimumLegMm(thickerPartMm),
-        noteKeys: ['weld.note.minimumFromThicker'],
+        id: 'minimumSize', state: legMm >= cp.minimumLeg(least, least) ? 'adequate' : 'exceeded',
+        clause: ref.weldMin, value: legMm, limit: cp.minimumLeg(least, least),
+        noteKeys: [code === 'nbr8800' ? 'weld.note.minimumFromThinner' : 'weld.note.minimumFromThicker'],
       }
-    : none('minimumSize', 'J.2.2(b)', ['weld.missing.thickerPart']));
+    : none('minimumSize', ref.weldMin, [code === 'nbr8800' ? 'weld.missing.thinnerPart' : 'weld.missing.thickerPart']));
 
   // ── §J.2.2(b) maximum leg ───────────────────────────────────────
   checks.push(thinnerPartMm
     ? {
-        id: 'maximumSize', state: legMm <= maximumLegMm(thinnerPartMm) ? 'adequate' : 'exceeded',
-        clause: 'J.2.2(b)', value: legMm, limit: maximumLegMm(thinnerPartMm),
+        id: 'maximumSize', state: legMm <= cp.maximumLeg(thinnerPartMm) ? 'adequate' : 'exceeded',
+        clause: ref.weldMax, value: legMm, limit: cp.maximumLeg(thinnerPartMm),
         noteKeys: ['weld.note.maximumFromThinner'],
       }
-    : none('maximumSize', 'J.2.2(b)', ['weld.missing.thinnerPart']));
+    : none('maximumSize', ref.weldMax, ['weld.missing.thinnerPart']));
 
   // ── §J.2.2(b) minimum effective length ──────────────────────────
   checks.push({
-    id: 'minimumLength', state: le >= 4 * legMm ? 'adequate' : 'exceeded',
-    clause: 'J.2.2(b)', value: le, limit: 4 * legMm,
+    id: 'minimumLength', state: le >= cp.minimumWeldLength(legMm) ? 'adequate' : 'exceeded',
+    clause: ref.weldLength, value: le, limit: cp.minimumWeldLength(legMm),
     /*
      * Below `4 w` the clause does not refuse the weld: «se considerará que el lado de la
      * soldadura no excede de 1/4 de la longitud efectiva». That is a reduction of the size used,
      * and this reports it rather than applying it silently — applying it would quietly change
      * the number the strength check was run against.
      */
-    noteKeys: le >= 4 * legMm ? [] : ['weld.note.shortWeldReducesSize'],
+    noteKeys: le >= cp.minimumWeldLength(legMm) ? [] : ['weld.note.shortWeldReducesSize'],
   });
 
   /*
@@ -238,7 +231,7 @@ export function designFilletWeld(input: WeldInput): WeldDesign {
    * Reported as outstanding rather than dropped: a weld check that omits the base metal is half
    * a check, and the half it omits can govern.
    */
-  checks.push(none('baseMetal', 'J.4', ['weld.note.baseMetalGovernedByJ4']));
+  checks.push(none('baseMetal', ref.baseMetal, ['weld.note.baseMetalGovernedByJ4']));
 
   const anyExceeded = checks.some((c) => c.state === 'exceeded');
   const CLAUSE_BLOCKED = new Set(['weld.note.baseMetalGovernedByJ4']);
