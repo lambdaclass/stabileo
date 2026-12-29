@@ -13,6 +13,7 @@
    * the section is closed the panel also states what slitting it would cost —
    * the one comparison that makes the distinction concrete.
    */
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import type { ResolvedSection } from '../../lib/engine/section-stress';
   import { computeTorsionFlow, closedVersusOpen, compareTorsionTheories } from '../../lib/engine/torsion-flow';
   import { warpingProperties, withLambda, warpingResponse } from '../../lib/engine/warping';
@@ -88,7 +89,7 @@
         <span class="ssp-tor-badge">{t(flow.labelKey)}</span>
       </div>
       <div class="ssp-tor-row">
-        <span class="ssp-tor-label">T</span>
+        <span class="ssp-tor-label">{forceSymbol('T')}</span>
         <span class="ssp-tor-val">{fmt(Math.abs(torque))}<span class="ssp-tor-unit">kN·m</span></span>
       </div>
       <div class="ssp-tor-row ssp-tor-peak">

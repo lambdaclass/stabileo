@@ -1,7 +1,7 @@
 /**
  * Fire resistance of the project's members, for the rating R the project states.
  *
- *  · Steel: each member checked by CIRSOC 301 gets its section factor Am/V (three or four sides,
+ *  · Steel: each member checked by the project's steel code gets its section factor Am/V (three or four sides,
  *    contour or box), its utilization in fire μ0 = (cold utilization) · ηfi, and the temperature
  *    it reaches at R, bare or under the protection the project states, against its critical
  *    temperature (`engine/design/fire/fire.ts`, EN 1993-1-2).
@@ -16,6 +16,7 @@
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { verificationStore } from './verification.svelte';
+import { steelSheets } from './steel-sheets.svelte';
 import { physicalGroups, physicalThickness } from './physical';
 import { coverOf, designData, patchOwnDesignData } from './design-data';
 import { extractForcesAtStation } from '../engine/station-forces';
@@ -81,19 +82,26 @@ const isVertical = (id: number) => {
   return !!a && !!b && Math.hypot(b.x - a.x, (b.y ?? 0) - (a.y ?? 0)) < 0.05;
 };
 
+/** Each steel member's cold utilization: the CIRSOC 301 check's, or the steel sheets' under any other code; a member they left without a ratio counts as fully used. */
+function coldUtilizations(): Array<{ elementId: number; u: number }> {
+  if (steelSheets.sheet && !steelSheets.outOfDate && steelSheets.code !== 'cirsoc301-2018') {
+    return steelSheets.sheet.groups.flatMap((g) => g.members.map((m) => ({ elementId: m.elementId, u: m.ratio ?? 1 })));
+  }
+  return verificationStore.steel.map((v) => ({ elementId: v.elementId, u: steelUtilization(v) }));
+}
+
 export function fireChecks(): FireCheck[] {
   const fs = fireSettings(), R = fs.rMinutes;
   if (!R) return [];
   const psi = fs.psi ?? 0.5, out: FireCheck[] = [], dd = designData();
-  // Steel: every member the CIRSOC 301 check reached.
-  for (const v of verificationStore.steel) {
+  for (const v of coldUtilizations()) {
     const e = modelStore.elements.get(v.elementId), s = e ? modelStore.sections.get(e.sectionId) : undefined;
     if (!e || !s) continue;
     const shape = fireShape(s as never);
     if (!shape) { out.push({ id: `f${e.id}`, family: 'steel', elementId: e.id, name: `${e.id} · ${s.name}`, data: [], rows: [{ code: 'en-1993-1-2', clause: '4.2.5', title: 'Section factor', titleKey: 'check.fire.shape', formula: 'I, H, RHS, CHS or rectangle', inputs: [], ratio: null, status: 'unsupported' }], status: 'unsupported' }); continue; }
     const st = fs.steel ?? {};
     const amv = sectionFactor(shape, st.exposure ?? 4, st.method ?? 'contour');
-    const eta = etaFi(e.id, psi), mu0 = Math.min(1, steelUtilization(v) * eta);
+    const eta = etaFi(e.id, psi), mu0 = Math.min(1, v.u * eta);
     const prot = st.protection;
     const rows = steelFireRows({ amv, mu0, rMinutes: R, ...(prot ? { protection: prot as FireProtection } : {}) });
     out.push({ id: `f${e.id}`, family: 'steel', elementId: e.id, name: `${e.id} · ${s.name}`, data: [['Am/V', `${amv.toFixed(1)} 1/m`], ['ηfi', eta.toFixed(3)], ['μ0', mu0.toFixed(3)]], rows, status: statusOf(rows) });

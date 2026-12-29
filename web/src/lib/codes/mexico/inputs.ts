@@ -12,7 +12,18 @@ export const BASIS_DEFAULTS = { group: 'B' as Group };
 
 export type Roughness = 'R1' | 'R2' | 'R3' | 'R4';
 export type Topography = 'T1' | 'T2' | 'T3' | 'T4' | 'T5a' | 'T5b';
-export interface NtcWindInput { vr?: number; colonia?: { alcaldia: string; name: string }; roughness?: Roughness; topography?: Topography; directions?: Axes }
+/** Mexico City by NTC-Viento, or the rest of the country by INIFED's volume 4, the method of CFE. */
+export type WindPlace = 'cdmx' | 'country';
+export const WIND_PLACES: readonly WindPlace[] = ['cdmx', 'country'];
+export interface NtcWindInput {
+  place?: WindPlace;
+  /** Regional gust speed, m/s. */
+  vr?: number;
+  altitudeM?: number; minTempC?: number;
+  /** FT of an exposed site outside Mexico City. */
+  ft?: number;
+  colonia?: { alcaldia: string; name: string }; roughness?: Roughness; topography?: Topography; directions?: Axes;
+}
 export const WIND_DEFAULTS = { roughness: 'R3' as Roughness, topography: 'T3' as Topography };
 
 export type SeismicZone = 'A' | 'B' | 'C';

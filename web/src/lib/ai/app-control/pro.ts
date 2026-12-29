@@ -1,8 +1,6 @@
-import { FAMILY_STACKS, LOAD_FAMILY_CHOICES, type LoadFamilyChoice } from '../../codes/families/stacks';
 import { ensureResults } from '../../actions/solve';
 import { solveRunning } from '../../store/solve-progress.svelte';
 import { t } from '../../i18n';
-import { te } from '../../i18n/engine-text';
 import { paletteActions } from '../../pro/palette-actions';
 import { paletteEntries } from '../../pro/command-search';
 import { proPhoneStage } from '../../pro/phone-stage.svelte';
@@ -13,15 +11,15 @@ import { designStageOffered } from '../../features';
 import { modelStore, uiStore } from '../../store';
 import { announceDesignOn } from '../../store/design-presence';
 import { PRO_ANALYSES } from '../../store/pro-analyses.svelte';
-import { proNav } from '../../store/pro-nav.svelte';
 import { canOpenRebar3D, openRebar3DView, rebar3DMissingSteps } from '../../store/rebar-open';
-import { regulationsStore } from '../../store/regulations.svelte';
 import { resultsStore } from '../../store/results.svelte';
 import { steelSheets } from '../../store/steel-sheets.svelte';
 import { CATEGORY_STATES, VIEW_CATEGORIES, viewCategories, type CategoryState, type ViewCategory } from '../../store/view-categories.svelte';
 import type { SteelSheet } from '../../steel-sheets/sheet';
 import { oneOf } from '../capabilities/changes/kinds';
 import { correctionSaid, correctSteelRun, type SheetOutcome, verifySteelRun } from '../steel-run';
+import { useCodes } from './codes';
+import { sheetCommands } from './sheets';
 import { studyCommands } from './studies';
 import type { AppCommand, CommandEnd } from './types';
 
@@ -77,15 +75,6 @@ async function designConcrete(): Promise<CommandEnd> {
   return { ok: true, data: { ...concreteFacts(rows), findings, notice: t('rcSheets.testingNotice') } };
 }
 
-/** A change of the codes the loads come from is reviewed in Loads, with the loads before and after it. */
-function chooseCodes(family: LoadFamilyChoice): CommandEnd {
-  const r = regulationsStore.requestStack(FAMILY_STACKS[family]);
-  if (r.kind === 'refused') return { ok: false, error: r.problems.map((p) => te(p)).join(' · ') };
-  if (r.kind === 'applied') return { ok: true, data: { codes: family } };
-  proNav.showTab('loads');
-  return { ok: true, stays: true, data: { codes: family, waiting: 'the loads generated with the other codes are reviewed in the Loads panel, now open, before the change takes effect' } };
-}
-
 const viewLayer = (): AppCommand => ({
   id: 'view_layer', label: t('view.title'), says: 'draw a kind of thing, draw it faint, or hide it',
   takes: { what: oneOf(...VIEW_CATEGORIES), as: oneOf(...CATEGORY_STATES) }, needs: ['what', 'as'],
@@ -97,7 +86,7 @@ const own = (): AppCommand[] => [
   { id: 'check_steel', label: t('steelSheet.cmd'), says: 'verify every steel member with the project\'s code: utilisation, what fails and why', onModel: true, run: checkSteel },
   { id: 'size_steel', label: t('proRibbon.cmdSteelProfiles'), says: 'change the steel profiles that fail, round after round, until they verify', onModel: true, run: sizeSteel },
   ...(__PUBLIC_FEATURES__.proRcSheets ? [{ id: 'design_concrete', label: t('rcSheets.design'), says: 'design the reinforcement of every concrete beam, column, slab, wall and footing in the concrete sheets, with the project\'s code: how many verify, what fails and the size that would verify; rcSheets shows the bars', onModel: true, run: designConcrete }] : []),
-  { id: 'use_codes', label: t('autoLoad.family'), says: 'the family of codes the project uses', takes: { family: oneOf(...LOAD_FAMILY_CHOICES) }, needs: ['family'], run: ({ family }) => chooseCodes(family as LoadFamilyChoice) },
+  useCodes(),
 ];
 
 /** Commands of the ribbon and the command search that another one here does, and does more. */
@@ -128,4 +117,4 @@ function fromRibbon(): AppCommand[] {
   }));
 }
 
-export const proCommands = (): AppCommand[] => [...studyCommands(), ...own(), ...fromRibbon()];
+export const proCommands = (): AppCommand[] => [...studyCommands(), ...own(), ...sheetCommands(), ...fromRibbon()];

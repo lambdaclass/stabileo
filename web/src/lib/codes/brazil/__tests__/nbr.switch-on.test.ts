@@ -146,12 +146,12 @@ describe('NBR 8681, the combinations', () => {
     expect(labels({ present: present('L', 'W') }, plan('nbr6118', 'nbr_resRooms'))).toContain('1.4 D + 1.4 W + 0.7 L');
   });
 
-  it('NBR 8800 Tabela 1: permanent grouped at 1.40 up to 5 kN/m² and 1.35 above, wind 1.4, the rest 1.5', () => {
+  it('NBR 8800:2024 Tabela 1: permanent grouped at 1.35 whatever the live load, 1.15 with the earthquake, wind 1.4, the rest 1.5', () => {
     expect(labels({ present: present('L', 'W') }, plan('nbr8800'))).toEqual([
-      '1.4 D + 1.5 L + 0.84 W', '1.4 D + 1.4 W + 1.05 L', '1.0 D + 1.4 W + 1.05 L',
+      '1.35 D + 1.5 L + 0.84 W', '1.35 D + 1.4 W + 1.05 L', '1.0 D + 1.4 W + 1.05 L',
     ]);
     expect(labels({ present: present('L', 'W'), maxLoKNm2: 7.5 }, plan('nbr8800'))[0]).toBe('1.35 D + 1.5 L + 0.84 W');
-    expect(labels({ present: present('L', 'E') }, plan('nbr8800'))).toContain('1.2 D + 1.0 E + 0.7 L');
+    expect(labels({ present: present('L', 'E') }, plan('nbr8800'))).toContain('1.15 D + 1.0 E + 0.7 L');
     expect(labels({ present: present('L', 'E'), maxLoKNm2: 7.5 }, plan('nbr8800'))).toContain('1.15 D + 1.0 E + 0.7 L');
   });
 
@@ -229,7 +229,7 @@ describe('the NBR family plans a frame', () => {
     const low = at('concreteFrame', 6);
     expect(low.blockedKeys).toEqual([]);
     expect(low.derivation.map((m) => m.key)).toContain('loads.nbr.wind.derivation.period');
-    expect(low.unsupportedKeys.map((m) => m.key)).toEqual(expect.arrayContaining(['loads.nbr.wind.note.eccentricity', 'loads.nbr.wind.note.drag']));
+    expect(low.unsupportedKeys.map((m) => m.key)).toEqual(expect.arrayContaining(['loads.nbr.wind.note.roofAndCladding']));
   });
 
   it('Tabela 31: the welded steel period never goes below zero, and a structure left unstated is an assumption', () => {
@@ -241,12 +241,12 @@ describe('the NBR family plans a frame', () => {
     expect(keys({ v0: 40, structure: 'concreteWalls' })).not.toContain('loads.nbr.wind.assumption.structure');
   });
 
-  it('wind: one case a sense, and the force of each storey is (Ce windward − Ce leeward) q(z) b Δz', () => {
+  it('wind: three cases a sense (centred and at ±e), and the force of each storey is Ca q(z) b Δz', () => {
     const wind = { enabled: true, basicSpeed: 40, exposure: 'B', enclosure: 'enclosed', siteAltitudeM: 0, kzt: 1, kztSurveyed: false, roofSlopeDeg: 0, rigid: true, directions: { x: true, y: false } } as LoadPlanInput['wind'];
     const p = buildLoadPlan(planInput('brazil', { wind, codeInputs: { 'nbr6123-wind': { v0: 40, category: 'IV', directions: { x: true, y: false } } } }));
     expect(p.blockedKeys).toEqual([]);
-    expect(p.cases.filter((c) => c.type === 'W')).toHaveLength(2);
-    expect(p.derivation.some((m) => m.key === 'loads.nbr.wind.derivation.axis')).toBe(true);
+    expect(p.cases.filter((c) => c.type === 'W')).toHaveLength(6);
+    expect(p.derivation.some((m) => m.key === 'loads.nbr.wind.derivation.drag')).toBe(true);
     expect(p.factors.windQh?.value).toBeGreaterThan(0);
   });
 

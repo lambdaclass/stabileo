@@ -79,7 +79,7 @@ describe('finding a family', () => {
     expect(familyName(source, 'IPE')).toBe('IPE');
     expect(familyStandard(source, 'L')).toBe('IRAM-IAS U 500-558 / EN 10056-1');
     expect(familyRegions(source, 'L')).toEqual(['AR', 'EU']);
-    expect(codesOffering(source, 'IPE').map((c) => c.id)).toEqual(['cirsoc-301', 'eurocode-3']);
+    expect(codesOffering(source, 'IPE').map((c) => c.id)).toEqual(['cirsoc-301', 'eurocode-3', 'cythye', 'codigo-estructural', 'ntc-2018']);
     expect(familyStandard(source, 'IPE')).toBe('EN 10365 / IRAM-IAS U 500-215-5');
     expect(familyRegions(source, 'IPN')).toEqual(['AR', 'EU']);
   });

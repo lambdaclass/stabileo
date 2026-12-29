@@ -6,11 +6,8 @@
  * rupture (Table 5), and αLT = 0.21 for rolled and 0.49 for welded sections (8.2.2). EN 1993-1-1's
  * class limits and its web shear buckling limit, both stricter than Table 2 and 8.4.2, are kept.
  */
-import type { CheckRow } from '../../design-contract';
-import { msg } from '../../codes/message';
+import { type Ec3Reader, renumberedBy } from './ec3-reader';
 
-export const IS800_CODE = 'is-800';
-export const IS800_EDITION = '2007';
 export const IS800_GAMMA = { m0: 1.1, m1: 1.25 } as const;
 
 const CLAUSE: Readonly<Record<string, string>> = {
@@ -22,19 +19,10 @@ const CLAUSE: Readonly<Record<string, string>> = {
 /** The parts the adapter adds beside the checker's rows, under their IS 800 clause. */
 export const IS800_ADDED: readonly string[] = ['7.1.2.1', 'EN 1993-1-1 6.3.4'];
 
-const IS_CLAUSES = new Set(Object.values(CLAUSE));
+/** An EN 1993-1-1 clause under IS 800's number. */
+export const is800Clause = renumberedBy(CLAUSE);
 
-/** An EN 1993-1-1 clause under IS 800's number; one already mapped passes through, so a part mapped once is never mapped twice. */
-export const is800Clause = (ec3: string | undefined): string =>
-  ec3 === undefined ? '' : IS_CLAUSES.has(ec3) || ec3.startsWith('EN 1993-1-1 ') ? ec3 : CLAUSE[ec3] ?? `EN 1993-1-1 ${ec3}`;
-
-/** The EN 1993-1-1 rows of a member as IS 800:2007's, each naming the clause it was checked by. */
-export function is800Rows(rows: readonly CheckRow[]): CheckRow[] {
-  return rows.map((r) => {
-    const clause = is800Clause(r.clause);
-    return {
-      ...r, code: IS800_CODE, edition: IS800_EDITION, ...(r.clause !== undefined ? { clause } : {}),
-      derivationMessages: [...(r.clause ? [msg('steelSheet.is800.basis', { clause, ec3: r.clause })] : []), ...(r.derivationMessages ?? [])],
-    };
-  });
-}
+export const IS800: Ec3Reader = {
+  code: 'is-800', edition: '2007', scopeKey: 'steelSheet.is800.scope', basisKey: 'steelSheet.is800.basis', clause: is800Clause,
+  gamma: { m0: IS800_GAMMA.m0, m1: IS800_GAMMA.m0, m2: IS800_GAMMA.m1 }, curveLt: (_curve, rolled) => (rolled ? 'a' : 'c'),
+};

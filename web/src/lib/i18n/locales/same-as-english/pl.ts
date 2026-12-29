@@ -493,4 +493,9 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'autoLoad.familyName.chile',
   'loads.cl.seismic.region',
   'loads.cl.seismic.derivation.shear',
+  'loads.cl.seismic.ind.derivation.shear',
+  'loads.bo.seismic.derivation.shear',
+  'loads.vn.basis.metal',
+  'loads.id.wind.preview',
+  'loads.id.seismic.derivation.period',
 ];

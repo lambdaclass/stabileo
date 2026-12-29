@@ -1,0 +1,891 @@
+{
+  "meta": {
+    "schema": 1,
+    "id": "sni-1727",
+    "role": "loads",
+    "title": "SNI 1727:2020, Tabel 4.3-1",
+    "edition": "2020",
+    "revision": 1,
+    "country": "ID",
+    "maturity": "provisional",
+    "maintainers": [],
+    "sources": [
+      {
+        "id": "sni-1727",
+        "title": "SNI 1727:2020 Tabel 4.3-1, as reproduced row by row in a thesis of the Universitas Muhammadiyah Malang (eprint 10424), Tabel 2.1",
+        "edition": "2020",
+        "kind": "faithfulCopy",
+        "url": "https://eprints.umm.ac.id/10424/3/BAB%20II%20.pdf",
+        "work": "UMM 10424"
+      },
+      {
+        "id": "umm-farm",
+        "title": "Universitas Muhammadiyah Malang, eprint 10373, Bab II: the office and roof rows of Tabel 4.3-1",
+        "edition": "2020",
+        "kind": "university",
+        "url": "https://eprints.umm.ac.id/id/eprint/10373/31/BAB%20II.pdf",
+        "work": "UMM 10373"
+      },
+      {
+        "id": "polnam",
+        "title": "Journal Agregate 3(2), 2024, Politeknik Negeri Ambon, Tabel 1: the office, roof and stair rows of Tabel 4.3-1",
+        "edition": "2020",
+        "kind": "university",
+        "url": "https://ejournal-polnam.ac.id/index.php/JA/article/download/2115/1318",
+        "work": "Agregate 2115"
+      },
+      {
+        "id": "bunghatta",
+        "title": "Universitas Bung Hatta, eprint 1549: office, corridor, roof, meeting room and stair loads from Tabel 4.3-1",
+        "edition": "2020",
+        "kind": "university",
+        "url": "https://repository.bunghatta.ac.id/id/eprint/1549/2/KESIMPULAN,SARAN,%20DAN%20DAFTAR%20PUSTAKA.pdf",
+        "work": "UBH 1549"
+      },
+      {
+        "id": "ummat",
+        "title": "Universitas Muhammadiyah Mataram, eprint 6857, Tabel 1.4: office, hospital, storage, garage and stair loads",
+        "edition": "2020",
+        "kind": "university",
+        "url": "https://repository.ummat.ac.id/6857/3/03%20BAB%20V-LAMPIRAN.pdf",
+        "work": "UMMAT 6857"
+      },
+      {
+        "id": "unisba",
+        "title": "Universitas Islam Balitar, eprint 1494, Tabel 2.6: hospital, office, factory and warehouse loads from Tabel 4.3-1",
+        "edition": "2020",
+        "kind": "university",
+        "url": "https://repository.unisbablitar.ac.id/id/eprint/1494/8/BAB%20II%20Tinjauan%20Pustaka.pdf",
+        "work": "UNISBA 1494"
+      },
+      {
+        "id": "utp",
+        "title": "JCEIT 2(2), 2023, Universitas Tunas Pembangunan: hospital and roof loads from SNI 1727:2020",
+        "edition": "2020",
+        "kind": "university",
+        "url": "https://ejournal.utp.ac.id/index.php/JCEIT/article/download/3117/520521873",
+        "work": "JCEIT 3117"
+      },
+      {
+        "id": "uma",
+        "title": "Universitas Medan Area, 198110111, Tabel 2.4: school floors",
+        "edition": "2020",
+        "kind": "university",
+        "url": "https://repositori.uma.ac.id/jspui/bitstream/123456789/23976/2/198110111%20-%20Ocin%20Manullang%20-%20Fulltext.pdf",
+        "work": "UMA 23976"
+      },
+      {
+        "id": "asce-7",
+        "title": "ASCE/SEI 7-16 Table 4.3-1, which SNI 1727:2020 translates, as IBC 2021 and BCP 2021 Table 1607.1 print it: every row gives the same value",
+        "edition": "2016",
+        "kind": "handbook",
+        "url": "https://www.pec.org.pk/wp-content/uploads/2024/09/BCP2021-Final-Draft-dated-26.10.2021.pdf",
+        "work": "ASCE 7-16"
+      }
+    ],
+    "notes": [
+      "The text of SNI 1727:2020 was not read: BSN shares it only through a personal sign-in. Every row stays toConfirm until it is.",
+      "Only the rows the thesis of the first source reproduces are listed; armories, stadiums, grandstands and the uses ASCE 7-16 sends to another section are left out.",
+      "noReduction follows Section 4.7.5, assembly uses; loads above 100 psf reduce by Section 4.7.3 and passenger garages by 4.7.4.",
+      "tags.storage marks the areas used for storage whose 25 % of live load enters the effective seismic weight (SNI 1726:2019 7.7.2)."
+    ]
+  },
+  "imposed": {
+    "occupancies": {
+      "units": {
+        "q": "psf",
+        "Q": "lbf"
+      },
+      "cite": [
+        {
+          "clause": "Tabel 4.3-1",
+          "label": "minimum live loads"
+        }
+      ],
+      "labelPrefix": "loads.",
+      "rows": [
+        {
+          "key": "id_accessOffice",
+          "label": "asce7.occ.accessOffice",
+          "kind": "office",
+          "q": 50,
+          "Q": 2000,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_accessComputer",
+          "label": "asce7.occ.accessComputer",
+          "kind": "office",
+          "q": 100,
+          "Q": 2000,
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "ummat",
+              "asce-7"
+            ]
+          },
+          "status": "toConfirm"
+        },
+        {
+          "key": "id_assemblyFixedSeats",
+          "label": "asce7.occ.assemblyFixedSeats",
+          "kind": "assembly",
+          "q": 60,
+          "assembly": "publicAssembly",
+          "noReduction": true,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_assemblyLobbies",
+          "label": "asce7.occ.assemblyLobbies",
+          "kind": "assembly",
+          "q": 100,
+          "assembly": "publicAssembly",
+          "noReduction": true,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_assemblyMovableSeats",
+          "label": "asce7.occ.assemblyMovableSeats",
+          "kind": "assembly",
+          "q": 100,
+          "assembly": "publicAssembly",
+          "noReduction": true,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_assemblyPlatforms",
+          "label": "asce7.occ.assemblyPlatforms",
+          "kind": "assembly",
+          "q": 100,
+          "assembly": "publicAssembly",
+          "noReduction": true,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_assemblyStage",
+          "label": "asce7.occ.assemblyStage",
+          "kind": "assembly",
+          "q": 150,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          },
+          "assembly": "publicAssembly",
+          "noReduction": true
+        },
+        {
+          "key": "id_catwalks",
+          "label": "asce7.occ.catwalks",
+          "kind": "other",
+          "q": 40,
+          "Q": 300,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_corridorsFirstFloor",
+          "label": "asce7.occ.corridorsFirstFloor",
+          "kind": "circulation",
+          "q": 100,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_diningRooms",
+          "label": "asce7.occ.diningRooms",
+          "kind": "assembly",
+          "q": 100,
+          "assembly": "publicAssembly",
+          "noReduction": true,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_fireEscapes",
+          "label": "asce7.occ.fireEscapes",
+          "kind": "circulation",
+          "q": 100,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_fireEscapesDwellings",
+          "label": "asce7.occ.fireEscapesDwellings",
+          "kind": "circulation",
+          "q": 40,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_garagePassenger",
+          "label": "asce7.occ.garagePassenger",
+          "kind": "parking",
+          "q": 40,
+          "assembly": "passengerGarage",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "ummat",
+              "asce-7"
+            ]
+          },
+          "status": "toConfirm",
+          "Q": 3000
+        },
+        {
+          "key": "id_hospitalOperating",
+          "label": "asce7.occ.hospitalOperating",
+          "kind": "health",
+          "q": 60,
+          "Q": 1000,
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "ummat",
+              "unisba",
+              "utp",
+              "asce-7"
+            ]
+          },
+          "status": "toConfirm"
+        },
+        {
+          "key": "id_hospitalPatient",
+          "label": "asce7.occ.hospitalPatient",
+          "kind": "health",
+          "q": 40,
+          "Q": 1000,
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "ummat",
+              "unisba",
+              "utp",
+              "asce-7"
+            ]
+          },
+          "status": "toConfirm"
+        },
+        {
+          "key": "id_hospitalCorridors",
+          "label": "asce7.occ.hospitalCorridors",
+          "kind": "circulation",
+          "q": 80,
+          "Q": 1000,
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "ummat",
+              "asce-7"
+            ]
+          },
+          "status": "toConfirm"
+        },
+        {
+          "key": "id_libraryReading",
+          "label": "asce7.occ.libraryReading",
+          "kind": "education",
+          "q": 60,
+          "Q": 1000,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_libraryStacks",
+          "label": "asce7.occ.libraryStacks",
+          "kind": "storage",
+          "q": 150,
+          "Q": 1000,
+          "tags": {
+            "storage": true
+          },
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "ummat",
+              "asce-7"
+            ]
+          },
+          "status": "toConfirm"
+        },
+        {
+          "key": "id_libraryCorridors",
+          "label": "asce7.occ.libraryCorridors",
+          "kind": "circulation",
+          "q": 80,
+          "Q": 1000,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_manufacturingLight",
+          "label": "asce7.occ.manufacturingLight",
+          "kind": "industrial",
+          "q": 125,
+          "Q": 2000,
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "unisba",
+              "asce-7"
+            ]
+          },
+          "status": "toConfirm"
+        },
+        {
+          "key": "id_manufacturingHeavy",
+          "label": "asce7.occ.manufacturingHeavy",
+          "kind": "industrial",
+          "q": 250,
+          "Q": 3000,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_officeLobbies",
+          "label": "asce7.occ.officeLobbies",
+          "kind": "circulation",
+          "q": 100,
+          "Q": 2000,
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "polnam",
+              "umm-farm",
+              "ummat",
+              "asce-7"
+            ]
+          },
+          "status": "toConfirm"
+        },
+        {
+          "key": "id_offices",
+          "label": "asce7.occ.offices",
+          "kind": "office",
+          "q": 50,
+          "Q": 2000,
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "polnam",
+              "bunghatta",
+              "ummat",
+              "unisba",
+              "umm-farm",
+              "asce-7"
+            ]
+          },
+          "status": "toConfirm"
+        },
+        {
+          "key": "id_officeCorridors",
+          "label": "asce7.occ.officeCorridors",
+          "kind": "circulation",
+          "q": 80,
+          "Q": 2000,
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "polnam",
+              "bunghatta",
+              "ummat",
+              "umm-farm",
+              "asce-7"
+            ]
+          },
+          "status": "toConfirm"
+        },
+        {
+          "key": "id_penalCells",
+          "label": "asce7.occ.penalCells",
+          "kind": "residential",
+          "q": 40,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_penalCorridors",
+          "label": "asce7.occ.penalCorridors",
+          "kind": "circulation",
+          "q": 100,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_bowling",
+          "label": "asce7.occ.bowling",
+          "kind": "assembly",
+          "q": 75,
+          "assembly": "publicAssembly",
+          "noReduction": true,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_danceHalls",
+          "label": "asce7.occ.danceHalls",
+          "kind": "assembly",
+          "q": 100,
+          "assembly": "publicAssembly",
+          "noReduction": true,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_gymnasiums",
+          "label": "asce7.occ.gymnasiums",
+          "kind": "assembly",
+          "q": 100,
+          "assembly": "publicAssembly",
+          "noReduction": true,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_atticNoStorage",
+          "label": "asce7.occ.atticNoStorage",
+          "kind": "residential",
+          "q": 10,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_atticStorage",
+          "label": "asce7.occ.atticStorage",
+          "kind": "residential",
+          "q": 20,
+          "tags": {
+            "storage": true
+          },
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_habitableAttics",
+          "label": "asce7.occ.habitableAttics",
+          "kind": "residential",
+          "q": 30,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_dwellingOther",
+          "label": "asce7.occ.dwellingOther",
+          "kind": "residential",
+          "q": 40,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_residentialPrivate",
+          "label": "asce7.occ.residentialPrivate",
+          "kind": "residential",
+          "q": 40,
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "ummat",
+              "asce-7"
+            ]
+          },
+          "status": "toConfirm"
+        },
+        {
+          "key": "id_residentialPublic",
+          "label": "asce7.occ.residentialPublic",
+          "kind": "assembly",
+          "q": 100,
+          "assembly": "publicAssembly",
+          "noReduction": true,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_roofOrdinary",
+          "label": "asce7.occ.roofOrdinary",
+          "kind": "roof",
+          "q": 20,
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "polnam",
+              "bunghatta",
+              "umm-farm",
+              "utp",
+              "ummat",
+              "asce-7"
+            ]
+          },
+          "status": "toConfirm"
+        },
+        {
+          "key": "id_roofAssembly",
+          "label": "asce7.occ.roofAssembly",
+          "kind": "roof",
+          "q": 100,
+          "assembly": "publicAssembly",
+          "noReduction": true,
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "polnam",
+              "umm-farm",
+              "asce-7"
+            ]
+          },
+          "status": "toConfirm"
+        },
+        {
+          "key": "id_awningsFabric",
+          "label": "asce7.occ.awningsFabric",
+          "kind": "roof",
+          "q": 5,
+          "noReduction": true,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_schoolClassrooms",
+          "label": "asce7.occ.schoolClassrooms",
+          "kind": "education",
+          "q": 40,
+          "Q": 1000,
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "uma",
+              "asce-7"
+            ]
+          },
+          "status": "toConfirm"
+        },
+        {
+          "key": "id_schoolCorridorsUpper",
+          "label": "asce7.occ.schoolCorridorsUpper",
+          "kind": "circulation",
+          "q": 80,
+          "Q": 1000,
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "uma",
+              "asce-7"
+            ]
+          },
+          "status": "toConfirm"
+        },
+        {
+          "key": "id_schoolCorridorsFirst",
+          "label": "asce7.occ.schoolCorridorsFirst",
+          "kind": "circulation",
+          "q": 100,
+          "Q": 1000,
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "uma",
+              "asce-7"
+            ]
+          },
+          "status": "toConfirm"
+        },
+        {
+          "key": "id_sidewalksTrucking",
+          "label": "asce7.occ.sidewalksTrucking",
+          "kind": "other",
+          "q": 250,
+          "Q": 8000,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_stairs",
+          "label": "asce7.occ.stairs",
+          "kind": "circulation",
+          "q": 100,
+          "Q": 300,
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "polnam",
+              "bunghatta",
+              "unisba",
+              "ummat",
+              "uma",
+              "asce-7"
+            ]
+          },
+          "status": "toConfirm"
+        },
+        {
+          "key": "id_stairsDwellings",
+          "label": "asce7.occ.stairsDwellings",
+          "kind": "circulation",
+          "q": 40,
+          "Q": 300,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_storageAboveCeilings",
+          "label": "asce7.occ.storageAboveCeilings",
+          "kind": "storage",
+          "q": 20,
+          "tags": {
+            "storage": true
+          },
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_warehouseLight",
+          "label": "asce7.occ.warehouseLight",
+          "kind": "storage",
+          "q": 125,
+          "tags": {
+            "storage": true
+          },
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "unisba",
+              "asce-7"
+            ]
+          },
+          "status": "toConfirm"
+        },
+        {
+          "key": "id_warehouseHeavy",
+          "label": "asce7.occ.warehouseHeavy",
+          "kind": "storage",
+          "q": 250,
+          "tags": {
+            "storage": true
+          },
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_retailFirst",
+          "label": "asce7.occ.retailFirst",
+          "kind": "commercial",
+          "q": 100,
+          "Q": 1000,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_retailUpper",
+          "label": "asce7.occ.retailUpper",
+          "kind": "commercial",
+          "q": 75,
+          "Q": 1000,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_wholesale",
+          "label": "asce7.occ.wholesale",
+          "kind": "commercial",
+          "q": 125,
+          "Q": 1000,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_walkways",
+          "label": "asce7.occ.walkways",
+          "kind": "circulation",
+          "q": 60,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        },
+        {
+          "key": "id_yardsTerraces",
+          "label": "asce7.occ.yardsTerraces",
+          "kind": "assembly",
+          "q": 100,
+          "assembly": "publicAssembly",
+          "noReduction": true,
+          "status": "toConfirm",
+          "cite": {
+            "clause": "Tabel 4.3-1",
+            "alsoIn": [
+              "asce-7"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

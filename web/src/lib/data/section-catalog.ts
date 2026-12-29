@@ -214,6 +214,9 @@ export interface DesignCode {
   note?: string;
 }
 
+const EN_SHAPES: ProfileFamily[] = ['IPE', 'IPEA', 'IPEAA', 'IPEO', 'IPEV', 'HEA', 'HEB', 'HEAA', 'HEC', 'HEM', 'HE', 'HL', 'HD', 'HPE', 'UKB', 'UKC', 'UBP', 'IPN', 'UPN', 'UPE', 'UKPFC', 'L', 'HFCHS', 'HFSHS', 'HFRHS', 'CFCHS', 'CFSHS', 'CFRHS'];
+const AISC_SHAPES: ProfileFamily[] = ['AISCW', 'AISCHP', 'AISCS', 'AISCC', 'AISCMC', 'AISCWT', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE'];
+
 /**
  * CIRSOC 301 is the Argentine steel design code. It adopts AISC's method and takes its profiles
  * from the IRAM-IAS series its own tables carry: IPN, IPB, IPBl, IPBv, IPE, W, HP, M, UPN, C, MC,
@@ -233,10 +236,7 @@ export const DESIGN_CODES: DesignCode[] = [
     id: 'eurocode-3',
     label: 'Eurocode 3',
     region: 'EU',
-    families: [
-      'IPE', 'IPEA', 'IPEAA', 'IPEO', 'IPEV', 'HEA', 'HEB', 'HEAA', 'HEC', 'HEM', 'HE', 'HL', 'HD', 'HPE', 'UKB', 'UKC', 'UBP',
-      'IPN', 'UPN', 'UPE', 'UKPFC', 'L', 'HFCHS', 'HFSHS', 'HFRHS', 'CFCHS', 'CFSHS', 'CFRHS',
-    ],
+    families: EN_SHAPES,
   },
   /*
    * AISC was missing entirely, which is odd given that the W, HP, M, C and MC
@@ -291,24 +291,30 @@ export const DESIGN_CODES: DesignCode[] = [
    */
   {
     id: 'ntc-acero', label: 'NTC-Acero', region: 'MX', gradeRegion: 'US',
-    families: ['AISCW', 'AISCHP', 'AISCS', 'AISCC', 'AISCMC', 'AISCWT', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE', 'MXPC'],
+    families: [...AISC_SHAPES, 'MXPC'],
   },
   {
     id: 'nec-se-ac', label: 'NEC-SE-AC', region: 'EC', gradeRegion: 'US',
-    families: ['AISCW', 'AISCHP', 'AISCS', 'AISCC', 'AISCMC', 'AISCWT', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE', 'ECC', 'ECG', 'ECTUB'],
+    families: [...AISC_SHAPES, 'ECC', 'ECG', 'ECTUB'],
   },
   {
     id: 'nch-427', label: 'NCh 427', region: 'CL', gradeRegion: 'US',
-    families: ['AISCW', 'AISCHP', 'AISCS', 'AISCC', 'AISCMC', 'AISCWT', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE', 'CLTUB', 'CLCHS'],
+    families: [...AISC_SHAPES, 'CLTUB', 'CLCHS'],
   },
   {
     id: 'bnbc-2020', label: 'BNBC 2020', region: 'BD', gradeRegion: 'US',
-    families: ['AISCW', 'AISCHP', 'AISCS', 'AISCC', 'AISCMC', 'AISCWT', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE', 'BDL'],
+    families: [...AISC_SHAPES, 'BDL'],
   },
   {
     id: 'tcvn-5575', label: 'TCVN 5575', region: 'VN', gradeRegion: 'JP',
     families: ['VNH', 'JISI', 'JISC'],
   },
+  { id: 'nsr-10-f', label: 'NSR-10 F.2', region: 'CO', gradeRegion: 'US', families: AISC_SHAPES },
+  { id: 'e-090', label: 'E.090', region: 'PE', gradeRegion: 'US', families: AISC_SHAPES },
+  { id: 'sni-1729', label: 'SNI 1729', region: 'ID', gradeRegion: 'US', families: ['JISH', 'JISI', 'JISC', 'STKR', 'STK', ...AISC_SHAPES] },
+  { id: 'cythye', label: 'ÇYTHYE', region: 'TR', gradeRegion: 'EU', families: EN_SHAPES },
+  { id: 'codigo-estructural', label: 'Código Estructural', region: 'ES', gradeRegion: 'EU', families: EN_SHAPES },
+  { id: 'ntc-2018', label: 'NTC 2018', region: 'IT', gradeRegion: 'EU', families: EN_SHAPES },
 ];
 
 /**

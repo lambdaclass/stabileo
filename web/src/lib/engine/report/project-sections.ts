@@ -1,3 +1,4 @@
+import { forceSymbol } from '../../i18n/force-symbols';
 import { quantityTransform } from '../../axes/quantity-transform';
 const pseudoToUser = (f: import('../../axes/frame').AxesFrame, values: import('../../axes/frame').Vec3) => quantityTransform(f, 'toUser').triple({ kind: 'pseudovector', values });
 const toUser = (f: import('../../axes/frame').AxesFrame, values: import('../../axes/frame').Vec3) => quantityTransform(f, 'toUser').triple({ kind: 'vector', values });
@@ -60,7 +61,7 @@ export function envelopeSectionHtml(sources: readonly Source[], tr: Tr, heading:
     out.push(`<h3>${esc(title)}: ${esc(tr('report.env.summary'))}</h3>`);
     out.push(`<table data-printed="summary"><thead><tr><th></th><th>${esc(tr('tables.max'))}</th><th>${esc(tr('report.env.where'))}</th><th>${esc(tr('tables.source'))}</th><th>${esc(tr('tables.min'))}</th><th>${esc(tr('report.env.where'))}</th><th>${esc(tr('tables.source'))}</th></tr></thead><tbody>`);
     for (const s of summ) {
-      out.push(`<tr><td>${esc(s.column.label)} (${esc(s.column.unit)})</td>`
+      out.push(`<tr><td>${esc(kind === 'forces' ? forceSymbol(s.column.label) : s.column.label)} (${esc(s.column.unit)})</td>`
         + (s.max ? `<td class="num">${num(s.max.value)}</td><td>${esc(whereOf(s.max, kind === 'forces'))}</td><td>${esc(s.max.source.name)}</td>` : '<td colspan="3">—</td>')
         + (s.min ? `<td class="num">${num(s.min.value)}</td><td>${esc(whereOf(s.min, kind === 'forces'))}</td><td>${esc(s.min.source.name)}</td>` : '<td colspan="3">—</td>')
         + `</tr>`);
@@ -68,7 +69,7 @@ export function envelopeSectionHtml(sources: readonly Source[], tr: Tr, heading:
     out.push(`</tbody></table>`);
     const env = envelopeRows(kind, sources, { resultant: true, axes });
     out.push(`<h3>${esc(title)}: ${esc(tr('report.env.envelope'))} (${env.length})</h3>`);
-    out.push(`<table class="env" data-printed="envelope-${kind}"><thead><tr><th>${kind === 'forces' ? esc(tr('report.env.memberEnd')) : esc(tr('report.nodes'))}</th><th></th>${cols.map((c) => `<th>${esc(c.label)} (${esc(c.unit)})</th>`).join('')}</tr></thead><tbody>`);
+    out.push(`<table class="env" data-printed="envelope-${kind}"><thead><tr><th>${kind === 'forces' ? esc(tr('report.env.memberEnd')) : esc(tr('report.nodes'))}</th><th></th>${cols.map((c) => `<th>${esc(kind === 'forces' ? forceSymbol(c.label) : c.label)} (${esc(c.unit)})</th>`).join('')}</tr></thead><tbody>`);
     for (const r of env) {
       out.push(`<tr><td rowspan="2">${esc(whereOf(r))}</td><td>${esc(tr('tables.max'))}</td>${r.max.map((m) => `<td class="num">${num(m.value)}</td>`).join('')}</tr>`);
       out.push(`<tr><td>${esc(tr('tables.min'))}</td>${r.min.map((m) => `<td class="num">${num(m.value)}</td>`).join('')}</tr>`);

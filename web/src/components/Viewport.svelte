@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planeForceSymbol } from '../lib/i18n/force-symbols';
   import { deformedAnimationShare } from '../lib/utils/deformed-animation';
   import { axialColors, axialPair } from '../lib/theme/axial-colors.svelte';
   import { themeCanvas } from '../lib/theme/ink';
@@ -163,7 +164,7 @@
 
   function rangeLines(kind: DiagramKind, bounds: [number, number]) {
     const quantity = kind === 'moment' ? 'moment' : 'force';
-    const symbol = kind === 'moment' ? 'M' : kind === 'shear' ? 'V' : 'N';
+    const symbol = planeForceSymbol(kind === 'moment' ? 'M' : kind === 'shear' ? 'V' : 'N');
     return bounds.map((v, i) => `${symbol} ${t(i === 0 ? 'tables.min' : 'tables.max')} = ${fmtQ(v, quantity)} ${unitQ(quantity)}`);
   }
 
@@ -1578,7 +1579,7 @@
         ctx.moveTo(s.x + 6, s.y - 6); ctx.lineTo(s.x - 6, s.y + 6);
         ctx.stroke();
 
-        const label = dt === 'moment' ? 'M' : dt === 'shear' ? 'V' : 'N';
+        const label = planeForceSymbol(dt === 'moment' ? 'M' : dt === 'shear' ? 'V' : 'N');
         // In the chosen units and decimals, as the hover reads the same point: the click printed
         // kN·m beside a hover in tf·m.
         const qty = dt === 'moment' ? 'moment' : 'force';
@@ -1666,7 +1667,7 @@
           ]);
         } else {
           // Determine label/unit from type or from hover data
-          const label = diagramHover.label ?? (dt === 'moment' ? 'M' : dt === 'shear' ? 'V' : 'N');
+          const label = planeForceSymbol(diagramHover.label ?? (dt === 'moment' ? 'M' : dt === 'shear' ? 'V' : 'N'));
           // In the chosen units and decimals, as the diagram's own labels.
           const qty = diagramHover.qty !== undefined ? diagramHover.qty : (dt === 'moment' ? 'moment' : 'force');
           // Negate moment for display (internal: hogging=+, display: sagging=+)

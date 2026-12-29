@@ -622,7 +622,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-024",
-          "Pondasi telapak, sambungan, pelat lantai, dinding, dan pengoptimal baja didesain untuk beban tanpa faktor ketika kombinasi didefinisikan tetapi tidak dihitung (perhitungan langsung, penghitungan kombinasi yang gagal, atau daftar aktif kosong)",
+          "Fondasi telapak, sambungan, pelat lantai, dinding, dan pengoptimal baja didesain untuk beban tanpa faktor ketika kombinasi didefinisikan tetapi tidak dihitung (perhitungan langsung, penghitungan kombinasi yang gagal, atau daftar aktif kosong)",
           "Tinggi",
           "Diperbaiki di 0.4.0"
         ],
@@ -940,7 +940,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-077",
-          "Angin pada dinding mengabaikan gaya pondasi dan berubah akibat pembagian (#2204). Tinjau setiap catatan bukaan dinding dan atap, klasifikasikan ulang selubung bangunan, bangkitkan ulang W dan Wa, lalu jalankan ulang analisis, kombinasi, dan pemeriksaan desain. Menghitung ulang beban tersimpan saja tidak mengoreksinya.",
+          "Angin pada dinding mengabaikan gaya fondasi dan berubah akibat pembagian (#2204). Tinjau setiap catatan bukaan dinding dan atap, klasifikasikan ulang selubung bangunan, bangkitkan ulang W dan Wa, lalu jalankan ulang analisis, kombinasi, dan pemeriksaan desain. Menghitung ulang beban tersimpan saja tidak mengoreksinya.",
           "Tinggi",
           "Diperbaiki di 0.6.2"
         ],
@@ -1287,7 +1287,7 @@ const body: PostBody = {
       "rows": [
         [
           "SA-2026-024",
-          "Portal 6 × 4 m, beban mati 20 kN/m pada balok, angin 15 kN, 1.2D + 1.6W, setelah pengeditan dengan perhitungan langsung aktif: reaksi vertikal pondasi telapak di sisi datang angin",
+          "Portal 6 × 4 m, beban mati 20 kN/m pada balok, angin 15 kN, 1.2D + 1.6W, setelah pengeditan dengan perhitungan langsung aktif: reaksi vertikal fondasi telapak di sisi datang angin",
           "65.61",
           "56.01",
           "kN"
@@ -1458,11 +1458,11 @@ const body: PostBody = {
     },
     {
       "k": "h",
-      "t": "SA-2026-024: pondasi telapak, sambungan, pelat lantai, dan dinding didesain untuk beban tanpa faktor"
+      "t": "SA-2026-024: fondasi telapak, sambungan, pelat lantai, dan dinding didesain untuk beban tanpa faktor"
     },
     {
       "k": "p",
-      "t": "Dengan kombinasi yang didefinisikan tetapi tidak ada satu pun yang dihitung, pondasi telapak dan sambungan membaca hasil di layar, yang kemudian berupa semua beban dengan faktor 1: keduanya didesain untuk beban layan, bukan kombinasi berfaktor. Hal ini terjadi dengan perhitungan langsung aktif (setelah pengeditan, ia hanya menghitung ulang “Semua beban” selama tampilan tunggal berada di layar) atau ketika penghitungan kombinasi gagal dan penghitungan tunggal menggantikannya. Pada portal di bawah 1.2D + 1.6W, reaksi pondasi telapak keluar 15 % terlalu rendah; dengan beban mati dan hidup, 29 sampai 38 %. Hal yang sama terjadi pada pelat lantai dan dinding, pada pengoptimal baja, dan dengan daftar kombinasi aktif yang kosong. Kini setiap desain menolak, dan menyebutkan alasannya, sampai kombinasi dihitung."
+      "t": "Dengan kombinasi yang didefinisikan tetapi tidak ada satu pun yang dihitung, fondasi telapak dan sambungan membaca hasil di layar, yang kemudian berupa semua beban dengan faktor 1: keduanya didesain untuk beban layan, bukan kombinasi berfaktor. Hal ini terjadi dengan perhitungan langsung aktif (setelah pengeditan, ia hanya menghitung ulang “Semua beban” selama tampilan tunggal berada di layar) atau ketika penghitungan kombinasi gagal dan penghitungan tunggal menggantikannya. Pada portal di bawah 1.2D + 1.6W, reaksi fondasi telapak keluar 15 % terlalu rendah; dengan beban mati dan hidup, 29 sampai 38 %. Hal yang sama terjadi pada pelat lantai dan dinding, pada pengoptimal baja, dan dengan daftar kombinasi aktif yang kosong. Kini setiap desain menolak, dan menyebutkan alasannya, sampai kombinasi dihitung."
     },
     {
       "k": "ext",
