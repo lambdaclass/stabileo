@@ -177,6 +177,10 @@
     return t('colorMap.envelopeNoState');
   }
 
+  function noOutlineNotice(): string {
+    return t('mstress.noOutline');
+  }
+
 
   // Clear pending node when tool changes away from element
   $effect(() => {
@@ -2647,7 +2651,7 @@
                   : cmKind === 'sigmaMax' ? Math.max(Math.abs(st.sigmaStart ?? 0), Math.abs(st.sigmaEnd ?? 0))
                   : Math.max(Math.abs(st.tauStart ?? 0), Math.abs(st.tauEnd ?? 0));
                 const label = cmKind === 'stressRatio' ? 'σ/fy' : cmKind === 'vonMises' ? 'σvM' : cmKind === 'sigmaMax' ? 'σ' : 'τ';
-                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, label, qty: cmKind === 'stressRatio' ? null : 'stress', diagram: dt, ...(!ef ? { notice: envelopeStressNotice() } : noOutline ? { notice: t('mstress.noOutline') } : {}) };
+                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, label, qty: cmKind === 'stressRatio' ? null : 'stress', diagram: dt, ...(!ef ? { notice: envelopeStressNotice() } : noOutline ? { notice: noOutlineNotice() } : {}) };
               } else {
                 diagramHover = null;
               }
