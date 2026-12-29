@@ -19134,7 +19134,7 @@ const pl: Translations = {
   'rcSheets.pane.view.stripsY': "Pasma wzdłuż Y",
   'rcSheets.pane.view.deflection': "Ugięcie płyt",
   'rcSheets.pane.view.pressure': "Nacisk na grunt",
-  'rcSheets.pane.view.3d': "Pręty w 3D",
+  'rcSheets.pane.view.cage': "Pręty w 3D",
   'rcSheets.pane.group.plan': "Rzut",
   'rcSheets.pane.group.slabs': "Płyty",
   'rcSheets.pane.group.foundation': "Fundamenty",

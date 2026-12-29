@@ -208,6 +208,7 @@ if (BUILD_FEATURES.proRcSheets) {
     expect(proposedStatus).toMatch(/^(Verifica|Holgada)$/);
     const editor = ws.getByTestId('rc-line-editor');
     await editor.getByRole('spinbutton', { name: 'Cantidad' }).first().fill('2');
+    await editor.getByRole('spinbutton', { name: 'Cantidad' }).first().press('Tab');
     await editor.getByRole('combobox', { name: 'Diámetro' }).first().selectOption('10');
     await expect(ws.getByTestId('rc-row').first()).toContainText('No verifica');
     const short = ws.getByTestId('rc-span-toggle').filter({ hasText: 'No verifica' }).first();

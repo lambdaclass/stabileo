@@ -18424,7 +18424,7 @@ const hu: Translations = {
   "rcSheets.pane.view.stripsY": "Sávok Y irányban",
   "rcSheets.pane.view.deflection": "Födémlehajlás",
   "rcSheets.pane.view.pressure": "Talpfeszültség",
-  "rcSheets.pane.view.3d": "Betétek 3D-ben",
+  "rcSheets.pane.view.cage": "Betétek 3D-ben",
   "rcSheets.pane.group.plan": "Alaprajz",
   "rcSheets.pane.group.slabs": "Födémek",
   "rcSheets.pane.group.foundation": "Alapok",

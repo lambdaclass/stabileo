@@ -18917,7 +18917,7 @@ const es: Record<string, string> = {
   "rcSheets.pane.view.stripsY": "Franjas en Y",
   "rcSheets.pane.view.deflection": "Flecha de losas",
   "rcSheets.pane.view.pressure": "Presión de contacto",
-  "rcSheets.pane.view.3d": "Barras en 3D",
+  "rcSheets.pane.view.cage": "Barras en 3D",
   "rcSheets.pane.group.plan": "Planta",
   "rcSheets.pane.group.slabs": "Losas",
   "rcSheets.pane.group.foundation": "Fundaciones",

@@ -18275,7 +18275,7 @@ const it: Translations = {
   "rcSheets.pane.view.stripsY": "Strisce in Y",
   "rcSheets.pane.view.deflection": "Freccia delle solette",
   "rcSheets.pane.view.pressure": "Pressione di contatto",
-  "rcSheets.pane.view.3d": "Barre in 3D",
+  "rcSheets.pane.view.cage": "Barre in 3D",
   "rcSheets.pane.group.plan": "Pianta",
   "rcSheets.pane.group.slabs": "Solette",
   "rcSheets.pane.group.foundation": "Fondazioni",

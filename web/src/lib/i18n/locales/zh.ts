@@ -18493,7 +18493,7 @@ const zh: Translations = {
   "rcSheets.pane.view.stripsY": "Y 向板带",
   "rcSheets.pane.view.deflection": "楼板挠度",
   "rcSheets.pane.view.pressure": "基底压力",
-  "rcSheets.pane.view.3d": "三维钢筋",
+  "rcSheets.pane.view.cage": "三维钢筋",
   "rcSheets.pane.group.plan": "平面图",
   "rcSheets.pane.group.slabs": "楼板",
   "rcSheets.pane.group.foundation": "基础",

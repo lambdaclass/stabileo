@@ -18764,7 +18764,7 @@ const de: Translations = {
   "rcSheets.pane.view.stripsY": "Streifen in Y",
   "rcSheets.pane.view.deflection": "Deckendurchbiegung",
   "rcSheets.pane.view.pressure": "Bodenpressung",
-  "rcSheets.pane.view.3d": "Bewehrung in 3D",
+  "rcSheets.pane.view.cage": "Bewehrung in 3D",
   "rcSheets.pane.group.plan": "Grundriss",
   "rcSheets.pane.group.slabs": "Decken",
   "rcSheets.pane.group.foundation": "Gründung",

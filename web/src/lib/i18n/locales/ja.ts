@@ -19134,7 +19134,7 @@ const ja: Translations = {
   'rcSheets.pane.view.stripsY': "Y 方向の帯",
   'rcSheets.pane.view.deflection': "スラブのたわみ",
   'rcSheets.pane.view.pressure': "接地圧",
-  'rcSheets.pane.view.3d': "鉄筋 3D",
+  'rcSheets.pane.view.cage': "鉄筋 3D",
   'rcSheets.pane.group.plan': "平面図",
   'rcSheets.pane.group.slabs': "スラブ",
   'rcSheets.pane.group.foundation': "基礎",
