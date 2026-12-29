@@ -63,10 +63,10 @@ Close them in Admin > Monetization > Policy and access > New purchases (`closed`
 
 | Abuse | Limit today | What else would close it (not built) |
 |---|---|---|
-| Buy a pack, spend it, ask for a refund, repeat | Every case raises `refund_unrecovered` for review. Refunds are requested by staff, not self-service. | A cap on refunds per account; refusing refunds of spent packs in the terms. |
-| Subscribe, spend the month, cancel at once, ask for a refund | The immediate cancel ends what is left. Spent credits are raised for review. | A rule that monthly refunds are prorated by use. |
+| Buy a pack, spend it, ask for a refund, repeat | Every case raises `refund_unrecovered` for review. The app has no refund button; the buyer can ask Stabileo or Paddle. | Review by hand (`refunds-and-risk.md`). Refusing by rule would break the withdrawal rights some countries give. |
+| Subscribe, spend the month, cancel at once, ask for a refund | The immediate cancel ends what is left. Spent credits are raised for review. | The same review. Where the law allows charging for what was used, that is Paddle's decision with the buyer. |
 | Spend, then file a chargeback | The chargeback takes what is left and raises the rest. | Blocking AI use while a chargeback is open (`chargeback_warning` already raises an issue). |
 | Many accounts, each with welcome or promo credits | Not related to these rules. | Limits on welcome credits per payer. |
 | Rely on a pause to stretch a month | The credits still end at the original date. | None needed. |
 
-The terms (`_docs/21/legales-borradores.md`) have to say what a refund means for spent credits before any of this applies to live.
+The public refund policy says an approved refund removes only the unused credits of that purchase, which is `lot_only`. Choosing another rule for live means changing that text first.
