@@ -16,7 +16,10 @@
     { label: 'rcSheets.pane.group.plan', views: ['plan', 'bars'] },
     { label: 'rcSheets.pane.group.slabs', views: ['use', 'bottomX', 'bottomY', 'topX', 'topY', 'stripsX', 'stripsY', 'deflection'] },
     { label: 'rcSheets.pane.group.foundation', views: ['footingBars', 'pressure'] },
-    { label: 'rcSheets.pane.group.model', views: ['frame', 'cage'] },
+    { label: 'rcSheets.pane.group.model', views: [
+      'frame',
+      'cage',
+    ] },
   ];
   const order = $derived(rows.levels ?? []);
   const storeys = $derived(storeysUp([
