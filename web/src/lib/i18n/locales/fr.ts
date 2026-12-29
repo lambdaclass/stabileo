@@ -5993,6 +5993,7 @@ const fr: Translations = {
   'mstress.basis': 'Base',
   'mstress.boundsHint': "Section sans géométrie : lue sur son rectangle englobant. Si elle n'est pas symétrique, la contrainte réelle peut être plus élevée",
   'mstress.unread': "{n} barres dont la section n'a pas de contour sur lequel lire la contrainte : ignorées.",
+  'mstress.noOutline': "La section n'a pas de contour sur lequel lire la contrainte.",
   'mstress.note': 'σ = N/A plus la flexion dans les deux plans, sur la géométrie de la section (avec le tenseur d\'inertie complet, de sorte qu\'une cornière n\'est pas lue autour de ses axes géométriques). À chaque point d\'évaluation, la plus grande traction et la plus grande compression sur la section. Pour le jeu de résultats affiché. * : lu sur le rectangle englobant.',
   'contour.atNodes': 'Aux nœuds',
   'contour.atCentre': 'Au centre',

@@ -21,6 +21,8 @@ import { colourScaleSource, stressMapWithheld } from '../store/result-view';
 import { DeformedSolids } from './deformed-solids';
 import { createDeformedLines, type ElementEI } from '../three/deformed-shape-3d';
 import { eiOf } from '../engine/member-deflection';
+import { mapStressModel, type SectionStressModel } from '../engine/member-stresses';
+import { sectionReading, type ColourScale, type SectionReading } from '../viewport/colour-scale';
 import { solveStiffnessFactors } from '../engine/member-behaviour';
 import { deformedView, nodesToLabel } from '../store/deformed-view.svelte';
 import { viewState, memberLabelText, nodeLabelText, viewVisibility, visibleElements, visiblePlates, visibleQuads, visibleNodes } from '../store/view-state.svelte';
@@ -774,6 +776,13 @@ function resetShellGroup(group: THREE.Group): void {
   restoreShellColor(group);
 }
 
+/** What the element's normal stress is read on; null when its section has nothing to read it on. */
+function elementStressModel(elemId: number): SectionStressModel | null {
+  const elem = (resultsStore.screen.model?.elements ?? modelStore.elements).get(elemId);
+  const sec = elem && (resultsStore.screen.model?.sections ?? modelStore.sections).get(elem.sectionId);
+  return sec ? mapStressModel(sec, 4) : null;
+}
+
 /** Build section props for an element */
 export function getSectionProps(elemId: number) {
   const elem = (resultsStore.screen.model?.elements ?? modelStore.elements).get(elemId);
@@ -813,13 +822,15 @@ export function getSectionProps(elemId: number) {
 export function publishedHeatmapScale(
   variable: HeatmapVariable,
   globalMax: number,
-): { max: number; unit: string; source: string } | null {
-  if (globalMax <= 1e-10) return null;
+  sections: SectionReading = {},
+): ColourScale | null {
+  if (globalMax <= 1e-10 && !sections.unread) return null;
   const isStress = variable === 'vonMises' || variable === 'sigmaMax' || variable === 'tauMax';
   return {
     max: isStress ? globalMax / 1000 : globalMax,
     unit: colourMapUnit(variable),
     source: colourScaleSource(),
+    ...sectionReading(sections),
   };
 }
 
@@ -840,6 +851,8 @@ function applyFrameHeatmap(
   // Pass 1: sample values for all elements and find global max
   const elemSamples = new Map<number, number[]>();
   let globalMax = 0;
+  const readsSigma = variable === 'sigmaMax' || variable === 'vonMises' || variable === 'stressRatio';
+  let bounds = 0, unread = 0;
 
   /*
    * Sampled for every element on screen, not only the ones with a group.
@@ -862,7 +875,10 @@ function applyFrameHeatmap(
      * "cannot be computed". Skip it, as the 2D map does.
      */
     if (variable === 'stressRatio' && sec.fy === null) return;
-    const values = sampleElementValues(ef, variable, sec);
+    const section = readsSigma ? elementStressModel(id) : null;
+    if (readsSigma && !section) { unread++; return; }
+    if (section?.basis === 'bounds') bounds++;
+    const values = sampleElementValues(ef, variable, sec, section);
     elemSamples.set(id, values);
     for (const v of values) {
       if (v > globalMax) globalMax = v;
@@ -879,7 +895,7 @@ function applyFrameHeatmap(
   if (variable === 'stressRatio') globalMax = 1.0;
 
   // What the legend shows, published from where the maximum is decided.
-  resultsStore.setColourScale(publishedHeatmapScale(variable, globalMax));
+  resultsStore.setColourScale(publishedHeatmapScale(variable, globalMax, { bounds, unread }));
 
   // Pass 2: create heatmap meshes (or restore visibility for skipped elements)
   // The textured cylinder is the solid-mode representation, so it is built

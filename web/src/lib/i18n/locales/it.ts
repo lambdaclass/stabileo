@@ -6782,6 +6782,7 @@ const it: Translations = {
   'mstress.basis': "Base",
   'mstress.boundsHint': "Sezione senza geometria: lettura sul rettangolo circoscritto. Se non è simmetrica, la tensione reale può essere maggiore",
   'mstress.unread': "{n} aste la cui sezione non ha un contorno su cui leggere la tensione: saltate.",
+  'mstress.noOutline': "La sezione non ha un contorno su cui leggere la tensione.",
   'mstress.note': "σ = N/A più la flessione nei due piani, sulla geometria della sezione (con il tensore d’inerzia completo, quindi un angolare non viene letto secondo i suoi assi geometrici). In ogni stazione, la massima trazione e la massima compressione sulla sezione. Per il set di risultati a schermo. * : letto sul rettangolo circoscritto.",
   'contour.atNodes': "Nei nodi",
   'contour.atCentre': "Al centro",

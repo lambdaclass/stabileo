@@ -21,7 +21,7 @@
  *
  * MPa, tension positive.
  */
-import { analyzeSectionBending, type CanonicalGeometry } from './wasm-solver';
+import { analyzeSectionBending, isWasmReady, type CanonicalGeometry } from './wasm-solver';
 import { extractForcesAtStation, onSection, stationTs, type StationSpec } from './station-forces';
 import { analyzeDrawn, compositeStress } from '../section/drawn-properties';
 import { catalogueOutline } from '../section/canonical';
@@ -102,6 +102,23 @@ export function sectionStressModel(sec: SectionLike): SectionStressModel | null 
   }) as SectionStressModel;
   f.basis = 'bounds';
   return f;
+}
+
+const kept = new WeakMap<object, { from: readonly unknown[]; model: SectionStressModel | null }>();
+
+/**
+ * `sectionStressModel` for the colour maps, which read it on every repaint: kept for a section object
+ * while its fields stay the same. A depth or a width the section does not state is taken as `radii`
+ * radii of gyration.
+ */
+export function mapStressModel(sec: SectionLike, radii: number): SectionStressModel | null {
+  const from = [sec.a, sec.iy, sec.iz, sec.b, sec.h, sec.shape, sec.canonical, sec.drawn, sec.composition, radii, isWasmReady()];
+  const before = kept.get(sec);
+  if (before && from.every((v, i) => Object.is(v, before.from[i]))) return before.model;
+  const iy = sec.iy ?? sec.iz;
+  const model = sectionStressModel({ ...sec, iy, h: sec.h || radii * Math.sqrt(iy / sec.a), b: sec.b || radii * Math.sqrt(sec.iz / sec.a) });
+  kept.set(sec, { from, model });
+  return model;
 }
 
 /** The stations of one member, `n` equally spaced (ends included) or the critical ones, with σmax and σmin at each. */

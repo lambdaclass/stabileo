@@ -6385,6 +6385,7 @@ const nl: Translations = {
   "mstress.basis": "Basis",
   "mstress.boundsHint": "Doorsnede zonder geometrie: gelezen over haar omhullende rechthoek. Is ze niet symmetrisch, dan kan de werkelijke spanning hoger zijn",
   "mstress.unread": "{n} staven waarvan de doorsnede geen omtrek heeft om de spanning op te lezen: overgeslagen.",
+  "mstress.noOutline": "De doorsnede heeft geen omtrek om de spanning op te lezen.",
   "mstress.note": "σ = N/A plus buiging in beide vlakken, over de geometrie van de doorsnede (met de volledige traagheidstensor, zodat een hoekprofiel niet om zijn geometrische assen wordt gelezen). Bij elk station de grootste trek en de grootste druk op de doorsnede. Voor de resultatenset op het scherm. * : gelezen over de omhullende rechthoek.",
   "contour.atNodes": "In de knopen",
   "contour.atCentre": "In het midden",

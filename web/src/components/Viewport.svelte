@@ -58,6 +58,8 @@
   import { drawPlasticCourseLayer, tapPlasticHinge } from '../lib/canvas/plastic-course-layer';
   import { plasticCourse } from '../lib/store/plastic-course.svelte';
   import { computeElementStress } from '../lib/store/results.svelte';
+  import { mapStressModel } from '../lib/engine/member-stresses';
+  import { sectionReading } from '../lib/viewport/colour-scale';
   import { colourScaleSource, stressMapWithheld } from '../lib/store/result-view';
   import { colourRampCss, colourMapUnit } from '../lib/three/colour-ramp';
   import {
@@ -747,6 +749,7 @@
     } else if (shown && dtNow() === 'colorMap') {
       const kind = resultsStore.colorMapKind;
       let globalMax = 0;
+      let bounds = 0, unread = 0;
       const elemMaxes = new Map<number, number>();
 
       if (kind === 'stressRatio' || kind === 'vonMises' || kind === 'sigmaMax' || kind === 'tauMax') {
@@ -765,6 +768,8 @@
           if (!sec || !mat) continue;
           if (kind === 'stressRatio' && !mat.fy) continue;
           const stress = computeElementStress(ef, sec, mat);
+          if (kind !== 'tauMax' && stress.sigmaStart === null) { unread++; continue; }
+          if (kind !== 'tauMax' && mapStressModel(sec, Math.sqrt(12))?.basis === 'bounds') bounds++;
           const val = kind === 'stressRatio' ? (stress.ratio ?? 0)
             : kind === 'vonMises' ? Math.max(stress.vonMisesStart ?? 0, stress.vonMisesEnd ?? 0)
             : kind === 'sigmaMax' ? Math.max(Math.abs(stress.sigmaStart ?? 0), Math.abs(stress.sigmaEnd ?? 0))
@@ -800,8 +805,8 @@
        * actually decided, rather than recomputed beside the legend: the same
        * number derived twice is two numbers waiting to disagree.
        */
-      resultsStore.setColourScale(globalMax > 1e-10
-        ? { max: globalMax, unit: colourMapUnit(kind), source: colourScaleSource() }
+      resultsStore.setColourScale(globalMax > 1e-10 || unread > 0
+        ? { max: globalMax, unit: colourMapUnit(kind), source: colourScaleSource(), ...sectionReading({ bounds, unread }) }
         : null);
 
       colorMapValues = { values: elemMaxes, kind };
@@ -2635,13 +2640,14 @@
                 const sec = elem ? modelStore.sections.get(elem.sectionId) : undefined;
                 const mat = elem ? modelStore.materials.get(elem.materialId) : undefined;
                 const st = ef && sec && mat ? computeElementStress(ef, sec, mat) : null;
-                const value = !ef ? null : !st ? NaN
+                const noOutline = st?.sigmaStart === null && cmKind !== 'tauMax';
+                const value = !ef || noOutline ? null : !st ? NaN
                   : cmKind === 'stressRatio' ? (st.ratio ?? NaN)
                   : cmKind === 'vonMises' ? Math.max(st.vonMisesStart ?? 0, st.vonMisesEnd ?? 0)
                   : cmKind === 'sigmaMax' ? Math.max(Math.abs(st.sigmaStart ?? 0), Math.abs(st.sigmaEnd ?? 0))
                   : Math.max(Math.abs(st.tauStart ?? 0), Math.abs(st.tauEnd ?? 0));
                 const label = cmKind === 'stressRatio' ? 'σ/fy' : cmKind === 'vonMises' ? 'σvM' : cmKind === 'sigmaMax' ? 'σ' : 'τ';
-                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, label, qty: cmKind === 'stressRatio' ? null : 'stress', diagram: dt, ...(ef ? {} : { notice: envelopeStressNotice() }) };
+                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, label, qty: cmKind === 'stressRatio' ? null : 'stress', diagram: dt, ...(!ef ? { notice: envelopeStressNotice() } : noOutline ? { notice: t('mstress.noOutline') } : {}) };
               } else {
                 diagramHover = null;
               }

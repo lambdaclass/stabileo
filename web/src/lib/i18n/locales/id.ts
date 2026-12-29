@@ -6123,6 +6123,7 @@ const id: Translations = {
   'mstress.basis': "Basis",
   'mstress.boundsHint': "Penampang tanpa geometri: dibaca pada persegi pembatasnya. Jika tidak simetris, tegangan sebenarnya bisa lebih besar",
   'mstress.unread': "{n} batang yang penampangnya tidak memiliki garis luar untuk membaca tegangan: dilewati.",
+  'mstress.noOutline': "Penampang tidak memiliki garis luar untuk membaca tegangan.",
   'mstress.note': "σ = N/A ditambah lentur pada kedua bidang, pada geometri penampang (dengan tensor inersia penuh, sehingga siku tidak dibaca terhadap sumbu geometrisnya). Pada setiap titik tinjau, tarik terbesar dan tekan terbesar pada penampang. Untuk himpunan hasil yang ada di layar. * : dibaca pada persegi pembatas.",
   'contour.atNodes': "Pada titik simpul",
   'contour.atCentre': "Pada pusat",
