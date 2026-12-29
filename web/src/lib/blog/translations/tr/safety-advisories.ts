@@ -568,7 +568,8 @@ const body: PostBody = {
         ["SA-2026-141", "Rijit uç kaydırmalı çubukların sehimi düğümden düğüme çiziliyordu: kaydırmalar çubuğu uzatıyorsa küçük, kısaltıyorsa büyük. Yeniden hesaplayın ve sehimleri kontrol edin.", "Yüksek", "0.6.4’ten sonraki ilk sürüm"],
         ["SA-2026-142", "Uçları serbest bırakılmış, bir mesnedi eksik ve bütün hâlinde dönebilen bir 3B yapı uyarı verilmeden hesaplanabiliyordu. Artık reddediliyor. Yeniden hesaplayın; reddedilirse eksik mesnedi ekleyin.", "Yüksek", "0.6.4’ten sonraki ilk sürüm"],
         ["SA-2026-143", "Çift AISC köşebentler, kesme alanları ve düzlem ya da kafes yapılar STAAD.Pro dosyalarından yanlış okunuyordu, çoğunlukla uyarısız. Dosyayı yeniden içe aktarın: yeniden hesaplamak projeyi düzeltmez.", "Yüksek", "0.6.4’ten sonraki ilk sürüm"],
-        ["SA-2026-144", "PRO’da z = 0’da çizilen, ağı ve mesnedi olmayan bir döşeme, Basic 3B’ye geçip dönünce ayağa kalkabiliyor ve perde gibi hesaplanıyordu. 3B görünüm onu ayakta gösteriyorsa yeniden çizin.", "Yüksek", "0.6.4’ten sonraki ilk sürüm"]
+        ["SA-2026-144", "PRO’da z = 0’da çizilen, ağı ve mesnedi olmayan bir döşeme, Basic 3B’ye geçip dönünce ayağa kalkabiliyor ve perde gibi hesaplanıyordu. 3B görünüm onu ayakta gösteriyorsa yeniden çizin.", "Yüksek", "0.6.4’ten sonraki ilk sürüm"],
+        ["SA-2026-145", "2B'de renk haritası her çubuğu yalnızca iki ucunda okuyordu: yayılı yük altındaki basit kiriş momentsiz ve olduğundan küçük σ/fy ile görünüyordu. Hesap ve diyagramlar doğruydu. Haritayı yeniden açın ve ona dayanarak verdiğiniz kararları gözden geçirin.", "Yüksek", "0.6.4’ten sonraki ilk sürüm"]
       ]
     },
     {

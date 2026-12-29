@@ -1279,7 +1279,8 @@ const body: PostBody = {
         ["SA-2026-141", "De doorbuiging van staven met starre uiteinden werd van knoop tot knoop getekend: te klein als die de staaf verlengen, te groot als ze hem verkorten. Bereken opnieuw en controleer de doorbuigingen.", "Hoog", "Volgende release na 0.6.4"],
         ["SA-2026-142", "Een 3D-constructie met losgemaakte staafeinden en een ontbrekende oplegging, die als geheel kan draaien, kon zonder waarschuwing worden berekend. Nu wordt ze geweigerd. Bereken opnieuw en voeg bij weigering de ontbrekende oplegging toe.", "Hoog", "Volgende release na 0.6.4"],
         ["SA-2026-143", "Dubbele AISC-hoekprofielen, afschuifoppervlakken en vlakke of vakwerkconstructies werden verkeerd uit STAAD.Pro-bestanden gelezen, meestal zonder melding. Importeer het bestand opnieuw: opnieuw berekenen corrigeert het project niet.", "Hoog", "Volgende release na 0.6.4"],
-        ["SA-2026-144", "Een vloer die in PRO op z = 0 was getekend, zonder net of opleggingen, kon rechtop komen te staan bij het wisselen naar Basic 3D en terug, en als wand worden berekend. Staat hij in de 3D-weergave rechtop, teken hem dan opnieuw.", "Hoog", "Volgende release na 0.6.4"]
+        ["SA-2026-144", "Een vloer die in PRO op z = 0 was getekend, zonder net of opleggingen, kon rechtop komen te staan bij het wisselen naar Basic 3D en terug, en als wand worden berekend. Staat hij in de 3D-weergave rechtop, teken hem dan opnieuw.", "Hoog", "Volgende release na 0.6.4"],
+        ["SA-2026-145", "In 2D las de kleurenkaart elke staaf alleen aan de twee uiteinden: een ligger op twee steunpunten met verdeelde belasting verscheen zonder moment en met een te lage σ/fy. De berekening en de diagrammen klopten. Open de kaart opnieuw en controleer wat je op basis daarvan hebt besloten.", "Hoog", "Volgende release na 0.6.4"]
       ]
     },
     {

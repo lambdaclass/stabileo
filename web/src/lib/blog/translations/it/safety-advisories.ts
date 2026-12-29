@@ -1279,7 +1279,8 @@ const body: PostBody = {
         ["SA-2026-141", "La freccia delle aste con bracci rigidi era disegnata da nodo a nodo: troppo piccola se i bracci allungano l'asta, troppo grande se la accorciano. Ricalcola e controlla le frecce.", "Alta", "Prossimo rilascio dopo la 0.6.4"],
         ["SA-2026-142", "Una struttura 3D con estremi svincolati e senza un vincolo necessario, libera di ruotare per intero, poteva essere calcolata senza avviso. Ora viene rifiutata. Ricalcola e, se viene rifiutata, aggiungi il vincolo mancante.", "Alta", "Prossimo rilascio dopo la 0.6.4"],
         ["SA-2026-143", "Gli angolari doppi AISC, le aree a taglio e le strutture piane o reticolari erano letti male dai file di STAAD.Pro, quasi sempre senza avviso. Importa di nuovo il file: ricalcolare non corregge il progetto.", "Alta", "Prossimo rilascio dopo la 0.6.4"],
-        ["SA-2026-144", "Una soletta disegnata a z = 0 in PRO, senza mesh né vincoli, poteva ritrovarsi in piedi passando a Basic 3D e tornando, ed essere calcolata come una parete. Se la vista 3D la mostra in piedi, disegnala di nuovo.", "Alta", "Prossimo rilascio dopo la 0.6.4"]
+        ["SA-2026-144", "Una soletta disegnata a z = 0 in PRO, senza mesh né vincoli, poteva ritrovarsi in piedi passando a Basic 3D e tornando, ed essere calcolata come una parete. Se la vista 3D la mostra in piedi, disegnala di nuovo.", "Alta", "Prossimo rilascio dopo la 0.6.4"],
+        ["SA-2026-145", "In 2D la mappa a colori leggeva ogni asta solo alle due estremità: una trave appoggiata con carico distribuito appariva senza momento e con σ/fy troppo basso. Il calcolo e i diagrammi erano corretti. Riapri la mappa e rivedi le decisioni prese in base a essa.", "Alta", "Prossimo rilascio dopo la 0.6.4"]
       ]
     },
     {

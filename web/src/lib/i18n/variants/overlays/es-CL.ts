@@ -791,6 +791,7 @@ const overlay: Record<string, string> = {
   "rcSheets.ts500.s.wallScope": "Los mínimos para muros (ρ ≥ 0,0025 en cada dirección, separación ≤ 30 cm, t ≥ 15 cm) son supuestos a confirmar con el texto de TS 500. Los muros sísmicos (TBDY 2018) quedan fuera de alcance.",
   "rcSheets.v.axialOnly": "Esfuerzo axial donde no hay momento",
   "rcSheets.v.columnInPier": "Columna integrada al muro: sin barras propias, sus barras son la zona de columna del conjunto",
+  "rcSheets.v.lintelMesh": "Malla insuficiente para el momento del dintel: refiná el muro (elementos en la altura del dintel)",
   "rcSheets.v.pierApart": "Columna y muro superpuestos, diseñados por separado con este reglamento: el hormigón y las barras de la superposición se cuentan dos veces",
   "rcSheets.v.pierPM": "Flexocompresión del conjunto (muros y columna como una sola sección)",
   "rcSheets.v.wallBase": "La base del muro apoya en toda su longitud (nodos apoyados)",

@@ -1279,7 +1279,8 @@ const body: PostBody = {
         ["SA-2026-141", "Độ võng của thanh có đoạn lệch cứng được vẽ từ nút đến nút: nhỏ hơn thực tế khi đoạn lệch kéo dài thanh, lớn hơn khi rút ngắn thanh. Hãy tính lại và kiểm tra độ võng.", "Cao", "Bản phát hành sau 0.6.4"],
         ["SA-2026-142", "Kết cấu 3D có đầu thanh được giải phóng và thiếu một gối đỡ cần thiết, có thể xoay toàn khối, từng được tính mà không có cảnh báo. Nay kết cấu đó bị từ chối. Hãy tính lại và nếu bị từ chối, hãy thêm gối đỡ còn thiếu.", "Cao", "Bản phát hành sau 0.6.4"],
         ["SA-2026-143", "Thép góc đôi AISC, diện tích chịu cắt và kết cấu phẳng hoặc dàn bị đọc sai từ tệp STAAD.Pro, phần lớn không có thông báo. Hãy nhập lại tệp: tính lại không sửa được dự án.", "Cao", "Bản phát hành sau 0.6.4"],
-        ["SA-2026-144", "Sàn vẽ ở z = 0 trong PRO, chưa có lưới và gối đỡ, có thể bị dựng đứng khi chuyển sang Basic 3D rồi quay lại, và được tính như vách. Nếu khung nhìn 3D cho thấy sàn đứng, hãy vẽ lại.", "Cao", "Bản phát hành sau 0.6.4"]
+        ["SA-2026-144", "Sàn vẽ ở z = 0 trong PRO, chưa có lưới và gối đỡ, có thể bị dựng đứng khi chuyển sang Basic 3D rồi quay lại, và được tính như vách. Nếu khung nhìn 3D cho thấy sàn đứng, hãy vẽ lại.", "Cao", "Bản phát hành sau 0.6.4"],
+        ["SA-2026-145", "Trong 2D, bản đồ màu chỉ đọc mỗi thanh ở hai đầu: dầm đơn giản chịu tải phân bố hiện ra không có mô men và σ/fy thấp hơn thực tế. Phép tính và các biểu đồ đều đúng. Hãy mở lại bản đồ và xem lại những gì bạn đã quyết định dựa vào nó.", "Cao", "Bản phát hành sau 0.6.4"]
       ]
     },
     {
