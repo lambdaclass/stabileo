@@ -51,6 +51,13 @@ export function reinforcementSheets(): boolean {
   return typeof __PUBLIC_FEATURES_COMPILED__ === 'undefined' ? buildFeatures().proRcSheets : __PUBLIC_FEATURES__.proRcSheets;
 }
 
+const DESIGN_STAGE_HOSTS: readonly (string | undefined)[] = ['staging.stabileo.com', 'localhost', '127.0.0.1', undefined];
+
+/** Whether PRO's Design stage can be turned on here: on staging and a developer's machine, never on stabileo.com. */
+export function designStageOffered(): boolean {
+  return DESIGN_STAGE_HOSTS.includes(globalThis.location?.hostname);
+}
+
 export function globalAxes(): boolean {
   return typeof __PUBLIC_FEATURES_COMPILED__ === 'undefined' ? buildFeatures().globalAxes : __PUBLIC_FEATURES__.globalAxes;
 }

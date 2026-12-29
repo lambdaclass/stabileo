@@ -202,6 +202,14 @@ const messages: Translations = {
   "loads.bd.seismic.system.E4": "Hệ kép với khung trung bình: vách bê tông cốt thép thông thường",
   "loads.bd.seismic.system.F": "Hệ kép: khung thông thường và vách bê tông thông thường",
   "loads.bd.seismic.system.G": "Hệ thép không có cấu tạo kháng chấn riêng",
+  "regulations.name.bnbcConcrete": "BNBC ({edition}), bê tông",
+  "regulations.name.bnbcSteel": "BNBC ({edition}), thép",
+  "steelSheet.country.BD": "Bangladesh",
+  "steelSheet.bnbc.basis": "{clause}: BNBC 2020 áp dụng ANSI/AISC 360-05; phần diễn giải tính toán được viết bằng các biểu thức và cách đánh số của AISC 360 ({aisc}), ở đây trùng với BNBC 2020.",
+  "steelSheet.bnbc.held": "{clause} không được đánh giá: AISC 360-22 ({aisc}) viết kiểm tra này khác với AISC 360-05 mà BNBC 2020 áp dụng, và phiên bản 2005 chưa được triển khai.",
+  "steelSheet.bnbc.scope": "Bộ kiểm tra thanh của AISC 360-22 ở những chỗ AISC 360-05 của BNBC 2020 nói giống nhau (10.4, 10.5.3, 10.6.2, 10.6.3, 10.6.6 đến 10.6.8, 10.7, 10.8). Không được đánh giá: thanh có phần tử mảnh chịu nén (10.5.7), thép góc và thanh tổ hợp chịu nén (10.5.5, 10.5.6), bụng mảnh chịu uốn (10.6.4, 10.6.5), thép chữ T, thép góc và tiết diện đặc (10.6.9 đến 10.6.13), và bụng có h/tw lớn hơn 1,10·√(5·E/Fy). KL/r ≤ 150 (10.5.2), 300 (10.4.1).",
+  "steelSheet.bnbc.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (BNBC 2020, {clause})",
+  "rcSheets.aci08.s.bnbcAggregate": "Cốt liệu đá. Với cốt liệu gạch, Ec là 3750·√f'c (5.13.2.2) và cốt thép co ngót, nhiệt độ bằng 1,5 lần mức này (8.1.11.2(b)); cả hai đều không được tính.",
 };
 
 export default messages;

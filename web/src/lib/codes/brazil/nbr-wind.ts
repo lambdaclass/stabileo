@@ -2,7 +2,8 @@ import { fromProject, type ProvenancedValue } from '../regulation';
 import { msg, round } from '../message';
 import { type LevelMass, type LoadPlanInput, type PlanSink } from '../../engine/loads/load-plan';
 import { levelLoads, type WindDirection } from '../../engine/loads/wind-cases';
-import { BR_ADAPTER, WIND_DEFAULTS, WIND_STRUCTURES, codeInput, type NbrWindInput, type StatisticalGroup, type Terrain, type WindStructure } from './inputs';
+import { BR_ADAPTER, WIND_DEFAULTS, WIND_ECCENTRICITY, WIND_STRUCTURES, codeInput, type NbrWindInput, type StatisticalGroup, type Terrain, type WindStructure } from './inputs';
+import { dragCoefficient } from './nbr-drag';
 import { NBR_6123 } from './refs';
 import { invalidField } from '../families/code-input-guard';
 
@@ -86,12 +87,13 @@ export function fundamentalPeriod(structure: WindStructure, h: number): number {
   return structure === 'concreteFrame' ? 0.05 + 0.015 * h : structure === 'concreteWalls' ? 0.05 + 0.012 * h : Math.max(0, 0.29 * Math.sqrt(h) - 0.4);
 }
 
-export const SLENDER_DRAG = 1;
+/** 6.1.5: beyond four times the height or the width, the wind also drags along the faces it runs by. */
+export const FRICTION_DEPTH = 4;
 
 export function planNbrWind(input: LoadPlanInput, levels: LevelMass[], sink: PlanSink): { windQh: ProvenancedValue<number> | undefined } {
   if (!input.wind?.enabled) return { windQh: undefined };
   const wi = codeInput<NbrWindInput>(input, BR_ADAPTER.wind);
-  const invalid = invalidField(wi, { category: Object.keys(TERRAIN), group: [1, 2, 3, 4, 5], structure: WIND_STRUCTURES });
+  const invalid = invalidField(wi, { category: Object.keys(TERRAIN), group: [1, 2, 3, 4, 5], structure: WIND_STRUCTURES, torsion: Object.keys(WIND_ECCENTRICITY) });
   if (invalid) { sink.blockedKeys.push(invalid); return { windQh: undefined }; }
   const region = input.wind.region ? new Set(input.wind.region) : null;
   const lv = region ? levels.map((l) => ({ ...l, nodeIds: l.nodeIds.filter((id) => region.has(id)) })).filter((l) => l.nodeIds.length > 0) : levels;
@@ -122,11 +124,11 @@ export function planNbrWind(input: LoadPlanInput, levels: LevelMass[], sink: Pla
   if (wi.category === undefined) sink.assumptions.push(msg('loads.nbr.wind.assumption.category', { category }));
   if (wi.structure === undefined) sink.assumptions.push(msg('loads.nbr.wind.assumption.structure', { structure: msg(`loads.nbr.wind.structure.${structure}`) }));
   if (t1 > 0) sink.derivation.push(msg('loads.nbr.wind.derivation.period', { structure: msg(`loads.nbr.wind.structure.${structure}`), t: round(t1, 2) }));
-  sink.assumptions.push(msg('loads.nbr.wind.assumption.walls'));
   const axes = wi.directions ?? { x: true, y: true };
   const dirs: WindDirection[] = [...(axes.x ? (['+x', '-x'] as const) : []), ...(axes.y ? (['+y', '-y'] as const) : [])];
   if (!dirs.length) { sink.blockedKeys.push(msg('loads.tr.noDirection')); return { windQh: undefined }; }
-  let qTop = 0;
+  let qTop = 0, byWalls = false, byDrag = false, twisted = false;
+  const ecc = WIND_ECCENTRICITY[wi.torsion ?? WIND_DEFAULTS.torsion];
   for (const axis of ['x', 'y'] as const) {
     const senses = dirs.filter((d) => d.endsWith(axis));
     if (!senses.length) continue;
@@ -134,14 +136,18 @@ export function planNbrWind(input: LoadPlanInput, levels: LevelMass[], sink: Pla
     const across = span > 1e-9 ? span : input.tributaryWidth;
     const cls = classOf(Math.max(h, across));
     const ce = wallCoefficients(h, across, along);
-    const cf = ce.windward - ce.leeward;
+    const ca = span > 1e-9 ? dragCoefficient(h, across, along) : null;
+    const cf = ca ?? ce.windward - ce.leeward;
+    if (ca === null) byWalls = true; else byDrag = true;
     qTop = Math.max(qTop, dynamicPressure(vs * s2(category, cls, h)));
-    sink.derivation.push(msg('loads.nbr.wind.derivation.axis', {
+    sink.derivation.push(ca !== null ? msg('loads.nbr.wind.derivation.drag', {
+      dir: axis.toUpperCase(), lt: round(Math.max(h, across), 1), cls, h: round(h, 2), across: round(across, 2), along: round(along, 2), ratio: round(h / across, 2), plan: round(across / along, 2), ca: round(ca, 2),
+    }) : msg('loads.nbr.wind.derivation.axis', {
       dir: axis.toUpperCase(), lt: round(Math.max(h, across), 1), cls, h: round(h, 2), across: round(across, 2), along: round(along, 2),
       windward: ce.windward, leeward: round(ce.leeward, 3), cf: round(cf, 3),
     }));
-    if (ce.outside) sink.assumptions.push(msg('loads.nbr.wind.assumption.outside', { dir: axis.toUpperCase() }));
-    if (across > 1e-9 && h / across > SLENDER_DRAG + 1e-9) sink.unsupportedKeys.push(msg('loads.nbr.wind.note.drag', { dir: axis.toUpperCase(), ratio: round(h / across, 2) }));
+    if (ca === null && ce.outside) sink.assumptions.push(msg('loads.nbr.wind.assumption.outside', { dir: axis.toUpperCase() }));
+    if (span > 1e-9 && along > FRICTION_DEPTH * Math.min(h, across) + 1e-9) sink.unsupportedKeys.push(msg('loads.nbr.wind.note.friction', { dir: axis.toUpperCase() }));
     const storeys = storeyWind(lv, base, cf, across, vs, category, cls);
     for (const s of storeys) {
       sink.derivation.push(msg('loads.nbr.wind.derivation.level', {
@@ -150,18 +156,27 @@ export function planNbrWind(input: LoadPlanInput, levels: LevelMass[], sink: Pla
     }
     for (const d of senses) {
       const sign = d.startsWith('-') ? -1 : 1;
-      const index = sink.cases.length;
-      sink.cases.push({ existingId: null, type: 'W', nameKey: 'loads.nbr.wind.case', nameParams: { dir: `${sign > 0 ? '+' : '−'}${axis.toUpperCase()}` } });
-      for (const s of storeys) {
-        for (const n of levelLoads(input.model.nodes, s.nodeIds, axis === 'x' ? sign * s.force : 0, axis === 'y' ? sign * s.force : 0, 0)) {
-          sink.nodal.push({ nodeId: n.nodeId, caseType: 'W', caseIndex: index, fx: n.fx, fy: n.fy, fz: 0 });
+      for (const twist of ecc > 0 && span > 1e-9 ? ([0, 1, -1] as const) : ([0] as const)) {
+        const index = sink.cases.length;
+        const tag = twist === 0 ? '' : ` ${twist > 0 ? '+' : '−'}e`;
+        if (twist !== 0) twisted = true;
+        sink.cases.push({ existingId: null, type: 'W', nameKey: 'loads.nbr.wind.case', nameParams: { dir: `${sign > 0 ? '+' : '−'}${axis.toUpperCase()}${tag}` } });
+        for (const s of storeys) {
+          for (const n of levelLoads(input.model.nodes, s.nodeIds, axis === 'x' ? sign * s.force : 0, axis === 'y' ? sign * s.force : 0, twist * ecc * across * s.force)) {
+            sink.nodal.push({ nodeId: n.nodeId, caseType: 'W', caseIndex: index, fx: n.fx, fy: n.fy, fz: 0, ...(n.mz ? { mz: n.mz } : {}) });
+          }
         }
       }
     }
   }
+  if (byWalls) sink.assumptions.push(msg('loads.nbr.wind.assumption.walls'));
+  if (byDrag) sink.refs.push(NBR_6123('Figura 4', 'arrasto, baixa turbulência'));
+  if (twisted) {
+    sink.refs.push(NBR_6123('6.1.4', 'excentricidade das forças de arrasto'));
+    sink.assumptions.push(msg('loads.nbr.wind.assumption.eccentricity', { e: ecc }));
+  } else sink.unsupportedKeys.push(msg('loads.nbr.wind.note.eccentricity'));
   if (input.wind.structure && input.wind.structure.kind !== 'building') sink.unsupportedKeys.push(msg('loads.nbr.wind.note.notBuilding'));
   sink.unsupportedKeys.push(msg('loads.nbr.wind.note.roofAndCladding'));
-  sink.unsupportedKeys.push(msg('loads.nbr.wind.note.eccentricity'));
   if (Math.max(h, bx, by) > 80) sink.unsupportedKeys.push(msg('loads.nbr.wind.note.over80'));
   return { windQh: fromProject(qTop * 1000, 'N/m²') };
 }

@@ -33,6 +33,7 @@
 
     <h1 id="pricing-title" tabindex="-1" class="display">{t('landing.pricingH')}</h1>
     <p class="lead">{t('landing.pricingP')}</p>
+    {#if OFFER_PUBLISHED}<p class="lead">{copy.intro}</p>{/if}
 
     <div class="model-table-wrap">
       <table class="model-table">
@@ -63,7 +64,7 @@
     </div>
 
     <p class="mode-note"><span class="fn">{mark(1)}</span> {t('landing.pricingFreeNowNote')}</p>
-    <p class="mode-note"><span class="fn">{mark(2)}</span> {t('landing.pricingAiNote')}</p>
+    <p class="mode-note"><span class="fn">{mark(2)}</span> {OFFER_PUBLISHED ? copy.aiNote : t('landing.pricingAiNote')}</p>
     {#if OFFER_PUBLISHED}<p class="jump"><a href="#offer-title" data-testid="see-offer">{copy.see} <span aria-hidden="true">↓</span></a></p>{/if}
   </div>
 </main>

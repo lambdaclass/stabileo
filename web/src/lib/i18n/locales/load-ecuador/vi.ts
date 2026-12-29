@@ -125,6 +125,11 @@ const messages: Translations = {
   "loads.nec.seismic.derivation.torsion": "Xoắn ngẫu nhiên: khối lượng dời ±{e} % kích thước sàn lớn nhất (§6.3.6).",
   "loads.nec.seismic.note.modalIgnored": "Phân tích dao động được yêu cầu không được dùng: kế hoạch này áp dụng phương pháp tĩnh của NEC-SE-DS (§6.3).",
   "loads.nec.seismic.note.notCovered": "Thành phần đứng (§3.4), hệ số bất thường xoắn Ax (§6.3.7), hiệu ứng P-Δ (§6.3.8) và kiểm tra chuyển vị tầng (§6.3.9) không được tạo: hãy kiểm tra riêng.",
+  "regulations.name.necAc": "NEC-SE-AC ({edition})",
+  "steelSheet.country.EC": "Ecuador",
+  "steelSheet.necAc.basis": "{clause}: NEC-SE-AC áp dụng ANSI/AISC 360-10; phần diễn giải tính toán được viết bằng các biểu thức và cách đánh số của AISC 360 ({aisc}), ở đây trùng với NEC-SE-AC.",
+  "steelSheet.necAc.held": "{clause} không được đánh giá: AISC 360-22 ({aisc}) viết kiểm tra này khác với AISC 360-10 mà NEC-SE-AC áp dụng, và phiên bản 2010 chưa được triển khai.",
+  "steelSheet.necAc.scope": "Bộ kiểm tra thanh của AISC 360-22 ở những chỗ AISC 360-10 của NEC-SE-AC nói giống nhau (D, E3, F2, F3, F6 đến F8, G, H). Không được đánh giá: thanh có phần tử mảnh chịu nén (E7), thép góc và thanh tổ hợp chịu nén (E5, E6), bụng mảnh chịu uốn (F4, F5), thép chữ T, thép góc và tiết diện đặc (F9 đến F13), và bụng có h/tw lớn hơn 1,10·√(5·E/Fy). Các yêu cầu kháng chấn ở mục 5 đến 9 của NEC-SE-AC cũng không được đánh giá.",
 };
 
 export default messages;

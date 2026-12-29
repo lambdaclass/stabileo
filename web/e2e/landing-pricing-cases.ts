@@ -55,7 +55,7 @@ export function landingPricingTests(locale: Locale) {
       test(`pricing falls back to English when ${locale} is not published`, async ({ page }) => {
         await bootLanding(page, { locale });
         const pricing = await openPricing(page);
-        await expect(pricing.locator('.lead')).toHaveText(PRICING.en.intro);
+        await expect(pricing.locator('.lead')).toHaveText(PRICING.en.lead);
         await expect(pricing.locator('thead th:not(:first-child)')).toHaveText(PRICING.en.audiences);
       });
       return;
@@ -82,7 +82,7 @@ export function landingPricingTests(locale: Locale) {
           [`—${offerCopy[locale].na}`, copy.free],
         ];
         expect(rows).toEqual(copy.modules.map((mod, i) => [mod, ...prices[i]]));
-        await expect(pricing.locator('.lead')).toHaveText(copy.intro);
+        await expect(pricing.locator('.lead')).toHaveText(copy.lead);
         for (const [index, note] of copy.notes.entries()) {
           await expect(pricing.locator('.mode-note').nth(index)).toHaveText(`${'*'.repeat(index + 1)} ${note}`);
         }

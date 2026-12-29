@@ -10,7 +10,8 @@ import { toMaterialFields } from '../material/material-choice';
 import { computeSectionProperties, generateSectionName } from '../data/section-shapes';
 import { isTranslationOf, tp } from '../i18n';
 import { DEFAULT_STEEL_NAME_KEY } from '../model/default-loads';
-import { regulationsForCountry } from '../codes/country-defaults';
+import { jurisdictionOfCountry, regulationsForCountry } from '../codes/country-defaults';
+import { rebarOfCountry } from '../data/reinforcing-steels';
 import { JURISDICTIONS } from '../codes/jurisdictions';
 import { REGULATIONS_SCHEMA_VERSION } from '../codes/roles';
 import type { Material, Section } from '../store/model.svelte';
@@ -29,12 +30,25 @@ const EUROPE = new Set([
   'RO', 'BG', 'GR', 'DK', 'SE', 'NO', 'FI', 'EE', 'LV', 'LT', 'TR',
 ]);
 
+const ACI_BASED = new Set(['MX', 'CO', 'EC', 'PE', 'CL', 'BD', 'PK', 'ID']);
+
 export function starterFor(country: string): Starter {
   if (country === 'US') return { steel: 'astm-a992', concrete: 'aci-4000' };
   if (country === 'IN') return { steel: 'is-e250', concrete: 'is-m25' };
   if (country === 'BR') return { steel: 'nbr-mr250', concrete: 'nbr-c25' };
   if (EUROPE.has(country)) return { steel: 'en-s275', concrete: 'en-c25' };
+  if (ACI_BASED.has(country)) return { concrete: 'aci-4000' };
   return { concrete: 'cirsoc-h30' };
+}
+
+const STARTER_BARS: ReadonlySet<string> = new Set(JURISDICTIONS.flatMap((j) => rebarOfCountry(j.id)?.name ?? []));
+
+/** The country's bars where the project states none of its own. */
+function useBarsOf(country: string): void {
+  const { rebarGrade, rebarFy: _fy, ...rest } = modelStore.designData ?? { version: 1 as const };
+  if (rebarGrade && !STARTER_BARS.has(rebarGrade)) return;
+  const bar = rebarOfCountry(jurisdictionOfCountry(country).id);
+  modelStore.model.designData = bar ? { ...rest, rebarGrade: bar.name, rebarFy: bar.fy } : Object.keys(rest).length > 1 ? rest : undefined;
 }
 
 const STARTER_STEELS = new Set(['astm-a992', 'is-e250', 'nbr-mr250', 'en-s275']);
@@ -78,6 +92,7 @@ export function seedProStarterLibrary(country = workingCountry()): boolean {
   if (!untouched()) return false;
   const starter = starterFor(country);
   modelStore.batch(() => {
+    useBarsOf(country);
     modelStore.model.materials = new Map([[1, steelFor(starter)]]);
     const concrete = concreteFor(starter, 0);
     if (concrete) { const { id: _id, ...fields } = concrete; modelStore.addMaterial(fields); }
@@ -107,6 +122,7 @@ export function followCountry(country = workingCountry()): boolean {
   const starter = starterFor(country);
   const steel = steelFor(starter), concrete = concreteFor(starter, 2);
   if (!concrete) return codes;
+  useBarsOf(country);
   const current = modelStore.materials;
   const same = (a: Material, b: Material) => a.gradeId === b.gradeId && a.name === b.name;
   if (same(current.get(1)!, steel) && same(current.get(2)!, concrete)) return codes;

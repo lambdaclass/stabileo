@@ -1,5 +1,5 @@
 /**
- * CIRSOC 303-2009 for the cold-formed C and Z members of a model: what the engine checker
+ * CIRSOC 303-2009, NCh 427/2:2019, NSR-10 F.4 and IS 801:1975 for the cold-formed C and Z members of a model: what the engine checker
  * (`engine/src/postprocess/cold_formed/cirsoc303.rs`) is given and how its checks become the rows
  * of the steel sheet. The calculation is the engine's; this module only reads the model.
  */
@@ -10,6 +10,7 @@ import { parseColdFormedDesignation } from '../../../profiles/cold-formed';
 import { isColdFormedSection } from '../../../profiles/cold-formed-catalogue';
 import { checkCirsoc303Member } from '../../wasm-solver';
 import { ES_MPA } from './cirsoc201-basis';
+import { COLD_FORMED_CODES, type ColdFormedCode } from '../cold-formed-codes';
 import type { SteelMemberDemand } from '../../verification-service';
 
 /** One sheet bent into a C or Z, mm: depth, flange, lip (0 without), thickness, inside radius. */
@@ -88,12 +89,36 @@ export interface ColdFormedMemberInput {
   declarations?: ColdFormedDeclarations;
   /** The analysis amplifies moments by compression (P-Δ), C.6. */
   secondOrder?: boolean;
+  /** Absent: CIRSOC 303-2009. */
+  code?: ColdFormedCode;
+  /** Combinations with wind or earthquake, for a code by working stresses (IS 801 6.1.2). */
+  transient?: ReadonlySet<number>;
+}
+
+const TRANSIENT_SHARE = 0.75;
+
+/** Cb of IS 801 6.3, on the end moments of one combination: positive ratio in reverse curvature. */
+export function endMomentCb(stations: ReadonlyArray<{ t: number; m: number }>): number {
+  if (stations.length < 2) return 1;
+  const s = [...stations].sort((a, b) => a.t - b.t);
+  const [a, b] = [s[0]!.m, s[s.length - 1]!.m];
+  const [small, large] = Math.abs(a) <= Math.abs(b) ? [a, b] : [b, a];
+  if (!(Math.abs(large) > 0) || s.some((x) => Math.abs(x.m) > Math.abs(large) * (1 + 1e-9))) return 1;
+  const r = -small / large;
+  return Math.min(1.75 + 1.05 * r + 0.3 * r * r, 2.3);
 }
 
 export function cirsoc303Request(m: ColdFormedMemberInput): { member: Record<string, unknown>; demands: Array<Record<string, unknown>> } | null {
   const fy = m.material.fy;
   if (!(fy && fy > 0) || !(m.lengths.L > 0)) return null;
-  const tuples = m.demand.tuples ?? [];
+  const working = m.code !== undefined && COLD_FORMED_CODES[m.code].workingStress === true;
+  const gMPa = m.code && COLD_FORMED_CODES[m.code].gMPa;
+  const tuples = (m.demand.tuples ?? []).map((x) => {
+    if (!working || !m.transient?.has(x.comboId)) return x;
+    const k = TRANSIENT_SHARE;
+    return { ...x, N: k * x.N, MStrong: k * x.MStrong, MWeak: k * x.MWeak, VStrong: k * x.VStrong, VWeak: k * x.VWeak, comboName: `${k} × (${x.comboName})` };
+  });
+  const cbRead = working ? endMomentCb : cbOf;
   const L = m.lengths.L;
   const whole = (lb: number) => lb >= 0.999 * L;
   const byCombo: ReadonlyMap<number, ReadonlyArray<{ t: number; m: number }>> = m.demand.diagrams?.size
@@ -102,7 +127,7 @@ export function cirsoc303Request(m: ColdFormedMemberInput): { member: Record<str
   const cbFor = (sign: 1 | -1, lb: number) => {
     if (m.lengths.freeEnd || !whole(lb) || byCombo.size === 0) return 1;
     let cb = Infinity;
-    for (const st of byCombo.values()) if (st.some((s) => sign * s.m > 1e-9)) cb = Math.min(cb, cbOf(st));
+    for (const st of byCombo.values()) if (st.some((s) => sign * s.m > 1e-9)) cb = Math.min(cb, cbRead(st));
     return Number.isFinite(cb) ? cb : 1;
   };
   const lbTop = m.lengths.Lb;
@@ -117,10 +142,12 @@ export function cirsoc303Request(m: ColdFormedMemberInput): { member: Record<str
   return {
     member: {
       elementId: m.elementId,
+      ...(m.code ? { code: m.code } : {}),
       geometry: m.geometry,
       Fy: fy,
       ...(m.material.fu ? { Fu: m.material.fu } : {}),
       E: m.material.e && m.material.e > 1e4 ? m.material.e : ES_MPA,
+      ...(gMPa ? { G: gMPa } : {}),
       length: L,
       kxLx: m.lengths.Lx ?? L,
       kyLy: m.lengths.Ly ?? m.lengths.Lb,
@@ -183,13 +210,30 @@ const FORMULA: Record<string, string> = {
   biaxial: 'Mux/φMnx + Muy/φMny ≤ 1', webCrippling: 'Pu ≤ φw·Pn', flexureCrippling: '1,07·Pu/φwPn + Mu/φbMnxo ≤ 1,42',
 };
 
+const S100_FORMULA: Record<string, string> = { flexureCrippling: '0,91·Pu/Pn + Mu/Mnxo ≤ 1,33·φ' };
+
+const IS801_FORMULA: Record<string, string> = {
+  tension: 'N ≤ F·An', compression: 'P/A ≤ Fa', shearWeb: 'fv ≤ Fv', shearFlanges: 'fv ≤ Fv',
+  flexureXTop: 'fb ≤ Fb', flexureXBottom: 'fb ≤ Fb', flexureYWeb: 'fb ≤ Fb', flexureYTips: 'fb ≤ Fb', elements: 'w/t ≤ (w/t)max',
+  flexureShear: '√((fbw/Fbw)² + (fv/Fv)²) ≤ 1', interaction: 'fa/Fa1 + Cm·fb/((1 − fa/F′e)·Fb) ≤ 1', biaxial: 'fbx/Fbx + fby/Fby ≤ 1', webCrippling: 'P ≤ Pmax',
+};
+const NBR_FORMULA: Record<string, string> = {
+  tension: 'NSd ≤ Nt,Rd', compression: 'NSd ≤ Nc,Rd', shearWeb: 'VSd ≤ VRd', shearFlanges: 'VSd ≤ VRd', webCrippling: 'FSd ≤ FRd',
+  flexureXTop: 'MSd ≤ MRd', flexureXBottom: 'MSd ≤ MRd', flexureYWeb: 'MSd ≤ MRd', flexureYTips: 'MSd ≤ MRd', elements: 'b/t ≤ (b/t)máx',
+  flexureShear: '(MSd/MRd)² + (VSd/VRd)² ≤ 1', interaction: 'NSd/NRd + Mx,Sd/Mx,Rd + My,Sd/My,Rd ≤ 1', biaxial: 'Mx,Sd/Mx,Rd + My,Sd/My,Rd ≤ 1',
+};
+const FORMULAS: Record<ColdFormedCode, Record<string, string>> = {
+  'cirsoc303-2009': FORMULA, 'nch427-2-2019': { ...FORMULA, ...S100_FORMULA }, 'nsr10-f4': { ...FORMULA, ...S100_FORMULA }, 'is801-1975': { ...FORMULA, ...IS801_FORMULA }, 'nbr14762-2010': { ...FORMULA, ...NBR_FORMULA },
+};
+
 export const checkFamily = (id: string) => id.replace(/\d+$/, '');
 
 /**
  * The checks as sheet rows: a refused check under load is `unsupported`, never a pass. A refused
  * check has no capacity, and a check without a unit (an interaction, a slenderness) is read by its η.
  */
-export function cirsoc303Rows(r: Cirsoc303Result): CheckRow[] {
+export function cirsoc303Rows(r: Cirsoc303Result, code: ColdFormedCode = 'cirsoc303-2009'): CheckRow[] {
+  const { regulation, edition } = COLD_FORMED_CODES[code];
   return r.checks.map((c): CheckRow => {
     const fam = checkFamily(c.id);
     const held = !!c.notEvaluated && (c.ratio === null || !Number.isFinite(c.ratio));
@@ -198,9 +242,9 @@ export function cirsoc303Rows(r: Cirsoc303Result): CheckRow[] {
     const n = c.id.length > fam.length ? ` ${c.id.slice(fam.length)}` : '';
     const unit = UNIT[fam];
     return {
-      code: 'cirsoc-303', edition: '2009', clause: c.clause,
+      code: regulation, edition, clause: c.clause,
       title: `${fam}${n}`, titleKey: `check.c303.${fam}`,
-      formula: FORMULA[fam],
+      formula: FORMULAS[code][fam],
       inputs: [],
       ...(unit ? { demand: c.demand, unit } : {}),
       ...(unit && !held ? { capacity: c.capacity } : {}),

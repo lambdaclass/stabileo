@@ -6,4 +6,5 @@ const ref = (id: string) => (c: string, label?: string): ClauseRef =>
 
 export const NTC_CRITERIOS = ref('ntc-criterios');
 export const NTC_VIENTO = ref('ntc-viento');
+export const INIFED_VIENTO = (c: string, label?: string): ClauseRef => clause('inifed-4-3' as RegulationId, '2024' as RegulationEdition, c, label);
 export const NTC_SISMO = ref('ntc-sismo');

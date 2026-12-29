@@ -66,6 +66,9 @@ test.describe('@smoke the prices page', () => {
       const offer = page.locator('#app [data-testid="offer"]');
       await expect(offer.locator('h3').first()).toHaveText('Stabileo+');
       await expect(offer).toContainText(offerCopy[locale].free);
+      const help = page.locator('#app [data-testid="help"]');
+      await expect(help.locator('a')).toHaveCount(2);
+      await expect(help).not.toContainText(/[[\]|]/);
       expect(await page.locator('#app .landing').evaluate((el) => el.scrollWidth - el.clientWidth), locale).toBeLessThanOrEqual(1);
     }
   });

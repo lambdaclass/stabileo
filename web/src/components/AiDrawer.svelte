@@ -69,6 +69,7 @@
   import { askAnswerPrompt, type AskSpec } from '../lib/ai/capabilities/ask';
   import { buildingAssumptions, snapshotAssumptions, withEdits, type AnyBuildingSpec, type Assumption, type EditableField } from '../lib/ai/assumptions';
   import { draftFindings, noteRefused } from '../lib/ai/draft-check';
+  import { saySelfWeight, selfWeightAssumption, selfWeightTold, takeSelfWeight, tieSelfWeight } from '../lib/ai/draft-self-weight';
   import { appliedOutcome } from '../lib/ai/applied-outcome';
   import { designDraftFindings } from '../lib/ai/knowledge/design-findings';
   import { aiProvenance } from '../lib/ai/ai-provenance';
@@ -157,6 +158,14 @@
     send: (asked) => void handleBuildSend(asked),
   });
   $effect(() => { void modelStore.loadEpoch; void chat.pendingDraft; untrack(() => reviewedAfterLoad(chat)); });
+
+  $effect(() => {
+    const on = uiStore.includeSelfWeight, at = chat.pendingDraft ? chat.messages[chat.pendingIndex] : undefined;
+    untrack(() => {
+      const row = at?.selfWeight === undefined ? undefined : at.assumptions?.find((a) => a.key === 'selfWeight');
+      if (row) Object.assign(row, selfWeightAssumption(at!.selfWeight ?? null, on));
+    });
+  });
 
   $effect(() => {
     untrack(() => { if (chat.pendingDraft) quietDraftView(); });
@@ -362,6 +371,7 @@
       throw err;
     }
     chat.draftStep = historyStore.lastStep;
+    chat.selfWeightAsDrafted = uiStore.selfWeightMark;
     resultsStore.clear();
     const draft = canvas();
     revealDraft(draft, false);
@@ -770,6 +780,9 @@
       fastRebuild(normalizedSnap as unknown as ModelSnapshot, effect === 'edits');
       chat.draftStep = historyStore.lastStep;
       chat.pendingDraft = normalizedSnap;
+      const newPlaneModel = !now.is3DMode && effect === 'replaces';
+      const weightTold = newPlaneModel ? selfWeightTold(toolCallOf(resp.rawAiResponse)) : null;
+      takeSelfWeight(chat, weightTold);
 
       pushDraftMessage({
         role: 'ai',
@@ -780,6 +793,7 @@
         assumptions: snapshotAssumptions(normalizedSnap, opts.solver ? '' : request, resp.effect === 'edits' ? chat.beforeDraft : null),
         ...answer,
       }, resp.meta, balanceBefore);
+      if (newPlaneModel) saySelfWeight(chat.messages[chat.pendingIndex]!, weightTold);
       scrollChatToBottom();
     } catch (e: any) {
       chat.messages = chat.messages.filter(m => !m.isBuilding);
@@ -955,6 +969,7 @@
     settleDraft(drafted, 'applied');
     aiTelemetry.applied();
     chat.pendingIndex = -1;
+    tieSelfWeight(chat);
     chat.selfWeightBeforeDraft = null;
     restoreDraftView();
     chat.pendingDraft = null;

@@ -17,6 +17,8 @@ export function generateBeam(p: ActionParams['create_beam']): Snapshot {
   b.addSupport(n2, resolveSupport(p.support_right, 'rollerX', false));
   if (nonZero(p.q)) b.addDistributedLoad(eid, p.q);
   if (nonZero(p.p_tip)) b.addNodalLoad2d(n2, 0, p.p_tip);
+  if (nonZero(p.p_mid)) b.addPointLoad2d(eid, p.span / 2, p.p_mid);
+  if (nonZero(p.p)) b.addPointLoad2d(eid, p.p_at!, p.p);
   return b.toSnapshot();
 }
 
@@ -28,6 +30,7 @@ export function generateCantilever(p: ActionParams['create_cantilever']): Snapsh
   b.addSupport(n1, 'fixed');
   if (nonZero(p.q)) b.addDistributedLoad(eid, p.q);
   if (nonZero(p.p_tip)) b.addNodalLoad2d(n2, 0, p.p_tip);
+  if (nonZero(p.p)) b.addPointLoad2d(eid, p.p_at!, p.p);
   return b.toSnapshot();
 }
 

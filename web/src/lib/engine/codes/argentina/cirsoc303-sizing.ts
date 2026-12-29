@@ -1,5 +1,5 @@
 /**
- * Automatic sizing of cold-formed members to CIRSOC 303-2009: what the engine's search
+ * Automatic sizing of cold-formed members to the code each one names: what the engine's search
  * (`engine/src/postprocess/cold_formed/sizing.rs`) is given, read from the model the same way the
  * verification reads it (`cirsoc303Request`), and what it answers. The search and every check are
  * the engine's; this module only gathers the members, the candidates and the criteria.
@@ -135,7 +135,7 @@ export async function runSizingOffThread(req: SizingRequest): Promise<ColdFormed
     return (await certifyCallInWorker('size_cirsoc303_member', [JSON.stringify(req)])) as ColdFormedSizingResult;
   } catch (e) {
     if (e instanceof PoolUnavailableError) return runSizing(req);
-    throw new EngineCheckError('CIRSOC 303 sizing', e instanceof Error ? e.message : String(e));
+    throw new EngineCheckError('Cold-formed sizing', e instanceof Error ? e.message : String(e));
   }
 }
 

@@ -193,7 +193,7 @@ test('@smoke pricing is a page of its own, and the landing\'s old anchor opens i
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/es/#pricing');
   await expect(page).toHaveURL(/\/es\/prices\/$/);
-  await expect(page.locator('#app h1#pricing-title')).toHaveText('Qué incluye Stabileo');
+  await expect(page.locator('#app h1#pricing-title')).toHaveText('Cómo pensamos sostener un proyecto abierto');
   const header = page.locator('#app .site-header');
   await expect(header).toHaveAttribute('data-current', 'pricing');
   await expect(header.locator('[data-nav="pricing"]')).toHaveClass(/current/);

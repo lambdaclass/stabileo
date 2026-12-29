@@ -216,7 +216,7 @@ describe('NCh 433 on a frame', () => {
   });
   it('a period, the category, one storey with a diaphragm and a second system in Y', () => {
     const at = (over: object, extra: Partial<LoadPlanInput> = {}, basis: object = {}) => { const p = seismic({ ...VALPARAISO, ...over }, extra, basis); return p.factors.baseShear!.value / p.factors.seismicWeight!.value; };
-    expect(at({ tx: 1 })).toBeCloseTo(((2.75 * 1.05 * 0.4) / 7) * 0.4 ** 1.6 < (1.05 * 0.4) / 6 ? (1.05 * 0.4) / 6 : ((2.75 * 1.05 * 0.4) / 7) * 0.4 ** 1.6, 12);
+    expect(at({ tx: 1, ty: 1 })).toBeCloseTo(((2.75 * 1.05 * 0.4) / 7) * 0.4 ** 1.6 < (1.05 * 0.4) / 6 ? (1.05 * 0.4) / 6 : ((2.75 * 1.05 * 0.4) / 7) * 0.4 ** 1.6, 12);
     expect(at({}, {}, { category: 'IV' }) / at({})).toBeCloseTo(1.2, 12);
     expect(at({ diaphragm: true }, { model: frame(1) }) / at({}, { model: frame(1) })).toBeCloseTo(0.8, 12);
     expect(at({ diaphragm: true }, { model: frame(2) })).toBeCloseTo(at({}, { model: frame(2) }), 12);

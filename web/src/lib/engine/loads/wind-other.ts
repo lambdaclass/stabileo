@@ -1,6 +1,6 @@
 import { G_RIGID, velocityPressure, velocityPressureHeightBreaks, type WindProject } from '../../codes/cirsoc102/wind';
 import {
-  freeRoofCn, freeRoofCnAlong, solidSignCf, openSignCf, towerCf, chimneyCf, MIN_OTHER_KNM2,
+  freeRoofCn, freeRoofCnAlong, solidSignCf, openSignCf, towerCf, chimneyCf, CHIMNEY_LOW_DSQRTQ, MIN_OTHER_KNM2,
   type FreeRoofKind, type LatticeMembers, type ChimneySection, type LoadCaseAB,
 } from '../../codes/cirsoc102/other-structures';
 import { type WindModel, type WindDirection } from './wind-cases';
@@ -176,10 +176,21 @@ export function otherStructureWind(i: {
     notes.push(msg(s.kind === 'chimney' ? 'wind.other.noDiameter' : 'wind.other.noWidth', { kind: msg(`wind.other.kind.${s.kind}`) }));
     return { cases, derivation, notes };
   }
+  const roughnessChanges = (axis: 'x' | 'y') => {
+    const stops = [...new Set([base, H, ...[...model.nodes.values()].map((n) => n.z ?? 0)])].filter((z) => z >= base && z <= H).sort((a, b) => a - b);
+    const widths = new Set([given, ...stops.slice(1).map((z, k) => windHeightWidth(model, axis, stops[k]!, z))]);
+    return [...widths].flatMap((width) => {
+      const low = (z: number) => width! * Math.sqrt(qz(z) * 1000) <= CHIMNEY_LOW_DSQRTQ;
+      if (!(width! > 0) || low(base) === low(H)) return [];
+      let a = base, b = H;
+      for (let k = 0; k < 60; k++) { const mid = (a + b) / 2; if (low(mid) === low(a)) a = mid; else b = mid; }
+      return [b];
+    });
+  };
   for (const d of dirsHere) {
     const axis = axisFor(d);
     const G = d.diagonal ? Math.max(gOf('x'), gOf('y')) : gOf(axis);
-    const boundaries = velocityPressureHeightBreaks(project.exposure);
+    const boundaries = [...velocityPressureHeightBreaks(project.exposure), ...(s.kind === 'chimney' && s.section.startsWith('round') ? roughnessChanges(axis) : [])];
     const fieldFor = (minimum: boolean) => {
       const pressure = (z: number, width: number, widthKind: 'physical' | 'declared') => {
         const q = qz(z);
@@ -189,8 +200,7 @@ export function otherStructureWind(i: {
         else { cf = chimneyCf(s.section, H / width, width * Math.sqrt(q * 1000)); if (s.section === 'squareDiagonal' && widthKind === 'declared') projection = Math.SQRT2; }
         return (minimum ? MIN_OTHER_KNM2 : q * G * cf) * solidity * projection;
       };
-      const law = s.kind === 'latticeTower' || s.kind === 'openSign' ? Object.assign(pressure, { curvatureBreaks: boundaries }) : pressure;
-      return windHeightField({ model, axis, from: base, to: H, boundaries, width: given, pressure: law });
+      return windHeightField({ model, axis, from: base, to: H, boundaries, width: given, pressure: Object.assign(pressure, { curvatureBreaks: boundaries }) });
     };
     const field = fieldFor(false), minimum = fieldFor(true);
     const sum = (f: typeof field) => [...f.loads.values(), ...f.baseLoads.values()].reduce((sum, n) => sum + n, 0);

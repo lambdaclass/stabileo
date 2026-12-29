@@ -1,5 +1,5 @@
 /** What every typology uses: vectors, bolt and weld strengths from the clause modules, parts, the state. */
-import { boltAreaCm2, nominalShearMPa, nominalTensionMPa, type BoltGrade } from '../bolted-joint';
+import { jointProvisions, type BoltGrade, type JointCodeId } from '../provisions';
 import { designFilletWeld } from '../fillet-weld';
 import type { Part, TypologyCheck, TypologyState, V3 } from './types';
 
@@ -16,22 +16,22 @@ export const Z = v(0, 0, 1);
 /** Standard hole, Tabla J.3.3: d + 2 mm up to Ø22, d + 3 mm from Ø24. */
 export const holeOf = (d: number) => d + (d <= 22 ? 2 : 3);
 
-/** One bolt's design shear and tension, kN (Tabla J.3.2, threads included, φ = 0,75). */
-export function boltStrength(d: number, grade: BoltGrade, planes = 1) {
-  const Ab = boltAreaCm2(d);
-  return { shear: 0.75 * (nominalShearMPa(grade, 'included') ?? 0) * Ab * planes / 10, tension: 0.75 * nominalTensionMPa(grade) * Ab / 10, Fnt: nominalTensionMPa(grade), Fnv: nominalShearMPa(grade, 'included') ?? 0, Ab };
+/** One bolt's design shear over its planes and its tension, kN, threads in the shear plane. */
+export function boltStrength(d: number, grade: BoltGrade, code: JointCodeId | undefined, planes = 1) {
+  const cp = jointProvisions(code);
+  return { shear: (cp.boltShear(d, grade, 'included') ?? 0) * planes, tension: cp.boltTension(d, grade) };
 }
 
 /**
- * Bearing and tear-out of a bolt group on a part, per bolt, kN: J.3.10 with deformation at service a concern,
- * φ = 0,75 and each bolt min(1,2·Lc·t·Fu; 2,4·d·t·Fu), Lc the clear distance to the edge for the `lines` end
+ * Bearing and tear-out of a bolt group on a part, per bolt, kN: deformation at service a concern,
+ * each bolt min(1,2·Lc·t·Fu; 2,4·d·t·Fu), Lc the clear distance to the edge for the `lines` end
  * bolts and to the next hole for the rest, along the force.
  */
-export function bearing(o: { d: number; t: number; Fu: number; n: number; lines: number; le: number; pitch: number }): number {
+export function bearing(o: { d: number; t: number; Fu: number; n: number; lines: number; le: number; pitch: number; code?: JointCodeId }): number {
   const dh = holeOf(o.d);
   const rn = (lc: number) => Math.min(1.2 * Math.max(0, lc) * o.t * o.Fu, 2.4 * o.d * o.t * o.Fu) / 1000;
   const ends = Math.min(o.n, o.lines);
-  return (0.75 * (ends * rn(o.le - dh / 2) + (o.n - ends) * rn(o.pitch - dh))) / o.n;
+  return (jointProvisions(o.code).rupture * (ends * rn(o.le - dh / 2) + (o.n - ends) * rn(o.pitch - dh))) / o.n;
 }
 
 /**
@@ -39,14 +39,15 @@ export function bearing(o: { d: number; t: number; Fu: number; n: number; lines:
  * J.2.2(b) is a rule for fillets along the EDGE of a part (a lap joint); the joints here are T-joints,
  * where it does not apply, so it is asked for only when `alongEdge`.
  */
-export function weldRows(i: { leg: number; length: number; runs: number; thicker: number; thinner: number; demand: number; label: string; alongEdge?: boolean }): TypologyCheck[] {
-  const w = designFilletWeld({ legMm: i.leg, lengthMm: i.length, runs: i.runs, fexxMPa: 480, thickerPartMm: i.thicker, thinnerPartMm: i.thinner, demandKN: i.demand });
+export function weldRows(i: { leg: number; length: number; runs: number; thicker: number; thinner: number; demand: number; label: string; alongEdge?: boolean; code?: JointCodeId }): TypologyCheck[] {
+  const cp = jointProvisions(i.code);
+  const w = designFilletWeld({ legMm: i.leg, lengthMm: i.length, runs: i.runs, fexxMPa: cp.electrode, code: i.code, thickerPartMm: i.thicker, thinnerPartMm: i.thinner, demandKN: i.demand });
   const out: TypologyCheck[] = [];
   for (const c of w.checks) {
     if (c.value === null || c.limit === null) continue;
-    if (c.id === 'strength') out.push(row(`J.2.4`, `${i.label}`, c.value, c.limit, 'kN'));
-    if (c.id === 'minimumSize') out.push(row('Tabla J.2.4', 'joint.typ.check.weldMin', c.limit, c.value, 'mm'));
-    if (c.id === 'maximumSize' && i.alongEdge) out.push(row('J.2.2(b)', 'joint.typ.check.weldMax', c.value, c.limit, 'mm'));
+    if (c.id === 'strength') out.push(row(c.clause, i.label, c.value, c.limit, 'kN'));
+    if (c.id === 'minimumSize') out.push(row(cp.clause.weldTable, 'joint.typ.check.weldMin', c.limit, c.value, 'mm'));
+    if (c.id === 'maximumSize' && i.alongEdge) out.push(row(c.clause, 'joint.typ.check.weldMax', c.value, c.limit, 'mm'));
   }
   return out;
 }
@@ -63,3 +64,5 @@ export function boltParts(centres: V3[], normal: V3, d: number, grip: number): P
   const u = lateral(normal), w = norm(cross(normal, u));
   return centres.map((c) => box('bolt', c, u, w, [d / 1000, d / 1000, grip / 1000 + 2 * 0.7 * d / 1000]));
 }
+
+export const assumed = (keys: string[]): { assumptions?: string[] } => (keys.length ? { assumptions: keys } : {});

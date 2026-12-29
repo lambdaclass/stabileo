@@ -33,7 +33,7 @@ describe('the prices the public site announces', () => {
       expect(text).toContain(credits.toLocaleString(locale));
     }
     expect(text).toContain(OFFER.plan.name);
-    for (const said of ['usage', 'monthly', 'packs', 'tax', 'refund', 'free'] as const) expect(text).toContain(offerCopy[locale][said]);
+    for (const said of ['usage', 'monthly', 'packs', 'tax', 'refund', 'free', 'example'] as const) expect(text).toContain(offerCopy[locale][said]);
     expect(text).not.toMatch(/\{\w+\}/);
   });
 
@@ -50,11 +50,16 @@ describe('the prices the public site announces', () => {
 
   it.each(PUBLIC_LOCALES)('%s: the table links to the prices, the prices back to the table, and both targets take the focus', async (locale) => {
     const { render } = await import('svelte/server');
-    const { ensurePublicLocale, setPublicLocale } = await import('../../i18n/store.svelte');
+    const { ensurePublicLocale, setPublicLocale, tPublic } = await import('../../i18n/store.svelte');
     await ensurePublicLocale(locale);
     setPublicLocale(locale);
     const { default: PricesPage } = await import('../../../components/landing/PricesPage.svelte');
     const html = render(PricesPage).body;
+    const text = html.replace(/<!--[^>]*-->|<[^>]*>/g, '');
+    for (const said of [tPublic('landing.pricingH'), tPublic('landing.pricingP'), offerCopy[locale].intro, offerCopy[locale].aiNote]) expect(text).toContain(said);
+    expect(text).toContain(tPublic('landing.pricingCommunity').replace(/\[\w+\|([^\]]+)\]/g, '$1'));
+    expect(html).toContain('href="https://github.com/lambdaclass/stabileo/issues"');
+    expect(html.indexOf('data-testid="help"')).toBeGreaterThan(html.indexOf('data-testid="offer"'));
     expect(html.indexOf('model-table')).toBeGreaterThan(0);
     expect(html.indexOf('model-table')).toBeLessThan(html.indexOf('data-testid="offer"'));
     expect(html.match(/<table/g)).toHaveLength(1);

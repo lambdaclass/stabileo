@@ -22,6 +22,7 @@
       <article class="plan">
         <h3>{OFFER.plan.name}</h3>
         <p>{copy.adds} {copy.free}</p>
+        <p class="example">{copy.example}</p>
         <p class="amount" data-offer={OFFER.plan.key}>{copy.perMonth.replace('{price}', price(OFFER.plan.amount))}</p>
         <p class="included">{copy.credits.replace('{n}', count(OFFER.plan.credits))}</p>
         <p class="small">{copy.monthly}</p>
@@ -66,6 +67,7 @@
   .plan { border-top: 3px solid var(--lp-accent); padding-top: calc(1.35rem - 2px); }
   h3 { margin: 0 0 0.6rem; font-size: 1.1rem; }
   p { margin: 0 0 0.6rem; }
+  .example { color: var(--fg-2); }
   .amount { margin: 0; font-size: 1.65rem; font-weight: 650; }
   .included { margin: 0 0 1rem; font-weight: 550; }
   .small, .note { margin: 0.4rem 0; color: var(--fg-2); font-size: 0.96rem; line-height: 1.5; }

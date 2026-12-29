@@ -1,5 +1,5 @@
 import type { SheetRules } from '../codes';
-import { EC2_BENDS, EC2_SET, UK_SET, type Ec2Set } from './basis';
+import { CE_SET, EC2_BENDS, EC2_SET, NTC_SET, UK_SET, type Ec2Set } from './basis';
 import { makeBeamRow } from './beam-row';
 import { makeBeamLine } from './beam-line';
 import { makeColumnRow } from './column-row';
@@ -9,6 +9,7 @@ import { makePunchingRow } from './punching-row';
 import { uncoveredFootingRow } from '../footing-row';
 import { ec2LineCode } from './beam-line';
 import type { SlabPlanCode } from '../slab-plan';
+import { ntcRow } from './ntc-clauses';
 
 const ec2SlabPlan = (set: Ec2Set): SlabPlanCode => ({
   line: ec2LineCode(set),
@@ -27,3 +28,12 @@ export function ec2RulesFor(set: Ec2Set): SheetRules {
 
 export const ec2Rules: SheetRules = ec2RulesFor(EC2_SET);
 export const ukRules: SheetRules = ec2RulesFor(UK_SET);
+export const ceRules: SheetRules = ec2RulesFor(CE_SET);
+
+/** A sheet's rows cited by NTC 2018; applied last, over the deflection's lines too. */
+export const ntcCited = (r: SheetRules): SheetRules => ({
+  ...r,
+  beamRow: (...a) => ntcRow(r.beamRow(...a)), beamLine: (...a) => ntcRow(r.beamLine(...a)), columnRow: (...a) => ntcRow(r.columnRow(...a)),
+  slabRow: (...a) => ntcRow(r.slabRow(...a)), wallRow: (...a) => ntcRow(r.wallRow(...a)), punchingRow: (...a) => ntcRow(r.punchingRow(...a)),
+});
+export const ntcRules: SheetRules = ec2RulesFor(NTC_SET);

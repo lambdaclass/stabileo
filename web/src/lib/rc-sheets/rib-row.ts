@@ -83,9 +83,9 @@ export function ribRow(d: RibDemand, c: RibContext, adopted: RibAdopted | undefi
   const dTop = (dia: number) => d.h - c.cover - mesh0 / 1000 - dia / 2000;
   const bottomReq = ribSteel(R, d.mPos.value, shape, dBot(guess), true, m);
   const topReq = d.mNeg.value > 1e-6 ? ribSteel(R, d.mNeg.value, shape, dTop(guess), false, m) : 0;
-  const minB = R.asMin(d.bw, dBot(guess), m);
+  const minB = R.asMin(d.bw, dBot(guess), m, { shape, sagging: true }), minT = d.mNeg.value > 1e-6 ? R.asMin(d.bw, dTop(guess), m, { shape, sagging: false }) : 0;
   const bottom = barsFor(Math.max(bottomReq ?? minB, minB), d.bw, c.cover, c.diameters, 3);
-  const top = barsFor(Math.max(topReq ?? 0, d.mNeg.value > 1e-6 ? minB : 0, barArea(10) * 1e-4), d.spacing, c.cover, c.diameters, 4);
+  const top = barsFor(Math.max(topReq ?? 0, minT, barArea(10) * 1e-4), d.spacing, c.cover, c.diameters, 4);
   const avsReq = R.stirrups(d.vu.value, d.bw, dBot(bottom.dia), area(bottom), m);
   const legs: 1 | 2 = d.bw >= 0.12 ? 2 : 1;
   const sMaxSt = R.stirrupSpacing(dBot(bottom.dia));
@@ -101,7 +101,7 @@ export function ribRow(d: RibDemand, c: RibContext, adopted: RibAdopted | undefi
   const db = dBot(a.bottom.dia), dt = dTop(a.top.dia);
   const asB = area(a.bottom), asT = area(a.top);
   const pos = R.flexure(asB, shape, db, true, m), neg = R.flexure(asT, shape, dt, false, m);
-  const asMin = R.asMin(d.bw, db, m);
+  const asMin = R.asMin(d.bw, db, m, { shape, sagging: true });
   const vc = R.vc(d.bw, db, asB, m);
   const avs = R.stirrups(d.vu.value, d.bw, db, asB, m);
   const avsProv = a.stirrups ? (a.stirrups.legs * barArea(a.stirrups.dia) * 1e-4) / a.stirrups.spacing : 0;
