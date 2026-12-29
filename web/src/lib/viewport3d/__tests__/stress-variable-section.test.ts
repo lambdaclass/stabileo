@@ -228,4 +228,19 @@ describe('a station with no section', () => {
     expect(s.table[2]!.max).toBeNaN();
     expect(s.workbook[2]).toMatchObject({ max: '', min: '' });
   });
+
+  it('found while closing in on the largest, between two of the map\'s stations: the member is not read', () => {
+    const bars = (y: number) => {
+      const bar = (id: number, at: number, materialId?: number): DrawnPart => ({ id, shape: { kind: 'rect', b: 0.02, h: 0.2 }, at: [at, 0], rotationDeg: 0, ...(materialId ? { materialId, ratio: { e: 2, g: 2 } } : {}) } as never);
+      return modelStore.addSection(toSectionFields({ kind: 'drawn', name: `bars ${y}`, drawn: { version: 1 as const, parts: [bar(1, y), bar(2, -y, 1)] }, props: { a: 0.012, iy: 4e-5, iz: 4e-5, j: 1e-6, b: 0.1, h: 0.2 } }, 0) as never);
+    };
+    // They cross at 1/32 of the length, next to the fixed end, where the moment is largest.
+    for (const drawn of ['fromFixed', 'fromTip'] as const) {
+      const s = read(solved(bars(-0.0208), bars(0.6448), { fz: -5 }, drawn));
+      expect(s.table.map((r) => r.basis)).toEqual(Array(5).fill('geometry'));
+      expect(s.counts, drawn).toMatchObject({ unread: 1, sampled: 0 });
+      expect(s.map).toEqual([]);
+      resultsStore.clear(); modelStore.clear();
+    }
+  });
 });

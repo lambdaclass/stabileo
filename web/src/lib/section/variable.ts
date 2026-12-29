@@ -29,7 +29,7 @@
  * and every setting a station takes from end I (shear areas, a drawing's materials and ratios).
  */
 import type { Section } from '../store/model.svelte';
-import type { CanonicalGeometry } from '../engine/wasm-solver';
+import { isWasmReady, type CanonicalGeometry } from '../engine/wasm-solver';
 import type { DrawnPart, DrawnSection, DrawnShape, Pt } from './drawn';
 import { drawingGeometry } from './drawing';
 import { analyzeDrawn } from './drawn-properties';
@@ -213,7 +213,7 @@ export function variableSectionPlan(secI: Section | undefined, secJ: Section | u
     outlineAt: (t) => {
       if (t <= 1e-9) return secI;
       if (t >= 1 - 1e-9) return secJ;
-      const k = `${key}|${t.toFixed(5)}`;
+      const k = `${key}|${t.toFixed(5)}|${isWasmReady()}`;
       let s = outlineCache.get(k);
       if (s === undefined) {
         try {

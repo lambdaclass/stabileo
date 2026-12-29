@@ -85,15 +85,17 @@ function alongVariable(ef: ElementForces3D, kind: MemberMapKind, outlineAt: (t: 
   const forcesAt = prepareStationReader();
   const value = (at: DiagramStation) => {
     const s = outlineAt(at.t);
-    return s ? stressMeasure(kind, forcesAt(ef, at), { A: s.a, Iz: s.iz, Iy: s.iy ?? s.iz, h: s.h ?? 0, b: s.b ?? 0, fy }, onMap(s)) : NaN;
+    return s ? stressMeasure(kind, forcesAt(ef, at), { A: s.a, Iz: s.iz, Iy: s.iy ?? s.iz, h: s.h ?? 0, b: s.b ?? 0, fy }, kind === 'tauMax' ? null : onMap(s)) : NaN;
   };
   const values = Array.from({ length: HEATMAP_SEGMENTS + 1 }, (_, i) => value({ t: i / HEATMAP_SEGMENTS }));
   let peak = Math.max(...values), at = values.indexOf(peak);
+  if (Number.isNaN(peak)) return null;
   for (let k = 0, step = 0.5; k < HALVINGS; k++, step /= 2) {
     for (const x of [at - step, at + step]) {
       if (x < 0 || x > HEATMAP_SEGMENTS) continue;
       const v = value({ t: x / HEATMAP_SEGMENTS });
-      if (!(v <= peak)) { peak = v; at = x; }
+      if (Number.isNaN(v)) return null;
+      if (v > peak) { peak = v; at = x; }
     }
   }
   peak = Math.max(peak, ...criticalStations(ef).map(value));
