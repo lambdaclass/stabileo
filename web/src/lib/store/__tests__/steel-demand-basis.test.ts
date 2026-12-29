@@ -42,3 +42,14 @@ it('second-order moments reach the design, and an edit or another code takes the
   uiStore.includeSelfWeight = true;
   expect(moment(steelDemandBasis(), id)).toBe(linear);
 });
+
+it('the direct analysis run by its own button does not keep the method of NBR 8800', async () => {
+  solved();
+  directAnalysis.settings.method = 'nbr8800';
+  await directAnalysis.run();
+  expect(directAnalysis.result!.sway).toBeDefined();
+  useSteel('aisc360-22');
+  await directAnalysis.runDirectMethod();
+  expect(directAnalysis.settings.method).toBeUndefined();
+  expect(directAnalysis.result!.sway).toBeUndefined();
+});

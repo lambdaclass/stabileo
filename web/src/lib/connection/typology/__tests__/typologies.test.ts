@@ -85,6 +85,11 @@ describe('gusset', () => {
     expect(get(d, 'joint.typ.check.whitmore').capacity).toBeCloseTo(450.5, 1);
     expect(get(d, 'joint.typ.check.boltShear').demand).toBeCloseTo(66.67, 1);
   });
+  it('under NBR 8800 takes 45 kN at least, but for a tie of round bar (6.1.5.2)', () => {
+    const demand = (shape: string) => get(designTypology('gusset', { ...ctx([M({ id: 3, kind: 'brace', section: { ...IPE360, shape }, dir: { x: 0.707, y: 0, z: 0.707 }, inclination: 45, N: 9 })]), code: 'nbr8800' }, P, 3), 'joint.typ.check.boltShear').demand;
+    expect(demand('CHS')).toBeCloseTo(15, 6);
+    expect(demand('round')).toBeCloseTo(3, 6);
+  });
 });
 
 describe('the proposal', () => {
