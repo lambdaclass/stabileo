@@ -2,6 +2,7 @@ import { computeDiagramValueAt, computeElementDiagram, envelopeExtrema } from '.
 import { t } from '../i18n';
 import { fmtQ, unitQ } from '../store/display-units.svelte';
 import { computeElementStress } from '../store/results.svelte';
+import { mapStressModel, type SectionStressModel } from '../engine/member-stresses';
 import type { ElementForces, FullEnvelope } from '../engine/types';
 import type { Material, Section } from '../store/model.svelte';
 import type { Quantity } from '../utils/units';
@@ -65,6 +66,17 @@ export function memberMapText(kind: MemberMapKind, value: number): string {
   return q ? `${fmtQ(value, q)} ${unitQ(q)}` : `${(value * 100).toFixed(0)} %`;
 }
 
+const modelIds = new WeakMap<SectionStressModel, number>();
+let modelCount = 0;
+
+/** Names what a stress is read on: two sections of the same area and inertias can have different outlines. */
+export function stressModelKey(model: SectionStressModel | null): number {
+  if (!model) return 0;
+  let id = modelIds.get(model);
+  if (id === undefined) modelIds.set(model, id = ++modelCount);
+  return id;
+}
+
 const peaks = new WeakMap<ElementForces, Map<string, number>>();
 
 function remembered(ef: ElementForces, key: string, compute: () => number): number {
@@ -86,15 +98,15 @@ export function planarForcePeak(kind: MemberMapKind, ef: ElementForces): number 
   });
 }
 
-/** The largest value of a stress measure anywhere along a plane member: MPa, or a ratio to fy. */
+/** The largest value of a stress measure anywhere along a plane member: MPa, or a ratio to fy. NaN when the section has nothing to read it on. */
 export function planarStressPeak(kind: MemberMapKind, ef: ElementForces, sec: Section, mat: Material): number {
-  const key = [kind, sec.a, sec.iy, sec.iz, sec.h, sec.b, mat.fy].join('|');
+  const key = [kind, sec.a, sec.iy, sec.iz, sec.h, sec.b, sec.rotation, mat.fy, stressModelKey(mapStressModel(sec, Math.sqrt(12)))].join('|');
   return remembered(ef, key, () => {
     const measure = (at: ElementForces) => {
       const s = computeElementStress(at, sec, mat);
-      return kind === 'stressRatio' ? s.ratio ?? 0
-        : kind === 'vonMises' ? Math.max(s.vonMisesStart, s.vonMisesEnd)
-        : kind === 'sigmaMax' ? Math.max(s.sigmaStart, s.sigmaEnd)
+      return kind === 'stressRatio' ? s.ratio ?? NaN
+        : kind === 'vonMises' ? Math.max(s.vonMisesStart ?? NaN, s.vonMisesEnd ?? NaN)
+        : kind === 'sigmaMax' ? Math.max(s.sigmaStart ?? NaN, s.sigmaEnd ?? NaN)
         : Math.max(s.tauStart, s.tauEnd);
     };
     let peak = measure(ef);
@@ -124,14 +136,18 @@ export interface PlanarModel {
  */
 export function planarMemberMap(
   kind: MemberMapKind, forces: readonly ElementForces[], model: PlanarModel, envelope?: FullEnvelope | null,
-): { values: Map<number, number>; max: number } {
+): { values: Map<number, number>; max: number; bounds: number; unread: number } {
   const values = new Map<number, number>();
+  let bounds = 0, unread = 0;
   if (isStressKind(kind)) {
     for (const ef of envelope ? [] : forces) {
       const elem = model.elements.get(ef.elementId);
       const sec = elem && model.sections.get(elem.sectionId);
       const mat = elem && model.materials.get(elem.materialId);
       if (!sec || !mat || (kind === 'stressRatio' && !mat.fy)) continue;
+      const section = kind === 'tauMax' ? null : mapStressModel(sec, Math.sqrt(12));
+      if (kind !== 'tauMax' && !section) { unread++; continue; }
+      if (section?.basis === 'bounds') bounds++;
       values.set(ef.elementId, planarStressPeak(kind, ef, sec, mat));
     }
   } else if (envelope) {
@@ -140,5 +156,5 @@ export function planarMemberMap(
     for (const ef of forces) values.set(ef.elementId, planarForcePeak(kind, ef));
   }
   const max = kind === 'stressRatio' ? 1 : [...values.values()].reduce((a, b) => Math.max(a, b), 0);
-  return { values, max };
+  return { values, max, bounds, unread };
 }
