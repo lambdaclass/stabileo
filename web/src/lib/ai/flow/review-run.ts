@@ -73,9 +73,11 @@ export async function runReview(o: ReviewRun): Promise<SeniorReview | null> {
 }
 
 async function withOtherSheets(review: SeniorReview, o: ReviewRun): Promise<SeniorReview> {
-  if (o.signal.aborted) return review;
-  const { otherSheetItems } = await import('../../review/other-sheets-review');
-  return withItems(review, isOtherSheetItem, otherSheetItems());
+  const { otherSheetSteps, otherSheetsToRead } = await import('../../review/other-sheets-review');
+  const left = () => withItems(review, isOtherSheetItem, [{ key: UNREAD.sheets, status: 'pending', title: `${t('otherSheet.cmd')} · ${t('mat.state.none')}` }]);
+  if (o.signal.aborted) return otherSheetsToRead() ? left() : review;
+  const items = await sliced(otherSheetSteps(), (s) => o.tell(at('checks', s.done, s.total)), o.signal);
+  return items ? withItems(review, isOtherSheetItem, items) : left();
 }
 
 async function withSteel(review: SeniorReview, o: ReviewRun): Promise<SeniorReview> {
