@@ -963,7 +963,7 @@ const overlay: Record<string, string> = {
   "loads.vn.wind.structure.concreteWalls": "muros de hormigón o sistema dual",
   "mat.composite.hint": "Un miembro de acero se vuelve mixto: pilar relleno de hormigón, perfil embebido en hormigón armado, o viga bajo losa con conectores.",
   "mat.scope.composite.limit": "Pilares rellenos compactos y embebidos; vigas bajo losa, con chapa colaborante o sin ella; la flexión de pilares se toma del perfil solo.",
-  "mat.scope.compositeNbr.limit": "NBR 8800, anexos L y M: vigas plásticas simplemente apoyadas, tubos rellenos y perfiles embebidos. Fuera de alcance: la etapa de obra sin apuntalar, la flecha y la vibración de la sección mixta, y la introducción de cargas en pilares.",
+  "mat.scope.compositeNbr.limit": "NBR 8800, anexos L y M: vigas simplemente apoyadas, tubos rellenos y perfiles embebidos. Fuera de alcance: la vibración de las vigas, la armadura de la losa sobre los apoyos de vigas continuas y la introducción de cargas en pilares.",
   "mat.timber.f.fv": "Fv (cortante)",
   "material.custom.badNu": "El coeficiente de Poisson debe ser estrictamente mayor que −1 y menor que 0,5. En −1 no se define el módulo de cortante y en 0,5 no se define el módulo volumétrico. Más allá de esos límites el módulo correspondiente es negativo.",
   "memo.act.f.baseShear": "Cortante basal",

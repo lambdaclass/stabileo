@@ -1,90 +1,12 @@
 /** The check rows of a composite member by NBR 8800:2024: beams by Annex L, columns by Annex M. */
-import { statusOfRatio, type CheckInput, type CheckRow } from '../../../../design-contract';
-import type { SteelDesignParams } from '../../argentina/cirsoc301';
+import type { CheckRow } from '../../../../design-contract';
 import type { CompositeSpec, SteelShape } from '../../../design/materials/composite';
-import { beamStrength, leastInteraction, slabShear, type BeamSpec } from './composite-beam';
-import { columnStrength, creepMoment, E_STEEL } from './composite-column';
+import { beamRows } from './composite-beam-rows';
+import { columnStrength, creepMoment } from './composite-column';
+import { inp, Rows, shearRow, steelMember, type NbrCompositeDemand, type NbrCompositeGeometry } from './composite-rows';
 import type { Axis, ColumnSpec } from './composite-section';
-import { flexureStrength } from './flexure';
-import { GAMMA_A1, nbrSection, type NbrSection } from './section';
-import { shearStrength } from './shear';
 
-export interface NbrCompositeDemand { n: number; vStrong: number; vWeak: number; mStrong: number; mWeak: number; comboName: string; x: number }
-export interface NbrCompositeGeometry { L: number; Lb: number; kStrong?: number; kWeak?: number }
-
-export const NBR8800_COMPOSITE = { code: 'nbr-8800', edition: '2024' } as const;
-const SMALL_AXIAL = 0.05;
-
-const r3 = (v: number) => Math.round(v * 1000) / 1000;
-const inp = (symbol: string, value: number, unit?: string): CheckInput => ({ symbol, value: r3(value), ...(unit ? { unit } : {}) });
-
-class Rows {
-  private worst = new Map<string, CheckRow>();
-  add(key: string, title: string, clause: string, formula: string, demand: number, capacity: number, unit: string, inputs: CheckInput[], dm?: NbrCompositeDemand, steps: string[] = []): void {
-    const ratio = capacity > 0 ? demand / capacity : demand > 0 ? Infinity : 0, prior = this.worst.get(key);
-    if (prior && (prior.ratio ?? 0) >= ratio) return;
-    this.worst.set(key, {
-      ...NBR8800_COMPOSITE, clause, title, titleKey: `check.composite.${key}`, formula, inputs, demand: r3(demand), capacity: r3(capacity), unit, ratio: r3(ratio), status: statusOfRatio(ratio),
-      ...(dm ? { combination: dm.comboName, location: `x = ${dm.x.toFixed(2)} m` } : {}), ...(steps.length ? { derivation: steps } : {}),
-    });
-  }
-  hold(key: string, title: string, clause: string, formula: string, status: 'unsupported' | 'notVerified'): void {
-    this.worst.set(key, { ...NBR8800_COMPOSITE, clause, title, titleKey: `check.composite.${key}`, formula, inputs: [], ratio: null, status });
-  }
-  list(): CheckRow[] { return [...this.worst.values()]; }
-}
-
-function steelMember(s: SteelShape, geo: NbrCompositeGeometry): { p: SteelDesignParams; sec: NbrSection } | null {
-  const tw = s.tw ?? s.t ?? 0, tf = s.tf ?? s.t ?? 0;
-  const p: SteelDesignParams = { Fy: s.fy, Fu: s.fu ?? s.fy * 1.25, E: E_STEEL, A: s.a, Iz: s.iy, Iy: s.iz, h: s.h, b: s.b, tw, tf, L: geo.L, Lb: geo.Lb, builtUp: s.rolled === false };
-  const sec = nbrSection(p, s.kind);
-  return sec && { p, sec };
-}
-
-function shearRow(rows: Rows, m: { p: SteelDesignParams; sec: NbrSection }, clause: string, demands: readonly NbrCompositeDemand[]): void {
-  const cap = { strong: shearStrength(m.p, m.sec, 'strong', []), weak: shearStrength(m.p, m.sec, 'weak', []) };
-  for (const dm of demands) for (const [axis, v] of [['strong', dm.vStrong], ['weak', dm.vWeak]] as const) {
-    if (Math.abs(v) > 0) rows.add('shear', 'Shear', `${clause}, ${cap[axis].clause}`, 'VSd ≤ VRd (steel)', Math.abs(v), cap[axis].Vrd, 'kN', [inp('Cv', cap[axis].Cv)], dm);
-  }
-}
-
-function beamRows(s: SteelShape, spec: BeamSpec, geo: NbrCompositeGeometry, demands: readonly NbrCompositeDemand[]): CheckRow[] {
-  const rows = new Rows(), m = s.kind === 'I' && s.tf && s.tw ? steelMember(s, geo) : null;
-  if (!m) { rows.hold('beamShape', 'Composite beam', 'L.1.1', 'I', 'unsupported'); return rows.list(); }
-  const slender = m.sec.h / m.sec.tw, limit = 3.76 * Math.sqrt(E_STEEL / s.fy);
-  if (slender > limit) { rows.hold('beamShape', 'Composite beam', 'L.2.3.1.1.3', `h/tw = ${slender.toFixed(1)} > 3,76·√(E/fy) = ${limit.toFixed(1)}`, 'unsupported'); return rows.list(); }
-  if (spec.deck && (spec.deck.hF > 0.075 || spec.tc < 0.05)) { rows.hold('beamShape', 'Composite beam', 'L.2.6.1', 'hF ≤ 75 mm; tc ≥ 50 mm', 'unsupported'); return rows.list(); }
-  const b = beamStrength(s, spec), sag = Math.max(0, ...demands.map((d) => d.mStrong));
-  const steps = [
-    `fyd = ${(s.fy / GAMMA_A1).toFixed(1)} MPa, ηc·fcd = ${b.fcd.toFixed(2)} MPa`, `Fhd = min(Aa·fyd; 0,85·ηc·fcd·b·tc) = ${b.Fhd.toFixed(0)} kN`,
-    ...(spec.studs ? [`QRd = ${b.Qrd.toFixed(1)} kN (L.4.2.1), ηi = ${b.eta.toFixed(2)}`] : ['ηi = 1']), `a = ${(b.a * 100).toFixed(1)} cm`,
-  ];
-  const hog = flexureStrength(m.p, m.sec, 'strong', []);
-  for (const dm of demands) {
-    if (dm.mStrong > 0) rows.add('beamPositive', 'Positive flexure, composite', 'L.2.3.1.1.1', 'MSd ≤ MRd (γa1 = 1,10; γc = 1,40)', dm.mStrong, b.Mrd, 'kN·m', [inp('b', spec.bEff, 'm'), inp('tc', spec.tc * 100, 'cm'), inp('fck', spec.fc, 'MPa'), inp('ηi', b.eta)], dm, steps);
-    if (dm.mStrong < 0) {
-      if ('refused' in hog) rows.hold('beamNegative', 'Negative flexure, steel section', hog.clause, 'MSd ≤ MRd', 'unsupported');
-      else rows.add('beamNegative', 'Negative flexure, steel section', `L.2.4, ${hog.clause}`, 'MSd ≤ MRd (steel)', -dm.mStrong, hog.Mrd, 'kN·m', [inp('Lb', geo.Lb, 'm')], dm);
-    }
-    if (Math.abs(dm.n) > SMALL_AXIAL * s.a * s.fy * 1e3 / GAMMA_A1) rows.hold('interaction', 'Axial force and flexure', '5.5.1', `N = ${dm.n.toFixed(0)} kN`, 'unsupported');
-  }
-  shearRow(rows, m, 'L.3.1', demands);
-  if (spec.studs) {
-    const need = leastInteraction(s.fy, geo.L, sag / b.Mrd);
-    rows.add('degree', 'Composite action', 'L.2.3.1.1.2', 'ηi = ΣQRd/Fhd ≥ cp·cr²·η0 ≥ 0,4·cr', need, b.eta, '', [inp('ΣQRd', b.sumQ, 'kN'), inp('n', spec.studs.count), inp('Le', geo.L, 'm')]);
-    const thin = 2.5 * m.sec.tf, d = spec.studs.d * 1e3;
-    if (d > thin && !(spec.deck && d > 19)) rows.hold('studSize', 'Stud diameter', 'L.4.4.1', `Ø = ${d.toFixed(0)} mm > 2,5·tf = ${thin.toFixed(1)} mm`, 'notVerified');
-    else rows.add('studSize', 'Stud diameter', spec.deck ? 'L.2.6.1' : 'L.4.4.1', spec.deck ? 'Ø ≤ min(2,5·tf; 19 mm)' : 'Ø ≤ 2,5·tf', d, spec.deck ? Math.min(thin, 19) : thin, 'mm', []);
-  }
-  if (spec.asT === undefined) rows.hold('slabShear', 'Longitudinal shear in the slab', 'L.1.3.4', 'As/s', 'notVerified');
-  else {
-    const v = slabShear(b, spec, s.b, geo.L / 2, spec.asT, 500);
-    rows.add('slabShear', 'Longitudinal shear in the slab', 'L.1.3.4', 'νSd ≤ νRd = 0,6·(Acv/s)·fctk,inf/γc + (As/s)·fsd ≤ 0,2·(Acv/s)·ηc·fcd', v.v, v.vrd, 'kN/m', [inp('As/s', spec.asT * 1e4, 'cm²/m'), inp('Lm', geo.L / 2, 'm')]);
-    const least = spec.deck?.ribs === 'perpendicular' ? 0.001 : 0.002;
-    rows.add('slabRebar', 'Minimum transverse reinforcement of the slab', 'L.1.3.6', `As/s ≥ ${least === 0.001 ? '0,001' : '0,002'}·tc`, least * spec.tc * 1e4, spec.asT * 1e4, 'cm²/m', []);
-  }
-  return rows.list();
-}
+export { NBR8800_COMPOSITE, type NbrCompositeDemand, type NbrCompositeGeometry, type NbrStageMoments } from './composite-rows';
 
 function columnRows(s: SteelShape, spec: ColumnSpec, geo: NbrCompositeGeometry, demands: readonly NbrCompositeDemand[]): CheckRow[] {
   const rows = new Rows(), wrong = spec.kind === 'encased' ? s.kind !== 'I' || !s.tf || !s.tw : s.kind === 'I' || !s.t;

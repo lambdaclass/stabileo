@@ -33,7 +33,7 @@ export interface SteelShape {
 export type CompositeSpec =
   | { kind: 'filled'; fc: number }
   | { kind: 'encased'; fc: number; b: number; h: number; rebar?: { as: number; fy: number; i?: number } }
-  | { kind: 'beam'; fc: number; bEff: number; tc: number; studs?: { count: number; d: number; fu: number }; deck?: SteelDeck; asT?: number };
+  | { kind: 'beam'; fc: number; bEff: number; tc: number; studs?: { count: number; d: number; fu: number }; deck?: SteelDeck; asT?: number; construction?: 'shored' | 'unshored' };
 
 /** A steel deck under the concrete: its rib height (m), how the ribs run over the beam and the studs in each. */
 export interface SteelDeck { hF: number; ribs: 'perpendicular' | 'parallel'; perRib: number }

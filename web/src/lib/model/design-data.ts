@@ -118,6 +118,8 @@ export interface ProjectDesignData {
   architecture?: { constructions: import('../engine/architecture/architecture').Construction[]; walls: import('../engine/architecture/architecture').ArchWall[]; rooms: import('../engine/architecture/architecture').Room[] };
   /** Service condition and temperature of the timber members (CIRSOC 601 CM and Ct). */
   timber?: import('../engine/design/materials/timber').TimberSettings;
+  /** The load cases that act on unshored composite beams before their concrete hardens. */
+  composite?: { beforeHardening: number[] };
   /**
    * How the project goes to other programs. `ifcColumnTop`: where a column's body ends in the IFC
    * against the slab it meets: the slab's top (the whole joint in the column, the default), the
@@ -331,6 +333,7 @@ export function migrateDesignData(raw: unknown): ProjectDesignData {
     ...(e.sheets && typeof e.sheets === 'object' ? { sheets: e.sheets as ProjectDesignData['sheets'] } : {}),
     ...(e.loadBasis && typeof e.loadBasis === 'object' ? { loadBasis: e.loadBasis as LoadBasis } : {}),
     ...(e.timber && typeof e.timber === 'object' ? { timber: e.timber as ProjectDesignData['timber'] } : {}),
+    ...((ids) => (Array.isArray(ids) ? { composite: { beforeHardening: ids.filter((id): id is number => typeof id === 'number') } } : {}))((e.composite as { beforeHardening?: unknown } | undefined)?.beforeHardening),
     ...(e.specialFloors && typeof e.specialFloors === 'object' ? { specialFloors: e.specialFloors as ProjectDesignData['specialFloors'] } : {}),
     ...(Array.isArray(e.stairs) ? { stairs: (e.stairs as Array<{ id?: unknown }>).filter((x) => typeof x?.id === 'string') as ProjectDesignData['stairs'] } : {}),
     ...(e.postTension && typeof e.postTension === 'object' ? { postTension: e.postTension as ProjectDesignData['postTension'] } : {}),

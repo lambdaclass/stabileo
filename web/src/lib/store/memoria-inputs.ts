@@ -35,6 +35,7 @@ import { infillChecks, masonryWallChecks } from './masonry-infill';
 import { dowelChecks, hssJointChecks } from './special-connections';
 import { tubeLoadChecks } from './tube-loads';
 import { deflectionChecks } from './serviceability';
+import { usesNbrStability } from './steel-demand-basis';
 import { caseSumRefusalText } from './case-sum';
 import { concreteCheckRows, steelCheckRows } from '../engine/design/check-rows';
 import { currentFloorReadings, currentFootingReadings } from './floor-readings';
@@ -73,6 +74,9 @@ function scopeOf(matrix: CapabilityMatrix, code: string, tr: Tr): ScopeEntry[] {
   })).map((s) => ({ ...s, feature: tr(s.feature) === s.feature ? s.feature.replace('capability.', '') : s.feature }));
 }
 
+const deflectionSource = (steel: boolean) => (!steel ? { code: 'cirsoc-201', edition: '2025', clause: '24.2.2' }
+  : usesNbrStability() ? { code: 'nbr-8800', edition: '2024', clause: 'Tabela B.1' } : { code: 'cirsoc-301', edition: '2018', clause: 'L.1' });
+
 /**
  * The deflection of every member a limit applies to, as a row: δ against ℓ/n, with ℓ the length
  * the limit is taken over (2L for a cantilever) and both sides printed as the check read them.
@@ -84,7 +88,7 @@ export function deflectionCheckRows(): Map<number, CheckRow> {
   for (const [id, refusal] of run.unverified) {
     const e = modelStore.model.elements.get(id), steel = e ? isSteel(e.materialId) : false;
     out.set(id, {
-      code: steel ? 'cirsoc-301' : 'cirsoc-201', edition: steel ? '2018' : '2025', clause: steel ? 'L.1' : '24.2.2',
+      ...deflectionSource(steel),
       title: 'Deflection', titleKey: 'check.deflection', inputs: [], ratio: null, status: 'notVerified',
       derivation: [caseSumRefusalText(refusal)],
     });
@@ -96,7 +100,7 @@ export function deflectionCheckRows(): Map<number, CheckRow> {
     const over = d.limitLength !== d.span ? `${+(d.limitLength / d.span).toFixed(3)}L` : 'L';
     const spanOverDelta = d.deltaTotal > 0 ? d.limitLength / d.deltaTotal : Number.POSITIVE_INFINITY;
     out.set(id, {
-      code: steel ? 'cirsoc-301' : 'cirsoc-201', edition: steel ? '2018' : '2025', clause: steel ? 'L.1' : '24.2.2',
+      ...deflectionSource(steel),
       title: 'Deflection', titleKey: 'check.deflection', formula: `δ ≤ ${over}/${d.limitDivisor}`,
       inputs: [
         { symbol: 'δ', value: Math.round(d.deltaTotal * 1e4) / 10, unit: 'mm' }, { symbol: over, value: d.limitLength, unit: 'm' },

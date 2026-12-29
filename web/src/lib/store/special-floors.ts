@@ -23,6 +23,8 @@ import { concreteFc } from '../model/design-data';
 import { tributaryAreas } from '../engine/foundation-springs';
 import { ribDesign, ribbedProperties, ribbedRules } from '../engine/design/slabs/ribbed';
 import { deckSlabCheck, plankCheck, type DeckProfile, type PlankType } from '../engine/design/slabs/precast-floors';
+import { nbrDeckSlabRows } from '../engine/codes/brazil/nbr8800/deck-slab';
+import { usesNbrStability } from './steel-demand-basis';
 import { dropPanelRules, headPunching } from '../engine/design/slabs/drop-panels';
 import { matPressures, matRows, pileRows } from '../engine/foundation/geotech';
 import { worstStatus, type CheckRow } from '../design-contract';
@@ -92,7 +94,7 @@ export function specialPanels(): SpecialPanel[] {
       rows = plank ? plankCheck(plank, reading.span, loads) : [missing('check.plank.type', 'Plank type')];
     } else {
       const deck = sd.deckProfiles?.find((p) => p.id === choice?.deckId);
-      rows = deck ? deckSlabCheck(deck, (g.data as { precast?: { depth?: number } } | undefined)?.precast?.depth ?? reading.quads[0]!.thickness, reading.fc, reading.span, loads) : [missing('check.deck.profile', 'Deck profile')];
+      rows = deck ? (usesNbrStability() ? nbrDeckSlabRows : deckSlabCheck)(deck, (g.data as { precast?: { depth?: number } } | undefined)?.precast?.depth ?? reading.quads[0]!.thickness, reading.fc, reading.span, loads) : [missing('check.deck.profile', 'Deck profile')];
     }
     out.push({ key, groupId: g.id, name: g.name, typology: typ, reading, choice, rows, status: statusOf(rows), ...(props ? { props } : {}) });
   }

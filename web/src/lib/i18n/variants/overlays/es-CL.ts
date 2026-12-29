@@ -138,6 +138,7 @@ const overlay: Record<string, string> = {
   "check.composite.interaction": "Axial y flexión",
   "check.coupling.asBeam": "Viga de acople como viga de marco",
   "check.deck.construction": "Chapa como moldaje",
+  "check.deck.formDeflection": "Flecha de la chapa como moldaje",
   "check.ec2.axialNotEvaluated": "Axial en la viga, sin evaluar",
   "check.hss.gapAxial": "Axial del cordón en la separación",
   "check.steel.H1": "Flexión y axial combinados",

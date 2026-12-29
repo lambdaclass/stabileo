@@ -5,17 +5,14 @@ import type { ClauseRef } from '../regulation';
 import type { LoadPlanInput } from '../../engine/loads/load-plan';
 import { BASIS_DEFAULTS, BR_ADAPTER, codeInput, type FactorTable, type NbrBasisInput } from './inputs';
 import { psiGroupOf, TYPE_ONE_LIMIT_KNM2, type PsiGroup } from './nbr-loads';
+import { PSI, type Psi } from './psi';
 import { NBR_6118, NBR_8681, NBR_8800 } from './refs';
+
+export { PSI, type Psi };
 const TABLES: readonly FactorTable[] = ['nbr6118', 'nbr8800', 'nbr8681'];
 
-export type Psi = readonly [number, number, number];
 type Variable = 'L' | 'Lr' | 'W' | 'T';
 const VARIABLES: readonly Variable[] = ['L', 'Lr', 'W', 'T'];
-
-/** NBR 6118:2023 Tabela 11.2 and NBR 8800:2024 Tabela 2, the same values. */
-export const PSI: Readonly<Record<PsiGroup | 'wind' | 'thermal', Psi>> = {
-  restricted: [0.5, 0.4, 0.3], public: [0.7, 0.6, 0.4], storage: [0.8, 0.7, 0.6], wind: [0.6, 0.3, 0], thermal: [0.6, 0.5, 0.3],
-};
 
 export interface Factors {
   table: FactorTable; gSup: number; gInf: number; gExc: number; qExc: number; q: (v: Variable) => number;

@@ -18,6 +18,7 @@
   import type { HumidityClass } from '../../../../lib/engine/codes/brazil/nbr7190/member';
   import { timberReferenceOf, timberRegulation } from '../../../../lib/store/timber-check';
   import { compositeRegulation } from '../../../../lib/store/composite-check';
+  import { castingCases } from '../../../../lib/store/composite-stage';
   import type { CompositeSpec } from '../../../../lib/engine/design/materials/composite';
 
   const settings = $derived(designData().timber ?? { wet: false });
@@ -73,12 +74,17 @@
   const nbrComposite = $derived(compositeRegulation().code === 'nbr-8800');
   let member = $state<number | null>(null);
   let ckind = $state<'none' | CompositeSpec['kind']>('none');
-  let cf = $state<Record<string, string>>({ fc: '25', b: '0.4', h: '0.4', as: '', fy: '420', bEff: '1.5', tc: '0.12', n: '', d: '19', fu: '450', hF: '', ribs: 'perpendicular', perRib: '1', asT: '' });
+  let cf = $state<Record<string, string>>({ fc: '25', b: '0.4', h: '0.4', as: '', fy: '420', bEff: '1.5', tc: '0.12', n: '', d: '19', fu: '450', hF: '', ribs: 'perpendicular', perRib: '1', asT: '', construction: '' });
   function pick(id: number) {
     member = id;
     const c = (modelStore.elements.get(id) as { composite?: CompositeSpec } | undefined)?.composite;
     ckind = c?.kind ?? 'none';
-    if (c) cf = { ...cf, fc: String(c.fc), ...(c.kind === 'encased' ? { b: String(c.b), h: String(c.h), as: c.rebar ? String(c.rebar.as * 1e4) : '', fy: String(c.rebar?.fy ?? 420) } : {}), ...(c.kind === 'beam' ? { bEff: String(c.bEff), tc: String(c.tc), n: c.studs ? String(c.studs.count) : '', d: c.studs ? String(c.studs.d * 1000) : '19', fu: String(c.studs?.fu ?? 450), hF: c.deck ? String(c.deck.hF) : '', ribs: c.deck?.ribs ?? 'perpendicular', perRib: String(c.deck?.perRib ?? 1), asT: c.asT !== undefined ? String(c.asT * 1e4) : '' } : {}) };
+    if (c) cf = { ...cf, fc: String(c.fc), ...(c.kind === 'encased' ? { b: String(c.b), h: String(c.h), as: c.rebar ? String(c.rebar.as * 1e4) : '', fy: String(c.rebar?.fy ?? 420) } : {}), ...(c.kind === 'beam' ? { bEff: String(c.bEff), tc: String(c.tc), n: c.studs ? String(c.studs.count) : '', d: c.studs ? String(c.studs.d * 1000) : '19', fu: String(c.studs?.fu ?? 450), hF: c.deck ? String(c.deck.hF) : '', ribs: c.deck?.ribs ?? 'perpendicular', perRib: String(c.deck?.perRib ?? 1), asT: c.asT !== undefined ? String(c.asT * 1e4) : '', construction: c.construction ?? '' } : {}) };
+  }
+  const casting = $derived(castingCases());
+  function setCasting(id: number, on: boolean) {
+    const ids = [...casting].filter((x) => x !== id);
+    patchDesignData({ composite: { beforeHardening: on ? [...ids, id] : ids } });
   }
   function saveComposite() {
     if (member === null) return;
@@ -87,7 +93,7 @@
       : ckind === 'filled' ? { kind: 'filled', fc }
       : ckind === 'encased' ? { kind: 'encased', fc, b: num(cf.b!) ?? 0.4, h: num(cf.h!) ?? 0.4, ...(num(cf.as!) ? { rebar: { as: num(cf.as!)! / 1e4, fy: num(cf.fy!) ?? 420 } } : {}) }
       : { kind: 'beam', fc, bEff: num(cf.bEff!) ?? 1, tc: num(cf.tc!) ?? 0.1, ...(num(cf.n!) ? { studs: { count: Math.round(num(cf.n!)!), d: (num(cf.d!) ?? 19) / 1000, fu: num(cf.fu!) ?? 450 } } : {}),
-        ...(num(cf.hF!) ? { deck: { hF: num(cf.hF!)!, ribs: cf.ribs === 'parallel' ? 'parallel' as const : 'perpendicular' as const, perRib: Math.max(1, Math.round(num(cf.perRib!) ?? 1)) } } : {}), ...(num(cf.asT!) ? { asT: num(cf.asT!)! / 1e4 } : {}) };
+        ...(num(cf.hF!) ? { deck: { hF: num(cf.hF!)!, ribs: cf.ribs === 'parallel' ? 'parallel' as const : 'perpendicular' as const, perRib: Math.max(1, Math.round(num(cf.perRib!) ?? 1)) } } : {}), ...(num(cf.asT!) ? { asT: num(cf.asT!)! / 1e4 } : {}), ...(cf.construction ? { construction: cf.construction as 'shored' | 'unshored' } : {}) };
     modelStore.setElementDesign(member, { composite: spec });
     note = tp('mat.saved', { id: member });
   }
@@ -181,7 +187,16 @@
             <label>{t('mat.composite.ribs')} <select bind:value={cf.ribs} data-testid="mat-composite-ribs"><option value="perpendicular">{t('mat.composite.ribsAcross')}</option><option value="parallel">{t('mat.composite.ribsAlong')}</option></select></label>
             {#if cf.ribs !== 'parallel'}<label>{t('mat.composite.perRib')} <input inputmode="numeric" bind:value={cf.perRib} /></label>{/if}
           {/if}
-          {#if nbrComposite}<label>{t('mat.composite.asT')} <input inputmode="decimal" bind:value={cf.asT} data-testid="mat-composite-ast" /></label>{/if}
+          {#if nbrComposite}<label>{t('mat.composite.asT')} <input inputmode="decimal" bind:value={cf.asT} data-testid="mat-composite-ast" /></label>
+            <label>{t('mat.composite.construction')} <select bind:value={cf.construction} data-testid="mat-composite-construction"><option value="">{t('mat.composite.unstated')}</option><option value="shored">{t('mat.composite.shored')}</option><option value="unshored">{t('mat.composite.unshored')}</option></select></label>
+            {#if cf.construction === 'unshored'}
+              <fieldset class="me-cases"><legend>{t('mat.composite.casting')}</legend>
+                {#each modelStore.loadCases as c (c.id)}
+                  <label><input type="checkbox" checked={casting.has(c.id)} onchange={(e) => setCasting(c.id, e.currentTarget.checked)} data-testid="mat-composite-casting-{c.id}" /> {c.name}</label>
+                {/each}
+              </fieldset>
+            {/if}
+          {/if}
         {/if}
         <button onclick={saveComposite} data-testid="mat-composite-save">{t('mat.save')}</button>
       </div>
@@ -229,6 +244,9 @@
   .me-form label { display: flex; flex-direction: column; gap: 0.1rem; color: var(--st-text-2); font-size: 0.66rem; }
   input, select { font-size: 0.72rem; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 3px; padding: 0.1rem 0.3rem; }
   .me-form input { width: 5.5rem; }
+  .me-form .me-cases { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; flex-basis: 100%; min-width: 0; margin: 0; border: 1px solid var(--st-hair); font-size: 0.66rem; color: var(--st-text-2); }
+  .me-form .me-cases label { flex-direction: row; align-items: center; }
+  .me-form .me-cases input { width: auto; }
   button { font-size: 0.7rem; padding: 0.15rem 0.45rem; background: var(--st-surface-3); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; }
   button:disabled { opacity: 0.55; cursor: not-allowed; }
 </style>

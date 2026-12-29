@@ -16,6 +16,7 @@ import type { AnalysisResults3D } from '../engine/types-3d';
 import { gravityTerms, loadCarryingCaseIds, type GravityTerms } from './gravity-sum';
 import { serviceSets, serviceDeflections, type MemberDeflection, type DeflectionBasis } from './service-deflection';
 import { checkDeflection, type DeflectionResult } from '../engine/codes/argentina/serviceability';
+import { compositeSpanDeflection } from './composite-stage';
 import { crackedBasis, type CrackedBasis } from './cracked-deflection';
 import { sheetBeamBars, type SheetBeamBarsReader } from './rc-sheet-readers';
 import { materialFamilyOf } from '../engine/steel/material-family';
@@ -130,7 +131,10 @@ export function deflectionChecks(ids?: Iterable<number>): ServiceabilityRun {
       rows.set(id, { elementId: id, family, deflection: d, rule, measured, ...row });
       continue;
     }
-    const check = checkDeflection(d.L, measured, rule.n, LONG_TERM_FACTOR[family], over);
+    const composite = family === 'steel' && rule.direction !== 'localY' ? compositeSpanDeflection(d.span, svc, (r) => withoutShells(spanSlice(d.span)(r))) : null;
+    const read = composite ? (rule.direction === 'localZ' ? composite.delta : Math.hypot(composite.delta, d.maxV)) : measured;
+    const check = checkDeflection(d.L, read, rule.n, LONG_TERM_FACTOR[family], over);
+    if (composite) check.steps.unshift(...composite.steps);
     rows.set(id, { elementId: id, family, deflection: d, rule, measured, check });
   }
   if (svc.sets.length) {

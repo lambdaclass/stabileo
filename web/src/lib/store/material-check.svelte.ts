@@ -20,8 +20,10 @@ import { isColdFormedSection } from '../profiles/cold-formed-catalogue';
 import { gradeById } from '../data/structural-grades';
 import { timberMemberRows, timberRegulation } from './timber-check';
 import { aluminiumCheckRows, type AluSection } from '../engine/design/materials/aluminium';
-import type { CompositeSpec, SteelShape } from '../engine/design/materials/composite';
+import type { CompositeSpec } from '../engine/design/materials/composite';
 import { compositeMemberRows, compositeRegulation } from './composite-check';
+import { stageMoments } from './composite-stage';
+import { shapeKind, steelShape } from './steel-shape';
 import { statusOfRatio, worstStatus, type CheckRow } from '../design-contract';
 
 export type OtherMaterialFamily = 'timber' | 'aluminium' | 'coldFormed' | 'composite';
@@ -42,18 +44,10 @@ export function otherFamilyOf(e: { composite?: unknown }, section: { name?: stri
   return null;
 }
 
-const shapeKind = (s: { shape?: string }) => (s.shape ?? '').toUpperCase();
-
 function aluSection(s: MemberContext['section']): AluSection {
   const k = shapeKind(s);
   const kind: AluSection['kind'] = k === 'I' || k === 'H' ? 'I' : k === 'RHS' || k === 'SHS' ? 'RHS' : k === 'CHS' ? 'CHS' : 'rect';
   return { kind, b: s.b ?? s.h ?? 0.1, h: s.h ?? 0.1, ...(s.tw ? { tw: s.tw } : {}), ...(s.tf ? { tf: s.tf } : {}), ...(s.t ? { t: s.t } : {}), a: s.a, iy: s.iy ?? 0, iz: s.iz ?? 0, j: s.j ?? 0 };
-}
-
-function steelShape(s: MemberContext['section'], fy: number): SteelShape {
-  const k = shapeKind(s);
-  const kind: SteelShape['kind'] = k === 'CHS' ? 'CHS' : k === 'RHS' || k === 'SHS' ? 'RHS' : 'I';
-  return { kind, b: s.b ?? s.h ?? 0.1, h: s.h ?? 0.1, ...(s.tw ? { tw: s.tw } : {}), ...(s.tf ? { tf: s.tf } : {}), ...(s.t ? { t: s.t } : {}), a: s.a, iy: s.iy ?? 0, iz: s.iz ?? 0, fy, rolled: (s as { fabrication?: string }).fabrication === 'rolled' };
 }
 
 const unsupported = (code: string, clause: string, title: string, key: string, why: string): CheckRow =>
@@ -94,7 +88,8 @@ export function runMaterialChecks(): { checked: number } | { refused: 'noResults
       out.set(ctx.elementId, result(ctx.elementId, fam, 'en-1999-1-1', g ? aluminiumCheckRows(aluSection(ctx.section), { fo: g.fy, fu: g.fu, designation: g.designation }, geo, forces) : [unsupported('en-1999-1-1', '3.2', 'Grade', 'check.alu.grade', 'catalogued EN AW grade')]));
     } else if (fam === 'composite') {
       const spec = (ctx.element as { composite?: CompositeSpec }).composite!;
-      out.set(ctx.elementId, result(ctx.elementId, fam, composite.code, compositeMemberRows(composite, steelShape(ctx.section, ctx.material.fy ?? 250), spec, geo, forces)));
+      const stage = spec.kind === 'beam' && composite.code === 'nbr-8800' ? stageMoments(ctx.elementId, ctx.L, spec) : undefined;
+      out.set(ctx.elementId, result(ctx.elementId, fam, composite.code, compositeMemberRows(composite, steelShape(ctx.section, ctx.material.fy ?? 250), spec, { ...geo, ...(stage ? { stage } : {}) }, forces)));
     } else cfs.push(ctx);
   }
   // Cold-formed: the AISI S100 checker CIRSOC 303 adopts, its governing reading per member.
