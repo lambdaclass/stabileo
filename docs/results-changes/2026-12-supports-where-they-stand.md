@@ -8,6 +8,8 @@ With no roll, the solver puts a column's depth h along global X and its width b 
 
 Opening the project moves those columns to where the rule puts them. The members' eccentricities change with them, so solve again.
 
+Of the gallery's generated buildings only the one between party walls holds rectangular columns flush with an edge. Its corner columns of 20 × 60 cm now move 0.10 m along X and 0.30 m along Y, where before they moved 0.30 m and 0.10 m. Its loads add up to the same. The largest column force goes from 1235 to 1270 kN, and the largest moments at the supports pass from about Y to about X with the eccentricity.
+
 ## The concrete sheets: every support read as centered on its node
 
 The sheets took a support to reach the same distance on both sides of its node.
