@@ -17,7 +17,7 @@
   import { resultsStore, uiStore } from '../lib/store';
   import { colourScaleSource, stressMapWithheld } from '../lib/store/result-view';
   import { COLOUR_RAMP_STOPS, OVER_SCALE_RGB } from '../lib/three/colour-ramp';
-  import { t } from '../lib/i18n';
+  import { t, tp } from '../lib/i18n';
   import { toDisplay, unitLabel, type Quantity } from '../lib/utils/units';
 
   /**
@@ -90,6 +90,12 @@
 {#if stressMapWithheld()}
   <p class="cs-withheld" role="status" data-testid="colour-map-envelope-no-state">{t('colorMap.envelopeNoState')}</p>
 {:else if scale}
+  {#if scale.bounds || scale.unread}
+    <div class="cs-notes" role="status" data-testid="colour-map-sections">
+      {#if scale.bounds}<p>* {t('mstress.boundsHint')}</p>{/if}
+      {#if scale.unread}<p>{tp('mstress.unread', { n: scale.unread })}</p>{/if}
+    </div>
+  {/if}
   <div class="cs-legend" aria-label={t('results.colourScaleLegend')}>
     <div class="cs-rail">
       {#if overScale}
@@ -138,6 +144,9 @@
     border-left: 2px solid var(--st-amber, var(--st-accent));
     z-index: 5;
   }
+
+  .cs-notes { max-width: 200px; font-size: 0.68rem; line-height: 1.35; color: var(--st-text-2); }
+  .cs-notes p { margin: 0 0 4px; }
 
   .cs-bar {
     width: 14px;
