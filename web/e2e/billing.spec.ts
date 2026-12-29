@@ -113,6 +113,10 @@ if (BUILD_FEATURES.billing) test.describe('@smoke Plans and credits', () => {
 
     await page.getByTestId('billing-buy-credits_500').click();
     await expect(page.getByTestId('billing-accept').getByRole('link').first()).toHaveAttribute('href', /\/terms\/$/);
+    const notice = page.getByTestId('billing-withdrawal');
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText('arrepent');
+    expect(await notice.evaluate((el) => !!(el.compareDocumentPosition(document.querySelector('[data-testid="billing-confirm"]')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
     await page.getByTestId('billing-confirm').click();
     expect(backend.checkouts).toEqual([{ price_id: 'price-500' }]);
 

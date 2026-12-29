@@ -4,7 +4,7 @@ import { API, CREDIT, adminPage, appAs, balance, buyByApi, call, people, priceOf
 
 const shows = (n: number) => new RegExp(`^${n.toLocaleString('es').replace('.', '[.]?')}$`);
 
-test('Pro bought in the app is credited once; its renewal is cancelled, restored and cancelled twice', async ({ browser, request }) => {
+test('Stabileo+ bought in the app is credited once; its renewal is cancelled, restored and cancelled twice', async ({ browser, request }) => {
   const page = await appAs(browser, 'buyer');
   await page.getByTestId('billing-choose-pro').click();
   await page.getByTestId('billing-confirm').click();
@@ -77,7 +77,7 @@ test('a declined renewal goes past due, and recovering it moves the period on', 
   expect((total.body.data as any[]).filter((e) => e.kind === 'purchase' || e.kind === 'subscription').length).toBeLessThanOrEqual(2);
 });
 
-test('a top-up needs Pro and an exhausted month, asked twice at once included', async ({ browser, request }) => {
+test('a top-up needs Stabileo+ and an exhausted month, asked twice at once included', async ({ browser, request }) => {
   const pack = { price_id: await priceOf(request, 'credits_500') };
   const without = await Promise.all([1, 2].map(() => call(request, 'packs', 'post', '/billing/checkout', pack)));
   expect(without.map((r) => r.status)).toEqual([409, 409]);

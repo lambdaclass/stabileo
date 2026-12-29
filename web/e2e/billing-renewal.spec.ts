@@ -166,7 +166,8 @@ if (BUILD_FEATURES.billing) test.describe('@smoke Renewal, top-ups and environme
     await expect(page.getByTestId('billing-plans')).toBeVisible();
   });
 
-  test('the prices page links to the plans in the app', async ({ page }) => {
+  test('with sales open, the prices page links to the plans in the app', async ({ page }) => {
+    await page.route('**/api/v1/billing/config', (r) => json(r, 200, { data: { enabled: true, mode: 'live', sandbox: false, on_sale: true, client: null } }));
     await page.goto('/es/prices/');
     const link = page.getByTestId('billing-pricing-link');
     await expect(link).toHaveText('Ver planes y precios');
