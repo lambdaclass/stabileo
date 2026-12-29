@@ -13,14 +13,37 @@ import { designData, patchDesignData } from '../design-data';
 import { setFootingSetup, writeFootingToModel } from '../rc-sheets-footings';
 import { scheduleElements } from '../../rc-sheets/schedule/pieces';
 import { lineRowStatus } from '../../rc-sheets/beam-line';
+import type { SheetCode } from '../../rc-sheets/types';
 import { placeFoundationBeams } from '../../model/foundation/generate';
 import { footingOverlaps } from '../../rc-sheets/footing-overlaps';
-import { CODES, failingUnder, solveExample } from './rc-proposals-verify';
+import { CODES, refusalsUnder, solveExample } from './rc-proposals-verify';
 import { syncDefinedLoadsForAnalysis } from '../defined-loads';
 import { publishCombinations3D } from '../active-results';
 import { recognizePhysicalElements } from '../physical';
 
 beforeAll(async () => { await wasmSolver.initSolver(); });
+
+/** What is refused besides the frame's own four lines with a step in their soffit, which `rc-proposals-verify-frames` covers. */
+async function footingsRefusedUnder(code: SheetCode): Promise<Record<string, string[]>> {
+  const refused = Object.entries(await refusalsUnder(code));
+  const stepped = refused.filter(([reason]) => reason.includes('rcSheets.v.lineFit'));
+  expect(stepped.flatMap(([, names]) => names).sort(), code).toEqual(['line V1', 'line V2', 'line V6', 'line V7']);
+  return Object.fromEntries(refused.filter((x) => !stepped.includes(x)));
+}
+
+const strapsOf = (...names: string[]) => ({ 'rcSheets.v.footCodeOut + rcSheets.v.footStrapBeam': names.map((n) => `footing ${n}`) });
+const EVERY_STRAP = strapsOf('C1', 'C4', 'C5', 'C6');
+/** The footings whose strap beam is deep enough to ask for side bars, which only NBR 6118 and the codes on ACI 318-08 carry in the sheets (#2745). */
+const STRAPS_REFUSED: Partial<Record<SheetCode, Record<string, string[]>>> = {
+  'cirsoc201-2025': { 'rcSheets.v.footStrapBeam': ['footing C4'] },
+  'aci318-19': { 'rcSheets.v.footStrapBeam': ['footing C4'] },
+  'en1992-1-1': EVERY_STRAP,
+  'bs-en1992-1-1': EVERY_STRAP,
+  'ce2021-concrete': EVERY_STRAP,
+  'ntc2018-concrete': EVERY_STRAP,
+  'ts500-2000': EVERY_STRAP,
+  'is456-2000': strapsOf('C4', 'C5', 'C6'),
+};
 
 const byName = (rows: ReturnType<typeof buildSheetRows>['footing'], n: string) => rows.find((r) => r.name === n)!;
 
@@ -71,7 +94,11 @@ describe('two property lines declared in the design data', () => {
 
     for (const r of f) for (const s of r.edge?.straps ?? []) {
       expect(s.line, `${r.name} → ${s.partner}`).toBeDefined();
-      expect(lineRowStatus(s.line!, [s.beam!]), `${r.name} → ${s.partner}`).not.toBe('fail');
+      const failed = [...s.line!.verifications, ...s.beam!.verifications].filter((v) => !v.ok).map((v) => v.label);
+      const deep = r.name === 'C4' && s.partner === 'C1';
+      // 130 cm deep: it needs the side bars of §9.7.2.3, which the sheets do not carry yet (#2745).
+      expect(failed, `${r.name} → ${s.partner}`).toEqual(deep ? ['rcSheets.v.skin'] : []);
+      expect(lineRowStatus(s.line!, [s.beam!]) === 'fail', `${r.name} → ${s.partner}`).toBe(deep);
       expect(s.beam!.demand.negAny.value, `${r.name} → ${s.partner}`).toBeGreaterThanOrEqual(s.M - 1e-6);
       expect(s.h, `${r.name} → ${s.partner}`).toBeGreaterThanOrEqual(Math.max(s.L / 8, r.h + 0.1) - 1e-6);
     }
@@ -80,7 +107,7 @@ describe('two property lines declared in the design data', () => {
     expect(c1Pieces.some((p) => p.kind === 'footingX')).toBe(true);
     expect(c1Pieces.some((p) => p.kind === 'stirrup')).toBe(true);
 
-    for (const code of CODES) expect(failingUnder(code), code).toEqual([]);
+    for (const code of CODES) expect(await footingsRefusedUnder(code), code).toEqual(STRAPS_REFUSED[code] ?? {});
   }, 600_000);
 
   it('a row set by hand to a tie or eccentric balance is designed so, and back to the lines when cleared', async () => {
@@ -145,7 +172,10 @@ describe('two columns a metre apart', () => {
     expect(footingOverlaps(f).pairs).toEqual([]);
     const sched = scheduleElements({ line: [], column: [], slab: [], wall: [], footing: f }, { code: 'cirsoc201-2025', slabCover: 0.025 });
     for (const r of combined) expect(sched.find((e) => e.key === r.key)!.pieces.find((p) => p.kind === 'dowel')!.count).toBe(r.adopted.dowels!.count + r.adopted.dowels2!.count);
-    for (const code of CODES) expect(failingUnder(code), code).toEqual([]);
+    for (const code of CODES) {
+      const lifted = ['cirsoc201-2025', 'aci318-19'].includes(code) ? { 'rcSheets.u.footColumnLift': ['footing C5 + C6'] } : {};
+      expect(await footingsRefusedUnder(code), code).toEqual(lifted);
+    }
     setSheetCode('cirsoc201-2025');
     const first = buildSheetRows().footing.find((r) => r.combined)!;
     const id = writeFootingToModel(first);
