@@ -1,0 +1,57 @@
+{
+  "id": "sheet-members-by-their-shape",
+  "date": "2026-12-29",
+  "prs": [
+    0
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteBarSchedule",
+      "concreteMembersNotRectangles"
+    ]
+  },
+  "quantities": [
+    "rc"
+  ],
+  "title": {
+    "en": "Concrete columns and beams that are not rectangles",
+    "es": "Columnas y vigas de hormigón que no son rectangulares",
+    "pt": "Pilares e vigas de concreto que não são retangulares",
+    "de": "Betonstützen und -balken ohne Rechteckquerschnitt",
+    "fr": "Poteaux et poutres en béton de section non rectangulaire",
+    "hu": "Nem négyszög keresztmetszetű beton oszlopok és gerendák",
+    "tr": "Dikdörtgen olmayan betonarme kolon ve kirişler",
+    "it": "Pilastri e travi in calcestruzzo non rettangolari",
+    "nl": "Betonkolommen en -liggers die niet rechthoekig zijn",
+    "zh": "非矩形的混凝土柱和梁",
+    "ru": "Железобетонные колонны и балки непрямоугольного сечения",
+    "id": "Kolom dan balok beton yang tidak persegi panjang",
+    "ja": "矩形でないコンクリートの柱と梁",
+    "vi": "Cột và dầm bê tông không phải chữ nhật",
+    "ko": "직사각형이 아닌 콘크리트 기둥과 보",
+    "pl": "Słupy i belki żelbetowe o przekroju innym niż prostokątny"
+  },
+  "explanation": {
+    "en": "Check again every round, tubular, L or T column of concrete, and every inverted L, box, round or I beam. The reinforcement sheets designed them as the full rectangle round their section. A round column was given 16 to 25 % more axial capacity and 13 to 75 % more moment than it has; an inverted L beam was checked in shear with the width of its flange. Footings and slabs under round columns took too long a critical perimeter. The sheets now design rectangular columns, and rectangular, T and inverted L beams, these with their web; they list any other member as left out.",
+    "es": "Volvé a verificar toda columna de hormigón redonda, tubular, L o T, y toda viga L invertida, cajón, redonda o doble T. Las planillas de armado las diseñaban como el rectángulo completo que rodea su sección. A una columna redonda le daban entre 16 y 25 % más de capacidad axial y entre 13 y 75 % más de momento de lo que tiene; una viga L invertida se verificaba al corte con el ancho del ala. Las bases y las losas con columnas redondas tomaban un perímetro crítico de más. Ahora las planillas diseñan columnas rectangulares y vigas rectangulares, T y L invertida, estas dos con su alma; cualquier otro elemento figura como no diseñado.",
+    "pt": "Verifique novamente todo pilar de concreto circular, tubular, em L ou em T, e toda viga em L invertido, caixão, circular ou em I. As planilhas de armadura os dimensionavam como o retângulo completo em volta da seção. Um pilar circular recebia de 16 a 25 % a mais de capacidade axial e de 13 a 75 % a mais de momento do que tem; uma viga em L invertido era verificada ao cisalhamento com a largura da mesa. As sapatas e as lajes com pilares circulares usavam um perímetro crítico maior que o real. Agora as planilhas dimensionam pilares retangulares e vigas retangulares, T e L invertido, estas duas com a alma; qualquer outro elemento aparece como não dimensionado.",
+    "de": "Prüfen Sie jede runde, rohrförmige, L- oder T-förmige Betonstütze und jeden Balken mit umgekehrtem L-, Kasten-, Rund- oder I-Querschnitt erneut. Die Bewehrungstabellen bemaßen sie als das volle Rechteck um ihren Querschnitt. Eine runde Stütze erhielt 16 bis 25 % mehr Normalkraft- und 13 bis 75 % mehr Momententragfähigkeit, als sie hat; ein umgekehrter L-Balken wurde auf Querkraft mit der Breite seines Flansches nachgewiesen. Fundamente und Decken an runden Stützen hatten einen zu langen kritischen Rundschnitt. Die Tabellen bemessen jetzt rechteckige Stützen sowie Rechteck-, T- und umgekehrte L-Balken, die beiden letzten mit ihrem Steg; jedes andere Bauteil wird als nicht bemessen aufgeführt.",
+    "fr": "Vérifiez à nouveau tout poteau en béton rond, tubulaire, en L ou en T, et toute poutre en L renversé, en caisson, ronde ou en I. Les feuilles de ferraillage les dimensionnaient comme le rectangle plein qui entoure leur section. Un poteau rond recevait 16 à 25 % de capacité axiale et 13 à 75 % de moment de plus qu'il n'en a ; une poutre en L renversé était vérifiée à l'effort tranchant avec la largeur de sa table. Les semelles et les dalles sur poteaux ronds prenaient un périmètre critique trop long. Les feuilles dimensionnent maintenant les poteaux rectangulaires et les poutres rectangulaires, en T et en L renversé, ces deux dernières avec leur âme ; tout autre élément est signalé comme non dimensionné.",
+    "hu": "Ellenőrizzen újra minden kör, cső, L vagy T keresztmetszetű betonoszlopot, és minden fordított L, szekrény, kör vagy I keresztmetszetű gerendát. A vasalási táblázatok a keresztmetszet köré írt teljes négyszögként méretezték őket. A kör keresztmetszetű oszlop 16-25%-kal nagyobb normálerő- és 13-75%-kal nagyobb nyomatéki teherbírást kapott a valóságosnál; a fordított L gerendát nyírásra az öv szélességével ellenőrizték. A kör oszlopok alatti alapok és lemezek kritikus kerülete túl hosszú volt. A táblázatok most négyszög oszlopokat, valamint négyszög, T és fordított L gerendákat méreteznek, az utóbbi kettőt a gerincükkel; minden más elemet kihagyottként sorolnak fel.",
+    "tr": "Dairesel, boru, L veya T kesitli her betonarme kolonu ve ters L, kutu, dairesel veya I kesitli her kirişi yeniden kontrol edin. Donatı tabloları bunları kesitlerini çevreleyen tam dikdörtgen olarak tasarlıyordu. Dairesel bir kolona gerçekte olandan %16-25 fazla eksenel ve %13-75 fazla moment kapasitesi veriliyordu; ters L kiriş kesmede tabla genişliğiyle kontrol ediliyordu. Dairesel kolonların altındaki temel ve döşemelerde kritik çevre fazla uzun alınıyordu. Tablolar artık dikdörtgen kolonları ve dikdörtgen, T ve ters L kirişleri, son ikisini gövdeleriyle tasarlıyor; diğer her eleman tasarlanmadı olarak listeleniyor.",
+    "it": "Verificare di nuovo ogni pilastro in calcestruzzo circolare, tubolare, a L o a T, e ogni trave a L rovesciata, a cassone, circolare o a I. Le schede di armatura li dimensionavano come il rettangolo pieno che racchiude la sezione. A un pilastro circolare davano dal 16 al 25 % di capacità assiale e dal 13 al 75 % di momento in più di quanto abbia; una trave a L rovesciata era verificata a taglio con la larghezza dell'ala. Plinti e solette con pilastri circolari usavano un perimetro critico troppo lungo. Ora le schede dimensionano pilastri rettangolari e travi rettangolari, a T e a L rovesciata, queste due con la loro anima; ogni altro elemento risulta come non dimensionato.",
+    "nl": "Controleer elke ronde, buisvormige, L- of T-vormige betonkolom en elke omgekeerde L-, koker-, ronde of I-ligger opnieuw. De wapeningsbladen dimensioneerden ze als de volle rechthoek om hun doorsnede. Een ronde kolom kreeg 16 tot 25 % meer normaalkracht- en 13 tot 75 % meer momentcapaciteit dan hij heeft; een omgekeerde L-ligger werd op dwarskracht getoetst met de breedte van zijn flens. Funderingen en vloeren bij ronde kolommen kregen een te lange kritische omtrek. De bladen dimensioneren nu rechthoekige kolommen en rechthoekige, T- en omgekeerde L-liggers, de laatste twee met hun lijf; elk ander element staat vermeld als niet gedimensioneerd.",
+    "zh": "请重新验算所有圆形、管形、L 形或 T 形混凝土柱，以及所有倒 L 形、箱形、圆形或工字形梁。配筋设计表原先把它们按包围截面的完整矩形设计。圆柱的轴向承载力被多算 16% 至 25%，弯矩承载力被多算 13% 至 75%；倒 L 形梁的受剪验算用了翼缘宽度。圆柱下的基础和楼板采用的临界周长过长。现在设计表只设计矩形柱以及矩形、T 形和倒 L 形梁，后两者按腹板计算；其他构件都列为未设计。",
+    "ru": "Проверьте заново каждую круглую, трубчатую, Г- или Т-образную железобетонную колонну и каждую балку перевёрнутого Г-образного, коробчатого, круглого или двутаврового сечения. Листы армирования рассчитывали их как полный прямоугольник вокруг сечения. Круглая колонна получала на 16–25 % больше несущей способности по продольной силе и на 13–75 % больше по моменту, чем есть на самом деле; балка перевёрнутого Г-образного сечения проверялась на поперечную силу с шириной полки. Для фундаментов и плит с круглыми колоннами брался слишком длинный критический периметр. Теперь листы рассчитывают прямоугольные колонны и балки прямоугольного, таврового и перевёрнутого Г-образного сечения, последние две по стенке; любой другой элемент указан как нерассчитанный.",
+    "id": "Periksa lagi setiap kolom beton bulat, tabung, L, atau T, dan setiap balok L terbalik, kotak, bulat, atau I. Lembar penulangan mendesainnya sebagai persegi panjang penuh yang mengelilingi penampangnya. Kolom bulat diberi kapasitas aksial 16 sampai 25% dan momen 13 sampai 75% lebih besar daripada yang dimilikinya; balok L terbalik diperiksa terhadap geser dengan lebar sayapnya. Fondasi dan pelat pada kolom bulat memakai keliling kritis yang terlalu panjang. Kini lembar mendesain kolom persegi panjang serta balok persegi panjang, T, dan L terbalik, dua yang terakhir dengan badannya; elemen lain dicantumkan sebagai tidak didesain.",
+    "ja": "円形、管形、L形、T形のコンクリート柱と、逆L形、箱形、円形、I形の梁をすべて検定し直してください。配筋シートは、これらを断面を囲む矩形全体として設計していました。円形柱の耐力は実際より軸力で 16～25%、曲げで 13～75% 大きく、逆L形梁のせん断はフランジの幅で検定していました。円形柱を受ける基礎とスラブでは危険断面の周長が長すぎました。現在シートが設計するのは矩形の柱と、矩形・T形・逆L形の梁で、後の二つはウェブで計算します。それ以外の部材は設計対象外として一覧に示します。",
+    "vi": "Hãy kiểm tra lại mọi cột bê tông tròn, ống, chữ L hoặc chữ T, và mọi dầm chữ L ngược, hộp, tròn hoặc chữ I. Bảng tính cốt thép đã thiết kế chúng như hình chữ nhật đầy bao quanh tiết diện. Cột tròn được tính khả năng chịu nén lớn hơn thực tế 16 đến 25% và mô men lớn hơn 13 đến 75%; dầm chữ L ngược được kiểm tra cắt với bề rộng cánh. Móng và sàn tại cột tròn dùng chu vi tới hạn quá dài. Nay bảng tính thiết kế cột chữ nhật và dầm chữ nhật, chữ T và chữ L ngược, hai loại sau với sườn của chúng; mọi cấu kiện khác được liệt kê là chưa thiết kế.",
+    "ko": "원형, 관형, L형, T형 콘크리트 기둥과 역L형, 상자형, 원형, I형 보를 모두 다시 검토하세요. 배근 시트는 이들을 단면을 둘러싼 직사각형 전체로 설계했습니다. 원형 기둥의 내력은 실제보다 축력에서 16~25%, 모멘트에서 13~75% 크게 나왔고, 역L형 보의 전단은 플랜지 폭으로 검토되었습니다. 원형 기둥을 받는 기초와 슬래브에는 너무 긴 위험단면 둘레가 쓰였습니다. 이제 시트는 직사각형 기둥과 직사각형, T형, 역L형 보를 설계하며, 뒤의 두 가지는 복부로 계산합니다. 그 밖의 부재는 설계되지 않은 것으로 표시됩니다.",
+    "pl": "Sprawdź ponownie każdy okrągły, rurowy, L-owy lub teowy słup żelbetowy oraz każdą belkę o przekroju odwróconego L, skrzynkowym, okrągłym lub dwuteowym. Arkusze zbrojenia wymiarowały je jako pełny prostokąt opisany na przekroju. Słup okrągły dostawał o 16 do 25% większą nośność na siłę osiową i o 13 do 75% większą na moment niż ma w rzeczywistości; belka o przekroju odwróconego L była sprawdzana na ścinanie z szerokością półki. Fundamenty i płyty przy słupach okrągłych miały za długi obwód krytyczny. Teraz arkusze wymiarują słupy prostokątne oraz belki prostokątne, teowe i o przekroju odwróconego L, te dwie ostatnie z ich środnikiem; każdy inny element jest wymieniony jako niezwymiarowany."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-sheet-members-by-their-shape.md",
+    "heading": "Concrete columns and beams that are not rectangles"
+  }
+}

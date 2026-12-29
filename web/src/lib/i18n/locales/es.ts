@@ -19130,6 +19130,7 @@ const es: Record<string, string> = {
   "rcSheets.leftOut.notPhysical.shells.other": "{n} elementos de lámina de hormigón no pertenecen a ninguna losa ni tabique.",
   "rcSheets.leftOut.kind": "{name} ({level}): es {kind}, un tipo de elemento que las planillas no dimensionan.",
   "rcSheets.leftOut.layout": "{name} ({level}): sus barras no forman {kind} continua que las planillas puedan armar (un tramo cortado o que cambia de dirección, o una sección sin ancho y alto).",
+  "rcSheets.leftOut.section": "{name} ({level}): las planillas dimensionan columnas rectangulares y vigas rectangulares, T y L invertida; {kind} de otra sección se dimensiona por otro medio.",
   "rcSheets.leftOut.masonry": "{name} ({level}): mampostería portante. No se diseña como hormigón armado: la mampostería tiene su propio reglamento y su propia planilla.",
   "rcSheets.leftOut.nonStructural": "{name} ({level}): un tabique de relleno o divisorio que no carga nada. Es una carga sobre lo que lo sostiene, no un elemento que estas planillas armen.",
   "rcSheets.leftOut.precast": "{name} ({level}): una losa de viguetas o placas premoldeadas. Las piezas son del fabricante y se verifican con sus tablas, no se arman acá.",

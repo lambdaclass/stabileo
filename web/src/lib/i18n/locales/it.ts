@@ -18488,6 +18488,7 @@ const it: Translations = {
   "rcSheets.leftOut.notPhysical.shells.other": "{n} elementi guscio in calcestruzzo non appartengono ad alcun solaio o parete.",
   "rcSheets.leftOut.kind": "{name} ({level}): {kind}, un tipo di asta che le schede non progettano.",
   "rcSheets.leftOut.layout": "{name} ({level}): le sue barre non formano {kind} che le schede possano disporre in un unico tratto (un tratto interrotto o con cambio di direzione, oppure una sezione senza larghezza e altezza).",
+  "rcSheets.leftOut.section": "{name} ({level}): le schede dimensionano pilastri rettangolari e travi rettangolari, a T e a L rovesciata; {kind} di altra sezione va dimensionata con altri mezzi.",
   "rcSheets.leftOut.masonry": "{name} ({level}): muratura portante. Non si progetta come cemento armato: la muratura ha una sua norma e un suo foglio.",
   "rcSheets.leftOut.nonStructural": "{name} ({level}): una tamponatura o un tramezzo che non porta nulla. È un carico su ciò che lo sostiene, non un elemento che questi fogli armano.",
   "rcSheets.leftOut.precast": "{name} ({level}): un solaio a lastre prefabbricate. Le lastre sono un prodotto del fabbricante, verificate con le sue tabelle, e qui non si armano.",

@@ -19318,6 +19318,7 @@ const pl: Translations = {
   'rcSheets.leftOut.notPhysical.shells.other': "Elementy powłokowe z betonu nienależące do żadnej płyty ani ściany: {n}.",
   'rcSheets.leftOut.kind': "{name} ({level}): {kind}, rodzaj pręta, którego arkusze nie wymiarują.",
   'rcSheets.leftOut.layout': "{name} ({level}): jego pręty nie tworzą {kind}, który arkusze mogą ułożyć w jednym ciągu (ciąg przerwany lub zmieniający kierunek albo przekrój bez szerokości i wysokości).",
+  'rcSheets.leftOut.section': "{name} ({level}): arkusze wymiarują słupy prostokątne oraz belki prostokątne, teowe i o przekroju odwróconego L; element o innym przekroju ({kind}) należy zwymiarować inaczej.",
   'rcSheets.leftOut.masonry': "{name} ({level}): mur nośny. Nie jest wymiarowany jako żelbet: mur ma własną normę i własny arkusz.",
   'rcSheets.leftOut.nonStructural': "{name} ({level}): ściana wypełniająca lub działowa, która niczego nie przenosi. Jest obciążeniem tego, co ją podpiera, a nie elementem zbrojonym w tych arkuszach.",
   'rcSheets.leftOut.precast': "{name} ({level}): strop z prefabrykowanych płyt kanałowych. Płyty są wyrobem producenta, sprawdzanym według jego tablic, i nie są tu zbrojone.",

@@ -18977,6 +18977,7 @@ const de: Translations = {
   "rcSheets.leftOut.notPhysical.shells.other": "{n} Schalenelemente aus Beton gehören zu keiner Platte und keiner Wand.",
   "rcSheets.leftOut.kind": "{name} ({level}): {kind}, eine Bauteilart, die die Tabellen nicht bemessen.",
   "rcSheets.leftOut.layout": "{name} ({level}): seine Stäbe ergeben nicht {kind} in einem Zug, den die Tabellen bewehren können (ein unterbrochener oder abknickender Zug oder ein Querschnitt ohne Breite und Höhe).",
+  "rcSheets.leftOut.section": "{name} ({level}): Die Tabellen bemessen rechteckige Stützen sowie Balken mit Rechteck-, T- und umgekehrtem L-Querschnitt; {kind} mit anderem Querschnitt ist anderweitig zu bemessen.",
   "rcSheets.leftOut.masonry": "{name} ({level}): tragendes Mauerwerk. Es wird nicht als Stahlbeton bemessen: Mauerwerk hat eine eigene Norm und ein eigenes Blatt.",
   "rcSheets.leftOut.nonStructural": "{name} ({level}): eine Ausfachungs- oder Trennwand, die nichts trägt. Sie ist eine Last auf dem, was sie trägt, kein Bauteil, das diese Blätter bewehren.",
   "rcSheets.leftOut.precast": "{name} ({level}): eine Decke aus Fertigteilplatten. Die Platten sind ein Herstellerprodukt, nach dessen Tabellen nachgewiesen, und werden hier nicht bewehrt.",

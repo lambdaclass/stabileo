@@ -42,6 +42,7 @@ const nextReleaseAdvisories = [
   'SA-2026-146-member-stress-turned-or-asymmetric-sections.md',
   'SA-2026-147-wall-in-plane-moment.md',
   'SA-2026-148-columns-bent-about-both-axes.md',
+  'SA-2026-149-members-that-are-not-rectangles.md',
 ];
 
 export function nextReleaseAdvisoryBlocks(status: string, linkText: string): Block[] {

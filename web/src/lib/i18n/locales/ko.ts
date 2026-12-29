@@ -19318,6 +19318,7 @@ const ko: Translations = {
   'rcSheets.leftOut.notPhysical.shells.other': "콘크리트 쉘 요소 {n}개가 어떤 슬래브나 벽에도 속하지 않습니다.",
   'rcSheets.leftOut.kind': "{name}({level}): {kind}, 시트가 설계하지 않는 부재 종류입니다.",
   'rcSheets.leftOut.layout': "{name}({level}): 그 선부재는 시트가 한 줄로 배치할 수 있는 {kind}을(를) 이루지 않습니다(연결선이 끊기거나 방향이 바뀌거나, 폭과 춤이 없는 단면).",
+  'rcSheets.leftOut.section': "{name}({level}): 시트는 직사각형 기둥과 직사각형, T형, 역L형 보를 설계합니다. 다른 단면의 부재({kind})는 다른 방법으로 설계해야 합니다.",
   'rcSheets.leftOut.masonry': "{name} ({level}): 내력 조적조입니다. 철근콘크리트로 설계하지 않습니다: 조적조에는 자체 기준과 시트가 있습니다.",
   'rcSheets.leftOut.nonStructural': "{name} ({level}): 아무것도 지지하지 않는 채움벽 또는 칸막이벽입니다. 이를 받치는 부재에 작용하는 하중이며, 이 시트가 배근하는 부재가 아닙니다.",
   'rcSheets.leftOut.precast': "{name} ({level}): 프리캐스트 플랭크 바닥입니다. 플랭크는 제조사 제품으로 자체 표로 검토하며, 여기서 배근하지 않습니다.",

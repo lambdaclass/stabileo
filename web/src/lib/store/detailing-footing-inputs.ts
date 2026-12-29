@@ -25,6 +25,7 @@
  * Nothing was rewritten. The bodies are the ones that were in the store, moved verbatim.
  */
 
+import { footprintScale } from '../rc-sheets/section-shape';
 import { activePerCombo3D, activeResultSet3D } from './active-results';
 import { SETTLEMENT_CASE_ID } from '../engine/settlement-case';
 import { modelStore, type ProvidedReinforcement } from './model.svelte';
@@ -177,7 +178,7 @@ export function collectFootingColumns(): Map<number, FootingColumn> {
     const tie = accepted?.stirrups?.diameter;
     out.set(f.columnElementId, {
       elementId: f.columnElementId,
-      b: sec.b, h: sec.h,
+      b: sec.b * footprintScale(sec), h: sec.h * footprintScale(sec),
       ...(bars ? { bars } : {}),
       ...(tie ? { tieDiaMm: tie } : {}),
     });
@@ -260,7 +261,7 @@ export function collectSlabColumns(): Map<number, SlabColumnJoint> {
       for (const nodeId of [el.nodeI, el.nodeJ]) {
         const list = legs.get(nodeId) ?? [];
         list.push({
-          elementId: el.id, b: sec0?.b ?? 0, h: sec0?.h ?? 0,
+          elementId: el.id, b: (sec0?.b ?? 0) * footprintScale(sec0), h: (sec0?.h ?? 0) * footprintScale(sec0),
           below: nodeId === topNode,
           end: nodeId === el.nodeI ? 'start' : 'end',
         });

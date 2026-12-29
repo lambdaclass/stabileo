@@ -18783,6 +18783,7 @@ const pt: Translations = {
   "rcSheets.leftOut.notPhysical.shells.other": "{n} elementos de casca de concreto não pertencem a nenhuma laje nem parede.",
   "rcSheets.leftOut.kind": "{name} ({level}): é {kind}, um tipo de elemento que as planilhas não dimensionam.",
   "rcSheets.leftOut.layout": "{name} ({level}): suas barras não formam {kind} contínua que as planilhas possam armar (um trecho interrompido ou que muda de direção, ou uma seção sem largura e altura).",
+  "rcSheets.leftOut.section": "{name} ({level}): as planilhas dimensionam pilares retangulares e vigas retangulares, T e L invertido; {kind} de outra seção deve ser dimensionado por outro meio.",
   "rcSheets.leftOut.masonry": "{name} ({level}): alvenaria estrutural. Não é dimensionada como concreto armado: a alvenaria tem sua própria norma e sua própria planilha.",
   "rcSheets.leftOut.nonStructural": "{name} ({level}): uma parede de vedação ou divisória que não suporta nada. É uma carga sobre o que a sustenta, não um elemento que estas planilhas armam.",
   "rcSheets.leftOut.precast": "{name} ({level}): uma laje de painéis pré-moldados. As peças são do fabricante e se verificam com suas tabelas, não são armadas aqui.",

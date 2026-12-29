@@ -18706,6 +18706,7 @@ const zh: Translations = {
   "rcSheets.leftOut.notPhysical.shells.other": "有 {n} 个混凝土壳单元不属于任何楼板或墙。",
   "rcSheets.leftOut.kind": "{name}（{level}）：{kind}，属于设计表不设计的构件类型。",
   "rcSheets.leftOut.layout": "{name}（{level}）：其钢筋构不成设计表能够一次性布置的{kind}（通长段中断或改变方向，或截面没有宽度和高度）。",
+  "rcSheets.leftOut.section": "{name}（{level}）：设计表只设计矩形柱以及矩形、T 形和倒 L 形梁；其他截面的{kind}需另行设计。",
   "rcSheets.leftOut.masonry": "{name}（{level}）：承重砌体。不按钢筋混凝土设计：砌体有自己的规范和自己的计算表。",
   "rcSheets.leftOut.nonStructural": "{name}（{level}）：不承重的填充墙或隔墙。它是作用在支承构件上的荷载，不是这些计算表配筋的构件。",
   "rcSheets.leftOut.precast": "{name}（{level}）：预制板楼盖。板为厂家产品，按其表格验算，此处不配筋。",
