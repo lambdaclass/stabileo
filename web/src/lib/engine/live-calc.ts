@@ -33,7 +33,8 @@ import { is3DWorkspace } from '../utils/workspace';
 import { requestAutosave } from '../store/autosave-service';
 import { publishCombinations3D, activePerCombo3D } from '../store/active-results';
 import { t, tp } from '../i18n';
-import { initSolver, isWasmReady, combineResults3D } from './wasm-solver';
+import { combineResults3D, isWasmReady } from './wasm-solver';
+import { engineForSolve } from './engine-for-solve';
 import { computeGoverning2D, computeGoverning3D } from './governing-case';
 import { hasNonlinearBehaviour } from './member-behaviour';
 import { allLoadsResult3D } from './shell-combos';
@@ -152,6 +153,11 @@ async function liveCalc(analysisMode: string, axisConvention3D: string, prevDiag
   }
   const isStale = nextSolveGuard();
   try {
+    if (!isWasmReady()) {
+      const error = await engineForSolve();
+      if (isStale()) return;
+      if (error) { uiStore.liveCalcError = error; return; }
+    }
     if (is3DWorkspace(analysisMode)) {
       await liveCalc3D(axisConvention3D, isStale);
     } else {
@@ -196,13 +202,6 @@ async function publishCasesOnly3D(leftHand: boolean, isPro: boolean, isStale: ()
 }
 
 async function liveCalc3D(axisConvention: string, isStale: () => boolean): Promise<void> {
-  if (!isWasmReady()) {
-    initSolver().catch((err) => {
-      console.error('[liveCalc3D] WASM initialization failed:', err);
-      uiStore.liveCalcError = err?.message ?? t('error.unknown');
-    });
-    return;
-  }
   const isPro = uiStore.analysisMode === 'pro';
   // A plate with no mesh, or one out of date, is not in the model the solve reads: results now would
   // leave it out. Live calc does not mesh behind an edit; the manual analysis does.
@@ -297,7 +296,7 @@ async function liveCalc2D(isStale: () => boolean): Promise<void> {
 /**
  * Solve the structure manually (Calcular, and in 3D Enter, the ribbon and the exports through
  * `actions/solve.ts`). Handles 2D and 3D, combinations, toasts and mobile panel, and says how it
- * ended. Throws only when the solver cannot be started.
+ * ended.
  */
 /**
  * The shell's pending live calc (App.svelte debounces it after each edit), cancelled by every manual
@@ -441,6 +440,15 @@ async function globalSolve(options: { directBase?: boolean }, run: { latest: () 
   // (`store/recheck.svelte.ts`): its single-solve publish stamps the project, so the stamp before it
   // is put back below. Every entry point, not only the re-check's re-run.
   const stampBefore = recheckStore.capture();
+  // Before the solve's inputs are taken: resolving the sections changes them.
+  if (!isWasmReady()) {
+    const error = await engineForSolve();
+    if (!run.latest()) return { ok: false, error: t('results.editedDuringSolve') };
+    if (error) {
+      uiStore.toast(error, 'error');
+      return { ok: false, error };
+    }
+  }
   if (uiStore.is3DWorkspace) {
     const deferredError = prepareDeferredSolveSlabs(uiStore.analysisMode, message => uiStore.toast(message, 'info'));
     if (deferredError) return refuseSpatialMesh(deferredError);
@@ -485,7 +493,6 @@ async function globalSolve(options: { directBase?: boolean }, run: { latest: () 
   reportModelDiagnostics();
   let outcome: GlobalSolveOutcome;
   if (uiStore.is3DWorkspace) {
-    await ensureWasmReady('runGlobalSolve');
     outcome = await globalSolve3D(isStale, options.directBase ?? false, run.step);
   } else if (uiStore.analysisMode === 'edu') {
     // Education owns its own solve lifecycle (results are withheld until the
@@ -513,17 +520,6 @@ async function globalSolve(options: { directBase?: boolean }, run: { latest: () 
   void requestAutosave('solve');
   noteSolve(outcome.ok, startedAt);
   return outcome;
-}
-
-async function ensureWasmReady(context: string): Promise<void> {
-  if (isWasmReady()) return;
-  try {
-    console.warn(`[${context}] WASM solver not ready, initializing now...`);
-    await initSolver();
-  } catch (err: any) {
-    console.error(`[${context}] WASM initialization failed:`, err);
-    throw new Error(err?.message || t('toast.solverInitFailed'));
-  }
 }
 
 /**

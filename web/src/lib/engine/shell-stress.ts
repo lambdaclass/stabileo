@@ -68,15 +68,14 @@ export function trescaPlane(sxx: number, syy: number, txy: number): number {
 export interface PlaneStress { sxx: number; syy: number; txy: number }
 
 /**
- * The stress on the shell's two faces: membrane plus and minus 6M/t². Top is z = +t/2 along the
- * element's local z, the engine's convention (`element/plate.rs`, "Combined top/bottom fibre
- * stresses").
+ * The stress on the shell's two faces: membrane minus and plus 6M/t². Top is z = +t/2 along the
+ * element's local z; a positive moment pulls the bottom (`element/plate.rs`, `PlateStressResult`).
  */
 export function faceStresses(s: { sigmaXx: number; sigmaYy: number; tauXy: number; mx: number; my: number; mxy: number }, t: number): { top: PlaneStress; bottom: PlaneStress } {
   const k = 6 / (t * t);
   return {
-    top: { sxx: s.sigmaXx + k * s.mx, syy: s.sigmaYy + k * s.my, txy: s.tauXy + k * s.mxy },
-    bottom: { sxx: s.sigmaXx - k * s.mx, syy: s.sigmaYy - k * s.my, txy: s.tauXy - k * s.mxy },
+    top: { sxx: s.sigmaXx - k * s.mx, syy: s.sigmaYy - k * s.my, txy: s.tauXy - k * s.mxy },
+    bottom: { sxx: s.sigmaXx + k * s.mx, syy: s.sigmaYy + k * s.my, txy: s.tauXy + k * s.mxy },
   };
 }
 

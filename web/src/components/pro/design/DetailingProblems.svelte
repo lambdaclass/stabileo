@@ -260,11 +260,11 @@
     the colour leaves the order and the words, which is the test this has to pass.
   */
   .group {
-    border-left: 2px solid var(--st-hair-strong);
+    border-left: 1px solid var(--st-hair-strong);
     padding: 0.25rem 0 0.25rem 0.5rem;
   }
-  .group-err { border-left-color: var(--st-danger); }
-  .group-warn { border-left-color: var(--st-warn); }
+  .group-err { background: var(--st-danger-bg); }
+  .group-warn { background: var(--st-warn-bg); }
   .group-head {
     display: flex;
     align-items: baseline;

@@ -152,7 +152,7 @@
     background: color-mix(in srgb, var(--st-surface) 94%, transparent);
     border: 1px solid var(--st-hair-strong);
     border-radius: var(--st-radius-lg);
-    box-shadow: inset 3px 0 0 var(--st-accent), 0 10px 28px -12px rgba(0, 0, 0, 0.7);
+    box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.7);
     backdrop-filter: blur(4px);
     font-size: 0.72rem;
     color: var(--st-text-2);
@@ -195,5 +195,5 @@
   }
   .db-btn:disabled { opacity: 0.4; cursor: default; }
   .db-stop:hover, .db-btn:hover:not(:disabled) { color: var(--st-text); border-color: var(--st-accent); }
-  kbd { font-size: 0.6rem; padding: 0 3px; border: 1px solid var(--st-hair); border-radius: 3px; color: var(--st-text-3); }
+  kbd { font-size: 0.62rem; padding: 0 3px; border: 1px solid var(--st-hair); border-radius: 3px; color: var(--st-text-3); }
 </style>

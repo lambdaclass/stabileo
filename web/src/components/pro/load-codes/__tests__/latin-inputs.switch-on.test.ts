@@ -28,6 +28,10 @@ import BdSeismicInput from '../bangladesh/BdSeismicInput.svelte';
 import PkBasisInput from '../pakistan/PkBasisInput.svelte';
 import PkWindInput from '../pakistan/PkWindInput.svelte';
 import PkSeismicInput from '../pakistan/PkSeismicInput.svelte';
+import ClBasisInput from '../chile/ClBasisInput.svelte';
+import ClWindInput from '../chile/ClWindInput.svelte';
+import ClSnowInput from '../chile/ClSnowInput.svelte';
+import ClSeismicInput from '../chile/ClSeismicInput.svelte';
 
 const onchange = () => {};
 const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'hu', 'id', 'it', 'ja', 'ko', 'nl', 'pl', 'ru', 'tr', 'vi', 'zh'] as const;
@@ -58,6 +62,10 @@ const PANELS: Array<[string, any, unknown]> = [
   ['BCP basis', PkBasisInput, { riskCategory: 'IV' }],
   ['BCP wind', PkWindInput, { speedRegion: 'site', V: 55, exposure: 'D', groundElevationM: 1600 }],
   ['BCP seismic', PkSeismicInput, { ss: 1.2, s1: 0.5, siteClass: 'E', systemKey: 'steelSCBF', systemKeyY: 'concreteSMF', periodKey: 'steelEBFBRBF', tl: 6 }],
+  ['NCh basis', ClBasisInput, { category: 'IV' }],
+  ['NCh wind', ClWindInput, { latitudeS: 39.8, altitudeM: 1200, exposure: 'D', useKe: true }],
+  ['NCh snow', ClSnowInput, { latitudeS: 34.5, altitudeM: 2800, roof: 'curved', slippery: true }],
+  ['NCh seismic', ClSeismicInput, { comuna: 'Biobío/Concepción', site: 'E', system: 'steelScbf', systemY: 'coldFormedS240', tx: 0.4 }],
   ['BNBC seismic', BdSeismicInput, { location: 'Sylhet', site: 'SE', system: 'D3', systemY: 'C1', structure: 'steelFrames', damping: 3 }],
 ];
 
@@ -66,7 +74,7 @@ describe.each(PANELS)('%s', (_name, component, value) => {
     setLocale(locale);
     for (const v of [value, undefined]) {
       const html = render(component, { props: { value: v, onchange } }).body;
-      expect(html).not.toMatch(/\bloads\.(nec|nbr|ntc|nsr|is|pe|tr|bd|pk)\.[a-zA-Z]|\{[a-z]+\}/);
+      expect(html).not.toMatch(/\bloads\.(nec|nbr|ntc|nsr|is|pe|tr|bd|pk|cl)\.[a-zA-Z]|\{[a-z]+\}/);
     }
   });
 });
@@ -273,5 +281,43 @@ describe('RNE panels', () => {
     const cusco = render(PeSeismicInput, { props: { value: { district: 'CUSCO/CUSCO/CUSCO', soil: 'S1' }, onchange } }).body;
     expect(cusco).toContain('Z = 0.25');
     expect(cusco).toContain('WANCHAQ');
+  });
+});
+
+describe('NCh panels', () => {
+  it('the place gives V and the bands of Kd qz; without it the panel asks for latitude and altitude', () => {
+    setLocale('en');
+    const wind = render(ClWindInput, { props: { value: { latitudeS: 33.45, altitudeM: 570, exposure: 'C' }, onchange } }).body;
+    expect(wind).toContain('zone III-A: V = 34 m/s');
+    expect(wind).toMatch(/>10<\/td><td[^>]*>0\.601<\/td>/);
+    const empty = render(ClWindInput, { props: { value: {}, onchange } }).body;
+    expect(empty).toContain('cl-wind-missing');
+    expect(empty).not.toContain('cl-wind-bands');
+  });
+  it('the snow reads the place of the wind and shows pg and pf; a site study wins; a blank cell of Table 1 asks for one', () => {
+    setLocale('en');
+    const codeInputs = { 'nch432-wind': { latitudeS: 33.45, altitudeM: 570 }, 'nch3171-basis': { category: 'III' } };
+    const body = (value: object) => render(ClSnowInput, { props: { value, onchange, codeInputs } }).body;
+    expect(body({})).toContain('0.7 · 1 · 1 · 1.1 · 0.25 = 0.193');
+    expect(body({})).toContain('placeholder="33.45"');
+    expect(body({ pg: 2 })).toContain('· 2 = 1.54');
+    expect(body({ latitudeS: 34.5, altitudeM: 2800 })).toContain('prints no value for 34.5° south at 2800 m');
+  });
+  it('region and commune give the zone, and the zone A₀ and Q₀/P; Freirina has none printed and takes it from the map', () => {
+    setLocale('en');
+    const body = (value: object) => render(ClSeismicInput, { props: { value, onchange, codeInputs: {} } }).body;
+    expect(body({ comuna: 'Valparaíso/Valparaíso', site: 'C' })).toContain('A₀ = 0.4 g, S = 1.05, I = 1: Q₀/P = 0.1470 in X and 0.1470 in Y.');
+    expect(body({})).toContain('cl-seismic-missing');
+    expect(body({ nchZone: 1, site: 'F' })).not.toContain('cl-seismic-preview');
+    expect(body({ nchZone: 3, site: 'B', systemY: 'confinedMasonry' })).toContain('cl-seismic-preview');
+  });
+  it('the section list reads V of the place and A₀ of the commune', () => {
+    expect(codeInputStatus('wind', { latitudeS: 53.16, altitudeM: 30 })).toEqual({ symbol: 'V', value: 44, kind: 'speed' });
+    const wind = { exposure: 'B' };
+    expect(codeInputStatus('wind', wind, { 'nch432-wind': wind, 'nch431-snow': { latitudeS: 53.16, altitudeM: 30 } }), 'the place typed for the snow').toMatchObject({ value: 44 });
+    expect(codeInputStatus('wind', { exposure: 'B' }, { 'nch431-snow': { latitudeS: 53.16, altitudeM: 30 } }), 'the wind of another family').toBeNull();
+    expect(codeInputStatus('wind', { place: 'easterIsland' })).toEqual({ symbol: 'V', value: 32, kind: 'speed' });
+    expect(codeInputStatus('seismic', { comuna: 'Metropolitana de Santiago/Santiago' })).toMatchObject({ value: 0.3 });
+    expect(codeInputStatus('seismic', { nchZone: 1 })).toMatchObject({ value: 0.2 });
   });
 });

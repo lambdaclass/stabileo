@@ -112,6 +112,7 @@ describe('generators', () => {
   it('beam snapshot matches the Rust shape exactly', () => {
     expect(generateBeam({ span: 6, q: -10, p_tip: -5 })).toEqual({
       analysisMode: '2d',
+      drawPlane2D: 'xy',
       nodes: [[1, { id: 1, x: 0, y: 0 }], [2, { id: 2, x: 6, y: 0 }]],
       materials: [[1, { id: 1, name: 'Steel A36', e: 200000, nu: 0.3, rho: 78.5, fy: 250 }]],
       sections: [[1, { id: 1, name: 'IPE 300', a: 53.8 * 1e-4, iy: 8356 * 1e-8, iz: 604 * 1e-8, h: 300 * 1e-3, b: 150 * 1e-3, tw: 7.1 * 1e-3, tf: 10.7 * 1e-3, shape: 'I' }]],

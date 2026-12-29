@@ -1,4 +1,5 @@
 import { isSolidCircle } from '../section/solid-circle';
+import { storedAsItsBox } from '../section/boxed-assembly';
 import { EngineMessageError } from '../codes/message';
 import { systemPermitted } from '../codes/families/international-load-codes';
 import type { Sdc } from '../codes/asce7/seismic-systems';
@@ -16,7 +17,8 @@ import { isMagnitudeCombination } from '../engine/result-scopes';
 import { needsManualOccupancyReview, needsOccupancyReview, type ArchivedReduction, type OccupancyBasis } from './occupancy-selection';
 import { classifyEccentricNormalOffset, constraintsInXZ, hasReducedPlanarMpc } from '../engine/constraint-2d-remap';
 import { dependsOnXYConstraintAxes, hasAddedAuthoredLoadRefusal, hasMalformedAuthoredLoad, invalidPlanarPointTorsion, isFiniteInputNumber, ModelInputError, migrateModelConstraints, requireCombinationInput, requireStoredProjectInput, requireStructureInput, storedProjectPlane } from '../engine/model-input-numbers';
-import { DRAW_PLANES, isDrawPlane, type DrawPlane } from '../geometry/plane-projection';
+import { DRAW_PLANES, isDrawPlane, planarNodalPartsOnceMisread, type DrawPlane } from '../geometry/plane-projection';
+import { SPACE_SUPPORT_READ_BY_NAME, spaceSupportInPlane, type SpaceSupport } from '../geometry/plane-support';
 import { caseOrder, caseReductionRatio } from '../engine/case-rules';
 import { dyadicInteger } from '../engine/accounting-math';
 import { gravityLayout, hasBoundedRafterGap, type GravityModel } from '../engine/loads/plan-gravity';
@@ -98,19 +100,23 @@ export const FEATURE_IDS = [
   'concreteMembers', 'concreteBarSchedule', 'seismicFrameAssessment', 'seismicSheetDesign', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure',
   'listedStandaloneSpatialCase', 'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'savedWallDesign', 'ignoredAdoptedReinforcement', 'inactivePlacementRules', 'savedBeamDetailing', 'savedBarSchedule', 'shellEdgeLoads', 'eccentricities', 'unifiedCoarseShellRemesh', 'unifiedPlateSurfaceMesh',
   'ordinaryDetailLap', 'largeBvbsMark', 'physicalDesignThickness', 'unreviewedLoadRoleStamp', 'individualNearLevelFlange', 'concreteSlabDiagonal', 'deferredSlabPanels', 'physicalPlateDefinitions', 'physicalPlateSubthresholdOffsets', 'independentlyGeneratedLoads', 'loadProducerHistory', 'physicalPlateCellFields', 'physicalPlatePointMasses', 'plateMeshRigidLinks', 'curvedPlateOpenings', 'plateOpeningLoops', 'wholeSlabLoadDefinitions', 'planarQuarterTurnMemberLoads', 'planarGlobalAxisMemberLoads', 'prestressMemberLoads', 'nearEndSpatialPointLoads', 'tinyDistributedLoads',
+  'composedSectionAsRectangle',
   'shortOffAxisStrap', 'secondaryFootingReactions', 'wallEdgeRestraints', 'savedFootingPropertyLines', 'physicalPlateSprings', 'orphanedBatchAssignment', 'restrictedMemberForceTable', 'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
   'slabSystems',
-  'slabLikeShells',
+  'slabLikeShells', 'slabStoodUp',
   'connectors', 'connectorsWithShear', 'invalidStoredProjectInput', 'pathAnalysis',
   'shellThermalLoads', 'heatedFirstMaterialWithCoefficient', 'invalidThermalCoefficient', 'outOfRangeMaterialCoefficient', 'nonpositiveThermalCoefficient', 'assumedThermalFamily',
   'stagedConstruction', 'generatedStructures', 'nodalMoments', 'trussMemberLoads', 'memberLoads', 'pointOrPartialMemberLoads', 'memberThermalLoads', 'areaDeadLoads', 'unresolvedDeadLoadRows', 'opposedShellPressures', 'roofShellFrameLinks', 'smallMemberSelfWeight', 'smallGeneratedLineLoads', 'opposedGeneratedLineLoads', 'generatedLoads', 'generatedWindLoads', 'windMemberAcrossLevel', 'generatedSeismicLoads', 'connectedSeismicBraceCrossing', 'crossedSeismicColumn', 'supportedSeismicGable', 'unverifiedGeneratedSeismicLoads',
   'generatedWidthGravity', 'generatedPanelGravity', 'generatedPanelGravityShells', 'directionalPlanFloor', 'memberFloorZones', 'unpublishedZoneLiveLoads', 'possibleOccupancySubstitution', 'manualOccupancyReduction', 'magnitudeCombinations',
   'partialDistributedMemberLoads', 'distributedMemberLoads', 'spatialDistributedLoadOrientation', 'unplaceablePlanarPointLoads', 'planarStartCoupleWithoutProjection', 'legacyPlanarPointCoupleAliases', 'invalidPlanarNodalMomentAliases', 'nullPlanarMomentAliases', 'invalidPlanarMemberTorsion', 'invalidDynamicMaterialDensity', 'negativeShellSelfWeightDensity', 'invalidShellSelfWeightDensity', 'invalidSelfWeightGroup', 'invalidSelfWeightTarget', 'scopedMemberSelfWeight', 'selfWeight', 'nonstandardPlanarSelfWeight', 'standaloneGravityToggleOff', 'nodalForces', 'forceSummaryResults',
+  'scaledMemberInertia',
   'malformedAuthoredLoad',
-  'addedAuthoredLoadRefusal', 'legacyPlanarProjectPlane', 'emptyRigidLinkMask',
+  'addedAuthoredLoadRefusal', 'legacyPlanarProjectPlane', 'planarNodalLoadOffDrawingPlane', 'spaceSupportReadByRestraints', 'emptyRigidLinkMask',
   'malformedAuthoredStructure', 'separatedPlanarEccentricConnection', 'reducedPlanarMpc', 'xyConstraintProjection',
+  'aiscAnglePairs',
   'uncombinedLoadCases', 'namedEnvelopeSources',
   'ssiHistory', 'linearScreenResult', 'recordedHarmonic', 'strongElasticModulusContrast', 'movingLoads', 'combinations', 'cirsocCombinations', 'seismic', 'snow', 'globalInclinedSnow', 'familySnowAdapter', 'turkishParkingOccupancy', 'usPassengerGarage', 'usSlabReduction', 'wind', 'timeHistorySpec',
+  'memberEndOffsets',
   'groupedCombinationRules', 'crossSymbolCombinationAlternatives', 'loadPlanInCompositeCase', 'loadPlanCombinationSupplements', 'flatRoofSnowCombinations',
   'occupiedGeneratedLoadCases', 'repeatedUngroupedRuleTerms', 'emptyManualLoadAlternatives', 'retiredAutoLoadsCases',
   'repeatedCombinationRuleActions', 'superposedCombinations', 'repeatedCombinationCases', 'zeroOrOpposingCombinationFactors', 'explicitNotionalCombinationCases',
@@ -132,6 +138,7 @@ interface Elem {
   hingeStart?: boolean; hingeEnd?: boolean;
   rollAngle?: number; localYx?: number; localYy?: number; localYz?: number;
   semiRigid?: unknown; reinforcement?: unknown;
+  stiffness?: { iy?: number; iz?: number };
   tensionConnection?: { i?: TensionEndSnapshot; j?: TensionEndSnapshot };
   unbracedLength?: number;
   bracing?: { top?: readonly unknown[] | string; bottom?: readonly unknown[] | string };
@@ -220,6 +227,8 @@ export interface FeatureContext {
   resultScopes?: Set<string>;
   storedLoads?: FeatureSnapshot['loads'];
   storedElements?: FeatureSnapshot['elements'];
+  /** The sections as the file has them: opening one gives a pair stored as its box its own properties back. */
+  storedSections?: FeatureSnapshot['sections'];
   drawPlane2D?: DrawPlane;
   /** The workspace the project opens in (the file's `analysisMode`). */
   analysisMode?: string;
@@ -404,6 +413,11 @@ export const UNVERIFIED_SEISMIC_FEATURE = 'unverifiedGeneratedSeismicLoads';
 
 export function requiresCurrentLoadReview(feature: string): feature is 'unverifiedGeneratedSeismicLoads' | 'unpublishedZoneLiveLoads' | 'possibleOccupancySubstitution' | 'manualOccupancyReduction' | 'unreviewedLoadRoleStamp' {
   return feature === UNVERIFIED_SEISMIC_FEATURE || feature === 'unpublishedZoneLiveLoads' || feature === 'possibleOccupancySubstitution' || feature === 'manualOccupancyReduction' || feature === 'unreviewedLoadRoleStamp';
+}
+
+/** What solving again does not change: its notice comes back for as long as the project is stored that way. */
+export function outlivesSolving(feature: string): boolean {
+  return feature === 'composedSectionAsRectangle';
 }
 
 function isStandardGravityRule(rule: unknown): boolean {
@@ -614,6 +628,24 @@ function structureFeatureRows<T>(rows: Entries<T>, features: Set<FeatureId>): En
   });
 }
 
+function readsSpaceSupportAnew(plane: DrawPlane, supports: FeatureSnapshot['supports']): boolean {
+  return (supports ?? []).some((row) => {
+    const support = Array.isArray(row) ? row[1] as unknown as SpaceSupport | null : null;
+    if (typeof support?.type !== 'string') return false;
+    const read = spaceSupportInPlane(plane, support);
+    return read !== undefined && read !== SPACE_SUPPORT_READ_BY_NAME[support.type];
+  });
+}
+
+function leavesPlanarNodalPartOut(plane: DrawPlane, loads: FeatureSnapshot['loads']): boolean {
+  const number = (v: unknown) => (isFiniteInputNumber(v) ? v : 0);
+  return (Array.isArray(loads) ? loads : []).some(load => {
+    const d = load?.type === 'nodal' ? load.data : null;
+    if (d === null || typeof d !== 'object') return false;
+    return planarNodalPartsOnceMisread(plane, { fx: number(d.fx), fz: number(d.fz ?? d.fy), my: number(planarNodalMoment(d)) }).length > 0;
+  });
+}
+
 function addAuthoredStructureFeatures(s: FeatureSnapshot, features: Set<FeatureId>, stampPlane?: DrawPlane): void {
   try {
     const constraints = migrateModelConstraints(s.constraints);
@@ -623,6 +655,9 @@ function addAuthoredStructureFeatures(s: FeatureSnapshot, features: Set<FeatureI
         features.add('legacyPlanarProjectPlane');
       }
       const plane = stampPlane ?? s.drawPlane2D;
+      const solved = isDrawPlane(plane) ? plane : storedProjectPlane(s, constraints);
+      if ((solved ? [solved] : DRAW_PLANES).some(p => leavesPlanarNodalPartOut(p, s.loads))) features.add('planarNodalLoadOffDrawingPlane');
+      if ((solved ? [solved] : DRAW_PLANES).some(p => p !== 'xy' && readsSpaceSupportAnew(p, s.supports))) features.add('spaceSupportReadByRestraints');
       for (const plausible of isDrawPlane(plane) ? [plane] : DRAW_PLANES) {
         const remapped = constraintsInXZ(plausible, constraints);
         if (plausible === 'xy' && constraints.some(dependsOnXYConstraintAxes)) features.add('xyConstraintProjection');
@@ -725,6 +760,21 @@ function hasIndividualNearLevelFlange(s: FeatureSnapshot, concrete: (e: Elem) =>
   }
   return candidates.size > 0 && values(s.quads).some(q => Array.isArray(q.nodes)
     && q.nodes.some(i => q.nodes!.some(j => candidates.get(i)?.has(j))));
+}
+
+/** A plate declared a slab or raft whose outline stands in the X–Z plane at y = 0: a vertical one is declared a wall. */
+function hasStoodUpSlab(s: FeatureSnapshot, ids: ReadonlySet<number>): boolean {
+  const groups = new Map(s.groups), nodes = new Map(s.nodes);
+  for (const id of ids) {
+    const group = groups.get(id), data = group?.data as { kind?: string } | undefined;
+    if (data?.kind !== 'slab') continue;
+    const outer = plateSurfaceOf({ data: data as Record<string, unknown> })?.loops[0] ?? 0;
+    const outline = (group?.members?.nodes ?? []).slice(0, outer).map((n) => nodes.get(n));
+    if (outline.length < 3 || outline.some((n) => !n || Math.abs(n.y) > 1e-9)) continue;
+    const z = outline.map((n) => n!.z ?? 0);
+    if (Math.max(...z) - Math.min(...z) > 1e-6) return true;
+  }
+  return false;
 }
 
 function hasPhysicalPlateCellFields(s: FeatureSnapshot, ids: ReadonlySet<number>): boolean {
@@ -885,7 +935,14 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     && !Object.hasOwn(plastic.mpOverrides ?? {}, e.sectionId) && !Object.hasOwn(plastic.materials, e.materialId))) {
     f.add('missingDerivedPlasticMaterial');
   }
+  if (values(ctx.storedSections ?? s.sections).some(storedAsItsBox)) f.add('composedSectionAsRectangle');
   const sectionMaterials = new Map<number, string>();
+  const compositeReference = new Map(values(s.sections).flatMap((section) => {
+    const drawn = (section as { drawn?: { refMaterialId?: number; parts?: Array<{ materialId?: number; void?: boolean }> } }).drawn;
+    const reference = drawn?.refMaterialId;
+    const composite = reference != null && Array.isArray(drawn!.parts) && drawn!.parts.some((part) => !part.void && part.materialId != null && part.materialId !== reference);
+    return composite ? [[section.id, reference] as const] : [];
+  }));
   for (const e of elements) {
     if (e.sectionId !== undefined) {
       const material = materials.get(e.materialId);
@@ -902,7 +959,9 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     if (e.type !== 'truss' && e.type !== 'cable' && e.sectionId !== undefined && fiberSections.has(String(e.sectionId))) f.add('fiberMembers');
     if (e.type !== 'truss' && e.type !== 'cable' && e.sectionId !== undefined && hognestadSections.has(String(e.sectionId))) f.add('hognestadFiberMembers');
     if (e.arc) f.add('arcMembers');
-    if (offsetMoves(e.offset?.i) || offsetMoves(e.offset?.j)) f.add('eccentricities');
+    if (offsetMoves(e.offset?.i) || offsetMoves(e.offset?.j)) { f.add('eccentricities'); if (e.type === 'frame') f.add('memberEndOffsets'); }
+    const compositeOf = e.sectionId === undefined ? undefined : compositeReference.get(e.sectionId);
+    if ((e.stiffness?.iy ?? 1) !== 1 || (e.stiffness?.iz ?? 1) !== 1 || (compositeOf !== undefined && compositeOf !== e.materialId)) f.add('scaledMemberInertia');
     const fam = familyOf(e.materialId);
     if (fam === 'timber' || fam === 'aluminium') f.add('timberOrAluminiumMembers');
     if (fam === 'steel') {
@@ -1053,6 +1112,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (values(s.groups).some((g) => ['slab', 'stair', 'ramp'].includes(String((g?.data as { kind?: unknown } | undefined)?.kind)) && ((g?.members?.quads?.length ?? 0) + (g?.members?.plates?.length ?? 0) > 0 || plateSurfaceOf({ data: g?.data as Record<string, unknown> }) !== null))) f.add('slabLikeShells');
   if (physicalPlates.size) {
     f.add('physicalPlateDefinitions');
+    if (hasStoodUpSlab(s, physicalPlates)) f.add('slabStoodUp');
     if (hasSubthresholdPlateOffset(s, physicalPlates)) f.add('physicalPlateSubthresholdOffsets');
     if (hasPhysicalPlateCellFields(s, physicalPlates)) f.add('physicalPlateCellFields');
     for (const group of values(s.groups)) {
@@ -1097,6 +1157,10 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
 
   const supports = values(s.supports);
   if (supports.some(support => support.plateSpring === true)) f.add('physicalPlateSprings');
+  if (values(s.sections).some((section) => {
+    const composition = (section as { composition?: { profileName?: string; arrangement?: string } }).composition;
+    return composition?.arrangement === 'doubleBack' && /^AISC L/.test(composition.profileName ?? '');
+  })) f.add('aiscAnglePairs');
   if (supports.some(sp => isSupportType(sp.type) && sp.type.startsWith('roller'))) f.add('rollerSupports');
   if (supports.some(sp => sp.dofRestraints && isSupportType(sp.type) && sp.type !== 'custom3d')) f.add('namedSupportRestraintMasks');
   if (supports.some(isBareCustom3D)) f.add('bareCustom3D');

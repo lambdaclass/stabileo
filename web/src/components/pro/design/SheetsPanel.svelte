@@ -10,6 +10,7 @@
 </script>
 
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { t, tp, OFFERED_LOCALES, i18n, ensureLocale } from '../../../lib/i18n';
   import { onMount } from 'svelte';
   import { detailingStore } from '../../../lib/store/detailing.svelte';
@@ -137,8 +138,7 @@
 
 <section class="sheets" data-testid="sheets-panel" aria-labelledby="sheets-title">
   <OutdatedNotice audit={auditNotice ? ['rc-sheets'] : []} />
-  <h4 id="sheets-title">{t('sheet.ui.title')}</h4>
-  <p class="lead">{t('sheet.ui.lead')}</p>
+  <h4 id="sheets-title">{t('sheet.ui.title')}<InfoTip text={t('sheet.ui.lead')} /></h4>
 
   <details class="setup" bind:open={setupOpen} data-testid="sheets-setup">
     <summary>{t('sheet.ui.setup')} <span class="muted">· {st.format} · {tp('sheet.ui.kindsSummary', { n: kinds.size, m: PLAN_KINDS.length })}</span></summary>

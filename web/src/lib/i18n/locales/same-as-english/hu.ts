@@ -513,4 +513,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'loads.bd.seismic.derivation.period',
   'loads.pk.wind.preview',
   'loads.pk.seismic.derivation.period',
+  'autoLoad.familyName.chile',
+  'loads.cl.seismic.derivation.shear',
 ];

@@ -8,6 +8,9 @@ export interface Statement {
 
 const MARKER = /^(<!|!>|<#|#>)/;
 
+/** Upper-cased words; a quoted name ('IPE 400') is one word, without its quotes. */
+export const wordsOf = (raw: string): string[] => (raw.toUpperCase().match(/'[^']*'(?=\s|$)|\S+/g) ?? []).map((t) => (/^'[^']*'$/.test(t) ? t.slice(1, -1).trim() : t));
+
 /**
  * The input as statements: comments dropped, a line ending in a hyphen joined to the next, and
  * every line split at its semicolons. The line number is the one the statement starts on.
@@ -32,10 +35,10 @@ export function statements(text: string): Statement[] {
     if (!full) continue;
     for (const part of full.split(';')) {
       const raw = part.trim();
-      if (raw) out.push({ w: raw.toUpperCase().split(/\s+/), raw, line: pendingLine });
+      if (raw) out.push({ w: wordsOf(raw), raw, line: pendingLine });
     }
   }
-  if (pending.trim()) out.push({ w: pending.trim().toUpperCase().split(/\s+/), raw: pending.trim(), line: pendingLine });
+  if (pending.trim()) out.push({ w: wordsOf(pending.trim()), raw: pending.trim(), line: pendingLine });
   return out;
 }
 
