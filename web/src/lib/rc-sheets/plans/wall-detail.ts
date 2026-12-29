@@ -64,7 +64,7 @@ export function wallElevationPrimitives(row: WallRow, o: WallPlanOptions, all: r
   }
   const hd = d.horizontals.dia, levels = wallLevels(row.height, d.horizontals.spacing, Infinity, firstLevel(row, d.horizontals.spacing));
   const hooked = d.ends.kind === 'hook' ? wallHorizontalShapes(row, d, rulesFor(o.code).bends).horizontal : null;
-  for (const y of levels) ps.push(hooked ? { kind: 'polyline', layer: arm('HOR', hd), points: hooked.pts.map(([u, w]) => pt(cov + u * K, (y + wallHookTurn(row, hooked, y) * w) * K)), dia: hd } : seg(arm('HOR', hd), pt(cov, y * K), pt(L - cov, y * K), hd));
+  for (const y of levels) ps.push(hooked ? { kind: 'polyline', layer: arm('HOR', hd), points: hooked.pts.map(([u, w]) => pt(cov + u * K, (y + wallHookTurn(row, up, hooked, y) * w) * K)), dia: hd } : seg(arm('HOR', hd), pt(cov, y * K), pt(L - cov, y * K), hd));
   if (d.ends.kind === 'ubar') {
     const lift = 0.6 * s;
     for (const y of levels) for (const end of [0, 1]) {

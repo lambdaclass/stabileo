@@ -760,10 +760,13 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   let lastStraight: StraightEnd[] = [];
   let lastOverStock: Array<{ mark: string; length: number }> = [];
 
+  /** The bars crossing `xl`, or the support's face where `xl` is inside an end support: a column on the floor's edge has its axis on its outer face, which no bar reaches. */
+  const actingAt = (bars: readonly LineBar[], face: 'top' | 'bottom', xl: number, tol?: number) => bars.filter((b) => barActsAt(b, face, Math.min(Math.max(xl, faceS), faceE), tol));
+
   /** The bars working at `xl`, each counted by how much of its strength it has developed there: a straight end over ld, a hooked one over ldh from its hook, read at the support face from inside the support. */
   const effective = (bars: LineBar[], face: 'top' | 'bottom', xl: number, ldOf: (g: BarGroup) => number) => {
     const groups: BarGroup[] = [];
-    for (const b of bars.filter((y) => barActsAt(y, face, xl))) {
+    for (const b of actingAt(bars, face, xl)) {
       const ld = ldOf(b.bars);
       const fromStart = b.hooks[0] ? anchorReachOf(b, 0, Math.max(xl, faceS) - b.from) / anchorNeedOf(b, 0) : (xl - b.from) / ld;
       const fromEnd = b.hooks[1] ? anchorReachOf(b, 1, b.to - Math.min(xl, faceE)) / anchorNeedOf(b, 1) : (b.to - xl) / ld;
@@ -780,7 +783,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   };
   const stationBars = (a: LineAdopted, bars: LineBar[], p: { k: number; xl: number }) => {
     const s = spans[p.k]!, sd = a.stirrups?.[p.k]?.dia ?? c.stirrupDia;
-    const layerOf = (face: 'top' | 'bottom') => ({ count: bars.filter((b) => barActsAt(b, face, p.xl)).reduce((n, b) => n + b.bars.count, 0), width: s.b });
+    const layerOf = (face: 'top' | 'bottom') => ({ count: actingAt(bars, face, p.xl).reduce((n, b) => n + b.bars.count, 0), width: s.b });
     return { s, sd, bot: effective(bars, 'bottom', p.xl, (g) => dev(c, g.dia, false, s.h, layerOf('bottom'))), top: effective(bars, 'top', p.xl, (g) => dev(c, g.dia, true, s.h, layerOf('top'))) };
   };
   const verify = (a: LineAdopted, bars: LineBar[]) => {
@@ -806,7 +809,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       : 'ordinary';
     return at.map(({ p, s, sd }, n) => {
       const face = (side: 'top' | 'bottom', strength: number) => {
-        const steel = bars.filter(b => barActsAt(b, side, p.xl)).map(b => b.bars);
+        const steel = actingAt(bars, side, p.xl).map((b) => b.bars);
         const depth = s.h - faceLayout(steel, s.b, c.cover, sd).centroidFromFace;
         return { provided: groupsArea(steel), strength, withMin: withMinimum(strength, code.minBottom(c, s.b, depth, { demand: s.row.demand, sagging: side === 'bottom' }), route) };
       };
@@ -845,7 +848,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const sd = a.stirrups?.[k]?.dia ?? c.stirrupDia;
     const full = (face: 'top' | 'bottom'): BarGroup[] => {
       const by = new Map<number, number>();
-      for (const b of bars) if (b.kind !== 'continuous' && barActsAt(b, face, xl, 1e-6)) by.set(b.bars.dia, (by.get(b.bars.dia) ?? 0) + b.bars.count);
+      for (const b of actingAt(bars, face, xl, 1e-6)) if (b.kind !== 'continuous') by.set(b.bars.dia, (by.get(b.bars.dia) ?? 0) + b.bars.count);
       return [...by].sort((p, q) => q[0] - p[0]).map(([dia, count]) => ({ dia, count }));
     };
     return { top: sectionGroups(a.top, full('top'), s.b, c, sd), bottom: sectionGroups(a.bottom, full('bottom'), s.b, c, sd) };
@@ -1284,7 +1287,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const z = zones[zi];
     const at = (face: 'top' | 'bottom'): BarGroup[] => {
       const by = new Map<number, number>();
-      for (const b of bars) if (barActsAt(b, face, xl, 1e-6)) by.set(b.bars.dia, (by.get(b.bars.dia) ?? 0) + b.bars.count);
+      for (const b of actingAt(bars, face, xl, 1e-6)) by.set(b.bars.dia, (by.get(b.bars.dia) ?? 0) + b.bars.count);
       return [...by].sort((p, q) => q[0] - p[0]).map(([dia, count]) => ({ dia, count }));
     };
     const tension = e.neg > e.pos ? 'top' : 'bottom';

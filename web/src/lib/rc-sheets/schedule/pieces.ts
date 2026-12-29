@@ -277,8 +277,14 @@ export function wallHorizontalShapes(r: WallRow, det: WallDetail, R: BendRules):
   return { horizontal: lapped(hookedStraight(0, len, 0, hd, R.mandrel(hd, 'longitudinal'), [true, true], 1, R.extension(hd, 90, 'longitudinal')), r.hLap), ubar: null };
 }
 
-/** Which way a horizontal's end hooks turn at height `z`: up, or down where the wall's top leaves them no room. */
-export const wallHookTurn = (r: WallRow, horizontal: BarShape, z: number): 1 | -1 => {
+/**
+ * Which way a horizontal's end hooks turn at height `z`: up into the storey above, or down into what
+ * the last storey stands on, all of one wall the same way so they do not meet; in a wall with
+ * nothing over or under it, down only where its top leaves them no room.
+ */
+export const wallHookTurn = (r: WallRow, up: WallRow | undefined, horizontal: BarShape, z: number): 1 | -1 => {
+  if (up) return 1;
+  if (r.stack?.below || r.onFooting) return -1;
   const hook = Math.max(...horizontal.pts.map((p) => p[1]));
   return z + hook <= r.height - r.cover || z - hook < r.cover ? 1 : -1;
 };

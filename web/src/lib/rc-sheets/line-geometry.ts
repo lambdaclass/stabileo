@@ -83,10 +83,11 @@ export function bentLegs(bar: Pick<LineBar, 'shape' | 'hooks'>): Array<{ length:
 }
 
 /** The line's extra bars as its table row writes them: each support's top bars and each span's bottom bars, the bent bars that work there marked `bentWord`. */
-export function extraBarsText(line: Pick<LineLayout, 'spans' | 'bars' | 'adopted'>, bentWord: string): { supports: string; spans: string } {
+export function extraBarsText(line: Pick<LineLayout, 'spans' | 'bars' | 'adopted' | 'supportFaces'>, bentWord: string): { supports: string; spans: string } {
   const bent = line.bars.filter((b) => b.kind === 'bent');
   const add = (own: string, at: (b: LineBar) => boolean) => [own, ...bent.filter(at).map((b) => `${b.bars.count}Ø${b.bars.dia} ${bentWord}`)].filter(Boolean).join(' + ');
-  const supports = lineSupports(line).map((xs, j) => {
+  const supports = lineSupports(line).map((axis, j, all) => {
+    const [before, after] = line.supportFaces?.[j] ?? [0, 0], xs = j === 0 ? axis + after : j === all.length - 1 ? axis - before : axis;
     const g = line.adopted.supportTop[j];
     const text = add(g?.count ? `${g.count}Ø${g.dia}` : '', (b) => barActsAt(b, 'top', xs, 1e-6));
     return text ? `${j + 1}: ${text}` : '';

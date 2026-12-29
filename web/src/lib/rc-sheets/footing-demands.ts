@@ -106,7 +106,7 @@ function modelled(f: FootingRecord, all: readonly FootingRecord[]): ModelledFoot
 
 /** A modelled footing with its centre read from where the column stands, which its node is not under when the column is offset. */
 const aboutColumn = (f: ModelledFooting, node: { x: number; y: number }, at: { x: number; y: number }): ModelledFooting =>
-  ({ ...f, ex: f.ex + node.x - at.x, ey: f.ey + node.y - at.y });
+  ({ ...f, ex: f.ex + (node.x - at.x), ey: f.ey + (node.y - at.y) });
 
 /** The reactions at several nodes as one action about `c`, m: their forces summed and their moments carried there. */
 export function summedAction(combo: string, rs: ReadonlyArray<Reaction3D & { x: number; y: number }>, c: { x: number; y: number }): FootingAction {

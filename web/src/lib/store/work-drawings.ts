@@ -15,8 +15,11 @@ import { memberNames, wallNames } from './member-names';
 import { coverOf, designData } from './design-data';
 import { resolveConcreteProperties } from './concrete-properties';
 import { regulationsStore } from './regulations.svelte';
-import { gridFromModel, sortedLevels } from '../model/grid';
+import { defaultLevelName, gridFromModel, sortedLevels } from '../model/grid';
+import { memberElevations } from './storey-levels';
 import { planTurn } from '../engine/section-in-plan';
+import { memberOffsetAt } from '../engine/member-offsets';
+import { resolveShellOffsetGlobal } from '../engine/shell-offsets';
 import { columnShapeOf } from '../engine/design/shaped-column';
 import { columnStacks } from '../engine/design/column-stacks';
 import { materialFamilyOf } from '../engine/steel/material-family';
@@ -41,6 +44,7 @@ import { corbelChecks } from './special-elements';
 import { anchorageFunctions } from '../codes/cirsoc201/anchorage';
 import { CIRSOC201_DESIGN_EDITION } from '../engine/codes/argentina/cirsoc201-basis';
 import { boundaryLoops } from '../model/mesh-boundary';
+import { plateSurfaceOf } from '../model/physical/plate';
 import { mergeBoxes, waffleVoids } from '../sheets/plans/waffle-voids';
 import { SLAB_LAYERS, slabBreakdown, slabLayerPlan, slabMarks, type PlanSlabPanel } from '../sheets/plans/slab-plan';
 import { storedDecisions } from './design-decisions';
@@ -102,7 +106,8 @@ function isSteelFrame(f: Frame): boolean {
 function gridOf(): { axes: PlanAxis[]; levels: Array<{ name: string; z: number }> } {
   const m = modelStore.model;
   const g = m.grid ?? gridFromModel(m.nodes.values(), m.elements.values());
-  const levels = sortedLevels(g).map((l) => ({ name: l.name, z: l.z }));
+  const floors = m.grid ? [] : memberElevations();
+  const levels = floors.length ? floors.map((z, i) => ({ name: defaultLevelName(i), z })) : sortedLevels(g).map((l) => ({ name: l.name, z: l.z }));
   // Without declared levels, the elevations the beams sit at.
   if (levels.length === 0) {
     const zs = [...new Set(frames().filter((f) => isLevel(f) && !isVertical(f)).map((f) => Math.round(f.a.z * 100) / 100))].sort((a, b) => a - b);
@@ -112,6 +117,14 @@ function gridOf(): { axes: PlanAxis[]; levels: Array<{ name: string; z: number }
   // ground floor over a basement included.
   const base = Math.min(0, ...levels.map((l) => l.z));
   return { axes: g.axes.map((a) => ({ name: a.name, axis: a.axis, at: a.at })), levels: levels.filter((l) => l.z > base + TOL) };
+}
+
+/** Where a member modelled between two points stands, its offset taken in, m in plan; its height stays the nodes'. */
+function standing(f: Pick<Frame, 'id'>, p: V3, end: 'nodeI' | 'nodeJ'): V3 {
+  const m = modelStore.model, e = m.elements.get(f.id);
+  if (!e?.offset) return p;
+  const o = memberOffsetAt(e as never, e[end], m.nodes as never, m.sections as never);
+  return { x: p.x + o.x, y: p.y + o.y, z: p.z };
 }
 
 /** A column's section in plan; `rotDeg` is the turn of its width b from global X. */
@@ -156,7 +169,7 @@ function formwork(c: PlanContext, axes: PlanAxis[], levels: Array<{ name: string
   const out: DrawingInput[] = [];
   levels.forEach((lv, li) => {
     const columns: PlanColumn[] = cols.filter((f) => Math.min(f.a.z, f.b.z) < lv.z - TOL && Math.max(f.a.z, f.b.z) > lv.z - TOL)
-      .map((f) => ({ name: names.get(posKey(f.a)) ?? `C${f.id}`, at: f.a, section: sectionOf(f) }));
+      .map((f) => ({ name: names.get(posKey(f.a)) ?? `C${f.id}`, at: standing(f, f.a, 'nodeI'), section: sectionOf(f) }));
     // One beam per span between supports, named as the desk names it (`member-names.ts`): the
     // pieces the slab's mesh cut it into are one beam on the plan.
     const named = memberNames(), spansDrawn = new Set<string>();
@@ -166,7 +179,7 @@ function formwork(c: PlanContext, axes: PlanAxis[], levels: Array<{ name: string
       const sp = named.span(f.id);
       if (sp && spansDrawn.has(sp.key)) return [];
       if (sp) spansDrawn.add(sp.key);
-      return [{ name: named.name(f.id), a: sp ? P(sp.start) : f.a, b: sp ? P(sp.end) : f.b, width: s?.b ?? 0.2, depth: s?.h ?? 0.5 }];
+      return [{ name: named.name(f.id), a: standing(f, sp ? P(sp.start) : f.a, 'nodeI'), b: standing(f, sp ? P(sp.end) : f.b, 'nodeJ'), width: s?.b ?? 0.2, depth: s?.h ?? 0.5 }];
     }));
     const slabs: PlanSlab[] = [], walls: PlanWall[] = [];
     for (const g of groups) {
@@ -178,7 +191,8 @@ function formwork(c: PlanContext, axes: PlanAxis[], levels: Array<{ name: string
         const waffle = loops.length ? waffleOf(g, loops) : undefined;
         slabs.push({ name: `L${(li + 1) * 100 + slabs.length + 1}`, outline: loops[0] ?? hull(pts), ...(loops.length > 1 ? { holes: loops.slice(1) } : {}), thickness: physicalThickness(g) ?? 0.12, ...(waffle ? { waffle } : {}) });
       } else if (g.physical.kind === 'wall' && Math.min(...pts.map((p) => p.z)) < lv.z - TOL && Math.max(...pts.map((p) => p.z)) > lv.z - TOL) {
-        const [a, b] = farthest(pts);
+        const surface = plateSurfaceOf(g)?.offset, off = (surface && resolveShellOffsetGlobal(surface, pts)) ?? { x: 0, y: 0 };
+        const [a, b] = farthest(pts).map((p) => ({ x: p.x + off.x, y: p.y + off.y })) as [V2, V2];
         walls.push({ name: g.name || `T${walls.length + 1}`, a, b, thickness: physicalThickness(g) ?? 0.2 });
       }
     }
@@ -354,7 +368,8 @@ function baseColumns(): SetoutColumn[] {
   return cols.filter((f) => Math.abs(Math.min(f.a.z, f.b.z) - z0) < TOL).map((f) => {
     const sec = sectionOf(f);
     const b = sec.kind === 'rect' || sec.kind === 'other' ? sec.b : sec.kind === 'circle' ? sec.D : 0.3, h = sec.kind === 'rect' || sec.kind === 'other' ? sec.h : sec.kind === 'circle' ? sec.D : 0.3;
-    return { name: names.get(posKey(f.a)) ?? `#${f.id}`, x: f.a.x, y: f.a.y, b, h, ...('rotDeg' in sec && sec.rotDeg ? { rotDeg: sec.rotDeg } : {}) };
+    const at = standing(f, f.a, 'nodeI');
+    return { name: names.get(posKey(f.a)) ?? `#${f.id}`, x: at.x, y: at.y, b, h, ...('rotDeg' in sec && sec.rotDeg ? { rotDeg: sec.rotDeg } : {}) };
   });
 }
 
@@ -481,7 +496,7 @@ function foundations(c: PlanContext, axes: PlanAxis[]): DrawingInput[] {
     return {
       name: `Z${i + 1}`, at: { x: n?.x ?? 0, y: n?.y ?? 0 }, B: f.B, L: f.L, thickness: f.thickness, rotDeg: f.rotationDeg ?? 0,
       ecc: { x: f.eccentricityB ?? 0, y: f.eccentricityL ?? 0 }, founding: f.foundingElevation, kind: f.kind,
-      ...(col && n ? { column: { name: '', at: { x: n.x, y: n.y }, section: sectionOf(col) } } : {}),
+      ...(col && n ? { column: { name: '', at: standing(col, { x: n.x, y: n.y, z: 0 }, col.nodeI === f.nodeId ? 'nodeI' : 'nodeJ'), section: sectionOf(col) } } : {}),
       ...(mats ? { mats } : {}),
     };
   });

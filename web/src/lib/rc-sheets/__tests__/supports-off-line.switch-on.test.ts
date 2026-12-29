@@ -100,7 +100,14 @@ describe('a wall\'s bars where the storeys differ', () => {
     for (const p of pts(dowels)) expect(Math.abs(p[1] - 0.09)).toBeLessThan(0.075);
   });
 
-  it('turns the hooks of the top horizontals down where the wall ends', () => {
+  it('turns every hook of a storey the same way: up under another storey, down in the last one', () => {
+    const rows = stackOf(3);
+    const turns = (r: WallRow) => new Set(barsOf(rows, r).filter((b) => b.kind === 'horizontal').map((b) => { const p = b.segments[0]!; return Math.sign(p[0]![2] - p[1]![2]); }));
+    expect([turns(rows[0]!), turns(rows[1]!)]).toEqual([new Set([1]), new Set([-1])]);
+    expect(Math.max(...pts(barsOf(rows, rows[1]!)).map((p) => p[2]))).toBeLessThanOrEqual(6);
+  });
+
+  it('turns the hooks of the top horizontals down where a wall alone ends', () => {
     for (const h of [0.7, 1.2, 2.1, 2.8, 3]) {
       const [r] = [wallRow(storey('wall:9:0', 0, h), ctx, mesh, fmt)];
       const zs = pts(barsOf([r!], r!).filter((b) => b.kind === 'horizontal')).map((p) => p[2]);

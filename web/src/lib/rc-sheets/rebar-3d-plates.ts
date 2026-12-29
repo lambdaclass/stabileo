@@ -77,7 +77,7 @@ export function wallBars3d(rows: readonly WallRow[], r: WallRow, f: Frame, o: Pi
   const grid = wallGrid(r, det), hd = det.horizontals.dia / 1000;
   const { horizontal, ubar } = wallHorizontalShapes(r, det, R);
   for (const z of grid.horizontals) {
-    const turn = wallHookTurn(r, horizontal, z);
+    const turn = wallHookTurn(r, up, horizontal, z);
     for (const y of det.horizontals.y) out.push(barOf(horizontal, laid(horizontal, f, (u, w) => [c + u, y - t / 2, z + turn * w]), { ...base, kind: 'horizontal', tone: 'horizontal', set: `${r.key}:h:${y}` }));
     if (!ubar || det.horizontals.y.length < 2) continue;
     const y0 = det.horizontals.y[0]! - t / 2;

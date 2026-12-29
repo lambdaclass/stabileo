@@ -4,6 +4,7 @@
  * over the level's slab outlines and the grid's axes. The workspace draws it and the plans export
  * draws it to scale, both from this.
  */
+import { memberOffsetAt } from '../engine/member-offsets';
 import { planAxes, planTurn, type PlanAxes } from '../engine/section-in-plan';
 import { centimetres } from './format';
 import { columnSection } from './drawing';
@@ -47,7 +48,7 @@ export interface StructurePlan {
 
 export interface StructureModel {
   nodes: ReadonlyMap<number, { x: number; y: number; z?: number }>;
-  elements: ReadonlyMap<number, { nodeI: number; nodeJ: number; sectionId: number; rollAngle?: number; type?: string }>;
+  elements: ReadonlyMap<number, { nodeI: number; nodeJ: number; sectionId: number; rollAngle?: number; type?: string; offset?: unknown }>;
   sections?: ReadonlyMap<number, { rotation?: number }>;
   axes?: ReadonlyArray<{ name: string; axis: 'x' | 'y'; at: number }>;
 }
@@ -123,14 +124,22 @@ function columnTurn(m: StructureModel, node: number): { rotDeg: number; axes: Pl
   return UNTURNED;
 }
 
+/** Where a beam's axis stands at one of its nodes, the offset of the member ending there taken in. */
+function standsAt(m: StructureModel, member: string | undefined, node: number | undefined): Pt | null {
+  const p = node === undefined ? undefined : m.nodes.get(node), e = member?.startsWith('e') ? m.elements.get(Number(member.slice(1))) : undefined;
+  if (!p || node === undefined) return null;
+  const o = e?.offset ? memberOffsetAt(e as never, node, m.nodes, m.sections) : { x: 0, y: 0 };
+  return [p.x + o.x, p.y + o.y];
+}
+
 function beamItems(rows: StructureRows, level: string, m: StructureModel, unplaced: string[]): PlanBeamItem[] {
   const out: PlanBeamItem[] = [];
   for (const line of rows.line.filter((l) => (l.level ?? '') === level)) {
     const spans = rows.beam.filter((r) => r.demand.line?.group === line.group).sort((p, q) => (p.demand.line?.index ?? 0) - (q.demand.line?.index ?? 0));
     const axes = lineSupports(line);
     const drawn = spans.map((r) => {
-      const a = m.nodes.get(r.demand.line?.startNode ?? -1), b = m.nodes.get(r.demand.line?.endNode ?? -1);
-      return a && b ? { a: [a.x, a.y] as Pt, b: [b.x, b.y] as Pt, width: r.b } : null;
+      const from = standsAt(m, r.demand.memberKeys?.[0], r.demand.line?.startNode), to = standsAt(m, r.demand.memberKeys?.at(-1), r.demand.line?.endNode);
+      return from && to ? { a: from, b: to, width: r.b } : null;
     });
     if (!drawn.length || drawn.some((d) => !d)) { unplaced.push(line.key); continue; }
     const placed = drawn as Array<{ a: Pt; b: Pt; width: number }>;

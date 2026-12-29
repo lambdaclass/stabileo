@@ -37,6 +37,16 @@ function rows(): StructureRows {
 describe('the beams of a level in plan', () => {
   const plan = structurePlan('beam', 'N1', rows(), model({ axes: [{ name: 'A', axis: 'x', at: 0 }, { name: '1', axis: 'y', at: 0 }, { name: 'Z', axis: 'x', at: 40 }] }));
 
+  it('draws a line where its members stand off their nodes', () => {
+    const r = rows(), off = { frame: 'global', i: { x: 0, y: 0.1, z: -0.2 }, j: { x: 0, y: 0.1, z: -0.2 } };
+    r.beam = r.beam.map((b, k) => ({ ...b, demand: { ...b.demand, memberKeys: [`e${21 + k}`] } }));
+    const m = model(), elements = new Map([...m.elements, ...r.beam.map((b, k) => [21 + k, { nodeI: b.demand.line!.startNode, nodeJ: b.demand.line!.endNode, sectionId: 1, offset: off }] as const)]);
+    const [it] = structurePlan('beam', 'N1', r, { ...m, elements } as StructureModel).items;
+    if (it?.kind !== 'beam') throw new Error('no line');
+    expect(it.spans.map((s) => [...s.a, ...s.b])).toEqual([[0, 0.1, 5, 0.1], [5, 0.1, 9, 0.1]]);
+    for (const c of it.cuts) expect(c[1]).toBeCloseTo(0.1, 9);
+  });
+
   it('draws each span axis to axis at its width, with the line\'s bars in short and its status', () => {
     expect(plan.items).toHaveLength(1);
     const it = plan.items[0]!;
