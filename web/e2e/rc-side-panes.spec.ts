@@ -43,6 +43,9 @@ if (BUILD_FEATURES.proRcSheets) {
     await view.selectOption('pressure');
     await expect(map.locator('[data-family="footing"]'), 'the arrangement in view, adopted or not').toHaveCount(await ws.getByTestId('rc-row').count());
     await expect.poll(async () => Number(await map.getByTestId('rc-map-ramp').getAttribute('data-max'))).toBeGreaterThan(0);
+    const footing = map.locator('[data-family="footing"]').first();
+    await footing.click({ position: { x: 5, y: 5 } });
+    await expect(ws.locator(`[data-testid="rc-row"][data-key="${await footing.getAttribute('data-key')}"]`), 'one not adopted yet opens too').toHaveClass(/open/);
     await ws.getByTestId('rc-tab-vertical').click();
 
     await ws.getByTestId('rc-pane-add').click();
