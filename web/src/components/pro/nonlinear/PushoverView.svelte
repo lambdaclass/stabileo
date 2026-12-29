@@ -145,7 +145,7 @@
   .po-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .po-check { display: inline-flex; gap: 4px; align-items: center; }
   .po-readout { font-variant-numeric: tabular-nums; color: var(--st-text); }
-  .po-hint { margin: 0; font-size: 0.6rem; color: var(--st-text-3); }
+  .po-hint { margin: 0; font-size: 0.62rem; color: var(--st-text-3); }
   .po-warn { margin: 0; font-size: 0.62rem; color: var(--st-warn); }
   svg { width: 100%; max-width: 420px; height: auto; touch-action: none; }
   .po-axis { stroke: var(--st-surface-3); stroke-width: 1; }

@@ -48,7 +48,7 @@
   </section>
 
 <style>
-    .muted { margin: 0; color: var(--st-text-2); font-size: 0.68rem; line-height: 1.35; }
+    .muted { margin: 0; color: var(--st-text-2); font-size: 0.74rem; line-height: 1.35; }
   .muted { display: inline; }
   .me-sec { font-size: 0.72rem; border: 1px solid var(--st-hair); border-radius: 4px; padding: 0.4rem 0.5rem; display: flex; flex-direction: column; gap: 0.35rem; }
   .me-sec summary { cursor: pointer; font-weight: 600; }

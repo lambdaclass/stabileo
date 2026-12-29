@@ -602,6 +602,11 @@ export type LineRedesign = (o: RedesignWith & { b?: number; h?: number }) => { l
 const lineRedesigners = new Map<number, LineRedesign>();
 export const lineRedesignerOf = (group: number): LineRedesign | undefined => lineRedesigners.get(group);
 
+/** A line laid out again with other bars, as the last build read its demands: what its drawing shows while a bar end is dragged, before the bars are adopted. */
+export type LinePreview = (bars: LineAdopted) => LineLayout;
+const linePreviews = new Map<string, LinePreview>();
+export const linePreviewOf = (key: string): LinePreview | undefined => linePreviews.get(key);
+
 const rowFc = new Map<string, number>();
 /** The concrete a row was designed with, MPa, as the last build read it. */
 export const concreteOfRow = (key: string): number | undefined => rowFc.get(key);
@@ -610,6 +615,7 @@ export const concreteOfRow = (key: string): number | undefined => rowFc.get(key)
 export function forgetRedesigners(): void {
   redesigners.clear();
   lineRedesigners.clear();
+  linePreviews.clear();
   rowFc.clear();
 }
 
@@ -742,7 +748,9 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
     const la = own && ctx.seismic && !edited.has(`line:${g}`) && own.bent?.some((x) => x.count > 0) ? undefined : own;
     if (la) linesAdopted.add(g);
     const layout = cachedLine(first.demand, [code, ctx, la, dec, rows.map((r) => r.key)], () => rules.beamLine(rows, ctx, la, fmt));
-    line.push(withMissingForces(layout, rows.flatMap((r) => r.demand.missing ?? []), Math.min(...rows.map((r) => r.demand.combos.length)), rows.flatMap((r) => r.demand.oblique ?? [])));
+    const read = (l: LineLayout) => withMissingForces(l, rows.flatMap((r) => r.demand.missing ?? []), Math.min(...rows.map((r) => r.demand.combos.length)), rows.flatMap((r) => r.demand.oblique ?? []));
+    line.push(read(layout));
+    linePreviews.set(`line:${g}`, (bars) => read(rules.beamLine(rows, ctx, bars, fmt)));
     const sortedRows = [...rows].sort((p, q) => (p.demand.line?.index ?? 0) - (q.demand.line?.index ?? 0));
     sortedRows.forEach((r, k) => { const sa = layout.spanAdopted[k]; if (sa) derived.set(r.key, sa); });
     rowFc.set(`line:${g}`, ctx.mat.fc);
@@ -963,6 +971,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
     if (own) for (const sd of straps.values()) {
       if (sd.group === undefined) continue;
       const g = sd.group;
+      linePreviews.delete(`line:${g}`);
       const li = line.findIndex((l) => l.key === `line:${g}`);
       if (li >= 0) line[li] = sd.line;
       const bi = beam.findIndex((b) => b.key === sd.beam.key);

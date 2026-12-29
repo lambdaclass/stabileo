@@ -894,10 +894,12 @@ export function slabDemands(m: DemandInput, thickness: (g: DemandGroup) => numbe
     const missing: string[] = [];
     const field = new Map<string, NonNullable<SlabDemand['topField']>[number]>();
     const moments: Record<string, readonly [number, number, number]> = {};
+    const peaks = new Map<string, [number, number, number, number]>();
     for (const set of m.sets) {
       const c: SlabComboForces = { combo: set.name, bottomX: 0, bottomY: 0, topX: 0, topY: 0, qx: 0, qy: 0 };
       const shears: Array<{ key: string; q: readonly number[] }> = [];
       const tops: Array<{ key: string; topX: number; topY: number }> = [];
+      const all: Array<[string, Record<SlabFace, number>]> = [];
       const read = new Set<string>();
       for (const row of shellRowsIn(set, m.shells, keys)) {
         const key = `${row.kind === 'quad' ? 'q' : 'p'}${row.id}`;
@@ -908,6 +910,7 @@ export function slabDemands(m: DemandInput, thickness: (g: DemandGroup) => numbe
         if (m.sets.length === 1) moments[key] = [k * mo.xx, k * mo.yy, k * mo.xy];
         const wa = woodArmer(k * mo.xx, k * mo.yy, k * mo.xy);
         for (const f of SLAB_FACE_KEYS) c[f] = Math.max(c[f], wa[f]);
+        all.push([key, wa]);
         if (wa.topX > 1e-6 || wa.topY > 1e-6) tops.push({ key, topX: wa.topX, topY: wa.topY });
         const sh = row.global.shear;
         if (sh && !nearColumn.has(key)) { shears.push({ key, q: sh }); c.qx = Math.max(c.qx, Math.abs(sh[0])); c.qy = Math.max(c.qy, Math.abs(sh[1])); }
@@ -934,6 +937,11 @@ export function slabDemands(m: DemandInput, thickness: (g: DemandGroup) => numbe
       }
       if (read.size < keys.size || (!shears.length && !ribbed)) { missing.push(set.name); continue; }
       for (const f of SLAB_FACE_KEYS) if (c[f] > best[f].value) best[f] = { value: c[f], source: { combo: set.name } };
+      for (const [key, wa] of all) {
+        const p = peaks.get(key);
+        if (!p) peaks.set(key, SLAB_FACE_KEYS.map((f) => Math.max(0, wa[f])) as [number, number, number, number]);
+        else for (let i = 0; i < 4; i++) p[i] = Math.max(p[i]!, wa[SLAB_FACE_KEYS[i]!]);
+      }
       for (const t of tops) {
         const ct = centre.get(t.key);
         const fe = field.get(t.key) ?? (ct ? { x: ct.x, y: ct.y, topX: 0, topY: 0, box: boxOf.get(t.key)! } : undefined);
@@ -950,6 +958,7 @@ export function slabDemands(m: DemandInput, thickness: (g: DemandGroup) => numbe
       memberKeys: [...flipOf.keys()], key: `slab:${g.id}`, name: g.name, level: g.level, ...(moved ? { mid: moved.z } : {}),
       lx: bounds.x1 - bounds.x0, ly: bounds.y1 - bounds.y0, bounds, h, m: best, q, combos,
       ...(field.size ? { topField: [...field.values()] } : {}),
+      ...(peaks.size && !ribbed ? { faceField: [...peaks].map(([key, p]) => ({ box: boxOf.get(key)!, m: p })) } : {}),
       ...(g.holes?.length ? { openings: g.holes.map((hl) => hl.map((p) => ({ x: p.x, y: p.y }))) } : {}),
       ...(m.sets.length === 1 && !missing.length ? { moments } : {}),
       ...(missing.length ? { missing } : {}),

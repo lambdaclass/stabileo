@@ -1,6 +1,7 @@
 <!-- The steel members made composite: filled or encased columns, beams under a slab. -->
 <script lang="ts">
   import { untrack } from 'svelte';
+  import InfoTip from '../../../InfoTip.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import { modelStore } from '../../../../lib/store';
   import { patchDesignData } from '../../../../lib/store/design-data';
@@ -42,8 +43,7 @@
 </script>
 
   <details class="me-sec" bind:open={shown} data-testid="mat-composite">
-    <summary>{t('mat.composite.title')} <span class="muted">· {tp('mat.composite.count', { n: members.filter((e) => (e as { composite?: unknown }).composite).length })}</span></summary>
-    <p class="muted">{t('mat.composite.hint')}</p>
+    <summary>{t('mat.composite.title')}<InfoTip text={t('mat.composite.hint')} /> <span class="muted">· {tp('mat.composite.count', { n: members.filter((e) => (e as { composite?: unknown }).composite).length })}</span></summary>
     <label class="me-row">{t('mat.member')}
       <select value={member ?? ''} onchange={(e) => pick(Number(e.currentTarget.value))} data-testid="mat-composite-member">
         <option value="" disabled>—</option>
@@ -87,7 +87,7 @@
   </details>
 
 <style>
-    .muted { margin: 0; color: var(--st-text-2); font-size: 0.68rem; line-height: 1.35; }
+    .muted { margin: 0; color: var(--st-text-2); font-size: 0.74rem; line-height: 1.35; }
   .muted { display: inline; }
   .me-sec { font-size: 0.72rem; border: 1px solid var(--st-hair); border-radius: 4px; padding: 0.4rem 0.5rem; display: flex; flex-direction: column; gap: 0.35rem; }
   .me-sec summary { cursor: pointer; font-weight: 600; }

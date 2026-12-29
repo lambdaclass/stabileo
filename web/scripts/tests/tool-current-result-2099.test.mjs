@@ -7,8 +7,8 @@ import { chromium } from 'playwright';
 const root = resolve(import.meta.dirname, '../..');
 const fixture = `
   import { mount, unmount } from 'svelte';
-  import Calculator from './src/components/tools/CalculatorTool.svelte';
-  import Batch from './src/components/tools/BatchTool.svelte';
+  import Calculator from './src/components/tools/MainToolsPage.svelte';
+  import Batch from './src/components/tools/MainBatchTool.svelte';
   import { EXAMPLE, TOOL_IDS } from './src/components/tools/calculators';
   import { DEFAULT_BATCH, BATCH_IDS } from './src/components/tools/batch';
   import { serializePrerenderedResult } from './src/components/tools/prerendered-result';
@@ -34,7 +34,7 @@ const fixture = `
       document.head.appendChild(script);
     }
     window.defaults = params;
-    window.instance = mount(calculator ? Calculator : Batch, { target: document.body, props: { id } });
+    window.instance = mount(calculator ? Calculator : Batch, { target: document.body, props: calculator ? { path: '/tools/' + id } : { id } });
   };
   window.finish = async (failed = false, value = 101) => {
     const next = window.pending.shift();
@@ -44,6 +44,8 @@ const fixture = `
   window.dispose = () => unmount(window.instance);
 `;
 
+const busy = async page => (await page.locator('.tool-inputs [role="status"]').count()) > 0 || (await page.locator('[data-testid="engine-value"]').count()) === 0;
+
 test('known wrong result: #2099 — tool completions belong to the current inputs', async t => {
   const built = await build({
     root,
@@ -51,13 +53,15 @@ test('known wrong result: #2099 — tool completions belong to the current input
       name: 'tool-current-result-fixture', enforce: 'pre',
       resolveId(id, importer) {
         if (id === 'tool-current-result-fixture') return '\0tool-current-result-fixture';
-        if (importer?.endsWith('Tool.svelte') && ['./solve', './batch-solve'].includes(id)) return '\0deferred-tool-solve';
-        if (importer?.endsWith('Tool.svelte') && id === './share') return '\0tool-share';
-        if (importer?.endsWith('Tool.svelte') && id === './figures/FigureBoard.svelte') return resolve(root, 'scripts/tests/.empty-tool-figure-2099.svelte');
+        if (/\/Main(ToolsPage|BatchTool)\.svelte$/.test(importer ?? '') && ['./solve', './batch-solve'].includes(id)) return '\0deferred-tool-solve';
+        if (importer?.endsWith('/ToolEditorLink.svelte') && id === './share') return '\0tool-share';
+        if (/\/Main(ToolsPage|BatchTool)\.svelte$/.test(importer ?? '') && /\/(MainBatchViewer|MainToolPreview|LandingFooter|RelatedLinks|PublicLink)\.svelte$/.test(id)) return resolve(root, 'scripts/tests/.empty-tool-part-2099.svelte');
+        if (importer?.endsWith('/MainToolsPage.svelte') && id === './load-main-detail') return '\0no-tool-detail';
       },
       load(id) {
         if (id === '\0tool-current-result-fixture') return fixture.replaceAll("from './src/", `from '${root}/src/`);
-        if (id.endsWith('/.empty-tool-figure-2099.svelte')) return '<div></div>';
+        if (id.endsWith('/.empty-tool-part-2099.svelte')) return '<div></div>';
+        if (id === '\0no-tool-detail') return 'export const batchTool = undefined, toolViewer = undefined;';
         if (id === '\0tool-share') return 'export const editorUrl = () => "#editor";';
         if (id === '\0deferred-tool-solve') return `
           const solve = (id, values) => new Promise((resolve, reject) => { window.started.push({id, values}); window.pending.push({resolve, reject}); });
@@ -96,7 +100,7 @@ test('known wrong result: #2099 — tool completions belong to the current input
             await page.waitForFunction(() => document.querySelector('[data-testid="engine-value"]')?.textContent.includes('202'));
             await page.evaluate(failed => window.finish(failed), failed);
             assert.match(await page.evaluate(() => document.querySelector('[data-testid="engine-value"]')?.textContent ?? ''), /202/);
-            assert.equal(await page.locator('[data-testid="tool-results"]').getAttribute('aria-busy'), 'false');
+            assert.equal(await busy(page), false);
             assert.equal(await page.locator('[role="alert"]').count(), 0);
           } finally { await page.close(); }
         });
@@ -109,11 +113,11 @@ test('known wrong result: #2099 — tool completions belong to the current input
           await page.locator('[data-testid="e"]').fill(String(await page.evaluate(() => window.defaults.e + 2)));
           await page.evaluate(() => window.finish());
           await page.waitForFunction(() => window.started.length === 2);
-          assert.equal(await page.locator('[data-testid="tool-results"]').getAttribute('aria-busy'), 'true');
+          assert.equal(await busy(page), true);
           assert.equal(await page.locator('[data-testid="engine-value"]').count(), 0);
           await page.evaluate(() => window.finish(false, 303));
           await page.waitForFunction(() => document.querySelector('[data-testid="engine-value"]')?.textContent.includes('303'));
-          assert.equal(await page.locator('[data-testid="tool-results"]').getAttribute('aria-busy'), 'false');
+          assert.equal(await busy(page), false);
           assert.equal(await page.locator('[role="alert"]').count(), 0);
         } finally { await page.close(); }
       });
@@ -124,10 +128,10 @@ test('known wrong result: #2099 — tool completions belong to the current input
           await page.waitForFunction(() => window.pending.length === 1);
           await page.evaluate(() => window.finish(true));
           await page.waitForSelector('[role="alert"]');
-          assert.equal(await page.locator('[data-testid="tool-results"]').getAttribute('aria-busy'), 'true');
+          assert.equal(await page.locator('[data-testid="engine-value"]').count(), 0);
           await page.locator('[data-testid="e"]').fill(String(await page.evaluate(() => window.defaults.e + 1)));
           await page.waitForFunction(() => document.querySelector('[data-testid="engine-value"]')?.textContent.includes('202'));
-          assert.equal(await page.locator('[data-testid="tool-results"]').getAttribute('aria-busy'), 'false');
+          assert.equal(await busy(page), false);
           assert.equal(await page.locator('[role="alert"]').count(), 0);
         } finally { await page.close(); }
       });

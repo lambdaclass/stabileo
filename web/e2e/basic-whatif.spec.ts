@@ -6,8 +6,14 @@
  * diagram in the ribbon took the panel off screen; and changing a support
  * into a mechanism silently kept the last good diagram.
  */
-import { test, expect } from './fixtures';
+import { test, expect, type Page } from './fixtures';
 import { openAdvancedFunction } from './advanced-panel';
+
+const supportPositions = (page: Page) => page.evaluate(() => {
+  const { snapshot } = JSON.parse(window.__stabileo.serializeProject());
+  const nodes = new Map<number, { x: number }>(snapshot.nodes);
+  return snapshot.supports.map(([, s]: [number, { nodeId: number }]) => nodes.get(s.nodeId)!.x);
+});
 
 test.describe('@slow explore', () => {
   test('a slider keeps the diagram, a mechanism is said, closing restores', async ({ page }) => {
@@ -200,6 +206,8 @@ test('@slow a support station slider cannot select an occupied endpoint', async 
   const member = await place.locator('option[value^="m:"]').first().getAttribute('value');
   await place.selectOption(member!);
   const slider = page.locator('input[data-testid^=whatif-supportnode-]').first();
+  const span = Number(await slider.getAttribute('max'));
+  await expect.poll(() => supportPositions(page)).toContain(span / 2);
   await slider.focus();
   const originalStation = await slider.inputValue();
   const version = await page.evaluate(() => window.__stabileo.modelVersion());
@@ -226,11 +234,7 @@ test('@slow two supports can use different stations on one member', async ({ pag
     el.value = String(Number(el.max) * f);
     el.dispatchEvent(new Event('input', { bubbles: true }));
   }, fraction);
-  const positions = () => page.evaluate(() => {
-    const { snapshot } = JSON.parse(window.__stabileo.serializeProject());
-    const nodes = new Map<number, { x: number }>(snapshot.nodes);
-    return snapshot.supports.map(([, s]: [number, { nodeId: number }]) => nodes.get(s.nodeId)!.x);
-  });
+  const positions = () => supportPositions(page);
   const span = Number(await sliders.first().getAttribute('max'));
   await expect.poll(positions).toContain(span / 2);
   await controls.nth(1).selectOption(member);

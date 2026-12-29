@@ -1118,7 +1118,7 @@
                     <td>{diag.metric}</td>
                     <td class="col-num">{fmtNum(diag.value)}</td>
                     <td class="col-num">{fmtNum(diag.threshold)}</td>
-                    <td style="font-size:0.6rem">{diag.message}</td>
+                    <td style="font-size:0.62rem">{diag.message}</td>
                   </tr>
                 {/each}
               </tbody>
@@ -1335,7 +1335,7 @@
     box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.6);
   }
   .rp-out-list[hidden] { display: none; }
-  .rp-out-group { margin: 6px 6px 2px; font-family: var(--st-mono); font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
+  .rp-out-group { margin: 6px 6px 2px; font-family: var(--st-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
   .rp-out-list .res-tab { justify-content: space-between; width: 100%; padding: 5px 8px; font-size: 0.76rem; color: var(--st-text-2); }
   .rp-out-list .res-tab.on { border-color: transparent; background: var(--st-surface-3); }
 
@@ -1412,7 +1412,7 @@
 
   .res-detail > summary::before {
     content: '▸ ';
-    font-size: 0.55rem;
+    font-size: 0.62rem;
     color: var(--st-text-3);
   }
 
@@ -1433,7 +1433,7 @@
   .res-count {
     font-weight: 400;
     color: var(--st-text-3);
-    font-size: 0.58rem;
+    font-size: 0.62rem;
   }
 
   .pro-res-table-wrap { overflow-x: auto; }
@@ -1441,13 +1441,13 @@
   .pro-res-table { width: 100%; border-collapse: collapse; font-size: 0.68rem; }
   .pro-res-table thead { position: sticky; top: 0; z-index: 1; }
   .pro-res-table th {
-    padding: 4px 5px; text-align: left; font-size: 0.56rem; font-weight: 600;
+    padding: 4px 5px; text-align: left; font-size: 0.62rem; font-weight: 600;
     color: var(--st-text-3); text-transform: uppercase; background: var(--st-surface); border-bottom: 1px solid var(--st-surface-3);
   }
   .pro-res-table td { padding: 3px 5px; border-bottom: 1px solid var(--st-surface-2); color: var(--st-text-2); }
   .col-id { width: 30px; color: var(--st-text-3); font-family: monospace; text-align: center; }
   .col-num { font-family: monospace; text-align: right; font-size: 0.66rem; }
-  .col-end { font-size: 0.6rem; color: var(--st-text-3); font-weight: 600; text-align: center; width: 20px; }
+  .col-end { font-size: 0.62rem; color: var(--st-text-3); font-weight: 600; text-align: center; width: 20px; }
   .col-type { font-size: 0.62rem; color: var(--st-info); text-align: center; width: 40px; }
 
   .shell-table-label {
@@ -1459,8 +1459,8 @@
   .pro-res-table tr.selected td { background: rgba(0, 255, 255, 0.12); }
 
   .shell-table-legend {
-    font-size: 0.6rem; color: var(--st-text-2); line-height: 1.4; margin: 2px 0 6px;
-    padding: 4px 6px; border-left: 2px solid var(--st-hair-strong); background: rgba(40, 70, 90, 0.25);
+    font-size: 0.62rem; color: var(--st-text-2); line-height: 1.4; margin: 2px 0 6px;
+    padding: 4px 6px; border-left: 1px solid var(--st-hair-strong); background: rgba(40, 70, 90, 0.25);
   }
   /* Governing cell (largest |value|) in a shell column */
   .pro-res-table td.gov {
@@ -1470,12 +1470,12 @@
   /* Negligible-column header marker */
   .pro-res-table th.th-zero { color: var(--st-text-3); }
   .zero-badge {
-    font-size: 0.5rem; font-weight: 700; color: var(--st-surface); background: var(--st-text-3);
+    font-size: 0.62rem; font-weight: 700; color: var(--st-surface); background: var(--st-text-3);
     border-radius: 3px; padding: 0 3px; margin-left: 3px; vertical-align: middle;
   }
   /* Peak |value| summary footer row */
   .pro-res-table tfoot .shell-peak-row td {
-    border-top: 1px solid var(--st-surface-3); font-size: 0.6rem; color: var(--st-value);
+    border-top: 1px solid var(--st-surface-3); font-size: 0.62rem; color: var(--st-value);
     font-weight: 600; background: color-mix(in srgb, var(--st-surface-3) 60%, transparent);
   }
   .pro-res-table tfoot .shell-peak-row td:first-child { text-align: left; font-family: inherit; }
@@ -1486,7 +1486,7 @@
   }
 
   .col-node-id {
-    font-size: 0.54rem;
+    font-size: 0.62rem;
     font-family: monospace;
     color: var(--st-text-3);
     text-align: right;
@@ -1534,9 +1534,9 @@
     cursor: pointer;
   }
   .pro-query-card:hover { border-color: var(--st-value); }
-  .pqc-label { font-size: 0.55rem; color: var(--st-text-3); text-transform: uppercase; font-weight: 600; }
+  .pqc-label { font-size: 0.62rem; color: var(--st-text-3); text-transform: uppercase; font-weight: 600; }
   .pqc-val { font-size: 0.9rem; font-family: monospace; color: var(--st-value); font-weight: 600; }
-  .pqc-meta { font-size: 0.6rem; color: var(--st-text-3); font-family: monospace; }
+  .pqc-meta { font-size: 0.62rem; color: var(--st-text-3); font-family: monospace; }
 
   .pro-query-empty {
     padding: 6px 8px;
@@ -1548,7 +1548,7 @@
   }
 
   .pro-query-rowcount {
-    font-size: 0.58rem;
+    font-size: 0.62rem;
     color: var(--st-text-3);
     margin-top: 4px;
   }
@@ -1580,7 +1580,7 @@
 
   .pro-query-export-cap {
     margin-top: 4px;
-    font-size: 0.58rem;
+    font-size: 0.62rem;
     color: var(--st-text-3);
     font-style: italic;
   }

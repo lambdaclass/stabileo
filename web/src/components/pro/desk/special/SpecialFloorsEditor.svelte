@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
   import { usesNbrStability } from '../../../../lib/store/steel-demand-basis';
+  import InfoTip from '../../../InfoTip.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import { modelStore } from '../../../../lib/store';
   import { slabJointShears } from '../../../../lib/store/slab-joint-shear';
@@ -81,7 +82,7 @@
 </script>
 
 <div class="sf" data-testid="special-floors">
-  <p class="muted">{t('sfl.lead')}</p>
+  <h4 class="pk-title">{t('desk.tab.special')}<InfoTip text={t('sfl.lead')} /></h4>
 
   <details class="sf-sec" open data-testid="spec-panels">
     <summary>{t('sfl.panels')} <span class="muted">· {tp('sfl.count', { n: panels.length })}</span></summary>

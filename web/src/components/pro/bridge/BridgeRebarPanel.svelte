@@ -217,7 +217,7 @@
   .br-sk { width: 120px; }
   .br-detail { background: var(--st-surface-2); }
   .br-link { background: none; border: none; padding: 0; color: var(--st-interactive); cursor: pointer; font-size: inherit; text-align: left; }
-  .br-art { display: block; color: var(--st-text-3); font-size: 0.6rem; }
+  .br-art { display: block; color: var(--st-text-3); font-size: 0.62rem; }
   .br-r { font-family: var(--st-mono); }
   .br-r.ok { color: var(--st-ok); }
   .br-r.near { color: var(--st-warn); }
