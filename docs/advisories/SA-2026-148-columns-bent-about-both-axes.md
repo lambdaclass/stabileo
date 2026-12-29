@@ -5,7 +5,7 @@
 | Severity | Critical |
 | Status | Published 2026-12-29 |
 | Issue | — |
-| Fix | PR [#PRNUM](https://github.com/lambdaclass/stabileo/pull/PRNUM) |
+| Fix | PR [#3178](https://github.com/lambdaclass/stabileo/pull/3178) |
 | Fixed release | the next release after 0.6.4 |
 | Affected versions | stabileo.com only, from 2026-12-20 until this fix; no numbered release has these sheets |
 | Re-check registry | web/src/lib/provenance/result-changes/`oblique-column-compression-zone`.json |
@@ -33,7 +33,7 @@ The project's concrete code is NBR 6118 or IS 456, and it has columns with momen
 
 ## Fixed in
 
-PR [#PRNUM](https://github.com/lambdaclass/stabileo/pull/PRNUM) and the next release after 0.6.4. Each code's stress curve is integrated over the compressed zone, whatever its shape. Over 700 cases the result is never above the independent program's, and at most 5 % below it: the sheets take away the concrete the bars displace, and that program does not.
+PR [#3178](https://github.com/lambdaclass/stabileo/pull/3178) and the next release after 0.6.4. Each code's stress curve is integrated over the compressed zone, whatever its shape. Over 700 cases the result is never above the independent program's, and at most 5 % below it: the sheets take away the concrete the bars displace, and that program does not.
 
 ## Workaround
 
