@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
 import ProRibbon from '../ProRibbon.svelte';
 import { uiStore } from '../../../lib/store';
-import { setLocale } from '../../../lib/i18n';
+import { setLocale, t } from '../../../lib/i18n';
 import { ensureLocale } from '../../../lib/i18n/store.svelte';
 import en from '../../../lib/i18n/locales/en';
 import es from '../../../lib/i18n/locales/es';
@@ -47,7 +47,7 @@ describe('the ribbon command that opens the reinforcement sheets says the module
     const group = html.slice(at, end), names = [...group.matchAll(/data-testid="pr-cmd-(steelSheets|rcSheets|masonrySheets|otherSheets)"/g)].map((m) => m[1]);
     expect(names).toEqual(['steelSheets', 'rcSheets', 'masonrySheets', 'otherSheets']);
     const labels = [...group.matchAll(/class="pr-cmd-label[^"]*"[^>]*>([^<]+)</g)].map((m) => m[1]!.trim());
-    expect(labels).toEqual([en['desk.rail.steel'], en['desk.rail.concrete'], en['library.mat.masonry'], en['otherSheet.inGroup']]);
+    expect(labels).toEqual([en['desk.rail.steel'], en['desk.rail.concrete'], en['library.mat.masonry'], t('otherSheet.inGroup')]);
     expect(group).toContain(en['proRibbon.groupSheets']);
     expect(html.slice(end)).toContain(en['proRibbon.groupOutput']);
   });
