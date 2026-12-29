@@ -6,14 +6,15 @@ import type { SpecialElementsData } from '../../model/special-elements';
 import { NBR7190_CLASSES, nbr7190Class, nbr7190Reference } from '../../engine/codes/brazil/nbr7190/classes';
 import type { TimberReference } from '../../engine/design/materials/timber';
 import type { CompositeSpec } from '../../engine/design/materials/composite';
-import { activeResultSet3D, designCombinationsWithheld } from '../../store/active-results';
+import { activeCombinations, activeResultSet3D, designCombinationsWithheld } from '../../store/active-results';
 import { designData, patchDesignData } from '../../store/design-data';
 import { fireSettings, patchFire } from '../../store/fire';
 import { floorSettings, floorVibration, setFloorSettings } from '../../store/floor-vibration';
 import { equalizeJointPlates, jointsReport, proposeAllJoints } from '../../store/joint-typology';
 import { defaultMasonryChoice, placeInfillStruts, removeInfillStruts, setMasonryChoice } from '../../store/masonry-infill';
 import { modelStore } from '../../store/model.svelte';
-import { CHECKED_SHEETS, elementRatio, elementStatus, otherSheets, refreshSheets, sheetElements, type CheckedSheet } from '../../store/other-sheets.svelte';
+import { CHECKED_SHEETS, downloadOtherWorkbook, elementRatio, elementStatus, otherSheets, refreshSheets, sheetElements, type CheckedSheet } from '../../store/other-sheets.svelte';
+import { downloadSteelWorkbook } from '../../steel-sheets/download';
 import { OTHER_TABS, type OtherTab } from '../../other-sheets/tabs';
 import { openRcSheetsAt } from '../../store/rc-sheets-nav.svelte';
 import { openSteelSheetsAt, STEEL_SHEET_TABS } from '../../store/steel-sheets-nav.svelte';
@@ -42,6 +43,11 @@ function asOneStep(changes: ReadonlyArray<() => void>): void {
   modelStore.withoutUndo(() => { for (const f of changes.slice(1)) f(); });
 }
 const solved = () => !!activeResultSet3D() && !designCombinationsWithheld();
+/** Whether the project a command started on is still the one on screen, once it has waited for something. */
+export const onThisProject = () => { const epoch = modelStore.loadEpoch; return () => modelStore.loadEpoch === epoch; };
+const left = () => refuse(t('ai.projectChanged'));
+/** What a reading stands on: how many combinations, and the order of their analysis. */
+export const readOn = () => ({ combinations: activeCombinations().length, analysis: modelStore.model.analysis?.perCombination === 'pdelta' ? 'second order (P-Δ)' : 'first order' });
 const NBR_FLOORS = 'floor vibration under walking is read by NBR 8800 Annex I, with Brazil\'s codes in force';
 /** Ids that end in a number, told once per stem: a-b1, a-b2 as a-b{1|2}. */
 function packed(ids: readonly string[]): string {
@@ -64,7 +70,31 @@ export function sheetReading(sheet: CheckedSheet): CommandEnd {
   });
   const of = (s: string) => all.filter((e) => e.status === s).length, verify = of('ok') + of('nearLimit'), bad = { fail: 0, notVerified: 1, unsupported: 1, nearLimit: 2 } as Record<string, number>;
   const worst = [...all].sort((a, b) => (bad[a.status] ?? 3) - (bad[b.status] ?? 3) || (b.ratio ?? 0) - (a.ratio ?? 0)).slice(0, 12);
-  return { ok: true, data: { sheet, elements: all.length, verify, fail: of('fail'), notVerified: all.length - verify - of('fail'), worst, testing: t('rcSheets.testingNotice') } };
+  return { ok: true, data: { sheet, ...readOn(), elements: all.length, verify, fail: of('fail'), notVerified: all.length - verify - of('fail'), worst, testing: t('rcSheets.testingNotice') } };
+}
+
+/** Fire reads the steel at the ratio of its sheet, which is read first when it is not the current one. */
+async function readSheet(s: S): Promise<CommandEnd> {
+  const still = onThisProject();
+  if (s.sheet === 'fire' && solved() && (!steelSheets.sheet || steelSheets.outOfDate)) await steelSheets.verify();
+  return still() ? sheetReading(s.sheet as CheckedSheet) : left();
+}
+
+async function exportSheet(s: S): Promise<CommandEnd> {
+  if (!solved()) return unsolved();
+  const still = onThisProject();
+  if (s.sheet === 'steel') {
+    if (!steelSheets.sheet || steelSheets.outOfDate) await steelSheets.verify();
+    if (!still()) return left();
+    return (await downloadSteelWorkbook(t)) ? { ok: true } : refuse(t('mat.none'));
+  }
+  if (s.sheet === 'other') return (await downloadOtherWorkbook()) ? { ok: true } : refuse(t('mat.none'));
+  const [{ sheetsRun, currentSheetRows }, { downloadRcSheets }] = await Promise.all([import('../../store/rc-sheets-view.svelte'), import('../../store/rc-sheets.svelte')]);
+  const rows = sheetsRun.rows;
+  if (!still()) return left();
+  if (!rows || !currentSheetRows(rows)) return refuse('design the concrete first: design_concrete');
+  await downloadRcSheets(rows, t);
+  return { ok: true };
 }
 
 const COMPOSITE = {
@@ -126,7 +156,9 @@ function designJoints(s: S): CommandEnd {
 async function floorWalking(s: S): Promise<CommandEnd> {
   if (!usesNbrStability()) return refuse(NBR_FLOORS);
   if (!solved()) return unsolved();
+  const still = onThisProject();
   if (!steelSheets.sheet || steelSheets.outOfDate) await steelSheets.verify();
+  if (!still()) return left();
   const pieces = steelSheets.sheet?.pieces ?? [];
   const levels = [...new Set(floorVibration(pieces).map((r) => r.level))];
   if (!levels.length) return nothing();
@@ -289,7 +321,7 @@ function openSheet(s: S): CommandEnd {
 
 /** What each design sheet reads and does besides the steel and concrete runs, for the assistant. */
 export const sheetCommands = (): AppCommand[] => [
-  { id: 'check_sheet', label: t('otherSheet.cmd'), says: 'read a design sheet: what fails and why; composite holds the composite members and deck slabs, elements the corbels, coupling beams, openings, masonry, infills and tubes', takes: { sheet: oneOf(...CHECKED_SHEETS) }, needs: ['sheet'], onModel: true, run: (s) => sheetReading(s.sheet as CheckedSheet) },
+  { id: 'check_sheet', label: t('otherSheet.cmd'), says: 'read a design sheet: what fails and why; composite holds the composite members and deck slabs, elements the corbels, coupling beams, openings, masonry, infills and tubes', takes: { sheet: oneOf(...CHECKED_SHEETS) }, needs: ['sheet'], onModel: true, run: readSheet },
   { id: 'design_joints', label: t('desk.tab.joint'), says: 'propose, size and check the steel joints', takes: { nodes: list(int('node id', 1)), again: bool('size again the ones already chosen'), equalize: bool('one plate for joints alike') }, onModel: true, run: designJoints },
   { id: 'check_floor_vibration', label: t('vib.title'), says: 'steel floors under walking, NBR 8800 Annex I', takes: { level: text(), settings: object({ use: oneOf(...FLOOR_USES), criterion: oneOf('peak', 'response'), ceiling: bool(), partitions: bool(), openPlan: bool(), light: bool('lightweight concrete'), tc: num('m', { min: 0.03, max: 1 }), hF: num('m', { min: 0, max: 0.5 }), mass: num('kg/m²', { min: 20, max: 5000 }) }) }, onModel: true, run: floorWalking },
   { id: 'set_composite', label: t('mat.composite.title'), says: `make steel members composite; with takes filled ${object(COMPOSITE.filled, ['fc']).doc}, encased ${object(COMPOSITE.encased, COMPOSITE_NEEDS.encased).doc}, beam ${object(COMPOSITE.beam, COMPOSITE_NEEDS.beam).doc}`, takes: { where: MEMBERS_OF, as: oneOf('filled', 'encased', 'beam', 'none'), with: { doc: 'as said', read: (v) => v }, before_hardening: list(text('load case acting before the concrete hardens')) }, onModel: true, run: setComposite },
@@ -301,5 +333,6 @@ export const sheetCommands = (): AppCommand[] => [
   { id: 'set_soft_storeys', label: t('desk.tab.seismic'), says: 'the storeys designed as soft, by their top elevation, and the factor on their seismic forces', takes: { levels: list(num('m')), factor: num('on shear and moment', { min: 1, max: 10 }) }, needs: ['levels'], onModel: true, run: softStoreys },
   { id: 'set_seismic_design', label: t('desk.tab.seismic'), says: 'capacity design of the concrete frame', takes: { overstrength: num('of the bars', { min: 1, max: 2 }), strong_column: num('ΣMc over ΣMb', { min: 1, max: 2 }), slab_flange: bool('slab bars count in the beams'), inertia: object(Object.fromEntries(SEISMIC_CATEGORIES.map((c) => [c, num('of the gross inertia', { above: 0, max: 1 })]))), apply_inertia: bool('write the factors on the members') }, onModel: true, run: seismicDesign },
   { id: 'steel_criteria', label: t('steelSheet.cmd'), says: 'what a proposed steel profile must meet, and the steel\'s seismic system', takes: { target: num('largest ratio', { min: 0.5, max: 1 }), max_depth: num('mm, 0 for none', { min: 0 }), built_up: bool('pairs of angles'), gap: num('mm between them', { min: 0, max: 50 }), moment_frame: oneOf(...MOMENT_FRAMES, 'none'), braced_frame: oneOf(...BRACED_FRAMES, 'none') }, onModel: true, run: steelCriteria },
-  { id: 'open_sheet', label: t('otherSheet.cmd'), says: `open a design sheet full screen on a tab: ${Object.entries(PLACES).map(([k, tabs]) => `${k} ${tabs.join('|')}`).join('; ')}`, takes: { sheet: oneOf('steel', 'concrete', 'other'), tab: text() }, needs: ['sheet'], run: openSheet },
+  { id: 'open_sheet', label: t('otherSheet.cmd'), says: `show the person a design sheet full screen on a tab; it reads nothing. ${Object.entries(PLACES).map(([k, tabs]) => `${k} ${tabs.join('|')}`).join('; ')}`, takes: { sheet: oneOf('steel', 'concrete', 'other'), tab: text() }, needs: ['sheet'], run: openSheet },
+  { id: 'export_sheet', label: t('steelSheet.exportXlsx'), says: 'download a design sheet as a workbook', takes: { sheet: oneOf('steel', 'concrete', 'other') }, needs: ['sheet'], onModel: true, run: exportSheet },
 ];

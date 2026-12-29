@@ -74,6 +74,28 @@ beforeEach(() => { uiStore.analysisMode = 'pro'; });
 afterEach(() => { vi.unstubAllGlobals(); steelSheets.clear(); modelStore.clear(); uiStore.analysisMode = '3d'; });
 
 describe('each command of the sheets is one step to undo, and keeps the solve it does not change', () => {
+  /** Each command with what it is asked, the steps it may take, and whether the solve must still be there. */
+  const TABLE: Array<[name: string, command: string, settings: (p: ReturnType<typeof portal>) => unknown, steps: number, keepsSolve: boolean]> = [
+    ['timber class and service', 'set_timber', (p) => ({ material: p.wood, class: 'nbr7190-t3-d40', humidity: 2 }), 1, true],
+    ['service condition alone', 'set_timber', () => ({ humidity: 3 }), 1, true],
+    ['two composite members', 'set_composite', (p) => ({ where: { ids: [p.tube, p.beam] }, as: 'filled', with: { fc: 30 } }), 1, true],
+    ['fire rating', 'set_fire', () => ({ rMinutes: 60, exposure: 3, method: 'contour' }), 1, true],
+    ['soft storeys', 'set_soft_storeys', () => ({ levels: [3], factor: 1.7 }), 1, true],
+    ['a corbel', 'set_element', () => ({ kind: 'corbels', entry: { name: 'M1', bw: 0.3, h: 0.5, d: 0.45, av: 0.2, vu: 150 } }), 1, true],
+    ['an opening', 'set_element', (p) => ({ kind: 'openings', entry: { elementId: p.beam, x: 1, lo: 0.3, ho: 0.1 } }), 1, true],
+    ['an infill and its struts', 'set_element', (p) => ({ kind: 'infills', entry: { name: 'T1', columns: [p.post, p.tube], beam: p.beam, t: 0.15, em: 3000, strength: 4 }, struts: true }), 1, false],
+    ['a sheet read', 'check_sheet', () => ({ sheet: 'timber' }), 0, true],
+    ['the steel check', 'check_steel', () => undefined, 0, true],
+    ['a design code', 'use_codes', () => ({ concrete: 'aci318-19' }), 1, true],
+    ['the country already in force', 'use_codes', () => ({ country: 'BR' }), 0, true],
+  ];
+  it.each(TABLE)('%s: %s takes no more steps than said and keeps the solve it does not change', async (_name, command, settings, most, keepsSolve) => {
+    const p = portal(), before = steps();
+    expect(await run(command, settings(p))).toMatchObject({ ok: true });
+    expect(steps() - before).toBe(most);
+    expect(solved()).toBe(keepsSolve);
+  });
+
   it('timber asks for what it lacks instead of saying done', async () => {
     const { wood } = portal();
     const before = steps();

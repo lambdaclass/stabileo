@@ -1,6 +1,7 @@
 import { ensureResults } from '../../actions/solve';
 import { solveRunning } from '../../store/solve-progress.svelte';
 import { t } from '../../i18n';
+import { te } from '../../i18n/engine-text';
 import { paletteActions } from '../../pro/palette-actions';
 import { paletteEntries } from '../../pro/command-search';
 import { proPhoneStage } from '../../pro/phone-stage.svelte';
@@ -18,20 +19,32 @@ import { CATEGORY_STATES, VIEW_CATEGORIES, viewCategories, type CategoryState, t
 import type { FixRun } from '../../steel-sheets/fix';
 import type { SteelSheet } from '../../steel-sheets/sheet';
 import { oneOf } from '../capabilities/changes/kinds';
-import { correctionSaid, correctSteelRun, type SheetOutcome, verifySteelRun } from '../steel-run';
+import { correctSteelRun, type SheetOutcome, verifySteelRun } from '../steel-run';
 import { useCodes } from './codes';
-import { sheetCommands } from './sheets';
+import { onThisProject, readOn, sheetCommands } from './sheets';
 import { studyCommands } from './studies';
 import type { AppCommand, CommandEnd } from './types';
 
-const onThisProject = () => { const epoch = modelStore.loadEpoch; return () => modelStore.loadEpoch === epoch; };
 const ended = (r: Exclude<SheetOutcome<unknown>, { kind: 'done' }>): CommandEnd =>
   ({ ok: false, error: t(r.kind === 'failed' ? r.error : r.kind === 'busy' ? 'ai.steel.busy' : 'ai.steel.cancelled') });
 
+const HELD = {
+  secondOrder: 'need second-order moments: run secondOrder, then check again', data: 'need data the steel sheet asks for: steelSheets shows which',
+  scope: 'are outside what the checks cover', excluded: 'are left out of the sheet', other: 'are held for another reason: steelSheets shows which',
+} as const;
+
 function sheetFacts(sheet: SteelSheet): Record<string, unknown> {
-  const { ok, fail, pending, total } = steelCoverage(sheet);
-  const worst = sheet.groups.flatMap((g) => g.members.map((m) => ({ member: m.elementId, profile: g.sectionName, ratio: m.ratio ?? 0 }))).filter((m) => m.ratio > 0).sort((a, b) => b.ratio - a.ratio).slice(0, 8);
-  return { code: sheet.code, verify: ok, fail, notVerified: pending, members: total, worst, testing: t('rcSheets.testingNotice') };
+  const c = steelCoverage(sheet), all = sheet.groups.flatMap((g) => g.members.map((m) => ({ m, profile: g.sectionName })));
+  const worst = all.filter(({ m }) => (m.ratio ?? 0) > 0).sort((a, b) => b.m.ratio! - a.m.ratio!).slice(0, 8).map(({ m, profile }) => {
+    const g = m.governing;
+    return { member: m.elementId, profile, ratio: m.ratio, ...(g ? { governs: `${g.titleKey ? t(g.titleKey) : g.title}, ${g.code} ${g.clause}` } : {}) };
+  });
+  const why = (Object.keys(HELD) as Array<keyof typeof HELD>).filter((k) => c[k] > 0).map((k) => `${c[k]} ${HELD[k]}`);
+  const reasons = [...new Set(all.filter(({ m }) => m.verdict !== 'ok' && m.verdict !== 'fail').flatMap(({ m }) => m.reasons.map((r) => te(r))))].slice(0, 4);
+  return {
+    code: sheet.code, ...readOn(), verify: c.ok, fail: c.fail, notVerified: c.pending, ...(c.pending ? { notVerifiedWhy: why, ...(reasons.length ? { reasons } : {}) } : {}),
+    members: c.total, worst, testing: t('rcSheets.testingNotice'),
+  };
 }
 
 async function checkSteel(): Promise<CommandEnd> {
@@ -39,12 +52,17 @@ async function checkSteel(): Promise<CommandEnd> {
   return r.kind === 'done' ? { ok: true, data: sheetFacts(r.value) } : ended(r);
 }
 
+const ENDED: Readonly<Record<FixRun['stopped'], string>> = {
+  verified: 'no profile fails', noCandidate: 'some group has no profile of its family that passes', maxRounds: 'the rounds ran out with members still to check',
+  solveFailed: 'the solve failed after profiles changed', nothingChecked: 'no member could be checked',
+};
+
 const changed = (run: FixRun): CommandEnd => {
   const held = run.sheet ? steelCoverage(run.sheet).pending : 0;
   return {
     ok: true,
     data: {
-      ended: correctionSaid(run.stopped, held).key, rounds: run.rounds, stuck: run.stuck,
+      ended: `${ENDED[run.stopped]}${held && run.stopped === 'verified' ? `, but ${held} members are not verified` : ''}`, rounds: run.rounds, stuck: run.stuck,
       changes: run.changes.map((c) => ({ from: c.from, to: c.to, members: c.elementIds.length })), ...(run.sheet ? sheetFacts(run.sheet) : {}),
     },
   };
@@ -85,7 +103,7 @@ async function designConcrete(): Promise<CommandEnd> {
   if (!still() || !rows || !currentSheetRows(rows)) return unchecked;
   const items = await sliced(concreteReviewSteps(rows), () => {}, new AbortController().signal);
   const findings = (items ?? []).filter((i) => i.status === 'fail' || i.status === 'warn' || i.status === 'pending').map((i) => [i.title, i.detail].filter(Boolean).join('. '));
-  return { ok: true, data: { ...concreteFacts(rows), findings, notice: t('rcSheets.testingNotice') } };
+  return { ok: true, data: { ...concreteFacts(rows), ...readOn(), findings, notice: t('rcSheets.testingNotice') } };
 }
 
 const viewLayer = (): AppCommand => ({
