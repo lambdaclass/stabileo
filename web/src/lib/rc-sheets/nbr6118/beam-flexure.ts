@@ -1,7 +1,7 @@
 import { faceLayout, groupsArea } from '../bars';
 import { peakSection, SECTION_NAMES, type BeamContext, type BeamDemand, type FlexureCheck, type SectionName } from '../beam-row';
 import type { BarGroup, BeamAdopted, Signed } from '../types';
-import { md0Of, type NbrMat } from './basis';
+import { md0Of, type NbrMat, type SectionMat } from './basis';
 import { designFlexure, stripAtAxial, stripCapacity, type FlexureDesign, type Strip } from './section';
 
 export type BeamGeom = { b: number; h: number; flange?: { bf: number; hf: number } };
@@ -16,7 +16,7 @@ export function beamStrip(g: BeamGeom, c: BeamContext, tension: BarGroup[], comp
   };
 }
 
-export const mrOf = (g: BeamGeom, c: BeamContext, t: NbrMat, tension: BarGroup[], compression: BarGroup[], sd: number, sagging: boolean, n = 0): number =>
+export const mrOf = (g: BeamGeom, c: BeamContext, t: SectionMat, tension: BarGroup[], compression: BarGroup[], sd: number, sagging: boolean, n = 0): number =>
   stripCapacity(beamStrip(g, c, tension, compression, sd, sagging).strip, t, n);
 
 export const barsAt = (a: BeamAdopted, s: SectionName) => a.at?.[s] ?? { top: a.top, bottom: a.bottom };
@@ -37,7 +37,7 @@ function itemsOf(d: BeamDemand): Item[] {
   return items;
 }
 
-function flexCheck(c: BeamContext, t: NbrMat, d: BeamDemand, a: BeamAdopted, i: Item): NbrFlexure {
+function flexCheck(c: BeamContext, t: SectionMat, d: BeamDemand, a: BeamAdopted, i: Item): NbrFlexure {
   const sd = a.stirrups.dia;
   const g = barsAt(a, i.section);
   const sag = i.sign === 'pos';
@@ -54,10 +54,10 @@ function flexCheck(c: BeamContext, t: NbrMat, d: BeamDemand, a: BeamAdopted, i: 
   };
 }
 
-export const flexChecks = (c: BeamContext, t: NbrMat, d: BeamDemand, a: BeamAdopted): NbrFlexure[] => itemsOf(d).map((i) => flexCheck(c, t, d, a, i));
+export const flexChecks = (c: BeamContext, t: SectionMat, d: BeamDemand, a: BeamAdopted): NbrFlexure[] => itemsOf(d).map((i) => flexCheck(c, t, d, a, i));
 
 /** Whether every one of `flexChecks` is ok, up to the first that is not: a section without moment or axial force always is. */
-export const flexHolds = (c: BeamContext, t: NbrMat, d: BeamDemand, a: BeamAdopted): boolean =>
+export const flexHolds = (c: BeamContext, t: SectionMat, d: BeamDemand, a: BeamAdopted): boolean =>
   itemsOf(d).every((i) => !(i.mu > 1e-6 || Math.abs(i.nc) > 1e-6) || flexCheck(c, t, d, a, i).ok);
 
 export interface SectionNeed { s: SectionName; sign: 'pos' | 'neg'; env: Signed; n: number; r: FlexureDesign & { asMin: number; asReq: number; d: number } }
@@ -89,18 +89,22 @@ export function minArea(t: NbrMat, b: number, h: number, d: number, flange?: { b
 /** NbrMat is a function of fck and fyk alone, so they key the material. */
 const MIN_AREA = new Map<string, number>();
 
-export function flexureNeeds(c: BeamContext, t: NbrMat, d: BeamDemand): { pos: SectionNeed[]; neg: SectionNeed[] } {
+/** Reads the bars every section needs; `minAt` gives a sign's least steel, cm², where the code sets it apart from the strength it asks. */
+export function flexureNeedsWith(c: BeamContext, t: SectionMat, d: BeamDemand, minAt: (sign: 'pos' | 'neg', as: number, d0: number) => number): { pos: SectionNeed[]; neg: SectionNeed[] } {
   const d0 = d.h - c.cover - c.stirrupDia / 1000 - 0.008;
-  const flange = d.flange ? { bf: d.flange.bf, hf: d.flange.hf } : undefined;
-  const asMinOf = { pos: minArea(t, d.b, d.h, d0, flange, 'pos'), neg: minArea(t, d.b, d.h, d0, flange, 'neg') };
   const need = (s: SectionName, sign: 'pos' | 'neg', env: Signed, n: number): SectionNeed => {
-    const asMin = asMinOf[sign];
     const geom = { b: d.b, h: d.h, ...(sign === 'pos' && d.flange ? { flange: d.flange } : {}) };
     const r = designFlexure(geom, t, env.value, n, d0, d.h - d0);
+    const asMin = minAt(sign, r.as, d0);
     return { s, sign, env, n, r: { ...r, asMin, asReq: Math.max(r.as, asMin), d: d0 } };
   };
   const pos = SECTION_NAMES.map((s) => need(s, 'pos', sectionOf(d, s).pos, sectionOf(d, s).nPos));
   const neg = SECTION_NAMES.map((s) => need(s, 'neg', sectionOf(d, s).neg, sectionOf(d, s).nNeg));
   if (d.negAny.value > Math.max(...neg.map((x) => x.env.value)) + 1e-6) neg.push(need(peakSection(d, d.negAny.source?.x) ?? 'span', 'neg', d.negAny, d.nNegAny));
   return { pos, neg };
+}
+
+export function flexureNeeds(c: BeamContext, t: NbrMat, d: BeamDemand): { pos: SectionNeed[]; neg: SectionNeed[] } {
+  const flange = d.flange ? { bf: d.flange.bf, hf: d.flange.hf } : undefined;
+  return flexureNeedsWith(c, t, d, (sign, _as, d0) => minArea(t, d.b, d.h, d0, flange, sign));
 }

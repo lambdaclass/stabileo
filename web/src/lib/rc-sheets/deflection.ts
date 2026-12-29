@@ -112,7 +112,7 @@ export interface DeflectionMechanics {
   effectiveInertia(Ig: number, Icr: number, Mcr: number, Ma: number): number;
 }
 
-function sectionStiffness(section: DeflectionSection, n: number, moment: number, strength: number, mech: Pick<DeflectionMechanics, 'crackedInertia'>) {
+export function sectionStiffness(section: DeflectionSection, n: number, moment: number, strength: number, mech: Pick<DeflectionMechanics, 'crackedInertia'>) {
   const { b, h, flange } = section;
   const reverse = moment < 0;
   const d = reverse ? h - section.dPrime : section.d, dc = reverse ? h - section.d : section.dPrime;
@@ -153,7 +153,7 @@ export interface DeflectionCode {
 
 const refusedForRoof = (s: ServiceSpan): boolean => !!s.unsolved || (!s.alternatives?.length && !s.states && (s.roof.k !== 0 || s.roof.m !== 0 || !!s.names.roof));
 
-function serviceChecks(checkOne: DeflectionCode['check']): DeflectionCode {
+export function serviceChecks(checkOne: DeflectionCode['check']): DeflectionCode {
   return { check(input, fmt) {
     const s = input.service;
     if (s?.alternatives?.length) {
@@ -266,7 +266,7 @@ export function governingChordStations(curves: readonly ReturnType<typeof chordC
 
 const xiOf = (m: LoadMonths) => XI[m] ?? 2;
 const cm = (f: Fmt, v: number) => `${f(v * 100, 1)} cm`;
-const mm = (f: Fmt, v: number) => `${f(v * 1000, 1)} mm`;
+export const mm = (f: Fmt, v: number) => `${f(v * 1000, 1)} mm`;
 const reading = (s: DeflectionSupport) => (s === 'none' ? 360 : s === 'nonFragile' ? 240 : 480);
 
 /**
@@ -274,7 +274,7 @@ const reading = (s: DeflectionSupport) => (s === 'none' ? 360 : s === 'nonFragil
  * opposite to the dead load's, and the floor's natural frequency f ≈ 5.6/√δ, δ in cm, to compare
  * with what excites it.
  */
-function courseSteps(deadImmediate: number, sustainedImmediate: number, f: Fmt): Step[] {
+export function courseSteps(deadImmediate: number, sustainedImmediate: number, f: Fmt): Step[] {
   const cmS = sustainedImmediate * 100;
   return [
     { label: 'rcSheets.s.defl.camber', formula: 'Δi(D)', value: mm(f, deadImmediate) },
@@ -291,7 +291,7 @@ function whyStep(tableOk: boolean, s: ReturnType<typeof resolved>): Step | null 
   return null;
 }
 
-function loadsStep(x: DeflectionInput, s: ReturnType<typeof resolved>, f: Fmt): Step {
+export function loadsStep(x: DeflectionInput, s: ReturnType<typeof resolved>, f: Fmt): Step {
   const n = x.service!.names;
   const share = x.service!.generatedShare;
   if (x.service!.states) return { label: 'rcSheets.s.defl.loads.combination', formula: `D = ${nameText(n.dead)}; S = ${share !== undefined ? `D + ${f(share, 2)} L` : nameText(n.live)}; T = ${nameText(n.roof)}`, value: '' };
@@ -302,7 +302,7 @@ function loadsStep(x: DeflectionInput, s: ReturnType<typeof resolved>, f: Fmt): 
   };
 }
 
-function methodStep(x: DeflectionInput): Step {
+export function methodStep(x: DeflectionInput): Step {
   const strip = x.service?.strip;
   if (x.member === 'beam') return { label: x.ends === 'cantilever' ? 'rcSheets.s.defl.method.cantilever' : 'rcSheets.s.defl.method.beam', value: '' };
   return { label: `rcSheets.s.defl.method.slab.${strip?.reference ?? 'corners'}`, formula: strip ? `${strip.face}` : '', value: '' };
@@ -313,7 +313,7 @@ const spared = (line: CheckLine, depthStep: Step): DeflectionOutcome => ({ line,
 const names = (cases: readonly string[], separator: string): string => cases.map(nameText).join(separator);
 
 /** A failing line for a member whose depth does not spare the calculation and whose service response is unknown. */
-function noService(label: string, clause: string, steps: Step[], refusal?: ServiceRefusal): DeflectionOutcome {
+export function noService(label: string, clause: string, steps: Step[], refusal?: ServiceRefusal): DeflectionOutcome {
   const why: Step = !refusal ? { label: 'rcSheets.s.defl.noService', value: '', ok: false }
     : refusal.uncovered ? { label: 'rcSheets.s.defl.roofUncovered', value: names(refusal.cases, ', '), ok: false }
     : refusal.selection ? { label: 'rcSheets.s.defl.roofSelection', value: names(refusal.cases, ' + '), ok: false }

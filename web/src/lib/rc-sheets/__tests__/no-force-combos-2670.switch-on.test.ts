@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { rulesFor } from '../codes';
 import { withMissingForces, type SheetCode } from '../types';
 
-const CODES: SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'nsr10-c-2010', 'ds60-2011', 'e060-2009', 'ntc-concreto-2023', 'bnbc2020-concrete', 'sni2847-2019', 'ce2021-concrete', 'ntc2018-concrete'];
+const CODES: SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'tcvn5574-2018', 'nsr10-c-2010', 'ds60-2011', 'e060-2009', 'ntc-concreto-2023', 'bnbc2020-concrete', 'sni2847-2019', 'ce2021-concrete', 'ntc2018-concrete'];
 const wall = (combos: Array<{ combo: string; pu: number; mu: number; vu: number; muV: number; muH: number }>) =>
   ({ key: 'wall:1', name: 'W', length: 3, height: 3, thickness: 0.2, combos });
 const context = { mat: { fc: 25, fy: 420 }, cover: 0.03, barDia: 10, diameters: [8, 10, 12] };

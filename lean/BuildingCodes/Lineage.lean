@@ -136,7 +136,7 @@ def implemented : Code → Bool
   | .CYTHYE => true
   | .SNI1729 => true
   | .SP => false
-  | .TCVN5574 => false
+  | .TCVN5574 => true
   | .IR2800 => false
   | .ECP201 => false
   | .KZ => false
@@ -416,6 +416,7 @@ def adapters : List (String × Code) := [
   ("nb1225003-wind", .NBBO),
   ("nbds2023-seismic", .NBBO),
   ("nb-1225002", .NBBO),
+  ("tcvn5574-2018", .TCVN5574),
   ("tcvn2737-basis", .TCVN2737),
   ("tcvn2737-loads", .TCVN2737),
   ("tcvn2737-wind", .TCVN2737),

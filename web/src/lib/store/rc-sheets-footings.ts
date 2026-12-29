@@ -4,7 +4,8 @@ import { criteriaOf } from '../rc-sheets/criteria';
 import { resultsStore } from './results.svelte';
 import { physicalGroups } from './physical';
 import { designData } from './design-data';
-import { concreteFc, pileLayerStrata, presumedPileOf } from '../model/design-data';
+import { sheetStrength } from '../rc-sheets/concrete-classes';
+import { pileLayerStrata, presumedPileOf } from '../model/design-data';
 import { pileCapacity, pileCentres } from '../model/foundation/piles';
 import { findProfile } from '../model/geotechnical';
 import { columnOn } from '../model/foundation/generate';
@@ -38,7 +39,7 @@ export const FOOTING_DIAMETERS: readonly number[] = [10, 12, 16, 20, 25];
 export const footingDiameters = (list: readonly number[]): number[] => { const own = listIn(list, FOOTING_BAR_RANGE); return own.length ? own : [...list].sort((p, q) => p - q); };
 
 const fcOfMaterial = (id: number | null | undefined): number | undefined =>
-  id === null || id === undefined ? undefined : concreteFc(modelStore.materials.get(id) as never);
+  id === null || id === undefined ? undefined : sheetStrength(sheetCode(), modelStore.materials.get(id));
 
 /** The soil a footing stands on: its profile's allowable pressure, else the design data's presumed one. */
 export function soilOf(profileId: number | null): FootingSoil | null {

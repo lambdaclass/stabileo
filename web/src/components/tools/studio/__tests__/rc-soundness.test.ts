@@ -67,6 +67,7 @@ function byHand(code: RcCode, b: number, h: number, as: number, dia: number, tie
     case 'ts500-2000': return block(m.fy / 1.15, 0.85 * m.fc / 1.5);
     case 'nbr6118-2023': return block(m.fy / 1.15, 0.85 * m.fc / 1.4);
     case 'is456-2000': { const t = 0.87 * m.fy * as * MPa, xu = t / (0.36 * m.fc * MPa * b); return t * (d - 0.42 * xu); }
+    case 'tcvn5574-2018': return block({ 300: 260, 400: 350, 500: 435 }[m.fy]!, 0.9 * { 20: 11.5, 25: 14.5, 30: 17 }[m.fc]!);
   }
 }
 
@@ -129,7 +130,7 @@ describe.each(RC_CODES)('%s', (code) => {
   it('has the steels, the classes and the combinations of the rest of the app', () => {
     for (const s of RC[code].steels) expect(REINFORCING_STEELS.find((r) => r.name === s.name)?.fy, s.name).toBe(s.fy);
     expect(strengths(code).some((c) => c.fc === RC[code].fc)).toBe(true);
-    const basis = { 'cirsoc201-2025': 'cirsoc101-2025-basis', 'aci318-19': 'asce7-22-basis', 'en1992-1-1': 'en1990', 'bs-en1992-1-1': 'en1990-uk', 'ts500-2000': 'ts500-2000-basis', 'is456-2000': 'is456-basis', 'nbr6118-2023': 'nbr8681-basis' }[code];
+    const basis = { 'cirsoc201-2025': 'cirsoc101-2025-basis', 'aci318-19': 'asce7-22-basis', 'en1992-1-1': 'en1990', 'bs-en1992-1-1': 'en1990-uk', 'ts500-2000': 'ts500-2000-basis', 'is456-2000': 'is456-basis', 'nbr6118-2023': 'nbr8681-basis', 'tcvn5574-2018': 'tcvn2737-basis' }[code];
     const present = { L: true, Lr: false, S: false, R: false, W: false, E: false, F: false, H: false };
     const listed = (loadCodeFor(basis) as CombinationCode).strength({ present }).combinations.map(({ terms }) => (['D', 'L'] as const).map((k) => terms.filter((t) => t.symbol === k).reduce((s, t) => s + t.factor, 0)));
     const most = (list: readonly (readonly number[])[], dead: number, live: number) => Math.max(...list.map(([d, l]) => d! * dead + l! * live));

@@ -10,9 +10,9 @@ export const SHEET_TABS: readonly SheetTab[] = ['beam', 'vertical', 'slab', 'pun
 export const TAB_FAMILIES: Record<SheetTab, readonly SheetFamily[]> = { beam: ['beam'], vertical: ['column', 'wall'], slab: ['slab'], punching: ['punching'], footing: ['footing'], stair: ['stair'] };
 export const tabOf = (f: SheetFamily): SheetTab => (f === 'column' || f === 'wall' ? 'vertical' : f);
 
-export type SheetCode = 'cirsoc201-2025' | 'aci318-19' | 'en1992-1-1' | 'bs-en1992-1-1' | 'ts500-2000' | 'is456-2000' | 'nbr6118-2023' | 'nsr10-c-2010' | 'ds60-2011' | 'e060-2009' | 'ntc-concreto-2023' | 'bnbc2020-concrete' | 'sni2847-2019' | 'ce2021-concrete' | 'ntc2018-concrete';
+export type SheetCode = 'cirsoc201-2025' | 'aci318-19' | 'en1992-1-1' | 'bs-en1992-1-1' | 'ts500-2000' | 'is456-2000' | 'nbr6118-2023' | 'nsr10-c-2010' | 'ds60-2011' | 'e060-2009' | 'ntc-concreto-2023' | 'bnbc2020-concrete' | 'sni2847-2019' | 'ce2021-concrete' | 'ntc2018-concrete' | 'tcvn5574-2018';
 /** The codes the sheets design to, in the order they are offered. */
-export const SHEET_CODE_LIST: readonly SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'nsr10-c-2010', 'ds60-2011', 'e060-2009', 'ntc-concreto-2023', 'bnbc2020-concrete', 'sni2847-2019', 'ce2021-concrete', 'ntc2018-concrete'];
+export const SHEET_CODE_LIST: readonly SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'nsr10-c-2010', 'ds60-2011', 'e060-2009', 'ntc-concreto-2023', 'bnbc2020-concrete', 'sni2847-2019', 'ce2021-concrete', 'ntc2018-concrete', 'tcvn5574-2018'];
 /** `validated`: checked against the code's published worked examples; `provisional`: implemented and tested, not yet. */
 /** `option` is the project's concrete role option (`codes/roles.ts`) the sheet code stands for. */
 export const SHEET_CODES: Record<SheetCode, { name: string; country: string; maturity: 'validated' | 'provisional'; option: string }> = {
@@ -31,6 +31,7 @@ export const SHEET_CODES: Record<SheetCode, { name: string; country: string; mat
   'sni2847-2019': { name: 'SNI 2847:2019', country: 'ID', maturity: 'provisional', option: 'sni2847-2019' },
   'ce2021-concrete': { name: 'Código Estructural, Anejo 19', country: 'ES', maturity: 'provisional', option: 'ce2021-concrete' },
   'ntc2018-concrete': { name: 'NTC 2018', country: 'IT', maturity: 'provisional', option: 'ntc2018-concrete' },
+  'tcvn5574-2018': { name: 'TCVN 5574:2018', country: 'VN', maturity: 'provisional', option: 'tcvn5574-2018' },
 };
 
 export const sheetCodeOfOption = (adapterId: string | null | undefined): SheetCode | undefined =>

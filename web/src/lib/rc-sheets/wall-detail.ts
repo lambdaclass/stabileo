@@ -18,6 +18,7 @@ import { t as translate } from '../i18n';
 import { aci08SetOf } from './aci318-08/basis';
 import { tieDiaFor as is456TieDia } from './is456/column-design';
 import { tieDiaFor as nbrTieDia } from './nbr6118/column-design';
+import { tieDiaFor as tcvnTieDia } from './tcvn5574/column-design';
 import { wallCurtainLayout } from './wall-curtain-layout';
 import { wallVerticalBars } from './wall-member';
 import { barArea, roundDown } from './bars';
@@ -43,7 +44,7 @@ export interface WallDetail {
   notes: WallDetailNote[];
 }
 
-export const wallCodeFamily = (code: SheetCode): 'aci' | 'ec2' | 'ts500' | 'is456' | 'nbr6118' | 'aci08' => (aci08SetOf(code) ? 'aci08' : ec2SetOf(code) ? 'ec2' : code === 'ts500-2000' ? 'ts500' : code === 'is456-2000' ? 'is456' : code === 'nbr6118-2023' ? 'nbr6118' : 'aci');
+export const wallCodeFamily = (code: SheetCode): 'aci' | 'ec2' | 'ts500' | 'is456' | 'nbr6118' | 'tcvn5574' | 'aci08' => (aci08SetOf(code) ? 'aci08' : ec2SetOf(code) ? 'ec2' : code === 'ts500-2000' ? 'ts500' : code === 'is456-2000' ? 'is456' : code === 'nbr6118-2023' ? 'nbr6118' : code === 'tcvn5574-2018' ? 'tcvn5574' : 'aci');
 /** At most `limit`, on the grid of `step` where `step` fits under it, else on 25 mm: never above the limit. */
 const notAbove = (limit: number, step: number) => (step <= limit + 1e-9 ? roundDown(limit, step) : roundDown(limit, 0.025));
 
@@ -68,7 +69,7 @@ export class WallTieUnavailable extends RangeError {
   }
 }
 
-export const wallTieRule = (code: SheetCode) => aci08SetOf(code)?.tieDia ?? (code === 'is456-2000' ? is456TieDia : code === 'nbr6118-2023' ? nbrTieDia : code === 'aci318-19' ? ACI_COLUMN.tieDia : CIRSOC_COLUMN.tieDia);
+export const wallTieRule = (code: SheetCode) => aci08SetOf(code)?.tieDia ?? (code === 'is456-2000' ? is456TieDia : code === 'nbr6118-2023' ? nbrTieDia : code === 'tcvn5574-2018' ? tcvnTieDia : code === 'aci318-19' ? ACI_COLUMN.tieDia : CIRSOC_COLUMN.tieDia);
 
 /** The failing line a row reports when its detail asks for a tie the project's list does not have; null when every tie it draws is listed. */
 export function wallTieListCheck(row: WallRow, code: SheetCode): CheckLine | null {
@@ -77,7 +78,7 @@ export function wallTieListCheck(row: WallRow, code: SheetCode): CheckLine | nul
     return null;
   } catch (error) {
     if (!(error instanceof WallTieUnavailable)) throw error;
-    return check('rcSheets.v.tieList', false, { clause: wallCodeFamily(code) === 'ec2' ? '9.6.4' : wallCodeFamily(code) === 'is456' ? '26.5.3.2(c)(2)' : wallCodeFamily(code) === 'nbr6118' ? '18.4.3' : aci08SetOf(code)?.ref('7.10.5.1') ?? '§25.7.2.2', demand: `≥ Ø${error.minimum}` });
+    return check('rcSheets.v.tieList', false, { clause: wallCodeFamily(code) === 'ec2' ? '9.6.4' : wallCodeFamily(code) === 'is456' ? '26.5.3.2(c)(2)' : wallCodeFamily(code) === 'nbr6118' ? '18.4.3' : wallCodeFamily(code) === 'tcvn5574' ? '10.3.4' : aci08SetOf(code)?.ref('7.10.5.1') ?? '§25.7.2.2', demand: `≥ Ø${error.minimum}` });
   }
 }
 
@@ -99,10 +100,10 @@ export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
   const notes: WallDetailNote[] = [];
 
   const seis = row.seismic;
-  const lapClause = fam === 'aci' ? (seis?.anchorEnds ? '§25.5.2, §18.10.6.5(b)' : '§25.5.2') : fam === 'ec2' ? eu('8.7.3') : fam === 'is456' ? '26.2.5.1' : fam === 'nbr6118' ? '9.5.2' : cite('9.3', '12.15');
+  const lapClause = fam === 'aci' ? (seis?.anchorEnds ? '§25.5.2, §18.10.6.5(b)' : '§25.5.2') : fam === 'ec2' ? eu('8.7.3') : fam === 'is456' ? '26.2.5.1' : fam === 'nbr6118' ? '9.5.2' : fam === 'tcvn5574' ? '10.3.6' : cite('9.3', '12.15');
   const ends: WallDetail['ends'] = curtains === 2
     ? { kind: 'ubar', dia: a.horizontal.diameter, spacing: a.horizontal.spacing, lap: row.hLap, clause: lapClause }
-    : { kind: 'hook', dia: a.horizontal.diameter, spacing: a.horizontal.spacing, lap: 0, clause: fam === 'aci' ? (seis?.anchorEnds ? '§25.3, §18.10.6.5(b)' : '§25.3') : fam === 'ec2' ? eu('8.5') : fam === 'is456' ? '26.2.2.1' : fam === 'nbr6118' ? '9.4.2.3' : cite('', '12.5') };
+    : { kind: 'hook', dia: a.horizontal.diameter, spacing: a.horizontal.spacing, lap: 0, clause: fam === 'aci' ? (seis?.anchorEnds ? '§25.3, §18.10.6.5(b)' : '§25.3') : fam === 'ec2' ? eu('8.5') : fam === 'is456' ? '26.2.2.1' : fam === 'nbr6118' ? '9.4.2.3' : fam === 'tcvn5574' ? '10.3.5' : cite('', '12.5') };
   notes.push(ends.kind === 'ubar'
     ? { key: 'rcSheets.wallFig.n.ubar', clause: ends.clause, params: { dia: ends.dia, s: Math.round(ends.spacing * 1000) / 10, lap: Math.round(ends.lap * 100) } }
     : { key: 'rcSheets.wallFig.n.hook', clause: ends.clause });
@@ -121,7 +122,7 @@ export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
       ? { key: 'rcSheets.wallFig.n.special', clause: '§18.10.6.3, §18.10.6.4', params: { l: Math.round(zone * 100), sigma: seis.sigma.toFixed(1), tdia: h.dia, ts: Math.round(h.spacing * 1000) / 10, legs: h.legsAcross } }
       : { key: 'rcSheets.wallFig.n.edgeTies', clause: '§18.10.6.5(a)', params: { l: Math.round(zone * 100), tdia: h.dia, ts: Math.round(h.spacing * 1000) / 10 } });
   } else if (ext.length) {
-    const pitch = Math.max(0.05, 2 * a.boundary!.diameter / 1000);
+    const pitch = a.boundary!.pitch ?? Math.max(0.05, 2 * a.boundary!.diameter / 1000);
     const zone = Math.min(L / 2, Math.max(...ext.map((v) => v.x)) + pitch / 2);
     const inZone = verticals.filter((v) => v.x <= zone + 1e-9);
     const rho = inZone.reduce((s, v) => s + barArea(v.dia), 0) * 1e-4 / (zone * t);

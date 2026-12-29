@@ -12,6 +12,8 @@ import { stripAtAxial as is456AtAxial, stripCapacity as is456Strip } from './is4
 import { goodBond, lbOf as nbrLb, nbrMat } from './nbr6118/basis';
 import { stripAtAxial as nbrAtAxial, stripCapacity as nbrStrip } from './nbr6118/section';
 import { minArea as nbrMinArea } from './nbr6118/beam-flexure';
+import { lanOf as tcvnLan, tcvnMat } from './tcvn5574/basis';
+import { leastSteel } from './tcvn5574/beam-flexure';
 import { BNBC_SET, DS60_SET, E060_SET, NSR10_SET, NTC23_SET, SNI2847_SET, aci08Mat, castOver300, ldOf as aci08Ld, reducedOf, type Aci08Set } from './aci318-08/basis';
 import { vcOf } from './aci318-08/beam-shear';
 import { stripAtAxial as aci08AtAxial } from './aci318-08/section';
@@ -201,6 +203,27 @@ const NBR6118: StairCodeRules = {
   clause: { thickness: '13.2.4.1', flexure: '17.2.2', min: '19.3.3.2', spacing: '20.1', top: withCriterion('ACI 318-19 §6.5.2'), distribution: '19.3.3.2', shear: '19.4.1', load: 'Tabela 11.1' },
 };
 
+/** TCVN 5574 with the load factors of TCVN 2737: 1.2 over the dead load, between its 1.1 for concrete and 1.3 for finishes, and 1.3 over the live load. */
+const TCVN5574: StairCodeRules = {
+  wu: (d, l) => 1.2 * d + 1.3 * l,
+  wuFormula: '1,2·G + 1,3·P',
+  strip: (as, h, d, m) => {
+    if (!(as > 0)) return { phiMn: 0, ductile: false };
+    const t = tcvnMat(m), s = { b: 1, h, layers: [{ depth: d, area: as }] }, st = nbrAtAxial(s, t, 0);
+    return { phiMn: nbrStrip(s, t), ductile: !!st && st.c <= t.xdMax * d + 1e-9 };
+  },
+  asMin: (h, d, m) => leastSteel(tcvnMat(m), 1, h, d).at(Infinity) * 1e-4,
+  distMin: (h, asMain) => Math.max(0.2 * asMain, 0.001 * h),
+  sMax: (h) => (h <= 0.15 + 1e-9 ? 0.2 : Math.min(1.5 * h, 0.4)),
+  sDistMax: () => 0.35,
+  shear: (d, _as, m) => 0.5 * tcvnMat(m).rbt * d * 1000,
+  depth: ({ h }) => ({ demand: 0.08, capacity: h, text: (cm) => [cm(0.08), cm(h)] }),
+  topMoment: (w, span) => (w / span) * span * span / 24,
+  topFormula: 'q·ℓn²/24',
+  ld: (dia, _top, _h, m) => tcvnLan(tcvnMat(m), dia),
+  clause: { thickness: withCriterion(), flexure: '8.1.2', min: '8.1.1, 10.3.3', spacing: '10.3.3', top: withCriterion('ACI 318-19 §6.5.2'), distribution: withCriterion('10.3.3'), shear: '8.1.7', load: 'TCVN 2737' },
+};
+
 /** ACI 318-08 as NSR-10, DS 60 and E.060 adopt it: the depth, spacing and top moment ACI's edition of 2019 keeps, with φ from εt = 0.005 (9.3.2), 7.12.2.1's steel and Vc = 0.17·√f'c·b·d (11.2.1.1). */
 const aci08Of = (set: Aci08Set): StairCodeRules => ({
   ...ACI,
@@ -224,7 +247,7 @@ const aci08Of = (set: Aci08Set): StairCodeRules => ({
 const ntcOf = (r: StairCodeRules): StairCodeRules => ({ ...r, clause: ntcClauses(r.clause) });
 
 const RULES: Record<SheetCode, StairCodeRules> = {
-  'cirsoc201-2025': ACI, 'aci318-19': ACI, 'en1992-1-1': ec2Of(EC2_SET), 'bs-en1992-1-1': ec2Of(UK_SET), 'ts500-2000': TS500, 'is456-2000': IS456, 'nbr6118-2023': NBR6118,
+  'cirsoc201-2025': ACI, 'aci318-19': ACI, 'en1992-1-1': ec2Of(EC2_SET), 'bs-en1992-1-1': ec2Of(UK_SET), 'ts500-2000': TS500, 'is456-2000': IS456, 'nbr6118-2023': NBR6118, 'tcvn5574-2018': TCVN5574,
   'nsr10-c-2010': aci08Of(NSR10_SET), 'ds60-2011': aci08Of(DS60_SET), 'e060-2009': aci08Of(E060_SET), 'ntc-concreto-2023': aci08Of(NTC23_SET), 'bnbc2020-concrete': aci08Of(BNBC_SET), 'sni2847-2019': aci08Of(SNI2847_SET),
   'ce2021-concrete': ec2Of(CE_SET), 'ntc2018-concrete': ntcOf(ec2Of(NTC_SET)),
 };

@@ -777,6 +777,8 @@ const overlay: Record<string, string> = {
   "rcSheets.s.footContactShare": "Área em contacto",
   "rcSheets.s.punchVc": "Resistência do betão (Tabela 22.6.5.2)",
   "rcSheets.s.vc": "Cortante resistido pelo betão",
+  "rcSheets.tcvn5574.s.qb": "Betão sozinho, sem estribos",
+  "rcSheets.tcvn5574.s.torsionStrip": "Faixa de betão entre seções espaciais",
   "rcSheets.u.footWinklerContact": "Faixa sobre solo elástico: não verificada, seu contacto com o solo não se estabiliza (descola por completo ou as iterações não convergem)",
   "rcSheets.v.flangeJoint": "Cisalhamento na junta alma–mesa: o limite do betão, e a armadura da laje perpendicular à viga necessária",
   "rcSheets.v.footContact": "Base em contacto com o solo",

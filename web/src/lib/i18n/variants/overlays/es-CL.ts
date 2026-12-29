@@ -794,6 +794,7 @@ const overlay: Record<string, string> = {
   "rcSheets.scopeNoteSeismic": "Con disposiciones de marcos especiales (capítulo 18). Verificá que el edificio califique como tal y que el análisis sea el que corresponde.",
   "rcSheets.structPlan.key.vertical": "Columnas cortadas en su base y muros, a escala y como en el modelo. Rótulo: nombre · barras · estribos; en los muros, espesor e (cm) · verticales V · horizontales H.",
   "rcSheets.tab.vertical": "Columnas y muros",
+  "rcSheets.tcvn5574.s.wallScope": "Muros diseñados por compatibilidad de deformaciones, con las cuantías mínimas, separación, espesor y corte de la TCVN 5574. El detallado sísmico queda fuera de alcance.",
   "rcSheets.ts500.s.wallScope": "Los mínimos para muros (ρ ≥ 0,0025 en cada dirección, separación ≤ 30 cm, t ≥ 15 cm) son supuestos a confirmar con el texto de TS 500. Los muros sísmicos (TBDY 2018) quedan fuera de alcance.",
   "rcSheets.v.axialOnly": "Esfuerzo axial donde no hay momento",
   "rcSheets.v.columnInPier": "Columna integrada al muro: sin barras propias, sus barras son la zona de columna del conjunto",

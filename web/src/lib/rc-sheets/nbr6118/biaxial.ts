@@ -1,4 +1,4 @@
-import { ES, type NbrMat } from './basis';
+import type { SectionMat } from './basis';
 import { strainAt } from './section';
 
 /** A bar about the centre of a b × h rectangle: x along b, y along h, m and m². */
@@ -37,7 +37,7 @@ function clipArea(nx: number, ny: number, limit: number): void {
 }
 
 /** Forces with the compressed side towards (cos θ, sin θ) and the neutral axis at c from the extreme fibre: N, Mx = ΣF·y, My = ΣF·x (kN, kN·m). */
-export function rectState(s: RectSection, t: NbrMat, theta: number, c: number): { n: number; mx: number; my: number; epsT: number } {
+export function rectState(s: RectSection, t: SectionMat, theta: number, c: number): { n: number; mx: number; my: number; epsT: number } {
   const nx = Math.cos(theta), ny = Math.sin(theta);
   const smax = (s.b / 2) * Math.abs(nx) + (s.h / 2) * Math.abs(ny);
   const a = t.lambda * c;
@@ -49,7 +49,7 @@ export function rectState(s: RectSection, t: NbrMat, theta: number, c: number): 
     const depth = smax - (bar.x * nx + bar.y * ny);
     const eps = strainAt(t, depth, c, 2 * smax);
     epsT = Math.max(epsT, -eps);
-    let sigma = Math.max(-t.fyd, Math.min(t.fyd, ES * eps));
+    let sigma = Math.max(-t.fyd, Math.min(t.fydc, t.es * eps));
     if (sigma > 0 && depth < a) sigma -= t.sigmaC;
     const f = sigma * bar.area * KN;
     n += f; mx += f * bar.y; my += f * bar.x;
@@ -57,12 +57,12 @@ export function rectState(s: RectSection, t: NbrMat, theta: number, c: number): 
   return { n, mx, my, epsT };
 }
 
-export function axialLimits(s: RectSection, t: NbrMat): { max: number; min: number } {
+export function axialLimits(s: RectSection, t: SectionMat): { max: number; min: number } {
   const as = s.bars.reduce((x, b) => x + b.area, 0);
-  return { max: (t.sigmaC * (s.b * s.h - as) + Math.min(t.fyd, ES * 0.002) * as) * KN, min: -t.fyd * as * KN };
+  return { max: (t.sigmaC * (s.b * s.h - as) + Math.min(t.fydc, t.es * 0.002) * as) * KN, min: -t.fyd * as * KN };
 }
 
-export function capacityAt(s: RectSection, t: NbrMat, theta: number, n: number): { mx: number; my: number } | null {
+export function capacityAt(s: RectSection, t: SectionMat, theta: number, n: number): { mx: number; my: number } | null {
   const span = s.b + s.h;
   let lo = 1e-6 * span, hi = 200 * span;
   if (rectState(s, t, theta, hi).n < n || rectState(s, t, theta, lo).n > n) return null;
@@ -79,7 +79,7 @@ const ANGLES = 24;
 interface ContourPoint { mx: number; my: number; alpha: number }
 
 /** The moment contour at axial force n in the first quadrant (the bars are symmetric about both axes). */
-export function contour(s: RectSection, t: NbrMat, n: number): ContourPoint[] {
+export function contour(s: RectSection, t: SectionMat, n: number): ContourPoint[] {
   const pts: ContourPoint[] = [];
   for (let i = 0; i <= ANGLES; i++) {
     const theta = (Math.PI / 2) * i / ANGLES;
@@ -89,10 +89,10 @@ export function contour(s: RectSection, t: NbrMat, n: number): ContourPoint[] {
   return pts.sort((p, q) => p.alpha - q.alpha);
 }
 
-const lastContour = new WeakMap<RectSection, { t: NbrMat; n: number; pts: ContourPoint[] }>();
+const lastContour = new WeakMap<RectSection, { t: SectionMat; n: number; pts: ContourPoint[] }>();
 
 /** The demands of a column mostly share their axial force: the contour of a section is kept for the last one asked. */
-function contourAt(s: RectSection, t: NbrMat, n: number): ContourPoint[] {
+function contourAt(s: RectSection, t: SectionMat, n: number): ContourPoint[] {
   const last = lastContour.get(s);
   if (last?.t === t && last.n === n) return last.pts;
   const pts = contour(s, t, n);
@@ -100,7 +100,7 @@ function contourAt(s: RectSection, t: NbrMat, n: number): ContourPoint[] {
   return pts;
 }
 
-export function utilisation(s: RectSection, t: NbrMat, n: number, mx: number, my: number): number {
+export function utilisation(s: RectSection, t: SectionMat, n: number, mx: number, my: number): number {
   const lim = axialLimits(s, t);
   if (n > lim.max) return n / Math.max(lim.max, 1e-9);
   if (n < lim.min) return n / Math.min(lim.min, -1e-9);

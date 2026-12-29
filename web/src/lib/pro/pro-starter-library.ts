@@ -36,6 +36,7 @@ export function starterFor(country: string): Starter {
   if (country === 'US') return { steel: 'astm-a992', concrete: 'aci-4000' };
   if (country === 'IN') return { steel: 'is-e250', concrete: 'is-m25' };
   if (country === 'BR') return { steel: 'nbr-mr250', concrete: 'nbr-c25' };
+  if (country === 'VN') return { concrete: 'tcvn-b25' };
   if (EUROPE.has(country)) return { steel: 'en-s275', concrete: 'en-c25' };
   if (ACI_BASED.has(country)) return { concrete: 'aci-4000' };
   return { concrete: 'cirsoc-h30' };
@@ -52,7 +53,7 @@ function useBarsOf(country: string): void {
 }
 
 const STARTER_STEELS = new Set(['astm-a992', 'is-e250', 'nbr-mr250', 'en-s275']);
-const STARTER_CONCRETES = new Set(['aci-4000', 'is-m25', 'nbr-c25', 'en-c25', 'cirsoc-h30']);
+const STARTER_CONCRETES = new Set(['aci-4000', 'is-m25', 'nbr-c25', 'tcvn-b25', 'en-c25', 'cirsoc-h30']);
 
 const preset = (gradeId: string): MaterialPreset | undefined => getMaterialPresets().find((p) => p.gradeId === gradeId);
 

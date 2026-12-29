@@ -7,7 +7,7 @@ import { makeFmt } from '../format';
 import type { SheetCode } from '../types';
 
 const fmt = makeFmt('.');
-const CODES: SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023'];
+const CODES: SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'tcvn5574-2018'];
 const RUNS = { numRuns: 15, seed: 20261228 };
 const L = 6, N = 2, H = 0.5, C = 0.2;
 const ctx = { mat: { fc: 25, fy: 420 }, cover: 0.025, stirrupDia: 8, diameters: [12, 16, 20, 25], torsion: 'equilibrium' as const };

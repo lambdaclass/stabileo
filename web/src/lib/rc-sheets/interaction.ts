@@ -7,6 +7,7 @@ import { is456Mat } from './is456/basis';
 import * as is456 from './is456/biaxial';
 import { nbrMat } from './nbr6118/basis';
 import * as nbr6118 from './nbr6118/biaxial';
+import { tcvnMat } from './tcvn5574/basis';
 import { ts500Mat } from './ts500/basis';
 import * as ts500 from './ts500/biaxial';
 import type { ForceState, Materials, SheetCode } from './types';
@@ -29,7 +30,7 @@ export interface Capacity {
 }
 
 const EC2: Partial<Record<SheetCode, Ec2Set>> = { 'en1992-1-1': EC2_SET, 'bs-en1992-1-1': UK_SET };
-const RECT = { 'ts500-2000': ts500, 'is456-2000': is456, 'nbr6118-2023': nbr6118 } as const;
+const RECT = { 'ts500-2000': ts500, 'is456-2000': is456, 'nbr6118-2023': nbr6118, 'tcvn5574-2018': nbr6118 } as const;
 const isRect = (code: SheetCode): code is keyof typeof RECT => code in RECT;
 
 function kernelCapacity(s: PreparedSection, signed?: true): Capacity {
@@ -59,7 +60,7 @@ function rayOn(points: ReadonlyArray<MomentPoint & { alpha: number }>, mx: numbe
 function rectCapacity(code: keyof typeof RECT, section: ts500.RectSection, mat: Materials): Capacity {
   const read = code === 'ts500-2000' ? (() => { const t = ts500Mat(mat); return { limits: ts500.axialLimits(section, t), contour: (n: number) => ts500.contour(section, t, n) }; })()
     : code === 'is456-2000' ? (() => { const t = is456Mat(mat); return { limits: is456.axialLimits(section, t), contour: (n: number) => is456.contour(section, t, n) }; })()
-    : (() => { const t = nbrMat(mat); return { limits: nbr6118.axialLimits(section, t), contour: (n: number) => nbr6118.contour(section, t, n) }; })();
+    : (() => { const t = code === 'tcvn5574-2018' ? tcvnMat(mat, true) : nbrMat(mat); return { limits: nbr6118.axialLimits(section, t), contour: (n: number) => nbr6118.contour(section, t, n) }; })();
   const at = new Map<number, ReturnType<typeof read.contour>>();
   return {
     limits: read.limits,

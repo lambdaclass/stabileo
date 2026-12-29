@@ -48,7 +48,7 @@ export const JURISDICTIONS: readonly Jurisdiction[] = [
   { id: 'PK', loadFamily: 'pakistan', lineage: ['BCP'], options: ['bcp2021-basis', 'bcp2021-loads', 'bcp2021-wind', 'bcp2021-seismic'] },
   { id: 'CL', loadFamily: 'chile', lineage: ['NCH433', 'NCH2369', 'NCH432', 'DS60', 'NCH427'], options: ['nch3171-basis', 'nch1537-loads', 'nch432-wind', 'nch431-snow', 'nch433-seismic', 'nch2369-seismic', 'ds60-2011', 'nch427-2016'] },
   { id: 'BO', loadFamily: 'bolivia', lineage: ['NBBO'], options: ['nb1225002-basis', 'nb1225002-loads', 'nb1225003-wind', 'nbds2023-seismic'] },
-  { id: 'VN', loadFamily: 'vietnam', lineage: ['TCVN2737', 'TCVN9386'], options: ['tcvn2737-basis', 'tcvn2737-loads', 'tcvn2737-wind', 'tcvn9386-seismic'] },
+  { id: 'VN', loadFamily: 'vietnam', lineage: ['TCVN2737', 'TCVN9386', 'TCVN5574'], options: ['tcvn5574-2018', 'tcvn2737-basis', 'tcvn2737-loads', 'tcvn2737-wind', 'tcvn9386-seismic'] },
   { id: 'ID', loadFamily: 'indonesia', lineage: ['SNI1726', 'SNI1727', 'SNI2847', 'SNI1729'], options: ['sni2847-2019', 'sni1729-2020', 'sni1726-basis', 'sni1727-loads', 'sni1727-wind', 'sni1726-seismic'] },
   {
     id: 'MX', loadFamily: 'mexico', lineage: ['NTC'],
