@@ -628,6 +628,8 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       const set = a.cuts?.bottom?.[k];
       let from = set?.from !== undefined ? Math.min(Math.max(0, set.from), xStar) : Math.max(0, Math.floor(Math.min(xa - ext, xStar - ld) / 0.05 + 1e-9) * 0.05);
       let to = set?.to !== undefined ? Math.max(Math.min(s.L, set.to), xStar) : Math.min(s.L, step(Math.max(xb + ext, xStar + ld)));
+      if (set?.from === undefined && from < (line[k] ?? 0) - 1e-9) from = 0;
+      if (set?.to === undefined && to > s.L - (line[k + 1] ?? 0) + 1e-9) to = s.L;
       const lf = from > 1e-6 ? legality(k, from, 'bottom', g.dia, false) : null, lt = to < s.L - 1e-6 ? legality(k, to, 'bottom', g.dia, true) : null;
       if (lf && !lf.ok && set?.from === undefined) from = 0;
       if (lt && !lt.ok && set?.to === undefined) to = s.L;
