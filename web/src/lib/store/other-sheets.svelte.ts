@@ -6,7 +6,8 @@ import type { MemoriaElement } from '../report/memoria/types';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { materialCheckState, runMaterialChecks, type OtherMaterialFamily } from './material-check.svelte';
-import { fireElements, floorElements, panelElements, particularElements, postTensionElements } from './particular-elements';
+import { fireElements, panelElements, particularElements, postTensionElements, underFloorElements } from './particular-elements';
+import type { SpecialPanel } from './special-floors';
 
 /** The tabs that answer with check rows; soft storeys only change the forces the concrete sheets design for. */
 export type CheckedSheet = Exclude<OtherTab, 'seismic'> | 'composite';
@@ -33,12 +34,12 @@ function materialElements(family: OtherMaterialFamily): MemoriaElement[] {
   });
 }
 
-/** The elements of a sheet with their check rows, as the model and its results stand. */
-export function sheetElements(sheet: CheckedSheet): MemoriaElement[] {
+/** The elements of a sheet with their check rows, as the model and its results stand; `panels` are `specialPanels()` already read. */
+export function sheetElements(sheet: CheckedSheet, panels?: readonly SpecialPanel[]): MemoriaElement[] {
   switch (sheet) {
     case 'timber': case 'aluminium': return materialElements(sheet);
-    case 'composite': return [...materialElements('composite'), ...panelElements(tr, n2, ['composite'])];
-    case 'floors': return floorElements(tr, n2).filter((x) => !x.id.startsWith('sp-')).concat(panelElements(tr, n2, ['waffle', 'hollowCore']));
+    case 'composite': return [...materialElements('composite'), ...panelElements(tr, n2, ['composite'], panels)];
+    case 'floors': return underFloorElements(tr).concat(panelElements(tr, n2, ['waffle', 'hollowCore'], panels));
     case 'pt': return postTensionElements(tr, n2);
     case 'elements': return particularElements(tr, n2);
     case 'fire': return fireElements(tr);
