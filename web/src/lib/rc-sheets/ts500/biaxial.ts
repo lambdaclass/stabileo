@@ -72,9 +72,11 @@ export function capacityAt(s: RectSection, t: Ts500Mat, theta: number, n: number
 
 const ANGLES = 24;
 
+interface ContourPoint { mx: number; my: number; alpha: number }
+
 /** The moment contour at axial force n in the first quadrant (the bars are symmetric about both axes). */
-export function contour(s: RectSection, t: Ts500Mat, n: number): Array<{ mx: number; my: number; alpha: number }> {
-  const pts: Array<{ mx: number; my: number; alpha: number }> = [];
+export function contour(s: RectSection, t: Ts500Mat, n: number): ContourPoint[] {
+  const pts: ContourPoint[] = [];
   for (let i = 0; i <= ANGLES; i++) {
     const theta = (Math.PI / 2) * i / ANGLES;
     const p = capacityAt(s, t, theta, n);
@@ -83,13 +85,24 @@ export function contour(s: RectSection, t: Ts500Mat, n: number): Array<{ mx: num
   return pts.sort((p, q) => p.alpha - q.alpha);
 }
 
+const lastContour = new WeakMap<RectSection, { t: Ts500Mat; n: number; pts: ContourPoint[] }>();
+
+/** The demands of a column mostly share their axial force: the contour of a section is kept for the last one asked. */
+function contourAt(s: RectSection, t: Ts500Mat, n: number): ContourPoint[] {
+  const last = lastContour.get(s);
+  if (last?.t === t && last.n === n) return last.pts;
+  const pts = contour(s, t, n);
+  lastContour.set(s, { t, n, pts });
+  return pts;
+}
+
 export function utilisation(s: RectSection, t: Ts500Mat, n: number, mx: number, my: number): number {
   const lim = axialLimits(s, t);
   if (n > lim.max) return n / Math.max(lim.max, 1e-9);
   if (n < lim.min) return n / Math.min(lim.min, -1e-9);
   const m = Math.hypot(mx, my);
   if (m < 1e-6) return n >= 0 ? n / Math.max(lim.max, 1e-9) : n / Math.min(lim.min, -1e-9);
-  const pts = contour(s, t, n);
+  const pts = contourAt(s, t, n);
   if (pts.length < 2) return Number.POSITIVE_INFINITY;
   const alpha = Math.atan2(Math.abs(mx), Math.abs(my));
   const ux = Math.cos(alpha), uy = Math.sin(alpha);

@@ -197,20 +197,20 @@
   .count { margin: 0 0 0 auto; font-size: 0.64rem; color: var(--st-text-3); }
   tr.cur td { background: var(--st-hair); }
   .own-std {
-    font-family: var(--st-mono, monospace); font-size: 0.55rem; color: var(--st-text-3);
+    font-family: var(--st-mono, monospace); font-size: 0.62rem; color: var(--st-text-3);
     border: 1px solid var(--st-hair); border-radius: 2px; padding: 0 3px; margin-left: 4px;
   }
   .empty { margin: 8px; font-size: 0.66rem; color: var(--st-text-3); }
   .browser :is(button, input, select):focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
-  .mark { font-size: 0.55rem; color: var(--st-text-3); margin-left: 1px; }
-  .legend { display: flex; gap: 12px; margin: 0; font-size: 0.6rem; color: var(--st-text-3); }
+  .mark { font-size: 0.62rem; color: var(--st-text-3); margin-left: 1px; }
+  .legend { display: flex; gap: 12px; margin: 0; font-size: 0.62rem; color: var(--st-text-3); }
   .wrap { overflow: auto; flex: 1; min-height: 0; max-height: 440px; border: 1px solid var(--st-hair); border-radius: 3px; }
   table { border-collapse: collapse; font-size: 0.66rem; width: 100%; }
   th { position: sticky; top: 0; background: var(--st-surface-2); color: var(--st-text-3); font-weight: normal; padding: 2px 4px; text-align: right; white-space: nowrap; }
   th:first-child { text-align: left; }
   th button:disabled { opacity: 0.45; cursor: default; }
   th button { background: none; border: none; color: var(--st-text-2); cursor: pointer; padding: 0; font-size: 0.66rem; }
-  th .u { display: block; font-size: 0.58rem; }
+  th .u { display: block; font-size: 0.62rem; }
   td { padding: 1px 4px; text-align: right; font-family: var(--st-mono, monospace); color: var(--st-text); white-space: nowrap; border-top: 1px solid var(--st-hair); }
   td.derived { color: var(--st-text-2); }
   td.name { text-align: left; }

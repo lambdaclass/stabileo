@@ -13,6 +13,9 @@ import { placeGenerated } from '../generated-place';
 import { draftBuilding } from '../../pro/ai-building/draft';
 import { placeBridge } from '../bridge-place';
 import { applySystemSpec } from '../knowledge/system-apply';
+import { KNOWLEDGE_BRIEF_TOOL } from '../knowledge/brief';
+import { ASK_TOOL } from '../capabilities/ask';
+import { COMPARE_TOOL } from '../capabilities/compare';
 
 /**
  * The contract between the AI and the app, whatever the AI sends: every tool, fed inputs drawn
@@ -107,7 +110,9 @@ function contract(tool: ToolDef, mode: '2d' | '3d' | 'pro', bend: boolean, onMod
 }
 
 const MODES = ['2d', '3d', 'pro'] as const;
-const toolsOf = (mode: (typeof MODES)[number]) => toolDefinitions(mode === 'pro' ? '3d' : mode, false, mode === 'pro').filter((t) => !['ask_user', 'compare_sheds', 'knowledge_brief'].includes(t.name));
+/** The tools that answer with a question, a comparison or a brief and place no model: they have their own tests. */
+const NOT_PLACED: readonly string[] = [ASK_TOOL, COMPARE_TOOL, KNOWLEDGE_BRIEF_TOOL];
+const toolsOf = (mode: (typeof MODES)[number]) => toolDefinitions(mode === 'pro' ? '3d' : mode, false, mode === 'pro').filter((t) => !NOT_PLACED.includes(t.name));
 
 const editsOf = (mode: (typeof MODES)[number]) => {
   const fresh = new Set(toolsOf(mode).map((t) => t.name));

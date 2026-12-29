@@ -1514,7 +1514,7 @@
   .conn-scene-empty {
     margin: 0; padding: 7px 9px; border-radius: 4px;
     /* The neutral surface, not the warning one: «no geometry yet» is a state, not a problem. */
-    background: var(--st-surface-2); border-left: 2px solid var(--st-hair-strong);
+    background: var(--st-surface-2); border-left: 1px solid var(--st-hair-strong);
     font-size: 0.66rem; line-height: 1.45; color: var(--st-text-2);
     display: flex; flex-direction: column; gap: 2px;
   }
@@ -1535,7 +1535,7 @@
 
   .conn-obsolete {
     margin: 0 0 8px; padding: 7px 9px; border-radius: 4px;
-    background: rgba(221, 170, 0, 0.08); border-left: 2px solid var(--st-warn);
+    background: var(--st-warn-bg); 
     font-size: 0.66rem; line-height: 1.45; color: var(--st-text);
   }
   .conn-obsolete-title { margin: 0 0 3px; font-weight: 600; }
@@ -1573,9 +1573,10 @@
   .conn-forces-block { margin-top: 8px; }
   /* A result-side warning: louder than an explanation, quieter than a failure. */
   .conn-warn {
-    margin: 6px 0 0; padding: 5px 8px; border-left: 2px solid var(--st-warn);
+    margin: 6px 0 0; padding: 5px 8px; 
     font-size: 0.66rem; line-height: 1.45; color: var(--st-text);
-    background: rgba(221, 170, 0, 0.08);
+    background: var(--st-warn-bg);
+    border-radius: var(--st-radius);
   }
   /* The maturity line each calculating section repeats. Never green, never a tick. */
   .conn-experimental {
@@ -1585,9 +1586,9 @@
     margin: 4px 0; font-size: 0.66rem; color: var(--st-text-3); line-height: 1.45;
   }
   .conn-gaps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .conn-gap { border-left: 2px solid var(--st-hair-strong); padding-left: 8px; }
+  .conn-gap { border-left: 1px solid var(--st-hair-strong); padding-left: 8px; }
   /* Affects the result: the border says so before the words do — and the words still do. */
-  .conn-gap[data-affects='true'] { border-left-color: var(--st-warn); }
+  .conn-gap[data-affects='true'] { background: var(--st-warn-bg); }
   .conn-gap-title { margin: 0 0 4px; font-size: 0.7rem; font-weight: 600; color: var(--st-text); }
   .conn-gap-facets {
     display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 0;
@@ -1667,7 +1668,7 @@
   .conn-joint-row.active { background: color-mix(in srgb, var(--st-value) 10%, transparent); color: var(--st-text); }
   .conn-node-id { font-weight: 600; color: var(--st-value); min-width: 35px; }
   .conn-elem-count { color: var(--st-text-3); }
-  .conn-support-badge { font-size: 0.6rem; padding: 1px 5px; background: rgba(217, 164, 65, 0.2); color: var(--st-warn); border-radius: 3px; }
+  .conn-support-badge { font-size: 0.62rem; padding: 1px 5px; background: rgba(217, 164, 65, 0.2); color: var(--st-warn); border-radius: 3px; }
   .conn-coords { color: var(--st-text-3); font-family: monospace; font-size: 0.65rem; margin-left: auto; }
 
   .conn-forces-table { padding: 6px 10px; }

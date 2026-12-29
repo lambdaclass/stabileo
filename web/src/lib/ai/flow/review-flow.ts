@@ -14,6 +14,7 @@ import { aiTabs } from '../chat-tabs.svelte';
 import { buildArtifact, buildModelContext, reviewModel } from '../client';
 import { findingLine } from '../feedback';
 import { draftIssueLines, modelDigest } from '../model-digest';
+import { artifactView, viewedResults } from '../results-view';
 import { checksContext } from '../review-risk';
 import { correctionSaid, correctSteelRun } from '../steel-run';
 import type { Asked } from './asked';
@@ -124,7 +125,8 @@ export function reviewFlow(chat: AiChatSession, host: FlowHost) {
         if (!host.hasResults) await solveNow();
         const results = uiStore.is3DWorkspace ? resultsStore.results3D : resultsStore.results;
         if (!results) throw new Error(t('ai.noResults'));
-        return { artifact: buildArtifact(results as never, modelStore.nodes.size, modelStore.elements.size), epoch: chat.mark.epoch };
+        const viewed = viewedResults();
+        return { artifact: buildArtifact(results as never, modelStore.nodes.size, modelStore.elements.size, artifactView(viewed)), viewed, epoch: chat.mark.epoch };
       });
       if (!read) return;
       const other = aiTabs.askingElsewhere(chat);
@@ -135,6 +137,7 @@ export function reviewFlow(chat: AiChatSession, host: FlowHost) {
       aiTabs.announce(chat);
       if (chat.mark.epoch !== read.value.epoch) throw new Error(t('ai.projectChanged'));
       msg.aiReview = answer;
+      if (read.value.viewed) msg.read = read.value.viewed;
     } catch (e) {
       msg.aiReview = null;
       msg.aiReviewError = (e as Error)?.name === 'AbortError' ? t('ai.requestCancelled') : (e as Error)?.message || t('ai.unknownError');
