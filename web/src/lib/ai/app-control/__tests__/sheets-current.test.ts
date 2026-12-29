@@ -10,7 +10,7 @@ import { regulationsStore } from '../../../store/regulations.svelte';
 import { steelSheets } from '../../../store/steel-sheets.svelte';
 import { STEEL_SHEET_CODES } from '../../../steel-sheets/codes';
 import { parseAppCall } from '../../capabilities/app-tool';
-import { runAppTurn } from '../../app-turn';
+import { MAX_APP_TURNS, runAppTurn } from '../../app-turn';
 import { runReview } from '../../flow/review-run';
 import { heldSaid } from '../pro';
 import { commandDocs, runApp } from '..';
@@ -152,6 +152,10 @@ describe('a reading is of the model as it is now, and says what it stands on', (
     expect(await runAppTurn(chat as never, parseAppCall({ steps: [{ command: 'show_on_canvas', settings: { what: 'grid', on: true } }] }, commandDocs()), host, 0)).toBeNull();
     expect(await runAppTurn(chat as never, parseAppCall({ steps: [{ command: 'set_fire', settings: { rMinutes: 30 } }] }, commandDocs()), host, 0)).toBeNull();
     expect(await runAppTurn(chat as never, parseAppCall({ steps: [{ command: 'check_sheet', settings: { sheet: 'fire' } }] }, commandDocs()), host, 0)).toContain('"sheet":"fire"');
+    expect((chat.messages as Array<{ text: string; detail?: string }>).filter((m) => m.detail === t('rcSheets.testingNotice')).map((m) => m.text)).toEqual([expect.stringContaining(t('steelSheet.cmd')), expect.stringContaining(t('otherSheet.cmd'))]);
+    const last = await runAppTurn(chat as never, parseAppCall({ steps: ['check_steel'], then: 'say it' }, commandDocs()), host, MAX_APP_TURNS - 1);
+    expect(last).toContain('This was the last round of steps');
+    expect(await runAppTurn(chat as never, parseAppCall({ steps: ['check_steel'], then: 'say it' }, commandDocs()), host, MAX_APP_TURNS)).toBeNull();
   });
 
   it('a composite spec wrapped in its kind is read as the spec', async () => {
