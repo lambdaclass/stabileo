@@ -1,3 +1,5 @@
+import { canonicalExactJson } from '../provenance/exact-hash';
+import { designMemo } from './design-memo';
 import { reinforcementSheets } from '../features';
 import { memberMinimumRoute, withMinimum, type MinimumRoute } from './line-steel';
 import { engineFlexureDesign, checkSheetFlexure, checkShear, checkTorsion, type ConcreteDesignParams } from '../engine/codes/argentina/cirsoc201';
@@ -484,20 +486,33 @@ function placedMinimumRoute(d: BeamDemand, c: BeamContext, a: BeamAdopted): Mini
   return memberMinimumRoute(checks.map((s, i) => phiMnOf(answers?.[i]) >= s.mu));
 }
 
+type ProposalMemo = ReturnType<typeof designMemo<Evaluation>>;
+
+/** One span in one synchronous line design. Its forces and context stay fixed
+ * while the line tries different bars and stirrups. Always check the trial itself. */
+export function beamSpanTrials(d: BeamDemand, given: BeamContext, fmt: Fmt) {
+  const proposals = designMemo<Evaluation>(32);
+  return (adopted: BeamAdopted) => buildBeamRow(d, given, adopted, fmt, proposals);
+}
+
 export function beamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt): BeamRow {
+  return buildBeamRow(d, given, adopted, fmt);
+}
+
+function buildBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt, proposals?: ProposalMemo): BeamRow {
   const context = beamContext(given);
   let route: MinimumRoute = 'ordinary';
   if (reinforcementSheets() && (d.line?.spans ?? 1) === 1 && !d.missing?.length) {
     route = adopted ? placedMinimumRoute(d, context, adopted) : 'surplus';
   }
-  const row = designBeamRow(d, given, adopted, fmt, route);
+  const row = designBeamRow(d, given, adopted, fmt, route, proposals);
   if (!adopted && row.req.minimumRoute === 'surplus' && placedMinimumRoute(d, context, row.proposed) === 'ordinary') {
     return designBeamRow(d, given, adopted, fmt, 'ordinary');
   }
   return row;
 }
 
-function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt, route: MinimumRoute): BeamRow {
+function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt, route: MinimumRoute, proposals?: ProposalMemo): BeamRow {
   const c = beamContext(given);
   const p = paramsOf(d, c);
   const fc = c.mat.fc, fy = c.mat.fy;
@@ -599,7 +614,15 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
       && groupsArea(cage.bottom) >= compressionAt(cage, false));
     if (faces) proposed = faces;
   }
-  let ev = evaluate(d, c, proposed, req, read);
+  // The adopted bars affect minimum steel through the effective depth. Match
+  // every section requirement, even when rounding led to the same proposed bars.
+  const evaluateProposal = () => {
+    const compute = () => evaluate(d, c, proposed, req, read);
+    return adopted && proposals
+      ? proposals(canonicalExactJson([proposed, minimumRoute, bottomReq, topReq, bySection]), compute)
+      : compute();
+  };
+  let ev = evaluateProposal();
   let seis = seisOf(proposed);
   const holds = () => ev.all && (!seis || seis.checks.every((k) => k.ok));
   const loop = () => {
@@ -607,7 +630,7 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
       iterations++;
       proposed = improve(proposed, ev, d, c);
       if (seis) proposed = improveSeismic(proposed, seis, d, c);
-      ev = evaluate(d, c, proposed, req, read);
+      ev = evaluateProposal();
       seis = seisOf(proposed);
     }
   };

@@ -14,13 +14,14 @@ const goodBond = (top: boolean, h: number) => !top || h <= 0.25 + 1e-9;
 
 export function ec2LineCode(set: Ec2Set): LineCode {
   const mat = (c: BeamContext) => matOf(c.mat.fc, c.mat.fy, set.p);
+  const spanRow = makeBeamRow(set);
   return {
     development: (c, dia, top, h) => designAnchorage(mat(c), dia, goodBond(top, h)),
     endAnchorArea: (c, vu, row) => (vu * shiftOf(set, row, c).cot) / (2 * mat(c).fyd * 1000) * 1e4,
     cutExtension: (c, dia, top, h) => designAnchorage(mat(c), dia, goodBond(top, h)),
     hooked: (c, dia, top = false, h = 0) => designAnchorage(mat(c), dia, goodBond(top, h), hookAlpha(c.cover + c.stirrupDia / 1000, dia)),
     alongBar: true,
-    spanRow: makeBeamRow(set),
+    spanRow: (d, c, fmt) => (a) => spanRow(d, c, a, fmt),
     mandrel: (dia) => mandrel(dia) / 1000,
     hookExtension: (dia) => EC2_BENDS.extension(dia, 90, 'longitudinal'),
     lap: (c, dia, top, h) => lapLength(mat(c), dia, goodBond(top, h)),
