@@ -5,7 +5,7 @@
 | Severity | Critical |
 | Status | Published 2026-12-29 |
 | Issue | — |
-| Fix | PR [#0](https://github.com/lambdaclass/stabileo/pull/0) |
+| Fix | PR [#3182](https://github.com/lambdaclass/stabileo/pull/3182) |
 | Fixed release | the next release after 0.6.4 |
 | Affected versions | stabileo.com only, from 2026-12-20 until this fix; no numbered release has these sheets |
 | Re-check registry | web/src/lib/provenance/result-changes/`sheet-members-by-their-shape`.json |
@@ -38,7 +38,7 @@ The project has concrete columns or beams of the sections listed above. The shee
 
 ## Fixed in
 
-PR [#0](https://github.com/lambdaclass/stabileo/pull/0) and the next release after 0.6.4. The sheets design rectangular columns, and rectangular, T and inverted L beams. An inverted L is designed with its web, and so is a T turned upside down, with no flange in compression. Any other member is left out and listed with the reason. Footings and slabs take a round, T or L column as a rectangle of the same girth, never longer than the real one, and bearing and dowels take its real area.
+PR [#3182](https://github.com/lambdaclass/stabileo/pull/3182) and the next release after 0.6.4. The sheets design rectangular columns, and rectangular, T and inverted L beams. An inverted L is designed with its web, and so is a T turned upside down, with no flange in compression. Any other member is left out and listed with the reason. Footings and slabs take a round, T or L column as a rectangle of the same girth, never longer than the real one, and bearing and dowels take its real area.
 
 ## Workaround
 
