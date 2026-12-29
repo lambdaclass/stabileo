@@ -16,8 +16,8 @@ permissions: {}
 jobs:
   build:
     name: Build (${{ inputs.environment || 'production' }})
-    runs-on: ubicloud-standard-8
-    timeout-minutes: 60
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
     environment: ${{ inputs.environment || 'production' }}
     concurrency:
       group: deploy-${{ inputs.environment || 'production' }}-build
