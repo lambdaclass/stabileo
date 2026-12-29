@@ -1,4 +1,5 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
+  'landing.demoEb',
   'admin.ads.kpi.ctr',
   'admin.ads.kpi.cpc',
   "admin.ads.channel.google",
@@ -173,6 +174,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "lang.ja",
   "lang.ko",
   "lang.nl",
+  "lang.pl",
   "lang.pt",
   "lang.ru",
   "lang.tr",
@@ -321,4 +323,12 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "wb.stations5",
   "writeLoad.sameAsI",
   "xls.col.supportType",
+  'loads.pe.seismic.derivation.period',
+  'loads.pe.seismic.derivation.shear',
+  'loads.bd.wind.preview',
+  'loads.bd.seismic.derivation.period',
+  'loads.cl.seismic.derivation.shear',
+  'loads.cl.seismic.ind.derivation.shear',
+  'loads.id.wind.preview',
+  'loads.id.seismic.derivation.period',
 ];

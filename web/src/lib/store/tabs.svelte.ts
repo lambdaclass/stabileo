@@ -1,5 +1,6 @@
 // Tab management store — swap-and-save pattern for singleton stores
 
+import { ask } from './ask.svelte';
 import { skipNextAnalysis } from '../tracking/activity.svelte';
 import { adoptLoadCases } from './load-cases-mode';
 import { modelStore } from './model.svelte';
@@ -16,14 +17,19 @@ import type { Tool, SelectMode, ElementColorMode } from './ui.svelte';
 import type { ViewportPresentation3D } from '../geometry/coordinate-system';
 import { t, isDefaultName } from '../i18n';
 import { hydrateProjectProvenance } from './project-provenance';
-import { seedProStarterLibrary } from '../pro/pro-starter-library';
+import { correctMisreportedCountry, seedProStarterLibrary } from '../pro/pro-starter-library';
+import { countryCheckDue } from './working-country';
 import { whatIf } from './whatif.svelte';
 import { resetSwitchBackup } from './switch-2d';
 import { viewBase, type ViewBase } from './view-base.svelte';
+import { projectKey } from './project-key';
 import { modeLock } from './mode-lock.svelte';
 import { deskUi, type DeskViewState } from './design-desk-ui.svelte';
 import { designDrafts, type DraftsState } from './design-drafts.svelte';
+import { viewBeforeDraft } from '../ai/draft-view';
 import { bridgeUi, type BridgeTabState } from './bridge.svelte';
+import { planReading } from '../plan-reading/store.svelte';
+import type { PlanReading } from '../plan-reading/types';
 import { tp } from '../i18n';
 
 /**
@@ -101,6 +107,7 @@ export interface TabState {
   // Other per-tab settings
   includeSelfWeight: boolean;
   selfWeightCaseId?: number | null;
+  selfWeightMark?: number;
   liveCalc: boolean;
   // Viewport state (2D)
   zoom: number;
@@ -112,12 +119,28 @@ export interface TabState {
   design?: DesignTabState;
   /** Bridge mode's spec being edited in this tab; absent, the tab starts a fresh one. */
   bridge?: BridgeTabState;
+  planReading?: PlanReading | null;
   /** The cut or projection this plane model was taken as, for the banner that says so. */
   simplified2D?: typeof uiStore.simplified2DStats;
   /** The tab's own model while it shows a reduced view of it (PRO in Basic, 3D in 2D). */
   viewBase?: ViewBase;
+  /** Which project the tab holds (`project-key.ts`); absent in a tab kept before keys were. */
+  projectKey?: string;
   /** Held in its mode: switching asks first. */
   modeLocked?: boolean;
+}
+
+/** What a store that keeps something per tab is told, so tabs need not know it. */
+export interface TabListener {
+  /** The tab on screen is about to be kept and left; its model is still the one on hand. */
+  leave(): void;
+  /** The tab left is kept: what a new tab inherits can be set. */
+  inherit(): void;
+  /** A tab kept is on screen again, with its model restored. */
+  arrive(): void;
+  close(id: string): void;
+  /** Every tab gives way to those of a saved session. */
+  replace(): void;
 }
 
 let tabIdCounter = 0;
@@ -128,6 +151,14 @@ function generateTabId(): string {
 function createTabManager() {
   let tabs = $state.raw<TabState[]>([]);
   let activeTabId = $state<string | null>(null);
+  // A run that rewrites the active model across awaits (sizing, comparing options) holds the tab.
+  let holds = $state(0);
+
+  /** Tabs of a session saved before the country was read right, until each is opened. */
+  let unreadCountry = new Set<string>();
+
+  const listeners: TabListener[] = [];
+  const tell = (event: 'leave' | 'inherit' | 'arrive' | 'replace') => { for (const l of listeners) l[event](); };
 
   // AbortController to cancel pending deferred operations (solve, DSM) on rapid tab switches
   let pendingAbort: AbortController | null = null;
@@ -148,6 +179,7 @@ function createTabManager() {
       analysisMode: uiStore.analysisMode,
       simplified2D: uiStore.is3DWorkspace ? null : uiStore.simplified2DStats,
       viewBase: viewBase.current ?? undefined,
+      projectKey: projectKey.current,
       modeLocked: modeLock.locked || undefined,
       viewportPresentation3D: whatIf.baseline?.presentation3D ?? uiStore.viewportPresentation3D,
       // Results visualization
@@ -201,6 +233,7 @@ function createTabManager() {
       // Other per-tab settings
       includeSelfWeight: uiStore.includeSelfWeight,
       selfWeightCaseId: uiStore.selfWeightCaseId,
+      selfWeightMark: uiStore.selfWeightMark,
       liveCalc: uiStore.liveCalc,
       // Viewport state
       zoom: uiStore.zoom,
@@ -214,6 +247,8 @@ function createTabManager() {
         selectedElements: [...uiStore.selectedElements].sort((a, b) => a - b),
       },
       bridge: bridgeUi.capture(),
+      ...(__PUBLIC_FEATURES__.planReading ? { planReading: planReading.capture() } : {}),
+      ...viewBeforeDraft(),
     };
   }
 
@@ -250,11 +285,13 @@ function createTabManager() {
       uiStore.simplified2DMode = !!state.simplified2D && !!state.viewBase;
       uiStore.simplified2DStats = state.simplified2D ?? null;
       viewBase.adopt(state.viewBase);
+      projectKey.adopt(state.projectKey, state.id);
       modeLock.locked = !!state.modeLocked;
 
       // Restore model
       modelStore.restore(storedProjectSnapshot(state.modelSnapshot, state.analysisMode));
       modelStore.announceNewProject();
+      if (unreadCountry.delete(state.id)) correctMisreportedCountry();
       // Each tab is its own project, so its emission list and hand-edit set travel with it.
       // Not done by `restore()`, which is also the undo path — see project-provenance.ts.
       hydrateProjectProvenance(state.modelSnapshot);
@@ -313,6 +350,7 @@ function createTabManager() {
       uiStore.selfWeightCaseId = state.selfWeightCaseId ?? null;
       // A tab kept by an older session has no case at all: its self-weight was in every D case.
       noteBasicSelfWeightRuleIfNeeded(state.selfWeightCaseId !== undefined, state.analysisMode);
+      if (state.selfWeightMark !== undefined) uiStore.selfWeightMark = state.selfWeightMark;
       onProjectOpened(state.modelSnapshot, state.analysisMode);
       viewVisibility.showAll();
       uiStore.liveCalc = state.liveCalc;
@@ -327,6 +365,7 @@ function createTabManager() {
       deskUi.restore(state.design?.desk, reopenDesign);
       designDrafts.restore(state.design?.drafts);
       bridgeUi.restore(state.bridge);
+      if (__PUBLIC_FEATURES__.planReading) planReading.restore(state.planReading);
       const picked = (state.design?.selectedElements ?? []).filter((id) => modelStore.elements.has(id));
       if (picked.length > 0) uiStore.setSelection(new Set(), new Set(picked), true);
 
@@ -379,6 +418,19 @@ function createTabManager() {
     get activeTab() { return tabs.find(t => t.id === activeTabId) ?? null; },
     get tabCount() { return tabs.length; },
     get isTabSwitching() { return _tabSwitching; },
+    get activeTabHeld() { return holds > 0; },
+
+    listen(listener: TabListener): void { listeners.push(listener); },
+
+    /** The solve that would bring back the results a tab had when it was left: not wanted once its model is about to change. */
+    dropRestoredSolve(): void { pendingAbort?.abort(); },
+
+    /** Keeps the screen on this tab until the returned release runs. */
+    holdActiveTab(): () => void {
+      holds++;
+      let released = false;
+      return () => { if (!released) { released = true; holds--; } };
+    },
 
     /** Initialize with one default tab (call on app mount) */
     init(): void {
@@ -447,6 +499,8 @@ function createTabManager() {
 
     /** Create a new empty tab, inheriting visualization settings from current tab */
     createTab(): void {
+      if (holds > 0) return;
+      tell('leave');
       const announce = draftsLeftBehind();
       // Save current tab state first
       if (activeTabId) {
@@ -457,6 +511,8 @@ function createTabManager() {
           tabs = updated;
         }
       }
+
+      tell('inherit');
 
       // Create new tab with empty model but inherited viz settings
       const id = generateTabId();
@@ -532,14 +588,16 @@ function createTabManager() {
       resetSwitchBackup();
       modeLock.locked = false;
       bridgeUi.restore(undefined);
+      if (__PUBLIC_FEATURES__.planReading) planReading.clear();
       announce();
     },
 
     /** Switch to a different tab */
     switchTab(id: string): void {
-      if (id === activeTabId) return;
+      if (id === activeTabId || holds > 0) return;
       const target = tabs.find(t => t.id === id);
       if (!target) return;
+      tell('leave');
 
       // Set switching flag to suppress liveCalc $effect during restore
       _tabSwitching = true;
@@ -559,6 +617,7 @@ function createTabManager() {
       // Re-find target from the updated array (in case it was the same reference)
       const freshTarget = tabs.find(t => t.id === id)!;
       restoreState(freshTarget);
+      tell('arrive');
       announce();
 
       // Clear switching flag after microtask so $effects see the final state
@@ -566,20 +625,22 @@ function createTabManager() {
     },
 
     /** Close a tab */
-    closeTab(id: string): void {
+    async closeTab(id: string): Promise<void> {
       if (tabs.length <= 1) return; // can't close last tab
-      if (!confirm(t('tabs.closeConfirm'))) return;
+      if (!(await ask(t('tabs.closeConfirm'), { danger: true }))) return;
       this.discardTab(id);
     },
 
     /** Drop a tab nothing was done in yet, without asking. */
     discardTab(id: string): void {
-      if (tabs.length <= 1) return;
+      if (tabs.length <= 1 || (holds > 0 && id === activeTabId)) return;
 
       const idx = tabs.findIndex(t => t.id === id);
       if (idx === -1) return;
 
       const wasActive = id === activeTabId;
+      if (wasActive) tell('leave');
+      for (const l of listeners) l.close(id);
       tabs = tabs.filter(t => t.id !== id);
 
       if (wasActive) {
@@ -588,6 +649,7 @@ function createTabManager() {
         const newIdx = Math.min(idx, tabs.length - 1);
         activeTabId = tabs[newIdx].id;
         restoreState(tabs[newIdx]);
+        tell('arrive');
         queueMicrotask(() => { _tabSwitching = false; });
       }
     },
@@ -652,7 +714,9 @@ function createTabManager() {
 
     /** Open a model in a new tab of its own, in the mode given, keeping this tab as it is. */
     openCopy(name: string, snapshot: ModelSnapshot, analysisMode: TabState['analysisMode']): void {
+      if (holds > 0) return;
       _tabSwitching = true;
+      tell('leave');
       const base = captureCurrentState();
       const updated = [...tabs];
       const idx = updated.findIndex((tab) => tab.id === activeTabId);
@@ -722,6 +786,9 @@ function createTabManager() {
     /** Restore a full session (all tabs) from a saved file */
     restoreSession(savedTabs: TabState[], savedActiveId: string): void {
       if (savedTabs.length === 0) return;
+      tell('leave');
+      tell('replace');
+      unreadCountry = new Set(countryCheckDue() ? savedTabs.map((tab) => tab.id) : []);
       tabs = savedTabs;
       // Activate the tab that was active when session was saved
       const targetId = savedTabs.find(t => t.id === savedActiveId) ? savedActiveId : savedTabs[0].id;

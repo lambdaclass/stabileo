@@ -1,0 +1,10 @@
+{
+  "what": "paper-data.json: the constants of the paper's equations, its worked example (p. 1812) and points read from Fig. 4 (p. 1813), transcribed and read by hand from the page images of the copy the Canterbury Earthquakes Royal Commission published as document ENG.ASCE.0003. reference.json: the Mander curves and the moment-curvature of the two columns integrated independently over their fibres, by ../reference.py (stdlib Python, no engine code), from engine/tests/benchmarks/mander_1988.json written by ../model.py. published_comparison.json: the paper against the rebuilt strength surface, written by engine/tests/benchmarks/mander_1988.rs. No text, figures or external code copied.",
+  "source": "../reference.py, ../model.py and ../README.md",
+  "command": "python3 -I research/benchmarks/mander-1988/model.py && python3 -I research/benchmarks/mander-1988/reference.py",
+  "files_sha256": {
+    "paper-data.json": "49939b45948b767afb2f0c732fc058cd9c41974e6bb8e5f545d6a954ac9fd9f3",
+    "published_comparison.json": "734e3ad866e6e844e4b0d878e09272ef1238b255593616f73f10f0fe8fff1422",
+    "reference.json": "c5104f13cca01886a022770a108379d61b32b655c7bf281ee26fef2a797e5d19"
+  }
+}

@@ -15,8 +15,8 @@ export const TYPOLOGIES: Record<string, readonly string[]> = {
   beam: ['dropped', 'flat', 'inverted', 'below', 'postTensioned', 'foundation', 'tie', 'strap', 'boundary', 'steel', 'timber'],
   column: ['concrete', 'steel', 'composite', 'timber'],
   brace: ['steel', 'timber'],
-  slab: ['solid', 'joist', 'waffle', 'hollowCore', 'composite', 'postTensioned', 'onGrade', 'pending', 'ramp'],
-  wall: ['concrete', 'masonry', 'basement'],
+  slab: ['solid', 'joist', 'waffle', 'hollowCore', 'composite', 'postTensioned', 'onGrade', 'pending', 'ramp', 'stair'],
+  wall: ['concrete', 'masonry', 'infill', 'partition', 'basement'],
 };
 
 /** Where the kind came from: a person said it, a generator made it, or it was read off the geometry. */
@@ -31,6 +31,8 @@ export interface PhysicalData {
   provenance: PhysicalProvenance;
   /** A basement wall's retained soil: grade, unit weight, K, surcharge, a plan point in the soil. */
   retains?: { gradeZ: number; gamma: number; k: number; surcharge: number; side?: { x: number; y: number } };
+  /** The size a wall was meshed at, m, which meshing it again keeps. */
+  meshSize?: number;
   /** A wall's openings, along its length from its start and up from its level, m. */
   openings?: Array<{ offset: number; width: number; sill: number; height: number }>;
   /** An inclined slab that is a stair flight: its risers, the last one arriving at the landing. */

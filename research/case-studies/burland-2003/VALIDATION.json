@@ -1,0 +1,46 @@
+{
+  "checks": [
+    {
+      "id": "winkler-bed",
+      "metric": "rotational stiffness of the spring bed under a moment at the base, three foundations: largest |engine - k_alpha| / k_alpha",
+      "observed": 5.26063e-6,
+      "passed": true,
+      "tolerance": 0.0001
+    },
+    {
+      "id": "critical-load-factor",
+      "metric": "linear buckling of the weight, 36 cases (three foundations, four weights or heights, three leans): largest |engine - k_alpha / (W h cos theta0)| / reference",
+      "observed": 0.000043661368,
+      "passed": true,
+      "tolerance": 0.0001
+    },
+    {
+      "id": "tilt",
+      "metric": "P-delta tilt of every stable case: largest |engine - closed form| / (closed-form tilt - unloaded lean)",
+      "observed": 0.000381299547,
+      "passed": true,
+      "tolerance": 0.001
+    },
+    {
+      "id": "extraction",
+      "metric": "ground lowered 50 mm under the outer north strip, every stable case: largest |engine - closed form| / closed-form change of tilt (the strip's spring sits at its radius of gyration, the closed form integrates the strip)",
+      "observed": 0.002115662545,
+      "passed": true,
+      "tolerance": 0.003
+    },
+    {
+      "id": "stability-verdict",
+      "metric": "cases where P-delta calls the equilibrium stable and the critical load factor is at most 1, or the reverse",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "equilibrium",
+      "metric": "every stable case: |sum of vertical reactions - applied load| / applied load",
+      "observed": 1.92e-10,
+      "passed": true,
+      "tolerance": 1e-9
+    }
+  ]
+}

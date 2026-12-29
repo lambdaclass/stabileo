@@ -5,6 +5,7 @@
  */
 import { listing, type ListingId } from './listings';
 import { sheetLanguage } from './sheet-set';
+import { ensureLocale } from '../i18n/store.svelte';
 import { modelStore } from './model.svelte';
 import { loadXlsxModule } from '../export/excel';
 import { listingsWorkbook } from '../listings/listing-xlsx';
@@ -32,6 +33,7 @@ const projectName = () => modelStore.model.projectInfo?.job ?? '';
 
 /** The bytes of a listing in a format: what is downloaded, and what the tests compare. */
 export async function listingBytes(id: ListingId, format: ListingFormat, locale = sheetLanguage(), record?: ResultProvenance): Promise<Uint8Array | string | null> {
+  await ensureLocale(locale);
   const l = listing(id, locale);
   // The results' provenance and stale status, in the form each format allows (`export/provenance-attach.ts`).
   const p = record ? reportProvenanceLines(record) : undefined;
@@ -63,6 +65,7 @@ export async function exportListingsWorkbook(ids: readonly ListingId[]): Promise
   const X = await loadXlsxModule();
   if (!X) return;
   const locale = sheetLanguage();
+  await ensureLocale(locale);
   save('listings.xlsx', MIME.xlsx, listingsWorkbook(X, ids.map((id) => listing(id, locale)), locale, reportProvenanceLines(record)) as BlobPart);
 }
 

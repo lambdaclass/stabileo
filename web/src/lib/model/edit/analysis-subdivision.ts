@@ -5,6 +5,8 @@
  *
  * Members of variable section or curved are left whole: their pieces are made
  * elsewhere (variable-members.ts) and a straight cut would change their shape.
+ * A truss bar or a cable is left whole too: a node inside it would hold nothing
+ * across the bar, and the structure would be a mechanism there.
  */
 import type { ModelData } from '../../engine/solver-service';
 import { projectSelfWeightMembers, selfWeightMemberProjection } from '../../engine/self-weight';
@@ -36,7 +38,7 @@ export function subdivideForAnalysis(model: ModelData, n: number): Subdivision {
   const geometry = memberLoadGeometry(model);
   for (const [id, e] of model.elements) {
     const ni = nodes.get(e.nodeI), nj = nodes.get(e.nodeJ);
-    if (!ni || !nj || e.variableSection || (e as { arc?: unknown }).arc) {
+    if (!ni || !nj || e.variableSection || (e as { arc?: unknown }).arc || e.type === 'truss' || (e as { behaviour?: string }).behaviour === 'cable') {
       elements.set(id, e); segments.set(id, [id]); inner.set(id, []);
       continue;
     }
@@ -57,7 +59,28 @@ export function subdivideForAnalysis(model: ModelData, n: number): Subdivision {
     inner.set(id, added);
   }
   return {
-    model: { ...model, nodes, elements, loads, [selfWeightMemberProjection]: projectSelfWeightMembers(model, segments) },
+    model: {
+      ...model, nodes, elements, loads,
+      ...(model.groups ? { groups: groupsWithPieces(model, segments, inner) } : {}),
+      [selfWeightMemberProjection]: projectSelfWeightMembers(model, segments),
+    },
     segments, inner,
   };
+}
+
+/** A group keeps the pieces of its members, and the nodes along a member whose two ends it holds. */
+function groupsWithPieces(model: ModelData, segments: Map<number, number[]>, inner: Map<number, number[]>): NonNullable<ModelData['groups']> {
+  const out: NonNullable<ModelData['groups']> = new Map();
+  for (const [id, g] of model.groups!) {
+    const elements = g.members.elements?.flatMap((e) => segments.get(e) ?? [e]);
+    let nodes = g.members.nodes;
+    if (nodes?.length) {
+      const held = new Set(nodes);
+      const along: number[] = [];
+      for (const [eid, e] of model.elements) if (held.has(e.nodeI) && held.has(e.nodeJ)) along.push(...(inner.get(eid) ?? []));
+      if (along.length) nodes = [...nodes, ...along];
+    }
+    out.set(id, { ...g, members: { ...g.members, ...(elements ? { elements } : {}), ...(nodes ? { nodes } : {}) } });
+  }
+  return out;
 }

@@ -1,6 +1,10 @@
 <script lang="ts">
   import { uiStore } from '../lib/store';
   import { t } from '../lib/i18n';
+  import ProGuide from './pro/help/ProGuide.svelte';
+
+  let view = $state<'guide' | 'keys'>('guide');
+  const guide = $derived(uiStore.appMode === 'pro' && view === 'guide');
 </script>
 
 <!--
@@ -16,9 +20,19 @@
     <div class="help-backdrop" onclick={() => uiStore.showHelp = false}></div>
     <div class="help-content">
       <div class="help-header">
-        <h2>{t('help.title')}</h2>
+        {#if uiStore.appMode === 'pro'}
+          <div class="help-tabs" role="tablist">
+            <button role="tab" aria-selected={guide} class:on={guide} onclick={() => (view = 'guide')} data-testid="help-tab-guide">{t('help.guide.tab')}</button>
+            <button role="tab" aria-selected={!guide} class:on={!guide} onclick={() => (view = 'keys')} data-testid="help-tab-keys">{t('help.title')}</button>
+          </div>
+        {:else}
+          <h2>{t('help.title')}</h2>
+        {/if}
         <button class="help-close" onclick={() => uiStore.showHelp = false}>✕</button>
       </div>
+      {#if guide}
+        <ProGuide onclose={() => (uiStore.showHelp = false)} />
+      {:else}
       <div class="help-columns">
         <div class="help-col">
           <h3>{t('help.tools')}</h3>
@@ -78,6 +92,7 @@
           <div class="shortcut"><kbd>Enter</kbd> {t('help.solve')}</div>
         </div>
       </div>
+      {/if}
       <p class="help-hint">{t('help.closeHint')}</p>
     </div>
   </div>
@@ -157,6 +172,13 @@
   }
 
   .help-close:hover { background: var(--st-surface-3); color: var(--st-text); }
+
+  .help-tabs { display: inline-flex; gap: 14px; }
+  .help-tabs button {
+    padding: 0 0 2px; border: none; border-bottom: 1px solid transparent; background: none; cursor: pointer;
+    font-family: var(--st-mono); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--st-text-3);
+  }
+  .help-tabs button.on { color: var(--st-text); border-bottom-color: var(--st-accent); }
 
   .help-columns {
     display: grid;

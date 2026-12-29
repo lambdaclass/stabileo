@@ -27,11 +27,12 @@ defmodule StabileoWeb.CommunityControllerTest do
     assert get_resp_header(conn, "cache-control") == ["public, max-age=300"]
 
     assert Map.keys(body["data"]) |> Enum.sort() ==
-             ~w(accounts cities countries geo located updated_at)
+             ~w(accounts cities countries geo growth located updated_at)
 
     assert body["data"]["accounts"] == 4
     assert body["data"]["located"] == 4
     assert body["data"]["geo"] == "ready"
+    assert List.last(body["data"]["growth"])["total"] == 4
 
     assert body["data"]["countries"] == [
              %{"country" => "AR", "count" => 3},

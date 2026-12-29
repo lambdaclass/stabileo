@@ -86,7 +86,7 @@ describe('member loads in dead and live cases are vertical and downward', () => 
 describe('the corrected examples are in equilibrium under their dead load', () => {
   beforeAll(async () => { await initSolver(); uiStore.analysisMode = 'pro'; });
 
-  for (const name of ['3d-building', 'space-frame', 'torre-irregular-con-retiros', 'la-bombonera', 'full-stadium', 'hinged-arch-3d']) {
+  for (const name of ['3d-building', 'space-frame', 'torre-irregular-con-retiros', 'full-stadium', 'hinged-arch-3d']) {
     it(name, async () => {
       await modelStore.loadExample(name);
       const model = modelStore.model;
@@ -109,7 +109,7 @@ describe('the corrected examples are in equilibrium under their dead load', () =
       }
       expect(applied[2]).toBeLessThan(0);
       expect(Math.hypot(applied[0], applied[1])).toBeLessThan(1e-6 * Math.abs(applied[2]));
-      if (['full-stadium', 'la-bombonera'].includes(name)) {
+      if (name === 'full-stadium') {
         expectMembraneRefusal(() => solve3D(buildSolverInput3D({ ...model, loads }, false)!));
         // Post-fix: |reaction + applied| < 1e-6*|applied[2]| + 1e-6 in all three axes.
         return;

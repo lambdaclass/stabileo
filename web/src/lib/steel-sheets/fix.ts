@@ -114,9 +114,20 @@ export async function fixFailing(code: SteelSheetCode, solve: Solve, maxRounds =
  */
 export async function adoptProposals(code: SteelSheetCode, solve: Solve, proposals: ReadonlyMap<string, SteelProfile | null>, maxRounds = MAX_FIX_ROUNDS, criteria?: ProposalCriteria, pace: Pace = STRAIGHT): Promise<FixRun> {
   const first = await sheetNow(code, pace, 0);
+  return adoptOn(code, solve, first, first.groups.filter((g) => g.profile && proposals.has(g.key)), proposals, maxRounds, criteria, pace);
+}
+
+/** «Adopt the proposals» of every group with a catalogue profile, each found here: a model sized by the sheet alone. */
+export async function adoptEvery(code: SteelSheetCode, solve: Solve, maxRounds = MAX_FIX_ROUNDS, criteria?: ProposalCriteria, pace: Pace = STRAIGHT): Promise<FixRun> {
+  const first = await sheetNow(code, pace, 0);
+  const wanted = first.groups.filter((g) => g.profile);
+  if (wanted.length === 0) return { changes: [], rounds: 0, stopped: 'nothingChecked', sheet: first, stuck: [] };
+  return adoptOn(code, solve, first, wanted, undefined, maxRounds, criteria, pace);
+}
+
+async function adoptOn(code: SteelSheetCode, solve: Solve, first: SteelSheet, wanted: SheetGroup[], proposals: ReadonlyMap<string, SteelProfile | null> | undefined, maxRounds: number, criteria: ProposalCriteria | undefined, pace: Pace): Promise<FixRun> {
   // Read before the edit opens: opening it retires the results the search reads.
-  const wanted = first.groups.filter((g) => g.profile && proposals.has(g.key));
-  if (wanted.some((g) => !proposals.get(g.key))) await pace.at('searching', 1);
+  if (wanted.some((g) => !proposals?.get(g.key))) await pace.at('searching', 1);
   const picks = await pace.run(lightestSteps(code, wanted, criteria, proposals));
   const unresolved = picks.filter((p) => !p.to);
   if (unresolved.length === picks.length) return { changes: [], rounds: 0, stopped: 'noCandidate', sheet: first, stuck: unresolved.map((p) => p.g.key) };

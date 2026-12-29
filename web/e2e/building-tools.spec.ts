@@ -55,11 +55,19 @@ test.describe('@smoke the Building mode in steps', () => {
     expect((s.groups ?? []).filter(([, g]) => g.kind === 'floorLoad').map(([, g]) => [g.data?.storeyLoad, g.data?.q]).sort()).toEqual([['dead', 2], ['live', 3]]);
 
     await page.getByTestId('building-tab-site').click();
-    const concretes = await page.getByTestId('building-material-column').locator('option').count();
-    expect(concretes).toBeGreaterThan(0);
-    await page.getByTestId('building-material-column').selectOption({ index: concretes - 1 });
+    const concretes = page.getByTestId('building-material-column').locator('option:not([value="new"]):not([disabled])');
+    expect(await concretes.count()).toBeGreaterThan(0);
+    await page.getByTestId('building-material-column').selectOption(await concretes.last().getAttribute('value'));
     s = await snap(page);
     expect(s.designData?.buildingMaterials?.column, 'the material is the project\'s').toBeDefined();
+
+    await page.getByTestId('building-material-column').selectOption('new');
+    await expect(page.getByTestId('pro-material-modal')).toBeVisible();
+    await expect(page.getByTestId('material-kind')).toHaveValue('hormigon');
+    await page.getByTestId('material-search').fill('H-25');
+    await page.getByTestId('material-list').locator('button.row').first().click();
+    await expect(page.getByTestId('pro-material-modal')).toHaveCount(0);
+    await expect(page.getByTestId('building-material-column').locator('option:checked')).toHaveText('H-25');
   });
 
   test('columns and walls are one tool: the shape decides; steel comes from the catalogue; the list spans them', async ({ pro: page }) => {
@@ -188,7 +196,7 @@ test.describe('@smoke the Building mode in steps', () => {
     await page.getByTestId('underlay-level').selectOption({ label: 'N1' });
     await page.getByTestId('underlay-lay').click();
     await page.getByTestId('building-tab-review').click();
-    await page.getByTestId('building-facades').locator('summary').click();
+    await page.getByTestId('building-facades').locator('summary').click({ position: { x: 30, y: 8 } });
     await page.getByTestId('facade-layer').selectOption('MUROS');
     await expect(page.getByTestId('facade-place'), 'the two faces are one wall').toContainText('1');
     await page.getByTestId('facade-place').click();
@@ -198,4 +206,35 @@ test.describe('@smoke the Building mode in steps', () => {
     expect(def.drawn).toEqual({ kind: 'line', value: 6 });
     expect(def.q, '6 kN/m over the 15 cm the faces are apart').toBeCloseTo(40, 6);
   });
+
+  test('the loads step lays every load on what carries it before any solve: the storey\'s load stands on its slab, q times its area, and is hidden until asked', async ({ pro: page }) => {
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-cmd-grid').click();
+    await page.getByTestId('grid-bays-x').fill('6');
+    await page.getByTestId('grid-generate-x').click();
+    await page.getByTestId('grid-bays-y').fill('5');
+    await page.getByTestId('grid-generate-y').click();
+    await page.getByTestId('grid-heights').fill('3');
+    await page.getByTestId('grid-generate-levels').click();
+    await placeFrameFromGrid(page, { levelTo: 'N1' });
+    await placeSlabsFromGrid(page);
+    await ribbonCmd(page, 'building');
+    await page.getByTestId('building-tab-review').click();
+    await page.getByTestId('storey-dead-N1').fill('2');
+    await page.getByTestId('storey-dead-N1').press('Enter');
+    expect(await page.evaluate(() => window.__stabileo.loadsShown()), 'hidden until asked').toBe(false);
+    await page.getByTestId('building-loads-show').check();
+    expect(await page.evaluate(() => window.__stabileo.loadsShown())).toBe(true);
+    await expect(page.getByTestId('building-loads-unready')).toHaveCount(0);
+    type L = { type: string; data: { fromDef?: number; quadId?: number; on?: string; q?: number } };
+    const total = async () => page.evaluate(() => {
+      const p = JSON.parse(window.__stabileo.serializeProject()) as { snapshot: { nodes: Array<[number, { x: number; y: number }]>; quads?: Array<[number, { nodes: number[] }]>; plates?: Array<[number, { nodes: number[] }]>; loads: L[] } };
+      const ns = new Map(p.snapshot.nodes), qs = new Map(p.snapshot.quads ?? []), ps = new Map(p.snapshot.plates ?? []);
+      const area = (ids: number[]) => { const pts = ids.map((i) => ns.get(i)!); let a = 0; pts.forEach((u, i) => { const v = pts[(i + 1) % pts.length]!; a += u.x * v.y - v.x * u.y; }); return Math.abs(a) / 2; };
+      return p.snapshot.loads.filter((l) => l.data.fromDef !== undefined && l.type === 'surface3d')
+        .reduce((s, l) => s + l.data.q! * area((l.data.on === 'plate' ? ps : qs).get(l.data.quadId!)!.nodes), 0);
+    });
+    expect(await total(), 'the slab\'s 6 × 5 m at 2 kN/m², once').toBeCloseTo(60, 6);
+  });
 });
+

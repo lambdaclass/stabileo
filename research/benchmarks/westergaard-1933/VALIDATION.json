@@ -1,0 +1,46 @@
+{
+  "checks": [
+    {
+      "id": "statics",
+      "metric": "Displacements of the up-stream face and the crest, and the reactions at the base, of the dam under its weight, the hydrostatic pressure, its own inertia and Westergaard's earthquake pressure (engine 3D linear solve, plane-stress triangles), against reference.py's own assembly: largest difference over the largest value of the case",
+      "observed": 2.58e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "id": "equilibrium",
+      "metric": "Base reactions against the applied loads, as forces and as moments about the heel (the drilling moments of the fixed base nodes included): largest difference over the load's resultant (and resultant times the height)",
+      "observed": 3.57e-14,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "modes",
+      "metric": "Periods of the three lowest modes and their up-stream face displacements over the crest's, the dam alone and with the body of water of Fig. 3 lumped on its face (engine 3D modal analysis), against reference.py's subspace iteration: largest relative difference",
+      "observed": 8.53e-11,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "id": "slender",
+      "metric": "First period of a slender wedge (B = 0.1 H, 160 rows of 6 columns of triangles, same material) on the engine against the paper's T0 = H² / (2000 B): relative difference",
+      "observed": 0.00496,
+      "passed": true,
+      "tolerance": 0.02
+    },
+    {
+      "id": "base-forces",
+      "metric": "Shear and overturning moment that the engine's base reactions carry under Westergaard's pressure (Eq. 31 integrated exactly over each face segment, 20 000 terms), against Eqs. 37 and 39 summed to 200 000 terms, h = 600 ft, T = 4/3 s: largest relative difference",
+      "observed": 3.55e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "id": "closed-forms",
+      "metric": "The paper's closed forms evaluated here (Table 2, Table 1 by Eq. 30, Eqs. 9, 12, 22, 24, the pressure at half depth, the beam period, Eqs. 53 and 54) against reference.py: largest relative difference",
+      "observed": 3.41e-10,
+      "passed": true,
+      "tolerance": 1e-9
+    }
+  ]
+}

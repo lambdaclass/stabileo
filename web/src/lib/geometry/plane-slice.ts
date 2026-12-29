@@ -145,6 +145,7 @@ export function planeOffsets(
   // Which group each in-plane member belongs to, so a load on it can be counted
   // for the same cut without walking the elements a second time.
   const elementGroup = new Map<number, number>();
+  const onMember = new Set<number>();
   for (const el of elements) {
     const a = byNode.get(el.nodeI);
     const b = byNode.get(el.nodeJ);
@@ -154,11 +155,14 @@ export function planeOffsets(
     if (g) {
       counts.set(g.value, (counts.get(g.value) ?? 0) + 1);
       if (el.id !== undefined) elementGroup.set(el.id, g.value);
+      onMember.add(el.nodeI);
+      onMember.add(el.nodeJ);
     }
   }
 
   const sup = new Map<number, number>();
   for (const s of supports) {
+    if (!onMember.has(s.nodeId)) continue;
     const o = byNode.get(s.nodeId);
     if (o === undefined) continue;
     const g = groups.find((x) => Math.abs(x.value - o) <= tol);
@@ -191,7 +195,7 @@ export function planeOffsets(
     const d = l.data as { nodeId?: number; elementId?: number };
     let value: number | undefined;
     if (d.nodeId !== undefined) {
-      const o = byNode.get(d.nodeId);
+      const o = onMember.has(d.nodeId) ? byNode.get(d.nodeId) : undefined;
       if (o !== undefined) value = groups.find((x) => Math.abs(x.value - o) <= tol)?.value;
     } else if (d.elementId !== undefined) {
       value = elementGroup.get(d.elementId);
@@ -298,10 +302,12 @@ export function sliceModelAtPlane(
    */
   const allLoads = [...loads];
   const keptElementIds = new Set(keptElements.map((e) => e.id));
-  const keptSupports = [...supports].filter((s) => inPlane.has(s.nodeId));
+  // The solver refuses a node no member reaches.
+  const onMembers = new Set(keptElements.flatMap((e) => [e.nodeI, e.nodeJ]));
+  const keptSupports = [...supports].filter((s) => onMembers.has(s.nodeId));
   const keptLoads = allLoads.filter((l) => {
     const d = l.data as { nodeId?: number; elementId?: number };
-    if (d.nodeId !== undefined) return inPlane.has(d.nodeId);
+    if (d.nodeId !== undefined) return onMembers.has(d.nodeId);
     if (d.elementId !== undefined) return keptElementIds.has(d.elementId);
     // Keyed by neither: a surface load carries `quadId`, and a quad is not
     // something a plane frame can carry. Dropped, and counted as dropped —
@@ -311,7 +317,7 @@ export function sliceModelAtPlane(
 
   const built = buildSimplified2DModel(
     plane,
-    nodeArr.filter((n) => inPlane.has(n.id)),
+    nodeArr.filter((n) => onMembers.has(n.id)),
     keptElements,
     keptSupports,
     keptLoads,

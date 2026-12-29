@@ -70,7 +70,7 @@ test.describe('@smoke torsion of edge beams under one-sided slab load (#1401)', 
       if (viewport.width < 600) {
         await loadModel(page, 'rc-design-qa-8');
         await page.keyboard.press('Escape');
-        await page.getByRole('navigation').getByRole('button', { name: 'PRO' }).click();
+        await page.getByTestId('pmt-stage-model').click();
         await page.getByRole('button', { name: 'Loads', exact: true }).click();
         await page.getByTestId('pro-auto-loads-btn').click();
       } else {
@@ -132,6 +132,7 @@ test.describe('@smoke wind on other structures and the cladding table', () => {
     await page.getByTestId('pro-auto-loads-btn').click();
     await alSection(page, 'wind');
     await page.getByTestId('al-enable-wind').check();
+    await page.getByTestId('al-wind-speed').fill('45');
     await expect(page.getByTestId('al-cladding-table').locator('tbody tr')).not.toHaveCount(0);
     await page.getByTestId('al-wind-kind').selectOption('freeRoof');
     await expect(page.getByTestId('al-cladding')).toHaveCount(0);
@@ -232,6 +233,7 @@ test.describe('@slow components and cladding above 20 m', () => {
     await page.getByTestId('pro-auto-loads-btn').click();
     await alSection(page, 'wind');
     await page.getByTestId('al-enable-wind').check();
+    await page.getByTestId('al-wind-speed').fill('45');
     await expect(page.getByTestId('al-cladding')).toContainText(/5\.4-1/);
     await expect(page.getByTestId('al-cladding-z')).toBeVisible();
     // A parapet of 1 m turns zone 3 into zone 2 (note 7).

@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { concreteCheckRows, steelCheckRows } from '../../../engine/design/check-rows';
 import { footingCheckRows, jointShearCheckRows, seismicJointCheckRows, seismicMemberCheckRows, slabCheckRows, wallCheckRows } from '../../../engine/design/check-rows-families';
-import { familySummary, renderFicha, renderMemoriaHtml, type RenderContext } from '../render';
+import { clauseRef, familySummary, renderFicha, renderMemoriaHtml, type RenderContext } from '../render';
 import { quantitiesBy, memberFormwork } from '../quantities';
 import { ALL_CHAPTERS, CHAPTERS, MEMBER_FAMILIES, type ChapterId, type MemoriaInput } from '../types';
 import type { CheckRow } from '../../../design-contract';
@@ -190,4 +190,12 @@ it('names an archived TS 500 assessment and keeps its experimental limitation in
   expect(print('ts-500')).toContain('TS 500');
   expect(print('ts-500')).toContain(en['memo.scope.experimental']!);
   expect(print('cirsoc-201')).toContain(en['memo.scope.excluded']!);
+});
+
+describe('a clause of a code the regulation registry does not list', () => {
+  it('reads with the name the editions catalogue gives it, not its id', () => {
+    expect(clauseRef({ regulation: 'nbr-15421' as never, edition: '2023' as never, clause: '9.1' })).toBe('ABNT NBR 15421-2023 9.1');
+    expect(clauseRef({ regulation: 'ntc-sismo' as never, edition: '2023' as never, clause: '6.3' })).toBe('NTC-Sismo CDMX-2023 6.3');
+    expect(clauseRef({ regulation: 'nec-se-ds' as never, edition: '2015' as never, clause: '6.3.2' })).toBe('NEC-SE-DS-2015 6.3.2');
+  });
 });

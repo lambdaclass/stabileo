@@ -77,6 +77,13 @@ test('removes the component import when its only use was in discarded markup', (
   assert.equal(prunePublicBuildBranches(sideEffect + branch, off).code, sideEffect);
 });
 
+test('the aiKnowledge switch drops the component it guards from a build without it', () => {
+  const header = "<script>import KnowledgeCard from './ai/KnowledgeCard.svelte';</script>";
+  const code = header + '{#if __PUBLIC_FEATURES__.aiKnowledge && msg.knowledge}<KnowledgeCard />{/if}';
+  assert.equal(prunePublicBuildBranches(code, { ...off, aiKnowledge: false }).code, '<script></script>');
+  assert.equal(prunePublicBuildBranches(code, { ...off, aiKnowledge: true }).code, code);
+});
+
 test('known wrong result: #1928 the original switches retain the published component module dependency', () => {
   const header = "<script>import Picker from './Picker.svelte';</script>";
   for (const flag of ['research', 'accounts', 'tools', 'globalAxes', 'diagramGame']) {

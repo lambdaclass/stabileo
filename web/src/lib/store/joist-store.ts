@@ -10,6 +10,7 @@ import { physicalGroups } from './physical';
 import { storedDecisions } from './design-decisions';
 import { designData } from './design-data';
 import { readSlabPanel } from './slab-panel-reading';
+import { spanAngleOf } from '../model/building/slab-span';
 import { BLOCK_DEFAULTS, EXAMPLE_JOISTS, sheetFromGeometry, type JoistType } from '../engine/joists/library';
 import { designJoistPanel, equalizeWithin, floorSelfWeight, proposeJoistSystem, siteNegatives, type JoistDesign, type JoistPanelInput, type JoistSystem } from '../engine/joists/joist-design';
 
@@ -36,8 +37,7 @@ export function joistPanels(): JoistPanel[] {
     if (g.physical.kind !== 'slab' || g.physical.typology !== 'joist') continue;
     const key = `J${g.id}`;
     const stored = storedDecisions().joists?.[key] as JoistSystem | undefined;
-    // Joists span the shorter way unless the person says otherwise (`readSlabPanel`).
-    const p = readSlabPanel(g, stored?.direction);
+    const p = readSlabPanel(g, stored?.direction, stored?.direction ? undefined : spanAngleOf(g.data) ?? undefined);
     if (!p) continue;
     const { quads, box, dir, span, width, pos, neg, dead, live, fc, Ec } = p;
     const pts = quads.flatMap((q) => q.nodes.map((n) => modelStore.nodes.get(n)!)).filter(Boolean);

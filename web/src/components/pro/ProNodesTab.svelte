@@ -7,6 +7,7 @@
   import { modelStore, uiStore } from '../../lib/store';
   import { t, tp, capitalized } from '../../lib/i18n';
   import DrawInModelButton from './DrawInModelButton.svelte';
+  import IdsToggle from '../IdsToggle.svelte';
   import WriteInPanelButton from './WriteInPanelButton.svelte';
   import WriteCard from './WriteCard.svelte';
   import { drawState } from '../../lib/store/draw-state.svelte';
@@ -257,6 +258,7 @@
       less precisely, so it went; Enter on the last row still adds one.
     -->
     <div class="pro-nodes-actions">
+      <IdsToggle kind="nodes" look="panel" />
       <DrawInModelButton tool="node" label={t('pro.oneNode')} icon="node" testid="draw-node" />
       <WriteInPanelButton kind="node" label={t('pro.oneNode')} testid="write-node" />
       <button class="pro-btn pro-btn-sm" onclick={commitAll} title={t('pro.apply')} data-testid="pro-apply-nodes">{t('pro.apply')}</button>

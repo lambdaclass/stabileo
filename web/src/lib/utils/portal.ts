@@ -8,14 +8,15 @@
  * left went under the viewport; the example gallery let the resize handle light up through it.
  * Raising the number does not fix any of these. Escaping the context does.
  *
- * The node is put back on teardown so nothing is orphaned when the component unmounts with it open.
+ * Svelte removes a block's nodes before it tears its actions down, so a node still in the body at
+ * teardown belongs to a block an ancestor removed: putting it back in its old parent, which stays
+ * in the page, would leave the dialog open.
  */
 export function portal(node: HTMLElement) {
-  const home = node.parentNode;
   document.body.appendChild(node);
   return {
     destroy() {
-      if (home && node.parentNode === document.body) home.appendChild(node);
+      if (node.parentNode === document.body) node.remove();
     },
   };
 }

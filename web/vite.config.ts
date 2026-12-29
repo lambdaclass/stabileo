@@ -7,6 +7,7 @@ import { dirname, resolve } from 'path';
 import { PUBLIC_KEY_PREFIXES } from './src/lib/i18n/public-prefixes';
 import { mesherLabels } from './src/lib/i18n/locales/mesher-labels';
 import { loadedPreloads } from './scripts/loaded-preloads';
+import { editorShellPlugin } from './scripts/editor-shell';
 import { buildPublicLocales } from './src/lib/i18n/offered-research';
 import { resultChangeMetadataPlugin } from './scripts/result-change-metadata.mjs';
 import { coverageCensusPlugin } from './scripts/coverage-census.mjs';
@@ -14,7 +15,7 @@ import { GENERATED_OUTPUT } from './config/generated-output.mjs';
 import { prunePublicBuildBranches } from './scripts/prune-public-build-branches.mjs';
 import { researchLocaleBuildPlugin } from './scripts/research-locale-build.mjs';
 import { sharedSwitchOnUnitFiles, switchOnUnitFiles } from './scripts/switch-on-unit.mjs';
-import { blogTranslations } from './scripts/blog-translations';
+import { blogTranslations, blogTranslationsPlugin } from './scripts/blog-translations';
 
 /**
  * Stub out the WASM glue module when it hasn't been built yet.
@@ -151,6 +152,26 @@ function publicBuildSwitchesPlugin(featureConfig: unknown) {
   return { plugin, features: () => features, testing: () => testing };
 }
 
+/**
+ * A worker shows no text: what it hands back is numbers and message keys. The dictionaries its
+ * imports reach are empty there, so they are not bundled into every worker.
+ */
+function workerDictionariesPlugin(): Plugin {
+  const LANGS = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'];
+  const virtual = (s: string) => s === 'virtual:public-i18n' || s === 'virtual:app-i18n' || s.startsWith('virtual:app-i18n/') || s === 'virtual:mesher-i18n';
+  return {
+    name: 'worker-dictionaries',
+    resolveId(s) { return virtual(s) ? '\0worker:' + s : null; },
+    load(id) {
+      if (!id.startsWith('\0worker:')) return null;
+      const s = id.slice('\0worker:'.length);
+      if (s === 'virtual:mesher-i18n') return 'export default {};';
+      const langs = s.startsWith('virtual:app-i18n/') ? [s.slice('virtual:app-i18n/'.length)] : LANGS;
+      return langs.map((l) => `export const ${l} = {};`).join('\n') + (s === 'virtual:public-i18n' ? '\nexport const loaders = {};' : '');
+    },
+  };
+}
+
 function publicI18nPlugin(features: () => BuildFeatures, eager: () => boolean): Plugin {
   const id = 'virtual:public-i18n';
   const app = 'virtual:app-i18n';
@@ -219,7 +240,7 @@ function publicI18nPlugin(features: () => BuildFeatures, eager: () => boolean): 
       lines.push(...Object.entries(translatedMesherLabels).map(([key, value]) => JSON.stringify(key) + ': ' + JSON.stringify(value) + ','));
     }
     if (dictionary === 'app') {
-      const resources = ['load-basis', 'reinforcement-results', 'model-diagnostics'].map(group => {
+      const resources = ['load-basis', 'load-ecuador', 'load-brazil', 'load-mexico', 'load-india', 'load-colombia', 'load-peru', 'load-bangladesh', 'load-pakistan', 'load-chile', 'load-bolivia', 'load-vietnam', 'load-indonesia', 'reinforcement-results', 'model-diagnostics'].map(group => {
         const messages = resolve(__dirname, 'src/lib/i18n/locales', group, `${loc}.ts`);
         watch(messages);
         return readFileSync(messages, 'utf8').split('\n').filter(entryKey);
@@ -244,13 +265,13 @@ function publicI18nPlugin(features: () => BuildFeatures, eager: () => boolean): 
       if (resolved.startsWith(`\0${id}/`)) return `export default ${entries(resolved.slice(id.length + 2), 'public', watch)};\n`;
       if (resolved === `\0${app}` || resolved.startsWith(`\0${app}/`)) {
         const locale = resolved.slice(app.length + 2);
-        return (locale ? [locale] : ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'])
+        return (locale ? [locale] : ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'])
           .map((loc) => `export const ${loc} = ${offered(loc) ? entries(loc, 'app', watch) : '{}'};\n`).join('');
       }
       if (resolved !== '\0' + id) return null;
       let out = '';
       const lazy: string[] = [];
-      for (const loc of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru']) {
+      for (const loc of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl']) {
         if (!offered(loc) || (!eager() && loc !== 'en')) {
           out += `export const ${loc} = {};\n`;
           if (offered(loc)) lazy.push(`${loc}: () => import(${JSON.stringify(`${id}/${loc}`)})`);
@@ -292,7 +313,11 @@ const INCLUDED_SWITCH_ON_UNIT_TESTS = [...switchOnUnitFiles, ...sharedSwitchOnUn
  */
 const RESULTS_SNAPSHOT_TESTS = ['src/lib/results-snapshot/__tests__/**'];
 
+const checkHooksInSiteJob = process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_JOB === 'web-build'
+  && process.env.STABILEO_E2E_HOOKS_JOB === 'site-e2e';
+
 const PRODUCTION_BUILD_TESTS = [
+  'src/components/edu/__tests__/exam-deadline-overlap.test.ts',
   'src/lib/__tests__/route-worker-footprint.test.ts',
   'src/lib/__tests__/read-route-artifact.test.ts',
   'src/lib/provenance/__tests__/numbered-stamps.test.ts',
@@ -302,6 +327,7 @@ const PRODUCTION_BUILD_TESTS = [
   // 5,000-member fixture and thresholds; run it in the serial pass, including in CI.
   'src/lib/engine/__tests__/scale-budget.test.ts',
   'src/lib/utils/__tests__/e2e-hook-gating.test.ts',
+  'src/lib/utils/__tests__/e2e-hook-bundle.test.ts',
   'src/lib/utils/__tests__/shared-build.test.ts',
   // Runs `scripts/typecheck.mjs` itself, to prove the gate cannot report a green it has not
   // earned. It spawns a Node process rather than a vite build, but it is the same reason for
@@ -363,7 +389,7 @@ function instance(): number {
 const INST = instance();
 const DEV_API_URL = process.env.VITE_API_URL || `http://localhost:${4100 + INST * 10}`;
 
-const ADMIN_CLIENT_ROUTES = ['/', '/institutions', '/map', '/metrics', '/ads', '/projects', '/feedback', '/autoresearch', '/audit-log', '/settings', '/allowlist', '/oauth/callback'];
+const ADMIN_CLIENT_ROUTES = ['/', '/users', '/institutions', '/map', '/metrics', '/ads', '/projects', '/feedback', '/autoresearch', '/ai', '/audit-log', '/settings', '/allowlist', '/oauth/callback'];
 
 function adminRootPlugin(): Plugin {
   const rewrite = (req: { url?: string }) => {
@@ -447,10 +473,11 @@ export function createWebConfig(featureConfig?: unknown): UserConfig {
       preloads.plugin,
       wasmStubPlugin(),
       publicI18nPlugin(switches.features, switches.testing),
+      blogTranslationsPlugin(__dirname, () => switches.features().research, switches.testing),
       resultChangeMetadataPlugin(),
       coverageCensusPlugin(),
       svelte({ preprocess: { markup: ({ content }) => switches.testing() ? { code: content } : prunePublicBuildBranches(content, switches.features()) } }),
-      ...(ADMIN ? [adminRootPlugin(), adminPublicAssetsPlugin()] : [previewAuthConfigPlugin()]),
+      ...(ADMIN ? [adminRootPlugin(), adminPublicAssetsPlugin()] : [previewAuthConfigPlugin(), editorShellPlugin()]),
       libraryEntryPlugin(),
     ],
   };
@@ -466,15 +493,17 @@ const baseConfig = defineConfig({
     __BLOG_TRANSLATIONS__: JSON.stringify(blogTranslations(__dirname)),
   },
   base: process.env.BASE_PATH || '/',
+  cacheDir: ADMIN ? 'node_modules/.vite-admin' : 'node_modules/.vite',
   server: {
     port: (ADMIN ? 4001 : 4000) + INST * 10,
     watch: { ignored: GENERATED_OUTPUT },
     // The /research pages import the catalog and reference results from ../research.
     fs: { allow: [searchForWorkspaceRoot(process.cwd()), resolve(__dirname, '../research')] },
+    ...(ADMIN ? {} : { proxy: { '/api': DEV_API_URL } }),
   },
   worker: {
     format: 'es',
-    plugins: () => [wasmStubPlugin()],
+    plugins: () => [wasmStubPlugin(), workerDictionariesPlugin()],
   },
   build: ADMIN
     ? {
@@ -499,11 +528,6 @@ const baseConfig = defineConfig({
         extends: true,
         test: {
           name: 'unit',
-          env: process.env.VITEST && existsSync(resolve(__dirname, '../.git')) ? {
-            RETAINED_SPAN_LANDING: execFileSync('git', ['-C', __dirname, 'log', '--first-parent', '--diff-merges=first-parent',
-              '--no-patch', '--diff-filter=A', '-1', '--format=%H', 'HEAD', '--', 'src/lib/provenance/result-changes/gravity-retained-span-midpoint.json'],
-              { encoding: 'utf8' }).trim(),
-          } : {},
           setupFiles: ['./vitest.setup.ts', './vitest.worker-loop.setup.ts'],
           // Everything except the production-build tests, which get their own pass.
           exclude: [...NOT_VITEST, ...PRODUCTION_BUILD_TESTS, ...RESULTS_SNAPSHOT_TESTS, ...EXCLUDED_SWITCH_ON_UNIT_TESTS],
@@ -528,7 +552,7 @@ const baseConfig = defineConfig({
           // and a suite that throws away a correct result.
           pool: 'threads',
           /*
-           * Fifteen seconds, not five.
+           * Thirty seconds, not five: beside the solver suites, tests of 8 s reach 15 on a CI runner.
            *
            * The default was never chosen with these tests in mind. The CIRSOC
            * sweeps bisect over a 400-point interaction curve at every point of
@@ -543,15 +567,20 @@ const baseConfig = defineConfig({
            * the defects they catch are a few kN·m wide, and the dead band
            * that shipped was five.
            */
-          testTimeout: 15_000,
+          testTimeout: 30_000,
         },
       },
+      // The evals call a real model, so the project exists only with a key to spend.
+      ...(process.env.STABILEO_PLAN_EVAL_KEY || process.env.AI_EVAL_KEY ? [{
+        extends: true,
+        test: { name: 'eval', setupFiles: ['./vitest.setup.ts'], include: ['src/**/*.eval.ts'], testTimeout: 180_000 },
+      }] : []),
       {
         extends: true,
         test: {
           name: 'build',
           setupFiles: ['./vitest.setup.ts'],
-          include: PRODUCTION_BUILD_TESTS,
+          include: PRODUCTION_BUILD_TESTS.filter(file => !checkHooksInSiteJob || file !== 'src/lib/utils/__tests__/e2e-hook-bundle.test.ts'),
           // Forks here on purpose: this test shells out to real builds, and a child
           // process tree belongs to a process, not to a thread of the coordinator.
           pool: 'forks',

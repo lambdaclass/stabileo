@@ -30,6 +30,22 @@ defmodule StabileoInsights.Controllers.FeedbackControllerTest do
     assert saved.page == "/app/basic"
   end
 
+  test "POST /feedback for AI balance answers the open request on a second click", %{
+    account: account,
+    token: token
+  } do
+    params = %{"kind" => "ai_tokens", "message" => "Quiero probar la IA", "page" => "/app/pro"}
+
+    first = request(:post, "/feedback", params, token) |> json_body(201)
+    second = request(:post, "/feedback", params, token) |> json_body(201)
+
+    assert second["data"] == first["data"]
+    assert first["data"]["status"] == "new"
+    assert [saved] = Repo.all(Feedback)
+    assert saved.kind == "ai_tokens"
+    assert saved.account_id == account.id
+  end
+
   test "422 with the failing fields", %{token: token} do
     body =
       request(:post, "/feedback", %{"kind" => "rant", "message" => ""}, token) |> json_body(422)

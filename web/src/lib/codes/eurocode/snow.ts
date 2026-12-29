@@ -18,6 +18,13 @@ export function mu1(alphaDeg: number): number {
   return alphaDeg < 60 ? 0.8 * (60 - alphaDeg) / 30 : 0;
 }
 
+/** UK NA to BS EN 1991-1-3, Table NA.1: the loaded slope's factor in the drifted arrangements, the other slope taking none. */
+export function mu1Uk(alphaDeg: number): number {
+  if (alphaDeg <= 15) return 0.8;
+  if (alphaDeg <= 30) return 0.8 + 0.4 * (alphaDeg - 15) / 15;
+  return alphaDeg < 60 ? 1.2 * (60 - alphaDeg) / 30 : 0;
+}
+
 export function ukGroundSnow(zone: number, altitudeM: number): number {
   return 0.15 + (0.1 * zone + 0.05) + (Math.max(altitudeM, 100) - 100) / 525;
 }
@@ -62,10 +69,13 @@ export function planEcSnow(family: EcFamily, input: LoadPlanInput, sink: PlanSin
   const pitches = roof.flatMap(m => surfaces.memberPlanes(m.id).map(uphill));
   const duo = ci.roof === 'duopitch' && pitches.some(g => g > 0) && pitches.some(g => g < 0);
   if (ci.roof === 'duopitch' && !duo) derivation.push(msg('loads.ec.snow.duoAsMono'));
+  const shapeUk = (slope: number) => ci.slidingPrevented ? Math.max(mu1Uk(slope), 0.8) : mu1Uk(slope);
+
   refs.push(
     EN1991_1_3('5.2', 'roof snow load, eq. 5.1'), EN1991_1_3('Table 5.1', 'Ce'), EN1991_1_3('5.2(8)', 'Ct'),
     EN1991_1_3('Table 5.2', 'mu1'), EN1991_1_3(duo ? '5.3.3' : '5.3.2', duo ? 'duopitch, Figure 5.3' : 'monopitch, Figure 5.2'),
   );
+  if (family === 'uk' && duo) refs.push(UK_NA_1991_1_3('NA.2.17', 'drifted duopitch, Table NA.1'));
   derivation.push(msg('loads.ec.snow.basis', { sk: round(sk, 3), ce, ct, roof: msg(duo ? 'loads.ec.snowRoof.duopitch' : 'loads.ec.snowRoof.monopitch') }));
   const seen = new Set<number>();
   const surface = (id: number, panel?: number) => {
@@ -82,7 +92,10 @@ export function planEcSnow(family: EcFamily, input: LoadPlanInput, sink: PlanSin
   const arrangements: Arrangement[] = duo ? ['i', 'ii', 'iii'] : ['i'];
   for (const arr of arrangements) {
     const index = cases.length;
-    const [left, right] = FACTORS[arr];
+    // UK NA.2.17: a drifted arrangement loads one slope with μ1 of Table NA.1 and leaves the other empty.
+    const drift = family === 'uk' && arr !== 'i';
+    const [left, right] = drift ? (arr === 'ii' ? [0, 1] : [1, 0]) : FACTORS[arr];
+    const mu = (slope: number) => drift ? shapeUk(slope) : shape(slope);
     const profile = surfaces.pressureProfile((id, _point, inside, plane, panel) => {
       const station = surfaces.roofPoint(inside).x - geometry.ridge;
       const factor = (face?: SnowPlane) => {
@@ -94,11 +107,11 @@ export function planEcSnow(family: EcFamily, input: LoadPlanInput, sink: PlanSin
       if (panel === undefined && station === 0) {
         const faces = surfaces.memberPlanes(id);
         if (faces.length) {
-          const pressures = faces.map(face => roofSnowLoad(factor(face) * shape(face.slope), ce, ct, sk));
+          const pressures = faces.map(face => roofSnowLoad(factor(face) * mu(face.slope), ce, ct, sk));
           return pressures.reduce((sum, p) => sum + p, 0) / pressures.length;
         }
       }
-      return roofSnowLoad(factor(plane) * shape(plane?.slope ?? slopeOf(id, panel)), ce, ct, sk);
+      return roofSnowLoad(factor(plane) * mu(plane?.slope ?? slopeOf(id, panel)), ce, ct, sk);
     }, duo);
     const loads = distributeRoofPressure(input.model, layout, input.tributaryWidth, roofIds, chosen, surfaces, profile);
     if (!loads.distributed.length && !loads.nodal.length) continue;

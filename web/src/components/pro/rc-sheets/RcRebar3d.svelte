@@ -1,22 +1,44 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { onDestroy, untrack } from 'svelte';
-  import { t, tp, tpn } from '../../../lib/i18n';
+  import { t, tp, tpn, i18n } from '../../../lib/i18n';
   import type { SheetRows } from '../../../lib/store/rc-sheets.svelte';
-  import { REBAR_FAMILIES, rebarView, saveGhostPreference, sheetBars3d, sheetGhosts3d, shownBars, shownGhosts, unverifiedShown } from '../../../lib/store/rc-rebar-3d.svelte';
+  import { REBAR_FAMILIES, rebarView, saveColourPreference, saveGhostPreference, sheetBars3d, sheetGhosts3d, shownBars, shownGhosts, unverifiedShown } from '../../../lib/store/rc-rebar-3d.svelte';
   import { sceneHost } from '../../../lib/viewport3d/scene-host.svelte';
-  import { createRebarLayer } from '../../../lib/three/rebar-3d-layer';
+  import { BY_TONE, byDiameter, createRebarLayer, diameterColours, tokenColour } from '../../../lib/three/rebar-3d-layer';
+  import { boxPlanes, pointerRay, setBoxPlanes } from '../../../lib/three/section-box';
+  import { barBounds, boxAt, diameterTotals, pickBar, setOf, type BoxShare } from '../../../lib/rc-sheets/rebar-view';
+  import type { Rebar3d } from '../../../lib/rc-sheets/rebar-3d';
+  import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
+  import { tabOf, type SheetTab } from '../../../lib/rc-sheets/types';
+  import { theme } from '../../../lib/store/theme.svelte';
+  import RcRebarBox from './RcRebarBox.svelte';
+  import RcRebarCard from './RcRebarCard.svelte';
   import { createGhostLayer } from '../../../lib/three/rebar-ghost-layer';
   import Icon from '../../ribbon/Icon.svelte';
   import { storeyLabel, storeysUp } from '../../../lib/rc-sheets/storeys';
 
-  let { rows }: { rows: SheetRows | null } = $props();
+  let { rows, onopen = () => {} }: { rows: SheetRows | null; onopen?: (tab: SheetTab, row: string) => void } = $props();
+  const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
 
-  const layer = createRebarLayer();
-  const ghostLayer = createGhostLayer();
+  let share = $state.raw<BoxShare | null>(null);
+  let picked = $state.raw<{ bar: Rebar3d; x: number; y: number } | null>(null);
+  const planes = boxPlanes();
+  const cut = () => (share ? planes : null);
+  const layer = createRebarLayer(() => ({ ...(rebarView.colour === 'role' ? BY_TONE : byDiameter(colours)), planes: cut() }));
+  const pickedLayer = createRebarLayer(() => ({ key: () => 'picked', colour: () => tokenColour('--st-accent', '#e8553a'), planes: cut(), radius: 1.5 }));
+  const ghostLayer = createGhostLayer(cut);
 
   const all = $derived(rebarView.on && rows ? sheetBars3d(rows) : []);
   const levels = $derived(storeysUp(all.map((b) => b.storey ?? b.level ?? ''), rows?.levels ?? []));
-  const shown = $derived(rebarView.on ? shownBars(all, rebarView) : []);
+  const inScope = $derived(rebarView.on ? shownBars(all, rebarView) : []);
+  const totals = $derived(diameterTotals(inScope));
+  const colours = $derived(diameterColours(all.map((b) => b.dia), theme.current === 'dark'));
+  const shown = $derived(rebarView.hidden.length ? inScope.filter((b) => !rebarView.hidden.includes(b.dia)) : inScope);
+  const boxed = $derived(!!share);
+  const bounds = $derived(boxed ? barBounds(inScope) : null);
+  const box = $derived(share && bounds ? boxAt(bounds, share) : null);
+  const pickedSet = $derived(picked && shown.includes(picked.bar) ? setOf(shown, picked.bar) : []);
   const unverified = $derived(rows ? unverifiedShown(shown, rows) : []);
   const ghosts = $derived(rebarView.on && rebarView.ghost && rows ? shownGhosts(sheetGhosts3d(rows), shown, rebarView) : []);
 
@@ -24,19 +46,63 @@
     const host = sceneHost.current;
     const on = rebarView.on && !!rows;
     untrack(() => sceneHost.setSolo(on));
-    if (on) layer.show(host, shown);
+    void boxed; void rebarView.colour; void colours;
+    const bars = shown;
+    if (on) untrack(() => layer.show(host, bars));
     else layer.clear(host);
   });
 
   $effect(() => {
+    if (!box) return;
+    setBoxPlanes(planes, box);
+    sceneHost.current?.redraw();
+  });
+
+  $effect(() => {
     const host = sceneHost.current;
-    if (ghosts.length) ghostLayer.show(host, ghosts);
+    void boxed;
+    if (pickedSet.length) untrack(() => pickedLayer.show(host, pickedSet));
+    else pickedLayer.clear(host);
+  });
+
+  $effect(() => {
+    const eye = rebarView.on ? sceneHost.current?.eye?.() : undefined;
+    if (!eye) return;
+    let down: { x: number; y: number; id: number } | null = null;
+    const press = (e: PointerEvent) => { down = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null; picked = null; };
+    const lift = (e: PointerEvent) => {
+      const from = down;
+      down = null;
+      if (!from || e.pointerId !== from.id || Math.hypot(e.clientX - from.x, e.clientY - from.y) > 5) return;
+      const now = sceneHost.current?.eye?.(), at = now && pointerRay(now, e.clientX, e.clientY, e.pointerType === 'touch' ? 16 : 8);
+      const bar = at ? pickBar(shown, at.ray, at.reach, box) : null;
+      picked = bar ? { bar, x: e.clientX, y: e.clientY } : null;
+    };
+    eye.canvas.addEventListener('pointerdown', press, true);
+    window.addEventListener('pointerup', lift, true);
+    return () => { eye.canvas.removeEventListener('pointerdown', press, true); window.removeEventListener('pointerup', lift, true); picked = null; };
+  });
+
+  const NAMED = ['line', 'beam', 'column', 'wall', 'slab', 'punching', 'footing', 'stair'] as const;
+  const rowOf = (b: Rebar3d) => {
+    for (const f of rows ? NAMED : []) { const r = rows![f].find((x) => x.key === b.element || b.rows.includes(x.key)); if (r) return r; }
+    return undefined;
+  };
+  function isolate(b: Rebar3d) { rebarView.row = { key: b.element, name: rowOf(b)?.name ?? b.element }; picked = null; }
+  function openSheet(b: Rebar3d) { const r = rowOf(b); picked = null; if (r) onopen(tabOf(b.family), r.key); }
+  const toggleDia = (d: number) => (rebarView.hidden = rebarView.hidden.includes(d) ? rebarView.hidden.filter((x) => x !== d) : [...rebarView.hidden, d]);
+
+  $effect(() => {
+    const host = sceneHost.current;
+    void boxed;
+    if (ghosts.length) untrack(() => ghostLayer.show(host, ghosts));
     else ghostLayer.clear(host);
   });
 
   $effect(() => saveGhostPreference(rebarView.ghost));
+  $effect(() => saveColourPreference(rebarView.colour));
 
-  onDestroy(() => { layer.clear(sceneHost.current); ghostLayer.clear(sceneHost.current); sceneHost.setSolo(false); rebarView.on = false; });
+  onDestroy(() => { layer.clear(sceneHost.current); pickedLayer.clear(sceneHost.current); ghostLayer.clear(sceneHost.current); sceneHost.setSolo(false); rebarView.on = false; });
 </script>
 
 <div class="r3d" data-testid="rc-rebar-3d">
@@ -68,12 +134,29 @@
         </div>
       {/if}
     </fieldset>
+    <fieldset>
+      <legend>{t('rcSheets.r3d.colour')}</legend>
+      <div class="r3d-seg" role="group" aria-label={t('rcSheets.r3d.colour')}>
+        {#each ['diameter', 'role'] as const as c (c)}<button type="button" class:on={rebarView.colour === c} aria-pressed={rebarView.colour === c} onclick={() => (rebarView.colour = c)} data-testid="rc-rebar-colour-{c}">{t(`rcSheets.r3d.colour.${c}`)}</button>{/each}
+      </div>
+      <ul class="r3d-dias" data-testid="rc-rebar-diameters">
+        {#each totals as d (d.dia)}
+          {@const off = rebarView.hidden.includes(d.dia)}
+          <li><button type="button" class:off aria-pressed={!off} onclick={() => toggleDia(d.dia)} data-testid="rc-rebar-dia" data-dia={d.dia}>{#if rebarView.colour === 'diameter'}<i style="background: {colours.get(d.dia)}"></i>{/if}Ø{d.dia}<span>{tpn('rcSheets.r3d.bars', d.bars)} · {fmt(d.weight, 0)} kg</span></button></li>
+        {/each}
+      </ul>
+    </fieldset>
+    <RcRebarBox bind:share />
     <label class="r3d-ghost">
       <input type="checkbox" bind:checked={rebarView.ghost} data-testid="rc-rebar-3d-ghost" />
       <span>{t('rcSheets.r3d.ghost')}</span>
     </label>
+    <InfoTip text={t('rcSheets.r3d.hint')} />
     {#if unverified.length}<p class="r3d-unverified" data-testid="rc-rebar-3d-unverified">{tp('rcSheets.r3d.unverified', { names: unverified.join(', ') })}</p>{/if}
-    <p class="r3d-hint">{t('rcSheets.r3d.hint')}</p>
+    {#if picked && pickedSet.length}
+      {@const b = picked.bar}{@const r = rowOf(b)}
+      <RcRebarCard bar={b} set={pickedSet} name={r?.name ?? b.element} x={picked.x} y={picked.y} onisolate={rebarView.row?.key === b.element ? undefined : () => isolate(b)} onopen={r ? () => openSheet(b) : undefined} onclose={() => (picked = null)} />
+    {/if}
   {/if}
 </div>
 
@@ -94,7 +177,16 @@
   .r3d-field select { font: inherit; padding: 2px 6px; background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; }
   .r3d-fams { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.72rem; color: var(--st-text-2); }
   .r3d-fams label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+  .r3d-seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--st-hair-strong); border-radius: 4px; overflow: hidden; }
+  .r3d-seg button { font-size: 0.74rem; padding: 4px 6px; border: none; background: var(--st-surface); color: var(--st-text-2); cursor: pointer; }
+  .r3d-seg button.on { background: var(--st-surface-3); color: var(--st-text); font-weight: 600; }
+  .r3d-dias { list-style: none; margin: 2px 0 0; padding: 0; display: grid; }
+  .r3d-dias button { display: flex; align-items: center; gap: 6px; width: 100%; padding: 3px 2px; border: none; background: none; color: var(--st-text); font-size: 0.74rem; cursor: pointer; text-align: left; }
+  .r3d-dias button:hover { background: var(--st-surface-3); }
+  .r3d-dias span { margin-left: auto; color: var(--st-text-2); font-family: var(--st-mono); font-size: 0.74rem; }
+  .r3d-dias i { width: 14px; height: 4px; border-radius: 2px; }
+  .r3d-dias .off { opacity: 0.45; text-decoration: line-through; }
   .r3d-ghost { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--st-text-2); cursor: pointer; }
-  .r3d-unverified { margin: 0; padding: 4px 8px; border-left: 3px solid var(--st-rc-unverified); font-size: 0.72rem; line-height: 1.4; color: var(--st-text); }
+  .r3d-unverified { margin: 0; padding: 4px 8px; background: color-mix(in srgb, var(--st-rc-unverified) 10%, transparent); font-size: 0.74rem; line-height: 1.4; color: var(--st-text); border-radius: var(--st-radius); }
   .r3d-hint { margin: 0; font-size: 0.68rem; line-height: 1.45; color: var(--st-text-3); }
 </style>

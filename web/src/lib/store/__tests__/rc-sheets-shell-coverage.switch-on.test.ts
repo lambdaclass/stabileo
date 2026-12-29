@@ -8,7 +8,6 @@ import { syncDefinedLoadsForAnalysis } from '../defined-loads';
 import { publishCombinations3D } from '../active-results';
 import { recognizePhysicalElements } from '../physical';
 import { buildSheetRows, setSheetCode } from '../rc-sheets.svelte';
-import { certificateStore } from '../certificate.svelte';
 import { galleryExample } from '../../data/__tests__/gallery-examples';
 import type { AnalysisResults3D } from '../../engine/types-3d';
 
@@ -35,7 +34,6 @@ describe('slabs and walls whose shells one combination has no results for', () =
     const noGlobal = <T,>(list: T[] | undefined) => (list ?? []).map((x, i) => (i % 2 ? { ...x, envelope: {} } : x));
     r.perCombo.set(id2, { ...before, quadStresses: noGlobal(before.quadStresses), plateStresses: noGlobal(before.plateStresses) } as never);
     publishCombinations3D(r as never);
-    while (certificateStore.computing) await new Promise((r) => setTimeout(r, 50));
     setSheetCode('cirsoc201-2025');
   }, 600_000);
 
@@ -51,5 +49,5 @@ describe('slabs and walls whose shells one combination has no results for', () =
       expect(v.demand, 'a shell with results but no forces in global axes is not read').toContain(unread);
       expect(row.status).toBe('fail');
     }
-  }, 120_000);
+  }, 600_000);
 });

@@ -155,13 +155,17 @@ describe('the composition is declarative and stays out of the properties path', 
   });
 });
 
-describe('a section the viewer cannot draw draws nothing', () => {
-  it('returns no shapes rather than a stand-in for a properties-only family', () => {
+describe('a section the engine has no outline for', () => {
+  it('draws a properties-only family from its published plates, as a channel of its size', () => {
     const resolved = resolveProfile('MC18x58');
     if (!resolved) return;
     const sec = emitted('MC18x58', 'single', 0);
-    // A fabricated I-beam where a channel belongs is worse than a wireframe line.
-    expect(createSectionShapes(sec)).toEqual([]);
+    const shapes = createSectionShapes(sec);
+    expect(shapes).toHaveLength(1);
+    const box = bbox(shapes);
+    expect(box.w).toBeCloseTo(sec.b!, 6);
+    expect(box.h).toBeCloseTo(sec.h!, 6);
+    expect(shapes[0].getPoints(0).length).not.toBe(13);
   });
 
   it('still draws non-generated sections through the existing path', () => {
@@ -170,7 +174,7 @@ describe('a section the viewer cannot draw draws nothing', () => {
     expect(createSectionShapes(plain)).toHaveLength(1);
   });
 
-  it('draws nothing for a section with no geometry at all, rather than guessing', () => {
+  it('draws no solid for a section with no geometry at all, rather than guessing', () => {
     const amorphous = { id: 9, name: 'algo', a: 0.01, iz: 1e-5 } as Section;
     expect(createSectionShapes(amorphous)).toEqual([]);
   });

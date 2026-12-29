@@ -1,0 +1,435 @@
+{
+  "meta": {
+    "schema": 1,
+    "id": "is-875-2",
+    "role": "loads",
+    "title": "IS 875 (Part 2)",
+    "edition": "1987",
+    "revision": 1,
+    "country": "IN",
+    "maturity": "provisional",
+    "maintainers": [],
+    "sources": [
+      {
+        "id": "is-875-2",
+        "title": "IS 875 (Part 2):1987 Code of practice for design loads (other than earthquake) for buildings and structures, Part 2 Imposed loads, reaffirmed 1997, sixth reprint June 1998: the Public.Resource.Org copy of the BIS text",
+        "edition": "1987",
+        "kind": "legal",
+        "url": "https://law.resource.org/pub/in/bis/S03/is.875.2.1987.pdf",
+        "work": "IS 875-2"
+      }
+    ],
+    "notes": [
+      "Read from the page images of the scan: its text layer prints the decimal point as an apostrophe.",
+      "Where Table 1 repeats a use under several occupancies at the same value, one row stands for all of them and its note says which.",
+      "noReduction follows 3.2.1.1: plant and machinery allowed for, storage buildings, warehouses and garages; roofs take none for beams (3.2.2, note)."
+    ]
+  },
+  "imposed": {
+    "occupancies": {
+      "units": {
+        "q": "kN/m2",
+        "Q": "kN"
+      },
+      "cite": [
+        {
+          "clause": "Table 1",
+          "label": "imposed floor loads for different occupancies"
+        }
+      ],
+      "labelPrefix": "loads.",
+      "rows": [
+        {
+          "key": "is_resRooms",
+          "label": "is.occ.resRooms",
+          "kind": "residential",
+          "q": 2.0,
+          "Q": 1.8,
+          "status": "transcribed"
+        },
+        {
+          "key": "is_toilets",
+          "label": "is.occ.toilets",
+          "kind": "residential",
+          "q": 2.0,
+          "status": "transcribed",
+          "note": "Toilets and bathrooms of every occupancy: 2.0 kN/m², no concentrated load."
+        },
+        {
+          "key": "is_resCorridors",
+          "label": "is.occ.resCorridors",
+          "kind": "circulation",
+          "q": 3.0,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "is_resBalconies",
+          "label": "is.occ.resBalconies",
+          "kind": "residential",
+          "q": 3.0,
+          "status": "transcribed",
+          "note": "Plus 1.5 kN per metre run at the outer edge."
+        },
+        {
+          "key": "is_lowIncome",
+          "label": "is.occ.lowIncome",
+          "kind": "residential",
+          "q": 1.5,
+          "Q": 1.4,
+          "status": "transcribed",
+          "note": "Dwelling units planned and executed to IS 8888-1979 only; their balconies take 3.0."
+        },
+        {
+          "key": "is_hotelRooms",
+          "label": "is.occ.hotelRooms",
+          "kind": "residential",
+          "q": 2.0,
+          "Q": 1.8,
+          "status": "transcribed"
+        },
+        {
+          "key": "is_hotelLounges",
+          "label": "is.occ.hotelLounges",
+          "kind": "residential",
+          "q": 3.0,
+          "Q": 2.7,
+          "status": "transcribed"
+        },
+        {
+          "key": "is_hotelDining",
+          "label": "is.occ.hotelDining",
+          "kind": "residential",
+          "q": 4.0,
+          "Q": 2.7,
+          "status": "transcribed"
+        },
+        {
+          "key": "is_hotelCorridors",
+          "label": "is.occ.hotelCorridors",
+          "kind": "circulation",
+          "q": 3.0,
+          "Q": 4.5,
+          "status": "transcribed",
+          "note": "As per the floor serviced, not less than 3.0."
+        },
+        {
+          "key": "is_kitchens",
+          "label": "is.occ.kitchens",
+          "kind": "other",
+          "q": 3.0,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "is_storeRooms",
+          "label": "is.occ.storeRooms",
+          "kind": "storage",
+          "q": 5.0,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "is_offices",
+          "label": "is.occ.offices",
+          "kind": "office",
+          "q": 2.5,
+          "Q": 2.7,
+          "status": "transcribed",
+          "note": "Business buildings: rooms for general use with separate storage; office rooms of every occupancy."
+        },
+        {
+          "key": "is_officesNoStorage",
+          "label": "is.occ.officesNoStorage",
+          "kind": "office",
+          "q": 4.0,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "is_banking",
+          "label": "is.occ.banking",
+          "kind": "office",
+          "q": 3.0,
+          "Q": 2.7,
+          "status": "transcribed"
+        },
+        {
+          "key": "is_computerRooms",
+          "label": "is.occ.computerRooms",
+          "kind": "office",
+          "q": 3.5,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "is_records",
+          "label": "is.occ.records",
+          "kind": "storage",
+          "q": 5.0,
+          "Q": 4.5,
+          "status": "transcribed",
+          "note": "Records and files store rooms, storage space, vaults and strong rooms: to be calculated, not less than 5.0."
+        },
+        {
+          "key": "is_classrooms",
+          "label": "is.occ.classrooms",
+          "kind": "education",
+          "q": 3.0,
+          "Q": 2.7,
+          "status": "transcribed"
+        },
+        {
+          "key": "is_dining",
+          "label": "is.occ.dining",
+          "kind": "other",
+          "q": 3.0,
+          "Q": 2.7,
+          "status": "transcribed",
+          "note": "Footnote †: 4.0 where unrestricted assembly of persons is anticipated."
+        },
+        {
+          "key": "is_readingNoStorage",
+          "label": "is.occ.readingNoStorage",
+          "kind": "education",
+          "q": 4.0,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "is_readingStorage",
+          "label": "is.occ.readingStorage",
+          "kind": "education",
+          "q": 3.0,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "is_stackRooms",
+          "label": "is.occ.stackRooms",
+          "kind": "storage",
+          "q": 6.0,
+          "Q": 4.5,
+          "noReduction": true,
+          "status": "transcribed",
+          "note": "6.0 for a height of 2.2 m plus 2.0 per metre of height beyond."
+        },
+        {
+          "key": "is_wards",
+          "label": "is.occ.wards",
+          "kind": "health",
+          "q": 2.0,
+          "Q": 1.8,
+          "status": "transcribed"
+        },
+        {
+          "key": "is_hospitalLabs",
+          "label": "is.occ.hospitalLabs",
+          "kind": "health",
+          "q": 3.0,
+          "Q": 4.5,
+          "status": "transcribed",
+          "note": "Kitchens, laundries and laboratories; X-ray and operating rooms and general storage take 3.0 and 4.5 too, to be calculated."
+        },
+        {
+          "key": "is_corridors",
+          "label": "is.occ.corridors",
+          "kind": "circulation",
+          "q": 4.0,
+          "Q": 4.5,
+          "status": "transcribed",
+          "note": "Educational, institutional, assembly, business, mercantile, industrial and storage buildings: as per the floor serviced, not less than 4.0."
+        },
+        {
+          "key": "is_corridorsWheeled",
+          "label": "is.occ.corridorsWheeled",
+          "kind": "circulation",
+          "q": 5.0,
+          "Q": 4.5,
+          "status": "transcribed",
+          "note": "Corridors and passages subject to wheeled vehicles or trolleys; corridors, staircases and passages in grandstands."
+        },
+        {
+          "key": "is_balconies",
+          "label": "is.occ.balconies",
+          "kind": "circulation",
+          "q": 4.0,
+          "status": "transcribed",
+          "note": "Balconies of every occupancy but dwellings: the rooms they give access to, not less than 4.0, plus 1.5 kN per metre run at the outer edge."
+        },
+        {
+          "key": "is_assemblyFixed",
+          "label": "is.occ.assemblyFixed",
+          "kind": "assembly",
+          "q": 4.0,
+          "status": "transcribed",
+          "note": "Footnote ‡: fixed seats where their removal and another use of the space are improbable."
+        },
+        {
+          "key": "is_assemblyFree",
+          "label": "is.occ.assemblyFree",
+          "kind": "assembly",
+          "q": 5.0,
+          "Q": 3.6,
+          "status": "transcribed"
+        },
+        {
+          "key": "is_restaurants",
+          "label": "is.occ.restaurants",
+          "kind": "assembly",
+          "q": 4.0,
+          "Q": 4.5,
+          "status": "transcribed",
+          "note": "Restaurants subject to assembly, museums, art galleries and gymnasia."
+        },
+        {
+          "key": "is_stages",
+          "label": "is.occ.stages",
+          "kind": "assembly",
+          "q": 5.0,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "is_retail",
+          "label": "is.occ.retail",
+          "kind": "commercial",
+          "q": 4.0,
+          "Q": 3.6,
+          "status": "transcribed"
+        },
+        {
+          "key": "is_wholesale",
+          "label": "is.occ.wholesale",
+          "kind": "commercial",
+          "q": 6.0,
+          "Q": 4.5,
+          "status": "transcribed",
+          "note": "To be calculated, not less than 6.0."
+        },
+        {
+          "key": "is_workAreas",
+          "label": "is.occ.workAreas",
+          "kind": "industrial",
+          "q": 2.5,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "is_industryLight",
+          "label": "is.occ.industryLight",
+          "kind": "industrial",
+          "q": 5.0,
+          "Q": 4.5,
+          "noReduction": true,
+          "status": "transcribed",
+          "note": "Footnote §: to be calculated, not less than; above 10 kN/m² the actual loads govern."
+        },
+        {
+          "key": "is_industryMedium",
+          "label": "is.occ.industryMedium",
+          "kind": "industrial",
+          "q": 7.0,
+          "Q": 4.5,
+          "noReduction": true,
+          "status": "transcribed"
+        },
+        {
+          "key": "is_industryHeavy",
+          "label": "is.occ.industryHeavy",
+          "kind": "industrial",
+          "q": 10.0,
+          "Q": 4.5,
+          "noReduction": true,
+          "status": "transcribed"
+        },
+        {
+          "key": "is_plantRooms",
+          "label": "is.occ.plantRooms",
+          "kind": "other",
+          "q": 5.0,
+          "Q": 6.7,
+          "noReduction": true,
+          "status": "transcribed",
+          "note": "Boiler and plant rooms of residential, institutional, business, mercantile and industrial buildings: to be calculated, not less than 5.0 (4.0 and 4.5 in educational ones)."
+        },
+        {
+          "key": "is_plantRoomsHeavy",
+          "label": "is.occ.plantRoomsHeavy",
+          "kind": "other",
+          "q": 7.5,
+          "Q": 4.5,
+          "noReduction": true,
+          "status": "transcribed",
+          "note": "Boiler and plant rooms of assembly buildings, including the weight of machinery, and of storage buildings."
+        },
+        {
+          "key": "is_warehouse",
+          "label": "is.occ.warehouse",
+          "kind": "storage",
+          "q": 7.5,
+          "Q": 7.0,
+          "noReduction": true,
+          "status": "transcribed",
+          "note": "2.4 kN/m² per metre of storage height, not less than 7.5, by the bulk density of the materials stored."
+        },
+        {
+          "key": "is_coldStorage",
+          "label": "is.occ.coldStorage",
+          "kind": "storage",
+          "q": 15.0,
+          "Q": 9.0,
+          "noReduction": true,
+          "status": "transcribed",
+          "note": "5.0 kN/m² per metre of storage height, not less than 15."
+        },
+        {
+          "key": "is_garageCars",
+          "label": "is.occ.garageCars",
+          "kind": "parking",
+          "q": 2.5,
+          "Q": 9.0,
+          "noReduction": true,
+          "status": "transcribed",
+          "note": "Vehicles not exceeding 2.5 t gross weight, with access ways and ramps."
+        },
+        {
+          "key": "is_garageTrucks",
+          "label": "is.occ.garageTrucks",
+          "kind": "parking",
+          "q": 5.0,
+          "Q": 9.0,
+          "noReduction": true,
+          "status": "transcribed",
+          "note": "Vehicles not exceeding 4.0 t gross weight, with access ways and ramps."
+        },
+        {
+          "key": "is_roofAccess",
+          "label": "is.occ.roofAccess",
+          "kind": "roof",
+          "q": 1.5,
+          "noReduction": true,
+          "cite": {
+            "clause": "Table 2",
+            "label": "imposed loads on roofs"
+          },
+          "status": "transcribed",
+          "note": "Flat, sloping or curved roofs up to 10°, access provided."
+        },
+        {
+          "key": "is_roofMaintenance",
+          "label": "is.occ.roofMaintenance",
+          "kind": "roof",
+          "q": 0.75,
+          "noReduction": true,
+          "cite": {
+            "clause": "Table 2",
+            "label": "imposed loads on roofs"
+          },
+          "status": "transcribed",
+          "note": "Flat, sloping or curved roofs up to 10°, access only for maintenance."
+        }
+      ]
+    }
+  }
+}

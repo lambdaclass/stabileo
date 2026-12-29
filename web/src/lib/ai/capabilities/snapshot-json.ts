@@ -1,8 +1,8 @@
-import { isSpaceProtocol } from './registry';
+import { isSpaceProtocol } from './protocol';
 import { isPlainObject } from './actions';
 import { AiActionError } from './limits';
 import { lookupSection } from './sections';
-import { sectionToJson } from './builder';
+import { resolveSection, sectionToJson } from './builder';
 
 export type Json = Record<string, unknown>;
 
@@ -157,23 +157,23 @@ export function arrayMut(snap: Json, key: string): unknown[] {
   return arr;
 }
 
-function runsLeftward(snap: Json, elementId: number): boolean {
+function requireEndCoords(snap: Json, elementId: number): void {
   const entry = elements(snap).find((e) => asU64(at(e, 0)) === elementId);
   const ni = asU64(at(at(entry, 1), 'nodeI'));
   const nj = asU64(at(at(entry, 1), 'nodeJ'));
   const a = ni === undefined ? undefined : getNodeCoords(snap, ni);
   const b = nj === undefined ? undefined : getNodeCoords(snap, nj);
   if (!a || !b) throw malformed(`element ${elementId} has no end coordinates`);
-  return b.x < a.x;
 }
 
+/** A plane load is stored as given: the engine already reads it in the member's drawn axes, where negative pushes down whichever end is node I (engine/transverse-sign-2d.ts). */
 export function addDistributedLoadToSnap(snap: Json, elementId: number, q: number): void {
   const id = nextId(snap, 'load');
   const space = isSnapshot3d(snap);
-  const q2d = !space && runsLeftward(snap, elementId) ? -q : q;
+  if (!space) requireEndCoords(snap, elementId);
   const load = space
     ? { type: 'distributed3d', data: { id, elementId, qYI: 0, qYJ: 0, qZI: q, qZJ: q, frame: 'global' } }
-    : { type: 'distributed', data: { id, elementId, qI: q2d, qJ: q2d } };
+    : { type: 'distributed', data: { id, elementId, qI: q, qJ: q } };
   arrayMut(snap, 'loads').push(load);
 }
 
@@ -225,13 +225,12 @@ export function ensureSection(snap: Json, name: string): number {
   for (const s of asArray(snap.sections) ?? []) {
     const data = at(s, 1);
     if (at(data, 'name') !== name) continue;
-    const needed = (k: string): boolean => k === 'a' || k === 'iz' || isSnapshot3d(snap);
+    const needed = (k: string): boolean => k === 'a' || k === 'iy' || isSnapshot3d(snap);
     if (!props || (['a', 'iz', 'iy'] as const).every((k) => (at(data, k) === undefined && !needed(k)) || close(at(data, k), props[k])) && sameJ(at(data, 'j'), props.j)) {
       return asU64(at(s, 0)) ?? 1;
     }
   }
-  if (!props) throw new AiActionError(`Unknown section '${name}'`);
-  const id = nextId(snap, 'section');
-  arrayMut(snap, 'sections').push(sectionToJson(id, props));
+  const made = props ?? resolveSection(name), id = nextId(snap, 'section');
+  arrayMut(snap, 'sections').push(sectionToJson(id, made));
   return id;
 }

@@ -1,5 +1,4 @@
 {
-  "components/AiDrawer.svelte": 2,
   "components/CirsocFlexPanel.svelte": 4,
   "components/MobileResultsPanel.svelte": 1,
   "components/Viewport3D.svelte": 9,
@@ -9,7 +8,7 @@
   "components/flex/BarTable.svelte": 1,
   "components/flex/FlexResults.svelte": 1,
   "components/floating-tools/ToolSupportOptions.svelte": 3,
-  "components/pro/ProAdvancedTab.svelte": 12,
+  "components/pro/ProAdvancedTab.svelte": 4,
   "components/pro/ProAutoLoadsDialog.svelte": 2,
   "components/pro/ProConnectionsTab.svelte": 1,
   "components/pro/ProConstraintsTab.svelte": 6,
@@ -28,7 +27,6 @@
   "components/pro/generators/ProTemplatesSection.svelte": 1,
   "components/pro/loads/LoadSketch.svelte": 1,
   "components/pro/loads/ProCaseDetails.svelte": 4,
-  "components/pro/loads/ProLoadTables.svelte": 5,
   "components/pro/loads/ProWriteLoadCard.svelte": 2,
   "components/property/ElementDetails.svelte": 2,
   "components/stress/StressStateDetails.svelte": 9,

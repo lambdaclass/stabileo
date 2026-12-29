@@ -149,7 +149,7 @@ describe('Bug 1: 2D Displacement uses uz/ry (not uy/rz)', () => {
 
     // Whether each of these treats PRO as a space workspace is `utils/__tests__/workspace-gate.test.ts`'s:
     // every such check goes through `is3DWorkspace`.
-    expect(aiDrawer, 'AiDrawer.svelte should send canonical 3D mode to the AI backend').toContain("const aiAnalysisMode = $derived(is3DMode ? '3d' : '2d');");
+    expect(aiDrawer, 'AiDrawer.svelte should send canonical 3D mode to the AI backend').toContain("const mode = now.is3DMode ? '3d' : '2d';");
     // Basic copies and pastes through PRO's clipboard, whose fragment carries every member field
     // (the 3D frame included) and goes in through the edit layer; `node-welds.test.ts` and
     // `basic-clipboard.test.ts` pin the result.
@@ -382,7 +382,7 @@ describe('Bug 2: 3D self-weight must apply gravity to fz (not fy)', () => {
     expect(support.rrz).toBe(true);
   });
 
-  it('all 3D solve entry points must ensure WASM is ready before calling solve3D', () => {
+  it('every manual solve must wait for the engine before it calls it', () => {
     /*
      * The 3D solve path moved out of ToolbarResults into lib/actions/solve.ts
      * so the ribbon could solve without opening a panel first. The guard is
@@ -397,7 +397,12 @@ describe('Bug 2: 3D self-weight must apply gravity to fz (not fy)', () => {
 
     // The action's 3D arm is the manual solve, `runGlobalSolve`, which readies WASM first.
     expect(solveAction, 'actions/solve.ts must solve 3D through runGlobalSolve').toMatch(/runGlobalSolve\(/);
-    expect(manualSolve, 'runGlobalSolve must call ensureWasmReady before solve3D').toMatch(/await ensureWasmReady\(/);
+    const body = manualSolve.slice(manualSolve.indexOf('async function globalSolve('), manualSolve.indexOf('async function globalSolve3D('));
+    const wait = body.indexOf('await engineForSolve()');
+    expect(wait, 'globalSolve must wait for the engine').toBeGreaterThan(0);
+    for (const solve of ['await globalSolve3D(', 'await globalSolve2D(', 'solveForEdu()']) {
+      expect(body.indexOf(solve), `${solve} must come after the engine wait`).toBeGreaterThan(wait);
+    }
 
     // And nothing may call solve3D without going through it: ToolbarResults is
     // the button every toolbar (desktop or mobile) renders, and it delegates.

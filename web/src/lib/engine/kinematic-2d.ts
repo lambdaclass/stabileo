@@ -5,6 +5,7 @@
 import { localizeEngineText } from '../i18n/engine-text';
 import { refusedWithCode } from './containment-error';
 import { shownDof } from '../axes/user-names';
+import { supportReactionDofs } from './support-dofs-2d';
 import type { SolverInput } from './types';
 import { analyzeKinematics as wasmAnalyzeKinematics, isWasmReady } from './wasm-solver';
 import { t, tp } from '../i18n';
@@ -140,17 +141,9 @@ export function countStaticDegree2D(input: SolverInput, slidingConditions = 0): 
   const rotRestrainedNodes = new Set<number>();
   const rotationNotCounted = new Set<number>();
   for (const sup of input.supports.values()) {
-    const t = sup.type as string;
-    let rotational = false;
-    if (t === 'fixed') { r += 2; rotational = true; }
-    else if (t === 'pinned') r += 2;
-    else if (t === 'rollerX' || t === 'rollerZ' || t === 'inclinedRoller') r += 1;
-    else if (t === 'spring') {
-      if (sup.kx && sup.kx > 0) r++;
-      if (sup.ky && sup.ky > 0) r++;
-      if (sup.kz && sup.kz > 0) rotational = true;
-    }
-    if (!rotational) continue;
+    const [ux, uz, rotation] = supportReactionDofs(sup);
+    r += Number(ux) + Number(uz);
+    if (!rotation) continue;
     if (hasRotation(sup.nodeId)) { r++; rotRestrainedNodes.add(sup.nodeId); }
     else rotationNotCounted.add(sup.nodeId);
   }

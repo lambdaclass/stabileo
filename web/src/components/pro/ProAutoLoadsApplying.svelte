@@ -1,6 +1,6 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { axisName } from '../../lib/axes/display';
-  import Hint from './Hint.svelte';
   /**
    * How the generated area loads reach the model (`engine/loads/plan-gravity.ts`): by the real
    * tributary area of the panels the beams close (two ways, or one way along X or Y), or with
@@ -25,7 +25,7 @@
   <div class="al-sub">
     <span class="al-sub-title">{t('autoLoad.applying.areaTitle')}</span>
     <div class="al-row">
-      <label class="al-field"><span class="al-label">{t('autoLoad.gravity.mode')}</span>
+      <label class="al-field"><span class="al-label">{t('autoLoad.gravity.mode')}<InfoTip text={t(mode === 'panels' ? 'autoLoad.gravity.panelsHint' : 'autoLoad.tributaryHint')} /></span>
         <select bind:value={mode} data-testid="al-gravity-mode">
           <option value="panels">{t('autoLoad.gravity.panels')}</option>
           <option value="width">{t('autoLoad.gravity.width')}</option>
@@ -48,17 +48,14 @@
         {/if}
       {/if}
     </div>
-    <p class="al-hint">{t(mode === 'panels' ? 'autoLoad.gravity.panelsHint' : 'autoLoad.tributaryHint')}</p>
     <label class="al-field al-field-narrow"><span class="al-label">{t(mode === 'panels' ? 'autoLoad.gravity.fallbackWidth' : 'autoLoad.tributaryWidth')}</span>
       <QuantityInput bind:value={tributaryWidth} quantity="length" min={0.1} testid="al-trib" wrap="al-unit-field" />
     </label>
-    <label class="al-check"><input type="checkbox" bind:checked={loadEveryPanel} data-testid="al-load-every-panel" /> {t('autoLoad.gravity.loadEveryPanel')}</label>
-    <Hint text={t('autoLoad.gravity.loadEveryPanelHint')} />
+    <label class="al-check"><input type="checkbox" bind:checked={loadEveryPanel} data-testid="al-load-every-panel" /> {t('autoLoad.gravity.loadEveryPanel')}<InfoTip text={t('autoLoad.gravity.loadEveryPanelHint')} /></label>
   </div>
   <div class="al-sub">
     <span class="al-sub-title">{t('autoLoad.applying.existingTitle')}</span>
     <label class="al-check"><input type="checkbox" checked={clearExisting} data-testid="al-clear"
-      onchange={(e) => onClearChange(e.currentTarget.checked)} /> {t('autoLoad.clearExisting')}</label>
-    <Hint text={t('autoLoad.applying.existingHint')} />
+      onchange={(e) => onClearChange(e.currentTarget.checked)} /> {t('autoLoad.clearExisting')}<InfoTip text={t('autoLoad.applying.existingHint')} /></label>
   </div>
 </div>

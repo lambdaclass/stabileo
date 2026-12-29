@@ -1,0 +1,72 @@
+{
+  "id": "eigen-analyses-on-cut-members",
+  "date": "2026-12-14",
+  "prs": [2903],
+  "area": "analysis",
+  "when": {
+    "allOf": [
+      [
+        "frameMembers"
+      ],
+      [
+        "analysis:modal",
+        "analysis:buckling",
+        "analysis:timeHistory",
+        "analysis:harmonic"
+      ]
+    ]
+  },
+  "quantities": [
+    "modal",
+    "mode",
+    "buckling",
+    "factors",
+    "timeHistory",
+    "harmonic",
+    "displacements",
+    "elementForces",
+    "reactions",
+    "envelope",
+    "diagrams"
+  ],
+  "title": {
+    "en": "Modes and buckling factors are found on members cut into elements",
+    "es": "Los modos y los factores de pandeo se buscan con las barras divididas en elementos",
+    "pt": "Os modos e os fatores de flambagem são buscados com as barras divididas em elementos",
+    "de": "Eigenformen und Knicklastfaktoren werden an in Elemente geteilten Stäben bestimmt",
+    "fr": "Les modes et les facteurs de flambement sont cherchés sur des barres divisées en éléments",
+    "hu": "A rezgésalakokat és a kihajlási tényezőket elemekre osztott rudakon keressük",
+    "tr": "Modlar ve burkulma katsayıları elemanlara bölünmüş çubuklarda bulunur",
+    "it": "I modi e i moltiplicatori critici si cercano sulle aste divise in elementi",
+    "nl": "Trillingsvormen en kniklastfactoren worden bepaald op staven die in elementen zijn verdeeld",
+    "zh": "振型和屈曲系数在划分为单元的杆件上求解",
+    "ru": "Формы и коэффициенты устойчивости ищутся на стержнях, разбитых на элементы",
+    "id": "Ragam dan faktor tekuk dicari pada batang yang dibagi menjadi elemen",
+    "ja": "モードと座屈係数を要素に分割した部材で求めます",
+    "vi": "Các dạng dao động và hệ số oằn được tìm trên các thanh chia thành phần tử",
+    "ko": "모드와 좌굴 계수를 요소로 나눈 부재에서 구합니다",
+    "pl": "Postacie i mnożniki krytyczne wyznacza się na prętach podzielonych na elementy"
+  },
+  "explanation": {
+    "en": "Modal, buckling, harmonic and time-history analyses cut each straight frame member into 4 elements before they look for modes. With one element per member, higher frequencies and buckling factors came out too high (22 % for a pinned-pinned column) and some modes were missing. Re-run these analyses. The number of elements per member is a project setting; 1 gives the earlier numbers.",
+    "es": "Los análisis modal, de pandeo, armónico y de tiempo-historia dividen cada barra recta de pórtico en 4 elementos antes de buscar los modos. Con un elemento por barra, las frecuencias y los factores de pandeo de los modos superiores salían demasiado altos (un 22 % en una columna biarticulada) y faltaban modos. Volvé a correr estos análisis. La cantidad de elementos por barra es un ajuste del proyecto; con 1 se obtienen los números anteriores.",
+    "pt": "As análises modal, de flambagem, harmônica e no tempo dividem cada barra reta de pórtico em 4 elementos antes de buscar os modos. Com um elemento por barra, as frequências e os fatores de flambagem dos modos superiores saíam altos demais (22 % numa coluna biarticulada) e faltavam modos. Execute de novo essas análises. O número de elementos por barra é uma configuração do projeto; com 1 obtêm-se os números anteriores.",
+    "de": "Modal-, Knick-, harmonische und Zeitverlaufsberechnung teilen jeden geraden Rahmenstab in 4 Elemente, bevor sie die Eigenformen bestimmen. Mit einem Element je Stab fielen höhere Frequenzen und Knicklastfaktoren zu hoch aus (22 % bei einer beidseitig gelenkigen Stütze), und einige Eigenformen fehlten. Führen Sie diese Berechnungen erneut aus. Die Anzahl der Elemente je Stab ist eine Projekteinstellung; 1 ergibt die früheren Werte.",
+    "fr": "Les analyses modale, de flambement, harmonique et temporelle divisent chaque barre droite de portique en 4 éléments avant de chercher les modes. Avec un élément par barre, les fréquences et les facteurs de flambement des modes supérieurs étaient trop élevés (22 % pour un poteau bi-articulé) et des modes manquaient. Relancez ces analyses. Le nombre d'éléments par barre est un réglage du projet ; 1 redonne les anciennes valeurs.",
+    "hu": "A modális, kihajlási, harmonikus és időtartománybeli számítás minden egyenes keretrudat 4 elemre oszt, mielőtt a rezgésalakokat keresi. Rudanként egy elemmel a magasabb sajátfrekvenciák és kihajlási tényezők túl nagyok voltak (22 % egy csuklós-csuklós oszlopnál), és egyes alakok hiányoztak. Futtassa újra ezeket a számításokat. A rudankénti elemszám projektbeállítás; 1-gyel a korábbi értékek adódnak.",
+    "tr": "Modal, burkulma, harmonik ve zaman tanım alanı analizleri modları aramadan önce her doğrusal çerçeve çubuğunu 4 elemana böler. Çubuk başına tek elemanla üst modların frekansları ve burkulma katsayıları fazla yüksek çıkıyordu (iki ucu mafsallı bir kolonda %22) ve bazı modlar eksikti. Bu analizleri yeniden çalıştırın. Çubuk başına eleman sayısı bir proje ayarıdır; 1 önceki sonuçları verir.",
+    "it": "Le analisi modale, di instabilità, armonica e nel dominio del tempo dividono ogni asta rettilinea di telaio in 4 elementi prima di cercare i modi. Con un elemento per asta, le frequenze e i moltiplicatori critici dei modi superiori risultavano troppo alti (il 22 % per una colonna incernierata-incernierata) e mancavano dei modi. Ripeti queste analisi. Il numero di elementi per asta è un'impostazione del progetto; con 1 si ottengono i valori precedenti.",
+    "nl": "De modale, knik-, harmonische en tijdsdomeinanalyse verdelen elke rechte raamwerkstaaf in 4 elementen voordat ze de trillingsvormen zoeken. Met één element per staaf vielen hogere frequenties en kniklastfactoren te hoog uit (22 % voor een scharnierend-scharnierende kolom) en ontbraken sommige vormen. Voer deze analyses opnieuw uit. Het aantal elementen per staaf is een projectinstelling; 1 geeft de eerdere waarden.",
+    "zh": "模态、屈曲、谐响应和时程分析在求振型之前，会将每根直的框架杆件划分为 4 个单元。每根杆件只用一个单元时，高阶频率和屈曲系数偏高（两端铰接柱偏高 22 %），且会缺少部分振型。请重新运行这些分析。每根杆件的单元数是项目设置；设为 1 时得到原来的数值。",
+    "ru": "Модальный расчёт, расчёт на устойчивость, гармонический расчёт и расчёт во времени делят каждый прямой стержень рамы на 4 элемента, прежде чем искать формы. С одним элементом на стержень частоты и коэффициенты устойчивости высших форм получались завышенными (на 22 % для шарнирно опёртой стойки), а некоторые формы отсутствовали. Выполните эти расчёты заново. Число элементов на стержень задаётся в настройках проекта; при 1 получаются прежние значения.",
+    "id": "Analisis modal, tekuk, harmonik, dan riwayat waktu membagi setiap batang portal lurus menjadi 4 elemen sebelum mencari ragam. Dengan satu elemen per batang, frekuensi dan faktor tekuk ragam yang lebih tinggi terlalu besar (22 % untuk kolom sendi-sendi) dan beberapa ragam hilang. Jalankan ulang analisis ini. Jumlah elemen per batang adalah pengaturan proyek; dengan 1 diperoleh angka sebelumnya.",
+    "ja": "モーダル解析、座屈解析、調和応答解析、時刻歴解析は、モードを求める前に各直線骨組部材を4要素に分割します。部材あたり1要素では、高次の固有振動数と座屈係数が過大になり（両端ピンの柱で 22 %）、一部のモードが欠落していました。これらの解析を再実行してください。部材あたりの要素数はプロジェクト設定で、1 にすると以前の値になります。",
+    "vi": "Các phân tích dao động riêng, ổn định, điều hòa và lịch sử thời gian chia mỗi thanh khung thẳng thành 4 phần tử trước khi tìm các dạng. Với một phần tử trên mỗi thanh, tần số và hệ số oằn của các dạng bậc cao quá lớn (22 % với cột hai đầu khớp) và thiếu một số dạng. Hãy chạy lại các phân tích này. Số phần tử trên mỗi thanh là một thiết lập của dự án; chọn 1 sẽ cho các số liệu trước đây.",
+    "ko": "모달, 좌굴, 조화 응답, 시간 이력 해석은 모드를 구하기 전에 각 직선 골조 부재를 요소 4개로 나눕니다. 부재당 요소가 1개이면 고차 진동수와 좌굴 계수가 너무 크게 나오고(양단 핀 기둥에서 22 %) 일부 모드가 누락되었습니다. 이 해석들을 다시 실행하십시오. 부재당 요소 수는 프로젝트 설정이며, 1로 하면 이전 값이 나옵니다.",
+    "pl": "Analiza modalna, wyboczeniowa, harmoniczna i w dziedzinie czasu dzielą każdy prosty pręt ramy na 4 elementy, zanim wyznaczą postacie. Przy jednym elemencie na pręt częstotliwości i mnożniki krytyczne wyższych postaci były zawyżone (o 22 % dla słupa obustronnie przegubowego), a części postaci brakowało. Uruchom ponownie te analizy. Liczba elementów na pręt jest ustawieniem projektu; przy 1 otrzymuje się wcześniejsze wartości."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-eigen-analyses-on-cut-members.md",
+    "heading": "Modes and buckling factors found on members cut into elements"
+  }
+}

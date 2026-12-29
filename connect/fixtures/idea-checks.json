@@ -1,0 +1,64 @@
+{
+  "schema": "stabileo.idea.checks",
+  "version": 1,
+  "file": "C:\\Users\\eng\\Documents\\Stabileo\\IDEA StatiCa\\20261221-090000\\Portal.ideaCon",
+  "project": "Portal",
+  "connections": [
+    {
+      "name": "Node 2",
+      "node": "2",
+      "passed": true,
+      "checks": [
+        {
+          "name": "Analysis",
+          "value": 100,
+          "passed": true,
+          "skipped": false,
+          "message": ""
+        },
+        {
+          "name": "Plates",
+          "value": 2.1,
+          "passed": true,
+          "skipped": false,
+          "message": ""
+        },
+        {
+          "name": "Welds",
+          "value": 87.5,
+          "passed": true,
+          "skipped": false,
+          "message": ""
+        }
+      ]
+    },
+    {
+      "name": "Node 3",
+      "node": "3",
+      "passed": false,
+      "checks": [
+        {
+          "name": "Analysis",
+          "value": 100,
+          "passed": true,
+          "skipped": false,
+          "message": ""
+        },
+        {
+          "name": "Bolts",
+          "value": 112.4,
+          "passed": false,
+          "skipped": false,
+          "message": "Bolt tension"
+        }
+      ]
+    },
+    {
+      "name": "Node 1",
+      "node": "1",
+      "passed": false,
+      "problem": "notCalculated",
+      "checks": []
+    }
+  ]
+}

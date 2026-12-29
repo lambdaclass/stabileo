@@ -417,6 +417,9 @@ pub fn transform_2d(input: &SolverInput, iso: &Iso2) -> TResult<SolverInput> {
             let k2 = rotate_diag2(&iso.q, [c.k_axial, c.k_shear]).ok_or_else(|| super::Unrepresentable("anisotropic zero-length connector (acts in global axes)".into()))?;
             c.k_axial = k2[0];
             c.k_shear = k2[1];
+            let c2 = rotate_diag2(&iso.q, [c.c_axial, c.c_shear]).ok_or_else(|| super::Unrepresentable("anisotropic zero-length connector damping (acts in global axes)".into()))?;
+            c.c_axial = c2[0];
+            c.c_shear = c2[1];
         }
     }
     Ok(m)
@@ -804,7 +807,10 @@ pub fn transform_3d(input: &SolverInput3D, iso: &Iso3) -> TResult<SolverInput3D>
             let t = rotate_diag3(&iso.r, [c.k_axial, c.k_shear, c.k_shear_z]).ok_or_else(|| super::Unrepresentable("anisotropic zero-length connector (acts in global axes)".into()))?;
             let w = rotate_diag3(&iso.r, [c.k_moment, c.k_bend_y, c.k_bend_z]).ok_or_else(|| super::Unrepresentable("anisotropic zero-length connector (acts in global axes)".into()))?;
             (c.k_axial, c.k_shear, c.k_shear_z, c.k_moment, c.k_bend_y, c.k_bend_z) = (t[0], t[1], t[2], w[0], w[1], w[2]);
-        } else if !rel_eq(c.k_shear, c.k_shear_z) || !rel_eq(c.k_bend_y, c.k_bend_z) {
+            let ct = rotate_diag3(&iso.r, [c.c_axial, c.c_shear, c.c_shear_z]).ok_or_else(|| super::Unrepresentable("anisotropic zero-length connector damping (acts in global axes)".into()))?;
+            let cw = rotate_diag3(&iso.r, [c.c_moment, c.c_bend_y, c.c_bend_z]).ok_or_else(|| super::Unrepresentable("anisotropic zero-length connector damping (acts in global axes)".into()))?;
+            (c.c_axial, c.c_shear, c.c_shear_z, c.c_moment, c.c_bend_y, c.c_bend_z) = (ct[0], ct[1], ct[2], cw[0], cw[1], cw[2]);
+        } else if !rel_eq(c.k_shear, c.k_shear_z) || !rel_eq(c.k_bend_y, c.k_bend_z) || !rel_eq(c.c_shear, c.c_shear_z) || !rel_eq(c.c_bend_y, c.c_bend_z) {
             // The transverse axes come from a global reference the format
             // offers no way to rotate.
             return unrep("connector with unequal transverse stiffnesses (no local axis in the format)");

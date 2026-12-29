@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { CRITERION } from '../../rc-sheets/criteria';
+import type { Serviceable } from '../../rc-sheets/deflection';
 import { modelStore } from '../model.svelte';
 import { resultsStore } from '../results.svelte';
 import { uiStore } from '../ui.svelte';
@@ -533,6 +534,35 @@ describe('reinforcement sheets from a solved model', () => {
     expect(s.demand.m.bottomX.value).toBeCloseTo(s.demand.m.bottomY.value, 6);
     expect(s.demand.m.topX.value).toBeGreaterThan(0);
     expect(s.demand.m.bottomX.value).toBeLessThan(0.0479 * 14 * 16 * 1.15);
+  });
+
+  it('keeps the slab moments and displacements of every total and sustained pair separate', () => {
+    slab();
+    const D = modelStore.loadCases.find(c => c.type === 'D')!.id;
+    const L = modelStore.loadCases.find(c => c.type === 'L')!.id;
+    const roof = modelStore.addLoadCase('Roof', 'Lr');
+    for (const id of modelStore.quads.keys()) {
+      modelStore.addSurfaceLoad3D(id, 2, L);
+      modelStore.addSurfaceLoad3D(id, 4, roof);
+    }
+    const add = (rule: string, live: number, lr: number) => modelStore.addCombination(rule, [
+      { caseId: D, factor: 1 }, { caseId: L, factor: live }, { caseId: roof, factor: lr },
+    ], { code: 'en1990', family: 'eurocode', edition: '2002', rule, purpose: 'service' });
+    add('6.14b-A', 1, 0);
+    add('6.14b-B', 1, 1);
+    add('6.16b-A', 0.3, 0);
+    add('6.16b-B', 0.5, 0);
+    solve();
+    setSheetCode('en1992-1-1');
+    const readings = (buildSheetRows().slab[0]!.demand as Serviceable).service!.alternatives!;
+    expect(readings[0]!.strip?.reference).toBe('edges');
+    expect(readings.map(s => [s.names.roof, s.names.live])).toEqual([
+      ['6.14b-A', '6.16b-A'], ['6.14b-A', '6.16b-B'], ['6.14b-B', '6.16b-A'], ['6.14b-B', '6.16b-B'],
+    ]);
+    for (const s of readings) for (const key of ['k', 'm'] as const) {
+      expect(s.states!.total[key] / s.dead[key]).toBeCloseTo(s.names.roof === '6.14b-A' ? 1.2 : 1.6, 8);
+      expect(s.states!.sustained[key] / s.dead[key]).toBeCloseTo(s.names.live === '6.16b-A' ? 1.06 : 1.1, 8);
+    }
   });
 
   it('lays out the slab of a level as one plan: bars that stop at the supported edges, and every other span bar bent up when asked', () => {

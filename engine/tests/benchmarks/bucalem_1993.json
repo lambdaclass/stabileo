@@ -1,0 +1,15 @@
+{
+  "id": "bucalem-1993",
+  "description": "The nine-node MITC9 shell of Bucalem and Bathe as Stabileo's production element: the rank of one element, a square plate from moderately thin to very thin against the Reissner-Mindlin series, and the Scordelis-Lo roof and pinched cylinder of MacNeal and Harder, beside the four-node MITC4 on the same number of nodes.",
+  "plate": { "side": 1.0, "e": 200000, "nu": 0.3, "pressure": 10.0, "shearCorrection": 0.8333333333333334 },
+  "ratios": [0.01, 0.0001],
+  "plateMeshes": [2, 4, 8, 16],
+  "shellMeshes": [2, 4, 8, 16],
+  "element": { "thickness": 0.05 },
+  "references": {
+    "roof": 0.3024,
+    "cylinder": 1.8248e-5,
+    "source": "MacNeal and Harder (1985), the normalisation values of Table 5 (roof) and of the pinched cylinder"
+  },
+  "seriesTerms": 400
+}

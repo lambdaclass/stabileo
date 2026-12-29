@@ -16,13 +16,41 @@ defmodule StabileoInsights.FeedbackInbox do
       |> Map.put("user_agent", metadata[:user_agent])
       |> Map.put("account_id", account && account.id)
 
-    %Feedback{}
-    |> Feedback.create_changeset(attrs)
-    |> Ecto.Changeset.validate_change(:model_link, &own_share_link/2)
-    |> Repo.insert()
+    if attrs["kind"] == "ai_tokens", do: request_ai_tokens(attrs), else: insert(attrs)
   end
 
   def create(_params, account, metadata), do: create(%{}, account, metadata)
+
+  defp insert(attrs, extra \\ & &1) do
+    %Feedback{}
+    |> Feedback.create_changeset(attrs)
+    |> Ecto.Changeset.validate_change(:model_link, &own_share_link/2)
+    |> extra.()
+    |> Repo.insert()
+  end
+
+  defp request_ai_tokens(attrs) do
+    case open_ai_tokens(attrs["account_id"]) do
+      %Feedback{} = open -> {:ok, open}
+      nil -> insert_ai_tokens(attrs)
+    end
+  end
+
+  defp insert_ai_tokens(attrs) do
+    attrs
+    |> Map.delete("model_link")
+    |> insert(&Ecto.Changeset.validate_required(&1, [:account_id]))
+    |> case do
+      {:error, changeset} -> open_or_error(open_ai_tokens(attrs["account_id"]), changeset)
+      inserted -> inserted
+    end
+  end
+
+  defp open_or_error(nil, changeset), do: {:error, changeset}
+  defp open_or_error(%Feedback{} = open, _changeset), do: {:ok, open}
+
+  defp open_ai_tokens(nil), do: nil
+  defp open_ai_tokens(account_id), do: Repo.one(Feedback.open_ai_tokens(account_id))
 
   defp own_share_link(:model_link, link) do
     base = GoogleOAuth.app_frontend_url()

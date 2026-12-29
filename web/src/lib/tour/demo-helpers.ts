@@ -19,6 +19,7 @@
  */
 
 import { modelStore, resultsStore, uiStore, tourStore } from '../store';
+import { t } from '../i18n';
 
 /**
  * Which ribbon commands are somewhere ELSE on a phone.
@@ -64,7 +65,8 @@ export const ANCHORS = {
   /** True when this command is only reachable through a menu at this width. */
   needsCluster: (id: string) => uiStore.isMobile && PHONE_CLUSTERED.has(id),
   settings: '[data-testid="rb-settings"]',
-  pointerMode: '[data-testid="pointer-mode"]',
+  /** The pointer's mode: a floating switch on a desktop, a button of the ribbon's quick row on a phone. */
+  get pointerMode() { return uiStore.isMobile ? '[data-testid="rb-pointer"]' : '[data-testid="pointer-mode"]'; },
   /** The right-hand panel a ribbon command opens. Already carries a testid. */
   rightPanel: '[data-testid="basic-panel"]',
   viewport: '.viewport-container',
@@ -81,7 +83,7 @@ export const ANCHORS = {
       ? '[data-testid="rb-cluster-results"]'
       : `[data-group="${id}"]`,
   /** The 3D camera stack: fit, the three preset views, projection, clipping. */
-  cameraControls: '[data-tour="camera-controls"]',
+  get cameraControls() { return uiStore.isMobile ? '[data-testid="rb-camera"]' : '[data-tour="camera-controls"]'; },
 } as const;
 
 /**
@@ -99,6 +101,21 @@ export async function loadExample(id: string): Promise<void> {
     resultsStore.forgetView();
   })());
   setTimeout(() => window.dispatchEvent(new Event('stabileo-zoom-to-fit')), 50);
+}
+
+export function menuPath(...keys: string[]): string {
+  return keys.map((k) => t(k).replace(/…$/, '')).join(' → ');
+}
+
+export const TUTORIALS_PATH = () => menuPath('appShell.file', 'appShell.tutorials');
+
+export const UI_NAMES = () => ({
+  plane: t('appShell.modePlane'), space: t('appShell.modeSpace'), pro: t('appShell.modeProfessional'),
+  model: t('proRibbon.stageModel'), analysis: t('ribbon.tabAnalyse'), compare: t('results.compare'),
+});
+
+export function requestTutorial(id: string): void {
+  window.dispatchEvent(new CustomEvent('stabileo-start-tutorial', { detail: id }));
 }
 
 /** Solve, the way every other caller does — through the app's own event. */

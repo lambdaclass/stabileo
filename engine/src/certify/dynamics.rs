@@ -556,6 +556,7 @@ pub struct CertifiedTimeHistory3D {
 /// certificate carrying one is withdrawn.
 pub fn certify_time_history_2d(input: &TimeHistoryInput) -> Result<CertifiedTimeHistory2D, String> {
     super::finite::check_input(input)?;
+    crate::element::connector::refuse_damped(&input.solver.connectors, "Time-history certification (the certificate covers Rayleigh damping only)")?;
     let (results, trace) = solve_time_history_2d_traced(input)?;
     super::finite::check_results(&results)?;
     let mut certificate = certify_dynamics(&trace);
@@ -567,6 +568,7 @@ pub fn certify_time_history_2d(input: &TimeHistoryInput) -> Result<CertifiedTime
 /// certificate carrying one is withdrawn.
 pub fn certify_time_history_3d(input: &TimeHistoryInput3D) -> Result<CertifiedTimeHistory3D, String> {
     super::finite::check_input(input)?;
+    crate::element::connector::refuse_damped(&input.solver.connectors, "Time-history certification (the certificate covers Rayleigh damping only)")?;
     let (results, trace) = solve_time_history_3d_traced(input)?;
     super::finite::check_results(&results)?;
     let mut certificate = certify_dynamics(&trace);

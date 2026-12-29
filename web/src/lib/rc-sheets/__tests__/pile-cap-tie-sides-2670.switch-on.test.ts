@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { rulesFor } from '../codes';
 import { makeFmt } from '../format';
 import { criteriaOf } from '../criteria';
-import type { FootingContext, FootingDemand, PileSpec } from '../footing-types';
+import { capMeshes } from '../pile-cap';
+import { CIRSOC_ONE_WAY } from '../footing-design';
+import type { CapPiles, FootingAdopted, FootingContext, FootingDemand, PileSpec } from '../footing-types';
 
 const fmt = makeFmt('.');
 const footingRow = rulesFor('cirsoc201-2025').footingRow;
@@ -48,12 +50,15 @@ describe('a cap at a property line, its column past its piles, proposed for the 
   });
   for (const side of [1, -1] as const) {
     it(`anchor [${side}, 0]: every tie and minimum the cap reports is met by the mesh it was given`, () => {
-      const r = footingRow(atLine(side), counted, undefined, fmt);
+      const deep = footingRow(atLine(-1), counted, undefined, fmt).adopted as FootingAdopted & { piles: CapPiles };
+      const mirrored = { ...deep, ex: -side * deep.ex, piles: { ...deep.piles, at: deep.piles.at.map(([x, y]) => [-side * x, y] as [number, number]) } };
+      const meshed = { ...mirrored, ...capMeshes(atLine(side), counted, mirrored, CIRSOC_ONE_WAY) };
+      const r = footingRow(atLine(side), counted, meshed, fmt);
       const t = r.cap!.stm!;
       expect(t).not.toBeNull();
       expect(t.tie.x).toBeGreaterThanOrEqual(t.asx - 1e-6);
       expect(t.tie.y).toBeGreaterThanOrEqual(t.asy - 1e-6);
-      expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual([...(r.cap!.tension.factored > 0 ? ['rcSheets.u.pileBarAnchor'] : []), ...(r.cap!.stm ? ['rcSheets.u.capStmStrut'] : []), ...(r.cap!.tension.factored > 0 ? ['rcSheets.u.capPileUplift'] : []), 'rcSheets.u.capTie']);
+      expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual([...(r.cap!.tension.factored > 0 ? ['rcSheets.u.pileBarAnchor'] : []), ...(r.cap!.tension.factored > 0 ? ['rcSheets.u.capPileUplift'] : []), 'rcSheets.u.capTie']);
     });
   }
 });

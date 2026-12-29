@@ -68,7 +68,7 @@ test.describe('@smoke one theme for the site and the editor', () => {
 
     test('the prerendered pages carry the site dark default, so the boot script only has to switch to light', async ({ request }) => {
       const pages: Array<[string, string, string]> = [
-        ['/en/', 'en', 'Structural analysis you can check.'],
+        ['/en/', 'en', 'Structural analysis with AI. Every result checked.'],
         ['/es/blog/', 'es', 'Notas sobre el solver, las verificaciones normativas'],
         ['/en/research/', 'en', 'Research in structural engineering'],
       ];
@@ -82,7 +82,7 @@ test.describe('@smoke one theme for the site and the editor', () => {
         const end = html.indexOf('<div id="app">', start);
         expect(start, `${path} is prerendered`).toBeGreaterThan(-1);
         expect(end, path).toBeGreaterThan(start);
-        expect(html.slice(start, end), path).toContain(text);
+        expect(html.slice(start, end).replace(/<[^>]+>/g, ''), path).toContain(text);
       }
     });
 

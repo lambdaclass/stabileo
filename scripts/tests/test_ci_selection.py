@@ -42,7 +42,9 @@ class Selection(unittest.TestCase):
                 self.assertEqual(result['scope'], scope)
                 self.assertEqual(result['retest'], 'true')
                 self.assertEqual({k for k, v in result.items() if v == 'true'} - {'retest'}, enabled)
-                self.assertEqual(json.loads(result['e2e_shards']), [1])
+                expected_shards = list(range(1, selection.RESEARCH_E2E_SHARDS + 1)) if scope == 'research' else [1]
+                self.assertEqual(json.loads(result['e2e_shards']), expected_shards)
+                self.assertEqual(result['e2e_total'], str(len(expected_shards)))
                 self.assertEqual(json.loads(result['e2e_specs']), selection.SPECS.get(scope, []))
 
     def test_a_pull_request_builds_docker_from_source_only_when_its_recipe_or_pins_change(self):
@@ -364,8 +366,8 @@ exit 0
 
     def test_site_scope_runs_the_whole_smoke_suite(self):
         workflow = (ROOT / '.github/workflows/ci.yml').read_text()
-        self.assertIn("if: needs.changes.outputs.scope == 'full' || needs.changes.outputs.scope == 'site'", workflow)
-        self.assertIn("if: needs.changes.outputs.scope != 'full' && needs.changes.outputs.scope != 'site'", workflow)
+        self.assertIn("if: matrix.suite != 'slow' && (needs.changes.outputs.scope == 'full' || needs.changes.outputs.scope == 'site')", workflow)
+        self.assertIn("if: matrix.suite != 'slow' && needs.changes.outputs.scope != 'full' && needs.changes.outputs.scope != 'site'", workflow)
 
     def assert_full(self, result):
         self.assertEqual(result['scope'], 'full')
@@ -535,12 +537,27 @@ exit 0
                 self.assertEqual(selection.select(event, None, tested=True)['retest'], 'true')
                 self.assertEqual(selection.select(event, None, tested=True)['engine'], 'true')
 
+    def test_parallel_e2e_suites_only_for_full_slow_selection_in_queue(self):
+        cases = [
+            ('merge_group', ['engine/src/lib.rs'], False, ['smoke', 'slow']),
+            ('merge_group', ['web/src/App.svelte'], False, ['smoke', 'slow']),
+            ('merge_group', ['research/example/model.rs'], False, ['combined']),
+            ('merge_group', ['web/src/components/tools/a.svelte'], False, ['combined']),
+            ('pull_request', ['engine/src/lib.rs'], True, ['combined']),
+            ('push', [], False, ['combined']),
+        ]
+        for event, paths, force_full, suites in cases:
+            with self.subTest(event=event, paths=paths):
+                result = selection.select(event, paths, force_full=force_full)
+                self.assertEqual(json.loads(result['e2e_suites']), suites)
+
     def test_workflow_wiring(self):
         text = (ROOT / '.github/workflows/ci.yml').read_text()
         self.assertIn('shard: ${{ fromJSON(needs.changes.outputs.e2e_shards) }}', text)
         self.assertNotIn('CHANGED_FILES', text)
         self.assertNotIn('list-files:', text)
-        self.assertIn("if: needs.changes.outputs.slow_e2e == 'true' || needs.changes.outputs.run_e2e == 'true'", text)
+        self.assertIn('suite: ${{ fromJSON(needs.changes.outputs.e2e_suites) }}', text)
+        self.assertIn("if: matrix.suite != 'smoke' && (needs.changes.outputs.slow_e2e == 'true' || needs.changes.outputs.run_e2e == 'true')", text)
         for key in selection.select('push', []):
             self.assertIn('${{ steps.select.outputs.' + key + ' }}', text)
         self.assertNotIn('\n  rust:', text)
@@ -753,6 +770,31 @@ exit 0
                     args = log.read_text().splitlines()
                     self.assertEqual([a for a in args if a.startswith('e2e/')], expected)
                     self.assertIn('@timing', args[args.index('--grep-invert') + 1])
+
+    def test_area_runner_shards_matched_specs_disjointly_and_exhaustively(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'e2e').mkdir()
+            names = [f'research-{i:02d}.spec.ts' for i in range(10)]
+            for name in names:
+                (root / 'e2e' / name).write_text('')
+            bin_dir = root / 'bin'
+            bin_dir.mkdir()
+            log = root / 'calls'
+            (bin_dir / 'npx').write_text(f'#!/bin/sh\nprintf "%s\\n" "$@" >> {log}\n')
+            (bin_dir / 'npx').chmod(0o755)
+            base_env = {**os.environ, 'PATH': f'{bin_dir}{os.pathsep}{os.environ["PATH"]}',
+                        'E2E_SPECS': '["research*.spec.ts"]', 'CI_SCOPE': 'research'}
+            seen = []
+            for idx in range(1, 4):
+                log.unlink(missing_ok=True)
+                subprocess.run([sys.executable, '-I', str(ROOT / '.github/scripts/run-area-e2e.py')], cwd=root,
+                               env={**base_env, 'E2E_SHARD': f'{idx}/3'}, check=True)
+                shard_files = [a for a in log.read_text().splitlines() if a.startswith('e2e/')]
+                self.assertTrue(shard_files)
+                seen.extend(shard_files)
+            self.assertEqual(sorted(seen), [f'e2e/{n}' for n in names])
+            self.assertEqual(len(seen), len(set(seen)))
 
 
 if __name__ == '__main__':

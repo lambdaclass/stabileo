@@ -21,7 +21,7 @@ import { unfinishedProClaims } from '../pro-copy';
 const italian = allDictFor('it');
 
 it.each([
-  ['legal.usageIncluded', /dati d’uso anonimi è attiva.*progetti salvati.*disattivato/],
+  ['legal.usageIncluded', /dati d’uso è attiva.*attività del tuo account.*progetti salvati.*disattivato/],
   ['steps.m.crossBeams.help', /1\/2.*bloccato.*0.*incernierato/],
   ['steps.m.crossBeams.introWhy', /1\/2.*bloccato.*0.*incernierato/],
   ['steps.frames.cross.distIntro', /1\/2.*bloccato.*0.*incernierato/],

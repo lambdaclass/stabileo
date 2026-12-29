@@ -1,10 +1,10 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Step 2, the spans and what stands under each support: abutments at the ends, piers between,
    * each with its skew, its bearings and, for a pier, whether the deck runs continuous over it.
    */
   import { t } from '../../../lib/i18n';
-  import Hint from '../Hint.svelte';
   import BridgeNum from './BridgeNum.svelte';
   import BridgeElevation from './BridgeElevation.svelte';
   import BridgeDimsToggle from './BridgeDimsToggle.svelte';
@@ -44,8 +44,7 @@
 </script>
 
 <section class="pk-card" data-testid="bridge-spans">
-  <div class="bs-head"><h5 class="pk-heading">{t('bridge.spans.title')}</h5><BridgeDimsToggle /></div>
-  <Hint text={t('bridge.spans.hint')} />
+  <div class="bs-head"><h5 class="pk-heading">{t('bridge.spans.title')}<InfoTip text={t('bridge.spans.hint')} /></h5><BridgeDimsToggle /></div>
   <BridgeElevation mode="spans" />
   <div class="bs-spans">
     {#each s.spans as l, i (i)}

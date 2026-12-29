@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import OutdatedNotice from './design/OutdatedNotice.svelte';
   /**
    * Member checks under a code other than CIRSOC, through the engine's own checkers.
@@ -228,7 +229,7 @@
         <p class="pk-hint" data-testid="other-codes-none">{t('otherCodes.none')}</p>
       {:else}
         <p class="oc-summary" data-testid="other-codes-summary">
-          {tp('otherCodes.summary', counts)}
+          {tp('otherCodes.summary', counts)}<InfoTip text={t('verdict.otherCodes.scope')} testid="other-codes-scope" />
         </p>
         {#if certPending}
           <p class="oc-cert pending" data-testid="other-codes-certificate">{t('certificate.pending')}</p>
@@ -237,8 +238,6 @@
             {t('otherCodes.cert.summary').replace('{ok}', String(certCounts.ok)).replace('{fail}', String(certCounts.fail)).replace('{open}', String(certCounts.open))}
           </p>
         {/if}
-        <!-- A comparison under another code: its ✓ is that code's local checks, never the member's verdict. -->
-        <p class="pk-hint" data-testid="other-codes-scope">{t('verdict.otherCodes.scope')}</p>
         <table class="oc-table">
           <thead>
             <tr>
@@ -304,7 +303,7 @@
   .oc-state.pass { color: var(--st-ok); }
   .oc-state.fail { color: var(--st-danger); }
   .oc-state.incomplete { color: var(--st-warn); }
-  .oc-missing td { font-size: 0.6rem; color: var(--st-text-3); border-bottom: 1px solid var(--st-hair); }
+  .oc-missing td { font-size: 0.62rem; color: var(--st-text-3); border-bottom: 1px solid var(--st-hair); }
   .oc-skipped { margin-top: 8px; font-size: 0.64rem; color: var(--st-text-2); }
   .oc-cert { margin: 0 0 6px; padding: 2px 6px; border: 1px solid var(--st-warn); border-radius: 4px; font-size: 0.64rem; color: var(--st-text-2); cursor: help; }
   .oc-cert.ok { border-color: var(--st-ok); }

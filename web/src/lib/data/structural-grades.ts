@@ -295,11 +295,12 @@ export const HOT_ROLLED: StructuralGrade[] = [
     byThickness: [{ overMm: 0, upToMm: 8, fy: 320, fu: 430 }, { overMm: 8, upToMm: 12, fy: 310, fu: 430 }, { overMm: 12, upToMm: 20, fy: 300, fu: 430 }, { overMm: 20, upToMm: 50, fy: 280, fu: 430 }], bandStandard: 'AS 4100 t.2.1',
   },
 
-  // ── India — IS 2062; bands as IS 800 tabulates them ──
-  ...([['e250', 250, 240, 410], ['e300', 300, 290, 440], ['e350', 350, 330, 490], ['e410', 410, 390, 540], ['e450', 450, 430, 570]] as const).map(
-    ([id, thin, mid, fu]): StructuralGrade => ({
+  // ── India — IS 2062:2011 Table 2, whose bands to 40 mm IS 800 Table 1 repeats ──
+  ...([['e250', 250, 240, 230, 410], ['e275', 275, 265, 255, 430], ['e300', 300, 290, 280, 440], ['e350', 350, 330, 320, 490], ['e410', 410, 390, 380, 540],
+    ['e450', 450, 430, 420, 570], ['e550', 550, 530, 520, 650], ['e600', 600, 580, 570, 730], ['e650', 650, 630, 620, 780]] as const).map(
+    ([id, thin, mid, thick, fu]): StructuralGrade => ({
       id: `is-${id}`, designation: id.toUpperCase(), productStandard: 'IS 2062', region: 'IN', family: 'hot-rolled', ...IN_STEEL, fy: thin, fu, verification: 'standard',
-      byThickness: [{ overMm: 0, upToMm: 20, fy: thin, fu }, { overMm: 20, upToMm: 40, fy: mid, fu }], bandStandard: 'IS 800 t.1',
+      byThickness: [{ overMm: 0, upToMm: 20, fy: thin, fu }, { overMm: 20, upToMm: 40, fy: mid, fu }, { overMm: 40, upToMm: 100, fy: thick, fu }], bandStandard: 'IS 2062:2011 t.2',
     }),
   ),
 
@@ -515,13 +516,23 @@ export const MATERIAL_DESIGN_CODES: DesignCode[] = [
   { id: 'aisc-360-16', name: 'AISC 360-16', region: 'US', families: ['hot-rolled'], format: 'LRFD+ASD', gradeRegions: ['US'] },
   { id: 'aisc-360-22', name: 'AISC 360-22', region: 'US', families: ['hot-rolled'], format: 'LRFD+ASD', gradeRegions: ['US'] },
   { id: 'en-1993-1-1', name: 'EN 1993-1-1:2005', region: 'EU', families: ['hot-rolled'], format: 'partial-factors', gradeRegions: ['EU'] },
-  { id: 'nbr-8800', name: 'NBR 8800:2008', region: 'BR', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['BR'] },
+  { id: 'nbr-8800', name: 'NBR 8800:2024', region: 'BR', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['BR'] },
   { id: 'as-4100', name: 'AS 4100:2020', region: 'AU', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['AU', 'EU'] },
   { id: 'csa-s16', name: 'CSA S16:19', region: 'CA', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US'] },
   { id: 'sans-10162-1', name: 'SANS 10162-1:2011', region: 'ZA', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['ZA', 'EU'] },
   { id: 'is-800', name: 'IS 800:2007', region: 'IN', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['IN', 'EU'] },
   { id: 'aij-steel', name: 'AIJ Design Standard for Steel Structures:2005', region: 'JP', families: ['hot-rolled'], format: 'allowable', gradeRegions: ['JP'] },
   { id: 'gb-50017', name: 'GB 50017-2017', region: 'CN', families: ['hot-rolled'], format: 'partial-factors', gradeRegions: ['CN'] },
+  { id: 'ntc-acero', name: 'NTC-Acero CDMX 2023', region: 'MX', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US'] },
+  { id: 'nec-se-ac', name: 'NEC-SE-AC (2015)', region: 'EC', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US'] },
+  { id: 'nch-427', name: 'NCh 427/1:2016', region: 'CL', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US'] },
+  { id: 'nsr-10-f', name: 'NSR-10 Título F.2', region: 'CO', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US'] },
+  { id: 'e-090', name: 'E.090 (2006)', region: 'PE', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US'] },
+  { id: 'bnbc-2020', name: 'BNBC 2020', region: 'BD', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US'] },
+  { id: 'sni-1729', name: 'SNI 1729:2020', region: 'ID', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US', 'JP'] },
+  { id: 'codigo-estructural', name: 'Código Estructural, Anejo 22', region: 'ES', families: ['hot-rolled'], format: 'partial-factors', gradeRegions: ['EU'] },
+  { id: 'ntc-2018', name: 'NTC 2018', region: 'IT', families: ['hot-rolled'], format: 'partial-factors', gradeRegions: ['EU'] },
+  { id: 'cythye', name: 'ÇYTHYE 2018', region: 'TR', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['EU'] },
 
   // Cold-formed
   { id: 'cirsoc-303', name: 'CIRSOC 303:2009', region: 'AR', families: ['cold-formed'], format: 'LRFD', gradeRegions: ['AR', 'US'] },

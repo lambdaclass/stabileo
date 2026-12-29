@@ -33,12 +33,12 @@ import { setWorkerFactoryForTests, destroyPool, solveParallel, onCaseSolved, typ
 class RecordingWorker implements WorkerLike {
   onmessage: ((e: MessageEvent) => void) | null = null;
   onerror: ((e: unknown) => void) | null = null;
-  static dispatches: Array<{ worker: number; sawInFlight: number }> = [];
+  static dispatches: Array<{ worker: number; sawInFlight: number; warmUp: boolean }> = [];
   static inFlight = 0;
 
   constructor(private readonly index: number) {}
 
-  postMessage(msg: { type: string; id?: number }): void {
+  postMessage(msg: { type: string; id?: number; warmUp?: boolean }): void {
     if (msg.type === 'init') {
       queueMicrotask(() => this.onmessage?.({ data: { type: 'ready' } } as MessageEvent));
       return;
@@ -46,6 +46,7 @@ class RecordingWorker implements WorkerLike {
     RecordingWorker.dispatches.push({
       worker: this.index,
       sawInFlight: RecordingWorker.inFlight,
+      warmUp: msg.warmUp === true,
     });
     RecordingWorker.inFlight++;
     const id = msg.id!;
@@ -85,13 +86,15 @@ function peakOverlap(): number {
 }
 
 describe('cold workers are not started together', () => {
-  it('runs the first job on each worker one after another', async () => {
+  it('runs a tiny first job on each worker, one after another, before any case', async () => {
     await solveParallel(CASES);
 
-    expect(RecordingWorker.dispatches).toHaveLength(3);
-    // Every cold job went out with nothing else outstanding. Without the guard all three are
+    const warmUps = RecordingWorker.dispatches.filter((d) => d.warmUp);
+    expect(warmUps).toHaveLength(3);
+    expect(RecordingWorker.dispatches.slice(0, 3).every((d) => d.warmUp), 'the warm-ups go out first').toBe(true);
+    // Every first execution went out with nothing else outstanding. Without the guard all three are
     // handed over in the same tick and the second and third see one and two in flight.
-    expect(peakOverlap()).toBe(0);
+    expect(Math.max(...warmUps.map((d) => d.sawInFlight))).toBe(0);
   });
 
   it('and each of them warms a DIFFERENT worker', async () => {
@@ -103,20 +106,27 @@ describe('cold workers are not started together', () => {
      * so `pending.size` was 0 again and every one of them went to worker 0. The pool never
      * warmed, every later solve kept paying the delay, and none of them ran in parallel.
      */
-    const used = new Set(RecordingWorker.dispatches.map((d) => d.worker));
+    const used = new Set(RecordingWorker.dispatches.filter((d) => d.warmUp).map((d) => d.worker));
     expect(used.size).toBe(3);
+  });
+
+  it('then hands the cases over together, already on the first solve', async () => {
+    await solveParallel(CASES);
+    const cases = RecordingWorker.dispatches.filter((d) => !d.warmUp);
+    expect(cases).toHaveLength(3);
+    expect(Math.max(...cases.map((d) => d.sawInFlight))).toBeGreaterThan(0);
   });
 });
 
 describe('warm workers go back to being dispatched together', () => {
-  it('dispatches the second solve with no separation at all', async () => {
+  it('dispatches the second solve with no warm-up and no separation at all', async () => {
     await solveParallel(CASES);
-    expect(peakOverlap(), 'the first solve should have been serialised').toBe(0);
 
     RecordingWorker.dispatches = [];
     await solveParallel(CASES);
 
     expect(RecordingWorker.dispatches).toHaveLength(3);
+    expect(RecordingWorker.dispatches.some((d) => d.warmUp)).toBe(false);
     // Every worker has executed once, so the trigger is gone and the pool goes back to being a
     // pool: the later jobs go out while the earlier ones are still running.
     expect(peakOverlap()).toBeGreaterThan(0);

@@ -188,6 +188,8 @@ export function memberDiagram(
   };
 }
 
+const END_SNAP = 1e-9;
+
 function diagramExtremum(
   lo: number, hi: number, u: number, x0: number, x1: number, length: number,
   polynomials: readonly number[][],
@@ -203,6 +205,9 @@ function diagramExtremum(
     if (value !== combine(polynomials.map(p => polynomialValue(p, t === lo ? 0 : 1)))) throw unavailableDiagramExtrema();
     return undefined;
   }
+  // A stationary point the root finder puts within round-off of a cut, with that cut's value, is the cut's station.
+  const end = u < END_SNAP ? 0 : u > 1 - END_SNAP ? 1 : undefined;
+  if (end !== undefined && value === combine(polynomials.map(p => polynomialValue(p, end)))) return undefined;
   const canTransfer = (station: number) => {
     const local = (station * length - x0) / (x1 - x0);
     if (!(local > 0 && local < 1)) return false;
@@ -355,6 +360,35 @@ function polynomialRootCandidates(coefficients: readonly number[], lo = 0, hi = 
     }
   }
   return [...new Set(roots)].sort((a, b) => a - b);
+}
+
+export function envelopeStations(curves: DiagramCurve[], length: number, samples: number[]): number[] {
+  const cuts = sortedStations(curves.flatMap(curve => curve.cuts));
+  const stations = new Set([...samples, ...cuts, ...curves.flatMap(curve => curveExtrema(curve, length).map(p => p.t))]);
+  for (let i = 1; i < cuts.length; i++) {
+    const lo = cuts[i - 1]!, hi = cuts[i]!;
+    const fields = curves.map(curve => curve.polynomial(lo, hi));
+    for (const sign of [-1, 1]) {
+      let pieces = [{ start: 0, end: 1, field: fields[0]! }];
+      for (const candidate of fields.slice(1)) {
+        const next: typeof pieces = [];
+        for (const piece of pieces) {
+          const difference = candidate.map((v, k) => v - piece.field[k]!);
+          const breaks = sortedStations([piece.start, ...polynomialRootCandidates(difference, piece.start, piece.end), piece.end]);
+          for (let j = 1; j < breaks.length; j++) {
+            const start = breaks[j - 1]!, end = breaks[j]!;
+            const field = sign * polynomialValue(difference, start + (end - start) / 2) > 0 ? candidate : piece.field;
+            const last = next.at(-1);
+            if (last?.field === field) last.end = end;
+            else next.push({ start, end, field });
+          }
+        }
+        pieces = next;
+      }
+      for (const piece of pieces.slice(1)) stations.add(lo + (hi - lo) * piece.start);
+    }
+  }
+  return sortedStations(stations);
 }
 
 export type MagnitudeMethod = 'abs' | 'srss' | 'transverseAbs';

@@ -23,6 +23,38 @@ defmodule StabileoInsights.SummaryTest do
     :ok
   end
 
+  test "per walkthrough, the visits that started and finished it, and the cards most left on" do
+    send_events("11111111-aaaa", "s-10000001", "basic", [
+      {"tutorial.start", %{"tutorial" => "modelling-2d"}},
+      {"tutorial.leave", %{"tutorial" => "modelling-2d", "at" => "modelling-2d:4", "card" => 4}},
+      {"tutorial.start", %{"tutorial" => "modelling-2d"}},
+      {"tutorial.done", %{"tutorial" => "modelling-2d"}}
+    ])
+
+    send_events("11111111-bbbb", "s-10000002", "basic", [
+      {"tutorial.start", %{"tutorial" => "modelling-2d"}},
+      {"tutorial.leave", %{"tutorial" => "modelling-2d", "at" => "modelling-2d:4", "card" => 4}}
+    ])
+
+    send_events("11111111-cccc", "s-10000003", "basic", [
+      {"tutorial.start", %{"tutorial" => "modelling-2d"}},
+      {"tutorial.leave", %{"tutorial" => "modelling-2d", "at" => "modelling-2d:2", "card" => 2}},
+      {"tutorial.start", %{"tutorial" => "results"}},
+      {"tutorial.done", %{"tutorial" => "results"}},
+      {"tutorial.leave", %{"tutorial" => "results", "at" => "nonsense", "card" => 1}}
+    ])
+
+    assert Summary.build(30).tutorials == [
+             %{
+               tutorial: "modelling-2d",
+               started: 3,
+               done: 1,
+               left_at: [%{card: "4", count: 2}, %{card: "2", count: 1}]
+             },
+             %{tutorial: "results", started: 1, done: 1, left_at: []}
+           ]
+  end
+
   test "a visit counts on its day in Buenos Aires, not in UTC" do
     at = fn time -> DateTime.new!(~D[2026-11-10], time, "Etc/UTC") end
 

@@ -16,8 +16,8 @@
  * middle of the outstand.
  *
  * Where a 1989 property is a misprint (ISMB 600 throughout, ISMB 100 Iy, ISLB 100, ISSC 150,
- * ISLC 175 and ISMCP 125 Ix) the row carries the value that both fits the outline and appears in a
- * second source, the 2021 edition or SP 6; ISLB 500's flange is 14.1 mm, printed "4·1". The angles
+ * ISLC 175 and ISMCP 125 Ix, ISJC 100 and 125 Iy) the row carries the value that both fits the outline and
+ * appears in a second source, the 2021 edition or SP 6; ISLB 500's flange is 14.1 mm, printed "4·1". The angles
  * keep the 1989 properties, which SAIL's and RINL's tables print too: they are computed for a toe
  * the standard leaves "reasonably square", so they sit up to 3 % on A and 4.3 % on I below a
  * sharp-toed outline. Fifteen angles whose 1989 values fall outside what that toe explains
@@ -29,6 +29,10 @@
  * 180 x 180 tubes of IS 4923's second amendment are left out, their properties belonging to other
  * corner radii than the standard's, and so is CHS 165.1 x 5.9, whose printed Ix (970) no outline
  * between its neighbours' (936) can have.
+ *
+ * The weak-axis inertia of ISLB 250 to 350 and of ISSC 250 sits 1.6 to 3.6 % off the outline in both the
+ * 1989 and the 2021 edition (Osdag's IS 808 table prints the same 193, 287, 376, 510 and 632, and 3250
+ * for ISSC 250's 3260): the printed values are kept, and `catalogue-geometry.test.ts` names them.
  *
  * Units: dimensions mm, area cm², inertia cm⁴, mass kg/m.
  */
@@ -155,8 +159,8 @@ export const IS_MC: SteelProfile[] = [
 ];
 
 export const IS_JC: SteelProfile[] = [
-  { family: 'ISJC', name: 'ISJC 100', h: 100, b: 45, a: 7.41, iy: 124, iz: 14.9, weight: 5.8, tw: 3, tf: 5.1, r: 6, r2: 2, slope: 0.0262, j: 0.519 },
-  { family: 'ISJC', name: 'ISJC 125', h: 125, b: 50, a: 10.1, iy: 270, iz: 25.6, weight: 7.9, tw: 3, tf: 6.6, r: 6, r2: 2.4, slope: 0.0262, j: 1.07 },
+  { family: 'ISJC', name: 'ISJC 100', h: 100, b: 45, a: 7.41, iy: 124, iz: 14.6, weight: 5.8, tw: 3, tf: 5.1, r: 6, r2: 2, slope: 0.0262, j: 0.519 },
+  { family: 'ISJC', name: 'ISJC 125', h: 125, b: 50, a: 10.1, iy: 270, iz: 25.1, weight: 7.9, tw: 3, tf: 6.6, r: 6, r2: 2.4, slope: 0.0262, j: 1.07 },
   { family: 'ISJC', name: 'ISJC 150', h: 150, b: 55, a: 12.6, iy: 471, iz: 37.4, weight: 9.9, tw: 3.6, tf: 6.9, r: 7, r2: 2.4, slope: 0.0262, j: 1.47 },
   { family: 'ISJC', name: 'ISJC 175', h: 175, b: 60, a: 14.2, iy: 720, iz: 49.6, weight: 11.2, tw: 3.6, tf: 6.9, r: 7, r2: 3, slope: 0.0262, j: 1.62 },
   { family: 'ISJC', name: 'ISJC 200', h: 200, b: 70, a: 17.7, iy: 1160, iz: 82.8, weight: 14, tw: 4.1, tf: 7.1, r: 8, r2: 3.2, slope: 0.0262, j: 2.23 },

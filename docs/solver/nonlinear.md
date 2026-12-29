@@ -61,7 +61,7 @@ Newton for that increment.
 | P-Delta | $\lVert u_{k+1}-u_k\rVert_2 / \lVert u_{k+1}\rVert_2 < \text{tol}$ (displacement, free DOFs) | caller | returns last iterate, `converged=false` |
 | Co-rotational 2D/3D | $\lVert C^{\mathsf T}R\rVert_2 / \lVert C^{\mathsf T}\lambda F\rVert_2 < \text{tol}$ (force) | caller | reports **last converged increment**, its load factor and loads |
 | Material nonlinear 2D/3D | $\lVert C^{\mathsf T}R\rVert_2 < \text{tol}\cdot\lVert \lambda F_f\rVert_2$ | $10^{-6}$ | marks `converged=false` and **continues** with the next increment (NL-17) |
-| Fiber 2D/3D | as co-rotational | $10^{-6}$ | returns the last committed equilibrium; 2D Hognestad runs refine their numerical stopping interval (§8) |
+| Fiber 2D/3D | as co-rotational | $10^{-6}$ | returns the last committed equilibrium; 2D Hognestad and Mander runs refine their numerical stopping interval (§8) |
 | Arc-length | $\lVert C^{\mathsf T}R\rVert_2 / (\lvert\lambda\rvert\lVert F\rVert_2) < \text{tol}$ | $10^{-6}$ | halves $\Delta s$, restores the last converged state |
 | Displacement control | force test as arc-length, with $\lVert\lambda F\rVert$ floored at 1, **and** $\lvert u_c - u_c^\ast\rvert \le \text{tol}\cdot\lvert\Delta d\rvert$ | $10^{-6}$ | stops |
 | Contact | no status change in one full pass (after the first); frozen states must satisfy contact conditions after the final solve | `tolerance`, default $10^{-10}$ m for frozen-state validation | invalid frozen states refused; `converged=false` after `max_iter` |
@@ -412,7 +412,7 @@ material histories to the last committed equilibrium; a failed increment restore
 both those histories and the displacements. Returned reactions, member forces and
 history correspond to `lastConvergedLoadFactor`, including when `status` is `stopped`.
 
-In 2D runs with Hognestad concrete in fibre sections assigned to analysed frame
+In 2D runs with Hognestad or Mander concrete in fibre sections assigned to analysed frame
 elements, failed or non-positive-tangent trials cause load-increment bisection.
 A successful cutback retries the original target before advancing, so a crushing
 kink is not automatically treated as a limit point. The

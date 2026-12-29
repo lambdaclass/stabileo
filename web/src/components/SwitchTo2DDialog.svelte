@@ -42,6 +42,7 @@
   let mode = $state<Mode>('slice');
   let offsetText = $state('');
   let error = $state<string | null>(null);
+  let written = $state(false);
 
   /*
    * XZ first and selected by default: it is the structural convention — X
@@ -78,6 +79,22 @@
   /** What the model carries, to say how much of it a cut leaves behind. */
   const totalLoads = $derived(modelStore.loads.length);
 
+  function bestCut(list: typeof cuts) {
+    const score = (c: (typeof cuts)[number]) => (c.elements > 0 ? 1 : 0) * 4 + (c.supports > 0 ? 2 : 0) + (c.loads > 0 ? 1 : 0);
+    let best: (typeof cuts)[number] | null = null;
+    for (const c of list) if (c.elements > 0 && (!best || score(c) > score(best) || (score(c) === score(best) && c.elements > best.elements))) best = c;
+    return best;
+  }
+  let offeredFor = '';
+  $effect(() => {
+    if (!open) { offeredFor = ''; return; }
+    const key = plane;
+    if (offeredFor === key) return;
+    offeredFor = key;
+    const best = bestCut(cuts);
+    if (best && offsetText.trim() === '') offsetText = fmt(normalValue(best.value));
+  });
+
   /* A plane change invalidates the distance — it was measured along the old
      normal, and silently reusing the number would cut somewhere nobody asked
      for. */
@@ -85,10 +102,12 @@
     plane = p;
     offsetText = '';
     error = null;
+    written = false;
   }
 
   function apply(inNewTab = false) {
     error = null;
+    written = false;
     if (!inNewTab) {
       keepEditedView();
       beginView();
@@ -106,6 +125,7 @@
     if (!outcome.ok) {
       abandonView();
       error = outcome.error === PROJECTION_COLLAPSE_ERROR ? 'slice.allCollapse' : outcome.error;
+      written = outcome.written === true;
       return;
     }
     if (inNewTab) moveCutToNewTab('2D');
@@ -116,6 +136,7 @@
   function close() {
     open = false;
     error = null;
+    written = false;
   }
 
   /** Format a distance the way the list and the field both read it. */
@@ -275,7 +296,7 @@
         {/if}
 
         {#if error}
-          <p class="s2d-error" data-testid="s2d-error">{t(`switch2d.${error.replace('slice.', '')}`)}</p>
+          <p class="s2d-error" data-testid="s2d-error">{written ? error : t(`switch2d.${error.replace('slice.', '')}`)}</p>
         {/if}
       </section>
 

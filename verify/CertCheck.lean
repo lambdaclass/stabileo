@@ -1,9 +1,10 @@
 /-
 `lake exe certcheck <bundle.json>...` — re-check certificate bundles with exact arithmetic.
 The verdicts are `Certify.Bundle.check` (linear static, sound by `Certify.Bundle.check_sound`),
-`Certify.Plastic.check` (plastic collapse, `Certify.Plastic.check_sound`) and
+`Certify.Plastic.check` (plastic collapse, `Certify.Plastic.check_sound`),
 `Certify.Combo.check` (load combinations, `Certify.Combo.check_sound_disp`,
-`check_sound_quantities`). The bundle's provenance (input hash, engine, certificate kinds) is
+`check_sound_quantities`) and `Certify.PDelta.check` (second-order P-Delta,
+`Certify.PDelta.check_sound`, `check_sound_stability`). The bundle's provenance (input hash, engine, certificate kinds) is
 printed; matching the hash against the input file is `scripts/check-bundles.sh`'s job.
 Exit status: 0 if every bundle is accepted, 1 if any is rejected, 2 on a read/parse error
 (including an unknown format).
@@ -95,6 +96,26 @@ def checkCombo (path : String) (j : Json) : IO UInt32 := do
     else if !envelopeOk d then "envelope: a value is not the max |ũ_j[k]| or the bound is below a combination bound"
     else "an end-force combination or envelope bound does not follow from the case bounds") info
 
+open Certify.PDelta in
+def checkPDelta (path : String) (j : Json) : IO UInt32 := do
+  let b ← match parsePDelta j with
+    | .ok b => pure b
+    | .error e => do IO.eprintln s!"{path}: parse error: {e}"; return 2
+  let t1 ← IO.monoMsNow
+  let ok ← IO.lazyPure fun _ => check b
+  let t2 ← IO.monoMsNow
+  let stabStr := match b.stability with
+    | none => "stability=none"
+    | some st => s!"margin ≈ {sci (dyToFloat st.margin)}"
+  let info := s!"p-delta, nFree = {b.nFree}/{b.nTotal}, {b.terms.size} terms, μ ≈ {sci (dyToFloat b.mu)}, β ≈ {sci (dyToFloat b.beta)}, r ≈ {sci (dyToFloat b.radius)}, {stabStr}, check {t2 - t1} ms"
+  verdict path ok (fun _ =>
+    if !shapeOk b then "shape or term enclosure (sizes, indices, c_e, N_e, w_e)"
+    else if !kantorovichOk b then "Kantorovich conditions (4 β η < μ², η μ + β r² ≤ μ r, 2 β r < μ, uniqueness)"
+    else if !betaOk b then "quadratic curvature bound β below nodal weight sum"
+    else if !ivGershgorinOk b.nFree (jEntries b) b.permJ b.lJCols b.mu then "Jacobian sym(J) Gram/Gershgorin coercivity fails"
+    else if !newtonStepOk b then "Newton-step bound: ‖d‖ > dn or ‖F(ũ) − J d‖ > (η − dn) μ"
+    else "stability margin: sym(K + K_G(ũ)) Gram/Gershgorin fails or margin + β r > μ_A") info
+
 def checkFile (path : String) : IO UInt32 := do
   let s ← try IO.FS.readFile path catch e => do
     IO.eprintln s!"{path}: cannot read: {e}"; return 2
@@ -108,6 +129,7 @@ def checkFile (path : String) : IO UInt32 := do
   let status ←
     if fmt == plasticFormat then checkPlastic path j
     else if fmt == comboFormat then checkCombo path j
+    else if fmt == pdeltaFormat then checkPDelta path j
     else checkLinear path j
   if status != 2 then IO.println (provenanceLine prov)
   return status

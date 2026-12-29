@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { t, tp } from '../../../lib/i18n';
   import { modelStore } from '../../../lib/store';
   import { designData, patchDesignData } from '../../../lib/store/design-data';
@@ -105,7 +106,7 @@
           <button type="button" onclick={() => (draft = null)} data-testid="rc-property-discard">{t('rcSheets.footLines.discard')}</button>
         </div>
       {:else if none}<span class="rpl-none" data-testid="rc-property-lines-none">{t('rcSheets.footLines.none')}</span>{/if}
-      <span class="rpl-note">{t('rcSheets.footLines.hint')} · {tp('rcSheets.footLines.count', { edge: counts.edge, corner: counts.corner })}</span>
+      <span class="rpl-note">{tp('rcSheets.footLines.count', { edge: counts.edge, corner: counts.corner })}<InfoTip text={t('rcSheets.footLines.hint')} /></span>
     </div>
   </div>
 {/if}

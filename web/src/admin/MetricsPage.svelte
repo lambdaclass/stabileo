@@ -10,8 +10,10 @@
   import { acquisition, lifecycle } from './admin-marketing.svelte';
   import { activeDefinition } from './active-definition.svelte';
   import AccountsChart from './AccountsChart.svelte';
+  import GrowthFunnelPanel from './GrowthFunnelPanel.svelte';
   import { adminAuth } from './admin-auth.svelte';
   import AcquisitionPanel from './ads/AcquisitionPanel.svelte';
+  import TutorialsPanel from './TutorialsPanel.svelte';
   import { adminSettings } from './admin-settings.svelte';
   import UsageOffNotice from './UsageOffNotice.svelte';
   import PeriodPicker from './PeriodPicker.svelte';
@@ -132,6 +134,11 @@
     {#if adminMetrics.loading}<p class="ins-muted">{t('admin.loading')}</p>{/if}
   {:else}
     <div class="ins-body" class:busy={adminMetrics.loading}>
+      <GrowthFunnelPanel
+        summary={s}
+        acquisition={!adminMetrics.institution && !adminMetrics.segment ? acquisition.data : null}
+      />
+
       <div class="ins-section-head">
         <h2 class="ins-section">{t('admin.metrics.sec.visits')}</h2>
         <span class="ins-applies">{s.segment ? tp('admin.metrics.appliesMode', { mode: metricLabel('modes', s.segment) }) : t('admin.metrics.appliesPeriod')}</span>
@@ -250,6 +257,7 @@
         <span class="ins-applies">{t('admin.metrics.appliesPeriod')}</span>
       </div>
       {#if acquisition.data}<AcquisitionPanel data={acquisition.data} />{/if}
+      <TutorialsPanel rows={s.tutorials ?? []} />
 
       <div class="ins-grid">
         <div class="ins-panel" data-testid="metric-gate">

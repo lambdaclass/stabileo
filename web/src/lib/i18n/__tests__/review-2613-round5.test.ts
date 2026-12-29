@@ -87,7 +87,7 @@ it('the Dutch and Italian copy reads as the English it translates', async () => 
     import('../../../components/research/i18n'), import('../../../components/research/heyman1966/strings-zh'),
   ]);
   const dutch = nl as Record<string, string>, italian = it as Record<string, string>, steps = stepsNl as Record<string, string>;
-  expect(dutch['demo.basics3d.desc']).toBe('Dezelfde drie stappen, in drie dimensies.');
+  expect(dutch['demo.basics3d.desc']).toBe('Hetzelfde in 3D: openen, het beeld draaien, berekenen en aflezen.');
   expect(dutch['direct.state.unstable']).toBe('instabiel');
   expect(Object.values(dutch).join('\n')).not.toMatch(/\bonstabiel/);
   expect(steps['steps.frames.axial.why']).toContain('de dwarskracht V dwars erop');
@@ -99,7 +99,7 @@ it('the Dutch and Italian copy reads as the English it translates', async () => 
 
 const shellSharedWithEnglish: Record<string, string[]> = {
   es: ['errorPct'], de: ['editorLoadCase'], hu: ['editorLoadCase'], fr: ['verdict', 'verdictHeading', 'validationHeading'],
-  tr: ['viewer'], nl: ['viewer', 'editorLoadCase'],
+  tr: ['viewer'], nl: ['viewer', 'editorLoadCase'], id: ['viewer', 'editorLoadCase'], pl: ['viewer'],
 };
 
 it.each(PUBLIC_LOCALES.filter(locale => locale !== 'en'))('%s renders the shell benchmark page and card in its own language', locale => {

@@ -20,6 +20,12 @@
   import ProDataExportDialog from './export/ProDataExportDialog.svelte';
   import ProDxfExportDialog from './export/ProDxfExportDialog.svelte';
   import ProViewExportDialog from './export/ProViewExportDialog.svelte';
+  import InteropDialog from '../interop/InteropDialog.svelte';
+  import ConnectDialog from '../interop/ConnectDialog.svelte';
+  import SecondOpinionWorkspace from '../interop/SecondOpinionWorkspace.svelte';
+  import { secondOpinion } from '../../lib/interop/second-opinion/state.svelte';
+  import { readLinks } from '../../lib/interop/link';
+  import { FORMATS } from '../../lib/interop/formats';
   import type { DrawingFormat } from './export/DrawingFormatRow.svelte';
   import type { ViewFormat } from '../../lib/export/view-export';
   import { MAX_URL_SAFE } from '../../lib/utils/url-sharing';
@@ -80,6 +86,16 @@
   }
 
   let fileInput: HTMLInputElement | undefined = $state();
+  let interopImport = $state(false);
+  let interopExport = $state(false);
+  let interopConnect = $state(false);
+  const LINK_PROGRAMS = [...FORMATS.map((f) => f.label), 'IDEA StatiCa'].join(' · ');
+  const linked = $derived.by(() => {
+    void modelStore.modelVersion;
+    const last = readLinks(modelStore.model as never).map((l) => l.link).sort((a, b) => (a.at < b.at ? 1 : -1))[0];
+    if (!last) return null;
+    return { program: FORMATS.find((f) => f.id === last.program)?.label ?? (last.program === 'idea' ? 'IDEA StatiCa' : last.program), document: last.document };
+  });
 
   /**
    * What the user is holding: the document, its size, and where the autosave is keeping it.
@@ -122,10 +138,15 @@
    * does — shells, groups, the mass source, foundations — where the compact link carried a subset.
    * Above the ceiling there is no link; the code is shared instead.
    */
-  const proLink = $derived.by(() => {
+  const currentLink = () => codeShareUrl(modelStore.snapshot(), `${location.origin}${location.pathname}`);
+  // Read outside the render and once a remesh has landed: a snapshot finishes a pending remesh at once, which writes the model.
+  let proLink = $state<{ url: string; length: number } | null>(null);
+  $effect(() => {
     void modelStore.modelVersion;
-    if (!hasModel) return null;
-    return codeShareUrl(modelStore.snapshot(), `${location.origin}${location.pathname}`);
+    if (!hasModel) { proLink = null; return; }
+    if (modelStore.hasPendingWork) return;
+    const wait = setTimeout(() => { proLink = currentLink(); }, 400);
+    return () => clearTimeout(wait);
   });
   const linkTooLong = $derived(!!proLink && proLink.length > MAX_URL_SAFE);
 
@@ -139,9 +160,10 @@
   }
 
   async function copyShareLink() {
-    if (!proLink) { uiStore.toast(t('project.emptyModel'), 'error'); return; }
-    if (linkTooLong) { uiStore.toast(tp('project.linkTooLong', { n: proLink.length }), 'info'); return; }
-    await navigator.clipboard.writeText(proLink.url);
+    if (!hasModel) { uiStore.toast(t('project.emptyModel'), 'error'); return; }
+    const link = currentLink();
+    if (link.length > MAX_URL_SAFE) { uiStore.toast(tp('project.linkTooLong', { n: link.length }), 'info'); return; }
+    await navigator.clipboard.writeText(link.url);
     uiStore.toast(t('project.linkCopied'), 'success');
   }
 
@@ -177,6 +199,7 @@
     if (r === 'save') showSave = true;
     else if (r === 'data') dataOpen = true;
     else if (r === 'drawings') openDrawings();
+    else if (r === 'ifc') void exportIfc();
     else if (r === 'viewerLink') void copyViewerLink();
   });
   function pickDrawing(f: DrawingFormat) {
@@ -368,6 +391,41 @@
     </div>
   </section>
 
+  <details class="pp-card pp-links" data-testid="pp-links">
+    <summary data-testid="pp-links-summary">
+      <span class="pp-heading pp-links-title">{t('interop.links.title')}</span>
+      <span class="pp-beta">{t('interop.links.beta')}</span>
+      <span class="pp-links-sum">{linked ? tp('interop.links.linked', { program: linked.program, document: linked.document }) : LINK_PROGRAMS}</span>
+    </summary>
+    <span class="pp-sub">{t('interop.links.files')}</span>
+    <div class="pp-group">
+      <div class="pp-grid pp-io pp-io-stack">
+        <HelpTip text={t('interop.importTip')}>
+          <button class="pp-btn" onclick={() => (interopImport = true)} data-testid="pp-interop-import">{t('interop.importButton')}</button>
+        </HelpTip>
+        <HelpTip text={t('interop.exportTip')}>
+          <button class="pp-btn" data-testid="pp-interop-export" onclick={() => (interopExport = true)}>{t('interop.exportButton')}</button>
+        </HelpTip>
+      </div>
+    </div>
+    <span class="pp-sub">{t('interop.links.live')}</span>
+    <div class="pp-group">
+      <div class="pp-grid pp-io pp-io-stack">
+        <HelpTip text={t('interop.connect.tip')}>
+          <button class="pp-btn" onclick={() => (interopConnect = true)} data-testid="pp-interop-connect">{t('interop.connect.button')}</button>
+        </HelpTip>
+      </div>
+    </div>
+    <span class="pp-sub">{t('interop.links.compare')}</span>
+    <div class="pp-group">
+      <div class="pp-grid pp-io pp-io-stack">
+        <HelpTip text={t('secondOpinion.tip')}>
+          <button class="pp-btn" onclick={() => (secondOpinion.open = true)} data-testid="pp-second-opinion">{t('secondOpinion.button')}</button>
+        </HelpTip>
+      </div>
+    </div>
+  </details>
+
   <!--
     "Documento abierto" is gone.
     ───────────────────────────
@@ -446,6 +504,10 @@
   <ProDataExportDialog bind:open={dataOpen} bind:format={dataFormat} />
   <ProDxfExportDialog bind:open={dxfOpen} onformat={pickDrawing} />
   <ProViewExportDialog bind:open={imageOpen} bind:format={imageFormat} onformat={pickDrawing} />
+  <InteropDialog bind:open={interopImport} mode="import" />
+  <InteropDialog bind:open={interopExport} mode="export" />
+  {#if interopConnect}<ConnectDialog bind:open={interopConnect} />{/if}
+  {#if secondOpinion.open}<SecondOpinionWorkspace onclose={() => (secondOpinion.open = false)} />{/if}
 </div>
 </div>
 
@@ -530,7 +592,7 @@
     gap: 0.2rem;
     margin: 0 0 0.4rem 0.75rem;
     padding-left: 0.55rem;
-    border-left: 2px solid var(--st-hair-strong);
+    border-left: 1px solid var(--st-hair-strong);
   }
 
   .pp-group-label {
@@ -577,6 +639,35 @@
   .pp-save-opt strong { display: block; color: var(--st-text); }
   .pp-save-opt em { display: block; font-style: normal; color: var(--st-text-3); }
   .pp-save-actions { justify-content: flex-end; }
+
+  .pp-links > summary {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.45rem;
+    cursor: pointer;
+    list-style-position: outside;
+  }
+  .pp-links[open] > summary { margin-bottom: 0.2rem; }
+  .pp-links-title { margin: 0; }
+  .pp-beta {
+    padding: 0 0.3rem;
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 3px;
+    font-family: var(--st-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--st-text-3);
+  }
+  .pp-links-sum {
+    flex-basis: 100%;
+    font-size: 0.68rem;
+    color: var(--st-text-3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
   .pp-card {
     display: flex;

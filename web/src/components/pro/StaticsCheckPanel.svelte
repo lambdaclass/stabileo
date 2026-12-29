@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { downloadResultText } from '../../lib/export/provenance-attach';
   import { plainNumber } from '../../lib/utils/units';
   /**
@@ -59,11 +60,10 @@
   {#if !rows}
     <div class="sc-hint">{t('pro.statics.solveFirst')}</div>
   {:else}
-    <div class="sc-hint">{t('pro.statics.explain')}</div>
     <table class="sc-table">
       <thead>
         <tr>
-          <th>{t('pro.statics.case')}</th>
+          <th>{t('pro.statics.case')}<InfoTip text={`${t('pro.statics.explain')} ${t('pro.statics.selfWeightNote')}`} /></th>
           <th>ΣF {t('pro.statics.applied')} (kN)</th>
           <th>ΣF {t('pro.statics.reactions')} (kN)</th>
           <th>{t('pro.statics.residual')}</th>
@@ -118,7 +118,6 @@
       <!-- Spectral cases and the combinations taking them: responses, not loads to balance (`statics-rows.ts`). -->
       <div class="sc-hint" data-testid="statics-spectral">{tp('pro.statics.spectral', { names: all.spectral.join(', ') })}</div>
     {/if}
-    <div class="sc-hint">{t('pro.statics.selfWeightNote')}</div>
   {/if}
 </div>
 
@@ -126,21 +125,21 @@
   .sc { display: flex; flex-direction: column; gap: 4px; }
   .sc-head { display: flex; gap: 8px; align-items: center; }
   .sc-title { font-size: 0.68rem; font-weight: 600; color: var(--st-text-2); }
-  .sc-full { margin-left: auto; font-size: 0.6rem; color: var(--st-text-3); display: inline-flex; gap: 4px; align-items: center; }
+  .sc-full { margin-left: auto; font-size: 0.62rem; color: var(--st-text-3); display: inline-flex; gap: 4px; align-items: center; }
   .sc-csv { min-height: 22px; padding: 0.1rem 0.5rem; font-size: 0.62rem; }
   .sc-combo td:first-child { font-style: italic; }
   .sc-sixrow { display: flex; gap: 10px; flex-wrap: wrap; }
-  .sc-hint { font-size: 0.6rem; color: var(--st-text-3); font-style: italic; }
+  .sc-hint { font-size: 0.62rem; color: var(--st-text-3); font-style: italic; }
   .sc-table { width: 100%; border-collapse: collapse; font-size: 0.66rem; }
   .sc-table th {
-    padding: 3px 5px; text-align: left; font-size: 0.58rem; font-weight: 600; color: var(--st-text-3);
+    padding: 3px 5px; text-align: left; font-size: 0.62rem; font-weight: 600; color: var(--st-text-3);
     text-transform: uppercase; background: var(--st-surface); border-bottom: 1px solid var(--st-surface-3);
   }
   .sc-table td { padding: 3px 5px; border-bottom: 1px solid var(--st-surface-2); color: var(--st-text-2); }
   .num { font-family: monospace; text-align: right; }
-  .sc-ax { color: var(--st-text-3); font-size: 0.58rem; }
-  .sc-sw { color: var(--st-text-3); font-size: 0.58rem; }
+  .sc-ax { color: var(--st-text-3); font-size: 0.62rem; }
+  .sc-sw { color: var(--st-text-3); font-size: 0.62rem; }
   .sc-state { color: var(--st-ok); white-space: nowrap; }
   .sc-state.bad { color: var(--st-warn); }
-  .sc-detail td { font-size: 0.6rem; color: var(--st-text-3); font-family: monospace; }
+  .sc-detail td { font-size: 0.62rem; color: var(--st-text-3); font-family: monospace; }
 </style>

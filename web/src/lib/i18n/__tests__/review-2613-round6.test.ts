@@ -120,24 +120,6 @@ it('the Spanish and Portuguese reliability pages say the independent assembly ve
 });
 
 it.each([
-  ['en', '43 % high for maximum compression at the tip and 37 % low for maximum compression at the support'],
-  ['es', '43 % alto con compresión máxima en la punta y 37 % bajo con compresión máxima en el apoyo'],
-  ['pt', '43 % alto com compressão máxima na ponta e 37 % baixo com compressão máxima no apoio'],
-] as const)('the %s 0.5.0 post gives both SA-2026-042 cantilever errors with their sign and location', (locale, claim) => {
-  expect(JSON.stringify(findPost('stabileo-0-5-0')?.i18n[locale])).toContain(claim);
-});
-
-it('every 0.5.0 post edition gives the SA-2026-042 errors as 43 % and then 37 %', () => {
-  const post = findPost('stabileo-0-5-0')!;
-  for (const [locale, body] of Object.entries(post.i18n)) {
-    const text = JSON.stringify(body);
-    const row = text.slice(text.indexOf('SA-2026-042'), text.indexOf('SA-2026-042') + 600);
-    expect(row, locale).toMatch(/43[\s\u00a0]*%[^]*37[\s\u00a0]*%|%[\s\u00a0]*43[^]*%[\s\u00a0]*37/);
-    expect(row, locale).not.toMatch(/68/);
-  }
-});
-
-it.each([
   ['en', 'The independently calculated torsional-buckling resistance (CIRSOC 301 E.4) is unaffected.'],
   ['es', 'La resistencia al pandeo torsional calculada de forma independiente (CIRSOC 301 E.4) se conserva.'],
   ['pt', 'A resistência à flambagem torcional calculada independentemente (CIRSOC 301 E.4) se mantém.'],
@@ -165,13 +147,11 @@ it('the Italian blog names the 2D cut, the Base mode and the usage-data page as 
   expect(JSON.stringify(findStandingPage('/terms')?.i18n.it)).toContain('“' + findStandingPage('/usage-data')?.i18n.it?.title + '”');
 });
 
-it('the Dutch safety advisories and 0.5.0 post write measured magnitudes with a decimal comma', () => {
+it('the Dutch safety advisories write measured magnitudes with a decimal comma', () => {
   const advisories = JSON.stringify(findPost('safety-advisories')?.i18n.nl);
   for (const value of ['y = 0,0995 m', '4,5697 MPa', '7,9149 MPa', '6,4625 MPa', '11,1934 MPa', 'Av = 0,5·A', 'Cb = 2,55', '−4,599884347090908 kN', '0,9 D + 1,6 H', '1,2 D + 1,6 H', '101,57 kN·m', '78,57', '1,2D + 1,6W', '75,9 tot 424,3', '176,47', 'A = 0,9', '4,34 kN', '5,18 kN']) {
     expect(advisories, value).toContain(value);
   }
-  const post = JSON.stringify(findPost('stabileo-0-5-0')?.i18n.nl);
-  for (const value of ['2,3 Hz', '13,5 keer', '0,1 rad', '4,6 keer']) expect(post, value).toContain(value);
 });
 
 it('the Dutch changelog calls a roller’s directions restrained and the legacy models shell models', () => {

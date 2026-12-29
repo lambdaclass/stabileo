@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>Stabileo Connect</Name>
+    <Assembly>Stabileo.Connect\Stabileo.Connect.Revit.dll</Assembly>
+    <FullClassName>Stabileo.Connect.Revit.App</FullClassName>
+    <ClientId>4b1d6f0e-5c2a-4c8e-9a51-7d3e2f1a9c64</ClientId>
+    <VendorId>STABILEO</VendorId>
+    <VendorDescription>Stabileo SAS, https://stabileo.com</VendorDescription>
+  </AddIn>
+</RevitAddIns>

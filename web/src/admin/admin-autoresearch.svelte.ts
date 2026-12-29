@@ -6,8 +6,14 @@ import {
   type AutoresearchOverview,
   type AutoresearchProviderId,
   type AutoresearchRun,
+  type AutoresearchRunProof,
+  type AutoresearchSubmission,
+  type EnqueueAutoresearchBatchInput,
+  type EnqueueAutoresearchBatchResult,
   type EnqueueAutoresearchRunInput,
   type ListMeta,
+  type PromoteAutoresearchSubmissionInput,
+  type TriageAutoresearchSubmissionInput,
 } from '../lib/api/admin';
 import { adminAuth } from './admin-auth.svelte';
 
@@ -31,13 +37,31 @@ let runsMeta = $state<ListMeta>({ total: 0, limit: 25, offset: 0 });
 let runsLoading = $state(false);
 let runsError = $state<unknown>(null);
 let runStatusFilter = $state<string>('');
+let queuedRuns = $state<AutoresearchRun[]>([]);
+let runningRuns = $state<AutoresearchRun[]>([]);
 let enqueueing = $state(false);
+let batchBusy = $state(false);
 let enqueueError = $state<unknown>(null);
 let cancellingIds = $state<Record<string, boolean>>({});
+let busyRunIds = $state<Record<string, boolean>>({});
+let inspectingProof = $state<AutoresearchRunProof | null>(null);
+let proofLoading = $state(false);
+let proofError = $state<unknown>(null);
+
+let submissions = $state<AutoresearchSubmission[]>([]);
+let submissionsMeta = $state<ListMeta>({ total: 0, limit: 20, offset: 0 });
+let submissionsLoading = $state(false);
+let submissionsError = $state<unknown>(null);
+let submissionStatusFilter = $state<string>('pending');
+let busySubmissionIds = $state<Record<string, boolean>>({});
 
 let loadSeq = 0;
 let runsSeq = 0;
+let lanesSeq = 0;
+let proofSeq = 0;
+let submissionsSeq = 0;
 let sessionSeq = 0;
+let refreshingLive = false;
 
 function patchKeyInOverview(updated: AutoresearchKeyStatus): void {
   if (!overview) return;
@@ -65,9 +89,22 @@ export const adminAutoresearch = {
   get runsLoading() { return runsLoading; },
   get runsError() { return runsError; },
   get runStatusFilter() { return runStatusFilter; },
+  get queuedRuns() { return queuedRuns; },
+  get runningRuns() { return runningRuns; },
   get enqueueing() { return enqueueing; },
+  get batchBusy() { return batchBusy; },
   get enqueueError() { return enqueueError; },
   get cancellingIds() { return cancellingIds; },
+  get busyRunIds() { return busyRunIds; },
+  get inspectingProof() { return inspectingProof; },
+  get proofLoading() { return proofLoading; },
+  get proofError() { return proofError; },
+  get submissions() { return submissions; },
+  get submissionsMeta() { return submissionsMeta; },
+  get submissionsLoading() { return submissionsLoading; },
+  get submissionsError() { return submissionsError; },
+  get submissionStatusFilter() { return submissionStatusFilter; },
+  get busySubmissionIds() { return busySubmissionIds; },
 
   async load(): Promise<void> {
     const seq = ++loadSeq;
@@ -251,6 +288,8 @@ export const adminAutoresearch = {
     try {
       const updated = await adminAuth.call(() => adminApi.cancelAutoresearchRun(id));
       runs = runs.map((r) => (r.id === id ? updated : r));
+      queuedRuns = queuedRuns.filter((r) => r.id !== id);
+      runningRuns = runningRuns.filter((r) => r.id !== id);
       if (overview) {
         overview = await adminAuth.call(() => adminApi.getAutoresearch());
       }
@@ -264,10 +303,210 @@ export const adminAutoresearch = {
     }
   },
 
+  async loadQueueLanes(): Promise<void> {
+    const seq = ++lanesSeq;
+    try {
+      const [runningPage, queuedPage] = await Promise.all([
+        adminAuth.call(() => adminApi.listAutoresearchRuns({ status: 'running', limit: 25, offset: 0 })),
+        adminAuth.call(() => adminApi.listAutoresearchRuns({ status: 'queued', limit: 50, offset: 0 })),
+      ]);
+      if (seq !== lanesSeq) return;
+      runningRuns = runningPage.data;
+      queuedRuns = queuedPage.data;
+    } catch {
+      // Keep last known lanes during background refresh errors.
+    }
+  },
+
+  async refreshLive(): Promise<void> {
+    if (refreshingLive) return;
+    refreshingLive = true;
+    const sSeq = sessionSeq;
+    const seq = ++loadSeq;
+    const rSeq = ++runsSeq;
+    const lSeq = ++lanesSeq;
+    try {
+      const [ov, page, runningPage, queuedPage] = await Promise.all([
+        adminAuth.call(() => adminApi.getAutoresearch()),
+        adminAuth.call(() => adminApi.listAutoresearchRuns({ status: runStatusFilter || undefined, limit: runsMeta.limit || 25, offset: runsMeta.offset || 0 })),
+        adminAuth.call(() => adminApi.listAutoresearchRuns({ status: 'running', limit: 25, offset: 0 })),
+        adminAuth.call(() => adminApi.listAutoresearchRuns({ status: 'queued', limit: 50, offset: 0 })),
+      ]);
+      if (sSeq !== sessionSeq) return;
+      if (seq === loadSeq) {
+        overview = ov;
+        loadError = null;
+      }
+      if (rSeq === runsSeq) {
+        runs = page.data;
+        runsMeta = page.meta;
+        runsError = null;
+      }
+      if (lSeq === lanesSeq) {
+        runningRuns = runningPage.data;
+        queuedRuns = queuedPage.data;
+      }
+    } catch {
+      // Keep UI steady on transient background poll failure.
+    } finally {
+      refreshingLive = false;
+    }
+  },
+
+  async enqueueBatch(input: EnqueueAutoresearchBatchInput): Promise<EnqueueAutoresearchBatchResult | null> {
+    if (batchBusy) return null;
+    batchBusy = true;
+    enqueueError = null;
+    try {
+      const res = await adminAuth.call(() => adminApi.enqueueAutoresearchBatch(input));
+      await this.load();
+      await this.loadQueueLanes();
+      return res;
+    } catch (e) {
+      enqueueError = e;
+      return null;
+    } finally {
+      batchBusy = false;
+    }
+  },
+
+  async updatePriority(id: string, priority: number): Promise<AutoresearchRun | null> {
+    if (busyRunIds[id]) return null;
+    busyRunIds = { ...busyRunIds, [id]: true };
+    try {
+      const updated = await adminAuth.call(() => adminApi.updateAutoresearchRunPriority(id, priority));
+      runs = runs.map((r) => (r.id === id ? updated : r));
+      await this.loadQueueLanes();
+      return updated;
+    } catch (e) {
+      runsError = e;
+      return null;
+    } finally {
+      const { [id]: _, ...rest } = busyRunIds;
+      busyRunIds = rest;
+    }
+  },
+
+  async requeueRun(id: string): Promise<AutoresearchRun | null> {
+    if (busyRunIds[id]) return null;
+    busyRunIds = { ...busyRunIds, [id]: true };
+    try {
+      const created = await adminAuth.call(() => adminApi.requeueAutoresearchRun(id));
+      await this.load();
+      await this.loadQueueLanes();
+      return created;
+    } catch (e) {
+      runsError = e;
+      return null;
+    } finally {
+      const { [id]: _, ...rest } = busyRunIds;
+      busyRunIds = rest;
+    }
+  },
+
+  async loadProof(id: string): Promise<AutoresearchRunProof | null> {
+    const pSeq = ++proofSeq;
+    const sSeq = sessionSeq;
+    proofLoading = true;
+    proofError = null;
+    try {
+      const proof = await adminAuth.call(() => adminApi.getAutoresearchRunProof(id));
+      if (pSeq !== proofSeq || sSeq !== sessionSeq) return null;
+      inspectingProof = proof;
+      return proof;
+    } catch (e) {
+      if (pSeq === proofSeq && sSeq === sessionSeq) proofError = e;
+      return null;
+    } finally {
+      if (pSeq === proofSeq && sSeq === sessionSeq) proofLoading = false;
+    }
+  },
+
+  closeProof(): void {
+    proofSeq++;
+    inspectingProof = null;
+    proofLoading = false;
+    proofError = null;
+  },
+
+  async loadSubmissions(opts: { status?: string; offset?: number } = {}): Promise<void> {
+    if (opts.status !== undefined) submissionStatusFilter = opts.status;
+    const offset = opts.offset ?? 0;
+    const seq = ++submissionsSeq;
+    const sSeq = sessionSeq;
+    submissionsLoading = true;
+    try {
+      const page = await adminAuth.call(() =>
+        adminApi.listAutoresearchSubmissions({
+          status: submissionStatusFilter || undefined,
+          limit: submissionsMeta.limit || 20,
+          offset,
+        }),
+      );
+      if (seq !== submissionsSeq || sSeq !== sessionSeq) return;
+      submissions = page.data;
+      submissionsMeta = page.meta;
+      submissionsError = null;
+    } catch (e) {
+      if (seq !== submissionsSeq || sSeq !== sessionSeq) return;
+      submissionsError = e;
+    } finally {
+      if (seq === submissionsSeq && sSeq === sessionSeq) submissionsLoading = false;
+    }
+  },
+
+  async triageSubmission(
+    id: string,
+    input: TriageAutoresearchSubmissionInput,
+  ): Promise<AutoresearchSubmission | null> {
+    if (busySubmissionIds[id]) return null;
+    busySubmissionIds = { ...busySubmissionIds, [id]: true };
+    submissionsError = null;
+    try {
+      const updated = await adminAuth.call(() => adminApi.triageAutoresearchSubmission(id, input));
+      await Promise.all([this.loadSubmissions({ offset: submissionsMeta.offset }), this.load()]);
+      return updated;
+    } catch (e) {
+      submissionsError = e;
+      return null;
+    } finally {
+      const { [id]: _, ...rest } = busySubmissionIds;
+      busySubmissionIds = rest;
+    }
+  },
+
+  async promoteSubmission(
+    id: string,
+    input: PromoteAutoresearchSubmissionInput,
+  ): Promise<{ submission: AutoresearchSubmission; run: AutoresearchRun } | null> {
+    if (busySubmissionIds[id]) return null;
+    busySubmissionIds = { ...busySubmissionIds, [id]: true };
+    submissionsError = null;
+    try {
+      const result = await adminAuth.call(() => adminApi.promoteAutoresearchSubmission(id, input));
+      await Promise.all([
+        this.loadSubmissions({ offset: submissionsMeta.offset }),
+        this.load(),
+        this.loadQueueLanes(),
+      ]);
+      return result;
+    } catch (e) {
+      submissionsError = e;
+      return null;
+    } finally {
+      const { [id]: _, ...rest } = busySubmissionIds;
+      busySubmissionIds = rest;
+    }
+  },
+
   reset(): void {
     loadSeq++;
     runsSeq++;
+    lanesSeq++;
+    proofSeq++;
+    submissionsSeq++;
     sessionSeq++;
+    refreshingLive = false;
     overview = null;
     loading = false;
     loadError = null;
@@ -285,8 +524,21 @@ export const adminAutoresearch = {
     runsLoading = false;
     runsError = null;
     runStatusFilter = '';
+    queuedRuns = [];
+    runningRuns = [];
     enqueueing = false;
+    batchBusy = false;
     enqueueError = null;
     cancellingIds = {};
+    busyRunIds = {};
+    inspectingProof = null;
+    proofLoading = false;
+    proofError = null;
+    submissions = [];
+    submissionsMeta = { total: 0, limit: 20, offset: 0 };
+    submissionsLoading = false;
+    submissionsError = null;
+    submissionStatusFilter = 'pending';
+    busySubmissionIds = {};
   },
 };

@@ -7,7 +7,7 @@
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { verificationStore } from './verification.svelte';
-import { stationDemandBasis } from './active-results';
+import { steelDemandBasis } from './steel-demand-basis';
 import { computeStationDemands, amplifiedByCompression, gateSteelDemands, runSteelVerification } from '../engine/verification-service';
 import { steelLengths } from '../engine/steel/flange-bracing';
 import type { SteelSpec, SteelVerification } from '../engine/codes/argentina/cirsoc301';
@@ -24,9 +24,9 @@ const STEP = 2;
 /** The same check a few members at a time, yielding how many are done, so a caller can let the page draw between them. */
 export function* steelVerificationSteps(spec?: SteelSpec): Generator<{ done: number; total: number }, SteelVerification[] | { refused: 'noResults' }> {
   const results3D = resultsStore.results3D;
-  const { perCombo, combinations: combos, withheld } = stationDemandBasis();
+  const { perCombo, combinations: combos, withheld } = steelDemandBasis();
   if (!results3D || withheld) return { refused: 'noResults' };
-  const md = { elements: modelStore.elements, nodes: modelStore.nodes, sections: modelStore.sections, materials: modelStore.materials, supports: modelStore.supports };
+  const md = { elements: modelStore.elements, nodes: modelStore.nodes, sections: modelStore.sections, materials: modelStore.materials, supports: modelStore.supports, designData: modelStore.designData };
   const { demands, stations } = computeStationDemands(perCombo, combos, md as never);
   /*
    * The whole of each member's lengths: `chain`, so F.1.1 reads the diagram over the unbraced
@@ -34,14 +34,15 @@ export function* steelVerificationSteps(spec?: SteelSpec): Generator<{ done: num
    * here, and the desk's check read Cb from the element's own diagram: 2,3 on a cantilever.
    */
   const lengths = new Map([...steelLengths(modelStore.model as never)].map(([id, l]) => [id, { L: l.L, Lb: l.Lb, chain: l.chain, freeEnd: l.freeEnd, flanges: l.flanges }]));
-  const amplified = amplifiedByCompression([results3D, ...perCombo.values()]);
+  const amplified = amplifiedByCompression(perCombo.values());
   gateSteelDemands(results3D, md as never, demands);
-  const ids = results3D.elementForces.map((ef) => ef.elementId).filter((id) => md.elements.has(id));
+  const forces = results3D.elementForces.filter((ef) => md.elements.has(ef.elementId));
   const out: SteelVerification[] = [];
-  yield { done: 0, total: ids.length };
-  for (let i = 0; i < ids.length; i += STEP) {
-    out.push(...runSteelVerification(results3D, md as never, demands, stations, lengths, amplified, spec, new Set(ids.slice(i, i + STEP))));
-    yield { done: Math.min(i + STEP, ids.length), total: ids.length };
+  yield { done: 0, total: forces.length };
+  for (let i = 0; i < forces.length; i += STEP) {
+    const slice = forces.slice(i, i + STEP);
+    out.push(...runSteelVerification({ ...results3D, elementForces: slice }, md as never, demands, stations, lengths, amplified, spec, new Set(slice.map((ef) => ef.elementId))));
+    yield { done: Math.min(i + STEP, forces.length), total: forces.length };
   }
   return out;
 }

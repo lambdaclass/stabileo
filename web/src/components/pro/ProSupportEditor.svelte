@@ -1,6 +1,6 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { supportIsLocal } from '../../lib/model/support-3d';
-  import Hint from './Hint.svelte';
   import { parseDecimal } from '../../lib/utils/numeric-input';
   /**
    * One editor for everything a support holds: which degrees of freedom are fixed, a spring on
@@ -101,7 +101,7 @@
 
 <div class="se" data-testid="sup-editor-{support.id}">
   <table class="se-grid">
-    <thead><tr><th></th><th>{t('support.fixed')}</th><th>{t('support.spring')}</th><th>{t('support.curve')}</th></tr></thead>
+    <thead><tr><th></th><th>{t('support.fixed')}</th><th>{t('support.spring')}</th><th>{t('support.curve')}<InfoTip text={t('support.curveHint')} /></th></tr></thead>
     <tbody>
       {#each rows as d (d.key)}
         <tr>
@@ -123,7 +123,6 @@
       {/each}
     </tbody>
   </table>
-  <Hint text={t('support.curveHint')} />
 
   <div class="se-row">
     <span>{t('support.inclined')}:</span>
@@ -148,5 +147,5 @@
   .se-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .se-mono { font-family: var(--st-mono); }
   button { padding: 1px 6px; font-size: 0.62rem; background: transparent; color: var(--st-text-2); border: 1px solid var(--st-hair); border-radius: 3px; cursor: pointer; }
-  .se-unit { color: var(--st-text-3); font-size: 0.58rem; white-space: nowrap; }
+  .se-unit { color: var(--st-text-3); font-size: 0.62rem; white-space: nowrap; }
 </style>

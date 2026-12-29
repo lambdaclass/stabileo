@@ -4,6 +4,7 @@
   design sheets, and the forces of each physical member as CSV.
 -->
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { t, i18n } from '../../../lib/i18n';
   import { saveFile } from '../../../lib/export/save-file';
   import { exportProjectIfc } from '../../../lib/store/ifc-export';
@@ -43,8 +44,7 @@
 </script>
 
 <section class="exchange" data-testid="exchange-panel" aria-labelledby="exchange-title">
-  <h4 id="exchange-title">{t('exch.title')}</h4>
-  <p class="lead">{t('exch.lead')}</p>
+  <h4 id="exchange-title">{t('exch.title')}<InfoTip text={t('exch.lead')} /></h4>
   <OutdatedNotice what="exchange" testid="exchange-outdated" />
   <label class="opt">
     <span>{t('exch.ifcColumnTop')}</span>
@@ -53,8 +53,8 @@
       <option value="slabSoffit">{t('exch.ifcColumnTop.slabSoffit')}</option>
       <option value="axis">{t('exch.ifcColumnTop.axis')}</option>
     </select>
+    <InfoTip text={t('exch.ifcColumnTop.hint')} />
   </label>
-  <p class="hint">{t('exch.ifcColumnTop.hint')}</p>
   <div class="actions">
     <button data-testid="exchange-ifc" onclick={ifc}>{t('exch.ifc')}</button>
     <button data-testid="exchange-xlsx" onclick={xlsx}>{t('exch.xlsx')}</button>

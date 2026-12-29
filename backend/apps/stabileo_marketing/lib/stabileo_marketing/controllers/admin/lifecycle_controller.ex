@@ -5,11 +5,11 @@ defmodule StabileoMarketing.Controllers.Admin.LifecycleController do
 
   alias StabileoAuth.Institutions
   alias StabileoMarketing.Controllers.Admin.Period
-  alias StabileoMarketing.{Days, Lifecycle}
+  alias StabileoMarketing.{ActiveDefinition, Days, Lifecycle}
 
   def show(conn, params) do
     with {:ok, range} <- Period.range(params, Days.today()),
-         {:ok, definition} <- Lifecycle.definition(params),
+         {:ok, definition} <- ActiveDefinition.from_request(params),
          {:ok, members} <- members(params["institution"]) do
       json(conn, %{data: Lifecycle.report(range, definition, members)})
     end

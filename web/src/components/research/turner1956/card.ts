@@ -1,0 +1,18 @@
+export const turnerCard = {
+  en: { title: "Turner 1956: the first triangles", hook: "The constant-strain triangle of the paper that started the finite element method, on Stabileo’s own shell element: a cantilever that converges to the elasticity solution as the mesh is refined." },
+  es: { title: "Turner 1956: los primeros triángulos", hook: "El triángulo de deformación constante del paper que inició el método de elementos finitos, sobre el elemento de cáscara de Stabileo: una ménsula que converge a la solución de elasticidad al refinar la malla." },
+  pt: { title: "Turner 1956: os primeiros triângulos", hook: "O triângulo de deformação constante do artigo que deu início ao método dos elementos finitos, no elemento de casca do Stabileo: um balanço que converge para a solução da elasticidade ao refinar a malha." },
+  de: { title: "Turner 1956: die ersten Dreiecke", hook: "Das Dreieck mit konstanter Dehnung aus dem Artikel, mit dem die Finite-Elemente-Methode begann, auf dem Schalenelement von Stabileo: ein Kragträger, der bei Netzverfeinerung gegen die Elastizitätslösung konvergiert." },
+  fr: { title: "Turner 1956 : les premiers triangles", hook: "Le triangle à déformation constante de l’article qui a lancé la méthode des éléments finis, sur l’élément de coque de Stabileo : une console qui converge vers la solution d’élasticité quand on raffine le maillage." },
+  tr: { title: "Turner 1956: ilk üçgenler", hook: "Sonlu elemanlar yöntemini başlatan makaledeki sabit şekil değiştirmeli üçgen, Stabileo’nun kabuk elemanında: ağ sıklaştıkça elastisite çözümüne yakınsayan bir konsol." },
+  hu: { title: "Turner 1956: az első háromszögek", hook: "A végeselem-módszert elindító cikk állandó alakváltozású háromszöge a Stabileo héjelemén: egy konzol, amely a háló finomításával a rugalmasságtani megoldáshoz tart." },
+  it: { title: "Turner 1956: i primi triangoli", hook: "Il triangolo a deformazione costante dell’articolo che ha dato inizio al metodo degli elementi finiti, sull’elemento guscio di Stabileo: una mensola che converge alla soluzione elastica raffinando la mesh." },
+  zh: { title: "Turner 1956：最早的三角形单元", hook: "开创有限元法的论文中的常应变三角形，用 Stabileo 自己的壳单元计算：一根悬臂梁随网格加密收敛到弹性力学解。" },
+  nl: { title: "Turner 1956: de eerste driehoeken", hook: "De driehoek met constante rek uit het artikel waarmee de eindige-elementenmethode begon, op het schaalelement van Stabileo: een uitkraging die bij verfijning van het net naar de elasticiteitsoplossing convergeert." },
+  ru: { title: "Тёрнер 1956: первые треугольники", hook: "Треугольник с постоянной деформацией из статьи, с которой начался метод конечных элементов, на оболочечном элементе Stabileo: консоль, сходящаяся к решению теории упругости при сгущении сетки." },
+  id: { title: "Turner 1956: segitiga pertama", hook: "Segitiga regangan konstan dari makalah yang memulai metode elemen hingga, pada elemen cangkang Stabileo: kantilever yang konvergen ke solusi elastisitas saat jaring diperhalus." },
+  ja: { title: "Turner 1956：最初の三角形要素", hook: "有限要素法の始まりとなった論文の定ひずみ三角形を、Stabileo のシェル要素で計算します。メッシュを細かくすると弾性解に収束する片持ちはりです。" },
+  vi: { title: "Turner 1956: những tam giác đầu tiên", hook: "Tam giác biến dạng hằng số trong bài báo khởi đầu phương pháp phần tử hữu hạn, trên phần tử vỏ của Stabileo: một dầm công xôn hội tụ về lời giải đàn hồi khi làm mịn lưới." },
+  ko: { title: "Turner 1956: 최초의 삼각형 요소", hook: "유한요소법을 연 논문의 상수 변형률 삼각형을 Stabileo의 쉘 요소로 계산합니다. 요소를 세분할수록 탄성해로 수렴하는 캔틸레버입니다." },
+  pl: { title: "Turner 1956: pierwsze trójkąty", hook: "Trójkąt o stałym odkształceniu z artykułu, od którego zaczęła się metoda elementów skończonych, na elemencie powłokowym Stabileo: wspornik zbieżny do rozwiązania teorii sprężystości przy zagęszczaniu siatki." },
+};

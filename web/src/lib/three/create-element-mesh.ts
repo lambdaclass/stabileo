@@ -3,7 +3,10 @@
 // wireframe is rendered by the shared batched LineSegments2.
 import * as THREE from 'three';
 import { COLORS } from './selection-helpers';
-import { createSectionShapes, canonicalShapes } from './section-profiles';
+import { createSectionShapes, OUTLINE_CURVE_SEGMENTS } from './section-profiles';
+import { Line2 } from 'three/addons/lines/Line2.js';
+import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { drawingGeometry } from '../section/drawing';
 import { GLOBAL_Z, THREEJS_CYLINDER_AXIS } from '../geometry/coordinate-system';
 import type { Section } from '../store/model.svelte';
@@ -68,7 +71,7 @@ export interface CreateElementOpts {
  * renderMode controls visualization:
  *   'wireframe' → simple lines for all elements
  *   'solid' → cylinders for frames, lines for trusses (default)
- *   'sections' → extruded profiles for frames (fallback to cylinder), lines for trusses
+ *   'sections' → extruded profiles; a line where the section has no outline
  */
 export function createElementGroup(
   nI: { x: number; y: number; z: number },
@@ -112,23 +115,14 @@ export function createElementGroup(
     // — one draw call for every element (frames AND trusses). This group only
     // carries the picking helper (added below) and hinges.
   } else {
-    // 'solid' / 'sections' — for BOTH frame and truss. In sections mode draw the
-    // real extruded profile when the assigned section has enough geometry;
-    // otherwise fall back to a cylinder (more visible than a naked line). This
-    // is purely visual — element type still drives the solver (truss = axial).
-    // A list, because a built-up member is several profiles at a spacing. See
-    // `createSectionShapes`.
     const sectionShapes = (mode === 'sections' && opts.section) ? createSectionShapes(opts.section) : [];
-    const secRotV = opts.localAxes ? (opts.sectionRotation ?? 0) : (opts.elementRollAngle ?? 0) + (opts.sectionRotation ?? 0);
-    if (mode === 'sections' && opts.sectionAt && addVariableSection(group, opts.sectionAt, opts.variableSegments ?? 12, nI, dx, dy, dz, length, baseColor, secRotV, opts.localAxes)) {
+    const secRot = opts.localAxes ? (opts.sectionRotation ?? 0) : (opts.elementRollAngle ?? 0) + (opts.sectionRotation ?? 0);
+    if (mode === 'sections' && opts.sectionAt && addVariableSection(group, opts.sectionAt, opts.variableSegments ?? 12, nI, dx, dy, dz, length, baseColor, secRot, opts.localAxes)) {
       // drawn as a loft
     } else if (sectionShapes.length > 0) {
-      // With local axes, rollAngle is already baked into ey/ez → only the section's
-      // own rotation rolls further; without, fall back to combined roll about global Z.
-      const secRot = opts.localAxes
-        ? (opts.sectionRotation ?? 0)
-        : (opts.elementRollAngle ?? 0) + (opts.sectionRotation ?? 0);
       addExtrudedSection(group, sectionShapes, nI, dx, dy, dz, length, baseColor, secRot, opts.localAxes);
+    } else if (mode === 'sections') {
+      addAxisLine(group, nI, nJ, baseColor);
     } else {
       addCylinder(group, nI, nJ, mx, my, mz, length, baseColor);
     }
@@ -193,7 +187,7 @@ function addExtrudedSection(
 ): void {
   // `ExtrudeGeometry` takes an array, so the parts of a built-up section become one mesh —
   // one draw call and one material, which matters on a 600-member shed.
-  const geo = new THREE.ExtrudeGeometry(sectionShapes, { depth: length, bevelEnabled: false, steps: 1 });
+  const geo = new THREE.ExtrudeGeometry(sectionShapes, { depth: length, bevelEnabled: false, steps: 1, curveSegments: OUTLINE_CURVE_SEGMENTS });
   // More metallic steel look; renders better under the existing scene lights.
   const mat = new THREE.MeshStandardMaterial({
     color: baseColor,
@@ -330,9 +324,9 @@ function addVariableSection(
     // Steps: one extrusion per piece, its mid-piece section.
     const parts: THREE.BufferGeometry[] = [];
     for (let k = 0; k < n; k++) {
-      const shapes = canonicalShapes(sectionAt((k + 0.5) / n));
+      const shapes = createSectionShapes(sectionAt((k + 0.5) / n));
       if (!shapes.length) continue;
-      const g = new THREE.ExtrudeGeometry(shapes, { depth: length / n, bevelEnabled: false, steps: 1 });
+      const g = new THREE.ExtrudeGeometry(shapes, { depth: length / n, bevelEnabled: false, steps: 1, curveSegments: OUTLINE_CURVE_SEGMENTS });
       g.translate(0, 0, (k / n) * length);
       parts.push(g.index ? g.toNonIndexed() : g);
     }
@@ -354,6 +348,23 @@ function addVariableSection(
   mesh.userData.variableSection = true;
   group.add(mesh);
   return true;
+}
+
+/** A member whose section has no outline (an amorphous section), drawn as in the wireframe view. */
+function addAxisLine(
+  group: THREE.Group,
+  nI: { x: number; y: number; z: number },
+  nJ: { x: number; y: number; z: number },
+  color: number,
+): void {
+  const geo = new LineGeometry();
+  geo.setPositions([nI.x, nI.y, nI.z, nJ.x, nJ.y, nJ.z]);
+  const mat = new LineMaterial({ color, linewidth: 3, worldUnits: false, resolution: fatLineResolution });
+  const line = new Line2(geo, mat);
+  line.computeLineDistances();
+  line.raycast = () => {};
+  line.userData.axisLine = true;
+  group.add(line);
 }
 
 function addCylinder(

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Specifications › Supports: the selected supports' type and uplift over the whole selection,
    * one undo step per change; the full editor (restraints, springs, curves, inclined) for one
@@ -47,9 +47,8 @@
     </select>
     <label class="pk-check" title={t('support.upliftHint')}>
       <input type="checkbox" checked={!!uplift} indeterminate={uplift === undefined} onchange={(e) => setUplift(e.currentTarget.checked)} data-testid="spec-support-uplift" />
-      {t('support.uplift')}
+      {t('support.uplift')}<InfoTip text={t('support.upliftHint')} />
     </label>
-    <Hint text={t('support.upliftHint')} />
   </section>
   <section class="pk-card">
     <h4 class="pk-heading">{t('spec.item.restraintsTitle')}</h4>

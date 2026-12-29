@@ -10,7 +10,8 @@
 </script>
 
 <script lang="ts">
-  import { t, tp, OFFERED_LOCALES } from '../../../lib/i18n';
+  import InfoTip from '../../InfoTip.svelte';
+  import { t, tp, OFFERED_LOCALES, i18n, ensureLocale } from '../../../lib/i18n';
   import { onMount } from 'svelte';
   import { detailingStore } from '../../../lib/store/detailing.svelte';
   import { SHEET_FORMATS, type SheetFormat } from '../../../lib/sheets/formats';
@@ -46,6 +47,13 @@
   let builtFrom = $state<string | null>(null);
   const outdated = $derived(built && builtFrom !== null && builtFrom !== designFingerprint());
   const st = $derived(sheetSettings());
+  let languageAsked = '';
+  $effect(() => {
+    const language = st.language ?? i18n.locale;
+    if (language === languageAsked) return;
+    languageAsked = language;
+    void ensureLocale(language).then(() => { if (built) sheets = projectSheetSet(doc, projectName); });
+  });
   const kinds = $derived(sheetKinds());
 
   const entries = $derived(sheetEntries());
@@ -130,8 +138,7 @@
 
 <section class="sheets" data-testid="sheets-panel" aria-labelledby="sheets-title">
   <OutdatedNotice audit={auditNotice ? ['rc-sheets'] : []} />
-  <h4 id="sheets-title">{t('sheet.ui.title')}</h4>
-  <p class="lead">{t('sheet.ui.lead')}</p>
+  <h4 id="sheets-title">{t('sheet.ui.title')}<InfoTip text={t('sheet.ui.lead')} /></h4>
 
   <details class="setup" bind:open={setupOpen} data-testid="sheets-setup">
     <summary>{t('sheet.ui.setup')} <span class="muted">· {st.format} · {tp('sheet.ui.kindsSummary', { n: kinds.size, m: PLAN_KINDS.length })}</span></summary>

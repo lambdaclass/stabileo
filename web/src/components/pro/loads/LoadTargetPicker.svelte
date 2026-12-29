@@ -130,7 +130,7 @@
       {#each modes as m (m)}<option value={m}>{t(`loadTarget.by.${m}`)}</option>{/each}
     </select>
     {#if (spec.by === 'selection' || spec.by === 'chain') && !selecting}
-      <button type="button" class="pk" onclick={selectWithMouse} title={tp('loadTarget.activateSelectHint', { what: noun })} data-testid="load-target-activate">{t('loadTarget.activateSelect')}</button>
+      <button type="button" class="pk" onclick={selectWithMouse} title={tp('loadTarget.activateSelectHint', { what: noun })} data-testid="load-target-activate">{t('spec.empty.pick')}</button>
     {/if}
   </div>
 

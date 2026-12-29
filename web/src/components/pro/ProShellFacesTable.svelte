@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { downloadResultText } from '../../lib/export/provenance-attach';
   /**
    * The shells' faces, criteria and transverse shears for the result on screen: Von Mises and
@@ -41,7 +42,7 @@
     </div>
     <table class="result-table">
       <thead><tr>
-        <th>ID</th><th>{t('shellFaces.type')}</th>
+        <th>ID<InfoTip text={t('shellFaces.note')} /></th><th>{t('shellFaces.type')}</th>
         <th>{t('shellFaces.topVm')}</th><th>{t('shellFaces.bottomVm')}</th>
         <th>{t('shellFaces.topTresca')}</th><th>{t('shellFaces.bottomTresca')}</th>
         {#if hasQ}<th>qx</th><th>qy</th>{/if}
@@ -59,7 +60,6 @@
         {/each}
       </tbody>
     </table>
-    <p class="sf-note">{t('shellFaces.note')}</p>
   </div>
 {/if}
 
@@ -68,5 +68,5 @@
   .sf-head { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
   .sf-title { flex: 1; font-size: 0.66rem; font-weight: 600; color: var(--st-text); }
   .sf-btn { font-size: 0.62rem; padding: 1px 6px; }
-  .sf-note { font-size: 0.6rem; color: var(--st-text-2); margin: 3px 0 0; }
+  .sf-note { font-size: 0.62rem; color: var(--st-text-2); margin: 3px 0 0; }
 </style>

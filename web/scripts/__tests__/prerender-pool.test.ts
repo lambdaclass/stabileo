@@ -43,10 +43,19 @@ describe('prerender route pool', () => {
   });
 
   it('defaults to at most six CPUs and accepts only positive integer overrides', () => {
-    expect(prerenderConcurrency(undefined, 4)).toBe(4);
-    expect(prerenderConcurrency(undefined, 16)).toBe(6);
-    expect(prerenderConcurrency('1', 4)).toBe(1);
-    for (const value of ['0', '-1', '1.5', 'NaN', '']) expect(() => prerenderConcurrency(value)).toThrow('PRERENDER_CONCURRENCY');
+    const saved = process.env.PRERENDER_CONCURRENCY;
+    delete process.env.PRERENDER_CONCURRENCY;
+    try {
+      expect(prerenderConcurrency(undefined, 4)).toBe(4);
+      expect(prerenderConcurrency(undefined, 16)).toBe(6);
+      expect(prerenderConcurrency('1', 4)).toBe(1);
+      process.env.PRERENDER_CONCURRENCY = '3';
+      expect(prerenderConcurrency()).toBe(3);
+      for (const value of ['0', '-1', '1.5', 'NaN', '']) expect(() => prerenderConcurrency(value)).toThrow('PRERENDER_CONCURRENCY');
+    } finally {
+      if (saved === undefined) delete process.env.PRERENDER_CONCURRENCY;
+      else process.env.PRERENDER_CONCURRENCY = saved;
+    }
   });
 });
 

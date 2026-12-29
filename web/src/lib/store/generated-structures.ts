@@ -16,6 +16,7 @@
  * created. All of it one undo step.
  */
 import { modelStore } from './model.svelte';
+import { completeSingleProfileSections } from './generator-apply';
 import type { Element, Support } from './model.svelte';
 import type { GeneratedModel } from '../engine/generators/emit';
 import { applyPoint, type Affine, type Vec3 } from '../model/edit/affine';
@@ -100,6 +101,7 @@ export function insertGenerated(
   let groupId = 0;
   modelStore.batch(() => {
     report = insertFragment(fragmentFromJSONModel(g.json), [T], { withSupports, withLoads: false });
+    completeSingleProfileSections();
     modelStore.refreshCanonicalSections();
     const created = new Set(report.nodes);
     const nm = report.maps[0]!.nodes, em = report.maps[0]!.elements;

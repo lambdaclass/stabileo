@@ -1,0 +1,37 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 500 350] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 182 >>
+stream
+2 w
+50 50 m 450 50 l 450 300 l 50 300 l h S
+200 50 m 200 300 l S
+BT /F1 14 Tf 100 170 Td (Dormitorio) Tj ET
+BT /F1 14 Tf 300 170 Td (Estar) Tj ET
+BT /F1 10 Tf 240 30 Td (8.00) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000473 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+543
+%%EOF

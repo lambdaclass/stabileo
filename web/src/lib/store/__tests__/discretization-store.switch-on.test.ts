@@ -4,6 +4,9 @@
  * from zero to at least twice the threshold.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { backgroundChecks } from '../background-checks';
+
+backgroundChecks.set(true);
 
 const estimate = {
   certified: false, method: 'zz-spr', relativeError: 0.08, errorNorm: 1, solutionNorm: 12, threshold: 0.05,

@@ -11,7 +11,8 @@ const WEB_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
 const FIRST = resolve(WEB_ROOT, '.dist-reproducible-a');
 const SECOND = resolve(WEB_ROOT, '.dist-reproducible-b');
 const MATTIASSON = '/research/benchmarks/mattiasson-elastica';
-const PAGES = ['/', '/research/fracture/shauer-2025', '/research/benchmarks/newmark-1959', '/research/form-finding/pastrana-2026', '/tools/simply-supported-beam'];
+const BLOG_POST = '/blog/stabileo-ai-from-dxf';
+const PAGES = ['/', BLOG_POST, '/research/fracture/shauer-2025', '/research/benchmarks/newmark-1959', '/research/form-finding/pastrana-2026', '/tools/simply-supported-beam'];
 
 function files(root: string): string[] {
   return readdirSync(root, { recursive: true, encoding: 'utf8' })
@@ -42,7 +43,7 @@ async function prerender(out: string, concurrency: string, paths = PAGES) {
     cwd: WEB_ROOT,
     timeout: 300_000,
     maxBuffer: 32 * 1024 * 1024,
-    env: { ...process.env, PRERENDER_OUT: out, PRERENDER_ONLY: paths.join(','), PRERENDER_GITHUB_STARS: '1234', PRERENDER_CONCURRENCY: concurrency },
+    env: { ...process.env, PRERENDER_OUT: out, PRERENDER_ONLY: paths.join(','), PRERENDER_CONCURRENCY: concurrency },
   });
 }
 
@@ -53,8 +54,9 @@ describe('two prerenders of one build are byte-identical (#875)', () => {
     await prepareBuild(FIRST);
     entry = readFileSync(join(FIRST, 'index.html'), 'utf8');
     cpSync(FIRST, SECOND, { recursive: true });
-    await prerender(FIRST, '1');
-    await prerender(SECOND, '4');
+    const paths = [...PAGES, '/blog', '/blog/bars-or-finite-elements', '/coverage'];
+    await prerender(FIRST, '1', paths);
+    await prerender(SECOND, '4', paths);
   }, 900_000);
 
   afterAll(() => {
@@ -72,6 +74,13 @@ describe('two prerenders of one build are byte-identical (#875)', () => {
   it('every file is byte-identical', () => {
     const differing = files(FIRST).filter((path) => !readFileSync(join(FIRST, path)).equals(readFileSync(join(SECOND, path))));
     expect(differing, differing.map(difference).join('\n')).toEqual([]);
+  });
+
+  it('publishes the video and distinct English and Spanish social cards', () => {
+    const article = readFileSync(join(FIRST, `en${BLOG_POST}`, 'index.html'), 'utf8');
+    expect(article).toMatch(/<video\b[^>]*\bsrc="\/videos\/blog\/ai-dxf-building\.mp4"/);
+    const card = (locale: string) => readFileSync(join(FIRST, `og${BLOG_POST}.${locale}.png`));
+    expect(card('en').equals(card('es'))).toBe(false);
   });
 
   async function withDelayedSolver(pages: string[], check: (html: (locale: string, path: string) => string) => void) {
@@ -102,7 +111,7 @@ describe('two prerenders of one build are byte-identical (#875)', () => {
 
   it('known wrong result: #2365 — captures completed Mattiasson results when the solver starts late', async () => {
     await withDelayedSolver([MATTIASSON], html => {
-      for (const locale of ['en', 'it', 'tr', 'zh', 'nl', 'ru']) {
+      for (const locale of ['en', 'it', 'tr', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl']) {
         expect(html(locale, MATTIASSON), locale).toMatch(/data-testid="mattiasson-summary"[^>]*>[^<]*5\/5/);
       }
     });
@@ -119,8 +128,11 @@ describe('two prerenders of one build are byte-identical (#875)', () => {
     });
   }, 300_000);
 
-  it('the pinned star count reached the header instead of a per-page fetch', () => {
-    expect(readFileSync(join(FIRST, 'en/index.html'), 'utf8')).toMatch(/>1\.2k</);
+  it('the header invites to star the repository without a count that would change between builds', () => {
+    for (const page of ['en/index.html', 'es/blog/index.html', 'en/blog/bars-or-finite-elements/index.html', 'en/coverage/index.html']) {
+      const link = readFileSync(join(FIRST, page), 'utf8').match(/<a\b[^>]*data-testid="nav-github-star"[^>]*>([\s\S]*?)<\/a>/);
+      expect(link?.[1].replace(/<[^>]*>/g, '').trim(), page).toBe('★ GitHub');
+    }
   });
 });
 
@@ -141,7 +153,7 @@ ${source}`);
 
     await execFileAsync('npx', ['tsx', 'scripts/prerender.ts'], {
       cwd: WEB_ROOT, timeout: 300_000, maxBuffer: 32 * 1024 * 1024,
-      env: { ...process.env, PRERENDER_OUT: out, PRERENDER_ONLY: '/tools/slab-on-columns', PRERENDER_GITHUB_STARS: 'none' },
+      env: { ...process.env, PRERENDER_OUT: out, PRERENDER_ONLY: '/tools/slab-on-columns' },
     });
     const html = readFileSync(join(out, 'zh/tools/slab-on-columns/index.html'), 'utf8');
     expect(html.includes('data-testid="readout-maxDeflection"'), 'the rendered slab result is missing').toBe(true);
@@ -156,7 +168,7 @@ it('Ferrari prerenders omit live WebGL diagnostics (#2483)', async () => {
   try {
     await prepareBuild(out);
     await prerender(out, '4', [path]);
-    for (const locale of ['es', 'en', 'pt', 'it', 'zh', 'nl', 'ru', 'hu']) {
+    for (const locale of ['es', 'en', 'pt', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl', 'hu']) {
       const html = readFileSync(join(out, locale + path, 'index.html'), 'utf8');
       const canvas = html.match(/<canvas data-engine="three\.js [^"]+"[^>]*>/)?.[0];
       expect(canvas, locale).toBeDefined();

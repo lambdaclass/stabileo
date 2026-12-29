@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { userComponent, axisName } from '../../../lib/axes/display';
   import { modelAxisText } from '../../../lib/axes/typed-frame';
   import { knownIssueResultDisposition } from '../../../lib/engine/known-issues';
@@ -19,6 +20,8 @@
   import { resultsStore } from '../../../lib/store';
   import { recheckStore } from '../../../lib/store/recheck.svelte';
   import { solveTimeHistory3D } from '../../../lib/engine/wasm-solver';
+  import { onMemberNodes } from '../../../lib/engine/eigen-mesh';
+  import type { Subdivision } from '../../../lib/model/edit/analysis-subdivision';
   import { errorText } from '../../../lib/utils/error-text';
   import { localizeEngineText, te } from '../../../lib/i18n/engine-text';
   import { timeHistoryRefusal } from '../../../lib/engine/dynamics/time-history-refusal';
@@ -30,12 +33,14 @@
   import QuantityInput from '../loads/QuantityInput.svelte';
   import GroundMotionRow from './GroundMotionRow.svelte';
   import { defaultTimeHistory, timeHistoryInput, type TimeHistorySpec } from '../../../lib/engine/dynamics/time-history-spec';
-  import { onDestroy, untrack } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
+  import { offerStudy } from '../../../lib/store/study-runs';
+  import { withGroundSource, type GroundSource } from '../../../lib/engine/dynamics/time-history-spec';
 
   let {
     buildDynamicInput, disabled = false, onError, spectrumSa = null,
   }: {
-    buildDynamicInput: () => { input: any; densities: Map<number, number> };
+    buildDynamicInput: () => { input: any; densities: Map<number, number>; sub: Subdivision };
     disabled?: boolean;
     onError: (message: string | null) => void;
     /** The project's INPRES-CIRSOC 103 elastic spectrum, g, or null when the project has none. */
@@ -99,6 +104,7 @@
     if (snapshot !== null && storedSpec() === observed && modelStore.loadEpoch === epoch) save(snapshot);
   });
 
+  const MAX_STEPS = 20000;
   let running = $state(false);
   const result = $derived(timeHistoryView.source === 'timeHistory' ? timeHistoryView.result : null);
   const containment = $derived(knownIssueResultDisposition(timeHistoryView.source === 'timeHistory' ? timeHistoryView.storedDiagnostics : undefined));
@@ -123,9 +129,9 @@
       // The spec run is the one saved, first: saving it is a model edit (`setDynamics`), and a
       // result stamped before it would read as stale the moment it is shown.
       save(JSON.stringify(spec));
-      const { input, densities } = buildDynamicInput();
+      const { input, densities, sub } = buildDynamicInput();
       const fields = timeHistoryInput(spec, densities, spectrumSa);
-      const res = solveTimeHistory3D({ solver: input, ...fields }) as TimeHistoryResult3D;
+      const res = onMemberNodes(solveTimeHistory3D({ solver: input, ...fields }) as TimeHistoryResult3D, sub);
       timeHistoryView.set(res, modelStore.modelVersion);
       if (!knownIssueResultDisposition(res).refused) recheckStore.noteSolved('timeHistory');
       const main = (['x', 'y', 'z'] as const).find((d) => spec.ground[d].source !== 'none') ?? 'x';
@@ -134,11 +140,31 @@
     } catch (e) {
       const text = errorText(e, 'Error');
       const refusal = timeHistoryRefusal(text);
-      onError(`${t('pro.th.title')}: ${refusal ? te(refusal) : localizeEngineText(text)}`);
+      const said = `${t('pro.th.title')}: ${refusal ? te(refusal) : localizeEngineText(text)}`;
+      onError(said);
+      return said;
     } finally {
       running = false;
     }
   }
+
+  onMount(() => offerStudy('timeHistory', (s) => {
+    if (disabled || running) return { ok: false, error: t(disabled ? 'advanced.emptyModel' : 'pro.solving') };
+    const dt = (s.dt as number | undefined) ?? spec.dt;
+    const steps = s.durationS === undefined ? spec.nSteps : Math.max(1, Math.ceil((s.durationS as number) / dt) + 1);
+    if (steps > MAX_STEPS) return { ok: false, error: `${t('pro.th.steps')}: ${steps} > ${MAX_STEPS}` };
+    const dir = (s.direction as 'x' | 'y' | 'z' | undefined) ?? 'x';
+    if (s.source !== undefined) {
+      const ground = withGroundSource(spec.ground[dir], s.source as GroundSource);
+      if (s.source === 'sine') ground.sine = { ampG: (s.amplitudeG as number | undefined) ?? ground.sine!.ampG, freqHz: (s.frequencyHz as number | undefined) ?? ground.sine!.freqHz };
+      spec.ground = { ...spec.ground, [dir]: ground };
+    }
+    spec.dt = dt;
+    spec.nSteps = steps;
+    if (s.damping !== undefined) spec.damping = s.damping as number;
+    const failed = run();
+    return result && !failed ? { ok: true, data: { ground: dir, node: nodeId, maxDisplacementM: peakDisp, ...(result.peakReactions?.length ? { peakBaseShearKN: peakBaseShear(result.peakReactions) } : { peakBaseShear: 'not available for this run' }) } } : { ok: false, error: failed ?? t('pro.unknownError') };
+  }));
 
   // ── Response viewer ─────────────────────────────────────────────
 
@@ -172,24 +198,21 @@
 <div class="adv-panel" data-testid="time-history">
   <div class="adv-form">
     <label class="adv-label">dt (s): <input type="number" class="adv-num" bind:value={spec.dt} min={0.001} max={1} step={0.001} /></label>
-    <label class="adv-label">{t('pro.th.steps')}: <input type="number" class="adv-num adv-num-wide" bind:value={spec.nSteps} min={1} max={20000} data-testid="th-steps" /></label>
-    <label class="adv-label">&#x03BE;: <input type="number" class="adv-num" bind:value={spec.damping} min={0} max={1} step={0.01} /></label>
+    <label class="adv-label">{t('pro.th.steps')}: <input type="number" class="adv-num adv-num-wide" bind:value={spec.nSteps} min={1} max={MAX_STEPS} data-testid="th-steps" /></label>
+    <label class="adv-label"><span>&#x03BE;:<InfoTip text={`${t('pro.th.dampingNote')} ${t('pro.th.savedWithProject')}`} /></span><input type="number" class="adv-num" bind:value={spec.damping} min={0} max={1} step={0.01} /></label>
     <label class="adv-label">{t('pro.th.method')}: <select class="adv-sel" bind:value={spec.method}><option value="newmark">Newmark</option><option value="hht">HHT-&#x03B1;</option></select></label>
     {#if spec.method === 'hht'}
       <label class="adv-label">&#x03B1;: <input type="number" class="adv-num" bind:value={spec.alpha} min={HHT_ALPHA_RANGE.min} max={HHT_ALPHA_RANGE.max} step={0.01} data-testid="th-alpha" /></label>
     {/if}
     <button class="adv-link" onclick={fitStepsToRecords}>{t('pro.th.fitSteps')}</button>
   </div>
-  <div class="adv-hint">{t('pro.th.dampingNote')}</div>
-  <div class="adv-hint">{t('pro.th.savedWithProject')}</div>
 
   {#each ['x', 'y', 'z'] as const as d (d)}
     <GroundMotionRow dir={d} bind:g={spec.ground[d]} dt={spec.dt} nSteps={spec.nSteps} {spectrumSa} />
   {/each}
 
   <div class="adv-form">
-    <span class="adv-label">{t('pro.th.forces')}</span>
-    <button class="adv-link" onclick={addForce} data-testid="th-add-force">+</button>
+    <div class="adv-label"><span>{t('pro.th.forces')}</span><button class="pk-btn" onclick={addForce} aria-label={t('pro.th.forces')} data-testid="th-add-force">+</button></div>
   </div>
   {#each spec.forces as f, i (i)}
     <div class="adv-form" data-testid="th-force-{i}">
@@ -203,7 +226,7 @@
     </div>
   {/each}
 
-  <button class="adv-run-btn" onclick={run} disabled={disabled || running} data-testid="th-run">{t('pro.run')}</button>
+  <button class="adv-run-btn" onclick={() => run()} disabled={disabled || running} data-testid="th-run">{t('pro.run')}</button>
 
   {#each containment.messages as message}<div role="alert">{message}</div>{/each}
   {#if result && !containment.refused}
@@ -276,7 +299,7 @@
     border: 1px solid var(--st-surface-3); border-radius: 3px; color: var(--st-text-2); cursor: pointer;
   }
   .adv-check { font-size: 0.7rem; color: var(--st-text-2); display: flex; align-items: center; gap: 4px; cursor: pointer; }
-  .adv-hint { font-size: 0.6rem; color: var(--st-text-3); font-style: italic; }
+  .adv-hint { font-size: 0.62rem; color: var(--st-text-3); font-style: italic; }
   .adv-inline { font-size: 0.68rem; color: var(--st-text-2); padding: 2px 0; font-family: monospace; }
   .adv-error { font-size: 0.64rem; color: var(--st-danger); }
   .adv-warn { font-size: 0.62rem; color: var(--st-warn); }

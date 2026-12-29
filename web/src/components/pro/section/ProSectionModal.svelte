@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { portal } from '../../../lib/utils/portal';
   /**
    * The PRO section selector: two divisions, one modal, one contract.
    *
@@ -337,7 +338,7 @@
 
 {#if open}
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <div class="overlay" role="presentation" bind:this={overlayEl} onkeydown={keydown} onpaste={(e) => e.stopPropagation()} oncopy={(e) => e.stopPropagation()} oncut={(e) => e.stopPropagation()}>
+  <div use:portal class="overlay" role="presentation" bind:this={overlayEl} onkeydown={keydown} onpaste={(e) => e.stopPropagation()} oncopy={(e) => e.stopPropagation()} oncut={(e) => e.stopPropagation()}>
     <!-- The backdrop is a button so it has a name and is reachable, rather than a div that
          only a mouse can use. -->
     <button class="backdrop" type="button" aria-label={t('section.modal.close')} onclick={requestClose}></button>
@@ -574,7 +575,7 @@
     border: 1px solid var(--st-hair); border-radius: 4px;
   }
   .divisions button.active {
-    background: var(--st-interactive); border-color: var(--st-interactive); color: var(--st-bg);
+    background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent);
   }
 
   .body { display: flex; gap: 12px; padding: 0 14px; flex: 1; min-height: 0; }
@@ -584,7 +585,7 @@
     color: var(--st-text-2); border: 1px solid var(--st-hair); border-radius: 4px;
   }
   .build-modes button.active { border-color: var(--st-interactive); color: var(--st-text); }
-  .browse { flex: 1; min-width: 0; overflow: auto; }
+  .browse { flex: 1; min-width: 0; overflow: auto; padding: 3px; margin: -3px; }
   .side {
     width: 260px; flex-shrink: 0; overflow-y: auto;
     display: flex; flex-direction: column; gap: 10px;
@@ -615,7 +616,7 @@
   footer button { padding: 5px 14px; font-size: 0.74rem; border-radius: 4px; cursor: pointer; }
   .confirm { display: inline-flex; align-items: center; gap: 6px; font-size: 0.7rem; color: var(--st-text); }
   .ghost { background: transparent; color: var(--st-text-2); border: 1px solid var(--st-hair); }
-  .primary { background: var(--st-interactive); color: var(--st-bg); border: 1px solid var(--st-interactive); }
+  .primary { background: var(--st-accent-fill); color: var(--st-text-on-accent); border: 1px solid var(--st-accent-fill); }
 
   /* One focus ring for every control in this dialog. */
   button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {

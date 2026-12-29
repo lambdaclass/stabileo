@@ -8,13 +8,16 @@
  * (zg = h/2, C2 = C1), the lowest value; the checker refuses LTB without the section's depth. The
  * AISC checker likewise takes it on the top flange (Cb/1,4).
  */
+import { IS800 } from '../is800';
+import { CE_A22, NTC_STEEL } from '../ec3-national';
+import { type Ec3Reader, readRows } from '../ec3-reader';
 import { checkSteelMembers, checkEc3Members } from '../../wasm-solver';
 import { materialFamilyOf } from '../../steel/material-family';
 import { catalogueGradeFamily } from '../../steel/grade-family';
 import type { StationTuple } from './types';
 import { MOMENT_NOISE_FLOOR } from '../design-axes';
 import { steelProps, type SteelProps } from './steel-props';
-import { ec3Class, ec3Curves, ec3CurveLt } from './ec3-classify';
+import { ec3Class, ec3Curves, ec3CurveLt, type Ec3Curve } from './ec3-classify';
 import { ec3MomentFactors } from './ec3-moment-factors';
 import { ec3OpenProps, ncrFlexuralTorsional, type OpenProps } from './ec3-open-shapes';
 import { bentUnbraced, generalMethod, utilization, type GeneralMethod } from './ec3-general-method';
@@ -468,3 +471,27 @@ export const EC3_SHEET: OtherCode = {
     };
   },
 };
+
+/** A national code for the steel sheets: `EC3_SHEET`'s members and forces with the values and clauses of `reader`. */
+const readBy = (reader: Ec3Reader): OtherCode => ({
+  ...EC3_SHEET,
+  coverageKey: reader.scopeKey,
+  member(ctx) {
+    const base = EC3_SHEET.member(ctx);
+    if ('skip' in base) return base;
+    const rolled = !!(ctx.section as { profileFamily?: string }).profileFamily, { m0, m1, m2 } = reader.gamma;
+    return { ...base, data: { ...base.data, gammaM0: m0, gammaM1: m1, gammaM2: m2, bucklingCurveLt: reader.curveLt(base.data.bucklingCurveLt as Ec3Curve, rolled) } };
+  },
+  extraParts(ctx, d, data) {
+    return (EC3_SHEET.extraParts?.(ctx, d, data) ?? []).map((p) => ({ ...p, clause: reader.clause(p.clause), ratio: p.ratio * reader.gamma.m1 }));
+  },
+  read(r): CheckReading {
+    const base = EC3_SHEET.read(r);
+    return { ...base, clause: reader.clause(base.clause), ...(base.rows && { rows: readRows(base.rows, reader) }) };
+  },
+});
+
+export const IS800_SHEET: OtherCode = readBy(IS800);
+export const CE_STEEL_SHEET: OtherCode = readBy(CE_A22);
+export const NTC_STEEL_SHEET: OtherCode = readBy(NTC_STEEL);
+

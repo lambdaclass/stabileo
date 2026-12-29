@@ -1,5 +1,6 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import { forceSymbol } from '../../../lib/i18n/force-symbols';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Specifications › Members: everything a member is told beyond its geometry, section and
    * material, for the members selected. One editor per property, and each write over the whole
@@ -88,7 +89,7 @@
     <p class="sm-title">{tp('spec.members.title', { n: ids.length })}</p>
 
     <section class="pk-card">
-      <h4 class="pk-heading">{t('spec.members.axial')}</h4>
+      <h4 class="pk-heading">{t('spec.members.axial')}{#if axial === 'tensionOnly' || axial === 'compressionOnly'}<InfoTip text={t('behaviour.nonlinearHint')} />{:else if axial === 'cable'}<InfoTip testid="spec-cable-hint" text={t('spec.axial.cableHint')} />{/if}</h4>
       <select value={axial} onchange={(e) => setAxial(ids, e.currentTarget.value as Axial)} data-testid="mb-behaviour">
         {#if axial === 'mixed'}<option value="mixed" disabled>{t('behaviour.mixed')}</option>{/if}
         <option value="frame">{t('spec.axial.frame')}</option>
@@ -98,21 +99,19 @@
         <option value="cable">{t('spec.axial.cable')}</option>
         <option value="inactive">{t('behaviour.inactive')}</option>
       </select>
-      {#if axial === 'tensionOnly' || axial === 'compressionOnly'}<Hint text={t('behaviour.nonlinearHint')} />{/if}
       {#if axial === 'cable'}
         <label class="pk-row">{t('spec.axial.cablePretension')}
           <QuantityInput value={pretension ?? null} quantity="force" above={0} nullable placeholder={pretension === undefined && mixedPretension ? t('behaviour.mixed') : t('spec.axial.cableChord')}
             onchange={setPretension} testid="spec-cable-pretension" cls="sm-num" />
         </label>
-        <Hint testid="spec-cable-hint" text={t('spec.axial.cableHint')} />
       {/if}
     </section>
 
     <section class="pk-card">
-      <h4 class="pk-heading">{t('spec.members.ends')}</h4>
+      <h4 class="pk-heading">{t('spec.members.ends')}<InfoTip text={t('spec.members.releasesHint')} /></h4>
       <span class="pk-label">{t('spec.members.releases')}</span>
       <div class="sm-grid">
-        <span></span>{#each DOFS as k (k)}<span class="sm-h">{k === 't' ? 'T' : k === 'my' ? 'My' : 'Mz'}</span>{/each}
+        <span></span>{#each DOFS as k (k)}<span class="sm-h">{k === 't' ? forceSymbol('T') : k === 'my' ? 'My' : 'Mz'}</span>{/each}
         {#each ['i', 'j'] as const as end (end)}
           <span class="sm-h">{end.toUpperCase()}</span>
           {#each DOFS as k (k)}
@@ -123,19 +122,17 @@
           {/each}
         {/each}
       </div>
-      <Hint text={t('spec.members.releasesHint')} />
       <ProMemberBehaviour part="ends" />
     </section>
 
     <section class="pk-card">
-      <h4 class="pk-heading">{t('spec.members.localAxes')}</h4>
+      <h4 class="pk-heading">{t('spec.members.localAxes')}<InfoTip text={t('spec.members.localAxesHint')} /></h4>
       <label class="pk-row">β
         <input class="sm-num" type="number" step="15" value={roll ?? ''} placeholder={roll === undefined ? t('behaviour.mixed') : ''}
           onchange={(e) => setRoll(Number(e.currentTarget.value))} data-testid="spec-roll" /> °</label>
       {#if hasReference}
         <button class="pk-btn" onclick={clearReference} data-testid="spec-roll-clear-ref">{t('spec.members.clearReference')}</button>
       {/if}
-      <Hint text={t('spec.members.localAxesHint')} />
     </section>
 
     <section class="pk-card">

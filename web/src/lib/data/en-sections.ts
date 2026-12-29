@@ -322,7 +322,12 @@ export const EN_UPE: SteelProfile[] = [
 ];
 
 export const EN_UPN_EXTRA: SteelProfile[] = [
+  { family: 'UPN', name: 'UPN 30x15', h: 30, b: 15, a: 2.21, iy: 2.53, iz: 0.38, weight: 1.74, tw: 4, tf: 4.5, r: 4.5 },
+  { family: 'UPN', name: 'UPN 40x20', h: 40, b: 20, a: 3.66, iy: 7.58, iz: 1.14, weight: 2.87, tw: 5, tf: 5.5, r: 5.5 },
+  { family: 'UPN', name: 'UPN 40', h: 40, b: 35, a: 6.21, iy: 14.1, iz: 6.68, weight: 4.87, tw: 5, tf: 7, r: 7 },
+  { family: 'UPN', name: 'UPN 50x25', h: 50, b: 25, a: 4.92, iy: 16.8, iz: 2.49, weight: 3.86, tw: 5, tf: 6, r: 6 },
   { family: 'UPN', name: 'UPN 50', h: 50, b: 38, a: 7.1, iy: 26.4, iz: 9.12, weight: 5.6, tw: 5, tf: 7, r: 7, j: 1.12 },
+  { family: 'UPN', name: 'UPN 60', h: 60, b: 30, a: 6.46, iy: 31.6, iz: 4.51, weight: 5.07, tw: 6, tf: 6, r: 6 },
   { family: 'UPN', name: 'UPN 65', h: 65, b: 42, a: 9, iy: 57.5, iz: 14.1, weight: 7.1, tw: 5.5, tf: 7.5, r: 7.5, j: 1.61 },
   { family: 'UPN', name: 'UPN 320', h: 320, b: 100, a: 75.8, iy: 10870, iz: 597, weight: 59.5, tw: 14, tf: 17.5, r: 17.5, j: 66.7 },
   { family: 'UPN', name: 'UPN 350', h: 350, b: 100, a: 77.3, iy: 12840, iz: 570, weight: 60.6, tw: 14, tf: 16, r: 16, j: 61.2 },

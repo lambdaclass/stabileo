@@ -55,9 +55,10 @@ export function generatedMemberBounds(length: number, lengths: readonly number[]
       const t = (point[axis] - a[axis]) / delta[axis];
       if (!Number.isFinite(t) || t < previous || t > 1) throw new Error(tp('engine.memberLoad.geometryOrdering'));
       const parameterRounding = Number.EPSILON * 4 * (Math.abs(point[axis]) + Math.abs(a[axis]) + Math.abs(t * delta[axis])) / Math.abs(delta[axis]);
+      const scale = a.reduce((m, x, k) => Math.max(m, Math.abs(x) + Math.abs(point[k]) + Math.abs(t * delta[k])), 0);
       for (let k = 0; k < a.length; k++) {
         const expected = a[k] + t * delta[k];
-        const rounding = Number.EPSILON * 4 * (Math.abs(a[k]) + Math.abs(point[k]) + Math.abs(t * delta[k])) + Math.abs(delta[k]) * parameterRounding;
+        const rounding = Number.EPSILON * 4 * scale + Math.abs(delta[k]) * parameterRounding;
         if (!Number.isFinite(point[k]) || Math.abs(point[k] - expected) > rounding) throw new Error(tp('engine.memberLoad.geometryLine'));
       }
       previous = t;

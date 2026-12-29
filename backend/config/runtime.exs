@@ -29,7 +29,15 @@ if config_env() == :prod do
     meta_capi_test_event_code: StabileoUtils.fetch_env("META_CAPI_TEST_EVENT_CODE"),
     gtm_container_id: StabileoUtils.fetch_env("GTM_CONTAINER_ID"),
     meta_ads_account_id: StabileoUtils.fetch_env("META_ADS_ACCOUNT_ID"),
-    meta_ads_access_token: StabileoUtils.fetch_env("META_ADS_ACCESS_TOKEN")
+    meta_ads_access_token: StabileoUtils.fetch_env("META_ADS_ACCESS_TOKEN"),
+    tiktok_pixel_id: StabileoUtils.fetch_env("TIKTOK_PIXEL_ID"),
+    tiktok_events_access_token: StabileoUtils.fetch_env("TIKTOK_EVENTS_ACCESS_TOKEN"),
+    tiktok_test_event_code: StabileoUtils.fetch_env("TIKTOK_TEST_EVENT_CODE"),
+    x_pixel_id: StabileoUtils.fetch_env("X_PIXEL_ID"),
+    x_conversions_access_token: StabileoUtils.fetch_env("X_CONVERSIONS_ACCESS_TOKEN"),
+    x_sign_up_event_id: StabileoUtils.fetch_env("X_SIGN_UP_EVENT_ID"),
+    x_first_save_event_id: StabileoUtils.fetch_env("X_FIRST_SAVE_EVENT_ID"),
+    x_activation_event_id: StabileoUtils.fetch_env("X_ACTIVATION_EVENT_ID")
 
   host = StabileoUtils.fetch_env!("PHX_HOST")
   app_url = StabileoUtils.fetch_env("APP_URL", "https://#{host}") |> String.trim_trailing("/")
@@ -84,6 +92,14 @@ if config_env() == :prod do
       StabileoUtils.fetch_env!("API_URL", "The public URL of this backend.") <>
         "/api/v1/admin/auth/google/callback",
     app_redirect_uri: app_url <> "/api/v1/auth/google/callback"
+
+  config :stabileo_ai,
+    openrouter: [api_key: StabileoUtils.fetch_env("OPENROUTER_API_KEY")],
+    payments: [
+      source: StabileoUtils.fetch_env("AI_PAYMENT_SOURCE"),
+      stripe_secret_key: StabileoUtils.fetch_env("STRIPE_SECRET_KEY"),
+      stripe_webhook_secret: StabileoUtils.fetch_env("STRIPE_WEBHOOK_SECRET")
+    ]
 
   config :cors_plug,
     origin:

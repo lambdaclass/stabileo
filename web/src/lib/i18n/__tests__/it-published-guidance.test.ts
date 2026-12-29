@@ -67,7 +67,6 @@ it.each([
   ["safety-advisories", "SA-2026-058 — Correzione della PR #1922 pubblicata nella 0.6.0."],
   ["safety-advisories", "SA-2026-061 — Correzione della PR #1952 pubblicata nella 0.6.0."],
   ["safety-advisories", "SA-2026-063 — Correzione della PR #2009 pubblicata nella 0.6.0."],
-  ["stabileo-0-6-1", "Verificale indipendentemente o riesegui le verifiche con la 0.6.2"],
   ["same-model-same-numbers", "SA-2026-035 ricrea il ritaglio 2D dal modello 3D originale e per SA-2026-039 reimporta"],
   ["when-results-change", "Sotto il peso proprio la compressione è massima all’incastro e il fattore era troppo basso"],
   ["torsion-bredt-saint-venant", "Bredt approssima la tensione media"],

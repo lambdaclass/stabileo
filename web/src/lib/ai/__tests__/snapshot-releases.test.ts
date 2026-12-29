@@ -202,7 +202,7 @@ describe('AI-returned model applies releases to the store (Build tab Apply flow)
     modelStore.restore({
       nodes: [[1, { id: 1, x: 0, y: 0 }], [2, { id: 2, x: 6, y: 0 }]],
       materials: [[1, { id: 1, name: 'Steel A36', e: 200000, nu: 0.3, rho: 78.5 }]],
-      sections: [[1, { id: 1, name: 'IPE 300', a: 0.00538, iz: 8.356e-5 }]],
+      sections: [[1, { id: 1, name: 'IPE 300', a: 0.00538, iy: 8.356e-5, iz: 6.04e-6 }]],
       elements: [[1, {
         id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1,
         releaseI: { my: false, mz: true, t: false },
@@ -222,7 +222,7 @@ describe('AI-returned model applies releases to the store (Build tab Apply flow)
     modelStore.restore({
       nodes: [[1, { id: 1, x: 0, y: 0 }], [2, { id: 2, x: 6, y: 0 }]],
       materials: [[1, { id: 1, name: 'Steel A36', e: 200000, nu: 0.3, rho: 78.5 }]],
-      sections: [[1, { id: 1, name: 'IPE 300', a: 0.00538, iz: 8.356e-5 }]],
+      sections: [[1, { id: 1, name: 'IPE 300', a: 0.00538, iy: 8.356e-5, iz: 6.04e-6 }]],
       elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 } as any]],
       supports: [],
       loads: [],

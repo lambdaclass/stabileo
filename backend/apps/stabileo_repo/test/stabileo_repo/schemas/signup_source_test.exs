@@ -36,11 +36,35 @@ defmodule StabileoRepo.Schemas.SignupSourceTest do
     changeset =
       SignupSource.changeset(%SignupSource{}, %{
         account_id: account.id,
-        channel: "tiktok",
+        channel: "billboard",
         utm_source: String.duplicate("x", 256)
       })
 
     assert %{channel: ["is invalid"], utm_source: [_]} = errors_on(changeset)
+  end
+
+  test "keeps the TikTok and X click ids, and refuses an overlong one" do
+    account = Factory.insert(:account)
+
+    attrs = %{
+      account_id: account.id,
+      channel: "tiktok",
+      paid: true,
+      ttclid: "E.C.P.abc",
+      twclid: "26l6412g5p4iyj65a2oic2ayg2"
+    }
+
+    assert {:ok, source} = %SignupSource{} |> SignupSource.changeset(attrs) |> Repo.insert()
+
+    saved = Repo.get!(SignupSource, source.id)
+
+    assert {saved.channel, saved.ttclid, saved.twclid} ==
+             {"tiktok", "E.C.P.abc", "26l6412g5p4iyj65a2oic2ayg2"}
+
+    changeset =
+      SignupSource.changeset(%SignupSource{}, %{attrs | twclid: String.duplicate("t", 256)})
+
+    assert %{twclid: [_]} = errors_on(changeset)
   end
 
   test "unknown key (user_id instead of account_id) is dropped by cast" do

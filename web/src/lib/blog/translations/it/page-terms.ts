@@ -61,7 +61,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "I modelli e i progetti che crei sono tuoi. Se li salvi nel cloud, li conserviamo perché tu possa aprirli dal tuo account, e puoi eliminarli in qualsiasi momento. Accettando questi Termini acconsenti a che usiamo i tuoi progetti salvati, in forma anonimizzata, per migliorare Stabileo. È attivo e, se preferisci di no, puoi disattivarlo in qualsiasi momento nel tuo profilo, in Privacy. Se un progetto è riservato o appartiene a un cliente, disattivarlo prima di salvarlo spetta a te. Non riguarda mai i moduli personalizzati delle aziende."
+      "t": "I modelli e i progetti che crei sono tuoi. Se li salvi nel cloud, li conserviamo perché tu possa aprirli dal tuo account, e puoi eliminarli in qualsiasi momento. Usiamo i tuoi progetti salvati, in forma anonimizzata, per migliorare Stabileo solo se lo attivi: è disattivato per impostazione predefinita, e lo attivi quando crei l’account o in qualsiasi momento nel tuo profilo, in Privacy, dove puoi anche disattivarlo di nuovo. Se un progetto è riservato o appartiene a un cliente, lasciarlo disattivato prima di salvarlo spetta a te. Non riguarda mai i moduli personalizzati delle aziende."
     },
     {
       "k": "h",

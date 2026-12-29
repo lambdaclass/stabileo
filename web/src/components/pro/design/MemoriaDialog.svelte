@@ -5,6 +5,7 @@
   opens (`memoriaInput`); choosing chapters or a language only prints it again.
 -->
 <script lang="ts">
+  import { portal } from '../../../lib/utils/portal';
   import OutdatedNotice from './OutdatedNotice.svelte';
   import RecheckNotice from './RecheckNotice.svelte';
   import ReportFormats from '../export/ReportFormats.svelte';
@@ -81,7 +82,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
-<div class="memo-overlay" onkeydown={handleKeydown} onclick={onclose} role="dialog" aria-modal="true" aria-labelledby="memo-title" tabindex="-1">
+<div use:portal class="memo-overlay" onkeydown={handleKeydown} onclick={onclose} role="dialog" aria-modal="true" aria-labelledby="memo-title" tabindex="-1">
   <div class="memo-dialog" data-testid="memoria-dialog" onclick={(e) => e.stopPropagation()}>
     <header>
       <h2 id="memo-title">{t('memo.ui.title')}</h2>

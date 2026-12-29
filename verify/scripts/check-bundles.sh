@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Re-check certificate bundles (linear static, plastic collapse, load combinations) with
+# Re-check certificate bundles (linear static, plastic collapse, load combinations, P-Delta) with
 # the verified Lean checker (CERTIFY.md, "Independent checking: certificate bundles").
 #
 #   scripts/check-bundles.sh [--no-generate] [DIR...]

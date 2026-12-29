@@ -23,8 +23,10 @@ import { refreshRatios } from '../section/drawn';
 import {
   emptyDetailingStore, migrateDetailingStore, type DetailingStore,
 } from '../engine/detailing/assembly';
-import { migrateRegulations, type StoredRegulations } from '../codes/roles';
-import { defaultLoadCases, defaultCombinations, DEFAULT_CASE_NAME_KEYS } from '../model/default-loads';
+import { migrateRegulations, REGULATIONS_SCHEMA_VERSION, type StoredRegulations } from '../codes/roles';
+import { regulationsForCountry } from '../codes/country-defaults';
+import { workingCountry } from './working-country';
+import { defaultLoadCases, defaultCombinations, DEFAULT_CASE_NAME_KEYS, DEFAULT_STEEL_NAME_KEY } from '../model/default-loads';
 import {
   cloneStoredJointDesigns, type StoredJointDesigns,
 } from '../connection/joint-choices';
@@ -72,6 +74,7 @@ import { loadFixture, validateFixtureReferences, type JSONModel } from '../templ
 import { inferLoadCaseType } from '../engine/combinations-service';
 import { constraintsAcrossDepth, constraintsInXZ, planeConstraintRefusal } from '../engine/constraint-2d-remap';
 import { addsLoop, singleSolveModel } from '../engine/case-effects';
+import { subdivideForAnalysis, type Subdivision } from '../model/edit/analysis-subdivision';
 import { t } from '../i18n';
 import { GRAVITY_SELF_WEIGHT, planSelfWeight, type SelfWeightLoad } from '../engine/analysis-settings';
 import { type ModelData, shellsRequirePro3D, validateAndSolve2D, validateAndSolve2DAsync, buildSolverInput2D, validateAndSolve3D, validateAndSolve3DAsync, linearSolveInput3D, buildSolverInput3D as buildSolverInput3DFn, solveCombinations2D, solveCombinations3D as solveCombinations3DFn, solveCombinations3DParallel as solveCombinations3DParallelFn } from '../engine/solver-service';
@@ -79,6 +82,8 @@ import { solveCasesOnly2D, solveCasesOnly3D } from '../engine/solver-service';
 import { computeInfluenceLine as computeInfluenceLineFn } from '../engine/influence-service';
 import { checkStretch, checkPosition, editKeepsPlace, loadedLength } from '../model/loads/load-stretch';
 import { to2D, remapNodalLoad2D, remapMoment2D, type DrawPlane } from '../geometry/plane-projection';
+import { asPlaneSupport, spaceSupportInPlane } from '../geometry/plane-support';
+import { tp } from '../i18n';
 import { type Element3DMetadata, type MemberOffset } from '../model/element-3d-metadata';
 import type { ModelProvenance } from '../model/provenance';
 export type { MemberOffset, MemberOffsetVec } from '../model/element-3d-metadata';
@@ -87,7 +92,7 @@ import { requirePlanarPointMoment } from '../engine/member-point-loads';
 import { memberFrame3D } from '../engine/member-loads';
 import { hasMemberOffset } from '../engine/member-offsets';
 import { transverseSign } from '../engine/transverse-sign-2d';
-import { planarNodalMoment, type PlanarMomentFields } from '../engine/planar-point-load';
+import type { PlanarMomentFields } from '../engine/planar-point-load';
 import { plainDeepCopy } from '../utils/plain-deep-copy';
 // Cycle-safe: switch-2d imports this module, but resetSwitchBackup is a
 // hoisted function declaration and is only ever CALLED at runtime (clear(),
@@ -218,7 +223,7 @@ export interface Section {
    * A composite column's section (`model/building/catalogue-section.ts`): what it is made of. Its
    * a, iz and iy are already in its concrete's units; this says which profile and how.
    */
-  composite?: { kind: import('../model/building/catalogue-section').CompositeKind; profile: string };
+  composite?: { kind: import('../model/building/catalogue-section').CompositeKind; profile: string; concreteId?: number };
   /**
    * Whether the section is rolled or welded, as the user declares it. Absent: not declared.
    *
@@ -510,12 +515,16 @@ export interface Element extends Element3DMetadata {
    * (no tension limit). Absent: none of them, and the check says so.
    */
   steelSlenderness?: SteelSlendernessData;
+  /** How a cold-formed member is held and supported, for CIRSOC 303 (`codes/argentina/cirsoc303.ts`). */
+  coldFormed?: import('../engine/codes/argentina/cirsoc303').ColdFormedDeclarations;
   /** A steel-concrete member (filled or encased column, beam under a slab): AISC 360-10 Chapter I. */
   composite?: import('../engine/design/materials/composite').CompositeSpec;
+  /** The slab this member is a rib of (`model/building/slab-ribs.ts`): designed with that slab's system, never as a member. */
+  slabRib?: number;
 }
 
 /** Element fields only the steel checks read: edited on the design channel, so the solve survives them. */
-export const STEEL_CHECK_FIELDS = ['bracing', 'steelSlenderness'] as const;
+export const STEEL_CHECK_FIELDS = ['bracing', 'steelSlenderness', 'coldFormed'] as const;
 export type SteelCheckField = typeof STEEL_CHECK_FIELDS[number];
 
 /** A camera the user named: where it stands and what it looks at, in scene coordinates. */
@@ -1223,7 +1232,6 @@ function createModelStore() {
 
   const normalize2DSupportType = (type: SupportType): SupportType =>
     type === 'rollerY' ? 'rollerZ' : type;
-  const canonicalLoadFz = (load: Partial<NodalLoad>): number => load.fz ?? load.fy ?? 0;
   function writePlanarMoment(data: PlanarMomentFields, moment: number | undefined): void {
     delete data.mz;
     if ('enteredZeroMoment' in data) delete data.enteredZeroMoment;
@@ -1235,8 +1243,15 @@ function createModelStore() {
   const loadList = batchedList<Load>();
   const constraintList = batchedList<Constraint3D>();
   let authoredFootings = $state.raw(new Map<number, Footing>());
+  /** A new project's codes are written into it, so it keeps them whoever opens it and wherever. */
+  const countryRegulations = (): StoredRegulations => ({
+    version: REGULATIONS_SCHEMA_VERSION,
+    roles: regulationsForCountry(workingCountry()),
+  });
+
   let model = $state<LiveStructureModel>({
     name: t('tabBar.newStructure'),
+    regulations: countryRegulations(),
     nodes: new Map(),
     materials: new Map(),
     sections: new Map(),
@@ -1306,14 +1321,7 @@ function createModelStore() {
         return { type: 'distributed', data: { id: d.id, elementId: d.elementId, qI, qJ, caseId: d.caseId, ...interval } };
       }
       if (plane === 'xy') return l;
-      if (l.type === 'nodal') {
-        const d = l.data;
-        const f = remapNodalLoad2D(plane, d.fx, canonicalLoadFz(d), 0);
-        const data = { ...d, fx: f.fx, fz: f.fy };
-        const moment = planarNodalMoment(d);
-        if (moment !== null) writePlanarMoment(data, remapMoment2D(plane, 0, 0, moment ?? 0));
-        return { ...l, data };
-      }
+      // A planar nodal load is told in the drawing plane, as the canvas draws it and as every other planar load is read: read as global X, Y and about Z, its vertical force and its moment have no place off XY and are lost.
       if (l.type === 'nodal3d') {
         const d = l.data;
         const f = remapNodalLoad2D(plane, d.fx, d.fy, d.fz);
@@ -1372,16 +1380,12 @@ function createModelStore() {
       }
     }
 
-    // Remap 3D supports to 2D equivalents
-    const sup3dTo2d: Record<string, string> = {
-      'fixed3d': 'fixed', 'pinned3d': 'pinned', 'spring3d': 'spring',
-      'rollerXZ': 'rollerX', 'rollerXY': 'rollerX', 'rollerYZ': 'rollerX',
-      'custom3d': 'pinned',
-    };
     const remappedSupports = new Map<number, any>();
     for (const [id, sup] of model.supports) {
-      const type2d = sup3dTo2d[sup.type] ?? sup.type;
-      remappedSupports.set(id, { ...sup, type: type2d });
+      const kind = spaceSupportInPlane(plane, sup);
+      if (kind === null) throw new ModelInputError(tp('svc.customSupportOffPlane', { node: sup.nodeId, plane: plane.toUpperCase() }));
+      if (kind === 'none') continue;
+      remappedSupports.set(id, kind ? asPlaneSupport(sup, kind) : { ...sup, type: sup.type === 'spring3d' ? 'spring' : sup.type });
     }
 
     // Connectors are pure node-id + stiffness pairs — no geometry to remap.
@@ -1444,6 +1448,7 @@ function createModelStore() {
   // Default material and section
   const defaultMaterial: Material = {
     id: 1,
+    // Fixtures are recognised by this exact name; models get `steelInLanguage()`.
     name: 'Acero A36',
     userDefined: false,
     e: 200000,
@@ -1455,6 +1460,8 @@ function createModelStore() {
     // material lacks Fu", which is what a first user met on opening the steel design.
     fu: 400,
   };
+
+  const steelInLanguage = (): Material => ({ ...defaultMaterial, name: t(DEFAULT_STEEL_NAME_KEY) });
 
   const defaultSection: Section = {
     id: 1,
@@ -1471,7 +1478,7 @@ function createModelStore() {
   };
 
   // Initialize with defaults
-  model.materials.set(1, defaultMaterial);
+  model.materials.set(1, steelInLanguage());
   model.sections.set(1, defaultSection);
   nextId.material = 2;
   nextId.section = 2;
@@ -1479,6 +1486,7 @@ function createModelStore() {
   // History integration — set externally to avoid circular import
   let _pushUndo: (() => void) | null = null;
   const _unsettled = new Set<(why: SettleReason) => void>();
+  let _pendingWork = $state(0);
   let _settling = false;
   const settlePending = (why: SettleReason = 'edit') => {
     if (_settling) return;
@@ -1755,6 +1763,18 @@ function createModelStore() {
     };
   }
 
+  function analysisData3D(includeSelfWeight: boolean, opts: { basic?: boolean; uncut?: boolean; caseDisplacements?: boolean }): ModelData {
+    // Loads that follow the model (floor-load definitions) brought up to date first, unless this is
+    // read inside a reactive computation, which must not write the model.
+    requireModelInput(model);
+    if (!$effect.tracking()) _beforeAnalysisInput?.();
+    const loads = model.loads.filter((l) => (opts.caseDisplacements || l.type !== 'displacement3d') && !(opts.uncut && l.type === 'pointOnElement3d'));
+    return { nodes: model.nodes, elements: model.elements, supports: model.supports,
+      loads, loadCases: model.loadCases, materials: model.materials, sections: model.sections, analysis: analysisFor(!opts.basic, includeSelfWeight), groups: model.groups,
+      plates: model.plates, quads: model.quads,
+      constraints: model.constraints, connectors: model.connectors } as ModelData;
+  }
+
   /**
    * The analysis rules a solve reads. Basic has its own self-weight toggle and no rule of its own:
    * a model that visited PRO carries a stated rule (`selfWeight: []` when it had none), and it
@@ -1809,6 +1829,13 @@ function createModelStore() {
 
   function retainLoads(target: IndexedTarget, ids: ReadonlySet<number>, keep: (load: Load) => boolean): void {
     if (loadIndex().on(target, ids)) model.loads = model.loads.filter(keep);
+  }
+
+  /** Quads and plates are read together by element id (results, floor design): a new one never takes an id the other kind has. */
+  function nextShellId(): number {
+    const id = Math.max(nextId.quad, nextId.plate);
+    nextId.quad = nextId.plate = id + 1;
+    return id;
   }
 
   function dropFromGroups(family: keyof GroupMembers, ids: ReadonlySet<number>): void {
@@ -2030,7 +2057,7 @@ function createModelStore() {
     setElementDesign(elemId: number, patch: { composite?: Element['composite'] }): void {
       const elem = model.elements.get(elemId);
       if (!elem) return;
-      _pushUndoSilent?.();
+      if (!_undoBatching) _pushUndoDesign?.();
       const plain = { ...($state.snapshot(elem) as Element), ...JSON.parse(JSON.stringify(patch)) } as Element;
       if ('composite' in patch && patch.composite === undefined) delete plain.composite;
       model.elements.set(elemId, plain);
@@ -2041,7 +2068,7 @@ function createModelStore() {
     setMaterialDesign(materialId: number, patch: { timber?: Material['timber'] }): void {
       const mat = model.materials.get(materialId);
       if (!mat) return;
-      _pushUndoSilent?.();
+      if (!_undoBatching) _pushUndoDesign?.();
       const plain = { ...($state.snapshot(mat) as Material), ...JSON.parse(JSON.stringify(patch)) } as Material;
       if ('timber' in patch && patch.timber === undefined) delete plain.timber;
       model.materials.set(materialId, plain);
@@ -2188,12 +2215,22 @@ function createModelStore() {
       const sameRest = JSON.stringify(model.deflectionLimits ?? null) === JSON.stringify(s.deflectionLimits ?? null)
         && JSON.stringify(model.designDecisions ?? null) === JSON.stringify(s.designDecisions ?? null);
       const stored = new Map(s.elements.map(([id, v]) => [id, v as Partial<Element>]));
-      const checkOnlyMoved = [...model.elements].filter(([id, e]) => STEEL_CHECK_FIELDS.some((f) => JSON.stringify(e[f] ?? null) !== JSON.stringify(stored.get(id)?.[f] ?? null)));
-      if (sameGroups && sameDesign && sameRest && checkOnlyMoved.length === 0) return;
+      const checkFields = [...STEEL_CHECK_FIELDS, 'composite'] as const;
+      const checkOnlyMoved = [...model.elements].filter(([id, e]) => checkFields.some((f) => JSON.stringify(e[f] ?? null) !== JSON.stringify(stored.get(id)?.[f] ?? null)));
+      const timberOf = new Map(s.materials.map(([id, v]) => [id, (v as Partial<Material>).timber]));
+      const timberMoved = [...model.materials].filter(([id, m]) => timberOf.has(id) && JSON.stringify(m.timber ?? null) !== JSON.stringify(timberOf.get(id) ?? null));
+      if (sameGroups && sameDesign && sameRest && checkOnlyMoved.length === 0 && timberMoved.length === 0) return;
+      if (timberMoved.length) {
+        for (const [id, m] of timberMoved) {
+          const { timber: _now, ...rest } = m, was = timberOf.get(id);
+          model.materials.set(id, { ...rest, ...(was ? { timber: JSON.parse(JSON.stringify(was)) } : {}) } as Material);
+        }
+        model.materials = new Map(model.materials);
+      }
       if (checkOnlyMoved.length) {
         for (const [id, e] of checkOnlyMoved) {
           const next: Record<string, unknown> = { ...e };
-          for (const f of STEEL_CHECK_FIELDS) {
+          for (const f of checkFields) {
             const v = stored.get(id)?.[f];
             if (v === undefined) delete next[f]; else next[f] = JSON.parse(JSON.stringify(v));
           }
@@ -2415,6 +2452,25 @@ function createModelStore() {
       }
     },
 
+    /** Commits only the shell maps: nothing but `setShellOffset`, `updateQuad` and `updatePlate` may run inside it. */
+    bulkShells(fn: () => void): void {
+      if (_bulkMutating) { fn(); return; }
+      if (!_undoBatching) _pushUndo?.();
+      const ownUndoBatch = !_undoBatching;
+      if (ownUndoBatch) _undoBatching = true;
+      _bulkMutating = true;
+      try {
+        fn();
+      } finally {
+        _bulkMutating = false;
+        if (ownUndoBatch) _undoBatching = false;
+        model.plates = new Map(model.plates);
+        model.quads = new Map(model.quads);
+        modelVersion++;
+        _onMutation?.();
+      }
+    },
+
     get modelVersion() { return modelVersion; },
     get loadEpoch() { return loadEpoch; },
     get projectEpoch() { return projectEpoch; },
@@ -2614,8 +2670,12 @@ function createModelStore() {
     /** Work told before any edit, undo, restore or analysis read lands, so it can finish or know it was undone; the returned function drops it. */
     untilSettled(settle: (why: SettleReason) => void): () => void {
       _unsettled.add(settle);
-      return () => { _unsettled.delete(settle); };
+      _pendingWork = _unsettled.size;
+      return () => { _unsettled.delete(settle); _pendingWork = _unsettled.size; };
     },
+
+    /** Whether work such as a sliced remesh is still landing; reading the model now would finish it at once. */
+    get hasPendingWork(): boolean { return _pendingWork > 0; },
 
     settlePending,
 
@@ -3141,12 +3201,12 @@ function createModelStore() {
     addShellEntry(kind: 'quad' | 'plate', fields: Omit<Quad, 'id'> | Omit<Plate, 'id'>): number {
       if (!_undoBatching) _pushUndo?.();
       if (kind === 'quad') {
-        const id = nextId.quad++;
+        const id = nextShellId();
         model.quads.set(id, { ...JSON.parse(JSON.stringify(fields)), id } as Quad);
         if (!_bulkMutating) model.quads = new Map(model.quads);
         return id;
       }
-      const id = nextId.plate++;
+      const id = nextShellId();
       model.plates.set(id, { ...JSON.parse(JSON.stringify(fields)), id } as Plate);
       if (!_bulkMutating) model.plates = new Map(model.plates);
       return id;
@@ -3234,10 +3294,10 @@ function createModelStore() {
       return id;
     },
 
-    addThermalLoad(elementId: number, dtUniform: number, dtGradient: number = 0, caseId?: number): number {
+    addThermalLoad(elementId: number, dtUniform: number, dtGradient: number = 0, caseId?: number, extra?: Pick<ThermalLoad, 'dtGradientY'>): number {
       if (!_undoBatching) _pushUndo?.();
       const id = nextId.load++;
-      const data: ThermalLoad = { id, elementId, dtUniform, dtGradient };
+      const data: ThermalLoad = { id, elementId, dtUniform, dtGradient, ...extra };
       if (caseId !== undefined) data.caseId = caseId;
       const entry = { type: 'thermal' as const, data };
       loadList.append([entry]);
@@ -3260,12 +3320,12 @@ function createModelStore() {
 
     addDistributedLoad3D(
       elementId: number, qYI: number, qYJ: number, qZI: number, qZJ: number, a?: number, b?: number, caseId?: number,
-      opts: { frame?: import('../engine/member-loads').MemberFrame; qXI?: number; qXJ?: number } = {},
+      opts: { frame?: import('../engine/member-loads').MemberFrame; qXI?: number; qXJ?: number; generatedBy?: string } = {},
     ): number {
       if (!_undoBatching) _pushUndo?.();
       this.ensureSpaceCoordinates();
       const id = nextId.load++;
-      const data: DistributedLoad3D = { id, elementId, qYI, qYJ, qZI, qZJ };
+      const data: DistributedLoad3D = { id, elementId, qYI, qYJ, qZI, qZJ, ...(opts.generatedBy ? { generatedBy: opts.generatedBy } : {}) };
       if (opts.frame && opts.frame !== 'local') data.frame = opts.frame;
       if (opts.qXI || opts.qXJ) { data.qXI = opts.qXI ?? 0; data.qXJ = opts.qXJ ?? opts.qXI ?? 0; }
       if (a !== undefined && a > 0) data.a = a;
@@ -3276,12 +3336,13 @@ function createModelStore() {
       return id;
     },
 
-    addPointLoadOnElement3D(elementId: number, a: number, py: number, pz: number, caseId?: number): number {
+    addPointLoadOnElement3D(elementId: number, a: number, py: number, pz: number, caseId?: number,
+      extra?: Partial<Pick<PointLoadOnElement3D, 'px' | 'mx' | 'my' | 'mz' | 'frame'>>): number {
       // Undo first, so that undoing the load stands the plane model back up.
       if (!_undoBatching) _pushUndo?.();
       this.ensureSpaceCoordinates();
       const id = nextId.load++;
-      const data: PointLoadOnElement3D = { id, elementId, a, py, pz };
+      const data: PointLoadOnElement3D = { id, elementId, a, py, pz, ...extra };
       if (caseId !== undefined) data.caseId = caseId;
       const entry = { type: 'pointOnElement3d' as const, data };
       loadList.append([entry]);
@@ -3455,7 +3516,7 @@ function createModelStore() {
 
     addPlate(nodes: [number, number, number], materialId: number, thickness: number, metadata?: Pick<Plate, 'offset'>): number {
       if (!_undoBatching) _pushUndo?.();
-      const id = nextId.plate++;
+      const id = nextShellId();
       model.plates.set(id, { id, nodes, materialId, thickness, ...(metadata?.offset ? { offset: { ...metadata.offset } } : {}) });
       if (!_bulkMutating) model.plates = new Map(model.plates);
       return id;
@@ -3481,12 +3542,12 @@ function createModelStore() {
         ...(data.materialId !== undefined ? { materialId: data.materialId } : {}),
         ...(data.thickness !== undefined ? { thickness: data.thickness } : {}),
       });
-      model.plates = new Map(model.plates);
+      if (!_bulkMutating) model.plates = new Map(model.plates);
     },
 
     addQuad(nodes: [number, number, number, number], materialId: number, thickness: number, metadata?: Pick<Quad, 'offset' | 'curved'>): number {
       if (!_undoBatching) _pushUndo?.();
-      const id = nextId.quad++;
+      const id = nextShellId();
       model.quads.set(id, {
         id, nodes, materialId, thickness,
         ...(metadata?.offset ? { offset: { ...metadata.offset } } : {}),
@@ -4052,12 +4113,13 @@ function createModelStore() {
       // A new model is a new project: it adopts the edition in force, not whatever the
       // previously open project happened to be designed to.
       model.codeSettings = defaultCodeSettings();
+      model.regulations = countryRegulations();
       model.detailing = emptyDetailingStore();
       // A new project has no designed joints. Same reasoning as the soil two blocks up: keeping
       // them would attach the previous project's bolts to this one's node ids.
       model.jointDesigns = undefined;
       // Reset materials/sections to defaults
-      model.materials = new Map([[1, { ...defaultMaterial }]]);
+      model.materials = new Map([[1, steelInLanguage()]]);
       // Resolve the default profile's canonical state too. `clear()` runs on
       // every new model and before every example load, so leaving it
       // unresolved is what made a freshly loaded example report its section as
@@ -4090,6 +4152,11 @@ function createModelStore() {
       // overwrite the NEXT model. (File open is covered in file.ts; undo/redo
       // deliberately is not — see switch-2d.ts.)
       resetSwitchBackup();
+    },
+
+    /** The steel a new model starts with, named in the reader's language. */
+    defaultSteel(): Material {
+      return steelInLanguage();
     },
 
     /** Replace model geometry data in-place (for simplified 2D model swap). No undo. */
@@ -4340,24 +4407,24 @@ function createModelStore() {
     },
 
     // ─── Load Case Colors ───
-    getLoadCaseColor(caseId: number): string {
+    getLoadCaseColor(caseId: number, cases = model.loadCases): string {
       const TYPE_COLORS: Record<string, string> = {
         'D': '#ff4444', 'L': '#4ea8de', 'W': '#4ecdc4', 'E': '#e9c46a',
         'S': '#b0bec5', 'T': '#ff8a65', 'Lr': '#7986cb', 'R': '#4db6ac', 'H': '#9575cd',
       };
       const ROTATING_COLORS = ['#a855f7', '#f97316', '#22d3ee', '#84cc16', '#f43f5e'];
-      const lc = model.loadCases.find(c => c.id === caseId);
+      const lc = cases.find(c => c.id === caseId);
       if (!lc) return '#ff4444';
       if (lc.type && TYPE_COLORS[lc.type]) return TYPE_COLORS[lc.type];
       // Fallback: check name for backward compat with old models
       if (TYPE_COLORS[lc.name]) return TYPE_COLORS[lc.name];
       // For custom cases, assign rotating colors based on position
-      const idx = model.loadCases.filter(c => !(c.type && TYPE_COLORS[c.type]) && !TYPE_COLORS[c.name]).indexOf(lc);
+      const idx = cases.filter(c => !(c.type && TYPE_COLORS[c.type]) && !TYPE_COLORS[c.name]).indexOf(lc);
       return ROTATING_COLORS[idx % ROTATING_COLORS.length];
     },
 
-    getLoadCaseName(caseId: number): string {
-      const lc = model.loadCases.find(c => c.id === caseId);
+    getLoadCaseName(caseId: number, cases = model.loadCases): string {
+      const lc = cases.find(c => c.id === caseId);
       if (!lc) return '?';
       return lc.type || lc.name || '?';
     },
@@ -4393,6 +4460,11 @@ function createModelStore() {
       // single solve (which takes every stated row) and not the combinations.
       if (model.analysis?.selfWeight?.some((s) => s.caseId === id)) {
         model.analysis = { ...model.analysis, selfWeight: model.analysis.selfWeight.filter((s) => s.caseId !== id) };
+      }
+      if (model.analysis?.referenceCases?.includes(id)) {
+        const { referenceCases, ...rest } = model.analysis;
+        const left = referenceCases.filter((c) => c !== id);
+        model.analysis = left.length ? { ...rest, referenceCases: left } : rest;
       }
       // And the cases that take it in, or read their notional loads off it.
       for (const lc of model.loadCases) {
@@ -4717,18 +4789,14 @@ function createModelStore() {
      * (`engine/variable-members.ts`), for what names the model's nodes and members.
      */
     buildSolverInput3D(includeSelfWeight = false, leftHand = false, opts: { expandMemberOffsets?: boolean; basic?: boolean; uncut?: boolean; caseDisplacements?: boolean } = {}): SolverInput3D | null {
-      // Loads that follow the model (floor-load definitions) brought up to date first, unless this is
-      // read inside a reactive computation, which must not write the model.
-      requireModelInput(model);
-      if (!$effect.tracking()) _beforeAnalysisInput?.();
-      const loads = model.loads.filter((l) => (opts.caseDisplacements || l.type !== 'displacement3d') && !(opts.uncut && l.type === 'pointOnElement3d'));
-      return buildSolverInput3DFn(
-        { nodes: model.nodes, elements: model.elements, supports: model.supports,
-          loads, loadCases: model.loadCases, materials: model.materials, sections: model.sections, analysis: analysisFor(!opts.basic, includeSelfWeight), groups: model.groups,
-          plates: model.plates, quads: model.quads,
-          constraints: model.constraints, connectors: model.connectors },
-        includeSelfWeight, leftHand, opts,
-      );
+      return buildSolverInput3DFn(analysisData3D(includeSelfWeight, opts), includeSelfWeight, leftHand, opts);
+    },
+
+    /** The same input with every member cut into `pieces` equal segments, and the cut that made it. */
+    buildMeshedSolverInput3D(pieces: number, includeSelfWeight = false, leftHand = false, opts: { expandMemberOffsets?: boolean; basic?: boolean; caseDisplacements?: boolean } = {}): { input: SolverInput3D; sub: Subdivision } | null {
+      const sub = subdivideForAnalysis(analysisData3D(includeSelfWeight, opts), pieces);
+      const input = buildSolverInput3DFn(sub.model, includeSelfWeight, leftHand, opts);
+      return input ? { input, sub } : null;
     },
 
     solve3D(includeSelfWeight = false, leftHand = false, isPro = false): AnalysisResults3D | string | null {
@@ -4878,6 +4946,7 @@ function createModelStore() {
         addDistributedLoad3D: this.addDistributedLoad3D.bind(this),
         addNodalLoad3D: this.addNodalLoad3D.bind(this),
         addSurfaceLoad3D: this.addSurfaceLoad3D.bind(this),
+        addPointLoadOnElement3D: this.addPointLoadOnElement3D.bind(this),
         addPlate: this.addPlate.bind(this),
         addQuad: this.addQuad.bind(this),
         addConstraint: this.addConstraint.bind(this),
@@ -4899,7 +4968,11 @@ function createModelStore() {
       // first, the PRO panel's self-weight effect ran during this await, found an empty model
       // without a rule and stated `selfWeight: []` for it, and the check below then took that
       // [] for the example's own rule: the example solved without its self-weight.
-      const json = (options.fetched ?? await loader()) as JSONModel;
+      // A copy: the loader keeps its objects, and the cached fixture must open as written the next time, in any language.
+      // A built JSON import is a module namespace, which cannot be cloned: its default export or its own fields are.
+      const raw = (options.fetched ?? await loader()) as Record<string, unknown>;
+      const plain = Object.prototype.toString.call(raw) === '[object Module]' ? (raw.default ?? { ...raw }) : raw;
+      const json = structuredClone(plain) as JSONModel;
       if (loadEpoch !== epoch) return false;
       validateFixtureReferences(json);
       const seed = options.defaults ? { ...options.defaults.material, id: defaultMaterial.id } : defaultMaterial;
@@ -4907,7 +4980,7 @@ function createModelStore() {
       const bundledSteel = first && !fixture && !options.defaults && Object.entries(first).every(([key, value]) => defaultMaterial[key as keyof Material] === value);
       const steelFields = bundledSteel ? { userDefined: defaultMaterial.userDefined, fy: defaultMaterial.fy, fu: defaultMaterial.fu } : {};
       const authored = first && typeof first.nu === 'number' && typeof first.rho === 'number'
-        ? { ...steelFields, ...first, name: seed.name, e: seed.e, nu: first.nu, rho: first.rho } : undefined;
+        ? { ...steelFields, ...first, name: options.defaults ? seed.name : steelInLanguage().name, e: seed.e, nu: first.nu, rho: first.rho } : undefined;
       const { fetched: _fetched, ...given } = options;
       const opts = { ...given, firstMaterialInstalled: !!authored };
       this.batch(() => {
@@ -5100,8 +5173,12 @@ function createModelStore() {
       // specified) on sections WITHOUT canonical geometry: on a geometry-backed
       // section the derived values are outputs of the polygons, and writing
       // rectangle-formula numbers over them is how a catalogue IPE ends up
-      // displaying a rectangle's area in the table.
-      if (data.shape === undefined && sec.canonical?.kind !== 'geometry-backed') {
+      // displaying a rectangle's area in the table. Nor on an edit that brings its own
+      // area and inertias, nor on a section of several profiles: a pair has an overall
+      // b×h and no shape, and is no rectangle.
+      const bringsItsOwn = [data.a, data.iy, data.iz].every((v) => v !== undefined && Number.isFinite(v) && v > 0);
+      const assembly = updated.composition !== undefined && updated.composition.arrangement !== 'single';
+      if (data.shape === undefined && !bringsItsOwn && !assembly && sec.canonical?.kind !== 'geometry-backed') {
         const b = data.b ?? sec.b;
         const h = data.h ?? sec.h;
         if (b !== undefined && h !== undefined && b > 0 && h > 0 && (data.b !== undefined || data.h !== undefined)) {
@@ -5229,11 +5306,11 @@ function createModelStore() {
     },
 
     // Get element length
-    getElementLength(elemId: number): number {
-      const elem = model.elements.get(elemId);
+    getElementLength(elemId: number, geometry: Pick<StructureModel, 'nodes' | 'elements'> = model): number {
+      const elem = geometry.elements.get(elemId);
       if (!elem) return 0;
-      const ni = model.nodes.get(elem.nodeI);
-      const nj = model.nodes.get(elem.nodeJ);
+      const ni = geometry.nodes.get(elem.nodeI);
+      const nj = geometry.nodes.get(elem.nodeJ);
       if (!ni || !nj) return 0;
       const dz = (nj.z ?? 0) - (ni.z ?? 0);
       return Math.sqrt((nj.x - ni.x) ** 2 + (nj.y - ni.y) ** 2 + dz ** 2);
@@ -5241,13 +5318,13 @@ function createModelStore() {
 
     /** Get angle (radians) of element connected to node. If multiple, returns average.
      *  Angle is measured from positive X axis. 0 = horizontal right, PI/2 = up. */
-    getElementAngleAtNode(nodeId: number): number {
+    getElementAngleAtNode(nodeId: number, geometry: Pick<StructureModel, 'nodes' | 'elements'> = model): number {
       let sumAngle = 0;
       let count = 0;
-      for (const elem of model.elements.values()) {
+      for (const elem of geometry.elements.values()) {
         if (elem.nodeI === nodeId || elem.nodeJ === nodeId) {
-          const ni = model.nodes.get(elem.nodeI);
-          const nj = model.nodes.get(elem.nodeJ);
+          const ni = geometry.nodes.get(elem.nodeI);
+          const nj = geometry.nodes.get(elem.nodeJ);
           if (!ni || !nj) continue;
           // Angle from the node's perspective (pointing away from the node)
           let angle: number;

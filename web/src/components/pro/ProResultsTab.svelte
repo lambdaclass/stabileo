@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import { resultComponents } from '../../lib/axes/result-components';
   import { axesStore } from '../../lib/axes/axes.svelte';
   import { userDof } from '../../lib/axes/typed-frame';
@@ -11,6 +12,7 @@
   import { modelStore, uiStore, resultsStore } from '../../lib/store';
   import ProResultScopes from './ProResultScopes.svelte';
   import ProNonlinearReport from './ProNonlinearReport.svelte';
+  import ProFoundationResults from './ProFoundationResults.svelte';
   import ResultChecks from '../ResultChecks.svelte';
   import ResultSelfChecks from '../ResultSelfChecks.svelte';
   import { certificateStore, formatBound } from '../../lib/store/certificate.svelte';
@@ -31,6 +33,15 @@
   import PlateResults from './plates/PlateResults.svelte';
   import PieceResults from './pieces/PieceResults.svelte';
   import ProRecordVideo from './ProRecordVideo.svelte';
+  import { RESULT_CHOICES, currentResultChoice } from '../../lib/pro/result-choices';
+  import ResultTiles from './ResultTiles.svelte';
+  import LoadPicker from './LoadPicker.svelte';
+  import { currentLoadDrawView, loadsLayerDrawn } from '../../lib/viewport3d/load-drawn';
+  import { resultsPanelView as resTab } from '../../lib/store/results-panel-view.svelte';
+  import ShellComponentPicker from './ShellComponentPicker.svelte';
+  import { contourOptions } from '../../lib/store/contour-options.svelte';
+  import { proNav } from '../../lib/store/pro-nav.svelte';
+  import Icon from '../ribbon/Icon.svelte';
   import { fmtQ, unitQ } from '../../lib/store/display-units.svelte';
   import QuantityInput from './loads/QuantityInput.svelte';
   import { dofQuantity } from '../../lib/utils/units';
@@ -157,26 +168,6 @@
   /** Per table: the result set on screen, or read across the active combinations. */
   let tableModes = $state<Record<'reactions' | 'forces' | 'displacements', TableMode>>({ reactions: 'current', forces: 'current', displacements: 'current' });
 
-  function switchView(mode: ViewMode) {
-    if (mode === 'combo') {
-      const id = resultsStore.activeComboId ?? comboKeys[0] ?? null;
-      if (id === null) return;
-      resultsStore.activeComboId = id;
-    }
-    resultsStore.activeView = mode;
-  }
-
-  function onCaseChange(e: Event) {
-    const v = (e.target as HTMLSelectElement).value;
-    if (v === '') { resultsStore.activeCaseId = null; resultsStore.activeView = 'single'; return; }
-    resultsStore.activeCaseId = Number(v);
-  }
-
-  function onComboChange(e: Event) {
-    resultsStore.activeComboId = Number((e.target as HTMLSelectElement).value);
-    resultsStore.activeView = 'combo';
-  }
-
   function fmtNum(n: number): string {
     if (n === 0) return '0';
     if (Math.abs(n) < 0.001) return n.toExponential(2);
@@ -187,6 +178,43 @@
   function onDeformedScaleInput(e: Event) {
     resultsStore.deformedScale = Number((e.target as HTMLInputElement).value);
   }
+
+/** The result on screen, from the list the ribbon's results menu shows. */
+  const currentChoice = $derived(currentResultChoice(resultsStore.diagramType, resultsStore.colorMapKind));
+  const cur = $derived(RESULT_CHOICES.find((c) => c.id === currentChoice));
+  function pickResult(id: string) {
+    const c = RESULT_CHOICES.find((x) => x.id === id);
+    if (!c) return;
+    if (c.id === 'stress') resultsStore.colorMapKind = 'stress';
+    resultsStore.diagramType = c.diagram as never;
+  }
+  /** The cases, the combinations and the envelope as one choice: what the results on screen are for. */
+  const loadValue = $derived(viewMode === 'envelope' ? 'env' : viewMode === 'combo' ? `combo:${resultsStore.activeComboId}` : resultsStore.activeCaseId == null ? 'all' : `case:${resultsStore.activeCaseId}`);
+  /** A deformed shape or a stress map is of one load state: an envelope has neither. */
+  const envelopeShown = $derived(!!resultsStore.fullEnvelope3D && resultsStore.diagramType !== 'deformed' && resultsStore.diagramType !== 'colorMap');
+  $effect(() => {
+    if (envelopeShown || viewMode !== 'envelope') return;
+    if (resultsStore.singleResults3D) pickLoad('all');
+    else if (comboKeys.length) pickLoad(`combo:${comboKeys[0]}`);
+    else if (caseKeys.length) pickLoad(`case:${caseKeys[0]}`);
+  });
+  function pickLoad(v: string) {
+    if (v === 'env') { resultsStore.activeView = 'envelope'; return; }
+    if (v === 'all') { resultsStore.activeCaseId = null; resultsStore.activeView = 'single'; return; }
+    const [kind, id] = v.split(':');
+    if (kind === 'combo') { resultsStore.activeComboId = Number(id); resultsStore.activeView = 'combo'; return; }
+    resultsStore.activeView = 'single';
+    resultsStore.activeCaseId = Number(id);
+  }
+  /** The outputs in the order a reader checks a solve: equilibrium, then how it moves, then what it carries. */
+  const OUT_GROUPS = [
+    { key: 'proResults.grpEquilibrium', ids: ['statics', 'reactions', 'constraints'] },
+    { key: 'proResults.grpDisplacements', ids: ['displacements', 'deflections', 'drift', 'centres'] },
+    { key: 'proResults.grpForces', ids: ['forces', 'memberStress', 'shells', 'nodalShells'] },
+    { key: 'proResults.grpTools', ids: ['query', 'report', 'diagnostics'] },
+  ];
+  let outOpen = $state(false);
+  let pickOpen = $state(false);
 
   const caseKeys = $derived([...resultsStore.displaySets3D.cases.keys()]);
   const comboKeys = $derived([...resultsStore.displaySets3D.combos.keys()]);
@@ -287,6 +315,8 @@
     if (!isForceDiagram || queryScope === 'selected') return;
     if (queryElementIds.length === 0) return;
     const target = new Set(queryElementIds);
+    // A query over every member marks nothing: the whole model in the selection colour hides the diagram it reads.
+    if (target.size >= modelStore.elements.size) return;
     untrack(() => {
       // Never override a MANUAL selection (click / box-select): the query
       // pushes its set only over result-driven or empty selections, so a
@@ -414,6 +444,18 @@
 {/snippet}
 
 
+<svelte:window onpointerdown={(e) => { const el = e.target as Element; if (outOpen && !el.closest?.('.rp-out')) outOpen = false; if (pickOpen && !el.closest?.('.rp-pick')) pickOpen = false; }} onkeydown={(e) => { if (e.key === 'Escape') { outOpen = false; pickOpen = false; } }} />
+
+{#snippet loadsField()}
+  {#if comboKeys.length || caseKeys.length || resultsStore.fullEnvelope3D}
+    <div class="rp-field"><span>{t('proResults.loads')}</span>
+      <LoadPicker value={loadValue} hasAll={!!resultsStore.singleResults3D} hasEnvelope={envelopeShown} onpick={pickLoad}
+        cases={caseKeys.map((cid) => ({ id: cid, name: resultCaseName(cid, modelStore.loadCases, t('svc.settlementCase'), t('pro.caseN')), type: modelStore.loadCases.find((c) => c.id === cid)?.type ?? '' }))}
+        combos={comboKeys.map((cid) => { const cb = modelStore.combinations.find((c) => c.id === cid); return { id: cid, name: cb ? cb.name : `${t('pro.comboN')}${cid}` }; })} />
+    </div>
+  {/if}
+{/snippet}
+
 <div class="pro-res">
   <ResultSelfChecks />
   <div class="pro-res-header">
@@ -429,7 +471,36 @@
   </div>
 
   {#if results}
-    <!-- 3D Visualization controls -->
+    <div class="rp-tabs" role="tablist">
+      <button role="tab" class:on={resTab.view === 'graphics'} aria-selected={resTab.view === 'graphics'} onclick={() => (resTab.view = 'graphics')} data-testid="pr-results-tab-graphics">{t('proResults.tabGraphics')}</button>
+      <button role="tab" class:on={resTab.view === 'tables'} aria-selected={resTab.view === 'tables'} onclick={() => (resTab.view = 'tables')} data-testid="pr-results-tab-tables">{t('proResults.tabTables')}</button>
+    </div>
+
+    {#if resTab.view === 'graphics'}
+    <section class="rp-card" data-testid="pr-results-what">
+      <h4 class="rp-title">{t('proResults.cardShow')}</h4>
+      <div class="rp-field"><span>{t('proResults.result')}</span>
+        <div class="rp-pick">
+          <button class="rp-out-btn" aria-haspopup="menu" aria-expanded={pickOpen} onclick={() => (pickOpen = !pickOpen)} data-testid="pr-result-select">
+            <span class="rp-pick-icon"><Icon name={cur?.icon ?? 'data'} rotate={cur?.rotate ?? 0} size={18} /></span>
+            <span>{cur ? (cur.label ? `${cur.label} · ${t(cur.labelKey)}` : t(cur.labelKey)) : t('proResults.otherView')}</span>
+            <span aria-hidden="true">▾</span>
+          </button>
+          {#if pickOpen}
+            <div class="rp-pop">
+              <ResultTiles label={t('proResults.result')}
+                tiles={RESULT_CHOICES.map((c) => ({ id: c.id, icon: c.icon, rotate: c.rotate, symbol: c.label, name: t(c.labelKey), enabled: true, active: c.id === currentChoice }))}
+                onpick={(id) => { pickResult(id); pickOpen = false; }} />
+            </div>
+          {/if}
+        </div>
+      </div>
+      {@render loadsField()}
+      <ProResultScopes />
+    </section>
+
+    <section class="rp-card">
+    <h4 class="rp-title">{t('proResults.cardDraw')}</h4>
     <div class="pro-viz-section">
       <div class="pro-viz-row">
         <!--
@@ -468,8 +539,6 @@
                 : t('results.asColourMap')}</button>
             {/each}
           </div>
-        {:else}
-          <span class="pro-viz-hint">{t('proResults.diagramInRibbon')}</span>
         {/if}
       </div>
 
@@ -514,20 +583,19 @@
       {/if}
       {#if resultsStore.diagramType === 'colorMap'}
         {#if resultsStore.colorMapKind === 'shellVonMises' || resultsStore.colorMapKind === 'shellBending' || (resultsStore.colorMapKind === 'stress' && resultsStore.stressShowShells)}
+          <ShellComponentPicker available={shellGroups.map(([g]) => g)} stats={shellStats as never} />
           <div class="pro-viz-row">
-            <label class="pro-viz-label">{t('pro.shellComponent')}</label>
-            <select class="pro-viz-sel" bind:value={resultsStore.shellContourComponent} data-testid="shell-component">
-              {#each shellGroups as [group, comps]}
-                <optgroup label={t(shellGroupLabelKey(group))}>
-                  {#each comps as c}
-                    {@const st = shellStats?.[c.key]?.status}
-                    <option value={c.key}>{t(shellComponentLabelKey(c.key))} ({c.unit}){st === 'negligible' ? ' — ≈0' : st === 'uniform' ? ` — ${t('shell.uniform')}` : ''}</option>
-                  {/each}
-                </optgroup>
+            <span class="pro-viz-label">{t('contour.style')}</span>
+            <div class="pro-seg" role="group" aria-label={t('contour.style')}>
+              {#each ['fill', 'lines', 'both'] as const as st (st)}
+                <button class="pro-seg-btn" class:on={contourOptions.style === st} onclick={() => (contourOptions.style = st)} data-testid="contour-style-{st}">{t(`contour.style.${st}`)}</button>
               {/each}
-            </select>
+            </div>
           </div>
-          <ProShellContourOptions />
+          <details class="rp-more" data-testid="contour-more">
+            <summary>{t('contour.more')}</summary>
+            <ProShellContourOptions />
+          </details>
         {/if}
       {/if}
 
@@ -580,18 +648,19 @@
           </div>
         {/if}
 
-      <div class="pro-viz-row">
-        {#if resultsStore.diagramType === 'deformed'}
+      {#if resultsStore.diagramType === 'deformed'}
+        <div class="pro-viz-row">
           <label class="pro-viz-check">
             <input type="checkbox" bind:checked={resultsStore.showDeformedValues} data-testid="pr-show-displacements" />
             {t('results.showDisplacements')}
           </label>
-        {:else}
-          <label class="pro-viz-check">
-            <input type="checkbox" checked={uiStore.showLoads3D} onchange={onToggleLoads} />
-            {t('pro.showLoads')}
-          </label>
-        {/if}
+        </div>
+      {/if}
+      <div class="pro-viz-row">
+        <label class="pro-viz-check">
+          <input type="checkbox" checked={loadsLayerDrawn(currentLoadDrawView())} onchange={onToggleLoads} data-testid="pr-show-loads" />
+          {t('pro.showLoads')}
+        </label>
       </div>
       <div class="pro-viz-row">
         <label class="pro-viz-check">
@@ -612,40 +681,22 @@
         </label>
         <button class="pro-viz-png" onclick={() => window.dispatchEvent(new CustomEvent('stabileo-export-png'))} title={t('annot.pngHint')} data-testid="pr-export-png">{t('annot.png')}</button>
       </div>
-    </div>
-
-    <ProResultScopes />
-    <ProNonlinearReport />
-
-    <!-- View mode selector -->
-    {#if comboKeys.length || caseKeys.length || resultsStore.fullEnvelope3D}
-      <div class="pro-view-selector">
-        <button class="pro-view-btn" class:active={viewMode === 'single'} onclick={() => switchView('single')}>{t('pro.viewCase')}</button>
-        <button class="pro-view-btn" class:active={viewMode === 'combo'} disabled={!comboKeys.length} onclick={() => switchView('combo')}>{t('pro.viewCombo')}</button>
-        <button class="pro-view-btn" class:active={viewMode === 'envelope'} disabled={!resultsStore.fullEnvelope3D} onclick={() => switchView('envelope')}>{t('pro.viewEnvelope')}</button>
-
-        {#if viewMode === 'single' && caseKeys.length > 0}
-          <select class="pro-view-sel" value={resultsStore.activeCaseId ?? ''} onchange={onCaseChange} data-testid="pr-case-select">
-            {#if resultsStore.singleResults3D}<option value="">{t('pro.queryAllLoads')}</option>{/if}
-            {#each caseKeys as cid}
-              <option value={cid}>{resultCaseName(cid, modelStore.loadCases, t('svc.settlementCase'), t('pro.caseN'))}</option>
-            {/each}
-          </select>
-        {/if}
-
-        {#if viewMode === 'combo' && comboKeys.length > 0}
-          <select class="pro-view-sel" value={resultsStore.activeComboId ?? ''} onchange={onComboChange} data-testid="pr-combo-select">
-            {#each comboKeys as cid}
-              {@const cb = modelStore.combinations.find(c => c.id === cid)}
-              <option value={cid}>{cb ? cb.name : `${t('pro.comboN')}${cid}`}</option>
-            {/each}
-          </select>
-        {/if}
+      <div class="pro-viz-row">
+        <label class="pro-viz-check">
+          <input type="checkbox" bind:checked={uiStore.showResultLegend} data-testid="pr-show-legend" />
+          {t('results.showScale')}
+        </label>
       </div>
-    {/if}
+    </div>
+    </section>
 
-    <!-- Results tables — each collapsible -->
+    <ProFoundationResults />
+    <ProNonlinearReport />
+    <button class="rp-export" onclick={() => window.dispatchEvent(new Event('stabileo-open-report'))} data-testid="pr-results-export-report">{t('proResults.exportReport')} →</button>
+    {:else}
     <div>
+      <button class="rp-export" onclick={() => proNav.ask('data')} data-testid="pr-results-export-tables">{t('proResults.exportTables')} →</button>
+      <div class="rp-tables-loads">{@render loadsField()}</div>
       <PlateResults />
       <PieceResults />
 
@@ -671,22 +722,29 @@
         The chosen table then gets the whole panel, which is more rows than any
         of them had before.
       -->
-      <h4 class="res-heading">{t('proResults.outputs')}</h4>
-      <div class="res-tabs" role="tablist">
-        {#each RES_SECTIONS as sec (sec.id)}
-          {@const n = sec.count()}
-          <button
-            class="res-tab"
-            class:on={resSection === sec.id}
-            role="tab"
-            aria-selected={resSection === sec.id}
-            disabled={n === 0 && !sec.always}
-            onclick={() => (resSection = sec.id)}
-            data-testid="res-tab-{sec.id}"
-          >
-            {t(sec.labelKey)}
-            {#if !sec.always}<span class="res-tab-n">{n}</span>{/if}
-          </button>
+      <div class="rp-tables-head">
+        <h4 class="rp-title">{t('proResults.outputs')}</h4>
+        {#each RES_SECTIONS.filter((x) => x.id === resSection) as cur (cur.id)}
+          <div class="rp-out">
+            <button class="rp-out-btn" aria-haspopup="listbox" aria-expanded={outOpen} onclick={() => (outOpen = !outOpen)} data-testid="res-section">
+              <span>{t(cur.labelKey)}</span>{#if !cur.always}<span class="res-tab-n">{cur.count()}</span>{/if}<span aria-hidden="true">▾</span>
+            </button>
+            <div class="rp-out-list" role="listbox" aria-label={t('proResults.outputs')} hidden={!outOpen}>
+              {#each OUT_GROUPS as g (g.key)}
+                {@const secs = g.ids.map((id) => RES_SECTIONS.find((x) => x.id === id)).filter((x) => !!x)}
+                {#if secs.length}
+                  <p class="rp-out-group">{t(g.key)}</p>
+                  {#each secs as sec (sec.id)}
+                    {@const n = sec.count()}
+                    <button class="res-tab" class:on={resSection === sec.id} role="option" aria-selected={resSection === sec.id}
+                      disabled={n === 0 && !sec.always} onclick={() => { resSection = sec.id; outOpen = false; }} data-testid="res-tab-{sec.id}">
+                      <span>{t(sec.labelKey)}</span>{#if !sec.always}<span class="res-tab-n">{n}</span>{/if}
+                    </button>
+                  {/each}
+                {/if}
+              {/each}
+            </div>
+          </div>
         {/each}
       </div>
 
@@ -732,7 +790,7 @@
             {#if activeExtreme}
               <div class="pro-query-card" onclick={() => selectQueryElement(activeExtreme.elementId)} role="button" tabindex="0" onkeydown={(e) => e.key === 'Enter' && selectQueryElement(activeExtreme.elementId)}>
                 <span class="pqc-label">{t('pro.queryGoverningValue')}</span>
-                <span class="pqc-val">{queryComponent} = {fmtQ(activeExtreme.value, queryQty)} {unitQ(queryQty)}</span>
+                <span class="pqc-val">{forceSymbol(queryComponent ?? '')} = {fmtQ(activeExtreme.value, queryQty)} {unitQ(queryQty)}</span>
                 <span class="pqc-meta">{t('pro.elemLabel')} {activeExtreme.elementId} · {t('pro.queryEnd')} {activeExtreme.end} · {activeSourceLabel}</span>
               </div>
             {:else}
@@ -771,7 +829,7 @@
                 {t('pro.queryExportCaption')
                   .replace('{kind}', exportMeta.sourceKind)
                   .replace('{source}', exportMeta.sourceName)
-                  .replace('{component}', queryComponent ?? '')
+                  .replace('{component}', forceSymbol(queryComponent ?? ''))
                   .replace('{n}', String(exportCount))}
               </div>
             {/if}
@@ -816,9 +874,7 @@
       {/if}
 
       {#if resSection === 'forces'}
-        <ProResultTableModes kind="forces" bind:mode={tableModes.forces} />
-        <!-- The same end can read +M here and −M on a diagram label: say why, rather than leave it. -->
-        <p class="pro-res-hint" data-testid="forces-sign-hint">{t('pro.forcesSignHint')}</p>
+        <ProResultTableModes kind="forces" bind:mode={tableModes.forces} hint={t('pro.forcesSignHint')} />
         {#if tableModes.forces === 'current'}
         <div class="pro-res-table-wrap">
           <table class="pro-res-table">
@@ -826,10 +882,10 @@
               <tr>
                 <th>{t('pro.elemLabel')}</th>
                 <th>{t('report.ext')}</th>
-                <th>N ({unitQ('force')})</th>
-                <th>Vy ({unitQ('force')})</th>
-                <th>Vz ({unitQ('force')})</th>
-                <th>T ({unitQ('moment')})</th>
+                <th>{forceSymbol('N')} ({unitQ('force')})</th>
+                <th>{forceSymbol('Vy')} ({unitQ('force')})</th>
+                <th>{forceSymbol('Vz')} ({unitQ('force')})</th>
+                <th>{forceSymbol('T')} ({unitQ('moment')})</th>
                 <th>My ({unitQ('moment')})</th>
                 <th>Mz ({unitQ('moment')})</th>
               </tr>
@@ -1062,7 +1118,7 @@
                     <td>{diag.metric}</td>
                     <td class="col-num">{fmtNum(diag.value)}</td>
                     <td class="col-num">{fmtNum(diag.threshold)}</td>
-                    <td style="font-size:0.6rem">{diag.message}</td>
+                    <td style="font-size:0.62rem">{diag.message}</td>
                   </tr>
                 {/each}
               </tbody>
@@ -1072,6 +1128,7 @@
       {/if}
 
     </div>
+    {/if}
     <ResultChecks />
   {:else}
     <div class="pro-empty">
@@ -1089,24 +1146,7 @@
 <style>
   /* ── The output selector ───────────────────────────────────────────── */
 
-  .res-heading {
-    font-family: var(--st-mono);
-    font-size: 0.64rem;
-    font-weight: 400;
-    letter-spacing: 0.11em;
-    text-transform: uppercase;
-    color: var(--st-text-3);
-    margin: 0.5rem 0 0.1rem;
-  }
 
-  .res-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.15rem;
-    padding: 0.35rem 0 0.4rem;
-    border-bottom: 1px solid var(--st-hair);
-    margin-bottom: 0.4rem;
-  }
 
   .res-tab {
     display: inline-flex;
@@ -1139,11 +1179,6 @@
   .res-tab:disabled .res-tab-n { color: var(--st-text-3); }
 
   /* A two-state choice reads as one control, not two buttons. */
-  .pro-viz-hint {
-    font-size: 0.7rem;
-    color: var(--st-text-3);
-    font-style: italic;
-  }
 
   .pro-seg {
     display: inline-flex;
@@ -1209,7 +1244,7 @@
 
   .pro-res-status {
     display: block;
-    margin-top: 6px;
+    margin: 8px 10px 0;
     font-size: 0.72rem;
     color: var(--st-value);
     font-weight: 500;
@@ -1217,35 +1252,117 @@
 
   /* Visualization controls */
   .pro-viz-section {
-    padding: 6px 10px;
-    border-bottom: 1px solid var(--st-surface-3);
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    background: var(--st-surface);
+    gap: 6px;
     flex-shrink: 0;
   }
 
+  /*
+   * The panel in the order it is read: what the screen shows (the result and the loads it is
+   * for), how it is drawn, then the tables, chosen from one list grouped by what they answer.
+   */
+  .rp-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 8px 10px 0;
+    padding: 10px 12px;
+    background: var(--st-surface-2);
+    border: 1px solid var(--st-hair);
+    border-radius: 6px;
+  }
+  .rp-title { margin: 0; font-family: var(--st-mono); font-size: 0.62rem; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase; color: var(--st-text-3); }
+  .rp-field { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; column-gap: 10px; font-size: 0.75rem; color: var(--st-text-2); }
+  .rp-sel {
+    min-height: 30px;
+    padding: 3px 8px;
+    background: var(--st-bg);
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 4px;
+    color: var(--st-text);
+    font: inherit;
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  .rp-sel:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 0; }
+  .rp-more summary { cursor: pointer; font-size: 0.75rem; color: var(--st-interactive); }
+  .rp-more[open] summary { margin-bottom: 6px; }
+  .rp-tables-loads { margin: 10px 10px 0; }
+  .rp-tabs { display: flex; margin: 8px 10px 0; border: 1px solid var(--st-hair-strong); border-radius: 6px; overflow: hidden; }
+  .rp-tabs button { flex: 1; padding: 7px 10px; border: none; background: none; color: var(--st-text-2); font: inherit; font-size: 0.8rem; cursor: pointer; }
+  .rp-tabs button + button { border-left: 1px solid var(--st-hair); }
+  .rp-tabs button.on { background: var(--st-surface-3); color: var(--st-accent); box-shadow: inset 0 -2px 0 var(--st-accent); }
+  .rp-export { align-self: flex-start; margin: 10px 10px 0; padding: 0; border: none; background: none; color: var(--st-interactive); font: inherit; font-size: 0.78rem; cursor: pointer; }
+  .rp-export:hover { text-decoration: underline; }
+  .rp-pick { position: relative; min-width: 0; }
+  .rp-pick-icon { display: flex; flex: none !important; color: var(--st-text-2); }
+  .rp-pop { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 8px; box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.6); }
+  .rp-tables-head { display: flex; align-items: center; gap: 10px; margin: 8px 10px 6px; }
+  .rp-tables-head .rp-title { flex: none; width: 5.5rem; margin: 0; }
+  .rp-out { position: relative; flex: 1; min-width: 0; }
+  .rp-out-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 30px;
+    padding: 3px 10px;
+    background: var(--st-bg);
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 4px;
+    color: var(--st-text);
+    font: inherit;
+    font-size: 0.78rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  .rp-out-btn > span:first-child, .rp-pick .rp-out-btn > span:nth-child(2) { flex: 1; }
+  .rp-out-list {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 4px;
+    background: var(--st-surface);
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 6px;
+    box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.6);
+  }
+  .rp-out-list[hidden] { display: none; }
+  .rp-out-group { margin: 6px 6px 2px; font-family: var(--st-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
+  .rp-out-list .res-tab { justify-content: space-between; width: 100%; padding: 5px 8px; font-size: 0.76rem; color: var(--st-text-2); }
+  .rp-out-list .res-tab.on { border-color: transparent; background: var(--st-surface-3); }
+
+  .pro-viz-row:empty { display: none; }
   .pro-viz-row {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 10px;
+    min-height: 26px;
   }
 
   .pro-viz-label {
-    font-size: 0.62rem;
-    font-weight: 600;
-    color: var(--st-text-3);
-    min-width: 55px;
+    flex: none;
+    width: 5.5rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--st-text-2);
   }
 
   .pro-viz-sel {
-    padding: 2px 4px;
-    font-size: 0.64rem;
-    background: var(--st-surface-3);
-    border: 1px solid var(--st-surface-3);
-    border-radius: 3px;
-    color: var(--st-text-2);
+    min-height: 28px;
+    padding: 3px 8px;
+    font-size: 0.76rem;
+    background: var(--st-bg);
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 4px;
+    color: var(--st-text);
     cursor: pointer;
     flex: 1;
   }
@@ -1257,7 +1374,7 @@
   }
 
   .pro-viz-val {
-    font-size: 0.6rem;
+    font-size: 0.72rem;
     font-family: monospace;
     color: var(--st-value);
     min-width: 36px;
@@ -1265,7 +1382,7 @@
   }
 
   .pro-viz-check {
-    font-size: 0.64rem;
+    font-size: 0.75rem;
     color: var(--st-text-2);
     display: flex;
     align-items: center;
@@ -1276,40 +1393,9 @@
   .pro-viz-check input { cursor: pointer; }
 
   /* View mode selector */
-  .pro-view-selector {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 5px 10px;
-    border-bottom: 1px solid var(--st-surface-3);
-    flex-wrap: wrap;
-    flex-shrink: 0;
-  }
 
-  .pro-view-btn {
-    padding: 3px 10px;
-    font-size: 0.64rem;
-    font-weight: 600;
-    color: var(--st-text-3);
-    background: var(--st-surface-3);
-    border: 1px solid var(--st-surface-3);
-    border-radius: 3px;
-    cursor: pointer;
-  }
 
-  .pro-view-btn:hover { color: var(--st-text-2); background: var(--st-hair-strong); }
-  .pro-view-btn.active { color: var(--st-text); background: var(--st-surface-3); border-color: var(--st-value); }
 
-  .pro-view-sel {
-    padding: 3px 6px;
-    font-size: 0.64rem;
-    background: var(--st-surface-3);
-    border: 1px solid var(--st-surface-3);
-    border-radius: 3px;
-    color: var(--st-text-2);
-    cursor: pointer;
-    margin-left: 4px;
-  }
 
   /* Collapsible result sections */
   .res-detail {
@@ -1326,7 +1412,7 @@
 
   .res-detail > summary::before {
     content: '▸ ';
-    font-size: 0.55rem;
+    font-size: 0.62rem;
     color: var(--st-text-3);
   }
 
@@ -1347,7 +1433,7 @@
   .res-count {
     font-weight: 400;
     color: var(--st-text-3);
-    font-size: 0.58rem;
+    font-size: 0.62rem;
   }
 
   .pro-res-table-wrap { overflow-x: auto; }
@@ -1355,13 +1441,13 @@
   .pro-res-table { width: 100%; border-collapse: collapse; font-size: 0.68rem; }
   .pro-res-table thead { position: sticky; top: 0; z-index: 1; }
   .pro-res-table th {
-    padding: 4px 5px; text-align: left; font-size: 0.56rem; font-weight: 600;
+    padding: 4px 5px; text-align: left; font-size: 0.62rem; font-weight: 600;
     color: var(--st-text-3); text-transform: uppercase; background: var(--st-surface); border-bottom: 1px solid var(--st-surface-3);
   }
   .pro-res-table td { padding: 3px 5px; border-bottom: 1px solid var(--st-surface-2); color: var(--st-text-2); }
   .col-id { width: 30px; color: var(--st-text-3); font-family: monospace; text-align: center; }
   .col-num { font-family: monospace; text-align: right; font-size: 0.66rem; }
-  .col-end { font-size: 0.6rem; color: var(--st-text-3); font-weight: 600; text-align: center; width: 20px; }
+  .col-end { font-size: 0.62rem; color: var(--st-text-3); font-weight: 600; text-align: center; width: 20px; }
   .col-type { font-size: 0.62rem; color: var(--st-info); text-align: center; width: 40px; }
 
   .shell-table-label {
@@ -1373,8 +1459,8 @@
   .pro-res-table tr.selected td { background: rgba(0, 255, 255, 0.12); }
 
   .shell-table-legend {
-    font-size: 0.6rem; color: var(--st-text-2); line-height: 1.4; margin: 2px 0 6px;
-    padding: 4px 6px; border-left: 2px solid var(--st-hair-strong); background: rgba(40, 70, 90, 0.25);
+    font-size: 0.62rem; color: var(--st-text-2); line-height: 1.4; margin: 2px 0 6px;
+    padding: 4px 6px; border-left: 1px solid var(--st-hair-strong); background: rgba(40, 70, 90, 0.25);
   }
   /* Governing cell (largest |value|) in a shell column */
   .pro-res-table td.gov {
@@ -1384,12 +1470,12 @@
   /* Negligible-column header marker */
   .pro-res-table th.th-zero { color: var(--st-text-3); }
   .zero-badge {
-    font-size: 0.5rem; font-weight: 700; color: var(--st-surface); background: var(--st-text-3);
+    font-size: 0.62rem; font-weight: 700; color: var(--st-surface); background: var(--st-text-3);
     border-radius: 3px; padding: 0 3px; margin-left: 3px; vertical-align: middle;
   }
   /* Peak |value| summary footer row */
   .pro-res-table tfoot .shell-peak-row td {
-    border-top: 1px solid var(--st-surface-3); font-size: 0.6rem; color: var(--st-value);
+    border-top: 1px solid var(--st-surface-3); font-size: 0.62rem; color: var(--st-value);
     font-weight: 600; background: color-mix(in srgb, var(--st-surface-3) 60%, transparent);
   }
   .pro-res-table tfoot .shell-peak-row td:first-child { text-align: left; font-family: inherit; }
@@ -1400,7 +1486,7 @@
   }
 
   .col-node-id {
-    font-size: 0.54rem;
+    font-size: 0.62rem;
     font-family: monospace;
     color: var(--st-text-3);
     text-align: right;
@@ -1448,9 +1534,9 @@
     cursor: pointer;
   }
   .pro-query-card:hover { border-color: var(--st-value); }
-  .pqc-label { font-size: 0.55rem; color: var(--st-text-3); text-transform: uppercase; font-weight: 600; }
+  .pqc-label { font-size: 0.62rem; color: var(--st-text-3); text-transform: uppercase; font-weight: 600; }
   .pqc-val { font-size: 0.9rem; font-family: monospace; color: var(--st-value); font-weight: 600; }
-  .pqc-meta { font-size: 0.6rem; color: var(--st-text-3); font-family: monospace; }
+  .pqc-meta { font-size: 0.62rem; color: var(--st-text-3); font-family: monospace; }
 
   .pro-query-empty {
     padding: 6px 8px;
@@ -1462,7 +1548,7 @@
   }
 
   .pro-query-rowcount {
-    font-size: 0.58rem;
+    font-size: 0.62rem;
     color: var(--st-text-3);
     margin-top: 4px;
   }
@@ -1494,7 +1580,7 @@
 
   .pro-query-export-cap {
     margin-top: 4px;
-    font-size: 0.58rem;
+    font-size: 0.62rem;
     color: var(--st-text-3);
     font-style: italic;
   }

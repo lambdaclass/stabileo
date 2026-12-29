@@ -3,7 +3,7 @@ import { runnerImport } from 'vite';
 
 const ID = 'virtual:coverage-census';
 const RESOLVED = '\0' + ID;
-export const CENSUS_SOURCES = /\/src\/lib\/(?:(?:data|codes|coverage|rc-sheets|bridge|engine\/codes|engine\/design|i18n\/locales\/complete)\/|(?:i18n\/offered|features)\.ts$)|\/config\/(?:features\.json|public-features\.mjs)$/;
+export const CENSUS_SOURCES = /\/src\/lib\/(?:(?:data|codes|coverage|rc-sheets|steel-sheets|bridge|engine\/codes|engine\/design|i18n\/locales\/complete)\/|(?:i18n\/offered|features)\.ts$)|\/config\/(?:features\.json|public-features\.mjs)$/;
 
 export function coverageCensusPlugin() {
   let census;

@@ -7,6 +7,9 @@ const c301En: Record<string, string> = {
   'c301.slenderness.compression': '  kL/r = {KLr} ≤ {limit} (E.2, compression)',
   'c301.slenderness.tension': '  kL/r = {KLr} ≤ {limit} (D.1, tension)',
   'c301.slenderness.noDynamic': '  No dynamic actions other than wind: limits 200 and 300. Declare them on the member to drop the limits to 150 and 250.',
+  'c301.slenderness.rodPretension': "  A solid round bar escapes this limit only with a pretension that keeps it in tension under the service loads (D.1). Working in tension only is not that: declare the pretension on the member if the bar will have it.",
+  'c301.f.roundBar': "  Round bar (F.11): d = {d} mm, Z = d³/6 = {Z} mm³, S = πd³/32 = {S} mm³, Mn = Mp = Fy·Z ≤ {cap}·Fy·S → Mp = {Mp} kN·m",
+  'c301.g.roundBarApprox': "  Round bar: no clause of Chapter G covers it; an approximation, not a code check: half its area, Aw = {Aw} mm² (d = {d} mm), with no buckling (Cv = 1)",
   'c301.notEvaluated': '  NOT EVALUATED — {reason}',
 
   'c301.d.yieldTitle': '§D.2(a) — Yield on the gross section:',

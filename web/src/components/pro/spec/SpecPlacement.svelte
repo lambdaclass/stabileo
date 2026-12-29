@@ -1,10 +1,10 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Specifications › Fixed points: the plane the beams' and slabs' nodes lie in and each column
    * stack's fixed point, written as the members' offsets (`store/placement.ts`): the analysis,
    * the 3D view and the sheets read the members where these put them.
    */
-  import Hint from '../Hint.svelte';
   import { t, tp, i18n } from '../../../lib/i18n';
   import { modelStore } from '../../../lib/store';
   import { columnFixedPoints, columnPointIsOwn, columnStacks, placementData, setColumnFixedPoint, setEdgesFlush, setLevelReference } from '../../../lib/store/placement';
@@ -32,8 +32,7 @@
 
 <div class="pk" data-testid="spec-placement">
   <section class="pk-card">
-    <h4 class="pk-heading">{t('rcSheets.placement.reference')}</h4>
-    <Hint text={t('rcSheets.placement.referenceHint')} />
+    <h4 class="pk-heading">{t('rcSheets.placement.reference')}<InfoTip text={t('rcSheets.placement.referenceHint')} /></h4>
     <div class="pl-refs" role="radiogroup" aria-label={t('rcSheets.placement.reference')}>
       {#each LEVEL_REFERENCES as r (r)}
         {@const f = FIG[r]}
@@ -51,15 +50,13 @@
     {#if !reference}<p class="pk-warn" data-testid="placement-unset">{t('rcSheets.placement.unset')}</p>{/if}
     <label class="pk-check pl-edges">
       <input type="checkbox" checked={!!placement.edges} onchange={(e) => setEdgesFlush(e.currentTarget.checked)} data-testid="placement-edges" />
-      {t('rcSheets.placement.edges')}
+      {t('rcSheets.placement.edges')}<InfoTip text={t('rcSheets.placement.edgesHint')} />
     </label>
-    <Hint text={t('rcSheets.placement.edgesHint')} />
     {#if reference && reference !== 'axes'}<p class="pl-note" data-testid="placement-joint">{t(reference === 'slabTop' ? 'rcSheets.placement.jointSlabTop' : 'rcSheets.placement.jointSlabAxis')}</p>{/if}
   </section>
 
   <section class="pk-card">
-    <h4 class="pk-heading">{t('rcSheets.placement.columns')}</h4>
-    <Hint text={t('rcSheets.placement.columnsHint')} />
+    <h4 class="pk-heading">{t('rcSheets.placement.columns')}<InfoTip text={t('rcSheets.placement.columnsHint')} /></h4>
     {#if stacks.length}
       <div class="pl-all">
         <span>{t('rcSheets.placement.allColumns')}</span>

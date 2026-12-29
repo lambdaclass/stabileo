@@ -44,10 +44,11 @@ export function shellContourField(
   const corners = new Map<string, number[]>();
   if (opts.at === 'centre') {
     for (const e of entries) corners.set(e.key, e.nodes.map(() => shellComponentValue(e.s, component, face)));
-  } else if (component === 'vonMises' && faceRead(component, face) === 'worst' && !opts.domainOf) {
+  } else if (component === 'vonMises' && faceRead(component, face) === 'worst' && !opts.domainOf
+    // Only where the solver gave every element its nodal values: one element without them would paint as a block.
+    && entries.every((e) => e.s.nodalVonMises?.length === e.nodes.length)) {
     for (const e of entries) {
-      const nv = e.s.nodalVonMises;
-      corners.set(e.key, nv && nv.length === e.nodes.length ? [...nv] : e.nodes.map(() => e.s.vonMises));
+      corners.set(e.key, [...e.s.nodalVonMises!]);
     }
   } else {
     // Averaged at a node only among the elements of one domain: a wall's corner and the slab's it

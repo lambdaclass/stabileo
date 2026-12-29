@@ -58,6 +58,23 @@ for (const [benchmark, summaryId, pending, result] of benchmarks) {
   });
 }
 
+const solvedOnMount = [
+  ['bathe-dvorkin-1985', 'rows'],
+  ['bathe-dvorkin-1986', 'rows'],
+  ['batoz-1980', 'rows'],
+  ['bucalem-1993', 'rows'],
+  ['menun-der-kiureghian-2000b', 'readout'],
+] as const;
+
+for (const [benchmark, resultId] of solvedOnMount) {
+  test(`@smoke prerender waits for the ${benchmark} solve it starts on mount`, async ({ page }) => {
+    const captured = await captureFirstRun(page, benchmark, resultId, '', 'continue');
+    expect(captured).toMatchObject({ stayedPending: true, hasHold: true, alerts: [] });
+    expect(captured.summary).toMatch(/\d\.\d/);
+    expect(captured.summary).not.toContain('…');
+  });
+}
+
 test('@smoke prerender captures a failed first Mattiasson run', async ({ page }) => {
   expect(await captureFirstRun(page, 'mattiasson-elastica', 'mattiasson-summary', 'Computing', 'abort')).toMatchObject({
     stayedPending: true,

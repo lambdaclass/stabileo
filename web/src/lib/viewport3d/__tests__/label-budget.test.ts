@@ -20,6 +20,7 @@ describe('the labels the 3D view draws', () => {
 
   it.each(['3d', 'pro'] as const)('known wrong result: #1928 hiding mesh edges retains ordinary %s analytical node labels', mode => {
     uiStore.analysisMode = mode;
+    uiStore.showNodeLabels3D = true;
     const outline = [[0, 0], [6, 0], [6, 4], [0, 4]].map(([x, y]) => modelStore.addNode(x!, y!, 0));
     const plate = createPlate({ outline, materialId: 1, thickness: 0.15 });
     if ('problem' in plate) throw Error(plate.problem);

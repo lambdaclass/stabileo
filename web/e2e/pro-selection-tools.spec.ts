@@ -1,4 +1,4 @@
-import { test, expect, loadModel } from './fixtures';
+import { test, expect, loadModel, detailedLoadCard } from './fixtures';
 
 type Page = import('@playwright/test').Page;
 
@@ -112,7 +112,7 @@ test('every other kind still selects by click', async ({ pro: page }) => {
 test('a click on a node keeps the results, even with a pixel of jitter', async ({ pro: page }) => {
   await page.getByTestId('pr-stage-analyse').click();
   await page.getByTestId('pr-cmd-solve').click();
-  await expect(page.getByTestId('pr-cmd-axial')).toBeEnabled();
+  await expect(page.getByTestId('pr-more-diagrams')).toBeEnabled();
   const undo = await page.evaluate(() => window.__stabileo.undoCount());
   await openSelection(page, 'nodes');
   const at = await nodeAt(page, 5);
@@ -124,7 +124,7 @@ test('a click on a node keeps the results, even with a pixel of jitter', async (
   // Not a drag: nothing moved, nothing went on the undo stack, the results stayed.
   expect(await page.evaluate(() => window.__stabileo.undoCount())).toBe(undo);
   await page.getByTestId('pr-stage-analyse').click();
-  await expect(page.getByTestId('pr-cmd-axial')).toBeEnabled();
+  await expect(page.getByTestId('pr-more-diagrams')).toBeEnabled();
 });
 
 /*
@@ -202,6 +202,7 @@ test.describe('@smoke loads on plates, picked and found', () => {
     await page.getByTestId('pr-stage-model').click();
     await page.getByTestId('pr-cmd-loads').click();
     await page.getByTestId('write-load').click();
+    await detailedLoadCard(page);
     const cases = await page.evaluate(() => window.__stabileo.loadCases() as Array<{ id: number }>);
     expect(cases.length).toBeGreaterThan(1);
     await page.getByTestId('write-load-case').selectOption(String(cases[1]!.id));

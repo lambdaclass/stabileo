@@ -19,6 +19,19 @@ if slow and (not files or any(not found for found in matches)):
     files = sorted(str(p) for p in Path('e2e').glob('*.spec.ts'))
 if not files:
     raise SystemExit('Selected E2E area has no specs; refusing a green empty run')
+shard = os.environ.get('E2E_SHARD', '').strip()
+if shard:
+    try:
+        idx_s, total_s = shard.split('/', 1)
+        idx, total = int(idx_s), int(total_s)
+    except ValueError as exc:
+        raise SystemExit(f'invalid E2E_SHARD: {shard!r}') from exc
+    if idx < 1 or total < 1 or idx > total:
+        raise SystemExit(f'out-of-range E2E_SHARD: {shard!r}')
+    if total > 1:
+        files = files[idx - 1 :: total]
+        if not files:
+            raise SystemExit(0)
 grep = '@slow' if slow else (r'(?=.*@smoke)(?=.*@engine)' if os.environ.get('CI_SCOPE') == 'engine' else '@smoke')
 invert = 'visual baselines|@flaky|@timing' if slow else '@flaky|@timing'
 subprocess.run(['npx', 'playwright', 'test', *files, '--grep', grep,

@@ -2,7 +2,7 @@
   import { SvelteSet } from 'svelte/reactivity';
   import { t, tp } from '../../lib/i18n';
   import type { AcquisitionSummary, CampaignSummary } from '../../lib/api/marketing-admin';
-  import { channelLabel, costEach, costPer, count, money, percent, ratio } from './ads-format';
+  import { channelLabel, costEach, costPer, count, money, percent, ratio, campaignLabel } from './ads-format';
   import { costBasis } from './cost-basis.svelte';
 
   let { campaigns }: { campaigns: CampaignSummary[] } = $props();
@@ -20,7 +20,7 @@
     const out: Line[] = [];
     for (const c of campaigns) {
       const cid = JSON.stringify([c.channel, c.campaign]);
-      out.push({ id: cid, depth: 0, title: c.campaign, meta: channelLabel(c.channel), row: c, expandable: c.ad_sets.length > 0 });
+      out.push({ id: cid, depth: 0, title: campaignLabel(c.channel, c.campaign), meta: channelLabel(c.channel), row: c, expandable: c.ad_sets.length > 0 });
       if (!open.has(cid)) continue;
       for (const s of c.ad_sets) {
         const sid = JSON.stringify([c.channel, c.campaign, s.ad_set]);
@@ -50,6 +50,7 @@
             <th>{t('admin.ads.kpi.ctr')}</th>
             <th>{t('admin.ads.kpi.cpc')}</th>
             <th>{t('admin.ads.acq.accounts')}</th>
+            <th>{t('admin.ads.acq.activatedRate')}</th>
             <th>{t('admin.ads.acq.analyzedRate')}</th>
             <th>{t('admin.ads.acq.savedRate')}</th>
             <th>{t('admin.ads.acq.returnedRate')}</th>
@@ -77,11 +78,12 @@
               <td class="ins-mono">{percent(ratio(line.row.clicks, line.row.impressions))}</td>
               <td class="ins-mono" data-testid="ads-cpc">{costEach(line.row.spend, line.row.clicks)}</td>
               <td class="ins-mono strong">{count(line.row.accounts)}</td>
+              <td class="ins-mono strong" data-testid="ads-activated">{percent(rate(line.row.activated ?? 0, line.row.accounts))}</td>
               <td class="ins-mono">{percent(rate(line.row.analyzed, line.row.accounts))}</td>
               <td class="ins-mono">{percent(rate(line.row.saved, line.row.accounts))}</td>
               <td class="ins-mono">{percent(rate(line.row.returned, line.row.return_eligible))}</td>
               <td class="ins-mono">{money(line.row.spend)}</td>
-              <td class="ins-mono strong" data-testid="ads-cost">{costPer(line.row.spend, line.row[costBasis.value])}</td>
+              <td class="ins-mono strong" data-testid="ads-cost">{costPer(line.row.spend, line.row[costBasis.value] ?? 0)}</td>
             </tr>
           {/each}
         </tbody>

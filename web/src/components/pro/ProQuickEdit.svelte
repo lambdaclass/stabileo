@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from './Hint.svelte';
+  import InfoTip from '../InfoTip.svelte';
   import { meshQuad } from '../../lib/model/edit/mesh-region';
   import { parseDecimal } from '../../lib/utils/numeric-input';
   /**
@@ -214,8 +214,8 @@
                 <QuantityInput min={0.05} bind:value={meshSize} quantity="length" cls="qe-num" testid="qe-mesh-size" />
               </label>
               <button class="qe-btn" onclick={mesh} disabled={!(meshSize > 0)} data-testid="qe-mesh">{t('quickEdit.mesh')}</button>
+              <InfoTip text={t('quickEdit.meshHint')} />
             </div>
-            <Hint text={t('quickEdit.meshHint')} />
           {/if}
         {/if}
       {/if}

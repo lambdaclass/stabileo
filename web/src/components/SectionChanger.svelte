@@ -3,6 +3,7 @@
     PROFILE_FAMILIES, profileToSection,
     type ProfileFamily, type SteelProfile, type SectionShape,
   } from '../lib/data/steel-profiles';
+  import CommonSizes from './CommonSizes.svelte';
   import {
     SECTION_SHAPES, THIN_SHAPES, SOLID_SHAPES,
     computeSectionProperties, generateSectionName,
@@ -423,6 +424,7 @@
           {/if}
 
           <p class="shape-desc">{t(shapeDef.description)}</p>
+          <CommonSizes shape={activeShape} values={paramValues} onpick={(v) => { paramValues = v; }} />
 
           <div class="param-grid">
             {#each shapeDef.params as p}

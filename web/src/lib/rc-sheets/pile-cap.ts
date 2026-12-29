@@ -112,8 +112,8 @@ export function pileLineClearance(cols: readonly CapColumn[], piles: readonly P2
   return least;
 }
 
-/** The cap's plan and its piles, m: the piles at the columns' resultant, kept `clear` off a line the cap is held at, the cap an edge distance past them and past the columns, its side at the line flush with the column. */
-export function capPlan(cols: readonly CapColumn[], pattern: readonly P2[], spec: Pick<PileSpec, 'diameter'>, clear: number, past = 0): Pick<FootingAdopted, 'B' | 'L' | 'ex' | 'ey'> & { piles: P2[]; fits: boolean } {
+/** The cap's plan and its piles, m: the piles at the columns' resultant, kept `clear` off a line the cap is held at, the cap an edge distance past them and past the columns, its side at the line flush with the column. `least` is the size it never goes under: it grows evenly, or away from the line. */
+export function capPlan(cols: readonly CapColumn[], pattern: readonly P2[], spec: Pick<PileSpec, 'diameter'>, clear: number, past = 0, least?: Pick<FootingAdopted, 'B' | 'L'>): Pick<FootingAdopted, 'B' | 'L' | 'ex' | 'ey'> & { piles: P2[]; fits: boolean } {
   const N = cols.reduce((t, c) => t + Math.max(0, c.demand.service?.N ?? 0), 0) || 1;
   const g: P2 = [cols.reduce((t, c) => t + Math.max(0, c.demand.service?.N ?? 0) * c.x, 0) / N, cols.reduce((t, c) => t + Math.max(0, c.demand.service?.N ?? 0) * c.y, 0) / N];
   const D = spec.diameter, edge = Math.max(D, D / 2 + 0.15, D / 2 + past), keep = pileLineKeep(D, clear);
@@ -122,9 +122,9 @@ export function capPlan(cols: readonly CapColumn[], pattern: readonly P2[], spec
   let fits = true;
   for (const k of [0, 1] as const) {
     const l = heldLines(cols, k), ps = piles.map((p) => p[k]);
-    const least = l.lo !== null ? l.lo + keep - Math.min(...ps) : -Infinity, most = l.hi !== null ? l.hi - keep - Math.max(...ps) : Infinity;
-    if (least > most + 1e-9) fits = false;
-    const shift = least > most ? (least + most) / 2 : Math.min(Math.max(0, least), most);
+    const from = l.lo !== null ? l.lo + keep - Math.min(...ps) : -Infinity, most = l.hi !== null ? l.hi - keep - Math.max(...ps) : Infinity;
+    if (from > most + 1e-9) fits = false;
+    const shift = from > most ? (from + most) / 2 : Math.min(Math.max(0, from), most);
     piles.forEach((p) => { p[k] += shift; });
     const half = (c: CapColumn) => (k === 0 ? c.b : c.h) / 2, pos = (c: CapColumn) => (k === 0 ? c.x : c.y);
     let lo = Math.min(...piles.map((p) => p[k] - edge), ...cols.map((c) => pos(c) - half(c) - 0.1));
@@ -133,6 +133,9 @@ export function capPlan(cols: readonly CapColumn[], pattern: readonly P2[], spec
     if (l.hi !== null) hi = l.hi;
     const len = l.lo !== null && l.hi !== null ? hi - lo : ceilTo(hi - lo);
     if (l.hi !== null && l.lo === null) lo = hi - len; else hi = lo + len;
+    const more = Math.max(0, (least ? (k === 0 ? least.B : least.L) : 0) - (hi - lo));
+    if (l.lo === null) lo -= l.hi === null ? more / 2 : more;
+    if (l.hi === null) hi += l.lo === null ? more / 2 : more;
     ext[k === 0 ? 'x' : 'y'] = { lo, hi };
   }
   const cx = (ext.x.lo + ext.x.hi) / 2, cy = (ext.y.lo + ext.y.hi) / 2;
@@ -228,6 +231,41 @@ export interface CapTop { m: number; as: number; provided: number; phiMn: number
 export function capMomentNoise(cols: readonly CapColumn[], span: number): number {
   const acts = cols.flatMap((c) => [c.demand.service, ...c.demand.combos]).filter((q): q is FootingAction => !!q);
   return 1e-9 * Math.max(1, ...acts.map((q) => Math.abs(q.N) * span + Math.abs(q.Mx) + Math.abs(q.My)));
+}
+
+/**
+ * The struts of a deep cap, from the column down to each pile, read at both ends (CIRSOC 201 / ACI 318
+ * §13.4.6.6, §23.4): the pile's section and the column's share of it that the pile's load takes, both
+ * square to the strut and without the nodes' own depth, which only adds area. βs is 0,75 where the cap
+ * meets eq. (23.4.4) without distributed reinforcement and 0,40 where it does not; βc comes from the
+ * concrete around each bearing (Table 23.4.3(b)).
+ */
+export function capStrut(q: { fc: number; d: number; z: number; B: number; L: number; D: number; piles: readonly P2[]; col: Pick<CapColumn, 'x' | 'y' | 'b' | 'h'>; area: number; phi: number; combos: ReadonlyArray<{ N: number; R: readonly number[] }> }): NonNullable<CapResult['stm']>['strut'] {
+  const Ap = (Math.PI * q.D * q.D) / 4;
+  const angles = q.piles.map((p) => Math.atan2(q.z, Math.max(1e-6, Math.hypot(p[0] - q.col.x, p[1] - q.col.y))));
+  const flattest = Math.min(...angles), size = Math.min(1, Math.sqrt(2 / (1 + 0.004 * q.d * 1000)));
+  const holdsDiagonal = ([[0, q.col.x, q.L], [1, q.col.y, q.B]] as const).every(([k, at, width]) => ([1, -1] as const).every((sd) => {
+    const vu = Math.max(0, ...q.combos.map((c) => q.piles.reduce((t, p, i) => t + (sd * (p[k] - at) > 1e-9 ? Math.max(0, c.R[i]!) : 0), 0)));
+    return vu <= q.phi * 0.42 * Math.tan(flattest) * size * Math.sqrt(q.fc) * width * q.d * 1000 + 1e-6;
+  }));
+  const betaS = holdsDiagonal ? 0.75 : 0.4;
+  const confined = (ratio: number) => Math.min(2, Math.max(1, ratio));
+  const toEdge = (x: number, y: number) => [q.B / 2 - Math.abs(x), q.L / 2 - Math.abs(y)] as const;
+  const [cx, cy] = toEdge(q.col.x, q.col.y), atColumn = confined(Math.min(cx / (q.col.b / 2), cy / (q.col.h / 2)));
+  let worst: NonNullable<CapResult['stm']>['strut'] | null = null;
+  const read = (at: 'column' | 'pile', stress: number, betaC: number, angle: number) => {
+    const capacity = q.phi * 0.85 * betaC * betaS * q.fc;
+    if (!worst || stress / capacity > worst.stress / worst.capacity) worst = { stress, capacity, betaS, betaC, theta: (angle * 180) / Math.PI, at };
+  };
+  q.piles.forEach((p, i) => {
+    const sin2 = Math.sin(angles[i]!) ** 2, near = Math.min(...q.piles.filter((o) => o !== p).map((o) => Math.hypot(o[0] - p[0], o[1] - p[1]) / 2), ...toEdge(p[0], p[1]));
+    for (const c of q.combos) {
+      const load = Math.max(0, c.R[i]!);
+      read('pile', load / (Ap * sin2) / 1000, confined(near / (q.D / 2)), angles[i]!);
+      if (load > 0) read('column', Math.max(0, c.N) / (q.area * sin2) / 1000, atColumn, angles[i]!);
+    }
+  });
+  return worst ?? { stress: 0, capacity: q.phi * 0.85 * betaS * q.fc, betaS, betaC: 1, theta: (flattest * 180) / Math.PI, at: 'pile' };
 }
 
 /** φ of a pile's bars in tension (§21.2.2, tension-controlled). */
@@ -361,7 +399,8 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
     const between = (dir: Axis) => { if (bandLines(piles, dir).length < 2) return null; const l = laid(dir); return l.area - l.band; };
     const pitch = (dir: Axis) => { const b = (dir === 'x' ? a.x : a.y).bands; return b && b.count > 1 ? { at: (b.width - (dir === 'x' ? a.x : a.y).dia / 1000) / (b.count - 1), least: barPitch((dir === 'x' ? a.x : a.y).dia) } : null; };
     const inBand = (dir: Axis) => (banded(dir) ? laid(dir).band : directions[dir === 'x' ? 0 : 1]!.asProvided);
-    stm = { z, theta, tx, ty, asx: (tx * 10) / (phi * c.fy), asy: (ty * 10) / (phi * c.fy), banded: { x: banded('x'), y: banded('y') }, tie: { x: inBand('x'), y: inBand('y') }, mesh: { x: between('x'), y: between('y') }, pitch: { x: pitch('x'), y: pitch('y') }, node: {
+    const strut = capStrut({ fc: c.fc, d: dd, z, B: a.B, L: a.L, D, piles, col, area: col.demand.column?.area ?? col.b * col.h, phi, combos: byCombo.map((k) => ({ N: k.acts[0]!.N, R: k.R })) });
+    stm = { z, theta, tx, ty, strut, asx: (tx * 10) / (phi * c.fy), asy: (ty * 10) / (phi * c.fy), banded: { x: banded('x'), y: banded('y') }, tie: { x: inBand('x'), y: inBand('y') }, mesh: { x: between('x'), y: between('y') }, pitch: { x: pitch('x'), y: pitch('y') }, node: {
       column: Math.max(0, ...byCombo.map((k) => k.acts[0]!.N)), columnCap: phi * 0.85 * 1.0 * c.fc * (col.demand.column?.area ?? col.b * col.h) * 1000,
       pile: Math.max(0, ...factored), pileCap: phi * 0.85 * 0.6 * c.fc * Ap * 1000,
     } };
@@ -383,7 +422,7 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
     return [{ at: col.demand.name, pu, phiBn, dowels: columnDowels({ column, b: col.b, h: col.h }, columnDowelSet(a, i), bars, colFc, pu, phiBn, c, code, a, lever, cover) }];
   });
   const dowels = bearing[0]?.dowels ?? null;
-  const tieOn = !balance.some((b) => b.kind === 'strap');
+  const tieOn = !d.lone && !balance.some((b) => b.kind === 'strap');
   const tieForce = cr.footingPileTieShare * Math.max(0, ...d.combos.map((k) => k.N), ...(d.carried?.combos.map((k) => k.N) ?? []));
   const result: CapResult = {
     piles: piles.map((p, i) => ({ x: p[0], y: p[1], service: service[i]!, factored: factored[i]! })),
@@ -405,7 +444,7 @@ export const capHolds = (r: CapAnalysis, withSteel = true): boolean => {
   return k.beyond === undefined && (!r.lineClear || r.lineClear.least >= r.lineClear.keep - 1e-9) && Math.max(...k.piles.map((p) => p.service)) <= k.capacity + 1e-6 && pullHolds(k.tension) && r.unheld <= r.noise
     && [r.x, r.y].every((x) => x.top.m <= r.noise || x.top.phiMn >= x.top.m - 1e-6) && k.group.service <= k.group.capacity + 1e-6
     && k.shear.every((s) => s.vu <= s.phiVc + 1e-6) && k.punching.every((p) => p.vu <= p.phiVc + 1e-6)
-    && (!k.stm || (k.stm.theta >= 25 - 1e-9 && k.stm.node.column <= k.stm.node.columnCap + 1e-6 && k.stm.node.pile <= k.stm.node.pileCap + 1e-6))
+    && (!k.stm || (k.stm.theta >= 25 - 1e-9 && k.stm.strut.stress <= k.stm.strut.capacity + 1e-6 && k.stm.node.column <= k.stm.node.columnCap + 1e-6 && k.stm.node.pile <= k.stm.node.pileCap + 1e-6))
     && Math.min(r.layers.dx, r.layers.dy) >= 0.3 - 1e-9
     && (!withSteel || (k.section.pu <= k.section.phiPn + 1e-6 && pileCageFits(k.section.cage) && r.x.anchorage.ok && r.y.anchorage.ok));
 };

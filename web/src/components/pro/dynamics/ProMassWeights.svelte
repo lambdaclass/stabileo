@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Weights for the mass alone, apart from the load cases (`engine/dynamics/mass-weights.ts`): kN/m
    * on members, kN/m² on slabs, or kN/m² on a floor carried to its beams, each on a part of the
@@ -21,7 +21,7 @@
 </script>
 
 <div class="mw" data-testid="mass-weights">
-  <div class="mw-title">{t('massWeights.title')}</div>
+  <div class="mw-title">{t('massWeights.title')}<InfoTip text={t('massWeights.hint')} /></div>
   {#each weights as w, i (i)}
     <div class="mw-row">
       <select value={w.on} onchange={(e) => set(i, { on: e.currentTarget.value as MassWeight['on'] })} data-testid="mw-on-{i}">
@@ -35,7 +35,6 @@
     <div class="mw-row"><ProActionRegion region={w.region} testid="mw-region-{i}" onchange={(r) => set(i, { region: r })} /></div>
   {/each}
   <button class="pk-btn" onclick={() => save([...weights, { on: 'members', region: { kind: 'all' }, w: 1 }])} data-testid="mw-add">+ {t('massWeights.add')}</button>
-  <Hint text={t('massWeights.hint')} />
 </div>
 
 <style>

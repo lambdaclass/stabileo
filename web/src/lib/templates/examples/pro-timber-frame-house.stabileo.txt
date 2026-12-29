@@ -1,0 +1,3422 @@
+stabileo-model 1
+# A two-storey 9.6 × 7.2 m house of C24 timber frame: studs of 45 × 145 mm every 0.6 m sheathed with 15 mm OSB, a bearing wall
+# down the middle, floor and roof joists of 45 × 220 mm under 18 mm OSB. The sheathing is what braces the house against wind.
+name "Vivienda de entramado de madera"
+mode pro
+axes zUpStrongAxis
+
+node 1 0 0 0
+node 2 0 0 1.35
+node 3 0 0 2.7
+node 4 0.6 0 0
+node 5 0.6 0 1.35
+node 6 0.6 0 2.7
+node 7 1.2 0 0
+node 8 1.2 0 1.35
+node 9 1.2 0 2.7
+node 10 1.8 0 0
+node 11 1.8 0 1.35
+node 12 1.8 0 2.7
+node 13 2.4 0 0
+node 14 2.4 0 1.35
+node 15 2.4 0 2.7
+node 16 3 0 0
+node 17 3 0 1.35
+node 18 3 0 2.7
+node 19 3.6 0 0
+node 20 3.6 0 1.35
+node 21 3.6 0 2.7
+node 22 4.2 0 0
+node 23 4.2 0 1.35
+node 24 4.2 0 2.7
+node 25 4.8 0 0
+node 26 4.8 0 1.35
+node 27 4.8 0 2.7
+node 28 5.4 0 0
+node 29 5.4 0 1.35
+node 30 5.4 0 2.7
+node 31 6 0 0
+node 32 6 0 1.35
+node 33 6 0 2.7
+node 34 6.6 0 0
+node 35 6.6 0 1.35
+node 36 6.6 0 2.7
+node 37 7.2 0 0
+node 38 7.2 0 1.35
+node 39 7.2 0 2.7
+node 40 7.8 0 0
+node 41 7.8 0 1.35
+node 42 7.8 0 2.7
+node 43 8.4 0 0
+node 44 8.4 0 1.35
+node 45 8.4 0 2.7
+node 46 9 0 0
+node 47 9 0 1.35
+node 48 9 0 2.7
+node 49 9.6 0 0
+node 50 9.6 0 1.35
+node 51 9.6 0 2.7
+node 52 0 7.2 0
+node 53 0 7.2 1.35
+node 54 0 7.2 2.7
+node 55 0.6 7.2 0
+node 56 0.6 7.2 1.35
+node 57 0.6 7.2 2.7
+node 58 1.2 7.2 0
+node 59 1.2 7.2 1.35
+node 60 1.2 7.2 2.7
+node 61 1.8 7.2 0
+node 62 1.8 7.2 1.35
+node 63 1.8 7.2 2.7
+node 64 2.4 7.2 0
+node 65 2.4 7.2 1.35
+node 66 2.4 7.2 2.7
+node 67 3 7.2 0
+node 68 3 7.2 1.35
+node 69 3 7.2 2.7
+node 70 3.6 7.2 0
+node 71 3.6 7.2 1.35
+node 72 3.6 7.2 2.7
+node 73 4.2 7.2 0
+node 74 4.2 7.2 1.35
+node 75 4.2 7.2 2.7
+node 76 4.8 7.2 0
+node 77 4.8 7.2 1.35
+node 78 4.8 7.2 2.7
+node 79 5.4 7.2 0
+node 80 5.4 7.2 1.35
+node 81 5.4 7.2 2.7
+node 82 6 7.2 0
+node 83 6 7.2 1.35
+node 84 6 7.2 2.7
+node 85 6.6 7.2 0
+node 86 6.6 7.2 1.35
+node 87 6.6 7.2 2.7
+node 88 7.2 7.2 0
+node 89 7.2 7.2 1.35
+node 90 7.2 7.2 2.7
+node 91 7.8 7.2 0
+node 92 7.8 7.2 1.35
+node 93 7.8 7.2 2.7
+node 94 8.4 7.2 0
+node 95 8.4 7.2 1.35
+node 96 8.4 7.2 2.7
+node 97 9 7.2 0
+node 98 9 7.2 1.35
+node 99 9 7.2 2.7
+node 100 9.6 7.2 0
+node 101 9.6 7.2 1.35
+node 102 9.6 7.2 2.7
+node 103 0 3.6 0
+node 104 0 3.6 1.35
+node 105 0 3.6 2.7
+node 106 0.6 3.6 0
+node 107 0.6 3.6 1.35
+node 108 0.6 3.6 2.7
+node 109 1.2 3.6 0
+node 110 1.2 3.6 1.35
+node 111 1.2 3.6 2.7
+node 112 1.8 3.6 0
+node 113 1.8 3.6 1.35
+node 114 1.8 3.6 2.7
+node 115 2.4 3.6 0
+node 116 2.4 3.6 1.35
+node 117 2.4 3.6 2.7
+node 118 3 3.6 0
+node 119 3 3.6 1.35
+node 120 3 3.6 2.7
+node 121 3.6 3.6 0
+node 122 3.6 3.6 1.35
+node 123 3.6 3.6 2.7
+node 124 4.2 3.6 0
+node 125 4.2 3.6 1.35
+node 126 4.2 3.6 2.7
+node 127 4.8 3.6 0
+node 128 4.8 3.6 1.35
+node 129 4.8 3.6 2.7
+node 130 5.4 3.6 0
+node 131 5.4 3.6 1.35
+node 132 5.4 3.6 2.7
+node 133 6 3.6 0
+node 134 6 3.6 1.35
+node 135 6 3.6 2.7
+node 136 6.6 3.6 0
+node 137 6.6 3.6 1.35
+node 138 6.6 3.6 2.7
+node 139 7.2 3.6 0
+node 140 7.2 3.6 1.35
+node 141 7.2 3.6 2.7
+node 142 7.8 3.6 0
+node 143 7.8 3.6 1.35
+node 144 7.8 3.6 2.7
+node 145 8.4 3.6 0
+node 146 8.4 3.6 1.35
+node 147 8.4 3.6 2.7
+node 148 9 3.6 0
+node 149 9 3.6 1.35
+node 150 9 3.6 2.7
+node 151 9.6 3.6 0
+node 152 9.6 3.6 1.35
+node 153 9.6 3.6 2.7
+node 154 0 0.6 0
+node 155 0 0.6 1.35
+node 156 0 0.6 2.7
+node 157 0 1.2 0
+node 158 0 1.2 1.35
+node 159 0 1.2 2.7
+node 160 0 1.8 0
+node 161 0 1.8 1.35
+node 162 0 1.8 2.7
+node 163 0 2.4 0
+node 164 0 2.4 1.35
+node 165 0 2.4 2.7
+node 166 0 3 0
+node 167 0 3 1.35
+node 168 0 3 2.7
+node 169 0 4.2 0
+node 170 0 4.2 1.35
+node 171 0 4.2 2.7
+node 172 0 4.8 0
+node 173 0 4.8 1.35
+node 174 0 4.8 2.7
+node 175 0 5.4 0
+node 176 0 5.4 1.35
+node 177 0 5.4 2.7
+node 178 0 6 0
+node 179 0 6 1.35
+node 180 0 6 2.7
+node 181 0 6.6 0
+node 182 0 6.6 1.35
+node 183 0 6.6 2.7
+node 184 9.6 0.6 0
+node 185 9.6 0.6 1.35
+node 186 9.6 0.6 2.7
+node 187 9.6 1.2 0
+node 188 9.6 1.2 1.35
+node 189 9.6 1.2 2.7
+node 190 9.6 1.8 0
+node 191 9.6 1.8 1.35
+node 192 9.6 1.8 2.7
+node 193 9.6 2.4 0
+node 194 9.6 2.4 1.35
+node 195 9.6 2.4 2.7
+node 196 9.6 3 0
+node 197 9.6 3 1.35
+node 198 9.6 3 2.7
+node 199 9.6 4.2 0
+node 200 9.6 4.2 1.35
+node 201 9.6 4.2 2.7
+node 202 9.6 4.8 0
+node 203 9.6 4.8 1.35
+node 204 9.6 4.8 2.7
+node 205 9.6 5.4 0
+node 206 9.6 5.4 1.35
+node 207 9.6 5.4 2.7
+node 208 9.6 6 0
+node 209 9.6 6 1.35
+node 210 9.6 6 2.7
+node 211 9.6 6.6 0
+node 212 9.6 6.6 1.35
+node 213 9.6 6.6 2.7
+node 214 0 0 4.05
+node 215 0 0 5.4
+node 216 0.6 0 4.05
+node 217 0.6 0 5.4
+node 218 1.2 0 4.05
+node 219 1.2 0 5.4
+node 220 1.8 0 4.05
+node 221 1.8 0 5.4
+node 222 2.4 0 4.05
+node 223 2.4 0 5.4
+node 224 3 0 4.05
+node 225 3 0 5.4
+node 226 3.6 0 4.05
+node 227 3.6 0 5.4
+node 228 4.2 0 4.05
+node 229 4.2 0 5.4
+node 230 4.8 0 4.05
+node 231 4.8 0 5.4
+node 232 5.4 0 4.05
+node 233 5.4 0 5.4
+node 234 6 0 4.05
+node 235 6 0 5.4
+node 236 6.6 0 4.05
+node 237 6.6 0 5.4
+node 238 7.2 0 4.05
+node 239 7.2 0 5.4
+node 240 7.8 0 4.05
+node 241 7.8 0 5.4
+node 242 8.4 0 4.05
+node 243 8.4 0 5.4
+node 244 9 0 4.05
+node 245 9 0 5.4
+node 246 9.6 0 4.05
+node 247 9.6 0 5.4
+node 248 0 7.2 4.05
+node 249 0 7.2 5.4
+node 250 0.6 7.2 4.05
+node 251 0.6 7.2 5.4
+node 252 1.2 7.2 4.05
+node 253 1.2 7.2 5.4
+node 254 1.8 7.2 4.05
+node 255 1.8 7.2 5.4
+node 256 2.4 7.2 4.05
+node 257 2.4 7.2 5.4
+node 258 3 7.2 4.05
+node 259 3 7.2 5.4
+node 260 3.6 7.2 4.05
+node 261 3.6 7.2 5.4
+node 262 4.2 7.2 4.05
+node 263 4.2 7.2 5.4
+node 264 4.8 7.2 4.05
+node 265 4.8 7.2 5.4
+node 266 5.4 7.2 4.05
+node 267 5.4 7.2 5.4
+node 268 6 7.2 4.05
+node 269 6 7.2 5.4
+node 270 6.6 7.2 4.05
+node 271 6.6 7.2 5.4
+node 272 7.2 7.2 4.05
+node 273 7.2 7.2 5.4
+node 274 7.8 7.2 4.05
+node 275 7.8 7.2 5.4
+node 276 8.4 7.2 4.05
+node 277 8.4 7.2 5.4
+node 278 9 7.2 4.05
+node 279 9 7.2 5.4
+node 280 9.6 7.2 4.05
+node 281 9.6 7.2 5.4
+node 282 0 3.6 4.05
+node 283 0 3.6 5.4
+node 284 0.6 3.6 4.05
+node 285 0.6 3.6 5.4
+node 286 1.2 3.6 4.05
+node 287 1.2 3.6 5.4
+node 288 1.8 3.6 4.05
+node 289 1.8 3.6 5.4
+node 290 2.4 3.6 4.05
+node 291 2.4 3.6 5.4
+node 292 3 3.6 4.05
+node 293 3 3.6 5.4
+node 294 3.6 3.6 4.05
+node 295 3.6 3.6 5.4
+node 296 4.2 3.6 4.05
+node 297 4.2 3.6 5.4
+node 298 4.8 3.6 4.05
+node 299 4.8 3.6 5.4
+node 300 5.4 3.6 4.05
+node 301 5.4 3.6 5.4
+node 302 6 3.6 4.05
+node 303 6 3.6 5.4
+node 304 6.6 3.6 4.05
+node 305 6.6 3.6 5.4
+node 306 7.2 3.6 4.05
+node 307 7.2 3.6 5.4
+node 308 7.8 3.6 4.05
+node 309 7.8 3.6 5.4
+node 310 8.4 3.6 4.05
+node 311 8.4 3.6 5.4
+node 312 9 3.6 4.05
+node 313 9 3.6 5.4
+node 314 9.6 3.6 4.05
+node 315 9.6 3.6 5.4
+node 316 0 0.6 4.05
+node 317 0 0.6 5.4
+node 318 0 1.2 4.05
+node 319 0 1.2 5.4
+node 320 0 1.8 4.05
+node 321 0 1.8 5.4
+node 322 0 2.4 4.05
+node 323 0 2.4 5.4
+node 324 0 3 4.05
+node 325 0 3 5.4
+node 326 0 4.2 4.05
+node 327 0 4.2 5.4
+node 328 0 4.8 4.05
+node 329 0 4.8 5.4
+node 330 0 5.4 4.05
+node 331 0 5.4 5.4
+node 332 0 6 4.05
+node 333 0 6 5.4
+node 334 0 6.6 4.05
+node 335 0 6.6 5.4
+node 336 9.6 0.6 4.05
+node 337 9.6 0.6 5.4
+node 338 9.6 1.2 4.05
+node 339 9.6 1.2 5.4
+node 340 9.6 1.8 4.05
+node 341 9.6 1.8 5.4
+node 342 9.6 2.4 4.05
+node 343 9.6 2.4 5.4
+node 344 9.6 3 4.05
+node 345 9.6 3 5.4
+node 346 9.6 4.2 4.05
+node 347 9.6 4.2 5.4
+node 348 9.6 4.8 4.05
+node 349 9.6 4.8 5.4
+node 350 9.6 5.4 4.05
+node 351 9.6 5.4 5.4
+node 352 9.6 6 4.05
+node 353 9.6 6 5.4
+node 354 9.6 6.6 4.05
+node 355 9.6 6.6 5.4
+node 356 0.6 0.6 2.7
+node 357 0.6 1.2 2.7
+node 358 0.6 1.8 2.7
+node 359 0.6 2.4 2.7
+node 360 0.6 3 2.7
+node 361 0.6 4.2 2.7
+node 362 0.6 4.8 2.7
+node 363 0.6 5.4 2.7
+node 364 0.6 6 2.7
+node 365 0.6 6.6 2.7
+node 366 1.2 0.6 2.7
+node 367 1.2 1.2 2.7
+node 368 1.2 1.8 2.7
+node 369 1.2 2.4 2.7
+node 370 1.2 3 2.7
+node 371 1.2 4.2 2.7
+node 372 1.2 4.8 2.7
+node 373 1.2 5.4 2.7
+node 374 1.2 6 2.7
+node 375 1.2 6.6 2.7
+node 376 1.8 0.6 2.7
+node 377 1.8 1.2 2.7
+node 378 1.8 1.8 2.7
+node 379 1.8 2.4 2.7
+node 380 1.8 3 2.7
+node 381 1.8 4.2 2.7
+node 382 1.8 4.8 2.7
+node 383 1.8 5.4 2.7
+node 384 1.8 6 2.7
+node 385 1.8 6.6 2.7
+node 386 2.4 0.6 2.7
+node 387 2.4 1.2 2.7
+node 388 2.4 1.8 2.7
+node 389 2.4 2.4 2.7
+node 390 2.4 3 2.7
+node 391 2.4 4.2 2.7
+node 392 2.4 4.8 2.7
+node 393 2.4 5.4 2.7
+node 394 2.4 6 2.7
+node 395 2.4 6.6 2.7
+node 396 3 0.6 2.7
+node 397 3 1.2 2.7
+node 398 3 1.8 2.7
+node 399 3 2.4 2.7
+node 400 3 3 2.7
+node 401 3 4.2 2.7
+node 402 3 4.8 2.7
+node 403 3 5.4 2.7
+node 404 3 6 2.7
+node 405 3 6.6 2.7
+node 406 3.6 0.6 2.7
+node 407 3.6 1.2 2.7
+node 408 3.6 1.8 2.7
+node 409 3.6 2.4 2.7
+node 410 3.6 3 2.7
+node 411 3.6 4.2 2.7
+node 412 3.6 4.8 2.7
+node 413 3.6 5.4 2.7
+node 414 3.6 6 2.7
+node 415 3.6 6.6 2.7
+node 416 4.2 0.6 2.7
+node 417 4.2 1.2 2.7
+node 418 4.2 1.8 2.7
+node 419 4.2 2.4 2.7
+node 420 4.2 3 2.7
+node 421 4.2 4.2 2.7
+node 422 4.2 4.8 2.7
+node 423 4.2 5.4 2.7
+node 424 4.2 6 2.7
+node 425 4.2 6.6 2.7
+node 426 4.8 0.6 2.7
+node 427 4.8 1.2 2.7
+node 428 4.8 1.8 2.7
+node 429 4.8 2.4 2.7
+node 430 4.8 3 2.7
+node 431 4.8 4.2 2.7
+node 432 4.8 4.8 2.7
+node 433 4.8 5.4 2.7
+node 434 4.8 6 2.7
+node 435 4.8 6.6 2.7
+node 436 5.4 0.6 2.7
+node 437 5.4 1.2 2.7
+node 438 5.4 1.8 2.7
+node 439 5.4 2.4 2.7
+node 440 5.4 3 2.7
+node 441 5.4 4.2 2.7
+node 442 5.4 4.8 2.7
+node 443 5.4 5.4 2.7
+node 444 5.4 6 2.7
+node 445 5.4 6.6 2.7
+node 446 6 0.6 2.7
+node 447 6 1.2 2.7
+node 448 6 1.8 2.7
+node 449 6 2.4 2.7
+node 450 6 3 2.7
+node 451 6 4.2 2.7
+node 452 6 4.8 2.7
+node 453 6 5.4 2.7
+node 454 6 6 2.7
+node 455 6 6.6 2.7
+node 456 6.6 0.6 2.7
+node 457 6.6 1.2 2.7
+node 458 6.6 1.8 2.7
+node 459 6.6 2.4 2.7
+node 460 6.6 3 2.7
+node 461 6.6 4.2 2.7
+node 462 6.6 4.8 2.7
+node 463 6.6 5.4 2.7
+node 464 6.6 6 2.7
+node 465 6.6 6.6 2.7
+node 466 7.2 0.6 2.7
+node 467 7.2 1.2 2.7
+node 468 7.2 1.8 2.7
+node 469 7.2 2.4 2.7
+node 470 7.2 3 2.7
+node 471 7.2 4.2 2.7
+node 472 7.2 4.8 2.7
+node 473 7.2 5.4 2.7
+node 474 7.2 6 2.7
+node 475 7.2 6.6 2.7
+node 476 7.8 0.6 2.7
+node 477 7.8 1.2 2.7
+node 478 7.8 1.8 2.7
+node 479 7.8 2.4 2.7
+node 480 7.8 3 2.7
+node 481 7.8 4.2 2.7
+node 482 7.8 4.8 2.7
+node 483 7.8 5.4 2.7
+node 484 7.8 6 2.7
+node 485 7.8 6.6 2.7
+node 486 8.4 0.6 2.7
+node 487 8.4 1.2 2.7
+node 488 8.4 1.8 2.7
+node 489 8.4 2.4 2.7
+node 490 8.4 3 2.7
+node 491 8.4 4.2 2.7
+node 492 8.4 4.8 2.7
+node 493 8.4 5.4 2.7
+node 494 8.4 6 2.7
+node 495 8.4 6.6 2.7
+node 496 9 0.6 2.7
+node 497 9 1.2 2.7
+node 498 9 1.8 2.7
+node 499 9 2.4 2.7
+node 500 9 3 2.7
+node 501 9 4.2 2.7
+node 502 9 4.8 2.7
+node 503 9 5.4 2.7
+node 504 9 6 2.7
+node 505 9 6.6 2.7
+node 506 0.6 0.6 5.4
+node 507 0.6 1.2 5.4
+node 508 0.6 1.8 5.4
+node 509 0.6 2.4 5.4
+node 510 0.6 3 5.4
+node 511 0.6 4.2 5.4
+node 512 0.6 4.8 5.4
+node 513 0.6 5.4 5.4
+node 514 0.6 6 5.4
+node 515 0.6 6.6 5.4
+node 516 1.2 0.6 5.4
+node 517 1.2 1.2 5.4
+node 518 1.2 1.8 5.4
+node 519 1.2 2.4 5.4
+node 520 1.2 3 5.4
+node 521 1.2 4.2 5.4
+node 522 1.2 4.8 5.4
+node 523 1.2 5.4 5.4
+node 524 1.2 6 5.4
+node 525 1.2 6.6 5.4
+node 526 1.8 0.6 5.4
+node 527 1.8 1.2 5.4
+node 528 1.8 1.8 5.4
+node 529 1.8 2.4 5.4
+node 530 1.8 3 5.4
+node 531 1.8 4.2 5.4
+node 532 1.8 4.8 5.4
+node 533 1.8 5.4 5.4
+node 534 1.8 6 5.4
+node 535 1.8 6.6 5.4
+node 536 2.4 0.6 5.4
+node 537 2.4 1.2 5.4
+node 538 2.4 1.8 5.4
+node 539 2.4 2.4 5.4
+node 540 2.4 3 5.4
+node 541 2.4 4.2 5.4
+node 542 2.4 4.8 5.4
+node 543 2.4 5.4 5.4
+node 544 2.4 6 5.4
+node 545 2.4 6.6 5.4
+node 546 3 0.6 5.4
+node 547 3 1.2 5.4
+node 548 3 1.8 5.4
+node 549 3 2.4 5.4
+node 550 3 3 5.4
+node 551 3 4.2 5.4
+node 552 3 4.8 5.4
+node 553 3 5.4 5.4
+node 554 3 6 5.4
+node 555 3 6.6 5.4
+node 556 3.6 0.6 5.4
+node 557 3.6 1.2 5.4
+node 558 3.6 1.8 5.4
+node 559 3.6 2.4 5.4
+node 560 3.6 3 5.4
+node 561 3.6 4.2 5.4
+node 562 3.6 4.8 5.4
+node 563 3.6 5.4 5.4
+node 564 3.6 6 5.4
+node 565 3.6 6.6 5.4
+node 566 4.2 0.6 5.4
+node 567 4.2 1.2 5.4
+node 568 4.2 1.8 5.4
+node 569 4.2 2.4 5.4
+node 570 4.2 3 5.4
+node 571 4.2 4.2 5.4
+node 572 4.2 4.8 5.4
+node 573 4.2 5.4 5.4
+node 574 4.2 6 5.4
+node 575 4.2 6.6 5.4
+node 576 4.8 0.6 5.4
+node 577 4.8 1.2 5.4
+node 578 4.8 1.8 5.4
+node 579 4.8 2.4 5.4
+node 580 4.8 3 5.4
+node 581 4.8 4.2 5.4
+node 582 4.8 4.8 5.4
+node 583 4.8 5.4 5.4
+node 584 4.8 6 5.4
+node 585 4.8 6.6 5.4
+node 586 5.4 0.6 5.4
+node 587 5.4 1.2 5.4
+node 588 5.4 1.8 5.4
+node 589 5.4 2.4 5.4
+node 590 5.4 3 5.4
+node 591 5.4 4.2 5.4
+node 592 5.4 4.8 5.4
+node 593 5.4 5.4 5.4
+node 594 5.4 6 5.4
+node 595 5.4 6.6 5.4
+node 596 6 0.6 5.4
+node 597 6 1.2 5.4
+node 598 6 1.8 5.4
+node 599 6 2.4 5.4
+node 600 6 3 5.4
+node 601 6 4.2 5.4
+node 602 6 4.8 5.4
+node 603 6 5.4 5.4
+node 604 6 6 5.4
+node 605 6 6.6 5.4
+node 606 6.6 0.6 5.4
+node 607 6.6 1.2 5.4
+node 608 6.6 1.8 5.4
+node 609 6.6 2.4 5.4
+node 610 6.6 3 5.4
+node 611 6.6 4.2 5.4
+node 612 6.6 4.8 5.4
+node 613 6.6 5.4 5.4
+node 614 6.6 6 5.4
+node 615 6.6 6.6 5.4
+node 616 7.2 0.6 5.4
+node 617 7.2 1.2 5.4
+node 618 7.2 1.8 5.4
+node 619 7.2 2.4 5.4
+node 620 7.2 3 5.4
+node 621 7.2 4.2 5.4
+node 622 7.2 4.8 5.4
+node 623 7.2 5.4 5.4
+node 624 7.2 6 5.4
+node 625 7.2 6.6 5.4
+node 626 7.8 0.6 5.4
+node 627 7.8 1.2 5.4
+node 628 7.8 1.8 5.4
+node 629 7.8 2.4 5.4
+node 630 7.8 3 5.4
+node 631 7.8 4.2 5.4
+node 632 7.8 4.8 5.4
+node 633 7.8 5.4 5.4
+node 634 7.8 6 5.4
+node 635 7.8 6.6 5.4
+node 636 8.4 0.6 5.4
+node 637 8.4 1.2 5.4
+node 638 8.4 1.8 5.4
+node 639 8.4 2.4 5.4
+node 640 8.4 3 5.4
+node 641 8.4 4.2 5.4
+node 642 8.4 4.8 5.4
+node 643 8.4 5.4 5.4
+node 644 8.4 6 5.4
+node 645 8.4 6.6 5.4
+node 646 9 0.6 5.4
+node 647 9 1.2 5.4
+node 648 9 1.8 5.4
+node 649 9 2.4 5.4
+node 650 9 3 5.4
+node 651 9 4.2 5.4
+node 652 9 4.8 5.4
+node 653 9 5.4 5.4
+node 654 9 6 5.4
+node 655 9 6.6 5.4
+
+material 1 name="Madera C24" e=11000 nu=0.3 rho=4.1 alpha=0.000005 fy=24 gradeId="en338-c24"
+material 2 name="OSB/3" e=3800 nu=0.3 rho=5.4 alpha=0.000005
+section 1 name="45×145" shape="rect" b=0.045 h=0.145 a=0.006525 iy=0.00001143234375 iz=0.00000110109375 j=0.000003543909431
+section 2 name="45×220" shape="rect" b=0.045 h=0.22 a=0.0099 iy=0.00003993 iz=0.000001670625 j=0.000005821494367
+member 1 frame 1 2 materialId=1 sectionId=1
+member 2 frame 2 3 materialId=1 sectionId=1
+member 3 frame 4 5 materialId=1 sectionId=1
+member 4 frame 5 6 materialId=1 sectionId=1
+member 5 frame 1 4 materialId=1 sectionId=1
+member 6 frame 3 6 materialId=1 sectionId=1
+quad 1 [1,4,5,2] materialId=2 thickness=0.015
+quad 2 [2,5,6,3] materialId=2 thickness=0.015
+member 7 frame 7 8 materialId=1 sectionId=1
+member 8 frame 8 9 materialId=1 sectionId=1
+member 9 frame 4 7 materialId=1 sectionId=1
+member 10 frame 6 9 materialId=1 sectionId=1
+quad 3 [4,7,8,5] materialId=2 thickness=0.015
+quad 4 [5,8,9,6] materialId=2 thickness=0.015
+member 11 frame 10 11 materialId=1 sectionId=1
+member 12 frame 11 12 materialId=1 sectionId=1
+member 13 frame 7 10 materialId=1 sectionId=1
+member 14 frame 9 12 materialId=1 sectionId=1
+quad 5 [7,10,11,8] materialId=2 thickness=0.015
+quad 6 [8,11,12,9] materialId=2 thickness=0.015
+member 15 frame 13 14 materialId=1 sectionId=1
+member 16 frame 14 15 materialId=1 sectionId=1
+member 17 frame 10 13 materialId=1 sectionId=1
+member 18 frame 12 15 materialId=1 sectionId=1
+quad 7 [10,13,14,11] materialId=2 thickness=0.015
+quad 8 [11,14,15,12] materialId=2 thickness=0.015
+member 19 frame 16 17 materialId=1 sectionId=1
+member 20 frame 17 18 materialId=1 sectionId=1
+member 21 frame 13 16 materialId=1 sectionId=1
+member 22 frame 15 18 materialId=1 sectionId=1
+quad 9 [13,16,17,14] materialId=2 thickness=0.015
+quad 10 [14,17,18,15] materialId=2 thickness=0.015
+member 23 frame 19 20 materialId=1 sectionId=1
+member 24 frame 20 21 materialId=1 sectionId=1
+member 25 frame 16 19 materialId=1 sectionId=1
+member 26 frame 18 21 materialId=1 sectionId=1
+quad 11 [16,19,20,17] materialId=2 thickness=0.015
+quad 12 [17,20,21,18] materialId=2 thickness=0.015
+member 27 frame 22 23 materialId=1 sectionId=1
+member 28 frame 23 24 materialId=1 sectionId=1
+member 29 frame 19 22 materialId=1 sectionId=1
+member 30 frame 21 24 materialId=1 sectionId=1
+quad 13 [19,22,23,20] materialId=2 thickness=0.015
+quad 14 [20,23,24,21] materialId=2 thickness=0.015
+member 31 frame 25 26 materialId=1 sectionId=1
+member 32 frame 26 27 materialId=1 sectionId=1
+member 33 frame 22 25 materialId=1 sectionId=1
+member 34 frame 24 27 materialId=1 sectionId=1
+quad 15 [22,25,26,23] materialId=2 thickness=0.015
+quad 16 [23,26,27,24] materialId=2 thickness=0.015
+member 35 frame 28 29 materialId=1 sectionId=1
+member 36 frame 29 30 materialId=1 sectionId=1
+member 37 frame 25 28 materialId=1 sectionId=1
+member 38 frame 27 30 materialId=1 sectionId=1
+quad 17 [25,28,29,26] materialId=2 thickness=0.015
+quad 18 [26,29,30,27] materialId=2 thickness=0.015
+member 39 frame 31 32 materialId=1 sectionId=1
+member 40 frame 32 33 materialId=1 sectionId=1
+member 41 frame 28 31 materialId=1 sectionId=1
+member 42 frame 30 33 materialId=1 sectionId=1
+quad 19 [28,31,32,29] materialId=2 thickness=0.015
+quad 20 [29,32,33,30] materialId=2 thickness=0.015
+member 43 frame 34 35 materialId=1 sectionId=1
+member 44 frame 35 36 materialId=1 sectionId=1
+member 45 frame 31 34 materialId=1 sectionId=1
+member 46 frame 33 36 materialId=1 sectionId=1
+quad 21 [31,34,35,32] materialId=2 thickness=0.015
+quad 22 [32,35,36,33] materialId=2 thickness=0.015
+member 47 frame 37 38 materialId=1 sectionId=1
+member 48 frame 38 39 materialId=1 sectionId=1
+member 49 frame 34 37 materialId=1 sectionId=1
+member 50 frame 36 39 materialId=1 sectionId=1
+quad 23 [34,37,38,35] materialId=2 thickness=0.015
+quad 24 [35,38,39,36] materialId=2 thickness=0.015
+member 51 frame 40 41 materialId=1 sectionId=1
+member 52 frame 41 42 materialId=1 sectionId=1
+member 53 frame 37 40 materialId=1 sectionId=1
+member 54 frame 39 42 materialId=1 sectionId=1
+quad 25 [37,40,41,38] materialId=2 thickness=0.015
+quad 26 [38,41,42,39] materialId=2 thickness=0.015
+member 55 frame 43 44 materialId=1 sectionId=1
+member 56 frame 44 45 materialId=1 sectionId=1
+member 57 frame 40 43 materialId=1 sectionId=1
+member 58 frame 42 45 materialId=1 sectionId=1
+quad 27 [40,43,44,41] materialId=2 thickness=0.015
+quad 28 [41,44,45,42] materialId=2 thickness=0.015
+member 59 frame 46 47 materialId=1 sectionId=1
+member 60 frame 47 48 materialId=1 sectionId=1
+member 61 frame 43 46 materialId=1 sectionId=1
+member 62 frame 45 48 materialId=1 sectionId=1
+quad 29 [43,46,47,44] materialId=2 thickness=0.015
+quad 30 [44,47,48,45] materialId=2 thickness=0.015
+member 63 frame 49 50 materialId=1 sectionId=1
+member 64 frame 50 51 materialId=1 sectionId=1
+member 65 frame 46 49 materialId=1 sectionId=1
+member 66 frame 48 51 materialId=1 sectionId=1
+quad 31 [46,49,50,47] materialId=2 thickness=0.015
+quad 32 [47,50,51,48] materialId=2 thickness=0.015
+member 67 frame 52 53 materialId=1 sectionId=1
+member 68 frame 53 54 materialId=1 sectionId=1
+member 69 frame 55 56 materialId=1 sectionId=1
+member 70 frame 56 57 materialId=1 sectionId=1
+member 71 frame 52 55 materialId=1 sectionId=1
+member 72 frame 54 57 materialId=1 sectionId=1
+quad 33 [52,55,56,53] materialId=2 thickness=0.015
+quad 34 [53,56,57,54] materialId=2 thickness=0.015
+member 73 frame 58 59 materialId=1 sectionId=1
+member 74 frame 59 60 materialId=1 sectionId=1
+member 75 frame 55 58 materialId=1 sectionId=1
+member 76 frame 57 60 materialId=1 sectionId=1
+quad 35 [55,58,59,56] materialId=2 thickness=0.015
+quad 36 [56,59,60,57] materialId=2 thickness=0.015
+member 77 frame 61 62 materialId=1 sectionId=1
+member 78 frame 62 63 materialId=1 sectionId=1
+member 79 frame 58 61 materialId=1 sectionId=1
+member 80 frame 60 63 materialId=1 sectionId=1
+quad 37 [58,61,62,59] materialId=2 thickness=0.015
+quad 38 [59,62,63,60] materialId=2 thickness=0.015
+member 81 frame 64 65 materialId=1 sectionId=1
+member 82 frame 65 66 materialId=1 sectionId=1
+member 83 frame 61 64 materialId=1 sectionId=1
+member 84 frame 63 66 materialId=1 sectionId=1
+quad 39 [61,64,65,62] materialId=2 thickness=0.015
+quad 40 [62,65,66,63] materialId=2 thickness=0.015
+member 85 frame 67 68 materialId=1 sectionId=1
+member 86 frame 68 69 materialId=1 sectionId=1
+member 87 frame 64 67 materialId=1 sectionId=1
+member 88 frame 66 69 materialId=1 sectionId=1
+quad 41 [64,67,68,65] materialId=2 thickness=0.015
+quad 42 [65,68,69,66] materialId=2 thickness=0.015
+member 89 frame 70 71 materialId=1 sectionId=1
+member 90 frame 71 72 materialId=1 sectionId=1
+member 91 frame 67 70 materialId=1 sectionId=1
+member 92 frame 69 72 materialId=1 sectionId=1
+quad 43 [67,70,71,68] materialId=2 thickness=0.015
+quad 44 [68,71,72,69] materialId=2 thickness=0.015
+member 93 frame 73 74 materialId=1 sectionId=1
+member 94 frame 74 75 materialId=1 sectionId=1
+member 95 frame 70 73 materialId=1 sectionId=1
+member 96 frame 72 75 materialId=1 sectionId=1
+quad 45 [70,73,74,71] materialId=2 thickness=0.015
+quad 46 [71,74,75,72] materialId=2 thickness=0.015
+member 97 frame 76 77 materialId=1 sectionId=1
+member 98 frame 77 78 materialId=1 sectionId=1
+member 99 frame 73 76 materialId=1 sectionId=1
+member 100 frame 75 78 materialId=1 sectionId=1
+quad 47 [73,76,77,74] materialId=2 thickness=0.015
+quad 48 [74,77,78,75] materialId=2 thickness=0.015
+member 101 frame 79 80 materialId=1 sectionId=1
+member 102 frame 80 81 materialId=1 sectionId=1
+member 103 frame 76 79 materialId=1 sectionId=1
+member 104 frame 78 81 materialId=1 sectionId=1
+quad 49 [76,79,80,77] materialId=2 thickness=0.015
+quad 50 [77,80,81,78] materialId=2 thickness=0.015
+member 105 frame 82 83 materialId=1 sectionId=1
+member 106 frame 83 84 materialId=1 sectionId=1
+member 107 frame 79 82 materialId=1 sectionId=1
+member 108 frame 81 84 materialId=1 sectionId=1
+quad 51 [79,82,83,80] materialId=2 thickness=0.015
+quad 52 [80,83,84,81] materialId=2 thickness=0.015
+member 109 frame 85 86 materialId=1 sectionId=1
+member 110 frame 86 87 materialId=1 sectionId=1
+member 111 frame 82 85 materialId=1 sectionId=1
+member 112 frame 84 87 materialId=1 sectionId=1
+quad 53 [82,85,86,83] materialId=2 thickness=0.015
+quad 54 [83,86,87,84] materialId=2 thickness=0.015
+member 113 frame 88 89 materialId=1 sectionId=1
+member 114 frame 89 90 materialId=1 sectionId=1
+member 115 frame 85 88 materialId=1 sectionId=1
+member 116 frame 87 90 materialId=1 sectionId=1
+quad 55 [85,88,89,86] materialId=2 thickness=0.015
+quad 56 [86,89,90,87] materialId=2 thickness=0.015
+member 117 frame 91 92 materialId=1 sectionId=1
+member 118 frame 92 93 materialId=1 sectionId=1
+member 119 frame 88 91 materialId=1 sectionId=1
+member 120 frame 90 93 materialId=1 sectionId=1
+quad 57 [88,91,92,89] materialId=2 thickness=0.015
+quad 58 [89,92,93,90] materialId=2 thickness=0.015
+member 121 frame 94 95 materialId=1 sectionId=1
+member 122 frame 95 96 materialId=1 sectionId=1
+member 123 frame 91 94 materialId=1 sectionId=1
+member 124 frame 93 96 materialId=1 sectionId=1
+quad 59 [91,94,95,92] materialId=2 thickness=0.015
+quad 60 [92,95,96,93] materialId=2 thickness=0.015
+member 125 frame 97 98 materialId=1 sectionId=1
+member 126 frame 98 99 materialId=1 sectionId=1
+member 127 frame 94 97 materialId=1 sectionId=1
+member 128 frame 96 99 materialId=1 sectionId=1
+quad 61 [94,97,98,95] materialId=2 thickness=0.015
+quad 62 [95,98,99,96] materialId=2 thickness=0.015
+member 129 frame 100 101 materialId=1 sectionId=1
+member 130 frame 101 102 materialId=1 sectionId=1
+member 131 frame 97 100 materialId=1 sectionId=1
+member 132 frame 99 102 materialId=1 sectionId=1
+quad 63 [97,100,101,98] materialId=2 thickness=0.015
+quad 64 [98,101,102,99] materialId=2 thickness=0.015
+member 133 frame 103 104 materialId=1 sectionId=1
+member 134 frame 104 105 materialId=1 sectionId=1
+member 135 frame 106 107 materialId=1 sectionId=1
+member 136 frame 107 108 materialId=1 sectionId=1
+member 137 frame 103 106 materialId=1 sectionId=1
+member 138 frame 105 108 materialId=1 sectionId=1
+quad 65 [103,106,107,104] materialId=2 thickness=0.015
+quad 66 [104,107,108,105] materialId=2 thickness=0.015
+member 139 frame 109 110 materialId=1 sectionId=1
+member 140 frame 110 111 materialId=1 sectionId=1
+member 141 frame 106 109 materialId=1 sectionId=1
+member 142 frame 108 111 materialId=1 sectionId=1
+quad 67 [106,109,110,107] materialId=2 thickness=0.015
+quad 68 [107,110,111,108] materialId=2 thickness=0.015
+member 143 frame 112 113 materialId=1 sectionId=1
+member 144 frame 113 114 materialId=1 sectionId=1
+member 145 frame 109 112 materialId=1 sectionId=1
+member 146 frame 111 114 materialId=1 sectionId=1
+quad 69 [109,112,113,110] materialId=2 thickness=0.015
+quad 70 [110,113,114,111] materialId=2 thickness=0.015
+member 147 frame 115 116 materialId=1 sectionId=1
+member 148 frame 116 117 materialId=1 sectionId=1
+member 149 frame 112 115 materialId=1 sectionId=1
+member 150 frame 114 117 materialId=1 sectionId=1
+quad 71 [112,115,116,113] materialId=2 thickness=0.015
+quad 72 [113,116,117,114] materialId=2 thickness=0.015
+member 151 frame 118 119 materialId=1 sectionId=1
+member 152 frame 119 120 materialId=1 sectionId=1
+member 153 frame 115 118 materialId=1 sectionId=1
+member 154 frame 117 120 materialId=1 sectionId=1
+quad 73 [115,118,119,116] materialId=2 thickness=0.015
+quad 74 [116,119,120,117] materialId=2 thickness=0.015
+member 155 frame 121 122 materialId=1 sectionId=1
+member 156 frame 122 123 materialId=1 sectionId=1
+member 157 frame 118 121 materialId=1 sectionId=1
+member 158 frame 120 123 materialId=1 sectionId=1
+quad 75 [118,121,122,119] materialId=2 thickness=0.015
+quad 76 [119,122,123,120] materialId=2 thickness=0.015
+member 159 frame 124 125 materialId=1 sectionId=1
+member 160 frame 125 126 materialId=1 sectionId=1
+member 161 frame 121 124 materialId=1 sectionId=1
+member 162 frame 123 126 materialId=1 sectionId=1
+quad 77 [121,124,125,122] materialId=2 thickness=0.015
+quad 78 [122,125,126,123] materialId=2 thickness=0.015
+member 163 frame 127 128 materialId=1 sectionId=1
+member 164 frame 128 129 materialId=1 sectionId=1
+member 165 frame 124 127 materialId=1 sectionId=1
+member 166 frame 126 129 materialId=1 sectionId=1
+quad 79 [124,127,128,125] materialId=2 thickness=0.015
+quad 80 [125,128,129,126] materialId=2 thickness=0.015
+member 167 frame 130 131 materialId=1 sectionId=1
+member 168 frame 131 132 materialId=1 sectionId=1
+member 169 frame 127 130 materialId=1 sectionId=1
+member 170 frame 129 132 materialId=1 sectionId=1
+quad 81 [127,130,131,128] materialId=2 thickness=0.015
+quad 82 [128,131,132,129] materialId=2 thickness=0.015
+member 171 frame 133 134 materialId=1 sectionId=1
+member 172 frame 134 135 materialId=1 sectionId=1
+member 173 frame 130 133 materialId=1 sectionId=1
+member 174 frame 132 135 materialId=1 sectionId=1
+quad 83 [130,133,134,131] materialId=2 thickness=0.015
+quad 84 [131,134,135,132] materialId=2 thickness=0.015
+member 175 frame 136 137 materialId=1 sectionId=1
+member 176 frame 137 138 materialId=1 sectionId=1
+member 177 frame 133 136 materialId=1 sectionId=1
+member 178 frame 135 138 materialId=1 sectionId=1
+quad 85 [133,136,137,134] materialId=2 thickness=0.015
+quad 86 [134,137,138,135] materialId=2 thickness=0.015
+member 179 frame 139 140 materialId=1 sectionId=1
+member 180 frame 140 141 materialId=1 sectionId=1
+member 181 frame 136 139 materialId=1 sectionId=1
+member 182 frame 138 141 materialId=1 sectionId=1
+quad 87 [136,139,140,137] materialId=2 thickness=0.015
+quad 88 [137,140,141,138] materialId=2 thickness=0.015
+member 183 frame 142 143 materialId=1 sectionId=1
+member 184 frame 143 144 materialId=1 sectionId=1
+member 185 frame 139 142 materialId=1 sectionId=1
+member 186 frame 141 144 materialId=1 sectionId=1
+quad 89 [139,142,143,140] materialId=2 thickness=0.015
+quad 90 [140,143,144,141] materialId=2 thickness=0.015
+member 187 frame 145 146 materialId=1 sectionId=1
+member 188 frame 146 147 materialId=1 sectionId=1
+member 189 frame 142 145 materialId=1 sectionId=1
+member 190 frame 144 147 materialId=1 sectionId=1
+quad 91 [142,145,146,143] materialId=2 thickness=0.015
+quad 92 [143,146,147,144] materialId=2 thickness=0.015
+member 191 frame 148 149 materialId=1 sectionId=1
+member 192 frame 149 150 materialId=1 sectionId=1
+member 193 frame 145 148 materialId=1 sectionId=1
+member 194 frame 147 150 materialId=1 sectionId=1
+quad 93 [145,148,149,146] materialId=2 thickness=0.015
+quad 94 [146,149,150,147] materialId=2 thickness=0.015
+member 195 frame 151 152 materialId=1 sectionId=1
+member 196 frame 152 153 materialId=1 sectionId=1
+member 197 frame 148 151 materialId=1 sectionId=1
+member 198 frame 150 153 materialId=1 sectionId=1
+quad 95 [148,151,152,149] materialId=2 thickness=0.015
+quad 96 [149,152,153,150] materialId=2 thickness=0.015
+member 199 frame 1 2 materialId=1 sectionId=1
+member 200 frame 2 3 materialId=1 sectionId=1
+member 201 frame 154 155 materialId=1 sectionId=1
+member 202 frame 155 156 materialId=1 sectionId=1
+member 203 frame 1 154 materialId=1 sectionId=1
+member 204 frame 3 156 materialId=1 sectionId=1
+quad 97 [1,154,155,2] materialId=2 thickness=0.015
+quad 98 [2,155,156,3] materialId=2 thickness=0.015
+member 205 frame 157 158 materialId=1 sectionId=1
+member 206 frame 158 159 materialId=1 sectionId=1
+member 207 frame 154 157 materialId=1 sectionId=1
+member 208 frame 156 159 materialId=1 sectionId=1
+quad 99 [154,157,158,155] materialId=2 thickness=0.015
+quad 100 [155,158,159,156] materialId=2 thickness=0.015
+member 209 frame 160 161 materialId=1 sectionId=1
+member 210 frame 161 162 materialId=1 sectionId=1
+member 211 frame 157 160 materialId=1 sectionId=1
+member 212 frame 159 162 materialId=1 sectionId=1
+quad 101 [157,160,161,158] materialId=2 thickness=0.015
+quad 102 [158,161,162,159] materialId=2 thickness=0.015
+member 213 frame 163 164 materialId=1 sectionId=1
+member 214 frame 164 165 materialId=1 sectionId=1
+member 215 frame 160 163 materialId=1 sectionId=1
+member 216 frame 162 165 materialId=1 sectionId=1
+quad 103 [160,163,164,161] materialId=2 thickness=0.015
+quad 104 [161,164,165,162] materialId=2 thickness=0.015
+member 217 frame 166 167 materialId=1 sectionId=1
+member 218 frame 167 168 materialId=1 sectionId=1
+member 219 frame 163 166 materialId=1 sectionId=1
+member 220 frame 165 168 materialId=1 sectionId=1
+quad 105 [163,166,167,164] materialId=2 thickness=0.015
+quad 106 [164,167,168,165] materialId=2 thickness=0.015
+member 221 frame 103 104 materialId=1 sectionId=1
+member 222 frame 104 105 materialId=1 sectionId=1
+member 223 frame 166 103 materialId=1 sectionId=1
+member 224 frame 168 105 materialId=1 sectionId=1
+quad 107 [166,103,104,167] materialId=2 thickness=0.015
+quad 108 [167,104,105,168] materialId=2 thickness=0.015
+member 225 frame 169 170 materialId=1 sectionId=1
+member 226 frame 170 171 materialId=1 sectionId=1
+member 227 frame 103 169 materialId=1 sectionId=1
+member 228 frame 105 171 materialId=1 sectionId=1
+quad 109 [103,169,170,104] materialId=2 thickness=0.015
+quad 110 [104,170,171,105] materialId=2 thickness=0.015
+member 229 frame 172 173 materialId=1 sectionId=1
+member 230 frame 173 174 materialId=1 sectionId=1
+member 231 frame 169 172 materialId=1 sectionId=1
+member 232 frame 171 174 materialId=1 sectionId=1
+quad 111 [169,172,173,170] materialId=2 thickness=0.015
+quad 112 [170,173,174,171] materialId=2 thickness=0.015
+member 233 frame 175 176 materialId=1 sectionId=1
+member 234 frame 176 177 materialId=1 sectionId=1
+member 235 frame 172 175 materialId=1 sectionId=1
+member 236 frame 174 177 materialId=1 sectionId=1
+quad 113 [172,175,176,173] materialId=2 thickness=0.015
+quad 114 [173,176,177,174] materialId=2 thickness=0.015
+member 237 frame 178 179 materialId=1 sectionId=1
+member 238 frame 179 180 materialId=1 sectionId=1
+member 239 frame 175 178 materialId=1 sectionId=1
+member 240 frame 177 180 materialId=1 sectionId=1
+quad 115 [175,178,179,176] materialId=2 thickness=0.015
+quad 116 [176,179,180,177] materialId=2 thickness=0.015
+member 241 frame 181 182 materialId=1 sectionId=1
+member 242 frame 182 183 materialId=1 sectionId=1
+member 243 frame 178 181 materialId=1 sectionId=1
+member 244 frame 180 183 materialId=1 sectionId=1
+quad 117 [178,181,182,179] materialId=2 thickness=0.015
+quad 118 [179,182,183,180] materialId=2 thickness=0.015
+member 245 frame 52 53 materialId=1 sectionId=1
+member 246 frame 53 54 materialId=1 sectionId=1
+member 247 frame 181 52 materialId=1 sectionId=1
+member 248 frame 183 54 materialId=1 sectionId=1
+quad 119 [181,52,53,182] materialId=2 thickness=0.015
+quad 120 [182,53,54,183] materialId=2 thickness=0.015
+member 249 frame 49 50 materialId=1 sectionId=1
+member 250 frame 50 51 materialId=1 sectionId=1
+member 251 frame 184 185 materialId=1 sectionId=1
+member 252 frame 185 186 materialId=1 sectionId=1
+member 253 frame 49 184 materialId=1 sectionId=1
+member 254 frame 51 186 materialId=1 sectionId=1
+quad 121 [49,184,185,50] materialId=2 thickness=0.015
+quad 122 [50,185,186,51] materialId=2 thickness=0.015
+member 255 frame 187 188 materialId=1 sectionId=1
+member 256 frame 188 189 materialId=1 sectionId=1
+member 257 frame 184 187 materialId=1 sectionId=1
+member 258 frame 186 189 materialId=1 sectionId=1
+quad 123 [184,187,188,185] materialId=2 thickness=0.015
+quad 124 [185,188,189,186] materialId=2 thickness=0.015
+member 259 frame 190 191 materialId=1 sectionId=1
+member 260 frame 191 192 materialId=1 sectionId=1
+member 261 frame 187 190 materialId=1 sectionId=1
+member 262 frame 189 192 materialId=1 sectionId=1
+quad 125 [187,190,191,188] materialId=2 thickness=0.015
+quad 126 [188,191,192,189] materialId=2 thickness=0.015
+member 263 frame 193 194 materialId=1 sectionId=1
+member 264 frame 194 195 materialId=1 sectionId=1
+member 265 frame 190 193 materialId=1 sectionId=1
+member 266 frame 192 195 materialId=1 sectionId=1
+quad 127 [190,193,194,191] materialId=2 thickness=0.015
+quad 128 [191,194,195,192] materialId=2 thickness=0.015
+member 267 frame 196 197 materialId=1 sectionId=1
+member 268 frame 197 198 materialId=1 sectionId=1
+member 269 frame 193 196 materialId=1 sectionId=1
+member 270 frame 195 198 materialId=1 sectionId=1
+quad 129 [193,196,197,194] materialId=2 thickness=0.015
+quad 130 [194,197,198,195] materialId=2 thickness=0.015
+member 271 frame 151 152 materialId=1 sectionId=1
+member 272 frame 152 153 materialId=1 sectionId=1
+member 273 frame 196 151 materialId=1 sectionId=1
+member 274 frame 198 153 materialId=1 sectionId=1
+quad 131 [196,151,152,197] materialId=2 thickness=0.015
+quad 132 [197,152,153,198] materialId=2 thickness=0.015
+member 275 frame 199 200 materialId=1 sectionId=1
+member 276 frame 200 201 materialId=1 sectionId=1
+member 277 frame 151 199 materialId=1 sectionId=1
+member 278 frame 153 201 materialId=1 sectionId=1
+quad 133 [151,199,200,152] materialId=2 thickness=0.015
+quad 134 [152,200,201,153] materialId=2 thickness=0.015
+member 279 frame 202 203 materialId=1 sectionId=1
+member 280 frame 203 204 materialId=1 sectionId=1
+member 281 frame 199 202 materialId=1 sectionId=1
+member 282 frame 201 204 materialId=1 sectionId=1
+quad 135 [199,202,203,200] materialId=2 thickness=0.015
+quad 136 [200,203,204,201] materialId=2 thickness=0.015
+member 283 frame 205 206 materialId=1 sectionId=1
+member 284 frame 206 207 materialId=1 sectionId=1
+member 285 frame 202 205 materialId=1 sectionId=1
+member 286 frame 204 207 materialId=1 sectionId=1
+quad 137 [202,205,206,203] materialId=2 thickness=0.015
+quad 138 [203,206,207,204] materialId=2 thickness=0.015
+member 287 frame 208 209 materialId=1 sectionId=1
+member 288 frame 209 210 materialId=1 sectionId=1
+member 289 frame 205 208 materialId=1 sectionId=1
+member 290 frame 207 210 materialId=1 sectionId=1
+quad 139 [205,208,209,206] materialId=2 thickness=0.015
+quad 140 [206,209,210,207] materialId=2 thickness=0.015
+member 291 frame 211 212 materialId=1 sectionId=1
+member 292 frame 212 213 materialId=1 sectionId=1
+member 293 frame 208 211 materialId=1 sectionId=1
+member 294 frame 210 213 materialId=1 sectionId=1
+quad 141 [208,211,212,209] materialId=2 thickness=0.015
+quad 142 [209,212,213,210] materialId=2 thickness=0.015
+member 295 frame 100 101 materialId=1 sectionId=1
+member 296 frame 101 102 materialId=1 sectionId=1
+member 297 frame 211 100 materialId=1 sectionId=1
+member 298 frame 213 102 materialId=1 sectionId=1
+quad 143 [211,100,101,212] materialId=2 thickness=0.015
+quad 144 [212,101,102,213] materialId=2 thickness=0.015
+member 299 frame 3 214 materialId=1 sectionId=1
+member 300 frame 214 215 materialId=1 sectionId=1
+member 301 frame 6 216 materialId=1 sectionId=1
+member 302 frame 216 217 materialId=1 sectionId=1
+member 303 frame 3 6 materialId=1 sectionId=1
+member 304 frame 215 217 materialId=1 sectionId=1
+quad 145 [3,6,216,214] materialId=2 thickness=0.015
+quad 146 [214,216,217,215] materialId=2 thickness=0.015
+member 305 frame 9 218 materialId=1 sectionId=1
+member 306 frame 218 219 materialId=1 sectionId=1
+member 307 frame 6 9 materialId=1 sectionId=1
+member 308 frame 217 219 materialId=1 sectionId=1
+quad 147 [6,9,218,216] materialId=2 thickness=0.015
+quad 148 [216,218,219,217] materialId=2 thickness=0.015
+member 309 frame 12 220 materialId=1 sectionId=1
+member 310 frame 220 221 materialId=1 sectionId=1
+member 311 frame 9 12 materialId=1 sectionId=1
+member 312 frame 219 221 materialId=1 sectionId=1
+quad 149 [9,12,220,218] materialId=2 thickness=0.015
+quad 150 [218,220,221,219] materialId=2 thickness=0.015
+member 313 frame 15 222 materialId=1 sectionId=1
+member 314 frame 222 223 materialId=1 sectionId=1
+member 315 frame 12 15 materialId=1 sectionId=1
+member 316 frame 221 223 materialId=1 sectionId=1
+quad 151 [12,15,222,220] materialId=2 thickness=0.015
+quad 152 [220,222,223,221] materialId=2 thickness=0.015
+member 317 frame 18 224 materialId=1 sectionId=1
+member 318 frame 224 225 materialId=1 sectionId=1
+member 319 frame 15 18 materialId=1 sectionId=1
+member 320 frame 223 225 materialId=1 sectionId=1
+quad 153 [15,18,224,222] materialId=2 thickness=0.015
+quad 154 [222,224,225,223] materialId=2 thickness=0.015
+member 321 frame 21 226 materialId=1 sectionId=1
+member 322 frame 226 227 materialId=1 sectionId=1
+member 323 frame 18 21 materialId=1 sectionId=1
+member 324 frame 225 227 materialId=1 sectionId=1
+quad 155 [18,21,226,224] materialId=2 thickness=0.015
+quad 156 [224,226,227,225] materialId=2 thickness=0.015
+member 325 frame 24 228 materialId=1 sectionId=1
+member 326 frame 228 229 materialId=1 sectionId=1
+member 327 frame 21 24 materialId=1 sectionId=1
+member 328 frame 227 229 materialId=1 sectionId=1
+quad 157 [21,24,228,226] materialId=2 thickness=0.015
+quad 158 [226,228,229,227] materialId=2 thickness=0.015
+member 329 frame 27 230 materialId=1 sectionId=1
+member 330 frame 230 231 materialId=1 sectionId=1
+member 331 frame 24 27 materialId=1 sectionId=1
+member 332 frame 229 231 materialId=1 sectionId=1
+quad 159 [24,27,230,228] materialId=2 thickness=0.015
+quad 160 [228,230,231,229] materialId=2 thickness=0.015
+member 333 frame 30 232 materialId=1 sectionId=1
+member 334 frame 232 233 materialId=1 sectionId=1
+member 335 frame 27 30 materialId=1 sectionId=1
+member 336 frame 231 233 materialId=1 sectionId=1
+quad 161 [27,30,232,230] materialId=2 thickness=0.015
+quad 162 [230,232,233,231] materialId=2 thickness=0.015
+member 337 frame 33 234 materialId=1 sectionId=1
+member 338 frame 234 235 materialId=1 sectionId=1
+member 339 frame 30 33 materialId=1 sectionId=1
+member 340 frame 233 235 materialId=1 sectionId=1
+quad 163 [30,33,234,232] materialId=2 thickness=0.015
+quad 164 [232,234,235,233] materialId=2 thickness=0.015
+member 341 frame 36 236 materialId=1 sectionId=1
+member 342 frame 236 237 materialId=1 sectionId=1
+member 343 frame 33 36 materialId=1 sectionId=1
+member 344 frame 235 237 materialId=1 sectionId=1
+quad 165 [33,36,236,234] materialId=2 thickness=0.015
+quad 166 [234,236,237,235] materialId=2 thickness=0.015
+member 345 frame 39 238 materialId=1 sectionId=1
+member 346 frame 238 239 materialId=1 sectionId=1
+member 347 frame 36 39 materialId=1 sectionId=1
+member 348 frame 237 239 materialId=1 sectionId=1
+quad 167 [36,39,238,236] materialId=2 thickness=0.015
+quad 168 [236,238,239,237] materialId=2 thickness=0.015
+member 349 frame 42 240 materialId=1 sectionId=1
+member 350 frame 240 241 materialId=1 sectionId=1
+member 351 frame 39 42 materialId=1 sectionId=1
+member 352 frame 239 241 materialId=1 sectionId=1
+quad 169 [39,42,240,238] materialId=2 thickness=0.015
+quad 170 [238,240,241,239] materialId=2 thickness=0.015
+member 353 frame 45 242 materialId=1 sectionId=1
+member 354 frame 242 243 materialId=1 sectionId=1
+member 355 frame 42 45 materialId=1 sectionId=1
+member 356 frame 241 243 materialId=1 sectionId=1
+quad 171 [42,45,242,240] materialId=2 thickness=0.015
+quad 172 [240,242,243,241] materialId=2 thickness=0.015
+member 357 frame 48 244 materialId=1 sectionId=1
+member 358 frame 244 245 materialId=1 sectionId=1
+member 359 frame 45 48 materialId=1 sectionId=1
+member 360 frame 243 245 materialId=1 sectionId=1
+quad 173 [45,48,244,242] materialId=2 thickness=0.015
+quad 174 [242,244,245,243] materialId=2 thickness=0.015
+member 361 frame 51 246 materialId=1 sectionId=1
+member 362 frame 246 247 materialId=1 sectionId=1
+member 363 frame 48 51 materialId=1 sectionId=1
+member 364 frame 245 247 materialId=1 sectionId=1
+quad 175 [48,51,246,244] materialId=2 thickness=0.015
+quad 176 [244,246,247,245] materialId=2 thickness=0.015
+member 365 frame 54 248 materialId=1 sectionId=1
+member 366 frame 248 249 materialId=1 sectionId=1
+member 367 frame 57 250 materialId=1 sectionId=1
+member 368 frame 250 251 materialId=1 sectionId=1
+member 369 frame 54 57 materialId=1 sectionId=1
+member 370 frame 249 251 materialId=1 sectionId=1
+quad 177 [54,57,250,248] materialId=2 thickness=0.015
+quad 178 [248,250,251,249] materialId=2 thickness=0.015
+member 371 frame 60 252 materialId=1 sectionId=1
+member 372 frame 252 253 materialId=1 sectionId=1
+member 373 frame 57 60 materialId=1 sectionId=1
+member 374 frame 251 253 materialId=1 sectionId=1
+quad 179 [57,60,252,250] materialId=2 thickness=0.015
+quad 180 [250,252,253,251] materialId=2 thickness=0.015
+member 375 frame 63 254 materialId=1 sectionId=1
+member 376 frame 254 255 materialId=1 sectionId=1
+member 377 frame 60 63 materialId=1 sectionId=1
+member 378 frame 253 255 materialId=1 sectionId=1
+quad 181 [60,63,254,252] materialId=2 thickness=0.015
+quad 182 [252,254,255,253] materialId=2 thickness=0.015
+member 379 frame 66 256 materialId=1 sectionId=1
+member 380 frame 256 257 materialId=1 sectionId=1
+member 381 frame 63 66 materialId=1 sectionId=1
+member 382 frame 255 257 materialId=1 sectionId=1
+quad 183 [63,66,256,254] materialId=2 thickness=0.015
+quad 184 [254,256,257,255] materialId=2 thickness=0.015
+member 383 frame 69 258 materialId=1 sectionId=1
+member 384 frame 258 259 materialId=1 sectionId=1
+member 385 frame 66 69 materialId=1 sectionId=1
+member 386 frame 257 259 materialId=1 sectionId=1
+quad 185 [66,69,258,256] materialId=2 thickness=0.015
+quad 186 [256,258,259,257] materialId=2 thickness=0.015
+member 387 frame 72 260 materialId=1 sectionId=1
+member 388 frame 260 261 materialId=1 sectionId=1
+member 389 frame 69 72 materialId=1 sectionId=1
+member 390 frame 259 261 materialId=1 sectionId=1
+quad 187 [69,72,260,258] materialId=2 thickness=0.015
+quad 188 [258,260,261,259] materialId=2 thickness=0.015
+member 391 frame 75 262 materialId=1 sectionId=1
+member 392 frame 262 263 materialId=1 sectionId=1
+member 393 frame 72 75 materialId=1 sectionId=1
+member 394 frame 261 263 materialId=1 sectionId=1
+quad 189 [72,75,262,260] materialId=2 thickness=0.015
+quad 190 [260,262,263,261] materialId=2 thickness=0.015
+member 395 frame 78 264 materialId=1 sectionId=1
+member 396 frame 264 265 materialId=1 sectionId=1
+member 397 frame 75 78 materialId=1 sectionId=1
+member 398 frame 263 265 materialId=1 sectionId=1
+quad 191 [75,78,264,262] materialId=2 thickness=0.015
+quad 192 [262,264,265,263] materialId=2 thickness=0.015
+member 399 frame 81 266 materialId=1 sectionId=1
+member 400 frame 266 267 materialId=1 sectionId=1
+member 401 frame 78 81 materialId=1 sectionId=1
+member 402 frame 265 267 materialId=1 sectionId=1
+quad 193 [78,81,266,264] materialId=2 thickness=0.015
+quad 194 [264,266,267,265] materialId=2 thickness=0.015
+member 403 frame 84 268 materialId=1 sectionId=1
+member 404 frame 268 269 materialId=1 sectionId=1
+member 405 frame 81 84 materialId=1 sectionId=1
+member 406 frame 267 269 materialId=1 sectionId=1
+quad 195 [81,84,268,266] materialId=2 thickness=0.015
+quad 196 [266,268,269,267] materialId=2 thickness=0.015
+member 407 frame 87 270 materialId=1 sectionId=1
+member 408 frame 270 271 materialId=1 sectionId=1
+member 409 frame 84 87 materialId=1 sectionId=1
+member 410 frame 269 271 materialId=1 sectionId=1
+quad 197 [84,87,270,268] materialId=2 thickness=0.015
+quad 198 [268,270,271,269] materialId=2 thickness=0.015
+member 411 frame 90 272 materialId=1 sectionId=1
+member 412 frame 272 273 materialId=1 sectionId=1
+member 413 frame 87 90 materialId=1 sectionId=1
+member 414 frame 271 273 materialId=1 sectionId=1
+quad 199 [87,90,272,270] materialId=2 thickness=0.015
+quad 200 [270,272,273,271] materialId=2 thickness=0.015
+member 415 frame 93 274 materialId=1 sectionId=1
+member 416 frame 274 275 materialId=1 sectionId=1
+member 417 frame 90 93 materialId=1 sectionId=1
+member 418 frame 273 275 materialId=1 sectionId=1
+quad 201 [90,93,274,272] materialId=2 thickness=0.015
+quad 202 [272,274,275,273] materialId=2 thickness=0.015
+member 419 frame 96 276 materialId=1 sectionId=1
+member 420 frame 276 277 materialId=1 sectionId=1
+member 421 frame 93 96 materialId=1 sectionId=1
+member 422 frame 275 277 materialId=1 sectionId=1
+quad 203 [93,96,276,274] materialId=2 thickness=0.015
+quad 204 [274,276,277,275] materialId=2 thickness=0.015
+member 423 frame 99 278 materialId=1 sectionId=1
+member 424 frame 278 279 materialId=1 sectionId=1
+member 425 frame 96 99 materialId=1 sectionId=1
+member 426 frame 277 279 materialId=1 sectionId=1
+quad 205 [96,99,278,276] materialId=2 thickness=0.015
+quad 206 [276,278,279,277] materialId=2 thickness=0.015
+member 427 frame 102 280 materialId=1 sectionId=1
+member 428 frame 280 281 materialId=1 sectionId=1
+member 429 frame 99 102 materialId=1 sectionId=1
+member 430 frame 279 281 materialId=1 sectionId=1
+quad 207 [99,102,280,278] materialId=2 thickness=0.015
+quad 208 [278,280,281,279] materialId=2 thickness=0.015
+member 431 frame 105 282 materialId=1 sectionId=1
+member 432 frame 282 283 materialId=1 sectionId=1
+member 433 frame 108 284 materialId=1 sectionId=1
+member 434 frame 284 285 materialId=1 sectionId=1
+member 435 frame 105 108 materialId=1 sectionId=1
+member 436 frame 283 285 materialId=1 sectionId=1
+quad 209 [105,108,284,282] materialId=2 thickness=0.015
+quad 210 [282,284,285,283] materialId=2 thickness=0.015
+member 437 frame 111 286 materialId=1 sectionId=1
+member 438 frame 286 287 materialId=1 sectionId=1
+member 439 frame 108 111 materialId=1 sectionId=1
+member 440 frame 285 287 materialId=1 sectionId=1
+quad 211 [108,111,286,284] materialId=2 thickness=0.015
+quad 212 [284,286,287,285] materialId=2 thickness=0.015
+member 441 frame 114 288 materialId=1 sectionId=1
+member 442 frame 288 289 materialId=1 sectionId=1
+member 443 frame 111 114 materialId=1 sectionId=1
+member 444 frame 287 289 materialId=1 sectionId=1
+quad 213 [111,114,288,286] materialId=2 thickness=0.015
+quad 214 [286,288,289,287] materialId=2 thickness=0.015
+member 445 frame 117 290 materialId=1 sectionId=1
+member 446 frame 290 291 materialId=1 sectionId=1
+member 447 frame 114 117 materialId=1 sectionId=1
+member 448 frame 289 291 materialId=1 sectionId=1
+quad 215 [114,117,290,288] materialId=2 thickness=0.015
+quad 216 [288,290,291,289] materialId=2 thickness=0.015
+member 449 frame 120 292 materialId=1 sectionId=1
+member 450 frame 292 293 materialId=1 sectionId=1
+member 451 frame 117 120 materialId=1 sectionId=1
+member 452 frame 291 293 materialId=1 sectionId=1
+quad 217 [117,120,292,290] materialId=2 thickness=0.015
+quad 218 [290,292,293,291] materialId=2 thickness=0.015
+member 453 frame 123 294 materialId=1 sectionId=1
+member 454 frame 294 295 materialId=1 sectionId=1
+member 455 frame 120 123 materialId=1 sectionId=1
+member 456 frame 293 295 materialId=1 sectionId=1
+quad 219 [120,123,294,292] materialId=2 thickness=0.015
+quad 220 [292,294,295,293] materialId=2 thickness=0.015
+member 457 frame 126 296 materialId=1 sectionId=1
+member 458 frame 296 297 materialId=1 sectionId=1
+member 459 frame 123 126 materialId=1 sectionId=1
+member 460 frame 295 297 materialId=1 sectionId=1
+quad 221 [123,126,296,294] materialId=2 thickness=0.015
+quad 222 [294,296,297,295] materialId=2 thickness=0.015
+member 461 frame 129 298 materialId=1 sectionId=1
+member 462 frame 298 299 materialId=1 sectionId=1
+member 463 frame 126 129 materialId=1 sectionId=1
+member 464 frame 297 299 materialId=1 sectionId=1
+quad 223 [126,129,298,296] materialId=2 thickness=0.015
+quad 224 [296,298,299,297] materialId=2 thickness=0.015
+member 465 frame 132 300 materialId=1 sectionId=1
+member 466 frame 300 301 materialId=1 sectionId=1
+member 467 frame 129 132 materialId=1 sectionId=1
+member 468 frame 299 301 materialId=1 sectionId=1
+quad 225 [129,132,300,298] materialId=2 thickness=0.015
+quad 226 [298,300,301,299] materialId=2 thickness=0.015
+member 469 frame 135 302 materialId=1 sectionId=1
+member 470 frame 302 303 materialId=1 sectionId=1
+member 471 frame 132 135 materialId=1 sectionId=1
+member 472 frame 301 303 materialId=1 sectionId=1
+quad 227 [132,135,302,300] materialId=2 thickness=0.015
+quad 228 [300,302,303,301] materialId=2 thickness=0.015
+member 473 frame 138 304 materialId=1 sectionId=1
+member 474 frame 304 305 materialId=1 sectionId=1
+member 475 frame 135 138 materialId=1 sectionId=1
+member 476 frame 303 305 materialId=1 sectionId=1
+quad 229 [135,138,304,302] materialId=2 thickness=0.015
+quad 230 [302,304,305,303] materialId=2 thickness=0.015
+member 477 frame 141 306 materialId=1 sectionId=1
+member 478 frame 306 307 materialId=1 sectionId=1
+member 479 frame 138 141 materialId=1 sectionId=1
+member 480 frame 305 307 materialId=1 sectionId=1
+quad 231 [138,141,306,304] materialId=2 thickness=0.015
+quad 232 [304,306,307,305] materialId=2 thickness=0.015
+member 481 frame 144 308 materialId=1 sectionId=1
+member 482 frame 308 309 materialId=1 sectionId=1
+member 483 frame 141 144 materialId=1 sectionId=1
+member 484 frame 307 309 materialId=1 sectionId=1
+quad 233 [141,144,308,306] materialId=2 thickness=0.015
+quad 234 [306,308,309,307] materialId=2 thickness=0.015
+member 485 frame 147 310 materialId=1 sectionId=1
+member 486 frame 310 311 materialId=1 sectionId=1
+member 487 frame 144 147 materialId=1 sectionId=1
+member 488 frame 309 311 materialId=1 sectionId=1
+quad 235 [144,147,310,308] materialId=2 thickness=0.015
+quad 236 [308,310,311,309] materialId=2 thickness=0.015
+member 489 frame 150 312 materialId=1 sectionId=1
+member 490 frame 312 313 materialId=1 sectionId=1
+member 491 frame 147 150 materialId=1 sectionId=1
+member 492 frame 311 313 materialId=1 sectionId=1
+quad 237 [147,150,312,310] materialId=2 thickness=0.015
+quad 238 [310,312,313,311] materialId=2 thickness=0.015
+member 493 frame 153 314 materialId=1 sectionId=1
+member 494 frame 314 315 materialId=1 sectionId=1
+member 495 frame 150 153 materialId=1 sectionId=1
+member 496 frame 313 315 materialId=1 sectionId=1
+quad 239 [150,153,314,312] materialId=2 thickness=0.015
+quad 240 [312,314,315,313] materialId=2 thickness=0.015
+member 497 frame 3 214 materialId=1 sectionId=1
+member 498 frame 214 215 materialId=1 sectionId=1
+member 499 frame 156 316 materialId=1 sectionId=1
+member 500 frame 316 317 materialId=1 sectionId=1
+member 501 frame 3 156 materialId=1 sectionId=1
+member 502 frame 215 317 materialId=1 sectionId=1
+quad 241 [3,156,316,214] materialId=2 thickness=0.015
+quad 242 [214,316,317,215] materialId=2 thickness=0.015
+member 503 frame 159 318 materialId=1 sectionId=1
+member 504 frame 318 319 materialId=1 sectionId=1
+member 505 frame 156 159 materialId=1 sectionId=1
+member 506 frame 317 319 materialId=1 sectionId=1
+quad 243 [156,159,318,316] materialId=2 thickness=0.015
+quad 244 [316,318,319,317] materialId=2 thickness=0.015
+member 507 frame 162 320 materialId=1 sectionId=1
+member 508 frame 320 321 materialId=1 sectionId=1
+member 509 frame 159 162 materialId=1 sectionId=1
+member 510 frame 319 321 materialId=1 sectionId=1
+quad 245 [159,162,320,318] materialId=2 thickness=0.015
+quad 246 [318,320,321,319] materialId=2 thickness=0.015
+member 511 frame 165 322 materialId=1 sectionId=1
+member 512 frame 322 323 materialId=1 sectionId=1
+member 513 frame 162 165 materialId=1 sectionId=1
+member 514 frame 321 323 materialId=1 sectionId=1
+quad 247 [162,165,322,320] materialId=2 thickness=0.015
+quad 248 [320,322,323,321] materialId=2 thickness=0.015
+member 515 frame 168 324 materialId=1 sectionId=1
+member 516 frame 324 325 materialId=1 sectionId=1
+member 517 frame 165 168 materialId=1 sectionId=1
+member 518 frame 323 325 materialId=1 sectionId=1
+quad 249 [165,168,324,322] materialId=2 thickness=0.015
+quad 250 [322,324,325,323] materialId=2 thickness=0.015
+member 519 frame 105 282 materialId=1 sectionId=1
+member 520 frame 282 283 materialId=1 sectionId=1
+member 521 frame 168 105 materialId=1 sectionId=1
+member 522 frame 325 283 materialId=1 sectionId=1
+quad 251 [168,105,282,324] materialId=2 thickness=0.015
+quad 252 [324,282,283,325] materialId=2 thickness=0.015
+member 523 frame 171 326 materialId=1 sectionId=1
+member 524 frame 326 327 materialId=1 sectionId=1
+member 525 frame 105 171 materialId=1 sectionId=1
+member 526 frame 283 327 materialId=1 sectionId=1
+quad 253 [105,171,326,282] materialId=2 thickness=0.015
+quad 254 [282,326,327,283] materialId=2 thickness=0.015
+member 527 frame 174 328 materialId=1 sectionId=1
+member 528 frame 328 329 materialId=1 sectionId=1
+member 529 frame 171 174 materialId=1 sectionId=1
+member 530 frame 327 329 materialId=1 sectionId=1
+quad 255 [171,174,328,326] materialId=2 thickness=0.015
+quad 256 [326,328,329,327] materialId=2 thickness=0.015
+member 531 frame 177 330 materialId=1 sectionId=1
+member 532 frame 330 331 materialId=1 sectionId=1
+member 533 frame 174 177 materialId=1 sectionId=1
+member 534 frame 329 331 materialId=1 sectionId=1
+quad 257 [174,177,330,328] materialId=2 thickness=0.015
+quad 258 [328,330,331,329] materialId=2 thickness=0.015
+member 535 frame 180 332 materialId=1 sectionId=1
+member 536 frame 332 333 materialId=1 sectionId=1
+member 537 frame 177 180 materialId=1 sectionId=1
+member 538 frame 331 333 materialId=1 sectionId=1
+quad 259 [177,180,332,330] materialId=2 thickness=0.015
+quad 260 [330,332,333,331] materialId=2 thickness=0.015
+member 539 frame 183 334 materialId=1 sectionId=1
+member 540 frame 334 335 materialId=1 sectionId=1
+member 541 frame 180 183 materialId=1 sectionId=1
+member 542 frame 333 335 materialId=1 sectionId=1
+quad 261 [180,183,334,332] materialId=2 thickness=0.015
+quad 262 [332,334,335,333] materialId=2 thickness=0.015
+member 543 frame 54 248 materialId=1 sectionId=1
+member 544 frame 248 249 materialId=1 sectionId=1
+member 545 frame 183 54 materialId=1 sectionId=1
+member 546 frame 335 249 materialId=1 sectionId=1
+quad 263 [183,54,248,334] materialId=2 thickness=0.015
+quad 264 [334,248,249,335] materialId=2 thickness=0.015
+member 547 frame 51 246 materialId=1 sectionId=1
+member 548 frame 246 247 materialId=1 sectionId=1
+member 549 frame 186 336 materialId=1 sectionId=1
+member 550 frame 336 337 materialId=1 sectionId=1
+member 551 frame 51 186 materialId=1 sectionId=1
+member 552 frame 247 337 materialId=1 sectionId=1
+quad 265 [51,186,336,246] materialId=2 thickness=0.015
+quad 266 [246,336,337,247] materialId=2 thickness=0.015
+member 553 frame 189 338 materialId=1 sectionId=1
+member 554 frame 338 339 materialId=1 sectionId=1
+member 555 frame 186 189 materialId=1 sectionId=1
+member 556 frame 337 339 materialId=1 sectionId=1
+quad 267 [186,189,338,336] materialId=2 thickness=0.015
+quad 268 [336,338,339,337] materialId=2 thickness=0.015
+member 557 frame 192 340 materialId=1 sectionId=1
+member 558 frame 340 341 materialId=1 sectionId=1
+member 559 frame 189 192 materialId=1 sectionId=1
+member 560 frame 339 341 materialId=1 sectionId=1
+quad 269 [189,192,340,338] materialId=2 thickness=0.015
+quad 270 [338,340,341,339] materialId=2 thickness=0.015
+member 561 frame 195 342 materialId=1 sectionId=1
+member 562 frame 342 343 materialId=1 sectionId=1
+member 563 frame 192 195 materialId=1 sectionId=1
+member 564 frame 341 343 materialId=1 sectionId=1
+quad 271 [192,195,342,340] materialId=2 thickness=0.015
+quad 272 [340,342,343,341] materialId=2 thickness=0.015
+member 565 frame 198 344 materialId=1 sectionId=1
+member 566 frame 344 345 materialId=1 sectionId=1
+member 567 frame 195 198 materialId=1 sectionId=1
+member 568 frame 343 345 materialId=1 sectionId=1
+quad 273 [195,198,344,342] materialId=2 thickness=0.015
+quad 274 [342,344,345,343] materialId=2 thickness=0.015
+member 569 frame 153 314 materialId=1 sectionId=1
+member 570 frame 314 315 materialId=1 sectionId=1
+member 571 frame 198 153 materialId=1 sectionId=1
+member 572 frame 345 315 materialId=1 sectionId=1
+quad 275 [198,153,314,344] materialId=2 thickness=0.015
+quad 276 [344,314,315,345] materialId=2 thickness=0.015
+member 573 frame 201 346 materialId=1 sectionId=1
+member 574 frame 346 347 materialId=1 sectionId=1
+member 575 frame 153 201 materialId=1 sectionId=1
+member 576 frame 315 347 materialId=1 sectionId=1
+quad 277 [153,201,346,314] materialId=2 thickness=0.015
+quad 278 [314,346,347,315] materialId=2 thickness=0.015
+member 577 frame 204 348 materialId=1 sectionId=1
+member 578 frame 348 349 materialId=1 sectionId=1
+member 579 frame 201 204 materialId=1 sectionId=1
+member 580 frame 347 349 materialId=1 sectionId=1
+quad 279 [201,204,348,346] materialId=2 thickness=0.015
+quad 280 [346,348,349,347] materialId=2 thickness=0.015
+member 581 frame 207 350 materialId=1 sectionId=1
+member 582 frame 350 351 materialId=1 sectionId=1
+member 583 frame 204 207 materialId=1 sectionId=1
+member 584 frame 349 351 materialId=1 sectionId=1
+quad 281 [204,207,350,348] materialId=2 thickness=0.015
+quad 282 [348,350,351,349] materialId=2 thickness=0.015
+member 585 frame 210 352 materialId=1 sectionId=1
+member 586 frame 352 353 materialId=1 sectionId=1
+member 587 frame 207 210 materialId=1 sectionId=1
+member 588 frame 351 353 materialId=1 sectionId=1
+quad 283 [207,210,352,350] materialId=2 thickness=0.015
+quad 284 [350,352,353,351] materialId=2 thickness=0.015
+member 589 frame 213 354 materialId=1 sectionId=1
+member 590 frame 354 355 materialId=1 sectionId=1
+member 591 frame 210 213 materialId=1 sectionId=1
+member 592 frame 353 355 materialId=1 sectionId=1
+quad 285 [210,213,354,352] materialId=2 thickness=0.015
+quad 286 [352,354,355,353] materialId=2 thickness=0.015
+member 593 frame 102 280 materialId=1 sectionId=1
+member 594 frame 280 281 materialId=1 sectionId=1
+member 595 frame 213 102 materialId=1 sectionId=1
+member 596 frame 355 281 materialId=1 sectionId=1
+quad 287 [213,102,280,354] materialId=2 thickness=0.015
+quad 288 [354,280,281,355] materialId=2 thickness=0.015
+member 597 frame 3 156 materialId=1 sectionId=2
+member 598 frame 156 159 materialId=1 sectionId=2
+member 599 frame 159 162 materialId=1 sectionId=2
+member 600 frame 162 165 materialId=1 sectionId=2
+member 601 frame 165 168 materialId=1 sectionId=2
+member 602 frame 168 105 materialId=1 sectionId=2
+member 603 frame 105 171 materialId=1 sectionId=2
+member 604 frame 171 174 materialId=1 sectionId=2
+member 605 frame 174 177 materialId=1 sectionId=2
+member 606 frame 177 180 materialId=1 sectionId=2
+member 607 frame 180 183 materialId=1 sectionId=2
+member 608 frame 183 54 materialId=1 sectionId=2
+member 609 frame 6 356 materialId=1 sectionId=2
+member 610 frame 356 357 materialId=1 sectionId=2
+member 611 frame 357 358 materialId=1 sectionId=2
+member 612 frame 358 359 materialId=1 sectionId=2
+member 613 frame 359 360 materialId=1 sectionId=2
+member 614 frame 360 108 materialId=1 sectionId=2
+member 615 frame 108 361 materialId=1 sectionId=2
+member 616 frame 361 362 materialId=1 sectionId=2
+member 617 frame 362 363 materialId=1 sectionId=2
+member 618 frame 363 364 materialId=1 sectionId=2
+member 619 frame 364 365 materialId=1 sectionId=2
+member 620 frame 365 57 materialId=1 sectionId=2
+member 621 frame 9 366 materialId=1 sectionId=2
+member 622 frame 366 367 materialId=1 sectionId=2
+member 623 frame 367 368 materialId=1 sectionId=2
+member 624 frame 368 369 materialId=1 sectionId=2
+member 625 frame 369 370 materialId=1 sectionId=2
+member 626 frame 370 111 materialId=1 sectionId=2
+member 627 frame 111 371 materialId=1 sectionId=2
+member 628 frame 371 372 materialId=1 sectionId=2
+member 629 frame 372 373 materialId=1 sectionId=2
+member 630 frame 373 374 materialId=1 sectionId=2
+member 631 frame 374 375 materialId=1 sectionId=2
+member 632 frame 375 60 materialId=1 sectionId=2
+member 633 frame 12 376 materialId=1 sectionId=2
+member 634 frame 376 377 materialId=1 sectionId=2
+member 635 frame 377 378 materialId=1 sectionId=2
+member 636 frame 378 379 materialId=1 sectionId=2
+member 637 frame 379 380 materialId=1 sectionId=2
+member 638 frame 380 114 materialId=1 sectionId=2
+member 639 frame 114 381 materialId=1 sectionId=2
+member 640 frame 381 382 materialId=1 sectionId=2
+member 641 frame 382 383 materialId=1 sectionId=2
+member 642 frame 383 384 materialId=1 sectionId=2
+member 643 frame 384 385 materialId=1 sectionId=2
+member 644 frame 385 63 materialId=1 sectionId=2
+member 645 frame 15 386 materialId=1 sectionId=2
+member 646 frame 386 387 materialId=1 sectionId=2
+member 647 frame 387 388 materialId=1 sectionId=2
+member 648 frame 388 389 materialId=1 sectionId=2
+member 649 frame 389 390 materialId=1 sectionId=2
+member 650 frame 390 117 materialId=1 sectionId=2
+member 651 frame 117 391 materialId=1 sectionId=2
+member 652 frame 391 392 materialId=1 sectionId=2
+member 653 frame 392 393 materialId=1 sectionId=2
+member 654 frame 393 394 materialId=1 sectionId=2
+member 655 frame 394 395 materialId=1 sectionId=2
+member 656 frame 395 66 materialId=1 sectionId=2
+member 657 frame 18 396 materialId=1 sectionId=2
+member 658 frame 396 397 materialId=1 sectionId=2
+member 659 frame 397 398 materialId=1 sectionId=2
+member 660 frame 398 399 materialId=1 sectionId=2
+member 661 frame 399 400 materialId=1 sectionId=2
+member 662 frame 400 120 materialId=1 sectionId=2
+member 663 frame 120 401 materialId=1 sectionId=2
+member 664 frame 401 402 materialId=1 sectionId=2
+member 665 frame 402 403 materialId=1 sectionId=2
+member 666 frame 403 404 materialId=1 sectionId=2
+member 667 frame 404 405 materialId=1 sectionId=2
+member 668 frame 405 69 materialId=1 sectionId=2
+member 669 frame 21 406 materialId=1 sectionId=2
+member 670 frame 406 407 materialId=1 sectionId=2
+member 671 frame 407 408 materialId=1 sectionId=2
+member 672 frame 408 409 materialId=1 sectionId=2
+member 673 frame 409 410 materialId=1 sectionId=2
+member 674 frame 410 123 materialId=1 sectionId=2
+member 675 frame 123 411 materialId=1 sectionId=2
+member 676 frame 411 412 materialId=1 sectionId=2
+member 677 frame 412 413 materialId=1 sectionId=2
+member 678 frame 413 414 materialId=1 sectionId=2
+member 679 frame 414 415 materialId=1 sectionId=2
+member 680 frame 415 72 materialId=1 sectionId=2
+member 681 frame 24 416 materialId=1 sectionId=2
+member 682 frame 416 417 materialId=1 sectionId=2
+member 683 frame 417 418 materialId=1 sectionId=2
+member 684 frame 418 419 materialId=1 sectionId=2
+member 685 frame 419 420 materialId=1 sectionId=2
+member 686 frame 420 126 materialId=1 sectionId=2
+member 687 frame 126 421 materialId=1 sectionId=2
+member 688 frame 421 422 materialId=1 sectionId=2
+member 689 frame 422 423 materialId=1 sectionId=2
+member 690 frame 423 424 materialId=1 sectionId=2
+member 691 frame 424 425 materialId=1 sectionId=2
+member 692 frame 425 75 materialId=1 sectionId=2
+member 693 frame 27 426 materialId=1 sectionId=2
+member 694 frame 426 427 materialId=1 sectionId=2
+member 695 frame 427 428 materialId=1 sectionId=2
+member 696 frame 428 429 materialId=1 sectionId=2
+member 697 frame 429 430 materialId=1 sectionId=2
+member 698 frame 430 129 materialId=1 sectionId=2
+member 699 frame 129 431 materialId=1 sectionId=2
+member 700 frame 431 432 materialId=1 sectionId=2
+member 701 frame 432 433 materialId=1 sectionId=2
+member 702 frame 433 434 materialId=1 sectionId=2
+member 703 frame 434 435 materialId=1 sectionId=2
+member 704 frame 435 78 materialId=1 sectionId=2
+member 705 frame 30 436 materialId=1 sectionId=2
+member 706 frame 436 437 materialId=1 sectionId=2
+member 707 frame 437 438 materialId=1 sectionId=2
+member 708 frame 438 439 materialId=1 sectionId=2
+member 709 frame 439 440 materialId=1 sectionId=2
+member 710 frame 440 132 materialId=1 sectionId=2
+member 711 frame 132 441 materialId=1 sectionId=2
+member 712 frame 441 442 materialId=1 sectionId=2
+member 713 frame 442 443 materialId=1 sectionId=2
+member 714 frame 443 444 materialId=1 sectionId=2
+member 715 frame 444 445 materialId=1 sectionId=2
+member 716 frame 445 81 materialId=1 sectionId=2
+member 717 frame 33 446 materialId=1 sectionId=2
+member 718 frame 446 447 materialId=1 sectionId=2
+member 719 frame 447 448 materialId=1 sectionId=2
+member 720 frame 448 449 materialId=1 sectionId=2
+member 721 frame 449 450 materialId=1 sectionId=2
+member 722 frame 450 135 materialId=1 sectionId=2
+member 723 frame 135 451 materialId=1 sectionId=2
+member 724 frame 451 452 materialId=1 sectionId=2
+member 725 frame 452 453 materialId=1 sectionId=2
+member 726 frame 453 454 materialId=1 sectionId=2
+member 727 frame 454 455 materialId=1 sectionId=2
+member 728 frame 455 84 materialId=1 sectionId=2
+member 729 frame 36 456 materialId=1 sectionId=2
+member 730 frame 456 457 materialId=1 sectionId=2
+member 731 frame 457 458 materialId=1 sectionId=2
+member 732 frame 458 459 materialId=1 sectionId=2
+member 733 frame 459 460 materialId=1 sectionId=2
+member 734 frame 460 138 materialId=1 sectionId=2
+member 735 frame 138 461 materialId=1 sectionId=2
+member 736 frame 461 462 materialId=1 sectionId=2
+member 737 frame 462 463 materialId=1 sectionId=2
+member 738 frame 463 464 materialId=1 sectionId=2
+member 739 frame 464 465 materialId=1 sectionId=2
+member 740 frame 465 87 materialId=1 sectionId=2
+member 741 frame 39 466 materialId=1 sectionId=2
+member 742 frame 466 467 materialId=1 sectionId=2
+member 743 frame 467 468 materialId=1 sectionId=2
+member 744 frame 468 469 materialId=1 sectionId=2
+member 745 frame 469 470 materialId=1 sectionId=2
+member 746 frame 470 141 materialId=1 sectionId=2
+member 747 frame 141 471 materialId=1 sectionId=2
+member 748 frame 471 472 materialId=1 sectionId=2
+member 749 frame 472 473 materialId=1 sectionId=2
+member 750 frame 473 474 materialId=1 sectionId=2
+member 751 frame 474 475 materialId=1 sectionId=2
+member 752 frame 475 90 materialId=1 sectionId=2
+member 753 frame 42 476 materialId=1 sectionId=2
+member 754 frame 476 477 materialId=1 sectionId=2
+member 755 frame 477 478 materialId=1 sectionId=2
+member 756 frame 478 479 materialId=1 sectionId=2
+member 757 frame 479 480 materialId=1 sectionId=2
+member 758 frame 480 144 materialId=1 sectionId=2
+member 759 frame 144 481 materialId=1 sectionId=2
+member 760 frame 481 482 materialId=1 sectionId=2
+member 761 frame 482 483 materialId=1 sectionId=2
+member 762 frame 483 484 materialId=1 sectionId=2
+member 763 frame 484 485 materialId=1 sectionId=2
+member 764 frame 485 93 materialId=1 sectionId=2
+member 765 frame 45 486 materialId=1 sectionId=2
+member 766 frame 486 487 materialId=1 sectionId=2
+member 767 frame 487 488 materialId=1 sectionId=2
+member 768 frame 488 489 materialId=1 sectionId=2
+member 769 frame 489 490 materialId=1 sectionId=2
+member 770 frame 490 147 materialId=1 sectionId=2
+member 771 frame 147 491 materialId=1 sectionId=2
+member 772 frame 491 492 materialId=1 sectionId=2
+member 773 frame 492 493 materialId=1 sectionId=2
+member 774 frame 493 494 materialId=1 sectionId=2
+member 775 frame 494 495 materialId=1 sectionId=2
+member 776 frame 495 96 materialId=1 sectionId=2
+member 777 frame 48 496 materialId=1 sectionId=2
+member 778 frame 496 497 materialId=1 sectionId=2
+member 779 frame 497 498 materialId=1 sectionId=2
+member 780 frame 498 499 materialId=1 sectionId=2
+member 781 frame 499 500 materialId=1 sectionId=2
+member 782 frame 500 150 materialId=1 sectionId=2
+member 783 frame 150 501 materialId=1 sectionId=2
+member 784 frame 501 502 materialId=1 sectionId=2
+member 785 frame 502 503 materialId=1 sectionId=2
+member 786 frame 503 504 materialId=1 sectionId=2
+member 787 frame 504 505 materialId=1 sectionId=2
+member 788 frame 505 99 materialId=1 sectionId=2
+member 789 frame 51 186 materialId=1 sectionId=2
+member 790 frame 186 189 materialId=1 sectionId=2
+member 791 frame 189 192 materialId=1 sectionId=2
+member 792 frame 192 195 materialId=1 sectionId=2
+member 793 frame 195 198 materialId=1 sectionId=2
+member 794 frame 198 153 materialId=1 sectionId=2
+member 795 frame 153 201 materialId=1 sectionId=2
+member 796 frame 201 204 materialId=1 sectionId=2
+member 797 frame 204 207 materialId=1 sectionId=2
+member 798 frame 207 210 materialId=1 sectionId=2
+member 799 frame 210 213 materialId=1 sectionId=2
+member 800 frame 213 102 materialId=1 sectionId=2
+quad 289 [3,6,356,156] materialId=2 thickness=0.018
+quad 290 [156,356,357,159] materialId=2 thickness=0.018
+quad 291 [159,357,358,162] materialId=2 thickness=0.018
+quad 292 [162,358,359,165] materialId=2 thickness=0.018
+quad 293 [165,359,360,168] materialId=2 thickness=0.018
+quad 294 [168,360,108,105] materialId=2 thickness=0.018
+quad 295 [105,108,361,171] materialId=2 thickness=0.018
+quad 296 [171,361,362,174] materialId=2 thickness=0.018
+quad 297 [174,362,363,177] materialId=2 thickness=0.018
+quad 298 [177,363,364,180] materialId=2 thickness=0.018
+quad 299 [180,364,365,183] materialId=2 thickness=0.018
+quad 300 [183,365,57,54] materialId=2 thickness=0.018
+quad 301 [6,9,366,356] materialId=2 thickness=0.018
+quad 302 [356,366,367,357] materialId=2 thickness=0.018
+quad 303 [357,367,368,358] materialId=2 thickness=0.018
+quad 304 [358,368,369,359] materialId=2 thickness=0.018
+quad 305 [359,369,370,360] materialId=2 thickness=0.018
+quad 306 [360,370,111,108] materialId=2 thickness=0.018
+quad 307 [108,111,371,361] materialId=2 thickness=0.018
+quad 308 [361,371,372,362] materialId=2 thickness=0.018
+quad 309 [362,372,373,363] materialId=2 thickness=0.018
+quad 310 [363,373,374,364] materialId=2 thickness=0.018
+quad 311 [364,374,375,365] materialId=2 thickness=0.018
+quad 312 [365,375,60,57] materialId=2 thickness=0.018
+quad 313 [9,12,376,366] materialId=2 thickness=0.018
+quad 314 [366,376,377,367] materialId=2 thickness=0.018
+quad 315 [367,377,378,368] materialId=2 thickness=0.018
+quad 316 [368,378,379,369] materialId=2 thickness=0.018
+quad 317 [369,379,380,370] materialId=2 thickness=0.018
+quad 318 [370,380,114,111] materialId=2 thickness=0.018
+quad 319 [111,114,381,371] materialId=2 thickness=0.018
+quad 320 [371,381,382,372] materialId=2 thickness=0.018
+quad 321 [372,382,383,373] materialId=2 thickness=0.018
+quad 322 [373,383,384,374] materialId=2 thickness=0.018
+quad 323 [374,384,385,375] materialId=2 thickness=0.018
+quad 324 [375,385,63,60] materialId=2 thickness=0.018
+quad 325 [12,15,386,376] materialId=2 thickness=0.018
+quad 326 [376,386,387,377] materialId=2 thickness=0.018
+quad 327 [377,387,388,378] materialId=2 thickness=0.018
+quad 328 [378,388,389,379] materialId=2 thickness=0.018
+quad 329 [379,389,390,380] materialId=2 thickness=0.018
+quad 330 [380,390,117,114] materialId=2 thickness=0.018
+quad 331 [114,117,391,381] materialId=2 thickness=0.018
+quad 332 [381,391,392,382] materialId=2 thickness=0.018
+quad 333 [382,392,393,383] materialId=2 thickness=0.018
+quad 334 [383,393,394,384] materialId=2 thickness=0.018
+quad 335 [384,394,395,385] materialId=2 thickness=0.018
+quad 336 [385,395,66,63] materialId=2 thickness=0.018
+quad 337 [15,18,396,386] materialId=2 thickness=0.018
+quad 338 [386,396,397,387] materialId=2 thickness=0.018
+quad 339 [387,397,398,388] materialId=2 thickness=0.018
+quad 340 [388,398,399,389] materialId=2 thickness=0.018
+quad 341 [389,399,400,390] materialId=2 thickness=0.018
+quad 342 [390,400,120,117] materialId=2 thickness=0.018
+quad 343 [117,120,401,391] materialId=2 thickness=0.018
+quad 344 [391,401,402,392] materialId=2 thickness=0.018
+quad 345 [392,402,403,393] materialId=2 thickness=0.018
+quad 346 [393,403,404,394] materialId=2 thickness=0.018
+quad 347 [394,404,405,395] materialId=2 thickness=0.018
+quad 348 [395,405,69,66] materialId=2 thickness=0.018
+quad 349 [18,21,406,396] materialId=2 thickness=0.018
+quad 350 [396,406,407,397] materialId=2 thickness=0.018
+quad 351 [397,407,408,398] materialId=2 thickness=0.018
+quad 352 [398,408,409,399] materialId=2 thickness=0.018
+quad 353 [399,409,410,400] materialId=2 thickness=0.018
+quad 354 [400,410,123,120] materialId=2 thickness=0.018
+quad 355 [120,123,411,401] materialId=2 thickness=0.018
+quad 356 [401,411,412,402] materialId=2 thickness=0.018
+quad 357 [402,412,413,403] materialId=2 thickness=0.018
+quad 358 [403,413,414,404] materialId=2 thickness=0.018
+quad 359 [404,414,415,405] materialId=2 thickness=0.018
+quad 360 [405,415,72,69] materialId=2 thickness=0.018
+quad 361 [21,24,416,406] materialId=2 thickness=0.018
+quad 362 [406,416,417,407] materialId=2 thickness=0.018
+quad 363 [407,417,418,408] materialId=2 thickness=0.018
+quad 364 [408,418,419,409] materialId=2 thickness=0.018
+quad 365 [409,419,420,410] materialId=2 thickness=0.018
+quad 366 [410,420,126,123] materialId=2 thickness=0.018
+quad 367 [123,126,421,411] materialId=2 thickness=0.018
+quad 368 [411,421,422,412] materialId=2 thickness=0.018
+quad 369 [412,422,423,413] materialId=2 thickness=0.018
+quad 370 [413,423,424,414] materialId=2 thickness=0.018
+quad 371 [414,424,425,415] materialId=2 thickness=0.018
+quad 372 [415,425,75,72] materialId=2 thickness=0.018
+quad 373 [24,27,426,416] materialId=2 thickness=0.018
+quad 374 [416,426,427,417] materialId=2 thickness=0.018
+quad 375 [417,427,428,418] materialId=2 thickness=0.018
+quad 376 [418,428,429,419] materialId=2 thickness=0.018
+quad 377 [419,429,430,420] materialId=2 thickness=0.018
+quad 378 [420,430,129,126] materialId=2 thickness=0.018
+quad 379 [126,129,431,421] materialId=2 thickness=0.018
+quad 380 [421,431,432,422] materialId=2 thickness=0.018
+quad 381 [422,432,433,423] materialId=2 thickness=0.018
+quad 382 [423,433,434,424] materialId=2 thickness=0.018
+quad 383 [424,434,435,425] materialId=2 thickness=0.018
+quad 384 [425,435,78,75] materialId=2 thickness=0.018
+quad 385 [27,30,436,426] materialId=2 thickness=0.018
+quad 386 [426,436,437,427] materialId=2 thickness=0.018
+quad 387 [427,437,438,428] materialId=2 thickness=0.018
+quad 388 [428,438,439,429] materialId=2 thickness=0.018
+quad 389 [429,439,440,430] materialId=2 thickness=0.018
+quad 390 [430,440,132,129] materialId=2 thickness=0.018
+quad 391 [129,132,441,431] materialId=2 thickness=0.018
+quad 392 [431,441,442,432] materialId=2 thickness=0.018
+quad 393 [432,442,443,433] materialId=2 thickness=0.018
+quad 394 [433,443,444,434] materialId=2 thickness=0.018
+quad 395 [434,444,445,435] materialId=2 thickness=0.018
+quad 396 [435,445,81,78] materialId=2 thickness=0.018
+quad 397 [30,33,446,436] materialId=2 thickness=0.018
+quad 398 [436,446,447,437] materialId=2 thickness=0.018
+quad 399 [437,447,448,438] materialId=2 thickness=0.018
+quad 400 [438,448,449,439] materialId=2 thickness=0.018
+quad 401 [439,449,450,440] materialId=2 thickness=0.018
+quad 402 [440,450,135,132] materialId=2 thickness=0.018
+quad 403 [132,135,451,441] materialId=2 thickness=0.018
+quad 404 [441,451,452,442] materialId=2 thickness=0.018
+quad 405 [442,452,453,443] materialId=2 thickness=0.018
+quad 406 [443,453,454,444] materialId=2 thickness=0.018
+quad 407 [444,454,455,445] materialId=2 thickness=0.018
+quad 408 [445,455,84,81] materialId=2 thickness=0.018
+quad 409 [33,36,456,446] materialId=2 thickness=0.018
+quad 410 [446,456,457,447] materialId=2 thickness=0.018
+quad 411 [447,457,458,448] materialId=2 thickness=0.018
+quad 412 [448,458,459,449] materialId=2 thickness=0.018
+quad 413 [449,459,460,450] materialId=2 thickness=0.018
+quad 414 [450,460,138,135] materialId=2 thickness=0.018
+quad 415 [135,138,461,451] materialId=2 thickness=0.018
+quad 416 [451,461,462,452] materialId=2 thickness=0.018
+quad 417 [452,462,463,453] materialId=2 thickness=0.018
+quad 418 [453,463,464,454] materialId=2 thickness=0.018
+quad 419 [454,464,465,455] materialId=2 thickness=0.018
+quad 420 [455,465,87,84] materialId=2 thickness=0.018
+quad 421 [36,39,466,456] materialId=2 thickness=0.018
+quad 422 [456,466,467,457] materialId=2 thickness=0.018
+quad 423 [457,467,468,458] materialId=2 thickness=0.018
+quad 424 [458,468,469,459] materialId=2 thickness=0.018
+quad 425 [459,469,470,460] materialId=2 thickness=0.018
+quad 426 [460,470,141,138] materialId=2 thickness=0.018
+quad 427 [138,141,471,461] materialId=2 thickness=0.018
+quad 428 [461,471,472,462] materialId=2 thickness=0.018
+quad 429 [462,472,473,463] materialId=2 thickness=0.018
+quad 430 [463,473,474,464] materialId=2 thickness=0.018
+quad 431 [464,474,475,465] materialId=2 thickness=0.018
+quad 432 [465,475,90,87] materialId=2 thickness=0.018
+quad 433 [39,42,476,466] materialId=2 thickness=0.018
+quad 434 [466,476,477,467] materialId=2 thickness=0.018
+quad 435 [467,477,478,468] materialId=2 thickness=0.018
+quad 436 [468,478,479,469] materialId=2 thickness=0.018
+quad 437 [469,479,480,470] materialId=2 thickness=0.018
+quad 438 [470,480,144,141] materialId=2 thickness=0.018
+quad 439 [141,144,481,471] materialId=2 thickness=0.018
+quad 440 [471,481,482,472] materialId=2 thickness=0.018
+quad 441 [472,482,483,473] materialId=2 thickness=0.018
+quad 442 [473,483,484,474] materialId=2 thickness=0.018
+quad 443 [474,484,485,475] materialId=2 thickness=0.018
+quad 444 [475,485,93,90] materialId=2 thickness=0.018
+quad 445 [42,45,486,476] materialId=2 thickness=0.018
+quad 446 [476,486,487,477] materialId=2 thickness=0.018
+quad 447 [477,487,488,478] materialId=2 thickness=0.018
+quad 448 [478,488,489,479] materialId=2 thickness=0.018
+quad 449 [479,489,490,480] materialId=2 thickness=0.018
+quad 450 [480,490,147,144] materialId=2 thickness=0.018
+quad 451 [144,147,491,481] materialId=2 thickness=0.018
+quad 452 [481,491,492,482] materialId=2 thickness=0.018
+quad 453 [482,492,493,483] materialId=2 thickness=0.018
+quad 454 [483,493,494,484] materialId=2 thickness=0.018
+quad 455 [484,494,495,485] materialId=2 thickness=0.018
+quad 456 [485,495,96,93] materialId=2 thickness=0.018
+quad 457 [45,48,496,486] materialId=2 thickness=0.018
+quad 458 [486,496,497,487] materialId=2 thickness=0.018
+quad 459 [487,497,498,488] materialId=2 thickness=0.018
+quad 460 [488,498,499,489] materialId=2 thickness=0.018
+quad 461 [489,499,500,490] materialId=2 thickness=0.018
+quad 462 [490,500,150,147] materialId=2 thickness=0.018
+quad 463 [147,150,501,491] materialId=2 thickness=0.018
+quad 464 [491,501,502,492] materialId=2 thickness=0.018
+quad 465 [492,502,503,493] materialId=2 thickness=0.018
+quad 466 [493,503,504,494] materialId=2 thickness=0.018
+quad 467 [494,504,505,495] materialId=2 thickness=0.018
+quad 468 [495,505,99,96] materialId=2 thickness=0.018
+quad 469 [48,51,186,496] materialId=2 thickness=0.018
+quad 470 [496,186,189,497] materialId=2 thickness=0.018
+quad 471 [497,189,192,498] materialId=2 thickness=0.018
+quad 472 [498,192,195,499] materialId=2 thickness=0.018
+quad 473 [499,195,198,500] materialId=2 thickness=0.018
+quad 474 [500,198,153,150] materialId=2 thickness=0.018
+quad 475 [150,153,201,501] materialId=2 thickness=0.018
+quad 476 [501,201,204,502] materialId=2 thickness=0.018
+quad 477 [502,204,207,503] materialId=2 thickness=0.018
+quad 478 [503,207,210,504] materialId=2 thickness=0.018
+quad 479 [504,210,213,505] materialId=2 thickness=0.018
+quad 480 [505,213,102,99] materialId=2 thickness=0.018
+member 801 frame 215 317 materialId=1 sectionId=2
+member 802 frame 317 319 materialId=1 sectionId=2
+member 803 frame 319 321 materialId=1 sectionId=2
+member 804 frame 321 323 materialId=1 sectionId=2
+member 805 frame 323 325 materialId=1 sectionId=2
+member 806 frame 325 283 materialId=1 sectionId=2
+member 807 frame 283 327 materialId=1 sectionId=2
+member 808 frame 327 329 materialId=1 sectionId=2
+member 809 frame 329 331 materialId=1 sectionId=2
+member 810 frame 331 333 materialId=1 sectionId=2
+member 811 frame 333 335 materialId=1 sectionId=2
+member 812 frame 335 249 materialId=1 sectionId=2
+member 813 frame 217 506 materialId=1 sectionId=2
+member 814 frame 506 507 materialId=1 sectionId=2
+member 815 frame 507 508 materialId=1 sectionId=2
+member 816 frame 508 509 materialId=1 sectionId=2
+member 817 frame 509 510 materialId=1 sectionId=2
+member 818 frame 510 285 materialId=1 sectionId=2
+member 819 frame 285 511 materialId=1 sectionId=2
+member 820 frame 511 512 materialId=1 sectionId=2
+member 821 frame 512 513 materialId=1 sectionId=2
+member 822 frame 513 514 materialId=1 sectionId=2
+member 823 frame 514 515 materialId=1 sectionId=2
+member 824 frame 515 251 materialId=1 sectionId=2
+member 825 frame 219 516 materialId=1 sectionId=2
+member 826 frame 516 517 materialId=1 sectionId=2
+member 827 frame 517 518 materialId=1 sectionId=2
+member 828 frame 518 519 materialId=1 sectionId=2
+member 829 frame 519 520 materialId=1 sectionId=2
+member 830 frame 520 287 materialId=1 sectionId=2
+member 831 frame 287 521 materialId=1 sectionId=2
+member 832 frame 521 522 materialId=1 sectionId=2
+member 833 frame 522 523 materialId=1 sectionId=2
+member 834 frame 523 524 materialId=1 sectionId=2
+member 835 frame 524 525 materialId=1 sectionId=2
+member 836 frame 525 253 materialId=1 sectionId=2
+member 837 frame 221 526 materialId=1 sectionId=2
+member 838 frame 526 527 materialId=1 sectionId=2
+member 839 frame 527 528 materialId=1 sectionId=2
+member 840 frame 528 529 materialId=1 sectionId=2
+member 841 frame 529 530 materialId=1 sectionId=2
+member 842 frame 530 289 materialId=1 sectionId=2
+member 843 frame 289 531 materialId=1 sectionId=2
+member 844 frame 531 532 materialId=1 sectionId=2
+member 845 frame 532 533 materialId=1 sectionId=2
+member 846 frame 533 534 materialId=1 sectionId=2
+member 847 frame 534 535 materialId=1 sectionId=2
+member 848 frame 535 255 materialId=1 sectionId=2
+member 849 frame 223 536 materialId=1 sectionId=2
+member 850 frame 536 537 materialId=1 sectionId=2
+member 851 frame 537 538 materialId=1 sectionId=2
+member 852 frame 538 539 materialId=1 sectionId=2
+member 853 frame 539 540 materialId=1 sectionId=2
+member 854 frame 540 291 materialId=1 sectionId=2
+member 855 frame 291 541 materialId=1 sectionId=2
+member 856 frame 541 542 materialId=1 sectionId=2
+member 857 frame 542 543 materialId=1 sectionId=2
+member 858 frame 543 544 materialId=1 sectionId=2
+member 859 frame 544 545 materialId=1 sectionId=2
+member 860 frame 545 257 materialId=1 sectionId=2
+member 861 frame 225 546 materialId=1 sectionId=2
+member 862 frame 546 547 materialId=1 sectionId=2
+member 863 frame 547 548 materialId=1 sectionId=2
+member 864 frame 548 549 materialId=1 sectionId=2
+member 865 frame 549 550 materialId=1 sectionId=2
+member 866 frame 550 293 materialId=1 sectionId=2
+member 867 frame 293 551 materialId=1 sectionId=2
+member 868 frame 551 552 materialId=1 sectionId=2
+member 869 frame 552 553 materialId=1 sectionId=2
+member 870 frame 553 554 materialId=1 sectionId=2
+member 871 frame 554 555 materialId=1 sectionId=2
+member 872 frame 555 259 materialId=1 sectionId=2
+member 873 frame 227 556 materialId=1 sectionId=2
+member 874 frame 556 557 materialId=1 sectionId=2
+member 875 frame 557 558 materialId=1 sectionId=2
+member 876 frame 558 559 materialId=1 sectionId=2
+member 877 frame 559 560 materialId=1 sectionId=2
+member 878 frame 560 295 materialId=1 sectionId=2
+member 879 frame 295 561 materialId=1 sectionId=2
+member 880 frame 561 562 materialId=1 sectionId=2
+member 881 frame 562 563 materialId=1 sectionId=2
+member 882 frame 563 564 materialId=1 sectionId=2
+member 883 frame 564 565 materialId=1 sectionId=2
+member 884 frame 565 261 materialId=1 sectionId=2
+member 885 frame 229 566 materialId=1 sectionId=2
+member 886 frame 566 567 materialId=1 sectionId=2
+member 887 frame 567 568 materialId=1 sectionId=2
+member 888 frame 568 569 materialId=1 sectionId=2
+member 889 frame 569 570 materialId=1 sectionId=2
+member 890 frame 570 297 materialId=1 sectionId=2
+member 891 frame 297 571 materialId=1 sectionId=2
+member 892 frame 571 572 materialId=1 sectionId=2
+member 893 frame 572 573 materialId=1 sectionId=2
+member 894 frame 573 574 materialId=1 sectionId=2
+member 895 frame 574 575 materialId=1 sectionId=2
+member 896 frame 575 263 materialId=1 sectionId=2
+member 897 frame 231 576 materialId=1 sectionId=2
+member 898 frame 576 577 materialId=1 sectionId=2
+member 899 frame 577 578 materialId=1 sectionId=2
+member 900 frame 578 579 materialId=1 sectionId=2
+member 901 frame 579 580 materialId=1 sectionId=2
+member 902 frame 580 299 materialId=1 sectionId=2
+member 903 frame 299 581 materialId=1 sectionId=2
+member 904 frame 581 582 materialId=1 sectionId=2
+member 905 frame 582 583 materialId=1 sectionId=2
+member 906 frame 583 584 materialId=1 sectionId=2
+member 907 frame 584 585 materialId=1 sectionId=2
+member 908 frame 585 265 materialId=1 sectionId=2
+member 909 frame 233 586 materialId=1 sectionId=2
+member 910 frame 586 587 materialId=1 sectionId=2
+member 911 frame 587 588 materialId=1 sectionId=2
+member 912 frame 588 589 materialId=1 sectionId=2
+member 913 frame 589 590 materialId=1 sectionId=2
+member 914 frame 590 301 materialId=1 sectionId=2
+member 915 frame 301 591 materialId=1 sectionId=2
+member 916 frame 591 592 materialId=1 sectionId=2
+member 917 frame 592 593 materialId=1 sectionId=2
+member 918 frame 593 594 materialId=1 sectionId=2
+member 919 frame 594 595 materialId=1 sectionId=2
+member 920 frame 595 267 materialId=1 sectionId=2
+member 921 frame 235 596 materialId=1 sectionId=2
+member 922 frame 596 597 materialId=1 sectionId=2
+member 923 frame 597 598 materialId=1 sectionId=2
+member 924 frame 598 599 materialId=1 sectionId=2
+member 925 frame 599 600 materialId=1 sectionId=2
+member 926 frame 600 303 materialId=1 sectionId=2
+member 927 frame 303 601 materialId=1 sectionId=2
+member 928 frame 601 602 materialId=1 sectionId=2
+member 929 frame 602 603 materialId=1 sectionId=2
+member 930 frame 603 604 materialId=1 sectionId=2
+member 931 frame 604 605 materialId=1 sectionId=2
+member 932 frame 605 269 materialId=1 sectionId=2
+member 933 frame 237 606 materialId=1 sectionId=2
+member 934 frame 606 607 materialId=1 sectionId=2
+member 935 frame 607 608 materialId=1 sectionId=2
+member 936 frame 608 609 materialId=1 sectionId=2
+member 937 frame 609 610 materialId=1 sectionId=2
+member 938 frame 610 305 materialId=1 sectionId=2
+member 939 frame 305 611 materialId=1 sectionId=2
+member 940 frame 611 612 materialId=1 sectionId=2
+member 941 frame 612 613 materialId=1 sectionId=2
+member 942 frame 613 614 materialId=1 sectionId=2
+member 943 frame 614 615 materialId=1 sectionId=2
+member 944 frame 615 271 materialId=1 sectionId=2
+member 945 frame 239 616 materialId=1 sectionId=2
+member 946 frame 616 617 materialId=1 sectionId=2
+member 947 frame 617 618 materialId=1 sectionId=2
+member 948 frame 618 619 materialId=1 sectionId=2
+member 949 frame 619 620 materialId=1 sectionId=2
+member 950 frame 620 307 materialId=1 sectionId=2
+member 951 frame 307 621 materialId=1 sectionId=2
+member 952 frame 621 622 materialId=1 sectionId=2
+member 953 frame 622 623 materialId=1 sectionId=2
+member 954 frame 623 624 materialId=1 sectionId=2
+member 955 frame 624 625 materialId=1 sectionId=2
+member 956 frame 625 273 materialId=1 sectionId=2
+member 957 frame 241 626 materialId=1 sectionId=2
+member 958 frame 626 627 materialId=1 sectionId=2
+member 959 frame 627 628 materialId=1 sectionId=2
+member 960 frame 628 629 materialId=1 sectionId=2
+member 961 frame 629 630 materialId=1 sectionId=2
+member 962 frame 630 309 materialId=1 sectionId=2
+member 963 frame 309 631 materialId=1 sectionId=2
+member 964 frame 631 632 materialId=1 sectionId=2
+member 965 frame 632 633 materialId=1 sectionId=2
+member 966 frame 633 634 materialId=1 sectionId=2
+member 967 frame 634 635 materialId=1 sectionId=2
+member 968 frame 635 275 materialId=1 sectionId=2
+member 969 frame 243 636 materialId=1 sectionId=2
+member 970 frame 636 637 materialId=1 sectionId=2
+member 971 frame 637 638 materialId=1 sectionId=2
+member 972 frame 638 639 materialId=1 sectionId=2
+member 973 frame 639 640 materialId=1 sectionId=2
+member 974 frame 640 311 materialId=1 sectionId=2
+member 975 frame 311 641 materialId=1 sectionId=2
+member 976 frame 641 642 materialId=1 sectionId=2
+member 977 frame 642 643 materialId=1 sectionId=2
+member 978 frame 643 644 materialId=1 sectionId=2
+member 979 frame 644 645 materialId=1 sectionId=2
+member 980 frame 645 277 materialId=1 sectionId=2
+member 981 frame 245 646 materialId=1 sectionId=2
+member 982 frame 646 647 materialId=1 sectionId=2
+member 983 frame 647 648 materialId=1 sectionId=2
+member 984 frame 648 649 materialId=1 sectionId=2
+member 985 frame 649 650 materialId=1 sectionId=2
+member 986 frame 650 313 materialId=1 sectionId=2
+member 987 frame 313 651 materialId=1 sectionId=2
+member 988 frame 651 652 materialId=1 sectionId=2
+member 989 frame 652 653 materialId=1 sectionId=2
+member 990 frame 653 654 materialId=1 sectionId=2
+member 991 frame 654 655 materialId=1 sectionId=2
+member 992 frame 655 279 materialId=1 sectionId=2
+member 993 frame 247 337 materialId=1 sectionId=2
+member 994 frame 337 339 materialId=1 sectionId=2
+member 995 frame 339 341 materialId=1 sectionId=2
+member 996 frame 341 343 materialId=1 sectionId=2
+member 997 frame 343 345 materialId=1 sectionId=2
+member 998 frame 345 315 materialId=1 sectionId=2
+member 999 frame 315 347 materialId=1 sectionId=2
+member 1000 frame 347 349 materialId=1 sectionId=2
+member 1001 frame 349 351 materialId=1 sectionId=2
+member 1002 frame 351 353 materialId=1 sectionId=2
+member 1003 frame 353 355 materialId=1 sectionId=2
+member 1004 frame 355 281 materialId=1 sectionId=2
+quad 481 [215,217,506,317] materialId=2 thickness=0.018
+quad 482 [317,506,507,319] materialId=2 thickness=0.018
+quad 483 [319,507,508,321] materialId=2 thickness=0.018
+quad 484 [321,508,509,323] materialId=2 thickness=0.018
+quad 485 [323,509,510,325] materialId=2 thickness=0.018
+quad 486 [325,510,285,283] materialId=2 thickness=0.018
+quad 487 [283,285,511,327] materialId=2 thickness=0.018
+quad 488 [327,511,512,329] materialId=2 thickness=0.018
+quad 489 [329,512,513,331] materialId=2 thickness=0.018
+quad 490 [331,513,514,333] materialId=2 thickness=0.018
+quad 491 [333,514,515,335] materialId=2 thickness=0.018
+quad 492 [335,515,251,249] materialId=2 thickness=0.018
+quad 493 [217,219,516,506] materialId=2 thickness=0.018
+quad 494 [506,516,517,507] materialId=2 thickness=0.018
+quad 495 [507,517,518,508] materialId=2 thickness=0.018
+quad 496 [508,518,519,509] materialId=2 thickness=0.018
+quad 497 [509,519,520,510] materialId=2 thickness=0.018
+quad 498 [510,520,287,285] materialId=2 thickness=0.018
+quad 499 [285,287,521,511] materialId=2 thickness=0.018
+quad 500 [511,521,522,512] materialId=2 thickness=0.018
+quad 501 [512,522,523,513] materialId=2 thickness=0.018
+quad 502 [513,523,524,514] materialId=2 thickness=0.018
+quad 503 [514,524,525,515] materialId=2 thickness=0.018
+quad 504 [515,525,253,251] materialId=2 thickness=0.018
+quad 505 [219,221,526,516] materialId=2 thickness=0.018
+quad 506 [516,526,527,517] materialId=2 thickness=0.018
+quad 507 [517,527,528,518] materialId=2 thickness=0.018
+quad 508 [518,528,529,519] materialId=2 thickness=0.018
+quad 509 [519,529,530,520] materialId=2 thickness=0.018
+quad 510 [520,530,289,287] materialId=2 thickness=0.018
+quad 511 [287,289,531,521] materialId=2 thickness=0.018
+quad 512 [521,531,532,522] materialId=2 thickness=0.018
+quad 513 [522,532,533,523] materialId=2 thickness=0.018
+quad 514 [523,533,534,524] materialId=2 thickness=0.018
+quad 515 [524,534,535,525] materialId=2 thickness=0.018
+quad 516 [525,535,255,253] materialId=2 thickness=0.018
+quad 517 [221,223,536,526] materialId=2 thickness=0.018
+quad 518 [526,536,537,527] materialId=2 thickness=0.018
+quad 519 [527,537,538,528] materialId=2 thickness=0.018
+quad 520 [528,538,539,529] materialId=2 thickness=0.018
+quad 521 [529,539,540,530] materialId=2 thickness=0.018
+quad 522 [530,540,291,289] materialId=2 thickness=0.018
+quad 523 [289,291,541,531] materialId=2 thickness=0.018
+quad 524 [531,541,542,532] materialId=2 thickness=0.018
+quad 525 [532,542,543,533] materialId=2 thickness=0.018
+quad 526 [533,543,544,534] materialId=2 thickness=0.018
+quad 527 [534,544,545,535] materialId=2 thickness=0.018
+quad 528 [535,545,257,255] materialId=2 thickness=0.018
+quad 529 [223,225,546,536] materialId=2 thickness=0.018
+quad 530 [536,546,547,537] materialId=2 thickness=0.018
+quad 531 [537,547,548,538] materialId=2 thickness=0.018
+quad 532 [538,548,549,539] materialId=2 thickness=0.018
+quad 533 [539,549,550,540] materialId=2 thickness=0.018
+quad 534 [540,550,293,291] materialId=2 thickness=0.018
+quad 535 [291,293,551,541] materialId=2 thickness=0.018
+quad 536 [541,551,552,542] materialId=2 thickness=0.018
+quad 537 [542,552,553,543] materialId=2 thickness=0.018
+quad 538 [543,553,554,544] materialId=2 thickness=0.018
+quad 539 [544,554,555,545] materialId=2 thickness=0.018
+quad 540 [545,555,259,257] materialId=2 thickness=0.018
+quad 541 [225,227,556,546] materialId=2 thickness=0.018
+quad 542 [546,556,557,547] materialId=2 thickness=0.018
+quad 543 [547,557,558,548] materialId=2 thickness=0.018
+quad 544 [548,558,559,549] materialId=2 thickness=0.018
+quad 545 [549,559,560,550] materialId=2 thickness=0.018
+quad 546 [550,560,295,293] materialId=2 thickness=0.018
+quad 547 [293,295,561,551] materialId=2 thickness=0.018
+quad 548 [551,561,562,552] materialId=2 thickness=0.018
+quad 549 [552,562,563,553] materialId=2 thickness=0.018
+quad 550 [553,563,564,554] materialId=2 thickness=0.018
+quad 551 [554,564,565,555] materialId=2 thickness=0.018
+quad 552 [555,565,261,259] materialId=2 thickness=0.018
+quad 553 [227,229,566,556] materialId=2 thickness=0.018
+quad 554 [556,566,567,557] materialId=2 thickness=0.018
+quad 555 [557,567,568,558] materialId=2 thickness=0.018
+quad 556 [558,568,569,559] materialId=2 thickness=0.018
+quad 557 [559,569,570,560] materialId=2 thickness=0.018
+quad 558 [560,570,297,295] materialId=2 thickness=0.018
+quad 559 [295,297,571,561] materialId=2 thickness=0.018
+quad 560 [561,571,572,562] materialId=2 thickness=0.018
+quad 561 [562,572,573,563] materialId=2 thickness=0.018
+quad 562 [563,573,574,564] materialId=2 thickness=0.018
+quad 563 [564,574,575,565] materialId=2 thickness=0.018
+quad 564 [565,575,263,261] materialId=2 thickness=0.018
+quad 565 [229,231,576,566] materialId=2 thickness=0.018
+quad 566 [566,576,577,567] materialId=2 thickness=0.018
+quad 567 [567,577,578,568] materialId=2 thickness=0.018
+quad 568 [568,578,579,569] materialId=2 thickness=0.018
+quad 569 [569,579,580,570] materialId=2 thickness=0.018
+quad 570 [570,580,299,297] materialId=2 thickness=0.018
+quad 571 [297,299,581,571] materialId=2 thickness=0.018
+quad 572 [571,581,582,572] materialId=2 thickness=0.018
+quad 573 [572,582,583,573] materialId=2 thickness=0.018
+quad 574 [573,583,584,574] materialId=2 thickness=0.018
+quad 575 [574,584,585,575] materialId=2 thickness=0.018
+quad 576 [575,585,265,263] materialId=2 thickness=0.018
+quad 577 [231,233,586,576] materialId=2 thickness=0.018
+quad 578 [576,586,587,577] materialId=2 thickness=0.018
+quad 579 [577,587,588,578] materialId=2 thickness=0.018
+quad 580 [578,588,589,579] materialId=2 thickness=0.018
+quad 581 [579,589,590,580] materialId=2 thickness=0.018
+quad 582 [580,590,301,299] materialId=2 thickness=0.018
+quad 583 [299,301,591,581] materialId=2 thickness=0.018
+quad 584 [581,591,592,582] materialId=2 thickness=0.018
+quad 585 [582,592,593,583] materialId=2 thickness=0.018
+quad 586 [583,593,594,584] materialId=2 thickness=0.018
+quad 587 [584,594,595,585] materialId=2 thickness=0.018
+quad 588 [585,595,267,265] materialId=2 thickness=0.018
+quad 589 [233,235,596,586] materialId=2 thickness=0.018
+quad 590 [586,596,597,587] materialId=2 thickness=0.018
+quad 591 [587,597,598,588] materialId=2 thickness=0.018
+quad 592 [588,598,599,589] materialId=2 thickness=0.018
+quad 593 [589,599,600,590] materialId=2 thickness=0.018
+quad 594 [590,600,303,301] materialId=2 thickness=0.018
+quad 595 [301,303,601,591] materialId=2 thickness=0.018
+quad 596 [591,601,602,592] materialId=2 thickness=0.018
+quad 597 [592,602,603,593] materialId=2 thickness=0.018
+quad 598 [593,603,604,594] materialId=2 thickness=0.018
+quad 599 [594,604,605,595] materialId=2 thickness=0.018
+quad 600 [595,605,269,267] materialId=2 thickness=0.018
+quad 601 [235,237,606,596] materialId=2 thickness=0.018
+quad 602 [596,606,607,597] materialId=2 thickness=0.018
+quad 603 [597,607,608,598] materialId=2 thickness=0.018
+quad 604 [598,608,609,599] materialId=2 thickness=0.018
+quad 605 [599,609,610,600] materialId=2 thickness=0.018
+quad 606 [600,610,305,303] materialId=2 thickness=0.018
+quad 607 [303,305,611,601] materialId=2 thickness=0.018
+quad 608 [601,611,612,602] materialId=2 thickness=0.018
+quad 609 [602,612,613,603] materialId=2 thickness=0.018
+quad 610 [603,613,614,604] materialId=2 thickness=0.018
+quad 611 [604,614,615,605] materialId=2 thickness=0.018
+quad 612 [605,615,271,269] materialId=2 thickness=0.018
+quad 613 [237,239,616,606] materialId=2 thickness=0.018
+quad 614 [606,616,617,607] materialId=2 thickness=0.018
+quad 615 [607,617,618,608] materialId=2 thickness=0.018
+quad 616 [608,618,619,609] materialId=2 thickness=0.018
+quad 617 [609,619,620,610] materialId=2 thickness=0.018
+quad 618 [610,620,307,305] materialId=2 thickness=0.018
+quad 619 [305,307,621,611] materialId=2 thickness=0.018
+quad 620 [611,621,622,612] materialId=2 thickness=0.018
+quad 621 [612,622,623,613] materialId=2 thickness=0.018
+quad 622 [613,623,624,614] materialId=2 thickness=0.018
+quad 623 [614,624,625,615] materialId=2 thickness=0.018
+quad 624 [615,625,273,271] materialId=2 thickness=0.018
+quad 625 [239,241,626,616] materialId=2 thickness=0.018
+quad 626 [616,626,627,617] materialId=2 thickness=0.018
+quad 627 [617,627,628,618] materialId=2 thickness=0.018
+quad 628 [618,628,629,619] materialId=2 thickness=0.018
+quad 629 [619,629,630,620] materialId=2 thickness=0.018
+quad 630 [620,630,309,307] materialId=2 thickness=0.018
+quad 631 [307,309,631,621] materialId=2 thickness=0.018
+quad 632 [621,631,632,622] materialId=2 thickness=0.018
+quad 633 [622,632,633,623] materialId=2 thickness=0.018
+quad 634 [623,633,634,624] materialId=2 thickness=0.018
+quad 635 [624,634,635,625] materialId=2 thickness=0.018
+quad 636 [625,635,275,273] materialId=2 thickness=0.018
+quad 637 [241,243,636,626] materialId=2 thickness=0.018
+quad 638 [626,636,637,627] materialId=2 thickness=0.018
+quad 639 [627,637,638,628] materialId=2 thickness=0.018
+quad 640 [628,638,639,629] materialId=2 thickness=0.018
+quad 641 [629,639,640,630] materialId=2 thickness=0.018
+quad 642 [630,640,311,309] materialId=2 thickness=0.018
+quad 643 [309,311,641,631] materialId=2 thickness=0.018
+quad 644 [631,641,642,632] materialId=2 thickness=0.018
+quad 645 [632,642,643,633] materialId=2 thickness=0.018
+quad 646 [633,643,644,634] materialId=2 thickness=0.018
+quad 647 [634,644,645,635] materialId=2 thickness=0.018
+quad 648 [635,645,277,275] materialId=2 thickness=0.018
+quad 649 [243,245,646,636] materialId=2 thickness=0.018
+quad 650 [636,646,647,637] materialId=2 thickness=0.018
+quad 651 [637,647,648,638] materialId=2 thickness=0.018
+quad 652 [638,648,649,639] materialId=2 thickness=0.018
+quad 653 [639,649,650,640] materialId=2 thickness=0.018
+quad 654 [640,650,313,311] materialId=2 thickness=0.018
+quad 655 [311,313,651,641] materialId=2 thickness=0.018
+quad 656 [641,651,652,642] materialId=2 thickness=0.018
+quad 657 [642,652,653,643] materialId=2 thickness=0.018
+quad 658 [643,653,654,644] materialId=2 thickness=0.018
+quad 659 [644,654,655,645] materialId=2 thickness=0.018
+quad 660 [645,655,279,277] materialId=2 thickness=0.018
+quad 661 [245,247,337,646] materialId=2 thickness=0.018
+quad 662 [646,337,339,647] materialId=2 thickness=0.018
+quad 663 [647,339,341,648] materialId=2 thickness=0.018
+quad 664 [648,341,343,649] materialId=2 thickness=0.018
+quad 665 [649,343,345,650] materialId=2 thickness=0.018
+quad 666 [650,345,315,313] materialId=2 thickness=0.018
+quad 667 [313,315,347,651] materialId=2 thickness=0.018
+quad 668 [651,347,349,652] materialId=2 thickness=0.018
+quad 669 [652,349,351,653] materialId=2 thickness=0.018
+quad 670 [653,351,353,654] materialId=2 thickness=0.018
+quad 671 [654,353,355,655] materialId=2 thickness=0.018
+quad 672 [655,355,281,279] materialId=2 thickness=0.018
+
+case 1 D "Peso propio y terminaciones"
+case 2 L "Sobrecarga de uso"
+case 3 Lr "Sobrecarga de cubierta"
+case 4 W "Viento X"
+case 5 W "Viento Y"
+support 1 1 pinned3d
+support 2 103 pinned3d
+support 3 52 pinned3d
+support 4 4 pinned3d
+support 5 106 pinned3d
+support 6 55 pinned3d
+support 7 7 pinned3d
+support 8 109 pinned3d
+support 9 58 pinned3d
+support 10 10 pinned3d
+support 11 112 pinned3d
+support 12 61 pinned3d
+support 13 13 pinned3d
+support 14 115 pinned3d
+support 15 64 pinned3d
+support 16 16 pinned3d
+support 17 118 pinned3d
+support 18 67 pinned3d
+support 19 19 pinned3d
+support 20 121 pinned3d
+support 21 70 pinned3d
+support 22 22 pinned3d
+support 23 124 pinned3d
+support 24 73 pinned3d
+support 25 25 pinned3d
+support 26 127 pinned3d
+support 27 76 pinned3d
+support 28 28 pinned3d
+support 29 130 pinned3d
+support 30 79 pinned3d
+support 31 31 pinned3d
+support 32 133 pinned3d
+support 33 82 pinned3d
+support 34 34 pinned3d
+support 35 136 pinned3d
+support 36 85 pinned3d
+support 37 37 pinned3d
+support 38 139 pinned3d
+support 39 88 pinned3d
+support 40 40 pinned3d
+support 41 142 pinned3d
+support 42 91 pinned3d
+support 43 43 pinned3d
+support 44 145 pinned3d
+support 45 94 pinned3d
+support 46 46 pinned3d
+support 47 148 pinned3d
+support 48 97 pinned3d
+support 49 49 pinned3d
+support 50 151 pinned3d
+support 51 100 pinned3d
+support 52 154 pinned3d
+support 53 184 pinned3d
+support 54 157 pinned3d
+support 55 187 pinned3d
+support 56 160 pinned3d
+support 57 190 pinned3d
+support 58 163 pinned3d
+support 59 193 pinned3d
+support 60 166 pinned3d
+support 61 196 pinned3d
+support 62 169 pinned3d
+support 63 199 pinned3d
+support 64 172 pinned3d
+support 65 202 pinned3d
+support 66 175 pinned3d
+support 67 205 pinned3d
+support 68 178 pinned3d
+support 69 208 pinned3d
+support 70 181 pinned3d
+support 71 211 pinned3d
+combination 1 "1.4 D" 1*1.4
+combination 2 "1.2 D + 1.6 L + 0.5 Lr" 1*1.2 2*1.6 3*0.5
+combination 3 "1.2 D + 1.6 Lr + 1.0 L" 1*1.2 3*1.6 2*1
+combination 4 "1.2 D + 1.0 Wx + 1.0 L + 0.5 Lr" 1*1.2 4*1 2*1 3*0.5
+combination 5 "0.9 D + 1.0 Wx" 1*0.9 4*1
+combination 6 "1.2 D + 1.0 Wy + 1.0 L + 0.5 Lr" 1*1.2 5*1 2*1 3*0.5
+combination 7 "0.9 D + 1.0 Wy" 1*0.9 5*1
+combination 8 "D + L + Lr" 1*1 2*1 3*1 origin={"code":"project","family":"cirsoc","edition":"","rule":"service","purpose":"service"}
+analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}]}
+
+load surface3d 1 quadId=1 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 2 quadId=2 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 3 quadId=3 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 4 quadId=4 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 5 quadId=5 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 6 quadId=6 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 7 quadId=7 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 8 quadId=8 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 9 quadId=9 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 10 quadId=10 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 11 quadId=11 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 12 quadId=12 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 13 quadId=13 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 14 quadId=14 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 15 quadId=15 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 16 quadId=16 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 17 quadId=17 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 18 quadId=18 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 19 quadId=19 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 20 quadId=20 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 21 quadId=21 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 22 quadId=22 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 23 quadId=23 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 24 quadId=24 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 25 quadId=25 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 26 quadId=26 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 27 quadId=27 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 28 quadId=28 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 29 quadId=29 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 30 quadId=30 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 31 quadId=31 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 32 quadId=32 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 33 quadId=33 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 34 quadId=34 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 35 quadId=35 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 36 quadId=36 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 37 quadId=37 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 38 quadId=38 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 39 quadId=39 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 40 quadId=40 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 41 quadId=41 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 42 quadId=42 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 43 quadId=43 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 44 quadId=44 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 45 quadId=45 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 46 quadId=46 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 47 quadId=47 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 48 quadId=48 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 49 quadId=49 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 50 quadId=50 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 51 quadId=51 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 52 quadId=52 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 53 quadId=53 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 54 quadId=54 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 55 quadId=55 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 56 quadId=56 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 57 quadId=57 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 58 quadId=58 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 59 quadId=59 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 60 quadId=60 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 61 quadId=61 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 62 quadId=62 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 63 quadId=63 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 64 quadId=64 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 65 quadId=97 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 66 quadId=98 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 67 quadId=99 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 68 quadId=100 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 69 quadId=101 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 70 quadId=102 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 71 quadId=103 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 72 quadId=104 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 73 quadId=105 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 74 quadId=106 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 75 quadId=107 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 76 quadId=108 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 77 quadId=109 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 78 quadId=110 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 79 quadId=111 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 80 quadId=112 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 81 quadId=113 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 82 quadId=114 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 83 quadId=115 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 84 quadId=116 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 85 quadId=117 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 86 quadId=118 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 87 quadId=119 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 88 quadId=120 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 89 quadId=121 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 90 quadId=122 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 91 quadId=123 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 92 quadId=124 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 93 quadId=125 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 94 quadId=126 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 95 quadId=127 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 96 quadId=128 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 97 quadId=129 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 98 quadId=130 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 99 quadId=131 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 100 quadId=132 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 101 quadId=133 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 102 quadId=134 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 103 quadId=135 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 104 quadId=136 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 105 quadId=137 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 106 quadId=138 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 107 quadId=139 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 108 quadId=140 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 109 quadId=141 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 110 quadId=142 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 111 quadId=143 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 112 quadId=144 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 113 quadId=145 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 114 quadId=146 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 115 quadId=147 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 116 quadId=148 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 117 quadId=149 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 118 quadId=150 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 119 quadId=151 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 120 quadId=152 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 121 quadId=153 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 122 quadId=154 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 123 quadId=155 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 124 quadId=156 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 125 quadId=157 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 126 quadId=158 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 127 quadId=159 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 128 quadId=160 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 129 quadId=161 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 130 quadId=162 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 131 quadId=163 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 132 quadId=164 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 133 quadId=165 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 134 quadId=166 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 135 quadId=167 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 136 quadId=168 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 137 quadId=169 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 138 quadId=170 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 139 quadId=171 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 140 quadId=172 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 141 quadId=173 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 142 quadId=174 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 143 quadId=175 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 144 quadId=176 q=0.4296703501 frame="global" dir=[0,1,0] caseId=5
+load surface3d 145 quadId=177 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 146 quadId=178 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 147 quadId=179 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 148 quadId=180 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 149 quadId=181 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 150 quadId=182 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 151 quadId=183 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 152 quadId=184 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 153 quadId=185 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 154 quadId=186 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 155 quadId=187 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 156 quadId=188 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 157 quadId=189 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 158 quadId=190 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 159 quadId=191 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 160 quadId=192 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 161 quadId=193 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 162 quadId=194 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 163 quadId=195 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 164 quadId=196 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 165 quadId=197 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 166 quadId=198 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 167 quadId=199 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 168 quadId=200 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 169 quadId=201 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 170 quadId=202 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 171 quadId=203 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 172 quadId=204 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 173 quadId=205 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 174 quadId=206 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 175 quadId=207 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 176 quadId=208 q=0.2685439688 frame="global" dir=[0,1,0] caseId=5
+load surface3d 177 quadId=241 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 178 quadId=242 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 179 quadId=243 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 180 quadId=244 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 181 quadId=245 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 182 quadId=246 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 183 quadId=247 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 184 quadId=248 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 185 quadId=249 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 186 quadId=250 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 187 quadId=251 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 188 quadId=252 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 189 quadId=253 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 190 quadId=254 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 191 quadId=255 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 192 quadId=256 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 193 quadId=257 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 194 quadId=258 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 195 quadId=259 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 196 quadId=260 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 197 quadId=261 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 198 quadId=262 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 199 quadId=263 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 200 quadId=264 q=0.4296703501 frame="global" dir=[1,0,0] caseId=4
+load surface3d 201 quadId=265 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 202 quadId=266 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 203 quadId=267 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 204 quadId=268 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 205 quadId=269 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 206 quadId=270 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 207 quadId=271 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 208 quadId=272 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 209 quadId=273 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 210 quadId=274 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 211 quadId=275 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 212 quadId=276 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 213 quadId=277 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 214 quadId=278 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 215 quadId=279 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 216 quadId=280 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 217 quadId=281 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 218 quadId=282 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 219 quadId=283 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 220 quadId=284 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 221 quadId=285 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 222 quadId=286 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 223 quadId=287 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 224 quadId=288 q=0.2327381063 frame="global" dir=[1,0,0] caseId=4
+load surface3d 225 quadId=289 q=1 caseId=1
+load surface3d 226 quadId=289 q=2 caseId=2
+load surface3d 227 quadId=290 q=1 caseId=1
+load surface3d 228 quadId=290 q=2 caseId=2
+load surface3d 229 quadId=291 q=1 caseId=1
+load surface3d 230 quadId=291 q=2 caseId=2
+load surface3d 231 quadId=292 q=1 caseId=1
+load surface3d 232 quadId=292 q=2 caseId=2
+load surface3d 233 quadId=293 q=1 caseId=1
+load surface3d 234 quadId=293 q=2 caseId=2
+load surface3d 235 quadId=294 q=1 caseId=1
+load surface3d 236 quadId=294 q=2 caseId=2
+load surface3d 237 quadId=295 q=1 caseId=1
+load surface3d 238 quadId=295 q=2 caseId=2
+load surface3d 239 quadId=296 q=1 caseId=1
+load surface3d 240 quadId=296 q=2 caseId=2
+load surface3d 241 quadId=297 q=1 caseId=1
+load surface3d 242 quadId=297 q=2 caseId=2
+load surface3d 243 quadId=298 q=1 caseId=1
+load surface3d 244 quadId=298 q=2 caseId=2
+load surface3d 245 quadId=299 q=1 caseId=1
+load surface3d 246 quadId=299 q=2 caseId=2
+load surface3d 247 quadId=300 q=1 caseId=1
+load surface3d 248 quadId=300 q=2 caseId=2
+load surface3d 249 quadId=301 q=1 caseId=1
+load surface3d 250 quadId=301 q=2 caseId=2
+load surface3d 251 quadId=302 q=1 caseId=1
+load surface3d 252 quadId=302 q=2 caseId=2
+load surface3d 253 quadId=303 q=1 caseId=1
+load surface3d 254 quadId=303 q=2 caseId=2
+load surface3d 255 quadId=304 q=1 caseId=1
+load surface3d 256 quadId=304 q=2 caseId=2
+load surface3d 257 quadId=305 q=1 caseId=1
+load surface3d 258 quadId=305 q=2 caseId=2
+load surface3d 259 quadId=306 q=1 caseId=1
+load surface3d 260 quadId=306 q=2 caseId=2
+load surface3d 261 quadId=307 q=1 caseId=1
+load surface3d 262 quadId=307 q=2 caseId=2
+load surface3d 263 quadId=308 q=1 caseId=1
+load surface3d 264 quadId=308 q=2 caseId=2
+load surface3d 265 quadId=309 q=1 caseId=1
+load surface3d 266 quadId=309 q=2 caseId=2
+load surface3d 267 quadId=310 q=1 caseId=1
+load surface3d 268 quadId=310 q=2 caseId=2
+load surface3d 269 quadId=311 q=1 caseId=1
+load surface3d 270 quadId=311 q=2 caseId=2
+load surface3d 271 quadId=312 q=1 caseId=1
+load surface3d 272 quadId=312 q=2 caseId=2
+load surface3d 273 quadId=313 q=1 caseId=1
+load surface3d 274 quadId=313 q=2 caseId=2
+load surface3d 275 quadId=314 q=1 caseId=1
+load surface3d 276 quadId=314 q=2 caseId=2
+load surface3d 277 quadId=315 q=1 caseId=1
+load surface3d 278 quadId=315 q=2 caseId=2
+load surface3d 279 quadId=316 q=1 caseId=1
+load surface3d 280 quadId=316 q=2 caseId=2
+load surface3d 281 quadId=317 q=1 caseId=1
+load surface3d 282 quadId=317 q=2 caseId=2
+load surface3d 283 quadId=318 q=1 caseId=1
+load surface3d 284 quadId=318 q=2 caseId=2
+load surface3d 285 quadId=319 q=1 caseId=1
+load surface3d 286 quadId=319 q=2 caseId=2
+load surface3d 287 quadId=320 q=1 caseId=1
+load surface3d 288 quadId=320 q=2 caseId=2
+load surface3d 289 quadId=321 q=1 caseId=1
+load surface3d 290 quadId=321 q=2 caseId=2
+load surface3d 291 quadId=322 q=1 caseId=1
+load surface3d 292 quadId=322 q=2 caseId=2
+load surface3d 293 quadId=323 q=1 caseId=1
+load surface3d 294 quadId=323 q=2 caseId=2
+load surface3d 295 quadId=324 q=1 caseId=1
+load surface3d 296 quadId=324 q=2 caseId=2
+load surface3d 297 quadId=325 q=1 caseId=1
+load surface3d 298 quadId=325 q=2 caseId=2
+load surface3d 299 quadId=326 q=1 caseId=1
+load surface3d 300 quadId=326 q=2 caseId=2
+load surface3d 301 quadId=327 q=1 caseId=1
+load surface3d 302 quadId=327 q=2 caseId=2
+load surface3d 303 quadId=328 q=1 caseId=1
+load surface3d 304 quadId=328 q=2 caseId=2
+load surface3d 305 quadId=329 q=1 caseId=1
+load surface3d 306 quadId=329 q=2 caseId=2
+load surface3d 307 quadId=330 q=1 caseId=1
+load surface3d 308 quadId=330 q=2 caseId=2
+load surface3d 309 quadId=331 q=1 caseId=1
+load surface3d 310 quadId=331 q=2 caseId=2
+load surface3d 311 quadId=332 q=1 caseId=1
+load surface3d 312 quadId=332 q=2 caseId=2
+load surface3d 313 quadId=333 q=1 caseId=1
+load surface3d 314 quadId=333 q=2 caseId=2
+load surface3d 315 quadId=334 q=1 caseId=1
+load surface3d 316 quadId=334 q=2 caseId=2
+load surface3d 317 quadId=335 q=1 caseId=1
+load surface3d 318 quadId=335 q=2 caseId=2
+load surface3d 319 quadId=336 q=1 caseId=1
+load surface3d 320 quadId=336 q=2 caseId=2
+load surface3d 321 quadId=337 q=1 caseId=1
+load surface3d 322 quadId=337 q=2 caseId=2
+load surface3d 323 quadId=338 q=1 caseId=1
+load surface3d 324 quadId=338 q=2 caseId=2
+load surface3d 325 quadId=339 q=1 caseId=1
+load surface3d 326 quadId=339 q=2 caseId=2
+load surface3d 327 quadId=340 q=1 caseId=1
+load surface3d 328 quadId=340 q=2 caseId=2
+load surface3d 329 quadId=341 q=1 caseId=1
+load surface3d 330 quadId=341 q=2 caseId=2
+load surface3d 331 quadId=342 q=1 caseId=1
+load surface3d 332 quadId=342 q=2 caseId=2
+load surface3d 333 quadId=343 q=1 caseId=1
+load surface3d 334 quadId=343 q=2 caseId=2
+load surface3d 335 quadId=344 q=1 caseId=1
+load surface3d 336 quadId=344 q=2 caseId=2
+load surface3d 337 quadId=345 q=1 caseId=1
+load surface3d 338 quadId=345 q=2 caseId=2
+load surface3d 339 quadId=346 q=1 caseId=1
+load surface3d 340 quadId=346 q=2 caseId=2
+load surface3d 341 quadId=347 q=1 caseId=1
+load surface3d 342 quadId=347 q=2 caseId=2
+load surface3d 343 quadId=348 q=1 caseId=1
+load surface3d 344 quadId=348 q=2 caseId=2
+load surface3d 345 quadId=349 q=1 caseId=1
+load surface3d 346 quadId=349 q=2 caseId=2
+load surface3d 347 quadId=350 q=1 caseId=1
+load surface3d 348 quadId=350 q=2 caseId=2
+load surface3d 349 quadId=351 q=1 caseId=1
+load surface3d 350 quadId=351 q=2 caseId=2
+load surface3d 351 quadId=352 q=1 caseId=1
+load surface3d 352 quadId=352 q=2 caseId=2
+load surface3d 353 quadId=353 q=1 caseId=1
+load surface3d 354 quadId=353 q=2 caseId=2
+load surface3d 355 quadId=354 q=1 caseId=1
+load surface3d 356 quadId=354 q=2 caseId=2
+load surface3d 357 quadId=355 q=1 caseId=1
+load surface3d 358 quadId=355 q=2 caseId=2
+load surface3d 359 quadId=356 q=1 caseId=1
+load surface3d 360 quadId=356 q=2 caseId=2
+load surface3d 361 quadId=357 q=1 caseId=1
+load surface3d 362 quadId=357 q=2 caseId=2
+load surface3d 363 quadId=358 q=1 caseId=1
+load surface3d 364 quadId=358 q=2 caseId=2
+load surface3d 365 quadId=359 q=1 caseId=1
+load surface3d 366 quadId=359 q=2 caseId=2
+load surface3d 367 quadId=360 q=1 caseId=1
+load surface3d 368 quadId=360 q=2 caseId=2
+load surface3d 369 quadId=361 q=1 caseId=1
+load surface3d 370 quadId=361 q=2 caseId=2
+load surface3d 371 quadId=362 q=1 caseId=1
+load surface3d 372 quadId=362 q=2 caseId=2
+load surface3d 373 quadId=363 q=1 caseId=1
+load surface3d 374 quadId=363 q=2 caseId=2
+load surface3d 375 quadId=364 q=1 caseId=1
+load surface3d 376 quadId=364 q=2 caseId=2
+load surface3d 377 quadId=365 q=1 caseId=1
+load surface3d 378 quadId=365 q=2 caseId=2
+load surface3d 379 quadId=366 q=1 caseId=1
+load surface3d 380 quadId=366 q=2 caseId=2
+load surface3d 381 quadId=367 q=1 caseId=1
+load surface3d 382 quadId=367 q=2 caseId=2
+load surface3d 383 quadId=368 q=1 caseId=1
+load surface3d 384 quadId=368 q=2 caseId=2
+load surface3d 385 quadId=369 q=1 caseId=1
+load surface3d 386 quadId=369 q=2 caseId=2
+load surface3d 387 quadId=370 q=1 caseId=1
+load surface3d 388 quadId=370 q=2 caseId=2
+load surface3d 389 quadId=371 q=1 caseId=1
+load surface3d 390 quadId=371 q=2 caseId=2
+load surface3d 391 quadId=372 q=1 caseId=1
+load surface3d 392 quadId=372 q=2 caseId=2
+load surface3d 393 quadId=373 q=1 caseId=1
+load surface3d 394 quadId=373 q=2 caseId=2
+load surface3d 395 quadId=374 q=1 caseId=1
+load surface3d 396 quadId=374 q=2 caseId=2
+load surface3d 397 quadId=375 q=1 caseId=1
+load surface3d 398 quadId=375 q=2 caseId=2
+load surface3d 399 quadId=376 q=1 caseId=1
+load surface3d 400 quadId=376 q=2 caseId=2
+load surface3d 401 quadId=377 q=1 caseId=1
+load surface3d 402 quadId=377 q=2 caseId=2
+load surface3d 403 quadId=378 q=1 caseId=1
+load surface3d 404 quadId=378 q=2 caseId=2
+load surface3d 405 quadId=379 q=1 caseId=1
+load surface3d 406 quadId=379 q=2 caseId=2
+load surface3d 407 quadId=380 q=1 caseId=1
+load surface3d 408 quadId=380 q=2 caseId=2
+load surface3d 409 quadId=381 q=1 caseId=1
+load surface3d 410 quadId=381 q=2 caseId=2
+load surface3d 411 quadId=382 q=1 caseId=1
+load surface3d 412 quadId=382 q=2 caseId=2
+load surface3d 413 quadId=383 q=1 caseId=1
+load surface3d 414 quadId=383 q=2 caseId=2
+load surface3d 415 quadId=384 q=1 caseId=1
+load surface3d 416 quadId=384 q=2 caseId=2
+load surface3d 417 quadId=385 q=1 caseId=1
+load surface3d 418 quadId=385 q=2 caseId=2
+load surface3d 419 quadId=386 q=1 caseId=1
+load surface3d 420 quadId=386 q=2 caseId=2
+load surface3d 421 quadId=387 q=1 caseId=1
+load surface3d 422 quadId=387 q=2 caseId=2
+load surface3d 423 quadId=388 q=1 caseId=1
+load surface3d 424 quadId=388 q=2 caseId=2
+load surface3d 425 quadId=389 q=1 caseId=1
+load surface3d 426 quadId=389 q=2 caseId=2
+load surface3d 427 quadId=390 q=1 caseId=1
+load surface3d 428 quadId=390 q=2 caseId=2
+load surface3d 429 quadId=391 q=1 caseId=1
+load surface3d 430 quadId=391 q=2 caseId=2
+load surface3d 431 quadId=392 q=1 caseId=1
+load surface3d 432 quadId=392 q=2 caseId=2
+load surface3d 433 quadId=393 q=1 caseId=1
+load surface3d 434 quadId=393 q=2 caseId=2
+load surface3d 435 quadId=394 q=1 caseId=1
+load surface3d 436 quadId=394 q=2 caseId=2
+load surface3d 437 quadId=395 q=1 caseId=1
+load surface3d 438 quadId=395 q=2 caseId=2
+load surface3d 439 quadId=396 q=1 caseId=1
+load surface3d 440 quadId=396 q=2 caseId=2
+load surface3d 441 quadId=397 q=1 caseId=1
+load surface3d 442 quadId=397 q=2 caseId=2
+load surface3d 443 quadId=398 q=1 caseId=1
+load surface3d 444 quadId=398 q=2 caseId=2
+load surface3d 445 quadId=399 q=1 caseId=1
+load surface3d 446 quadId=399 q=2 caseId=2
+load surface3d 447 quadId=400 q=1 caseId=1
+load surface3d 448 quadId=400 q=2 caseId=2
+load surface3d 449 quadId=401 q=1 caseId=1
+load surface3d 450 quadId=401 q=2 caseId=2
+load surface3d 451 quadId=402 q=1 caseId=1
+load surface3d 452 quadId=402 q=2 caseId=2
+load surface3d 453 quadId=403 q=1 caseId=1
+load surface3d 454 quadId=403 q=2 caseId=2
+load surface3d 455 quadId=404 q=1 caseId=1
+load surface3d 456 quadId=404 q=2 caseId=2
+load surface3d 457 quadId=405 q=1 caseId=1
+load surface3d 458 quadId=405 q=2 caseId=2
+load surface3d 459 quadId=406 q=1 caseId=1
+load surface3d 460 quadId=406 q=2 caseId=2
+load surface3d 461 quadId=407 q=1 caseId=1
+load surface3d 462 quadId=407 q=2 caseId=2
+load surface3d 463 quadId=408 q=1 caseId=1
+load surface3d 464 quadId=408 q=2 caseId=2
+load surface3d 465 quadId=409 q=1 caseId=1
+load surface3d 466 quadId=409 q=2 caseId=2
+load surface3d 467 quadId=410 q=1 caseId=1
+load surface3d 468 quadId=410 q=2 caseId=2
+load surface3d 469 quadId=411 q=1 caseId=1
+load surface3d 470 quadId=411 q=2 caseId=2
+load surface3d 471 quadId=412 q=1 caseId=1
+load surface3d 472 quadId=412 q=2 caseId=2
+load surface3d 473 quadId=413 q=1 caseId=1
+load surface3d 474 quadId=413 q=2 caseId=2
+load surface3d 475 quadId=414 q=1 caseId=1
+load surface3d 476 quadId=414 q=2 caseId=2
+load surface3d 477 quadId=415 q=1 caseId=1
+load surface3d 478 quadId=415 q=2 caseId=2
+load surface3d 479 quadId=416 q=1 caseId=1
+load surface3d 480 quadId=416 q=2 caseId=2
+load surface3d 481 quadId=417 q=1 caseId=1
+load surface3d 482 quadId=417 q=2 caseId=2
+load surface3d 483 quadId=418 q=1 caseId=1
+load surface3d 484 quadId=418 q=2 caseId=2
+load surface3d 485 quadId=419 q=1 caseId=1
+load surface3d 486 quadId=419 q=2 caseId=2
+load surface3d 487 quadId=420 q=1 caseId=1
+load surface3d 488 quadId=420 q=2 caseId=2
+load surface3d 489 quadId=421 q=1 caseId=1
+load surface3d 490 quadId=421 q=2 caseId=2
+load surface3d 491 quadId=422 q=1 caseId=1
+load surface3d 492 quadId=422 q=2 caseId=2
+load surface3d 493 quadId=423 q=1 caseId=1
+load surface3d 494 quadId=423 q=2 caseId=2
+load surface3d 495 quadId=424 q=1 caseId=1
+load surface3d 496 quadId=424 q=2 caseId=2
+load surface3d 497 quadId=425 q=1 caseId=1
+load surface3d 498 quadId=425 q=2 caseId=2
+load surface3d 499 quadId=426 q=1 caseId=1
+load surface3d 500 quadId=426 q=2 caseId=2
+load surface3d 501 quadId=427 q=1 caseId=1
+load surface3d 502 quadId=427 q=2 caseId=2
+load surface3d 503 quadId=428 q=1 caseId=1
+load surface3d 504 quadId=428 q=2 caseId=2
+load surface3d 505 quadId=429 q=1 caseId=1
+load surface3d 506 quadId=429 q=2 caseId=2
+load surface3d 507 quadId=430 q=1 caseId=1
+load surface3d 508 quadId=430 q=2 caseId=2
+load surface3d 509 quadId=431 q=1 caseId=1
+load surface3d 510 quadId=431 q=2 caseId=2
+load surface3d 511 quadId=432 q=1 caseId=1
+load surface3d 512 quadId=432 q=2 caseId=2
+load surface3d 513 quadId=433 q=1 caseId=1
+load surface3d 514 quadId=433 q=2 caseId=2
+load surface3d 515 quadId=434 q=1 caseId=1
+load surface3d 516 quadId=434 q=2 caseId=2
+load surface3d 517 quadId=435 q=1 caseId=1
+load surface3d 518 quadId=435 q=2 caseId=2
+load surface3d 519 quadId=436 q=1 caseId=1
+load surface3d 520 quadId=436 q=2 caseId=2
+load surface3d 521 quadId=437 q=1 caseId=1
+load surface3d 522 quadId=437 q=2 caseId=2
+load surface3d 523 quadId=438 q=1 caseId=1
+load surface3d 524 quadId=438 q=2 caseId=2
+load surface3d 525 quadId=439 q=1 caseId=1
+load surface3d 526 quadId=439 q=2 caseId=2
+load surface3d 527 quadId=440 q=1 caseId=1
+load surface3d 528 quadId=440 q=2 caseId=2
+load surface3d 529 quadId=441 q=1 caseId=1
+load surface3d 530 quadId=441 q=2 caseId=2
+load surface3d 531 quadId=442 q=1 caseId=1
+load surface3d 532 quadId=442 q=2 caseId=2
+load surface3d 533 quadId=443 q=1 caseId=1
+load surface3d 534 quadId=443 q=2 caseId=2
+load surface3d 535 quadId=444 q=1 caseId=1
+load surface3d 536 quadId=444 q=2 caseId=2
+load surface3d 537 quadId=445 q=1 caseId=1
+load surface3d 538 quadId=445 q=2 caseId=2
+load surface3d 539 quadId=446 q=1 caseId=1
+load surface3d 540 quadId=446 q=2 caseId=2
+load surface3d 541 quadId=447 q=1 caseId=1
+load surface3d 542 quadId=447 q=2 caseId=2
+load surface3d 543 quadId=448 q=1 caseId=1
+load surface3d 544 quadId=448 q=2 caseId=2
+load surface3d 545 quadId=449 q=1 caseId=1
+load surface3d 546 quadId=449 q=2 caseId=2
+load surface3d 547 quadId=450 q=1 caseId=1
+load surface3d 548 quadId=450 q=2 caseId=2
+load surface3d 549 quadId=451 q=1 caseId=1
+load surface3d 550 quadId=451 q=2 caseId=2
+load surface3d 551 quadId=452 q=1 caseId=1
+load surface3d 552 quadId=452 q=2 caseId=2
+load surface3d 553 quadId=453 q=1 caseId=1
+load surface3d 554 quadId=453 q=2 caseId=2
+load surface3d 555 quadId=454 q=1 caseId=1
+load surface3d 556 quadId=454 q=2 caseId=2
+load surface3d 557 quadId=455 q=1 caseId=1
+load surface3d 558 quadId=455 q=2 caseId=2
+load surface3d 559 quadId=456 q=1 caseId=1
+load surface3d 560 quadId=456 q=2 caseId=2
+load surface3d 561 quadId=457 q=1 caseId=1
+load surface3d 562 quadId=457 q=2 caseId=2
+load surface3d 563 quadId=458 q=1 caseId=1
+load surface3d 564 quadId=458 q=2 caseId=2
+load surface3d 565 quadId=459 q=1 caseId=1
+load surface3d 566 quadId=459 q=2 caseId=2
+load surface3d 567 quadId=460 q=1 caseId=1
+load surface3d 568 quadId=460 q=2 caseId=2
+load surface3d 569 quadId=461 q=1 caseId=1
+load surface3d 570 quadId=461 q=2 caseId=2
+load surface3d 571 quadId=462 q=1 caseId=1
+load surface3d 572 quadId=462 q=2 caseId=2
+load surface3d 573 quadId=463 q=1 caseId=1
+load surface3d 574 quadId=463 q=2 caseId=2
+load surface3d 575 quadId=464 q=1 caseId=1
+load surface3d 576 quadId=464 q=2 caseId=2
+load surface3d 577 quadId=465 q=1 caseId=1
+load surface3d 578 quadId=465 q=2 caseId=2
+load surface3d 579 quadId=466 q=1 caseId=1
+load surface3d 580 quadId=466 q=2 caseId=2
+load surface3d 581 quadId=467 q=1 caseId=1
+load surface3d 582 quadId=467 q=2 caseId=2
+load surface3d 583 quadId=468 q=1 caseId=1
+load surface3d 584 quadId=468 q=2 caseId=2
+load surface3d 585 quadId=469 q=1 caseId=1
+load surface3d 586 quadId=469 q=2 caseId=2
+load surface3d 587 quadId=470 q=1 caseId=1
+load surface3d 588 quadId=470 q=2 caseId=2
+load surface3d 589 quadId=471 q=1 caseId=1
+load surface3d 590 quadId=471 q=2 caseId=2
+load surface3d 591 quadId=472 q=1 caseId=1
+load surface3d 592 quadId=472 q=2 caseId=2
+load surface3d 593 quadId=473 q=1 caseId=1
+load surface3d 594 quadId=473 q=2 caseId=2
+load surface3d 595 quadId=474 q=1 caseId=1
+load surface3d 596 quadId=474 q=2 caseId=2
+load surface3d 597 quadId=475 q=1 caseId=1
+load surface3d 598 quadId=475 q=2 caseId=2
+load surface3d 599 quadId=476 q=1 caseId=1
+load surface3d 600 quadId=476 q=2 caseId=2
+load surface3d 601 quadId=477 q=1 caseId=1
+load surface3d 602 quadId=477 q=2 caseId=2
+load surface3d 603 quadId=478 q=1 caseId=1
+load surface3d 604 quadId=478 q=2 caseId=2
+load surface3d 605 quadId=479 q=1 caseId=1
+load surface3d 606 quadId=479 q=2 caseId=2
+load surface3d 607 quadId=480 q=1 caseId=1
+load surface3d 608 quadId=480 q=2 caseId=2
+load surface3d 609 quadId=481 q=0.6 caseId=1
+load surface3d 610 quadId=481 q=0.96 caseId=3
+load surface3d 611 quadId=482 q=0.6 caseId=1
+load surface3d 612 quadId=482 q=0.96 caseId=3
+load surface3d 613 quadId=483 q=0.6 caseId=1
+load surface3d 614 quadId=483 q=0.96 caseId=3
+load surface3d 615 quadId=484 q=0.6 caseId=1
+load surface3d 616 quadId=484 q=0.96 caseId=3
+load surface3d 617 quadId=485 q=0.6 caseId=1
+load surface3d 618 quadId=485 q=0.96 caseId=3
+load surface3d 619 quadId=486 q=0.6 caseId=1
+load surface3d 620 quadId=486 q=0.96 caseId=3
+load surface3d 621 quadId=487 q=0.6 caseId=1
+load surface3d 622 quadId=487 q=0.96 caseId=3
+load surface3d 623 quadId=488 q=0.6 caseId=1
+load surface3d 624 quadId=488 q=0.96 caseId=3
+load surface3d 625 quadId=489 q=0.6 caseId=1
+load surface3d 626 quadId=489 q=0.96 caseId=3
+load surface3d 627 quadId=490 q=0.6 caseId=1
+load surface3d 628 quadId=490 q=0.96 caseId=3
+load surface3d 629 quadId=491 q=0.6 caseId=1
+load surface3d 630 quadId=491 q=0.96 caseId=3
+load surface3d 631 quadId=492 q=0.6 caseId=1
+load surface3d 632 quadId=492 q=0.96 caseId=3
+load surface3d 633 quadId=493 q=0.6 caseId=1
+load surface3d 634 quadId=493 q=0.96 caseId=3
+load surface3d 635 quadId=494 q=0.6 caseId=1
+load surface3d 636 quadId=494 q=0.96 caseId=3
+load surface3d 637 quadId=495 q=0.6 caseId=1
+load surface3d 638 quadId=495 q=0.96 caseId=3
+load surface3d 639 quadId=496 q=0.6 caseId=1
+load surface3d 640 quadId=496 q=0.96 caseId=3
+load surface3d 641 quadId=497 q=0.6 caseId=1
+load surface3d 642 quadId=497 q=0.96 caseId=3
+load surface3d 643 quadId=498 q=0.6 caseId=1
+load surface3d 644 quadId=498 q=0.96 caseId=3
+load surface3d 645 quadId=499 q=0.6 caseId=1
+load surface3d 646 quadId=499 q=0.96 caseId=3
+load surface3d 647 quadId=500 q=0.6 caseId=1
+load surface3d 648 quadId=500 q=0.96 caseId=3
+load surface3d 649 quadId=501 q=0.6 caseId=1
+load surface3d 650 quadId=501 q=0.96 caseId=3
+load surface3d 651 quadId=502 q=0.6 caseId=1
+load surface3d 652 quadId=502 q=0.96 caseId=3
+load surface3d 653 quadId=503 q=0.6 caseId=1
+load surface3d 654 quadId=503 q=0.96 caseId=3
+load surface3d 655 quadId=504 q=0.6 caseId=1
+load surface3d 656 quadId=504 q=0.96 caseId=3
+load surface3d 657 quadId=505 q=0.6 caseId=1
+load surface3d 658 quadId=505 q=0.96 caseId=3
+load surface3d 659 quadId=506 q=0.6 caseId=1
+load surface3d 660 quadId=506 q=0.96 caseId=3
+load surface3d 661 quadId=507 q=0.6 caseId=1
+load surface3d 662 quadId=507 q=0.96 caseId=3
+load surface3d 663 quadId=508 q=0.6 caseId=1
+load surface3d 664 quadId=508 q=0.96 caseId=3
+load surface3d 665 quadId=509 q=0.6 caseId=1
+load surface3d 666 quadId=509 q=0.96 caseId=3
+load surface3d 667 quadId=510 q=0.6 caseId=1
+load surface3d 668 quadId=510 q=0.96 caseId=3
+load surface3d 669 quadId=511 q=0.6 caseId=1
+load surface3d 670 quadId=511 q=0.96 caseId=3
+load surface3d 671 quadId=512 q=0.6 caseId=1
+load surface3d 672 quadId=512 q=0.96 caseId=3
+load surface3d 673 quadId=513 q=0.6 caseId=1
+load surface3d 674 quadId=513 q=0.96 caseId=3
+load surface3d 675 quadId=514 q=0.6 caseId=1
+load surface3d 676 quadId=514 q=0.96 caseId=3
+load surface3d 677 quadId=515 q=0.6 caseId=1
+load surface3d 678 quadId=515 q=0.96 caseId=3
+load surface3d 679 quadId=516 q=0.6 caseId=1
+load surface3d 680 quadId=516 q=0.96 caseId=3
+load surface3d 681 quadId=517 q=0.6 caseId=1
+load surface3d 682 quadId=517 q=0.96 caseId=3
+load surface3d 683 quadId=518 q=0.6 caseId=1
+load surface3d 684 quadId=518 q=0.96 caseId=3
+load surface3d 685 quadId=519 q=0.6 caseId=1
+load surface3d 686 quadId=519 q=0.96 caseId=3
+load surface3d 687 quadId=520 q=0.6 caseId=1
+load surface3d 688 quadId=520 q=0.96 caseId=3
+load surface3d 689 quadId=521 q=0.6 caseId=1
+load surface3d 690 quadId=521 q=0.96 caseId=3
+load surface3d 691 quadId=522 q=0.6 caseId=1
+load surface3d 692 quadId=522 q=0.96 caseId=3
+load surface3d 693 quadId=523 q=0.6 caseId=1
+load surface3d 694 quadId=523 q=0.96 caseId=3
+load surface3d 695 quadId=524 q=0.6 caseId=1
+load surface3d 696 quadId=524 q=0.96 caseId=3
+load surface3d 697 quadId=525 q=0.6 caseId=1
+load surface3d 698 quadId=525 q=0.96 caseId=3
+load surface3d 699 quadId=526 q=0.6 caseId=1
+load surface3d 700 quadId=526 q=0.96 caseId=3
+load surface3d 701 quadId=527 q=0.6 caseId=1
+load surface3d 702 quadId=527 q=0.96 caseId=3
+load surface3d 703 quadId=528 q=0.6 caseId=1
+load surface3d 704 quadId=528 q=0.96 caseId=3
+load surface3d 705 quadId=529 q=0.6 caseId=1
+load surface3d 706 quadId=529 q=0.96 caseId=3
+load surface3d 707 quadId=530 q=0.6 caseId=1
+load surface3d 708 quadId=530 q=0.96 caseId=3
+load surface3d 709 quadId=531 q=0.6 caseId=1
+load surface3d 710 quadId=531 q=0.96 caseId=3
+load surface3d 711 quadId=532 q=0.6 caseId=1
+load surface3d 712 quadId=532 q=0.96 caseId=3
+load surface3d 713 quadId=533 q=0.6 caseId=1
+load surface3d 714 quadId=533 q=0.96 caseId=3
+load surface3d 715 quadId=534 q=0.6 caseId=1
+load surface3d 716 quadId=534 q=0.96 caseId=3
+load surface3d 717 quadId=535 q=0.6 caseId=1
+load surface3d 718 quadId=535 q=0.96 caseId=3
+load surface3d 719 quadId=536 q=0.6 caseId=1
+load surface3d 720 quadId=536 q=0.96 caseId=3
+load surface3d 721 quadId=537 q=0.6 caseId=1
+load surface3d 722 quadId=537 q=0.96 caseId=3
+load surface3d 723 quadId=538 q=0.6 caseId=1
+load surface3d 724 quadId=538 q=0.96 caseId=3
+load surface3d 725 quadId=539 q=0.6 caseId=1
+load surface3d 726 quadId=539 q=0.96 caseId=3
+load surface3d 727 quadId=540 q=0.6 caseId=1
+load surface3d 728 quadId=540 q=0.96 caseId=3
+load surface3d 729 quadId=541 q=0.6 caseId=1
+load surface3d 730 quadId=541 q=0.96 caseId=3
+load surface3d 731 quadId=542 q=0.6 caseId=1
+load surface3d 732 quadId=542 q=0.96 caseId=3
+load surface3d 733 quadId=543 q=0.6 caseId=1
+load surface3d 734 quadId=543 q=0.96 caseId=3
+load surface3d 735 quadId=544 q=0.6 caseId=1
+load surface3d 736 quadId=544 q=0.96 caseId=3
+load surface3d 737 quadId=545 q=0.6 caseId=1
+load surface3d 738 quadId=545 q=0.96 caseId=3
+load surface3d 739 quadId=546 q=0.6 caseId=1
+load surface3d 740 quadId=546 q=0.96 caseId=3
+load surface3d 741 quadId=547 q=0.6 caseId=1
+load surface3d 742 quadId=547 q=0.96 caseId=3
+load surface3d 743 quadId=548 q=0.6 caseId=1
+load surface3d 744 quadId=548 q=0.96 caseId=3
+load surface3d 745 quadId=549 q=0.6 caseId=1
+load surface3d 746 quadId=549 q=0.96 caseId=3
+load surface3d 747 quadId=550 q=0.6 caseId=1
+load surface3d 748 quadId=550 q=0.96 caseId=3
+load surface3d 749 quadId=551 q=0.6 caseId=1
+load surface3d 750 quadId=551 q=0.96 caseId=3
+load surface3d 751 quadId=552 q=0.6 caseId=1
+load surface3d 752 quadId=552 q=0.96 caseId=3
+load surface3d 753 quadId=553 q=0.6 caseId=1
+load surface3d 754 quadId=553 q=0.96 caseId=3
+load surface3d 755 quadId=554 q=0.6 caseId=1
+load surface3d 756 quadId=554 q=0.96 caseId=3
+load surface3d 757 quadId=555 q=0.6 caseId=1
+load surface3d 758 quadId=555 q=0.96 caseId=3
+load surface3d 759 quadId=556 q=0.6 caseId=1
+load surface3d 760 quadId=556 q=0.96 caseId=3
+load surface3d 761 quadId=557 q=0.6 caseId=1
+load surface3d 762 quadId=557 q=0.96 caseId=3
+load surface3d 763 quadId=558 q=0.6 caseId=1
+load surface3d 764 quadId=558 q=0.96 caseId=3
+load surface3d 765 quadId=559 q=0.6 caseId=1
+load surface3d 766 quadId=559 q=0.96 caseId=3
+load surface3d 767 quadId=560 q=0.6 caseId=1
+load surface3d 768 quadId=560 q=0.96 caseId=3
+load surface3d 769 quadId=561 q=0.6 caseId=1
+load surface3d 770 quadId=561 q=0.96 caseId=3
+load surface3d 771 quadId=562 q=0.6 caseId=1
+load surface3d 772 quadId=562 q=0.96 caseId=3
+load surface3d 773 quadId=563 q=0.6 caseId=1
+load surface3d 774 quadId=563 q=0.96 caseId=3
+load surface3d 775 quadId=564 q=0.6 caseId=1
+load surface3d 776 quadId=564 q=0.96 caseId=3
+load surface3d 777 quadId=565 q=0.6 caseId=1
+load surface3d 778 quadId=565 q=0.96 caseId=3
+load surface3d 779 quadId=566 q=0.6 caseId=1
+load surface3d 780 quadId=566 q=0.96 caseId=3
+load surface3d 781 quadId=567 q=0.6 caseId=1
+load surface3d 782 quadId=567 q=0.96 caseId=3
+load surface3d 783 quadId=568 q=0.6 caseId=1
+load surface3d 784 quadId=568 q=0.96 caseId=3
+load surface3d 785 quadId=569 q=0.6 caseId=1
+load surface3d 786 quadId=569 q=0.96 caseId=3
+load surface3d 787 quadId=570 q=0.6 caseId=1
+load surface3d 788 quadId=570 q=0.96 caseId=3
+load surface3d 789 quadId=571 q=0.6 caseId=1
+load surface3d 790 quadId=571 q=0.96 caseId=3
+load surface3d 791 quadId=572 q=0.6 caseId=1
+load surface3d 792 quadId=572 q=0.96 caseId=3
+load surface3d 793 quadId=573 q=0.6 caseId=1
+load surface3d 794 quadId=573 q=0.96 caseId=3
+load surface3d 795 quadId=574 q=0.6 caseId=1
+load surface3d 796 quadId=574 q=0.96 caseId=3
+load surface3d 797 quadId=575 q=0.6 caseId=1
+load surface3d 798 quadId=575 q=0.96 caseId=3
+load surface3d 799 quadId=576 q=0.6 caseId=1
+load surface3d 800 quadId=576 q=0.96 caseId=3
+load surface3d 801 quadId=577 q=0.6 caseId=1
+load surface3d 802 quadId=577 q=0.96 caseId=3
+load surface3d 803 quadId=578 q=0.6 caseId=1
+load surface3d 804 quadId=578 q=0.96 caseId=3
+load surface3d 805 quadId=579 q=0.6 caseId=1
+load surface3d 806 quadId=579 q=0.96 caseId=3
+load surface3d 807 quadId=580 q=0.6 caseId=1
+load surface3d 808 quadId=580 q=0.96 caseId=3
+load surface3d 809 quadId=581 q=0.6 caseId=1
+load surface3d 810 quadId=581 q=0.96 caseId=3
+load surface3d 811 quadId=582 q=0.6 caseId=1
+load surface3d 812 quadId=582 q=0.96 caseId=3
+load surface3d 813 quadId=583 q=0.6 caseId=1
+load surface3d 814 quadId=583 q=0.96 caseId=3
+load surface3d 815 quadId=584 q=0.6 caseId=1
+load surface3d 816 quadId=584 q=0.96 caseId=3
+load surface3d 817 quadId=585 q=0.6 caseId=1
+load surface3d 818 quadId=585 q=0.96 caseId=3
+load surface3d 819 quadId=586 q=0.6 caseId=1
+load surface3d 820 quadId=586 q=0.96 caseId=3
+load surface3d 821 quadId=587 q=0.6 caseId=1
+load surface3d 822 quadId=587 q=0.96 caseId=3
+load surface3d 823 quadId=588 q=0.6 caseId=1
+load surface3d 824 quadId=588 q=0.96 caseId=3
+load surface3d 825 quadId=589 q=0.6 caseId=1
+load surface3d 826 quadId=589 q=0.96 caseId=3
+load surface3d 827 quadId=590 q=0.6 caseId=1
+load surface3d 828 quadId=590 q=0.96 caseId=3
+load surface3d 829 quadId=591 q=0.6 caseId=1
+load surface3d 830 quadId=591 q=0.96 caseId=3
+load surface3d 831 quadId=592 q=0.6 caseId=1
+load surface3d 832 quadId=592 q=0.96 caseId=3
+load surface3d 833 quadId=593 q=0.6 caseId=1
+load surface3d 834 quadId=593 q=0.96 caseId=3
+load surface3d 835 quadId=594 q=0.6 caseId=1
+load surface3d 836 quadId=594 q=0.96 caseId=3
+load surface3d 837 quadId=595 q=0.6 caseId=1
+load surface3d 838 quadId=595 q=0.96 caseId=3
+load surface3d 839 quadId=596 q=0.6 caseId=1
+load surface3d 840 quadId=596 q=0.96 caseId=3
+load surface3d 841 quadId=597 q=0.6 caseId=1
+load surface3d 842 quadId=597 q=0.96 caseId=3
+load surface3d 843 quadId=598 q=0.6 caseId=1
+load surface3d 844 quadId=598 q=0.96 caseId=3
+load surface3d 845 quadId=599 q=0.6 caseId=1
+load surface3d 846 quadId=599 q=0.96 caseId=3
+load surface3d 847 quadId=600 q=0.6 caseId=1
+load surface3d 848 quadId=600 q=0.96 caseId=3
+load surface3d 849 quadId=601 q=0.6 caseId=1
+load surface3d 850 quadId=601 q=0.96 caseId=3
+load surface3d 851 quadId=602 q=0.6 caseId=1
+load surface3d 852 quadId=602 q=0.96 caseId=3
+load surface3d 853 quadId=603 q=0.6 caseId=1
+load surface3d 854 quadId=603 q=0.96 caseId=3
+load surface3d 855 quadId=604 q=0.6 caseId=1
+load surface3d 856 quadId=604 q=0.96 caseId=3
+load surface3d 857 quadId=605 q=0.6 caseId=1
+load surface3d 858 quadId=605 q=0.96 caseId=3
+load surface3d 859 quadId=606 q=0.6 caseId=1
+load surface3d 860 quadId=606 q=0.96 caseId=3
+load surface3d 861 quadId=607 q=0.6 caseId=1
+load surface3d 862 quadId=607 q=0.96 caseId=3
+load surface3d 863 quadId=608 q=0.6 caseId=1
+load surface3d 864 quadId=608 q=0.96 caseId=3
+load surface3d 865 quadId=609 q=0.6 caseId=1
+load surface3d 866 quadId=609 q=0.96 caseId=3
+load surface3d 867 quadId=610 q=0.6 caseId=1
+load surface3d 868 quadId=610 q=0.96 caseId=3
+load surface3d 869 quadId=611 q=0.6 caseId=1
+load surface3d 870 quadId=611 q=0.96 caseId=3
+load surface3d 871 quadId=612 q=0.6 caseId=1
+load surface3d 872 quadId=612 q=0.96 caseId=3
+load surface3d 873 quadId=613 q=0.6 caseId=1
+load surface3d 874 quadId=613 q=0.96 caseId=3
+load surface3d 875 quadId=614 q=0.6 caseId=1
+load surface3d 876 quadId=614 q=0.96 caseId=3
+load surface3d 877 quadId=615 q=0.6 caseId=1
+load surface3d 878 quadId=615 q=0.96 caseId=3
+load surface3d 879 quadId=616 q=0.6 caseId=1
+load surface3d 880 quadId=616 q=0.96 caseId=3
+load surface3d 881 quadId=617 q=0.6 caseId=1
+load surface3d 882 quadId=617 q=0.96 caseId=3
+load surface3d 883 quadId=618 q=0.6 caseId=1
+load surface3d 884 quadId=618 q=0.96 caseId=3
+load surface3d 885 quadId=619 q=0.6 caseId=1
+load surface3d 886 quadId=619 q=0.96 caseId=3
+load surface3d 887 quadId=620 q=0.6 caseId=1
+load surface3d 888 quadId=620 q=0.96 caseId=3
+load surface3d 889 quadId=621 q=0.6 caseId=1
+load surface3d 890 quadId=621 q=0.96 caseId=3
+load surface3d 891 quadId=622 q=0.6 caseId=1
+load surface3d 892 quadId=622 q=0.96 caseId=3
+load surface3d 893 quadId=623 q=0.6 caseId=1
+load surface3d 894 quadId=623 q=0.96 caseId=3
+load surface3d 895 quadId=624 q=0.6 caseId=1
+load surface3d 896 quadId=624 q=0.96 caseId=3
+load surface3d 897 quadId=625 q=0.6 caseId=1
+load surface3d 898 quadId=625 q=0.96 caseId=3
+load surface3d 899 quadId=626 q=0.6 caseId=1
+load surface3d 900 quadId=626 q=0.96 caseId=3
+load surface3d 901 quadId=627 q=0.6 caseId=1
+load surface3d 902 quadId=627 q=0.96 caseId=3
+load surface3d 903 quadId=628 q=0.6 caseId=1
+load surface3d 904 quadId=628 q=0.96 caseId=3
+load surface3d 905 quadId=629 q=0.6 caseId=1
+load surface3d 906 quadId=629 q=0.96 caseId=3
+load surface3d 907 quadId=630 q=0.6 caseId=1
+load surface3d 908 quadId=630 q=0.96 caseId=3
+load surface3d 909 quadId=631 q=0.6 caseId=1
+load surface3d 910 quadId=631 q=0.96 caseId=3
+load surface3d 911 quadId=632 q=0.6 caseId=1
+load surface3d 912 quadId=632 q=0.96 caseId=3
+load surface3d 913 quadId=633 q=0.6 caseId=1
+load surface3d 914 quadId=633 q=0.96 caseId=3
+load surface3d 915 quadId=634 q=0.6 caseId=1
+load surface3d 916 quadId=634 q=0.96 caseId=3
+load surface3d 917 quadId=635 q=0.6 caseId=1
+load surface3d 918 quadId=635 q=0.96 caseId=3
+load surface3d 919 quadId=636 q=0.6 caseId=1
+load surface3d 920 quadId=636 q=0.96 caseId=3
+load surface3d 921 quadId=637 q=0.6 caseId=1
+load surface3d 922 quadId=637 q=0.96 caseId=3
+load surface3d 923 quadId=638 q=0.6 caseId=1
+load surface3d 924 quadId=638 q=0.96 caseId=3
+load surface3d 925 quadId=639 q=0.6 caseId=1
+load surface3d 926 quadId=639 q=0.96 caseId=3
+load surface3d 927 quadId=640 q=0.6 caseId=1
+load surface3d 928 quadId=640 q=0.96 caseId=3
+load surface3d 929 quadId=641 q=0.6 caseId=1
+load surface3d 930 quadId=641 q=0.96 caseId=3
+load surface3d 931 quadId=642 q=0.6 caseId=1
+load surface3d 932 quadId=642 q=0.96 caseId=3
+load surface3d 933 quadId=643 q=0.6 caseId=1
+load surface3d 934 quadId=643 q=0.96 caseId=3
+load surface3d 935 quadId=644 q=0.6 caseId=1
+load surface3d 936 quadId=644 q=0.96 caseId=3
+load surface3d 937 quadId=645 q=0.6 caseId=1
+load surface3d 938 quadId=645 q=0.96 caseId=3
+load surface3d 939 quadId=646 q=0.6 caseId=1
+load surface3d 940 quadId=646 q=0.96 caseId=3
+load surface3d 941 quadId=647 q=0.6 caseId=1
+load surface3d 942 quadId=647 q=0.96 caseId=3
+load surface3d 943 quadId=648 q=0.6 caseId=1
+load surface3d 944 quadId=648 q=0.96 caseId=3
+load surface3d 945 quadId=649 q=0.6 caseId=1
+load surface3d 946 quadId=649 q=0.96 caseId=3
+load surface3d 947 quadId=650 q=0.6 caseId=1
+load surface3d 948 quadId=650 q=0.96 caseId=3
+load surface3d 949 quadId=651 q=0.6 caseId=1
+load surface3d 950 quadId=651 q=0.96 caseId=3
+load surface3d 951 quadId=652 q=0.6 caseId=1
+load surface3d 952 quadId=652 q=0.96 caseId=3
+load surface3d 953 quadId=653 q=0.6 caseId=1
+load surface3d 954 quadId=653 q=0.96 caseId=3
+load surface3d 955 quadId=654 q=0.6 caseId=1
+load surface3d 956 quadId=654 q=0.96 caseId=3
+load surface3d 957 quadId=655 q=0.6 caseId=1
+load surface3d 958 quadId=655 q=0.96 caseId=3
+load surface3d 959 quadId=656 q=0.6 caseId=1
+load surface3d 960 quadId=656 q=0.96 caseId=3
+load surface3d 961 quadId=657 q=0.6 caseId=1
+load surface3d 962 quadId=657 q=0.96 caseId=3
+load surface3d 963 quadId=658 q=0.6 caseId=1
+load surface3d 964 quadId=658 q=0.96 caseId=3
+load surface3d 965 quadId=659 q=0.6 caseId=1
+load surface3d 966 quadId=659 q=0.96 caseId=3
+load surface3d 967 quadId=660 q=0.6 caseId=1
+load surface3d 968 quadId=660 q=0.96 caseId=3
+load surface3d 969 quadId=661 q=0.6 caseId=1
+load surface3d 970 quadId=661 q=0.96 caseId=3
+load surface3d 971 quadId=662 q=0.6 caseId=1
+load surface3d 972 quadId=662 q=0.96 caseId=3
+load surface3d 973 quadId=663 q=0.6 caseId=1
+load surface3d 974 quadId=663 q=0.96 caseId=3
+load surface3d 975 quadId=664 q=0.6 caseId=1
+load surface3d 976 quadId=664 q=0.96 caseId=3
+load surface3d 977 quadId=665 q=0.6 caseId=1
+load surface3d 978 quadId=665 q=0.96 caseId=3
+load surface3d 979 quadId=666 q=0.6 caseId=1
+load surface3d 980 quadId=666 q=0.96 caseId=3
+load surface3d 981 quadId=667 q=0.6 caseId=1
+load surface3d 982 quadId=667 q=0.96 caseId=3
+load surface3d 983 quadId=668 q=0.6 caseId=1
+load surface3d 984 quadId=668 q=0.96 caseId=3
+load surface3d 985 quadId=669 q=0.6 caseId=1
+load surface3d 986 quadId=669 q=0.96 caseId=3
+load surface3d 987 quadId=670 q=0.6 caseId=1
+load surface3d 988 quadId=670 q=0.96 caseId=3
+load surface3d 989 quadId=671 q=0.6 caseId=1
+load surface3d 990 quadId=671 q=0.96 caseId=3
+load surface3d 991 quadId=672 q=0.6 caseId=1
+load surface3d 992 quadId=672 q=0.96 caseId=3

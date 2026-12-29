@@ -1,6 +1,6 @@
 use crate::types::unique_table;
 use crate::types::*;
-use crate::solver::linear::{prepare_static_2d, prepare_static_3d, solve_2d, solve_3d};
+use crate::solver::linear::{prepare_static_2d, prepare_static_3d, solve_2d, solve_3d, solve_3d_sharing};
 use crate::postprocess::combinations::*;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -334,10 +334,14 @@ pub fn solve_multi_case_3d(input: &MultiCaseInput3D) -> Result<MultiCaseResult3D
 /// Retained for models with constraints (which delegate to the constrained
 /// solver per case load set).
 fn solve_multi_case_3d_per_case(input: &MultiCaseInput3D) -> Result<MultiCaseResult3D, String> {
+    let one_structure = crate::solver::constraints::SharedStructure3D::default();
+    let solve = |case: &SolverInput3D| {
+        if case.curved_beams.is_empty() { solve_3d_sharing(case, &one_structure) } else { solve_3d(case) }
+    };
     let settlement_only = if has_settlement_3d(&input.solver) {
         let mut s = input.solver.clone();
         s.loads = vec![];
-        Some(solve_3d(&s)?)
+        Some(solve(&s)?)
     } else {
         None
     };
@@ -364,7 +368,7 @@ fn solve_multi_case_3d_per_case(input: &MultiCaseInput3D) -> Result<MultiCaseRes
             connectors: input.solver.connectors.clone(),
         };
 
-        let results = solve_3d(&case_input)
+        let results = solve(&case_input)
             .map_err(|e| crate::known_issues::contextual_error(e, format!("Failed to solve case '{}'", lc.name)))?;
 
         case_map.insert(lc.name.clone(), idx);
@@ -565,6 +569,54 @@ mod tests {
             "supports": {"1": {"nodeId":1,"rx":true,"ry":true,"rz":true,"rrx":true,"rry":true,"rrz":true}},
             "loads": [{"type":"nodal","data":{"nodeId":2,"fx":0,"fy":0,"fz":-1,"mx":0,"my":0,"mz":0}}]
         })).unwrap()
+    }
+
+    fn tied_columns(loads: serde_json::Value) -> SolverInput3D {
+        serde_json::from_value(serde_json::json!({
+            "nodes": {
+                "1": {"id":1,"x":0,"y":0,"z":0}, "2": {"id":2,"x":0,"y":0,"z":3},
+                "3": {"id":3,"x":4,"y":0,"z":0}, "4": {"id":4,"x":4,"y":0,"z":3}
+            },
+            "elements": {
+                "1": {"id":1,"type":"frame","nodeI":1,"nodeJ":2,"materialId":1,"sectionId":1},
+                "2": {"id":2,"type":"frame","nodeI":3,"nodeJ":4,"materialId":1,"sectionId":1}
+            },
+            "materials": {"1": {"id":1,"e":200000,"nu":0.3}},
+            "sections": {"1": {"id":1,"a":0.01,"iy":0.0001,"iz":0.0002,"j":0.00001}},
+            "supports": {
+                "1": {"nodeId":1,"rx":true,"ry":true,"rz":true,"rrx":true,"rry":true,"rrz":true},
+                "2": {"nodeId":3,"rx":true,"ry":true,"rz":true,"rrx":true,"rry":true,"rrz":true}
+            },
+            "constraints": [{"type":"rigidLink","masterNode":2,"slaveNode":4}],
+            "loads": loads
+        })).unwrap()
+    }
+
+    #[test]
+    fn tied_cases_share_one_structure_and_keep_the_bits_of_their_own_solves() {
+        let push = |node: usize, fx: f64, fy: f64, fz: f64| serde_json::json!({"type":"nodal","data":{"nodeId":node,"fx":fx,"fy":fy,"fz":fz,"mx":0,"my":0,"mz":0}});
+        let cases = [
+            serde_json::json!([push(2, 1.3, 0.0, -7.1)]),
+            serde_json::json!([push(4, -0.4, 2.9, 0.0), push(2, 0.0, 0.0, -3.3)]),
+            serde_json::json!([push(4, 5.7, -1.1, -0.9)]),
+        ];
+        let input = MultiCaseInput3D {
+            solver: tied_columns(serde_json::json!([])),
+            load_cases: cases.iter().enumerate().map(|(i, loads)| LoadCase3D {
+                name: format!("L{i}"),
+                loads: serde_json::from_value(loads.clone()).unwrap(),
+            }).collect(),
+            combinations: vec![CombinationDef { name: "C".into(), factors: (0..cases.len()).map(|i| (format!("L{i}"), 1.0 + i as f64 / 3.0)).collect() }],
+        };
+        let built = crate::solver::constraints::structures_built();
+        let together = solve_multi_case_3d(&input).unwrap();
+        assert_eq!(crate::solver::constraints::structures_built() - built, 1);
+        assert_eq!(together.case_results.len(), cases.len());
+        for (case, loads) in together.case_results.iter().zip(&cases) {
+            let alone = solve_3d(&tied_columns(loads.clone())).unwrap();
+            assert!(alone.displacements.iter().any(|d| d.ux != 0.0 || d.uy != 0.0 || d.uz != 0.0));
+            assert_eq!(serde_json::to_string(&case.results).unwrap(), serde_json::to_string(&alone).unwrap(), "{}", case.name);
+        }
     }
 
     #[test]

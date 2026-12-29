@@ -1,0 +1,76 @@
+{
+  "checks": [
+    {
+      "id": "patch-displacement",
+      "metric": "constant-strain patch, irregular interior node: relative displacement error",
+      "observed": 3.3464201765727365e-16,
+      "passed": true,
+      "tolerance": 1e-10
+    },
+    {
+      "id": "patch-stress",
+      "metric": "constant-strain patch: largest relative error of the principal stresses in the eight triangles",
+      "observed": 1.900752665639886e-15,
+      "passed": true,
+      "tolerance": 1e-10
+    },
+    {
+      "id": "below-exact",
+      "metric": "largest tip deflection over the exact one, every mesh (CST is stiff: below 1)",
+      "observed": 0.9846652894228769,
+      "passed": true,
+      "tolerance": 1.0
+    },
+    {
+      "id": "tip-64x16",
+      "metric": "tip deflection, 64 x 16 mesh: relative error",
+      "observed": 0.015334710577123078,
+      "passed": true,
+      "tolerance": 0.02
+    },
+    {
+      "id": "order",
+      "metric": "|observed order - 2| of the tip error, 32 x 8 to 64 x 16",
+      "observed": 0.06846571493569753,
+      "passed": true,
+      "tolerance": 0.15
+    },
+    {
+      "id": "richardson",
+      "metric": "Richardson-extrapolated tip deflection from the two finest meshes: relative error",
+      "observed": 0.0009476513052752677,
+      "passed": true,
+      "tolerance": 0.002
+    }
+  ],
+  "observations": {
+    "exactTip": 0.017104166666666667,
+    "meshes": [
+      {
+        "error": -0.48990295140278034,
+        "nx": 8,
+        "ny": 2,
+        "tip": 0.008724784935381612
+      },
+      {
+        "error": -0.1977302315861829,
+        "nx": 16,
+        "ny": 4,
+        "tip": 0.013722155830577997
+      },
+      {
+        "error": -0.058495888392666305,
+        "nx": 32,
+        "ny": 8,
+        "tip": 0.01610364324228377
+      },
+      {
+        "error": -0.015334710577123078,
+        "nx": 64,
+        "ny": 16,
+        "tip": 0.016841879221170458
+      }
+    ],
+    "richardson": 0.017087957880799354
+  }
+}

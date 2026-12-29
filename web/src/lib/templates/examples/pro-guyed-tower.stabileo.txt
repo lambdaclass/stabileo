@@ -1,6 +1,6 @@
 stabileo-model 1
-# A 42 m triangular lattice mast, 1.2 m a face, held at three levels by nine guys that work in
-# tension only. The wind blows along X; a guy that goes slack leaves the analysis for that case.
+# A 42 m triangular lattice mast, 1.2 m a face, held at three levels by nine guys pretensioned to
+# 25 kN, which keeps every one taut in every combination. The wind blows along X; P-Delta throughout.
 name "Torre arriostrada con tensores"
 mode pro
 axes zUpStrongAxis
@@ -98,8 +98,8 @@ node 90 -12 -20.78460969 0
 
 material 1 name="Acero F-24" e=200000 nu=0.3 rho=77 alpha=0.000012 fy=240 fu=370 gradeId="iram-f24"
 material 2 name="Cable de acero" e=160000 nu=0.3 rho=78.5 alpha=0.000012
-section 1 name="L 76.2x76.2x9.5" profileFamily="L" shape="L" a=0.001364 iy=7.19991e-7 iz=7.19991e-7 b=0.0762 h=0.0762 t=0.0095
-section 2 name="L 38.1x38.1x3.2" profileFamily="L" shape="L" a=0.000237 iy=3.1747e-8 iz=3.1747e-8 b=0.0381 h=0.0381 t=0.0032
+section 1 name="L 89x89x9.5" profileFamily="L" shape="L" a=0.001614 iy=0.00000116768 iz=0.00000116768 b=0.0889 h=0.0889 t=0.0095
+section 2 name="L 51x51x3.2" profileFamily="L" shape="L" a=0.000321 iy=7.72817e-8 iz=7.72817e-8 b=0.0508 h=0.0508 t=0.0032
 section 3 name="Cable Ø16" declared=true a=0.00016 iy=1e-9 iz=1e-9 j=2e-9
 member 1 frame 1 4 materialId=1 sectionId=1
 member 2 truss 4 5 materialId=1 sectionId=2
@@ -353,284 +353,208 @@ member 249 truss 84 86 materialId=1 sectionId=2
 member 250 frame 84 87 materialId=1 sectionId=1
 member 251 truss 87 85 materialId=1 sectionId=2
 member 252 truss 82 87 materialId=1 sectionId=2
-member 253 frame 31 88 materialId=2 sectionId=3 behaviour="tensionOnly"
-member 254 frame 32 89 materialId=2 sectionId=3 behaviour="tensionOnly"
-member 255 frame 33 90 materialId=2 sectionId=3 behaviour="tensionOnly"
-member 256 frame 61 88 materialId=2 sectionId=3 behaviour="tensionOnly"
-member 257 frame 62 89 materialId=2 sectionId=3 behaviour="tensionOnly"
-member 258 frame 63 90 materialId=2 sectionId=3 behaviour="tensionOnly"
-member 259 frame 85 88 materialId=2 sectionId=3 behaviour="tensionOnly"
-member 260 frame 86 89 materialId=2 sectionId=3 behaviour="tensionOnly"
-member 261 frame 87 90 materialId=2 sectionId=3 behaviour="tensionOnly"
+member 253 truss 31 88 materialId=2 sectionId=3
+member 254 truss 32 89 materialId=2 sectionId=3
+member 255 truss 33 90 materialId=2 sectionId=3
+member 256 truss 61 88 materialId=2 sectionId=3
+member 257 truss 62 89 materialId=2 sectionId=3
+member 258 truss 63 90 materialId=2 sectionId=3
+member 259 truss 85 88 materialId=2 sectionId=3
+member 260 truss 86 89 materialId=2 sectionId=3
+member 261 truss 87 90 materialId=2 sectionId=3
 
 case 1 D "Peso propio"
 case 2 W "Viento X"
 support 1 1 fixed3d
 support 2 2 fixed3d
 support 3 3 fixed3d
-support 4 88 pinned3d
-support 5 89 pinned3d
-support 6 90 pinned3d
-analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}]}
+support 4 88 fixed3d
+support 5 89 fixed3d
+support 6 90 fixed3d
+group 1 selection "Tensores" members={"elements":[253,254,255,256,257,258,259,260,261]} origin="user"
+designData {"steelSheets":{"connections":{"column":{"kind":"welded","connected":"all","weld":"longitudinalAndTransverse"},"beam":{"kind":"welded","connected":"auto","weld":"longitudinal","lengthMm":120},"brace":{"kind":"bolted","connected":"auto","diameterMm":16,"holeKind":"standard","boltsPerLine":2,"lines":1,"pitchMm":50}},"angles":{"endCondition":"e5aLong"}}}
+analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}],"perCombination":"pdelta"}
 
-load distributed3d 1 elementId=1 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 2 elementId=2 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 3 elementId=3 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 4 elementId=4 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 5 elementId=5 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 6 elementId=6 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 7 elementId=7 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 8 elementId=8 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 9 elementId=9 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 10 elementId=10 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 11 elementId=11 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 12 elementId=12 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 13 elementId=13 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 14 elementId=14 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 15 elementId=15 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 16 elementId=16 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 17 elementId=17 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 18 elementId=18 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 19 elementId=19 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 20 elementId=20 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 21 elementId=21 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 22 elementId=22 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 23 elementId=23 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 24 elementId=24 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 25 elementId=25 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 26 elementId=26 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 27 elementId=27 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 28 elementId=28 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 29 elementId=29 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 30 elementId=30 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 31 elementId=31 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 32 elementId=32 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 33 elementId=33 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 34 elementId=34 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 35 elementId=35 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 36 elementId=36 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 37 elementId=37 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 38 elementId=38 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 39 elementId=39 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 40 elementId=40 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 41 elementId=41 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 42 elementId=42 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 43 elementId=43 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 44 elementId=44 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 45 elementId=45 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 46 elementId=46 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 47 elementId=47 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 48 elementId=48 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 49 elementId=49 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 50 elementId=50 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 51 elementId=51 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 52 elementId=52 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 53 elementId=53 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 54 elementId=54 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 55 elementId=55 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 56 elementId=56 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 57 elementId=57 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 58 elementId=58 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 59 elementId=59 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 60 elementId=60 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 61 elementId=61 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 62 elementId=62 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 63 elementId=63 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 64 elementId=64 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 65 elementId=65 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 66 elementId=66 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 67 elementId=67 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 68 elementId=68 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 69 elementId=69 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 70 elementId=70 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 71 elementId=71 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 72 elementId=72 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 73 elementId=73 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 74 elementId=74 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 75 elementId=75 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 76 elementId=76 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 77 elementId=77 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 78 elementId=78 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 79 elementId=79 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 80 elementId=80 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 81 elementId=81 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 82 elementId=82 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 83 elementId=83 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 84 elementId=84 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 85 elementId=85 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 86 elementId=86 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 87 elementId=87 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 88 elementId=88 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 89 elementId=89 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 90 elementId=90 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 91 elementId=91 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 92 elementId=92 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 93 elementId=93 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 94 elementId=94 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 95 elementId=95 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 96 elementId=96 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 97 elementId=97 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 98 elementId=98 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 99 elementId=99 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 100 elementId=100 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 101 elementId=101 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 102 elementId=102 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 103 elementId=103 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 104 elementId=104 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 105 elementId=105 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 106 elementId=106 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 107 elementId=107 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 108 elementId=108 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 109 elementId=109 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 110 elementId=110 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 111 elementId=111 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 112 elementId=112 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 113 elementId=113 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 114 elementId=114 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 115 elementId=115 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 116 elementId=116 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 117 elementId=117 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 118 elementId=118 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 119 elementId=119 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 120 elementId=120 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 121 elementId=121 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 122 elementId=122 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 123 elementId=123 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 124 elementId=124 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 125 elementId=125 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 126 elementId=126 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 127 elementId=127 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 128 elementId=128 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 129 elementId=129 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 130 elementId=130 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 131 elementId=131 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 132 elementId=132 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 133 elementId=133 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 134 elementId=134 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 135 elementId=135 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 136 elementId=136 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 137 elementId=137 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 138 elementId=138 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 139 elementId=139 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 140 elementId=140 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 141 elementId=141 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 142 elementId=142 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 143 elementId=143 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 144 elementId=144 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 145 elementId=145 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 146 elementId=146 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 147 elementId=147 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 148 elementId=148 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 149 elementId=149 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 150 elementId=150 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 151 elementId=151 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 152 elementId=152 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 153 elementId=153 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 154 elementId=154 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 155 elementId=155 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 156 elementId=156 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 157 elementId=157 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 158 elementId=158 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 159 elementId=159 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 160 elementId=160 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 161 elementId=161 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 162 elementId=162 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 163 elementId=163 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 164 elementId=164 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 165 elementId=165 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 166 elementId=166 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 167 elementId=167 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 168 elementId=168 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 169 elementId=169 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 170 elementId=170 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 171 elementId=171 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 172 elementId=172 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 173 elementId=173 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 174 elementId=174 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 175 elementId=175 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 176 elementId=176 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 177 elementId=177 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 178 elementId=178 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 179 elementId=179 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 180 elementId=180 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 181 elementId=181 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 182 elementId=182 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 183 elementId=183 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 184 elementId=184 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 185 elementId=185 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 186 elementId=186 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 187 elementId=187 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 188 elementId=188 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 189 elementId=189 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 190 elementId=190 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 191 elementId=191 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 192 elementId=192 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 193 elementId=193 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 194 elementId=194 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 195 elementId=195 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 196 elementId=196 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 197 elementId=197 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 198 elementId=198 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 199 elementId=199 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 200 elementId=200 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 201 elementId=201 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 202 elementId=202 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 203 elementId=203 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 204 elementId=204 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 205 elementId=205 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 206 elementId=206 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 207 elementId=207 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 208 elementId=208 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 209 elementId=209 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 210 elementId=210 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 211 elementId=211 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 212 elementId=212 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 213 elementId=213 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 214 elementId=214 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 215 elementId=215 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 216 elementId=216 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 217 elementId=217 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 218 elementId=218 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 219 elementId=219 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 220 elementId=220 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 221 elementId=221 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 222 elementId=222 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 223 elementId=223 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 224 elementId=224 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 225 elementId=225 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 226 elementId=226 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 227 elementId=227 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 228 elementId=228 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 229 elementId=229 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 230 elementId=230 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 231 elementId=231 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 232 elementId=232 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 233 elementId=233 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 234 elementId=234 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 235 elementId=235 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 236 elementId=236 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 237 elementId=237 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 238 elementId=238 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 239 elementId=239 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 240 elementId=240 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 241 elementId=241 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 242 elementId=242 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 243 elementId=243 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 244 elementId=244 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 245 elementId=245 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 246 elementId=246 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 247 elementId=247 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 248 elementId=248 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 249 elementId=249 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 250 elementId=250 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 251 elementId=251 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 252 elementId=252 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 253 elementId=253 qXI=0.03 qXJ=0.03 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 254 elementId=254 qXI=0.03 qXJ=0.03 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 255 elementId=255 qXI=0.03 qXJ=0.03 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 256 elementId=256 qXI=0.03 qXJ=0.03 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 257 elementId=257 qXI=0.03 qXJ=0.03 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 258 elementId=258 qXI=0.03 qXJ=0.03 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 259 elementId=259 qXI=0.03 qXJ=0.03 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 260 elementId=260 qXI=0.03 qXJ=0.03 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
-load distributed3d 261 elementId=261 qXI=0.03 qXJ=0.03 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load thermal 1 elementId=253 dtUniform=0 dtGradient=0 strain=-0.0009765625 caseId=1
+load thermal 2 elementId=254 dtUniform=0 dtGradient=0 strain=-0.0009765625 caseId=1
+load thermal 3 elementId=255 dtUniform=0 dtGradient=0 strain=-0.0009765625 caseId=1
+load thermal 4 elementId=256 dtUniform=0 dtGradient=0 strain=-0.0009765625 caseId=1
+load thermal 5 elementId=257 dtUniform=0 dtGradient=0 strain=-0.0009765625 caseId=1
+load thermal 6 elementId=258 dtUniform=0 dtGradient=0 strain=-0.0009765625 caseId=1
+load thermal 7 elementId=259 dtUniform=0 dtGradient=0 strain=-0.0009765625 caseId=1
+load thermal 8 elementId=260 dtUniform=0 dtGradient=0 strain=-0.0009765625 caseId=1
+load thermal 9 elementId=261 dtUniform=0 dtGradient=0 strain=-0.0009765625 caseId=1
+load distributed3d 10 elementId=1 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 13 elementId=4 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 16 elementId=7 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 19 elementId=10 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 22 elementId=13 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 25 elementId=16 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 28 elementId=19 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 31 elementId=22 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 34 elementId=25 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 37 elementId=28 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 40 elementId=31 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 43 elementId=34 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 46 elementId=37 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 49 elementId=40 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 52 elementId=43 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 55 elementId=46 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 58 elementId=49 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 61 elementId=52 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 64 elementId=55 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 67 elementId=58 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 70 elementId=61 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 73 elementId=64 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 76 elementId=67 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 79 elementId=70 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 82 elementId=73 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 85 elementId=76 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 88 elementId=79 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 91 elementId=82 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 94 elementId=85 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 97 elementId=88 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 100 elementId=91 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 103 elementId=94 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 106 elementId=97 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 109 elementId=100 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 112 elementId=103 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 115 elementId=106 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 118 elementId=109 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 121 elementId=112 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 124 elementId=115 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 127 elementId=118 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 130 elementId=121 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 133 elementId=124 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 136 elementId=127 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 139 elementId=130 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 142 elementId=133 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 145 elementId=136 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 148 elementId=139 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 151 elementId=142 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 154 elementId=145 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 157 elementId=148 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 160 elementId=151 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 163 elementId=154 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 166 elementId=157 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 169 elementId=160 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 172 elementId=163 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 175 elementId=166 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 178 elementId=169 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 181 elementId=172 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 184 elementId=175 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 187 elementId=178 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 190 elementId=181 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 193 elementId=184 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 196 elementId=187 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 199 elementId=190 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 202 elementId=193 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 205 elementId=196 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 208 elementId=199 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 211 elementId=202 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 214 elementId=205 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 217 elementId=208 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 220 elementId=211 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 223 elementId=214 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 226 elementId=217 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 229 elementId=220 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 232 elementId=223 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 235 elementId=226 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 238 elementId=229 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 241 elementId=232 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 244 elementId=235 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 247 elementId=238 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 250 elementId=241 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 253 elementId=244 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 256 elementId=247 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load distributed3d 259 elementId=250 qXI=0.12 qXJ=0.12 qYI=0 qYJ=0 qZI=0 qZJ=0 frame="global" caseId=2
+load nodal3d 271 nodeId=1 fx=0.1152562363 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 272 nodeId=2 fx=0.1152562363 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 273 nodeId=3 fx=0.1152562363 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 274 nodeId=4 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 275 nodeId=5 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 276 nodeId=6 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 277 nodeId=7 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 278 nodeId=8 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 279 nodeId=9 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 280 nodeId=10 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 281 nodeId=11 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 282 nodeId=12 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 283 nodeId=13 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 284 nodeId=14 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 285 nodeId=15 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 286 nodeId=16 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 287 nodeId=17 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 288 nodeId=18 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 289 nodeId=19 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 290 nodeId=20 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 291 nodeId=21 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 292 nodeId=22 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 293 nodeId=23 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 294 nodeId=24 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 295 nodeId=25 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 296 nodeId=26 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 297 nodeId=27 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 298 nodeId=28 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 299 nodeId=29 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 300 nodeId=30 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 301 nodeId=31 fx=0.7902654527 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 302 nodeId=32 fx=0.7902654527 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 303 nodeId=33 fx=0.7902654527 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 304 nodeId=34 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 305 nodeId=35 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 306 nodeId=36 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 307 nodeId=37 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 308 nodeId=38 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 309 nodeId=39 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 310 nodeId=40 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 311 nodeId=41 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 312 nodeId=42 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 313 nodeId=43 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 314 nodeId=44 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 315 nodeId=45 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 316 nodeId=46 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 317 nodeId=47 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 318 nodeId=48 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 319 nodeId=49 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 320 nodeId=50 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 321 nodeId=51 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 322 nodeId=52 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 323 nodeId=53 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 324 nodeId=54 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 325 nodeId=55 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 326 nodeId=56 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 327 nodeId=57 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 328 nodeId=58 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 329 nodeId=59 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 330 nodeId=60 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 331 nodeId=61 fx=0.9443594174 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 332 nodeId=62 fx=0.9443594174 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 333 nodeId=63 fx=0.9443594173 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 334 nodeId=64 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 335 nodeId=65 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 336 nodeId=66 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 337 nodeId=67 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 338 nodeId=68 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 339 nodeId=69 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 340 nodeId=70 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 341 nodeId=71 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 342 nodeId=72 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 343 nodeId=73 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 344 nodeId=74 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 345 nodeId=75 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 346 nodeId=76 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 347 nodeId=77 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 348 nodeId=78 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 349 nodeId=79 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 350 nodeId=80 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 351 nodeId=81 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 352 nodeId=82 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 353 nodeId=83 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 354 nodeId=84 fx=0.3745124725 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 355 nodeId=85 fx=0.9797599077 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 356 nodeId=86 fx=0.9797599077 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 357 nodeId=87 fx=0.9797599077 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 358 nodeId=88 fx=1.706103596 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 359 nodeId=89 fx=1.706103596 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2
+load nodal3d 360 nodeId=90 fx=1.706103596 fy=0 fz=0 mx=0 my=0 mz=0 caseId=2

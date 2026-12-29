@@ -87,6 +87,9 @@ retried before any shard with a newer marker instead of waiting a fixed 16-night
 second miss it is dated by its last attempt and waits like a shard that just ran, so shards that
 never finish cannot take every slot. Retries use slots, so a night that loses shards lengthens the
 pass; the dashboard check below is what catches a shard left without a report.
+The plan reads 45 days of nightly runs, eight at a time. If that is not read within 180 seconds
+(`MUTANTS_PLAN_SECONDS`), the night runs the day-based rotation and warns, so the `plan` job's
+five-minute limit is never what stops the night.
 When every shard finishes, a complete 2560-shard pass takes 16 nights, the roadmap's promise.
 The smaller shards target about 60 minutes each on the slow runners, within the unchanged
 120-minute budget. A shard that runs to its verdict

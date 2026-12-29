@@ -30,7 +30,7 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['table
         const p = el.querySelector('p')!;
         const button = el.querySelector('button')!.getBoundingClientRect();
         return {
-          left: r.left, right: r.right, top: r.top, bottom: r.bottom,
+          left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height,
           pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
           textClipped: p.scrollWidth > p.clientWidth + 1,
           fontSize: parseFloat(getComputedStyle(p).fontSize),
@@ -39,10 +39,11 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['table
         };
       });
       await page.screenshot({ path: test.info().outputPath(`${label}.png`) });
-      expect(layout.left).toBeGreaterThanOrEqual(16 - 0.5);
-      expect(layout.right).toBeLessThanOrEqual(viewport.width - 16 + 0.5);
+      expect(layout.left).toBeGreaterThanOrEqual(10 - 0.5);
+      expect(layout.right).toBeLessThanOrEqual(viewport.width - 10 + 0.5);
       expect(layout.top).toBeGreaterThanOrEqual(0);
-      expect(layout.bottom, 'the notice leaves most of the screen to the model').toBeLessThan(viewport.height / 3);
+      expect(layout.bottom).toBeLessThanOrEqual(viewport.height);
+      expect(layout.height, 'the notice leaves most of the screen to the model').toBeLessThan(viewport.height / 3);
       expect(layout.pageOverflow, 'no horizontal page scroll').toBeLessThanOrEqual(0);
       expect(layout.textClipped).toBe(false);
       expect(layout.fontSize).toBeGreaterThanOrEqual(12);

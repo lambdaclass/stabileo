@@ -7,7 +7,7 @@ import { modelStore } from '../../store/model.svelte';
 import { splitAtNodes } from '../edit/cut-members';
 import { PHYSICAL_GROUP_KIND, type PhysicalData } from '../physical/types';
 import { declare, nextName } from './declare';
-import { nodeFinder, type P2 } from './draw-on-plan';
+import { framesLevel, nodeFinder, type P2, nodeZ } from './draw-on-plan';
 import type { Level } from '../grid';
 
 export interface BoundaryPlaced { groupId?: number; refused?: 'length' }
@@ -18,8 +18,8 @@ export function placeBoundaryOnPlan(d: { a: P2; b: P2; level: Level; width: numb
   modelStore.batch(() => {
     const z = d.level.z, nodeAt = nodeFinder();
     const ends = [nodeAt(d.a.x, d.a.y, z), nodeAt(d.b.x, d.b.y, z)];
-    const onLevel = (id: number) => Math.abs((modelStore.nodes.get(id)?.z ?? NaN) - z) < 1e-6;
-    const bars = [...modelStore.elements.values()].filter((e) => onLevel(e.nodeI) && onLevel(e.nodeJ)).map((e) => e.id);
+    const onLevel = (id: number) => Math.abs(nodeZ(id) - z) < 1e-6;
+    const bars = [...modelStore.elements.values()].filter((e) => framesLevel(e) && onLevel(e.nodeI) && onLevel(e.nodeJ)).map((e) => e.id);
     if (bars.length) splitAtNodes(bars, ends);
     out.groupId = declare(nextName('Z')(), { nodes: ends } as never, {
       kind: 'beam', typology: 'boundary', provenance: 'declared', levelFrom: d.level.id, levelTo: d.level.id, flange: false,
@@ -36,7 +36,7 @@ export function boundariesAt(z: number): Array<{ groupId: number; name: string; 
     const d = g.data as (PhysicalData & { boundaryWidth?: number }) | undefined;
     const ns = g.members.nodes ?? [];
     if (g.kind !== PHYSICAL_GROUP_KIND || d?.typology !== 'boundary' || ns.length !== 2) continue;
-    if (ns.some((n) => Math.abs((modelStore.nodes.get(n)?.z ?? NaN) - z) > 1e-6)) continue;
+    if (ns.some((n) => Math.abs(nodeZ(n) - z) > 1e-6)) continue;
     out.push({ groupId: g.id, name: g.name, nodes: [ns[0]!, ns[1]!], width: d.boundaryWidth ?? 0 });
   }
   return out;

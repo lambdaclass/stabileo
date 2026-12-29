@@ -99,7 +99,10 @@
       }
     </style>
     <script>
-      if (/^\/app(\/|$)/.test(location.pathname)) document.documentElement.classList.add('app-boot');
+      if (/^\/app(\/|$)/.test(location.pathname)) {
+        document.documentElement.classList.add('app-boot');
+        document.documentElement.setAttribute('translate', 'no');
+      }
       var stPref = null;
       try { stPref = localStorage.getItem('stabileo-theme'); } catch (e) {}
       try {

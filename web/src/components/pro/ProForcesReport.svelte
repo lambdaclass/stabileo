@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import { accountGate } from '../../lib/store/account-gate.svelte';
   import { saveFile } from '../../lib/export/save-file';
   import { exportMessages } from "../../lib/export/containment";
@@ -242,7 +243,7 @@
         <input type="checkbox" data-testid={`fr-magnitude-${m}`}
                checked={magnitudes.includes(m)}
                onchange={() => (magnitudes = toggle(magnitudes, m))} />
-        {m === 'torsion' ? 'T' : m.toUpperCase()}
+        {forceSymbol(m === 'torsion' ? 'T' : m === 'n' ? 'N' : m[0].toUpperCase() + m[1])}
       </label>
     {/each}
   </fieldset>
@@ -380,8 +381,8 @@
   .fr-err { margin: 0; font-size: 0.68rem; color: var(--st-danger); }
 
   .fr-isnot {
-    border-left: 2px solid var(--st-warn);
-    background: var(--st-surface-3);
+    
+    background: var(--st-warn-bg);
     border-radius: 4px;
     padding: 0.35rem 0.5rem;
     font-size: 0.66rem;

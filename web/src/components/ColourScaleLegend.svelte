@@ -1,7 +1,7 @@
 <script lang="ts">
   import { displayUnits } from '../lib/store/display-units.svelte';
   /**
-   * The colour map's scale, bottom-left of the viewport.
+   * The colour map's scale, in the viewport's legend dock (`viewport/ResultLegendDock.svelte`).
    *
    * A gradient without one says WHERE the peaks are and not how big they are —
    * half the information, and the half a reader assumes they have. Red means
@@ -13,12 +13,9 @@
    * did for the utilisation map, but then the two modes would carry two
    * legends drawn by two pieces of code that have to agree on a colour ramp —
    * and the ramp is defined once, in the code that paints the members.
-   *
-   * Positioned above the axes gizmo for the same reason the axial legend is:
-   * the corner is shared, and the gizmo was there first.
    */
   import { resultsStore, uiStore } from '../lib/store';
-  import { colourScaleSource } from '../lib/store/result-view';
+  import { colourScaleSource, stressMapWithheld } from '../lib/store/result-view';
   import { COLOUR_RAMP_STOPS, OVER_SCALE_RGB } from '../lib/three/colour-ramp';
   import { t } from '../lib/i18n';
   import { toDisplay, unitLabel, type Quantity } from '../lib/utils/units';
@@ -90,7 +87,9 @@
   }
 </script>
 
-{#if scale && uiStore.showColourScale}
+{#if stressMapWithheld()}
+  <p class="cs-withheld" role="status" data-testid="colour-map-envelope-no-state">{t('colorMap.envelopeNoState')}</p>
+{:else if scale}
   <div class="cs-legend" aria-label={t('results.colourScaleLegend')}>
     <div class="cs-rail">
       {#if overScale}
@@ -122,6 +121,21 @@
     align-items: flex-end;
     gap: 4px;
     pointer-events: none;
+    z-index: 5;
+  }
+
+  .cs-withheld {
+    position: absolute;
+    left: 12px;
+    bottom: 96px;
+    max-width: 280px;
+    margin: 0;
+    padding: 6px 8px;
+    font-size: 0.74rem;
+    line-height: 1.4;
+    color: var(--st-text-2);
+    background: var(--st-bg);
+    border-left: 2px solid var(--st-amber, var(--st-accent));
     z-index: 5;
   }
 

@@ -1,0 +1,7 @@
+{
+  "what": "Navier's double series for the centre deflection of a simply supported square plate under uniform pressure and a central point load, computed by ../reference.py; and, for the clamped plate, Timoshenko and Woinowsky-Krieger's tabulated coefficients (three significant figures), carried in engine/tests/benchmarks/batoz_1980.json. No reference code adapted.",
+  "source": "../reference.py and ../README.md",
+  "files_sha256": {
+    "closed-form.json": "10f3456de7426b6f33bd353e243e0cf44ad11bd3cdc852da1d5250abd2b1d3cb"
+  }
+}

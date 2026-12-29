@@ -109,7 +109,17 @@ export interface SectionFields {
    * of reading whatever section is there, not a number about the old one).
    */
   shearAreas?: import('./shear-areas').ShearAreaSpec;
+  /**
+   * Always written as `undefined`: an explicit outline wins over every other description of a
+   * section in `resolveCanonicalSection`, and a declaration stops the name being looked up, so
+   * either left behind by the section replaced would describe the replacement.
+   */
+  polygon?: Array<[number, number]>;
+  holes?: Array<Array<[number, number]>>;
+  declared?: boolean;
 }
+
+const REPLACED = { polygon: undefined, holes: undefined, declared: undefined } as const;
 
 /**
  * The fields to write for a choice.
@@ -131,6 +141,7 @@ export function toSectionFields(choice: SectionChoice, autoDeg: number): Section
     const design = drawnDesignShape(drawn);
     const d = 'shape' in design ? design.shape : null;
     return {
+      ...REPLACED,
       name,
       rotation: 0,
       drawn,
@@ -171,6 +182,7 @@ export function toSectionFields(choice: SectionChoice, autoDeg: number): Section
     const catalogue = findProfile(spec.profileName);
     const single = built.count === 1;
     return {
+      ...REPLACED,
       name: built.name,
       // A template's record and its lip would otherwise stay, and the section reopen as the
       // template it no longer is.
@@ -190,7 +202,7 @@ export function toSectionFields(choice: SectionChoice, autoDeg: number): Section
       // profile (`canonical.ts`).
       tw: single && catalogue?.tw != null ? catalogue.tw / 1000 : undefined,
       tf: single && catalogue?.tf != null ? catalogue.tf / 1000 : undefined,
-      t: undefined,
+      t: single && catalogue?.t != null ? catalogue.t / 1000 : undefined,
       /*
        * `shape` for a single profile only, and this is not stylistic.
        *
@@ -211,6 +223,7 @@ export function toSectionFields(choice: SectionChoice, autoDeg: number): Section
    * the bar's area.
    */
   return {
+    ...REPLACED,
     name,
     drawn: undefined, composition: undefined, profileFamily: undefined, shearAreas: undefined, fabrication: undefined,
     rotation: rotationDeg === 'auto' ? autoDeg : rotationDeg,
@@ -265,3 +278,15 @@ function canonical(v: unknown): string {
 export function isStandard(c: SectionChoice): c is Extract<SectionChoice, { kind: 'standard' }> {
   return c.kind === 'standard';
 }
+
+/**
+ * What a section defined by its properties alone writes besides them: nothing that describes an
+ * outline, and a declaration, so a name that matches a catalogue profile stays a label.
+ */
+export const AMORPHOUS_FIELDS = {
+  ...REPLACED,
+  declared: true,
+  shape: undefined, b: undefined, h: undefined, tw: undefined, tf: undefined, t: undefined, tl: undefined,
+  profileFamily: undefined, composition: undefined, built: undefined, drawn: undefined,
+  shearAreas: undefined, fabrication: undefined,
+} as const;

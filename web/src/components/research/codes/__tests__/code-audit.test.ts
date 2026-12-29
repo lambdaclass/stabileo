@@ -12,15 +12,47 @@ import AutoresearchPipeline from '../AutoresearchPipeline.svelte';
 import ClauseCliffExplorer from '../ClauseCliffExplorer.svelte';
 import CodeAuditPage from '../CodeAuditPage.svelte';
 import CodeFindings from '../CodeFindings.svelte';
+import CodeLookup from '../CodeLookup.svelte';
 import CommitteeTracker from '../CommitteeTracker.svelte';
+import DiscoveriesBoard from '../DiscoveriesBoard.svelte';
 import DiscoveryFeed from '../DiscoveryFeed.svelte';
 import GlobalComparisonCharts from '../GlobalComparisonCharts.svelte';
+import HelpByRole from '../HelpByRole.svelte';
+import HeroCheckSheet from '../HeroCheckSheet.svelte';
 import JoinAutoresearch from '../JoinAutoresearch.svelte';
+import MechanicsShowcase from '../MechanicsShowcase.svelte';
 import OpenProvingBoard from '../OpenProvingBoard.svelte';
 import ProverLeaderboard from '../ProverLeaderboard.svelte';
+import SoftwareChecks from '../SoftwareChecks.svelte';
+import TitleBlockPipeline from '../TitleBlockPipeline.svelte';
+import TopCliffsStrip from '../TopCliffsStrip.svelte';
 import WorldCodeMap from '../WorldCodeMap.svelte';
 import LeanBlueprint from '../LeanBlueprint.svelte';
 import ProgressChart from '../ProgressChart.svelte';
+import { ENGINEER_STRINGS } from '../engineer-copy';
+import {
+  loadPublicAutoresearch,
+  parsePublicSummary,
+  resetPublicAutoresearchCache,
+  submitAutoresearchReport,
+} from '../live-status';
+import {
+  CERTIFY_MATRIX,
+  CODE_BROWSER_TABS,
+  CODE_DIRECTORY,
+  DERIVED_COUNTS,
+  DISCOVERIES,
+  DISCOVERY_FILTERS,
+  ENGINEER_OP_PREVIEW,
+  EVIDENCE_TIERS,
+  OP09_MILESTONE,
+  QUICK_PICK_IDS,
+  ROLE_TABS,
+  TOP_CLIFFS,
+  buildPrefilledIssueUrl,
+  formatEngineerReport,
+  searchCodeDirectory,
+} from '../engineer-data';
 import { AGENT_VERIFY_CLI, AUTORESEARCH_URL, LEAN_GATE, LEDGERS, OPEN_THEOREMS, PROVER_LOOP_PAID_CLI, PROVER_LOOP_PREVIEW_CLI, QUICKSTART, SOLVER_GATES } from '../autoresearch';
 import { LAB_STRINGS } from '../lab-copy';
 import { CERTIFY, FINDING_SOURCES, IMPORTS, LIBRARIES, RELEASES, RELEASE_NOTES, steps, type LibraryId } from '../progress';
@@ -38,6 +70,7 @@ import {
   HUB,
   LEAN_ROOT,
   LEAN_TREE,
+  OPENSEES_ISSUE_URL,
   OPENSEES_REPORT,
   REGIONS,
   REPRODUCE,
@@ -180,6 +213,7 @@ describe('copy', () => {
       expect(shape(HUB_STRINGS[locale]), locale).toEqual(shape(HUB_STRINGS.en));
       expect(shape(EXPLORER_STRINGS[locale]), locale).toEqual(shape(EXPLORER_STRINGS.en));
       expect(shape(LAB_STRINGS[locale]), locale).toEqual(shape(LAB_STRINGS.en));
+      expect(shape(ENGINEER_STRINGS[locale]), locale).toEqual(shape(ENGINEER_STRINGS.en));
     }
     expect(Object.keys(AUDIT_STRINGS.en.findings).sort()).toEqual(FINDINGS.map((f) => f.id).sort());
     expect(Object.keys(HUB_STRINGS.en.feed.items).sort()).toEqual(FEED.map((f) => f.id).sort());
@@ -211,6 +245,7 @@ describe('copy', () => {
       [HUB_STRINGS, 'hub'],
       [EXPLORER_STRINGS, 'explorer'],
       [LAB_STRINGS, 'lab'],
+      [ENGINEER_STRINGS, 'engineer'],
     ] as const) {
       const en = new Map(leaves(strings.en));
       for (const [key, text] of leaves(strings[locale])) {
@@ -229,7 +264,7 @@ describe('copy', () => {
     expect(AUDIT_STRINGS.en.engineer.items.proof.text).toContain('Lean 4');
     expect(STATS).toMatchObject({ codes: 7, checks: 248, findings: 57, proofs: 61, autoProofs: 46, handProofs: 15, dossiers: 4 });
     expect(STATS.autoProofs + STATS.handProofs).toBe(STATS.proofs);
-    expect(HUB).toMatchObject({ mapped: 69, edges: 70, deep: 7, libraries: 19, declarations: 1674, sorry: 0, findings: 57, axioms: 12, dossiers: 4, upstream: 1 });
+    expect(HUB).toMatchObject({ mapped: 69, edges: 70, deep: 7, libraries: 19, declarations: 1723, sorry: 0, findings: 57, axioms: 12, dossiers: 4, upstream: 1 });
     expect(AUDITED_CODES).toHaveLength(HUB.deep);
     expect(AUDITED_CODES).toHaveLength(STATS.codes);
     expect(AUDITED_CODES.reduce((n, c) => n + c.codecheck!.contradictions, 0)).toBe(HUB.findings);
@@ -242,34 +277,40 @@ describe('copy', () => {
 });
 
 describe('page', () => {
-  it.each(AUDIT_LOCALES)('renders the eight bands in %s with the engineer explainer, upfront timeline, verified ledger, all 12 open problems, join guide and no raw template', (locale) => {
+  it.each(AUDIT_LOCALES)('renders the six practicing-engineer sections, collapsible Proof Lab and footer in %s with no raw template', (locale) => {
     const t = AUDIT_STRINGS[locale];
     const h = HUB_STRINGS[locale];
+    const e = ENGINEER_STRINGS[locale];
     const body = page(locale);
     expect(body).toContain('<h1');
-    expect(body).toContain(escape(t.title));
-    expect(body).toContain(escape(t.lead));
+    expect(body).toContain(escape(e.hero.h1));
+    expect(body).toContain(escape(e.hero.lead));
     expect(body).toContain(escape(t.designNote));
-    expect(attrs(body, 'data-band')).toEqual(['intro', 'timeline', 'problems', 'codes', 'method', 'world', 'releases', 'reproduce']);
+    expect(attrs(body, 'data-band')).toEqual(['intro', 'discoveries', 'mechanics', 'software', 'codes', 'method', 'help', 'proofs', 'reproduce']);
     const ids = attrs(body, 'id');
-    const order = ['timeline', 'leaderboard', 'open-problems', 'join', 'findings', 'explorer', 'pipeline', 'map', 'charts', 'blueprint', 'studies', 'progress', 'reproduce'].map((id) => ids.indexOf(id));
+    const order = ['discoveries', 'mechanics', 'software', 'check-your-code', 'explorer', 'findings', 'map', 'charts', 'studies', 'how-we-check', 'join', 'proofs', 'leaderboard', 'open-problems', 'blueprint', 'progress', 'timeline', 'reproduce'].map((id) => ids.indexOf(id));
     expect(order.every((i, k) => i >= 0 && (k === 0 || i > order[k - 1]))).toBe(true);
-    const toc = body.match(/data-testid="ca-toc"[\s\S]*?<\/nav>/)![0];
-    expect(hrefs(toc)).toEqual(['#timeline', '#leaderboard', '#open-problems', '#join', '#findings', '#explorer', '#pipeline', '#map', '#blueprint', '#reproduce']);
+    const nav = body.match(/data-testid="ca-nav"[\s\S]*?<\/nav>/)![0];
+    expect(hrefs(nav)).toEqual(['#discoveries', '#mechanics', '#software', '#check-your-code', '#how-we-check', '#join']);
     expect(body).toContain('id="recent"');
-    const eng = body.match(/data-testid="ca-engineer"[\s\S]*?<\/ul>/)![0];
-    expect(attrs(eng, 'data-engineer')).toEqual(['what', 'proof', 'join']);
-    for (const item of Object.values(t.engineer.items)) expect(eng).toContain(escape(item.title));
-    const cta = body.match(/data-testid="ca-hero-cta"[\s\S]*?<\/div>/)![0];
-    expect(hrefs(cta)).toEqual(['#open-problems', reportClauseUrl(locale), '#timeline']);
+    expect(body).toContain('data-testid="hero-check-sheet"');
+    expect(body).toContain('data-testid="discoveries-board"');
+    expect(body).toContain('data-testid="code-lookup"');
+    expect(body).toContain('data-testid="top-cliffs-strip"');
+    expect(body).toContain('data-testid="printed-vs-corrected"');
+    expect(body).toContain('data-testid="software-checks"');
+    expect(body).toContain('data-testid="title-block-pipeline"');
+    expect(body).toContain('data-testid="ai-hallucination-contrast"');
+    expect(body).toContain('data-testid="mechanics-showcase"');
+    expect(body).toContain('data-testid="op09-milestone"');
+    expect(body).toContain('data-testid="help-by-role"');
+    expect(body).toContain('data-testid="proof-lab"');
     const strip = body.match(/data-testid="ca-stats"[\s\S]*?<\/dl>/)![0];
-    expect(attrs(strip, 'data-stat')).toEqual(['codes', 'checks', 'proofs', 'notes', 'libraries']);
-    for (const value of ['7', (248).toLocaleString(locale), '61', '4', '19']) expect(strip).toMatch(new RegExp(`<dd[^>]*>${value}</dd>`));
-    expect(strip).toContain(escape(fill(t.stats.libraries.note, { n: (1674).toLocaleString(locale) })));
-    expect(strip).toContain(escape(t.stats.proofs.note));
-    for (const band of [h.bands.feed, h.bands.leaderboard, h.bands.board, h.bands.join, h.bands.map, h.bands.charts, h.bands.pipeline]) expect(body).toContain(escape(band.heading));
-    expect(body).toContain(escape(EXPLORER_STRINGS[locale].heading));
-    for (const heading of [LAB_STRINGS[locale].progress.heading, LAB_STRINGS[locale].blueprint.heading]) expect(body).toContain(escape(heading));
+    expect(attrs(strip, 'data-stat')).toEqual(['mechanics', 'ai', 'software', 'codes']);
+    for (const value of [(1723).toLocaleString(locale), '1', '298', '61']) expect(strip).toMatch(new RegExp(`<dd[^>]*>${value}</dd>`));
+    expect(attrs(body, 'data-code-tab')).toEqual([...CODE_BROWSER_TABS]);
+    expect(attrs(body, 'data-top-cliff')).toEqual(TOP_CLIFFS.map((c) => c.id));
+    expect(attrs(body, 'data-role-tab')).toEqual([...ROLE_TABS]);
     expect(body).toContain(escape(t.audit.heading));
     for (const code of CODES) expect(body).toContain(`data-code="${code.id}"`);
     expect(shownFindings(body).sort()).toEqual(FINDINGS.map((f) => f.id).sort());
@@ -280,9 +321,8 @@ describe('page', () => {
     expect(body).toMatch(/aria-selected="true"[^>]*data-board-tab="theorems"/);
     expect(attrs(body, 'data-problem')).toHaveLength(OPEN_PROBLEM_COUNT);
     expect(attrs(body, 'data-baseline')).toEqual(VERIFIED_BASELINE.map((b) => b.id));
-    expect(attrs(body, 'data-join-path')).toEqual(['engineer', 'agent', 'loop']);
-    expect(attrs(body, 'data-feed')).toEqual(FEED.map((f) => f.id));
     expect(attrs(body, 'data-ledger')).toEqual(LEDGERS.map((l) => l.id));
+    expect(body).toContain(escape(h.bands.leaderboard.intro));
     expect(body).not.toMatch(/\{[a-z]+\}/);
   });
 
@@ -839,7 +879,7 @@ describe('progress chart', () => {
     }
     for (const lib of LIBRARIES) expect(RELEASES.map((r) => r.date), lib.id).toContain(lib.released);
     for (const s of FINDING_SOURCES) expect(RELEASES.map((r) => r.date), s.id).toContain(s.date);
-    expect(all.map((s) => s.declarations)).toEqual([826, 887, 958, 1136, 1313, 1375, 1674, 1674]);
+    expect(all.map((s) => s.declarations)).toEqual([857, 930, 1001, 1185, 1362, 1424, 1723, 1723]);
     expect(all.map((s) => s.findings)).toEqual([0, 20, 31, 31, 31, 48, 67, 67]);
   });
 
@@ -850,7 +890,7 @@ describe('progress chart', () => {
     expect(attrs(body, 'data-release')).toEqual(RELEASES.map((r) => r.id));
     expect(body.match(/aria-pressed="true"/g)).toHaveLength(1);
     expect(attrs(body, 'data-row')).toHaveLength(RELEASES.length);
-    expect(body).toContain(escape(fill(p.tally, { n: (1674).toLocaleString(locale), m: 67, k: 1 })));
+    expect(body).toContain(escape(fill(p.tally, { n: (1723).toLocaleString(locale), m: 67, k: 1 })));
     for (const href of RELEASE_NOTES) expect(hrefs(body)).toContain(href);
     expect(body).not.toContain('CHANGELOG.md<');
     for (const id of RELEASES.map((r) => r.id)) expect(body).toContain(escape(p.releases[id]));
@@ -860,7 +900,7 @@ describe('progress chart', () => {
     const detail = show(ProgressChart, { active: 'v8' }).match(/data-testid="progress-detail"[\s\S]*?<\/p>/)![0];
     expect(detail).toContain('datetime="2026-12-04"');
     expect(detail).toContain(escape(LAB_STRINGS.en.progress.releases.v8));
-    expect(detail).toContain('+62 declarations → 1,375');
+    expect(detail).toContain('+62 declarations → 1,424');
     expect(detail).toContain('+17 check results → 48 · 1 solver bug');
   });
 });
@@ -897,7 +937,7 @@ describe('lean blueprint', () => {
     const detail = (selected: string) => show(LeanBlueprint, { selected }, locale).match(/data-testid="blueprint-detail"[\s\S]*?<\/div>/)![0];
     const lib = detail('CodeContradictions');
     expect(lib).toContain(escape(LAB_STRINGS[locale].pills.proved));
-    expect(lib).toContain(escape(fill(b.declarations, { n: 61 })));
+    expect(lib).toContain(escape(fill(b.declarations, { n: 73 })));
     expect(lib).toContain(escape(b.topics.CodeContradictions));
     expect(lib).toContain(`href="${LEAN_TREE}/CodeContradictions"`);
     const problems = detail('problems');
@@ -928,10 +968,11 @@ describe('search and committee tracker', () => {
   it.each(AUDIT_LOCALES)('tracks all 4 committee dossiers and the OpenSees bug report honestly in %s', (locale) => {
     const body = show(CommitteeTracker, {}, locale);
     expect(attrs(body, 'data-tracker')).toEqual(['inti', 'aci', 'aisc', 'cen', 'opensees']);
-    expect(attrs(body, 'data-tracker-stage')).toEqual(['drafted', 'drafted', 'drafted', 'drafted', 'drafted']);
+    expect(attrs(body, 'data-tracker-stage')).toEqual(['drafted', 'drafted', 'drafted', 'drafted', 'submitted']);
     const links = hrefs(body);
     for (const d of Object.values(DOSSIERS)) expect(links).toContain(`${ERRATA}${d.file}`);
     expect(links).toContain(`${ERRATA}${OPENSEES_REPORT}`);
+    expect(links).toContain(OPENSEES_ISSUE_URL);
     expect(body).toContain(escape(HUB_STRINGS[locale].tracker.heading));
     expect(body).toContain('34');
     expect(body).toContain('14');
@@ -979,5 +1020,186 @@ describe('search and committee tracker', () => {
     expect(payloads[2]).toContain('--max-usd-per-run');
     expect(payloads[2]).toContain('--max-usd-per-day');
     expect(payloads[2]).toContain('python3 -m tools.autoresearch off');
+  });
+});
+
+describe('engineer-first redesign components', () => {
+  it.each(AUDIT_LOCALES)('renders HeroCheckSheet with fixed 1.80 m FAIL and 3.60 m PASS readouts in %s', (locale) => {
+    const shortBody = show(HeroCheckSheet, { length: 1.8 }, locale);
+    const longBody = show(HeroCheckSheet, { length: 3.6 }, locale);
+    const c = ENGINEER_STRINGS[locale].checkSheet;
+    expect(shortBody).toContain(c.fails);
+    expect(shortBody).toContain(c.passes);
+    expect(shortBody).toMatch(/data-testid="hcs-outcome"[^>]*>[^<]*1[.,]034/);
+    expect(longBody).toMatch(/data-testid="hcs-outcome"[^>]*>[^<]*0[.,]994/);
+  });
+
+  it('searches CodeLookup across audited, surveyed and queued standards with diacritic folding', () => {
+    expect(CODE_DIRECTORY.length).toBeGreaterThanOrEqual(19);
+    expect(searchCodeDirectory('hormigon').map((e) => e.id)).toEqual(expect.arrayContaining(['aci318', 'cirsoc201']));
+    expect(searchCodeDirectory('nbr').map((e) => e.id)).toEqual(['nbr']);
+    expect(searchCodeDirectory('eurocode').map((e) => e.id)).toEqual(expect.arrayContaining(['ec3', 'ec8']));
+    expect(searchCodeDirectory('zzz-unlisted-standard')).toEqual([]);
+
+    const audited = show(CodeLookup, { selectedId: 'aci318', query: 'ACI 318-19 / 318-25' });
+    expect(audited).toContain('data-lookup-selected="aci318"');
+    expect(audited).toContain('8 contradictions');
+
+    const queued = show(CodeLookup, { selectedId: 'nbr', query: 'NBR 6118 / NBR 8800' });
+    expect(queued).toContain('data-lookup-selected="nbr"');
+    expect(queued).toContain(escape(ENGINEER_STRINGS.en.lookup.requestAudit));
+
+    expect(attrs(show(CodeLookup), 'data-quick-code')).toEqual([...QUICK_PICK_IDS]);
+  });
+
+  it('renders SoftwareChecks, TitleBlockPipeline, MechanicsShowcase and verifies OP-09 proof file on disk', () => {
+    const sw = show(SoftwareChecks);
+    expect(attrs(sw, 'data-software-card')).toEqual(['opensees', 'certify']);
+    expect(attrs(sw, 'data-certify-item')).toEqual(CERTIFY_MATRIX.map((c) => c.id));
+    expect(sw).toContain('1/11.4');
+
+    const tb = show(TitleBlockPipeline);
+    expect(attrs(tb, 'data-title-step')).toEqual(['searched', 'checked', 'proved', 'issued']);
+    expect(tb).toContain('data-testid="ai-hallucination-contrast"');
+    for (const tier of EVIDENCE_TIERS) expect(tb).toContain(`data-evidence-badge="${tier}"`);
+
+    const ms = show(MechanicsShowcase);
+    expect(ms).toContain('data-testid="op09-milestone"');
+    expect(ms).toContain(OP09_MILESTONE.proofHref);
+    expect(ms).toContain(OP09_MILESTONE.prHref);
+    expect(attrs(ms, 'data-preview-op')).toEqual([...ENGINEER_OP_PREVIEW]);
+
+    const op09Source = readFileSync(join(ROOT, 'lean', 'FrictionalDuality', 'PolyhedralDiscontinuity3D.lean'), 'utf8');
+    expect(op09Source).toMatch(new RegExp(`^theorem ${OP09_MILESTONE.theorem}\\b`, 'm'));
+    expect(DERIVED_COUNTS.mechanicsDeclarations).toBe(HUB.declarations - STATS.proofs - 71);
+  });
+
+  it('isolates CLI commands to the AI tab in HelpByRole and builds clean prefilled report payloads', () => {
+    const eng = show(HelpByRole, { activeRole: 'engineer' });
+    expect(eng).toContain('data-role-panel="engineer"');
+    expect(eng).not.toContain('OPENROUTER_API_KEY');
+    expect(eng).not.toContain('lake exe cache get');
+
+    const ai = show(HelpByRole, { activeRole: 'ai' });
+    expect(ai).toContain('data-role-panel="ai"');
+    expect(ai).toContain('data-testid="ca-join"');
+    expect(ai).toContain('OPENROUTER_API_KEY');
+
+    const labels = { target: 'Code', inputs: 'Inputs', expected: 'Expected' };
+    const draft = { target: 'NBR 6118 §17.4.2', inputs: 'bw=300, d=600', expectedVsActual: 'Dropped 35%' };
+    const text = formatEngineerReport(draft, labels);
+    expect(text).toContain('NBR 6118 §17.4.2');
+    const issueUrl = buildPrefilledIssueUrl('Report: ', draft, labels);
+    expect(issueUrl).toContain('https://github.com/lambdaclass/stabileo/issues/new?title=');
+    expect(issueUrl).toContain(encodeURIComponent('NBR 6118'));
+
+    // Emoji at index 69 must not split a surrogate pair or throw URIError
+    const emojiUrl = buildPrefilledIssueUrl('Report: ', { ...draft, target: `${'a'.repeat(69)}🏗️` }, labels);
+    expect(emojiUrl).toContain(encodeURIComponent('🏗️'));
+  });
+
+  it('renders DiscoveriesBoard upfront across all four pillars and filters cleanly', () => {
+    const all = show(DiscoveriesBoard);
+    expect(attrs(all, 'data-discovery-filter')).toEqual([...DISCOVERY_FILTERS]);
+    expect(attrs(all, 'data-discovery')).toEqual(DISCOVERIES.map((d) => d.id));
+    expect(new Set(attrs(all, 'data-discovery-pillar'))).toEqual(new Set(['mechanics', 'ai', 'software', 'codes']));
+
+    const aiOnly = show(DiscoveriesBoard, { filter: 'ai' });
+    expect(attrs(aiOnly, 'data-discovery')).toEqual(['op09Ai']);
+
+    const mechOnly = show(DiscoveriesBoard, { filter: 'mechanics' });
+    expect(attrs(mechOnly, 'data-discovery')).toEqual(DISCOVERIES.filter((d) => d.pillar === 'mechanics').map((d) => d.id));
+  });
+
+  it('renders TopCliffsStrip and limits DiscoveryFeed when limit prop is set', () => {
+    const strip = show(TopCliffsStrip);
+    expect(attrs(strip, 'data-top-cliff')).toEqual(TOP_CLIFFS.map((c) => c.id));
+    expect(strip).toContain('data-testid="printed-vs-corrected"');
+
+    const limited = show(DiscoveryFeed, { limit: 3 });
+    expect(attrs(limited, 'data-feed')).toHaveLength(3);
+    expect(limited).not.toContain('data-feed-filter=');
+  });
+
+  it('parses public autoresearch status safely, stays silent during SSR/prerender, and submits reports cleanly', async () => {
+    const parsed = parsePublicSummary({
+      data: {
+        engine_enabled: true,
+        workers_online: 2,
+        workers_gpus: ['RTX 6000 Ada', ''],
+        queue: {
+          queued_count: 3,
+          running_count: 1,
+          completed_count: 5,
+          proved_count: 1,
+          attempts_total: 22,
+          pending_submissions: 4,
+        },
+        active_runs: [{ id: 'r1', status: 'running', problem: 'OP-04', preset: 'vast-goedel-v3-fp8', attempts: 3, started_at: '2026-12-08T15:00:00Z' }],
+        queued_runs: [{ id: 'r2', status: 'queued', problem: 'OP-07', preset: 'vast-goedel-v3-fp8', priority: 10, inserted_at: '2026-12-08T15:05:00Z' }],
+        recent_proved: [{ id: 'r3', problem: 'OP-09', preset: 'vast-goedel-v3-fp8', attempts: 4, axioms: ['propext'], output_file: 'OP_09.lean', finished_at: '2026-12-07T22:00:00Z' }],
+        updated_at: '2026-12-08T15:10:00Z',
+      },
+    });
+    expect(parsed?.engine_enabled).toBe(true);
+    expect(parsed?.workers_gpus).toEqual(['RTX 6000 Ada']);
+    expect(parsed?.queue.pending_submissions).toBe(4);
+    expect(parsePublicSummary({ data: null })).toBeNull();
+
+    // SSR (window undefined) and prerender capture must never perform network calls
+    resetPublicAutoresearchCache();
+    expect(await loadPublicAutoresearch()).toBeNull();
+
+    const origWindow = globalThis.window;
+    const origFetch = globalThis.fetch;
+    try {
+      (globalThis as unknown as { window: Record<string, unknown> }).window = { __prerenderCapture: true };
+      resetPublicAutoresearchCache();
+      expect(await loadPublicAutoresearch()).toBeNull();
+
+      (globalThis as unknown as { window: Record<string, unknown> }).window = {};
+      globalThis.fetch = (async () =>
+        new Response(
+          JSON.stringify({
+            data: {
+              id: '12345678-1234-1234-1234-1234567890ab',
+              status: 'pending',
+              category: 'code_clause',
+              target: 'NBR 6118:2023 §17.4.2',
+              inserted_at: '2026-12-08T15:20:00Z',
+            },
+          }),
+          { status: 201, headers: { 'content-type': 'application/json' } },
+        )) as typeof fetch;
+
+      const ok = await submitAutoresearchReport({
+        category: 'code_clause',
+        target: 'NBR 6118:2023 §17.4.2',
+        inputs: 'bw = 300 mm, d = 600 mm',
+        expected_vs_actual: 'Jump at threshold',
+        locale: 'pt',
+      });
+      expect(ok.ok).toBe(true);
+      if (ok.ok) expect(ok.receipt.id).toContain('12345678');
+
+      globalThis.fetch = (async () => new Response('{}', { status: 429 })) as typeof fetch;
+      const limited = await submitAutoresearchReport({
+        category: 'code_clause',
+        target: 'ACI 318',
+        inputs: 'd = 500 mm',
+        expected_vs_actual: '',
+        locale: 'en',
+      });
+      expect(limited).toEqual({ ok: false, kind: 'rate_limited' });
+    } finally {
+      (globalThis as unknown as { window: unknown }).window = origWindow;
+      globalThis.fetch = origFetch;
+      resetPublicAutoresearchCache();
+    }
+
+    const eng = show(HelpByRole, { activeRole: 'engineer' });
+    expect(eng).toContain('data-testid="report-category"');
+    expect(eng).toContain('data-testid="report-submit"');
+    expect(eng).toContain('data-testid="report-email"');
   });
 });

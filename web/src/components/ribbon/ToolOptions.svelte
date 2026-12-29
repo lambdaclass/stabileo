@@ -62,7 +62,9 @@
   -->
   {#if moving}
     <button class="tb-btn" class:on={uiStore.currentTool === 'pan'} aria-pressed={uiStore.currentTool === 'pan'} onclick={() => moveBy('view')} data-testid="bar-move-view">{t('move.view')}</button>
+    {#if !uiStore.is3DWorkspace}
     <button class="tb-btn" class:on={uiStore.currentTool === 'moveNodes'} aria-pressed={uiStore.currentTool === 'moveNodes'} onclick={() => moveBy('nodes')} data-testid="bar-move-nodes">{t('move.nodes')}</button>
+    {/if}
   {:else if uiStore.currentTool === 'select'}
     {#each kinds as k (k.id)}
       {@const on = uiStore.selectsKind(k.id)}

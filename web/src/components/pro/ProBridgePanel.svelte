@@ -7,7 +7,6 @@
    */
   import { untrack } from 'svelte';
   import { modelStore } from '../../lib/store';
-  import Hint from './Hint.svelte';
   import { t, tp } from '../../lib/i18n';
   import { bridgeUi, BRIDGE_STEPS, type BridgeStep } from '../../lib/store/bridge.svelte';
   import { bridgeData, missingFromModel } from '../../lib/bridge/apply';
@@ -36,11 +35,6 @@
 </script>
 
 <div class="pk bp" data-testid="bridge-panel" data-keeps-keys>
-  <section class="pk-card">
-    <h4 class="pk-heading">{t('bridge.title')}</h4>
-    <Hint text={t('bridge.explain')} />
-  </section>
-
   <div class="bp-tabs" role="tablist" aria-label={t('bridge.title')}>
     {#each steps as k, i (k)}
       <button role="tab" class="bp-tab" class:on={bridgeUi.step === k} aria-selected={bridgeUi.step === k}

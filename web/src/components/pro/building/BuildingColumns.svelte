@@ -16,7 +16,6 @@
 </script>
 
 <section class="pk-card" data-testid="building-columns">
-  <p class="pk-hint bk-hint">{t('building.col.drawHint')}</p>
   <TypologyPicker kind="column" bind:value={() => c.typology, (v) => planDraw.setTypology(v)} testid="building-col-typology" />
   {#if c.typology === 'concrete'}
     <div class="bk-as" role="radiogroup" aria-label={t('planDraw.becomes')} title={t('planDraw.becomesHint')}>

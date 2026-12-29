@@ -77,7 +77,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: cachix/install-nix-action@91f6a0f59e94dfb2cfed0f4000f36a68ead1d20c # v31.11.4
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: lean-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             .tools/elan
@@ -105,6 +106,15 @@ jobs:
       - name: Certificate bundles
         working-directory: verify
         run: nix develop ..#verify -c ./scripts/check-bundles.sh
+      # A PR or merge queue copy takes several GB and cannot warm the cache for other PRs.
+      - name: Save Lean cache on main
+        if: github.ref == 'refs/heads/main' && steps.lean-cache.outputs.cache-hit != 'true' && steps.lean-cache.outputs.cache-primary-key != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .tools/elan
+            verify/.lake
+          key: ${{ steps.lean-cache.outputs.cache-primary-key }}
 
   # The element matrices derived symbolically (testing/symbolic): regenerating
   # engine/tests/symbolic_elements.rs must reproduce the committed file. The

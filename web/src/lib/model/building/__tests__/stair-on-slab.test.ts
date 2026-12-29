@@ -40,4 +40,15 @@ describe('a stair modeled with plates on a slab', () => {
     building(false);
     expect(buildingIssues().some((i) => i.kind === 'stairOnSlab')).toBe(false);
   });
+
+  it('is not listed when its head lands on the beam that edges a slab: the beam carries it', () => {
+    for (const [x, y] of [[0, 0], [6, 0], [6, 5], [0, 5]] as const) placeColumnOnPlan({ footprint: footprintAt({ x, y }, 0.3, 0.3, 0, [0, 0]), fixedPoint: [0, 0], levels, levelFrom: 'N0', levelTo: 'N1', materialId: 1, fixBase: true });
+    for (const [a, b] of [[[0, 0], [6, 0]], [[6, 0], [6, 5]], [[6, 5], [0, 5]], [[0, 5], [0, 0]], [[3, 0], [3, 5]]] as const) placeBeamOnPlan({ a: { x: a[0], y: a[1] }, b: { x: b[0], y: b[1] }, width: 0.2, height: 0.5, level: levels[1]!, materialId: 1 });
+    placeSlabOnPlan({ corners: [{ x: 3, y: 0 }, { x: 6, y: 0 }, { x: 6, y: 5 }, { x: 3, y: 5 }], level: levels[1]!, thickness: 0.15, materialId: 1 });
+    const spec = { path: [{ x: 0.2, y: 1.2 }, { x: 3, y: 1.2 }], width: 1.2, zFrom: 0, zTo: 3, riserTarget: 0.175, maxSlope: 0.08 };
+    placeCirculation(spec, layoutCirculation(spec), { materialId: 1, waist: 0.15 });
+    const issues = buildingIssues();
+    expect(issues.some((i) => i.kind === 'stairOnSlab'), JSON.stringify(issues.filter((i) => i.severity === 'error'))).toBe(false);
+    expect(issues.some((i) => i.kind === 'circulationLoose')).toBe(false);
+  });
 });

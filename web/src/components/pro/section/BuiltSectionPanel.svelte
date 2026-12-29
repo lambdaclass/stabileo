@@ -29,6 +29,7 @@
   import { resolveSectionState } from '../../../lib/section/state';
   import { drawingGeometry } from '../../../lib/section/drawing';
   import { canonicalOutlinePath } from '../../../lib/section/outline';
+  import CommonSizes from '../../CommonSizes.svelte';
   import type { Section } from '../../../lib/store/model.svelte';
 
   interface Props {
@@ -133,6 +134,7 @@
     </select>
   </label>
   <p class="desc" data-testid="section-template-desc">{t(def.description)}</p>
+  <CommonSizes {shape} {values} onpick={(v) => (values = v)} />
 
   <div class="params">
     {#each def.params as p (p.id)}

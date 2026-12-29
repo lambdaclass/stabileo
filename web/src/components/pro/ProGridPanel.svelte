@@ -9,6 +9,7 @@
    */
   import { tick, untrack } from 'svelte';
   import { similarityIssues } from '../../lib/model/similar-storeys';
+  import { freshLevelNames } from '../../lib/model/storeys';
   import { along } from '../../lib/axes/display';
   import { modelStore, uiStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
@@ -46,7 +47,9 @@
   function addOnTop() {
     const h = readList(more), top = levels[levels.length - 1];
     if (!h || !top) return;
-    const made = levelsFromHeights(h, top.z).slice(1).map((l, i) => ({ ...l, name: `N${levels.length + i}` }));
+    const added = levelsFromHeights(h, top.z).slice(1);
+    const names = freshLevelNames(grid.levels, levels.length, added.length);
+    const made = added.map((l, i) => ({ ...l, name: names[i]! }));
     setGrid({ ...grid, levels: [...grid.levels, ...made] });
   }
 
@@ -141,7 +144,9 @@
 <style>
   .gr-storeys { display: flex; gap: 6px; align-items: flex-start; }
   .gr-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px; margin-bottom: 6px; font-size: 0.68rem;
-    border-left: 2px solid var(--st-interactive, var(--st-accent)); background: var(--st-surface-2); }
+     background: var(--st-surface-3);
+    border-radius: var(--st-radius);
+  }
   .gr-wrap { flex-wrap: wrap; align-items: flex-end; }
   .gr-more { margin-top: 6px; }
   .gr-field { display: flex; flex-direction: column; gap: 2px; font-size: 0.62rem; color: var(--st-text-3); }

@@ -1,9 +1,10 @@
 // Render M, V, N diagrams on Canvas 2D
 
+import { envelopeStations } from '../engine/member-diagram';
 import { transverseSign } from '../engine/transverse-sign-2d';
 import type { AnalysisResults, EnvelopeDiagramData } from '../engine/types';
 import { createLabelCollector, type LabelCollector } from './label-layout';
-import { computeElementDiagram, prepareDiagramValueAt, type ElementDiagram } from '../engine/diagrams';
+import { planarCurve, computeDiagramValueAt, computeElementDiagram, prepareDiagramValueAt, type ElementDiagram } from '../engine/diagrams';
 import { type UnitSystem, formatDiagramValue, toDisplay } from '../utils/units';
 import { formatBound } from '../utils/certificate-format';
 
@@ -16,6 +17,7 @@ interface DrawContext {
   getElement: (id: number) => { nodeI: number; nodeJ: number } | undefined;
   /** The frame's shared label layout, when the caller runs one. */
   labels?: LabelCollector;
+  onDiagramPainted?: (diagram: ElementDiagram) => void;
   /**
    * The certified bound on the exact extreme along a member against its largest value shown
    * (`certificate-read.ts`, `diagramBound2D(…).extreme`), printed as `±` beside that value.
@@ -200,6 +202,7 @@ function drawSingleDiagram(
   ctx.strokeStyle = colors.stroke;
   ctx.lineWidth = 2;
   ctx.stroke();
+  dc.onDiagramPainted?.(diagram);
 
   // Draw value labels at endpoints and max point (only when showAllValues is on)
   if (showAllValues) {
@@ -343,14 +346,96 @@ const ENVELOPE_COLORS: Record<DiagramKind, {
  * Draw envelope diagram with dual curves (max positive + max negative)
  * for all elements in the structure.
  */
+/** Engine moments are hogging positive; the probe reads them sagging positive, so a moment range flips and swaps. */
+export function displayedEnvelopeRange(kind: DiagramKind, [lower, upper]: [number, number]): [number, number] {
+  return kind === 'moment' ? [-upper, -lower] : [lower, upper];
+}
+
+export function envelopeRangeAt(
+  data: EnvelopeDiagramData, elementId: number, t: number,
+  states: Iterable<Pick<AnalysisResults, 'elementForces'>> = [], moving = false,
+): [number, number] | null {
+  const curve = data.elements.find(e => e.elementId === elementId);
+  if (!curve || !Number.isFinite(t) || t < 0 || t > 1) return null;
+  let lower = Infinity, upper = -Infinity;
+  for (const state of states) {
+    const forces = state.elementForces.find(f => f.elementId === elementId);
+    if (!forces) return null;
+    for (const right of t === 0 ? [true] : t === 1 ? [false] : [false, true]) {
+      const v = computeDiagramValueAt(data.kind, t, forces, right);
+      lower = Math.min(lower, v);
+      upper = Math.max(upper, v);
+    }
+  }
+  if (lower === Infinity || (moving && data.kind !== 'moment' && (t === 0 || t === 1))) {
+    let found = false;
+    curve.tPositions.forEach((s, i) => {
+      if (s !== t) return;
+      found = true;
+      lower = Math.min(lower, curve.negValues[i]!);
+      upper = Math.max(upper, curve.posValues[i]!);
+    });
+    if (!found) return null;
+  }
+  if (!Number.isFinite(lower) || !Number.isFinite(upper)) return null;
+  return displayedEnvelopeRange(data.kind, [lower, upper]);
+}
+
+type EnvelopeSource = Pick<AnalysisResults, 'elementForces'>;
+
+const envelopeCache = new WeakMap<EnvelopeDiagramData, { sources: EnvelopeSource[]; moving: boolean; data: EnvelopeDiagramData }>();
+
+function recoverDrawing(data: EnvelopeDiagramData, sources: EnvelopeSource[], moving: boolean): EnvelopeDiagramData {
+  if (!sources.length) return data;
+  const cached = envelopeCache.get(data);
+  if (cached?.moving === moving && cached.sources.length === sources.length && sources.every((s, i) => cached.sources[i] === s)) return cached.data;
+  const rows = sources.map(s => new Map(s.elementForces.map(f => [f.elementId, f])));
+  let globalMax = 0;
+  const elements = data.elements.flatMap(elem => {
+    const forces = rows.flatMap(byId => byId.get(elem.elementId) ?? []);
+    if (forces.length !== sources.length) return [];
+    const curves = forces.map(f => planarCurve(data.kind, f));
+    const positions = envelopeStations(curves, forces[0]!.length, elem.tPositions);
+    const tPositions: number[] = [], posValues: number[] = [], negValues: number[] = [];
+    for (const t of positions) {
+      for (const right of t === 0 ? [true] : t === 1 ? [false] : [false, true]) {
+        let lower = Infinity, upper = -Infinity;
+        for (const curve of curves) {
+          const v = curve.value({ t, right });
+          lower = Math.min(lower, v);
+          upper = Math.max(upper, v);
+        }
+        if (moving && data.kind !== 'moment' && (t === 0 || t === 1)) {
+          const end = elem.tPositions.indexOf(t);
+          lower = Math.min(lower, elem.negValues[end]!);
+          upper = Math.max(upper, elem.posValues[end]!);
+        }
+        if (tPositions.at(-1) === t && negValues.at(-1) === lower && posValues.at(-1) === upper) continue;
+        tPositions.push(t);
+        negValues.push(lower);
+        posValues.push(upper);
+        globalMax = Math.max(globalMax, Math.abs(lower), Math.abs(upper));
+      }
+    }
+    return [{ elementId: elem.elementId, tPositions, negValues, posValues }];
+  });
+  const recovered = { kind: data.kind, elements, globalMax };
+  envelopeCache.set(data, { sources, moving, data: recovered });
+  return recovered;
+}
+
 export function drawEnvelopeDiagrams(
   envelopeData: EnvelopeDiagramData,
   dc: DrawContext,
   scaleMult: number = 1,
   showAllValues: boolean = false,
   towardLocalAxes: boolean = false,
-): void {
-  if (envelopeData.globalMax < 1e-10) return;
+  sources: Iterable<EnvelopeSource> = [],
+  moving = false,
+): boolean {
+  envelopeData = recoverDrawing(envelopeData, [...sources], moving);
+  let painted = false;
+  if (envelopeData.globalMax < 1e-10) return false;
 
   const DIAGRAM_PX = 60 * scaleMult;
   const scale = DIAGRAM_PX / envelopeData.globalMax;
@@ -400,24 +485,24 @@ export function drawEnvelopeDiagrams(
       ));
     }
 
-    // Draw positive envelope curve (if any positive values)
-    const hasPos = elemEnv.posValues.some(v => v > 1e-6);
-    if (hasPos) {
+    const distinct = elemEnv.posValues.some((v, i) => v !== elemEnv.negValues[i]);
+    if (distinct || elemEnv.posValues.some(v => v !== 0)) {
       drawEnvelopeCurve(dc.ctx, screenBaseline, screenPos, colors.posFill, colors.posStroke);
+      painted = true;
       // Labels
       drawEnvelopeLabels(dc.ctx, envLabels, screenBaseline, screenPos, elemEnv.posValues, kind, colors.posText, showAllValues, envelopeData.globalMax);
     }
 
-    // Draw negative envelope curve (if any negative values)
-    const hasNeg = elemEnv.negValues.some(v => v < -1e-6);
-    if (hasNeg) {
+    if (distinct) {
       drawEnvelopeCurve(dc.ctx, screenBaseline, screenNeg, colors.negFill, colors.negStroke);
+      painted = true;
       // Labels
       drawEnvelopeLabels(dc.ctx, envLabels, screenBaseline, screenNeg, elemEnv.negValues, kind, colors.negText, showAllValues, envelopeData.globalMax);
     }
   }
 
   if (!dc.labels) envLabels.flush(dc.ctx);
+  return painted;
 }
 
 function drawEnvelopeCurve(

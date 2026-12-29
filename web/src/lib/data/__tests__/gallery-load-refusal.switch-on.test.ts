@@ -43,7 +43,7 @@ describe('known wrong result: #2670 generated gallery load refusals', () => {
         for (const part of [heading, t(house.nameKey), ...reasons.map(te)]) expect(text).toContain(part);
         expect(text).not.toContain('loadPlan.');
         vi.mocked(generateSavedLoads).mockReturnValueOnce(null);
-        await expect(runEngineActionAsync(() => house.load())).resolves.toBeUndefined();
+        await expect(runEngineActionAsync(() => house.load())).resolves.toBe(true);
         expect(toast).toHaveBeenCalledTimes(1);
       } finally {
         toast.mockRestore();

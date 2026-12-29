@@ -1,0 +1,339 @@
+{
+  "meta": {
+    "schema": 1,
+    "id": "e-020",
+    "role": "loads",
+    "title": "E.020 Cargas",
+    "edition": "2006",
+    "revision": 1,
+    "country": "PE",
+    "maturity": "provisional",
+    "maintainers": [],
+    "sources": [
+      {
+        "id": "e-020",
+        "title": "Norma Técnica E.020 Cargas, Reglamento Nacional de Edificaciones (Decreto Supremo 011-2006-VIVIENDA), first digital edition by SENCICO, December 2020",
+        "edition": "2006",
+        "kind": "official",
+        "work": "E.020"
+      }
+    ],
+    "notes": [
+      "Bathrooms take the load of the rest of the area, up to 3.0 kPa (Table 1): pick the main use.",
+      "Industry and other vehicles refer to 6.4 and 9.3 instead of a value: they are not offered.",
+      "noReduction follows Article 10 e) and f): passenger parking, assembly, libraries, archives, storage, shops, theatres and loads of 5 kPa or more; columns and walls carrying two floors or more may still lose up to 20 %.",
+      "tags.storage marks the storage uses whose seismic weight takes 80 % (E.030 Article 31 c)."
+    ]
+  },
+  "imposed": {
+    "occupancies": {
+      "units": {
+        "q": "kN/m2",
+        "Q": "kN"
+      },
+      "cite": [
+        {
+          "clause": "Tabla 1",
+          "label": "cargas vivas mínimas repartidas"
+        }
+      ],
+      "labelPrefix": "loads.",
+      "rows": [
+        {
+          "key": "pe_storage",
+          "label": "pe.occ.storage",
+          "kind": "storage",
+          "q": 5.0,
+          "noReduction": true,
+          "tags": {
+            "storage": true
+          },
+          "status": "transcribed",
+          "note": "Ver 6.4: the actual load averaged over a representative 15 m2 rectangle must not exceed it."
+        },
+        {
+          "key": "pe_libraryReading",
+          "label": "pe.occ.libraryReading",
+          "kind": "education",
+          "q": 3.0,
+          "noReduction": true,
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_libraryStacks",
+          "label": "pe.occ.libraryStacks",
+          "kind": "storage",
+          "q": 7.5,
+          "noReduction": true,
+          "tags": {
+            "storage": true
+          },
+          "status": "transcribed",
+          "note": "Stack rooms with fixed, non-stackable shelving."
+        },
+        {
+          "key": "pe_libraryCorridors",
+          "label": "pe.occ.libraryCorridors",
+          "kind": "circulation",
+          "q": 4.0,
+          "noReduction": true,
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_classrooms",
+          "label": "pe.occ.classrooms",
+          "kind": "education",
+          "q": 2.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_workshops",
+          "label": "pe.occ.workshops",
+          "kind": "education",
+          "q": 3.5,
+          "status": "transcribed",
+          "note": "Ver 6.4: the actual load averaged over a representative 15 m2 rectangle must not exceed it."
+        },
+        {
+          "key": "pe_laboratories",
+          "label": "pe.occ.laboratories",
+          "kind": "education",
+          "q": 3.0,
+          "status": "transcribed",
+          "note": "Ver 6.4: the actual load averaged over a representative 15 m2 rectangle must not exceed it."
+        },
+        {
+          "key": "pe_schoolCorridors",
+          "label": "pe.occ.schoolCorridors",
+          "kind": "circulation",
+          "q": 4.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_garageCars",
+          "label": "pe.occ.garageCars",
+          "kind": "parking",
+          "q": 2.5,
+          "assembly": "passengerGarage",
+          "noReduction": true,
+          "status": "transcribed",
+          "note": "Passenger vehicles only, entrance under 2.40 m; other vehicles go by 9.3."
+        },
+        {
+          "key": "pe_hospitalOperating",
+          "label": "pe.occ.hospitalOperating",
+          "kind": "health",
+          "q": 3.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_hospitalRooms",
+          "label": "pe.occ.hospitalRooms",
+          "kind": "health",
+          "q": 2.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_hospitalCorridors",
+          "label": "pe.occ.hospitalCorridors",
+          "kind": "circulation",
+          "q": 4.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_hotelRooms",
+          "label": "pe.occ.hotelRooms",
+          "kind": "residential",
+          "q": 2.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_hotelStorage",
+          "label": "pe.occ.hotelStorage",
+          "kind": "storage",
+          "q": 5.0,
+          "noReduction": true,
+          "tags": {
+            "storage": true
+          },
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_hotelCorridors",
+          "label": "pe.occ.hotelCorridors",
+          "kind": "circulation",
+          "q": 4.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_prisonCells",
+          "label": "pe.occ.prisonCells",
+          "kind": "residential",
+          "q": 2.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_prisonCorridors",
+          "label": "pe.occ.prisonCorridors",
+          "kind": "circulation",
+          "q": 4.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_assemblyFixedSeats",
+          "label": "pe.occ.assemblyFixedSeats",
+          "kind": "assembly",
+          "q": 3.0,
+          "assembly": "publicAssembly",
+          "noReduction": true,
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_assemblyMovableSeats",
+          "label": "pe.occ.assemblyMovableSeats",
+          "kind": "assembly",
+          "q": 4.0,
+          "assembly": "publicAssembly",
+          "noReduction": true,
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_assemblyHalls",
+          "label": "pe.occ.assemblyHalls",
+          "kind": "assembly",
+          "q": 4.0,
+          "assembly": "publicAssembly",
+          "noReduction": true,
+          "status": "transcribed",
+          "note": "Dance halls, restaurants, museums, gymnasiums and theatre and cinema lobbies."
+        },
+        {
+          "key": "pe_grandstands",
+          "label": "pe.occ.grandstands",
+          "kind": "assembly",
+          "q": 5.0,
+          "assembly": "publicAssembly",
+          "noReduction": true,
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_assemblyCorridors",
+          "label": "pe.occ.assemblyCorridors",
+          "kind": "circulation",
+          "q": 5.0,
+          "assembly": "publicAssembly",
+          "noReduction": true,
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_offices",
+          "label": "pe.occ.offices",
+          "kind": "office",
+          "q": 2.5,
+          "status": "transcribed",
+          "note": "Movable partitions are not included (6.3)."
+        },
+        {
+          "key": "pe_officeArchives",
+          "label": "pe.occ.officeArchives",
+          "kind": "storage",
+          "q": 5.0,
+          "noReduction": true,
+          "tags": {
+            "storage": true
+          },
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_computerRooms",
+          "label": "pe.occ.computerRooms",
+          "kind": "office",
+          "q": 2.5,
+          "status": "transcribed",
+          "note": "Ver 6.4: the actual load averaged over a representative 15 m2 rectangle must not exceed it."
+        },
+        {
+          "key": "pe_officeCorridors",
+          "label": "pe.occ.officeCorridors",
+          "kind": "circulation",
+          "q": 4.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_theatreDressing",
+          "label": "pe.occ.theatreDressing",
+          "kind": "assembly",
+          "q": 2.0,
+          "noReduction": true,
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_projectionRooms",
+          "label": "pe.occ.projectionRooms",
+          "kind": "assembly",
+          "q": 3.0,
+          "noReduction": true,
+          "status": "transcribed",
+          "note": "Ver 6.4: the actual load averaged over a representative 15 m2 rectangle must not exceed it."
+        },
+        {
+          "key": "pe_stages",
+          "label": "pe.occ.stages",
+          "kind": "assembly",
+          "q": 7.5,
+          "noReduction": true,
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_shops",
+          "label": "pe.occ.shops",
+          "kind": "commercial",
+          "q": 5.0,
+          "noReduction": true,
+          "status": "transcribed",
+          "note": "Ver 6.4: the actual load averaged over a representative 15 m2 rectangle must not exceed it."
+        },
+        {
+          "key": "pe_shopCorridors",
+          "label": "pe.occ.shopCorridors",
+          "kind": "circulation",
+          "q": 5.0,
+          "noReduction": true,
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_dwellings",
+          "label": "pe.occ.dwellings",
+          "kind": "residential",
+          "q": 2.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_dwellingCorridors",
+          "label": "pe.occ.dwellingCorridors",
+          "kind": "circulation",
+          "q": 2.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "pe_roofGarden",
+          "label": "pe.occ.roofGarden",
+          "kind": "roof",
+          "q": 1.0,
+          "status": "transcribed",
+          "note": "7.1 f): the planted parts of a roof; the soil weighs as dead load, saturated (7.1 g)."
+        },
+        {
+          "key": "pe_roofGardenPublic",
+          "label": "pe.occ.roofGardenPublic",
+          "kind": "roof",
+          "q": 4.0,
+          "assembly": "publicAssembly",
+          "noReduction": true,
+          "status": "transcribed",
+          "note": "7.1 f): gardens of common or public use."
+        }
+      ]
+    }
+  }
+}

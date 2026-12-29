@@ -1,5 +1,4 @@
 <script lang="ts" module>
-  import Hint from './Hint.svelte';
   import OccupancySelect from './OccupancySelect.svelte';
   // The config, its default and its dead load's reader live with the dialog's other sections
   // (`auto-loads-sections.ts`).
@@ -9,6 +8,7 @@
 </script>
 
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   /**
    * The roof block of the regulation load generator: what the members nothing higher covers
    * carry (`engine/loads/plan-area-loads.ts`). A roof reached only for maintenance takes the roof
@@ -56,7 +56,6 @@
 </script>
 
 <div class="al-pane-body" data-testid="al-roof-section">
-      <Hint text={t('autoLoad.roof.hint')} />
       {#if autoWeightError}<p class="al-error" role="alert">{te(autoWeightError)}</p>{/if}
       <div class="al-row">
         <label class="al-field"><span class="al-label">{t('autoLoad.roof.use')}</span>
@@ -73,7 +72,7 @@
       {#if config.use === 'maintenance'}
         <div class="al-row">
           {#if weighted}
-          <label class="al-field"><span class="al-label">{t('autoLoad.roof.weight')}</span>
+          <label class="al-field"><span class="al-label">{t('autoLoad.roof.weight')}<InfoTip text={t('autoLoad.roof.weightHint')} /></span>
             <select value={config.weight ?? 'auto'} onchange={(e) => { const v = e.currentTarget.value; config.weight = v === 'auto' ? null : (v as 'heavy' | 'light'); }} data-testid="al-roof-weight">
               <option value="auto">{weightLabel}</option>
               <option value="heavy">{t('autoLoad.roof.heavy')}</option>
@@ -86,7 +85,6 @@
               onchange={(e) => { const v = parseFloat(e.currentTarget.value); config.slopeDeg = Number.isFinite(v) && v >= 0 ? v : null; }} data-testid="al-roof-slope" /><span>°</span></span>
           </label>
         </div>
-        {#if weighted}<Hint text={t('autoLoad.roof.weightHint')} />{/if}
       {:else}
         <label class="al-field" for="al-roof-occupancy"><span class="al-label">{t(foreign ? 'autoLoad.roof.occupancyOf' : 'loads.cirsoc101.occupancy')}</span>
           <OccupancySelect id="al-roof-occupancy" value={config.occupancyKey} rows={roofRows}

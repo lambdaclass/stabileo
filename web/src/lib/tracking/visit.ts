@@ -1,7 +1,9 @@
 const COOKIE = 'stb_visit';
-const PARAMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'network', 'gclid', 'gbraid', 'wbraid', 'fbclid'] as const;
+const PARAMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'network', 'gclid', 'gbraid', 'wbraid', 'fbclid', 'ttclid', 'twclid'] as const;
 const MAX_AGE = 30 * 24 * 60 * 60;
 const MAX_LENGTH = 200;
+const CLICK_ID_MAX_LENGTH = 1000;
+const WHOLE = new Set<string>(['fbclid', 'ttclid', 'twclid']);
 
 export type Visit = Partial<Record<(typeof PARAMS)[number] | 'referrer' | 'landing' | 'first_seen', string>>;
 
@@ -22,8 +24,11 @@ export function visitFrom(search: string, referrer: string, loc: { hostname: str
   const params = new URLSearchParams(search);
   const visit: Visit = {};
   for (const key of PARAMS) {
-    const value = params.get(key)?.trim();
-    if (value) visit[key] = value.slice(0, MAX_LENGTH);
+    // An ad's own link may carry hand-written tags; the platform appends its URL parameters after them, and those name the real campaign, ad set and ad.
+    const value = params.getAll(key).map((v) => v.trim()).filter(Boolean).at(-1);
+    if (!value) continue;
+    if (!WHOLE.has(key)) visit[key] = value.slice(0, MAX_LENGTH);
+    else if (value.length <= CLICK_ID_MAX_LENGTH) visit[key] = value;
   }
   const host = externalHost(referrer, loc.hostname);
   if (host) visit.referrer = host;
@@ -41,7 +46,7 @@ export function readVisit(doc: Pick<Document, 'cookie'> = document): Visit {
     if (typeof parsed !== 'object' || parsed === null) return {};
     const visit: Visit = {};
     for (const [key, value] of Object.entries(parsed)) {
-      if (typeof value === 'string' && value) (visit as Record<string, string>)[key] = value.slice(0, MAX_LENGTH);
+      if (typeof value === 'string' && value) (visit as Record<string, string>)[key] = WHOLE.has(key) ? value : value.slice(0, MAX_LENGTH);
     }
     return visit;
   } catch {
@@ -76,7 +81,7 @@ export function signupSource(trigger: string, consented: boolean, doc: Pick<Docu
   return { ...visit, trigger: trigger.slice(0, 64), page: path.slice(0, 256) };
 }
 
-const AD_COOKIE = /^(stb_visit|_fbp|_fbc|_ga\w*|_gid|_gcl_\w+)$/;
+const AD_COOKIE = /^(stb_visit|_fbp|_fbc|_ga\w*|_gid|_gcl_\w+|_ttp|tto?clid|ttcsid\w*|_tt_enable_cookie|_twclid|_twpid|_twsid)$/;
 
 export function clearAdCookies(doc: Pick<Document, 'cookie'> = document, host = location.hostname, secure = location.protocol === 'https:'): void {
   const domains = ['', `; domain=${host}`, `; domain=.${host.replace(/^www\./, '')}`];

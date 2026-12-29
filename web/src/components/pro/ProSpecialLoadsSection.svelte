@@ -1,5 +1,4 @@
 <script lang="ts" module>
-  import Hint from './Hint.svelte';
   // The config and its default live with the dialog's other sections (`auto-loads-sections.ts`).
   import type { SpecialLoadsConfig } from './auto-loads-sections';
   /** CIRSOC 101-2025 Tabla 3.2, soil unit weights, kN/m³. */
@@ -13,6 +12,7 @@
 </script>
 
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { userComponent, axisName } from '../../lib/axes/display';
   /**
    * T, H and F in the regulation load generator (`engine/loads/special-loads.ts`): a temperature
@@ -55,7 +55,7 @@
     {/if}
   </div>
   <div class="al-sub">
-    <label class="al-check"><input type="checkbox" bind:checked={config.soil.on} data-testid="al-soil" /> {t('autoLoad.special.soil')}</label>
+    <label class="al-check"><input type="checkbox" bind:checked={config.soil.on} data-testid="al-soil" /> {t('autoLoad.special.soil')}{#if config.soil.on}<InfoTip text={t('autoLoad.special.soilHint')} />{/if}</label>
     {#if config.soil.on}
       <div class="al-row">
         <label class="al-field al-field-narrow"><span class="al-label">{t('autoLoad.special.grade')}</span>
@@ -82,11 +82,10 @@
             <QuantityInput bind:value={() => userComponent(1, config.soil.sideY, 'vector'), (v) => (config.soil.sideY = userComponent(1, v, 'vector'))} quantity="length" testid="al-soil-side-y" wrap="al-unit-field" /></label>
         </div>
       {/if}
-      <Hint text={t('autoLoad.special.soilHint')} />
     {/if}
   </div>
   <div class="al-sub">
-    <label class="al-check"><input type="checkbox" bind:checked={config.fluid.on} data-testid="al-fluid" /> {t('autoLoad.special.fluid')}</label>
+    <label class="al-check"><input type="checkbox" bind:checked={config.fluid.on} data-testid="al-fluid" /> {t('autoLoad.special.fluid')}{#if config.fluid.on}<InfoTip text={t('autoLoad.special.fluidHint')} />{/if}</label>
     {#if config.fluid.on}
       <div class="al-row">
         <label class="al-field al-field-narrow"><span class="al-label">{t('autoLoad.special.level')}</span>
@@ -103,7 +102,6 @@
             <QuantityInput bind:value={() => userComponent(1, config.fluid.insideY, 'vector'), (v) => (config.fluid.insideY = userComponent(1, v, 'vector'))} quantity="length" testid="al-fluid-inside-y" wrap="al-unit-field" /></label>
         </div>
       {/if}
-      <Hint text={t('autoLoad.special.fluidHint')} />
     {/if}
   </div>
 </div>

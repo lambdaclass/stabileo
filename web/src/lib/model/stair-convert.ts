@@ -24,6 +24,7 @@
  * a fluid's load (q = 0, all of it in its variation) vanished. Only the quad's own loads: a
  * triangle numbered as the slab (`on: 'plate'`) is another shell.
  */
+import { facesDown } from './shell-facing';
 import { modelStore } from '../store/model.svelte';
 import type { SurfaceLoad3D, ThermalLoadQuad3D } from '../store/model.svelte';
 import { findCoincidentNode } from '../engine/mesh-weld';
@@ -58,7 +59,8 @@ export function buildFlightInto(corners: [Vec3, Vec3, Vec3, Vec3], o: FlightOpti
         addNode: (x, y, z) => modelStore.addNode(x, y, z !== 0 ? z : undefined),
         addQuad: (nodes) => modelStore.addQuad(nodes, o.materialId, o.waist),
       },
-      corners,
+      // Mirrored side to side when it faces down, so it still divides along its run.
+      (facesDown(corners) ? [corners[1], corners[0], corners[3], corners[2]] : corners) as [Vec3, Vec3, Vec3, Vec3],
       o.divisions,
     );
     quadIds = r.quadIds;

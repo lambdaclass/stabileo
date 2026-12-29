@@ -3,19 +3,19 @@
   import { t } from '../../lib/i18n';
   import { modelStore, uiStore } from '../../lib/store';
   import { examplesUi } from '../../lib/store/examples-ui.svelte';
-  import { EXAMPLES_2D, EXAMPLES_3D, loadBasicExample, type BasicExample } from '../../lib/examples/basic-examples';
-  import { PRO_EXAMPLES, proExampleGroups, type ProExample } from '../../lib/pro/example-catalog';
+  import { SHOWN_EXAMPLES_2D, SHOWN_EXAMPLES_3D, loadBasicExample, type BasicExample } from '../../lib/examples/basic-examples';
+  import { SHOWN_PRO_EXAMPLES, type ProExample } from '../../lib/pro/example-catalog';
   import { holdsAnotherMode, openExampleIn } from '../../lib/store/open-example';
   import type { ExampleShelf } from '../../lib/store/examples-ui.svelte';
   import { loadProExample } from '../../lib/pro/load-pro-example';
-  import ProExampleGallery from '../pro/ProExampleGallery.svelte';
+  import { openOptions } from '../../lib/pro/library/open-options';
+  import ProExampleLibrary from '../pro/library/ProExampleLibrary.svelte';
   import ExamplePreview from './ExamplePreview.svelte';
 
   let { mode, onModeChange }: { mode: 'basico' | 'pro'; onModeChange?: () => void } = $props();
 
   const shelf = $derived<ExampleShelf>(examplesUi.shelf ?? (mode === 'pro' ? 'pro' : uiStore.is3DWorkspace ? 'space' : 'plane'));
-  const items = $derived<readonly BasicExample[]>(shelf === 'space' ? EXAMPLES_3D : EXAMPLES_2D);
-  const groups = $derived(proExampleGroups(t));
+  const items = $derived<readonly BasicExample[]>(shelf === 'space' ? SHOWN_EXAMPLES_3D : SHOWN_EXAMPLES_2D);
 
   let asking = $state<string | null>(null);
   const hasModel = () => modelStore.nodes.size > 0 || modelStore.elements.size > 0;
@@ -32,7 +32,7 @@
   }
 
   function choosePro(ex: ProExample) {
-    void openIn('pro', () => loadProExample(ex));
+    void openIn('pro', () => loadProExample(ex)).finally(() => openOptions.take());
   }
 
   function onKey(e: KeyboardEvent) {
@@ -49,13 +49,13 @@
       <h3>{t('pro.exampleBtn')}</h3>
       <div class="lib-shelves" role="tablist">
         <button role="tab" class:on={shelf === 'plane'} aria-selected={shelf === 'plane'} onclick={() => { examplesUi.shelf = 'plane'; asking = null; }} data-testid="ex-group-2d">
-          {t('examples.title2d')} <span>{EXAMPLES_2D.length}</span>
+          {t('examples.title2d')} <span>{SHOWN_EXAMPLES_2D.length}</span>
         </button>
         <button role="tab" class:on={shelf === 'space'} aria-selected={shelf === 'space'} onclick={() => { examplesUi.shelf = 'space'; asking = null; }} data-testid="ex-group-3d">
-          {t('examples.title3d')} <span>{EXAMPLES_3D.length}</span>
+          {t('examples.title3d')} <span>{SHOWN_EXAMPLES_3D.length}</span>
         </button>
         <button role="tab" class:on={shelf === 'pro'} aria-selected={shelf === 'pro'} onclick={() => { examplesUi.shelf = 'pro'; asking = null; }} data-testid="ex-group-pro">
-          {t('examples.titlePro')} <span>{PRO_EXAMPLES.length}</span>
+          {t('examples.titlePro')} <span>{SHOWN_PRO_EXAMPLES.length}</span>
         </button>
       </div>
       <span class="lib-spacer"></span>
@@ -63,7 +63,7 @@
     </div>
 
     {#if shelf === 'pro'}
-      <ProExampleGallery {groups} onLoad={choosePro} replaces={() => !holdsAnotherMode('pro')} />
+      <ProExampleLibrary onLoad={choosePro} replaces={() => !holdsAnotherMode('pro')} />
     {:else}
       <div class="lib-grid" data-tour="examples-section">
         {#each items as ex (ex.id)}

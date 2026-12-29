@@ -122,10 +122,9 @@ describe('Section Profile Shapes', () => {
       expect(shape!.holes.length).toBe(1);
     });
 
-    it('estimates I-shape from h and b without explicit shape', () => {
+    it('does not invent a shape from h and b alone', () => {
       const sec: Section = { id: 1, name: 'Unknown', a: 0.003, iz: 2e-5, h: 0.2, b: 0.1 };
-      const shape = createSectionShape(sec);
-      expect(shape).not.toBeNull();
+      expect(createSectionShape(sec)).toBeNull();
     });
 
     it('returns a lipped-C shape for a C section (no cylinder fallback)', () => {

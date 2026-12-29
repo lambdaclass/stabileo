@@ -301,7 +301,7 @@ fn doubly_symmetric_i_e44_when_torsional_length_exceeds() {
 fn biaxial_bending_without_axial_runs_h11b() {
     // H.1.1, last paragraph: biaxial flexure uses H.1.1b without the axial term.
     let m = ipn180(json!({}));
-    let f = Cirsoc301DesignForces { element_id: 0, nu: 0.0, mu_strong: 20.0, mu_weak: 3.0, vu: 0.0 };
+    let f = Cirsoc301DesignForces { element_id: 0, nu: 0.0, mu_strong: 20.0, mu_weak: 3.0, vu: 0.0, tu: 0.0 };
     let r = check_member(&m, &f);
     let i = r.interaction.as_ref().expect("biaxial interaction runs");
     let expect = 20.0 / r.flexure_strong.capacity + 3.0 / r.flexure_weak.as_ref().unwrap().capacity;
@@ -312,7 +312,7 @@ fn biaxial_bending_without_axial_runs_h11b() {
 #[test]
 fn interaction_h11a_by_hand() {
     let m = ipn180(json!({"tensionConnection": {"allElementsConnected": true}}));
-    let f = Cirsoc301DesignForces { element_id: 0, nu: -400.0, mu_strong: 10.0, mu_weak: 0.0, vu: 0.0 };
+    let f = Cirsoc301DesignForces { element_id: 0, nu: -400.0, mu_strong: 10.0, mu_weak: 0.0, vu: 0.0, tu: 0.0 };
     let r = check_member(&m, &f);
     let t = r.tension.as_ref().unwrap();
     let i = r.interaction.as_ref().unwrap();
@@ -325,7 +325,7 @@ fn interaction_h11a_by_hand() {
 #[test]
 fn refused_capacity_refuses_interaction() {
     let m = ipn180(json!({"Lb": 5.0, "J": null}));
-    let f = Cirsoc301DesignForces { element_id: 0, nu: 50.0, mu_strong: 10.0, mu_weak: 0.0, vu: 0.0 };
+    let f = Cirsoc301DesignForces { element_id: 0, nu: 50.0, mu_strong: 10.0, mu_weak: 0.0, vu: 0.0, tu: 0.0 };
     let r = check_member(&m, &f);
     assert!(!r.pass);
     assert!(r.interaction.as_ref().unwrap().not_evaluated.is_some());
@@ -537,6 +537,7 @@ fn certified_enclosures_contain_the_f64_check() {
             mu_strong: rng.range(-300.0, 300.0),
             mu_weak: if rng.next() < 0.5 { 0.0 } else { rng.range(-30.0, 30.0) },
             vu: rng.range(0.0, 400.0),
+            tu: 0.0,
         };
         let r = check_member(&m, &f);
         let zero = DemandBound { n: 0.0, my: 0.0, mz: 0.0, v_weak: 0.0, v_strong: 0.0 };
@@ -571,7 +572,7 @@ fn certified_enclosures_contain_the_f64_check() {
 fn certify_members_over_demand_boxes() {
     let m = ipn180(json!({"tensionConnection": {"allElementsConnected": true}}));
     let d = |nu: f64, mx: f64| BoundedCirsoc301Demand {
-        forces: Cirsoc301DesignForces { element_id: 0, nu, mu_strong: mx, mu_weak: 0.0, vu: 10.0 },
+        forces: Cirsoc301DesignForces { element_id: 0, nu, mu_strong: mx, mu_weak: 0.0, vu: 10.0, tu: 0.0 },
         bound: DemandBound { n: 1.0, my: 0.1, mz: 0.0, v_weak: 0.0, v_strong: 0.1 },
     };
     let res = certify_cirsoc301_members(&CertifiedCirsoc301CheckInput { members: vec![m.clone()], demands: vec![d(-100.0, 10.0), d(-150.0, 5.0)] });
@@ -616,10 +617,10 @@ fn issue_467_qa_not_positive_is_refused_never_above_squash() {
     assert_eq!(c.not_evaluated.as_ref().map(|r| r.key.as_str()), Some("c301.refuse.qNonPositive"));
     assert!(!c.pass);
     assert!(c.capacity <= squash, "φPn {} above the squash load {}", c.capacity, squash);
-    let r = check_member(&m, &Cirsoc301DesignForces { element_id: 1, nu: 0.003, mu_strong: 0.0, mu_weak: 0.0, vu: 0.0 });
+    let r = check_member(&m, &Cirsoc301DesignForces { element_id: 1, nu: 0.003, mu_strong: 0.0, mu_weak: 0.0, vu: 0.0, tu: 0.0 });
     assert!(!r.pass);
     assert!(r.unevaluated.contains(&"compression".to_string()));
-    let over = check_member(&m, &Cirsoc301DesignForces { element_id: 1, nu: 1.01 * squash, mu_strong: 0.0, mu_weak: 0.0, vu: 0.0 });
+    let over = check_member(&m, &Cirsoc301DesignForces { element_id: 1, nu: 1.01 * squash, mu_strong: 0.0, mu_weak: 0.0, vu: 0.0, tu: 0.0 });
     assert!(!over.pass);
 }
 
@@ -629,7 +630,7 @@ fn issue_467_certificate_also_refuses() {
     let out = certify_cirsoc301_members(&CertifiedCirsoc301CheckInput {
         members: vec![m],
         demands: vec![BoundedCirsoc301Demand {
-            forces: Cirsoc301DesignForces { element_id: 1, nu: 0.003, mu_strong: 0.0, mu_weak: 0.0, vu: 0.0 },
+            forces: Cirsoc301DesignForces { element_id: 1, nu: 0.003, mu_strong: 0.0, mu_weak: 0.0, vu: 0.0, tu: 0.0 },
             bound: DemandBound { n: 0.0, my: 0.0, mz: 0.0, v_strong: 0.0, v_weak: 0.0 },
         }],
     });
@@ -651,7 +652,7 @@ fn compact_box_column_matches_hand_e32_and_demand_above_squash_fails() {
     published(r.capacity, 1409.35, 0.001);
     assert!(r.capacity < squash);
     for nu in [squash, 1.0001 * squash, 2.0 * squash] {
-        let o = check_member(&m, &Cirsoc301DesignForces { element_id: 0, nu, mu_strong: 0.0, mu_weak: 0.0, vu: 0.0 });
+        let o = check_member(&m, &Cirsoc301DesignForces { element_id: 0, nu, mu_strong: 0.0, mu_weak: 0.0, vu: 0.0, tu: 0.0 });
         assert!(!o.pass, "Nu = {nu} kN ≥ A·Fy = {squash} kN passed");
     }
 }
@@ -750,7 +751,7 @@ fn tube(l: f64, extra: Value) -> Cirsoc301MemberData {
 }
 
 fn axial(nu: f64) -> Cirsoc301DesignForces {
-    Cirsoc301DesignForces { element_id: 0, nu, mu_strong: 0.0, mu_weak: 0.0, vu: 0.0 }
+    Cirsoc301DesignForces { element_id: 0, nu, mu_strong: 0.0, mu_weak: 0.0, vu: 0.0, tu: 0.0 }
 }
 
 #[test]
@@ -782,10 +783,11 @@ fn tension_slenderness_limit_is_300_and_250_and_the_waivers_hold() {
     assert!(s.pass, "kL/r = 284,6");
     let dynamic = check_member(&tube(9.0, json!({"dynamicActions": true})), &axial(-1.0));
     assert!(!dynamic.slenderness.as_ref().unwrap().pass);
-    assert!(check_member(&tube(20.0, json!({"pretensioned": true})), &axial(-1.0)).slenderness.is_none());
+    // D.1 waives the limit only for cables and solid round bars: a tube declared pretensioned keeps it.
+    assert!(check_member(&tube(20.0, json!({"pretensioned": true})), &axial(-1.0)).slenderness.is_some());
     assert!(check_member(&tube(20.0, json!({"sizedByTension": true})), &axial(1.0)).slenderness.is_none());
     assert!(check_member(&tube(20.0, json!({"sizedByTension": true})), &axial(-1.0)).slenderness.is_some());
-    assert!(check_member(&tube(20.0, json!({})), &Cirsoc301DesignForces { element_id: 0, nu: 0.0, mu_strong: 1.0, mu_weak: 0.0, vu: 0.0 })
+    assert!(check_member(&tube(20.0, json!({})), &Cirsoc301DesignForces { element_id: 0, nu: 0.0, mu_strong: 1.0, mu_weak: 0.0, vu: 0.0, tu: 0.0 })
         .slenderness
         .is_none());
 }
@@ -840,10 +842,10 @@ fn rhs(h: f64, b: f64, t: f64, extra: Value) -> Cirsoc301MemberData {
 }
 
 #[test]
-fn f7_tube_with_a_noncompact_flange_interpolates_to_fy_s() {
-    // 200×100×2,6, Fy = 235: b/t = (100 − 7,8)/2,6 = 35,5 between λpf = 32,7 and λrf = 40,8 (case 18).
+fn a_seamless_tube_with_a_noncompact_flange_interpolates_to_fy_s() {
+    // 200×100×2,6, Fy = 235: b/t = (100 − 7,8)/2,6 = 35,5 between λpf = 32,7 and λrf = 40,8 (Tabla 2.2.1, case 2a).
     let (h, b, t) = (0.2, 0.1, 0.0026);
-    let m = rhs(h, b, t, json!({}));
+    let m = rhs(h, b, t, json!({"builtUp": false}));
     let r = check_flexure(&m, 1.0, true);
     assert_eq!(r.clause, "F.7");
     let (hm, bm, tm): (f64, f64, f64) = (200.0, 100.0, 2.6);
@@ -857,11 +859,11 @@ fn f7_tube_with_a_noncompact_flange_interpolates_to_fy_s() {
 }
 
 #[test]
-fn f7_box_ltb_reads_the_load_height_and_j() {
-    // A deep narrow tube, long unbraced: F.7.2 with 0,13 / 2,0 on the web and 0,12 / 1,8 on the top flange.
+fn a_seamless_tube_ltb_reads_the_load_height_and_j() {
+    // A deep narrow tube, long unbraced: 5.1.2 with 0,13 / 2,0 on the web and 0,12 / 1,8 on the top flange.
     let (h, b, t) = (0.3, 0.1, 0.008);
-    let web = rhs(h, b, t, json!({"Lb": 30.0, "L": 30.0, "loadPosition": "web"}));
-    let top = rhs(h, b, t, json!({"Lb": 30.0, "L": 30.0, "loadPosition": "topFlange"}));
+    let web = rhs(h, b, t, json!({"builtUp": false, "Lb": 30.0, "L": 30.0, "loadPosition": "web"}));
+    let top = rhs(h, b, t, json!({"builtUp": false, "Lb": 30.0, "L": 30.0, "loadPosition": "topFlange"}));
     let rw = check_flexure(&web, 1.0, true);
     let rt = check_flexure(&top, 1.0, true);
     assert!(rt.capacity < rw.capacity, "a top-flange load lowers Mn: {} vs {}", rt.capacity, rw.capacity);
@@ -937,7 +939,7 @@ fn f10_equal_leg_angle_and_h2_with_axial_force() {
     let f = check_flexure(&m, 0.5, true);
     assert_eq!(f.clause, "F.10");
     assert!(f.capacity > 0.0 && f.capacity.is_finite());
-    let r = check_member(&m, &Cirsoc301DesignForces { element_id: 0, nu: -20.0, mu_strong: 0.3, mu_weak: 0.0, vu: 0.0 });
+    let r = check_member(&m, &Cirsoc301DesignForces { element_id: 0, nu: -20.0, mu_strong: 0.3, mu_weak: 0.0, vu: 0.0, tu: 0.0 });
     let h2 = r.interaction.as_ref().expect("axial force and flexure on an angle");
     assert_eq!(h2.clause, "H.2");
     assert!(h2.not_evaluated.is_none());
@@ -976,8 +978,8 @@ fn cirsoc_reads_an_unequal_leg_angle_on_its_principal_axes_as_aisc_does() {
 fn a_single_angle_bent_and_loaded_axially_is_certified_on_h2_as_it_is_checked() {
     let zero = DemandBound { n: 0.0, my: 0.0, mz: 0.0, v_weak: 0.0, v_strong: 0.0 };
     for (m, f) in [
-        (single_angle("e5aLong", 2.0, 0.1, 0.1, 0.01), Cirsoc301DesignForces { element_id: 0, nu: 20.0, mu_strong: 2.0, mu_weak: 0.0, vu: 1.0 }),
-        (single_angle("e5aLong", 2.0, 0.15, 0.1, 0.01), Cirsoc301DesignForces { element_id: 0, nu: 15.0, mu_strong: 3.0, mu_weak: 1.2, vu: 1.0 }),
+        (single_angle("e5aLong", 2.0, 0.1, 0.1, 0.01), Cirsoc301DesignForces { element_id: 0, nu: 20.0, mu_strong: 2.0, mu_weak: 0.0, vu: 1.0, tu: 0.0 }),
+        (single_angle("e5aLong", 2.0, 0.15, 0.1, 0.01), Cirsoc301DesignForces { element_id: 0, nu: 15.0, mu_strong: 3.0, mu_weak: 1.2, vu: 1.0, tu: 0.0 }),
     ] {
         let r = check_member(&m, &f);
         let x = r.interaction.as_ref().expect("the f64 check reads H.2");
@@ -1001,4 +1003,73 @@ fn the_gap_between_a_pair_of_angles_adds_no_steel_to_its_strong_axis() {
     let (tight, apart) = (mp(0.0), mp(0.012));
     assert!((tight.0 - apart.0).abs() < 0.5, "Zx {} vs {}", tight.0, apart.0);
     assert!((tight.1 - apart.1).abs() < 1e-3, "Mp {} vs {}", tight.1, apart.1);
+}
+
+// ───────────── A tie («tensor»): a solid round bar ─────────────
+
+fn rod(d_mm: f64, l: f64) -> Cirsoc301MemberData {
+    let d = d_mm / 1000.0;
+    let a = std::f64::consts::PI * d * d / 4.0;
+    let i = std::f64::consts::PI * d.powi(4) / 64.0;
+    member(json!({ "shape": "rod", "A": a, "Iz": i, "Iy": i, "h": d, "b": d, "tw": d / 2.0, "tf": d / 2.0, "L": l, "Lb": l }))
+}
+
+#[test]
+fn a_round_bar_in_tension_keeps_the_limit_of_d1_unless_it_is_declared_pretensioned() {
+    // CIRSOC 301-2018 D.1: kL/r ≤ 300 (250 under dynamic actions other than wind); the limit is waived
+    // for cables and solid round bars that carry a pretension keeping them in tension under service loads.
+    // Ø16 over 9 m: L/r = 9000/4 = 2250. Working in tension only is no pretension.
+    let m = rod(16.0, 9.0);
+    assert_eq!(slenderness_limit(&m, false), Some((300.0, "D.1")));
+    assert_eq!(slenderness_limit(&m, true).map(|(l, _)| l), Some(200.0));
+    let t = check_member(&m, &axial(-1.0));
+    let s = t.slenderness.as_ref().expect("D.1 runs on a round bar with no pretension");
+    published(s.demand, 2250.0, 1e-9);
+    assert!(!s.pass);
+    let rod_with = |extra: serde_json::Value| {
+        let d: f64 = 0.016;
+        let (a, i) = (std::f64::consts::PI * d * d / 4.0, std::f64::consts::PI * d.powi(4) / 64.0);
+        let mut v = json!({ "shape": "rod", "A": a, "Iz": i, "Iy": i, "h": d, "b": d, "tw": d / 2.0, "tf": d / 2.0, "L": 9.0, "Lb": 9.0 });
+        for (k, x) in extra.as_object().unwrap() { v[k] = x.clone(); }
+        member(v)
+    };
+    let dynamic = rod_with(json!({ "dynamicActions": true }));
+    assert_eq!(slenderness_limit(&dynamic, false), Some((250.0, "D.1")));
+    let pre = rod_with(json!({ "pretensioned": true }));
+    assert_eq!(slenderness_limit(&pre, false), None);
+    assert!(check_member(&pre, &axial(-1.0)).slenderness.is_none());
+    // A pretension does not waive the compression limit: E.2 still reads it.
+    assert_eq!(slenderness_limit(&pre, true).map(|(l, _)| l), Some(200.0));
+    assert!(check_member(&pre, &axial(1.0)).slenderness.is_some());
+}
+
+#[test]
+fn a_round_bar_yields_in_bending_on_its_plastic_modulus_up_to_one_and_a_half_times_the_elastic() {
+    // Ø20: Z = 20³/6 = 1333,3 mm³, S = π·20³/32 = 785,4 mm³; 1,5·S = 1178,1 < Z, so
+    // Mn = 1,5·Fy·S = 1,5·235·785,4 = 276 858 N·mm = 0,2769 kN·m; φMn = 0,90·Mn = 0,2492 kN·m.
+    let o = check_flexure(&rod(20.0, 2.0), 0.1, true);
+    published(o.capacity, 0.9 * 1.5 * 235.0 * std::f64::consts::PI * 8000.0 / 32.0 / 1e6, 1e-9);
+    assert_eq!(o.clause, "F.11");
+}
+
+#[test]
+fn a_round_bar_under_aisc_360_22_yields_in_bending_up_to_one_point_six_times_the_elastic() {
+    // AISC 360-22 F11-1: Mn = Mp = Fy·Z ≤ 1,6·Fy·Sx for rounds. Ø20: 1,6·S = 1256,6 < Z = 1333,3, so
+    // Mn = 1,6·235·785,4 = 295 310 N·mm; φMn = 0,90·Mn = 0,2658 kN·m.
+    let d = 0.02;
+    let a = std::f64::consts::PI * d * d / 4.0;
+    let i = std::f64::consts::PI * d.powi(4) / 64.0;
+    let m = member(json!({ "shape": "rod", "A": a, "Iz": i, "Iy": i, "h": d, "b": d, "tw": d / 2.0, "tf": d / 2.0, "L": 2.0, "Lb": 2.0, "spec": "aisc360-22" }));
+    let o = check_flexure(&m, 0.1, true);
+    published(o.capacity, 0.9 * 1.6 * 235.0 * std::f64::consts::PI * 8000.0 / 32.0 / 1e6, 1e-9);
+    assert_eq!(o.clause, "F11");
+}
+
+#[test]
+fn a_round_bar_takes_shear_on_half_its_area_as_an_approximation_named_so() {
+    // Ø20: Ag = 314,16 mm²; Vn = 0,6·235·157,08 = 22 148 N; φVn = 0,90·Vn = 19,93 kN.
+    let o = check_shear(&rod(20.0, 2.0), 1.0);
+    published(o.capacity, 0.9 * 0.6 * 235.0 * std::f64::consts::PI * 400.0 / 4.0 / 2.0 / 1000.0, 1e-9);
+    // Chapter G has no clause for a solid round bar: the check says it is an approximation, not G.5's.
+    assert_eq!(o.clause, "G (approx.)");
 }

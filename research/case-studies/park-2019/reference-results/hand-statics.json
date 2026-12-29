@@ -1,0 +1,95 @@
+{
+ "baseMoment": 1000000.0,
+ "baseShear": 6898.891295103,
+ "braceCosine": 0.588499809,
+ "instants": {
+  "corner": {
+   "forceDeg": 80.507218,
+   "momentOnEastWestLegs": 4.290432773,
+   "momentOnNorthSouthLegs": 0.717416628,
+   "readResultant": 4.373237,
+   "scaleToTable1": 0.994686593
+  },
+  "face": {
+   "forceDeg": 65.412555,
+   "momentOnEastWestLegs": 5.983373666,
+   "momentOnNorthSouthLegs": 2.737816569,
+   "readResultant": 6.609281,
+   "scaleToTable1": 0.995569662
+  }
+ },
+ "legRatio": {
+  "paperTable2": 0.708653846,
+  "readingPart": 0.016452493,
+  "roundingPart": 0.003440744,
+  "statics": 0.71705914,
+  "tolerance": 0.0199
+ },
+ "legs": {
+  "note": "four legs at mid-side: a moment about one face axis loads only the two legs off that axis, so the largest leg force follows the largest moment component",
+  "sameMomentCornerOverFace": 0.707106781
+ },
+ "stacks": [
+  {
+   "chevronCorner": 2055.369435562,
+   "chevronFace": 2906.731331459,
+   "mastCoupleCorner": 10604.354522043,
+   "mastCoupleFace": 14996.821985286,
+   "overturning": 716848.090896683,
+   "stack": 1,
+   "storyShear": 6842.44332854,
+   "vertexLevel": 10
+  },
+  {
+   "chevronCorner": 1762.617360193,
+   "chevronFace": 2492.717376059,
+   "mastCoupleCorner": 7483.368022897,
+   "mastCoupleFace": 10583.08055021,
+   "overturning": 505871.250300022,
+   "stack": 2,
+   "storyShear": 5867.854794545,
+   "vertexLevel": 18
+  },
+  {
+   "chevronCorner": 1441.093405399,
+   "chevronFace": 2038.013838562,
+   "mastCoupleCorner": 4857.47336782,
+   "mastCoupleFace": 6869.504715638,
+   "overturning": 328362.325407482,
+   "stack": 3,
+   "storyShear": 4797.483015446,
+   "vertexLevel": 26
+  },
+  {
+   "chevronCorner": 1098.16753531,
+   "chevronFace": 1553.043422193,
+   "mastCoupleCorner": 2767.31187615,
+   "mastCoupleFace": 3913.569986568,
+   "overturning": 187068.64535793,
+   "stack": 4,
+   "storyShear": 3655.863026662,
+   "vertexLevel": 34
+  },
+  {
+   "chevronCorner": 737.942679129,
+   "chevronFace": 1043.608545079,
+   "mastCoupleCorner": 1244.322569771,
+   "mastCoupleFace": 1759.737854137,
+   "overturning": 84115.469427741,
+   "stack": 5,
+   "storyShear": 2456.653716013,
+   "vertexLevel": 42
+  },
+  {
+   "chevronCorner": 363.077081876,
+   "chevronFace": 513.468533376,
+   "mastCoupleCorner": 314.463117842,
+   "mastCoupleFace": 444.718006119,
+   "overturning": 21257.520692487,
+   "stack": 6,
+   "storyShear": 1208.704534399,
+   "vertexLevel": 50
+  }
+ ],
+ "storyHeight": 4.104310345
+}

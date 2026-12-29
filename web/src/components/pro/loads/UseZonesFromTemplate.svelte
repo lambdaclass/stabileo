@@ -1,5 +1,6 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import { portal } from '../../../lib/utils/portal';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Zones from a template's closed outlines: the template, the layers holding room outlines,
    * then each outline with the label inside it and the use it suggests (pending until confirmed).
@@ -38,9 +39,9 @@
 
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape') onclose(); }} />
 
-<div class="zt-overlay" onclick={onclose} role="presentation">
+<div use:portal class="zt-overlay" onclick={onclose} role="presentation">
   <div class="zt" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="-1" aria-label={t('useZones.fromTemplate')} data-testid="zones-from-template-dialog">
-    <h3>{t('useZones.fromTemplate')}</h3>
+    <h3>{t('useZones.fromTemplate')}<InfoTip text={t('useZones.fromTemplateHint')} /></h3>
     <label>{t('underlay.title')} <select bind:value={uid}>{#each templates as x (x.id)}<option value={x.id}>{x.name}</option>{/each}</select></label>
     {#if u}
       <div class="zt-layers">{#each u.layers ?? [] as l (l)}<label><input type="checkbox" checked={layers.includes(l)} onchange={() => (layers = layers.includes(l) ? layers.filter((x) => x !== l) : [...layers, l])} /> {l}</label>{/each}</div>
@@ -58,7 +59,6 @@
           {/each}
         </tbody>
       </table>
-      <Hint text={t('useZones.fromTemplateHint')} />
     {/if}
     {#if result}<p data-testid="zones-from-template-result">{result}</p>{/if}
     <div class="zt-actions">

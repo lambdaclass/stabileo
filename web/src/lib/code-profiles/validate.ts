@@ -1,6 +1,7 @@
 import { FORMULAS } from './formulas';
 import { isUnit, scalarMagnitude, scalarUnit, type Unit } from './units';
-import { PROFILE_SCHEMA_VERSION, STATUSES, type ProfileIssue } from './types';
+import { CHECKED_WEIGHT, CODE_TEXT_KINDS, PROFILE_SCHEMA_VERSION, PROVISION_KINDS, SOURCE_WEIGHTS, STATUSES, type Cite, type ProfileIssue, type Source, type SourceKind } from './types';
+import { corroboration, reachesChecked } from './redundancy';
 
 type Obj = Record<string, unknown>;
 
@@ -21,19 +22,40 @@ const ACTIONS = ['permanent', 'imposed', 'roofImposed', 'snow', 'rain', 'wind', 
 
 class Checker {
   readonly issues: ProfileIssue[] = [];
-  constructor(private readonly sources: ReadonlySet<string>) {}
+  private readonly ids: ReadonlySet<string>;
+  constructor(private readonly sources: readonly Source[]) { this.ids = new Set(sources.map((s) => s.id)); }
 
   fail(path: string, message: string) { this.issues.push({ path, message }); }
 
   cite(c: unknown, path: string) {
     if (!isObj(c) || !isStr(c.clause)) return this.fail(path, 'a cite needs a clause');
-    if (c.source !== undefined && !this.sources.has(String(c.source))) this.fail(join(path, 'source'), `unknown source "${String(c.source)}"`);
+    if (c.source !== undefined && !this.ids.has(String(c.source))) this.fail(join(path, 'source'), `unknown source "${String(c.source)}"`);
+    const own = this.sources.find((s) => s.id === (c.source ?? this.sources[0]?.id));
+    if (own && !CODE_TEXT_KINDS.includes(own.kind)) this.fail(join(path, 'source'), `"${own.id}" is a ${own.kind} source; a cite's own source is the code text`);
+    if (c.alsoIn === undefined) return;
+    if (!Array.isArray(c.alsoIn)) return this.fail(join(path, 'alsoIn'), 'a list of source ids');
+    const seen = new Set<string>();
+    c.alsoIn.forEach((id, i) => {
+      const p = join(join(path, 'alsoIn'), i);
+      if (!this.ids.has(String(id))) this.fail(p, `unknown source "${String(id)}"`);
+      else if (id === own?.id) this.fail(p, `"${String(id)}" is already the cite's own source`);
+      else if (seen.has(String(id))) this.fail(p, `"${String(id)}" is listed twice`);
+      seen.add(String(id));
+    });
+  }
+
+  checked(x: Obj, path: string) {
+    const cites = (Array.isArray(x.cite) ? x.cite : [x.cite]).filter(isObj) as unknown as Cite[];
+    if (!cites.length) return this.fail(join(path, 'status'), 'a checked value needs a cite');
+    const c = corroboration(this.sources, cites);
+    if (!reachesChecked(c)) this.fail(join(path, 'status'), `checked needs sources weighing ${CHECKED_WEIGHT}, one of them official or legal; these weigh ${c.weight}${c.hasOfficial ? '' : ' with none official or legal'}`);
   }
 
   walk(x: unknown, path: string) {
     if (Array.isArray(x)) { x.forEach((v, i) => this.walk(v, join(path, i))); return; }
     if (!isObj(x)) return;
     if ('status' in x && !(STATUSES as readonly unknown[]).includes(x.status)) this.fail(join(path, 'status'), `unknown status "${String(x.status)}"`);
+    if ('provision' in x && !(PROVISION_KINDS as readonly unknown[]).includes(x.provision)) this.fail(join(path, 'provision'), `unknown provision "${String(x.provision)}"; one of ${PROVISION_KINDS.join(', ')}`);
     if ('unit' in x && !isUnit(x.unit)) this.fail(join(path, 'unit'), `unknown unit "${String(x.unit)}"`);
     if ('v' in x) {
       const expected = scalarUnit(path);
@@ -44,6 +66,7 @@ class Checker {
       }
     }
     if ('v' in x && !('cite' in x)) this.fail(path, 'a value needs a cite');
+    if (x.status === 'checked') this.checked(x, path);
     if ('cite' in x) {
       if (Array.isArray(x.cite)) x.cite.forEach((c, i) => this.cite(c, join(join(path, 'cite'), i)));
       else this.cite(x.cite, join(path, 'cite'));
@@ -109,7 +132,13 @@ function checkMeta(c: Checker, meta: unknown) {
   if (!Number.isInteger(meta.revision) || (meta.revision as number) < 1) c.fail('meta.revision', 'must be a whole number from 1');
   if (!Array.isArray(meta.maintainers)) c.fail('meta.maintainers', 'required');
   if (!Array.isArray(meta.sources) || !meta.sources.length) return c.fail('meta.sources', 'at least one source');
-  meta.sources.forEach((s, i) => { if (!isObj(s) || !isStr(s.id) || !isStr(s.title) || !isStr(s.edition)) c.fail(`meta.sources.${i}`, 'a source needs id, title and edition'); });
+  const kinds = Object.keys(SOURCE_WEIGHTS) as SourceKind[];
+  meta.sources.forEach((s, i) => {
+    if (!isObj(s) || !isStr(s.id) || !isStr(s.title) || !isStr(s.edition)) return c.fail(`meta.sources.${i}`, 'a source needs id, title and edition');
+    if (!kinds.includes(s.kind as SourceKind)) c.fail(`meta.sources.${i}.kind`, `must be one of ${kinds.join(', ')}`);
+    if (s.url !== undefined && !(isStr(s.url) && /^https?:\/\//.test(s.url))) c.fail(`meta.sources.${i}.url`, 'an http(s) address');
+    if (s.work !== undefined && !isStr(s.work)) c.fail(`meta.sources.${i}.work`, 'the name of the text the source belongs to');
+  });
 }
 
 function checkOccupancies(c: Checker, doc: Obj) {
@@ -182,6 +211,11 @@ function checkLoads(c: Checker, doc: Obj) {
   }
 }
 
+const OPTIONAL_RC_FORMULAS: ReadonlyArray<readonly [string, ...string[]]> = [
+  ['slabs.maxSpacing', 'slabSpacing.depthAbs'], ['columns.tieSpacing', 'ties.barAbs', 'ties.barSideAbs'],
+  ['columns.minEccentricity', 'eccentricity.lengthAbs'], ['anchorageMin', 'anchorage.straightMin'],
+];
+
 function checkRc(c: Checker, doc: Obj) {
   c.require(doc, 'materials.steel.es', 'val');
   const kind = at(doc, 'resistance.kind');
@@ -192,21 +226,23 @@ function checkRc(c: Checker, doc: Obj) {
     for (const k of ['tension', 'compressionTied', 'compressionSpiral', 'shear']) { c.require(doc, `resistance.${k}`, 'val'); c.range(doc, `resistance.${k}`, 0, 1); }
     c.require(doc, 'resistance.strainTension', 'val');
   } else c.fail('resistance.kind', 'must be gamma or phi');
-  c.require(doc, 'beams.minSteel', 'formula', ['minSteel.tensileRatio']);
+  c.require(doc, 'beams.minSteel', 'formula', ['minSteel.tensileRatio', 'minSteel.crackingMoment']);
   c.require(doc, 'beams.maxRatio', 'val');
-  c.require(doc, 'beams.linkMin', 'formula', ['minLinks.sqrtFc']);
+  c.require(doc, 'beams.linkMin', 'formula', ['minLinks.sqrtFc', 'minLinks.ratio']);
   c.require(doc, 'beams.linkMaxSpacing', 'val');
   if (at(doc, 'beams.xuLimit') !== undefined) c.require(doc, 'beams.xuLimit', 'table');
   if (at(doc, 'beams.highStrengthDuctilityNumerator') !== undefined) {
     c.require(doc, 'beams.highStrengthDuctilityNumerator', 'val');
     c.range(doc, 'beams.highStrengthDuctilityNumerator', Number.MIN_VALUE, 1);
   }
-  c.require(doc, 'shear', 'formula', ['shear.variableStrut']);
+  c.require(doc, 'shear', 'formula', ['shear.variableStrut', 'shear.fixedStrut']);
   if (at(doc, 'punching.vmax') !== undefined) c.require(doc, 'punching.vmax', 'formula', ['punching.vmax']);
-  c.require(doc, 'columns.rhoMin', 'formula', ['columnSteel.axialOrArea']);
+  c.require(doc, 'columns.rhoMin', 'formula', ['columnSteel.axialOrArea', 'columnSteel.axialCapped']);
   c.require(doc, 'columns.rhoMax', 'val');
   c.require(doc, 'columns.minBarDia', 'val');
-  c.require(doc, 'columns.slenderness', 'formula', ['slenderness.limitABC']);
+  c.require(doc, 'columns.slenderness', 'formula', ['slenderness.limitABC', 'slenderness.limitPlain']);
+  for (const [path, ...forms] of OPTIONAL_RC_FORMULAS) if (at(doc, path) !== undefined) c.require(doc, path, 'formula', forms);
+  for (const path of ['beams.linkMaxSpacingAbs', 'columns.maxBarSpacing', 'walls.effectiveThickness']) if (at(doc, path) !== undefined) c.require(doc, path, 'val');
 }
 
 function collectStatus(x: unknown, path: string, out: string[]) {
@@ -227,7 +263,7 @@ export function toConfirmPaths(doc: unknown): string[] {
 export function validateProfile(doc: unknown): ProfileIssue[] {
   if (!isObj(doc)) return [{ path: '', message: 'a profile is an object' }];
   const meta = isObj(doc.meta) ? doc.meta : {};
-  const sources = new Set((Array.isArray(meta.sources) ? meta.sources : []).map((s) => (isObj(s) ? String(s.id) : '')));
+  const sources = (Array.isArray(meta.sources) ? meta.sources : []).filter(isObj) as unknown as Source[];
   const c = new Checker(sources);
   checkMeta(c, doc.meta);
   c.walk(doc, '');

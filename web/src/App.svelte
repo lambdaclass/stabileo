@@ -1,15 +1,13 @@
 <script lang="ts">
-  import OutdatedNotice from './components/pro/design/OutdatedNotice.svelte';
-  import { modelAuditFeatures } from './lib/provenance/under-audit';
+  import { modelAuditFeatures, underAudit } from './lib/provenance/under-audit';
   import { verificationStore } from './lib/store/verification.svelte';
   import { accountGate } from './lib/store/account-gate.svelte';
   import { editorNeedsAccount, framedByAnotherPage } from './lib/store/editor-gate';
   import { userComponent, axisName, twoD } from './lib/axes/display';
   import { provideEditorActivity } from './lib/utils/editor-activity';
-  // First: every dictionary entry, before anything here renders (the store starts with the public
-  // pages' entries only; Root.svelte loads this component on the first app route).
-  import './lib/i18n/full-dictionaries';
-  import { seedProStarterLibrary } from './lib/pro/pro-starter-library';
+  // First: the English entries, before anything here renders; Root.svelte awaits the reader's language before it loads this component.
+  import './lib/i18n/app-dictionaries';
+  import { followCountry, seedProStarterLibrary } from './lib/pro/pro-starter-library';
   import ProQuickEdit from './components/pro/ProQuickEdit.svelte';
   import ProgressToasts from './components/ProgressToasts.svelte';
   import type { Snippet } from 'svelte';
@@ -17,11 +15,14 @@
   import { captureFigure } from './lib/export/figure';
   import { viewportCanvas } from './lib/utils/viewport-canvas';
   import { onMount, untrack, tick } from 'svelte';
+  import { watchHeaderFit } from './lib/utils/header-fit';
   import LocaleSelect from './components/LocaleSelect.svelte';
+  import VariantSelect from './components/VariantSelect.svelte';
   import AccountButton from './components/account/AccountButton.svelte';
   import { authStore } from './lib/store/auth.svelte';
   import { accounts } from './lib/features';
   import { hasLoadCarrying3D } from './lib/engine/solver-service';
+  import { solveRunning } from './lib/store/solve-progress.svelte';
   import AdoptedReinforcementNotice from './components/AdoptedReinforcementNotice.svelte';
   import ModelNoticeBoard from './components/notices/ModelNoticeBoard.svelte';
   import ContainmentBanner from './components/ContainmentBanner.svelte';
@@ -32,9 +33,6 @@
   import { fragmentFromCode } from './lib/model/edit/fragment-code';
   import { placementStore } from './lib/store/placement.svelte';
   import StatusBar from './components/StatusBar.svelte';
-  import WhatsNewNotice from './components/WhatsNewNotice.svelte';
-  import ResultsDisclaimer from './components/legal/ResultsDisclaimer.svelte';
-  import UsageNotice from './components/legal/UsageNotice.svelte';
   import TermsUpdateDialog from './components/legal/TermsUpdateDialog.svelte';
   import AccountGateDialog from './components/account/AccountGateDialog.svelte';
   import FeedbackDialog from './components/account/FeedbackDialog.svelte';
@@ -58,13 +56,15 @@
   import { deleteSelection } from './lib/actions/delete-selection';
   import { keyKeptByPanel } from './lib/utils/keeps-keys';
   import { overlayWasOpenAtKeydown } from './lib/utils/modal-overlay';
-  import { cameraActions } from './lib/pro/camera-actions';
   import SheetGrab from './components/SheetGrab.svelte';
-  import ProVideosOffer from './components/pro/ProVideosOffer.svelte';
+  import PhoneFileMenu from './components/shell/PhoneFileMenu.svelte';
+  import PhonePointerButton from './components/shell/PhonePointerButton.svelte';
+  import PhoneViewButton from './components/shell/PhoneViewButton.svelte';
+  import { proPhoneStage } from './lib/pro/phone-stage.svelte';
   import ProViewer from './components/pro/ProViewer.svelte';
   import StoreyScopeBar from './components/pro/StoreyScopeBar.svelte';
+  import BomboneraComplete from './components/pro/BomboneraComplete.svelte';
   import ProLinkedLayer from './components/pro/ProLinkedLayer.svelte';
-  import ProSaveStatus from './components/pro/ProSaveStatus.svelte';
   import ContactMenu from './components/ContactMenu.svelte';
   import {
     loadAutosave, clearAutosave,
@@ -88,6 +88,9 @@
   import ExamplesDialog from './components/library/ExamplesDialog.svelte';
   import TutorialsDialog from './components/library/TutorialsDialog.svelte';
   import { examplesUi } from './lib/store/examples-ui.svelte';
+  import { exampleLinkSolves, openExampleLink } from './lib/store/open-example-link';
+  import { defaultNamesNow, followLanguage } from './lib/store/default-names';
+  import InfoTip from './components/InfoTip.svelte';
   import ProToBasicDialog from './components/shell/ProToBasicDialog.svelte';
   import ProjectSettingsDialog from './components/shell/ProjectSettingsDialog.svelte';
   import { projectSettings } from './lib/store/project-settings.svelte';
@@ -171,8 +174,10 @@
       if (!d) return;
       openBasicPanel(d.panel, { toggle: d.toggle, dataTab: d.dataTab });
     };
+    const onSwitch = (e: Event) => switchWorkspace((e as CustomEvent<Workspace>).detail);
     window.addEventListener(OPEN_PANEL_EVENT, onOpen);
-    return () => window.removeEventListener(OPEN_PANEL_EVENT, onOpen);
+    window.addEventListener(SWITCH_WORKSPACE_EVENT, onSwitch);
+    return () => { window.removeEventListener(OPEN_PANEL_EVENT, onOpen); window.removeEventListener(SWITCH_WORKSPACE_EVENT, onSwitch); };
   });
 
   function openBasicPanel(panel: string | null, opts: { toggle?: boolean; dataTab?: string } = {}) {
@@ -303,14 +308,17 @@
    */
   const aiPanelOpen = $derived(
     uiStore.appMode === 'pro'
-      ? uiStore.rightDrawerOpen && uiStore.proActiveTab === 'ai'
+      ? uiStore.rightDrawerOpen && uiStore.proActiveTab === 'ai' && !(uiStore.isMobile && proPhoneStage.gridOpen)
       : basicPanel === 'ai',
   );
 
   function openAiPanel() {
     if (uiStore.appMode === 'pro') {
-      if (aiPanelOpen) { uiStore.rightDrawerOpen = false; return; }
+      // Open but folded away (the panel's own close hides it): the AI button shows it again, not closes it.
+      if (aiPanelOpen && (uiStore.isMobile || uiStore.proPanelVisible)) { uiStore.rightDrawerOpen = false; return; }
       uiStore.proActiveTab = 'ai';
+      // A phone's sheet shows the stage's commands first: folded, it shows the AI, as Settings does.
+      if (uiStore.isMobile) proPhoneStage.settle();
       uiStore.rightDrawerOpen = true;
       uiStore.proPanelVisible = true;
     } else {
@@ -318,22 +326,11 @@
     }
   }
 
-  /* ── PRO's phone camera button ─────────────────────────────────────────
-   *
-   * The stage selector that used to live here moved into the sheet, beside the
-   * one that picks a command — two halves of "where am I" belong together, and
-   * a phone bar has better uses for two slots. See `ProPanel.svelte`.
-   */
-  let camMenu = $state(false);
-  let camPickId = $state('fit');
-  const camActions = $derived(cameraActions());
-  /*
-   * Falls back to the first action rather than to whatever `camPickId` held.
-   * The list is built from store state, so an id can stop existing if the set
-   * ever changes; a face that renders `undefined` is worse than one that has
-   * quietly gone back to Zoom-to-fit.
-   */
-  const camPicked = $derived(camActions.find((c) => c.id === camPickId) ?? camActions[0]);
+  const PHONE_STAGES = [
+    { id: 'model', labelKey: 'proRibbon.stageModel', icon: 'element' },
+    { id: 'analyse', labelKey: 'ribbon.tabAnalyse', icon: 'moment' },
+    { id: 'design', labelKey: 'proRibbon.stageDesign', icon: 'section' },
+  ] as const;
 
   $effect(() => {
     const r = fitRequest.pending;
@@ -351,10 +348,7 @@
      * still framed for the full viewport: 45 vh of canvas gone and the
      * structure sitting wherever it had been, usually half behind the sheet.
      */
-    const open =
-      uiStore.isMobile &&
-      ((uiStore.appMode === 'basico' && !!basicPanel) ||
-        (uiStore.appMode === 'pro' && uiStore.rightDrawerOpen));
+    const open = phonePanelOpen;
     if (open === sheetWasOpen) return;
     sheetWasOpen = open;
     if (modelStore.nodes.size === 0) return;
@@ -374,24 +368,26 @@
   import SectionStressPanel from './components/SectionStressPanel.svelte';
   import KinematicPanel from './components/KinematicPanel.svelte';
   import StressPickHint from './components/stress/StressPickHint.svelte';
-  import ColourScaleLegend from './components/ColourScaleLegend.svelte';
+  import ResultLegendDock from './components/viewport/ResultLegendDock.svelte';
   import SwitchTo2DDialog from './components/SwitchTo2DDialog.svelte';
   import AxesPicker from './components/axes/AxesPicker.svelte';
   import RecheckNotice from './components/RecheckNotice.svelte';
-  import WorkspaceSaveNotice from './components/WorkspaceSaveNotice.svelte';
+  import JointPrompt from './components/pro/joints/JointPrompt.svelte';
+  import AskDialog from './components/shell/AskDialog.svelte';
+  import AppNotices from './components/notices/AppNotices.svelte';
+  import { appNotices } from './lib/notices/app-notices.svelte';
+  import { tokensReceived } from './lib/ai/tokens-received.svelte';
   import { prepareExportProvenance, pngWithProvenance } from './lib/export/provenance-attach';
   import ReproduceDialog from './components/ReproduceDialog.svelte';
   import { mohrPanel, openMohr } from './lib/mohr/panel.svelte';
   import { readAppLink, APP_LINK_KEYS } from './lib/mohr/state';
-  import TabBar from './components/TabBar.svelte';
+  import TabSwitcher from './components/TabSwitcher.svelte';
   import MobileResultsPanel from './components/MobileResultsPanel.svelte';
   import KeyboardShortcuts from './components/KeyboardShortcuts.svelte';
-  import { OPEN_PANEL_EVENT } from './lib/tool-keys';
+  import { OPEN_PANEL_EVENT, SWITCH_WORKSPACE_EVENT } from './lib/tool-keys';
   import Icon from './components/ribbon/Icon.svelte';
-  import ProPanel from './components/pro/ProPanel.svelte';
-  import RebarWorkspace from './components/pro/design/RebarWorkspace.svelte';
-  import DesignDesk from './components/pro/desk/DesignDesk.svelte';
-  import BridgeWorkbench from './components/pro/bridge/BridgeWorkbench.svelte';
+  import { proShell, loadProShell } from './lib/pro/pro-shell.svelte';
+  import { planReading } from './lib/plan-reading/store.svelte';
   import { bridgeUi } from './lib/store/bridge.svelte';
   import { bridgeData } from './lib/bridge/apply';
   import { deskUi, deskLayout } from './lib/store/design-desk-ui.svelte';
@@ -401,6 +397,14 @@
   import { rebarWorkspace } from './lib/store/rebar-workspace.svelte';
   /** Design docks beside the viewer on a desktop PRO screen; elsewhere it is a full-screen sheet. */
   const deskDocked = $derived(uiStore.appMode === 'pro' && !uiStore.isMobile);
+  const pro = $derived(proShell.parts);
+  $effect(() => {
+    if (pro || !(uiStore.appMode === 'pro' || deskUi.open || rebarWorkspace.open)) return;
+    const load = () => void loadProShell().catch(() => {});
+    load();
+    window.addEventListener('online', load);
+    return () => window.removeEventListener('online', load);
+  });
   /*
    * The Design stage IS the desk: a design view opens it, any other view closes it, and opening or
    * closing it directly moves the view (`design-navigation.ts`). Outside PRO there is no desk.
@@ -439,28 +443,37 @@
   import ProDrawBar from './components/pro/ProDrawBar.svelte';
   import { drawState } from './lib/store/draw-state.svelte';
   import EducativePanel from './components/edu/EducativePanel.svelte';
+  import ExamPanel from './components/edu/ExamPanel.svelte';
+  import ExamCountdown from './components/edu/ExamCountdown.svelte';
+  import { examLock } from './lib/store/exam-lock.svelte';
+  import { previewText } from './components/edu/exercise-variant';
+  import { openHandedOffSteps, takeStepsHandoff } from './components/edu/exam-steps-handoff';
   import { eduStore } from './components/edu/edu-store.svelte';
   import { leaveExercise } from './components/edu/exercise-session';
   import TourOverlay from './components/TourOverlay.svelte';
   import HelpOverlay from './components/HelpOverlay.svelte';
   import ContextMenu from './components/ContextMenu.svelte';
   import { tourStore } from './lib/store/tour.svelte';
-  import { startDemo, DEFAULT_DEMO } from './lib/tour/demos';
+  import { startDemo, demoById, lastClosedAt, DEFAULT_DEMO } from './lib/tour/demos';
+  import { welcome, whenNothingOpen } from './lib/onboarding/welcome.svelte';
+  import { tutorialProgress } from './lib/tour/progress.svelte';
+  import { engineStatus } from './lib/store/engine-status.svelte';
   import { whatIf } from './lib/store/whatif.svelte';
   import { solveSharedView } from './lib/utils/solve-shared-view';
   import { runLiveCalc, runGlobalSolve, registerLiveCalcCanceller } from './lib/engine/live-calc';
   import { liveCalcFollowsEdits } from './lib/engine/live-calc-state';
   import SiteHeader from './components/site/SiteHeader.svelte';
   import PublicPending from './components/site/PublicPending.svelte';
-  import { loadPublicPage, idlePrefetchPublicPages, resetPublicScroll, manualPublicScrollRestoration } from './lib/public-navigation';
+  import { loadPublicPage, idlePrefetchPublicPages, resetPublicScroll, manualPublicScrollRestoration, saveData } from './lib/public-navigation';
   import LandingPage from './components/LandingPage.svelte';
   import { parsePublicPath, publicHref } from './lib/i18n/public-routes';
   import { skipNextAnalysis } from './lib/tracking/activity.svelte';
   import { routeKind, isAppPath, isDemoPath, isRegisterPath, restorePricingAnchor } from './lib/public-route';
   import { restoreMovedRoute } from './lib/legacy-routes';
-  import { modeToPath, pathToMode, slugifyTabName, type AppMode } from './lib/app-mode';
+  import { examCodeFromPath, examPath, modeToPath, pathToMode, slugifyTabName, type AppMode } from './lib/app-mode';
   import { publicI18n, ensurePublicLocale } from './lib/i18n/store.svelte';
   import AiDrawer from './components/AiDrawer.svelte';
+  import { AI_SHEET_VH } from './lib/ai/phone-sheet';
   import { theme, applyTheme } from './lib/store/theme.svelte';
   import { refreshCanvasTheme } from './lib/canvas/theme';
   import { setSceneTheme } from './lib/three/selection-helpers';
@@ -477,6 +490,8 @@
   // and the route rules are `lib/public-route.ts`'s, the same ones Root.svelte reads.
   const isAppRoute = isAppPath;
   const isDemoRoute = isDemoPath;
+  let examCode = $state(typeof window !== 'undefined' ? examCodeFromPath(location.pathname) : null);
+  if (examCode) examLock.enterRoom();
 
   /**
    * The URL says which language the page is in, so on arrival the URL wins.
@@ -493,6 +508,7 @@
   adoptLocaleFromPath();
 
   function replaceAppUrl(mode: AppMode, tabName?: string) {
+    if (examCodeFromPath(location.pathname)) return;
     const url = new URL(location.href);
     url.pathname = modeToPath(mode);
     if (tabName) {
@@ -526,8 +542,8 @@
    * `t` is the station along the member, 0 to 1, and defaults to midspan.
    *
    * It waits for results, because the panel renders a stress state and there
-   * is none until the model has been solved. The solve is dispatched by the
-   * example loader just above, and finishes whenever the engine finishes;
+   * is none until the model has been solved. The solve is dispatched when the
+   * example of an `?inspect` link opens, and finishes whenever the engine finishes;
    * polling briefly is simpler than threading a promise through it, and it
    * gives up rather than spinning if the solve never lands.
    */
@@ -665,6 +681,19 @@
 
   async function syncRouteState() {
     const token = ++publicRevision;
+    const nextExam = examLock.routeExam(examCode, examCodeFromPath(location.pathname));
+    if (nextExam && examCodeFromPath(location.pathname) !== nextExam) history.pushState(null, '', examPath(nextExam));
+    const leftExam = !!examCode && !nextExam;
+    if (examCode !== nextExam) {
+      if (examCode) {
+        const { leaveExamExercise } = await import('./components/edu/exercise-session');
+        if (token !== publicRevision) return;
+        leaveExamExercise();
+        examLock.leaveRoom();
+      }
+      examCode = nextExam;
+      if (nextExam) examLock.enterRoom();
+    }
     if (__PUBLIC_FEATURES__.tools || __PUBLIC_FEATURES__.diagramGame) restoreMovedRoute();
     if (location.pathname.startsWith('/hu/')) {
       const { restoreUnpublishedResearchRoute } = await import('./lib/research-fallback');
@@ -701,6 +730,10 @@
         uiStore.analysisMode = '2d';
       }
     }
+    if (!nextExam && shell.kind === 'app') {
+      if (workspaceDeferred) await restoreEditorWorkspace();
+      else if (leftExam) openStepsHandoff();
+    }
     await tick();
     if (token === publicRevision && shell.kind !== 'app') resetPublicScroll(hash);
   }
@@ -721,30 +754,49 @@
   const modeSnapshots = new Map<AppMode, ModelSnapshot>();
   let currentAppMode = $state<AppMode>(typeof window !== 'undefined' ? pathToMode(location.pathname) : 'basico');
 
+  /** The tab the last walkthrough ran in: the next one reuses it only while its model is still the one a walkthrough left. */
+  let tutorialTab: string | null = null;
+
   function startTutorial(id: string) {
-    if (uiStore.appMode === 'basico') { startDemo(id); return; }
+    const demo = demoById(id);
+    const mode = demo?.mode ?? 'basico';
+    if (mode === 'here') { startDemo(id); return; }
+    const empty = modelStore.nodes.size === 0 && modelStore.elements.size === 0;
+    const scratch = empty || (tabManager.activeTabId === tutorialTab && modelStore.modelVersion === lastClosedAt() && !demo?.startsEmpty);
+    if (scratch && mode === uiStore.appMode) {
+      tutorialTab = tabManager.activeTabId;
+      if (mode === 'pro') { uiStore.proPanelVisible = true; uiStore.rightDrawerOpen = false; }
+      startDemo(id);
+      return;
+    }
     tabManager.createTab();
-    uiStore.analysisMode = '2d';
+    tutorialTab = tabManager.activeTabId;
+    if (mode === 'pro') {
+      enterPro();
+      uiStore.proPanelVisible = true;
+      uiStore.rightDrawerOpen = false;
+    } else {
+      uiStore.analysisMode = '2d';
+    }
     syncModeRoute();
     setTimeout(() => startDemo(id), 400);
   }
+
+  $effect(() => {
+    if (!welcome.due || !engineStatus.ready || publicActive || tourStore.isActive || showAutosaveBanner || accountGate.open) return;
+    if (uiStore.embedMode || uiStore.viewerMode || examLock.room || eduStore.isHandout) return;
+    if (uiStore.appMode !== 'basico' && uiStore.appMode !== 'pro') return;
+    return whenNothingOpen(() => {
+      if (!welcome.take() || tutorialProgress.has('welcome')) return;
+      examplesUi.close();
+      startDemo('welcome');
+    });
+  });
 
   /** The address follows the mode of the tab on screen. */
   function syncModeRoute() {
     currentAppMode = uiStore.appMode;
     replaceAppUrl(currentAppMode, modelStore.model.name);
-  }
-
-  async function openValidationLink(id: string): Promise<boolean> {
-    const validation = await import('./lib/templates/validation');
-    if (!validation.isValidationModelId(id)) return false;
-    if (!uiStore.embedMode && (uiStore.appMode !== 'pro' || snapshotHoldsWork(modelStore.snapshot()))) {
-      tabManager.createTab();
-      uiStore.analysisMode = 'pro';
-      syncModeRoute();
-    }
-    await validation.loadValidationModel(id);
-    return true;
   }
 
   /* The function open in the side panel follows the model between Basic and PRO, as it does between 2D and 3D. */
@@ -764,6 +816,18 @@
         basicDataTab = next.dataTab;
         basicPanel = next.panel;
       }
+    });
+  });
+
+  let languageSeen: string | null = null;
+  $effect(() => {
+    const names = defaultNamesNow();
+    const language = `${i18n.locale}|${i18n.variant}`;
+    untrack(() => {
+      const changed = languageSeen !== null && languageSeen !== language;
+      languageSeen = language;
+      followLanguage(names, !changed);
+      if (changed && uiStore.appMode === 'pro') followCountry();
     });
   });
 
@@ -903,6 +967,12 @@
     return true;
   });
 
+  const phonePanelOpen = $derived(uiStore.isMobile
+    && ((uiStore.appMode === 'basico' && !!basicPanel) || (uiStore.appMode === 'pro' && uiStore.rightDrawerOpen)));
+  const appNotice = $derived(appNotices.next({
+    restore: showAutosaveBanner, exam: !!examLock.room, quiet: uiStore.embedMode || publicActive, crowded: phonePanelOpen || tourStore.isActive,
+  }));
+
   function restoreAutosave() {
     if (autosaveData) {
       // As a .ded open adopts it (`adoptStoredProject`): its hand edits and exports with it.
@@ -959,6 +1029,13 @@
 
   // In the viewer nothing is edited from the keyboard, and the command search is the editor's.
   const publicActive = $derived(showLanding || showBlog || showExperiment || showPaper);
+  const tokensAccount = $derived(
+    __PUBLIC_FEATURES__.accounts && authStore.aiServiceEnabled && !uiStore.embedMode && !publicActive && !examLock.room ? authStore.account?.id : undefined,
+  );
+  $effect(() => {
+    const id = tokensAccount;
+    return id ? untrack(() => tokensReceived.watch(id)) : undefined;
+  });
 
   /* Switching to a tab in another mode moves the address with it; the mode a page opens in is the route's. */
   let shownTab: string | null = null;
@@ -972,9 +1049,32 @@
       syncModeRoute();
     });
   });
-  const editorActive = $derived(!showLanding && !showBlog && !showExperiment && !showPaper && !uiStore.viewerMode);
+  const editorActive = $derived(!showLanding && !showBlog && !showExperiment && !showPaper && !uiStore.viewerMode && !examLock.locked);
   provideEditorActivity(() => editorActive);
   $effect(() => { if (publicActive) return manualPublicScrollRestoration(); document.documentElement.lang = t('file.htmlLang'); });
+  let appHeader = $state<HTMLElement | null>(null);
+  const phoneHeader = $derived(uiStore.isMobile);
+  $effect(() => {
+    const header = appHeader;
+    if (!header || phoneHeader) { if (header) header.dataset.fit = '0'; return; }
+    return watchHeaderFit(header);
+  });
+  /* A phone's sheets that cover the window (the design desk) start under the header, which keeps the AI and the settings within reach. */
+  $effect(() => {
+    const header = appHeader;
+    if (!header || !phoneHeader || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement;
+    const set = () => root.style.setProperty('--st-app-header-h', `${header.getBoundingClientRect().height}px`);
+    set();
+    const watch = new ResizeObserver(set);
+    watch.observe(header);
+    return () => { watch.disconnect(); root.style.removeProperty('--st-app-header-h'); };
+  });
+  /* A browser's page translator swaps out the text nodes Svelte keeps writing to, so every live value in the editor would freeze. */
+  $effect(() => {
+    if (publicActive) document.documentElement.removeAttribute('translate');
+    else document.documentElement.setAttribute('translate', 'no');
+  });
 
   let pendingPaste = $state<{ inPlace: boolean; started: boolean } | null>(null);
   function handleProPaste(e: ClipboardEvent) {
@@ -1092,6 +1192,69 @@
     if (canvas) downloadCanvasPNG(canvas, embed);
   }
 
+  let examDrawerShown = false;
+  $effect(() => {
+    if (!examLock.room) { examDrawerShown = false; return; }
+    if (uiStore.isMobile && !examDrawerShown) { uiStore.rightDrawerOpen = true; examDrawerShown = true; }
+  });
+
+  let workspaceDeferred = !!examCode;
+
+  async function restoreEditorWorkspace() {
+    const navigation = publicRevision;
+    const isCurrent = () => navigation === publicRevision && !examCode;
+    workspaceDeferred = true;
+    const savedWorkspace = loadWorkspaceFromLocalStorage();
+    if (savedWorkspace && savedWorkspace.tabs.length > 0) {
+      const restoreWorkspace = () => {
+        if (!isCurrent()) return;
+        tabManager.restoreSession(savedWorkspace.tabs, savedWorkspace.activeTabId);
+        const requestedTab = findTabBySlug(new URLSearchParams(location.search).get('tab'));
+        if (requestedTab && requestedTab.id !== tabManager.activeTabId) {
+          tabManager.switchTab(requestedTab.id);
+        }
+        currentAppMode = uiStore.appMode;
+        replaceAppUrl(currentAppMode, modelStore.model.name);
+        autosaveData = null;
+      };
+      if (workspaceNeedsDetailing(savedWorkspace)) {
+        await restoreWorkspaceDetailing(savedWorkspace, restoreWorkspace, isCurrent);
+      } else {
+        restoreWorkspace();
+      }
+    }
+
+    // Load autosave data if no workspace was restored.
+    // Banner visibility is derived — it checks mode match, dismiss state,
+    // and whether the user has started editing a different project.
+    //
+    // IndexedDB is asynchronous, so this cannot block the mount the way the
+    // localStorage read did. It resolves into `$state` instead, and the banner —
+    // already derived — appears when it arrives. `loadAutosave` has already told the
+    // user about anything it had to refuse; `autosaveStamp` carries the same fact into
+    // the banner, so "this is not your newest save" is on screen and not only in a toast.
+    if (!isCurrent()) return;
+    if (!savedWorkspace?.tabs.length) {
+      void loadAutosave().then((result) => {
+        if (isCurrent() && result.value && snapshotHoldsWork(result.value.snapshot)) {
+          autosaveData = result.value;
+          autosaveStamp = { timestamp: result.timestamp, older: result.rejected.length > 0 };
+        }
+      });
+    }
+    openStepsHandoff();
+    workspaceDeferred = false;
+  }
+
+  /** A structure handed over from an exam's results opens in a tab of its own, after the reader's tabs are back. */
+  function openStepsHandoff() {
+    const handoff = takeStepsHandoff();
+    if (!handoff) return;
+    openHandedOffSteps(handoff);
+    currentAppMode = 'basico';
+    replaceAppUrl('basico', modelStore.model.name);
+  }
+
   /* Opening the editor asks for the account first when the admin site says so; turning it down goes back home. */
   $effect(() => {
     const needed = accountsEnabled && editorNeedsAccount({
@@ -1140,6 +1303,7 @@
     // that needs it says "engine not available", and the reader is told once here.
     import('./lib/engine/wasm-solver').then(m => m.initSolver()).then(() => {
       markEngineReady();
+      if (!saveData()) (window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 1500)))(() => void loadProShell().catch(() => {}));
       // Canonical section geometry needs the engine. Sections created or
       // loaded before it was ready could only resolve as properties-only, and
       // nothing else revisits that, so resolve them now that it is up.
@@ -1161,12 +1325,8 @@
     if (isDemoRoute(location.pathname)) {
       history.replaceState(null, '', modeToPath(currentAppMode));
       syncRouteState();
-      /*
-       * `/demo` opens the shortest walkthrough rather than the old fourteen-step
-       * tour of everything. The rest are in Project → Tutorials, where someone
-       * who wants one can pick the question they actually have.
-       */
-      setTimeout(() => startDemo(DEFAULT_DEMO), 600);
+      // Only for a browser that has not been through it: an old bookmark must not replay it on every visit.
+      if (!tutorialProgress.has(DEFAULT_DEMO)) setTimeout(() => startDemo(DEFAULT_DEMO), 600);
     }
 
     // Check for URL hash (shared model link or embed). The link is untrusted
@@ -1190,22 +1350,27 @@
     }
     if (__PUBLIC_FEATURES__.tools) openMohrFromUrl(queryParams);
 
-    // Landing demo iframe uses ?example=<id> to pre-load a sample structure; in PRO it can also name a validation model.
-    // That one waits for the restored workspace and the path it was opened on: the restore rewrites the address to the restored tab's mode.
     const exampleId = queryParams.get('example');
-    const validationLink = !!exampleId && exampleId.startsWith('validation-') && pathToMode(location.pathname) === 'pro';
+    const linkedMode = pathToMode(location.pathname);
+    const linkedTab = queryParams.get('tab');
     let workspaceRestored: Promise<void> = Promise.resolve();
     if (exampleId) {
       setTimeout(() => {
-        const loading = validationLink
-          ? workspaceRestored.then(() => openValidationLink(exampleId))
-          : modelStore.loadExample(exampleId);
+        // The restore rewrites the address to the restored tab's mode, so the link is read before it and opened after it.
+        const loading = workspaceRestored.then(async () => {
+          const reloaded = !!linkedTab && findTabBySlug(linkedTab)?.id === tabManager.activeTabId && snapshotHoldsWork(modelStore.snapshot());
+          if (reloaded || !(await openExampleLink(exampleId, linkedMode))) return false;
+          syncModeRoute();
+          return true;
+        });
         loading.then((loaded) => {
           if (!loaded) return;
           resultsStore.clear();
           resultsStore.clear3D();
-          skipNextAnalysis();
-          window.dispatchEvent(new Event('stabileo-solve'));
+          if (exampleLinkSolves(queryParams, { embedded: uiStore.embedMode || uiStore.viewerMode || framedByAnotherPage() })) {
+            skipNextAnalysis();
+            window.dispatchEvent(new Event('stabileo-solve'));
+          }
           // Fire zoom-to-fit repeatedly until the canvas has non-zero size:
           // inside an iframe the canvas is 0×0 during first paint, so a single
           // event lands before the viewport is ready.
@@ -1255,45 +1420,7 @@
       }
     }
 
-    // Restore full tab workspace first when available.
-    if (!hashMode) {
-      const savedWorkspace = loadWorkspaceFromLocalStorage();
-      if (savedWorkspace && savedWorkspace.tabs.length > 0) {
-        const restoreWorkspace = () => {
-          tabManager.restoreSession(savedWorkspace.tabs, savedWorkspace.activeTabId);
-          const requestedTab = findTabBySlug(new URLSearchParams(location.search).get('tab'));
-          if (requestedTab && requestedTab.id !== tabManager.activeTabId) {
-            tabManager.switchTab(requestedTab.id);
-          }
-          currentAppMode = uiStore.appMode;
-          replaceAppUrl(currentAppMode, modelStore.model.name);
-          autosaveData = null;
-        };
-        if (workspaceNeedsDetailing(savedWorkspace)) {
-          workspaceRestored = restoreWorkspaceDetailing(savedWorkspace, restoreWorkspace).catch((err) => console.error('[stabileo] workspace restore failed:', err));
-        } else {
-          restoreWorkspace();
-        }
-      }
-
-      // Load autosave data if no workspace was restored.
-      // Banner visibility is derived — it checks mode match, dismiss state,
-      // and whether the user has started editing a different project.
-      //
-      // IndexedDB is asynchronous, so this cannot block the mount the way the
-      // localStorage read did. It resolves into `$state` instead, and the banner —
-      // already derived — appears when it arrives. `loadAutosave` has already told the
-      // user about anything it had to refuse; `autosaveStamp` carries the same fact into
-      // the banner, so "this is not your newest save" is on screen and not only in a toast.
-      if (!savedWorkspace) {
-        void loadAutosave().then((result) => {
-          if (result.value && snapshotHoldsWork(result.value.snapshot)) {
-            autosaveData = result.value;
-            autosaveStamp = { timestamp: result.timestamp, older: result.rejected.length > 0 };
-          }
-        });
-      }
-    }
+    if (!hashMode && !examCode && !uiStore.embedMode) workspaceRestored = restoreEditorWorkspace().catch((err) => console.error('[stabileo] workspace restore failed:', err));
 
     // Setup autosave every 30s. Never overwrite the (single, mode-shared)
     // autosave with an empty model: the loader ignores empty snapshots anyway, and an
@@ -1338,7 +1465,9 @@
     const handleDxfDropEvent = (e: Event) => {
       const ce = e as CustomEvent<File>;
       accountGate.guard('import', () => {
-        if (dxfGoesToCadWizard()) {
+        if (!dxfGoesToCadWizard() && /\.dwg$/i.test(ce.detail.name)) {
+          uiStore.toast(t('cad.dwgIn3d'), 'info');
+        } else if (dxfGoesToCadWizard()) {
           cadWizardFile = ce.detail;
           showCadWizard = true;
         } else {
@@ -1366,6 +1495,8 @@
     // Cancel any pending debounced live calc so the manual solve supersedes it.
     const handleGlobalSolve = () => { cancelPendingLiveCalc(); runGlobalSolve(); };
     window.addEventListener('stabileo-solve', handleGlobalSolve);
+    const handleStartTutorial = (e: Event) => { const id = (e as CustomEvent<string>).detail; if (typeof id === 'string') startTutorial(id); };
+    window.addEventListener('stabileo-start-tutorial', handleStartTutorial);
     /*
      * Open a right-hand panel from outside the ribbon.
      *
@@ -1390,6 +1521,7 @@
       window.removeEventListener('stabileo-import-ifc', handleIfcImportEvent);
       window.removeEventListener('stabileo-open-report', handleOpenReportEvent);
       window.removeEventListener('stabileo-solve', handleGlobalSolve);
+      window.removeEventListener('stabileo-start-tutorial', handleStartTutorial);
       window.removeEventListener('stabileo-open-panel', handleOpenPanelEvent);
       window.removeEventListener('popstate', onPopState);
     };
@@ -1501,17 +1633,16 @@
   /**
    * What `ProPanel.canSolve()` answers, for when there is no panel to ask.
    *
-   * It is `hasModel && !solving` there, and `hasModel` is exactly this — see
-   * `ProPanel.svelte`. `solving` is that component's own state and cannot be
-   * read from here, but it does not have to be: this value is only consulted
-   * when no panel is mounted, and a solve cannot be running inside a component
-   * that does not exist.
+   * It is `hasModel && !solving && !elsewhere` there, and `hasModel` is exactly
+   * this — see `ProPanel.svelte`. `solving` is that component's own state, but
+   * a solve started elsewhere (the AI panel's) runs with no panel mounted: it is
+   * read from the solve progress, as the panel reads it.
    *
    * Kept next to `proPanelRef` on purpose. If `canSolve()` there ever grows a
    * condition, this is the other half that has to learn about it.
    */
   const proMobileCanSolve = $derived(
-    modelStore.nodes.size > 0 && hasLoadCarrying3D(modelStore.model),
+    modelStore.nodes.size > 0 && hasLoadCarrying3D(modelStore.model) && !solveRunning(),
   );
   let proExBtnEl = $state<HTMLButtonElement | undefined>(undefined);
   /*
@@ -1571,13 +1702,13 @@
    */
   let mainAreaEl = $state<HTMLDivElement | null>(null);
   /** The viewers' legends, which the toasts keep clear of. */
-  const LEGEND_SELECTOR = '.diagram-legend, .shell-legend, .cs-legend, [data-testid="under-audit-notice"]';
+  const LEGEND_SELECTOR = '.diagram-legend, .shell-legend, .cs-legend, .simplified-banner';
   $effect(() => {
     const root = document.documentElement;
     const el = mainAreaEl;
     const docked = deskDocked && deskUi.open;
     // The 3-D reinforcement view covers the viewer: the toasts go back to the window's corner.
-    if (uiStore.appMode !== 'pro' || !el || rebarWorkspace.open) {
+    if ((uiStore.appMode !== 'pro' && (uiStore.appMode !== 'basico' || uiStore.isMobile)) || !el || rebarWorkspace.open) {
       root.style.removeProperty('--st-toast-right');
       root.style.removeProperty('--st-toast-bottom');
       return;
@@ -1664,24 +1795,6 @@
   {:else}<PublicPending kind={routeKind().kind} />{/if}
 {/if}
 
-{#snippet autosavePrompt()}
-      <div class="autosave-inline" class:autosave-older={autosaveStamp.older} data-testid="autosave-prompt">
-        <span class="autosave-text">
-          {t('app.autosaveFound')} <strong>{autosaveData?.name}</strong>
-          {#if autosaveStamp.timestamp}
-            <span class="autosave-stamp">({new Date(autosaveStamp.timestamp).toLocaleString(i18n.locale)})</span>
-          {/if}
-        </span>
-        {#if autosaveStamp.older}
-          <!-- Said here, not only in a toast: a user who dismissed the toast must still be
-               able to see that what they are about to restore is not their newest save. -->
-          <span class="autosave-warning">{t('file.autosaveOlderRestored')}</span>
-        {/if}
-        <button class="banner-btn restore" onclick={restoreAutosave}>{t('app.restore')}</button>
-        <button class="banner-btn discard" onclick={discardAutosave}>{t('app.discard')}</button>
-      </div>
-{/snippet}
-
 <!--
   Public pages own document metadata and restore it on teardown. Scope the
   editor's language to its UI, including dialogs outside .app-container, so a
@@ -1690,9 +1803,9 @@
 <div class="app-language" lang={t('file.htmlLang')} style="display: contents">
 {#if uiStore.viewerMode}<ProViewer />{/if}
 <div class="app-container" class:embed-mode={uiStore.embedMode || uiStore.viewerMode} class:viewer-mode={uiStore.viewerMode} class:hidden-behind-landing={publicActive}>
-  <header class="app-header" class:has-autosave={showAutosaveBanner}>
+  <header class="app-header" bind:this={appHeader}>
     <div class="logo">
-      <button class="logo-home" onclick={() => { history.pushState(null, '', '/'); syncRouteState(); }} title={t('app.backHome')} aria-label={t('app.backHome')} data-testid="tb-home">
+      <button class="logo-home" disabled={examLock.locked} onclick={() => { history.pushState(null, '', '/'); syncRouteState(); }} title={t('app.backHome')} aria-label={t('app.backHome')} data-testid="tb-home">
         <span class="logo-mark" aria-hidden="true"><span class="logo-icon">△</span><span class="logo-house"><Icon name="home" size={17} /></span></span>
         <span class="logo-text">Stabileo</span>
       </button>
@@ -1705,9 +1818,14 @@
         said "New Structure" while the panel said "Simply supported beam",
         so the window disagreed with itself about what was open.
       -->
-      {#if eduStore.isHandout}
-        <span class="handout-title" data-testid="edu-handout-title">{eduStore.exercise?.title}</span>
+      {#if examLock.room}
+        <span class="handout-title" data-testid="exam-room-title">{examLock.title}</span>
+        {#if examLock.locked}<ExamCountdown />{/if}
+      {:else if eduStore.isHandout}
+        <span class="handout-title" data-testid="edu-handout-title">{eduStore.exercise?.title ?? (eduStore.pending && previewText(eduStore.pending.title, eduStore.pending.params))}</span>
       {:else if uiStore.isMobile}
+        <span class="msm" data-tour="mode-toggle-phone">
+        <span class="msm-face" aria-hidden="true">{uiStore.appMode === 'educativo' ? t('app.modeEdu') : uiStore.appMode === 'pro' ? 'PRO' : uiStore.is3DWorkspace ? '3D' : '2D'}</span>
         <select
           class="mode-select-mobile"
           value={uiStore.appMode === 'educativo' ? 'educativo' : workspace}
@@ -1734,6 +1852,7 @@
             <option value="educativo">{t('app.modeEdu')} ({t('app.betaBadge')})</option>
           {/if}
         </select>
+        </span>
       {:else if uiStore.appMode === 'educativo'}
         <div class="mode-toggle" data-tour="mode-toggle">
           <button onclick={() => switchAppMode('basico')}>{t('app.modeBasic')}</button>
@@ -1752,9 +1871,9 @@
         />
       {/if}
     </div>
-    {#if !eduStore.isHandout}
+    {#if !eduStore.isHandout && !examLock.room}
       <span class="separator">|</span>
-      <TabBar />
+      <TabSwitcher />
     {/if}
 
     <!--
@@ -1769,17 +1888,16 @@
       every test that asks whether it exists, and unreadable. It is drawn over
       the top of the model instead; see the viewport below.
     -->
-    {#if showAutosaveBanner && !uiStore.isMobile}
-      {@render autosavePrompt()}
-    {/if}
 
-    <div class="header-actions">
+    <div class="header-actions" data-tour="header-actions">
+      {#if !examLock.locked}
       {#if !uiStore.isMobile && !eduStore.isHandout && (uiStore.appMode === 'basico' || uiStore.appMode === 'pro')}
         <TitleBarAside />
       {/if}
-      <button class="btn btn-help" onclick={() => uiStore.showHelp = true} title={t('app.keyboardShortcuts')}>
+      <button class="btn btn-help" onclick={() => uiStore.showHelp = true} title={uiStore.appMode === 'pro' ? t('help.guide.tab') : t('app.keyboardShortcuts')} data-testid="help-open">
         ?
       </button>
+      {/if}
       <!--
         Three languages, fully maintained. The other eleven dictionaries still exist and still
         work — `tAt` falls back to English per key — but they are largely English underneath, so
@@ -1802,9 +1920,10 @@
           ariaLabel={t('app.language')}
           testid="lang-select"
         />
+        <VariantSelect testid="variant-select" />
       </div>
 
-      {#if __PUBLIC_FEATURES__.accounts && authStore.showAccountEntry}<AccountButton />{/if}
+      {#if __PUBLIC_FEATURES__.accounts && authStore.showAccountEntry && !examLock.locked}<AccountButton />{/if}
 
       <!--
         Settings sits with the other application-level controls — help and
@@ -1862,8 +1981,7 @@
         assistant specifically because the two answer the same impulse, "I am
         stuck", one automatically and one with a person on the other end.
       -->
-      {#if uiStore.appMode === 'pro'}{#if !uiStore.compactTabs}<ProSaveStatus />{/if}<ProVideosOffer />{/if}
-      <ContactMenu />
+      {#if !examLock.locked}<ContactMenu />{/if}
 
       <!--
         At every width, now.
@@ -1918,21 +2036,24 @@
           panel already exists for. Two ways of showing one thing is how the
           two modes drift apart, and Basic's is the one that was right.
         -->
+        {@const settingsShown = uiStore.proActiveTab === 'settings' && (uiStore.isMobile ? uiStore.rightDrawerOpen && !proPhoneStage.gridOpen : uiStore.proPanelVisible)}
         <button
           class="btn btn-settings"
-          class:on={uiStore.proPanelVisible && uiStore.proActiveTab === 'settings'}
+          class:on={settingsShown}
           onclick={() => {
-            /* A second press closes it, the way the other header controls do. */
-            if (uiStore.proPanelVisible && uiStore.proActiveTab === 'settings') {
-              uiStore.proPanelVisible = false;
+            /* A second press closes it, the way the other header controls do. On a phone the sheet
+               is what shows it, with the stage's commands folded away so they cannot cover it. */
+            if (settingsShown) {
+              if (uiStore.isMobile) uiStore.rightDrawerOpen = false; else uiStore.proPanelVisible = false;
             } else {
               uiStore.proActiveTab = 'settings';
               uiStore.proPanelVisible = true;
+              if (uiStore.isMobile) { proPhoneStage.settle(); uiStore.rightDrawerOpen = true; }
             }
           }}
           title={t('config.title')}
           aria-label={t('config.title')}
-          aria-pressed={uiStore.proPanelVisible && uiStore.proActiveTab === 'settings'}
+          aria-pressed={settingsShown}
           data-testid="pro-settings"
         ><Icon name="settings" size={16} /></button>
       {/if}
@@ -1992,10 +2113,8 @@
     class="app-body"
     class:app-body-pro={uiStore.appMode === 'pro'}
     class:panels-left={shellLayout.panelSide === 'left' && !uiStore.isMobile}
-    class:app-body-bottom-bar={uiStore.isMobile && uiStore.appMode !== 'basico'}
-    class:app-body-sheet={uiStore.isMobile
-      && ((uiStore.appMode === 'basico' && !!basicPanel)
-        || (uiStore.appMode === 'pro' && uiStore.rightDrawerOpen))}
+    class:app-body-bottom-bar={uiStore.isMobile && uiStore.appMode === 'educativo'}
+    class:app-body-sheet={phonePanelOpen}
   >
 
     {#if uiStore.appMode === 'pro' && !uiStore.isMobile && !uiStore.viewerMode}
@@ -2031,45 +2150,42 @@
       as the screen at every width and never scrolls.
     -->
     {#if uiStore.appMode === 'pro' && uiStore.isMobile && !uiStore.viewerMode}
-      <!--
-        A positioned wrapper, so the camera menu resolves against THIS bar.
-        ──────────────────────────────────────────────────────────────────
-        `.pmt-menu` is absolute with `left: 4px; right: 4px` and no `top`, so
-        it drops from its static position under the row and takes its width
-        from whichever ancestor is positioned. Without this one that is a
-        distant ancestor, and the menu spans the page instead of the bar —
-        the same way Basic's cluster menu did before `.ribbon` was given a
-        `position`, and just as invisible until someone opens it on a phone.
-
-        This used to say "the stage menu", which the bar carried when the
-        stage selector lived up here. That moved into the sheet's left pill;
-        the camera menu is what needs the wrapper now.
-      -->
       <div class="pmt-wrap">
       <div class="pro-mobile-toolbar">
+        <div class="pmt-quick">
+        <PhoneFileMenu pro onProject={() => { uiStore.proActiveTab = 'project'; proPhoneStage.settle(); uiStore.rightDrawerOpen = true; }}>
+          {#snippet trigger({ open, toggle, label })}
+            <button
+              class="pmt-btn"
+              class:open={open || (uiStore.rightDrawerOpen && uiStore.proActiveTab === 'project')}
+              onclick={toggle}
+              title={label}
+              aria-label={label}
+              aria-haspopup="menu"
+              aria-expanded={open}
+              data-testid="pmt-file"
+            ><Icon name="bars" size={19} /></button>
+          {/snippet}
+        </PhoneFileMenu>
         <button class="pmt-btn" onclick={() => historyStore.undo()} disabled={!historyStore.canUndo} title={t('toolbar.undo')}
         ><Icon name="undo" size={18} /></button>
         <button class="pmt-btn" onclick={() => historyStore.redo()} disabled={!historyStore.canRedo} title={t('toolbar.redo')}
         ><Icon name="redo" size={18} /></button>
+        </div>
 
-        <span class="pmt-rule" aria-hidden="true"></span>
+        <PhonePointerButton />
 
-        <!--
-          Selection arms the pointer AND shows its options in the sheet below,
-          which is where a phone has room for five translated words. On a
-          desktop those chips ride in the bar; here the bar has six slots.
-        -->
-        <button
-          class="pmt-btn pmt-pointer"
-          class:armed={uiStore.currentTool === 'select'}
-          onclick={() => {
-            const on = uiStore.currentTool === 'select';
-            uiStore.currentTool = on ? 'pan' : 'select';
-            if (!on) uiStore.rightDrawerOpen = true;
-          }}
-          title={uiStore.currentTool === 'select' ? t('float.select') : t('float.pan')}
-          data-testid="pmt-pointer"
-        ><Icon name={uiStore.currentTool === 'select' ? 'select' : 'pan'} size={19} /></button>
+        {#each PHONE_STAGES.filter((st) => st.id !== 'design' || uiStore.designInPro) as st (st.id)}
+          <button
+            class="pmt-btn pmt-stage"
+            class:open={uiStore.rightDrawerOpen && proPhoneStage.shown === st.id}
+            onclick={() => proPhoneStage.press(st.id)}
+            title={t(st.labelKey)}
+            aria-label={t(st.labelKey)}
+            aria-pressed={uiStore.rightDrawerOpen && proPhoneStage.shown === st.id}
+            data-testid="pmt-stage-{st.id}"
+          ><Icon name={st.icon} size={19} /></button>
+        {/each}
 
         <!--
           Calcular cannot ask the panel whether it can solve, because on a
@@ -2092,6 +2208,7 @@
         <button
           class="pmt-btn pmt-solve"
           onclick={async () => {
+            proPhoneStage.settle();
             uiStore.rightDrawerOpen = true;
             // The panel does not exist yet on the first press — it mounts as a
             // result of the line above. `tick()` waits for that, and then the
@@ -2105,93 +2222,9 @@
           data-testid="pmt-solve"
         ><Icon name="solve" size={19} /></button>
 
-        <!--
-          The floating results panel, which had lost its only door.
-          ────────────────────────────────────────────────────────
-          `MobileResultsPanel` says of itself that "PRO mobile has no ribbon,
-          and its own toolbar carries the button that opens this". This bar
-          replaced that toolbar and did not bring the button, so the panel was
-          reachable exactly one way: it opened ITSELF after every solve, on top
-          of the results sheet — the two-panels-arguing arrangement this branch
-          removed from Basic — and once dismissed with its ✕ nothing could
-          bring it back short of solving again.
 
-          Both halves are fixed. The auto-open is gone from all five solve
-          paths, because the sheet already answers a solve by showing Results
-          (`ProPanel.solve()` sets `proActiveTab = 'results'`), so a second
-          surface over it only ever covered the first. And the panel gets its
-          door back rather than being deleted: the deformed animation and its
-          speed live nowhere else in PRO, not even on the desktop, so dropping
-          it would have removed a control instead of fixing a bug.
-        -->
-        <button
-          class="pmt-btn"
-          class:active={uiStore.mobileResultsPanelOpen}
-          onclick={() => (uiStore.mobileResultsPanelOpen = !uiStore.mobileResultsPanelOpen)}
-          disabled={!resultsStore.results && !resultsStore.results3D}
-          title={t('mobile.results')}
-          aria-pressed={uiStore.mobileResultsPanelOpen}
-          data-testid="pmt-results"
-        ><!-- `data`, which is what PRO's own Results command carries in
-             `lib/pro/stages.ts` — one concept, one glyph. There is no
-             `results` icon, and inventing one here would have given the same
-             idea two faces on one screen. -->
-          <Icon name="data" size={19} /></button>
-
-        <!--
-          The camera stack, as one split button.
-          ──────────────────────────────────────
-          The face is whichever view control you used last — Zoom-to-fit until
-          you choose otherwise — and the caret opens the rest, each with its
-          name, because ⊤ and ⊡ and ⊟ are not self-explanatory at 11 px. The
-          nine buttons that used to run down the right edge of the model are
-          gone from it; see `lib/pro/camera-actions.ts`.
-        -->
-        <div class="pmt-split">
-          <button
-            class="pmt-btn pmt-cam"
-            onclick={() => camPicked.run()}
-            class:armed={camPicked.active?.() ?? false}
-            title={t(camPicked.labelKey)}
-            data-testid="pmt-camera"
-          >
-            {#if camPicked.icon}
-              <Icon name={camPicked.icon} size={19} />
-            {:else}
-              <span class="pmt-cam-glyph">{camPicked.glyph}</span>
-            {/if}
-          </button>
-          <button
-            class="pmt-cam-more"
-            class:open={camMenu}
-            onclick={() => camMenu = !camMenu}
-            aria-expanded={camMenu}
-            aria-label={t('viewport3d.zoomToFit')}
-            data-testid="pmt-camera-more"
-          ><span class="pmt-caret" aria-hidden="true"></span></button>
-        </div>
+        <PhoneViewButton space />
       </div>
-
-      {#if camMenu}
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <!-- svelte-ignore a11y_click_events_have_key_events -->
-        <div class="pmt-backdrop" onclick={() => camMenu = false}></div>
-        <div class="pmt-menu" data-testid="pmt-camera-menu">
-          {#each camActions as ca (ca.id)}
-            <button
-              class="pmt-menu-item pmt-cam-item"
-              class:active={ca.active?.() ?? false}
-              data-testid="pmt-cam-{ca.id}"
-              onclick={() => { camPickId = ca.id; ca.run(); camMenu = false; }}
-            >
-              <span class="pmt-cam-item-icon">
-                {#if ca.icon}<Icon name={ca.icon} size={17} />{:else}{ca.glyph}{/if}
-              </span>
-              <span>{t(ca.labelKey)}</span>
-            </button>
-          {/each}
-        </div>
-      {/if}
       </div>
     {/if}
 
@@ -2208,7 +2241,7 @@
       unmounted (the ribbon is bound to it). On a phone the desk is still the full-screen sheet
       mounted at the root below.
     -->
-    {#if deskDocked}<DesignDesk docked />{/if}
+    {#if deskDocked && pro}<pro.DesignDesk docked />{/if}
 
     <div class="main-area" bind:this={mainAreaEl}>
       <main class="viewport-container">
@@ -2224,35 +2257,21 @@
         {#if __PUBLIC_FEATURES__.proPlatesUnified}
           <ModelNoticeBoard children={viewport} />
         {:else}
-          <ContainmentBanner preserveModel disposition={uiStore.is3DWorkspace ? resultsStore.knownIssues3D : resultsStore.knownIssues} children={viewport} />
+          <ContainmentBanner preserveModel disposition={uiStore.is3DWorkspace ? resultsStore.knownIssues3D : resultsStore.knownIssues} children={viewport}
+            underReview={!deskUi.open && !rebarWorkspace.open && underAudit([...modelAuditFeatures(modelStore.model), ...(verificationStore.concrete.length ? ['rc-design' as const] : [])])}
+            onDiagnostics={uiStore.appMode === 'pro' ? () => { uiStore.proActiveTab = 'diagnostics'; uiStore.proPanelVisible = true; } : undefined} />
         {/if}
         {#if uiStore.appMode === 'pro' || uiStore.appMode === 'basico'}<PlacementHud />{/if}
         {#if uiStore.appMode === 'pro' && !uiStore.viewerMode}<ProDrawBar />{/if}
         {#if uiStore.appMode === 'basico' && !uiStore.isMobile && !uiStore.viewerMode}<ToolOptionsBar />{/if}
         {#if (uiStore.appMode === 'pro' || uiStore.appMode === 'basico') && !uiStore.viewerMode && !uiStore.embedMode && !eduStore.isHandout && !(deskDocked && deskUi.open)}
-          <StartCard mode={uiStore.appMode === 'pro' ? 'pro' : 'basico'} />
+          <StartCard mode={uiStore.appMode === 'pro' ? 'pro' : 'basico'} onShow={() => { if (uiStore.isMobile) { basicPanel = null; uiStore.rightDrawerOpen = false; } }} />
         {/if}
-        {#if uiStore.appMode === 'pro'}{#if !uiStore.viewerMode}<StoreyScopeBar />{/if}<ProLinkedLayer />{/if}
+        {#if uiStore.appMode === 'pro'}{#if !uiStore.viewerMode}<StoreyScopeBar /><BomboneraComplete />{/if}<ProLinkedLayer />{/if}
         <!-- Instruction for the armed-but-unanswered stress mode. Inside the
              viewport container because it points at the canvas it belongs to. -->
-        <!--
-          The restore offer, over the top of the model.
-          ────────────────────────────────────────────
-          Phone only, and inside the viewport so it lands under whatever shell
-          that mode happens to have — Basic's ribbon and options bar are 87 px
-          taller than PRO's single row, and an offset measured against the
-          window would be wrong for one of them. Clear of the canvas's own
-          controls on the right, the same 56 px the toasts leave.
-        -->
-        {#if showAutosaveBanner && uiStore.isMobile}
-          <div class="autosave-over-model" data-testid="autosave-over-model">
-            {@render autosavePrompt()}
-          </div>
-        {/if}
         <StressPickHint />
-        <!-- The colour map's scale. One component for both viewports: the ramp
-             is defined once, so the legend that explains it should be too. -->
-        <ColourScaleLegend />
+        <ResultLegendDock />
         {#if (uiStore.simplified2DMode || viewBase.current || cutStats) && !(viewNoticeClosable() && viewBannerHidden === viewBannerKey)}
           {@const st = cutStats}
           {@const dropped = st ? (st.droppedCrossing ?? 0) + (st.droppedElsewhere ?? 0) : 0}
@@ -2285,6 +2304,12 @@
               </span>
               {#if (st.droppedLoads ?? 0) > 0}
                 <span class="dropped-loads" data-testid="s2d-dropped-loads" data-count={st.droppedLoads}>{st.droppedLoads} {t('switch2d.loadsLeftBehind')}</span>
+              {/if}
+              {#if (st.approximatedMembers ?? 0) > 0}
+                <span class="cut-note" data-testid="s2d-approximated" data-count={st.approximatedMembers}>{tp('switch2d.approximated', { n: st.approximatedMembers ?? 0 })}<InfoTip text={t('switch2d.approximatedHint')} /></span>
+              {/if}
+              {#if (st.droppedConstraints ?? 0) > 0}
+                <span class="cut-note" data-testid="s2d-dropped-constraints" data-count={st.droppedConstraints}>{tp('switch2d.constraintsLeftOut', { n: st.droppedConstraints ?? 0 })}<InfoTip text={t('switch2d.constraintsLeftOutHint')} /></span>
               {/if}
             {/if}
             {#if viewBase.current}
@@ -2352,12 +2377,7 @@
           <KeyboardShortcuts enabled={editorActive} />
         {/if}
       </main>
-      {#if uiStore.appMode === 'pro' && bridgeUi.dock && (bridgeUi.beam !== null || (bridgeUi.results && bridgeData())) && !uiStore.viewerMode && !(deskDocked && deskUi.open)}<BridgeWorkbench />{/if}
-      {#if !__PUBLIC_FEATURES__.proPlatesUnified}
-        {#if !deskUi.open && !rebarWorkspace.open}
-          <OutdatedNotice audit={[...modelAuditFeatures(modelStore.model), ...(verificationStore.concrete.length ? ['rc-design' as const] : [])]} />
-        {/if}
-      {/if}
+      {#if uiStore.appMode === 'pro' && bridgeUi.dock && (bridgeUi.beam !== null || (bridgeUi.results && bridgeData())) && !uiStore.viewerMode && !(deskDocked && deskUi.open) && pro}<pro.BridgeWorkbench />{/if}
     </div>
 
     <!--
@@ -2412,7 +2432,7 @@
             aria-label={t('ribbon.close')}
             data-testid="pro-panel-close"
           >×</button>
-          <ProPanel bind:this={proPanelRef} />
+          {#if pro}<pro.ProPanel bind:this={proPanelRef} />{:else}{@render proPending()}{/if}
         </aside>
         {#if !uiStore.proPanelVisible && !uiStore.viewerMode}
           <!-- A closed panel has to be reopenable from where it closed. -->
@@ -2431,7 +2451,7 @@
         {/if}
       {:else if uiStore.appMode === 'educativo'}
         <aside class="sidebar right edu-sidebar">
-          <EducativePanel />
+          {#if examCode}{#key examCode}<ExamPanel code={examCode} />{/key}{:else}<EducativePanel />{/if}
         </aside>
       {/if}
       <!--
@@ -2459,10 +2479,7 @@
   {/if}
 
   {#if !uiStore.embedMode && !publicActive}
-    <WhatsNewNotice />
     {#if __PUBLIC_FEATURES__.accounts}
-      <ResultsDisclaimer />
-      <UsageNotice />
       <TermsUpdateDialog />
     {/if}
   {/if}
@@ -2497,7 +2514,8 @@
     so a phone carried two live copies of a 2,400-line component it never
     showed, and every id inside it, `ex-group-2d` among them, existed twice.
   -->
-  {#if uiStore.isMobile && uiStore.rightDrawerOpen && uiStore.appMode !== 'basico'}
+  <!-- An exam keeps its panel mounted while the drawer is shut: unmounting it would end the session and lift the lock. -->
+  {#if uiStore.isMobile && uiStore.appMode !== 'basico' && (uiStore.rightDrawerOpen || (uiStore.appMode === 'educativo' && examCode))}
     <!--
       No backdrop in PRO, and the sheet SHARES the screen there.
       ─────────────────────────────────────────────────────────
@@ -2509,12 +2527,12 @@
 
       Education keeps the backdrop — its panel IS a modal errand.
     -->
-    {#if uiStore.appMode !== 'pro'}
+    {#if uiStore.appMode !== 'pro' && uiStore.rightDrawerOpen}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <div class="drawer-backdrop" onclick={() => uiStore.rightDrawerOpen = false}></div>
     {/if}
-    <aside class="drawer drawer-right" class:drawer-shared={uiStore.appMode === 'pro'}>
+    <aside class="drawer drawer-right" class:drawer-shared={uiStore.appMode === 'pro'} class:drawer-shut={!uiStore.rightDrawerOpen}>
       {#if uiStore.appMode === 'pro'}
         <!--
           The same handle Basic's sheet has. PRO's did not, which was never a
@@ -2523,7 +2541,7 @@
           model along the axis where the reader's needs pull opposite ways.
         -->
         <div class="drawer-sheet-top">
-          <SheetGrab storageKey="stabileo-pro-sheet-vh" />
+          <SheetGrab storageKey={aiPanelOpen ? 'stabileo-ai-sheet-vh' : 'stabileo-pro-sheet-vh'} initial={aiPanelOpen ? AI_SHEET_VH : undefined} />
           <button
             class="drawer-sheet-close"
             onclick={() => uiStore.rightDrawerOpen = false}
@@ -2542,20 +2560,20 @@
           so the bar's Calcular and the ANALYSE grid's now call the same method
           on the same component.
         -->
-        <ProPanel bind:this={proPanelRef} />
+        {#if pro}<pro.ProPanel bind:this={proPanelRef} />{:else}{@render proPending()}{/if}
       {:else if uiStore.appMode === 'educativo'}
-        <EducativePanel />
+        {#if examCode}{#key examCode}<ExamPanel code={examCode} />{/key}{:else}<EducativePanel />{/if}
       {/if}
     </aside>
   {/if}
 
   <!--
-    Mobile bottom bar — PRO and Education only, for the same reason.
+    Mobile bottom bar — Education only. PRO opens its sheet from the stage buttons in its bar, as Basic does from its ribbon.
     Basic's two buttons opened the two drawers above. With the ribbon carrying
     every command, a bar whose whole job was to reveal a different set of them
     is 60 px of screen bought back for the model.
   -->
-  {#if uiStore.isMobile && uiStore.appMode !== 'basico'}
+  {#if uiStore.isMobile && uiStore.appMode === 'educativo'}
     <nav class="mobile-bottom-bar">
       <!--
         A drawn icon, like everything else in this shell.
@@ -2571,10 +2589,10 @@
         class="mobile-bar-btn"
         class:active={uiStore.rightDrawerOpen}
         onclick={() => uiStore.rightDrawerOpen = !uiStore.rightDrawerOpen}
-        title={uiStore.appMode === 'pro' ? 'PRO' : t('app.properties')}
-        aria-label={uiStore.appMode === 'pro' ? 'PRO' : t('app.properties')}
+        title={t('app.properties')}
+        aria-label={t('app.properties')}
         data-testid="mobile-panel-toggle"
-      ><Icon name={uiStore.appMode === 'pro' ? 'data' : 'settings'} size={20} /></button>
+      ><Icon name="settings" size={20} /></button>
     </nav>
   {/if}
 </div>
@@ -2598,8 +2616,22 @@
   It renders nothing at all until opened, and its state lives in `rebarWorkspace`, so opening
   and closing costs the model nothing.
 -->
-<RebarWorkspace />
-{#if !deskDocked}<DesignDesk />{/if}
+{#if pro}<pro.RebarWorkspace />{/if}
+{#if !deskDocked && pro}<pro.DesignDesk />{/if}
+{#if __PUBLIC_FEATURES__.planReading && planReading.open}
+  {#await import('./components/plan-reading/PlanReadingWorkspace.svelte') then m}<m.default />{/await}
+{/if}
+
+{#snippet proPending()}
+  <div class="pro-shell-pending">
+    {#if proShell.failed}
+      <p role="alert">{t('landing.loadFailed')}</p>
+      <button type="button" onclick={() => location.reload()}>{t('landing.reload')}</button>
+    {:else}
+      <p role="status">{t('exam.loading')}</p>
+    {/if}
+  </div>
+{/snippet}
 
 {#snippet toastContainer(progress?: Snippet)}
   <div class="toast-container" class:toast-over-sheet={uiStore.isMobile && uiStore.appMode === 'basico' && basicPanel !== null}>
@@ -2636,23 +2668,13 @@
         <button class="toast-dismiss" onclick={() => uiStore.dismissToast(toast.id)} title={t('toast.dismiss')}>&times;</button>
       </div>
     {/each}
+    <AppNotices current={appNotice} saved={{ name: autosaveData?.name ?? '', ...autosaveStamp }} onrestore={restoreAutosave} ondiscard={discardAutosave} ontryai={() => { if (!aiPanelOpen) openAiPanel(); }} />
   </div>
 {/snippet}
 {#if __PUBLIC_FEATURES__.proPlatesUnified || __PUBLIC_FEATURES__.proRcSheets}
-  <ProgressToasts hasToasts={uiStore.toasts.length > 0} container={toastContainer} />
+  <ProgressToasts hasToasts={uiStore.toasts.length > 0 || appNotice !== null} container={toastContainer} />
 {:else}
-  {#if uiStore.toasts.length > 0}{@render toastContainer()}{/if}
-{/if}
-
-{#if uiStore.liveCalcError}
-  <div class="live-calc-error">
-    <span class="live-calc-error-msg">{uiStore.liveCalcError}</span>
-    <span class="live-calc-error-actions">
-      <button onclick={() => { uiStore.liveCalc = false; uiStore.liveCalcError = null; uiStore.toast(t('app.liveCalcDisabledMsg'), 'info'); }}>{t('app.disableLiveCalc')}</button>
-      <span class="live-calc-error-sep">·</span>
-      <button onclick={() => { historyStore.undo(); }}>{t('app.undoLastAction')}</button>
-    </span>
-  </div>
+  {#if uiStore.toasts.length > 0 || appNotice !== null}{@render toastContainer()}{/if}
 {/if}
 
 <ContextMenu />
@@ -2676,8 +2698,9 @@
 {:else}
   <RecheckNotice />
 {/if}
-<WorkspaceSaveNotice />
+<JointPrompt />
 <ReproduceDialog />
+<AskDialog />
 {#if __PUBLIC_FEATURES__.tools && mohrPanel.open}
   {#await import('./components/mohr/MohrDialog.svelte') then { default: MohrDialog }}<MohrDialog />{/await}
 {/if}
@@ -2931,6 +2954,8 @@
   }
 
   .pro-panel-close:hover { background: var(--st-surface-3); color: var(--st-text); }
+  .pro-shell-pending { padding: 16px; font-size: 0.8rem; color: var(--st-text-2); }
+  .pro-shell-pending button { margin-top: 8px; }
 
   .pro-panel-reopen {
     align-self: stretch;
@@ -3105,6 +3130,7 @@
   .vb-title { color: var(--st-text); font-weight: 600; white-space: nowrap; }
   .simplified-stats { flex: 1 1 120px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--st-text-3); }
   .dropped-loads { flex: none; white-space: nowrap; font-weight: 600; color: var(--st-warn); }
+  .cut-note { flex: none; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; color: var(--st-warn); }
   .view-badge {
     padding: 1px 6px;
     border: 1px solid var(--st-hair-strong);
@@ -3141,47 +3167,6 @@
     cursor: pointer;
   }
   .vb-close:hover { background: var(--st-surface-3); color: var(--st-text); }
-  @media (min-width: 641px) {
-    .viewport-container :global(.containment-notice.published) {
-      top: auto;
-      bottom: 104px;
-      left: 0;
-      right: 0;
-      width: max-content;
-      max-width: min(760px, calc(100% - 24px));
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 4px 4px 4px 12px;
-      border: 1px solid var(--st-hair-strong);
-      border-radius: 10px;
-      background: color-mix(in srgb, var(--st-surface) 94%, transparent);
-      box-shadow: inset 3px 0 0 var(--st-warn), 0 8px 24px -10px rgba(0, 0, 0, 0.6);
-      color: var(--st-text-2);
-      font-size: 0.72rem;
-      pointer-events: auto;
-    }
-    .viewport-container :global(.containment-notice.published.refused) { box-shadow: inset 3px 0 0 var(--st-danger, #e5484d), 0 8px 24px -10px rgba(0, 0, 0, 0.6); color: var(--st-text); }
-    .viewport-container :global(.containment-notice.published p) { flex: 1; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .viewport-container :global(.containment-notice.published p + p) { display: none; }
-    .viewport-container :global(.containment-notice.published .cn-toggle) {
-      display: block;
-      order: 1;
-      flex: none;
-      padding: 2px 8px;
-      border: 1px solid var(--st-hair-strong);
-      border-radius: var(--st-radius);
-      background: var(--st-surface-2);
-      color: var(--st-text);
-      font: inherit;
-      cursor: pointer;
-    }
-    .viewport-container :global(.containment-notice.published.open) { display: block; max-height: 40vh; overflow-y: auto; padding: 8px 12px; }
-    .viewport-container :global(.containment-notice.published.open p) { white-space: normal; margin: 4px 0; }
-    .viewport-container :global(.containment-notice.published.open p + p) { display: block; }
-    .viewport-container :global(.containment-notice.published.open .cn-toggle) { float: right; margin: 0 0 4px 8px; }
-  }
   /* The positioned ancestor the panel measures `top: 100%` from. Without it the panel lands
      one whole app-body below the window — see the note beside the button. */
 
@@ -3288,55 +3273,6 @@
     background: var(--st-surface-2);
   }
 
-  /* An older-than-newest save is not the normal case and must not look like it.
-     Tinted in place rather than as a full-width band: the standalone banner this
-     replaced pushed the whole application down by its own height on load, which is
-     why it was removed upstream. */
-  .autosave-older {
-    background: var(--st-warn-bg);
-    border: 1px solid color-mix(in srgb, var(--st-warn) 45%, transparent);
-    border-radius: 4px;
-    padding: 0.15rem 0.5rem;
-  }
-
-  .autosave-stamp {
-    color: var(--st-text-2);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .autosave-warning {
-    color: var(--st-warn);
-    max-width: 46rem;
-  }
-
-  .banner-btn {
-    padding: 0.3rem 0.8rem;
-    border: none;
-    border-radius: 4px;
-    font-size: 0.8rem;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-
-  .banner-btn.restore {
-    background: var(--st-accent-fill);
-    color: var(--st-text-on-accent);
-  }
-
-  .banner-btn.restore:hover {
-    background: var(--st-accent-fill-hover);
-  }
-
-  .banner-btn.discard {
-    background: var(--st-surface-3);
-    color: var(--st-text-2);
-  }
-
-  .banner-btn.discard:hover {
-    background: var(--st-hair-strong);
-    color: var(--st-text);
-  }
-
   /*
      One row, one centre line.
      ─────────────────────────
@@ -3354,6 +3290,7 @@
     align-items: center;
     gap: 0.5rem;
     flex-shrink: 0;
+    margin-left: auto;
   }
 
   .btn {
@@ -3477,6 +3414,7 @@
      that is two pixels short of its neighbours is the kind of thing a reader
      sees without being able to name.
   */
+  .hdr-lang { display: flex; gap: 0.3rem; }
   .hdr-lang :global(.ls-btn) {
     height: 32px;
     background: transparent;
@@ -3517,9 +3455,7 @@
     flex-direction: column;
   }
   @media (min-width: 768px) and (max-width: 1100px) {
-    .logo-text { display: none; }
     .header-actions { gap: 0.35rem; }
-    .header-actions .btn-help { display: none; }
     .app-header :global(.tab-bar) { min-width: 104px; }
   }
   .ribbon-shell {
@@ -3682,39 +3618,6 @@
      proyecto guardado — <nombre> (fecha)" plus two buttons is more than one
      375 px line, and a prompt that clips is the bug this is fixing.
   */
-  .autosave-over-model {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    /* Clear of the canvas's own controls, the same lane the toasts leave. */
-    right: 56px;
-    z-index: 40;
-  }
-
-  .autosave-over-model :global(.autosave-inline) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    width: 100%;
-    max-width: none;
-    padding: 8px 10px;
-    border-radius: var(--st-radius);
-    background: var(--st-surface);
-    border: 1px solid var(--st-accent);
-    box-shadow: 0 8px 22px -6px rgba(0, 0, 0, 0.6);
-  }
-
-  /* The name and date take the first line; the two answers take the second. */
-  .autosave-over-model :global(.autosave-text) { flex: 1 1 100%; min-width: 0; }
-  .autosave-over-model :global(.autosave-warning) { flex: 1 1 100%; }
-
-  .autosave-over-model :global(.banner-btn) {
-    flex: 1 1 0;
-    min-height: 44px;
-    min-width: 0;
-  }
-
   .toast-container {
     position: fixed;
     /*
@@ -3731,6 +3634,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+    width: min(360px, calc(100vw - 32px));
     /*
        The BOX must not take the tap; only the toasts inside it may.
        ────────────────────────────────────────────────────────────
@@ -3753,15 +3657,19 @@
 
   .toast {
     position: relative;
-    padding: 0.5rem 2rem 0.5rem 0.85rem;
+    padding: 0.5rem 2rem 0.5rem 0.75rem;
+    box-sizing: border-box;
+    background: var(--st-surface);
+    color: var(--st-text);
+    border: 1px solid var(--st-hair-strong);
+    border-left: 3px solid var(--st-info);
     /* The toast itself is interactive again — it has a ✕ and sometimes an action. */
     pointer-events: auto;
-    border-radius: 6px;
+    border-radius: var(--st-radius);
     font-size: 0.78rem;
     line-height: 1.4;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
     animation: toast-in 0.3s ease;
-    max-width: min(460px, calc(100vw - 32px));
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
@@ -3789,8 +3697,7 @@
      was neither visible enough to notice nor big enough to hit with a thumb,
      which on a touch screen means it may as well not be there.
 
-     Full opacity, a 44 px target, and a ring so it reads as a control rather
-     than as part of the message.
+     Full opacity and a 44 px target.
   */
   @media (max-width: 767px) {
     .toast {
@@ -3807,17 +3714,15 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.5rem;
-      border-radius: 50%;
-      background: rgba(0, 0, 0, 0.22);
+      font-size: 1.25rem;
     }
   }
 
   .toast-action {
     align-self: flex-end;
     background: none;
-    border: 1px solid var(--st-interactive);
-    color: var(--st-value);
+    border: 1px solid var(--st-hair-strong);
+    color: var(--st-text);
     padding: 0.25rem 0.6rem;
     border-radius: 4px;
     font-size: 0.75rem;
@@ -3825,28 +3730,10 @@
     cursor: pointer;
     transition: all 0.15s;
   }
-  .toast-action:hover {
-    background: var(--st-accent-fill);
-    color: var(--st-text-on-accent);
-  }
+  .toast-action:hover { background: var(--st-surface-3); }
 
-  .toast-success {
-    background: rgba(42, 168, 105, 0.16);
-    border: 1px solid var(--st-ok);
-    color: var(--st-ok);
-  }
-
-  .toast-error {
-    background: rgba(232, 112, 95, 0.16);
-    border: 1px solid var(--st-accent);
-    color: var(--st-danger);
-  }
-
-  .toast-info {
-    background: var(--st-surface-2);
-    border: 1px solid var(--st-interactive);
-    color: var(--st-value);
-  }
+  .toast-success { border-left-color: var(--st-ok); }
+  .toast-error { border-left-color: var(--st-danger); }
 
   @keyframes toast-in {
     from { opacity: 0; transform: translateY(-10px); }
@@ -3990,6 +3877,10 @@
     flex-direction: column;
   }
 
+  .drawer-right.drawer-shut {
+    display: none;
+  }
+
   @keyframes drawer-slide-in {
     from { transform: translateX(-100%); }
     to { transform: translateX(0); }
@@ -4056,21 +3947,28 @@
   .pmt-wrap { position: relative; flex: none; }
 
   /* ── PRO's phone bar ─────────────────────────────────────────────────
-     Same slot rules as Basic's row: every control is `flex: 1 1 0`, so seven
-     slots divide exactly the width there is and nothing scrolls or is cut. The
-     old bar was fixed 36×34 buttons with `flex-wrap`, which meant the select
-     modes pushed it onto a second line and the whole thing was under the 44 px
-     target besides.
+     Drawn like Basic's ribbon row: bare icons, `flex: 1 1 0` so every slot
+     divides the width there is and nothing scrolls. A stage button lit in the
+     accent means its commands are what the sheet below is showing.
      ────────────────────────────────────────────────────────────────── */
+  /*
+     Nine equal slots, as Basic's row (`Ribbon.svelte`), so File, undo, redo and the pointer stand
+     at the same place in every mode and the view always takes the last slot. The 3 px are the
+     document trio's rule and its margin.
+  */
   .pro-mobile-toolbar {
+    --slot: calc((100% - 3px) / 9);
     display: flex;
     align-items: stretch;
-    gap: 3px;
+    gap: 0;
     padding: 3px 4px;
-    background: var(--st-surface-2);
-    border-bottom: 1px solid var(--st-hair-strong);
+    background: var(--st-surface);
+    border-bottom: 1px solid var(--st-hair);
     flex-shrink: 0;
   }
+  .pro-mobile-toolbar > .pmt-btn, .pro-mobile-toolbar > :global(.ppb), .pro-mobile-toolbar > :global(.pvb) { flex: 0 0 var(--slot); }
+  .pro-mobile-toolbar > :global(.pvb) { margin-left: auto; }
+  .pmt-quick { flex: 0 0 calc(var(--slot) * 3); display: flex; margin-right: 2px; border-right: 1px solid var(--st-hair); }
   .pmt-btn {
     flex: 1 1 0;
     min-width: 0;
@@ -4078,39 +3976,22 @@
     display: flex; align-items: center; justify-content: center;
     font-size: 1rem;
     color: var(--st-text-2);
-    background: var(--st-surface-2);
-    border: 1px solid var(--st-hair);
+    background: none;
+    border: 1px solid transparent;
     border-radius: var(--st-radius);
     cursor: pointer;
+    touch-action: manipulation;
   }
-  .pmt-btn:hover { color: var(--st-text); }
+  .pmt-btn:hover:not(:disabled) { color: var(--st-text); background: var(--st-surface-2); }
   .pmt-btn:disabled { opacity: 0.34; cursor: default; }
-  /*
-     `active` means "this is open"; `armed` means "this is the mode you are in".
-     ─────────────────────────────────────────────────────────────────────────
-     One control in the row carries `active` — the results button, lit while
-     its panel is up — and one carries `armed`: the pointer, and the camera
-     face when the view it names is the current one. Two words because they
-     are two claims, and a reader who sees both lit is not looking at a
-     contradiction.
-
-     This used to say Project and the stage were the only two that could carry
-     it. Both left the bar for the sheet; the rule outlived the controls it
-     described.
-  */
-  .pmt-btn.active {
+  /* Solve wears the accent, as on Basic's row and on the desktop ribbon. */
+  .pmt-solve:not(:disabled) { color: var(--st-accent); }
+  .pmt-btn.open {
     background: var(--st-selected-bg);
-    border-color: var(--st-accent);
+    border-color: color-mix(in srgb, var(--st-accent) 45%, transparent);
     color: var(--st-accent);
   }
-
-  /*
-     Armed and open are NOT that. A pointer mode and an open menu are states of
-     the control itself, so they are drawn as a filled key — no accent, nothing
-     that could be mistaken for a second selection.
-  */
-  .pmt-btn.armed,
-  .pmt-btn.open {
+  .pmt-btn.armed {
     background: var(--st-surface-3);
     color: var(--st-text);
   }
@@ -4121,130 +4002,22 @@
      Select was armed. Their styles went with them.
   */
 
-  /* The document trio reads as a group, the same way the ribbon's does. */
-  .pmt-rule {
-    flex: none;
-    width: 1px;
-    align-self: stretch;
-    background: var(--st-hair);
-    margin: 0 2px;
-  }
-
-  /*
-     The camera split button: a face and a caret, sharing one slot's worth of
-     border so it reads as one control rather than two crowded ones.
-  */
-  .pmt-split {
-    flex: 1 1 0;
-    min-width: 0;
-    display: flex;
-    align-items: stretch;
-    gap: 0;
-  }
-  .pmt-split .pmt-cam {
-    flex: 1 1 0;
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-    border-right: none;
-  }
-  .pmt-cam-glyph { font-size: 0.95rem; line-height: 1; }
-
-  .pmt-cam-more {
-    flex: none;
-    width: 20px;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--st-surface-2);
-    border: 1px solid var(--st-hair);
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-    border-radius: 0 var(--st-radius) var(--st-radius) 0;
-    color: var(--st-text-2);
-    cursor: pointer;
-  }
-  .pmt-cam-more.open { background: var(--st-surface-3); color: var(--st-text); }
-
-  .pmt-caret {
-    flex: none;
-    width: 0; height: 0;
-    border-left: 3.5px solid transparent;
-    border-right: 3.5px solid transparent;
-    border-top: 4px solid currentColor;
-    opacity: 0.75;
-  }
-
-  /* Icon and name on one row: ⊤ and ⊡ and ⊟ do not explain themselves. */
-  .pmt-cam-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    text-transform: none;
-    letter-spacing: 0.02em;
-    font-family: var(--st-sans);
-    font-size: 0.8rem;
-  }
-  .pmt-cam-item-icon {
-    flex: none;
-    width: 22px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--st-text);
-  }
-
-  /* Same pattern as the Basic ribbon's cluster menu, including the backdrop:
-     without it the tap that dismisses the menu lands on the model behind it. */
-  .pmt-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 70;
-    background: transparent;
-  }
-  .pmt-menu {
-    position: absolute;
-    z-index: 71;
-    left: 4px;
-    right: 4px;
-    background: var(--st-surface);
-    border: 1px solid var(--st-hair-strong);
-    border-top: none;
-    border-radius: 0 0 8px 8px;
-    box-shadow: 0 10px 22px -8px rgba(0, 0, 0, 0.55);
-    padding: 5px;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-  .pmt-menu-item {
-    min-height: 44px;
-    padding: 0 12px;
-    text-align: left;
-    background: var(--st-surface-2);
-    border: 1px solid var(--st-hair);
-    border-radius: var(--st-radius);
-    color: var(--st-text-2);
-    font-family: var(--st-mono);
-    font-size: 0.68rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-  .pmt-menu-item.active {
-    background: var(--st-selected-bg);
-    border-color: var(--st-accent);
-    color: var(--st-text);
-  }
-  /*
-     What was here: a second `.pmt-btn.active`, `.pmt-undo`, `.pmt-results` and
-     a duplicate `.pmt-sel`, all for the old fixed-size bar. They described
-     classes the markup no longer uses, and the `.pmt-sel` copy sat AFTER the
-     new one and quietly won — a 36 px chip painted as a 25 px one, which is
-     exactly the kind of cascade collision two rules for one class produce.
-  */
-
   /* ─── Mobile mode selector ─── */
+  .msm { position: relative; display: inline-flex; flex: none; }
+  .msm > .mode-select-mobile { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+  .msm-face {
+    padding: 5px 24px 5px 8px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--st-text);
+    background: var(--st-surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%234ecdc4'/%3E%3C/svg%3E") no-repeat right 8px center;
+    border: 1px solid var(--st-hair-strong);
+    border-radius: 6px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3), inset 0 1px 0 color-mix(in srgb, var(--st-text) 5%, transparent);
+    white-space: nowrap;
+  }
+  .msm:focus-within .msm-face { border-color: var(--st-interactive); box-shadow: 0 0 0 2px color-mix(in srgb, var(--st-value) 25%, transparent); }
   .mode-select-mobile {
     padding: 5px 24px 5px 8px;
     font-size: 0.75rem;
@@ -4319,12 +4092,12 @@
          that are not Basic — so the offset is unconditional here.
       */
       --st-sheet-bottom: var(--st-bar-h);
-      bottom: var(--st-sheet-bottom);
+      bottom: max(var(--st-sheet-bottom), var(--st-keyboard-h, 0px));
       left: 0;
       right: 0;
       width: 100%;
       max-width: none;
-      height: var(--st-sheet-h);
+      height: min(var(--st-sheet-h), calc(100dvh - var(--st-keyboard-h, 0px) - var(--st-app-header-h, 54px)));
       max-height: var(--st-sheet-h);
       border-left: none;
       border-top: 1px solid var(--st-hair-strong);
@@ -4341,7 +4114,13 @@
     .drawer-right.drawer-shared {
       display: flex;
       flex-direction: column;
+      --st-sheet-bottom: 0px;
     }
+    /* Opened over the design desk's sheet (z-index 900), the panel's sheet goes above it. */
+    :global(body:has(.dd[aria-modal="true"])) .drawer-right.drawer-shared { z-index: 901; }
+    .drawer-shared .drawer-sheet-top { height: 14px; }
+    .drawer-shared .drawer-sheet-top :global(.grab) { height: 14px; }
+    .drawer-shared .drawer-sheet-close { top: 14px; transform: none; z-index: 1; }
 
     /*
        The panel takes the sheet's height, and no more than it.
@@ -4492,6 +4271,7 @@
     .toast-container {
       right: 10px;
       left: 10px;
+      width: auto;
       /*
          At the foot of the screen, and above the sheet when one is open.
          Under the ribbon it covered the tools and, more often than not, the
@@ -4506,58 +4286,11 @@
       bottom: calc(var(--st-sheet-h) + 8px);
     }
 
-    .toast {
-      max-width: 100%;
-    }
-
     .help-content {
       padding: 1rem;
       max-width: 95%;
     }
   }
-
-  .live-calc-error {
-    position: fixed;
-    bottom: 12px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--st-danger-fill);
-    color: var(--st-text-on-accent);
-    padding: 6px 14px;
-    border-radius: 6px;
-    font-size: 0.75rem;
-    z-index: 9000;
-    max-width: 90vw;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    align-items: center;
-  }
-  .live-calc-error-actions {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  .live-calc-error-actions button {
-    background: var(--st-danger-fill);
-    border: none;
-    color: var(--st-text-on-accent);
-    cursor: pointer;
-    font-size: 0.7rem;
-    text-decoration: underline;
-    padding: 0;
-  }
-  .live-calc-error-actions button:hover {
-    color: white;
-  }
-  .live-calc-error-sep {
-    color: var(--st-text-on-accent);
-    font-size: 0.7rem;
-  }
-
 
   /* Document-level commands: examples and project, beside the document name. */
   .btn-doc {
@@ -4581,48 +4314,6 @@
 
   @media (max-width: 1100px) {
     .btn-doc-label { display: none; }
-  }
-
-  /* ── Autosave prompt, inline with the tabs ──────────────────────────── */
-
-  .autosave-inline :global(.banner-btn),
-  .autosave-inline .banner-btn {
-    padding: 0.18rem 0.5rem;
-    font-size: 0.72rem;
-    border-radius: var(--st-radius);
-  }
-
-  /* The name is the only part that may give way when the tabs get long. */
-  .autosave-text {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    min-width: 0;
-  }
-
-  /*
-     `.tab-bar` is `flex: 1`, so it eats the header's spare width and pushes
-     anything after it to the far right — the prompt landed beside the help
-     button rather than beside the tabs it is about. While the prompt is up the
-     tabs take their natural width and the prompt absorbs the slack instead, so
-     it sits directly against them and the right-hand controls stay put. The
-     tabs get their growth back the moment the prompt is answered.
-  */
-  .app-header.has-autosave :global(.tab-bar) { flex: 0 1 auto; }
-  .autosave-inline { margin-right: auto; }
-  .autosave-inline {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    margin-left: 0.6rem;
-    padding: 0.25rem 0.5rem;
-    border: 1px solid var(--st-hair);
-    border-left: 2px solid var(--st-warn);
-    border-radius: var(--st-radius);
-    background: var(--st-surface-2);
-    font-size: 0.78rem;
-    color: var(--st-text-2);
-    white-space: nowrap;
-    min-width: 0;
   }
 
   .ai-text { overflow: hidden; text-overflow: ellipsis; max-width: 30ch; }
@@ -4695,7 +4386,7 @@
     .app-header { gap: 0.125rem; }
     .header-actions { gap: 0.125rem; }
     .logo { gap: 0; }
-    .mode-select-mobile { padding-left: 6px; padding-right: 19px; background-position: right 6px center; }
+    .mode-select-mobile, .msm-face { padding-left: 6px; padding-right: 19px; background-position: right 6px center; }
   }
 
   /*
@@ -4735,6 +4426,22 @@
   }
 
   .separator { color: var(--st-hair); font-size: 1rem; }
+
+  :global(.app-header:is([data-fit='1'], [data-fit='2'], [data-fit='3'], [data-fit='4'], [data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) :global(.ta-discord .ta-label) { display: none; }
+  :global(.app-header:is([data-fit='1'], [data-fit='2'], [data-fit='3'], [data-fit='4'], [data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) :global(.ta-discord) { padding: 0 7px; }
+  :global(.app-header:is([data-fit='2'], [data-fit='3'], [data-fit='4'], [data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) .logo-text { display: none; }
+  :global(.app-header:is([data-fit='3'], [data-fit='4'], [data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) .hdr-lang :global([data-testid='variant-select']) { display: none; }
+  :global(.app-header:is([data-fit='4'], [data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) :global(.acc-name) { display: none; }
+  :global(.app-header:is([data-fit='4'], [data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) :global(.acc-entry.acc-entry) { width: 32px; padding: 0; justify-content: center; }
+  :global(.app-header:is([data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) :global(.ta-feedback .ta-label) { display: none; }
+  :global(.app-header:is([data-fit='5'], [data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) :global(.ta-feedback) { width: 28px; height: 28px; padding: 0; justify-content: center; }
+  :global(.app-header:is([data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) { gap: 0.4rem; }
+  :global(.app-header:is([data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) .header-actions { gap: 0.3rem; }
+  :global(.app-header:is([data-fit='6'], [data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) .header-actions .btn-help { display: none; }
+  :global(.app-header:is([data-fit='7'], [data-fit='8'], [data-fit='9'], [data-fit='10'])) :global([data-testid='panel-side']) { display: none; }
+  :global(.app-header:is([data-fit='8'], [data-fit='9'], [data-fit='10'])) :global(.ta-discord) { display: none; }
+  :global(.app-header:is([data-fit='9'], [data-fit='10'])) :global(.ta-feedback) { display: none; }
+  :global(.app-header:is([data-fit='10'])) :global(.ta-theme) { display: none; }
 
   .btn-help {
     background: none;

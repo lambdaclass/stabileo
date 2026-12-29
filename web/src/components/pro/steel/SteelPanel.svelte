@@ -268,7 +268,7 @@
   .census li { display: flex; justify-content: space-between; padding: 1px 0; color: var(--st-text-2); }
   .summary { margin: 0; font-size: 0.74rem; color: var(--st-text); }
   .inferred { margin: 0; font-size: 0.68rem; color: var(--st-warn); }
-  .table-wrap { overflow-x: auto; }
+  .table-wrap { flex: none; overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 0.7rem; }
   th, td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--st-surface-3); }
   th { color: var(--st-text-2); font-weight: 600; }
@@ -304,11 +304,11 @@
   }
   /* The grade cell holds two facts, so it stacks them rather than running them together. */
   .grade-name { font-family: var(--st-mono, monospace); }
-  .grade-std { display: block; font-size: 0.58rem; color: var(--st-text-3); }
-  .grade-none, .grade-unknown { color: var(--st-text-3); font-size: 0.6rem; }
+  .grade-std { display: block; font-size: 0.62rem; color: var(--st-text-3); }
+  .grade-none, .grade-unknown { color: var(--st-text-3); font-size: 0.62rem; }
   .grade-unknown { border-bottom: 1px dotted var(--st-warn); }
   /* The edition and the maturity sit beside the name, quieter than it: they qualify the
      declaration rather than being the declaration. */
   .edition { font-size: 0.64rem; color: var(--st-text-2); }
-  .maturity { font-size: 0.6rem; color: var(--st-text-3); text-transform: uppercase; letter-spacing: 0.04em; }
+  .maturity { font-size: 0.62rem; color: var(--st-text-3); text-transform: uppercase; letter-spacing: 0.04em; }
 </style>

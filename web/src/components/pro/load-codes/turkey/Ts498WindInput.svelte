@@ -1,7 +1,7 @@
 <script lang="ts">
+  import InfoTip from '../../../InfoTip.svelte';
   import { t } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
-  import Hint from '../../Hint.svelte';
   import type { Ts498WindInput } from '../../../../lib/codes/turkey/inputs';
   import { velocityPressure } from '../../../../lib/codes/turkey/ts498-wind';
 
@@ -14,7 +14,7 @@
 </script>
 
 <div class="al-sub" data-testid="tr-wind-input">
-  <span class="al-sub-title">{t('loads.tr.wind.title')}</span>
+  <span class="al-sub-title">{t('loads.tr.wind.title')}<InfoTip text={t('loads.tr.wind.hint')} /></span>
   <div class="al-grid">
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.tr.wind.shape')}</span>
       <select value={v.shape ?? ''} onchange={(e) => set({ shape: (e.currentTarget.value || undefined) as Ts498WindInput['shape'] })} data-testid="tr-wind-shape">
@@ -28,7 +28,6 @@
     <thead><tr><th>{t('loads.tr.wind.height')}</th><th>q [kN/m²]</th></tr></thead>
     <tbody>{#each bands as [z, label] (label)}<tr><td>{label}</td><td>{velocityPressure(z, v.exposedSlope).toFixed(2)}</td></tr>{/each}</tbody>
   </table>
-  <Hint text={t('loads.tr.wind.hint')} />
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}</span>
     <label class="pk-check"><input type="checkbox" checked={dirs.x} onchange={(e) => set({ directions: { ...dirs, x: e.currentTarget.checked } })} data-testid="tr-wind-x" />±X</label>

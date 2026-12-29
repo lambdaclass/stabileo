@@ -5,11 +5,11 @@
  */
 import {
   applyMinimumWindLoad, computeWindPressures, internalPressureCoefficient, velocityPressure, G_RIGID,
-  SERVICE_WIND_FACTOR, velocityPressureHeightBreaks, type WindProject,
+  SERVICE_WIND_FACTOR, velocityPressureHeightBreaks, MIN_ROOF_KNM2, MIN_WALL_KNM2, type WindProject,
 } from '../../codes/cirsoc102/wind';
 import { gustEffectFactor, dynamicSensitivity, meanHourlySpeed, equivalentHeight, type GustResult } from '../../codes/cirsoc102/gust';
 import { gustInputsFor, isLowRise } from './wind-dynamics';
-import { windLoadCases, type WindAxis, type WindLevel } from './wind-cases';
+import { windCasesForModel, type WindAxis, type WindLevel } from './wind-cases';
 import { integrateWindPressure, windHeightField, WindPressureRefusal } from './wind-pressure-field';
 import { otherStructureWind } from './wind-other';
 import { REF_FREE_ROOF, REF_SIGN, REF_OTHER, REF_MIN_OTHER } from '../../codes/cirsoc102/other-structures';
@@ -41,6 +41,10 @@ function planWindUnchecked(input: LoadPlanInput, levels: LevelMass[], sink: Plan
   const windAxes: WindAxis[] = [];
   let windQh: ProvenancedValue<number> | undefined;
   const windGust: Partial<Record<'x' | 'y', GustResult>> = {};
+  if (input.wind?.enabled && !(input.wind.basicSpeed > 0)) {
+    sink.blockedKeys.push(msg('loads.cirsoc102.blocked.noSpeed'));
+    return { windQh };
+  }
   if (input.wind?.enabled) {
     /*
      * A part of the model only: its nodes make the levels and the front. A region that holds no
@@ -58,6 +62,7 @@ function planWindUnchecked(input: LoadPlanInput, levels: LevelMass[], sink: Plan
     }
     const elevations = levels.map((l) => l.elevation);
     const h = Math.max(...elevations, 0);
+    const top = Math.max(h, ...inRegion.map((n) => n.z ?? 0));
     const xs = inRegion.map((n) => n.x);
     const ys = inRegion.map((n) => n.y);
     const profile = input.wind.profile?.length ? [...input.wind.profile].sort((a, b) => a[0] - b[0]) : null;
@@ -211,7 +216,12 @@ function planWindUnchecked(input: LoadPlanInput, levels: LevelMass[], sink: Plan
         const from = lowest > 0 ? Math.max(0, ...modelElevations.filter(z => z < lowest - 1e-6)) : Math.max(0, lowest);
         const boundaries = [...exposureBreaks, ...(profile?.map(([z]) => z) ?? [])];
         const pressure = region && across === 0 ? { loads: new Map<number, number>(), baseLoads: new Map<number, number>(), torque: 'resolved' as const, members: [] } : windHeightField({ model: input.model, axis: dir, from, to: h, region: region ?? undefined, boundaries, levels: elevations, pressure: density, width: across > 0 ? across : input.tributaryWidth });
-        const design = service || profile || (region && across === 0) ? pressure : windHeightField({ model: input.model, axis: dir, from, to: h, region: region ?? undefined, boundaries, levels: elevations, pressure: () => 0.75, width: across > 0 ? across : input.tributaryWidth });
+        // §2.1.5: 0,75 kN/m² on the walls up to the roof and 0,40 kN/m² on the roof's projection above it, together.
+        const roofRise = top > h + 1e-6;
+        const design = service || profile || (region && across === 0) ? pressure : windHeightField({
+          model: input.model, axis: dir, from, to: roofRise ? top : h, region: region ?? undefined, boundaries: roofRise ? [...boundaries, h] : boundaries, levels: elevations,
+          pressure: Object.assign((z: number) => (z <= h + 1e-9 ? MIN_WALL_KNM2 : MIN_ROOF_KNM2), { curvatureBreaks: [...boundaries, h] }), width: across > 0 ? across : input.tributaryWidth,
+        });
         const atNodes = (loads: Map<number, number>, raw: Map<number, number>): WindLevel[] => [...loads].map(([id, force]) => ({ elevation: input.model.nodes.get(id)!.z ?? 0, nodeIds: [id], force, pressureForce: raw.get(id) ?? 0 }));
         const windLevels = atNodes(pressure.loads, pressure.loads);
         const baseLoads = atNodes(pressure.baseLoads, pressure.baseLoads);
@@ -286,12 +296,13 @@ function planWindUnchecked(input: LoadPlanInput, levels: LevelMass[], sink: Plan
         for (const d of c.distributed) distributed.push({ ...d, elementId: d.elementId, caseType: 'W', caseIndex: index, q: d.qZ, qJ: d.qZJ, qX: d.qX, qY: d.qY, frame: 'global' });
       }
     } else windAxes.push(...axesFor(input.wind.basicSpeed, false));
+    const generateWindCases = windCasesForModel(input.model);
     if (windAxes.length > 0) {
       // A profile is a net lateral pressure: case 1, without the code's roof pressures.
       const set = profile ? 'case1' : input.wind.caseSet ?? 'all';
       if (profile) derivation.push(msg('loadPlan.derivation.windProfile', { n: profile.length, h: round(Math.max(...profile.map(([z]) => z)), 2) }));
-      const generated = windLoadCases({
-        model: input.model, axes: windAxes, set, directions: windDirs,
+      const generated = generateWindCases({
+        axes: windAxes, set, directions: windDirs,
         tributaryWidth: input.tributaryWidth, speed: input.wind.basicSpeed,
       });
       unsupportedKeys.push(...generated.notes);
@@ -319,8 +330,8 @@ function planWindUnchecked(input: LoadPlanInput, levels: LevelMass[], sink: Plan
       const speed = sw.v50 * factor;
       const waAxes = axesFor(speed, true);
       if (waAxes.length > 0) {
-        const generated = windLoadCases({
-          model: input.model, axes: waAxes, set: 'case1', directions: windDirs,
+        const generated = generateWindCases({
+          axes: waAxes, set: 'case1', directions: windDirs,
           tributaryWidth: input.tributaryWidth, speed: round(speed, 1),
         });
         refs.push(R102('B.4.2', 'servicio'));

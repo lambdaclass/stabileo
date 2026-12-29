@@ -43,7 +43,23 @@ config :stabileo_auth, :google_oauth,
 
 config :stabileo_utils, rate_limit: false
 
+config :stabileo_ai, StabileoAi.Upstream, StabileoAi.UpstreamStub
+
+config :stabileo_ai, StabileoAi.Payments.Http, StabileoAi.PaymentsHttpStub
+
+config :stabileo_ai, StabileoAi.Generations.Http, StabileoAi.GenerationsStub
+
+config :stabileo_ai,
+  payments: [
+    source: "stripe",
+    stripe_secret_key: "sk_test_secret",
+    stripe_webhook_secret: "whsec_test_secret"
+  ],
+  openrouter: [api_key: "test-openrouter-key"]
+
 config :stabileo_insights, retention: false
+
+config :stabileo_assignments, retention: false
 
 config :logger, level: :warning
 
@@ -54,7 +70,10 @@ config :cors_plug, origin: ["http://localhost:4000"]
 # These keys in config.exs or runtime.exs would hand production a 1-round password hash.
 config :argon2_elixir, t_cost: 1, m_cost: 8
 
-config :stabileo_auth, sync_institutions_on_boot: false, community_ttl_ms: 0
+config :stabileo_auth,
+  sync_institutions_on_boot: false,
+  community_ttl_ms: 0,
+  autoresearch_public_ttl_ms: 0
 
 config :stabileo_auth,
        StabileoAuth.Autoresearch.HttpClient,

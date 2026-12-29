@@ -5,9 +5,10 @@
    * component, or the plastic rotation of a hinge. One point per event, straight
    * between them, and the collapse plateau. Saved as CSV or PNG.
    */
+  import { loadFactorText } from '../../../lib/engine/plastic/load-factor-text';
   import { twoD } from '../../../lib/axes/display';
   import { TWO_D_DISPLACEMENT_LABELS } from '../../../lib/geometry/coordinate-system';
-  import { t, tp } from '../../../lib/i18n';
+  import { i18n, t, tp } from '../../../lib/i18n';
   import type { PlasticCollapseResult } from '../../../lib/engine/plastic-collapse';
   import { curveSeries, defaultAxis, niceTicks, curveCsv, type CurveAxis } from '../../../lib/engine/plastic/curve';
   import { plasticCourse } from '../../../lib/store/plastic-course.svelte';
@@ -140,7 +141,7 @@
       {/each}
     </svg>
     <div class="cv-read" data-testid="plastic-curve-read">
-      {#if shown}{tp('course.plastic.curve.read', { k: shown.step, lambda: shown.lambda.toFixed(3), x: fmtX(shown.x), unit: unitQ(quantity) })}{/if}
+      {#if shown}{tp('course.plastic.curve.read', { k: shown.step, lambda: loadFactorText(shown.lambda, i18n.locale), x: fmtX(shown.x), unit: unitQ(quantity) })}{/if}
     </div>
     <div class="cv-actions">
       <button class="small-btn" onclick={saveCsv} data-testid="plastic-curve-csv">CSV</button>

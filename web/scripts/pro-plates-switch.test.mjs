@@ -9,19 +9,26 @@ import { readRegistry, readRegistryAt } from './result-changes/registry.mjs';
 import { featuresForMode } from '../config/public-features.mjs';
 import { withProductionFeatures } from './public-features-test-fixture.mjs';
 
-test('#1928 production keeps unified PRO plates disabled', () => {
-  assert.equal(featuresForMode('production').proPlatesUnified, false);
-  assert.equal(featuresForMode('test').proPlatesUnified, true);
+test('#1928 unified PRO plates are on in every profile', () => {
+  for (const mode of ['production', 'development', 'test']) assert.equal(featuresForMode(mode).proPlatesUnified, true, mode);
 });
 
 test('#2670 the reinforcement sheets are on in every profile, as a module in testing', () => {
   for (const mode of ['production', 'development', 'test']) assert.equal(featuresForMode(mode).proRcSheets, true, mode);
 });
 
+test('the AI knowledge and plan reading are on in every profile, while the shed crane stays off in production', () => {
+  for (const mode of ['production', 'development', 'test']) {
+    assert.equal(featuresForMode(mode).aiKnowledge, true, mode);
+    assert.equal(featuresForMode(mode).planReading, true, mode);
+  }
+  assert.equal(featuresForMode('production').shedCrane, false);
+});
+
 const root = fileURLToPath(new URL('../', import.meta.url));
 test('mesher translations are lazy in the unified profile and use the checkout dictionaries in production', async () => {
   const production = featuresForMode('production');
-  const locales = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'it', 'zh', 'nl', 'ru', 'hu'];
+  const locales = ['en', 'es', 'pt', 'de', 'fr', 'tr', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl', 'hu'];
   for (const enabled of [true, false]) {
     await withProductionFeatures({ ...production, proPlatesUnified: enabled }, async configFile => {
       const config = await resolveConfig({ root, configFile }, 'build', 'production');
@@ -988,7 +995,7 @@ test('known wrong result: #1928 a validated released profile compiles absent pla
     const released = await resolveConfig({ root, configFile }, 'build', 'production');
     const current = await resolveConfig({ root }, 'build', 'production');
     for (const key of ['proPlatesUnified', 'proRcSheets']) assert.equal(released.define['__PUBLIC_FEATURES__.' + key], 'false', key);
-    assert.equal(current.define['__PUBLIC_FEATURES__.proPlatesUnified'], 'false');
+    assert.equal(current.define['__PUBLIC_FEATURES__.proPlatesUnified'], 'true');
     assert.equal(current.define['__PUBLIC_FEATURES__.proRcSheets'], 'true');
     assert.equal(released.define['__PUBLIC_FEATURES__.diagramGame'], 'true');
   } finally {
@@ -1117,7 +1124,7 @@ for (const [name, source] of [['recheck notice', 'RecheckNotice'], ['result aler
         const files = (Array.isArray(result) ? result[0] : result).output;
         const css = files.filter(f => f.type === 'asset' && f.fileName.endsWith('.css')).map(f => f.source).join('');
         if (name === 'result alert') {
-          assert.equal(/\.containment-banner[^{}]*\{[^{}]*border:\s*2px solid currentColor/i.test(css), !active);
+          assert.equal(/\.containment-banner[^{}]*\{[^{}]*border-left:\s*3px solid var\(--st-danger\)/i.test(css), !active);
         } else {
           const chunk = files.find(f => f.type === 'chunk');
           assert.equal(chunk.imports.some(id => id.includes('/recheck-banner.svelte')), active);

@@ -8,7 +8,7 @@ defmodule StabileoRepo.Schemas.AccountMilestone do
 
   @type t :: %__MODULE__{}
 
-  @kinds ~w(first_analysis first_save first_export)
+  @kinds ~w(first_analysis first_save first_export first_tutorial activation returned)
 
   @timestamps_opts [type: :utc_datetime, updated_at: false]
 

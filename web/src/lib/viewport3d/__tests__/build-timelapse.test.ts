@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildOrder, buildSchedule, buildFront, dropMatrix, growthAt, growMatrix, landAt, landedBetween, phaseAt, piecesStarted,
-  type BuildPiece, type P3,
+  buildOrder, buildSchedule, buildFront, dropMatrix, growthAt, growMatrix, landAt, landedBetween, phaseAt, piecesStarted, spanStep,
+  type BuildPiece, type BuildStep, type P3,
 } from '../build-timelapse';
 
 const P = (x: number, y: number, z: number): P3 => ({ x, y, z });
@@ -188,5 +188,55 @@ describe('drop, front and count', () => {
     expect(buildFront(sch, 100)).toBe(6);
     expect(piecesStarted(sch, 100)).toBe(frame.length);
     expect([sch.zMin, sch.zMax]).toEqual([0, 6]);
+  });
+});
+
+describe('what is drawn over several pieces', () => {
+  // A flight from the slab at 0 m to the landing at 1.5 m, meshed in two quads, with its steps drawn over them.
+  const flight: P3[] = [P(0, 0, 0), P(3, 0, 1.5), P(3, 1.2, 1.5), P(0, 1.2, 0)];
+  const quads: BuildPiece[] = [
+    { key: 'q1', kind: 'shell', pts: [P(0, 0, 0), P(1.5, 0, 0.75), P(1.5, 1.2, 0.75), P(0, 1.2, 0)], nodes: [1, 2, 3, 4] },
+    { key: 'q2', kind: 'shell', pts: [P(1.5, 0, 0.75), P(3, 0, 1.5), P(3, 1.2, 1.5), P(1.5, 1.2, 0.75)], nodes: [2, 5, 6, 3] },
+  ];
+
+  it('goes up from when the first of its pieces starts until the last is in place, in its own plane', () => {
+    const sch = buildSchedule([...frame, ...quads], 'list', { duration: 10 });
+    const at = new Map(sch.steps.map((s) => [s.key, s]));
+    const steps = spanStep('P9', ['q1', 'q2'].map((k) => at.get(k)), flight)!;
+    expect(steps.start).toBe(at.get('q1')!.start);
+    expect(steps.end).toBe(at.get('q2')!.end);
+    expect(growthAt(steps, steps.start)).toBe(0);
+    expect(growthAt(steps, steps.end)).toBe(1);
+    // Its normal is the flight's, across the slope: it grows along the flight, not out of it.
+    const n = steps.dir;
+    expect(n.x * 3 + n.z * 1.5).toBeCloseTo(0);
+    expect(n.y).toBeCloseTo(0);
+    expect(Math.hypot(n.x, n.y, n.z)).toBeCloseTo(1);
+  });
+
+  it('is not built when none of its pieces is', () => {
+    expect(spanStep('P9', [undefined, undefined], flight)).toBeNull();
+    expect(spanStep('P9', [], flight)).toBeNull();
+  });
+
+  it('is taken down only once every piece under it is, over their take-downs', () => {
+    const a: BuildStep = { key: 'a', start: 0, end: 1, origin: P(0, 0, 0), dir: P(0, 0, 1), kind: 'shell', top: 0, outStart: 5, outEnd: 6 };
+    const b: BuildStep = { ...a, key: 'b', start: 1, end: 2, outStart: 7, outEnd: 8 };
+    const both = spanStep('P1', [a, b], flight)!;
+    expect([both.outStart, both.outEnd]).toEqual([5, 8]);
+    expect(spanStep('P1', [a, { ...b, outStart: undefined, outEnd: undefined }], flight)!.outStart).toBeUndefined();
+    expect(spanStep('P1', [a, { ...b, outEnd: undefined }], flight)!.outStart).toBeUndefined();
+  });
+
+  it('follows only the pieces that have a turn, take-down included', () => {
+    const a: BuildStep = { key: 'a', start: 2, end: 3, origin: P(0, 0, 0), dir: P(0, 0, 1), kind: 'shell', top: 0, outStart: 5, outEnd: 6 };
+    const s = spanStep('P1', [undefined, a, undefined], flight)!;
+    expect([s.start, s.end, s.outStart, s.outEnd]).toEqual([2, 3, 5, 6]);
+  });
+
+  it('a shell whose first three corners are in line still grows in its plane', () => {
+    const lShape: BuildPiece = { key: 'L', kind: 'shell', pts: [P(0, 0, 3), P(2, 0, 3), P(4, 0, 3), P(4, 2, 3), P(0, 2, 3)], nodes: [1, 2, 3, 4, 5] };
+    const [s] = buildSchedule([lShape], 'list', { duration: 2 }).steps;
+    expect(Math.abs(s!.dir.z)).toBeCloseTo(1);
   });
 });

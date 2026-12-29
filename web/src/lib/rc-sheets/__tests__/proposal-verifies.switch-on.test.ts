@@ -1,3 +1,4 @@
+import { ec2SetOf } from '../ec2/basis';
 import { describe, it, expect } from 'vitest';
 import { CRITERION } from '../criteria';
 import { peakSection, type BeamComboForces, type BeamDemand, type BeamEnd, type SectionEnv } from '../beam-row';
@@ -20,7 +21,7 @@ const demand = (o: Partial<BeamDemand> = {}): BeamDemand => ({
   start: sec(0, 0, 90), span: sec(2.8, 60, 0), end: sec(6, 0, 130),
   negAny: { value: 130 }, nNegAny: 0, vu: { value: 120 }, nAtV: 0, tu: { value: 0 }, combos: [], ...o,
 });
-const CODES: SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000'];
+const CODES: SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'nsr10-c-2010', 'ds60-2011', 'e060-2009', 'ntc-concreto-2023', 'bnbc2020-concrete', 'sni2847-2019', 'ce2021-concrete', 'ntc2018-concrete'];
 
 describe('a combination\'s peak moment is carried by the bars where it acts', () => {
   it('maps the peak to the nearest of the three sections', () => {
@@ -170,7 +171,7 @@ const simple = (o: { b: number; h: number; mu: number; vu?: number; L?: number }
   negAny: { value: 0 }, nNegAny: 0, vu: { value: o.vu ?? 60 }, nAtV: 0, tu: { value: 0 }, combos: [combo({ mSpan: o.mu, mPos: o.mu, xPos: (o.L ?? 5) / 2, v: o.vu ?? 60 })],
 });
 
-const withService = (code: SheetCode, d: BeamDemand, ms: number): BeamDemand => (code.includes('en1992')
+const withService = (code: SheetCode, d: BeamDemand, ms: number): BeamDemand => (ec2SetOf(code)
   ? { ...d, service: { dead: { k: 0, m: ms }, live: { k: 0, m: 0 }, roof: { k: 0, m: 0 }, names: { dead: 'D', live: 'L', roof: '' } } } as BeamDemand
   : d);
 

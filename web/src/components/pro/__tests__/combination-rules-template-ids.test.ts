@@ -1,3 +1,5 @@
+import { regulationsForCountry } from '../../../lib/codes/country-defaults';
+import { REGULATIONS_SCHEMA_VERSION } from '../../../lib/codes/roles';
 /**
  * Rules added from a library template get ids no rule of the project already has.
  *
@@ -34,6 +36,7 @@ describe('rules from a library template', () => {
 
 it('known wrong result: #1928 the published combination starter names the same source as main', () => {
   modelStore.clear();
+  modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: regulationsForCountry('AR') };
   const html = render(ProCombinationRules).body;
   const button = html.match(/data-testid="combo-rule-seed"[^>]*>([^<]*)</)?.[1];
   const empty = html.match(/data-testid="combo-rules-none"[^>]*>([^<]*)</)?.[1];

@@ -27,6 +27,14 @@ export function formatBound(x: number | null): string {
   return x === 0 ? '0' : finiteText(roundDirected(x, 'up', 3), (v) => v.toExponential(2));
 }
 
+/** ` ± b` beside a value already printed as `shown`, or nothing when the bound is below the last digit printed. */
+export function boundBeside(shown: string, bound: number | null): string {
+  if (bound === null) return '';
+  if (/\de[+-]?\d/i.test(shown)) return ` ± ${formatBound(bound)}`;
+  const decimals = /[.,](\d+)(?!.*[.,]\d)/.exec(shown)?.[1]?.length ?? 0;
+  return bound < 0.5 * 10 ** -decimals ? '' : ` ± ${formatBound(bound)}`;
+}
+
 /** A load factor bound: four significant figures, rounded toward `dir`; `∞` when there is none. */
 export function formatLambda(x: number | null, dir: 'up' | 'down'): string {
   if (x === null || !Number.isFinite(x)) return '∞';

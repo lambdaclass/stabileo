@@ -7,7 +7,7 @@
   import { t, tp } from '../../../lib/i18n';
   import type { BuildingIssue } from '../../../lib/model/building/review';
   import { selectPhysical } from '../../../lib/model/building/edit-physical';
-  import { editCirculation } from '../../../lib/model/building/element-edits';
+  import { editCirculation, editCirculationWhy } from '../../../lib/model/building/element-edits';
   import { buildingUi } from '../../../lib/store/building-ui.svelte';
 
   let { issues }: { issues: BuildingIssue[] } = $props();
@@ -28,9 +28,22 @@
     else if (i.elements.length) uiStore.setSelection(new Set(), new Set(i.elements), false);
   }
   /** A stair whose plates meet a slab, put on its supports as loads instead, which can be solved. */
+  function joinSlab(i: BuildingIssue) {
+    if (i.group === undefined) return;
+    if (editCirculation(i.group, { joined: true }, buildingUi.material('slab')) === null) uiStore.toast(t('building.elements.refused.stair'), 'error');
+  }
+
+  /** The stair's loads taken off and placed again from what it keeps, its live load as the message says: one undo step. */
+  function relay(i: BuildingIssue) {
+    if (i.group === undefined) return;
+    const r = editCirculationWhy(i.group, {}, buildingUi.material('slab'));
+    if (!('id' in r)) uiStore.toast(r.refused === 'transfer' ? tp('building.elements.refused.stairTransfer', { name: i.name ?? '' }) : t('building.elements.refused.stair'), 'error');
+  }
+
   function asLoads(i: BuildingIssue) {
     if (i.group === undefined) return;
-    if (editCirculation(i.group, { asLoads: true }, buildingUi.material('slab')) === null) uiStore.toast(t('building.elements.refused.stair'), 'error');
+    const r = editCirculationWhy(i.group, { asLoads: true }, buildingUi.material('slab'));
+    if (!('id' in r)) uiStore.toast(r.refused === 'transfer' ? tp('building.elements.refused.stairTransfer', { name: i.name ?? '' }) : t('building.elements.refused.stair'), 'error');
   }
 </script>
 
@@ -44,9 +57,10 @@
       <ul class="br-list">
         {#each s.list as i, k (k)}
           <li class="br-row"><button class="br-item" class:err={i.severity === 'error'} class:info={i.severity === 'info'} onclick={() => go(i)} data-testid="building-issue-{i.kind}">
-            {tp(`building.review.${i.kind}`, { name: i.name ?? '', slab: i.slab ?? '', n: i.n ?? 0 })}
+            {tp(`building.review.${i.kind}`, { name: i.name ?? '', slab: i.slab ?? '', n: i.n ?? 0, live: i.live ?? 0 })}
           </button>
-          {#if i.kind === 'stairOnSlab'}<button class="pk-btn br-fix" onclick={() => asLoads(i)} data-testid="building-issue-fix-{i.name}">{t('building.review.stairAsLoads')}</button>{/if}</li>
+          {#if i.kind === 'stairFootChanged' || i.kind === 'stairHeadChanged' || i.kind === 'stairLoadsUntraced'}<button class="pk-btn br-fix" onclick={() => relay(i)} data-testid="building-issue-relay-{i.name}">{t('building.review.stairRelay')}</button>{/if}
+          {#if i.kind === 'stairOnSlab'}<button class="pk-btn br-fix" onclick={() => joinSlab(i)} data-testid="building-issue-join-{i.name}">{t('joints.stairJoin')}</button><button class="pk-btn br-fix" onclick={() => asLoads(i)} data-testid="building-issue-fix-{i.name}">{t('building.review.stairAsLoads')}</button>{/if}</li>
         {/each}
       </ul>
     {/each}
@@ -57,10 +71,12 @@
   .br-ok { margin: 0; font-size: 0.72rem; color: var(--st-ok); }
   .br-h { margin: 6px 0 2px; font-size: 0.7rem; color: var(--st-text-2); }
   .br-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-  .br-item { width: 100%; text-align: left; border: none; border-left: 2px solid var(--st-warn); background: var(--st-surface-2); color: var(--st-text);
-    font-size: 0.68rem; padding: 3px 6px; cursor: pointer; }
-  .br-item.err { border-left-color: var(--st-danger, var(--st-accent)); }
-  .br-item.info { border-left-color: var(--st-hair-strong); color: var(--st-text-2); }
+  .br-item { width: 100%; text-align: left; border: none; background: var(--st-warn-bg); color: var(--st-text);
+    font-size: 0.74rem; padding: 3px 6px; cursor: pointer;
+    border-radius: var(--st-radius);
+  }
+  .br-item.err { background: color-mix(in srgb, var(--st-danger, var(--st-accent)) 10%, transparent); }
+  .br-item.info { background: var(--st-surface-2); color: var(--st-text-2); }
   .br-item:hover { background: var(--st-surface-3); }
   .br-row { display: flex; gap: 4px; align-items: stretch; }
   .br-fix { flex: none; font-size: 0.64rem; white-space: nowrap; }

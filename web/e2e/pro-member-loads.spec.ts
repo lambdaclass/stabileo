@@ -2,13 +2,14 @@
  * PRO › Loads: a load written by kind and target, its table, the case totals, and the operations
  * on loads and cases.
  */
-import { test, expect, loadModel } from './fixtures';
+import { test, expect, loadModel, detailedLoadCard, showLoadList } from './fixtures';
 import type { Page } from '@playwright/test';
 
 async function openLoads(page: Page) {
   await page.getByTestId('pr-stage-model').click();
   await page.getByTestId('pr-cmd-loads').click();
   await page.getByTestId('write-load').click();
+  await detailedLoadCard(page);
   await expect(page.getByTestId('write-load-form')).toBeVisible();
 }
 const loads = (page: Page) => page.evaluate(() => window.__stabileo.allLoads());
@@ -34,6 +35,8 @@ test.describe('@smoke PRO member loads', () => {
     all = await loads(page);
     expect(all[all.length - 1]!.data).toMatchObject({ qZI: -1.5, qZJ: 0, a: 0.5 });
     // The table shows the stretch.
+    await showLoadList(page);
+    await page.getByTestId('ll-group-kind').click();
     await expect(page.getByTestId('lt-dist-a').last()).toHaveValue('0.5');
   });
 
@@ -49,6 +52,7 @@ test.describe('@smoke PRO member loads', () => {
     await page.getByTestId('wl-add').click();
     const all = await loads(page);
     expect(all[all.length - 1]).toMatchObject({ type: 'pointOnElement3d', data: { a: 1, pz: -10, my: 12 } });
+    await showLoadList(page);
     await expect(page.getByTestId('lt-point-row').last()).toBeVisible();
     await expect(page.getByTestId('lt-totals')).toContainText('ΣFz');
   });
@@ -77,8 +81,10 @@ test.describe('@smoke PRO member loads', () => {
     await page.getByTestId('wl-add').click();
     const before = await loads(page);
     const mine = before[before.length - 1]!;
-    // The row of the load just written: the last of the nodal table.
-    await page.getByTestId('load-tables').locator('table:not([data-testid="lt-sw"])').first().locator('tbody tr').last().locator('td.col-id').click();
+    // The row of the load just written: the last of the nodal tables.
+    await showLoadList(page);
+    await page.getByTestId('ll-group-kind').click();
+    await page.locator('[data-testid="lt-table-nodal"] tbody tr').last().locator('td.col-id').click();
     await expect(page.getByTestId('lt-ops')).toBeVisible();
     await page.getByTestId('lt-ops-factor').fill('1,5');
     await page.getByTestId('lt-ops-copy').click();

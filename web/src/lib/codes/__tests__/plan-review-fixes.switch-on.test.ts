@@ -52,7 +52,7 @@ describe('TBDY 2018', () => {
   });
 
   it('with no direction chosen, says so instead of failing', () => {
-    const p = buildLoadPlan(tbdy({ seismic: seismic(false, false) }));
+    const p = buildLoadPlan(tbdy({ codeInputs: { tbdy2018: { ss: 1.0, s1: 0.3, soil: 'ZC', bks: 3, system: 'A11', directions: { x: false, y: false } } } }));
     expect(keys(p)).toContain('loads.tr.noDirection');
     expect(p.cases.filter((c) => c.type === 'E')).toEqual([]);
   });

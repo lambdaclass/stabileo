@@ -43,7 +43,7 @@ export interface PlaneSection { b: number; h: number; d2: number; as: number; ba
 /** Axial force and moment about the centroid the section resists with neutral axis x, kN and kN·m. */
 export function sectionResistance(x: number, s: PlaneSection, m: Mat, es: number): { n: number; m: number } {
   const { b, h, d2, as } = s;
-  const strain = (y: number) => (x <= h ? (m.ecu3 * (x - y)) / x : (m.ec3 * (x - y)) / (x - (3 * h) / 7));
+  const strain = (y: number) => (x <= h ? (m.ecu3 * (x - y)) / x : (m.ec3 * (x - y)) / (x - (1 - m.ec3 / m.ecu3) * h));
   const sig = (e: number) => Math.max(-m.fyd, Math.min(m.fyd, es * e)) * 1000; // kPa
   const depth = Math.min(m.lambda * x, h);
   const blockStress = m.eta * m.fcd * 1000;
@@ -175,7 +175,7 @@ function planeReading(
 ): Ec2PlaneReading {
   const p = i.params, ac = i.planes[0]!.b * i.planes[0]!.h, comp = N > 0;
   const [a1, a2] = face ? faceEndPair(f, face) : endPair(f);
-  const ei = comp && imperfect ? pl.l0 / 400 : 0, e0 = Math.max(pl.h / 30, 0.02);
+  const ei = comp && imperfect ? pl.l0 / 400 : 0, e0 = Math.max(p.minEccLength ? pl.l0 / p.minEccLength : pl.h / 30, 0.02);
   const M02 = (face ? a2 : Math.abs(a2)) + N * ei;
   const orientedFirst = face === undefined && a2 < 0 ? -a1 : a1;
   const M01 = orientedFirst + N * ei;
@@ -185,7 +185,7 @@ function planeReading(
   const n = N / (ac * m.fcd * 1000);
   const lambda = pl.l0 / (pl.h / Math.sqrt(12));
   const A = 1 / (1 + 0.2 * pl.phiEf), C = i.braced ? 1.7 - rm : 0.7;
-  const lambdaLim = n > 0 ? (p.lambdaLimCoeff * A * 1.1 * C) / Math.sqrt(n) : Number.POSITIVE_INFINITY;
+  const lambdaLim = n > 0 ? (p.lambdaLimPlain ?? p.lambdaLimCoeff * A * 1.1 * C) / Math.sqrt(n) : Number.POSITIVE_INFINITY;
   const slender = comp && lambda > lambdaLim;
   let M2 = 0;
   if (slender) {
@@ -252,7 +252,7 @@ export function ec2ColumnSolve(i: Ec2ColumnInput): Ec2ColumnResult {
   const ac = i.planes[0]!.b * i.planes[0]!.h;
   const d2 = i.provided?.d2 ?? i.cover + (i.linkDia + i.barDia / 2) / 1000;
   const nMax = Math.max(0, ...i.demands.map((d) => d.N));
-  const asMin = Math.max((p.colMinN * nMax) / (m.fyd * 1000), p.colMinAbs * ac), asMax = p.colMaxRatio * ac;
+  const asMin = Math.max((p.colMinN * nMax) / (Math.min(m.fyd, p.colMinFydMax ?? Infinity) * 1000), p.colMinAbs * ac), asMax = p.colMaxRatio * ac;
   const reflected = reinforcementSheets() ? i.planes.map(reflectedPlane) : [];
   const demands = distinctDemands(i.demands, reflected);
   const readAt = (as: number, planes?: number[]) => demands.map((d) => demandReading(i, d, m, d2, as, planes ?? i.planes.map((pl) => pl.as ?? as), reflected));

@@ -13,7 +13,7 @@ export const REPRODUCE = ['(cd lean && lake build CodeContradictions BuildingCod
 
 export const STATS = { codes: 7, continents: 3, checks: 248, findings: 57, proofs: 61, autoProofs: 46, handProofs: 15, dossiers: 4 } as const;
 
-export const HUB = { mapped: 69, edges: 70, deep: 7, libraries: 19, declarations: 1674, sorry: 0, findings: 57, axioms: 12, dossiers: 4, upstream: 1 } as const;
+export const HUB = { mapped: 69, edges: 70, deep: 7, libraries: 19, declarations: 1723, sorry: 0, findings: 57, axioms: 12, dossiers: 4, upstream: 1 } as const;
 
 export type Region = 'americas' | 'europe' | 'asia' | 'argentina';
 export const REGIONS: readonly Region[] = ['americas', 'europe', 'asia', 'argentina'];
@@ -31,6 +31,8 @@ export const DOSSIERS: Record<DossierId, { file: string; lang: 'es' | 'en' }> = 
 };
 
 export const OPENSEES_REPORT = 'OPENSEES-3.8.0-IMKBilin-rollback-bug-report.md';
+export const OPENSEES_ISSUE_URL = 'https://github.com/OpenSees/OpenSees/issues/1874';
+export const OPENSEES_ISSUE_LABEL = 'OpenSees#1874';
 
 export const dossierUrl = (id: DossierId) => `${ERRATA_ROOT}/${DOSSIERS[id].file}`;
 export const errataUrl = (file: string) => `${ERRATA_ROOT}/${file}`;

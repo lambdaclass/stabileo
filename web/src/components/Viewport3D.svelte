@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { deformedAnimationShare } from '../lib/utils/deformed-animation';
+  import { canvasTheme } from '../lib/canvas/theme';
   import { themedContext } from '../lib/theme/ink';
   import { editorActivity } from '../lib/utils/editor-activity';
   const editorActive = editorActivity();
@@ -16,6 +18,8 @@
   import { nextMember } from '../lib/store/next-member.svelte';
   import { onMount, onDestroy, untrack } from 'svelte';
   import { meshRunning } from '../lib/store/mesh-progress.svelte';
+  import { jointReview } from '../lib/store/joint-review.svelte';
+  import { syncJointMarks } from '../lib/viewport3d/joint-marks';
   import { i18n, t, tp } from '../lib/i18n';
   import * as THREE from 'three';
   import '../styles/viewer-chrome.css';
@@ -51,17 +55,23 @@
   import { cadCursor, drawGlyphOf } from '../lib/viewport3d/draw-glyphs';
   import { circulationShellKeys } from '../lib/model/building/circulation-on-plan';
   import { isInternalZone } from '../lib/model/use-zones';
-  import { asBuiltShown, buildingDetailSpecs } from '../lib/viewport3d/building-detail';
-  import { byElement, modelColours } from '../lib/viewport3d/model-colours.svelte';
-  import { buildBuildingDetail } from '../lib/three/slab-detail';
+  import { asBuiltShown, buildingDetailSpecs, carriedUnderRay } from '../lib/viewport3d/building-detail';
+  import { byElement, colourSignature, modelColours } from '../lib/viewport3d/model-colours.svelte';
+  import { theme } from '../lib/store/theme.svelte';
+  import { buildBuildingDetail, dimBuildingDetail } from '../lib/three/slab-detail';
   import { buildingView } from '../lib/store/building-view.svelte';
   import { underlayView } from '../lib/store/underlay-view.svelte';
-  import { syncFootings } from '../lib/three/footings-3d';
+  import type { RowStatus } from '../lib/rc-sheets/types';
+  import { footingUnderRay, syncFootings } from '../lib/three/footings-3d';
+  import { foundationResults, openFootingSheet } from '../lib/store/foundation-results.svelte';
   import { osnapUnderlays, underlayLevelFor } from '../lib/model/osnap';
   import { PlacementGhost } from '../lib/three/placement-ghost';
+  import { livePreview } from '../lib/ai/live-preview.svelte';
+  import { disposePreviewSolids, previewSolidsGroup } from '../lib/three/ai-preview-solids';
+  import { IDENTITY } from '../lib/model/edit/affine';
   import { placementStore } from '../lib/store/placement.svelte';
   import { editPreview } from '../lib/store/edit-preview.svelte';
-  import { snapToAxes } from '../lib/model/grid';
+  import { snapToAxes, axesExtent } from '../lib/model/grid';
   import { addSupportFromTool3D } from '../lib/store/support-tool-3d';
   import { resolveNodePlacement3D, memberParamOnRay, type NodePlacement3D } from '../lib/viewport/node-placement';
   import { toolStretch, loadedLength, loadedSegment } from '../lib/model/loads/load-stretch';
@@ -93,7 +103,6 @@
   import { COLORS, setGroupColor, findUserData, disposeObject, createTextSprite, setLabelScale3D } from '../lib/three/selection-helpers';
   import HiddenItemsChip from './viewport/HiddenItemsChip.svelte';
   import { paintShell, paintShellEdge, restoreShellColor } from '../lib/three/create-shell-mesh';
-  import ShellContourLegend from './viewport/ShellContourLegend.svelte';
   import { NodesInstanced, resolveNodeStyle } from '../lib/three/nodes-instanced';
   import { nodeRadiusFor, diagonalOf, structureNodes } from '../lib/three/node-scale';
   import { jointSceneLayout, hasSceneContent } from '../lib/three/joint-layout';
@@ -114,7 +123,8 @@
   import { syncUseZoneMap } from '../lib/three/use-zone-map-3d';
   import { currentLoadDrawView, isLoadDrawn } from '../lib/viewport3d/load-drawn';
   import { evaluateDiagramAt, formatDiagramValue3D, type Diagram3DKind } from '../lib/engine/diagrams-3d';
-  import { certificateStore, formatBound } from '../lib/store/certificate.svelte';
+  import { certificateStore } from '../lib/store/certificate.svelte';
+  import { boundBeside } from '../lib/utils/certificate-format';
   import { diagramBound3D } from '../lib/engine/certificate-read';
   import { toDisplay } from '../lib/utils/units';
   import type { StationBound3D } from '../lib/engine/wasm-solver';
@@ -126,12 +136,12 @@
   import { updateGrid as _updateGrid, gridLayout, gridKey, createFatAxes as _createFatAxes, addAxisLabels as _addAxisLabels } from '../lib/viewport3d/grid';
   import { syncNodes as _syncNodes, syncElements as _syncElements, syncSupports as _syncSupports, syncLoads as _syncLoads, syncShells as _syncShells, syncSelection as _syncSelection, syncLocalAxes as _syncLocalAxes, syncMemberOffsets as _syncMemberOffsets, syncShellOffsets as _syncShellOffsets, applyElementVisibility, ghostDetailedSlabs, type SceneSyncContext } from '../lib/viewport3d/scene-sync';
   import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../lib/engine/member-diagram';
-  import { syncDeformed as _syncDeformed, syncDiagrams3D as _syncDiagrams3D, syncColorMap3D as _syncColorMap3D, syncVerificationLabels as _syncVerificationLabels, syncReactions as _syncReactions, syncConstraintForces as _syncConstraintForces, syncLabels3D as _syncLabels3D, DIAGRAM_3D_TYPES, type ResultsSyncContext } from '../lib/viewport3d/results-sync';
+  import { syncDeformed as _syncDeformed, dropDeformed as _dropDeformed, syncDiagrams3D as _syncDiagrams3D, syncColorMap3D as _syncColorMap3D, renderedShellContour, renderedResultLayer, syncVerificationLabels as _syncVerificationLabels, syncReactions as _syncReactions, syncConstraintForces as _syncConstraintForces, syncLabels3D as _syncLabels3D, deformedOnScreen, DIAGRAM_3D_TYPES, type ResultsSyncContext } from '../lib/viewport3d/results-sync';
   import { applyLowDetail, isHeavyModel } from '../lib/viewport3d/lod';
-  import { meshHidden } from '../lib/viewport3d/shell-members';
+  import { meshHidden, shellContourActive } from '../lib/viewport3d/shell-members';
   import { buildTimelapse, FORMAT_SIZE } from '../lib/store/build-timelapse.svelte';
   import { createTimelapseView } from '../lib/viewport3d/build-timelapse-view';
-  import { createTimelapseCompositor } from '../lib/viewport3d/timelapse-compositor';
+  import { createTimelapseCompositor, titleBand } from '../lib/viewport3d/timelapse-compositor';
   import { setLineResolution } from '../lib/three/create-element-mesh';
   import BuildTimelapsePanel from './BuildTimelapsePanel.svelte';
   import { drawFreeBody, freeBodyFocus } from '../lib/canvas/free-body';
@@ -153,6 +163,7 @@
   // Declared here so $effect blocks can call invalidate() from outside onMount.
   // The actual implementation is assigned inside onMount once the renderer exists.
   let invalidate: () => void = () => {};
+  let invalidateCamera: () => void = () => {};
 
   /** The bridge's roadway and lanes over its deck, while bridge mode is open. */
   let bridgeGroup: THREE.Group | null = null;
@@ -280,30 +291,6 @@
   // ─── Hover tooltip state ─────────────────────────────────────
   let hoverTooltip = $state<{ text: string; x: number; y: number } | null>(null);
 
-  // ─── Diagram legend (overlay) ────────────────────────────────
-  const DIAGRAM_COLORS: Record<string, string> = {
-    momentZ: '#4488ff',
-    momentY: '#44bbaa',
-    shearY:  '#44bb44',
-    shearZ:  '#66aa66',
-    axial:   '#aa66dd',
-    torsion: '#ee8844',
-    deformed:    '#ff8800',
-    modeShape:   '#4ecdc4',
-    bucklingMode:'#e96941',
-  };
-  const DIAGRAM_LABEL_KEYS: Record<string, string> = {
-    momentZ: 'viewport3d.momentZ',
-    momentY: 'viewport3d.momentY',
-    shearY:  'viewport3d.shearY',
-    shearZ:  'viewport3d.shearZ',
-    axial:   'viewport3d.axial',
-    torsion: 'viewport3d.torsion',
-    deformed:    'viewport3d.deformed',
-    modeShape:   'viewport3d.modeShape',
-    bucklingMode:'viewport3d.bucklingMode',
-  };
-
   function shouldProject2DModel(): boolean {
     return shouldProjectModelToXZ({
       analysisMode: uiStore.analysisMode,
@@ -323,14 +310,6 @@
     resultsParent.position.set(0, 0, 0);
     resultsParent.rotation.set(0, 0, 0);
   }
-  const diagramLegend = $derived.by(() => {
-    const dt = resultsStore.screen.diagram;
-    if (dt === 'none' || dt === 'axialColor' || dt === 'colorMap' || dt === 'verification') return null;
-    const color = DIAGRAM_COLORS[dt];
-    const key = DIAGRAM_LABEL_KEYS[dt];
-    if (!color || !key) return null;
-    return { name: t(key), color };
-  });
 
   // ─── Tool interaction state ─────────────────────────────────
   // The first node of the member being drawn is `drawState.memberStart`, shared with the bar.
@@ -773,7 +752,7 @@
     // Sync camera state to uiStore on orbit change (throttled)
     let cameraSyncTimer: ReturnType<typeof setTimeout> | null = null;
     controls.addEventListener('change', () => {
-      invalidate(); // Re-render on orbit/pan/zoom via OrbitControls
+      invalidateCamera();
       if (cameraSyncTimer) return; // throttle
       cameraSyncTimer = setTimeout(() => {
         cameraSyncTimer = null;
@@ -800,7 +779,7 @@
     const ro = new ResizeObserver(() => { if (buildTimelapse.active) applyTimelapseSize(); else handleResize(); invalidate(); });
     ro.observe(container);
     handleResize();
-    sceneHost.attach({ scene, redraw: () => { toneDirty = true; invalidate(); } });
+    sceneHost.attach({ scene, redraw: () => { toneDirty = true; invalidate(); }, eye: () => ({ camera, canvas: renderer.domElement }) });
 
     // Initialize sync contexts (must be after parent groups are created)
     initSyncContexts();
@@ -823,6 +802,8 @@
     // the scene is dirty (needsRender=true) or continuous rendering is required
     // (animations, keyboard navigation, or the user override flag).
     let needsRender = true;
+    let sceneDirty = true;
+    let batchesDirty = true;
     let dampingFrames = 0; // extra frames for OrbitControls damping to settle
 
     /** Check if any animation is currently active that requires continuous rendering */
@@ -865,10 +846,18 @@
     /** Mark the scene as needing a re-render and make sure a frame is pending. */
     function _invalidate() {
       needsRender = true;
+      sceneDirty = true;
+      frame.schedule();
+    }
+
+    /** A frame for the camera alone: nothing in the scene moved, so no object's matrix is worked out again. */
+    function _invalidateCamera() {
+      needsRender = true;
       frame.schedule();
     }
     // Expose invalidate to the outer scope for use in $effect blocks
     invalidate = _invalidate;
+    invalidateCamera = _invalidateCamera;
 
     const _panVec = new THREE.Vector3();
     const _orbitSpherical = new THREE.Spherical();
@@ -931,6 +920,8 @@
     function renderOnce() {
       if (!needsRender && !needsContinuous()) return;
       needsRender = false;
+      let dirty = sceneDirty || buildTimelapse.active || uiStore.continuousRendering;
+      sceneDirty = false;
 
       // Keyboard camera movement
       handleKeyboardCamera();
@@ -940,7 +931,7 @@
         const key = `${modelStore.modelVersion}|${uiStore.analysisMode}|${uiStore.viewportPresentation3D}`;
         if (key !== timelapseProjectKey) { timelapseProjectKey = key; timelapseProject = shouldProject2DModel(); }
         timelapseInfo = timelapseView.frame({
-          scene, elementGroups, shellGroups: sceneCtx.shellGroups, supportGizmos,
+          scene, elementGroups, shellGroups: sceneCtx.shellGroups, supportGizmos, shellsParent,
           keep: new Set<THREE.Object3D>([elementsParent, shellsParent, supportsParent]),
           background: new Set<THREE.Object3D>([gridGroup, structuralGridGroup].filter((o): o is THREE.Object3D => !!o)),
           project2D: timelapseProject,
@@ -956,6 +947,7 @@
         if (lastNodeDist < 0 || Math.abs(d - lastNodeDist) > lastNodeDist * 0.08) {
           lastNodeDist = d;
           applyNodeRadius();
+          dirty = true;
         }
         /*
          * The grid rebuilds when its LAYOUT would change, not when the camera has
@@ -974,6 +966,7 @@
           if (key !== lastGridKey) {
             lastGridKey = key;
             updateGrid();
+            dirty = true;
           }
         }
       }
@@ -991,35 +984,35 @@
         if (dampingFrames === 0 && !isOrbiting) {
           if (!buildTimelapse.active) renderer.setPixelRatio(idlePixelRatio);
           setLowDetail(false);
+          dirty = true;
         }
       }
 
-      // Animate deformed shape (oscillating scale like 2D viewport)
       const _dt = resultsStore.screen.diagram;
       const _animDeformed = resultsStore.animateDeformed && _dt === 'deformed' && resultsStore.screen.results3D;
       const _animMode = _dt === 'modeShape' && resultsStore.modalResult3D;
       const _animBuckling = _dt === 'bucklingMode' && resultsStore.bucklingResult3D;
+      const drawnBefore = resultsCtx.deformedGroup;
       if (_animDeformed || _animMode || _animBuckling) {
         if (_animMode || _animBuckling) {
           // Mode shapes always animate — syncDeformed handles the sin() internally
           syncDeformed();
         } else {
           const baseScale = resultsStore.deformedScale;
-          const animScale = baseScale * Math.sin(performance.now() / (500 / resultsStore.animSpeed));
-          // Only rebuild if scale changed meaningfully (avoid per-frame full rebuild)
-          if (resultsCtx.lastDeformedAnimScale === null || Math.abs(animScale - resultsCtx.lastDeformedAnimScale) > baseScale * 0.02) {
-            resultsCtx.lastDeformedAnimScale = animScale;
-            syncDeformed(animScale);
-          }
+          const animScale = baseScale * deformedAnimationShare(performance.now(), resultsStore.animSpeed);
+          resultsCtx.lastDeformedAnimScale = animScale;
+          syncDeformed(animScale);
         }
       } else if (deformedGroup && resultsCtx.lastDeformedAnimScale !== null) {
         // Animation was running but conditions no longer met (model cleared, example changed, etc.)
         // Clean up immediately to avoid ghost deformed shape lingering until reactive effect fires
-        resultsParent.remove(deformedGroup);
-        disposeObject(deformedGroup);
+        _dropDeformed(resultsCtx);
         deformedGroup = null;
         resultsCtx.lastDeformedAnimScale = null;
       }
+
+      if (resultsCtx.deformedGroup !== drawnBefore) dirty = true;
+      else if (!dirty && (_animDeformed || _animMode || _animBuckling)) resultsCtx.deformedGroup?.updateMatrixWorld();
 
       // Despiece pull-apart (one-shot easeOutCubic 0→1, then static).
       if (_dt === 'despiece' && resultsStore.results3D) {
@@ -1035,11 +1028,28 @@
 
       const _perfT0 = perfHud.on ? performance.now() : 0;
       nodesInstanced.setPixelRatio(renderer.getPixelRatio());
-      if (toneDirty) { toneDirty = false; applyCategoryTones(); }
+      if (toneDirty) { toneDirty = false; dirty = true; applyCategoryTones(); }
       const soloHidden = __PUBLIC_FEATURES__.proRcSheets && sceneHost.solo ? hideAllBut(scene) : null;
-      if (__PUBLIC_FEATURES__.proPlatesUnified && !isOrbiting && dampingFrames === 0) for (const b of [shellBatch, ...memberBatches]) b?.sync(buildTimelapse.active || !!soloHidden);
+      if (dirty || soloHidden) batchesDirty = true;
+      if (__PUBLIC_FEATURES__.proPlatesUnified && batchesDirty && !isOrbiting && dampingFrames === 0) {
+        for (const b of [shellBatch, ...memberBatches]) b?.sync(buildTimelapse.active || !!soloHidden);
+        batchesDirty = !!soloHidden;
+      }
+      scene.matrixWorldAutoUpdate = dirty;
       try {
         renderer.render(scene, camera);
+        if (import.meta.env.VITE_E2E === '1') {
+          const lists = renderer.renderLists.get(scene, 0);
+          let painted = false;
+          if (shellContourActive()) painted = renderedShellContour(lists);
+          else if (DIAGRAM_3D_TYPES.has(_dt)) painted = renderedResultLayer(lists, resultsCtx.diagramGroup);
+          else if (_dt === 'none' && resultsStore.screen.showReactions) painted = renderedResultLayer(lists, resultsCtx.reactionGroup);
+          else if (resultsCtx.colorMapApplied) {
+            painted = renderedResultLayer(lists, resultsCtx.elementsBatched.mesh) ||
+              [...resultsCtx.elementGroups.values()].some(group => renderedResultLayer(lists, group));
+          } else painted = renderedResultLayer(lists, resultsCtx.deformedGroup);
+          renderer.domElement.dataset.paintedResults = String(painted);
+        }
         if (!soloHidden) splitView?.render();
         drawFreeBody3D();
         if (timelapseInfo && timelapseFrame) composeTimelapse(timelapseInfo);
@@ -1137,6 +1147,7 @@
         elementsBatchedMesh: elementsBatched.mesh,
         renderMode: uiStore.renderMode3D,
       }, { resultsColoringActive, heavyModel });
+      resultsCtx.deformedSolids?.hideRest();
     }
     exitOrbitLOD = () => {
       isOrbiting = false;
@@ -1193,7 +1204,7 @@
     });
 
     // Listen for global zoom-to-fit event (dispatched by F key from Toolbar)
-    const handleZoomToFitEvent = () => { zoomToFit(); }; // zoomToFit() calls invalidate() internally
+    const handleZoomToFitEvent = (e: Event) => { zoomToFit({ tight: (e as CustomEvent<{ tight?: boolean } | null>).detail?.tight === true }); }; // zoomToFit() calls invalidate() internally
     window.addEventListener('stabileo-zoom-to-fit', handleZoomToFitEvent);
     /*
      * The preset views, asked for from outside.
@@ -1360,6 +1371,7 @@
       elementGroups,
       elementsBatched,
       shellGroups: sceneCtx.shellGroups,
+      offsetGuides: () => [sceneCtx.offsetVizGroup, sceneCtx.shellOffsetVizGroup],
       deformedGroup: null, diagramGroup: null, overlayDiagramGroup: null,
       reactionGroup: null, constraintForcesGroup: null, nodeLabelsGroup: null, elementLabelsGroup: null, lengthLabelsGroup: null, shellLabelsGroup: null, verificationLabelsGroup: null,
       lastDeformedAnimScale: null, lastDespieceSep: null,
@@ -1394,7 +1406,9 @@
   function syncElements() { perfTimed(() => _syncElements(sceneCtx)); toneDirty = true; }
   function syncSupports() { perfTimed(() => _syncSupports(sceneCtx)); toneDirty = true; }
   function syncLoads() { perfTimed(() => _syncLoads(sceneCtx)); toneDirty = true; }
-  function syncShells() { perfTimed(() => _syncShells(sceneCtx)); toneDirty = true; }
+  function syncShells() { perfTimed(() => _syncShells(sceneCtx)); restDeformed(); toneDirty = true; }
+  /** What a sync has just drawn at rest gives way again to a deformed shape on screen. */
+  function restDeformed() { resultsCtx?.deformedSolids?.hideRest(); }
   /** Set by every rebuild of a category's objects: the next frame draws them in their state again. */
   let toneDirty = true;
   function applyCategoryTones() {
@@ -1424,8 +1438,8 @@
   // the final position. 'always'-mode triads + offset arms are the dominant
   // remaining per-tick cost; this removes it from the drag.
   function syncLocalAxes() { if (draggedNodeId3D !== null) return; perfTimed(() => _syncLocalAxes(sceneCtx)); }
-  function syncMemberOffsets() { if (draggedNodeId3D !== null) return; perfTimed(() => _syncMemberOffsets(sceneCtx)); }
-  function syncShellOffsets() { if (draggedNodeId3D !== null) return; perfTimed(() => _syncShellOffsets(sceneCtx)); }
+  function syncMemberOffsets() { if (draggedNodeId3D !== null) return; perfTimed(() => _syncMemberOffsets(sceneCtx)); restDeformed(); }
+  function syncShellOffsets() { if (draggedNodeId3D !== null) return; perfTimed(() => _syncShellOffsets(sceneCtx)); restDeformed(); }
   /** Run the drag-suppressed decorative syncs once after a node drag finishes. */
   function finalizeDecorAfterDrag() {
     // The concrete followed the drag at a lower rate: drawn once more where the node was left.
@@ -1439,6 +1453,7 @@
   }
   function syncSelection() {
     _syncSelection(sceneCtx);
+    restDeformed();
     // Drawn as members, a shell shows its offset while selected (`shell-members.ts`).
     if (meshHidden()) syncShellOffsets();
     // Re-apply color map if active (syncSelection overwrites element colors)
@@ -1562,7 +1577,7 @@
     void viewCategories.hiddenKey;
     untrack(() => {
       syncNodes(); syncElements(); syncSupports(); syncLoads(); syncShells();
-      syncLocalAxes(); syncDiagrams3D(); syncDeformed(); syncLabels3D(); syncReactions(); syncColorMap3D();
+      syncLocalAxes(); syncDiagrams3D(); syncDeformed(); syncLabels3D(); syncReactions(); syncColorMap3D(); syncVerificationLabels();
     });
     invalidate();
   });
@@ -1575,9 +1590,10 @@
 
   $effect(() => { if (__PUBLIC_FEATURES__.proRcSheets && sceneHost.solo) untrack(() => { handleMouseLeave(); uiStore.clearSelection(); }); });
   // The colours by element: a change of scheme or colour, of how members are coloured, or of what an element is.
+  const colourGroups = $derived(byElement() ? colourSignature(modelStore.model.groups) : '');
   $effect(() => {
     if (sceneHeld()) return;
-    void modelColours.version; void uiStore.elementColorMode; void uiStore.analysisMode; void modelStore.model.groups;
+    void modelColours.version; void uiStore.elementColorMode; void uiStore.analysisMode; void colourGroups; void theme.current;
     untrack(() => { syncElements(); syncShells(); syncSelection(); });
     invalidate();
   });
@@ -1637,6 +1653,7 @@
     if (sceneHeld()) return;
     uiStore.renderMode3D;
     syncElements();
+    syncLoads();
     invalidate();
   });
 
@@ -1696,6 +1713,7 @@
     // Quick/exact, and the displacement labels "show displacements" adds.
     deformedView.exact;
     resultsStore.showDeformedValues;
+    uiStore.renderMode3D;
     // A time-history instant is drawn through the deformed view; scrubbing re-syncs it.
     timeHistoryView.step;
     timeHistoryView.shown;
@@ -1749,6 +1767,7 @@
     // …and after a selection, whose highlight restyles (and shows) the member meshes.
     uiStore.selectedElements; uiStore.selectedNodes;
     applyElementVisibility(elementGroups, elementsBatched?.mesh, elementsParent, hide, uiStore.renderMode3D === 'wireframe');
+    resultsCtx?.deformedSolids?.hideRest();
     invalidate();
   });
 
@@ -1790,6 +1809,7 @@
    * Iso view, framed for the timelapse's picture: the structure's bounding sphere fits the
    * narrower of the two angles, so a tall 9:16 frame takes the model whole and a wide one is not
    * left with the margin the fit keeps for labels and loads, which the timelapse does not draw.
+   * It sits below the title's band, so the names of the top levels do not run under the title.
    */
   function frameTimelapse(): void {
     setView('iso');
@@ -1808,9 +1828,14 @@
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * (timelapseAspect ?? perspCamera.aspect));
     // A sphere is generous upright (models are lower than they are long), so a wide frame can
     // come in closer; a tall frame is limited across, where a long model is as wide as its sphere.
-    const dist = (Math.max(sphere.radius, 0.5) / Math.sin(Math.min(vfov, hfov) / 2)) * (hfov < vfov ? 1.02 : 0.88);
-    controls.target.copy(sphere.center);
-    camera.position.copy(sphere.center).addScaledVector(dir, dist);
+    const { w, h } = timelapseSize();
+    const band = buildTimelapse.texts && h > 0 ? Math.min(0.3, titleBand(w, h) / h) : 0;
+    const dist = (Math.max(sphere.radius, 0.5) / Math.sin(Math.min(vfov, hfov) / 2)) * (hfov < vfov ? 1.02 : 0.88) / (1 - band);
+    const up = camera.up.clone().addScaledVector(dir, -camera.up.dot(dir));
+    const halfH = camera === orthoCamera ? Math.max(1, dist * 0.5) : dist * Math.tan(vfov / 2);
+    const lift = up.lengthSq() > 1e-12 ? up.normalize().multiplyScalar(band * halfH) : up.set(0, 0, 0);
+    controls.target.copy(sphere.center).add(lift);
+    camera.position.copy(sphere.center).addScaledVector(dir, dist).add(lift);
     if (camera === orthoCamera) syncOrthoFrustum();
     controls.update();
   }
@@ -1862,9 +1887,9 @@
     });
     invalidate();
   });
-  // A new format changes the picture's shape: render at its size and frame the model again.
+  // A new format changes the picture's shape, and the texts the band left clear: frame the model again.
   $effect(() => {
-    buildTimelapse.format;
+    buildTimelapse.format; buildTimelapse.texts;
     untrack(() => {
       if (!buildTimelapse.active || renderModeBeforeTimelapse === null) return;
       applyTimelapseSize();
@@ -1913,6 +1938,8 @@
     resultsStore.colorMapKind;
     resultsStore.shellContourComponent;
     contourOptions.signature;
+    // Isoline values are printed at the labels' size.
+    if (contourOptions.style !== 'fill') uiStore.labelScale;
     discretizationStore.showMap;
     discretizationStore.estimate;
     // Deformed contours follow the deformed view's scale.
@@ -1965,6 +1992,7 @@
     uiStore.elementColorMode;
     if (uiStore.elementColorMode === 'byGroup') modelStore.model.groups;
     syncSelection();
+    resultsCtx?.deformedSolids?.recolor();
     invalidate();
   });
 
@@ -2047,12 +2075,15 @@
 
   // The footings, at their founding levels (PRO).
   let footingsGroup: THREE.Group | null = null;
+  // Text, so a new run that says the same of every footing draws nothing again.
+  const footingStatus = $derived(uiStore.analysisMode === 'pro' && modelStore.model.footings.size ? JSON.stringify([...foundationResults.status]) : '[]');
   $effect(() => {
     const list = uiStore.analysisMode === 'pro' ? modelStore.model.footings.values() : [];
     const nodes = modelStore.nodes;
     const color = byElement() ? modelColours.hex('footing') : undefined;
+    const status = new Map(JSON.parse(footingStatus) as Array<[number, RowStatus]>);
     if (!scene) return;
-    footingsGroup = syncFootings(scene, footingsGroup, list, nodes, color);
+    footingsGroup = syncFootings(scene, footingsGroup, list, nodes, color, status);
     invalidate();
   });
 
@@ -2086,12 +2117,24 @@
   // The building drawn as built in the solid and sections views (PRO): ribbed and hollow-core slabs, steps.
   let detailGroup: THREE.Group | null = null;
   $effect(() => {
-    void modelStore.modelVersion; void modelStore.model.groups; void buildingView.stairs; void modelColours.version; void uiStore.elementColorMode;
-    const on = asBuiltShown();
+    void modelStore.modelVersion; void modelStore.model.groups; void buildingView.stairs; void modelColours.version; void uiStore.elementColorMode; void uiStore.selectedPlates;
+    const asBuilt = asBuiltShown();
+    // What is a load and not a shell (a stair as loads, an infill, a partition) is drawn in every PRO view but the plan, which draws it its own way.
+    const on = asBuilt || (uiStore.analysisMode === 'pro' && !uiStore.planView3D);
     if (!scene) return;
     if (detailGroup) { scene.remove(detailGroup); disposeObject(detailGroup); detailGroup = null; }
-    if (on) { const d = buildingDetailSpecs(); detailGroup = buildBuildingDetail(d.slabs, d.stairs); if (detailGroup) scene.add(detailGroup); }
+    if (on) { const d = buildingDetailSpecs(asBuilt); detailGroup = buildBuildingDetail(d.slabs, d.stairs, d.walls); if (detailGroup) { dimBuildingDetail(detailGroup, untrack(deformedOnScreen)); scene.add(detailGroup); } }
     if (sceneCtx) ghostDetailedSlabs(sceneCtx);
+    invalidate();
+  });
+
+  // The joints a review found, marked where they are, and the pass sweeping the model (PRO).
+  let jointMarksGroup: THREE.Group | null = null;
+  $effect(() => {
+    const on = jointReview.marks && uiStore.analysisMode === 'pro';
+    const state = { findings: on ? jointReview.findings : [], dismissed: jointReview.dismissed, hovered: jointReview.hovered, fixed: on ? jointReview.fixed : [], sweep: on ? jointReview.sweep : null };
+    if (!scene) return;
+    jointMarksGroup = syncJointMarks(scene, jointMarksGroup, state, untrack(shouldProject2DModel));
     invalidate();
   });
 
@@ -2468,6 +2511,7 @@
     }
     const b = best as { x: number; y: number; d: number; mode: string; label: string } | null;
     if (b) { restOn(b); return { x: b.x, y: b.y, mode: b.mode, label: t(b.label) }; }
+    resting = null;
     if (near) return { x: near.x, y: near.y, mode: 'nearest', label: t('osnap.nearest') };
     if (planDraw.aids.track && planDraw.acquired.length) {
       const tr = tracked(ground, planDraw.acquired, tol);
@@ -2612,6 +2656,37 @@
     if (!previewGhost) previewGhost = new PlacementGhost(scene, 0x7fd17f);
     if (frag && previewFragment !== frag) { previewGhost.setFragment(frag); previewFragment = frag; }
     previewGhost.showCopies(frag ? editPreview.transforms : [], editPreview.points);
+    invalidate();
+  });
+
+  let aiGhost: PlacementGhost | null = null;
+  let aiSolids: THREE.Group | null = null;
+  let aiGhostExtent = '';
+  let aiGhostFramedAt = 0;
+  $effect(() => {
+    void livePreview.revision;
+    if (!scene) return;
+    const frag = livePreview.fragment;
+    disposePreviewSolids(aiSolids);
+    aiSolids = null;
+    if (!frag) { aiGhost?.hide(); aiGhostExtent = ''; invalidate(); return; }
+    if (!aiGhost) aiGhost = new PlacementGhost(scene, 0x4ecdc4);
+    if (livePreview.solids.length) {
+      aiGhost.hide();
+      aiSolids = previewSolidsGroup(livePreview.solids, 0x4ecdc4);
+      scene.add(aiSolids);
+    } else {
+      aiGhost.setFragment(frag);
+      aiGhost.showCopies([{ A: IDENTITY, t: [0, 0, 0] }], []);
+    }
+    const nodes = new Map(frag.nodes.map((n) => [n.id, n]));
+    const { center, size } = _getModelBounds(nodes);
+    const extent = [center.x, center.y, center.z, size.x, size.y, size.z].map((v) => Math.round(v / 2)).join(',');
+    if (extent !== aiGhostExtent && performance.now() - aiGhostFramedAt > 1200 && camera && controls) {
+      aiGhostExtent = extent;
+      aiGhostFramedAt = performance.now();
+      untrack(() => _zoomToFit(camera, controls, nodes as never, orthoCamera, container, { tight: true }));
+    }
     invalidate();
   });
 
@@ -3621,6 +3696,12 @@
     if (shellHit) quickEdit.open({ kind: shellHit.type as 'plate' | 'quad', id: shellHit.id }, e.clientX, e.clientY);
   }
 
+  const footingAt = () => uiStore.analysisMode === 'pro' && foundationResults.shown ? footingUnderRay(raycaster, footingsGroup) : null;
+  function pickFooting() {
+    const id = footingAt();
+    if (id !== null) void openFootingSheet(id);
+  }
+
   function handleSelectionClick(e: MouseEvent) {
     updateMouseNDC(e);
     if (!camera) return;
@@ -3753,6 +3834,12 @@
       const whole = uiStore.shellPickScope === 'plate';
       const drawn = whole ? drawnOnPlanAt() : null;
       if (drawn !== null) { selectPhysical([drawn], addToSel); return true; }
+      // A stair put as loads, or an infill or partition, has no shell: its drawing is what a click meets.
+      const carried = uiStore.analysisMode === 'pro' && !uiStore.planView3D ? carriedUnderRay(raycaster.ray) : null;
+      if (carried) {
+        const near = raycaster.intersectObjects(shellsParent.children, true).find((h) => shownInScene(h.object));
+        if (!near || carried.d < near.distance) { selectPhysical([carried.id], addToSel); return true; }
+      }
       const ud = shellHitsUnderPointer()[0];
       if (!ud) return false;
       if (ud.type === 'physicalPlate') { uiStore.selectPlates([ud.id], addToSel); return true; }
@@ -3798,7 +3885,10 @@
         hit = true;
       } else if (pick?.kind === 'load') { uiStore.selectLoad(pick.id, addToSel); hit = true; }
       if (!hit && uiStore.selectsKind('supports') && !viewCategories.isHidden('supports')) {
+        const onFooting = footingAt() !== null;
         for (const h of raycaster.intersectObjects(supportsParent.children, true)) {
+          // A line is hit from up to 1 m away, which over a footing is most of the footing.
+          if (onFooting && !(h.object instanceof THREE.Mesh)) continue;
           const ud = resolveHitUserData(h);
           if (ud?.type === 'support') {
             uiStore.selectSupport(ud.id, addToSel);
@@ -3808,7 +3898,8 @@
         }
       }
       // Plates and shells last: a node, member, load or support on them is what the click meant.
-      if (!hit && uiStore.selectsKind('shells')) pickShell();
+      if (!hit && uiStore.selectsKind('shells')) hit = pickShell();
+      if (!hit && !addToSel) pickFooting();
       return;
     }
 
@@ -3869,6 +3960,7 @@
     // Clicked on empty space → clear selection
     if (!addToSel) {
       uiStore.clearSelection();
+      pickFooting();
     }
   }
 
@@ -4132,7 +4224,7 @@
             const cert = ef.pieces?.length || ef.combined ? null
               : diagramBound3D(certificateStore.stationBound<StationBound3D>(true, elemId), kind);
             const qty = kind === 'momentY' || kind === 'momentZ' || kind === 'torsion' ? 'moment' : 'force';
-            const pm = cert ? ` ± ${formatBound(toDisplay(cert.atPoint, qty, uiStore.unitSystem))}` : '';
+            const pm = boundBeside(formatted, cert ? toDisplay(cert.atPoint, qty, uiStore.unitSystem) : null);
             diagramTooltip = `Elem ${elemId} (${posLabel}): ${formatted}${pm}`;
             break;
           }
@@ -4268,13 +4360,6 @@
     return `${t(shellComponentLabelKey(c))} = ${fmt(v)} ${meta.unit}${span}`;
   }
 
-  function shellContourActive(): boolean {
-    if (resultsStore.diagramType !== 'colorMap') return false;
-    const k = resultsStore.colorMapKind;
-    if (k !== 'shellVonMises' && k !== 'shellBending') return false;
-    const r = resultsStore.results3D;
-    return !!(r && ((r.plateStresses?.length ?? 0) > 0 || (r.quadStresses?.length ?? 0) > 0));
-  }
 
   function applyHoverColor(data: { type: string; id: number }) {
     if (data.type === 'node') {
@@ -4313,10 +4398,17 @@
   // ═══════════════════════════════════════════════════════════════
 
 
-  function zoomToFit() {
+  function zoomToFit(opts: { tight?: boolean } = {}) {
     if (uiStore.planView3D) { framePlan(); return; }
-    _zoomToFit(camera, controls, modelStore.nodes, orthoCamera, container);
+    _zoomToFit(camera, controls, modelStore.nodes.size ? modelStore.nodes : templateCorners(), orthoCamera, container, opts);
     invalidate();
+  }
+  /** With nothing modelled yet, a fit frames the templates: what there is to model over. */
+  function templateCorners(): Map<number, { x: number; y: number; z: number }> {
+    const shown = modelStore.underlays.filter((u) => u.visible);
+    const e = laidExtent(shown);
+    const z = shown[0]?.z ?? 0;
+    return e ? new Map([[1, { x: e.x0, y: e.y0, z }], [2, { x: e.x1, y: e.y1, z }]]) : modelStore.nodes;
   }
 
   function frameView() {
@@ -4376,17 +4468,20 @@
   }
   const OVERHEAD_TIP = 2e-6;
   const TOP_VIEW_TIP = 0.018;
+  type Box = { x0: number; x1: number; y0: number; y1: number };
+  const spanBoth = (a: Box | null, b: Box | null): Box | null =>
+    a && b ? { x0: Math.min(a.x0, b.x0), x1: Math.max(a.x1, b.x1), y0: Math.min(a.y0, b.y0), y1: Math.max(a.y1, b.y1) } : a ?? b;
   function framePlan() {
     if (!camera || !controls) return;
     let { center, maxDim } = _getModelBounds(modelStore.nodes);
-    // The plan frames the templates laid to draw over, with what is already drawn, close.
-    const laid = uiStore.analysisMode === 'pro' ? laidExtent(modelStore.underlays) : null;
+    // The plan frames what there is to draw over (the templates laid, the grid's axes) with what is already drawn, close.
+    const under = uiStore.analysisMode === 'pro' ? spanBoth(laidExtent(modelStore.underlays), axesExtent(modelStore.grid)) : null;
     let near = 1.8;
-    if (laid) {
+    if (under) {
       const h = modelStore.nodes.size ? maxDim / 2 : 0;
       const b = modelStore.nodes.size
-        ? { x0: Math.min(laid.x0, center.x - h), x1: Math.max(laid.x1, center.x + h), y0: Math.min(laid.y0, center.y - h), y1: Math.max(laid.y1, center.y + h) }
-        : laid;
+        ? { x0: Math.min(under.x0, center.x - h), x1: Math.max(under.x1, center.x + h), y0: Math.min(under.y0, center.y - h), y1: Math.max(under.y1, center.y + h) }
+        : under;
       center = new THREE.Vector3((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 0);
       maxDim = Math.max(b.x1 - b.x0, b.y1 - b.y0, 4);
       near = 1.45;
@@ -4835,15 +4930,14 @@
   {/if}
   <!-- Camera preset buttons -->
   <!--
-    Not on a PRO phone.
+    Not on a PRO or Basic phone.
     ──────────────────
     Nine buttons down the right edge cost a 44 px column of the only thing the
     reader came to look at, and the last of them sat behind the bottom sheet
     where nothing could reach it. PRO's phone bar carries the same set as one
-    split button. Basic keeps the stack: its bar has no room for it and its
-    canvas is not competing with a nine-high column.
+    split button, and so does Basic's.
   -->
-  {#if !(uiStore.isMobile && uiStore.appMode === 'pro')}
+  {#if !(uiStore.isMobile && (uiStore.appMode === 'pro' || uiStore.appMode === 'basico'))}
   <div class="camera-controls" class:view-dock={!uiStore.isMobile} data-tour="camera-controls" style:top={uiStore.isMobile ? `${uiStore.floatingToolsTopOffset}px` : undefined}>
     <!--
       ── Two buttons, not nine ────────────────────────────────────────
@@ -4958,81 +5052,6 @@
     </div>
   {/if}
 
-  <!-- Diagram legend -->
-  {#if diagramLegend && resultsStore.screen.results3D}
-    <div class="diagram-legend">
-      {#if resultsStore.screen.envelopeActive && resultsStore.screen.envelope3D}
-        <span class="legend-color" style="background: #4169E1;"></span>
-        <span class="legend-text">{t('viewport3d.envPlus')}</span>
-        <span class="legend-color" style="background: #E15041; margin-left: 8px;"></span>
-        <span class="legend-text">{t('viewport3d.envMinus')}</span>
-      {:else}
-        <span class="legend-color" style="background: {diagramLegend.color};"></span>
-        <span class="legend-text">{diagramLegend.name}</span>
-      {/if}
-      {#if resultsStore.overlayResults3D && resultsStore.overlayLabel}
-        <span class="legend-color" style="background: #FFA500; margin-left: 8px;"></span>
-        <span class="legend-text">{t('viewport3d.overlay').replace('{label}', resultsStore.overlayLabel)}</span>
-      {/if}
-    </div>
-  {/if}
-
-  <!--
-    Axial-as-member-colour legend.
-    
-    `diagramLegend` above returns null for this mode on purpose — it describes a
-    diagram drawn in ONE colour, and this mode has two. But two colours with no
-    key is worse than one with a name: red and blue on a shed tell a reader
-    nothing until somebody says which is which. The same pair of strings the 2D
-    viewport paints, so the two modes read identically.
-  -->
-  {#if resultsStore.screen.diagram === 'axialColor' && resultsStore.screen.results3D}
-    <div class="diagram-legend">
-      <span class="legend-color" style="background: #e5482a;"></span>
-      <span class="legend-text">{t('viewport.tension')}</span>
-      <span class="legend-color" style="background: #2c6cb4; margin-left: 8px;"></span>
-      <span class="legend-text">{t('viewport.compression')}</span>
-    </div>
-  {/if}
-
-  <!-- Despiece (free-body) legend -->
-  {#if resultsStore.diagramType === 'despiece' && resultsStore.results3D}
-    <div class="diagram-legend">
-      <span class="legend-color" style="background: #ff7070;"></span>
-      <span class="legend-text">{t('despiece.legendAxial')}</span>
-      <span class="legend-color" style="background: #4ecdc4; margin-left: 8px;"></span>
-      <span class="legend-text">{t('despiece.legendShear')}</span>
-      <span class="legend-color" style="background: #ffd166; margin-left: 8px;"></span>
-      <span class="legend-text">{t('despiece.legendMoment')}</span>
-      <span class="legend-color" style="background: #00e676; margin-left: 8px;"></span>
-      <span class="legend-text">{t('despiece.legendReaction')}</span>
-      <span class="legend-text" style="margin-left: 10px; opacity: 0.7; font-style: italic;">{t('despiece.legendNote')}</span>
-    </div>
-  {/if}
-
-  <!-- Verification color legend: utilization is demand/capacity, plus the three
-       honest display states (current / stale / unavailable). -->
-  {#if resultsStore.diagramType === 'verification' && (verificationStore.hasResults || verificationStore.hasDemandData)}
-    <div class="diagram-legend verification-legend" data-testid="overlay-legend">
-      <span class="legend-text legend-util-label">u = D/C</span>
-      <span class="legend-color" style="background: #22cc66;"></span>
-      <span class="legend-text">&le; 0.5</span>
-      <span class="legend-color" style="background: #88cc22; margin-left: 6px;"></span>
-      <span class="legend-text">&le; 0.9</span>
-      <span class="legend-color" style="background: #ddaa00; margin-left: 6px;"></span>
-      <span class="legend-text">&le; 1.0 &#9888;</span>
-      <span class="legend-color" style="background: #ee2222; margin-left: 6px;"></span>
-      <span class="legend-text">&gt; 1.0 &#10007;</span>
-      <span class="legend-sep">|</span>
-      <span class="legend-color legend-current" data-testid="overlay-legend-current" style="background: #22cc66;"></span>
-      <span class="legend-text">{t('design.overlay.current')}</span>
-      <span class="legend-color legend-stale" data-testid="overlay-legend-stale"></span>
-      <span class="legend-text">&#8987; {t('design.overlay.stale')}</span>
-      <span class="legend-color legend-unavailable" data-testid="overlay-legend-unavailable" style="background: #888888;"></span>
-      <span class="legend-text">&#9675; {t('design.overlay.unavailable')}</span>
-    </div>
-  {/if}
-
   <!-- Box select overlay (AutoCAD-style) -->
   {#if boxSelect3D && viewState.lasso && lassoPath.length > 1}
     <svg class="lasso-path" data-testid="lasso-path"><polygon points={lassoPath.map((p) => `${p.x},${p.y}`).join(' ')} /></svg>
@@ -5072,8 +5091,6 @@
     <AxesAffordance hover={gizmoHover} size={80} z={10} />
   {/if}
 
-  <!-- Shell contour legend (visible only while a shell contour map is active) -->
-  <ShellContourLegend />
   <QuickInfoCard />
   {#if __PUBLIC_FEATURES__.proPlatesUnified}<PlateSelectionCard />{/if}
 </div>
@@ -5310,44 +5327,6 @@
 
   .coord-btn-cancel:hover { background: color-mix(in srgb, var(--st-text) 10%, var(--st-surface-3)); }
 
-  .diagram-legend {
-    position: absolute;
-    bottom: 12px;
-    left: 12px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    background: color-mix(in srgb, var(--st-bg) 85%, transparent);
-    padding: 5px 12px;
-    border-radius: 5px;
-    border: 1px solid var(--st-hair-strong);
-    pointer-events: none;
-    z-index: 10;
-  }
-
-  .legend-color {
-    width: 12px;
-    height: 12px;
-    border-radius: 2px;
-    flex-shrink: 0;
-  }
-
-  .legend-text {
-    color: var(--st-text-2);
-    font-size: 0.78rem;
-    font-family: monospace;
-  }
-
-  .legend-util-label { opacity: 0.75; margin-right: 2px; }
-  .legend-sep { color: #445; margin: 0 6px; font-size: 0.78rem; }
-  /* Stale = desaturated status colour + diagonal hatch, so "not current" reads
-     without relying on hue alone. */
-  .legend-stale {
-    margin-left: 6px;
-    background: repeating-linear-gradient(45deg, #8a8f7a 0 3px, #5d6154 3px 6px);
-  }
-  .legend-unavailable { margin-left: 6px; }
-  .legend-current { margin-left: 0; }
 
   .hover-tooltip {
     position: absolute;

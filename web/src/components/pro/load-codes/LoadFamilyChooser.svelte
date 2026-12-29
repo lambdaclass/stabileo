@@ -3,6 +3,10 @@
   import { te } from '../../../lib/i18n/engine-text';
   import { regulationsStore } from '../../../lib/store/regulations.svelte';
   import { FAMILY_STACKS, LOAD_FAMILY_CHOICES, type LoadFamilyChoice } from '../../../lib/codes/families/stacks';
+  import { jurisdictionOfLoadFamily } from '../../../lib/codes/jurisdictions';
+  import { regionMark } from '../../../lib/i18n/variants/registry';
+
+  const mark = (choice: LoadFamilyChoice) => { const j = jurisdictionOfLoadFamily(choice); return j ? `${regionMark(j.id)} ` : ''; };
 
   let { family, onchange }: { family: LoadFamilyChoice; onchange: (applied: boolean) => void } = $props();
   let error = $state<string | null>(null);
@@ -17,7 +21,7 @@
 
 <label class="al-family" title={t('autoLoad.familyHint')}><span>{t('autoLoad.family')}</span>
   <select value={family} onchange={(event) => choose(event.currentTarget)} data-testid="al-family">
-    {#each LOAD_FAMILY_CHOICES as choice (choice)}<option value={choice}>{t(`autoLoad.familyName.${choice}`)}</option>{/each}
+    {#each LOAD_FAMILY_CHOICES as choice (choice)}<option value={choice}>{mark(choice)}{t(`autoLoad.familyName.${choice}`)}</option>{/each}
   </select>
 </label>
 {#if error}<span class="al-warn" data-testid="al-family-error">{error}</span>{/if}

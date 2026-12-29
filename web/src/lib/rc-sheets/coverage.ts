@@ -6,8 +6,9 @@
  */
 
 import type { SheetCode } from './types';
+import type { SheetRoute } from './typology-routes';
 
-export type LeftOutReason = 'notPhysical' | 'kind' | 'layout' | 'torsion' | 'fcAssumed';
+export type LeftOutReason = 'notPhysical' | 'kind' | 'layout' | 'torsion' | 'fcAssumed' | Exclude<SheetRoute, 'rc'>;
 
 export interface LeftOut {
   reason: LeftOutReason;
@@ -25,6 +26,8 @@ export interface LeftOut {
 }
 
 export interface CoverageGroup {
+  /** The design its typology takes (`typology-routes.ts`); absent, concrete. */
+  route?: SheetRoute;
   id: number; name: string; kind: string; level?: string;
   /** Its members in concrete. */
   elements: number; shells: number; memberKeys: readonly string[];
@@ -45,7 +48,7 @@ export interface CoverageInput {
 }
 
 const ELEMENT_KINDS = new Set(['beam', 'column']);
-const DESIGNED_FAMILIES = new Set(['beam', 'column', 'slab', 'wall']);
+const DESIGNED_FAMILIES = new Set(['beam', 'column', 'slab', 'wall', 'stair']);
 
 /** The torsion a solid rectangular section may take without torsion reinforcement, kN·m: φ·0.083·√f'c·Acp²/pcp (ACI 318-19 / CIRSOC 201-2025 §22.7.4.1, φ = 0.75). */
 export function torsionThreshold(b: number, h: number, fc: number): number {
@@ -70,7 +73,7 @@ export function sheetsLeftOut(c: CoverageInput): LeftOut[] {
     if (covered && g.noFc) out.push({ reason: 'fcAssumed', name: g.name, ...(g.level ? { level: g.level } : {}), kind: g.kind, members: covered, fc: c.defaultFc });
     const members = g.memberKeys.length - covered;
     if (!members) continue;
-    const reason: LeftOutReason = g.shells === 0 && !ELEMENT_KINDS.has(g.kind) ? 'kind' : 'layout';
+    const reason: LeftOutReason = g.route && g.route !== 'rc' ? g.route : g.shells === 0 && !ELEMENT_KINDS.has(g.kind) ? 'kind' : 'layout';
     out.push({ reason, name: g.name, ...(g.level ? { level: g.level } : {}), kind: g.kind, members });
   }
   for (const col of c.columns) {

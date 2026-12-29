@@ -22,6 +22,23 @@ let removed: { nodeId: number; type: string } | null = null;
 /** Whether the last card has already put it back, so stepping back can undo that. */
 let restored = false;
 
+const recompute = () => requestAnimationFrame(() => (document.querySelector('[data-testid="kin-stale"]') as HTMLElement | null)?.click());
+
+function putBack(): void {
+  if (!removed || restored) return;
+  modelStore.addSupport(removed.nodeId, removed.type as never);
+  restored = true;
+  recompute();
+}
+
+function takeAway(): void {
+  if (!removed || !restored) return;
+  const again = [...modelStore.supports.values()].find((sp) => sp.nodeId === removed!.nodeId);
+  if (again) modelStore.removeSupport(again.id);
+  restored = false;
+  recompute();
+}
+
 export function buildKinematics(): TourStep[] {
   return [
     {
@@ -74,6 +91,7 @@ export function buildKinematics(): TourStep[] {
       position: 'right',
       highlightPadding: 0,
       overlayOpacity: 0.4,
+      onEnter: putBack,
     },
 
     /*
@@ -97,11 +115,14 @@ export function buildKinematics(): TourStep[] {
       description: t('demo.kinematics.breakDesc'),
       position: 'right',
       onEnter: () => {
+        if (removed) { takeAway(); return; }
         const sup = [...modelStore.supports.values()][0];
-        if (!sup || removed) return;
+        if (!sup) return;
         removed = { nodeId: sup.nodeId, type: sup.type };
+        restored = false;
         modelStore.removeSupport(sup.id);
       },
+      onEnd: putBack,
     },
 
     /*
@@ -123,6 +144,7 @@ export function buildKinematics(): TourStep[] {
         const btn = document.querySelector('[data-testid="kin-stale"]') as HTMLElement | null;
         btn?.click();
       },
+      onEnd: putBack,
     },
 
     {
@@ -132,6 +154,8 @@ export function buildKinematics(): TourStep[] {
       description: t('demo.kinematics.verdictDesc'),
       position: 'left',
       allowInteraction: true,
+      onEnter: takeAway,
+      onEnd: putBack,
     },
 
     {
@@ -140,24 +164,7 @@ export function buildKinematics(): TourStep[] {
       title: t('demo.kinematics.doneTitle'),
       description: t('demo.kinematics.doneDesc'),
       position: 'center',
-      /*
-       * The support comes back here, and goes away again if the reader walks
-       * back. The previous card is about a mechanism; arriving at it with the
-       * beam repaired makes it describe something that is not on screen.
-       */
-      onEnter: () => {
-        if (!removed || restored) return;
-        modelStore.addSupport(removed.nodeId, removed.type as never);
-        restored = true;
-      },
-      onExit: () => {
-        // Only meaningful going backwards: forward from here the tour ends.
-        if (!removed || !restored) return;
-        const again = [...modelStore.supports.values()]
-          .find((sp) => sp.nodeId === removed!.nodeId);
-        if (again) modelStore.removeSupport(again.id);
-        restored = false;
-      },
+      onEnter: putBack,
     },
   ];
 }

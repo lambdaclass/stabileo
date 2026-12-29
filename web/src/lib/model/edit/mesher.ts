@@ -564,7 +564,16 @@ function meshRegion(input: MeshInput): MeshOutput | null {
   if (triCells.length * (input.element === 'tri' ? 1 : 3) > MAX_MESH_CELLS) return null;
   if (input.element === 'tri') return { points, cells: triCells, structured: false, boundary, plane: f };
 
-  // Quads: every triangle into three, at its centroid and edge midpoints.
+  // Quads: every triangle into three, at its centroid and edge midpoints. A side given stations
+  // (a neighbour's mesh already on it) is not split: its triangle takes two quads and a triangle.
+  const stationKey = (p: P2) => `${p[0].toFixed(7)},${p[1].toFixed(7)}`;
+  const onStationSide = new Set<string>();
+  outer.perSide.forEach((side, i) => {
+    if (!input.sides?.[i]?.stations?.length) return;
+    for (const p of side) onStationSide.add(stationKey(p));
+    onStationSide.add(stationKey(outer.perSide[(i + 1) % outer.perSide.length]?.[0] ?? side[0]!));
+  });
+  const kept = (a: number, b: number) => isBoundaryEdge(a, b) && onStationSide.has(stationKey(to2(f, pts3[a]!))) && onStationSide.has(stationKey(to2(f, pts3[b]!)));
   const mid = new Map<string, number>();
   const pts3 = points;
   const midOf = (a: number, b: number) => {
@@ -586,11 +595,26 @@ function meshRegion(input: MeshInput): MeshOutput | null {
   }
   function isBoundaryEdge(a: number, b: number) { return (edgeUse.get(a < b ? `${a},${b}` : `${b},${a}`) ?? 0) === 1; }
   const cells: number[][] = [];
-  for (const [a, b, c] of triCells) {
+  for (const tri of triCells) {
+    const [a, b, c] = tri;
     const g = pts3.length;
     pts3.push([(pts3[a]![0] + pts3[b]![0] + pts3[c]![0]) / 3, (pts3[a]![1] + pts3[b]![1] + pts3[c]![1]) / 3, (pts3[a]![2] + pts3[b]![2] + pts3[c]![2]) / 3]);
-    const mab = midOf(a, b), mbc = midOf(b, c), mca = midOf(c, a);
-    cells.push([a, mab, g, mca], [b, mbc, g, mab], [c, mca, g, mbc]);
+    const keep = [kept(a, b), kept(b, c), kept(c, a)];
+    if (!keep.some(Boolean)) {
+      const mab = midOf(a, b), mbc = midOf(b, c), mca = midOf(c, a);
+      cells.push([a, mab, g, mca], [b, mbc, g, mab], [c, mca, g, mbc]);
+      continue;
+    }
+    if (keep.filter(Boolean).length === 1) {
+      const k = keep.indexOf(true);
+      const [p, q, r] = [tri[k]!, tri[(k + 1) % 3]!, tri[(k + 2) % 3]!];
+      const mqr = midOf(q, r), mrp = midOf(r, p);
+      cells.push([p, q, mqr, g], [r, mrp, g, mqr], [p, g, mrp]);
+      continue;
+    }
+    const ring: number[] = [];
+    for (let k = 0; k < 3; k++) { ring.push(tri[k]!); if (!keep[k]) ring.push(midOf(tri[k]!, tri[(k + 1) % 3]!)); }
+    for (let k = 0; k < ring.length; k++) cells.push([g, ring[k]!, ring[(k + 1) % ring.length]!]);
   }
   return { points: pts3, cells, structured: false, boundary, plane: f };
 }

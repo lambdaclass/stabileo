@@ -7,10 +7,12 @@
   import { t } from '../../lib/i18n';
   import { modelIsEmpty } from '../../lib/export/empty-model';
 
-  let { open = $bindable(false), title, testid, width = 460, children, actions }: {
+  let { open = $bindable(false), title, testid, width = 460, emptyNote = true, children, actions }: {
     open: boolean;
     title: string;
     testid?: string;
+    /** Says when the model is empty; off where the dialog brings a model in. */
+    emptyNote?: boolean;
     /** px; PRO's dialogs, with more to choose, are wider. */
     width?: number;
     children: Snippet;
@@ -35,7 +37,7 @@
     <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
     <div class="xd" role="dialog" aria-modal="true" aria-label={title} data-testid={testid} style:width={`min(${width}px, 100%)`} onclick={(e) => e.stopPropagation()}>
       <h3>{title}</h3>
-      {#if modelIsEmpty()}<p class="xd-empty" data-testid="export-empty-note">{t('export.emptyModelNote')}</p>{/if}
+      {#if emptyNote && modelIsEmpty()}<p class="xd-empty" data-testid="export-empty-note">{t('export.emptyModelNote')}</p>{/if}
       <div class="xd-body">{@render children()}</div>
       <div class="xd-actions">{@render actions()}</div>
     </div>

@@ -7,6 +7,13 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { initSolver, solve, hasCanonicalGeometryExport, hasSectionFieldExport } from './src/lib/engine/wasm-solver';
 import type { SolverInput } from './src/lib/engine/types';
+import { backgroundChecks } from './src/lib/store/background-checks';
+import { setWorkingCountry } from './src/lib/store/working-country';
+
+backgroundChecks.set(false);
+
+// The suite's projects are Argentine, as its tests were written; a test of another country fixes its own.
+setWorkingCountry('AR');
 
 /**
  * Test bootstrap: initialise the WASM engine once per worker.

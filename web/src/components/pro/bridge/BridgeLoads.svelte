@@ -1,7 +1,7 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /** Step 5, the loads and the design data: the code and its vehicle, the superimposed dead loads, pedestrians, traffic, the stirrups and the deck's bars over the piers. */
   import { t, tp } from '../../../lib/i18n';
-  import Hint from '../Hint.svelte';
   import BridgeNum from './BridgeNum.svelte';
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
   import { DEFAULT_SHADE, LIVE_LOAD, bridgeTemperature, ecKey, loadsCitation, temperatureRange } from '../../../lib/bridge/codes';
@@ -22,7 +22,7 @@
 </script>
 
 <section class="pk-card" data-testid="bridge-loads">
-  <h5 class="pk-heading">{t('bridge.loads.code')}</h5>
+  <h5 class="pk-heading">{t('bridge.loads.code')}<InfoTip text={t(ecKey('bridge.loads.codeHint', s.code))} /></h5>
   <div class="pk-tabs" role="radiogroup" aria-label={t('bridge.loads.code')}>
     {#each Object.keys(LIVE_LOAD) as k (k)}
       <button class:on={s.code === k} role="radio" aria-checked={s.code === k} onclick={() => edit((x) => (x.code = k as BridgeCode))} data-testid="bridge-code-{k}">{t(`bridge.code.${k}`)}</button>
@@ -37,7 +37,6 @@
     {/each}
     <text x="250" y="27" class="bl-t">{ec ? '+ 9 kN/m²' : `+ ${code.lane} kN/m`}</text>
   </svg>
-  <Hint text={t(ecKey('bridge.loads.codeHint', s.code))} />
 </section>
 
 <section class="pk-card">
@@ -50,14 +49,13 @@
 </section>
 
 <section class="pk-card">
-  <h5 class="pk-heading">{t('bridge.loads.live')}</h5>
+  <h5 class="pk-heading">{t('bridge.loads.live')}<InfoTip text={ec ? t('bridge.loads.liveHint.ec') : tp('bridge.loads.liveHint', { code: cite.code })} /></h5>
   <div class="bl-grid">
     {#if !ec}
       <BridgeNum label={t('bridge.loads.pedestrian')} unit="kN/m²" value={s.loads.pedestrian} onchange={(v) => edit((x) => (x.loads.pedestrian = v))} />
       <BridgeNum label={t('bridge.loads.adtt')} value={s.loads.adtt} step="1" onchange={(v) => edit((x) => (x.loads.adtt = Math.max(0, Math.round(v))))} testid="bridge-adtt" />
     {/if}
   </div>
-  <Hint text={ec ? t('bridge.loads.liveHint.ec') : tp('bridge.loads.liveHint', { code: cite.code })} />
 </section>
 
 <section class="pk-card" data-testid="bridge-horizontal">
@@ -99,9 +97,8 @@
 </section>
 
 <section class="pk-card">
-  <h5 class="pk-heading">{t('bridge.loads.mesh')}</h5>
+  <h5 class="pk-heading">{t('bridge.loads.mesh')}<InfoTip text={t('bridge.loads.meshHint')} /></h5>
   <BridgeNum label={t('bridge.loads.perSpan')} value={s.perSpan} step="1" onchange={(v) => edit((x) => (x.perSpan = Math.round(v)))} testid="bridge-per-span" />
-  <Hint text={t('bridge.loads.meshHint')} />
 </section>
 
 <style>

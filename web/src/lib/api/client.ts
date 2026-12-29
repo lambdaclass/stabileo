@@ -38,9 +38,17 @@ export function setAuthHooks(next: AuthHooks | null): void {
   hooks = next;
 }
 
+export function accessToken(): string | null {
+  return hooks?.accessToken() ?? null;
+}
+
+export function renewSession(): Promise<RefreshOutcome> {
+  return hooks ? hooks.refresh() : Promise.resolve('rejected');
+}
+
 const NOT_A_SESSION_FAILURE = new Set(['invalid_credentials', 'refresh_failed']);
 
-export type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 export interface RequestOptions {
   body?: unknown;

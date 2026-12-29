@@ -7,7 +7,7 @@
   import { modelStore, resultsStore, uiStore } from '../../../lib/store';
   import { t, tp } from '../../../lib/i18n';
   import { plateEntry, plateShellKeys } from '../../../lib/store/physical-plates';
-  import { plateGeometry, plateLoops } from '../../../lib/model/physical/plate';
+  import { facingUp, plateGeometry, plateLoops } from '../../../lib/model/physical/plate';
   import { plateSummary, type PlateQuantity } from '../../../lib/engine/plate-results';
   import { activePerCombo3D } from '../../../lib/store/active-results';
   import { discretizationStore } from '../../../lib/store/discretization.svelte';
@@ -37,7 +37,7 @@
     if (!geo) return null;
     const loops = plateLoops(entry.group);
     return {
-      s: plateSummary(sets, { nodes: modelStore.nodes, quads: modelStore.quads, plates: modelStore.plates }, plateShellKeys(entry.id), [...loops.outer, ...loops.holes.flat(), ...loops.owned], geo.frame),
+      s: plateSummary(sets, { nodes: modelStore.nodes, quads: modelStore.quads, plates: modelStore.plates }, plateShellKeys(entry.id), [...loops.outer, ...loops.holes.flat(), ...loops.owned], facingUp(geo.frame)),
       first: [loops.outer[0], loops.outer[1]],
     };
   });

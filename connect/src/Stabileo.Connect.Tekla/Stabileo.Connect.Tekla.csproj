@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TeklaVersion Condition="'$(TeklaVersion)' == ''">2026</TeklaVersion>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>Stabileo.Connect.Tekla</RootNamespace>
+    <AssemblyName>Stabileo.Connect.Tekla$(TeklaVersion)</AssemblyName>
+    <OutputPath>bin\$(Configuration)\Tekla$(TeklaVersion)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <PlatformTarget>x64</PlatformTarget>
+    <DefineConstants>$(DefineConstants);TEKLA$(TeklaVersion)</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Tekla.Structures.Model" Version="$(TeklaVersion).*" />
+    <ProjectReference Include="../Stabileo.Connect.Protocol/Stabileo.Connect.Protocol.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,5 +1,5 @@
 alias StabileoRepo.{DemoPassword, Repo}
-alias StabileoRepo.Schemas.{Account, AdminAllowedEmail}
+alias StabileoRepo.Schemas.{Account, AdminAllowedEmail, AiBalance, AiLedgerEntry}
 
 demo_accounts = [
   %{email: "admin@stabileo.com", name: "Stabileo Admin", company: "Stabileo", job_title: "Staff", country: "AR", locale: "es"},
@@ -18,6 +18,28 @@ for attrs <- demo_accounts do
   end
 end
 
+demo_ai_balance_micros = 5_000_000
+
+for %{email: email} <- demo_accounts do
+  account = Repo.get_by!(Account, email: email)
+
+  unless Repo.get_by(AiBalance, account_id: account.id) do
+    Repo.insert!(%AiBalance{account_id: account.id, balance_micros: demo_ai_balance_micros})
+
+    %AiLedgerEntry{}
+    |> AiLedgerEntry.changeset(%{
+      account_id: account.id,
+      kind: "admin_grant",
+      amount_micros: demo_ai_balance_micros,
+      balance_after_micros: demo_ai_balance_micros,
+      note: "Demo balance"
+    })
+    |> Repo.insert!()
+  end
+end
+
 unless Repo.get_by(AdminAllowedEmail, email: "admin@stabileo.com") do
   Repo.insert!(%AdminAllowedEmail{email: "admin@stabileo.com", is_active: true})
 end
+
+{:ok, _} = StabileoRepo.Features.set_ai_markup_percent(50)

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Stabileo.Connect.Staad</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Stabileo.Connect.Core/Stabileo.Connect.Core.csproj" />
+  </ItemGroup>
+</Project>

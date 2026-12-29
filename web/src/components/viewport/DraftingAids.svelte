@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   /**
    * The drafting aids on the status bar, as AutoCAD has them while drawing on the plan: object
    * snaps (with the template's and the model's points, each on or off), ortho, polar angles,
@@ -29,12 +30,11 @@
           {/each}
         </div>
         <div class="da-group" class:off={!planDraw.snap.on}>
-          <span>{t('planDraw.snapGroup.model')}</span>
+          <span>{t('planDraw.snapGroup.model')}<InfoTip text={t('planDraw.snapsNote')} /></span>
           {#each STRUCTURE_SNAPS as k (k)}
             <label><input type="checkbox" checked={planDraw.snap[k]} disabled={!planDraw.snap.on} onchange={(e) => planDraw.setSnap(k, e.currentTarget.checked)} data-testid="plan-snap-{k}" /> {t(`planDraw.snapTo.${k}`)}</label>
           {/each}
         </div>
-        <p class="da-note">{t('planDraw.snapsNote')}</p>
       </div>
     {/if}
   </span>

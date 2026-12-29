@@ -1,0 +1,53 @@
+{
+  "id": "gallery-examples-audit",
+  "date": "2026-12-17",
+  "prs": [
+    2943
+  ],
+  "area": "analysis",
+  "scope": "examples",
+  "examples": [
+    "mat-foundation",
+    "pipe-rack"
+  ],
+  "title": {
+    "en": "Gallery mat foundation and pipe rack redesigned to verify",
+    "es": "Platea y pipe rack de la galería rediseñados para verificar",
+    "pt": "Radier e pipe rack da galeria redimensionados para verificar",
+    "de": "Plattengründung und Rohrbrücke der Galerie für den Nachweis überarbeitet",
+    "fr": "Radier et rack de tuyauterie de la galerie redimensionnés pour être vérifiés",
+    "tr": "Galerideki radye temel ve boru köprüsü doğrulanacak şekilde yeniden boyutlandırıldı",
+    "hu": "A galéria lemezalapja és csőhídja úgy átméretezve, hogy megfeleljen",
+    "it": "Platea e pipe rack della galleria ridimensionati per essere verificati",
+    "nl": "Plaatfundering en pijpenbrug uit de galerij herontworpen zodat ze voldoen",
+    "zh": "图库中的筏板基础与管廊已重新设计以通过验算",
+    "ru": "Плита фундамента и эстакада трубопроводов из галереи перепроектированы для прохождения проверок",
+    "id": "Pelat fondasi dan pipe rack di galeri didesain ulang agar memenuhi pemeriksaan",
+    "ja": "ギャラリーのべた基礎とパイプラックを検定に合格するよう再設計",
+    "vi": "Móng bè và giá đỡ ống trong thư viện được thiết kế lại để đạt kiểm tra",
+    "ko": "갤러리의 전면기초와 파이프랙을 검토를 통과하도록 재설계",
+    "pl": "Płyta fundamentowa i estakada rurociągowa z galerii przeprojektowane tak, by przechodziły sprawdzenia"
+  },
+  "explanation": {
+    "en": "The mat foundation's two central ribs are 500 × 600 mm, so every rib, beam line and slab verifies. The pipe rack's beams and diagonals are HEB 200 and HEB 220 with typical connections, solved with P-Delta per combination, so its 138 members verify. Reopening either gallery example changes its member forces and design results.",
+    "es": "Los dos nervios centrales de la platea miden 500 × 600 mm, así verifican todos los nervios, las líneas de vigas y las losas. Las vigas y diagonales del pipe rack son HEB 200 y HEB 220 con uniones típicas, calculadas con P-Delta por combinación, así verifican sus 138 barras. Al volver a abrir cualquiera de los dos ejemplos desde la galería cambian sus solicitaciones y sus resultados de diseño.",
+    "pt": "As duas nervuras centrais do radier medem 500 × 600 mm, de modo que todas as nervuras, linhas de vigas e lajes verificam. As vigas e diagonais do pipe rack são HEB 200 e HEB 220 com ligações típicas, calculadas com P-Delta por combinação, de modo que suas 138 barras verificam. Ao reabrir qualquer um dos dois exemplos pela galeria, mudam seus esforços e seus resultados de dimensionamento.",
+    "de": "Die beiden mittleren Rippen der Plattengründung sind 500 × 600 mm, sodass alle Rippen, Balkenzüge und Platten nachgewiesen sind. Träger und Diagonalen der Rohrbrücke sind HEB 200 und HEB 220 mit typischen Anschlüssen, mit P-Delta je Kombination berechnet, sodass alle 138 Stäbe nachgewiesen sind. Beim erneuten Öffnen eines der beiden Galeriebeispiele ändern sich Schnittgrößen und Bemessungsergebnisse.",
+    "fr": "Les deux nervures centrales du radier mesurent 500 × 600 mm : toutes les nervures, files de poutres et dalles sont vérifiées. Les poutres et diagonales du rack sont en HEB 200 et HEB 220 avec des assemblages types, calculées en P-Delta par combinaison : ses 138 barres sont vérifiées. Rouvrir l’un des deux exemples depuis la galerie modifie ses efforts et ses résultats de dimensionnement.",
+    "tr": "Radye temelin iki orta nervürü 500 × 600 mm’dir; tüm nervürler, kiriş hatları ve döşemeler doğrulanır. Boru köprüsünün kirişleri ve çaprazları tipik birleşimlerle HEB 200 ve HEB 220’dir ve kombinasyon başına P-Delta ile çözülür; 138 elemanının tümü doğrulanır. İki örnekten biri galeriden yeniden açıldığında iç kuvvetleri ve tasarım sonuçları değişir.",
+    "hu": "A lemezalap két középső bordája 500 × 600 mm, így minden borda, gerendasor és födém megfelel. A csőhíd gerendái és rácsrúdjai HEB 200 és HEB 220 szelvények tipikus kapcsolatokkal, kombinációnként P-Delta számítással, így mind a 138 rúdja megfelel. Bármelyik példát a galériából újra megnyitva megváltoznak az igénybevételek és a méretezési eredmények.",
+    "it": "Le due nervature centrali della platea misurano 500 × 600 mm, così tutte le nervature, le linee di travi e le solette sono verificate. Le travi e le diagonali del pipe rack sono HEB 200 e HEB 220 con collegamenti tipici, calcolate con P-Delta per combinazione, così le sue 138 aste sono verificate. Riaprendo uno dei due esempi dalla galleria cambiano le sollecitazioni e i risultati di progetto.",
+    "nl": "De twee middelste ribben van de plaatfundering zijn 500 × 600 mm, zodat alle ribben, balkreeksen en platen voldoen. De liggers en diagonalen van de pijpenbrug zijn HEB 200 en HEB 220 met standaardverbindingen, berekend met P-Delta per combinatie, zodat alle 138 staven voldoen. Wie een van beide voorbeelden opnieuw uit de galerij opent, krijgt andere krachten en ontwerpresultaten.",
+    "zh": "筏板基础的两根中间肋梁为 500 × 600 mm，所有肋梁、梁线和板均通过验算。管廊的梁与斜撑采用 HEB 200 和 HEB 220 及典型连接，按每个组合进行 P-Delta 计算，其 138 根构件均通过验算。从图库重新打开任一示例后，其内力和设计结果都会变化。",
+    "ru": "Два центральных ребра фундаментной плиты имеют сечение 500 × 600 мм, поэтому проходят проверку все рёбра, линии балок и плиты. Балки и раскосы эстакады — HEB 200 и HEB 220 с типовыми узлами, рассчитанные по P-Delta для каждого сочетания, поэтому проходят все 138 стержней. При повторном открытии любого из двух примеров из галереи меняются усилия и результаты расчёта.",
+    "id": "Dua rusuk tengah pelat fondasi berukuran 500 × 600 mm sehingga semua rusuk, jalur balok, dan pelat memenuhi pemeriksaan. Balok dan batang diagonal pipe rack adalah HEB 200 dan HEB 220 dengan sambungan tipikal, dihitung dengan P-Delta per kombinasi, sehingga ke-138 batangnya memenuhi. Membuka ulang salah satu contoh dari galeri mengubah gaya dalam dan hasil desainnya.",
+    "ja": "べた基礎の中央の2本のリブを 500 × 600 mm とし、すべてのリブ、梁ライン、スラブが検定に合格します。パイプラックの梁と斜材は HEB 200 と HEB 220 で、典型的な接合とし、組合せごとに P-Delta で解析するため、138 本すべての部材が合格します。どちらの例をギャラリーから開き直しても、部材力と設計結果が変わります。",
+    "vi": "Hai sườn giữa của móng bè có tiết diện 500 × 600 mm, nên mọi sườn, tuyến dầm và bản đều đạt. Dầm và thanh chéo của giá đỡ ống là HEB 200 và HEB 220 với liên kết điển hình, giải bằng P-Delta cho từng tổ hợp, nên cả 138 thanh đều đạt. Mở lại một trong hai ví dụ từ thư viện sẽ làm thay đổi nội lực và kết quả thiết kế.",
+    "ko": "전면기초의 중앙 리브 두 개를 500 × 600 mm로 하여 모든 리브, 보 라인, 슬래브가 검토를 통과합니다. 파이프랙의 보와 가새는 전형적인 접합의 HEB 200과 HEB 220이며 조합마다 P-Delta로 해석하여 138개 부재가 모두 통과합니다. 갤러리에서 두 예제 중 하나를 다시 열면 부재력과 설계 결과가 바뀝니다.",
+    "pl": "Dwa środkowe żebra płyty fundamentowej mają 500 × 600 mm, więc wszystkie żebra, ciągi belek i płyty spełniają warunki. Belki i krzyżulce estakady to HEB 200 i HEB 220 z typowymi połączeniami, liczone metodą P-Delta dla każdej kombinacji, więc wszystkie 138 prętów spełnia warunki. Ponowne otwarcie któregokolwiek z przykładów z galerii zmienia siły wewnętrzne i wyniki wymiarowania."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-gallery-examples-audit.md",
+    "heading": "Gallery mat foundation and pipe rack redesign"
+  }
+}

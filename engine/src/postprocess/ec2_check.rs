@@ -1,6 +1,6 @@
 //! Reinforced concrete design checks per Eurocode 2 (EN 1992-1-1).
 //!
-//! Covers flexural capacity using parabolic-rectangular stress block,
+//! Covers flexural capacity using the rectangular stress block of 3.1.7(3),
 //! shear capacity with variable strut inclination method, and
 //! combined checks. Uses characteristic/design material strengths.
 
@@ -43,7 +43,7 @@ pub struct Ec2MemberData {
     /// Partial safety factor for steel gamma_s (default 1.15)
     #[serde(default)]
     pub gamma_s: Option<f64>,
-    /// Alpha_cc factor (default 1.0 per UK NA, 0.85 per some NAs)
+    /// Alpha_cc factor (default 1.0, the recommended value; the UK NA takes 0.85 in flexure)
     #[serde(default)]
     pub alpha_cc: Option<f64>,
     /// Stirrup area Asw per spacing (m²)

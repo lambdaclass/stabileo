@@ -240,10 +240,10 @@ pub fn design_batch(data: &[f64]) -> Result<Vec<f64>, &'static str> {
 /// for one-way flexural steel (7.7.2.3), ≤ min(2h, 300 mm) at the critical sections of a two-way
 /// slab (8.7.2.2), ≤ min(5h, 450 mm) for shrinkage and temperature steel (24.4.3.3).
 ///
-/// 2005 (its text is not in this repository): 0,0020 below fy = 420 MPa and 0,0018 from 420 MPa
-/// up (7.12.2.1 without the reduction above 420 MPa, which is the conservative reading), and the
-/// spacings the app used before: min(2,5h, 250 mm) one-way, min(2h, 250 mm) two-way,
-/// min(3h, 250 mm) distribution — each within the corresponding 2025 limit.
+/// 2005: 0,0018·Ag up to fy = 420 MPa and 0,0018·420/fy ≥ 0,0014 above (Tabla 7.12.2.1); spacing
+/// ≤ min(2,5h, 300 mm) for one-way flexural steel (7.6.5, 10.5.4), ≤ min(2h, 300 mm) at the critical
+/// sections of a two-way slab (13.3.2 with 7.6.5), ≤ min(3h, 300 mm) for shrinkage and temperature
+/// steel (7.12.2.2). The 25·db of 7.6.5 depends on the bar and is applied where the bar is chosen.
 pub fn slab_provisions(data: &[f64]) -> Result<Vec<f64>, &'static str> {
     if data.len() != 3 || data.iter().any(|v| !v.is_finite()) {
         return Err("cirsoc201_slab_provisions: expected [edition, fy, h]");
@@ -257,8 +257,8 @@ pub fn slab_provisions(data: &[f64]) -> Result<Vec<f64>, &'static str> {
     Ok(match edition {
         E2025 => vec![0.0018 * h, (3.0 * h).min(0.30), (2.0 * h).min(0.30), (5.0 * h).min(0.45)],
         E2005 => {
-            let rho = if fy < 420e6 { 0.0020 } else { 0.0018 };
-            vec![rho * h, (2.5 * h).min(0.25), (2.0 * h).min(0.25), (3.0 * h).min(0.25)]
+            let rho = if fy <= 420e6 { 0.0018 } else { (0.0018 * 420e6 / fy).max(0.0014) };
+            vec![rho * h, (2.5 * h).min(0.30), (2.0 * h).min(0.30), (3.0 * h).min(0.30)]
         }
     })
 }
@@ -370,7 +370,14 @@ mod tests {
         assert!((p[0] - 0.0018 * 0.12).abs() < 1e-15);
         assert!((p[1] - 0.30).abs() < 1e-15 && (p[2] - 0.24).abs() < 1e-15 && (p[3] - 0.45).abs() < 1e-15);
         let q = slab_provisions(&[2005.0, 220e6, 0.10]).unwrap();
-        assert!((q[0] - 0.0020 * 0.10).abs() < 1e-15);
+        assert!((q[0] - 0.0018 * 0.10).abs() < 1e-15);
+        assert!((q[1] - 0.25).abs() < 1e-15 && (q[2] - 0.20).abs() < 1e-15 && (q[3] - 0.30).abs() < 1e-15);
+        let thick = slab_provisions(&[2005.0, 420e6, 0.20]).unwrap();
+        assert!((thick[1] - 0.30).abs() < 1e-15 && (thick[2] - 0.30).abs() < 1e-15 && (thick[3] - 0.30).abs() < 1e-15);
+        let high = slab_provisions(&[2005.0, 500e6, 0.10]).unwrap();
+        assert!((high[0] - 0.0018 * 420.0 / 500.0 * 0.10).abs() < 1e-12);
+        let very_high = slab_provisions(&[2005.0, 600e6, 0.10]).unwrap();
+        assert!((very_high[0] - 0.0014 * 0.10).abs() < 1e-12);
         assert!(slab_provisions(&[2019.0, 420e6, 0.1]).is_err());
     }
 }

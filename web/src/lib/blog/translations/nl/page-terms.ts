@@ -61,7 +61,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "De modellen en projecten die je maakt zijn van jou. Als je ze in de cloud opslaat, bewaren wij ze zodat je ze vanuit je account kunt openen, en je kunt ze op elk moment verwijderen. Door deze voorwaarden te accepteren ga je ermee akkoord dat we je opgeslagen projecten, geanonimiseerd, gebruiken om Stabileo te verbeteren. Dit staat aan, en als je dat liever niet wilt, zet je het op elk moment uit in je profiel, onder Privacy. Als een project vertrouwelijk is of van een klant, ligt het bij jou om het uit te zetten voordat je opslaat. Het omvat nooit aangepaste bedrijfsmodules."
+      "t": "De modellen en projecten die je maakt zijn van jou. Als je ze in de cloud opslaat, bewaren wij ze zodat je ze vanuit je account kunt openen, en je kunt ze op elk moment verwijderen. We gebruiken je opgeslagen projecten, geanonimiseerd, alleen om Stabileo te verbeteren als je dat aanzet: het staat standaard uit, en je zet het aan bij het aanmaken van je account of op elk moment in je profiel, onder Privacy, waar je het ook weer kunt uitzetten. Als een project vertrouwelijk is of van een klant, ligt het bij jou om het uit te laten staan voordat je opslaat. Het omvat nooit aangepaste bedrijfsmodules."
     },
     {
       "k": "h",

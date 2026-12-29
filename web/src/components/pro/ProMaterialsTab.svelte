@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '../ribbon/Icon.svelte';
   import { plainNumber } from '../../lib/utils/units';
   import { readAlpha, alphaField } from '../../lib/material/custom-material';
   import { thermalAlphaForDisplay } from '../../lib/engine/thermal-alpha';
@@ -213,17 +214,15 @@
     sections tab did.
   -->
   <div class="add-panel" data-testid="pro-add-material-panel">
+    <span class="mat-count">{t('pro.nMaterials').replace('{n}', String(materials.length))}</span>
     <button
       type="button" class="open-modal" data-testid="pro-open-material-modal"
       onclick={() => (modalOpen = true)}
-    >{t('pro.addMaterialPanel')}</button>
+    ><Icon name="material" size={13} />{t('pro.addMaterialPanel')}</button>
   </div>
 
   <!-- Materials table -->
   <div class="mat-list">
-    <div class="mat-list-header">
-      <span class="mat-count">{t('pro.nMaterials').replace('{n}', String(materials.length))}</span>
-    </div>
     <div class="mat-table-wrap">
       <table class="mat-table">
         <thead>
@@ -395,7 +394,7 @@
 
   .agg-input:hover { border-color: var(--st-hair-strong); }
   .agg-input:focus { outline: none; border-color: var(--st-accent); }
-  .agg-input::placeholder { color: var(--st-text-3); }
+  .agg-input::placeholder { color: var(--st-text-3); font-family: var(--st-sans); font-size: 0.62rem; }
 
   /* A material with no concrete in it has no aggregate to state. */
   .na { color: var(--st-text-3); }
@@ -446,16 +445,16 @@
 
   /* ─── Add panel ─── */
   .add-panel {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
     flex-shrink: 0;
     padding: 8px 10px;
-    border-bottom: 2px solid var(--st-surface-3);
   }
   /* The trigger. Same shape as the sections tab's, because it is the same decision. */
   .open-modal {
-    padding: 5px 12px; font-size: 0.74rem; cursor: pointer;
-    background: var(--st-interactive); color: var(--st-bg);
-    border: 1px solid var(--st-interactive); border-radius: 4px;
+    display: inline-flex; align-items: center; gap: 5px; padding: 0.24rem 0.5rem; font-size: 0.7rem; white-space: nowrap; cursor: pointer;
+    background: var(--st-surface-2); color: var(--st-text-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius);
   }
+  .open-modal:hover { color: var(--st-text); border-color: var(--st-accent); }
   .open-modal:focus-visible { outline: 2px solid var(--st-value); outline-offset: 1px; }
 
   /* ─── Add panel ─── */
@@ -474,10 +473,6 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-  }
-  .mat-list-header {
-    padding: 5px 10px;
-    flex-shrink: 0;
   }
   .mat-count {
     font-size: 0.78rem;

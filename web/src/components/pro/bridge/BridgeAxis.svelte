@@ -1,7 +1,7 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /** Step 1, the axis: its chainage, its plan as drawn vertices, its profile and the ground under it. */
   import { t } from '../../../lib/i18n';
-  import Hint from '../Hint.svelte';
   import BridgeNum from './BridgeNum.svelte';
   import BridgePlanEditor from './BridgePlanEditor.svelte';
   import BridgeElevation from './BridgeElevation.svelte';
@@ -31,7 +31,7 @@
 </script>
 
 <section class="pk-card" data-testid="bridge-axis">
-  <h5 class="pk-heading">{t('bridge.axis.start')}</h5>
+  <h5 class="pk-heading">{t('bridge.axis.start')}<InfoTip text={t('bridge.explain')} /></h5>
   <div class="ba-grid">
     <BridgeNum label={t('bridge.axis.chainage')} unit="m" value={a.chainage} onchange={(v) => edit((s) => (s.alignment.chainage = v))} testid="bridge-chainage" />
   </div>
@@ -39,14 +39,12 @@
 </section>
 
 <section class="pk-card">
-  <h5 class="pk-heading">{t('bridge.axis.plan')}</h5>
-  <Hint text={t('bridge.axis.planHint')} />
+  <h5 class="pk-heading">{t('bridge.axis.plan')}<InfoTip text={t('bridge.axis.planHint')} /></h5>
   <BridgePlanEditor />
 </section>
 
 <section class="pk-card" data-testid="bridge-profile-card">
-  <div class="ba-head"><h5 class="pk-heading">{t('bridge.axis.profile')}</h5><BridgeDimsToggle /></div>
-  <Hint text={t('bridge.axis.profileHint')} />
+  <div class="ba-head"><h5 class="pk-heading">{t('bridge.axis.profile')}<InfoTip text={t('bridge.axis.profileHint')} /></h5><BridgeDimsToggle /></div>
   <BridgeElevation mode="profile" />
   <table class="ba-t" data-testid="bridge-profile">
     <thead><tr><th>{t('bridge.axis.distance')} (m)</th><th>{t('bridge.axis.elevation')} (m)</th><th>{t('bridge.axis.curve')} (m)</th><th></th></tr></thead>
@@ -65,8 +63,7 @@
 </section>
 
 <section class="pk-card" data-testid="bridge-ground">
-  <label class="pk-check"><input type="checkbox" checked={!!a.ground?.length} onchange={(e) => { const on = e.currentTarget.checked; edit((s) => { if (on) addGround(s); else delete s.alignment.ground; }); }} data-testid="bridge-ground-on" /> {t('bridge.axis.ground')}</label>
-  <Hint text={t('bridge.axis.groundHint')} />
+  <label class="pk-check"><input type="checkbox" checked={!!a.ground?.length} onchange={(e) => { const on = e.currentTarget.checked; edit((s) => { if (on) addGround(s); else delete s.alignment.ground; }); }} data-testid="bridge-ground-on" /> {t('bridge.axis.ground')}<InfoTip text={t('bridge.axis.groundHint')} /></label>
   {#if a.ground?.length}
     <table class="ba-t" data-testid="bridge-ground-table">
       <thead><tr><th>{t('bridge.axis.distance')} (m)</th><th>{t('bridge.axis.elevation')} (m)</th><th></th></tr></thead>

@@ -1,11 +1,11 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Step 6: the run and its verdict. One row per girder and span with its most demanding check;
    * a row opens the girder's workbench under the model. Bearings with their reactions, the
    * girder's losses and camber. Slab and box decks list their lines' envelopes.
    */
   import { t, tp } from '../../../lib/i18n';
-  import Hint from '../Hint.svelte';
   import { bridgeUi } from '../../../lib/store/bridge.svelte';
   import { bridgeData } from '../../../lib/bridge/apply';
   import { LIVE_LOAD, bridgeTemperature, ecKey } from '../../../lib/bridge/codes';
@@ -55,17 +55,17 @@
     <div class="br-bar" role="progressbar" aria-valuenow={Math.round(bridgeUi.progress * 100)} aria-valuemin="0" aria-valuemax="100" data-testid="bridge-progress">
       <div style:width="{Math.round(bridgeUi.progress * 100)}%"></div>
     </div>
-    <Hint text={t('bridge.results.running')} />
+    <p class="pk-hint">{t('bridge.results.running')}</p>
   {:else if bridgeUi.error}
     <p class="pk-warn" data-testid="bridge-error">{bridgeUi.error}</p>
     {#if bridgeUi.missing}<button class="pk-btn" onclick={() => bridgeUi.rebuild()} data-testid="bridge-error-rebuild">{t('bridge.run.rebuild')}</button>{/if}
   {:else if !r}
-    <Hint text={t('bridge.results.none')} />
+    <p class="pk-hint">{t('bridge.results.none')}</p>
   {:else}
     <p class="pk-hint" data-testid="bridge-results-meta">{tp('bridge.results.meta', { lanes: r.lanes, ms: Math.round(r.ms), lines: r.lines.length })}</p>
     <button class="pk-btn" onclick={report} data-testid="bridge-report">{t('bridge.results.report')}</button>
     {#if !bridgeUi.current}<p class="pk-warn" data-testid="bridge-stale">{t('bridge.results.stale')}</p>{/if}
-    {#if bridgeUi.solvingModel}<Hint text={t('bridge.results.solvingModel')} />{/if}
+    {#if bridgeUi.solvingModel}<p class="pk-hint">{t('bridge.results.solvingModel')}</p>{/if}
   {/if}
 </section>
 
@@ -106,7 +106,7 @@
   {/if}
 {:else if r}
   <section class="pk-card">
-    <h5 class="pk-heading">{t('bridge.results.lines')}</h5>
+    <h5 class="pk-heading">{t('bridge.results.lines')}<InfoTip text={t(ecKey('bridge.results.linesHint', bridgeData()?.spec.code))} /></h5>
     <table class="br-t" data-testid="bridge-lines">
       <thead><tr><th>{t('bridge.results.line')}</th><th>M+ (kN·m)</th><th>M− (kN·m)</th><th>V (kN)</th></tr></thead>
       <tbody>
@@ -115,14 +115,13 @@
         {/each}
       </tbody>
     </table>
-    <Hint text={t(ecKey('bridge.results.linesHint', bridgeData()?.spec.code))} />
     <button class="pk-btn" onclick={() => open(0)} data-testid="bridge-open-dock">{t('bridge.results.openDock')}</button>
   </section>
 {/if}
 
 {#if r}
   <section class="pk-card" data-testid="bridge-bearings">
-    <h5 class="pk-heading">{t('bridge.results.bearings')}</h5>
+    <h5 class="pk-heading">{t('bridge.results.bearings')}<InfoTip text={t('bridge.results.bearingsHint')} /></h5>
     <table class="br-t">
       <thead><tr><th>{t('bridge.results.support')}</th><th>{t('bridge.results.service')}</th><th>{t('bridge.results.strengthMax')}</th><th>{t('bridge.results.strengthMin')}</th><th>{t('bridge.results.horizontal')}</th><th>{t('bridge.results.movement')}</th></tr></thead>
       <tbody>
@@ -131,7 +130,6 @@
         {/each}
       </tbody>
     </table>
-    <Hint text={t('bridge.results.bearingsHint')} />
   </section>
 {/if}
 

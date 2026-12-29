@@ -1,6 +1,7 @@
 // Drawing mode shapes (modal analysis) and buckling modes on the canvas
 
 import type { PlasticResult } from '../engine/result-types';
+import { hingePlaceAt } from '../engine/plastic/hinge-place';
 import { computeDeformedShape } from '../engine/diagrams';
 
 /** What the mode drawing reads of a member: its ends, and whether they carry moment. */
@@ -17,6 +18,8 @@ interface DrawContext {
   worldToScreen: (wx: number, wy: number) => { x: number; y: number };
   nodes: Map<number, { x: number; y: number }>;
   elements: Map<number, ModeElement>;
+  isElementHidden?: (id: number) => boolean;
+  isNodeHidden?: (id: number) => boolean;
 }
 
 type ModeDisplacement = { nodeId: number; ux: number; uz: number; ry: number };
@@ -115,7 +118,8 @@ export function drawModeShape(
   _zoom: number,
   scale: number,
   color: string = '#7fd4cc',
-): void {
+): boolean {
+  let painted = false;
   const { ctx, worldToScreen, nodes, elements } = dc;
 
   // Build displacement lookup
@@ -130,6 +134,7 @@ export function drawModeShape(
   ctx.setLineDash([]);
 
   for (const [id, elem] of elements) {
+    if (dc.isElementHidden?.(id)) continue;
     const shape = unitShape(displacements, dc, dispMap, id, elem);
     if (!shape) continue;
 
@@ -141,11 +146,13 @@ export function drawModeShape(
       else ctx.lineTo(s.x, s.y);
     }
     ctx.stroke();
+    painted = true;
   }
 
   // Draw node positions
   ctx.fillStyle = color;
   for (const [nodeId, node] of nodes) {
+    if (dc.isNodeHidden?.(nodeId)) continue;
     const d = dispMap.get(nodeId) ?? NO_DISP;
     const wx = node.x + d.ux * scale;
     const wy = node.y + d.uz * scale;
@@ -153,7 +160,9 @@ export function drawModeShape(
     ctx.beginPath();
     ctx.arc(s.x, s.y, 3, 0, Math.PI * 2);
     ctx.fill();
+    painted = true;
   }
+  return painted;
 }
 
 /**
@@ -170,19 +179,21 @@ export function drawPlasticHinges(
   stepIndex: number,
   dc: DrawContext,
   _zoom: number,
-): void {
+): boolean {
+  let painted = false;
   const { ctx, worldToScreen, nodes, elements } = dc;
-  if (!result.steps[stepIndex]) return;
+  if (!result.steps[stepIndex]) return false;
   const upTo = result.hinges
     .map((h, order) => ({ h, order }))
     .filter(({ h }) => h.step <= stepIndex);
   for (const { h, order } of upTo) {
+    if (dc.isElementHidden?.(h.elementId)) continue;
     const elem = elements.get(h.elementId);
     if (!elem) continue;
     const ni = nodes.get(elem.nodeI);
     const nj = nodes.get(elem.nodeJ);
     if (!ni || !nj) continue;
-    const pos = h.position ?? (h.end === 'start' ? 0 : 1);
+    const pos = hingePlaceAt(h, stepIndex).position;
     const s = worldToScreen(ni.x + (nj.x - ni.x) * pos, ni.y + (nj.y - ni.y) * pos);
     const current = h.step === stepIndex;
     const axial = (h as { kind?: string }).kind === 'axial';
@@ -200,5 +211,7 @@ export function drawPlasticHinges(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(order + 1), s.x, s.y);
+    painted = true;
   }
+  return painted;
 }

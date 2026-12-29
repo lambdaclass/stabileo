@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { BUILD_FEATURES } from './build-features';
 import type { GlobalSolveOutcome } from '../src/lib/engine/live-calc';
 import { plateMeshExample } from '../src/lib/store/__tests__/fixtures/plate-mesh-example';
@@ -101,6 +101,7 @@ export interface TestHooks {
   nodeScreenPos(id: number): { x: number; y: number } | null;
   diagramMembers(): number;
   hasDrawnResults(): boolean;
+  hasAnalysisResults(): boolean;
   verticalReaction2D(): number | null;
   verticalReaction3D(): number | null;
   screenFrame(): { drawn: boolean; held: boolean; diagram: string; maxMoment: number | null };
@@ -189,9 +190,12 @@ export interface TestActions {
   holdScreen(): void;
   releaseScreen(): void;
   selectElements(ids: number[]): void;
+  updateSection(id: number, data: unknown): void;
+  updateLoad(id: number, data: Record<string, unknown>): boolean;
   seedSelfCheckWarning(count?: number, cases?: number): void;
   loadExample(name: string, source?: 'publishedGallery'): Promise<void>;
   loadModelData(json: Record<string, unknown>): void;
+  tieNodes(masterNode: number, slaveNode: number, dofs: number[]): void;
   /** Open a project from its `.ded` JSON, as File → Open does. False when refused. */
   loadProject(file: Record<string, unknown>): boolean;
   solve(): Promise<GlobalSolveOutcome | void>;
@@ -248,11 +252,11 @@ export function hook<T>(page: Page, fn: (h: TestHooks) => T): Promise<T> {
  * the same steps. A second copy of this sequence is a second definition of "the app is ready",
  * and the two would drift the first time one of them learned something the other did not.
  */
-export async function bootPro(page: Page, appLocale = 'en'): Promise<void> {
+export async function bootPro(page: Page, appLocale = 'en', appCountry = 'AR'): Promise<void> {
   // Init scripts also run on reload: clear only for this boot, or recovery's saved
   // workspace is deleted before the app can restore it.
   const bootKey = `stabileo-e2e-boot-${Date.now()}-${Math.random()}`;
-  await page.addInitScript(({ loc, bootKey }) => {
+  await page.addInitScript(({ loc, bootKey, country }) => {
     try {
       if (sessionStorage.getItem(bootKey)) return;
       sessionStorage.setItem(bootKey, '1');
@@ -261,6 +265,8 @@ export async function bootPro(page: Page, appLocale = 'en'): Promise<void> {
       // English text would otherwise depend on the browser's language.
       localStorage.setItem('stabileo-lang', loc);
       localStorage.setItem('stabileo-lang-manual', '1');
+      // And a stable country: a new project takes its codes from it, and the specs were written against Argentina's.
+      localStorage.setItem('stabileo-country', country);
       // The normative design is off by default in PRO (`uiStore.designInPro`); the PRO specs
       // exercise it, so it is turned on as a reader turns it on. `design-optional.spec.ts` covers
       // the default.
@@ -268,7 +274,7 @@ export async function bootPro(page: Page, appLocale = 'en'): Promise<void> {
       localStorage.setItem('stabileo-start-card', 'off');
       localStorage.setItem('stabileo-panel-side', 'right'); localStorage.setItem('stabileo-panel-open', 'closed');
     } catch { /* private mode */ }
-  }, { loc: appLocale, bootKey });
+  }, { loc: appLocale, bootKey, country: appCountry });
 
   await page.goto(PRO_URL);
   // Hooks exist ⇒ the app booted with ?e2e=1.
@@ -289,8 +295,10 @@ export async function bootPro(page: Page, appLocale = 'en'): Promise<void> {
  * needs Spanish sets `test.use({ appLocale: 'es' })` — which is how the bilingual journeys
  * prove that engine output is translated rather than pasted.
  */
-export const test = base.extend<{ pro: Page; appLocale: string; recheckNotice: 'continue' | 'assert' }>({
+export const test = base.extend<{ pro: Page; appLocale: string; appCountry: string; recheckNotice: 'continue' | 'assert' }>({
   appLocale: ['en', { option: true }],
+  /** The country new projects take their codes from (`stabileo-country`); Argentina, as the specs were written. */
+  appCountry: ['AR', { option: true }],
   /**
    * The re-check notice (`RecheckNotice.svelte`) opens over a project solved with an earlier
    * results version, which every committed fixture becomes at the next results-version bump.
@@ -307,7 +315,10 @@ export const test = base.extend<{ pro: Page; appLocale: string; recheckNotice: '
    * finish after the page's load event; specs that call `window.__stabileo…` straight after
    * `goto` used to find it already installed beside an application that mounted at once.
    */
-  page: async ({ page, recheckNotice }, use) => {
+  page: async ({ page, recheckNotice, appCountry }, use) => {
+    await page.addInitScript((country) => {
+      try { if (!localStorage.getItem('stabileo-country')) localStorage.setItem('stabileo-country', country); } catch { /* private mode */ }
+    }, appCountry);
     if (recheckNotice === 'continue') {
       await page.addLocatorHandler(page.getByTestId('recheck-notice'), async () => {
         await page.getByTestId('recheck-ack').check();
@@ -324,7 +335,7 @@ export const test = base.extend<{ pro: Page; appLocale: string; recheckNotice: '
     };
     await use(page);
   },
-  pro: async ({ page, appLocale }, use) => {
+  pro: async ({ page, appLocale, appCountry }, use) => {
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
     page.on('console', (m) => {
@@ -354,7 +365,7 @@ export const test = base.extend<{ pro: Page; appLocale: string; recheckNotice: '
     page.on('pageerror', (e) => pageErrors.push(String(e)));
 
     solveFallbacks.length = 0;
-    await bootPro(page, appLocale);
+    await bootPro(page, appLocale, appCountry);
 
     await use(page);
 
@@ -653,6 +664,43 @@ export async function openBasicProjectPanel(page: Page): Promise<void> {
   await expect(panel, 'the Básico project panel is showing').toBeVisible();
 }
 
+/** The header's tab switcher: the tabs are rows of the list it opens, at every width. */
+export async function openTabList(page: Page): Promise<void> {
+  const panel = page.getByTestId('tab-switcher-panel');
+  if (await panel.count() === 0) await page.getByTestId('tab-switcher').click();
+  await expect(panel).toBeVisible();
+}
+
+export async function closeTabList(page: Page): Promise<void> {
+  const panel = page.getByTestId('tab-switcher-panel');
+  if (await panel.count()) await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+}
+
+/** Every tab's mode badge, in order ("2D", "3D", "PRO", "3D → 2D"…). */
+export async function tabModes(page: Page): Promise<string[]> {
+  await openTabList(page);
+  const modes = await page.getByTestId('tab-switcher-row').evaluateAll((rows) => rows.map((r) => r.getAttribute('data-mode') ?? ''));
+  await closeTabList(page);
+  return modes;
+}
+
+export async function tabCount(page: Page): Promise<number> {
+  return Number(await page.getByTestId('tab-switcher').getAttribute('data-count'));
+}
+
+export async function switchToTab(page: Page, index: number): Promise<void> {
+  await openTabList(page);
+  await page.getByTestId('tab-switcher-row').nth(index).getByTestId('tab-switcher-tab').click();
+  await expect(page.getByTestId('tab-switcher-panel')).toHaveCount(0);
+}
+
+export async function addTab(page: Page): Promise<void> {
+  await openTabList(page);
+  await page.getByTestId('tab-switcher-new').click();
+  await expect(page.getByTestId('tab-switcher-panel')).toHaveCount(0);
+}
+
 export { expect };
 
 /**
@@ -751,6 +799,7 @@ const PLACE: Record<string, { step: string; rail: string }> = {
   list: { step: 'size', rail: 'desk-rail-list' },
   steel: { step: 'size', rail: 'desk-rail-steel' },
   connections: { step: 'size', rail: 'desk-rail-connections' },
+  steelInventory: { step: 'size', rail: 'desk-rail-steelInventory' },
   codes: { step: 'size', rail: 'desk-rail-codes' },
   detailing: { step: 'detail', rail: 'desk-rail-detailing' },
   documents: { step: 'document', rail: 'desk-rail-documents' },
@@ -899,12 +948,12 @@ export async function clickStage(page: Page, stage: string): Promise<void> {
 }
 
 /**
- * The model ribbon's tools for building and design (the building constructor, the foundations,
- * the physical elements, the generators) are behind «More tools» (`ProGroup.menu`), opened on
- * demand. Every other command is on the ribbon itself. This presses a ribbon command wherever it
- * lives, opening that menu first when the command is inside it.
+ * The model ribbon's modelers (building, bridge, foundations, generators) are behind «Modelers»
+ * (`ProGroup.menu`), opened on demand; the physical elements are Specifications' first part.
+ * Every other command is on the ribbon itself. This presses a ribbon command wherever it lives,
+ * opening that menu, or that part, first.
  */
-export const MORE_TOOLS = ['building', 'bridge', 'foundations', 'physical', 'generators'] as const;
+export const MORE_TOOLS = ['building', 'bridge', 'foundations', 'generators'] as const;
 /*
  * The Design stage's commands are places of the desk (interface A); the ribbon draws them only
  * while the desk is not on screen. A spec that pressed one goes to its place instead.
@@ -913,11 +962,55 @@ const DESIGN_CMD: Record<string, DesignPlace> = {
   design: 'list', designList: 'list', designData: 'designData', designPrepare: 'prepare', steel: 'steel',
   connections: 'connections', otherCodes: 'otherCodes', detailing: 'detailing', documents: 'documents',
 };
+/** One of the results panel's tables, chosen from its outputs list. */
+export async function resultTable(page: Page, id: string): Promise<void> {
+  const item = page.getByTestId(`res-tab-${id}`);
+  const tablesTab = page.getByTestId('pr-results-tab-tables');
+  if (await tablesTab.count() && (await tablesTab.getAttribute('aria-selected')) !== 'true') await tablesTab.click();
+  if (!(await item.isVisible())) await page.getByTestId('res-section').click();
+  await item.click();
+}
+
+/** A result of the Analyse stage, which the ribbon lists under one button: opens that list first when the result is not in view. */
+export async function resultCmd(page: Page, id: string): Promise<Locator> {
+  const cmd = page.getByTestId(`pr-cmd-${id}`);
+  if (!(await cmd.isVisible())) await page.getByTestId('pr-more-diagrams').click();
+  return cmd;
+}
+
 export async function ribbonCmd(page: Page, id: string): Promise<void> {
+  if (id === 'physical') {
+    await page.getByTestId('pr-stage-model').click();
+    await page.getByTestId('pr-cmd-specifications').click();
+    await page.getByTestId('spec-section-physical').click();
+    return;
+  }
   if (DESIGN_CMD[id] && !(await page.getByTestId(`pr-cmd-${id}`).isVisible())) { await designPlace(page, DESIGN_CMD[id]!); return; }
   const cmd = page.getByTestId(`pr-cmd-${id}`);
   if ((MORE_TOOLS as readonly string[]).includes(id) && !(await cmd.isVisible())) {
     await page.getByTestId('pr-more-moreTools').click();
   }
   await cmd.click();
+}
+
+/** The Add load card's every-kind form: it opens on the simple one until it is asked for. */
+export async function detailedLoadCard(page: Page): Promise<void> {
+  await expect(page.getByTestId('write-load-card')).toBeVisible();
+  const more = page.getByTestId('ql-detailed');
+  if (await more.isVisible()) {
+    await more.click();
+    await page.getByTestId('wl-kind').selectOption('nodal');
+  }
+  await expect(page.getByTestId('wl-kind')).toBeVisible();
+}
+
+/** The Loads panel's List tab: every load, editable, with the self-weight rules and the case totals. */
+export async function showLoadList(page: Page): Promise<void> {
+  await page.getByTestId('loads-view-list').click();
+  await expect(page.getByTestId('load-list')).toBeVisible();
+}
+
+/** The Loads panel's Define tab, where the Add load card is. */
+export async function showLoadDefine(page: Page): Promise<void> {
+  await page.getByTestId('loads-view-define').click();
 }

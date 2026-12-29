@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Angles in compression: what CIRSOC 301 §E.5 and §E.6 need and the section cannot know.
    *
@@ -67,8 +67,7 @@
 
 {#if angles.length > 0}
   <div class="pk-card ang" data-testid="angle-editor">
-    <h4 class="pk-heading">{t('steel.angle.title')}</h4>
-    <Hint text={t('steel.angle.hint')} />
+    <h4 class="pk-heading">{t('steel.angle.title')}<InfoTip text={t('steel.angle.hint')} /></h4>
     {#if singles.length > 0}
       <label class="pk-row">
         <span>{tp('steel.angle.singles', { n: singles.length })}</span>

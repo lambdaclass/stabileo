@@ -159,7 +159,7 @@ class CiRunners(unittest.TestCase):
         self.assertEqual(hosted, {'changes', 'caddy-routing', 'docker-smoke', 'determinism', 'timing-budgets-alert', 'e2e', 'e2e-flaky', 'e2e-timings', 'ci-ok', 'superseded', 'web-typecheck',
                                   'test-ci-scripts', 'lint-backend', 'check-migrations-immutable', 'check-migrations', 'results-snapshot', 'revert-check',
                                   'wasm-switch-on', 'web-unit-switch-on', 'e2e-switch-on', 'production-parity-research', 'production-parity-build', 'production-parity'})
-        self.assertEqual({name for name, job in jobs('research.yml').items() if job.get('runs-on') == 'ubuntu-24.04'}, {'isolation', 'catalog', 'route-candidate', 'route-tests'})
+        self.assertEqual({name for name, job in jobs('research.yml').items() if job.get('runs-on') == 'ubuntu-24.04'}, {'isolation', 'catalog', 'route-candidate', 'route-size', 'route-tests'})
         for name in ['test-engine-gates', 'web-unit', 'timing-budgets']:
             self.assertEqual(labels(ci[name]['runs-on']), {'stabileo-timing'})
         self.assertEqual(labels(jobs('research.yml')['engine-benchmarks']['runs-on']), {'stabileo-timing'})
@@ -202,7 +202,8 @@ class CiRunners(unittest.TestCase):
 
     def test_jobs_use_a_github_runners_threads_wherever_they_run(self):
         caps = {'CARGO_BUILD_JOBS': '4', 'RUST_TEST_THREADS': '4', 'NEXTEST_TEST_THREADS': '4', 'RAYON_NUM_THREADS': '4',
-                'VITEST_MAX_THREADS': '3', 'VITEST_MAX_FORKS': '3', 'BINARYEN_CORES': '4', 'GOMAXPROCS': '4'}
+                'VITEST_MAX_THREADS': '3', 'VITEST_MAX_FORKS': '3', 'PRERENDER_CONCURRENCY': '3',
+                'PRECOMPRESS_CONCURRENCY': '3', 'BINARYEN_CORES': '4', 'GOMAXPROCS': '4'}
         for workflow in ['ci.yml', 'research.yml']:
             text = (WORKFLOWS / workflow).read_text()
             block = text.split('\nenv:\n', 1)[1].split('\n\n', 1)[0]

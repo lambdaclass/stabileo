@@ -59,8 +59,28 @@ function gravityShear(combos: Array<{ seismic?: boolean; v: number }>): number {
   return g.length ? Math.max(...g.map((k) => k.v)) : NaN;
 }
 
+type SeismicEnd = { kind: string; half: number };
+type SeismicPost = { b: number; h: number };
+
+/**
+ * ACI 318-19 and CIRSOC 201-2025 §18.6.2.1: a special frame's beam spans at least 4d clear, is no
+ * narrower than min(0.3h; 250 mm), and stands out past a column it frames into by no more than
+ * min(c2; 0.75·c1) each side, c1 the column along the beam and c2 across it. A flat beam is where
+ * the last two bind.
+ */
+export function beamDimensionLimits(d: { b: number; h: number; ends?: { start: SeismicEnd; end: SeismicEnd }; posts?: { start?: SeismicPost; end?: SeismicPost } }, ln: number, dEff: number) {
+  const widest = (['start', 'end'] as const).flatMap((k) => {
+    const end = d.ends?.[k], post = d.posts?.[k];
+    if (end?.kind !== 'column' || !post || !(end.half > 0)) return [];
+    const c1 = 2 * end.half, c2 = Math.abs(post.b - c1) <= Math.abs(post.h - c1) ? post.h : post.b;
+    return [c2 + 2 * Math.min(c2, 0.75 * c1)];
+  });
+  const bMin = Math.min(0.3 * d.h, 0.25), bMax = widest.length ? Math.min(...widest) : Infinity;
+  return { ok: ln >= 4 * dEff - 1e-9 && d.b >= bMin - 1e-9 && d.b <= bMax + 1e-9, ln, dEff, bMin, bMax };
+}
+
 export function beamSeismic(
-  d: SeismicSection & { length: number; faces?: { start: number; end: number }; combos: Array<{ seismic?: boolean; v: number }>; vu: { value: number }; gravityShear?: number },
+  d: SeismicSection & { length: number; faces?: { start: number; end: number }; combos: Array<{ seismic?: boolean; v: number }>; vu: { value: number }; gravityShear?: number; ends?: { start: SeismicEnd; end: SeismicEnd }; posts?: { start?: SeismicPost; end?: SeismicPost }; coupling?: true },
   c: { mat: { fc: number; fy: number }; cover: number; overstrength: number },
   a: BeamAdopted, at: (s: 'start' | 'span' | 'end') => BeamSide, fmt: Fmt,
 ): { checks: CheckLine[]; steps: Step[]; sZone: number; ve: number; vg: number; ln: number; veCapped: boolean; more: { top: number; bottom: number } } {
@@ -86,6 +106,8 @@ export function beamSeismic(
   const sZone = Math.min(cap.hoops.spacing, sVe ?? cap.hoops.spacing);
   const { maxEnd, minAny, quarterOk, halfOk, more } = faceRule(d, c, sd, S, M, E);
   const rho = Math.max(...[S, M, E].flatMap((x) => [area(x.top), area(x.bottom)])) * 1e-4 / (d.b * dEff);
+  const dims = beamDimensionLimits(d, ln, dEff);
+  const cm = (v: number) => `${fmt(v * 100, 0)} cm`;
   return {
     more,
     sZone, ve: cap.ve, vg, ln, veCapped,
@@ -95,6 +117,7 @@ export function beamSeismic(
       check('rcSheets.v.seisBeamHalf', halfOk, { clause: '§18.6.3.2' }),
       check('rcSheets.v.seisBeamQuarter', quarterOk, { clause: '§18.6.3.2', demand: `${fmt(minAny)} kN·m`, capacity: `≥ ${fmt(0.25 * maxEnd)} kN·m` }),
       check('rcSheets.v.seisBeamRho', rho <= 0.025 + 1e-9, { clause: '§18.6.3.1', demand: `${fmt(rho * 100, 2)} %`, capacity: '≤ 2.5 %' }),
+      ...(d.coupling ? [] : [check('rcSheets.v.seisBeamDims', dims.ok, { clause: '§18.6.2.1', demand: `ln = ${fmt(ln)} m · bw = ${cm(d.b)}`, capacity: `ln ≥ 4d = ${fmt(4 * dEff)} m · ${cm(dims.bMin)} ≤ bw${Number.isFinite(dims.bMax) ? ` ≤ c2 + 2·min(c2; 0,75c1) = ${cm(dims.bMax)}` : ''}` })]),
     ],
     steps: [
       { label: 'rcSheets.s.seisMpr', formula: `Mpr = Mn(${fmt(c.overstrength)}·fy), φ = 1`, value: `${fmt(cap.mprNeg[0])} · ${fmt(cap.mprPos[1])} kN·m` },

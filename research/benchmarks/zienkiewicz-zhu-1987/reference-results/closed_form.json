@@ -1,0 +1,11 @@
+{
+  "cornerExponent": 0.544483736782464,
+  "williamsC2": 1.8413643311709795,
+  "faceTractionResidual": 6.044983811098348e-17,
+  "beamStressNorm": 0.001605615146914104,
+  "rates": {
+    "beamTrueErrorInH": 1,
+    "lShapeUniformInElements": 0.272241868391232,
+    "lShapeOptimalInElements": 0.5
+  }
+}

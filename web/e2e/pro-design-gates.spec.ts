@@ -168,6 +168,9 @@ test.describe('@slow at 1280×720 no enabled command is out of reach', () => {
        * three seconds is not a button outside every scroll path. Waiting for them to clear is a
        * wait on real state, and it keeps the two questions apart.
        */
+      // A finished solve with notices to review keeps its card until it is put away.
+      const finished = page.getByTestId('solve-progress-done');
+      if (await finished.isVisible()) await finished.click();
       await expect.poll(() => page.locator('[class*=toast]').count(), { timeout: 60_000 }).toBe(0);
 
       const checked: string[] = [];

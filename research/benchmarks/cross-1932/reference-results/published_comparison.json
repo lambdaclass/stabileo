@@ -1,0 +1,136 @@
+{
+  "checks": [
+    {
+      "computed": 18.576369,
+      "id": "table1-a",
+      "metric": "absolute difference",
+      "name": "Moment at A after six distributions (Table 1) against the engine's exact frame",
+      "observed": 0.026369,
+      "passed": true,
+      "reference": 18.55,
+      "source": "Cross (1932), Table 1",
+      "tolerance": 0.1,
+      "unit": "kN·m"
+    },
+    {
+      "computed": -37.152738,
+      "id": "table1-b",
+      "metric": "absolute difference",
+      "name": "Moment at B after six distributions (Table 1) against the engine's exact frame",
+      "observed": 0.022738,
+      "passed": true,
+      "reference": -37.13,
+      "source": "Cross (1932), Table 1",
+      "tolerance": 0.1,
+      "unit": "kN·m"
+    },
+    {
+      "computed": -114.236311,
+      "id": "table1-c-cb",
+      "metric": "absolute difference",
+      "name": "Moment at C in CB after six distributions (Table 1) against the engine's exact frame",
+      "observed": 0.023689,
+      "passed": true,
+      "reference": -114.26,
+      "source": "Cross (1932), Table 1",
+      "tolerance": 0.1,
+      "unit": "kN·m"
+    },
+    {
+      "computed": 101.40634,
+      "id": "table1-c-cf",
+      "metric": "absolute difference",
+      "name": "Moment at C in CF after six distributions (Table 1) against the engine's exact frame",
+      "observed": 0.00366,
+      "passed": true,
+      "reference": 101.41,
+      "source": "Cross (1932), Table 1",
+      "tolerance": 0.1,
+      "unit": "kN·m"
+    },
+    {
+      "computed": -259.913545,
+      "id": "table1-c-cd",
+      "metric": "absolute difference",
+      "name": "Moment at C in CD after six distributions (Table 1) against the engine's exact frame",
+      "observed": 0.016455,
+      "passed": true,
+      "reference": -259.93,
+      "source": "Cross (1932), Table 1",
+      "tolerance": 0.1,
+      "unit": "kN·m"
+    },
+    {
+      "computed": -44.270893,
+      "id": "table1-c-cg",
+      "metric": "absolute difference",
+      "name": "Moment at C in CG after six distributions (Table 1) against the engine's exact frame",
+      "observed": 0.009107,
+      "passed": true,
+      "reference": -44.28,
+      "source": "Cross (1932), Table 1",
+      "tolerance": 0.1,
+      "unit": "kN·m"
+    },
+    {
+      "computed": -23.14121,
+      "id": "table1-d",
+      "metric": "absolute difference",
+      "name": "Moment at D after six distributions (Table 1) against the engine's exact frame",
+      "observed": 0.00879,
+      "passed": true,
+      "reference": -23.15,
+      "source": "Cross (1932), Table 1",
+      "tolerance": 0.1,
+      "unit": "kN·m"
+    },
+    {
+      "computed": -52.864553,
+      "id": "table1-g",
+      "metric": "absolute difference",
+      "name": "Moment at G after six distributions (Table 1) against the engine's exact frame",
+      "observed": 0.004553,
+      "passed": true,
+      "reference": -52.86,
+      "source": "Cross (1932), Table 1",
+      "tolerance": 0.1,
+      "unit": "kN·m"
+    },
+    {
+      "computed": -810.451192,
+      "id": "pilkey-girder-held",
+      "metric": "relative difference",
+      "name": "Top left girder at its left end, joints held against sway",
+      "observed": 0.010537645885,
+      "passed": true,
+      "reference": -802.0,
+      "source": "Pilkey, Fig. 11(a)",
+      "tolerance": 0.02,
+      "unit": "kN·m"
+    },
+    {
+      "computed": -781.930199,
+      "id": "pilkey-girder-sway",
+      "metric": "relative difference",
+      "name": "The same moment with the bent free to sway",
+      "observed": 0.008942192258,
+      "passed": true,
+      "reference": -775.0,
+      "source": "Pilkey, Fig. 11(d)",
+      "tolerance": 0.02,
+      "unit": "kN·m"
+    },
+    {
+      "computed": 3.51915,
+      "id": "pilkey-sway-percent",
+      "metric": "absolute difference",
+      "name": "Change of that moment due to sway, per cent",
+      "observed": 0.11915,
+      "passed": true,
+      "reference": 3.4,
+      "source": "Pilkey, p. 32: 3.4 %",
+      "tolerance": 0.5,
+      "unit": "%"
+    }
+  ]
+}

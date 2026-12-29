@@ -18,6 +18,7 @@
  */
 import { PUBLIC_LOCALES, type PublicLocale } from '../i18n/store.svelte';
 import { BASE_LOCALES } from './base-locales';
+import { addTranslations, blogLocaleArrived, offersTranslation } from './translations.svelte';
 import type { AreaGroup, CoverageArea } from '../coverage/types';
 
 export type Block =
@@ -28,7 +29,8 @@ export type Block =
   | { k: 'quote'; t: string }
   /** An aside: a caveat, a definition, something set apart from the argument. */
   | { k: 'note'; t: string }
-  | { k: 'table'; caption: string; head: string[]; rows: string[][] }
+  /** `text`: every cell is a phrase, set as prose rather than as a figure. */
+  | { k: 'table'; caption: string; head: string[]; rows: string[][]; text?: boolean }
   /** `src` is the file stem under public/photos, committed at 800 and 1600 px in AVIF and WebP; `w`/`h` are the larger file's pixels. */
   | { k: 'photo'; src: string; w: number; h: number; alt: string; caption: string }
   /**
@@ -45,7 +47,7 @@ export type Block =
    */
   | { k: 'embed'; query: string; label: string; mode?: 'basic' | 'pro' }
   /** The live panel of what Stabileo covers, counted from its registries at build time. `units` carry `{n}`. */
-  | { k: 'coverage'; labels: { groups: Record<AreaGroup, string>; areas: Record<CoverageArea, string>; units: Record<CoverageArea, Partial<Record<Intl.LDMLPluralRule, string>> & { one: string; other: string }>; available: string; review: string; planned: string; none: string; map: string; mapNote: string } }
+  | { k: 'coverage'; labels: { groups: Record<AreaGroup, string>; areas: Record<CoverageArea, string>; units: Record<CoverageArea, Partial<Record<Intl.LDMLPluralRule, string>> & { one: string; other: string }>; available: string; review: string; planned: string; none: string; map: string; mapNote: string; verifiedShare: string; states: Record<'verified' | 'partial' | 'incomplete' | 'outdated', string> } }
   /** A link that opens the editor on a model in a new tab: `/app/<mode>?<query>`. */
   | { k: 'app'; query: string; label: string; t: string; mode?: 'basic' | 'pro' }
   /**
@@ -57,6 +59,7 @@ export type Block =
    * reachable only from the index. Posts on neighbouring questions that point
    * at each other are how a reader — and a crawler — finds the next one.
    */
+  /** A slug that starts with `/` names a standing page (`pages/`) instead of a post. */
   | { k: 'link'; slug: string; t: string }
   /**
    * A pointer to a document outside the blog: an advisory's full text, a
@@ -66,42 +69,26 @@ export type Block =
    * we do not publish.
    */
   | { k: 'ext'; href: string; label: string; t: string }
+  /**
+   * The regional glossary explorer: the reader picks a language and gets, per concept, the term each
+   * country uses. `t` introduces it; the other fields are its labels in the post's language.
+   */
+  | { k: 'glossary'; t: string; main: string; secondary: string; concept: string; sources: string; words: string; suggest: string; codes: string; site: string }
   /** `base` must exist under /screenshots as -800/-1600 .avif and .webp; `w`/`h` are the 1600 file's pixels. */
-  | { k: 'img'; base: string; w: number; h: number; alt: string; caption: string };
+  | { k: 'img'; base: string; w: number; h: number; alt: string; caption: string; cutout?: true };
 
 export type Localized<T> = Record<(typeof BASE_LOCALES)[number], T> & Partial<Record<PublicLocale, T>>;
 
 export function inLocale<T>(texts: Localized<T>, locale: PublicLocale): T {
-  return texts[locale] ?? texts.en;
+  const awaited = offersTranslation(texts, locale) && !blogLocaleArrived(locale);
+  return (awaited ? undefined : texts[locale]) ?? texts.en;
 }
 
 export function writtenIn(texts: Localized<unknown>): PublicLocale[] {
-  return PUBLIC_LOCALES.filter((l) => texts[l]);
+  return PUBLIC_LOCALES.filter((l) => texts[l] || offersTranslation(texts, l));
 }
 
-/** Attaches `translations/<locale>/<id>.ts` bodies to the items they name, so a language arrives as files only. */
-export function addTranslations<T extends { i18n: Localized<unknown> }>(
-  items: T[],
-  id: (item: T) => string,
-  modules: Record<string, unknown>,
-): void {
-  const translations = Object.entries(modules).map(([path, body]) => {
-    const m = /translations\/([a-z]{2})\/(.+)\.ts$/.exec(path);
-    const item = m && items.find((i) => id(i) === m[2]);
-    if (!m || !item) throw new Error(`blog translation without a match: ${path}`);
-    return { item, locale: m[1], body };
-  });
-  for (const item of items) {
-    for (const locale of Object.keys(item.i18n)) {
-      if (!BASE_LOCALES.some((base) => base === locale) && !translations.some((translation) => translation.item === item && translation.locale === locale)) {
-        throw new Error(`inline blog translation must be a file: ${locale}/${id(item)}`);
-      }
-    }
-  }
-  for (const { item, locale, body } of translations) {
-    (item.i18n as Record<string, unknown>)[locale] = body;
-  }
-}
+export { addTranslations };
 
 /** One post in one language. */
 export type PostBody = {
@@ -161,6 +148,7 @@ export function wordCount(body: PostBody, linkTitle?: (slug: string) => string |
     if (b.k === 'link') parts.push(b.t, linkTitle?.(b.slug) ?? '');
     else if (b.k === 'ext' || b.k === 'app') parts.push(b.t, b.label);
     else if (b.k === 'p' || b.k === 'h' || b.k === 'quote' || b.k === 'note') parts.push(b.t);
+    else if (b.k === 'glossary') parts.push(b.t);
     else if (b.k === 'ul' || b.k === 'ol') parts.push(...b.items);
     else if (b.k === 'embed') parts.push(b.label);
     else if (b.k === 'img') parts.push(b.caption);
@@ -170,10 +158,14 @@ export function wordCount(body: PostBody, linkTitle?: (slug: string) => string |
   }
   const text = parts.join(' ');
   const han = text.match(/\p{Script=Han}/gu)?.length ?? 0;
-  return text.replace(/\p{Script=Han}+/gu, ' ').split(/\s+/).filter(Boolean).length + Math.round(han / HAN_PER_WORD);
+  const words = text.replace(/\p{Script=Han}+/gu, ' ').split(/\s+/).filter(Boolean).length;
+  return (VIETNAMESE.test(text) ? Math.round(words / VI_SYLLABLES_PER_WORD) : words) + Math.round(han / HAN_PER_WORD);
 }
 
 const HAN_PER_WORD = 2;
+/** Vietnamese writes every syllable apart; an English word takes about one and a half of them. */
+const VI_SYLLABLES_PER_WORD = 1.5;
+const VIETNAMESE = /[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
 
 /** Reading time in whole minutes, never zero. 200 wpm, the usual estimate. */
 export function readingMinutes(body: PostBody, linkTitle?: (slug: string) => string | undefined): number {

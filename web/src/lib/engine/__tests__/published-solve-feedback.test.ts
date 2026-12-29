@@ -1,7 +1,9 @@
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
+import { unifiedPlates } from '../../features';
 import { tp } from '../../i18n';
 import { modelStore, resultsStore, uiStore } from '../../store';
 import { createPlate, meshBeforeAnalysis } from '../../store/physical-plates';
+import { solveProgress } from '../../store/solve-progress.svelte';
 import { runGlobalSolve } from '../live-calc';
 import { initSolver } from '../wasm-solver';
 
@@ -13,7 +15,7 @@ beforeEach(() => {
 });
 afterEach(() => { meshBeforeAnalysis.value = true; uiStore.analysisMode = '2d'; });
 
-it('known wrong result: #1928 the published solve keeps the unmeshed-plate refusal visible', async () => {
+it.skipIf(unifiedPlates())('known wrong result: #1928 the published solve keeps the unmeshed-plate refusal visible', async () => {
   uiStore.analysisMode = 'pro';
   const nodes = [[0, 0], [2, 0], [2, 2], [0, 2]].map(([x, y]) => modelStore.addNode(x!, y!, 0));
   for (const id of nodes) modelStore.addSupport(id, 'fixed');
@@ -36,10 +38,22 @@ it.each(['2d', 'pro'] as const)('known wrong result: #1928 the published %s solv
   modelStore.addSupport(a, 'fixed');
   const outcome = await runGlobalSolve();
   expect(outcome.ok).toBe(true);
-  expect(uiStore.toasts.some(toast => toast.type === 'success')).toBe(true);
+  const toasts = uiStore.toasts.filter(toast => toast.type === 'success');
+  if (unifiedPlates()) {
+    expect(solveProgress.now).toMatchObject({ phase: 'done', summary: expect.stringMatching(/\d+ \S+, \d+ \S+/) });
+    expect(toasts, 'the card says it, once').toHaveLength(0);
+  } else expect(toasts).toHaveLength(1);
 });
 
-it.each(['2d', 'pro'] as const)('the published %s solve keeps the empty-model refusal', async mode => {
+it.runIf(unifiedPlates()).each(['2d', 'pro'] as const)('with unified plates the %s solve refuses an empty model on the solve card, the error said once', async mode => {
+  uiStore.analysisMode = mode;
+  const outcome = await runGlobalSolve();
+  if (outcome.ok) throw Error('unexpected successful empty solve');
+  expect(solveProgress.now).toMatchObject({ phase: 'failed', error: outcome.error });
+  expect(uiStore.toasts.some(toast => toast.message === outcome.error)).toBe(false);
+});
+
+it.runIf(!unifiedPlates()).each(['2d', 'pro'] as const)('the published %s solve keeps the empty-model refusal', async mode => {
   uiStore.analysisMode = mode;
   const outcome = await runGlobalSolve();
   if (outcome.ok) throw Error('unexpected successful empty solve');

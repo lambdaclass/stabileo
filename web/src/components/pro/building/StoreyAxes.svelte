@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * The building's outline and axes, for a building with no template to draw over: first the
    * outline (its two sides from the origin), then the axes in between, typed as bays or added one
@@ -12,7 +13,6 @@
   import { toDisplay, fromDisplay, unitLabel } from '../../../lib/utils/units';
   import { unitQ } from '../../../lib/store/display-units.svelte';
   import QuantityInput from '../loads/QuantityInput.svelte';
-  import Hint from '../Hint.svelte';
 
   const grid = $derived<StructuralGrid>(modelStore.grid ?? { axes: [], levels: [] });
   const xs = $derived(axesOf(grid, 'x'));
@@ -63,8 +63,8 @@
       <label class="sa-f">{planNamesIn(t('building.storeys.depth'))} <QuantityInput bind:value={depth} quantity="length" testid="grid-outline-depth" /></label>
       <label class="sa-f">{t('building.storeys.origin')} <span class="sa-pair"><QuantityInput bind:value={ox} quantity="length" showUnit={false} /><QuantityInput bind:value={oy} quantity="length" showUnit={false} /></span></label>
       <button class="pk-btn pk-btn-primary" onclick={outline} data-testid="grid-outline">{t('building.storeys.makeOutline')}</button>
+      <InfoTip text={t('building.storeys.orBays')} />
     </div>
-    <Hint text={t('building.storeys.orBays')} />
   {/if}
     {#each [{ axis: 'x' as const, d: bx, list: xs }, { axis: 'y' as const, d: by, list: ys }] as row (row.axis)}
       <div class="sa-dir" data-testid="grid-dir-{row.axis}">

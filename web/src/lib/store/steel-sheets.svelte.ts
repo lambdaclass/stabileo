@@ -3,11 +3,14 @@
  * belongs to the model and the results on screen. A profile changed in the sheet is an edit like
  * any other, so the check it showed is out of date until the model is solved and checked again.
  */
+import { nextTurn, pageDrawn } from '../utils/page-turn';
+import { bindSteelOfSheet } from './design-code-choice';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { regulationsStore } from './regulations.svelte';
 import { verificationStore } from './verification.svelte';
-import { designData, patchOwnDesignData } from './design-data';
+import type { SteelSeismicSystem } from '../model/steel-seismic';
+import { designData, patchOwnDesignData, setDesignData, storedDesignData } from './design-data';
 import { stationDemandBasis } from './active-results';
 import { runGlobalSolve } from '../engine/live-calc';
 import { writeProfile } from './steel-optimise.svelte';
@@ -18,21 +21,25 @@ import { DEFAULT_UNIFY, unifySteps, type UnifyCriteria, type UnifyPlan, type Uni
 import { proposalSteps, worstFirst, type Proposal } from '../steel-sheets/proposals';
 import { DEFAULT_CUT_SETTINGS, type CutSettings } from '../steel-sheets/cut-list';
 import { VERDICT_RANK, checkerFor, joinTrials, type CheckProgress, type ProposalCriteria, type Trial } from '../steel-sheets/checkers';
-import { STEEL_SHEET_CODES, type SteelSheetCode } from '../steel-sheets/codes';
+import { STEEL_SHEET_CODE_LIST, STEEL_SHEET_CODES, type SteelSheetCode } from '../steel-sheets/codes';
 import { familyByWeight } from '../engine/steel/profile-optimise';
 import { isEngineError, isEngineUnavailable } from '../engine/engine-unavailable';
 import { bracingWrites, pieceRuns, type BracingPatch } from '../steel-sheets/bracing';
 import type { ProfileFamily, SteelProfile } from '../data/steel-profiles';
+import type { SteelTypicals, TypicalAngles, TypicalConnection } from '../engine/steel/typical-ends';
+import type { SteelRole } from '../steel-sheets/groups';
 
 const FROM_FOREIGN: Record<string, SteelSheetCode> = { cirsoc: 'cirsoc301-2018', aisc360: 'aisc360-22', ec3: 'en1993-1-1', 'ec3-uk': 'en1993-1-1' };
-const FROM_FAMILY: Record<string, SteelSheetCode> = { cirsoc: 'cirsoc301-2018', eurocode: 'en1993-1-1', 'aci-aisc': 'aisc360-22' };
+const FROM_FAMILY: Record<string, SteelSheetCode> = { cirsoc: 'cirsoc301-2018', eurocode: 'en1993-1-1', uk: 'en1993-1-1', 'aci-aisc': 'aisc360-22', colombia: 'nsr10-f2', india: 'is800-2007', brazil: 'nbr8800-2024', peru: 'e090-2006', chile: 'nch427-2016', mexico: 'ntc-acero-2023', bangladesh: 'bnbc2020-steel', ecuador: 'nec15-steel', turkey: 'cythye-2018', indonesia: 'sni1729-2020' };
 
-/** The project's own choice, else the steel code it designs to, else the family of its load codes, else CIRSOC 301. */
+/** The project's own choice, else the steel code it designs to, else the steel code of its regulations, else the family of its load codes, else CIRSOC 301. */
 export function steelSheetCode(): SteelSheetCode {
   const d = designData();
   const own = d.steelSheets?.code;
   if (own && STEEL_SHEET_CODES[own]) return own;
-  return FROM_FOREIGN[d.foreignCodes?.steel ?? ''] ?? FROM_FAMILY[loadFamilyOf(regulationsStore.roles as never) ?? ''] ?? 'cirsoc301-2018';
+  const bound = (regulationsStore.roles as { steel?: { adapterId?: string | null } } | undefined)?.steel?.adapterId;
+  const fromRole = STEEL_SHEET_CODE_LIST.find((c) => STEEL_SHEET_CODES[c].adapterId === bound);
+  return FROM_FOREIGN[d.foreignCodes?.steel ?? ''] ?? fromRole ?? FROM_FAMILY[loadFamilyOf(regulationsStore.roles as never) ?? ''] ?? 'cirsoc301-2018';
 }
 
 export type SheetError = 'steelSheet.error.needSolve' | 'steelSheet.error.solveFailed' | 'steelSheet.error.stopped' | 'engine.unavailable' | 'steelSheet.error.engine' | NonNullable<ReturnType<typeof stationDemandBasis>['withheld']>;
@@ -52,7 +59,16 @@ export function cutSettings(): CutSettings {
 /** What the project asks of a proposed profile besides passing: a target ratio and a depth limit (mm). */
 export function proposalCriteria(): ProposalCriteria {
   const c = designData().steelSheets?.criteria;
-  return { ...(c?.target !== undefined ? { target: c.target } : {}), ...(c?.maxDepth !== undefined ? { maxDepth: c.maxDepth } : {}) };
+  return { ...(c?.target !== undefined ? { target: c.target } : {}), ...(c?.maxDepth !== undefined ? { maxDepth: c.maxDepth } : {}), builtUp: (c?.builtUp ?? true) && !!designData().steelSheets?.angles?.connectors && !!designData().steelSheets?.angles?.connector, gapMm: c?.gapMm ?? DEFAULT_GAP_MM };
+}
+
+/** The gusset a proposed pair of profiles is set apart by, mm, while the project states none. */
+export const DEFAULT_GAP_MM = 10;
+
+/** The project's typical joints (`engine/steel/typical-ends.ts`). */
+export function steelTypicals(): SteelTypicals {
+  const d = designData().steelSheets;
+  return { ...(d?.connections ? { connections: d.connections } : {}), ...(d?.angles ? { angles: d.angles } : {}) };
 }
 
 /** How the project unifies its profiles (`steel-sheets/unify.ts`). */
@@ -60,15 +76,17 @@ export function unifyCriteria(): UnifyCriteria {
   return { ...DEFAULT_UNIFY, ...designData().steelSheets?.unify };
 }
 
-export function setCutSettings(patch: { waste?: number; stock?: number }): void {
+/** How the order to the mill is rounded up per profile, kg; 0 leaves it as the bars come. */
+export const orderRounding = (): number => designData().steelSheets?.cut?.round ?? 0;
+
+export function setCutSettings(patch: { waste?: number; stock?: number; round?: number }): void {
   const d = designData().steelSheets;
   patchOwnDesignData({ steelSheets: { ...d, cut: { ...d?.cut, ...patch } } });
 }
 
-const nextFrame = () => new Promise<void>((r) => setTimeout(r, 0));
 
 /** The Calculate button's solve; true when it solved and the design can read every combination. */
-async function solveAsCalculate(): Promise<boolean> {
+export async function solveAsCalculate(): Promise<boolean> {
   const o = await runGlobalSolve();
   return o.ok && !!resultsStore.results3D && !stationDemandBasis().withheld;
 }
@@ -77,28 +95,13 @@ const WORK_MS = 50;
 
 class Stopped extends Error {}
 
-/** Let the page draw once: on the next frame, or after a short timer where frames do not come (a hidden tab). */
-function drawn(): Promise<void> {
-  return new Promise((resolve) => {
-    let done = false;
-    const go = () => { if (!done) { done = true; setTimeout(resolve, 0); } };
-    const raf = (globalThis as { requestAnimationFrame?: (cb: () => void) => number }).requestAnimationFrame;
-    if (raf) raf(go);
-    setTimeout(go, raf ? 50 : 0);
-  });
-}
-
-/** How long the proposals work at a time where the browser cannot say how idle it is, ms. */
+/** How long the background readings (proposals, candidates, the unified plan) work between two frames, ms. */
 const SLICE_MS = 8;
 
-/**
- * The next stretch the page is idle, and until when the proposals may work in it: the browser's
- * idle callback where there is one, so the search never takes time the user is using.
- */
-function nextIdle(): Promise<number> {
-  const ric = (globalThis as { requestIdleCallback?: (cb: (d: { timeRemaining(): number }) => void, o?: { timeout: number }) => number }).requestIdleCallback;
-  if (!ric) return new Promise((r) => setTimeout(() => r(performance.now() + SLICE_MS), 0));
-  return new Promise((r) => ric((d) => r(performance.now() + Math.max(1, d.timeRemaining())), { timeout: 500 }));
+/** The next slice the background readings may work in, and until when: a fixed stretch after the page has drawn, so they keep pace while the 3D view draws every frame. */
+async function nextSlice(): Promise<number> {
+  await pageDrawn();
+  return performance.now() + SLICE_MS;
 }
 
 /**
@@ -144,7 +147,7 @@ function createSteelSheets() {
     try {
       let r: IteratorResult<UnifyProgress, UnifyPlan> | null = null;
       while (!r?.done) {
-        const until = await nextIdle();
+        const until = await nextSlice();
         if (run !== unifyRun || !fresh() || !readable()) { if (run === unifyRun) unify = null; return; }
         do r = it.next(); while (!r.done && performance.now() < until);
         if (!r.done) unify = { sheet: of, plan: null, progress: r.value };
@@ -181,7 +184,7 @@ function createSteelSheets() {
     const order = nearestFirst(familyByWeight(group.profile!.family as ProfileFamily), group.profile!.name);
     reading = true;
     try {
-      await nextIdle();
+      await nextSlice();
       if (!live()) return;
       const g = checkerFor(of.code).prepare(worstFirst(group));
       for (const p of order) {
@@ -191,7 +194,7 @@ function createSteelSheets() {
         else {
           let acc: Trial | null = null, from = 0, unread = false;
           while (from < g.size && !unread && !(acc && acc.ratio > 1)) {
-            const until = await nextIdle();
+            const until = await nextSlice();
             if (!live()) return;
             do {
               const t = g.run(p, from, from + PICK_CHUNK);
@@ -224,15 +227,15 @@ function createSteelSheets() {
     proposing = { done: 0, total: groups.length };
     const out = new Map<string, Proposal | null>();
     for (const g of groups) {
-      await nextFrame();
+      await nextTurn();
       if (run !== proposalRun) return;
       if (!fresh() || !readable()) { proposing = null; return; }
       try {
         const it = proposalSteps(code, g, criteria);
         let r: IteratorResult<void, Proposal | null> | null = null;
         while (!r?.done) {
-          let until = await nextIdle();
-          while (reading && run === proposalRun) until = await nextIdle();
+          let until = await nextSlice();
+          while (reading && run === proposalRun) until = await nextSlice();
           if (run !== proposalRun) return;
           if (!fresh() || !readable()) { proposing = null; return; }
           do r = it.next(); while (!r.done && performance.now() < until);
@@ -247,13 +250,14 @@ function createSteelSheets() {
   const stopProposals = () => { proposalRun++; proposing = null; };
   /** Take a correction run's result as the sheet on screen; an engine refusal is shown, not thrown. */
   async function finish(run: () => Promise<FixRun>): Promise<void> {
+    const limits = limitsNow();
     const r = await run();
     fix = r;
     sheet = r.sheet;
     manual = [];
     // A failed solve hands back the sheet read before the profiles it wrote: never current.
     if (r.stopped === 'solveFailed') { error = 'steelSheet.error.solveFailed'; return; }
-    stampNow();
+    stampNow(limits);
     void propose(r.sheet);
   }
 
@@ -264,16 +268,18 @@ function createSteelSheets() {
   function pacer(run: number, rounds: boolean): Pace {
     const now = () => ({ epoch: modelStore.loadEpoch, version: modelStore.modelVersion, solve: verificationStore.solveGeneration });
     let at = now();
+    // The project the run began on: another one opened between two stages stops it, before it solves or reads the other.
+    const began = at.epoch;
     let solving = false;
-    const live = () => { const n = now(); return run === paceRun && n.epoch === at.epoch && n.version === at.version && n.solve === at.solve; };
+    const live = () => { const n = now(); return run === paceRun && n.epoch === began && n.epoch === at.epoch && n.version === at.version && n.solve === at.solve; };
     return {
       async at(stage, round) {
-        if (run !== paceRun) throw new Stopped();
+        if (run !== paceRun || modelStore.loadEpoch !== began) throw new Stopped();
         // Only the solve's own results may change across it: a model edited meanwhile stops the run.
         if (solving && (modelStore.loadEpoch !== at.epoch || modelStore.modelVersion !== at.version)) throw new Stopped();
         progress = { stage, done: 0, total: 0, round: rounds ? round : null };
-        await drawn();
-        if (run !== paceRun) throw new Stopped();
+        await pageDrawn();
+        if (run !== paceRun || modelStore.loadEpoch !== began) throw new Stopped();
         at = now();
         solving = stage === 'solving';
       },
@@ -285,7 +291,7 @@ function createSteelSheets() {
           while (!r.done && performance.now() < until) { r = it.next(); if (!r.done && r.value) seen = r.value; }
           if (r.done) { if (run !== paceRun) throw new Stopped(); return r.value; }
           if (seen && progress) progress = { ...progress, done: seen.done, total: seen.total };
-          await drawn();
+          await pageDrawn();
           if (!live()) throw new Stopped();
         }
       },
@@ -296,6 +302,8 @@ function createSteelSheets() {
    * Run `body` as the one long run on the sheet: busy while it runs, its progress shown. A run that
    * stops after editing the model says so: its changes stay, as one undo step.
    */
+  /** A joint or limit declared while a run was busy: the sheet is read again once it ends. */
+  let recheck = false;
   async function paced(opts: { rounds: boolean; edits: boolean }, body: (pace: Pace) => Promise<void>): Promise<void> {
     if (busy) return;
     busy = true;
@@ -317,6 +325,7 @@ function createSteelSheets() {
     } finally {
       if (run === paceRun) progress = null;
       busy = false;
+      if (recheck) { recheck = false; if (sheet && !fresh() && readable()) void paced({ rounds: false, edits: false }, check); }
     }
   }
 
@@ -326,19 +335,21 @@ function createSteelSheets() {
     const withheld = stationDemandBasis().withheld;
     if (withheld) { error = withheld; return; }
     await pace.at('checking', 0);
+    const limits = limitsNow();
     const next = await pace.run(buildSheetSteps(steelSheetCode()));
     sheet = next;
     manual = [];
-    stampNow();
+    stampNow(limits);
     void propose(next);
   }
 
   /** The analysis on screen can still be read: solved, every combination the design reads in and solved, none a magnitude only. */
   const readable = () => !!resultsStore.results3D && !stationDemandBasis().withheld;
   // Deflection limits are edited on the views channel, which leaves modelVersion alone.
-  const limitsNow = () => JSON.stringify(modelStore.deflectionLimits ?? null);
+  const limitsNow = () => JSON.stringify([modelStore.deflectionLimits ?? null, steelTypicals()]);
   const fresh = () => stamp !== null && stamp.epoch === modelStore.loadEpoch && stamp.version === modelStore.modelVersion && stamp.solve === verificationStore.solveGeneration && stamp.limits === limitsNow() && sheet?.code === steelSheetCode();
-  const stampNow = () => { stamp = { epoch: modelStore.loadEpoch, version: modelStore.modelVersion, solve: verificationStore.solveGeneration, limits: limitsNow() }; };
+  // The limits and joints a run read are those at its start: one edited meanwhile leaves the sheet out of date.
+  const stampNow = (limits = limitsNow()) => { stamp = { epoch: modelStore.loadEpoch, version: modelStore.modelVersion, solve: verificationStore.solveGeneration, limits }; };
 
   return {
     get code() { return steelSheetCode(); },
@@ -367,7 +378,9 @@ function createSteelSheets() {
     get proposing() { return proposing; },
 
     setCode(code: SteelSheetCode): Promise<void> {
-      if (code === steelSheetCode()) return Promise.resolve();
+      const before = steelSheetCode();
+      bindSteelOfSheet(code);
+      if (code === before) return Promise.resolve();
       patchOwnDesignData({ steelSheets: { ...designData().steelSheets, code } });
       fix = null;
       return resultsStore.results3D ? this.verify() : Promise.resolve();
@@ -395,6 +408,18 @@ function createSteelSheets() {
           if (!(await solveAsCalculate())) { error = 'steelSheet.error.solveFailed'; return; }
         }
         await finish(() => fixFailing(steelSheetCode(), solveAsCalculate, undefined, proposalCriteria(), pace));
+      });
+    },
+
+    /** Give the groups `keys` the lightest profile of their family that passes, found here, then correct what the new forces make fail, as one undo step. */
+    lighten(keys: Iterable<string>): Promise<void> {
+      const wanted = new Map([...keys].map((k) => [k, null] as const));
+      return paced({ rounds: true, edits: true }, async (pace) => {
+        if (!resultsStore.results3D) {
+          await pace.at('solving', 0);
+          if (!(await solveAsCalculate())) { error = 'steelSheet.error.solveFailed'; return; }
+        }
+        await finish(() => adoptProposals(steelSheetCode(), solveAsCalculate, wanted, undefined, proposalCriteria(), pace));
       });
     },
 
@@ -498,8 +523,28 @@ function createSteelSheets() {
       });
     },
 
+    /**
+     * Declare a role's typical end connection, or how the project's angles are loaded, as one undo
+     * step; null clears it. The analysis does not read it: a sheet that was current is read again at
+     * once on the same results.
+     */
+    setTypical(patch: { role: SteelRole; connection: TypicalConnection | null } | { angles: TypicalAngles | null } | { seismic: SteelSeismicSystem | null }): Promise<void> {
+      const current = sheet !== null && fresh() && readable();
+      const d = { ...storedDesignData().steelSheets };
+      if ('role' in patch) {
+        const connections = { ...d.connections };
+        if (patch.connection) connections[patch.role] = patch.connection; else delete connections[patch.role];
+        d.connections = Object.keys(connections).length ? connections : undefined;
+      } else if ('seismic' in patch) d.seismic = patch.seismic ?? undefined;
+      else d.angles = patch.angles ?? undefined;
+      setDesignData({ ...storedDesignData(), steelSheets: d });
+      if (busy) { recheck = true; return Promise.resolve(); }
+      if (current) return this.verify();
+      return Promise.resolve();
+    },
+
     /** Change what a proposal must meet, and read the proposals again against the sheet on screen. */
-    setCriteria(patch: { target?: number; maxDepth?: number }): void {
+    setCriteria(patch: { target?: number; maxDepth?: number; builtUp?: boolean; gapMm?: number }): void {
       const d = designData().steelSheets;
       const next = { ...d?.criteria, ...patch };
       if (patch.maxDepth !== undefined && !(patch.maxDepth > 0)) delete next.maxDepth;
@@ -516,6 +561,13 @@ function createSteelSheets() {
       const writes = bracingWrites(pieceRuns(modelStore.model as never, ids), (id) => modelStore.elements.get(id)?.bracing, patch);
       if (writes.size === 0) return Promise.resolve();
       modelStore.setSteelBracing(writes);
+      return current ? this.verify() : Promise.resolve();
+    },
+
+    /** Declare how the cold-formed members `ids` are held and supported (CIRSOC 303), then check again. */
+    setColdFormed(ids: readonly number[], d: import('../engine/codes/argentina/cirsoc303').ColdFormedDeclarations): Promise<void> {
+      const current = sheet !== null && fresh() && readable();
+      modelStore.setSteelCheckData('coldFormed', new Map(ids.map((id) => [id, d])));
       return current ? this.verify() : Promise.resolve();
     },
 

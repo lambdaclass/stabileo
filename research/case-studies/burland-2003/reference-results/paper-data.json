@@ -1,0 +1,54 @@
+{
+  "source": "J. B. Burland, M. B. Jamiolkowski, C. Viggiani (2003), The stabilisation of the Leaning Tower of Pisa, Soils and Foundations 43(5):63-80, doi:10.3208/sandf.43.5_63. Transcribed by hand from the scanned paper; units as printed (m, MN, degrees, seconds of arc).",
+  "tower": {
+    "heightM": { "value": 60, "source": "p. 63 and Fig. 1: nearly 60 m high" },
+    "weightMN": { "value": 141.8, "source": "p. 63: the weight is 141.8 MN" },
+    "foundationDiameterM": { "value": 19.6, "source": "p. 63: the foundation is 19.6 m in diameter" },
+    "foundationRingM": { "value": [7.54, 4.5, 7.54], "source": "Fig. 1: annular foundation, 7.54 m of masonry either side of a 4.50 m opening" },
+    "centreOfGravityM": { "value": 22.6, "source": "p. 71: h = 22.6 m is the height of the centre of gravity of the Tower" },
+    "situation1990": { "verticalMN": 142, "momentMNm": 327, "eccentricityM": 2.3, "source": "Fig. 1: V = 142 MN, M = 327 MNm, e = 2.3 m, situation in year 1990" },
+    "settlementM": { "value": 3, "source": "p. 64: the average settlement of the monument is approximately 3 m; p. 67: around 3 m" }
+  },
+  "construction": {
+    "source": "Fig. 3: weight at each interruption of construction and at completion",
+    "stages": [
+      { "years": "1173-1178", "weightMN": 93 },
+      { "years": "1272-1278", "weightMN": 135 },
+      { "years": "1360-1370", "weightMN": 142 }
+    ]
+  },
+  "history": {
+    "source": "p. 65: inclination of the foundation deduced from the masonry corrections (Figs. 5 and 6); p. 64 and Fig. 1 for 1990. Positive towards the south.",
+    "points": [
+      { "year": 1272, "weightMN": 93, "tiltDeg": -0.2, "note": "end of the first pause: about 0.2 degrees to the north" },
+      { "year": 1278, "weightMN": 135, "tiltDeg": 0.6, "note": "work stops at the seventh cornice" },
+      { "year": 1360, "weightMN": 135, "tiltDeg": 1.6, "note": "after the second pause" },
+      { "year": 1817, "weightMN": 142, "tiltDeg": 4.9, "note": "Cresy and Taylor, first measurement with a plumb line" },
+      { "year": 1990, "weightMN": 142, "tiltDeg": 5.5, "note": "foundation inclined southwards at about 5.5 degrees" }
+    ],
+    "catinoIncreaseDeg": { "value": 0.5, "source": "p. 65: the excavation of the catino appears to have caused an increase of about 0.5 degrees" },
+    "rate1990ArcsecPerYear": { "value": 6, "source": "p. 68: about six seconds of arc per year in 1990 (Fig. 6: 4 to 6 per year)" }
+  },
+  "linearModels": {
+    "source": "p. 67, Simple linear models: inverted pendulum, FS = k_alpha / (W h); Winkler k_alpha = pi D^4 k / 64; elastic half space k_alpha = E D^3 / (6 (1 - nu^2)); both evaluated from the settlement of about 3 m",
+    "winklerModulusMNm3": 0.157,
+    "halfSpaceModulusMNm2": 2.85,
+    "fsWinkler": 0.36,
+    "fsHalfSpace": 1.12
+  },
+  "finiteElement": {
+    "finalTiltDeg": { "value": 5.44, "source": "p. 70: the final imposed inclination of the model tower is 5.44 degrees; any further increase resulted in instability" }
+  },
+  "counterweight": {
+    "source": "p. 71: lead ingots on the north side, May 1993 to February 1994; the rotational stiffness and factor of safety the paper computes",
+    "forceMN": 6.96,
+    "leverArmM": 6.3,
+    "rotationArcsec": 48,
+    "rotationalStiffnessMNm": 188423,
+    "fs": 59
+  },
+  "underexcavation": {
+    "preliminary": { "period": "February to June 1999", "holes": 12, "volumeM3": 7, "rotationArcsec": { "june1999": 90, "september1999": 130, "march2000": 135 }, "maxPenetrationM": 1, "source": "pp. 75-76" },
+    "final": { "period": "February 2000 to February 2001", "holes": 41, "volumeM3": 38, "maxPenetrationM": 2, "reductionDeg": 0.5, "source": "p. 76 and Figs. 37-39: the target of reducing the tilt by half a degree was achieved" }
+  }
+}

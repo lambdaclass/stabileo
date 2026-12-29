@@ -15,6 +15,7 @@ pub mod connection_check;
 pub mod foundation_check;
 pub mod isolated_footing;
 pub mod cfs_check;
+pub mod cold_formed;
 pub mod ec2_check;
 pub mod cirsoc201_check;
 pub mod cirsoc201_section;

@@ -52,7 +52,8 @@
   td { border-bottom: 1px solid var(--st-surface-2); color: var(--st-text-2); }
   .col-id { color: var(--st-text-3); font-family: monospace; text-align: center; }
   .col-num { font-family: monospace; text-align: right; }
-  .mode-select { min-width: 44px; min-height: 44px; font-size: 12px; cursor: pointer; color: inherit; background: transparent; border: 1px solid var(--st-hair); border-radius: 3px; }
+  @media (pointer: coarse) { .mode-select { min-width: 44px; min-height: 44px; } }
+  .mode-select { font-size: 12px; cursor: pointer; color: inherit; background: transparent; border: 1px solid var(--st-hair); border-radius: 3px; }
   .cum-warn { color: var(--st-warn); }
   .cum-ok { color: var(--st-ok); }
   .adv-mode-on td { color: var(--st-accent); }

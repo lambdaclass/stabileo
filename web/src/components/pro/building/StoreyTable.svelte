@@ -11,6 +11,7 @@
   import { t, tp } from '../../../lib/i18n';
   import { fmt, newLevelId, type Level } from '../../../lib/model/grid';
   import { masterOf } from '../../../lib/model/similar-storeys';
+  import { withElevation } from '../../../lib/model/storeys';
   import { toDisplay, fromDisplay, unitLabel } from '../../../lib/utils/units';
   import { along } from '../../../lib/axes/display';
   import { underlayLevelFor } from '../../../lib/model/osnap';
@@ -53,7 +54,8 @@
   const sz = $derived(along(2).sign);
   function setElevation(l: Level, s: string) {
     const z = read(s);
-    if (z !== null) edit(l, { z: sz * z });
+    if (z === null) return;
+    setLevels(withElevation(grid().levels, l.id, sz * z));
   }
   /** A storey over `l` as high as the one it splits off, every level above moved up by it. */
   function insertAbove(l: Level) {
@@ -67,7 +69,8 @@
   const ground = $derived(levels.filter((l) => !l.foundation)[0]);
   function setFoundation(text: string) {
     const d = read(text);
-    if (text.trim() === '' || d === null || d <= 0) { if (foundation) remove(foundation); return; }
+    if (text.trim() === '') { if (foundation) remove(foundation); return; }
+    if (d === null || d <= 0) return;
     if (!ground) return;
     const z = ground.z - d;
     if (foundation) edit(foundation, { z });
@@ -148,7 +151,7 @@
   .st-fdn { display: flex; align-items: center; gap: 4px; font-size: 0.66rem; color: var(--st-text-2); margin: 0 0 4px; }
   .st-sec { padding: 0 4px 0 0; width: 34px; }
   .st-band.fdn { background: repeating-linear-gradient(135deg, var(--st-surface-2) 0 3px, var(--st-hair-strong) 3px 4px); }
-  .st-sec-h { font-size: 0.58rem; }
+  .st-sec-h { font-size: 0.62rem; }
   .st-band { position: relative; display: block; width: 30px; height: 24px; cursor: pointer; border-bottom: 1.5px solid var(--st-hair-strong);
     background: var(--st-surface-2); }
   .st-band:hover { background: var(--st-surface-3); }

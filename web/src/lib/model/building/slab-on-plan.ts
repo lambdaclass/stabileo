@@ -5,6 +5,7 @@ import { nextName } from './declare';
 import { beamsAtLevel, columnsAtLevel, footprintCorners, nodeFinder, type P2 } from './draw-on-plan';
 import { wallsAtLevel } from './plan-supports';
 import { slabOutlines } from './slab-outlines';
+import polygonClipping, { type Ring } from 'polygon-clipping';
 
 /** What carries a slab's side: a beam, a wall, the slab next to it (continuous across the side), or nothing. */
 export type EdgeSupport = 'beam' | 'wall' | 'slab' | 'free';
@@ -125,6 +126,8 @@ export interface SlabOnPlan {
   corners: P2[]; level: Level; thickness: number; materialId: number; typology?: string;
   /** Raised (or lowered) from the level, m: the slab keeps its nodes there, its face goes up. */
   rise?: number;
+  /** Openings inside it, each a loop in plan, left as drawn. */
+  holes?: P2[][];
 }
 export interface SlabPlaced { created: number; groupId?: number; edges: SlabEdge[]; refused?: 'size' | 'shape' }
 
@@ -149,7 +152,38 @@ export function slabOutlineOnPlan(d: Pick<SlabOnPlan, 'corners' | 'level' | 'thi
   if (Math.sign(after) !== Math.sign(before) || Math.abs(after) < 0.01 || corners.some((p, k) => Math.hypot(p.x - corners[(k + 1) % corners.length]!.x, p.y - corners[(k + 1) % corners.length]!.y) < 0.05)) {
     return { edges, refused: 'shape' };
   }
-  return { edges, corners };
+  const trimmed = trimSlivers(corners, z);
+  return trimmed === corners ? { edges, corners } : { edges: slabFraming(trimmed, z), corners: trimmed };
+}
+
+const SLIVER = 0.1;
+
+function trimSlivers(corners: P2[], z: number): P2[] {
+  const ring = (ps: readonly P2[]): Ring => ps.map((p) => [p.x, p.y] as [number, number]);
+  const signed = (ps: ReadonlyArray<readonly [number, number]>) => ps.reduce((sum, p, k) => { const q = ps[(k + 1) % ps.length]!; return sum + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
+  let out = corners;
+  for (const o of slabOutlines()) {
+    if (Math.abs(o.z - z) > 1e-6) continue;
+    const shared = polygonClipping.intersection([ring(out)], [ring(o.pts)]);
+    if (!shared.length) continue;
+    const overlap = shared.reduce((sum, poly) => sum + Math.abs(signed(poly[0]!.slice(0, -1))), 0);
+    if (overlap < 1e-6) continue;
+    const pts = shared.flatMap((poly) => poly[0]!);
+    const extent = Math.max(Math.max(...pts.map((p) => p[0])) - Math.min(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1])) - Math.min(...pts.map((p) => p[1])));
+    if (overlap / extent > SLIVER) continue;
+    const rest = polygonClipping.difference([ring(out)], [ring(o.pts)]);
+    if (rest.length !== 1 || rest[0]!.length !== 1) continue;
+    const loop = rest[0]![0]!.slice(0, -1);
+    const clean = loop.filter((p, k) => {
+      const a = loop[(k + loop.length - 1) % loop.length]!, b = loop[(k + 1) % loop.length]!;
+      if (Math.hypot(p[0] - a[0], p[1] - a[1]) < 1e-3) return false;
+      return Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) > 1e-9 * Math.max(1, Math.hypot(b[0] - a[0], b[1] - a[1]));
+    });
+    if (clean.length < 3) continue;
+    const pts2 = Math.sign(signed(clean)) === Math.sign(signed(ring(out))) ? clean : [...clean].reverse();
+    out = pts2.map(([x, y]) => ({ x, y }));
+  }
+  return out;
 }
 
 export function placeSlabOnPlan(d: SlabOnPlan): SlabPlaced {
@@ -163,9 +197,10 @@ export function placeSlabOnPlan(d: SlabOnPlan): SlabPlaced {
     const had = new Set(modelStore.nodes.keys());
     const nodeAt = nodeFinder();
     const outline = corners.map((p) => nodeAt(p.x, p.y, z));
-    const r = createPlate({ outline, materialId: d.materialId, thickness: d.thickness, name: nextName('L')() });
+    const holes = (d.holes ?? []).map((h) => h.map((p) => nodeAt(p.x, p.y, z)));
+    const r = createPlate({ outline, ...(holes.length ? { holes } : {}), materialId: d.materialId, thickness: d.thickness, name: nextName('L')() });
     if ('problem' in r) {
-      for (const id of new Set(outline)) if (!had.has(id)) modelStore.removeNode(id);
+      for (const id of new Set([...outline, ...holes.flat()])) if (!had.has(id)) modelStore.removeNode(id);
       out.refused = 'shape';
       return;
     }

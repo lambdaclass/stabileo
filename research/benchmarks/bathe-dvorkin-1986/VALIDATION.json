@@ -1,0 +1,120 @@
+{
+  "checks": [
+    {
+      "id": "rank",
+      "metric": "one free curved element on a cylindrical patch: zero-energy modes besides the six rigid-body motions",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "roof-monotone",
+      "metric": "Scordelis-Lo roof, curved element, 4 to 32 divisions: steps where the free-edge sag does not grow (it should approach from below)",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "roof",
+      "metric": "Scordelis-Lo roof, curved element: Aitken extrapolation of 8, 16 and 32 divisions against 0.3024",
+      "observed": 0.0031160870182730493,
+      "passed": true,
+      "tolerance": 0.01
+    },
+    {
+      "id": "cylinder",
+      "metric": "pinched cylinder, curved element, 32 x 32: against 1.8248e-5",
+      "observed": 0.0068687586665358725,
+      "passed": true,
+      "tolerance": 0.01
+    },
+    {
+      "id": "cylinder-versus-flat",
+      "metric": "pinched cylinder, 16 and 32 divisions: meshes where the curved element is not closer than the flat MITC4",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "hemisphere-solved",
+      "metric": "pinched hemisphere, curved element, 4 to 32 divisions: meshes whose result the engine withholds",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 0.0
+    },
+    {
+      "id": "hemisphere",
+      "metric": "pinched hemisphere, curved element, 16 x 16: against MacNeal and Harder's 0.094",
+      "observed": 0.01349031248615015,
+      "passed": true,
+      "tolerance": 0.02
+    }
+  ],
+  "observations": {
+    "flatHemisphereWithheld": 3,
+    "roofAitken": 0.30145769528567423,
+    "shells": {
+      "cylinder": {
+        "curved": [
+          7.861332096155244e-6,
+          0.000014508868321355657,
+          0.0000172739557851658,
+          0.000018122658891853052
+        ],
+        "flat": [
+          7.0749060966710575e-6,
+          0.000013755825533615888,
+          0.000017011616800683655,
+          0.000018064367759152983
+        ],
+        "meshes": [
+          4,
+          8,
+          16,
+          32
+        ]
+      },
+      "hemisphere": {
+        "curved": [
+          0.036415587584932414,
+          0.09015545983756244,
+          0.09273191062630189,
+          0.09326652216195465
+        ],
+        "flat": [
+          null,
+          null,
+          null,
+          0.0933967879456209
+        ],
+        "meshes": [
+          4,
+          8,
+          16,
+          32
+        ]
+      },
+      "roof": {
+        "curved": [
+          0.26407954490057156,
+          0.2899625570256682,
+          0.29809865308668276,
+          0.3004761355828334
+        ],
+        "flat": [
+          0.3161733706869294,
+          0.3043803009583856,
+          0.30240154913675477,
+          0.3021796526540444
+        ],
+        "meshes": [
+          4,
+          8,
+          16,
+          32
+        ]
+      }
+    },
+    "zeroModes": 6
+  }
+}

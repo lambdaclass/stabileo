@@ -1,0 +1,17 @@
+{
+  "id": "bathe-dvorkin-1985",
+  "description": "The MITC4 element of Bathe and Dvorkin as Stabileo's production four-node plate and shell: the rank of one element (six zero-energy modes, none spurious, square or distorted), a patch of distorted quadrilaterals under constant curvature, and a square plate from thick to very thin, regular or distorted, against the Kirchhoff and Reissner-Mindlin solutions.",
+  "plate": { "side": 1.0, "e": 200000, "nu": 0.3, "pressure": 10.0, "shearCorrection": 0.8333333333333334 },
+  "ratios": [0.1, 0.01, 0.001, 0.0001],
+  "meshes": [4, 8, 16, 32],
+  "distortion": 0.2,
+  "element": { "square": [[0, 0], [1, 0], [1, 1], [0, 1]], "distorted": [[0, 0], [1.2, 0.1], [0.9, 1.1], [-0.1, 0.8]], "thickness": 0.05 },
+  "patch": {
+    "nodes": [[0, 0], [0.24, 0], [0.24, 0.12], [0, 0.12], [0.04, 0.02], [0.18, 0.03], [0.16, 0.08], [0.08, 0.08]],
+    "quads": [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 6, 7]],
+    "curvature": [1.0e-3, -2.0e-3, 1.5e-3],
+    "thickness": 0.001
+  },
+  "kirchhoffTable": { "clampedUniform": 0.00126 },
+  "seriesTerms": 400
+}

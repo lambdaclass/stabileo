@@ -12,6 +12,7 @@ import Lean.Data.Json
 import Certify.BundleCheck
 import Certify.PlasticCheck
 import Certify.ComboCheck
+import Certify.PDeltaCheck
 
 namespace Certify.Bundle
 
@@ -82,7 +83,8 @@ def parseProvenance (j : Json) : Except String (Option Provenance) := do
 def linearFormats : List String := ["stabileo.linear-certificate.v1", "stabileo.linear-certificate.v2"]
 def plasticFormat : String := "stabileo.plastic-certificate.v1"
 def comboFormat : String := "stabileo.combination-certificate.v1"
-def knownFormats : List String := linearFormats ++ [plasticFormat, comboFormat]
+def pdeltaFormat : String := "stabileo.pdelta-certificate.v1"
+def knownFormats : List String := linearFormats ++ [plasticFormat, comboFormat, pdeltaFormat]
 
 /-- The shared linear part (`n`, `k`, `perm`, `l`, `mu`). -/
 def linearCore (j : Json) : Except String Bundle := do
@@ -220,6 +222,68 @@ def parseCombo (j : Json) : Except String CBundle := do
     comboVals := ← dyMatrix qn "comboValues"
     comboBounds := ← dyMatrix qn "comboBounds"
     envQBounds := envQ
+  }
+
+/-! ### P-Delta bundles -/
+
+open Certify.PDelta in
+def decodeTerm (j : Json) : Except String Term := do
+  let elong ← (← objArray j "elongation").toList.mapM fun p => do
+    let a ← p.getArr?
+    unless a.size == 2 do throw s!"expected [dof, coef], got {p.compress}"
+    return (← a[0]!.getNat?, ← decodeDyadic a[1]!)
+  return {
+    dofs := ← natArray j "dofs"
+    g := ← dyArray j "g"
+    elongation := elong
+    e := ← decodeDyadic (← getField j "e")
+    a := ← decodeDyadic (← getField j "a")
+    l := ← decodeDyadic (← getField j "l")
+    alpha := ← decodeDyadic (← getField j "alpha")
+    dt := ← decodeDyadic (← getField j "dt")
+    cLo := ← decodeDyadic (← getField j "cLo")
+    cHi := ← decodeDyadic (← getField j "cHi")
+    nLo := ← decodeDyadic (← getField j "nLo")
+    nHi := ← decodeDyadic (← getField j "nHi")
+    w := ← decodeDyadic (← getField j "w")
+  }
+
+open Certify.PDelta in
+def parsePDelta (j : Json) : Except String PDBundle := do
+  let nTotal ← (← getField j "nTotal").getNat?
+  let nFree ← (← getField j "nFree").getNat?
+  let kCols ← cscColumns (← getField j "k") nTotal
+  let kEnt := (List.range nTotal).flatMap fun c => (kCols[c]!).map fun (a, v) => (a, c, v)
+  let terms ← (← objArray j "terms").mapM decodeTerm
+  let uniq ← match j.getObjVal? "uniquenessRadius" with
+    | .error _ => pure none
+    | .ok Json.null => pure none
+    | .ok v => pure (some (← decodeDyadic v))
+  let stab ← match j.getObjVal? "stability" with
+    | .error _ => pure none
+    | .ok Json.null => pure none
+    | .ok s =>
+      pure (some {
+        permA := ← natArray s "permA"
+        lACols := ← cscColumns (← getField s "lA") nFree
+        muA := ← decodeDyadic (← getField s "muA")
+        margin := ← decodeDyadic (← getField s "margin")
+      })
+  return {
+    nTotal, nFree, kEnt
+    f := ← dyArray j "f"
+    u := ← dyArray j "u"
+    terms
+    d := ← dyArray j "d"
+    dn := ← decodeDyadic (← getField j "dn")
+    permJ := ← natArray j "permJ"
+    lJCols := ← cscColumns (← getField j "lJ") nFree
+    mu := ← decodeDyadic (← getField j "mu")
+    beta := ← decodeDyadic (← getField j "beta")
+    eta := ← decodeDyadic (← getField j "eta")
+    radius := ← decodeDyadic (← getField j "radius")
+    uniquenessRadius := uniq
+    stability := stab
   }
 
 end Certify.Bundle

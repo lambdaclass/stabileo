@@ -1,4 +1,5 @@
 import { unifiedPlates } from '../features';
+import { turnSlabShellsUp } from '../model/shell-facing';
 import { ModelInputError, requireStoredProjectInput } from '../engine/model-input-numbers';
 import { resultComponents } from '../axes/result-components';
 import { exportMessages, warningImage, warningCanvas } from '../export/containment';
@@ -21,7 +22,8 @@ import { saveFile } from '../export/save-file';
 import { milestone } from '../tracking/activity.svelte';
 import type { TabState } from './tabs.svelte';
 import { resetSwitchBackup } from './switch-2d';
-import { baseWithWeight, storedViewTab, viewBase, viewEdited } from './view-base.svelte';
+import { baseWithWeight, storedViewTab, viewBase, viewEdited, viewEditedAs } from './view-base.svelte';
+import { pendingDrafts, storedDraftTab } from './pending-draft';
 import { t, tp } from '../i18n';
 import { plainDeepCopy, findUncloneablePath } from '../utils/plain-deep-copy';
 import {
@@ -92,6 +94,7 @@ export interface DedalFile {
   analysisMode?: '2d' | '3d' | 'pro' | 'edu';
   axisConvention3D?: 'rightHand' | 'leftHand';
   viewportPresentation3D?: ViewportPresentation3D;
+  planReading?: PlanReading;
   /**
    * Whether the model is solved with its own weight.
    *
@@ -235,7 +238,7 @@ export function sessionPayload(): { content: string; filename: string } {
  * The detailing is not copied again: the snapshot's is already a plain, frozen copy shared with
  * every other snapshot of the same version, so the returned file's detailing cannot be written.
  */
-export function buildProjectFile(): DedalFile {
+export function buildProjectFile(of: 'accepted' | 'canvas' = 'accepted'): DedalFile {
   const snapshot = modelStore.snapshot();
   const file = plainDeepCopy<DedalFile>({
     version: DEDAL_FILE_VERSION,
@@ -259,11 +262,16 @@ export function buildProjectFile(): DedalFile {
      */
     includeSelfWeight: uiStore.includeSelfWeight,
     selfWeightCaseId: statedSelfWeightCaseId(),
+    ...(__PUBLIC_FEATURES__.planReading && planReading.reading ? { planReading: planReading.capture()! } : {}),
   });
   file.snapshot.detailing = snapshot.detailing;
+  const waiting = of === 'canvas' ? null : pendingDrafts.acceptedIn(tabManager.activeTabId);
+  const weight = waiting?.selfWeight
+    ? { includeSelfWeight: waiting.selfWeight.on, selfWeightCaseId: waiting.selfWeight.caseId }
+    : { includeSelfWeight: uiStore.includeSelfWeight, selfWeightCaseId: uiStore.selfWeightCaseId };
   const base = viewBase.current;
-  if (base && !viewEdited()) {
-    const kept = baseWithWeight(base, { includeSelfWeight: uiStore.includeSelfWeight, selfWeightCaseId: uiStore.selfWeightCaseId });
+  if (base && !(waiting ? viewEditedAs(waiting.model) : viewEdited())) {
+    const kept = baseWithWeight(base, weight);
     Object.assign(file, plainDeepCopy({
       snapshot: { ...kept.snapshot, detailing: undefined },
       appMode: base.mode === 'pro' ? 'pro' : 'basico',
@@ -272,6 +280,9 @@ export function buildProjectFile(): DedalFile {
       selfWeightCaseId: kept.selfWeightCaseId,
     }));
     file.snapshot.detailing = base.snapshot.detailing;
+  } else if (waiting) {
+    Object.assign(file, plainDeepCopy({ snapshot: { ...waiting.model, detailing: undefined }, ...(waiting.selfWeight ? weight : {}) }));
+    file.snapshot.detailing = waiting.model.detailing;
   }
   return file;
 }
@@ -286,8 +297,8 @@ export function statedSelfWeightCaseId(): number | null {
   return chosen !== null && modelStore.model.loadCases.some((c) => c.id === chosen) ? chosen : null;
 }
 
-export function serializeProject(): string {
-  const file = buildProjectFile();
+export function serializeProject(of: 'accepted' | 'canvas' = 'accepted'): string {
+  const file = buildProjectFile(of);
   if (!unifiedPlates()) return JSON.stringify(file);
   const detailing = file.snapshot.detailing;
   const refusals = detailing?.designRefusals;
@@ -345,6 +356,7 @@ function openProjectData(parsed: unknown): boolean {
   adoptStoredProject(data.snapshot, data.name, data.analysisMode);
   if (data.axisConvention3D) uiStore.axisConvention3D = data.axisConvention3D;
   if (data.viewportPresentation3D) uiStore.viewportPresentation3D = data.viewportPresentation3D;
+  if (__PUBLIC_FEATURES__.planReading) planReading.restore(data.planReading);
   // `!== undefined`, not truthiness: `false` is the value that most needs restoring, and a
   // plain `if (data.includeSelfWeight)` would drop exactly the case this fixes.
   if (data.includeSelfWeight !== undefined) uiStore.includeSelfWeight = data.includeSelfWeight;
@@ -383,6 +395,7 @@ export function adoptStoredProject(raw: ModelSnapshot, name: string, analysisMod
 }
 
 export function storedProjectSnapshot(snapshot: ModelSnapshot, mode: ModelSnapshot['analysisMode']): ModelSnapshot {
+  turnSlabShellsUp(snapshot as never);
   return withSavedCovers({ ...snapshot, analysisMode: mode ?? snapshot.analysisMode });
 }
 
@@ -415,7 +428,7 @@ export function onProjectOpened(snap: ModelSnapshot | undefined, analysisMode: s
       drawPlane2D: snap.drawPlane2D,
       solvedWith: snap.solvedWith,
       pendingRecheckNotice: snap.pendingRecheckNotice,
-    } as never, analysisMode, snap.loads);
+    } as never, analysisMode, snap.loads, snap.sections as never);
   }
   // Design kept in the project while it is off in PRO's settings: offered, not switched on.
   noteDesignHeldIfOff(analysisMode);
@@ -509,13 +522,13 @@ const SESSION_TAB_MODES = new Set(['2d', '3d', 'pro', 'edu']);
  * payload already uses for the same job.
  */
 function sessionTabsCopy(): TabState[] {
-  return plainDeepCopy(tabManager.tabs);
+  return plainDeepCopy(tabManager.tabs.map(storedDraftTab));
 }
 
 const HISTORY_KEYS = new Set(['undoStack', 'redoStack', 'undoKinds', 'redoKinds']);
 
 function workspaceTab(tab: TabState, staged: StagedDetailing[]): TabState {
-  tab = storedViewTab(tab);
+  tab = storedViewTab(storedDraftTab(tab));
   const out: Record<string, unknown> = { undoStack: [], redoStack: [], undoKinds: [], redoKinds: [] };
   for (const [k, v] of Object.entries(tab)) if (!HISTORY_KEYS.has(k) && k !== 'detailingRef') out[k] = v;
   const { light, heavy } = splitDetailing(tab.modelSnapshot.detailing);
@@ -690,6 +703,7 @@ function validateDedalFile(data: unknown): data is DedalFile {
 // ─── Save / Load ────────────────────────────────────────────────
 
 export function saveProject(): void {
+  if (pendingDrafts.acceptedIn(tabManager.activeTabId)) uiStore.toast(t('ai.draft.notSaved'), 'info');
   const { content, filename } = projectPayload();
   saveFile(filename, () => new Blob([content], { type: 'application/json' }), 'save');
 }
@@ -898,7 +912,10 @@ import type { ResultProvenance } from '../provenance/result-provenance';
 import { provenanceTextLines } from '../provenance/result-provenance';
 import { askAboutOverlapsInModel } from '../model/edit/connection-questions';
 import { viewVisibility } from './view-state.svelte';
+import { examLock } from './exam-lock.svelte';
 import { meshProgress, whenMeshEnds } from './mesh-progress.svelte';
+import { planReading } from '../plan-reading/store.svelte';
+import type { PlanReading } from '../plan-reading/types';
 
 // ─── Export Excel ────────────────────────────────────────────────
 
@@ -1025,7 +1042,7 @@ function detailingVersion(part: object): { version: number } {
 function autosaveKey(file: DedalFile): string {
   const detailing = Object.fromEntries(Object.entries(file.snapshot.detailing ?? {})
     .map(([k, v]) => [k, v !== null && typeof v === 'object' ? detailingVersion(v) : v]));
-  return JSON.stringify({ ...file, timestamp: null, snapshot: { ...file.snapshot, detailing } });
+  return JSON.stringify({ ...file, timestamp: null, snapshot: { ...file.snapshot, detailing }, ...(file.planReading ? { planReading: planReading.revision } : {}) });
 }
 
 /**
@@ -1223,7 +1240,7 @@ function protectStoredWorkspace(
   uiStore.toast(notices.join(' '), 'error');
 }
 
-let workspaceRestorePending = false;
+let workspaceRestorePending = 0;
 const unreadDetailing = new Map<string, { ref: string; key: string }>();
 onDetailingWrite(() => unreadDetailing.delete(tabManager.activeTabId ?? ''));
 
@@ -1278,7 +1295,7 @@ function withdrawWorkspace(): void {
  * workspace. True when the save was written or is under way; `saveWorkspaceSettled` waits for it.
  */
 export function saveWorkspaceToLocalStorage(): boolean {
-  if (workspaceOverwriteHeld || workspaceRestorePending) return false;
+  if (workspaceOverwriteHeld || workspaceRestorePending || examLock.holdsWorkspace) return false;
   const gen = ++saveGen;
   const staged: StagedDetailing[] = [];
   let text: string;
@@ -1374,11 +1391,12 @@ export function workspaceNeedsDetailing(session: DedalSessionFile): boolean {
  * empty start-up tab is not written over the stored one. Bars the store could not read keep their
  * ref only while the tab's detailing stays the one restored.
  */
-export async function restoreWorkspaceDetailing(session: DedalSessionFile, replace: (session: DedalSessionFile) => void): Promise<void> {
+export async function restoreWorkspaceDetailing(session: DedalSessionFile, replace: (session: DedalSessionFile) => void, isCurrent = () => true): Promise<void> {
   const wanted = session.tabs.filter((tab) => typeof tab.detailingRef === 'string');
-  workspaceRestorePending = true;
+  workspaceRestorePending++;
   try {
     const records = wanted.length > 0 ? await readDetailing(wanted.map((tab) => tab.detailingRef!)) : new Map<string, HeavyDetailing>();
+    if (!isCurrent()) return;
     const lost: DroppedSessionTab[] = [];
     const unread = new Map<TabState, string>();
     const known: [TabState, string, HeavyDetailing][] = [];
@@ -1413,7 +1431,7 @@ export async function restoreWorkspaceDetailing(session: DedalSessionFile, repla
       uiStore.toast(message.replace('{names}', droppedTabNames(lost)), 'error', undefined, true);
     }
   } finally {
-    workspaceRestorePending = false;
+    workspaceRestorePending--;
   }
 }
 

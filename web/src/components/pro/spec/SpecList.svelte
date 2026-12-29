@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Specifications › List: each distinct specification the model holds and what it applies to.
    * Derived from the fields of each member, support and shell, which remain the one place a
@@ -24,7 +24,7 @@
     <p class="sl-empty">{t('spec.list.empty')}</p>
   {:else}
     <table>
-      <thead><tr><th>{t('spec.list.what')}</th><th>{t('spec.list.value')}</th><th>{t('spec.list.count')}</th></tr></thead>
+      <thead><tr><th>{t('spec.list.what')}</th><th>{t('spec.list.value')}</th><th>{t('spec.list.count')}<InfoTip text={t('spec.list.hint')} /></th></tr></thead>
       <tbody>
         {#each rows as r (r.key)}
           <tr onclick={() => select(r)} data-testid="spec-list-row">
@@ -34,7 +34,6 @@
         {/each}
       </tbody>
     </table>
-    <Hint text={t('spec.list.hint')} />
   {/if}
 </div>
 

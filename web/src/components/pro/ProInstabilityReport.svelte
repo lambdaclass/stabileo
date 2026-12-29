@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from './Hint.svelte';
+  import InfoTip from '../InfoTip.svelte';
   /**
    * The mechanism a failed solve found: which nodes are free to move, and how.
    * `store/instability.svelte.ts` asks the engine; this shows it, and selects the nodes.
@@ -22,8 +22,11 @@
 
 {#if r}
   <section class="pk-card instab" data-testid="instability-report">
-    <h4 class="pk-heading">{t('instab.title')}</h4>
+    <h4 class="pk-heading">{t('instab.title')}<InfoTip text={t('instab.hint')} /></h4>
     <p class="instab-lead">{tp('instab.lead', { modes: r.mechanismModes, nodes: new Set([...r.mechanismNodes, ...r.unconstrainedDofs.map((d) => d.nodeId)]).size })}</p>
+    {#each (r.floatingParts ?? []).slice(0, 6) as part, i (i)}
+      <p class="instab-part" data-testid="instability-floating">{tp('instab.floating', { n: part.length, ids: part.length > 12 ? `${part.slice(0, 12).join(', ')}, …` : part.join(', ') })}</p>
+    {/each}
     {#if r.unconstrainedDofs.length > 0}
       <table class="instab-table" data-testid="instability-dofs">
         <thead><tr><th>{t('instab.node')}</th><th>{t('instab.free')}</th></tr></thead>
@@ -35,7 +38,6 @@
       </table>
       {#if r.unconstrainedDofs.length > CAP}<p class="pk-hint">{tp('instab.more', { n: r.unconstrainedDofs.length - CAP })}</p>{/if}
     {/if}
-    <Hint text={t('instab.hint')} />
     <div class="pk-row">
       <button class="pk-btn pk-btn-primary" onclick={selectNodes} data-testid="instability-select">{t('instab.select')}</button>
       <button class="pk-btn" onclick={() => instability.clear()}>{t('instab.dismiss')}</button>
@@ -46,6 +48,7 @@
 <style>
   .instab { border-color: var(--st-danger); }
   .instab-lead { margin: 0 0 6px; font-size: 0.68rem; color: var(--st-text-2); }
+  .instab-part { margin: 0 0 4px; font-size: 0.66rem; color: var(--st-text-2); }
   .instab-table { width: 100%; border-collapse: collapse; font-size: 0.64rem; margin-bottom: 4px; }
   .instab-table th, .instab-table td { padding: 2px 4px; border-bottom: 1px solid var(--st-hair); text-align: left; }
 </style>

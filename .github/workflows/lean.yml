@@ -68,7 +68,7 @@ jobs:
           persist-credentials: false
       - uses: cachix/install-nix-action@91f6a0f59e94dfb2cfed0f4000f36a68ead1d20c # v31.11.4
       - id: lean-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             .tools/elan
@@ -84,3 +84,12 @@ jobs:
         run: nix develop ..#verify -c lake build
       - name: No sorry, no extra axioms
         run: nix develop ..#verify -c ./scripts/check-axioms.sh
+      # A PR or merge queue copy takes several GB and cannot warm the cache for other PRs.
+      - name: Save Lean cache on main
+        if: github.ref == 'refs/heads/main' && steps.lean-cache.outputs.cache-hit != 'true' && steps.lean-cache.outputs.cache-primary-key != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .tools/elan
+            lean/.lake
+          key: ${{ steps.lean-cache.outputs.cache-primary-key }}

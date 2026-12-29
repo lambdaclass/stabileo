@@ -53,6 +53,20 @@
     return entries.some((e) => e.count !== undefined) ? entries.reduce((sum, e) => sum + (e.count ?? 0), 0) : entries.length;
   }
 
+  const COUNTED_STATE: readonly CoverageArea[] = ['sections', 'materials'];
+  const STATE_KEYS = ['verified', 'partial', 'incomplete', 'outdated'] as const;
+
+  function verifiedTotal(of: CoverageArea): number | null {
+    if (!COUNTED_STATE.includes(of)) return null;
+    return available(census, of).reduce((sum, e) => sum + (e.verification?.verified ?? 0), 0);
+  }
+
+  function stateOf(of: CoverageArea, entry: Entry): string | null {
+    if (COUNTED_STATE.includes(of) || !('verification' in entry) || !entry.verification) return null;
+    const key = STATE_KEYS.find((k) => entry.verification![k]);
+    return key ? labels.states[key] : null;
+  }
+
   function groups(of: CoverageArea): { state: MapState; entries: Entry[] }[] {
     return [
       { state: 'available' as const, entries: available(census, of) as Entry[] },
@@ -130,7 +144,7 @@
     {#each options as of}
       <article class="coverage-card" data-area={of}>
         <h3 class="coverage-title">{labels.areas[of]}</h3>
-        <p class="coverage-total">{counted(of, total(of))}</p>
+        <p class="coverage-total">{counted(of, total(of))}{#if verifiedTotal(of) !== null}<span class="coverage-verified">{' · '}{labels.verifiedShare.replace('{n}', number.format(verifiedTotal(of)!))}</span>{/if}</p>
         {#each groups(of) as group}
           <p class="coverage-state">{heading(group.state)}</p>
           <ul class="coverage-list" data-state={group.state}>
@@ -139,6 +153,7 @@
                 <span translate={entry.name ? 'no' : undefined}>{nameOf(of, entry)}</span>
                 {#if entry.name && entry.country}<span class="coverage-chip-meta">{region(entry.country)}</span>{/if}
                 {#if 'count' in entry && entry.count !== undefined}<span class="coverage-chip-meta">{number.format(entry.count)}</span>{/if}
+                {#if group.state === 'available' && stateOf(of, entry)}<span class="coverage-chip-meta coverage-chip-state" data-verified={'verification' in entry && entry.verification?.verified ? 'true' : 'false'}>{stateOf(of, entry)}</span>{/if}
               </li>
             {/each}
           </ul>
@@ -158,6 +173,14 @@
     flex-direction: column;
     gap: 1rem;
     margin: 2rem 0;
+  }
+
+  .coverage-verified {
+    color: var(--fg-2);
+  }
+
+  .coverage-chip-state[data-verified='true'] {
+    color: var(--cov-available);
   }
 
   .coverage-map {
@@ -321,8 +344,9 @@
 
   .coverage-chip {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: 0.4rem;
+    gap: 0 0.4rem;
     padding: 0.2rem 0.55rem;
     border: 1px solid var(--hair);
     border-radius: 999px;
@@ -345,6 +369,7 @@
   }
 
   .coverage-chip-meta {
+    white-space: nowrap;
     font-family: var(--lp-mono);
     font-size: 0.7rem;
     color: var(--fg-2);

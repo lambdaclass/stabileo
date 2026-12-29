@@ -28,6 +28,11 @@ if (BUILD_FEATURES.proPlatesUnified) {
       await expect(page.getByTestId('design-data-fy')).toHaveValue('500');
       await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
       await expect(page.getByTestId('design-data-fy')).toHaveValue('420');
+      await expect(page.getByTestId('design-data-grade').locator('optgroup')).not.toHaveCount(0);
+      await page.getByTestId('design-data-grade').selectOption('SD345');
+      await expect(page.getByTestId('design-data-fy')).toHaveValue('345');
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+      await expect(page.getByTestId('design-data-fy')).toHaveValue('420');
       await page.getByTestId('design-data-control').uncheck();
       await expect(page.getByTestId('design-data-under')).toBeVisible();
       await page.getByTestId('design-data-control').check();

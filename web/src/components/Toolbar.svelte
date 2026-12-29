@@ -70,7 +70,7 @@
         uiStore.toast(t('toast.sessionRestored').replace('{n}', String(result.count)), 'success');
       }
     } catch (err: any) {
-      alert(err.message || t('toast.loadFileError'));
+      uiStore.toast(err.message || t('toast.loadFileError'), 'error', undefined, true);
     }
     input.value = ''; // reset so same file can be loaded again
   }

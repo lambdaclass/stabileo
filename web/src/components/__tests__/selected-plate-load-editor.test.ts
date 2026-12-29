@@ -6,8 +6,7 @@ import { t } from '../../lib/i18n';
 import { addPlateLoad, createPlate, plateEntry } from '../../lib/store/physical-plates';
 import { shellLoadForces } from '../../lib/engine/shell-load-integration';
 
-const previousHelp = uiStore.inlineHelp;
-afterEach(() => { uiStore.inlineHelp = previousHelp; uiStore.clearSelection(); modelStore.clear(); });
+afterEach(() => { uiStore.clearSelection(); modelStore.clear(); });
 
 it.each(['wall', 'slab'] as const)('known wrong result: #1928 the selected %s describes the direction it applies and offers only supported mesh edits', kind => {
   for (const triangular of [false, true]) {
@@ -34,7 +33,6 @@ it.each(['wall', 'slab'] as const)('known wrong result: #1928 the selected %s de
     modelStore.addSurfaceLoad3D(mesh, 3, 1, triangular ? { on: 'plate' } : {});
     const direct = modelStore.addLoadCase('Element pressure', 'L');
     modelStore.addSurfaceLoad3D(mesh, 3, direct, triangular ? { on: 'plate' } : {});
-    uiStore.inlineHelp = true;
     uiStore.selectMode = 'shells';
     uiStore.shellPickScope = 'plate';
     uiStore.selectPlates([shape.id]);

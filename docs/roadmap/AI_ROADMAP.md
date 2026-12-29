@@ -818,7 +818,7 @@ AI should not move faster than these prerequisites:
    depending on the capability
 
 3. `Validation boundary`
-   AI-generated model data must be validated both in the backend and in the frontend before import or execution.
+   AI-generated model data must be validated before import or execution. Today that happens in the browser, in `web/src/lib/ai`: the backend relays and bills a request and never reads a model's structure (`specs/services/ai.md`), so it validates nothing of it. Validation on a server is a goal only for a path where a server builds the model.
 
 4. `Capability quality criteria`
    Each capability needs an explicit "good enough" bar before wider rollout.

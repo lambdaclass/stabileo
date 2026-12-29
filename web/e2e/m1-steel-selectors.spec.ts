@@ -21,7 +21,7 @@
  * rather than a presence check, because "the field is filled in" is true in the failure mode.
  */
 
-import { test, expect, PRO_URL, clickStage, ribbonCmd } from './fixtures';
+import { test, expect, PRO_URL, clickStage, ribbonCmd, designPlace } from './fixtures';
 import { insertGenerated, pickGenerator, placeButton } from './generator-helpers';
 import type { Page } from '@playwright/test';
 
@@ -29,7 +29,8 @@ const STAGE_OF = { generators: 'model', steel: 'design' } as const;
 
 async function openTab(page: Page, tab: 'generators' | 'steel'): Promise<void> {
   await clickStage(page, STAGE_OF[tab]);
-  await ribbonCmd(page, tab);
+  if (tab === 'steel') await designPlace(page, 'steelInventory');
+  else await ribbonCmd(page, tab);
 }
 
 async function openGenerators(page: Page): Promise<void> {
@@ -86,7 +87,7 @@ test.describe('the profile picker', () => {
     await expect(page.getByTestId('profile-table-family')).toContainText('IRAM-IAS U 500-558');
     await expect(page.getByTestId('profile-table-family')).toContainText('EN 10056-1');
     // And a row whose standard is not its family's carries its publishing body; a European one does not.
-    await expect(page.getByTestId('profile-own-std-L 63.5x63.5x9.5')).toHaveText('IRAM-IAS');
+    await expect(page.getByTestId('profile-own-std-L 64x64x9.5')).toHaveText('IRAM-IAS');
     await expect(page.getByTestId('profile-own-std-L 50x50x5')).toHaveCount(0);
   });
 
@@ -104,7 +105,7 @@ test.describe('the profile picker', () => {
     const n = (s: string) => Number(s.match(/\d+/)?.[0] ?? -1);
     expect(n(iram)).toBeGreaterThan(0);
     expect(n(iram)).toBeLessThan(n(all));
-    await expect(page.getByTestId('profile-table-browser')).toContainText('L 63.5x63.5x9.5');
+    await expect(page.getByTestId('profile-table-browser')).toContainText('L 64x64x9.5');
   });
 
   test('§2.7–2.8 — the depth filter bounds inclusively, and clearing it reopens the axis', async ({ page }) => {

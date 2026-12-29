@@ -13,8 +13,11 @@
   import { PAGE_PATHS, adminRoute } from './admin-route.svelte';
   import { channelLabel } from './ads/ads-format';
   import type { SortBy, StatusFilter } from '../lib/api/admin';
-  import { t, tp } from '../lib/i18n';
+  import { i18n, t, tp } from '../lib/i18n';
   import UserDrawer from './UserDrawer.svelte';
+  import ChampionsPanel from './ChampionsPanel.svelte';
+  import { downloadCsv } from './csv';
+  import { opsCopy } from './admin-ops-copy';
 
   const SEARCH_DEBOUNCE_MS = 300;
 
@@ -23,12 +26,33 @@
   let searchInput = $state(initial.search);
   let debounce: ReturnType<typeof setTimeout> | undefined;
 
-  const listKey = $derived(JSON.stringify([query.search, query.status, query.channel, query.activeWithin, query.inactiveFor, query.institution, query.category, activeDefinition.value, query.sortBy, query.sortDir, query.page]));
+  const listKey = $derived(JSON.stringify([query.search, query.status, query.channel, query.activeWithin, query.inactiveFor, query.institution, query.category, activeDefinition.params, query.sortBy, query.sortDir, query.page]));
   const mapHref = $derived(`${PAGE_PATHS.map}${mapSearch({ ...query, basis: 'last' })}`);
   const userId = $derived(query.user);
   const pages = $derived(pageCount(adminUsers.total));
   const from = $derived(adminUsers.total === 0 ? 0 : (query.page - 1) * PAGE_SIZE + 1);
   const to = $derived(Math.min(query.page * PAGE_SIZE, adminUsers.total));
+  const copy = $derived(opsCopy(i18n.locale));
+
+  function exportUsersCsv() {
+    const rows = adminUsers.rows.map((u) => [
+      u.name ?? '',
+      u.email,
+      u.is_active ? 'active' : 'disabled',
+      u.category ?? '',
+      u.institution?.name ?? '',
+      u.signup_place?.country ?? u.country ?? '',
+      u.project_count ?? 0,
+      u.signup_source?.channel ?? '',
+      u.inserted_at,
+      u.last_active_at ?? '',
+    ]);
+    downloadCsv(
+      `stabileo-users-p${query.page}.csv`,
+      ['name', 'email', 'status', 'category', 'institution', 'country', 'projects', 'channel', 'created_at', 'last_active_at'],
+      rows,
+    );
+  }
 
   const columns: { key: SortBy | null; label: string; numeric?: boolean }[] = [
     { key: 'name', label: 'admin.col.name' },
@@ -181,7 +205,16 @@
       onchange={(a) => setQuery({ ...query, ...a, page: 1 })}
     />
     <a class="adm-btn adm-map-link" href={mapHref} onclick={openMap} data-testid="admin-users-map">{t('admin.users.seeMap')}</a>
+    <button
+      type="button"
+      class="adm-btn"
+      disabled={adminUsers.rows.length === 0}
+      onclick={exportUsersCsv}
+      data-testid="admin-users-export-csv"
+    >{copy.exportUsersCsv}</button>
   </div>
+
+  <ChampionsPanel onSelectUser={openUser} />
 
   {#if adminUsers.listError}
     <div class="adm-banner" role="alert" data-testid="admin-users-error">

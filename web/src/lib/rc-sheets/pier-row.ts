@@ -6,12 +6,15 @@ import { CRITERION } from './criteria';
  * check and draws the columns inside it; each column's row says it is part of the pier and
  * keeps only the detailing of its zone.
  */
-import { checkPier, pierBars, zoneBarsInPlan, type PierCheck, type PierCombo, type ZoneBars } from './pier-design';
+import { checkPier, pierBars, zoneBarsInPlan, type PierCheck, type PierCombo, type PierSection, type ZoneBars } from './pier-design';
 import { columnLabel, type ColumnDemand, type ColumnRow } from './column-row';
 import { insideConvex, type P, type Pier, type PierWall } from './piers';
 import type { Fmt } from './format';
 import type { WallRow } from './wall-row';
-import { check, isGenerous, missingForceCheck, type CheckLine, type ColumnAdopted, type ComboTable, type Materials, type StepGroup } from './types';
+import { check, isGenerous, missingForceCheck, type CheckLine, type ColumnAdopted, type ComboTable, type ForceState, type Materials, type StepGroup } from './types';
+
+/** The pier's section with the forces every combination puts on it. */
+export interface PierFlexure { section: PierSection; states: Array<ForceState & { combo: string }> }
 
 export interface PierZone extends ZoneBars { key: string; name: string; start: ColumnAdopted; proposed: ColumnAdopted; isAdopted: boolean; host: string }
 
@@ -22,6 +25,7 @@ export interface WallPier {
   columns: Array<{ key: string; name: string; host: boolean; outline: P[]; bars: Array<P & { dia: number }>; tieDia: number; tieSpacing: number; label: string }>;
   /** m³ the pier's columns share with its walls, the same on every leg: an order counts it once per pier. */
   shared: number;
+  flexure?: PierFlexure;
 }
 
 export interface PierDesign {
@@ -58,7 +62,7 @@ export function designPier(o: PierInput): PierDesign {
   const lists = o.zones.map((z) => (z.adopted ? [z.adopted] : (() => { const c = z.candidates(hoopsAt(z, o.pier, legs)); return c.length ? c : [z.start]; })()));
   const zonesAt = (k: number) => o.zones.map((z, i) => ({ ...z, adopted: lists[i]![Math.min(k, lists[i]!.length - 1)]! }));
   const legBars = (rows: readonly WallRow[]) => rows.map((r, i) => ({ wall: o.walls.get(r.key)!, cover: o.legs[i]!.cover, adopted: r.adopted }));
-  const run = (rows: readonly WallRow[], zs: readonly ZoneBars[]) => checkPier(o.pier, pierBars(o.pier, legBars(rows), zs), o.mat, o.combos);
+  const run = (rows: readonly WallRow[], zs: readonly ZoneBars[]) => checkPier(o.pier, pierBars(o.pier, legBars(rows), zs), o.mat, o.combos, o.zones[0]?.column);
   const steps = Math.max(1, ...lists.map((l) => l.length));
   let k = 0, zs = zonesAt(0), result = run(legs, zs);
   while (!result.ok && k < steps - 1) { k++; zs = zonesAt(k); result = run(legs, zs); }
@@ -107,6 +111,9 @@ export function pierSteps(p: PierDesign, fmt: Fmt): StepGroup {
   };
 }
 
+const flexureOf = (p: PierDesign): { flexure?: PierFlexure } => (p.check.section
+  ? { flexure: { section: p.check.section, states: p.combos.map((k, i) => ({ combo: k.combo, n: k.n, mx: k.mx, my: k.my, ratio: p.check.ratios[i] ?? 0 })) } } : {});
+
 const forcesLine = (p: PierDesign): CheckLine[] => { const c = missingForceCheck(p.missing, p.combos.length); return c ? [c] : []; };
 
 /** A wall's row as a leg of the pier: the section's check in place of its own in-plane one, the columns inside it drawn with their bars. */
@@ -118,7 +125,7 @@ export function legOfPier(row: WallRow, p: PierDesign, fmt: Fmt): WallRow {
     key: z.key, name: z.name, host: z.host === row.key, outline: z.corners.map(local),
     bars: zoneBarsInPlan(z).map((b) => ({ ...local(b), dia: b.dia })), tieDia: z.adopted.tieDia, tieSpacing: z.adopted.tieSpacing, label: columnLabel(z.adopted),
   }));
-  const pier: WallPier = { key: p.pier.key, name: p.pier.name, ratio: p.check.ratio, ok: p.check.ok, combo: p.check.combo, columns, shared: pierSharedVolume(p.pier) };
+  const pier: WallPier = { key: p.pier.key, name: p.pier.name, ratio: p.check.ratio, ok: p.check.ok, combo: p.check.combo, columns, shared: pierSharedVolume(p.pier), ...flexureOf(p) };
   const at = row.verifications.findIndex((v) => v.label === 'rcSheets.v.wallShear');
   const lines = [...forcesLine(p), pierLine(p, fmt)];
   const verifications = at >= 0 ? [...row.verifications.slice(0, at), ...lines, ...row.verifications.slice(at)] : [...lines, ...row.verifications];

@@ -1,0 +1,59 @@
+stabileo-model 1
+# A pinned 6 m steel column, CHS 168.3x7.1, bowed L/1000 as a half sine and loaded to half its Euler load.
+# P-Delta takes its middle out to e0 / (1 - P/Pcr), twice the bow; a linear analysis leaves it at the bow.
+name "Columna de Euler con imperfección"
+mode pro
+axes zUpStrongAxis
+
+node 1 0 0 0
+node 2 0.0009386067902 0 0.3
+node 3 0.001854101966 0 0.6
+node 4 0.002723942998 0 0.9
+node 5 0.003526711514 0 1.2
+node 6 0.004242640687 0 1.5
+node 7 0.004854101966 0 1.8
+node 8 0.005346039145 0 2.1
+node 9 0.005706339098 0 2.4
+node 10 0.005926130044 0 2.7
+node 11 0.006 0 3
+node 12 0.005926130044 0 3.3
+node 13 0.005706339098 0 3.6
+node 14 0.005346039145 0 3.9
+node 15 0.004854101966 0 4.2
+node 16 0.004242640687 0 4.5
+node 17 0.003526711514 0 4.8
+node 18 0.002723942998 0 5.1
+node 19 0.001854101966 0 5.4
+node 20 0.0009386067902 0 5.7
+node 21 0 0 6
+
+material 1 name="Acero F-24" e=200000 nu=0.3 rho=77 alpha=0.000012 fy=240 fu=370 gradeId="iram-f24"
+section 1 name="CHS 168.3x7.1" profileFamily="CHS" shape="CHS" a=0.003596 iy=0.0000117018 iz=0.0000117018 j=0.0000234035 b=0.1683 h=0.1683 t=0.0071
+member 1 frame 1 2 materialId=1 sectionId=1
+member 2 frame 2 3 materialId=1 sectionId=1
+member 3 frame 3 4 materialId=1 sectionId=1
+member 4 frame 4 5 materialId=1 sectionId=1
+member 5 frame 5 6 materialId=1 sectionId=1
+member 6 frame 6 7 materialId=1 sectionId=1
+member 7 frame 7 8 materialId=1 sectionId=1
+member 8 frame 8 9 materialId=1 sectionId=1
+member 9 frame 9 10 materialId=1 sectionId=1
+member 10 frame 10 11 materialId=1 sectionId=1
+member 11 frame 11 12 materialId=1 sectionId=1
+member 12 frame 12 13 materialId=1 sectionId=1
+member 13 frame 13 14 materialId=1 sectionId=1
+member 14 frame 14 15 materialId=1 sectionId=1
+member 15 frame 15 16 materialId=1 sectionId=1
+member 16 frame 16 17 materialId=1 sectionId=1
+member 17 frame 17 18 materialId=1 sectionId=1
+member 18 frame 18 19 materialId=1 sectionId=1
+member 19 frame 19 20 materialId=1 sectionId=1
+member 20 frame 20 21 materialId=1 sectionId=1
+
+support 1 1 custom3d dofRestraints={"tx":true,"ty":true,"tz":true,"rx":false,"ry":false,"rz":true} dofFrame="global"
+support 2 21 custom3d dofRestraints={"tx":true,"ty":true,"tz":false,"rx":false,"ry":false,"rz":false} dofFrame="global"
+case 1 D "Carga axial"
+combination 1 "P" 1*1
+analysis {"selfWeight":[],"perCombination":"pdelta"}
+
+load nodal3d 1 nodeId=21 fx=0 fy=0 fz=-320.8114911 mx=0 my=0 mz=0 caseId=1

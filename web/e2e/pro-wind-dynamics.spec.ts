@@ -22,6 +22,7 @@ test.describe('@smoke the wind of a flexible building, and the dialog reading ba
   test('member live-load reduction does not change the wind modal frequencies', async ({ pro: page }) => {
     await loadModel(page, 'pro-edificio-7p');
     await openWind(page);
+    await page.getByTestId('al-wind-speed').fill('45');
     await page.getByTestId('wind-n1-modal').check();
     // Load the members by width so the design reduction actually changes their live loads;
     // shell surface loads retain Lo even when the checkbox is on.
@@ -58,6 +59,7 @@ test.describe('@smoke the wind of a flexible building, and the dialog reading ba
   test('a free roof keeps the frequency controls even within low-rise dimensions', async ({ pro: page }) => {
     await loadModel(page, '3d-nave-industrial');
     await openWind(page);
+    await page.getByTestId('al-wind-speed').fill('45');
     await page.getByTestId('al-wind-enclosure').selectOption('enclosed');
     await expect(page.getByTestId('wind-low-rise')).toBeVisible();
     await page.getByTestId('al-wind-kind').selectOption('freeRoof');

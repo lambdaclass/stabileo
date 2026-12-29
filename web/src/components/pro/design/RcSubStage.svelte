@@ -107,7 +107,7 @@
   .substage {
     flex: 0 0 auto;
     margin: 0.4rem 0 0 0.5rem;
-    border-left: 2px solid var(--st-hair);
+    border-left: 1px solid var(--st-hair);
     background: var(--st-surface-2);
     border-radius: 0 4px 4px 0;
     font-family: var(--st-sans);

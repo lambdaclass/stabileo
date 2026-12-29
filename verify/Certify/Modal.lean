@@ -198,4 +198,159 @@ theorem exists_eigenvalue_near {C : Matrix (Fin n) (Fin n) ℝ} (hC : C.IsHermit
     rw [mul_pow]; exact hle
   exact (pow_le_pow_iff_left₀ (by positivity) (vnorm_nonneg _) two_ne_zero).mp h2
 
+/-! ### Pencil-to-standard Cholesky change of variables (`MODAL-01`, `MODAL-02`) -/
+
+/-- **MODAL-01:** Given `K = L Lᵀ` with `L⁻¹ L = L L⁻¹ = I` and `σK ‖x‖² ≤ xᵀ K x` (`σK > 0`),
+the transformed matrix `C = L⁻¹ M L⁻ᵀ` satisfies:
+(1) `φᵀ K φ = ‖Lᵀ φ‖₂²`,
+(2) `φᵀ M φ = (Lᵀ φ)ᵀ C (Lᵀ φ)`, and
+(3) `‖L⁻¹ s‖₂² ≤ ‖s‖₂² / σK` for every `s`. -/
+theorem modal_pencil_cholesky_change_of_variables
+    (K M L Linv : Matrix (Fin n) (Fin n) ℝ)
+    {σK : ℝ} (hσK : 0 < σK)
+    (hK : K = L * L.transpose)
+    (hLinvL : Linv * L = 1) (hLLinv : L * Linv = 1)
+    (hcoerc : ∀ x : Fin n → ℝ, σK * (x ⬝ᵥ x) ≤ x ⬝ᵥ Matrix.mulVec K x) :
+    let C : Matrix (Fin n) (Fin n) ℝ := Linv * M * Linv.transpose
+    (∀ φ : Fin n → ℝ,
+      φ ⬝ᵥ Matrix.mulVec K φ = (Matrix.mulVec L.transpose φ) ⬝ᵥ (Matrix.mulVec L.transpose φ)) ∧
+    (∀ φ : Fin n → ℝ,
+      φ ⬝ᵥ Matrix.mulVec M φ =
+        (Matrix.mulVec L.transpose φ) ⬝ᵥ Matrix.mulVec C (Matrix.mulVec L.transpose φ)) ∧
+    (∀ s : Fin n → ℝ,
+      (Matrix.mulVec Linv s) ⬝ᵥ (Matrix.mulVec Linv s) ≤ (s ⬝ᵥ s) / σK) := by
+  intro C
+  have hLT : L.transpose * Linv.transpose = 1 := by
+    rw [← Matrix.transpose_mul, hLinvL, Matrix.transpose_one]
+  have hLT' : Linv.transpose * L.transpose = 1 := by
+    rw [← Matrix.transpose_mul, hLLinv, Matrix.transpose_one]
+  have key : ∀ v w : Fin n → ℝ,
+      (Matrix.mulVec L.transpose v) ⬝ᵥ w = v ⬝ᵥ Matrix.mulVec L w := by
+    intro v w
+    rw [Matrix.mulVec_transpose, ← Matrix.dotProduct_mulVec]
+  have hLLw : ∀ w : Fin n → ℝ, Matrix.mulVec L (Matrix.mulVec Linv w) = w := by
+    intro w
+    rw [Matrix.mulVec_mulVec, hLLinv, Matrix.one_mulVec]
+  refine ⟨?_, ?_, ?_⟩
+  · intro φ
+    rw [key, hK, ← Matrix.mulVec_mulVec]
+  · intro φ
+    have h1 : Matrix.mulVec Linv.transpose (Matrix.mulVec L.transpose φ) = φ := by
+      rw [Matrix.mulVec_mulVec, hLT', Matrix.one_mulVec]
+    show _ = _ ⬝ᵥ Matrix.mulVec (Linv * M * Linv.transpose) _
+    rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, h1, key, hLLw]
+  · intro s
+    set u := Matrix.mulVec Linv s with hu
+    set t := Matrix.mulVec Linv.transpose u with ht
+    have hs : Matrix.mulVec L u = s := hLLw s
+    have hKt : Matrix.mulVec K t = s := by
+      rw [hK, ← Matrix.mulVec_mulVec, ht, Matrix.mulVec_mulVec _ L.transpose Linv.transpose, hLT,
+        Matrix.one_mulVec, hs]
+    have hts : t ⬝ᵥ s = u ⬝ᵥ u := by
+      rw [ht, Matrix.mulVec_transpose, ← Matrix.dotProduct_mulVec]
+    have hco := hcoerc t
+    rw [hKt, hts] at hco
+    have hcs : (u ⬝ᵥ u) ^ 2 ≤ (t ⬝ᵥ t) * (s ⬝ᵥ s) := by
+      rw [← hts]
+      simp only [dotProduct]
+      exact Finset.sum_mul_sq_le_sq_mul_sq _ _ _ |>.trans_eq (by simp [sq])
+    have ha : 0 ≤ u ⬝ᵥ u := by
+      simp only [dotProduct]; exact Finset.sum_nonneg (fun i _ => mul_self_nonneg _)
+    have hss : 0 ≤ s ⬝ᵥ s := by
+      simp only [dotProduct]; exact Finset.sum_nonneg (fun i _ => mul_self_nonneg _)
+    rw [le_div_iff₀ hσK]
+    by_contra hcon
+    rw [not_le] at hcon
+    have hapos : 0 < u ⬝ᵥ u := by
+      by_contra h0
+      have : u ⬝ᵥ u = 0 := le_antisymm (not_lt.mp h0) ha
+      rw [this] at hcon
+      nlinarith
+    nlinarith [mul_le_mul_of_nonneg_right hco hss, mul_pos hapos hapos]
+
+private lemma modal_pencil_residual_key (K M L Linv : Matrix (Fin n) (Fin n) ℝ)
+    (hK : K = L * L.transpose)
+    (hLinvL : Linv * L = 1) (hLLinv : L * Linv = 1)
+    (φ : Fin n → ℝ) (ν : ℝ) :
+    Matrix.mulVec (Linv * M * Linv.transpose) (Matrix.mulVec L.transpose φ)
+        - ν • Matrix.mulVec L.transpose φ =
+      Matrix.mulVec Linv (Matrix.mulVec M φ - ν • Matrix.mulVec K φ) := by
+  have h1 : Linv.transpose * L.transpose = 1 := by
+    rw [← Matrix.transpose_mul, hLLinv, Matrix.transpose_one]
+  have h2 : Matrix.mulVec Linv (Matrix.mulVec K φ) = Matrix.mulVec L.transpose φ := by
+    rw [hK, Matrix.mulVec_mulVec, ← Matrix.mul_assoc, hLinvL, Matrix.one_mul]
+  rw [Matrix.mulVec_sub, Matrix.mulVec_smul, h2, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec,
+    Matrix.mul_assoc, h1, Matrix.mul_one]
+
+/-- **MODAL-02:** Under `K = L Lᵀ`, `L⁻¹ L = L L⁻¹ = I`, `‖L⁻¹ s‖₂² ≤ ‖s‖₂² / σK` (`σK > 0`),
+`C = L⁻¹ M L⁻ᵀ`, `y = Lᵀ φ`, and `Y = Lᵀ Φ`:
+(1) single-mode residual transfers as `‖C y - ν y‖₂ / ‖y‖₂ ≤ ‖M φ - ν K φ‖₂ / (√σK · √(φᵀ K φ))`,
+(2) subspace Gram matrix satisfies `Φᵀ K Φ = Yᵀ Y`, and
+(3) Kahan Frobenius residual transfers as `∑ⱼ ‖C yⱼ - νⱼ yⱼ‖₂² ≤ (∑ⱼ ‖M φⱼ - νⱼ K φⱼ‖₂²) / σK`. -/
+theorem modal_pencil_residual_and_kahan_transfer
+    {m : ℕ} (K M L Linv : Matrix (Fin n) (Fin n) ℝ)
+    {σK : ℝ} (hσK : 0 < σK)
+    (hK : K = L * L.transpose)
+    (hLinvL : Linv * L = 1) (hLLinv : L * Linv = 1)
+    (hLinv_norm : ∀ s : Fin n → ℝ,
+      (Matrix.mulVec Linv s) ⬝ᵥ (Matrix.mulVec Linv s) ≤ (s ⬝ᵥ s) / σK)
+    (φ : Fin n → ℝ) (ν : ℝ) (hφ : 0 < φ ⬝ᵥ Matrix.mulVec K φ)
+    (Φ : Matrix (Fin n) (Fin m) ℝ) (νs : Fin m → ℝ) :
+    let C : Matrix (Fin n) (Fin n) ℝ := Linv * M * Linv.transpose
+    let y : Fin n → ℝ := Matrix.mulVec L.transpose φ
+    let Y : Matrix (Fin n) (Fin m) ℝ := L.transpose * Φ
+    (Real.sqrt ((Matrix.mulVec C y - ν • y) ⬝ᵥ (Matrix.mulVec C y - ν • y)) /
+        Real.sqrt (y ⬝ᵥ y) ≤
+      Real.sqrt ((Matrix.mulVec M φ - ν • Matrix.mulVec K φ) ⬝ᵥ
+        (Matrix.mulVec M φ - ν • Matrix.mulVec K φ)) /
+        (Real.sqrt σK * Real.sqrt (φ ⬝ᵥ Matrix.mulVec K φ))) ∧
+    (Φ.transpose * K * Φ = Y.transpose * Y) ∧
+    (∑ j : Fin m,
+        (Matrix.mulVec C (fun i => Y i j) - νs j • (fun i => Y i j)) ⬝ᵥ
+          (Matrix.mulVec C (fun i => Y i j) - νs j • (fun i => Y i j)) ≤
+      (∑ j : Fin m,
+        (Matrix.mulVec M (fun i => Φ i j) - νs j • Matrix.mulVec K (fun i => Φ i j)) ⬝ᵥ
+          (Matrix.mulVec M (fun i => Φ i j) - νs j • Matrix.mulVec K (fun i => Φ i j))) / σK) := by
+  intro C y Y
+  have _ := hσK
+  have _ := hφ
+  have key := fun (ψ : Fin n → ℝ) (μ : ℝ) =>
+    modal_pencil_residual_key K M L Linv hK hLinvL hLLinv ψ μ
+  refine ⟨?_, ?_, ?_⟩
+  · have hk := key φ ν
+    have hyy : y ⬝ᵥ y = φ ⬝ᵥ Matrix.mulVec K φ := by
+      show Matrix.mulVec L.transpose φ ⬝ᵥ Matrix.mulVec L.transpose φ = _
+      rw [hK, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, Matrix.vecMul_transpose,
+        Matrix.mulVec_transpose]
+      exact dotProduct_comm _ _
+    show Real.sqrt ((Matrix.mulVec C y - ν • y) ⬝ᵥ (Matrix.mulVec C y - ν • y)) /
+        Real.sqrt (y ⬝ᵥ y) ≤ _
+    have hk' : Matrix.mulVec C y - ν • y =
+        Matrix.mulVec Linv (Matrix.mulVec M φ - ν • Matrix.mulVec K φ) := hk
+    rw [hk', hyy]
+    calc _ ≤ Real.sqrt (((Matrix.mulVec M φ - ν • Matrix.mulVec K φ) ⬝ᵥ
+          (Matrix.mulVec M φ - ν • Matrix.mulVec K φ)) / σK) / Real.sqrt (φ ⬝ᵥ Matrix.mulVec K φ) :=
+          div_le_div_of_nonneg_right (Real.sqrt_le_sqrt (hLinv_norm _)) (Real.sqrt_nonneg _)
+      _ = _ := by
+          rw [Real.sqrt_div (by exact Finset.sum_nonneg (fun i _ => mul_self_nonneg _) : (0 : ℝ) ≤ _),
+            div_div]
+  · show Φ.transpose * K * Φ = (L.transpose * Φ).transpose * (L.transpose * Φ)
+    rw [hK, Matrix.transpose_mul, Matrix.transpose_transpose]
+    simp only [Matrix.mul_assoc]
+  · apply le_trans (Finset.sum_le_sum (g := fun j =>
+      ((Matrix.mulVec M (fun i => Φ i j) - νs j • Matrix.mulVec K (fun i => Φ i j)) ⬝ᵥ
+        (Matrix.mulVec M (fun i => Φ i j) - νs j • Matrix.mulVec K (fun i => Φ i j))) / σK) ?_)
+    · rw [Finset.sum_div]
+    · intro j _
+      have hc : (fun i => Y i j) = Matrix.mulVec L.transpose (fun i => Φ i j) := by
+        ext i; simp [Y, Matrix.mul_apply, Matrix.mulVec, dotProduct]
+      rw [hc]
+      have hk := key (fun i => Φ i j) (νs j)
+      have hk' : Matrix.mulVec C (Matrix.mulVec L.transpose fun i => Φ i j) -
+          νs j • Matrix.mulVec L.transpose (fun i => Φ i j) =
+        Matrix.mulVec Linv (Matrix.mulVec M (fun i => Φ i j) -
+          νs j • Matrix.mulVec K (fun i => Φ i j)) := hk
+      rw [hk']
+      exact hLinv_norm _
+
 end Certify

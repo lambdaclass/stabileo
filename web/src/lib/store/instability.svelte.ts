@@ -32,6 +32,7 @@ export const instability = {
       if (error instanceof PlateAnalysisError || error instanceof SolveAccountingError) return null;
       throw error;
     }
+    if (r.rankAnalysis === 'unavailable') return null;
     if (r.isSolvable && r.mechanismModes === 0 && r.unconstrainedDofs.length === 0) return null;
     report = r;
     forVersion = modelStore.modelVersion;

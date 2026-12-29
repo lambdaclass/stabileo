@@ -1,0 +1,15 @@
+{
+  "id": "batoz-1980",
+  "description": "The discrete Kirchhoff triangle (DKT) of Batoz, Bathe and Ho, as Stabileo's production plate element: a patch test under constant curvature, a square plate simply supported or clamped under uniform pressure or a central point load against the thin-plate solutions, two mesh patterns, and the thin limit.",
+  "plate": { "side": 1.0, "e": 200000, "nu": 0.3, "thickness": 0.01, "pressure": 10.0, "point": 10.0 },
+  "meshes": [4, 8, 16, 32],
+  "patterns": ["diagonal", "crossed"],
+  "thinLimit": [0.1, 0.01, 0.001],
+  "timoshenkoTable": { "clampedUniform": 0.00126, "clampedPoint": 0.00560, "source": "Timoshenko and Woinowsky-Krieger, Theory of Plates and Shells (1959), tables 35 and 37, square plate, three significant figures" },
+  "patch": {
+    "nodes": [[0, 0], [0.24, 0], [0.24, 0.12], [0, 0.12], [0.04, 0.02], [0.18, 0.03], [0.16, 0.08], [0.08, 0.08]],
+    "triangles": [[0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7], [4, 5, 6], [4, 6, 7]],
+    "curvature": [1.0e-3, -2.0e-3, 1.5e-3]
+  },
+  "seriesTerms": 400
+}

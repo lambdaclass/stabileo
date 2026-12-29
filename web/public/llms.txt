@@ -1,0 +1,19 @@
+# Stabileo
+
+> Free, open-source structural analysis and design in the browser: a Rust engine compiled to
+> WebAssembly, a 2D/3D editor, and concrete and steel design to several codes.
+
+## Use it from an assistant
+- [Model code](https://stabileo.com/ai/model-code.md): write a model as text and open it in Stabileo from a link
+- [The app](https://stabileo.com/app/pro): where the engineer checks and calculates the model
+
+## What it covers
+- [Coverage](https://stabileo.com/coverage): languages, sections, materials and design codes
+- [Prices](https://stabileo.com/prices)
+
+## Evidence
+- [Paper (JAIE 2026)](https://stabileo.com/paper)
+- [Research](https://stabileo.com/research): published papers reproduced on the engine
+
+## Source
+- [Repository](https://github.com/lambdaclass/stabileo)

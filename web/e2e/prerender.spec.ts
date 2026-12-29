@@ -59,9 +59,9 @@ const ORIGIN = 'https://stabileo.com';
 
 /** A sentence that only exists in one language, from `landing.heroP`. */
 const HERO = {
-  en: 'checked against seven other finite-element programs',
-  es: 'contrastados con otros siete programas de elementos finitos',
-  pt: 'comparados com outros sete programas de elementos finitos',
+  en: 'generate your models from prompts or architectural drawings',
+  es: 'a partir de prompts o planos de arquitectura',
+  pt: 'a partir de prompts ou plantas de arquitetura',
 } as const;
 
 /** The same, for the blog index — `blog.lead`. */
@@ -146,7 +146,7 @@ test.describe('@smoke prerender', () => {
     test(`/${locale}: what a crawler reads presents PRO as available`, async ({ browser }) => {
       const { page, close } = await crawl(browser, `/${locale}/`);
       try {
-        const section = await page.locator('#prerender [data-section="pro-calc"]').innerText();
+        const section = await page.locator('#prerender [data-section="product"]').innerText();
         expect(unfinishedProClaims(section, locale, { aboutPro: true })).toEqual([]);
         expect(unfinishedProClaims(await page.locator('#prerender').innerText(), locale, { aboutPro: false })).toEqual([]);
       } finally {

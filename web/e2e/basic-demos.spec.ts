@@ -59,8 +59,8 @@ async function startDemo(page: Page, id: string) {
 }
 
 const stepId = (page: Page) => page.evaluate(() => window.__stabileo.tourStep()?.id ?? null);
-const nextButton = (page: Page) =>
-  page.locator('.tour-card button').filter({ hasText: /Siguiente|Next|→/ }).first();
+// By its class: the last card's "Next: <walkthrough>" choice also reads Next, and starts another walkthrough.
+const nextButton = (page: Page) => page.locator('.tour-card .tour-next:not([disabled])').first();
 
 /**
  * Press Next until the step actually changes.
@@ -88,15 +88,13 @@ test.describe('@smoke the tutorials menu', () => {
     await page.getByTestId('tb-file').click();
     await page.getByTestId('tb-tutorials').click();
 
-    for (const d of DEMOS) {
-      await expect(page.getByTestId(`demo-${d.id}`), d.id).toBeVisible();
-    }
     // The duration is what makes the list one somebody tries rather than
     // closes, so its absence is a defect and not a detail.
-    const items = page.getByTestId('tutorials-dialog').locator('[data-testid^="demo-"] .tut-secs');
-    expect(await items.count()).toBe(DEMOS.length);
-    for (const text of await items.allInnerTexts()) {
-      expect(text, 'every entry says how long it takes').toMatch(/^\d+s$/);
+    await expect(page.getByTestId('tutorials-tab-basic')).toHaveAttribute('aria-selected', 'true');
+    for (const d of DEMOS) {
+      await expect(page.getByTestId(`demo-${d.id}`), d.id).toBeVisible();
+      const text = await page.getByTestId(`demo-${d.id}`).locator('.tut-secs').innerText();
+      expect(text, `${d.id} says how long it takes`).toMatch(/^\d+ min$/);
     }
   });
 });

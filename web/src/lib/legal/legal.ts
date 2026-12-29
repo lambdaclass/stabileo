@@ -2,6 +2,8 @@ import { publicHref } from '../i18n/public-routes';
 import type { PublicLocale } from '../i18n/store.svelte';
 
 export const LEGAL_VERSION = '2026-10-27';
+// The terms' version, which every account accepts again when it changes; the privacy pages carry their own date.
+export const PRIVACY_VERSION = '2026-12-23';
 
 export const TERMS_PATH = '/terms';
 export const PRIVACY_PATH = '/privacy';

@@ -1,0 +1,76 @@
+{
+  "checks": [
+    {
+      "id": "patch-displacement",
+      "metric": "uniform strain on a 2 x 2 framework: interior node, relative displacement error",
+      "observed": 4.907952627344725e-17,
+      "passed": true,
+      "tolerance": 1e-10
+    },
+    {
+      "id": "patch-traction",
+      "metric": "uniform strain: edge reactions against sigma t height, largest relative error",
+      "observed": 2.0210993372731735e-16,
+      "passed": true,
+      "tolerance": 1e-10
+    },
+    {
+      "id": "below-exact",
+      "metric": "largest tip deflection over the exact one, every framework (stiffer than the plate: below 1)",
+      "observed": 0.9813037800471189,
+      "passed": true,
+      "tolerance": 1.0
+    },
+    {
+      "id": "tip-40x8",
+      "metric": "tip deflection, 40 x 8 cells: relative error",
+      "observed": 0.018696219952881114,
+      "passed": true,
+      "tolerance": 0.025
+    },
+    {
+      "id": "order",
+      "metric": "|observed order - 2| of the tip error, 20 x 4 to 40 x 8",
+      "observed": 0.0848495139978318,
+      "passed": true,
+      "tolerance": 0.15
+    },
+    {
+      "id": "richardson",
+      "metric": "Richardson-extrapolated tip deflection from the two finest frameworks: relative error",
+      "observed": 0.0014238322704993355,
+      "passed": true,
+      "tolerance": 0.003
+    }
+  ],
+  "observations": {
+    "exactTip": 0.017138888888888888,
+    "meshes": [
+      {
+        "error": -0.5413290113452285,
+        "nx": 5,
+        "ny": 1,
+        "tip": 0.007861111111110944
+      },
+      {
+        "error": -0.2306525295047408,
+        "nx": 10,
+        "ny": 2,
+        "tip": 0.013185760813765969
+      },
+      {
+        "error": -0.07051338300002624,
+        "nx": 20,
+        "ny": 4,
+        "tip": 0.01593036785247177
+      },
+      {
+        "error": -0.018696219952881114,
+        "nx": 40,
+        "ny": 8,
+        "tip": 0.01681845645247423
+      }
+    ],
+    "richardson": 0.017114485985808385
+  }
+}

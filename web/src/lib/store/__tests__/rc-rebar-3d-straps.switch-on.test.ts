@@ -15,10 +15,8 @@ import { ownStrapResults } from '../../rc-sheets/schedule/pieces';
 
 beforeAll(async () => { await wasmSolver.initSolver(); });
 
-const issue2693 = process.env.RUN_KNOWN_WRONG === '2693' ? it : it.skip;
-
 describe('the strap beams of the building between party walls', () => {
-  issue2693('known wrong result: #2693 span between their supports along their axis, and hold every bar inside the concrete', async () => {
+  it('span between their supports along their axis, and hold every bar inside the concrete', async () => {
     await solvedExample('pro-rc-party-wall');
     patchDesignData({ propertyLines: { minX: true, maxX: true } });
     setFoundationSystem('footings');

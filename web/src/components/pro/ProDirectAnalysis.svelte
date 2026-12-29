@@ -1,6 +1,6 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { signedAxisText, signedNamesIn } from '../../lib/axes/typed-frame';
-  import Hint from './Hint.svelte';
   /**
    * The direct analysis method, run and read: its settings, a row per combination saying where the
    * notional loads went, the drift ratio, how many members took τb below one, and whether a
@@ -16,8 +16,8 @@
 </script>
 
 <div class="da" data-testid="direct-analysis">
-  <Hint text={signedNamesIn(t('direct.note'))} />
   <div class="pk-row da-settings">
+    <InfoTip text={signedNamesIn(t('direct.note'))} />
     <label>{t('direct.notional')}
       <input type="number" min="0" max="0.01" step="0.001" bind:value={directAnalysis.settings.notional} data-testid="direct-notional" />
     </label>
@@ -27,7 +27,7 @@
         <option value="unity">{t('direct.tauB.unity')}</option>
       </select>
     </label>
-    <button class="pk-btn" disabled={directAnalysis.running} onclick={() => directAnalysis.run()} data-testid="direct-run">
+    <button class="pk-btn" disabled={directAnalysis.running} onclick={() => directAnalysis.runDirectMethod()} data-testid="direct-run">
       {directAnalysis.running ? t('direct.running') : t('direct.run')}
     </button>
   </div>

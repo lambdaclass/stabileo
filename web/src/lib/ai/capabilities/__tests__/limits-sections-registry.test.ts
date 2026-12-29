@@ -50,7 +50,12 @@ describe('sections', () => {
   });
 
   it('returns undefined for an unknown profile', () => {
-    expect(lookupSection('W 12x26')).toBeUndefined();
+    expect(lookupSection('XQ 999')).toBeUndefined();
+  });
+
+  it('takes any profile of the steel catalogue by its name, not only the listed ones', () => {
+    expect(lookupSection('HEB 160')).toMatchObject({ name: 'HEB 160', shape: 'H' });
+    expect(lookupSection('L 101.6x101.6x9.5')).toMatchObject({ shape: 'L' });
   });
 });
 
@@ -77,7 +82,8 @@ describe('registry', () => {
     expect(text).toContain('support_left: string (default: "pinned")');
     expect(text).toContain('n_panels: u32 (default: 4)');
     expect(text).not.toContain('Negative = downward');
-    expect(text).toContain('up on one drawn right to left');
+    expect(text).toContain('negative pushes down on any member that is not vertical, whichever of its ends is node I');
+    expect(text).not.toContain('drawn right to left');
   });
 
   it('tells the model that grown members carry no loads', () => {
@@ -93,19 +99,17 @@ describe('registry', () => {
     expect(text).toContain('Support types: fixed3d, pinned3d');
   });
 
-  it('prompt lists sections', () => {
+  it('the prompt names profiles and concrete sections, and gives no properties to copy', () => {
     const text = promptText('2d');
-    expect(text).toContain('IPE 300 (a=0.005380, iz=0.00008356, iy=0.000006040)');
-    expect(text).toContain('HEB 300 (a=0.01490, iz=0.0002517, iy=0.00008563)');
-    expect(text).toContain('leave j out');
-    expect(text).not.toMatch(/\bj=/);
+    for (const name of ['IPE 300', 'HEB 300', 'H.A. Cuad 30 cm', 'H.A. Rect 30x60 cm']) expect(text).toContain(name);
+    expect(text).not.toMatch(/\b(a|iy|iz|j)=/);
   });
 
   it('tool definitions: 2D without model has 2D generators plus create_model', () => {
     const names = toolDefinitions('2d', false).map((t) => t.name);
     expect(names).toEqual([
       'create_beam', 'create_cantilever', 'create_continuous_beam', 'create_portal_frame',
-      'create_truss', 'create_multi_story_frame', 'create_model',
+      'create_truss', 'create_multi_story_frame', 'create_model', 'create_roof_truss', 'ask_before_building',
     ]);
   });
 
@@ -117,7 +121,9 @@ describe('registry', () => {
     expect(promptText('3d')).not.toContain('create_beam');
     expect(names).toContain('add_bay');
     expect(names).toContain('delete_load');
-    expect(names[names.length - 1]).toBe('create_model');
+    expect(names).toContain('create_model');
+    expect(names.at(-1)).toBe('edit_model');
+    expect(toolDefinitions('3d', false).map((t) => t.name)).not.toContain('edit_model');
   });
 
   it('every tool schema requires interpretation and maps parameter types', () => {

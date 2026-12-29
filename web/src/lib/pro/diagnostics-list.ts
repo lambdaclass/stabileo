@@ -12,6 +12,7 @@ import { modelStore } from '../store/model.svelte';
 import { resultsStore } from '../store/results.svelte';
 import { uiStore } from '../store/ui.svelte';
 import { t, i18n } from '../i18n';
+import { knownIssueMessage } from '../engine/known-issue-message';
 
 export interface DiagnosticGroup {
   key: string;
@@ -19,7 +20,7 @@ export interface DiagnosticGroup {
   items: SolverDiagnostic[];
 }
 
-function modelChecks(): SolverDiagnostic[] {
+export function modelChecks(): SolverDiagnostic[] {
   void (modelStore.nodes.size + modelStore.elements.size + modelStore.supports.size + modelStore.loads.length + modelStore.materials.size
     + modelStore.sections.size + modelStore.model.loadCases.length + (modelStore.model.plates?.size ?? 0) + (modelStore.model.quads?.size ?? 0));
   return checkModel({
@@ -34,15 +35,16 @@ function modelChecks(): SolverDiagnostic[] {
     quads: modelStore.model.quads,
     connectors: modelStore.model.connectors,
     constraints: modelStore.model.constraints,
+    groups: modelStore.model.groups,
     combinations: modelStore.combinations,
     selfWeightCaseIds: (modelStore.analysis?.selfWeight ?? []).map((w) => w.caseId),
   });
 }
 
-function sanityChecks(is3D: boolean): SolverDiagnostic[] {
-  if (!is3D) return [];
+/** The engine's sanity review of the model on the canvas and its results; null when it cannot run. */
+export function modelSanityReview() {
   const perCase = resultsStore.perCase3D;
-  const reviewed = reviewModelSanity({
+  return reviewModelSanity({
     model: { ...(modelStore.model as object), nodes: modelStore.nodes, elements: modelStore.elements, materials: modelStore.materials,
       sections: modelStore.sections, supports: modelStore.supports, loads: modelStore.loads, loadCases: modelStore.model.loadCases } as never,
     perCase,
@@ -51,6 +53,11 @@ function sanityChecks(is3D: boolean): SolverDiagnostic[] {
     includeSelfWeight: uiStore.includeSelfWeight,
     leftHand: uiStore.axisConvention3D === 'leftHand',
   });
+}
+
+function sanityChecks(is3D: boolean): SolverDiagnostic[] {
+  if (!is3D) return [];
+  const reviewed = modelSanityReview();
   return reviewed ? sanityDiagnostics(reviewed.report, reviewed.shellKeys, t, i18n.locale) : [];
 }
 
@@ -84,6 +91,22 @@ export function groupDiagnostics(list: readonly SolverDiagnostic[]): DiagnosticG
     else groups.set(key, { key, first: d, items: [d] });
   }
   return [...groups.values()];
+}
+
+const GRAVITY: Record<string, number> = { error: 0, warning: 1 };
+
+/** Basic's list of what the solve said: the gates', the solver's and the notices, one group for each thing said, the gravest first. */
+export function basicFindings(is3D: boolean): DiagnosticGroup[] {
+  const notices = is3D ? resultsStore.knownIssues3D : resultsStore.knownIssues;
+  const found: SolverDiagnostic[] = [
+    ...(is3D ? resultsStore.diagnostics3D : resultsStore.diagnostics),
+    ...(is3D ? resultsStore.structuredDiagnostics3D : resultsStore.structuredDiagnostics),
+    ...(is3D ? resultsStore.solverDiagnostics3D : resultsStore.solverDiagnostics),
+  ].map((d) => ({ ...d, source: '' as never, message: 'phase' in d && typeof d.phase === 'string' ? knownIssueMessage({ ...d, phase: d.phase } as never) : d.message }) as SolverDiagnostic);
+  for (const message of notices.messages) {
+    if (!found.some((d) => d.message === message)) found.push({ source: '' as never, code: 'known_issue', message, severity: notices.refused ? 'error' : 'warning' } as SolverDiagnostic);
+  }
+  return groupDiagnostics(found).sort((a, b) => (GRAVITY[a.first.severity] ?? 2) - (GRAVITY[b.first.severity] ?? 2));
 }
 
 export { withoutIssueRef } from './diagnostic-text';

@@ -19,7 +19,7 @@ describe('the ribbon command that opens the reinforcement sheets says the module
     const html = render(ProRibbon).body;
     expect(badge(html)).toBe(en['rcSheets.testingBadge']);
     expect(hint(html)?.startsWith(en['rcSheets.testingNotice'])).toBe(true);
-    expect(html).toContain(`title="${en['rcSheets.cmd']} — ${en['rcSheets.testingNotice']}`);
+    expect(html).toContain(`title="${en['proRibbon.cmdRcSheets']} — ${en['rcSheets.testingNotice']}`);
   });
 
   it('follows the language', async () => {
@@ -31,9 +31,9 @@ describe('the ribbon command that opens the reinforcement sheets says the module
     expect(hint(html)?.startsWith(es['rcSheets.testingNotice'])).toBe(true);
   });
 
-  it('no other command carries the badge', () => {
+  it('only the concrete sheets and the timber and special element sheets carry the badge', () => {
     setLocale('en');
     uiStore.proActiveTab = 'rcSheets';
-    expect(render(ProRibbon).body.match(/data-testid="pr-cmd-testing-/g)).toHaveLength(1);
+    expect([...render(ProRibbon).body.matchAll(/data-testid="pr-cmd-testing-([^"]+)"/g)].map((m) => m[1]).sort()).toEqual(['otherSheets', 'rcSheets']);
   });
 });

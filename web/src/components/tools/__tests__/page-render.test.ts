@@ -8,23 +8,26 @@ import { TOOL_IDS } from '../calculators';
 import { batchTranslations } from '../batch-i18n';
 import { hubTranslations } from '../hub-i18n';
 import { TOOLS, TOPICS } from '../registry';
+import { STUDIO_IDS, studioTitles } from '../studio/titles';
+import { loadStrings } from '../studio/kit/strings';
 import { setPublicLocale } from '../../../lib/i18n/store.svelte';
 import { PUBLIC_LOCALES } from '../../../lib/i18n/offered';
 
 const { tools } = buildFeatures();
+const studios: readonly string[] = tools ? STUDIO_IDS : [];
 const indexTools = tools ? TOOLS.map(tool => tool.id) : MAIN_TOOL_IDS;
 
 afterEach(() => setPublicLocale('en'));
 
 for (const locale of PUBLIC_LOCALES) {
-  for (const id of BATCH_IDS) {
+  for (const id of BATCH_IDS.filter(id => !studios.includes(id))) {
     it(`renders ${id} in ${locale}`, async () => {
       setPublicLocale(locale);
       const ToolsPage = await loadToolsPage(`/tools/${id}`);
       const { body } = render(ToolsPage, { props: { path: `/tools/${id}` } });
       expect(body).toContain(batchTranslations[locale][`tools.${id}`]);
       expect(body).toContain('class="tool-layout');
-      expect(body).toContain(tools ? 'class="tool-main' : 'class="tool-inputs');
+      expect(body).toContain('class="tool-inputs');
       expect(body).toContain('<form');
       expect(body).toContain(`href="/${locale}/tools/"`);
       expect(body).not.toMatch(/>tools\.[\w.-]+</);
@@ -33,13 +36,29 @@ for (const locale of PUBLIC_LOCALES) {
 }
 
 for (const locale of PUBLIC_LOCALES) {
-  for (const id of TOOL_IDS) {
+  for (const id of studios) {
+    it(`renders the ${id} studio in ${locale}, in its language`, async () => {
+      setPublicLocale(locale);
+      const ToolsPage = await loadToolsPage(`/tools/${id}`);
+      await loadStrings(locale);
+      const { body } = render(ToolsPage, { props: { path: `/tools/${id}` } });
+      expect(body).toContain('data-testid="studio"');
+      expect(body).toContain(studioTitles[locale][`tools.${id}`]);
+      expect(body).toContain(`href="/${locale}/tools/"`);
+      expect(body).not.toMatch(/\b(tools|studio)\.[\w.-]+</);
+      expect(body).not.toMatch(/\{\w+\}/);
+    });
+  }
+}
+
+for (const locale of PUBLIC_LOCALES) {
+  for (const id of TOOL_IDS.filter(id => !studios.includes(id))) {
     it(`renders the ${id} calculator with its viewer in ${locale}`, async () => {
       setPublicLocale(locale);
       const ToolsPage = await loadToolsPage(`/tools/${id}`);
       const { body } = render(ToolsPage, { props: { path: `/tools/${id}` } });
       expect(body).toContain('class="tool-layout');
-      expect(body).toContain(tools ? 'class="tool-main' : 'class="tool-inputs');
+      expect(body).toContain('class="tool-inputs');
       expect(body).not.toMatch(/>tools\.[\w.-]+</);
     });
   }
@@ -55,7 +74,7 @@ for (const locale of PUBLIC_LOCALES) {
       expect(body).toContain('class="tool-layout');
       expect(body).toContain('data-testid="share-link"');
       expect(body).toContain(`/${locale}/tools/${tool.id}/`);
-      expect(body).not.toContain('/examples/');
+      expect(body).not.toMatch(/\/examples\/[a-z]/);
       expect(body).not.toMatch(/>tools\.[\w.-]+</);
     });
   }

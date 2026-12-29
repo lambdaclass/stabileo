@@ -107,6 +107,7 @@ pub struct CertifiedHarmonic {
 /// Solve 2D harmonic analysis and certify the response at every frequency.
 pub fn certify_harmonic_2d(input: &HarmonicInput) -> Result<CertifiedHarmonic, String> {
     super::finite::check_input(input)?;
+    crate::element::connector::refuse_damped(&input.solver.connectors, "Harmonic certification (the certificate covers Rayleigh damping only)")?;
     let (results, damping) = solve_harmonic_2d_with_damping(input)?;
     super::finite::check_results(&results)?;
     let certificate = certify_harmonic_results_2d(input, &results, damping);
@@ -116,6 +117,7 @@ pub fn certify_harmonic_2d(input: &HarmonicInput) -> Result<CertifiedHarmonic, S
 /// Solve 3D harmonic analysis and certify the response at every frequency.
 pub fn certify_harmonic_3d(input: &HarmonicInput3D) -> Result<CertifiedHarmonic, String> {
     super::finite::check_input(input)?;
+    crate::element::connector::refuse_damped(&input.solver.connectors, "Harmonic certification (the certificate covers Rayleigh damping only)")?;
     let (results, damping) = solve_harmonic_3d_with_damping(input)?;
     super::finite::check_results(&results)?;
     let certificate = certify_harmonic_results_3d(input, &results, damping);
@@ -157,6 +159,9 @@ pub fn certify_harmonic_results_2d(
         if !s.constraints.is_empty() {
             return Err("unsupported: constraints".into());
         }
+        if crate::element::connector::any_damped(&s.connectors) {
+            return Err("unsupported: connector damping (the certificate covers Rayleigh damping only)".into());
+        }
         let dof = DofNumbering::build_2d(s);
         let stiff = assemble_stiffness_sparse_2d(s, &dof);
         if !stiff.inclined_transforms_2d.is_empty() {
@@ -187,6 +192,9 @@ pub fn certify_harmonic_results_3d(
         let s = &crate::solver::linear::expand_curved_beams_3d(&input.solver);
         if !s.constraints.is_empty() {
             return Err("unsupported: constraints".into());
+        }
+        if crate::element::connector::any_damped(&s.connectors) {
+            return Err("unsupported: connector damping (the certificate covers Rayleigh damping only)".into());
         }
         let dof = DofNumbering::build_3d(s);
         let asm = assemble_sparse_3d(s, &dof, false);

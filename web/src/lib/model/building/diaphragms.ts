@@ -7,6 +7,7 @@
  */
 import { modelStore } from '../../store/model.svelte';
 import { detectFloorLevels } from '../../engine/rigid-diaphragm';
+import { nodeZ } from './draw-on-plan';
 
 export interface DiaphragmReport { added: number; base: number; existing: number }
 
@@ -41,7 +42,7 @@ export function addLevelDiaphragms(levels: number[] = nodeLevels(), tol = 0.05):
 export function constraintIndexesAt(z: number, tol = 0.05): number[] {
   const out: number[] = [];
   modelStore.constraints.forEach((c, i) => {
-    if (c.type === 'diaphragm' && Math.abs((modelStore.nodes.get(c.masterNode)?.z ?? NaN) - z) < tol) out.push(i);
+    if (c.type === 'diaphragm' && Math.abs(nodeZ(c.masterNode) - z) < tol) out.push(i);
   });
   return out;
 }

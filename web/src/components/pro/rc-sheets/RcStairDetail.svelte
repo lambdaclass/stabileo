@@ -17,9 +17,7 @@
   const parts = $derived((['main', 'top', 'dist'] as const).filter((k) => !!row.adopted[k]));
 </script>
 
-{#if row.unsupported}
-  <p class="note" data-testid="rc-stair-unsupported">{t('rcSheets.stair.unsupported')}</p>
-{:else if !row.design}
+{#if !row.design}
   <p class="note" data-testid="rc-stair-withheld">{row.verifications.map((v) => t(v.label)).join(' · ')}</p>
 {:else}
   {#if row.demand.presumed.length}

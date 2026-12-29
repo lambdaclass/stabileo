@@ -85,6 +85,8 @@ function modelData(): ContextModelData {
 
 type AutoDesignOptions = { maxRunMs?: number; deferDetailing?: boolean; edited?: 'keep' | 'overwrite' };
 
+type AutoDesignResult = CommandResult & { outcomes?: ReadonlyMap<number, MemberDesignOutcome>; unreached?: ReadonlySet<number> };
+
 type DesignFamilyOptions = { verifierId?: string; edited?: 'keep' | 'overwrite'; maxRunMs?: number };
 
 const SUPERSEDED = 'design.error.runSuperseded';
@@ -337,11 +339,11 @@ function createDesignRunStore() {
    *    (failing) candidates are retained on the outcome for review and are never
    *    assigned, never certified and never counted as passing.
    */
-  function autoDesign(elementIds: Iterable<number>, opts: AutoDesignOptions = {}): CommandResult {
+  function autoDesign(elementIds: Iterable<number>, opts: AutoDesignOptions = {}): AutoDesignResult {
     return drain(autoDesignStages(elementIds, opts));
   }
 
-  function autoDesignStages(elementIds: Iterable<number>, opts: AutoDesignOptions = {}): Generator<void, CommandResult, void> {
+  function autoDesignStages(elementIds: Iterable<number>, opts: AutoDesignOptions = {}): Generator<void, AutoDesignResult, void> {
     return exclusiveRun(autoDesignSteps(elementIds, opts), supersededCommand);
   }
 
@@ -354,7 +356,7 @@ function createDesignRunStore() {
      * never redesigned.
      */
     opts: AutoDesignOptions,
-  ): Generator<void, CommandResult, void> {
+  ): Generator<void, AutoDesignResult, void> {
     lastError = null;
     const a = adapter();
     if (!a) return fail('design.error.noAdapter');
@@ -395,8 +397,12 @@ function createDesignRunStore() {
       });
       yield;
       summary.outcomes = spanOutcomesToPieces(summary.outcomes, ctxOf);
-      publishOutcomes(summary, opts.deferDetailing ?? false);
-      return { ok: true };
+      summary.notReached = all.length - summary.outcomes.size;
+      publishOutcomes(summary, summary.aborted || !!opts.deferDetailing);
+      const status = summary.aborted
+        ? fail('design.cmd.truncated', { notReached: summary.notReached })
+        : { ok: true };
+      return { ...status, outcomes: summary.outcomes, unreached: summary.aborted ? new Set(all.map(ctx => ctx.elementId).filter(id => !summary.outcomes.has(id))) : undefined };
     } finally {
       if (flagsOwner === owner) {
         flagsOwner = null;
@@ -633,30 +639,45 @@ function createDesignRunStore() {
         const target = FRAME_FAMILIES
           .filter((f) => chosen.has(f))
           .flatMap((f) => byFamily.get(f) ?? []);
+        let run: AutoDesignResult | undefined;
         if (target.length > 0) {
-          // The global command owns detailing, including its verifier. Run its feedback
-          // once, before reading the repaired outcomes into the family summaries.
-          yield* autoDesignSteps(target, { deferDetailing: true, maxRunMs: opts.maxRunMs, ...(opts.edited ? { edited: opts.edited } : {}) });
+          run = yield* autoDesignSteps(target, { ...opts, deferDetailing: true });
           yield;
-          detailingStore.generate({ verifierId: opts.verifierId });
+        }
+        let completion = run;
+        if (run?.ok && !detailingStore.generate({ verifierId: opts.verifierId })) {
+          completion = detailingStore.lastError
+            ? fail('design.reason.generic', { detail: detailingStore.lastError })
+            : fail('report.qty.noDetailing');
         }
 
         for (const f of FRAME_FAMILIES) {
           if (!chosen.has(f)) { families.push(emptyFamilyResult(f, 'skipped')); continue; }
           const ids = byFamily.get(f) ?? [];
           if (ids.length === 0) { families.push(emptyFamilyResult(f, 'noElements')); continue; }
+          let processed = 0;
           let designed = 0;
           let refused = 0;
           let notModelled = 0;
+          let awaitingDetailing = 0;
           for (const id of ids) {
-            const o = verificationStore.outcomeFor(id);
-            if (!o) continue;
+            const reached = run?.outcomes?.get(id);
+            if (!reached) continue;
+            processed++;
+            const o = verificationStore.outcomeFor(id) ?? reached;
             if (o.outcome !== 'VERIFIED') refused += 1;
-            else if (o.accepted) designed += 1;
+            else if (o.accepted && completion?.ok) designed += 1;
+            else if (o.accepted) awaitingDetailing += 1;
             else notModelled += 1;
           }
+          const notReached = ids.filter(id => run?.unreached?.has(id)).length;
+          const failure = run?.unreached && notReached === 0
+            ? (awaitingDetailing ? fail('report.qty.noDetailing') : undefined)
+            : completion?.ok === false ? completion : undefined;
           families.push({
-            family: f, state: 'designed', processed: ids.length, designed, refused, notModelled,
+            family: f, state: failure ? 'failed' : 'designed',
+            processed, designed, refused, notModelled, ...(awaitingDetailing && { awaitingDetailing }),
+            ...(failure && { errorKey: failure.reasonKey, errorParams: notReached ? { notReached } : failure.params }),
           });
         }
       }

@@ -105,12 +105,13 @@ export function integrateWindPressure(length: number, boundaries: readonly numbe
 }
 
 function projectPressure(start: number, length: number, boundaries: readonly number[], pressure: (z: number) => number,
-  declaredBreaks: readonly number[] | undefined, fixedGeometry: boolean): WindPressurePart[] {
+  declaredBreaks: readonly number[] | undefined, fixedGeometry: boolean, closes = false): WindPressurePart[] {
   if (!(Number.isFinite(length) && length > 0)) throw new WindPressureRefusal('wind.pressure.invalidCarrier');
   const local = (z: number) => z - start;
   const interiorCuts = (points: readonly number[]) => [...new Set(points.map(local).filter(s => s > 0 && s < length))].sort((a, b) => a - b);
   const cuts = [0, ...interiorCuts(fixedGeometry ? boundaries : [...boundaries, ...(declaredBreaks ?? [])]), length];
   const curvatureBreaks = fixedGeometry && declaredBreaks?.every(Number.isFinite) ? interiorCuts(declaredBreaks) : undefined;
+  const smoothBetweenCuts = !fixedGeometry && !closes && !!declaredBreaks?.every(Number.isFinite);
   const faces = new Map([...boundaries, ...(declaredBreaks ?? [])].map(z => [local(z), z]));
   type Moments = [number, number, number, number];
   type Integral = { moments: Moments; min: number; max: number };
@@ -189,6 +190,13 @@ function projectPressure(start: number, length: number, boundaries: readonly num
     const parts: [WindPressurePart, WindPressurePart] = [part(a, mid, u1, v1), part(mid, b, u2, v2)];
     return Math.abs(parts[0].force - integrate(a, mid).moments[0]) <= relativePressureLimit * peak * span ? parts : null;
   };
+  const followsPressure = (parts: readonly WindPressurePart[], integral: Integral) => {
+    const limit = relativePressureLimit * Math.max(Math.abs(integral.min), Math.abs(integral.max));
+    return parts.every(({ a, b, q, qJ }) => pressureQuadrature.every(([x]) => {
+      const t = (1 + x!) / 2;
+      return Math.abs(q + (qJ - q) * t - value(a + (b - a) * t)) <= limit;
+    }));
+  };
   const approximate = (a: number, b: number, depth: number, certifiesCuts: ReturnType<typeof cutForceCertificate> | undefined): WindPressurePart[] => {
     const span = b - a, integral = integrate(a, b), [force, first] = integral.moments;
     const mean = force / span, delta = 6 * (first - span / 2 * force) / span ** 2;
@@ -204,8 +212,8 @@ function projectPressure(start: number, length: number, boundaries: readonly num
     const mid = (a + b) / 2;
     let parts: [WindPressurePart] | [WindPressurePart, WindPressurePart] | null = null;
     if (accurate) parts = [{ a, b, q, qJ, force: replacement[0], first: a * replacement[0] + replacement[1] }];
-    else if (depth === 0 && certifiesCuts) parts = twoParts(a, b, integral);
-    if (parts && (!certifiesCuts || certifiesCuts(parts))) return parts;
+    else if (certifiesCuts || smoothBetweenCuts) parts = twoParts(a, b, integral);
+    if (parts && (accurate || certifiesCuts || followsPressure(parts, integral)) && (!certifiesCuts || certifiesCuts(parts))) return parts;
     if (depth === 24) throw new WindPressureRefusal('wind.pressure.integrationUnresolved');
     const breaks = curvatureBreaks?.filter(s => s > a && s < b);
     const split = breaks?.length ? breaks[Math.floor(breaks.length / 2)]! : mid;
@@ -237,6 +245,8 @@ export type WindHeightResult = {
   baseLoads: Map<number, number>;
   torque: 'unsupported' | 'resolved';
   members: WindHeightMember[];
+  /** Wind on a band above every carrier (a lift overrun, a parapet of walls), lumped on the carriers' top nodes, per unit direction; `cx`, `cy`, `cm` carry its torque per metre of eccentricity. */
+  tops?: Array<{ nodeId: number; force: number; cx: number; cy: number; cm: number }>;
 };
 
 export function globalMemberLine(elementId: number, a: number, b: number, qX: number, qXJ: number, qY: number, qYJ: number) {
@@ -252,14 +262,16 @@ export function windHeightLoads(field: WindHeightResult, fx: number, fy: number,
       fx * p.q + eccentricity * torque.cx, fx * p.qJ + eccentricity * torque.cxJ,
       fy * p.q + eccentricity * torque.cy, fy * p.qJ + eccentricity * torque.cyJ), facet: -1 };
   });
-  return { nodal: [], baseLoads: [], distributed };
+  const nodal = (field.tops ?? []).map(t => ({ nodeId: t.nodeId, fx: fx * t.force + eccentricity * t.cx, fy: fy * t.force + eccentricity * t.cy, mz: eccentricity * t.cm }));
+  return { nodal, baseLoads: [], distributed };
 }
 
 function heightMembers(model: WindModel, from: number, to: number, region?: ReadonlySet<number>) {
+  const beamNodes = new Set<number>();
   const members = [...model.elements.values()].flatMap(e => {
     const p = model.nodes.get(e.nodeI)!, q = model.nodes.get(e.nodeJ)!;
     const a = Z(p) <= Z(q) ? p : q, b = a === p ? q : p;
-    if (Z(b) - Z(a) <= 1e-8) return [];
+    if (Z(b) - Z(a) <= 1e-8) { beamNodes.add(p.id); beamNodes.add(q.id); return []; }
     return [{ a, b, e }];
   });
   const at = (m: typeof members[number], z: number) => {
@@ -285,8 +297,10 @@ function heightMembers(model: WindModel, from: number, to: number, region?: Read
     if (region && !(region.has(m.a.id) && region.has(m.b.id)) && !(region.has(m.b.id) && Z(m.a) <= from)) return [];
     const chain = chains[i]!;
     const legs = chains.filter(c => c.lo <= chain.lo && c.hi >= chain.hi && c.slope < chain.slope - 64 * Number.EPSILON * Math.max(c.slope, chain.slope));
-    const connectsLegs = legs.some(c => coincides(at(c.m, chain.lo), at(m, chain.lo))) && legs.some(c => coincides(at(c.m, chain.hi), at(m, chain.hi)));
-    return connectsLegs ? [] : [{ ...m, lo: chain.lo, hi: chain.hi, lower: chain.lower, upper: chain.upper }];
+    const onLeg = (z: number) => legs.some(c => coincides(at(c.m, z), at(m, z)));
+    const bottom = onLeg(chain.lo), top = onLeg(chain.hi);
+    const brace = (bottom && top) || (legs.length > 0 && ((bottom && beamNodes.has(chain.upper.id)) || (top && beamNodes.has(chain.lower.id))));
+    return brace ? [] : [{ ...m, lo: chain.lo, hi: chain.hi, lower: chain.lower, upper: chain.upper }];
   });
 }
 
@@ -379,7 +393,29 @@ export function windHeightField(input: {
       : undefined;
     return { lo, hi, mid, active, widthKind, apex, supported: !!apex || levelLoadTorqueSupportedAlong(sectionAt(active, lo), sectionAt(active, hi)) };
   });
+  const tops: NonNullable<WindHeightResult['tops']> = [];
+  let carrierTop = -Infinity;
+  for (const m of members) carrierTop = Math.max(carrierTop, Z(m.b));
   for (const { lo, hi, mid, active, widthKind, apex, supported } of bands) {
+    if (!active.length && lo >= carrierTop - 1e-9) {
+      const ends = members.filter(m => Math.abs(Z(m.b) - carrierTop) <= 1e-9).map(m => m.b).filter((p, i, a) => a.findIndex(q => q.id === p.id) === i);
+      if (!ends.length) throw new WindPressureRefusal('wind.pressure.heightGap');
+      const coords = ends.map(p => p[cross]);
+      const width = input.width ?? (Math.max(...coords) - Math.min(...coords));
+      if (!(width > 0)) throw new WindPressureRefusal('wind.pressure.heightGap');
+      const shares = carrierShares(ends, axis);
+      const n = 16, h = (hi - lo) / n;
+      let integral = 0;
+      for (let k = 0; k <= n; k++) integral += (k === 0 || k === n ? 1 : k % 2 ? 4 : 2) * input.pressure(lo + k * h, width, input.width === undefined ? 'physical' : 'declared');
+      const force = integral * h / 3 * width;
+      const twist = prepareLevelLoads(new Map(ends.map(p => [p.id, p])), ends.map(p => p.id))(0, 0, force);
+      ends.forEach((p, j) => {
+        const f = force * shares[j]!;
+        tops.push({ nodeId: p.id, force: f, cx: twist[j]!.fx, cy: twist[j]!.fy, cm: twist[j]!.mz });
+        add(p.id, f);
+      });
+      continue;
+    }
     if (!active.length) throw new WindPressureRefusal('wind.pressure.heightGap');
     const stationary = active.every(m => m.a.x === m.b.x && m.a.y === m.b.y);
     const geometry = (z: number) => {
@@ -426,7 +462,7 @@ export function windHeightField(input: {
       const parts = components.map((f, i) => {
         const key = componentKeys[i];
         if (key !== undefined && fixedIntegrals.has(key)) return fixedIntegrals.get(key)!;
-        const parts = projectPressure(lo, hi - lo, input.boundaries ?? [], f, input.pressure.curvatureBreaks, !!fixedGeometry);
+        const parts = projectPressure(lo, hi - lo, input.boundaries ?? [], f, input.pressure.curvatureBreaks, !!fixedGeometry, !!apex);
         if (key !== undefined) fixedIntegrals.set(key, parts);
         return parts;
       });
@@ -455,5 +491,5 @@ export function windHeightField(input: {
       }
     });
   }
-  return { loads, baseLoads, torque: bands.every(b => b.supported) ? 'resolved' : 'unsupported', members: memberLoads };
+  return { loads, baseLoads, torque: bands.every(b => b.supported || !b.active.length) ? 'resolved' : 'unsupported', members: memberLoads, ...(tops.length ? { tops } : {}) };
 }

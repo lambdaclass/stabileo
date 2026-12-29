@@ -7,13 +7,14 @@
  * only looked at the panel.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { test, expect, loadModel, solveModel, rcFootingProject } from './fixtures';
+import { test, expect, loadModel, solveModel, rcFootingProject, detailedLoadCard, showLoadList, showLoadDefine } from './fixtures';
 import type { Page } from '@playwright/test';
 
 
 async function openLoads(page: Page) {
   await page.getByTestId('pr-stage-model').click();
   await page.getByTestId('pr-cmd-loads').click();
+  await showLoadList(page);
   await expect(page.getByTestId('load-tables')).toBeVisible();
 }
 
@@ -35,12 +36,13 @@ test.describe('@slow PRO analysis rules', () => {
     await expect.poll(async () => (await rules(page))?.selfWeight?.[0]?.factor).toBe(-1.1);
 
     // Added from the card: the same case, axis and reach takes the new factor in place.
+    await showLoadDefine(page);
     await page.getByTestId('write-load').click();
+    await detailedLoadCard(page);
     await page.getByTestId('wl-kind').selectOption('selfWeight');
     await expect(page.getByTestId('load-target-by')).toHaveValue('all');
     await page.getByTestId('wl-add').click();
     await expect(page.getByTestId('wl-done')).toBeVisible();
-    await expect(page.getByTestId('sw-row')).toHaveCount(1);
     await expect.poll(async () => (await rules(page))?.selfWeight).toEqual([{ caseId: 1, direction: 'Z', factor: -1 }]);
 
     // On two members: a second rule.
@@ -48,6 +50,7 @@ test.describe('@slow PRO analysis rules', () => {
     await page.getByTestId('load-target-ids').fill(`${m1}, ${m2}`);
     await page.getByTestId('wl-sw-factor').fill('-0,5');
     await page.getByTestId('wl-add').click();
+    await showLoadList(page);
     await expect(page.getByTestId('sw-row')).toHaveCount(2);
     await expect.poll(async () => (await rules(page))?.selfWeight?.[1]).toEqual({ caseId: 1, direction: 'Z', factor: -0.5, elements: [m1, m2].sort((a, b) => a! - b!) });
     await expect(page.getByTestId('sw-row').nth(1)).toContainText('2 members');
@@ -73,7 +76,7 @@ test.describe('@slow PRO analysis rules', () => {
   test('a distributed load takes its axes from the table', async ({ pro: page }) => {
     await loadModel(page, 'rc-design-qa-8');
     await openLoads(page);
-    const first = page.locator('.pro-loads-table:not([data-testid="lt-sw"]) tbody tr').first();
+    const first = page.locator('[data-testid="lt-table-distributed"] tbody tr').first();
     // The frame's list is built when the select is used (`LazySelect`), as a reader's focus or tap does.
     const frame = first.locator('select.inp-cell');
     await frame.focus();

@@ -1109,3 +1109,21 @@ describe('Additional edge cases (3D)', () => {
     }
   });
 });
+
+describe('a model too large for the dense rank check', () => {
+  it('gets the degree and no engine verdict, rather than a heap the engine cannot allocate', async () => {
+    const { initSolver } = await import('../wasm-solver');
+    const { DENSE_KINEMATIC_DOFS } = await import('../kinematic-3d');
+    await initSolver();
+    const n = DENSE_KINEMATIC_DOFS / 6 + 1;
+    const input = makeInput3D({
+      nodes: Array.from({ length: n }, (_, k) => [k + 1, k, 0, 0] as [number, number, number, number]),
+      elements: Array.from({ length: n - 1 }, (_, k) => [k + 1, k + 1, k + 2, 'frame'] as [number, number, number, 'frame']),
+      supports: [{ id: 1, nodeId: 1, rx: true, ry: true, rz: true, rrx: true, rry: true, rrz: true }],
+    });
+    const r = analyzeKinematics3D(input);
+    expect(r.rankAnalysis).toBe('unavailable');
+    expect(r.degree).toBe(0);
+    expect(r.diagnosis).toMatch(/too large|demasiado grande/);
+  });
+});

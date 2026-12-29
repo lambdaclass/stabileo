@@ -33,6 +33,18 @@ test.describe('@slow PRO tables on a large model', () => {
       expect(r.rows, `${tab}: the first batch, not every row`).toBeLessThan(200);
       expect(r.options, `${tab}: one option per closed select`).toBeLessThan(400);
     }
+    // The loads list too: its rows in batches, a case select per row closed.
+    await page.evaluate(() => window.__stabileoActions.openProTab('loads'));
+    await expect(page.getByTestId('loads-view-list')).toBeVisible();
+    // Switched and counted in one evaluate, as `opened` does: a click from the runner lets frames pass.
+    const list = await page.evaluate(async () => {
+      (document.querySelector('[data-testid="loads-view-list"]') as HTMLButtonElement).click();
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const panel = document.querySelector('[data-testid="load-list"]')!;
+      return { rows: panel.querySelectorAll('[data-testid^="lt-table-"] tbody tr').length, options: panel.querySelectorAll('[data-testid^="lt-table-"] option').length };
+    });
+    expect(list.rows, 'loads list: the first batch, not every row').toBeLessThan(200);
+    expect(list.options, 'loads list: one option per closed select').toBeLessThan(800);
     // The rest follows, and every member gets its row.
     await page.evaluate(() => window.__stabileoActions.openProTab('elements'));
     await expect.poll(() => page.evaluate(() => document.querySelectorAll('[data-testid="pro-panel"] tr[data-elem]').length), { timeout: 60_000 }).toBe(4245);

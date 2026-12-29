@@ -13,7 +13,12 @@ import { deadComponent } from './dead-row';
 export { deadComponent } from './dead-row';
 import { snowPg } from '../../lib/engine/loads/snow-config';
 import type { AutoLoadsMemory } from './auto-loads-memory';
-import type { WindStructureConfig } from './auto-loads-sections';
+import type { DeadRow, WindStructureConfig } from './auto-loads-sections';
+
+/** The weight of the build-up rows marked as partitions, kN/m² of floor. */
+export function knownPartitionLoad(rows: readonly DeadRow[]): number {
+  return rows.reduce((sum, row) => sum + (row.isPartition ? deadComponent(row).q ?? 0 : 0), 0);
+}
 
 /** What the wind acts on, as the plan reads it. */
 export function windStructurePlan(w: WindStructureConfig): NonNullable<LoadPlanInput['wind']>['structure'] {
@@ -58,6 +63,7 @@ export function planInputOf(m: AutoLoadsMemory, ctx: PlanContext): LoadPlanInput
     dead,
     occupancyKey: m.selectedOccupancy,
     partitionLive: m.partitionLive.on ? m.partitionLive.q : 0,
+    partitionKnown: knownPartitionLoad(m.deadRows),
     tributaryWidth: m.tributaryWidth,
     gravity: { mode: m.gravityMode, slab: m.gravitySlab, ...(m.slabSpanM !== undefined ? { slabSpanM: m.slabSpanM } : {}), spanAxis: m.gravitySpan, loadEveryPanel: m.gravityLoadEveryPanel },
     patterns: m.livePatterns,
@@ -105,6 +111,7 @@ export function planInputOf(m: AutoLoadsMemory, ctx: PlanContext): LoadPlanInput
       code: {
         zone: m.seismicZone, site: m.siteClass, group: m.destinationGroup,
         systemKey: m.systemKey, periodSystem: m.periodSystem, regularity: m.regularity, occupancy: m.seismicOccupancy,
+        ...(m.heightRegularity ? { heightRegularity: m.heightRegularity } : {}), reentrantCorners: m.reentrantCorners, nonOrthogonal: m.nonOrthogonal,
         elastic: m.elasticDesign,
       },
       liveParticipation: null,
@@ -145,6 +152,7 @@ export function roleSettingsOf(m: AutoLoadsMemory): Array<[RegulationRole, Recor
     ...(m.enableSeismic ? [['seismic', {
       zone: m.seismicZone, site: m.siteClass, destinationGroup: m.destinationGroup, systemKey: m.systemKey,
       periodSystem: m.periodSystem, regularity: m.regularity, occupancy: m.seismicOccupancy, elastic: m.elasticDesign,
+      ...(m.heightRegularity ? { heightRegularity: m.heightRegularity } : {}), reentrantCorners: m.reentrantCorners, nonOrthogonal: m.nonOrthogonal,
       dialog: copy({ seismicMethod: m.seismicMethod, seismicDirectionX: m.seismicDirectionX, seismicDirectionZ: m.seismicDirectionZ }),
     }] as [RegulationRole, Record<string, unknown>]] : []),
   ];

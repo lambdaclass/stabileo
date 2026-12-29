@@ -11,6 +11,11 @@ import { modelHasMemberOffsets } from '../engine/member-offsets';
 import { modelHasShellOffsets } from '../engine/shell-offsets';
 import { withMassSource, densitiesFor } from '../engine/dynamics/mass-source-model';
 import type { MassSourceReport } from '../engine/dynamics/mass-source';
+import { eigenDivisionsOf } from '../engine/analysis-settings';
+import type { ModelData } from '../engine/solver-service';
+import type { SolverInput3D } from '../engine/types-3d';
+import type { Subdivision } from '../model/edit/analysis-subdivision';
+import type { Meshed3D } from '../engine/eigen-mesh';
 
 /**
  * The static input on the centerline (the dynamic payloads carry no constraints for offset helpers).
@@ -23,6 +28,23 @@ import type { MassSourceReport } from '../engine/dynamics/mass-source';
  * pushover's load factor and the influence line. `uncut`: no member cut for a load.
  */
 export function centerlineInput(opts: { uncut?: boolean; caseDisplacements?: boolean } = {}) {
+  refuseOffCenterline(opts);
+  // The store's builder, so these analyses read the project's rules (self-weight as stated, the
+  // shear-deformation switch, groups) exactly as Solve does.
+  const input = modelStore.buildSolverInput3D(uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { expandMemberOffsets: false, ...opts });
+  if (!input) throw new Error(t('advanced.emptyModel'));
+  return input;
+}
+
+/** `centerlineInput` with every straight member cut into the project's eigen divisions (`AnalysisSettings.eigenDivisions`). */
+export function meshedCenterlineInput(opts: { caseDisplacements?: boolean } = {}): Meshed3D {
+  refuseOffCenterline(opts);
+  const meshed = modelStore.buildMeshedSolverInput3D(eigenDivisionsOf(modelStore.model.analysis), uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { expandMemberOffsets: false, ...opts });
+  if (!meshed) throw new Error(t('advanced.emptyModel'));
+  return meshed;
+}
+
+function refuseOffCenterline(opts: { caseDisplacements?: boolean }): void {
   // A jointed model would solve as rigid on the centerline: refused, as Solve's advanced paths do.
   if (modelStore.hasSlidingJoints()) throw new Error(t('advanced.slidingUnsupported'));
   if (modelStore.hasJoint3D()) throw new Error(t('advanced.jointsUnsupported'));
@@ -41,21 +63,29 @@ export function centerlineInput(opts: { uncut?: boolean; caseDisplacements?: boo
     const refused = imposedRefusal(modelStore.model);
     if (refused) throw new Error(refused);
   }
-  // The store's builder, so these analyses read the project's rules (self-weight as stated, the
-  // shear-deformation switch, groups) exactly as Solve does.
-  const input = modelStore.buildSolverInput3D(uiStore.includeSelfWeight, uiStore.axisConvention3D === 'leftHand', { expandMemberOffsets: false, ...opts });
-  if (!input) throw new Error(t('advanced.emptyModel'));
-  return input;
 }
 
 /** The dynamic input with the project's mass source, its densities, and what was taken as mass. */
 export function dynamicInput(): { input: any; densities: Map<number, number>; report: MassSourceReport } {
+  return withProjectMass(modelStore.model, centerlineInput());
+}
+
+/**
+ * `dynamicInput` on the members cut into the project's eigen divisions. `sub` maps the pieces back
+ * to the members (`eigen-mesh.ts` `onMembers`).
+ */
+export function meshedDynamicInput(): { input: any; densities: Map<number, number>; report: MassSourceReport; sub: Subdivision } {
+  const meshed = meshedCenterlineInput();
+  return { ...withProjectMass(meshed.sub.model, meshed.input), sub: meshed.sub };
+}
+
+function withProjectMass(m: Pick<ModelData, 'nodes' | 'elements' | 'supports' | 'loads' | 'materials' | 'sections' | 'quads' | 'plates' | 'constraints' | 'connectors'>, input: SolverInput3D) {
   const md = {
-    nodes: modelStore.nodes, elements: modelStore.elements, supports: modelStore.supports,
-    loads: modelStore.loads, materials: modelStore.materials, sections: modelStore.sections,
-    quads: modelStore.quads, plates: modelStore.plates, constraints: modelStore.constraints,
-    connectors: modelStore.connectors,
+    nodes: m.nodes, elements: m.elements, supports: m.supports,
+    loads: m.loads, materials: m.materials, sections: m.sections,
+    quads: m.quads, plates: m.plates, constraints: m.constraints,
+    connectors: m.connectors,
   };
-  const ms = withMassSource(md as never, modelStore.model.loadCases, modelStore.model.massSource, centerlineInput(), uiStore.axisConvention3D === 'leftHand');
+  const ms = withMassSource(md as never, modelStore.model.loadCases, modelStore.model.massSource, input, uiStore.axisConvention3D === 'leftHand');
   return { input: ms.input, densities: densitiesFor(ms.input, ms.densities), report: ms.report };
 }

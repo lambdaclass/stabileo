@@ -9,5 +9,7 @@ export const GENERATED_OUTPUT = [
   '**/test-results/**',
   '**/playwright-report/**',
   '**/reports/mutation/**',
+  '**/reports/mutation-ai/**',
   '**/.stryker-tmp/**',
+  '**/.stryker-tmp-ai/**',
 ];

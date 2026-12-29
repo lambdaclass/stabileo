@@ -4,8 +4,9 @@ import OpenAI from 'openai';
 import { anthropicProvider, anthropicParams, mapAnthropicError, ANTHROPIC_MODEL } from '../providers/anthropic';
 import { openaiProvider, openaiParams, mapOpenAiError, OPENAI_MODEL } from '../providers/openai';
 import { AiProviderError, shortDetail, withoutKey, type LlmRequest } from '../providers/types';
-import { buildModel, interpretResults, parseReview } from '../browser-provider';
-import { AiActionError } from '../capabilities';
+import { BUILD_MAX_TOKENS, CUT_OFF_RETRY, TOOL_FIX_RETRY, buildModel, interpretResults, parseReview } from '../browser-provider';
+import { AiActionError, AiToolCallError } from '../capabilities';
+import { snapshotAssumptions } from '../assumptions';
 import { t } from '../../i18n';
 import es from '../../i18n/locales/es';
 import en from '../../i18n/locales/en';
@@ -93,10 +94,43 @@ describe('key never reaches an error message', () => {
     stubFetch(() => jsonResponse(400, { type: 'error', error: { type: 'invalid_request_error', message: `${'x'.repeat(190)}_${KEY}` } }));
     const cut = await buildModel({ provider: 'anthropic', apiKey: KEY }, 'Build a beam', 'en', '2d').catch((e) => e);
     expect(cut.message).not.toMatch(/sk-ant|0123456789abcdef/);
-    const generic = withoutKey(new TypeError(`fetch failed for ${KEY}`), KEY) as AiProviderError;
-    expect(generic).toBeInstanceOf(AiProviderError);
+    const cutOff = withoutKey(new TypeError(`fetch failed for ${KEY}`), KEY) as AiProviderError;
+    expect(cutOff).toBeInstanceOf(AiProviderError);
+    expect(cutOff.kind).toBe('connection');
+    expect(cutOff.message).not.toContain(KEY);
+    const generic = withoutKey(new RangeError('Invalid array length'), KEY) as AiProviderError;
     expect(generic.kind).toBe('unknown');
-    expect(generic.message).not.toContain(KEY);
+    expect(generic.message).toContain('Invalid array length');
+  });
+
+  it('says what broke a stream the SDK did not type, instead of a bare failure', () => {
+    const odd = mapOpenAiError(new OpenAI.OpenAIError('Unexpected chunk: {"error":"upstream idle timeout"}')) as AiProviderError;
+    expect([odd.kind, odd.message.includes('upstream idle timeout')]).toEqual(['badResponse', true]);
+    const cut = mapAnthropicError(new TypeError('network error')) as AiProviderError;
+    expect(cut.kind).toBe('connection');
+    expect((mapOpenAiError(new OpenAI.OpenAIError('missing finish_reason')) as AiProviderError).kind).toBe('truncated');
+    const midStream = mapOpenAiError(new OpenAI.APIError(undefined, { message: 'Provider returned error: overloaded', code: 502 }, undefined, new Headers())) as AiProviderError;
+    expect(midStream.kind).toBe('unavailable');
+    expect(midStream.message).toContain('overloaded');
+  });
+
+  it('an error in the middle of an Anthropic stream keeps its cause, without the key', () => {
+    const key = 'sk-ant-test-0123456789abcdef';
+    const event = { type: 'error', error: { type: 'overloaded_error', message: `Overloaded while streaming for ${key}` } };
+    const failed = mapAnthropicError(new Anthropic.APIError(undefined, event, undefined, new Headers()), key) as AiProviderError;
+    expect(failed.kind).toBe('unavailable');
+    expect(failed.message).toContain('Overloaded while streaming');
+    expect(failed.message, 'the provider\'s words, not the event as JSON').not.toContain('{');
+    const cut = mapAnthropicError(new Anthropic.AnthropicError('network error: terminated')) as AiProviderError;
+    expect([cut.kind, cut.message.includes('terminated')]).toEqual(['connection', true]);
+    expect((mapAnthropicError(new Anthropic.AnthropicError('Unexpected event order')) as AiProviderError).kind).toBe('badResponse');
+    const thrown = mapAnthropicError({ type: 'error', error: { type: 'overloaded_error', message: `Overloaded ${key}` } }, key) as AiProviderError;
+    expect(thrown.message).toContain('Overloaded');
+    expect(thrown.message).not.toContain(key);
+    expect(failed.message).not.toContain(key);
+    expect(failed.message).not.toContain('sk-ant-test-');
+    const withStatus = mapAnthropicError(new Anthropic.APIError(404, { error: { message: 'no such model' } }, 'no such model', new Headers())) as AiProviderError;
+    expect(withStatus.status).toBe(404);
   });
 });
 
@@ -130,14 +164,14 @@ describe('sections the assistant may use', () => {
     stopReason: 'tool_use',
   })));
 
-  it('NEGATIVE: a section the assistant defines is refused, even with the values the user typed', async () => {
+  it('a section the person gives by its numbers is written with them, and named as theirs in the draft', async () => {
     answer('create_model', customModel());
-    const err = await buildModel(
+    const { snapshot } = await buildModel(
       { provider: 'anthropic', apiKey: KEY }, 'Build a 6 m beam with A = 123 cm2 and I = 4560 cm4', 'en', '2d', undefined, undefined,
       [{ role: 'user', content: 'My section has A = 0.0123 m2 and I = 4.56e-5 m4' }],
-    ).catch((e) => e);
-    expect(err).toBeInstanceOf(AiActionError);
-    expect(err.message).toBe('section 1: "Custom (user values)" is not a listed section. The assistant only uses listed sections; define any other section in the app\'s section editor, then ask again naming it');
+    );
+    expect((snapshot!.sections as unknown[][])[0]![1]).toMatchObject({ name: 'Custom (user values)', a: 0.0123, iy: 4.56e-5, iz: 4.56e-5 });
+    expect(snapshotAssumptions(snapshot!, '').find((a) => a.key === 'sections')!.value).toBe('Custom (user values): A = 123 cm², Iy = 4560 cm⁴, Iz = 4560 cm⁴');
   });
 
   it('an edit may use a section the user defined in the model, by its name', async () => {
@@ -146,7 +180,7 @@ describe('sections the assistant may use', () => {
       nodes: [[1, { id: 1, x: 0, y: 0 }], [2, { id: 2, x: 6, y: 0 }]],
       elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }]],
       materials: [[1, { id: 1, name: 'Steel A36', e: 200000, nu: 0.3 }]],
-      sections: [[1, { id: 1, name: 'IPE 300', a: 53.8e-4, iz: 8356e-8 }], [2, { id: 2, name: 'Mi viga 30x60', a: 0.18, iz: 0.0054, b: 0.3, h: 0.6, shape: 'rect' }]],
+      sections: [[1, { id: 1, name: 'IPE 300', a: 53.8e-4, iy: 8356e-8, iz: 604e-8 }], [2, { id: 2, name: 'Mi viga 30x60', a: 0.18, iz: 0.0054, b: 0.3, h: 0.6, shape: 'rect' }]],
       supports: [[1, { id: 1, nodeId: 1, type: 'pinned' }], [2, { id: 2, nodeId: 2, type: 'rollerX' }]],
       loads: [],
     };
@@ -165,7 +199,7 @@ describe('the key in an answer', () => {
     nodes: [[1, { id: 1, x: 0, y: 0 }], [2, { id: 2, x: 6, y: 0 }]],
     elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }]],
     materials: [[1, { id: 1, name: 'Steel A36', e: 200000, nu: 0.3 }]],
-    sections: [[1, { id: 1, name: 'IPE 300', a: 53.8e-4, iz: 8356e-8 }]],
+    sections: [[1, { id: 1, name: 'IPE 300', a: 53.8e-4, iy: 8356e-8, iz: 604e-8 }]],
     supports: [[1, { id: 1, nodeId: 1, type: 'pinned' }], [2, { id: 2, nodeId: 2, type: 'rollerX' }]],
     loads: [],
   };
@@ -184,7 +218,7 @@ describe('the key in an answer', () => {
       nodes: [[1, { id: 1, x: 0, y: 0 }], [2, { id: 2, x: 6, y: 0 }]],
       elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }]],
       materials: [[1, { id: 1, name: `Steel ${KEY}`, e: 200000, nu: 0.3 }]],
-      sections: [[1, { id: 1, name: 'IPE 300', a: 53.8e-4, iz: 8356e-8 }]],
+      sections: [[1, { id: 1, name: 'IPE 300', a: 53.8e-4, iy: 8356e-8, iz: 604e-8 }]],
       supports: [[1, { id: 1, nodeId: 1, type: 'pinned' }], [2, { id: 2, nodeId: 2, type: 'rollerX' }]],
       interpretation: 'x',
     } }]);
@@ -207,7 +241,7 @@ describe('the dimension of the model on the canvas', () => {
     nodes: [[1, { id: 1, x: 0, y: 0 }], [2, { id: 2, x: 6, y: 0 }]],
     elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }]],
     materials: [[1, { id: 1, name: 'Steel A36', e: 200000, nu: 0.3 }]],
-    sections: [[1, { id: 1, name: 'IPE 300', a: 53.8e-4, iz: 8356e-8 }]],
+    sections: [[1, { id: 1, name: 'IPE 300', a: 53.8e-4, iy: 8356e-8, iz: 604e-8 }]],
     supports: [[1, { id: 1, nodeId: 1, type: 'pinned' }], [2, { id: 2, nodeId: 2, type: 'rollerX' }]],
     loads: [],
   };
@@ -266,7 +300,15 @@ describe('a tool call that cannot be read', () => {
     answer([{ type: 'tool_use', name: 'create_bridge', input: { span: 30, interpretation: 'a' } }]);
     const err = await buildModel({ provider: 'anthropic', apiKey: KEY }, 'Build a bridge', 'en', '2d').catch((e) => e);
     expect(err).toBeInstanceOf(AiActionError);
-    expect(err.message).toContain('"create_bridge" call could not be read');
+    expect(err.message).toContain('"create_bridge" is not one of the tools this request offers');
+  });
+
+  it('keeps the call as made and what both attempts cost, so the panel keeps the turn in the history', async () => {
+    answer([{ type: 'tool_use', name: 'create_beam', input: { span: '6', interpretation: 'a' } }]);
+    const err = await buildModel({ provider: 'anthropic', apiKey: KEY }, 'Build a beam', 'en', '2d').catch((e) => e);
+    expect(err).toBeInstanceOf(AiToolCallError);
+    expect(err.rawAiResponse).toBe('tool_call: create_beam({"span":"6","interpretation":"a"})');
+    expect(err.meta).toMatchObject({ inputTokens: 22, outputTokens: 84 });
   });
 
   it('edit tools are offered only with a model to edit', async () => {
@@ -322,7 +364,9 @@ describe('an edit of the model on the canvas', () => {
     expect(offered).toContain('add_nodal_load');
     expect(offered).toContain('delete_element');
     const system = JSON.stringify(calls[0].body.system);
-    expect(system).toContain('[12,{\\"id\\":12,\\"type\\":\\"frame\\",\\"nodeI\\":2,\\"nodeJ\\":3');
+    const lastTurn = JSON.stringify((calls[0].body.messages as unknown[]).at(-1));
+    expect(lastTurn, 'the model on the canvas leads the last message, after the cached prefix').toContain('[12,{\\"id\\":12,\\"type\\":\\"frame\\",\\"nodeI\\":2,\\"nodeJ\\":3');
+    expect(system).not.toContain('## Current model');
     const loads = (resp.snapshot as { loads: Array<{ type: string; data: Record<string, number> }> }).loads;
     expect(loads).toEqual([{ type: 'nodal3d', data: { id: 1, nodeId: 2, fx: 0, fy: 7, fz: 0, mx: 0, my: 0, mz: 0 } }]);
   });
@@ -334,6 +378,78 @@ describe('an edit of the model on the canvas', () => {
     })));
     const single = { ...pro(), elements: [pro().elements as unknown[]][0].slice(0, 1) };
     await expect(buildModel({ provider: 'anthropic', apiKey: KEY }, 'remove it', 'en', '3d', undefined, single)).rejects.toThrow('elements must not be empty');
+  });
+});
+
+describe('an answer cut off at the output limit', () => {
+  const cut = () => sseResponse(anthropicStream({ content: [{ type: 'tool_use', name: 'create_model', input: { nodes: [] } }], stopReason: 'max_tokens' }));
+  const beam = () => sseResponse(anthropicStream({ content: [{ type: 'tool_use', name: 'create_model', input: {
+    analysisMode: '2d',
+    nodes: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 6, y: 0 }],
+    elements: [{ id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }],
+    materials: [{ id: 1, name: 'Steel', e: 200000, nu: 0.3 }],
+    sections: [{ id: 1, name: 'IPE 300', a: 53.8e-4, iy: 8356e-8, iz: 604e-8 }],
+    supports: [{ id: 1, nodeId: 1, type: 'pinned' }, { id: 2, nodeId: 2, type: 'rollerX' }],
+    repeat: [{ copies: 4, translate: [6, 0] }],
+    interpretation: 'Five spans',
+  } }], stopReason: 'tool_use' }));
+
+  it('is asked once more, shorter, and the shorter answer is built', async () => {
+    let n = 0;
+    const calls = stubFetch(() => (n++ === 0 ? cut() : beam()));
+    const resp = await buildModel({ provider: 'anthropic', apiKey: KEY }, 'five spans of 6 m', 'en', '2d');
+    expect(calls).toHaveLength(2);
+    expect(calls[0].body.max_tokens).toBe(BUILD_MAX_TOKENS);
+    const last = (calls[1].body.messages as Array<{ content: unknown }>).at(-1);
+    expect(JSON.stringify(last?.content)).toContain(CUT_OFF_RETRY.slice(0, 60));
+    expect(JSON.stringify(calls[0].body.messages)).not.toContain(CUT_OFF_RETRY.slice(0, 60));
+    expect((resp.snapshot?.elements as unknown[]).length).toBe(5);
+    expect((resp.snapshot?.nodes as unknown[]).length).toBe(6);
+  });
+
+  it('is lost only when the shorter answer is cut off too', async () => {
+    const calls = stubFetch(cut);
+    const err = await buildModel({ provider: 'anthropic', apiKey: KEY }, 'a stadium', 'en', '2d').catch((e) => e);
+    expect(calls).toHaveLength(2);
+    expect(err).toBeInstanceOf(AiProviderError);
+    expect(err.kind).toBe('truncated');
+  });
+});
+
+describe('a tool call the app cannot use', () => {
+  const model = (extra: Record<string, unknown> = {}) => ({
+    analysisMode: '2d',
+    nodes: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 6, y: 0 }],
+    elements: [{ id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }],
+    materials: [{ id: 1, name: 'Steel', e: 200000, nu: 0.3 }],
+    sections: [{ id: 1, name: 'IPE 300', a: 53.8e-4, iy: 8356e-8, iz: 604e-8 }],
+    supports: [{ id: 1, nodeId: 1, type: 'pinned' }, { id: 2, nodeId: 2, type: 'rollerX' }],
+    interpretation: 'A beam',
+    ...extra,
+  });
+  const loose = () => model({
+    nodes: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 6, y: 0 }, { id: 3, x: 2, y: 3 }, { id: 4, x: 4, y: 3 }],
+    elements: [{ id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }, { id: 2, type: 'frame', nodeI: 3, nodeJ: 4, materialId: 1, sectionId: 1 }],
+  });
+  const answer = (input: Record<string, unknown>) => sseResponse(anthropicStream({ content: [{ type: 'tool_use', name: 'create_model', input }], stopReason: 'tool_use' }));
+
+  it('goes back to the model once with what was wrong, and the corrected call is built', async () => {
+    let n = 0;
+    const calls = stubFetch(() => (n++ === 0 ? answer(loose()) : answer(model())));
+    const resp = await buildModel({ provider: 'anthropic', apiKey: KEY }, 'a beam with a tie above', 'en', '2d');
+    expect(calls).toHaveLength(2);
+    const sent = JSON.stringify(calls[1].body.messages);
+    expect(sent).toContain('are joined to no support');
+    expect(sent).toContain(TOOL_FIX_RETRY.slice(0, 40));
+    expect((resp.snapshot?.elements as unknown[]).length).toBe(1);
+  });
+
+  it('reaches the person only when the correction fails too', async () => {
+    const calls = stubFetch(() => answer(loose()));
+    const err = await buildModel({ provider: 'anthropic', apiKey: KEY }, 'a beam with a tie above', 'en', '2d').catch((e) => e);
+    expect(calls).toHaveLength(2);
+    expect(err).toBeInstanceOf(AiToolCallError);
+    expect(err.message).toMatch(/nodes 3, 4/);
   });
 });
 
@@ -356,7 +472,7 @@ describe('Anthropic browser provider', () => {
     expect(call.body).not.toHaveProperty('top_p');
     expect(JSON.stringify(call.body)).not.toContain('budget_tokens');
     expect(call.body.tool_choice).toEqual({ type: 'auto', disable_parallel_tool_use: true });
-    expect(call.body.system).toBe('You are a test.');
+    expect(call.body.system).toEqual([{ type: 'text', text: 'You are a test.', cache_control: { type: 'ephemeral' } }]);
     expect(call.body.messages).toEqual([{ role: 'user', content: 'Build a beam' }]);
 
     expect(resp.text).toBe('ok');
@@ -383,6 +499,27 @@ describe('Anthropic browser provider', () => {
     const resp = await anthropicProvider.complete(KEY, req);
     expect(resp.toolCalls).toEqual([{ name: 'create_beam', input: { span: 6 } }]);
     expect(resp.text).toBe('Building.');
+  });
+
+  it('thinks hard by default and at medium effort when building a model', async () => {
+    expect(anthropicParams(req).output_config?.effort).toBe('high');
+    expect(anthropicParams({ ...req, effort: 'medium' }).output_config?.effort).toBe('medium');
+    expect(openaiParams({ ...req, effort: 'medium' }).reasoning_effort).toBe('medium');
+    const calls = stubFetch(() => sseResponse(anthropicStream({ content: [{ type: 'tool_use', name: 'create_beam', input: { span: 6 } }], stopReason: 'tool_use' })));
+    await buildModel({ provider: 'anthropic', apiKey: KEY }, 'Build a beam', 'en', '2d').catch(() => undefined);
+    expect((calls[0]!.body.output_config as { effort: string }).effort).toBe('medium');
+  });
+
+  it('reports the tool and its input as the answer streams in', async () => {
+    stubFetch(() => sseResponse(anthropicStream({
+      content: [{ type: 'text', text: 'Building.' }, { type: 'tool_use', name: 'create_beam', input: { span: 6 } }],
+      stopReason: 'tool_use',
+    })));
+    const seen: Array<{ phase: string; tool?: string; input?: unknown }> = [];
+    await anthropicProvider.complete(KEY, { ...req, onProgress: (p) => seen.push(p) });
+    expect(seen[0]).toEqual({ phase: 'writing', tool: undefined });
+    expect(seen).toContainEqual({ phase: 'writing', tool: 'create_beam' });
+    expect(seen.at(-1)).toEqual({ phase: 'writing', tool: 'create_beam', input: { span: 6 } });
   });
 
   it('throws a refusal instead of reading content when stop_reason is refusal', async () => {
@@ -429,6 +566,11 @@ describe('Anthropic browser provider', () => {
   it('turns a user abort into an AbortError', () => {
     const mapped = mapAnthropicError(new Anthropic.APIUserAbortError()) as Error;
     expect(mapped.name).toBe('AbortError');
+  });
+
+  it('reads a stream the connection closed before the end as a cut answer, not an unknown failure', () => {
+    const cut = mapAnthropicError(new Anthropic.AnthropicError('stream ended without producing a Message with role=assistant')) as AiProviderError;
+    expect(cut.kind).toBe('truncated');
   });
 });
 
@@ -510,6 +652,13 @@ describe('OpenAI browser provider', () => {
     const conn = mapOpenAiError(new OpenAI.APIConnectionError({ message: 'offline' })) as AiProviderError;
     expect([rate.kind, quota.kind, server.kind, conn.kind]).toEqual(['rateLimited', 'billing', 'unavailable', 'connection']);
     expect((mapOpenAiError(new OpenAI.APIUserAbortError()) as Error).name).toBe('AbortError');
+  });
+
+  it('reads a stream the connection closed before the end as a cut answer, not an unknown failure', () => {
+    for (const message of ['missing finish_reason for choice 0', 'request ended without sending any chunks']) {
+      expect((mapOpenAiError(new OpenAI.OpenAIError(message)) as AiProviderError).kind, message).toBe('truncated');
+    }
+    expect(mapOpenAiError(new OpenAI.OpenAIError('something else'))).toMatchObject({ kind: 'badResponse' });
   });
 });
 

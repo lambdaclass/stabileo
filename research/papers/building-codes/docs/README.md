@@ -35,7 +35,7 @@ documents every code Stabileo implements or plans to implement:
 | [planned/europe-national.md](planned/europe-national.md) | Italy and Spain read in their official texts, France's seismic arrêté, and the legal status of the other continental codes |
 | [planned/southeast-asia-pacific.md](planned/southeast-asia-pacific.md) | Hong Kong, Taiwan, Thailand, Singapore, Malaysia, Nepal, Myanmar and the rest of Southeast Asia |
 | [CIRSOC/](CIRSOC/CAPABILITY-INDEX.md) | The Argentine CIRSOC and INPRES-CIRSOC codes, with the official texts INTI publishes for free |
-| [code-profiles/README.md](../code-profiles/README.md) | The profile format: every value with its clause, its sources and its status |
+| [code-profiles/README.md](../../../../docs/code-profiles/README.md) | The profile format: every value with its clause, its sources and its status |
 
 ## Roles: a project combines codes
 
@@ -104,17 +104,28 @@ flowchart LR
   ASCE7 -. "7-10 (2018 edition)" .-> SBC["SBC 301<br/>Saudi Arabia"]
   ASCE7 -. "7-05 wind" .-> NSR["NSR-10 Título B<br/>Colombia"]
   ASCE7 -. "7-22 procedures, 50-year gust" .-> NCH432["NCh 432:2025 wind<br/>Chile"]
+  ASCE7 -. "7-05 live loads and snow" .-> NCH433["NCh 3171, 1537, 431 and 433<br/>Chile"]
+  NCH433 -. "seismic zones and force distribution" .-> NCH2369["NCh 2369:2025 industrial seismic<br/>Chile"]
+  ASCE7 -. "combinations, wind and static method" .-> NBBO["APNB 1225002, APNB 1225003 and NBDS 2023<br/>Bolivia"]
   NEHRP -. "spectrum model" .-> TBDY["TBDY 2018<br/>Türkiye"]
   UBC["UBC 97<br/>seismic"] -.-> NSCP["NSCP 2015<br/>Philippines"]
   ASCE7 -. "7-05" .-> BNBC["BNBC 2020<br/>Bangladesh"]
+  ACI -. "318-08" .-> BNBC
+  AISC -. "360-05" .-> BNBC
 
   ACI["ACI 318-19<br/>concrete"] --> C201["CIRSOC 201-2025<br/>Argentina"]
   ACI -. "318-14" .-> SNI2847["SNI 2847:2019<br/>Indonesia"]
   ACI -.-> NSRC["NSR-10 Título C<br/>Colombia"]
+  ACI -. "318-08" .-> DS60["DS 60 concrete<br/>Chile"]
   ACI -.-> E060["E.060<br/>Peru"]
+  ACI -. "318-19" .-> NTC
   ACI -. "318-19" .-> BCPC["BCP 2021 concrete<br/>Pakistan"]
 
   AISC["AISC 360<br/>steel"] --> C301["CIRSOC 301-2018<br/>Argentina"]
+  AISC -. "360-10" .-> NSRF["NSR-10 Título F<br/>Colombia"]
+  AISC -. "LRFD 1999" .-> E090["E.090 steel<br/>Peru"]
+  AISC -. "360-16" .-> NTC
+  AISC -. "360-10" .-> NCH427["NCh 427/1:2016<br/>Chile"]
 
   EN["EN 1990, 1991, 1998<br/>loads"] --> UKNA["BS EN + UK NA"]
   EN --> NAS["EN + national annexes<br/>EU, EFTA, Malaysia"]
@@ -129,8 +140,13 @@ flowchart LR
   EN -. "EN 1998" .-> ECP201["ECP 201<br/>Egypt"]
   EN -. "EN 1998, in part" .-> KZ["SP RK 2.03-30<br/>Kazakhstan"]
   SP --> TCVN2737["TCVN 2737 loads<br/>Vietnam"]
+  EN -. "EN 1991-1-4 pressure zones" .-> TCVN2737
+  ASCE7 -. "k(z) and gust factor" .-> TCVN2737
 
   ASCE7 -. "7-10" .-> NEC["NEC-15<br/>Ecuador"]
+  AISC -. "360-10" .-> NEC
+  AISC -. "360-16" .-> CYTHYE["ÇYTHYE 2018<br/>Türkiye"]
+  AISC -. "360-16" .-> SNI1729["SNI 1729:2020<br/>Indonesia"]
   ASCE7 -. "7-22" .-> NSE["AGIES NSE 2024<br/>Guatemala"]
   ACI -. "318S-19" .-> NSE
   ASCE7 -. "7-05" .-> REP["REP-2021<br/>Panamá"]
@@ -167,6 +183,7 @@ flowchart LR
   EN -. "EN procedures, own hazard grid" .-> NTCIT["NTC 2018<br/>Italy"]
   EN -. "close" .-> CTE["CTE DB SE, SE-AE<br/>Spain"]
   EC2 --> CE["Código Estructural<br/>Spain"]
+  EC2 -. "what it leaves to EN" .-> NTCIT
   EN -. "close" .-> SIA["SIA 260–267<br/>Switzerland"]
   EN -. "EN 1998, in part" .-> NPR9998["NPR 9998<br/>Netherlands"]
 ```
@@ -194,12 +211,12 @@ already runs, and whether the code text is available for free.
 | United States | ASCE 7-22 (in Stabileo) | ACI 318-19 and 318-25 | ASCE and ACI sell them; site data are free in the ASCE Hazard Tool |
 | Hispanic America | NTC CDMX 2023; NSR-10; E.020, E.030-2026; NCh 433:2026 and NCh 432:2025 from February 2027 (NCh 433 Of1996 Mod2009 and NCh 432.Of71 until then) | NTC CDMX; NSR-10 Título C and DS 60, both on ACI 318S-08; E.060 | mostly official and free |
 | India | IS 875 parts 1, 2, 3 and 5; IS 1893-1:2016 | IS 456:2000, IS 13920:2016 | official BIS portal, free with registration |
-| Indonesia | SNI 1727:2020, SNI 1726:2019 | SNI 2847:2019 | SNI 1726 official and free |
+| Indonesia | SNI 1727:2020, SNI 1726:2019 | SNI 2847:2019; steel to SNI 1729:2020 | SNI 1726 official and free |
 | Brazil | NBR 6120:2019, 6123:2023, 8681, 15421:2023 | NBR 6118:2023 | sold by ABNT |
 | China | GB 55001-2021 and GB 55002-2021 over GB 50009-2012 and GB/T 50011-2010 (2024 edition) | GB 55008-2021 over GB/T 50010-2010 (2024 edition) | the general codes are official and free |
 | Pakistan, Philippines, Bangladesh, Saudi Arabia | BCP 2021, NSCP 2015, BNBC 2020, SBC 2024 | ACI-based chapters of the same codes | mixed |
-| Europe | EN with more national annexes; Italy's NTC 2018, Spain's CTE and NCSE-02, Switzerland's SIA codes; the second generation from 2028 | EN 1992-1-1; Spain's Código Estructural | first generation in legal repositories; several annexes free |
-| Türkiye | TS 498, TBDY 2018 (in Stabileo) | TS 500:2000 | TBDY official and free |
+| Europe | EN with more national annexes; Italy's NTC 2018, Spain's CTE and NCSE-02, Switzerland's SIA codes; the second generation from 2028 | EN 1992-1-1; concrete and steel to Spain's Código Estructural and to Italy's NTC 2018 | first generation in legal repositories; several annexes free |
+| Türkiye | TS 498, TBDY 2018 (in Stabileo) | TS 500:2000; steel to ÇYTHYE 2018 | TBDY official and free |
 | Russia, Central Asia, Vietnam | SP 20.13330, SP 14.13330 (base 2018 text with OSR-2015 maps); SP RK 2.03-30-2017*; TCVN 2737:2023, TCVN 9386-1:2025 | SP 63.13330; TCVN 5574:2018 (a transcription of SP 63) | Russian legal databases; Kazakh text free; Vietnamese 2025 seismic annex sold |
 | Korea, Japan | KDS 41 12 00 and 41 17 00; Building Standard Law, its Enforcement Order and MLIT notifications | KDS 14 20; AIJ RC standard 2024 | Korea and the Japanese law official and free; AIJ sold |
 | Iran, Egypt | Standard 2800, 5th edition (mandatory for new public contracts from June 2026), Topic 6; ECP 201-2012 | Topic 9; ECP 203-2020 | Iran official and free; Egypt sold by HBRC |

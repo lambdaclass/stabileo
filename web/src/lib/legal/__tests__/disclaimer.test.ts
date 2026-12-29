@@ -36,11 +36,12 @@ describe('legal links', () => {
 describe('the published legal pages', () => {
   it('sit at the paths the app links to and carry the version in force', async () => {
     const { STANDING_PAGES } = await import('../../blog/pages');
-    const { PRIVACY_PATH, USAGE_DATA_PATH } = await import('../legal');
-    for (const path of [TERMS_PATH, PRIVACY_PATH, USAGE_DATA_PATH]) {
+    const { PRIVACY_PATH, USAGE_DATA_PATH, PRIVACY_VERSION } = await import('../legal');
+    for (const [path, version] of [[TERMS_PATH, LEGAL_VERSION], [PRIVACY_PATH, PRIVACY_VERSION], [USAGE_DATA_PATH, PRIVACY_VERSION]]) {
       const page = STANDING_PAGES.find((p) => p.path === path);
       expect(page, path).toBeTruthy();
-      expect(page!.updated, path).toBe(LEGAL_VERSION);
+      expect(page!.updated, path).toBe(version);
     }
+    expect(PRIVACY_VERSION >= LEGAL_VERSION).toBe(true);
   });
 });

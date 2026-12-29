@@ -231,6 +231,7 @@ fn check_finite_output(disps: &[f64], forces: &[f64], base_shear: f64, per_mode:
 
 /// Solve 2D spectral analysis using pre-computed modal data.
 pub fn solve_spectral_2d(input: &SpectralInput) -> Result<SpectralResult, String> {
+    crate::element::connector::refuse_damped(&input.solver.connectors, "Spectral analysis (its damping is one modal ratio)")?;
     super::linear::validate_input_2d(&input.solver)?;
     super::dynamic_validation::validate_mass_input_2d(&input.solver)?;
     if input.modes.is_empty() {
@@ -407,6 +408,7 @@ pub struct SpectralElementForce3D {
 
 /// Solve 3D spectral analysis using pre-computed modal data.
 pub fn solve_spectral_3d(input: &SpectralInput3D) -> Result<SpectralResult3D, String> {
+    crate::element::connector::refuse_damped(&input.solver.connectors, "Spectral analysis (its damping is one modal ratio)")?;
     super::linear::validate_input_3d_for_analysis(&input.solver, crate::known_issues::Analysis::Modal)?;
     super::dynamic_validation::validate_mass_input_3d(&input.solver)?;
     if input.modes.is_empty() {

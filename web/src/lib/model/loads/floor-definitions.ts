@@ -72,6 +72,11 @@ export interface Expansion {
 const TOL = 1e-3;
 const pt = (n: { x: number; y: number; z?: number }): P3 => [n.x, n.y, n.z ?? 0];
 
+/** How a slab definition's pressure acts on each shell: the load accounting expects the same. */
+export const slabDefinitionDirection = (def: Pick<FloorLoadDef, 'perPlanArea' | 'dir'>): { frame?: 'projected' | 'global'; dir?: P3; perPlanArea?: true } =>
+  def.perPlanArea ? { frame: 'projected', dir: def.dir ?? [0, 0, -1], ...(def.dir && { perPlanArea: true as const }) }
+    : def.dir ? { frame: 'global', dir: def.dir } : {};
+
 /** A zone's outline and openings, or null when it has fewer than three nodes. */
 export function zoneOutline(m: DefinitionModel, zoneId: number, seen = new Set<number>()): { outer: P3[]; holes: P3[][]; excluded: Set<number> } | null {
   const g = m.groups.get(zoneId);
@@ -138,6 +143,18 @@ export function targetsOf(m: DefinitionModel, def: FloorLoadDef, own: GroupMembe
   }
 }
 
+/** Whether a slab of the building stands at `z`, meshed or not: its outline's or its panel's nodes there. */
+function levelHasSlab(m: DefinitionModel, z: number | undefined): boolean {
+  if (z === undefined) return false;
+  for (const g of m.groups.values()) {
+    const d = g.data as { kind?: string; surface?: { loops?: number[] }; meshAtSolve?: { panel?: number[] } } | undefined;
+    if (g.kind !== 'physicalMember' || d?.kind !== 'slab') continue;
+    const ids = d.surface ? (g.members.nodes ?? []).slice(0, d.surface.loops?.[0] ?? 0) : d.meshAtSolve?.panel ?? [];
+    if (ids.length && ids.every((id) => { const n = m.nodes.get(id); return !!n && Math.abs((n.z ?? 0) - z) <= TOL; })) return true;
+  }
+  return false;
+}
+
 /** One stored definition's loads. */
 export function expandFloorLoad(m: DefinitionModel, defId: number, opts: { leftHand: boolean }): Expansion {
   const g = m.groups.get(defId);
@@ -155,11 +172,12 @@ export function expandDefinition(m: DefinitionModel, def: FloorLoadDef, own: Gro
   const tg = targetsOf(m, def, own);
   const mark = { caseId: def.caseId, fromDef: defId };
 
-  if (def.distribution === 'slab') {
+  // A storey's load (`storey-loads.ts`) goes onto the slabs of its level as they are at the solve, else two-way onto its beams.
+  const storey = (def as { storey?: string }).storey !== undefined;
+  if (def.distribution === 'slab' || storey) {
     const loads: Load[] = [];
     const extra = {
-      ...(def.perPlanArea ? { frame: 'projected' as const, dir: def.dir ?? [0, 0, -1] as P3, ...(def.dir && { perPlanArea: true as const }) }
-        : def.dir ? { frame: 'global' as const, dir: def.dir } : {}),
+      ...slabDefinitionDirection(def),
       ...(zone ? { region: { normal: [0, 0, 1] as P3, points: zone.outer, ...(zone.holes.length ? { holes: zone.holes } : {}) } } : {}),
     };
     // In a zone, only the shells it reaches: every shell of its plane was given a load, those
@@ -176,16 +194,20 @@ export function expandDefinition(m: DefinitionModel, def: FloorLoadDef, own: Gro
     };
     for (const id of tg.quads) if (reached('quad', m.quads.get(id)?.nodes)) loads.push({ type: 'surface3d', data: { id: 0, quadId: id, q: def.q, ...extra, ...mark } });
     for (const id of tg.plates) if (reached('plate', m.plates.get(id)?.nodes)) loads.push({ type: 'surface3d', data: { id: 0, quadId: id, on: 'plate', q: def.q, ...extra, ...mark } });
-    return loads.length ? { defId, loads, result: null, totalKN: NaN } : none('nothingTargeted');
+    if (loads.length) return { defId, loads, result: null, totalKN: NaN };
+    // A storey with slabs not meshed yet waits for them: its beams would take the load the slabs carry.
+    if (!storey || levelHasSlab(m, (def.target as { z?: number }).z)) return none('nothingTargeted');
   }
+  const distribution = def.distribution === 'slab' ? 'twoWay' : def.distribution;
 
-  const beams: FloorBeam[] = tg.elements.map((id) => m.elements.get(id)).filter((e): e is NonNullable<typeof e> => !!e).map((e) => ({
+  // A slab's ribs are the slab's (`slab-ribs.ts`): the load reaches them through it, never as beams of the level.
+  const beams: FloorBeam[] = tg.elements.map((id) => m.elements.get(id)).filter((e): e is NonNullable<typeof e> => !!e && (e as { slabRib?: number }).slabRib === undefined).map((e) => ({
     id: e.id, nodeI: e.nodeI, nodeJ: e.nodeJ, type: e.type === 'truss' ? 'truss' : 'frame', sectionId: e.sectionId,
     localYx: e.localYx, localYy: e.localYy, localYz: e.localYz, rollAngle: e.rollAngle,
   }));
   if (!beams.length) return none('nothingTargeted');
   const res = floorLoad({
-    nodes: m.nodes as never, beams, q: def.q, distribution: def.distribution, spanAxis: def.spanAxis,
+    nodes: m.nodes as never, beams, q: def.q, distribution, spanAxis: def.spanAxis,
     sectionRotation: (id) => m.sections.get(id)?.rotation ?? 0, leftHand: opts.leftHand,
     ...(zone ? { zone: { outer: zone.outer, holes: zone.holes } } : {}),
     ...(def.perPlanArea ? { perPlanArea: true } : {}),
@@ -193,11 +215,25 @@ export function expandDefinition(m: DefinitionModel, def: FloorLoadDef, own: Gro
   if (res.refusal) return { ...none(res.refusal), result: res };
   const loads: Load[] = [
     // The part along an inclined member's axis too (qX), or the load would not stay vertical.
-    ...res.loads.map((l): Load => ({ type: 'distributed3d', data: { id: 0, elementId: l.elementId, ...(l.qXI || l.qXJ ? { qXI: l.qXI, qXJ: l.qXJ } : {}), qYI: l.qYI, qYJ: l.qYJ, qZI: l.qZI, qZJ: l.qZJ, ...(l.a !== undefined ? { a: l.a, b: l.b } : {}), ...mark } })),
+    ...res.loads.map((l): Load => ({ type: 'distributed3d', data: { id: 0, elementId: l.elementId, ...(l.qXI || l.qXJ ? { qXI: l.qXI, qXJ: l.qXJ } : {}), qYI: l.qYI, qYJ: l.qYJ, qZI: l.qZI, qZJ: l.qZJ, ...withinMember(m, l), ...mark } })),
     // A share at a re-entrant corner names the member it belongs to, which carries its mass.
     ...res.nodal.map((n): Load => ({ type: 'nodal3d', data: { id: 0, nodeId: n.nodeId, fx: 0, fy: 0, fz: n.fz, mx: 0, my: 0, mz: 0, carrier: n.elementId, ...mark } })),
   ];
   return { defId, loads, result: res, totalKN: res.totalKN, ...(loads.length ? {} : { problem: 'nothingTargeted' as const }) };
+}
+
+/**
+ * A share's span fitted to its member: the tributary geometry and the member's own length are
+ * computed apart, and a span past an end by float noise is one the solver refuses.
+ */
+function withinMember(m: DefinitionModel, l: { elementId: number; a?: number; b?: number }): { a?: number; b?: number } {
+  if (l.a === undefined) return {};
+  const e = m.elements.get(l.elementId);
+  const i = e && m.nodes.get(e.nodeI), j = e && m.nodes.get(e.nodeJ);
+  if (!i || !j) return { a: l.a, b: l.b };
+  const len = Math.hypot(j.x - i.x, j.y - i.y, (j.z ?? 0) - (i.z ?? 0));
+  const a = Math.min(len, Math.max(0, l.a)), b = Math.min(len, Math.max(a, l.b ?? len));
+  return a <= 1e-12 && b >= len - 1e-12 ? {} : { a, b };
 }
 
 /** Every load definition of the model, expanded: floor loads and loads along an arc. */

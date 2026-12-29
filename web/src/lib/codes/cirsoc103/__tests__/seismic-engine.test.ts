@@ -64,7 +64,11 @@ describe('INPRES-CIRSOC 103: engine against the verified oracle', () => {
       fc.double({ min: 1, max: 8, noNaN: true }),
       fc.array(fc.record({ h: fc.double({ min: -1, max: 90, noNaN: true }), w: fc.double({ min: -10, max: 5000, noNaN: true }) }), { maxLength: 12 }),
       fc.constantFrom(...OCC), fc.boolean(), fc.integer({ min: 1, max: 30 }), fc.constantFrom('regular', 'medium', 'irregular') as fc.Arbitrary<M.PlanRegularity>,
-      (zone, site, group, system, height, computedT, r, levels, occupancy, retaining, nLevels, regularity) => {
+      fc.record({
+        heightRegularity: fc.constantFrom(undefined, 'regular', 'medium', 'weakStorey', 'irregular') as fc.Arbitrary<M.HeightRegularity | undefined>,
+        reentrantCorners: fc.boolean(), nonOrthogonal: fc.boolean(),
+      }),
+      (zone, site, group, system, height, computedT, r, levels, occupancy, retaining, nLevels, regularity, shape) => {
         const spec = S.designSpectrum({ zone, site }) as S.DesignSpectrum;
         const per = M.designPeriod({ heightM: height, system, ...(computedT !== undefined ? { computedT } : {}) }, spec.as);
         same(per, MO.designPeriod({ heightM: height, system, ...(computedT !== undefined ? { computedT } : {}) }, spec.as));
@@ -76,7 +80,8 @@ describe('INPRES-CIRSOC 103: engine against the verified oracle', () => {
         // No spectrum plateau (the plan's T2 = ∞ before a spectrum exists).
         same(M.distributeInHeight(levels, v0, per.ta * 3, Infinity), MO.distributeInHeight(levels, v0, per.ta * 3, Infinity));
         same(M.staticMethodApplicable({ zone, group, heightM: height, levels: nLevels, regularity, t: per.t, t2: Infinity }), MO.staticMethodApplicable({ zone, group, heightM: height, levels: nLevels, regularity, t: per.t, t2: Infinity }));
-        const app = { zone, group, heightM: height, levels: nLevels, regularity, t: per.t, t2: spec.t2 };
+        const extra = shape.heightRegularity === undefined ? { reentrantCorners: shape.reentrantCorners, nonOrthogonal: shape.nonOrthogonal } : shape;
+        const app = { zone, group, heightM: height, levels: nLevels, regularity, ...extra, t: per.t, t2: spec.t2 };
         same(M.staticMethodApplicable(app), MO.staticMethodApplicable(app));
         const { t: _t, ...noT } = app;
         same(M.staticMethodApplicable(noT), MO.staticMethodApplicable(noT));

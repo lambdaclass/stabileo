@@ -11,6 +11,7 @@
  */
 
 import { getWasmBytes, input3DToWireObject } from './wasm-solver';
+import { cantileverWire } from './engine-rehearsal';
 import type { NonlinearStep } from './member-behaviour';
 import type { SolverInput3D } from './types-3d';
 import { plainDeepCopy, findUncloneablePath } from '../utils/plain-deep-copy';
@@ -47,9 +48,28 @@ interface PoolWorker {
    * is the distinction the crash below turns on.
    */
   warmed: boolean;
+  /** The largest engine memory it has reported, bytes: what its biggest job took, and keeps. */
+  wasmBytes?: number;
 }
 
 let pool: PoolWorker[] = [];
+
+/**
+ * What the workers' engine memories may add up to while a model's cases run side by side. Each
+ * keeps the memory its largest job grew to; eight of a large shell model's took over 10 GB and the
+ * tab was lost.
+ */
+const PARALLEL_MEMORY_BUDGET = 2 * 1024 ** 3;
+
+let warming: Promise<void> = Promise.resolve();
+
+/** Chained after every warm-up asked before it: two first executions never overlap. */
+function warm(pw: PoolWorker): Promise<void> {
+  if (pw.warmed) return Promise.resolve();
+  warming = warming.then(() => (pw.warmed || !pool.includes(pw) ? undefined : runJob('solve3d', cantileverWire(2), pw, { warmUp: true }).then(() => {}, () => {})));
+  return warming;
+}
+
 let initPromise: Promise<void> | null = null;
 let nextId = 0;
 
@@ -102,12 +122,12 @@ export function setWorkerFactoryForTests(factory: (() => WorkerLike) | null): vo
  * The cost is bounded and paid once per session: the first solve runs up to `workers` cases one
  * after another. On the shed that is about 60 ms against 58 ms for the parallel version.
  *
- * ── What this is, and what it is not ────────────────────────────────
+ * ── What it most likely is ──────────────────────────────────────────
  *
- * It removes the condition that was measured to trigger the crash. It does not fix the crash: the
- * fault is below this file, in the WASM execution path or in V8, and this branch may not touch
- * the solver, Rust, Cargo or the WASM sources. Treat it as a mitigation with a residual risk, not
- * as a repair.
+ * The bridges from the engine to its JavaScript imports, compiled by V8 after 1000 calls and
+ * shared by the whole page. Inferred from the crash reports and from the crash going away (0 of
+ * 200, against 3 of 30) once `engine-rehearsal.ts` has one worker compile them before the pool is
+ * given out; not confirmed in V8. The warm-up stays: it costs one tiny solve per worker.
  */
 const DEFAULT_WORKER_COUNT = 4;
 const MAX_WORKERS = Math.min(
@@ -129,7 +149,7 @@ function retireWorker(pw: PoolWorker, failure: Error): void {
 }
 
 /** Create a single worker and wait for it to become ready. */
-function createWorker(wasmModule: WebAssembly.Module | null): Promise<PoolWorker> {
+function createWorker(wasmModule: WebAssembly.Module | null, rehearse: boolean): Promise<PoolWorker> {
   return new Promise((resolve, reject) => {
     const worker: WorkerLike = workerFactory
       ? workerFactory()
@@ -159,6 +179,7 @@ function createWorker(wasmModule: WebAssembly.Module | null): Promise<PoolWorker
           pw.pending.delete(msg.id);
           // It has now executed, not merely been instantiated. See COLD_START_STAGGER_MS.
           pw.warmed = true;
+          if (typeof msg.wasmBytes === 'number') pw.wasmBytes = Math.max(pw.wasmBytes ?? 0, msg.wasmBytes);
           if (msg.fatal) retireWorker(pw, new Error(msg.error));
           if (msg.error) p.reject(new Error(msg.error));
           else p.resolve(msg.result);
@@ -174,7 +195,7 @@ function createWorker(wasmModule: WebAssembly.Module | null): Promise<PoolWorker
 
     // Compiled module is structured-cloneable: no byte copy, no per-worker compile.
     // (Fake test workers ignore it and share the test's in-process WASM instance.)
-    worker.postMessage({ type: 'init', wasmModule });
+    worker.postMessage({ type: 'init', wasmModule, rehearse });
   });
 }
 
@@ -192,7 +213,7 @@ export async function initPool(numWorkers?: number): Promise<void> {
       // (Fake test workers skip the compile — they share the test's WASM instance.)
       const wasmModule = workerFactory ? null : await WebAssembly.compile(await getWasmBytes());
       const settled = await Promise.allSettled(
-        Array.from({ length: count }, () => createWorker(wasmModule)),
+        Array.from({ length: count }, (_, k) => createWorker(wasmModule, k === 0)),
       );
       const failed = settled.find((s): s is PromiseRejectedResult => s.status === 'rejected');
       const stopped = settled.some(s => s.status === 'fulfilled' && !s.value.ready);
@@ -264,9 +285,18 @@ async function ensurePool(): Promise<void> {
  * because the caller's fallback swallows the throw, so this string may be the only trace
  * the failure ever leaves.
  */
-type JobType = 'solve' | 'solve3d' | 'pdelta3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free' | BridgeJob;
+type JobType = 'solve' | 'solve3d' | 'pdelta3d' | 'harmonic3d' | 'certify2d' | 'certify3d' | 'certify' | 'nonlinear-step' | 'nonlinear-free' | BridgeJob | 'steel-search';
 
 function runJob(type: JobType, input: any, target?: PoolWorker, extra: Record<string, unknown> = {}): Promise<any> {
+  return postJob(type, input, target, extra).catch(async (err) => {
+    // Ending a sweep ends its worker, and with it whatever else waited there: that runs again on another.
+    if (!(err instanceof SolveStoppedError) || type === 'harmonic3d') throw err;
+    await ensurePool();
+    return postJob(type, input, undefined, extra);
+  });
+}
+
+function postJob(type: JobType, input: any, target?: PoolWorker, extra: Record<string, unknown> = {}): Promise<any> {
   const pw = target ?? defaultWorker();
   const msgId = nextId++;
   return new Promise((resolve, reject) => {
@@ -304,7 +334,10 @@ export async function solve2DInWorker(input: any): Promise<any> {
  */
 export async function solve3DInWorker(input: any): Promise<any> {
   await ensurePool();
-  return runJob('solve3d', input);
+  // It may run beside a dispatch of cases (Calcular's base solve), so its worker is warmed first.
+  const target = pool.find((pw) => pw.warmed && pw.pending.size === 0) ?? pool.reduce((a, b) => (a.pending.size <= b.pending.size ? a : b));
+  await warm(target);
+  return runJob('solve3d', input, pool.includes(target) ? target : undefined);
 }
 
 /**
@@ -314,6 +347,51 @@ export async function solve3DInWorker(input: any): Promise<any> {
 export async function pdelta3DInWorker(input: any, maxIter: number, tol: number): Promise<any> {
   await ensurePool();
   return runJob('pdelta3d', input, undefined, { maxIter, tol });
+}
+
+/** A solve stopped before it ended, by the person or by its time limit. */
+export class SolveStoppedError extends Error {
+  constructor(readonly why: 'cancelled' | 'limit', readonly afterMs: number) {
+    super(why === 'limit' ? `stopped after ${Math.round(afterMs / 1000)} s without finishing` : 'cancelled');
+    this.name = 'SolveStoppedError';
+  }
+}
+
+export interface SolveStop { signal?: AbortSignal; limitMs?: number }
+
+const QUEUE_POLL_MS = 50;
+
+/**
+ * @throws PoolUnavailableError when Workers are unavailable.
+ * @throws SolveStoppedError when `stop` ends it: its worker is ended with it, which is what frees
+ * the processor, and the pool goes on with one worker fewer until it is built again. Any other job
+ * that waited on that worker runs again on another (`runJob`). The limit counts from when the
+ * sweep has its worker to itself, not from when it was asked.
+ */
+export async function harmonic3DInWorker(json: string, stop: SolveStop = {}): Promise<any> {
+  await ensurePool();
+  if (stop.signal?.aborted) throw new SolveStoppedError('cancelled', 0);
+  const pw = defaultWorker();
+  let started = Date.now();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const end = (why: 'cancelled' | 'limit') => retireWorker(pw, new SolveStoppedError(why, Date.now() - started));
+  const onAbort = () => end('cancelled');
+  stop.signal?.addEventListener('abort', onAbort, { once: true });
+  const begin = () => {
+    started = Date.now();
+    if (stop.limitMs !== undefined) timer = setTimeout(() => end('limit'), stop.limitMs);
+  };
+  const ahead = pw.pending.size;
+  const sweep = runJob('harmonic3d', json, pw);
+  const turn: ReturnType<typeof setInterval> | undefined = ahead === 0 ? undefined : setInterval(() => { if (pw.pending.size <= 1) { clearInterval(turn); begin(); } }, QUEUE_POLL_MS);
+  if (ahead === 0) begin();
+  try {
+    return await sweep;
+  } finally {
+    clearInterval(turn);
+    clearTimeout(timer);
+    stop.signal?.removeEventListener('abort', onAbort);
+  }
 }
 
 /**
@@ -354,6 +432,17 @@ export function onCaseSolved(listener: ((done: number, total: number) => void) |
   if (__PUBLIC_FEATURES__.proPlatesUnified) caseSolved = listener;
 }
 
+/** Tells whoever listens that a load case was solved outside the pool (a nonlinear session): `done` of `total`. */
+export function tellCaseSolved(done: number, total: number): void {
+  caseSolved?.(done, total);
+}
+
+/** Bound to the listener of the moment: a solve a newer one superseded keeps telling its own, never the newer one's. */
+export function caseReporter(): (done: number, total: number) => void {
+  const told = caseSolved;
+  return (done, total) => told?.(done, total);
+}
+
 export async function solveParallel(
   cases: Array<{ id: number; input: any }>,
 ): Promise<Map<number, any>> {
@@ -364,39 +453,23 @@ export async function solveParallel(
   const settle = (id: number, result: any) => { results.set(id, result); told?.(results.size, cases.length); };
   const queue = [...cases];
 
-  /*
-   * The cold pass: one job at a time, each on a DIFFERENT worker that has not executed yet.
-   *
-   * Both halves are load-bearing. Awaiting is what guarantees no two first executions overlap;
-   * naming the target worker is what makes each pass actually warm a new one. An earlier version
-   * separated the dispatches with a timer and let `runJob` choose, and because a job finished
-   * before the next was released, every one of them went to worker 0 — the pool never warmed, so
-   * every solve for the rest of the session paid the delay and none of them ran in parallel. The
-   * regression test in `solver-pool-cold-start.test.ts` is what caught that.
-   */
-  /*
-   * Only the workers this dispatch can actually reach.
-   *
-   * The pool may be larger than the number of cases — `solve2DInWorker`'s `ensurePool()` sizes it
-   * from `hardwareConcurrency` — and `Promise.all` over N cases never touches more than N of
-   * them. Looking at the whole pool meant a pool of eight with three cases never finished
-   * warming, so every solve for the rest of the session paid the serial pass and none of them
-   * ran in parallel. The regression test caught that too.
-   */
-  const reachable = pool.slice(0, cases.length);
-  while (queue.length > 0) {
-    const target = reachable.find((pw) => !pw.warmed);
-    if (!target) break;
-    const { id, input } = queue.shift()!;
-    settle(id, await runJob('solve3d', input, target));
-  }
+  // Only the workers this dispatch reaches, each by name: left to `runJob`, every warm-up lands on worker 0.
+  for (const target of pool.slice(0, cases.length)) await warm(target);
 
-  // Everything left runs the way the pool exists to run it.
-  await Promise.all(
-    queue.map(({ id, input }) =>
-      runJob('solve3d', input).then(result => { settle(id, result); }),
-    ),
-  );
+  if (queue.length === 0) return results;
+  // The first case alone: the engine memory it takes says how many may run side by side.
+  const lead = pool[0]!;
+  const first = queue.shift()!;
+  settle(first.id, await runJob('solve3d', first.input, lead));
+  const each = lead.wasmBytes ?? 0;
+  const lanes = Math.max(1, Math.min(pool.length, queue.length, each > 0 ? Math.floor(PARALLEL_MEMORY_BUDGET / each) : pool.length));
+  let failed = false;
+  await Promise.all(pool.slice(0, lanes).map(async (pw) => {
+    while (queue.length > 0 && !failed) {
+      const { id, input } = queue.shift()!;
+      try { settle(id, await runJob('solve3d', input, pw)); } catch (e) { failed = true; throw e; }
+    }
+  }));
   return results;
 }
 
@@ -425,6 +498,22 @@ export async function warmPool(type: BridgeJob, warm: unknown, count: number): P
 }
 
 export async function bridgeJobsInWorkers(type: BridgeJob, inputs: unknown[], onEach?: (i: number) => void): Promise<unknown[]> {
+  return jobsInWorkers(type, inputs, onEach);
+}
+
+/**
+ * Sizing searches across the pool (`steel/steel-search-job.ts`), one per section group.
+ * @throws PoolUnavailableError when Workers are unavailable — caller should run them itself
+ */
+export async function steelSearchesInWorkers(inputs: unknown[], onEach?: (i: number) => void): Promise<unknown[]> {
+  await ensurePool();
+  // Out of their cold start on the tiny solve, one after another, so that the searches, seconds each,
+  // all start at once rather than the first of each worker in turn.
+  for (const pw of pool.slice(0, inputs.length)) await warm(pw);
+  return jobsInWorkers('steel-search', inputs, onEach);
+}
+
+async function jobsInWorkers(type: JobType, inputs: unknown[], onEach?: (i: number) => void): Promise<unknown[]> {
   await ensurePool();
   const out: unknown[] = new Array(inputs.length);
   const queue = inputs.map((input, i) => ({ input, i }));
@@ -459,12 +548,14 @@ export function checkSolveCancelled(options: NonlinearSolveOptions): void {
 }
 
 /** Keep the first factorization on one worker across all cases and combinations. */
-export async function nonlinearSessionInWorker(options: NonlinearSolveOptions = {}) {
+export async function nonlinearSessionInWorker(options: NonlinearSolveOptions = {}, worker?: number) {
   checkSolveCancelled(options);
   try { await ensurePool(); }
   finally { checkSolveCancelled(options); }
-  // Reuse a warm worker; cold sessions share worker 0 rather than start WASM concurrently.
-  const target = pool.find(pw => pw.warmed && pw.pending.size === 0) ?? pool[0];
+  // A given worker, for sessions that run side by side, out of its cold start before any of them
+  // solves; else a warm idle one, and cold sessions share worker 0 rather than start WASM concurrently.
+  const target = worker !== undefined && pool.length ? pool[worker % pool.length]! : pool.find(pw => pw.warmed && pw.pending.size === 0) ?? pool[0];
+  if (worker !== undefined && target) { await warm(target); checkSolveCancelled(options); }
   const sessionId = nextId++;
   let completed = 0, closed = false;
   return {
@@ -504,6 +595,7 @@ export function releaseIdlePool(): boolean {
 
 /** Terminate all workers and clean up the pool. */
 export function destroyPool(): void {
+  warming = Promise.resolve();
   for (const pw of pool) {
     pw.worker.terminate();
     for (const p of pw.pending.values()) p.reject(new Error('Worker pool destroyed'));

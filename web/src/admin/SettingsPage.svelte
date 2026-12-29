@@ -8,10 +8,12 @@
   import { legalHref, TERMS_PATH, PRIVACY_PATH, USAGE_DATA_PATH } from '../lib/legal/legal';
   import type { AdminFlag } from '../lib/api/admin';
   import MarketingSettings from './MarketingSettings.svelte';
+  import AiSettings from './AiSettings.svelte';
 
   const ACCOUNT_FEATURES: { key: AdminFlag; label: string; help: string; testid: string }[] = [
     { key: 'cloud_projects_enabled', label: 'admin.settings.cloudProjects', help: 'admin.settings.cloudProjectsHelp', testid: 'admin-settings-projects' },
     { key: 'save_requires_account', label: 'admin.settings.saveRequiresAccount', help: 'admin.settings.saveRequiresAccountHelp', testid: 'admin-settings-save-account' },
+    { key: 'assignments_enabled', label: 'admin.settings.assignments', help: 'admin.settings.assignmentsHelp', testid: 'admin-settings-assignments' },
     { key: 'editor_requires_account', label: 'admin.settings.editorRequiresAccount', help: 'admin.settings.editorRequiresAccountHelp', testid: 'admin-settings-editor-account' },
   ];
 
@@ -78,6 +80,8 @@
         {/each}
       </div>
     </div>
+
+    <AiSettings />
 
     <h2 class="adm-h2">{t('admin.settings.secUsage')}</h2>
     <div class="adm-card">

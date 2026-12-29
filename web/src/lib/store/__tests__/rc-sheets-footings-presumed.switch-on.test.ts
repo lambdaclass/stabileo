@@ -8,7 +8,7 @@ import { historyStore, modelStore, uiStore, resultsStore } from '..';
 import { syncDefinedLoadsForAnalysis } from '../defined-loads';
 import { publishCombinations3D } from '../active-results';
 import { recognizePhysicalElements } from '../physical';
-import { buildSheetRows } from '../rc-sheets.svelte';
+import { buildSheetRows, setSheetCode, sheetCode } from '../rc-sheets.svelte';
 import { designData, patchDesignData } from '../design-data';
 import { galleryExample } from '../../data/__tests__/gallery-examples';
 import { setFoundationSystem } from '../rc-sheets-footings';
@@ -62,6 +62,19 @@ describe('footings on a model with no soil', () => {
       expect(r.demand.soil?.presumed, r.name).toBeUndefined();
       expect(presumedLine(r), r.name).toBeUndefined();
     }
+  }, 120_000);
+});
+
+describe('the least contact of the project’s code', () => {
+  it('is NBR 6122’s two thirds under NBR 6118 and the sheets’ criterion elsewhere', async () => {
+    await openSolved();
+    const before = sheetCode(), line = () => buildSheetRows().footing.map((r) => r.verifications.find((v) => v.label === 'rcSheets.v.footContact')!);
+    expect(line().every((l) => l.capacity === '≥ 50 %')).toBe(true);
+    try {
+      setSheetCode('nbr6118-2023');
+      expect(line().length).toBeGreaterThan(0);
+      for (const l of line()) expect(l).toMatchObject({ clause: 'NBR 6122 §7', capacity: '≥ 67 %', ok: true });
+    } finally { setSheetCode(before); }
   }, 120_000);
 });
 

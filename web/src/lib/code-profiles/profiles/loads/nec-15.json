@@ -1,0 +1,503 @@
+{
+  "meta": {
+    "schema": 1,
+    "id": "nec-15",
+    "role": "loads",
+    "title": "NEC-SE-CG",
+    "edition": "2015",
+    "revision": 1,
+    "country": "EC",
+    "maturity": "provisional",
+    "maintainers": [],
+    "sources": [
+      {
+        "id": "nec-se-cg",
+        "title": "NEC-SE-CG Cargas (no sísmicas), Norma Ecuatoriana de la Construcción NEC-15, MIDUVI, Acuerdo Ministerial 0047 (Registro Oficial 413, 10-ene-2015); copy of the GAD Municipal de Portoviejo",
+        "edition": "2015",
+        "kind": "official",
+        "url": "https://online.portoviejo.gob.ec/docs/nec5.pdf",
+        "work": "NEC-SE-CG"
+      },
+      {
+        "id": "NEC-SE-CG (MIT)",
+        "title": "NEC-SE-CG, the same text published by the Ministerio de Infraestructura y Transporte in 2026",
+        "edition": "2015",
+        "kind": "official",
+        "url": "https://www.mit.gob.ec/wp-content/uploads/downloads/2026/03/1.-NEC-SE-CG-Cargas-No-Sismicas.pdf",
+        "work": "NEC-SE-CG"
+      }
+    ],
+    "notes": [
+      "Tabla 9 is ASCE/SEI 7-10 Table 4-1 in kN/m², with the NEC's own roof load of 0.70 kN/m². Each row takes the label, the kind and the flags of the ASCE 7 row it is; balconies, promenade roofs and other awnings have labels of their own.",
+      "Rows where the table refers to ASCE/SEI 7-10 §4.5 (vehicle barriers, fixed ladders, handrails) and the concentrated-only rows are not listed: they are not floor occupancies."
+    ]
+  },
+  "imposed": {
+    "occupancies": {
+      "units": {
+        "q": "kN/m2",
+        "Q": "kN"
+      },
+      "cite": [
+        {
+          "clause": "Tabla 9",
+          "alsoIn": [
+            "NEC-SE-CG (MIT)"
+          ],
+          "label": "sobrecargas mínimas uniformemente distribuidas y concentradas"
+        }
+      ],
+      "labelPrefix": "loads.",
+      "rows": [
+        {
+          "key": "nec_retailFirst",
+          "label": "asce7.occ.retailFirst",
+          "kind": "commercial",
+          "q": 4.8,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_retailUpper",
+          "label": "asce7.occ.retailUpper",
+          "kind": "commercial",
+          "q": 3.6,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_wholesale",
+          "label": "asce7.occ.wholesale",
+          "kind": "commercial",
+          "q": 6.0,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_armories",
+          "label": "asce7.occ.armories",
+          "kind": "assembly",
+          "q": 7.2,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_assemblyFixedSeats",
+          "label": "asce7.occ.assemblyFixedSeats",
+          "kind": "assembly",
+          "q": 2.9,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_assemblyLobbies",
+          "label": "asce7.occ.assemblyLobbies",
+          "kind": "assembly",
+          "q": 4.8,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_assemblyMovableSeats",
+          "label": "asce7.occ.assemblyMovableSeats",
+          "kind": "assembly",
+          "q": 4.8,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_assemblyPlatforms",
+          "label": "asce7.occ.assemblyPlatforms",
+          "kind": "assembly",
+          "q": 4.8,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_assemblyStage",
+          "label": "asce7.occ.assemblyStage",
+          "kind": "assembly",
+          "q": 7.2,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_storageAboveCeilings",
+          "label": "asce7.occ.storageAboveCeilings",
+          "kind": "storage",
+          "q": 1.0,
+          "tags": {
+            "storage": true
+          },
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_balconies",
+          "label": "nec.occ.balconies",
+          "kind": "other",
+          "q": 4.8,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_libraryReading",
+          "label": "asce7.occ.libraryReading",
+          "kind": "education",
+          "q": 2.9,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_libraryStacks",
+          "label": "asce7.occ.libraryStacks",
+          "kind": "storage",
+          "q": 7.2,
+          "Q": 4.5,
+          "tags": {
+            "storage": true
+          },
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_libraryCorridors",
+          "label": "asce7.occ.libraryCorridors",
+          "kind": "circulation",
+          "q": 4.0,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_warehouseLight",
+          "label": "asce7.occ.warehouseLight",
+          "kind": "storage",
+          "q": 6.0,
+          "tags": {
+            "storage": true
+          },
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_warehouseHeavy",
+          "label": "asce7.occ.warehouseHeavy",
+          "kind": "storage",
+          "q": 12.0,
+          "tags": {
+            "storage": true
+          },
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_diningRooms",
+          "label": "asce7.occ.diningRooms",
+          "kind": "assembly",
+          "q": 4.8,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_catwalks",
+          "label": "asce7.occ.catwalks",
+          "kind": "other",
+          "q": 2.0,
+          "Q": 1.33,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_corridorsFirstFloor",
+          "label": "asce7.occ.corridorsFirstFloor",
+          "kind": "circulation",
+          "q": 4.8,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_roofOrdinary",
+          "label": "asce7.occ.roofOrdinary",
+          "kind": "roof",
+          "q": 0.7,
+          "noReduction": true,
+          "see": "3.2.3",
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_roofPromenade",
+          "label": "nec.occ.roofPromenade",
+          "kind": "roof",
+          "q": 3.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_roofAssembly",
+          "label": "asce7.occ.roofAssembly",
+          "kind": "roof",
+          "q": 4.8,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_awningsFabric",
+          "label": "asce7.occ.awningsFabric",
+          "kind": "roof",
+          "q": 0.24,
+          "noReduction": true,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_awningsOther",
+          "label": "nec.occ.awningsOther",
+          "kind": "roof",
+          "q": 1.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_officeLobbies",
+          "label": "asce7.occ.officeLobbies",
+          "kind": "circulation",
+          "q": 4.8,
+          "Q": 9.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_offices",
+          "label": "asce7.occ.offices",
+          "kind": "office",
+          "q": 2.4,
+          "Q": 9.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_officeCorridors",
+          "label": "asce7.occ.officeCorridors",
+          "kind": "circulation",
+          "q": 4.0,
+          "Q": 9.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_stairs",
+          "label": "asce7.occ.stairs",
+          "kind": "circulation",
+          "q": 4.8,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_stairsDwellings",
+          "label": "asce7.occ.stairsDwellings",
+          "kind": "circulation",
+          "q": 2.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_grandstands",
+          "label": "asce7.occ.grandstands",
+          "kind": "assembly",
+          "q": 4.8,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_stadiumsFixedSeats",
+          "label": "asce7.occ.stadiumsFixedSeats",
+          "kind": "assembly",
+          "q": 3.0,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_manufacturingLight",
+          "label": "asce7.occ.manufacturingLight",
+          "kind": "industrial",
+          "q": 6.0,
+          "Q": 9.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_manufacturingHeavy",
+          "label": "asce7.occ.manufacturingHeavy",
+          "kind": "industrial",
+          "q": 12.0,
+          "Q": 13.4,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_garagePassenger",
+          "label": "asce7.occ.garagePassenger",
+          "kind": "parking",
+          "q": 2.0,
+          "Q": 13.4,
+          "assembly": "passengerGarage",
+          "see": "4.2.2",
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_garageTrucks",
+          "label": "asce7.occ.garageTrucks",
+          "kind": "parking",
+          "q": null,
+          "assembly": "truckGarage",
+          "see": "4.2.2",
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_gymnasiums",
+          "label": "asce7.occ.gymnasiums",
+          "kind": "assembly",
+          "q": 4.8,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_hospitalOperating",
+          "label": "asce7.occ.hospitalOperating",
+          "kind": "health",
+          "q": 2.9,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_hospitalPatient",
+          "label": "asce7.occ.hospitalPatient",
+          "kind": "health",
+          "q": 2.0,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_hospitalCorridors",
+          "label": "asce7.occ.hospitalCorridors",
+          "kind": "circulation",
+          "q": 4.0,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_penalCells",
+          "label": "asce7.occ.penalCells",
+          "kind": "residential",
+          "q": 2.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_penalCorridors",
+          "label": "asce7.occ.penalCorridors",
+          "kind": "circulation",
+          "q": 4.8,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_walkways",
+          "label": "asce7.occ.walkways",
+          "kind": "circulation",
+          "q": 3.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_yardsTerraces",
+          "label": "asce7.occ.yardsTerraces",
+          "kind": "assembly",
+          "q": 4.8,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_residentialPrivate",
+          "label": "asce7.occ.residentialPrivate",
+          "kind": "residential",
+          "q": 2.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_dwellingOther",
+          "label": "asce7.occ.dwellingOther",
+          "kind": "residential",
+          "q": 2.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_residentialPublic",
+          "label": "asce7.occ.residentialPublic",
+          "kind": "assembly",
+          "q": 4.8,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_danceHalls",
+          "label": "asce7.occ.danceHalls",
+          "kind": "assembly",
+          "q": 4.8,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_bowling",
+          "label": "asce7.occ.bowling",
+          "kind": "assembly",
+          "q": 3.6,
+          "assembly": "publicAssembly",
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_fireEscapes",
+          "label": "asce7.occ.fireEscapes",
+          "kind": "circulation",
+          "q": 4.8,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_fireEscapesDwellings",
+          "label": "asce7.occ.fireEscapesDwellings",
+          "kind": "circulation",
+          "q": 2.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_accessOffice",
+          "label": "asce7.occ.accessOffice",
+          "kind": "office",
+          "q": 2.4,
+          "Q": 9.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_accessComputer",
+          "label": "asce7.occ.accessComputer",
+          "kind": "office",
+          "q": 4.8,
+          "Q": 9.0,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_schoolClassrooms",
+          "label": "asce7.occ.schoolClassrooms",
+          "kind": "education",
+          "q": 2.0,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_schoolCorridorsUpper",
+          "label": "asce7.occ.schoolCorridorsUpper",
+          "kind": "circulation",
+          "q": 4.0,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_schoolCorridorsFirst",
+          "label": "asce7.occ.schoolCorridorsFirst",
+          "kind": "circulation",
+          "q": 4.8,
+          "Q": 4.5,
+          "status": "transcribed"
+        },
+        {
+          "key": "nec_sidewalksTrucking",
+          "label": "asce7.occ.sidewalksTrucking",
+          "kind": "parking",
+          "q": 12.0,
+          "Q": 35.6,
+          "status": "transcribed"
+        }
+      ]
+    }
+  }
+}

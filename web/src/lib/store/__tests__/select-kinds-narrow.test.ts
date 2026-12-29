@@ -3,7 +3,7 @@
  * PRO: with Multi on, members and supports selected, turning Multi off left the support lit
  * behind the panel, and Delete removed it. A tab that switches the kind keeps the selection.
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { uiStore } from '../ui.svelte';
 
 beforeEach(() => {
@@ -42,5 +42,26 @@ describe('narrowing the armed kinds', () => {
     uiStore.setSelection(new Set([7]), new Set());
     uiStore.proActiveTab = 'supports';
     expect([...uiStore.selectedNodes]).toEqual([7]);
+  });
+});
+
+describe('selecting starts on All', () => {
+  it('a fresh store takes every kind', async () => {
+    vi.resetModules();
+    const { uiStore: fresh } = await import('../ui.svelte');
+    expect(fresh.multiKindSelect).toBe(true);
+    for (const k of ['elements', 'nodes', 'shells', 'supports', 'loads'] as const) expect(fresh.selectsKind(k), k).toBe(true);
+  });
+
+  it.each(['pro', '3d'] as const)('from All in %s, a kind pressed narrows to it alone; pressed again from there, kinds add', (mode) => {
+    uiStore.analysisMode = mode;
+    const all = mode === 'pro' ? ['elements', 'nodes', 'shells', 'supports', 'loads'] as const : ['elements', 'nodes', 'supports', 'loads'] as const;
+    uiStore.selectAllKinds([...all]);
+    uiStore.toggleSelectKind('nodes');
+    expect(uiStore.multiKindSelect).toBe(false);
+    expect(all.filter((k) => uiStore.selectsKind(k))).toEqual(['nodes']);
+    uiStore.multiKindSelect = true;
+    uiStore.toggleSelectKind('supports');
+    expect(all.filter((k) => uiStore.selectsKind(k))).toEqual(['nodes', 'supports']);
   });
 });

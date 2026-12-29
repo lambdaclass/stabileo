@@ -180,7 +180,7 @@ export function planRecognition(): RecognitionPlan {
   const existing = all.filter((g) => g.physical.provenance !== 'declared' && !plateSurfaceOf(g));
   const holding = [...declared, ...plates];
   const taken = {
-    elements: new Set(declared.flatMap((g) => g.members.elements ?? [])),
+    elements: new Set([...declared.flatMap((g) => g.members.elements ?? []), ...[...modelStore.elements.values()].filter((e) => e.slabRib !== undefined).map((e) => e.id)]),
     plates: new Set(holding.flatMap((g) => g.members.plates ?? [])),
     quads: new Set(holding.flatMap((g) => g.members.quads ?? [])),
   };

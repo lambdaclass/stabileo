@@ -1,4 +1,6 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
+  import { exportRequest } from '../../lib/store/export-request.svelte';
   import LibraryButtons from '../library/LibraryButtons.svelte';
   import { askAboutOverlapsInModel } from '../../lib/model/edit/connection-questions';
   import { uiStore, modelStore } from '../../lib/store';
@@ -23,6 +25,15 @@
   let viewExport = $state<ViewFormat>('svg');
   let viewExportOpen = $state(false);
   let resultsOpen = $state(false);
+  /* An export started from the ribbon opens here, in the dialog it has in this panel. */
+  $effect(() => {
+    const r = exportRequest.request;
+    if (!r) return;
+    exportRequest.take();
+    if (r === 'report') showCalcReport = true;
+    else if (r === 'data') resultsOpen = true;
+    else if (r === 'drawings') viewExportOpen = true;
+  });
 
   /*
    * ── Which "?" is open ───────────────────────────────────────────
@@ -173,7 +184,7 @@
         uiStore.toast(t('project.sessionRestored').replace('{n}', String(result.count)), 'success');
       }
     } catch (err: any) {
-      alert(err.message || t('project.loadError'));
+      uiStore.toast(err.message || t('project.loadError'), 'error', undefined, true);
     }
     input.value = ''; // reset so same file can be loaded again
   }
@@ -340,8 +351,8 @@
           <button class="file-btn xls-aside" onclick={handleDownloadTemplate} title={t('xls.ui.templateTooltip')} data-testid="xls-template">
             {t('xls.ui.template')}
           </button>
+          <InfoTip text={t('xls.ui.templateHint')} />
         </div>
-        <p class="xls-hint">{t('xls.ui.templateHint')}</p>
       </div>
       {@render helpPanel('import', 'project.importLabel', 'project.importHelp')}
 
@@ -423,6 +434,7 @@
   }
 
   .xls-main { flex: 1 1 auto; }
+  .xls-row :global(.info-tip) { align-self: center; }
 
   .xls-aside {
     flex: 0 0 auto;

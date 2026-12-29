@@ -8,6 +8,8 @@
  * a student marked zero for a transport problem. Every reader here refuses
  * rather than guesses.
  */
+import { render } from 'svelte/server';
+import Review from '../SubmissionReview.svelte';
 import { describe, it, expect } from 'vitest';
 import {
   toSubmissionFile, fromSubmissionFile,
@@ -100,4 +102,46 @@ describe('the score a teacher reads first', () => {
     const blank: Submission = { ...SUB, answers: SUB.answers.map(a => ({ ...a, answer: '', outcome: 'pending', revealed: false })) };
     expect(scoreOf(blank)).toEqual({ correct: 0, answered: 0, total: 4, revealed: 0 });
   });
+});
+
+it.each(['sketch', 'variant'])('known wrong result: #1927 — review rejects damaged %s in files and codes', field => {
+  const sub = field === 'variant' ? { ...SUB, variant: { supports: {}, values: [] } }
+    : { ...SUB, answers: [{ ...SUB.answers[0], sketch: {} }] };
+  expect.soft(fromSubmissionFile(JSON.stringify(sub)).ok).toBe(false);
+  expect(fromSubmissionCode(toSubmissionCode(sub as Submission)).ok).toBe(false);
+});
+
+it.each([[[2, 3], false], [[0, 0.7, 0.5, 1], false], [[0, 0, 1], false], [[0.1, 1], false], [[0, 0.9], false], [[0, 0.5, 1], true]] as const)(
+  'known wrong result: #1927 — file and code validate sketch stations %j', (stations, valid) => {
+    const sketch = { points: stations.map(t => ({ t, value: 0 })), powers: stations.slice(1).map(() => 'zero' as const) };
+    const work = { ...SUB, answers: [{ ...SUB.answers[0]!, sketch }] };
+    expect(fromSubmissionFile(toSubmissionFile(work)).ok).toBe(valid);
+    expect(fromSubmissionCode(toSubmissionCode(work)).ok).toBe(valid);
+  },
+);
+
+it.each([undefined, 'M', 'V'] as const)('the review preserves a sketch convention through file and code (%s)', async diagram => {
+  const sketch = { points: [{ t: 0, value: 0.0004 }, { t: 1, value: -1 }], powers: ['linear' as const] };
+  const row = { label: 'Drawing', answer: '', key: 'sk:0', outcome: 'pending' as const, unit: diagram === 'M' ? 'kN·m' : 'kN', diagram, sketch };
+  const submission = { ...SUB, answers: [row] };
+  for (const parsed of [fromSubmissionFile(toSubmissionFile(submission)), fromSubmissionCode(toSubmissionCode(submission))]) {
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect.soft(parsed.submission.answers[0]?.diagram).toBe(diagram);
+    const html = render(Review, { props: { submission: parsed.submission, spec: null, onclose() {} } }).body;
+    expect(html).toContain('(0, 0.0004)');
+    expect(html.includes('class="ds-curve')).toBe(!!diagram);
+    if (diagram) expect(html).toMatch(diagram === 'M' ? /class="ds-sign[^>]*>−</ : /class="ds-sign[^>]*>\+</);
+  }
+});
+
+it('A reused exercise ID cannot assign a convention to a legacy sketch', async () => {
+  const { getExerciseSpecs } = await import('../exercise-data');
+  const spec = { ...getExerciseSpecs()[0]!, diagramSketchQuestions: [{ diagram: 'V' as const, elementIndex: 0 }] };
+  const submission: Submission = { ...SUB, exerciseId: spec.id, exerciseRevision: 'a-different-revision',
+    answers: [{ label: 'Drawing', key: 'sk:0', answer: '', outcome: 'pending', sketch: {
+      points: [{ t: 0, value: 0 }, { t: 1, value: -1 }], powers: ['linear'],
+    } }] };
+  const html = render(Review, { props: { submission, spec, onclose() {} } }).body;
+  expect(html).toContain('(1, -1)');
+  expect(html).not.toContain('class="ds-curve');
 });

@@ -27,6 +27,13 @@ describe('the visit cookie', () => {
     expect(visit).toEqual({ utm_source: 'ig', utm_medium: 'paid', utm_campaign: '120', utm_content: 'a1', fbclid: 'IwAR', referrer: 'l.instagram.com', landing: '/es/register/', first_seen: '2026-11-02T12:00:00.000Z' });
   });
 
+  it('a tag written twice keeps the one the platform appended last, which names the real campaign, ad set and ad', () => {
+    const search = '?utm_source=meta&utm_medium=paid&utm_campaign=stabileo-en&utm_content=en-adset&utm_source=ig&utm_medium=paid&utm_campaign=Stabileo%20ads%20EN&utm_term=EN%20set&utm_content=AD01-EN-VC-916&utm_content=';
+    expect(visitFrom(search, '', loc(''), new Date('2026-12-22T12:00:00Z'))).toMatchObject({
+      utm_source: 'ig', utm_campaign: 'Stabileo ads EN', utm_term: 'EN set', utm_content: 'AD01-EN-VC-916',
+    });
+  });
+
   it('a direct visit says nothing, and our own site is not a referrer', () => {
     expect(visitFrom('', '', loc(''))).toEqual({});
     expect(externalHost('https://www.stabileo.com/blog/', 'stabileo.com')).toBeUndefined();
@@ -96,6 +103,25 @@ describe('the pixel cookies', () => {
     expect(pixelCookies({ cookie: '_fbp=fb.1.1.2; _fbc=fb.1.1.IwAR' } as Document, '')).toEqual({ fbp: 'fb.1.1.2', fbc: 'fb.1.1.IwAR' });
     expect(pixelCookies({ cookie: '' } as Document, '?fbclid=XYZ', 1700000000000)).toEqual({ fbc: 'fb.1.1700000000000.XYZ' });
     expect(pixelCookies({ cookie: '' } as Document, '')).toEqual({});
+  });
+
+  it('builds _fbc from the stored visit on a later visit, dated at the click', () => {
+    const stored = encodeURIComponent(JSON.stringify({ fbclid: 'IwAR', first_seen: '2026-12-20T10:00:00.000Z' }));
+    expect(pixelCookies({ cookie: `stb_visit=${stored}` } as Document, '', 1800000000000)).toEqual({ fbc: `fb.1.${Date.parse('2026-12-20T10:00:00.000Z')}.IwAR` });
+    expect(pixelCookies({ cookie: `stb_visit=${stored}; _fbc=fb.1.5.PIXEL` } as Document, '')).toEqual({ fbc: 'fb.1.5.PIXEL' });
+    expect(pixelCookies({ cookie: `stb_visit=${stored}` } as Document, '?fbclid=NEW', 1800000000000)).toEqual({ fbc: 'fb.1.1800000000000.NEW' });
+  });
+
+  it('sends no fbclid an earlier version stored cut, and dates one with no stored date now', () => {
+    const cookie = (visit: object) => ({ cookie: `stb_visit=${encodeURIComponent(JSON.stringify(visit))}` }) as Document;
+    expect(pixelCookies(cookie({ fbclid: 'x'.repeat(200), first_seen: '2026-12-20T10:00:00.000Z' }), '', 5)).toEqual({});
+    expect(pixelCookies(cookie({ fbclid: 'IwAR' }), '', 5)).toEqual({ fbc: 'fb.1.5.IwAR' });
+    expect(pixelCookies(cookie({ fbclid: 'IwAR', first_seen: 'never' }), '', 5)).toEqual({ fbc: 'fb.1.5.IwAR' });
+  });
+
+  it('keeps a long fbclid whole, as Meta needs it to match the click', () => {
+    const long = 'IwZXh0bgNhZW0' + 'x'.repeat(300);
+    expect(visitFrom(`?fbclid=${long}`, '', loc('/'), new Date(0)).fbclid).toBe(long);
   });
 });
 

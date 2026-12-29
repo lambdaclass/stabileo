@@ -187,7 +187,7 @@
   .we-grid input, .we-row input, .we-grid select { width: 4rem; font-size: 0.7rem; }
   .we-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
   .we-btn { font-size: 0.68rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
-  .we-primary { background: var(--st-accent); border-color: var(--st-accent); color: var(--st-on-accent, #fff); }
+  .we-primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .we-badge { font-size: 0.64rem; padding: 0 6px; border-radius: 8px; background: var(--st-surface-3); color: var(--st-text-2); font-weight: 400; }
   .we-checks { border-collapse: collapse; width: 100%; }
   .we-checks td { padding: 2px 6px; border-top: 1px solid var(--st-hair); }

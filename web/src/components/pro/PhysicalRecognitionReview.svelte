@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from './Hint.svelte';
+  import InfoTip from '../InfoTip.svelte';
   /**
    * The review of a recognition before it is applied.
    *
@@ -55,7 +55,7 @@
 </script>
 
 <section class="pk-card rr" data-testid="recognition-review">
-  <h4 class="pk-heading">{t('physical.review.title')}</h4>
+  <h4 class="pk-heading">{t('physical.review.title')}<InfoTip text={t('physical.review.undo')} /></h4>
   {#if !plan.changes}
     <p class="pk-hint" data-testid="recognition-nothing">{tp('physical.review.nothing', { n: plan.proposals.length })}</p>
     <div class="pk-row"><button class="pk-btn" onclick={() => onDone(null)} data-testid="recognition-close">{t('physical.review.close')}</button></div>
@@ -110,7 +110,6 @@
         {/each}
       </ul>
     {/if}
-    <Hint text={t('physical.review.undo')} />
     <div class="pk-row">
       <button class="pk-btn pk-btn-primary" disabled={count === 0 && plan.removals.length === 0} onclick={apply} data-testid="recognition-apply">{tp('physical.review.apply', { n: count })}</button>
       <button class="pk-btn" onclick={() => onDone(null)} data-testid="recognition-cancel">{t('physical.review.cancel')}</button>

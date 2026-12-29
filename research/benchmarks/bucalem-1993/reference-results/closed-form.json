@@ -1,0 +1,7 @@
+{
+  "0.01": 0.004064457556475891,
+  "0.0001": 0.004062352871164625,
+  "roof": 0.3024,
+  "cylinder": 1.8248e-05,
+  "shellSource": "MacNeal and Harder (1985), the normalisation values of Table 5 (roof) and of the pinched cylinder"
+}

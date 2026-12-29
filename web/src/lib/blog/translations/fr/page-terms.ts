@@ -61,7 +61,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Les modèles et projets que vous créez vous appartiennent. Si vous les enregistrez dans le cloud, nous les conservons pour que vous puissiez les ouvrir depuis votre compte, et vous pouvez les supprimer à tout moment. En acceptant les présentes Conditions, vous acceptez que nous utilisions vos projets enregistrés, anonymisés, pour améliorer Stabileo. C'est activé et, si vous ne le souhaitez pas, vous le désactivez à tout moment dans votre profil, sous Confidentialité. Si un projet est confidentiel ou appartient à un client, il vous revient de le désactiver avant de l'enregistrer. Cela ne couvre jamais les modules personnalisés d'entreprise."
+      "t": "Les modèles et projets que vous créez vous appartiennent. Si vous les enregistrez dans le cloud, nous les conservons pour que vous puissiez les ouvrir depuis votre compte, et vous pouvez les supprimer à tout moment. Nous n'utilisons vos projets enregistrés, anonymisés, pour améliorer Stabileo que si vous l'activez : c'est désactivé par défaut, et vous l'activez à la création du compte ou à tout moment dans votre profil, sous Confidentialité, où vous pouvez aussi le désactiver. Si un projet est confidentiel ou appartient à un client, il vous revient de le laisser désactivé avant de l'enregistrer. Cela ne couvre jamais les modules personnalisés d'entreprise."
     },
     {
       "k": "h",

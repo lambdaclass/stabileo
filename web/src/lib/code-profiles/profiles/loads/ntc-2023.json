@@ -1,0 +1,199 @@
+{
+  "meta": {
+    "schema": 1,
+    "id": "ntc-2023",
+    "role": "loads",
+    "title": "NTC-Criterios y Acciones",
+    "edition": "2023",
+    "revision": 1,
+    "country": "MX",
+    "maturity": "provisional",
+    "maintainers": [],
+    "sources": [
+      {
+        "id": "ntc-criterios",
+        "title": "Norma Técnica Complementaria sobre Criterios y Acciones para el Diseño Estructural de las Edificaciones, Ciudad de México, Gaceta Oficial No. 1229 (6-nov-2023); copy of the IPN (ESIA Zacatenco)",
+        "edition": "2023",
+        "kind": "faithfulCopy",
+        "work": "NTC-Criterios 2023"
+      }
+    ],
+    "notes": [
+      "q is the maximum intensity Wm of Tabla 6.1.2.2; tags.w and tags.wa are the mean and instantaneous intensities, in kN/m² or as a fraction of Wm (row g).",
+      "The roof rows print kN/m² with the decimal point lost (1.5 for 0.15); the kg/m² beside them (15, 70, 100) give the values used here.",
+      "Row g sets Wm by the use, not below 3.5 kN/m²: 3.5 is that minimum.",
+      "tags.reduction names the area reduction of notes [1] (dwelling) and [2] (office)."
+    ]
+  },
+  "imposed": {
+    "occupancies": {
+      "units": {
+        "q": "kN/m2",
+        "Q": "kN"
+      },
+      "cite": [
+        {
+          "clause": "Tabla 6.1.2.2",
+          "label": "cargas vivas unitarias"
+        }
+      ],
+      "labelPrefix": "loads.",
+      "rows": [
+        {
+          "key": "ntc_dwelling",
+          "label": "ntc.occ.dwelling",
+          "kind": "residential",
+          "q": 1.9,
+          "status": "transcribed",
+          "tags": {
+            "w": "0.8",
+            "wa": "1.0",
+            "reduction": "dwelling"
+          }
+        },
+        {
+          "key": "ntc_office",
+          "label": "ntc.occ.office",
+          "kind": "office",
+          "q": 2.5,
+          "status": "transcribed",
+          "tags": {
+            "w": "1.0",
+            "wa": "1.8",
+            "reduction": "office"
+          }
+        },
+        {
+          "key": "ntc_classroom",
+          "label": "ntc.occ.classroom",
+          "kind": "education",
+          "q": 2.5,
+          "status": "transcribed",
+          "tags": {
+            "w": "1.0",
+            "wa": "1.8"
+          }
+        },
+        {
+          "key": "ntc_circulation",
+          "label": "ntc.occ.circulation",
+          "kind": "circulation",
+          "q": 3.5,
+          "status": "transcribed",
+          "tags": {
+            "w": "0.4",
+            "wa": "1.5"
+          }
+        },
+        {
+          "key": "ntc_assemblyStanding",
+          "label": "ntc.occ.assemblyStanding",
+          "kind": "assembly",
+          "q": 4.5,
+          "noReduction": true,
+          "status": "transcribed",
+          "tags": {
+            "w": "0.4",
+            "wa": "3.5"
+          }
+        },
+        {
+          "key": "ntc_assembly",
+          "label": "ntc.occ.assembly",
+          "kind": "assembly",
+          "q": 3.5,
+          "noReduction": true,
+          "status": "transcribed",
+          "tags": {
+            "w": "0.4",
+            "wa": "2.5"
+          }
+        },
+        {
+          "key": "ntc_commercial",
+          "label": "ntc.occ.commercial",
+          "kind": "commercial",
+          "q": 3.5,
+          "status": "transcribed",
+          "tags": {
+            "w": "0.8Wm",
+            "wa": "0.9Wm"
+          }
+        },
+        {
+          "key": "ntc_roofFlat",
+          "label": "ntc.occ.roofFlat",
+          "kind": "roof",
+          "q": 1.0,
+          "noReduction": true,
+          "status": "transcribed",
+          "tags": {
+            "w": "0.15",
+            "wa": "0.7"
+          }
+        },
+        {
+          "key": "ntc_roof6to10",
+          "label": "ntc.occ.roof6to10",
+          "kind": "roof",
+          "q": 0.6,
+          "noReduction": true,
+          "status": "transcribed",
+          "tags": {
+            "w": "0.1",
+            "wa": "0.3"
+          }
+        },
+        {
+          "key": "ntc_roof11to20",
+          "label": "ntc.occ.roof11to20",
+          "kind": "roof",
+          "q": 0.4,
+          "noReduction": true,
+          "status": "transcribed",
+          "tags": {
+            "w": "0.05",
+            "wa": "0.2"
+          }
+        },
+        {
+          "key": "ntc_roofSteep",
+          "label": "ntc.occ.roofSteep",
+          "kind": "roof",
+          "q": 0.3,
+          "noReduction": true,
+          "status": "transcribed",
+          "tags": {
+            "w": "0.05",
+            "wa": "0.2"
+          }
+        },
+        {
+          "key": "ntc_cantilever",
+          "label": "ntc.occ.cantilever",
+          "kind": "other",
+          "q": 3.0,
+          "noReduction": true,
+          "status": "transcribed",
+          "tags": {
+            "w": "0.15",
+            "wa": "0.7"
+          }
+        },
+        {
+          "key": "ntc_garage",
+          "label": "ntc.occ.garage",
+          "kind": "parking",
+          "q": 2.5,
+          "Q": 15,
+          "noReduction": true,
+          "status": "transcribed",
+          "tags": {
+            "w": "0.4",
+            "wa": "1.0"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,8 +1,12 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import InfoTip from '../InfoTip.svelte';
   import { watchFloorLoadRequest } from '../../lib/store/selected-floor-load';
-  import Hint from './Hint.svelte';
   import ProWriteLoadCard from './loads/ProWriteLoadCard.svelte';
-  import ProLoadTables from './loads/ProLoadTables.svelte';
+  import ProQuickLoadCard from './loads/ProQuickLoadCard.svelte';
+  import { loadCardMode } from '../../lib/store/load-card-mode.svelte';
+  import ProLoadList from './loads/ProLoadList.svelte';
+  import { loadsPanelView as panel } from '../../lib/store/loads-panel-view.svelte';
   import ProLoadCases from './ProLoadCases.svelte';
   import ProCombinationsList from './ProCombinationsList.svelte';
   import { windCaseReversible } from '../../lib/store/wind-reversal';
@@ -17,14 +21,13 @@
   import WriteCard from './WriteCard.svelte';
   import { drawState } from '../../lib/store/draw-state.svelte';
   import ProAutoLoadsDialog from './ProAutoLoadsDialog.svelte';
+  import MassSourcePanel from './dynamics/MassSourcePanel.svelte';
+  import ProUserSpectra from './dynamics/ProUserSpectra.svelte';
+  import { proAnalyses } from '../../lib/store/pro-analyses.svelte';
   import type { AutoLoadFocus } from './ProAutoLoadsDialog.svelte';
 
   let showAutoLoadsDialog = $state(false);
 
-  /*
-   * The case new loads go to is the active one (`uiStore.activeLoadCaseId`).
-   * Writing a load is `ProWriteLoadCard`; the tables and the operations on loads, `ProLoadTables`.
-   */
   const loadCases = $derived(modelStore.model.loadCases);
   const combinations = $derived(modelStore.model.combinations);
 
@@ -137,12 +140,35 @@
    * Which part of the load definition is being edited. Cases first: a load
    * belongs to a case, so the case is chosen before the load exists.
    */
-  let loadSection = $state('cases');
+  let loadSection = $state(proAnalyses.takeLoadsSection() ?? 'cases');
+  $effect(() => { const asked = proAnalyses.takeLoadsSection(); if (asked) loadSection = asked; });
   watchFloorLoadRequest?.(() => { loadSection = 'floor'; });
 
   let autoLoadsFocus = $state<AutoLoadFocus | null>(null);
+
+  /** Loads picked in the model, all of one case, make that case the active one. */
+  $effect(() => {
+    const ids = [...uiStore.selectedLoads];
+    if (ids.length === 0) return;
+    untrack(() => {
+      const of = new Set(ids.map((id) => (modelStore.loads.find((l) => l.data.id === id)?.data as { caseId?: number } | undefined)?.caseId ?? 1));
+      const [c] = of;
+      if (of.size === 1 && c !== uiStore.activeLoadCaseId && loadCases.some((lc) => lc.id === c)) uiStore.activeLoadCaseId = c!;
+    });
+  });
+
+  // Closed, the card goes back to the simple one for the next time it opens.
+  $effect(() => { if (drawState.writing !== 'load') loadCardMode.simple(); });
 </script>
 
+<div class="lp-tabs" role="tablist">
+  <button role="tab" class:on={panel.view === 'define'} aria-selected={panel.view === 'define'} onclick={() => (panel.view = 'define')} data-testid="loads-view-define">{t('loadList.tabDefine')}</button>
+  <button role="tab" class:on={panel.view === 'list'} aria-selected={panel.view === 'list'} onclick={() => (panel.view = 'list')} data-testid="loads-view-list">{t('loadList.tabList')}<span class="lp-n">{modelStore.loads.length}</span></button>
+</div>
+
+{#if panel.view === 'list'}
+<ProLoadList />
+{:else}
 <div class="pro-loads">
   <!-- One way to add a load: its card, which says what it goes on (the selection, numbers, a
        group, a range...). Drawing a load in the model did less than the card and is gone. -->
@@ -150,14 +176,14 @@
     <WriteInPanelButton kind="load" verb="add" label={t('pro.oneLoad')} testid="write-load" />
     <button class="pro-btn-autogen" data-testid="pro-auto-loads-btn"
       onclick={() => showAutoLoadsDialog = true}>{t('autoLoad.autoGenBtn')}</button>
+    <InfoTip text={t('pro.loadsHint')} />
   </div>
-  <Hint text={t('pro.loadsHint')} />
 
   <!-- Add a load: the card the "Add load" button opens. -->
   {#if drawState.writing === 'load'}
   <div class="pro-addload-section">
   <WriteCard title={capitalized(tp('pro.addWhat', { what: t('pro.oneLoad') }))} testid="write-load-card">
-  <ProWriteLoadCard />
+  {#if loadCardMode.detailed}<ProWriteLoadCard />{:else}<ProQuickLoadCard />{/if}
   </WriteCard>
   </div>
   {/if}
@@ -186,6 +212,7 @@
         { id: 'cases', labelKey: 'pro.loadCases', n: loadCases.length },
         { id: 'combos', labelKey: 'pro.combos', n: combinations.length },
         { id: 'floor', labelKey: 'floorLoad.tab', n: null },
+        { id: 'dynamics', labelKey: 'proAnalysis.massAndSpectra', n: null },
       ] as sec (sec.id)}
         <button
           class="load-tab"
@@ -213,12 +240,22 @@
   </div>
 
   {#if loadSection === 'floor'}
-    <div class="pro-section-content"><ProFloorLoadSection /></div>
+    <div class="pro-section-content inset"><ProFloorLoadSection /></div>
+  {/if}
+
+  {#if loadSection === 'dynamics'}
+    <div class="pro-section-content inset" data-testid="loads-dynamics">
+      <MassSourcePanel report={proAnalyses.massReport} />
+      <ProUserSpectra />
+    </div>
   {/if}
 
 
-  <ProLoadTables />
+  <button type="button" class="lp-to-list" onclick={() => (panel.view = 'list')} data-testid="loads-go-list">
+    <span>{t('loadList.goToList')}</span><span class="lp-n">{modelStore.loads.length}</span><span aria-hidden="true">→</span>
+  </button>
 </div>
+{/if}
 
 <!-- LRFD Combination Generator Modal -->
 {#if showComboModal}
@@ -240,9 +277,8 @@
       {#if hasWindCases}
         <label class="combo-wind-basis" data-testid="combo-wind-by-sign">
           <input type="checkbox" bind:checked={windBySign} onchange={() => { candidateCombos = runEngineAction(() => buildCandidates(activeTemplate)) ?? candidateCombos; }} />
-          <span>{t('combos.windBySign')}</span>
+          <span>{t('combos.windBySign')}<InfoTip text={t('combos.windBySignHint')} /></span>
         </label>
-        <p class="combo-senses-hint">{t('combos.windBySignHint')}</p>
       {/if}
       {#if hasNotionalCases}
         <label class="combo-wind-basis" data-testid="combo-add-notionals">
@@ -294,6 +330,14 @@
 
   /* ── The load-definition selector ──────────────────────────────────── */
 
+  .lp-tabs { display: flex; margin: 8px 10px 4px; border: 1px solid var(--st-hair-strong); border-radius: 6px; overflow: hidden; }
+  .lp-tabs button { flex: 1; display: inline-flex; justify-content: center; align-items: center; gap: 6px; padding: 7px 10px; border: none; background: none; color: var(--st-text-2); font: inherit; font-size: 0.8rem; cursor: pointer; }
+  .lp-tabs button + button { border-left: 1px solid var(--st-hair); }
+  .lp-tabs button.on { background: var(--st-surface-3); color: var(--st-accent); box-shadow: inset 0 -2px 0 var(--st-accent); }
+  .lp-to-list { display: flex; align-items: center; gap: 8px; width: calc(100% - 20px); margin: 12px 10px; padding: 9px 12px; border: 1px solid var(--st-hair-strong); border-radius: 6px; background: var(--st-surface-2); color: var(--st-text); font: inherit; font-size: 0.8rem; cursor: pointer; text-align: left; }
+  .lp-to-list span:first-child { flex: 1; }
+  .lp-to-list:hover { border-color: var(--st-accent); color: var(--st-accent); }
+  .lp-n { font-family: var(--st-mono); font-size: 0.68rem; color: var(--st-text-3); }
   .load-tabs {
     display: flex;
     gap: 0.15rem;
@@ -344,6 +388,7 @@
   /* Load Cases */
   .pro-cases-section { border-bottom: 1px solid var(--st-surface-3); padding: 6px 10px; }
   .pro-section-content { padding: 6px 0 2px; }
+  .pro-section-content.inset { padding: 6px 10px; }
 
   /* Combinations */
   .pro-combos-section { border-bottom: 1px solid var(--st-surface-3); padding: 6px 10px; }
@@ -367,7 +412,7 @@
   .cand-f-val { font-family: monospace; min-width: 28px; text-align: right; color: var(--st-text-2); }
   .cand-f-type { font-weight: 600; color: var(--st-text-3); min-width: 16px; }
   .cand-f-name { color: var(--st-text-3); }
-  .combo-exists-badge { font-size: 0.58rem; color: var(--st-warn); background: rgba(217, 164, 65,0.1); padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
+  .combo-exists-badge { font-size: 0.62rem; color: var(--st-warn); background: rgba(217, 164, 65,0.1); padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
   .combo-modal-footer { padding: 10px 18px; border-top: 1px solid var(--st-surface-3); display: flex; align-items: center; gap: 8px; }
   .combo-modal-count { flex: 1; font-size: 0.68rem; color: var(--st-text-3); }
 

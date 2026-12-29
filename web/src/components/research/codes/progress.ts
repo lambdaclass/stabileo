@@ -12,28 +12,28 @@ export type LibraryId =
 export type Library = { id: LibraryId; layer: 1 | 2 | 3; declarations: number; released: string };
 
 export const LIBRARIES: readonly Library[] = [
-  { id: 'FrictionalDuality', layer: 1, declarations: 147, released: '2026-11-28' },
-  { id: 'GeomechanicsLimit', layer: 1, declarations: 82, released: '2026-11-28' },
+  { id: 'FrictionalDuality', layer: 1, declarations: 149, released: '2026-11-28' },
+  { id: 'GeomechanicsLimit', layer: 1, declarations: 84, released: '2026-11-28' },
   { id: 'CertifiedTrussOpt', layer: 1, declarations: 41, released: '2026-11-28' },
   { id: 'TensegrityCables', layer: 1, declarations: 53, released: '2026-11-28' },
   { id: 'RareGapBuckling', layer: 1, declarations: 58, released: '2026-12-02' },
   { id: 'ContinuumFEM', layer: 1, declarations: 213, released: '2026-11-28' },
   { id: 'UnifiedContinuum', layer: 1, declarations: 270, released: '2026-12-05' },
-  { id: 'RockingOverturning', layer: 2, declarations: 116, released: '2026-11-28' },
-  { id: 'FrictionIsolator', layer: 2, declarations: 135, released: '2026-11-28' },
+  { id: 'RockingOverturning', layer: 2, declarations: 134, released: '2026-11-28' },
+  { id: 'FrictionIsolator', layer: 2, declarations: 144, released: '2026-11-28' },
   { id: 'NoPreviewIsolation', layer: 2, declarations: 79, released: '2026-12-02' },
-  { id: 'SpectralLoadCapacity', layer: 2, declarations: 41, released: '2026-12-02' },
+  { id: 'SpectralLoadCapacity', layer: 2, declarations: 47, released: '2026-12-02' },
   { id: 'SeismicJointSeparation', layer: 2, declarations: 128, released: '2026-12-03' },
   { id: 'BiaxialTorsion', layer: 2, declarations: 49, released: '2026-12-03' },
   { id: 'NonlinearPounding', layer: 2, declarations: 62, released: '2026-12-04' },
   { id: 'BiaxialCollapse', layer: 2, declarations: 8, released: '2026-12-05' },
   { id: 'FirstYieldCollapseClock', layer: 2, declarations: 21, released: '2026-12-05' },
   { id: 'StochasticFragility', layer: 2, declarations: 39, released: '2026-11-28' },
-  { id: 'CodeContradictions', layer: 3, declarations: 61, released: '2026-11-29' },
+  { id: 'CodeContradictions', layer: 3, declarations: 73, released: '2026-11-29' },
   { id: 'BuildingCodes', layer: 3, declarations: 71, released: '2026-11-30' },
 ];
 
-export const CERTIFY = { declarations: 184, href: `${REPO_URL}/tree/main/verify/Certify` } as const;
+export const CERTIFY = { declarations: 298, href: `${REPO_URL}/tree/main/verify/Certify` } as const;
 export const MATHLIB_URL = 'https://github.com/leanprover-community/mathlib4/tree/v4.34.1';
 export const libraryUrl = (id: LibraryId) => `${LEAN_TREE}/${id}`;
 

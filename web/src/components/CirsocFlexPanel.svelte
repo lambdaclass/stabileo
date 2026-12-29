@@ -386,9 +386,14 @@
 
     const is3D = uiStore.is3DWorkspace;
     const ef = is3D
-      ? resultsStore.getElementForces3D(q.elementId)
-      : resultsStore.getElementForces(q.elementId);
-    if (!ef) { pickNote = t('flex.pick.noForces'); stopPicking(); return; }
+      ? resultsStore.loadStateForces3D(q.elementId)
+      : resultsStore.loadStateForces(q.elementId);
+    if (!ef) {
+      const solved = is3D ? resultsStore.getElementForces3D(q.elementId) : resultsStore.getElementForces(q.elementId);
+      pickNote = t(solved ? 'flex.pick.envelope' : 'flex.pick.noForces');
+      stopPicking();
+      return;
+    }
 
     const f = is3D
       ? stationForces3D(ef as never, q.t)

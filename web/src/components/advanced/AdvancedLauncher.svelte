@@ -11,6 +11,7 @@
   import { buildIndex, fold, search, type SearchDoc } from '../../lib/advanced/search';
   import { advancedList } from '../../lib/advanced/panel-state.svelte';
   import { openStepMethod, stepBlockedReason } from '../../lib/advanced/open-step';
+  import { plasticRelease } from '../../lib/actions/plastic';
   import AdvThumb from './AdvThumb.svelte';
   import Prose from '../steps/Prose.svelte';
 
@@ -27,7 +28,9 @@
     is3D,
     members: modelStore.elements.size,
     solved: hasCurrentResults(),
+    plastic: () => plasticState,
   });
+  const plasticState = $derived(!is3D && modelStore.elements.size > 0 ? plasticRelease() : 'unchecked');
 
   const both = (key: string) => [t(key), tAt(key, 'en')];
   const descKey = (f: AdvFunction) => `advCat.fn.${f.id}.desc`;

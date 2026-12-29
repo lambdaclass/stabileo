@@ -34,22 +34,53 @@
      * has not said anything about the other.
      */
     storageKey: string;
+    /** The height it opens at until the reader chooses one, in vh. */
+    initial?: number;
   };
-  let { storageKey }: Props = $props();
+  let { storageKey, initial = 45 }: Props = $props();
 
   const MIN = 22;
   const MAX = 86;
-  const DEFAULT = 45;
 
   function stored(): number {
     try {
       const v = Number(localStorage.getItem(storageKey));
-      return Number.isFinite(v) && v >= MIN && v <= MAX ? v : DEFAULT;
-    } catch { return DEFAULT; }
+      return Number.isFinite(v) && v >= MIN && v <= MAX ? v : initial;
+    } catch { return initial; }
   }
 
   let vh = $state(stored());
   let dragging = $state(false);
+
+  /** The canvas changed height, so the model is framed again into what is left. */
+  function reframe() {
+    requestAnimationFrame(() => requestAnimationFrame(() => { window.dispatchEvent(new Event('stabileo-zoom-to-fit')); }));
+  }
+
+  /* One sheet, several contents: each keeps the height it was given. */
+  let sizedFor = storageKey;
+  $effect.pre(() => {
+    if (storageKey === sizedFor) return;
+    sizedFor = storageKey;
+    releaseDrag?.();
+    vh = stored();
+    reframe();
+  });
+
+  /* The on-screen keyboard covers a sheet at the foot of the window without resizing it: the sheet stands on it instead. */
+  $effect(() => {
+    const seen = window.visualViewport, root = document.documentElement.style;
+    if (!seen) return;
+    const lift = () => {
+      const covered = window.innerHeight - seen.height - seen.offsetTop;
+      if (covered > 80 && seen.scale <= 1.01) root.setProperty('--st-keyboard-h', `${Math.round(covered)}px`);
+      else root.removeProperty('--st-keyboard-h');
+    };
+    lift();
+    seen.addEventListener('resize', lift);
+    seen.addEventListener('scroll', lift);
+    return () => { seen.removeEventListener('resize', lift); seen.removeEventListener('scroll', lift); root.removeProperty('--st-keyboard-h'); };
+  });
 
   function publish() {
     // One decimal: a pointer delta over a viewport hundredth produces fifteen
@@ -135,9 +166,7 @@
        * wrong for what is left — but doing it per pointermove makes the model
        * chase the handle and re-fits against a canvas still being resized.
        */
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        window.dispatchEvent(new Event('stabileo-zoom-to-fit'));
-      }));
+      reframe();
     };
 
     window.addEventListener('pointermove', move);
@@ -180,9 +209,7 @@
     e.preventDefault();
     // Same re-frame the drag does, for the same reason: the canvas just changed
     // height and the framing that preceded the keystroke is wrong for what is left.
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      window.dispatchEvent(new Event('stabileo-zoom-to-fit'));
-    }));
+    reframe();
   }
 </script>
 

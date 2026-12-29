@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { t, tp, i18n } from '../../../lib/i18n';
   import { modelStore } from '../../../lib/store';
   import { rcSheetsData, setAdopted, setLineBentBars } from '../../../lib/store/rc-sheets.svelte';
@@ -49,8 +50,7 @@
     </select>
   </label>
   <fieldset class="rle-along" data-testid="rc-line-along">
-    <legend>{t('rcSheets.line.along')}</legend>
-    <p class="hint">{t('rcSheets.line.alongHint')}</p>
+    <legend>{t('rcSheets.line.along')}<InfoTip text={t('rcSheets.line.alongHint')} /></legend>
     <table>
       <thead><tr><th></th><th>{t('rcSheets.line.extraTop')}</th><th>{t('rcSheets.line.extraBottom')}</th>{#if line.adopted.bent}<th>{t('rcSheets.line.kind.bent')}</th>{/if}<th>{t('rcSheets.col.stirrups')}</th></tr></thead>
       <tbody>

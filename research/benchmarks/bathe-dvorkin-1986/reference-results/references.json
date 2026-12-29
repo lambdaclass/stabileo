@@ -1,0 +1,7 @@
+{
+  "roof": 0.3024,
+  "cylinder": 1.8248e-05,
+  "hemisphere": 0.094,
+  "hemisphereConverged": 0.0924,
+  "source": "MacNeal and Harder (1985), the normalisation values of the roof, the pinched cylinder and the hemisphere; 0.0924 is the converged hemisphere value quoted by later shell studies"
+}

@@ -49,6 +49,18 @@ fn nodal(n: usize, fx: f64, fz: f64) -> SolverLoad {
     SolverLoad::Nodal(SolverNodalLoad { node_id: n, fx, fz, my: 0.0 })
 }
 
+/// `certify_plastic_2d` is released from PL-2D-INVARIANCE where its exact bounds meet at the
+/// solver's factor, and that factor is `exact`.
+fn assert_released(inp: &PlasticInput, reference: Q) {
+    let exact = dedaliano_engine::certify::exact::to_f64(&reference);
+    let out = certify_plastic_2d(inp).expect("an exactly certified collapse factor is released");
+    let (lo, up) = (out.certificate.lambda_lower.unwrap(), out.certificate.lambda_upper.unwrap());
+    assert!(out.certificate.certified && lo <= up);
+    assert!(lo <= out.results.collapse_factor && out.results.collapse_factor <= up, "{} outside [{lo}, {up}]", out.results.collapse_factor);
+    assert!(out.results.is_mechanism && (out.results.collapse_factor - exact).abs() <= 1e-9 * exact, "{} vs {exact}", out.results.collapse_factor);
+    assert!(up - lo <= 1e-6 * exact && q(lo).unwrap() <= reference && reference <= q(up).unwrap(), "[{lo}, {up}] vs {exact}");
+}
+
 /// The certified enclosure contains `exact` and is tight to `rel`.
 fn assert_encloses(label: &str, c: &PlasticCertificate, exact: f64, rel: f64) {
     assert!(c.certified, "{label}: not certified: {:?}", c.reason);
@@ -163,6 +175,35 @@ fn portal(h: f64, w: f64, hl: f64, v: f64) -> SolverInput {
 }
 
 #[test]
+fn issue_1927_plastic_self_stresses_share_one_prepared_frame() {
+    use crate::solver::linear::{PLANE_PREPARATIONS, PLANE_SECOND_ORDER_REPORTS};
+    use crate::solver::plastic_limit::{limit_analysis_2d, Confirmation};
+
+    let model = portal(4.0, 6.0, 1.0, 1.0);
+    let capacity = model.elements.values().map(|member| (member.id, MP)).collect();
+    PLANE_PREPARATIONS.with(|count| count.set(0));
+    PLANE_SECOND_ORDER_REPORTS.with(|count| count.set(0));
+    let limit = limit_analysis_2d(&model, &capacity, &HashMap::new()).unwrap();
+    assert_eq!(limit.confirmation, Confirmation::Exact);
+    assert!((limit.lambda - 6.0 * MP / 7.0).abs() <= MP * 1e-12);
+    let counts = (PLANE_PREPARATIONS.with(|n| n.get()), PLANE_SECOND_ORDER_REPORTS.with(|n| n.get()));
+    assert_eq!(counts, (2, 0));
+}
+
+#[test]
+fn issue_1927_hinge_trials_only_report_second_order_for_a_public_linear_result() {
+    use crate::solver::linear::{solve_2d, PLANE_SECOND_ORDER_REPORTS};
+
+    let input = plastic(portal(4.0, 6.0, 1.0, 1.0));
+    PLANE_SECOND_ORDER_REPORTS.with(|count| count.set(0));
+    let linear = solve_2d(&input.solver).unwrap();
+    assert!(linear.result_summary.unwrap().second_order_ratio.is_some());
+    assert_eq!(PLANE_SECOND_ORDER_REPORTS.with(|count| count.replace(0)), 1);
+    assert_released(&input, qi(6) * q(MP).unwrap() / qi(7));
+    assert_eq!(PLANE_SECOND_ORDER_REPORTS.with(|count| count.get()), 0);
+}
+
+#[test]
 fn portal_frame_mechanisms() {
     // beam 4Mp/(V a), sway 4Mp/(H h), combined 6Mp/(H h + V a), a = w/2
     let (h, w) = (4.0, 6.0);
@@ -184,7 +225,14 @@ fn portal_frame_mechanisms() {
         assert_encloses(&format!("portal H={hl} V={v}"), &c, exact, 1e-12);
         // the incremental solver agrees up to its own f64 round-off
         assert!(c.solver_deviation.unwrap() < 1e-10, "solver value outside: {c:?}");
-        assert_containment(certify_plastic_2d(&inp), "PL-2D-INVARIANCE");
+        let mut limits = Vec::new();
+        let mp = q(MP).unwrap();
+        let sway = q(hl).unwrap() * q(h).unwrap();
+        let beam = q(v).unwrap() * q(a).unwrap();
+        if v > 0.0 { limits.push(qi(4) * &mp / &beam); }
+        if hl > 0.0 { limits.push(qi(4) * &mp / &sway); }
+        if v > 0.0 && hl > 0.0 { limits.push(qi(6) * &mp / (sway + beam)); }
+        assert_released(&inp, limits.into_iter().min().unwrap());
     }
 }
 
@@ -363,7 +411,7 @@ fn unsupported_models_are_refused() {
 #[test]
 fn certify_plastic_2d_reports_solver_value() {
     let inp = plastic(portal(4.0, 6.0, 1.0, 1.0));
-    assert_containment(certify_plastic_2d(&inp), "PL-2D-INVARIANCE");
+    assert_released(&inp, qi(6) * q(MP).unwrap() / qi(7));
     let out = certify_plastic_2d_unrefused(&inp).unwrap();
     assert!(out.certificate.certified);
     assert_eq!(out.certificate.solver_collapse_factor, Some(out.results.collapse_factor));
@@ -470,7 +518,7 @@ fn moment_sign_conventions_match_solver() {
     let c = certify(&inp);
     assert_encloses("tip force + nodal couple", &c, MP / 5.0, 1e-12);
     assert!(c.solver_deviation.unwrap() < 1e-12, "{c:?}");
-    assert_containment(certify_plastic_2d(&inp), "PL-2D-INVARIANCE");
+    assert_released(&inp, q(MP).unwrap() / qi(5));
 
     let loads = vec![
         nodal(2, 0.0, 1.0),
@@ -480,7 +528,7 @@ fn moment_sign_conventions_match_solver() {
     let c = certify(&inp);
     assert_encloses("tip force + member couple", &c, MP / 5.0, 1e-12);
     assert!(c.solver_deviation.unwrap() < 1e-12, "{c:?}");
-    assert_containment(certify_plastic_2d(&inp), "PL-2D-INVARIANCE");
+    assert_released(&inp, q(MP).unwrap() / qi(5));
 
     // transverse member load q > 0 acts along local y = (−sin, cos): on a beam
     // along +x it pushes up, like a tip force fz > 0, so they add: M_base = qL²/2 + F L
@@ -576,8 +624,10 @@ fn issue_758_exact_certificate_rejects_the_unresolved_load_factors() {
         vec![SolverLoad::PointOnElement(SolverPointLoadOnElement { element_id: 1, a: 5e-10, p: -5e8, px: None, my: None }), nodal(2, 0.0, -1.0)],
     );
     let mp = HashMap::from([(1, 1.0)]);
-    let exact = 1.0 / (1.0 + 5e8 * 5e-10);
-    assert_eq!(confirm_2d(&cantilever, &mp, &HashMap::new(), exact), Confirmation::Exact);
+    let exact: f64 = 1.0 / (1.0 + 5e8 * 5e-10);
+    let safe = exact.next_down();
+    assert_eq!(confirm_2d(&cantilever, &mp, &HashMap::new(), safe), Confirmation::Exact);
+    assert!(matches!(confirm_2d(&cantilever, &mp, &HashMap::new(), exact), Confirmation::Bracketed { lower, upper, .. } if lower == safe && upper == exact));
     assert!(matches!(confirm_2d(&cantilever, &mp, &HashMap::new(), 1.0), Confirmation::Contradicted { reason, lower } if reason.contains("bounds the collapse factor") && lower <= exact && lower >= exact * (1.0 - 1e-6)));
 
     let bar = make_input(
@@ -655,12 +705,11 @@ fn issue_758_an_inclined_settlement_frame_reports_the_limit_analysis_factor() {
 
 #[test]
 fn issue_758_when_the_limit_analysis_fails_the_certified_lower_bound_is_reported() {
-    use dedaliano_engine::solver::plastic::section_plastic_moments;
+    use dedaliano_engine::solver::plastic::member_plastic_moments;
     use dedaliano_engine::solver::plastic_limit::{confirm_2d, Confirmation};
     let input = plastic_758_fixture("settlement-equiv-roller-off-axis");
     assert_containment(solve_plastic_2d(&input), "PL-2D-INVARIANCE");
-    let by = section_plastic_moments(&input);
-    let mp: HashMap<usize, f64> = input.solver.elements.values().map(|e| (e.id, by[&e.section_id])).collect();
+    let mp = member_plastic_moments(&input);
     let Confirmation::Contradicted { lower, .. } = confirm_2d(&input.solver, &mp, &Default::default(), 399.9960419608519) else { panic!("expected a contradiction") };
     let r = solve_plastic_2d_unrefused(&input).unwrap();
     assert!(!r.is_mechanism, "{:?}", r.warnings);
@@ -676,6 +725,18 @@ fn two_member_cantilever() -> SolverInput {
         vec![(1, 1, "fixed")],
         vec![nodal(3, 0.0, -1.0)],
     )
+}
+
+#[test]
+fn direct_confirmation_requires_positive_finite_supplied_capacities() {
+    use dedaliano_engine::solver::plastic_limit::{confirm_2d, Confirmation};
+    let solver = two_member_cantilever();
+    let mp = HashMap::from([(1, 1.0), (2, 1.0)]);
+    assert_eq!(confirm_2d(&solver, &mp, &HashMap::from([(1, 1.0)]), 0.5), Confirmation::Exact);
+    for n in [-1.0, 0.0, f64::INFINITY, f64::NAN] {
+        let result = confirm_2d(&solver, &mp, &HashMap::from([(1, n)]), 0.5);
+        assert!(matches!(result, Confirmation::OutOfScope { reason } if reason.contains("element 1: axial yield force")));
+    }
 }
 
 #[test]
@@ -731,4 +792,539 @@ fn issue_758_a_frame_without_plastic_section_data_is_refused() {
     input.sections.clear();
     let r = solve_plastic_2d_unrefused(&input);
     assert!(r.as_ref().is_err_and(|e| e.contains("no plastic section data")), "{:?}", r.map(|r| r.collapse_factor));
+}
+
+/// The public entry (`certified_limit_2d`, WASM `plastic_limit_2d`) releases a factor only where
+/// the exact certificate's bounds meet at it.
+#[test]
+fn issue_758_certified_entry_releases_only_what_the_exact_certificate_confirms() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, limit_analysis_2d_input, Confirmation, LimitInput};
+    let mp = |pairs: &[(usize, f64)]| pairs.iter().map(|(k, v)| (k.to_string(), *v)).collect::<HashMap<_, _>>();
+    // The Basic "Portal Frame" example, with the app's plastic moments: the beam mechanism,
+    // 8 (Mp,col + Mp,beam) / (q L²) = 1925/27, governs.
+    let portal = make_input(
+        vec![(1, 0.0, 0.0), (2, 0.0, 4.0), (3, 6.0, 4.0), (4, 6.0, 0.0)],
+        vec![(1, 30_000.0, 0.2)],
+        vec![(2, 0.09, 0.000675), (3, 0.1, 0.002083)],
+        vec![(1, "frame", 1, 2, 1, 2, false, false), (2, "frame", 2, 3, 1, 3, false, false), (3, "frame", 4, 3, 1, 2, false, false)],
+        vec![(1, 1, "fixed"), (2, 4, "fixed")],
+        vec![udl(2, -15.0), nodal(2, 10.0, 0.0)],
+    );
+    let portal_mp = mp(&[(1, 1687.5), (2, 3125.0), (3, 1687.5)]);
+    let r = certified_limit_2d(&LimitInput { solver: portal.clone(), mp: portal_mp.clone(), np: HashMap::new() }).unwrap();
+    assert_eq!(r.confirmation, Confirmation::Exact);
+    assert!((r.lambda - 1925.0 / 27.0).abs() <= 1e-9 * (1925.0 / 27.0), "{}", r.lambda);
+    let mut hinges: Vec<(usize, f64)> = r.hinges.iter().map(|h| (h.element_id, (h.position * 1e6).round() / 1e6)).collect();
+    hinges.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    assert_eq!(hinges, vec![(1, 1.0), (2, 0.5), (3, 1.0)], "{:?}", r.hinges);
+
+    // With the app's self-weight (25 kN/m³): 2.25 kN/m along each column, 2.5 kN/m more on the
+    // beam, and Np = fy·A. The beam mechanism still governs, at 8 (Mp,col + Mp,beam) / (17.5 L²).
+    let mut weighted = portal.clone();
+    for e in [1, 3] {
+        weighted.loads.push(SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id: e, q_i: -2.25, q_j: -2.25, a: None, b: None }));
+    }
+    weighted.loads.push(udl(2, -2.5));
+    let np = mp(&[(1, 250e3 * 0.09), (2, 250e3 * 0.1), (3, 250e3 * 0.09)]);
+    let beam = 8.0 * (1687.5 + 3125.0) / (17.5 * 36.0);
+    let combined = (1..6000).map(|k| 6.0 * k as f64 / 6000.0).map(|x| (2.0 * 1687.5 + 4812.5 * 6.0 / (6.0 - x)) / (40.0 + 52.5 * x)).fold(f64::INFINITY, f64::min);
+    assert!(beam < combined && beam < 168.75, "{beam} {combined}");
+    let r = certified_limit_2d(&LimitInput { solver: weighted.clone(), mp: portal_mp.clone(), np: np.clone() }).unwrap();
+    assert!((r.lambda - beam).abs() <= 1e-9 * beam, "{} vs {beam}", r.lambda);
+    // Where axial yield of a column governs, the certificate's bending mechanism cannot meet its
+    // static bound: refused, never the bending factor.
+    let weak = mp(&[(1, 100.0), (2, 250e3 * 0.1), (3, 250e3 * 0.09)]);
+    let r = certified_limit_2d(&LimitInput { solver: weighted, mp: portal_mp, np: weak });
+    assert!(r.as_ref().is_err_and(|e| e.contains("PL-2D-INVARIANCE")), "{:?}", r.map(|r| r.lambda));
+
+    // #1475: two fixed–fixed beams on a shared fixed node, one unloaded with Mp = 1e-12, the other
+    // of unit length with Mp = q = 1. The collapse factor is 16; the limit analysis's rank cutoff
+    // can lose the loaded beam's redundancy and give 12. The public entry gives 16 or refuses.
+    let beams = make_input(
+        vec![(1, 0.0, 0.0), (2, 1.0, 0.0), (3, 2.0, 0.0)],
+        vec![(1, E, 0.3)],
+        vec![(1, A_SEC, IZ_SEC)],
+        vec![(1, "frame", 1, 2, 1, 1, false, false), (2, "frame", 2, 3, 1, 1, false, false)],
+        vec![(1, 1, "fixed"), (2, 2, "fixed"), (3, 3, "fixed")],
+        vec![udl(2, -1.0)],
+    );
+    let input = LimitInput { solver: beams, mp: mp(&[(1, 1e-12), (2, 1.0)]), np: HashMap::new() };
+    let raw = limit_analysis_2d_input(&input).map(|r| r.lambda);
+    let released = certified_limit_2d(&input);
+    eprintln!("#1475 two beams: limit analysis {raw:?}, public entry {:?}", released.as_ref().map(|r| r.lambda));
+    match released {
+        Ok(r) => assert!((r.lambda - 16.0).abs() <= 1e-9 * 16.0, "released {} (limit analysis {raw:?})", r.lambda),
+        Err(e) => assert!(e.contains("PL-2D-INVARIANCE"), "{e}"),
+    }
+    let mut sections = HashMap::new();
+    sections.insert("1".to_string(), PlasticSectionData { a: A_SEC, iz: IZ_SEC, material_id: 1, b: Some(B), h: Some(H) });
+    let materials = HashMap::from([("1".to_string(), PlasticMaterialData { fy: Some(FY) })]);
+    let mut two = PlasticInput { solver: input.solver.clone(), sections, materials, max_hinges: None, mp_overrides: None };
+    two.solver.elements.get_mut("1").unwrap().section_id = 2;
+    two.solver.sections.insert("2".into(), SolverSection { id: 2, ..two.solver.sections["1"].clone() });
+    two.sections.insert("2".into(), PlasticSectionData { a: A_SEC, iz: IZ_SEC, material_id: 1, b: Some(B), h: Some(H) });
+    two.mp_overrides = Some(HashMap::from([("1".to_string(), 1.0), ("2".to_string(), 1e-12)]));
+    match certify_plastic_2d(&two) {
+        Ok(out) => assert!((out.results.collapse_factor - 16.0).abs() <= 1e-9 * 16.0, "released {}", out.results.collapse_factor),
+        Err(e) => assert!(e.contains("PL-2D-INVARIANCE"), "{e}"),
+    }
+
+    // Outside the certificate (a support spring is fine, a constraint is not): refused.
+    let mut linked = two_member_cantilever();
+    linked.constraints.push(serde_json::from_value(serde_json::json!({"type": "equalDOF", "masterNode": 1, "slaveNode": 3, "dofs": [0]})).unwrap());
+    let r = certified_limit_2d(&LimitInput { solver: linked, mp: mp(&[(1, 1.0), (2, 1.0)]), np: HashMap::new() });
+    assert!(r.as_ref().is_err_and(|e| e.contains("PL-2D-INVARIANCE")), "{:?}", r.map(|r| r.lambda));
+}
+
+#[test]
+fn issue_2658_shared_section_cantilevers_use_the_loaded_material_2d() {
+    for (idle_grade, loaded_grade) in [(FY, FY), (2.0 * FY, FY), (FY, 2.0 * FY)] {
+        let s = make_input(
+            vec![(1, 0.0, 0.0), (2, -4.0, 0.0), (3, 4.0, 0.0)], vec![(1, E, 0.3), (2, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
+            vec![(1, "frame", 1, 2, 1, 1, false, false), (2, "frame", 1, 3, 2, 1, false, false)], vec![(1, 1, "fixed")], vec![nodal(3, 0.0, -10.0)],
+        );
+        let mut input = plastic_rect(s);
+        input.materials.insert("1".into(), PlasticMaterialData { fy: Some(idle_grade) });
+        input.materials.insert("2".into(), PlasticMaterialData { fy: Some(loaded_grade) });
+        assert_released(&input, q(loaded_grade).unwrap() * qi(1000) * q(B).unwrap() * q(H).unwrap().pow(2) / qi(160));
+        assert_containment(solve_plastic_2d(&input), "PL-2D-INVARIANCE");
+    }
+}
+
+fn assert_solver_capacity_is_certified(input: &PlasticInput) {
+    let mp = dedaliano_engine::solver::plastic::member_plastic_moments(input);
+    for e in build_model(input).unwrap().elems {
+        let Some((lo, hi)) = e.mp else { continue };
+        assert!(lo == hi && lo == q(mp[&e.id]).unwrap(), "element {}: solver Mp {} vs certificate [{lo}, {hi}]", e.id, mp[&e.id]);
+    }
+}
+
+#[test]
+fn issue_2658_the_released_factor_is_the_certified_lower_bound_2d() {
+    let cantilevers = || make_input(
+        vec![(1, 0.0, 0.0), (2, -4.0, 0.0), (3, 4.0, 0.0)], vec![(1, E, 0.3), (2, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
+        vec![(1, "frame", 1, 2, 1, 1, false, false), (2, "frame", 1, 3, 2, 1, false, false)], vec![(1, 1, "fixed")], vec![nodal(3, 0.0, -10.0)],
+    );
+    for (idle_grade, loaded_grade) in [(FY, FY), (2.0 * FY, FY), (FY, 2.0 * FY)] {
+        let mut input = plastic_rect(cantilevers());
+        input.materials.insert("1".into(), PlasticMaterialData { fy: Some(idle_grade) });
+        input.materials.insert("2".into(), PlasticMaterialData { fy: Some(loaded_grade) });
+        assert_solver_capacity_is_certified(&input);
+        let out = certify_plastic_2d(&input).expect("released");
+        let lower = out.certificate.lambda_lower.unwrap();
+        assert_eq!(out.results.collapse_factor.to_bits(), lower.to_bits(), "solver {} vs certified lower {lower}", out.results.collapse_factor);
+        let exact = q(loaded_grade).unwrap() * qi(1000) * q(B).unwrap() * q(H).unwrap().pow(2) / qi(160);
+        assert!(q(out.results.collapse_factor).unwrap() <= exact);
+    }
+    let mut prescribed = plastic_rect(cantilevers());
+    prescribed.mp_overrides = Some(HashMap::from([("1".to_string(), 843.75)]));
+    assert_solver_capacity_is_certified(&prescribed);
+    let out = certify_plastic_2d(&prescribed).expect("released");
+    assert_eq!((out.results.collapse_factor, out.certificate.lambda_lower), (21.09375, Some(21.09375)));
+}
+
+#[test]
+fn a_fixed_tie_can_govern_two_redundant_axial_paths() {
+    use dedaliano_engine::solver::plastic_limit::{confirm_2d, Confirmation};
+    let input = make_input(
+        vec![(1, 0.0, 0.0), (2, 1.0, 0.0), (3, 2.0, 0.0)], vec![(1, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
+        vec![(1, "truss", 1, 2, 1, 1, false, false), (2, "truss", 2, 3, 1, 1, false, false), (3, "truss", 2, 3, 1, 1, false, false)],
+        vec![(1, 1, "pinned"), (2, 2, "rollerX"), (3, 3, "rollerX")], vec![nodal(3, 1.0, 0.0)],
+    );
+    for capacity in [5.0, 6.0] {
+        let np = HashMap::from([(1, 10.0), (2, capacity), (3, capacity)]);
+        assert_eq!(confirm_2d(&input, &HashMap::new(), &np, 10.0), Confirmation::Exact);
+        assert_ne!(confirm_2d(&input, &HashMap::new(), &np, 11.0), Confirmation::Exact);
+    }
+    let insufficient = HashMap::from([(1, 10.0), (2, 4.0), (3, 5.0)]);
+    assert_ne!(confirm_2d(&input, &HashMap::new(), &insufficient, 10.0), Confirmation::Exact);
+}
+
+#[test]
+fn an_explicit_full_axial_span_matches_an_omitted_diagonal_endpoint() {
+    use dedaliano_engine::solver::plastic_limit::{confirm_2d, Confirmation};
+    let beam = |end| make_input(
+        vec![(1, 0.0, 0.0), (2, 1.0, 1.0)], vec![(1, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
+        vec![(1, "frame", 1, 2, 1, 1, false, false)], vec![(1, 1, "fixed")],
+        vec![nodal(2, 0.0, -1.0), SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id: 1, q_i: 1.0, q_j: 1.0, a: None, b: end })],
+    );
+    let confirm = |end| confirm_2d(&beam(end), &HashMap::from([(1, 1.0)]), &HashMap::from([(1, 10.0)]), 1.0);
+    assert_eq!(confirm(None), Confirmation::Exact);
+    assert_eq!(confirm(Some(2.0_f64.sqrt())), Confirmation::Exact);
+    assert_ne!(confirm(Some(2.0_f64.sqrt().next_up())), Confirmation::Exact);
+}
+
+#[test]
+fn restrained_truss_spans_redistribute_up_to_the_full_axial_range() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, confirm_2d, Confirmation, LimitInput};
+    let beam = make_input(
+        vec![(1, 0.0, 0.0), (2, 4.0, 0.0)], vec![(1, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
+        vec![(1, "truss", 1, 2, 1, 1, false, false)], vec![(1, 1, "fixed"), (2, 2, "pinned")],
+        vec![SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id: 1, q_i: 8.0, q_j: -8.0, a: Some(1.5), b: Some(2.5) })],
+    );
+    let np = HashMap::from([(1, 1.0)]);
+    assert_eq!(confirm_2d(&beam, &HashMap::new(), &np, 1.0), Confirmation::Exact);
+    for wrong in [1.0_f64.next_down(), 1.0_f64.next_up()] {
+        assert_ne!(confirm_2d(&beam, &HashMap::new(), &np, wrong), Confirmation::Exact);
+    }
+    let wire = LimitInput { solver: beam, mp: HashMap::new(), np: HashMap::from([("1".into(), 1.0)]) };
+    let result = certified_limit_2d(&wire).unwrap();
+    assert_eq!((result.lambda, result.lambda_upper), (1.0, 1.0));
+}
+
+#[test]
+fn two_independent_partial_diagonals_publish_the_checked_interval() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, Confirmation, LimitInput};
+    let mut beam = make_input(
+        vec![(1, 0.0, 0.0), (2, 1.0, 1.0), (3, -1.0, 1.0)], vec![(1, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
+        vec![(1, "frame", 2, 1, 1, 1, false, false), (2, "frame", 3, 1, 1, 1, false, false)], vec![(1, 1, "fixed")],
+        vec![nodal(2, 0.0, -1.0), nodal(3, 0.0, -1.0)],
+    );
+    for element_id in [1, 2] {
+        for (a, b, q_i, q_j) in [(0.1, 0.75, -1.0, -2.0), (0.5, 1.125, 1.0, 0.0)] {
+            beam.loads.push(SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id, q_i, q_j, a: Some(a), b: Some(b) }));
+        }
+    }
+    let mut wire = LimitInput { solver: beam, mp: HashMap::from([("1".into(), 1.0), ("2".into(), 2.0)]), np: HashMap::from([("1".into(), 10.0), ("2".into(), 10.0)]) };
+    let check = |wire: &LimitInput| {
+        let result = certified_limit_2d(wire).unwrap();
+        assert_eq!(result.confirmation, Confirmation::Exact);
+        assert_eq!((result.lambda, result.lambda_upper), (1.0, 1.0));
+    };
+    check(&wire);
+    wire.solver.loads.retain(|load| matches!(load, SolverLoad::Nodal(_)));
+    check(&wire);
+}
+
+#[test]
+fn bending_collapse_survives_partial_axial_loads_on_a_diagonal() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, confirm_2d, Confirmation, LimitInput};
+    for (a, b) in [(None, Some(1.0)), (Some(0.5), None), (Some(0.5), Some(1.0))] {
+        for intensity in [-1.0, 1.0] {
+            for (i, j) in [(1, 2), (2, 1)] {
+                let beam = make_input(
+                    vec![(1, 0.0, 0.0), (2, 1.0, 1.0)], vec![(1, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
+                    vec![(1, "frame", i, j, 1, 1, false, false)], vec![(1, 1, "fixed")],
+                    vec![nodal(2, 0.0, -1.0), SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id: 1, q_i: intensity, q_j: intensity, a, b })],
+                );
+                assert_eq!(confirm_2d(&beam, &HashMap::from([(1, 1.0)]), &HashMap::from([(1, 10.0)]), 1.0), Confirmation::Exact);
+                let mut wire = LimitInput { solver: beam, mp: HashMap::from([("1".into(), 1.0)]), np: HashMap::from([("1".into(), 10.0)]) };
+                assert_eq!(certified_limit_2d(&wire).unwrap().confirmation, Confirmation::Exact);
+                if a == Some(0.5) && b == Some(1.0) && intensity == -1.0 && i == 1 {
+                    wire.np.insert("1".into(), 1.0);
+                    assert!(certified_limit_2d(&wire).is_err());
+                    let mut control = wire.clone();
+                    control.solver.loads.retain(|l| matches!(l, SolverLoad::Nodal(_)));
+                    assert_eq!(certified_limit_2d(&control).unwrap().confirmation, Confirmation::Exact);
+                }
+                wire.np.insert("1".into(), 0.01);
+                assert!(certified_limit_2d(&wire).is_err());
+            }
+        }
+    }
+}
+
+#[test]
+fn the_public_limit_releases_the_governing_tie_with_redundant_paths() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, limit_analysis_2d_input, Confirmation, LimitInput};
+    let input = make_input(
+        vec![(1, 0.0, 0.0), (2, 1.0, 0.0), (3, 2.0, 0.0)], vec![(1, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
+        vec![(1, "truss", 1, 2, 1, 1, false, false), (2, "truss", 2, 3, 1, 1, false, false), (3, "truss", 2, 3, 1, 1, false, false)],
+        vec![(1, 1, "pinned"), (2, 2, "rollerX"), (3, 3, "rollerX")], vec![nodal(3, 1.0, 0.0)],
+    );
+    for capacity in [5.0, 6.0] {
+        let wire = LimitInput { solver: input.clone(), mp: HashMap::new(), np: HashMap::from([("1".into(), 10.0), ("2".into(), capacity), ("3".into(), capacity)]) };
+        let proposal = limit_analysis_2d_input(&wire);
+        let result = certified_limit_2d(&wire).unwrap_or_else(|err| panic!("{err}; proposal {proposal:?}"));
+        assert_eq!(result.confirmation, Confirmation::Exact);
+        assert_eq!(result.lambda, 10.0);
+    }
+}
+
+#[test]
+fn released_incremental_factor_is_inside_its_own_certificate() {
+    let input = plastic(portal(4.0, 6.0, 1.0, 1.0));
+    let output = certify_plastic_2d(&input).unwrap();
+    let lo = output.certificate.lambda_lower.unwrap();
+    let up = output.certificate.lambda_upper.unwrap();
+    assert!((lo..=up).contains(&output.results.collapse_factor), "{} outside [{lo}, {up}]", output.results.collapse_factor);
+}
+
+#[test]
+fn review_missing_plastic_material_2d() {
+    let mut input = plastic_rect(make_input(
+        vec![(1, 0.0, 0.0), (2, 4.0, 0.0)], vec![(1, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
+        vec![(1, "frame", 1, 2, 1, 1, false, false)], vec![(1, 1, "fixed")], vec![nodal(2, 0.0, -10.0)],
+    ));
+    let strength = input.materials.remove("1").unwrap();
+    input.materials.insert("2".into(), strength);
+    assert!(solve_plastic_2d_unrefused(&input).is_err());
+    assert!(!certify_collapse_2d(&input, None).certified);
+    let err = certify_plastic_2d(&input).unwrap_err();
+    assert!(err.contains("element 1: section 1 has no plastic section data"), "{err}");
+    input.mp_overrides = Some(HashMap::from([("1".into(), MP)]));
+    assert_released(&input, q(MP).unwrap() / qi(40));
+}
+
+#[test]
+fn review_bending_confirmation_requires_published_endpoint() {
+    use dedaliano_engine::solver::plastic_limit::{confirm_2d, Confirmation};
+    let beam = make_input(
+        vec![(1, 0.0, 0.0), (2, 1.0, 0.0)], vec![(1, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
+        vec![(1, "frame", 1, 2, 1, 1, false, false)], vec![(1, 1, "fixed")], vec![nodal(2, 0.0, -1.0)],
+    );
+    let check = |factor| confirm_2d(&beam, &HashMap::from([(1, 1.0)]), &HashMap::new(), factor);
+    assert_eq!(check(1.0), Confirmation::Exact);
+    for other in [0.9999995, 1.0_f64.next_down(), 1.0_f64.next_up()] {
+        assert_ne!(check(other), Confirmation::Exact, "{other}");
+    }
+}
+
+#[test]
+fn review_axial_signed_tail_under_perpendicular_tip_force() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, confirm_2d, Confirmation, LimitInput};
+    for (i, j) in [(2, 1), (1, 2)] {
+        for sign in [-1.0, 1.0] {
+            let solver = make_input(
+                vec![(1, 0.0, 0.0), (2, 1.0, 1.0)], vec![(1, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
+                vec![(1, "frame", i, j, 1, 1, false, false)], vec![(1, 1, "fixed")],
+                vec![nodal(2, 1.0, -1.0), SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id: 1, q_i: sign, q_j: sign, a: Some(0.25), b: Some(0.75) })],
+            );
+            assert_eq!(confirm_2d(&solver, &HashMap::from([(1, 2.0)]), &HashMap::from([(1, 0.75)]), 1.0), Confirmation::Exact);
+            let wire = LimitInput { solver, mp: HashMap::from([("1".into(), 2.0)]), np: HashMap::from([("1".into(), 0.75)]) };
+            let result = certified_limit_2d(&wire).unwrap();
+            assert_eq!((result.lambda, result.lambda_upper), (1.0, 1.0));
+        }
+    }
+}
+
+fn cancelled_axial_cantilever(i: usize, j: usize, cancel: bool) -> SolverInput {
+    let span = |q, a, b| SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id: 1, q_i: q, q_j: q, a, b });
+    let mut loads = vec![nodal(2, 1.0, -1.0), span(1.0, None, None)];
+    if cancel {
+        loads.extend([span(-1.0, None, Some(0.5)), span(-1.0, Some(0.5), None)]);
+    }
+    make_input(
+        vec![(1, 0.0, 0.0), (2, 1.0, 1.0)], vec![(1, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
+        vec![(1, "frame", i, j, 1, 1, false, false)], vec![(1, 1, "fixed")], loads,
+    )
+}
+
+#[test]
+fn review_1927_cancelling_axial_spans_add_no_axial_demand() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, LimitInput};
+    for (i, j) in [(1, 2), (2, 1)] {
+        let wire = LimitInput { solver: cancelled_axial_cantilever(i, j, true), mp: HashMap::from([("1".into(), 2.0)]), np: HashMap::from([("1".into(), 1.4142134)]) };
+        let r = certified_limit_2d(&wire).unwrap();
+        assert!(r.lambda <= 1.0 && r.lambda_upper >= 1.0 && r.lambda >= 1.0_f64.next_down(), "{i}-{j}: {r:?}");
+    }
+}
+
+#[test]
+fn review_1927_an_uncancelled_axial_span_still_governs() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, LimitInput};
+    for (i, j) in [(1, 2), (2, 1)] {
+        let wire = LimitInput { solver: cancelled_axial_cantilever(i, j, false), mp: HashMap::from([("1".into(), 2.0)]), np: HashMap::from([("1".into(), 1.4142134)]) };
+        let r = certified_limit_2d(&wire).unwrap();
+        let exact = 1.4142134 / 2.0_f64.sqrt();
+        assert!(r.lambda < 1.0 && (r.lambda - exact).abs() < 1e-12 && r.lambda_upper >= r.lambda, "{i}-{j}: {r:?}");
+    }
+}
+
+#[test]
+fn review_axial_taper_to_irrational_restrained_end() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, LimitInput};
+    use dedaliano_engine::certify::exact::{q, qi};
+    for (i, j) in [(1, 2), (2, 1)] {
+        for sign in [-1.0, 1.0] {
+            let solver = make_input(
+                vec![(1, 0.0, 0.0), (2, 3.0, 3.0)], vec![(1, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
+                vec![(1, "truss", i, j, 1, 1, false, false)], vec![(1, 1, "fixed"), (2, 2, "fixed")],
+                vec![SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id: 1, q_i: 0.0, q_j: sign * 10.0, a: Some(1.0), b: None })],
+            );
+            let r = certified_limit_2d(&LimitInput { solver, mp: HashMap::new(), np: HashMap::from([("1".into(), 50.0)]) }).unwrap();
+            let square = |v| (qi(1) + qi(20) / q(v).unwrap()).pow(2);
+            assert!(r.lambda > 0.0 && square(r.lambda) >= qi(18) && square(r.lambda_upper) <= qi(18));
+            assert!(r.lambda_upper <= r.lambda.next_up());
+        }
+    }
+}
+
+#[test]
+fn review_axial_parallel_truss_ignores_zero_effect_span() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, LimitInput};
+    let fixtures: serde_json::Value = serde_json::from_str(include_str!("fixtures/plastic-review-1927.json")).unwrap();
+    let mut input: LimitInput = serde_json::from_value(fixtures["parallel"].clone()).unwrap();
+    for (a, b) in [(None, None), (Some(0.25), Some(0.75))] {
+        input.solver.loads.push(SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id: 1, q_i: 0.0, q_j: 0.0, a, b }));
+        let r = certified_limit_2d(&input).unwrap();
+        assert_eq!((r.lambda, r.lambda_upper), (10.0, 10.0));
+    }
+    input.solver.loads.push(SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id: 1, q_i: 1.0, q_j: -1.0, a: Some(0.5), b: Some(0.5) }));
+    let error = dedaliano_engine::solver::plastic_limit::limit_analysis_2d_input(&input).unwrap_err();
+    assert!(error.contains("below the relative geometry limit"), "{error}");
+    assert!(certified_limit_2d(&input).is_err());
+}
+
+fn review_limit_fixture(name: &str) -> dedaliano_engine::solver::plastic_limit::LimitInput {
+    let fixtures: serde_json::Value = serde_json::from_str(include_str!("fixtures/plastic-review-1927.json")).unwrap();
+    serde_json::from_value(fixtures[name].clone()).unwrap()
+}
+
+fn review_span(start: f64, end: Option<f64>, intensity: f64) -> SolverLoad {
+    SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id: 1, q_i: intensity, q_j: intensity, a: Some(start), b: end })
+}
+
+#[test]
+fn review8_cancelling_partial_spans_preserve_the_bending_factor() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, confirm_2d, limit_analysis_2d_input, Confirmation};
+    let mut input = review_limit_fixture("width");
+    input.solver.nodes.get_mut("2").unwrap().z = 1.0;
+    input.mp.insert("1".into(), 2.0);
+    input.np.insert("1".into(), 0.4999998);
+    for spans in [vec![], vec![review_span(0.25, Some(0.75), 1.0), review_span(0.25, Some(0.75), -1.0)],
+        vec![review_span(0.25, Some(0.75), -1.0), review_span(0.25, Some(0.5), 1.0), review_span(0.5, Some(0.75), 1.0)]] {
+        input.solver.loads.truncate(1);
+        input.solver.loads.extend(spans);
+        for solve in [certified_limit_2d, limit_analysis_2d_input] {
+            let result = solve(&input).unwrap();
+            assert_eq!((result.lambda, result.lambda_upper), (1.0, 1.0));
+        }
+        assert_eq!(confirm_2d(&input.solver, &HashMap::from([(1, 2.0)]), &HashMap::from([(1, 0.4999998)]), 1.0), Confirmation::Exact);
+    }
+}
+
+#[test]
+fn review8_axial_limit_does_not_publish_the_bending_witness() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, limit_analysis_2d_input};
+    let mut input = review_limit_fixture("width");
+    input.mp.insert("1".into(), 1.0000004);
+    for capacity in [2.0, 0.9999996] {
+        input.np.insert("1".into(), capacity);
+        for solve in [certified_limit_2d, limit_analysis_2d_input] {
+            let r = solve(&input).unwrap();
+            assert_eq!(r.lambda, input.mp["1"].min(capacity));
+            assert_eq!(r.motion.is_some(), capacity > input.mp["1"]);
+            if r.motion.is_none() { assert!(r.hinges.iter().all(|h| h.kind != "bending")); }
+        }
+    }
+}
+
+#[test]
+fn review8_constant_interior_extrema_are_independent_of_the_member_end() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, limit_analysis_2d_input};
+    let mut input = review_limit_fixture("stationRange");
+    for sign in [-1.0, 1.0] {
+        input.solver.loads = vec![review_span(0.0, Some(1.0), sign * 10.0), review_span(1.0, None, -sign)];
+        for solve in [certified_limit_2d, limit_analysis_2d_input] {
+            let r = solve(&input).unwrap();
+            assert_eq!((r.lambda, r.lambda_upper), (10.0, 10.0));
+        }
+    }
+}
+
+#[test]
+fn review8_zero_nodal_load_preserves_pure_axial_cantilever_limit() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, limit_analysis_2d_input};
+    let mut input = review_limit_fixture("width");
+    input.np.insert("1".into(), 2.0);
+    input.solver.loads = vec![review_span(0.0, None, 1.0)];
+    for _ in 0..2 {
+        for solve in [certified_limit_2d, limit_analysis_2d_input] {
+            let r = solve(&input).unwrap();
+            assert_eq!((r.lambda, r.lambda_upper), (2.0, 2.0));
+        }
+        input.solver.loads.push(nodal(2, 0.0, 0.0));
+    }
+}
+
+#[test]
+fn review8_direct_confirmation_checks_nonzero_axial_span_geometry() {
+    use dedaliano_engine::solver::plastic_limit::{confirm_2d, Confirmation};
+    let mut input = review_limit_fixture("parallel");
+    let np = HashMap::from([(1, 5.0), (2, 5.0)]);
+    assert_eq!(confirm_2d(&input.solver, &HashMap::new(), &np, 10.0), Confirmation::Exact);
+    input.solver.loads.push(review_span(0.5, Some(0.5), 1.0));
+    assert!(matches!(confirm_2d(&input.solver, &HashMap::new(), &np, 10.0), Confirmation::OutOfScope {reason} if reason.contains("relative geometry limit")));
+}
+
+
+#[test]
+fn review8_reversing_members_preserves_the_course_portal_certificate() {
+    use dedaliano_engine::solver::plastic_limit::{certified_limit_2d, LimitInput};
+    let mp = |pairs: &[(usize, f64)]| pairs.iter().map(|(k, v)| (k.to_string(), *v)).collect::<HashMap<_, _>>();
+    let solve = |reversed: bool| {
+        let mut portal = make_input(
+            vec![(1, 0.0, 0.0), (2, 0.0, 4.0), (3, 6.0, 4.0), (4, 6.0, 0.0)],
+            vec![(1, 30_000.0, 0.2)],
+            vec![(2, 0.09, 0.000675), (3, 0.1, 0.002083)],
+            vec![(1, "frame", 1, 2, 1, 2, false, false), (2, "frame", 2, 3, 1, 3, false, false), (3, "frame", 4, 3, 1, 2, false, false)],
+            vec![(1, 1, "fixed"), (2, 4, "fixed")],
+            vec![udl(2, -15.0), nodal(2, 10.0, 0.0)],
+        );
+        if reversed {
+            for id in ["2", "3"] {
+                let e = portal.elements.get_mut(id).unwrap();
+                std::mem::swap(&mut e.node_i, &mut e.node_j);
+            }
+            let SolverLoad::Distributed(d) = &mut portal.loads[0] else { panic!() };
+            d.q_i = -d.q_i;
+            d.q_j = -d.q_j;
+            d.a = Some(0.0);
+            d.b = Some(6.0);
+        }
+        let np = mp(&[(1, 22500.0), (2, 25000.0), (3, 22500.0)]);
+        certified_limit_2d(&LimitInput { solver: portal, mp: mp(&[(1, 1687.5), (2, 3125.0), (3, 1687.5)]), np }).unwrap()
+    };
+    let (original, r) = (solve(false), solve(true));
+    assert_eq!((r.lambda, r.lambda_upper), (original.lambda, original.lambda_upper));
+    let nodes = |r: &dedaliano_engine::solver::plastic_limit::LimitResult| -> Vec<f64> {
+        let motion = serde_json::to_value(r.motion.as_ref().expect("a certified motion")).unwrap();
+        (1..=4).flat_map(|id| (0..3).map(move |k| (id, k))).map(|(id, k)| motion["nodes"][id.to_string()][k].as_f64().unwrap()).collect()
+    };
+    let (a, b) = (nodes(&original), nodes(&r));
+    let pivot = (0..a.len()).max_by(|&i, &j| a[i].abs().total_cmp(&a[j].abs())).unwrap();
+    assert!(a[pivot].abs() > 0.0 && b[pivot] != 0.0);
+    let scale = b[pivot] / a[pivot];
+    assert!(scale > 0.0, "{a:?} vs {b:?}");
+    for (x, y) in a.iter().zip(&b) {
+        assert!((x * scale - y).abs() <= 1e-9 * a[pivot].abs() * scale, "{a:?} vs {b:?}");
+    }
+}
+
+#[test]
+fn review_1927_zero_axial_span_load_keeps_the_ordinary_certificate() {
+    use dedaliano_engine::solver::plastic_limit::{limit_analysis_2d_input, LimitInput};
+    let truss = |zero: Option<(Option<f64>, Option<f64>)>| {
+        let mut loads = vec![nodal(2, 0.0, -1.0)];
+        if let Some((a, b)) = zero {
+            loads.push(SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id: 1, q_i: 0.0, q_j: 0.0, a, b }));
+        }
+        let solver = make_input(
+            vec![(1, 0.0, 0.0), (2, 1.0, 1.0), (3, 2.0, 0.0)], vec![(1, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
+            vec![(1, "truss", 1, 2, 1, 1, false, false), (2, "truss", 2, 3, 1, 1, false, false)],
+            vec![(1, 1, "pinned"), (2, 3, "pinned")], loads,
+        );
+        LimitInput { solver, mp: HashMap::new(), np: HashMap::from([("1".into(), 3.0), ("2".into(), 3.0)]) }
+    };
+    let cantilever = |zero: Option<(Option<f64>, Option<f64>)>| {
+        let mut loads = vec![nodal(2, 0.0, -1.0)];
+        if let Some((a, b)) = zero {
+            loads.push(SolverLoad::AxialDistributed(SolverAxialDistributedLoad { element_id: 1, q_i: 0.0, q_j: 0.0, a, b }));
+        }
+        let solver = make_input(
+            vec![(1, 0.0, 0.0), (2, 1.0, 0.0)], vec![(1, E, 0.3)], vec![(1, A_SEC, IZ_SEC)],
+            vec![(1, "frame", 1, 2, 1, 1, false, false)], vec![(1, 1, "fixed")], loads,
+        );
+        LimitInput { solver, mp: HashMap::from([("1".into(), 2.0)]), np: HashMap::from([("1".into(), 3.0)]) }
+    };
+    for (model, hand) in [(truss as fn(_) -> LimitInput, 3.0 * 2f64.sqrt()), (cantilever, 2.0)] {
+        let plain = limit_analysis_2d_input(&model(None)).map(|r| (r.lambda, r.lambda_upper)).expect("the baseline must have a limit");
+        assert!(plain.0.is_finite() && plain.1.is_finite(), "{plain:?}");
+        assert!((plain.0 - hand).abs() <= 1e-9 * hand && plain.0 <= plain.1, "{plain:?} vs {hand}");
+        for zero in [(None, None), (Some(0.25), Some(0.75))] {
+            let with_zero = limit_analysis_2d_input(&model(Some(zero))).map(|r| (r.lambda, r.lambda_upper)).expect("a zero span load keeps the limit");
+            assert_eq!(with_zero, plain);
+        }
+    }
 }

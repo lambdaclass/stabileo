@@ -8,7 +8,9 @@ import { minClearSpacingColumn } from '../codes/cirsoc201/spacing';
 import { ACI_BENDS, barArea, roundDown } from './bars';
 import { TIE_TOLERANCE, tiePaths } from './column-tie-path';
 import type { BendRules } from './shape';
-import { compressionLapMm, deriveCompressionDevelopment, deriveLap } from '../codes/cirsoc201/anchorage';
+import { compressionLapMm, deriveCompressionDevelopment, deriveLap, type CompressionLapCode } from '../codes/cirsoc201/anchorage';
+
+export type { CompressionLapCode };
 import { mixedLap, stockLapBasis, stackStep, stepCheck, type StackStep } from './column-stack';
 import { unbracedClearLimit } from '../codes/cirsoc201/transverse-cage';
 import { mainCoverCheck } from './beam-row';
@@ -102,6 +104,8 @@ interface Tuple { pu: number; mx: number; my: number }
 
 export interface ColumnRow {
   family: 'column';
+  /** What its capacity was read with. */
+  mat?: Materials;
   key: string; name: string; level?: string;
   b: number; h: number; length: number;
   /** Clear cover to the ties, m. */
@@ -123,6 +127,8 @@ export interface ColumnRow {
   stockLap?: number;
   lowerAnchorage?: Record<number, { own: number; tension: number }>;
   lap?: { length: number; tension?: boolean; from?: number };
+  /** Hoops at `so` over `lo` from each joint face, m, asked by a code without chapter 18's confinement. */
+  endHoops?: { lo: number; so: number; clause: string };
   /** The bottom storey, whose bars lap with its footing's dowels. */
   onFooting?: true;
   /** Where its faces step in over the storey below: the bars from below cranked into it, or separate dowels. */
@@ -267,6 +273,8 @@ export interface ColumnCode {
   minimum?: { side: number; bar: number; clause: string };
   /** The Stabileo criteria the code is silent on (FIUBA §15.3, §15.8): the least sway effective-length factor (1 by the chart without them), the thickest bars at the corners, the widest spacing of the bars along a face. */
   course?: true;
+  /** Whose §25.5.5.1 the compression laps follow; absent, CIRSOC 201-2025's. */
+  lap?: CompressionLapCode;
 }
 
 export const CIRSOC_COLUMN: ColumnCode = {
@@ -277,6 +285,7 @@ export const CIRSOC_COLUMN: ColumnCode = {
 };
 
 export const ACI_COLUMN: ColumnCode = {
+  lap: 'aci318-19',
   tieDia: (longDia) => (longDia <= 32 ? 10 : 12.7),
   tie: { clause: '§25.7.2.2', formula: 'db ≤ No. 32 → No. 10 (Ø10); > No. 32 → No. 13 (Ø12.7)' },
 };
@@ -390,12 +399,12 @@ export function barsInTension(d: { b: number; h: number }, bars: ReadonlyArray<{
   return demands.some((q) => bars.some((p) => q.pu / ag - (Math.abs(q.mx) * Math.abs(p.y)) / ix - (Math.abs(q.my) * Math.abs(p.x)) / iy < -1e-9));
 }
 
-/** §25.5.5.1's compression lap, m: a third longer under 21 MPa, never under 300 mm. */
-export const compressionLap = (mat: Materials, dia: number): number => compressionLapMm(mat.fy, dia, mat.fc) / 1000;
+/** §25.5.5.1's compression lap of `code`, m: a third longer under the f'c the clause covers, never under 300 mm. */
+export const compressionLap = (mat: Materials, dia: number, code?: CompressionLapCode): number => compressionLapMm(mat.fy, dia, mat.fc, code) / 1000;
 
 /** §25.5.5.1 in compression, or where a bar is in tension a class B tension splice (§25.5.2) no shorter than the compression one, the bars compressed under the other combinations. */
-export function columnSplice(c: ColumnContext, dia: number, tension: boolean, layout?: LapLayout): { length: number; tension: boolean } {
-  const compression = compressionLapMm(c.mat.fy, dia, c.mat.fc) / 1000;
+export function columnSplice(c: ColumnContext, dia: number, tension: boolean, layout?: LapLayout, code?: CompressionLapCode): { length: number; tension: boolean } {
+  const compression = compressionLap(c.mat, dia, code);
   return { length: tension ? Math.max(tensionLap(c.mat, dia, layout), compression) : compression, tension };
 }
 
@@ -407,7 +416,7 @@ export const columnRow = columnRowFor(CIRSOC_COLUMN);
 export function unverifiedColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted | undefined, reason: CheckLine, spacingOk?: boolean, spacingLabel = 'rcSheets.v.colSpacing'): ColumnRow {
   const empty = { corner: 0, nx: 0, dx: 0, ny: 0, dy: 0, tieDia: 0, tieSpacing: 0 };
   return {
-    family: 'column', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, cover: c.cover, demand: d,
+    family: 'column', key: d.key, mat: c.mat, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, cover: c.cover, demand: d,
     req: { rho: 0, ast: 0, impossible: true, governing: '', compressionDominated: false }, proposed: empty, adopted: adopted ?? empty, isAdopted: !!adopted,
     checks: { ratio: Infinity, ok: false, area: adopted ? columnArea(adopted) : 0, spacingOk: spacingOk ?? false, tieOk: false, tieMax: 0, crossties: { x: 0, y: 0 }, rhoOk: false, shearX: 0, shearY: 0 },
     verifications: [reason, ...(adopted && spacingOk !== undefined ? [check(spacingLabel, spacingOk)] : [])], combos: { headers: [], rows: [] }, iterations: 0, status: 'fail', generous: false, steps: [],
@@ -518,7 +527,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
   const lapLayout = columnLapLayout(d, c, a);
   const tension = !!c.seismic || barsInTension(d, columnBars(d, a, c), all);
   const mixed = stack.belowDia !== undefined && stack.belowDia !== longest;
-  const splice = { tension, length: mixedLap(longest, stack.belowDia, (dia) => columnSplice(c, dia, tension, lapLayout).length, (dia) => (tension
+  const splice = { tension, length: mixedLap(longest, stack.belowDia, (dia) => columnSplice(c, dia, tension, lapLayout, code.lap).length, (dia) => (tension
     ? deriveSheetDevelopment({ diameterMm: dia, fy: c.mat.fy, fc: c.mat.fc, favourableSpacing: false, edition: EDITION, confinement: { ...confinementOf(dia, lapLayout.clearCoverMm, lapLayout.spacingMm), ktrMm: lapLayout.ktrMm } }).ldM
     : deriveCompressionDevelopment({ diameterMm: dia, fy: c.mat.fy, fc: c.mat.fc, edition: EDITION }).ldcM)) };
   const step = stackStep(stack.offset, stack.pattern, stackPattern(a));
@@ -531,7 +540,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
     check('rcSheets.v.colSpacing', spacingOk, { clause: '§25.2.3' }),
     ...(!adopted && exhausted ? [check('rcSheets.v.colNoLayout', false, { clause: '§25.2.3, §10.6.1.1', demand: `${fmt(Math.max(ast, lo0))} cm²`, capacity: `≤ ${fmt(area)} cm²` })] : []),
     check('rcSheets.v.slenderMax', klrMax <= 100 + 1e-9, { clause: '§6.2.6', demand: `k·lu/r = ${fmt(klrMax, 1)}`, capacity: '≤ 100' }),
-    ...(amplification > 1 + 1e-6 ? [check('rcSheets.v.secondOrderLimit', amplification <= 1.4 + 1e-6, { clause: '§6.2.6', demand: `M₂/M₁ = ${fmt(amplification, 2)}`, capacity: '≤ 1.4', ratio: amplification / 1.4 })] : []),
+    ...(amplification > 1 + 1e-6 ? [check('rcSheets.v.secondOrderLimit', amplification <= 1.4 + 1e-6, { clause: '§6.2.5.3', demand: `M₂/M₁ = ${fmt(amplification, 2)}`, capacity: '≤ 1.4', ratio: amplification / 1.4 })] : []),
     ...(code.course ? courseChecks(d, c, a, fmt) : []),
     columnShearSummary(d.cases, sh, 'x', fmt, '§22.5'),
     columnShearSummary(d.cases, sh, 'y', fmt, '§22.5'),
@@ -558,7 +567,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
     rows: results.map((r, i) => {
       const t = evaluated[i]!.tuple;
       const rr = Math.max(r.ratio, sh[i]?.x ?? 0, sh[i]?.y ?? 0);
-      return { combo: r.c.combo, values: [fmt(t.pu, 1), fmt(t.mx, 1), fmt(t.my, 1), fmt(r.c.vx ?? 0, 1), fmt(r.c.vy ?? 0, 1)], ratio: rr, ok: rr <= 1 + 1e-6 };
+      return { combo: r.c.combo, values: [fmt(t.pu, 1), fmt(t.mx, 1), fmt(t.my, 1), fmt(r.c.vx ?? 0, 1), fmt(r.c.vy ?? 0, 1)], ratio: rr, ok: rr <= 1 + 1e-6, state: { n: t.pu, mx: t.mx, my: t.my, ratio: r.ratio } };
     }),
   };
 
@@ -604,13 +613,13 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
   ];
 
   return {
-    family: 'column', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, cover: c.cover, demand: d,
+    family: 'column', key: d.key, mat: c.mat, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, cover: c.cover, demand: d,
     req: { rho: ast / (Ag * 1e4), ast, impossible, governing: gov?.c.combo ?? '', compressionDominated, barsTension: tension },
     proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations,
     checks: { ratio, ok, area, spacingOk, tieOk, tieMax, crossties: { ...ct, ...(ict.x + ict.y ? { inner: { x: ict.x, y: ict.y } } : {}), ...(cct && (cct.x > ct.x || cct.y > ct.y) ? { confined: { x: cct.x, y: cct.y } } : {}) }, rhoOk, shearX, shearY },
     verifications, combos,
     status: ok ? (generous ? 'warn' : 'ok') : 'fail', generous, steps,
-    ...stockLapBasis([...c.diameters, ...layoutDias(a)], longest, dia => columnSplice(c, dia, tension, lapLayout).length, dia => columnSplice(c, dia, true, lapLayout).length),
+    ...stockLapBasis([...c.diameters, ...layoutDias(a)], longest, dia => columnSplice(c, dia, tension, lapLayout, code.lap).length, dia => columnSplice(c, dia, true, lapLayout, code.lap).length),
     ...(stack.fromBelow ? { lap: splice } : {}),
     ...(stack.onFooting ? { onFooting: true as const } : {}),
     ...(step ? { step } : {}),
@@ -672,7 +681,7 @@ function confineColumn(d: ColumnDemand, c: ColumnContext, start: ColumnAdopted, 
 }
 
 /**
- * The moment with every second-order effect over the first-order moment, the larger axis (§6.2.6):
+ * The moment with every second-order effect over the first-order moment, the larger axis (§6.2.5.3):
  * the design moment against the larger first-order end moment, each never under Pu·(15 mm + 0.03·h).
  */
 function secondOrderShare(d: ColumnDemand, r: CaseResult): number {

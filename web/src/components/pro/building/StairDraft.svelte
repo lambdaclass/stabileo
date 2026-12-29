@@ -9,13 +9,15 @@
   import type { StoredCirculation } from '../../../lib/model/building/circulation-on-plan';
   import type { CirculationEdit } from '../../../lib/model/building/element-edits';
   import StairPreview from './StairPreview.svelte';
+  import { LANDING_RESTS, type LandingRest } from '../../../lib/model/building/landing-rest';
 
   let { name, circulation, waist, onapply }: { name: string; circulation: StoredCirculation; waist: number; onapply: (c: CirculationEdit) => void } = $props();
 
   const initial = () => ({
     width: circulation.width, riserTarget: circulation.riserTarget ?? 0.175, maxSlope: circulation.maxSlope ?? 0.08,
     firstRiser: circulation.firstRiser ?? null, lastRiser: circulation.lastRiser ?? null,
-    waist: circulation.asLoads?.waist ?? waist, live: circulation.asLoads?.live ?? 3, asLoads: !!circulation.asLoads,
+    waist: circulation.asLoads?.waist ?? waist, live: circulation.asLoads?.live ?? circulation.live ?? 3, asLoads: !!circulation.asLoads,
+    landing: circulation.landing ?? 'free',
   });
   let d = $state(initial());
   const spec = $derived<CirculationSpec>({
@@ -43,7 +45,8 @@
   <label title={t('building.stairs.lastRiserHint')}>{t('building.stairs.lastRiser')} (cm)<input type="number" step="0.5" placeholder="—" value={d.lastRiser === null ? '' : cm(d.lastRiser)} onchange={(e) => (d.lastRiser = opt(e))} data-testid="stair-last-{name}" /></label>
   <label title={t('building.stairs.maxSlopeHint')}>{t('building.stairs.maxSlope')} (%)<input type="number" min="2" max="25" step="1" value={Math.round(d.maxSlope * 100)} onchange={(e) => { const v = toM(e); if (v > 0) d.maxSlope = v; }} data-testid="stair-slope-{name}" /></label>
   <label>{t('building.stairs.waist')} (cm)<input type="number" min="8" step="1" value={cm(d.waist)} onchange={(e) => { const v = toM(e); if (v > 0) d.waist = v; }} data-testid="stair-waist-{name}" /></label>
-  {#if d.asLoads}<label title={t('building.stairs.liveHint')}>{t('building.stairs.live')} (kN/m²)<input type="number" min="0" step="0.5" value={d.live} onchange={(e) => { const v = Number(e.currentTarget.value); if (v >= 0) d.live = v; }} data-testid="stair-live-{name}" /></label>{/if}
+  {#if !d.asLoads && layout.landings.length}<label title={t('building.stairs.landingRestHint')}>{t('building.stairs.landingRest')}<select value={d.landing} onchange={(e) => (d.landing = e.currentTarget.value as LandingRest)} data-testid="stair-landing-{name}">{#each LANDING_RESTS as r (r)}<option value={r}>{t(`building.stairs.landingRest.${r}`)}</option>{/each}</select></label>{/if}
+  {#if true}<label title={t('building.stairs.liveHint')}>{t('building.stairs.live')} (kN/m²)<input type="number" min="0" step="0.5" value={d.live} onchange={(e) => { const v = Number(e.currentTarget.value); if (v >= 0) d.live = v; }} data-testid="stair-live-{name}" /></label>{/if}
 </div>
 {#each layout.issues as is, i (i)}<p class="pk-warn">{tp(`building.stairs.issue.${is.kind}`, { n: ('flight' in is ? is.flight : 0) + 1, v: 'value' in is ? (is.kind === 'slopeSteep' ? `${(is.value * 100).toFixed(1)} %` : `${cm(is.value)} cm`) : '' })}</p>{/each}
 <div class="ei-row">

@@ -4,7 +4,9 @@ import { authStore } from '../store/auth.svelte';
 import { adAttribution } from './attribution';
 import { tracking } from './tracking';
 
-export type Milestone = 'first_analysis' | 'first_save' | 'first_export';
+/** What the browser reports; `activation` and `returned` are the server's, answered back when they happen. */
+export type Milestone = 'first_analysis' | 'first_save' | 'first_export' | 'first_tutorial';
+type Recorded = Milestone | 'activation' | 'returned';
 
 const BUENOS_AIRES_OFFSET_MS = 3 * 3600_000;
 const SKIP_WINDOW_MS = 30_000;
@@ -44,13 +46,14 @@ async function flush(): Promise<void> {
   const milestones = [...pending];
   pending.clear();
   try {
-    const answer = await request<{ data: { recorded: Milestone[] } }>('POST', '/api/v1/marketing/activity', {
+    const answer = await request<{ data: { recorded: Recorded[] } }>('POST', '/api/v1/marketing/activity', {
       auth: true,
       body: { milestones, attribution: adAttribution(), page: location.pathname },
     });
     markReported(account.id);
     markRecorded(account.id, milestones);
     if (answer.data.recorded.includes('first_save')) void tracking.firstSave(account.id);
+    if (answer.data.recorded.includes('activation')) void tracking.activation(account.id, answer.data.recorded.includes('first_analysis') ? 'solve' : 'tutorial');
   } catch {
     for (const m of milestones) pending.add(m);
   }
@@ -66,13 +69,15 @@ export function skipNextAnalysis(now = Date.now()): void {
   skips.push(now + SKIP_WINDOW_MS);
 }
 
-export function analysisFinished(ok: boolean, now = Date.now()): void {
-  skips = skips.filter((until) => until > now);
+/** True when the analysis was the person's own and it worked. `startedAt` is when it began: a long one the app started is still the app's when it ends. */
+export function analysisFinished(ok: boolean, startedAt = Date.now()): boolean {
+  skips = skips.filter((until) => until > startedAt);
   if (skips.length > 0) {
     skips.shift();
-    return;
+    return false;
   }
   if (ok) milestone('first_analysis');
+  return ok;
 }
 
 export function milestone(kind: Milestone): void {

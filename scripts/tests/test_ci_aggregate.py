@@ -89,6 +89,26 @@ class CiAggregate(unittest.TestCase):
             self.assertNotIn('stop-failed-run.yml', jobs[name])
         self.assertIn('make check.web.production-parity', jobs['production-parity'])
 
+    def test_web_build_requires_the_positive_hook_check_on_the_same_commit(self):
+        workflow = (ROOT / '.github/workflows/ci.yml').read_text().split('\njobs:\n', 1)[1]
+        jobs = dict(re.findall(r'^  ([\w-]+):\n((?:^(?:    .*|)\n)*)', workflow, re.M))
+        self.assertIn("STABILEO_E2E_HOOKS_JOB: ${{ needs.changes.outputs.web == 'true' && 'site-e2e' || '' }}", jobs['web-build'])
+        site = jobs['site-e2e']
+        self.assertIn("if: needs.changes.outputs.web == 'true'", site)
+        self.assertIn('- site-e2e', jobs['ci-ok'])
+        self.assertIn('hooks_sha: ${{ steps.hooks.outputs.sha }}', site)
+        hooks = site.split('id: hooks', 1)[1].split('      - uses:', 1)[0]
+        self.assertLess(hooks.index('web/scripts/check-e2e-hooks.ts web/dist'), hooks.index('echo "sha=$GITHUB_SHA"'))
+        steps = jobs['ci-ok'].split('    steps:\n', 1)[1]
+        self.assertTrue(steps.startswith('      - name: Every job passed or was skipped'))
+        gate = steps.split('Require the E2E hook check', 1)[1].split('\n      - ', 1)[0]
+        self.assertIn("if: needs.changes.outputs.web == 'true'", gate)
+        self.assertIn('HOOKS_SHA: ${{ needs.site-e2e.outputs.hooks_sha }}', gate)
+        for checked in ['', 'different', 'same']:
+            result = subprocess.run(['bash', '-c', gate.split('run: ', 1)[1]],
+                                    env={**os.environ, 'HOOKS_SHA': checked, 'GITHUB_SHA': 'same'})
+            self.assertEqual(result.returncode == 0, checked == 'same')
+
     def test_pr_parity_uses_one_merge_base_from_the_actual_pr_head(self):
         workflow = (ROOT / '.github/workflows/ci.yml').read_text()
         self.assertEqual(workflow.count('github.event.pull_request.base.sha'), 0,
@@ -131,8 +151,11 @@ class CiAggregate(unittest.TestCase):
         research = jobs['production-parity-research']
         site = jobs['production-parity-build']
         self.assertIn('include: ${{ fromJSON(needs.changes.outputs.parity_research_builds) }}', research)
-        self.assertIn('name: parity-research-${{ matrix.base }}-${{ matrix.side }}', research)
-        self.assertIn('name: parity-research-${{ matrix.snapshot.base }}-', site)
+        self.assertIn('name: parity-research-${{ matrix.base }}-${{ matrix.side }}-${{ matrix.shard }}', research)
+        self.assertIn('PARITY_RESEARCH_SHARD=${{ matrix.shard }}', research)
+        self.assertIn('RESEARCH_ARTIFACT: parity-research-${{ matrix.snapshot.base }}-', site)
+        for shard in (1, 2):
+            self.assertIn('name: ${{ env.RESEARCH_ARTIFACT }}-' + str(shard) + f'\n          path: parity-research/{shard}', site)
         self.assertIn('contains(matrix.snapshot.research_sides,', site)
         self.assertIn('name: production-parity-${{ matrix.snapshot.base }}-${{ matrix.side }}', site)
         self.assertIn('pattern: production-parity-${{ matrix.snapshot.base }}-*', jobs['production-parity'])
@@ -275,7 +298,8 @@ class ParityWorkflow(unittest.TestCase):
         snapshots = json.loads(outputs['snapshots'])
         self.assertEqual(snapshots, [{'base': base, 'research_sides': list(sides)} for base in bases])
         self.assertEqual(json.loads(outputs['research_builds']),
-                         [{'base': base, 'side': side} for base in bases for side in sides])
+                         [{'base': base, 'side': side, 'shard': shard}
+                          for base in bases for side in sides for shard in (1, 2)])
         return snapshots
 
     def parity(self, candidate, *args, succeeds=True):
@@ -339,7 +363,10 @@ class ParityWorkflow(unittest.TestCase):
                            GITHUB_SHA=merge, GITHUB_EVENT_NAME='pull_request')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assert_plan([parent], ['reference'])
-        self.parity(merge, *args, 'PARITY_SIDE=reference', 'PARITY_RESEARCH_OUT=shared')
+        (self.repo / 'shared').mkdir()
+        for shard in (1, 2):
+            self.parity(merge, *args, 'PARITY_SIDE=reference', f'PARITY_RESEARCH_SHARD={shard}',
+                        f'PARITY_RESEARCH_OUT=shared/{shard}')
         for side in ['reference', 'candidate']:
             self.parity(merge, *args, f'PARITY_SIDE={side}', 'PARITY_RESEARCH_IN=shared', f'PARITY_OUT={side}.json')
         self.parity(merge, *args, 'PARITY_COMPARE=.')

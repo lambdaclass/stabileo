@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '../ribbon/Icon.svelte';
   import { plainNumber } from '../../lib/utils/units';
   import { modelStore, uiStore } from '../../lib/store';
   import { t } from '../../lib/i18n';
@@ -215,10 +216,11 @@
     panel. The test id stays on the region so the surface keeps its name.
   -->
   <div class="add-panel" data-testid="pro-add-section-panel">
+    <span class="sec-count">{t('pro.nSections').replace('{n}', String(sections.length))}</span>
     <button
       type="button" class="open-modal" data-testid="pro-open-section-modal"
       onclick={() => { editingId = null; modalSpec = defaultProfileSpec('IPE 200'); modalOpen = true; }}
-    >{t('pro.addSectionPanel')}</button>
+    ><Icon name="section" size={13} />{t('pro.addSectionPanel')}</button>
     <label class="csv-import" title={t('csvSections.help')}>
       {t('csvSections.import')}
       <input type="file" accept=".csv,text/csv" data-testid="pro-sections-csv" onchange={importCsv} />
@@ -237,7 +239,6 @@
   <!-- Sections table -->
   <div class="sec-list">
     <div class="sec-list-header">
-      <span class="sec-count">{t('pro.nSections').replace('{n}', String(sections.length))}</span>
       <span class="sec-shear-all">
         {t('shear.all')}
         <button type="button" onclick={() => shearForAll(true)} data-testid="sec-shear-all-on">{t('shear.allOn')}</button>
@@ -411,15 +412,15 @@
 
   /* ─── Add panel: the one way in ─── */
   .add-panel {
+    display: flex; align-items: center; gap: 6px;
     flex-shrink: 0;
-    padding: 8px 12px;
-    border-bottom: 2px solid var(--st-surface-3);
+    padding: 8px 10px;
   }
   .open-modal {
-    padding: 5px 12px; font-size: 0.74rem; cursor: pointer;
-    background: var(--st-interactive); color: var(--st-bg);
-    border: 1px solid var(--st-interactive); border-radius: 4px;
+    display: inline-flex; align-items: center; gap: 5px; padding: 0.24rem 0.5rem; font-size: 0.7rem; white-space: nowrap; cursor: pointer;
+    background: var(--st-surface-2); color: var(--st-text-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius);
   }
+  .open-modal:hover { color: var(--st-text); border-color: var(--st-accent); }
   .open-modal:focus-visible { outline: 2px solid var(--st-value); outline-offset: 1px; }
 
   /* ─── Sections list ─── */
@@ -436,6 +437,7 @@
     flex-shrink: 0;
   }
   .sec-count {
+    flex: 1;
     font-size: 0.78rem;
     color: var(--st-value);
     font-weight: 600;

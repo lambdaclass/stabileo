@@ -1,0 +1,58 @@
+{
+ "source": "Z. P. Bažant and Y. Zhou, Why did the World Trade Center collapse? Simple analysis, Journal of Engineering Mechanics 128(1) (2002) 2-6. Read in full from the authors' version posted at MIT (math.mit.edu/~bazant/WTC/WTC-asce.pdf), headed 'Journal of Engineering Mechanics ASCE, in press, 9/13/01, Expanded 9/22/01, Appendices 9/28/01', 16 pages with Appendices I to III; page numbers below are that copy's.",
+ "g": 9.81,
+ "printed": {
+  "impact": {
+   "massKg": 58000000.0,
+   "fallM": 3.7,
+   "stiffnessNPerM": 71000000000.0,
+   "overload": 31,
+   "page": "p. 4"
+  },
+  "wave": {
+   "overload": 64.5,
+   "page": "p. 4",
+   "note": "A, rho and Eef are not printed"
+  },
+  "energy": {
+   "perFloorGNm": 2.1,
+   "releaseGNm": 4.2,
+   "plasticGNm": 0.5,
+   "ratio": 8.4,
+   "page": "p. 7"
+  },
+  "freeFall": {
+   "topM": 416,
+   "heapM": 25,
+   "timeS": 8.93,
+   "observedS": 9,
+   "page": "p. 7"
+  },
+  "storeyFall": {
+   "timeS": 0.87,
+   "page": "p. 14"
+  },
+  "aircraft": {
+   "massKg": 179000,
+   "speedKmH": 550,
+   "meqKg": 141000000.0,
+   "v0KmH": 0.7,
+   "v0MS": 0.19,
+   "periodS": 14,
+   "meqFraction": 0.44,
+   "w0M": 0.4,
+   "page": "p. 10"
+  },
+  "pivot": {
+   "massKg": 87000000.0,
+   "fmaxMN": 320,
+   "h1M": 2.5,
+   "mpMNm": 0.3,
+   "columns": 130,
+   "fpMN": 31,
+   "ratio": 10.3,
+   "thetaDeg": 2.8,
+   "page": "pp. 12-13"
+  }
+ }
+}

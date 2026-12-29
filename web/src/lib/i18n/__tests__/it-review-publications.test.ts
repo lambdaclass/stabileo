@@ -57,7 +57,6 @@ it('known wrong result: #2595 — result change 79 names the upwind snow transpo
   expect(notice.title.it).toContain('distanza di trasporto della neve');
   expect(notice.explanation.it).toContain('sopravento');
   expect(release('0.6.1')).toContain(notice.title.it);
-  expect(JSON.stringify(findPost('stabileo-0-6-1')!.i18n.it!.blocks)).toContain(notice.title.it);
 });
 
 it('known wrong result: #2595 — the saved-model notice identifies a restraint and the recovery action', () => {
@@ -82,7 +81,7 @@ it.each([
   if (key === 'float.loadMomentX3d') expect(dictionary[key]).toBe(expected);
 });
 
-for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'] as const) {
+for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'] as const) {
   const dict = allDictFor(locale);
   it.each([
     ['c301.d.anHoles', 'n·dh·t'],
@@ -91,7 +90,7 @@ for (const locale of ['en', 'es', 'pt', 'de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl'
     expect(dict[key]).toContain(expression);
   });
   it(`known wrong result: #2595 — ${locale} gives numeric moduli for every web and identifies both flanges in the F.4 calculation`, () => {
-    const comma = locale === 'zh' ? '，' : ', ';
+    const comma = locale === 'zh' ? '，' : locale === 'ja' ? '、' : ', ';
     expect(dict['c301.f.moduli']).toBe(`  Zx = {Zx} mm³${comma}Sx = {Sx} mm³`);
     expect(dict['c301.f.f4Rpc']).toContain(`Sxt = Sxc = Sx${comma}Myc = Fy·Sxc = {Myc} kN·m`);
   });

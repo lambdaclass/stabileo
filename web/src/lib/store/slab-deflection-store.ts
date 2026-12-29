@@ -32,7 +32,7 @@ export function serviceResult(): { result: AnalysisResults3D; source: 'service' 
   const quads = new Map<number, { elementId: number; mx: number; my: number; mxy: number }>();
   for (const r of cases) {
     for (const d of r.displacements) uz.set(d.nodeId, (uz.get(d.nodeId) ?? 0) + d.uz);
-    for (const q of uniqueShells(r.quadStresses)) { const p = quads.get(q.elementId); quads.set(q.elementId, { elementId: q.elementId, mx: (p?.mx ?? 0) + q.mx, my: (p?.my ?? 0) + q.my, mxy: (p?.mxy ?? 0) + q.mxy }); }
+    for (const q of [...uniqueShells(r.quadStresses), ...uniqueShells(r.plateStresses)]) { const p = quads.get(q.elementId); quads.set(q.elementId, { elementId: q.elementId, mx: (p?.mx ?? 0) + q.mx, my: (p?.my ?? 0) + q.my, mxy: (p?.mxy ?? 0) + q.mxy }); }
   }
   return {
     result: { displacements: [...uz].map(([nodeId, z]) => ({ nodeId, ux: 0, uy: 0, uz: z, rx: 0, ry: 0, rz: 0 })), quadStresses: [...quads.values()] as never, reactions: [], elementForces: [] } as AnalysisResults3D,
@@ -55,7 +55,7 @@ export function slabPanelDeflection(s: SlabDesignResult): (PanelDeflection & { s
   const ids = inp.elements.map((e) => e.id);
   const nodeIds = [...new Set(ids.flatMap((id) => modelStore.quads.get(id)?.nodes ?? modelStore.plates.get(id)?.nodes ?? []))];
   // The strip that bends most in service, and the bottom bars it has there.
-  const stress = new Map((sr.result.quadStresses ?? []).map((q) => [q.elementId, q]));
+  const stress = new Map([...(sr.result.quadStresses ?? []), ...(sr.result.plateStresses ?? [])].map((q) => [q.elementId, q]));
   let moment = 0, steel = 0;
   for (const e of inp.elements) {
     const q = stress.get(e.id);

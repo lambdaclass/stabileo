@@ -33,7 +33,7 @@ test.describe('@smoke placement', () => {
     await page.keyboard.press('r');
     await expect(page.getByTestId('placement-rotation')).toContainText('90');
     // The model is untouched while the ghost moves.
-    p = await at(page, 420, 520);
+    p = await at(page, 600, 600);
     await page.mouse.move(p.x, p.y, { steps: 4 });
     expect((await census()).elements).toBe(before.elements);
     await page.mouse.down();

@@ -201,6 +201,13 @@ export function showStressMap(measure: MapMeasure = 'stressRatio'): void {
  * render time makes that stale value unusable rather than merely discouraged:
  * there is no path, present or future, that can leave a legend behind.
  */
+const STRESS_MAPS = new Set(['stress', 'stressRatio', 'vonMises', 'sigmaMax', 'tauMax', 'shellVonMises', 'shellBending']);
+
+/** A stress map needs one load state; an envelope's end forces mix combinations, so it paints none. */
+export function stressMapWithheld(): boolean {
+  return resultsStore.diagramType === 'colorMap' && STRESS_MAPS.has(resultsStore.colorMapKind) && resultsStore.screen.envelopeActive;
+}
+
 export function colourScaleSource(): string {
   const dt = resultsStore.diagramType;
   return dt === 'colorMap' ? `colorMap:${resultsStore.colorMapKind}` : String(dt);

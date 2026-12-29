@@ -26,7 +26,7 @@
 {/if}
 
 <style>
-  .psc { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 32px);
+  .psc { position: absolute; left: 50%; bottom: var(--view-dock-clear, 14px); transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 32px);
     padding: 6px 8px 6px 12px; border-radius: 6px; background: var(--st-surface-2); border: 1px solid var(--st-hair-strong); color: var(--st-text-2); font-size: 0.75rem; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); }
   .psc-dialog { display: contents; }
   .psc-names { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--st-mono); }

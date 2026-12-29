@@ -73,15 +73,36 @@ export function syncOrthoFrustum(
 
 // ─── zoomToFit ──────────────────────────────────────────────
 
+/** Where a fit looks from: towards −X and −Y, from above. */
+export const FIT_DIRECTION: readonly [number, number, number] = [1, 1, 0.6];
+
+/**
+ * How far along `dir` from the box's centre a camera must stand for every corner of the box to
+ * fall within `fill` of the half-screen, both ways, for a vertical field of view `fovY` (rad).
+ */
+export function tightFitDistance(size: { x: number; y: number; z: number }, dir: readonly [number, number, number], fovY: number, aspect: number, fill = 0.85): number {
+  const d = new THREE.Vector3(...dir).normalize();
+  const right = new THREE.Vector3().crossVectors(d.clone().negate(), new THREE.Vector3(0, 0, 1)).normalize();
+  const up = new THREE.Vector3().crossVectors(right, d.clone().negate());
+  const tanY = Math.tan(fovY / 2) * fill, tanX = tanY * Math.max(aspect, 1e-3);
+  let dist = 0;
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+    const p = new THREE.Vector3((sx * size.x) / 2, (sy * size.y) / 2, (sz * size.z) / 2);
+    dist = Math.max(dist, p.dot(d) + Math.max(Math.abs(p.dot(right)) / tanX, Math.abs(p.dot(up)) / tanY));
+  }
+  return Math.max(dist, 1);
+}
+
 export function zoomToFit(
   camera: THREE.Camera,
   controls: OrbitControls,
   nodes: Map<number, NodePosition>,
   orthoCamera: THREE.OrthographicCamera,
   container?: HTMLElement | null,
+  opts: { tight?: boolean } = {},
 ): void {
   if (!camera || !controls) return;
-  const { center, maxDim } = getModelBounds(nodes);
+  const { center, size, maxDim } = getModelBounds(nodes);
   const dist = maxDim * 1.5;
   const project2D = shouldProjectModelToXZ({
     analysisMode: uiStore.analysisMode,
@@ -110,8 +131,16 @@ export function zoomToFit(
     camera.position.set(center.x, center.y - dist2D, center.z);
     setCameraUp(camera);
     controls.target.set(center.x, center.y, center.z + toolbarWorld * 0.5);
+  } else if (opts.tight && (camera as THREE.PerspectiveCamera).isPerspectiveCamera && container && container.clientHeight > 0) {
+    const fovY = ((camera as THREE.PerspectiveCamera).fov * Math.PI) / 180;
+    const far = tightFitDistance(size, FIT_DIRECTION, fovY, container.clientWidth / container.clientHeight);
+    const d = new THREE.Vector3(...FIT_DIRECTION).normalize().multiplyScalar(far);
+    camera.position.copy(center).add(d);
+    setCameraUp(camera);
+    controls.target.copy(center);
   } else {
-    camera.position.set(center.x + dist, center.y + dist, center.z + dist * 0.6);
+    const [dx, dy, dz] = FIT_DIRECTION;
+    camera.position.set(center.x + dist * dx, center.y + dist * dy, center.z + dist * dz);
     setCameraUp(camera);
     controls.target.copy(center);
   }

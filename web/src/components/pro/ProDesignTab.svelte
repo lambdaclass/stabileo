@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import OutdatedNotice from './design/OutdatedNotice.svelte';
   /**
    * RC Design tab — orchestrator.
@@ -362,7 +363,7 @@
       <button class="act" data-testid="review-changes" onclick={() => (showChanged = !showChanged)}>
         {t('design.changed.title')} ({designRunStore.manualOverrides.size})
       </button>
-      <span class="hint">{t('design.nav.keyboardHint')}</span>
+      <InfoTip text={t('design.nav.keyboardHint')} />
     </div>
 
     <DesignTable

@@ -102,4 +102,59 @@ defmodule StabileoAuth.CommunityTest do
     assert Community.max_age(%{geo: :off}) == 300
     assert Community.max_age(%{geo: :loading}) == 15
   end
+
+  test "builds a cumulative daily growth series across active accounts and fills quiet days" do
+    today = Date.utc_today()
+    three_days_ago = Date.add(today, -3)
+    one_day_ago = Date.add(today, -1)
+
+    for {email, day, active} <- [
+          {"grow-1@example.com", three_days_ago, true},
+          {"grow-2@example.com", three_days_ago, true},
+          {"grow-3@example.com", one_day_ago, true},
+          {"grow-4@example.com", today, true},
+          {"grow-off@example.com", three_days_ago, false}
+        ] do
+      ts = DateTime.new!(day, ~T[12:00:00], "Etc/UTC")
+
+      Factory.insert(:account, email: email)
+      |> Ecto.Changeset.change(inserted_at: ts, is_active: active)
+      |> Repo.update!()
+    end
+
+    summary = Community.summary()
+
+    assert summary.accounts == 4
+
+    assert summary.growth == [
+             %{date: Date.to_iso8601(three_days_ago), total: 2},
+             %{date: Date.to_iso8601(Date.add(today, -2)), total: 2},
+             %{date: Date.to_iso8601(one_day_ago), total: 3},
+             %{date: Date.to_iso8601(today), total: 4}
+           ]
+  end
+
+  test "build_growth returns empty for no accounts and downsamples spans over 400 days" do
+    today = ~D[2026-12-07]
+    assert Community.build_growth([], today) == []
+
+    first = ~D[2025-01-01]
+    points = Community.build_growth([first, ~D[2026-06-01], today], today)
+
+    assert hd(points) == %{date: "2025-01-01", total: 1}
+    assert List.last(points) == %{date: "2026-12-07", total: 3}
+    # Preserves exact daily points for the last 35 days so 30d/7d deltas stay exact.
+    assert Enum.any?(points, &(&1.date == "2026-11-07"))
+    assert length(points) <= 160
+
+    # Clamps future timestamps to today so windows never drift forward.
+    clamped = Community.build_growth([~D[2026-12-05], ~D[2026-12-20]], today)
+    assert List.last(clamped) == %{date: "2026-12-07", total: 2}
+
+    # Clamps corrupt ancient timestamps and strictly enforces the 400-point budget over long spans.
+    ancient = Community.build_growth([~D[1970-01-01], ~D[2026-12-07]], ~D[2035-12-07])
+    assert hd(ancient) == %{date: "2020-01-01", total: 1}
+    assert List.last(ancient) == %{date: "2035-12-07", total: 2}
+    assert length(ancient) <= 400
+  end
 end

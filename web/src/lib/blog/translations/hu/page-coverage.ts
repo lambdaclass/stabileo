@@ -80,7 +80,14 @@ const body: StandingPage['i18n']['en'] = {
         "planned": "Tervezett",
         "none": "Még nincs lefedve",
         "map": "Megtekintés a térképen",
-        "mapNote": "Minden ország a meglévő tartalmai közül a legjobb állapotot kapja. Egy nyelv azokat az országokat színezi, ahol hivatalos. Az EN szabványokat az ajánlott értékekkel alkalmazzuk; a nemzeti mellékletek közül egyelőre csak az egyesült királyságbeli érhető el."
+        "mapNote": "Minden ország a meglévő tartalmai közül a legjobb állapotot kapja. Egy nyelv azokat az országokat színezi, ahol hivatalos. Az EN szabványokat az ajánlott értékekkel alkalmazzuk; a nemzeti mellékletek közül egyelőre csak az egyesült királyságbeli érhető el.",
+        "verifiedShare": "Teljesen ellenőrizve: {n}",
+        "states": {
+          "verified": "Ellenőrzött",
+          "partial": "Validálás folyamatban",
+          "incomplete": "Részleges lefedettség",
+          "outdated": "Korábbi kiadás"
+        }
       }
     },
     {
@@ -93,7 +100,8 @@ const body: StandingPage['i18n']['en'] = {
         "Elérhető: ami már a stabileo.com-on van. Minden közzétételkor a program katalógusaiból és szabványlistáiból számoljuk.",
         "Úton: ami elkészült, és közzététel előtt átnézés alatt áll.",
         "Tervezett: ami az ütemtervben azonosított szabvánnyal dokumentált, de még nincs átnézés alatt álló változata.",
-        "A szelvényeket egyenként számoljuk, az őket meghatározó szabvány országa vagy régiója szerint. Az anyagok az egyes régiók acél-, alumínium-, beton- és faanyag-minőségei."
+        "A szelvényeket egyenként számoljuk, az őket meghatározó szabvány országa vagy régiója szerint. Az anyagok az egyes régiók acél-, alumínium-, beton- és faanyag-minőségei.",
+        "Az ellenőrzött azt jelenti, hogy a szabványt összevetettük a hivatalos szövegével és közzétett számpéldákkal; a \"validálás folyamatban\" azt, hogy be van építve és tesztelve van, de ez az összevetés még nem zárult le. A szelvényeknél és az anyagoknál a teljes ellenőrzés azokat számolja, amelyek visszaadják a forrásukat: minden szelvény a méreteiből újraépítve kiadja a táblázata szerinti keresztmetszeti területet és inerciákat, és minden minőséget a saját szabványában olvastunk el."
       ]
     },
     {

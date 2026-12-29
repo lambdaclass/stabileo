@@ -18,6 +18,8 @@ import { activePerCombo3D, activeResultSet3D } from './active-results';
 import { physicalGroups } from './physical';
 import { coverOf, designData, patchOwnDesignData } from './design-data';
 import { concreteFc } from '../model/design-data';
+import { materialFamilyOf } from '../engine/steel/material-family';
+import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { extractForcesAtStation } from '../engine/station-forces';
 import { corbelDesign, type CorbelDesign } from '../engine/design/special/corbel';
 import { couplingBeamDesign, type CouplingBeamDesign } from '../engine/design/special/coupling-beam';
@@ -32,11 +34,11 @@ export const patchSpecialElements = (p: Partial<SpecialElementsData>) => patchOw
 export const statusOf = (rows: readonly CheckRow[]) => (rows.length ? worstStatus(rows.map((r) => r.status)) : 'notVerified');
 
 /** Save or replace an entry of one of the lists, by id. */
-export function saveEntry<K extends 'corbels' | 'openings' | 'infills' | 'hss' | 'dowels'>(key: K, e: NonNullable<SpecialElementsData[K]>[number]): void {
+export function saveEntry<K extends 'corbels' | 'openings' | 'infills' | 'hss' | 'tubeLoads' | 'dowels'>(key: K, e: NonNullable<SpecialElementsData[K]>[number]): void {
   const list = (specialElements()[key] ?? []) as Array<{ id: string }>;
   patchSpecialElements({ [key]: [...list.filter((x) => x.id !== (e as { id: string }).id), e] } as Partial<SpecialElementsData>);
 }
-export function removeEntry(key: 'corbels' | 'openings' | 'infills' | 'hss' | 'dowels', id: string): void {
+export function removeEntry(key: 'corbels' | 'openings' | 'infills' | 'hss' | 'tubeLoads' | 'dowels', id: string): void {
   const list = (specialElements()[key] ?? []) as Array<{ id: string }>;
   patchSpecialElements({ [key]: list.filter((x) => x.id !== id) } as Partial<SpecialElementsData>);
 }
@@ -98,7 +100,7 @@ export function corbelChecks(): CorbelCheck[] {
       return { entry, design: null, vu: null, rows, status: 'notVerified' };
     }
     const sustained = entry.from ? deadShearAt(entry.from.elementId, t) : entry.sustained;
-    const fc = entry.from ? concreteOf(entry.from.elementId) : (() => { for (const m of modelStore.materials.values()) { const f = concreteFc(m); if (f) return f; } return 25; })();
+    const fc = entry.from ? concreteOf(entry.from.elementId) : (() => { for (const m of modelStore.materials.values()) { if (materialFamilyOf(m, catalogueGradeFamily).family !== 'concrete') continue; const f = concreteFc(m); if (f) return f; } return 25; })();
     const design = corbelDesign({ bw: entry.bw, h: entry.h, d: entry.d, av: entry.av, Vu: vu, fc, fy, monolithic: entry.monolithic,
       ...(entry.nuc !== undefined ? { Nuc: entry.nuc } : {}), ...(sustained !== undefined ? { sustained } : {}), ...(entry.hEdge ? { hEdge: entry.hEdge } : {}),
       ...(entry.ascProvided ? { ascProvided: entry.ascProvided } : {}), ...(entry.ahProvided ? { ahProvided: entry.ahProvided } : {}) });

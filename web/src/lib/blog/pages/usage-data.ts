@@ -2,7 +2,7 @@ import type { StandingPage } from './cirsoc';
 
 export const usageDataPage: StandingPage = {
   path: '/usage-data',
-  updated: '2026-10-27',
+  updated: '2026-12-23',
   i18n: {
     es: {
       title: 'Qué datos de uso anónimos envía Stabileo',
@@ -17,11 +17,14 @@ export const usageDataPage: StandingPage = {
             'Qué herramienta elegís (por ejemplo, barra, apoyo o carga) y qué diagrama mostrás.',
             'Cada cálculo: si salió bien o con error, cuánto tardó, si fue 2D o 3D y el tamaño del modelo en rangos (por ejemplo, de 11 a 50 barras).',
             'Los ejemplos que abrís, los análisis avanzados y los métodos del paso a paso que usás.',
+            'Los tutoriales que empezás y terminás, y la tarjeta en la que dejás uno sin terminar.',
             'Las exportaciones, con su formato.',
             'El modo (Básico o PRO), la versión de la aplicación y el idioma.',
             'Un identificador aleatorio de esta visita. Si respondés el aviso con «Entendido», también uno de este navegador, que se guarda en él para contar navegadores distintos. Ninguno se vincula con tu cuenta.',
           ],
         },
+        { k: 'h', t: 'Vinculado a tu cuenta' },
+        { k: 'p', t: 'Con cuenta, la misma opción también registra, vinculados a ella, los días que usás la aplicación, tu primer análisis, tu primer guardado, tu primera exportación y el primer tutorial que terminás. Sirven para saber si Stabileo ayuda a las cuentas nuevas a arrancar, y se guardan mientras exista la cuenta. La política de privacidad los detalla. Las plataformas de anuncios reciben datos solo si aceptás las cookies publicitarias, y la política dice cuáles.' },
         { k: 'h', t: 'Lo que no se envía nunca' },
         {
           k: 'ul',
@@ -52,11 +55,14 @@ export const usageDataPage: StandingPage = {
             'Which tool you pick (for example member, support or load) and which diagram you show.',
             'Each calculation: whether it succeeded or failed, how long it took, whether it was 2D or 3D, and the size of the model in ranges (for example, 11 to 50 members).',
             'The examples you open, the advanced analyses and the step-by-step methods you use.',
+            'The tutorials you start and finish, and the card you leave one on unfinished.',
             'Exports, with their format.',
             'The mode (Basic or PRO), the app version and the language.',
             'A random id for this visit. If you answer the notice with “Got it”, also one for this browser, stored in it to count distinct browsers. Neither is linked to your account.',
           ],
         },
+        { k: 'h', t: 'Linked to your account' },
+        { k: 'p', t: 'With an account, the same setting also records, linked to the account, the days you use the application, your first analysis, your first save, your first export and the first tutorial you finish. They tell us whether Stabileo helps new accounts get started, and they are kept for as long as the account exists. The privacy policy describes them in detail. Ad platforms receive data only if you accept advertising cookies, and the policy says which.' },
         { k: 'h', t: 'What is never sent' },
         {
           k: 'ul',
@@ -87,11 +93,14 @@ export const usageDataPage: StandingPage = {
             'Qual ferramenta você escolhe (por exemplo, barra, apoio ou carga) e qual diagrama você mostra.',
             'Cada cálculo: se deu certo ou com erro, quanto demorou, se foi 2D ou 3D e o tamanho do modelo em faixas (por exemplo, de 11 a 50 barras).',
             'Os exemplos que você abre, as análises avançadas e os métodos do passo a passo que você usa.',
+            'Os tutoriais que você começa e conclui, e o cartão em que deixa um sem concluir.',
             'As exportações, com o formato.',
             'O modo (Básico ou PRO), a versão do aplicativo e o idioma.',
             'Um identificador aleatório desta visita. Se você responder ao aviso com “Entendi”, também um deste navegador, guardado nele para contar navegadores distintos. Nenhum é vinculado à sua conta.',
           ],
         },
+        { k: 'h', t: 'Vinculado à sua conta' },
+        { k: 'p', t: 'Com conta, a mesma opção também registra, vinculados a ela, os dias em que você usa o aplicativo, sua primeira análise, seu primeiro salvamento, sua primeira exportação e o primeiro tutorial que você conclui. Servem para saber se o Stabileo ajuda as contas novas a começar e são guardados enquanto a conta existir. A política de privacidade os descreve em detalhe. As plataformas de anúncios recebem dados somente se você aceitar os cookies de publicidade, e a política diz quais.' },
         { k: 'h', t: 'O que nunca é enviado' },
         {
           k: 'ul',

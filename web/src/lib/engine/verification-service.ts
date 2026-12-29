@@ -1,5 +1,6 @@
 import { criticalDiagramStations3D, evaluateDiagramAt } from './diagrams-3d';
 import { extractForcesAtStation } from './station-forces';
+import { isSolidCircle } from '../section/solid-circle';
 import type { DiagramStation } from './member-diagram';
 import { ConcurrentDemand } from './concurrent-demand';
 import { CompleteDemandSet, IncompleteConcurrentDemandError, requireDemandInventories, demandCoverage, memberDemandScope, type DemandCoverage } from './complete-demand-set';
@@ -42,20 +43,25 @@ import { extractBeamStationBuffer3D, extractBeamStationsGrouped3D, isSolverReady
 import { autoVerifyFromResults, type AutoVerifyModelData, type AutoVerifyOptions } from './auto-verify';
 import type { ElementVerification } from './codes/argentina/cirsoc201';
 import {
-  checkSteelInteraction, steelShapeOf, verifyFlangeCases, withUndeclaredData, worseSteelVerification, steelParamsForDemand,
+  checkSteelInteraction, engineSpec, steelShapeOf, verifyFlangeCases, withUndeclaredData, worseSteelVerification, steelParamsForDemand,
   type SteelVerification, type SteelDesignParams, type SteelSpec, type SteelInteractionResult, type TensionConnection,
+  steelTorsion,
 } from './codes/argentina/cirsoc301';
 import { steelNotEvaluated, steelRatio, steelResultLine, steelVerdict, worseSteel } from './codes/argentina/cirsoc301-verdict';
 import { angleSection, type AngleCompressionInput } from './steel/angle-section';
+import { shearLagBySpec } from './steel/shear-lag';
 import { engineGateSteelCases, type SteelEngineRecheck } from './codes/argentina/cirsoc301-engine-gate';
 import { elementFlanges, flangeSegmentsAt, flangesStated, type MemberFlanges, type SteelBracing } from './steel/flange-bracing';
 import { steelCheckerFor } from './steel/member-checkers';
 import { cirsoc301InputsAvailable, momentGradient, momentGradientStations, type MomentReader, type StationMoment } from './steel/moment-gradient';
 import { memberNetArea, memberEndsFor, type MemberEnd, type TensionSectionInput } from './steel/tension-connection';
+import { withTypicalAngle, withTypicalEnds } from './steel/typical-ends';
 import type { GoverningPerElement3D } from './governing-case';
 import type { MemberDesignResult, DesignCheckSummary } from './design-check-results';
 import { isDesigned, isDesignedMember, maskAxialDemand } from './design/behaviour-demands';
 import { isVariableMember, memberSectionAt } from '../section/variable';
+import { BNBC_CB_MAX } from './design/bnbc-steel';
+import { withDesignWall } from './design/tube-design-wall';
 
 // ─── Station Demands ─────────────────────────────────────────
 
@@ -415,6 +421,11 @@ type SteelMaterialData = { fy?: number; e?: number; fu?: number };
  * Pure and exported so a surface can ask the same question the verification path asks, rather
  * than inferring it from an absent result.
  */
+/** A tube's wall, which stands for its webs and its flanges: the catalogue stores the one thickness `t`. */
+export function tubeWall(section: { shape?: string; t?: number }): number | undefined {
+  return (section.shape === 'RHS' || section.shape === 'CHS') && section.t !== undefined && section.t > 0 ? section.t : undefined;
+}
+
 export function missingSteelInputs(
   section: SteelSectionData,
   material: SteelMaterialData,
@@ -431,8 +442,9 @@ export function missingSteelInputs(
   } else if (ang.kind === 'refused' && ang.reason === 'thickness') {
     gaps.push('flangeThickness');
   } else if (ang.kind === 'none') {
-    if (section.tw == null || section.tw <= 0) gaps.push('webThickness');
-    if (section.tf == null || section.tf <= 0) gaps.push('flangeThickness');
+    const wall = tubeWall(section);
+    if ((section.tw ?? wall) == null || (section.tw ?? wall)! <= 0) gaps.push('webThickness');
+    if ((section.tf ?? wall) == null || (section.tf ?? wall)! <= 0) gaps.push('flangeThickness');
   }
   if (section.iy == null || section.iy <= 0) gaps.push('strongAxisInertia');
   // The weak axis and the area are what every limit state starts from; a section without them is
@@ -527,7 +539,7 @@ export function runSteelVerification(
   only?: ReadonlySet<number>,
 ): SteelVerification[] {
   const verifs: SteelVerification[] = [];
-  amplified ||= amplifiedByCompression([results3D]);
+  amplified ||= !stationDemands && amplifiedByCompression([results3D]);
 
   if (!only) gateSteelDemands(results3D, model, stationDemands);
   for (const ef of results3D.elementForces) {
@@ -564,7 +576,7 @@ export function runSteelVerification(
     const len = lengths?.get(ef.elementId);
     const segment = steelSegmentDiagram(ef.elementId, len, stationDiagrams, model);
     const v = checkSteelMember(ef.elementId, demand, section as SteelSectionData, material as SteelMaterialData,
-      steelMemberLengths(elem as never, len ?? { L, Lb: L }, memberEndsFor(ef.elementId, model as never, len?.chain)), segment, spec ? { spec } : {});
+      steelMemberLengths(withTypicalAngle(elem as never, model as never, len?.L ?? L), len ?? { L, Lb: L }, withTypicalEnds(ef.elementId, memberEndsFor(ef.elementId, model as never, len?.chain), model as never)), segment, spec ? { spec } : {});
     if (v) verifs.push(heldOnFirstOrder(v, amplified));
   }
 
@@ -828,9 +840,11 @@ export function steelGoverningRatio(v: SteelVerification): number {
  * reason it is NOT EVALUATED. A missing end says «falta la union extrema», the phrase the checker
  * already uses for a member with no connection at all.
  */
-export function resolveTensionEnds(section: TensionSectionInput, ends: readonly MemberEnd[]): TensionConnection {
+export function resolveTensionEnds(section: TensionSectionInput, ends: readonly MemberEnd[], spec?: SteelSpec): TensionConnection {
   const r = memberNetArea(section, ends);
   if ('Ae' in r) {
+    const own = shearLagBySpec(section, r.perEnd, spec);
+    if (own) return { resolved: own };
     return { resolved: { Ae: r.Ae, steps: ['§D.3 — Area neta efectiva, de la union extrema del modelo:', ...r.steps], messages: [{ key: 'steel.tc.calc.aeTitle' }, ...r.messages] } };
   }
   if ('missing' in r) {
@@ -1023,6 +1037,8 @@ function checkCompleteSteelMember(
   const concurrent = complete.values.map(r => r.demand);
   if (!concurrent.length) throw new Error('Concurrent steel demands are required; an envelope cannot be verified');
   const cb = new Map<string, number | undefined>();
+  // One object per set of data, so that the demands under the same data are asked of the engine together.
+  const read = new Map<SteelDesignParams, Map<string, SteelDesignParams>>();
   const paramsAt = (p: SteelDesignParams, d: ConcurrentDemand): SteelDesignParams => {
     const { Cb: _old, ...rest } = p;
     void _old;
@@ -1054,12 +1070,17 @@ function checkCompleteSteelMember(
       });
       cb.set(key, factors.length && factors.every(g => g?.basis === 'computed') ? Math.min(...factors.map(g => g!.cb)) : undefined);
     }
-    const factor = cb.get(key);
-    return factor === undefined ? own : { ...own, Cb: factor };
+    const same = read.get(p) ?? new Map<string, SteelDesignParams>(), side = `${key}|${d.my < 0}`;
+    if (!read.has(p)) read.set(p, same);
+    if (!same.has(side)) {
+      const factor = cb.get(key);
+      same.set(side, factor === undefined ? own : { ...own, Cb: opts.spec === 'bnbc2020-steel' ? Math.min(factor, BNBC_CB_MAX) : factor });
+    }
+    return same.get(side)!;
   };
 
   const sdp: SteelDesignParams = {
-    ...(opts.spec ? { spec: opts.spec } : {}),
+    ...(opts.spec ? { spec: engineSpec(opts.spec) } : {}),
     Fy: material.fy!,
     Fu: (material as SteelMaterialData).fu!,
     E: (material as SteelMaterialData).e!,
@@ -1085,8 +1106,8 @@ function checkCompleteSteelMember(
     Iy: (section as SteelSectionData).iz!,   // checker's WEAK    <- app's weak
     h: section.h!,
     b: section.b!,
-    tw: (section as SteelSectionData).tw!,
-    tf: (section as SteelSectionData).tf!,
+    tw: (section as SteelSectionData).tw ?? tubeWall(section as SteelSectionData)!,
+    tf: (section as SteelSectionData).tf ?? tubeWall(section as SteelSectionData)!,
     /*
      * `L` and `Lb` come from the caller (`engine/steel/unbraced-length.ts`): a member split into
      * elements at nodes where nothing else attaches is ONE unbraced length, because such a node
@@ -1104,7 +1125,7 @@ function checkCompleteSteelMember(
     ...(() => {
       const k = steelSectionConstants(section as never);
       return {
-        J: k.J,
+        ...(k.J > 0 ? { J: k.J } : {}),
         ...(k.Cw !== undefined ? { Cw: k.Cw } : {}),
         ...(k.Zx !== undefined ? { Zx: k.Zx } : {}),
         ...(k.Zy !== undefined ? { Zy: k.Zy } : {}),
@@ -1117,7 +1138,8 @@ function checkCompleteSteelMember(
     // A section without a shape is not taken as an I: the adapter has the engine refuse it. The
     // load height of F.2.2 is the member's declaration (`lengths.loadPosition`); undeclared, it
     // is read as `cirsoc301-verdict.ts` says (top flange, and the web where that fails).
-    ...(section.shape !== undefined ? { shape: section.shape } : {}),
+    // A solid round bar is a CHS whose wall reaches its centre; the checker reads it as a tie.
+    ...(section.shape !== undefined ? { shape: isSolidCircle(section as never) ? 'rod' : section.shape } : {}),
     /*
      * Rolled or welded: the section's declaration (`Section.fabrication`), or, when it makes none,
      * both readings (`withUndeclaredData`, `cirsoc301-verdict.ts`). Never inferred from the
@@ -1129,7 +1151,7 @@ function checkCompleteSteelMember(
     ...(lengths.Kx !== undefined ? { Kx: lengths.Kx } : {}),
     ...(lengths.Ky !== undefined ? { Ky: lengths.Ky } : {}),
     ...(lengths.tensionConnection ? { tensionConnection: lengths.tensionConnection } : {}),
-    ...(!lengths.tensionConnection && lengths.tensionEnds ? { tensionConnection: resolveTensionEnds(section as TensionSectionInput, lengths.tensionEnds) } : {}),
+    ...(!lengths.tensionConnection && lengths.tensionEnds ? { tensionConnection: resolveTensionEnds(section as TensionSectionInput, lengths.tensionEnds, opts.spec) } : {}),
     // Per-flange and per-axis lengths where the member states them. Without the moment by sign,
     // the adapter takes the longer of the two flange lengths for both signs, on the safe side.
     ...(lengths.LbNeg !== undefined ? { LbNeg: lengths.LbNeg } : {}),
@@ -1147,11 +1169,13 @@ function checkCompleteSteelMember(
   } else if (ang.kind === 'refused') {
     sdp.shape = `angle-${ang.detail ?? ang.reason}`;
   }
+  Object.assign(sdp, withDesignWall(sdp, opts.spec, (section as { profileFamily?: string }).profileFamily));
 
 
   // An I or a channel takes each shear on its own elements (G.2 web, G.6 flanges); any other
   // shape keeps the envelope of both on the web, as before.
-  const flanged = steelShapeOf(sdp.shape) === 'I' || steelShapeOf(sdp.shape) === 'U';
+  const flanged = steelShapeOf(sdp.shape) === 'I' || steelShapeOf(sdp.shape) === 'U'
+    || (opts.spec === 'nbr8800-2024' && (sdp.shape === 'RHS' || sdp.shape === 'box'));
   // Muz/Muy are the CHECKER's names (strong/weak); the values come from the solver's
   // my/mz channels — the same cross the inertias take above. The checker's axial sign is
   // + compression.
@@ -1219,6 +1243,9 @@ function checkCompleteSteelMember(
       detailed.get(interactionIndex)?.interaction);
   };
   const v = withUndeclaredData(sdp, checkAs);
+  if (opts.spec === 'nbr8800-2024' && !opts.screen) {
+    return { ...v, engineRecheck: { certified: false, certifiedOk: false, disagrees: false, unavailable: false } };
+  }
   if (opts.screen) {
     return { ...v, engineRecheck: { certified: false, certifiedOk: false, disagrees: false, unavailable: !v.engine.available, screened: true } };
   }
@@ -1232,9 +1259,10 @@ function checkCompleteSteelMember(
    */
   // Every reading the verdict rests on (each value of an undeclared datum that was read).
   const inputs = v.inputs?.length ? v.inputs : [sdp];
-  const cases = inputs.flatMap(q => concurrent.map(d => ({ params: paramsAt({ ...q, Lb: sdp.Lb, LbNeg: sdp.LbNeg }, d), demands: [{
+  const cases = inputs.map(q => ({ ...q, Lb: sdp.Lb, LbNeg: sdp.LbNeg })).flatMap(q => concurrent.map(d => ({ params: paramsAt(q, d), demands: [{
     Nu: 0 - d.n, Muz: d.my, Muy: d.mz,
     Vu: flanged ? Math.abs(d.vz) : Math.max(Math.abs(d.vz), Math.abs(d.vy)),
+    ...steelTorsion(q, d.tq),
   }] })));
   return engineGateSteelCases(v, cases);
 }
@@ -1244,7 +1272,7 @@ function steelConcurrentDemands(demand: SteelMemberDemand, elementId: number): r
   const length = demand.diagramLength;
   const physicalLength = length !== undefined && Number.isFinite(length) && length > 0 ? length : NaN;
   return ConcurrentDemand.fromMemberTuples((demand.tuples ?? []).map(t => ({ elementId, coverage: t.concurrent?.coverage, inventory: t.concurrent?.inventory, comboId: t.comboId, comboName: t.comboName, forces: {
-    n: -t.N, my: t.MStrong, mz: t.MWeak, vy: t.VWeak, vz: t.VStrong, torsion: 0, t: t.t, x: t.t * physicalLength,
+    n: -t.N, my: t.MStrong, mz: t.MWeak, vy: t.VWeak, vz: t.VStrong, torsion: t.concurrent?.forces.torsion ?? 0, t: t.t, x: t.t * physicalLength,
   } })), elementId, demand.coverage);
 }
 

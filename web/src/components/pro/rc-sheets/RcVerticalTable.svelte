@@ -1,9 +1,10 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { storeyLabel } from '../../../lib/rc-sheets/storeys';
   import { t, i18n } from '../../../lib/i18n';
   import { centimetres, decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { columnLabel, crosstiesText, tieLabel } from '../../../lib/rc-sheets/column-row';
-  import { governingRatio, type SheetCode } from '../../../lib/rc-sheets/types';
+  import type { SheetCode } from '../../../lib/rc-sheets/types';
   import type { VerticalItem, VerticalPier, VerticalRow } from '../../../lib/rc-sheets/vertical-list';
   import type { SheetRows } from '../../../lib/store/rc-sheets.svelte';
   import { showRebarOf } from '../../../lib/store/rc-rebar-3d.svelte';
@@ -12,6 +13,9 @@
   import RcPierSection from './RcPierSection.svelte';
   import RcChecks from './RcChecks.svelte';
   import RcSteps from './RcSteps.svelte';
+  import RcVerdictCells from './RcVerdictCells.svelte';
+  import RcPierInteraction from './RcPierInteraction.svelte';
+  import { readRow } from '../../../lib/rc-sheets/governing';
 
   let { items, rows, code, endZones, slabCover, edited, openKey = $bindable<string | null>(null), onpick, onleave }: {
     items: VerticalItem[]; rows: SheetRows; code: SheetCode; endZones: boolean; slabCover: number; edited: ReadonlySet<string>;
@@ -21,7 +25,7 @@
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
   const f2 = (v: number) => fmt(v, 2);
   const cm = (m: number) => centimetres(m, decimalFor(i18n.locale));
-  const COLS = 12;
+  const COLS = 13;
   function envelope(values: (number | undefined)[], signed = false) {
     if (!values.length || !values.every((v): v is number => v !== undefined && Number.isFinite(v))) return '—';
     const low = Math.min(...values), high = Math.max(...values);
@@ -50,7 +54,6 @@
       <td class="n">{r.pier ? '—' : `${f2(r.req.rho * 100)} %`}</td>
       <td>{columnLabel(r.adopted)} <span class="dim">({f2(r.checks.area)})</span></td>
       <td>{tieLabel(r.adopted)} <span class="dim" title={t('rcSheets.col.crossties')} data-testid="rc-col-crossties">⊥ {crosstiesText(r.checks.crossties)}</span></td>
-      <td class="n">{fmt(r.pier ? r.verifications.find((v) => v.label === 'rcSheets.v.pierPM')?.ratio ?? governingRatio(r.verifications) : r.checks.ratio, 2)}</td>
     {:else}
       {@const k = r.demand.missing?.length ? [] : r.demand.combos}
       {@const a = r.adopted}
@@ -61,8 +64,8 @@
       <td class="n">{fmt(r.req.rhoL * 100, 3)} · {fmt(r.req.rhoT * 100, 3)} %</td>
       <td>{a.curtains}× V Ø{a.vertical.diameter} c/{cm(a.vertical.spacing)}{a.boundary && a.boundary.count > 0 ? ` · ${a.boundary.count} Ø${a.boundary.diameter}` : ''}</td>
       <td>H Ø{a.horizontal.diameter} c/{cm(a.horizontal.spacing)}</td>
-      <td class="n">{fmt(r.utilization, 2)}</td>
     {/if}
+    <RcVerdictCells reading={readRow(r)} />
     <td class="stc" data-testid="rc-row-status">{t(rowNeeds(r) ?? (noArrangement(r) ? 'rcSheets.status.noArrangement' : `rcSheets.status.${r.status}`))}</td>
   </tr>
   {#if openKey === r.key}
@@ -73,7 +76,7 @@
 <table class="rcw-table" data-testid="rc-table-vertical">
   <thead>
     <tr><th>{t('rcSheets.col.name')}</th><th>{t('rcSheets.col.type')}</th><th>{t('rcSheets.col.level')}</th><th>{t('rcSheets.col.section')}</th><th class="n">Pu</th><th class="n">Mu</th><th class="n">Vu</th>
-      <th class="n">ρ {t('rcSheets.req')}</th><th>{t('rcSheets.col.bars')}</th><th>{t('rcSheets.col.transverse')}</th><th class="n">{t('rcSheets.col.ratio')}</th><th>{t('rcSheets.col.status')}</th></tr>
+      <th class="n">ρ {t('rcSheets.req')}</th><th>{t('rcSheets.col.bars')}</th><th>{t('rcSheets.col.transverse')}</th><th class="n">{t('rcSheets.col.ratio')}</th><th>{t('rcSheets.col.governs')}</th><th>{t('rcSheets.col.status')}</th></tr>
   </thead>
   <tbody>
     {#each items as it (it.kind === 'row' ? it.row.key : it.pier.key)}
@@ -88,15 +91,15 @@
           <td class="dim">{p.columns.map((c) => `${c.name} ${fmt(c.b * 100, 0)}×${fmt(c.h * 100, 0)}`).join(' · ')}</td>
           <td class="n"></td><td class="n"></td><td class="n"></td><td class="n"></td>
           <td colspan="2" class="dim">{zones(p)}</td>
-          <td class="n">{fmt(p.ratio, 2)}</td>
+          <RcVerdictCells reading={readRow({ verifications: pierLines(p) })} />
           <td class="stc" data-testid="rc-row-status">{t(p.needs ?? `rcSheets.status.${p.status}`)}</td>
         </tr>
         {#if openKey === p.key}
           <tr class="detail">
             <td colspan={COLS}><div class="rcw-detail">
               <button type="button" class="rcs-btn rcw-3d" onclick={() => { showRebarOf({ key: p.key, name: p.name, keys: [...p.walls, ...p.columns].map((r) => r.key) }); onleave(); }} data-testid="rc-view-3d">{t('rcSheets.r3d.show')}</button>
-              <p class="hint">{t('rcSheets.pier.hint')}</p>
-              <div class="rcw-secs"><RcPierSection name={p.name} walls={p.walls} {code} /></div>
+              <InfoTip text={t('rcSheets.pier.hint')} />
+              <div class="rcw-secs"><RcPierSection name={p.name} walls={p.walls} {code} /><RcPierInteraction walls={p.walls} /></div>
               <RcChecks lines={pierLines(p)} />
               <details open><summary>{t('rcSheets.steps')}</summary><RcSteps groups={pierSteps(p)} /></details>
             </div></td>
@@ -123,7 +126,7 @@
   .n { text-align: right; font-family: var(--st-mono); }
   .dim { color: var(--st-text-3); }
   .nm { font-weight: 600; }
-  .tag { margin-left: 4px; font-size: 0.6rem; border: 1px solid var(--st-hair); border-radius: 3px; padding: 0 3px; color: var(--st-text-3); }
+  .tag { margin-left: 4px; font-size: 0.62rem; border: 1px solid var(--st-hair); border-radius: 3px; padding: 0 3px; color: var(--st-text-3); }
   .stc { font-weight: 600; }
   tr.st-ok .stc { color: var(--st-ok); }
   tr.st-warn .stc { color: var(--st-text-2); }

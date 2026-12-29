@@ -1,0 +1,67 @@
+{
+  "checks": [
+    {
+      "id": "modal",
+      "metric": "First mode of the frame (engine 3D modal analysis, horizontal storey masses): period and line-A floor displacements over the roof's against reference.py's condensed eigenproblem: largest relative difference",
+      "observed": 4.26e-11,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "id": "events",
+      "metric": "Load factor of every event of the three pushovers (the paper's pattern, uniform, first mode), each with the same hinges as reference.py's event-to-event analysis: largest relative difference",
+      "observed": 2.09e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "id": "displacements",
+      "metric": "Displacement of every node at every event against reference.py, over the roof displacement at the mechanism: largest difference",
+      "observed": 2.85e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "id": "moments",
+      "metric": "Member end moments at every event against reference.py (absolute values), over the member's plastic moment: largest difference",
+      "observed": 8.76e-11,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "id": "mechanism",
+      "metric": "Collapse mechanism with the roof pushed one unit (released hinges, prescribed displacement) against reference.py, and the largest moment it carries over the largest plastic moment",
+      "observed": 3.84e-11,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "id": "equilibrium",
+      "metric": "Base shear from the engine's support reactions against the load factor times the sum of the lateral forces, every event: largest relative difference",
+      "observed": 5.52e-14,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "collapse",
+      "metric": "The engine's collapse factor (limit analysis) against the load factor of the last event of its own history: largest relative difference",
+      "observed": 0.0,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "n2",
+      "metric": "N2 on the engine's pushovers (F*y, D*y, T*, mu, target displacement and floor displacements there) at 0.15, 0.3, 0.6 and 1.0 g with Tc = 0.6 s and at 0.6 g with Tc = 1.0 s, against reference.py: largest relative difference",
+      "observed": 3.51e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "id": "paper-chain",
+      "metric": "The paper's example from its printed data (Gamma, m*, T*, Say, the demand at 0.6, 0.3 and 0.15 g) and the spread the rounding of F*y and D*y allows, against reference.py: largest relative difference",
+      "observed": 3.65e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    }
+  ]
+}

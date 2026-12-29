@@ -7,7 +7,8 @@ const read = (p: string) => readFileSync(join(SRC, p), 'utf8');
 
 const SEAM = [
   'components/pro/loads/ProWriteLoadCard.svelte', 'components/pro/loads/ProShellLoadForm.svelte', 'components/pro/loads/LoadSketch.svelte',
-  'components/pro/loads/ProLoadTables.svelte', 'components/pro/loads/LoadTargetPicker.svelte', 'components/pro/loads/ProCaseDetails.svelte',
+  'components/pro/loads/LoadTypeTable.svelte', 'components/pro/loads/LoadSelfWeightRules.svelte', 'components/pro/loads/LoadCaseTotals.svelte',
+  'components/pro/loads/LoadTargetPicker.svelte', 'components/pro/loads/ProCaseDetails.svelte',
   'components/pro/ProLoadCases.svelte', 'components/pro/StaticsCheckPanel.svelte', 'components/pro/ProTransformPanel.svelte',
   'components/pro/ProConstraintsTab.svelte', 'components/pro/ProGridPanel.svelte', 'components/pro/ProDrawBar.svelte',
   'components/pro/ProAdvancedTab.svelte', 'components/pro/ProSpecialLoadsSection.svelte', 'components/pro/ProStoryDriftTable.svelte',

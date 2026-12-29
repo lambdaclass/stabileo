@@ -70,6 +70,24 @@ describe('admin marketing', () => {
     expect(seen.map((r) => r.route)).toEqual(['GET /marketing/settings']);
   });
 
+  it('asks for the accounts the ads brought over the chosen period, and forgets them on reset', async () => {
+    const { adAccounts } = await signedIn();
+    on('GET /marketing/ad-accounts?from=2026-12-01&to=2026-12-21', () => json(200, { data: { totals: { accounts: 3 }, accounts: [{ id: 'x', email: 'x@y.z' }] } }));
+    await adAccounts.load({ from: '2026-12-01', to: '2026-12-21' });
+    expect(seen.map((r) => r.route)).toEqual(['GET /marketing/ad-accounts?from=2026-12-01&to=2026-12-21']);
+    expect(adAccounts.data?.accounts[0].email).toBe('x@y.z');
+    adAccounts.reset();
+    expect(adAccounts.data).toBeNull();
+  });
+
+  it('keeps the error when the accounts cannot be read', async () => {
+    const { adAccounts } = await signedIn();
+    on('GET /marketing/ad-accounts?days=30', () => json(422, { error: 'validation_error', message: 'Validation failed', details: { period: ['bad'] } }));
+    await adAccounts.load({ days: 30 });
+    expect(adAccounts.data).toBeNull();
+    expect(adAccounts.error).toBeTruthy();
+  });
+
   it('a slower answer for an older period never replaces the newer one', async () => {
     const { acquisition } = await signedIn();
     let release: (r: Response) => void = () => {};

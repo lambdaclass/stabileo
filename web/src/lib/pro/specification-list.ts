@@ -6,6 +6,7 @@
  * specification, so a reader sees at once which members are cables, which ends are released,
  * which supports lift.
  */
+import { forceSymbol } from '../i18n/force-symbols';
 import type { Element, LiveStructureModel, StructureModel } from '../store/model.svelte';
 
 export interface SpecRow {
@@ -34,7 +35,7 @@ export function memberSpecifications(e: Element, t: T, m?: Pick<StructureModel, 
   else if (e.type === 'truss') spec(t('spec.members.axial'), t('spec.axial.truss'));
   if (e.behaviour === 'cable' && e.cablePretension !== undefined) spec(t('spec.axial.cablePretension'), `${e.cablePretension} kN`);
   for (const [end, r] of [['I', e.releaseI], ['J', e.releaseJ]] as const) {
-    const free = r ? (['my', 'mz', 't'] as const).filter((k) => r[k]).map((k) => (k === 't' ? 'T' : k === 'my' ? 'My' : 'Mz')) : [];
+    const free = r ? (['my', 'mz', 't'] as const).filter((k) => r[k]).map((k) => (k === 't' ? forceSymbol('T') : k === 'my' ? 'My' : 'Mz')) : [];
     if (free.length) spec(`${t('spec.members.releases')} ${end}`, free.join(' · '));
   }
   if (e.jointI?.dof.some(Boolean) || e.jointJ?.dof.some(Boolean)) spec(t('behaviour.releases'), t('spec.list.joints'));
@@ -48,6 +49,7 @@ export function memberSpecifications(e: Element, t: T, m?: Pick<StructureModel, 
   }
   if (e.tensionConnection) {
     const end = (c: NonNullable<Element['tensionConnection']>['i']) => !c ? '—'
+      : c.kind === 'threaded' ? t('steel.tc.kind.threaded')
       : c.kind === 'welded' ? `${t('steel.tc.kind.welded')} · ${t(`steel.tc.connected.${c.connected}`)}`
         : `${t('steel.tc.kind.bolted')} ${c.lines ?? '?'}×${c.boltsPerLine ?? '?'} M${c.diameterMm ?? '?'} · ${t(`steel.tc.connected.${c.connected}`)}`;
     spec(t('steel.tc.title'), `I: ${end(e.tensionConnection.i)} · J: ${end(e.tensionConnection.j)}`);

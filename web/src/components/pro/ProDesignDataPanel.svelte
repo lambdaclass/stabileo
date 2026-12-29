@@ -1,5 +1,9 @@
 <script lang="ts">
-  import Hint from './Hint.svelte';
+  import InfoTip from '../InfoTip.svelte';
+  import RebarGradeOptions from './RebarGradeOptions.svelte';
+  import { rebarRegionOfFamily } from '../../lib/data/reinforcing-steels';
+  import { loadFamilyOfRegulations } from '../../lib/codes/families/stacks';
+  import { regulationsStore } from '../../lib/store/regulations.svelte';
   /**
    * The project's design data, the ones most edited first: the reinforcing steel and the bar
    * diameters each family chooses among, each kind of element's exposure and clear cover against
@@ -56,8 +60,7 @@
 
 <div class="pk dd" data-testid="design-data-panel">
   <section class="pk-card">
-    <h4 class="pk-heading">{t('designData.title')}</h4>
-    <Hint text={t(__PUBLIC_FEATURES__.proRcSheets ? 'rcSheets.designData.explain' : 'designData.explain')} />
+    <h4 class="pk-heading">{t('designData.title')}<InfoTip text={t(__PUBLIC_FEATURES__.proRcSheets ? 'rcSheets.designData.explain' : 'designData.explain')} /></h4>
     <div class="dd-row">
       <button class="pk-btn pk-btn-primary" onclick={() => patchDesignData({ rebarGrade: 'ADN 420', rebarFy: 420, covers: withCirsocCovers({ ...d, rebarGrade: 'ADN 420', rebarFy: 420 }).covers })} data-testid="design-data-cirsoc">{t('designData.cirsocPreset')}</button>
       {#if stated}<button class="pk-btn" onclick={() => setDesignData(null)} data-testid="design-data-reset">{t('designData.reset')}</button>{/if}
@@ -69,8 +72,7 @@
     <div class="dd-row">
       <label class="dd-inline">{t('designData.grade')}
         <select value={d.rebarGrade} onchange={(e) => grade(e.currentTarget.value)} data-testid="design-data-grade">
-          {#each REBAR_GRADES as g}<option value={g.name}>{g.name}</option>{/each}
-          {#if !REBAR_GRADES.some((g) => g.name === d.rebarGrade)}<option value={d.rebarGrade}>{d.rebarGrade}</option>{/if}
+          <RebarGradeOptions current={d.rebarGrade} first={rebarRegionOfFamily(loadFamilyOfRegulations(regulationsStore.roles))} />
         </select>
       </label>
       <label class="dd-inline">fy <input type="number" min="200" step="10" value={d.rebarFy} onchange={(e) => patchDesignData({ rebarFy: Number(e.currentTarget.value) || d.rebarFy })} data-testid="design-data-fy" /> MPa</label>
@@ -82,8 +84,7 @@
         </label>
       {/if}
     </div>
-    <h5 class="dd-h dd-gap">{t('designData.diameters')}</h5>
-    {#if __PUBLIC_FEATURES__.proPlatesUnified}<Hint text={t('designData.diametersHint')} />{/if}
+    <h5 class="dd-h dd-gap">{t('designData.diameters')}{#if __PUBLIC_FEATURES__.proPlatesUnified}<InfoTip text={t('designData.diametersHint')} />{/if}</h5>
     {#each LISTS as l (l.key)}
       <div class="dd-sub">{t(l.label)}</div>
       <div class="dd-chips">
@@ -100,14 +101,12 @@
       </label>
     {/if}
     {#if !__PUBLIC_FEATURES__.proRcSheets}
-      <label class="dd-inline dd-check"><input type="checkbox" checked={d.columnEndZones === true} onchange={(e) => patchDesignData({ columnEndZones: e.currentTarget.checked })} data-testid="design-data-end-zones" /> {t('designData.columnEndZones')}</label>
-      <Hint text={t('designData.columnEndZonesHint')} />
+      <label class="dd-inline dd-check"><input type="checkbox" checked={d.columnEndZones === true} onchange={(e) => patchDesignData({ columnEndZones: e.currentTarget.checked })} data-testid="design-data-end-zones" /> {t('designData.columnEndZones')}<InfoTip text={t('designData.columnEndZonesHint')} /></label>
     {/if}
   </section>
 
   <section class="pk-card" data-testid="design-data-covers">
-    <h5 class="dd-h">{t('designData.covers')}</h5>
-    <Hint text={t('designData.coversHint')} />
+    <h5 class="dd-h">{t('designData.covers')}<InfoTip text={t('designData.coversHint')} /></h5>
     {#if __PUBLIC_FEATURES__.proPlatesUnified}
       <label class="dd-inline"><input type="checkbox" checked={d.executionControl !== false} onchange={(e) => patchDesignData({ executionControl: e.currentTarget.checked ? undefined : false })} data-testid="design-data-control" /> {t('designData.executionControl')}</label>
     {/if}
@@ -140,8 +139,7 @@
     <DesignOptionsSections />
   {:else}
     <section class="pk-card" data-testid="design-data-lateral">
-      <h5 class="dd-h">{t('lateral.title')}</h5>
-      <Hint text={t('lateral.projectHint')} />
+      <h5 class="dd-h">{t('lateral.title')}<InfoTip text={t('lateral.projectHint')} /></h5>
       <label class="dd-inline">{t('lateral.beams')}
         <BeamsLateralSelect value={d.lateralSystem?.beams ?? ''} />
       </label>
@@ -153,7 +151,6 @@
   {/if}
 
   {#snippet slabBaseInputs()}
-    <Hint text={t(__PUBLIC_FEATURES__.proRcSheets ? 'rcSheets.designData.slabBaseHint' : 'designData.slabBaseHint')} />
     {#each SLAB_FACES as k}
       {@const v = d.slabBase?.[k]}
       <div class="dd-row">
@@ -167,12 +164,12 @@
   {/snippet}
   {#if __PUBLIC_FEATURES__.proRcSheets}
     <details class="pk-card dd-more" data-testid="design-data-slab-base">
-      <summary><span class="dd-h">{t('rcSheets.designData.slabBase')}</span> <span class="dd-sum">{slabBaseSummary}</span></summary>
+      <summary><span class="dd-h">{t('rcSheets.designData.slabBase')}<InfoTip text={t('rcSheets.designData.slabBaseHint')} /></span> <span class="dd-sum">{slabBaseSummary}</span></summary>
       {@render slabBaseInputs()}
     </details>
   {:else}
     <section class="pk-card" data-testid="design-data-slab-base">
-      <h5 class="dd-h">{t('designData.slabBase')}</h5>
+      <h5 class="dd-h">{t('designData.slabBase')}<InfoTip text={t('designData.slabBaseHint')} /></h5>
       {@render slabBaseInputs()}
     </section>
   {/if}

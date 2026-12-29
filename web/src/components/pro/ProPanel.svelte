@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { solveAsking } from '../../lib/actions/solve';
   import type { ReportFormat } from '../../lib/export/report-formats';
   /**
    * The PRO panel: which destination is open, and the three commands the ribbon delegates here.
@@ -9,7 +10,7 @@
    * things inside it had nothing to do with routing sixteen tabs:
    *
    *   the example catalogue      → `lib/data/pro-examples.ts`      (data, no markup)
-   *   the example gallery        → `ProExampleGallery.svelte`      (in the Project tab)
+   *   the example gallery        → `library/ProExampleLibrary.svelte` (in the Project tab)
    *   the report assembly        → `lib/engine/pro-report-inputs.ts` (nine readings of the model)
    *
    * plus 110 lines of CSS styling nothing, which were `css_unused_selector` warnings on every
@@ -39,6 +40,7 @@
    */
   import { onDestroy } from 'svelte';
   import { heldWhileMeshing } from '../../lib/store/mesh-progress.svelte';
+  import { solveRunning } from '../../lib/store/solve-progress.svelte';
   import { t } from '../../lib/i18n';
   import { activeTranslator } from '../../lib/i18n/engine-text';
   import { leaveSelfWeightRule, selfWeightRuleEffect } from '../../lib/store/self-weight-migration';
@@ -49,7 +51,6 @@
   import ProGridPanel from './ProGridPanel.svelte';
   import ProEditPanel from './ProEditPanel.svelte';
   import ProGroupsPanel from './ProGroupsPanel.svelte';
-  import ProPhysicalPanel from './ProPhysicalPanel.svelte';
   import ProBuildingPanel from './ProBuildingPanel.svelte';
   import ProBridgePanel from './ProBridgePanel.svelte';
   import ProFoundationModelPanel from './ProFoundationModelPanel.svelte';
@@ -59,6 +60,7 @@
   import { hasLoadCarrying3D } from '../../lib/engine/solver-service';
   import { modelStore, resultsStore, uiStore, verificationStore, historyStore } from '../../lib/store';
   import AiDrawer from '../AiDrawer.svelte';
+  import { aiTabs } from '../../lib/ai/chat-tabs.svelte';
   import type { ReportConfig, ReportData } from '../../lib/engine/pro-report';
   import { exportReportAs, type ReportFigureChoices } from '../../lib/pro/report-export';
   import { tellIfEmpty } from '../../lib/export/empty-model';
@@ -76,6 +78,7 @@
   import ProShellTab from './ProShellTab.svelte';
   import ProSpecificationsTab from './spec/ProSpecificationsTab.svelte';
   import ProAdvancedTab from './ProAdvancedTab.svelte';
+  import { proAnalyses, analysisGroupLabel } from '../../lib/store/pro-analyses.svelte';
   import ProDiagnosticsTab from './ProDiagnosticsTab.svelte';
   import ProRcSheetsTab from './rc-sheets/ProRcSheetsTab.svelte';
   /*
@@ -91,14 +94,18 @@
   import { createPhoneShell } from '../../lib/pro/phone-shell.svelte';
   import ProPhoneNav from './ProPhoneNav.svelte';
   import ProPhoneGrid from './ProPhoneGrid.svelte';
+  import { PRO_TAB_TITLE } from '../../lib/pro/tab-title';
   import ProSteelSheetsTab from './steel-sheets/ProSteelSheetsTab.svelte';
+  import ProOtherSheetsTab from './other-sheets/ProOtherSheetsTab.svelte';
 
-  type ProTab = 'selection' | 'project' | 'nodes' | 'elements' | 'shells' | 'materials' | 'sections' | 'specifications' | 'supports' | 'loads' | 'advanced' | 'results' | 'design' | 'desk' | 'steel' | 'generators' | 'connections' | 'diagnostics' | 'settings' | 'grid' | 'transform' | 'edit' | 'groups' | 'physical' | 'building' | 'bridge' | 'foundations' | 'designData' | 'code' | 'view' | 'otherCodes' | 'steelSheets' | 'rcSheets';
+  type ProTab = 'selection' | 'project' | 'nodes' | 'elements' | 'shells' | 'materials' | 'sections' | 'specifications' | 'supports' | 'loads' | 'advanced' | 'results' | 'design' | 'desk' | 'steel' | 'generators' | 'connections' | 'diagnostics' | 'settings' | 'grid' | 'transform' | 'edit' | 'groups' | 'physical' | 'building' | 'bridge' | 'foundations' | 'designData' | 'code' | 'view' | 'otherCodes' | 'steelSheets' | 'rcSheets' | 'otherSheets';
 
 
   // activeTab is shared via uiStore.proActiveTab so App.svelte can render the nav strip
   const activeTab = $derived(uiStore.proActiveTab as ProTab);
   let advancedResultsRef = $state<Record<string, any>>({});
+  let advancedSeen = $state(false);
+  $effect.pre(() => { if (activeTab === 'advanced') advancedSeen = true; });
   let tabError = $state<string | null>(null);
   let showReportDialog = $state(false);
   let solving = $state(false);
@@ -110,8 +117,9 @@
   // Expose action handlers for App.svelte's top strip via bind:this
   export function solve() { handleSolve(); }
   export function report() { handleOpenReportDialog(); }
-  export function isSolving() { return solving; }
-  export function canSolve() { return hasModel && !solving; }
+  const elsewhere = $derived(solveRunning());
+  export function isSolving() { return solving || elsewhere; }
+  export function canSolve() { return hasModel && !solving && !elsewhere; }
   export function canReport() { return !solving; }
   /**
    * The model's error count, for the ribbon's stage badge.
@@ -146,7 +154,7 @@
 
     solving = true;
     try {
-      const outcome = await runGlobalSolve();
+      const outcome = await solveAsking();
       if (!outcome.ok) {
         if (!__PUBLIC_FEATURES__.proPlatesUnified) solveError = outcome.error;
         solving = false;
@@ -196,6 +204,9 @@
   onDestroy(leaveSelfWeightRule);
 
 
+  let contentEl: HTMLDivElement | undefined = $state();
+  $effect(() => { if (shell.gridOpen && contentEl) contentEl.scrollTop = 0; });
+
   const shell = createPhoneShell({
     hasModel: () => hasModel,
     solving: () => solving,
@@ -203,38 +214,6 @@
     onReport: handleOpenReportDialog,
     clearTabError: () => { tabError = null; },
   });
-
-  /** What the panel calls each destination. */
-  const TAB_TITLE: Record<string, string> = {
-    selection: 'ribbon.selection',
-    ai: 'ai.title',
-    project: 'ribbon.project', nodes: 'pro.tabNodes', elements: 'pro.tabElements',
-    shells: 'pro.tabShells', materials: 'pro.tabMaterials', sections: 'pro.tabSections',
-    specifications: 'spec.title', supports: 'pro.tabSupports', loads: 'pro.tabLoads',
-    advanced: 'ribbon.advanced', results: 'ribbon.results', design: 'pro.tabDesign',
-    // The panel's heading follows the command that opens it. Leaving it at
-    // `pro.tabConnections` would have put "Uniones metálicas" on the ribbon and "Conexiones"
-    // on the panel it opens, which is two names for one place.
-    connections: 'proRibbon.cmdSteelJoints', diagnostics: 'pro.tabDiagnostics',
-    otherCodes: 'proRibbon.groupOtherCodes',
-    steelSheets: 'steelSheet.cmd',
-    ...(__PUBLIC_FEATURES__.proRcSheets ? { rcSheets: 'rcSheets.cmd' } : {}),
-    // Same rule for the two metallic destinations: the heading repeats the ribbon command
-    // (`proRibbon.cmdGenerators` / `proRibbon.cmdSteelProfiles`), not the fallback
-    // "Nodes" the map used to produce for both.
-    steel: 'proRibbon.cmdSteelProfiles', generators: 'proRibbon.cmdGenerators',
-    settings: 'config.title',
-    grid: 'grid.title',
-    transform: 'transform.title',
-    edit: 'edit.title',
-    groups: 'groups.title',
-    code: 'code.title',
-    view: 'view.title',
-    building: 'building.title',
-    bridge: 'bridge.title',
-    foundations: 'fdn.title',
-    physical: 'physical.title',
-  };
 </script>
 
 {#if __PUBLIC_FEATURES__.proPlatesUnified}<RecognizePhysicalModel />{/if}
@@ -268,7 +247,7 @@
       else names the open tab.
     -->
     {#if !uiStore.isMobile}
-      <span class="pro-head-title" data-testid="pro-panel-title">{t(TAB_TITLE[activeTab] ?? 'pro.tabNodes')}</span>
+      <span class="pro-head-title" data-testid="pro-panel-title">{t(activeTab === 'advanced' ? analysisGroupLabel(proAnalyses.view) : PRO_TAB_TITLE[activeTab] ?? 'pro.tabNodes')}</span>
     {/if}
     <!--
       The model-diagnostics chip is NOT here any more.
@@ -288,7 +267,7 @@
   </header>
 
   <!-- Tab content -->
-  <div class="pro-content">
+  <div class="pro-content" class:grid-up={uiStore.isMobile && shell.gridOpen} bind:this={contentEl}>
     <!-- Above every tab: a failed solve's mechanism is news wherever the user is. -->
     <ProInstabilityReport />
     <!--
@@ -323,8 +302,6 @@
           <ProEditPanel />
         {:else if activeTab === 'groups'}
           <ProGroupsPanel />
-        {:else if activeTab === 'physical'}
-          <ProPhysicalPanel />
         {:else if activeTab === 'building'}
           <ProBuildingPanel />
         {:else if activeTab === 'bridge'}
@@ -353,12 +330,12 @@
           <ProSpecificationsTab />
         {:else if activeTab === 'loads'}
           <ProLoadsTab />
-        {:else if activeTab === 'advanced'}
-          <ProAdvancedTab bind:advancedResults={advancedResultsRef} />
         {:else if activeTab === 'results'}
           <ProResultsTab />
         {:else if activeTab === 'steelSheets'}
           <ProSteelSheetsTab />
+        {:else if activeTab === 'otherSheets'}
+          <ProOtherSheetsTab />
         <!--
           Design's views (design, designData, steel, connections, otherCodes, desk) have no
           branch here: the Design stage is the desk, docked around the viewer, and those panels
@@ -369,9 +346,14 @@
         {:else if activeTab === 'generators'}
           <ProGeneratorsPanel />
         {:else if activeTab === 'ai'}
-      <AiDrawer docked />
+      {#key aiTabs.panelKey}<AiDrawer docked />{/key}
     {:else if activeTab === 'diagnostics'}
           <ProDiagnosticsTab />
+        {/if}
+        {#if advancedSeen}
+          <div style:display={activeTab === 'advanced' ? 'contents' : 'none'}>
+            <ProAdvancedTab bind:advancedResults={advancedResultsRef} />
+          </div>
         {/if}
         {#if __PUBLIC_FEATURES__.proRcSheets}
           {#if activeTab === 'rcSheets'}<ProRcSheetsTab />{/if}
@@ -564,10 +546,16 @@
       min-height: 0;
     }
 
+    /* While the stage's commands are up they are the whole sheet; the open tab stays mounted under them. */
+    .pro-content.grid-up :global(.pm-groups ~ *) { display: none; }
+
     /* Above the rows it holds, and above the grid if that is still open. */
     .pro-content :global(thead) {
       z-index: 4;
       background: var(--st-surface);
     }
+  }
+  @media (max-width: 767px) {
+    .pro-content:has(> :global(.ai-docked)):not(.grid-up) { padding: 0; overflow: hidden; }
   }
 </style>

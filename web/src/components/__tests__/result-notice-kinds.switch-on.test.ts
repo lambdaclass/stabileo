@@ -6,6 +6,9 @@ import KnownIssueResult from '../KnownIssueResult.svelte';
 import { certificateStore, type CertificateState } from '../../lib/store/certificate.svelte';
 import { noticePrefs } from '../../lib/store/notice-prefs.svelte';
 import { setLocale } from '../../lib/i18n';
+import { backgroundChecks } from '../../lib/store/background-checks';
+
+backgroundChecks.set(true);
 
 const done = (certificate: { status: 'certified'; absBound: number; relBound: number | null } | { status: 'uncertified'; reason: string }, endToEnd?: unknown): CertificateState => ({
   status: 'done', dim: '2d', scope: 'single', certificate,

@@ -1,3 +1,4 @@
+import { sumCombinationFactors } from './wasm-solver';
 import { planeLettersShown, relabelAxes } from '../axes/user-names';
 import { accountingCaseSources, accountingMemberPieces, accountingProjection, accountingSource, copyAccountingLoad, scenarioSurfaceIntentOf, type AccountingCaseSources, type ScenarioSurfaceIntent } from './accounting-source';
 import { EngineCheckError, EngineUnavailableError } from './engine-unavailable';
@@ -25,7 +26,9 @@ import { localizeEngineText } from '../i18n/engine-text';
 import { errorText } from '../utils/error-text';
 import { InvalidMaterialDensity } from '../section/weight';
 import { expandSemiRigid3D, SemiRigidError } from './expand-semi-rigid-3d';
-import { solvableModel, applyStiffnessModifiers, hasNonlinearBehaviour, solveNonlinear3D, solveNonlinear3DAsync, withZeroRows } from './member-behaviour';
+import { solvableModel, applyStiffnessModifiers, hasNonlinearBehaviour, solveNonlinear3D, solveNonlinear3DAsync, withZeroRows, type NonlinearStep } from './member-behaviour';
+import { oneWayPairs } from './one-way-members';
+import { worthPredicting, type OneWayAnswers } from './slack-prediction';
 import { amplification } from './pdelta-amplification';
 import { repeatedSolve3D } from './repeated-solve-3d';
 import { sectionShearAreas } from '../section/shear-areas';
@@ -43,6 +46,7 @@ import { PLANAR_LINE_COMPONENT_CUTOFF, localDistributedToSolver } from './member
 export { memberRef3D } from './member-loads';
 import { InvalidSelfWeightScope, selfWeightFor, selfWeightMemberProjection, selfWeightScope, selfWeightSolverLoads, snapshotSelfWeightProjection, type SelfWeightMemberProjection } from './self-weight';
 import { memberSelfWeightSources, selfWeightSources, type RecordSelfWeight, planarSelfWeightComponents } from './self-weight';
+import { withPlanarLoads } from './planar-result-loads';
 import type { SelfWeightLoad } from './analysis-settings';
 import type { SolverInput3D, SolverSection3D, SolverLoad3D, AnalysisResults3D, FullEnvelope3D, Constraint3D, NonlinearReport } from './types-3d';
 import { analyzeKinematics, type KinematicResult } from './kinematic-2d';
@@ -68,8 +72,8 @@ import { planarLoadDirection } from './planar-load-direction';
 import { prestressToSolver } from './prestress';
 import { hasCaseDisplacements, imposedOf, imposedUnsupported, supportsWithImposed, casesWithDisplacements } from './case-displacements';
 import { constraintsTo2D, planeConstraintRefusal } from './constraint-2d-remap';
-import { initPool, isPoolReady, solveParallel, solve2DInWorker, solve3DInWorker, pdelta3DInWorker, PoolUnavailableError, nonlinearSessionInWorker, checkSolveCancelled, type NonlinearSolveOptions } from './solver-pool';
-import { captureSolveSteps } from './solve-steps';
+import { initPool, isPoolReady, solveParallel, solve2DInWorker, solve3DInWorker, pdelta3DInWorker, PoolUnavailableError, nonlinearSessionInWorker, checkSolveCancelled, caseReporter, poolWidth, type NonlinearSolveOptions } from './solver-pool';
+import { captureSolveSteps, solveSteps } from './solve-steps';
 import { i18n, t, tp } from '../i18n';
 // Counts app-side structural-solve dispatches so browser tests can assert that a
 // reinforcement-only edit triggers none. Not part of the solver.
@@ -687,6 +691,8 @@ function reactionColumns2D(s: SolverSupport, rx: number, rz: number, hasFrames: 
   const a = s.angle ?? 0;
   switch (s.type) {
     case 'fixed': return hasFrames ? [force(1, 0), force(0, 1), [0, 0, 1]] : [force(1, 0), force(0, 1)];
+    case 'guidedX': return hasFrames ? [force(0, 1), [0, 0, 1]] : [force(0, 1)];
+    case 'guidedZ': return hasFrames ? [force(1, 0), [0, 0, 1]] : [force(1, 0)];
     case 'pinned': return [force(1, 0), force(0, 1)];
     case 'rollerX': return [force(0, 1)];
     case 'rollerZ': return [force(1, 0)];
@@ -725,8 +731,9 @@ function connectivityRefusal(nodeIds: Iterable<number>, connected: Set<number>, 
   }
   if (visited.size < connected.size) {
     const disconnected = [...connected].filter(n => !visited.has(n) && !hidden?.has(n));
+    const ids = disconnected.length > 20 ? `${disconnected.slice(0, 20).join(', ')}, … (${disconnected.length})` : disconnected.join(', ');
     // And, when members pass nodes they are not cut at, why and what joins them (`nodesOnMembersHint`).
-    return t('svc.disconnectedGraph').replace('{ids}', disconnected.join(', ')) + hint();
+    return t('svc.disconnectedGraph').replace('{ids}', ids) + hint();
   }
   return null;
 }
@@ -745,16 +752,7 @@ function structuralChecks2D(input: SolverInput): string | null {
   const hasFrames = elements.some(e => e.type === 'frame');
 
   // Count support DOFs for basic stability check
-  let constrainedDOFs = 0;
-  for (const sup of supports) {
-    if (sup.type === 'fixed') constrainedDOFs += hasFrames ? 3 : 2;
-    else if (sup.type === 'pinned') constrainedDOFs += 2;
-    else if (sup.type === 'spring') {
-      if (sup.kx && sup.kx > 0) constrainedDOFs++;
-      if (sup.ky && sup.ky > 0) constrainedDOFs++;
-      if (hasFrames && sup.kz && sup.kz > 0) constrainedDOFs++;
-    } else constrainedDOFs += 1; // roller
-  }
+  const constrainedDOFs = supports.reduce((sum, support) => sum + reactionColumns2D(support, 0, 0, hasFrames).length, 0);
   if (constrainedDOFs < 3) {
     return t('svc.hypostaticDofs').replace('{n}', String(constrainedDOFs));
   }
@@ -1255,7 +1253,7 @@ function solveWithWeights2D(
     const results = solveStructure(prep.input);
     const dt = performance.now() - t0;
     console.log(`Estructura resuelta en ${dt.toFixed(1)} ms — ${model.nodes.size} nodos, ${model.elements.size} elementos`);
-    return certifiable(finalizeSolve2DResults(results, prep), '2d', () => input2DToWireObject(prep.input));
+    return withPlanarLoads(certifiable(finalizeSolve2DResults(results, prep), '2d', () => input2DToWireObject(prep.input)), { weights });
   } catch (err: any) {
     console.error('Solver error:', err);
     return knownIssueRefusal(err) ?? t('svc.solverError').replace('{n}', localizeEngineText(errorText(err, String(err))));
@@ -1334,10 +1332,11 @@ export async function validateAndSolve2DAsync(
   includeSelfWeight = false,
   onKinematic?: (k: KinematicResult | null) => void,
 ): Promise<AnalysisResults | string | null> {
-  const prep = prepareSolve2D(model, selfWeightFor(model, null, includeSelfWeight), onKinematic);
+  const weights = selfWeightFor(model, null, includeSelfWeight);
+  const prep = prepareSolve2D(model, weights, onKinematic);
   if (typeof prep === 'string') return prep;
 
-  const cacheKey = prep.wireKey;
+  const cacheKey = `${prep.wireKey}|${JSON.stringify(weights)}`;
   const cached = solveCacheGet(cacheKey);
   if (cached) {
     console.log(`Estructura resuelta (caché) — ${model.nodes.size} nodos, ${model.elements.size} elementos`);
@@ -1355,7 +1354,8 @@ export async function validateAndSolve2DAsync(
     }
     const dt = performance.now() - t0;
     console.log(`Estructura resuelta en ${dt.toFixed(1)} ms — ${model.nodes.size} nodos, ${model.elements.size} elementos`);
-    const finalResults = certifiable(finalizeSolve2DResults(results, prep), '2d', () => input2DToWireObject(prep.input));
+    const certified = certifiable(finalizeSolve2DResults(results, prep), '2d', () => input2DToWireObject(prep.input));
+    const finalResults = withPlanarLoads(certified, { weights });
     solveCacheSet(cacheKey, finalResults);
     return finalResults;
   } catch (err: any) {
@@ -1395,15 +1395,25 @@ export function solveCombinations2D(
   if (typeof resolved === 'string') return resolved;
   combinations = resolved;
   if (combinations.some(isMagnitudeCombination)) return t('svc.planeMagnitudeUnsupported');
-  if (!hasSettlement(model.supports.values())) return solveCombinations2DCore(model, loadCases, combinations, includeSelfWeight);
-  const solved = solveCombinations2DCore({ ...model, supports: withoutSettlement(model.supports) }, loadCases, combinations, includeSelfWeight);
+  const settled = hasSettlement(model.supports.values());
+  let solved = solveCombinations2DCore(settled ? { ...model, supports: withoutSettlement(model.supports) } : model, loadCases, combinations, includeSelfWeight);
   if (!solved || typeof solved === 'string') return solved;
-  // Through the same solve as the load cases (validateAndSolve2D): sliding joints expanded,
-  // helper nodes pruned, the model checks run. A bare solve of the input treated a sliding
-  // joint as rigid, so the settlement acted on a different structure than the loads.
-  const settlement = solveWithWeights2D({ ...model, loads: [] }, [], undefined, []);
-  if (typeof settlement === 'string') return t('svc.errorInCase').replace('{n}', t('svc.settlementCase')).replace('{err}', settlement);
-  return addSettlementCase2D(solved, settlement, combinations) ?? t('svc.envelopeError');
+  if (settled) {
+    const settlement = solveWithWeights2D({ ...model, loads: [] }, [], undefined, []);
+    if (typeof settlement === 'string') return t('svc.errorInCase').replace('{n}', t('svc.settlementCase')).replace('{err}', settlement);
+    solved = addSettlementCase2D(solved, settlement, combinations) ?? t('svc.envelopeError');
+    if (typeof solved === 'string') return solved;
+  }
+  const cases = new Map(loadCases.map(c => [c.id, selfWeightFor(model, c, includeSelfWeight)]));
+  for (const [id, result] of solved.perCase) withPlanarLoads(result, { weights: cases.get(id) ?? [], factors: new Map([[id, 1]]) });
+  for (const combo of combinations) {
+    const result = solved.perCombo.get(combo.id);
+    if (!result) continue;
+    const factors = new Map(sumCombinationFactors(combo.factors).map(f => [f.caseId, f.factor]));
+    const weights = [...factors].flatMap(([id, scale]) => (cases.get(id) ?? []).map(w => ({ ...w, factor: w.factor * scale })));
+    withPlanarLoads(result, { weights, factors });
+  }
+  return solved;
 }
 
 function solveCombinations2DCore(
@@ -2317,17 +2327,8 @@ export function imposedRefusal(model: ModelData): string | null {
 
 // ─── 3D: validateAndSolve3D ──────────────────────────────────────
 
-/**
- * Validation + wire-input construction for a 3D solve (shared by the sync and
- * async solve paths). Returns the solver input, or an error string, or null.
- */
-function prepareSolve3D(model: ModelData, includeSelfWeight: boolean | SelfWeightLoad[] = false, leftHand = false, countSolve = true, plateCases?: readonly number[]): SolverInput3D | string | null {
-  // Counts app-side structural-solve dispatches (the sync and worker paths both
-  // route through here exactly once) so browser tests can assert that a
-  // reinforcement-only edit triggers none. Not part of the solver.
-  if (countSolve) noteStructuralSolve();
-  const refusal = plateAnalysisRefusal(model) ?? modelInputRefusal(model) ?? orphanLoadRefusal(model);
-  if (refusal) return refusal;
+/** The space model's structure, checked as the engine will see it; the combination path asks it too, or a floating part reached the engine there. */
+function structureRefusal3D(model: ModelData, apartOnSupports = false): string | null {
   // Checked on what the engine will see: inactive members and the nodes nothing holds are out.
   // A variable member is its pieces there; a refusal names the member and the model's nodes.
   const pieces = variableExpansionFor(model);
@@ -2420,8 +2421,30 @@ function prepareSolve3D(model: ModelData, includeSelfWeight: boolean | SelfWeigh
     }
   }
   addConstraintAdjacency(adj, model.constraints);
-  const disconnected = connectivityRefusal([], connectedNodes, adj, () => nodesOnMembersHint(model), pieces?.innerNodes);
+  // The combination path takes parts apart on their own supports, as it always has: its walk starts at the ground every support joins.
+  const GROUND = -1;
+  if (apartOnSupports) {
+    const ground = new Set<number>();
+    for (const sup of model.supports.values()) if (adj.has(sup.nodeId)) { ground.add(sup.nodeId); adj.get(sup.nodeId)!.add(GROUND); }
+    adj.set(GROUND, ground);
+  }
+  const disconnected = connectivityRefusal([], apartOnSupports ? new Set([GROUND, ...connectedNodes]) : connectedNodes, adj, () => nodesOnMembersHint(model), pieces?.innerNodes);
   if (disconnected) return disconnected;
+  return null;
+}
+
+/**
+ * Validation + wire-input construction for a 3D solve (shared by the sync and
+ * async solve paths). Returns the solver input, or an error string, or null.
+ */
+function prepareSolve3D(model: ModelData, includeSelfWeight: boolean | SelfWeightLoad[] = false, leftHand = false, countSolve = true, plateCases?: readonly number[]): SolverInput3D | string | null {
+  // Counts app-side structural-solve dispatches (the sync and worker paths both
+  // route through here exactly once) so browser tests can assert that a
+  // reinforcement-only edit triggers none. Not part of the solver.
+  if (countSolve) noteStructuralSolve();
+  const refusal = plateAnalysisRefusal(model) ?? modelInputRefusal(model) ?? orphanLoadRefusal(model) ?? structureRefusal3D(model);
+  if (refusal) return refusal;
+  model = solvableModel(model);
 
   const input = buildSolveInput3D(model, includeSelfWeight, leftHand, { plateCases });
   if (!input) return t('svc.emptyModel');
@@ -2795,7 +2818,7 @@ const magnitudeOptions = (model: ModelData) => ({ firstOrder: model.analysis?.pe
 
 function combinationPreflight3D(model: ModelData, loadCases: readonly LoadCase[], combinations: LoadCombination[]) {
   return plateAnalysisRefusal(model) ?? modelInputRefusal(model) ?? missingCombinationCaseRefusal(loadCases.map(({ id }) => id), combinations)
-    ?? orphanLoadRefusal(model) ?? imposedRefusal(model);
+    ?? orphanLoadRefusal(model) ?? imposedRefusal(model) ?? structureRefusal3D(model, true);
 }
 
 function resolveCombinationModel3D(
@@ -3134,38 +3157,164 @@ function solveCombinations3DFallback(
  */
 function solveCombinations3DNonlinear(...args: Parameters<typeof nonlinearCombinationSteps>): Bundle3D | string | null {
   const steps = nonlinearCombinationSteps(...args);
-  return finishNonlinearCombinations(steps, args[0], steps.next());
+  return finishNonlinearCombinations(steps, args[0], steps.next(), loadSetsOf(args));
 }
 
-function finishNonlinearCombinations(steps: ReturnType<typeof nonlinearCombinationSteps>, model: ModelData, first: ReturnType<typeof steps.next>): Bundle3D | string | null {
+const loadSetsOf = (args: Parameters<typeof nonlinearCombinationSteps>) =>
+  args[1].length + ((args[0].analysis?.combinationMethod ?? 'solveEach') === 'solveEach' ? args[2].length : 0);
+
+/** How the structure answers its one-way members, where the load sets repay asking; null, and every pass is solved, when they do not or it cannot be told. */
+function* oneWayAnswers(model: ModelData, input: SolverInput3D, loadSets: number): Generator<NonlinearStep[], OneWayAnswers | null, AnalysisResults3D[]> {
+  const pairs = oneWayPairs(model, input);
+  return pairs && worthPredicting(pairs.ids.length, loadSets) ? pairs.read(yield pairs.steps) : null;
+}
+
+function askedOneWay(model: ModelData, input: SolverInput3D, loadSets: number, solve: (input: SolverInput3D) => AnalysisResults3D): OneWayAnswers | null {
+  try {
+    const ask = oneWayAnswers(model, input, loadSets), first = ask.next();
+    return first.done ? first.value : ask.next(first.value.map((p) => solve(p.input as SolverInput3D))).value as OneWayAnswers | null;
+  } catch { return null; }
+}
+
+/** The same with the solves shared out among `lanes`; a cancel is thrown. */
+async function askedOneWayAsync(model: ModelData, input: SolverInput3D, loadSets: number, lanes: ReadonlyArray<(step: NonlinearStep) => Promise<AnalysisResults3D>>): Promise<OneWayAnswers | null> {
+  try {
+    const ask = oneWayAnswers(model, input, loadSets), first = ask.next();
+    if (first.done) return first.value;
+    const steps = first.value, solved: AnalysisResults3D[] = new Array(steps.length);
+    let next = 0, stop = false;
+    const ended = await Promise.allSettled(lanes.map(async (solve) => {
+      for (let k = next++; k < steps.length && !stop; k = next++) {
+        try { solved[k] = await solve(steps[k]!); } catch (e) { stop = true; throw e; }
+      }
+    }));
+    const failed = ended.flatMap((e) => (e.status === 'rejected' ? [e.reason] : []));
+    const cancel = failed.find((e) => e?.name === 'AbortError');
+    if (cancel) throw cancel;
+    return failed.length ? null : ask.next(solved).value as OneWayAnswers | null;
+  } catch (e) {
+    if ((e as { name?: string })?.name === 'AbortError') throw e;
+    return null;
+  }
+}
+
+function finishNonlinearCombinations(steps: ReturnType<typeof nonlinearCombinationSteps>, model: ModelData, first: ReturnType<typeof steps.next>, loadSets: number): Bundle3D | string | null {
   const repeated = repeatedSolve3D();
   try {
     let next = first;
-    while (!next.done) next = steps.next(solveNonlinear3D(model, next.value, repeated.solve));
+    const answers = next.done ? null : askedOneWay(model, next.value, loadSets, repeated.solve);
+    while (!next.done) next = steps.next(solveNonlinear3D(model, next.value, repeated.solve, answers));
     return next.value;
   } catch (err: any) {
     return knownIssueRefusal(err) ?? t('svc.solver3dError').replace('{n}', localizeEngineText(errorText(err, String(err))));
   } finally { repeated.free(); }
 }
 
+/** At most this many combinations are solved side by side, each in a worker of its own. */
+let NONLINEAR_SIDE_BY_SIDE = 4;
+
+/** For measurements only (the e2e hooks): how many combinations run side by side. */
+export function setNonlinearSideBySide(n: number): void { NONLINEAR_SIDE_BY_SIDE = Math.max(1, Math.floor(n)); }
+
+/**
+ * The nonlinear combinations in workers. Each load case and each combination solved whole is an
+ * active-set loop of its own that no other one feeds: with enough of them they are solved side by
+ * side (`sideBySide`), else one by one on one session.
+ */
 async function solveCombinations3DNonlinearAsync(args: Parameters<typeof nonlinearCombinationSteps>, options: NonlinearSolveOptions): Promise<Bundle3D | string | null> {
-  // Validate and prepare before allocating a worker, just as the synchronous entry does.
-  const steps = nonlinearCombinationSteps(...args);
+  const report = solveSteps();
+  const tellCase = caseReporter();
+  const width = Math.min(NONLINEAR_SIDE_BY_SIDE, poolWidth());
+  if (width > 1) {
+    const side = await sideBySide(args, options, width, report, tellCase);
+    if (side !== undefined) return side;
+  }
+  // Validate and prepare before allocating a worker, just as the synchronous entry does. Each case
+  // and each combination solved whole is its own nonlinear solve: told one by one, as they end.
+  const steps = nonlinearCombinationSteps(args[0], args[1], args[2], args[3], args[4], { cases: tellCase, combos: (done, total) => { void report('combineEach', done, total); } });
   let next = steps.next();
   if (next.done) return next.value;
   let session;
   try { session = await nonlinearSessionInWorker(options); }
   catch (err) {
     if (!(err instanceof PoolUnavailableError)) throw err;
-    return finishNonlinearCombinations(steps, args[0], next);
+    return finishNonlinearCombinations(steps, args[0], next, loadSetsOf(args));
   }
   try {
-    while (!next.done) next = steps.next(await solveNonlinear3DAsync(args[0], next.value, session.solve));
+    const answers = next.done ? null : await askedOneWayAsync(args[0], next.value, loadSetsOf(args), [session.solve]);
+    while (!next.done) next = steps.next(await solveNonlinear3DAsync(args[0], next.value, session.solve, answers));
     return next.value;
   } catch (err: any) {
     if (err?.name === 'AbortError') throw err;
-    return knownIssueRefusal(err) ?? t('svc.solver3dError').replace('{n}', localizeEngineText(errorText(err, String(err))));
+    return nonlinearRefusal(err);
   } finally { await session.free(); }
+}
+
+const nonlinearRefusal = (err: unknown) => knownIssueRefusal(err) ?? t('svc.solver3dError').replace('{n}', localizeEngineText(errorText(err, String(err))));
+
+/** Solves a lane needs to repay the matrix its own session factorizes. */
+const SOLVES_PER_LANE = 8;
+
+/**
+ * The same solves on several worker sessions at once, when there are enough of them to repay a
+ * session each: `undefined` leaves the run to one session. The inputs do not depend on earlier
+ * results, so a first walk (given placeholders) collects them and tags each with its phase; a second
+ * walk assembles the results in the order the inputs were handed out. On a refusal or a cancel the
+ * other lanes take no further solve, and every session is freed.
+ */
+async function sideBySide(args: Parameters<typeof nonlinearCombinationSteps>, options: NonlinearSolveOptions, width: number, report: ReturnType<typeof solveSteps>, tellCase: (done: number, total: number) => void): Promise<Bundle3D | string | null | undefined> {
+  const phases: Array<'cases' | 'combos'> = [];
+  let tagged = 0;
+  const tag = (phase: 'cases' | 'combos') => (done: number) => { if (done > 0) phases[tagged++] = phase; };
+  const walk = nonlinearCombinationSteps(args[0], args[1], args[2], args[3], args[4], { cases: tag('cases'), combos: tag('combos'), uncounted: true });
+  const inputs: SolverInput3D[] = [];
+  const placeholder = { results: { displacements: [], reactions: [], elementForces: [] }, report: {} } as unknown as Awaited<ReturnType<typeof solveNonlinear3DAsync>>;
+  let w = walk.next();
+  while (!w.done) { inputs.push(w.value); w = walk.next(placeholder); }
+  const lanes = Math.min(width, Math.floor(inputs.length / SOLVES_PER_LANE));
+  if (lanes < 2 || typeof w.value === 'string') return undefined;
+  const opened = await Promise.allSettled(Array.from({ length: lanes }, (_, k) => nonlinearSessionInWorker(options, k)));
+  const sessions = opened.flatMap((o) => (o.status === 'fulfilled' ? [o.value] : []));
+  const failed = opened.find((o): o is PromiseRejectedResult => o.status === 'rejected');
+  if (failed) {
+    await Promise.all(sessions.map((x) => x.free()));
+    if (failed.reason instanceof PoolUnavailableError) return undefined;
+    throw failed.reason;
+  }
+  noteStructuralSolve();
+  try {
+    const cases = phases.filter((p) => p === 'cases').length, combos = phases.length - cases;
+    const results: Array<Awaited<ReturnType<typeof solveNonlinear3DAsync>>> = new Array(inputs.length);
+    let nextJob = 0, casesDone = 0, combosDone = 0, stop = false;
+    const failures: Array<{ k: number; err: unknown }> = [];
+    tellCase(0, cases);
+    const answers = await askedOneWayAsync(args[0], inputs[0]!, inputs.length, sessions.map((x) => x.solve));
+    const lane = async (session: (typeof sessions)[number]) => {
+      while (!stop) {
+        const k = nextJob++;
+        if (k >= inputs.length) return;
+        try { results[k] = await solveNonlinear3DAsync(args[0], inputs[k]!, session.solve, answers); }
+        catch (err) { stop = true; failures.push({ k, err }); return; }
+        inputs[k] = undefined as never;
+        // Once combinations are told, a case another lane finishes late is counted without a word: the card stays on them.
+        if (phases[k] === 'cases') { ++casesDone; if (!combosDone) tellCase(casesDone, cases); }
+        else void report('combineEach', ++combosDone, combos);
+      }
+    };
+    // A cancel is told as a cancel; otherwise the refusal of the earliest input, as one by one. The other
+    // lanes finish the solve they hold and stop.
+    await Promise.all(sessions.map(lane));
+    const cancel = failures.find((f) => (f.err as { name?: string })?.name === 'AbortError');
+    if (cancel) throw cancel.err;
+    if (failures.length) throw failures.reduce((a, b) => (b.k < a.k ? b : a)).err;
+    const assemble = nonlinearCombinationSteps(args[0], args[1], args[2], args[3], args[4], { cases: () => {}, combos: () => {}, uncounted: true, solved: true });
+    let a = assemble.next(), k = 0;
+    while (!a.done) a = assemble.next(results[k++]!);
+    return a.value;
+  } catch (err: any) {
+    if (err?.name === 'AbortError') throw err;
+    return nonlinearRefusal(err);
+  } finally { await Promise.all(sessions.map((s) => s.free())); }
 }
 
 function* nonlinearCombinationSteps(
@@ -3174,8 +3323,9 @@ function* nonlinearCombinationSteps(
   combinations: LoadCombination[],
   includeSelfWeight: boolean,
   leftHand: boolean,
+  tell?: { cases: (done: number, total: number) => void; combos: (done: number, total: number) => void; uncounted?: boolean; /** The inputs were handed out and solved already: only their results are put together. */ solved?: boolean },
 ): Generator<SolverInput3D, Bundle3D | string | null, Awaited<ReturnType<typeof solveNonlinear3DAsync>>> {
-  noteStructuralSolve();
+  if (!tell?.uncounted) noteStructuralSolve();
   if (combinations.length === 0) return t('svc.needCombination');
   const method = model.analysis?.combinationMethod ?? 'solveEach';
   const settled = hasSettlement(model.supports.values());
@@ -3206,6 +3356,12 @@ function* nonlinearCombinationSteps(
   try {
     const perCase = new Map<number, AnalysisResults3D>();
     const emptyCases = new Set<number>();
+    // What is solved, counted before anything is: the cases with loads or imposed displacements, the
+    // settlement, then (solved whole) the combinations with something on them.
+    const casesToSolve = [...caseLoads].filter(([id, loads]) => loads.length > 0 || imposedCases.has(id));
+    const caseTotal = casesToSolve.length + (settled ? 1 : 0);
+    let casesDone = 0;
+    tell?.cases(0, caseTotal);
     for (const [id, loads] of caseLoads) {
       if (loads.length === 0 && !imposedCases.has(id)) {
         emptyCases.add(id);
@@ -3214,8 +3370,9 @@ function* nonlinearCombinationSteps(
       const on = withImposed(base, free, (c) => (c === id ? 1 : 0));
       if (typeof on === 'string') return on;
       perCase.set(id, yield* run(on, loads));
+      tell?.cases(++casesDone, caseTotal);
     }
-    if (settled) perCase.set(SETTLEMENT_CASE_ID, yield* run(baseSettled, []));
+    if (settled) { perCase.set(SETTLEMENT_CASE_ID, yield* run(baseSettled, [])); tell?.cases(++casesDone, caseTotal); }
     if (method === 'superpose' && emptyCases.size > 0) {
       combinations = combinations.map(combo => {
         assertFiniteWire(combo.factors);
@@ -3223,14 +3380,20 @@ function* nonlinearCombinationSteps(
       });
     }
     const perCombo = new Map<number, AnalysisResults3D>();
+    const factorIn = (combo: LoadCombination) => (c: number) => combo.factors.find((f) => f.caseId === c)?.factor ?? 0;
+    const solvedWhole = (combo: LoadCombination) => settled || [...imposedCases].some((c) => factorIn(combo)(c) !== 0)
+      || netCombinationFactors(combo.factors).some(({ caseId }) => (caseLoads.get(caseId)?.length ?? 0) > 0);
+    const comboTotal = method === 'solveEach' ? combinations.filter(solvedWhole).length : combinations.length;
+    let combosDone = 0;
+    tell?.combos(0, comboTotal);
     for (const combo of combinations) {
       if (method === 'solveEach') {
-        const loads = comboSolverLoads3D(combo, caseLoads);
-        const factorOf = (c: number) => combo.factors.find((f) => f.caseId === c)?.factor ?? 0;
-        const imposedHere = [...imposedCases].some((c) => factorOf(c) !== 0);
-        const on = withImposed(baseSettled, model, factorOf);
+        if (!solvedWhole(combo)) continue;
+        const loads = tell?.solved ? [] : comboSolverLoads3D(combo, caseLoads);
+        const on = tell?.solved ? baseSettled : withImposed(baseSettled, model, factorIn(combo));
         if (typeof on === 'string') return on;
-        if (loads.length > 0 || settled || imposedHere) perCombo.set(combo.id, recordSettlementDependency(yield* run(on, loads), false));
+        perCombo.set(combo.id, recordSettlementDependency(yield* run(on, loads), false));
+        tell?.combos(++combosDone, comboTotal);
         continue;
       }
       const factors = settled ? [...combo.factors, { caseId: SETTLEMENT_CASE_ID, factor: 1 }] : combo.factors;
@@ -3238,6 +3401,7 @@ function* nonlinearCombinationSteps(
       if (!summed) continue;
       if (hasShells) postProcessShellStresses(summed, model.nodes, model.quads ?? new Map(), model.plates ?? new Map(), model.materials);
       perCombo.set(combo.id, preserveSettlementDependency(summed, { ...summed, nonlinear: superposedReport(model, factors, perCase, summed) }));
+      tell?.combos(++combosDone, comboTotal);
     }
     if (perCombo.size === 0) return t('svc.noLoadsApplied');
     const envelope = computeEnvelope3D([...perCombo.values()]);
@@ -3351,11 +3515,34 @@ function* pdeltaCombinationSteps(
     return knownIssueRefusal(err) ?? t('svc.solver3dError').replace('{n}', localizeEngineText(errorText(err, String(err))));
   }
   if (perCombo.size === 0) return unstable.length > 0 ? t('svc.pdeltaNoneStable') : t('svc.noLoadsApplied');
+  let perCase = linear.perCase;
+  const reference = (model.analysis?.referenceCases ?? []).filter((id) => caseLoads.get(id)?.length);
+  if (reference.length) {
+    const stateLoads = reference.flatMap((id) => caseLoads.get(id)!);
+    try {
+      const state = yield { ...base, loads: stateLoads };
+      // A self-equilibrated state barely drifts, so the drift ratio `amplification` reads is noise here: only the engine's own verdict counts.
+    if (state.isStable === false) return t('svc.referenceUnstable');
+      perCase = new Map(perCase);
+      for (const c of loadCases) {
+        const own = caseLoads.get(c.id);
+        if (reference.includes(c.id) || !own?.length || !perCase.has(c.id)) continue;
+        const r = yield { ...base, loads: [...stateLoads, ...own] };
+        const amp = amplification(r);
+        if (!amp.stable) { perCase.delete(c.id); continue; }
+        const increment = combineResults3D([{ caseId: 1, factor: 1 }, { caseId: 0, factor: -1 }], new Map([[1, r.results], [0, state.results]]), model.plates ?? new Map());
+        if (!increment) return t('svc.referenceUnstable');
+        perCase.set(c.id, { ...increment, secondOrder: { converged: !!r.converged, iterations: r.iterations ?? 0, stable: amp.stable, b2: amp.b2 } });
+      }
+    } catch (err: any) {
+      return knownIssueRefusal(err) ?? t('svc.solver3dError').replace('{n}', localizeEngineText(errorText(err, String(err))));
+    }
+  }
   const envelope = computeEnvelope3D([...perCombo.values()]);
   if (!envelope) return t('svc.envelopeError3d');
   // The engine's envelope drops shells; each combination here carries its own second-order ones.
   if (hasShells && envelope.maxAbsResults3D) Object.assign(envelope.maxAbsResults3D, envelopeShellStresses([...perCombo].map(([id, results]) => ({ source: { kind: 'combination' as const, id }, results }))));
-  return { ...pruneComboBundle3D({ perCase: linear.perCase, perCombo, envelope }, model), unstable };
+  return { ...pruneComboBundle3D({ perCase, perCombo, envelope }, model), unstable };
 }
 
 /**

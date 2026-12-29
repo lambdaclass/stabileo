@@ -32,7 +32,7 @@ type PlanarForces = {
   distributedLoadsX?: Array<{ qI: number; qJ: number; a: number; b: number }>;
 };
 
-function planarCurve(kind: PlanarKind, ef: PlanarForces) {
+export function planarCurve(kind: PlanarKind, ef: PlanarForces) {
   const { length } = ef;
   const points = [...(ef.pointLoads ?? [])].sort((a, b) => a.a - b.a);
   if (kind === 'axial') {

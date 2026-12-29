@@ -1,11 +1,8 @@
 <script lang="ts">
   /**
-   * Project regulations — one selector per ROLE, no hardcoded code families.
-   *
-   * Replaces the CIRSOC-specific panel that had three edition dropdowns, omitted CIRSOC
-   * 103 and 301 entirely, and owned the maximum aggregate size. Here every role is a row:
-   * selector, edition, maturity badge, applied/pending/stale state, jurisdiction, advanced
-   * settings, and an explanation of what changing it invalidates.
+   * Project regulations: one code per topic, and what a reader needs only sometimes (what the topic
+   * decides, the state, the verification, the provenance, the codes not offered yet) behind each
+   * topic's More information.
    *
    * The panel never applies a load-affecting change itself. It asks, and routes the user
    * to Loads where the before/after preview lives.
@@ -17,27 +14,59 @@
   import {
     REGULATION_ROLES, isLoadAffecting, optionLabel,
     allOptionsForRole, availabilityOf, optionIsAvailable,
-    type RegulationRole, type RoleBinding,
+    FOREIGN_LOAD_OPTIONS,
+    findOption, type RegulationRole, type RoleBinding, type RoleOption,
   } from '../../../lib/codes/roles';
+  import { reinforcementSheets, unifiedPlates } from '../../../lib/features';
   import { roleSelectOptions } from './role-select-options';
+  import { hasLoadModule } from '../../../lib/codes/families';
+  import { FAMILY_STACKS, loadFamilyOfRegulations } from '../../../lib/codes/families/stacks';
   import { consequenceOf } from '../../../lib/codes/revisions';
   import { maturityLabelKey } from '../../../lib/codes/maturity';
+  import { choiceOf, roleCodes } from './role-codes';
+  import { i18n } from '../../../lib/i18n/store.svelte';
+  import { regionLabel } from '../../../lib/i18n/variants/registry';
+  import { SHEET_CODES } from '../../../lib/rc-sheets/types';
+  import { STEEL_SHEET_CODES } from '../../../lib/steel-sheets/codes';
+  import { modelStore } from '../../../lib/store';
+  import { sheetCode } from '../../../lib/store/rc-sheets.svelte';
+  import { changeSheetCode } from '../../../lib/store/rc-sheets-view.svelte';
+  import { steelSheetCode, steelSheets } from '../../../lib/store/steel-sheets.svelte';
+  import { concreteSheetOf, sheetsFollowing, steelSheetOf } from '../../../lib/store/design-code-choice';
 
-  /**
-   * Catalogued editions that cannot be applied, across every role.
-   *
-   * Derived from the catalogue rather than listed here, so a regulation whose availability
-   * changes needs no edit to this component.
-   */
-  const reservedOptions = $derived(
-    REGULATION_ROLES.flatMap((r) => allOptionsForRole(r)).filter((o) => !optionIsAvailable(o)));
+  /** The codes of a topic listed but not offered: no official text supplied, or not implemented in this build. */
+  const notYet = (role: RegulationRole): RoleOption[] => {
+    const all = [...allOptionsForRole(role), ...(unifiedPlates() ? [] : FOREIGN_LOAD_OPTIONS.filter((o) => o.role === role))];
+    return all.filter((o, i) => all.findIndex((x) => x.adapterId === o.adapterId) === i
+      && (!optionIsAvailable(o) || (isLoadAffecting(role) && !hasLoadModule(o.adapterId))));
+  };
 
   /** Set when a load-affecting change was staged and needs review in Loads. */
   let pendingRole = $state<RegulationRole | null>(null);
   let refusal = $state<string | null>(null);
 
   const roles = $derived(regulationsStore.roles);
+  const family = $derived(loadFamilyOfRegulations(roles));
+  const notInFamily = (role: RegulationRole) => isLoadAffecting(role) && !!family && FAMILY_STACKS[family][role] === null;
   const validation = $derived(regulationsStore.validation);
+
+  /** The code the project names for concrete or steel, where the sheets on screen design to another one. */
+  const concreteDiffers = $derived.by(() => {
+    void modelStore.designData;
+    const project = roles.concrete.adapterId ? findOption(roles.concrete.adapterId) : undefined;
+    const projectSheet = concreteSheetOf(roles.concrete.adapterId);
+    if (!reinforcementSheets() || !project || !projectSheet) return null;
+    const sheets = sheetCode();
+    return sheets === projectSheet ? null : { project, projectSheet, sheets };
+  });
+  const steelDiffers = $derived.by(() => {
+    void modelStore.designData;
+    const project = roles.steel.adapterId ? findOption(roles.steel.adapterId) : undefined;
+    const projectSheet = steelSheetOf(roles.steel.adapterId);
+    if (!project || !projectSheet) return null;
+    const sheets = steelSheetCode();
+    return sheets === projectSheet ? null : { project, projectSheet, sheets };
+  });
 
   function onSelect(role: RegulationRole, adapterId: string) {
     refusal = null;
@@ -52,6 +81,9 @@
       return;
     }
     pendingRole = null;
+    const { concrete, steel } = sheetsFollowing(role, adapterId, reinforcementSheets());
+    if (concrete && concrete !== sheetCode()) void changeSheetCode(concrete);
+    if (steel && steel !== steelSheetCode()) void steelSheets.setCode(steel);
   }
 
   function goToLoads() {
@@ -71,15 +103,6 @@
 </script>
 
 <section class="regs" aria-labelledby="regs-title" data-testid="project-regulations">
-  <!--
-    The heading stays for the landmark and leaves the screen.
-
-    `StageSection` already prints "1 · Project regulations" and a sentence of purpose directly
-    above this. Repeating both here cost a duplicated title and a duplicated subtitle — and the
-    duplicate was rendered at 0.95rem inside a section whose own title is 0.85rem, so the stage
-    was visually SMALLER than the text inside it. `aria-labelledby` still needs a target, so the
-    heading is kept and hidden rather than deleted.
-  -->
   <h3 id="regs-title" class="sr-only">{t('regulations.title')}</h3>
 
   {#if pendingRole}
@@ -103,125 +126,142 @@
     <p class="notice error" role="alert" data-testid="regulation-refused">{refusal}</p>
   {/if}
 
-  <!-- Jurisdiction applies to the whole stack; asking per role would be noise. -->
-  <div class="jurisdiction">
-    <label for="regs-jur">{t('regulations.jurisdiction')}</label>
-    <input
-      id="regs-jur" type="text" data-testid="regs-jurisdiction"
-      value={roles.concrete.jurisdiction}
-      placeholder={t('regulations.jurisdictionPlaceholder')}
-      oninput={(e) => regulationsStore.setJurisdictionForAll(
-        e.currentTarget.value, roles.concrete.adoption)}
-    />
-    <label for="regs-adoption">{t('regulations.adoption')}</label>
-    <select
-      id="regs-adoption" data-testid="regs-adoption" value={roles.concrete.adoption}
-      onchange={(e) => regulationsStore.setJurisdictionForAll(
-        roles.concrete.jurisdiction, e.currentTarget.value as RoleBinding['adoption'])}
-    >
-      {#each ['national', 'adopted', 'voluntary', 'unstated'] as a (a)}
-        <option value={a}>{t(`regulations.adoption.${a}`)}</option>
-      {/each}
-    </select>
-  </div>
+  <details class="advanced jurisdiction-more" data-testid="regs-jurisdiction-more">
+    <summary>{t('regulations.jurisdictionMore')}</summary>
+    <div class="jurisdiction">
+      <label for="regs-jur">{t('regulations.jurisdiction')}</label>
+      <input
+        id="regs-jur" type="text" data-testid="regs-jurisdiction"
+        value={roles.concrete.jurisdiction}
+        placeholder={t('regulations.jurisdictionPlaceholder')}
+        oninput={(e) => regulationsStore.setJurisdictionForAll(
+          e.currentTarget.value, roles.concrete.adoption)}
+      />
+      <label for="regs-adoption">{t('regulations.adoption')}</label>
+      <select
+        id="regs-adoption" data-testid="regs-adoption" value={roles.concrete.adoption}
+        onchange={(e) => regulationsStore.setJurisdictionForAll(
+          roles.concrete.jurisdiction, e.currentTarget.value as RoleBinding['adoption'])}
+      >
+        {#each ['national', 'adopted', 'voluntary', 'unstated'] as a (a)}
+          <option value={a}>{t(`regulations.adoption.${a}`)}</option>
+        {/each}
+      </select>
+    </div>
+  </details>
 
   <ul class="roles">
     {#each REGULATION_ROLES as role (role)}
       {@const b = roles[role]}
-      <!-- A load role offers only codes with a module to generate with (`codes/families`), and the
-           one bound whatever it is, marked, so the selector shows what is bound (`role-select-options.ts`). -->
       {@const opts = roleSelectOptions(role, b.adapterId)}
+      {@const later = notYet(role).filter((x) => !opts.some((y) => y.option.adapterId === x.adapterId))}
+      {@const bound = opts.find((x) => x.option.adapterId === b.adapterId)?.option}
+      {@const codes = roleCodes(opts, later, b.adapterId)}
+      {@const choice = choiceOf(codes, b.adapterId)}
+      {#if role === 'basis' || role === 'concrete'}
+        <li class="group" data-testid={`regs-group-${role === 'basis' ? 'loads' : 'design'}`}>{t(role === 'basis' ? 'regulations.group.loads' : 'regulations.group.design')}</li>
+      {/if}
       <li data-testid={`role-${role}`}>
         <div class="row">
           <label class="role-name" for={`sel-${role}`}>{t(`regulations.role.${role}`)}</label>
-          <!-- What this role decides, so the selector is not a bare noun. -->
-          <p class="role-purpose" data-testid={`role-purpose-${role}`}>
-            {t(`regulations.rolePurpose.${role}`)}
-          </p>
-          <select
-            id={`sel-${role}`} data-testid={`role-select-${role}`}
-            value={b.adapterId ?? ''}
-            onchange={(e) => onSelect(role, e.currentTarget.value)}
-          >
-            <option value="">{t('regulations.none')}</option>
-            <!-- Unavailable editions are NOT offered here; they are listed below with a reason. -->
-            {#each opts as { option: o, noModule } (o.adapterId)}
-              <option value={o.adapterId} disabled={noModule}>{te(optionLabel(o))}{noModule ? ` · ${t('regulations.noGeneratorModule')}` : ''}</option>
-            {/each}
-          </select>
-
-          {#if b.adapterId}
-            <!-- The value in force, spelled out — a `<select>` shows it only while it fits. -->
-            <span class="role-value" data-testid={`role-value-${role}`}>{b.edition}</span>
-            <span class="badge state-{b.state}" data-testid={`role-state-${role}`}>
-              {t(stateKey(b))}
-            </span>
-            <span class="badge maturity-{b.maturity.toLowerCase()}" data-testid={`role-maturity-${role}`}>
-              {t(maturityLabelKey(b.maturity))}
-            </span>
-            {#if isLoadAffecting(role)}
-              <span class="badge affects" title={t('regulations.affectsLoads')}>
-                {t('regulations.affectsLoadsShort')}
-              </span>
-            {/if}
+          <div class="pickers">
+            <select
+              id={`sel-${role}`} data-testid={`role-select-${role}`}
+              value={choice?.pick ?? ''}
+              onchange={(e) => onSelect(role, e.currentTarget.value)}
+            >
+              <option value="">{t(notInFamily(role) ? 'regulations.notInFamily' : 'regulations.none')}</option>
+              {#each codes as c (c.code)}
+                <option value={c.pick} disabled={!c.selectable && c.pick !== b.adapterId} data-testid={c.selectable ? undefined : `not-yet-option-${c.pick}`}>{c.region ? `${regionLabel(c.region, i18n.locale)} · ` : ''}{c.name}{c.selectable ? '' : ` · ${t('regulations.notYet')}`}</option>
+              {/each}
+            </select>
+            <select
+              id={`ed-${role}`} data-testid={`role-edition-${role}`} aria-label={tp('regulations.editionOf', { role: t(`regulations.role.${role}`) })}
+              value={b.adapterId ?? ''}
+              disabled={!choice || choice.editions.length < 2}
+              onchange={(e) => onSelect(role, e.currentTarget.value)}
+            >
+              {#if choice}
+                {#each choice.editions as e (e.adapterId)}
+                  <option value={e.adapterId} disabled={e.disabled && e.adapterId !== b.adapterId}>{e.edition} · {t(e.status === 'current' ? 'regulations.editionCurrent' : 'regulations.editionSuperseded')}{e.noModule ? ` · ${t('regulations.noGeneratorModule')}` : e.disabled ? ` · ${t('regulations.notYet')}` : ''}</option>
+                {/each}
+              {:else}
+                <option value="">—</option>
+              {/if}
+            </select>
+          </div>
+          {#if b.adapterId && b.state !== 'applied'}
+            <span class="badge state-{b.state}" data-testid={`role-attention-${role}`}>{t(stateKey(b))}</span>
           {/if}
         </div>
+        {#if role === 'concrete' && concreteDiffers}
+          <div class="notice warning tools-differ" data-testid="tools-differ-concrete">
+            <p>{tp('regulations.toolsDifferConcrete', { sheets: SHEET_CODES[concreteDiffers.sheets].name, project: te(optionLabel(concreteDiffers.project)) })}</p>
+            <div class="actions">
+              <button data-testid="tools-align-sheets" onclick={() => void changeSheetCode(concreteDiffers!.projectSheet)}>{tp('regulations.useInSheets', { name: SHEET_CODES[concreteDiffers.projectSheet].name })}</button>
+              <button class="secondary" data-testid="tools-align-project" onclick={() => onSelect('concrete', SHEET_CODES[concreteDiffers!.sheets].option)}>{tp('regulations.useInProject', { name: SHEET_CODES[concreteDiffers.sheets].name })}</button>
+            </div>
+          </div>
+        {/if}
+        {#if role === 'steel' && steelDiffers}
+          <div class="notice warning tools-differ" data-testid="tools-differ-steel">
+            <p>{tp('regulations.toolsDifferSteel', { sheets: STEEL_SHEET_CODES[steelDiffers.sheets].name, project: te(optionLabel(steelDiffers.project)) })}</p>
+            <div class="actions">
+              <button data-testid="tools-align-steel-sheets" onclick={() => void steelSheets.setCode(steelDiffers!.projectSheet)}>{tp('regulations.useInSheets', { name: STEEL_SHEET_CODES[steelDiffers.projectSheet].name })}</button>
+              <button class="secondary" data-testid="tools-align-steel-project" onclick={() => onSelect('steel', STEEL_SHEET_CODES[steelDiffers!.sheets].adapterId)}>{tp('regulations.useInProject', { name: STEEL_SHEET_CODES[steelDiffers.sheets].name })}</button>
+            </div>
+          </div>
+        {/if}
 
-        {#if b.adapterId}
-          {@const o = opts.find((x) => x.option.adapterId === b.adapterId)?.option}
-          <details class="advanced">
-            <summary>{t('regulations.advanced')}</summary>
+        <details class="advanced" data-testid={`role-info-${role}`}>
+          <summary>{t('regulations.moreInfo')}</summary>
+          <p class="role-purpose" data-testid={`role-purpose-${role}`}>{t(`regulations.rolePurpose.${role}`)}</p>
+          {#if b.adapterId}
             <dl>
-              <dt>{t('regulations.edition')}</dt><dd>{b.edition}</dd>
+              <dt>{t('regulations.edition')}</dt><dd data-testid={`role-value-${role}`}>{b.edition}</dd>
+              <dt>{t('regulations.stateLabel')}</dt>
+              <dd><span class="badge state-{b.state}" data-testid={`role-state-${role}`}>{t(stateKey(b))}</span></dd>
+              <dt>{t('regulations.verification')}</dt>
+              <dd><span class="badge maturity-{b.maturity.toLowerCase()}" data-testid={`role-maturity-${role}`}>{t(maturityLabelKey(b.maturity))}</span></dd>
               <dt>{t('regulations.provenanceLabel')}</dt>
               <dd>{b.jurisdiction || t('regulations.jurisdictionUnstated')} — {t(`regulations.adoption.${b.adoption}`)}</dd>
               <dt>{t('regulations.configLabel')}</dt>
               <dd>{b.configComplete ? t('regulations.configComplete') : t('regulations.configPending')}</dd>
               <dt>{t('regulations.invalidatesLabel')}</dt>
-              <dd>{t(consequenceOf(isLoadAffecting(role) ? 'loadRegulation' : 'designRegulation').explanationKey)}</dd>
+              <dd>{isLoadAffecting(role) ? `${t('regulations.affectsLoads')} ` : ''}{t(consequenceOf(isLoadAffecting(role) ? 'loadRegulation' : 'designRegulation').explanationKey)}</dd>
             </dl>
-            {#if o?.noteKey}
-              <p class="note">{t(o.noteKey)}</p>
-            {/if}
-          </details>
-        {/if}
+            {#if bound?.noteKey}<p class="note">{t(bound.noteKey)}</p>{/if}
+          {/if}
+          {#if later.length > 0}
+            <p class="later-title">{t('regulations.notYetList')}</p>
+            <ul class="later">
+              {#each later as x (x.adapterId)}
+                <li data-testid={`unavailable-${x.adapterId}`}>
+                  <strong>{te(optionLabel(x))}</strong>
+                  <span class="badge unavailable">
+                    {t(availabilityOf(x) === 'UNAVAILABLE_SOURCE'
+                      ? 'regulations.availability.unavailableSource'
+                      : 'regulations.availability.unsupported')}
+                  </span>
+                  {#if x.noteKey}<p class="note">{t(x.noteKey)}</p>{/if}
+                </li>
+              {/each}
+            </ul>
+          {/if}
+          {#if role === 'concrete'}
+            <div class="crossref" data-testid="aggregate-crossref">
+              <strong>{t('regulations.aggregateRequirement')}</strong>
+              <p>{t('regulations.aggregateOwnedByMaterial')}</p>
+              <button data-testid="regs-edit-materials" onclick={() => proNav.showTab('materials')}>
+                {t('regulations.editInMaterials')}
+              </button>
+            </div>
+          {/if}
+        </details>
       </li>
     {/each}
   </ul>
 
-  <!--
-    Editions the catalogue knows about but cannot apply.
-    Shown rather than silently omitted: a user looking for CIRSOC 201-2005 needs to learn
-    that the app has not implemented it and WHY, instead of concluding the option was lost.
-    Read-only by construction — this list drives no control.
-  -->
-  {#if reservedOptions.length > 0}
-    <details class="reserved" data-testid="unavailable-editions">
-      <summary>{t('regulations.unavailableEditions')} ({reservedOptions.length})</summary>
-      <ul>
-        {#each reservedOptions as o (o.role + o.adapterId)}
-          <li data-testid={`unavailable-${o.adapterId}`}>
-            <strong>{te(optionLabel(o))}</strong>
-            <span class="badge unavailable">
-              {t(availabilityOf(o) === 'UNAVAILABLE_SOURCE'
-                ? 'regulations.availability.unavailableSource'
-                : 'regulations.availability.unsupported')}
-            </span>
-            {#if o.noteKey}<p class="note">{t(o.noteKey)}</p>{/if}
-          </li>
-        {/each}
-      </ul>
-    </details>
-  {/if}
-
-  <!-- Aggregate size is a MIX property. Shown here as a requirement, edited in Materials. -->
-  <div class="crossref" data-testid="aggregate-crossref">
-    <strong>{t('regulations.aggregateRequirement')}</strong>
-    <p>{t('regulations.aggregateOwnedByMaterial')}</p>
-    <button data-testid="regs-edit-materials" onclick={() => proNav.showTab('materials')}>
-      {t('regulations.editInMaterials')}
-    </button>
-  </div>
 
   {#if validation.problems.length > 0}
     <div class="notice {validation.ok ? 'warning' : 'error'}" data-testid="stack-problems">
@@ -236,31 +276,6 @@
 </section>
 
 <style>
-  /*
-    ── Why this whole block was rewritten ─────────────────────────────
-
-    Every defect below was a token that was never used:
-
-    - `select` and `input` carried nothing but padding, so the browser painted them white on a
-      dark panel. Four white dropdowns is what made this section look like a different program.
-    - `h3` was 0.95rem inside `.regs { font-size: 0.85rem }`, above a panel whose stage titles are
-      0.85rem — the section's own title was SMALLER than the text inside it.
-    - Nine `opacity: 0.75…0.85` stood in for text colour, so "dimmer" was the only hierarchy and
-      it applied to backgrounds and borders too.
-    - `rgba(143, 163, 179, …)` appeared four times, hardcoded beside the tokens that mean it.
-    - There was not one `:focus-visible` rule in the file.
-    - `.role-name { min-width: 11rem }` plus `.row select { min-width: 15rem }` is 26rem of
-      un-shrinkable content in a panel about 34rem wide, and `details.advanced` was then indented
-      by a further 11.4rem. That is the horizontal overflow at 1280×720.
-    - `@media (max-width: 820px)` asked the WINDOW while the panel is ~540px, so the stacked
-      fallback never fired where it was needed — the same defect the detailing grid had.
-
-    ── The layout ─────────────────────────────────────────────────────
-
-    Rows stack: name and purpose, then the control, then the state. `minmax(0, 1fr)` everywhere a
-    track holds text, so nothing refuses to shrink. A container query, because the question is how
-    wide THIS panel is.
-  */
   .regs {
     container-type: inline-size;
     padding: 0.1rem 0 0.3rem;
@@ -344,14 +359,30 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 0.15rem;
-    align-items: baseline;
+    align-items: center;
+  }
+  @container (min-width: 26rem) {
+    .row { grid-template-columns: 9rem minmax(0, 1fr) auto; gap: 0.5rem; }
   }
   .role-name { font-size: 0.72rem; font-weight: 600; color: var(--st-text); }
-  .role-purpose { margin: 0; font-size: 0.66rem; line-height: 1.35; color: var(--st-text-2); }
-  .role-value { font-size: 0.68rem; color: var(--st-text-2); }
-
-  /* The badges wrap as a group of their own rather than fighting the selector for the row. */
-  .row .badge, .row .role-value { justify-self: start; }
+  .pickers {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 9.5rem);
+    gap: 0.3rem;
+  }
+  .tools-differ { margin: 0.35rem 0 0; }
+  .roles > li.group {
+    padding: 0.6rem 0 0.15rem;
+    border: 0;
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--st-text-3);
+  }
+  .roles > li.group:first-child { padding-top: 0.45rem; }
+  .tools-differ p { margin: 0 0 0.3rem; }
+  .role-purpose { margin: 0.2rem 0 0; font-size: 0.66rem; line-height: 1.35; color: var(--st-text-2); }
+  .row .badge { justify-self: start; }
   .badge {
     display: inline-block;
     font-size: 0.66rem; font-weight: 600;
@@ -366,7 +397,6 @@
   .maturity-implemented_provisional { color: var(--st-warn); }
   .maturity-unsupported { color: var(--st-danger); }
   .maturity-validated { color: var(--st-text-2); }
-  .affects { border: 1px solid var(--st-hair-strong); background: none; color: var(--st-text-2); }
   .unavailable { color: var(--st-warn); }
 
   details.advanced { margin: 0.25rem 0 0; }
@@ -396,8 +426,8 @@
     background: var(--st-surface-3);
     color: var(--st-text);
   }
-  .notice.warning { border-left: 2px solid var(--st-warn); }
-  .notice.error { border-left: 2px solid var(--st-danger); }
+  .notice.warning { background: var(--st-warn-bg); border-radius: var(--st-radius); }
+  .notice.error { background: var(--st-danger-bg); border-radius: var(--st-radius); }
   .notice p { margin: 0.25rem 0; }
   .notice strong { color: var(--st-text); }
   .req-solve { font-weight: 600; }
@@ -405,14 +435,15 @@
   /* The cancel is the quieter of the two, by weight rather than by being invisible. */
   .actions :global(button.secondary) { background: none; }
 
-  .reserved { font-size: 0.68rem; }
-  .reserved summary { cursor: pointer; color: var(--st-interactive); }
-  .reserved ul { list-style: none; margin: 0.2rem 0 0; padding: 0; }
-  .reserved li { padding: 0.2rem 0; border-top: 1px solid var(--st-hair); }
-  .reserved strong { color: var(--st-text); font-weight: 600; }
+  .later-title { margin: 0.35rem 0 0; font-size: 0.66rem; font-weight: 600; color: var(--st-text-2); }
+  .later { list-style: none; margin: 0.15rem 0 0; padding: 0; font-size: 0.68rem; }
+  .later li { padding: 0.2rem 0; border-top: 1px solid var(--st-hair); }
+  .later strong { color: var(--st-text); font-weight: 600; margin-right: 0.3rem; }
+  .jurisdiction-more { margin-bottom: 0.4rem; }
+  .jurisdiction-more .jurisdiction { margin: 0.3rem 0 0; }
 
   .crossref {
-    margin-top: 0.6rem;
+    margin-top: 0.4rem;
     padding: 0.4rem 0.5rem;
     border: 1px dashed var(--st-hair-strong);
     border-radius: 4px;

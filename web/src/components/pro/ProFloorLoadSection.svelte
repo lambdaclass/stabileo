@@ -1,9 +1,9 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { isInternalZone } from '../../lib/model/use-zones';
   import OutdatedNotice from './design/OutdatedNotice.svelte';
   import { caseNameShown } from '../../lib/axes/case-names';
   import { axisName } from '../../lib/axes/display';
-  import Hint from './Hint.svelte';
   import PickKind from './PickKind.svelte';
   import QuantityInput from './loads/QuantityInput.svelte';
   import ProLoadZones from './loads/ProLoadZones.svelte';
@@ -152,9 +152,8 @@
 
 <div class="fl" data-testid="floor-load">
   <OutdatedNotice audit={['floor-regions']} />
-  <Hint text={t('floorLoad.hint')} />
   <div class="fl-grid">
-    <label for="fl-target">{t('floorLoad.target')}</label>
+    <label for="fl-target">{t('floorLoad.target')}<InfoTip text={t('floorLoad.hint')} /></label>
     <span class="fl-target">
       <select id="fl-target" bind:value={targetKey} data-testid="fl-target">
         {#each targets as x (x.key)}<option value={x.key}>{x.label}</option>{/each}
@@ -230,7 +229,7 @@
   {#if applied}<p class="fl-hint" data-testid="fl-applied">{applied}</p>{/if}
 
   {#if defs.length}
-    <div class="fl-title">{t('floorLoad.defined')}</div>
+    <div class="fl-title">{t('floorLoad.defined')}<InfoTip text={t('floorLoad.definedHint')} /></div>
     <table class="fl-table" data-testid="fl-defs">
       <thead><tr><th>{t('floorLoad.name')}</th><th>{t('floorLoad.case')}</th><th>q ({unitQ('areaLoad')})</th><th>{t('floorLoad.target')}</th><th>{t('floorLoad.distribution')}</th><th>kN</th><th></th></tr></thead>
       <tbody>
@@ -246,7 +245,6 @@
         {/each}
       </tbody>
     </table>
-    <Hint text={t('floorLoad.definedHint')} />
   {/if}
 
   <ProLoadZones />

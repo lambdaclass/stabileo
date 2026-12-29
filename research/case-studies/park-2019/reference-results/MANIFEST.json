@@ -1,0 +1,10 @@
+{
+  "what": "paper-data.json: geometry, wind speed, damping, Tables 1-3 and the two peak instants read from Fig. 3, transcribed by hand from Park, Duthinh, Simiu and Yeo (2019). hand-statics.json: load resultants, the stacks' hand statics and the moment components of the peak instants, by ../reference.py (stdlib Python, no engine code). published_comparison.json: the paper against Stabileo, written by engine/tests/benchmarks/park_2019.rs. No paper text, figures or external code copied.",
+  "source": "../reference.py, ../model.py and ../README.md",
+  "command": "python3 -I research/case-studies/park-2019/reference.py",
+  "files_sha256": {
+    "hand-statics.json": "3b778e01250d9282742b59035081609f6060e78919067d16be194e7d82285a1f",
+    "paper-data.json": "767c39c43c686a461497789d34f851f7670aedb908f8ec1b126845c1fd235c23",
+    "published_comparison.json": "1b86fea4c5708b4c8579c1fc741abb5c4c951b05a3f932868e614f135408d499"
+  }
+}

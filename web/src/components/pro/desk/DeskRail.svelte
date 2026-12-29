@@ -62,6 +62,7 @@
     <p class="dr-sec">{t('desk.rail.steel')}</p>
     <button class:on={on('steel')} onclick={() => go('steel')} data-testid="desk-rail-steel">{t('desk.rail.profiles')}</button>
     <button class:on={on('connections')} onclick={() => go('connections')} data-testid="desk-rail-connections">{t('desk.rail.connections')}</button>
+    <button class:on={on('steelInventory')} onclick={() => go('steelInventory')} data-testid="desk-rail-steelInventory">{t('steelSheet.inventory')}</button>
     <p class="dr-sec" aria-hidden="true"></p>
     <button class:on={on('codes')} onclick={() => go('codes')} title={t('desk.codes.desc')} data-testid="desk-rail-codes">{t('desk.rail.otherCodes')}</button>
     <button class:on={group === 'pending'} onclick={() => go('report')} data-testid="desk-mode-pending">{tp('desk.mode.pending', { n: pendingCount })}</button>
@@ -108,11 +109,11 @@
   .dr button:disabled { opacity: 0.45; cursor: default; }
   .dr-sub button { font-size: 0.68rem; padding: 1px 6px; border-color: var(--st-hair); }
   .dr .on { border-color: var(--st-accent); color: var(--st-text); }
-  .dr-sec { margin: 6px 0 1px; font-family: var(--st-mono); font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
+  .dr-sec { margin: 6px 0 1px; font-family: var(--st-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-text-3); }
   .dr-sec:empty { margin: 3px 0 0; border-top: 1px solid var(--st-hair); }
   .dr-menus { display: flex; gap: 4px; margin-top: 6px; }
   .dr-menus .dr-menu > button { border-color: var(--st-hair-strong); }
-  .dr-note { margin: 4px 0 0; font-size: 0.68rem; color: var(--st-text-2); border-left: 2px solid var(--st-accent); padding-left: 6px; }
+  .dr-note { margin: 4px 0 0; font-size: 0.74rem; color: var(--st-text-2); background: var(--st-surface-3); padding: 4px 8px; border-radius: var(--st-radius); }
   .dr-menu { position: relative; }
   .dr-menu-list { position: absolute; left: 0; top: calc(100% + 2px); z-index: 5; display: flex; flex-direction: column; gap: 2px; padding: 4px; min-width: 12rem; background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 4px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); }
   .dr-menu-list button { text-align: left; }

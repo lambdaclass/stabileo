@@ -40,6 +40,7 @@
  * per-column precision is declared beside the column.
  */
 
+import { forceSymbol } from '../i18n/force-symbols';
 import { resultComponents } from '../axes/result-components';
 import { axesStore } from '../axes/axes.svelte';
 import type { AnalysisResults3D } from './types-3d';
@@ -126,6 +127,8 @@ const SECTION_NOTE: Record<RcForcesSection, string> = {
   stations: 'design.forcesReport.note.stations',
   rawStations: 'design.forcesReport.note.rawStations',
 };
+
+const headOf = (head: string) => head.replace(/^\S+/, (symbol) => forceSymbol(symbol));
 
 /** Column heading and decimals for each station magnitude. Units are in the heading. */
 const MAGNITUDE_COLUMN: Record<RcForcesMagnitude, { head: string; digits: number }> = {
@@ -222,8 +225,8 @@ function elementForceRows(blocks: ForcesBlock[], ids: number[], t: Translate): C
   const want = ids.length > 0 ? new Set(ids) : null;
   const rows: Cell[][] = [[
     t('design.forcesReport.col.block'), t('design.forcesReport.col.element'), 'L (m)',
-    'N i (kN)', 'N j (kN)', 'Vy i (kN)', 'Vy j (kN)', 'Vz i (kN)', 'Vz j (kN)',
-    'T i (kN·m)', 'T j (kN·m)', 'My i (kN·m)', 'My j (kN·m)', 'Mz i (kN·m)', 'Mz j (kN·m)',
+    ...['N i (kN)', 'N j (kN)', 'Vy i (kN)', 'Vy j (kN)', 'Vz i (kN)', 'Vz j (kN)',
+      'T i (kN·m)', 'T j (kN·m)', 'My i (kN·m)', 'My j (kN·m)', 'Mz i (kN·m)', 'Mz j (kN·m)'].map(headOf),
   ]];
   for (const b of blocks) {
     for (const ef of b.results.elementForces) {
@@ -257,7 +260,7 @@ function stationRows(
   const mags = cfg.magnitudes;
   const rows: Cell[][] = [[
     t('design.forcesReport.col.block'), t('design.forcesReport.col.element'),
-    't', 'x (m)', ...mags.map((m) => MAGNITUDE_COLUMN[m].head),
+    't', 'x (m)', ...mags.map((m) => headOf(MAGNITUDE_COLUMN[m].head)),
   ]];
   for (const b of blocks) {
     for (const ef of b.results.elementForces) {

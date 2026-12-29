@@ -5,7 +5,7 @@ import { resultsStore } from './results.svelte';
 import { physicalGroups } from './physical';
 import { designData } from './design-data';
 import { concreteFc, pileLayerStrata, presumedPileOf } from '../model/design-data';
-import { pileCapacity } from '../model/foundation/piles';
+import { pileCapacity, pileCentres } from '../model/foundation/piles';
 import { findProfile } from '../model/geotechnical';
 import { columnOn } from '../model/foundation/generate';
 import { planHalf } from '../model/building/build-on-grid';
@@ -24,8 +24,8 @@ import type { SheetRules } from '../rc-sheets/codes';
 import type { ColumnRow } from '../rc-sheets/column-row';
 import type { DemandSet } from '../rc-sheets/demands';
 import type { Fmt } from '../rc-sheets/format';
-import { FOOTING_BAR_RANGE, listIn, type Adopted } from '../rc-sheets/types';
-import { rcSheetsData, saveRcSheetsData } from './rc-sheets.svelte';
+import { FOOTING_BAR_RANGE, listIn, type Adopted, type SheetCode } from '../rc-sheets/types';
+import { rcSheetsData, saveRcSheetsData, sheetCode } from './rc-sheets.svelte';
 import type { FootingAdopted, FootingContext, FootingDemand, FootingGroup, FootingRow, FootingSetup, FootingSizing, FootingSolution, FootingSoil, FoundationSystem, PileSpec, StrapResult } from '../rc-sheets/footing-types';
 import { chooseFoundationsSteps, groupDemand, lineOf } from '../rc-sheets/footing-choice';
 import { footingConcrete } from '../rc-sheets/footing-layouts';
@@ -76,6 +76,18 @@ export function pileSpecs(): PileSpec[] {
     if (p.layers?.length || !within(capacity, PRESUMED_PILE_RANGE.capacity)) return invalid;
     return { diameter, length: p.length, capacity, source: 'presumed', efficiency };
   });
+}
+
+/** The piles of a cap the model holds, on its own soil profile's strata; where it states none, the project's pile of that size, else its layers of ground. */
+export function modelledPileSpec(footingId: number, own: { diameter: number; length: number }): PileSpec {
+  const geo = modelStore.model.geotechnical, prof = findProfile(geo, modelStore.model.footings.get(footingId)?.soilProfileId ?? geo?.defaultProfileId ?? null);
+  const dd = designData(), efficiency = criteriaOf(dd.designOptions?.criteria).footingPileEfficiency, size = { diameter: own.diameter, length: own.length, efficiency };
+  if (prof?.strata?.length) return { ...size, capacity: pileCapacity(prof.strata, own.diameter, own.length).total, source: 'strata', strata: prof.strata };
+  const p = presumedPileOf(dd.presumedPile);
+  const layers = p.layers?.length ? pileLayerStrata(p.layers) : null;
+  if (layers) return { ...size, capacity: pileCapacity(layers, own.diameter, own.length).total, source: 'layers', strata: layers };
+  const same = [{ diameter: p.diameter, capacity: p.capacity }, ...(p.more ?? [])].find((x) => Math.abs(x.diameter - own.diameter) < 1e-9);
+  return same && !p.layers?.length && Math.abs(p.length - own.length) < 1e-9 && within(same.capacity, PRESUMED_PILE_RANGE.capacity) ? { ...size, capacity: same.capacity, source: 'presumed' } : { ...size, capacity: 0, source: 'presumed', invalid: true };
 }
 
 /** The presumed pile, the first the design tries. */
@@ -156,6 +168,14 @@ function strapMembers(): Array<{ group: number; key: string; a: number; b: numbe
   return out;
 }
 
+/** The least contact a foundation code asks for; the other codes read the sheets' own criterion. */
+const LEAST_CONTACT: Partial<Record<SheetCode, FootingSoil['leastContact']>> = { 'nbr6118-2023': { share: 2 / 3, clause: 'NBR 6122 §7' } };
+
+function codedSoilOf(profileId: number | null): FootingSoil | null {
+  const soil = soilOf(profileId), leastContact = LEAST_CONTACT[sheetCode()];
+  return soil && leastContact ? { ...soil, leastContact } : soil;
+}
+
 /** The footings the sheets design, read from the model's supports and footings and the results the other families read. */
 export function currentFootingDemands(sets: readonly DemandSet[], levelAt?: (z: number) => string, piers?: readonly FootingPier[]): FootingDemand[] {
   const atNode = elementsAtNodes(), shellAt = shellsAtNodes();
@@ -165,9 +185,12 @@ export function currentFootingDemands(sets: readonly DemandSet[], levelAt?: (z: 
     supportNodes: [...modelStore.supports.values()].map((s) => s.nodeId),
     nodes: modelStore.nodes as never,
     footings: [...modelStore.model.footings.values()],
-    columnAt: (n: number) => columnAt(n, atNode, shellAt), soilOf, sets, cases, ...(levelAt ? { levelAt } : {}), ...(piers?.length ? { piers } : {}),
+    columnAt: (n: number) => columnAt(n, atNode, shellAt), soilOf: codedSoilOf, sets, cases, ...(levelAt ? { levelAt } : {}), ...(piers?.length ? { piers } : {}),
   });
-  return withEdges(demands, { lines: designData().propertyLines ?? {}, setup: rcSheetsData().footingSetup ?? {}, straps: strapMembers() });
+  const [first] = demands, held = new Set(first ? [first.nodeId, ...(first.carried ? [first.carried.nodeId] : []), ...(first.pier?.nodes ?? [])] : []);
+  const alone = demands.length === 1 && [...modelStore.supports.values()].every((s) => held.has(s.nodeId));
+  const read = demands.map((d) => ({ ...d, ...(alone ? { lone: true as const } : {}), ...(d.footing?.piles && !d.footing.outOfScope ? { piles: modelledPileSpec(d.footing.id, d.footing.piles) } : {}) }));
+  return withEdges(read, { lines: designData().propertyLines ?? {}, setup: rcSheetsData().footingSetup ?? {}, straps: strapMembers() });
 }
 
 export function footingSizing(sheets: { footingSizing?: FootingSizing }): FootingSizing {
@@ -401,11 +424,20 @@ function writeGroupFooting(row: FootingRow, g: FootingGroup): number {
   return id!;
 }
 
-/** Whether the row's footing can be written to the model and still be read back by the sheets: not a pile cap, which the model's footings hold but the sheets leave out of scope. */
-export const writableFooting = (row: FootingRow): boolean => !row.adopted.piles;
+/** The spacing a cap's piles stand at where the model's own layout (`pileCentres`) says where each one is; null where it does not. */
+function layoutSpacing(at: ReadonlyArray<readonly [number, number]>): number | null {
+  const spacing = at.length > 1 ? Math.min(...at.flatMap((p, i) => at.slice(i + 1).map((q) => Math.hypot(p[0] - q[0], p[1] - q[1])))) : 0;
+  const own = pileCentres({ count: at.length, spacing });
+  return own.every((c) => at.some((p) => Math.hypot(p[0] - c[0], p[1] - c[1]) < 5e-3)) ? spacing : null;
+}
+
+/** Whether the row's footing can be written to the model and still be read back by the sheets: a pile cap only under one column and with its piles where the model would lay them. */
+export const writableFooting = (row: FootingRow): boolean =>
+  !row.adopted.piles || (!row.demand.carried && !row.demand.pier && !row.demand.group && layoutSpacing(row.adopted.piles.at) !== null);
 
 /** The row's footing written to the model, made where there is none, its top at the column's foot; a combined footing as one carrying both columns, in place of theirs; a pier's as one under its whole base. One undo step. */
 export function writeFootingToModel(row: FootingRow): number {
+  if (!writableFooting(row)) throw new Error(`${row.key}: the model cannot hold this pile layout`);
   if (row.demand.group) return writeGroupFooting(row, row.demand.group);
   if (row.demand.pier) return writePierFooting(row, row.demand.pier);
   const a = row.adopted, d = row.demand, o = d.carried;
@@ -415,10 +447,24 @@ export function writeFootingToModel(row: FootingRow): number {
     if (o) for (const f of [...modelStore.model.footings.values()]) if (f.id !== id && (f.nodeId === o.nodeId || f.supportedNodeIds?.includes(o.nodeId))) modelStore.removeFooting(f.id);
     if (id === undefined) id = modelStore.addFooting(d.nodeId, d.name);
     const col = columnOn(d.nodeId);
-    const p = a.piles, cap = p ? { kind: 'pileCap' as const, piles: { count: p.at.length, diameter: p.diameter, length: p.length, spacing: row.cap?.spacing ?? 3 * p.diameter } } : {};
+    const p = a.piles, cap = p ? { kind: 'pileCap' as const, piles: { count: p.at.length, diameter: p.diameter, length: p.length, spacing: layoutSpacing(p.at) || 3 * p.diameter } } : {};
     modelStore.updateFooting(id, { ...data, ...(o ? { kind: 'combined' as const, supportedNodeIds: [o.nodeId] } : {}), ...cap, ...(col !== undefined ? { columnElementId: col } : {}) });
   });
   return id!;
+}
+
+/**
+ * Every footing of a layout written to the model in one undo step. The sheets then size from the
+ * model's footings ('full' becomes 'minimum'), so what is edited there afterwards is what they design.
+ */
+export function writeFoundationToModel(rows: readonly FootingRow[]): { written: number; caps: number; unsized: number } {
+  const caps = rows.filter((r) => !writableFooting(r)).length;
+  const ready = rows.filter((r) => writableFooting(r) && r.B > 0 && !r.uncovered);
+  if (ready.length) {
+    modelStore.batchFoundation(() => { for (const r of ready) writeFootingToModel(r); });
+    if (footingSizing(rcSheetsData()) === 'full') setFootingSizing('minimum');
+  }
+  return { written: ready.length, caps, unsized: rows.length - caps - ready.length };
 }
 
 /** What makes the footing rows out of date besides the results: the model's footings and soils and the mesh preferences. */

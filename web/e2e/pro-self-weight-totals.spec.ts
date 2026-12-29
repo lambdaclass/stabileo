@@ -26,7 +26,7 @@ for (const mode of ['direct', 'notional'] as const) {
 
     await page.getByTestId('pr-stage-model').click();
     await page.getByTestId('pr-cmd-loads').click();
-    await page.getByTestId('lt-scope-all').click();
+    await page.getByTestId('loads-view-list').click();
     const row = (id: number) => page.getByTestId(`lt-total-${id}`);
     expect.soft((await row(1).allTextContents()).join()).toMatch(/ΣFz 7(?:[.,]0+)? kN/);
     expect.soft((await row(4).allTextContents()).join()).toMatch(/ΣFz 0(?:[.,]0+)? kN/);
@@ -35,7 +35,8 @@ for (const mode of ['direct', 'notional'] as const) {
       expect.soft((await row(id).allTextContents()).join()).not.toContain('ΣF');
     }
 
-    await page.getByTestId('lt-scope-case').click();
+    await page.getByTestId('ll-filter-case').selectOption('1');
+    await expect(row(4)).toHaveCount(0);
     expect.soft((await row(1).allTextContents()).join()).toMatch(/ΣFz 7(?:[.,]0+)? kN/);
   });
 }

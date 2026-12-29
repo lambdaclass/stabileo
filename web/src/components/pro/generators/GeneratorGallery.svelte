@@ -24,7 +24,7 @@
           {@const sample = samples.get(e.id)}
           <button type="button" class="gg-card" onclick={() => onPick(e)} data-testid="gen-card-{e.id}">
             <span class="gg-fig">
-              {#if sample}<TopologyPreview topology={sample} view={e.view} label={t(e.labelKey)} heightPx={74} />{/if}
+              {#if sample}<TopologyPreview topology={sample} view={e.view} label={t(e.labelKey)} heightPx={74} mesh={e.kind === 'shell'} />{/if}
             </span>
             <span class="gg-name">{t(e.labelKey)}</span>
           </button>

@@ -1,7 +1,7 @@
 import { BUILD_FEATURES } from './build-features';
 /**
- * The solve card and the toasts share one stack: the success toast never covers the card's
- * buttons, on a phone (with or without Basic's sheet open) or on a desktop.
+ * The solve card says how the solve ended, with no toast repeating it, and any other toast stacks
+ * with it without covering its buttons, on a phone (with or without Basic's sheet open) or on a desktop.
  */
 import { test, expect, type Page } from './fixtures';
 if (BUILD_FEATURES.proPlatesUnified) {
@@ -15,7 +15,8 @@ if (BUILD_FEATURES.proPlatesUnified) {
     const card = page.getByTestId('solve-progress');
     await expect(card).toHaveAttribute('data-phase', 'done', { timeout: 45_000 });
     const toasts = page.locator('.toast');
-    await expect(toasts.first()).toBeVisible();
+    await expect(card.getByTestId('solve-progress-summary')).toHaveText(/\d+ members, \d+ reactions/);
+    await expect(page.locator('.toast-success'), 'said once').toHaveCount(0);
     await page.evaluate(() => Promise.all([...document.querySelectorAll('.toast')].flatMap((el) => el.getAnimations().map((a) => a.finished))));
     if (overSheet) await expect(page.locator('.toast-container')).toHaveClass(/toast-over-sheet/);
     const cardBox = (await card.boundingBox())!;

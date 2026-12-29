@@ -6,8 +6,10 @@ from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 import json
+import math
 import os
 from pathlib import Path
+import threading
 from typing import Any, Iterator
 
 try:
@@ -62,21 +64,23 @@ class StateStore:
         self.ledger_path = state_dir / "consumption.jsonl"
         self._lock_path = state_dir / "state.lock"
         self._run_lock_path = state_dir / "run.lock"
+        self._thread_lock = threading.Lock()
 
     def _ensure_dir(self) -> None:
         self.state_dir.mkdir(parents=True, exist_ok=True)
 
     @contextmanager
     def _state_lock(self) -> Iterator[None]:
-        self._ensure_dir()
-        with self._lock_path.open("a+", encoding="utf-8") as lock_fh:
-            if fcntl is not None:
-                fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
-            try:
-                yield
-            finally:
+        with self._thread_lock:
+            self._ensure_dir()
+            with self._lock_path.open("a+", encoding="utf-8") as lock_fh:
                 if fcntl is not None:
-                    fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
+                    fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
+                try:
+                    yield
+                finally:
+                    if fcntl is not None:
+                        fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
 
     @contextmanager
     def acquire_run_lock(self) -> Iterator[None]:
@@ -184,6 +188,7 @@ class StateStore:
         usd_run = 0.0
         usd_total = 0.0
         gpu_sec_today = 0.0
+        gpu_sec_run = 0.0
         gpu_sec_total = 0.0
         prompt_tokens_total = 0
         completion_tokens_total = 0
@@ -203,6 +208,7 @@ class StateStore:
                 gpu_sec_today += ev.gpu_seconds
             if run_id and ev.run_id == run_id:
                 usd_run += cost
+                gpu_sec_run += ev.gpu_seconds
             if ev.status in ("proved", "lean_error", "sorry_rejected", "axiom_rejected", "signature_rejected"):
                 attempts_total += 1
             if ev.status == "proved":
@@ -219,6 +225,7 @@ class StateStore:
             "usd_run": round(usd_run, 6),
             "usd_total": round(usd_total, 6),
             "gpu_minutes_today": round(gpu_sec_today / 60.0, 2),
+            "gpu_minutes_run": round(gpu_sec_run / 60.0, 2),
             "gpu_minutes_total": round(gpu_sec_total / 60.0, 2),
             "prompt_tokens_total": prompt_tokens_total,
             "completion_tokens_total": completion_tokens_total,
@@ -230,9 +237,22 @@ class StateStore:
     def check_budget(self, policy: BudgetPolicy, run_id: str, today: str | None = None) -> tuple[bool, str]:
         if not self.is_enabled():
             return False, "loop is turned OFF (run `autoresearch on` to enable)"
+        for name, val in (
+            ("max_usd_per_run", policy.max_usd_per_run),
+            ("max_usd_per_day", policy.max_usd_per_day),
+            ("max_gpu_minutes_per_day", policy.max_gpu_minutes_per_day),
+            ("max_gpu_minutes_per_run", policy.max_gpu_minutes_per_run),
+        ):
+            if not math.isfinite(val) or val < 0.0:
+                return False, f"invalid budget policy: {name}={val!r}"
         stats = self.summary(run_id=run_id, today=today)
         if stats["usd_run"] >= policy.max_usd_per_run:
             return False, f"per-run budget reached (${stats['usd_run']:.4f} >= ${policy.max_usd_per_run:.2f})"
+        if policy.max_gpu_minutes_per_run > 0 and stats["gpu_minutes_run"] >= policy.max_gpu_minutes_per_run:
+            return False, (
+                f"per-run GPU time cap reached ({stats['gpu_minutes_run']:.1f}m >= "
+                f"{policy.max_gpu_minutes_per_run:.1f}m)"
+            )
         if stats["usd_today"] >= policy.max_usd_per_day:
             return False, f"daily budget reached (${stats['usd_today']:.4f} >= ${policy.max_usd_per_day:.2f})"
         if stats["gpu_minutes_today"] >= policy.max_gpu_minutes_per_day:

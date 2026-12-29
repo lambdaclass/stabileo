@@ -38,6 +38,7 @@ import {
 } from '../engine/wasm-solver';
 import { analyzeDrawn } from './drawn-properties';
 import { isSolidCircle } from './solid-circle';
+import { coldFormedChannelOutline } from './cold-formed-outline';
 
 /**
  * Families whose canonical geometry is fully determined by data we hold.
@@ -53,8 +54,7 @@ const GEOMETRY_BACKED_FAMILIES = new Set<string>(
   (Object.keys(FAMILY_CLASSIFICATION) as ProfileFamily[]).filter((f) => FAMILY_CLASSIFICATION[f].fidelity !== 'propertiesOnly'),
 );
 const PARALLEL_CHANNELS = new Set<string>(['UKPFC', 'UPE', 'AUPFC', 'GBPC']);
-const ANGLES = new Set<string>(['L', 'AUEA', 'AUUA', 'ISA', 'GBL']);
-const ROUND_TUBES = new Set<string>(['CHS', 'HFCHS', 'CFCHS', 'AUCHS', 'STK', 'ISCHS', 'AISCHSSR', 'AISCPIPE', 'GBCHS']);
+const ANGLES = new Set<string>(['L', 'AUEA', 'AUUA', 'ISA', 'GBL', 'BDL', 'PEL', 'PHL']);
 
 /** Outer and inner corner radii of a rolled rectangular tube, as its standard fixes them. */
 function tubeCorners(family: string, t: number): { outer: number; inner: number } {
@@ -302,12 +302,12 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
         profile.name,
       );
     }
-    // Rolled tees — both fillet radii are published per profile.
     if (profile.family === 'T') {
       const missing: string[] = [];
       if (profile.tw == null) missing.push('tw');
       if (profile.tf == null) missing.push('tf');
       if (profile.r == null) missing.push('r');
+      if (profile.r2 == null) missing.push('r2');
       if (missing.length > 0) {
         return propertiesOnly(sec, { kind: 'missingDimensions', missing }, profile.name);
       }
@@ -317,9 +317,20 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
           h: mm(profile.h), b: mm(profile.b),
           tw: mm(profile.tw!), tf: mm(profile.tf!),
           rootRadius: mm(profile.r!),
-          toeRadius: mm(Math.min(profile.r!, profile.tf!) / 1.5),
+          toeRadius: mm(profile.r2!),
           profileId: profile.name,
           standard: 'IRAM-IAS U 500-561',
+        }),
+        profile.name,
+      );
+    }
+    // Cold-formed: one sheet thickness, the bends as arcs of the tabulated inside radius.
+    if (profile.lip !== undefined && profile.t != null) {
+      return backed(
+        buildSectionGeometry({
+          kind: 'custom',
+          outer: coldFormedChannelOutline(mm(profile.h), mm(profile.b), mm(profile.lip), mm(profile.t), mm(profile.r ?? 0)),
+          holes: [],
         }),
         profile.name,
       );
@@ -426,7 +437,10 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
         profile.name,
       );
     }
-    if (ROUND_TUBES.has(profile.family)) {
+    if (profile.family === 'RD') {
+      return backed(buildSectionGeometry({ kind: 'circle', d: mm(profile.h) }), profile.name);
+    }
+    if (familyToShape(profile.family) === 'CHS') {
       // A tube needs only outer diameter and wall thickness — no fillet or
       // corner data is involved, which is why every CHS is geometry-backed.
       if (profile.t == null) {

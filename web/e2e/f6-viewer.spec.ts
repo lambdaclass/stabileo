@@ -314,7 +314,8 @@ test.describe('@smoke the selection panel is a column, and has a floor under it'
       expect(m.canvas!.w, `at ${width} the canvas keeps the width, minus the rail only`)
         .toBeGreaterThan(width - 300);
       expect(m.inspector!.h, `at ${width} it still has a floor`).toBeGreaterThan(40);
-      expect(m.bodyScrollW, `at ${width} nothing overflows sideways`).toBe(m.clientW);
+      // The title bar gives up labels one frame after a resize, and a frame of the cage is slow.
+      await expect.poll(() => geometry(page).then((g) => g.bodyScrollW - g.clientW), { message: `at ${width} nothing overflows sideways` }).toBe(0);
     }
 
     /**

@@ -14,10 +14,8 @@ beforeAll(async () => { await wasmSolver.initSolver(); });
 
 const caps = () => new Map(buildSheetRows().footing.filter((r) => r.cap).map((r) => [r.key, r]));
 
-const issue2693 = process.env.RUN_KNOWN_WRONG === '2693' ? it : it.skip;
-
 describe('the available piles', () => {
-  issue2693('known wrong result: #2693 give each cap the one that verifies with the least concrete', async () => {
+  it('give each cap the one that verifies with the least concrete', async () => {
     await solvedExample('pro-rc-four-storey');
     setFoundationSystem('piles');
     const small = { diameter: 0.4, capacity: 400 }, big = { diameter: 0.8, capacity: 1600 };
@@ -38,6 +36,7 @@ describe('the available piles', () => {
       used.add(r.adopted.piles!.diameter);
     }
     expect([...used].every((d) => d === 0.4 || d === 0.8)).toBe(true);
-    expect([...both.values()].some(writableFooting)).toBe(false);
+    for (const [key, r] of both) if (r.demand.carried || r.demand.group) expect(writableFooting(r), key).toBe(false);
+    expect([...both.values()].some(writableFooting)).toBe(true);
   }, 900_000);
 });

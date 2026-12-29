@@ -36,7 +36,7 @@ export interface TbdyInput {
 }
 
 export const DEFAULT_TBDY: Required<Pick<TbdyInput, 'soil' | 'bks' | 'system' | 'regular'>> = {
-  soil: 'ZC', bks: 3, system: 'A11', regular: true,
+  soil: 'ZD', bks: 3, system: 'A11', regular: true,
 };
 
 export function windInputOf(ci: Readonly<Record<string, unknown>> | undefined): Ts498WindInput {

@@ -39,7 +39,8 @@ import type { JSONModel } from '../templates/load-fixture';
 import { meshBeforeAnalysis } from '../store/mesh-policy.svelte';
 import { solveNow } from '../actions/solve';
 import { runSteelCheck } from '../store/steel-check';
-import { centerlineInput, dynamicInput } from '../store/dynamic-input';
+import { centerlineInput, dynamicInput, meshedCenterlineInput, meshedDynamicInput } from '../store/dynamic-input';
+import { onMembers } from '../engine/eigen-mesh';
 import { solvePDelta3D, solveModal3D, solveBuckling3D, solveSpectral3D } from '../engine/wasm-solver';
 import { amplification } from '../engine/pdelta-amplification';
 import { spectralModesFrom, HORIZONTAL_DIRECTIONS } from '../engine/dynamics/requests';
@@ -99,7 +100,7 @@ function reset(c: SnapshotCase): void {
 async function open(c: SnapshotCase, fixture?: unknown): Promise<ModelAliasConflict | undefined> {
   try {
     if ('example' in c.source) {
-      await modelStore.loadExample(c.source.example, fixture === undefined ? undefined : async () => structuredClone(fixture));
+      await modelStore.loadExample(c.source.example, undefined, fixture === undefined ? {} : { fetched: structuredClone(fixture) });
     } else if ('ded' in c.source) {
       const text = fixture === undefined ? readFileSync(new URL(`../../../${c.source.ded}`, import.meta.url), 'utf8') : JSON.stringify(fixture);
       if (!deserializeProjectOrThrow(text)) throw new Error(`${c.source.ded} does not open`);
@@ -242,8 +243,8 @@ function captureAdvanced(c: SnapshotCase, out: Values): void {
       analysis('pdelta.results', res.results, out);
     });
     if (a === 'modal') guard('modal', () => {
-      const { input, densities } = dynamicInput();
-      const res = solveModal3D(input, densities, 6);
+      const { input, densities, sub } = meshedDynamicInput();
+      const res = onMembers(solveModal3D(input, densities, 6), sub);
       collectContainment(res);
       if (typeof res === 'string') { out['modal.refusal'] = res; return; }
       modal = res as never;
@@ -264,8 +265,10 @@ function captureAdvanced(c: SnapshotCase, out: Values): void {
       const cs = previewCodeSpectrum({ zone, site } as never);
       if (isBlocked(cs)) { out['spectral.refusal'] = JSON.stringify(cs.blocked); return; }
       const { input, densities } = dynamicInput();
+      const whole = solveModal3D(input, densities, 6);
+      if (typeof whole === 'string') { out['spectral.refusal'] = whole; return; }
       const spectrum = { name: 'code', points: spectrumPoints(cs as never), inG: true };
-      const modes = spectralModesFrom(modal as never);
+      const modes = spectralModesFrom(whole as never);
       for (const direction of HORIZONTAL_DIRECTIONS) {
         const res = solveSpectral3D({ solver: input, modes, densities, spectrum, direction, rule: 'CQC', importanceFactor: RISK_FACTOR[group as keyof typeof RISK_FACTOR], reductionFactor: settingsR ?? 1, xi: 0.05 } as never);
         collectContainment(res);
@@ -274,7 +277,8 @@ function captureAdvanced(c: SnapshotCase, out: Values): void {
       }
     });
     if (a === 'buckling') guard('buckling', () => {
-      const res = solveBuckling3D(centerlineInput(), 4);
+      const meshed = meshedCenterlineInput();
+      const res = onMembers(solveBuckling3D(meshed.input, 4), meshed.sub);
       collectContainment(res);
       if (typeof res === 'string') { out['buckling.refusal'] = res; return; }
       const factors = (res as { factors?: number[]; eigenvalues?: number[]; modes?: Array<{ loadFactor?: number; factor?: number; eigenvalue?: number }> });

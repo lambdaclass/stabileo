@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from './Hint.svelte';
+  import InfoTip from '../InfoTip.svelte';
   /**
    * A slab or raft on the ground: vertical springs k = ks · A at the nodes of the selected shells,
    * with ks from the project's soil profile or typed
@@ -62,9 +62,7 @@
 </script>
 
 <div class="fs" data-testid="foundation-springs">
-  <!-- Its card in Specifications › Surfaces carries the title. -->
-  <Hint text={t('foundation.hint')} />
-  <label class="fs-row">ks
+  <label class="fs-row">ks<InfoTip text={t('foundation.hint')} />
     <select bind:value={source} data-testid="fs-source">
       <option value="typed">{t('foundation.typed')}</option>
       {#each profiles as p (p.id)}

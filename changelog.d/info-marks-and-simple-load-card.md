@@ -1,0 +1,12 @@
+### Changed
+#### Explanations open from an info mark, loads go on in one card, and the phone header fits (2026-12-15)
+
+PRO's options, tables and dialogs no longer carry a grey line of explanation under each control: the explanation sits behind a small "i" beside the heading, label or column it is about, and opens on hover, focus or a tap, placed to fit a phone screen. States, warnings, empty states and instructions for the gesture under way stay on the page. Settings uses the same mark in every mode; Basic's advanced functions keep their longer explanations. The "Help under each option" setting is gone.
+
+"Add load" opens on a simple card: uniform or point on a member, on a node or on a slab, Gravity by default with a positive value acting downward (or along X, Y, Z), one value and Apply. "More load types", under the four main ones, shows ten more with their figure (varying or partial, moment, temperature, self-weight, fluid and so on) and opens the detailed card on the one picked; "More options" opens it on the current kind. "Add load" always starts on the simple card.
+
+Notices come in one place, the lower right of the model, one at a time and in order: work that is not being saved, the note on using the results, the joint review, a saved project to restore, what changed in this version, the usage question, the videos. They wait while a dialog, a phone panel or the tour is open. What changed in a version is a short card with the detail behind its mark, and a first visit does not get it. The restore offer left the header. The end of an analysis is one card with the count of members, reactions and combinations instead of a card and a green message. An informative notice over the model is its name until it is opened. "Under audit" is one small line that opens and closes; closed, it stays so until the app is reopened, and Diagnostics keeps it.
+
+Controls share one typeface and one primary button across the panels, Settings keeps its marks only where the name is not enough, and the PRO example gallery shows each model as a figure with its description behind a mark. Basic counts each finding once, says which members it is about and opens the list from the solve card. Questions and file errors appear in the app's own dialog and notices instead of the browser's.
+
+On a phone the mode menu shows PRO, 2D or 3D, so the header fits a 320 px screen with the account entry shown; opened, it lists the full names.

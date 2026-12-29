@@ -80,7 +80,14 @@ const body: StandingPage['i18n']['en'] = {
         "planned": "Pianificato",
         "none": "Non ancora coperto",
         "map": "Vedi sulla mappa",
-        "mapNote": "Ogni paese prende lo stato migliore di ciò che ha. Una lingua colora i paesi in cui è ufficiale. Le norme EN si applicano con i valori raccomandati; degli allegati nazionali, per ora c’è solo quello del Regno Unito."
+        "mapNote": "Ogni paese prende lo stato migliore di ciò che ha. Una lingua colora i paesi in cui è ufficiale. Le norme EN si applicano con i valori raccomandati; degli allegati nazionali, per ora c’è solo quello del Regno Unito.",
+        "verifiedShare": "Verifica completa: {n}",
+        "states": {
+          "verified": "Verificata",
+          "partial": "Validazione in corso",
+          "incomplete": "Copertura parziale",
+          "outdated": "Edizione precedente"
+        }
       }
     },
     {
@@ -93,7 +100,8 @@ const body: StandingPage['i18n']['en'] = {
         "Disponibile: quello che è già su stabileo.com. Si conta dai cataloghi e dagli elenchi di norme del programma a ogni pubblicazione.",
         "In arrivo: quello che è finito e in revisione prima di essere pubblicato.",
         "Pianificato: quello che è documentato nella roadmap, con la norma individuata, e non ha ancora una versione in revisione.",
-        "I profili si contano uno per uno, secondo il paese o la regione della norma che li definisce. I materiali sono le classi di acciaio, alluminio, calcestruzzo e legno che porta ogni regione."
+        "I profili si contano uno per uno, secondo il paese o la regione della norma che li definisce. I materiali sono le classi di acciaio, alluminio, calcestruzzo e legno che porta ogni regione.",
+        "Verificata vuol dire che la norma è stata confrontata con il testo ufficiale e con esempi svolti pubblicati; \"validazione in corso\", che è implementata e testata, ma quel confronto non è ancora concluso. Per profili e materiali, la verifica completa conta quelli che riproducono la propria fonte: ogni profilo, ricostruito dalle sue dimensioni, ritrova l'area e i momenti d'inerzia della sua tabella, e ogni qualità è stata letta nella sua norma."
       ]
     },
     {

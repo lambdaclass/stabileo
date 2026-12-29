@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * A storey's elements copied to other storeys: its beams and slabs, and the columns and walls of
    * the storey under it. What is already in a target is not copied twice (`copy-levels.ts`).
@@ -26,8 +26,7 @@
 
 {#if levels.length >= 2}
   <section class="pk-card" data-testid="building-copy">
-    <h4 class="pk-heading">{t('building.copyTitle')}</h4>
-    <Hint text={t('building.copyHint')} />
+    <h4 class="pk-heading">{t('building.copyTitle')}<InfoTip text={t('building.copyHint')} /></h4>
     <div class="ct-row">
       <label class="ct-inline">{t('building.copyFrom')}
         <select bind:value={from} data-testid="building-copy-from">{#each levels as l (l.id)}<option value={l.id}>{l.name}</option>{/each}</select>

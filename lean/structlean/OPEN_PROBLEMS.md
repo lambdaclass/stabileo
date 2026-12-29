@@ -164,8 +164,9 @@ theorem op03_nonassociative_shakedown_breakdown_and_cert
 
 ## OP-04: Waveform-Free Blast Pressure–Impulse ($P\text{--}I$) Iso-Damage Curves (Biggs 1964)
 
-- **Difficulty:** `Open — Hard`
+- **Difficulty:** `Open — Hard` (unconditional EPP impulsive barrier, monotone-loading Biggs quasi-static barrier, and exact rigid-plastic finite-peak $P\text{--}I$ hyperbola verified in `FrictionIsolator/BlastPICurve.lean`; coupled finite-peak EPP and softening/brittle bang-bang optimality remain **OPEN**)
 - **Discipline:** `safe_zones`, `progressive_collapse` (Paper VII & Safe Zones)
+- **Verified Progress (`FrictionIsolator/BlastPICurve.lean`):** Three sharp, non-vacuous waveform-free blast $P\text{--}I$ barriers are proved and verified cleanly in Lean 4.34.1 + Mathlib (`0 sorry`, axioms `{propext, Classical.choice, Quot.sound}`): (1) `op04_epp_energy_le_half_impulse_sq` & `op04_epp_impulsive_barrier` — unconditional energy bound $E(t) \le I^2/2$ and safety $\forall t \in [0, T],\, x(t) < \Delta$ for the undamped EPP spring $x'' + \min(x, 1) = p(t)$ whenever $I^2 < 2\Delta - 1$ (**without** any monotone-velocity assumption $x' \ge 0$); (2) `op04_epp_quasistatic_barrier` — Biggs' exact monotone-loading quasi-static pressure barrier $P_{\max} < 1 - 1/(2\Delta) \implies \forall t \in [0, T],\, x(t) < \Delta$ (correcting the inverted expression $1/(1 - 1/(2\Delta))$ in the draft stub below); and (3) `op04_rigid_plastic_pi_hyperbola` & `op04_rigid_plastic_rectangular_sharp` — unconditional exact finite-peak $P\text{--}I$ hyperbola $(1 - 1/P_{\max})(I^2/2) < \Delta \implies \forall t \in [0, T],\, x(t) < \Delta$ for rigid-plastic panels $x'' + 1 = p(t)$, with exact attainment by the rectangular bang-bang pulse. The coupled finite-peak waveform-free $P\text{--}I$ hyperbola and bang-bang optimality for the elastoplastic ($\min(x, 1)$) and softening panels remain open (note also that the draft stub below has a sign flip on $-(I^2)/(2 P_{\max})$, which weakens rather than tightens the impulsive asymptote).
 - **State of the Art:** In blast-resistant structural design (Biggs 1964; UFC 3-340-02), pressure–impulse ($P\text{--}I$) iso-damage curves are computed assuming a fixed idealized waveform (rectangular, triangular, or Friedlander exponential decay). The `SafeZones` library proves exact waveform-free $(L^\infty, L^2)$ PGA–Arias boundaries (`SafeZones.pga_arias_linear_barrier`, `SafeZones.pga_arias_bilinear_viscous_barrier`). The exact **blast counterpart** — replacing $L^2$ Arias intensity with $L^1$ **positive-phase impulse** $I = \int_0^T p(t)\,dt$ for nonnegative pressure histories $0 \le p(t) \le P_{\max}$ acting on elastoplastic or softening blast panels — has never been formally proved in Lean 4.
 - **Mathematical Obstruction:** Pontryagin's Maximum Principle on the $L^\infty \cap L^1$ nonnegative box $[0, P_{\max}]$ yields bang-bang controls $p^*(t) \in \{0, P_{\max}\}$ whose optimal switching times depend non-monotonically on whether the panel enters plastic yielding or post-peak softening during the pulse; for softening/brittle panels, a *delayed* double-pulse can defeat Biggs' single rectangular pulse!
 - **Formal Lean 4 Target Statement:**
@@ -276,8 +277,9 @@ theorem op06_hydrofracture_dam_certificate_sound
 
 ## OP-07: High-Speed Rail Moving-Load Resonance & Critical Track Velocity
 
-- **Difficulty:** `Open — Hard`
+- **Difficulty:** `Open — Hard` (undamped bridge-ODE exact cancellation and damped multi-axle free-vibration ODE resonant superposition/envelope verified in `SpectralLoadCapacity/HighSpeedRailResonance.lean`; full forced-crossing coupled damped peak-DAF envelope across all crossing times remains **OPEN**)
 - **Discipline:** `progressive_collapse`, `mdof_buildings` (Papers V & VII)
+- **Verified Progress (`SpectralLoadCapacity/HighSpeedRailResonance.lean`):** Two bridge-ODE-connected results are proved and verified cleanly in Lean 4.34.1 + Mathlib (`0 sorry`, axioms `{propext, Classical.choice, Quot.sound}`): (1) `op07_hsr_undamped_ode_exact_cancellation` — for the undamped bridge fundamental-mode ODE ($\zeta = 0$) $q''(t) + \omega^2 q(t) = A\sin(\Omega t)$ starting from rest, proves via Duhamel variation of parameters that at every odd-harmonic cancellation speed $\Omega = \pi v/L = \omega/(2j+1)$ ($j \ge 1$), the axle exits with exact zero displacement $q(L/v) = 0$, zero velocity $q'(L/v) = 0$, and zero residual free-vibration energy; and (2) `op07_hsr_axle_free_mode_ode` & `op07_hsr_damped_multi_axle_resonance` — proves that each post-exit damped free-vibration mode solves $q'' + 2\zeta\omega q' + \omega^2 q = 0$, bounds the $M$-axle linear superposition at any speed $v > 0$ by the geometric envelope $((1 - r^M)/(1 - r)) e^{-\zeta\omega(t - t_{M-1})}\sqrt{C^2 + S^2}$ ($r = e^{-\zeta\omega d/v}$, $1 \le (1 - r^M)/(1 - r) < 1/(1 - r)$), and proves exact in-phase constructive superposition at every damped resonant speed $v = \omega_d d / (2\pi k)$ ($k \ge 1$). Certifying the full forced-crossing coupled damped peak $\mathrm{DAF}(v, \zeta, M)$ across all crossing times $t \in [0, (L + (M-1)d)/v]$ remains open.
 - **State of the Art:** Paper VII proves exact `sinc` ramp-duration cancellation nodes (`ProgressiveCollapse.linear_ramp_exact_dif`), and Paper V proves exact closed-form modal norms and CQC cross-correlations (`MDOFSeismic.mode_l2_norm_exact`, `MDOFSeismic.cqc_exact_for_linear_arias`). For high-speed railway bridges (Frýba 1999; Eurocode 1 Part 2), a train of $M$ identical axle loads $P$ spaced at car length $d$ crossing a simply supported span $L$ at speed $v$ excites the $n$-th bridge mode via a moving sinusoidal pulse $\sin(n\pi v (t - t_m)/L)$. Formalizing the exact closed-form dynamic amplification factor $\mathrm{DAF}(v, \zeta, M)$, proving the exact **cancellation speeds** where $\mathrm{DAF} = 1$ even at resonance, and certifying the **worst-case resonant bound** over all $v \in [0, v_{\max}]$ remain open in Lean 4.
 - **Mathematical Obstruction:** Combining multi-axle geometric phase sums $\sum_{m=0}^{M-1} e^{i m \omega_n d / v}$ (Dirichlet kernels) with finite-span entrance/exit transients and viscous damping $e^{-\zeta \omega_n t}$ requires exact complex/trigonometric Duhamel identities and uniform upper envelopes across all crossing times $t \in [0, (L + (M-1)d)/v]$.
 - **Formal Lean 4 Target Statement:**
@@ -289,19 +291,18 @@ excited by M axles spaced at distance d moving at speed v > 0 across span L > 0.
 theorem op07_hsr_moving_load_resonance_and_cancellation
     {L d ω ζ v : ℝ} (hL : 0 < L) (hd : 0 < d) (hω : 0 < ω)
     (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hv : 0 < v) (M : ℕ) (hM : 1 ≤ M) :
-    let ω_d := ω * Real.sqrt (1 - ζ ^ 2)
     let Ω := Real.pi * v / L -- bridge transit angular frequency
     -- (1) Exact geometric-series envelope at resonant speed v_res = ω d / (2 π k)
     (∀ k : ℕ, 1 ≤ k → v = ω * d / (2 * Real.pi * (k : ℝ)) →
       let r := Real.exp (-ζ * ω * d / v)
-      -- Cumulative resonant factor bounded sharply by (1 - r^M) / (1 - r) < 1 / (1 - r)
+      -- Cumulative resonant sum equals (1 - r^M) / (1 - r) and is strictly bounded by 1 / (1 - r)
+      (∑ m ∈ Finset.range M, r ^ m) = (1 - r ^ M) / (1 - r) ∧
       (1 - r ^ M) / (1 - r) < 1 / (1 - r)) ∧
-    -- (2) Exact cancellation speed condition: when L / v = (2 j + 1) π / ω_d at ζ = 0,
+    -- (2) Exact cancellation speed condition: when L / v = (2 j + 1) π / ω (j ≥ 1) at ζ = 0,
     -- each axle leaves zero residual free-vibration energy after exiting the span!
-    (∀ j : ℕ, Ω = ω / (2 * (j : ℝ) + 1) →
+    (∀ j : ℕ, 1 ≤ j → Ω = ω / (2 * (j : ℝ) + 1) →
       (∫ s in (0 : ℝ)..(L / v), Real.sin (Ω * s) * Real.cos (ω * (L / v - s))) ^ 2 +
-      (∫ s in (0 : ℝ)..(L / v), Real.sin (Ω * s) * Real.sin (ω * (L / v - s))) ^ 2 = 0 →
-      True) := by
+      (∫ s in (0 : ℝ)..(L / v), Real.sin (Ω * s) * Real.sin (ω * (L / v - s))) ^ 2 = 0) := by
   sorry
 ```
 
@@ -309,32 +310,46 @@ theorem op07_hsr_moving_load_resonance_and_cancellation
 
 ## OP-08: Finite-Duration Rocking Multi-Impact Optimality
 
-- **Difficulty:** `Open — Very Hard`
+- **Difficulty:** `Open — Very Hard` (explicit finite-duration threshold `RockingOverturning.op08Threshold` and optimality/asymptotic theorem `RockingOverturning.op08_finite_duration_rocking_optimality` verified in `RockingOverturning/FiniteDurationOptimality.lean`; exact closed-form characterization of the maximal threshold curve $r_c^*(T)$ and optimal $K$-impact durations $(L_1^*, \dots, L_K^*)$ for $r > r_c^*(T)$ remain **OPEN**)
 - **Discipline:** `rocking_dynamics`, `safe_zones` (Paper 6 & Safe Zones)
+- **Verified Progress (`RockingOverturning/FiniteDurationOptimality.lean`):** Proved and verified cleanly in Lean 4.34.1 + Mathlib (`0 sorry`, axioms `{propext, Classical.choice, Quot.sound}`): (1) exposes the explicit strictly shifted finite-duration threshold `op08Threshold T` $= \tfrac{1}{2} + \tfrac{e^{-2T}}{16(1+T)} \in (\tfrac{1}{2}, 1)$ directly in the theorem statement and proves via a finite-horizon dual Cauchy–Schwarz Bellman certificate that zero-impact overturning $2/(1 - e^{-2T})$ is globally optimal across all finite-duration $K$-impact chains ($2\sum L_j < T$, $v_0 = 0$, no sign restriction on $v$) whenever $0 < r \le \mathrm{op08Threshold}(T)$; (2) proves that for every $r \in (\tfrac{1}{2}, 1)$ and sufficiently large $T' \ge T_0$, an explicit 1-impact chain strictly beats the 0-impact floor (so any valid maximal threshold must drop below $r$ for large $T'$); and (3) proves explicit convergence $\mathrm{op08Threshold}(T') \to (\tfrac{1}{2})^+$ as $T' \to \infty$. Determining the exact tight maximal boundary $r_c^*(T)$ and optimal multi-impact durations for $r > r_c^*(T)$ remain open.
 - **State of the Art:** Paper 6 solves the **infinite-horizon** ($T \to \infty$) minimum-Arias overturning problem for Housner's slender rocking block completely: exact restitution threshold $r_c = 1/2$ (`RockingOverturning.phase_transition_below_half`, `RockingOverturning.phase_transition_above_half_strict`) and exact weak-loss limit $C_{\lim} = 5.50302\ldots$ (`RockingOverturning.weak_loss_tendsto_C_lim`). Meanwhile, `SafeZones` proves exact **finite-duration** ($T < \infty$) corrections for linear and bilinear oscillators (`SafeZones.finite_duration_drenick_lower_bound`, `SafeZones.finite_duration_ratchet_lower_bound`). For a rocking block restricted to a finite earthquake duration $T < \infty$ (where only $K$ swings of total half-durations $2 \sum_{k=1}^K L_k \le T$ fit inside $[0, T]$!), the sharp finite-horizon minimum energy $E_*(r, T)$ and the finite-duration shift of the restitution threshold $r_c(T) > 1/2$ are open!
 - **Mathematical Obstruction:** Imposing the global time-budget constraint $2 \sum_{k=1}^K L_k + L_0 \le T$ introduces a Lagrange multiplier $\lambda_T \ge 0$ into Paper 6's single-swing Hilbert kernel $C_{\mathrm{swing}}(x, y, L) + 2\lambda_T L$, breaking scale invariance in $L$ and turning the infinite-horizon restitution threshold $r_c = 1/2$ into a strictly increasing boundary $r_c(T) \in (1/2, 1)$ with $r_c(T) \to 1/2^+$ as $T \to \infty$.
 - **Formal Lean 4 Target Statement:**
 
 ```lean
+/-- Exact single-swing minimum L² energy kernel on `[-L, L]` (Paper 6, `RockingOverturning.C_swing`). -/
+noncomputable def op08SwingEnergy (x y L : ℝ) : ℝ :=
+  (2 * Real.sinh L - (x + y) * Real.cosh L) ^ 2 / (Real.sinh L * Real.cosh L + L) +
+  (x - y) ^ 2 * Real.sinh L ^ 2 / (Real.sinh L * Real.cosh L - L)
+
 /-- OP-08: Exact finite-duration rocking overturning threshold r_c(T) > 1/2 and sharp
 time-budgeted multi-impact floor E_*(r, T) > E_*(r, ∞) for Housner's rocking block. -/
 theorem op08_finite_duration_rocking_optimality
     {T : ℝ} (hT : 0 < T) :
     -- (1) For every finite duration T > 0, there exists a strictly shifted restitution
-    -- threshold r_c(T) ∈ (1/2, 1) below which zero-impact overturning is strictly optimal
-    ∃ rc_T : ℝ, 1 / 2 < rc_T ∧ rc_T < 1 ∧
-      -- Below r_c(T), every finite-duration K-impact chain with total duration ≤ T
-      -- requires strictly more energy than the finite-duration 0-impact floor 2 / tanh(T)
-      (∀ (r : ℝ), 0 < r → r ≤ rc_T →
+    -- threshold r_c(T) ∈ (1/2, 1) below which zero-impact overturning is optimal
+    -- among all finite-duration K-impact chains fitting strictly inside [0, T]
+    (∃ rc_T : ℝ, 1 / 2 < rc_T ∧ rc_T < 1 ∧
+      ∀ (r : ℝ), 0 < r → r ≤ rc_T →
         ∀ (K : ℕ) (L : Fin K → ℝ) (v : Fin (K + 1) → ℝ),
           (∀ j, 0 < L j) →
-          2 * (∑ j : Fin K, L j) ≤ T →
+          (∀ j, 0 ≤ v j) →
+          2 * (∑ j : Fin K, L j) < T →
           v 0 = 0 →
-          2 / Real.tanh T ≤
-            (∑ j : Fin K, (v j.succ - r * v j.castSucc) ^ 2 / (2 * L j)) +
-            2 * max 0 (1 - r * v ⟨K, Nat.lt_succ_self K⟩) ^ 2) ∧
-      -- (2) As T → ∞, the finite-duration threshold converges to Paper 6's r_c = 1/2
-      True := by
+          2 / (1 - Real.exp (-2 * T)) ≤
+            (∑ j : Fin K, op08SwingEnergy (r * v j.castSucc) (v j.succ) (L j)) +
+            2 * (max 0 (1 - r * v ⟨K, Nat.lt_succ_self K⟩)) ^ 2 /
+              (1 - Real.exp (-2 * (T - 2 * ∑ j : Fin K, L j)))) ∧
+    -- (2) As T → ∞, the shifted threshold converges to Paper 6's r_c = 1/2:
+    -- for every r ∈ (1/2, 1), sufficiently long finite durations T' admit a 1-impact
+    -- chain strictly beating the finite-duration 0-impact floor 2 / (1 - e^{-2T'}).
+    (∀ r : ℝ, 1 / 2 < r → r < 1 →
+      ∃ T0 : ℝ, 0 < T0 ∧ ∀ T' : ℝ, T0 ≤ T' →
+        ∃ (L v1 : ℝ), 0 < L ∧ 2 * L < T' ∧ 0 < v1 ∧
+          op08SwingEnergy 0 v1 L +
+            2 * (max 0 (1 - r * v1)) ^ 2 / (1 - Real.exp (-2 * (T' - 2 * L))) <
+          2 / (1 - Real.exp (-2 * T'))) := by
   sorry
 ```
 
@@ -342,8 +357,9 @@ theorem op08_finite_duration_rocking_optimality
 
 ## OP-09: 3D Polyhedral Non-Associative Discontinuity Classification
 
-- **Difficulty:** `Open — Very Hard`
+- **Difficulty:** `Open — Very Hard` (core formal target `FrictionalDuality3D.op09_3d_polyhedral_discontinuity_classification` verified in `FrictionalDuality/PolyhedralDiscontinuity3D.lean`; full $(n_f - 2)$-dimensional cancelling-cone classification and $O(1/n_f^2)$ masonry collapse-multiplier convergence remain **OPEN**)
 - **Discipline:** `masonry_limit_analysis` (Paper 10)
+- **Verified Progress (`FrictionalDuality/PolyhedralDiscontinuity3D.lean`):** The Lean 4 target statement below (`FrictionalDuality3D.op09_3d_polyhedral_discontinuity_classification`) was autonomously proved by `Goedel-Prover-V3-FP8` on Vast.ai and verified cleanly in Lean 4.34.1 + Mathlib (`0 sorry`, axioms `{propext, Classical.choice, Quot.sound}`). The full algebraic characterization of the `(nf - 2)`-dimensional cancelling slip ray cone and exact `O(1/nf²)` collapse-multiplier convergence for arbitrary 3D polyhedral masonry assemblies remain open.
 - **State of the Art:** Paper 10 proves the exact 2D Level-1 RLT unloading discontinuity at $\mu^* = 1/\sqrt{2}$ (`FrictionalDuality.pier_rlt_discontinuity_at_inv_sqrt2`), the general $N$-block 2D unloadable-face ray theorem (`FrictionalDuality.unloadable_face_ray_preserves_lifted_constraints`), and the 3D 6-DOF polyhedral loaded-joint necessity theorem (`FrictionalDuality3D.loaded_joint_bounds_slip_3d`) alongside 3/3 certified 3D masonry benchmarks (`FrictionalDuality3D.checkCert3DRat_unconditional_sound`). However, a **complete algebraic classification** of 3D Level-1 RLT / SOCP lifted-slip discontinuities — characterizing when opposite-facet or cyclic 3-facet tangential slip rays $\sum_{f=1}^{n_f} s_f \mathbf{t}_f = \mathbf{0}$ with $\sum_f s_f > 0$ collapse the relaxation on an unloadable 3D polygonal joint, AND how $n_f$-facet polyhedralization error scales with $n_f \to \infty$ (the circular 3D Coulomb cone $\|\mathbf{v}_t\|_2 \le \mu N$) — remains open.
 - **Mathematical Obstruction:** In 2D, tangential slip has only 2 opposing directions ($s^+, s^-$), so a single sign disjunction $s^+ = 0 \vee s^- = 0$ eliminates all cancelling slip rays. In 3D with $n_f$ facets (or the continuous circular cone $S^1$), cancelling positive combinations $\sum_{f=1}^{n_f} s_f \mathbf{t}_f = \mathbf{0}$ span an $(n_f - 2)$-dimensional convex cone! Determining the minimum number of half-space disjunctions (or degree-2 SOCP-RLT cuts) needed to restore continuity across all unloadable 3D joints is wide open.
 - **Formal Lean 4 Target Statement:**

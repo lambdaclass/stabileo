@@ -8,6 +8,7 @@ import { CodedRefusal, asCodedRefusal, isContainmentRefusal, refusedWithCode } f
 import { element3DToWire, results3DFromWasm, resultsFromWasm, type AnalysisResultsWire, type AnalysisResults3DWire, load3DToWire, loadToWire, materialToWire, node3DToWire, nodeToWire, section3DToWire, sectionToWire, support3DToWire, supportToWire, type Element3DWire, type ElasticMaterialWire, type ElasticSection3DWire, type ElasticSectionWire, type Load3DWire, type LoadWire, type Node3DWire, type NodeWire, type Support3DWire, type SupportWire } from './unit-types';
 import { registerColumnCapacityKernel } from './column-capacity-kernel';
 import { noteEngineBuild } from '../provenance/build-identity';
+import { sha256HexAsync } from '../provenance/sha256';
 import { registerCirsoc201BeamKernel } from './codes/argentina/cirsoc201-beam-kernel';
 import { registerCirsoc301Kernel } from './codes/argentina/cirsoc301-kernel';
 import { registerCirsoc301InputsKernel } from './steel/cirsoc301-inputs';
@@ -57,6 +58,7 @@ let wasmSolveBuckling2d: ((json: string, numModes: number) => string) | null = n
 let wasmSolveModal2d: ((json: string, numModes: number) => string) | null = null;
 let wasmSolveSpectral2d: ((json: string) => string) | null = null;
 let wasmSolvePlastic2d: ((json: string) => string) | null = null;
+let wasmPlasticLimit2d: ((json: string) => string) | null = null;
 let wasmSolveMovingLoads2d: ((json: string) => string) | null = null;
 let wasmMovingFaceForce: ((interior: number, localForce: number, atEnd: boolean, axial: boolean) => number) | null = null;
 let wasmMovingAxleStation: ((start: number, end: number, length: number, reversed: boolean, position: number, startRoundoff: number, endRoundoff: number, arithmetic: number) => number | undefined) | null = null;
@@ -191,6 +193,8 @@ let wasmOpenMemberBuckling: ((json: string) => string) | null = null;
 let wasmCheckEc2Members: ((json: string) => string) | null = null;
 let wasmCheckCirsoc201Members: ((json: string) => string) | null = null;
 let wasmCheckCfsMembers: ((json: string) => string) | null = null;
+let wasmCheckCirsoc303Member: ((json: string) => string) | null = null;
+let wasmSizeCirsoc303Member: ((json: string) => string) | null = null;
 let wasmCheckMasonryMembers: ((json: string) => string) | null = null;
 let wasmCheckServiceability: ((json: string) => string) | null = null;
 let wasmCheckBoltGroups: ((json: string) => string) | null = null;
@@ -249,192 +253,203 @@ export async function initSolver(): Promise<void> {
       noteEngineBuild(new Uint8Array(wasmBytes), engineInfoOf(wasm));
     } else {
       const bytes = await getWasmBytes();
-      await wasm.default(bytes);
+      const [, wasmHash] = await Promise.all([wasm.default(bytes), sha256HexAsync(bytes)]);
       // The worker pool compiles these same bytes, so one hash names the binary everywhere.
-      noteEngineBuild(bytes, engineInfoOf(wasm));
+      noteEngineBuild(bytes, engineInfoOf(wasm), wasmHash);
     }
-    registerCollisionKernel(wasm.CollisionGeometry ?? null);
-    registerMemberIntervalKernel(wasm.canonical_member_load_interval ?? null);
-    registerCirsoc201Engine({
-      Section: wasm.Cirsoc201SectionKernel, basis: wasm.cirsoc201_basis, phi: wasm.cirsoc201_phi,
-      designBeam: wasm.cirsoc201_design_beam, slabProvisions: wasm.cirsoc201_slab_provisions,
-    });
-    registerColumnCapacityKernel(wasm.solve_column_capacity_batch ?? null);
-    registerCirsoc201BeamKernel(wasm.cirsoc201_beam_batch ?? null);
-    registerCirsoc301Kernel({ check: wasm.check_cirsoc301_members ?? null, certify: wasm.certify_cirsoc301_members ?? null });
-    registerCirsoc301InputsKernel(wasm.cirsoc301_inputs ?? null);
-    loadSession2D = wasm.LoadSession2D ?? null;
-    loadSession3D = wasm.LoadSession3D ?? null;
-    registerShellCombinationKernel(wasm.combine_shell_stresses ? packedShellCombinationKernel(wasm.combine_shell_stresses) : null);
-    registerShellEnvelopeKernel(wasm.envelope_shell_stresses ? packedShellEnvelopeKernel(wasm.envelope_shell_stresses) : null);
-    wasmSolve2d = wasm.solve_2d;
-    wasmSolve3d = wasm.solve_3d;
-    wasmSolvePdelta2d = wasm.solve_pdelta_2d;
-    wasmSolveBuckling2d = wasm.solve_buckling_2d;
-    wasmSolveModal2d = wasm.solve_modal_2d;
-    wasmSolveSpectral2d = wasm.solve_spectral_2d;
-    wasmSolvePlastic2d = wasm.solve_plastic_2d;
-    wasmSolveMovingLoads2d = wasm.solve_moving_loads_2d;
-    wasmMovingFaceForce = wasm.moving_face_force;
-    wasmMovingAxleStation = wasm.moving_axle_station;
-    wasmCheckMovingPathSegment = wasm.check_moving_path_segment;
-    wasmMovingSampleStation = wasm.moving_sample_station;
-    wasmMovingSegmentRoundoff = wasm.moving_segment_roundoff;
-    wasmMovingReferenceSampleCount = wasm.moving_reference_sample_count;
-    // 2D advanced
-    wasmSolveCorotational2d = wasm.solve_corotational_2d;
-    wasmSolveNonlinearMaterial2d = wasm.solve_nonlinear_material_2d;
-    wasmSolveTimeHistory2d = wasm.solve_time_history_2d;
-
-    // 3D solvers
-    wasmSolvePdelta3d = wasm.solve_pdelta_3d;
-    wasmSolveModal3d = wasm.solve_modal_3d;
-    wasmSolveBuckling3d = wasm.solve_buckling_3d;
-    wasmSolveSpectral3d = wasm.solve_spectral_3d;
-
-    // Kinematics
-    wasmAnalyzeKinematics2d = wasm.analyze_kinematics_2d;
-    wasmAnalyzeKinematics3d = wasm.analyze_kinematics_3d;
-
-    // Combinations & Envelope
-    wasmNetCombinationFactors = wasm.net_combination_factors;
-    wasmCombineResults2d = wasm.combine_results_2d;
-    wasmCombineResults3d = wasm.combine_results_3d;
-    wasmCombineResultsBatch3d = wasm.combine_results_batch_3d;
-    wasmCombineResultsEnvelope3d = wasm.combine_results_envelope_3d;
-    wasmComputeEnvelope2d = wasm.compute_envelope_2d;
-    wasmComputeEnvelope3d = wasm.compute_envelope_3d;
-
-    // Influence Lines
-    wasmComputeInfluenceLine = wasm.compute_influence_line;
-
-    // Canonical section geometry (JSON-string boundary, like analyze_section)
-    wasmBuildSectionGeometry = wasm.build_section_geometry ?? null;
-    wasmAnalyzeSectionBending = wasm.analyze_section_bending ?? null;
-    wasmAnalyzeSectionTorsion = wasm.analyze_section_torsion ?? null;
-    wasmAnalyzeSectionShear = wasm.analyze_section_shear ?? null;
-    wasmAnalyzeSectionTorsionField = wasm.analyze_section_torsion_field ?? null;
-    wasmAnalyzeSectionShearField = wasm.analyze_section_shear_field ?? null;
-    wasmAnalyzeSectionPlastic = wasm.analyze_section_plastic ?? null;
-    wasmSectionGeometryDigest = wasm.section_geometry_digest ?? null;
-
-    // Section Stress
-    wasmComputeSectionStress2d = wasm.compute_section_stress_2d;
-    wasmComputeSectionStress3d = wasm.compute_section_stress_3d;
-    wasmComputeSectionStress3dFromForces = wasm.compute_section_stress_3d_from_forces ?? null;
-
-    // Diagrams & Deformed Shape
-    wasmComputeDiagrams2d = wasm.compute_diagrams_2d;
-    wasmComputeDiagrams3d = wasm.compute_diagrams_3d;
-    wasmComputeDeformedShape = wasm.compute_deformed_shape;
-    wasmRecoverMember = wasm.recover_member;
-    wasmComputeDiagramValueAt = wasm.compute_diagram_value_at ?? null;
-    wasmComputeDiagramValueAt3d = wasm.compute_diagram_value_at_3d ?? null;
-
-    // 3D advanced solvers
-    wasmSolveCorotational3d = wasm.solve_corotational_3d ?? null;
-    wasmSolveNonlinearMaterial3d = wasm.solve_nonlinear_material_3d ?? null;
-    wasmSolveTimeHistory3d = wasm.solve_time_history_3d ?? null;
-    wasmSolvePlastic3d = wasm.solve_plastic_3d ?? null;
-    wasmSolveMovingLoads3d = wasm.solve_moving_loads_3d ?? null;
-
-    // Constrained / contact / SSI / Winkler
-    wasmSolveConstrained2d = wasm.solve_constrained_2d ?? null;
-    wasmSolveConstrained3d = wasm.solve_constrained_3d ?? null;
-    wasmSolveContact2d = wasm.solve_contact_2d ?? null;
-    wasmSolveContact3d = wasm.solve_contact_3d ?? null;
-    wasmSolveSsi2d = wasm.solve_ssi_2d ?? null;
-    wasmSolveSsi3d = wasm.solve_ssi_3d ?? null;
-    wasmSolveWinkler2d = wasm.solve_winkler_2d ?? null;
-    wasmSolveWinkler3d = wasm.solve_winkler_3d ?? null;
-
-    // Fiber nonlinear
-    wasmSolveFiberNonlinear2d = wasm.solve_fiber_nonlinear_2d ?? null;
-    wasmSolveFiberNonlinear3d = wasm.solve_fiber_nonlinear_3d ?? null;
-
-    // Staged construction
-    wasmSolveStaged2d = wasm.solve_staged_2d ?? null;
-    wasmSolveStaged3d = wasm.solve_staged_3d ?? null;
-
-    // Cable
-    wasmSolveCable2d = wasm.solve_cable_2d ?? null;
-    wasmSolveCable3d = wasm.solve_cable_3d ?? null;
-
-    // Harmonic
-    wasmSolveHarmonic2d = wasm.solve_harmonic_2d ?? null;
-    wasmSolveHarmonic3d = wasm.solve_harmonic_3d ?? null;
-
-    // Creep & shrinkage
-    wasmSolveCreepShrinkage2d = wasm.solve_creep_shrinkage_2d ?? null;
-    wasmSolveCreepShrinkage3d = wasm.solve_creep_shrinkage_3d ?? null;
-
-    // Multi-case
-    wasmSolveMultiCase2d = wasm.solve_multi_case_2d ?? null;
-    wasmSolveMultiCase3d = wasm.solve_multi_case_3d ?? null;
-
-    // Nonlinear path-following
-    wasmSolveArcLength = wasm.solve_arc_length ?? null;
-    wasmSolveDisplacementControl = wasm.solve_displacement_control ?? null;
-
-    // Imperfections
-    wasmSolveWithImperfections2d = wasm.solve_with_imperfections_2d ?? null;
-    wasmSolveWithImperfections3d = wasm.solve_with_imperfections_3d ?? null;
-
-    // 3D influence line
-    wasmComputeInfluenceLine3d = wasm.compute_influence_line_3d ?? null;
-    wasmComputeInfluenceMatrix3d = wasm.compute_influence_matrix_3d ?? null;
-
-    // Section analysis
-    wasmAnalyzeSection = wasm.analyze_section ?? null;
-
-    // Model reduction
-    wasmGuyanReduce2d = wasm.guyan_reduce_2d ?? null;
-    wasmCraigBampton2d = wasm.craig_bampton_2d ?? null;
-
-    // Design Checks (may not exist in current WASM binary — ?? null prevents crash)
-    wasmCheckSteelMembers = wasm.check_steel_members ?? null;
-    wasmCheckRcMembers = wasm.check_rc_members ?? null;
-    wasmCheckTimberMembers = wasm.check_timber_members ?? null;
-    wasmCheckEc3Members = wasm.check_ec3_members ?? null;
-    wasmOpenMemberBuckling = wasm.open_member_buckling ?? null;
-    wasmCheckEc2Members = wasm.check_ec2_members ?? null;
-    wasmCheckCirsoc201Members = wasm.check_cirsoc201_members ?? null;
-    wasmCheckCfsMembers = wasm.check_cfs_members ?? null;
-    wasmCheckMasonryMembers = wasm.check_masonry_members ?? null;
-    wasmCheckServiceability = wasm.check_serviceability ?? null;
-    wasmCheckBoltGroups = wasm.check_bolt_groups ?? null;
-    wasmCheckWeldGroups = wasm.check_weld_groups ?? null;
-    wasmCheckSpreadFootings = wasm.check_spread_footings ?? null;
-    wasmLoadsRequest = (wasm as Record<string, unknown>).loads_request as typeof wasmLoadsRequest ?? null;
-    wasmCheckIsolatedFootings = (wasm as Record<string, unknown>).check_isolated_footings as typeof wasmCheckIsolatedFootings ?? null;
-    wasmCertifyIsolatedFootings = (wasm as Record<string, unknown>).certify_isolated_footings as typeof wasmCertifyIsolatedFootings ?? null;
-
-    // Beam Station Extraction
-    wasmExtractBeamStationBuffer3d = wasm.extract_beam_station_buffer_3d ?? null;
-    wasmExtractBeamStations = wasm.extract_beam_stations ?? null;
-    wasmExtractBeamStations3d = wasm.extract_beam_stations_3d ?? null;
-    wasmExtractBeamStationsGrouped = wasm.extract_beam_stations_grouped ?? null;
-    wasmExtractBeamStationsGrouped3d = wasm.extract_beam_stations_grouped_3d ?? null;
-
-    // Certified results (may not exist in older WASM builds)
-    wasmCertifyLinear2d = wasm.certify_linear_2d ?? null;
-    wasmCertifyLinear3d = wasm.certify_linear_3d ?? null;
-    wasmCertifyBuckling2d = wasm.certify_buckling_2d ?? null;
-    wasmCertifyBuckling3d = wasm.certify_buckling_3d ?? null;
-    certifyExports.clear();
-    for (const name of CERTIFY_EXPORTS) {
-      const fn = (wasm as Record<string, unknown>)[name];
-      if (typeof fn === 'function') certifyExports.set(name, fn as (...args: any[]) => any);
-    }
-
-    wasmReviewModelSanity = wasm.review_model_sanity ?? null;
-
-    wasmReady = true;
+    bindWasm(wasm);
   })().catch(error => {
     wasmInitPromise = null;
     throw error;
   });
   return wasmInitPromise;
+}
+
+/**
+ * Every kernel and solver this module calls, from an initialised engine module: `initSolver`'s
+ * own, or a pool worker's (`solver-worker.ts`), which compiled the same bytes.
+ */
+export function bindWasm(wasm: typeof import('../wasm/dedaliano_engine.js')): void {
+  registerCollisionKernel(wasm.CollisionGeometry ?? null);
+  registerMemberIntervalKernel(wasm.canonical_member_load_interval ?? null);
+  registerCirsoc201Engine({
+    Section: wasm.Cirsoc201SectionKernel, basis: wasm.cirsoc201_basis, phi: wasm.cirsoc201_phi,
+    designBeam: wasm.cirsoc201_design_beam, slabProvisions: wasm.cirsoc201_slab_provisions,
+  });
+  registerColumnCapacityKernel(wasm.solve_column_capacity_batch ?? null);
+  registerCirsoc201BeamKernel(wasm.cirsoc201_beam_batch ?? null);
+  registerCirsoc301Kernel({ check: wasm.check_cirsoc301_members ?? null, certify: wasm.certify_cirsoc301_members ?? null });
+  registerCirsoc301InputsKernel(wasm.cirsoc301_inputs ?? null);
+  loadSession2D = wasm.LoadSession2D ?? null;
+  loadSession3D = wasm.LoadSession3D ?? null;
+  registerShellCombinationKernel(wasm.combine_shell_stresses ? packedShellCombinationKernel(wasm.combine_shell_stresses) : null);
+  registerShellEnvelopeKernel(wasm.envelope_shell_stresses ? packedShellEnvelopeKernel(wasm.envelope_shell_stresses) : null);
+  wasmSolve2d = wasm.solve_2d;
+  wasmSolve3d = wasm.solve_3d;
+  wasmSolvePdelta2d = wasm.solve_pdelta_2d;
+  wasmSolveBuckling2d = wasm.solve_buckling_2d;
+  wasmSolveModal2d = wasm.solve_modal_2d;
+  wasmSolveSpectral2d = wasm.solve_spectral_2d;
+  wasmSolvePlastic2d = wasm.solve_plastic_2d;
+  wasmPlasticLimit2d = wasm.plastic_limit_2d;
+  wasmSolveMovingLoads2d = wasm.solve_moving_loads_2d;
+  wasmMovingFaceForce = wasm.moving_face_force;
+  wasmMovingAxleStation = wasm.moving_axle_station;
+  wasmCheckMovingPathSegment = wasm.check_moving_path_segment;
+  wasmMovingSampleStation = wasm.moving_sample_station;
+  wasmMovingSegmentRoundoff = wasm.moving_segment_roundoff;
+  wasmMovingReferenceSampleCount = wasm.moving_reference_sample_count;
+  // 2D advanced
+  wasmSolveCorotational2d = wasm.solve_corotational_2d;
+  wasmSolveNonlinearMaterial2d = wasm.solve_nonlinear_material_2d;
+  wasmSolveTimeHistory2d = wasm.solve_time_history_2d;
+
+  // 3D solvers
+  wasmSolvePdelta3d = wasm.solve_pdelta_3d;
+  wasmSolveModal3d = wasm.solve_modal_3d;
+  wasmSolveBuckling3d = wasm.solve_buckling_3d;
+  wasmSolveSpectral3d = wasm.solve_spectral_3d;
+
+  // Kinematics
+  wasmAnalyzeKinematics2d = wasm.analyze_kinematics_2d;
+  wasmAnalyzeKinematics3d = wasm.analyze_kinematics_3d;
+
+  // Combinations & Envelope
+  wasmNetCombinationFactors = wasm.net_combination_factors;
+  wasmCombineResults2d = wasm.combine_results_2d;
+  wasmCombineResults3d = wasm.combine_results_3d;
+  wasmCombineResultsBatch3d = wasm.combine_results_batch_3d;
+  wasmCombineResultsEnvelope3d = wasm.combine_results_envelope_3d;
+  wasmComputeEnvelope2d = wasm.compute_envelope_2d;
+  wasmComputeEnvelope3d = wasm.compute_envelope_3d;
+
+  // Influence Lines
+  wasmComputeInfluenceLine = wasm.compute_influence_line;
+
+  // Canonical section geometry (JSON-string boundary, like analyze_section)
+  wasmBuildSectionGeometry = wasm.build_section_geometry ?? null;
+  wasmAnalyzeSectionBending = wasm.analyze_section_bending ?? null;
+  wasmAnalyzeSectionTorsion = wasm.analyze_section_torsion ?? null;
+  wasmAnalyzeSectionShear = wasm.analyze_section_shear ?? null;
+  wasmAnalyzeSectionTorsionField = wasm.analyze_section_torsion_field ?? null;
+  wasmAnalyzeSectionShearField = wasm.analyze_section_shear_field ?? null;
+  wasmAnalyzeSectionPlastic = wasm.analyze_section_plastic ?? null;
+  wasmSectionGeometryDigest = wasm.section_geometry_digest ?? null;
+
+  // Section Stress
+  wasmComputeSectionStress2d = wasm.compute_section_stress_2d;
+  wasmComputeSectionStress3d = wasm.compute_section_stress_3d;
+  wasmComputeSectionStress3dFromForces = wasm.compute_section_stress_3d_from_forces ?? null;
+
+  // Diagrams & Deformed Shape
+  wasmComputeDiagrams2d = wasm.compute_diagrams_2d;
+  wasmComputeDiagrams3d = wasm.compute_diagrams_3d;
+  wasmComputeDeformedShape = wasm.compute_deformed_shape;
+  wasmRecoverMember = wasm.recover_member;
+  wasmComputeDiagramValueAt = wasm.compute_diagram_value_at ?? null;
+  wasmComputeDiagramValueAt3d = wasm.compute_diagram_value_at_3d ?? null;
+
+  // 3D advanced solvers
+  wasmSolveCorotational3d = wasm.solve_corotational_3d ?? null;
+  wasmSolveNonlinearMaterial3d = wasm.solve_nonlinear_material_3d ?? null;
+  wasmSolveTimeHistory3d = wasm.solve_time_history_3d ?? null;
+  wasmSolvePlastic3d = wasm.solve_plastic_3d ?? null;
+  wasmSolveMovingLoads3d = wasm.solve_moving_loads_3d ?? null;
+
+  // Constrained / contact / SSI / Winkler
+  wasmSolveConstrained2d = wasm.solve_constrained_2d ?? null;
+  wasmSolveConstrained3d = wasm.solve_constrained_3d ?? null;
+  wasmSolveContact2d = wasm.solve_contact_2d ?? null;
+  wasmSolveContact3d = wasm.solve_contact_3d ?? null;
+  wasmSolveSsi2d = wasm.solve_ssi_2d ?? null;
+  wasmSolveSsi3d = wasm.solve_ssi_3d ?? null;
+  wasmSolveWinkler2d = wasm.solve_winkler_2d ?? null;
+  wasmSolveWinkler3d = wasm.solve_winkler_3d ?? null;
+
+  // Fiber nonlinear
+  wasmSolveFiberNonlinear2d = wasm.solve_fiber_nonlinear_2d ?? null;
+  wasmSolveFiberNonlinear3d = wasm.solve_fiber_nonlinear_3d ?? null;
+
+  // Staged construction
+  wasmSolveStaged2d = wasm.solve_staged_2d ?? null;
+  wasmSolveStaged3d = wasm.solve_staged_3d ?? null;
+
+  // Cable
+  wasmSolveCable2d = wasm.solve_cable_2d ?? null;
+  wasmSolveCable3d = wasm.solve_cable_3d ?? null;
+
+  // Harmonic
+  wasmSolveHarmonic2d = wasm.solve_harmonic_2d ?? null;
+  wasmSolveHarmonic3d = wasm.solve_harmonic_3d ?? null;
+
+  // Creep & shrinkage
+  wasmSolveCreepShrinkage2d = wasm.solve_creep_shrinkage_2d ?? null;
+  wasmSolveCreepShrinkage3d = wasm.solve_creep_shrinkage_3d ?? null;
+
+  // Multi-case
+  wasmSolveMultiCase2d = wasm.solve_multi_case_2d ?? null;
+  wasmSolveMultiCase3d = wasm.solve_multi_case_3d ?? null;
+
+  // Nonlinear path-following
+  wasmSolveArcLength = wasm.solve_arc_length ?? null;
+  wasmSolveDisplacementControl = wasm.solve_displacement_control ?? null;
+
+  // Imperfections
+  wasmSolveWithImperfections2d = wasm.solve_with_imperfections_2d ?? null;
+  wasmSolveWithImperfections3d = wasm.solve_with_imperfections_3d ?? null;
+
+  // 3D influence line
+  wasmComputeInfluenceLine3d = wasm.compute_influence_line_3d ?? null;
+  wasmComputeInfluenceMatrix3d = wasm.compute_influence_matrix_3d ?? null;
+
+  // Section analysis
+  wasmAnalyzeSection = wasm.analyze_section ?? null;
+
+  // Model reduction
+  wasmGuyanReduce2d = wasm.guyan_reduce_2d ?? null;
+  wasmCraigBampton2d = wasm.craig_bampton_2d ?? null;
+
+  // Design Checks (may not exist in current WASM binary — ?? null prevents crash)
+  wasmCheckSteelMembers = wasm.check_steel_members ?? null;
+  wasmCheckRcMembers = wasm.check_rc_members ?? null;
+  wasmCheckTimberMembers = wasm.check_timber_members ?? null;
+  wasmCheckEc3Members = wasm.check_ec3_members ?? null;
+  wasmOpenMemberBuckling = wasm.open_member_buckling ?? null;
+  wasmCheckEc2Members = wasm.check_ec2_members ?? null;
+  wasmCheckCirsoc201Members = wasm.check_cirsoc201_members ?? null;
+  wasmCheckCfsMembers = wasm.check_cfs_members ?? null;
+  wasmCheckCirsoc303Member = wasm.check_cirsoc303_member ?? null;
+  wasmSizeCirsoc303Member = wasm.size_cirsoc303_member ?? null;
+  wasmCheckMasonryMembers = wasm.check_masonry_members ?? null;
+  wasmCheckServiceability = wasm.check_serviceability ?? null;
+  wasmCheckBoltGroups = wasm.check_bolt_groups ?? null;
+  wasmCheckWeldGroups = wasm.check_weld_groups ?? null;
+  wasmCheckSpreadFootings = wasm.check_spread_footings ?? null;
+  wasmLoadsRequest = (wasm as Record<string, unknown>).loads_request as typeof wasmLoadsRequest ?? null;
+  wasmCheckIsolatedFootings = (wasm as Record<string, unknown>).check_isolated_footings as typeof wasmCheckIsolatedFootings ?? null;
+  wasmCertifyIsolatedFootings = (wasm as Record<string, unknown>).certify_isolated_footings as typeof wasmCertifyIsolatedFootings ?? null;
+
+  // Beam Station Extraction
+  wasmExtractBeamStationBuffer3d = wasm.extract_beam_station_buffer_3d ?? null;
+  wasmExtractBeamStations = wasm.extract_beam_stations ?? null;
+  wasmExtractBeamStations3d = wasm.extract_beam_stations_3d ?? null;
+  wasmExtractBeamStationsGrouped = wasm.extract_beam_stations_grouped ?? null;
+  wasmExtractBeamStationsGrouped3d = wasm.extract_beam_stations_grouped_3d ?? null;
+
+  // Certified results (may not exist in older WASM builds)
+  wasmCertifyLinear2d = wasm.certify_linear_2d ?? null;
+  wasmCertifyLinear3d = wasm.certify_linear_3d ?? null;
+  wasmCertifyBuckling2d = wasm.certify_buckling_2d ?? null;
+  wasmCertifyBuckling3d = wasm.certify_buckling_3d ?? null;
+  certifyExports.clear();
+  for (const name of CERTIFY_EXPORTS) {
+    const fn = (wasm as Record<string, unknown>)[name];
+    if (typeof fn === 'function') certifyExports.set(name, fn as (...args: any[]) => any);
+  }
+
+  wasmReviewModelSanity = wasm.review_model_sanity ?? null;
+
+  wasmReady = true;
 }
 
 /** Check if WASM solver is ready. */
@@ -911,6 +926,8 @@ function loadSession<L, R>(Constructor: LoadSessionConstructor | null, wire: () 
       if (failed) throw failure;
       return finish(native!.solve(finiteObjectWire(loads, 'loads')), loads);
     },
+    /** The structure could not be prepared without its loads: no solve of this session can answer. */
+    get unprepared() { return failed; },
     free() { if (!closed) { closed = true; native?.free(); native = null; } },
   };
 }
@@ -1108,6 +1125,8 @@ const CERTIFY_EXPORTS = [
   // Not certificates: the discretization-error estimate and convergence check
   // (testing/docs/DISCRETIZATION.md) ride the same worker path because they re-solve too.
   'estimate_discretization_3d', 'convergence_study_3d',
+  // Not a certificate: the CIRSOC 303 sizing search, seconds on a large group, off the main thread.
+  'size_cirsoc303_member',
 ] as const;
 export type CertifyExport = (typeof CERTIFY_EXPORTS)[number];
 
@@ -1310,6 +1329,42 @@ export function solvePlastic(config: {
   });
   const resultJson = wasmSolvePlastic2d(payload);
   return JSON.parse(resultJson);
+}
+
+export interface PlasticLimitResult {
+  motion?: {
+    nodes: Record<number, [number, number, number]>;
+    paths: Record<number, Array<[number, number, number]>>;
+    hinges: Array<[number, number, number]>;
+  };
+  lambda: number;
+  lambdaUpper: number;
+  hinges: Array<{ elementId: number; position: number; kind: 'bending' | 'axial'; sign: number }>;
+  /** The exact certificate's verdict on `lambda`: the engine releases only `exact`. */
+  confirmation: { kind: 'exact' } | { kind: 'contradicted'; reason: string; lower: number } | { kind: 'bracketed'; reason: string; lower: number; upper: number } | { kind: 'outOfScope'; reason: string };
+}
+
+/**
+ * Collapse load factor by limit analysis (engine `plastic_limit_2d`): the largest λ with a field in
+ * equilibrium and |M| ≤ Mp, |N| ≤ Np at every section. The engine releases it only where the exact
+ * plastic certificate's static and kinematic bounds meet at it; anything else throws the
+ * PL-2D-INVARIANCE refusal (#758). `mp`/`np` per element id; every frame needs a finite Mp,
+ * Infinity or an omitted Np never yields axially, and a zero, negative or NaN capacity is refused.
+ */
+export class PlasticSolverUnavailable extends Error {
+  constructor() { super('WASM solver not available.'); }
+}
+
+export function plasticLimit2D(solver: SolverInput, mp: Map<number, number>, np: Map<number, number>): PlasticLimitResult {
+  if (!wasmReady || !wasmPlasticLimit2d) throw new PlasticSolverUnavailable();
+  const frame = [...solver.elements.values()].find((e) => e.type === 'frame' && !Number.isFinite(mp.get(e.id)));
+  if (frame) throw new Error(`element ${frame.id}: frame has no finite plastic moment`);
+  const finite = (m: Map<number, number>) => {
+    const bad = [...m].find(([, v]) => !(v > 0));
+    if (bad) throw new Error(`element ${bad[0]}: plastic capacity ${bad[1]} must be positive`);
+    return Object.fromEntries([...m].filter(([, v]) => v !== Infinity).map(([k, v]) => [String(k), v]));
+  };
+  return JSON.parse(wasmPlasticLimit2d(JSON.stringify({ solver: input2DToWireObject(solver), mp: finite(mp), np: finite(np) })));
 }
 
 export function movingFaceForce(interior: number, localForce: number, atEnd: boolean, axial: boolean): number {
@@ -1898,6 +1953,16 @@ export function checkCfsMembers(input: any): any {
   return runDesignCheck('cold-formed steel member checks', wasmCheckCfsMembers, input);
 }
 
+/** CIRSOC 303-2009 check of one cold-formed member via WASM. Throws like `checkCfsMembers`. */
+export function checkCirsoc303Member(input: unknown): any {
+  return runDesignCheck('CIRSOC 303 member check', wasmCheckCirsoc303Member, input);
+}
+
+/** Ranked CIRSOC 303-2009 alternatives for a group of cold-formed members via WASM. Throws like `checkCfsMembers`. */
+export function sizeCirsoc303Member(input: unknown): any {
+  return runDesignCheck('CIRSOC 303 sizing', wasmSizeCirsoc303Member, input);
+}
+
 /** Masonry member checks via WASM. Throws `EngineUnavailableError` without the engine, `EngineCheckError` with the engine's message when it fails. */
 export function checkMasonryMembers(input: any): any {
   return runDesignCheck('masonry member checks', wasmCheckMasonryMembers, input);
@@ -2239,6 +2304,49 @@ export function solveHarmonic3D(config: any): any {
   }
   const json = finiteWireJson(config);
   return tagCertifyJob(JSON.parse(wasmSolveHarmonic3d(json)), { name: 'certify_harmonic_3d', args: [json] });
+}
+
+export const HARMONIC_WORKER_UNAVAILABLE = 'Worker harmonic not available';
+
+/** Frequencies times the cube of the degrees of freedom: what the sweep costs when every frequency is solved in full. */
+export function harmonicWork(config: { solver?: { nodes?: unknown }; frequencies?: readonly number[] }): number {
+  const nodes = config.solver?.nodes;
+  const count = nodes instanceof Map ? nodes.size : Array.isArray(nodes) ? nodes.length : nodes && typeof nodes === 'object' ? Object.keys(nodes).length : 0;
+  return (config.frequencies?.length ?? 0) * (count * 6) ** 3;
+}
+
+/** Past this work a sweep is not run on the main thread, where it cannot be stopped and holds the page. */
+export const HARMONIC_MAIN_THREAD_WORK = 2e10;
+
+export class HarmonicNeedsWorkerError extends Error {
+  constructor() {
+    super('harmonic sweep too large to run without a worker');
+    this.name = 'HarmonicNeedsWorkerError';
+  }
+}
+
+export async function solveHarmonic3DAsync(config: any, run: (json: string, stop: import('./solver-pool').SolveStop) => Promise<any> = harmonic3DInWorkerLazy, stop: import('./solver-pool').SolveStop = {}): Promise<any> {
+  if (!wasmReady || !wasmSolveHarmonic3d) throw new Error('WASM harmonic 3D solver not available.');
+  const work = harmonicWork(config);
+  if (config.solver && config.solver.nodes instanceof Map) {
+    config = { ...config, solver: input3DToWireObject(config.solver) };
+  }
+  const json = finiteWireJson(config);
+  let result;
+  try {
+    result = await run(json, stop);
+  } catch (e) {
+    const unavailable = e instanceof Error && (e.name === 'PoolUnavailableError' || e.message === HARMONIC_WORKER_UNAVAILABLE);
+    if (!unavailable) throw e;
+    if (work > HARMONIC_MAIN_THREAD_WORK) throw new HarmonicNeedsWorkerError();
+    result = JSON.parse(wasmSolveHarmonic3d(json));
+  }
+  return tagCertifyJob(result, { name: 'certify_harmonic_3d', args: [json] });
+}
+
+async function harmonic3DInWorkerLazy(json: string, stop: import('./solver-pool').SolveStop = {}): Promise<any> {
+  const { harmonic3DInWorker } = await import('./solver-pool');
+  return harmonic3DInWorker(json, stop);
 }
 
 // ─── Creep & Shrinkage Solvers ────────────────────────────────────

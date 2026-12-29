@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import ProMassWeights from './ProMassWeights.svelte';
   import ProPointMasses from './ProPointMasses.svelte';
   import { plainNumber } from '../../../lib/utils/units';
@@ -62,7 +63,7 @@
 
 <div class="ms" data-testid="mass-source">
   <div class="ms-head">
-    <span class="ms-title">{t('pro.massSource.title')}</span>
+    <span class="ms-title">{t('pro.massSource.title')}<InfoTip text={t('pro.massSource.selfWeight')} /></span>
     <select class="ms-sel" value={mode} onchange={(e) => setMode((e.target as HTMLSelectElement).value)} data-testid="mass-source-mode">
       <option value="none">{t('pro.massSource.mode.none')}</option>
       {#each MASS_PRESETS as p (p.id)}<option value={p.id}>{t(p.labelKey)}</option>{/each}
@@ -70,7 +71,6 @@
       {#if source?.kind === 'preset' && !preset}<option value={source.presetId}>{source.presetId}</option>{/if}
     </select>
   </div>
-  <div class="ms-hint">{t('pro.massSource.selfWeight')}</div>
 
   {#if preset}
     <div class="ms-params">
@@ -153,20 +153,20 @@
   }
   .ms-params { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .ms-label { font-size: 0.66rem; color: var(--st-text-3); display: flex; align-items: center; gap: 4px; }
-  .ms-hint { font-size: 0.6rem; color: var(--st-text-3); font-style: italic; }
+  .ms-hint { font-size: 0.62rem; color: var(--st-text-3); font-style: italic; }
   .ms-table { width: 100%; border-collapse: collapse; font-size: 0.68rem; }
   .ms-table th {
-    padding: 3px 5px; text-align: left; font-size: 0.6rem; font-weight: 600; color: var(--st-text-3);
+    padding: 3px 5px; text-align: left; font-size: 0.62rem; font-weight: 600; color: var(--st-text-3);
     text-transform: uppercase; background: var(--st-surface); border-bottom: 1px solid var(--st-surface-3);
   }
   .ms-table td { padding: 3px 5px; border-bottom: 1px solid var(--st-surface-2); color: var(--st-text-2); }
-  .ms-type { color: var(--st-text-3); font-family: monospace; font-size: 0.6rem; }
+  .ms-type { color: var(--st-text-3); font-family: monospace; font-size: 0.62rem; }
   .ms-num {
     width: 55px; padding: 3px 5px; font-size: 0.68rem; background: var(--st-surface);
     border: 1px solid var(--st-surface-3); border-radius: 3px; color: var(--st-text-2); text-align: right;
   }
   .ms-val { font-family: monospace; }
-  .ms-basis { font-size: 0.6rem; color: var(--st-text-3); }
+  .ms-basis { font-size: 0.62rem; color: var(--st-text-3); }
   .ms-basis.unlisted { color: var(--st-warn); }
   .ms-link {
     align-self: flex-start; padding: 2px 6px; font-size: 0.62rem; color: var(--st-interactive);

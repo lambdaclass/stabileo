@@ -23,7 +23,7 @@
   import ProfilePick from '../../viewport/ProfilePick.svelte';
 
   /** The typologies a drawn beam can take again; the foundation's and the lines of support have tools of their own. */
-  const EDITABLE = ['dropped', 'flat', 'inverted', 'below', 'edge', 'postTensioned', 'steel', 'timber'];
+  const EDITABLE = ['dropped', 'flat', 'inverted', 'below', 'postTensioned', 'steel', 'timber'];
   const levels = $derived(sortedLevels(modelStore.grid));
   const active = $derived.by(() => storeyAt(levels, uiStore.nodeCreateZ).ceiling?.id ?? null);
   const cm = (m: number) => Math.round(m * 100);
@@ -39,7 +39,7 @@
         const sec = modelStore.sections.get(sh.sectionId);
         const steel = sh.typology === 'steel';
         return [{ g, id: g.id, name: g.name, sh, typology: sh.typology ?? 'dropped', size: steel ? sec?.name ?? '' : `${cm(sh.width)}×${cm(sh.height)}`, len: Math.hypot(sh.b.x - sh.a.x, sh.b.y - sh.a.y), spans: els.length,
-          pinI: !!(first?.releaseI?.my && first.releaseI.mz), pinJ: !!(last?.releaseJ?.my && last.releaseJ.mz) }];
+          pinI: !!(first?.releaseI?.my || first?.releaseI?.mz), pinJ: !!(last?.releaseJ?.my || last?.releaseJ?.mz) }];
       }).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
       const bounds = boundariesAt(l.z).map((b) => { const [p, q] = b.nodes.map((n) => modelStore.nodes.get(n)!); return { ...b, len: Math.hypot(q!.x - p!.x, q!.y - p!.y) }; });
       return { level: l, rows, bounds };

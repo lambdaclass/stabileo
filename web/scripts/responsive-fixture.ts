@@ -14,7 +14,8 @@ export async function createResponsiveFixtureRenderer() {
     const browser = await chromium.launch({ executablePath: binary, headless: true });
     const url = server.resolvedUrls!.local[0]!;
     return {
-      async render(fixture: string, width: number): Promise<string> {
+      /** `budget` is the time the page has to load and fill `#checks`; a fixture that mounts the application's own graph needs more than the default on a busy worker. */
+      async render(fixture: string, width: number, budget = 45_000): Promise<string> {
         const started = performance.now();
         const page = await browser.newPage({ viewport: { width: Math.max(width, 900), height: 1100 }, deviceScaleFactor: 1 });
         const errors: string[] = [];
@@ -24,8 +25,8 @@ export async function createResponsiveFixtureRenderer() {
         try {
           await Promise.race([
             (async () => {
-              await page.goto(`${url}scripts/fixtures/${fixture}.html?width=${width}`, { timeout: Math.max(1, 45_000 - (performance.now() - started)) });
-              await page.waitForFunction(() => !!document.getElementById('checks')?.textContent?.trim(), undefined, { timeout: Math.max(1, 45_000 - (performance.now() - started)) });
+              await page.goto(`${url}scripts/fixtures/${fixture}.html?width=${width}`, { timeout: Math.max(1, budget - (performance.now() - started)) });
+              await page.waitForFunction(() => !!document.getElementById('checks')?.textContent?.trim(), undefined, { timeout: Math.max(1, budget - (performance.now() - started)) });
             })(),
             scriptError,
           ]);

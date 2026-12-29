@@ -8,8 +8,8 @@ defmodule StabileoRepo.Schemas.SignupSource do
 
   @type t :: %__MODULE__{}
 
-  @channels ~w(google meta search social referral email direct other)
-  @strings ~w(utm_source utm_medium utm_campaign utm_content utm_term gclid gbraid wbraid fbclid network trigger placement)a
+  @channels ~w(google meta tiktok x search social referral email direct other)
+  @strings ~w(utm_source utm_medium utm_campaign utm_content utm_term gclid gbraid wbraid fbclid ttclid twclid network trigger placement)a
   @texts ~w(referrer landing_path)a
 
   @timestamps_opts [type: :utc_datetime, updated_at: false]
@@ -26,6 +26,8 @@ defmodule StabileoRepo.Schemas.SignupSource do
     field(:gbraid, :string)
     field(:wbraid, :string)
     field(:fbclid, :string)
+    field(:ttclid, :string)
+    field(:twclid, :string)
     field(:network, :string)
     field(:referrer, :string)
     field(:landing_path, :string)

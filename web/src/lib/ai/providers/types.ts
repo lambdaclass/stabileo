@@ -1,18 +1,43 @@
 import { t } from '../../i18n';
 import type { ToolDef } from '../capabilities';
 
+export type ImageMediaType = 'image/png' | 'image/jpeg' | 'image/webp';
+
+export interface LlmImage {
+  mediaType: ImageMediaType;
+  /** Base64, without the data-URL prefix. */
+  data: string;
+}
+
 export interface LlmMessage {
   role: 'user' | 'assistant';
   content: string;
+  images?: LlmImage[];
 }
 
 export interface LlmRequest {
+  /** What stays the same from one request to the next; providers cache it, with the history. */
   system: string;
+  /**
+   * What changes with every request (the model on the canvas), sent at the head of the last message
+   * so it does not break the cached system prompt and history in front of it.
+   */
+  context?: string;
   messages: LlmMessage[];
   maxTokens: number;
   tools?: ToolDef[];
   json?: { name: string; schema: Record<string, unknown> };
   signal?: AbortSignal;
+  /** How hard the model thinks before answering; high when not given. */
+  effort?: 'medium' | 'high';
+  /** Called by the providers that stream: Anthropic, and the OpenAI-compatible ones through the Stabileo service. */
+  onProgress?: (p: LlmProgress) => void;
+}
+
+export interface LlmProgress {
+  phase: 'thinking' | 'writing';
+  tool?: string;
+  input?: unknown;
 }
 
 export interface LlmToolCall {
@@ -60,6 +85,16 @@ export class AiProviderError extends Error {
   }
 }
 
+/** The Stabileo AI service turned the request away (session, balance, busy, rate): said as it is, not as a bad answer. */
+export class AiServiceError extends Error {
+  readonly status?: number;
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = 'AiServiceError';
+    this.status = status;
+  }
+}
+
 export function abortError(): DOMException {
   return new DOMException('The request was cancelled', 'AbortError');
 }
@@ -84,12 +119,29 @@ export function shortDetail(message: string | undefined, apiKey = ''): string | 
 }
 
 export interface LlmProvider {
-  complete(apiKey: string, req: LlmRequest): Promise<LlmResponse>;
+  complete(apiKey: string, req: LlmRequest, serviceUrl?: string): Promise<LlmResponse>;
+}
+
+const ERROR_CHAIN = 8;
+
+/** The words of a failure that is not an Error: a provider's error event says them in `message` or in `error.message`. */
+export function wordsOf(v: unknown, deep = 0): string | undefined {
+  if (typeof v === 'string') return v;
+  if (!v || typeof v !== 'object' || deep > ERROR_CHAIN) return undefined;
+  const o = v as { message?: unknown; error?: unknown };
+  return typeof o.message === 'string' ? o.message : wordsOf(o.error, deep + 1);
+}
+
+/** A failure the provider's SDK did not type: a fetch cut mid-stream is the connection's, anything else keeps its words. */
+export function untypedFailure(err: unknown, apiKey = ''): AiProviderError {
+  const message = err instanceof Error ? err.message : wordsOf(err);
+  if (err instanceof TypeError && /fetch|network|load failed|terminated|aborted|reset/i.test(message ?? '')) return new AiProviderError('connection', undefined, shortDetail(message, apiKey));
+  return new AiProviderError('unknown', undefined, shortDetail(message, apiKey));
 }
 
 export function withoutKey(err: unknown, apiKey: string): unknown {
   if (err instanceof DOMException && err.name === 'AbortError') return err;
-  if (!(err instanceof AiProviderError)) return new AiProviderError('unknown');
+  if (!(err instanceof AiProviderError)) return untypedFailure(err, apiKey);
   if (apiKey && err.message.includes(apiKey.slice(0, 12))) return new AiProviderError(err.kind, err.status);
   return err;
 }

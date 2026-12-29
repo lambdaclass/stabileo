@@ -1,9 +1,9 @@
 import { BUILD_PUBLIC_LOCALES } from './build-locales';
 import { test, expect, type Page } from '@playwright/test';
-import { pickLanguage } from './fixtures';
+import { closeTabList, openTabList, pickLanguage } from './fixtures';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CHANGELOG } from '../src/lib/changelog';
+import { AREA_LABELS, CHANGELOG } from '../src/lib/changelog';
 import { COVERAGE_AREAS } from '../src/lib/coverage/types';
 
 /**
@@ -94,7 +94,7 @@ test.describe('blog', () => {
     await expect(weeks).toHaveCount(CHANGELOG.length);
     await expect(weeks.first()).toHaveAttribute('data-date', CHANGELOG[0].date);
     await expect(weeks.first().getByRole('heading', { level: 3 })).toHaveText(CHANGELOG[0].i18n.es.title);
-    await expect(weeks.first().getByRole('heading', { level: 4 }).first()).toHaveText('Motor');
+    await expect(weeks.first().getByRole('heading', { level: 4 }).first()).toHaveText(AREA_LABELS.es[CHANGELOG[0].areas[0]]);
     await expect(weeks.first().locator('li').first()).toHaveText(CHANGELOG[0].i18n.es.items[0]);
     await expect(page.getByRole('heading', { level: 2, name: 'Octubre de 2026' })).toBeVisible();
     await expectChangelogMonths(page, 'es');
@@ -108,7 +108,7 @@ test.describe('blog', () => {
 
     const shots = page.locator('.cl-shot img');
     await expect(shots).toHaveCount(CHANGELOG.filter((e) => e.shot).length);
-    await expect(shots.first()).toHaveAttribute('src', '/screenshots/changelog-basic-report-1600.webp');
+    await expect(shots.first()).toHaveAttribute('src', `/screenshots/${CHANGELOG.find((e) => e.shot)!.shot!.base}-1600.webp`);
     await shots.first().scrollIntoViewIfNeeded();
     await expect.poll(() => shots.first().evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 
@@ -166,14 +166,14 @@ test.describe('blog', () => {
     const cards = page.locator('#app .post-card');
     await expect(cards).not.toHaveCount(0);
     const all = await cards.count();
-    await page.getByTestId('blog-search').fill('nieve');
-    await expect(cards.first()).toHaveAttribute('data-slug', 'stabileo-0-6-1');
+    await page.getByTestId('blog-search').fill('Bredt');
+    await expect(cards.first()).toHaveAttribute('data-slug', 'torsion-bredt-saint-venant');
     expect(await cards.count()).toBeLessThan(all);
     await expect(page.getByTestId('blog-count')).toContainText(String(await cards.count()));
 
     await page.getByTestId('blog-view-list').click();
     await expect(page.getByTestId('blog-view-list')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#app .post-row').first()).toHaveAttribute('data-slug', 'stabileo-0-6-1');
+    await expect(page.locator('#app .post-row').first()).toHaveAttribute('data-slug', 'torsion-bredt-saint-venant');
 
     await page.getByTestId('blog-search').fill('zzzz sin resultados');
     await expect(page.getByTestId('blog-empty')).toBeVisible();
@@ -429,7 +429,7 @@ test.describe('blog', () => {
     await expect(links.first()).toHaveAttribute('target', '_blank');
 
     await page.goto('/app/pro?example=validation-06&e2e=1');
-    await expect(page.getByRole('tab', { name: /Validación 06/ })).toHaveAttribute('aria-selected', 'true', { timeout: 30_000 });
+    await expect(page.getByTestId('tab-switcher').locator('.mts-name')).toHaveText(/Validación 06/, { timeout: 30_000 });
     await expect.poll(() => page.evaluate(() => window.__stabileo?.elementIds().length ?? 0), { timeout: 30_000 }).toBe(25);
   });
 
@@ -441,13 +441,18 @@ test.describe('blog', () => {
     await expect(page.locator('[data-area="languages"] [data-state="available"]')).toContainText('Spanish');
     await expect(page.locator('[data-area="concrete"] [data-state="available"]')).toContainText('ACI 318-19');
     await expect(page.locator('[data-area="steel"] [data-state="available"]')).toContainText('CIRSOC 301-2018');
-    await expect(page.locator('[data-area="sections"] .coverage-total')).toHaveText(/^[\d,]+ sections$/);
+    await expect(page.locator('[data-area="sections"] .coverage-total')).toHaveText(/^[\d,]+ sections · Fully verified: [\d,]+$/);
+    await expect(page.locator('[data-area="concrete"] [data-state="available"] li', { hasText: 'CIRSOC 201-2025' }).locator('.coverage-chip-state')).toHaveText('Verified');
+    await expect(page.locator('[data-area="concrete"] [data-state="available"] li', { hasText: 'ACI 318-19' }).locator('.coverage-chip-state')).toHaveText('Validation pending');
 
     const map = page.locator('[data-testid="coverage-map"]');
     await expect(map.locator('path[data-country="AR"]')).toHaveAttribute('fill', 'var(--cov-available)');
     await expect(map.locator('path[data-country="NG"]')).not.toHaveAttribute('fill', 'var(--wm-empty)');
-    await page.locator('[data-area-option="concrete"]').click();
-    await expect(page.locator('[data-area-option="concrete"]')).toHaveAttribute('aria-checked', 'true');
+    const concrete = page.locator('[data-area-option="concrete"]');
+    await expect(async () => {
+      await concrete.click();
+      await expect(concrete).toHaveAttribute('aria-checked', 'true', { timeout: 1_000 });
+    }).toPass();
     await expect(map.locator('path[data-country="FR"]')).toHaveAttribute('fill', 'var(--cov-available)');
     await expect(map.locator('path[data-country="NG"]')).toHaveAttribute('fill', 'var(--wm-empty)');
 
@@ -460,120 +465,73 @@ test.describe('blog', () => {
     const first = await context.newPage();
     await first.clock.install();
     await first.goto('/app/basic?example=portal-frame&e2e=1');
-    await expect(first.getByRole('tab', { name: /Portal Frame/ })).toBeVisible({ timeout: 30_000 });
+    await expect(first.getByTestId('tab-switcher').locator('.mts-name')).toHaveText(/Portal Frame/, { timeout: 30_000 });
     await first.clock.fastForward(31_000);
     await expect.poll(() => first.evaluate(() => localStorage.getItem('stabileo-workspace') ?? '')).toContain('Portal Frame');
     await first.close();
 
     const page = await context.newPage();
     await page.goto('/app/pro?example=validation-06&e2e=1');
-    await expect(page.getByRole('tab', { name: /Validación 06/ })).toHaveAttribute('aria-selected', 'true', { timeout: 30_000 });
-    await expect(page.getByRole('tab', { name: /Portal Frame/ })).toHaveCount(1);
+    await expect(page.getByTestId('tab-switcher').locator('.mts-name')).toHaveText(/Validación 06/, { timeout: 30_000 });
+    await openTabList(page);
+    await expect(page.getByTestId('tab-switcher-row').filter({ hasText: /Portal Frame/ })).toHaveCount(1);
+    await closeTabList(page);
     await expect(page).toHaveURL(/\/app\/pro/);
     await expect.poll(() => page.evaluate(() => window.__stabileo?.elementIds().length ?? 0), { timeout: 30_000 }).toBe(25);
   });
 
   test('@smoke the CIRSOC post opens PRO on the check it describes', async ({ page }) => {
-    /*
-     * The other half of the embed contract: this post's subject lives in PRO's
-     * design workflow, not in Basic's section panel, so it opens `/app/pro`.
-     *
-     * The caption names the three buttons the reader has to press, and the
-     * editor inside the frame runs in the reader's language — so the caption
-     * has to name them in that language too. An English caption on a Spanish
-     * page sends someone hunting for a button that says something else.
-     */
-    /*
-     * Booted explicitly in Spanish. `boot`'s init script runs in EVERY frame,
-     * the embedded editor included, so leaving the default would have the
-     * harness itself force the iframe into English and then assert it is not.
-     */
+    // `boot`'s init script runs in every frame: the locale given here is also the embedded editor's.
     await boot(page, '/es/blog/verificacion-flexion-cirsoc-201', 'es');
 
     const embed = page.locator('.post-embed');
     await embed.scrollIntoViewIfNeeded();
     await expect(embed.locator('iframe')).toHaveCount(0);
-
     const caption = await embed.locator('figcaption').innerText();
-    expect(caption).toContain('Calcular solicitaciones');
-    /*
-     * «Calcular acero requerido», not «Verificar según norma».
-     *
-     * H2 renamed this command, and the rename is the correction: `runCodeCheck` reads results,
-     * demands and the code adapter and never looks at a provided bar — it publishes what the
-     * CODE REQUIRES. Sitting in a group labelled "Verify", ahead of "Design", it said the
-     * reinforcement had been checked before any existed.
-     *
-     * This caption had ALREADY worked around the old name in prose — "hasta que no hay barras
-     * no hay nada que verificar" — which is the same point the rename makes structurally. The
-     * post now names the button for what it does and keeps the explanation.
-     */
-    expect(caption).toContain('Calcular acero requerido');
-    // «Size…» is the one design command of interface A (it was «Diseñar todo»).
-    expect(caption).toContain('Dimensionar…');
 
     await embed.locator('.post-embed-start').click();
-    await expect(embed.locator('iframe')).toHaveAttribute('src', /\/app\/pro\?/);
+    await expect(embed.locator('iframe')).toHaveAttribute('src', /\/app\/pro\?.*proTab=rcSheets/);
 
     const app = page.frameLocator('.post-embed iframe');
-    // Design is off in a fresh browser: the link asks, and nothing of design is on until the
-    // reader answers. The caption names the answer, in this language.
-    expect(caption).toContain('Activar el diseño en esta visita');
-    const ask = app.getByTestId('toast-enable-design-link');
-    await expect(ask).toHaveText('Activar el diseño en esta visita', { timeout: 45_000 });
+    await expect(app.getByTestId('rc-sheets-panel')).toBeVisible({ timeout: 45_000 });
+    await expect(app.getByTestId('toast-enable-design-link')).toHaveCount(0);
     await expect(app.getByTestId('pr-stage-design')).toHaveCount(0);
-    await ask.click();
-    await expect(app.locator('body')).toContainText('CIRSOC 201', { timeout: 45_000 });
-    // The buttons the caption promises are really there, in this language.
-    await expect(app.getByTestId('cmd-compute-demands')).toHaveText('Calcular solicitaciones');
-    await expect(app.getByTestId('cmd-code-check')).toHaveText('Calcular acero requerido');
+    await expect(app.getByTestId('rc-code-select')).toHaveValue('cirsoc201-2025');
+    for (const [button, label] of [
+      ['pr-cmd-solve', 'Calcular'],
+      ['pr-cmd-rcSheets', 'Planillas de hormigón'],
+      ['rc-design', 'Dimensionar armaduras'],
+    ]) {
+      expect(caption).toContain(`"${label}"`);
+      await expect(app.getByTestId(button)).toContainText(label);
+    }
   });
 
-  /*
-   * The caption promises a RESULT, not just two labelled buttons — and that is
-   * the half that broke. It used to name two buttons and quote D/C = 0.81; the
-   * two buttons leave the table reading "no reinforcement / not verified", and
-   * 0.81 never appeared on screen at all. Asserting the labels exist could not
-   * catch that. This runs the flow the caption describes, to the end, and reads
-   * the number back.
-   */
   test('@slow the CIRSOC embed reaches the state its caption promises', async ({ page }) => {
     test.slow();
     await boot(page, '/es/blog/verificacion-flexion-cirsoc-201', 'es');
 
     const embed = page.locator('.post-embed');
     await embed.scrollIntoViewIfNeeded();
-    // The numbers read back below are the ones the caption quotes.
     const caption = await embed.locator('figcaption').innerText();
-    expect(caption).toContain('D/C = 0,94');
-    expect(caption).toContain('Gobierna la armadura máxima en el tramo (Max steel (span))');
+    expect(caption).toContain('En "Vigas" quedan las barras elegidas, la relación entre solicitación y resistencia, y la verificación que gobierna');
     await embed.locator('.post-embed-start').click();
 
     const app = page.frameLocator('.post-embed iframe');
-    // The reader's answer to the link's question first: design is off in a fresh browser.
-    await app.getByTestId('toast-enable-design-link').click({ timeout: 60_000 });
-    await expect(app.locator('body')).toContainText('CIRSOC 201', { timeout: 60_000 });
+    await expect(app.getByTestId('rc-sheets-panel')).toBeVisible({ timeout: 60_000 });
+    await app.getByTestId('pr-cmd-solve').click();
+    await expect(app.getByTestId('rc-sheets-panel')).toHaveCount(0, { timeout: 60_000 });
+    await app.getByTestId('pr-cmd-rcSheets').click();
+    await app.getByTestId('rc-design').click();
+    await expect(app.getByTestId('rc-open-beam')).toContainText('Vigas', { timeout: 60_000 });
+    await app.getByTestId('rc-open-beam').click();
 
-    // Exactly the three presses the caption asks for, in its order. Each wait is
-    // the toolbar's own disabled state — the workflow's real gate: code check arms
-    // only once demands exist and the previous run is no longer busy. A bare
-    // `toBeVisible` on the body would wait on nothing.
-    await app.getByTestId('cmd-compute-demands').click();
-    await expect(app.getByTestId('cmd-code-check')).toBeEnabled({ timeout: 60_000 });
-    await app.getByTestId('cmd-code-check').click();
-    await expect(app.getByTestId('cmd-autodesign')).toBeEnabled({ timeout: 60_000 });
-    await app.getByTestId('cmd-autodesign').click();
-    await app.getByTestId('desk-run').click();
-
-    const table = app.locator('body');
-    for (const id of [1, 2]) {
-      const row = app.getByTestId('design-row-' + id);
-      await expect(app.getByTestId('row-util-' + id)).toHaveText('0.94', { timeout: 90_000 });
-      await expect(row).toHaveAttribute('data-util', '0.935');
-      await expect(app.getByTestId('row-status-' + id)).toContainText('Verificada');
-      await expect(row.getByText('Max steel (span)', { exact: true })).toBeVisible();
-    }
-    await expect(table).not.toContainText('sin armadura');
+    const row = app.getByTestId('rc-row');
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText('2 Ø25');
+    await expect(row.getByTestId('rc-row-ratio')).toHaveText('0,80');
+    await expect(row.getByTestId('rc-row-governs')).toHaveText('Flexión');
+    await expect(row.getByTestId('rc-row-status')).toHaveText('Verifica');
   });
 
   /*
@@ -706,7 +664,7 @@ test.describe('blog', () => {
       .locator('link[rel="alternate"][hreflang]')
       .evaluateAll((els) => els.map((e) => `${e.getAttribute('hreflang')} ${e.getAttribute('href')}`).sort());
     // The languages the post is written in: the three it is published in, and any whose translation file exists.
-    const written = ['en', 'es', 'pt', ...['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru'].filter((l) =>
+    const written = ['en', 'es', 'pt', ...['de', 'fr', 'tr', 'hu', 'it', 'zh', 'nl', 'ru', 'id', 'ja', 'vi', 'ko', 'pl'].filter((l) =>
       existsSync(fileURLToPath(new URL(`../src/lib/blog/translations/${l}/${SLUG}.ts`, import.meta.url))))];
     expect(alts).toEqual([
       ...[...BUILD_PUBLIC_LOCALES].sort().filter((l) => written.includes(l)).map((l) => `${l} https://stabileo.com/${l}/blog/${SLUG}/`),
@@ -784,9 +742,10 @@ test.describe('blog', () => {
       await boot(page, '/');
       const section = page.locator('.landing section[data-section="blog"]');
       await section.scrollIntoViewIfNeeded();
-      const latest = section.locator('.blog-latest');
+      await expect(section.locator('.blog-card')).toHaveCount(3);
+      const latest = section.locator('.blog-grid');
       await expect(latest).toBeVisible();
-      await expect(latest.locator('.blog-latest-title')).not.toBeEmpty();
+      await expect(section.locator('.blog-card h3').first()).not.toBeEmpty();
 
       const button = section.locator('.btn-primary');
       const [card, link, box] = await Promise.all([latest.boundingBox(), button.boundingBox(), section.boundingBox()]);

@@ -42,6 +42,13 @@ describe('suggestLayerMappings', () => {
     expect(m.suggested).toBe('column');
     expect(m.confidence).toBe('medium');
   });
+
+  it('reads a layer named for the axes of an element as axes, not as that element', () => {
+    const names = ['Eje Muro', 'EJES COLUMNAS', 'Wall axis', 'GRID BEAMS', 'Muro1'];
+    const dxf = buildDxf({ layers: names, entities: names.map((l, k) => dxfLine(l, 0, k, 10, k)).join('\n') });
+    const roles = new Map(suggestLayerMappings(parseCadDxf(dxf, 'x.dxf'), 'm').map((x) => [x.layer, x.suggested]));
+    expect(names.map((n) => roles.get(n))).toEqual(['grid', 'grid', 'grid', 'grid', 'wall']);
+  });
 });
 
 describe('extractArchPlan', () => {

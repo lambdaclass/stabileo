@@ -125,6 +125,8 @@ export interface ListUsersParams {
   category?: string;
   min_days?: number;
   window?: number;
+  weeks?: number;
+  min_weeks?: number;
   require?: string;
 }
 
@@ -174,13 +176,83 @@ export interface AdminSettings {
   usage_telemetry_enabled?: boolean;
   cloud_projects_enabled?: boolean;
   save_requires_account?: boolean;
+  assignments_enabled?: boolean;
   editor_requires_account?: boolean;
   cloud_projects_limit?: number;
+  ai_service_enabled?: boolean;
+  ai_purchases_enabled?: boolean;
+  ai_markup_percent?: number;
+  ai_signup_grant_micros?: number;
   terms_version?: string;
 }
 
-export type AdminFlag = 'user_login_enabled' | 'usage_telemetry_enabled' | 'cloud_projects_enabled' | 'save_requires_account' | 'editor_requires_account';
-export type AdminSettingsUpdate = Partial<Record<AdminFlag, boolean>> & { cloud_projects_limit?: number };
+export type AdminFlag = 'user_login_enabled' | 'usage_telemetry_enabled' | 'cloud_projects_enabled' | 'save_requires_account' | 'assignments_enabled' | 'editor_requires_account' | 'ai_service_enabled' | 'ai_purchases_enabled';
+export type AdminNumber = 'cloud_projects_limit' | 'ai_markup_percent' | 'ai_signup_grant_micros';
+export type AdminSettingsUpdate = Partial<Record<AdminFlag, boolean>> & Partial<Record<AdminNumber, number>>;
+
+export interface AdminAiEntry {
+  id: string;
+  kind: string;
+  amount_micros: number;
+  balance_after_micros: number;
+  ai_request_id: string | null;
+  admin_id: string | null;
+  note: string | null;
+  inserted_at: string;
+}
+
+export interface AdminAiAccount {
+  account_id: string;
+  email: string;
+  balance_micros: number;
+  request: { id: string; message: string | null; inserted_at: string } | null;
+  entries: AdminAiEntry[];
+}
+
+export interface AdminAiUser {
+  id: string;
+  email: string;
+  name: string | null;
+  balance_micros: number;
+  requests: number;
+  charged_micros: number;
+  paid_cents: number;
+  last_request_at: string | null;
+  request_id: string | null;
+  requested_at: string | null;
+  request_message: string | null;
+}
+
+export interface AdminAiPayment {
+  id: string;
+  account_id: string;
+  email: string;
+  source: string;
+  amount_cents: number;
+  currency: string;
+  status: string;
+  refunded_cents: number;
+  paid_at: string | null;
+  inserted_at: string;
+}
+
+export interface AdminAiSummaryRow {
+  day: string;
+  provider: string;
+  model: string;
+  requests: number;
+  failed: number;
+  input_tokens: number;
+  output_tokens: number;
+  provider_cost_micros: number;
+  charged_micros: number;
+}
+
+export interface AdminAiModel {
+  available: boolean;
+  model: string;
+  models: string[];
+}
 
 export type AutoresearchProviderId = 'openrouter_api_key' | 'vast_api_key' | 'hf_token' | 'openai_compat_api_key';
 export type AutoresearchSecretSource = 'db' | 'env' | 'none';
@@ -250,6 +322,39 @@ export interface AutoresearchSummary {
   proved_count: number;
   queued_count: number;
   running_count: number;
+  pending_submissions_count?: number;
+}
+
+export interface AutoresearchDailyPoint {
+  date: string;
+  usd: number;
+  gpu_minutes: number;
+  attempts: number;
+  proved: number;
+  runs: number;
+}
+
+export interface AutoresearchModelBreakdown {
+  preset: string;
+  provider: string;
+  runs: number;
+  proved: number;
+  attempts: number;
+  usd_spent: number;
+  gpu_minutes: number;
+  usd_per_proof: number | null;
+}
+
+export interface AutoresearchWorkerPresence {
+  worker_id: string;
+  status: 'online' | 'stale';
+  providers: string[];
+  gpu: string;
+  max_workers: number;
+  active_run_id: string | null;
+  claims_count: number;
+  last_seen_at: string;
+  age_seconds: number;
 }
 
 export interface AutoresearchOverview {
@@ -258,6 +363,9 @@ export interface AutoresearchOverview {
   worker: AutoresearchWorkerStatus;
   worker_configured: boolean;
   summary: AutoresearchSummary;
+  daily_series?: AutoresearchDailyPoint[];
+  model_breakdown?: AutoresearchModelBreakdown[];
+  workers?: AutoresearchWorkerPresence[];
   presets: AutoresearchPreset[];
   problems: string[];
 }
@@ -279,6 +387,11 @@ export interface AutoresearchRun {
   max_attempts_per_problem: number;
   lean_timeout_s: number;
   forward_hf_token: boolean;
+  priority?: number;
+  max_retries?: number;
+  retry_count?: number;
+  workers?: number;
+  notes?: string;
   usd_spent: number;
   gpu_minutes: number;
   prompt_tokens: number;
@@ -287,13 +400,81 @@ export interface AutoresearchRun {
   proved: boolean;
   stop_reason: string | null;
   output_file: string | null;
+  has_proof?: boolean;
+  axioms?: string[];
   error_message: string | null;
   worker_id: string | null;
+  last_heartbeat_at?: string | null;
   requested_by: { id: string; email: string } | null;
   started_at: string | null;
   finished_at: string | null;
   inserted_at: string;
   updated_at: string;
+}
+
+export interface AutoresearchRunProof {
+  id: string;
+  problem: string;
+  preset: string;
+  provider: string;
+  status: AutoresearchRunStatus;
+  proved: boolean;
+  proof_code: string | null;
+  axioms: string[];
+  output_file: string | null;
+  stop_reason: string | null;
+  error_message: string | null;
+  finished_at: string | null;
+}
+
+export type AutoresearchSubmissionCategory =
+  | 'code_clause'
+  | 'solver_disagreement'
+  | 'open_problem'
+  | 'committee_reply';
+
+export type AutoresearchSubmissionStatus =
+  | 'pending'
+  | 'triaged'
+  | 'queued'
+  | 'resolved'
+  | 'dismissed';
+
+export interface AutoresearchSubmission {
+  id: string;
+  category: AutoresearchSubmissionCategory;
+  target: string;
+  inputs: string;
+  expected_vs_actual: string;
+  contact_email: string;
+  locale: string;
+  status: AutoresearchSubmissionStatus;
+  admin_notes: string;
+  linked_run_id: string | null;
+  linked_run: {
+    id: string;
+    status: AutoresearchRunStatus;
+    problem: string;
+    preset: string;
+    proved: boolean;
+  } | null;
+  reviewed_by: { id: string; email: string } | null;
+  reviewed_at: string | null;
+  inserted_at: string;
+  updated_at: string;
+}
+
+export interface TriageAutoresearchSubmissionInput {
+  status: AutoresearchSubmissionStatus;
+  admin_notes?: string;
+}
+
+export interface PromoteAutoresearchSubmissionInput {
+  problem?: string;
+  preset?: string;
+  priority?: number;
+  dry_run?: boolean;
+  notes?: string;
 }
 
 export interface EnqueueAutoresearchRunInput {
@@ -310,6 +491,20 @@ export interface EnqueueAutoresearchRunInput {
   max_attempts_per_problem?: number;
   lean_timeout_s?: number;
   forward_hf_token?: boolean;
+  priority?: number;
+  max_retries?: number;
+  workers?: number;
+  notes?: string;
+}
+
+export interface EnqueueAutoresearchBatchInput extends Omit<EnqueueAutoresearchRunInput, 'problem'> {
+  problems?: string[];
+  skip_active_or_proved?: boolean;
+}
+
+export interface EnqueueAutoresearchBatchResult {
+  enqueued: AutoresearchRun[];
+  skipped: string[];
 }
 
 export interface Count { label: string; count: number }
@@ -318,6 +513,13 @@ export interface Daily { day: string; count: number }
 export type UsageBreakdown =
   | 'tools' | 'diagrams' | 'advanced' | 'examples' | 'exports' | 'step_methods' | 'gate_actions'
   | 'solve_outcomes' | 'solve_dims' | 'modes' | 'versions' | 'locales';
+
+export interface TutorialRow {
+  tutorial: string;
+  started: number;
+  done: number;
+  left_at: { card: string; count: number }[];
+}
 
 export interface InsightsSummary {
   days: number;
@@ -335,6 +537,7 @@ export interface InsightsSummary {
   };
   usage: Record<UsageBreakdown, Count[]>;
   gate: { asked: number; passed: number };
+  tutorials?: TutorialRow[];
   accounts: { total: number; new: number; active_period?: number; active_1d?: number; active_7d: number; active_30d?: number; sign_ups: Daily[]; consents: { usage_analytics: number; model_research: number } };
   projects: { total: number; accounts: number; by_mode: Count[]; limit: number };
   feedback: { new: number };
@@ -358,7 +561,7 @@ export type FeedbackStatus = 'new' | 'read' | 'done';
 
 export interface AdminFeedback {
   id: string;
-  kind: 'bug' | 'idea' | 'question' | 'other';
+  kind: 'bug' | 'idea' | 'question' | 'other' | 'glossary' | 'ai_tokens';
   message: string;
   contact_email: string | null;
   page: string | null;
@@ -431,7 +634,7 @@ export interface ForceLogoutResult {
 
 export const ADMIN_BASE = '/api/v1/admin';
 
-const PARAM_ORDER: (keyof ListUsersParams | 'basis')[] = ['search', 'status', 'channel', 'institution', 'active_within', 'inactive_for', 'category', 'min_days', 'window', 'require', 'basis', 'sort_by', 'sort_dir', 'limit', 'offset'];
+const PARAM_ORDER: (keyof ListUsersParams | 'basis')[] = ['search', 'status', 'channel', 'institution', 'active_within', 'inactive_for', 'category', 'min_days', 'window', 'weeks', 'min_weeks', 'require', 'basis', 'sort_by', 'sort_dir', 'limit', 'offset'];
 
 export function usersQueryString(params: ListUsersParams | ListAllowedEmailsParams | UserMapParams = {}): string {
   const qs = new URLSearchParams();
@@ -454,8 +657,8 @@ export function googleSignInUrl(): string {
   return `${API_URL}${ADMIN_BASE}/auth/google`;
 }
 
-/** The definition of active the row's category is worked out with; without it the server uses its default. */
-export type CategoryBasis = Pick<ListUsersParams, 'min_days' | 'window' | 'require'>;
+/** The definition of active the row's category is worked out with; without it the server uses the panel's. */
+export type CategoryBasis = Pick<ListUsersParams, 'min_days' | 'window' | 'weeks' | 'min_weeks' | 'require'>;
 
 function userPath(id: string, action?: string, basis?: CategoryBasis): string {
   return `${ADMIN_BASE}/users/${encodeURIComponent(id)}${action ? `/${action}` : ''}${basis ? usersQueryString(basis) : ''}`;
@@ -508,6 +711,40 @@ export const adminApi = {
 
   forceLogout(id: string, basis?: CategoryBasis): Promise<ForceLogoutResult> {
     return request<ForceLogoutResult>('POST', userPath(id, 'force-logout', basis), { auth: true });
+  },
+
+  async aiAccount(id: string): Promise<AdminAiAccount> {
+    return (await request<{ data: AdminAiAccount }>('GET', `${ADMIN_BASE}/ai/accounts/${encodeURIComponent(id)}?limit=10`, { auth: true })).data;
+  },
+
+  async aiGrant(id: string, amountMicros: number, note: string): Promise<AdminAiEntry> {
+    const body = { amount_micros: amountMicros, note };
+    return (await request<{ data: AdminAiEntry }>('POST', `${ADMIN_BASE}/ai/accounts/${encodeURIComponent(id)}/grants`, { body, auth: true })).data;
+  },
+
+  async aiSetBalance(id: string, targetMicros: number, note: string): Promise<AdminAiEntry> {
+    const body = { target_micros: targetMicros, note };
+    return (await request<{ data: AdminAiEntry }>('POST', `${ADMIN_BASE}/ai/accounts/${encodeURIComponent(id)}/grants`, { body, auth: true })).data;
+  },
+
+  listAiAccounts(params: ListParams = {}): Promise<Page<AdminAiUser>> {
+    return request<Page<AdminAiUser>>('GET', `${ADMIN_BASE}/ai/accounts${listQuery(params)}`, { auth: true });
+  },
+
+  listAiPayments(params: ListParams = {}): Promise<Page<AdminAiPayment>> {
+    return request<Page<AdminAiPayment>>('GET', `${ADMIN_BASE}/ai/payments${listQuery(params)}`, { auth: true });
+  },
+
+  async aiSummary(): Promise<AdminAiSummaryRow[]> {
+    return (await request<{ data: AdminAiSummaryRow[] }>('GET', `${ADMIN_BASE}/ai/summary`, { auth: true })).data;
+  },
+
+  async aiModel(): Promise<AdminAiModel> {
+    return (await request<{ data: AdminAiModel }>('GET', `${ADMIN_BASE}/ai/model`, { auth: true })).data;
+  },
+
+  async setAiModel(model: string): Promise<AdminAiModel> {
+    return (await request<{ data: AdminAiModel }>('PUT', `${ADMIN_BASE}/ai/model`, { body: { model }, auth: true })).data;
   },
 
   async getSettings(): Promise<AdminSettings> {
@@ -614,7 +851,53 @@ export const adminApi = {
     return (await request<{ data: AutoresearchRun }>('POST', `${ADMIN_BASE}/autoresearch/runs`, { body: input, auth: true })).data;
   },
 
+  async enqueueAutoresearchBatch(input: EnqueueAutoresearchBatchInput): Promise<EnqueueAutoresearchBatchResult> {
+    return (await request<{ data: EnqueueAutoresearchBatchResult }>('POST', `${ADMIN_BASE}/autoresearch/runs/batch`, { body: input, auth: true })).data;
+  },
+
+  async updateAutoresearchRunPriority(id: string, priority: number): Promise<AutoresearchRun> {
+    return (await request<{ data: AutoresearchRun }>('PATCH', `${ADMIN_BASE}/autoresearch/runs/${encodeURIComponent(id)}/priority`, { body: { priority }, auth: true })).data;
+  },
+
+  async requeueAutoresearchRun(id: string): Promise<AutoresearchRun> {
+    return (await request<{ data: AutoresearchRun }>('POST', `${ADMIN_BASE}/autoresearch/runs/${encodeURIComponent(id)}/requeue`, { auth: true })).data;
+  },
+
+  async getAutoresearchRunProof(id: string): Promise<AutoresearchRunProof> {
+    return (await request<{ data: AutoresearchRunProof }>('GET', `${ADMIN_BASE}/autoresearch/runs/${encodeURIComponent(id)}/proof`, { auth: true })).data;
+  },
+
   async cancelAutoresearchRun(id: string): Promise<AutoresearchRun> {
     return (await request<{ data: AutoresearchRun }>('POST', `${ADMIN_BASE}/autoresearch/runs/${encodeURIComponent(id)}/cancel`, { auth: true })).data;
+  },
+
+  listAutoresearchSubmissions(params: ListParams = {}): Promise<Page<AutoresearchSubmission>> {
+    return request<Page<AutoresearchSubmission>>('GET', `${ADMIN_BASE}/autoresearch/submissions${listQuery(params)}`, { auth: true });
+  },
+
+  async triageAutoresearchSubmission(
+    id: string,
+    input: TriageAutoresearchSubmissionInput,
+  ): Promise<AutoresearchSubmission> {
+    return (
+      await request<{ data: AutoresearchSubmission }>(
+        'PATCH',
+        `${ADMIN_BASE}/autoresearch/submissions/${encodeURIComponent(id)}`,
+        { body: input, auth: true },
+      )
+    ).data;
+  },
+
+  async promoteAutoresearchSubmission(
+    id: string,
+    input: PromoteAutoresearchSubmissionInput,
+  ): Promise<{ submission: AutoresearchSubmission; run: AutoresearchRun }> {
+    return (
+      await request<{ data: { submission: AutoresearchSubmission; run: AutoresearchRun } }>(
+        'POST',
+        `${ADMIN_BASE}/autoresearch/submissions/${encodeURIComponent(id)}/promote`,
+        { body: input, auth: true },
+      )
+    ).data;
   },
 };

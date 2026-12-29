@@ -23,7 +23,7 @@ export interface PostAnalysisLine {
 export interface PostAnalysisInput {
   diagnostics: readonly SolverDiagnostic[];
   /** Equilibrium of each solved case: applied plus reactions over their scale. */
-  statics: ReadonlyArray<{ caseName: string; worstRelative: number; uncovered: readonly string[] }> | null;
+  statics: ReadonlyArray<{ caseName: string; worstRelative: number; uncovered: readonly string[]; forcesOnly?: boolean }> | null;
   pdelta: { converged: boolean; iterations: number; isStable: boolean; b2Factor: number } | null;
   mechanism: { mechanismModes: number; mechanismNodes: readonly number[]; unconstrainedDofs: ReadonlyArray<{ nodeId: number }> } | null;
   /** Members the design reads that it does not approve; null with the design off. */
@@ -38,6 +38,9 @@ export const POST_ANALYSIS_BALANCED = 1e-6;
 export const POST_ANALYSIS_UNBALANCED = 1e-3;
 
 const pct = (r: number) => `${(r * 100).toPrecision(2)} %`;
+
+/** Rounding alone leaves about 1e-16 of the load: that reads as 0. */
+const residualText = (r: number): string => (r < 1e-12 ? '0' : r.toExponential(1));
 
 export function postAnalysisLines(input: PostAnalysisInput, tr: Tr): PostAnalysisLine[] {
   const out: PostAnalysisLine[] = [];
@@ -67,7 +70,9 @@ export function postAnalysisLines(input: PostAnalysisInput, tr: Tr): PostAnalysi
         out.push({ part: 'analysis', severity: 'warning', text: tr('post.partial', { name: name(r) }), ...uncovered(r) });
       } else balanced.push(r.worstRelative);
     }
-    if (balanced.length) out.push({ part: 'analysis', severity: 'ok', text: tr(balanced.length === 1 ? 'post.balancedOne' : 'post.balanced', { n: balanced.length, residual: Math.max(...balanced).toExponential(1) }) });
+    if (balanced.length) out.push({ part: 'analysis', severity: 'ok', text: tr(balanced.length === 1 ? 'post.balancedOne' : 'post.balanced', { n: balanced.length, residual: residualText(Math.max(...balanced)) }) });
+    const forcesOnly = input.statics.filter((r) => r.forcesOnly).map(name);
+    if (forcesOnly.length) out.push({ part: 'analysis', severity: 'info', text: tr('post.forcesOnly', { names: forcesOnly.join(', ') }) });
   }
 
   if (input.pdelta) {

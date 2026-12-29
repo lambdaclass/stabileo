@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { untrack } from 'svelte';
   import { modelStore, resultsStore } from '../../lib/store';
   import { t } from '../../lib/i18n';
@@ -85,15 +86,13 @@
       <span class="sum" data-testid="mat-form-extra-summary">{extraSummary}</span>
     </summary>
     <label class="row">
-      <span class="lbl">{t('matEdit.fy')} <i>f<sub>y</sub></i></span>
+      <span class="lbl">{t('matEdit.fy')} <i>f<sub>y</sub></i><InfoTip text={t('matEdit.fyHelp')} /></span>
       <QuantityInput nullable cls="field" wrap="q" testid="mat-form-fy" quantity="stress" placeholder={t('matEdit.optional')} bind:value={form.fy} bind:invalidText={badFy} />
     </label>
-    <p class="note">{t('matEdit.fyHelp')}</p>
     <label class="row">
-      <span class="lbl">{t('matEdit.alpha')} <i>α</i></span>
+      <span class="lbl">{t('matEdit.alpha')} <i>α</i><InfoTip text={t('materials.alphaHelp')} /></span>
       <span class="q"><input class="field" type="text" inputmode="text" placeholder={familyAlpha} bind:value={form.alpha} data-testid="mat-form-alpha" /><span class="unit">10⁻⁶/°C</span></span>
     </label>
-    <p class="note">{t('materials.alphaHelp')}</p>
   </details>
 
   {#if !read.ok}

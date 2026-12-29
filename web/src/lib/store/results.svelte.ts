@@ -1105,7 +1105,10 @@ function createResultsStore() {
     },
 
     get showReactions() { return showReactions; },
-    set showReactions(v: boolean) { showReactions = v; },
+    set showReactions(v: boolean) {
+      showReactions = v;
+      if (_viewBeforeClear) _viewBeforeClear = { ..._viewBeforeClear, reactions: v };
+    },
 
     get showConstraintForces() { return showConstraintForces; },
     set showConstraintForces(v: boolean) { showConstraintForces = v; },
@@ -1305,8 +1308,8 @@ function createResultsStore() {
       _viewBeforeClear = null;
       if (!v) return;
       const valid: DiagramType[] = is3D
-        ? ['deformed', 'momentY', 'momentZ', 'shearY', 'shearZ', 'axial', 'torsion', 'axialColor', 'colorMap']
-        : ['deformed', 'moment', 'shear', 'axial', 'colorMap', 'axialColor'];
+        ? ['deformed', 'momentY', 'momentZ', 'shearY', 'shearZ', 'axial', 'torsion', 'axialColor', 'colorMap', 'despiece']
+        : ['deformed', 'moment', 'shear', 'axial', 'colorMap', 'axialColor', 'despiece'];
       if (v.diagram === 'none') diagramType = 'none';
       else if (valid.includes(v.diagram)) { diagramType = v.diagram; _lastDiagramType = v.diagram; }
       if (v.view === 'envelope' && is3D && v.named) {
@@ -1506,6 +1509,11 @@ function createResultsStore() {
       return this.results3D?.elementForces.find(f => f.elementId === elementId);
     },
 
+    /** The member's forces in one load state, or undefined while an envelope is shown: its end forces mix states. */
+    loadStateForces3D(elementId: number): ElementForces3D | undefined {
+      return api.isEnvelopeActive ? undefined : this.getElementForces3D(elementId);
+    },
+
     get maxDisplacement3D(): number {
       const r = this.results3D;
       if (!r) return 0;
@@ -1562,6 +1570,11 @@ function createResultsStore() {
 
     getElementForces(elementId: number) {
       return this.results?.elementForces.find(f => f.elementId === elementId);
+    },
+
+    /** The member's forces in one load state, or undefined while an envelope is shown: its end forces mix states. */
+    loadStateForces(elementId: number): ElementForces | undefined {
+      return api.isEnvelopeActive || movingLoadShowEnvelope ? undefined : this.getElementForces(elementId);
     },
 
     get maxMoment(): number {

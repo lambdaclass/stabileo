@@ -1,6 +1,6 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import ConcreteBatchAssignment from './design/ConcreteBatchAssignment.svelte';
-  import Hint from './Hint.svelte';
   import { modelStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
   import { DESIGN_KINDS, type DesignKind } from '../../lib/model/design-data';
@@ -17,8 +17,7 @@
 </script>
 
 <section class="pk-card" data-testid="design-data-concrete">
-  <h5 class="cl-h">{t('designData.concrete')}</h5>
-  <Hint text={t(__PUBLIC_FEATURES__.proRcSheets ? 'rcSheets.designData.concreteHint' : 'designData.concreteHint')} />
+  <h5 class="cl-h">{t('designData.concrete')}<InfoTip text={t(__PUBLIC_FEATURES__.proRcSheets ? 'rcSheets.designData.concreteHint' : 'designData.concreteHint')} /></h5>
   {#if concretes.length === 0}<p class="pk-hint cl-hint">{t('designData.noConcrete')}</p>
   {:else}
     {#if __PUBLIC_FEATURES__.proRcSheets}

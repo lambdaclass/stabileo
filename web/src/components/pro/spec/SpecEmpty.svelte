@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * What a Specifications part shows before anything is selected: what can be edited there, and
    * the two ways to choose what to edit, picking it in the model or typing its ids.
@@ -81,7 +82,7 @@
     <h4 class="pk-heading">{t('spec.empty.edits')}</h4>
     <ul class="se-list">
       {#each items as it (it.title)}
-        <li><span class="se-name">{t(it.title)}</span><span class="pk-hint">{t(it.hint)}</span></li>
+        <li><span class="se-name">{t(it.title)}<InfoTip text={t(it.hint)} /></span></li>
       {/each}
     </ul>
   </section>
@@ -89,7 +90,6 @@
 
 <style>
   .se-lead { margin: 0; color: var(--st-text); }
-  .se-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
-  .se-list li { display: flex; flex-direction: column; gap: 1px; }
-  .se-name { color: var(--st-text); font-weight: 600; }
+  .se-list { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .se-name { color: var(--st-text); }
 </style>

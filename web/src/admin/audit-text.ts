@@ -1,13 +1,25 @@
-import { t, tp } from '../lib/i18n';
+import { i18n, t, tp } from '../lib/i18n';
 import type { AuditEntry } from '../lib/api/admin';
+import { fromApi } from './active-definition.svelte';
+import { definitionCopy, definitionRule } from './definition-copy';
+import { fmtOverview } from './overview-copy';
+import { autoresearchCopy, fillCopy } from './autoresearch-copy';
+import { formatTokens } from '../lib/ai/balance-format';
 
 const SETTING_LABEL: Record<string, string> = {
   user_login_enabled: 'admin.settings.userLogin',
   usage_telemetry_enabled: 'admin.settings.usageTelemetry',
   cloud_projects_enabled: 'admin.settings.cloudProjects',
   save_requires_account: 'admin.settings.saveRequiresAccount',
+  assignments_enabled: 'admin.settings.assignments',
   editor_requires_account: 'admin.settings.editorRequiresAccount',
   cloud_projects_limit: 'admin.settings.projectLimit',
+  ai_service_enabled: 'admin.settings.aiService',
+  ai_purchases_enabled: 'admin.settings.aiPurchases',
+  ai_margin_percent: 'admin.settings.aiMargin',
+  ai_token_value_micros: 'admin.settings.aiTokenValue',
+  ai_markup_percent: 'admin.settings.aiMarkup',
+  ai_signup_grant_micros: 'admin.settings.aiSignupGrant',
 };
 
 function text(value: unknown): string {
@@ -34,6 +46,10 @@ export function auditSentence(entry: AuditEntry): string {
         status: t(`admin.feedback.status.${text(d.status)}`),
         excerpt: text(d.excerpt) || '…',
       });
+    case 'ai.model':
+      return tp('admin.audit.s.aiModel', { model: text(d.model) });
+    case 'ai.grant':
+      return tp('admin.audit.s.aiGrant', { amount: formatTokens(Number(d.amount_micros ?? 0), 'en'), note: text(d.note) });
     case 'account.annotate':
       return tp('admin.audit.s.annotate', { fields: (Array.isArray(d.fields) ? d.fields : Object.keys(d)).join(', ') || '—' });
     case 'institution.create': return tp('admin.audit.s.institutionCreate', { name: text(d.name) });
@@ -49,7 +65,22 @@ export function auditSentence(entry: AuditEntry): string {
     case 'autoresearch.worker_token_rotate': return tp('admin.audit.s.autoresearchWorkerRotate', { hint: text(d.hint) });
     case 'autoresearch.worker_token_revoke': return t('admin.audit.s.autoresearchWorkerRevoke');
     case 'autoresearch.run_enqueue': return tp('admin.audit.s.autoresearchRunEnqueue', { preset: text(d.preset), problem: text(d.problem) });
+    case 'autoresearch.batch_enqueue': return tp('admin.audit.s.autoresearchBatchEnqueue', { count: text(d.enqueued_count ?? 0), preset: text(d.preset) });
+    case 'autoresearch.run_priority': return tp('admin.audit.s.autoresearchRunPriority', { problem: text(d.problem), priority: text(d.priority) });
+    case 'autoresearch.run_requeue': return tp('admin.audit.s.autoresearchRunRequeue', { preset: text(d.preset), problem: text(d.problem) });
     case 'autoresearch.run_cancel': return tp('admin.audit.s.autoresearchRunCancel', { preset: text(d.preset), problem: text(d.problem) });
+    case 'autoresearch.submission_triage':
+      return fillCopy(autoresearchCopy(i18n.locale).auditSubmissionTriage, {
+        category: text(d.category),
+        status: text(d.status),
+      });
+    case 'autoresearch.submission_promote':
+      return fillCopy(autoresearchCopy(i18n.locale).auditSubmissionPromote, {
+        category: text(d.category),
+        preset: text(d.preset),
+        problem: text(d.problem),
+      });
+    case 'active_definition.update': return fmtOverview(definitionCopy().audit, { rule: definitionRule(fromApi(d)) });
     case 'settings.update':
       return Object.entries(d).map(([k, v]) => settingChange(k, v)).join(' · ');
     default:

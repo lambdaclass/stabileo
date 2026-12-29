@@ -22,6 +22,8 @@ test.describe('@smoke foundations in the model', () => {
 
     await ribbonCmd(page, 'foundations');
     await expect(page.getByTestId('foundation-model-panel')).toBeVisible();
+    const manual = page.getByTestId('foundation-manual');
+    if (await manual.getAttribute('open') === null) await manual.locator('> summary').click();
     await page.getByTestId('foundation-line-minX').check();
     await page.getByTestId('foundation-place').click();
     await expect(page.getByTestId('foundation-status')).toContainText('6');

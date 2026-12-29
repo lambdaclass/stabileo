@@ -5,8 +5,9 @@
 //   - syncNodes(), syncElements(), syncSupports(), syncLoads(), syncSelection()
 
 import { unifiedPlates } from '../features';
+import { sharedValue } from './shared-value.svelte';
 import { userVecParts } from '../axes/user-names';
-import { meshHidden, meshOnlyNodes, hiddenPlateMeshNodes, platesAsPieces, syncShellMembers } from './shell-members';
+import { shellContourActive, meshHidden, meshOnlyNodes, hiddenPlateMeshNodes, platesAsPieces, syncShellMembers } from './shell-members';
 import { plateLoadLayers, type PieceLoad } from './plate-load-layers';
 import { shellLoadDirection, shellLoadExtent, shellLoadSamples } from '../engine/shell-load-integration';
 import { distributedGlobalEnds } from '../engine/member-loads';
@@ -31,7 +32,7 @@ import { createElementGroup } from '../three/create-element-mesh';
 import { createSupportGizmo } from '../three/create-support-gizmo';
 import type { SupportGizmoType } from '../three/create-support-gizmo';
 import { createLoadArrowsBatched } from '../three/load-arrows-batched';
-import { COLORS, setGroupColor, disposeObject } from '../three/selection-helpers';
+import { COLORS, setGroupColor, disposeObject, liftSelected } from '../three/selection-helpers';
 import { createPhysicalPlateMesh, createPlateMesh, createQuadMesh, shellColorForMaterial, paintShell, paintShellEdge, restoreShellColor } from '../three/create-shell-mesh';
 import { computeLocalAxes3D } from '../engine/local-axes-3d';
 import { createLocalAxesTriad } from '../three/create-local-axes';
@@ -51,11 +52,11 @@ function materialTint(materialId: number | undefined): number | undefined {
   return f === 'steel' || f === 'timber' ? TINT[f]() : undefined;
 }
 import { physicalPlates, plateFaceShift } from '../store/physical-plates';
-import { asBuiltShellKeys, asBuiltShown } from './building-detail';
-import { byElement, memberElementColour, shellFaceColour } from './model-colours.svelte';
+import { asBuiltRibElements, asBuiltShellKeys, asBuiltShown } from './building-detail';
+import { byElement, memberElementColour, modelColours, shellFaceColour } from './model-colours.svelte';
 import { physicalDataOf } from '../model/physical';
 import { piece } from '../store/curved-members';
-import { plateGeometry, plateLoops } from '../model/physical/plate';
+import { facingUp, plateGeometry, plateLoops } from '../model/physical/plate';
 import { syncStairSteps } from './stair-steps-sync';
 import type { SolverNode3D } from '../engine/types-3d';
 import {
@@ -213,12 +214,12 @@ function* iterateIds(ni: NodesInstanced): IterableIterator<[number, number]> {
 
 /**
  * A member's colour when nothing is selected and no result owns it: its category's (section,
- * material or group, `uiStore.elementColorMode`), in PRO's solid views what it is (`model-colours`), or the type colour, frame or truss.
+ * material or group, `uiStore.elementColorMode`), in PRO what it is (`model-colours`: in the solid views, and in lines too by role), or the type colour, frame or truss.
  */
-function memberBaseColour(elem: { id: number; type?: string; materialId: number; sectionId: number; nodeI: number; nodeJ: number }, wireframe: boolean, groupOf: Map<number, number> | null): number {
+function memberBaseColour(elem: { id: number; type?: string; materialId: number; sectionId: number; nodeI: number; nodeJ: number; behaviour?: string; cablePretension?: number }, wireframe: boolean, groupOf: Map<number, number> | null): number {
   const cat = colourCategory(elem, uiStore.elementColorMode, groupOf ? (id) => groupOf.get(id) : undefined);
   if (cat !== null) return categoryHex(cat);
-  if (!wireframe && byElement()) return memberElementColour(elem);
+  if (byElement() && (!wireframe || modelColours.scheme === 'role')) return memberElementColour(elem);
   const isTruss = elem.type === 'truss';
   return wireframe ? (isTruss ? COLORS.truss : COLORS.frameWire) : (isTruss ? COLORS.truss : COLORS.frame);
 }
@@ -260,6 +261,9 @@ export function syncElements(ctx: SceneSyncContext): void {
     const ls = physicalOf(id);
     return ls ? ls.map((l) => `${l.z0.toFixed(4)}:${l.z1.toFixed(4)}:${l.polygons.map((p) => p.outer.map(([x, y]) => `${x.toFixed(4)},${y.toFixed(4)}`).join(';')).join('/')}`).join('|') : '';
   };
+  const mapDt = resultsStore.screen.diagram;
+  const mapOwnsColors = resultsStore.screen.results3D != null
+    && (mapDt === 'axialColor' || mapDt === 'colorMap' || mapDt === 'verification');
   // Signature captures everything that forces a rebuild of the element mesh:
   // endpoint positions, type, hinges, section geometry, roll, render mode.
   for (const [id, elem] of storeElements) {
@@ -298,9 +302,6 @@ export function syncElements(ctx: SceneSyncContext): void {
        * these colours; `syncColorMap3D` sets them and turning the map off
        * restores the type default on the next sync.
        */
-      const mapDt = resultsStore.screen.diagram;
-      const mapOwnsColors = resultsStore.screen.results3D != null
-        && (mapDt === 'axialColor' || mapDt === 'colorMap' || mapDt === 'verification');
       if (!mapOwnsColors) {
         const baseColor = memberBaseColour(elem, renderMode === 'wireframe', groupOf);
         if (eb.getBaseColor(id) !== baseColor) {
@@ -435,6 +436,7 @@ export function syncElements(ctx: SceneSyncContext): void {
   // Only the wireframe primary renders the batched LineSegments2.
   eb.mesh.visible = renderMode === 'wireframe';
   eb.flush();
+  ghostDetailedSlabs(ctx);
 }
 
 /**
@@ -566,8 +568,9 @@ function syncShellsNow(ctx: SceneSyncContext): void {
   syncShellMembers(ctx, project2D, merged);
   const drawn = (key: string) => !merged || uiStore.selectedShells.has(key);
   const physical = renderMode === 'sections' && !project2D ? projectPhysicalFrame() : null;
+  const netOf = (key: string) => physical?.slab.get(key) ?? physical?.wall.get(key);
   const netKey = (key: string) => {
-    const s = physical?.slab.get(key);
+    const s = netOf(key);
     return s ? `|ph:${s.volume.toFixed(9)}:${s.layers.length}` : '';
   };
 
@@ -606,7 +609,7 @@ function syncShellsNow(ctx: SceneSyncContext): void {
     }
     const group = createPlateMesh(n0, n1, n2, id, {
       renderMode, thickness: plate.thickness, faceColor,
-      ...(physical?.slab.get(key) ? { physicalLayers: physical.slab.get(key)!.layers } : {}),
+      ...(netOf(key) ? { physicalLayers: netOf(key)!.layers } : {}),
     });
     group.userData.shellSig = signature;
     ctx.shellsParent.add(group);
@@ -635,7 +638,7 @@ function syncShellsNow(ctx: SceneSyncContext): void {
     }
     const group = createQuadMesh(n0, n1, n2, n3, id, {
       renderMode, thickness: quad.thickness, faceColor,
-      ...(physical?.slab.get(key) ? { physicalLayers: physical.slab.get(key)!.layers } : {}),
+      ...(netOf(key) ? { physicalLayers: netOf(key)!.layers } : {}),
     });
     group.userData.shellSig = signature;
     ctx.shellsParent.add(group);
@@ -647,6 +650,7 @@ function syncShellsNow(ctx: SceneSyncContext): void {
   for (const pl of physicalPlates()) {
     if ((pl.group.members.quads?.length ?? 0) + (pl.group.members.plates?.length ?? 0) > 0) continue;
     const key = `P${pl.id}`;
+    if (viewVisibility.isShellHidden(key)) continue;
     const geo = plateGeometry(modelStore, pl.group);
     if (!geo) continue;
     // The outline as drawn, its curved sides sampled: the face is triangulated over these very points.
@@ -720,16 +724,6 @@ function syncShellsNow(ctx: SceneSyncContext): void {
   }
 }
 
-/** True when a shell result contour owns the shell face colours (so selection
- *  highlight must not repaint faces). */
-function shellContourActive(): boolean {
-  if (resultsStore.screen.diagram !== 'colorMap') return false;
-  const k = resultsStore.colorMapKind;
-  if (k !== 'shellVonMises' && k !== 'shellBending') return false;
-  const r = resultsStore.screen.results3D;
-  return !!(r && ((r.plateStresses?.length ?? 0) > 0 || (r.quadStresses?.length ?? 0) > 0));
-}
-
 /** Tint selected shell groups (key = "p{id}"/"q{id}"), restore the rest.
  *  While a contour is active, only the OUTLINE is highlighted — the contour
  *  keeps the face colours (otherwise selection/hover would clobber it). */
@@ -757,6 +751,7 @@ export function applyShellSelection(ctx: SceneSyncContext): void {
     } else {
       restoreShellColor(group);
     }
+    liftSelected(group, isSel && !contour);
   }
   ghostDetailedSlabs(ctx);
 }
@@ -768,24 +763,45 @@ export function applyShellSelection(ctx: SceneSyncContext): void {
  */
 export function ghostDetailedSlabs(ctx: SceneSyncContext): void {
   if (!ctx.initialized) return;
-  const keys = asBuiltShown() ? asBuiltShellKeys() : new Set<string>();
-  for (const [key, group] of ctx.shellGroups) {
-    const ghost = keys.has(key);
-    group.traverse((c) => {
-      const m = c as THREE.Mesh;
-      if (!m.isMesh || c.userData?.pickingHelper || c.userData?.shellEdge) return;
-      const mat = m.material as THREE.MeshBasicMaterial;
-      if (ghost) {
-        if (!c.userData.ghost) { m.material = mat.clone(); c.userData.ghost = { opacity: mat.opacity, transparent: mat.transparent, depthWrite: mat.depthWrite }; }
-        const g = m.material as THREE.MeshBasicMaterial;
-        g.transparent = true; g.opacity = 0.1; g.depthWrite = false;
-      } else if (c.userData.ghost) {
-        const was = c.userData.ghost as { opacity: number; transparent: boolean; depthWrite: boolean };
-        Object.assign(m.material as THREE.MeshBasicMaterial, was);
-        delete c.userData.ghost;
+  const shown = asBuiltShown();
+  const keys = shown ? asBuiltShellKeys() : new Set<string>();
+  const ribs = shown ? asBuiltRibElements() : new Set<number>();
+  for (const [key, group] of ctx.shellGroups) ghostGroup(group, keys.has(key));
+  const picked = uiStore.selectMode === 'shells' ? new Set<number>() : uiStore.selectedElements;
+  for (const [id, group] of ctx.elementGroups ?? []) setOffLayer(group, ribs.has(id) && !picked.has(id));
+}
+
+/** A layer neither the camera draws nor the picking ray meets. */
+const OFF_LAYER = 31;
+
+function setOffLayer(group: THREE.Object3D, off: boolean): void {
+  group.traverse((c) => {
+    const was = c.userData.layersWas as number | undefined;
+    if (off && was === undefined) { c.userData.layersWas = c.layers.mask; c.layers.set(OFF_LAYER); }
+    else if (!off && was !== undefined) { c.layers.mask = was; delete c.userData.layersWas; }
+  });
+}
+
+type GhostWas = Pick<THREE.MeshBasicMaterial, 'opacity' | 'transparent' | 'depthWrite' | 'polygonOffset' | 'polygonOffsetFactor' | 'polygonOffsetUnits'>;
+
+function ghostGroup(group: THREE.Object3D, ghost: boolean): void {
+  group.traverse((c) => {
+    const m = c as THREE.Mesh;
+    if (!m.isMesh || c.userData?.pickingHelper || c.userData?.shellEdge || Array.isArray(m.material)) return;
+    const mat = m.material as THREE.MeshBasicMaterial;
+    if (ghost) {
+      if (!c.userData.ghost) {
+        m.material = mat.clone();
+        delete m.material.userData.shared;
+        c.userData.ghost = { opacity: mat.opacity, transparent: mat.transparent, depthWrite: mat.depthWrite, polygonOffset: mat.polygonOffset, polygonOffsetFactor: mat.polygonOffsetFactor, polygonOffsetUnits: mat.polygonOffsetUnits } satisfies GhostWas;
       }
-    });
-  }
+      const g = m.material as THREE.MeshBasicMaterial;
+      g.transparent = true; g.opacity = 0.1; g.depthWrite = false; g.polygonOffset = true; g.polygonOffsetFactor = 2; g.polygonOffsetUnits = 2;
+    } else if (c.userData.ghost) {
+      Object.assign(m.material as THREE.MeshBasicMaterial, c.userData.ghost as GhostWas);
+      delete c.userData.ghost;
+    }
+  });
 }
 
 // ─── Loads ───────────────────────────────────────────────────
@@ -829,13 +845,30 @@ export function loadsSignature(project2D: boolean): string {
     uiStore.unitSystem, JSON.stringify(displayUnits.decimals), uiStore.loadArrowScale,
   ];
   if (unifiedPlates()) parts.push(platesAsPieces() ? 1 : 0, modelStore.modelVersion);
+  const once = <T,>(read: () => T) => { let got = false, value: T; return () => { if (!got) { value = read(); got = true; } return value!; }; };
+  const nodes = once(() => modelStore.nodes), elements = once(() => modelStore.elements), sections = once(() => modelStore.sections);
+  const quads = once(() => modelStore.quads), plates = once(() => modelStore.plates), axisConvention = once(() => uiStore.axisConvention3D);
+  const placed = new Map<number, string>();
   const np = (id: number | undefined): string => {
-    const n = id != null ? modelStore.nodes.get(id) : undefined;
-    return n ? `${n.x},${n.y},${n.z ?? 0}` : '_';
+    if (id == null) return '_';
+    let at = placed.get(id);
+    if (at === undefined) {
+      const n = nodes().get(id);
+      at = n ? `${n.x},${n.y},${n.z ?? 0}` : '_';
+      placed.set(id, at);
+    }
+    return at;
+  };
+  const positions = (ids: readonly number[]) => JSON.stringify(ids.map(np));
+  const colours = new Map<number, string>();
+  const colour = (caseId: number): string => {
+    let c = colours.get(caseId);
+    if (c === undefined) { c = modelStore.getLoadCaseColor(caseId); colours.set(caseId, c); }
+    return c;
   };
   for (const load of modelStore.loads) {
     const d = load.data as unknown as Record<string, number | undefined>;
-    parts.push(load.type, JSON.stringify(d), modelStore.getLoadCaseColor((d.caseId as number) ?? 1));
+    parts.push(load.type, JSON.stringify(d), colour((d.caseId as number) ?? 1));
     // Every drawing placed by nodes holds their positions, or it stays where a moved node left it:
     // a tendon (its profile also along the member's z, so the roll and section rotation), a
     // member's temperature, a slab's, an imposed displacement.
@@ -844,24 +877,26 @@ export function loadsSignature(project2D: boolean): string {
     } else if (load.type === 'distributed' || load.type === 'distributed3d'
       || load.type === 'pointOnElement' || load.type === 'pointOnElement3d'
       || load.type === 'thermal' || load.type === 'prestress3d') {
-      const elem = modelStore.elements.get(d.elementId as number);
+      const elem = elements().get(d.elementId as number);
       // element endpoints + (for distributed3d) the local frame that orients qY/qZ
-      parts.push(elem ? np(elem.nodeI) + np(elem.nodeJ) : '_',
+      parts.push(elem ? positions([elem.nodeI, elem.nodeJ]) : '_',
         elem?.localYx ?? '', elem?.localYy ?? '', elem?.localYz ?? '', elem?.rollAngle ?? '',
         // A rigid end offset moves the segment a member load is drawn on.
         elem?.offset ? JSON.stringify(elem.offset) : '',
         // Local loads are drawn along the displayed axes: section rotation and convention.
-        elem ? (modelStore.sections.get(elem.sectionId)?.rotation ?? 0) : '', uiStore.axisConvention3D,
+        elem ? (sections().get(elem.sectionId)?.rotation ?? 0) : '', axisConvention(),
         (d as { frame?: string }).frame ?? '', (d as { qXI?: number }).qXI ?? '', (d as { qXJ?: number }).qXJ ?? '');
     } else if (load.type === 'surface3d' || load.type === 'thermalQuad3d') {
-      const shell = (d as { on?: string }).on === 'plate' ? modelStore.plates.get(d.quadId as number) : modelStore.quads.get(d.quadId as number);
-      parts.push(shell ? shell.nodes.map((nid: number) => np(nid)).join('') : '_');
+      const shell = (d as { on?: string }).on === 'plate' ? plates().get(d.quadId as number) : quads().get(d.quadId as number);
+      parts.push(shell ? positions(shell.nodes) : '_');
     }
   }
   // Load zones: their name and their outline where it is.
   for (const g of modelStore.model.groups.values()) if (g.kind === 'loadZone') parts.push('zone', g.name, (g.members.nodes ?? []).map(np).join(';'));
   return parts.join('|');
 }
+
+const currentLoadsSignature = sharedValue(() => loadsSignature(projectFlag()));
 
 function groupedPlateLoads(drawView: LoadDrawView, project2D: boolean) {
   const pieceOf = new Map<string, number>();
@@ -905,7 +940,7 @@ export function syncLoads(ctx: SceneSyncContext): void {
   const project2D = projectFlag();
 
   // Skip the full rebuild when nothing syncLoads depends on changed.
-  const sig = loadsSignature(project2D);
+  const sig = currentLoadsSignature();
   if (ctx.lastLoadsSig === sig) return;
   ctx.lastLoadsSig = sig;
 
@@ -1259,15 +1294,14 @@ export function syncLoads(ctx: SceneSyncContext): void {
   }
 
   // Build the merged renderables (shafts, envelopes, cones, fills, labels) and
-  // attach. Flags (renderOrder 3, depthTest/Write off, no frustum culling) are
-  // stamped per object inside build() — no traverse needed.
+  // attach. In a solid view what stands in front of a load hides it; in wireframe it is drawn over all.
   if (grouped) for (const e of grouped.layers) {
     const geo = e.geometry;
     const scene = (l: Array<[number, number, number]>) => l.map(([x, y, z]) => projectNodeToScene({ x, y, z }, project2D));
     batch.own(e.ids[0]!, selected.size === 0 ? null : e.ids.some((id) => selected.has(id)) ? COLORS.nodeSelected : LOAD_DIMMED);
     batch.addPlateLoad(scene(geo.outer), geo.holes.map(scene), e.q, maxQ, new THREE.Vector3(...e.dir), getCaseColor(e.caseId));
   }
-  loadGrp.add(batch.build());
+  loadGrp.add(batch.build(unifiedPlates() || uiStore.renderMode3D !== 'wireframe'));
   ctx.loadFootprints = batch.footprints;
   ctx.loadAreas = batch.areas;
   // Read by the browser tests, which click a load where it is drawn.
@@ -1344,7 +1378,7 @@ export function syncSelection(ctx: SceneSyncContext): void {
     // Brightened colours in wireframe for grid contrast; the category's when colouring by one.
     const baseColor = elem ? memberBaseColour(elem, wireframe, groupOf) : (wireframe ? COLORS.frameWire : COLORS.frame);
     const color = selected ? COLORS.elementSelected : baseColor;
-    if (group) setGroupColor(group, color);
+    if (group) { setGroupColor(group, color); liftSelected(group, selected); }
     // Wireframe mode: batched LineSegments2 carries the visual, so push the
     // color into it as well. In solid/sections, the batched mesh is hidden
     // but we keep the base color in sync for toggle-back.
@@ -1526,7 +1560,8 @@ export function syncLocalAxes(ctx: SceneSyncContext): void {
         cx += a[0]; cy += a[1]; cz += a[2];
       }
       const origin = new THREE.Vector3(cx / pts.length, cy / pts.length, cz / pts.length);
-      group.add(createLocalAxesTriad(origin, { ex: f.u, ey: f.v, ez: f.n, L: per / pts.length } as never, { withLabels: wholePlates.length <= LABEL_CAP }));
+      const up = facingUp(f);
+      group.add(createLocalAxesTriad(origin, { ex: up.u, ey: up.v, ez: up.n, L: per / pts.length } as never, { withLabels: wholePlates.length <= LABEL_CAP }));
     }
     for (const [id, plate] of visiblePlates()) if (!ownedByWhole.has(`p${id}`)) addShellTriad(`p${id}`, [...plate.nodes]);
     for (const [id, quad] of visibleQuads()) if (!ownedByWhole.has(`q${id}`)) addShellTriad(`q${id}`, [...quad.nodes]);

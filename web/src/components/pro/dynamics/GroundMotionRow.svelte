@@ -1,6 +1,6 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { modelAxisText } from '../../../lib/axes/typed-frame';
-  import Hint from '../Hint.svelte';
   import { plainNumber } from '../../../lib/utils/units';
   /**
    * The ground motion in one direction: none, a harmonic, a record (a file or typed values), or
@@ -104,9 +104,9 @@
   {:else if g.source === 'spectrum'}
     <div class="gm-row">
       <label>{t('pro.th.duration')} (s) <input type="number" min="1" step="1" value={g.spectrum?.duration ?? 20} onchange={(e) => (g = { ...g, spectrum: { seed: g.spectrum?.seed ?? 1, duration: Number(e.currentTarget.value) } })} /></label>
+      <InfoTip text={t('pro.th.spectrumHint')} />
       <label>{t('pro.th.seed')} <input type="number" min="1" step="1" value={g.spectrum?.seed ?? 1} onchange={(e) => (g = { ...g, spectrum: { duration: g.spectrum?.duration ?? 20, seed: Math.floor(Number(e.currentTarget.value)) } })} data-testid="th-seed-{dir}" /></label>
     </div>
-    <Hint text={t('pro.th.spectrumHint')} />
   {/if}
   {#if series}
     <TimeSeriesChart times={times} values={series} cursor={-1} unitLabel="m/s²" scale={1} label={tp('pro.th.groundChart', { dir: dir.toUpperCase() })} />
@@ -119,7 +119,7 @@
   .gm-row input[type='number'] { width: 56px; }
   .gm-dir { font-weight: 700; width: 14px; }
   .gm-link { padding: 1px 6px; font-size: 0.62rem; color: var(--st-interactive); background: transparent; border: 1px solid var(--st-surface-3); border-radius: 3px; cursor: pointer; }
-  .gm-hint { margin: 0; font-size: 0.6rem; color: var(--st-text-3); }
+  .gm-hint { margin: 0; font-size: 0.62rem; color: var(--st-text-3); }
   .gm-error { margin: 0; font-size: 0.62rem; color: var(--st-danger); }
   .gm-warn { margin: 0; font-size: 0.62rem; color: var(--st-warn); }
   textarea { flex: 1; min-width: 120px; font-family: monospace; font-size: 0.62rem; }

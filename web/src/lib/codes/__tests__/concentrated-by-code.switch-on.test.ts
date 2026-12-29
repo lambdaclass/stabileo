@@ -1,7 +1,7 @@
 /**
  * Main's admission check (#2207) under every family: a concentrated load the code asks for in
  * place of the uniform one refuses the plan (ASCE 7-22 §4.4, as CIRSOC 101 §4.4); EN 1991-1-1's
- * Qk, which acts alone for local verifications (6.2.1(4)), is said beside a plan that stays ready.
+ * Qk, which acts alone for local verifications (6.2.1(3)P, 6.3.1.2(3)), is said beside a plan that stays ready.
  */
 import { describe, expect, it } from 'vitest';
 import { applyLoadPlan } from '../../store/apply-load-plan';
@@ -16,7 +16,7 @@ describe('concentrated live loads by family', () => {
     expect(p.blockedKeys).toEqual([]);
     const note = p.assumptions.find((m) => m.key === 'loads.ec.live.localQk');
     expect(note?.params?.force).toBe(4.5);
-    expect(p.refs.some((r) => r.clause === '6.2.1(4)')).toBe(true);
+    expect(p.refs.some((r) => r.clause === '6.2.1(3)P, 6.3.1.2(3)')).toBe(true);
   });
 
   it('ASCE 7-22: offices are refused by name for their 2,000 lb, residences are not', () => {

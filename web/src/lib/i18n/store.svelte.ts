@@ -1,14 +1,16 @@
 import {
   es as publicEs, en as publicEn, pt as publicPt,
-  de as publicDe, fr as publicFr, tr as publicTr, hu as publicHu, it as publicIt, zh as publicZh, nl as publicNl, ru as publicRu, loaders as publicLoaders,
+  de as publicDe, fr as publicFr, tr as publicTr, hu as publicHu, it as publicIt, zh as publicZh, nl as publicNl, ru as publicRu, id as publicId, ja as publicJa, vi as publicVi, ko as publicKo, pl as publicPl, loaders as publicLoaders,
 } from 'virtual:public-i18n';
 import type { Translations } from './types';
 import { OFFERED_LOCALES, PUBLIC_LOCALES, type Locale } from './offered';
+import { baseVariant, detectVariant, findVariant } from './variants/registry';
+import { browserLanguages } from './browser-languages';
 
 // A key a language lacks renders in English. The steel keys live only in `locales/steel/*`,
 // so a bundled dictionary registered without its steel half shows raw keys instead.
 const PUBLIC_DICTS: Partial<Record<Locale, Translations>> = {
-  es: publicEs, en: publicEn, pt: publicPt, de: publicDe, fr: publicFr, tr: publicTr, it: publicIt, zh: publicZh, nl: publicNl, ru: publicRu,
+  es: publicEs, en: publicEn, pt: publicPt, de: publicDe, fr: publicFr, tr: publicTr, it: publicIt, zh: publicZh, nl: publicNl, ru: publicRu, id: publicId, ja: publicJa, vi: publicVi, ko: publicKo, pl: publicPl,
   ...(__PUBLIC_FEATURES__.research ? { hu: publicHu } : {}),
 };
 const dicts: Record<string, Translations> = Object.fromEntries(
@@ -51,8 +53,8 @@ export function registerFeatureDictionaries(feature: Record<string, Translations
   _revision++;
 }
 
-/** The whole dictionaries (main, steel, steps), registered once by `full-dictionaries.ts`. */
-export function registerDictionaries(full: Record<'es' | 'en' | 'pt', Translations>): void {
+/** The application's entries (main and steel): English from `app-dictionaries.ts`, all three from `full-dictionaries.ts`. */
+export function registerDictionaries(full: Partial<Record<'es' | 'pt', Translations>> & { en: Translations }): void {
   for (const loc of ['es', 'en', 'pt'] as const) Object.assign(dicts[loc], full[loc]);
   appDictionaries = true;
 }
@@ -103,7 +105,7 @@ export function isOfferedLocale(code: string): code is OfferedLocale {
  * The browser's preference, narrowed to what is offered.
  *
  * Matched against what is OFFERED, not against what exists, and on the BARE code so that
- * `es-AR`, `pt-BR`, `de-AT`, `fr-CA`, `tr-TR`, `nl-NL`, `nl-BE`, `it-CH`, `ru-RU` and `zh-CN` (also `zh-TW` and `zh-Hant`, which read the Simplified Chinese rather than the English) all land where they should. Anything else
+ * `es-AR`, `pt-BR`, `de-AT`, `fr-CA`, `tr-TR`, `nl-NL`, `nl-BE`, `it-CH`, `ru-RU`, `id-ID`, `ja-JP`, `vi-VN`, `ko-KR`, `pl-PL` and `zh-CN` (also `zh-TW` and `zh-Hant`, which read the Simplified Chinese rather than the English) all land where they should. Anything else
  * (`ja`, `ko`) falls through to English.
  */
 function detectBrowserLocale(): OfferedLocale {
@@ -132,7 +134,52 @@ function getInitialLocale(): string {
 	return detected;
 }
 
-let _locale = $state<string>(getInitialLocale());
+const initialLocale = getInitialLocale();
+let _locale = $state<string>(initialLocale);
+
+const VARIANT_KEY = 'stabileo-lang-variant';
+const overlayModules = import.meta.glob<{ default: Record<string, string> }>('./variants/overlays/*.ts');
+let _variant = $state<string>('');
+let _overlay: Record<string, string> = {};
+let overlayRequest = 0;
+
+function storedVariants(): Record<string, string> {
+	if (!hasLocalStorage()) return {};
+	try {
+		const parsed = JSON.parse(localStorage.getItem(VARIANT_KEY) ?? '{}');
+		return parsed && typeof parsed === 'object' ? parsed : {};
+	} catch { return {}; }
+}
+
+function preferredVariant(locale: string): string {
+	const stored = findVariant(storedVariants()[locale]);
+	if (stored?.locale === locale) return stored.id;
+	return detectVariant(locale, browserLanguages())?.id ?? '';
+}
+
+function applyVariant(id: string): void {
+	_variant = id;
+	const request = ++overlayRequest;
+	_overlay = {};
+	_revision++;
+	const load = id && id !== baseVariant(_locale)?.id ? overlayModules[`./variants/overlays/${id}.ts`] : undefined;
+	if (!load) return;
+	void load().then((m) => {
+		if (request !== overlayRequest) return;
+		_overlay = m.default;
+		_revision++;
+	});
+}
+
+applyVariant(preferredVariant(initialLocale));
+
+/** Switch to a regional variant of the active language and remember it for that language. A variant of another language is refused. */
+export function setVariant(id: string): void {
+	const variant = findVariant(id);
+	if (!variant || variant.locale !== _locale) return;
+	if (hasLocalStorage()) localStorage.setItem(VARIANT_KEY, JSON.stringify({ ...storedVariants(), [_locale]: id }));
+	applyVariant(id);
+}
 
 export function t(key: string): string {
 	return lookup(key, _locale);
@@ -140,8 +187,22 @@ export function t(key: string): string {
 
 function lookup(key: string, locale: string): string {
 	void _revision;
+	if (locale === _locale) {
+		const varied = _overlay[key];
+		if (varied !== undefined) return varied;
+	}
 	const dict = dicts[locale] ?? dicts.en;
 	return (dict as any)[key] ?? (dicts.en as any)[key] ?? key;
+}
+
+/** The active locale's text of every key whose namespace (before the first dot) is in `namespaces`. */
+export function textsIn(namespaces: ReadonlySet<string>): Array<[key: string, text: string]> {
+	const out: Array<[string, string]> = [];
+	for (const key of Object.keys(dicts.en)) {
+		const dot = key.indexOf('.');
+		if (dot > 0 && namespaces.has(key.slice(0, dot))) out.push([key, lookup(key, _locale)]);
+	}
+	return out;
 }
 
 /**
@@ -209,6 +270,7 @@ export function tpn(key: string, n: number, params?: Record<string, string | num
 export function setLocale(loc: string) {
 	if (!isOfferedLocale(loc)) return;
 	_locale = loc;
+	applyVariant(preferredVariant(loc));
 	void ensurePublicLocale(loc);
 	// A public page needs only its own entries; the whole dictionary is the application's.
 	if (appDictionaries) void ensureLocale(loc);
@@ -238,6 +300,11 @@ function allTranslations(key: string): Set<string> {
 	return s;
 }
 
+/** Includes the key itself: a name given before its dictionary was registered. */
+export function isTranslationOf(key: string, name: string): boolean {
+	return name === key || allTranslations(key).has(name);
+}
+
 /** Returns true if `name` matches any locale's default structure name, or the untranslated key an older save may carry. */
 export function isDefaultName(name: string): boolean {
 	return name === 'tabBar.newStructure' || allTranslations('tabBar.newStructure').has(name);
@@ -250,8 +317,19 @@ export const i18n = {
 	set locale(v: string) {
 		setLocale(v);
 	},
+	get variant() {
+		return _variant;
+	},
+	/** The variant the reader chose for the active language, if they ever chose one; detection does not count. */
+	get chosenVariant(): string {
+		return storedVariants()[_locale] ?? '';
+	},
+	set variant(v: string) {
+		setVariant(v);
+	},
 	t,
-	setLocale
+	setLocale,
+	setVariant
 };
 
 export type PublicLocale = Locale;

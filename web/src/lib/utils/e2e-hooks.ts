@@ -28,14 +28,19 @@
  * query flag is present, so production pages never expose it.
  */
 
+import { setNonlinearSideBySide } from '../engine/solver-service';
+import { aiTelemetry } from '../ai/telemetry';
 import { openDeskAt } from '../pro/design-navigation';
 import { viewportCanvas } from './viewport-canvas';
 import { discretizationStore } from '../store/discretization.svelte';
 import { drawState } from '../store/draw-state.svelte';
 import { projectWorld } from '../viewport3d/camera-probe';
 import { projectNodeToScene } from '../geometry/coordinate-system';
+import { to2D } from '../geometry/plane-projection';
 import { shouldEmbedFlat2DModelIn3D } from '../engine/solver-service';
 import { modelStore, verificationStore, uiStore, historyStore, resultsStore } from '../store';
+import { stairEntries } from '../store/stairs-pt';
+import { stairLinks, stairPlates } from '../store/stair-link';
 import { readCamera } from '../viewport3d/camera-probe';
 import { planCutCensus } from '../viewport3d/plan-cut';
 import { verificationVisual } from '../three/selection-helpers';
@@ -58,6 +63,11 @@ import { sceneCacheStats } from '../engine/detailing/scene-cache';
 import { openTimeline, type OpenPhase } from './open-timeline';
 import { autosaveRevisions as storedAutosaveRevisions } from '../store/autosave-db';
 import { autosaveFingerprint, clearAutosave, deserializeProject, loadAutosave, serializeProject, type DedalFile } from '../store/file';
+import { parseCadDxf } from '../cad/parse';
+import { laidExtent } from '../model/underlay';
+import { layDxfTemplate } from '../pro/ai-building/dxf-template';
+import { draftBuilding } from '../pro/ai-building/draft';
+import { parsePlanBuildingSpec } from '../pro/ai-building/plan-spec';
 import { lastAutosaveOutcome, requestAutosave } from '../store/autosave-service';
 import { loadFixture } from '../templates/load-fixture';
 import { currentResultProvenance, provenanceForExport, captureProvenanceToken } from '../store/result-provenance';
@@ -95,12 +105,15 @@ export function e2eEnabled(): boolean {
 export interface StabileoTestHooks {
   version: 1;
   solverReady(): boolean;
+  aiTelemetry(): import('../ai/telemetry').SessionSummary;
   analysisRevision(): number;
   demandRevision(): number;
   providedRevision(): number;
   baselineRevision(): number;
   isBaselineStale(): boolean;
   solveCount(): number;
+  /** The published mode shapes of the workspace on screen and the one each stepper points at. */
+  eigenModes(): { frequencies: number[] | null; periods: number[] | null; loadFactors: number[] | null; modeIndex: number; bucklingIndex: number; diagram: string };
   /** The influence line on screen: what it is of and where it is read; null when none. */
   influenceLine(): { quantity: string; targetPosition?: number; targetElementId?: number; targetNodeId?: number } | null;
   /** The discretization store (`store/discretization.svelte.ts`): estimate status, whether it applies to what is on screen, study status. */
@@ -215,12 +228,23 @@ export interface StabileoTestHooks {
   diagramType(): string;
   /** Whether the workspace has results on screen (2D or 3D, as the mode reads them). */
   hasDrawnResults(): boolean;
+  hasAnalysisResults(): boolean;
+  /** The results on screen, case by case: the vertical reactions' sum and the point the load they balance acts at (from their moments about the origin); none solved, empty. */
+  caseReactions(): Array<{ caseId: number; type: string; fz: number; x: number; y: number }>;
+  /** The desk's stairs: name, live load, how each stands with the model, and how many plates it names. */
+  deskStairs(): Array<{ name: string; live: number; link: string; plates: number }>;
   /** What the 2D viewport draws this frame: a diagram or not, whether it is the held picture, and its largest |M|. */
   screenFrame(): { drawn: boolean; held: boolean; diagram: string; maxMoment: number | null };
   /** The largest |M| of a fresh plane solve of the model as it is now, outside the stores. */
   freshMaxMoment(): number | null;
   verticalReaction3D(): number | null;
   verticalReaction2D(): number | null;
+  /** The vertical reaction at each support of the solved plane model, from the leftmost to the rightmost. */
+  supportReactions2D(): number[] | null;
+  /** Whether the calculation counts the members' own weight, as the project is set now. */
+  selfWeightOn(): boolean;
+  /** Sets it, as the checkbox of the loads table does. */
+  setSelfWeight(on: boolean): void;
   /**
    * What a click on the canvas would currently mean, and whether the viewport
    * has anything to answer it with.
@@ -240,6 +264,8 @@ export interface StabileoTestHooks {
    * off a screenshot is how an afternoon disappears into guessing which way
    * "up" ended up; these are the numbers that decide it.
    */
+  /** The 3D overlays a draft hides: node and member labels, lengths and load glyphs. */
+  overlays3D(): { nodeLabels: boolean; elementLabels: boolean; lengths: boolean; loads: boolean };
   cameraState(): {
     up: [number, number, number];
     pos: [number, number, number];
@@ -280,6 +306,7 @@ export interface StabileoTestHooks {
   elementEnds(elementId: number): { i: number; j: number } | null;
   /** The 2D static results' axial force N at the start of every member, ordered by member id; null before a solve. */
   memberAxialForces(): { id: number; n: number }[] | null;
+  memberAxialForces3D(): { id: number; nStart: number; nEnd: number }[] | null;
   nodeDisplacement(id: number): { ux: number; uz: number } | null;
   pointLoadsOn(elementId: number): Array<{ p: number; px?: number; my?: number; angle?: number; isGlobal?: boolean }>;
   /** How many nodes and supports the model holds — what a delete must not touch. */
@@ -450,8 +477,14 @@ export interface StabileoTestHooks {
    * into the database's private layout.
    */
   autosaveRevisions(): Promise<Array<{ revision: number; timestamp: string; status: string }>>;
-  /** The project as File → Save writes it, as JSON text. */
+  /** The model on the canvas as a project file, as JSON text. It is what File → Save writes but while an AI draft waits: see `savedProject`. */
   serializeProject(): string;
+  /** The project as File → Save, the autosave and the cloud copy write it: while an AI draft waits, the model accepted before it. */
+  savedProject(): string;
+  /** A DXF laid as a template at the origin (`pro/ai-building/dxf-template.ts`): the unit it was read in, its extent in metres. */
+  loadDxfTemplate(text: string, name: string): { unit: string; extent: { x0: number; y0: number; x1: number; y1: number } | null } | null;
+  /** A building by coordinates on the template, as Stabileo AI's `create_building_on_plan` places it: what was placed and refused. */
+  applyPlanBuilding(input: unknown): Record<string, unknown>;
   /** The family census of the newest readable stored project, plus how it was read. */
   autosaveStored(): Promise<{
     revision: number | null;
@@ -475,9 +508,13 @@ export interface StabileoTestHooks {
  * explicitly documented fixture mutators also exercise hard-to-reproduce states.
  */
 export interface StabileoTestActions {
+  /** For measurements: how many nonlinear combinations are solved side by side. */
+  setNonlinearSideBySide(n: number): void;
   /** Test-only fault injection: append a runtime warning to already solved results. */
+  seedKnownIssueWarning(): void;
   seedSelfCheckWarning(count?: number, cases?: number): void;
   loadExample(name: string, source?: 'publishedGallery'): Promise<void>;
+  tieNodes(masterNode: number, slaveNode: number, dofs: number[]): void;
   /** Move a node, as editing its coordinates in the node table does: an undo step, then the move. */
   moveNode(id: number, x: number, y: number, z: number): void;
   /**
@@ -541,13 +578,15 @@ export interface StabileoTestActions {
    * section that genuinely cannot carry its demand — not a state written into a store.
    */
   updateSection(id: number, data: unknown): void;
+  updateLoad(id: number, data: Record<string, unknown>): boolean;
+  setLiveCalc(enabled: boolean): void;
   /**
-   * One combination adding every load case at 1,0, as the combinations table would.
+   * One combination adding every load case at `factor` (1,0 by default), as the combinations table would.
    *
    * A TEST MUTATOR. The steel examples carry load cases and no combination, and the one example
    * that carries combinations is concrete; the code checks read solved combinations only.
    */
-  combineCases(name: string): number;
+  combineCases(name: string, factor?: number): number;
   setLiveCalc(enabled: boolean): void;
   setReactionView(enabled: boolean): void;
   reactionsShown(): boolean;
@@ -623,6 +662,20 @@ export function installE2EHooks(): void {
   const hooks: StabileoTestHooks = {
     version: 1,
     solverReady: () => isSolverReady(),
+    aiTelemetry: () => aiTelemetry.summary(),
+    eigenModes: () => {
+      const space = uiStore.is3DWorkspace;
+      const modal = space ? resultsStore.modalResult3D : resultsStore.modalResult;
+      const buckling = space ? resultsStore.bucklingResult3D : resultsStore.bucklingResult;
+      return {
+        frequencies: modal ? modal.modes.map((m) => m.frequency) : null,
+        periods: modal ? modal.modes.map((m) => m.period) : null,
+        loadFactors: buckling ? buckling.modes.map((m) => m.loadFactor) : null,
+        modeIndex: resultsStore.activeModeIndex,
+        bucklingIndex: resultsStore.activeBucklingMode,
+        diagram: resultsStore.diagramType,
+      };
+    },
     analysisRevision: () => verificationStore.analysisRevision,
     demandRevision: () => verificationStore.demandRevision,
     providedRevision: () => verificationStore.providedRevision,
@@ -719,7 +772,19 @@ export function installE2EHooks(): void {
     armedKinds: () => [...uiStore.selectKinds].sort(),
     diagramType: () => String(resultsStore.diagramType),
     /** Whether the workspace has results on screen (2D or 3D, as the mode reads them). */
-    hasDrawnResults: () => (uiStore.is3DWorkspace ? resultsStore.results3D : resultsStore.results) !== null,
+    hasDrawnResults: () => viewportCanvas()?.dataset.paintedResults === 'true',
+    hasAnalysisResults: () => (uiStore.is3DWorkspace ? resultsStore.results3D : resultsStore.results) !== null,
+    caseReactions: () => [...resultsStore.perCase3D].map(([caseId, r]) => {
+      let fz = 0, mx = 0, my = 0;
+      for (const x of r.reactions) {
+        const n = modelStore.nodes.get(x.nodeId);
+        if (!n) continue;
+        const z = n.z ?? 0;
+        fz += x.fz; mx += n.y * x.fz - z * x.fy + x.mx; my += z * x.fx - n.x * x.fz + x.my;
+      }
+      return { caseId, type: modelStore.model.loadCases.find((c) => c.id === caseId)?.type ?? '', fz, x: fz ? -my / fz : NaN, y: fz ? mx / fz : NaN };
+    }),
+    deskStairs: () => { const links = stairLinks(); return stairEntries().map((e) => ({ name: e.name, live: e.live, link: links.get(e.id) ?? 'free', plates: stairPlates(e).length })); },
     screenFrame: () => {
       const canvas = document.querySelector<HTMLCanvasElement>('.viewport2d-wrapper canvas[data-painted-diagram]');
       const diagram = canvas?.dataset.paintedDiagram ?? 'none';
@@ -732,7 +797,14 @@ export function installE2EHooks(): void {
     },
     verticalReaction3D: () => resultsStore.results3D?.reactions.reduce((sum, reaction) => sum + reaction.fz, 0) ?? null,
     verticalReaction2D: () => resultsStore.results?.reactions.reduce((sum, reaction) => sum + reaction.rz, 0) ?? null,
+    supportReactions2D: () => {
+      const across = (nodeId: number) => { const n = modelStore.nodes.get(nodeId)!; return to2D(uiStore.drawPlane2D, n.x, n.y, n.z ?? 0).x; };
+      return resultsStore.results ? [...resultsStore.results.reactions].sort((a, b) => across(a.nodeId) - across(b.nodeId)).map((r) => r.rz) : null;
+    },
+    selfWeightOn: () => uiStore.includeSelfWeight,
+    setSelfWeight: (on) => { uiStore.includeSelfWeight = on; },
     cameraState: () => readCamera(),
+    overlays3D: () => ({ nodeLabels: uiStore.showNodeLabels3D, elementLabels: uiStore.showElementLabels3D, lengths: uiStore.showLengths3D, loads: uiStore.showLoads3D }),
     planCutCensus: () => planCutCensus(),
 
     viewportPick: () => ({
@@ -752,6 +824,8 @@ export function installE2EHooks(): void {
     currentTool: () => String(uiStore.currentTool),
     memberAxialForces: () =>
       resultsStore.results ? resultsStore.results.elementForces.map((f) => ({ id: f.elementId, n: f.nStart })).sort((a, b) => a.id - b.id) : null,
+    memberAxialForces3D: () =>
+      resultsStore.results3D ? resultsStore.results3D.elementForces.map((f) => ({ id: f.elementId, nStart: f.nStart, nEnd: f.nEnd })).sort((a, b) => a.id - b.id) : null,
     nodeDisplacement: (id: number) => {
       const d = resultsStore.results?.displacements.find((x) => x.nodeId === id);
       return d ? { ux: d.ux, uz: d.uz } : null;
@@ -920,7 +994,13 @@ export function installE2EHooks(): void {
     canvasCount: () => document.querySelectorAll('canvas').length,
     sceneCacheStats,
     openTimeline,
-    serializeProject: () => serializeProject(),
+    serializeProject: () => serializeProject('canvas'),
+    savedProject: () => serializeProject(),
+    loadDxfTemplate: (text: string, name: string) => {
+      const laid = layDxfTemplate(parseCadDxf(text, name), name);
+      return laid ? { unit: laid.unit, extent: laidExtent([laid.underlay]) } : null;
+    },
+    applyPlanBuilding: (input: unknown) => ({ ...draftBuilding(parsePlanBuildingSpec(input)) }),
     autosaveRevisions: async () => (await storedAutosaveRevisions())
       .map(({ revision, timestamp, status }) => ({ revision, timestamp, status })),
     autosaveStored: async () => {
@@ -946,6 +1026,12 @@ export function installE2EHooks(): void {
     }),
   };
   const actions: StabileoTestActions = {
+    seedKnownIssueWarning: () => {
+      const result = resultsStore.results;
+      if (!result) throw new Error('Solve the model before adding a diagnostic.');
+      resultsStore.setResults({ ...result, structuredDiagnostics: [...(result.structuredDiagnostics ?? []),
+        { code: 'known_issue', severity: 'warning', phase: 'NL-3', value: 426, message: 'NL-3' }] }, true);
+    },
     seedSelfCheckWarning: (count = 1, cases = 0) => {
       const warnings = Array.from({ length: count }, (_, i) => ({
         code: 'residual_high' as const, severity: 'warning' as const, phase: `self_check:static_balance:${i}`,
@@ -981,11 +1067,12 @@ export function installE2EHooks(): void {
       rebarWorkspace.selectConflict(conflict);
       return true;
     },
+    updateLoad: (id, data) => modelStore.updateLoad(id, data),
     updateSection: (id: number, data: unknown) => {
       modelStore.updateSection(id, data as never);
     },
-    combineCases: (name: string) =>
-      modelStore.addCombination(name, modelStore.model.loadCases.map((c) => ({ caseId: c.id, factor: 1 }))),
+    combineCases: (name: string, factor = 1) =>
+      modelStore.addCombination(name, modelStore.model.loadCases.map((c) => ({ caseId: c.id, factor }))),
     showWorkspace: mode => { uiStore.analysisMode = mode; },
     setLiveCalc: enabled => { uiStore.liveCalc = enabled; },
     setReactionView: enabled => { resultsStore.diagramType = 'none'; resultsStore.showReactions = enabled; },
@@ -1020,6 +1107,8 @@ export function installE2EHooks(): void {
         await example.load();
       } else await modelStore.loadExample(name);
     },
+    /** Tie two nodes' degrees of freedom (`equalDOF`), as the constraints panel does. */
+    tieNodes: (masterNode: number, slaveNode: number, dofs: number[]) => modelStore.addConstraint({ type: 'equalDOF', masterNode, slaveNode, dofs }),
     moveNode: (id: number, x: number, y: number, z: number) => { historyStore.pushState(); modelStore.updateNode(id, x, y, z); },
     loadModelData: (json: Record<string, unknown>) => {
       modelStore.clear();
@@ -1046,6 +1135,7 @@ export function installE2EHooks(): void {
     /** Reset the selection between gestures — the position, not the subject. */
     clearSelection: () => { uiStore.clearSelection(); },
     solve: () => runGlobalSolve(),
+    setNonlinearSideBySide: (n: number) => setNonlinearSideBySide(n),
     solveOnMainThread: () => {
       const isPro = uiStore.analysisMode === 'pro';
       if (uiStore.is3DWorkspace) {

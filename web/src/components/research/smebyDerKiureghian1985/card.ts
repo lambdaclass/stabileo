@@ -10,4 +10,9 @@ export const card = {
   zh: { title: '地震从哪个方向来', lead: '在曲线桥上，针对沿未知主轴的两个水平分量进行模态组合：临界角、随机方向，以及沿断层随机分布的震中。' },
   nl: { title: 'Uit welke richting de aardbeving komt', lead: 'Modale combinatie voor twee horizontale componenten langs onbekende hoofdassen op de gebogen brug: de kritieke hoek, een willekeurige richting en een willekeurig epicentrum langs een breuk.' },
   ru: { title: 'Откуда приходит землетрясение', lead: 'Комбинирование форм для двух горизонтальных компонент вдоль неизвестных главных осей на криволинейном мосту: критический угол, случайное направление и случайный эпицентр вдоль разлома.' },
+  id: { title: "Dari arah mana gempa datang", lead: "Kombinasi modal untuk dua komponen horizontal sepanjang sumbu utama yang tidak diketahui pada jembatan lengkung: sudut kritis, arah acak, dan episentrum acak di sepanjang sesar." },
+  ja: { title: "地震はどちらから来るのか", lead: "曲線橋で、主軸が未知の水平二成分に対するモード合成：臨界角、ランダムな方向、断層沿いのランダムな震央。" },
+  vi: { title: "Động đất đến từ hướng nào", lead: "Tổ hợp dạng dao động cho hai thành phần ngang theo các trục chính chưa biết trên cầu cong: góc tới hạn, một hướng ngẫu nhiên và một tâm chấn ngẫu nhiên dọc theo một đứt gãy." },
+  ko: { title: "지진은 어느 쪽에서 오는가", lead: "곡선교에서 주축을 모르는 두 수평 성분에 대한 모드 조합: 임계각, 무작위 방향, 단층을 따라 놓인 무작위 진앙." },
+  pl: { title: "Z której strony przychodzi trzęsienie ziemi", lead: "Kombinacja modalna dla dwóch składowych poziomych wzdłuż nieznanych osi głównych na zakrzywionym moście: kąt krytyczny, losowy kierunek i losowe epicentrum wzdłuż uskoku." },
 };

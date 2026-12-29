@@ -19,15 +19,40 @@ it('uses the production notice inventory for the build expectation', () => {
 });
 
 async function checkLazyNotices(initial: string, allProduct: string, changes: typeof RESULT_CHANGES.changes) {
-  for (const change of changes) {
-    const entry = `id:${JSON.stringify(change.id)},resultsVersion:${change.resultsVersion}`;
-    expect(allProduct.includes(entry), `duplicate registry entry: ${change.id}`).toBe(false);
-    expect(initial.includes(entry), `eager registry entry: ${change.id}`).toBe(false);
-    for (const locale of REGISTRY_LOCALES) {
-      expect(initial).not.toContain(change.explanation[locale]);
-      expect(initial).not.toContain(JSON.stringify(change.explanation[locale]).slice(1, -1));
+  const entries = changes.map(change => `id:${JSON.stringify(change.id)},resultsVersion:${change.resultsVersion}`);
+  for (const [source, label] of [[allProduct, 'duplicate'], [initial, 'eager']]) {
+    for (let at = source.indexOf('id:'); at !== -1; at = source.indexOf('id:', at + 1)) {
+      const entry = entries.find(text => source.startsWith(text, at));
+      if (entry) throw new Error(`${label} registry entry: ${entry}`);
     }
-    await setImmediate();
+  }
+
+  // Scan the app once for all translations. A matching prefix only selects candidates
+  // for an exact comparison, including matches that cross a yield boundary.
+  const width = 12;
+  const byPrefix = new Map<string, Set<string>>();
+  for (const change of changes) {
+    for (const locale of REGISTRY_LOCALES) {
+      const explanation = change.explanation[locale];
+      for (const text of [explanation, JSON.stringify(explanation).slice(1, -1)]) {
+        if (text.length < width) {
+          expect(initial.includes(text), `eager notice: ${text}`).toBe(false);
+          continue;
+        }
+        const prefix = text.slice(0, width);
+        if (!byPrefix.has(prefix)) byPrefix.set(prefix, new Set());
+        byPrefix.get(prefix)!.add(text);
+      }
+    }
+  }
+  await setImmediate();
+  for (let at = 0; at <= initial.length - width; at++) {
+    if (at > 0 && at % 250_000 === 0) await setImmediate();
+    const candidates = byPrefix.get(initial.slice(at, at + width));
+    if (!candidates) continue;
+    for (const text of candidates) {
+      if (initial.startsWith(text, at)) throw new Error(`eager notice: ${text}`);
+    }
   }
 }
 
@@ -37,6 +62,20 @@ it('known wrong result: #2595 — checking localized release notices gives the b
   await checkLazyNotices('', '', RESULT_CHANGES.changes.slice(0, 1));
   expect(serviced).toBe(true);
   await turn;
+});
+
+it('rejects complete registry entries and literal or escaped explanations, including shared prefixes', async () => {
+  const change = RESULT_CHANGES.changes[0];
+  const text = 'A translated "notice"';
+  const explanation = { ...change.explanation, en: 'A translated example', es: text, pt: 'breve' };
+  const check = (initial: string, product = '') => checkLazyNotices(initial, product, [{ ...change, explanation }]);
+  const entry = `id:${JSON.stringify(change.id)},resultsVersion:${change.resultsVersion}`;
+  await check('A translated excerpt');
+  await expect(check('', entry)).rejects.toThrow('duplicate registry entry');
+  await expect(check(entry)).rejects.toThrow('eager registry entry');
+  await expect(check(' '.repeat(249_999) + text)).rejects.toThrow('eager notice');
+  await expect(check(JSON.stringify(text))).rejects.toThrow('eager notice');
+  await expect(check('breve')).rejects.toThrow('eager notice');
 });
 
 it('loads translated recheck notices outside the static app route closure', async () => {

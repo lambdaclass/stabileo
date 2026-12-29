@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from './Hint.svelte';
+  import InfoTip from '../InfoTip.svelte';
   /**
    * The project's own combination rules: written in load symbols, saved with the project, and
    * expanded onto the load cases by the same generator as the regulation's
@@ -118,7 +118,6 @@
 </script>
 
 <div class="cr" data-testid="combo-rules">
-  <Hint text={t('combos.rules.hint')} />
   {#if rules.length === 0}<p class="al-hint" data-testid="combo-rules-none">{__PUBLIC_FEATURES__.proPlatesUnified ? tp('combos.rules.noneCode', { code: boundBasis?.()?.title ?? 'CIRSOC 101-2025' }) : t('combos.rules.none')}</p>{/if}
   {#if rules.length > 0}
     <div class="cr-wrap">
@@ -159,7 +158,7 @@
     <input type="file" accept="application/json,.json" hidden bind:this={fileInput} onchange={importTemplate} data-testid="combo-rule-file" />
   </div>
   <div class="cr-lib" data-testid="combo-library">
-    <span class="al-label">{t('combos.library.title')}</span>
+    <span class="al-label">{t('combos.library.title')}<InfoTip text={t('combos.library.hint')} /></span>
     <div class="cr-row">
       <input type="text" bind:value={libraryName} placeholder={t('combos.library.name')} aria-label={t('combos.library.name')} data-testid="combo-library-name" />
       <button class="al-btn-sm" disabled={rules.length === 0} onclick={saveToLibrary} data-testid="combo-library-save">{t('combos.library.save')}</button>
@@ -177,7 +176,6 @@
         {/each}
       </ul>
     {/if}
-    <Hint text={t('combos.library.hint')} />
   </div>
 </div>
 
@@ -189,7 +187,7 @@
   .cr-table td { padding: 1px 2px; }
   .cr .cr-wrap .cr-table select { width: auto; height: 24px; }
   .cr .cr-wrap .cr-table input.cr-f { width: 40px; height: 24px; padding: 0 4px; text-align: right; font-family: var(--st-mono); }
-  .cr-label td { font-family: monospace; font-size: 0.6rem; color: var(--st-text-3); padding-bottom: 4px; border-bottom: 1px solid var(--st-hair); }
+  .cr-label td { font-family: monospace; font-size: 0.62rem; color: var(--st-text-3); padding-bottom: 4px; border-bottom: 1px solid var(--st-hair); }
   .cr-x { background: none; border: none; color: var(--st-text-3); cursor: pointer; }
   .cr-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   .cr-lib { display: flex; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px dashed var(--st-hair); }

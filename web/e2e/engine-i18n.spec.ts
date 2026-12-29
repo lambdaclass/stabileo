@@ -207,6 +207,7 @@ test.describe('@engine @smoke the load preview tells the truth about what Apply 
       await openDialog(page);
       await alSection(page, 'wind');
       await page.getByTestId('al-enable-wind').check();
+      await page.getByTestId('al-wind-speed').fill('45');
       await page.getByTestId('al-preview-btn').click();
       await page.getByTestId('al-apply').click();
       await expect(page.getByTestId('al-apply')).toHaveCount(0, { timeout: 45_000 });

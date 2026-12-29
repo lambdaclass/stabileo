@@ -10,15 +10,31 @@
  * pair of transverse stiffeners is required; where the panel exceeds J.10.6, a doubler plate or
  * diagonal stiffeners.
  */
-export function flangeLocalBending(tf: number, Fyf: number): number { return 0.9 * 0.625 * tf * tf * Fyf; }
+import { jointProvisions, type JointCodeId } from './provisions';
+
+const E = 200000;
+
+export function flangeLocalBending(tf: number, Fyf: number, code?: JointCodeId): number { return jointProvisions(code).yielding * 0.625 * tf * tf * Fyf; }
+
+/** J.10.3, NBR 8800 5.7.4: a web crippling under a compressed flange; halved within d/2 of an end. */
+export function webCrippling(i: { d: number; tw: number; tf: number; N: number; Fyw: number; nearEnd?: boolean }, code?: JointCodeId): number {
+  const { interior, phi } = jointProvisions(code).webCripplingFactor, r = i.N / i.d;
+  const spread = i.nearEnd && r > 0.2 ? 1 + (4 * r - 0.2) * (i.tw / i.tf) ** 1.5 : 1 + 3 * r * (i.tw / i.tf) ** 1.5;
+  return (phi * (i.nearEnd ? interior / 2 : interior) * i.tw * i.tw * spread * Math.sqrt((E * i.Fyw * i.tf) / i.tw)) / 10;
+}
+
+/** J.10.5, NBR 8800 5.7.6: a web compressed from both flanges at one section. */
+export function webCompressionBuckling(i: { h: number; tw: number; Fyw: number; nearEnd?: boolean }, code?: JointCodeId): number {
+  return (jointProvisions(code).yielding * (i.nearEnd ? 12 : 24) * i.tw ** 3 * Math.sqrt(E * i.Fyw)) / i.h / 10;
+}
 
 export function webLocalYielding(i: { k: number; N: number; tw: number; Fyw: number; nearEnd?: boolean }): number {
   return 1.0 * ((i.nearEnd ? 2.5 : 5) * i.k + i.N) * i.Fyw * i.tw / 10;
 }
 
-export function panelZoneShear(i: { dc: number; tw: number; Fy: number; Pu: number; Py: number }): number {
+export function panelZoneShear(i: { dc: number; tw: number; Fy: number; Pu: number; Py: number }, code?: JointCodeId): number {
   const base = 0.6 * i.Fy * i.dc * i.tw / 10;
-  return 0.9 * (i.Pu <= 0.4 * i.Py ? base : base * (1.4 - i.Pu / i.Py));
+  return jointProvisions(code).yielding * (i.Pu <= 0.4 * i.Py ? base : base * (1.4 - i.Pu / i.Py));
 }
 
 /** The panel's shear demand: the flange forces of the beam moments less the column shear above. */
@@ -27,21 +43,27 @@ export function panelZoneDemand(i: { momentsKNm: readonly number[]; db: number; 
   return Math.max(0, flange - Math.abs(i.columnShearKN));
 }
 
-export interface ColumnWebCheck { key: string; demandKN: number; phiRnKN: number; ratio: number; stiffener: boolean }
+export interface ColumnWebCheck { id: 'flangeBending' | 'webYielding' | 'webCrippling' | 'webBuckling' | 'panelZone'; key: string; demandKN: number; phiRnKN: number; ratio: number; stiffener: boolean }
 
-/** The four checks of a column at a beam's flange forces, and whether stiffeners are needed. */
+/** The checks of a column at a beam's flange forces, and whether stiffeners are needed. */
 export function columnAtMomentJoint(i: {
   column: { d: number; tw: number; tf: number; k: number; Fy: number; A: number };
   beam: { d: number; tf: number };
   momentsKNm: readonly number[]; columnShearKN: number; columnAxialKN: number; nearEnd?: boolean;
+  /** Beams on both sides: the web is compressed from both flanges. */
+  bothSides?: boolean; code?: JointCodeId;
 }): ColumnWebCheck[] {
+  const cp = jointProvisions(i.code);
   const Mmax = Math.max(0, ...i.momentsKNm.map(Math.abs));
   const Ff = Mmax / ((i.beam.d - i.beam.tf) / 100);
-  const flb = flangeLocalBending(i.column.tf, i.column.Fy);
+  const flb = flangeLocalBending(i.column.tf, i.column.Fy, i.code);
   const wly = webLocalYielding({ k: i.column.k, N: i.beam.tf, tw: i.column.tw, Fyw: i.column.Fy, nearEnd: i.nearEnd });
   const Py = i.column.Fy * i.column.A / 10;
-  const pz = panelZoneShear({ dc: i.column.d, tw: i.column.tw, Fy: i.column.Fy, Pu: Math.abs(i.columnAxialKN), Py });
+  const pz = panelZoneShear({ dc: i.column.d, tw: i.column.tw, Fy: i.column.Fy, Pu: Math.abs(i.columnAxialKN), Py }, i.code);
   const vpz = panelZoneDemand({ momentsKNm: i.momentsKNm, db: i.beam.d - i.beam.tf, columnShearKN: i.columnShearKN });
-  const row = (key: string, demandKN: number, phiRnKN: number, stiffener: boolean): ColumnWebCheck => ({ key, demandKN, phiRnKN, ratio: demandKN / phiRnKN, stiffener: stiffener && demandKN > phiRnKN });
-  return [row('J.10.1', Ff, flb, true), row('J.10.2', Ff, wly, true), row('J.10.6', vpz, pz, true)];
+  const crippling = webCrippling({ d: i.column.d, tw: i.column.tw, tf: i.column.tf, N: i.beam.tf, Fyw: i.column.Fy, nearEnd: i.nearEnd }, i.code);
+  const row = (id: ColumnWebCheck['id'], demandKN: number, phiRnKN: number): ColumnWebCheck => ({ id, key: cp.clause[id], demandKN, phiRnKN, ratio: demandKN / phiRnKN, stiffener: demandKN > phiRnKN });
+  const out = [row('flangeBending', Ff, flb), row('webYielding', Ff, wly), row('webCrippling', Ff, crippling)];
+  if (i.bothSides) out.push(row('webBuckling', Ff, webCompressionBuckling({ h: i.column.d - 2 * i.column.k, tw: i.column.tw, Fyw: i.column.Fy, nearEnd: i.nearEnd }, i.code)));
+  return [...out, row('panelZone', vpz, pz)];
 }

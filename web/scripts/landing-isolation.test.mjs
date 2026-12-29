@@ -119,9 +119,9 @@ test('public navigation fetches only the dictionary of the selected landing lang
   const dictionaries = new Map(output.filter(item => item.type === 'chunk' && item.facadeModuleId?.startsWith('\0virtual:public-i18n/'))
     .map(chunk => [chunk.fileName, chunk.facadeModuleId.split('/').at(-1)]));
   const headings = {
-    en: 'Structural analysis you can check.',
-    it: 'Analisi strutturale che puoi verificare.',
-    nl: 'Constructieberekening die je kunt controleren.',
+    en: 'Structural analysis with AI. Every result checked.',
+    it: 'Analisi strutturale con l’IA. Ogni risultato verificato.',
+    nl: 'Constructieberekening met AI. Elk resultaat gecontroleerd.',
   };
   const browser = await chromium.launch();
   t.after(() => browser.close());

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Point masses for the dynamic analyses (`MassSource.points`): t at a node, horizontal only
    * when asked, and Izz about the vertical axis. A floor's mass goes on its diaphragm's master.
@@ -34,7 +34,7 @@
 </script>
 
 <div class="pm" data-testid="point-masses">
-  <div class="pm-title">{t('pointMasses.title')}</div>
+  <div class="pm-title">{t('pointMasses.title')}<InfoTip text={t('pointMasses.hint')} /></div>
   {#if points.length}
     <table class="pm-table">
       <thead>
@@ -66,14 +66,13 @@
     {/if}
   </div>
   {#if error}<div class="pm-error" role="alert">{error}</div>{/if}
-  <Hint text={t('pointMasses.hint')} />
 </div>
 
 <style>
   .pm { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 0.68rem; color: var(--st-text-2); }
   .pm-title { font-weight: 600; color: var(--st-text); }
   .pm-table { width: 100%; border-collapse: collapse; }
-  .pm-table th { padding: 2px 4px; text-align: left; font-size: 0.6rem; font-weight: 600; color: var(--st-text-3); }
+  .pm-table th { padding: 2px 4px; text-align: left; font-size: 0.62rem; font-weight: 600; color: var(--st-text-3); }
   .pm-table td { padding: 2px 4px; }
   .pm-num {
     width: 60px; padding: 2px 4px; font-size: 0.68rem; font-family: var(--st-mono); background: var(--st-surface);

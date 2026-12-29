@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { portal } from '../../../lib/utils/portal';
   /**
    * The PRO material selector.
    *
@@ -242,7 +243,7 @@
 
 {#if open}
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <div class="overlay" role="presentation" onkeydown={keydown}>
+  <div use:portal class="overlay" role="presentation" onkeydown={keydown}>
     <button class="backdrop" type="button" aria-label={t('material.modal.close')} onclick={onClose}></button>
     <div
       class="modal"
@@ -423,7 +424,7 @@
     border: 1px solid var(--st-hair); border-radius: 4px;
   }
   .divisions button.active {
-    background: var(--st-interactive); border-color: var(--st-interactive); color: var(--st-bg);
+    background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent);
   }
 
   .filters { display: flex; flex-direction: column; gap: 6px; padding: 0 14px 8px; }
@@ -464,7 +465,7 @@
   .caveat { flex: 1; font-size: 0.66rem; color: var(--st-text-3); line-height: 1.3; }
   footer button { padding: 5px 14px; font-size: 0.74rem; border-radius: 4px; cursor: pointer; }
   .ghost { background: transparent; color: var(--st-text-2); border: 1px solid var(--st-hair); }
-  .primary { background: var(--st-interactive); color: var(--st-bg); border: 1px solid var(--st-interactive); }
+  .primary { background: var(--st-accent-fill); color: var(--st-text-on-accent); border: 1px solid var(--st-accent-fill); }
 
   button:focus-visible, input:focus-visible, summary:focus-visible {
     outline: 2px solid var(--st-value); outline-offset: 1px;

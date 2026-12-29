@@ -1,7 +1,7 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { prestressOutputs } from '../../lib/store/prestressed.svelte';
   import { relabelAxes } from '../../lib/axes/user-names';
-  import Hint from './Hint.svelte';
   /**
    * The calculation report, as PDF, Word or HTML (the results as data are the Results export): who
    * it is from, what it carries and how its figures look.
@@ -211,11 +211,10 @@
 </script>
 
 <ExportDialog bind:open width={640} title={t('proReport.title')} testid="pro-report-dialog">
-  <ExportSection title={t('proExport.format')} summary={t(`proReport.format.${format}`)} open testid="rpt-format">
+  <ExportSection title={t('proExport.format')} summary={t(`proReport.format.${format}`)} hint={t(`proReport.formatNote.${format}`)} open testid="rpt-format">
     <div class="xs-seg">
       {#each FORMATS as f (f)}<button type="button" class:on={format === f} aria-pressed={format === f} onclick={() => (format = f)} data-testid={`rpt-format-${f}`}>{t(`proReport.format.${f}`)}</button>{/each}
     </div>
-    <Hint class="xs-note" text={t(`proReport.formatNote.${format}`)} />
   </ExportSection>
   <ExportSection title={t('proReport.letterhead')} summary={projectSummary} open={hasProjectInfo} testid="rpt-project">
     <div class="rpt-logo-row">
@@ -253,16 +252,16 @@
         <div class="rpt-results" data-testid="rpt-results">
           <label class="rpt-results-head">
             <input type="checkbox" bind:checked={sec.results} onchange={persist} disabled={!hasResults} />
-            <span>{t('proReport.results')}</span>
+            <span>{t('proReport.results')}{#if hasResults && sec.results}<InfoTip text={t('proReport.modesHint')} />{/if}</span>
           </label>
           {#if setChoices.length > 1}
             <label class="rpt-row rpt-row-set" class:off={!sec.results}>
-              <span>{t('proReport.resultSet')}</span>
+              <span>{t('proReport.resultSet')}{#if !sumChosen}<InfoTip text={t('proReport.resultSetHint')} />{/if}</span>
               <select bind:value={resultSetKey} disabled={!sec.results} data-testid="rpt-result-set">
                 {#each setChoices as c (c.key)}<option value={c.key}>{c.label}</option>{/each}
               </select>
             </label>
-            {#if sumChosen}<p class="xs-note rpt-sum-note" data-testid="rpt-sum-note">{t('proReport.resultSetSumNote')}</p>{:else}<Hint class="xs-note" text={t('proReport.resultSetHint')} />{/if}
+            {#if sumChosen}<p class="xs-note rpt-sum-note" data-testid="rpt-sum-note">{t('proReport.resultSetSumNote')}</p>{/if}
           {/if}
           {#each resultsShown as r (r.id)}
             <label class="rpt-row" class:off={!sec.results || !hasResults}>
@@ -280,7 +279,6 @@
               </label>
             {/if}
           {/each}
-          {#if hasResults && sec.results}<Hint class="xs-note" text={t('proReport.modesHint')} />{/if}
         </div>
         <CheckGroup title={t('proReport.advanced')} items={advItems}
           on={(id) => sec.advancedAnalysis && (advancedPicked[id] ?? true)}
@@ -308,10 +306,9 @@
         {#each VIEWS as v (v.id)}<option value={v.id}>{relabelAxes(t(v.key))}</option>{/each}
       </select>
     </label>
-    <label class="xs-check"><input type="checkbox" bind:checked={figs.values} onchange={persist} />{t('viewExport.optValuesLong')}</label>
-    <Hint class="xs-note" text={t('proReport.figuresNote')} />
+    <label class="xs-check"><input type="checkbox" bind:checked={figs.values} onchange={persist} />{t('viewExport.optValuesLong')}<InfoTip text={t('proReport.figuresNote')} /></label>
 
-    <label class="xs-check"><input type="checkbox" bind:checked={sec.figures} onchange={persist} />{t('proReport.addedFigures')} ({reportFigures.list.length})</label>
+    <label class="xs-check"><input type="checkbox" bind:checked={sec.figures} onchange={persist} />{t('proReport.addedFigures')} ({reportFigures.list.length})<InfoTip text={t('report.figuresHint')} /></label>
     <div>
       <button type="button" class="rpt-small" onclick={addFigure} data-testid="rpt-add-figure">+ {t('report.addFigure')}</button>
       {#if figureError}<span class="xs-note">{t('report.figureFailed')}</span>{/if}
@@ -324,7 +321,6 @@
         <button type="button" class="rpt-small" onclick={() => reportFigures.remove(f.id)} aria-label={t('report.removeFigure')}>×</button>
       </div>
     {/each}
-    <Hint class="xs-note" text={t('report.figuresHint')} />
   </ExportSection>
 
   {#snippet actions()}

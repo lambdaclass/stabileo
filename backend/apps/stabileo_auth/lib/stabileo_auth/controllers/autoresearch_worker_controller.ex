@@ -12,7 +12,13 @@ defmodule StabileoAuth.Controllers.AutoresearchWorkerController do
         _ -> "worker"
       end
 
-    with {:ok, claimed} <- Autoresearch.claim_next_run(worker_id) do
+    opts = %{
+      providers: Map.get(params, "providers"),
+      gpu: Map.get(params, "gpu"),
+      max_workers: Map.get(params, "max_workers")
+    }
+
+    with {:ok, claimed} <- Autoresearch.claim_next_run(worker_id, opts) do
       conn = put_resp_header(conn, "cache-control", "no-store")
 
       case claimed do

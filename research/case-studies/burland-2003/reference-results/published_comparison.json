@@ -1,0 +1,52 @@
+{
+  "checks": [
+    {
+      "computed": 2.993477165,
+      "id": "settlement-winkler",
+      "metric": "absolute difference",
+      "name": "Settlement of the tower on the Winkler springs (k = 0.157 MN/m3)",
+      "observed": 0.006522835,
+      "passed": true,
+      "reference": 3.0,
+      "source": "Burland, Jamiolkowski and Viggiani (2003), p. 67",
+      "tolerance": 0.0096,
+      "unit": "m"
+    },
+    {
+      "computed": 0.354887094,
+      "id": "fs-winkler",
+      "metric": "absolute difference",
+      "name": "Factor of safety, Winkler springs from the settlement",
+      "observed": 0.005112906,
+      "passed": true,
+      "reference": 0.36,
+      "source": "Burland, Jamiolkowski and Viggiani (2003), p. 67",
+      "tolerance": 0.0062,
+      "unit": ""
+    },
+    {
+      "computed": 1.115984619,
+      "id": "fs-half-space",
+      "metric": "absolute difference",
+      "name": "Factor of safety, elastic half space from the settlement",
+      "observed": 0.004015381,
+      "passed": true,
+      "reference": 1.12,
+      "source": "Burland, Jamiolkowski and Viggiani (2003), p. 67",
+      "tolerance": 0.007,
+      "unit": ""
+    },
+    {
+      "computed": 58.793632285,
+      "id": "fs-counterweight",
+      "metric": "absolute difference",
+      "name": "Factor of safety, stiffness measured under the counterweight",
+      "observed": 0.206367715,
+      "passed": true,
+      "reference": 59.0,
+      "source": "Burland, Jamiolkowski and Viggiani (2003), p. 71",
+      "tolerance": 0.5,
+      "unit": ""
+    }
+  ]
+}

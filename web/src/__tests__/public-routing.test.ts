@@ -24,7 +24,7 @@ const routes = [
   ['/tools/simply-supported-beam', 'tools'], ['/tools/beam-frame', tools ? 'tools' : 'landing'],
   ['/games', diagramGame ? 'game' : 'landing'], ['/games/diagram-game', diagramGame ? 'game' : 'landing'],
   ['/diagram-game', diagramGame ? 'game' : 'landing'], ['/games/unknown', 'landing'],
-  ['/examples', tools ? 'tools' : 'examples'], ['/examples/beam-frame', tools ? 'tools' : 'examples'],
+  ['/examples', 'examples'], ['/examples/beam-frame', tools ? 'tools' : 'examples'],
   ['/register', accounts ? 'register' : 'landing'], ['/map', accounts ? 'map' : 'landing'], ['/terms', accounts ? 'blog' : 'landing'],
 ] as const;
 
@@ -92,7 +92,7 @@ describe('merged public routes', () => {
       expect(writtenIn(path), path).toEqual([...PUBLIC_LOCALES]);
     }
     expect(paths.filter(path => path === '/tools' || path.startsWith('/tools/')).sort()).toEqual([...publishedTools].sort());
-    expect(paths.filter(path => path === '/examples' || path.startsWith('/examples/'))).toEqual(tools ? [] : EXAMPLE_PATHS);
+    expect(paths.filter(path => path === '/examples' || path.startsWith('/examples/'))).toEqual(tools ? ['/examples'] : EXAMPLE_PATHS);
     expect(paths.filter(path => path === '/games' || path.startsWith('/games/'))).toEqual(diagramGame ? ['/games', '/games/diagram-game'] : []);
     expect(paths.includes('/diagram-game')).toBe(false);
     for (const path of legalPaths) expect(paths.includes(path), path).toBe(accounts);
@@ -117,7 +117,9 @@ describe('merged public routes', () => {
     expect(loader).toContain("import('../components/games/load-page')");
     expect(loader).toContain("import('../components/paper/PaperPage.svelte')");
     expect(root).toContain("import('./load-app')");
-    expect(app).toContain('const editorActive = $derived(!showLanding && !showBlog && !showExperiment && !showPaper && !uiStore.viewerMode)');
+    expect(app).toContain('const editorActive = $derived(!showLanding && !showBlog && !showExperiment && !showPaper && !uiStore.viewerMode && !examLock.locked)');
+    const sync = app.slice(app.indexOf('async function syncRouteState()'));
+    expect(sync.slice(0, sync.indexOf('examCode = nextExam'))).toMatch(/const nextExam = examLock\.routeExam\(examCode, examCodeFromPath\(location\.pathname\)\);\s*if \(nextExam && examCodeFromPath\(location\.pathname\) !== nextExam\) history\.pushState\(null, '', examPath\(nextExam\)\);/);
     expect(app).toContain("if (showLanding || showBlog || showExperiment || showPaper || typeof window === 'undefined') return;");
   });
 });

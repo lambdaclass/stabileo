@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { frameSelection } from '../../lib/pro/design-navigation';
   import { modelStore, resultsStore, uiStore } from '../../lib/store';
   import { t, i18n } from '../../lib/i18n';
@@ -11,10 +12,12 @@
   import { staticsRows } from '../../lib/store/statics-rows';
   import { instability } from '../../lib/store/instability.svelte';
   import { verificationStore } from '../../lib/store/verification.svelte';
+  import { modelAuditFeatures, underAudit } from '../../lib/provenance/under-audit';
   import { verdictApproves, verdictReasons } from '../../lib/store/member-verdict';
   import { toCsv } from '../../lib/engine/result-tables';
   import { tp, tpn } from '../../lib/i18n';
   import RestoreNoticeControls from './RestoreNoticeControls.svelte';
+  import JointReviewSection from './joints/JointReviewSection.svelte';
 
   // Opening Diagnostics is itself an interaction: the user has come to look, so the chip is
   // allowed to speak from here on even if nothing else has happened yet.
@@ -49,11 +52,13 @@
   /** What the list below does not already show: the analysis's own checks and the design. */
   const ownLines = $derived(postAnalysisLines({ ...postInput, diagnostics: [] }, tp as never));
   const notice = $derived(is3D ? resultsStore.knownIssues3D : resultsStore.knownIssues);
+  const underReview = $derived.by(() => { void modelStore.model.groups; return underAudit([...modelAuditFeatures(modelStore.model), ...(verificationStore.concrete.length ? ['rc-design' as const] : [])]); });
   const noticeLines = $derived.by(() => {
     const severity = notice.refused ? 'error' : 'warning';
     return notice.messages
       .filter(text => !allDiagnostics.some(d => d.code === 'known_issue' && d.severity === severity && d.message === text))
-      .map((text): PostAnalysisLine => ({ part: 'analysis', severity, text }));
+      .map((text): PostAnalysisLine => ({ part: 'analysis', severity, text }))
+      .concat(underReview ? [{ part: 'analysis', severity: 'info', text: t('underAudit.text') } as PostAnalysisLine] : []);
   });
   const extraAnalysis = $derived([...noticeLines, ...partLines(ownLines, 'analysis')]);
   const designLines = $derived(partLines(ownLines, 'design'));
@@ -178,7 +183,7 @@
     {#if __PUBLIC_FEATURES__.proPlatesUnified}
       <span class="diag-auto-label" data-testid="diag-review-count" data-count={toReview.model + toReview.results}>
         {tpn('diag.reviewSummary', toReview.model + toReview.results, { model: toReview.model, results: toReview.results })}
-        <small>{t('diag.reviewSummaryHint')}</small>
+        <InfoTip text={t('diag.reviewSummaryHint')} />
       </span>
     {:else}
       <span class="diag-auto-label">
@@ -187,6 +192,8 @@
       </span>
     {/if}
   </div>
+
+  {#if is3D}<JointReviewSection />{/if}
 
   <section class="post" data-testid="post-report">
     <div class="post-head">
@@ -375,7 +382,7 @@
   .post-export { display: inline-flex; gap: 4px; }
   .post-part { margin: 0.6rem 0 0.25rem; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--st-text-3); }
   .post-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-  .post-line { display: flex; gap: 8px; width: 100%; text-align: left; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 4px 6px; font-size: 0.72rem; cursor: pointer; }
+  .post-line { line-height: 1.45; display: flex; gap: 8px; width: 100%; text-align: left; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text-2); border-radius: var(--st-radius); padding: 6px 8px; font-size: 0.72rem; cursor: pointer; }
   .post-line:disabled { cursor: default; }
   .post-line small { display: block; color: var(--st-text-3); font-size: 0.64rem; }
   .post-sev { flex: none; font-weight: 600; min-width: 4.5em; }
@@ -439,7 +446,7 @@
   }
 
   .diag-auto-label {
-    font-size: 0.68rem;
+    font-size: 0.72rem;
     color: var(--st-text-3);
   }
 

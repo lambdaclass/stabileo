@@ -81,7 +81,9 @@ docs/codes/CIRSOC/*.pdf
 
 # Stryker mutation testing (web/stryker.config.json)
 web/reports/mutation/
+web/reports/mutation-ai/
 web/.stryker-tmp/
+web/.stryker-tmp-ai/
 
 # Python bytecode (scripts/tests)
 __pycache__/

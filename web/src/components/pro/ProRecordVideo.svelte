@@ -40,7 +40,7 @@
 
 <style>
   .rv { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--st-text-2); }
-  .rv input { width: 60px; min-height: 44px; font-size: 12px; box-sizing: border-box; }
+  .rv input { width: 52px; font-size: 12px; box-sizing: border-box; }
   .rv-hint { color: var(--st-text-3); }
-  .rv :global(.pk-btn) { min-height: 44px; min-width: 44px; padding: 0.1rem 0.5rem; font-size: 12px; }
+  @media (pointer: coarse) { .rv input, .rv :global(.pk-btn) { min-height: 44px; min-width: 44px; } }
 </style>

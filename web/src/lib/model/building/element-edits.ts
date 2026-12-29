@@ -19,7 +19,10 @@ import { columnPieces } from './column-range';
 import { slabOutlines } from './slab-outlines';
 import { patchGroupData } from './declare';
 import { layoutCirculation, type CirculationSpec } from './circulation';
-import { deleteCirculation, placeCirculation, placeCirculationAsLoads, storedCirculations } from './circulation-on-plan';
+import { asLoadsEnds, circulationLive, deleteCirculation, endsCarried, placeCirculation, placeCirculationAsLoads, storedCirculations, type CirculationEnd } from './circulation-on-plan';
+import { designsOfStair, designsOfStairIds, markDetached } from '../../store/stair-link';
+import type { LandingRest } from './landing-rest';
+import { editWallSystem, wallLine, type WallSystemEdit } from './wall-systems';
 
 const physical = (id: number) => physicalGroups().find((g) => g.id === id) ?? null;
 
@@ -152,69 +155,87 @@ export function editSlab(id: number, patch: Partial<SlabState>): boolean {
   return assignType([g], null, { ...now, ...patch, direction: angle }) > 0;
 }
 
-export interface WallEdit { typology?: string; thickness?: number; materialId?: number }
+export type WallEdit = WallSystemEdit;
 
-/** A wall's typology, thickness or material, on every storey and every shell of it. */
-export function editWall(id: number, c: WallEdit): boolean {
-  const ids = sameElement(id);
-  if (!ids.length || physical(id)?.physical.kind !== 'wall') return false;
-  if (c.thickness !== undefined && !(c.thickness >= 0.05)) return false;
-  modelStore.batch(() => {
-    for (const gid of ids) {
-      for (const q of modelStore.model.groups.get(gid)?.members.quads ?? []) {
-        modelStore.updateQuad(q, { ...(c.thickness !== undefined ? { thickness: c.thickness } : {}), ...(c.materialId !== undefined ? { materialId: c.materialId } : {}) });
-      }
-      if (c.typology) patchGroupData(gid, { typology: c.typology });
-    }
-  });
-  return true;
+/** A wall's typology, thickness, material or masonry, on every storey (`wall-systems.ts`); why not, or null. */
+export function editWall(id: number, c: WallEdit): string | null {
+  if (physical(id)?.physical.kind !== 'wall') return 'wall';
+  return editWallSystem(id, c);
 }
 
-/** A wall's thickness, from its shells. */
+/** A wall's thickness, from its shells or, carried as a load, as it was. */
 export function wallThickness(id: number): number | undefined {
-  const q = (physical(id)?.members.quads ?? [])[0];
-  return q !== undefined ? modelStore.quads.get(q)?.thickness : undefined;
+  return wallLine(id)?.thickness;
 }
 
 export interface CirculationEdit {
   width?: number; riserTarget?: number; maxSlope?: number; firstRiser?: number | null; lastRiser?: number | null;
   waist?: number; live?: number; asLoads?: boolean; materialId?: number;
+  /** Each side of its walking line a flight of steps or a ramp. */
+  kinds?: CirculationSpec['kinds'];
+  /** What its landings rest on (`landing-rest.ts`). */
+  landing?: LandingRest;
+  /** Meshed with the slab it rests on (`stair-join.ts`). */
+  joined?: boolean;
 }
+
+/** Why a stair could not be laid out again: it is gone, its layout has no flight, or put as loads an end's reaction would go on nothing (`ends`). */
+export type CirculationRefusal = { refused: 'gone' | 'layout' } | { refused: 'transfer'; ends: [CirculationEnd, CirculationEnd] };
 
 /**
  * A stair or ramp laid out again with what changed, from the walking line it was drawn with, and
- * placed as before (or now as loads, or as plates), under its name; one undo step. The new group's
- * id, or null when the layout has no flight.
+ * placed as before (or now as loads, or as plates), under its name, every part PRO made a plate of
+ * it replaced together; one undo step. It keeps what it was given, its live load above all
+ * (`circulationLive`: a stair given 7 kN/m² keeps 7, as plates or as loads), and the desk's stairs
+ * designed from its flights follow the new flights. Put as loads from plates only when every end's
+ * reaction goes somewhere (`endsCarried`): else nothing changes, and the refusal says which end
+ * rests on what. The new group's id, or why not.
  */
-export function editCirculation(id: number, c: CirculationEdit, fallbackMaterial: number): number | null {
-  const st = storedCirculations().find((s) => s.id === id);
-  const name = modelStore.model.groups.get(id)?.name;
-  if (!st || !name) return null;
+export function editCirculationWhy(id: number, c: CirculationEdit, fallbackMaterial: number): { id: number } | CirculationRefusal {
+  const st = storedCirculations().find((s) => s.groups.includes(id));
+  const name = st ? modelStore.model.groups.get(st.id)?.name : undefined;
+  if (!st || !name) return { refused: 'gone' };
   const s = st.circulation;
   const firstQuad = st.quads[0] !== undefined ? modelStore.quads.get(st.quads[0]) : undefined;
   const spec: CirculationSpec = {
-    path: s.path, kinds: s.kinds ?? [], width: c.width ?? s.width, zFrom: s.zFrom, zTo: s.zTo,
+    path: s.path, kinds: c.kinds ?? s.kinds ?? [], width: c.width ?? s.width, zFrom: s.zFrom, zTo: s.zTo,
     riserTarget: c.riserTarget ?? s.riserTarget ?? 0.175, maxSlope: c.maxSlope ?? s.maxSlope ?? 0.08,
-    ...(s.risers ? { risers: s.risers } : {}),
+    ...(s.risers ? { risers: s.risers } : {}), ...(s.landingRun !== undefined ? { landingRun: s.landingRun } : {}),
   };
   const first = c.firstRiser === undefined ? s.firstRiser : c.firstRiser ?? undefined;
   const last = c.lastRiser === undefined ? s.lastRiser : c.lastRiser ?? undefined;
   if (first !== undefined) spec.firstRiser = first;
   if (last !== undefined) spec.lastRiser = last;
   const layout = layoutCirculation(spec);
-  if (!layout.flights.length) return null;
+  if (!layout.flights.length) return { refused: 'layout' };
   const waist = c.waist ?? firstQuad?.thickness ?? s.asLoads?.waist ?? 0.15;
-  const materialId = c.materialId ?? firstQuad?.materialId ?? fallbackMaterial;
+  const materialId = c.materialId ?? firstQuad?.materialId ?? s.asLoads?.materialId ?? fallbackMaterial;
   const asLoads = c.asLoads ?? !!s.asLoads;
+  const live = c.live ?? circulationLive(st);
+  if (asLoads && !s.asLoads) {
+    const ends = asLoadsEnds(spec, layout);
+    if (ends && !endsCarried(ends)) return { refused: 'transfer', ends };
+  }
+  const designs = asLoads ? [] : designsOfStair(s.uid, s, st.quads);
   let out: number | null = null;
   modelStore.batch(() => {
-    deleteCirculation(id);
+    deleteCirculation(st.id, { keepDesigns: true });
     const r = asLoads
-      ? placeCirculationAsLoads(spec, layout, { materialId, waist, live: c.live ?? s.asLoads?.live ?? 3 })
-      : placeCirculation(spec, layout, { materialId, waist });
+      ? placeCirculationAsLoads(spec, layout, { materialId, waist, live, ...(s.uid ? { uid: s.uid } : {}) })
+      : placeCirculation(spec, layout, { materialId, waist, landing: c.landing ?? s.landing ?? 'free', live, joined: c.joined ?? s.joined ?? false, ...(s.uid ? { uid: s.uid } : {}), designs });
+    const kept = new Set('stairs' in r ? r.stairs : []);
+    // Designs of flights the new layout has not (or of a stair now put as loads) are of no stair any more.
+    const left = asLoads ? designsOfStairIds(s.uid, st.quads) : designs.filter((d): d is NonNullable<typeof d> => !!d && !kept.has(d.id)).map((d) => d.id);
+    if (left.length) markDetached(left);
     if (r.groupId === undefined) return;
     modelStore.renameGroup(r.groupId, name);
     out = r.groupId;
   });
-  return out;
+  return out === null ? { refused: 'layout' } : { id: out };
+}
+
+/** `editCirculationWhy`, the new group's id or null. */
+export function editCirculation(id: number, c: CirculationEdit, fallbackMaterial: number): number | null {
+  const r = editCirculationWhy(id, c, fallbackMaterial);
+  return 'id' in r ? r.id : null;
 }

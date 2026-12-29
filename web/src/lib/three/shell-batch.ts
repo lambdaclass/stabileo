@@ -55,6 +55,11 @@ function order(o: THREE.Mesh | THREE.Line): number[] {
 
 interface Entry { o: THREE.Mesh | THREE.Line; look: string; start: number; count: number; paint: string }
 
+const batched = new WeakMap<THREE.Object3D, ReadonlyArray<THREE.Mesh | THREE.Line>>();
+
+/** The sources a batch object draws, or none for an object that is not a batch. */
+export const batchSources = (o: THREE.Object3D): ReadonlyArray<THREE.Mesh | THREE.Line> => batched.get(o) ?? [];
+
 const attributeIds = new WeakMap<object, number>();
 let lastAttributeId = 0;
 const attributeId = (a: object) => attributeIds.get(a) ?? (attributeIds.set(a, ++lastAttributeId), lastAttributeId);
@@ -171,6 +176,7 @@ export class ShellBatch {
       const mesh = lines ? new THREE.LineSegments(geo, mat) : new THREE.Mesh(geo, mat);
       mesh.renderOrder = list[0]!.renderOrder;
       mesh.userData[BATCH] = true;
+      batched.set(mesh, list);
       mesh.raycast = () => {};
       mesh.matrixAutoUpdate = false;
       mesh.frustumCulled = false;

@@ -1,7 +1,12 @@
+import type { WallOpeningBox } from './wall-openings';
+import type { CouplingDiagonal, OpeningBars } from './wall-openings-row';
+import type { BeamRow } from './beam-row';
 import { checkWallInPlaneShear, wallConcreteShear, maxWallSpacing, minimumWallRatios, minimumWallThickness, PHI_WALL_SHEAR } from './wall-design';
 import { wallBoundaryFits, wallEndStrips, wallInPlane, wallOutOfPlane } from './wall-member';
+import { grownWallMesh } from './wall-curtain-layout';
+import { boundaryBars, nextWallBar, settleWall } from './wall-proposal';
 import { shearFy } from '../engine/codes/argentina/cirsoc201-basis';
-import { compressionLap, tensionLap } from './column-row';
+import { compressionLap, tensionLap, type CompressionLapCode } from './column-row';
 import { wallTieListCheck, wallTieRule } from './wall-detail';
 import { wallAspect, wallSeismic, type WallSeismic } from './wall-seismic';
 import { barArea, roundDown } from './bars';
@@ -37,7 +42,23 @@ export interface WallDemand {
   /** The nodes along its base cut. */
   baseNodes?: number[];
   combos: WallComboForces[];
+  /** Its storey's doors and windows, along it from its start and up from its base, m. */
+  openings?: WallOpeningBox[];
+  /** The storey those openings are measured on, whole, m: a pier is a stretch of it. */
+  storey?: { length: number; height: number };
+  /** The storey's clear height a pier stands in, m: its unsupported height, whatever openings bound it. */
+  unsupported?: number;
+  /** The lintels over them, each read at the openings' edges. */
+  lintels?: LintelDemand[];
+  /** A pier the openings leave: of which storey, at which cut up from its base (m), and its place along it. */
+  segment?: { of: string; cut: number; index: number };
 }
+
+/** A lintel's forces at its two ends for one combination: shear (kN), moment about its mid-depth (kN·m) and axial force (kN, + compression). */
+export interface LintelCombo { combo: string; seismic?: boolean; vStart: number; mStart: number; nStart: number; vEnd: number; mEnd: number; nEnd: number; /** At the lintel's inner mesh line nearest mid-span, `xSpan` from its start (m); absent with none. */ mSpan?: number; nSpan?: number; xSpan?: number }
+
+/** The wall over an opening, between its head and the storey's top, as the beam it spans as, m. */
+export interface LintelDemand { key: string; name: string; box: WallOpeningBox; span: number; depth: number; thickness: number; memberKeys: string[]; combos: LintelCombo[] }
 
 export interface WallContext extends TransverseList {
   mat: Materials; cover: number; barDia: number; diameters: readonly number[]; seismic?: import('./seismic').Seismic;
@@ -54,6 +75,8 @@ export interface WallContext extends TransverseList {
 
 export interface WallRow {
   family: 'wall';
+  /** What its capacity was read with. */
+  mat?: Materials;
   key: string; name: string; level?: string;
   length: number; height: number; thickness: number;
   demand: WallDemand;
@@ -78,6 +101,10 @@ export interface WallRow {
   onFooting?: true;
   /** Chapter 18, where the sheets apply it. */
   seismic?: WallSeismic;
+  /** The lintels over its openings, each designed as the beam it spans as (`lintel-demand.ts`). */
+  lintels?: Array<BeamRow & { diagonal?: CouplingDiagonal }>;
+  /** The bars round its openings (`wall-openings-row.ts`). */
+  openingBars?: OpeningBars;
   /** The storeys of the same wall below and above it, by key (`wallStacks`): its verticals lap into the one above. */
   stack?: { below?: string; above?: string };
   /** The stirrups and ties the project allows, mm, which its boundary and cross ties are drawn with. */
@@ -112,7 +139,7 @@ function evaluate(d: WallDemand, c: WallContext, a: WallAdopted): Eval {
   const r = a;
   const base = { length: d.length, thickness: d.thickness, cover: c.cover, fc: c.mat.fc, fy: c.mat.fy };
   const inPlane = d.combos.map((k) => (c.pier ? null : wallInPlane({ ...base, pu: k.pu, mu: k.mu, r })));
-  const outOf = d.combos.map((k) => wallOutOfPlane({ ...base, pu: k.pu, mu: k.mu, muV: k.muV, muH: k.muH, r }));
+  const outOf = d.combos.map((k) => wallOutOfPlane({ ...base, pu: k.pu, mu: k.mu, muV: k.muV, muH: k.muH, r }, k.global));
   const horizontal = (x: { category: string }) => x.category === 'Out-of-plane (horizontal bars)';
   const sh = d.combos.map((k) => checkWallInPlaneShear({ length: d.length, thickness: d.thickness, fc: c.mat.fc, pu: k.pu, vu: k.vu, rhoT, fy: c.mat.fy, edition: EDITION }));
   return {
@@ -155,29 +182,9 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     return m;
   };
   const start = firstRoomy(meshes ?? [c.barDia]);
-  let a: WallAdopted = {
-    ...start,
-    curtains,
-    ...(c.pier?.boundary ? { boundary: c.pier.boundary } : {}),
-  };
-  let iterations = 0;
-  let e = evaluate(d, c, a);
-  const boundaries = boundaryBars(c.diameters).flatMap((diameter) => [2, 4, 6, 8, 10, 12].map((count) => ({ count, diameter })))
-    .sort((p, q) => p.count * barArea(p.diameter) - q.count * barArea(q.diameter));
-  while (iterations < 12) {
-    const allOk = all(e.pmOk) && all(e.outVOk) && all(e.outHOk) && all(e.shearOk) && e.rhoL >= e.rhoLMin - 1e-9 && e.rhoT >= e.rhoTMin - 1e-9;
-    if (allOk) break;
-    iterations++;
-    if (!all(e.pmOk)) {
-      const cur = a.boundary ? a.boundary.count * barArea(a.boundary.diameter) : 0;
-      const next = boundaries.find((b) => b.count * barArea(b.diameter) > cur + 1e-9 && wallBoundaryFits(d.length, d.thickness, c.cover, { ...a, boundary: b }));
-      if (next) a = { ...a, boundary: next };
-      else a = { ...a, vertical: { ...a.vertical, spacing: roundDown(Math.max(0.075, a.vertical.spacing - 0.025)) } };
-    }
-    if (!all(e.outVOk) || e.rhoL < e.rhoLMin - 1e-9) a = { ...a, vertical: a.vertical.spacing > 0.1 + 1e-9 ? { ...a.vertical, spacing: roundDown(a.vertical.spacing - 0.025) } : { diameter: nextWallBar(bars, a.vertical.diameter), spacing: a.vertical.spacing } };
-    if (!all(e.shearOk) || !all(e.outHOk) || e.rhoT < e.rhoTMin - 1e-9) a = { ...a, horizontal: a.horizontal.spacing > 0.1 + 1e-9 ? { ...a.horizontal, spacing: roundDown(a.horizontal.spacing - 0.025) } : { diameter: nextWallBar(bars, a.horizontal.diameter), spacing: a.horizontal.spacing } };
-    e = evaluate(d, c, a);
-  }
+  let { a, e, iterations } = settleWall(d, c, { ...start, curtains, ...(c.pier?.boundary ? { boundary: c.pier.boundary } : {}) }, (x) => evaluate(d, c, x), (x) => ({
+    inPlane: !all(x.pmOk), vertical: !all(x.outVOk) || x.rhoL < x.rhoLMin - 1e-9, horizontal: !all(x.shearOk) || !all(x.outHOk) || x.rhoT < x.rhoTMin - 1e-9,
+  }), { boundary: boundaryBars(c.diameters), mesh: bars });
   const seisOf = (x: WallAdopted) => wallSeismic(d, c, x, d.combos.map((k) => wallInPlane({ length: d.length, thickness: d.thickness, cover: c.cover, fc: c.mat.fc, fy: c.mat.fy, pu: k.pu, mu: k.mu, r: x }).c), fmt, wallTieRule(code));
   // Hoops the code spaces closer than the project allows: the thinnest of the bars they hold grows, so 6·db (8·db) lifts the spacing.
   for (let guard = 0; c.seismic && !adopted && guard < 8; guard++) {
@@ -186,7 +193,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     const thinner = ext && ext.diameter < a.vertical.diameter ? 'boundary' : 'vertical';
     const grown = thinner === 'boundary'
       ? { ...a, boundary: { ...ext!, diameter: boundaryBars(c.diameters).sort((p, q) => p - q).find((x) => x > ext!.diameter) ?? ext!.diameter } }
-      : { ...a, vertical: { ...a.vertical, diameter: nextWallBar(bars, a.vertical.diameter) } };
+      : grownWallMesh(d.thickness, c.cover, a, 'vertical', nextWallBar(bars, a.vertical.diameter));
     if (JSON.stringify(grown) === JSON.stringify(a) || !wallBoundaryFits(d.length, d.thickness, c.cover, grown)) break;
     a = grown; iterations++;
     e = evaluate(d, c, a);
@@ -194,7 +201,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
   const proposed = a;
   const ad = adopted ?? proposed;
   const ev = adopted ? evaluate(d, c, ad) : e;
-  const tMin = minimumWallThickness(d.height, d.length, EDITION).thickness;
+  const tMin = minimumWallThickness(d.unsupported ?? d.height, d.length, EDITION).thickness;
   const worst = (xs: number[]) => xs.reduce((w, x, i) => (x > xs[w]! ? i : w), 0);
   const ipm = worst(ev.pm), iout = worst(ev.out), ish = worst(ev.shear);
   const gov = wallShearGoverning(d.combos, ev.shear, ev.phiVn);
@@ -220,7 +227,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     headers: ['Pu', 'Mu', 'Vu', 'Mv', 'Mh'],
     rows: d.combos.map((k, i) => {
       const ratio = Math.max(ev.pm[i] ?? 0, ev.shear[i] ?? 0, ev.out[i] ?? 0);
-      return { combo: k.combo, values: [fmt(k.pu, 1), fmt(k.mu, 1), fmt(k.vu, 1), fmt(k.muV, 1), fmt(k.muH, 1)], ratio, ok: ev.pmOk[i]! && ev.shearOk[i]! && ev.outVOk[i]! && ev.outHOk[i]! };
+      return { combo: k.combo, values: [fmt(k.pu, 1), fmt(k.mu, 1), fmt(k.vu, 1), fmt(k.muV, 1), fmt(k.muH, 1)], ratio, ok: ev.pmOk[i]! && ev.shearOk[i]! && ev.outVOk[i]! && ev.outHOk[i]!, ...(c.pier ? {} : { state: { n: k.pu, mx: 0, my: Math.abs(k.mu), ratio: ev.pm[i] ?? 0 } }) };
     }),
   };
   const boundaryLabel = ad.boundary && ad.boundary.count > 0 ? `${ad.boundary.count} Ø${ad.boundary.diameter}` : '—';
@@ -263,14 +270,14 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
   ];
 
   const row: WallRow = {
-    family: 'wall', key: d.key, name: d.name, level: d.level, length: d.length, height: d.height, thickness: d.thickness, demand: d,
+    family: 'wall', key: d.key, mat: c.mat, name: d.name, level: d.level, length: d.length, height: d.height, thickness: d.thickness, demand: d,
     req: { rhoL: ev.rhoLMin, rhoT: Math.max(ev.rhoTMin, rhoTShear), sMaxV: ev.sMaxV, sMaxH: ev.sMaxH, curtains, boundary: proposed.boundary ? `${proposed.boundary.count} Ø${proposed.boundary.diameter}` : '—' },
     proposed, adopted: ad, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, verifications, combos,
     utilization: Math.max(0, ...ev.pm, ...ev.shear, ...ev.out),
     status: allOk ? (generous ? 'warn' : 'ok') : 'fail', generous, steps,
     cover: c.cover,
     hLap: tensionLap(c.mat, ad.horizontal.diameter),
-    vLaps: verticalLaps(c, ad, !!c.seismic || wallInTension(d)),
+    vLaps: verticalLaps(c, ad, !!c.seismic || wallInTension(d), code),
     ...(seis ? { seismic: seis } : {}),
     ...(c.tieDiameters ? { tieDiameters: c.tieDiameters } : {}),
     ...(c.minTieSpacing !== undefined ? { minTieSpacing: c.minTieSpacing } : {}),
@@ -288,20 +295,14 @@ export const wallInTension = (d: Pick<WallDemand, 'length' | 'thickness' | 'comb
 
 /**
  * The lap of each vertical bar diameter with the storey above or the footing's dowels, m: §25.5.5.1
- * in compression (a third longer under 21 MPa), a class B tension lap no shorter where an end is
- * pulled or chapter 18 applies (§18.10.2.3).
+ * of `code` in compression (a third longer under the f'c the clause covers), a class B tension lap
+ * no shorter where an end is pulled or chapter 18 applies (§18.10.2.3).
  */
-export function verticalLaps(c: Pick<WallContext, 'mat'>, ad: WallAdopted, tension: boolean): Array<{ dia: number; lap: number; tension: boolean }> {
-  return [...new Set([ad.vertical.diameter, ...(ad.boundary ? [ad.boundary.diameter] : [])])].map((dia) => ({ dia, lap: verticalLap(c.mat, dia, tension), tension }));
+export function verticalLaps(c: Pick<WallContext, 'mat'>, ad: WallAdopted, tension: boolean, code?: CompressionLapCode): Array<{ dia: number; lap: number; tension: boolean }> {
+  return [...new Set([ad.vertical.diameter, ...(ad.boundary ? [ad.boundary.diameter] : [])])].map((dia) => ({ dia, lap: verticalLap(c.mat, dia, tension, code), tension }));
 }
 
-export const verticalLap = (mat: Materials, dia: number, tension: boolean): number => {
-  const compression = compressionLap(mat, dia);
+export const verticalLap = (mat: Materials, dia: number, tension: boolean, code?: CompressionLapCode): number => {
+  const compression = compressionLap(mat, dia, code);
   return tension ? Math.max(tensionLap(mat, dia), compression) : compression;
 };
-
-/** The bars a wall's boundary takes from the project's list, mm: Ø12 to Ø25, or the whole list when none falls there. */
-export const boundaryBars = (list: readonly number[]): number[] => { const own = list.filter((x) => x >= 12 && x <= 25); return own.length ? own : [...list]; };
-
-/** The next bar of the project's list above `d` a wall's web steps up to, mm; `d` when the list has none. */
-export const nextWallBar = (list: readonly number[], d: number): number => [...list].sort((p, q) => p - q).find((x) => x > d && x >= 8 && x <= 25) ?? d;

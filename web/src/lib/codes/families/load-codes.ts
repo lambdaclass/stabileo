@@ -29,6 +29,7 @@ import type { LevelMass, LoadPlanInput, PlanSink, SeismicPlanSink, SeismicPlanDe
 import type { ProvenancedValue } from '../regulation';
 import type { GravityLayout } from '../../engine/loads/plan-gravity';
 import type { GustResult } from '../cirsoc102/gust';
+import type { LowRiseBuilding, LowRiseWindResult } from './low-rise-wind';
 
 export type { ActionCategory, CodeFamilyId, CombinationOrigin } from './origin';
 import type { ActionCategory, CodeFamilyId } from './origin';
@@ -86,11 +87,11 @@ export interface ImposedLoadCode extends CodeModule {
     surface: RoofLoadItem[];
   }): void;
   /** The partition allowance, by the code's own rule (`partitions.ts`). Absent: CIRSOC 101 §4.3.2. */
-  partition?(loKNm2: number, requestedKNm2: number): import('../cirsoc101/live-loads').PartitionLiveAllowance;
+  partition?(loKNm2: number, requestedKNm2: number, knownKNm2?: number): import('../cirsoc101/live-loads').PartitionLiveAllowance;
   /** What the dialog offers for the allowance. Absent: CIRSOC 101's minimum of 0,75 kN/m². */
   partitionInput?: import('./partitions').PartitionInput;
   /** The roof's imposed load for maintenance, where the code has its own; such a code has no heavy and light roofs. Absent: CIRSOC 101 §4.8.1. */
-  roofLive?(i: import('../cirsoc101/roof-live').RoofLiveInputs): import('../cirsoc101/roof-live').RoofLiveResult;
+  roofLive?(i: import('../cirsoc101/roof-live').RoofLiveInputs, input?: LoadPlanInput): import('../cirsoc101/roof-live').RoofLiveResult;
 }
 
 export interface WindCode extends CodeModule {
@@ -98,6 +99,8 @@ export interface WindCode extends CodeModule {
   plan(input: LoadPlanInput, levels: LevelMass[], sink: PlanSink): {
     windQh: ProvenancedValue<number> | undefined; windGust?: Partial<Record<'x' | 'y', GustResult>>;
   };
+  /** The pressures on a rectangular building with a pitched roof, walls and roof, for a structure whose cladding is known. */
+  lowRise(building: LowRiseBuilding, codeInputs: Readonly<Record<string, unknown>>): LowRiseWindResult;
   /** The dialog's starting values for a project that has stated none. */
   defaults: { basicSpeed: number; exposure: string; enclosure: string };
 }
@@ -118,8 +121,10 @@ export type SeismicCode = SeismicCodeMetadata & (
 
 interface SeismicCodeMetadata extends CodeModule {
   role: 'seismic';
-  /** The share of the live load in the seismic mass for an occupancy, when the code gives one. */
-  liveInMass(occupancy: string): number | undefined;
+  /** The share of the live load in the seismic mass for an occupancy, when the code gives one; a code that also reads a category takes it from the plan's inputs. */
+  liveInMass(occupancy: string, input?: Pick<LoadPlanInput, 'codeInputs'>): number | undefined;
+  /** The share of a maintenance roof's live load in the seismic mass, by its slope in percent. Absent: none. */
+  roofLiveInMass?(slopePercent: number): number;
   /** The combinations with the vertical component, when the code asks for it. */
   vertical?(combinations: LoadCombinationSpec[], detail: SeismicPlanDetail | undefined, sink: PlanSink): LoadCombinationSpec[];
   /**

@@ -7,6 +7,7 @@
  * point masses dominate, multiplying them by 4 must halve the first frequency.
  */
 import { test, expect, loadModel } from './fixtures';
+import { openProAnalysis } from './pro-analysis';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -32,9 +33,12 @@ test.describe('@smoke PRO point masses', () => {
     });
     expect(top.length).toBeGreaterThanOrEqual(2);
 
-    await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-cmd-advanced').click();
+    await openProAnalysis(page, 'modal');
     const bare = await firstFrequency(page);
+    const toMassSource = async () => {
+      await page.getByTestId('adv-open-mass').click();
+      await expect(page.getByTestId('loads-dynamics')).toBeVisible();
+    };
 
     const setPoints = async (m: number) => {
       for (let i = 0; i < 2; i++) {
@@ -49,13 +53,17 @@ test.describe('@smoke PRO point masses', () => {
       }
     };
 
+    await toMassSource();
     await setPoints(500);
+    await openProAnalysis(page, 'modal');
     const heavy = await firstFrequency(page);
     // 2 × 500 t on a portal of a few tonnes: far lower.
     expect(heavy).toBeLessThan(0.2 * bare);
+    await toMassSource();
     await expect(page.getByTestId('mass-source-summary')).toContainText(/1[\s.,]?000/);
 
     await setPoints(2000);
+    await openProAnalysis(page, 'modal');
     const heavier = await firstFrequency(page);
     // The point masses dominate: f ∝ 1/√m, so 4× the mass halves the frequency.
     expect(heavy / heavier).toBeGreaterThan(1.97);

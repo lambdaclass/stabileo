@@ -204,7 +204,8 @@ export interface ParseResult {
  * Read model code. Every problem is reported with its line; a text with any error yields no
  * model, so nothing half-read is ever applied.
  */
-export function codeToModel(text: string): ParseResult {
+/** `defined`: ids the text may name without defining them, such as the model's own when only loads are read. */
+export function codeToModel(text: string, defined?: (family: string, id: number) => boolean): ParseResult {
   const errors: CodeError[] = [];
   const s: Record<string, any> = {
     materials: [], sections: [], nodes: [], elements: [], plates: [], quads: [], supports: [],
@@ -214,7 +215,7 @@ export function codeToModel(text: string): ParseResult {
   let sawHeader = false;
   let declared: AxesChoice | undefined;
 
-  const lines = text.split(/\r?\n/);
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
   lines.forEach((raw, idx) => {
     const ln = idx + 1;
     const tokens = tokenize(raw);
@@ -389,7 +390,7 @@ export function codeToModel(text: string): ParseResult {
   }
 
   // References: every id a line names must be defined somewhere.
-  const has = (fam: string, id: unknown) => typeof id === 'number' && lineOf.has(`${fam}:${id}`);
+  const has = (fam: string, id: unknown) => typeof id === 'number' && (lineOf.has(`${fam}:${id}`) || !!defined?.(fam, id));
   const ref = (fam: string, id: unknown, at: number, what: string) => {
     if (!has(fam, id)) errors.push({ line: at, message: `${what} ${String(id)} is not defined` });
   };

@@ -335,3 +335,12 @@ test('@smoke a pending height change never draws the old portal', async ({ page 
   await page.getByTestId('height').fill('4');
   await expect(viewer).toHaveAttribute('data-xy', /4,4,4/);
 });
+
+test('@smoke the prerendered copy shows each control at its starting value, not the browser default', async ({ page }) => {
+  const html = await (await page.request.get('/en/research/benchmarks/plastic-collapse/')).text();
+  const prerender = html.slice(html.indexOf('id="prerender"'));
+  expect(prerender).toMatch(/<input[^>]*type="range"[^>]*data-testid="height"[^>]*value="3"|<input[^>]*value="3"[^>]*data-testid="height"/);
+  await page.goto('/en/research/benchmarks/plastic-collapse/');
+  await expect(page.locator('#prerender')).toHaveCount(0);
+  await expect(page.getByTestId('height')).toHaveValue('3');
+});

@@ -51,8 +51,9 @@ import { loadsRequest } from '../../engine/wasm-solver';
 /** The load symbols of §2.2, as used by the combinations. */
 /** `Wa`: wind for a recurrence shorter than the risk category's (CIRSOC 102-2025 B.4), service only. */
 /**
- * The symbols a combination names. M (mass), A (accidental) and I (ice) are in no rule of this
- * code: only a project's own rules name them (`engine/loads/combination-rules.ts`).
+ * The symbols a combination names. M (mass) is in no rule of this code. I (ice) and A (extraordinary
+ * events) have rules, §2.3.3 (Di, Wi) and §2.4.2 (Ak), that the generator does not write: a project's
+ * own rules name them (`engine/loads/combination-rules.ts`), and the plan says so.
  */
 export type LoadSymbol = 'D' | 'L' | 'Lr' | 'S' | 'R' | 'W' | 'Wa' | 'E' | 'F' | 'H' | 'T' | 'M' | 'A' | 'I';
 

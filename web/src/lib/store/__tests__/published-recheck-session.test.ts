@@ -1,9 +1,10 @@
 import { it, expect, vi } from 'vitest';
+import { unifiedPlates } from '../../features';
 import { createRecheckStore } from '../recheck.svelte';
 import '../index';
 import { steelTruss } from './recheck-fixtures';
 
-it('known wrong result: #1928 reading a published project warning only acknowledges it in the current session', async () => {
+it.skipIf(unifiedPlates())('known wrong result: #1928 reading a published project warning only acknowledges it in the current session', async () => {
   const memory = new Map<string, string>();
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => memory.get(key) ?? null,

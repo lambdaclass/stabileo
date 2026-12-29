@@ -5,11 +5,13 @@
    * displacement and reaction. A member: its ends, length, section, material and its largest
    * end forces in the result set on screen.
    */
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import { modelStore, resultsStore, uiStore } from '../../lib/store';
   import { t } from '../../lib/i18n';
   import { viewState } from '../../lib/store/view-state.svelte';
   import { fmtQ, fmtCoord, unitQ, toQ } from '../../lib/store/display-units.svelte';
-  import { certificateStore, formatBound } from '../../lib/store/certificate.svelte';
+  import { certificateStore } from '../../lib/store/certificate.svelte';
+  import { boundBeside } from '../../lib/utils/certificate-format';
   import { forceReactionBound } from '../../lib/engine/certificate-read';
   import { axesStore } from '../../lib/axes/axes.svelte';
   import { resultComponents } from '../../lib/axes/result-components';
@@ -42,14 +44,17 @@
       <div>x, y, z = {nodeShown3D(node).map((c) => fmtCoord(c)).join('; ')} {unitQ('length')}</div>
       {#if support}<div>{t('quick.support')}: {supportTypeShown(support.type, uiStore.is3DWorkspace)}</div>{/if}
       {#if disp}<div>u = {components.vec(disp.ux, disp.uy, disp.uz).map((c) => fmtQ(c, 'displacement')).join('; ')} {unitQ('displacement')}</div>{/if}
-      {#if reac}<div>R = {components.vec(reac.fx, reac.fy, reac.fz).map((c) => fmtQ(c, 'force')).join('; ')}{reacBound !== null ? ` ± ${formatBound(toQ(reacBound, 'force'))}` : ''} {unitQ('force')}</div>{/if}
+      {#if reac}
+        {@const shown = components.vec(reac.fx, reac.fy, reac.fz).map((c) => fmtQ(c, 'force'))}
+        <div>R = {shown.join('; ')}{boundBeside(shown[2]!, reacBound === null ? null : toQ(reacBound, 'force'))} {unitQ('force')}</div>
+      {/if}
     {:else if elem}
       <div class="qi-title">{t('quick.member')} {elem.id} · {elem.type}</div>
       <div>{elem.nodeI} → {elem.nodeJ} · L = {fmtCoord(length)} {unitQ('length')}</div>
       <div>{modelStore.sections.get(elem.sectionId)?.name ?? elem.sectionId} · {modelStore.materials.get(elem.materialId)?.name ?? elem.materialId}</div>
       {#if ef}
-        <div>N = {fmtQ(peak(ef.nStart, ef.nEnd), 'force')} · Vy = {fmtQ(peak(ef.vyStart, ef.vyEnd), 'force')} · Vz = {fmtQ(peak(ef.vzStart, ef.vzEnd), 'force')} {unitQ('force')}</div>
-        <div>My = {fmtQ(peak(ef.myStart, ef.myEnd), 'moment')} · Mz = {fmtQ(peak(ef.mzStart, ef.mzEnd), 'moment')} · T = {fmtQ(peak(ef.mxStart, ef.mxEnd), 'moment')} {unitQ('moment')}</div>
+        <div>{forceSymbol('N')} = {fmtQ(peak(ef.nStart, ef.nEnd), 'force')} · {forceSymbol('Vy')} = {fmtQ(peak(ef.vyStart, ef.vyEnd), 'force')} · {forceSymbol('Vz')} = {fmtQ(peak(ef.vzStart, ef.vzEnd), 'force')} {unitQ('force')}</div>
+        <div>My = {fmtQ(peak(ef.myStart, ef.myEnd), 'moment')} · Mz = {fmtQ(peak(ef.mzStart, ef.mzEnd), 'moment')} · {forceSymbol('T')} = {fmtQ(peak(ef.mxStart, ef.mxEnd), 'moment')} {unitQ('moment')}</div>
         <div class="qi-hint">{t('quick.endsHint')}</div>
       {/if}
     {/if}

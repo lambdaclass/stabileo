@@ -28,7 +28,7 @@ import { prepareSection, type Bar as SectionBar, type PreparedSection } from './
 import { drawnBeamReinforcement } from '../design-contract/reinforcement';
 import { skinMaxSpacing, skinRequired } from '../codes/cirsoc201/skin';
 import { flangedCapacity } from './codes/argentina/cirsoc201-capacity';
-import { checkTorsion2025, columnShearTensionRatio, resolveCage, secondaryShearFace, secondaryShearMinimumThreshold, secondaryShearSpacingShortfall, torsionActivation, weakestMemberCages, type SecondaryLongitudinalLayout } from '../codes/cirsoc201/torsion';
+import { checkTorsion2025, columnShearTensionRatio, resolveCage, secondaryShearFace, secondaryShearMinimumThreshold, secondaryShearSpacingShortfall, torsionActivation, weakestMemberCages, type SecondaryLongitudinalLayout, type SecondaryShearFace } from '../codes/cirsoc201/torsion';
 import { tensionControlledStrain, shearSqrtFc, shearFy, CIRSOC201_DESIGN_EDITION } from './codes/argentina/cirsoc201-basis';
 
 /** fy as Po reads it, kN/m²: CIRSOC 201-2025 §22.4.2.1 limits it to 500 MPa. */
@@ -36,6 +36,7 @@ import { computeLocalAxes3D, memberRoll } from './local-axes-3d';
 import { hasMemberOffset, memberOffsetAt, type OffsetCarrier } from './member-offsets';
 import { checkShapedColumn, grossAreaOf, type ColumnShape } from './design/shaped-column';
 import { columnTieSpacing } from '../codes/cirsoc201/transverse-spacing';
+import { specifiedCoverMm } from '../codes/cirsoc201/cover';
 import { seatedLongitudinalHalfExtents, stirrupBendHoldsBar, stirrupCentrelineHalfExtents } from '../codes/cirsoc201/transverse-cage';
 import { beamBarRowLayout, beamBarSeatDiameter, drawnBeamBarSlot, orderBeamRowSeats } from './detailing/generate-beam';
 import type { ProvidedReinforcement, RebarGroup, RebarLayer, StirrupDef, BeamContinuity, LongBarGroup, ColumnReinforcement } from '../store/model.svelte';
@@ -831,13 +832,7 @@ export interface SectionLayout {
  * @param cover Clear cover (m)
  * @param stirrupDia Stirrup diameter (mm)
  */
-/**
- * Which edition's spacing rule to apply, and the aggregate size it needs.
- *
- * Optional everywhere so existing callers keep working. The default reproduces the
- * pre-2025 behaviour exactly (2005 clauses, no aggregate term), so adding the parameter
- * cannot move a result on its own — only passing a 2025 edition can.
- */
+/** Which edition's spacing rule to apply, and the aggregate size it needs. The default is the edition in force with no aggregate term. */
 export interface SpacingRule {
   edition: RegulationEdition;
   maxAggregateSizeMm: number;
@@ -990,7 +985,7 @@ export function computeSectionLayout(
     const botTopY = Math.max(...bottom.bars.map(b => b.y + b.diameter / 2000));
     const topBotY = Math.min(...top.bars.map(b => b.y - b.diameter / 2000));
     const crossClear = topBotY - botTopY;
-    const minCrossClear = minClearBetweenLayers(rule.edition).minClear;
+    const minCrossClear = minClearBetweenLayers(rule.edition, rule.maxAggregateSizeMm).minClear;
     if (crossClear < minCrossClear - 0.001) {
       issues.push({
         type: 'overlap', face: 'cross', row: -1,
@@ -1510,6 +1505,22 @@ export function computeShearCapacity(
   };
 }
 
+function byLayoutAndAxialForce<Layout, Result extends object>(evaluate: (layout: Layout, compression: number) => Result) {
+  const layouts = new Map<Layout, Map<number, Result>>();
+  return (layout: Layout, compression: number): Result => {
+    let forces = layouts.get(layout);
+    if (!forces) {
+      forces = new Map();
+      layouts.set(layout, forces);
+    }
+    const cached = forces.get(compression);
+    if (cached) return cached;
+    const result = evaluate(layout, compression);
+    forces.set(compression, result);
+    return result;
+  };
+}
+
 /**
  * Compute column P-M interaction capacity from provided longitudinal bars.
  * Uses CIRSOC 201 §10.3 simplified interaction (same as checkColumn):
@@ -1971,28 +1982,19 @@ function evaluateProvidedReinforcement(
     checks.push({ ...rest, ratio: +utilization.toFixed(3), status: utilizationStatus(utilization) });
   };
 
-  /*
-   * Ductility of a flexural member: CIRSOC 201-2025 9.3.3.1 wants a beam with Pu < 0,10·f'c·Ag
-   * tension-controlled (εt ≥ εty + 0,003); 2005 asked for εt ≥ 0,004 (10.3.5). The φ ramp only
-   * lowers the strength of an over-reinforced section, it does not make it acceptable, and this
-   * verifier never asked. The axial force used is the largest compression the member sees.
-   */
-  const allTuplesMaxCompression = () => allTuples.reduce((m, t) => Math.max(m, -t.n), 0);
-  let maxCompressionCache: number | null = null;
   const pushDuctility = (
     label: string, demandCategory: ProvidedRebarCheck['demandCategory'], range: [number, number],
-    cap: { epsilonT: number; epsilonTMin: number }, comboName: string, stationX: number,
+    gov: ReturnType<typeof governingFlexure>,
   ) => {
-    maxCompressionCache ??= allTuplesMaxCompression();
-    if (!section || maxCompressionCache >= 0.10 * section.fc * 1000 * section.b * section.h) return;
-    const utilization = cap.epsilonT > 0 ? cap.epsilonTMin / cap.epsilonT : Number.POSITIVE_INFINITY;
+    if (!gov.ductility) return;
+    const { cap, tuple, utilization } = gov.ductility;
     pushStrength({
       category: `${label} ductility`, demandCategory,
       demand: +cap.epsilonTMin.toFixed(5), capacity: +cap.epsilonT.toFixed(5), utilization,
-      unit: 'εt', method: 'capacity', tuplesChecked: 1, regionRange: range,
+      unit: 'εt', method: 'capacity', tuplesChecked: gov.ductilityCount, regionRange: range,
       description: `εt = ${(cap.epsilonT * 1000).toFixed(2)}‰ ${utilization > 1 ? '<' : '≥'} εt,min = `
         + `${(cap.epsilonTMin * 1000).toFixed(2)}‰ (${spacingRule.edition === '2005' ? '§10.3.5' : '§9.3.3.1'})`,
-      comboName, stationX, limiting: 'maxSteel',
+      comboName: tuple.comboName, stationX: tuple.stationX, limiting: 'maxSteel',
     });
   };
 
@@ -2002,7 +2004,9 @@ function evaluateProvidedReinforcement(
    * and spreads into the web past it (`flangedCapacity`, strain compatibility). Elsewhere, and
    * about the other axis, it is the web's rectangle.
    */
-  const flange = section?.flange && elementType === 'beam' && axes.flexure === 'My' && section.flange.bf > section.b ? section.flange : undefined;
+  const rawFlange = elementType === 'beam' && axes.flexure === 'My' ? section?.flange : undefined;
+  const invalidFlange = rawFlange && (!Number.isFinite(rawFlange.bf) || !Number.isFinite(rawFlange.hf));
+  const flange = section && rawFlange && !invalidFlange && rawFlange.bf > section.b ? rawFlange : undefined;
   /*
    * The rectangular section by the engine's kernel (`computeFlexureCapacity`), in the edition of
    * the adapter that runs this check (`spacingRule.edition`, the same one its candidate search
@@ -2065,7 +2069,7 @@ function evaluateProvidedReinforcement(
    * safe side, since the flanged capacity takes none.
    */
   const governingFlexure = (
-    tuples: Tuple[], sign: 1 | -1, tensArea: number, d: number, compArea: number, dPrime: number,
+    tuples: Tuple[], sign: 1 | -1, tensArea: number, d: number, compArea: number, dPrime: number, ductilityLimit: number,
   ) => {
     const acting = tuples.filter((t) => { const m = M(t); return sign === 1 ? m > 0.001 : m < -0.001; });
     const keyOf = (t: Tuple) => { const Nu = -t.n; return Math.abs(Nu) < 1e-6 ? 0 : Nu; };
@@ -2077,18 +2081,31 @@ function evaluateProvidedReinforcement(
     let demand: { Mu: number; comboName: string; stationX: number; Nu: number } | null = null;
     let cap: FlexureCapacity | null = null;
     let util = -1;
+    let ductility: { cap: FlexureCapacity; tuple: Tuple; utilization: number; flexUtil: number; Mu: number } | undefined;
+    let ductilityCount = 0;
     for (const t of acting) {
       const Mu = Math.abs(M(t));
-      const key = keyOf(t);
-      const c = byAxial.get(key) ?? null;
+      const Nu = keyOf(t);
+      const c = byAxial.get(Nu) ?? null;
       const u = c && c.phiMn > 1e-6 ? Mu / c.phiMn : Number.POSITIVE_INFINITY;
       if (u > util || (u === util && Mu > (demand?.Mu ?? 0))) {
         util = u;
-        demand = { Mu, comboName: t.comboName, stationX: t.stationX, Nu: key };
+        demand = { Mu, comboName: t.comboName, stationX: t.stationX, Nu };
         cap = c;
       }
+
+      // The axial limit and the strain belong to this same station and combination.
+      // §9.3.3.1 includes equality in 2025. The 2005 §10.3.5 gate is strict.
+      if (!c || (spacingRule.edition === '2005' ? Nu >= ductilityLimit : Nu > ductilityLimit)) continue;
+      ductilityCount++;
+      const utilization = c.epsilonT > 0 ? c.epsilonTMin / c.epsilonT : Number.POSITIVE_INFINITY;
+      // Only an applicable tuple can break a strain tie.
+      if (!ductility || utilization > ductility.utilization || (utilization === ductility.utilization
+        && (u > ductility.flexUtil || (u === ductility.flexUtil && Mu > ductility.Mu)))) {
+        ductility = { cap: c, tuple: t, utilization, flexUtil: u, Mu };
+      }
     }
-    return { demand: demand!, cap };
+    return { demand: demand!, cap, ductility, ductilityCount };
   };
   const V = (t: Tuple) => tupleShear(t, axes.shear);
   const V2 = (t: Tuple) => tupleShear(t, axes.secondaryShear);
@@ -2179,16 +2196,20 @@ function evaluateProvidedReinforcement(
     const stirrups = stirrupsAt(t);
     return stirrups?.length ? stirrups.flatMap(stir => drawnCages.get(stir)!) : missingDrawnCage;
   };
-  const atTorsion = (t: Tuple, d: number, primaryRhoW: number, primaryDepthLimit?: number) => secondaryCagesAt(t).flatMap(({ cage, face }) => {
+  const atTorsion = (t: Tuple, d: number, primaryRhoW: number, primaryDepthLimit?: number) => {
     if (!section || t.tq === 0) return [];
-    const r = checkTorsion2025({ ...section, d, dSecondary: face, stirrupDiaMm: section.stirrupDia, fyt: section.fy,
-      demand: t.section(axes.flexure), stirrup: cage, edition: spacingRule.edition, primarySteelAreaM2: primaryRhoW * section.b * d, primaryDepthLimit });
-    const gap = isDrawnGap(t);
-    const missing = gap || (cage.kind === 'refusal' && cage.missing === true);
-    if (gap && !r.neglect) return [{ r: { ...r, ratio: Infinity, refusal: 'diag.rcShearGap' }, t, missing, cage }];
-    if (!rectangular && cage.kind === 'refusal') return [{ r: { ...r, neglect: false, ratio: Infinity, refusal: cage.reason }, t, missing, cage }];
-    return r.neglect ? [] : [{ r, t, missing, cage }];
-  });
+    const demand = t.section(axes.flexure);
+    if (rectangular && torsionActivation(section, spacingRule.edition, demand).neglect) return [];
+    return secondaryCagesAt(t).flatMap(({ cage, face }) => {
+      const r = checkTorsion2025({ ...section, d, dSecondary: face, stirrupDiaMm: section.stirrupDia, fyt: section.fy,
+        demand, stirrup: cage, edition: spacingRule.edition, primarySteelAreaM2: primaryRhoW * section.b * d, primaryDepthLimit });
+      const gap = isDrawnGap(t);
+      const missing = gap || (cage.kind === 'refusal' && cage.missing === true);
+      if (gap && !r.neglect) return [{ r: { ...r, ratio: Infinity, refusal: 'diag.rcShearGap' }, t, missing, cage }];
+      if (!rectangular && cage.kind === 'refusal') return [{ r: { ...r, neglect: false, ratio: Infinity, refusal: cage.reason }, t, missing, cage }];
+      return r.neglect ? [] : [{ r, t, missing, cage }];
+    });
+  };
   type TorsionAtStation = ReturnType<typeof atTorsion>[number];
   const governsTorsion = (candidate: TorsionAtStation, incumbent?: TorsionAtStation) =>
     !incumbent || (candidate.r.refusal && !incumbent.r.refusal) || candidate.r.ratio > incumbent.r.ratio;
@@ -2229,7 +2250,7 @@ function evaluateProvidedReinforcement(
       const minClear = minClearSpacingInLayer(spacingRule.edition, {
         barDiameterMm: bottomDiameter, maxAggregateSizeMm: spacingRule.maxAggregateSizeMm,
       }).minClear;
-      const layout = beamBarRowLayout(seatingSection, place.seats, diameter, minClear, minClearBetweenLayers(spacingRule.edition).minClear);
+      const layout = beamBarRowLayout(seatingSection, place.seats, diameter, minClear, minClearBetweenLayers(spacingRule.edition, spacingRule.maxAggregateSizeMm).minClear);
       const seats = orderBeamRowSeats(layout.slots);
       const up = seatedLongitudinalHalfExtents(section.b, section.h, section.cover, seatingSection.stirrupDia, diameter).corner.halfUp
         - (finalGeometry?.topLower ?? 0);
@@ -2247,6 +2268,9 @@ function evaluateProvidedReinforcement(
         .map(bar => section.b / 2 + side * bar.across)));
       return Math.min(...depths);
     };
+    const secondaryCapacity = byLayoutAndAxialForce((f: SecondaryShearFace, compression) =>
+      computeShearCapacity(f.stirrupDia, f.legs, f.spacing, f.b, f.d, section.fc, section.fy, compression,
+        { Ag: section.b * section.h, h: f.h, edition: spacingRule.edition, rhoW: f.rhoW, unrounded: true }));
     const cases = [...allTuples, ...zoneCuts, ...cornerCuts].filter(t => !isDrawnGap(t) && hasSecondaryShearDemand(V2(t)));
     for (const t of cases) for (const { face: f } of secondaryCagesAt(t)) {
       const demand = Math.abs(V2(t));
@@ -2254,8 +2278,7 @@ function evaluateProvidedReinforcement(
         worst = governing({ t, demand, capacity: 0, ratio: Infinity, reason: f.reason, refusal: f }, worst);
         continue;
       }
-      const cap = computeShearCapacity(f.stirrupDia, f.legs, f.spacing, f.b, f.d, section.fc, section.fy, -t.n,
-        { Ag: section.b * section.h, h: f.h, edition: spacingRule.edition, rhoW: f.rhoW, unrounded: true });
+      const cap = secondaryCapacity(f, -t.n);
       const minimumThreshold = secondaryShearMinimumThreshold(spacingRule.edition, f, section.fc, cap.phiVc);
       const minShort = cap.avBelowMin && demand > minimumThreshold;
       const spacingShortfall = secondaryShearSpacingShortfall(spacingRule.edition, f, section.cover, section.fc, demand, cap.phiVc);
@@ -2303,6 +2326,20 @@ function evaluateProvidedReinforcement(
   }
 
   if ((elementType === 'beam' || elementType === 'wall') && section) {
+    // Ag includes the flange even when axial force limits the strength model to the web.
+    const { b, h, fc } = section;
+    const hf = flange && flange.hf > 0 ? Math.min(flange.hf, h) : 0;
+    const ductilityLimit = flange && hf > 0
+      ? 0.10 * fc * 1000 * (flange.bf * hf + b * (h - hf))
+      : 0.10 * fc * 1000 * b * h;
+    if (invalidFlange || !Number.isFinite(ductilityLimit)) {
+      pushStrength({
+        category: 'Ductility applicability', demandCategory: null, limiting: 'unsupportedCheck',
+        utilization: Number.POSITIVE_INFINITY, unit: '—', method: 'capacity', tuplesChecked: 0,
+        description: 'Cannot establish the axial limit for ductility with non-finite section data.',
+      });
+    }
+
     if (axes.biaxial) {
       pushStrength({
         category: `Biaxial refusal (${axes.secondaryFlexure} unchecked)`,
@@ -2664,7 +2701,7 @@ function evaluateProvidedReinforcement(
       }
 
       const tensArea = layersTotalArea(rs.layers);
-      const gov = governingFlexure(rs.tuples, rs.sign, tensArea, rs.d, rs.compArea, rs.dPrime);
+      const gov = governingFlexure(rs.tuples, rs.sign, tensArea, rs.d, rs.compArea, rs.dPrime, ductilityLimit);
       worstDemand = gov.demand;
       const cap = gov.cap;
       if (!cap) {
@@ -2677,6 +2714,7 @@ function evaluateProvidedReinforcement(
           comboName: worstDemand.comboName, stationX: worstDemand.stationX,
           limiting: 'flexure',
         });
+        pushDuctility(rs.label, rs.sign === 1 ? axes.sagCategory : axes.hogCategory, rs.range, gov);
         continue;
       }
       const strainNote = cap.isDoubly ? (cap.compYields ? ` (doubly, fs'=fy)` : ` (doubly, fs'<fy)`) : '';
@@ -2692,8 +2730,7 @@ function evaluateProvidedReinforcement(
         comboName: worstDemand.comboName, stationX: worstDemand.stationX,
         limiting: 'flexure',
       });
-      pushDuctility(rs.label, rs.sign === 1 ? axes.sagCategory : axes.hogCategory, rs.range, cap,
-        worstDemand.comboName, worstDemand.stationX);
+      pushDuctility(rs.label, rs.sign === 1 ? axes.sagCategory : axes.hogCategory, rs.range, gov);
 
       // ── §9.6.1: the minimum top steel at a support that hogs, on the web. §9.6.1.3 waives it where
       // the bars give a third more than the moment asks; As,req ≈ As·Mu/φMn, which Mn's concavity
@@ -2809,7 +2846,7 @@ function evaluateProvidedReinforcement(
         continue;
       }
 
-      const gov = governingFlexure(os.tuples, os.sign, os.tensArea, os.d, os.compArea, os.dPrime);
+      const gov = governingFlexure(os.tuples, os.sign, os.tensArea, os.d, os.compArea, os.dPrime, ductilityLimit);
       worstDemand = gov.demand;
       const cap = gov.cap;
       if (!cap) {
@@ -2822,6 +2859,7 @@ function evaluateProvidedReinforcement(
           comboName: worstDemand.comboName, stationX: worstDemand.stationX,
           limiting: 'flexure',
         });
+        pushDuctility(os.label, demandCat, os.range, gov);
         continue;
       }
       pushStrength({
@@ -2834,7 +2872,7 @@ function evaluateProvidedReinforcement(
         comboName: worstDemand.comboName, stationX: worstDemand.stationX,
         limiting: 'flexure',
       });
-      pushDuctility(os.label, demandCat, os.range, cap, worstDemand.comboName, worstDemand.stationX);
+      pushDuctility(os.label, demandCat, os.range, gov);
     }
 
     // ── Skin reinforcement of a deep beam (§9.7.2.3): both side faces, spaced by §24.3.2 ──
@@ -2965,13 +3003,13 @@ function evaluateProvidedReinforcement(
       let count = 0;
       const support = ss === shearSpecs[0];
       const inRegion = (t: Tuple) => supportAt(t.stationT) === support;
-      const shearAtCage = (t: Tuple, stir: StirrupDef) => {
+      const shearCapacityFor = byLayoutAndAxialForce((stir: StirrupDef, compression) => {
         const depth = bottomLayers.length ? d + (section.stirrupDia - stir.diameter) / 1000 : d;
         const rhoW = depth === d ? ss.rhoW : ss.rhoW * d / depth;
-        const capacity = computeShearCapacity(stir.diameter, stir.legs, stir.spacing, section.b, depth, section.fc, section.fy, -t.n,
+        const capacity = computeShearCapacity(stir.diameter, stir.legs, stir.spacing, section.b, depth, section.fc, section.fy, compression,
           { Ag: section.b * section.h, rhoW, h: section.h, edition: spacingRule.edition, unrounded: true });
         return { depth, capacity };
-      };
+      });
       const shearEvidenceRefusal = (t: Tuple, cages?: readonly StirrupDef[]) => {
         if (!drawnBars) return !forSelection && tensionDepth(t) < d ? 'diag.rcShearDepth' : undefined;
         const supportTop = t.stationT <= tStartEnd ? topStartLayers : topEndLayers;
@@ -2984,7 +3022,7 @@ function evaluateProvidedReinforcement(
           const tensionFace = moment < -0.001 ? 'top' : moment > 0.001 ? 'bottom' : regionalFace;
           if (tensionFace !== regionalFace) {
             const stirrups = cages ?? stirrupsAt(t) ?? (ss.stir ? [ss.stir] : []);
-            const sparse = stirrups.map(stir => ({ stir, ...shearAtCage(t, stir) })).filter(check => check.capacity.avBelowMin);
+            const sparse = stirrups.map(stir => ({ stir, ...shearCapacityFor(stir, -t.n) })).filter(check => check.capacity.avBelowMin);
             if (sparse.length) {
               const steel = shearSteelAt(tensionFace, t.stationT);
               if (!(steel.area >= ss.steelArea)) return 'diag.rcShearTensionSteel';
@@ -3025,7 +3063,7 @@ function evaluateProvidedReinforcement(
         // compression took the tension branch (Vc reduced to 0 → gross false
         // failures) and tension the enhancement branch (Vc inflated → unsafe).
         for (const stir of stirrups) {
-          const { depth, capacity: cap } = shearAtCage(t, stir);
+          const { depth, capacity: cap } = shearCapacityFor(stir, -t.n);
           if (!reason) {
             const phiVn = +cap.phiVn.toFixed(2);
             const ratio = phiVn > 1e-6 ? Vu / phiVn : Number.POSITIVE_INFINITY;
@@ -3357,6 +3395,7 @@ function evaluateProvidedReinforcement(
       : 0.3;
     const shaped = checkShapedColumn({
       shape: sh, bars: provided.shaped, ties, fc: section.fc, fy: section.fy, cover: section.cover,
+      ...(provided.shaped?.spiral ? { spiralCoverMin: specifiedCoverMm({ element: 'column', exposure: 'interior', dbMm: provided.shaped.diameter, stirrupMm: provided.shaped.spiral.diameter, spiral: true }) / 1000 } : {}),
       secondaryShearAxis: axes.secondaryShear,
       tuples: hasTuples ? allTuples : [], magnifier: deltaNs, maxTieSpacing: sMaxTie,
       shearCapacity: (bw, d, Nu) => ties ? computeShearCapacity(ties.diameter, ties.legs, ties.spacing, bw, d, section.fc, section.fy, Nu, { Ag: grossAreaOf(sh), rhoW: 0, edition: spacingRule.edition }).phiVn
@@ -3545,6 +3584,10 @@ function evaluateProvidedReinforcement(
         { axis: axes.shear, read: V, width: section.b, dTie: dTieFor(section.h) },
       ];
       for (const ts of tieSpecs) {
+        const ties = provided.stirrups;
+        const tieCapacity = ties && byLayoutAndAxialForce((spacing: number, compression) =>
+          computeShearCapacity(ties.diameter, ties.legs, spacing, ts.width, ts.dTie, section.fc, section.fy, compression,
+            { Ag: section.b * section.h, rhoW: colRhoW, h: Math.max(ts.dTie, section.h), edition: spacingRule.edition }));
         let worst: { util: number; Vu: number; phiVn: number; comboName: string; stationX: number } | null = null;
         let count = 0; let peakVu = 0; let peakCombo = ''; let peakX = 0;
         for (const t of allTuples) {
@@ -3552,12 +3595,11 @@ function evaluateProvidedReinforcement(
           if (Vu < 0.001) continue;
           count++;
           if (Vu > peakVu) { peakVu = Vu; peakCombo = t.comboName; peakX = t.stationX; }
-          if (!provided.stirrups) continue;
-          const sTie = endSpacing !== undefined && atColumnEnd(t) ? endSpacing : provided.stirrups.spacing;
+          if (!tieCapacity) continue;
+          const sTie = endSpacing !== undefined && atColumnEnd(t) ? endSpacing : ties.spacing;
           // Solver convention is + = tension; computeShearCapacity expects
           // + = compression — pass -t.n (see the beam shear path above).
-          const cap = computeShearCapacity(provided.stirrups.diameter, provided.stirrups.legs, sTie, ts.width, ts.dTie, section.fc, section.fy, -t.n,
-            { Ag: section.b * section.h, rhoW: colRhoW, h: Math.max(ts.dTie, section.h), edition: spacingRule.edition });
+          const cap = tieCapacity(sTie, -t.n);
           const u = cap.phiVn > 1e-6 ? Vu / cap.phiVn : Number.POSITIVE_INFINITY;
           if (!worst || u > worst.util) worst = { util: u, Vu, phiVn: cap.phiVn, comboName: t.comboName, stationX: t.stationX };
         }

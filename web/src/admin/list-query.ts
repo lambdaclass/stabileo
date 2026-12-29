@@ -36,7 +36,7 @@ export const MAX_DAYS = 3650;
 const STATUSES: readonly StatusFilter[] = ['all', 'active', 'disabled'];
 const SORTS: readonly SortBy[] = ['inserted_at', 'last_sign_in_at', 'last_active_at', 'email', 'name'];
 const DIRS: readonly SortDir[] = ['asc', 'desc'];
-export const CHANNELS = ['all', 'google', 'meta', 'search', 'social', 'referral', 'email', 'direct', 'other', 'unknown'] as const;
+export const CHANNELS = ['all', 'google', 'meta', 'tiktok', 'x', 'search', 'social', 'referral', 'email', 'direct', 'other', 'unknown'] as const;
 
 export const CATEGORIES = ['all', ...LIFECYCLE_CATEGORIES] as const;
 

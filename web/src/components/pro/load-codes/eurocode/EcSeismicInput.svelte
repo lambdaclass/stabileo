@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../../Hint.svelte';
+  import InfoTip from '../../../InfoTip.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import { SEISMIC_DEFAULTS, type EcSeismicInput, type GroundType, type ImportanceClass, type PeriodSystem } from '../../../../lib/codes/eurocode/inputs';
@@ -31,7 +31,7 @@
 
 <div class="ec-form" data-testid="ec-seismic">
   <div class="ec-grid">
-    <label class="ec-field"><span class="pk-label">a<sub>gR</sub>/g</span>
+    <label class="ec-field"><span class="pk-label">a<sub>gR</sub>/g<InfoTip text={t('loads.ec.ui.seismicHint')} /></span>
       <input type="number" step="0.01" min="0" value={v.agR ?? ''} oninput={(e) => set('agR', num(e))} data-testid="ec-seismic-agr" /></label>
     <label class="ec-field"><span class="pk-label">q</span>
       <input type="number" step="0.1" min="1" value={v.q ?? ''} oninput={(e) => set('q', num(e))} data-testid="ec-seismic-q" /></label>
@@ -77,7 +77,6 @@
   {:else}
     <p class="pk-warn">{t('loads.ec.ui.seismicMissing')}</p>
   {/if}
-  <Hint text={t('loads.ec.ui.seismicHint')} />
 </div>
 
 <style>

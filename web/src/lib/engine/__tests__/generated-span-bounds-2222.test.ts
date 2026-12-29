@@ -42,7 +42,7 @@ it('keeps a complete inclined influence load on its member #2222', () => {
   }
 });
 
-it.each([
+for (const [family, seed] of [
   ['beam', 11], ['beam', 17], ['beam', 22], ['beam', 30], ['beam', 42],
   ['beam', 45], ['frame', 7], ['frame', 16], ['frame', 27], ['frame', 39],
   ['gable', 1], ['gable', 8], ['gable', 14], ['gable', 37], ['gable', 48],
@@ -50,12 +50,16 @@ it.each([
   ['mixed', 23], ['mixed', 28], ['mixed', 29], ['beam', 4], ['cantilever', 13],
   ['cantilever', 20], ['cantilever', 22], ['cantilever', 23], ['cantilever', 26], ['cantilever', 42],
   ['cantilever', 46], ['cantilever', 47],
-] as const)('preserves the %s seed %i plastic mechanism #2222', (family, seed) => {
-  modelStore.withoutUndo(() => generate(family, seed));
-  const run = runLegacyPlasticCollapse()!;
-  expect(run.result.unresolved).toBeUndefined();
-  expect(run.result.isMechanism).toBe(true);
-});
+] as const) {
+  // Frame 16 took 14.3–15.3 s on the same revision in CI run 49320837243.
+  const options = family === 'frame' && seed === 16 ? { timeout: 30_000 } : {};
+  it(`preserves the ${family} seed ${seed} plastic mechanism #2222`, options, () => {
+    modelStore.withoutUndo(() => generate(family, seed));
+    const run = runLegacyPlasticCollapse()!;
+    expect(run.result.unresolved).toBeUndefined();
+    expect(run.result.isMechanism).toBe(true);
+  });
+}
 
 it('retains member shear, bending and deflection under rotations and mirrors #2222', () => {
   const probe = vi.spyOn(wasm, 'solve');

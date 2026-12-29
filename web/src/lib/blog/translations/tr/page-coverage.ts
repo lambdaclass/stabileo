@@ -80,7 +80,14 @@ const body: StandingPage['i18n']['en'] = {
         "planned": "Planlandı",
         "none": "Henüz kapsanmıyor",
         "map": "Haritada gör",
-        "mapNote": "Her ülke, sahip olduklarının en iyi durumunu alır. Bir dil, resmî dil olduğu ülkeleri boyar. EN standartları önerilen değerlerle uygulanır; ulusal eklerden şimdilik yalnızca Birleşik Krallık’ınki var."
+        "mapNote": "Her ülke, sahip olduklarının en iyi durumunu alır. Bir dil, resmî dil olduğu ülkeleri boyar. EN standartları önerilen değerlerle uygulanır; ulusal eklerden şimdilik yalnızca Birleşik Krallık’ınki var.",
+        "verifiedShare": "Tam doğrulanmış: {n}",
+        "states": {
+          "verified": "Doğrulandı",
+          "partial": "Doğrulama bekliyor",
+          "incomplete": "Kısmi kapsam",
+          "outdated": "Önceki baskı"
+        }
       }
     },
     {
@@ -93,7 +100,8 @@ const body: StandingPage['i18n']['en'] = {
         "Kullanılabilir: stabileo.com’da zaten olanlar. Her yayımlamada programın kataloglarından ve yönetmelik listelerinden sayılır.",
         "Yolda: tamamlanmış ve yayımlanmadan önce incelemede olanlar.",
         "Planlandı: yol haritasında yönetmeliği belirlenerek belgelenmiş ve henüz incelemede bir sürümü olmayanlar.",
-        "Profiller tek tek, onları tanımlayan standardın ülkesine veya bölgesine göre sayılır. Malzemeler, her bölgenin getirdiği çelik, alüminyum, beton ve ahşap sınıflarıdır."
+        "Profiller tek tek, onları tanımlayan standardın ülkesine veya bölgesine göre sayılır. Malzemeler, her bölgenin getirdiği çelik, alüminyum, beton ve ahşap sınıflarıdır.",
+        "Doğrulandı, standardın resmî metniyle ve yayımlanmış çözümlü örneklerle karşılaştırıldığı anlamına gelir; \"doğrulama bekliyor\" ise uygulandığı ve test edildiği, ancak bu karşılaştırmanın henüz bitmediği anlamına gelir. Profillerde ve malzemelerde tam doğrulama, kaynağını yeniden üretenleri sayar: her profil, boyutlarından yeniden oluşturulduğunda tablosundaki alanı ve atalet momentlerini verir ve her kalite kendi standardında okunmuştur."
       ]
     },
     {

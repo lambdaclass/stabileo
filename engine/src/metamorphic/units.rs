@@ -91,6 +91,12 @@ fn scale_connector(c: &mut ConnectorElement, u: &Units) {
     c.k_moment *= u.rot_spring();
     c.k_bend_y *= u.rot_spring();
     c.k_bend_z *= u.rot_spring();
+    c.c_axial *= u.trans_spring() * u.time;
+    c.c_shear *= u.trans_spring() * u.time;
+    c.c_shear_z *= u.trans_spring() * u.time;
+    c.c_moment *= u.rot_spring() * u.time;
+    c.c_bend_y *= u.rot_spring() * u.time;
+    c.c_bend_z *= u.rot_spring() * u.time;
 }
 
 pub fn scale_load_2d(l: &mut SolverLoad, u: &Units) {

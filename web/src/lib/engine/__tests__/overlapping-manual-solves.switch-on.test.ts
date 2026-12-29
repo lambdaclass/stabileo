@@ -40,6 +40,10 @@ describe('overlapping manual solves', () => {
 
     const first = runGlobalSolve();
     await vi.waitFor(() => expect(held).toHaveLength(1));
+    // The model changes while the first solve runs: the second is a solve of another input, not a
+    // repeat that joins the first (`runGlobalSolve`), so the first is the older one.
+    const [, far] = [...modelStore.nodes.keys()];
+    modelStore.updateNode(far!, 5.001, 0, 0);
     const second = runGlobalSolve();
     await vi.waitFor(() => expect(held).toHaveLength(2));
     expect(solveProgress.now?.phase).toBe('cases');

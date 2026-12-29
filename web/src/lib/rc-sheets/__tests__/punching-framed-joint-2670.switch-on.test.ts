@@ -44,4 +44,32 @@ describe('#2670 a slab-column joint is spared punching only where beams frame it
   it('a skewed grid with perpendicular beams spares it', () => {
     expect(joint([{ to: [3, 1, 3] }, { to: [-1, 3, 3] }])).toHaveLength(0);
   });
+
+  it('a beam 9° off square spares it, 11° off does not', () => {
+    const off = (deg: number): [number, number, number] => [-3 * Math.sin((deg * Math.PI) / 180), 3 * Math.cos((deg * Math.PI) / 180), 3];
+    expect(joint([{ to: [3, 0, 3] }, { to: off(9) }])).toHaveLength(0);
+    expect(joint([{ to: [3, 0, 3] }, { to: off(11) }])).toHaveLength(1);
+  });
+});
+
+describe('a tier: a slab inclined on its raker and a ring beam', () => {
+  const tier = (arms: Array<[number, number, number]>) => {
+    const nodes = new Map([P(1, 0, 0, 0), P(2, 0, 0, 3), P(4, 3, 0, 3), P(5, 3, 3, 4.2), P(6, 0, 3, 4.2), ...arms.map((to, i) => P(20 + i, ...to))].map((p) => [p.id, p]));
+    const elements = new Map<number, { id: number; nodeI: number; nodeJ: number; sectionId: number }>([[1, { id: 1, nodeI: 1, nodeJ: 2, sectionId: 1 }]]);
+    arms.forEach((_, i) => elements.set(10 + i, { id: 10 + i, nodeI: 2, nodeJ: 20 + i, sectionId: 1 }));
+    return punchingDemands({
+      nodes, elements, sections: new Map([[1, { id: 1, b: 0.4, h: 0.4 }]]),
+      supportNodes: new Set([1]), shells: { nodes, quads: new Map([[30, { id: 30, nodes: [2, 4, 5, 6], thickness: 0.2 }]]) },
+      groups: [{ id: 1, name: 'C1', kind: 'column', elements: [1], quads: [], plates: [] }],
+      sets: [{ name: 'U1', result: { elementForces: [force(1), ...arms.map((_, i) => force(10 + i))] } as unknown as AnalysisResults3D }],
+    } as never);
+  };
+
+  it('is framed both ways by the raker up its slope and the ring beam across it', () => {
+    expect(tier([[3, 0, 3], [0, 3, 4.2]])).toHaveLength(0);
+  });
+
+  it('is punched where only the ring beam reaches the column', () => {
+    expect(tier([[3, 0, 3]])).toHaveLength(1);
+  });
 });

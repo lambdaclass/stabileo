@@ -18,8 +18,8 @@ export const OLD_EC2_RECOMMENDED: Ec2Params = {
   gammaC: 1.5, gammaS: 1.15,
   alphaCC: 1.0, alphaCCShear: 1.0, alphaCT: 1.0,
   crdc: 0.18 / 1.5, k1: 0.15, vminCoeff: 0.035,
-  cotThetaMin: 1, cotThetaMax: 2.5,
-  nu1Factor: 1,
+  cotThetaMin: 1, cotThetaMax: 2.5, cotThetaMaxTension: 2.5,
+  nu1Factor: 1, shearFckMax: 90,
   xuLimitLow: 0.45, xuLimitHigh: 0.32,
   beamMinFctm: 0.26, beamMinAbs: 0.0013, beamMaxRatio: 0.04,
   linkMinCoeff: 0.08, linkMaxSpacing: 0.75,
@@ -28,7 +28,7 @@ export const OLD_EC2_RECOMMENDED: Ec2Params = {
   es: 200000,
 };
 
-export const OLD_EC2_UK: Ec2Params = { ...OLD_EC2_RECOMMENDED, code: 'bs-en-1992-1-1', alphaCC: 0.85, alphaCCShear: 1.0, xuLimitLow: 0.6, xuLimitHigh: 0.52 };
+export const OLD_EC2_UK: Ec2Params = { ...OLD_EC2_RECOMMENDED, code: 'bs-en-1992-1-1', alphaCC: 0.85, alphaCCShear: 1.0, xuLimitLow: 0.6, xuLimitHigh: 0.52, cotThetaMaxTension: 1.25, shearFckMax: 50 };
 
 export const EC2_SET_EXTRAS = { punchingMaxCoeff: 0.4, colBarMin: 8 };
 export const UK_SET_EXTRAS = { punchingMaxCoeff: 0.5, colBarMin: 12 };
@@ -42,7 +42,7 @@ export const OLD_PSI: Readonly<Record<EcFamily, {
   imposed: Readonly<Record<ImposedCategory, Psi>>; snowLow: Psi; snowHigh: Psi; wind: Psi; thermal: Psi;
 }>> = {
   eurocode: { imposed: IMPOSED_EN, snowLow: [0.5, 0.2, 0], snowHigh: [0.7, 0.5, 0.2], wind: [0.6, 0.2, 0], thermal: [0.6, 0.5, 0] },
-  uk: { imposed: { ...IMPOSED_EN, H: [0.7, 0, 0] }, snowLow: [0.5, 0.2, 0], snowHigh: [0.5, 0.2, 0], wind: [0.5, 0.2, 0], thermal: [0.6, 0.5, 0] },
+  uk: { imposed: { ...IMPOSED_EN, H: [0.7, 0, 0] }, snowLow: [0.5, 0.2, 0], snowHigh: [0.7, 0.5, 0.2], wind: [0.5, 0.2, 0], thermal: [0.6, 0.5, 0] },
 };
 
 export const OLD_GAMMA = { gSup: 1.35, gInf: 1.0, q: 1.5 } as const;
@@ -64,7 +64,7 @@ const EN_ROWS: readonly EcRow[] = [
   { key: 'ec-C3', cat: 'C', sub: 'C3', kind: 'assembly', qk: 5.0, Qk: 4.0 },
   { key: 'ec-C4', cat: 'C', sub: 'C4', kind: 'assembly', qk: 5.0, Qk: 7.0 },
   { key: 'ec-C5', cat: 'C', sub: 'C5', kind: 'assembly', qk: 5.0, Qk: 4.5 },
-  { key: 'ec-D1', cat: 'D', sub: 'D1', kind: 'commercial', qk: 5.0, Qk: 4.0 },
+  { key: 'ec-D1', cat: 'D', sub: 'D1', kind: 'commercial', qk: 4.0, Qk: 4.0 },
   { key: 'ec-D2', cat: 'D', sub: 'D2', kind: 'commercial', qk: 5.0, Qk: 7.0 },
   { key: 'ec-E1', cat: 'E', sub: 'E1', kind: 'storage', qk: 7.5, Qk: 7.0 },
   { key: 'ec-H', cat: 'H', sub: 'H', kind: 'roof', qk: 0.4, Qk: 1.0 },
@@ -301,5 +301,5 @@ export const OLD_TS498: readonly TrOccupancy[] = Object.freeze([
   tr('tr_corridor_public', 'circulation', 5.0, 'assembly'),
   tr('tr_stairs_public', 'circulation', 5.0, 'assembly'),
   tr('tr_stand_unfixed', 'assembly', 7.5, 'assembly'),
-  tr('tr_garage_2_5t', 'parking', 5.0, 'assembly'),
+  tr('tr_garage_2_5t', 'parking', 5.0, 'residential'),
 ]);

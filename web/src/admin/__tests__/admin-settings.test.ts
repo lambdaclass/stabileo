@@ -179,6 +179,47 @@ describe('the admin settings store', () => {
     expect(seen.at(-1)).toEqual({ route: 'PUT /settings', body: { cloud_projects_limit: 3 }, auth: 'Bearer admin-access-1' });
   });
 
+  it('saves the AI margin and starting balance as numbers, and reads 0 when the server does not say', async () => {
+    const { adminSettings } = await signedIn();
+    on('GET /settings', () => json(200, { data: { user_login_enabled: true } }));
+    await adminSettings.load();
+    expect(adminSettings.number('ai_markup_percent')).toBe(0);
+    expect(adminSettings.number('ai_signup_grant_micros')).toBe(0);
+    expect(adminSettings.flag('ai_service_enabled')).toBe(false);
+    expect(adminSettings.flag('ai_purchases_enabled')).toBe(false);
+
+    on('PUT /settings', () => json(200, { data: { user_login_enabled: true, ai_markup_percent: 20 } }));
+    const pending = adminSettings.setNumber('ai_markup_percent', 20);
+    expect(adminSettings.number('ai_markup_percent')).toBe(20);
+    await expect(pending).resolves.toBe(true);
+    expect(seen.at(-1)).toEqual({ route: 'PUT /settings', body: { ai_markup_percent: 20 }, auth: 'Bearer admin-access-1' });
+
+    on('PUT /settings', () => json(200, { data: { user_login_enabled: true, ai_markup_percent: 20, ai_signup_grant_micros: 2_000_000, ai_service_enabled: true } }));
+    await expect(adminSettings.setNumber('ai_signup_grant_micros', 2_000_000)).resolves.toBe(true);
+    expect(adminSettings.number('ai_signup_grant_micros')).toBe(2_000_000);
+    expect(adminSettings.flag('ai_service_enabled')).toBe(true);
+    expect(seen.at(-1)).toEqual({ route: 'PUT /settings', body: { ai_signup_grant_micros: 2_000_000 }, auth: 'Bearer admin-access-1' });
+  });
+
+  it('shows the AI markup as a percent, with what a request of one cent takes in tokens', async () => {
+    const { adminSettings } = await signedIn();
+    on('GET /settings', () => json(200, { data: { user_login_enabled: true, ai_markup_percent: 50 } }));
+    await adminSettings.load();
+    await import('../../lib/i18n/full-dictionaries');
+    const { i18n } = await import('../../lib/i18n');
+    i18n.locale = 'en';
+    const { render } = await import('svelte/server');
+    const { default: AiSettings } = await import('../AiSettings.svelte');
+    const body = render(AiSettings).body;
+    expect(body).toMatch(/value="50"[^>]*data-testid="admin-settings-ai-markup"/);
+    expect(body).toMatch(/data-testid="admin-settings-ai-markup"[^>]*\/>%/);
+    expect(body).toMatch(/data-testid="admin-settings-ai-markup-help"[^>]*>[^<]*at 50%, a request that costs 1 cent at OpenRouter takes 1\.5 tokens/);
+
+    on('PUT /settings', () => json(200, { data: { user_login_enabled: true, ai_markup_percent: 120 } }));
+    await adminSettings.setNumber('ai_markup_percent', 120);
+    expect(render(AiSettings).body).toMatch(/at 120%, a request that costs 1 cent at OpenRouter takes 2\.2 tokens/);
+  });
+
   it('reads the project limit as 1 when the server does not say', async () => {
     const { adminSettings } = await signedIn();
     on('GET /settings', () => json(200, { data: { user_login_enabled: true } }));

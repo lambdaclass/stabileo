@@ -6,8 +6,9 @@ if (BUILD_FEATURES.proPlatesUnified) {
     test(`@smoke #1928 the plate mesh dialog accepts a tap on a ${label}`, async ({ pro: page }) => {
       await page.setViewportSize({ width, height });
       await page.evaluate(() => window.__stabileoActions.openProTab('shells'));
-      if (await page.getByTestId('mobile-panel-toggle').isVisible() && !(await page.locator('.pro-content').isVisible())) {
-        await page.getByTestId('mobile-panel-toggle').click();
+      if (await page.getByTestId('pmt-stage-model').isVisible() && !(await page.locator('.pro-content').isVisible())) {
+        await page.getByTestId('pmt-stage-model').click();
+        await page.getByTestId('pm-grid-toggle').click();
       }
       await page.getByTestId('write-plate').click();
       await page.getByTestId('write-corners-circle').click();

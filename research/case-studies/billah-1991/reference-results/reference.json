@@ -1,0 +1,120 @@
+{
+  "about": "Written by reference.py (standard-library Python, no engine code) from reference-results/paper-data.json and the engine-owned case file engine/tests/benchmarks/billah_1991.json (geometry, masses, sections).",
+  "aeroelastic": {
+    "criticalCoefficientFt": 14.479685,
+    "criticalCoefficientSI": 14.459664,
+    "dampingPerA2": 0.069062275,
+    "table1": [
+      {
+        "zeta": 0.003,
+        "a2Critical": 0.043439,
+        "paperA2": 0.043,
+        "ratio": 3.10636,
+        "paperRatio": 3.2,
+        "mph": 16.5202,
+        "paperMph": 17.0,
+        "curveAtPaperRatio": 0.04902,
+        "offCurve": 0.00602
+      },
+      {
+        "zeta": 0.005,
+        "a2Critical": 0.072398,
+        "paperA2": 0.072,
+        "ratio": 3.573749,
+        "paperRatio": 3.5,
+        "mph": 19.0058,
+        "paperMph": 18.6,
+        "curveAtPaperRatio": 0.067,
+        "offCurve": 0.005
+      },
+      {
+        "zeta": 0.01,
+        "a2Critical": 0.144797,
+        "paperA2": 0.145,
+        "ratio": 4.482841,
+        "paperRatio": 4.3,
+        "mph": 23.8406,
+        "paperMph": 22.9,
+        "curveAtPaperRatio": 0.12878,
+        "offCurve": 0.01622
+      },
+      {
+        "zeta": 0.015,
+        "a2Critical": 0.217195,
+        "paperA2": 0.217,
+        "ratio": 5.188148,
+        "paperRatio": 5.15,
+        "mph": 27.5915,
+        "paperMph": 27.4,
+        "curveAtPaperRatio": 0.21306,
+        "offCurve": 0.00394
+      },
+      {
+        "zeta": 0.02,
+        "a2Critical": 0.289594,
+        "paperA2": 0.29,
+        "ratio": 5.730724,
+        "paperRatio": 5.75,
+        "mph": 30.477,
+        "paperMph": 30.6,
+        "curveAtPaperRatio": 0.2923,
+        "offCurve": 0.0023
+      }
+    ]
+  },
+  "strouhal": {
+    "windMs": 18.77568,
+    "depthM": 2.4384,
+    "sheddingHz": 0.847
+  },
+  "statics": {
+    "weightPerCableKNm": 41.683671,
+    "horizontalTensionKN": 53361.7683
+  },
+  "string": {
+    "note": "taut string plus girder, cable tension unchanged: antisymmetric modes with no midspan tie",
+    "vertical1NV": 0.132354908,
+    "vertical3NV": 0.27088987,
+    "torsion1NT": 0.172029217
+  },
+  "chain": {
+    "torsionAntisymmetric": [
+      {
+        "hz": 0.2905156,
+        "nodes": 1
+      },
+      {
+        "hz": 0.3578235,
+        "nodes": 3
+      }
+    ],
+    "verticalAntisymmetric": [
+      {
+        "hz": 0.2241661,
+        "nodes": 1
+      },
+      {
+        "hz": 0.276299,
+        "nodes": 3
+      },
+      {
+        "hz": 0.4254503,
+        "nodes": 5
+      }
+    ],
+    "verticalSymmetric": [
+      {
+        "hz": 0.1875908,
+        "nodes": 2
+      },
+      {
+        "hz": 0.2889236,
+        "nodes": 2
+      },
+      {
+        "hz": 0.3583176,
+        "nodes": 4
+      }
+    ]
+  }
+}

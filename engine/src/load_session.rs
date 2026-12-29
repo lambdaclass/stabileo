@@ -1,8 +1,9 @@
 //! Load-only solve sessions: one immutable model and factorization, many RHSs.
 //! Constraints retain the ordinary constrained solver rather than silently
-//! entering the unconstrained prepared path.
+//! entering the unconstrained prepared path; in 3D its solves share what that
+//! solver builds from the structure alone.
 use crate::solver::linear::{
-    prepare_static_2d, prepare_static_3d, solve_2d, solve_3d, PreparedStatic2D, PreparedStatic3D,
+    prepare_static_2d, prepare_static_3d, solve_2d, solve_3d, solve_3d_sharing, PreparedStatic2D, PreparedStatic3D,
 };
 use crate::types::*;
 use wasm_bindgen::prelude::*;
@@ -50,7 +51,7 @@ impl LoadSession2D {
 }
 enum State3D {
     Prepared(Box<PreparedStatic3D>),
-    Constrained(Box<SolverInput3D>),
+    Constrained(Box<SolverInput3D>, Box<crate::solver::constraints::SharedStructure3D>),
 }
 #[wasm_bindgen]
 pub struct LoadSession3D {
@@ -93,17 +94,17 @@ impl LoadSession3D {
             };
             State3D::Prepared(Box::new(prepared))
         } else {
-            State3D::Constrained(Box::new(input))
+            State3D::Constrained(Box::new(input), Box::default())
         };
         Ok(Self { state })
     }
     pub fn solve_loads(&self, loads: &[SolverLoad3D]) -> Result<AnalysisResults3D, String> {
         match &self.state {
             State3D::Prepared(p) => p.solve_loads(loads),
-            State3D::Constrained(input) => {
+            State3D::Constrained(input, one_structure) => {
                 let mut input = input.clone();
                 input.loads = loads.to_vec();
-                solve_3d(&input)
+                if input.curved_beams.is_empty() { solve_3d_sharing(&input, one_structure) } else { solve_3d(&input) }
             }
         }
     }
@@ -115,6 +116,41 @@ mod tests {
 
     fn loaded_beam() -> SolverInput3D {
         serde_json::from_str(include_str!("../tests/fixtures/cantilever-3d-input.json")).unwrap()
+    }
+
+    #[test]
+    fn a_tied_session_builds_its_structure_once_and_keeps_the_bits_of_each_solve() {
+        let tied = |loads: serde_json::Value| -> SolverInput3D {
+            serde_json::from_value(serde_json::json!({
+                "nodes": {
+                    "1": {"id":1,"x":0,"y":0,"z":0}, "2": {"id":2,"x":0,"y":0,"z":3},
+                    "3": {"id":3,"x":4,"y":0,"z":0}, "4": {"id":4,"x":4,"y":0,"z":3}
+                },
+                "elements": {
+                    "1": {"id":1,"type":"frame","nodeI":1,"nodeJ":2,"materialId":1,"sectionId":1},
+                    "2": {"id":2,"type":"frame","nodeI":3,"nodeJ":4,"materialId":1,"sectionId":1}
+                },
+                "materials": {"1": {"id":1,"e":200000,"nu":0.3}},
+                "sections": {"1": {"id":1,"a":0.01,"iy":0.0001,"iz":0.0002,"j":0.00001}},
+                "supports": {
+                    "1": {"nodeId":1,"rx":true,"ry":true,"rz":true,"rrx":true,"rry":true,"rrz":true},
+                    "2": {"nodeId":3,"rx":true,"ry":true,"rz":true,"rrx":true,"rry":true,"rrz":true}
+                },
+                "constraints": [{"type":"rigidLink","masterNode":2,"slaveNode":4}],
+                "loads": loads
+            })).unwrap()
+        };
+        let push = |node: usize, fx: f64, fy: f64, fz: f64| serde_json::json!([{"type":"nodal","data":{"nodeId":node,"fx":fx,"fy":fy,"fz":fz,"mx":0,"my":0,"mz":0}}]);
+        let sets = [push(2, 1.3, 0.2, -7.1), push(4, -0.4, 2.9, 0.6), push(2, 5.7, -1.1, -0.9)];
+        let built = crate::solver::constraints::structures_built();
+        let session = LoadSession3D::from_input(tied(sets[0].clone())).unwrap();
+        let solved: Vec<_> = sets.iter().map(|loads| session.solve_loads(&tied(loads.clone()).loads).unwrap()).collect();
+        assert_eq!(crate::solver::constraints::structures_built() - built, 1);
+        for (together, loads) in solved.iter().zip(&sets) {
+            let alone = solve_3d(&tied(loads.clone())).unwrap();
+            assert!(alone.displacements.iter().any(|d| d.ux != 0.0));
+            assert_eq!(serde_json::to_string(together).unwrap(), serde_json::to_string(&alone).unwrap());
+        }
     }
 
     #[test]

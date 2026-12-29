@@ -80,7 +80,14 @@ const body: StandingPage['i18n']['en'] = {
         "planned": "Geplant",
         "none": "Noch nicht abgedeckt",
         "map": "Auf der Karte ansehen",
-        "mapNote": "Jedes Land zeigt den besten Stand dessen, was es hat. Eine Sprache färbt die Länder, in denen sie Amtssprache ist. EN-Normen werden mit den empfohlenen Werten angewendet; von den nationalen Anhängen ist bisher nur der britische enthalten."
+        "mapNote": "Jedes Land zeigt den besten Stand dessen, was es hat. Eine Sprache färbt die Länder, in denen sie Amtssprache ist. EN-Normen werden mit den empfohlenen Werten angewendet; von den nationalen Anhängen ist bisher nur der britische enthalten.",
+        "verifiedShare": "Vollständig geprüft: {n}",
+        "states": {
+          "verified": "Geprüft",
+          "partial": "Validierung ausstehend",
+          "incomplete": "Teilweise abgedeckt",
+          "outdated": "Frühere Ausgabe"
+        }
       }
     },
     {
@@ -93,7 +100,8 @@ const body: StandingPage['i18n']['en'] = {
         "Verfügbar: was bereits auf stabileo.com ist. Es wird bei jeder Veröffentlichung aus den Katalogen und Normenlisten des Programms gezählt.",
         "Unterwegs: was fertig ist und vor der Veröffentlichung geprüft wird.",
         "Geplant: was in der Roadmap dokumentiert ist, mit bestimmter Norm, und noch keine Version in Prüfung hat.",
-        "Profile werden einzeln gezählt, nach dem Land oder der Region der Norm, die sie festlegt. Werkstoffe sind die Güten von Stahl, Aluminium, Beton und Holz, die jede Region mitbringt."
+        "Profile werden einzeln gezählt, nach dem Land oder der Region der Norm, die sie festlegt. Werkstoffe sind die Güten von Stahl, Aluminium, Beton und Holz, die jede Region mitbringt.",
+        "Geprüft heißt, dass die Norm mit ihrem amtlichen Text und mit veröffentlichten Rechenbeispielen abgeglichen wurde; \"Validierung ausstehend\" heißt, dass sie umgesetzt und getestet ist, dieser Abgleich aber noch nicht abgeschlossen ist. Bei Profilen und Werkstoffen zählt die vollständige Prüfung jene, die ihre Quelle wiedergeben: Jedes Profil, aus seinen Abmessungen neu aufgebaut, stimmt mit Fläche und Trägheitsmomenten seiner Tabelle überein, und jede Güte wurde in ihrer Norm nachgelesen."
       ]
     },
     {

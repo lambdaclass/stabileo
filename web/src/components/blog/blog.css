@@ -44,7 +44,7 @@
   .landing.blog .blog-masthead {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    align-items: end;
+    align-items: center;
     column-gap: clamp(2.5rem, 6vw, 5rem);
   }
   .landing.blog .blog-masthead .display {
@@ -517,6 +517,10 @@
   font-weight: 500;
 }
 
+.landing.blog .post-table.post-table-text thead th { text-align: left; }
+
+.landing.blog .post-table.post-table-text td.post-cell-text { min-width: 9rem; }
+
 .landing.blog .post-table td.post-cell-text {
   white-space: normal;
   text-align: left;
@@ -538,6 +542,11 @@
   height: auto;
   border: 1px solid var(--hair);
   border-radius: var(--lp-radius);
+}
+
+.landing.blog .post-shot--cutout img {
+  border: none;
+  border-radius: 0;
 }
 
 .landing.blog .post-figure figcaption {

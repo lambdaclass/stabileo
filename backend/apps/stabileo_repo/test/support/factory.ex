@@ -55,4 +55,21 @@ defmodule StabileoRepo.Factory do
     |> Ecto.Changeset.change(Map.drop(attrs, [:account]))
     |> Repo.insert!()
   end
+
+  def exercise(id \\ "beam-1") do
+    %{
+      "stabileoExercise" => 1,
+      "exercise" => %{
+        "id" => id,
+        "title" => "Cantilever",
+        "difficulty" => "easy",
+        "category" => "beam",
+        "model" => %{
+          "nodes" => [[0, 0], [2, 0]],
+          "elements" => [[0, 1]],
+          "supports" => [%{"node" => 0, "type" => "fixed"}]
+        }
+      }
+    }
+  end
 end

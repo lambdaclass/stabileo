@@ -3,25 +3,34 @@
  * ratio, the one that governs, and the member's verdict. A check the code requires and the checker
  * did not make keeps the member from passing, whatever the ratio of the rest.
  */
+import { searchOrder } from './built-up';
 import type { CheckRow } from '../design-contract';
 import type { EngineMessage } from '../codes/message';
 import { statusOfRatio } from '../design-contract/status';
 import { steelCheckRows } from '../engine/design/check-rows';
-import { EC3_SHEET } from '../engine/design/other-codes/steel-codes';
+import { EC3_SHEET, IS800_SHEET, CE_STEEL_SHEET, NTC_STEEL_SHEET } from '../engine/design/other-codes/steel-codes';
+import { IS800 } from '../engine/design/is800';
+import { NTC_STEEL } from '../engine/design/ec3-national';
 import { memberContexts, runOtherCode } from '../engine/design/other-codes/run';
 import type { CheckKind, CheckReading, MemberContext, OtherCode, OtherCodeRow } from '../engine/design/other-codes/types';
 import type { SteelSpec, SteelVerification } from '../engine/codes/argentina/cirsoc301';
-import { I_FAMILIES, familyByWeight, mayPass, type OptimiseMember } from '../engine/steel/profile-optimise';
+import { I_FAMILIES, mayPass, type OptimiseMember } from '../engine/steel/profile-optimise';
 import { amplifiedByCompression, checkSteelMember, heldOnFirstOrder } from '../engine/verification-service';
 import { resultsStore } from '../store/results.svelte';
 import type { ProfileFamily, SteelProfile } from '../data/steel-profiles';
 import { modelStore } from '../store/model.svelte';
 import { verificationStore } from '../store/verification.svelte';
 import { steelVerificationSteps } from '../store/steel-check';
-import { candidateSection, membersFor } from '../store/steel-optimise.svelte';
-import { activePerCombo3D, stationDemandBasis } from '../store/active-results';
+import { candidateSection, membersFor, profileFields } from '../store/steel-optimise.svelte';
+import { isColdFormedSection } from '../profiles/cold-formed-catalogue';
+import { stabilityForces, steelDemandBasis } from '../store/steel-demand-basis';
 import { STEEL_SHEET_CODES, type SteelSheetCode } from './codes';
 import { deflectionTrial, sheetDeflections, type MemberDeflection } from './deflection';
+import { seismicReading, type SeismicTrial } from './seismic';
+import { coldFormedGeometryOf, cirsoc303Rows, runCirsoc303, type ColdFormedGeometry } from '../engine/codes/argentina/cirsoc303';
+import { COLD_FORMED_CODES, coldFormedCodeOf, type ColdFormedCode, type ColdFormedSteel } from '../engine/codes/cold-formed-codes';
+import { serviceDemandBasis, transientCombinations } from '../store/service-demands';
+import { COLD_FORMED_SIZING_FAMILIES, profileOfAlternative, runSizing, sizingRequest, type ColdFormedSizingCriteria, type SizingMemberInput, type SizingRequest } from '../engine/codes/argentina/cirsoc303-sizing';
 
 import { VERDICT_RANK, type MemberVerdict } from './verdict';
 export { VERDICT_RANK, type MemberVerdict };
@@ -57,28 +66,53 @@ function mayPassEach(p: SteelProfile, members: readonly OptimiseMember[], materi
   return [...byGrade].every(([g, ms]) => mayPass(p, ms, g));
 }
 
-/** The section a member would have with `profile`: its own when it already has that profile, else the profile turned as its own is. */
+const coldFormedCandidates = new Map<string, import('../store/model.svelte').Section>();
+
+/**
+ * The section a member would have with `profile`: its own when it already has that profile, else
+ * the profile turned as its own is. A cold-formed one is read by CIRSOC 303 from its catalogue
+ * fields alone, so it skips the canonical section, a mesh and a torsion solve per profile.
+ */
 function sectionFor(profile: SteelProfile, own: import('../store/model.svelte').Section | undefined): import('../store/model.svelte').Section {
   if (own && own.name === profile.name && own.profileFamily === profile.family && !own.drawn && !own.built && !own.composition && !own.declared) return own;
-  return candidateSection(profile, own?.rotation ?? 0);
+  const rotation = own?.rotation ?? 0;
+  if (!isColdFormedSection({ name: profile.name, profileFamily: profile.family })) return candidateSection(profile, rotation);
+  const key = `${profile.family}|${profile.name}|${rotation}`;
+  let s = coldFormedCandidates.get(key);
+  if (!s) coldFormedCandidates.set(key, (s = { id: -1, ...profileFields(profile), rotation } as import('../store/model.svelte').Section));
+  return s;
 }
 
-/** The model's analysis reads moments amplified by compression: every steel member is held on it, as the sheet holds it. */
-const amplifiedNow = () => amplifiedByCompression([resultsStore.results3D ?? {}, ...activePerCombo3D().values()]);
+/** The results the sheet reads flag their moments as amplified by compression beyond a first-order reading: every steel member is held on them. */
+export const amplifiedNow = () => amplifiedByCompression(steelDemandBasis().perCombo.values());
+
+/** The demands carry the second-order effects: every combination solved by P-Delta, none flagged as first-order. */
+const secondOrder = (amplified: boolean) => !amplified && (modelStore.analysis?.perCombination === 'pdelta' || stabilityForces() !== null);
 
 /**
  * How `profile` does on `members`, each read as the sheet reads it (`steelMember`: the rows and
  * their verdict, a held check with its ratio), so a trial and the sheet agree on the same profile.
  */
-function memberTrial(profile: SteelProfile, members: readonly OptimiseMember[], materials: Materials, screen: boolean, spec: SteelSpec, amplified: boolean, deflections: ReadonlyMap<number, MemberDeflection>): Trial | null {
+function memberTrial(profile: SteelProfile, members: readonly OptimiseMember[], materials: Materials, screen: boolean, spec: ColdFormedSteel, amplified: boolean, deflections: ReadonlyMap<number, MemberDeflection>): Trial | null {
   let worst: Trial = { ratio: 0, verdict: 'ok' };
   for (const m of members) {
     const material = materials.get(m.elementId);
     if (!material) return null;
     const section = sectionFor(profile, modelStore.sections.get(modelStore.elements.get(m.elementId)?.sectionId ?? -1));
+    const cf = coldFormedGeometryOf(section);
+    if (cf) {
+      const read = coldFormedMember(m, cf, material, spec, amplified);
+      if (!read.rows.length) return null;
+      worst = joinTrials(worst, { ratio: read.ratio ?? 0, verdict: read.verdict });
+      const d = deflectionTrial(deflections.get(m.elementId), section);
+      if (d) worst = joinTrials(worst, d);
+      continue;
+    }
+    if (spec === 'is800-2007') return null;
     const v = checkSteelMember(m.elementId, m.demand, section as never, material as never, m.lengths as never, m.segment, { screen, spec });
     if (!v) return null;
-    const read = steelMember(heldOnFirstOrder(v, amplified), spec);
+    const checked = heldOnFirstOrder(v, amplified);
+    const read = withSeismic(steelMember(checked, spec), spec, { verification: checked, section, material, amplified, screen });
     worst = joinTrials(worst, { ratio: read.ratio ?? 0, verdict: read.verdict });
     const d = deflectionTrial(deflections.get(m.elementId), section);
     if (d) worst = joinTrials(worst, d);
@@ -156,7 +190,7 @@ export interface SheetChecker {
  * What a proposed profile must meet besides passing: a ratio no higher than `target` (≤ 1), a depth
  * no greater than `maxDepth`, mm, and a weight no less than `minWeight`, kg/m (`floorOf`).
  */
-export interface ProposalCriteria { target?: number; maxDepth?: number; minWeight?: number }
+export interface ProposalCriteria { target?: number; maxDepth?: number; minWeight?: number; builtUp?: boolean; gapMm?: number }
 
 export const targetOf = (c?: ProposalCriteria) => Math.min(c?.target ?? 1, 1);
 export const fits = (p: SteelProfile, c?: ProposalCriteria) => !(c?.maxDepth && c.maxDepth > 0 && p.h > c.maxDepth) && !(c?.minWeight && p.weight < c.minWeight - 1e-9);
@@ -194,6 +228,56 @@ export function withDeflection(m: SheetMember, d: MemberDeflection | undefined):
   return m.proven && d.row.status !== 'fail' ? { ...merged, proven: m.proven } : merged;
 }
 
+/** An Argentine sheet's member with the rows of the seismic system the project declares (INPRES-CIRSOC 103 Parte IV). */
+function withSeismic(m: SheetMember, spec: SteelSpec, trial: SeismicTrial): SheetMember {
+  const s = spec === 'cirsoc301-2018' ? seismicReading(m.elementId, trial) : null;
+  if (!s) return m;
+  const merged = memberOf(m.elementId, [...m.rows, ...s.rows], [...m.reasonKeys, ...s.reasons.map((x) => x.key)], [...m.reasons, ...s.reasons]);
+  return m.proven && merged.verdict === 'ok' ? { ...merged, proven: m.proven } : merged;
+}
+
+const readsService = (spec: string) => { const c = coldFormedCodeOf(spec); return !!c && COLD_FORMED_CODES[c].workingStress === true; };
+const coldFormedBasis = (spec: string) => (readsService(spec) ? serviceDemandBasis() : steelDemandBasis());
+const transientFor = (code: ColdFormedCode) => (COLD_FORMED_CODES[code].workingStress ? transientCombinations() : undefined);
+
+/**
+ * A cold-formed member under the specification that goes with the sheet's steel code
+ * (`cold-formed-codes.ts`). Under a code without one the member is reported not checked.
+ */
+export function coldFormedMember(m: OptimiseMember, geometry: ColdFormedGeometry, material: Material, spec: ColdFormedSteel, amplified: boolean): SheetMember {
+  const code = coldFormedCodeOf(spec);
+  if (!code) return memberOf(m.elementId, [], ['steelSheet.reason.coldFormedCode']);
+  const declarations = modelStore.elements.get(m.elementId)?.coldFormed;
+  const r = runCirsoc303({ code, elementId: m.elementId, geometry, material, lengths: m.lengths as never, demand: m.demand, declarations, secondOrder: secondOrder(amplified), transient: transientFor(code) });
+  if (!r) return memberOf(m.elementId, [], ['steelSheet.reason.noCheck']);
+  if (r.refused) return memberOf(m.elementId, [], [r.refused.key], [r.refused]);
+  const rows = cirsoc303Rows(r, code);
+  const held = r.checks.filter((c) => c.notEvaluated && (c.ratio === null || !Number.isFinite(c.ratio))).map((c) => c.notEvaluated!);
+  return memberOf(m.elementId, rows, held.map((h) => h.key), held);
+}
+
+/** The engine's sizing request for the cold-formed members `ids`, which share one section, read as the sheet reads them. */
+export function coldFormedSizingRequest(ids: readonly number[], criteria: ColdFormedSizingCriteria, spec: string): SizingRequest | { refusal: 'notReadable' | 'memberData' | 'deflectionUnverified' } {
+  const live = ids.filter((id) => modelStore.elements.has(id));
+  const geometry = coldFormedGeometryOf(modelStore.sections.get(modelStore.elements.get(live[0] ?? -1)?.sectionId ?? -1));
+  const code = coldFormedCodeOf(spec);
+  if (!geometry || !code || !resultsStore.results3D || coldFormedBasis(spec).withheld) return { refusal: 'notReadable' };
+  const { members, materialOf } = membersFor(live, coldFormedBasis(spec));
+  if (members.length !== live.length || !members.every((m) => materialOf.has(m.elementId))) return { refusal: 'memberData' };
+  const deflections = sheetDeflections(live);
+  const secondOrderDemands = secondOrder(amplifiedNow());
+  const inputs: SizingMemberInput[] = members.map((m) => {
+    const declarations = modelStore.elements.get(m.elementId)?.coldFormed;
+    const deflection = deflections.get(m.elementId);
+    return {
+      code, elementId: m.elementId, material: materialOf.get(m.elementId)!, lengths: m.lengths as SizingMemberInput['lengths'], demand: m.demand, secondOrder: secondOrderDemands, transient: transientFor(code),
+      ...(declarations ? { declarations } : {}),
+      ...(deflection ? { deflection } : {}),
+    };
+  });
+  return sizingRequest(inputs, criteria, geometry);
+}
+
 /** A member from the app's own verification (CIRSOC 301-2018, or AISC 360-22 through the same checker). */
 export function steelMember(v: SteelVerification, spec?: SteelSpec): SheetMember {
   const rows = steelCheckRows(v, spec);
@@ -203,6 +287,86 @@ export function steelMember(v: SteelVerification, spec?: SteelSpec): SheetMember
   const rc = (v as { engineRecheck?: { certified: boolean; certifiedOk: boolean; utilizationLower?: number; utilizationUpper?: number } }).engineRecheck;
   return rc?.certified && rc.certifiedOk && rc.utilizationLower !== undefined && rc.utilizationUpper !== undefined
     ? { ...m, proven: { lower: rc.utilizationLower, upper: rc.utilizationUpper } } : m;
+}
+
+const isColdFormedMember = (id: number) => coldFormedGeometryOf(modelStore.sections.get(modelStore.elements.get(id)?.sectionId ?? -1)) !== null;
+
+/** The cold-formed members `ids` under the specification that goes with `spec`, on the demands it reads. */
+function coldFormedMembers(ids: readonly number[], spec: ColdFormedSteel): Map<number, SheetMember> {
+  const out = new Map<number, SheetMember>();
+  if (!ids.length) return out;
+  const basis = coldFormedBasis(spec);
+  if (basis.withheld) return new Map(ids.map((id) => [id, memberOf(id, [], [basis.withheld!])]));
+  const { members, materialOf } = membersFor(ids, basis);
+  const amplified = amplifiedNow();
+  for (const m of members) {
+    const g = coldFormedGeometryOf(modelStore.sections.get(modelStore.elements.get(m.elementId)?.sectionId ?? -1));
+    const material = materialOf.get(m.elementId);
+    if (g && material) out.set(m.elementId, coldFormedMember(m, g, material, spec, amplified));
+  }
+  for (const id of ids) if (!out.has(id)) out.set(id, memberOf(id, [], ['steelSheet.reason.noCheck']));
+  return out;
+}
+
+function* searchColdFormed(ids: readonly number[], family: ProfileFamily, criteria: Parameters<SheetChecker['search']>[3], spec: ColdFormedSteel): Generator<void, { profile: SteelProfile; trial: Trial } | null> {
+  if (!coldFormedCodeOf(spec)) return null;
+  const { members, materialOf } = membersFor(ids, coldFormedBasis(spec));
+  const target = targetOf(criteria);
+  const req = coldFormedSizingRequest(ids, { families: [family, ...COLD_FORMED_SIZING_FAMILIES.filter((f) => f !== family)], rankBy: 'weight', target, maxDepthMm: criteria?.maxDepth, deflection: true }, spec);
+  if ('refusal' in req) return null;
+  yield;
+  const passing = runSizing(req).alternatives.filter((a) => a.status === 'passes' && (a.mass ?? 0) >= (criteria?.minWeight ?? 0) - 1e-9);
+  const pick = passing.find((a) => a.family === family) ?? passing[0];
+  const profile = pick ? profileOfAlternative(pick) : undefined;
+  const trial = profile ? memberTrial(profile, members, materialOf, false, spec, amplifiedNow(), sheetDeflections(ids)) : null;
+  return profile && trial && trial.ratio <= target && trial.verdict !== 'fail' ? { profile, trial } : null;
+}
+
+const isColdFormedProfile = (p: SteelProfile) => COLD_FORMED_SIZING_FAMILIES.includes(p.family as ProfileFamily);
+
+/** `base` for the members it reads, and the cold-formed specification that goes with `spec` for the rest. */
+function withColdFormed(base: SheetChecker, spec: ColdFormedSteel): SheetChecker {
+  return {
+    ...base,
+    check(ids) { return drain(this.checkSteps(ids)); },
+    *checkSteps(ids) {
+      const cold = ids.filter(isColdFormedMember);
+      const coldSet = new Set(cold);
+      const out = yield* base.checkSteps(ids.filter((id) => !coldSet.has(id)));
+      for (const [id, m] of coldFormedMembers(cold, spec)) out.set(id, m);
+      return out;
+    },
+    trial(ids, profile) {
+      const g = this.prepare(ids);
+      return g ? trialOn(g, profile) : null;
+    },
+    prepare(ids) {
+      const hot = base.prepare(ids);
+      let bound: { members: OptimiseMember[]; materialOf: Materials; amplified: boolean; deflections: ReadonlyMap<number, MemberDeflection> } | null = null;
+      const cold = () => {
+        if (bound) return bound;
+        const at = new Map<number, OptimiseMember>();
+        const read = membersFor(ids, coldFormedBasis(spec));
+        for (const m of read.members) at.set(m.elementId, m);
+        const order = hot?.ids ?? ids;
+        return (bound = { members: order.flatMap((id) => at.get(id) ?? []), materialOf: read.materialOf, amplified: amplifiedNow(), deflections: sheetDeflections(ids) });
+      };
+      return hot && {
+        ...hot,
+        run(profile, from, to, screen = false) {
+          if (!isColdFormedProfile(profile)) return hot.run(profile, from, to, screen);
+          if (coldFormedBasis(spec).withheld) return null;
+          const c = cold();
+          return c.members.length === hot.size ? memberTrial(profile, c.members.slice(from, to), c.materialOf, screen, spec, c.amplified, c.deflections) : null;
+        },
+      };
+    },
+    lightest(ids, family, worst, criteria) { return drain(this.search(ids, family, worst, criteria))?.profile ?? null; },
+    *search(ids, family, worst, criteria) {
+      if (COLD_FORMED_SIZING_FAMILIES.includes(family)) return yield* searchColdFormed(ids, family, criteria, spec);
+      return yield* base.search(ids, family, worst, criteria);
+    },
+  };
 }
 
 /**
@@ -218,10 +382,15 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
       const run = yield* steelVerificationSteps(spec);
       if (spec === 'cirsoc301-2018' && Array.isArray(run)) verificationStore.setSteel(run);
       const byId: ReadonlyMap<number, SteelVerification> = new Map((Array.isArray(run) ? run : []).map((v) => [v.elementId, v]));
+      const cold = ids.filter(isColdFormedMember);
+      const coldSet = new Set(cold);
       for (const id of ids) {
+        if (coldSet.has(id)) continue;
         const v = byId.get(id);
-        out.set(id, v ? steelMember(v, spec) : memberOf(id, [], ['steelSheet.reason.noCheck']));
+        const e = modelStore.elements.get(id), section = modelStore.sections.get(e?.sectionId ?? -1), material = modelStore.materials.get(e?.materialId ?? -1);
+        out.set(id, v && section && material ? withSeismic(steelMember(v, spec), spec, { verification: v, section, material, amplified: amplifiedNow() }) : memberOf(id, [], ['steelSheet.reason.noCheck']));
       }
+      for (const [id, m] of coldFormedMembers(cold, spec)) out.set(id, m);
       return out;
     },
     trial(ids, profile) {
@@ -248,9 +417,10 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
       const amplified = amplifiedNow();
       const deflections = sheetDeflections(ids);
       const target = targetOf(criteria);
+      if (COLD_FORMED_SIZING_FAMILIES.includes(family)) return yield* searchColdFormed(ids, family, criteria, spec);
       const head = new Set((worst ?? []).slice(0, SCREEN));
       const few = members.filter((m) => head.has(m.elementId));
-      for (const p of familyByWeight(family)) {
+      for (const p of searchOrder(family, criteria)) {
         if (!fits(p, criteria) || (I_FAMILIES.includes(family) && !mayPassEach(p, members, material))) continue;
         yield;
         if (few.length && few.length < members.length) {
@@ -267,7 +437,7 @@ function appChecker(code: SteelSheetCode, spec: SteelSpec): SheetChecker {
   };
 }
 
-const ADDED: ReadonlySet<string> = new Set(['6.3.1.4', '6.3.4']);
+const ADDED: ReadonlySet<string> = new Set([(c: string) => c, IS800.clause, NTC_STEEL.clause].flatMap((clause) => ['6.3.1.4', '6.3.4'].map(clause)));
 
 const CHECK_TITLES: Record<CheckKind, string> = {
   tension: 'Tension', compression: 'Compression', flexureStrong: 'Flexure, strong axis', flexureWeak: 'Flexure, weak axis',
@@ -293,12 +463,13 @@ export function otherCodeMember(code: SteelSheetCode, row: OtherCodeRow, disable
     ? [...r.rows.map((x) => ({ ...x, ...at })), ...parts.filter((p) => !r.rows!.some((x) => x.clause === p.clause) && ADDED.has(p.clause)).map(fromPart)]
     : parts.map(fromPart);
   const off = new Set(r.unevaluated.flatMap((k) => disables?.[k] ?? []));
-  const rows = off.size ? read.map((x) => (off.has(x.titleKey?.replace('steelSheet.check.', '') as CheckKind) ? { ...x, ratio: null, status: 'unsupported' as const } : x)) : read;
+  const isOff = (x: CheckRow) => off.has(x.titleKey?.replace('steelSheet.check.', '') as CheckKind) || r.unevaluated.some((u) => u.startsWith(`${x.title} `));
+  const rows = read.map((x): CheckRow => (isOff(x) ? { ...x, ratio: null, status: 'unsupported' } : x));
   return memberOf(row.elementId, rows, r.unevaluated.map((u) => `steelSheet.unevaluated::${u}`));
 }
 
 function contextsFor(ids: readonly number[]): MemberContext[] {
-  const { perCombo, combinations } = stationDemandBasis();
+  const { perCombo, combinations } = steelDemandBasis();
   return memberContexts(modelStore.model as never, perCombo, combinations, ids);
 }
 
@@ -372,7 +543,7 @@ function engineChecker(code: SteelSheetCode, other: OtherCode): SheetChecker {
       if (!g) return null;
       const target = targetOf(criteria);
       const over = (t: Trial | null | undefined) => !t || t.verdict === 'fail' || t.ratio > target;
-      for (const p of familyByWeight(family)) {
+      for (const p of searchOrder(family, criteria)) {
         if (!fits(p, criteria) || !g.mayPass(p)) continue;
         yield;
         if (few.length && few.length < g.size && over(g.run(p, 0, few.length))) continue;
@@ -396,6 +567,19 @@ const CHECKERS: Record<SteelSheetCode, SheetChecker> = {
   'cirsoc301-2018': appChecker('cirsoc301-2018', 'cirsoc301-2018'),
   'aisc360-22': appChecker('aisc360-22', 'aisc360-22'),
   'en1993-1-1': engineChecker('en1993-1-1', EC3_SHEET),
+  'nsr10-f2': appChecker('nsr10-f2', 'nsr10-f2'),
+  'is800-2007': withColdFormed(engineChecker('is800-2007', IS800_SHEET), 'is800-2007'),
+  'nbr8800-2024': appChecker('nbr8800-2024', 'nbr8800-2024'),
+  'nbr8800-2008': appChecker('nbr8800-2008', 'nbr8800-2008'),
+  'e090-2006': appChecker('e090-2006', 'e090-2006'),
+  'nch427-2016': appChecker('nch427-2016', 'nch427-2016'),
+  'ntc-acero-2023': appChecker('ntc-acero-2023', 'ntc-acero-2023'),
+  'bnbc2020-steel': appChecker('bnbc2020-steel', 'bnbc2020-steel'),
+  'nec15-steel': appChecker('nec15-steel', 'nec15-steel'),
+  'cythye-2018': appChecker('cythye-2018', 'cythye-2018'),
+  'sni1729-2020': appChecker('sni1729-2020', 'sni1729-2020'),
+  'ce2021-steel': engineChecker('ce2021-steel', CE_STEEL_SHEET),
+  'ntc2018-steel': engineChecker('ntc2018-steel', NTC_STEEL_SHEET),
 };
 
 export const checkerFor = (code: SteelSheetCode): SheetChecker => CHECKERS[code];

@@ -110,6 +110,13 @@ it('checks generated geometry on both sides of the arithmetic bound and rejects 
   expect(generatedMemberBounds(2, [1, 1], [[1000.1, 0], [1001.1, 0], [1002.1, 0]])).toEqual([0, 1, 2]);
 });
 
+it('takes a point off an axis the member does not move along by the rounding of its other coordinates', () => {
+  const raker = [[-55.86, 0, 1.5], [-63.7, -9.9e-19, 5.25], [-71.54, 0, 9]];
+  const half = Math.hypot(7.84, 3.75);
+  expect(generatedMemberBounds(2 * half, [half, half], raker)).toEqual([0, half, 2 * half]);
+  expect(() => generatedMemberBounds(2 * half, [half, half], [raker[0]!, [-63.7, 1e-9, 5.25], raker[2]!])).toThrow(/geometry/);
+});
+
 it('normalizes the engine orphan-rotation kind through WASM and retains unrelated invalid input #2222', () => {
   modelStore.clear();
   try {

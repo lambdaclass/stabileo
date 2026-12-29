@@ -27,7 +27,7 @@
   .fk-chip { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 4.6rem; padding: 3px 2px;
     background: var(--st-surface); border: 1px solid var(--st-hair-strong); border-radius: 4px; cursor: pointer; color: var(--st-text-2); }
   .fk-chip.on { border-color: var(--st-accent); color: var(--st-text); background: var(--st-surface-3); }
-  .fk-chip span { font-size: 0.6rem; line-height: 1.1; text-align: center; }
+  .fk-chip span { font-size: 0.62rem; line-height: 1.1; text-align: center; }
   .fk-chip svg { width: 40px; height: 28px; }
   .fk-chip .el { fill: color-mix(in srgb, var(--st-accent) 25%, transparent); stroke: var(--st-accent); stroke-width: 1.3; }
   .fk-chip .col { fill: var(--st-surface-3); stroke: var(--st-text-3); stroke-width: 0.8; }

@@ -247,7 +247,7 @@ function useAxleTestWorker(requests: string[]) {
           reply({ type: 'ready' });
           return;
         }
-        requests.push(msg.type);
+        if (!msg.warmUp) requests.push(msg.type);
         try {
           const result = msg.type === 'pdelta3d'
             ? solvePDelta3DWire(msg.input, msg.maxIter, msg.tol, solve_pdelta_3d)

@@ -1,6 +1,6 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { signedAxisText } from '../../lib/axes/typed-frame';
-  import Hint from './Hint.svelte';
   /**
    * The wind block's second half: which directions and which cases of Fig. 2.4-8 to generate,
    * the enclosure from the openings (§1.10), and qz against height for the inputs as typed.
@@ -74,7 +74,7 @@
   <div class="al-sub">
     <span class="al-sub-title">{t('autoLoad.windCasesTitle')}</span>
     <div class="al-row" role="group" aria-label={t('autoLoad.windDirections')} data-testid="al-wind-directions">
-      <span class="al-label">{t('autoLoad.windDirections')}</span>
+      <span class="al-label">{t('autoLoad.windDirections')}<InfoTip text={t('autoLoad.windDirectionsHint')} /></span>
       {#each WIND_DIRECTIONS as d (d)}
         <label class="al-check"><input type="checkbox" checked={directions.includes(d)}
           onchange={(e) => { directions = e.currentTarget.checked ? WIND_DIRECTIONS.filter((x) => x === d || directions.includes(x)) : directions.filter((x) => x !== d); }}
@@ -82,7 +82,7 @@
       {/each}
     </div>
     {#if directions.length === 0}<p class="al-warn" data-testid="al-wind-no-direction">{t('autoLoad.windNoDirection')}</p>
-    {:else}<Hint text={t('autoLoad.windDirectionsHint')} />{/if}
+    {/if}
     <label class="al-field"><span class="al-label">{t('autoLoad.windCaseSet')}</span>
       <select bind:value={caseSet} data-testid="al-wind-caseset">
         {#each ['all', 'cases13', 'case1'] as const as k (k)}
@@ -110,8 +110,7 @@
   </div>
 
   <details class="al-sub" data-testid="al-wind-openings">
-    <summary>{t('autoLoad.windOpenings')}</summary>
-    <Hint text={t('autoLoad.windOpeningsHint')} />
+    <summary>{t('autoLoad.windOpenings')}<InfoTip text={t('autoLoad.windOpeningsHint')} /></summary>
     <div class="wc-envelope">
       {#each walls as wall, i}
         <div class="wc-wall">

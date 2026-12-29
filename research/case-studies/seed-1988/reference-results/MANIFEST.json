@@ -1,0 +1,10 @@
+{
+  "what": "paper-data.json: soil profiles, site depths and clay velocities, record values and the damage range transcribed by hand from Seed et al., UCB/EERC-87/15 (1987), and the average recorded spectra of Figs. 6-1 to 6-4 read from the scanned figures (method and uncertainty inside); the death toll from NIST's page on the event. reference.json: the soil columns, their harmonic amplification and the frames' modes and CQC response, by ../reference.py (stdlib Python, no engine code). published_comparison.json: the report against Stabileo, written by engine/tests/benchmarks/seed_1988.rs. No report text, figures or external code copied.",
+  "source": "../reference.py, ../model.py and ../README.md",
+  "command": "python3 -I research/case-studies/seed-1988/reference.py",
+  "files_sha256": {
+    "paper-data.json": "e9142fa2a25b114d5faaa6a850e15ed9cb3747c84007dbf107ad357ed12cbf14",
+    "published_comparison.json": "7656e5f3c2018c84dc9f019ade3035604e4879d51516c63ce1d4963acd7e8eea",
+    "reference.json": "696ddcb690bbf7eb9969b6bbe4a8c3777b96471f8167a461f5792dba66a1e91d"
+  }
+}

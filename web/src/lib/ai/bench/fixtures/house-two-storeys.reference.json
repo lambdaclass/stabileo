@@ -1,0 +1,527 @@
+{
+ "id": "house-two-storeys",
+ "variant": "reference",
+ "mode": "pro",
+ "request": "Two-storey house, 10 x 9 m, no lift.",
+ "expect": {
+  "building": true,
+  "lift": false,
+  "storeys": 2
+ },
+ "calls": [
+  {
+   "name": "create_building_on_plan",
+   "inputTokens": 0,
+   "outputTokens": 0,
+   "input": {
+    "levels": [
+     {
+      "name": "PB",
+      "elevation": 0
+     },
+     {
+      "name": "P1",
+      "elevation": 3
+     },
+     {
+      "name": "Roof",
+      "elevation": 6
+     }
+    ],
+    "columns": [
+     {
+      "at": [
+       0,
+       0
+      ],
+      "b": 0.25,
+      "h": 0.25,
+      "from": "PB",
+      "to": "Roof"
+     },
+     {
+      "at": [
+       0,
+       4.5
+      ],
+      "b": 0.25,
+      "h": 0.25,
+      "from": "PB",
+      "to": "Roof"
+     },
+     {
+      "at": [
+       0,
+       9
+      ],
+      "b": 0.25,
+      "h": 0.25,
+      "from": "PB",
+      "to": "Roof"
+     },
+     {
+      "at": [
+       5,
+       0
+      ],
+      "b": 0.25,
+      "h": 0.25,
+      "from": "PB",
+      "to": "Roof"
+     },
+     {
+      "at": [
+       5,
+       4.5
+      ],
+      "b": 0.25,
+      "h": 0.25,
+      "from": "PB",
+      "to": "Roof"
+     },
+     {
+      "at": [
+       5,
+       9
+      ],
+      "b": 0.25,
+      "h": 0.25,
+      "from": "PB",
+      "to": "Roof"
+     },
+     {
+      "at": [
+       10,
+       0
+      ],
+      "b": 0.25,
+      "h": 0.25,
+      "from": "PB",
+      "to": "Roof"
+     },
+     {
+      "at": [
+       10,
+       4.5
+      ],
+      "b": 0.25,
+      "h": 0.25,
+      "from": "PB",
+      "to": "Roof"
+     },
+     {
+      "at": [
+       10,
+       9
+      ],
+      "b": 0.25,
+      "h": 0.25,
+      "from": "PB",
+      "to": "Roof"
+     }
+    ],
+    "beams": [
+     {
+      "level": "P1",
+      "from": [
+       0,
+       0
+      ],
+      "to": [
+       5,
+       0
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "P1",
+      "from": [
+       5,
+       0
+      ],
+      "to": [
+       10,
+       0
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "P1",
+      "from": [
+       0,
+       4.5
+      ],
+      "to": [
+       5,
+       4.5
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "P1",
+      "from": [
+       5,
+       4.5
+      ],
+      "to": [
+       10,
+       4.5
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "P1",
+      "from": [
+       0,
+       9
+      ],
+      "to": [
+       5,
+       9
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "P1",
+      "from": [
+       5,
+       9
+      ],
+      "to": [
+       10,
+       9
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "P1",
+      "from": [
+       0,
+       0
+      ],
+      "to": [
+       0,
+       4.5
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "P1",
+      "from": [
+       0,
+       4.5
+      ],
+      "to": [
+       0,
+       9
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "P1",
+      "from": [
+       5,
+       0
+      ],
+      "to": [
+       5,
+       4.5
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "P1",
+      "from": [
+       5,
+       4.5
+      ],
+      "to": [
+       5,
+       9
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "P1",
+      "from": [
+       10,
+       0
+      ],
+      "to": [
+       10,
+       4.5
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "P1",
+      "from": [
+       10,
+       4.5
+      ],
+      "to": [
+       10,
+       9
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "Roof",
+      "from": [
+       0,
+       0
+      ],
+      "to": [
+       5,
+       0
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "Roof",
+      "from": [
+       5,
+       0
+      ],
+      "to": [
+       10,
+       0
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "Roof",
+      "from": [
+       0,
+       4.5
+      ],
+      "to": [
+       5,
+       4.5
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "Roof",
+      "from": [
+       5,
+       4.5
+      ],
+      "to": [
+       10,
+       4.5
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "Roof",
+      "from": [
+       0,
+       9
+      ],
+      "to": [
+       5,
+       9
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "Roof",
+      "from": [
+       5,
+       9
+      ],
+      "to": [
+       10,
+       9
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "Roof",
+      "from": [
+       0,
+       0
+      ],
+      "to": [
+       0,
+       4.5
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "Roof",
+      "from": [
+       0,
+       4.5
+      ],
+      "to": [
+       0,
+       9
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "Roof",
+      "from": [
+       5,
+       0
+      ],
+      "to": [
+       5,
+       4.5
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "Roof",
+      "from": [
+       5,
+       4.5
+      ],
+      "to": [
+       5,
+       9
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "Roof",
+      "from": [
+       10,
+       0
+      ],
+      "to": [
+       10,
+       4.5
+      ],
+      "b": 0.2,
+      "h": 0.45
+     },
+     {
+      "level": "Roof",
+      "from": [
+       10,
+       4.5
+      ],
+      "to": [
+       10,
+       9
+      ],
+      "b": 0.2,
+      "h": 0.45
+     }
+    ],
+    "slabs": [
+     {
+      "level": "P1",
+      "at": [
+       2.5,
+       2.25
+      ],
+      "thickness": 0.14
+     },
+     {
+      "level": "P1",
+      "at": [
+       2.5,
+       6.75
+      ],
+      "thickness": 0.14
+     },
+     {
+      "level": "P1",
+      "at": [
+       7.5,
+       2.25
+      ],
+      "thickness": 0.14
+     },
+     {
+      "level": "P1",
+      "at": [
+       7.5,
+       6.75
+      ],
+      "thickness": 0.14
+     },
+     {
+      "level": "Roof",
+      "at": [
+       2.5,
+       2.25
+      ],
+      "thickness": 0.14
+     },
+     {
+      "level": "Roof",
+      "at": [
+       2.5,
+       6.75
+      ],
+      "thickness": 0.14
+     },
+     {
+      "level": "Roof",
+      "at": [
+       7.5,
+       2.25
+      ],
+      "thickness": 0.14
+     },
+     {
+      "level": "Roof",
+      "at": [
+       7.5,
+       6.75
+      ],
+      "thickness": 0.14
+     }
+    ],
+    "stairs": [
+     {
+      "path": [
+       [
+        2,
+        -3
+       ],
+       [
+        2,
+        0
+       ]
+      ],
+      "width": 1,
+      "bottom": "PB",
+      "top": "P1",
+      "plates": false
+     }
+    ],
+    "dead_load": 2,
+    "live_load": 2,
+    "interpretation": "A 3 x 3 grid of columns, beams from column to column, one slab per panel, the roof closed and a stair."
+   }
+  }
+ ]
+}

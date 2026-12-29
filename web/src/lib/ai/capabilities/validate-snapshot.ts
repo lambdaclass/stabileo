@@ -27,6 +27,7 @@ const LOAD_SPACE: Record<string, boolean> = {
 const LOAD_REQUIRED: Record<string, readonly string[]> = {
   nodal: ['fx', 'fz', 'my'],
   distributed: ['qI', 'qJ'],
+  pointOnElement: ['a', 'p'],
   nodal3d: ['fx', 'fy', 'fz', 'mx', 'my', 'mz'],
   distributed3d: ['qYI', 'qYJ', 'qZI', 'qZJ'],
 };
@@ -116,10 +117,12 @@ export function validateSnapshot(snapshot: unknown, { existingModel = false } = 
     coords.set(id, [data.x as number, data.y as number, space ? (data.z as number | undefined) ?? 0 : 0]);
   }
 
+  const lengths = new Map<number, number>();
   for (const entry of elements) {
     const [id, data] = parseEntry(entry);
     const [a, b] = [coords.get(asU64(data.nodeI) ?? -1), coords.get(asU64(data.nodeJ) ?? -1)];
-    if (a && b && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < MIN_LENGTH) throw new AiActionError(`element ${id} has zero length`);
+    if (a && b) lengths.set(id, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]));
+    if (a && b && lengths.get(id)! < MIN_LENGTH) throw new AiActionError(`element ${id} has zero length`);
   }
 
   for (const entry of sections) {
@@ -128,14 +131,11 @@ export function validateSnapshot(snapshot: unknown, { existingModel = false } = 
       const v = asF64(data[key]);
       if (v === undefined || v <= 0) throw new AiActionError(`section ${id}: ${key} must be a positive number`);
     }
-    const listed = !existingModel && typeof data.name === 'string' ? lookupSection(data.name) : undefined;
+    const listed = !existingModel && data.composition === undefined && typeof data.name === 'string' ? lookupSection(data.name) : undefined;
     for (const key of ['iy', 'j'] as const) {
       if ((!space || existingModel || (key === 'j' && listed)) && data[key] === undefined) continue;
       const v = asF64(data[key]);
       if (v === undefined || v <= 0) throw new AiActionError(`section ${id}: ${key} must be a positive number`);
-    }
-    if (!existingModel && !listed) {
-      throw new AiActionError(`section ${id}: ${JSON.stringify(data.name)} is not a listed section. The assistant only uses listed sections; define any other section in the app's section editor, then ask again naming it`);
     }
     for (const key of ['a', 'iz', 'iy'] as const) {
       const v = asF64(data[key]);
@@ -200,6 +200,10 @@ export function validateSnapshot(snapshot: unknown, { existingModel = false } = 
     for (const key of LOAD_REQUIRED[type] ?? []) {
       if (asF64(outer.data[key]) === undefined) throw new AiActionError(`${type} load has no finite ${key}`);
     }
+    if (!existingModel && type === 'pointOnElement') {
+      const at = outer.data.a as number, length = lengths.get(ref) ?? 0;
+      if (at < 0 || at > length * (1 + 1e-9)) throw new AiActionError(`pointOnElement load on element ${ref}: a must lie between 0 and the member's length (${length} m), got ${at}`);
+    }
     for (const [key, v] of Object.entries(outer.data)) {
       if (typeof v === 'number' && !Number.isFinite(v)) throw new AiActionError(`${type} load: ${key} is not finite`);
     }
@@ -208,4 +212,40 @@ export function validateSnapshot(snapshot: unknown, { existingModel = false } = 
       throw new AiActionError(`${type} load: frame must be one of ${MEMBER_FRAMES.join(', ')}, got ${JSON.stringify(frame)}`);
     }
   }
+}
+
+const entriesOf = (v: unknown): Array<[number, Record<string, unknown>]> =>
+  Array.isArray(v) ? v.filter((e): e is [number, Record<string, unknown>] => Array.isArray(e) && typeof e[0] === 'number' && isPlainObject(e[1])) : [];
+
+/** Every node id under a key that names a node, at any depth: how constraints of any kind name theirs. */
+function namedNodes(value: unknown, underNodeKey = false, out: number[] = []): number[] {
+  if (typeof value === 'number') { if (underNodeKey && Number.isInteger(value)) out.push(value); return out; }
+  if (Array.isArray(value)) { for (const v of value) namedNodes(v, underNodeKey, out); return out; }
+  if (isPlainObject(value)) for (const [k, v] of Object.entries(value)) namedNodes(v, underNodeKey || /node/i.test(k), out);
+  return out;
+}
+
+/**
+ * The nodes of a snapshot that members, shells and constraints join to one another but to no
+ * support: parts that would move as a rigid body. Empty when the snapshot has no support at all,
+ * which is refused on its own.
+ */
+export function floatingSnapshotNodes(snapshot: Record<string, unknown>): Set<number> {
+  const parent = new Map<number, number>();
+  const find = (n: number): number => { let r = n; while (parent.get(r) !== r) r = parent.get(r)!; parent.set(n, r); return r; };
+  const join = (ids: number[]) => {
+    for (const id of ids) if (!parent.has(id)) parent.set(id, id);
+    for (let i = 1; i < ids.length; i++) { const a = find(ids[0]!), b = find(ids[i]!); if (a !== b) parent.set(b, a); }
+  };
+  for (const [, e] of entriesOf(snapshot.elements)) if (typeof e.nodeI === 'number' && typeof e.nodeJ === 'number') join([e.nodeI, e.nodeJ]);
+  for (const key of ['quads', 'plates', 'connectors'] as const) {
+    for (const [, s] of entriesOf(snapshot[key])) join(namedNodes(s));
+  }
+  if (Array.isArray(snapshot.constraints)) for (const c of snapshot.constraints) join(namedNodes(c));
+  const held = new Set<number>();
+  for (const [, s] of entriesOf(snapshot.supports)) if (typeof s.nodeId === 'number' && parent.has(s.nodeId)) held.add(find(s.nodeId));
+  const out = new Set<number>();
+  if (held.size === 0) return out;
+  for (const n of parent.keys()) if (!held.has(find(n))) out.add(n);
+  return out;
 }

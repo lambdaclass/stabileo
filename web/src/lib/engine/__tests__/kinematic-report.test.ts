@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { generateKinematicReport, generateKinematicReport3D, type KinematicReport, type ElementConstraintAnalysis } from '../kinematic-report';
+import { generateKinematicReport, kinDofSymbol, generateKinematicReport3D, type KinematicReport, type ElementConstraintAnalysis } from '../kinematic-report';
 import type { SolverInput, SolverLoad } from '../types';
 import type { SolverInput3D } from '../types-3d';
 import { analyzeKinematics } from '../kinematic-2d';
@@ -693,5 +693,104 @@ it('shows the elastic rank refusal for a tied truss without reporting a mechanis
         expect(report?.rankRefusal).toBe(result.diagnosis);
       }
     }
+  }
+});
+
+describe('known wrong result: #1927 — guide restraints in the report and member explanation', () => {
+  for (const [guide, translation] of [['guidedX', 'uz'], ['guidedZ', 'ux']] as const) {
+    for (const member of ['frame', 'truss'] as const) {
+      it(`shows the active ${guide} restraints on a ${member}`, () => {
+        const report = getReport({
+          nodes: [[1, 0, 0], [2, 6, 0]],
+          elements: [[1, 1, 2, member, member === 'frame']],
+          supports: [[1, 1, guide], [2, 2, 'pinned']],
+        });
+        const expected = member === 'frame' ? [translation, 'θy'] : [translation];
+        const row = report.supportDetails.find(support => support.nodeId === 1);
+        expect(row?.restrained).toEqual(expected);
+        expect(report.totalR).toBe(2 + expected.length);
+        expect(getElemAnalysis(report, 1).nodeIInfo.support?.restrained).toEqual(expected);
+        if (member === 'frame') expect(report.hingeDetails[0]).toMatchObject({ ci: 1, hasRotRestraint: true });
+      });
+    }
+  }
+});
+
+it('A tip spring adds a reaction but leaves its displacement unknown', () => {
+  const input = makeInput({ nodes: [[1, 0, 0], [2, 4, 0]], elements: [[1, 1, 2, 'frame']],
+    supports: [[1, 1, 'fixed'], [2, 2, 'spring', 0, 50]] });
+  expect(generateKinematicReport(input)?.nFreeDofs).toBe(3);
+  input.supports.get(2)!.type = 'rollerX';
+  expect(generateKinematicReport(input)?.nFreeDofs).toBe(2);
+});
+
+it.each([[0, 'uz'], [Math.PI / 2, 'ux'], [Math.PI / 4, 'u_n']] as const)(
+  'A roller at %s transmits its normal through a frame chain', (angle, direction) => {
+    const input = makeInput({ nodes: [[1, 0, 0], [2, 2, 0], [3, 4, 0]],
+      elements: [[1, 1, 2, 'frame'], [2, 2, 3, 'frame']], supports: [[1, 1, 'fixed'], [2, 3, 'inclinedRoller']] });
+    input.supports.get(2)!.angle = angle;
+    const report = generateKinematicReport(input)!;
+    expect(report.supportDetails.find(s => s.nodeId === 3)?.restrained).toEqual([direction]);
+    expect(report.elementAnalysis.map(member => member.elemId).sort()).toEqual([1, 2]);
+    for (const member of report.elementAnalysis) {
+      const transmitted = member.dofBreakdown.lines.filter(line => line.dof !== 'θy' && line.sources.some(source => source.label.includes('3')));
+      expect(transmitted.map(line => line.dof)).toEqual([direction]);
+    }
+  });
+
+it('Spatial springs leave the translations of a truss tip free', () => {
+  const input: SolverInput3D = {
+    nodes: new Map([[1, { id: 1, x: 0, y: 0, z: 0 }], [2, { id: 2, x: 4, y: 0, z: 0 }]]),
+    materials: new Map([[1, { id: 1, e: STEEL_E, nu: 0.3 }]]),
+    sections: new Map([[1, { id: 1, a: 1, iy: 1, iz: 1, j: 1 }]]),
+    elements: new Map([[1, { id: 1, nodeI: 1, nodeJ: 2, type: 'truss', materialId: 1, sectionId: 1,
+      releaseMyStart: false, releaseMyEnd: false, releaseMzStart: false, releaseMzEnd: false, releaseTStart: false, releaseTEnd: false }]]),
+    supports: new Map([1, 2].map(nodeId => [nodeId, { nodeId, rx: nodeId === 1, ry: true, rz: true, rrx: false, rry: false, rrz: false, kx: 50 }])),
+    loads: [],
+  };
+  expect(generateKinematicReport3D(input)?.nFreeDofs).toBe(1);
+  input.supports.get(2)!.rx = true;
+  expect(generateKinematicReport3D(input)?.nFreeDofs).toBe(0);
+});
+
+it('known wrong result: #1927 — parallel inclined rollers leave the tangential translation free', () => {
+  const input = makeInput({ nodes: [[1, 0, 0], [2, 4, 0]], elements: [[1, 1, 2, 'frame']],
+    supports: [[1, 1, 'inclinedRoller'], [2, 2, 'inclinedRoller']] });
+  for (const s of input.supports.values()) s.angle = Math.PI / 4;
+  const report = generateKinematicReport(input)!;
+  expect(report.classification).toBe('hypostatic');
+  const summary = report.elementAnalysis.find(member => member.elemId === 1)!.dofBreakdown.summary;
+  expect(summary).toContain('u_t');
+  input.supports.get(2)!.type = 'pinned';
+  const held = generateKinematicReport(input)!;
+  expect(held.classification).toBe('isostatic');
+  expect(held.elementAnalysis.find(member => member.elemId === 1)!.dofBreakdown.summary).not.toContain('u_t');
+});
+
+it('nonparallel inclined rollers leave no tangential translation free', () => {
+  const input = makeInput({ nodes: [[1, 0, 0], [2, 4, 0]], elements: [[1, 1, 2, 'frame']],
+    supports: [[1, 1, 'inclinedRoller'], [2, 2, 'inclinedRoller']] });
+  input.supports.get(1)!.angle = Math.PI / 4;
+  input.supports.get(2)!.angle = 3 * Math.PI / 4;
+  const summary = generateKinematicReport(input)!.elementAnalysis.find(member => member.elemId === 1)!.dofBreakdown.summary;
+  expect(summary).not.toContain('u_t');
+  expect(summary).not.toContain(kinDofSymbol('ux'));
+  expect(summary).not.toContain(kinDofSymbol('uz'));
+  input.supports.get(2)!.angle = Math.PI / 4 + Math.PI;
+  const parallel = generateKinematicReport(input)!.elementAnalysis.find(member => member.elemId === 1)!.dofBreakdown.summary;
+  expect(parallel).toContain('u_t');
+});
+
+it('two inclined rollers at one node are refused data, so no member is classified from them', () => {
+  for (const second of [3 * Math.PI / 4, Math.PI / 4]) {
+    const input = makeInput({ nodes: [[1, 0, 0], [2, 4, 0]], elements: [[1, 1, 2, 'frame']],
+      supports: [[1, 1, 'inclinedRoller'], [2, 1, 'inclinedRoller']] });
+    input.supports.get(1)!.angle = Math.PI / 4;
+    input.supports.get(2)!.angle = second;
+    const report = generateKinematicReport(input)!;
+    expect(report.invalidInput).toMatch(/Node 1 has several supports \(1, 2\)/);
+    expect(report.rankChecked).toBe(false);
+    expect(report.isSolvable).toBe(false);
+    expect(report.elementAnalysis).toEqual([]);
   }
 });

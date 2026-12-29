@@ -1,6 +1,5 @@
 <script lang="ts">
   import { caseNameShown, combinationNameShown } from '../../../lib/axes/case-names';
-  import Hint from '../Hint.svelte';
   /**
    * Excel and CSV: the project's data, chosen sheet by sheet.
    *
@@ -165,12 +164,11 @@
 </script>
 
 <ExportDialog bind:open width={640} title={t('proExport.resultsTitle')} testid="pro-data-export-dialog">
-  <ExportSection title={t('proExport.format')} summary={formatSummary} open testid="pro-data-export-format">
+  <ExportSection title={t('proExport.format')} summary={formatSummary} hint={format === 'xlsx' ? t('proExport.formatXlsxNote') : t('proExport.formatCsvNote')} open testid="pro-data-export-format">
     <div class="xs-seg">
       <button type="button" class:on={format === 'xlsx'} onclick={() => (format = 'xlsx')} data-testid="pro-data-format-xlsx">Excel</button>
       <button type="button" class:on={format === 'csv'} onclick={() => (format = 'csv')} data-testid="pro-data-format-csv">CSV</button>
     </div>
-    <Hint class="xs-note" text={format === 'xlsx' ? t('proExport.formatXlsxNote') : t('proExport.formatCsvNote')} />
     {#if estimate}
       <p class="xs-note" class:dx-warn={format === 'xlsx' && !estimate.xlsx} data-testid="pro-data-estimate">
         {tp(format === 'xlsx' && !estimate.xlsx ? 'proExport.estimateZip' : 'proExport.estimate', { cells: millions(estimate.cells) })}
@@ -178,9 +176,8 @@
     {/if}
     {#if busy}<p class="xs-note" role="status" data-testid="pro-data-busy">{t('proExport.writing')}</p>{/if}
   </ExportSection>
-  <ExportSection title={t('viewExport.sectionContent')} summary={contentSummary} open testid="pro-data-export-content">
+  <ExportSection title={t('viewExport.sectionContent')} summary={contentSummary} hint={t('proExport.dataAlways')} open testid="pro-data-export-content">
     <div class="dx-bar">
-      <Hint class="xs-note" text={t('proExport.dataAlways')} />
       <span class="dx-all">
         <button type="button" onclick={() => setAll([...modelShown, ...resultsShown], true)}>{t('proExport.all')}</button>
         <button type="button" onclick={() => setAll([...modelShown, ...resultsShown], false)}>{t('proExport.none')}</button>
@@ -208,7 +205,7 @@
   </ExportSection>
 
   {#if wantsResults && (cases.length > 1 || combos.length > 0)}
-    <ExportSection title={t('proExport.sectionSets')} summary={setsSummary} testid="pro-data-export-sets">
+    <ExportSection title={t('proExport.sectionSets')} summary={setsSummary} hint={t('proExport.setsNote')} testid="pro-data-export-sets">
       <div class="dx-cols">
         <CheckGroup title={t('proExport.groupCases')} items={cases.map((c) => ({ id: String(c.id), label: caseNameShown(c) }))}
           on={(id) => !casesOff.has(Number(id))} toggle={(id) => flipId('cases', Number(id))}
@@ -217,16 +214,14 @@
           on={(id) => !combosOff.has(Number(id))} toggle={(id) => flipId('combos', Number(id))}
           setAll={(v) => (combosOff = v ? new Set() : new Set(combos.map((c) => c.id)))} />
       </div>
-      <Hint class="xs-note" text={t('proExport.setsNote')} />
     </ExportSection>
   {/if}
 
   {#if wantsStations}
-    <ExportSection title={t('proExport.sectionStations')} summary={stationsSummary} testid="pro-data-export-stations">
+    <ExportSection title={t('proExport.sectionStations')} summary={stationsSummary} hint={t('proExport.stationsNote')} testid="pro-data-export-stations">
       {#each STATIONS as s (String(s.id))}
         <label class="xs-check"><input type="radio" name="pro-data-stations" checked={stations === s.id} onchange={() => { stations = s.id; save(); }} data-testid={`pro-data-stations-${s.id}`} />{t(s.key)}</label>
       {/each}
-      <Hint class="xs-note" text={t('proExport.stationsNote')} />
     </ExportSection>
   {/if}
 

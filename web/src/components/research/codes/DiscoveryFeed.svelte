@@ -5,16 +5,18 @@
   import { FEED, FEED_FILTERS, type FeedFilter } from './hub';
   import { auditLocale, fill } from './i18n';
 
-  let { filter = $bindable<FeedFilter>('all') }: { filter?: FeedFilter } = $props();
+  let { filter = $bindable<FeedFilter>('all'), limit }: { filter?: FeedFilter; limit?: number } = $props();
 
   const locale = $derived(auditLocale(publicI18n.locale));
   const h = $derived(HUB_STRINGS[locale]);
-  const visible = $derived(filter === 'all' ? FEED : FEED.filter((entry) => entry.category === filter));
+  const filtered = $derived(filter === 'all' ? FEED : FEED.filter((entry) => entry.category === filter));
+  const visible = $derived(limit !== undefined ? filtered.slice(0, limit) : filtered);
   const filterCount = (option: FeedFilter) => (option === 'all' ? FEED.length : FEED.filter((e) => e.category === option).length);
   const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale, { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
 </script>
 
 <div class="tl" data-testid="ca-timeline">
+{#if limit === undefined}
   <div class="tl-bar">
     <div class="tl-filters" role="group" aria-label={h.feed.filterLabel}>
       {#each FEED_FILTERS as option (option)}
@@ -29,6 +31,7 @@
     </div>
     <p class="tl-shown" role="status" data-testid="tl-shown">{fill(h.feed.shown, { n: visible.length, m: FEED.length })}</p>
   </div>
+{/if}
 
   {#if visible.length === 0}
     <p class="tl-empty">{h.feed.empty}</p>

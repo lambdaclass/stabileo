@@ -228,7 +228,8 @@ export interface RoofGeometry {
 
 export function roofSurfaceModel(model: WindModel, only?: ReadonlySet<number>) {
   const exposed = roofMembers(model);
-  const targetIds = new Set((only ? roofMembers(model, only) : exposed).map(m => m.id));
+  const carriers = only ? roofMembers(model, only) : exposed;
+  const targetIds = new Set(carriers.map(m => m.id));
   const roofIds = new Set([...exposed.map(m => m.id), ...targetIds]);
   const roof = [...model.elements.values()].filter(e => (e as { type?: string }).type !== 'truss' && beamLike(model, e).ok).flatMap(e => {
     const a = model.nodes.get(e.nodeI)!, b = model.nodes.get(e.nodeJ)!;
@@ -597,20 +598,24 @@ export function roofSurfaceModel(model: WindModel, only?: ReadonlySet<number>) {
     const at = (p: Point) => a + (b - a) * snowCoordinate([p.x, p.y], [run.a.x, run.a.y], run.direction, [0, run.length]) / run.length;
     return point ? [at(point), at(point)] : [at(m.a), at(m.b)];
   };
-  const pressureProfile = (field: (id: number, point: Point, inside: Point, surface?: SnowPlane, panel?: number) => number, splitRidge = false) => {
+  const pressureProfile = (field: (id: number, point: Point, inside: Point, surface?: SnowPlane, panel?: number) => number, splitRidge = false, stations: readonly number[] = []) => {
     const boundaries: P2[][] = [];
-    if (splitRidge && geometry && targets.some(m => supportFor(m.id).planes.length === 0)) {
-      const centre: P2 = [geometry.origin.x + geometry.ridge * geometry.direction[0], geometry.origin.y + geometry.ridge * geometry.direction[1]];
+    const acrossAt = (station: number) => {
+      const centre: P2 = [geometry!.origin.x + station * geometry!.direction[0], geometry!.origin.y + station * geometry!.direction[1]];
       const extent = 1 + Math.max(...profilePoints.map(p => Math.hypot(p.x - centre[0], p.y - centre[1])));
-      boundaries.push([-1, 1].map(sign => [centre[0] + sign * extent * geometry.transverse[0], centre[1] + sign * extent * geometry.transverse[1]]));
-    }
+      boundaries.push([-1, 1].map(sign => [centre[0] + sign * extent * geometry!.transverse[0], centre[1] + sign * extent * geometry!.transverse[1]]));
+    };
+    const ridgeSplit = splitRidge && geometry !== null && targets.some(m => supportFor(m.id).planes.length === 0);
+    if (ridgeSplit) acrossAt(geometry!.ridge);
+    if (geometry) stations.forEach(acrossAt);
     const memberLoads = (id: number, from = 0, to?: number) => {
       const e = model.elements.get(id)!, a = model.nodes.get(e.nodeI)!, b = model.nodes.get(e.nodeJ)!;
       const length = Math.hypot(b.x - a.x, b.y - a.y, Z(b) - Z(a)), end = to ?? length;
       const point = (x: number): Point => ({ x: a.x + (b.x - a.x) * x / length, y: a.y + (b.y - a.y) * x / length, z: Z(a) + (Z(b) - Z(a)) * x / length });
       const startStation = roofPoint(a).x, endStation = roofPoint(b).x;
-      const crossing = boundaries.length && supportFor(id).planes.length === 0 && startStation !== endStation ? (geometry!.ridge - startStation) * length / (endStation - startStation) : undefined;
-      const cuts = [from, ...(crossing !== undefined && crossing > from && crossing < end ? [crossing] : []), end];
+      const lines = startStation === endStation ? [] : [...(ridgeSplit && supportFor(id).planes.length === 0 ? [geometry!.ridge] : []), ...stations];
+      const crossings = lines.map(s => (s - startStation) * length / (endStation - startStation)).filter(x => x > from && x < end).sort((x, y) => x - y);
+      const cuts = [from, ...crossings, end];
       return cuts.slice(1).map((hi, k) => {
         const lo = cuts[k]!, inside = point((lo + hi) / 2);
         return { a: lo, b: hi, q: field(id, point(lo), inside), qJ: field(id, point(hi), inside) };
@@ -618,7 +623,7 @@ export function roofSurfaceModel(model: WindModel, only?: ReadonlySet<number>) {
     };
     return { at: field, boundaries, memberLoads };
   };
-  return { approximation, geometry, roofPoint, profilePoints, pressureProfile, memberValues, planes, targetPlanes, orientations, edgeRanges, edgeHeights, atMember, transverse, memberPlanes, sourceWidth, pieceLoads, roof: roof.filter(m => roofIds.has(m.id)), targets, runs, panel, resolves };
+  return { carriers, approximation, geometry, roofPoint, profilePoints, pressureProfile, memberValues, planes, targetPlanes, orientations, edgeRanges, edgeHeights, atMember, transverse, memberPlanes, sourceWidth, pieceLoads, roof: roof.filter(m => roofIds.has(m.id)), targets, runs, panel, resolves };
 }
 
 export function snowRoofSurfaces(model: WindModel, layout?: GravityLayout, surfaces = roofSurfaceModel(model)) {

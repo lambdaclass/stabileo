@@ -23,8 +23,15 @@
 
 import type { TourStep } from '../store/tour.svelte';
 import { tourStore } from '../store/tour.svelte';
+import { modelStore } from '../store';
+import { t, tp } from '../i18n';
+import { tutorialProgress } from './progress.svelte';
+import { requestTutorial } from './demo-helpers';
+import { tutorialEvents } from './tutorial-events';
 
-export type DemoGroup = 'basics' | 'advanced';
+export type DemoGroup = 'start' | 'basics' | 'advanced' | 'pro';
+export type DemoTab = 'basic' | 'pro';
+export type DemoMode = 'basico' | 'pro' | 'here';
 
 export interface Demo {
   id: string;
@@ -32,6 +39,10 @@ export interface Demo {
   titleKey: string;
   descKey: string;
   group: DemoGroup;
+  mode: DemoMode;
+  desktopOnly?: boolean;
+  /** Draws on whatever model is open instead of loading one, so it needs an empty tab. */
+  startsEmpty?: boolean;
   /**
    * Roughly how long it takes, shown in the menu.
    *
@@ -60,29 +71,38 @@ import { buildResults } from './demos/results';
 import { buildKinematics } from './demos/kinematics';
 import { buildSectionAnalysis } from './demos/section-analysis';
 import { buildSettings } from './demos/settings';
+import { buildWelcome } from './demos/welcome';
+import { buildProTour } from './demos/pro-tour';
+import { buildProBuilding } from './demos/pro-building';
+import { buildProLoads } from './demos/pro-loads';
+import { buildProAnalysis } from './demos/pro-analysis';
 
+/** In the order they are best taken: each tab of the menu lists its own in this order, and each one offers the next when it ends. */
 export const DEMOS: Demo[] = [
+  {
+    id: 'welcome',
+    titleKey: 'demo.welcome.title',
+    descKey: 'demo.welcome.desc',
+    group: 'start',
+    mode: 'here',
+    seconds: 50,
+    build: buildWelcome,
+  },
   {
     id: 'basics-2d',
     titleKey: 'demo.basics2d.title',
     descKey: 'demo.basics2d.desc',
     group: 'basics',
+    mode: 'basico',
     seconds: 80,
     build: buildBasics2D,
-  },
-  {
-    id: 'basics-3d',
-    titleKey: 'demo.basics3d.title',
-    descKey: 'demo.basics3d.desc',
-    group: 'basics',
-    seconds: 75,
-    build: buildBasics3D,
   },
   {
     id: 'modelling-2d',
     titleKey: 'demo.modelling.title',
     descKey: 'demo.modelling.desc',
     group: 'basics',
+    mode: 'basico',
     seconds: 155,
     build: buildModelling2D,
   },
@@ -91,6 +111,7 @@ export const DEMOS: Demo[] = [
     titleKey: 'demo.navigation.title',
     descKey: 'demo.navigation.desc',
     group: 'basics',
+    mode: 'basico',
     seconds: 125,
     build: buildNavigation,
   },
@@ -99,14 +120,25 @@ export const DEMOS: Demo[] = [
     titleKey: 'demo.results.title',
     descKey: 'demo.results.desc',
     group: 'basics',
+    mode: 'basico',
     seconds: 130,
     build: buildResults,
+  },
+  {
+    id: 'basics-3d',
+    titleKey: 'demo.basics3d.title',
+    descKey: 'demo.basics3d.desc',
+    group: 'basics',
+    mode: 'basico',
+    seconds: 75,
+    build: buildBasics3D,
   },
   {
     id: 'settings',
     titleKey: 'demo.settings.title',
     descKey: 'demo.settings.desc',
     group: 'basics',
+    mode: 'basico',
     seconds: 85,
     build: buildSettings,
   },
@@ -115,6 +147,7 @@ export const DEMOS: Demo[] = [
     titleKey: 'demo.kinematics.title',
     descKey: 'demo.kinematics.desc',
     group: 'advanced',
+    mode: 'basico',
     seconds: 90,
     build: buildKinematics,
   },
@@ -123,20 +156,119 @@ export const DEMOS: Demo[] = [
     titleKey: 'demo.section.title',
     descKey: 'demo.section.desc',
     group: 'advanced',
+    mode: 'basico',
     seconds: 120,
     build: buildSectionAnalysis,
   },
+  {
+    id: 'pro-tour',
+    titleKey: 'demo.proTour.title',
+    descKey: 'demo.proTour.desc',
+    group: 'pro',
+    mode: 'pro',
+    desktopOnly: true,
+    seconds: 110,
+    build: buildProTour,
+  },
+  {
+    id: 'pro-building',
+    titleKey: 'demo.proBuilding.title',
+    descKey: 'demo.proBuilding.desc',
+    group: 'pro',
+    mode: 'pro',
+    desktopOnly: true,
+    startsEmpty: true,
+    seconds: 240,
+    build: buildProBuilding,
+  },
+  {
+    id: 'pro-loads',
+    titleKey: 'demo.proLoads.title',
+    descKey: 'demo.proLoads.desc',
+    group: 'pro',
+    mode: 'pro',
+    desktopOnly: true,
+    seconds: 100,
+    build: buildProLoads,
+  },
+  {
+    id: 'pro-analysis',
+    titleKey: 'demo.proAnalysis.title',
+    descKey: 'demo.proAnalysis.desc',
+    group: 'pro',
+    mode: 'pro',
+    desktopOnly: true,
+    seconds: 100,
+    build: buildProAnalysis,
+  },
 ];
+
+export function menuMinutes(seconds: number): number {
+  return Math.max(1, Math.ceil(seconds / 60));
+}
 
 export function demoById(id: string): Demo | undefined {
   return DEMOS.find((d) => d.id === id);
 }
 
+/** The menu tab a walkthrough is listed under; the welcome sits above both. */
+export function demoTab(demo: Demo): DemoTab | null {
+  if (demo.group === 'start') return null;
+  return demo.group === 'pro' ? 'pro' : 'basic';
+}
+
+/** The one to take after `id`, in the same tab. */
+export function nextDemo(id: string): Demo | undefined {
+  const demo = demoById(id);
+  const tab = demo && demoTab(demo);
+  if (!tab) return undefined;
+  const list = DEMOS.filter((d) => demoTab(d) === tab);
+  return list[list.indexOf(demo) + 1];
+}
+
+let closedAt = -1;
+/** The model's version when a walkthrough was last closed: while it holds, the tab has only what walkthroughs put there. */
+export const lastClosedAt = (): number => closedAt;
+
+/**
+ * The steps of a walkthrough as it runs: reaching the last card records it as done, and a last
+ * card with no choices of its own offers the next walkthrough of its tab.
+ */
+export function stepsOf(id: string): TourStep[] {
+  const demo = demoById(id);
+  if (!demo) return [];
+  const steps = demo.build();
+  const last = steps.at(-1);
+  if (!last) return steps;
+  let finished = false;
+  steps.forEach((step, at) => {
+    const end = step.onEnd;
+    step.onEnd = () => {
+      end?.();
+      closedAt = modelStore.modelVersion;
+      if (step !== last) tutorialEvents.left(id, at + 1, steps.length);
+    };
+  });
+  const enter = last.onEnter;
+  last.onEnter = () => {
+    tutorialProgress.markDone(id);
+    if (!finished) tutorialEvents.finished(id, demo.group !== 'start');
+    finished = true;
+    enter?.();
+  };
+  const next = nextDemo(id);
+  if (next && !last.multiAction?.length) {
+    last.multiAction = [{ label: tp('demo.menu.nextUp', { name: t(next.titleKey) }), action: () => requestTutorial(next.id), advanceAfter: false }];
+  }
+  return steps;
+}
+
 /** Start a walkthrough by id. Unknown ids are ignored rather than throwing. */
 export function startDemo(id: string): void {
-  const demo = demoById(id);
-  if (!demo) return;
-  tourStore.start(demo.build());
+  const steps = stepsOf(id);
+  if (!steps.length) return;
+  tutorialEvents.started(id);
+  tourStore.start(steps);
 }
 
 /** The demo `/demo` opens with, and the one the menu lists first. */

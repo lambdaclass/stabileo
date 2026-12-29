@@ -1,4 +1,5 @@
 import { familyToShape, profileByName, type SteelProfile } from '../../data/steel-profiles';
+import { profileCalled } from './profile-names';
 
 export interface SectionProps {
   name: string;
@@ -24,8 +25,8 @@ export function fromCatalogue(p: SteelProfile): SectionProps {
   return {
     name: p.name,
     a: p.a * 1e-4,
-    iz: p.iy * 1e-8,
-    iy: p.iz * 1e-8,
+    iy: p.iy * 1e-8,
+    iz: p.iz * 1e-8,
     ...(p.j != null ? { j: p.j * 1e-8 } : {}),
     h: p.h * 1e-3,
     b: p.b * 1e-3,
@@ -41,9 +42,13 @@ export const SECTIONS: readonly SectionProps[] = AI_PROFILE_NAMES.map((name) => 
   return fromCatalogue(p);
 });
 
+/** A listed profile, or any of the steel catalogue by its name. */
 export function lookupSection(name: string): SectionProps | undefined {
   const normalized = name.trim().toUpperCase().replace(/\s+/g, ' ');
-  return SECTIONS.find((s) => s.name.toUpperCase() === normalized);
+  const listed = SECTIONS.find((s) => s.name.toUpperCase() === normalized);
+  if (listed) return listed;
+  const p = profileCalled(name);
+  return p && !('pair' in p && p.pair) ? fromCatalogue(p) : undefined;
 }
 
 export const defaultSection = (): SectionProps => SECTIONS[1];

@@ -11,6 +11,9 @@ const c301Es: Record<string, string> = {
   'c301.slenderness.compression': '  kL/r = {KLr} ≤ {limit} (E.2, compresión)',
   'c301.slenderness.tension': '  kL/r = {KLr} ≤ {limit} (D.1, tracción)',
   'c301.slenderness.noDynamic': '  Sin acciones dinámicas fuera del viento: límites 200 y 300. Con ellas se declaran en la barra y bajan a 150 y 250.',
+  'c301.slenderness.rodPretension': "  Una barra redonda maciza sale de este límite sólo con una pretensión que la mantenga traccionada bajo las cargas de servicio (D.1). Trabajar sólo a tracción no es eso: declará la pretensión en la barra si la va a tener.",
+  'c301.f.roundBar': "  Barra redonda (F.11): d = {d} mm, Z = d³/6 = {Z} mm³, S = πd³/32 = {S} mm³, Mn = Mp = Fy·Z ≤ {cap}·Fy·S → Mp = {Mp} kN·m",
+  'c301.g.roundBarApprox': "  Barra redonda: ningún artículo del Capítulo G la abarca; es una aproximación, no una verificación del reglamento: media área, Aw = {Aw} mm² (d = {d} mm), sin pandeo (Cv = 1)",
   'c301.notEvaluated': '  NO EVALUADO — {reason}',
 
   // §D

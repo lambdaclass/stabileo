@@ -442,6 +442,16 @@ pub fn solve_plastic_2d(json: &str) -> Result<String, JsValue> {
     to_json(&results)
 }
 
+/// Collapse load factor of a 2D frame by limit analysis, where the exact certificate confirms it
+/// (`certified_limit_2d`). JSON (`LimitInput`) in → JSON `LimitResult` out.
+#[wasm_bindgen]
+pub fn plastic_limit_2d(json: &str) -> Result<String, JsValue> {
+    let input: solver::plastic_limit::LimitInput = serde_json::from_str(json)
+        .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
+    let out = solver::plastic_limit::certified_limit_2d(&input).map_err(|e| JsValue::from_str(&e))?;
+    to_json(&out)
+}
+
 /// Solve 2D plastic analysis and certify the collapse load factor λ_c:
 /// `[lambdaLower, lambdaUpper]` from the static and kinematic theorems, both
 /// checked in exact rational arithmetic (testing/docs/CERTIFY.md).
@@ -1796,6 +1806,24 @@ pub fn check_cfs_members(json: &str) -> Result<String, JsValue> {
         .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
     let results = postprocess::cfs_check::check_cfs_members(&input);
     to_json(&results)
+}
+
+/// CIRSOC 303-2009 check of one cold-formed C or Z member. JSON `Cirsoc303CheckInput` in →
+/// JSON `Cirsoc303CheckResult`.
+#[wasm_bindgen]
+pub fn check_cirsoc303_member(json: &str) -> Result<String, JsValue> {
+    let input: postprocess::cold_formed::cirsoc303::Cirsoc303CheckInput = serde_json::from_str(json)
+        .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
+    to_json(&postprocess::cold_formed::cirsoc303::check_member(&input))
+}
+
+/// Ranked CIRSOC 303-2009 alternatives for one cold-formed member over a list of candidate
+/// sections. JSON `Cirsoc303SizingInput` in → JSON `Cirsoc303SizingResult`.
+#[wasm_bindgen]
+pub fn size_cirsoc303_member(json: &str) -> Result<String, JsValue> {
+    let input: postprocess::cold_formed::sizing::Cirsoc303SizingInput = serde_json::from_str(json)
+        .map_err(|e| JsValue::from_str(&format!("Parse error: {}", e)))?;
+    to_json(&postprocess::cold_formed::sizing::size_member(&input))
 }
 
 /// CIRSOC 301 checker inputs read off the model. JSON `Cirsoc301InputsRequest` (tagged by `op`)

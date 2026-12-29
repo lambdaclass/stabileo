@@ -1,0 +1,7 @@
+{
+  "id": "gilbert-2003",
+  "description": "Gilbert and Tyas's member adding for ground-structure layout optimisation, on Michell's three-point problem (unit load midway between two pins 2 apart, grids over [0, 2] x [-1, 1]): start from the bars that join neighbouring nodes, solve, add the potential bars whose virtual strain from the dual exceeds 1, repeat. The linear programs are solved by an interior point on the engine's sparse Cholesky, and on the small grid by the engine's own simplex.",
+  "divisions": [8, 12, 16, 20, 24, 32],
+  "compareWithFull": [8, 12],
+  "strainTolerance": 0.0001
+}

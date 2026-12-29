@@ -2,7 +2,7 @@
  * A small frame and each family's stack bound whole, for the tests that run the load plan under
  * every family (`vertical-by-code`, `mixed-occupancies`, `family-isolation`).
  */
-import type { LoadModelData, LoadPlanInput } from '../../engine/loads/load-plan';
+import type { LoadModelData, LoadPlan, LoadPlanInput } from '../../engine/loads/load-plan';
 import { bindRole, defaultRegulations, unsetBinding, type ProjectRegulations, type RegulationRole } from '../roles';
 import { FAMILY_STACKS, type LoadFamilyChoice } from '../families/stacks';
 
@@ -34,7 +34,7 @@ export function stack(family: LoadFamilyChoice): ProjectRegulations {
 }
 
 /** A floor occupancy of each family's own table. */
-export const FLOOR: Readonly<Record<LoadFamilyChoice, string>> = { cirsoc: 'oficina', eurocode: 'ec-B', uk: 'uk-B1', us: 'offices', turkey: 'tr_office' };
+export const FLOOR: Readonly<Record<LoadFamilyChoice, string>> = { cirsoc: 'oficina', eurocode: 'ec-B', uk: 'uk-B1', us: 'offices', turkey: 'tr_office', ecuador: 'nec_offices', brazil: 'nbr_office', mexico: 'ntc_office', india: 'is_offices', colombia: 'nsr_offices', peru: 'pe_offices', bangladesh: 'bd_offices', pakistan: 'pk_offices', chile: 'cl_offices', bolivia: 'bo_offices', vietnam: 'vn_B1', indonesia: 'id_offices' };
 
 export function planInput(family: LoadFamilyChoice, over: Partial<LoadPlanInput> = {}): LoadPlanInput {
   return {
@@ -55,3 +55,10 @@ export const CONCENTRATED_REFUSALS: ReadonlySet<string> = new Set([
 /** What blocks a plan besides those refusals. */
 export const otherRefusals = (p: { blockedKeys: ReadonlyArray<{ key: string }> }): string[] =>
   p.blockedKeys.map((m) => m.key).filter((k) => !CONCENTRATED_REFUSALS.has(k));
+
+/** What one planned case pushes along an axis, kN: its member and nodal forces. */
+export function lateral(p: LoadPlan, caseIndex: number, axis: 'x' | 'y'): number {
+  const q = (d: LoadPlan['distributed'][number]) => (axis === 'x' ? [d.qX ?? 0, d.qXJ ?? d.qX ?? 0] : [d.qY ?? 0, d.qYJ ?? d.qY ?? 0]);
+  return p.distributed.filter((d) => d.caseIndex === caseIndex).reduce((s, d) => s + ((q(d)[0]! + q(d)[1]!) / 2) * ((d.b ?? 0) - (d.a ?? 0)), 0)
+    + p.nodal.filter((n) => n.caseIndex === caseIndex).reduce((s, n) => s + (axis === 'x' ? n.fx : n.fy), 0);
+}

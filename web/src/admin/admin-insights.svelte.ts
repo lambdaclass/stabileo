@@ -1,6 +1,7 @@
 import { adminApi, type AdminFeedback, type FeedbackStatus, type InsightsSummary, type Segment, type SummaryParams, type SummaryPeriod } from '../lib/api/admin';
 import type { PeriodQuery } from '../lib/api/marketing-admin';
 import { adminAuth } from './admin-auth.svelte';
+import { adminDay } from './format';
 import { createListStore } from './list-store.svelte';
 
 export type MetricsPeriod = { kind: 'days'; days: number } | { kind: 'all' } | { kind: 'range'; from: string; to: string };
@@ -25,9 +26,9 @@ export function acquisitionPeriod(p: MetricsPeriod, today: Date = new Date()): P
     return { from: p.from < earliest ? earliest : p.from, to: p.to };
   }
   if (p.kind === 'days' && p.days <= 366) return { days: p.days };
-  const yearAgo = new Date(today.getTime() - 365 * 86_400_000);
-  const from = isoDay(yearAgo) > FIRST_DAY ? isoDay(yearAgo) : FIRST_DAY;
-  return { from, to: isoDay(today) };
+  const yearAgo = adminDay(today.getTime() - 365 * 86_400_000);
+  const from = yearAgo > FIRST_DAY ? yearAgo : FIRST_DAY;
+  return { from, to: adminDay(today.getTime()) };
 }
 
 let summary = $state<InsightsSummary | null>(null);

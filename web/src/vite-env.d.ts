@@ -13,7 +13,18 @@ declare module 'virtual:public-i18n' {
   export const zh: Record<string, string>;
   export const nl: Record<string, string>;
   export const ru: Record<string, string>;
-  export const loaders: Partial<Record<'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru', () => Promise<{ default: Record<string, string> }>>>;
+  export const id: Record<string, string>;
+  export const ja: Record<string, string>;
+  export const vi: Record<string, string>;
+  export const ko: Record<string, string>;
+  export const pl: Record<string, string>;
+  export const loaders: Partial<Record<'es' | 'pt' | 'de' | 'fr' | 'tr' | 'hu' | 'it' | 'zh' | 'nl' | 'ru' | 'id' | 'ja' | 'vi' | 'ko' | 'pl', () => Promise<{ default: Record<string, string> }>>>;
+}
+
+declare module 'virtual:blog-translations' {
+  export const names: Record<string, string[]>;
+  export const bodies: Record<string, Record<string, unknown>>;
+  export const loaders: Record<string, () => Promise<{ default: Record<string, unknown> }>>;
 }
 
 declare module 'virtual:app-i18n' {
@@ -28,8 +39,22 @@ declare module 'virtual:app-i18n' {
   export const zh: Record<string, string>;
   export const nl: Record<string, string>;
   export const ru: Record<string, string>;
+  export const id: Record<string, string>;
+  export const ja: Record<string, string>;
+  export const vi: Record<string, string>;
+  export const ko: Record<string, string>;
+  export const pl: Record<string, string>;
 }
 
+declare module 'virtual:app-i18n/en' {
+  export const en: Record<string, string>;
+}
+declare module 'virtual:app-i18n/es' {
+  export const es: Record<string, string>;
+}
+declare module 'virtual:app-i18n/pt' {
+  export const pt: Record<string, string>;
+}
 declare module 'virtual:app-i18n/de' {
   export const de: Record<string, string>;
 }
@@ -53,6 +78,21 @@ declare module 'virtual:app-i18n/nl' {
 }
 declare module 'virtual:app-i18n/ru' {
   export const ru: Record<string, string>;
+}
+declare module 'virtual:app-i18n/id' {
+  export const id: Record<string, string>;
+}
+declare module 'virtual:app-i18n/ja' {
+  export const ja: Record<string, string>;
+}
+declare module 'virtual:app-i18n/vi' {
+  export const vi: Record<string, string>;
+}
+declare module 'virtual:app-i18n/ko' {
+  export const ko: Record<string, string>;
+}
+declare module 'virtual:app-i18n/pl' {
+  export const pl: Record<string, string>;
 }
 
 declare module 'virtual:mesher-i18n' {

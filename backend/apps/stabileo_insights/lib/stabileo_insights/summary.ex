@@ -69,6 +69,7 @@ defmodule StabileoInsights.Summary do
       institution: institution && institution_ref(institution),
       visitors: visitors(events),
       usage: Map.put(usage(events), :modes, modes(all_events)),
+      tutorials: tutorials(events),
       gate: %{
         asked: visits(from(e in events, where: e.name == "gate.shown")),
         passed: visits(from(e in events, where: e.name == "gate.passed"))
@@ -219,6 +220,43 @@ defmodule StabileoInsights.Summary do
       select: {v.value, count(v.visit, :distinct)}
     )
     |> top()
+  end
+
+  defp tutorials(events) do
+    visits_by = fn name, prop ->
+      from(v in subquery(prop_values(events, name, prop)),
+        where: not is_nil(v.value),
+        group_by: v.value,
+        select: {v.value, count(v.visit, :distinct)}
+      )
+      |> Repo.all()
+    end
+
+    started = Map.new(visits_by.("tutorial.start", "tutorial"))
+    done = Map.new(visits_by.("tutorial.done", "tutorial"))
+
+    left =
+      "tutorial.leave"
+      |> visits_by.("at")
+      |> Enum.flat_map(fn {at, n} ->
+        case String.split(at, ":", parts: 2) do
+          [id, card] -> [{id, %{card: card, count: n}}]
+          _ -> []
+        end
+      end)
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+
+    (Map.keys(started) ++ Map.keys(done))
+    |> Enum.uniq()
+    |> Enum.map(fn id ->
+      %{
+        tutorial: id,
+        started: Map.get(started, id, 0),
+        done: Map.get(done, id, 0),
+        left_at: left |> Map.get(id, []) |> Enum.sort_by(&{-&1.count, &1.card}) |> Enum.take(3)
+      }
+    end)
+    |> Enum.sort_by(&{-&1.started, &1.tutorial})
   end
 
   defp prop_events(events, name, prop) do

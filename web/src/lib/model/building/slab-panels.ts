@@ -9,9 +9,9 @@ import { modelStore } from '../../store/model.svelte';
 import { boundedFaces } from '../edit/construct';
 import { wallsAtLevel } from './plan-supports';
 import { boundariesAt } from './boundary-on-plan';
-import { columnsAtLevel, type P2 } from './draw-on-plan';
+import { columnsAtLevel, framesLevel, type P2, nodeZ } from './draw-on-plan';
 
-const onLevel = (id: number, z: number) => Math.abs((modelStore.nodes.get(id)?.z ?? NaN) - z) < 1e-6;
+const onLevel = (id: number, z: number) => Math.abs(nodeZ(id) - z) < 1e-6;
 type Adj = Map<number, number[]>;
 
 function link(adj: Adj, a: number, b: number) {
@@ -25,7 +25,7 @@ function link(adj: Adj, a: number, b: number) {
 /** What on level `z` closes a panel: the bars, the boundaries, the walls along their top, and a wall's tie to the column it stands in. */
 function framingGraph(z: number): Adj {
   const adj: Adj = new Map();
-  for (const e of modelStore.elements.values()) if (onLevel(e.nodeI, z) && onLevel(e.nodeJ, z)) link(adj, e.nodeI, e.nodeJ);
+  for (const e of modelStore.elements.values()) if (framesLevel(e) && onLevel(e.nodeI, z) && onLevel(e.nodeJ, z)) link(adj, e.nodeI, e.nodeJ);
   for (const b of boundariesAt(z)) link(adj, b.nodes[0], b.nodes[1]);
   for (const w of wallsAtLevel(z)) {
     const L = Math.hypot(w.B.x - w.A.x, w.B.y - w.A.y) || 1;

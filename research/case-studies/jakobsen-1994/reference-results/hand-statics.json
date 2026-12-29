@@ -1,0 +1,61 @@
+{
+  "about": "Closed forms for 1 kPa on the tricell faces, per metre of wall height (kN, kN m). shear: by symmetry the half span's load goes to the wall end. moment: p l^2 / 3 with l the half span, the fixed-end value NAFEMS uses as an upper bound. axial: NAFEMS's Fig. 4 equation, a lower bound. columns: what the first (and second) column of wall elements must read on unskewed meshes, and its extrapolation to the wall end. headPressureKPa: rho g h for the heads the sources give.",
+  "pressureKPa": 1.0,
+  "wallEndShear": 2.5,
+  "handMoment": 2.083333333,
+  "handAxial": 1.107331537,
+  "quarterPointShearStress": 2.272727273,
+  "columns": [
+    {
+      "n": 1,
+      "firstColumnX": 4.93853,
+      "firstColumnShear": 1.25,
+      "firstOverWallEnd": 0.5
+    },
+    {
+      "n": 2,
+      "firstColumnX": 4.31353,
+      "firstColumnShear": 1.875,
+      "firstOverWallEnd": 0.75,
+      "secondColumnShear": 0.625,
+      "extrapolatedWallEnd": 2.5
+    },
+    {
+      "n": 4,
+      "firstColumnX": 4.00103,
+      "firstColumnShear": 2.1875,
+      "firstOverWallEnd": 0.875,
+      "secondColumnShear": 1.5625,
+      "extrapolatedWallEnd": 2.5
+    },
+    {
+      "n": 8,
+      "firstColumnX": 3.84478,
+      "firstColumnShear": 2.34375,
+      "firstOverWallEnd": 0.9375,
+      "secondColumnShear": 2.03125,
+      "extrapolatedWallEnd": 2.5
+    },
+    {
+      "n": 16,
+      "firstColumnX": 3.766655,
+      "firstColumnShear": 2.421875,
+      "firstOverWallEnd": 0.96875,
+      "secondColumnShear": 2.265625,
+      "extrapolatedWallEnd": 2.5
+    },
+    {
+      "n": 32,
+      "firstColumnX": 3.7275925,
+      "firstColumnShear": 2.4609375,
+      "firstOverWallEnd": 0.984375,
+      "secondColumnShear": 2.3828125,
+      "extrapolatedWallEnd": 2.5
+    }
+  ],
+  "headPressureKPa": {
+    "62": 623.4255,
+    "65": 653.59125,
+    "70": 703.8675
+  }
+}

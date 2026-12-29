@@ -1,7 +1,6 @@
 <script lang="ts">
   import PlateMeshSettings from './PlateMeshSettings.svelte';
   import { createPlateMeshPreview } from './plate-mesh-preview.svelte';
-  import Hint from '../Hint.svelte';
   import { uiStore } from '../../../lib/store';
   import { t, tp } from '../../../lib/i18n';
   import { plateRemeshMessage } from '../../../lib/engine/plate-analysis-refusal';
@@ -124,7 +123,7 @@
         </tbody>
       </table>
       <p class="pmd-hint">{tp('plates.planTotalOnly', { cells: preview.cells, size: totalSize })}</p>
-      {#if preview.accepted.some((p) => (p.quality?.poor ?? 0) > 0)}<Hint text={tp('plates.qualityHint', { angle: POOR_MIN_ANGLE })} />{/if}
+      {#if preview.accepted.some((p) => (p.quality?.poor ?? 0) > 0)}<p class="pmd-hint">{tp('plates.qualityHint', { angle: POOR_MIN_ANGLE })}</p>{/if}
       {#if drawing}
         <svg class="pmd-svg" viewBox="0 0 {W} {H}" width={W} height={H} role="img" aria-label={t('plates.drawingLabel')} data-testid="plate-mesh-drawing">
           {#each drawing.cells as pts, i (i)}<polygon points={pts} />{/each}
@@ -178,7 +177,7 @@
   .pmd-tag, .pmd-axes text { fill: var(--st-text); font-size: 10px; }
   .pmd-axes line { stroke: var(--st-text); stroke-width: 1.4; }
   .pmd-svg marker path { fill: var(--st-text); }
-  .pmd-note-line { margin: 0; padding: 5px 8px; border-left: 2px solid var(--st-accent); background: var(--st-surface-2, rgba(255, 255, 255, 0.03)); color: var(--st-text-2); }
+  .pmd-note-line { margin: 0; padding: 5px 8px;  background: var(--st-surface-3); color: var(--st-text-2); border-radius: var(--st-radius); }
   .pmd-actions { display: flex; justify-content: flex-end; gap: 8px; }
   .pmd-btn { padding: 4px 12px; background: var(--st-surface-3); color: var(--st-text-2); border: 1px solid var(--st-hair-strong); border-radius: var(--st-radius); font: inherit; cursor: pointer; }
   .pmd-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }

@@ -79,6 +79,10 @@ describe('the Turkish stack, end to end', () => {
     expect(loads.every((d) => d.frame === 'projected' && Math.abs(d.q + 0.95 * 3) < 1e-9)).toBe(true);
   });
 
+  it('says that TS 498:2021 governs under TBDY and that the snow follows the 1997 table', () => {
+    expect(plan.assumptions.map((m) => m.key)).toContain('loads.tr.snow.edition2021');
+  });
+
   it('VtE = W·SaR(TpA) on each axis, with 30 % of live load and 30 % of the roof snow in W', () => {
     const tpa = 0.1 * 12 ** 0.75;
     const sar = 0.45 / tpa / 8;
@@ -166,6 +170,34 @@ describe('TBDY 2018: what the code requires is always applied, and the summary i
   });
 });
 
+describe('TBDY 2018: what the generator assumes is said, and what the code forbids is refused', () => {
+  const withTbdy = (extra: object) => { const i = input(); return buildLoadPlan({ ...i, codeInputs: { ...i.codeInputs, tbdy2018: { ...i.codeInputs!.tbdy2018 as object, ...extra } } }); };
+
+  it('keeps Dbi at (2/1,2)² = 2,778 above ηbi = 2 (4.7.4), where it used to fall back to 1, and says so', () => {
+    const p = withTbdy({ etaBi: 2.5 });
+    expect(p.outcome).toBe('READY');
+    const torsion = p.derivation.find((d) => d.key === 'loads.tr.seismic.derivation.torsion')!;
+    expect(Number(torsion.params!.dbi)).toBeCloseTo((2 / 1.2) ** 2, 3);
+    expect(p.assumptions.some((a) => a.key === 'loads.tr.seismic.assumption.dbiCap')).toBe(true);
+    const mild = withTbdy({ etaBi: 1.8 });
+    expect(Number(mild.derivation.find((d) => d.key === 'loads.tr.seismic.derivation.torsion')!.params!.dbi)).toBeCloseTo((1.8 / 1.2) ** 2, 3);
+  });
+
+  it('refuses systems of different ductility levels in X and Y (4.3.4.2)', () => {
+    const p = withTbdy({ systemY: 'A21' });
+    expect(p.blockedKeys.map((m) => m.key)).toEqual(['loads.tr.seismic.blocked.ductilityXY']);
+  });
+
+  it('assumes ZD when no site class is given, a regular building when regularity is not stated, and the Tablo 4.3 row from the occupancy, and says each', () => {
+    const i = input();
+    const p = buildLoadPlan({ ...i, codeInputs: { ...i.codeInputs, tbdy2018: { ss: 1.0, s1: 0.3, bks: 3, system: 'A11' } } });
+    expect(p.assumptions.map((a) => a.key)).toEqual(expect.arrayContaining(['loads.tr.seismic.assumption.soil', 'loads.tr.seismic.assumption.regular', 'loads.tr.seismic.assumption.massUse']));
+    expect(p.derivation.find((d) => d.key === 'loads.tr.seismic.derivation.spectrum')!.params!.soil).toBe('ZD');
+    const stated = withTbdy({ regular: true, massUse: 'residential' });
+    expect(stated.assumptions.some((a) => a.key.startsWith('loads.tr.seismic.assumption.'))).toBe(false);
+  });
+});
+
 describe('TBDY 2018 Eq. 4.9 horizontal forces and accidental moments after combination expansion', () => {
   it.each([{ x: true, y: true }, { x: true, y: false }, { x: false, y: true }])('known wrong result: #2670 covers both leading senses for $x, $y with the optional reversal off', directions => {
     const i = input();
@@ -223,4 +255,16 @@ it('identifies stored Turkish seismic combinations lacking their matching revers
       expect(modelFeatures({ ...snapshot, combinations: combinations.map(c => ({ ...c, origin: { ...origin, code: 'project' } })) }).has('unpairedTurkishEarthquake')).toBe(false);
     }
   }
+});
+
+describe('a planar frame, with no width across the wind', () => {
+  it('takes the tributary width, as the ASCE 7 plan does, rather than load nothing', () => {
+    const plane = frame();
+    for (const id of [...plane.nodes.keys()]) if (plane.nodes.get(id)!.y !== 0) plane.nodes.delete(id);
+    for (const [id, e] of [...plane.elements]) if (!plane.nodes.has(e.nodeI) || !plane.nodes.has(e.nodeJ)) plane.elements.delete(id);
+    const p = buildLoadPlan({ ...input(), model: plane, tributaryWidth: 4, wind: { ...input().wind!, directions: { x: true, y: false } } });
+    const w = p.cases.findIndex((c) => c.type === 'W');
+    const levels = [0, 3, 6, 9, 12].map((z) => ({ elevation: z, nodeIds: [] }));
+    expect(sum(p.nodal.filter((n) => n.caseIndex === w).map((n) => n.fx))).toBeCloseTo(sum(storeyWind(levels, 0, C_GENERAL, 4).map((s) => s.force)), 9);
+  });
 });

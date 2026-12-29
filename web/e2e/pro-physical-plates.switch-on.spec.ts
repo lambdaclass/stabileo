@@ -134,6 +134,7 @@ if (BUILD_FEATURES.proPlatesUnified) {
     await page.getByTestId('draw-stop').click();
 
     await page.getByTestId('pr-stage-analyse').click();
+    await page.getByTestId('pr-solve-settings').click();
     await expect(page.getByTestId('analysis-mesh-state')).toHaveAttribute('data-pending', '1');
     await page.getByTestId('analysis-mesh-auto').uncheck();
     await page.getByTestId('pr-cmd-solve').click();
@@ -187,13 +188,13 @@ if (BUILD_FEATURES.proPlatesUnified) {
     await clickInside();
     await expect.poll(async () => (await sel(page)).plates).toEqual([p!.id]);
 
-    // Meshed as a grid of 0.5 m squares: exact squares inside, a transition strip along the outline.
+    // Squares of 0.5 m asked for: the strip along the slanted side would be distorted quads, whose results the solver withholds, so triangles.
     await page.getByTestId('pr-cmd-shells').click();
     await page.getByTestId('plate-mesh-open').click();
     await page.getByTestId('plate-mesh-square').click();
     await page.getByTestId('plate-mesh-size').fill('0.5');
     await page.getByTestId('plate-mesh-size').press('Tab');
-    await expect(page.getByTestId('plate-mesh-plan')).toContainText(/squares of 0.5|cuadrados de 0,5/);
+    await expect(page.getByTestId('plate-mesh-plan')).toContainText(/triangles|triángulos/);
     if (process.env.SHOT) await page.getByTestId('plate-mesh-dialog').screenshot({ path: process.env.SHOT });
     await page.getByTestId('plate-mesh-apply').click();
     await expect.poll(async () => (await plates(page))[0]!.status).toBe('current');

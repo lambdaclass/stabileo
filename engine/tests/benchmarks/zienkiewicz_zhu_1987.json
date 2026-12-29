@@ -1,0 +1,11 @@
+{
+  "id": "zienkiewicz-zhu-1987",
+  "description": "Zienkiewicz and Zhu's recovery-based energy-norm error estimate, as Stabileo's production estimator (zz-spr) computes it on four-node shells loaded in their plane. A Timoshenko-Goodier cantilever (smooth exact solution) and the L-shaped plate under Williams' corner field (stresses singular as r^(lambda-1)), with the true error integrated from the exact stresses at the estimator's own sample points; the L-shape also on meshes graded toward the corner, the grading chosen from the estimate alone.",
+  "e": 200000,
+  "nu": 0.3,
+  "beam": { "length": 10, "halfDepth": 1, "thickness": 1, "load": 1 },
+  "beamMeshes": [2, 4, 8, 16],
+  "lMeshes": [4, 8, 16, 32],
+  "grades": [1, 1.5, 2, 2.5, 3],
+  "redesignMesh": 16
+}

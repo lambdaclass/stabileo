@@ -10,4 +10,9 @@ export const card = {
   zh: { title: '知道荷载位置的 Ritz 向量', lead: '在两跨连续梁上用荷载相关 Ritz 向量进行多点激励反应谱分析：多少个向量相当于多少阶模态。' },
   nl: { title: 'Ritz-vectoren die weten waar de belasting zit', lead: 'Responsspectrumanalyse voor meerdere steunpunten met belastingsafhankelijke Ritz-vectoren op de ligger met twee overspanningen: hoeveel vectoren tegen hoeveel eigenvormen opwegen.' },
   ru: { title: 'Векторы Ритца, которые знают, где приложена нагрузка', lead: 'Расчёт по спектру ответа при многоопорном воздействии с векторами Ритца, зависящими от нагрузки, на двухпролётной балке: сколько векторов заменяют сколько форм.' },
+  id: { title: "Vektor Ritz yang tahu di mana bebannya", lead: "Analisis spektrum respons tumpuan jamak dengan vektor Ritz yang bergantung pada beban pada balok dua bentang: berapa banyak vektor yang setara dengan berapa banyak ragam." },
+  ja: { title: "荷重の位置を知る Ritz ベクトル", lead: "二径間の梁で、荷重依存の Ritz ベクトルを用いた多点入力応答スペクトル解析：何本のベクトルが何個のモードに相当するか。" },
+  vi: { title: "Các véc-tơ Ritz biết tải trọng nằm ở đâu", lead: "Phân tích phổ phản ứng nhiều gối với các véc-tơ Ritz phụ thuộc tải trọng trên dầm hai nhịp: bao nhiêu véc-tơ tương đương với bao nhiêu dạng dao động." },
+  ko: { title: "하중이 어디 있는지 아는 Ritz 벡터", lead: "2경간 보에서 하중 의존 Ritz 벡터를 사용한 다지점 응답 스펙트럼 해석: 벡터 몇 개가 모드 몇 개에 해당하는가." },
+  pl: { title: "Wektory Ritza, które wiedzą, gdzie jest obciążenie", lead: "Analiza spektrum odpowiedzi przy wymuszeniu wielopodporowym z zależnymi od obciążenia wektorami Ritza na belce dwuprzęsłowej: ile wektorów odpowiada ilu postaciom drgań." },
 };

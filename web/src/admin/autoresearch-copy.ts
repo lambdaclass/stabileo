@@ -1,4 +1,9 @@
-import type { AutoresearchProviderId, AutoresearchRunStatus } from '../lib/api/admin';
+import type {
+  AutoresearchProviderId,
+  AutoresearchRunStatus,
+  AutoresearchSubmissionCategory,
+  AutoresearchSubmissionStatus,
+} from '../lib/api/admin';
 
 export interface AutoresearchAdminCopy {
   title: string;
@@ -85,6 +90,72 @@ export interface AutoresearchAdminCopy {
   statuses: Record<AutoresearchRunStatus, string>;
   prev: string;
   next: string;
+  autoRefreshLabel: string;
+  autoRefreshOff: string;
+  fleetHeading: string;
+  fleetEmpty: string;
+  fleetOnline: string;
+  fleetStale: string;
+  fleetSlots: string;
+  fleetClaims: string;
+  fleetSeenAgo: string;
+  queueBoardHeading: string;
+  queueActiveLane: string;
+  queuePendingLane: string;
+  queueActiveEmpty: string;
+  queuePendingEmpty: string;
+  queueBatchBtn: string;
+  queueBatchRunning: string;
+  queueBatchResult: string;
+  queuePriorityLabel: string;
+  queueWorkersLabel: string;
+  queueRetriesLabel: string;
+  queueNotesLabel: string;
+  queueNotesPlaceholder: string;
+  priorityUp: string;
+  priorityDown: string;
+  requeueRun: string;
+  viewProof: string;
+  gpuWorkerCmdLabel: string;
+  chartsSpendTitle: string;
+  chartsModelsTitle: string;
+  chartsNoData: string;
+  chartsLegendUsd: string;
+  chartsLegendProved: string;
+  chartsColPreset: string;
+  chartsColRuns: string;
+  chartsColProved: string;
+  chartsColUsd: string;
+  chartsColCostPerProof: string;
+  proofModalTitle: string;
+  proofCopy: string;
+  proofCopied: string;
+  proofClose: string;
+  proofAxioms: string;
+  proofZeroSorry: string;
+  proofUnavailable: string;
+  kpiPendingSubmissions: string;
+  submissionsHeading: string;
+  submissionsIntro: string;
+  submissionsEmpty: string;
+  submissionsFilterAll: string;
+  submissionStatuses: Record<AutoresearchSubmissionStatus, string>;
+  submissionCategories: Record<AutoresearchSubmissionCategory, string>;
+  submissionInputsLabel: string;
+  submissionExpectedLabel: string;
+  submissionContactLabel: string;
+  submissionNotesLabel: string;
+  submissionNotesPlaceholder: string;
+  submissionMarkTriaged: string;
+  submissionMarkResolved: string;
+  submissionDismiss: string;
+  submissionPromoteBtn: string;
+  submissionPromoteProblem: string;
+  submissionPromotePreset: string;
+  submissionPromotedToast: string;
+  submissionLinkedRun: string;
+  auditSubmissionTriage: string;
+  auditSubmissionPromote: string;
 }
 
 const EN: AutoresearchAdminCopy = {
@@ -195,6 +266,83 @@ const EN: AutoresearchAdminCopy = {
   },
   prev: 'Previous',
   next: 'Next',
+  autoRefreshLabel: 'Auto-refresh',
+  autoRefreshOff: 'Off',
+  fleetHeading: 'Connected Autoresearch workers',
+  fleetEmpty: 'No workers have polled in the last 5 minutes. Start a Lean 4 worker below to claim jobs from the queue automatically.',
+  fleetOnline: 'Online',
+  fleetStale: 'Idle',
+  fleetSlots: '{n}× slots',
+  fleetClaims: '{n} claimed',
+  fleetSeenAgo: '{s}s ago',
+  queueBoardHeading: 'Live job queue',
+  queueActiveLane: 'Running / claimed',
+  queuePendingLane: 'Queued (next to claim)',
+  queueActiveEmpty: 'No workers are currently executing a job.',
+  queuePendingEmpty: 'Queue is empty. Enqueue a problem or batch below.',
+  queueBatchBtn: 'Queue all unsolved (OP-01..OP-12)',
+  queueBatchRunning: 'Queueing batch…',
+  queueBatchResult: 'Queued {enqueued} job(s) ({skipped} already active or proved)',
+  queuePriorityLabel: 'Priority (-10..100)',
+  queueWorkersLabel: 'Parallel workers (1..8)',
+  queueRetriesLabel: 'Auto-retries on lease loss (0..5)',
+  queueNotesLabel: 'Note (optional)',
+  queueNotesPlaceholder: 'e.g. Overnight Goedel-V3 4× sweep',
+  priorityUp: 'Raise priority',
+  priorityDown: 'Lower priority',
+  requeueRun: 'Requeue',
+  viewProof: 'View proof',
+  gpuWorkerCmdLabel: 'Vast.ai GPU worker (claims Vast + local-openai jobs):',
+  chartsSpendTitle: 'Daily spend & proofs (14d UTC)',
+  chartsModelsTitle: 'Model cost-effectiveness',
+  chartsNoData: 'No completed live runs yet.',
+  chartsLegendUsd: 'Daily spend (USD)',
+  chartsLegendProved: 'Day with >=1 verified proof',
+  chartsColPreset: 'Preset',
+  chartsColRuns: 'Runs',
+  chartsColProved: 'Proved',
+  chartsColUsd: 'Spend',
+  chartsColCostPerProof: '$ / proof',
+  proofModalTitle: 'Verified Lean 4 Proof',
+  proofCopy: 'Copy Lean proof',
+  proofCopied: 'Copied proof',
+  proofClose: 'Close',
+  proofAxioms: 'Verified axioms',
+  proofZeroSorry: '0 sorry · kernel checked',
+  proofUnavailable: 'Proof source was not uploaded for this run.',
+  kpiPendingSubmissions: 'Pending engineer reports',
+  submissionsHeading: 'Engineer reports & audit requests',
+  submissionsIntro: 'Community building-code clauses, solver disagreements, committee replies, and open problems submitted from /autoresearch.',
+  submissionsEmpty: 'No community reports match this filter.',
+  submissionsFilterAll: 'All',
+  submissionStatuses: {
+    pending: 'Pending',
+    triaged: 'Triaged',
+    queued: 'Queued',
+    resolved: 'Resolved',
+    dismissed: 'Dismissed',
+  },
+  submissionCategories: {
+    code_clause: 'Building code clause',
+    solver_disagreement: 'Solver disagreement',
+    open_problem: 'Open mechanics problem',
+    committee_reply: 'Committee reply',
+  },
+  submissionInputsLabel: 'Inputs / worked numbers',
+  submissionExpectedLabel: 'Expected vs. observed',
+  submissionContactLabel: 'Reply email',
+  submissionNotesLabel: 'Triage note',
+  submissionNotesPlaceholder: 'Optional internal triage note…',
+  submissionMarkTriaged: 'Mark triaged',
+  submissionMarkResolved: 'Resolve',
+  submissionDismiss: 'Dismiss',
+  submissionPromoteBtn: 'Promote to prover queue',
+  submissionPromoteProblem: 'Problem',
+  submissionPromotePreset: 'Preset',
+  submissionPromotedToast: 'Promoted to prover queue ({problem})',
+  submissionLinkedRun: 'Linked run: {problem} ({status})',
+  auditSubmissionTriage: 'Triaged community report ({category}) -> {status}',
+  auditSubmissionPromote: 'Promoted community report ({category}) to {preset} on {problem}',
 };
 
 const ES: AutoresearchAdminCopy = {
@@ -305,6 +453,83 @@ const ES: AutoresearchAdminCopy = {
   },
   prev: 'Anterior',
   next: 'Siguiente',
+  autoRefreshLabel: 'Auto-actualizar',
+  autoRefreshOff: 'Pausado',
+  fleetHeading: 'Workers de Autoresearch conectados',
+  fleetEmpty: 'Ningún worker consultó la cola en los últimos 5 minutos. Iniciá un worker Lean 4 abajo para tomar trabajos automáticamente.',
+  fleetOnline: 'En línea',
+  fleetStale: 'Inactivo',
+  fleetSlots: '{n}× paralelos',
+  fleetClaims: '{n} tomadas',
+  fleetSeenAgo: 'hace {s}s',
+  queueBoardHeading: 'Cola de trabajos en vivo',
+  queueActiveLane: 'En ejecución / tomadas',
+  queuePendingLane: 'En cola (próximas a tomar)',
+  queueActiveEmpty: 'No hay workers ejecutando trabajos en este momento.',
+  queuePendingEmpty: 'La cola está vacía. Encolá un problema o lote abajo.',
+  queueBatchBtn: 'Encolar todos sin resolver (OP-01..OP-12)',
+  queueBatchRunning: 'Encolando lote…',
+  queueBatchResult: 'Se encolaron {enqueued} trabajo(s) ({skipped} ya activos o demostrados)',
+  queuePriorityLabel: 'Prioridad (-10..100)',
+  queueWorkersLabel: 'Workers paralelos (1..8)',
+  queueRetriesLabel: 'Reintentos si cae el lease (0..5)',
+  queueNotesLabel: 'Nota (opcional)',
+  queueNotesPlaceholder: 'ej. Barrido nocturno Goedel-V3 4×',
+  priorityUp: 'Subir prioridad',
+  priorityDown: 'Bajar prioridad',
+  requeueRun: 'Reencolar',
+  viewProof: 'Ver prueba',
+  gpuWorkerCmdLabel: 'Worker GPU Vast.ai (toma trabajos Vast + local-openai):',
+  chartsSpendTitle: 'Gasto diario y pruebas (14d UTC)',
+  chartsModelsTitle: 'Costo-efectividad por modelo',
+  chartsNoData: 'Todavía no hay corridas pagas completadas.',
+  chartsLegendUsd: 'Gasto diario (USD)',
+  chartsLegendProved: 'Día con >=1 prueba verificada',
+  chartsColPreset: 'Preset',
+  chartsColRuns: 'Corridas',
+  chartsColProved: 'Probadas',
+  chartsColUsd: 'Gasto',
+  chartsColCostPerProof: '$ / prueba',
+  proofModalTitle: 'Prueba Lean 4 verificada',
+  proofCopy: 'Copiar prueba Lean',
+  proofCopied: 'Prueba copiada',
+  proofClose: 'Cerrar',
+  proofAxioms: 'Axiomas verificados',
+  proofZeroSorry: '0 sorry · verificado por kernel',
+  proofUnavailable: 'No se subió el código fuente de la prueba para esta corrida.',
+  kpiPendingSubmissions: 'Reportes pendientes',
+  submissionsHeading: 'Reportes de ingenieros y solicitudes de auditoría',
+  submissionsIntro: 'Cláusulas de reglamentos, diferencias entre programas, respuestas de comités y problemas abiertos enviados desde /autoresearch.',
+  submissionsEmpty: 'No hay reportes comunitarios con este filtro.',
+  submissionsFilterAll: 'Todos',
+  submissionStatuses: {
+    pending: 'Pendiente',
+    triaged: 'Evaluado',
+    queued: 'En cola',
+    resolved: 'Resuelto',
+    dismissed: 'Descartado',
+  },
+  submissionCategories: {
+    code_clause: 'Cláusula de reglamento',
+    solver_disagreement: 'Diferencia entre programas',
+    open_problem: 'Problema abierto de mecánica',
+    committee_reply: 'Respuesta de comité',
+  },
+  submissionInputsLabel: 'Datos / ejemplo numérico',
+  submissionExpectedLabel: 'Esperado vs. observado',
+  submissionContactLabel: 'Correo de respuesta',
+  submissionNotesLabel: 'Nota de triaje',
+  submissionNotesPlaceholder: 'Nota interna opcional…',
+  submissionMarkTriaged: 'Marcar evaluado',
+  submissionMarkResolved: 'Resolver',
+  submissionDismiss: 'Descartar',
+  submissionPromoteBtn: 'Promover a cola de pruebas',
+  submissionPromoteProblem: 'Problema',
+  submissionPromotePreset: 'Preset',
+  submissionPromotedToast: 'Promovido a la cola ({problem})',
+  submissionLinkedRun: 'Corrida vinculada: {problem} ({status})',
+  auditSubmissionTriage: 'Evaluó reporte comunitario ({category}) -> {status}',
+  auditSubmissionPromote: 'Promovió reporte comunitario ({category}) a {preset} en {problem}',
 };
 
 const PT: AutoresearchAdminCopy = {
@@ -415,6 +640,83 @@ const PT: AutoresearchAdminCopy = {
   },
   prev: 'Anterior',
   next: 'Próxima',
+  autoRefreshLabel: 'Auto-atualizar',
+  autoRefreshOff: 'Pausado',
+  fleetHeading: 'Workers do Autoresearch conectados',
+  fleetEmpty: 'Nenhum worker consultou a fila nos últimos 5 minutos. Inicie um worker Lean 4 abaixo para puxar trabalhos automaticamente.',
+  fleetOnline: 'Online',
+  fleetStale: 'Inativo',
+  fleetSlots: '{n}× paralelos',
+  fleetClaims: '{n} puxadas',
+  fleetSeenAgo: 'há {s}s',
+  queueBoardHeading: 'Fila de trabalhos ao vivo',
+  queueActiveLane: 'Em execução / puxadas',
+  queuePendingLane: 'Na fila (próximas a puxar)',
+  queueActiveEmpty: 'Nenhum worker executando um trabalho agora.',
+  queuePendingEmpty: 'A fila está vazia. Enfileire um problema ou lote abaixo.',
+  queueBatchBtn: 'Enfileirar todos abertos (OP-01..OP-12)',
+  queueBatchRunning: 'Enfileirando lote…',
+  queueBatchResult: 'Enfileirados {enqueued} trabalho(s) ({skipped} já ativos ou provados)',
+  queuePriorityLabel: 'Prioridade (-10..100)',
+  queueWorkersLabel: 'Workers paralelos (1..8)',
+  queueRetriesLabel: 'Retentativas automáticas (0..5)',
+  queueNotesLabel: 'Nota (opcional)',
+  queueNotesPlaceholder: 'ex. Varredura noturna Goedel-V3 4×',
+  priorityUp: 'Aumentar prioridade',
+  priorityDown: 'Reduzir prioridade',
+  requeueRun: 'Reenfileirar',
+  viewProof: 'Ver prova',
+  gpuWorkerCmdLabel: 'Worker GPU Vast.ai (puxa trabalhos Vast + local-openai):',
+  chartsSpendTitle: 'Gasto diário e provas (14d UTC)',
+  chartsModelsTitle: 'Custo-benefício por modelo',
+  chartsNoData: 'Nenhuma execução real concluída ainda.',
+  chartsLegendUsd: 'Gasto diário (USD)',
+  chartsLegendProved: 'Dia com >=1 prova verificada',
+  chartsColPreset: 'Preset',
+  chartsColRuns: 'Execuções',
+  chartsColProved: 'Provadas',
+  chartsColUsd: 'Gasto',
+  chartsColCostPerProof: '$ / prova',
+  proofModalTitle: 'Prova Lean 4 verificada',
+  proofCopy: 'Copiar prova Lean',
+  proofCopied: 'Prova copiada',
+  proofClose: 'Fechar',
+  proofAxioms: 'Axiomas verificados',
+  proofZeroSorry: '0 sorry · checado pelo kernel',
+  proofUnavailable: 'O código da prova não foi enviado para esta execução.',
+  kpiPendingSubmissions: 'Relatos pendentes',
+  submissionsHeading: 'Relatos de engenheiros e pedidos de auditoria',
+  submissionsIntro: 'Cláusulas de normas, divergências entre programas, respostas de comitês e problemas abertos enviados via /autoresearch.',
+  submissionsEmpty: 'Nenhum relato comunitário corresponde a este filtro.',
+  submissionsFilterAll: 'Todos',
+  submissionStatuses: {
+    pending: 'Pendente',
+    triaged: 'Triado',
+    queued: 'Na fila',
+    resolved: 'Resolvido',
+    dismissed: 'Descartado',
+  },
+  submissionCategories: {
+    code_clause: 'Cláusula de norma',
+    solver_disagreement: 'Divergência entre programas',
+    open_problem: 'Problema aberto de mecânica',
+    committee_reply: 'Resposta de comitê',
+  },
+  submissionInputsLabel: 'Dados / exemplo numérico',
+  submissionExpectedLabel: 'Esperado vs. observado',
+  submissionContactLabel: 'E-mail de resposta',
+  submissionNotesLabel: 'Nota de triagem',
+  submissionNotesPlaceholder: 'Nota interna opcional…',
+  submissionMarkTriaged: 'Marcar triado',
+  submissionMarkResolved: 'Resolver',
+  submissionDismiss: 'Descartar',
+  submissionPromoteBtn: 'Promover para a fila',
+  submissionPromoteProblem: 'Problema',
+  submissionPromotePreset: 'Preset',
+  submissionPromotedToast: 'Promovido para a fila ({problem})',
+  submissionLinkedRun: 'Execução vinculada: {problem} ({status})',
+  auditSubmissionTriage: 'Triou relato comunitário ({category}) -> {status}',
+  auditSubmissionPromote: 'Promoveu relato comunitário ({category}) para {preset} em {problem}',
 };
 
 const BY_LOCALE: Record<string, AutoresearchAdminCopy> = { en: EN, es: ES, pt: PT };

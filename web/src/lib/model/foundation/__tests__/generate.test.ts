@@ -4,6 +4,7 @@ import { placeFrame, placeWall } from '../../building/build-on-grid';
 import { anchorsFor, combineFootings, placeFootings, placeFoundationBeams, proposeStraps, proposeTies, stripUnderWall, supportedNodes } from '../generate';
 import { presizeModelFootings } from '../../../store/foundation-tools';
 import { physicalGroups } from '../../../store/physical';
+import { patchDesignData } from '../../../store/design-data';
 import type { StructuralGrid } from '../../grid';
 
 // Three axes along X (0, 6, 12), two along Y (0, 5), one storey.
@@ -54,6 +55,18 @@ describe('foundations in the model', () => {
     historyStore.undo();
     expect(modelStore.model.footings.get(inner.id)!.B).toBe(0);
     expect(modelStore.model.footings.size).toBe(6);
+  });
+
+  it('with no soil profile, the footings are sized on the design data\'s presumed pressure, as the sheets size them', () => {
+    const { soil } = building();
+    modelStore.removeSoilProfile(soil);
+    patchDesignData({ presumedBearingKPa: 200 });
+    placeFootings(supportedNodes().bare, { kind: 'isolated', thickness: 0.5 });
+    const out = presizeModelFootings();
+    expect(out.map((o) => ('refused' in o ? o.refused : 'sized'))).toEqual(Array(6).fill('sized'));
+    // The same 600 / (200 − 12.5) as on a profile of 200 kPa.
+    expect([...modelStore.model.footings.values()][0]).toMatchObject({ B: 1.8, L: 1.8 });
+    patchDesignData({ presumedBearingKPa: undefined });
   });
 
   it('ties by distance and visibility, straps inwards from the property line', () => {

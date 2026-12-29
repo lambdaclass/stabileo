@@ -16,6 +16,24 @@ mod ec3_jrc_examples;
 mod member_buckling;
 #[path = "../cirsoc301_check.rs"]
 mod cirsoc301_check;
+#[path = "../cirsoc302_check.rs"]
+mod cirsoc302_check;
+#[path = "../e090_check.rs"]
+mod e090_check;
+#[path = "../ntc_acero_check.rs"]
+mod ntc_acero_check;
+#[path = "../cirsoc303_examples.rs"]
+mod cirsoc303_examples;
+#[path = "../cirsoc303_soundness.rs"]
+mod cirsoc303_soundness;
+#[path = "../cirsoc303_sizing.rs"]
+mod cirsoc303_sizing;
+#[path = "../cold_formed_nbr14762.rs"]
+mod cold_formed_nbr14762;
+#[path = "../cold_formed_s100.rs"]
+mod cold_formed_s100;
+#[path = "../is801_examples.rs"]
+mod is801_examples;
 #[path = "../cirsoc301_inputs.rs"]
 mod cirsoc301_inputs;
 #[path = "../tension_net_area.rs"]

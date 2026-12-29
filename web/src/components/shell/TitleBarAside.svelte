@@ -1,9 +1,7 @@
 <script lang="ts">
   import { t } from '../../lib/i18n';
   import { shellLayout } from '../../lib/store/shell-layout.svelte';
-  import { accountGate } from '../../lib/store/account-gate.svelte';
-  import { authStore } from '../../lib/store/auth.svelte';
-  import { feedbackDialog } from '../../lib/store/feedback-dialog.svelte';
+  import { canSendFeedback, openFeedback } from '../../lib/actions/feedback';
   import { SOCIAL_LINKS, SOCIAL_ICONS } from '../../lib/contact/channels';
   import Icon from '../ribbon/Icon.svelte';
   import ThemeToggle from '../ThemeToggle.svelte';
@@ -12,7 +10,7 @@
 
   const left = $derived(shellLayout.panelSide === 'left');
   const label = $derived(left ? t('appShell.panelRight') : t('appShell.panelLeft'));
-  const canSendFeedback = $derived(__PUBLIC_FEATURES__.accounts && (authStore.isAuthenticated || authStore.userLoginEnabled));
+  const feedback = $derived(canSendFeedback());
 </script>
 
 <span class="ta-theme"><ThemeToggle toLight={t('landing.themeToLight')} toDark={t('landing.themeToDark')} /></span>
@@ -36,13 +34,14 @@
   data-testid="tb-discord"
 ><span class="ta-mark" aria-hidden="true">{@html SOCIAL_ICONS.discord}</span><span class="ta-label">Discord</span></a>
 
-{#if canSendFeedback}
+{#if feedback}
   <button
     class="ta-pill ta-feedback"
-    onclick={() => accountGate.requireSignIn('feedback', () => (feedbackDialog.open = true))}
+    onclick={openFeedback}
     title={t('appShell.feedbackTip')}
+    aria-label={t('feedbackForm.open')}
     data-testid="tb-feedback"
-  ><Icon name="message" size={15} /><span class="ta-label">{t('feedbackForm.open')}</span></button>
+  ><Icon name="message" size={13} /><span class="ta-label">{t('appShell.feedbackShort')}</span></button>
 {/if}
 
 <style>
@@ -88,25 +87,16 @@
   .ta-discord:hover { background: color-mix(in srgb, #5865f2 22%, var(--st-surface-2)); border-color: #5865f2; color: var(--st-text); }
 
   .ta-feedback {
-    background: color-mix(in srgb, var(--st-accent) 16%, var(--st-surface-2));
-    border: 1px solid color-mix(in srgb, var(--st-accent) 60%, transparent);
-    color: var(--st-text);
-    font-weight: 600;
+    gap: 5px;
+    height: 24px;
+    padding: 0 9px 0 8px;
+    background: color-mix(in srgb, var(--st-accent) 10%, var(--st-surface-2));
+    border: 1px solid color-mix(in srgb, var(--st-accent) 45%, transparent);
+    color: var(--st-text-2);
+    font-size: 0.72rem;
+    font-weight: 500;
   }
 
-  .ta-feedback:hover { background: color-mix(in srgb, var(--st-accent) 28%, var(--st-surface-2)); }
+  .ta-feedback:hover { background: color-mix(in srgb, var(--st-accent) 22%, var(--st-surface-2)); color: var(--st-text); }
 
-  @media (max-width: 1280px) {
-    .ta-discord .ta-label { display: none; }
-    .ta-discord { padding: 0 7px; }
-  }
-
-  @media (max-width: 1100px) {
-    .ta-feedback .ta-label { display: none; }
-    .ta-feedback { padding: 0 7px; }
-  }
-
-  @media (max-width: 899px) {
-    .ta-theme { display: none; }
-  }
 </style>

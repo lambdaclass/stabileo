@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * The catalogue of construction details: by family, each with its code, a preview drawn with the
    * project's values, its technical note, whether the set carries it and on which sheet. The
@@ -40,8 +41,7 @@
 </script>
 
 <details class="dc" data-testid="sheets-details-catalog">
-  <summary>{t('sheet.ui.det.title')} <span class="muted">· {tp('sheet.ui.det.summary', { n: chosen.size, m: DETAILS.length })}</span></summary>
-  <p class="lead">{t('sheet.ui.det.lead')}</p>
+  <summary>{t('sheet.ui.det.title')}<InfoTip text={t('sheet.ui.det.lead')} /> <span class="muted">· {tp('sheet.ui.det.summary', { n: chosen.size, m: DETAILS.length })}</span></summary>
   {#if values.typical.length}
     <p class="note" data-testid="det-typical">{tp('sheet.ui.det.typical', { list: values.typical.map((k) => t(`plan.det.kind.${k}`)).join(', ') })}</p>
   {/if}
@@ -105,7 +105,7 @@
   .body { min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
   .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem; font-size: 0.68rem; color: var(--st-text); }
   .code { font-variant-numeric: tabular-nums; font-weight: 600; }
-  .badge { font-size: 0.58rem; padding: 0 0.3rem; border-radius: 3px; border: 1px solid var(--st-hair-strong); color: var(--st-text-2); }
+  .badge { font-size: 0.62rem; padding: 0 0.3rem; border-radius: 3px; border: 1px solid var(--st-hair-strong); color: var(--st-text-2); }
   .tech { margin: 0; font-size: 0.62rem; line-height: 1.35; color: var(--st-text-2); }
   .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; font-size: 0.64rem; color: var(--st-text-2); }
   .ctl label { display: flex; align-items: center; gap: 0.25rem; }

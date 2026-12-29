@@ -9,7 +9,12 @@
 
 import { getElevation, hasElevation, VERTICAL_AXIS, type CoordinateNode } from '../geometry/coordinate-system';
 import { APP_VERSION } from '../build-info';
+import { t } from '../i18n';
 import { aiKeys } from './keys.svelte';
+import type { AiIntent } from './modes';
+import type { LlmImage, LlmProgress } from './providers/types';
+import type { BuildingSpec } from '../pro/ai-building/spec';
+import type { PlanBuildingSpec } from '../pro/ai-building/plan-spec';
 
 const BACKEND_URL = import.meta.env.VITE_AI_BACKEND_URL || 'http://localhost:3001';
 const API_KEY = import.meta.env.VITE_AI_API_KEY || '';
@@ -67,6 +72,23 @@ export interface InterpretResultsResponse {
 
 export interface BuildModelResponse {
   snapshot: Record<string, unknown> | null;
+  /** A building to place with the Building commands (PRO), in place of a snapshot. */
+  building?: BuildingSpec | PlanBuildingSpec;
+  /** A structure of the app's generators (a shed, a truss, a vault…), in place of a snapshot. */
+  generated?: import('./capabilities/parametric').GeneratedSpec;
+  bridge?: import('../bridge/spec').BridgeSpec;
+  system?: import('./knowledge/system-spec').SystemSpec;
+  brief?: import('./knowledge/brief').KnowledgeBrief;
+  /** What the AI read and asks before building, in place of a model. */
+  ask?: import('./capabilities/ask').AskSpec;
+  /** The two ways to take a change of the model, for the person to choose, in place of a model. */
+  scope?: import('./capabilities/choose-scope').ScopeSpec;
+  /** What the answer does to the model on the canvas. */
+  effect?: import('./capabilities/tool-effect').ToolEffect;
+  /** Steps to run in the app, in place of a model. */
+  app?: import('./capabilities/app-tool').AppCall;
+  /** Variants of a shed to build, size and compare, in place of a model. */
+  compare?: import('./capabilities/compare').CompareSpec;
   message: string;
   changeSummary?: string;
   scopeRefusal?: boolean;
@@ -88,6 +110,10 @@ export interface ModelContext {
   elementTypes: string[];
   floorHeights: number[];
   bayWidths: number[];
+  /** What the person has selected (`selection-context.ts`). */
+  selection?: import('./selection-prompt').SelectionContext;
+  /** The solved model in numbers, with the ids they are about (`model-digest.ts`). */
+  resultsDigest?: string;
 }
 
 /** Inputs for buildModelContext — decoupled from store for testability. */
@@ -97,7 +123,7 @@ export interface ModelStoreView {
   sections: Map<number, { id: number; name: string }>;
   materials: Map<number, { id: number; name: string }>;
   supports: Map<number, { id: number; type: string }>;
-  loads: unknown[];
+  loads: readonly unknown[];
 }
 
 /** Build a compact ModelContext from store data. */
@@ -172,6 +198,8 @@ export function buildModelContext(store: ModelStoreView): ModelContext {
 // ─── Artifact construction ─────────────────────────────────────
 
 // All fields are camelCase to match the Rust backend's #[serde(rename_all = "camelCase")]
+export interface ArtifactView { kind: string; name: string | null; count: number; modelRevision: number; note: string }
+
 interface SolverRunArtifact {
   meta: {
     engineVersion: string;
@@ -196,6 +224,8 @@ interface SolverRunArtifact {
   equilibrium: null;
   timings: null;
   resultSummary: null;
+  /** Which results the figures below are of, and the revision of the model they were solved for. */
+  resultsOf: ArtifactView | null;
   fingerprint: {
     nDisplacements: number;
     nReactions: number;
@@ -226,6 +256,7 @@ export function buildArtifact(
   results: AnalysisResultsLike,
   nNodes: number,
   nElements: number,
+  resultsOf: ArtifactView | null = null,
 ): SolverRunArtifact {
   const diags = (results.solverDiagnostics ?? []).map(d => ({
     code: d.code,
@@ -266,6 +297,7 @@ export function buildArtifact(
     equilibrium: null,
     timings: null,
     resultSummary: null,
+    resultsOf,
     fingerprint: {
       nDisplacements: results.displacements.length,
       nReactions: results.reactions.length,
@@ -310,10 +342,18 @@ export async function reviewModel(
   artifact: SolverRunArtifact,
   locale: string,
   context?: string,
+  signal?: AbortSignal,
 ): Promise<ReviewModelResponse> {
   const creds = aiKeys.active;
-  if (creds) return (await browserProvider()).reviewModel(creds, artifact, locale, context);
-  return post('/api/ai/review-model', { artifact, locale, context });
+  const r: ReviewModelResponse = creds
+    ? await (await browserProvider()).reviewModel(creds, artifact, locale, context, signal)
+    : await post('/api/ai/review-model', { artifact, locale, context }, signal);
+  return { ...r, findings: withContent(r.findings) };
+}
+
+/** The findings that say something: a model sometimes returns one with every field empty. */
+export function withContent(findings: readonly ReviewFinding[]): ReviewFinding[] {
+  return findings.filter((f) => [f.title, f.explanation, f.recommendation].some((x) => typeof x === 'string' && x.trim() !== ''));
 }
 
 export async function explainDiagnostic(
@@ -351,12 +391,44 @@ export async function interpretResults(
 export interface ConversationMessage {
   role: 'user' | 'assistant';
   content: string;
+  images?: LlmImage[];
 }
+
+export interface BuildOptions {
+  /** Images attached to this turn: only the browser providers take them. */
+  images?: LlmImage[];
+  pro?: boolean;
+  onProgress?: (p: LlmProgress) => void;
+  /** What the assistant can run in the app, where the person is now. */
+  commands?: readonly import('./capabilities/app-tool').AppCommandDoc[];
+  /** A mode the person chose: `build` always answers with a tool, `modify` never gets one that builds the model again, `ask` never gets one. */
+  intent?: AiIntent;
+  /** The AI may first put to the person whether to change the model or build it again. */
+  mayAskScope?: boolean;
+  /** The person already chose, in this conversation, to have only what they ask changed. */
+  keepsScope?: 'modify' | 'adapt';
+  /** The model sent is not the one on the canvas: only tools that answer with a whole model work on it. */
+  detached?: boolean;
+}
+
+export const aiTakesImages = (): boolean => aiKeys.active !== null;
 
 export interface SolverDiagnosticMsg {
   code: string;
   severity: string;
   message: string;
+}
+
+export async function readPlanImage(image: LlmImage, hint: string, locale: string, brief: string, signal?: AbortSignal, onProgress?: (p: LlmProgress) => void) {
+  const creds = aiKeys.active;
+  if (!creds) throw new Error(t('planRead.err.noAi'));
+  return (await browserProvider()).readPlan(creds, image, hint, locale, brief, signal, onProgress);
+}
+
+export async function editPlanReadingText(digest: string, request: string, locale: string, signal?: AbortSignal) {
+  const creds = aiKeys.active;
+  if (!creds) throw new Error(t('planRead.err.noAi'));
+  return (await browserProvider()).editPlanReading(creds, digest, request, locale, signal);
 }
 
 export async function buildModel(
@@ -368,13 +440,17 @@ export async function buildModel(
   messages?: ConversationMessage[],
   solverDiagnostics?: SolverDiagnosticMsg[],
   signal?: AbortSignal,
+  opts: BuildOptions = {},
 ): Promise<BuildModelResponse> {
   const creds = aiKeys.active;
   if (creds) {
     return (await browserProvider()).buildModel(
-      creds, description, locale ?? 'en', analysisMode ?? '2d', modelContext, currentSnapshot, messages, solverDiagnostics, signal,
+      creds, description, locale ?? 'en', analysisMode ?? '2d', modelContext, currentSnapshot, messages, solverDiagnostics, signal, opts,
     );
   }
+  if (opts.images?.length || messages?.some((m) => m.images?.length)) throw new Error(t('ai.attach.backendNoImages'));
+  // The earlier service takes no mode: it cannot be held to changing the model only, so Modify does not go through it.
+  if (opts.intent === 'modify') throw new Error(t('ai.err.modifyNeedsKey'));
   const body: Record<string, unknown> = {
     description,
     locale: locale ?? 'en',
@@ -382,10 +458,11 @@ export async function buildModel(
   };
   if (modelContext) body.modelContext = modelContext;
   if (currentSnapshot) body.currentSnapshot = currentSnapshot;
-  if (messages && messages.length > 0) body.messages = messages;
+  if (messages && messages.length > 0) body.messages = messages.map(({ role, content }) => ({ role, content }));
   if (solverDiagnostics && solverDiagnostics.length > 0) body.solverDiagnostics = solverDiagnostics;
 
   const raw: any = await post('/api/ai/build-model', body, signal);
+  if (opts.intent === 'ask') return { snapshot: null, message: raw.snapshot ? t('ai.ask.nothingChanged') : raw.message ?? raw.interpretation ?? '', rawAiResponse: raw.rawAiResponse, meta: raw.meta, effect: 'none' };
   // Normalize: old backend returns { snapshot, interpretation }, new returns { snapshot, message }
   return {
     snapshot: raw.snapshot ?? null,

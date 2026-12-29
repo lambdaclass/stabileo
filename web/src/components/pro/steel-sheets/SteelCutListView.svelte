@@ -1,14 +1,14 @@
 <script lang="ts">
   /**
    * The cut list: identical pieces under one mark, in the view chosen at the top (by mark, grouped
-   * by profile or by level), every piece a link to its sheet; then the sums by profile with the
-   * waste, the bars each profile is bought in, and the sums by family.
+   * by profile or by level), every piece a link to its sheet, and the sums by family. What is bought
+   * is the order's (`SteelOrderView`).
    */
   import { num } from '../../../lib/steel-sheets/format';
   import { t, tp } from '../../../lib/i18n';
   import { modelStore } from '../../../lib/store';
-  import { cutSettings, setCutSettings } from '../../../lib/store/steel-sheets.svelte';
-  import { cutList, STOCK_LENGTHS, type CutMark, type CutPiece } from '../../../lib/steel-sheets/cut-list';
+  import { cutSettings } from '../../../lib/store/steel-sheets.svelte';
+  import { cutList, type CutMark, type CutPiece } from '../../../lib/steel-sheets/cut-list';
   import { cutListCsv, cutPiecesOf } from '../../../lib/steel-sheets/export';
   import { markName } from '../../../lib/steel-sheets/names';
   import { downloadText } from '../../../lib/store/file';
@@ -42,7 +42,6 @@
   const f3 = (x: number) => num(x, 3);
   const f0 = (x: number) => num(x, 0);
   function toggle(id: string) { const n = new Set(folded); if (n.has(id)) n.delete(id); else n.add(id); folded = n; }
-  function onWaste(e: Event) { const x = Number((e.currentTarget as HTMLInputElement).value); if (Number.isFinite(x) && x >= 0 && x <= 50) setCutSettings({ waste: x / 100 }); }
 </script>
 
 <section class="scl" data-testid="steel-cut-list" data-view={view}>
@@ -50,15 +49,8 @@
     <div class="views" role="tablist" aria-label={t('steelSheet.cut.view')}>
       {#each VIEWS as v (v)}<button type="button" role="tab" aria-selected={view === v} class:on={view === v} onclick={() => { view = v; folded = new Set(); }} data-testid="steel-cut-view-{v}">{t(`steelSheet.cut.view.${v}`)}</button>{/each}
     </div>
-    <label>{t('steelSheet.cut.waste')} <input type="number" min="0" max="50" step="1" value={Math.round(settings.waste * 1000) / 10} onchange={onWaste} data-testid="steel-cut-waste" /></label>
-    <label>{t('steelSheet.cut.stock')}
-      <select value={settings.stock} onchange={(e) => setCutSettings({ stock: Number(e.currentTarget.value) })} data-testid="steel-cut-stock">
-        {#each STOCK_LENGTHS as s (s)}<option value={s}>{s} m</option>{/each}
-      </select>
-    </label>
     <button type="button" class="btn" onclick={() => downloadText(cutListCsv(list, t, (v) => t(stateKey(v))), `${t('steelSheet.tab.cut')}.csv`, 'text/csv')} disabled={!list.marks.length || stale} title={stale ? t('steelSheet.exportStale') : undefined} data-testid="steel-cut-csv">{t('steelSheet.exportCsv')}</button>
   </div>
-  <p class="note">{t('steelSheet.cut.note')}</p>
   {#if unverified}<p class="warn" role="alert" data-testid="steel-cut-unverified">{tp('steelSheet.cut.unverified', { n: unverified })}</p>{/if}
 
   {#if !list.marks.length}
@@ -91,23 +83,6 @@
       <tfoot><tr class="sum"><td colspan="3">{t('steelSheet.cut.total')}</td><td class="n">{list.total.count}</td><td></td><td></td><td></td><td class="n" data-testid="steel-cut-total-kg">{f0(list.total.kg)}</td><td class="n">{list.total.paint === null ? '—' : f2(list.total.paint)}</td><td></td><td></td></tr></tfoot>
     </table>
 
-    <h4>{t('steelSheet.cut.purchase')}</h4>
-    <table class="tbl" data-testid="steel-cut-purchase">
-      <thead><tr><th>{t('steelSheet.col.profile')}</th><th>{t('steelSheet.col.grade')}</th><th class="n">{t('steelSheet.cut.count')}</th><th class="n">{t('steelSheet.cut.totalLength')}</th>
-        <th class="n">kg</th><th class="n">{tp('steelSheet.cut.withWaste', { pct: f0(settings.waste * 100) })}</th><th class="n">{tp('steelSheet.cut.bars', { L: settings.stock })}</th><th class="n">{t('steelSheet.cut.offcut')}</th></tr></thead>
-      <tbody>
-        {#each list.profiles as p (`${p.profile}|${p.grade}`)}
-          <tr data-testid="steel-cut-profile">
-            <td>{p.profile}</td><td>{p.grade}</td><td class="n">{p.count}</td><td class="n">{f2(p.length)}</td><td class="n">{f0(p.kg)}</td><td class="n">{f0(p.kgWithWaste)}</td>
-            <td class="n" data-testid="steel-cut-bars">{p.bars.length}{#if p.tooLong.length}<span class="bad"> +{p.tooLong.length}</span>{/if}</td>
-            <td class="n">{f2(p.bars.reduce((s, b) => s + b.offcut, 0))}</td>
-          </tr>
-          {#if p.tooLong.length}<tr><td colspan="8" class="bad">{tp('steelSheet.cut.tooLong', { n: p.tooLong.length, names: p.tooLong.map((x) => x.name).join(', ') })}</td></tr>{/if}
-        {/each}
-      </tbody>
-      <tfoot><tr class="sum"><td colspan="4">{t('steelSheet.cut.total')}</td><td class="n">{f0(list.total.kg)}</td><td class="n">{f0(list.total.kgWithWaste)}</td><td class="n">{list.total.bars}</td><td></td></tr></tfoot>
-    </table>
-
     <h4>{t('steelSheet.cut.byRole')}</h4>
     <table class="tbl small">
       <tbody>
@@ -128,12 +103,9 @@
   .views button:first-child { border-radius: 4px 0 0 4px; }
   .views button:last-child { border-radius: 0 4px 4px 0; }
   .views button.on { background: var(--st-selected-bg); color: var(--st-text); border-color: var(--st-interactive); }
-  label { display: inline-flex; align-items: center; gap: 4px; color: var(--st-text-2); }
-  input, select { font: inherit; font-size: 0.74rem; height: 26px; width: 64px; background: var(--st-bg); color: var(--st-text); border: 1px solid var(--st-hair-strong); border-radius: 4px; }
-  select { width: auto; }
   .btn { font: inherit; font-size: 0.74rem; border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
   .btn:disabled { opacity: 0.5; }
-  .views button:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible, .link:focus-visible, .fold:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
+  .views button:focus-visible, .btn:focus-visible, .link:focus-visible, .fold:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 1px; }
   .note { margin: 0; color: var(--st-text-3); font-size: 0.7rem; }
   h4 { margin: 8px 0 0; font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--st-text-3); font-weight: 600; }
   .tbl { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }

@@ -124,3 +124,25 @@ describe('the steel sheets read each member against its deflection limit', () =>
     if (p?.kind === 'change') expect(p.profile.weight).toBeGreaterThanOrEqual(profileByName('IPE 300')!.weight);
   });
 });
+
+describe('the steel sheet reads the deflections of the members it holds', () => {
+  beforeAll(async () => { await initSolver(); });
+  beforeEach(() => { uiStore.analysisMode = 'pro'; steelSheets.clear(); });
+  afterEach(() => { uiStore.analysisMode = '3d'; });
+
+  it('reads a member asked after another on the same analysis as it reads it alone', async () => {
+    const { sheetDeflections } = await import('../deflection');
+    const e = beam();
+    const b = modelStore.addNode(6, 6, 3), c = modelStore.addNode(0, 6, 3);
+    modelStore.addSupport(b, 'fixed3d' as never); modelStore.addSupport(c, 'pinned3d' as never);
+    const other = modelStore.addElement(c, b, 'frame');
+    modelStore.updateElementMaterial(other, modelStore.elements.get(e)!.materialId);
+    modelStore.updateElementSection(other, modelStore.elements.get(e)!.sectionId);
+    modelStore.addDistributedLoad3D(other, 0, 0, -3, -3, undefined, undefined, 1);
+    solve();
+    const alone = deflectionChecks([other]).rows.get(other)!.check.ratio;
+    expect(sheetDeflections([e]).has(other)).toBe(false);
+    expect(sheetDeflections([other]).get(other)!.row.ratio).toBeCloseTo(alone, 12);
+    expect(sheetDeflections([e, other]).size).toBe(2);
+  });
+});

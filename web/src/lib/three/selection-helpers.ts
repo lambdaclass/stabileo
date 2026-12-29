@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { colourRampHex } from './colour-ramp';
 import { ink, ink3, inkIsLight } from '../theme/ink';
+import { canvasTheme } from '../canvas/theme';
 
 /** Canonical axis palette — shared by the world-origin axes (grid.ts) and the
  *  per-member local-axis triads so the same axis never renders two colors.
@@ -33,6 +34,7 @@ export const COLORS: Record<string, number> = {
   elementSelected: 0xe5482a,
   elementHovered:  0xf4f7fa,
   support:         0x8fa3b3,
+  solidEdge:       0x12202e,  /* over a coloured volume, the same in both themes */
   load:            0xe8705f,  /* --st-red-text */
   moment:          0xd9a441,  /* --st-amber-text */
   reaction:        0x2aa869,  /* --st-green-text */
@@ -110,6 +112,26 @@ export function setMeshColor(mesh: THREE.Mesh, color: number): void {
     mat.color.setHex(color);
     mat.needsUpdate = true;
   }
+}
+
+/** A selected solid wins the depth test on the faces it shares with its neighbours: a beam's top is a slab's. */
+export function liftSelected(group: THREE.Object3D, on: boolean): void {
+  group.traverse((child) => {
+    if (!(child instanceof THREE.Mesh) || child.userData?.pickingHelper || child.userData?.ghost) return;
+    const was = child.userData.unlifted as { polygonOffset: boolean; factor: number; units: number } | undefined;
+    if (on === !!was) return;
+    if (on) privatiseMaterial(child);
+    const m = child.material;
+    if (!(m instanceof THREE.Material)) return;
+    if (on) {
+      child.userData.unlifted = { polygonOffset: m.polygonOffset, factor: m.polygonOffsetFactor, units: m.polygonOffsetUnits };
+      m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4;
+    } else {
+      m.polygonOffset = was!.polygonOffset; m.polygonOffsetFactor = was!.factor; m.polygonOffsetUnits = was!.units;
+      delete child.userData.unlifted;
+    }
+    m.needsUpdate = true;
+  });
 }
 
 /** Set color on all Mesh children of a Group */
@@ -420,13 +442,11 @@ export function verificationStateColor(
   return state === 'stale' ? desaturateTowardGray(base) : base;
 }
 
-/**
- * Axial force color: tension (positive) → red, compression (negative) → blue, ~zero → gray
- */
 export function axialForceColor(nAvg: number): number {
-  if (nAvg > 1e-6) return 0xe5482a;   // tension, --st-tension = red
-  if (nAvg < -1e-6) return 0x2c6cb4;  // compression = blue, --st-compression
-  return 0x888888;                      // ~zero = gray
+  const { tension, compression } = canvasTheme();
+  if (nAvg > 1e-6) return new THREE.Color(tension).getHex();
+  if (nAvg < -1e-6) return new THREE.Color(compression).getHex();
+  return 0x888888;
 }
 
 /** Dispose of all geometries and materials in an Object3D tree */

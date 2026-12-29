@@ -1,0 +1,7 @@
+{
+  "what": "Plane-stress elasticity solution (nu = 1/3) of the end-loaded cantilever, computed by ../reference.py from the beam in engine/tests/benchmarks/hrennikoff_1941.json. Not transcribed paper data; no reference code adapted.",
+  "source": "../reference.py and ../README.md",
+  "files_sha256": {
+    "closed-form.json": "51f2b5f090da16892c825236ad7ff4ae55bd56cfcd42a13b7b84620190b65c66"
+  }
+}

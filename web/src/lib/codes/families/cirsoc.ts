@@ -10,6 +10,7 @@ import { findOccupancy, reduceLiveLoad } from '../cirsoc101/live-loads';
 import { SIMULTANEITY_F1, type OccupancyProbability } from '../cirsoc103/spectrum';
 import { clause } from '../regulation';
 import { msg, round } from '../message';
+import { cirsocLowRise } from '../cirsoc102/low-rise';
 import { planWind } from '../../engine/loads/load-plan-wind';
 import { planSnow } from '../../engine/loads/load-plan-snow';
 import { planSeismic } from '../../engine/loads/load-plan-seismic';
@@ -25,9 +26,14 @@ export const CIRSOC_CATEGORY: Readonly<Record<string, ActionCategory>> = Object.
 export const CIRSOC101_BASIS: CombinationCode = {
   adapterId: 'cirsoc101-2025-basis', role: 'basis', family: 'cirsoc', edition: '2025',
   title: 'CIRSOC 101-2025', sections: { combinations: '§2.3', special: '§2.2, §2.3.2, §2.3.4' },
-  strength(ci) {
+  strength(ci, input) {
     const exc = liveLoadFactorInCompanion(ci);
-    return { combinations: generateCombinations(ci), refs: [clause('cirsoc-101', '2025', '2.3.2', 'combinaciones básicas')], notes: exc.note ? [exc.note] : [] };
+    const special = [...new Set((input?.model.loadCases ?? []).map((c) => c.type).filter((t) => t === 'I' || t === 'A'))].sort();
+    const notes = [...(exc.note ? [exc.note] : []), ...(special.length ? [msg('loads.cirsoc101.combo.iceOrExtraordinary', { symbols: special.join(', ') })] : [])];
+    const refs = [clause('cirsoc-101', '2025', '2.3.2', 'combinaciones básicas'),
+      ...(special.includes('I') ? [clause('cirsoc-101', '2025', '2.3.3', 'combinaciones con hielo atmosférico')] : []),
+      ...(special.includes('A') ? [clause('cirsoc-101', '2025', '2.4.2', 'combinaciones para eventos extraordinarios')] : [])];
+    return { combinations: generateCombinations(ci), refs, notes };
   },
   service: (ci) => generateServiceCombinations(ci),
   categoryOf: (symbol) => CIRSOC_CATEGORY[symbol] ?? 'other',
@@ -38,13 +44,17 @@ export const CIRSOC101_LOADS: ImposedLoadCode = {
   title: 'CIRSOC 101-2025', sections: { dead: 'Tabla 3.1', live: 'Tabla 4.1', roof: '§4.8', partition: '§4.3.2', reduction: '§4.7.2', patterns: '§4.3.3' },
   occupancy: (key) => findOccupancy(key),
   generationBlockers({ occupancies, roof }) {
-    const messages = [...new Map(occupancies.map(o => [o.key, o])).values()]
+    const unique = [...new Map(occupancies.map(o => [o.key, o])).values()];
+    /* A stair's concentrated load (Tabla 4.1 j) checks a tread, not the structure: noted, never blocking the building. */
+    const tread = (o: (typeof unique)[number]) => o.category === 'circulation' && !!o.concentratedRule?.startsWith('Tabla 4.1 (j');
+    const notes = unique.filter(tread).map(o => msg('loadPlan.note.stairTreadCheck', { occupancy: msg(o.labelKey), article: o.concentratedRule! }));
+    const messages = unique.filter(o => !tread(o))
       .flatMap(o => o.concentratedRule
         ? [msg('loadPlan.blocked.concentratedRule', { occupancy: msg(o.labelKey), article: o.concentratedRule })]
         : o.concentratedKN !== null && o.concentratedKN > 0
           ? [msg('loadPlan.blocked.concentratedLive', { occupancy: msg(o.labelKey), force: o.concentratedKN })] : []);
     if (roof || occupancies.some(o => o.category === 'roof')) messages.push(msg('loadPlan.blocked.concentratedRoof'));
-    return { messages, refs: messages.length ? [clause('cirsoc-101', '2025', '4.4', 'cargas concentradas')] : [] };
+    return { messages, notes, refs: messages.length || notes.length ? [clause('cirsoc-101', '2025', '4.4', 'cargas concentradas')] : [] };
   },
   reduce: (o) => reduceLiveLoad(o),
 };
@@ -52,7 +62,8 @@ export const CIRSOC101_LOADS: ImposedLoadCode = {
 export const CIRSOC102_WIND: WindCode = {
   adapterId: 'cirsoc102-2025', role: 'wind', family: 'cirsoc', edition: '2025', title: 'CIRSOC 102-2025',
   plan: (input, levels, sink) => planWind(input, levels, sink),
-  defaults: { basicSpeed: 45, exposure: 'B', enclosure: 'enclosed' },
+  lowRise: cirsocLowRise,
+  defaults: { basicSpeed: 0, exposure: 'C', enclosure: 'enclosed' },
 };
 
 export const CIRSOC104_SNOW: SnowCode = {

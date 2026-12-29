@@ -39,6 +39,5 @@ export function paletteActions(): PaletteAction[] {
     a('zoom-all', 'view.zoomAll', view, () => window.dispatchEvent(new CustomEvent('stabileo-zoom-to-fit'))),
     a('show-all', 'view.catReset', view, () => { viewCategories.reset(); viewVisibility.showAll(); }),
     a('settings', 'config.title', settings, () => { uiStore.proActiveTab = 'settings'; uiStore.proPanelVisible = true; }),
-    a('inline-help', 'config.inlineHelp', settings, () => { uiStore.inlineHelp = !uiStore.inlineHelp; }),
   ];
 }

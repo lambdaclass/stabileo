@@ -15,6 +15,7 @@
   import PlateBrowser from './plates/PlateBrowser.svelte';
   import PlateList from './plates/PlateList.svelte';
   import WriteInPanelButton from './WriteInPanelButton.svelte';
+  import IdsToggle from '../IdsToggle.svelte';
   import WriteCard from './WriteCard.svelte';
   import Icon from '../ribbon/Icon.svelte';
   import QuantityInput from './loads/QuantityInput.svelte';
@@ -223,6 +224,7 @@
       <span class="pro-shells-count">{tp('pro.nPlatesQuads', { plates: plateCount, quads: quadCount })}</span>
     {/if}
     <span class="pro-shells-actions">
+    <IdsToggle kind="shells" look="panel" />
     <button
       class="dim-like"
       class:on={drawing}

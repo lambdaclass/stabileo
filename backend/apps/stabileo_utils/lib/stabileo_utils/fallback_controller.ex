@@ -8,6 +8,16 @@ defmodule StabileoUtils.FallbackController do
 
   import Plug.Conn
 
+  @assignment_conflicts %{
+    stale_revision: "A newer version of this attempt was already saved",
+    assignment_limit_reached: "You have reached the maximum number of assignments",
+    assignment_started: "The exercise cannot change once someone has started",
+    assignment_not_open: "This assignment is not open yet",
+    assignment_closed: "This assignment is closed",
+    attempt_closed: "The time for this attempt is over",
+    attempt_submitted: "This attempt was already submitted"
+  }
+
   def call(conn, {:error, :not_found}) do
     error(conn, :not_found, "not_found", "Resource not found")
   end
@@ -36,6 +46,14 @@ defmodule StabileoUtils.FallbackController do
     error(conn, :forbidden, "cloud_projects_disabled", "Cloud projects are currently disabled")
   end
 
+  def call(conn, {:error, :assignments_disabled}) do
+    error(conn, :forbidden, "assignments_disabled", "Assignments are currently disabled")
+  end
+
+  def call(conn, {:error, reason}) when is_map_key(@assignment_conflicts, reason) do
+    error(conn, :conflict, to_string(reason), Map.fetch!(@assignment_conflicts, reason))
+  end
+
   def call(conn, {:error, :autoresearch_disabled}) do
     error(
       conn,
@@ -61,6 +79,52 @@ defmodule StabileoUtils.FallbackController do
       "project_conflict",
       "The project was saved from somewhere else since it was opened"
     )
+  end
+
+  def call(conn, {:error, :ai_service_disabled}) do
+    error(conn, :forbidden, "ai_service_disabled", "Stabileo AI is currently disabled")
+  end
+
+  def call(conn, {:error, :ai_provider_unavailable}) do
+    error(
+      conn,
+      :service_unavailable,
+      "provider_unavailable",
+      "This AI provider is not available here"
+    )
+  end
+
+  def call(conn, {:error, :ai_provider_error}) do
+    error(conn, :bad_gateway, "provider_error", "The AI provider could not be reached")
+  end
+
+  def call(conn, {:error, :ai_insufficient_balance}) do
+    error(conn, :payment_required, "insufficient_balance", "Your AI balance has run out")
+  end
+
+  def call(conn, {:error, :ai_request_in_flight}) do
+    error(conn, :conflict, "request_in_flight", "Another AI request of yours is still running")
+  end
+
+  def call(conn, {:error, :ai_purchases_disabled}) do
+    error(conn, :forbidden, "ai_purchases_disabled", "Buying balance is currently disabled")
+  end
+
+  def call(conn, {:error, :ai_payment_source_unavailable}) do
+    error(
+      conn,
+      :service_unavailable,
+      "payment_source_unavailable",
+      "Payments are not set up here"
+    )
+  end
+
+  def call(conn, {:error, :ai_payment_source_error}) do
+    error(conn, :bad_gateway, "payment_source_error", "The payment could not be started")
+  end
+
+  def call(conn, {:error, :ai_rate_limited}) do
+    error(conn, :too_many_requests, "rate_limited", "Too many requests. Try again later.")
   end
 
   def call(conn, {:error, :research_not_allowed}) do

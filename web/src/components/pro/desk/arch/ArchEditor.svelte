@@ -4,6 +4,7 @@
   IFC, a point cloud's slice to trace over, the geometry check and the architecture memoria.
 -->
 <script lang="ts">
+  import InfoTip from '../../../InfoTip.svelte';
   import { t, tp, i18n } from '../../../../lib/i18n';
   import { modelStore } from '../../../../lib/store';
   import {
@@ -63,7 +64,7 @@
 </script>
 
 <div class="sf arch" data-testid="arch-editor">
-  <p class="muted">{t('arch.ui.lead')}</p>
+  <h4 class="pk-title">{t('desk.tab.arch')}<InfoTip text={t('arch.ui.lead')} /></h4>
 
   <details class="sf-sec" open data-testid="arch-constructions">
     <summary>{t('arch.memo.constructions')} <span class="muted">· {tp('sfl.count', { n: a.constructions.length })}</span></summary>
@@ -115,12 +116,11 @@
   </details>
 
   <details class="sf-sec" data-testid="arch-loads">
-    <summary>{t('arch.ui.loads')}</summary>
+    <summary>{t('arch.ui.loads')}<InfoTip text={t('arch.ui.loadsNote')} /></summary>
     <div class="sf-form">
       <button onclick={() => (note = tp('arch.ui.loadsApplied', { n: applyWallLoads() }))} data-testid="arch-wall-loads">{t('arch.ui.wallLoads')}</button>
       <button onclick={() => (note = tp('arch.ui.loadsApplied', { n: applyRoomLoads() }))} data-testid="arch-room-loads">{t('arch.ui.roomLoads')}</button>
     </div>
-    <p class="muted">{t('arch.ui.loadsNote')}</p>
   </details>
 
   <details class="sf-sec" data-testid="arch-cloud">

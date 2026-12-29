@@ -14,6 +14,8 @@ export interface CutPiece {
   name: string;
   level?: string;
   profile: string;
+  /** The catalogue family, when the profile is a catalogue one. */
+  family?: string;
   grade: string;
   /** m */
   length: number;

@@ -16,7 +16,7 @@ import { test, expect, PRO_URL, designPlace } from './fixtures';
 import type { Page } from '@playwright/test';
 
 async function openSteelPanel(page: Page): Promise<void> {
-  await designPlace(page, 'steel');
+  await designPlace(page, 'steelInventory');
   await expect(page.getByTestId('pro-steel-panel')).toBeVisible();
 }
 

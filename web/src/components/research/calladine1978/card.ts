@@ -1,0 +1,18 @@
+export const calladineCard = {
+  en: { title: "Calladine 1978: tensegrity and Maxwell’s rule", hook: "Fuller’s prism of struts and cables passes Maxwell’s count, yet at one twist it can move. Turn it and watch the rank, the engine and the prestress decide." },
+  es: { title: "Calladine 1978: tensegridad y la regla de Maxwell", hook: "El prisma de barras y cables de Fuller cumple el conteo de Maxwell, pero en un giro puede moverse. Giralo y mirá cómo deciden el rango, el motor y el pretensado." },
+  pt: { title: "Calladine 1978: tensegridade e a regra de Maxwell", hook: "O prisma de barras e cabos de Fuller cumpre a contagem de Maxwell, mas em uma torção pode se mover. Gire-o e veja o posto, o motor e a protensão decidirem." },
+  de: { title: "Calladine 1978: Tensegrity und Maxwells Regel", hook: "Fullers Prisma aus Stäben und Seilen erfüllt Maxwells Abzählung und kann sich bei einer Verdrehung doch bewegen. Drehen Sie es und sehen Sie, wie Rang, Rechenkern und Vorspannung entscheiden." },
+  fr: { title: "Calladine 1978 : tenségrité et règle de Maxwell", hook: "Le prisme de barres et de câbles de Fuller satisfait le comptage de Maxwell, mais pour une torsion il peut bouger. Tournez-le et voyez le rang, le moteur et la précontrainte trancher." },
+  tr: { title: "Calladine 1978: tensegrity ve Maxwell kuralı", hook: "Fuller’ın çubuk ve kablo prizması Maxwell sayımını sağlar, ama bir burulma açısında hareket edebilir. Döndürün; rankın, motorun ve öngerilmenin nasıl karar verdiğini görün." },
+  hu: { title: "Calladine 1978: tensegrity és Maxwell szabálya", hook: "Fuller rudakból és kötelekből álló prizmája teljesíti Maxwell számlálását, mégis egy elcsavarásnál elmozdulhat. Forgasd el, és nézd, hogyan dönt a rang, a számítómag és az előfeszítés." },
+  it: { title: "Calladine 1978: tensegrità e regola di Maxwell", hook: "Il prisma di aste e cavi di Fuller rispetta il conteggio di Maxwell, ma a una certa torsione può muoversi. Ruotalo e guarda il rango, il motore e la precompressione decidere." },
+  zh: { title: "Calladine 1978：张拉整体与 Maxwell 法则", hook: "Fuller 的杆索棱柱满足 Maxwell 计数，但在某个扭转角下仍可运动。转动它，看秩、引擎和预应力如何作出判断。" },
+  nl: { title: "Calladine 1978: tensegrity en de regel van Maxwell", hook: "Fullers prisma van staven en kabels voldoet aan Maxwells telling, maar bij één verdraaiing kan het bewegen. Draai het en zie hoe de rang, de rekenkern en de voorspanning beslissen." },
+  ru: { title: "Каладайн 1978: тенсегрити и правило Максвелла", hook: "Призма Фуллера из стоек и тросов проходит подсчёт Максвелла, но при одном угле закрутки может двигаться. Поверните её и посмотрите, как решают ранг, движок и преднапряжение." },
+  id: { title: "Calladine 1978: tensegritas dan aturan Maxwell", hook: "Prisma batang dan kabel Fuller lolos hitungan Maxwell, tetapi pada satu puntiran ia bisa bergerak. Putar dan lihat rank, mesin, dan prategang memutuskan." },
+  ja: { title: "Calladine 1978：テンセグリティと Maxwell の規則", hook: "Fuller の束材とケーブルのプリズムは Maxwell の計数を満たしますが、ある回転角では動けます。回して、階数・エンジン・プレストレスがどう判定するかを見てください。" },
+  vi: { title: "Calladine 1978: tensegrity và quy tắc Maxwell", hook: "Lăng trụ thanh chống và cáp của Fuller thỏa phép đếm Maxwell, nhưng ở một góc xoắn nó vẫn chuyển động được. Xoay nó và xem hạng ma trận, lõi tính toán và ứng suất trước quyết định." },
+  ko: { title: "Calladine 1978: 텐세그리티와 Maxwell 규칙", hook: "Fuller의 압축재와 케이블 프리즘은 Maxwell 계수를 만족하지만 한 비틀림 각에서는 움직일 수 있습니다. 돌려 보며 계수, 엔진, 프리스트레스가 어떻게 판정하는지 보세요." },
+  pl: { title: "Calladine 1978: tensegracja i reguła Maxwella", hook: "Pryzmat Fullera z rozpór i cięgien spełnia rachunek Maxwella, a jednak przy jednym skręceniu może się poruszyć. Obróć go i zobacz, jak decydują rząd, silnik i sprężenie." },
+};

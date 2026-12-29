@@ -13,6 +13,16 @@ export function knownIssueDisposition(diagnostics: ReadonlyArray<{ code: string;
 }
 
 export function knownIssueRefusal(error: unknown, translate?: (key: string) => string): string | null {
+  const text = refusalText(error, translate);
+  if (text !== null) {
+    issuedRefusals.delete(text);
+    issuedRefusals.add(text);
+    if (issuedRefusals.size > 64) issuedRefusals.delete(issuedRefusals.values().next().value!);
+  }
+  return text;
+}
+
+function refusalText(error: unknown, translate?: (key: string) => string): string | null {
   if (error instanceof Error) error = error.message;
   if (typeof error !== 'string') return null;
   try {
@@ -24,6 +34,16 @@ export function knownIssueRefusal(error: unknown, translate?: (key: string) => s
     const refusals = errors.filter((d: { code?: string }) => d.code === 'plastic_capacity_missing' || d.code === 'cable_analysis_required' || d.code === 'contact_state_invalid' || d.code === 'contact_tolerance_invalid');
     return refusals.length > 0 ? [...new Set(refusals.map((d: Parameters<typeof knownIssueMessage>[0]) => knownIssueMessage(d, translate)))].join('\n') : null;
   } catch { return null; }
+}
+
+/** The solver service hands a refusal back already translated, so its text is remembered to be recognised. */
+const issuedRefusals = new Set<string>();
+
+/** The mechanism analysis runs a dense LU on the main thread (90 s on La Bombonera): never for a refusal. */
+export function failureMayBeMechanism(error: unknown): boolean {
+  if (error instanceof Error) error = error.message;
+  if (typeof error === 'string' && issuedRefusals.has(error)) return false;
+  return refusalText(error) === null;
 }
 
 export function refusedKnownIssues(error: unknown): Array<{ phase: string; value?: number }> {

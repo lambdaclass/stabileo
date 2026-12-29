@@ -26,6 +26,30 @@ import { modelStore } from './model.svelte';
 import { loadFixture, validateFixtureReferences } from '../templates/load-fixture';
 import type { GeneratedModel } from '../engine/generators/emit';
 import type { ModelProvenance, ProvenanceSource } from '../model/provenance';
+import { ALL_PROFILES, profileToSectionFull } from '../data/steel-profiles';
+
+const PROFILE_BY_NAME = new Map(ALL_PROFILES.map((p) => [p.name, p]));
+
+/**
+ * A generator's one-profile sections with the plate thicknesses the steel checks read. The
+ * section carries its profile as a composition, whose geometry the section engine resolves, but
+ * not the web, flange and leg thicknesses as scalars, and CIRSOC 301 refuses a member without them.
+ */
+export function completeSingleProfileSections(): void {
+  for (const sec of [...modelStore.sections.values()]) {
+    const c = sec.composition as { profileName?: string; arrangement?: string; gapMm?: number } | undefined;
+    if (!c || c.arrangement !== 'single' || c.gapMm || c.profileName !== sec.name) continue;
+    const p = PROFILE_BY_NAME.get(sec.name);
+    if (!p) continue;
+    const full = profileToSectionFull(p);
+    const patch = {
+      ...(sec.tw ? {} : full.tw !== undefined ? { tw: full.tw } : {}),
+      ...(sec.tf ? {} : full.tf !== undefined ? { tf: full.tf } : {}),
+      ...((sec as { t?: number }).t ? {} : full.t !== undefined ? { t: full.t } : {}),
+    };
+    if (Object.keys(patch).length) modelStore.updateSection(sec.id, patch as never);
+  }
+}
 
 export interface ApplyOptions {
   source: ProvenanceSource;
@@ -73,6 +97,7 @@ export function applyGeneratedModel(g: GeneratedModel, opts: ApplyOptions): Appl
   modelStore.batch(() => {
     modelStore.clear();
     loadFixture({ ...g.json, name: opts.name ?? g.json.name }, modelStore.fixtureApi() as never);
+    completeSingleProfileSections();
   });
   modelStore.refreshCanonicalSections();
   modelStore.model.provenance = provenance;

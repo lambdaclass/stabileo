@@ -3,6 +3,8 @@
   import { LIFECYCLE_CATEGORIES, type Lifecycle, type LifecycleCategory } from '../lib/api/marketing-admin';
   import { adminRoute, PAGE_PATHS } from './admin-route.svelte';
   import ActiveDefinitionEditor from './ActiveDefinitionEditor.svelte';
+  import { fromApi } from './active-definition.svelte';
+  import { definitionRule } from './definition-copy';
   import { chartBuckets, fillDays, type DayCounts } from './chart-buckets';
   import { DEFAULT_QUERY, toSearch } from './list-query';
 
@@ -60,6 +62,12 @@
     return data && data.accounts > 0 ? (data.categories[c] / data.accounts) * 100 : 0;
   }
 
+  function help(c: LifecycleCategory): string {
+    if (!data) return '';
+    if (c === 'active' && data.definition.weeks) return definitionRule(fromApi(data.definition));
+    return tp(`admin.life.catHelp.${c}`, { days: data.definition.min_days, window: data.definition.window });
+  }
+
   function openCategory(c: LifecycleCategory) {
     adminRoute.open(`${PAGE_PATHS.users}${toSearch({ ...DEFAULT_QUERY, category: c, institution })}`);
   }
@@ -109,7 +117,7 @@
       </div>
       <div class="cats-row">
         {#each shown as c (c)}
-          <button type="button" class="cat" class:on={mode === 'active' && c === 'active'} title={tp(`admin.life.catHelp.${c}`, { days: data.definition.min_days, window: data.definition.window })} onclick={() => openCategory(c)} data-testid={`lifecycle-${c}`}>
+          <button type="button" class="cat" class:on={mode === 'active' && c === 'active'} title={help(c)} onclick={() => openCategory(c)} data-testid={`lifecycle-${c}`}>
             <span class={`dot cat-${c}`}></span>{t(`admin.life.cat.${c}`)} <strong>{data.categories[c]}</strong>
           </button>
         {/each}

@@ -16,11 +16,13 @@ import type { AnalysisResults3D } from '../engine/types-3d';
 import { gravityTerms, loadCarryingCaseIds, type GravityTerms } from './gravity-sum';
 import { serviceSets, serviceDeflections, type MemberDeflection, type DeflectionBasis } from './service-deflection';
 import { checkDeflection, type DeflectionResult } from '../engine/codes/argentina/serviceability';
+import { compositeSpanDeflection } from './composite-stage';
 import { crackedBasis, type CrackedBasis } from './cracked-deflection';
 import { sheetBeamBars, type SheetBeamBarsReader } from './rc-sheet-readers';
 import { materialFamilyOf } from '../engine/steel/material-family';
 import { memberKindOf } from '../engine/design/member-grouping';
-import { ruleFor, readDeflection, DEFAULT_BEAM_RULE, type DeflectionRule, type RuleContext } from '../engine/deflection-limits';
+import { usesNbrStability } from './steel-demand-basis';
+import { ruleFor, readDeflection, DEFAULT_BEAM_RULE, NBR_8800_BEAM_LIMIT, type DeflectionRule, type RuleContext } from '../engine/deflection-limits';
 
 /** The span limit a beam is checked against when the project states none. */
 export const DEFLECTION_LIMIT = `L/${DEFAULT_BEAM_RULE.n}` as const;
@@ -82,9 +84,12 @@ export function ruleContext(): RuleContext {
   for (const g of modelStore.model.groups.values()) {
     for (const id of g.members.elements ?? []) groupsOf.set(id, [...(groupsOf.get(id) ?? []), g.id]);
   }
+  const nbr = usesNbrStability();
+  const isSteel = (id: number) => materialFamilyOf(modelStore.materials.get(modelStore.elements.get(id)?.materialId ?? -1) as never).family === 'steel';
   return {
     kindOf: (id) => memberKindOf(modelStore.model as never, id),
     groupsOf: (id) => groupsOf.get(id) ?? [],
+    beamLimitOf: (id) => (nbr && isSteel(id) ? NBR_8800_BEAM_LIMIT : DEFAULT_BEAM_RULE.n),
   };
 }
 
@@ -97,7 +102,10 @@ export function deflectionChecks(ids?: Iterable<number>): ServiceabilityRun {
   const svc = serviceSets();
   const ctx = ruleContext();
   const limits = modelStore.deflectionLimits;
-  const candidates = ids ? [...ids] : [...modelStore.elements.values()].filter((e) => e.type === 'frame').map((e) => e.id);
+  // A member that carries axial force only has no deflection of its own to limit: what its ends
+  // move is the deflection of what holds them, which a stiffer section of its own does not change.
+  const frame = (id: number) => modelStore.elements.get(id)?.type === 'frame';
+  const candidates = (ids ? [...ids] : [...modelStore.elements.keys()]).filter(frame);
   const ruled = new Map<number, DeflectionRule>();
   for (const id of candidates) { const r = ruleFor(id, limits, ctx); if (r) ruled.set(id, r); }
   const rows = new Map<number, MemberServiceability>();
@@ -123,7 +131,10 @@ export function deflectionChecks(ids?: Iterable<number>): ServiceabilityRun {
       rows.set(id, { elementId: id, family, deflection: d, rule, measured, ...row });
       continue;
     }
-    const check = checkDeflection(d.L, measured, rule.n, LONG_TERM_FACTOR[family], over);
+    const composite = family === 'steel' && rule.direction !== 'localY' ? compositeSpanDeflection(d.span, svc, (r) => withoutShells(spanSlice(d.span)(r))) : null;
+    const read = composite ? (rule.direction === 'localZ' ? composite.delta : Math.hypot(composite.delta, d.maxV)) : measured;
+    const check = checkDeflection(d.L, read, rule.n, LONG_TERM_FACTOR[family], over);
+    if (composite) check.steps.unshift(...composite.steps);
     rows.set(id, { elementId: id, family, deflection: d, rule, measured, check });
   }
   if (svc.sets.length) {
@@ -131,6 +142,26 @@ export function deflectionChecks(ids?: Iterable<number>): ServiceabilityRun {
     for (const id of ruled.keys()) if (!rows.has(id) && !unverified.has(id)) unverified.set(id, read);
   }
   return { basis: svc.basis, names: svc.names, rows, unverified };
+}
+
+const SHELL_FIELDS = ['plateStresses', 'quadStresses', 'quadNodalStresses'];
+const withoutShells = (r: AnalysisResults3D): AnalysisResults3D =>
+  Object.fromEntries(Object.entries(r).filter(([k]) => !SHELL_FIELDS.includes(k))) as unknown as AnalysisResults3D;
+
+const outsideRefusals = new WeakMap<AnalysisResults3D, WeakMap<AnalysisResults3D, Map<boolean, string | null>>>();
+/** The engine refuses shells it accepts at Σ|factor| ≤ 1 once Σ|factor| > 1, so that is part of the key. */
+function outsideSpanRefusal(upper: AnalysisResults3D, lower: AnalysisResults3D, heavy: boolean): string | null {
+  let byLower = outsideRefusals.get(upper);
+  if (!byLower) outsideRefusals.set(upper, (byLower = new WeakMap()));
+  let byWeight = byLower.get(lower);
+  if (!byWeight) byLower.set(lower, (byWeight = new Map()));
+  if (!byWeight.has(heavy)) {
+    const rest = spanSlice([]);
+    const f = heavy ? 1 : 0.5;
+    const sum = engineSum([{ caseId: 1, factor: f }, { caseId: 2, factor: -f }], new Map([[1, rest(upper)], [2, rest(lower)]]));
+    byWeight.set(heavy, sum.result ? null : sum.detail);
+  }
+  return byWeight.get(heavy)!;
 }
 
 /** A result cut to one span's elements and end nodes; every other field kept, so the engine refuses it on the same grounds. */
@@ -195,8 +226,10 @@ function concreteRow(id: number, d: MemberDeflection, rule: DeflectionRule, over
   };
   const added = (upper: AnalysisResults3D, sUpper: number, lower: AnalysisResults3D | null, sLower: number, cases: string[]): number | { refusal: CaseSumRefusal } => {
     if (!lower) { const u = serviceDeflections([id], [{ id: 0, name: '', results: upper }]).get(id); return u ? readDeflection(u, rule.direction) * sUpper : { refusal: { kind: 'unread', cases } }; }
+    const outside = outsideSpanRefusal(upper, lower, Math.abs(sUpper) + Math.abs(sLower) > 1);
+    if (outside !== null) return { refusal: { kind: 'engine', cases, detail: outside } };
     const slice = spanSlice(d.span);
-    const diff = engineSum([{ caseId: 1, factor: sUpper }, { caseId: 2, factor: -sLower }], new Map([[1, slice(upper)], [2, slice(lower)]]));
+    const diff = engineSum([{ caseId: 1, factor: sUpper }, { caseId: 2, factor: -sLower }], new Map([[1, withoutShells(slice(upper))], [2, withoutShells(slice(lower))]]));
     if (!diff.result) return { refusal: { kind: 'engine', cases, detail: diff.detail } };
     const dd = serviceDeflections([id], [{ id: 0, name: '', results: diff.result }]).get(id);
     return dd ? readDeflection(dd, rule.direction) : { refusal: { kind: 'unread', cases } };

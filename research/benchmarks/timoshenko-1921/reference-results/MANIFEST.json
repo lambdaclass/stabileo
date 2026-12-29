@@ -1,0 +1,7 @@
+{
+  "what": "Closed-form flexural frequencies of a simply supported Timoshenko beam, and its Euler-Bernoulli, shear-only and rotary-inertia-only limits, computed by ../reference.py from the beam in engine/tests/benchmarks/timoshenko_1921.json. Not transcribed paper data; no reference code adapted.",
+  "source": "../reference.py and ../README.md",
+  "files_sha256": {
+    "closed-form.json": "866de34c6266959e2c0d4b1c1439855cc7b9dbedb6f81da7f939a43c186defaa"
+  }
+}

@@ -1,14 +1,105 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { is3DWorkspace } from '../lib/utils/workspace';
-  import { viewportCanvas } from '../lib/utils/viewport-canvas';
   import { resultsStore, modelStore, uiStore, historyStore } from '../lib/store';
-  import { t, tp, i18n } from '../lib/i18n';
+  import { solveProgress } from '../lib/store/solve-progress.svelte';
+  import type { ModelProvenance } from '../lib/model/provenance';
+  import { t, tp, tpn, i18n } from '../lib/i18n';
   import { aiKeys } from '../lib/ai/keys.svelte';
+  import { aiService, formatTokens } from '../lib/ai/service.svelte';
+  import { aiApi } from '../lib/api/ai';
+  import { modelName } from '../lib/ai/keys.svelte';
+  import { authStore } from '../lib/store/auth.svelte';
+  import { feedbackDialog } from '../lib/store/feedback-dialog.svelte';
   import AiKeySettings from './AiKeySettings.svelte';
-  import { aiBackendConfigured, reviewModel, buildArtifact, buildModel, buildModelContext, type ReviewModelResponse, type ReviewFinding, type BuildModelResponse, type ConversationMessage, type SolverDiagnosticMsg } from '../lib/ai/client';
+  import { aiBackendConfigured, buildModel, buildModelContext, type BuildModelResponse } from '../lib/ai/client';
   import { runGlobalSolve } from '../lib/engine/live-calc';
   import type { ModelSnapshot } from '../lib/store/history.svelte';
-  import { compactSnapshotForAi, isValidReleaseShape, normalizeSnapshotReleases } from '../lib/ai/build-model';
+  import { compactSnapshotForAi, normalizeSnapshotReleases } from '../lib/ai/build-model';
+  import { aiTakesImages } from '../lib/ai/client';
+  import { dataUrl, isDxfFile, type AiImage } from '../lib/ai/attachments.svelte';
+  import type { ChatMessage } from '../lib/ai/chat-session.svelte';
+  import { aiTabs } from '../lib/ai/chat-tabs.svelte';
+  import { type ChatHost, commandDocs } from '../lib/ai/app-control';
+  import { runAppTurn } from '../lib/ai/app-turn';
+  import { initSolver } from '../lib/engine/wasm-solver';
+  import type { SavedChat } from '../lib/ai/chat-archive';
+  import AiChatHistory from './ai/AiChatHistory.svelte';
+  import { planReading } from '../lib/plan-reading/store.svelte';
+  import { planHandoff } from '../lib/plan-reading/handoff.svelte';
+  import { planFileKind } from '../lib/plan-reading/file-kind';
+  import { draftBuilding } from '../lib/pro/ai-building/draft';
+  import { extentOf, frameModel, quietDraftView, restoreDraftView } from '../lib/ai/draft-view';
+  import { requestAutosave } from '../lib/store/autosave-service';
+  import AiComposer from './ai/AiComposer.svelte';
+  import AiPanelHeader from './ai/AiPanelHeader.svelte';
+  import AiReviewCard from './ai/AiReviewCard.svelte';
+  import { composed } from '../lib/ai/modes';
+  import { solveAsking } from '../lib/actions/solve';
+  import AiAttachmentStrip from './ai/AiAttachmentStrip.svelte';
+  import AiBuildStatus from './ai/AiBuildStatus.svelte';
+  import { buildReplay, finishReplay, playReplay } from '../lib/ai/build-replay.svelte';
+  import { countDraft, emptyCounts } from '../lib/ai/stream-progress';
+  import { clearLivePreview, previewOf, showLivePreview } from '../lib/ai/live-preview.svelte';
+  import type { LlmProgress } from '../lib/ai/providers/types';
+  import AiDraftCard from './ai/AiDraftCard.svelte';
+  import AiAskCard from './ai/AiAskCard.svelte';
+  import SeniorReviewCard from './ai/SeniorReviewCard.svelte';
+  import AiFlowBar from './ai/AiFlowBar.svelte';
+  import AiScopeCard from './ai/AiScopeCard.svelte';
+  import AiFootprint from './ai/AiFootprint.svelte';
+  import AiMessageTools from './ai/AiMessageTools.svelte';
+  import type { Asked } from '../lib/ai/flow/asked';
+  import type { AiIntent } from '../lib/ai/modes';
+  import type { ToolEffect } from '../lib/ai/capabilities/tool-effect';
+  import { beyondSelection, footprintOf, reachesBeyond } from '../lib/ai/flow/footprint';
+  import { replayPart } from '../lib/ai/flow/replay-scope';
+  import { nextSteps, type StepId } from '../lib/ai/flow/next-step';
+  import { modelKey, reviewedAfterLoad } from '../lib/ai/flow/reviewed';
+  import { reviewFlow } from '../lib/ai/flow/review-flow';
+  import type { ReviewNow } from '../lib/ai/flow/review-run';
+  import { hasStructure, snapshotErrors } from '../lib/ai/flow/snapshot-checks';
+  import { scopeAnswerPrompt, type Scope } from '../lib/ai/capabilities/choose-scope';
+  import { designFingerprint } from '../lib/store/design-fingerprint';
+  import { steelBasis } from '../lib/ai/knowledge/project-basis';
+  import CompareCard from './ai/CompareCard.svelte';
+  import { selectionContext } from '../lib/ai/selection-context';
+  import { runComparison, lightestSound, takeOption } from '../lib/review/compare-run';
+  import type { CompareSpec } from '../lib/ai/capabilities/compare';
+  import { askAnswerPrompt, type AskSpec } from '../lib/ai/capabilities/ask';
+  import { buildingAssumptions, snapshotAssumptions, withEdits, type AnyBuildingSpec, type Assumption, type EditableField } from '../lib/ai/assumptions';
+  import { draftFindings, noteRefused } from '../lib/ai/draft-check';
+  import { saySelfWeight, selfWeightAssumption, selfWeightTold, takeSelfWeight, tieSelfWeight } from '../lib/ai/draft-self-weight';
+  import { appliedOutcome } from '../lib/ai/applied-outcome';
+  import { designDraftFindings } from '../lib/ai/knowledge/design-findings';
+  import { aiProvenance } from '../lib/ai/ai-provenance';
+  import { assistantBrief } from '../lib/ai/handoff';
+  import { concreteId } from '../lib/pro/ai-building/draft';
+  import { buildingSummary } from '../lib/pro/ai-building/spec';
+  import { planBuildingSummary } from '../lib/pro/ai-building/plan-spec';
+  import { examplesUi } from '../lib/store/examples-ui.svelte';
+  import { aiExamples, examplePlace } from '../lib/ai/examples';
+  import { regulationsStore } from '../lib/store/regulations.svelte';
+  import { workingCountry } from '../lib/store/working-country';
+  import { tabManager } from '../lib/store/tabs.svelte';
+  import { placeGenerated } from '../lib/ai/generated-place';
+  import { placeBridge } from '../lib/ai/bridge-place';
+  import type { BridgeSpec } from '../lib/bridge/spec';
+  import type { GeneratedSpec } from '../lib/ai/capabilities/parametric';
+  import { generatedAssumptions, generatedWithEdits } from '../lib/ai/assumptions';
+  import { NOTE, type DraftFate, carryHandEdits, correctionPrompt, onlySelectionPrompt, reviewPrompt, smallerPrompt, draftTurn, failedCallTurn, sentHistory, isClearCommand, toolCallOf, withHandEdits, withNote, type ToolCall } from '../lib/ai/conversation';
+  import { findingLine } from '../lib/ai/feedback';
+  import { draftIssueLines, modelDigest } from '../lib/ai/model-digest';
+  import { viewedResults } from '../lib/ai/results-view';
+  import { checkedLoad, interpretedLoad, solvedLoad } from '../lib/ai/interpreted-load';
+  import AiReadFrom from './ai/AiReadFrom.svelte';
+  import { aiTelemetry, recordFailure, recordResponse } from '../lib/ai/telemetry';
+  import { AiToolCallError } from '../lib/ai/capabilities/limits';
+  import KnowledgeCard from './ai/KnowledgeCard.svelte';
+  import { asCompareSpec, estimateSeconds, knowledgeFor, optimizeAlternatives, plainAlternative, rankResults, rankedDigest, type Alternative, type Knowledge } from '../lib/ai/knowledge/alternatives';
+  import type { KnowledgeBrief, KnowledgeChoice } from '../lib/ai/knowledge/brief';
+  import { applySystemSpec } from '../lib/ai/knowledge/system-apply';
+  import type { SystemSpec } from '../lib/ai/knowledge/system-spec';
 
   /**
    * `docked` — the body without its own chrome, for rendering inside a panel.
@@ -19,250 +110,627 @@
    */
   let { docked = false }: { docked?: boolean } = $props();
 
-  const aiEnabled = $derived(aiKeys.active !== null || aiBackendConfigured);
   let showKeySettings = $state(false);
-  const PROVIDER_ACCOUNT = { anthropic: 'Anthropic', openai: 'OpenAI' } as const;
+  $effect(() => {
+    if (!aiService.introducing) return;
+    aiService.introducing = false;
+    showKeySettings = true;
+  });
+  $effect(() => {
+    if (authStore.aiServiceEnabled && authStore.isAuthenticated) void aiService.refresh();
+    else aiService.account = null;
+  });
+  const PROVIDER_ACCOUNT = { anthropic: 'Anthropic', openai: 'OpenAI', openrouter: 'OpenRouter' } as const;
 
-  type AiTab = 'review' | 'explain' | 'query' | 'build';
-  let activeTab = $state<AiTab>('build');
+  $effect(() => {
+    const owner = authStore.account?.id ?? null;
+    untrack(() => { aiTabs.followAccount(owner); dropLeftDraft(); });
+  });
+  const chat = aiTabs.current();
+  const tray = chat.tray;
+  const comparedModels = chat.comparedModels;
+  chat.watch();
+  let showChats = $state(false);
 
   // ─── Internal limits ───
   const MAX_MESSAGE_LENGTH = 2000;
   const MAX_CHAT_HISTORY = 50;
 
-  // ─── Review state ───
-  let reviewLoading = $state(false);
-  let reviewError = $state<string | null>(null);
-  let reviewResponse = $state<ReviewModelResponse | null>(null);
-  let expandedFinding = $state<number | null>(null);
+  /** Read as they are now: an answer may land after the panel it was asked from is gone, where a derived value no longer changes. */
+  const now = {
+    get aiEnabled() { return aiKeys.active !== null || aiBackendConfigured; },
+    get is3DMode() { return uiStore.is3DWorkspace; },
+    get hasResults() { return (uiStore.is3DWorkspace ? resultsStore.results3D : resultsStore.results) !== null; },
+    get inPro() { return uiStore.analysisMode === 'pro'; },
+    get hasModel() { return modelStore.nodes.size > 0 && modelStore.elements.size > 0; },
+    get modelBusy() { return chat.comparing || chat.sizing || chat.reviewing || chat.applying; },
+  };
 
-  const is3DMode = $derived(uiStore.is3DWorkspace);
-  const aiAnalysisMode = $derived(is3DMode ? '3d' : '2d');
-  const hasResults = $derived(
-    is3DMode
-      ? resultsStore.results3D !== null
-      : resultsStore.results !== null
-  );
+  const flow = reviewFlow(chat, {
+    get aiEnabled() { return now.aiEnabled; },
+    get hasModel() { return now.hasModel; },
+    get hasResults() { return now.hasResults; },
+    get modelBusy() { return now.modelBusy; },
+    scroll: () => scrollChatToBottom(),
+    send: (asked) => void handleBuildSend(asked),
+  });
+  $effect(() => { void modelStore.loadEpoch; void chat.pendingDraft; untrack(() => reviewedAfterLoad(chat)); });
 
-  // ─── Build state ───
-  interface ChatMessage {
-    role: 'user' | 'ai' | 'system';
-    text: string;
-    meta?: { modelUsed: string; latencyMs: number; tokens: number };
-    isBuilding?: boolean;
-    changeSummary?: string;
-    rawAiResponse?: string;
-    /** The draft snapshot pending Apply/Cancel. */
-    draft?: Record<string, unknown>;
+  $effect(() => {
+    const on = uiStore.includeSelfWeight, at = chat.pendingDraft ? chat.messages[chat.pendingIndex] : undefined;
+    untrack(() => {
+      const row = at?.selfWeight === undefined ? undefined : at.assumptions?.find((a) => a.key === 'selfWeight');
+      if (row) Object.assign(row, selfWeightAssumption(at!.selfWeight ?? null, on));
+    });
+  });
+
+  $effect(() => {
+    untrack(() => { if (chat.pendingDraft) quietDraftView(); });
+    return () => { if (chat.shown) restoreDraftView(); };
+  });
+  const takesImages = $derived(aiTakesImages());
+  let dragging = $state(false);
+
+  // The drawing reader loads with the first drawing attached, not with the chat.
+  const readDrawing = (file: File) => import('../lib/ai/dxf-attachment').then((m) => m.dxfAttachment(file));
+  $effect(() => { tray.dxfReader = now.inPro ? readDrawing : null; });
+
+  const readsPlans = $derived(__PUBLIC_FEATURES__.planReading && now.inPro);
+
+  function routePlans(files: File[]): File[] {
+    const plans = files.filter((f) => planFileKind(f));
+    if (plans.length) chat.planFiles = plans;
+    if (plans.some((f) => planFileKind(f) === 'pdf')) { planReading.openWith(plans); return files.filter((f) => planFileKind(f) !== 'pdf'); }
+    return files;
+  }
+  $effect(() => { tray.planRouter = readsPlans ? routePlans : null; });
+
+  function offerFiles(files: File[]) {
+    if (readsPlans && files.some((f) => planFileKind(f) === 'pdf')) { void tray.add(files); return true; }
+    const images = files.filter((f) => f.type.startsWith('image/') || (now.inPro && isDxfFile(f)));
+    if (images.length === 0) return false;
+    if (!now.aiEnabled || chat.buildLoading || chat.pendingDraft) return true;
+    if (!takesImages) tray.refuse('unavailable');
+    else void tray.add(images);
+    return true;
   }
 
-  let chatMessages = $state<ChatMessage[]>([]);
-  let chatInput = $state('');
-  let buildLoading = $state(false);
-  let buildError = $state<string | null>(null);
+  function handlePaste(e: ClipboardEvent) {
+    const files = [...(e.clipboardData?.files ?? [])];
+    if (offerFiles(files)) e.preventDefault();
+  }
+
+  function handleDrop(e: DragEvent) {
+    dragging = false;
+    const files = [...(e.dataTransfer?.files ?? [])];
+    if (files.length === 0) return;
+    e.preventDefault();
+    if (!offerFiles(files)) tray.refuse('type');
+  }
+
+  function handleDragOver(e: DragEvent) {
+    if (!e.dataTransfer?.types.includes('Files')) return;
+    e.preventDefault();
+    dragging = true;
+  }
+
   let chatContainer = $state<HTMLDivElement>(undefined as any);
-  /** Track the last user description so Retry can resend it. */
-  let lastDescription = $state('');
-  /** Whether a draft is pending Apply/Cancel. */
-  let pendingDraft = $state<Record<string, unknown> | null>(null);
-  /** Whether model was just applied and solved — enables "Review this model". */
-  let justApplied = $state(false);
-  /** AbortController for cancelling in-flight AI requests. */
-  let abortController = $state<AbortController | null>(null);
-  /** Multi-turn conversation history sent to the backend. */
-  let conversationHistory = $state<ConversationMessage[]>([]);
-  /** Solver diagnostics from the last solve, available for "Fix issues". */
-  let lastSolverDiagnostics = $state<SolverDiagnosticMsg[]>([]);
+  /** The question card the person can still answer: the last one asked. */
+  const lastAskIndex = $derived(chat.messages.findLastIndex((m) => !!m.ask));
+  /** The last thing said is a question of the AI's: its card is what comes next, and nothing else is offered over it. */
+  const asked = $derived.by(() => { const m = chat.messages.at(-1); return !!m && ((!!m.ask && !m.answered) || (!!m.scope && !m.scope.chosen)); });
+  const lastScopeIndex = $derived(chat.messages.findLastIndex((m) => !!m.scope));
+  let editingDraft = $state(false);
+  let composer = $state<ReturnType<typeof AiComposer>>();
+  const SOLVING: ReviewNow = { stage: 'solving', done: 0, total: 0, secondsLeft: null };
 
-  function scrollChatToBottom() {
-    if (chatContainer) {
-      setTimeout(() => chatContainer.scrollTop = chatContainer.scrollHeight, 50);
+  function assistantName(modelUsed: string): string {
+    const a = aiKeys.active;
+    if (a?.service) return `${t('ai.source.stabileo')} · ${modelName(a.model ?? modelUsed)}`;
+    return a ? `${PROVIDER_ACCOUNT[a.provider]} · ${modelUsed}` : modelUsed;
+  }
+
+  async function noteTrust(msg: ChatMessage, meta: { modelUsed: string; latencyMs: number; inputTokens: number; outputTokens: number }, balanceBefore: number | null) {
+    const seconds = (meta.latencyMs / 1000).toLocaleString(i18n.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const model = assistantName(meta.modelUsed);
+    let text: string;
+    if (aiKeys.active?.service && balanceBefore !== null) {
+      await aiService.refresh();
+      const after = aiService.account?.balance_micros ?? balanceBefore;
+      text = tp('ai.trust.service', { model, seconds, amount: formatTokens(Math.max(0, balanceBefore - after), i18n.locale, 'charge') });
+    } else {
+      text = tp('ai.trust.own', { model, seconds, tokens: (meta.inputTokens + meta.outputTokens).toLocaleString(i18n.locale) });
+    }
+    msg.trust = text;
+  }
+
+  function pushDraftMessage(m: ChatMessage, meta: BuildModelResponse['meta'] | undefined, balanceBefore: number | null) {
+    chat.messages.push({ ...m, findings: [...draftFindings(!!m.building), ...designDraftFindings(m.building)], turn: chat.history.length - 1, call: toolCallOf(m.rawAiResponse), ...drawnOver() });
+    chat.pendingIndex = chat.messages.length - 1;
+    if (meta) void noteTrust(chat.messages[chat.pendingIndex]!, meta, balanceBefore);
+  }
+
+  /** What the draft just put on the canvas does to the model that was there, and what it was asked as. */
+  function drawnOver(effect = drawing?.effect ?? 'replaces'): Partial<ChatMessage> {
+    const before = chat.beforeDraft;
+    const after = before ? ($state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>) : null;
+    const f = before && after ? footprintOf(before, after) : null;
+    const asked = effect === 'edits' && drawing?.asked && (drawing.asked.elements.length || drawing.asked.nodes.length) ? drawing.asked : null;
+    return {
+      ...(f ? { footprint: { ...f, whole: effect === 'replaces' && f.same * 2 < f.same + f.changed + f.removed } } : {}),
+      ...(asked && before && after ? { asked, beyond: beyondSelection(before, after, asked) } : {}),
+      ...(drawing?.intent ? { intent: drawing.intent } : {}), ...(drawing?.from ? { [drawing.from]: true } : {}),
+    };
+  }
+  const keepBefore = (from?: Record<string, unknown>) => { chat.beforeDraft = from ?? (now.hasModel ? ($state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>) : null); };
+
+  const concreteName = () => modelStore.materials.get(concreteId())?.name ?? '';
+
+  /** Tells the AI, and shows in the chat, what became of a draft. */
+  function settleDraft(msg: ChatMessage | undefined, fate: DraftFate) {
+    noteDraft(msg, NOTE[fate]);
+    if (msg?.draft) msg.fate = fate;
+  }
+
+  function noteDraft(msg: ChatMessage | undefined, note: string) {
+    const turn = msg?.turn;
+    const entry = turn === undefined ? undefined : chat.history[turn];
+    if (entry) chat.history[turn!] = { ...entry, content: withNote(entry.content, note) };
+  }
+
+  function rememberExchange(sent: string, images: AiImage[], resp: BuildModelResponse) {
+    const call = toolCallOf(resp.rawAiResponse);
+    chat.history = [
+      ...chat.history,
+      { role: 'user', content: sent, ...(images.length ? { images } : {}) },
+      { role: 'assistant', content: call ? draftTurn(resp.message || '', call, [], resp.changeSummary ?? '') : resp.message || resp.rawAiResponse || '' },
+    ];
+  }
+
+  /** Keeps the request and the call the app refused in the history, so the next request can correct it. */
+  function rememberFailure(sent: string, images: AiImage[], err: AiToolCallError) {
+    chat.history = [
+      ...chat.history,
+      { role: 'user', content: sent, ...(images.length ? { images } : {}) },
+      { role: 'assistant', content: failedCallTurn(err.rawAiResponse, err.message) },
+    ];
+  }
+
+  function answerAsk(index: number, answer: { reading: string[]; choices: string[]; decideForMe: boolean }) {
+    const msg = chat.messages[index];
+    if (!msg?.ask || msg.answered || chat.buildLoading || refusedByOtherTab()) return;
+    msg.answered = true;
+    const ask = $state.snapshot(msg.ask) as AskSpec;
+    const corrected = ask.reading.flatMap((r, k) => { const now = answer.reading[k]?.trim() || r.value; return now !== r.value ? [`${r.label}: ${now}`] : []; });
+    const shown = answer.decideForMe ? t('ai.ask.decided') : [
+      ...(ask.reading.length && !corrected.length ? [t('ai.ask.readingOk')] : corrected),
+      ...ask.questions.map((q, k) => `${q.question} ${answer.choices[k]}`),
+    ].join(' · ');
+    void handleBuildSend({ text: shown, prompt: askAnswerPrompt(ask, answer), keepReading: true, ...(chat.repair ? { repair: true } : {}), ...(msg.intent ? { intent: msg.intent } : {}) });
+  }
+
+  /** Takes the draft being corrected off the canvas, as the corrected one is about to take its place. */
+  // A Basic draft turns self-weight on, which is view state outside the undo history.
+  function restoreSelfWeight() {
+    if (chat.selfWeightBeforeDraft) {
+      uiStore.includeSelfWeight = chat.selfWeightBeforeDraft.on;
+      uiStore.selfWeightCaseId = chat.selfWeightBeforeDraft.caseId;
+    }
+    chat.selfWeightBeforeDraft = null;
+  }
+
+  /** The canvas as it is becomes what the tab had accepted, unless a draft already waits on it. */
+  function holdAccepted() {
+    if (!chat.pendingDraft || !chat.accepted) chat.accepted = canvas() as unknown as ModelSnapshot;
+  }
+
+  /** Takes the draft off the canvas, back to the model the tab had accepted; true when changes made to it by hand went with it. One undo is not enough then: it would take back the last change and leave the draft. */
+  function takeDraftOff(): boolean {
+    const accepted = chat.accepted;
+    if (!accepted || historyStore.lastStep === chat.draftStep) { historyStore.undo(); return false; }
+    historyStore.pushState();
+    resultsStore.clear();
+    modelStore.restore(accepted);
+    return true;
+  }
+
+  function replacePending(prev: ChatMessage) {
+    finishReplay();
+    drawnOn = canvas();
+    if (takeDraftOff()) chat.messages.push({ role: 'system', tone: 'info', text: t('ai.draft.handChangesGone') });
+    restoreSelfWeight();
+    settleDraft(prev, 'replaced');
+    chat.pendingDraft = null;
+    chat.pendingIndex = -1;
+  }
+
+  function placeBuilding(spec: AnyBuildingSpec): Record<string, unknown> {
+    return placeDraft(() => {
+      const placed = draftBuilding(spec, { reading: chat.reading });
+      noteRefused('refused' in placed ? (placed.refused as string[]) : [], 'problems' in placed ? (placed.problems as string[]) : []);
+    });
+  }
+
+  /** Puts a draft on the canvas as one undo step and shows it; undone again when placing throws. */
+  function placeDraft(place: () => void): Record<string, unknown> {
+    tabManager.dropRestoredSolve();
+    drawnOn ??= canvas();
+    holdAccepted();
+    const before = historyStore.lastStep;
+    chat.selfWeightBeforeDraft ??= { on: uiStore.includeSelfWeight, caseId: uiStore.selfWeightCaseId };
+    noteRefused([]);
+    try {
+      place();
+    } catch (err) {
+      if (historyStore.lastStep !== before) historyStore.undo();
+      restoreSelfWeight();
+      drawnOn = null;
+      throw err;
+    }
+    chat.draftStep = historyStore.lastStep;
+    chat.selfWeightAsDrafted = uiStore.selfWeightMark;
+    resultsStore.clear();
+    const draft = canvas();
+    revealDraft(draft, false);
+    return draft;
+  }
+
+  function handleRedraft(index: number, edits: Partial<Record<EditableField, number>>) {
+    const msg = chat.messages[index];
+    if (!(msg?.building || msg?.generated) || !chat.pendingDraft || index !== chat.pendingIndex) return;
+    finishReplay();
+    drawnOn = canvas();
+    if (takeDraftOff()) chat.messages.push({ role: 'system', tone: 'info', text: t('ai.draft.handChangesGone') });
+    const generated = msg.generated ? generatedWithEdits($state.snapshot(msg.generated) as GeneratedSpec, edits) : null;
+    const spec = generated ?? withEdits($state.snapshot(msg.building) as AnyBuildingSpec, edits);
+    let draft: Record<string, unknown>;
+    let placed: ReturnType<typeof placeGenerated> | undefined;
+    try {
+      draft = generated ? placeDraft(() => { placed = placeGenerated(generated, new Date().toISOString()); }) : placeBuilding(spec as AnyBuildingSpec);
+    } catch (e: any) {
+      restoreDraftView();
+      frameModel();
+      chat.pendingDraft = null;
+      chat.pendingIndex = -1;
+      chat.messages.push({ role: 'system', tone: 'error', text: e.message || t('ai.buildFailed') });
+      scrollChatToBottom();
+      return;
+    }
+    chat.pendingDraft = draft;
+    const changed = new Set([...(msg.edited ?? []), ...Object.keys(edits)]);
+    msg.edited = [...changed];
+    msg.draft = draft;
+    Object.assign(msg, drawnOver('replaces'));
+    if (generated) {
+      msg.generated = generated;
+    } else {
+      const b = spec as AnyBuildingSpec;
+      msg.building = b;
+      msg.changeSummary = 'kind' in b ? planBuildingSummary(b) : buildingSummary(b);
+    }
+    msg.assumptions = (generated ? generatedAssumptions(generated, msg.request ?? '', placed!.material, now.inPro, placed!.notes) : buildingAssumptions(spec as AnyBuildingSpec, msg.request ?? '', concreteName()))
+      .map((a) => (a.edit?.some((e) => changed.has(e.field)) ? { ...a, source: 'message' as const } : a));
+    msg.findings = [...draftFindings(!generated), ...designDraftFindings(generated ? undefined : spec as AnyBuildingSpec)];
+    const entry = msg.turn === undefined ? undefined : chat.history[msg.turn];
+    if (entry && msg.call) chat.history[msg.turn!] = { ...entry, content: draftTurn(msg.text, withHandEdits($state.snapshot(msg.call) as ToolCall, spec as AnyBuildingSpec, msg.edited), msg.edited) };
+    chat.messages.push({ role: 'system', tone: 'info', text: t('ai.draft.updated') });
+    scrollChatToBottom();
+  }
+
+
+  async function copyForAssistant() {
+    const untouched = chat.handoffBase && historyStore.lastStep === chat.handoffBase.step;
+    const snapshot = untouched ? chat.handoffBase!.snapshot : ($state.snapshot(modelStore.snapshot()) as unknown as ModelSnapshot);
+    try {
+      await navigator.clipboard.writeText(assistantBrief(snapshot, chat.lastDescription));
+      uiStore.toast(t('ai.handoff.copied'), 'success');
+    } catch {
+      uiStore.toast(t('ai.handoff.failed'), 'error');
     }
   }
 
-  // ─── Validation ───
+  $effect(() => () => { if (chat.shown) { finishReplay(); clearLivePreview(); } });
 
-  interface ValidationResult {
-    valid: boolean;
-    errors: string[];
+  function startStream() {
+    chat.streamPhase = null;
+    chat.streamCounts = emptyCounts();
+    chat.buildStartedAt = Date.now();
+    chat.lastCountAt = 0;
   }
-
-  function validateSnapshot(snapshot: Record<string, unknown>): ValidationResult {
-    const errors: string[] = [];
-    const nodes = snapshot.nodes as Array<[number, { id: number; x: number; y: number; z?: number }]> | undefined;
-    const elements = snapshot.elements as Array<[number, { id: number; nodeI: number; nodeJ: number }]> | undefined;
-    const supports = snapshot.supports as Array<[number, { id: number; nodeId: number; type: string }]> | undefined;
-    const materials = snapshot.materials as Array<[number, unknown]> | undefined;
-    const sections = snapshot.sections as Array<[number, unknown]> | undefined;
-
-    if (!nodes || !Array.isArray(nodes) || nodes.length < 2) {
-      errors.push(t('ai.val.minNodes'));
-    }
-    if (!elements || !Array.isArray(elements) || elements.length < 1) {
-      errors.push(t('ai.val.minElements'));
-    }
-    if (!supports || !Array.isArray(supports) || supports.length < 1) {
-      errors.push(t('ai.val.minSupports'));
-    }
-    if (!materials || !Array.isArray(materials) || materials.length < 1) {
-      errors.push(t('ai.val.minMaterials'));
-    }
-    if (!sections || !Array.isArray(sections) || sections.length < 1) {
-      errors.push(t('ai.val.minSections'));
-    }
-
-    // Early return if basic structure is missing
-    if (errors.length > 0) return { valid: false, errors };
-
-    // Node ID set for reference validation
-    const nodeIds = new Set(nodes!.map(([id]) => id));
-    const elementIds = new Set(elements!.map(([id]) => id));
-
-    // Validate element node references
-    for (const [id, elem] of elements!) {
-      if (!nodeIds.has(elem.nodeI)) {
-        errors.push(tp('ai.val.elemMissingNode', { id, node: elem.nodeI }));
-      }
-      if (!nodeIds.has(elem.nodeJ)) {
-        errors.push(tp('ai.val.elemMissingNode', { id, node: elem.nodeJ }));
-      }
-      // Typed end releases are optional (absent -> NO_RELEASE on apply), but
-      // when present must have the { my, mz, t } boolean shape.
-      const e = elem as unknown as { releaseI?: unknown; releaseJ?: unknown };
-      if (!isValidReleaseShape(e.releaseI)) {
-        errors.push(tp('ai.val.badReleaseI', { id }));
-      }
-      if (!isValidReleaseShape(e.releaseJ)) {
-        errors.push(tp('ai.val.badReleaseJ', { id }));
-      }
-    }
-
-    // Validate support node references
-    for (const [id, sup] of supports!) {
-      if (!nodeIds.has(sup.nodeId)) {
-        errors.push(tp('ai.val.supportMissingNode', { id, node: sup.nodeId }));
-      }
-    }
-
-    // Validate load references (handles both { type, data: { elementId } } and flat { type, elementId } formats)
-    const loads = snapshot.loads as Array<Record<string, unknown>> | undefined;
-    if (loads && Array.isArray(loads)) {
-      for (const load of loads) {
-        const d = (load.data as Record<string, unknown>) ?? load;
-        if (d.elementId && !elementIds.has(d.elementId as number)) {
-          errors.push(tp('ai.val.loadMissingElement', { id: String(d.elementId) }));
-        }
-        if (d.nodeId && !nodeIds.has(d.nodeId as number)) {
-          errors.push(tp('ai.val.loadMissingNode', { id: String(d.nodeId) }));
-        }
-      }
-    }
-
-    // Validate coordinates are finite
-    for (const [id, node] of nodes!) {
-      if (!Number.isFinite(node.x) || !Number.isFinite(node.y)) {
-        errors.push(tp('ai.val.badCoords', { id }));
-      }
-    }
-
-    return { valid: errors.length === 0, errors };
+  /** The project an AI answer was asked for: an answer arriving after another project opened is not placed in it. */
+  let streamEpoch: number | null = null;
+  function projectChanged(epoch: number): boolean {
+    if (chat.mark.epoch === epoch) return false;
+    chat.messages.push({ role: 'system', tone: 'info', text: t('ai.projectChanged') });
+    scrollChatToBottom();
+    return true;
   }
+  function onStreamProgress(p: LlmProgress) {
+    if (streamEpoch !== null && chat.mark.epoch !== streamEpoch) return;
+    chat.streamPhase = p.phase;
+    if (p.input === undefined) return;
+    const now = performance.now();
+    if (now - chat.lastCountAt < 200) return;
+    chat.lastCountAt = now;
+    chat.streamCounts = countDraft(p.input);
+    if (chat.shown && buildReplay.live) showLivePreview(previewOf(p.tool, p.input));
+  }
+  const canvas = () => $state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>;
+  /** What was on the canvas until the draft being placed, the draft it corrects included. */
+  let drawnOn: Record<string, unknown> | null = null;
+  /** Only what the draft adds or changes goes up; the view stays where it is when that fits in what it frames. */
+  function revealDraft(draft: Record<string, unknown>, edits: boolean) {
+    const part = replayPart(drawnOn, draft, edits);
+    const within = !!part && extentOf(nodesOf(drawnOn!)) === extentOf(nodesOf(draft));
+    drawnOn = null;
+    quietDraftView();
+    if (!within) frameModel();
+    if (buildReplay.live) void playReplay({ only: part });
+  }
+  const nodesOf = (s: Record<string, unknown>) => (s.nodes as Array<[number, { x: number; y: number; z?: number }]>).map(([, n]) => n);
+
+  /** To the end of the conversation, or to the start of its last message when that one is taller than the panel. */
+  function scrollChatToBottom() { chat.said = untrack(() => chat.said) + 1; }
+  const END_PX = 60;
+  let below = $state(false);
+  /** The person scrolled away from the end: what comes in does not pull them back until they return or write. */
+  let byHand = false;
+  function readPlace() {
+    if (!chatContainer) return;
+    below = chatContainer.scrollHeight - chatContainer.scrollTop - chatContainer.clientHeight > END_PX;
+    if (!below) byHand = false;
+  }
+  const heldByHand = () => { byHand = true; };
+  $effect(() => {
+    const box = chatContainer;
+    if (!box) return;
+    box.addEventListener('scroll', readPlace, { passive: true });
+    box.addEventListener('wheel', heldByHand, { passive: true });
+    box.addEventListener('touchmove', heldByHand, { passive: true });
+    window.addEventListener('keydown', stopOnEscape);
+    window.addEventListener('pointerdown', pressed, true);
+    return () => {
+      box.removeEventListener('scroll', readPlace);
+      box.removeEventListener('wheel', heldByHand);
+      box.removeEventListener('touchmove', heldByHand);
+      window.removeEventListener('keydown', stopOnEscape);
+      window.removeEventListener('pointerdown', pressed, true);
+    };
+  });
+  function toEnd() {
+    byHand = false;
+    chatContainer?.scrollTo({ top: chatContainer.scrollHeight, behavior: 'smooth' });
+  }
+  $effect(() => {
+    void chat.said;
+    if (!chatContainer) return;
+    const timer = setTimeout(() => {
+      if (!chatContainer) return;
+      if (byHand) { readPlace(); return; }
+      const last = [...chatContainer.querySelectorAll('.chat-msg')].at(-1);
+      const start = last ? last.getBoundingClientRect().top - chatContainer.getBoundingClientRect().top + chatContainer.scrollTop - 8 : 0;
+      chatContainer.scrollTop = Math.min(chatContainer.scrollHeight, start);
+      readPlace();
+    }, 50);
+    return () => clearTimeout(timer);
+  });
 
   // ─── Model context for edit actions ───
 
-  const hasModelOnCanvas = $derived(modelStore.nodes.size > 0 && modelStore.elements.size > 0);
+  const examples = $derived(aiExamples(now.inPro ? 'pro' : uiStore.is3DWorkspace ? 'space' : 'plane', now.hasModel, !!regulationsStore.roles.seismic.adapterId));
+  const exampleText = (key: string) => tp(key, { place: examplePlace(regulationsStore.roles, workingCountry()) });
 
   // ─── Build handler ───
 
-  async function handleBuildSend(descriptionOverride?: string) {
-    const text = (descriptionOverride ?? chatInput).trim();
-    if (!text || buildLoading) return;
-    if (text.length > MAX_MESSAGE_LENGTH) {
-      buildError = tp('ai.msgTooLong', { max: MAX_MESSAGE_LENGTH });
-      return;
-    }
+  /** Stabileo's service takes one request at a time for an account: while another tab has one, this one is told and not sent. */
+  function refusedByOtherTab(): boolean {
+    const name = aiTabs.askingElsewhere(chat);
+    if (name === null) return false;
+    toldBusy = tp('ai.tabs.asking', { name });
+    chat.buildError = toldBusy;
+    return true;
+  }
+  let toldBusy: string | null = null;
+  $effect(() => {
+    if (aiTabs.askingElsewhere(chat) !== null || toldBusy === null) return;
+    if (untrack(() => chat.buildError) === toldBusy) chat.buildError = null;
+    toldBusy = null;
+  });
 
-    if (!descriptionOverride) chatInput = '';
-    buildError = null;
-    justApplied = false;
-    pendingDraft = null;
+  /** Whether an answer changes or reads the model, and so waits for its tab; words land in their chat at once. */
+  const needsModel = (r: BuildModelResponse) => !!(r.app || r.brief || r.system || r.compare || r.building || r.generated || r.bridge || r.snapshot);
 
-    // Add user message (only if not a retry)
-    if (!descriptionOverride) {
-      chatMessages.push({ role: 'user', text });
-      if (chatMessages.length > MAX_CHAT_HISTORY) chatMessages.shift();
+  /** The answer to a request once it can be used: null when its tab was closed meanwhile. */
+  async function answered(run: () => Promise<BuildModelResponse>): Promise<BuildModelResponse | null> {
+    const resp = await aiTabs.ask(chat, run);
+    if (chat.shown) clearLivePreview();
+    aiTabs.announce(chat);
+    if (needsModel(resp)) await initSolver();
+    return needsModel(resp) && !(await chat.whenShown()) ? null : resp;
+  }
+
+  const metaOf = (resp: BuildModelResponse) => (resp.meta ? { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens } : undefined);
+
+  /**
+   * Sends what the person typed. With a draft pending it is a correction to that draft: the draft stays
+   * until a corrected one comes back, and a plain answer (a question asked about it) leaves it as it is.
+   */
+  async function handleBuildSend(opts: Asked = {}) {
+    if (chat.buildLoading || now.modelBusy || refusedByOtherTab()) return;
+    const images = opts.images ?? [];
+    const text = (opts.text ?? '').trim() || (images.length > 0 ? t('ai.attach.defaultPrompt') : '');
+    if (!text) return;
+    chat.planFiles = [];
+    chat.buildError = null;
+    chat.staleAsk = false;
+    const asksOfDraft = opts.intent === 'ask' && !!chat.pendingDraft;
+    const correcting = chat.pendingDraft && !asksOfDraft ? chat.messages[chat.pendingIndex] : undefined;
+    if (!opts.repair && !opts.appTurn && !correcting && !asksOfDraft) chat.repair = null;
+    if (!correcting && !asksOfDraft) {
+      chat.pendingDraft = null;
+      chat.pendingIndex = -1;
     }
-    lastDescription = text;
+    examplesUi.dismissStart(chat.tabId);
+    const balanceBefore = aiService.account?.balance_micros ?? null;
+
+    if (!opts.appTurn) chat.messages.push({ role: 'user', text, ...(images.length ? { images } : {}) });
+    if (chat.messages.length > MAX_CHAT_HISTORY && chat.pendingIndex !== 0) {
+      chat.messages.shift();
+      if (chat.pendingIndex > 0) chat.pendingIndex--;
+    }
+    const request = correcting?.request ? `${correcting.request} · ${text}` : text;
+    if (!asksOfDraft) chat.lastDescription = request;
     scrollChatToBottom();
 
-    // Handle clear/reset commands locally
-    const lower = text.toLowerCase();
-    if (/\b(clean|clear|reset|limpiar|borrar|vaciar)\b/.test(lower) && !/\b(beam|frame|truss|viga|pórtico|portico|cantilever)\b/.test(lower)) {
+    if (isClearCommand(text)) {
+      if (correcting) handleCancel();
       historyStore.pushState();
       resultsStore.clear();
       modelStore.clear();
-      chatMessages.push({ role: 'system', text: t('ai.modelCleared') });
+      chat.messages.push({ role: 'system', tone: 'info', text: t('ai.modelCleared') });
       scrollChatToBottom();
       return;
     }
 
-    // Add building indicator
-    chatMessages.push({ role: 'ai', text: t('ai.building'), isBuilding: true });
+    chat.messages.push({ role: 'ai', text: t('ai.building'), isBuilding: true });
     scrollChatToBottom();
-    buildLoading = true;
+    chat.buildLoading = true;
+    escapeStops = true;
+    startStream();
     const ac = new AbortController();
-    abortController = ac;
+    chat.abortController = ac;
+    let sent = '', next: string | null = null, landed = false;
+    const talk = chat.id;
 
     try {
-      const mode = aiAnalysisMode;
-      const ctx = hasModelOnCanvas ? buildModelContext(modelStore) : undefined;
-      const currentSnap = hasModelOnCanvas ? compactSnapshotForAi($state.snapshot(modelStore.snapshot()) as Record<string, unknown>) : undefined;
-      const resp = await buildModel(text, i18n.locale, mode, ctx, currentSnap, conversationHistory.length > 0 ? conversationHistory : undefined, undefined, ac.signal);
+      const mode = now.is3DMode ? '3d' : '2d';
+      // A building is corrected from its parameters, which the AI has; the drafted model would only crowd it out.
+      const parametric = !!(correcting?.building || correcting?.generated);
+      const withModel = now.hasModel && !parametric;
+      const selection = withModel && !opts.on ? selectionContext() : null;
+      const asked = selection ? { elements: [...uiStore.selectedElements].filter((id) => modelStore.elements.has(id)), nodes: [...uiStore.selectedNodes].filter((id) => modelStore.nodes.has(id)) } : null;
+      const digest = withModel && now.hasResults && !opts.on && !opts.checks?.length ? modelDigest(null) : '';
+      const mine = digest && !opts.appTurn ? chat.messages.findLast((m) => m.role === 'user') : undefined;
+      const read = mine ? viewedResults() : null;
+      if (mine && read) mine.read = read;
+      const base = opts.on?.snapshot ?? ($state.snapshot(modelStore.snapshot()) as unknown as Record<string, unknown>);
+      const ctx = withModel ? { ...(opts.on?.context ?? buildModelContext(modelStore)), ...(selection ? { selection } : {}), ...(digest ? { resultsDigest: digest } : {}) } : undefined;
+      const currentSnap = withModel ? compactSnapshotForAi(base) : undefined;
+      const contexts = images.map((i) => i.context).filter((c): c is string => !!c);
+      // A confirmed reading goes with the request it came with, its answers and its corrections only.
+      if (images.length || (!correcting && !opts.keepReading)) chat.reading = null;
+      const said = opts.prompt ?? (contexts.length ? `${text}\n\n${contexts.join('\n\n')}` : text);
+      const fixing = !correcting && (!!opts.checks?.length || !!opts.solver || !!opts.repair);
+      const asGenerated = fixing && chat.generatedAs !== null && (opts.on?.print ?? designFingerprint()) === chat.generatedAs;
+      const intent = opts.intent ?? (correcting ? correcting.intent : fixing && !asGenerated ? 'modify' : undefined);
+      sent = correcting ? correctionPrompt(said, parametric, opts.checks)
+        : !opts.checks?.length ? said
+        : opts.smaller ? smallerPrompt(said, opts.checks)
+        : reviewPrompt(said, opts.checks, opts.digest, asGenerated);
+      const open = !intent && !correcting && !fixing && !opts.prompt && !opts.appTurn;
+      const { messages: history, cut } = sentHistory(chat.history);
+      if (cut > 0 && !chat.cutTold) {
+        chat.cutTold = true;
+        chat.messages.push({ role: 'system', tone: 'info', text: tp('ai.history.cut', { n: cut }) });
+      }
+      const { epoch } = chat.mark, on = modelKey(chat), print = designFingerprint();
+      streamEpoch = epoch;
+      const resp = await answered(() => buildModel(sent, i18n.locale, mode, ctx, currentSnap, history.length > 0 ? history : undefined, opts.solver ? $state.snapshot(chat.lastSolverDiagnostics) : undefined, ac.signal, {
+        images, pro: now.inPro, onProgress: onStreamProgress, ...(opts.on ? {} : { commands: commandDocs() }), ...(intent ? { intent } : {}),
+        ...(open && chat.scope === null ? { mayAskScope: true } : {}), ...(open && chat.scope && chat.scope !== 'rebuild' ? { keepsScope: chat.scope } : {}), ...(opts.on ? { detached: true } : {}),
+      }));
+      if (!resp || chat.id !== talk) return;
 
-      // Remove building indicator
-      chatMessages = chatMessages.filter(m => !m.isBuilding);
+      chat.messages = chat.messages.filter(m => !m.isBuilding);
+      if (projectChanged(epoch)) return;
+      rememberExchange(sent, images, resp);
+      recordResponse(resp);
+      const answer = { rawAiResponse: resp.rawAiResponse, meta: metaOf(resp) };
 
-      // Track conversation history
-      conversationHistory = [
-        ...conversationHistory,
-        { role: 'user', content: text },
-        { role: 'assistant', content: resp.message || resp.rawAiResponse || '' },
-      ];
-
-      // Check if snapshot has actual structural content
-      const snap = resp.snapshot;
-      const hasStructure = snap
-        && typeof snap === 'object'
-        && Array.isArray(snap.nodes) && (snap.nodes as unknown[]).length > 0
-        && Array.isArray(snap.elements) && (snap.elements as unknown[]).length > 0;
-
-      // No structure in response — conversational reply or scope refusal
-      if (resp.scopeRefusal || !hasStructure) {
-        chatMessages.push({
-          role: 'ai',
-          text: resp.message || t('ai.tryDescribing'),
-          rawAiResponse: resp.rawAiResponse,
-          meta: {
-            modelUsed: resp.meta.modelUsed,
-            latencyMs: resp.meta.latencyMs,
-            tokens: resp.meta.inputTokens + resp.meta.outputTokens,
-          },
-        });
+      if (resp.app) {
+        chat.messages.push({ role: 'ai', text: resp.message || t('ai.app.running'), ...answer });
+        scrollChatToBottom();
+        next = await runAppTurn(chat, resp.app, appHost, opts.appTurn ?? 0, ac.signal);
+        landed = true;
         scrollChatToBottom();
         return;
       }
 
-      // Validate the snapshot
-      const validation = validateSnapshot(snap);
-      if (!validation.valid) {
-        chatMessages.push({
-          role: 'ai',
-          text: resp.message || t('ai.generatedHasIssues'),
+      if (resp.scope) {
+        chat.messages.push({ role: 'ai', text: t('ai.scope.intro'), scope: { spec: resp.scope, request: text, chosen: null }, ...answer });
+        scrollChatToBottom();
+        return;
+      }
+
+      if (resp.ask) {
+        chat.messages.push({ role: 'ai', text: resp.message || t('ai.ask.intro'), ask: resp.ask, ...(intent ? { intent } : {}), ...answer });
+        scrollChatToBottom();
+        return;
+      }
+
+      if (correcting && (resp.brief || resp.system || resp.compare || resp.building || resp.generated || resp.bridge)) replacePending(correcting);
+      const effect = resp.effect ?? 'replaces';
+      const from = opts.on ? 'fromReviewed' : effect === 'edits' && modelKey(chat) !== on && designFingerprint() !== print ? 'fromAsked' : undefined;
+      if (!chat.pendingDraft && (correcting ? chat.beforeDraft === null : true)) keepBefore(from && base);
+      drawing = { effect, ...(intent ? { intent } : {}), ...(from ? { from } : {}), ...(asked ? { asked } : {}) };
+
+      if (__PUBLIC_FEATURES__.aiKnowledge && resp.brief) {
+        const brief = $state.snapshot(resp.brief) as KnowledgeBrief;
+        const basis = steelBasis();
+        if (!basis) {
+          chat.messages.push({ role: 'system', tone: 'info', text: t('knowledge.basis.none') });
+          draftAlternative(plainAlternative(brief), { request }, 'The project has no basis code to combine loads by, so no option can be sized: the app built your brief with its generator, without loads');
+          return;
+        }
+        chat.messages.push({
+          role: 'ai', text: resp.message || t('knowledge.intro'), request, turn: chat.history.length - 1,
+          knowledge: { brief, knowledge: knowledgeFor(brief, basis), chosen: null }, ...answer,
         });
-        chatMessages.push({
-          role: 'system',
-          text: `${t('ai.validationFailed')}\n${validation.errors.join('\n')}`,
-        });
+        scrollChatToBottom();
+        return;
+      }
+      if (__PUBLIC_FEATURES__.aiKnowledge && resp.system) {
+        const spec = $state.snapshot(resp.system) as SystemSpec;
+        const draft = placeDraft(() => { applySystemSpec(spec); });
+        chat.pendingDraft = draft;
+        pushDraftMessage({ role: 'ai', text: resp.message, changeSummary: resp.changeSummary, draft, request, ...answer }, resp.meta, balanceBefore);
+        scrollChatToBottom();
+        return;
+      }
+      if (resp.compare) {
+        chat.messages.push({ role: 'ai', text: resp.message || t('compare.intro'), comparison: 'running', ...answer });
+        scrollChatToBottom();
+        void compareInto(chat.messages.length - 1, $state.snapshot(resp.compare) as CompareSpec);
+        return;
+      }
+
+      if (resp.building) {
+        showBuildingDraft(resp, request, balanceBefore, correcting);
+        return;
+      }
+      if (resp.generated) {
+        showGeneratedDraft(resp, request, balanceBefore, correcting);
+        return;
+      }
+      if (resp.bridge) {
+        showBridgeDraft(resp, request, balanceBefore);
+        return;
+      }
+
+      const snap = resp.snapshot;
+      if (resp.scopeRefusal || !hasStructure(snap)) {
+        chat.messages.push({ role: 'ai', text: resp.message || t(opts.solver || opts.repair ? 'ai.couldNotFix' : 'ai.tryDescribing'), ...answer });
+        landed = true;
+        scrollChatToBottom();
+        return;
+      }
+
+      const errors = snapshotErrors(snap);
+      if (errors.length) {
+        chat.messages.push({ role: 'ai', text: resp.message || t('ai.generatedHasIssues'), ...answer });
+        noteDraft({ role: 'ai', text: '', turn: chat.history.length - 1 }, `The app could not use it: ${errors.join('; ')}`);
+        chat.messages.push({ role: 'system', tone: 'error', text: t('ai.validationFailed'), detail: errors.join('\n'), ...retryOf(opts, text, images, correcting) });
+        landed = true;
         scrollChatToBottom();
         return;
       }
@@ -271,277 +739,545 @@
       // into a well-shaped releaseI/releaseJ) before the draft touches the store.
       const normalizedSnap = normalizeSnapshotReleases(snap);
 
-      // Push undo state and preview the draft on canvas immediately
+      if (correcting) replacePending(correcting);
+      holdAccepted();
       historyStore.pushState();
-      fastRebuild(normalizedSnap as unknown as ModelSnapshot);
-      pendingDraft = normalizedSnap;
+      fastRebuild(normalizedSnap as unknown as ModelSnapshot, effect === 'edits');
+      chat.draftStep = historyStore.lastStep;
+      chat.pendingDraft = normalizedSnap;
+      const newPlaneModel = !now.is3DMode && effect === 'replaces';
+      const weightTold = newPlaneModel ? selfWeightTold(toolCallOf(resp.rawAiResponse)) : null;
+      takeSelfWeight(chat, weightTold);
 
-      chatMessages.push({
+      pushDraftMessage({
         role: 'ai',
         text: resp.message,
         changeSummary: resp.changeSummary,
-        rawAiResponse: resp.rawAiResponse,
         draft: normalizedSnap,
-        meta: {
-          modelUsed: resp.meta.modelUsed,
-          latencyMs: resp.meta.latencyMs,
-          tokens: resp.meta.inputTokens + resp.meta.outputTokens,
-        },
-      });
+        request,
+        assumptions: snapshotAssumptions(normalizedSnap, opts.solver ? '' : request, resp.effect === 'edits' ? chat.beforeDraft : null),
+        ...answer,
+      }, resp.meta, balanceBefore);
+      if (newPlaneModel) saySelfWeight(chat.messages[chat.pendingIndex]!, weightTold);
       scrollChatToBottom();
     } catch (e: any) {
-      chatMessages = chatMessages.filter(m => !m.isBuilding);
+      chat.messages = chat.messages.filter(m => !m.isBuilding);
+      if (chat.id !== talk) return;
+      recordFailure(e);
+      if (e instanceof AiToolCallError && sent) rememberFailure(sent, images, e);
+      if (chat.shown && correcting && !chat.pendingDraft) {
+        restoreDraftView();
+        frameModel();
+      }
       if (e.name === 'AbortError') {
-        chatMessages.push({ role: 'system', text: t('ai.requestCancelled') });
+        chat.messages.push({ role: 'system', tone: 'info', text: t('ai.requestCancelled'), ...retryOf(opts, text, images, correcting) });
       } else {
+        landed = true;
         const msg = e.message || t('ai.buildFailed');
         const friendly = msg.includes('Could not generate')
           ? t('ai.canBuild')
           : e.name === 'AiActionError' ? `${t('ai.validationFailed')} ${msg}` : msg;
-        chatMessages.push({ role: 'ai', text: friendly });
+        if (e.name === 'AiServiceError' && e.status === 409) chat.messages.push({ role: 'system', tone: 'warning', text: msg, release: 'offered' });
+        else chat.messages.push({ role: 'system', tone: 'error', text: friendly, ...retryOf(opts, text, images, correcting) });
       }
+      aiTabs.announce(chat);
       scrollChatToBottom();
     } finally {
-      buildLoading = false;
-      abortController = null;
+      if (chat.shown) clearLivePreview();
+      chat.buildLoading = false;
+      chat.abortController = null;
+      drawing = null;
+      if (next !== null && !ac.signal.aborted) void handleBuildSend({ text, prompt: next, appTurn: (opts.appTurn ?? 0) + 1, ...(opts.repair ? { repair: true } : {}) });
+      else if (landed && opts.repair && !ac.signal.aborted && !chat.pendingDraft) void flow.carryOn();
     }
   }
+
+  /** What the answer being placed does to the model, and what was asked of it. */
+  let drawing: { effect: ToolEffect; intent?: AiIntent; from?: 'fromReviewed' | 'fromAsked'; asked?: { elements: number[]; nodes: number[] } } | null = null;
+
+  /** The request again as it was, on a message that says it failed; none for a correction whose draft is gone, nor for a step of the app's own. */
+  function retryOf(opts: Asked, text: string, images: AiImage[], correcting: ChatMessage | undefined): Pick<ChatMessage, 'retry'> {
+    if (opts.appTurn || (correcting && !chat.pendingDraft)) return {};
+    return { retry: { ...opts, text, ...(images.length ? { images } : {}) } };
+  }
+
+  /** Sends a failed request again, in the place of the one that failed. */
+  function retry(index: number) {
+    const asked = chat.messages[index]?.retry;
+    if (!asked || chat.buildLoading || now.modelBusy || refusedByOtherTab()) return;
+    const again = $state.snapshot(asked) as Asked;
+    const mine = chat.messages.slice(0, index).findLastIndex((m) => m.role === 'user');
+    const first = mine >= 0 && chat.messages[mine]!.text === again.text ? mine : index;
+    const pending = chat.pendingIndex >= 0 ? chat.messages[chat.pendingIndex] : undefined;
+    chat.messages = chat.messages.filter((m, k) => k < first || k > index || m === pending);
+    chat.pendingIndex = pending ? chat.messages.indexOf(pending) : -1;
+    void handleBuildSend(again);
+  }
+
+  /** The person's own words back in the composer, to send them changed. */
+  function editMessage(index: number) {
+    const msg = chat.messages[index];
+    if (!msg || msg.role !== 'user') return;
+    chat.input = msg.text;
+    if (msg.images?.length) tray.items = $state.snapshot(msg.images) as AiImage[];
+    composer?.focus();
+  }
+
+  function chooseScope(index: number, chosen: Scope) {
+    const scope = chat.messages[index]?.scope;
+    if (!scope || scope.chosen || chat.buildLoading || chat.pendingDraft || now.modelBusy || refusedByOtherTab()) return;
+    scope.chosen = chosen;
+    if (scope.repair) { void flow.repair(chosen, scope.repair.onReviewed); return; }
+    if (chosen !== 'rebuild') chat.scope = chosen;
+    const { spec, request } = $state.snapshot(scope);
+    void handleBuildSend({ text: t(`ai.scope.${chosen}`), prompt: scopeAnswerPrompt(request, spec, chosen), intent: chosen === 'rebuild' ? 'build' : 'modify' });
+  }
+
+  /** The draft reaches past what was selected when it was asked for: it is left, and asked again of the selection alone. */
+  function onlySelection() {
+    const msg = chat.messages[chat.pendingIndex];
+    if (!msg?.asked || !reachesBeyond(msg.beyond) || chat.applying || chat.buildLoading) return;
+    const text = msg.request ?? chat.lastDescription;
+    const asked = $state.snapshot(msg.asked);
+    handleCancel();
+    uiStore.setSelection(new Set(asked.nodes), new Set(asked.elements));
+    void handleBuildSend({ text, prompt: onlySelectionPrompt(text, asked), intent: 'modify' });
+  }
+
+  /** The draft takes the place of the whole model: it is left, and only what was asked is changed. */
+  function onlyAsked() {
+    const msg = chat.messages[chat.pendingIndex];
+    if (!msg?.footprint?.whole || chat.applying || chat.buildLoading) return;
+    const text = msg.request ?? chat.lastDescription;
+    handleCancel();
+    chat.scope = 'modify';
+    void handleBuildSend({ text, intent: 'modify' });
+  }
+
+  function step(id: StepId) {
+    if (id === 'review' || id === 'review-again') void flow.review();
+    else if (id === 'fix') flow.fix();
+    else if (id === 'lighten') void flow.steel('lighten');
+    else if (id === 'shrink') void flow.shrink();
+    else if (!refusedByOtherTab()) void handleBuildSend({ text: t('ai.fixRequest'), prompt: 'Fix what the solver reports in this model.', solver: true });
+  }
+
+  const solverIssues = $derived(chat.lastSolverDiagnostics.length > 0 && chat.solverOn === modelKey(chat) ? chat.lastSolverDiagnostics.length : 0);
+  const steps = $derived(chat.messages.length === 0 ? [] : nextSteps({ hasModel: now.hasModel, busy: chat.busy || chat.staleAsk || asked, solverIssues, applied: chat.toReview, review: flow.facts() }));
+  /** What the checks found in the draft that waits, beside those only to know of. */
+  const draftToFix = $derived(chat.pendingDraft ? (chat.messages[chat.pendingIndex]?.findings ?? []).filter((f) => f.severity !== 'info') : []);
+
+  /** The draft's buttons, for the assistant when the person tells it instead of pressing them. */
+  const appHost: ChatHost = {
+    get draft() { return chat.pendingDraft !== null; },
+    async apply() {
+      await handleApply();
+      return chat.pendingDraft === null && now.hasResults ? { ok: true } : { ok: false, error: chat.buildError ?? uiStore.liveCalcError ?? t('ai.fixFailed') };
+    },
+    discard: () => handleCancel(),
+  };
 
   // ─── Apply / Retry / Cancel ───
 
   async function handleApply() {
-    if (!pendingDraft) return;
+    if (!chat.pendingDraft || chat.applying) return;
+    chat.applying = true;
+    try {
+      await applyDraft();
+    } finally {
+      chat.applying = false;
+    }
+    if (!chat.pendingDraft) void flow.carryOn();
+  }
+
+  async function applyDraft() {
+    finishReplay();
+    // A draft changed by hand carries what its tool was never told: the load check would read that as a difference.
+    const asDraftedByTheTool = historyStore.lastStep === chat.draftStep;
+    const pendingAt = chat.pendingIndex;
+    const drafted = chat.messages[pendingAt];
+    if (drafted?.draft) {
+      const changedPart = !drafted.building && !drafted.generated && !!drafted.footprint && !drafted.footprint.whole;
+      modelStore.model.provenance = aiProvenance({
+        assistant: assistantName(drafted.meta?.modelUsed ?? ''),
+        request: drafted.request ?? chat.lastDescription,
+        assumptions: $state.snapshot(drafted.assumptions ?? []) as Assumption[],
+        ...(drafted.building ? { params: $state.snapshot(drafted.building) as unknown as Record<string, unknown> } : {}),
+        ...(drafted.generated ? { params: $state.snapshot(drafted.generated) as unknown as Record<string, unknown>, extraLines: (drafted.generatorAssumptions ?? []).map((k) => t(k)) } : {}),
+        atIso: new Date().toISOString(),
+      }, changedPart ? (chat.beforeDraft?.provenance as ModelProvenance | undefined) : null);
+    }
+    const asDrafted = $state.snapshot(modelStore.snapshot()) as unknown as ModelSnapshot;
 
     // Model is already on canvas — just solve
-    await runGlobalSolve();
+    const extent = extentOf(modelStore.nodes.values());
+    let solved: Awaited<ReturnType<typeof runGlobalSolve>> | undefined;
+    try {
+      // Asked here, where the draft was applied: an experimental crane or a solve past the budget.
+      const run = await chat.onScreen(() => solveAsking());
+      if (!run) return;
+      solved = run.value;
+    } catch (e: any) {
+      // The draft stays pending, as it was, so it can still be applied again or cancelled.
+      chat.buildError = e?.message || t('ai.fixFailed');
+      return;
+    }
+    settleDraft(drafted, 'applied');
+    aiTelemetry.applied();
+    chat.pendingIndex = -1;
+    tieSelfWeight(chat);
+    chat.selfWeightBeforeDraft = null;
+    restoreDraftView();
+    chat.pendingDraft = null;
+    if (extentOf(modelStore.nodes.values()) !== extent) frameModel();
+    chat.handoffBase = { snapshot: asDrafted, step: historyStore.lastStep };
+    chat.beforeDraft = null;
+    chat.accepted = null;
+    chat.draftStep = null;
+    // The solve above saved while the draft still waited, so it wrote the model accepted before it.
+    void requestAutosave('solve');
+    chat.toReview = true;
+    chat.generatedAs = drafted?.building || drafted?.generated ? designFingerprint() : null;
 
-    pendingDraft = null;
-    justApplied = true;
+    const is3D = now.is3DMode;
+    // Only this solve's results: one superseded by a changed model answers so, and the results on screen are not this draft's.
+    const results = solved?.ok ? (is3D ? resultsStore.results3D : resultsStore.results) : null;
+    const solvedError = solved && !solved.ok ? solved.error : uiStore.liveCalcError;
+    const told = results && !is3D && asDraftedByTheTool ? interpretedLoad(drafted?.call) : null;
+    const load = told ? checkedLoad(told, solvedLoad()) : null;
+    const outcome = appliedOutcome({ solvedError: solvedError ?? null, results: !!results, solver: (results as any)?.solverDiagnostics ?? [], findings: drafted?.building || drafted?.generated ? draftFindings(!!drafted.building) : [], awaitsPerson: !is3D && uiStore.analysisPlane2D === undefined && solvedError === t('svc.savedPlaneRequired'), loadDiffers: !!load && !load.agrees });
+    chat.lastSolverDiagnostics = outcome.diagnostics;
+    chat.solverOn = modelKey(chat);
+    if (results && uiStore.isMobile) solveProgress.dismiss();
 
-    // Capture solver diagnostics for potential "Fix issues"
-    const is3D = is3DMode;
-    const results = is3D ? resultsStore.results3D : resultsStore.results;
-    const solverDiags = (results as any)?.solverDiagnostics ?? [];
-    lastSolverDiagnostics = solverDiags
-      .filter((d: any) => d.severity === 'error' || d.severity === 'warning')
-      .map((d: any) => ({ code: d.code, severity: d.severity, message: d.message }));
-
-    chatMessages.push({
+    chat.messages.push({
       role: 'system',
-      text: lastSolverDiagnostics.length > 0
-        ? tp('ai.appliedWithIssues', { n: lastSolverDiagnostics.length })
-        : t('ai.applied'),
+      tone: outcome.tone,
+      text: tp(outcome.key, { n: outcome.n }),
+      ...(!results && (solved && !solved.ok ? solved.error : uiStore.liveCalcError) ? { detail: solved && !solved.ok ? solved.error : uiStore.liveCalcError! }
+        : drafted?.draft ? { detail: t('ai.prov.appliedNote') } : {}),
     });
+    if (load) chat.messages.push({ role: 'system', tone: load.agrees ? 'info' : 'warning', text: load.text, check: 'load' });
     scrollChatToBottom();
   }
 
-  function handleCancel() {
-    // Revert to previous model via undo
-    historyStore.undo();
-    pendingDraft = null;
-    chatMessages.push({
-      role: 'system',
-      text: t('ai.draftDiscarded'),
-    });
-    scrollChatToBottom();
-  }
-
-  function handleRetry() {
-    // Revert and resend
-    historyStore.undo();
-    pendingDraft = null;
-    if (lastDescription) {
-      handleBuildSend(lastDescription);
+  async function compareInto(index: number, spec: CompareSpec) {
+    const at = chat.messages[index];
+    if (now.modelBusy || chat.pendingDraft || !at) return;
+    const id = ++chat.compareSeq;
+    at.compareId = id;
+    chat.comparing = true;
+    try {
+      const results = await runComparison(spec, (p) => {
+        at.comparisonNow = p.sizing
+          ? tp('compare.progressSizing', { option: p.option, total: p.total, label: p.label, round: p.sizing.round, done: p.sizing.done, groups: p.sizing.total })
+          : tp('compare.progress', { option: p.option, total: p.total, label: p.label });
+      }, (r) => {
+        const { snapshot: _, ...row } = r;
+        at.comparison = [...(Array.isArray(at.comparison) ? at.comparison : []), row];
+      });
+      comparedModels.set(id, results);
+      at.comparison = results.map(({ snapshot: _, ...row }) => row);
+      at.comparisonNow = '';
+      at.recommended = lightestSound(results);
+      scrollChatToBottom();
+    } catch (e) {
+      at.comparison = undefined;
+      at.text = `${at.text}\n\n${t('compare.failed')} ${(e as Error)?.message ?? ''}`;
+    } finally {
+      chat.comparing = false;
     }
   }
 
-  async function handleFixIssues() {
-    if (lastSolverDiagnostics.length === 0 || buildLoading) return;
-    buildLoading = true;
-    buildError = null;
-    justApplied = false;
-
-    chatMessages.push({ role: 'user', text: t('ai.fixRequest') });
-    chatMessages.push({ role: 'ai', text: t('ai.fixing'), isBuilding: true });
-    scrollChatToBottom();
-
+  async function takeCompared(index: number, k: number) {
+    const at = chat.messages[index];
+    const r = at?.compareId === undefined ? undefined : comparedModels.get(at.compareId)?.[k];
+    if (!r || !at || now.modelBusy || chat.pendingDraft) return;
+    chat.comparing = true;
     try {
-      const mode = aiAnalysisMode;
-      const ctx = hasModelOnCanvas ? buildModelContext(modelStore) : undefined;
-      const currentSnap = hasModelOnCanvas ? compactSnapshotForAi($state.snapshot(modelStore.snapshot()) as Record<string, unknown>) : undefined;
-      const resp = await buildModel(
-        'Fix the solver issues in this model',
-        i18n.locale,
-        mode,
-        ctx,
-        currentSnap,
-        conversationHistory.length > 0 ? conversationHistory : undefined,
-        lastSolverDiagnostics,
-      );
-
-      chatMessages = chatMessages.filter(m => !m.isBuilding);
-
-      // Track in conversation history
-      conversationHistory = [
-        ...conversationHistory,
-        { role: 'user', content: 'Fix the solver issues' },
-        { role: 'assistant', content: resp.message || resp.rawAiResponse || '' },
-      ];
-
-      const snap = resp.snapshot;
-      const hasStructure = snap
-        && typeof snap === 'object'
-        && Array.isArray(snap.nodes) && (snap.nodes as unknown[]).length > 0
-        && Array.isArray(snap.elements) && (snap.elements as unknown[]).length > 0;
-
-      if (resp.scopeRefusal || !hasStructure) {
-        chatMessages.push({
-          role: 'ai',
-          text: resp.message || t('ai.couldNotFix'),
-          meta: resp.meta ? { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens } : undefined,
-        });
-        scrollChatToBottom();
-        return;
-      }
-
-      const validation = validateSnapshot(snap);
-      if (!validation.valid) {
-        chatMessages.push({ role: 'ai', text: resp.message || t('ai.fixedHasIssues') });
-        chatMessages.push({ role: 'system', text: `${t('ai.validationFailed')}\n${validation.errors.join('\n')}` });
-        scrollChatToBottom();
-        return;
-      }
-
-      const normalizedSnap = normalizeSnapshotReleases(snap);
-
-      historyStore.pushState();
-      fastRebuild(normalizedSnap as unknown as ModelSnapshot);
-      pendingDraft = normalizedSnap;
-      lastSolverDiagnostics = [];
-
-      chatMessages.push({
-        role: 'ai',
-        text: resp.message,
-        changeSummary: resp.changeSummary,
-        rawAiResponse: resp.rawAiResponse,
-        draft: normalizedSnap,
-        meta: resp.meta ? { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens } : undefined,
-      });
-      scrollChatToBottom();
-    } catch (e: any) {
-      chatMessages = chatMessages.filter(m => !m.isBuilding);
-      chatMessages.push({ role: 'ai', text: e.message || t('ai.fixFailed') });
+      await takeOption(r);
+      at.taken = k;
+      chat.messages.push({ role: 'system', tone: 'success', text: tp('compare.takenMessage', { label: r.label }) });
+      chat.toReview = true;
       scrollChatToBottom();
     } finally {
-      buildLoading = false;
+      chat.comparing = false;
     }
   }
+
+  const EXPLORE_PROMPT = 'Build it now with create_shed or create_roof_truss as you judge best, outside the configurations studied before; do not call knowledge_brief again. What you build is checked and sized with the steel sheet, on the person\'s request.';
+
+  /** What an option costs beyond its draft: seconds of sizing on this device, or the tokens of another AI call. */
+  function knowledgeCost(index: number, c: KnowledgeChoice): { seconds?: number; options?: number; tokens?: number } | null {
+    const k = chat.messages[index]?.knowledge;
+    if (!k) return null;
+    if (c === 'compare' || c === 'optimize') {
+      const alts = c === 'compare' ? k.knowledge.alternatives : optimizeAlternatives($state.snapshot(k.brief) as KnowledgeBrief, $state.snapshot(k.knowledge) as Knowledge);
+      return { seconds: estimateSeconds(alts), options: alts.length };
+    }
+    if (c === 'explore') {
+      const calls = aiTelemetry.session.calls.filter((x) => x.inputTokens > 0);
+      const mean = calls.length ? calls.reduce((n, x) => n + x.inputTokens + x.outputTokens, 0) / calls.length : 12000;
+      return { tokens: Math.round(mean / 100) * 100 };
+    }
+    return null;
+  }
+
+  /** An option of the brief as the draft, remembered as the generator call that builds it. */
+  function draftAlternative(alt: Alternative, from: Pick<ChatMessage, 'request'>, why: string) {
+    chat.history = [
+      ...chat.history,
+      { role: 'user', content: `[${why}: ${alt.label}]` },
+      { role: 'assistant', content: draftTurn(alt.summary, alt.call) },
+    ];
+    if (!chat.pendingDraft) keepBefore();
+    let placed: ReturnType<typeof placeGenerated> | undefined;
+    const draft = placeDraft(() => { placed = placeGenerated(alt.spec, new Date().toISOString()); });
+    chat.pendingDraft = draft;
+    pushDraftMessage({
+      role: 'ai', text: alt.summary, changeSummary: alt.summary, rawAiResponse: `tool_call: ${alt.call.name}(${JSON.stringify(alt.call.input)})`,
+      draft, request: from.request ?? '', generated: alt.spec, generatorAssumptions: placed!.assumptionKeys,
+      assumptions: generatedAssumptions(alt.spec, from.request ?? '', placed!.material, now.inPro, placed!.notes),
+    }, undefined, null);
+    scrollChatToBottom();
+  }
+
+  async function chooseKnowledge(index: number, c: KnowledgeChoice) {
+    const msg = chat.messages[index];
+    const k = msg?.knowledge;
+    if (!msg || !k || k.chosen || now.modelBusy || chat.buildLoading || chat.pendingDraft) return;
+    if (c === 'explore' && refusedByOtherTab()) return;
+    k.chosen = c;
+    const brief = $state.snapshot(k.brief) as KnowledgeBrief;
+    const known = $state.snapshot(k.knowledge) as Knowledge;
+    if (c === 'explore') {
+      void handleBuildSend({ text: t('knowledge.choice.explore'), prompt: EXPLORE_PROMPT });
+      return;
+    }
+    if (c === 'use' || c === 'plain') {
+      draftAlternative(c === 'use' ? known.alternatives[0]! : plainAlternative(brief), msg, `The person chose "${c}" on your brief`);
+      return;
+    }
+    const alts = c === 'compare' ? known.alternatives : optimizeAlternatives(brief, known);
+    chat.messages.push({ role: 'ai', text: t(c === 'compare' ? 'knowledge.comparing' : 'knowledge.optimizing'), comparison: 'running', ...(alts.some((a) => a.spec.tubeJoints) ? { hypotheses: [t('knowledge.tubeJoints')] } : {}) });
+    const at = chat.messages.length - 1;
+    scrollChatToBottom();
+    await compareInto(at, asCompareSpec(alts));
+    const row = chat.messages[at];
+    const results = row?.compareId === undefined ? undefined : comparedModels.get(row.compareId);
+    if (!row || !results?.length) return;
+    const ranked = rankResults(results, brief.objective);
+    row.recommended = ranked[0]!.sound ? ranked[0]!.index : -1;
+    noteDraft(msg, rankedDigest(alts, results, ranked, brief.objective, brief.kind === 'truss' ? brief.spanM * (brief.spacingM ?? 6) : null));
+  }
+
+  $effect(() => {
+    if (!__PUBLIC_FEATURES__.planReading || !planHandoff.pending || chat.buildLoading || now.modelBusy || !now.aiEnabled) return;
+    if (planHandoff.pending.tab !== chat.tabId || aiTabs.askingElsewhere(chat) !== null) return;
+    const p = planHandoff.take()!;
+    chat.reading = p.reading;
+    chat.planFiles = [];
+    tray.take();
+    if (chat.pendingDraft) handleCancel();
+    void handleBuildSend({ text: p.shown, prompt: p.prompt, intent: 'build', keepReading: true });
+  });
+
+  function handleCancel() {
+    if (chat.applying) return;
+    chat.repair = null;
+    settleDraft(chat.messages[chat.pendingIndex], 'discarded');
+    aiTelemetry.discarded();
+    finishReplay();
+    const edited = takeDraftOff();
+    restoreSelfWeight();
+    restoreDraftView();
+    frameModel();
+    chat.pendingDraft = null;
+    chat.pendingIndex = -1;
+    chat.beforeDraft = null;
+    chat.accepted = null;
+    chat.draftStep = null;
+    chat.messages.push({
+      role: 'system',
+      tone: 'info',
+      text: t('ai.draftDiscarded'),
+      ...(edited ? { detail: t('ai.draft.handChangesGone') } : {}),
+    });
+    scrollChatToBottom();
+  }
+
+  function dropLeftDraft() {
+    if (!chat.draftLeft || !chat.shown) return;
+    chat.draftLeft = false;
+    finishReplay();
+    const edited = takeDraftOff();
+    restoreSelfWeight();
+    restoreDraftView();
+    frameModel();
+    chat.pendingDraft = null;
+    chat.beforeDraft = null;
+    chat.accepted = null;
+    chat.draftStep = null;
+    chat.messages.push({ role: 'system', tone: 'info', text: t('ai.draft.leftWithAccount'), ...(edited ? { detail: t('ai.draft.handChangesGone') } : {}) });
+  }
+
+  function showBuildingDraft(resp: BuildModelResponse, request: string, balanceBefore: number | null, before?: ChatMessage) {
+    const spec = resp.building! as AnyBuildingSpec;
+    const draft = placeBuilding(spec);
+    chat.pendingDraft = draft;
+    const kept = carryHandEdits(buildingAssumptions(spec, request, concreteName()), before?.assumptions ?? [], before?.edited ?? []);
+    pushDraftMessage({
+      role: 'ai',
+      text: resp.message,
+      changeSummary: resp.changeSummary,
+      rawAiResponse: resp.rawAiResponse,
+      draft,
+      request,
+      building: spec,
+      assumptions: kept.list,
+      ...(kept.edited.length ? { edited: kept.edited } : {}),
+      meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
+    }, resp.meta, balanceBefore);
+    scrollChatToBottom();
+  }
+  function showBridgeDraft(resp: BuildModelResponse, request: string, balanceBefore: number | null) {
+    const spec = $state.snapshot(resp.bridge!) as BridgeSpec;
+    const draft = placeDraft(() => placeBridge(spec));
+    chat.pendingDraft = draft;
+    pushDraftMessage({
+      role: 'ai',
+      text: resp.message,
+      changeSummary: resp.changeSummary,
+      rawAiResponse: resp.rawAiResponse,
+      draft,
+      request,
+      meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
+    }, resp.meta, balanceBefore);
+    scrollChatToBottom();
+  }
+  function showGeneratedDraft(resp: BuildModelResponse, request: string, balanceBefore: number | null, before?: ChatMessage) {
+    const spec = $state.snapshot(resp.generated!) as GeneratedSpec;
+    let placed: ReturnType<typeof placeGenerated> | undefined;
+    const draft = placeDraft(() => { placed = placeGenerated(spec, new Date().toISOString()); });
+    chat.pendingDraft = draft;
+    const kept = carryHandEdits(generatedAssumptions(spec, request, placed!.material, now.inPro, placed!.notes), before?.assumptions ?? [], before?.edited ?? []);
+    pushDraftMessage({
+      role: 'ai',
+      text: resp.message,
+      changeSummary: resp.changeSummary,
+      rawAiResponse: resp.rawAiResponse,
+      draft,
+      request,
+      generated: spec,
+      generatorAssumptions: placed!.assumptionKeys,
+      assumptions: kept.list,
+      ...(kept.edited.length ? { edited: kept.edited } : {}),
+      meta: { modelUsed: resp.meta.modelUsed, latencyMs: resp.meta.latencyMs, tokens: resp.meta.inputTokens + resp.meta.outputTokens },
+    }, resp.meta, balanceBefore);
+    scrollChatToBottom();
+  }
+
 
   // ─── Fast rebuild (no diff animation) ───
 
-  function fastRebuild(snapshot: ModelSnapshot) {
+  function fastRebuild(snapshot: ModelSnapshot, edits: boolean) {
     // Switch analysis mode if snapshot specifies it
     const snapshotMode = (snapshot as any).analysisMode;
     const snapshotIs3D = is3DWorkspace(snapshotMode);
-    if (snapshotIs3D && !is3DMode) {
+    if (snapshotIs3D && !now.is3DMode) {
       uiStore.analysisMode = uiStore.appMode === 'pro' ? 'pro' : '3d';
-    } else if (snapshotMode === '2d' && is3DMode) {
+    } else if (snapshotMode === '2d' && now.is3DMode) {
       uiStore.analysisMode = '2d';
     }
 
+    tabManager.dropRestoredSolve();
+    drawnOn ??= canvas();
     // Clear results and restore model atomically (preserves materialId/sectionId on elements)
     resultsStore.clear();
-    modelStore.restore(snapshot);
-
-    // Zoom to fit
-    const canvas = viewportCanvas();
-    if (canvas && modelStore.nodes.size > 0) {
-      uiStore.zoomToFit(modelStore.nodes.values(), canvas.width, canvas.height);
-    }
-  }
-
-  // ─── One-click review after build ───
-
-  async function handlePostBuildReview() {
-    justApplied = false;
-    activeTab = 'review';
-    // Small delay so the tab switches visually before the review starts
-    setTimeout(() => handleReview(), 100);
+    try { modelStore.restore(snapshot); } catch (err) { drawnOn = null; throw err; }
+    revealDraft(canvas(), edits);
   }
 
   function handleAbortBuild() {
-    if (abortController) {
-      abortController.abort();
+    if (chat.abortController) {
+      chat.abortController.abort();
     }
   }
 
-  function handleBuildKeydown(e: KeyboardEvent) {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleBuildSend();
-    }
-  }
-
-  // ─── Review handlers ───
-  async function handleReview() {
-    reviewLoading = true;
-    reviewError = null;
-
+  /** Lets go of the account's request the service still holds, which one cut on its way leaves behind. */
+  async function releaseStuck(index: number) {
+    const msg = chat.messages[index];
+    if (!msg || msg.release !== 'offered' || refusedByOtherTab()) return;
+    msg.release = 'running';
     try {
-      const is3D = is3DMode;
-      const results = is3D ? resultsStore.results3D : resultsStore.results;
-      if (!results) {
-        reviewError = t('ai.noResults');
-        return;
-      }
-
-      const artifact = buildArtifact(results as any, modelStore.nodes.size, modelStore.elements.size);
-      reviewResponse = await reviewModel(artifact, i18n.locale);
-    } catch (e: any) {
-      reviewError = e.message || t('ai.unknownError');
-    } finally {
-      reviewLoading = false;
+      await aiApi.releaseInFlight();
+      msg.release = 'done';
+      chat.messages.push({ role: 'system', tone: 'success', text: t('ai.service.released') });
+    } catch {
+      msg.release = 'offered';
+      chat.messages.push({ role: 'system', tone: 'error', text: t('ai.service.releaseFailed') });
     }
+    scrollChatToBottom();
   }
 
-  function severityColor(severity: string): string {
-    switch (severity) {
-      case 'error': return '#e94560';
-      case 'warning': return '#f0a500';
-      case 'info': return '#4fc3f7';
-      default: return '#aaa';
-    }
+  /** A fresh conversation: the chat and what the AI remembers of it go, the model stays. */
+  function newConversation() {
+    if (chat.busy) return;
+    void chat.reset();
   }
 
-  function severityLabel(severity: string): string {
-    switch (severity) {
-      case 'error': return 'ERR';
-      case 'warning': return 'WARN';
-      case 'info': return 'INFO';
-      default: return severity.toUpperCase().slice(0, 4);
-    }
+  async function resumeChat(saved: SavedChat) {
+    if (chat.busy) return;
+    await chat.resume(saved);
+    chat.messages.push({ role: 'system', tone: 'info', text: t('ai.chats.resumed') });
+    showChats = false;
+    scrollChatToBottom();
   }
 
-  function riskColor(risk: string): string {
-    switch (risk) {
-      case 'high': case 'critical': return '#e94560';
-      case 'medium': return '#f0a500';
-      case 'low': return '#4caf50';
-      default: return '#aaa';
+  /** The person's words, or a leading /mode, sent where the mode says. */
+  function send() {
+    if (chat.buildLoading || now.modelBusy || tray.pending > 0) return;
+    const what = composed(chat.input, chat.mode, !!chat.pendingDraft);
+    byHand = false;
+    if (what.do === 'mode') {
+      chat.mode = what.mode;
+      chat.input = '';
+      return;
     }
+    if (what.do !== 'review' && refusedByOtherTab()) return;
+    if (what.do === 'review') {
+      chat.input = '';
+      if (!now.hasModel) { chat.messages.push({ role: 'user', text: what.text || t('ai.chip.review') }, { role: 'system', tone: 'info', text: t('ai.flow.nothingToReview') }); scrollChatToBottom(); return; }
+      void flow.review({ words: what.text });
+      return;
+    }
+    if (what.text.length > MAX_MESSAGE_LENGTH) {
+      chat.buildError = tp('ai.msgTooLong', { max: MAX_MESSAGE_LENGTH });
+      return;
+    }
+    if (!what.text && tray.items.length === 0) return;
+    chat.input = '';
+    void handleBuildSend({ text: what.text, images: tray.take(), ...(what.intent ? { intent: what.intent } : {}) });
   }
 
-  function handleFindingClick(finding: ReviewFinding, index: number) {
-    expandedFinding = expandedFinding === index ? null : index;
-    if (finding.affectedIds.length > 0) {
-      const nodeIds = new Set<number>();
-      const elemIds = new Set<number>();
-      for (const id of finding.affectedIds) {
-        if (modelStore.nodes.has(id)) nodeIds.add(id);
-        if (modelStore.elements.has(id)) elemIds.add(id);
-      }
-      uiStore.setSelection(nodeIds, elemIds);
-    }
+  // Sending leaves the focus on the page, and Escape there still stops what was sent, until the person presses on something outside the panel: from then on Escape on the page is the page's (a tool being drawn, the selection).
+  let escapeStops = false;
+  function pressed(e: PointerEvent) {
+    escapeStops = !!chatContainer?.parentElement?.contains(e.target as Node);
+  }
+
+  /** Escape while something of the panel runs stops that and nothing else. */
+  function stopOnEscape(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    const at = document.activeElement;
+    const onPage = !at || at === document.body;
+    // In another field or dialog it is theirs.
+    if (onPage ? !escapeStops : !chatContainer?.parentElement?.contains(at)) return;
+    if (chat.buildLoading) handleAbortBuild();
+    else if (chat.runNow || chat.reviewing) flow.cancel();
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
   }
 
   /*
@@ -571,221 +1307,208 @@
     </div>
   {/if}
 
-  <!-- Tabs -->
-  <div class="tab-bar">
-    <button class="tab" class:active={activeTab === 'build'} onclick={() => activeTab = 'build'}>{t('ai.tabBuild')}</button>
-    <button class="tab" class:active={activeTab === 'review'} onclick={() => activeTab = 'review'}>{t('ai.tabReview')}</button>
-    <button class="tab" class:active={activeTab === 'explain'} onclick={() => activeTab = 'explain'}>{t('ai.tabExplain')}</button>
-    <button class="tab" class:active={activeTab === 'query'} onclick={() => activeTab = 'query'}>{t('ai.tabQuery')}</button>
-  </div>
+  {#if now.aiEnabled}
+    <AiPanelHeader
+      status={aiKeys.active ? (aiKeys.active.service
+        ? tp('ai.service.using', { provider: modelName(aiKeys.active.model ?? ''), amount: formatTokens(aiService.account?.balance_micros ?? 0, i18n.locale) })
+        : tp('ai.key.using', { provider: PROVIDER_ACCOUNT[aiKeys.active.provider] })) : ''}
+      trial={aiKeys.active?.service && aiService.account && !aiService.funded && !aiService.purchasable && !aiService.account.balance_request ? () => feedbackDialog.requestAiTokens(() => void aiService.refresh()) : undefined}
+      onManage={() => (showKeySettings = true)}
+      manageDisabled={!!chat.pendingDraft || chat.buildLoading}
+      onNew={newConversation}
+      newDisabled={chat.busy || chat.messages.length === 0}
+      onHistory={() => { showKeySettings = false; showChats = true; }}
+      historyDisabled={chat.busy}
+      onHandoff={now.hasModel && !chat.pendingDraft && !chat.buildLoading ? copyForAssistant : undefined}
+    />
+  {/if}
 
-  {#if (!aiEnabled || showKeySettings) && !pendingDraft}
+  {#if (!now.aiEnabled || showKeySettings) && !chat.pendingDraft}
     <div class="drawer-body">
-      <AiKeySettings onDone={aiEnabled ? () => (showKeySettings = false) : undefined} />
+      <AiKeySettings onDone={now.aiEnabled ? () => (showKeySettings = false) : undefined} />
     </div>
-  {:else if activeTab === 'review'}
+  {:else if showChats && !chat.busy}
     <div class="drawer-body">
-      {#if !reviewResponse && !reviewLoading}
-        <button class="action-btn" disabled={!aiEnabled || !hasResults} onclick={handleReview}>
-          {t('ai.reviewModel')}
-        </button>
-        {#if !hasResults}
-          <p class="hint">{t('ai.solveFirst')}</p>
-        {/if}
-      {:else if reviewLoading}
-        <div class="loading-state">
-          <span class="spinner"></span>
-          <span class="loading-text">{t('ai.reviewing')}</span>
-        </div>
-      {/if}
-
-      {#if reviewError}
-        <div class="error-box">{reviewError}</div>
-      {/if}
-
-      {#if reviewResponse}
-        <div class="results">
-          <div class="risk-row">
-            <div class="risk-chip" style="background: {riskColor(reviewResponse.riskLevel)}20; border-color: {riskColor(reviewResponse.riskLevel)}">
-              <span class="risk-dot" style="background: {riskColor(reviewResponse.riskLevel)}"></span>
-              <span class="risk-text" style="color: {riskColor(reviewResponse.riskLevel)}">{reviewResponse.riskLevel.toUpperCase()}</span>
-            </div>
-            <button class="regen-btn" onclick={handleReview} disabled={reviewLoading} title={t('ai.rerunReview')}>↻</button>
-          </div>
-
-          <p class="summary">{reviewResponse.summary}</p>
-
-          {#if reviewResponse.findings.length > 0}
-            <div class="findings">
-              <span class="section-label">{tp('ai.findings', { n: reviewResponse.findings.length })}</span>
-              {#each reviewResponse.findings as finding, i}
-                <div class="finding" class:expanded={expandedFinding === i} role="button" tabindex="0" onclick={() => handleFindingClick(finding, i)} onkeydown={(e) => { if (e.key === 'Enter') handleFindingClick(finding, i); }}>
-                  <div class="finding-header">
-                    <span class="severity-badge" style="background: {severityColor(finding.severity)}">{severityLabel(finding.severity)}</span>
-                    <span class="finding-title">{finding.title}</span>
-                    <span class="finding-chevron">{expandedFinding === i ? '▾' : '▸'}</span>
-                  </div>
-                  {#if expandedFinding === i}
-                    <div class="finding-body">
-                      <p>{finding.explanation}</p>
-                      {#if finding.recommendation}
-                        <p class="recommendation">{finding.recommendation}</p>
-                      {/if}
-                      {#if finding.affectedIds.length > 0}
-                        <div class="finding-actions">
-                          <button class="finding-action" onclick={(e) => { e.stopPropagation(); handleFindingClick(finding, i); }}>{t('ai.zoomToIssue')}</button>
-                        </div>
-                      {/if}
-                    </div>
-                  {/if}
-                </div>
-              {/each}
-            </div>
-          {:else}
-            <p class="no-findings">{t('ai.noFindings')}</p>
-          {/if}
-
-          {#if reviewResponse.reviewOrder.length > 0}
-            <div class="collapsible-section">
-              <span class="section-label">{t('ai.reviewOrder')}</span>
-              <ol>{#each reviewResponse.reviewOrder as step}<li>{step}</li>{/each}</ol>
-            </div>
-          {/if}
-
-          {#if reviewResponse.riskyAssumptions.length > 0}
-            <div class="collapsible-section">
-              <span class="section-label">{t('ai.riskyAssumptions')}</span>
-              <ul>{#each reviewResponse.riskyAssumptions as assumption}<li>{assumption}</li>{/each}</ul>
-            </div>
-          {/if}
-
-          <div class="meta">
-            {reviewResponse.meta.modelUsed} · {reviewResponse.meta.latencyMs}ms · {reviewResponse.meta.inputTokens + reviewResponse.meta.outputTokens} tok
-          </div>
-        </div>
-      {/if}
+      <AiChatHistory open={aiTabs.openIds()} owner={chat.owner} project={chat.project} onResume={(c) => void resumeChat(c)} onBack={() => (showChats = false)} />
     </div>
-
-  {:else if activeTab === 'build'}
-    <div class="build-container">
+  {:else}
+    <div
+      class="build-container"
+      class:dragging
+      role="region"
+      aria-label={t('ai.title')}
+      ondragover={handleDragOver}
+      ondragleave={(e) => { if (e.currentTarget === e.target) dragging = false; }}
+      ondrop={handleDrop}
+      data-testid="ai-build"
+    >
       <!-- Chat messages -->
-      <div class="chat-messages" bind:this={chatContainer}>
-        {#if chatMessages.length === 0}
+      <div class="chat-messages" bind:this={chatContainer} role="log" aria-live="polite" aria-relevant="additions" data-testid="ai-chat-log">
+        {#if chat.messages.length === 0}
           <div class="chat-empty">
             <span class="chat-empty-mark" aria-hidden="true">△</span>
             <p class="chat-empty-title">
-              {hasModelOnCanvas ? t('ai.emptyChange') : t('ai.emptyBuild')}
+              {now.hasModel ? t('ai.emptyChange') : t('ai.emptyBuild')}
             </p>
+            {#if examples.bestAt}<p class="chat-empty-hint" data-testid="ai-best-at">{t(examples.bestAt)}</p>{/if}
+            {#if now.inPro && takesImages}<p class="chat-empty-hint">{t('ai.attach.hintPro')}</p>{/if}
             <div class="chat-empty-chips">
-              {#each (hasModelOnCanvas ? ['ai.exBay', 'ai.exStory', 'ai.exProfile', 'ai.exFrame3'] : ['ai.exBeam', 'ai.exPortal', 'ai.exBridge']) as k (k)}
+              {#each examples.keys as k (k)}
                 <button
                   class="chat-chip"
-                  disabled={!aiEnabled}
-                  onclick={() => (chatInput = t(k))}
-                >{t(k)}</button>
+                  disabled={!now.aiEnabled}
+                  onclick={() => (chat.input = exampleText(k))}
+                >{exampleText(k)}</button>
               {/each}
             </div>
           </div>
         {/if}
-        {#each chatMessages as msg}
+        {#each chat.messages as msg, i}
           <div class="chat-msg chat-{msg.role}" class:building={msg.isBuilding}>
+            {#if msg.role === 'system'}
+              <div class="chat-status tone-{msg.tone ?? 'info'}" role={msg.tone === 'error' ? 'alert' : 'status'} data-testid={msg.check === 'load' ? 'ai-load-check' : 'ai-status'}>
+                <span class="status-icon" aria-hidden="true">{msg.tone === 'success' ? '✓' : msg.tone === 'warning' || msg.tone === 'error' ? '!' : 'i'}</span>
+                <span class="status-body">
+                  <span class="chat-text">{msg.text}</span>
+                  {#if msg.detail}<span class="status-detail">{msg.detail}</span>{/if}
+                  {#if msg.check === 'load'}<details class="status-more" data-testid="ai-load-basis"><summary>{t('ai.load.how')}</summary>{t('ai.load.basis')}</details>{/if}
+                  {#if msg.release && msg.release !== 'done'}
+                    <button type="button" class="next-chip release-btn" disabled={msg.release === 'running'} onclick={() => void releaseStuck(i)} data-testid="ai-release">{t('ai.service.release')}</button>
+                  {/if}
+                </span>
+              </div>
+            {:else}
             <div class="chat-bubble">
               {#if msg.isBuilding}
                 <span class="spinner-sm"></span>
               {/if}
               <span class="chat-text">{msg.text}</span>
             </div>
+            {/if}
+            {#if msg.images?.length}
+              <div class="chat-images">
+                {#each msg.images as img, i (i)}<img src={dataUrl(img)} alt={img.name} />{/each}
+              </div>
+            {/if}
             {#if msg.changeSummary}
               <div class="change-summary">{msg.changeSummary}</div>
             {/if}
-            {#if msg.rawAiResponse}
-              <details class="raw-response">
-                <summary>{t('ai.llmResponse')}</summary>
-                <pre>{msg.rawAiResponse}</pre>
-              </details>
+            {#if msg.comparison}
+              <CompareCard rows={msg.comparison} progress={msg.comparisonNow ?? ''} done={!chat.comparing || msg.recommended !== undefined} recommended={msg.recommended ?? -1} taken={msg.taken ?? -1} hypotheses={msg.hypotheses ?? []} busy={now.modelBusy || !!chat.pendingDraft} onTake={(k) => takeCompared(i, k)} />
             {/if}
-            {#if msg.meta}
-              <div class="chat-meta">{msg.meta.modelUsed} · {msg.meta.latencyMs}ms · {msg.meta.tokens} tok</div>
+            {#if msg.review}
+              <SeniorReviewCard review={msg.review} changed={!!msg.reviewedOn && msg.reviewedOn !== modelKey(chat)} onReadAi={msg.aiReview === undefined && msg.reviewId !== undefined && msg.reviewId === chat.reviewed?.id && !chat.busy ? () => void flow.readWithAi(msg) : undefined} />
+            {/if}
+            {#if msg.aiReview !== undefined}
+              <AiReviewCard review={msg.aiReview} checks={msg.review && msg.review !== 'running' ? msg.review.items : []} error={msg.aiReviewError} busy={chat.busy} onRerun={() => void flow.readWithAi(msg)} />
+            {/if}
+            {#if msg.read}
+              <AiReadFrom read={msg.read} />
+            {/if}
+            {#if __PUBLIC_FEATURES__.aiKnowledge && msg.knowledge}
+              <KnowledgeCard brief={msg.knowledge.brief} knowledge={msg.knowledge.knowledge} chosen={msg.knowledge.chosen} busy={now.modelBusy || chat.buildLoading || !!chat.pendingDraft} estimate={(c) => knowledgeCost(i, c)} onChoose={(c) => chooseKnowledge(i, c)} />
+            {/if}
+            {#if msg.ask}
+              <AiAskCard ask={msg.ask} answered={!!msg.answered} active={!msg.answered && !chat.buildLoading && i === lastAskIndex} onAnswer={(a) => answerAsk(i, a)} />
+            {/if}
+            {#if msg.scope}
+              <AiScopeCard spec={msg.scope.spec} chosen={msg.scope.chosen} active={!msg.scope.chosen && !chat.busy && i === lastScopeIndex} repair={!!msg.scope.repair} kept={chat.scope !== null && !msg.scope.repair && i === lastScopeIndex} onChoose={(way) => chooseScope(i, way)} onAskAgain={() => (chat.scope = null)} />
+            {/if}
+            {#if msg.fromReviewed}<p class="starts-from" data-testid="ai-from-reviewed">{t('ai.flow.fromReviewed')}</p>
+            {:else if msg.fromAsked}<p class="starts-from" data-testid="ai-from-asked">{t('ai.flow.fromAsked')}</p>{/if}
+            {#if msg.footprint && msg.draft && (!msg.fate || msg.fate === 'applied')}
+              <AiFootprint footprint={msg.footprint} beyond={msg.beyond} pending={i === chat.pendingIndex && !!chat.pendingDraft && !chat.buildLoading} onOnlyAsked={msg.intent === 'build' ? undefined : onlyAsked} onOnlySelection={onlySelection} />
+            {/if}
+            {#if msg.draft}
+              <AiDraftCard
+                assumptions={msg.assumptions}
+                findings={msg.findings}
+                trust={msg.trust}
+                pending={i === chat.pendingIndex && !!chat.pendingDraft}
+                fate={msg.fate}
+                editable={!!(msg.building || msg.generated) && !chat.buildLoading}
+                onRedraft={(edits) => handleRedraft(i, edits)}
+                onEditing={(v) => (editingDraft = v)}
+              />
+            {/if}
+            {#if msg.fate && !msg.draft}
+              <div class="chat-meta" data-testid="ai-saved-fate">{t(`ai.draft.fate.${msg.fate}`)}</div>
+            {/if}
+            {#if !msg.isBuilding && (msg.role !== 'system' || msg.retry)}
+              <AiMessageTools {msg} busy={chat.busy && !chat.pendingDraft} onRetry={msg.retry ? () => retry(i) : undefined} onEdit={msg.role === 'user' ? () => editMessage(i) : undefined} />
             {/if}
           </div>
         {/each}
-        {#if buildError}
-          <div class="error-box">{buildError}</div>
+        {#if chat.buildError}
+          <div class="error-box">{chat.buildError}</div>
         {/if}
       </div>
 
-      <!-- Apply / Retry / Cancel bar -->
-      {#if pendingDraft}
-        <div class="draft-actions">
-          <button class="draft-btn draft-apply" onclick={handleApply} disabled={!aiEnabled} data-testid="ai-apply">{t('pro.apply')}</button>
-          <button class="draft-btn draft-retry" onclick={handleRetry} disabled={!aiEnabled}>{t('ai.retry')}</button>
-          <button class="draft-btn draft-cancel" onclick={handleCancel}>{t('app.cancel')}</button>
-        </div>
-      {/if}
-
-      <!-- Fix solver issues -->
-      {#if justApplied && lastSolverDiagnostics.length > 0 && !pendingDraft}
-        <div class="post-build-bar">
-          <button class="post-build-btn fix-issues-btn" onclick={handleFixIssues} disabled={!aiEnabled || buildLoading}>
-            {lastSolverDiagnostics.length > 1 ? tp('ai.fixIssuesMany', { n: lastSolverDiagnostics.length }) : t('ai.fixIssuesOne')}
+      <AiBuildStatus waiting={chat.buildLoading} phase={chat.streamPhase} counts={chat.streamCounts} startedAt={chat.buildStartedAt} />
+      <div class="composer-area">
+        {#if below && chat.messages.length}
+          <button type="button" class="to-end" onclick={toEnd} title={t('ai.msg.toEnd')} aria-label={t('ai.msg.toEnd')} data-testid="ai-to-end">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 3v9.5M3.5 8.5 8 13l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
           </button>
-        </div>
-      {/if}
-
-      <!-- Post-build review shortcut -->
-      {#if justApplied && hasResults && lastSolverDiagnostics.length === 0}
-        <div class="post-build-bar">
-          <button class="post-build-btn" onclick={handlePostBuildReview}>{t('ai.reviewThisModel')}</button>
-        </div>
-      {/if}
-
-      <!-- Chat input -->
-      <div class="chat-input-row">
-        <textarea
-          class="chat-input"
-          placeholder={hasModelOnCanvas ? t('ai.describeChange') : t('ai.describeBuild')}
-          bind:value={chatInput}
-          onkeydown={handleBuildKeydown}
-          disabled={!aiEnabled || buildLoading || !!pendingDraft}
-          rows="2"
-        ></textarea>
-        {#if buildLoading}
-          <button class="chat-send stop-btn" onclick={handleAbortBuild} title={t('ai.stop')}>■</button>
-        {:else}
-          <button class="chat-send" onclick={() => handleBuildSend()} disabled={!aiEnabled || !chatInput.trim() || !!pendingDraft} data-testid="ai-send">→</button>
         {/if}
+        <AiFlowBar
+          {steps}
+          now={chat.applying ? SOLVING : chat.runNow}
+          working={chat.reviewing}
+          keeps={chat.reviewing}
+          stale={chat.staleAsk && !chat.busy}
+          solved={now.hasResults}
+          pending={chat.pendingDraft ? {
+            applyDisabled: !now.aiEnabled || editingDraft || chat.buildLoading,
+            beyond: reachesBeyond(chat.messages[chat.pendingIndex]?.beyond) && chat.messages[chat.pendingIndex]?.intent !== 'build',
+            onOnlySelection: onlySelection,
+            discardDisabled: chat.buildLoading,
+            toFix: editingDraft ? 0 : draftToFix.reduce((n, f) => n + f.count, 0),
+            onApply: () => void handleApply(),
+            onDiscard: handleCancel,
+            onFix: () => void handleBuildSend({ text: t('ai.check.askFixMessage'), checks: [...draftToFix, ...draftIssueLines()].map(findingLine) }),
+          } : null}
+          onStep={step}
+          onContinue={() => flow.fixReviewed()}
+          onReviewAgain={() => void flow.review()}
+          onCancel={chat.applying ? undefined : () => flow.cancel()}
+        />
+        {#if readsPlans && !chat.pendingDraft && !chat.buildLoading && (chat.planFiles.length > 0 || chat.messages.length === 0 || planReading.reading)}
+          <div class="plan-offer" data-testid="ai-plan-offer">
+            <span>{chat.planFiles.length ? t('planRead.offer.files') : planReading.reading ? t('planRead.offer.open') : t('planRead.offer.start')}</span>
+            <button type="button" class="next-chip" onclick={() => { planReading.openWith(chat.planFiles); chat.planFiles = []; tray.take(); }} data-testid="ai-plan-open">{planReading.reading && !chat.planFiles.length ? t('planRead.offer.openBtn') : t('planRead.offer.btn')}</button>
+          </div>
+        {/if}
+        <AiAttachmentStrip {tray} />
+        {#if now.hasModel && !chat.pendingDraft && (uiStore.selectedElements.size > 0 || uiStore.selectedNodes.size > 0)}
+          <p class="selection-chip" data-testid="ai-selection-chip">{uiStore.selectedElements.size > 0 ? tpn('ai.selectionMembers', uiStore.selectedElements.size) : tpn('ai.selectionNodes', uiStore.selectedNodes.size)}</p>
+        {/if}
+        <AiComposer
+          bind:this={composer}
+          bind:value={chat.input}
+          bind:mode={chat.mode}
+          placeholder={chat.pendingDraft ? t('ai.draft.correctPlaceholder') : t('ai.composer.placeholder')}
+          hint={uiStore.isMobile ? (chat.pendingDraft ? t('ai.draft.correctShort') : t('ai.composer.short')) : undefined}
+          disabled={!now.aiEnabled || chat.buildLoading || editingDraft || now.modelBusy}
+          canSend={now.aiEnabled && (!!chat.input.trim() || tray.items.length > 0) && tray.pending === 0 && !editingDraft && !now.modelBusy}
+          loading={chat.buildLoading}
+          correcting={!!chat.pendingDraft}
+          {tray}
+          {takesImages}
+          attachDisabled={!now.aiEnabled || chat.buildLoading || now.modelBusy}
+          onSend={() => send()}
+          onStop={handleAbortBuild}
+          onPaste={handlePaste}
+        />
       </div>
-    </div>
-
-  {:else if activeTab === 'explain'}
-    <div class="drawer-body">
-      <div class="placeholder">
-        <span class="placeholder-icon">?</span>
-        <p>{t('ai.explainPlaceholder')}</p>
-        <p class="hint">{t('ai.comingSoon')}</p>
-      </div>
-    </div>
-
-  {:else if activeTab === 'query'}
-    <div class="drawer-body">
-      <div class="placeholder">
-        <span class="placeholder-icon">⌕</span>
-        <p>{t('ai.queryPlaceholder')}</p>
-        <p class="hint">{t('ai.comingSoon')}</p>
-      </div>
-    </div>
-  {/if}
-
-  {#if aiKeys.active && !showKeySettings}
-    <div class="ai-key-bar" data-testid="ai-key-bar">
-      <span class="ai-key-mark" aria-hidden="true"></span>
-      <span class="ai-key-bar-text">{tp('ai.key.using', { provider: PROVIDER_ACCOUNT[aiKeys.active.provider] })}</span>
-      <button class="ai-key-manage" data-testid="ai-key-manage" disabled={!!pendingDraft || buildLoading} onclick={() => (showKeySettings = true)}>{t('ai.key.manage')}</button>
     </div>
   {/if}
 </svelte:element>
 
 <style>
+  .plan-offer { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0 0 0.4rem; padding: 0.35rem 0.5rem; border: 1px solid var(--st-hair); border-radius: var(--st-radius); background: var(--st-surface-2); font-size: 0.68rem; color: var(--st-text-2); line-height: 1.35; }
+  .plan-offer .next-chip { flex: none; }
+  .release-btn { align-self: flex-start; margin-top: 0.35rem; }
   .ai-drawer {
     width: 380px;
     height: 100%;
@@ -795,42 +1518,6 @@
     flex-direction: column;
     overflow: hidden;
     flex-shrink: 0;
-  }
-
-  .ai-key-bar {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
-    margin: 0;
-    padding: 7px 12px calc(7px + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid var(--st-hair);
-    color: var(--st-text-3);
-    font-size: 0.65rem;
-    line-height: 1.4;
-  }
-  .ai-key-mark {
-    width: 5px;
-    height: 5px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: var(--st-accent);
-  }
-  .ai-key-bar-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  .ai-key-manage {
-    flex-shrink: 0;
-    min-height: 28px;
-    padding: 0 0.6rem;
-    background: none;
-    border: 1px solid var(--st-surface-3);
-    border-radius: 5px;
-    color: var(--st-text-2);
-    font-size: 0.65rem;
-    cursor: pointer;
-  }
-  .ai-key-manage:disabled { opacity: 0.4; cursor: not-allowed; }
-  @media (pointer: coarse) {
-    .ai-key-manage { min-height: 44px; }
   }
 
   /* Docked: the panel owns the box, so this contributes no chrome of its own. */
@@ -843,17 +1530,11 @@
        height to offer — which is the phone sheet, and PRO's desktop drawer.
        Where the parent is ordinary flow the `flex` shorthand is simply
        ignored and the drawer stays content-sized, as it was.
-
-       This is what puts the key bar at the FOOT. Content-sized, it landed
-       directly under the composer with the rest of the panel empty below it
-       on desktop, and at y≈1017 on a 667 px phone — a note about the feature
-       that you had to scroll past the feature to reach.
     */
     flex: 1 1 auto;
     min-height: 0;
   }
-  /* Whatever room is left goes above the note, not below it. */
-  .ai-drawer.ai-docked .ai-key-bar { margin-top: auto; }
+  
 
   .drawer-header {
     display: flex;
@@ -882,48 +1563,7 @@
   }
   .close-btn:hover { color: var(--st-text-2); }
 
-  /* ─── Tabs ───────────────────────────────────────────────────────────
-     A segmented control, not the underlined row this panel used to carry.
-     The four views are one exclusive choice, and a recessed track with a
-     raised active segment says that in the shape itself — an underline only
-     says it in colour. It is also the one piece of chrome here allowed to be
-     more finished than the rest of the app: a real track, a lifted thumb.
-     ─────────────────────────────────────────────────────────────────── */
-  .tab-bar {
-    display: flex;
-    gap: 2px;
-    flex-shrink: 0;
-    margin: 8px 12px 4px;
-    padding: 2px;
-    border-radius: 7px;
-    background: var(--st-surface-2);
-    border: 1px solid var(--st-hair);
-  }
-
-  .tab {
-    flex: 1;
-    padding: 0.34rem 0;
-    background: none;
-    border: none;
-    border-radius: 5px;
-    color: var(--st-text-3);
-    font-size: 0.64rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    cursor: pointer;
-    transition: background 0.15s, color 0.15s;
-  }
-  .tab:hover { color: var(--st-text-2); }
-  .tab.active {
-    color: var(--st-text);
-    background: var(--st-surface-3);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.28);
-  }
-  /* The lit segment is named by a rule under it rather than by tinting the
-     whole chip — the tint would compete with the accent the body already
-     spends on values. */
-  .tab.active { box-shadow: 0 1px 2px rgb(0 0 0 / 0.28), inset 0 -2px 0 -1px var(--st-accent); }
+  
 
   /* ─── Body ─── */
   .drawer-body {
@@ -943,33 +1583,6 @@
     flex-direction: column;
     gap: 0.6rem;
   }
-
-  /* ─── Action button ─── */
-  .action-btn {
-    width: 100%;
-    padding: 0.55rem;
-    background: var(--st-hair);
-    border: 1px solid var(--st-surface-3);
-    border-radius: 4px;
-    color: var(--st-text);
-    cursor: pointer;
-    font-size: 0.78rem;
-    font-weight: 600;
-    transition: all 0.2s;
-  }
-  .action-btn:hover:not(:disabled) { background: var(--st-surface-3); color: var(--st-text); }
-  .action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-
-  /* ─── Loading ─── */
-  .loading-state {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: 1rem 0;
-    color: var(--st-text-3);
-  }
-  .loading-text { font-size: 0.78rem; }
 
   .spinner {
     display: inline-block;
@@ -994,134 +1607,15 @@
 
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  .hint { color: var(--st-hair-strong); font-size: 0.73rem; font-style: italic; margin: 0; }
-
   .error-box {
-    background: color-mix(in srgb, var(--st-accent) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--st-accent) 40%, transparent);
+    background: var(--st-danger-bg);
+    border: 1px solid color-mix(in srgb, var(--st-danger) 40%, transparent);
     border-radius: 4px;
     padding: 0.5rem 0.6rem;
     color: var(--st-text-2);
     font-size: 0.73rem;
     word-break: break-word;
   }
-
-  /* ─── Results ─── */
-  .results { display: flex; flex-direction: column; gap: 0.6rem; }
-
-  .risk-row { display: flex; align-items: center; justify-content: space-between; }
-
-  .risk-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.25rem 0.6rem;
-    border: 1px solid;
-    border-radius: 12px;
-  }
-  .risk-dot { width: 7px; height: 7px; border-radius: 50%; }
-  .risk-text { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; }
-
-  .regen-btn {
-    background: none;
-    border: 1px solid var(--st-hair);
-    color: var(--st-text-3);
-    width: 28px;
-    height: 28px;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 1rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.15s;
-  }
-  .regen-btn:hover:not(:disabled) { border-color: var(--st-accent); color: var(--st-accent); }
-  .regen-btn:disabled { opacity: 0.4; }
-
-  .summary { color: var(--st-text-2); font-size: 0.76rem; line-height: 1.5; margin: 0; }
-
-  /* ─── Findings ─── */
-  .section-label { color: var(--st-text-3); font-size: 0.65rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
-
-  .findings { display: flex; flex-direction: column; gap: 0.35rem; }
-
-  .finding {
-    width: 100%;
-    background: color-mix(in srgb, var(--st-text) 2%, transparent);
-    border: 1px solid var(--st-surface-2);
-    border-radius: 5px;
-    padding: 0;
-    cursor: pointer;
-    text-align: left;
-    color: var(--st-text);
-    transition: border-color 0.15s;
-  }
-  .finding:hover { border-color: var(--st-hair); }
-  .finding.expanded { border-color: var(--st-hair-strong); }
-
-  .finding-header { display: flex; align-items: center; gap: 0.45rem; padding: 0.4rem 0.55rem; }
-
-  .severity-badge {
-    font-size: 0.55rem;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    color: white;
-    padding: 0.1rem 0.35rem;
-    border-radius: 3px;
-    flex-shrink: 0;
-    line-height: 1.3;
-  }
-  .finding-title { flex: 1; font-size: 0.73rem; font-weight: 500; }
-  .finding-chevron { color: var(--st-hair-strong); font-size: 0.65rem; }
-
-  .finding-body { padding: 0.4rem 0.55rem 0.5rem; border-top: 1px solid var(--st-surface-2); }
-  .finding-body p { margin: 0 0 0.3rem; font-size: 0.72rem; color: var(--st-text-2); line-height: 1.45; }
-  .recommendation { color: var(--st-text-2) !important; font-style: italic; }
-
-  .finding-actions { display: flex; gap: 0.4rem; margin-top: 0.3rem; }
-  .finding-action {
-    background: none;
-    border: 1px solid var(--st-hair);
-    color: var(--st-text-3);
-    font-size: 0.65rem;
-    padding: 0.2rem 0.45rem;
-    border-radius: 3px;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .finding-action:hover { border-color: var(--st-accent); color: var(--st-accent); }
-
-  .no-findings { color: var(--st-ok); font-size: 0.73rem; margin: 0; }
-
-  .collapsible-section { font-size: 0.72rem; }
-  .collapsible-section ol, .collapsible-section ul { margin: 0.2rem 0 0; padding-left: 1.1rem; color: var(--st-text-2); line-height: 1.5; }
-
-  .meta { color: var(--st-hair); font-size: 0.6rem; text-align: right; padding-top: 0.3rem; border-top: 1px solid var(--st-surface-2); }
-
-  /* ─── Placeholder tabs ─── */
-  .placeholder {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 2rem 1rem;
-    text-align: center;
-    gap: 0.4rem;
-  }
-  .placeholder-icon {
-    font-size: 1.5rem;
-    color: var(--st-hair);
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    border: 2px solid var(--st-surface-2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 0.3rem;
-  }
-  .placeholder p { color: var(--st-text-3); font-size: 0.75rem; margin: 0; line-height: 1.4; }
 
   /* ─── Build / Chat ─── */
   .build-container {
@@ -1134,10 +1628,10 @@
   .chat-messages {
     flex: 1;
     overflow-y: auto;
-    padding: 0.75rem;
+    padding: 14px 12px;
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 12px;
   }
 
   .chat-empty {
@@ -1197,7 +1691,7 @@
   .chat-msg {
     display: flex;
     flex-direction: column;
-    gap: 0.15rem;
+    gap: 6px;
   }
 
   .chat-user { align-items: flex-end; }
@@ -1205,14 +1699,14 @@
   .chat-system { align-items: center; }
 
   .chat-bubble {
-    max-width: 90%;
-    padding: 0.4rem 0.6rem;
-    border-radius: 6px;
-    font-size: 0.73rem;
-    line-height: 1.45;
+    max-width: 88%;
+    padding: 7px 11px;
+    border-radius: 10px;
+    font-size: 0.76rem;
+    line-height: 1.5;
     display: flex;
     align-items: flex-start;
-    gap: 0.4rem;
+    gap: 8px;
   }
 
   .chat-text {
@@ -1223,23 +1717,52 @@
   .chat-user .chat-bubble {
     background: var(--st-surface-3);
     color: var(--st-text);
-    border-bottom-right-radius: 2px;
+    border-bottom-right-radius: 3px;
   }
 
   .chat-ai .chat-bubble {
-    background: color-mix(in srgb, var(--st-text) 4%, transparent);
-    border: 1px solid var(--st-surface-2);
-    color: var(--st-text-2);
-    border-bottom-left-radius: 2px;
+    max-width: 100%;
+    padding: 0 2px;
+    background: none;
+    color: var(--st-text);
   }
 
-  .chat-system .chat-bubble {
-    background: color-mix(in srgb, var(--st-value) 8%, transparent);
-    border: 1px solid color-mix(in srgb, var(--st-value) 20%, transparent);
-    color: var(--st-accent);
+  .chat-system { align-items: stretch; }
+  .chat-status {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+    padding: 0.35rem 0.55rem;
+    border-radius: 6px;
     font-size: 0.68rem;
-    padding: 0.3rem 0.5rem;
+    line-height: 1.45;
+    color: var(--st-text-2);
   }
+  .status-icon {
+    flex-shrink: 0;
+    width: 15px;
+    height: 15px;
+    margin-top: 1px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 0.58rem;
+    font-weight: 700;
+    color: var(--st-text-3);
+    border: 1px solid currentColor;
+  }
+  .status-body { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+  .status-detail { color: var(--st-text-3); white-space: pre-wrap; }
+  .status-more { color: var(--st-text-3); }
+  .status-more summary { cursor: pointer; }
+  .tone-info { padding-left: 0.2rem; }
+  .tone-success { background: color-mix(in srgb, var(--st-ok) 9%, transparent); }
+  .tone-success .status-icon { color: var(--st-ok); }
+  .tone-success .chat-text { color: var(--st-text); font-weight: 500; }
+  .tone-warning { background: var(--st-warn-bg); }
+  .tone-warning .status-icon, .tone-warning .chat-text { color: var(--st-warn); }
+  .tone-error { background: var(--st-danger-bg); }
+  .tone-error .status-icon, .tone-error .chat-text { color: var(--st-danger); }
 
   .chat-msg.building .chat-bubble {
     color: var(--st-text-3);
@@ -1248,177 +1771,71 @@
 
   .change-summary {
     font-size: 0.62rem;
-    color: var(--st-accent);
+    color: var(--st-text-2);
     padding: 0 0.2rem;
     font-weight: 500;
   }
 
-  .raw-response {
-    font-size: 0.6rem;
-    color: var(--st-text-3);
-    padding: 0.15rem 0.2rem;
-  }
-  .raw-response summary {
-    cursor: pointer;
-    user-select: none;
-  }
-  .raw-response pre {
-    margin: 0.25rem 0 0;
-    padding: 0.4rem;
-    background: var(--st-surface-2);
-    border-radius: 4px;
-    white-space: pre-wrap;
-    word-break: break-all;
-    font-size: 0.55rem;
-    max-height: 200px;
-    overflow-y: auto;
-  }
-
   .chat-meta {
-    color: var(--st-hair);
+    color: var(--st-text-3);
     font-size: 0.58rem;
     padding: 0 0.2rem;
   }
 
-  /* ─── Draft actions (Apply / Retry / Cancel) ─── */
-  .draft-actions {
+
+  .build-container.dragging { outline: 2px dashed var(--st-accent); outline-offset: -4px; }
+  .chat-images { display: flex; flex-wrap: wrap; gap: 4px; max-width: 90%; justify-content: flex-end; }
+  .chat-images img { width: 64px; height: 64px; object-fit: cover; border-radius: 4px; border: 1px solid var(--st-surface-3); }
+  .chat-empty-hint { margin: 0; font-size: 0.68rem; color: var(--st-text-3); text-align: center; max-width: 18rem; }
+
+  .selection-chip { margin: 0 0 0.3rem; font-size: 0.64rem; color: var(--st-text-2); }
+
+  .starts-from { margin: 0; font-size: 0.68rem; line-height: 1.45; color: var(--st-text-2); }
+  .to-end { position: absolute; right: 14px; bottom: calc(100% + 10px); z-index: 5; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid var(--st-hair-strong); background: var(--st-surface-2); color: var(--st-text-2); cursor: pointer; box-shadow: 0 2px 8px color-mix(in srgb, var(--st-bg) 60%, transparent); }
+  .to-end:hover { color: var(--st-text); background: var(--st-surface-3); }
+
+  .composer-area {
+    position: relative;
+    flex-shrink: 0;
     display: flex;
-    gap: 0.4rem;
-    padding: 0.45rem 0.75rem;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--st-hair);
-    flex-shrink: 0;
   }
-
-  .draft-btn {
-    flex: 1;
-    padding: 0.4rem 0;
-    border: 1px solid;
-    border-radius: 5px;
-    font-size: 0.72rem;
-    font-weight: 600;
+  .next-chip {
+    min-height: 28px;
+    padding: 4px 11px;
+    border-radius: 14px;
+    border: 1px solid var(--st-hair-strong);
+    background: none;
+    color: var(--st-interactive);
+    font: inherit;
+    font-size: 0.68rem;
     cursor: pointer;
-    transition: all 0.15s;
   }
+  .next-chip:hover:not(:disabled) { background: var(--st-surface-2); border-color: var(--st-interactive); }
+  .next-chip:disabled { opacity: 0.45; cursor: not-allowed; }
 
-  .draft-apply {
-    background: color-mix(in srgb, var(--st-value) 15%, transparent);
-    border-color: var(--st-accent);
-    color: var(--st-accent);
-  }
-  .draft-apply:hover { background: color-mix(in srgb, var(--st-value) 25%, transparent); }
-
-  .draft-retry {
-    background: rgba(240, 165, 0, 0.1);
-    border-color: var(--st-warn);
-    color: var(--st-warn);
-  }
-  .draft-retry:hover { background: rgba(240, 165, 0, 0.2); }
-
-  .draft-cancel {
-    background: color-mix(in srgb, var(--st-text) 3%, transparent);
-    border-color: var(--st-hair);
-    color: var(--st-text-3);
-  }
-  .draft-cancel:hover { background: color-mix(in srgb, var(--st-text) 6%, transparent); color: var(--st-text-2); }
-
-  /* ─── Post-build review ─── */
-  .post-build-bar {
-    display: flex;
-    padding: 0.35rem 0.75rem;
-    border-top: 1px solid var(--st-hair);
-    flex-shrink: 0;
-  }
-
-  .post-build-btn {
-    width: 100%;
-    padding: 0.35rem 0;
-    background: rgba(79, 195, 247, 0.08);
-    border: 1px solid rgba(79, 195, 247, 0.3);
-    border-radius: 5px;
-    color: var(--st-info);
-    font-size: 0.7rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .post-build-btn:hover {
-    background: rgba(79, 195, 247, 0.15);
-    border-color: rgba(79, 195, 247, 0.5);
-  }
-  .fix-issues-btn {
-    background: rgba(240, 165, 0, 0.08);
-    border-color: rgba(240, 165, 0, 0.3);
-    color: var(--st-warn);
-  }
-  .fix-issues-btn:hover {
-    background: rgba(240, 165, 0, 0.15);
-    border-color: rgba(240, 165, 0, 0.5);
-  }
-  .fix-issues-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-
-  .chat-input-row {
-    display: flex;
-    gap: 0.4rem;
-    padding: 0.5rem 0.75rem;
-    border-top: 1px solid var(--st-hair);
-    flex-shrink: 0;
-    align-items: flex-end;
-  }
-
-  .chat-input {
-    flex: 1;
-    background: var(--st-hair);
-    border: 1px solid var(--st-surface-3);
-    border-radius: 6px;
-    color: var(--st-text);
-    font-size: 0.75rem;
-    padding: 0.4rem 0.5rem;
-    resize: none;
-    line-height: 1.4;
-    font-family: inherit;
-  }
-  .chat-input:focus {
-    outline: none;
-    border-color: var(--st-accent);
-  }
-  .chat-input::placeholder {
-    color: var(--st-hair-strong);
-  }
-  .chat-input:disabled {
-    opacity: 0.5;
-  }
-
-  .chat-send {
-    width: 36px;
-    height: 36px;
-    background: var(--st-hair);
-    border: 1px solid var(--st-surface-3);
-    border-radius: 6px;
-    color: var(--st-text);
-    font-size: 1rem;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.15s;
-    flex-shrink: 0;
-  }
-  .chat-send:hover:not(:disabled) {
-    background: var(--st-surface-3);
-    border-color: var(--st-accent);
-    color: var(--st-accent);
-  }
-  .chat-send:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-  .stop-btn {
-    background: color-mix(in srgb, var(--st-accent) 15%, transparent);
-    border-color: var(--st-text-2);
-    color: var(--st-text-2);
-    font-size: 0.7rem;
-  }
-  .stop-btn:hover {
-    background: color-mix(in srgb, var(--st-accent) 30%, transparent);
+  /* The phone's sheet: one conversation to read and one row to write in, at sizes a thumb and an eye can use. */
+  @media (max-width: 767px) {
+    .chat-messages { min-height: 0; padding: 10px 12px; overscroll-behavior: contain; }
+    .chat-bubble { font-size: 0.9rem; line-height: 1.45; padding: 9px 13px; border-radius: 14px; }
+    .chat-user .chat-bubble { background: color-mix(in srgb, var(--st-interactive) 14%, var(--st-surface)); }
+    .chat-ai .chat-bubble { padding: 0; }
+    .chat-msg > :global(:is(.ask-card, .draft-card, .senior, .ai-review, .knowledge, .compare)) { zoom: 1.18; }
+    .chat-status { font-size: 0.8rem; }
+    .change-summary, .chat-meta, .selection-chip { font-size: 0.75rem; }
+    .chat-empty { flex: none; margin: auto 0; padding: 4px 0; }
+    .chat-empty-mark { display: none; }
+    .chat-empty-title { font-size: 0.95rem; }
+    .chat-empty-hint { font-size: 0.78rem; max-width: 22rem; }
+    .chat-empty-chips { max-width: none; gap: 6px; margin-top: 6px; }
+    .chat-chip { min-height: 44px; padding: 8px 12px; border-radius: 10px; font-size: 0.82rem; line-height: 1.35; }
+    .composer-area { gap: 8px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); }
+    .to-end { width: 40px; height: 40px; }
+    .starts-from { font-size: 0.78rem; }
+    .next-chip { flex: none; min-height: 40px; padding: 6px 14px; border-radius: 20px; font-size: 0.82rem; }
+    .plan-offer { margin: 0; padding: 4px 6px 4px 10px; font-size: 0.78rem; }
   }
 </style>

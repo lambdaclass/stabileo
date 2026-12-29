@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   import { t, tp } from '../../../lib/i18n';
   import { applyPendingUpdate, federation, linkIfc, prepareUpdate, relinkReference, referenceAvailable, removeLink, setLinkVisible, type Discipline, type LinkedModel } from '../../../lib/store/federation.svelte';
 
@@ -61,8 +61,7 @@
 </script>
 
 <section class:pk-card={!embedded} class:lm-sub={embedded} data-testid="linked-models-card">
-  {#if embedded}<h5 class="lm-h">{t('linked.title')}</h5>{:else}<h4 class="pk-heading">{t('linked.title')}</h4>{/if}
-  <Hint text={t('linked.hint')} />
+  {#if embedded}<h5 class="lm-h">{t('linked.title')}<InfoTip text={t('linked.hint')} /></h5>{:else}<h4 class="pk-heading">{t('linked.title')}<InfoTip text={t('linked.hint')} /></h4>{/if}
   <div class="pk-row">
     <select bind:value={discipline} aria-label={t('fed.ui.discipline')} data-testid="linked-discipline">
       {#each DISCIPLINES as d (d)}<option value={d}>{t(`fed.disc.${d}`)}</option>{/each}

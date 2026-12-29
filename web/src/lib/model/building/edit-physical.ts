@@ -116,6 +116,7 @@ export function replaceBeam(g: Picked, c: BeamChange): number | null {
   const sh = beamShape(g);
   if (!sh) return null;
   let out: number | null = null;
+  const before = modelStore.snapshot();
   modelStore.batch(() => {
     removeMembers(g);
     const typology = c.typology ?? sh.typology;
@@ -124,7 +125,7 @@ export function replaceBeam(g: Picked, c: BeamChange): number | null {
       materialId: c.materialId ?? sh.materialId, axisZ: c.axisZ ?? sh.axisZ, ...(typology ? { typology } : {}),
       ...(c.rect && c.sectionId === undefined ? {} : { sectionId: c.sectionId ?? sh.sectionId }),
     });
-    if (r.groupId === undefined) return;
+    if (r.groupId === undefined) { modelStore.restore(before); return; }
     modelStore.renameGroup(r.groupId, g.name);
     const placed = modelStore.model.groups.get(r.groupId)! as Picked;
     const extra: Partial<PhysicalData> = {};
@@ -463,7 +464,8 @@ export function deleteElements(list: readonly Picked[], keep?: number): number {
       const fresh = modelStore.model.groups.get(g.id);
       if (!fresh) continue;
       const pair = g.physical.kind === 'beam' ? slabsAlong(g) : [];
-      const mid = g.physical.kind === 'beam' ? (() => { const s = beamShape(g)!; return { p: { x: (s.a.x + s.b.x) / 2, y: (s.a.y + s.b.y) / 2 }, level: s.level }; })() : null;
+      const shape = g.physical.kind === 'beam' ? beamShape(g) : null;
+      const mid = shape ? { p: { x: (shape.a.x + shape.b.x) / 2, y: (shape.a.y + shape.b.y) / 2 }, level: shape.level } : null;
       const kept = keep !== undefined && pair.includes(keep) ? slabAsWas(keep) : null;
       removeMembers(fresh);
       n++;
@@ -542,8 +544,8 @@ export function selectPhysical(ids: readonly number[], add = false): void {
     const g = modelStore.model.groups.get(id);
     if (!g || g.kind !== PHYSICAL_GROUP_KIND) continue;
     for (const e of g.members.elements ?? []) els.add(e);
-    // A stair is picked whole, as a plate is, even put on its supports as loads with nothing of its own to light.
-    if (plateEntry(id) || isCirculation(g)) plates.push(id);
+    // A stair is picked whole, as a plate is, and so is anything with nothing of its own to light: a stair put on its supports as loads, a wall carried as a load.
+    if (plateEntry(id) || isCirculation(g) || (!(g.members.elements ?? []).length && !(g.members.quads ?? []).length && !(g.members.plates ?? []).length)) plates.push(id);
     else for (const q of g.members.quads ?? []) shells.add(`q${q}`);
   }
   uiStore.setSelection(new Set(add ? uiStore.selectedNodes : []), els, true, shells);

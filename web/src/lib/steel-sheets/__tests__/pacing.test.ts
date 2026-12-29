@@ -1,3 +1,4 @@
+import { deserializeProject, serializeProject } from '../../store/file';
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import * as sheetModule from '../sheet';
 import * as liveCalc from '../../engine/live-calc';
@@ -38,18 +39,18 @@ async function shed() {
   expect(solveForDesign()).toBe(true);
 }
 
-describe('a long run on the steel sheet lets the page draw and shows how far it has got', { timeout: 45_000 }, () => {
+describe('a long run on the steel sheet lets the page draw and shows how far it has got', { timeout: 120_000 }, () => {
   beforeAll(async () => { await initSolver(); });
   beforeEach(() => { uiStore.analysisMode = 'pro'; });
   afterEach(() => { vi.restoreAllMocks(); uiStore.analysisMode = '3d'; });
 
   it('checking a few members at a time gives the same verifications as checking them at once', async () => {
     await shed();
-    const md = { elements: modelStore.elements, nodes: modelStore.nodes, sections: modelStore.sections, materials: modelStore.materials, supports: modelStore.supports };
+    const md = { elements: modelStore.elements, nodes: modelStore.nodes, sections: modelStore.sections, materials: modelStore.materials, supports: modelStore.supports, designData: modelStore.designData };
     const perCombo = activePerCombo3D();
     const { demands, stations } = computeStationDemands(perCombo, activeCombinations(), md as never);
     const lengths = new Map([...steelLengths(modelStore.model as never)].map(([id, l]) => [id, { L: l.L, Lb: l.Lb, chain: l.chain, freeEnd: l.freeEnd, flanges: l.flanges }]));
-    const whole = runSteelVerification(resultsStore.results3D!, md as never, demands, stations, lengths, amplifiedByCompression([resultsStore.results3D!, ...perCombo.values()]));
+    const whole = runSteelVerification(resultsStore.results3D!, md as never, demands, stations, lengths, amplifiedByCompression(perCombo.values()));
     const it = steelVerificationSteps();
     const done: number[] = [];
     let r = it.next();
@@ -163,6 +164,32 @@ describe('a long run on the steel sheet lets the page draw and shows how far it 
     historyStore.undo();
     expect(modelStore.sections.get(modelStore.elements.get(ids[2]!)!.sectionId)!.name).toBe(p.name);
   });
+  it('another project opened while a correction runs stops it at the next stage, and nothing is written into the project opened', async () => {
+    modelStore.clear();
+    const empty = serializeProject();
+    const emptySections = [...modelStore.sections.values()].map((x) => x.name).sort();
+    for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
+    historyStore.clear(); steelSheets.clear();
+    const p = PROFILE_FAMILIES.IPE[0]!;
+    const sid = modelStore.addSection({ name: p.name, profileFamily: p.family, ...profileToSectionFull(p) } as never);
+    const mid = modelStore.addMaterial({ name: 'S235', e: 200000, nu: 0.3, rho: 78.5, fy: 235, fu: 360 } as never);
+    const n = [modelStore.addNode(0, 0, 0), modelStore.addNode(0, 0, 4), modelStore.addNode(6, 0, 4), modelStore.addNode(6, 0, 0)];
+    const ids = [modelStore.addElement(n[0]!, n[1]!, 'frame'), modelStore.addElement(n[3]!, n[2]!, 'frame'), modelStore.addElement(n[1]!, n[2]!, 'frame')];
+    for (const id of ids) { modelStore.updateElementSection(id, sid); modelStore.updateElementMaterial(id, mid); }
+    modelStore.addSupport(n[0]!, 'fixed3d');
+    modelStore.addSupport(n[3]!, 'fixed3d');
+    modelStore.addDistributedLoad3D(ids[2]!, 0, 0, -20, -20, modelStore.model.loadCases[0]!.id);
+    expect(solveForDesign()).toBe(true);
+    await steelSheets.verify();
+    const run = steelSheets.correctFailing();
+    while (steelSheets.progress?.stage !== 'searching') await new Promise((r) => setTimeout(r, 0));
+    expect(deserializeProject(empty)).toBe(true);
+    await run;
+    expect(steelSheets.busy).toBe(false);
+    expect(modelStore.elements.size).toBe(0);
+    expect([...modelStore.sections.values()].map((x) => x.name).sort()).toEqual(emptySections);
+  });
+
   it('a check the engine refuses says so once and is not started again on its own', async () => {
     await shed();
     vi.spyOn(sheetModule, 'buildSheetSteps').mockImplementation(() => { throw new EngineCheckError('the steel check', 'boom'); });

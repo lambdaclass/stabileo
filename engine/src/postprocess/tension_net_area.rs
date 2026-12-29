@@ -87,6 +87,8 @@ pub enum EndConnection {
         #[serde(default)]
         length_mm: Option<f64>,
     },
+    /// A solid round bar threaded at its end and held by a nut or a turnbuckle (J.3.6).
+    Threaded,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -103,6 +105,11 @@ pub enum GeometryKind {
     L,
     #[serde(rename = "plate")]
     Plate,
+    /// A solid round bar: a tie («tensor») threaded at its ends.
+    #[serde(rename = "rod")]
+    Rod,
+    #[serde(rename = "tube")]
+    Tube,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -145,6 +152,12 @@ fn refuse_as(code: &'static str, variant: &'static str) -> Refusal {
 #[serde(tag = "step", rename_all = "camelCase")]
 pub enum Event {
     WeldNoHoles,
+    Threaded {
+        #[serde(rename = "Ag")]
+        ag: f64,
+        #[serde(rename = "Ae")]
+        ae: f64,
+    },
     #[serde(rename_all = "camelCase")]
     PlateTable {
         #[serde(rename = "L")]
@@ -163,6 +176,10 @@ pub enum Event {
         clause: &'static str,
     },
     All {
+        #[serde(rename = "Ae")]
+        ae: f64,
+    },
+    TubePerimeter {
         #[serde(rename = "Ae")]
         ae: f64,
     },
@@ -282,6 +299,9 @@ pub fn geometry_answer(s: &NetAreaSection) -> Result<GeometryAnswer, String> {
     if let Some((k, v)) = non_finite(s) {
         return Err(format!("tension geometry: {k} = {v} is not finite"));
     }
+    if single_tube(s) {
+        return Ok(GeometryAnswer::Kind { kind: GeometryKind::Tube, options: connected_options(GeometryKind::Tube) });
+    }
     Ok(match tension_geometry(s) {
         Ok(g) => GeometryAnswer::Kind { kind: g.kind, options: connected_options(g.kind) },
         Err(refused) => GeometryAnswer::Refused { refused },
@@ -345,6 +365,12 @@ fn single(s: &NetAreaSection) -> Result<Geometry, Refusal> {
             }
             Ok(Geometry { kind: GeometryKind::L, h, b, tw: t, tf: t, count: 1.0 })
         }
+        Some("rod") => {
+            let Some(d) = pos(s.h) else {
+                return Err(refuse_as("dimensions", "rod"));
+            };
+            Ok(Geometry { kind: GeometryKind::Rod, h: d, b: d, tw: d / 2.0, tf: d / 2.0, count: 1.0 })
+        }
         Some("rect") => {
             let (Some(h), Some(b)) = (pos(s.h), pos(s.b)) else {
                 return Err(refuse_as("dimensions", "plate"));
@@ -362,7 +388,7 @@ pub fn connected_options(kind: GeometryKind) -> &'static [Connected] {
         GeometryKind::I | GeometryKind::U => &[Connected::Flanges, Connected::Web, Connected::All],
         GeometryKind::T => &[Connected::Flange, Connected::Web, Connected::All],
         GeometryKind::L => &[Connected::LegH, Connected::LegB, Connected::All],
-        GeometryKind::Plate => &[Connected::All],
+        GeometryKind::Plate | GeometryKind::Rod | GeometryKind::Tube => &[Connected::All],
     }
 }
 
@@ -384,7 +410,9 @@ fn connected_parts(g: &Geometry, c: Connected) -> Option<Parts> {
     }
     let Geometry { h, b, tw, tf, .. } = *g;
     match g.kind {
+        GeometryKind::Tube => None,
         GeometryKind::Plate => Some(Parts { conn: vec![Elem { area: h * tw, t: tw, width: h }], x_bar: None }),
+        GeometryKind::Rod => Some(Parts { conn: vec![Elem { area: std::f64::consts::PI * h * h / 4.0, t: h, width: h }], x_bar: None }),
         GeometryKind::L => {
             let t = tw;
             if c == Connected::All {
@@ -480,14 +508,43 @@ fn u_from_x_bar(x_bar: f64, l: f64, a_conn: f64, ag: f64, events: &mut Vec<Event
     u
 }
 
+fn single_tube(s: &NetAreaSection) -> bool {
+    !s.drawn && matches!(s.shape.as_deref(), Some("RHS" | "CHS")) && s.arrangement.as_deref().is_none_or(|a| a == "single")
+}
+
+/// CIRSOC 302-2005 §2.1(1)(a), to which D.3 sends tubes: welded continuously around its perimeter,
+/// a tube takes A = Ag and U = 1 (as AISC 360 Table D3.1 case 1). Its other ends, a slotted tube
+/// on a concentric gusset or a pair of side plates, need the slot and the weld and are refused.
+fn tube_end(section: &NetAreaSection, end: &EndConnection) -> Result<EndNetArea, Refusal> {
+    let Some(ag) = pos(section.a) else {
+        return Err(refuse("area"));
+    };
+    match end {
+        EndConnection::Welded { connected: Connected::All, weld: WeldLayout::Transverse | WeldLayout::LongitudinalAndTransverse, .. } => {
+            Ok(EndNetArea { ag, an: ag, u: 1.0, ae: ag, clause: "302:2.1(1)(a)", x_bar: None, l: None, events: vec![Event::TubePerimeter { ae: ag }] })
+        }
+        _ => Err(refuse("tube")),
+    }
+}
+
 pub fn end_net_area(section: &NetAreaSection, end: &EndConnection) -> Result<EndNetArea, Refusal> {
+    if single_tube(section) {
+        return tube_end(section, end);
+    }
     let g = tension_geometry(section)?;
     let Some(ag) = pos(section.a) else {
         return Err(refuse("area"));
     };
     let connected = match end {
         EndConnection::Bolted { connected, .. } | EndConnection::Welded { connected, .. } => *connected,
+        EndConnection::Threaded => Connected::All,
     };
+    // A thread is cut only on a round bar; a round bar is threaded or welded, not bolted through.
+    match (g.kind == GeometryKind::Rod, end) {
+        (false, EndConnection::Threaded) => return Err(refuse("threadedNotRod")),
+        (true, EndConnection::Bolted { .. }) => return Err(refuse("rodBolted")),
+        _ => {}
+    }
     let Some(parts) = connected_parts(&g, connected) else {
         return Err(refuse("connectedForShape"));
     };
@@ -496,6 +553,14 @@ pub fn end_net_area(section: &NetAreaSection, end: &EndConnection) -> Result<End
     let is_all = connected == Connected::All;
     let plate = g.kind == GeometryKind::Plate;
     let mut events = Vec::new();
+
+    if matches!(end, EndConnection::Threaded) {
+        // A threaded end breaks at its thread: J.3.6 takes Fnt = 0,75·Fu on the nominal area at
+        // φ = 0,75, which is D.2(b) on Ae = 0,75·Ag. A welded round bar is read as any welded end.
+        let ae = 0.75 * ag;
+        events.push(Event::Threaded { ag, ae });
+        return Ok(EndNetArea { ag, an: ae, u: 1.0, ae, clause: "J.3.6", x_bar: None, l: None, events });
+    }
 
     match end {
         EndConnection::Welded { weld, length_mm, .. } => {
@@ -644,6 +709,8 @@ pub fn end_net_area(section: &NetAreaSection, end: &EndConnection) -> Result<End
             events.push(Event::AeAn { an, u, ae: an * u });
             Ok(EndNetArea { ag, an, u, ae: an * u, clause: "D.3.1", x_bar: Some(x_bar), l: Some(l), events })
         }
+        // Read above, before any other end.
+        EndConnection::Threaded => unreachable!("a threaded end is read before the bolted and welded ones"),
     }
 }
 
@@ -662,6 +729,7 @@ fn end_non_finite(end: &EndConnection) -> Option<(&'static str, f64)> {
             ("sMm", stagger.as_ref().and_then(|s| s.s_mm)), ("gMm", stagger.as_ref().and_then(|s| s.g_mm)),
         ],
         EndConnection::Welded { length_mm, .. } => vec![("lengthMm", *length_mm)],
+        EndConnection::Threaded => vec![],
     };
     fields.into_iter().find_map(|(k, v)| v.filter(|x| !x.is_finite()).map(|x| (k, x)))
 }

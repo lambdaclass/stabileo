@@ -97,8 +97,13 @@ describe('the loads-by-target index', () => {
   it('a quad and a plate with the same number keep their loads apart, in the index, the area loads and on delete', () => {
     const n = [modelStore.addNode(0, 0, 0), modelStore.addNode(4, 0, 0), modelStore.addNode(4, 4, 0), modelStore.addNode(0, 4, 0)];
     const quad = modelStore.addQuad([n[0]!, n[1]!, n[2]!, n[3]!], 1, 0.2);
-    const plate = modelStore.addPlate([n[0]!, n[1]!, n[2]!], 1, 0.2);
-    expect(plate).toBe(quad);
+    const made = modelStore.addPlate([n[0]!, n[1]!, n[2]!], 1, 0.2);
+    // New shells never share a number; a project saved before they were numbered together can.
+    const saved = JSON.parse(JSON.stringify(modelStore.snapshot())) as { plates: Array<[number, { id: number }]> };
+    saved.plates = saved.plates.map(([id, p]) => (id === made ? [quad, { ...p, id: quad }] : [id, p]));
+    modelStore.restore(saved as never);
+    const plate = quad;
+    expect(modelStore.plates.get(plate)?.nodes).toHaveLength(3);
     const build = () => {
       modelStore.addLoadEntry({ type: 'surface3d', data: { id: 0, quadId: quad, q: -3, caseId: 1 } } as Load);
       modelStore.addLoadEntry({ type: 'surface3d', data: { id: 0, quadId: plate, on: 'plate', q: -5, caseId: 1 } } as Load);
@@ -125,7 +130,10 @@ describe('the loads-by-target index', () => {
     modelStore.clear();
     const m = [modelStore.addNode(0, 0, 0), modelStore.addNode(4, 0, 0), modelStore.addNode(4, 4, 0), modelStore.addNode(0, 4, 0)];
     expect(modelStore.addQuad([m[0]!, m[1]!, m[2]!, m[3]!], 1, 0.2)).toBe(quad);
-    expect(modelStore.addPlate([m[0]!, m[1]!, m[2]!], 1, 0.2)).toBe(plate);
+    const again1 = modelStore.addPlate([m[0]!, m[1]!, m[2]!], 1, 0.2);
+    const resaved = JSON.parse(JSON.stringify(modelStore.snapshot())) as { plates: Array<[number, { id: number }]> };
+    resaved.plates = resaved.plates.map(([id, p]) => (id === again1 ? [plate, { ...p, id: plate }] : [id, p]));
+    modelStore.restore(resaved as never);
     build();
     const again = plain(modelStore.loads);
     const keptOnQuad = again.filter((l) => !(l.data as { on?: string }).on);
@@ -223,5 +231,5 @@ describe('the loads-by-target index', () => {
     expect(hitsOf(inPlace)).toEqual([]);
     expect(hitsOf(storeListEdit)).toEqual([]);
     expect(hitsOf(targetWrite)).toEqual([]);
-  });
+  }, 60_000);
 });

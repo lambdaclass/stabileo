@@ -1,0 +1,63 @@
+{
+  "source": "P. Fajfar, \"A nonlinear analysis method for performance based seismic design\", Earthquake Spectra 16(3), 573-592, August 2000, doi:10.1193/1.1586128. Read in full from the author's version posted by the Institute of Structural Engineering, Earthquake Engineering and Construction IT (IKPIR), Faculty of Civil and Geodetic Engineering, University of Ljubljana: https://ikpir.com/data/bibliografije/att/1085537.fulltext.pdf (20 numbered pages, headed with the journal reference). Equation, figure and page numbers below are that copy's; values were transcribed by hand from its text and figures.",
+  "g": 9.81,
+  "spectrum": {
+    "where": "Fig. 1a (p. 3)",
+    "damping": 0.05,
+    "normalizedTo": "peak ground acceleration 1.0 g",
+    "atZero": 1.0,
+    "plateau": 2.5,
+    "tb": 0.15,
+    "tc": 0.6,
+    "descending": "1.5/T, that is 2.5 Tc/T",
+    "cutOff": 3.0
+  },
+  "equations": {
+    "1": "S_de = T^2 / (4 pi^2) S_ae",
+    "2": "S_a = S_ae / R_mu",
+    "3": "S_d = mu / R_mu S_de",
+    "4": "R_mu = (mu - 1) T / T_C + 1 for T < T_C",
+    "5": "R_mu = mu for T >= T_C",
+    "6": "P = p M Phi",
+    "13": "m* = sum m_i Phi_i",
+    "14": "D* = D_t / Gamma",
+    "15": "F* = V / Gamma",
+    "17": "Gamma = sum m_i Phi_i / sum m_i Phi_i^2",
+    "18": "T* = 2 pi sqrt(m* D*_y / F*_y)",
+    "19": "S_a = F* / m*",
+    "20": "R_mu = S_ae(T*) / S_ay",
+    "21": "S_d = S_de(T*) for T* >= T_C",
+    "22": "mu = R_mu",
+    "23": "mu = (R_mu - 1) T_C / T* + 1 for T* < T_C",
+    "24": "S_d = S_de / R_mu (1 + (R_mu - 1) T_C / T*)",
+    "dt": "D_t = Gamma S_d (Step 6)"
+  },
+  "example": {
+    "where": "Test example, pp. 11-14, Figs. 4 to 7",
+    "building": "Four-storey reinforced concrete frame building tested pseudo-dynamically at ELSA (JRC Ispra), designed to Eurocode 8 (ENV, 1994) as a high-ductility structure for 0.3 g; base shear coefficient 0.15",
+    "storeyHeights": [3.5, 3.0, 3.0, 3.0],
+    "bays": [4.0, 6.0],
+    "framesAcross": [5.0, 5.0],
+    "sections": {"columns": "40/40", "centralColumn": "45/45", "beams": "30/45"},
+    "masses": [87, 86, 86, 83],
+    "phi": [0.28, 0.52, 0.76, 1.0],
+    "printed": {
+      "P": [0.293, 0.539, 0.787, 1.0],
+      "mStar": 217,
+      "gamma": 1.34,
+      "FyStar": 830,
+      "DyStarCm": 6.1,
+      "TStar": 0.79,
+      "Say": 0.39,
+      "SayMs2": 3.82,
+      "levels": {
+        "0.6": {"Sae": 1.14, "SdeCm": 17.7, "Rmu": 2.9, "mu": 2.9, "SdCm": 17.7, "DtCm": 23.7},
+        "0.3": {"SdCm": 8.9, "mu": 1.5, "DtCm": 11.9},
+        "0.15": {"SdeCm": 4.4, "DtCm": 5.9}
+      },
+      "pages": {"P": "p. 12", "mStar": "p. 12", "gamma": "p. 12", "FyStar": "p. 12", "DyStarCm": "p. 12", "TStar": "p. 12", "Say": "p. 12", "SayMs2": "p. 12", "0.6": "pp. 13-14", "0.3": "p. 14", "0.15": "p. 14"}
+    },
+    "pushover": "DRAIN-2DX, lateral forces P, base shear against top displacement (Fig. 5); results at the target displacement enveloped over pushing in both directions (Fig. 7)",
+    "figure7": "Read from Fig. 7 (no values printed): at 0.6 g the three lower storeys drift about equally and the top storey much less; the caption gives the largest element rotation, 2.2 %"
+  }
+}

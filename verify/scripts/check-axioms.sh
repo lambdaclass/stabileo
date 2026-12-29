@@ -113,7 +113,7 @@ theorems=(
 	# buckling
 	Certify.buckling_enclosure
 	Certify.buckling_criticalFactor_mem
-	# modal: counting (Sylvester/Finsler), eigenvalue inclusion, Kahan
+	# modal: counting (Sylvester/Finsler), eigenvalue inclusion, Kahan, Cholesky pencil transfer
 	Certify.count_le_of_pos_on
 	"Certify.count_le_of_pos_on'"
 	Certify.count_le_of_pos_on_ker
@@ -122,12 +122,24 @@ theorems=(
 	Certify.count_le_of_finsler
 	Certify.count_le_of_finsler_gram
 	Certify.exists_eigenvalue_near
+	Certify.modal_pencil_cholesky_change_of_variables
+	Certify.modal_pencil_residual_and_kahan_transfer
 	Certify.kahan_count_of_sep
 	Certify.kahan_union_count
 	Certify.kahan_lower_count
-	# member forces
+	# multi-point constraints and inclined supports
+	Certify.constrained_reduced_to_free_error_bound
+	Certify.matrix_two_norm_le_one_inf_bound
+	Certify.matrix_two_norm_le_gram_gershgorin
+	Certify.reduced_system_sympart_and_quad_identity
+	Certify.inclined_rotation_frobenius_norm_bound
+	Certify.inclined_global_error_bound
+	# member forces, diagrams, deflections, reactions, and design checks
 	Certify.abs_mulVec_sub_le
 	Certify.force_bound
+	Certify.beam_hermite_basis_and_quadratic_chord_bound
+	Certify.reaction_and_station_linear_bound
+	Certify.design_utilization_interval_and_aisc_h1_boundary
 	# plastic collapse
 	Certify.Plastic.bern_bound
 	Certify.Plastic.static_sound
@@ -137,6 +149,33 @@ theorems=(
 	Certify.Combo.case_sound
 	Certify.Combo.check_sound_disp
 	Certify.Combo.check_sound_quantities
+	# P-Delta second-order stability and Newton-Kantorovich certificates
+	Certify.pdelta_amplification_coercivity_bound
+	Certify.pdelta_coercive_jacobian_norm_bound
+	Certify.pdelta_newton_kantorovich_quadratic_contraction
+	Certify.pdelta_exact_solution_stability_margin
+	Certify.pdelta_gram_certificate_sound
+	Certify.PDelta.check_sound
+	Certify.PDelta.check_sound_stability
+	# time-history dynamics (Newmark/HHT-alpha stability and Rayleigh energy identities)
+	Certify.newmark_unconditional_and_conditional_stability
+	Certify.symm_quad_form_diff
+	Certify.rayleigh_damping_psd_and_decay
+	Certify.hht_alpha_routh_hurwitz_inequalities
+	Certify.hht_alpha_charpoly_bilinear_reduction
+	Certify.hht_alpha_unconditional_routh_hurwitz
+	Certify.newmark_avg_accel_mdof_energy_conservation
+	# harmonic steady-state response (rotated coercivity and Gram/Gershgorin soundness)
+	Certify.harmonic_shifted_coercivity_identity
+	Certify.harmonic_rayleigh_shifted_matrix_formula
+	Certify.harmonic_shifted_coercivity_lower_bound
+	Certify.harmonic_aposteriori_error_and_amplitude_bound
+	Certify.harmonic_gram_certificate_sound
+	# response spectrum (SRSS / CQC modal correlation, perturbation, and effective mass)
+	Certify.spectral_cqc_der_kiureghian_properties
+	Certify.spectral_srss_perturbation_and_cqc_abs_bound
+	Certify.spectral_cqc_two_mode_coercivity_sandwich
+	Certify.spectral_modal_participation_and_meff_enclosure
 )
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

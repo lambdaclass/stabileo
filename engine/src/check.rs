@@ -230,7 +230,7 @@ mod tests {
         assert!(!c.pass);
         assert_eq!(c.not_evaluated.as_ref().map(|r| r.key.as_str()), Some("c301.refuse.capacityUnusable"));
         assert!(c.ratio.is_infinite());
-        let r = check_member(&m, &Cirsoc301DesignForces { element_id: 1, nu: 10.0, mu_strong: f64::NAN, mu_weak: 0.0, vu: 0.0 });
+        let r = check_member(&m, &Cirsoc301DesignForces { element_id: 1, nu: 10.0, mu_strong: f64::NAN, mu_weak: 0.0, vu: 0.0, tu: 0.0 });
         assert!(!r.pass && !r.flexure_strong.pass);
         assert!(r.unevaluated.contains(&"flexureStrong".to_string()), "{:?}", r.unevaluated);
         let held = check_compression(&issue_467_box(), 0.003);

@@ -3,7 +3,6 @@
    * The beams that take the slab as their flange: every beam, or a list built by typing their
    * names or from what is selected in the model, its entries ticked to be removed or shown.
    */
-  import Hint from '../Hint.svelte';
   import { t, tp } from '../../../lib/i18n';
   import { modelStore, uiStore } from '../../../lib/store';
   import { designData } from '../../../lib/store/design-data';
@@ -58,7 +57,7 @@
         <button type="button" onclick={() => add(inModel)} data-testid="dd-flange-add">{t('designData.flange.addSelected')}</button>
       </div>
     {:else}
-      <Hint text={t('designData.flange.selectHint')} />
+      <p class="pk-hint">{t('designData.flange.selectHint')}</p>
     {/if}
 
     {#if listed.length}

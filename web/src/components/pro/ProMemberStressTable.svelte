@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../InfoTip.svelte';
   import { downloadResultText } from '../../lib/export/provenance-attach';
   /**
    * Signed normal stress along the members of the result set on screen: at each station, the
@@ -63,7 +64,7 @@
 </div>
 <div class="pro-res-table-wrap">
   <table class="pro-res-table" data-testid="ms-table">
-    <thead><tr><th>{t('pro.elemLabel')}</th><th>x (m)</th><th>{t('mstress.tension')} (MPa)</th><th>{t('mstress.compression')} (MPa)</th></tr></thead>
+    <thead><tr><th>{t('pro.elemLabel')}<InfoTip text={t('mstress.note')} /></th><th>x (m)</th><th>{t('mstress.tension')} (MPa)</th><th>{t('mstress.compression')} (MPa)</th></tr></thead>
     <tbody>
       {#each rows.slice(0, ROW_CAP) as r, i (i)}
         <tr onclick={() => pick(r.elementId)} style="cursor:pointer" title={r.basis === 'bounds' ? t('mstress.boundsHint') : undefined}>
@@ -77,12 +78,11 @@
   </table>
   {#if rows.length > ROW_CAP}<p class="ms-note">{tp('tables.capped', { shown: ROW_CAP, total: rows.length })}</p>{/if}
   {#if unread > 0}<p class="ms-note">{tp('mstress.unread', { n: unread })}</p>{/if}
-  <p class="ms-note">{t('mstress.note')}</p>
 </div>
 
 <style>
   .ms-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0 6px; font-size: 0.62rem; color: var(--st-text-2); }
   .ms-bar label { display: inline-flex; gap: 4px; align-items: center; }
   .ms-csv { margin-left: auto; min-height: 22px; padding: 0.1rem 0.5rem; font-size: 0.62rem; }
-  .ms-note { margin: 4px 0; font-size: 0.6rem; color: var(--st-text-3); }
+  .ms-note { margin: 4px 0; font-size: 0.62rem; color: var(--st-text-3); }
 </style>

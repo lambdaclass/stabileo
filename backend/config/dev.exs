@@ -75,8 +75,27 @@ config :cors_plug,
     "http://localhost:4173"
   ]
 
+config :stabileo_ai,
+  payments: [
+    source: System.get_env("AI_PAYMENT_SOURCE"),
+    stripe_secret_key: System.get_env("STRIPE_SECRET_KEY"),
+    stripe_webhook_secret: System.get_env("STRIPE_WEBHOOK_SECRET")
+  ],
+  openrouter: [
+    api_key: System.get_env("OPENROUTER_API_KEY"),
+    base_url: System.get_env("OPENROUTER_BASE_URL")
+  ]
+
 config :stabileo_marketing,
   meta_pixel_id: System.get_env("META_PIXEL_ID"),
   meta_capi_access_token: System.get_env("META_CAPI_ACCESS_TOKEN"),
   meta_capi_test_event_code: System.get_env("META_CAPI_TEST_EVENT_CODE"),
-  gtm_container_id: System.get_env("GTM_CONTAINER_ID")
+  gtm_container_id: System.get_env("GTM_CONTAINER_ID"),
+  tiktok_pixel_id: System.get_env("TIKTOK_PIXEL_ID"),
+  tiktok_events_access_token: System.get_env("TIKTOK_EVENTS_ACCESS_TOKEN"),
+  tiktok_test_event_code: System.get_env("TIKTOK_TEST_EVENT_CODE"),
+  x_pixel_id: System.get_env("X_PIXEL_ID"),
+  x_conversions_access_token: System.get_env("X_CONVERSIONS_ACCESS_TOKEN"),
+  x_sign_up_event_id: System.get_env("X_SIGN_UP_EVENT_ID"),
+  x_first_save_event_id: System.get_env("X_FIRST_SAVE_EVENT_ID"),
+  x_activation_event_id: System.get_env("X_ACTIVATION_EVENT_ID")

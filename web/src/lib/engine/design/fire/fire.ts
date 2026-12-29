@@ -9,8 +9,8 @@
  *  · the standard fire, ISO 834: θg = 20 + 345·log10(8t + 1);
  *  · ky,θ and kE,θ of Table 3.1, interpolated linearly (the values of the in-repo reference
  *    `engine/tests/reference/domains/materials/fire_resistance.rs`);
- *  · the critical temperature as the θ at which ky,θ equals the utilization in fire μ0 (the method
- *    of that reference, uniform temperature, no instability);
+ *  · the critical temperature of 4.2.4 eq. (4.22) from the utilization in fire μ0 (uniform
+ *    temperature, no instability);
  *  · the section factor Am/V of Table 4.2, contour or box, three or four sides;
  *  · the steel temperature, unprotected by 4.2.5.1 (αc = 25 W/m²K, εm·εf = 0,7, ca(θ) of 3.4.1.2,
  *    ρa = 7850 kg/m³, steps of 5 s) and protected by 4.2.5.2 eq. (4.27), with the protection's
@@ -60,16 +60,13 @@ export const ky = (theta: number): number => interp(KY, theta);
 /** Elastic modulus reduction factor kE,θ. */
 export const kE = (theta: number): number => interp(KE, theta);
 
-/** The temperature at which ky,θ falls to μ0, °C (400 °C for μ0 ≥ 1, 1100 °C below the table). */
+/**
+ * The critical temperature of EN 1993-1-2 4.2.4 eq. (4.22), °C, for μ0 between 0,013 and 1 (the
+ * equation has no root above about 1,03, and the utilization row already fails at 1).
+ */
 export function criticalTemperature(mu0: number): number {
-  if (mu0 >= 1) return 400;
-  const last = KY[KY.length - 1]!;
-  if (mu0 <= last[1]) return last[0];
-  for (let i = 1; i < KY.length; i++) {
-    const [t0, k0] = KY[i - 1]!, [t1, k1] = KY[i]!;
-    if (mu0 <= k0 && mu0 >= k1 && k0 !== k1) return t0 + ((k0 - mu0) * (t1 - t0)) / (k0 - k1);
-  }
-  return 400;
+  const m = Math.min(Math.max(mu0, 0.013), 1);
+  return 39.19 * Math.log(1 / (0.9674 * m ** 3.833) - 1) + 482;
 }
 
 // ─── Section factor, EN 1993-1-2 Table 4.2 ───
@@ -156,7 +153,7 @@ export function steelFireRows(o: { amv: number; mu0: number; rMinutes: number; p
     { ...row(code, 'utilization', 'Utilization in fire', '4.2.4', 'μ0 = Efi,d / Rfi,d,0', o.mu0, 1, '', [inp('μ0', o.mu0)]), demand: r3(o.mu0) },
     row(code, 'steelTemperature', 'Steel temperature after R', o.protection ? '4.2.5.2' : '4.2.5.1', 'θa(R) ≤ θcr', thA, thCr, '°C',
       [inp('R', o.rMinutes, 'min'), inp('θg(R)', iso834(o.rMinutes), '°C'), inp('θcr', thCr, '°C'), ...heat],
-      { derivation: ['θcr: ky,θ = μ0 (Table 3.1)', 'CIRSOC 301 Apéndice 4: R in minutes; protection thickness from the maker\'s tests'] }),
+      { derivation: ['θcr = 39,19·ln[1/(0,9674·μ0^3,833) − 1] + 482 (4.22)', 'CIRSOC 301 Apéndice 4: R in minutes; protection thickness from the maker\'s tests'] }),
   ];
 }
 

@@ -60,10 +60,8 @@ test.describe('@slow memoria', () => {
     await page.getByTestId('desk-run').click();
     await expect(page.getByTestId('desk-report')).toBeVisible({ timeout: 120_000 });
     await leaveDesign(page);
-    await designPlace(page, 'steel');
-    const stage = page.getByTestId('steel-sheet-documents');
-    if (await stage.getAttribute('open') === null) await stage.locator('> summary').click();
-    await stage.getByTestId('memoria-open').click();
+    await designPlace(page, 'documents');
+    await page.getByTestId('memoria-open').first().click();
     const doc = page.frameLocator('[data-testid="memoria-preview"]');
     await expect(doc.locator('body')).toContainText(/Steel members|Barras de acero/);
     await expect(doc.locator('body')).toContainText(/Within the limit|Dentro del límite|Exceeds|Excede/);

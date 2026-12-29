@@ -2,6 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { historyStore, modelStore, uiStore } from '..';
 import { applyPlateMeshes, clearPlateMesh, createPlate, planPlateMesh } from '../physical-plates';
 
+/** A triangle given the id of a quad, as a project saved before shells shared their numbering can hold. */
+function numberPlateAs(plate: number, id: number): number {
+  const s = modelStore.snapshot();
+  s.plates = (s.plates ?? []).map(([k, p]) => (k === plate ? [id, { ...p, id }] : [k, p])) as typeof s.plates;
+  modelStore.restore(s);
+  return id;
+}
+
+
 beforeEach(() => { modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro'; });
 afterEach(() => vi.restoreAllMocks());
 
@@ -20,8 +29,8 @@ describe('bulk removal', () => {
     const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(2, 0, 0);
     const c = modelStore.addNode(2, 2, 0), d = modelStore.addNode(0, 2, 0);
     const q = modelStore.addQuad([a, b, c, d], 1, .2);
-    const p = modelStore.addPlate([a, b, c], 1, .2);
-    expect(p).toBe(q);
+    const p = numberPlateAs(modelStore.addPlate([a, b, c], 1, .2), q);
+    expect(modelStore.quads.has(p) && modelStore.plates.has(p)).toBe(true);
     const group = modelStore.addGroup('shells', 'selection', { quads: [q], plates: [p] });
     modelStore.addSurfaceLoad3D(q, 5);
     modelStore.addSurfaceLoad3D(p, 7, 1, { on: 'plate' });

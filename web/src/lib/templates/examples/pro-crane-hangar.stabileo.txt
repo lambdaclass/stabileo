@@ -231,18 +231,20 @@ node 222 23.4 35.625 6.5
 material 1 name="Acero F-24" e=200000 nu=0.3 rho=77 alpha=0.000012 fy=240 fu=370 gradeId="iram-f24"
 section 1 name="HEB 400" profileFamily="HEB" shape="H" a=0.0198 iy=0.0005768 iz=0.0001082 b=0.3 h=0.4 tw=0.0135 tf=0.024
 section 2 name="HEB 160" profileFamily="HEB" shape="H" a=0.00543 iy=0.00002492 iz=0.00000889 b=0.16 h=0.16 tw=0.008 tf=0.013
-section 3 name="L 76.2x76.2x9.5" profileFamily="L" shape="L" a=0.001364 iy=7.19991e-7 iz=7.19991e-7 b=0.0762 h=0.0762 t=0.0095
+section 3 name="L 127x127x9.5" profileFamily="L" shape="L" a=0.002344 iy=0.00000355844 iz=0.00000355844 b=0.127 h=0.127 t=0.0095
 section 4 name="IPE 450" profileFamily="IPE" shape="I" a=0.00988 iy=0.0003374 iz=0.00001676 b=0.19 h=0.45 tw=0.0094 tf=0.0146
-section 5 name="UPN 160" profileFamily="UPN" shape="U" a=0.0024 iy=0.00000925 iz=8.53e-7 b=0.065 h=0.16 tw=0.0075 tf=0.0105
-section 6 name="HEB 300" profileFamily="HEB" shape="H" a=0.0149 iy=0.0002517 iz=0.00008563 b=0.3 h=0.3 tw=0.011 tf=0.019
+section 5 name="Pentaka C 300x80x30x2" profileFamily="PKC" shape="C" a=0.001014 iy=0.0000132138 iz=8.796e-7 j=1.35e-9 b=0.08 h=0.3 tw=0.002 tf=0.002 t=0.03
+section 6 name="Pentaka C 200x80x30x2" profileFamily="PKC" shape="C" a=0.000814 iy=0.0000050862 iz=7.745e-7 j=1.08e-9 b=0.08 h=0.2 tw=0.002 tf=0.002 t=0.03
+section 7 name="L 152x152x9.5" profileFamily="L" shape="L" a=0.002825 iy=0.00000625261 iz=0.00000625261 b=0.1524 h=0.1524 t=0.0095
+section 8 name="HEB 300" profileFamily="HEB" shape="H" a=0.0149 iy=0.0002517 iz=0.00008563 b=0.3 h=0.3 tw=0.011 tf=0.019
 member 1 frame 1 2 materialId=1 sectionId=1
 member 2 frame 2 3 materialId=1 sectionId=1
 member 3 frame 3 4 materialId=1 sectionId=1
-member 4 frame 2 5 materialId=1 sectionId=6
+member 4 frame 2 5 materialId=1 sectionId=8
 member 5 frame 6 7 materialId=1 sectionId=1
 member 6 frame 7 8 materialId=1 sectionId=1
 member 7 frame 8 9 materialId=1 sectionId=1
-member 8 frame 7 10 materialId=1 sectionId=6
+member 8 frame 7 10 materialId=1 sectionId=8
 member 9 frame 4 11 materialId=1 sectionId=2
 member 10 frame 3 12 materialId=1 sectionId=2
 member 11 truss 12 11 materialId=1 sectionId=3
@@ -293,11 +295,11 @@ member 55 truss 8 31 materialId=1 sectionId=3
 member 56 frame 33 34 materialId=1 sectionId=1
 member 57 frame 34 35 materialId=1 sectionId=1
 member 58 frame 35 36 materialId=1 sectionId=1
-member 59 frame 34 37 materialId=1 sectionId=6
+member 59 frame 34 37 materialId=1 sectionId=8
 member 60 frame 38 39 materialId=1 sectionId=1
 member 61 frame 39 40 materialId=1 sectionId=1
 member 62 frame 40 41 materialId=1 sectionId=1
-member 63 frame 39 42 materialId=1 sectionId=6
+member 63 frame 39 42 materialId=1 sectionId=8
 member 64 frame 36 43 materialId=1 sectionId=2
 member 65 frame 35 44 materialId=1 sectionId=2
 member 66 truss 44 43 materialId=1 sectionId=3
@@ -348,11 +350,11 @@ member 110 truss 40 63 materialId=1 sectionId=3
 member 111 frame 65 66 materialId=1 sectionId=1
 member 112 frame 66 67 materialId=1 sectionId=1
 member 113 frame 67 68 materialId=1 sectionId=1
-member 114 frame 66 69 materialId=1 sectionId=6
+member 114 frame 66 69 materialId=1 sectionId=8
 member 115 frame 70 71 materialId=1 sectionId=1
 member 116 frame 71 72 materialId=1 sectionId=1
 member 117 frame 72 73 materialId=1 sectionId=1
-member 118 frame 71 74 materialId=1 sectionId=6
+member 118 frame 71 74 materialId=1 sectionId=8
 member 119 frame 68 75 materialId=1 sectionId=2
 member 120 frame 67 76 materialId=1 sectionId=2
 member 121 truss 76 75 materialId=1 sectionId=3
@@ -403,11 +405,11 @@ member 165 truss 72 95 materialId=1 sectionId=3
 member 166 frame 97 98 materialId=1 sectionId=1
 member 167 frame 98 99 materialId=1 sectionId=1
 member 168 frame 99 100 materialId=1 sectionId=1
-member 169 frame 98 101 materialId=1 sectionId=6
+member 169 frame 98 101 materialId=1 sectionId=8
 member 170 frame 102 103 materialId=1 sectionId=1
 member 171 frame 103 104 materialId=1 sectionId=1
 member 172 frame 104 105 materialId=1 sectionId=1
-member 173 frame 103 106 materialId=1 sectionId=6
+member 173 frame 103 106 materialId=1 sectionId=8
 member 174 frame 100 107 materialId=1 sectionId=2
 member 175 frame 99 108 materialId=1 sectionId=2
 member 176 truss 108 107 materialId=1 sectionId=3
@@ -458,11 +460,11 @@ member 220 truss 104 127 materialId=1 sectionId=3
 member 221 frame 129 130 materialId=1 sectionId=1
 member 222 frame 130 131 materialId=1 sectionId=1
 member 223 frame 131 132 materialId=1 sectionId=1
-member 224 frame 130 133 materialId=1 sectionId=6
+member 224 frame 130 133 materialId=1 sectionId=8
 member 225 frame 134 135 materialId=1 sectionId=1
 member 226 frame 135 136 materialId=1 sectionId=1
 member 227 frame 136 137 materialId=1 sectionId=1
-member 228 frame 135 138 materialId=1 sectionId=6
+member 228 frame 135 138 materialId=1 sectionId=8
 member 229 frame 132 139 materialId=1 sectionId=2
 member 230 frame 131 140 materialId=1 sectionId=2
 member 231 truss 140 139 materialId=1 sectionId=3
@@ -513,11 +515,11 @@ member 275 truss 136 159 materialId=1 sectionId=3
 member 276 frame 161 162 materialId=1 sectionId=1
 member 277 frame 162 163 materialId=1 sectionId=1
 member 278 frame 163 164 materialId=1 sectionId=1
-member 279 frame 162 165 materialId=1 sectionId=6
+member 279 frame 162 165 materialId=1 sectionId=8
 member 280 frame 166 167 materialId=1 sectionId=1
 member 281 frame 167 168 materialId=1 sectionId=1
 member 282 frame 168 169 materialId=1 sectionId=1
-member 283 frame 167 170 materialId=1 sectionId=6
+member 283 frame 167 170 materialId=1 sectionId=8
 member 284 frame 164 171 materialId=1 sectionId=2
 member 285 frame 163 172 materialId=1 sectionId=2
 member 286 truss 172 171 materialId=1 sectionId=3
@@ -605,103 +607,103 @@ member 367 frame 138 220 materialId=1 sectionId=4
 member 368 frame 220 221 materialId=1 sectionId=4
 member 369 frame 221 222 materialId=1 sectionId=4
 member 370 frame 222 170 materialId=1 sectionId=4
-member 371 frame 4 36 materialId=1 sectionId=5
-member 372 frame 36 68 materialId=1 sectionId=5
-member 373 frame 68 100 materialId=1 sectionId=5
-member 374 frame 100 132 materialId=1 sectionId=5
-member 375 frame 132 164 materialId=1 sectionId=5
-member 376 frame 11 43 materialId=1 sectionId=5
-member 377 frame 43 75 materialId=1 sectionId=5
-member 378 frame 75 107 materialId=1 sectionId=5
-member 379 frame 107 139 materialId=1 sectionId=5
-member 380 frame 139 171 materialId=1 sectionId=5
-member 381 frame 13 45 materialId=1 sectionId=5
-member 382 frame 45 77 materialId=1 sectionId=5
-member 383 frame 77 109 materialId=1 sectionId=5
-member 384 frame 109 141 materialId=1 sectionId=5
-member 385 frame 141 173 materialId=1 sectionId=5
-member 386 frame 15 47 materialId=1 sectionId=5
-member 387 frame 47 79 materialId=1 sectionId=5
-member 388 frame 79 111 materialId=1 sectionId=5
-member 389 frame 111 143 materialId=1 sectionId=5
-member 390 frame 143 175 materialId=1 sectionId=5
-member 391 frame 17 49 materialId=1 sectionId=5
-member 392 frame 49 81 materialId=1 sectionId=5
-member 393 frame 81 113 materialId=1 sectionId=5
-member 394 frame 113 145 materialId=1 sectionId=5
-member 395 frame 145 177 materialId=1 sectionId=5
-member 396 frame 19 51 materialId=1 sectionId=5
-member 397 frame 51 83 materialId=1 sectionId=5
-member 398 frame 83 115 materialId=1 sectionId=5
-member 399 frame 115 147 materialId=1 sectionId=5
-member 400 frame 147 179 materialId=1 sectionId=5
-member 401 frame 21 53 materialId=1 sectionId=5
-member 402 frame 53 85 materialId=1 sectionId=5
-member 403 frame 85 117 materialId=1 sectionId=5
-member 404 frame 117 149 materialId=1 sectionId=5
-member 405 frame 149 181 materialId=1 sectionId=5
-member 406 frame 23 55 materialId=1 sectionId=5
-member 407 frame 55 87 materialId=1 sectionId=5
-member 408 frame 87 119 materialId=1 sectionId=5
-member 409 frame 119 151 materialId=1 sectionId=5
-member 410 frame 151 183 materialId=1 sectionId=5
-member 411 frame 25 57 materialId=1 sectionId=5
-member 412 frame 57 89 materialId=1 sectionId=5
-member 413 frame 89 121 materialId=1 sectionId=5
-member 414 frame 121 153 materialId=1 sectionId=5
-member 415 frame 153 185 materialId=1 sectionId=5
-member 416 frame 27 59 materialId=1 sectionId=5
-member 417 frame 59 91 materialId=1 sectionId=5
-member 418 frame 91 123 materialId=1 sectionId=5
-member 419 frame 123 155 materialId=1 sectionId=5
-member 420 frame 155 187 materialId=1 sectionId=5
-member 421 frame 29 61 materialId=1 sectionId=5
-member 422 frame 61 93 materialId=1 sectionId=5
-member 423 frame 93 125 materialId=1 sectionId=5
-member 424 frame 125 157 materialId=1 sectionId=5
-member 425 frame 157 189 materialId=1 sectionId=5
-member 426 frame 31 63 materialId=1 sectionId=5
-member 427 frame 63 95 materialId=1 sectionId=5
-member 428 frame 95 127 materialId=1 sectionId=5
-member 429 frame 127 159 materialId=1 sectionId=5
-member 430 frame 159 191 materialId=1 sectionId=5
-member 431 frame 9 41 materialId=1 sectionId=5
-member 432 frame 41 73 materialId=1 sectionId=5
-member 433 frame 73 105 materialId=1 sectionId=5
-member 434 frame 105 137 materialId=1 sectionId=5
-member 435 frame 137 169 materialId=1 sectionId=5
-member 436 truss 4 45 materialId=1 sectionId=3
-member 437 truss 13 36 materialId=1 sectionId=3
-member 438 truss 13 49 materialId=1 sectionId=3
-member 439 truss 17 45 materialId=1 sectionId=3
-member 440 truss 17 53 materialId=1 sectionId=3
-member 441 truss 21 49 materialId=1 sectionId=3
-member 442 truss 21 57 materialId=1 sectionId=3
-member 443 truss 25 53 materialId=1 sectionId=3
-member 444 truss 25 61 materialId=1 sectionId=3
-member 445 truss 29 57 materialId=1 sectionId=3
-member 446 truss 29 41 materialId=1 sectionId=3
-member 447 truss 9 61 materialId=1 sectionId=3
-member 448 truss 1 34 materialId=1 sectionId=3
-member 449 truss 33 2 materialId=1 sectionId=3
-member 450 truss 6 39 materialId=1 sectionId=3
-member 451 truss 38 7 materialId=1 sectionId=3
-member 452 truss 132 173 materialId=1 sectionId=3
-member 453 truss 141 164 materialId=1 sectionId=3
-member 454 truss 141 177 materialId=1 sectionId=3
-member 455 truss 145 173 materialId=1 sectionId=3
-member 456 truss 145 181 materialId=1 sectionId=3
-member 457 truss 149 177 materialId=1 sectionId=3
-member 458 truss 149 185 materialId=1 sectionId=3
-member 459 truss 153 181 materialId=1 sectionId=3
-member 460 truss 153 189 materialId=1 sectionId=3
-member 461 truss 157 185 materialId=1 sectionId=3
-member 462 truss 157 169 materialId=1 sectionId=3
-member 463 truss 137 189 materialId=1 sectionId=3
-member 464 truss 129 162 materialId=1 sectionId=3
-member 465 truss 161 130 materialId=1 sectionId=3
-member 466 truss 134 167 materialId=1 sectionId=3
-member 467 truss 166 135 materialId=1 sectionId=3
+member 371 frame 4 36 materialId=1 sectionId=6 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 372 frame 36 68 materialId=1 sectionId=6 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 373 frame 68 100 materialId=1 sectionId=6 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 374 frame 100 132 materialId=1 sectionId=6 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 375 frame 132 164 materialId=1 sectionId=6 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 376 frame 11 43 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 377 frame 43 75 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 378 frame 75 107 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 379 frame 107 139 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 380 frame 139 171 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 381 frame 13 45 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 382 frame 45 77 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 383 frame 77 109 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 384 frame 109 141 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 385 frame 141 173 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 386 frame 15 47 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 387 frame 47 79 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 388 frame 79 111 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 389 frame 111 143 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 390 frame 143 175 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 391 frame 17 49 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 392 frame 49 81 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 393 frame 81 113 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 394 frame 113 145 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 395 frame 145 177 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 396 frame 19 51 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 397 frame 51 83 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 398 frame 83 115 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 399 frame 115 147 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 400 frame 147 179 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 401 frame 21 53 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 402 frame 53 85 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 403 frame 85 117 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 404 frame 117 149 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 405 frame 149 181 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 406 frame 23 55 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 407 frame 55 87 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 408 frame 87 119 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 409 frame 119 151 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 410 frame 151 183 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 411 frame 25 57 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 412 frame 57 89 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 413 frame 89 121 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 414 frame 121 153 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 415 frame 153 185 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 416 frame 27 59 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 417 frame 59 91 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 418 frame 91 123 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 419 frame 123 155 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 420 frame 155 187 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 421 frame 29 61 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 422 frame 61 93 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 423 frame 93 125 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 424 frame 125 157 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 425 frame 157 189 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 426 frame 31 63 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 427 frame 63 95 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 428 frame 95 127 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 429 frame 127 159 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 430 frame 159 191 materialId=1 sectionId=5 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 431 frame 9 41 materialId=1 sectionId=6 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 432 frame 41 73 materialId=1 sectionId=6 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 433 frame 73 105 materialId=1 sectionId=6 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 434 frame 105 137 materialId=1 sectionId=6 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 435 frame 137 169 materialId=1 sectionId=6 bracing={"top":"continuous","bottom":[3.75],"Ly":3.75} coldFormed={"torsionRestrained":true,"connectionsChecked":true,"topFlange":{"kind":"throughFastened","panelConditions":true,"continuous":true,"spanRatio":1}}
+member 436 truss 4 45 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 437 truss 13 36 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 438 truss 13 49 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 439 truss 17 45 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 440 truss 17 53 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 441 truss 21 49 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 442 truss 21 57 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 443 truss 25 53 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 444 truss 25 61 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 445 truss 29 57 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 446 truss 29 41 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 447 truss 9 61 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 448 truss 1 34 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 449 truss 33 2 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 450 truss 6 39 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 451 truss 38 7 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 452 truss 132 173 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 453 truss 141 164 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 454 truss 141 177 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 455 truss 145 173 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 456 truss 145 181 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 457 truss 149 177 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 458 truss 149 185 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 459 truss 153 181 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 460 truss 153 189 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 461 truss 157 185 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 462 truss 157 169 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 463 truss 137 189 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 464 truss 129 162 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 465 truss 161 130 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 466 truss 134 167 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
+member 467 truss 166 135 materialId=1 sectionId=7 kStrong=0.5 kWeak=0.5
 
 case 1 D "Cargas permanentes"
 case 2 Lr "Sobrecarga de cubierta"
@@ -722,6 +724,10 @@ support 9 129 fixed3d
 support 10 134 fixed3d
 support 11 161 fixed3d
 support 12 166 fixed3d
+group 1 selection "Correas" members={"elements":[376,377,378,379,380,381,382,383,384,385,386,387,388,389,390,391,392,393,394,395,396,397,398,399,400,401,402,403,404,405,406,407,408,409,410,411,412,413,414,415,416,417,418,419,420,421,422,423,424,425,426,427,428,429,430]} origin="user"
+group 2 selection "Correas de alero" members={"elements":[371,372,373,374,375,431,432,433,434,435]} origin="user"
+deflectionLimits {"rules":[{"id":1,"scope":{"kind":"group","groupId":1},"n":200,"direction":"resultant"},{"id":2,"scope":{"kind":"group","groupId":2},"n":200,"direction":"resultant"}]}
+designData {"steelSheets":{"connections":{"column":{"kind":"welded","connected":"all","weld":"longitudinalAndTransverse"},"beam":{"kind":"welded","connected":"auto","weld":"longitudinal","lengthMm":120},"brace":{"kind":"bolted","connected":"auto","diameterMm":16,"holeKind":"standard","boltsPerLine":2,"lines":1,"pitchMm":50}},"angles":{"endCondition":"e5aLong"}}}
 analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}],"perCombination":"pdelta"}
 combination 1 "1,4 D" 1*1.4
 combination 2 "1,2 D + 1,6 Lr" 1*1.2 2*1.6

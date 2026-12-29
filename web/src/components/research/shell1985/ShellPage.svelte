@@ -171,7 +171,7 @@
       {#if failure}<p role="alert">{s.failed}: {failure}</p>{/if}
       <PaneTabs tabs={[{ id: 'viewer', label: s.viewer }, { id: 'results', label: s.results }]} bind:active={tab} />
       <div id="rs-panel-viewer" role="tabpanel" aria-labelledby="rs-tab-viewer" hidden={tab !== 'viewer'}>
-        <ScalarFieldViewer plane="elevation" {...view} cellSize={4} deformScale={deformation} {showMesh} title={label(selected)} unit="" height="23rem" onOpenEditor={open} />
+        <ScalarFieldViewer plane="elevation" {...view} cellSize={4} deformScale={deformation} {showMesh} title={label(selected)} unit="" height="23rem" editorButton={false} />
         <label>{s.select}<select bind:value={selected}>{#each groups as group (group)}<option value={group}>{label(group)}</option>{/each}</select></label>
         <label>{s.mesh}: <output>{current.mesh} × {current.mesh}</output>
           <input data-testid="mesh-slider" type="range" min="0" max={choices.length - 1} step="1" value={index} aria-valuetext={`${current.mesh} × ${current.mesh}`}

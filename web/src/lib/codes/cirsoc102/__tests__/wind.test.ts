@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { teAllAt, teAt } from '../../../i18n/engine-text';
-import { flatRoofCp,
+import { archedRoofCp, attachedCanopyGCp, latticeTowerCf, solidSignCaseC, solidSignCf, flatRoofCp, freeRoofCnByDistance, monoslopeFreeRoofCn,
   CP_SIDE_WALL, CP_WINDWARD_WALL, EXPOSURE_CONSTANTS, G_RIGID, KD,
   applyMinimumWindLoad, classifyEnclosure, computeWindPressures, cpLeewardWall,
   groundElevationFactor, internalPressureCoefficient, roofCp, velocityPressure,
@@ -326,5 +326,73 @@ describe('§2.1.5 — minimum design wind load', () => {
 
   it('compares on magnitude, so a suction total is not mistaken for a small one', () => {
     expect(applyMinimumWindLoad(-200_000, 100, 50).governedByMinimum).toBe(false);
+  });
+});
+
+describe('arched roofs, Figura 2.4-3', () => {
+  it('reads the three zones of wind normal to the ridge, and the pressure only on the windward half of zone I', () => {
+    expect(archedRoofCp(2, 30, 1)).toMatchObject({ negative: -1.2, positive: 0.1977 });
+    expect(archedRoofCp(6, 30, 6)).toMatchObject({ negative: -0.75, positive: null });
+    expect(archedRoofCp(6, 30, 15)).toMatchObject({ negative: -0.75, positive: null });
+    expect(archedRoofCp(6, 30, 25)).toMatchObject({ negative: -0.5, positive: null });
+    expect(archedRoofCp(3, 30, 9).negative).toBe(-1.2);
+    expect(archedRoofCp(6, 30, 9).negative).toBe(-0.75);
+    expect(archedRoofCp(6, 30, 2).negative).toBe(-0.75);
+    expect(archedRoofCp(9, 30, 2).negative).toBe(-0.3);
+    expect(archedRoofCp(12, 30, 2).negative).toBe(-0.3);
+  });
+});
+
+describe('open monoslope free roofs, Figura 2.4-4', () => {
+  it('reads the table, uses 0° below 7.5°, interpolates between rows and stops at 45°', () => {
+    expect(monoslopeFreeRoofCn(5, 0, 'A', false)).toMatchObject({ windward: 1.2, leeward: 0.3 });
+    expect(monoslopeFreeRoofCn(7.5, 180, 'B', true)).toMatchObject({ windward: 0.8, leeward: -0.3 });
+    expect(monoslopeFreeRoofCn(15, 0, 'B', false)).toMatchObject({ windward: -1.9, leeward: 0 });
+    expect(monoslopeFreeRoofCn(25, 180, 'A', false)).toMatchObject({ windward: 1.8333, leeward: 1.9 });
+    expect(monoslopeFreeRoofCn(45, 0, 'A', true)).toMatchObject({ windward: -1.3, leeward: -1.8 });
+    expect(monoslopeFreeRoofCn(50, 0, 'A', false)).toBeNull();
+  });
+});
+
+describe('open free roofs by distance from the windward edge, Figura 2.4-7', () => {
+  it('reads the three bands of both load cases, clear and blocked', () => {
+    expect(freeRoofCnByDistance(3, 8, 'A', false).cn).toBe(-0.8);
+    expect(freeRoofCnByDistance(8, 8, 'A', true).cn).toBe(-1.2);
+    expect(freeRoofCnByDistance(12, 8, 'B', false).cn).toBe(0.5);
+    expect(freeRoofCnByDistance(16, 8, 'A', true).cn).toBe(-0.9);
+    expect(freeRoofCnByDistance(30, 8, 'A', false).cn).toBe(-0.3);
+    expect(freeRoofCnByDistance(30, 8, 'B', true).cn).toBe(0.3);
+  });
+});
+
+describe('canopies attached to a wall, Tabla C 5.9-2', () => {
+  it('reads the three hc/he bands and the area, and leaves buildings over 20 m to Figura 5.9-2B', () => {
+    expect(attachedCanopyGCp(0.95, 0.5, 12)).toMatchObject({ down: 0.9, up: -1.4 });
+    expect(attachedCanopyGCp(0.7, 10, 12)).toMatchObject({ down: 0.65, up: -0.65 });
+    expect(attachedCanopyGCp(0.4, 12, 12)).toMatchObject({ down: 0.65, up: -0.5 });
+    expect(attachedCanopyGCp(0.4, Math.sqrt(10), 12)).toMatchObject({ down: 0.775, up: -0.55 });
+    expect(attachedCanopyGCp(0.4, 12, 25)).toBeNull();
+  });
+});
+
+describe('lattice towers and solid signs, Figuras 4.5-3 and 4.4-1', () => {
+  it('reads the tower formula with its notes', () => {
+    expect(latticeTowerCf(0.2, 'square')).toMatchObject({ cf: 2.98, diagonal: 1.15 });
+    expect(latticeTowerCf(0.2, 'triangle').cf).toBe(2.596);
+    expect(latticeTowerCf(0.2, 'square', true).cf).toBe(+(2.98 * 0.5904).toFixed(4));
+    expect(latticeTowerCf(0.5, 'square').diagonal).toBe(1.2);
+  });
+  it('reads the sign table and interpolates', () => {
+    expect(solidSignCf(1, 1).cf).toBe(1.45);
+    expect(solidSignCf(0.5, 5).cf).toBe(1.7);
+    expect(solidSignCf(0.1, 0.01).cf).toBe(1.95);
+    expect(solidSignCf(0.4, 3).cf).toBe(1.75);
+  });
+  it('reads case C by region, and leaves out of range what the table does not cover', () => {
+    expect(solidSignCaseC(0.3, 3, 0.5)!.cf).toBe(2.6);
+    expect(solidSignCaseC(0.3, 3, 2.5)!.cf).toBe(1.15);
+    expect(solidSignCaseC(0.3, 2.5, 0.5)!.cf).toBe(2.425);
+    expect(solidSignCaseC(0.9, 4, 1.5)!.cf).toBe(+(1.9 * 0.9).toFixed(4));
+    expect(solidSignCaseC(0.3, 12, 1)).toBeNull();
   });
 });

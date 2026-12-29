@@ -14,6 +14,7 @@
  *   traversed left to right; fem.ts works with it.
  */
 import type { SolverInput, SupportType } from '../types';
+import { planeSupportDofs } from '../support-dofs-2d';
 import { letterName } from './format';
 import { axialSpanToNodal2D } from '../axial-span-2d';
 
@@ -81,15 +82,8 @@ export interface PlaneModel {
 }
 
 export function supportRestraints(type: SupportType): { ux: boolean; uz: boolean; ry: boolean } {
-  switch (type) {
-    case 'fixed': return { ux: true, uz: true, ry: true };
-    case 'pinned': return { ux: true, uz: true, ry: false };
-    case 'rollerX': return { ux: false, uz: true, ry: false };
-    case 'rollerZ': return { ux: true, uz: false, ry: false };
-    // Along its surface it moves; normal to it, held. In global terms it holds a mix.
-    case 'inclinedRoller': return { ux: false, uz: false, ry: false };
-    default: return { ux: false, uz: false, ry: false };
-  }
+  const [ux, uz, ry] = planeSupportDofs(type);
+  return { ux, uz: type !== 'inclinedRoller' && uz, ry };
 }
 
 export function planeModel(input: SolverInput): PlaneModel {

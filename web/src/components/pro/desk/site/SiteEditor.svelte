@@ -4,6 +4,8 @@
   animation; the auxiliary means and collective protections by level; the budget phase by phase.
 -->
 <script lang="ts">
+  import InfoTip from '../../../InfoTip.svelte';
+  import { ask } from '../../../../lib/store/ask.svelte';
   import { onDestroy } from 'svelte';
   import { t, tp, i18n } from '../../../../lib/i18n';
   import { generatePhases, assignSelection, phaseScopes, removePhase, savePhase, showUpTo, siteData, siteSafetyItems, siteView } from '../../../../lib/store/site.svelte';
@@ -22,8 +24,8 @@
   const f2 = (v: number) => new Intl.NumberFormat(i18n.locale, { maximumFractionDigits: 2 }).format(v);
   const money = (v: number) => new Intl.NumberFormat(i18n.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
 
-  function generate() {
-    if (site.phases.length && !confirm(t('site.ui.replaceConfirm'))) return;
+  async function generate() {
+    if (site.phases.length && !(await ask(t('site.ui.replaceConfirm')))) return;
     note = tp('site.ui.generated', { n: generatePhases(start, num(days) ?? 10, tp as never).length });
   }
   let timer: ReturnType<typeof setInterval> | null = null;
@@ -44,7 +46,7 @@
 </script>
 
 <div class="sf site" data-testid="site-editor">
-  <p class="muted">{t('site.ui.lead')}</p>
+  <h4 class="pk-title">{t('desk.tab.site')}<InfoTip text={t('site.ui.lead')} /></h4>
   <div class="sf-form">
     <label>{t('site.ui.start')} <input type="date" bind:value={start} data-testid="site-start" /></label>
     <label>{t('site.ui.days')} <input inputmode="numeric" bind:value={days} data-testid="site-days" /></label>
@@ -80,11 +82,10 @@
   {/if}
 
   <details class="sf-sec" data-testid="site-safety">
-    <summary>{t('site.ui.safety')} <span class="muted">· {tp('sfl.count', { n: safety.length })}</span></summary>
+    <summary>{t('site.ui.safety')}<InfoTip text={t('site.ui.safetyNote')} /> <span class="muted">· {tp('sfl.count', { n: safety.length })}</span></summary>
     <table class="sf-t"><tbody>
       {#each safety as s, i (i)}<tr><td>{s.level}</td><td>{t(`bud.item.${s.kind}`)}</td><td>{f2(s.quantity)} {s.unit === 'm' ? 'm' : 'm²'}</td><td>{order.find((b) => b.phase.id === s.phaseId)?.phase.name ?? '—'}</td></tr>{/each}
     </tbody></table>
-    <p class="muted">{t('site.ui.safetyNote')}</p>
   </details>
 
   <details class="sf-sec" data-testid="site-budget">

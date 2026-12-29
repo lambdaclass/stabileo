@@ -1,0 +1,10 @@
+{
+  "what": "paper-data.json: the NAFEMS NBC06 model and results and the Collins et al. facts, transcribed by hand from the two free sources. hand-statics.json: the statics of the wall and of a column of elements, by ../reference.py (stdlib Python, no engine code). published_comparison.json: NAFEMS against Stabileo, written by engine/tests/benchmarks/jakobsen_1994.rs. No text, figures or code of the sources copied.",
+  "source": "../reference.py, ../model.py and ../README.md",
+  "command": "python3 -I research/case-studies/jakobsen-1994/reference.py",
+  "files_sha256": {
+    "hand-statics.json": "71199ad1902f128efe2b5a7785ef7e592aea35c605eae0407cc8410b0a49d1a4",
+    "paper-data.json": "172cf080cefe53876844bdda57c19fba6fffb2c1585be897dbe18da12da8501b",
+    "published_comparison.json": "0d41e13645d3dde88feb84cdf9fb108c89ac73c8c1077d0a361a1700fa4b20b9"
+  }
+}

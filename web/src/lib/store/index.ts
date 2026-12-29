@@ -1,3 +1,13 @@
+// Side effect: ribbed and one-way slabs put their ribs in the model before every analysis.
+import '../model/building/slab-ribs';
+// Side effect: walls meet the nodes the slabs' meshes put on them before every analysis.
+import '../model/building/wall-on-plan';
+// Side effect: a stair joined to its slab meets the slab's mesh before every analysis.
+import '../model/building/stair-join';
+// Side effect: a designed stair follows its plate when the plate is meshed again.
+import './stair-link';
+// Side effect: an analysis never meshes a stair resting on a slab to meet it; it names it.
+import '../model/building/review';
 import { withSavedBeamEvidence } from './beam-line-store';
 import { collapseVariableResults, collapseVariableEnvelope, collapseVariablePDelta, collapseVariableModes, variableExpansionFor } from '../engine/variable-members';
 import { clearMaterialChecks } from './material-check.svelte';
@@ -6,6 +16,7 @@ import { uiStore } from './ui.svelte';
 import { resultsStore } from './results.svelte';
 import { certificateStore } from './certificate.svelte';
 import { discretizationStore } from './discretization.svelte';
+import { backgroundChecks } from './background-checks';
 import { historyStore } from './history.svelte';
 import { dsmStepsStore } from './dsmSteps.svelte';
 import { fmStepsStore } from './fmSteps.svelte';
@@ -23,6 +34,7 @@ import { seismicState } from './seismic-design.svelte';
 import { seismicMemberCheckRows } from '../engine/design/check-rows-families';
 import { is3DWorkspace } from '../utils/workspace';
 import { shouldProjectModelToXZ } from '../geometry/coordinate-system';
+import { definesPlates } from '../model/physical/plate';
 // Registering the design-code adapters at store-wiring time guarantees the registry
 // is populated before any component queries it. Importing for side effects only.
 import '../engine/design/adapters/cirsoc201-adapter';
@@ -184,6 +196,8 @@ resultsStore._setTransverseSignProvider((elementId) => {
   return transverseSign(pb.x - pa.x, pb.y - pa.y);
 });
 
+uiStore._setReleaseLiveScreen(() => resultsStore.releaseScreen());
+
 resultsStore._setScreenModel(screenModel);
 
 // Members of variable section are published as one member each, from any analysis that solved
@@ -202,13 +216,13 @@ resultsStore._setNormalise3D(
 // (`recheck.svelte.ts`): a project solved here no longer reads as stale; and its discretization
 // error is estimated (`discretization.svelte.ts`: an estimate, not certified).
 resultsStore._setOnStaticPublish((r, dim) => {
-  certificateStore.track(r, dim);
-  discretizationStore.track(r, dim);
+  certificateStore.track(backgroundChecks.on ? r : null, dim);
+  discretizationStore.track(backgroundChecks.on ? r : null, dim);
   noteBaseSolve(r);
   if (r) recheckStore.noteSolved('linear', is3DWorkspace(dim) ? undefined : uiStore.drawPlane2D);
 });
 resultsStore._setOnComboPublish((pc, pco, dim) => {
-  certificateStore.trackCombinations(pc, pco, dim);
+  certificateStore.trackCombinations(backgroundChecks.on ? pc : new Map(), backgroundChecks.on ? pco : new Map(), dim);
   recheckStore.noteSolved('linear', is3DWorkspace(dim) ? undefined : uiStore.drawPlane2D);
 });
 resultsStore._setOnAnalysisPublish((kind) => recheckStore.noteSolved(kind, is3DWorkspace(uiStore.analysisMode) ? undefined : uiStore.drawPlane2D));
@@ -283,7 +297,7 @@ verificationStore._setServiceabilityProvider((elementId) => {
 
 // Let uiStore ask modelStore whether the current model is flat 2D, without
 // importing modelStore directly (which would create a circular dependency).
-uiStore._setModelFlatnessProvider(() => shouldProjectModelToXZ({
+uiStore._setModelFlatnessProvider(() => !definesPlates(modelStore.model.groups) && shouldProjectModelToXZ({
   nodes: modelStore.nodes.values(),
   supports: modelStore.supports.values(),
   loads: modelStore.loads,

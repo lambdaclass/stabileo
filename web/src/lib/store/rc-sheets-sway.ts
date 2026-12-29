@@ -2,7 +2,7 @@
  * What the column sheets read for sway, from the combinations they design for: each combination's
  * lateral part (its wind and earthquake cases at their factors), the moments that sway the storey
  * (`Ms`, §6.6.4.6.1), and, for a combination solved with P-Delta, its first-order state rebuilt
- * from the cases, for the stability index and for the limit of §6.2.6. Each storey's stability
+ * from the cases, for the stability index and for the limit of §6.2.5.3. Each storey's stability
  * index Q (§6.6.4.4.1) comes from those first-order states (`engine/design/sway.ts`).
  */
 import { modelStore } from './model.svelte';

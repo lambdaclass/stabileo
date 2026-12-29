@@ -14,7 +14,7 @@
  */
 
 import type { TourStep } from '../../store/tour.svelte';
-import { t } from '../../i18n';
+import { t, tp } from '../../i18n';
 import { ANCHORS, loadExample, setDimension, openPanel } from '../demo-helpers';
 import { uiStore } from '../../store';
 
@@ -129,7 +129,8 @@ export function buildNavigation(): TourStep[] {
 
     {
       id: 'kinds',
-      target: ANCHORS.ribbonCommand('select'),
+      // The panel it describes, beside the card: pointing at the ribbon command put the card over the list.
+      target: uiStore.isMobile ? ANCHORS.pointerMode : '.sel-panel',
       /*
        * Opens the Selection panel rather than only pointing at the command.
        * The next card is about what Delete removes and reads the panel; left
@@ -137,8 +138,8 @@ export function buildNavigation(): TourStep[] {
        */
       onEnter: () => openPanel('selection'),
       title: t('demo.navigation.kindsTitle'),
-      description: t('demo.navigation.kindsDesc'),
-      position: 'bottom',
+      description: tp('demo.navigation.kindsDesc', { multi: t('selection.multiShort') }),
+      position: uiStore.isMobile ? 'bottom' : 'right',
       allowInteraction: true,
     },
 
@@ -147,7 +148,7 @@ export function buildNavigation(): TourStep[] {
       target: ANCHORS.rightPanel,
       onEnter: () => openPanel('selection'),
       title: t('demo.navigation.deleteTitle'),
-      description: t('demo.navigation.deleteDesc'),
+      description: tp('demo.navigation.deleteDesc', { multi: t('selection.multiShort') }),
       position: 'left',
       allowInteraction: true,
     },

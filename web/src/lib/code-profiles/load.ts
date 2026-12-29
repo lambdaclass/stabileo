@@ -132,3 +132,37 @@ export function resolveProfile(id: string, docs: ReadonlyMap<string, unknown>): 
   normalize(merged);
   return merged as unknown as CodeProfile;
 }
+
+/** The `extends` chain of a profile, itself first. */
+export function chainOf(id: string, docs: ReadonlyMap<string, unknown>): string[] {
+  const out: string[] = [];
+  for (let cur: string | undefined = id; cur !== undefined && !out.includes(cur);) {
+    out.push(cur);
+    const doc = docs.get(cur);
+    const meta = isObj(doc) && isObj(doc.meta) ? doc.meta : {};
+    cur = typeof meta.extends === 'string' ? meta.extends : undefined;
+  }
+  return out;
+}
+
+const at = (doc: unknown, path: readonly string[]): unknown => path.reduce<unknown>((x, k) => (isObj(x) ? x[k] : undefined), doc);
+
+/** The profile of the chain that writes the value at `path` (dot-separated): `id` for its own, an ancestor's for an inherited one. */
+export function originOf(id: string, path: string, docs: ReadonlyMap<string, unknown>): string | undefined {
+  const keys = path.split('.');
+  return chainOf(id, docs).find((p) => at(docs.get(p), keys) !== undefined);
+}
+
+/** The values (objects with a cite) a profile's own document replaces in the profile it extends, as dot paths. */
+export function replacedValues(id: string, docs: ReadonlyMap<string, unknown>): string[] {
+  const [own, parent] = chainOf(id, docs);
+  if (parent === undefined) return [];
+  const out: string[] = [];
+  const walk = (x: unknown, path: string[]) => {
+    if (!isObj(x)) return;
+    if (path.length && isObj(at(docs.get(parent), path)) && 'cite' in (at(docs.get(parent), path) as Obj)) { out.push(path.join('.')); return; }
+    for (const [k, v] of Object.entries(x)) if (k !== 'meta') walk(v, [...path, k]);
+  };
+  walk(docs.get(own), []);
+  return out;
+}

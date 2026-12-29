@@ -346,16 +346,29 @@ pub fn distribute_in_height(levels: &[MassLevel], base_shear: f64, uncapped_t: f
 pub struct Applicability {
     pub allowed: bool,
     pub dynamic_required: bool,
-    /// "dynamicRequired" (T > 3·T2), "heightOverTable25", "irregular", "aoIrregular" block;
-    /// "groupCAsB" is an assumption.
+    /// Blocking: "dynamicRequired" (T > 3·T2), "heightOverTable25", "irregular" (plan 1c), "aoIrregular"
+    /// (plan 1b, group Ao, zones 3–4), "reentrantCorners" (plan 4b), "nonOrthogonal" (plan 3b),
+    /// "heightIrregular" (height 1c, 2 or 3), "aoHeightMedium" (height 1b, group Ao), "weakStorey" (height 5b,
+    /// zones 3–4). Not blocking: "groupCAsB", "heightRegularAssumed", "weakStoreyStrength".
     pub reasons: Vec<String>,
     /// Tabla 2.5 height limit that applied, when one did.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub height_limit: Option<f64>,
 }
 
+/// The regularity Tabla 2.5 reads. `plan`: Tabla 2.3 line 1, "regular" (1a), "medium" (1b) or "irregular"
+/// (1c). `height`: Tabla 2.4, "regular" (1a, 2, 3, 5a), "medium" (1b), "weakStorey" (5b) or "irregular"
+/// (1c, or line 2 or 3 not met); "weakStorey" is line 5b with the other lines met. `None` when the project
+/// has not said.
+pub struct Regularity<'a> {
+    pub plan: &'a str,
+    pub height: Option<&'a str>,
+    pub reentrant_corners: bool,
+    pub non_orthogonal: bool,
+}
+
 /// Tabla 2.5 and §2.7: may the static method be used?
-pub fn static_method_applicable(zone: u8, group: &str, height: f64, levels: u32, regularity: &str, t: Option<f64>, t2: Option<f64>) -> Applicability {
+pub fn static_method_applicable(zone: u8, group: &str, height: f64, levels: u32, reg: &Regularity, t: Option<f64>, t2: Option<f64>) -> Applicability {
     if let (Some(t), Some(t2)) = (t, t2) {
         if t > 3.0 * t2 {
             return Applicability { allowed: false, dynamic_required: true, reasons: vec!["dynamicRequired".into()], height_limit: None };
@@ -365,6 +378,7 @@ pub fn static_method_applicable(zone: u8, group: &str, height: f64, levels: u32,
         return Applicability { allowed: true, dynamic_required: false, reasons: vec![], height_limit: None };
     }
     let high = zone >= 3;
+    let ao = group == "Ao";
     let limit = match (high, group) {
         (true, "Ao") => 12.0,
         (true, "A") => 30.0,
@@ -377,12 +391,30 @@ pub fn static_method_applicable(zone: u8, group: &str, height: f64, levels: u32,
     if height > limit {
         reasons.push("heightOverTable25".to_string());
     }
-    if regularity == "irregular" {
+    if reg.plan == "irregular" {
         reasons.push("irregular".into());
-    } else if regularity == "medium" && group == "Ao" {
+    } else if reg.plan == "medium" && ao && high {
         reasons.push("aoIrregular".into());
     }
+    if reg.reentrant_corners && high && (ao || group == "A") {
+        reasons.push("reentrantCorners".into());
+    }
+    if reg.non_orthogonal && high && ao {
+        reasons.push("nonOrthogonal".into());
+    }
+    match reg.height.unwrap_or("regular") {
+        "irregular" => reasons.push("heightIrregular".into()),
+        "medium" if ao => reasons.push("aoHeightMedium".into()),
+        "weakStorey" if high => reasons.push("weakStorey".into()),
+        _ => {}
+    }
     let blocking = !reasons.is_empty();
+    if reg.height.is_none() {
+        reasons.push("heightRegularAssumed".into());
+    }
+    if reg.height == Some("weakStorey") && !high {
+        reasons.push("weakStoreyStrength".into());
+    }
     if group == "C" {
         reasons.push("groupCAsB".into());
     }

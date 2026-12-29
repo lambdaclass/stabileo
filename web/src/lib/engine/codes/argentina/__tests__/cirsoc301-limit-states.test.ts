@@ -119,13 +119,20 @@ describe('D.1 and E.2 — slenderness limits', () => {
     expect(v.overallStatus).toBe('fail');
     expect(steelCheckRows(v).find((r) => r.clause === 'E.2')).toMatchObject({ titleKey: 'check.steel.E.2', status: 'fail' });
   });
-  it('takes 300 in tension, 250 with dynamic actions, and nothing for a pretensioned rod', () => {
+  it('takes 300 in tension, 250 with dynamic actions, and nothing for a pretensioned solid round bar only', () => {
     const params = IPE200({ L: 6, Lb: 6, tensionConnection: { allElementsConnected: true } });
     const t = verifySteelElement({ elementId: 1, Nu: -1, Muz: 0, Muy: 0, Vu: 0, params });
     expect(t.slenderness).toMatchObject({ limit: 300, clauseRef: 'D.1', status: 'ok' });
     const dyn = verifySteelElement({ elementId: 1, Nu: -1, Muz: 0, Muy: 0, Vu: 0, params: { ...params, L: 6, dynamicActions: true } });
     expect(dyn.slenderness!.limit).toBe(250);
-    const rod = verifySteelElement({ elementId: 1, Nu: -1, Muz: 0, Muy: 0, Vu: 0, params: { ...params, L: 20, pretensioned: true } });
+    // D.1 waives the limit for cables and solid round bars with pretension, not for any pretensioned member.
+    const ipe = verifySteelElement({ elementId: 1, Nu: -1, Muz: 0, Muy: 0, Vu: 0, params: { ...params, L: 20, pretensioned: true } });
+    expect(ipe.slenderness).toMatchObject({ limit: 300, clauseRef: 'D.1', status: 'fail' });
+    const d = 0.016, A = Math.PI * d * d / 4, I = Math.PI * d ** 4 / 64;
+    const bar = { ...params, shape: 'rod' as const, A, Iz: I, Iy: I, J: 2 * I, Cw: 0, h: d, b: d, tw: d, tf: d, L: 6, Lb: 6 };
+    const rod = verifySteelElement({ elementId: 1, Nu: -1, Muz: 0, Muy: 0, Vu: 0, params: { ...bar, pretensioned: true } });
     expect(rod.slenderness).toBeUndefined();
+    const bare = verifySteelElement({ elementId: 1, Nu: -1, Muz: 0, Muy: 0, Vu: 0, params: bar });
+    expect(bare.slenderness).toMatchObject({ limit: 300, clauseRef: 'D.1', status: 'fail' });
   });
 });

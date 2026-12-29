@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   import { editorActivity } from '../../../lib/utils/editor-activity';
   const editorActive = editorActivity();
   /**
@@ -88,7 +88,7 @@
 
 <section class="uz" data-testid="use-zones">
   <div class="uz-head">
-    <span class="uz-title">{t('useZones.title')}</span>
+    <span class="uz-title">{t('useZones.title')}<InfoTip text={t('useZones.hint')} /></span>
     <label class="uz-map">{t('useZones.map')}
       <select bind:value={useZoneMap.mode} data-testid="use-zone-map">
         <option value="off">{t('useZones.mapOff')}</option>
@@ -98,7 +98,6 @@
       </select>
     </label>
   </div>
-  <Hint text={t('useZones.hint')} />
 
   <div class="uz-row">
     {#if zoneDraw.active}
@@ -142,7 +141,7 @@
     {/if}
 
     <table class="uz-table" data-testid="lz-list">
-      <thead><tr><th></th><th>{t('useZones.zone')}</th><th>{t('useZones.use')}</th><th>{t('useZones.state')}</th><th>m²</th><th>kN/m²</th><th>kN</th><th>{t('finishes.column')}</th></tr></thead>
+      <thead><tr><th></th><th>{t('useZones.zone')}</th><th>{t('useZones.use')}<InfoTip text={t('useZones.ref')} /></th><th>{t('useZones.state')}</th><th>m²</th><th>kN/m²</th><th>kN</th><th>{t('finishes.column')}</th></tr></thead>
       {#each byLevel as [z, list] (z)}
         <tbody>
           <tr class="uz-level"><td colspan="8">{levelName(z)} · {tp('useZones.levelTotal', { area: list.reduce((s, r) => s + r.area, 0).toFixed(2), kN: list.reduce((s, r) => s + (r.kN ?? 0), 0).toFixed(1), pending: list.filter((r) => r.status !== 'assigned' && r.status !== 'none').length })}</td></tr>
@@ -177,7 +176,6 @@
       {/each}
     </table>
     {#if overlaps.length}<p class="uz-warn" data-testid="use-zones-overlaps">{tp('useZones.overlaps', { list: overlaps.map(([a, b]) => `${modelStore.model.groups.get(a)?.name} / ${modelStore.model.groups.get(b)?.name}`).join(', ') })}</p>{/if}
-    <Hint text={t('useZones.ref')} />
     <div class="uz-row">
       <button class="pk-btn pk-btn-primary" disabled={liveCaseId() === null} onclick={() => (planOpen = true)} data-testid="use-zones-plan">{t('useZones.generate')}…</button>
       {#if liveCaseId() === null}<span class="uz-warn">{t('useZones.noLiveCase')}</span>{/if}

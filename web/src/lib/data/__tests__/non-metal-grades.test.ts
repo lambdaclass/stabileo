@@ -27,6 +27,9 @@ describe('the modulus depends on the code, not only on the concrete', () => {
     expect(byId('en-c25').e).toBe(31476);
     // NBR 6118 §8.2.8 secant modulus: (0,8 + 0,2·25/80)·5600·√25 = 0,8625 × 28 000.
     expect(byId('nbr-c25').e).toBe(24150);
+    // Past C50, 21 500·(fck/10 + 1,25)^(1/3): C60 with αi = 0,95 and C90 with αi = 1.
+    expect(byId('nbr-c60').e).toBeCloseTo(0.95 * 21500 * 7.25 ** (1 / 3), -1);
+    expect(byId('nbr-c90').e).toBeCloseTo(21500 * 10.25 ** (1 / 3), -1);
   });
 
   it('the spread is largest at low strengths, where most buildings sit', () => {
@@ -82,7 +85,7 @@ describe('strength classes are named differently and are not interchangeable', (
   });
 
   it('covers all four regions', () => {
-    expect(new Set(CONCRETE.map((c) => c.region))).toEqual(new Set(['AR', 'EU', 'US', 'BR']));
+    expect(new Set(CONCRETE.map((c) => c.region))).toEqual(new Set(['AR', 'EU', 'US', 'BR', 'IN']));
     expect(concreteCodes().length).toBeGreaterThanOrEqual(4);
   });
 });
@@ -97,16 +100,20 @@ describe('timber classes carry a whole property set', () => {
 
   it('the class number IS the characteristic bending strength', () => {
     for (const w of TIMBER) {
-      const digits = Number(w.designation.slice(1));
+      const digits = Number(/\d+/.exec(w.designation)![0]);
       expect(w.fmk, w.designation).toBe(digits);
     }
   });
 
   it('stiffness and density rise with the class, monotonically', () => {
-    const softwood = TIMBER.filter((w) => w.designation.startsWith('C'));
-    for (let i = 1; i < softwood.length; i++) {
-      expect(softwood[i].e, softwood[i].designation).toBeGreaterThanOrEqual(softwood[i - 1].e);
-      expect(softwood[i].rhoK, softwood[i].designation).toBeGreaterThanOrEqual(softwood[i - 1].rhoK);
+    const codes = new Set(TIMBER.map((w) => w.code));
+    expect(codes).toContain('NBR 7190-1');
+    for (const code of codes) {
+      const softwood = TIMBER.filter((w) => w.code === code && w.designation.startsWith('C'));
+      for (let i = 1; i < softwood.length; i++) {
+        expect(softwood[i].e, softwood[i].designation).toBeGreaterThanOrEqual(softwood[i - 1].e);
+        expect(softwood[i].rhoK, softwood[i].designation).toBeGreaterThanOrEqual(softwood[i - 1].rhoK);
+      }
     }
   });
 
@@ -128,5 +135,12 @@ describe('timber classes carry a whole property set', () => {
   it('names its code', () => {
     expect(timberCodes()).toContain('EN 338');
     for (const w of TIMBER) expect(w.code, w.designation).toBeTruthy();
+  });
+});
+
+describe('IS 456 grades', () => {
+  it('name the cube strength, hold the cylinder strength for the other codes, and take Ec = 5000 √fck,cube', () => {
+    const m25 = CONCRETE.find((c) => c.id === 'is-m25')!;
+    expect([m25.designation, m25.fckCube, m25.fck, m25.e, m25.rho]).toEqual(['M25', 25, 20, 25000, 25]);
   });
 });

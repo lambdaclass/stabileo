@@ -61,7 +61,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Die Modelle und Projekte, die Sie erstellen, gehören Ihnen. Wenn Sie sie in der Cloud speichern, bewahren wir sie auf, damit Sie sie über Ihr Konto öffnen können, und Sie können sie jederzeit löschen. Mit der Annahme dieser Bedingungen stimmen Sie zu, dass wir Ihre gespeicherten Projekte anonymisiert zur Verbesserung von Stabileo verwenden. Das ist aktiviert; wenn Sie es nicht möchten, schalten Sie es jederzeit in Ihrem Profil unter Datenschutz ab. Ist ein Projekt vertraulich oder gehört es einem Kunden, liegt es bei Ihnen, es vor dem Speichern abzuschalten. Unternehmenseigene Module sind nie erfasst."
+      "t": "Die Modelle und Projekte, die Sie erstellen, gehören Ihnen. Wenn Sie sie in der Cloud speichern, bewahren wir sie auf, damit Sie sie über Ihr Konto öffnen können, und Sie können sie jederzeit löschen. Ihre gespeicherten Projekte verwenden wir anonymisiert zur Verbesserung von Stabileo nur, wenn Sie es aktivieren: Standardmäßig ist es deaktiviert; Sie aktivieren es bei der Kontoerstellung oder jederzeit in Ihrem Profil unter Datenschutz, wo Sie es auch wieder abschalten. Ist ein Projekt vertraulich oder gehört es einem Kunden, liegt es bei Ihnen, es vor dem Speichern deaktiviert zu lassen. Unternehmenseigene Module sind nie erfasst."
     },
     {
       "k": "h",

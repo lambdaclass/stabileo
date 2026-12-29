@@ -149,7 +149,7 @@
   .je-form input { width: 4rem; font-size: 0.7rem; }
   .je-row { grid-column: 1 / -1; display: flex; gap: 6px; }
   .je-btn { font-size: 0.68rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
-  .je-primary { background: var(--st-accent); border-color: var(--st-accent); color: var(--st-on-accent, #fff); }
+  .je-primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .je-res { border-collapse: collapse; width: 100%; }
   .je-res td { padding: 2px 6px; border-top: 1px solid var(--st-hair); }
   .num { text-align: right; font-variant-numeric: tabular-nums; }

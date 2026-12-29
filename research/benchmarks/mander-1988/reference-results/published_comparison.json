@@ -1,0 +1,112 @@
+{
+  "checks": [
+    {
+      "computed": 1.6504,
+      "id": "fig4-example-ratio",
+      "metric": "absolute difference",
+      "name": "Confined strength ratio for f'l1 = 2.7 MPa and f'l2 = 5.1 MPa with f'co = 30 MPa",
+      "observed": 0.0004,
+      "passed": true,
+      "reference": 1.65,
+      "source": "p. 1812: 1.65",
+      "tolerance": 0.005,
+      "unit": ""
+    },
+    {
+      "computed": 49.51,
+      "id": "fig4-example-strength",
+      "metric": "absolute difference",
+      "name": "The same confined strength f'cc",
+      "observed": 0.01,
+      "passed": true,
+      "reference": 49.5,
+      "source": "p. 1812: 49.5 MPa",
+      "tolerance": 0.15,
+      "unit": "MPa"
+    },
+    {
+      "computed": 1.4326,
+      "id": "fig4-02",
+      "metric": "absolute difference",
+      "name": "Fig. 4, f'l1/f'co = 0.02, f'l2/f'co = 0.29",
+      "observed": 0.0004,
+      "passed": true,
+      "reference": 1.433,
+      "source": "Fig. 4: 1.433 ± 0.025",
+      "tolerance": 0.025,
+      "unit": ""
+    },
+    {
+      "computed": 1.6367,
+      "id": "fig4-06",
+      "metric": "absolute difference",
+      "name": "Fig. 4, f'l1/f'co = 0.06, f'l2/f'co = 0.29",
+      "observed": 0.0093,
+      "passed": true,
+      "reference": 1.646,
+      "source": "Fig. 4: 1.646 ± 0.025",
+      "tolerance": 0.025,
+      "unit": ""
+    },
+    {
+      "computed": 1.7676,
+      "id": "fig4-10",
+      "metric": "absolute difference",
+      "name": "Fig. 4, f'l1/f'co = 0.1, f'l2/f'co = 0.25",
+      "observed": 0.0114,
+      "passed": true,
+      "reference": 1.779,
+      "source": "Fig. 4: 1.779 ± 0.025",
+      "tolerance": 0.025,
+      "unit": ""
+    },
+    {
+      "computed": 1.9342,
+      "id": "fig4-14",
+      "metric": "absolute difference",
+      "name": "Fig. 4, f'l1/f'co = 0.14, f'l2/f'co = 0.29",
+      "observed": 0.0108,
+      "passed": true,
+      "reference": 1.945,
+      "source": "Fig. 4: 1.945 ± 0.025",
+      "tolerance": 0.025,
+      "unit": ""
+    },
+    {
+      "computed": 2.0454,
+      "id": "fig4-18",
+      "metric": "absolute difference",
+      "name": "Fig. 4, f'l1/f'co = 0.18, f'l2/f'co = 0.29",
+      "observed": 0.0066,
+      "passed": true,
+      "reference": 2.052,
+      "source": "Fig. 4: 2.052 ± 0.025",
+      "tolerance": 0.025,
+      "unit": ""
+    },
+    {
+      "computed": 2.138,
+      "id": "fig4-22",
+      "metric": "absolute difference",
+      "name": "Fig. 4, f'l1/f'co = 0.22, f'l2/f'co = 0.29",
+      "observed": 0.013,
+      "passed": true,
+      "reference": 2.151,
+      "source": "Fig. 4: 2.151 ± 0.025",
+      "tolerance": 0.025,
+      "unit": ""
+    },
+    {
+      "computed": 2.2144,
+      "id": "fig4-26",
+      "metric": "absolute difference",
+      "name": "Fig. 4, f'l1/f'co = 0.26, f'l2/f'co = 0.29",
+      "observed": 0.0076,
+      "passed": true,
+      "reference": 2.222,
+      "source": "Fig. 4: 2.222 ± 0.025",
+      "tolerance": 0.025,
+      "unit": ""
+    }
+  ]
+}

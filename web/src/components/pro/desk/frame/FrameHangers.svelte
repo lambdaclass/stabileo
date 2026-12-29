@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../../Hint.svelte';
+  import InfoTip from '../../../InfoTip.svelte';
   /**
    * Hanging steel at the points where another beam bears on this line: the end shear it brings,
    * the steel that hangs it (`beam-hangers.ts`) against what the stirrups place over the stretch,
@@ -16,7 +16,7 @@
 
 {#if supports.length}
   <section class="fh" data-testid="frame-hangers">
-    <h5>{t('frameEd.hangers.title')}</h5>
+    <h5>{t('frameEd.hangers.title')}<InfoTip text={t('frameEd.hangers.basis')} /></h5>
     {#each supports as s (`${s.elementId}-${s.nodeId}`)}
       {@const placed = hangersPlaced(line.stirrups, s.from, s.to)}
       <div class="fh-row" class:bad={placed + 1e-6 < s.need} data-testid="frame-hanger-{s.elementId}">
@@ -27,7 +27,6 @@
         {/if}
       </div>
     {/each}
-    <Hint text={t('frameEd.hangers.basis')} />
   </section>
 {/if}
 

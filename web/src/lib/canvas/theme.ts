@@ -14,6 +14,7 @@
  */
 
 import { inkIsLight } from '../theme/ink';
+import { axialColors } from '../theme/axial-colors.svelte';
 
 const FALLBACK = {
   grid: 'rgba(143, 163, 179, 0.13)',
@@ -55,6 +56,7 @@ const FALLBACK = {
 export type CanvasTheme = { -readonly [K in keyof typeof FALLBACK]: string };
 
 let cache: CanvasTheme | null = null;
+let swappedCache: CanvasTheme | null = null;
 
 function read(name: string, fallback: string): string {
   if (typeof document === 'undefined' || inkIsLight()) return fallback;
@@ -63,6 +65,12 @@ function read(name: string, fallback: string): string {
 }
 
 export function canvasTheme(): CanvasTheme {
+  const base = paletteTheme();
+  if (!axialColors.swapped) return base;
+  return (swappedCache ??= { ...base, tension: base.compression, compression: base.tension });
+}
+
+function paletteTheme(): CanvasTheme {
   if (cache) return cache;
   cache = {
     /*
@@ -93,4 +101,5 @@ export function canvasTheme(): CanvasTheme {
 
 export function refreshCanvasTheme(): void {
   cache = null;
+  swappedCache = null;
 }

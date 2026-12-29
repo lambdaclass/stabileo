@@ -480,6 +480,21 @@ $\sqrt{K_{ii}/M_{ii}}$ and $3\times$ that (crude last resort). Used by time hist
 Modal damping (per-mode $\xi_n$) is not available as a damping matrix; the harmonic modal
 superposition uses the Rayleigh $\xi_n=\xi(\omega_n)$.
 
+**Connector dashpots.** A connector's `cAxial`, `cShear`, `cMoment` (and in 3D `cShearZ`,
+`cBendY`, `cBendZ`) are viscous dashpots on the same deformations as its springs: with the
+compatibility row $\mathbf b$ of a spring, the dashpot adds $c\,\mathbf b\mathbf b^{\mathsf T}$ to $C$,
+as the spring adds $k\,\mathbf b\mathbf b^{\mathsf T}$ to $K$ ([special-elements.md](special-elements.md) §3).
+Harmonic and time history use $C=a_0M+a_1K+C_\text{dashpots}$ (Rayleigh only when $\xi>0$). The
+dashpots make $C$ non-proportional, so a damped model never takes the modal superposition paths.
+Every new code path runs only when some dashpot is nonzero; a model without dashpots, or with
+explicit zeros, gives bit-identical results (`connector_damping.rs::zero_damping_leaves_every_result_identical`).
+In time history a dashpot may not touch a massless row (a massless rotation of a frame elsewhere is
+fine), because those rows are condensed with stiffness-proportional damping. Static, buckling and modal analyses do not read the dashpots: a dashpot carries no force at rest,
+and the undamped normal modes are defined without $C$. Analyses whose damping is a single modal
+ratio or that return matrices without $C$ refuse a damped model by name: response spectrum,
+Guyan and Craig–Bampton reduction, the harmonic and time-history certificates, and the traced
+time history.
+
 Tests: inline `damping.rs::tests`, `tests/core/modal.rs::rayleigh_delivers_the_requested_ratio_at_the_real_fundamental`,
 `tests/certify_dynamics.rs::hht_and_rayleigh_damping`.
 
@@ -592,7 +607,7 @@ applied only where $q=|z|/(\lambda_\text{omit}|d|)<\tfrac12$ ($\lambda_\text{omi
 omitted eigenvalues), otherwise plain superposition plus a warning. `truncation_ratio` reports
 $|r_1|/|(K^{-1}\mathbf f)_t|$.
 
-**Direct** (fallback when no usable modes): the real $2n\times2n$ system
+**Direct** (fallback when no usable modes, and always with connector dashpots, Section 6): the real $2n\times2n$ system
 $\begin{bmatrix}K-\omega^2M&-\omega C\\\omega C&K-\omega^2M\end{bmatrix}\begin{bmatrix}\mathbf u_r\\\mathbf u_i\end{bmatrix}=\begin{bmatrix}\mathbf f\\0\end{bmatrix}$
 by dense LU (capped at $2n\le6000$).
 
@@ -674,8 +689,10 @@ harmonic 2D/3D, spectral 2D, buckling 3D, time history 3D, Craig–Bampton 2D/3D
   total member mass (MD-4).
 - Response spectrum: single direction, equal modal damping, absolute-value force combination
   (MD-6), SRSS base shear (MD-7), no inelastic displacement amplification.
-- Time history: implicit Newmark/HHT only, Rayleigh damping only, ground record sampled at
-  $\Delta t$, peak reactions at the peak-norm step only.
+- Time history: implicit Newmark/HHT only, Rayleigh damping plus connector dashpots, ground
+  record sampled at $\Delta t$, peak reactions at the peak-norm step only. A dashpot may not act on a
+  massless direction (refused): the condensation of massless rows assumes stiffness-proportional damping.
+- Harmonic with connector dashpots: dense direct solve only, up to $2n\le6000$.
 
 ---
 
@@ -694,6 +711,7 @@ harmonic 2D/3D, spectral 2D, buckling 3D, time history 3D, Craig–Bampton 2D/3D
 | Newmark / HHT | `certify_dynamics.rs` (exact residuals), `dmgd::hht_and_newmark_parameters`, `input_validation_gates.rs` | no warning for conditional stability |
 | Rayleigh | `damping.rs::tests`, `core/modal.rs::rayleigh_delivers_*` | — |
 | Harmonic | `certify_nonlinear.rs::certify_harmonic_*`, `harmonic_static_correction_matches_exact` | — |
+| Connector dashpots | `connector_damping.rs`: harmonic 2D/3D against the closed-form absorber (1e-10), Rayleigh plus dashpots, time-history steady state and dissipation per cycle $\pi c\omega X^2$ (2e-4), zero-damping identity, refusals | no certificate covers them |
 | Guyan / Craig–Bampton | `reduction_benchmark.rs`, `matrix_condensation.rs`, inclined/constraint parity tests | no Guyan mass |
 
 ---

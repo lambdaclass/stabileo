@@ -1,0 +1,13 @@
+{
+  "problem": "unit load P midway between two pins 2a = 2 apart, stress limit sigma = 1",
+  "leastVolume": 2.5707963267948966,
+  "divisions": [
+    2,
+    3,
+    4,
+    6,
+    8,
+    10,
+    16
+  ]
+}

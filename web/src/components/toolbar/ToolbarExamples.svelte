@@ -1,13 +1,13 @@
 <script lang="ts">
   import { uiStore } from '../../lib/store';
   import { t } from '../../lib/i18n';
-  import { EXAMPLES_2D, EXAMPLES_3D, loadBasicExample, type BasicExample } from '../../lib/examples/basic-examples';
+  import { SHOWN_EXAMPLES_2D, SHOWN_EXAMPLES_3D, loadBasicExample, type BasicExample } from '../../lib/examples/basic-examples';
 
   let showExamples = $state(false);
   let showExamples3D = $state(false);
 
-  const examples = EXAMPLES_2D;
-  const examples3D = EXAMPLES_3D;
+  const examples = SHOWN_EXAMPLES_2D;
+  const examples3D = SHOWN_EXAMPLES_3D;
 
 
 
@@ -94,7 +94,7 @@
 
 <div data-tour="examples-section" class="ex-groups">
   <!--
-    PRO has its own gallery, under Project › New model (`ProExampleGallery.svelte`); a second
+    PRO has its own gallery, under Project › New model (`library/ProExampleLibrary.svelte`); a second
     PRO list here was never mounted in PRO and disagreed with it.
   -->
     <!--

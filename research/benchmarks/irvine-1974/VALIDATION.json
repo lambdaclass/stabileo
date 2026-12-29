@@ -1,0 +1,67 @@
+{
+  "checks": [
+    {
+      "id": "static-state",
+      "metric": "Dead state of every run (the paper's three cables, the 21 frames of the sweep, a taut and a nearly inextensible cable): the tension of every member recovered as the mean of the point-load runs with P and -P, against H L / dx: largest difference over H",
+      "observed": 3.33e-11,
+      "passed": true,
+      "tolerance": 1e-8
+    },
+    {
+      "id": "modes",
+      "metric": "First and second symmetric and antisymmetric in-plane frequencies by P-Delta subspace iteration, every run: largest relative difference from reference.py's discrete cable (Sturm bisection on half the cable)",
+      "observed": 4.96e-8,
+      "passed": true,
+      "tolerance": 1e-6
+    },
+    {
+      "id": "tension",
+      "metric": "Increment of the horizontal tension under a midspan point load, every run: largest relative difference from reference.py's discrete cable",
+      "observed": 4.55e-11,
+      "passed": true,
+      "tolerance": 1e-6
+    },
+    {
+      "id": "theory-symmetric",
+      "metric": "Symmetric frequencies of the 21 frames (span/sag 324 to 19.6, lambda/pi 0.15 to 10) against the paper's Eq. 1.81: largest relative difference",
+      "observed": 0.00693,
+      "passed": true,
+      "tolerance": 0.01
+    },
+    {
+      "id": "theory-antisymmetric",
+      "metric": "Antisymmetric frequencies of the same frames against Eq. 1.73 (2 pi and 4 pi): largest relative difference",
+      "observed": 0.00794,
+      "passed": true,
+      "tolerance": 0.01
+    },
+    {
+      "id": "theory-tension",
+      "metric": "Tension increment of the same frames against Eq. 1.32: largest relative difference",
+      "observed": 0.00446,
+      "passed": true,
+      "tolerance": 0.006
+    },
+    {
+      "id": "inextensible",
+      "metric": "Nearly inextensible cable (span/sag 50, EA x 100, lambda^2 = 6.0e3): first two symmetric frequencies against the roots of tan x = x (Eq. 1.82), 2 x 4.4934 and 2 x 7.7253: largest relative difference",
+      "observed": 0.000614,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "id": "crossover",
+      "metric": "The two cross-overs (first and second symmetric and antisymmetric frequencies equal), found by Illinois on the factor on EA of the span/sag 50 cable: relative difference from reference.py's discrete cable",
+      "observed": 1.2e-7,
+      "passed": true,
+      "tolerance": 1e-6
+    },
+    {
+      "id": "crossover-theory",
+      "metric": "The same cross-overs against the paper's lambda^2 = 4 pi^2 and 16 pi^2: largest relative difference",
+      "observed": 0.00412,
+      "passed": true,
+      "tolerance": 0.01
+    }
+  ]
+}

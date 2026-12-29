@@ -19,7 +19,7 @@ describe('the steel sheet and an incomplete demand basis', () => {
   beforeAll(async () => { await initSolver(); });
   afterEach(() => { uiStore.analysisMode = '3d'; });
 
-  it('withholds the sheet while a combination is not in the solve on screen, and says why', async () => {
+  it('withholds the sheet while a combination is not in the solve on screen, and says why', { timeout: 60_000 }, async () => {
     uiStore.analysisMode = 'pro'; modelStore.clear(); historyStore.clear(); steelSheets.clear();
     await PRO_EXAMPLES.find((e) => e.id === 'pro-simple-shed')!.load();
     expect(solveForDesign()).toBe(true);

@@ -10,6 +10,7 @@ import {
   bindRole, defaultRegulations, unsetBinding, type ProjectRegulations,
 } from '../../../codes/roles';
 import { computeWindPressures, velocityPressure, G_RIGID } from '../../../codes/cirsoc102/wind';
+import { CIRSOC102_WIND } from '../../../codes/families/cirsoc';
 
 /** Two-storey 6×6 frame with real sections and density. */
 function frame(storeys = 2, bay = 6, h = 3): LoadModelData {
@@ -277,6 +278,41 @@ describe('combinations come from the basis role', () => {
 
   it('omits combinations entirely when asked', () => {
     expect(buildLoadPlan(input({ generateCombinations: false })).combinations).toEqual([]);
+  });
+
+  it('asks for the CIRSOC 102 basic wind speed instead of assuming one, and defaults to exposure C', () => {
+    const p = buildLoadPlan(input({
+      regulations: applied(defaultRegulations()),
+      wind: { enabled: true, basicSpeed: 0, exposure: 'C', enclosure: 'enclosed',
+        siteAltitudeM: 0, kzt: 1, kztSurveyed: true, roofSlopeDeg: 0, rigid: true,
+        directions: { x: true, y: true } },
+    }));
+    expect(p.blockedKeys.map((m) => m.key)).toContain('loads.cirsoc102.blocked.noSpeed');
+    expect(p.cases.some((c) => c.type === 'W')).toBe(false);
+    expect(CIRSOC102_WIND.defaults).toMatchObject({ basicSpeed: 0, exposure: 'C' });
+  });
+
+  it('adds 0,40 kN/m² on the roof projected above the eave to the 0,75 kN/m² on the walls in the minimum case (§2.1.5)', () => {
+    const gable = () => {
+      const m = frame();
+      m.nodes.set(100, { id: 100, x: 3, y: 0, z: 7.5 });
+      m.nodes.set(101, { id: 101, x: 3, y: 6, z: 7.5 });
+      for (const [id, i, j] of [[200, 9, 100], [201, 100, 10], [202, 12, 101], [203, 101, 11]] as const) m.elements.set(id, { id, nodeI: i, nodeJ: j, sectionId: 1, materialId: 1 });
+      return m;
+    };
+    const minimumCase = (model: LoadModelData) => {
+      const p = buildLoadPlan(input({
+        model, regulations: applied(defaultRegulations()),
+        wind: { enabled: true, basicSpeed: 45, exposure: 'C', enclosure: 'enclosed', siteAltitudeM: 0, kzt: 1, kztSurveyed: true, roofSlopeDeg: 0, rigid: true, directions: { x: true, y: false } },
+      }));
+      const i = p.cases.findIndex((c) => c.nameKey === 'autoLoad.windMinimumCase');
+      return p.distributed.filter((d) => d.caseIndex === i);
+    };
+    const flat = minimumCase(frame()), roofed = minimumCase(gable());
+    expect(flat.some((d) => d.elementId >= 200)).toBe(false);
+    expect(roofed.filter((d) => d.elementId >= 200).length).toBeGreaterThan(0);
+    const walls = (xs: typeof flat) => xs.filter((d) => d.elementId < 200).map((d) => [d.elementId, d.a, d.b, d.qX, d.qY]);
+    expect(walls(roofed)).toEqual(walls(flat));
   });
 
   it('never mixes W and E in one combination', () => {
@@ -638,6 +674,16 @@ describe('seismic loads from INPRES-CIRSOC 103 rather than a typed coefficient',
     expect(p.seismic!.gammaR).toBe(1.0);
     expect(p.seismic!.zone).toBe(4);
     expect(p.seismic!.spectralType).toBe(1);
+  });
+
+  it('refuses the static method for a weak storey in zone 4 and says it assumed the height regular when not told', () => {
+    const weak = buildLoadPlan(seismicInput({ code: { ...code103, heightRegularity: 'weakStorey' } }));
+    expect(weak.blockedKeys.map((m) => m.key)).toContain('seismic.blocked.weakStorey');
+    expect(weak.seismic?.source).not.toBe('cirsoc103');
+    const unsaid = buildLoadPlan(seismicInput());
+    expect(unsaid.assumptions.map((m) => m.key)).toContain('seismic.assumed.heightRegular');
+    const said = buildLoadPlan(seismicInput({ code: { ...code103, heightRegularity: 'regular' } }));
+    expect(said.assumptions.map((m) => m.key)).not.toContain('seismic.assumed.heightRegular');
   });
 
   it('keeps the typed coefficient when no code inputs are given', () => {

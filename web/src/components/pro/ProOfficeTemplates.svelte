@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from './Hint.svelte';
+  import InfoTip from '../InfoTip.svelte';
   /**
    * The office's project templates (`store/office-templates.ts`): save the open project's
    * materials, sections, cases, combinations, rules, regulations and deflection limits as a
@@ -47,8 +47,8 @@
 </script>
 
 <div class="ot" role="group" aria-label={t('templates.title')} data-testid="office-templates">
-  <Hint text={t('templates.hint')} />
   <div class="ot-row">
+    <InfoTip text={t('templates.hint')} />
     <input bind:value={name} placeholder={t('templates.name')} data-testid="ot-name" />
     <button class="ot-btn ot-primary" disabled={!name.trim()} onclick={save} data-testid="ot-save">{t('templates.save')}</button>
     <button class="ot-btn" onclick={() => fileInput?.click()} data-testid="ot-import">{t('templates.import')}</button>

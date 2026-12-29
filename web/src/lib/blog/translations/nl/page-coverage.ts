@@ -80,7 +80,14 @@ const body: StandingPage['i18n']['en'] = {
         "planned": "Gepland",
         "none": "Nog niet gedekt",
         "map": "Bekijk het op de kaart",
-        "mapNote": "Elk land krijgt de beste status van wat het heeft. Een taal kleurt de landen waar ze officieel is. EN-normen worden toegepast met de aanbevolen waarden; van de nationale bijlagen zit voorlopig alleen de Britse erin."
+        "mapNote": "Elk land krijgt de beste status van wat het heeft. Een taal kleurt de landen waar ze officieel is. EN-normen worden toegepast met de aanbevolen waarden; van de nationale bijlagen zit voorlopig alleen de Britse erin.",
+        "verifiedShare": "Volledig geverifieerd: {n}",
+        "states": {
+          "verified": "Geverifieerd",
+          "partial": "Validatie lopend",
+          "incomplete": "Gedeeltelijke dekking",
+          "outdated": "Eerdere uitgave"
+        }
       }
     },
     {
@@ -93,7 +100,8 @@ const body: StandingPage['i18n']['en'] = {
         "Beschikbaar: wat al op stabileo.com staat. Het wordt bij elke publicatie geteld uit de catalogi en normlijsten van het programma.",
         "Komt eraan: wat klaar is en vóór publicatie wordt nagekeken.",
         "Gepland: wat in de roadmap staat, met de norm vastgesteld, en nog geen versie in review heeft.",
-        "Profielen worden één voor één geteld, naar het land of de regio van de norm die ze vastlegt. Materialen zijn de kwaliteiten van staal, aluminium, beton en hout die elke regio meebrengt."
+        "Profielen worden één voor één geteld, naar het land of de regio van de norm die ze vastlegt. Materialen zijn de kwaliteiten van staal, aluminium, beton en hout die elke regio meebrengt.",
+        "Geverifieerd betekent dat de norm is vergeleken met de officiële tekst en met gepubliceerde rekenvoorbeelden; \"validatie lopend\" betekent dat ze is ingebouwd en getest, maar dat die vergelijking nog niet klaar is. Bij profielen en materialen telt de volledige verificatie de items die hun bron reproduceren: elk profiel, opnieuw opgebouwd uit zijn afmetingen, komt overeen met de oppervlakte en de traagheidsmomenten in zijn tabel, en elke kwaliteit is in haar norm nagelezen."
       ]
     },
     {

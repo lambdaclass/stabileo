@@ -19,8 +19,8 @@ to be solved.
 - **Top right**: **?** (keyboard shortcuts), the language (English, Spanish or Portuguese), the AI
   assistant, the contact button and **Settings** (the gear).
 - **The command ribbon**, laid out in groups from left to right in the order a model is built:
-  **View**, **Draw**, **Properties**, **Conditions**, **Analyse** and **Results**. At its far left
-  is a block of four icons: **Project** (files, examples, tutorials, import and export), save, undo
+  **View**, **Draw**, **Properties**, **Conditions**, **Analyse** and **Results**. The title bar
+  holds the **File** menu (files, examples, tutorials, import and export), save, undo
   (`Ctrl/⌘ + Z`) and redo (`Ctrl/⌘ + Y`).
 - **Under the ribbon**, a strip with the options of the active tool. At its right end, the state
   of the model: it tells you what is missing ("Start by creating nodes", "Connect nodes with
@@ -53,8 +53,9 @@ different results.
 ## Your first model: a simply supported beam
 
 It is the quickest way to see the whole workflow. If you prefer an interactive guide,
-**Project → Tutorials** has short walkthroughs ("First steps", "Draw a beam", "Reading the results",
-and others).
+**File → View tutorials** has short walkthroughs ("First steps", "Draw a beam", "Reading the results",
+and others) and, for Professional mode, "PRO tour", "Building by stories", "Code loads" and
+"Solve and read results in PRO".
 
 1. **Nodes.** Choose **Node** (key `N`) and click two points on the grid, for instance (0, 0) and
    (6, 0). The grid helps you land on round coordinates, and the status bar shows the cursor

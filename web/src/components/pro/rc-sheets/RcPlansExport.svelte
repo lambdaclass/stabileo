@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /** What to draw to scale, on which sheet and in which files; the drawings themselves are `rc-sheets/plans`. */
   import { t, tp, tpn } from '../../../lib/i18n';
   import { uiStore } from '../../../lib/store';
@@ -87,9 +88,9 @@
         <span class="rcp-k">{t('rcSheets.plans.formats')}</span>
         <label><input type="checkbox" bind:checked={dxf} data-testid="rc-plans-dxf" /> DXF</label>
         <label><input type="checkbox" bind:checked={pdf} data-testid="rc-plans-pdf" /> PDF</label>
+        <InfoTip text={t('rcSheets.plans.note')} />
       </div>
     </div>
-    <p class="rcp-note">{t('rcSheets.plans.note')}</p>
     {#if stale}<p class="rcp-note bad" role="alert" data-testid="rc-plans-stale">{t('rcSheets.plans.stale')}</p>{/if}
     <RcExportLog />
     {#if refused.length}<p class="rcp-note bad" role="alert" data-testid="rc-plans-refused">{tp('rcSheets.plans.refused', { names: refused.join(', ') })}</p>{/if}
@@ -120,6 +121,6 @@
   .rcp-note.bad { color: var(--st-danger); }
   .rcp-actions { display: flex; justify-content: flex-end; gap: 8px; }
   .rcs-btn { font-size: 0.72rem; border: 1px solid var(--st-hair); background: var(--st-surface-2); color: var(--st-text); border-radius: 4px; padding: 3px 10px; cursor: pointer; }
-  .rcs-btn.primary { background: var(--st-accent, var(--st-surface-3)); color: var(--st-on-accent, var(--st-text)); }
+  .rcs-btn.primary { background: var(--st-accent-fill); border-color: var(--st-accent-fill); color: var(--st-text-on-accent); }
   .rcs-btn:disabled { opacity: 0.5; cursor: default; }
 </style>

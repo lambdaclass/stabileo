@@ -1,6 +1,7 @@
 /**
  * The structural grid drawn in the 3D view: the axes on the active level, with their names in
- * bubbles at both ends, and each level named at the grid's corner.
+ * bubbles at both ends, and each level named at the grid's +X/−Y corner, which a fit
+ * (`FIT_DIRECTION`) sees at the left edge of the building rather than behind it.
  *
  * Nothing here is pickable: the grid is a reference to snap to (`model/grid.ts snapToAxes`), not
  * an object to select.
@@ -74,7 +75,7 @@ export function buildStructuralGrid(grid: StructuralGrid | undefined, activeZ: n
     for (let i = 0; i < 4; i++) outline.push(c[i]![0], c[i]![1], l.z, c[(i + 1) % 4]![0], c[(i + 1) % 4]![1], l.z);
     const s = createTextSpriteCached(l.name, Math.abs(l.z - z) < 1e-6 ? LABEL_COLOR : '#7d8b9c', 34, true);
     s.scale.set(0.05, 0.05, 1);
-    s.position.set(xMin - m * 1.6, yMin - m * 1.6, l.z);
+    s.position.set(xMax + m * 1.6, yMin - m * 1.6, l.z);
     s.userData.noPick = true;
     group.add(s);
   }

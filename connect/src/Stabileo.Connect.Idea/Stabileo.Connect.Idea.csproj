@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Stabileo.Connect.Idea</RootNamespace>
+    <NoWarn>$(NoWarn);CS0618</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="IdeaStatiCa.OpenModel" Version="26.1.2.3948" />
+    <PackageReference Include="IdeaStatiCa.ConnectionApi" Version="26.1.2.3948" />
+    <ProjectReference Include="../Stabileo.Connect.Core/Stabileo.Connect.Core.csproj" />
+  </ItemGroup>
+</Project>

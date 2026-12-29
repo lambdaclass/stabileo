@@ -12,10 +12,20 @@
  * move concrete (a load, a name) keeps the frame. While a node is dragged it is rebuilt at most
  * every `DRAG_MS` (`setGeometryDrag`); the release rebuilds it from the final position.
  */
-import { modelStore } from './model.svelte';
+import { modelStore, type Section } from './model.svelte';
 import { buildPhysicalFrame, type PhysicalFrame, type PhysicalShell, type PrismLayer } from '../engine/physical/physical-frame';
 import { materialFamilyOf } from '../engine/steel/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
+
+/**
+ * A section whose outline is its b × h rectangle: a rectangle, or a legacy section with no shape
+ * that only states b and h. A drawing, an explicit outline or a catalogue assembly carries no shape
+ * either, and its outline is not that rectangle.
+ */
+export function isRectangularOutline(sec: Section): boolean {
+  if (sec.shape === 'rect') return true;
+  return sec.shape === undefined && !sec.drawn && !sec.composition && !(sec.polygon && sec.polygon.length >= 3);
+}
 
 /**
  * Whether a material is cast concrete for this geometry: classified concrete, or with no strength
@@ -72,8 +82,8 @@ export function projectPhysicalFrame(): PhysicalFrame {
     // Rectangles only: a T or an L section states its outline in other fields, and a rectangle of
     // its b × h would measure concrete nobody specified. Those keep their node-to-node rules.
     elementIds: [...m.elements.values()].filter((e) => {
-      const shape = m.sections.get(e.sectionId)?.shape;
-      return e.type !== 'truss' && (shape === undefined || shape === 'rect') && isCastConcrete(e.materialId);
+      const sec = m.sections.get(e.sectionId);
+      return e.type !== 'truss' && sec !== undefined && isRectangularOutline(sec) && isCastConcrete(e.materialId);
     }).map((e) => e.id).sort((a, b) => a - b),
     nodes: [...m.nodes.values()],
     elements: [...m.elements.values()],

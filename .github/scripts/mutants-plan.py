@@ -5,8 +5,8 @@ mutants-done-<k>-of-<TOTAL> marker of a nightly.yml run on main; shards with no 
 Ties go by shard index, so shards a night did not finish stay ahead of every shard not yet run.
 A shard that has failed to finish twice since its last marker (two started `mutants (k of TOTAL)`
 jobs, reruns included, with no marker after them) is dated by its last attempt
-instead, so shards that never finish cannot hold every slot. If GitHub cannot be read, it falls
-back to the day-based rotation and says so.
+instead, so shards that never finish cannot hold every slot. If GitHub cannot be read, or is not
+read within MUTANTS_PLAN_SECONDS, it falls back to the day-based rotation and says so.
 """
 import json
 import os
@@ -14,6 +14,7 @@ import re
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 MARKER = re.compile(r"mutants-done-(\d+)-of-(\d+)")
 JOB = re.compile(r"mutants \((\d+) of (\d+)\)")
@@ -32,23 +33,33 @@ def pick(total, slots, last_done, attempts=None):
     return order[:slots]
 
 
-def gh(path):
-    out = subprocess.run(["gh", "api", "--paginate", "--slurp", path], capture_output=True, text=True, timeout=120, check=True)
+def gh(path, deadline):
+    left = deadline - time.monotonic()
+    if left <= 0:
+        raise TimeoutError("not read within MUTANTS_PLAN_SECONDS")
+    out = subprocess.run(["gh", "api", "--paginate", "--slurp", path], capture_output=True, text=True, timeout=min(120, left), check=True)
     return json.loads(out.stdout)
 
 
-def markers(repo, total, days):
+def markers(repo, total, days, deadline):
     since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - days * 86400))
-    runs = [r for page in gh(f"repos/{repo}/actions/workflows/nightly.yml/runs?branch=main&created=>{since}&per_page=100")
+    runs = [r for page in gh(f"repos/{repo}/actions/workflows/nightly.yml/runs?branch=main&created=>{since}&per_page=100", deadline)
             for r in page["workflow_runs"]]
+    paths = [f"repos/{repo}/actions/runs/{run['id']}/{part}" for run in runs for part in ("jobs?filter=all&per_page=100", "artifacts?per_page=100")]
+    pool = ThreadPoolExecutor(max_workers=8)
+    try:
+        answers = list(pool.map(lambda path: gh(path, deadline), paths))
+    finally:
+        pool.shutdown(cancel_futures=True)
     last, attempts = {}, {}
-    for run in runs:
-        for page in gh(f"repos/{repo}/actions/runs/{run['id']}/jobs?filter=all&per_page=100"):
+    for pages in answers[0::2]:
+        for page in pages:
             for job in page["jobs"]:
                 m = JOB.fullmatch(job["name"])
                 if m and int(m.group(2)) == total and job["status"] == "completed" and job["started_at"]:
                     attempts.setdefault(int(m.group(1)), []).append(job["started_at"])
-        for page in gh(f"repos/{repo}/actions/runs/{run['id']}/artifacts?per_page=100"):
+    for pages in answers[1::2]:
+        for page in pages:
             for artifact in page["artifacts"]:
                 m = MARKER.fullmatch(artifact["name"])
                 if m and int(m.group(2)) == total and not artifact["expired"]:
@@ -60,7 +71,8 @@ def markers(repo, total, days):
 def main():
     total, slots, day = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
     try:
-        last, attempts = markers(os.environ["GH_REPO"], total, int(os.environ.get("MUTANTS_LOOKBACK_DAYS", "45")))
+        deadline = time.monotonic() + float(os.environ.get("MUTANTS_PLAN_SECONDS", "180"))
+        last, attempts = markers(os.environ["GH_REPO"], total, int(os.environ.get("MUTANTS_LOOKBACK_DAYS", "45")), deadline)
     except Exception as ex:
         print(f"::warning title=Mutants rotation::markers unreadable ({ex}); tonight runs the day-based rotation", file=sys.stderr)
         print(json.dumps(rotation(total, slots, day)))

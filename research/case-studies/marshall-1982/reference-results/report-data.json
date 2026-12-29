@@ -1,0 +1,71 @@
+{
+  "source": "R. D. Marshall, E. O. Pfrang, E. V. Leyendecker, K. A. Woodward (1982), Investigation of the Kansas City Hyatt Regency walkways collapse, NBS Building Science Series 143, doi:10.6028/nbs.bss.143. Transcribed by hand from the scanned report; units as printed (ft, in, lb, kip).",
+  "geometry": {
+    "columnLinesFt": { "value": [0, 30.25, 59.5, 88.75, 120.0], "lines": [7, 8, 9, 10, 11], "source": "Figure 3.7, p. 24: spans 30'-3\", 29'-3\", 29'-3\", 31'-3\" from line 7 (south) to line 11 (north)" },
+    "stringerSpacingIn": { "value": 90.375, "source": "Section 3.3, p. 14: W16x26 stringers 7'-6 3/8\" centre to centre" },
+    "boxBeamLengthIn": { "value": 112.375, "source": "Figure 3.10, p. 27: 9'-4 3/8\" (2 MC8x8.5)" },
+    "upperRodFromEndIn": { "value": 2, "source": "Figure 3.10, p. 27: fourth floor box beam, outer 1 5/16\" holes 2\" from each end" },
+    "lowerRodFromEndIn": { "value": 6, "source": "Figure 3.10, p. 27: inner holes 4\" further in on the fourth floor box beam; second floor box beam holes 6\" from each end" },
+    "boxBeamDepthIn": { "value": 8, "source": "Figure 3.10 and Table 6.6: MC8x8.5, d = 8.00 in" },
+    "boxBeamTopFt": { "second": 120.6041667, "fourth": 150.6041667, "source": "Figure 3.11, p. 28: EL. 120'-7 1/4\" and EL. 150'-7 1/4\"" },
+    "rodTopFt": { "value": 165.5833333, "source": "Section 3.3, p. 15: hanger rod to beam connection at Elev. 165'-7\"" },
+    "atriumFloorFt": { "value": 105.75, "source": "Figure 3.11, p. 28: EL. 105'-9\"" },
+    "rodDiameterIn": { "value": 1.25, "source": "Section 3.3, p. 15: 1 1/4 in diameter hanger rods" },
+    "clearWidthFt": { "value": 8.25, "source": "Section 9.3.1, p. 226: clear width of the second and fourth floor walkways" },
+    "channel": { "d": 8.0, "bf": 1.874, "tw": 0.179, "source": "Table 6.6, p. 124: MC8x8.5 nominal" }
+  },
+  "spanWeightsLb": {
+    "source": "Table 9.1, p. 234: estimated weights of undamaged spans, total",
+    "fourth": [17720, 18340, 18160, 18270],
+    "second": [17460, 17990, 17330, 16690]
+  },
+  "designLoadsLb": {
+    "source": "Table 9.5, p. 238: nominal dead load and design live load (100 psf) per span",
+    "fourth": { "dead": [16500, 16500, 16500, 16500], "live": [24400, 24100, 24100, 24400] },
+    "second": { "dead": [16300, 16200, 16300, 16400], "live": [24400, 24100, 24100, 24400] }
+  },
+  "upperBoundLiveLb": {
+    "source": "Table 9.4, p. 237: resultant upper-bound live load per span in the plane of the hanger rods",
+    "fourth": { "east": [382, 254, 127, 127], "west": [95, 64, 32, 32] },
+    "second": { "east": [2162, 2003, 1590, 509], "west": [1018, 859, 636, 127] }
+  },
+  "occupancy": {
+    "source": "Table 4.1, p. 39 and Section 9.2.2, p. 226: people at the east handrail and near the centre line per span; 159 lb per person; 80 % of a railing occupant's weight to the east hangers",
+    "fourth": { "railing": [3, 2, 1, 1], "centre": [0, 0, 0, 0] },
+    "second": { "railing": [12, 12, 10, 4], "centre": [8, 6, 4, 0] },
+    "people": 63,
+    "bodyWeightLb": 159,
+    "railingShareEast": 0.8
+  },
+  "table96Lb": {
+    "source": "Table 9.6, p. 239: forces on hanger rods and end supports, dead load plus upper-bound live load (the report's 2D finite element model)",
+    "dead": { "7UE": 3800, "7UW": 3800, "8UE": 18900, "8UW": 18900, "9UE": 18210, "9UW": 18210, "10UE": 18600, "10UW": 18600, "11UE": 3930, "11UW": 3930, "7LE": 3850, "7LW": 3850, "8LE": 9270, "8LW": 9270, "9LE": 9040, "9LW": 9040, "10LE": 8860, "10LW": 8860, "11LE": 3690, "11LW": 3690 },
+    "live": { "7UE": 200, "7UW": 60, "8UE": 2490, "8UW": 1060, "9UE": 2080, "9UW": 830, "10UE": 1190, "10UW": 420, "11UE": 60, "11UW": 20, "7LE": 950, "7LW": 450, "8LE": 2200, "8LW": 1000, "9LE": 1860, "9LW": 770, "10LE": 1060, "10LW": 380, "11LE": 180, "11LW": 40 },
+    "total": { "7UE": 4000, "7UW": 3860, "8UE": 21390, "8UW": 19960, "9UE": 20290, "9UW": 19040, "10UE": 19790, "10UW": 19020, "11UE": 3990, "11UW": 3950, "7LE": 4800, "7LW": 4300, "8LE": 11470, "8LW": 10270, "9LE": 10900, "9LW": 9810, "10LE": 9920, "10LW": 9240, "11LE": 3870, "11LW": 3730 }
+  },
+  "capacityKip": {
+    "source": "Section 6.14, p. 118 and Figure 10.1, p. 250: estimated mean ultimate capacity and 95 % confidence range of each fourth floor box beam-hanger rod connection (the double-rod detail as built)",
+    "fourth": {
+      "8UE": [18.2, 16.3, 20.2], "8UW": [19.3, 17.3, 21.4], "9UE": [18.2, 16.2, 20.2],
+      "9UW": [18.3, 16.3, 20.3], "10UE": [19.1, 17.1, 21.1], "10UW": [18.3, 16.3, 20.3]
+    },
+    "meanOfSix": 18.6,
+    "singleRodIncrement": 2.0,
+    "singleRodMean": 20.5,
+    "singleRodSource": "Section 6.13, p. 117: the single-rod (continuous rod) connection about 2.0 kips higher, an average of about 20.5 kips"
+  },
+  "codeKip": {
+    "source": "Sections 9.3.1, p. 226; 10.3, p. 245; 10.5, p. 246; Executive summary, p. v",
+    "designFourthAsBuilt": 40.7,
+    "designSecond": 20.3,
+    "designOriginal": 20.3,
+    "factorOfSafety": 1.67,
+    "ultimateAsBuilt": 68,
+    "ultimateOriginal": 33.9,
+    "nightMaxFourth": 21.4,
+    "nightMaxSecond": 11.5,
+    "nightShareOfDesign": 0.53,
+    "nightShareOfUltimate": 0.31,
+    "originalShareOfUltimate": 0.60
+  }
+}

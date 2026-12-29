@@ -1,0 +1,365 @@
+stabileo-model 1
+# A 48 m footbridge curved in plan (radius 60 m, 5 m out of line), 4 m wide on a box spine, hung by one edge from a 12 m box arch
+# springing 3 m beside it and leaning 0.4 to 1 away. 4.3 kN/m2 of pedestrians over the span and over half
+# of it, or the H10 maintenance vehicle (AASHTO Guide Specifications for Pedestrian Bridges 3.1, 3.2).
+name "Arco inclinado peatonal"
+mode pro
+axes zUpStrongAxis
+
+node 1 0 -2 0
+node 2 2.4 -2.986229851 0
+node 3 4.8 -3.854144216 0
+node 4 7.2 -4.609091661 0
+node 5 9.6 -5.255464938 0
+node 6 12 -5.796845487 0
+node 7 14.4 -6.236112521 0
+node 8 16.8 -6.575525161 0
+node 9 19.2 -6.816783474 0
+node 10 21.6 -6.961072445 0
+node 11 24 -7.009091661 0
+node 12 26.4 -6.961072445 0
+node 13 28.8 -6.816783474 0
+node 14 31.2 -6.575525161 0
+node 15 33.6 -6.236112521 0
+node 16 36 -5.796845487 0
+node 17 38.4 -5.255464938 0
+node 18 40.8 -4.609091661 0
+node 19 43.2 -3.854144216 0
+node 20 45.6 -2.986229851 0
+node 21 48 -2 0
+node 22 0 2 0
+node 23 2.4 1.013770149 0
+node 24 4.8 0.1458557843 0
+node 25 7.2 -0.6090916605 0
+node 26 9.6 -1.255464938 0
+node 27 12 -1.796845487 0
+node 28 14.4 -2.236112521 0
+node 29 16.8 -2.575525161 0
+node 30 19.2 -2.816783474 0
+node 31 21.6 -2.961072445 0
+node 32 24 -3.009091661 0
+node 33 26.4 -2.961072445 0
+node 34 28.8 -2.816783474 0
+node 35 31.2 -2.575525161 0
+node 36 33.6 -2.236112521 0
+node 37 36 -1.796845487 0
+node 38 38.4 -1.255464938 0
+node 39 40.8 -0.6090916605 0
+node 40 43.2 0.1458557843 0
+node 41 45.6 1.013770149 0
+node 42 48 2 0
+node 43 0 0 0
+node 44 2.4 -0.986229851 0
+node 45 4.8 -1.854144216 0
+node 46 7.2 -2.609091661 0
+node 47 9.6 -3.255464938 0
+node 48 12 -3.796845487 0
+node 49 14.4 -4.236112521 0
+node 50 16.8 -4.575525161 0
+node 51 19.2 -4.816783474 0
+node 52 21.6 -4.961072445 0
+node 53 24 -5.009091661 0
+node 54 26.4 -4.961072445 0
+node 55 28.8 -4.816783474 0
+node 56 31.2 -4.575525161 0
+node 57 33.6 -4.236112521 0
+node 58 36 -3.796845487 0
+node 59 38.4 -3.255464938 0
+node 60 40.8 -2.609091661 0
+node 61 43.2 -1.854144216 0
+node 62 45.6 -0.986229851 0
+node 63 48 0 0
+node 64 0 3 0
+node 65 2.4 3.912 2.28
+node 66 4.8 4.728 4.32
+node 67 7.2 5.448 6.12
+node 68 9.6 6.072 7.68
+node 69 12 6.6 9
+node 70 14.4 7.032 10.08
+node 71 16.8 7.368 10.92
+node 72 19.2 7.608 11.52
+node 73 21.6 7.752 11.88
+node 74 24 7.8 12
+node 75 26.4 7.752 11.88
+node 76 28.8 7.608 11.52
+node 77 31.2 7.368 10.92
+node 78 33.6 7.032 10.08
+node 79 36 6.6 9
+node 80 38.4 6.072 7.68
+node 81 40.8 5.448 6.12
+node 82 43.2 4.728 4.32
+node 83 45.6 3.912 2.28
+node 84 48 3 0
+
+material 1 name="Acero F-36" e=200000 nu=0.3 rho=77 alpha=0.000012 fy=360 fu=520 gradeId="iram-f36"
+section 1 name="□ 1200×1200×30" shape="RHS" a=0.1404 iy=0.03205332 iz=0.03205332 j=0.04804839 b=1.2 h=1.2 t=0.03 tw=0.03 tf=0.03
+section 2 name="HEB 300" profileFamily="HEB" shape="H" a=0.0149 iy=0.0002517 iz=0.00008563 b=0.3 h=0.3 tw=0.011 tf=0.019
+section 3 name="HEB 400" profileFamily="HEB" shape="H" a=0.0198 iy=0.0005768 iz=0.0001082 b=0.3 h=0.4 tw=0.0135 tf=0.024
+section 4 name="CHS 101.6x6.35" profileFamily="CHS" shape="CHS" a=0.0019 iy=0.0000021645 iz=0.0000021645 j=0.0000043289 b=0.1016 h=0.1016 t=0.00635
+section 5 name="□ 900×1800×25" shape="RHS" a=0.1325 iy=0.01979010417 iz=0.05777760417 j=0.04551315596 b=1.8 h=0.9 t=0.025 tw=0.025 tf=0.025
+member 1 frame 1 2 materialId=1 sectionId=2
+member 2 frame 2 3 materialId=1 sectionId=2
+member 3 frame 3 4 materialId=1 sectionId=2
+member 4 frame 4 5 materialId=1 sectionId=2
+member 5 frame 5 6 materialId=1 sectionId=2
+member 6 frame 6 7 materialId=1 sectionId=2
+member 7 frame 7 8 materialId=1 sectionId=2
+member 8 frame 8 9 materialId=1 sectionId=2
+member 9 frame 9 10 materialId=1 sectionId=2
+member 10 frame 10 11 materialId=1 sectionId=2
+member 11 frame 11 12 materialId=1 sectionId=2
+member 12 frame 12 13 materialId=1 sectionId=2
+member 13 frame 13 14 materialId=1 sectionId=2
+member 14 frame 14 15 materialId=1 sectionId=2
+member 15 frame 15 16 materialId=1 sectionId=2
+member 16 frame 16 17 materialId=1 sectionId=2
+member 17 frame 17 18 materialId=1 sectionId=2
+member 18 frame 18 19 materialId=1 sectionId=2
+member 19 frame 19 20 materialId=1 sectionId=2
+member 20 frame 20 21 materialId=1 sectionId=2
+member 21 frame 22 23 materialId=1 sectionId=2
+member 22 frame 23 24 materialId=1 sectionId=2
+member 23 frame 24 25 materialId=1 sectionId=2
+member 24 frame 25 26 materialId=1 sectionId=2
+member 25 frame 26 27 materialId=1 sectionId=2
+member 26 frame 27 28 materialId=1 sectionId=2
+member 27 frame 28 29 materialId=1 sectionId=2
+member 28 frame 29 30 materialId=1 sectionId=2
+member 29 frame 30 31 materialId=1 sectionId=2
+member 30 frame 31 32 materialId=1 sectionId=2
+member 31 frame 32 33 materialId=1 sectionId=2
+member 32 frame 33 34 materialId=1 sectionId=2
+member 33 frame 34 35 materialId=1 sectionId=2
+member 34 frame 35 36 materialId=1 sectionId=2
+member 35 frame 36 37 materialId=1 sectionId=2
+member 36 frame 37 38 materialId=1 sectionId=2
+member 37 frame 38 39 materialId=1 sectionId=2
+member 38 frame 39 40 materialId=1 sectionId=2
+member 39 frame 40 41 materialId=1 sectionId=2
+member 40 frame 41 42 materialId=1 sectionId=2
+member 41 frame 43 44 materialId=1 sectionId=5
+member 42 frame 44 45 materialId=1 sectionId=5
+member 43 frame 45 46 materialId=1 sectionId=5
+member 44 frame 46 47 materialId=1 sectionId=5
+member 45 frame 47 48 materialId=1 sectionId=5
+member 46 frame 48 49 materialId=1 sectionId=5
+member 47 frame 49 50 materialId=1 sectionId=5
+member 48 frame 50 51 materialId=1 sectionId=5
+member 49 frame 51 52 materialId=1 sectionId=5
+member 50 frame 52 53 materialId=1 sectionId=5
+member 51 frame 53 54 materialId=1 sectionId=5
+member 52 frame 54 55 materialId=1 sectionId=5
+member 53 frame 55 56 materialId=1 sectionId=5
+member 54 frame 56 57 materialId=1 sectionId=5
+member 55 frame 57 58 materialId=1 sectionId=5
+member 56 frame 58 59 materialId=1 sectionId=5
+member 57 frame 59 60 materialId=1 sectionId=5
+member 58 frame 60 61 materialId=1 sectionId=5
+member 59 frame 61 62 materialId=1 sectionId=5
+member 60 frame 62 63 materialId=1 sectionId=5
+member 61 frame 43 1 materialId=1 sectionId=5
+member 62 frame 43 22 materialId=1 sectionId=5
+member 63 frame 44 2 materialId=1 sectionId=3
+member 64 frame 44 23 materialId=1 sectionId=3
+member 65 frame 45 3 materialId=1 sectionId=3
+member 66 frame 45 24 materialId=1 sectionId=3
+member 67 frame 46 4 materialId=1 sectionId=3
+member 68 frame 46 25 materialId=1 sectionId=3
+member 69 frame 47 5 materialId=1 sectionId=3
+member 70 frame 47 26 materialId=1 sectionId=3
+member 71 frame 48 6 materialId=1 sectionId=3
+member 72 frame 48 27 materialId=1 sectionId=3
+member 73 frame 49 7 materialId=1 sectionId=3
+member 74 frame 49 28 materialId=1 sectionId=3
+member 75 frame 50 8 materialId=1 sectionId=3
+member 76 frame 50 29 materialId=1 sectionId=3
+member 77 frame 51 9 materialId=1 sectionId=3
+member 78 frame 51 30 materialId=1 sectionId=3
+member 79 frame 52 10 materialId=1 sectionId=3
+member 80 frame 52 31 materialId=1 sectionId=3
+member 81 frame 53 11 materialId=1 sectionId=3
+member 82 frame 53 32 materialId=1 sectionId=3
+member 83 frame 54 12 materialId=1 sectionId=3
+member 84 frame 54 33 materialId=1 sectionId=3
+member 85 frame 55 13 materialId=1 sectionId=3
+member 86 frame 55 34 materialId=1 sectionId=3
+member 87 frame 56 14 materialId=1 sectionId=3
+member 88 frame 56 35 materialId=1 sectionId=3
+member 89 frame 57 15 materialId=1 sectionId=3
+member 90 frame 57 36 materialId=1 sectionId=3
+member 91 frame 58 16 materialId=1 sectionId=3
+member 92 frame 58 37 materialId=1 sectionId=3
+member 93 frame 59 17 materialId=1 sectionId=3
+member 94 frame 59 38 materialId=1 sectionId=3
+member 95 frame 60 18 materialId=1 sectionId=3
+member 96 frame 60 39 materialId=1 sectionId=3
+member 97 frame 61 19 materialId=1 sectionId=3
+member 98 frame 61 40 materialId=1 sectionId=3
+member 99 frame 62 20 materialId=1 sectionId=3
+member 100 frame 62 41 materialId=1 sectionId=3
+member 101 frame 63 21 materialId=1 sectionId=5
+member 102 frame 63 42 materialId=1 sectionId=5
+member 103 frame 64 65 materialId=1 sectionId=1
+member 104 frame 65 66 materialId=1 sectionId=1
+member 105 frame 66 67 materialId=1 sectionId=1
+member 106 frame 67 68 materialId=1 sectionId=1
+member 107 frame 68 69 materialId=1 sectionId=1
+member 108 frame 69 70 materialId=1 sectionId=1
+member 109 frame 70 71 materialId=1 sectionId=1
+member 110 frame 71 72 materialId=1 sectionId=1
+member 111 frame 72 73 materialId=1 sectionId=1
+member 112 frame 73 74 materialId=1 sectionId=1
+member 113 frame 74 75 materialId=1 sectionId=1
+member 114 frame 75 76 materialId=1 sectionId=1
+member 115 frame 76 77 materialId=1 sectionId=1
+member 116 frame 77 78 materialId=1 sectionId=1
+member 117 frame 78 79 materialId=1 sectionId=1
+member 118 frame 79 80 materialId=1 sectionId=1
+member 119 frame 80 81 materialId=1 sectionId=1
+member 120 frame 81 82 materialId=1 sectionId=1
+member 121 frame 82 83 materialId=1 sectionId=1
+member 122 frame 83 84 materialId=1 sectionId=1
+member 123 truss 65 23 materialId=1 sectionId=4
+member 124 truss 66 24 materialId=1 sectionId=4
+member 125 truss 67 25 materialId=1 sectionId=4
+member 126 truss 68 26 materialId=1 sectionId=4
+member 127 truss 69 27 materialId=1 sectionId=4
+member 128 truss 70 28 materialId=1 sectionId=4
+member 129 truss 71 29 materialId=1 sectionId=4
+member 130 truss 72 30 materialId=1 sectionId=4
+member 131 truss 73 31 materialId=1 sectionId=4
+member 132 truss 74 32 materialId=1 sectionId=4
+member 133 truss 75 33 materialId=1 sectionId=4
+member 134 truss 76 34 materialId=1 sectionId=4
+member 135 truss 77 35 materialId=1 sectionId=4
+member 136 truss 78 36 materialId=1 sectionId=4
+member 137 truss 79 37 materialId=1 sectionId=4
+member 138 truss 80 38 materialId=1 sectionId=4
+member 139 truss 81 39 materialId=1 sectionId=4
+member 140 truss 82 40 materialId=1 sectionId=4
+member 141 truss 83 41 materialId=1 sectionId=4
+
+case 1 D "Cargas permanentes (DC)"
+case 2 L "Peatones"
+case 3 L "Peatones en media luz"
+case 4 L "Vehículo de mantenimiento H10"
+support 1 64 fixed3d
+support 2 43 pinned3d
+support 3 1 custom3d dofRestraints={"tx":false,"ty":false,"tz":true,"rx":false,"ry":false,"rz":false} dofFrame="global"
+support 4 22 custom3d dofRestraints={"tx":false,"ty":false,"tz":true,"rx":false,"ry":false,"rz":false} dofFrame="global"
+support 5 84 fixed3d
+support 6 63 pinned3d
+support 7 21 custom3d dofRestraints={"tx":false,"ty":false,"tz":true,"rx":false,"ry":false,"rz":false} dofFrame="global"
+support 8 42 custom3d dofRestraints={"tx":false,"ty":false,"tz":true,"rx":false,"ry":false,"rz":false} dofFrame="global"
+combination 1 "1.25 DC + 1.75 PL" 1*1.25 2*1.75
+combination 2 "1.25 DC + 1.75 PL/2" 1*1.25 3*1.75
+combination 3 "1.25 DC + 1.75 H10" 1*1.25 4*1.75
+combination 4 "DC + PL" 1*1 2*1
+combination 5 "DC + PL/2" 1*1 3*1
+combination 6 "DC + H10" 1*1 4*1
+analysis {"selfWeight":[{"caseId":1,"direction":"Z","factor":-1}],"perCombination":"pdelta"}
+
+load distributed3d 1 elementId=1 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 2 elementId=1 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 3 elementId=1 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=3
+load distributed3d 4 elementId=2 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 5 elementId=2 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 6 elementId=2 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=3
+load distributed3d 7 elementId=3 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 8 elementId=3 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 9 elementId=3 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=3
+load distributed3d 10 elementId=4 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 11 elementId=4 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 12 elementId=4 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=3
+load distributed3d 13 elementId=5 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 14 elementId=5 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 15 elementId=5 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=3
+load distributed3d 16 elementId=6 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 17 elementId=6 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 18 elementId=6 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=3
+load distributed3d 19 elementId=7 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 20 elementId=7 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 21 elementId=7 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=3
+load distributed3d 22 elementId=8 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 23 elementId=8 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 24 elementId=8 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=3
+load distributed3d 25 elementId=9 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 26 elementId=9 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 27 elementId=9 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=3
+load distributed3d 28 elementId=10 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 29 elementId=10 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 30 elementId=10 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=3
+load distributed3d 31 elementId=11 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 32 elementId=11 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 33 elementId=12 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 34 elementId=12 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 35 elementId=13 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 36 elementId=13 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 37 elementId=14 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 38 elementId=14 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 39 elementId=15 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 40 elementId=15 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 41 elementId=16 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 42 elementId=16 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 43 elementId=17 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 44 elementId=17 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 45 elementId=18 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 46 elementId=18 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 47 elementId=19 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 48 elementId=19 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 49 elementId=20 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 50 elementId=20 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 51 elementId=21 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 52 elementId=21 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 53 elementId=21 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=3
+load distributed3d 54 elementId=22 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 55 elementId=22 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 56 elementId=22 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=3
+load distributed3d 57 elementId=23 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 58 elementId=23 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 59 elementId=23 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=3
+load distributed3d 60 elementId=24 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 61 elementId=24 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 62 elementId=24 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=3
+load distributed3d 63 elementId=25 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 64 elementId=25 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 65 elementId=25 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=3
+load distributed3d 66 elementId=26 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 67 elementId=26 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 68 elementId=26 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=3
+load distributed3d 69 elementId=27 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 70 elementId=27 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 71 elementId=27 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=3
+load distributed3d 72 elementId=28 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 73 elementId=28 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 74 elementId=28 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=3
+load distributed3d 75 elementId=29 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 76 elementId=29 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 77 elementId=29 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=3
+load distributed3d 78 elementId=30 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 79 elementId=30 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 80 elementId=30 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=3
+load distributed3d 81 elementId=31 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 82 elementId=31 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 83 elementId=32 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 84 elementId=32 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 85 elementId=33 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 86 elementId=33 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 87 elementId=34 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 88 elementId=34 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 89 elementId=35 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 90 elementId=35 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 91 elementId=36 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 92 elementId=36 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 93 elementId=37 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 94 elementId=37 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 95 elementId=38 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 96 elementId=38 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 97 elementId=39 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 98 elementId=39 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load distributed3d 99 elementId=40 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-3 qZJ=-3 frame="global" caseId=1
+load distributed3d 100 elementId=40 qXI=0 qXJ=0 qYI=0 qYJ=0 qZI=-8.6 qZJ=-8.6 frame="global" caseId=2
+load nodal3d 101 nodeId=10 fx=0 fy=0 fz=-35.6 mx=0 my=0 mz=0 caseId=4
+load nodal3d 102 nodeId=31 fx=0 fy=0 fz=-35.6 mx=0 my=0 mz=0 caseId=4
+load nodal3d 103 nodeId=12 fx=0 fy=0 fz=-8.9 mx=0 my=0 mz=0 caseId=4
+load nodal3d 104 nodeId=33 fx=0 fy=0 fz=-8.9 mx=0 my=0 mz=0 caseId=4

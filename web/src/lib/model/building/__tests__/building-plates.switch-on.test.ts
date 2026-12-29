@@ -227,6 +227,25 @@ it.each([false, true])('known wrong result: #2670 reports shells retained by a r
   }
 });
 
+it('turns each level\'s slabs into plates in one pass, one plate per bay', async () => {
+  const converter = await import('../../../store/plates-from-shells');
+  const spy = vi.spyOn(converter, 'platesFromShells');
+  try {
+    modelStore.clear(); historyStore.clear(); uiStore.analysisMode = 'pro';
+    const bays: StructuralGrid = {
+      axes: [...[0, 5, 10, 15].map((at, i) => ({ id: `x${i}`, name: `${i + 1}`, axis: 'x' as const, at })), ...[0, 5].map((at, j) => ({ id: `y${j}`, name: 'AB'[j]!, axis: 'y' as const, at }))],
+      levels: [{ id: 'N0', name: 'N0', z: 0 }, { id: 'N1', name: 'N1', z: 3 }, { id: 'N2', name: 'N2', z: 6 }],
+    };
+    placeFrame(bays, { x: ['x0', 'x3'], y: ['y0', 'y1'], levels: ['N0', 'N2'], columns: S, beamsX: S, beamsY: S }, { fixBase: true });
+    const result = placeSlabs(bays, { levels: ['N1', 'N2'], thickness: 0.15, materialId: 1, meshSize: 1, meshAtSolve: true });
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(result.created).toBe(6);
+    expect(physicalPlates().filter((p) => p.physical.kind === 'slab')).toHaveLength(6);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
 it('reports both a converted level and the retained mesh at another level', async () => {
   const converter = await import('../../../store/plates-from-shells');
   const spy = vi.spyOn(converter, 'platesFromShells').mockReturnValueOnce([]);

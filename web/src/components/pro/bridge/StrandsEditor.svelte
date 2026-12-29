@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * The strands of a precast girder: the rows in the bottom flange (a click on a free slot adds the
    * pair it belongs to, a click on the outermost strand of a row takes it off), how many of each
@@ -6,7 +7,6 @@
    * depend on. Bridge mode's strands step and a prestressed girder of the model both edit with it.
    */
   import { t, tp } from '../../../lib/i18n';
-  import Hint from '../Hint.svelte';
   import BridgeNum from './BridgeNum.svelte';
   import BridgeDim from './BridgeDim.svelte';
   import BridgeDimsToggle from './BridgeDimsToggle.svelte';
@@ -62,8 +62,7 @@
 </script>
 
 <section class="pk-card" data-testid="bridge-strands">
-  <div class="bt-head"><h5 class="pk-heading">{t('bridge.strands.layout')}</h5><BridgeDimsToggle /></div>
-  <Hint text={t('bridge.strands.hint')} />
+  <div class="bt-head"><h5 class="pk-heading">{t('bridge.strands.layout')}<InfoTip text={t('bridge.strands.hint')} /></h5><BridgeDimsToggle /></div>
   <svg class="bt-svg" viewBox="0 0 260 {Y(0) + 12}" aria-label={t('bridge.strands.layout')}>
     <polygon points={outline} class="bt-girder" />
     {#each slots as row (row.y)}

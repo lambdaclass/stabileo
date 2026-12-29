@@ -1,0 +1,56 @@
+{
+  "source": "Two free technical sources, transcribed by hand. NAFEMS: Ramsay Maunder Associates (2016), The Sleipner incident - a computer-aided catastrophe revisited, NAFEMS Benchmark Challenge 06 (challenge NBC06 and response NBR06r02). Collins: M. P. Collins, F. J. Vecchio, R. G. Selby, P. R. Gupta (2000), Failure of an offshore platform, Canadian Consulting Engineer (a condensed version of their August 1997 Concrete International paper). The catalogue entry, B. Jakobsen and F. Rosendahl (1994), The Sleipner platform accident, Structural Engineering International 4(3), doi:10.2749/101686694780601971, was not available to us; no number here comes from it.",
+  "model": {
+    "source": "NAFEMS NBC06, Fig. 1: a symmetric sixth of a tricell, four-node plane-stress elements, unit pressure, E = 30 GPa, nu = 0.2; point coordinates (m) from the table in Fig. 1",
+    "points": {
+      "1": [0.2, -0.34641], "2": [2.98461, 1.26129], "3": [3.68853, 1.81129], "4": [3.68853, 1.26129],
+      "5": [3.13724, 1.81129], "6": [0.0, 0.0], "7": [3.5507, 2.05], "8": [6.18853, 1.81129],
+      "9": [6.18853, 1.26129], "10": [3.18724, 1.72468], "11": [2.78461, 1.6077]
+    },
+    "basicMesh": { "value": [[6, 1, 2, 11], [11, 2, 10, 5], [2, 4, 3, 10], [10, 3, 7, 5], [4, 9, 8, 3]], "source": "Fig. 1: the five elements drawn between the numbered points (stem, three joint elements, wall)" },
+    "pressureFaces": { "value": [[7, 3], [3, 8]], "source": "Fig. 1: pressure faces 7-3 and 3-8" },
+    "designSection": { "value": [3, 4], "source": "Fig. 1: the design section between the stem and the wall, from point 3 to point 4" },
+    "symmetryLines": { "value": [[6, 7], [6, 1], [8, 9]], "source": "Fig. 1: lines of symmetry drawn along 6-11-5-7 and at the cut ends 6-1 and 8-9" },
+    "elasticModulusGPa": { "value": 30, "source": "Fig. 1: E = 30 GPa" },
+    "poisson": { "value": 0.2, "source": "Fig. 1: nu = 0.2" },
+    "pressure": { "value": 1, "source": "Fig. 1: unit pressure" }
+  },
+  "nafems": {
+    "handShearN": { "value": 2.5, "source": "NBR06 Table 1: shear 2.5 N, exact by statics" },
+    "handMomentNm": { "value": 2.083, "source": "NBR06 Table 1 and Fig. 3: p l^2 / 3 with l = 2.5 m, an upper bound" },
+    "handAxialN": { "value": 1.11, "source": "NBR06 Table 1 and Fig. 4: continuity of the axial displacement at the design section, a lower bound" },
+    "handAxialInputs": { "chamferForceN": 0.276, "stemLengthM": 4.1, "stemHalfThicknessM": 0.4, "wallThicknessM": 0.55, "wallHalfSpanM": 2.5, "angleDeg": 30, "source": "NBR06 Fig. 4: cos 30 (0.276 + S sin 30 - A cos 30) 4.1 / (0.4 E) = A 2.5 / (0.55 E)" },
+    "basicMeshNodalForces": { "axialN": 1.416, "shearN": 2.5, "momentNm": 1.562, "source": "NBR06 Fig. 12: resultants from the nodal forces of the basic mesh (four-node elements, one integration point)" },
+    "convergedNodalForces": { "axialN": 1.21, "shearN": 2.5, "momentNm": 1.82, "meshes": [1, 2, 4, 8, 16, 32], "source": "NBR06 Fig. 13: labels at 32 elements per edge, printed to two decimals" },
+    "quarterPointShearStress": { "value": 2.2727, "unit": "N/m2", "source": "NBR06 p. 13: the Gauss point of the basic mesh's wall element, at the quarter point of the wall, gives 2.2727; extrapolated to the design section 4.5454, which times 0.55 m gives 2.5 N" },
+    "thinElementShearN": { "value": 2.49, "source": "NBR06 Fig. 17: a thin element next to the design section gives S = 2.49, within 0.5 %" },
+    "distortedMeshErrorAtGaussSection": { "value": 0.48, "source": "NBR06 p. 14 and Fig. 18: on a distorted mesh similar to the one the Sleipner engineers used, the shear from the Gauss point stress is some 48 % in error at the section through the Gauss point" },
+    "distortedMeshErrorAtDesignSection": { "value": 0.62, "source": "NBR06 p. 14 and Fig. 18: the same value taken as the shear at the design section is some 62 % in error" },
+    "inquiryUnderprediction": { "value": 0.45, "source": "NBC06 and NBR06 p. 1: the inquiry found that the FE modelling local to the failure under-predicted the shear forces by some 45 %" },
+    "originalElements": { "value": "eight-noded hexahedra", "source": "NBR06 p. 14: the complete structure was modelled in eight-noded hexahedral elements, which is why such a coarse mesh was used" },
+    "costMUSD": { "value": 700, "source": "NBC06: no one was injured, but the incident cost some 700 M US dollars" }
+  },
+  "collins": {
+    "date": { "value": "1991-08-23", "source": "On August 23, 1991 the concrete base structure was being lowered into the Gandsfjord in preparation for deck-mating" },
+    "heightM": { "value": 110, "source": "the gravity base structure was 110 metres high" },
+    "cells": { "value": 24, "source": "a cluster of 24 cells, four of which extended upwards to form the shafts" },
+    "shafts": { "value": 4, "source": "four of the cells extended upwards to form the shafts" },
+    "cellRadiusM": { "value": 12, "source": "exterior walls of the cells were circular, with a radius of 12 metres" },
+    "tricells": { "value": 32, "source": "a total of 32 such tricells" },
+    "failureHeadM": { "value": 65, "source": "the estimated 65 metres head that caused Sleipner to fail" },
+    "predictedHeadM": { "value": 62, "source": "the first nonlinear run predicted failure when the water pressure on the inner faces of the tricell reached a head of 62 metres" },
+    "codeHeadM": { "value": 120, "source": "the shear provisions used predicted failure of the tricell wall at a head of 120 metres" },
+    "requiredHeadM": { "value": 70, "source": "it should have been capable of safely resisting a water head of 70 metres" },
+    "factoredHeadM": { "value": 105, "source": "with a factor of safety of 1.5 the wall should not have failed until the head reached 105 metres" },
+    "extraHeadM": { "value": 20, "source": "about an additional 20 metres of head with the stirrups continued higher up or T-headed bars about half a metre longer" },
+    "analyses": { "value": 14, "source": "a total of 14 different analyses were conducted" },
+    "depthShortfallM": { "value": 5, "source": "about 5 metres from the planned deck-mating depth a cell wall failed" },
+    "barDiameterMm": { "value": 25, "source": "bars 25 mm in diameter spaced at 170 mm near each face" },
+    "barSpacingMm": { "value": 170, "source": "spaced at 170 mm, centre to centre" },
+    "stirrupDiameterMm": { "value": 12, "source": "12 mm diameter stirrups" },
+    "tBarLengthM": { "value": 1, "source": "a T-headed 25 mm bar about 1 metre long across the throat of the tricell joint" },
+    "structureCostMUSD": { "value": 180, "source": "totally destroying the 180 million US dollar structure" },
+    "totalLossMUSD": { "value": 700, "source": "a total loss of about 700 million dollars" },
+    "replacementMated": { "value": "1993-04-29", "source": "On April 29, 1993 the new concrete gravity base structure was successfully mated with the deck" }
+  }
+}

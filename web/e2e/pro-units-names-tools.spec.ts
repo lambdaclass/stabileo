@@ -2,7 +2,8 @@
  * PRO › what is typed in the chosen units, names on nodes and members, a double click that frames,
  * and the clean-up that tells overlapping members from duplicates.
  */
-import { test, expect, loadModel, solveModel } from './fixtures';
+import { test, expect, loadModel, solveModel, detailedLoadCard } from './fixtures';
+import { openProAnalysis } from './pro-analysis';
 import type { Page } from '@playwright/test';
 
 type Load = { type: string; data: Record<string, unknown> };
@@ -17,6 +18,7 @@ async function openLoadCard(page: Page) {
   await page.getByTestId('pr-stage-model').click();
   await page.getByTestId('pr-cmd-loads').click();
   if (!(await page.getByTestId('write-load-card').isVisible())) await page.getByTestId('write-load').click();
+  await detailedLoadCard(page);
 }
 async function addLoad(page: Page): Promise<Load[]> {
   const before = (await loads(page)).length;
@@ -141,9 +143,8 @@ test.describe('@smoke PRO — units, names and table tools', () => {
     await page.getByTestId('load-target-by').selectOption('ids');
     await page.getByTestId('load-target-ids').fill('5-8');
     await addLoad(page);
-    await page.getByTestId('pr-stage-analyse').click();
-    await page.getByTestId('pr-cmd-advanced').click();
-    await page.getByTestId('adv-run-pdelta').click();
+    await openProAnalysis(page, 'secondOrder');
+    await page.getByTestId('adv-run-second-order').click();
     await expect(page.getByTestId('pdelta-refused')).toBeVisible();
     await expect(page.getByTestId('pdelta-summary')).toContainText('∞');
   });
@@ -156,6 +157,7 @@ test.describe('@smoke PRO — units, names and table tools', () => {
     await page.getByTestId('view-label-nodes').uncheck();
     await page.getByTestId('view-label-members').uncheck();
     await page.getByTestId('pr-stage-analyse').click();
+    await page.getByTestId('pr-more-export').click();
     await page.getByTestId('pr-cmd-report').click();
     const opened = page.context().waitForEvent('page');
     await page.getByTestId('rpt-pdf').click();

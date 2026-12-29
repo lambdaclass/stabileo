@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Each level's weight, centre of mass, centre of rigidity and the eccentricity between them; and
    * each storey's stability index Q, whether it sways (§6.6.4.3) and the δs its slender columns
@@ -20,9 +20,8 @@
 </script>
 
 <div class="dl" data-testid="desk-levels">
-  <Hint text={t('desk.centresHint')} />
   <table>
-    <thead><tr><th>{t('desk.level')}</th><th>{t('desk.weight')}</th><th>CM x · y</th><th>CR x · y</th><th>ex · ey</th></tr></thead>
+    <thead><tr><th>{t('desk.level')}<InfoTip text={t('desk.centresHint')} /></th><th>{t('desk.weight')}</th><th>CM x · y</th><th>CR x · y</th><th>ex · ey</th></tr></thead>
     <tbody>
       {#each centres as c (c.levelId)}
         <tr data-testid="desk-level-row-{c.name}">
@@ -35,8 +34,7 @@
     </tbody>
   </table>
   {#if storeys.length}
-    <h5 class="dl-h">{t('desk.stability')}</h5>
-    <Hint text={t('desk.stabilityHint')} />
+    <h5 class="dl-h">{t('desk.stability')}<InfoTip text={t('desk.stabilityHint')} /></h5>
     <table data-testid="desk-storeys">
       <thead><tr><th>{t('desk.storey')}</th><th>Q</th><th>{t('desk.governs')}</th><th></th><th>δs</th></tr></thead>
       <tbody>

@@ -8,8 +8,10 @@
   import { APP_VERSION } from '../lib/build-info';
   import { RESULTS_CHANGED_IN, releaseNotesUrl } from '../lib/release/whats-new';
   import CadProvenancePanel from './CadProvenancePanel.svelte';
+  import { isUnreviewedAiDraft, provenanceDay } from '../lib/model/provenance';
   import DraftingAids from './viewport/DraftingAids.svelte';
   import { planDraw } from '../lib/store/plan-draw.svelte';
+  import FailuresBar from './pro/FailuresBar.svelte';
 
   let showProvenance = $state(false);
 
@@ -87,10 +89,21 @@
       class="draft-badge"
       title={t('cad.badgeTooltipView')
         .replace('{file}', modelStore.model.provenance.fileName)
-        .replace('{date}', modelStore.model.provenance.importedAtIso.slice(0, 10))}
+        .replace('{date}', provenanceDay(modelStore.model.provenance.importedAtIso))}
       onclick={() => { showProvenance = true; }}
     >
       ⚠ {t('cad.draftBadge')}
+    </button>
+  {:else if isUnreviewedAiDraft(modelStore.model.provenance)}
+    <button
+      class="draft-badge"
+      data-testid="ai-draft-badge"
+      title={t('ai.prov.badgeTip')
+        .replace('{assistant}', modelStore.model.provenance!.fileName)
+        .replace('{date}', provenanceDay(modelStore.model.provenance!.importedAtIso))}
+      onclick={() => { showProvenance = true; }}
+    >
+      △ {t('ai.prov.badge')}
     </button>
   {/if}
   <CadProvenancePanel open={showProvenance} onclose={() => { showProvenance = false; }} />
@@ -114,6 +127,7 @@
     <span class="status-label">{t('status.selection')}:</span>
     <span class="status-value">{getSelectionText()}</span>
   </div>
+  {#if uiStore.appMode === 'pro'}<FailuresBar />{/if}
   {#if uiStore.analysisMode === 'pro' && (planDraw.active || uiStore.planView3D)}
     <div class="status-item"><DraftingAids /></div>
   {/if}

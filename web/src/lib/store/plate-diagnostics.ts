@@ -12,7 +12,7 @@ import { useZones, zoneLoadPlan } from './use-zones';
 import { zoneHasShells, zoneOverUnmeshedPlate, zoneOverlap, zoneStatus, zoneUnsupported, zoneUseOf } from '../model/use-zones';
 import type { DefinitionModel } from '../model/loads/floor-definitions';
 import { constraintNodes } from '../engine/steel/unbraced-length';
-import { plateLoops } from '../model/physical/plate';
+import { meshQuality, plateLoops } from '../model/physical/plate';
 
 /** Nodes through which a shell takes or gives load: a member's end, a support, a constraint, or a node two shells share. */
 function connectingNodes(s: Set<number>): Set<number> {
@@ -61,6 +61,62 @@ function looseNodes(p: ReturnType<typeof physicalPlates>[number], connecting: Re
   return new Set([...loose].filter((n) => Math.abs((at(n)?.[2] ?? 0) - foot) < 1e-6));
 }
 
+type P = [number, number, number];
+type Bar = { a: P; b: P; half: number };
+
+/** Every member as its axis and half its widest section dimension. */
+function memberBars(): Bar[] {
+  const out: Bar[] = [];
+  for (const e of modelStore.elements.values()) {
+    const a = modelStore.nodes.get(e.nodeI), b = modelStore.nodes.get(e.nodeJ), sec = modelStore.sections.get(e.sectionId) as { b?: number; h?: number } | undefined;
+    const half = Math.max(sec?.b ?? 0, sec?.h ?? 0) / 2;
+    if (a && b && half > 0) out.push({ a: [a.x, a.y, a.z ?? 0], b: [b.x, b.y, b.z ?? 0], half });
+  }
+  return out;
+}
+
+const sub = (a: P, b: P): P => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const len = (a: P) => Math.hypot(a[0], a[1], a[2]);
+const offLine = (p: P, a: P, d: P) => { const v = sub(p, a), t = (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / Math.max(len(d) ** 2, 1e-18); return len(sub(v, [d[0] * t, d[1] * t, d[2] * t])); };
+
+/**
+ * A poor cell that is a strip along a member, no wider than the member's half section or a column's
+ * standing on that line: it lies in the member's band (a slab's under its beam and in its columns, a
+ * wall's in the column at its end), and its proportions are the member's, which no mesh size makes
+ * squarer short of meshing the whole plate that fine.
+ */
+function inMemberBand(cell: P[], bars: readonly Bar[]): boolean {
+  const sides = cell.map((p, k) => [p, cell[(k + 1) % cell.length]!] as const);
+  const lengths = sides.map(([a, b]) => len(sub(b, a)));
+  const short = Math.min(...lengths), long = Math.max(...lengths);
+  return sides.some(([a, b], k) => {
+    if (lengths[k]! < long - 1e-9) return false;
+    const d = sub(b, a);
+    return bars.some((bar) => {
+      const along = offLine(bar.a, a, d) < 1e-4 && offLine(bar.b, a, d) < 1e-4;
+      const standing = offLine(bar.a, a, d) < 1e-4 || offLine(bar.b, a, d) < 1e-4;
+      return (along || standing) && short <= bar.half + 1e-6;
+    });
+  });
+}
+
+/** A plate's poor cells, the strips in a member's band left out (`inMemberBand`). */
+function poorOutsideBands(id: number, bars: readonly Bar[]): { poor: number; minAngle: number } {
+  const g = modelStore.model.groups.get(id);
+  let poor = 0, minAngle = 180;
+  for (const [kind, ids] of [['q', g?.members.quads ?? []], ['p', g?.members.plates ?? []]] as const) {
+    for (const k of ids) {
+      const sh = kind === 'q' ? modelStore.quads.get(k) : modelStore.plates.get(k);
+      const pts = sh?.nodes.map((n) => modelStore.nodes.get(n)).filter((n): n is NonNullable<typeof n> => !!n).map((n): P => [n.x, n.y, n.z ?? 0]);
+      if (!pts || pts.length < 3) continue;
+      const q = meshQuality({ points: pts, cells: [pts.map((_, i) => i)] });
+      if (q.poor === 0 || inMemberBand(pts, bars)) continue;
+      poor++; minAngle = Math.min(minAngle, q.minAngle);
+    }
+  }
+  return { poor, minAngle };
+}
+
 export function plateDiagnostics(t: (key: string) => string): SolverDiagnostic[] {
   const out: SolverDiagnostic[] = [];
   const connecting = connectingNodes(constraintNodes(modelStore.model.constraints));
@@ -68,6 +124,7 @@ export function plateDiagnostics(t: (key: string) => string): SolverDiagnostic[]
     const loose = looseNodes(p, connecting);
     if (loose.size) out.push({ source: 'model', objects: [{ kind: 'plate', id: p.id }], severity: 'warning', code: 'PLATE_LOOSE_CORNER', message: t('pro.plates.diag.looseCorner'), details: { plate: p.name, nodes: [...loose].sort((a, b) => a - b).join(', ') } });
   }
+  let bars: Bar[] | undefined;
   const review = pendingPhysicalRecognition();
   if (review) out.push({ source: 'model', severity: 'info', code: 'PHYSICAL_REVIEW', message: t('pro.physical.diag.review'), details: { n: review } });
   for (const p of physicalPlates()) {
@@ -78,7 +135,10 @@ export function plateDiagnostics(t: (key: string) => string): SolverDiagnostic[]
     else if (s === 'stale') out.push({ ...base, severity: meshBeforeAnalysis.value ? 'info' : 'warning', code: 'PLATE_MESH_STALE', message: t('plates.diag.stale') });
     else if (s === 'invalid') out.push({ ...base, severity: 'error', code: 'PLATE_INVALID', message: t('plates.diag.invalid') });
     const q = p.surface.meshed?.quality;
-    if (s === 'current' && q && q.poor > 0) out.push({ ...base, severity: 'warning', code: 'PLATE_MESH_POOR', message: t('plates.diag.poor'), details: { plate: p.name, poor: q.poor, minAngle: Math.round(q.minAngle) } });
+    if (s === 'current' && q && q.poor > 0) {
+      const left = poorOutsideBands(p.id, bars ??= memberBars());
+      if (left.poor > 0) out.push({ ...base, severity: 'warning', code: 'PLATE_MESH_POOR', message: t('plates.diag.poor'), details: { plate: p.name, poor: left.poor, minAngle: Math.round(left.minAngle) } });
+    }
   }
   return out;
 }

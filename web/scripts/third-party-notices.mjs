@@ -12,6 +12,8 @@
  *   - **Apache-2.0 §4** — retain the copyright, patent, trademark and attribution notices, and
  *     give recipients a copy of the licence.
  *   - **MPL-2.0 §3.2** — recipients must be told how to obtain the source of the covered files.
+ *   - **GPL-3.0 §6** (LibreDWG's WebAssembly, loaded only to read a DWG) — the corresponding
+ *     source must be offered: `scripts/licences/@mlightcad__libredwg-web.txt` names its tag.
  *
  * The bundle satisfies none of that on its own: `vite build` minifies, and a check of
  * `dist/assets/*.js` finds zero `Copyright (c)` strings. The notices therefore have to
@@ -54,10 +56,12 @@ function runtimeClosure() {
     cwd: WEB, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024,
   });
   const tree = JSON.parse(raw);
+  // Optional packages are native Node builds (pdf.js's canvas) installed per platform: never in the browser bundle.
+  const lock = JSON.parse(fs.readFileSync(path.join(WEB, 'package-lock.json'), 'utf8')).packages ?? {};
   const found = new Map();
   (function walk(node) {
     for (const [name, dep] of Object.entries(node.dependencies ?? {})) {
-      if (dep.version === undefined) continue;
+      if (dep.version === undefined || lock[`node_modules/${name}`]?.optional) continue;
       if (!found.has(name)) found.set(name, dep.version);
       walk(dep);
     }

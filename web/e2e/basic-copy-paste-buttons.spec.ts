@@ -61,7 +61,7 @@ test.describe('@smoke copy and paste buttons on a phone', () => {
 
   test('3D: a tap places the copy too', async ({ page }) => {
     await portal(page);
-    await page.getByTestId('rb-cmd-dim').tap();
+    await page.locator('.mode-select-mobile').selectOption('space');
     await expect.poll(() => page.evaluate(() => window.__stabileo.cameraState() !== null), { timeout: 15_000 }).toBe(true);
     await page.waitForTimeout(800);
     await page.evaluate(() => window.__stabileoActions.selectElements([1, 2]));

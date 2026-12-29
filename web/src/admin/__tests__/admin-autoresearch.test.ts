@@ -274,6 +274,116 @@ describe('adminAutoresearch store', () => {
     expect(auditSentence({ ...base, action: 'autoresearch.worker_token_rotate', details: { hint: 'stbl…abcd' } })).toContain('stbl…abcd');
     expect(auditSentence({ ...base, action: 'autoresearch.worker_token_revoke', details: {} })).not.toContain('autoresearch.worker_token_revoke');
     expect(auditSentence({ ...base, action: 'autoresearch.run_enqueue', details: { preset: 'vast-goedel-v3-fp8', problem: 'OP-07' } })).toContain('OP-07');
+    expect(auditSentence({ ...base, action: 'autoresearch.batch_enqueue', details: { preset: 'vast-goedel-v3-fp8', enqueued_count: 5 } })).toContain('5');
+    expect(auditSentence({ ...base, action: 'autoresearch.run_priority', details: { problem: 'OP-08', priority: 50 } })).toContain('50');
+    expect(auditSentence({ ...base, action: 'autoresearch.run_requeue', details: { preset: 'vast-goedel-v3-fp8', problem: 'OP-04' } })).toContain('OP-04');
     expect(auditSentence({ ...base, action: 'autoresearch.run_cancel', details: { preset: 'vast-goedel-v3-fp8', problem: 'OP-07' } })).toContain('OP-07');
+    expect(auditSentence({ ...base, action: 'autoresearch.submission_triage', details: { category: 'code_clause', status: 'triaged' } })).toContain('triaged');
+    expect(auditSentence({ ...base, action: 'autoresearch.submission_promote', details: { category: 'open_problem', preset: 'vast-goedel-v3-fp8', problem: 'OP-04' } })).toContain('OP-04');
+  });
+
+  it('supports batch enqueue, priority update, requeue, and proof inspector', async () => {
+    const { adminAutoresearch } = await signedIn();
+    on('POST /autoresearch/runs/batch', () => json(201, { data: { enqueued: [SAMPLE_RUN], skipped: ['OP-09'] } }));
+    on('GET /autoresearch', () => json(200, { data: OVERVIEW }));
+    on('GET /autoresearch/runs?limit=25&offset=0', () => json(200, { data: [SAMPLE_RUN], meta: { total: 1, limit: 25, offset: 0 } }));
+    on('GET /autoresearch/runs?status=running&limit=25&offset=0', () => json(200, { data: [], meta: { total: 0, limit: 25, offset: 0 } }));
+    on('GET /autoresearch/runs?status=queued&limit=50&offset=0', () => json(200, { data: [SAMPLE_RUN], meta: { total: 1, limit: 50, offset: 0 } }));
+
+    const batch = await adminAutoresearch.enqueueBatch({ preset: 'vast-goedel-v3-fp8', workers: 4 });
+    expect(batch?.enqueued).toHaveLength(1);
+    expect(batch?.skipped).toEqual(['OP-09']);
+    expect(adminAutoresearch.queuedRuns).toHaveLength(1);
+
+    on('PATCH /autoresearch/runs/run-1/priority', () => json(200, { data: { ...SAMPLE_RUN, priority: 25 } }));
+    on('GET /autoresearch/runs?status=running&limit=25&offset=0', () => json(200, { data: [], meta: { total: 0, limit: 25, offset: 0 } }));
+    on('GET /autoresearch/runs?status=queued&limit=50&offset=0', () => json(200, { data: [{ ...SAMPLE_RUN, priority: 25 }], meta: { total: 1, limit: 50, offset: 0 } }));
+
+    const bumped = await adminAutoresearch.updatePriority('run-1', 25);
+    expect(bumped?.priority).toBe(25);
+
+    on('GET /autoresearch/runs/run-1/proof', () =>
+      json(200, {
+        data: {
+          id: 'run-1',
+          problem: 'OP-07',
+          preset: 'vast-goedel-v3-fp8',
+          provider: 'vast',
+          status: 'completed',
+          proved: true,
+          proof_code: 'theorem op07 : True := trivial',
+          axioms: ['propext', 'Classical.choice', 'Quot.sound'],
+          output_file: 'OP_07.lean',
+          stop_reason: 'proved',
+          error_message: null,
+          finished_at: '2026-12-07T18:00:00Z',
+        },
+      }),
+    );
+    const proof = await adminAutoresearch.loadProof('run-1');
+    expect(proof?.proof_code).toContain('theorem op07');
+    expect(adminAutoresearch.inspectingProof?.axioms).toContain('propext');
+    adminAutoresearch.closeProof();
+    expect(adminAutoresearch.inspectingProof).toBeNull();
+  });
+
+  it('loads, triages, and promotes community engineer submissions', async () => {
+    const { adminAutoresearch } = await signedIn();
+    const sampleSub = {
+      id: 'sub-1',
+      category: 'code_clause' as const,
+      target: 'NBR 6118:2023 §17.4.2',
+      inputs: 'bw = 300 mm, d = 600 mm',
+      expected_vs_actual: 'Discontinuity at fck = 35 MPa',
+      contact_email: 'eng@studio.com.br',
+      locale: 'pt',
+      status: 'pending' as const,
+      admin_notes: '',
+      linked_run_id: null,
+      linked_run: null,
+      reviewed_by: null,
+      reviewed_at: null,
+      inserted_at: '2026-12-08T15:00:00Z',
+      updated_at: '2026-12-08T15:00:00Z',
+    };
+
+    on('GET /autoresearch/submissions?status=pending&limit=20&offset=0', () =>
+      json(200, { data: [sampleSub], meta: { total: 1, limit: 20, offset: 0 } }),
+    );
+    await adminAutoresearch.loadSubmissions();
+    expect(adminAutoresearch.submissions).toHaveLength(1);
+    expect(adminAutoresearch.submissions[0].target).toContain('NBR 6118');
+
+    on('PATCH /autoresearch/submissions/sub-1', () =>
+      json(200, { data: { ...sampleSub, status: 'triaged', admin_notes: 'Confirmed edition' } }),
+    );
+    on('GET /autoresearch/submissions?status=pending&limit=20&offset=0', () =>
+      json(200, { data: [], meta: { total: 0, limit: 20, offset: 0 } }),
+    );
+    on('GET /autoresearch', () => json(200, { data: OVERVIEW }));
+    on('GET /autoresearch/runs?limit=25&offset=0', () => json(200, { data: [], meta: { total: 0, limit: 25, offset: 0 } }));
+
+    const triaged = await adminAutoresearch.triageSubmission('sub-1', { status: 'triaged', admin_notes: 'Confirmed edition' });
+    expect(triaged?.status).toBe('triaged');
+
+    on('POST /autoresearch/submissions/sub-1/promote', () =>
+      json(201, {
+        data: {
+          submission: { ...sampleSub, status: 'queued', linked_run_id: 'run-1' },
+          run: SAMPLE_RUN,
+        },
+      }),
+    );
+    on('GET /autoresearch/submissions?status=pending&limit=20&offset=0', () =>
+      json(200, { data: [], meta: { total: 0, limit: 20, offset: 0 } }),
+    );
+    on('GET /autoresearch', () => json(200, { data: OVERVIEW }));
+    on('GET /autoresearch/runs?limit=25&offset=0', () => json(200, { data: [SAMPLE_RUN], meta: { total: 1, limit: 25, offset: 0 } }));
+    on('GET /autoresearch/runs?status=running&limit=25&offset=0', () => json(200, { data: [], meta: { total: 0, limit: 25, offset: 0 } }));
+    on('GET /autoresearch/runs?status=queued&limit=50&offset=0', () => json(200, { data: [SAMPLE_RUN], meta: { total: 1, limit: 50, offset: 0 } }));
+
+    const promoted = await adminAutoresearch.promoteSubmission('sub-1', { problem: 'OP-07', preset: 'openrouter-qwen-coder' });
+    expect(promoted?.run.id).toBe('run-1');
+    expect(promoted?.submission.linked_run_id).toBe('run-1');
   });
 });

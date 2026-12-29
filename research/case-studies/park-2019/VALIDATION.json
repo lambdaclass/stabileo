@@ -1,0 +1,149 @@
+{
+  "checks": [
+    {
+      "id": "equilibrium",
+      "metric": "every run: largest |reaction - applied| over base shear (x, y) and base overturning moment (x, y), relative to the base shear or 1 GN m; applied resultants from reference.py",
+      "observed": 5.279608310752262e-12,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "superposition",
+      "metric": "wind turned by 0 to 45 degrees: largest |engine - (cos theta x north run + sin theta x east run)| over every member's axial force, relative to the largest",
+      "observed": 9.20353944256555e-15,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "leg-symmetry",
+      "metric": "same moment at 45 degrees: largest |leg axial force - cos 45 x face-wind leg force| over the four legs, relative to the face-wind leg force",
+      "observed": 1.1215929308973723e-13,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "leg-statics",
+      "metric": "the two peak instants of Fig. 3: |engine largest-leg ratio, corner over face - ratio of the largest moment components (reference.py)|",
+      "observed": 4.2114167708717787e-10,
+      "passed": true,
+      "tolerance": 1e-8
+    }
+  ],
+  "observations": {
+    "handStatics": [
+      {
+        "engineOverHand": 0.6978,
+        "hand": 2906.731,
+        "stack": 1,
+        "webFaceEngine": 2028.213
+      },
+      {
+        "engineOverHand": 0.9401,
+        "hand": 2492.717,
+        "stack": 2,
+        "webFaceEngine": 2343.291
+      },
+      {
+        "engineOverHand": 0.8978,
+        "hand": 2038.014,
+        "stack": 3,
+        "webFaceEngine": 1829.726
+      },
+      {
+        "engineOverHand": 0.852,
+        "hand": 1553.043,
+        "stack": 4,
+        "webFaceEngine": 1323.175
+      },
+      {
+        "engineOverHand": 0.787,
+        "hand": 1043.609,
+        "stack": 5,
+        "webFaceEngine": 821.284
+      },
+      {
+        "engineOverHand": 0.6528,
+        "hand": 513.469,
+        "stack": 6,
+        "webFaceEngine": 335.201
+      }
+    ],
+    "legCoupleShareOfBaseMoment": 0.8078,
+    "measuredPeaks": {
+      "chevronCornerOverFace": 0.5839,
+      "cornerChevronKN": 12456.5,
+      "cornerLegKN": 72504.3,
+      "faceChevronKN": 21334.0,
+      "faceLegKN": 101113.4
+    },
+    "perGNm": {
+      "sweep": [
+        {
+          "chevron": 2564.167,
+          "deg": 0.0,
+          "leg": 16899.063,
+          "mast": 9526.113
+        },
+        {
+          "chevron": 2731.18,
+          "deg": 5.0,
+          "leg": 16834.757,
+          "mast": 9489.864
+        },
+        {
+          "chevron": 2877.407,
+          "deg": 10.0,
+          "leg": 16642.328,
+          "mast": 9381.39
+        },
+        {
+          "chevron": 3001.735,
+          "deg": 15.0,
+          "leg": 16323.241,
+          "mast": 9201.519
+        },
+        {
+          "chevron": 3137.025,
+          "deg": 20.0,
+          "leg": 15879.925,
+          "mast": 8951.618
+        },
+        {
+          "chevron": 3250.703,
+          "deg": 25.0,
+          "leg": 15315.752,
+          "mast": 8633.591
+        },
+        {
+          "chevron": 3339.642,
+          "deg": 30.0,
+          "leg": 14635.018,
+          "mast": 8249.856
+        },
+        {
+          "chevron": 3403.163,
+          "deg": 35.0,
+          "leg": 13842.902,
+          "mast": 7803.335
+        },
+        {
+          "chevron": 3440.785,
+          "deg": 40.0,
+          "leg": 12945.433,
+          "mast": 7297.426
+        },
+        {
+          "chevron": 3452.22,
+          "deg": 45.0,
+          "leg": 11949.442,
+          "mast": 6735.979
+        }
+      ]
+    },
+    "sameMoment": {
+      "chevronCornerOverFace": 1.3463,
+      "legCornerOverFace": 0.7071,
+      "mastCornerOverFace": 0.7071
+    }
+  }
+}

@@ -10,6 +10,7 @@
  * Every call is one undo step.
  */
 import { modelStore } from '../../store/model.svelte';
+import { dropSlabRibs, slabsWithRibsToPlace, syncSlabRibs, RIB_GROUP_KIND } from './slab-ribs';
 import { physicalGroups } from '../../store/physical';
 import { designData } from '../../store/design-data';
 import { meshQuad } from '../edit/mesh-region';
@@ -45,6 +46,12 @@ export function meshSizeOf(g: { id: number; physical: { typology?: string; meshA
 /** Mesh every slab that is waiting for it, at its own size. Returns how many slabs and shells. */
 export function meshDeferredSlabs(): { slabs: number; shells: number } {
   const out = { slabs: 0, shells: 0 };
+  // A meshed slab whose ribs change goes back to one shell, so its mesh is made again along them.
+  const ribsChange = new Set(slabsWithRibsToPlace());
+  const remesh = deferred().filter((g) => g.physical.meshAtSolve.meshed && ribsChange.has(g.id)).map((g) => g.id);
+  // Its ribs hang on the mesh's nodes, which would keep it from going back to one shell.
+  if (remesh.length) { dropSlabRibs(remesh); simplifySlabs(remesh); }
+  syncSlabRibs();
   const waiting = deferred().filter((g) => !g.physical.meshAtSolve.meshed);
   if (waiting.length === 0) return out;
   modelStore.batch(() => {
@@ -52,7 +59,7 @@ export function meshDeferredSlabs(): { slabs: number; shells: number } {
       const quads = g.members.quads ?? [];
       // One shell per panel is what was placed; anything else was edited by hand and is left as it is.
       if (quads.length !== 1) continue;
-      const r = meshWithFootprints(quads[0]!, meshSizeOf(g), g.id);
+      const r = meshWithFootprints(quads[0]!, meshSizeOf(g), g.id, ribCuts(g.id));
       if (!r || 'refused' in r) continue;
       out.slabs++; out.shells += r.quadCount;
       modelStore.setGroupData(g.id, { ...g.physical, meshAtSolve: { ...g.physical.meshAtSolve, meshed: true } } as unknown as Record<string, unknown>);
@@ -199,13 +206,13 @@ export function simplifySlabs(ids?: readonly number[]): { slabs: number; removed
  * inside each column's section to the column (`column-footprints.ts`); a shell that is not an
  * axis-aligned rectangle is meshed on the mesher's own grid. One undo step with the caller's.
  */
-export function meshWithFootprints(quadId: number, size: number, owner?: number): ReturnType<typeof meshQuad> {
+export function meshWithFootprints(quadId: number, size: number, owner?: number, cuts: { x?: number[]; y?: number[] } = {}): ReturnType<typeof meshQuad> {
   const quad = modelStore.quads.get(quadId);
   if (!quad) return null;
   const corners = quad.nodes.map((id) => modelStore.nodes.get(id)!);
   const z = corners[0]?.z ?? 0;
   const columns = columnFootprintsAt(z);
-  const grid = footprintGrid(corners, size, columns);
+  const grid = footprintGrid(corners, size, columns, cuts);
   const r = meshQuad(quadId, { density: { mode: 'targetSize', size }, splitBeams: true, ...(grid ? { mesh: grid, splitAt: outsideFootprints(columns, z) } : {}) });
   if (r && !('refused' in r) && grid) tieFootprints(new Set(r.quads.flatMap((q) => modelStore.quads.get(q)?.nodes ?? [])), columns, owner);
   return r;
@@ -241,4 +248,18 @@ export function representFootprints(): { slabs: number; refused: string[] } {
     if (!result.refused.length) result.slabs = meshDeferredSlabs().slabs;
   });
   return result;
+}
+
+/** Where a slab's ribs run along X or Y, so its grid has a line on each and the ribs share its nodes. */
+function ribCuts(slabId: number): { x: number[]; y: number[] } {
+  const out = { x: [] as number[], y: [] as number[] };
+  const g = [...modelStore.model.groups.values()].find((x) => x.kind === RIB_GROUP_KIND && (x.data as { slab?: number } | undefined)?.slab === slabId);
+  for (const id of g?.members.elements ?? []) {
+    const e = modelStore.elements.get(id);
+    const a = e && modelStore.nodes.get(e.nodeI), b = e && modelStore.nodes.get(e.nodeJ);
+    if (!a || !b) continue;
+    if (Math.abs(a.y - b.y) < 1e-6) out.y.push(a.y);
+    else if (Math.abs(a.x - b.x) < 1e-6) out.x.push(a.x);
+  }
+  return out;
 }

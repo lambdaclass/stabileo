@@ -1,0 +1,338 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the search from the most demanded members answers as the exhaustive one > gives what it gave before its work was reorganised 1`] = `
+{
+  "a 70 % target, certified": {
+    "best": {
+      "elementId": 17,
+      "passes": true,
+      "profile": "IPE 300",
+      "ratio": 0.5390794710698504,
+    },
+    "chosen": {
+      "elementId": 17,
+      "passes": true,
+      "profile": "IPE 300",
+      "ratio": 0.5390794710698504,
+    },
+    "pruned": 7,
+    "tried": 4,
+  },
+  "a 70 % target, screenOnly": {
+    "best": {
+      "elementId": 17,
+      "passes": true,
+      "profile": "IPE 300",
+      "ratio": 0.5390794710698504,
+    },
+    "chosen": {
+      "elementId": 17,
+      "passes": true,
+      "profile": "IPE 300",
+      "ratio": 0.5390794710698504,
+    },
+    "pruned": 7,
+    "tried": 4,
+  },
+  "a deflection limit, certified": {
+    "best": {
+      "deflectionRatio": 0.7488437821171634,
+      "elementId": 1,
+      "passes": true,
+      "profile": "IPE 240",
+      "ratio": 0.12844908958483678,
+    },
+    "chosen": {
+      "deflectionRatio": 0.7488437821171634,
+      "elementId": 1,
+      "passes": true,
+      "profile": "IPE 240",
+      "ratio": 0.12844908958483678,
+    },
+    "pruned": 1,
+    "tried": 8,
+  },
+  "a deflection limit, screenOnly": {
+    "best": {
+      "deflectionRatio": 0.7488437821171634,
+      "elementId": 1,
+      "passes": true,
+      "profile": "IPE 240",
+      "ratio": 0.12844908958483678,
+    },
+    "chosen": {
+      "deflectionRatio": 0.7488437821171634,
+      "elementId": 1,
+      "passes": true,
+      "profile": "IPE 240",
+      "ratio": 0.12844908958483678,
+    },
+    "pruned": 1,
+    "tried": 8,
+  },
+  "a large group, certified": {
+    "best": {
+      "elementId": 27,
+      "passes": true,
+      "profile": "IPE 270",
+      "ratio": 0.7982160910070446,
+    },
+    "chosen": {
+      "elementId": 27,
+      "passes": true,
+      "profile": "IPE 270",
+      "ratio": 0.7982160910070446,
+    },
+    "pruned": 6,
+    "tried": 4,
+  },
+  "a large group, screenOnly": {
+    "best": {
+      "elementId": 27,
+      "passes": true,
+      "profile": "IPE 270",
+      "ratio": 0.7982160910070446,
+    },
+    "chosen": {
+      "elementId": 27,
+      "passes": true,
+      "profile": "IPE 270",
+      "ratio": 0.7982160910070446,
+    },
+    "pruned": 6,
+    "tried": 4,
+  },
+  "a member-level refusal, certified": {
+    "best": {
+      "elementId": 1,
+      "memberRefusal": "c301.refuse.noConnection",
+      "passes": false,
+      "profile": "IPE 270",
+      "ratio": 0.8117451772952996,
+    },
+    "chosen": null,
+    "pruned": 6,
+    "tried": 4,
+  },
+  "a member-level refusal, screenOnly": {
+    "best": {
+      "elementId": 1,
+      "memberRefusal": "c301.refuse.noConnection",
+      "passes": false,
+      "profile": "IPE 270",
+      "ratio": 0.8117451772952996,
+    },
+    "chosen": null,
+    "pruned": 6,
+    "tried": 4,
+  },
+  "a refusal on a lightly loaded member, certified": {
+    "best": {
+      "elementId": 23,
+      "memberRefusal": "c301.refuse.noConnection",
+      "passes": false,
+      "profile": "IPE 300",
+      "ratio": 0.828585112940696,
+    },
+    "chosen": null,
+    "pruned": 7,
+    "tried": 4,
+  },
+  "a refusal on a lightly loaded member, screenOnly": {
+    "best": {
+      "elementId": 23,
+      "memberRefusal": "c301.refuse.noConnection",
+      "passes": false,
+      "profile": "IPE 300",
+      "ratio": 0.828585112940696,
+    },
+    "chosen": null,
+    "pruned": 7,
+    "tried": 4,
+  },
+  "across families, certified": {
+    "best": {
+      "elementId": 20,
+      "passes": true,
+      "profile": "IPE 300",
+      "ratio": 0.8984657851164174,
+    },
+    "chosen": {
+      "elementId": 20,
+      "passes": true,
+      "profile": "IPE 300",
+      "ratio": 0.8984657851164174,
+    },
+    "pruned": 14,
+    "tried": 5,
+  },
+  "across families, screenOnly": {
+    "best": {
+      "elementId": 20,
+      "passes": true,
+      "profile": "IPE 300",
+      "ratio": 0.8984657851164174,
+    },
+    "chosen": {
+      "elementId": 20,
+      "passes": true,
+      "profile": "IPE 300",
+      "ratio": 0.8984657851164174,
+    },
+    "pruned": 14,
+    "tried": 5,
+  },
+  "every candidate pruned, certified": {
+    "best": {
+      "elementId": 1,
+      "passes": false,
+      "profile": "IPE 750 x 220",
+      "ratio": 28.42899248863762,
+    },
+    "chosen": null,
+    "pruned": 23,
+    "tried": 0,
+  },
+  "every candidate pruned, screenOnly": {
+    "best": {
+      "elementId": 1,
+      "passes": false,
+      "profile": "IPE 750 x 220",
+      "ratio": 28.42899248863762,
+    },
+    "chosen": null,
+    "pruned": 23,
+    "tried": 0,
+  },
+  "every member alike, certified": {
+    "best": {
+      "elementId": 1,
+      "passes": true,
+      "profile": "IPE 270",
+      "ratio": 0.8117451772952996,
+    },
+    "chosen": {
+      "elementId": 1,
+      "passes": true,
+      "profile": "IPE 270",
+      "ratio": 0.8117451772952996,
+    },
+    "pruned": 6,
+    "tried": 4,
+  },
+  "every member alike, screenOnly": {
+    "best": {
+      "elementId": 1,
+      "passes": true,
+      "profile": "IPE 270",
+      "ratio": 0.8117451772952996,
+    },
+    "chosen": {
+      "elementId": 1,
+      "passes": true,
+      "profile": "IPE 270",
+      "ratio": 0.8117451772952996,
+    },
+    "pruned": 6,
+    "tried": 4,
+  },
+  "insufficient material data, certified": {
+    "best": null,
+    "chosen": null,
+    "pruned": 6,
+    "tried": 0,
+  },
+  "insufficient material data, screenOnly": {
+    "best": null,
+    "chosen": null,
+    "pruned": 6,
+    "tried": 0,
+  },
+  "none passes, certified": {
+    "best": {
+      "elementId": 24,
+      "passes": false,
+      "profile": "IPE 750 x 220",
+      "ratio": 1.2768478495622428,
+    },
+    "chosen": null,
+    "pruned": 12,
+    "tried": 11,
+  },
+  "none passes, screenOnly": {
+    "best": {
+      "elementId": 24,
+      "passes": false,
+      "profile": "IPE 750 x 220",
+      "ratio": 1.2768478495622428,
+    },
+    "chosen": null,
+    "pruned": 12,
+    "tried": 11,
+  },
+  "seventeen members, searched from the most demanded, certified": {
+    "best": {
+      "elementId": 17,
+      "passes": true,
+      "profile": "IPE 240",
+      "ratio": 0.9994191987545494,
+    },
+    "chosen": {
+      "elementId": 17,
+      "passes": true,
+      "profile": "IPE 240",
+      "ratio": 0.9994191987545494,
+    },
+    "pruned": 5,
+    "tried": 4,
+  },
+  "seventeen members, searched from the most demanded, screenOnly": {
+    "best": {
+      "elementId": 17,
+      "passes": true,
+      "profile": "IPE 240",
+      "ratio": 0.9994191987545494,
+    },
+    "chosen": {
+      "elementId": 17,
+      "passes": true,
+      "profile": "IPE 240",
+      "ratio": 0.9994191987545494,
+    },
+    "pruned": 5,
+    "tried": 4,
+  },
+  "sixteen members, searched whole, certified": {
+    "best": {
+      "elementId": 16,
+      "passes": true,
+      "profile": "IPE 240",
+      "ratio": 0.9624036728747513,
+    },
+    "chosen": {
+      "elementId": 16,
+      "passes": true,
+      "profile": "IPE 240",
+      "ratio": 0.9624036728747513,
+    },
+    "pruned": 5,
+    "tried": 4,
+  },
+  "sixteen members, searched whole, screenOnly": {
+    "best": {
+      "elementId": 16,
+      "passes": true,
+      "profile": "IPE 240",
+      "ratio": 0.9624036728747513,
+    },
+    "chosen": {
+      "elementId": 16,
+      "passes": true,
+      "profile": "IPE 240",
+      "ratio": 0.9624036728747513,
+    },
+    "pruned": 5,
+    "tried": 4,
+  },
+}
+`;

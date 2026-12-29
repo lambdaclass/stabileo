@@ -14,7 +14,6 @@
   import BridgeChart, { type Series, type Limit } from './BridgeChart.svelte';
   import BridgeGirderPicker from './BridgeGirderPicker.svelte';
   import { ratioStatus } from '../../../lib/bridge/checks';
-  import Hint from '../Hint.svelte';
   import { prestressedChecks } from '../../../lib/store/prestressed.svelte';
   import { STATION_HEAD, stationRows } from '../../../lib/prestressed/outputs';
 
@@ -127,7 +126,7 @@
         <BridgeChart title={t(ecKey('bridge.wb.lineShear', code))} unit={line.l.kind === 'strip' ? 'kN/m' : 'kN'} xs={line.xs} series={line.v} marks={supports} testid="bridge-chart-line-v" />
       </div>
     {:else}
-      <Hint text={t(beam?.problem === 'chain' ? 'prestressed.chain' : 'bridge.results.none')} />
+      <p class="pk-hint">{t(beam?.problem === 'chain' ? 'prestressed.chain' : 'bridge.results.none')}</p>
     {/if}
   </div>
 </section>
@@ -141,7 +140,7 @@
   .wb-t { flex: 2; align-self: flex-start; border-collapse: collapse; font-size: 0.66rem; min-width: 18rem; }
   .wb-t th { text-align: left; font-weight: 500; color: var(--st-text-3); padding: 2px 4px; }
   .wb-t td { padding: 2px 4px; border-top: 1px solid var(--st-hair); }
-  .wb-art { display: block; color: var(--st-text-3); font-size: 0.6rem; }
+  .wb-art { display: block; color: var(--st-text-3); font-size: 0.62rem; }
   .wb-r { font-family: var(--st-mono); }
   .wb-r.ok { color: var(--st-ok); }
   .wb-r.near { color: var(--st-warn); }

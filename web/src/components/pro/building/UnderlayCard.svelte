@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Hint from '../Hint.svelte';
+  import InfoTip from '../../InfoTip.svelte';
   /**
    * Templates: DXF plans laid at their levels, to model over and to convert from. One drawing can
    * hold several plans, each laid at its own level (`UnderlayImport`); each template shows what it
@@ -22,8 +22,7 @@
 </script>
 
 <div class="ul-card" data-testid="underlay-card">
-  <h5 class="ul-h">{t('underlay.dxfTitle')}</h5>
-  <Hint text={t('underlay.hint')} />
+  <h5 class="ul-h">{t('underlay.dxfTitle')}<InfoTip text={t('underlay.hint')} /></h5>
   <UnderlayImport {levels} {level} onlaid={(n) => (note = n)} />
   {#if note}<p class="pk-hint" role="status" data-testid="underlay-note">{note}</p>{/if}
   {#if list.length > 1}<label class="ul-all"><input type="checkbox" bind:checked={underlayView.all} data-testid="underlay-show-all" /> {t('underlay.showAll')}</label>{/if}

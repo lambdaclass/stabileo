@@ -1,5 +1,5 @@
-.PHONY: research.wasm paper.pdf help install-nix shell setup setup.run git.setup deps backend.run console routes \
-       lint.engine gen.result-sites test.engine.units-types check.engine.acceptance-models test.engine.gates test.engine.metamorphic test.engine.invariance.quick test.engine.mechanism-fuzz.quick test.engine.mechanism-fuzz.long test.engine.mechanism-fuzz.replay test.engine.suite test.engine.differential.quick test.engine.differential.full bench.engine test.engine.benches mutants.engine mutants.safety.report mutants.safety.record \
+.PHONY: research.wasm sync.building-codes paper.pdf help install-nix shell setup setup.run git.setup deps backend.run console routes \
+       lint.engine gen.result-sites test.engine.units-types check.engine.acceptance-models test.engine.gates test.engine.metamorphic test.engine.invariance.quick test.engine.mechanism-fuzz.quick test.engine.mechanism-fuzz.long test.engine.mechanism-fuzz.replay test.engine.suite test.engine.differential.quick test.engine.differential.full bench.engine test.engine.benches mutants.engine mutants.web.ai eval.web.ai mutants.safety.report mutants.safety.record \
        web.deps typecheck.web typecheck.web.baseline typecheck.web.units typecheck.web.svelte test.web.unit test.web.build web.build.tested test.web.build.shared test.web.timing test.web.results snapshots-update check.results-snapshot-gate test.web.determinism e2e.web.setup e2e.web.build e2e.web.smoke e2e.web.slow e2e.web.timing e2e.web.visual e2e.web.flaky \
        perf.lighthouse.deps perf.lighthouse \
        test.ci-scripts test.web.route-budget test.nightly-scripts test.infra.caddy test.infra.caddy.redirects check.web.translations check.web.route-size \
@@ -170,6 +170,11 @@ deps:
 backend.run: services
 	$(NIX_RUN) bash -c "cd backend && MIX_ENV=dev INST=$(INST) mix ecto.migrate && MIX_ENV=dev INST=$(INST) iex -S mix phx.server"
 
+## Copy the lineage registry to the building-codes research folder and regenerate the Lean lineage from it
+sync.building-codes:
+	cp web/src/lib/codes/lineage.ts research/papers/building-codes/stabileo-sources/lineage.ts
+	$(NIX_RUN) python3 research/papers/building-codes/formal/gen_lineage.py
+
 ## Use the versioned git hooks (scripts/hooks): pre-push runs the web typecheck and the related
 ## unit tests. Set in the repository's config, so every worktree of this clone gets it; skip one
 ## push with `git push --no-verify`; undo with `git config --unset core.hooksPath`.
@@ -199,6 +204,7 @@ check.web.production-parity:
 	$(NIX_RUN) python3 -B scripts/check-production-parity.py $(if $(BASE),"$(BASE)") $(if $(CANDIDATE),--candidate "$(CANDIDATE)") $(if $(REQUIRE_PARITY),--required) \
 		$(if $(PARITY_PLAN),--plan) $(if $(PARITY_RESEARCH_PLAN),--plan-research) $(if $(PARITY_SIDE),--side "$(PARITY_SIDE)") \
 		$(if $(PARITY_OUT),--inventory "$(PARITY_OUT)") $(if $(PARITY_RESEARCH_OUT),--research-out "$(PARITY_RESEARCH_OUT)") \
+		$(if $(PARITY_RESEARCH_SHARD),--research-shard "$(PARITY_RESEARCH_SHARD)") \
 		$(if $(PARITY_RESEARCH_IN),--research-in "$(PARITY_RESEARCH_IN)") \
 		$(if $(PARITY_SCRATCH),--scratch "$(PARITY_SCRATCH)") $(if $(PARITY_COMPARE),--compare "$(PARITY_COMPARE)")
 
@@ -294,7 +300,9 @@ GATE_TIMED_IGNORED = test(=element::solid_shell::tests::test_centroid_stress_tim
 GATE_CERTIFICATES = test(/^certify::/) + test(/^properties_2d::/) + test(/^properties_3d::/)
 # Metamorphic tests run apart, in release: unoptimised they outlast a suite shard.
 GATE_RELEASE_BINARIES = metamorphic
-SUITE_FILTER = all() - test(harmonic_phase_breakdown) - test(harmonic_modal_vs_direct_timing) - (binary(gates) & (test(/^perf_regression_advanced::/) + test(/^perf_regression_gates::/))) - ($(GATE_SHELL_BENCH)) - ($(GATE_SHELL_ACCEPTANCE)) - $(GATE_CONSTRAINT_BENCH) - (binary(gates) & (test(/^sparse_shell_gates::/) + test(/^solver_invariants::/) + test(/^solver_ci_coverage::/) + test(/^conditioning_adversarial::/) + test(/^kfull_overbuild_gates::/) + test(/^acceptance::/))) - (binary(certificates) & ($(GATE_CERTIFICATES))) - binary(differential) $(foreach b,$(GATE_RELEASE_BINARIES),- binary($(b)) )
+# The research workflow runs these solver modules in release against their evidence; unoptimised, they outlast a suite shard.
+RESEARCH_RELEASE_MODULES := $(shell sed -nE 's/.*cargo test --release .*--test solver ([a-z0-9_]+).*/\1/p' .github/workflows/research.yml | sort -u | paste -sd'|' -)
+SUITE_FILTER = all() - test(harmonic_phase_breakdown) - test(harmonic_modal_vs_direct_timing) - (binary(gates) & (test(/^perf_regression_advanced::/) + test(/^perf_regression_gates::/))) - ($(GATE_SHELL_BENCH)) - ($(GATE_SHELL_ACCEPTANCE)) - $(GATE_CONSTRAINT_BENCH) - (binary(gates) & (test(/^sparse_shell_gates::/) + test(/^solver_invariants::/) + test(/^solver_ci_coverage::/) + test(/^conditioning_adversarial::/) + test(/^kfull_overbuild_gates::/) + test(/^acceptance::/))) - (binary(certificates) & ($(GATE_CERTIFICATES))) - binary(differential) $(foreach b,$(GATE_RELEASE_BINARIES),- binary($(b)) ) - (binary(solver) & test(/^($(RESEARCH_RELEASE_MODULES))::/))
 NEXTEST = cd engine && $(NIX_RUN) cargo nextest run --profile ci
 
 lint.engine: check.fail-closed
@@ -360,6 +368,14 @@ test.engine.differential.quick:
 test.engine.differential.full:
 	$(NEXTEST) --cargo-profile release --test differential --run-ignored all
 
+# The AI on a real model, scored by the bench (web/src/lib/ai/bench/__tests__/live-eval.eval.ts). Needs AI_EVAL_KEY; spends tokens. ONLY=<pattern> picks briefs by id.
+eval.web.ai:
+	$(NIX_RUN) bash -c "cd web && npx vitest run --project eval --maxWorkers=1 src/lib/ai/bench/__tests__/live-eval.eval.ts $(if $(ONLY),-t '$(ONLY)')"
+
+# Mutation testing of the AI's deterministic core (web/stryker.ai.config.json).
+mutants.web.ai:
+	$(NIX_RUN) bash -c "cd web && npm run test:mutation:ai"
+
 mutants.engine:
 	$(NIX_RUN) env -u RUSTC_WRAPPER MUTANTS_SCOPE=$(or $(SCOPE),all) CARGO_INCREMENTAL=1 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 testing/scripts/mutants.sh $(ARGS)
 
@@ -381,11 +397,30 @@ bench.engine:
 	cd engine && $(NIX_RUN) cargo bench --no-run
 	cd engine && $(NIX_RUN) cargo bench --bench solver_bench --bench assembly_bench --bench workflow_bench -- --sample-size 10 --warm-up-time 1 --measurement-time 3
 
+.PHONY: build.engine.nonlinear-bench bench.engine.nonlinear
+build.engine.nonlinear-bench:
+	$(NIX_RUN) cargo build -p dedaliano-engine --release --example nonlinear_preparation_bench
+
+bench.engine.nonlinear: build.engine.nonlinear-bench
+	./target/release/examples/nonlinear_preparation_bench $(ARGS)
+
 ENGINE_BENCHES = solver_bench assembly_bench workflow_bench pcg_bench eigen_bench
 
 ## Run every benchmark of every engine bench once, untimed (Criterion's --test): a benchmark whose model the engine has come to refuse fails here
 test.engine.benches:
 	cd engine && $(NIX_RUN) cargo bench $(foreach b,$(ENGINE_BENCHES),--bench $(b)) -- --test
+
+connect.test:
+	nix develop .#connect --command bash -c "cd connect && dotnet test --project tests/Stabileo.Connect.Tests"
+
+connect.build:
+	nix develop .#connect --command bash -c "cd connect && for v in 2024 2025 2026 2027; do dotnet build src/Stabileo.Connect.Revit -c Release -p:RevitVersion=$$v; done && for v in 2024 2025 2026; do dotnet build src/Stabileo.Connect.Tekla -c Release -p:TeklaVersion=$$v; done && dotnet build src/Stabileo.Connect.App -c Release"
+
+connect.dist:
+	nix develop .#connect --command bash connect/scripts/dist.sh
+
+connect.demo:
+	nix develop .#connect --command bash -c "cd connect && dotnet run --project src/Stabileo.Connect.Cli -- --demo --forget --code 123456"
 
 web.deps:
 	$(NIX_RUN) bash -c "cd web && npm ci"
@@ -417,7 +452,7 @@ endif
 
 .PHONY: test.web.unit.run
 test.web.unit.run test.web.unit.production test.web.unit.switch-on:
-	$(NIX_RUN) env STABILEO_UNIT_PROFILE=$(UNIT_PROFILE) bash -c "cd web && npx vitest run --project unit $${UNIT_AREA:+src/components/$$UNIT_AREA src/lib/$$UNIT_AREA} $(FILE) $(if $(FILTER),-t '$(FILTER)') $(if $(SHARD),--shard=$(SHARD)) $(if $(BAIL),--bail=$(BAIL)) $(if $(VITEST_WORKERS),--maxWorkers=$(VITEST_WORKERS))"
+	$(NIX_RUN) env STABILEO_UNIT_PROFILE=$(UNIT_PROFILE) bash -c "cd web && npx vitest run --project unit $(if $(STABILEO_UNIT_BASE),--config vitest.pr.config.ts) $${UNIT_AREA:+src/components/$$UNIT_AREA src/lib/$$UNIT_AREA} $(FILE) $(if $(FILTER),-t '$(FILTER)') $(if $(SHARD),--shard=$(SHARD)) $(if $(BAIL),--bail=$(BAIL)) $(if $(VITEST_WORKERS),--maxWorkers=$(VITEST_WORKERS))"
 
 test.web.build: web.build.tested
 	$(MAKE) test.web.build.shared
@@ -455,7 +490,7 @@ check.web.translations:
 # The landing and /app footprints against their absolute ceilings (web/scripts/route-size-ceilings.json);
 # the weekly Route size workflow runs the same check on main. Needs make web.deps.
 check.web.route-size:
-	$(NIX_RUN) bash -c "cd web && node scripts/check-research-route-size.mjs --ceiling scripts/route-size-ceilings.json"
+	$(NIX_RUN) bash -c "cd web && NODE_OPTIONS=--max-old-space-size=8192 node scripts/check-research-route-size.mjs --ceiling scripts/route-size-ceilings.json"
 
 # The results snapshot gate (#716, testing/docs/PROVENANCE.md): the reference corpus solved
 # through the app's path and compared with web/results-snapshots/. Needs make wasm and web.deps.
@@ -476,14 +511,20 @@ check.results-snapshot-gate:
 
 # The WASM must give bit-identical results in Node, Chromium, Firefox and WebKit
 # (testing/docs/TRUSTED_BASE.md). Needs make wasm and make web.deps first.
+.PHONY: test.web.determinism.file
+test.web.determinism.file:
+	@test -n "$(strip $(FILE))"
+	$(NIX_RUN) bash -c "cd web && node --test $(FILE)"
+
 test.web.determinism:
-	$(NIX_RUN) bash -c "cd web && $(PLAYWRIGHT_INSTALL) chromium firefox webkit && node --test determinism/serve.test.mjs determinism/checks.test.mjs determinism/containment.test.mjs && node determinism/node-run.mjs && npx playwright test -c determinism/playwright.config.ts"
+	$(NIX_RUN) bash -c "cd web && $(PLAYWRIGHT_INSTALL) chromium firefox webkit && node --test determinism/*.test.mjs && node determinism/node-run.mjs && npx playwright test -c determinism/playwright.config.ts"
 
 e2e.web.setup:
 	$(NIX_RUN) bash -c "cd web && $(PLAYWRIGHT_INSTALL) chromium"
 
 # The site the e2e suites test with E2E_PREBUILT=1: VITE_E2E=1 compiles the read-only test hooks in,
 # and web/playwright.config.ts refuses a prebuilt dist without the marker. Needs make e2e.web.setup.
+# Vite preview serves the prerendered site without the .br files used by Caddy in production.
 .PHONY: e2e.web.build.production e2e.web.build.switch-on e2e.web.smoke.production e2e.web.smoke.switch-on
 e2e.web.build.production e2e.web.smoke.production: E2E_PROFILE = production
 e2e.web.build.switch-on e2e.web.smoke.switch-on: E2E_PROFILE = test
@@ -491,7 +532,7 @@ e2e.web.build.switch-on e2e.web.smoke.switch-on: E2E_PROFILE = test
 e2e.web.build e2e.web.build.production: | test.web.e2e-features
 
 e2e.web.build e2e.web.build.production e2e.web.build.switch-on:
-	$(NIX_RUN) env STABILEO_E2E_PROFILE=$(or $(E2E_PROFILE),$(STABILEO_E2E_PROFILE)) bash -c 'cd web && VITE_E2E=1 npm run build && echo "VITE_E2E=1 build of $${GITHUB_SHA:-$$(git rev-parse HEAD)}" > dist/e2e-build.txt'
+	$(NIX_RUN) env STABILEO_E2E_PROFILE=$(or $(E2E_PROFILE),$(STABILEO_E2E_PROFILE)) bash -c 'cd web && VITE_E2E=1 npm run build:preview && echo "VITE_E2E=1 build of $${GITHUB_SHA:-$$(git rev-parse HEAD)}" > dist/e2e-build.txt'
 
 # SHARD=i/n picks whole spec files balanced by measured duration (web/scripts/e2e-shard.mjs).
 # `@flaky` tests are quarantined (web/e2e/README.md): left out here, run by e2e.web.flaky.
@@ -515,7 +556,7 @@ e2e.web.visual:
 	$(NIX_RUN) bash -c 'cd web && npx playwright test --grep "visual baselines" $(if $(UPDATE_SNAPSHOTS),--update-snapshots)'
 
 test.ai-backend:
-	$(NIX_RUN) cargo test -p dedaliano-backend
+	$(NIX_RUN) cargo test -p dedaliano-backend $(ARGS)
 
 ## Measure the engine test inventory published in docs/BENCHMARKS.md.
 ## Engine-coupled = every target except `reference`, whose tests recompute
@@ -624,7 +665,7 @@ test.nightly-scripts:
 test.web.route-budget:
 	$(NIX_RUN) bash -c 'cd web && node --test scripts/research-route-budget.test.mjs'
 
-test.ci-scripts: test.web.route-budget test.switch-on-e2e test.testing-move test.testing-map test.replay-steel-cb test.released-load-work-physics test.released-load-work-outcomes test.nightly-scripts check.cadence test.engine.plastic-budget-watchdog test.staged-wasm-assertions test.staged-round7-assertions test.agent-mistakes test.research-wasm-paths
+test.ci-scripts: test.web.route-budget test.switch-on-e2e test.testing-move test.testing-map test.replay-steel-cb test.released-load-work-physics test.released-load-work-outcomes test.nightly-scripts check.cadence test.engine.plastic-budget-watchdog test.staged-wasm-assertions test.staged-round7-assertions test.agent-mistakes test.research-wasm-paths test.readme-facts
 	python3 -B -I scripts/tests/test_cadence.py
 	python3 -B -I scripts/tests/test_playwright_install.py
 	python3 -B -I scripts/tests/test_deps_audit.py
@@ -649,6 +690,7 @@ test.ci-scripts: test.web.route-budget test.switch-on-e2e test.testing-move test
 	python3 -B -I scripts/tests/test_main_tested.py
 	python3 -B -I scripts/tests/test_cancel_superseded.py
 	python3 -B -I scripts/tests/test_ci_runners.py
+	python3 -B -I scripts/tests/test_ci_memory_budget.py
 	python3 -B -I scripts/tests/test_heavy_pool.py
 	python3 -B -I scripts/tests/test_ci_events.py
 	python3 -B -I scripts/tests/test_post_merge_revert.py
@@ -664,7 +706,6 @@ test.ci-scripts: test.web.route-budget test.switch-on-e2e test.testing-move test
 	python3 -B -I scripts/tests/test_e2e_timings.py
 	python3 -B -I scripts/tests/test_issue_reproducers.py
 	python3 -B -I scripts/tests/test_verification_metrics.py
-	python3 -B -I scripts/tests/test_sync_release_061_article.py
 	python3 -B -I scripts/tests/test_ci_scripts_target.py
 	$(NIX_RUN) python3 -B scripts/tests/test_soundness_audit.py
 	python3 -B -I scripts/tests/test_benchmark_gate.py
@@ -726,6 +767,7 @@ research.wasm: web.deps
 	$(NIX_RUN) research/mechanics/vella-2024/build.sh
 	$(NIX_RUN) research/metamaterials/grossman-2026/wasm/build.sh
 	$(NIX_RUN) research/form-finding/pastrana-2026/wasm/build.sh
+	$(NIX_RUN) research/form-finding/adiels-williams-2025/wasm/build.sh
 	$(NIX_RUN) research/optimisation/fairclough-2026/wasm/build.sh
 
 # Typesets the paper page's text (web/src/lib/paper) into its PDF with Tectonic.
@@ -1400,7 +1442,7 @@ test.web.feher-result-state:
 
 .PHONY: test.web.public-policy-isolation
 test.web.public-policy-isolation:
-	nix develop .\#e2e --command bash -c 'cd web && node --test scripts/landing-isolation.test.mjs scripts/public-link-policy.test.mjs scripts/prune-public-build-branches.test.mjs scripts/build-switches-2099.test.mjs scripts/public-features-config.test.mjs'
+	nix develop .\#e2e --command bash -c 'cd web && NODE_OPTIONS=--max-old-space-size=8192 node --test scripts/landing-isolation.test.mjs scripts/public-link-policy.test.mjs scripts/prune-public-build-branches.test.mjs scripts/build-switches-2099.test.mjs scripts/public-features-config.test.mjs'
 
 .PHONY: test.web.landing-footer-2099
 test.web.landing-footer-2099:
@@ -1439,6 +1481,18 @@ test.testing-map:
 check.docs-links:
 	python3 -B -I scripts/check-docs-links.py
 
+## The numbers in README.md and README.es.md, measured from the repository (scripts/readme-facts.py)
+.PHONY: check.readme-facts readme.facts test.readme-facts
+
+check.readme-facts:
+	python3 -B -I scripts/readme-facts.py
+
+readme.facts:
+	python3 -B -I scripts/readme-facts.py --write
+
+test.readme-facts:
+	python3 -B -I scripts/tests/test_readme_facts.py
+
 .PHONY: test.testing-move
 
 test.testing-move:
@@ -1476,3 +1530,7 @@ test.engine.nonlinear-drivers-2510-wasm: wasm scripts/tests/arc-review-wasm.mjs 
 .PHONY: test.engine.prescribed-motion-2227-wasm
 test.engine.prescribed-motion-2227-wasm: wasm
 	$(NIX_RUN) node --test scripts/tests/prescribed-motion-2227-wasm.mjs
+
+.PHONY: test.engine.truss-screen-1927-wasm
+test.engine.truss-screen-1927-wasm: wasm
+	$(NIX_RUN) bash -eu -c 'cases=$$(mktemp -d "$(CURDIR)/target/truss-screen-1927.XXXXXX"); trap '\''rm -rf -- "$$cases"'\'' EXIT; TRUSS_SCREEN_1927_CASES="$$cases/truss" $(MAKE) test.engine.targeted TEST=robustness FILTER=review_1927; node scripts/tests/truss-screen-1927.mjs "$$cases/truss"'

@@ -1,0 +1,102 @@
+{
+  "checks": [
+    {
+      "id": "hand-statics",
+      "metric": "pinned stringer joints, both details, every load case: largest |engine - hand statics| over the twelve box beam-hanger rod connections, relative to the largest connection force",
+      "observed": 0.00008785563631479296,
+      "passed": true,
+      "tolerance": 0.001
+    },
+    {
+      "id": "equilibrium",
+      "metric": "every run: |sum of vertical reactions - applied load| / applied load",
+      "observed": 4.608546317264205e-13,
+      "passed": true,
+      "tolerance": 1e-9
+    },
+    {
+      "id": "load-path",
+      "metric": "design loads, pinned joints: largest |as-built fourth floor connection - (original fourth floor + second floor connection)| over the six hangers, relative to the largest (the as-built connection carries both walkways)",
+      "observed": 6.738969791121762e-13,
+      "passed": true,
+      "tolerance": 0.001
+    }
+  ],
+  "observations": {
+    "designRatio": 1.996319,
+    "jointSensitivity": [
+      {
+        "continuous": 100.061739,
+        "id": "8UE",
+        "pinned": 89.689446,
+        "table96": 95.14746
+      },
+      {
+        "continuous": 53.862527,
+        "id": "8LE",
+        "pinned": 48.431745,
+        "table96": 51.021102
+      },
+      {
+        "continuous": 94.281915,
+        "id": "8UW",
+        "pinned": 84.562964,
+        "table96": 88.786503
+      },
+      {
+        "continuous": 48.732548,
+        "id": "8LW",
+        "pinned": 43.85106,
+        "table96": 45.683236
+      },
+      {
+        "continuous": 84.416467,
+        "id": "9UE",
+        "pinned": 88.265582,
+        "table96": 90.254417
+      },
+      {
+        "continuous": 45.483655,
+        "id": "9LE",
+        "pinned": 47.036178,
+        "table96": 48.485616
+      },
+      {
+        "continuous": 80.085148,
+        "id": "9UW",
+        "pinned": 83.847233,
+        "table96": 84.69414
+      },
+      {
+        "continuous": 41.313688,
+        "id": "9LW",
+        "pinned": 42.835692,
+        "table96": 43.637054
+      },
+      {
+        "continuous": 92.511671,
+        "id": "10UE",
+        "pinned": 83.295333,
+        "table96": 88.030306
+      },
+      {
+        "continuous": 46.558099,
+        "id": "10LE",
+        "pinned": 42.352258,
+        "table96": 44.126358
+      },
+      {
+        "continuous": 89.529733,
+        "id": "10UW",
+        "pinned": 80.465946,
+        "table96": 84.605175
+      },
+      {
+        "continuous": 43.754919,
+        "id": "10LW",
+        "pinned": 39.677397,
+        "table96": 41.101568
+      }
+    ]
+  }
+}
