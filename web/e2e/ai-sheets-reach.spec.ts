@@ -49,11 +49,10 @@ test('@smoke on stabileo.com the steel the assistant is told is the steel on the
   await openAsProduction(page, baseURL!, '/app/pro?example=pro-simple-shed');
   await expect(page.getByText(/model: [1-9]\d* nodes/i)).toBeVisible({ timeout: 45_000 });
 
-  await page.evaluate(async () => { await window.__stabileoActions.solve(); });
   await page.getByTestId('pr-stage-analyse').click();
   await page.getByTestId('pr-cmd-steelSheets').click();
   const panel = page.getByTestId('steel-sheets-panel');
-  await panel.getByTestId('steel-sheet-verify').click();
+  await panel.getByTestId('steel-sheet-recalculate').or(panel.getByTestId('steel-sheet-verify')).first().click();
   await expect(panel.getByTestId('steel-sheets-open')).toBeVisible({ timeout: 45_000 });
   await panel.getByTestId('steel-sheets-open').click();
   const sheet = page.getByTestId('steel-sheets-workspace'), onScreen: number[] = [];
