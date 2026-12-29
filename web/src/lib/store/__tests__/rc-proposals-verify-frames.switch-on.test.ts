@@ -7,7 +7,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as wasmSolver from '../../engine/wasm-solver';
 import { codesWith, lines, refusalsUnder, solveExample, steppedRefusals, type Refusals } from './rc-proposals-verify';
-import { buildSheetRows, setSheetCode } from '../rc-sheets.svelte';
+import { buildSheetRows, setAdopted, setSheetCode } from '../rc-sheets.svelte';
 import { lineResizeHint } from '../rc-sheets-resize';
 import { concreteFacts, concreteReviewSteps } from '../../review/concrete-review';
 import { reviewFacts } from '../../ai/flow/next-step';
@@ -76,4 +76,12 @@ it('the review of a frame with beams left unread does not say its concrete verif
   expect(keys).not.toContain('concrete-ok');
   expect(reviewFacts({ items, steelKg: null, planAreaM2: null }).partial).toBe(true);
   for (const l of rows.line) expect(lineResizeHint(rows.beam.filter((r) => r.demand.line?.group === l.group)), l.name).toBeNull();
+
+  const base = rows.footing.find((r) => r.name === 'C5')!;
+  setAdopted(base.key, { ...base.adopted, B: 1, L: 1 });
+  const small = buildSheetRows(), again = concreteReviewSteps(small);
+  expect(small.footing.find((r) => r.name === 'C5')).toMatchObject({ status: 'none', verifications: expect.arrayContaining([expect.objectContaining({ label: 'rcSheets.v.footBearing', ok: false })]) });
+  expect(concreteFacts(small)).toMatchObject({ verify: 47, fail: 1, notVerified: 39 });
+  for (step = again.next(); !step.done;) step = again.next();
+  expect(reviewFacts({ items: step.value, steelKg: null, planAreaM2: null })).toMatchObject({ toFix: 1, fails: true, partial: true });
 }, 600_000);

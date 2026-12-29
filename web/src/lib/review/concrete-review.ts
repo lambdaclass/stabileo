@@ -25,6 +25,10 @@ function readRows(rows: SheetRows): Read[] {
 
 const statusOf = (r: Read) => ('spanAdopted' in r.row ? lineRowStatus(r.row, r.spans) : r.row.status);
 const overlaps = (r: Read) => !('spanAdopted' in r.row) && r.row.family === 'footing' && r.row.status === 'fail' && onlyOverlaps(r.row);
+/** The checks that stand on their own in a row the sheets cannot assess whole: a base in a code with no footing design, a joint whose punching is not supported. */
+const STAND_ALONE = new Set(['footBearing', 'footContact', 'footBetweenLines', 'punchingIntegrity', 'punchingStirrups'].map((k) => `rcSheets.v.${k}`));
+/** What a row without a status fails all the same. */
+const failsAlone = (r: Read): readonly CheckLine[] => (statusOf(r) === 'none' ? r.row.verifications.filter((v) => !v.ok && STAND_ALONE.has(v.label)) : []);
 const list = (names: readonly string[]) => `${names.slice(0, NAMES_SHOWN).join(', ')}${names.length > NAMES_SHOWN ? ` +${names.length - NAMES_SHOWN}` : ''}`;
 
 function about(reads: readonly Read[]): Pick<SeniorItem, 'elementIds' | 'plateIds' | 'shellIds'> {
@@ -42,7 +46,8 @@ function about(reads: readonly Read[]): Pick<SeniorItem, 'elementIds' | 'plateId
 }
 
 function why(r: Read): string[] {
-  const lines: readonly CheckLine[] = [...r.row.verifications, ...r.spans.flatMap((s) => s.verifications)];
+  const alone = failsAlone(r);
+  const lines: readonly CheckLine[] = alone.length ? alone : [...r.row.verifications, ...r.spans.flatMap((s) => s.verifications)];
   return [...new Set(lines.filter((v) => !v.ok).sort((a, b) => (b.ratio ?? 0) - (a.ratio ?? 0)).map((v) => t(v.label)))].slice(0, REASONS_SHOWN);
 }
 
@@ -67,15 +72,17 @@ function grouped(reads: ReadonlyArray<{ r: Read; said: string }>): Array<{ famil
   return [...by.values()];
 }
 
-function sorted(rows: SheetRows): { all: Read[]; unread: Read[]; failing: Read[] } {
+/** `partly`: the failing rows the sheets do not assess whole, so both a failure and something left unread. */
+function sorted(rows: SheetRows): { all: Read[]; unread: Read[]; failing: Read[]; partly: Read[] } {
   const all = readRows(rows);
-  const unread = all.filter((r) => statusOf(r) === 'none' || (notVerified(r.row, r.spans) && rowNeeds(r.row, r.spans)));
-  return { all, unread, failing: all.filter((r) => !unread.includes(r) && notVerified(r.row, r.spans)) };
+  const partly = all.filter((r) => failsAlone(r).length > 0);
+  const unread = all.filter((r) => !partly.includes(r) && (statusOf(r) === 'none' || (notVerified(r.row, r.spans) && rowNeeds(r.row, r.spans))));
+  return { all, unread, partly, failing: all.filter((r) => partly.includes(r) || (!unread.includes(r) && notVerified(r.row, r.spans))) };
 }
 
 /** What the concrete sheets say of the model, in numbers: how many elements verify, fail or could not be checked, and the most loaded ones. */
 export function concreteFacts(rows: SheetRows): Record<string, unknown> {
-  const { all, unread, failing } = sorted(rows);
+  const { all, unread, failing } = sorted(rows), overlapping = all.filter(overlaps).length;
   const left = (rows.left ?? []).reduce((n, l) => n + l.members, 0);
   const worst = all.filter((r) => !unread.includes(r)).flatMap((r) => {
     const { ratio, governs } = 'spanAdopted' in r.row ? readLine(r.row, r.spans) : readRow(r.row);
@@ -83,7 +90,7 @@ export function concreteFacts(rows: SheetRows): Record<string, unknown> {
   }).sort((a, b) => b.ratio - a.ratio).slice(0, WORST_SHOWN);
   return {
     code: SHEET_CODES[rows.code as keyof typeof SHEET_CODES]?.name ?? rows.code, elements: all.length,
-    verify: all.length - unread.length - failing.length, fail: failing.length, notVerified: unread.length, ...(left ? { membersLeftOut: left } : {}), worst,
+    verify: all.length - unread.length - failing.length - overlapping, fail: failing.length, ...(overlapping ? { overlap: overlapping } : {}), notVerified: unread.length, ...(left ? { membersLeftOut: left } : {}), worst,
   };
 }
 
@@ -93,7 +100,7 @@ export function concreteFacts(rows: SheetRows): Record<string, unknown> {
  * with bars set by hand that do not verify, what could not be read, and the ones far under capacity.
  */
 export function* concreteReviewSteps(rows: SheetRows): Generator<StepsDone, SeniorItem[]> {
-  const { all, unread, failing } = sorted(rows), out: SeniorItem[] = [];
+  const { all, unread, failing, partly } = sorted(rows), out: SeniorItem[] = [];
   const overlapping = all.filter(overlaps);
   const byHand = failing.filter((r) => 'isAdopted' in r.row && r.row.isAdopted && r.family !== 'punching');
   const without = failing.filter((r) => !byHand.includes(r));
@@ -102,7 +109,7 @@ export function* concreteReviewSteps(rows: SheetRows): Generator<StepsDone, Seni
   for (const [k, r] of without.entries()) {
     yield { done: k, total: without.length };
     const alts = 'spanAdopted' in r.row ? lineAlternatives(r.row, r.spans) : alternatives(r.row);
-    found.push({ r, said: alts.length ? alts.map(altText).join(' ') : t('review.rc.noSize') });
+    found.push({ r, said: alts.length ? alts.map(altText).join(' ') : partly.includes(r) ? '' : t('review.rc.noSize') });
   }
   for (const [k, g] of grouped(found).entries()) {
     out.push({
@@ -114,12 +121,12 @@ export function* concreteReviewSteps(rows: SheetRows): Generator<StepsDone, Seni
   if (overlapping.length) out.push({ key: 'concrete-overlap', status: 'warn', title: tp('review.rc.overlap', { list: list(overlapping.map((r) => r.name)) }), ...about(overlapping) });
 
   const reasons = new Map<string, Read[]>();
-  for (const r of unread) { const need = rowNeeds(r.row, r.spans) ?? 'rcSheets.status.none'; reasons.set(need, [...(reasons.get(need) ?? []), r]); }
+  for (const r of [...unread, ...partly]) { const need = rowNeeds(r.row, r.spans) ?? 'rcSheets.status.none'; reasons.set(need, [...(reasons.get(need) ?? []), r]); }
   for (const [need, reads] of reasons) out.push({ key: `concrete-unread-${need.split('.').at(-1)}`, status: 'pending', title: tp('review.rc.unread', { list: list(reads.map((r) => r.name)) }), detail: t(need), ...about(reads) });
   const left = (rows.left ?? []).reduce((n, l) => n + l.members, 0);
   if (left) out.push({ key: 'concrete-left-out', status: 'pending', title: tpn('rcSheets.leftOut.summary', left) });
 
-  const checked = all.length - unread.length, open = failing.length + overlapping.length + unread.length + left, code = SHEET_CODES[rows.code as keyof typeof SHEET_CODES]?.name ?? rows.code;
+  const checked = all.length - unread.length - partly.length, open = failing.length + overlapping.length + unread.length + left, code = SHEET_CODES[rows.code as keyof typeof SHEET_CODES]?.name ?? rows.code;
   if (checked) {
     const coverage = tp('review.rc.coverage', { checked, total: all.length + (rows.left?.length ?? 0) });
     out.push(open ? { key: 'concrete-coverage', status: 'info', title: coverage } : { key: 'concrete-ok', status: 'ok', title: tp('review.rc.ok', { code }), detail: coverage });
