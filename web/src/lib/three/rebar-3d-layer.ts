@@ -4,6 +4,9 @@ import { plainContext } from '../theme/ink';
 
 export type Host = { scene: THREE.Scene; redraw: () => void };
 
+/** How the bars are told apart: the group a bar is drawn in, its colour, and the planes that cut them all. */
+export interface RebarLook { key(b: Rebar3d): string | number; colour(b: Rebar3d): THREE.Color; planes?: THREE.Plane[] | null; radius?: number }
+
 /** Every tone a colour of its own, none near the concrete ghost's (the text colour): a member's main bars, then its stirrups; foundation members in the footings' warm tones. */
 export const REBAR_FIXED: Partial<Record<RebarTone, string>> = {
   continuous: '#6fb3d9', column: '#8f9cf5',
@@ -40,22 +43,40 @@ export function tokenColour(token: string, fallback: string): THREE.Color {
 
 const UP = new THREE.Vector3(0, 1, 0);
 
-export function buildRebarGroup(bars: readonly Rebar3d[]): THREE.Group {
+export const BY_TONE: RebarLook = { key: (b) => b.tone, colour: (b) => toneColour(b.tone) };
+
+/** One colour per diameter, thinnest first, in an order whose neighbours stay apart for every kind of colour vision; past the sixth, one neutral. */
+const DIAMETER_COLOURS = {
+  light: ['#257de0', '#f47230', '#00b894', '#f2a600', '#6a4ce2', '#008a17'],
+  dark: ['#338ced', '#e76624', '#00a888', '#d28e05', '#9887ef', '#0aac23'],
+  rest: '#8a97a6',
+};
+export function diameterColours(diameters: readonly number[], dark: boolean): Map<number, string> {
+  const list = dark ? DIAMETER_COLOURS.dark : DIAMETER_COLOURS.light;
+  return new Map([...new Set(diameters)].sort((p, q) => p - q).map((d, i) => [d, list[i] ?? DIAMETER_COLOURS.rest]));
+}
+export function byDiameter(colours: ReadonlyMap<number, string>): RebarLook {
+  return { key: (b) => b.dia, colour: (b) => new THREE.Color(colours.get(b.dia) ?? DIAMETER_COLOURS.rest) };
+}
+
+export function buildRebarGroup(bars: readonly Rebar3d[], look: RebarLook = BY_TONE): THREE.Group {
   const group = new THREE.Group();
   group.name = 'sheetRebar';
   group.userData.noPick = true;
-  const byTone = new Map<RebarTone | 'unverified', Rebar3d[]>();
-  for (const b of bars) { const k = b.unverified ? 'unverified' : b.tone; let l = byTone.get(k); if (!l) byTone.set(k, (l = [])); l.push(b); }
+  const groups = new Map<string | number, Rebar3d[]>();
+  const cut = look.planes ? { clippingPlanes: look.planes, side: THREE.DoubleSide } : {};
+  for (const b of bars) { const k = b.unverified ? 'unverified' : look.key(b); let l = groups.get(k); if (!l) groups.set(k, (l = [])); l.push(b); }
   const geometry = new THREE.CylinderGeometry(1, 1, 1, 8, 1, false);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), d = new THREE.Vector3();
-  for (const [tone, list] of byTone) {
+  for (const [key, list] of groups) {
+    const unverified = key === 'unverified';
     const legs = list.reduce((n, b) => n + b.segments.reduce((k, seg) => k + Math.max(0, seg.length - 1), 0), 0);
     if (!legs) continue;
-    const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial(tone === 'unverified' ? { color: UNVERIFIED_REBAR, emissive: UNVERIFIED_REBAR, emissiveIntensity: 0.6, roughness: 0.55, metalness: 0 } : { color: toneColour(tone), roughness: 0.55, metalness: 0.25 }), legs);
-    mesh.userData.unverified = tone === 'unverified';
+    const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial(unverified ? { ...cut, color: UNVERIFIED_REBAR, emissive: UNVERIFIED_REBAR, emissiveIntensity: 0.6, roughness: 0.55, metalness: 0 } : { ...cut, color: look.colour(list[0]!), roughness: 0.55, metalness: 0.25 }), legs);
+    mesh.userData.unverified = unverified;
     let i = 0;
     for (const b of list) {
-      const r = b.dia / 2000;
+      const r = (b.dia / 2000) * (look.radius ?? 1);
       for (const seg of b.segments) for (let k = 1; k < seg.length; k++) {
         const a = seg[k - 1]!, c = seg[k]!;
         d.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]);
@@ -113,4 +134,4 @@ export function createSoloLayer<T>(build: (items: readonly T[], host: Host) => T
   };
 }
 
-export const createRebarLayer = () => createSoloLayer<Rebar3d>((bars) => buildRebarGroup(bars));
+export const createRebarLayer = (look: () => RebarLook = () => BY_TONE) => createSoloLayer<Rebar3d>((bars) => buildRebarGroup(bars, look()));

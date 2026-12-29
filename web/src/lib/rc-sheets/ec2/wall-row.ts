@@ -15,10 +15,13 @@ const MAX_ITERATIONS = 12;
 
 const rhoOf = (m: { diameter: number; spacing: number }, curtains: number, t: number) => (m.spacing > 0 ? (curtains * barArea(m.diameter) * 1e-4) / (m.spacing * t) : 0);
 
+/** 6.1(4): the in-plane moment, never less than the axial force at the minimum eccentricity. */
+const leastMoment = (length: number, N: number, M: number) => Math.max(Math.abs(M), N > 0 ? N * Math.max(length / 30, 0.02) : 0);
+
 function inPlane(d: WallDemand, c: WallContext, a: WallAdopted, m: Mat, N: number, M: number): number {
   const bars = wallVerticalBars(d.length, d.thickness, c.cover, a);
   const layers: Layer[] = bars.map((b) => ({ y: d.length / 2 - b.x, area: b.area }));
-  const mEd = Math.max(Math.abs(M), N > 0 ? N * Math.max(d.length / 30, 0.02) : 0);
+  const mEd = leastMoment(d.length, N, M);
   const cap = momentCapacity(N, { b: d.thickness, h: d.length }, layers, m);
   if (!cap) return Number.POSITIVE_INFINITY;
   return mEd > 1e-9 ? (cap.mrd > 1e-9 ? mEd / cap.mrd : Number.POSITIVE_INFINITY) : 0;
@@ -146,7 +149,7 @@ export function makeWallRow(set: Ec2Set) {
       headers: ['Pu', 'Mu', 'Vu', 'Mv', 'Mh'],
       rows: d.combos.map((k, i) => {
         const ratio = Math.max(ev.pm[i] ?? 0, ev.shear[i] ?? 0, outU[i] ?? 0);
-        return { combo: k.combo, values: [fmt(k.pu, 1), fmt(k.mu, 1), fmt(k.vu, 1), fmt(k.muV, 1), fmt(k.muH, 1)], ratio, ok: ratio <= 1 + 1e-6 };
+        return { combo: k.combo, values: [fmt(k.pu, 1), fmt(k.mu, 1), fmt(k.vu, 1), fmt(k.muV, 1), fmt(k.muH, 1)], ratio, ok: ratio <= 1 + 1e-6, state: { n: k.pu, mx: 0, my: leastMoment(d.length, k.pu, k.mu), ratio: ev.pm[i] ?? 0 } };
       }),
     };
     const boundaryLabel = ad.boundary && ad.boundary.count > 0 ? `${ad.boundary.count} Ø${ad.boundary.diameter}` : '—';
@@ -189,7 +192,7 @@ export function makeWallRow(set: Ec2Set) {
       },
     ];
     const row: WallRow = {
-      family: 'wall', key: d.key, name: d.name, level: d.level, length: d.length, height: d.height, thickness: d.thickness, demand: d,
+      family: 'wall', key: d.key, mat: c.mat, name: d.name, level: d.level, length: d.length, height: d.height, thickness: d.thickness, demand: d,
       req: { rhoL: ev.rhoVMin, rhoT: Math.max(ev.rhoHMin, ev.rhoHShear), sMaxV: ev.sMaxV, sMaxH: ev.sMaxH, curtains, boundary: proposed.boundary ? `${proposed.boundary.count} Ø${proposed.boundary.diameter}` : '—' },
       proposed, adopted: ad, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, verifications, combos,
       utilization: Math.max(0, ...ev.pm, ...ev.shear, ...outU),

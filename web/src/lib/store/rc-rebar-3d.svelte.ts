@@ -27,8 +27,17 @@ export function saveGhostPreference(on: boolean): void {
   try { globalThis.localStorage?.setItem(GHOST_KEY, on ? '1' : '0'); } catch { return; }
 }
 
-export const rebarView = $state<{ on: boolean; row: { key: string; name: string; keys?: readonly string[] } | null; level: string; families: Record<Rebar3dFamily, boolean>; ghost: boolean }>({
-  on: false, row: null, level: '', families: { beam: true, column: true, slab: true, wall: true, footing: true, punching: true, stair: true }, ghost: readGhostPreference(),
+export type RebarColour = 'diameter' | 'role';
+const COLOUR_KEY = 'stabileo-rc-rebar-3d-colour';
+export function readColourPreference(): RebarColour {
+  try { return globalThis.localStorage?.getItem(COLOUR_KEY) === 'role' ? 'role' : 'diameter'; } catch { return 'diameter'; }
+}
+export function saveColourPreference(c: RebarColour): void {
+  try { globalThis.localStorage?.setItem(COLOUR_KEY, c); } catch { return; }
+}
+
+export const rebarView = $state<{ on: boolean; row: { key: string; name: string; keys?: readonly string[] } | null; level: string; families: Record<Rebar3dFamily, boolean>; ghost: boolean; colour: RebarColour; hidden: number[] }>({
+  on: false, row: null, level: '', families: { beam: true, column: true, slab: true, wall: true, footing: true, punching: true, stair: true }, ghost: readGhostPreference(), colour: readColourPreference(), hidden: [],
 });
 
 export function showRebarOf(row: { key: string; name: string; keys?: readonly string[] }): void {

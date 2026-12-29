@@ -51,7 +51,7 @@ import { withResearchCard } from './research-card';
 import { POST_DATE, POST_LASTMOD, publicPaths, writtenIn, buildPublicFeatures, UNLISTED_PATHS } from './public-paths';
 import { redirectPage } from './redirect-page';
 import { movedPages } from '../src/lib/legacy-routes';
-import { findTool } from '../src/components/tools/registry';
+import { isMainToolPath } from '../src/lib/main-tool-routes';
 import type { Locale } from '../src/lib/i18n/offered';
 import { buildPublicLocales } from '../src/lib/i18n/offered-research';
 import { isResearchRoute } from '../src/lib/i18n/research-routes';
@@ -328,8 +328,7 @@ async function capture(page: Page, base: string, locale: Locale, path: string) {
     await page.locator(`#app ${benchmark.selector}`).filter({ hasText: benchmark.hasText })
       .waitFor({ state: 'attached', timeout: PRERENDER_NAVIGATION_TIMEOUT_MS });
   }
-  const tool = findTool(path);
-  if (tool?.kind === 'calculator' || tool?.kind === 'batch') await page.waitForSelector('head script[data-prerendered-result]', { state: 'attached', timeout: 60_000 });
+  if (!buildPublicFeatures().tools && isMainToolPath(path)) await page.waitForSelector('head script[data-prerendered-result]', { state: 'attached', timeout: 60_000 });
   // Network idle is not rendered: a page whose next chunk is requested only after a long main-thread task looks idle in between.
   await waitForRenderedApp(page);
   const { head, body } = await page.evaluate(() => {

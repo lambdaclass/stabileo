@@ -30,10 +30,10 @@ describe('shell result rows', () => {
     expect(vonMisesPlane(0, 0, 50)).toBeCloseTo(50 * Math.sqrt(3), 12);
   });
 
-  it('a face is the membrane plus and minus 6M/t², top along the local z', () => {
+  it('a face is the membrane minus and plus 6M/t², top along the local z', () => {
     const [r] = shellCentreRows(result([quad(1, { sigmaXx: 100, mx: 2 })]), model);
-    expect(r!.top!.sxx).toBeCloseTo(100 + (6 * 2) / 0.04, 9);
-    expect(r!.bottom!.sxx).toBeCloseTo(100 - (6 * 2) / 0.04, 9);
+    expect(r!.top!.sxx).toBeCloseTo(100 - (6 * 2) / 0.04, 9);
+    expect(r!.bottom!.sxx).toBeCloseTo(100 + (6 * 2) / 0.04, 9);
     expect(r!.membrane!.vonMises).toBeCloseTo(100, 9);
   });
 

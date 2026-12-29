@@ -605,6 +605,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "rcSheets.foundation.pileDiameter",
   "rcSheets.placement.at",
   "rcSheets.plans.families",
+  "rcSheets.r3d.colour.diameter",
   "rcSheets.s.zone2",
   "rcSheets.s.zone3",
   "rcSheets.stair.model",

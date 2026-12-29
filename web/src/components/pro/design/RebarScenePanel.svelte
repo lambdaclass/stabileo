@@ -244,10 +244,12 @@
   .dot.not-evaluated { background: #8b93a3; }
   .dot.modelled { background: #4caf72; }
   .unreinforced {
-    border-left: 3px solid #d4762a;
+    background: var(--st-warn-bg);
     padding: 0.3rem 0 0.3rem 0.55rem;
+    border-radius: var(--st-radius);
   }
   .unreinforced h5 { margin: 0 0 0.2rem; font-size: 0.8rem; }
+  .unreinforced h5::before { content: ''; display: inline-block; width: 0.55rem; height: 0.55rem; margin-right: 0.35rem; border-radius: 50%; background: #d4762a; }
   .unreinforced ul { margin: 0; padding-left: 1rem; font-size: 0.76rem; }
   .unreinforced li { margin-bottom: 0.15rem; }
   .why { display: block; color: var(--text-muted, var(--st-text-2)); }
