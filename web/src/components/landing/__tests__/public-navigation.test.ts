@@ -128,7 +128,7 @@ it('retries failed prefetches', async () => {
 describe('public scroll reset after the route DOM commits', () => {
   it.each(['', '#a%20b', '#missing'])('resets the inner container and handles hash %s', async hash => {
     const root = { scrollTo: vi.fn(), contains: () => true };
-    const target = { scrollIntoView: vi.fn() };
+    const target = { scrollIntoView: vi.fn(), focus: vi.fn() };
     const getElementById = vi.fn(id => id === 'a b' ? target : null);
     const querySelector = vi.fn(() => root);
     vi.stubGlobal('document', { querySelector, getElementById });
@@ -139,6 +139,7 @@ describe('public scroll reset after the route DOM commits', () => {
     expect(root.scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' });
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' });
     expect(target.scrollIntoView).toHaveBeenCalledTimes(hash === '#a%20b' ? 1 : 0);
+    expect(target.focus.mock.calls).toEqual(hash === '#a%20b' ? [[{ preventScroll: true }]] : []);
     const windowCalls = vi.mocked(window.scrollTo).mock.invocationCallOrder;
     const lastWindow = windowCalls[windowCalls.length - 1];
     for (const order of vi.mocked(target.scrollIntoView).mock.invocationCallOrder) expect(order).toBeLessThan(lastWindow);

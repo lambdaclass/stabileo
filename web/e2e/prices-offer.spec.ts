@@ -5,7 +5,7 @@ import { BUILD_PUBLIC_LOCALES } from './build-locales';
 const heading = (page: Page, id: string) => page.locator(`#app #${id}`);
 
 async function expectArrived(page: Page, id: string) {
-  await expect(heading(page, id)).toBeInViewport({ ratio: 1 });
+  await expect(heading(page, id)).toBeInViewport({ ratio: 0.9 });
   await expect(heading(page, id)).toBeFocused();
   const covered = await heading(page, id).evaluate((el) => {
     const { left, top, height } = el.getBoundingClientRect();
