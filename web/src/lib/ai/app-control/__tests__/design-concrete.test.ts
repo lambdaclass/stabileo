@@ -31,8 +31,11 @@ afterEach(() => { clearSheets(); modelStore.clear(); uiStore.analysisMode = '3d'
 describe('the assistant designs concrete in the concrete sheets', () => {
   it('solves what is not solved, designs every element, and leaves the rows in the sheets and the Design stage off', async () => {
     building(0.4, 2);
+    expect(await runGlobalSolve()).toMatchObject({ ok: true });
+    const onlySolved = designFingerprint();
+    modelStore.clear();
+    building(0.4, 2);
     expect(resultsStore.results3D).toBeNull();
-    const before = designFingerprint();
     const done = await design();
     expect(done).toMatchObject({ command: 'design_concrete', label: t('rcSheets.design'), ok: true });
     const rows = sheetsRun.rows!, d = done.data as { elements: number; verify: number; fail: number; notVerified: number; worst: Array<{ ratio: number }>; notice: string };
@@ -41,7 +44,7 @@ describe('the assistant designs concrete in the concrete sheets', () => {
     expect(d.verify).toBeGreaterThan(0);
     expect(d.worst.map((w) => w.ratio)).toEqual([...d.worst.map((w) => w.ratio)].sort((a, b) => b - a));
     expect(d.notice).toBe(t('rcSheets.testingNotice'));
-    expect(designFingerprint()).toBe(before);
+    expect(designFingerprint()).toBe(onlySolved);
     expect(uiStore.designInPro).toBe(false);
   }, 60_000);
 
