@@ -8,7 +8,10 @@ const of = (...names: string[]) => [...withoutStorey(names.map((name, i) => ({ k
 
 describe('names on the plan of a storey', () => {
   it('leave out the storey they all share, wherever they carry it', () => {
-    expect(of('Losa 1A-2B · 1º piso', 'Tabique escalera 1 · PB (abajo)', 'V12', 'Losa 3 · 10º piso')).toEqual(['Losa 1A-2B', 'Tabique escalera 1 (abajo)', 'V12', 'Losa 3']);
+    expect(of('Losa 1A-2B · 1º piso', 'Tabique escalera 1 · PB (abajo)', 'V12', 'Losa 3 · 10º piso')).toEqual(['Losa 1A-2B', 'Tabique escalera 1', 'V12', 'Losa 3']);
+  });
+  it('say which half of the storey only where both halves are on the plan', () => {
+    expect(of('T1 · PB (abajo)', 'T1 · PB (arriba)', 'T2 · PB (abajo)')).toEqual(['T1 (abajo)', 'T1 (arriba)', 'T2']);
   });
   it('keep it where two would read alike, or where the words are not a level', () => {
     expect(of('Losa 1 · PB', 'Losa 1 · 1º piso', 'Losa 2 · PBx')).toEqual(['Losa 1 · PB', 'Losa 1 · 1º piso', 'Losa 2 · PBx']);

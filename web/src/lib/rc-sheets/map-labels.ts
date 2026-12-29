@@ -9,7 +9,7 @@ import { overlap, placeStructureLabels, textBox } from './structure-plan-labels'
 export interface MapLabel { key: string; text: string; at: Pt; rot: number }
 export interface MapPanel { key: string; name: string; note: string; box: Box }
 
-/** Names without the storey they all share, «Losa 1A-2B · 1º piso» as «Losa 1A-2B», unless two would then read alike. */
+/** Names without the storey they all share or the half of it they stand in, «Tabique 1 · 1º piso (abajo)» as «Tabique 1», unless two would then read alike. */
 export function withoutStorey(named: ReadonlyArray<{ key: string; name: string }>, levels: readonly string[]): Map<string, string> {
   const up = [...levels].filter(Boolean).sort((p, q) => q.length - p.length);
   const short = (name: string): string => {
@@ -19,9 +19,13 @@ export function withoutStorey(named: ReadonlyArray<{ key: string; name: string }
     }
     return name;
   };
-  const seen = new Map<string, number>();
-  for (const { name } of named) seen.set(short(name), (seen.get(short(name)) ?? 0) + 1);
-  return new Map(named.map(({ key, name }) => [key, seen.get(short(name)) === 1 ? short(name) : name]));
+  const plain = (name: string): string => short(name).replace(/ \([^()]*\)$/, '');
+  const read = [plain, short].map((as) => {
+    const seen = new Map<string, number>();
+    for (const { name } of named) seen.set(as(name), (seen.get(as(name)) ?? 0) + 1);
+    return (name: string) => (seen.get(as(name)) === 1 ? as(name) : undefined);
+  });
+  return new Map(named.map(({ key, name }) => [key, read[0]!(name) ?? read[1]!(name) ?? name]));
 }
 
 const LINES = [0, 1, -1, 2, -2, 3, -3];
