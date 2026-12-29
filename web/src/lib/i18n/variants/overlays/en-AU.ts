@@ -329,6 +329,7 @@ const overlay: Record<string, string> = {
   "landing.exH": "Modelled, solved",
   "landing.exP": "Every example opens in the editor with its loads and combinations, ready to solve. Members are coloured by the job they do, so the structure reads at a glance.",
   "landing.libFootingsStrapCombinedP": "Columns against a property line, which cannot have a centred footing",
+  "landing.pricingP": "We want any student or professional to be able to analyse structures without the cost of software standing in the way. That is why Stabileo’s calculation core is free and open source.",
   "landing.secDesc": "A section travels along the beam of a frame. Beside it, the 20 × 50 cm rectangular section with its hatched normal stress diagram, blue in compression and red in tension. The section kern NC is fixed by the geometry. The neutral axis EN and centre of pressure CP shift as the bending moment changes along the beam.",
   "landing.showLegNote": "The same colours as in the editor, under Settings › Model › By role.",
   "landing.showPartyWallP": "A ground floor and six storeys on an 8.60 m lot, with columns on both party walls, a lift shaft, a stairwell with a door onto the hall and a U stair of two flights of nine risers and a landing per storey, all in concrete and meshed as shells. The wind acts on the front and back façades only.",
