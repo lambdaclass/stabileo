@@ -133,11 +133,11 @@ function setTimber(s: S): CommandEnd {
   if (s.material !== undefined && !material) return nothing();
   const byClass = timberRegulation().code === 'nbr-7190', grade = nbr7190Class(s.class as string | undefined);
   if (grade && !byClass) return refuse('strength classes are of NBR 7190-1; this project\'s timber code takes values');
-  const service = { ...(s.humidity !== undefined ? { humidity: s.humidity as 1 | 2 | 3 | 4 } : {}), ...(s.wet !== undefined ? { wet: s.wet as boolean } : {}) };
-  const values = !!(grade || s.values), served = Object.keys(service).length > 0;
+  const values = !!(grade || s.values), served = s.humidity !== undefined || s.wet !== undefined;
   if (values && !material) return refuse('name the material');
   if (!values && !served) return refuse('say the class, the values or the service condition');
   if (material && (grade || s.values)) modelStore.setMaterialDesign(material.id, { timber: grade ? nbr7190Reference(grade, (s.kind as TimberReference['kind']) ?? 'sawn') : { kind: (s.kind as TimberReference['kind']) ?? 'sawn', ...(s.values as object), ...(byClass ? { basis: 'characteristic' as const } : {}) } as TimberReference });
+  const service = { ...(s.humidity !== undefined ? { humidity: s.humidity as 1 | 2 | 3 | 4 } : {}), ...(s.wet !== undefined ? { wet: s.wet as boolean } : {}) };
   const serve = () => patchDesignData({ timber: { ...(designData().timber ?? { wet: false }), ...service } });
   if (served && values) modelStore.withoutUndo(serve);
   else if (served) serve();
