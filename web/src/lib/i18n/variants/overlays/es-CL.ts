@@ -914,6 +914,7 @@ const overlay: Record<string, string> = {
   "tour.resultsDesc": "Acá podés ver los resultados del cálculo:<br/><br/><strong>Deformada</strong> — Forma deformada amplificada de la estructura<br/><strong>Momento / Corte / Axial</strong> — Diagramas de esfuerzos característicos en cada barra<br/><strong>Axial colores</strong> — Tracción (rojo) vs compresión (azul), útil para reticulados<br/><strong>Color map</strong> — Mapa de calor según la intensidad de cada esfuerzo<br/><br/>Probá cambiar entre ellos para explorar.",
   "transform.frame": "Marco",
   "underlay.hint": "El plano DXF de una planta, apoyado en su nivel: sobre él se dibujan las columnas y los muros de ese piso y las vigas y las losas de su techo. Con la captura de ejes activa, los nodos nuevos toman los extremos de sus líneas. Se guarda con el proyecto y no cambia ningún resultado.",
+  "vib.ceiling": "Cielo falso o instalaciones debajo",
   "view.cat.shells": "Losas y muros",
   "viewport.axial": "Axial",
   "viewport3d.axial": "Axial (N)",

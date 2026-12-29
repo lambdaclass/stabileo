@@ -17,6 +17,7 @@
   import SteelLeftOut from './SteelLeftOut.svelte';
   import { downloadSteelWorkbook } from '../../../lib/steel-sheets/download';
   import { activeCombinations } from '../../../lib/store/active-results';
+  import { usesNbrStability } from '../../../lib/store/steel-demand-basis';
   import NbrStability from './NbrStability.svelte';
   import SteelCodePicker from './SteelCodePicker.svelte';
   import SteelSheetsWorkspace from './SteelSheetsWorkspace.svelte';
@@ -72,6 +73,7 @@
         {/each}
         <li><button type="button" onclick={() => openAt('order')} data-testid="steel-open-order"><span>{t('steelSheet.tab.order')}</span><span class="cnt">{num(tonnes, 2)} t</span></button></li>
         <li><button type="button" onclick={() => openAt('cut')} data-testid="steel-open-cut"><span>{t('steelSheet.tab.cut')}</span><span class="cnt">{sheet.pieces.length}</span></button></li>
+        {#if usesNbrStability()}<li><button type="button" onclick={() => openAt('vibration')} data-testid="steel-open-vibration"><span>{t('vib.title')}</span></button></li>{/if}
       </ul>
       <div class="ssp-actions">
         <button type="button" class="ssp-btn primary" onclick={() => openAt(firstTab())} data-testid="steel-sheets-open">{t('steelSheet.open')}</button>

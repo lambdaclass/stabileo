@@ -753,7 +753,7 @@ const overlay: Record<string, string> = {
   "loads.vn.wind.structure.concreteWalls": "muros de hormigón o sistema dual",
   "mat.composite.asT": "Refuerzo transversal de la losa (cm²/m)",
   "mat.composite.rebar": "Refuerzo (cm²)",
-  "mat.scope.compositeNbr.limit": "NBR 8800, anexos L y M: vigas simplemente apoyadas, tubos rellenos y perfiles embebidos. Fuera de alcance: la vibración de las vigas, el refuerzo de la losa sobre los apoyos de vigas continuas y la introducción de cargas en columnas.",
+  "mat.scope.compositeNbr.limit": "NBR 8800, anexos L y M: vigas simplemente apoyadas, tubos rellenos y perfiles embebidos. Fuera de alcance: el refuerzo de la losa sobre los apoyos de vigas continuas y la introducción de cargas en columnas.",
   "mat.scope.timberNbr.limit": "Secciones rectangulares y circulares según NBR 7190-1; compresión perpendicular a las fibras, entalladuras, uniones y deflexión con fluencia fuera de alcance.",
   "mat.timber.f.fv": "Fv (cortante)",
   "material.custom.badNu": "El coeficiente de Poisson debe ser estrictamente mayor que −1 y menor que 0,5. En −1 no se define el módulo de cortante y en 0,5 no se define el módulo volumétrico. Más allá de esos límites el módulo correspondiente es negativo.",

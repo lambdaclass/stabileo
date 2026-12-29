@@ -33,7 +33,9 @@
   import Tip from './Tip.svelte';
   import { familyByWeight } from '../../../lib/engine/steel/profile-optimise';
   import type { ProfileFamily } from '../../../lib/data/steel-profiles';
-  import { SHEET_TABS, type SheetTab } from './tabs';
+  import SteelVibration from './SteelVibration.svelte';
+  import { usesNbrStability } from '../../../lib/store/steel-demand-basis';
+  import { isRoleTab, sheetTabs, tabLabel, type SheetTab } from './tabs';
 
   let { onclose, tab = $bindable<SheetTab>('column') }: { onclose: () => void; tab?: SheetTab } = $props();
 
@@ -47,7 +49,9 @@
   let bulkProfile = $state('');
 
   const sheet = $derived(steelSheets.sheet);
-  const isRole = $derived(tab !== 'cut' && tab !== 'order');
+  const isRole = $derived(isRoleTab(tab));
+  const tabs = $derived(sheetTabs(usesNbrStability()));
+  $effect(() => { if (!tabs.includes(tab)) tab = 'beam'; });
   const validated = $derived(codeValidated(steelSheets.code));
   const combos = $derived.by(() => { void resultsStore.results3D; return activeCombinations().length; });
   const proposals = $derived(steelSheets.proposals);
@@ -116,7 +120,7 @@
   $effect(() => fullScreenWorkspace.enter(onclose));
   function choose(k: SheetTab) { tab = k; level = ''; openKey = null; }
   function exportCsv() {
-    if (!sheet || tab === 'cut' || tab === 'order') return;
+    if (!sheet || !isRoleTab(tab)) return;
     downloadText(piecesCsv(sheet.pieces, tab, proposals, t, (v) => t(v === 'ok' && !validated ? 'steelSheet.verdict.provisional' : `steelSheet.verdict.${v}`)), `${t(`steelSheet.role.${tab}`)}.csv`, 'text/csv');
   }
   const openPiece = (p: { role: SheetTab; key: string }) => { tab = p.role; level = ''; failingOnly = false; proposedOnly = false; openKey = p.key; };
@@ -137,10 +141,10 @@
     {#if steelSheets.proposing}<span class="ssw-dim" role="status" data-testid="steel-proposing">{tp('steelSheet.proposing', steelSheets.proposing)}</span>{/if}
     {#if steelSheets.busy && !steelSheets.progress}<span class="ssw-dim" role="status">{t('steelSheet.busy')}</span>{/if}
     <div class="ssw-tabs" role="tablist">
-      {#each SHEET_TABS as k (k)}
-        {@const c = k === 'cut' || k === 'order' ? null : roleCounts(sheet?.pieces ?? [], k)}
+      {#each tabs as k (k)}
+        {@const c = isRoleTab(k) ? roleCounts(sheet?.pieces ?? [], k) : null}
         <button type="button" role="tab" aria-selected={tab === k} class:on={tab === k} onclick={() => choose(k)} data-testid="steel-tab-{k}">
-          {k === 'cut' || k === 'order' ? t(`steelSheet.tab.${k}`) : t(`steelSheet.role.${k}`)}
+          {t(tabLabel(k))}
           {#if c}<small>{c.n}{c.fail ? ` · ${c.fail} ✗` : ''}</small>{/if}
         </button>
       {/each}
@@ -210,6 +214,8 @@
         <SteelOrderView pieces={sheet.pieces} levels={levelsOf(() => true)} onopen={openPiece} />
       {:else if tab === 'cut'}
         <SteelCutListView pieces={sheet.pieces} stale={steelSheets.outOfDate || steelSheets.busy} {validated} onopen={openPiece} />
+      {:else if tab === 'vibration'}
+        <SteelVibration pieces={sheet.pieces} {validated} onopen={openPiece} />
       {:else if shown.length === 0}
         <p class="ssw-empty" data-testid="steel-role-empty">{t(roleCounts(sheet.pieces, tab as never).n ? 'steelSheet.emptyFilter' : 'steelSheet.emptyRole')}</p>
       {:else}
