@@ -20,7 +20,7 @@
   import { propertyDeviation } from '../lib/section/state';
   import { canonicalStressState } from '../lib/section/stress-state';
   import { supportsDetailedAnalysis } from '../lib/section/drawing';
-  import { canonicalPanelResult, stationForces2D, stationForces3D } from '../lib/section/panel';
+  import { canonicalPanelResult, stationForces2D, sectionForces3D } from '../lib/section/panel';
   import {
     analyzeSectionStress,
     suggestCriticalSections,
@@ -229,7 +229,7 @@
        * torsion field the result object does not have: the compiler had the
        * information and was told not to look.
        */
-      return canonicalPanelResult(sec, stationForces3D(ef, query.t));
+      return canonicalPanelResult(sec, sectionForces3D(ef, query.t));
     }
     const ef = resultsStore.loadStateForces(query.elementId);
     if (!ef) return null;
@@ -466,7 +466,7 @@
     const py = yMin + fiberRatioZ * (yMax - yMin);
     const pz = zMin + fiberRatioY * (zMax - zMin);
 
-    const f = canonical.forces as { n: number; my: number; mz: number; vy?: number; vz?: number; tx?: number };
+    const f = canonical.forces as { n: number; my: number; mz: number; vy?: number; vz?: number; tx?: number; sectionAxes?: boolean };
     return {
       sec,
       fy: mat?.fy,
@@ -474,7 +474,7 @@
       // the strain tensor is omitted rather than computed from a guess.
       elastic: mat && mat.e > 0 ? { e: mat.e, nu: mat.nu ?? 0.3 } : undefined,
       point: [py, pz] as [number, number],
-      forces: { n: f.n, my: f.my, mz: f.mz, vy: f.vy, vz: f.vz, t: f.tx },
+      forces: { n: f.n, my: f.my, mz: f.mz, vy: f.vy, vz: f.vz, t: f.tx, sectionAxes: f.sectionAxes },
       /*
        * The bending solve this panel already did for its own plot.
        *
@@ -592,6 +592,7 @@
           vy: base.vy,
           vz: base.vz,
           t: base.t + effect.tFromShear,
+          sectionAxes: m.sectionAxes,
         },
         effect,
       };
@@ -608,6 +609,7 @@
         vy: base.vy + src.vy,
         vz: base.vz + src.vz,
         t: base.t + effect.tFromShear,
+        sectionAxes: m.sectionAxes,
       },
       effect,
     };

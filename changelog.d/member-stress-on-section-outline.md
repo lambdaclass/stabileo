@@ -1,0 +1,5 @@
+### BREAKING (results)
+
+#### Member stresses are read on the section's own outline and axes (2026-12-29)
+
+The normal stresses shown for members were too small in sections that are turned or not symmetric. In 3D and PRO, the member stress table, the workbook's sheet and the section stress panel turned the moments twice in a section with a rotation (an IPE 200 turned 90° showed 51 MPa for 351) and took them on the opposite face (a single angle with N and M, 355 for 437). Pairs of profiles were read over the rectangle around them, up to 47 % low. The stress colour maps read every section at half its depth and width, and in 2D ignored its rotation. All of them now read the same stress, over the outline of the section and about its own axes. A member whose section has no outline to read it on is counted and left out instead. Forces, reactions, displacements and the design checks do not change. Check again what was decided from these stresses. [Results change](../docs/results-changes/2026-12-member-stress-on-section-outline.md)
