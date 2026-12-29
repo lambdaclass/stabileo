@@ -1619,6 +1619,7 @@ const overlay: Record<string, string> = {
   "rcSheets.order.concreteLine": "concreto {m3} m³",
   "rcSheets.order.note": "por nivel: concreto y barras de {length} m por diámetro, con {waste} % de desperdicio en el acero; el concreto no suma lo que queda en la cañería de la bomba",
   "rcSheets.order.wasteNote": "Acero con {waste} % de desperdicio. El concreto no incluye el que recorre la cañería de la bomba.",
+  "rcSheets.pane.view.deflection": "Deflexión de losas",
   "rcSheets.pier.hint": "Los muros y la columna se verifican juntos como una sola sección. Abrí cada fila de abajo para ver su refuerzo.",
   "rcSheets.pier.sectionNote": "A escala, con los muros y la columna donde los ubica el modelo; las barras de la columna reemplazan a las de los muros dentro de ella.",
   "rcSheets.placement.ref.axesHint": "El eje de la viga y el plano medio de la losa coinciden en los nudos. Omitir la excentricidad puede cambiar axiales y momentos. Las caras superiores pueden quedar a distinta altura.",

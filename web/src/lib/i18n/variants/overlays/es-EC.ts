@@ -1022,6 +1022,7 @@ const overlay: Record<string, string> = {
   "rcSheets.opt.faces": "Momentos en las caras de los apoyos (§9.4.2.1) y cortante a distancia d de la cara cuando se cumplen las condiciones de §9.4.3.2",
   "rcSheets.opt.seismic": "Pórticos especiales sismorresistentes (capítulo 18): cortante por capacidad, confinamiento, columna fuerte y viga débil, nudos",
   "rcSheets.opt.seismic21": "Pórticos especiales sismorresistentes (capítulo 21): cortante por capacidad, confinamiento, columna fuerte y viga débil, nudos",
+  "rcSheets.pane.view.deflection": "Deflexión de losas",
   "rcSheets.pier.hint": "Los muros y la columna se verifican juntos como una sola sección. Abrí cada fila de abajo para ver su refuerzo.",
   "rcSheets.pier.sectionNote": "A escala, con los muros y la columna donde los ubica el modelo; las barras de la columna reemplazan a las de los muros dentro de ella.",
   "rcSheets.placement.ref.axesHint": "El eje de la viga y el plano medio de la losa coinciden en los nudos. Omitir la excentricidad puede cambiar axiales y momentos. Las caras superiores pueden quedar a distinta altura.",
