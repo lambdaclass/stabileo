@@ -54,6 +54,8 @@ export interface SectionForces {
   vz?: number;
   /** Torsion, kN·m. */
   t?: number;
+  /** My and Mz are already in the section's rotated axes (`sectionForces3D`); absent, its rotation turns them. */
+  sectionAxes?: boolean;
 }
 
 export interface CanonicalStressState {
@@ -226,7 +228,7 @@ export function canonicalStressState(
       n: forces.n,
       my: forces.my,
       mz: forces.mz,
-      forcesAreLocal: true,
+      forcesAreLocal: !forces.sectionAxes,
     });
     // The engine returns the bending curvatures, so the stress anywhere is
     // reconstructed exactly rather than interpolated between reported points:

@@ -110,6 +110,7 @@ export const FEATURE_IDS = [
   'generatedWidthGravity', 'generatedPanelGravity', 'generatedPanelGravityShells', 'directionalPlanFloor', 'memberFloorZones', 'unpublishedZoneLiveLoads', 'possibleOccupancySubstitution', 'manualOccupancyReduction', 'magnitudeCombinations',
   'partialDistributedMemberLoads', 'distributedMemberLoads', 'spatialDistributedLoadOrientation', 'unplaceablePlanarPointLoads', 'planarStartCoupleWithoutProjection', 'legacyPlanarPointCoupleAliases', 'invalidPlanarNodalMomentAliases', 'nullPlanarMomentAliases', 'invalidPlanarMemberTorsion', 'invalidDynamicMaterialDensity', 'negativeShellSelfWeightDensity', 'invalidShellSelfWeightDensity', 'invalidSelfWeightGroup', 'invalidSelfWeightTarget', 'scopedMemberSelfWeight', 'selfWeight', 'nonstandardPlanarSelfWeight', 'standaloneGravityToggleOff', 'nodalForces', 'forceSummaryResults',
   'scaledMemberInertia',
+  'bentOffAxisSection',
   'malformedAuthoredLoad',
   'addedAuthoredLoadRefusal', 'legacyPlanarProjectPlane', 'planarNodalLoadOffDrawingPlane', 'spaceSupportReadByRestraints', 'emptyRigidLinkMask',
   'malformedAuthoredStructure', 'separatedPlanarEccentricConnection', 'reducedPlanarMpc', 'xyConstraintProjection',
@@ -127,6 +128,12 @@ export type FeatureId = (typeof FEATURE_IDS)[number];
 
 /** Slab typologies analysed as a topping over rib members (`model/building/slab-ribs.ts`). */
 const SLAB_SYSTEMS = new Set(['joist', 'waffle', 'hollowCore', 'composite']);
+
+const ASYMMETRIC_SHAPES = new Set(['L', 'invL', 'T', 'U', 'C', 'Z']);
+const turnedOrAsymmetric = (section: object): boolean => {
+  const s = section as { rotation?: number; shape?: string; composition?: { arrangement?: string }; drawn?: unknown; polygon?: unknown };
+  return (s.rotation ?? 0) % 180 !== 0 || ASYMMETRIC_SHAPES.has(s.shape ?? '') || (s.composition?.arrangement ?? 'single') !== 'single' || !!s.drawn || !!s.polygon;
+};
 
 type Entries<T> = Array<[number, T]> | undefined;
 interface Mat { id: number; fc?: number; rho?: unknown; fy?: number; gradeId?: string; name?: string; e?: number }
@@ -937,6 +944,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     f.add('missingDerivedPlasticMaterial');
   }
   if (values(ctx.storedSections ?? s.sections).some(storedAsItsBox)) f.add('composedSectionAsRectangle');
+  const offAxis = new Set(values(s.sections).filter(turnedOrAsymmetric).map((section) => section.id));
   const sectionMaterials = new Map<number, string>();
   const compositeReference = new Map(values(s.sections).flatMap((section) => {
     const drawn = (section as { drawn?: { refMaterialId?: number; parts?: Array<{ materialId?: number; void?: boolean }> } }).drawn;
@@ -963,6 +971,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     if (offsetMoves(e.offset?.i) || offsetMoves(e.offset?.j)) { f.add('eccentricities'); if (e.type === 'frame') f.add('memberEndOffsets'); }
     const compositeOf = e.sectionId === undefined ? undefined : compositeReference.get(e.sectionId);
     if ((e.stiffness?.iy ?? 1) !== 1 || (e.stiffness?.iz ?? 1) !== 1 || (compositeOf !== undefined && compositeOf !== e.materialId)) f.add('scaledMemberInertia');
+    if (e.type === 'frame' && e.sectionId !== undefined && offAxis.has(e.sectionId)) f.add('bentOffAxisSection');
     const fam = familyOf(e.materialId);
     if (fam === 'timber' || fam === 'aluminium') f.add('timberOrAluminiumMembers');
     if (fam === 'steel') {

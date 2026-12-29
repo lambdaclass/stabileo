@@ -64,18 +64,24 @@ export interface RestoredSection {
 const PAIR_NAME = /^2x (.+) \]\[(?: \(h=(\d+)mm\))?$/;
 
 /**
- * A section stored with the properties of its overall box, with those of the profiles it is made of.
+ * A section stored with the properties of its overall box, with those of the profiles it is made of;
+ * and a pair stored as one profile, with the two it is, when they give the properties it holds.
  * Left as it is while their centroid is not known: before the engine is up, or when the catalogue
  * does not give it.
  */
 export function withItsProfiles(sec: Section): Section {
-  if (!storedAsItsBox(sec)) return sec;
-  const named = PAIR_NAME.exec(sec.composition!.profileName);
+  const boxed = storedAsItsBox(sec);
+  const named = sec.composition?.arrangement === 'single' ? PAIR_NAME.exec(sec.composition.profileName) : null;
+  if (!boxed && !named) return sec;
   const made = named ? { profileName: named[1]!, arrangement: 'doubleBack', gapMm: Number(named[2] ?? 0) } : sec.composition!;
   if (!isBuiltUpArrangement(made.arrangement) || made.arrangement === 'single') return sec;
   const part = resolveProfile(made.profileName);
   if (!part || canCompose(part, made.arrangement)) return sec;
   const { a, iy, iz, j, b, h } = composeBuiltUp(part.profile, made.arrangement, made.gapMm / 1000);
+  if (!boxed) {
+    const same = [[sec.a, a], [sec.iy, iy], [sec.iz, iz], [sec.b, b], [sec.h, h]].every(([own, pair]) => Math.abs(own! / pair! - 1) < 1e-6);
+    return same ? { ...sec, composition: made } : sec;
+  }
   return { ...sec, a, iy, iz, j: j ?? undefined, b, h, composition: made };
 }
 
