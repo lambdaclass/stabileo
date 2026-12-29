@@ -1280,7 +1280,8 @@ const body: PostBody = {
         ["SA-2026-142", "Kết cấu 3D có đầu thanh được giải phóng và thiếu một gối đỡ cần thiết, có thể xoay toàn khối, từng được tính mà không có cảnh báo. Nay kết cấu đó bị từ chối. Hãy tính lại và nếu bị từ chối, hãy thêm gối đỡ còn thiếu.", "Cao", "Bản phát hành sau 0.6.4"],
         ["SA-2026-143", "Thép góc đôi AISC, diện tích chịu cắt và kết cấu phẳng hoặc dàn bị đọc sai từ tệp STAAD.Pro, phần lớn không có thông báo. Hãy nhập lại tệp: tính lại không sửa được dự án.", "Cao", "Bản phát hành sau 0.6.4"],
         ["SA-2026-144", "Sàn vẽ ở z = 0 trong PRO, chưa có lưới và gối đỡ, có thể bị dựng đứng khi chuyển sang Basic 3D rồi quay lại, và được tính như vách. Nếu khung nhìn 3D cho thấy sàn đứng, hãy vẽ lại.", "Cao", "Bản phát hành sau 0.6.4"],
-        ["SA-2026-145", "Trong 2D, bản đồ màu chỉ đọc mỗi thanh ở hai đầu: dầm đơn giản chịu tải phân bố hiện ra không có mô men và σ/fy thấp hơn thực tế. Phép tính và các biểu đồ đều đúng. Hãy mở lại bản đồ và xem lại những gì bạn đã quyết định dựa vào nó.", "Cao", "Bản phát hành sau 0.6.4"]
+        ["SA-2026-145", "Trong 2D, bản đồ màu chỉ đọc mỗi thanh ở hai đầu: dầm đơn giản chịu tải phân bố hiện ra không có mô men và σ/fy thấp hơn thực tế. Phép tính và các biểu đồ đều đúng. Hãy mở lại bản đồ và xem lại những gì bạn đã quyết định dựa vào nó.", "Cao", "Bản phát hành sau 0.6.4"],
+        ["SA-2026-146", "Với thép góc, thép chữ U, chữ T, cặp thép hình và tiết diện xoay, bảng ứng suất, bảng tiết diện và bản đồ ứng suất có thể hiện giá trị sai, hầu như luôn thấp hơn thực tế: thấp hơn tới bảy lần ở thép hình xoay 90°. Nội lực và các kiểm tra thiết kế đều đúng. Hãy đọc lại các ứng suất đó và xem lại những gì bạn đã quyết định dựa vào chúng.", "Nghiêm trọng", "Bản phát hành sau 0.6.4"]
       ]
     },
     {

@@ -275,7 +275,8 @@ export const safetyAdvisories: Post = {
             ["SA-2026-142", "Una estructura 3D con extremos liberados y sin un apoyo necesario, libre de girar entera, podía calcularse sin aviso. Ahora se rechaza. Volvé a calcular y, si se rechaza, agregá el apoyo que falta.", "Alta", "Próxima versión después de la 0.6.4"],
             ["SA-2026-143", "Los pares de ángulos AISC, las áreas de corte y las estructuras planas o reticuladas se leían mal de los archivos de STAAD.Pro, casi siempre sin aviso. Importá el archivo otra vez: volver a calcular no corrige el proyecto.", "Alta", "Próxima versión después de la 0.6.4"],
             ["SA-2026-144", "Una losa dibujada en z = 0 en PRO, sin malla ni apoyos, podía quedar parada al pasar a Básico 3D y volver, y calcularse como un tabique. Si la vista 3D la muestra parada, dibujala de nuevo.", "Alta", "Próxima versión después de la 0.6.4"],
-            ["SA-2026-145", "En 2D, el mapa de colores leía sólo los extremos de cada barra: una viga apoyada con carga distribuida aparecía sin momento y con σ/fy de menos. El cálculo y los diagramas estaban bien. Volvé a abrir el mapa y revisá lo que hayas decidido con él.", "Alta", "Próxima versión después de la 0.6.4"]
+            ["SA-2026-145", "En 2D, el mapa de colores leía sólo los extremos de cada barra: una viga apoyada con carga distribuida aparecía sin momento y con σ/fy de menos. El cálculo y los diagramas estaban bien. Volvé a abrir el mapa y revisá lo que hayas decidido con él.", "Alta", "Próxima versión después de la 0.6.4"],
+            ["SA-2026-146", "En ángulos, canales, perfiles T, pares de perfiles y secciones giradas, la tabla de tensiones, el panel de la sección y los mapas de tensión podían mostrar un valor equivocado, casi siempre menor: hasta siete veces menos en un perfil girado 90°. Los esfuerzos y las verificaciones estaban bien. Volvé a leer esas tensiones y revisá lo que hayas decidido con ellas.", "Crítica", "Próxima versión después de la 0.6.4"]
           ],
         },
         {
@@ -704,7 +705,8 @@ export const safetyAdvisories: Post = {
             ["SA-2026-142", "A 3D structure with released member ends and a support missing, free to turn as a whole, could be solved with no warning. It is now refused. Solve again and, if it is refused, add the missing support.", "High", "Next release after 0.6.4"],
             ["SA-2026-143", "Pairs of AISC angles, shear areas, and plane or truss structures were misread from STAAD.Pro files, mostly with no notice. Import the file again: solving again does not correct the project.", "High", "Next release after 0.6.4"],
             ["SA-2026-144", "A slab drawn at z = 0 in PRO, with no mesh or supports, could be stood up on going to Basic 3D and back, and solved as a wall. If the 3D view shows it standing, draw it again.", "High", "Next release after 0.6.4"],
-            ["SA-2026-145", "In 2D the colour map read each member at its two ends only: a simply supported beam under a distributed load showed no moment and a low σ/fy. The solve and the diagrams were right. Open the map again and review what you decided from it.", "High", "Next release after 0.6.4"]
+            ["SA-2026-145", "In 2D the colour map read each member at its two ends only: a simply supported beam under a distributed load showed no moment and a low σ/fy. The solve and the diagrams were right. Open the map again and review what you decided from it.", "High", "Next release after 0.6.4"],
+            ["SA-2026-146", "In angles, channels, tees, pairs of profiles and turned sections, the stress table, the section panel and the stress maps could show a wrong value, nearly always too low: up to seven times in a profile turned 90°. The internal forces and the design checks were right. Read those stresses again and review what you decided from them.", "Critical", "Next release after 0.6.4"]
           ],
         },
         {
@@ -1133,7 +1135,8 @@ export const safetyAdvisories: Post = {
             ["SA-2026-142", "Uma estrutura 3D com extremidades liberadas e sem um apoio necessário, livre para girar inteira, podia ser calculada sem aviso. Agora é recusada. Recalcule e, se for recusada, adicione o apoio que falta.", "Alta", "Próxima versão após a 0.6.4"],
             ["SA-2026-143", "Os pares de cantoneiras AISC, as áreas de cisalhamento e as estruturas planas ou treliçadas eram lidos errado dos arquivos do STAAD.Pro, quase sempre sem aviso. Importe o arquivo outra vez: recalcular não corrige o projeto.", "Alta", "Próxima versão após a 0.6.4"],
             ["SA-2026-144", "Uma laje desenhada em z = 0 no PRO, sem malha nem apoios, podia ficar em pé ao passar para o Básico 3D e voltar, e ser calculada como parede. Se a vista 3D a mostra em pé, desenhe-a novamente.", "Alta", "Próxima versão após a 0.6.4"],
-            ["SA-2026-145", "Em 2D, o mapa de cores lia só as extremidades de cada barra: uma viga biapoiada com carga distribuída aparecia sem momento e com σ/fy menor que o real. O cálculo e os diagramas estavam certos. Abra o mapa de novo e revise o que decidiu com ele.", "Alta", "Próxima versão após a 0.6.4"]
+            ["SA-2026-145", "Em 2D, o mapa de cores lia só as extremidades de cada barra: uma viga biapoiada com carga distribuída aparecia sem momento e com σ/fy menor que o real. O cálculo e os diagramas estavam certos. Abra o mapa de novo e revise o que decidiu com ele.", "Alta", "Próxima versão após a 0.6.4"],
+            ["SA-2026-146", "Em cantoneiras, perfis U e T, pares de perfis e seções giradas, a tabela de tensões, o painel da seção e os mapas de tensão podiam mostrar um valor errado, quase sempre menor: até sete vezes menos em um perfil girado 90°. Os esforços e as verificações estavam certos. Leia essas tensões de novo e revise o que decidiu com elas.", "Crítica", "Próxima versão após a 0.6.4"]
           ],
         },
         {
