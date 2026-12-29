@@ -177,6 +177,10 @@
     return t('colorMap.envelopeNoState');
   }
 
+  function noOutlineNotice(): string {
+    return t('mstress.noOutline');
+  }
+
 
   // Clear pending node when tool changes away from element
   $effect(() => {
@@ -2594,7 +2598,7 @@
                 const noOutline = !!ef && !!sec && cmKind !== 'tauMax' && !mapStressModel(sec, Math.sqrt(12));
                 const value = !ef || noOutline ? null : sec && mat && (cmKind !== 'stressRatio' || mat.fy) ? planarStressPeak(memberMapKind(cmKind, false), ef, sec, mat) : NaN;
                 const label = cmKind === 'stressRatio' ? 'σ/fy' : cmKind === 'vonMises' ? 'σvM' : cmKind === 'sigmaMax' ? 'σ' : 'τ';
-                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, label, qty: cmKind === 'stressRatio' ? null : 'stress', diagram: dt, ...(!ef ? { notice: envelopeStressNotice() } : noOutline ? { notice: t('mstress.noOutline') } : {}) };
+                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, label, qty: cmKind === 'stressRatio' ? null : 'stress', diagram: dt, ...(!ef ? { notice: envelopeStressNotice() } : noOutline ? { notice: noOutlineNotice() } : {}) };
               } else {
                 diagramHover = null;
               }
