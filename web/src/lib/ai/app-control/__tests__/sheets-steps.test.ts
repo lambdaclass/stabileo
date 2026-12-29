@@ -18,6 +18,10 @@ import { STEEL_SHEET_TABS, steelSheetsNav } from '../../../store/steel-sheets-na
 import { steelSheets } from '../../../store/steel-sheets.svelte';
 import { sheetTabs } from '../../../../components/pro/steel-sheets/tabs';
 import { appToolPrompt, parseAppCall } from '../../capabilities/app-tool';
+import { parseShed } from '../../capabilities/parametric';
+import { placeGenerated } from '../../generated-place';
+import { jointDesignStore } from '../../../store/joint-design.svelte';
+import { jointsReport } from '../../../store/joint-typology';
 import { commandDocs, runApp } from '..';
 import { packed } from '../sheets';
 
@@ -67,6 +71,14 @@ async function steelFloor(): Promise<void> {
   for (const x of [0, 9]) for (const y of [0, 8, 16]) modelStore.addSupport(at(x, y), 'fixed3d');
   expect(await runGlobalSolve()).toMatchObject({ ok: true });
   historyStore.clear();
+}
+
+/** A steel shed of three frames with trussed roofs, solved. */
+async function shed(): Promise<void> {
+  modelStore.clear(); historyStore.clear(); resultsStore.clear();
+  const { spec } = parseShed({ span_m: 12, bay_m: 5, frames: 3, clear_height_m: 6, columns: { kind: 'solid' }, truss: { kind: 'trapezoidal', web: 'pratt', rise_m: 1.2 } });
+  placeGenerated(spec, '2026-12-29T10:00:00Z');
+  expect(await runGlobalSolve()).toMatchObject({ ok: true });
 }
 
 const steps = () => historyStore.undoCount;
@@ -225,6 +237,27 @@ describe('each command of the sheets is one step to undo, and keeps the solve it
     expect(designData().steelSheets!.seismic).toBeUndefined();
     expect(designData().steelSheets!.criteria).toEqual({ target: 0.9 });
     expect(await run('steel_criteria', {})).toMatchObject({ ok: false });
+  });
+
+  it('joints chosen by hand are kept: sized again only where named, and the reading says how many it replaced', async () => {
+    await shed();
+    expect(await run('design_joints')).toMatchObject({ ok: true, data: { joints: 60, proposed: 60 } });
+    const typed = jointsReport().filter((j) => j.kind), mine = typed[0]!.nodeId, other = typed[1]!.nodeId;
+    const plate = (node: number) => (jointDesignStore.choicesFor(node).typology!.params as { plateT: number }).plateT;
+    const byHand = (node: number) => { const was = jointDesignStore.choicesFor(node).typology!; jointDesignStore.set(node, { typology: { ...was, params: { ...was.params, plateT: 40 } } }); };
+    const proposed = plate(mine);
+    byHand(mine); byHand(other);
+    const plain = await run('design_joints');
+    expect(plain).toMatchObject({ ok: true, data: { proposed: 0 } });
+    expect(plain.data).not.toHaveProperty('replaced');
+    expect(await run('design_joints', { again: true })).toMatchObject({ ok: false, error: expect.stringContaining('name the nodes') });
+    expect([plate(mine), plate(other)]).toEqual([40, 40]);
+    expect(await run('design_joints', { again: true, nodes: [mine] })).toMatchObject({ ok: true, data: { proposed: 1, replaced: 1 } });
+    expect([plate(mine), plate(other)]).toEqual([proposed, 40]);
+    const alike = await run('design_joints', { equalize: true });
+    expect(alike.data!.made_alike).toBeGreaterThan(0);
+    expect(alike.data!.replaced).toBeGreaterThan(0);
+    expect(plate(other)).toBe(40);
   });
 
   it('a coupling beam is one the walls make, and a dowel connection needs its force', async () => {
