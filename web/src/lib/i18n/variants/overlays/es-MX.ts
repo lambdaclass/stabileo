@@ -1733,6 +1733,7 @@ const overlay: Record<string, string> = {
   "mstress.boundsHint": "Sección sin geometría: leída sobre su rectángulo envolvente. Si no es simétrica, el esfuerzo real puede ser mayor",
   "mstress.noOutline": "La sección no tiene un contorno sobre el que leer el esfuerzo.",
   "mstress.note": "σ = N/A más la flexión en los dos planos, sobre la geometría de la sección (con el tensor de inercia completo, así un ángulo no se lee en sus ejes geométricos). En cada estación, la mayor tensión y la mayor compresión de la sección. Para el resultado en pantalla. * : leída sobre el rectángulo envolvente.",
+  "mstress.sampled": "{n} barras de sección variable: se muestra el esfuerzo mayor entre los puntos leídos a lo largo de cada una.",
   "mstress.tension": "Tensión máx.",
   "mstress.title": "Esfuerzos en barras",
   "mstress.unread": "{n} barras cuya sección no tiene un contorno sobre el que leer el esfuerzo: no se leen.",

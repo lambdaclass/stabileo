@@ -1291,6 +1291,7 @@ const overlay: Record<string, string> = {
   "moving.hint": "Un tren de ejes recorre las barras seleccionadas, en orden, y cada barra guarda sus fuerzas máximas y mínimas. Los pesos bajan en −Z; en una barra inclinada se reparten entre sus ejes.",
   "mstress.boundsHint": "Sección sin geometría: leída sobre su rectángulo envolvente. Si no es simétrica, el esfuerzo real puede ser mayor",
   "mstress.noOutline": "La sección no tiene un contorno sobre el que leer el esfuerzo.",
+  "mstress.sampled": "{n} barras de sección variable: se muestra el esfuerzo mayor entre los puntos leídos a lo largo de cada una.",
   "mstress.title": "Esfuerzos en barras",
   "mstress.unread": "{n} barras cuya sección no tiene un contorno sobre el que leer el esfuerzo: no se leen.",
   "nbr88.scope": "NBR 8800:2024, calculada con sus propios artículos y γa1 = 1,10, γa2 = 1,35: tracción (5.2), compresión con anchos efectivos (5.3), flexión (5.4.2, Anexos D y E), cortante (5.4.3), fuerzas combinadas y torsión en tubos (5.5). Los límites de esbeltez de 300 y 200 son recomendaciones y se muestran sin rechazar la barra. Sin altura de carga declarada, un perfil I o U se lee con la carga en el ala superior (Cb/1,4). No se cuentan rigidizadores del alma ni el campo de tracciones.",
