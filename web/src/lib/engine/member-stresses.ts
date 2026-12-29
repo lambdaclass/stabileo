@@ -17,7 +17,7 @@
  * MPa, tension positive.
  */
 import { analyzeSectionBending, type CanonicalGeometry } from './wasm-solver';
-import { extractForcesAtStation, stationTs, type StationSpec } from './station-forces';
+import { extractForcesAtStation, onSection, stationTs, type StationSpec } from './station-forces';
 import { analyzeDrawn, compositeStress } from '../section/drawn-properties';
 import { catalogueOutline } from '../section/canonical';
 import type { DrawnSection } from '../section/drawn';
@@ -25,21 +25,20 @@ import type { ElementForces3D } from './types-3d';
 
 export interface StationStress { elementId: number; x: number; sigmaMax: number; sigmaMin: number; basis: 'geometry' | 'bounds' }
 
-/** How a section turns (N, My, Mz) into the extremes of σ. */
+/** How a section turns (N, My, Mz) in its own axes (`onSection`) into the extremes of σ. */
 export type SectionStressModel = ((n: number, my: number, mz: number) => { max: number; min: number }) & { basis: 'geometry' | 'bounds' };
 
 interface SectionLike {
   a: number; iy?: number; iz: number; b?: number; h?: number;
   canonical?: { kind?: string; geometry?: CanonicalGeometry; composite?: boolean };
   drawn?: DrawnSection;
-  rotation?: number;
 }
 
 /** The stress model of a section, or null when its geometry and its dimensions are both unknown. */
 export function sectionStressModel(sec: SectionLike): SectionStressModel | null {
   // Several materials: the transformed section, n times its stress in each part.
   if (sec.drawn && sec.canonical?.kind === 'geometry-backed' && sec.canonical.composite) {
-    const c = compositeStress(analyzeDrawn(sec.drawn, catalogueOutline, { torsion: false }), ((sec.rotation ?? 0) * Math.PI) / 180);
+    const c = compositeStress(analyzeDrawn(sec.drawn, catalogueOutline, { torsion: false }));
     if (c) {
       const f = ((n: number, my: number, mz: number) => {
         const r = c(n, my, mz);
@@ -52,7 +51,7 @@ export function sectionStressModel(sec: SectionLike): SectionStressModel | null 
   const g = sec.canonical?.kind === 'geometry-backed' ? sec.canonical.geometry : undefined;
   if (g) {
     try {
-      const unit = (n: number, my: number, mz: number) => analyzeSectionBending({ geometry: g, n, my, mz, forcesAreLocal: true }).boundary.map((p) => p.sigma);
+      const unit = (n: number, my: number, mz: number) => analyzeSectionBending({ geometry: g, n, my, mz, forcesAreLocal: false }).boundary.map((p) => p.sigma);
       const sn = unit(1, 0, 0), sy = unit(0, 1, 0), sz = unit(0, 0, 1);
       if (sn.length > 0 && sn.length === sy.length && sn.length === sz.length) {
         const f = ((n: number, my: number, mz: number) => {
@@ -100,7 +99,7 @@ export function memberStationStresses(ef: ElementForces3D, model: SectionStressM
   for (const t of stationTs(ef, n)) {
     const m = typeof model === 'function' && !('basis' in model) ? (model as (t: number) => SectionStressModel | null)(t) : model as SectionStressModel;
     if (!m) continue;
-    const s = extractForcesAtStation(ef, t);
+    const s = onSection(extractForcesAtStation(ef, t));
     const r = m(s.n, s.my, s.mz);
     out.push({ elementId: ef.elementId, x: t * ef.length, sigmaMax: r.max, sigmaMin: r.min, basis: m.basis });
   }
