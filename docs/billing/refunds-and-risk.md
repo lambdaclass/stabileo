@@ -16,7 +16,7 @@ Refusing one kind does not refuse the others. Do not ask for a project, a drawin
 
 ## Handling one
 
-1. Find the transaction in Admin > Monetization > Transactions. Check that Paddle shows no open refund for it: the buyer can also ask Paddle.
+1. Find the transaction in Admin > Monetization > Payments. Check that Paddle shows no open refund for it: the buyer can also ask Paddle.
 2. Ask for the refund there, with a reason that carries no personal data. The request is recorded before Paddle is called, and a second one is refused while the first is open.
 3. `sent` waits for Paddle's approval and takes no credits. `failed` means Paddle refused it, often because the buyer's own request was first. `uncertain` means no answer came: look in Paddle before anything else, and never repeat it blindly.
 4. Credits move once, when Paddle's approved adjustment arrives. A refund of the whole current period also ends the subscription; a refund of an earlier period never ends the current one.
@@ -43,9 +43,9 @@ What staff may do, in this order: ask the person what happened, stop selling to 
 
 | Signal | Where | Act when |
 |---|---|---|
-| Open issues | Admin > Monetization > Issues | Any `amount_mismatch`, `refund_unrecovered` or `chargeback`, the same day |
-| Requests `uncertain` | Admin > Monetization > Refunds | Older than an hour |
-| Events not applied | Admin > Monetization > Events | Any older than 15 minutes |
+| Open issues | Admin > Monetization > Reconciliation | Any `amount_mismatch`, `refund_unrecovered` or `chargeback`, the same day |
+| Requests `uncertain` | Admin > Monetization > Refunds and chargebacks | Older than an hour |
+| Events not applied | Admin > Monetization > Reconciliation | Any older than 15 minutes |
 | Loss of the pilot | The query above, at USD 0.00703 a credit, plus Paddle's fees | It reaches the agreed cap: set sales to `closed` |
 | Balance at the AI provider | The provider's own spending limit | It is the last barrier: keep it at the pilot's cap, not at the account's balance |
 
