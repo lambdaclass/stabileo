@@ -20,18 +20,22 @@ const NEEDS: Readonly<Record<string, string>> = {
   [LINTEL_MESH_CHECK]: 'rcSheets.status.needsMesh',
 };
 
+/** What to provide first where a row lacks several inputs. */
+const FIRST = ['rcSheets.status.needsCases', 'rcSheets.status.needsRoofService', 'rcSheets.status.needsMesh'];
+
 interface Checked {
-  status: RowStatus;
   verifications: readonly { label: string; ok: boolean }[];
   demand?: object;
 }
 
 const roofUnread = (demand: Serviceable | undefined): boolean => !!demand?.service?.unsolved && !!demand.service.names.roof;
 
-export function missingInput(row: Checked): string | null {
+const needsOf = (row: Checked): Array<string | undefined> => row.verifications.filter((v) => !v.ok)
+  .map((v) => (v.label === CRACK_NO_SERVICE && roofUnread(row.demand) ? 'rcSheets.status.needsRoofService' : NEEDS[v.label]));
+
+/** The input a failing row lacks, null where it fails anything else; `spans` are a beam line's, each check read with its own demand. */
+export function missingInput(row: Checked & { status: RowStatus }, spans: readonly Checked[] = []): string | null {
   if (row.status !== 'fail') return null;
-  const failing = row.verifications.filter((v) => !v.ok);
-  if (!failing.length || !failing.every((v) => NEEDS[v.label])) return null;
-  const label = failing[0]!.label;
-  return label === CRACK_NO_SERVICE && roofUnread(row.demand) ? 'rcSheets.status.needsRoofService' : NEEDS[label]!;
+  const needs = [row, ...spans].flatMap(needsOf);
+  return needs.length && needs.every(Boolean) ? FIRST.find((n) => needs.includes(n))! : null;
 }

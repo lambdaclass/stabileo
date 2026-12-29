@@ -119,10 +119,10 @@ export function* concreteReviewSteps(rows: SheetRows): Generator<StepsDone, Seni
   const left = (rows.left ?? []).reduce((n, l) => n + l.members, 0);
   if (left) out.push({ key: 'concrete-left-out', status: 'pending', title: tpn('rcSheets.leftOut.summary', left) });
 
-  const checked = all.length - unread.length, code = SHEET_CODES[rows.code as keyof typeof SHEET_CODES]?.name ?? rows.code;
+  const checked = all.length - unread.length, open = failing.length + overlapping.length + unread.length + left, code = SHEET_CODES[rows.code as keyof typeof SHEET_CODES]?.name ?? rows.code;
   if (checked) {
     const coverage = tp('review.rc.coverage', { checked, total: all.length + (rows.left?.length ?? 0) });
-    out.push(failing.length + overlapping.length ? { key: 'concrete-coverage', status: 'info', title: coverage } : { key: 'concrete-ok', status: 'ok', title: tp('review.rc.ok', { code }), detail: coverage });
+    out.push(open ? { key: 'concrete-coverage', status: 'info', title: coverage } : { key: 'concrete-ok', status: 'ok', title: tp('review.rc.ok', { code }), detail: coverage });
   }
   const light = lightRows(all);
   if (light.length) out.push({ key: 'concrete-light', status: 'info', title: tp('review.rc.light', { list: list(light.map((r) => r.name)) }), why: t('review.rc.lightWhy'), ...about(light) });

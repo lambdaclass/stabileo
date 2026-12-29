@@ -87,6 +87,19 @@ describe('a row that fails only for missing input', () => {
     const strength = slabRow([line('rcSheets.v.flexure', false), line('rcSheets.ec2.v.crackNoService', false)]);
     expect(noArrangement(strength)).toBe(true);
   });
+  it('reads each span of a line with its own service state, whatever their order', () => {
+    const crack = [line('rcSheets.ec2.v.crackNoService', false)];
+    const roof = { verifications: crack, demand: { service: { unsolved: true, ...roofOnly } } };
+    const cases = { verifications: crack, demand: {} };
+    const passes = { verifications: [line('rcSheets.v.flexure', true)], demand: {} };
+    const own = { status: 'fail' as const, verifications: [line('rcSheets.v.lineFit', true)] };
+    expect(missingInput(own, [passes, roof])).toBe('rcSheets.status.needsRoofService');
+    expect(missingInput(own, [roof, passes])).toBe('rcSheets.status.needsRoofService');
+    expect(missingInput(own, [roof, cases])).toBe('rcSheets.status.needsCases');
+    expect(missingInput(own, [cases, roof])).toBe('rcSheets.status.needsCases');
+    expect(missingInput(own, [roof, { verifications: [line('rcSheets.v.shear', false)] }])).toBeNull();
+    expect(missingInput({ status: 'fail', verifications: [line('rcSheets.v.lineFit', false)] }, [roof])).toBeNull();
+  });
   it('names a wall that fails only its mesh check as needing a finer mesh, and not one whose base also fails', () => {
     const wall = (verifications: Array<{ label: string; ok: boolean }>) => ({ family: 'wall', key: 'wall:1:0', status: 'fail', isAdopted: false, verifications }) as unknown as SheetRow;
     const meshOnly = wall([line('rcSheets.v.wallFlexure', true), line(WALL_MESH_CHECK, false)]);

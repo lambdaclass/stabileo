@@ -1,16 +1,13 @@
 /**
  * The same for a ribbed mat on soil springs, which verifies whole under CIRSOC 201 and ACI 318.
  * Under the Eurocodes its ribs end 5 cm past the last spring, where a hook has 11 to 14 cm to
- * develop of the 28 to 54 its bar needs, so no section or concrete helps most of them. Under
+ * develop of the 28 to 77 its bar needs, so no section or concrete helps most of them. Under
  * TS 500 four ribs under the heaviest columns need more section or concrete.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as wasmSolver from '../../engine/wasm-solver';
-import { refusalsUnder, solveExample } from './rc-proposals-verify';
+import { lines, refusalsUnder, solveExample, type Refusals } from './rc-proposals-verify';
 import type { SheetCode } from '../../rc-sheets/types';
-
-type Refusals = Record<string, string[]>;
-const lines = (...n: number[]) => n.map((k) => `line V${k}`);
 
 const HOOKS = 'rcSheets.v.lineEnvelope + rcSheets.v.lineHooks', SHORT = `${HOOKS} + rcSheets.v.lineMinimum`;
 const MAT: Partial<Record<SheetCode, Refusals>> = {

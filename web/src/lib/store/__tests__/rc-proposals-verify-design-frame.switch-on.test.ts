@@ -4,12 +4,9 @@
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as wasmSolver from '../../engine/wasm-solver';
-import { codesWith, refusalsUnder, solveExample } from './rc-proposals-verify';
+import { codesWith, lines, refusalsUnder, solveExample, type Refusals } from './rc-proposals-verify';
 import { buildSheetRows } from '../rc-sheets.svelte';
 import type { SheetCode } from '../../rc-sheets/types';
-
-type Refusals = Record<string, string[]>;
-const lines = (...n: number[]) => n.map((k) => `line V${k}`);
 
 const JOINTS: Refusals = { 'rcSheets.v.seisJoint': [2, 3, 4, 2, 3, 4].map((k) => `column C${k}`) };
 const FRAME_SEISMIC: Partial<Record<SheetCode, Refusals>> = { 'cirsoc201-2025': JOINTS, 'aci318-19': JOINTS };

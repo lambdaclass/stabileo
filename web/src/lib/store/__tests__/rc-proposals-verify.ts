@@ -66,3 +66,24 @@ export async function refusalsUnder(code: SheetCode, seismic = false): Promise<R
 export const CODES = SHEET_CODE_LIST;
 /** The codes to read with and without the seismic option: it does nothing under a code the sheets have no seismic design for. */
 export const codesWith = (seismic: boolean) => CODES.filter((code) => !seismic || rulesFor(code).seismic);
+
+export type Refusals = Record<string, string[]>;
+export const lines = (...n: number[]) => n.map((k) => `line V${k}`);
+
+const FIT = 'rcSheets.v.lineFit', CRACK_FIT = 'rcSheets.ec2.v.crack + rcSheets.v.lineFit';
+const CUTOFF_FIT = 'rcSheets.ec2.v.crack + rcSheets.s.lineCutoff + rcSheets.v.lineFit';
+const CENTRAL = { [FIT]: lines(1), [CRACK_FIT]: lines(2, 6, 7) };
+const NATIONAL = { [FIT]: lines(1, 2), [CRACK_FIT]: lines(6), [CUTOFF_FIT]: lines(7) };
+/**
+ * Its lines of a 50 cm span and a 60 cm one: straight bars do not run through the step of the
+ * soffit. One depth along the line verifies, except under TS 500, where 65 cm asks for the side
+ * bars the sheets do not carry yet (#2745).
+ */
+const STEPPED: Partial<Record<SheetCode, Refusals>> = {
+  'en1992-1-1': CENTRAL,
+  'ce2021-concrete': CENTRAL,
+  'bs-en1992-1-1': NATIONAL,
+  'ntc2018-concrete': NATIONAL,
+  'ts500-2000': { [`${FIT}: no alternative`]: lines(1, 2, 6, 7) },
+};
+export const steppedRefusals = (code: SheetCode): Refusals => STEPPED[code] ?? { [FIT]: lines(1, 2, 6, 7) };

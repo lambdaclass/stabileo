@@ -69,7 +69,8 @@ describe('what a review leaves to do', () => {
     expect(reviewFacts(gravity, { issues: 1 }).fails).toBe(true);
   });
   it('knows when something was left unread and what is oversized', () => {
-    expect(reviewFacts(review([[UNREAD.concrete, 'pending']])).partial).toBe(true);
+    for (const key of [UNREAD.concrete, UNREAD.steel, `${UNREAD.concrete}-needsRoofService`, 'concrete-left-out']) expect(reviewFacts(review([[key, 'pending']])).partial, key).toBe(true);
+    expect(reviewFacts(review([['concrete-ok', 'ok'], ['concrete-coverage', 'info']])).partial).toBe(false);
     expect(reviewFacts(review([['steel-light', 'info'], ['concrete-light', 'info']])).light).toEqual({ steel: true, concrete: true });
   });
 });

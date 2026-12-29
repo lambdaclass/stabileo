@@ -1376,7 +1376,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       return covering.length > 0 && covering.every(z => {
         const cage = sectionCage(a, bars, k, sp.x);
         const depth = s.h - faceLayout(cage[sp.face], s.b, c.cover, z.stirrups.dia).centroidFromFace;
-        return z.stirrups.spacing <= Math.min(depth / 4, 0.1);
+        return z.stirrups.spacing <= Math.min(depth / 4, 0.1) + 1e-9;
       });
     });
   });

@@ -6,12 +6,12 @@
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as wasmSolver from '../../engine/wasm-solver';
-import { codesWith, refusalsUnder, solveExample } from './rc-proposals-verify';
-import { buildSheetRows } from '../rc-sheets.svelte';
+import { codesWith, lines, refusalsUnder, solveExample, steppedRefusals, type Refusals } from './rc-proposals-verify';
+import { buildSheetRows, setSheetCode } from '../rc-sheets.svelte';
+import { lineResizeHint } from '../rc-sheets-resize';
+import { concreteFacts, concreteReviewSteps } from '../../review/concrete-review';
+import { reviewFacts } from '../../ai/flow/next-step';
 import type { SheetCode } from '../../rc-sheets/types';
-
-type Refusals = Record<string, string[]>;
-const lines = (...n: number[]) => n.map((k) => `line V${k}`);
 
 const CAP_TIE: Refusals = { 'rcSheets.u.capTie': ['footing M1', 'footing M2'] };
 const STOREHOUSE: Partial<Record<SheetCode, Refusals>> = {
@@ -33,24 +33,8 @@ const AREA_LOADS: Partial<Record<SheetCode, Refusals>> = {
   'nbr6118-2023': { 'rcSheets.v.deflectionRoofService: rcSheets.status.needsRoofService': ALL },
 };
 
-const FIT = 'rcSheets.v.lineFit', CRACK_FIT = 'rcSheets.ec2.v.crack + rcSheets.v.lineFit';
-const CUTOFF_FIT = 'rcSheets.ec2.v.crack + rcSheets.s.lineCutoff + rcSheets.v.lineFit';
-const CENTRAL = { [FIT]: lines(1), [CRACK_FIT]: lines(2, 6, 7) };
-const NATIONAL = { [FIT]: lines(1, 2), [CRACK_FIT]: lines(6), [CUTOFF_FIT]: lines(7) };
-/**
- * Its lines of a 50 cm span and a 60 cm one: straight bars do not run through the step of the
- * soffit. One depth along the line verifies, except under TS 500, where 65 cm asks for the side
- * bars the sheets do not carry yet (#2745).
- */
-const STEPPED: Partial<Record<SheetCode, Refusals>> = {
-  'en1992-1-1': CENTRAL,
-  'ce2021-concrete': CENTRAL,
-  'bs-en1992-1-1': NATIONAL,
-  'ntc2018-concrete': NATIONAL,
-  'ts500-2000': { [`${FIT}: no alternative`]: lines(1, 2, 6, 7) },
-};
 const stepped = (code: SheetCode, seismic: boolean): Refusals => ({
-  ...(STEPPED[code] ?? { [FIT]: lines(1, 2, 6, 7) }),
+  ...steppedRefusals(code),
   // The joints of these columns hold less than their beams' overstrength asks (§18.8.4).
   ...(seismic && ['cirsoc201-2025', 'aci318-19'].includes(code) ? { 'rcSheets.v.seisJoint': ['column C2', 'column C3', 'column C2', 'column C5'] } : {}),
 });
@@ -77,3 +61,19 @@ describe('the proposals of framed examples verify in every code, or say why not'
     }, 600_000);
   }
 });
+
+it('the review of a frame with beams left unread does not say its concrete verifies', async () => {
+  await solveExample('pro-rc-frame-area-loads');
+  setSheetCode('en1992-1-1');
+  const rows = buildSheetRows();
+  expect(concreteFacts(rows)).toMatchObject({ verify: 47, fail: 0, notVerified: 40 });
+  const steps = concreteReviewSteps(rows);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  const items = step.value, keys = items.map((i) => i.key);
+  expect(keys).toContain('concrete-unread-needsRoofService');
+  expect(keys).toContain('concrete-coverage');
+  expect(keys).not.toContain('concrete-ok');
+  expect(reviewFacts({ items, steelKg: null, planAreaM2: null }).partial).toBe(true);
+  for (const l of rows.line) expect(lineResizeHint(rows.beam.filter((r) => r.demand.line?.group === l.group)), l.name).toBeNull();
+}, 600_000);

@@ -89,14 +89,15 @@ export function makeSlabRow(set: Ec2Set) {
     };
     const shear = { x: { vu: d.q?.x.value ?? 0, phiVc: shearOf('X') }, y: { vu: d.q?.y.value ?? 0, phiVc: shearOf('Y') } };
     const asMax = p.beamMaxRatio * d.h * 1e4;
+    const cracks = SLAB_FACES.flatMap((f) => faces[f].crack ?? []);
     const verifications: CheckLine[] = [
       ...SLAB_FACES.filter((f) => faces[f].mu > 1e-6).map((f) => check(`rcSheets.v.slab.${f}`, faces[f].phiMn >= faces[f].mu - 1e-6, { clause: '6.1, 3.1.7(3)', demand: `${fmt(faces[f].mu)} kN·m/m`, capacity: `${fmt(faces[f].phiMn)} kN·m/m`, ratio: ratioOf(faces[f].mu, faces[f].phiMn) })),
       ...SLAB_FACES.filter((f) => faces[f].mu > 1e-6 && !faces[f].ductile).map((f) => check('rcSheets.ec2.v.xd', false, { clause: '5.5(4)', demand: `x/d = ${fmt(faces[f].xd, 3)}`, capacity: `≤ ${fmt(xl, 2)}` })),
       ...SLAB_FACES.filter((f) => faces[f].asReq > 0).map((f) => check(`rcSheets.v.slabMin.${f}`, meshArea(a[f]) >= faces[f].asReq - 1e-6, { clause: faces[f].principal ? '9.3.1.1(1)' : '9.3.1.1(1), 9.3.1.1(2)', demand: `${fmt(faces[f].asReq)} cm²/m`, capacity: `${fmt(meshArea(a[f]))} cm²/m`, ratio: ratioOf(faces[f].asReq, meshArea(a[f])) })),
       check('rcSheets.ec2.v.asMax', SLAB_FACES.every((f) => meshArea(a[f]) <= asMax + 1e-6), { clause: '9.3.1.1(1), 9.2.1.1(3)', demand: `${fmt(Math.max(...SLAB_FACES.map((f) => meshArea(a[f]))))} cm²/m`, capacity: `≤ ${fmt(asMax)} cm²/m` }),
       check('rcSheets.v.slabSpacing', SLAB_FACES.every((f) => a[f].dia === 0 || a[f].spacing <= faces[f].sMax + 1e-6), { clause: '9.3.1.1(3)', capacity: `≤ ${fmt(Math.min(...SLAB_FACES.map((f) => faces[f].sMax)) * 100, 0)} cm` }),
-      ...(crackChecked ? [check('rcSheets.ec2.v.crack', SLAB_FACES.every((f) => !faces[f].crack || faces[f].crack!.ok), { clause: '7.3.3(2)' })] : []),
-      ...(SLAB_FACES.some((f) => faces[f].crack?.noService) ? [check('rcSheets.ec2.v.crackNoService', false, { clause: '7.3.3(2)' })] : []),
+      ...(crackChecked && (cracks.length === 0 || cracks.some((k) => !k.noService)) ? [check('rcSheets.ec2.v.crack', cracks.every((k) => k.ok || k.noService), { clause: '7.3.3(2)' })] : []),
+      ...(cracks.some((k) => k.noService) ? [check('rcSheets.ec2.v.crackNoService', false, { clause: '7.3.3(2)' })] : []),
       ...(d.q ? [
         ...(sp.shear.x ? [check('rcSheets.v.slabShearX', shear.x.vu <= shear.x.phiVc + 1e-6, { clause: '6.2.2(1)', demand: `${fmt(shear.x.vu)} kN/m`, capacity: `${fmt(shear.x.phiVc)} kN/m`, ratio: ratioOf(shear.x.vu, shear.x.phiVc) })] : []),
         ...(sp.shear.y ? [check('rcSheets.v.slabShearY', shear.y.vu <= shear.y.phiVc + 1e-6, { clause: '6.2.2(1)', demand: `${fmt(shear.y.vu)} kN/m`, capacity: `${fmt(shear.y.phiVc)} kN/m`, ratio: ratioOf(shear.y.vu, shear.y.phiVc) })] : []),

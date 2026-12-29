@@ -87,7 +87,7 @@ function stiffer(key: string, what: 'beamH' | 'slabH', h0: number, step: number,
 }
 
 export function resizeHints(row: SheetRow): ResizeHint[] {
-  if (row.status === 'none') return [];
+  if (row.status === 'none' || missingInput(row)) return [];
   const fail = row.status === 'fail';
   switch (row.family) {
     case 'beam': {
@@ -304,7 +304,7 @@ export function rowMark(row: SheetRow | LineLayout, spans: readonly BeamRow[], e
 }
 
 export function rowNeeds(row: SheetRow | LineLayout, spans: readonly BeamRow[] = []): string | null {
-  if ('spanAdopted' in row) return missingInput({ status: lineRowStatus(row, spans), verifications: [...row.verifications, ...spans.flatMap((s) => s.verifications)], demand: spans[0]?.demand });
+  if ('spanAdopted' in row) return missingInput({ status: lineRowStatus(row, spans), verifications: row.verifications }, spans);
   return missingInput(row);
 }
 
