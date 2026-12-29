@@ -50,4 +50,17 @@ describe('the rules file', () => {
     expect(wrong((d) => { d.rules.pop(); })).toThrow(/missing/);
     expect(wrong((d) => { d.rules.push({ ...d.rules[0]! }); })).toThrow(/twice/);
   });
+
+  it('a rule cannot be called checked without the record of its verification', () => {
+    const edited = (status: Record<string, unknown>) => { const d = clone(); d.rules[0]!.byCode = { 'cirsoc-301-2018': status } as never; return () => loadRules(d); };
+    expect(edited({ status: 'checked' })).toThrow(/a checked rule carries its verification: date, engine, cases and report/);
+    expect(edited({ status: 'checked', verification: { date: '2026-12-27', engine: 'dedaliano 0.1', cases: 12 } })).toThrow(/needs date, engine, cases and report/);
+    expect(edited({ status: 'checked', verification: { date: '2026-12-27', engine: 'dedaliano 0.1', cases: 12, report: 'docs/knowledge/truss-depth.md' } })).not.toThrow();
+  });
+
+  it('none of the rules shipped claims a verification it does not have', () => {
+    const entries = Object.values(loadRules(clone()).rules).flatMap((r) => Object.values(r.byCode));
+    expect(entries.filter((e) => e.status === 'checked' && !e.verification)).toEqual([]);
+    expect(entries.filter((e) => e.status === 'unverifiable' && !e.reason)).toEqual([]);
+  });
 });

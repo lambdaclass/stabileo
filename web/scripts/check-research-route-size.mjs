@@ -14,7 +14,7 @@ import { routeEngineStub, routeMeterDefines } from './build-route-artifact.mjs';
 import { readFileSync, writeFileSync, appendFileSync, mkdtempSync, rmSync, statSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { comparePartitions, growthTable, italianAppFiles, isBlogPostsChunk, largestPublicChunk, isLazyRouteBoundary, overCeilings, routeChunkFiles } from './research-route-budget.mjs';
+import { comparePartitions, detailKey, growthTable, italianAppFiles, isBlogPostsChunk, largestPublicChunk, isLazyRouteBoundary, overCeilings, routeChunkFiles } from './research-route-budget.mjs';
 
 const arg = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
 const baselinePath = arg('--baseline');
@@ -84,12 +84,7 @@ try {
       const pageLoader = `src/components/${feature}/load-page.ts`;
       if (!manifest[pageLoader]) throw new Error(`missing manifest entry ${pageLoader}`);
       const featureRoots = [pageLoader, ...(manifest[pageLoader].dynamicImports ?? []).filter((dep) => !/load-(?:main-)?detail\.ts$/.test(dep))];
-      if (detail) {
-        const name = detail.replace(/\.svelte$/, '');
-        const key = manifest[`src/components/${feature}/${detail}`] ? `src/components/${feature}/${detail}` : Object.keys(manifest).find((k) => manifest[k].name === name && manifest[k].src === undefined);
-        if (!key) throw new Error(`missing manifest entry for ${detail}`);
-        featureRoots.push(key);
-      }
+      if (detail) featureRoots.push(detailKey(manifest, feature, detail));
       for (const file of routeChunkFiles(manifest, featureRoots.map((key) => [key, false]))) files.add(file);
     }
     // Public fonts/images and emitted workers referenced by the selected bundles also count.
@@ -117,8 +112,8 @@ try {
     research: { '/en/research/': { published: null, expanded: null } },
     tools: {
       '/en/tools/': { published: null, expanded: null },
-      '/en/tools/simply-supported-beam/': { published: 'ToolViewer.svelte', expanded: 'CalculatorTool.svelte' },
-      '/en/tools/continuous-beam/': { published: 'MainBatchTool.svelte', expanded: 'BatchTool.svelte' },
+      '/en/tools/simply-supported-beam/': { published: 'ToolViewer.svelte', expanded: ['studio/span/SpanStudio.svelte', 'CalculatorTool.svelte'] },
+      '/en/tools/continuous-beam/': { published: 'MainBatchTool.svelte', expanded: ['studio/beam/BeamStudio.svelte', 'BatchTool.svelte'] },
       '/en/tools/beam-frame/': { expanded: 'ModelTool.svelte' },
       '/en/tools/mohr-2d/': { expanded: 'MohrTool.svelte' },
     },

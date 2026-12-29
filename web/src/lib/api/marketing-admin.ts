@@ -87,12 +87,21 @@ export type AdSummary = AcquisitionSummary & { ad: string | null };
 export type AdSetSummary = AcquisitionSummary & { ad_set: string | null; ads: AdSummary[] };
 export type CampaignSummary = AcquisitionSummary & { channel: string; campaign: string; ad_sets: AdSetSummary[] };
 
+export interface CountryTally { accounts: number; activated: number }
+/** `country` is an ISO code, or `unknown` when neither the sign-up address nor the profile names one. */
+export type CountrySummary = AcquisitionSummary & {
+  country: string;
+  channels: (CountryTally & { channel: string })[];
+  campaigns: (CountryTally & { channel: string; campaign: string })[];
+};
+
 export interface Acquisition {
   period: { from: string; to: string };
   totals: AcquisitionSummary & { ads?: AcquisitionSummary };
   channels: (AcquisitionSummary & { channel: string })[];
   triggers: (AcquisitionSummary & { trigger: string })[];
   campaigns: CampaignSummary[];
+  countries?: CountrySummary[];
   daily: { date: string; accounts: number; by_channel: Record<string, number> }[];
 }
 

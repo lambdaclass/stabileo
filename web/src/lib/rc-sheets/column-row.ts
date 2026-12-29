@@ -104,6 +104,8 @@ interface Tuple { pu: number; mx: number; my: number }
 
 export interface ColumnRow {
   family: 'column';
+  /** What its capacity was read with. */
+  mat?: Materials;
   key: string; name: string; level?: string;
   b: number; h: number; length: number;
   /** Clear cover to the ties, m. */
@@ -414,7 +416,7 @@ export const columnRow = columnRowFor(CIRSOC_COLUMN);
 export function unverifiedColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted | undefined, reason: CheckLine, spacingOk?: boolean, spacingLabel = 'rcSheets.v.colSpacing'): ColumnRow {
   const empty = { corner: 0, nx: 0, dx: 0, ny: 0, dy: 0, tieDia: 0, tieSpacing: 0 };
   return {
-    family: 'column', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, cover: c.cover, demand: d,
+    family: 'column', key: d.key, mat: c.mat, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, cover: c.cover, demand: d,
     req: { rho: 0, ast: 0, impossible: true, governing: '', compressionDominated: false }, proposed: empty, adopted: adopted ?? empty, isAdopted: !!adopted,
     checks: { ratio: Infinity, ok: false, area: adopted ? columnArea(adopted) : 0, spacingOk: spacingOk ?? false, tieOk: false, tieMax: 0, crossties: { x: 0, y: 0 }, rhoOk: false, shearX: 0, shearY: 0 },
     verifications: [reason, ...(adopted && spacingOk !== undefined ? [check(spacingLabel, spacingOk)] : [])], combos: { headers: [], rows: [] }, iterations: 0, status: 'fail', generous: false, steps: [],
@@ -565,7 +567,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
     rows: results.map((r, i) => {
       const t = evaluated[i]!.tuple;
       const rr = Math.max(r.ratio, sh[i]?.x ?? 0, sh[i]?.y ?? 0);
-      return { combo: r.c.combo, values: [fmt(t.pu, 1), fmt(t.mx, 1), fmt(t.my, 1), fmt(r.c.vx ?? 0, 1), fmt(r.c.vy ?? 0, 1)], ratio: rr, ok: rr <= 1 + 1e-6 };
+      return { combo: r.c.combo, values: [fmt(t.pu, 1), fmt(t.mx, 1), fmt(t.my, 1), fmt(r.c.vx ?? 0, 1), fmt(r.c.vy ?? 0, 1)], ratio: rr, ok: rr <= 1 + 1e-6, state: { n: t.pu, mx: t.mx, my: t.my, ratio: r.ratio } };
     }),
   };
 
@@ -611,7 +613,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
   ];
 
   return {
-    family: 'column', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, cover: c.cover, demand: d,
+    family: 'column', key: d.key, mat: c.mat, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, cover: c.cover, demand: d,
     req: { rho: ast / (Ag * 1e4), ast, impossible, governing: gov?.c.combo ?? '', compressionDominated, barsTension: tension },
     proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations,
     checks: { ratio, ok, area, spacingOk, tieOk, tieMax, crossties: { ...ct, ...(ict.x + ict.y ? { inner: { x: ict.x, y: ict.y } } : {}), ...(cct && (cct.x > ct.x || cct.y > ct.y) ? { confined: { x: cct.x, y: cct.y } } : {}) }, rhoOk, shearX, shearY },

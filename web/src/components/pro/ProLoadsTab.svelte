@@ -412,7 +412,7 @@
   .cand-f-val { font-family: monospace; min-width: 28px; text-align: right; color: var(--st-text-2); }
   .cand-f-type { font-weight: 600; color: var(--st-text-3); min-width: 16px; }
   .cand-f-name { color: var(--st-text-3); }
-  .combo-exists-badge { font-size: 0.58rem; color: var(--st-warn); background: rgba(217, 164, 65,0.1); padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
+  .combo-exists-badge { font-size: 0.62rem; color: var(--st-warn); background: rgba(217, 164, 65,0.1); padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
   .combo-modal-footer { padding: 10px 18px; border-top: 1px solid var(--st-surface-3); display: flex; align-items: center; gap: 8px; }
   .combo-modal-count { flex: 1; font-size: 0.68rem; color: var(--st-text-3); }
 

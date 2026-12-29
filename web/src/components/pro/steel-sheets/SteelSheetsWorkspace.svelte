@@ -36,11 +36,20 @@
   import SteelVibration from './SteelVibration.svelte';
   import { usesNbrStability } from '../../../lib/store/steel-demand-basis';
   import { isRoleTab, sheetTabs, tabLabel, type SheetTab } from './tabs';
+  import FailuresBar from '../FailuresBar.svelte';
+  import { steelFailingNav } from '../../../lib/store/steel-sheets-failing.svelte';
+  import { untrack } from 'svelte';
 
   let { onclose, tab = $bindable<SheetTab>('column') }: { onclose: () => void; tab?: SheetTab } = $props();
 
   let level = $state('');
   let failingOnly = $state(false);
+  $effect(() => {
+    const role = steelFailingNav.pending;
+    if (!role) return;
+    steelFailingNav.clear();
+    untrack(() => { tab = role; failingOnly = true; proposedOnly = false; level = ''; openKey = null; });
+  });
   let proposedOnly = $state(false);
   let openKey = $state<string | null>(null);
   let selected = $state<ReadonlySet<string>>(new Set());
@@ -230,6 +239,7 @@
       </aside>
     {/if}
   </div>
+  <FailuresBar foot />
 </div>
 
 <style>

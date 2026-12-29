@@ -25,6 +25,7 @@
   import Tip from './Tip.svelte';
   import SteelDesignData from './SteelDesignData.svelte';
   import type { SheetTab } from './tabs';
+  import { steelFailingNav } from '../../../lib/store/steel-sheets-failing.svelte';
 
   let open = $state(false);
   let tab = $state<SheetTab>('column');
@@ -40,6 +41,7 @@
   });
 
   function openAt(k: SheetTab) { tab = k; open = true; }
+  $effect(() => { if (steelFailingNav.pending) open = true; });
   const firstTab = (): SheetTab => ROLE_ORDER.find((r) => roleCounts(sheet?.pieces ?? [], r).n > 0) ?? 'order';
 </script>
 

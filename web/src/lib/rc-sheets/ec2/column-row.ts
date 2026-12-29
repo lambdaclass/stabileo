@@ -208,7 +208,7 @@ export function makeColumnRow(set: Ec2Set) {
       rows: d.cases.map((k, i) => {
         const g = perCase[i];
         const rr = Math.max(g?.u ?? Infinity, sh[i]?.x ?? 0, sh[i]?.y ?? 0);
-        return { combo: k.combo, values: [g ? fmt(g.demand.N, 1) : '—', fmt(g?.planes[0]?.MEd ?? 0, 1), fmt(g?.planes[1]?.MEd ?? 0, 1), fmt(k.vx ?? 0, 1), fmt(k.vy ?? 0, 1)], ratio: rr, ok: rr <= 1 + 1e-6 };
+        return { combo: k.combo, values: [g ? fmt(g.demand.N, 1) : '—', fmt(g?.planes[0]?.MEd ?? 0, 1), fmt(g?.planes[1]?.MEd ?? 0, 1), fmt(k.vx ?? 0, 1), fmt(k.vy ?? 0, 1)], ratio: rr, ok: rr <= 1 + 1e-6, ...(g ? { state: { n: g.demand.N, mx: g.planes[0]?.MEd ?? 0, my: g.planes[1]?.MEd ?? 0, ratio: g.u } } : {}) };
       }),
     };
 
@@ -253,7 +253,7 @@ export function makeColumnRow(set: Ec2Set) {
     ];
 
     return {
-      family: 'column', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, cover: c.cover, demand: d,
+      family: 'column', key: d.key, mat: c.mat, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, cover: c.cover, demand: d,
       req: { rho: ast / (Ac * 1e4), ast, impossible, governing: gov?.demand.combination ?? '', compressionDominated, barsTension: barsInTension(d, columnBars(d, a, c), d.cases.flatMap((k) => [{ pu: k.puMin ?? k.pu, mx: k.mxTop, my: k.myTop }, { pu: k.pu, mx: k.mxBot, my: k.myBot }])) },
       proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : first.iterations,
       checks: { ratio, ok, area, spacingOk, tieOk, tieMax, crossties: { ...ct, ...(ict.x + ict.y ? { inner: { x: ict.x, y: ict.y } } : {}) }, rhoOk, shearX, shearY },
