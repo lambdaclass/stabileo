@@ -81,7 +81,7 @@ export function sizeTypology(kind: Typology, ctx: TypologyContext, mainId?: numb
       else break;
       p = next; d = designTypology(kind, ctx, p, mainId); continue;
     }
-    if ((has('flangeBending') || has('webYielding')) && !p.stiffeners) next.stiffeners = true;
+    if ((has('flangeBending') || has('webYielding') || has('webCrippling') || has('webBuckling')) && !p.stiffeners) next.stiffeners = true;
     else if (has('weldMax') && p.weldLeg > 3) next.weldLeg = p.weldLeg - 1;
     else if ((has('weldMin') || has('Weld') || has('check.weld')) && p.weldLeg < 16) next.weldLeg = p.weldLeg + 1;
     else if ((has('prying') || has('plate') || has('whitmore') || has('blockShear') || has('bearing')) && p.plateT < 50) next.plateT = p.plateT + 5;

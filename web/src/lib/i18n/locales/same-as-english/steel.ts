@@ -9,6 +9,18 @@ type SteelLang = 'de' | 'fr' | 'hu' | 'it' | 'nl' | 'tr';
 
 const STEEL_SAME: Record<SteelLang, readonly string[]> = {
   de: [
+    's100.shear',
+    's100.c4.klr',
+    's100.c313.fy',
+    's100.ltb.fc',
+    's100.c4.fn',
+    's100.c2.yield',
+    's100.c2.rupture',
+    's100.c313.fuFy',
+    's100.dist.fd',
+    's100.dist.mn',
+    's100.dist.pn',
+    's100.c35',
     'c303.ui.sizing.family.PKC',
     'c303.ui.sizing.col.status',
     'c303.b.uniform',
@@ -36,6 +48,12 @@ const STEEL_SAME: Record<SteelLang, readonly string[]> = {
     'steelSheet.dd.weldL',
   ],
   fr: [
+    's100.c4.klr',
+    's100.shear',
+    's100.c313.fy',
+    's100.ltb.fc',
+    's100.c313.fuFy',
+    's100.c35',
     'c303.ui.sizing.family.PKC',
     'c303.c313.fy',
     'c303.c4.klr',
@@ -60,6 +78,19 @@ const STEEL_SAME: Record<SteelLang, readonly string[]> = {
     'steelSheet.order.net',
   ],
   hu: [
+    'c303.c321',
+    'c303.c2.yield',
+    'c303.c2.rupture',
+    's100.c2.rupture',
+    's100.c2.yield',
+    's100.c4.klr',
+    's100.dist.mn',
+    's100.dist.pn',
+    's100.c313.fy',
+    's100.ltb.fc',
+    's100.c4.fn',
+    's100.c313.fuFy',
+    's100.dist.fd',
     'c303.ui.sizing.family.PKC',
     'c303.b.uniform',
     'c303.c311.se',
@@ -81,6 +112,19 @@ const STEEL_SAME: Record<SteelLang, readonly string[]> = {
     'steelSheet.dd.weldL',
   ],
   it: [
+    'c303.c321',
+    'c303.c2.yield',
+    'c303.c2.rupture',
+    's100.c2.rupture',
+    's100.c2.yield',
+    's100.dist.mn',
+    's100.dist.pn',
+    's100.c4.klr',
+    's100.c313.fy',
+    's100.ltb.fc',
+    's100.c4.fn',
+    's100.c313.fuFy',
+    's100.dist.fd',
     'c303.ui.sizing.family.PKC',
     'c303.b.uniform',
     'c303.c311.se',
@@ -104,6 +148,19 @@ const STEEL_SAME: Record<SteelLang, readonly string[]> = {
     'steelSheet.dd.weldL',
   ],
   nl: [
+    's100.c4.klr',
+    's100.shear',
+    's100.b1.lip',
+    's100.c313.fy',
+    's100.ltb.fc',
+    's100.c4.fn',
+    's100.c2.yield',
+    's100.c2.rupture',
+    's100.c313.fuFy',
+    's100.dist.fd',
+    's100.dist.mn',
+    's100.dist.pn',
+    's100.c35',
     'c303.ui.sizing.family.PKC',
     'c303.ui.sizing.col.status',
     'c303.b.uniform',
@@ -133,6 +190,17 @@ const STEEL_SAME: Record<SteelLang, readonly string[]> = {
     'steelSheet.unify.criteria',
   ],
   tr: [
+    's100.c4.klr',
+    's100.c313.fy',
+    's100.ltb.fc',
+    's100.c4.fn',
+    's100.c2.yield',
+    's100.c2.rupture',
+    's100.c313.fuFy',
+    's100.dist.fd',
+    's100.dist.mn',
+    's100.dist.pn',
+    's100.c35',
     'c303.ui.sizing.family.PKC',
     'c303.b.uniform',
     'c303.c311.se',
@@ -159,6 +227,9 @@ const STEEL_SAME: Record<SteelLang, readonly string[]> = {
   ],
 };
 
+/** The lines of the NBR 8800 working that are symbols and numbers alone. */
+const SYMBOLS = ['nbr88.eq', 'nbr88.demand', 'nbr88.notEvaluated', 'nbr88.m.cb', 'nbr88.v.plate'];
+
 export function withSteelSame(list: readonly string[], lang: SteelLang): string[] {
-  return withA360Same([...list, ...STEEL_SAME[lang]], lang);
+  return withA360Same([...list, ...SYMBOLS, ...STEEL_SAME[lang]], lang);
 }

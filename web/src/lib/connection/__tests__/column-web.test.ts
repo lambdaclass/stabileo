@@ -24,8 +24,8 @@ describe('§J.10 — a column at a moment connection', () => {
     expect(r[1]!.stiffener).toBe(false);
   });
   it('the panel zone is over its shear', () => {
-    expect(r[2]!.phiRnKN).toBeCloseTo(311.04, 1);
-    expect(r[2]!.demandKN).toBeCloseTo(391.9, 1);
+    expect(r[3]!.phiRnKN).toBeCloseTo(311.04, 1);
+    expect(r[3]!.demandKN).toBeCloseTo(391.9, 1);
   });
   it('reduces the panel above 0,4·Py', () => {
     expect(panelZoneShear({ dc: 24, tw: 1, Fy: 240, Pu: 600, Py: 1000 })).toBeCloseTo(0.9 * 345.6 * 0.8, 6);

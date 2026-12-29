@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import { t } from '../../lib/i18n';
 
   let { towardLocal, leftLocal }: { towardLocal: boolean; leftLocal: boolean } = $props();
@@ -45,7 +46,7 @@
   <line class="base" x1={X0} y1={V_Y} x2={X1} y2={V_Y} />
   <path class="fill shear" d="M{X0},{V_Y} V{vLeft} H{XM} V{V_Y} z" />
   <path class="fill shear" d="M{XM},{V_Y} V{vRight} H{X1} V{V_Y} z" />
-  <text class="lbl strong" x="6" y={V_Y + 4}>Vz</text>
+  <text class="lbl strong" x="6" y={V_Y + 4}>{forceSymbol('Vz')}</text>
   <text class="sign" x={(X0 + XM) / 2} y={signY(V_Y, vLeft - V_Y)}>+</text>
   <text class="sign" x={(XM + X1) / 2} y={signY(V_Y, vRight - V_Y)}>−</text>
   <text class="val" x={X0 + 6} y={vLeft + (down > 0 ? 11 : -4)}>P/2</text>

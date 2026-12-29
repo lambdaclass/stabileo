@@ -78,6 +78,24 @@ export function wallBaseResultants(
 }
 
 /**
+ * The bending each strip carries about its own middle, which reading one stress a shell leaves out: 1/n² of the moment
+ * with n equal shells along the wall. Taken with the slope of the stresses along the cut; same sign as `mu` in `wallBaseResultants`.
+ */
+export function momentWithinShells(strips: ReadonlyArray<{ u: number; width: number; thickness: number; sigma: number }>): number {
+  const area = strips.reduce((s, x) => s + x.width * x.thickness, 0);
+  if (strips.length < 2 || !(area > 0)) return 0;
+  const mean = strips.reduce((s, x) => s + x.u * x.width * x.thickness, 0) / area;
+  let sxy = 0, sxx = 0, own = 0;
+  for (const x of strips) {
+    const a = x.width * x.thickness;
+    sxy += -x.sigma * a * (x.u - mean);
+    sxx += a * (x.u - mean) ** 2;
+    own += (x.thickness * x.width ** 3) / 12;
+  }
+  return sxx > 0 ? (sxy / sxx) * own : 0;
+}
+
+/**
  * The minimum distributed reinforcement of a cast-in-place wall, CIRSOC 201-2025 §11.6
  * (docs/codes/CIRSOC/markdown/cirsoc-201-2025/capitulo-11-tabiques.md:517-575, 590-608).
  *

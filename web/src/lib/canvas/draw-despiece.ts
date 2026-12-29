@@ -1,3 +1,4 @@
+import { planeForceSymbol } from '../i18n/force-symbols';
 import { resultComponents } from '../axes/result-components';
 import { axesStore } from '../axes/axes.svelte';
 // Despiece / member free-body view (Basic 2D).
@@ -250,7 +251,7 @@ export function computeDespieceVectors(args: ComputeArgs): DespieceVector[] {
             outx: onMember ? -ax.ux * action.axialFace : -ugx,
             outy: onMember ? -ax.uy * action.axialFace : -ugy,
             perpSign: onMember ? 1 : -1,
-            value: c.value, labelText: label ? `${c.label} ${fmt(c.value, 'force')}` : '',
+            value: c.value, labelText: label ? `${planeForceSymbol(c.label)} ${fmt(c.value, 'force')}` : '',
             color: c.label === 'V' ? COL.shear : COL.axial, component: c.key,
           });
         }
@@ -259,7 +260,7 @@ export function computeDespieceVectors(args: ComputeArgs): DespieceVector[] {
           const { label: name, value } = momentComponent(action, basis);
           out.push({
             ...anchor, glyph: 'moment', ccw: moment > 0, value,
-            labelText: label ? `${name} ${fmt(value, 'moment')}` : '',
+            labelText: label ? `${planeForceSymbol(name)} ${fmt(value, 'moment')}` : '',
             color: COL.moment, component: 'M',
           });
         }

@@ -8,7 +8,8 @@
 // Tabla J.3.2 lists A307 (read here as 4.6), A325 (8.8) and A490 (10.9); it has no 5.6 row, and
 // the 5.6 this offered carried strengths the table does not publish.
 import { nominalShearMPa, nominalTensionMPa, type BoltGrade as ConnBoltGrade } from '../connection/bolted-joint';
-import { effectiveLengthMm, effectiveThroatMm, maximumLegMm, minimumLegMm } from '../connection/fillet-weld';
+import { effectiveLengthMm, effectiveThroatMm, minimumLegMm } from '../connection/fillet-weld';
+import { jointProvisions, type JointCodeId } from '../connection/provisions';
 
 export type BoltGrade = '4.6' | '8.8' | '10.9';
 
@@ -31,9 +32,8 @@ export const BOLT_TABLE: Record<BoltGrade, BoltProps> = Object.fromEntries((['4.
 /** Minimum fillet weld size by thickest plate (CIRSOC 301 Tabla J.2.4), from `fillet-weld.ts`. */
 export const MIN_FILLET_SIZE: Array<{ maxThickness: number; minWeld: number }> = [6, 13, 19, Infinity].map((t) => ({ maxThickness: t, minWeld: minimumLegMm(Number.isFinite(t) ? t : 25) }));
 
-const PHI_BOLT = 0.75;
-const PHI_BEARING = 0.75;
-const PHI_WELD = 0.60;
+/** NBR 8800 Tabela A.3, the ISO 898-1 classes, MPa. */
+const ISO_FUB: Record<BoltGrade, number> = { '4.6': 400, '8.8': 800, '10.9': 1000 };
 
 // ─── Bolt verification ────────────────────────────────────
 
@@ -54,6 +54,7 @@ export interface BoltInput {
   spacing?: number;
   Vu: number;             // kN — factored shear demand
   Tu: number;             // kN — factored tension demand
+  code?: JointCodeId;
 }
 
 export interface BoltResult {
@@ -71,15 +72,13 @@ export interface BoltResult {
 export function checkBoltGroup(input: BoltInput): BoltResult {
   const { diameter: d, grade, count: n, shearPlanes: m, threadsInShear,
           plateThickness: t, plateFu: Fu, edgeDistance: Le, Vu, Tu } = input;
-  const props = BOLT_TABLE[grade];
+  const props = BOLT_TABLE[grade], cp = jointProvisions(input.code), nbr = cp.id === 'nbr8800';
   const Ab = Math.PI * (d * d) / 4; // mm²
 
-  // Shear capacity per bolt
-  const Fv = threadsInShear ? props.FvIncl : (props.FvExcl || props.FvIncl);
-  const phiRnShear = PHI_BOLT * Fv * Ab * m * n / 1000; // kN
-
-  // Tension capacity per bolt
-  const phiRnTension = PHI_BOLT * props.Ft * Ab * n / 1000; // kN
+  const Fv = nbr ? (threadsInShear || grade === '4.6' ? 0.45 : 0.56) * ISO_FUB[grade] : threadsInShear ? props.FvIncl : (props.FvExcl || props.FvIncl);
+  const Ft = nbr ? 0.75 * ISO_FUB[grade] : props.Ft;
+  const phiRnShear = cp.rupture * Fv * Ab * m * n / 1000;
+  const phiRnTension = cp.rupture * Ft * Ab * n / 1000;
 
   // Bearing capacity: Rn = min(1.2×Lc×t×Fu, 2.4×d×t×Fu) per bolt
   // Tabla J.3.3: the standard hole is d + 2 mm up to M22 and d + 3 mm from M24.
@@ -94,22 +93,18 @@ export function checkBoltGroup(input: BoltInput): BoltResult {
   const LcInterior = Math.max((input.spacing ?? 3 * d) - holeD, 0);
   const LcBolt = n > 1 ? Math.min(Lc, LcInterior) : Lc;
   const RnBearingPerBolt = Math.min(1.2 * LcBolt * t * Fu, 2.4 * d * t * Fu);
-  const phiRnBearing = PHI_BEARING * RnBearingPerBolt * n / 1000; // kN
+  const phiRnBearing = cp.rupture * RnBearingPerBolt * n / 1000; // kN
 
   const ratioShear = Math.abs(Vu) > 0.001 ? Math.abs(Vu) / phiRnShear : 0;
   const ratioTension = Math.abs(Tu) > 0.001 ? Math.abs(Tu) / phiRnTension : 0;
   const ratioBearing = Math.abs(Vu) > 0.001 ? Math.abs(Vu) / phiRnBearing : 0;
 
-  /*
-   * J.3.7: tension and shear together. The tension strength is reduced by the shear stress,
-   *   F'nt = 1,3·Fnt − Fnt/(φ·Fnv)·frv ≤ Fnt,
-   * and the tension demand is checked against it. This read the elliptic (fv/Fv)² + (ft/Ft)²,
-   * which is not the clause's form.
-   */
-  const frv = Math.abs(Vu) * 1000 / (Ab * m * n); // MPa
-  const FntReduced = Math.max(0, Math.min(props.Ft, 1.3 * props.Ft - (props.Ft / (PHI_BOLT * Fv)) * frv));
+  const frv = Math.abs(Vu) * 1000 / (Ab * m * n);
+  const FtLeft = nbr
+    ? Ft * Math.sqrt(Math.max(0, 1 - (frv / (cp.rupture * Fv)) ** 2))
+    : Math.max(0, Math.min(Ft, 1.3 * Ft - (Ft / (cp.rupture * Fv)) * frv));
   const ratioInteraction = Math.abs(Tu) > 0.001 && Math.abs(Vu) > 0.001
-    ? (FntReduced > 0 ? Math.abs(Tu) / (PHI_BOLT * FntReduced * Ab * n / 1000) : Infinity)
+    ? (FtLeft > 0 ? Math.abs(Tu) / (cp.rupture * FtLeft * Ab * n / 1000) : Infinity)
     : 0;
 
   const governingRatio = Math.max(ratioShear, ratioTension, ratioBearing, ratioInteraction);
@@ -136,6 +131,7 @@ export interface WeldInput {
    * weld groups. Pass `false` only for a weld the code does not discount.
    */
   endLoaded?: boolean;
+  code?: JointCodeId;
 }
 
 export interface WeldResult {
@@ -155,19 +151,20 @@ export function checkFilletWeld(input: WeldInput): WeldResult {
   // Throat and effective length by §J.2.2 and §J.2.1 (`fillet-weld.ts`): end-loaded unless the
   // caller says otherwise (β = 1,2 − 0,002 L/w ≤ 1, and 180 w beyond 300 w), on the total length
   // given, which can only make β smaller than per run (the conservative side).
-  const throatEff = effectiveThroatMm(w);
+  const cp = jointProvisions(input.code);
+  const throatEff = effectiveThroatMm(w, 'manual', input.code);
   const Le = effectiveLengthMm(L, w, endLoaded ? 'endLoaded' : 'other');
 
   const Aw = throatEff * Le; // mm²
-  const phiRn = PHI_WELD * 0.6 * Fexx * Aw / 1000; // kN
+  const phiRn = cp.weld * 0.6 * Fexx * Aw / 1000; // kN
 
   const ratio = Math.abs(Vu) > 0.001 ? Math.abs(Vu) / phiRn : 0;
 
   // Min size check (Tabla J.2.4)
-  const minSize = minimumLegMm(tp);
-  const maxSize = maximumLegMm(tp);
+  const minSize = cp.minimumLeg(tp, tp);
+  const maxSize = cp.maximumLeg(tp);
   const sizeOk = w >= minSize && w <= Math.max(maxSize, minSize);
-  const lengthOk = L >= 4 * w;
+  const lengthOk = L >= cp.minimumWeldLength(w);
 
   const hasIssue = !sizeOk || !lengthOk;
   const status: WeldResult['status'] = ratio > 1.0 || hasIssue ? 'fail' : ratio > 0.9 ? 'warn' : 'ok';

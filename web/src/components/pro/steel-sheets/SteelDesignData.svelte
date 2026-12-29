@@ -6,6 +6,8 @@
   import { designData } from '../../../lib/store/design-data';
   import { proposalCriteria, steelSheets, unifyCriteria } from '../../../lib/store/steel-sheets.svelte';
   import { ROLE_ORDER } from '../../../lib/steel-sheets/groups';
+  import { hasSeismicLoads } from '../../../lib/store/seismic-design.svelte';
+  import { BRACED_FRAMES, MOMENT_FRAMES, steelSeismicOf } from '../../../lib/model/steel-seismic';
   import SteelTypicalJoint from './SteelTypicalJoint.svelte';
   import Tip from './Tip.svelte';
 
@@ -19,6 +21,9 @@
     const next = Object.fromEntries(Object.entries({ ...angles, ...patch }).filter(([, v]) => v !== undefined && v !== ''));
     void steelSheets.setTypical({ angles: Object.keys(next).length ? next : null });
   };
+  const seismic = $derived(dd?.seismic);
+  const seismicDue = $derived(!seismic && hasSeismicLoads());
+  const setSeismic = (patch: { moment?: string; braced?: string }) => void steelSheets.setTypical({ seismic: steelSeismicOf({ ...seismic, ...patch }) ?? null });
   const num = (raw: string) => { const v = Number(raw.replace(',', '.')); return Number.isFinite(v) ? v : NaN; };
 </script>
 
@@ -38,6 +43,24 @@
       </label>
     {/if}
   </section>
+
+  {#if steelSheets.code === 'cirsoc301-2018'}
+    <section>
+      <h4>{t('ic103iv.dd.title')} <Tip text={t('ic103iv.dd.tip')} />{#if seismicDue}<span class="due" data-testid="steel-missing-seismic">{t('ic103iv.dd.due')}</span><Tip text={t('ic103iv.dd.dueTip')} />{/if}</h4>
+      <label class="row"><span>{t('ic103iv.dd.moment')}</span>
+        <select value={seismic?.moment ?? ''} onchange={(e) => setSeismic({ moment: e.currentTarget.value })} disabled={steelSheets.busy} data-testid="steel-seismic-moment">
+          <option value="">{t('ic103iv.dd.none')}</option>
+          {#each MOMENT_FRAMES as k (k)}<option value={k}>{t(`ic103iv.dd.${k}`)}</option>{/each}
+        </select>
+      </label>
+      <label class="row"><span>{t('ic103iv.dd.braced')}</span>
+        <select value={seismic?.braced ?? ''} onchange={(e) => setSeismic({ braced: e.currentTarget.value })} disabled={steelSheets.busy} data-testid="steel-seismic-braced">
+          <option value="">{t('ic103iv.dd.none')}</option>
+          {#each BRACED_FRAMES as k (k)}<option value={k}>{t(`ic103iv.dd.${k}`)}</option>{/each}
+        </select>
+      </label>
+    </section>
+  {/if}
 
   <section>
     <h4>{t('steelSheet.dd.joints')} <Tip text={t('steelSheet.dd.jointsHint')} />{#if missing?.joints}<span class="due" data-testid="steel-missing-joints">{tp('steelSheet.missing.count', { n: missing.joints })}</span><Tip warn text={tp('steelSheet.missing.joints', { n: missing.joints })} />{/if}</h4>

@@ -79,6 +79,32 @@ describe('rotations no member resists, in a space frame', () => {
     agrees(r as AnalysisResults3D);
   });
 
+  it('refuses a beam free to turn about a vertical axis, whatever rotation its ends release', () => {
+    historyStore.clear(); uiStore.analysisMode = '3d'; modelStore.clear();
+    const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(5, 0, 0);
+    const e = modelStore.addElement(a, b);
+    const dofs = { tx: true, ty: true, tz: true, rx: true, ry: false, rz: false };
+    modelStore.addSupport(a, 'custom3d' as never, undefined, { dofRestraints: dofs });
+    modelStore.addSupport(b, 'custom3d' as never, undefined, { dofRestraints: { ...dofs, tx: false, ty: false, rx: false } });
+    modelStore.addNodalLoad3D(b, 0, 1, 0, 0, 0, 0);
+    modelStore.toggleRelease(e, 'i' as never, 'my' as never);
+    expect(typeof modelStore.solve3D(false, false, false)).toBe('string');
+  });
+
+  it('puts a spring only about the axis no member end resists', () => {
+    historyStore.clear(); uiStore.analysisMode = '3d'; modelStore.clear();
+    const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(5, 0, 0);
+    const e = modelStore.addElement(a, b);
+    modelStore.addSupport(a, 'pinned3d' as never);
+    modelStore.addSupport(b, 'fixed3d' as never);
+    const input = modelStore.buildSolverInput3D(false, false)!;
+    const el = input.elements.get(e)!;
+    el.releaseMyStart = true;
+    stabiliseOrphanRotations3D(input);
+    const s = [...input.supports.values()].find((q) => q.nodeId === a)!;
+    expect(s.stabilisedAxes).toEqual([false, true, false]);
+  });
+
   it('touches nothing in a model where every rotation is resisted', () => {
     portal();
     const input = modelStore.buildSolverInput3D(false, false, { expandMemberOffsets: false })!;

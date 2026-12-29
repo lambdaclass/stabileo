@@ -181,6 +181,27 @@ export function resolveOffsetWorldVectors(
   };
 }
 
+type Pt3 = { x: number; y: number; z?: number };
+type Motion = { nodeId: number; ux: number; uy: number; uz: number; rx: number; ry: number; rz: number };
+
+/**
+ * Where a member's own ends are and how they move: its joints plus its rigid offsets, each end
+ * displaced u + θ × offset. The forces of an offset member are given along that length, so its
+ * curve has to be drawn on it. Without an offset, what was given.
+ */
+export function movedMemberEnds<P extends Pt3, D extends Motion>(
+  elem: Parameters<typeof resolveOffsetWorldVectors>[0], pI: P, pJ: P, dI: D, dJ: D, sectionRotation?: number,
+): { pI: P; pJ: P; dI: D; dJ: D } {
+  const off = resolveOffsetWorldVectors(elem, { ...pI, z: pI.z ?? 0 }, { ...pJ, z: pJ.z ?? 0 }, sectionRotation, false);
+  if (!off) return { pI, pJ, dI, dJ };
+  const place = (p: P, o: Vec3 | null): P => (o ? { ...p, x: p.x + o.x, y: p.y + o.y, z: (p.z ?? 0) + o.z } : p);
+  const move = (d: D, o: Vec3 | null): D => (o ? {
+    ...d,
+    ux: d.ux + d.ry * o.z - d.rz * o.y, uy: d.uy + d.rz * o.x - d.rx * o.z, uz: d.uz + d.rx * o.y - d.ry * o.x,
+  } : d);
+  return { pI: place(pI, off.i), pJ: place(pJ, off.j), dI: move(dI, off.i), dJ: move(dJ, off.j) };
+}
+
 // ─── The member's reference line, for everything downstream of the analysis ───
 //
 // The analysis puts an offset member's flexible length on node + offset (the helper nodes

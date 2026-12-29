@@ -6,6 +6,7 @@ import { viewVisibility, visibleElements, visiblePlates, visibleQuads } from '..
 import { viewCategories } from '../store/view-categories.svelte';
 import { deformedView } from '../store/deformed-view.svelte';
 import { eiOf } from '../engine/member-deflection';
+import { solveStiffnessFactors } from '../engine/member-behaviour';
 import { resolveShellOffsetGlobal } from '../engine/shell-offsets';
 import type { Displacement3D, ElementForces3D } from '../engine/types-3d';
 import type { Element } from '../store/model.svelte';
@@ -19,6 +20,7 @@ import { BUILDING_DETAIL, detailPieces, type DetailPiece } from '../three/slab-d
 import { buildingView } from '../store/building-view.svelte';
 import type { ElementsBatched } from '../three/elements-batched';
 import { memberStations, type MemberStations } from '../three/member-stations';
+import { movedMemberEnds } from '../engine/member-offsets';
 import { COLORS } from '../three/selection-helpers';
 
 type Pt = { x: number; y: number; z: number };
@@ -71,7 +73,7 @@ export class DeformedSolids {
     return `${uiStore.renderMode3D}|${uiStore.planView3D}|${modelStore.modelVersion}|${viewVisibility.version}|${viewCategories.hiddenKey}|${deformedView.exact}|${projected}|${buildingView.stairs}`;
   }
 
-  constructor(private readonly rest: RestScene, private readonly nodes: ReadonlyMap<number, { x: number; y: number; z?: number }>, field: DeformedField, readonly key: string, private readonly surfaceColor: () => number) {
+  constructor(private readonly rest: RestScene, private readonly nodes: ReadonlyMap<number, { x: number; y: number; z?: number }>, field: DeformedField, readonly key: string, private readonly surfaceColor: () => number, private readonly projected = false) {
     this.group.name = 'deformed-solids';
     this.ribs = this.volumes && asBuiltShown() ? asBuiltRibElements() : new Set();
     if (this.volumes && uiStore.analysisMode === 'pro' && !uiStore.planView3D) {
@@ -104,9 +106,10 @@ export class DeformedSolids {
       const nodeI = this.at(e.nodeI), nodeJ = this.at(e.nodeJ), dispI = disp.get(e.nodeI), dispJ = disp.get(e.nodeJ);
       if (!nodeI || !nodeJ || !dispI || !dispJ) continue;
       const section = modelStore.sections.get(e.sectionId), f = forces.get(e.id);
+      const ends = this.projected ? { pI: nodeI, pJ: nodeJ, dI: dispI, dJ: dispJ } : movedMemberEnds(e, nodeI, nodeJ, dispI, dispJ, section?.rotation);
       const s = memberStations(e, {
-        nodeI, nodeJ, dispI, dispJ, quick: !deformedView.exact, roll: (e.rollAngle ?? 0) + (section?.rotation ?? 0),
-        ...(f ? { forces: f, ei: eiOf(modelStore.materials.get(e.materialId), section, modelStore.analysis) } : {}),
+        nodeI: ends.pI, nodeJ: ends.pJ, dispI: ends.dI, dispJ: ends.dJ, quick: !deformedView.exact, roll: (e.rollAngle ?? 0) + (section?.rotation ?? 0),
+        ...(f ? { forces: f, ei: eiOf(modelStore.materials.get(e.materialId), section, modelStore.analysis, solveStiffnessFactors(modelStore.model, e.id)) } : {}),
       });
       if (s) out.set(e.id, s);
     }

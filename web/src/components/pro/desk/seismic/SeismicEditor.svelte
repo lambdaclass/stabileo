@@ -16,6 +16,8 @@
   import { SEISMIC_CATEGORIES, type SoftKind } from '../../../../lib/model/seismic-design';
   import SeismicRolesPlan from './SeismicRolesPlan.svelte';
 
+  /** `sheets`: beside the concrete sheets, which run the frame checks themselves. */
+  let { sheets = false }: { sheets?: boolean } = $props();
   const s = $derived.by(() => { void modelStore.designData; return seismicSettings(); });
   const seismic = $derived.by(() => { void modelStore.model.loadCases; return isSeismicProject(); });
   const storeys = $derived.by(() => { void modelStore.model.loads; return modelStoreyStiffness(); });
@@ -80,6 +82,7 @@
     </table>
   </section>
 
+  {#if !sheets}
   <section class="se-card">
     <h5>{t('seisDes.checks')}</h5>
     <div class="se-row">
@@ -98,6 +101,7 @@
       </tbody></table><p class="se-hint">{t('seisDes.jointsHint')}</p>{/if}
     {/if}
   </section>
+  {/if}
 </div>
 
 <style>
