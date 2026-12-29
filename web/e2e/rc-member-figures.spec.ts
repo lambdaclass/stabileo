@@ -34,6 +34,21 @@ if (BUILD_FEATURES.proRcSheets) {
     await page.keyboard.press('ArrowRight');
     await expect(surface).not.toHaveAttribute('data-yaw', yaw!);
     expect(await page.evaluate(() => { const c = document.querySelector<HTMLCanvasElement>('[data-testid="rc-interaction-surface"] canvas')!, d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n / (d.length / 4); })).toBeGreaterThan(0.1);
+    const inked = () => surface.locator('canvas').evaluate((c: HTMLCanvasElement) => {
+      const probe = document.createElement('canvas').getContext('2d')!;
+      probe.fillStyle = getComputedStyle(c).getPropertyValue('--st-text').trim(); probe.fillRect(0, 0, 1, 1);
+      const text = probe.getImageData(0, 0, 1, 1).data, d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+      let n = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] === 255 && Math.abs(d[i]! - text[0]!) + Math.abs(d[i + 1]! - text[1]!) + Math.abs(d[i + 2]! - text[2]!) < 12) n++;
+      return n;
+    });
+    const was = (await page.locator('html').getAttribute('data-theme'))!, drawn = await inked();
+    expect(drawn).toBeGreaterThan(20);
+    for (const to of [was === 'dark' ? 'light' : 'dark', was]) {
+      await page.evaluate((v) => { localStorage.setItem('stabileo-theme', v); window.dispatchEvent(new StorageEvent('storage', { key: 'stabileo-theme' })); }, to);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', to);
+      await expect.poll(inked, `drawn in the ${to} theme's own text colour`).toBeGreaterThan(20);
+    }
     await ws.getByTestId('rc-interaction-3d').click();
     await expect(surface).toHaveCount(0);
 
