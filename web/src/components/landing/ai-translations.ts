@@ -142,7 +142,7 @@ export const aiTranslations: Record<string, Translations> = {
     'landingAi.headH2': "L’IA la costruisce, tu decidi.",
     'landingAi.step1H': "Chiede prima di supporre",
     'landingAi.step1P': "Sito, altezza libera e interasse dei telai: ciò che la tua richiesta lascia aperto torna come domanda, con una risposta consigliata.",
-    'landingAi.step1Alt': "Stabileo IA chiede dove si trova il capannone, la sua altezza libera e l’interasse tra i telai.",
+    'landingAi.step1Alt': "Stabileo AI chiede dove si trova il capannone, la sua altezza libera e l’interasse tra i telai.",
     'landingAi.step2H': "Mostra il suo piano e da dove viene ogni valore",
     'landingAi.step2P': "Vento e sisma dalle norme locali, profili e collegamenti, ciascuno segnato come tuo, dell’IA o una regola di Stabileo, e controllato prima di essere applicato.",
     'landingAi.step2Alt': "Il piano prima di essere applicato: ogni valore segnato per la sua origine, mentre il modello si costruisce.",

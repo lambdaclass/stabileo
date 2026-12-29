@@ -11,6 +11,8 @@ const sources = {
   ...import.meta.glob('../../blog/{pages,posts}/*.ts', { query: '?raw', import: 'default', eager: true }),
   ...import.meta.glob('../../blog/translations/*/*.ts', { query: '?raw', import: 'default', eager: true }),
   ...import.meta.glob('../../changelog/**/*.ts', { query: '?raw', import: 'default', eager: true }),
+  ...import.meta.glob('../../../components/landing/ai-translations.ts', { query: '?raw', import: 'default', eager: true }),
+  ...import.meta.glob('../../{billing,ai}/*i18n*.ts', { query: '?raw', import: 'default', eager: true }),
   ...import.meta.glob('../i18n.ts', { query: '?raw', import: 'default', eager: true }),
 } as Record<string, string>;
 
@@ -49,6 +51,16 @@ describe('the commercial name of the subscription', () => {
     const found = Object.entries(sources).flatMap(([file, text]) =>
       text.split('\n').filter((line) => PAID_PLAN_CALLED_PRO.test(line)).map((line) => `${file}: ${line.trim().slice(0, 160)}`));
     expect(found).toEqual([]);
+  });
+
+  it('the assistant has one name per language: Stabileo IA in Spanish, Portuguese and French, Stabileo AI in the rest', () => {
+    const found = Object.entries(sources).flatMap(([file, text]) =>
+      text.split('\n').filter((line) => /Stabileo (?:KI|YZ|MI|ИИ)(?![\p{L}\d])/u.test(line)).map((line) => `${file}: ${line.trim().slice(0, 160)}`));
+    expect(found).toEqual([]);
+    for (const [file, text] of Object.entries(sources)) {
+      const locale = file.match(/(?:locales|translations)\/([a-z]{2})(?:\.ts|\/)/)?.[1];
+      if (locale && !['es', 'pt', 'fr'].includes(locale)) expect(text, file).not.toContain('Stabileo IA');
+    }
   });
 
   it.each([...PUBLIC_LOCALES])('%s: the offer and the terms name it, and say that no mode requires it', (locale) => {
