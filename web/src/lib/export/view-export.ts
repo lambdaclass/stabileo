@@ -38,7 +38,7 @@ export function fileBase(): string {
 }
 
 const SLUG: Record<FigureContent, string> = {
-  model: 'estructura', reactions: 'reacciones', despiece: 'dcl', moment: 'M', shear: 'V', axial: 'N', deformed: 'deformada', shellMap: 'placas',
+  model: 'estructura', reactions: 'reacciones', despiece: 'dcl', moment: 'M', shear: 'V', axial: 'N', axialColor: 'N-color', colorMap: 'mapa', deformed: 'deformada', shellMap: 'placas',
 };
 
 /**

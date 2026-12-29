@@ -13,7 +13,7 @@ import { shellContourColor } from './shell-contour-colour';
 
 export { shellContourColor };
 
-const HEATMAP_SEGMENTS = 16; // Number of segments along each element
+export const HEATMAP_SEGMENTS = 16; // Number of segments along each element
 const HEATMAP_RADIUS = 0.07; // Slightly larger than default cylinder (0.06)
 const RADIAL_SEGMENTS = 8;
 
@@ -49,7 +49,7 @@ interface SectionProps {
  * Compute the heatmap value at a given t ∈ [0,1] along an element.
  * Returns the raw (unsigned) value for normalization.
  */
-function sampleValue(ef: ElementForces3D, variable: HeatmapVariable, t: number, sec: SectionProps): number {
+export function sampleValue(ef: ElementForces3D, variable: HeatmapVariable, t: number, sec: SectionProps): number {
   switch (variable) {
     case 'moment': {
       // Intentional: max of both axes for color intensity, NOT axis assignment.
