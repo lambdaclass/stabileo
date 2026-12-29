@@ -1,5 +1,6 @@
 export const SAME_AS_ENGLISH: readonly string[] = [
   'cat.region.CL',
+  'cat.region.PE',
   'landing.demoEb',
   'landing.badgeBeta',
   'ai.tokens.one',

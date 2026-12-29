@@ -75,6 +75,7 @@ export type ProfileFamily =
   | 'ISMB' | 'ISJB' | 'ISLB' | 'ISWB' | 'ISSC' | 'ISHB' | 'ISMC' | 'ISJC'
   | 'ISLC' | 'ISMCP' | 'ISA' | 'NPB' | 'WPB' | 'PBP' | 'JISH' | 'JISI' | 'JISC' | 'BRW' | 'BRHP' | 'BRCS' | 'BRCVS' | 'BRVS' | 'BRCE' | 'BRCVE' | 'BRVE'
   | 'BRU' | 'BRUE' | 'BRCHS' | 'MXPC' | 'ECC' | 'ECG' | 'ECTUB' | 'CLTUB' | 'CLCHS' | 'BDL' | 'VNH'
+  | 'ECCHS' | 'ECGI' | 'COC' | 'COTUB' | 'COCHS' | 'PEL' | 'PHL'
   | 'STKR' | 'STK' | 'ISSHS' | 'ISRHS' | 'ISCHS'
   | 'AISCW' | 'AISCWT' | 'AISCHP' | 'AISCM' | 'AISCMT' | 'AISCS' | 'AISCST'
   | 'AISCC' | 'AISCMC' | 'AISCL' | 'AISCHSS' | 'AISCHSSR' | 'AISCPIPE'
@@ -92,7 +93,10 @@ import { IRAM_MC } from './iram-mc';
 import { IRAM_L, IRAM_L_FORMER_NAMES } from './iram-angles';
 import { IRAM_T } from './iram-tees';
 import { EN_HEM } from './en-hem';
+import { EC_CHS, EC_G_IPAC, EC_TUBE_LIGHT } from './ec-sections';
 import { BD_L, BR_CHS, BR_U, BR_UE, CL_CHS, CL_TUBE, EC_C, EC_G, EC_TUBE, MX_PC, VN_H } from './market-sections';
+import { CO_C, CO_CHS, CO_TUBE } from './co-sections';
+import { PE_L, PH_L } from './market-angles';
 import { EN_L_UNEQUAL } from './en-unequal-angles';
 import { UK_UB, UK_UC, UK_PFC } from './uk-sections';
 import {
@@ -316,7 +320,8 @@ export const PROFILE_FAMILIES: Record<ProfileFamily, SteelProfile[]> = {
   ISMC: IS_MC, ISJC: IS_JC, ISLC: IS_LC, ISMCP: IS_MCP, ISA: IS_A,
   JISH: JIS_H, JISI: JIS_I, JISC: JIS_C, BRW: BR_W, BRHP: BR_HP,
   BRCS: BR_CS, BRCVS: BR_CVS, BRVS: BR_VS, BRCE: BR_CE, BRCVE: BR_CVE, BRVE: BR_VE,
-  BRU: BR_U, BRUE: BR_UE, BRCHS: BR_CHS, MXPC: MX_PC, ECC: EC_C, ECG: EC_G, ECTUB: EC_TUBE, CLTUB: CL_TUBE, CLCHS: CL_CHS, BDL: BD_L, VNH: VN_H,
+  BRU: BR_U, BRUE: BR_UE, BRCHS: BR_CHS, MXPC: MX_PC, ECC: EC_C, ECG: EC_G, ECTUB: [...EC_TUBE_LIGHT, ...EC_TUBE], ECCHS: EC_CHS, ECGI: EC_G_IPAC, CLTUB: CL_TUBE, CLCHS: CL_CHS, BDL: BD_L, VNH: VN_H,
+  COC: CO_C, COTUB: CO_TUBE, COCHS: CO_CHS, PEL: PE_L, PHL: PH_L,
   STKR: JIS_STKR, STK: JIS_STK, ISSHS: IS_SHS, ISRHS: IS_RHS, ISCHS: IS_CHS,
   AISCW: AISC_W, AISCWT: AISC_WT, AISCHP: AISC_HP, AISCM: AISC_M, AISCMT: AISC_MT, AISCS: AISC_S, AISCST: AISC_ST, AISCC: AISC_C, AISCMC: AISC_MC, AISCL: AISC_L, AISCHSS: AISC_HSS, AISCHSSR: AISC_HSS_ROUND, AISCPIPE: AISC_PIPE,
   GBH: GB_H, GBHK: GB_HK, GBI: GB_I, GBC: GB_C, GBPC: GB_PC, GBL: GB_L, GBSHS: GB_SHS, GBRHS: GB_RHS, GBCHS: GB_CHS,
@@ -333,11 +338,11 @@ export const FAMILY_LIST: ProfileFamily[] = [
   'AUUB', 'AUUC', 'AUTFB', 'AUWB', 'AUWC', 'ISMB', 'ISJB', 'ISLB', 'ISWB', 'ISSC', 'ISHB', 'NPB', 'WPB', 'PBP',
   'JISH', 'JISI', 'GBH', 'GBHK', 'GBI', 'W', 'HP', 'M', 'BRW', 'BRHP', 'BRCS', 'BRCVS', 'BRVS', 'BRCE', 'BRCVE', 'BRVE', 'VNH', 'AISCW', 'AISCHP', 'AISCM', 'AISCS',
   'UPN', 'UPE', 'UKPFC', 'AUPFC', 'ISMC', 'ISJC', 'ISLC', 'ISMCP', 'JISC', 'GBC', 'GBPC', 'C', 'MC', 'AISCC', 'AISCMC',
-  'T', 'AISCWT', 'AISCMT', 'AISCST', 'L', 'AUEA', 'AUUA', 'ISA', 'GBL', 'AISCL', 'BDL',
+  'T', 'AISCWT', 'AISCMT', 'AISCST', 'L', 'AUEA', 'AUUA', 'ISA', 'GBL', 'AISCL', 'BDL', 'PEL', 'PHL',
   'RHS', 'SHS', 'CHS', 'HFRHS', 'HFSHS', 'HFCHS', 'CFRHS', 'CFSHS', 'CFCHS', 'AURHS', 'AUSHS', 'AUCHS',
-  'ISRHS', 'ISSHS', 'ISCHS', 'STKR', 'STK', 'GBRHS', 'GBSHS', 'GBCHS', 'AISCHSS', 'AISCHSSR', 'AISCPIPE', 'BRCHS', 'ECTUB', 'CLTUB', 'CLCHS',
+  'ISRHS', 'ISSHS', 'ISCHS', 'STKR', 'STK', 'GBRHS', 'GBSHS', 'GBCHS', 'AISCHSS', 'AISCHSSR', 'AISCPIPE', 'BRCHS', 'ECTUB', 'ECCHS', 'CLTUB', 'CLCHS', 'COTUB', 'COCHS',
   'RD',
-  'IRAMPC', 'IRAMPU', 'PKC', 'BRUE', 'BRU', 'MXPC', 'ECG', 'ECC',
+  'IRAMPC', 'IRAMPU', 'PKC', 'BRUE', 'BRU', 'MXPC', 'ECG', 'ECGI', 'ECC', 'COC',
 ];
 
 /** All profiles flat list */
@@ -349,7 +354,7 @@ export const ALL_PROFILES: SteelProfile[] = [
     'AUUB', 'AUUC', 'AUTFB', 'AUPFC', 'AUEA', 'AUUA', 'AUWB', 'AUWC', 'AUCHS', 'AUSHS', 'AURHS',
     'ISMB', 'ISJB', 'ISLB', 'ISWB', 'ISSC', 'ISHB', 'ISMC', 'ISJC', 'ISLC', 'ISMCP', 'ISA', 'NPB', 'WPB', 'PBP',
     'JISH', 'JISI', 'JISC', 'BRW', 'BRHP', 'BRCS', 'BRCVS', 'BRVS', 'BRCE', 'BRCVE', 'BRVE',
-    'BRU', 'BRUE', 'BRCHS', 'MXPC', 'ECC', 'ECG', 'ECTUB', 'CLTUB', 'CLCHS', 'BDL', 'VNH', 'STKR', 'STK', 'ISSHS', 'ISRHS', 'ISCHS',
+    'BRU', 'BRUE', 'BRCHS', 'MXPC', 'ECC', 'ECG', 'ECGI', 'ECTUB', 'ECCHS', 'CLTUB', 'CLCHS', 'BDL', 'VNH', 'COC', 'COTUB', 'COCHS', 'PEL', 'PHL', 'STKR', 'STK', 'ISSHS', 'ISRHS', 'ISCHS',
     'AISCW', 'AISCWT', 'AISCHP', 'AISCM', 'AISCMT', 'AISCS', 'AISCST', 'AISCC', 'AISCMC', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE',
     'GBH', 'GBHK', 'GBI', 'GBC', 'GBPC', 'GBL', 'GBSHS', 'GBRHS', 'GBCHS', 'RD',
     'IRAMPC', 'IRAMPU', 'PKC', 'IPB', 'IPBL', 'IPBV'] as const).flatMap((f) => PROFILE_FAMILIES[f]),
@@ -385,18 +390,18 @@ export function familyToShape(family: ProfileFamily): SectionShape {
     case 'UPE': case 'AUPFC': case 'ISMC': case 'ISJC': case 'ISLC': case 'ISMCP': case 'JISC':
     case 'AISCC': case 'AISCMC': case 'GBC': case 'GBPC':
       return 'U';
-    case 'AUEA': case 'AUUA': case 'ISA': case 'AISCL': case 'GBL': case 'BDL': return 'L';
+    case 'AUEA': case 'AUUA': case 'ISA': case 'AISCL': case 'GBL': case 'BDL': case 'PEL': case 'PHL': return 'L';
     case 'AISCWT': case 'AISCMT': case 'AISCST': return 'T';
     case 'HFRHS': case 'HFSHS': case 'CFRHS': case 'CFSHS': case 'AURHS': case 'AUSHS':
-    case 'STKR': case 'ISSHS': case 'ISRHS': case 'AISCHSS': case 'GBSHS': case 'GBRHS': case 'ECTUB': case 'CLTUB':
+    case 'STKR': case 'ISSHS': case 'ISRHS': case 'AISCHSS': case 'GBSHS': case 'GBRHS': case 'ECTUB': case 'CLTUB': case 'COTUB':
       return 'RHS';
     case 'HFCHS': case 'CFCHS': case 'AUCHS': case 'STK': case 'ISCHS':
-    case 'AISCHSSR': case 'AISCPIPE': case 'GBCHS': case 'BRCHS': case 'CLCHS':
+    case 'AISCHSSR': case 'AISCPIPE': case 'GBCHS': case 'BRCHS': case 'CLCHS': case 'COCHS': case 'ECCHS':
       return 'CHS';
     // A solid round bar is a CHS whose wall reaches its centre (`section/solid-circle.ts`).
     case 'RD': return 'CHS';
     case 'UKC': return 'H';
-    case 'IRAMPC': case 'PKC': case 'BRUE': case 'MXPC': case 'ECG': return 'C';
+    case 'IRAMPC': case 'PKC': case 'BRUE': case 'MXPC': case 'ECG': case 'ECGI': case 'COC': return 'C';
     case 'IRAMPU': case 'BRU': case 'ECC': return 'U';
     case 'W': return 'I';
     case 'HP': return 'H';
