@@ -178,7 +178,7 @@
     return pier ? { key: pier.key, name: pier.name, storey: storeyOf('pier', pier.level, order), keys: [...pier.walls, ...pier.columns].map((r) => r.key) } : null;
   });
   async function openFromPane(family: SheetFamily | 'line', key: string) {
-    const r = rows[family].find((x) => x.key === key);
+    const r = paneRows[family].find((x) => x.key === key);
     if (!r) return;
     if (rcPanes.fold === 'main') rcPanes.setFold(null);
     tab = family === 'line' ? 'beam' : tabOf(family);
