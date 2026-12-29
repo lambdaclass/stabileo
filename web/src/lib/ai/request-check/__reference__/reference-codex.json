@@ -709,11 +709,24 @@
   {
    "id": "cx-en-09",
    "lang": "en",
-   "kind": "ambiguous",
+   "kind": "valid",
    "set": "base",
    "text": "Simply supported beam of 6 m with 10 kN/m downward including self-weight.",
-   "expect": null,
-   "why": "revisada el 29-dic-2026: «including self-weight» junto a una carga puede decir que la carga ya lo contiene; se esperaba carga más peso propio"
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": true,
+    "loads": [
+     {
+      "k": "line",
+      "v": 10,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
   },
   {
    "id": "cx-en-10",

@@ -4,10 +4,20 @@ import { readRequest, type StatedRequest } from '../stated';
 
 export interface ReferenceLoad { k: 'line' | 'point'; v: number; dir: 'down' | 'up'; dirSaid: boolean; at: 'span' | 'tip' | 'mid' }
 export interface ReferenceExpect { s: 'beam' | 'cantilever'; L: number; sup: 'stated' | 'assumed'; sw: boolean | null; loads: ReferenceLoad[] }
-export interface ReferenceCase { id: string; lang: string; kind: 'valid' | 'contradictory' | 'ambiguous' | 'out-of-scope'; pair?: string; set?: string; text: string; expect: ReferenceExpect | null; why?: string }
+export interface ReferenceCase { id: string; lang: string; kind: 'valid' | 'contradictory' | 'ambiguous' | 'out-of-scope'; pair?: string; set?: string; text: string; expect: ReferenceExpect | null; why?: string; /** What the set expected as it was written, where a correction changed it. */ first?: Pick<ReferenceCase, 'kind' | 'expect'> }
+export interface Correction { file: string; id: string; on: string; kind: ReferenceCase['kind']; expect: ReferenceExpect | null; why: string }
 
+const read = <T>(file: string): T => JSON.parse(readFileSync(fileURLToPath(new URL(`../__reference__/${file}`, import.meta.url)), 'utf8')) as T;
+
+export const corrections = (): Correction[] => read<{ corrections: Correction[] }>('corrections.json').corrections;
+
+/** A set as it was written, untouched. */
+export const written = (file: string): ReferenceCase[] => read<{ cases: ReferenceCase[] }>(file).cases;
+
+/** A set with its corrections applied: what is measured. */
 export function reference(file: string): ReferenceCase[] {
-  return (JSON.parse(readFileSync(fileURLToPath(new URL(`../__reference__/${file}`, import.meta.url)), 'utf8')) as { cases: ReferenceCase[] }).cases;
+  const fixed = new Map(corrections().filter((c) => c.file === file).map((c) => [c.id, c]));
+  return written(file).map((c) => { const f = fixed.get(c.id); return f ? { ...c, kind: f.kind, expect: f.expect, why: f.why, first: { kind: c.kind, expect: c.expect } } : c; });
 }
 
 const near = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));

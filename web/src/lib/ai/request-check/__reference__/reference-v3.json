@@ -258,11 +258,24 @@
   {
    "id": "v3-en-04",
    "lang": "en",
-   "kind": "ambiguous",
+   "kind": "valid",
    "pair": "peso propio",
    "text": "A 5 m simply supported beam including its own weight with 4 kN/m downward",
-   "expect": null,
-   "why": "revisada el 29-dic-2026: con una carga en el pedido, «including its own weight» no dice si se suma o ya está"
+   "expect": {
+    "s": "beam",
+    "L": 5,
+    "sup": "stated",
+    "sw": true,
+    "loads": [
+     {
+      "k": "line",
+      "v": 4,
+      "dir": "down",
+      "dirSaid": true,
+      "at": "span"
+     }
+    ]
+   }
   },
   {
    "id": "v3-pt-02",

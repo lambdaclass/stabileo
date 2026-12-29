@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { reference, tally, verdict } from './measure';
+import { corrections, reference, tally, verdict, written } from './measure';
 
 describe.each(['reference-v1.json', 'reference-earlier.json', 'reference-codex.json', 'reference-v2.json', 'reference-codex-2.json', 'reference-v3.json'])('%s', (file) => {
   const cases = reference(file);
@@ -89,3 +89,24 @@ describe('the variants by wording class written after it, and their minimal pair
   });
 });
 
+
+describe('the expectations revised after their set was written', () => {
+  it.each(corrections())('$file $id: the set keeps what it first expected, and what is measured is the revision, with its date and its reason', (c) => {
+    const first = written(c.file).find((x) => x.id === c.id)!, now = reference(c.file).find((x) => x.id === c.id)!;
+    expect(first).toMatchObject({ kind: 'valid', expect: { sw: true } });
+    expect(first.expect!.loads).toHaveLength(1);
+    expect(now).toMatchObject({ kind: c.kind, expect: c.expect, why: c.why, first: { kind: first.kind, expect: first.expect } });
+    expect(c.on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(c.why.length).toBeGreaterThan(20);
+    expect(verdict(now)).toBe('abstained');
+    expect(verdict(first)).toBe('abstained');
+  });
+
+  it('they are four, each of a sentence of its set, and no other sentence of the sets is changed by them', () => {
+    expect(corrections().map((c) => `${c.file} ${c.id}`)).toEqual(['reference-codex.json cx-en-09', 'reference-earlier.json exp-51', 'reference-v1.json en-019', 'reference-v3.json v3-en-04']);
+    for (const file of new Set(corrections().map((c) => c.file))) {
+      const ids = corrections().filter((c) => c.file === file).map((c) => c.id), first = written(file), now = reference(file);
+      expect(now.filter((c) => !ids.includes(c.id))).toEqual(first.filter((c) => !ids.includes(c.id)));
+    }
+  });
+});

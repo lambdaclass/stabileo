@@ -1240,11 +1240,24 @@
   {
    "id": "en-019",
    "lang": "en",
-   "kind": "ambiguous",
+   "kind": "valid",
    "pair": "self-weight",
    "text": "Simply supported beam of 6 m with 10 kN/m, including self-weight",
-   "expect": null,
-   "why": "revisada el 29-dic-2026: «including self-weight» junto a una carga puede decir que la carga ya lo contiene"
+   "expect": {
+    "s": "beam",
+    "L": 6,
+    "sup": "stated",
+    "sw": true,
+    "loads": [
+     {
+      "k": "line",
+      "v": 10,
+      "dir": "down",
+      "dirSaid": false,
+      "at": "span"
+     }
+    ]
+   }
   },
   {
    "id": "en-020",
