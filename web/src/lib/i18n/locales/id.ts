@@ -18181,6 +18181,7 @@ const id: Translations = {
   'rcSheets.s.flange': "Sayap efektif untuk momen positif (Tabel 6.3.2.1)",
   'rcSheets.combo.name': "Kombinasi",
   'rcSheets.v.wallMesh': "Mesh terlalu kasar untuk momen dalam bidang: perhalus dinding (elemen sepanjang dasar)",
+  'rcSheets.v.lintelMesh': "Mesh terlalu kasar untuk momen balok lintel: perhalus dinding (elemen sepanjang tinggi lintel)",
   'rcSheets.v.wallBase': "Dasar dinding bertumpu di sepanjang panjangnya (titik simpul ditahan)",
   'rcSheets.code': "Peraturan",
   'rcSheets.codeHint': "Lembar dihitung menurut peraturan ini. Mengubahnya akan mendesain ulang setiap baris menurut peraturan baru; batang tulangan yang diedit manual dipertahankan dan diverifikasi menurutnya.",

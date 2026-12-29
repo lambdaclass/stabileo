@@ -18181,6 +18181,7 @@ const ko: Translations = {
   'rcSheets.s.flange': "정모멘트에 대한 유효 플랜지(표 6.3.2.1)",
   'rcSheets.combo.name': "조합",
   'rcSheets.v.wallMesh': "면내 모멘트에 비해 메쉬가 너무 거칩니다. 벽을 세분화하세요(기저부를 따라 요소)",
+  'rcSheets.v.lintelMesh': "인방보의 모멘트에 비해 메쉬가 너무 거칩니다. 벽을 세분화하세요(인방보 높이 방향 요소)",
   'rcSheets.v.wallBase': "벽 기저부가 전 길이에 걸쳐 지지됨(절점 구속)",
   'rcSheets.code': "기준",
   'rcSheets.codeHint': "시트는 이 기준으로 계산합니다. 변경하면 모든 행을 새 기준으로 다시 설계하며, 직접 편집한 철근은 유지되어 그 기준으로 검토됩니다.",

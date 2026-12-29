@@ -17830,6 +17830,7 @@ const de: Translations = {
   "rcSheets.s.flange": "Mitwirkende Gurtbreite für das Feldmoment (Tabelle 6.3.2.1)",
   "rcSheets.combo.name": "Kombination",
   "rcSheets.v.wallMesh": "Netz zu grob für das Moment in der Ebene: Wand verfeinern (Elemente entlang des Fußes)",
+  "rcSheets.v.lintelMesh": "Netz zu grob für das Moment des Sturzes: Wand verfeinern (Elemente über die Sturzhöhe)",
   "rcSheets.v.wallBase": "Der Wandfuß liegt auf ganzer Länge auf (gehaltene Knoten)",
   "rcSheets.code": "Norm",
   "rcSheets.codeHint": "Die Tabellen rechnen nach dieser Norm. Beim Wechsel wird jede Zeile nach der neuen Norm neu bemessen; von Hand bearbeitete Bewehrung bleibt erhalten und wird nach ihr nachgewiesen.",

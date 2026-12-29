@@ -17568,6 +17568,7 @@ const zh: Translations = {
   "rcSheets.s.flange": "正弯矩区的有效翼缘",
   "rcSheets.combo.name": "组合",
   "rcSheets.v.wallMesh": "网格过粗，无法求得面内弯矩。请细化墙网格（沿墙底布置单元）。",
+  "rcSheets.v.lintelMesh": "网格过粗，无法求得过梁弯矩。请细化墙网格（沿过梁高度布置单元）。",
   "rcSheets.v.wallBase": "墙底全长均有支承（节点受约束）",
   "rcSheets.code": "规范",
   "rcSheets.codeHint": "设计表按此规范计算。可随时更改。已采用的钢筋会保留，并按新规范重新验算。",
