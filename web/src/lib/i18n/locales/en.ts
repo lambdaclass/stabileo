@@ -6968,6 +6968,7 @@ const en: Record<string, string> = {
   'mstress.basis': "Basis",
   'mstress.boundsHint': "Section without geometry: read over its bounding rectangle. If it is not symmetric, the real stress may be higher",
   'mstress.unread': "{n} members whose section has no outline to read the stress on: skipped.",
+  'mstress.sampled': "{n} members of variable section: the stress shown is the largest of the points read along each one.",
   'mstress.noOutline': "The section has no outline to read the stress on.",
   'mstress.note': 'σ = N/A plus bending in both planes, over the section\'s geometry (with the full inertia tensor, so an angle is not read about its geometric axes). At each station, the largest tension and the largest compression on the section. For the result set on screen. * : read over the bounding rectangle.',
   'contour.atNodes': "At the nodes",

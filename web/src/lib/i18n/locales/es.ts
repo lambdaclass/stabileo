@@ -6961,6 +6961,7 @@ const es: Record<string, string> = {
   'mstress.basis': "Base",
   'mstress.boundsHint': "Sección sin geometría: leída sobre su rectángulo envolvente. Si no es simétrica, la tensión real puede ser mayor",
   'mstress.unread': "{n} barras cuya sección no tiene un contorno sobre el que leer la tensión: no se leen.",
+  'mstress.sampled': "{n} barras de sección variable: se muestra la tensión mayor entre los puntos leídos a lo largo de cada una.",
   'mstress.noOutline': "La sección no tiene un contorno sobre el que leer la tensión.",
   'mstress.note': "σ = N/A más la flexión en los dos planos, sobre la geometría de la sección (con el tensor de inercia completo, así un ángulo no se lee en sus ejes geométricos). En cada estación, la mayor tracción y la mayor compresión de la sección. Para el resultado en pantalla. * : leída sobre el rectángulo envolvente.",
   'contour.atNodes': "En los nodos",
