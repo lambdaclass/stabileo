@@ -172,6 +172,11 @@ const body: StandingPage['i18n']['en'] = {
     {
       "k": "note",
       "t": "Az integrációk béta állapotban vannak, és egyelőre ingyenesek."
+    },
+    {
+      "k": "link",
+      "slug": "/mcp",
+      "t": "Ha a Claude, a Codex vagy a Cursor programból kérne számítást:"
     }
   ],
   "faqTitle": "Gyakori kérdések",

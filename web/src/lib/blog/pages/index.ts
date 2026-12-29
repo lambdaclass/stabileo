@@ -10,6 +10,7 @@ import { staadProAlternativePage } from './staad-pro-alternative';
 import { coveragePage } from './coverage';
 import { integrationsPage } from './integrations';
 import { addTranslations } from '../types';
+import { mcpPage } from './mcp';
 import { changelogPage } from './changelog';
 import { termsPage } from './terms';
 import { privacyPage } from './privacy';
@@ -17,7 +18,7 @@ import { usageDataPage } from './usage-data';
 
 export type { StandingPage };
 
-export const STANDING_PAGES: StandingPage[] = [cirsocPage, reliabilityPage, sap2000AlternativePage, etabsAlternativePage, staadProAlternativePage, coveragePage, integrationsPage, changelogPage, termsPage, privacyPage, usageDataPage];
+export const STANDING_PAGES: StandingPage[] = [cirsocPage, reliabilityPage, sap2000AlternativePage, etabsAlternativePage, staadProAlternativePage, coveragePage, integrationsPage, mcpPage, changelogPage, termsPage, privacyPage, usageDataPage];
 
 addTranslations(STANDING_PAGES, (p) => `page-${p.path.slice(1)}`);
 

@@ -2,7 +2,7 @@ import type { StandingPage } from './cirsoc';
 
 export const integrationsPage: StandingPage = {
   path: '/integrations',
-  updated: '2026-12-23',
+  updated: '2026-12-29',
   i18n: {
     es: {
       "title": "Integraciones de Stabileo con otros programas de cálculo",
@@ -176,6 +176,11 @@ export const integrationsPage: StandingPage = {
         {
           "k": "note",
           "t": "Las integraciones están en beta y por ahora son gratis."
+        },
+        {
+          "k": "link",
+          "slug": "/mcp",
+          "t": "Para pedir un cálculo desde Claude, Codex o Cursor:"
         }
       ],
       "faqTitle": "Preguntas frecuentes",
@@ -353,6 +358,11 @@ export const integrationsPage: StandingPage = {
         {
           "k": "note",
           "t": "The integrations are in beta and free for now."
+        },
+        {
+          "k": "link",
+          "slug": "/mcp",
+          "t": "To ask for an analysis from Claude, Codex or Cursor:"
         }
       ],
       "faqTitle": "Frequently asked questions",
@@ -530,6 +540,11 @@ export const integrationsPage: StandingPage = {
         {
           "k": "note",
           "t": "As integrações estão em beta e por enquanto são gratuitas."
+        },
+        {
+          "k": "link",
+          "slug": "/mcp",
+          "t": "Para pedir um cálculo a partir do Claude, Codex ou Cursor:"
         }
       ],
       "faqTitle": "Perguntas frequentes",

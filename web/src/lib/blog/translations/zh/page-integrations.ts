@@ -172,6 +172,11 @@ const body: StandingPage['i18n']['en'] = {
     {
       "k": "note",
       "t": "这些集成处于测试阶段，目前免费。"
+    },
+    {
+      "k": "link",
+      "slug": "/mcp",
+      "t": "如需从 Claude、Codex 或 Cursor 中发起计算："
     }
   ],
   "faqTitle": "常见问题",

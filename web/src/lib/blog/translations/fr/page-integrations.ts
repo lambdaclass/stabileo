@@ -172,6 +172,11 @@ const body: StandingPage['i18n']['en'] = {
     {
       "k": "note",
       "t": "Les intégrations sont en bêta et gratuites pour l’instant."
+    },
+    {
+      "k": "link",
+      "slug": "/mcp",
+      "t": "Pour demander un calcul depuis Claude, Codex ou Cursor :"
     }
   ],
   "faqTitle": "Questions fréquentes",

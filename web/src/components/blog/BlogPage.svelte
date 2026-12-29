@@ -187,7 +187,8 @@
         <p class="post-excerpt">{standingBody.lead}</p>
 
         <div class="standing-cta">
-          <button class="btn btn-primary" onclick={() => enterApp()}>{t('blog.openEditor')}</button>
+          {#if standingBody.action}<a class="btn btn-primary" href={`#${standingBody.action.to}`}>{standingBody.action.label}</a>{/if}
+          <button class="btn {standingBody.action ? 'btn-ghost' : 'btn-primary'}" onclick={() => enterApp()}>{t('blog.openEditor')}</button>
         </div>
 
         <div class="post-body">

@@ -12,6 +12,8 @@
   import PostEmbed from './PostEmbed.svelte';
   import CoveragePanel from './CoveragePanel.svelte';
   import GlossaryExplorer from './GlossaryExplorer.svelte';
+  import AskCard from './AskCard.svelte';
+  import McpInstall from './McpInstall.svelte';
   import Shot from '../landing/Shot.svelte';
   import PublicLink from '../landing/PublicLink.svelte';
   import { smartQuotes as q } from '../../lib/blog/typography';
@@ -31,7 +33,7 @@
 
 {#each blocks as block}
   {#if block.k === 'h'}
-    <h2 class="post-h">{q(block.t)}</h2>
+    <h2 class="post-h" id={block.id}>{q(block.t)}</h2>
   {:else if block.k === 'p'}
     <p class="post-p">{q(block.t)}</p>
   {:else if block.k === 'ul'}
@@ -103,6 +105,10 @@
     </figure>
   {:else if block.k === 'coverage'}
     <CoveragePanel labels={block.labels} />
+  {:else if block.k === 'ask'}
+    <AskCard {block} />
+  {:else if block.k === 'install'}
+    <McpInstall labels={block.labels} />
   {:else if block.k === 'glossary'}
     <GlossaryExplorer {block} />
   {:else if block.k === 'embed'}

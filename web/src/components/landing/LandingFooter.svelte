@@ -20,8 +20,9 @@
   });
 
   const year = new Date().getFullYear();
+  const NAMES: Record<string, string> = { '/cirsoc': 'CIRSOC', '/mcp': 'Stabileo MCP' };
   const GROUPS: [string, string, [string, string][]][] = [
-    ['product', 'landing.navProduct', [['/examples', 'landing.navExamples'], ['/tools', 'landing.navTools'], ['/integrations', 'landing.navIntegrations'], ['/coverage', 'landing.footCoverage'], ['/prices', 'landing.navPricing']]],
+    ['product', 'landing.navProduct', [['/examples', 'landing.navExamples'], ['/tools', 'landing.navTools'], ['/integrations', 'landing.navIntegrations'], ['/mcp', ''], ['/coverage', 'landing.footCoverage'], ['/prices', 'landing.navPricing']]],
     ['verification', 'landing.footVerification', [['/reliability', 'landing.footReliability'], ['/research', 'landing.navResearch'], ['/paper', 'landing.navPaper'], ['/cirsoc', ''], ['/sap2000-alternative', 'landing.footSap2000'], ['/etabs-alternative', 'landing.footEtabs'], ['/staad-pro-alternative', 'landing.footStaad']]],
     ['project', 'landing.footProject', [['/blog', 'landing.footBlog'], ['/changelog', 'landing.footChangelog'], ...(__PUBLIC_FEATURES__.accounts && accounts() ? [['/terms', 'landing.footTerms'], ['/privacy', 'landing.footPrivacy']] as [string, string][] : [])]],
   ];
@@ -44,7 +45,7 @@
             <p class="footer-head" id="foot-{id}">{t(head)}</p>
             <ul aria-labelledby="foot-{id}">
               {#if id === 'product'}<li><OpenEditorButton>{t('landing.footLaunch')}</OpenEditorButton></li>{/if}
-              {#each (PUBLIC_POLICY_AVAILABLE ? links.filter(([to]) => publicFeatureEnabled(to)) : links) as [to, key]}<li><PublicLink {to}>{key ? t(key) : 'CIRSOC'}</PublicLink></li>{/each}
+              {#each (PUBLIC_POLICY_AVAILABLE ? links.filter(([to]) => publicFeatureEnabled(to)) : links) as [to, key]}<li><PublicLink {to}>{key ? t(key) : NAMES[to]}</PublicLink></li>{/each}
               {#if id === 'project'}
                 <li><a href={DOCS_HUB_URL} target="_blank" rel="noreferrer">{t('landing.footDocs')}</a></li>
                 <li><a href={REPO_URL} target="_blank" rel="noreferrer">{t('landing.footRepo')}</a></li>
