@@ -44,7 +44,7 @@ export type GeometryFidelity =
   | 'propertiesOnly';
 
 /** The bodies that publish the dimensional standards, in the order the picker lists them. */
-export const STANDARDS_BODIES = ['IRAM-IAS', 'CEN', 'DIN', 'BSI', 'ASTM/AISC', 'ABNT', 'SA/SNZ', 'BIS', 'JISC', 'SAC', 'Pentaka', 'Ternium', 'Kubiec', 'INEN', 'Cintac', 'BSTI', 'STAMEQ'] as const;
+export const STANDARDS_BODIES = ['IRAM-IAS', 'CEN', 'DIN', 'BSI', 'ASTM/AISC', 'ABNT', 'SA/SNZ', 'BIS', 'JISC', 'SAC', 'Pentaka', 'Ternium', 'Kubiec', 'IPAC', 'INEN', 'Cintac', 'BSTI', 'STAMEQ', 'Colmena', 'Aceros Arequipa', 'BPS'] as const;
 export type StandardsBody = (typeof STANDARDS_BODIES)[number];
 
 export interface FamilyClassification {
@@ -116,11 +116,18 @@ export const FAMILY_CLASSIFICATION: Record<ProfileFamily, FamilyClassification> 
   MXPC: { family: 'MXPC', standard: 'Ternium «Polín C»', standardsBody: 'Ternium', country: 'MX', label: 'Polín C (Ternium)', material: 'cold-formed-steel', series: 'channel', fidelity: 'exact' },
   ECC: { family: 'ECC', standard: 'Kubiec «Canales C»', standardsBody: 'Kubiec', country: 'EC', label: 'C (Kubiec)', material: 'cold-formed-steel', series: 'channel', fidelity: 'exact' },
   ECG: { family: 'ECG', standard: 'Kubiec «Correas G»', standardsBody: 'Kubiec', country: 'EC', label: 'G (Kubiec)', material: 'cold-formed-steel', series: 'channel', fidelity: 'exact' },
+  ECGI: { family: 'ECGI', standard: 'NTE INEN 1623', standardsBody: 'IPAC', country: 'EC', label: 'G (IPAC)', material: 'cold-formed-steel', series: 'channel', fidelity: 'exact' },
+  ECCHS: { family: 'ECCHS', standard: 'NTE INEN 2415', standardsBody: 'INEN', country: 'EC', label: 'CHS (INEN)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
   ECTUB: { family: 'ECTUB', standard: 'NTE INEN 2415', standardsBody: 'INEN', country: 'EC', label: 'RHS (INEN)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
   CLTUB: { family: 'CLTUB', standard: 'Cintac «Tubulares»', standardsBody: 'Cintac', country: 'CL', label: 'RHS (Cintac)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
   CLCHS: { family: 'CLCHS', standard: 'Cintac «Tubulares»', standardsBody: 'Cintac', country: 'CL', label: 'CHS (Cintac)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
   BDL: { family: 'BDL', standard: 'BDS ISO 657-1', standardsBody: 'BSTI', country: 'BD', label: 'L (BDS)', material: 'hot-rolled-steel', series: 'angle', fidelity: 'exact' },
   VNH: { family: 'VNH', standard: 'TCVN 7571-16', standardsBody: 'STAMEQ', country: 'VN', label: 'H (TCVN)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'exact' },
+  COC: { family: 'COC', standard: 'NTC 5685', standardsBody: 'Colmena', country: 'CO', label: 'C (Colmena)', material: 'cold-formed-steel', series: 'channel', fidelity: 'exact' },
+  COTUB: { family: 'COTUB', standard: 'NTC 4526', standardsBody: 'Colmena', country: 'CO', label: 'RHS (Colmena)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  COCHS: { family: 'COCHS', standard: 'NTC 4526', standardsBody: 'Colmena', country: 'CO', label: 'CHS (Colmena)', material: 'cold-formed-steel', series: 'hollow', fidelity: 'exact' },
+  PEL: { family: 'PEL', standard: 'Aceros Arequipa HT-103', standardsBody: 'Aceros Arequipa', country: 'PE', label: 'L (Arequipa)', material: 'hot-rolled-steel', series: 'angle', fidelity: 'exact' },
+  PHL: { family: 'PHL', standard: 'PNS 657', standardsBody: 'BPS', country: 'PH', label: 'L (PNS)', material: 'hot-rolled-steel', series: 'angle', fidelity: 'exact' },
   AISCW: { family: 'AISCW', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'W (AISC)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
   AISCHP: { family: 'AISCHP', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'HP (AISC)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'nominalDimensions' },
   AISCM: { family: 'AISCM', standard: 'ASTM A6', standardsBody: 'ASTM/AISC', country: 'US', label: 'M (AISC)', material: 'hot-rolled-steel', series: 'i-beam', fidelity: 'propertiesOnly' },
@@ -214,6 +221,9 @@ export interface DesignCode {
   note?: string;
 }
 
+const EN_SHAPES: ProfileFamily[] = ['IPE', 'IPEA', 'IPEAA', 'IPEO', 'IPEV', 'HEA', 'HEB', 'HEAA', 'HEC', 'HEM', 'HE', 'HL', 'HD', 'HPE', 'UKB', 'UKC', 'UBP', 'IPN', 'UPN', 'UPE', 'UKPFC', 'L', 'HFCHS', 'HFSHS', 'HFRHS', 'CFCHS', 'CFSHS', 'CFRHS'];
+const AISC_SHAPES: ProfileFamily[] = ['AISCW', 'AISCHP', 'AISCS', 'AISCC', 'AISCMC', 'AISCWT', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE'];
+
 /**
  * CIRSOC 301 is the Argentine steel design code. It adopts AISC's method and takes its profiles
  * from the IRAM-IAS series its own tables carry: IPN, IPB, IPBl, IPBv, IPE, W, HP, M, UPN, C, MC,
@@ -233,10 +243,7 @@ export const DESIGN_CODES: DesignCode[] = [
     id: 'eurocode-3',
     label: 'Eurocode 3',
     region: 'EU',
-    families: [
-      'IPE', 'IPEA', 'IPEAA', 'IPEO', 'IPEV', 'HEA', 'HEB', 'HEAA', 'HEC', 'HEM', 'HE', 'HL', 'HD', 'HPE', 'UKB', 'UKC', 'UBP',
-      'IPN', 'UPN', 'UPE', 'UKPFC', 'L', 'HFCHS', 'HFSHS', 'HFRHS', 'CFCHS', 'CFSHS', 'CFRHS',
-    ],
+    families: EN_SHAPES,
   },
   /*
    * AISC was missing entirely, which is odd given that the W, HP, M, C and MC
@@ -291,23 +298,44 @@ export const DESIGN_CODES: DesignCode[] = [
    */
   {
     id: 'ntc-acero', label: 'NTC-Acero', region: 'MX', gradeRegion: 'US',
-    families: ['AISCW', 'AISCHP', 'AISCS', 'AISCC', 'AISCMC', 'AISCWT', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE', 'MXPC'],
+    families: [...AISC_SHAPES, 'MXPC'],
   },
   {
     id: 'nec-se-ac', label: 'NEC-SE-AC', region: 'EC', gradeRegion: 'US',
-    families: ['AISCW', 'AISCHP', 'AISCS', 'AISCC', 'AISCMC', 'AISCWT', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE', 'ECC', 'ECG', 'ECTUB'],
+    families: [...AISC_SHAPES, 'ECC', 'ECG', 'ECGI', 'ECTUB', 'ECCHS'],
   },
   {
     id: 'nch-427', label: 'NCh 427', region: 'CL', gradeRegion: 'US',
-    families: ['AISCW', 'AISCHP', 'AISCS', 'AISCC', 'AISCMC', 'AISCWT', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE', 'CLTUB', 'CLCHS'],
+    families: [...AISC_SHAPES, 'CLTUB', 'CLCHS'],
   },
   {
     id: 'bnbc-2020', label: 'BNBC 2020', region: 'BD', gradeRegion: 'US',
-    families: ['AISCW', 'AISCHP', 'AISCS', 'AISCC', 'AISCMC', 'AISCWT', 'AISCL', 'AISCHSS', 'AISCHSSR', 'AISCPIPE', 'BDL'],
+    families: [...AISC_SHAPES, 'BDL'],
   },
   {
     id: 'tcvn-5575', label: 'TCVN 5575', region: 'VN', gradeRegion: 'JP',
     families: ['VNH', 'JISI', 'JISC'],
+  },
+  { id: 'sni-1729', label: 'SNI 1729', region: 'ID', gradeRegion: 'US', families: ['JISH', 'JISI', 'JISC', 'STKR', 'STK', ...AISC_SHAPES] },
+  { id: 'cythye', label: 'ÇYTHYE', region: 'TR', gradeRegion: 'EU', families: EN_SHAPES },
+  { id: 'codigo-estructural', label: 'Código Estructural', region: 'ES', gradeRegion: 'EU', families: EN_SHAPES },
+  { id: 'ntc-2018', label: 'NTC 2018', region: 'IT', gradeRegion: 'EU', families: EN_SHAPES },
+  // Colombia also buys IPE and HEA (Acesco); the Philippines JIS and GB shapes (Regan); Bolivia Brazilian and Peruvian ones.
+  {
+    id: 'nsr-10', label: 'NSR-10', region: 'CO', gradeRegion: 'US',
+    families: [...AISC_SHAPES, 'IPE', 'HEA', 'COC', 'COTUB', 'COCHS'],
+  },
+  {
+    id: 'e-090', label: 'E.090', region: 'PE', gradeRegion: 'US',
+    families: [...AISC_SHAPES, 'PEL'],
+  },
+  {
+    id: 'nscp-2015', label: 'NSCP 2015', region: 'PH', gradeRegion: 'US',
+    families: [...AISC_SHAPES, 'JISH', 'JISC', 'GBH', 'GBHK', 'GBC', 'PHL'],
+  },
+  {
+    id: 'aisc-360-bo', label: 'AISC 360 · Bolivia', region: 'BO', gradeRegion: 'US',
+    families: [...AISC_SHAPES, 'BRW', 'BRHP', 'PEL'],
   },
 ];
 

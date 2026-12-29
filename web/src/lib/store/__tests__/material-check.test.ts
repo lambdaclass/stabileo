@@ -13,6 +13,8 @@ import { initSolver } from '../../engine/wasm-solver';
 import { materialCheckState, otherFamilyOf, runMaterialChecks } from '../material-check.svelte';
 import { runSteelVerification } from '../../engine/verification-service';
 import { deskMembers } from '../design-desk';
+import { regulationsStore } from '../regulations.svelte';
+import { patchDesignData } from '../design-data';
 import { memoriaInput } from '../memoria-inputs';
 import { familySummary } from '../../report/memoria/render';
 import { serializeProject, deserializeProject } from '../file';
@@ -91,5 +93,60 @@ describe('other materials in the design', () => {
     expect((modelStore.elements.get(comp) as { composite?: { kind: string } }).composite?.kind).toBe('encased');
     const mat = modelStore.materials.get(modelStore.elements.get(col)!.materialId) as { timber?: { fb: number } };
     expect(mat.timber?.fb).toBe(10);
+  });
+
+  describe('timber by the project’s code', () => {
+    const run = (material: Record<string, unknown>, adapter: string, humidity?: 1 | 2 | 3 | 4) => {
+      const { col } = model();
+      useTimber(adapter);
+      const id = modelStore.addMaterial({ name: 'x', e: 11000, nu: 0.3, rho: 4.2, ...material } as never);
+      modelStore.updateElementMaterial(col, id);
+      const r = modelStore.solve3D(false, false, true);
+      if (!r || typeof r === 'string') throw new Error(String(r));
+      resultsStore.setResults3D(r);
+      patchDesignData({ timber: { wet: false, ...(humidity ? { humidity } : {}) } });
+      runMaterialChecks();
+      return materialCheckState.results.get(col)!;
+    };
+    const useTimber = (id: string) => { regulationsStore.requestChange('timber', id); regulationsStore.applyPending('designRegulation'); };
+    const worst = (r: { rows: ReadonlyArray<{ ratio: number | null; titleKey?: string }> }) => r.rows.find((x) => x.titleKey === 'check.timber.compressionBending')!.ratio!;
+    afterEach(() => { useTimber('cirsoc601-2016'); patchDesignData({ timber: undefined }); });
+
+    it('a catalogued class is checked by NBR 7190-1, and wetter timber reads worse', () => {
+      const dry = run({ gradeId: 'nbr7190-t3-c24' }, 'nbr7190-2022', 1), wet = run({ gradeId: 'nbr7190-t3-c24' }, 'nbr7190-2022', 4);
+      expect(dry.code).toBe('nbr-7190');
+      expect(dry.rows.every((x) => x.code === 'nbr-7190' && x.edition === '2022')).toBe(true);
+      expect(worst(dry)).toBeGreaterThan(0);
+      expect(worst(wet)).toBeGreaterThan(worst(dry));
+      expect(memoriaInput((k) => k, 'en').scope.some((x) => x.code === 'nbr-7190')).toBe(true);
+    });
+
+    it.each([
+      ['a grade of another standard', { gradeId: 'en338-c24' }, 'cirsoc601-2016'],
+      ['a grade of another standard', { gradeId: 'en338-c24' }, 'nbr7190-2022'],
+      ['the CIRSOC reference values', { timber: { fb: 10, ft: 6, fc: 8, fv: 1, e: 10000, kind: 'sawn' } }, 'nbr7190-2022'],
+      ['the characteristic values of NBR', { gradeId: 'nbr7190-t2-d40' }, 'cirsoc601-2016'],
+    ])('%s is not read as the values of the other code (%o, %s)', (_n, material, adapter) => {
+      const r = run(material, adapter);
+      expect(r.rows).toHaveLength(1);
+      expect(r.rows[0]).toMatchObject({ status: 'unsupported', ratio: null, titleKey: 'check.timber.class' });
+    });
+  });
+
+  it('a composite column follows the steel code: NBR 8800 Annex M when the project binds it', () => {
+    const useSteel = (id: string) => { regulationsStore.requestChange('steel', id); regulationsStore.applyPending('designRegulation'); };
+    const before = regulationsStore.roles.steel.adapterId!;
+    const { comp } = model();
+    runMaterialChecks();
+    expect(materialCheckState.results.get(comp)!.code).toBe('aisc-360');
+    try {
+      useSteel('nbr8800-2024');
+      runMaterialChecks();
+      const r = materialCheckState.results.get(comp)!;
+      expect(r.code).toBe('nbr-8800');
+      expect(r.rows.every((x) => x.code === 'nbr-8800' && x.edition === '2024')).toBe(true);
+      expect(r.rows.find((x) => x.titleKey === 'check.composite.contribution')!.ratio).toBeGreaterThan(0);
+      expect(memoriaInput((k) => k, 'en').scope.find((x) => x.feature === 'mat.scope.composite')).toMatchObject({ code: 'nbr-8800', limitation: 'mat.scope.compositeNbr.limit' });
+    } finally { useSteel(before); }
   });
 });

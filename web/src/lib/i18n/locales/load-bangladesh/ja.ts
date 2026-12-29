@@ -202,6 +202,14 @@ const messages: Translations = {
   "loads.bd.seismic.system.E4": "中間骨組との併用：普通鉄筋コンクリート耐震壁",
   "loads.bd.seismic.system.F": "併用：普通骨組と普通コンクリート耐震壁",
   "loads.bd.seismic.system.G": "耐震用の特別な詳細を持たない鋼構造システム",
+  "regulations.name.bnbcConcrete": "BNBC（{edition}）、コンクリート",
+  "regulations.name.bnbcSteel": "BNBC（{edition}）、鋼構造",
+  "steelSheet.country.BD": "バングラデシュ",
+  "steelSheet.bnbc.basis": "{clause}：BNBC 2020 は ANSI/AISC 360-05 を採用しています。計算過程は AISC 360（{aisc}）の式と条番号で書かれ、ここではそれが BNBC 2020 のものです。",
+  "steelSheet.bnbc.held": "{clause} は未評価：AISC 360-22（{aisc}）はこの検定を BNBC 2020 が採用する AISC 360-05 と異なる形で書いており、2005 年版は実装していません。",
+  "steelSheet.bnbc.scope": "BNBC 2020 の AISC 360-05 が同じ内容を定める箇所では AISC 360-22 の部材検定を使います（10.4、10.5.3、10.6.2、10.6.3、10.6.6 から 10.6.8、10.7、10.8）。未評価：細長い板要素をもつ圧縮材（10.5.7）、圧縮を受ける山形鋼と組立部材（10.5.5、10.5.6）、曲げを受ける細長いウェブ（10.6.4、10.6.5）、T 形鋼、山形鋼、中実断面（10.6.9 から 10.6.13）、h/tw が 1.10·√(5·E/Fy) を超えるウェブ。KL/r ≤ 150（10.5.2）、300（10.4.1）。",
+  "steelSheet.bnbc.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (BNBC 2020, {clause})",
+  "rcSheets.aci08.s.bnbcAggregate": "砕石骨材。れんが骨材では Ec は 3750·√f'c（5.13.2.2）、収縮・温度鉄筋はこの 1.5 倍（8.1.11.2(b)）になります。いずれも計算しません。",
 };
 
 export default messages;

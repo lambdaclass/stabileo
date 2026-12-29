@@ -28,8 +28,9 @@ export const SYSTEMS: Readonly<Record<string, SeismicSystem & { limits: HeightLi
   steelNotDetailed: { r: 3, omega0: 3, cd: 3, limits: throughC },
 });
 
-export function systemPermitted(key: string, category: Sdc, baseM: number, topM: number): boolean {
+/** `limitM` turns a limit of the table, ft, into the code's own in metres. */
+export function systemPermitted(key: string, category: Sdc, baseM: number, topM: number, limitM: (ft: number) => number = (ft) => ft * FT): boolean {
   if (category === 'A') return true;
   const limit = Object.hasOwn(SYSTEMS, key) ? SYSTEMS[key]!.limits[category] : undefined;
-  return limit === 'NL' || typeof limit === 'number' && topM <= baseM + limit * FT;
+  return limit === 'NL' || typeof limit === 'number' && topM <= baseM + limitM(limit);
 }

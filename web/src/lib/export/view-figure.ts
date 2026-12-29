@@ -15,6 +15,7 @@
  * In 3D a figure is the model projected from where the reader's camera looks (`figure-3d.ts`),
  * drawn on the same contexts: the same paper, framing and output as in 2D.
  */
+import { forceSymbol } from '../i18n/force-symbols';
 import { createSvgContext, type Bounds } from './svg-context';
 import { inkContext } from './ink-context';
 import type { InkStyle } from './paper-ink';
@@ -154,7 +155,7 @@ function withMagnitude(set: string, options?: Pick<FigureOptions, 'results'>): s
 function planes(content: 'moment' | 'shear', results?: AnalysisResults3D | null): string {
   const r3d = results ?? resultsStore.results3D;
   if (!uiStore.is3DWorkspace || !r3d) return '';
-  const names = components3D(content, r3d).map((k) => ({ momentZ: 'Mz', momentY: 'My', shearY: 'Vy', shearZ: 'Vz' } as Record<string, string>)[k] ?? k);
+  const names = components3D(content, r3d).map((k) => ({ momentZ: 'Mz', momentY: 'My', shearY: 'Vy', shearZ: 'Vz' } as Record<string, string>)[k] ?? k).map(forceSymbol);
   return names.length ? ` (${names.join(', ')})` : '';
 }
 

@@ -44,7 +44,8 @@
  * obsolete node is `notDesigned` too, because for THIS model nothing was designed there.
  */
 
-import { activePerCombo3D, activeResultSet3D } from './active-results';
+import { activeResultSet3D } from './active-results';
+import { jointCode, jointCombinations } from './steel-demand-basis';
 import { modelStore } from './model.svelte';
 import {
   designJoint, type JointDesign, type JointDesignInput,
@@ -75,7 +76,7 @@ function createJointDesignStore() {
    * magnitude on screen (`activeResultSet3D`): a joint designed for 60,13 kN where 56,0 act.
    */
   function combos(): ComboResults[] {
-    const perCombo = activePerCombo3D();
+    const perCombo = jointCombinations();
     if (perCombo && perCombo.size > 0) {
       const names = modelStore.model.combinations ?? [];
       return [...perCombo.entries()].map(([id, r]) => ({
@@ -248,6 +249,7 @@ function createJointDesignStore() {
       const node = modelStore.nodes.get(nodeId);
       const input: JointDesignInput = {
         nodeId,
+        code: jointCode(),
         elementIds,
         elements: modelStore.elements as never,
         nodes: modelStore.nodes as never,

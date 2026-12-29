@@ -338,6 +338,10 @@
     <path d="M5 3.5h9l5 5v12H5z" />
     <path d="M14 3.5v5h5" />
     <path d="M8.5 11.5h7M8.5 17.5h7M12 11.5v6" />
+  {:else if name === 'sheetOther'}
+    <path d="M5 3.5h9l5 5v12H5z" />
+    <path d="M14 3.5v5h5" />
+    <path d="M8 17.5h8M8 14.5h8M8 11.5h8M10.5 11.5v3M13.5 14.5v3" />
   {:else if name === 'sheetConcrete'}
     <path d="M5 3.5h9l5 5v12H5z" />
     <path d="M14 3.5v5h5" />

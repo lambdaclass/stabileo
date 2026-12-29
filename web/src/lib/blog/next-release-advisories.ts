@@ -31,6 +31,7 @@ const nextReleaseAdvisories = [
   'SA-2026-135-ai-reversed-2d-loads.md',
   'SA-2026-136-planar-nodal-loads-off-xy.md',
   'SA-2026-137-space-supports-read-by-name-in-2d.md',
+  'SA-2026-138-steel-tubes-cirsoc-301.md',
   'SA-2026-139-adopted-angle-pair-as-rectangle.md',
   'SA-2026-140-deflection-with-reduced-inertia.md',
   'SA-2026-141-deflection-with-rigid-offsets.md',

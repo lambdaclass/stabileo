@@ -40,6 +40,10 @@ describe('variant registry', () => {
   it('detects the browser region, maps UK to GB and falls back to the base', () => {
     expect(detectVariant('es', ['es-MX', 'en-US'])?.id).toBe('es-MX');
     expect(detectVariant('en', ['en-UK'])?.id).toBe('en-GB');
+    expect(detectVariant('en', ['en-NG'])?.id).toBe('en-GB');
+    expect(detectVariant('en', ['en-PK'])?.id).toBe('en-US');
+    expect(detectVariant('es', ['es-EC'])?.id).toBe('es-EC');
+    expect(detectVariant('es', ['es-BO'])?.id).toBe('es-BO');
     expect(detectVariant('en', ['fr-FR', 'en_IN'])?.id).toBe('en-IN');
     expect(detectVariant('es', ['es-VE'])?.id).toBe('es-AR');
     expect(detectVariant('pt', ['en-US'])?.id).toBe('pt-BR');

@@ -7,6 +7,7 @@ import { necStorage } from './nec-loads';
 import { NEC_DS } from './refs';
 import { invalidField } from '../families/code-input-guard';
 import { PERIOD, distributionK, findSystem, necSpectrum, sa, storeyForces, systemRefusal, type NecSpectrum, type SystemRow } from './nec-spectrum';
+import { governingAxis } from '../families/governing-axis';
 
 export const STORAGE_SHARE = 0.25;
 export const ACCIDENTAL = 0.05;
@@ -129,7 +130,7 @@ export function planNecSeismic(input: LoadPlanInput, levels: LevelMass[], sink: 
   if (input.seismic.modal !== undefined) sink.unsupportedKeys.push(msg('loads.nec.seismic.note.modalIgnored'));
   sink.unsupportedKeys.push(msg('loads.nec.seismic.note.notCovered'));
 
-  const main = (dirs.x ? byAxis.x : byAxis.y)!;
+  const main = governingAxis(byAxis, (a) => a.v);
   const nec: NecDetail = { spectrum: spec, importance, phiP, phiE, hn, byAxis };
   const detail: NecPlanDetail = { source: 'manual', stories: [], c: main.v / W, t: main.t, ta: main.ta, r: main.r, nec };
   out.seismicWeight = derived(W, [NEC_DS('6.1.7')], 'kN');
