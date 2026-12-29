@@ -176,7 +176,7 @@ export function analyseFooting(d: FootingDemand, c: FootingContext, a: FootingAd
   const bal = balanceOf(d, a, plan, lever);
   let bearing: FootingAnalysis['bearing'] = null;
   if (d.service) {
-    const s = serviceBearing(bal.soilPlan, bal.soil(d.service, lever), a.h, lever, fillWeight(d));
+    const s = serviceBearing(bal.soilPlan, bal.soil(d.service, lever), a.h, lever, fillWeight(d), d.soil);
     bearing = bearingReading(s, d.soil);
   }
   let mx = 0, vx = 0, my = 0, vy = 0, pu = 0;
@@ -269,7 +269,7 @@ export function bearingOf(d: FootingDemand, size: Pick<FootingAdopted, 'B' | 'L'
   if (!d.service) return null;
   const lever = leverOf(d, size.h), plan = planOf(d, size);
   const bal = balanceOf(d, size, plan, lever);
-  return serviceBearing(bal.soilPlan, bal.soil(d.service, lever), size.h, lever, fillWeight(d));
+  return serviceBearing(bal.soilPlan, bal.soil(d.service, lever), size.h, lever, fillWeight(d), d.soil);
 }
 
 /**

@@ -3,15 +3,11 @@ import type { Fmt } from '../format';
 import { SLAB_FACES, slabSpan, withBase, type SlabContext, type SlabDemand, type SlabFace, type SlabFaceResult, type SlabRow } from '../slab-row';
 import { check, ratioOf, type CheckLine, type ComboTable, type MeshBars, type SlabAdopted, type Step, type StepGroup, isGenerous } from '../types';
 import { flexuralSteel, matOf, maxBarSpacing, minSteel, modifiedMaxDia, momentCapacity, shearCapacity, xuLimit, type Ec2Set, type Mat } from './basis';
+import { ruleTexts, slabSpacing } from './rules';
 import { crackedSteelStress, sustainedFaceMoment, sustainedServiceMoment } from './beam-checks';
 import type { DeflectionSettings, Serviceable } from '../deflection';
 
 const MAX_ITERATIONS = 10;
-
-export function slabSpacing(h: number, principal: boolean, peak: boolean): number {
-  if (principal) return peak ? Math.min(2 * h, 0.25) : Math.min(3 * h, 0.4);
-  return peak ? Math.min(3 * h, 0.4) : Math.min(3.5 * h, 0.45);
-}
 
 interface FaceEval extends SlabFaceResult { xd: number; ductile: boolean; principal: boolean; crack: { sigma: number; ok: boolean; sMax: number; diaMax: number; noService: boolean } | null }
 
@@ -44,11 +40,11 @@ export function makeSlabRow(set: Ec2Set) {
       const asStrength = mu > 1e-6 ? flexuralSteel(mu, 0, { b: 1, h: d.h }, depth, c.cover, m, p).as * 1e4 : 0;
       const principal = principalOf(f);
       const needsSteel = f.startsWith('bottom') || mu > 1e-6;
-      const asMin = needsSteel && principal ? minSteel(m, p, 1, depth) * 1e4 : 0;
+      const asMin = needsSteel && principal ? minSteel(m, p, 1, depth, d.h) * 1e4 : 0;
       const other = SLAB_FACES.find((g) => g !== f && g.startsWith(side))!;
       const secondaryMin = !principal && needsSteel ? 0.2 * meshArea(a[other]) : 0;
       const asReq = Math.max(asStrength, asMin, secondaryMin);
-      const sMax = slabSpacing(d.h, principal, mu > 1e-6);
+      const sMax = slabSpacing(d.h, principal, mu > 1e-6, set);
       const mesh = a[f], as = meshArea(mesh);
       const cap = stripCapacity(as, d.h, depth, m);
       const ductile = !(mu > 1e-6) || cap.xd <= xl + 1e-9;
@@ -125,8 +121,8 @@ export function makeSlabRow(set: Ec2Set) {
           { label: 'rcSheets.s.panel', formula: 'Lx × Ly · h', value: `${fmt(d.lx)} × ${fmt(d.ly)} m · ${fmt(d.h * 100, 0)} cm` },
           sp.step ?? { label: oneWay ? 'rcSheets.s.oneWay' : 'rcSheets.s.twoWay', formula: 'Lmax/Lmin > 2', value: fmt(short > 0 ? long / short : 0) },
           { label: 'rcSheets.s.materials', formula: 'fck · fyk → fcd · fyd', value: `${fmt(m.fck, 0)} · ${fmt(m.fyk, 0)} → ${fmt(m.fcd)} · ${fmt(m.fyd)} MPa` },
-          { label: 'rcSheets.ec2.s.slabMin', formula: 'As,min = max(0.26·fctm/fyk; 0.0013)·b·d (9.3.1.1(1), 9.2.1.1(1)); As,2 ≥ 0.2·As,1 (9.3.1.1(2))', value: '' },
-          { label: 'rcSheets.ec2.s.slabSpacing', formula: 's1 ≤ min(3h; 400) [min(2h; 250)]; s2 ≤ min(3.5h; 450) [min(3h; 400)] mm (9.3.1.1(3))', value: '' },
+          { label: 'rcSheets.ec2.s.slabMin', formula: `${ruleTexts(set).slabMin} (9.3.1.1(1), 9.2.1.1(1)); As,2 ≥ 0.2·As,1 (9.3.1.1(2))`, value: '' },
+          { label: 'rcSheets.ec2.s.slabSpacing', formula: `${ruleTexts(set).slabSpacing} (9.3.1.1(3))`, value: '' },
           crackChecked ? { label: 'rcSheets.ec2.s.crackSlab', formula: 'σs = Ms/(As·(d − x/3)), αe = Es·(1 + φ)/Ecm → 7.3N | 7.2N (7.3.3(2))', value: '' } : { label: 'rcSheets.ec2.s.crackThin', formula: 'h ≤ 200 mm; 9.3 (7.3.3(1))', value: '' },
         ],
       },

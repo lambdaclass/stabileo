@@ -1,3 +1,4 @@
+import { ec2SetOf } from './ec2/basis';
 import { check, type SheetCode } from './types';
 import { withCriterion } from './criteria';
 import { aci08SetOf } from './aci318-08/basis';
@@ -12,7 +13,7 @@ type P2 = { x: number; y: number };
  * ACI's as a criterion.
  */
 export function openingReach(code: SheetCode, h: number, d: number): { reach: number; clause: string } {
-  if (code === 'en1992-1-1' || code === 'bs-en1992-1-1') return { reach: 6 * d, clause: '§6.4.2(3)' };
+  if (ec2SetOf(code)) return { reach: 6 * d, clause: '§6.4.2(3)' };
   if (code === 'ts500-2000') return { reach: 4 * h, clause: withCriterion('ACI 318-19 §22.6.4.3') };
   if (code === 'is456-2000') return { reach: 10 * h, clause: '31.6.1.2' };
   if (code === 'nbr6118-2023') return { reach: 8 * d, clause: '19.5.2.6' };

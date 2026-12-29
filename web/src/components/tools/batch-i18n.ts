@@ -1,3 +1,4 @@
+import { studioTitles } from './studio/titles';
 import { positiveBendingMoment } from '../../lib/i18n/dutch-engineering-terms';
 import { shearConvention } from './shear-convention';
 
@@ -89,7 +90,7 @@ export const batchTranslations: Record<string, Record<string, string>> = {
     "tools.truss-2d.case": "calculadora de esfuerzos por el método de los nudos",
     "tools.influence-line.case": "calculadora de carga móvil en uno o dos vanos",
     "tools.beam-natural-frequency.case": "calculadora de los tres primeros modos de flexión",
-    "tools.batch.unstable": "La cercha tiene un mecanismo. Revisa los apoyos y la triangulación.",
+    "tools.batch.unstable": "La cercha tiene un mecanismo. Revisá los apoyos y la triangulación.",
     "tools.continuous-beam": "Viga continua",
     "tools.portal-frame": "Pórtico plano",
     "tools.truss-2d": "Cercha 2D",
@@ -97,7 +98,7 @@ export const batchTranslations: Record<string, Record<string, string>> = {
     "tools.beam-natural-frequency": "Frecuencias naturales de una viga",
     "tools.continuous-beam.subtitle": "De dos a cuatro vanos: reacciones, momentos positivos y negativos y flecha.",
     "tools.portal-frame.subtitle": "Pórtico de un vano con carga vertical en la viga y fuerza horizontal repartida entre las esquinas superiores.",
-    "tools.truss-2d.subtitle": "Pega nodos y barras, define apoyos y cargas nodales y calcula esfuerzos axiales y desplazamientos.",
+    "tools.truss-2d.subtitle": "Pegá nodos y barras, definí apoyos y cargas nodales y calculá esfuerzos axiales y desplazamientos.",
     "tools.influence-line.subtitle": "Desplaza una carga unitaria por uno o dos vanos y encuentra el máximo absoluto para un eje móvil.",
     "tools.beam-natural-frequency.subtitle": "Primeras tres frecuencias de flexión transversal y modos del motor, comparados con valores analíticos.",
     "tools.batch.area": "Área de la sección",
@@ -127,7 +128,7 @@ export const batchTranslations: Record<string, Record<string, string>> = {
     "tools.batch.modes": "Modos de flexión",
     "tools.batch.member": "Barra",
     "tools.batch.mode": "Modo",
-    "tools.batch.invalid": "Revisa el formato y los límites. Usa números finitos, identificadores únicos y barras conectadas.",
+    "tools.batch.invalid": "Revisá el formato y los límites. Usá números finitos, identificadores únicos y barras conectadas.",
     "tools.batch.noReference": "No hay referencia solo estática para esta cercha hiperestática.",
     "tools.batch.assumptions": "Elasticidad lineal, pequeños desplazamientos. Barras prismáticas Euler–Bernoulli; la cercha solo transmite esfuerzos axiales con articulaciones ideales. Sin peso propio, deformación por cortante, no linealidad geométrica ni verificaciones de diseño.",
     "tools.batch.portalNote": "La fórmula clásica desprecia la deformación axial; el motor la incluye. Igual EI en viga y columnas; carga horizontal repartida por igual entre los dos nodos superiores.",
@@ -145,8 +146,8 @@ export const batchTranslations: Record<string, Record<string, string>> = {
     "tools.batch.node": "Nodo",
     "tools.batch.bases": "Bases de las columnas",
     "tools.batch.zeroReference": "todos los valores de referencia son cero; mayor diferencia absoluta",
-    "tools.batch.listNote": "Usa el punto como separador decimal; separa los valores con una coma y un espacio, un punto y coma o espacios.",
-    "tools.batch.decimalComma": "Usa el punto como separador decimal (6.5, no 6,5) y separa los valores con una coma y un espacio, un punto y coma o espacios.",
+    "tools.batch.listNote": "Usá el punto como separador decimal; separá los valores con una coma y un espacio, un punto y coma o espacios.",
+    "tools.batch.decimalComma": "Usá el punto como separador decimal (6.5, no 6,5) y separá los valores con una coma y un espacio, un punto y coma o espacios.",
     "tools.batch.displacementNote": "|u| = √(ux² + uz²) es el módulo del desplazamiento total, incluido el horizontal; nunca es negativo y no indica la dirección.",
     "tools.batch.displacement": "Desplazamiento máximo |u|"
   },
@@ -1173,4 +1174,5 @@ export const batchTranslations: Record<string, Record<string, string>> = {
     "tools.batch.displacement": "Legnagyobb elmozdulás |u|"
   } } : {})
 };
-export function tBatch(key: string): string { return batchTranslations[publicI18n.locale]?.[key] ?? tPublic(key); }
+const titles: Record<string, Record<string, string>> = __PUBLIC_FEATURES__.tools ? studioTitles : {};
+export function tBatch(key: string): string { return titles[publicI18n.locale]?.[key] ?? batchTranslations[publicI18n.locale]?.[key] ?? tPublic(key); }

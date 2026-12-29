@@ -24,8 +24,8 @@ import type { SheetRules } from '../rc-sheets/codes';
 import type { ColumnRow } from '../rc-sheets/column-row';
 import type { DemandSet } from '../rc-sheets/demands';
 import type { Fmt } from '../rc-sheets/format';
-import { FOOTING_BAR_RANGE, listIn, type Adopted } from '../rc-sheets/types';
-import { rcSheetsData, saveRcSheetsData } from './rc-sheets.svelte';
+import { FOOTING_BAR_RANGE, listIn, type Adopted, type SheetCode } from '../rc-sheets/types';
+import { rcSheetsData, saveRcSheetsData, sheetCode } from './rc-sheets.svelte';
 import type { FootingAdopted, FootingContext, FootingDemand, FootingGroup, FootingRow, FootingSetup, FootingSizing, FootingSolution, FootingSoil, FoundationSystem, PileSpec, StrapResult } from '../rc-sheets/footing-types';
 import { chooseFoundationsSteps, groupDemand, lineOf } from '../rc-sheets/footing-choice';
 import { footingConcrete } from '../rc-sheets/footing-layouts';
@@ -168,6 +168,14 @@ function strapMembers(): Array<{ group: number; key: string; a: number; b: numbe
   return out;
 }
 
+/** The least contact a foundation code asks for; the other codes read the sheets' own criterion. */
+const LEAST_CONTACT: Partial<Record<SheetCode, FootingSoil['leastContact']>> = { 'nbr6118-2023': { share: 2 / 3, clause: 'NBR 6122 §7' } };
+
+function codedSoilOf(profileId: number | null): FootingSoil | null {
+  const soil = soilOf(profileId), leastContact = LEAST_CONTACT[sheetCode()];
+  return soil && leastContact ? { ...soil, leastContact } : soil;
+}
+
 /** The footings the sheets design, read from the model's supports and footings and the results the other families read. */
 export function currentFootingDemands(sets: readonly DemandSet[], levelAt?: (z: number) => string, piers?: readonly FootingPier[]): FootingDemand[] {
   const atNode = elementsAtNodes(), shellAt = shellsAtNodes();
@@ -177,7 +185,7 @@ export function currentFootingDemands(sets: readonly DemandSet[], levelAt?: (z: 
     supportNodes: [...modelStore.supports.values()].map((s) => s.nodeId),
     nodes: modelStore.nodes as never,
     footings: [...modelStore.model.footings.values()],
-    columnAt: (n: number) => columnAt(n, atNode, shellAt), soilOf, sets, cases, ...(levelAt ? { levelAt } : {}), ...(piers?.length ? { piers } : {}),
+    columnAt: (n: number) => columnAt(n, atNode, shellAt), soilOf: codedSoilOf, sets, cases, ...(levelAt ? { levelAt } : {}), ...(piers?.length ? { piers } : {}),
   });
   const [first] = demands, held = new Set(first ? [first.nodeId, ...(first.carried ? [first.carried.nodeId] : []), ...(first.pier?.nodes ?? [])] : []);
   const alone = demands.length === 1 && [...modelStore.supports.values()].every((s) => held.has(s.nodeId));

@@ -15,7 +15,7 @@ const NOT_STRENGTH = `al alDia alSpacing asMax barDia capBandSpacing capPileUpli
   footContact footDowelAnchor footDowelArea footDowelCover footGroup footGroupAnchor footMin footMinD footNeedsSoil footNoColumn footNoCompression footNoService footNoSoil
   footOut footOverlap footPier footPresumedSoil footPunchDetail footPunchSection footRigid footRigidUnknown footSpacing footSpacingTop footStrapNoPartner footStripPlaced
   footTieArm footTieLoad footTieNoPartner footTieOffset footTieStretch footTopAnchor footWinklerContact footWinklerSettle forcesMissing heldDia heldSpacing legs
-  lineBottomRun lineEndAnchor lineFit lineHangers lineHookFit lineHooks lineInflectionLd lineIntegrity lineMinimum lineOwnCut lineSeismicBent lineSeismicBent21 lineSplices
+  lintelMesh lineBottomRun lineEndAnchor lineFit lineHangers lineHookFit lineHooks lineInflectionLd lineIntegrity lineMinimum lineOwnCut lineSeismicBent lineSeismicBent21 lineSplices
   lineStations linkMin longList mainCover minBottom minTop noForceCombos obliqueRoll pileBarAnchor pileInput pileLayers pileLine pileLineClear pilePresumed pileSpacing
   pileStrata pileUplift punchEdgeMoment punchingEdge punchingIntegrity punchingLinks punchingNoDimensions punchingNoForces punchingNotEstablished punchingRho
   punchingUnsupported rhoBal rhoMax rhoMin ribClear ribDepth ribDepthSpan ribHeads ribMin ribSpacing ribTopping ribToppingMesh ribWidth ribs secondOrderLimit seisBeamDims

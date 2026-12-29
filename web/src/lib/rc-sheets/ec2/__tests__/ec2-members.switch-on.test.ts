@@ -5,8 +5,9 @@ import type { WallDemand } from '../../wall-row';
 import type { PunchingDemand } from '../../punching-row';
 import { makeFmt } from '../../format';
 import { EC2_SET, UK_SET } from '../basis';
-import { effectiveLength, makeColumnRow, tieSpacingMax } from '../column-row';
-import { makeSlabRow, slabSpacing } from '../slab-row';
+import { effectiveLength, makeColumnRow } from '../column-row';
+import { slabSpacing, tieLimits } from '../rules';
+import { makeSlabRow } from '../slab-row';
 import { makeWallRow } from '../wall-row';
 import { makePunchingRow } from '../punching-row';
 
@@ -31,7 +32,7 @@ describe('EC2 column row', () => {
   });
 
   it('limits the ties by 9.5.3: Ø ≥ max(6; φ/4), s ≤ 0.6·min(20φ; b; 400 mm)', () => {
-    expect(tieSpacingMax(16, 0.3, 0.3)).toBeCloseTo(0.3, 6);
+    expect(tieLimits(EC2_SET, 16, 0.3, 0.3).scl).toBeCloseTo(0.3, 6);
     const r = makeColumnRow(EC2_SET)(col, ctx, { corner: 16, nx: 0, dx: 16, ny: 0, dy: 16, tieDia: 6, tieSpacing: 0.25 }, f);
     expect(find(r, 'rcSheets.v.tieSpacing')!.ok).toBe(false);
     const ok = makeColumnRow(EC2_SET)(col, ctx, { corner: 20, nx: 0, dx: 20, ny: 0, dy: 20, tieDia: 6, tieSpacing: 0.175 }, f);

@@ -960,13 +960,14 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const dia = longs.find((d) => d > g.dia);
     return dia && g.count > 0 ? { dia, count: Math.ceil((g.count * barArea(g.dia)) / barArea(dia) - 1e-9) } : { dia: g.dia, count: g.count + 1 };
   };
-  const oneMore = (g: BarGroup): BarGroup => ({ dia: g.dia, count: g.count + 1 });
+  const more = (n: number) => (g: BarGroup): BarGroup => ({ dia: g.dia, count: g.count + n }), oneMore = more(1);
   const inTwoLayers = (a: LineAdopted, laid: LineBar[]) => spanAdoptedOf(a, laid).every((sa, k) => (['start', 'span', 'end'] as const).every((sec) => (['top', 'bottom'] as const).every((f) => inTwo(sa.at![sec]![f], spans[k]!.b, sa.stirrups.dia))));
   /**
    * Where the envelope is short: one bar more at the span or support, the same area there in a
    * thicker bar, then the same two on the run along the line, the first that raises the worst
    * station and still lays each face in two layers. A grade beam on soil, bent the other way, is short at its
-   * supports in the bottom, which only the run reaches.
+   * supports in the bottom, which only the run reaches. A run short of the minimum may need two or
+   * three bars at once: one alone leaves the same length short.
    */
   const iterate = () => {
     while (iterations < 16) {
@@ -990,7 +991,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       };
       const before = worstOf(env), fitted = inTwoLayers(proposed, bars);
       let taken = false;
-      for (const next of [local(oneMore), local(thicker), run(oneMore), run(thicker)]) {
+      for (const next of [local(oneMore), local(thicker), run(oneMore), run(thicker), ...(short ? [run(more(2)), run(more(3))] : [])]) {
         const nextBars = layout(next), nextEnv = verify(next, nextBars);
         const better = short ? worstOf(nextEnv) <= 1 + 1e-6 && lessShort(minShortOf(next, nextBars), short) : worstOf(nextEnv) < before - 1e-9;
         if (!better || (fitted && !inTwoLayers(next, nextBars))) continue;

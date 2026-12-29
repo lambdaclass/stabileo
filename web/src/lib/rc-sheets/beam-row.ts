@@ -10,7 +10,7 @@ import { checkTorsion2025 } from '../codes/cirsoc201/torsion';
 import { ConcurrentDemand, type ConcurrentSectionDemand } from '../engine/concurrent-demand';
 import { transverseSpacingLimits } from '../codes/cirsoc201/transverse-spacing';
 import { proposeSkin } from '../codes/cirsoc201/skin';
-import { barArea, beamFaceWithBars, faceBars, faceLayout, groupsArea, groupsLabel, moreStirrup, proposeBeamFace, proposeStirrups, roundDown, stirrupsLabel, mainCoverCheck } from './bars';
+import { barArea, beamFaceWithBars, faceBars, faceLayout, groupsArea, groupsLabel, mainCoverCheck, moreStirrup, oneBarMore, proposeBeamFace, proposeStirrups, roundDown, rowsInTwo, stirrupsLabel } from './bars';
 import type { Fmt } from './format';
 import { beamSeismic, jointBars, seismicBeamDiameters, type Seismic } from './seismic';
 import { ACI_COLUMN, CIRSOC_COLUMN } from './column-row';
@@ -364,7 +364,7 @@ function bumpFace(groups: BarGroup[], d: BeamDemand, c: BeamContext, sd: number)
 function finerFace(groups: BarGroup[], d: BeamDemand, c: BeamContext, sd: number): BarGroup[] {
   const cur = groups.find((g) => g.count > 0)?.dia ?? 16;
   const pool = LONG(c).filter((x) => x < cur);
-  return proposeBeamFace(groupsArea(groups), d.b, d.h, c.cover, sd, pool.length ? pool : LONG(c));
+  return pool.length ? proposeBeamFace(groupsArea(groups), d.b, d.h, c.cover, sd, pool) : oneBarMore(groups);
 }
 
 /** Vs beyond 0.66·√f'c·bw·d (§22.5.1.2): no stirrup helps, only a larger section. */
@@ -436,36 +436,34 @@ export function improveSeismic(a: BeamAdopted, s: Pick<ReturnType<typeof beamSei
  * does not get there (a doubly reinforced section whose bars took a second layer): each face one
  * diameter or two consecutive ones (FIUBA §8.1), laid out in at most two layers, from what the
  * sections ask up to three times as much; the lightest pairs first, up to `SEARCH_PAIRS` of them.
- * Null when none does.
+ * Where none does, any two diameters of the list. Null when none does either.
  */
 export function searchFaces(a: BeamAdopted, bottom: number, top: number, d: Pick<BeamDemand, 'b' | 'h'>, c: BeamContext, ok: (x: BeamAdopted) => boolean): BeamAdopted | null {
   const sd = a.stirrups.dia;
   const dias = LONG(c).sort((p, q) => p - q);
-  const inTwo = (g: BarGroup[]) => faceLayout(g, d.b, c.cover, sd).fits && new Set(faceBars(g, d.b, c.cover, sd).map((x) => x.row)).size <= 2;
   const hanger = groupsArea([{ count: 2, dia: hangerBar(c) }]);
+  const consecutive = (g: BarGroup[]) => g.length < 2 || dias.indexOf(g[0]!.dia) - dias.indexOf(g[1]!.dia) === 1;
   const faces = (need: number): BarGroup[][] => {
     const lo = Math.max(need, hanger), hi = 3 * lo;
     const out: BarGroup[][] = [];
     for (const [i, big] of dias.entries()) {
       for (let n = 2; n <= 12; n++) {
-        const g = [{ count: n, dia: big }];
-        if (groupsArea(g) >= lo - 1e-9 && groupsArea(g) <= hi) out.push(g);
-        const small = dias[i - 1];
-        if (small !== undefined) for (let m = 1; m <= 6; m++) {
-          const mix = [{ count: n, dia: big }, { count: m, dia: small }];
-          if (groupsArea(mix) >= lo - 1e-9 && groupsArea(mix) <= hi) out.push(mix);
-        }
+        out.push([{ count: n, dia: big }]);
+        for (const small of dias.slice(0, i)) for (let m = 1; m <= 6; m++) out.push([{ count: n, dia: big }, { count: m, dia: small }]);
       }
     }
-    return out.filter(inTwo);
+    return out.filter((g) => groupsArea(g) >= lo - 1e-9 && groupsArea(g) <= hi && rowsInTwo(g, d.b, c.cover, sd).fits);
+  };
+  const lightest = (bs: BarGroup[][], ts: BarGroup[][], wanted: (b: BarGroup[], t: BarGroup[]) => boolean): BeamAdopted | null => {
+    const pairs = bs.flatMap((b) => ts.filter((t) => wanted(b, t)).map((t) => ({ b, t, area: groupsArea(b) + groupsArea(t) }))).sort((x, y) => x.area - y.area);
+    for (const x of pairs.slice(0, SEARCH_PAIRS)) {
+      const next: BeamAdopted = { ...a, bottom: x.b, top: x.t };
+      if (ok(next)) return next;
+    }
+    return null;
   };
   const bs = faces(bottom), ts = faces(top);
-  const pairs = bs.flatMap((b) => ts.map((t) => ({ b, t, area: groupsArea(b) + groupsArea(t) }))).sort((x, y) => x.area - y.area);
-  for (const x of pairs.slice(0, SEARCH_PAIRS)) {
-    const next: BeamAdopted = { ...a, bottom: x.b, top: x.t };
-    if (ok(next)) return next;
-  }
-  return null;
+  return lightest(bs.filter(consecutive), ts.filter(consecutive), () => true) ?? lightest(bs, ts, (b, t) => !consecutive(b) || !consecutive(t));
 }
 
 /** The context a beam is designed in: under chapter 18 only bars whose 6·db leaves room for hoops at the project's floor (`seismicBeamDiameters`). */

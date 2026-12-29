@@ -13,7 +13,7 @@
  *
  * Ig is the column's smaller inertia, which gives the smaller Pc and the larger δs.
  */
-import { computeLocalAxes3D } from '../local-axes-3d';
+import { axesOf } from './design-spans';
 import type { AnalysisResults3D } from '../types-3d';
 
 export const SWAY_Q_LIMIT = 0.05;
@@ -36,7 +36,7 @@ export interface StoreyStability {
 }
 
 type N = { id: number; x: number; y: number; z?: number };
-type E = { id: number; nodeI: number; nodeJ: number; sectionId: number; materialId: number; rollAngle?: number };
+type E = { id: number; nodeI: number; nodeJ: number; sectionId: number; materialId: number; rollAngle?: number; localYx?: number; localYy?: number; localYz?: number };
 
 /** The sway effective-length factor from the joint restraints (the alignment chart's closed form). */
 export function swayK(psiA: number, psiB: number): number {
@@ -47,7 +47,7 @@ export function swayK(psiA: number, psiB: number): number {
 export function storeyStability(input: {
   nodes: ReadonlyMap<number, N>;
   elements: ReadonlyMap<number, E>;
-  sections: ReadonlyMap<number, { iz: number; iy?: number }>;
+  sections: ReadonlyMap<number, { iz: number; iy?: number; rotation?: number }>;
   materials: ReadonlyMap<number, { e: number }>;
   columns: readonly number[];
   perCombo: ReadonlyMap<number, AnalysisResults3D>;
@@ -65,7 +65,7 @@ export function storeyStability(input: {
     const [lo, hi] = (a.z ?? 0) <= (b.z ?? 0) ? [a, b] : [b, a];
     const lc = (hi.z ?? 0) - (lo.z ?? 0);
     if (!(lc > 1e-3)) continue;
-    const ax = computeLocalAxes3D({ id: a.id, x: a.x, y: a.y, z: a.z ?? 0 }, { id: b.id, x: b.x, y: b.y, z: b.z ?? 0 }, undefined, e.rollAngle);
+    const ax = axesOf(input, id);
     const s = input.sections.get(e.sectionId), m = input.materials.get(e.materialId);
     const k = `${key(lo.z ?? 0)}:${key(hi.z ?? 0)}`;
     const st = storeys.get(k) ?? { zLo: lo.z ?? 0, zHi: hi.z ?? 0, cols: [] };

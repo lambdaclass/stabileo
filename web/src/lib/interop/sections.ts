@@ -107,6 +107,9 @@ export function rectanglesSection(id: string, name: string, shape: XShape, parts
   return { id, name, shape, a, iy, iz, j, ...dims };
 }
 
+/** Times the section's area, a shear area large enough to leave shear deformation out of that plane. */
+export const RIGID_IN_SHEAR = 1e6;
+
 /** The shear areas a frame program gives a section of this shape and these dimensions, paired with `iy` and `iz`, m². */
 export function shapeShearAreas(s: XSection): { asy: number; asz: number } | null {
   if (!s.shape || s.shape === 'generic') return null;

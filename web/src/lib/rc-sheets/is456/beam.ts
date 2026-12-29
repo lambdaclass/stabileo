@@ -6,7 +6,7 @@ import { tieDiaFor, tieMaxOf } from './column-design';
 import type { Fmt } from '../format';
 import { check, flangeUnknownCheck, missingForceCheck, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type MeshBars, type Step, type StepGroup, type Stirrups, isGenerous } from '../types';
 import { is456Mat, xuMaxRatio, type Is456Mat } from './basis';
-import { barsAt, beamStrip, equivalent, flexChecks, flexureNeeds, mrOf, sectionOf, torsionMoment, type SectionNeed, type Is456Flexure } from './beam-flexure';
+import { barsAt, beamStrip, equivalent, flexChecks, flexHolds, flexureNeeds, mrOf, sectionOf, torsionMoment, type SectionNeed, type Is456Flexure } from './beam-flexure';
 import { shearState, stirrupFy, torsionState, vrOf, type ShearState, type TorsionState } from './beam-shear';
 import { materialSteps } from './steps';
 import { stripAtAxial } from './section';
@@ -207,7 +207,7 @@ export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | un
   loop();
   if (!adopted && !ev.flex.every((f) => f.ok)) {
     const mt = beamMt(shearCases(d, c, t, proposed, req.top > 0));
-    const faces = searchFaces(proposed, Math.max(bottomReq, compBottom), Math.max(topReq, compTop), d, c, (x) => flexChecks(c, t, d, x, mt).every((f) => f.ok));
+    const faces = searchFaces(proposed, Math.max(bottomReq, compBottom), Math.max(topReq, compTop), d, c, (x) => flexHolds(c, t, d, x, mt));
     proposed = faces ?? { ...proposed, bottom: initial.bottom, top: initial.top };
     ev = evaluate(d, c, t, proposed, req);
     if (faces) loop();

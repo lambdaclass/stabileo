@@ -155,14 +155,14 @@ export function bearingStrength(p: FootingPlan, fcColumn: number, fcFooting: num
   return { column: 0.65 * 0.85 * fcColumn * A1 * 1000, footing: 0.65 * 0.85 * fcFooting * A1 * root * 1000, root };
 }
 
-export interface ServiceBearing { qMax: number; qMin: number; qMean: number; contact: number; ex: number; ey: number; overturns: boolean; weight: number }
+export interface ServiceBearing { qMax: number; qMin: number; qMean: number; contact: number; ex: number; ey: number; overturns: boolean; weight: number; /** The least contact the soil's code sets, else `MIN_CONTACT`. */ least?: number }
 
 /** The service pressure under the base, kPa: the column's gravity loads and the weight of the footing and of the fill over it. */
-export function serviceBearing(p: FootingPlan, a: FootingAction, h: number, lever: number, fillWeight: number): ServiceBearing {
+export function serviceBearing(p: FootingPlan, a: FootingAction, h: number, lever: number, fillWeight: number, soil?: Pick<FootingSoil, 'leastContact'> | null): ServiceBearing {
   const weight = baseWeight(p.B, p.L, h, lever, fillWeight);
   const f = fieldOf(p, a, lever, weight);
   const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => f.plane.a + f.plane.b * (u! * p.B) / 2 + f.plane.c * (v! * p.L) / 2);
-  return { qMax: f.qMax, qMin: Math.max(0, Math.min(...corners)), qMean: (a.N + weight) / (p.B * p.L), contact: f.contact, ex: f.eB, ey: f.eL, overturns: f.overturns, weight };
+  return { qMax: f.qMax, qMin: Math.max(0, Math.min(...corners)), qMean: (a.N + weight) / (p.B * p.L), contact: f.contact, ex: f.eB, ey: f.eL, overturns: f.overturns, weight, ...(soil?.leastContact ? { least: soil.leastContact.share } : {}) };
 }
 
 export const bearingUse = (s: ServiceBearing, allowable: number, edgeFactor: number): number =>
@@ -170,8 +170,10 @@ export const bearingUse = (s: ServiceBearing, allowable: number, edgeFactor: num
 
 export const edgeFactorOf = (soil: Pick<FootingSoil, 'edgeFactor'> | null | undefined): number => (soil?.edgeFactor && soil.edgeFactor > 1 ? soil.edgeFactor : 1);
 
+export const touches = (s: Pick<ServiceBearing, 'overturns' | 'contact' | 'least'>): boolean => !s.overturns && s.contact >= (s.least ?? MIN_CONTACT) - 1e-9;
+
 export const bearingHolds = (s: ServiceBearing, allowable: number, edgeFactor: number): boolean =>
-  !s.overturns && s.contact >= MIN_CONTACT - 1e-9 && bearingUse(s, allowable, edgeFactor) <= 1 + 1e-9;
+  touches(s) && bearingUse(s, allowable, edgeFactor) <= 1 + 1e-9;
 
 /** A service bearing read against the soil's allowable pressure; failing where the soil states none. */
 export function bearingReading(s: ServiceBearing, soil: Pick<FootingSoil, 'allowable' | 'edgeFactor'> | null | undefined): ServiceBearing & { allowable: number | null; edgeFactor: number; use: number; ok: boolean } {
