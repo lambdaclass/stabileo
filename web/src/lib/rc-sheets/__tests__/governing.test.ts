@@ -22,7 +22,7 @@ const NOT_STRENGTH = `al alDia alSpacing asMax barDia capBandSpacing capPileUpli
   seisColAsh seisColDim seisColHx seisColRho seisColSo sideBars skin skinNotDrawn slabDia slabDistribution slabMin slabSpacing slabSum slender90 slenderLimit slenderMax
   spanLineUnchecked stairDistribution stairMin stairSpacing stairThickness stairThicknesses stairTop stirrupLegs stirrupSpacing swayStable tieDia tieList tieSpacing
   torsionCompat torsionMin torsionMinOnly torsionNeglect transverseMin unsupported wallBase wallBoundaryAsh wallCurtains wallEdgeTies wallJoint wallJointRefused wallLinks
-  wallMesh wallRhoL wallRhoT wallRhoVMax wallSeisCurtains wallSeisRho wallSpacing wallSpecialBoundary wallThickness wallTieFloor wallTieFloorBars wideLegs xd`.split(/\s+/);
+  lintelMesh wallMesh wallRhoL wallRhoT wallRhoVMax wallSeisCurtains wallSeisRho wallSpacing wallSpecialBoundary wallThickness wallTieFloor wallTieFloorBars wideLegs xd`.split(/\s+/);
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {

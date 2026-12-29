@@ -1,6 +1,8 @@
 import type { LoadPlanInput } from '../../engine/loads/load-plan';
-import type { WindCaseSet } from '../../engine/loads/wind-cases';
 import type { Enclosure, Exposure } from '../cirsoc102/wind';
+import { WIND_DEFAULTS_716, type WindFields716 } from '../asce7-16/wind';
+import { SITE_CLASSES_716, type SiteClass716 } from '../asce7-16/spectrum';
+import type { SeismicFields716 } from '../asce7-16/seismic';
 
 export const PK_ADAPTER = {
   basis: 'bcp2021-basis',
@@ -20,34 +22,17 @@ export type WindRegion = 'interior' | 'coast' | 'site';
 export const WIND_REGIONS: readonly WindRegion[] = ['interior', 'coast', 'site'];
 export const PK_EXPOSURES: readonly Exposure[] = ['B', 'C', 'D'];
 export const PK_ENCLOSURES: readonly Enclosure[] = ['enclosed', 'partiallyEnclosed'];
-export interface PkWindInput {
+export interface PkWindInput extends WindFields716 {
   speedRegion?: WindRegion;
   /** m/s, read only for a site value. */
   V?: number;
-  exposure?: Exposure;
-  kzt?: number;
-  groundElevationM?: number;
-  enclosure?: Enclosure;
-  directions?: { x: boolean; y: boolean };
-  caseSet?: WindCaseSet;
-  roofSlopeDeg?: number;
 }
-export const WIND_DEFAULTS = { region: 'interior' as WindRegion, exposure: 'C' as Exposure, kzt: 1, enclosure: 'enclosed' as Enclosure, caseSet: 'all' as WindCaseSet };
+export const WIND_DEFAULTS = { region: 'interior' as WindRegion, ...WIND_DEFAULTS_716 };
 
-export type PkSiteClass = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
-export const PK_SITE_CLASSES: readonly PkSiteClass[] = ['A', 'B', 'C', 'D', 'E', 'F'];
-export interface PkSeismicInput {
-  /** SS and S1 of Figures 1613.2.1(1) and (2), g. */
-  ss?: number;
-  s1?: number;
-  siteClass?: PkSiteClass;
-  systemKey?: string;
-  systemKeyY?: string;
-  periodKey?: string;
-  /** TL, s: BCP 2021 prints no map of it. */
-  tl?: number;
-  directions?: { x: boolean; y: boolean };
-}
+export type PkSiteClass = SiteClass716;
+export const PK_SITE_CLASSES = SITE_CLASSES_716;
+/** SS and S1 of Figures 1613.2.1(1) and (2); BCP 2021 prints no map of TL. */
+export type PkSeismicInput = SeismicFields716;
 export const SEISMIC_DEFAULTS = { siteClass: 'D' as PkSiteClass, systemKey: 'concreteSMF', periodKey: 'concreteMRF', tl: 8 };
 
 export function codeInput<T>(input: Pick<LoadPlanInput, 'codeInputs'>, adapterId: string): T {

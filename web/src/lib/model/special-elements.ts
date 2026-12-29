@@ -44,6 +44,12 @@ export interface InfillEntry {
 }
 /** A tubular truss joint at a node: its type (found from the geometry when absent), gap and eccentricity. */
 export interface HssJointEntry { id: string; nodeId: number; joint?: 'T' | 'Y' | 'X' | 'K'; gap?: number; e?: number }
+/** A concentrated force on a tube (CIRSOC 302 chapter 8): x along the member, m; the force, kN, positive pressing; the plate, mm; `side` when it acts on the face of depth h. */
+export interface TubeLoadEntry {
+  id: string; elementId: number; kind: 'transverse' | 'longitudinal' | 'cap';
+  x: number; P: number; t1: number; N: number; b1?: number; Fy1?: number;
+  opposed?: boolean; walls?: 1 | 2; side?: boolean;
+}
 /** A timber dowel-type connection: the fastener, the members' bearing values, and the force it carries. */
 export interface DowelEntry extends Omit<import('../engine/design/connections/timber-dowel').TimberConnectionInput, 'demand' | 'caseTypes' | 'comboName'> {
   id: string; name: string;
@@ -58,5 +64,6 @@ export interface SpecialElementsData {
   masonry?: Record<string, MasonryChoice>;
   infills?: InfillEntry[];
   hss?: HssJointEntry[];
+  tubeLoads?: TubeLoadEntry[];
   dowels?: DowelEntry[];
 }

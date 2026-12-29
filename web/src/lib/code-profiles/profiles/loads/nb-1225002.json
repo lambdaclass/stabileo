@@ -1,0 +1,100 @@
+{
+  "meta": {
+    "schema": 1,
+    "id": "nb-1225002",
+    "role": "loads",
+    "title": "APNB 1225002-1, Acciones sobre las estructuras, gravitacionales, reológicas y empujes de suelo",
+    "edition": "1",
+    "revision": 1,
+    "country": "BO",
+    "maturity": "provisional",
+    "maintainers": [],
+    "sources": [
+      {
+        "id": "apnb-1225002",
+        "title": "APNB 1225002-1, IBNORCA draft standard, copy published by the Cámara de la Construcción de Santa Cruz",
+        "edition": "1",
+        "kind": "faithfulCopy",
+        "url": "https://www.cadecocruz.org.bo/descargas/APNB-1225002-1.pdf",
+        "work": "NB 1225002"
+      }
+    ],
+    "notes": [
+      "Read in the public draft (APNB): the printed NB 1225002 is sold by IBNORCA and was not compared.",
+      "Rows that send to another clause instead of a uniform load (vehicle barriers, buses, helipads, other balconies) and the roof loads clause 4.9 sets by formula are left out.",
+      "tags.crowd marks the uses NBDS 2023 Article 13 weighs with at least 50 % of the live load, where people or furniture usually crowd. The article names no uses: the assignment is an engineering reading and the seismic inputs let the user change it.",
+      "tags.storage marks the stores that take 80 %."
+    ]
+  },
+  "imposed": {
+    "occupancies": {
+      "units": {
+        "q": "kN/m2",
+        "Q": "kN"
+      },
+      "cite": [
+        {
+          "clause": "Tabla 4.1",
+          "label": "sobrecargas de servicio"
+        }
+      ],
+      "labelPrefix": "loads.",
+      "rows": [
+          {"key": "bo_dwellings", "label": "pe.occ.dwellings", "kind": "residential", "q": 2, "status": "transcribed"},
+          {"key": "bo_dwellingBalconies", "label": "nsr.occ.residentialBalconies", "kind": "residential", "q": 3, "status": "transcribed"},
+          {"key": "bo_dwellingStairs", "label": "nsr.occ.residentialStairs", "kind": "circulation", "q": 3, "status": "transcribed", "note": "Note 1: 1.35 kN on each tread."},
+          {"key": "bo_terracePrivate", "label": "cl.occ.roofPrivate", "kind": "roof", "q": 3, "status": "transcribed"},
+          {"key": "bo_terracePublic", "label": "cl.occ.roofPublic", "kind": "roof", "q": 4, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "bo_storageLight", "label": "nsr.occ.storageLight", "kind": "storage", "q": 6, "tags": {"storage": true}, "status": "transcribed"},
+          {"key": "bo_storageHeavy", "label": "nsr.occ.storageHeavy", "kind": "storage", "q": 12, "tags": {"storage": true}, "status": "transcribed"},
+          {"key": "bo_storageCold", "label": "bo.occ.storageCold", "kind": "storage", "q": 15, "tags": {"storage": true}, "status": "transcribed"},
+          {"key": "bo_libraryReading", "label": "asce7.occ.libraryReading", "kind": "education", "q": 3, "Q": 4.5, "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "bo_libraryStacks", "label": "asce7.occ.libraryStacks", "kind": "storage", "q": 7, "Q": 4.5, "tags": {"storage": true}, "status": "transcribed"},
+          {"key": "bo_archives", "label": "pe.occ.officeArchives", "kind": "storage", "q": 5, "tags": {"storage": true}, "status": "transcribed"},
+          {"key": "bo_libraryCorridors", "label": "cl.occ.libraryCorridors", "kind": "circulation", "q": 4, "Q": 4.5, "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "bo_prisonCells", "label": "asce7.occ.penalCells", "kind": "residential", "q": 2, "status": "transcribed"},
+          {"key": "bo_prisonCorridors", "label": "asce7.occ.penalCorridors", "kind": "circulation", "q": 4, "status": "transcribed"},
+          {"key": "bo_classrooms", "label": "asce7.occ.schoolClassrooms", "kind": "education", "q": 3, "Q": 4.5, "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "bo_schoolCorridorsUpper", "label": "asce7.occ.schoolCorridorsUpper", "kind": "circulation", "q": 4, "Q": 4.5, "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "bo_schoolCorridorsFirst", "label": "asce7.occ.schoolCorridorsFirst", "kind": "circulation", "q": 5, "Q": 4.5, "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "bo_workshops", "label": "pe.occ.workshops", "kind": "education", "q": 3.5, "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "bo_laboratories", "label": "pe.occ.laboratories", "kind": "education", "q": 3, "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "bo_kitchens", "label": "bo.occ.kitchens", "kind": "other", "q": 4, "status": "transcribed"},
+          {"key": "bo_garageCars", "label": "asce7.occ.garagePassenger", "kind": "parking", "q": 2.5, "assembly": "passengerGarage", "status": "transcribed"},
+          {"key": "bo_garageNine", "label": "bo.occ.garageNine", "kind": "parking", "q": 5, "assembly": "passengerGarage", "status": "transcribed"},
+          {"key": "bo_garageTrucks", "label": "bo.occ.garageTrucks", "kind": "parking", "q": 12, "Q": 36, "assembly": "passengerGarage", "noReduction": true, "status": "transcribed"},
+          {"key": "bo_corridors", "label": "cl.occ.publicCorridors", "kind": "circulation", "q": 4, "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "bo_hospitalOperating", "label": "asce7.occ.hospitalOperating", "kind": "health", "q": 3, "Q": 4.5, "status": "transcribed"},
+          {"key": "bo_hospitalRooms", "label": "asce7.occ.hospitalPatient", "kind": "health", "q": 2, "Q": 4.5, "status": "transcribed"},
+          {"key": "bo_hospitalCorridors", "label": "asce7.occ.hospitalCorridors", "kind": "circulation", "q": 4, "Q": 4.5, "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "bo_hospitalEquipment", "label": "bo.occ.hospitalEquipment", "kind": "health", "q": 5, "status": "transcribed"},
+          {"key": "bo_hotelRooms", "label": "pe.occ.hotelRooms", "kind": "residential", "q": 2, "status": "transcribed"},
+          {"key": "bo_hotelPublic", "label": "cl.occ.hotelPublic", "kind": "assembly", "q": 5, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "bo_hotelCorridors", "label": "pe.occ.hotelCorridors", "kind": "circulation", "q": 4, "status": "transcribed"},
+          {"key": "bo_industryLight", "label": "asce7.occ.manufacturingLight", "kind": "other", "q": 6, "Q": 9, "status": "transcribed"},
+          {"key": "bo_industryHeavy", "label": "asce7.occ.manufacturingHeavy", "kind": "other", "q": 12, "Q": 14, "status": "transcribed"},
+          {"key": "bo_gameRooms", "label": "asce7.occ.bowling", "kind": "assembly", "q": 4, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "bo_restaurants", "label": "asce7.occ.diningRooms", "kind": "assembly", "q": 5, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "bo_grandstands", "label": "asce7.occ.grandstands", "kind": "assembly", "q": 5, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed", "note": "Note 2: horizontal sway forces along and across the seats are not generated."},
+          {"key": "bo_stadiumFixed", "label": "asce7.occ.stadiumsFixedSeats", "kind": "assembly", "q": 3, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "bo_gymnasiums", "label": "asce7.occ.gymnasiums", "kind": "assembly", "q": 5, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "bo_walkways", "label": "asce7.occ.walkways", "kind": "circulation", "q": 4, "status": "transcribed"},
+          {"key": "bo_yards", "label": "asce7.occ.yardsTerraces", "kind": "assembly", "q": 5, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "bo_assemblyFixed", "label": "asce7.occ.assemblyFixedSeats", "kind": "assembly", "q": 3, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "bo_assemblyMovable", "label": "asce7.occ.assemblyMovableSeats", "kind": "assembly", "q": 5, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "bo_projectionRooms", "label": "pe.occ.projectionRooms", "kind": "assembly", "q": 3, "status": "transcribed"},
+          {"key": "bo_danceHalls", "label": "asce7.occ.danceHalls", "kind": "assembly", "q": 5, "Q": 4, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "bo_dressingRooms", "label": "pe.occ.theatreDressing", "kind": "other", "q": 2.5, "status": "transcribed"},
+          {"key": "bo_publicStairs", "label": "asce7.occ.stairs", "kind": "circulation", "q": 5, "status": "transcribed"},
+          {"key": "bo_offices", "label": "asce7.occ.offices", "kind": "office", "q": 3, "Q": 9, "status": "transcribed"},
+          {"key": "bo_officeCorridors", "label": "pe.occ.officeCorridors", "kind": "circulation", "q": 4, "status": "transcribed"},
+          {"key": "bo_computerRooms", "label": "pe.occ.computerRooms", "kind": "office", "q": 4, "Q": 9, "status": "transcribed"},
+          {"key": "bo_retailFirst", "label": "asce7.occ.retailFirst", "kind": "commercial", "q": 5, "Q": 4.5, "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "bo_retailUpper", "label": "asce7.occ.retailUpper", "kind": "commercial", "q": 4, "Q": 4.5, "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "bo_wholesale", "label": "asce7.occ.wholesale", "kind": "commercial", "q": 6, "Q": 4.5, "tags": {"crowd": true}, "status": "transcribed"},
+          {"key": "bo_fireEscapes", "label": "asce7.occ.fireEscapes", "kind": "circulation", "q": 5, "status": "transcribed"},
+          {"key": "bo_roofAssembly", "label": "asce7.occ.roofAssembly", "kind": "roof", "q": 5, "assembly": "publicAssembly", "tags": {"crowd": true}, "status": "transcribed"}
+        ]
+    }
+  }
+}

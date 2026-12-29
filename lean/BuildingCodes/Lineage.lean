@@ -17,6 +17,8 @@ inductive Code where
   | NSR
   | NCH432
   | NCH433
+  | NCH2369
+  | NBBO
   | TBDY
   | UBC
   | NSCP
@@ -25,12 +27,15 @@ inductive Code where
   | C201
   | SNI2847
   | NSRC
+  | DS60
   | E060
   | E030
   | BCPC
   | AISC
   | C301
   | NSRF
+  | E090
+  | NCH427
   | EN
   | UKNA
   | NAS
@@ -40,6 +45,8 @@ inductive Code where
   | NBR
   | TS500
   | TS498
+  | CYTHYE
+  | SNI1729
   | SP
   | TCVN5574
   | IR2800
@@ -82,7 +89,7 @@ inductive Rel where
   | derives | draws | resembles
   deriving DecidableEq, Repr
 
-def allCodes : List Code := [.NEHRP, .ASCE7, .C101, .C102, .C104, .IC103, .SNI1726, .SNI1727, .BCP, .SBC, .NSR, .NCH432, .NCH433, .TBDY, .UBC, .NSCP, .BNBC, .ACI, .C201, .SNI2847, .NSRC, .E060, .E030, .BCPC, .AISC, .C301, .NSRF, .EN, .UKNA, .NAS, .TCVN9386, .EC2, .BSEC2, .NBR, .TS500, .TS498, .SP, .TCVN5574, .IR2800, .ECP201, .KZ, .TCVN2737, .NEC, .NSE, .REP, .CSCR, .NTC, .RNC, .PRBC, .CHOC, .CDCRD, .SI413, .RPA, .KSEN, .ESEN, .SANS, .RPS, .DBC, .OSC, .ISC, .SGNA, .THMR, .TWRC, .MNBC, .NBC105, .IS, .NBC103, .NTCIT, .CTE, .CE, .SIA, .NPR9998]
+def allCodes : List Code := [.NEHRP, .ASCE7, .C101, .C102, .C104, .IC103, .SNI1726, .SNI1727, .BCP, .SBC, .NSR, .NCH432, .NCH433, .NCH2369, .NBBO, .TBDY, .UBC, .NSCP, .BNBC, .ACI, .C201, .SNI2847, .NSRC, .DS60, .E060, .E030, .BCPC, .AISC, .C301, .NSRF, .E090, .NCH427, .EN, .UKNA, .NAS, .TCVN9386, .EC2, .BSEC2, .NBR, .TS500, .TS498, .CYTHYE, .SNI1729, .SP, .TCVN5574, .IR2800, .ECP201, .KZ, .TCVN2737, .NEC, .NSE, .REP, .CSCR, .NTC, .RNC, .PRBC, .CHOC, .CDCRD, .SI413, .RPA, .KSEN, .ESEN, .SANS, .RPS, .DBC, .OSC, .ISC, .SGNA, .THMR, .TWRC, .MNBC, .NBC105, .IS, .NBC103, .NTCIT, .CTE, .CE, .SIA, .NPR9998]
 
 def implemented : Code → Bool
   | .NEHRP => false
@@ -91,42 +98,49 @@ def implemented : Code → Bool
   | .C102 => true
   | .C104 => true
   | .IC103 => true
-  | .SNI1726 => false
-  | .SNI1727 => false
+  | .SNI1726 => true
+  | .SNI1727 => true
   | .BCP => true
   | .SBC => false
   | .NSR => true
   | .NCH432 => true
   | .NCH433 => true
+  | .NCH2369 => true
+  | .NBBO => true
   | .TBDY => true
   | .UBC => false
   | .NSCP => false
   | .BNBC => true
   | .ACI => false
   | .C201 => true
-  | .SNI2847 => false
-  | .NSRC => false
-  | .E060 => false
+  | .SNI2847 => true
+  | .NSRC => true
+  | .DS60 => true
+  | .E060 => true
   | .E030 => true
   | .BCPC => false
   | .AISC => false
   | .C301 => true
   | .NSRF => true
+  | .E090 => true
+  | .NCH427 => true
   | .EN => true
   | .UKNA => true
   | .NAS => false
-  | .TCVN9386 => false
+  | .TCVN9386 => true
   | .EC2 => true
   | .BSEC2 => true
   | .NBR => true
   | .TS500 => true
   | .TS498 => true
+  | .CYTHYE => true
+  | .SNI1729 => true
   | .SP => false
   | .TCVN5574 => false
   | .IR2800 => false
   | .ECP201 => false
   | .KZ => false
-  | .TCVN2737 => false
+  | .TCVN2737 => true
   | .NEC => true
   | .NSE => false
   | .REP => false
@@ -152,9 +166,9 @@ def implemented : Code → Bool
   | .NBC105 => false
   | .IS => true
   | .NBC103 => false
-  | .NTCIT => false
+  | .NTCIT => true
   | .CTE => false
-  | .CE => false
+  | .CE => true
   | .SIA => false
   | .NPR9998 => false
 
@@ -174,16 +188,28 @@ def edges : List (Code × Code × Rel) := [
   (.ASCE7, .NSR, .draws),
   (.ASCE7, .NCH432, .draws),
   (.ASCE7, .NCH433, .draws),
+  (.NCH433, .NCH2369, .draws),
+  (.ASCE7, .NBBO, .draws),
   (.NEHRP, .TBDY, .draws),
   (.UBC, .NSCP, .draws),
   (.ASCE7, .BNBC, .draws),
+  (.ACI, .BNBC, .draws),
+  (.AISC, .BNBC, .draws),
+  (.AISC, .NEC, .draws),
+  (.AISC, .CYTHYE, .draws),
+  (.AISC, .SNI1729, .draws),
   (.ACI, .C201, .derives),
   (.ACI, .SNI2847, .draws),
   (.ACI, .NSRC, .draws),
+  (.ACI, .DS60, .draws),
   (.ACI, .E060, .draws),
+  (.ACI, .NTC, .draws),
+  (.AISC, .NTC, .draws),
   (.ACI, .BCPC, .draws),
   (.AISC, .C301, .derives),
   (.AISC, .NSRF, .draws),
+  (.AISC, .E090, .draws),
+  (.AISC, .NCH427, .draws),
   (.EN, .UKNA, .derives),
   (.EN, .NAS, .derives),
   (.EN, .TCVN9386, .draws),
@@ -196,6 +222,8 @@ def edges : List (Code × Code × Rel) := [
   (.EN, .ECP201, .draws),
   (.EN, .KZ, .draws),
   (.SP, .TCVN2737, .derives),
+  (.EN, .TCVN2737, .draws),
+  (.ASCE7, .TCVN2737, .draws),
   (.ASCE7, .NEC, .draws),
   (.ASCE7, .NSE, .draws),
   (.ACI, .NSE, .draws),
@@ -230,6 +258,7 @@ def edges : List (Code × Code × Rel) := [
   (.EN, .NTCIT, .draws),
   (.EN, .CTE, .resembles),
   (.EC2, .CE, .derives),
+  (.EC2, .NTCIT, .draws),
   (.EN, .SIA, .resembles),
   (.EN, .NPR9998, .draws)
 ]
@@ -249,6 +278,8 @@ def rank : Code → Nat
   | .NSR => 2
   | .NCH432 => 2
   | .NCH433 => 2
+  | .NCH2369 => 3
+  | .NBBO => 2
   | .TBDY => 1
   | .UBC => 0
   | .NSCP => 1
@@ -257,12 +288,15 @@ def rank : Code → Nat
   | .C201 => 1
   | .SNI2847 => 1
   | .NSRC => 1
+  | .DS60 => 1
   | .E060 => 1
   | .E030 => 0
   | .BCPC => 1
   | .AISC => 0
   | .C301 => 1
   | .NSRF => 1
+  | .E090 => 1
+  | .NCH427 => 1
   | .EN => 0
   | .UKNA => 1
   | .NAS => 1
@@ -272,18 +306,20 @@ def rank : Code → Nat
   | .NBR => 1
   | .TS500 => 1
   | .TS498 => 0
+  | .CYTHYE => 1
+  | .SNI1729 => 1
   | .SP => 0
   | .TCVN5574 => 1
   | .IR2800 => 2
   | .ECP201 => 1
   | .KZ => 1
-  | .TCVN2737 => 1
+  | .TCVN2737 => 2
   | .NEC => 2
   | .NSE => 2
   | .REP => 2
-  | .CSCR => 1
-  | .NTC => 0
-  | .RNC => 1
+  | .CSCR => 2
+  | .NTC => 1
+  | .RNC => 2
   | .PRBC => 2
   | .CHOC => 1
   | .CDCRD => 2
@@ -336,11 +372,13 @@ def adapters : List (String × Code) := [
   ("ts498-1997-wind", .TS498),
   ("ts498-1997-snow", .TS498),
   ("tbdy2018", .TBDY),
+  ("cythye-2018", .CYTHYE),
   ("nec15-basis", .NEC),
   ("nec15-loads", .NEC),
   ("nec15-wind", .NEC),
   ("nec15-hail", .NEC),
   ("nec15-seismic", .NEC),
+  ("nec15-steel", .NEC),
   ("ntc23-basis", .NTC),
   ("ntc23-loads", .NTC),
   ("ntc23-wind", .NTC),
@@ -364,24 +402,52 @@ def adapters : List (String × Code) := [
   ("bnbc2020-loads", .BNBC),
   ("bnbc2020-wind", .BNBC),
   ("bnbc2020-seismic", .BNBC),
+  ("bnbc2020-concrete", .BNBC),
+  ("bnbc2020-steel", .BNBC),
   ("nch3171-basis", .NCH433),
   ("nch1537-loads", .NCH433),
   ("nch431-snow", .NCH433),
   ("nch433-seismic", .NCH433),
+  ("nch2369-seismic", .NCH2369),
   ("nch432-wind", .NCH432),
   ("nch-1537", .NCH433),
+  ("nb1225002-basis", .NBBO),
+  ("nb1225002-loads", .NBBO),
+  ("nb1225003-wind", .NBBO),
+  ("nbds2023-seismic", .NBBO),
+  ("nb-1225002", .NBBO),
+  ("tcvn2737-basis", .TCVN2737),
+  ("tcvn2737-loads", .TCVN2737),
+  ("tcvn2737-wind", .TCVN2737),
+  ("tcvn-2737", .TCVN2737),
+  ("tcvn9386-seismic", .TCVN9386),
   ("bcp2021-basis", .BCP),
   ("bcp2021-loads", .BCP),
   ("bcp2021-wind", .BCP),
   ("bcp2021-seismic", .BCP),
+  ("sni1726-basis", .SNI1726),
+  ("sni1726-seismic", .SNI1726),
+  ("sni1727-loads", .SNI1727),
+  ("sni1727-wind", .SNI1727),
+  ("sni-1727", .SNI1727),
+  ("sni2847-2019", .SNI2847),
+  ("sni1729-2020", .SNI1729),
   ("nbr8681-basis", .NBR),
   ("nbr6120-loads", .NBR),
   ("nbr6123-wind", .NBR),
   ("nbr15421-seismic", .NBR),
+  ("nsr10-c-2010", .NSRC),
+  ("ds60-2011", .DS60),
+  ("e060-2009", .E060),
+  ("ntc-concreto-2023", .NTC),
   ("cirsoc301-2018", .C301),
   ("nsr10-f2", .NSRF),
   ("is800-2007", .IS),
+  ("nbr8800-2024", .NBR),
   ("nbr8800-2008", .NBR),
+  ("e090-2006", .E090),
+  ("nch427-2016", .NCH427),
+  ("ntc-acero-2023", .NTC),
   ("asce7-22", .ASCE7),
   ("cirsoc-101-2025", .C101),
   ("en-1990-1991", .EN),
@@ -396,7 +462,13 @@ def adapters : List (String × Code) := [
   ("bnbc-2020", .BNBC),
   ("bcp-2021", .BCP),
   ("en-1992-1-1", .EC2),
-  ("bs-en-1992-1-1", .BSEC2)
+  ("bs-en-1992-1-1", .BSEC2),
+  ("ce-anejo-19", .CE),
+  ("ce2021-concrete", .CE),
+  ("ce2021-steel", .CE),
+  ("ntc-2018-concrete", .NTCIT),
+  ("ntc2018-concrete", .NTCIT),
+  ("ntc2018-steel", .NTCIT)
 ]
 
 end Lineage

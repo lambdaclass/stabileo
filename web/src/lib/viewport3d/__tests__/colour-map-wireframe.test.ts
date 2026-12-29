@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { modelStore, resultsStore, uiStore } from '../../store';
 import { ElementsBatched } from '../../three/elements-batched';
 import { syncColorMap3D, syncVerificationLabels, type ResultsSyncContext } from '../results-sync';
+import { sampleMemberMap } from '../member-map-samples';
 import { computeEnvelope3D } from '../../engine/wasm-solver';
 import * as visuals from '../../three/selection-helpers';
 import { COLORS, axialForceColor } from '../../three/selection-helpers';
@@ -213,11 +214,88 @@ it('known wrong result: #2491 labels a visible frame whose axial record is absen
   eb.upsert(strut, 4, 0, 0, 4, 0, 3);
   publishAxial([{ elementId: tie, n: 5 }]);
   resultsStore.diagramType = 'axialColor';
+  resultsStore.showDiagramValues = false;
   const label = vi.spyOn(visuals, 'createTextSpriteCached').mockImplementation(() => new THREE.Sprite());
   try {
     const ctx = context(eb);
     syncVerificationLabels(ctx);
     expect(label.mock.calls).toEqual([[t('whatif.paint.axialUnavailable'), '#e8eef4', 32]]);
     expect(ctx.verificationLabelsGroup?.children.map(s => s.position.toArray())).toEqual([[4, 0.15, 1.5]]);
-  } finally { label.mockRestore(); }
+  } finally { label.mockRestore(); resultsStore.showDiagramValues = true; }
+});
+
+describe('values beside the coloured members in 3D', () => {
+  const texts = (ctx: ResultsSyncContext) => {
+    const label = vi.spyOn(visuals, 'createTextSpriteCached').mockImplementation(() => new THREE.Sprite());
+    try {
+      syncColorMap3D(ctx);
+      syncVerificationLabels(ctx);
+      return label.mock.calls.map((c) => c[0]);
+    } finally { label.mockRestore(); }
+  };
+  const drawn = (...ids: number[]) => {
+    const eb = new ElementsBatched();
+    ids.forEach((id, i) => eb.upsert(id, 4 * i, 0, 0, 4 * i + 4, 0, 0));
+    return context(eb);
+  };
+  beforeEach(() => {
+    resultsStore.clear3D();
+    uiStore.renderMode3D = 'wireframe';
+    uiStore.unitSystem = 'SI';
+    resultsStore.showDiagramValues = true;
+  });
+
+  it('writes the signed axial force of the member colour, and follows Show values', () => {
+    const { tie, strut } = twoBarModel();
+    publishAxial([{ elementId: tie, n: 120 }, { elementId: strut, n: -80 }]);
+    resultsStore.diagramType = 'axialColor';
+    expect(texts(drawn(tie, strut))).toEqual(['+120.0 kN', '-80.0 kN']);
+    resultsStore.showDiagramValues = false;
+    expect(texts(drawn(tie, strut))).toEqual([]);
+  });
+
+  /** A simple span whose largest moment is between the map's stations. */
+  function simpleSpan(force = -30) {
+    modelStore.clear();
+    for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
+    uiStore.analysisMode = '3d'; uiStore.includeSelfWeight = false;
+    const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(6, 0, 0);
+    const id = modelStore.addElement(a, b, 'frame');
+    modelStore.addSupport(a, 'pinned3d');
+    modelStore.addSupport(b, 'custom3d', undefined, { dofRestraints: { tx: false, ty: true, tz: true, rx: true, ry: false, rz: false } });
+    modelStore.addPointLoadOnElement3D(id, 2, 0, force);
+    const r = modelStore.solve3D(false, false, false);
+    if (!r || typeof r === 'string') throw Error(String(r));
+    return { id, r };
+  }
+
+  it.each([-30, 30])('writes the peak along the member of the colour map, in its unit (%s kN)', (force) => {
+    const { id, r } = simpleSpan(force);
+    resultsStore.setResults3D(r);
+    resultsStore.diagramType = 'colorMap';
+    resultsStore.colorMapKind = 'momentY';
+    expect(texts(drawn(id))).toEqual(['40.00 kN·m']);
+    expect(resultsStore.colourScale!.max).toBeCloseTo(40, 3);
+    resultsStore.colorMapKind = 'sigmaMax';
+    const [stress] = texts(drawn(id));
+    expect(stress).toMatch(/ MPa$/);
+    expect(parseFloat(stress!)).toBeCloseTo(resultsStore.colourScale!.max, 0);
+    resultsStore.showDiagramValues = false;
+    expect(texts(drawn(id))).toEqual([]);
+  });
+
+  it('reads an envelope from its curves, and writes no stress for one', () => {
+    const { id, r } = simpleSpan();
+    resultsStore.setCombinationResults3D(new Map([[1, r]]), new Map(), computeEnvelope3D([r])!);
+    resultsStore.activeView = 'envelope';
+    resultsStore.diagramType = 'colorMap';
+    resultsStore.colorMapKind = 'momentY';
+    const [moment] = texts(drawn(id));
+    expect(parseFloat(moment!)).toBeGreaterThan(39);
+    expect(parseFloat(moment!)).toBeLessThanOrEqual(40);
+    resultsStore.colorMapKind = 'vonMises';
+    expect(texts(drawn(id))).toEqual([]);
+    const forces = new Map(r.elementForces.map((f) => [f.elementId, f]));
+    expect(sampleMemberMap([id], forces, 'vonMises', computeEnvelope3D([r])).samples.size).toBe(0);
+  });
 });

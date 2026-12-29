@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { cirsoc303Request, cirsoc303Rows, type ColdFormedMemberInput, type Cirsoc303Result } from '../cirsoc303';
+import { coldFormedCodeOf } from '../../cold-formed-codes';
 
 const tuple = (MWeak: number) => ({ N: 0, MStrong: 2, MWeak, VStrong: 1, VWeak: 0, comboId: 1, comboName: '1.2D+1.6L', t: 0.5 });
 
@@ -32,5 +33,31 @@ describe('the CIRSOC 303 request read from the model', () => {
     };
     const [row] = cirsoc303Rows(result);
     expect([row!.demand, row!.capacity, row!.unit]).toEqual([3, 6, 'kN']);
+  });
+
+  it('names the specification to the engine and on its rows', () => {
+    expect(cirsoc303Request(input(0))!.member.code).toBeUndefined();
+    expect(cirsoc303Request({ ...input(0), code: 'nch427-2-2019' })!.member.code).toBe('nch427-2-2019');
+    const result: Cirsoc303Result = {
+      elementId: 7, unityRatio: 0.5, governingCheck: 'flexureCrippling1', pass: true, unevaluated: [], notes: [],
+      checks: [{ id: 'flexureCrippling1', demand: 0.6, capacity: 1.197, ratio: 0.5, pass: true, clause: 'C3.5.2', steps: [] }],
+    };
+    const [own] = cirsoc303Rows(result), [chile] = cirsoc303Rows(result, 'nch427-2-2019');
+    expect([own!.code, own!.edition]).toEqual(['cirsoc-303', '2009']);
+    expect([String(chile!.code), chile!.edition]).toEqual(['nch-427-2', '2019']);
+    expect(own!.formula).toContain('1,42');
+    expect(chile!.formula).toContain('0,91');
+  });
+
+  it('reads NBR 14762 beside NBR 8800, with the shear modulus the code states', () => {
+    expect(coldFormedCodeOf('nbr8800-2024')).toBe('nbr14762-2010');
+    const member = cirsoc303Request({ ...input(0), code: 'nbr14762-2010' })!.member;
+    expect([member.code, member.G]).toEqual(['nbr14762-2010', 77000]);
+    const result: Cirsoc303Result = {
+      elementId: 7, unityRatio: 0.5, governingCheck: 'tension', pass: true, unevaluated: [], notes: [],
+      checks: [{ id: 'tension', demand: 3, capacity: 6, ratio: 0.5, pass: true, clause: '9.6.2', steps: [] }],
+    };
+    const [row] = cirsoc303Rows(result, 'nbr14762-2010');
+    expect([String(row!.code), row!.edition, row!.clause]).toEqual(['nbr-14762', '2010', '9.6.2']);
   });
 });

@@ -149,6 +149,8 @@ export interface ModelSnapshot {
   jointDesigns?: StoredJointDesigns;
 }
 
+export interface SelfWeightSetting { on: boolean; caseId: number | null }
+
 const MAX_HISTORY = 50;
 
 /** A step taken in the plane workspace has no space view to come back to: its model is a plane one. */
@@ -200,6 +202,21 @@ function createHistoryStore() {
   const selNow = () => selection?.get() ?? null;
   // The supports and loads selected are not part of the entry; whatever the step took away is let go.
   const selRestore = (s: SelectionState | null) => { if (s && selection) selection.set(s); pruneStaleSelection(); pruneDeletedMembers(); };
+  /*
+   * Self-weight as the step taken from an entry changed it. The setting is kept outside the model
+   * and a step leaves it alone, except this one: an applied AI draft set it along with the model,
+   * so the two go back and forth together while `mark` is still the UI store's, which is to say
+   * while nobody has set it since. Kept beside the entries, by identity: nothing of it is saved.
+   */
+  const selfWeightSteps = new WeakMap<object, { before: SelfWeightSetting; after: SelfWeightSetting; mark: number }>();
+  // A setting somebody set since is theirs: it stays, and the tie ends there instead of going on to the other stack.
+  const carrySelfWeight = (left: ModelSnapshot, to: 'before' | 'after', onto: ModelSnapshot | undefined) => {
+    const tied = selfWeightSteps.get(left);
+    if (!tied || !onto || uiStore.selfWeightMark !== tied.mark) return;
+    uiStore.includeSelfWeight = tied[to].on;
+    uiStore.selfWeightCaseId = tied[to].caseId;
+    selfWeightSteps.set(onto, { ...tied, mark: uiStore.selfWeightMark });
+  };
 
   const store = {
     get canUndo() { return undoStack.length > 0; },
@@ -269,6 +286,7 @@ function createHistoryStore() {
       if (prev.presentation3D) uiStore.viewportPresentation3D = prev.presentation3D;
       else if (uiStore.is3DWorkspace) uiStore.choosePresentation3D();
       selRestore(prevSel);
+      carrySelfWeight(prev, 'before', redoStack[redoStack.length - 1]);
     },
 
     redo(): void {
@@ -295,6 +313,13 @@ function createHistoryStore() {
       if (next.presentation3D) uiStore.viewportPresentation3D = next.presentation3D;
       else if (uiStore.is3DWorkspace) uiStore.choosePresentation3D();
       selRestore(nextSel);
+      carrySelfWeight(next, 'after', undoStack[undoStack.length - 1]);
+    },
+
+    /** Ties the self-weight an applied draft set to the draft's own step, wherever it is in the stack by now: undoing that step gives `before` back and redoing it `after`, each only while nobody has set it since. */
+    tieSelfWeight(step: object | null, before: SelfWeightSetting, after: SelfWeightSetting): void {
+      const entry = undoStack.find((s) => s === step);
+      if (entry) selfWeightSteps.set(entry, { before, after, mark: uiStore.selfWeightMark });
     },
 
     clear(): void {

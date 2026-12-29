@@ -7,7 +7,7 @@ describe('the truss atlas', () => {
   it('carries the provenance of both sweeps and a scenario per row', () => {
     const t = atlasTable();
     expect(t.schema).toBe(ATLAS_SCHEMA);
-    expect(t.provenance.sources.map((s) => s.id)).toEqual(['atlas-v0', 'atlas-v1']);
+    expect(t.provenance.sources.map((s) => s.id)).toEqual(['atlas-v1', 'atlas-v1-302']);
     for (const s of t.provenance.sources) expect(s.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(t.rows.length).toBeGreaterThan(4000);
     expect(t.rows.every((r) => t.scenarios[r[0]] !== undefined)).toBe(true);
@@ -16,13 +16,13 @@ describe('the truss atlas', () => {
     expect([...used].filter((p) => !findProfile(p))).toEqual([]);
   });
 
-  it('reads a base case (gravity, 6 m apart, braced at every node) as v0 computed it, the lightest typology first', () => {
+  it('reads a base case (gravity, 6 m apart, braced at every node) as the sweep under CIRSOC 302 computed it, the lightest typology first', () => {
     const a = queryAtlas({ spanM: 12, liveKnM2: 0.5, deflection: 300 });
     expect(a.inDomain).toBe(true);
     if (!a.inDomain) return;
     const pratt = a.rows.find((r) => r.typology === 'pratt')!;
-    expect(pratt).toMatchObject({ spanOverDepth: 8, band: [7, 10], panels: 6, kgM2: 2.17, interpolated: false });
-    expect(pratt.profiles.topChord).toBe('CF SHS 60x60x3');
+    expect(pratt).toMatchObject({ spanOverDepth: 7, panels: 4, kgM2: 2.28, interpolated: false, source: 'atlas-v1-302' });
+    expect(pratt.profiles.topChord).toBe('CF SHS 70x70x3');
     expect(a.rows.map((r) => r.kgM2)).toEqual([...a.rows.map((r) => r.kgM2)].sort((x, y) => x - y));
   });
 

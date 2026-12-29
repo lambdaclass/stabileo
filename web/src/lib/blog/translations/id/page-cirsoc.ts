@@ -44,7 +44,7 @@ const body: StandingPage['i18n']['en'] = {
           "Dalam pengembangan; 2 dari 4 pasal diperiksa terhadap contoh yang dipublikasikan"
         ],
         [
-          "CIRSOC 201 — pondasi telapak",
+          "CIRSOC 201 — fondasi telapak",
           "Tekanan tanah, geser, geser pons dan lentur",
           "Dalam pengembangan; dibandingkan dengan implementasi kedua"
         ],

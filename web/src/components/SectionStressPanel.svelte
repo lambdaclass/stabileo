@@ -14,6 +14,7 @@
    */
   let { docked = false }: { docked?: boolean } = $props();
   // A member of variable section is read with its section at the station (`section/variable.ts`).
+  import { forceSymbol, planeForceSymbol } from '../lib/i18n/force-symbols';
   import { memberSectionAt } from '../lib/section/variable';
   import { modelStore, resultsStore, uiStore, tourStore } from '../lib/store';
   import { t } from '../lib/i18n';
@@ -1069,15 +1070,15 @@
         <!-- 3D: 6 internal forces in 2 rows -->
         <div class="ssp-forces">
           <div class="ssp-force">
-            <span class="ssp-force-label">N</span>
+            <span class="ssp-force-label">{forceSymbol('N')}</span>
             <span class="ssp-force-value">{fF(analysis3D.N)}</span>
           </div>
           <div class="ssp-force">
-            <span class="ssp-force-label">V<sub>y</sub></span>
+            <span class="ssp-force-label">{forceSymbol('Vy')[0]}<sub>y</sub></span>
             <span class="ssp-force-value">{fF(analysis3D.Vy)}</span>
           </div>
           <div class="ssp-force">
-            <span class="ssp-force-label">V<sub>z</sub></span>
+            <span class="ssp-force-label">{forceSymbol('Vz')[0]}<sub>z</sub></span>
             <span class="ssp-force-value">{fF(analysis3D.Vz)}</span>
           </div>
           <span class="ssp-help" title={t('stress.forces3dHelp')}>?</span>
@@ -1101,15 +1102,15 @@
         <!-- Rotated 2D: show decomposed biaxial forces -->
         <div class="ssp-forces">
           <div class="ssp-force">
-            <span class="ssp-force-label">N</span>
+            <span class="ssp-force-label">{forceSymbol('N')}</span>
             <span class="ssp-force-value">{fF(analysis3D.N)}</span>
           </div>
           <div class="ssp-force">
-            <span class="ssp-force-label">V<sub>y</sub></span>
+            <span class="ssp-force-label">{forceSymbol('Vy')[0]}<sub>y</sub></span>
             <span class="ssp-force-value">{fF(analysis3D.Vy)}</span>
           </div>
           <div class="ssp-force">
-            <span class="ssp-force-label">V<sub>z</sub></span>
+            <span class="ssp-force-label">{forceSymbol('Vz')[0]}<sub>z</sub></span>
             <span class="ssp-force-value">{fF(analysis3D.Vz)}</span>
           </div>
           <span class="ssp-help" title={t('stress.rotDecompHelp').replace('{angle}', String(querySec?.rotation ?? 0))}>?</span>
@@ -1128,15 +1129,15 @@
       {:else if analysis2D}
         <div class="ssp-forces">
           <div class="ssp-force">
-            <span class="ssp-force-label">N</span>
+            <span class="ssp-force-label">{planeForceSymbol('N')}</span>
             <span class="ssp-force-value">{fF(analysis2D.N)}</span>
           </div>
           <div class="ssp-force">
-            <span class="ssp-force-label">V</span>
+            <span class="ssp-force-label">{planeForceSymbol('V')}</span>
             <span class="ssp-force-value">{fF(analysis2D.V)}</span>
           </div>
           <div class="ssp-force">
-            <span class="ssp-force-label">M</span>
+            <span class="ssp-force-label">{planeForceSymbol('M')}</span>
             <span class="ssp-force-value">{fM(-analysis2D.M)}</span>
           </div>
           <span class="ssp-help" title={t('stress.forces2dHelp')}>?</span>

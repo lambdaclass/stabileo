@@ -10,10 +10,13 @@ import { PERU_FAMILY } from '../peru/family';
 import { BANGLADESH_FAMILY } from '../bangladesh/family';
 import { PAKISTAN_FAMILY } from '../pakistan/family';
 import { CHILE_FAMILY } from '../chile/family';
+import { BOLIVIA_FAMILY } from '../bolivia/family';
+import { VIETNAM_FAMILY } from '../vietnam/family';
+import { INDONESIA_FAMILY } from '../indonesia/family';
 import type { AnyLoadCode } from './load-codes';
 
 export { systemPermitted } from '../asce7/seismic-systems';
 
 export function internationalLoadCodes(): readonly AnyLoadCode[] {
-  return [...europeanLoadCodes('eurocode'), ...europeanLoadCodes('uk'), ...ASCE7_FAMILY, ...TURKEY_FAMILY, ...ECUADOR_FAMILY, ...BRAZIL_FAMILY, ...MEXICO_FAMILY, ...INDIA_FAMILY, ...COLOMBIA_FAMILY, ...PERU_FAMILY, ...BANGLADESH_FAMILY, ...PAKISTAN_FAMILY, ...CHILE_FAMILY];
+  return [...europeanLoadCodes('eurocode'), ...europeanLoadCodes('uk'), ...ASCE7_FAMILY, ...TURKEY_FAMILY, ...ECUADOR_FAMILY, ...BRAZIL_FAMILY, ...MEXICO_FAMILY, ...INDIA_FAMILY, ...COLOMBIA_FAMILY, ...PERU_FAMILY, ...BANGLADESH_FAMILY, ...PAKISTAN_FAMILY, ...CHILE_FAMILY, ...BOLIVIA_FAMILY, ...VIETNAM_FAMILY, ...INDONESIA_FAMILY];
 }

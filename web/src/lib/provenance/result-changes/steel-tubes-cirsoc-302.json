@@ -1,0 +1,62 @@
+{
+  "id": "steel-tubes-cirsoc-302",
+  "date": "2026-12-28",
+  "prs": [
+    3117
+  ],
+  "area": "design",
+  "when": {
+    "allOf": [
+      [
+        "steelCirsoc301"
+      ],
+      [
+        "steelTubes"
+      ]
+    ]
+  },
+  "quantities": [
+    "member",
+    "steel"
+  ],
+  "title": {
+    "en": "Steel tubes by CIRSOC 302",
+    "es": "Tubos de acero por CIRSOC 302",
+    "pt": "Tubos de aço pela CIRSOC 302",
+    "de": "Stahlhohlprofile nach CIRSOC 302",
+    "fr": "Tubes en acier selon CIRSOC 302",
+    "hu": "Acél zártszelvények a CIRSOC 302 szerint",
+    "tr": "CIRSOC 302’ye göre çelik borular",
+    "it": "Tubi in acciaio secondo CIRSOC 302",
+    "nl": "Stalen buisprofielen volgens CIRSOC 302",
+    "zh": "按 CIRSOC 302 验算的钢管",
+    "ru": "Стальные трубы по CIRSOC 302",
+    "id": "Pipa baja menurut CIRSOC 302",
+    "ja": "CIRSOC 302 による鋼管",
+    "vi": "Ống thép theo CIRSOC 302",
+    "ko": "CIRSOC 302에 따른 강관",
+    "pl": "Rury stalowe według CIRSOC 302"
+  },
+  "explanation": {
+    "en": "CIRSOC 301-2018 covers only seamless round tubes and leaves rectangular tubes and seamed round ones to CIRSOC 302-2005, but every tube was checked with CIRSOC 301’s factors. A seamed rectangular tube now takes φ = 0.85 in tension yielding, flexure and shear, 0.80 in compression and 0.70 in rupture, with CIRSOC 302’s wall limits, effective widths and shear on both walls. Torsion above 20 % of its strength joins the interaction (7.2.1). A section that does not say whether its tube has a seam is read both ways. Strengths can fall by about 6 % and shear can change more. Welded truss joints between tubes take its 9.4. Re-run the steel check.",
+    "es": "CIRSOC 301-2018 cubre sólo los tubos circulares sin costura y deja los rectangulares y los circulares con costura a CIRSOC 302-2005, pero todos los tubos se verificaban con los factores de CIRSOC 301. Un tubo rectangular con costura ahora toma φ = 0,85 en fluencia por tracción, flexión y corte, 0,80 en compresión y 0,70 en rotura, con los límites de pared, los anchos efectivos y el corte de CIRSOC 302. La torsión que supera el 20 % de su resistencia entra en la interacción (7.2.1). Si la sección no dice si el tubo tiene costura, se lee de las dos formas. Las resistencias pueden bajar cerca de un 6 % y el corte puede cambiar más. Los nudos soldados entre tubos de reticulados también pasan a su 9.4. Volvé a correr la verificación de acero.",
+    "pt": "A CIRSOC 301-2018 cobre só os tubos circulares sem costura e deixa os retangulares e os circulares com costura à CIRSOC 302-2005, mas todos os tubos eram verificados com os fatores da CIRSOC 301. Um tubo retangular com costura agora toma φ = 0,85 em escoamento por tração, flexão e cortante, 0,80 em compressão e 0,70 em ruptura, com os limites de parede, as larguras efetivas e o cortante da CIRSOC 302. A torção acima de 20 % da sua resistência entra na interação (7.2.1). Se a seção não diz se o tubo tem costura, ela é lida das duas formas. As resistências podem cair cerca de 6 % e o cortante pode mudar mais. Os nós soldados entre tubos de treliças também passam à sua seção 9.4. Refaça a verificação de aço.",
+    "de": "CIRSOC 301-2018 gilt nur für nahtlose runde Hohlprofile und überlässt rechteckige und runde mit Naht der CIRSOC 302-2005; dennoch wurden alle Hohlprofile mit den Beiwerten der CIRSOC 301 nachgewiesen. Ein rechteckiges Hohlprofil mit Naht erhält nun φ = 0,85 bei Fließen unter Zug, Biegung und Schub, 0,80 bei Druck und 0,70 bei Bruch, mit den Wandgrenzen, wirksamen Breiten und dem Schub der CIRSOC 302. Torsion über 20 % ihrer Tragfähigkeit geht in die Interaktion ein (7.2.1). Sagt der Querschnitt nichts zur Naht, wird er auf beide Arten gelesen. Tragfähigkeiten können um etwa 6 % sinken, der Schub kann sich stärker ändern. Geschweißte Fachwerkknoten zwischen Hohlprofilen folgen nun ebenfalls 9.4. Den Stahlnachweis erneut ausführen.",
+    "fr": "CIRSOC 301-2018 ne couvre que les tubes ronds sans soudure et laisse les tubes rectangulaires et les ronds soudés à CIRSOC 302-2005, mais tous les tubes étaient vérifiés avec les coefficients de CIRSOC 301. Un tube rectangulaire soudé prend désormais φ = 0,85 en plastification en traction, flexion et cisaillement, 0,80 en compression et 0,70 en rupture, avec les limites de paroi, les largeurs efficaces et le cisaillement de CIRSOC 302. La torsion au-delà de 20 % de sa résistance entre dans l’interaction (7.2.1). Si la section ne dit pas si le tube est soudé, elle est lue des deux façons. Les résistances peuvent baisser d’environ 6 % et le cisaillement peut changer davantage. Les nœuds soudés entre tubes de treillis passent aussi à son 9.4. Relancez la vérification acier.",
+    "hu": "A CIRSOC 301-2018 csak a varrat nélküli kör csövekre vonatkozik, a négyszög és a varratos kör zártszelvényeket a CIRSOC 302-2005-re bízza, mégis minden csövet a CIRSOC 301 tényezőivel ellenőriztünk. A varratos négyszög zártszelvény most φ = 0,85 értéket kap húzási folyásra, hajlításra és nyírásra, 0,80-at nyomásra és 0,70-et szakadásra, a CIRSOC 302 falkarcsúsági határaival, hatékony szélességeivel és nyírásával. Az ellenállás 20 %-át meghaladó csavarás bekerül az interakcióba (7.2.1). Ha a keresztmetszet nem adja meg, van-e varrat, mindkét módon kiolvassuk. Az ellenállás mintegy 6 %-kal csökkenhet, a nyírás ennél jobban is változhat. A rácsos tartók hegesztett csőcsomópontjai is a 9.4 szerint készülnek. Futtassa újra az acélellenőrzést.",
+    "tr": "CIRSOC 301-2018 yalnız dikişsiz dairesel boruları kapsar; dikdörtgen boruları ve dikişli dairesel boruları CIRSOC 302-2005’e bırakır, ama bütün borular CIRSOC 301 katsayılarıyla kontrol ediliyordu. Dikişli dikdörtgen boru artık çekmede akma, eğilme ve kesmede φ = 0,85, basınçta 0,80 ve kopmada 0,70 alır; cidar sınırları, etkin genişlikler ve kesme CIRSOC 302’dendir. Dayanımının %20’sini aşan burulma etkileşime girer (7.2.1). Kesit borunun dikişli olup olmadığını belirtmiyorsa iki şekilde de okunur. Dayanımlar yaklaşık %6 düşebilir, kesme daha çok değişebilir. Kafes sistemlerde borular arası kaynaklı düğümler de 9.4’e göre denetlenir. Çelik kontrolünü yeniden çalıştırın.",
+    "it": "La CIRSOC 301-2018 copre solo i tubi tondi senza saldatura e lascia i rettangolari e i tondi saldati alla CIRSOC 302-2005, ma tutti i tubi erano verificati con i coefficienti della CIRSOC 301. Un tubo rettangolare saldato ora prende φ = 0,85 a snervamento in trazione, flessione e taglio, 0,80 in compressione e 0,70 a rottura, con i limiti di parete, le larghezze efficaci e il taglio della CIRSOC 302. La torsione oltre il 20 % della sua resistenza entra nell’interazione (7.2.1). Se la sezione non dice se il tubo è saldato, si legge in entrambi i modi. Le resistenze possono scendere di circa il 6 % e il taglio può cambiare di più. Anche i nodi saldati tra tubi delle travi reticolari passano al suo 9.4. Rilancia la verifica dell’acciaio.",
+    "nl": "CIRSOC 301-2018 geldt alleen voor naadloze ronde buizen en laat rechthoekige buizen en ronde buizen met naad aan CIRSOC 302-2005 over, maar alle buizen werden met de factoren van CIRSOC 301 getoetst. Een rechthoekige buis met naad krijgt nu φ = 0,85 bij vloeien op trek, buiging en afschuiving, 0,80 op druk en 0,70 bij breuk, met de wandgrenzen, effectieve breedten en afschuiving van CIRSOC 302. Torsie boven 20 % van haar sterkte telt mee in de interactie (7.2.1). Zegt de doorsnede niet of de buis een naad heeft, dan wordt ze op beide manieren gelezen. Sterkten kunnen zo’n 6 % dalen en de afschuiving kan meer veranderen. Gelaste vakwerkknopen tussen buizen volgen nu ook 9.4. Voer de staaltoetsing opnieuw uit.",
+    "zh": "CIRSOC 301-2018 只适用于无缝圆管，矩形管和有缝圆管交由 CIRSOC 302-2005，但过去所有钢管都按 CIRSOC 301 的系数验算。有缝矩形管现在取：受拉屈服、受弯和受剪 φ = 0.85，受压 0.80，断裂 0.70，并采用 CIRSOC 302 的壁厚限值、有效宽度和受剪公式。扭矩超过其承载力的 20% 时计入相互作用（7.2.1）。截面未说明钢管是否有缝时，按两种情况分别计算。承载力可能降低约 6%，受剪变化可能更大。桁架钢管焊接节点也改按其第 9.4 条验算。请重新运行钢结构验算。",
+    "ru": "CIRSOC 301-2018 распространяется только на бесшовные круглые трубы, а прямоугольные и круглые со швом оставляет CIRSOC 302-2005, но все трубы проверялись с коэффициентами CIRSOC 301. Прямоугольная труба со швом теперь получает φ = 0,85 при текучести на растяжение, изгибе и сдвиге, 0,80 при сжатии и 0,70 при разрыве, с пределами стенок, эффективной шириной и сдвигом по CIRSOC 302. Кручение свыше 20 % его прочности входит во взаимодействие (7.2.1). Если в сечении не указано, есть ли у трубы шов, оно читается обоими способами. Прочность может снизиться примерно на 6 %, сдвиг может измениться сильнее. Сварные узлы ферм из труб также проверяются по 9.4. Повторите проверку стали.",
+    "id": "CIRSOC 301-2018 hanya mencakup pipa bulat tanpa kampuh dan menyerahkan pipa persegi serta pipa bulat berkampuh ke CIRSOC 302-2005, tetapi semua pipa diperiksa dengan faktor CIRSOC 301. Pipa persegi berkampuh kini memakai φ = 0,85 untuk leleh tarik, lentur, dan geser, 0,80 untuk tekan, dan 0,70 untuk putus, dengan batas dinding, lebar efektif, dan geser dari CIRSOC 302. Torsi di atas 20 % kekuatannya masuk ke interaksi (7.2.1). Bila penampang tidak menyebut ada tidaknya kampuh, keduanya dibaca. Kekuatan dapat turun sekitar 6 % dan geser dapat berubah lebih besar. Buhul las antarpipa pada rangka batang juga memakai 9.4. Jalankan ulang pemeriksaan baja.",
+    "ja": "CIRSOC 301-2018 の対象は継目なし円形鋼管だけで、角形鋼管と継目のある円形鋼管は CIRSOC 302-2005 に委ねられていますが、これまで全ての鋼管を CIRSOC 301 の係数で照査していました。継目のある角形鋼管は、引張降伏・曲げ・せん断で φ = 0.85、圧縮で 0.80、破断で 0.70 とし、幅厚比の限界、有効幅、せん断も CIRSOC 302 によります。ねじりが耐力の 20 % を超えると相互作用（7.2.1）に加わります。断面に継目の有無が示されていない場合は両方で計算します。耐力は約 6 % 下がることがあり、せん断はさらに変わることがあります。トラスの鋼管溶接節点も 9.4 によります。鋼材照査をやり直してください。",
+    "vi": "CIRSOC 301-2018 chỉ áp dụng cho ống tròn không mối hàn và giao ống chữ nhật cùng ống tròn có mối hàn cho CIRSOC 302-2005, nhưng trước đây mọi ống đều được kiểm tra với hệ số của CIRSOC 301. Ống chữ nhật có mối hàn nay lấy φ = 0,85 khi chảy do kéo, uốn và cắt, 0,80 khi nén và 0,70 khi đứt, với giới hạn thành ống, bề rộng hữu hiệu và lực cắt theo CIRSOC 302. Xoắn vượt 20 % cường độ của nó được đưa vào tương tác (7.2.1). Nếu tiết diện không nêu ống có mối hàn hay không, nó được tính theo cả hai cách. Cường độ có thể giảm khoảng 6 % và lực cắt có thể thay đổi nhiều hơn. Nút hàn giữa các ống trong giàn cũng theo mục 9.4. Hãy chạy lại kiểm tra thép.",
+    "ko": "CIRSOC 301-2018은 이음매 없는 원형 강관만 다루고 각형 강관과 이음매 있는 원형 강관은 CIRSOC 302-2005에 맡기지만, 지금까지 모든 강관을 CIRSOC 301의 계수로 검토했습니다. 이음매 있는 각형 강관은 이제 인장 항복·휨·전단에 φ = 0.85, 압축에 0.80, 파단에 0.70을 쓰고 판폭두께비 한계, 유효폭, 전단은 CIRSOC 302를 따릅니다. 비틀림이 그 강도의 20 %를 넘으면 상호작용(7.2.1)에 포함됩니다. 단면에 이음매 여부가 없으면 두 경우로 모두 검토합니다. 강도는 약 6 % 낮아질 수 있고 전단은 더 크게 달라질 수 있습니다. 트러스의 강관 용접 절점도 9.4를 따릅니다. 강재 검토를 다시 실행하세요.",
+    "pl": "CIRSOC 301-2018 obejmuje tylko okrągłe rury bez szwu, a prostokątne i okrągłe ze szwem pozostawia CIRSOC 302-2005, lecz wszystkie rury sprawdzano ze współczynnikami CIRSOC 301. Rura prostokątna ze szwem otrzymuje teraz φ = 0,85 przy uplastycznieniu od rozciągania, zginaniu i ścinaniu, 0,80 przy ściskaniu i 0,70 przy zerwaniu, z granicami ścianek, szerokościami efektywnymi i ścinaniem według CIRSOC 302. Skręcanie powyżej 20 % swojej nośności wchodzi do interakcji (7.2.1). Jeśli przekrój nie podaje, czy rura ma szew, odczytuje się go na oba sposoby. Nośności mogą spaść o około 6 %, a ścinanie może zmienić się bardziej. Spawane węzły kratownic z rur także sprawdza się według 9.4. Uruchom ponownie sprawdzenie stali."
+  },
+  "changelog": {
+    "file": "docs/results-changes/steel-tubes-cirsoc-302.md",
+    "heading": "Steel tubes are checked by CIRSOC 302-2005 (2026-12-28)"
+  }
+}

@@ -125,6 +125,11 @@ const messages: Translations = {
   "loads.nec.seismic.derivation.torsion": "우발 비틀림: 질량을 최대 층 치수의 ±{e} % 이동 (§6.3.6).",
   "loads.nec.seismic.note.modalIgnored": "요청한 모드 해석은 쓰지 않습니다: 이 계획은 NEC-SE-DS의 정적 방법(§6.3)을 적용합니다.",
   "loads.nec.seismic.note.notCovered": "연직 성분(§3.4), 비틀림 비정형 계수 Ax(§6.3.7), P-Δ 효과(§6.3.8), 층간변위 검토(§6.3.9)는 생성하지 않습니다: 별도로 검토하세요.",
+  "regulations.name.necAc": "NEC-SE-AC ({edition})",
+  "steelSheet.country.EC": "에콰도르",
+  "steelSheet.necAc.basis": "{clause}: NEC-SE-AC은 ANSI/AISC 360-10을 채택합니다. 계산 과정은 AISC 360({aisc})의 식과 조항 번호로 쓰며, 여기서는 그것이 NEC-SE-AC의 것입니다.",
+  "steelSheet.necAc.held": "{clause}은(는) 평가 안 됨: AISC 360-22({aisc})는 이 검토를 NEC-SE-AC이 채택한 AISC 360-10과 다르게 쓰며, 2010년판은 구현되어 있지 않습니다.",
+  "steelSheet.necAc.scope": "NEC-SE-AC의 AISC 360-10이 같은 내용을 정하는 곳에서는 AISC 360-22 부재 검토기를 씁니다(D, E3, F2, F3, F6~F8, G, H). 평가 안 됨: 압축을 받는 세장 판요소 부재(E7), 압축을 받는 앵글과 조립 부재(E5, E6), 휨을 받는 세장 웨브(F4, F5), T형강, 앵글, 중실 단면(F9~F13), h/tw가 1.10·√(5·E/Fy)를 넘는 웨브. NEC-SE-AC 5~9절의 내진 요건도 평가하지 않습니다.",
 };
 
 export default messages;

@@ -107,6 +107,7 @@ export interface TabState {
   // Other per-tab settings
   includeSelfWeight: boolean;
   selfWeightCaseId?: number | null;
+  selfWeightMark?: number;
   liveCalc: boolean;
   // Viewport state (2D)
   zoom: number;
@@ -232,6 +233,7 @@ function createTabManager() {
       // Other per-tab settings
       includeSelfWeight: uiStore.includeSelfWeight,
       selfWeightCaseId: uiStore.selfWeightCaseId,
+      selfWeightMark: uiStore.selfWeightMark,
       liveCalc: uiStore.liveCalc,
       // Viewport state
       zoom: uiStore.zoom,
@@ -348,6 +350,7 @@ function createTabManager() {
       uiStore.selfWeightCaseId = state.selfWeightCaseId ?? null;
       // A tab kept by an older session has no case at all: its self-weight was in every D case.
       noteBasicSelfWeightRuleIfNeeded(state.selfWeightCaseId !== undefined, state.analysisMode);
+      if (state.selfWeightMark !== undefined) uiStore.selfWeightMark = state.selfWeightMark;
       onProjectOpened(state.modelSnapshot, state.analysisMode);
       viewVisibility.showAll();
       uiStore.liveCalc = state.liveCalc;
