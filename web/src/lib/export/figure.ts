@@ -8,6 +8,7 @@
  * copy of the picture with a caption band under it. One routine for the PNG export and the
  * report's figures.
  */
+import { forceSymbol, planeForceSymbol } from '../i18n/force-symbols';
 import { resultCaseName } from '../engine/settlement-case';
 import { axesStore } from '../axes/axes.svelte';
 import { caseNameIn, combinationNameIn } from '../axes/case-names';
@@ -36,6 +37,8 @@ const QUANTITY: Record<string, string> = {
   momentZ: 'Mz', momentY: 'My', shearY: 'Vy', shearZ: 'Vz', axial: 'N', torsion: 'T', moment: 'M', shear: 'V',
 };
 
+const quantitySymbol = (k: string) => (k === 'moment' || k === 'shear' ? planeForceSymbol(QUANTITY[k]!) : forceSymbol(QUANTITY[k] ?? k));
+
 /** Which result set is on screen, by name. */
 export function resultSetName(f: AxesFrame = axesStore.frame): string {
   const v = resultsStore.activeView;
@@ -62,8 +65,8 @@ export function figureCaption(): string {
     const k = resultsStore.colorMapKind;
     what = k === 'shellVonMises' || k === 'shellBending' || (k === 'stress' && resultsStore.stressShowShells)
       ? t(shellComponentLabelKey(resultsStore.shellContourComponent))
-      : QUANTITY[k] ?? k;
-  } else if (dt !== 'none') what = QUANTITY[dt] ?? dt;
+      : quantitySymbol(k);
+  } else if (dt !== 'none') what = quantitySymbol(dt);
   const name = modelStore.model.name?.trim();
   const set = resultsStore.results3D || resultsStore.results ? resultSetName() : '';
   return [name, [set, what].filter(Boolean).join(': ')].filter(Boolean).join(' — ');
@@ -87,7 +90,7 @@ export function figureLegend(): FigureLegend | null {
   }
   const s = resultsStore.colourScale;
   if (s && s.source === colourScaleSource()) {
-    return { title: QUANTITY[k] ?? k, unit: s.unit, min: 0, max: s.max, colourAt: (u) => colourRampCss(Math.max(0, Math.min(1, u))) };
+    return { title: quantitySymbol(k), unit: s.unit, min: 0, max: s.max, colourAt: (u) => colourRampCss(Math.max(0, Math.min(1, u))) };
   }
   return null;
 }

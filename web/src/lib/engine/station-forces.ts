@@ -36,6 +36,15 @@ export interface StationForces {
   torsion: number; // torsion about local X (kN·m) — sign preserved
 }
 
+/**
+ * A 3D station's N, My and Mz as `analyzeSectionBending` reads them with `forcesAreLocal: false`:
+ * the solver's local axes already include the section's rotation, and its moments are those on the
+ * −x face, the opposite of the face where σ = N/A + My·z/Iy − Mz·y/Iz.
+ */
+export function onSection(f: { n: number; my: number; mz: number }): { n: number; my: number; mz: number } {
+  return { n: f.n, my: 0 - f.my, mz: 0 - f.mz };
+}
+
 export function criticalForceStations(ef: ElementForces3D): DiagramStation[] {
   if (ef.length < 1e-10) return [{ t: 0 }, { t: 1 }];
   const cuts = criticalDiagramStations3D(ef);

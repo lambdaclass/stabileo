@@ -1,17 +1,15 @@
-import { barArea, faceLayout } from '../bars';
+import { barArea, barRows, faceBars, faceLayout } from '../bars';
 import type { SectionName } from '../beam-row';
 import type { BarGroup, BeamAdopted } from '../types';
 import { momentCapacity, xuLimit, type Layer, type Mat, type Shape } from './basis';
 import type { Ec2Params } from '../../engine/design/eurocode/ec2-params';
 
-export function faceLayers(groups: readonly BarGroup[], cover: number, sd: number): Array<{ depth: number; area: number }> {
-  const used = groups.filter((g) => g.count > 0);
-  let y = cover + sd / 1000;
-  return used.map((g, i) => {
-    if (i > 0) y += used[i - 1]!.dia / 1000 + Math.max(0.025, used[i - 1]!.dia / 1000, g.dia / 1000);
-    return { depth: y + g.dia / 2000, area: g.count * barArea(g.dia) * 1e-4 };
+/** The face's rows as they are laid out and drawn, whatever groups name the bars. */
+export const faceLayers = (groups: readonly BarGroup[], b: number, cover: number, sd: number): Array<{ depth: number; area: number }> =>
+  barRows(faceBars(groups, b, cover, sd)).map((row) => {
+    const area = row.reduce((s, x) => s + barArea(x.dia), 0);
+    return { depth: row.reduce((s, x) => s + barArea(x.dia) * x.depth, 0) / area, area: area * 1e-4 };
   });
-}
 
 export interface BeamGeom { b: number; h: number; flange?: { bf: number; hf: number } }
 
@@ -19,7 +17,7 @@ export interface BeamGeom { b: number; h: number; flange?: { bf: number; hf: num
 export interface SectionRead { mrd: number; x: number; d: number; xd: number; epsS: number; epsMin: number; ductile: boolean; feasible: boolean }
 
 export function beamCapacity(g: BeamGeom, cover: number, sd: number, tension: readonly BarGroup[], compression: readonly BarGroup[], sagging: boolean, N: number, m: Mat, p: Ec2Params): SectionRead {
-  const t = faceLayers(tension, cover, sd), k = faceLayers(compression, cover, sd);
+  const t = faceLayers(tension, g.b, cover, sd), k = faceLayers(compression, g.b, cover, sd);
   const layers: Layer[] = [...t.map((l) => ({ y: g.h - l.depth, area: l.area })), ...k.map((l) => ({ y: l.depth, area: l.area }))];
   const shape: Shape = { b: g.b, h: g.h, ...(sagging && g.flange ? { bf: g.flange.bf, hf: g.flange.hf } : {}) };
   const at = t.reduce((s, l) => s + l.area, 0);

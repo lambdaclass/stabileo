@@ -1,10 +1,11 @@
 import { ec2Shear } from '../../engine/design/eurocode/ec2-beam';
-import { barArea, faceLayout, groupsArea, moreStirrup, proposeBeamFace, proposeStirrups, roundDown } from '../bars';
+import { barArea, faceLayout, groupsArea, moreStirrup, proposeBeamFace, oneBarMore, proposeStirrups, roundDown } from '../bars';
 import { beamBarWhere, hangerBar, peakSection, searchFaces, shearDepth, torsionLayout } from '../beam-row';
 import { SECTION_NAMES, type BeamContext, type BeamDemand, type BeamRow, type FlexureCheck, type SectionName } from '../beam-row';
 import type { Fmt } from '../format';
 import { type BarGroup, type BeamAdopted, type Signed, check, flangeUnknownCheck, missingForceCheck, isGenerous } from '../types';
-import { GAMMA_G, flexuralSteel, matOf, minSteel, shearCapacity, type Ec2Set, type FlexReq, type Mat } from './basis';
+import { GAMMA_G, flexuralSteel, grossModulus, matOf, minSteel, shearCapacity, type Ec2Set, type FlexReq, type Mat } from './basis';
+import { linkSpacing } from './rules';
 import { barsAt, beamCapacity, geomOf, tensionWidth } from './beam-section';
 import { crackFace, interactionStrut, sustainedServiceMoment, skinBars, strutMax, torsionGeom, torsionMax, torsionSteel, type CrackRead, type Skin, type TorsionGeom } from './beam-checks';
 import { beamCombos, beamSteps, beamVerifications } from './beam-report';
@@ -64,7 +65,7 @@ function requirement(set: Ec2Set, d: BeamDemand, c: BeamContext, m: Mat, geom = 
   const items = itemsOf(d).map((it) => {
     const shape = it.sign === 'pos' && d.flange ? { b: d.b, h: d.h, bf: d.flange.bf, hf: d.flange.hf } : { b: d.b, h: d.h };
     const r = flexuralSteel(Math.max(0, it.mu), it.n, shape, dd, d2, m, p);
-    const asMin = minSteel(m, p, tensionWidth(g, it.sign === 'neg'), dd) * 1e4;
+    const asMin = minSteel(m, p, tensionWidth(g, it.sign === 'neg'), dd, d.h, grossModulus({ b: d.b, h: d.h, ...d.flange }, it.sign === 'pos')) * 1e4;
     return { ...it, r, asMin, req: Math.max(r.as * 1e4, asMin) };
   });
   const pos = items.filter((x) => x.sign === 'pos'), neg = items.filter((x) => x.sign === 'neg');
@@ -81,7 +82,7 @@ function requirement(set: Ec2Set, d: BeamDemand, c: BeamContext, m: Mat, geom = 
   const vEd = d.vu.value, sigmaCp = d.nAtV / (d.b * d.h * KPA);
   const asl = Math.min(bottom, top > 0 ? top : bottom) * 1e-4;
   const shear = ec2Shear({ bw: d.b, d: dd, fck: m.fck, fyk: m.fyk, asl, VEd: vEd, sigmaCp }, p);
-  const tg = torsionGeom(d.b, d.h, geom.edge, m);
+  const tg = torsionGeom(d.b, d.h, geom.edge, m, p);
   const tEd = d.tu.value, compat = c.torsion === 'compatibility';
   const screen = tEd / tg.trdc + vEd / Math.max(shear.vrdc, 1e-9);
   const neglect = compat || tEd <= 1e-6 || screen <= 1;
@@ -99,7 +100,7 @@ function requirement(set: Ec2Set, d: BeamDemand, c: BeamContext, m: Mat, geom = 
   const stMax = Math.min(0.75 * dd, 0.6);
   const width = d.b - 2 * c.cover - geom.stirrupDia / 1000;
   const legs = Math.max(2, Math.ceil(width / stMax - 1e-9) + 1);
-  const sMax = Math.min(p.linkMaxSpacing * dd, neglect ? Infinity : Math.min(tg.uk / 8, Math.min(d.b, d.h)));
+  const sMax = Math.min(linkSpacing(set, dd), neglect ? Infinity : Math.min(tg.uk / 8, Math.min(d.b, d.h)));
   const perLeg = (aswS * 1e4) / legs + tPerLeg;
   return {
     items, bottom, top, compTop: comp(pos), compBottom: comp(hogging), asMax: p.beamMaxRatio * d.b * d.h * 1e4, bySection, shear, vEd, sigmaCp, dShear: dd,
@@ -204,7 +205,7 @@ function bumpFace(groups: BarGroup[], d: BeamDemand, c: BeamContext, sd: number)
 function finerFace(groups: BarGroup[], d: BeamDemand, c: BeamContext, sd: number): BarGroup[] {
   const cur = groups.find((g) => g.count > 0)?.dia ?? GUESS_DIA;
   const pool = LONG(c).filter((x) => x < cur);
-  return proposeBeamFace(groupsArea(groups), d.b, d.h, c.cover, sd, pool.length ? pool : LONG(c));
+  return pool.length ? proposeBeamFace(groupsArea(groups), d.b, d.h, c.cover, sd, pool) : oneBarMore(groups);
 }
 
 function improve(a: BeamAdopted, e: BeamEval, d: BeamDemand, c: BeamContext): BeamAdopted {

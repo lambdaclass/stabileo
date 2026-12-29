@@ -428,7 +428,7 @@ export function onProjectOpened(snap: ModelSnapshot | undefined, analysisMode: s
       drawPlane2D: snap.drawPlane2D,
       solvedWith: snap.solvedWith,
       pendingRecheckNotice: snap.pendingRecheckNotice,
-    } as never, analysisMode, snap.loads);
+    } as never, analysisMode, snap.loads, snap.sections as never);
   }
   // Design kept in the project while it is off in PRO's settings: offered, not switched on.
   noteDesignHeldIfOff(analysisMode);

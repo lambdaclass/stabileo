@@ -143,7 +143,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Hieronder staat het model: een ligger op twee steunpunten van 5 m, 20×40, H-25, met 12 kN/m permanente belasting en 8 kN/m veranderlijke belasting, plus eigen gewicht. Het opent in de ontwerpworkflow van PRO, met CIRSOC 201 als geldende ontwerpnorm."
+      "t": "Hieronder staat het model: een ligger op twee steunpunten van 5 m, 20×40, H-25, met 12 kN/m permanente belasting en 8 kN/m veranderlijke belasting, plus eigen gewicht. Het opent in de betonbladen van PRO, met CIRSOC 201 als geldende ontwerpnorm."
     },
     {
       "k": "img",
@@ -156,8 +156,8 @@ const body: PostBody = {
     {
       "k": "embed",
       "mode": "pro",
-      "query": "example=rc-beam-flexure&proTab=design",
-      "label": "De ligger in Stabileo, in de ontwerpworkflow van PRO. Als ontwerpen uit staat, druk je in de melding op \"Ontwerp aanzetten voor dit bezoek\". Drie knoppen, in deze volgorde: \"Belastingen berekenen\", \"Benodigd staal berekenen\" en \"Dimensioneren…\". Alleen de derde kiest de staven, en zolang er geen staven zijn valt er niets te toetsen: de tabel zegt \"geen wapening\". De overspanning van 5 m is gemodelleerd als twee elementen; beide voldoen bij D/C = 0,91. Positieve buiging in het veld (My+) is maatgevend. Wijzig de belasting en voer het opnieuw uit. Normdimensionering in PRO is nog in ontwikkeling; de betonmodule is het deel dat is geïmplementeerd en getest."
+      "query": "example=rc-beam-flexure&proTab=rcSheets",
+      "label": "De ligger in Stabileo PRO, in \"Betonbladen\". Klik op \"Berekenen\", ga terug naar \"Betonbladen\" en klik op \"Wapening ontwerpen\". Onder \"Liggers\" staan dan de gekozen staven, de verhouding tussen belasting en weerstand en de maatgevende toets. Wijzig de belasting en reken opnieuw. De betonbladen zijn in de testfase: controleer de resultaten onafhankelijk."
     },
     {
       "k": "h",

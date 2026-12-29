@@ -9,7 +9,7 @@
 
 import type { Section } from './model.svelte';
 import { resolveSectionState } from '../section/state';
-import { restoreSections } from '../section/migration';
+import { restoreSections, withItsProfiles } from '../section/migration';
 
 /** Resolve canonical state for a section being created. */
 export function resolveOnCreate(sec: Section): Section {
@@ -61,6 +61,8 @@ export function resolveAndMirror(sec: Section): Section {
  * marker of "restored before the torsion pass ran" — those are retried, as
  * are genuine torsion failures, which is bounded and correct.
  *
+ * A pair stored with its box's properties is given its own here too: the engine places its parts.
+ *
  * Returns the updated map, or null if nothing changed.
  */
 export function refreshCanonicalSections(
@@ -68,7 +70,8 @@ export function refreshCanonicalSections(
 ): Map<number, Section> | null {
   let changed = false;
   const m = new Map(sections);
-  for (const [id, sec] of m) {
+  for (const [id, stored] of m) {
+    const sec = withItsProfiles(stored);
     const before = sec.canonical;
     // `shearCentre === undefined`: restored from a file written before the shear centre and Cw
     // were part of the torsion pass (#439), so it is resolved once more.
@@ -87,7 +90,7 @@ export function refreshCanonicalSections(
         ? before.j === next.j && before.jProvenance === next.jProvenance
           && before.cw === next.cw && String(before.shearCentre) === String(next.shearCentre)
         : true;
-    if (!sameDigest || !sameTorsion) {
+    if (!sameDigest || !sameTorsion || sec !== stored) {
       m.set(id, { ...sec, canonical: next });
       changed = true;
     }

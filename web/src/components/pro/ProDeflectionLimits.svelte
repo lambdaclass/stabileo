@@ -6,20 +6,23 @@
    * on the resultant. A cantilever is found from the model and read over 2L.
    */
   import { modelStore, uiStore } from '../../lib/store';
+  import { usesNbrStability } from '../../lib/store/steel-demand-basis';
   import { t, tp } from '../../lib/i18n';
-  import type { DeflectionRule, DeflectionScope, DeflectionDirection } from '../../lib/engine/deflection-limits';
+  import { COMMON_LIMITS, DEFAULT_BEAM_RULE, NBR_8800_BEAM_LIMIT, NBR_8800_LIMITS, type DeflectionRule, type DeflectionScope, type DeflectionDirection } from '../../lib/engine/deflection-limits';
 
   const rules = $derived(modelStore.deflectionLimits?.rules ?? []);
   const groups = $derived([...modelStore.model.groups.values()].filter((g) => g.kind !== 'floorLoad').sort((a, b) => a.id - b.id));
   const DIRS: DeflectionDirection[] = ['resultant', 'localY', 'localZ'];
-  const PRESETS = [240, 360, 480];
+  const nbr = $derived(usesNbrStability());
+  const PRESETS = $derived(nbr ? NBR_8800_LIMITS : COMMON_LIMITS);
+  const defaultN = $derived(nbr ? NBR_8800_BEAM_LIMIT : DEFAULT_BEAM_RULE.n);
 
   function write(next: DeflectionRule[]) { modelStore.setDeflectionLimits(next.length ? { rules: next } : null); }
   function add() {
     const id = rules.reduce((m, r) => Math.max(m, r.id), 0) + 1;
     const sel = [...uiStore.selectedElements];
     const scope: DeflectionScope = sel.length > 0 ? { kind: 'members', ids: sel } : { kind: 'memberKind', value: 'beam' };
-    write([...rules, { id, scope, n: 360, direction: 'resultant' }]);
+    write([...rules, { id, scope, n: defaultN, direction: 'resultant' }]);
   }
   function update(id: number, patch: Partial<DeflectionRule>) { write(rules.map((r) => (r.id === id ? { ...r, ...patch } : r))); }
   function setScopeKind(r: DeflectionRule, kind: DeflectionScope['kind']) {
@@ -31,7 +34,7 @@
 </script>
 
 <details class="dl pk-card" data-testid="defl-limits">
-  <summary>{t('defl.limits.title')}<InfoTip text={t('defl.limits.hint')} />: <strong>{rules.length ? tp('defl.limits.nRules', { n: rules.length }) : t('defl.limits.default')}</strong></summary>
+  <summary>{t('defl.limits.title')}<InfoTip text={tp('defl.limits.hint', { n: defaultN })} />: <strong>{rules.length ? tp('defl.limits.nRules', { n: rules.length }) : tp('defl.limits.default', { n: defaultN })}</strong></summary>
   {#each rules as r (r.id)}
     <div class="dl-row" data-testid="defl-rule">
       <select value={r.scope.kind} onchange={(e) => setScopeKind(r, e.currentTarget.value as DeflectionScope['kind'])} aria-label={t('defl.limits.scope')}>

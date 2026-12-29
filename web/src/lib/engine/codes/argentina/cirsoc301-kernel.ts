@@ -48,12 +48,13 @@ export interface EngineMemberResult {
   slenderness?: EngineCheck;
   unityRatio: number;
   governingCheck: string;
+  regulation?: string;
   pass: boolean;
   unevaluated: string[];
 }
 
-/** Forces: Nu POSITIVE IN COMPRESSION (kN), Muz strong-axis and Muy weak-axis moments (kN·m), Vu (kN). */
-export interface EngineForces { elementId: number; Nu: number; Muz: number; Muy: number; Vu: number }
+/** Forces: Nu POSITIVE IN COMPRESSION (kN), Muz strong-axis and Muy weak-axis moments (kN·m), Vu (kN), Tu the torsion of a tube (kN·m). */
+export interface EngineForces { elementId: number; Nu: number; Muz: number; Muy: number; Vu: number; Tu?: number }
 
 const fixRatio = (c: EngineCheck | undefined) => {
   if (c && (c.ratio === null || c.ratio === undefined)) c.ratio = Infinity;

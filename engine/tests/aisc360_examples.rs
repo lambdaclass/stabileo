@@ -67,7 +67,7 @@ fn e1e_w16x31_slender_web_effective_area_e7() {
         let r = check_compression(&w16x31(l), 1.0);
         published(r.capacity / KIP, phi_pn, 0.008);
     }
-    let short = check_member(&w16x31(5.0), &Cirsoc301DesignForces { element_id: 0, nu: 1.0, mu_strong: 0.0, mu_weak: 0.0, vu: 0.0 });
+    let short = check_member(&w16x31(5.0), &Cirsoc301DesignForces { element_id: 0, nu: 1.0, mu_strong: 0.0, mu_weak: 0.0, vu: 0.0, tu: 0.0 });
     assert_eq!(short.compression.as_ref().unwrap().clause, "E7");
     assert!(short.compression.unwrap().steps.iter().any(|m| m.key == "a360.e.e7Element"));
 }
@@ -101,7 +101,7 @@ fn g1b_w24x62_rolled_web_takes_phi_one() {
     let m = aisc(json!({"shape": "I", "A": in2(18.2), "Iz": in4(1550.0), "Iy": in4(34.5),
         "h": 23.7 * IN, "b": 7.04 * IN, "tw": 0.430 * IN, "tf": 0.590 * IN, "hw": 50.1 * 0.430 * IN, "L": 1.0, "Lb": 1.0}));
     published(check_shear(&m, 1.0).capacity / KIP, 306.0, 0.005);
-    let r = check_member(&m, &Cirsoc301DesignForces { element_id: 0, nu: 0.0, mu_strong: 0.0, mu_weak: 0.0, vu: 1.0 });
+    let r = check_member(&m, &Cirsoc301DesignForces { element_id: 0, nu: 0.0, mu_strong: 0.0, mu_weak: 0.0, vu: 1.0, tu: 0.0 });
     assert_eq!(r.shear.clause, "G2.1(a)");
 }
 
@@ -125,7 +125,7 @@ fn the_cirsoc_reading_of_the_same_members_differs_where_the_codes_do() {
     let mut c = w18x50(0.0, 1.0);
     c.spec = Spec::Cirsoc301;
     assert!(check_flexure(&c, 1.0, true).capacity <= check_flexure(&w18x50(0.0, 1.0), 1.0, true).capacity);
-    let slender = check_member(&w16x31(40.0), &Cirsoc301DesignForces { element_id: 0, nu: 1.0, mu_strong: 0.0, mu_weak: 0.0, vu: 0.0 });
+    let slender = check_member(&w16x31(40.0), &Cirsoc301DesignForces { element_id: 0, nu: 1.0, mu_strong: 0.0, mu_weak: 0.0, vu: 0.0, tu: 0.0 });
     assert!(slender.slenderness.is_none(), "AISC states the 200 limit as a recommendation");
 }
 
@@ -263,7 +263,7 @@ fn an_unequal_leg_angle_about_a_geometric_axis_is_read_on_its_principal_axes() {
     assert!(strong.not_evaluated.is_none() && weak.not_evaluated.is_none());
     assert!((strong.capacity - 1.0 / (th.cos().abs() / pw + th.sin().abs() / pz)).abs() < 1e-9 * strong.capacity);
     assert!((weak.capacity - 1.0 / (th.sin().abs() / pw + th.cos().abs() / pz)).abs() < 1e-9 * weak.capacity);
-    let r = check_member(&m, &Cirsoc301DesignForces { element_id: 0, nu: 0.0, mu_strong: 4.0, mu_weak: 1.0, vu: 0.0 });
+    let r = check_member(&m, &Cirsoc301DesignForces { element_id: 0, nu: 0.0, mu_strong: 4.0, mu_weak: 1.0, vu: 0.0, tu: 0.0 });
     let h2 = r.interaction.unwrap();
     let expected = (4.0 * th.cos().abs() + th.sin().abs()) / pw + (4.0 * th.sin().abs() + th.cos().abs()) / pz;
     assert!((h2.ratio - expected).abs() < 1e-9, "H2 {} against {expected}", h2.ratio);
@@ -318,6 +318,6 @@ fn an_unequal_leg_angle_with_its_long_leg_along_b_swaps_its_geometric_axes() {
         let b = check_flexure(&lying, 1.0, !strong).capacity;
         assert!((a - b).abs() < 1e-9 * a, "strong = {strong}: {a} against {b}");
     }
-    let f = |m: &Cirsoc301MemberData, x: f64, y: f64| check_member(m, &Cirsoc301DesignForces { element_id: 0, nu: 0.0, mu_strong: x, mu_weak: y, vu: 0.0 }).interaction.unwrap().ratio;
+    let f = |m: &Cirsoc301MemberData, x: f64, y: f64| check_member(m, &Cirsoc301DesignForces { element_id: 0, nu: 0.0, mu_strong: x, mu_weak: y, vu: 0.0, tu: 0.0 }).interaction.unwrap().ratio;
     assert!((f(&upright, 4.0, 1.0) - f(&lying, 1.0, 4.0)).abs() < 1e-9);
 }

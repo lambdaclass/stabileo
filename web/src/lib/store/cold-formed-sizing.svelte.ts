@@ -1,5 +1,5 @@
 /**
- * The CIRSOC 303 alternatives for a group of cold-formed members on the steel sheet: asked for on
+ * The alternatives for a group of cold-formed members on the steel sheet: asked for on
  * the analysis on hand, shown until it changes. Applying one goes through the sheet
  * (`steelSheets.assignProfile`), which solves and checks again: an alternative is a proposal made
  * against one analysis, never shown as verified on another.
@@ -37,7 +37,7 @@ function createColdFormedSizing() {
      */
     async run(key: string, ids: readonly number[]): Promise<ColdFormedSizingResult | null> {
       error = null;
-      const req = coldFormedSizingRequest(ids, criteria);
+      const req = coldFormedSizingRequest(ids, criteria, steelSheets.code);
       if ('refusal' in req) { error = { key, message: `c303.ui.sizing.${req.refusal}` }; return null; }
       const basis = { key, results: resultsStore.results3D, sheet: steelSheets.sheet, criteria };
       const run = ++runs;

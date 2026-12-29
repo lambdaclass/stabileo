@@ -1,4 +1,5 @@
-import type { Category, PeriodStructure, Soil, Zone } from './inputs';
+import type { Category, PeriodStructure, SeismicEdition, Soil, Zone } from './inputs';
+import { EMDL_2018, ESSENTIAL_2018, site2018 } from './e030-2018';
 
 /** Table 1. */
 export const ZONE_Z: Readonly<Record<Zone, number>> = { 4: 0.45, 3: 0.35, 2: 0.25, 1: 0.1 };
@@ -25,7 +26,8 @@ export interface Site { s: number; tp: number; tl: number; interpolated: boolean
  * Tables 4 and 5 with their note: S, TP and TL of S2 and S3 interpolate linearly on V̄s30 across the
  * soil's interval; without V̄s30 they take the larger S, and TP and TL of the soft end.
  */
-export function site(zone: Zone, soil: Soil, vs30?: number): Site | 'siteStudy' | 'vs30Range' {
+export function site(zone: Zone, soil: Soil, vs30?: number, edition: SeismicEdition = '2026'): Site | 'siteStudy' | 'vs30Range' {
+  if (edition === '2018') return site2018(zone, soil);
   const sRange = SOIL_FACTOR[zone][soil];
   if (sRange === null) return 'siteStudy';
   const at = (r: Range, t: number) => (typeof r === 'number' ? r : r[0] + t * (r[1] - r[0]));
@@ -76,17 +78,19 @@ export const SYSTEMS: readonly SystemRow[] = [
   { key: 'rcEmdl', material: 'concrete', r0: 3.5, maxStoreys: 5, bearingWalls: true },
   { key: 'masonry', material: 'masonry', r0: 3, bearingWalls: true },
 ];
-export const findSystem = (key: string | undefined) => SYSTEMS.find((s) => s.key === key);
+const SYSTEMS_2018: readonly SystemRow[] = SYSTEMS.map((s) => (s.key === 'rcEmdl' ? { ...s, ...EMDL_2018 } : s));
+export const systemsOf = (edition: SeismicEdition): readonly SystemRow[] => (edition === '2018' ? SYSTEMS_2018 : SYSTEMS);
+export const findSystem = (key: string | undefined, edition: SeismicEdition = '2026') => systemsOf(edition).find((s) => s.key === key);
 
 const ESSENTIAL = new Set(['steelScbf', 'steelEbf', 'rcDual', 'rcWalls', 'masonry']);
 const IMPORTANT = new Set(['steelSmf', 'steelImf', 'steelScbf', 'steelOcbf', 'steelEbf', 'rcFrames', 'rcDual', 'rcWalls', 'masonry']);
 
 /** Table 9 and the limit Table 8 sets on walls of limited ductility. */
-export function systemRefusal(s: SystemRow, category: Category, zone: Zone, storeys: number): 'isolation' | 'category' | 'storeys' | null {
+export function systemRefusal(s: SystemRow, category: Category, zone: Zone, storeys: number, edition: SeismicEdition = '2026'): 'isolation' | 'category' | 'storeys' | null {
   if (category === 'A1' && zone >= 3) return 'isolation';
   const essential = (category === 'A1' && zone <= 2) || (category === 'A2' && zone >= 2);
   const important = category === 'B' && zone >= 2;
-  if ((essential && !ESSENTIAL.has(s.key)) || (important && !IMPORTANT.has(s.key))) return 'category';
+  if ((essential && !(edition === '2018' ? ESSENTIAL_2018 : ESSENTIAL).has(s.key)) || (important && !IMPORTANT.has(s.key))) return 'category';
   if (s.maxStoreys !== undefined && storeys > s.maxStoreys) return 'storeys';
   return null;
 }

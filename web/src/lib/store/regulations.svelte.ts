@@ -21,6 +21,7 @@
 
 import { modelStore } from './model.svelte';
 import { msg, type EngineMessage } from '../codes/message';
+import { designFollowingLoads } from '../codes/country-defaults';
 import type { DesignCodeId } from '../engine/design/code-adapter';
 import { withAllRoles,
   REGULATIONS_SCHEMA_VERSION, bindRole, defaultRegulations, findOption, isLoadAffecting,
@@ -92,6 +93,14 @@ function createRegulationsStore() {
     const loadRole = pending.find(isLoadAffecting);
     if (loadRole && kind !== 'loadRegulation') return requestReview(loadRole);
     const rev = currentRevisions();
+    if (kind === 'loadRegulation') {
+      const chosen = modelStore.designData;
+      for (const [role, id] of Object.entries(designFollowingLoads({ ...next, ...displaced } as ProjectRegulations, next)) as Array<[RegulationRole, string]>) {
+        if ((role === 'steel' && chosen?.steelSheets?.code) || (role === 'concrete' && chosen?.rcSheets?.code)) continue;
+        next[role] = { ...bindRole(role, id, { jurisdiction: next[role].jurisdiction, adoption: next[role].adoption }), state: 'pending' };
+        pending.push(role);
+      }
+    }
     for (const role of pending) {
       next[role] = { ...next[role], state: 'applied', appliedAtRevision: rev.regulationConfig + 1 };
     }

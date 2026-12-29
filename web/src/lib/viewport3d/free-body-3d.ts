@@ -6,6 +6,7 @@
  * along the member's own axes (N, Vy, Vz; T, My, Mz) or the world's (Fx, Fy, Fz), or composed
  * into one force and one moment. A joint's action is the member's, reversed.
  */
+import { forceSymbol } from '../i18n/force-symbols';
 import { axisLetter } from '../axes/display';
 import { computeLocalAxes3D } from '../engine/local-axes-3d';
 import { distributedGlobalEnds, pointResultants } from '../engine/member-loads';
@@ -129,11 +130,11 @@ export function freeBodyActions3D(opts: {
           push(`F${axisLetter(1)}`, 'force', [0, 1, 0], F[1], DESPIECE_COL.axial);
           push(`F${axisLetter(2)}`, 'force', [0, 0, 1], F[2], DESPIECE_COL.axial);
         } else {
-          push('N', 'force', ex, dot(F, ex), DESPIECE_COL.axial);
-          push('Vy', 'force', ey, dot(F, ey), DESPIECE_COL.shear);
-          push('Vz', 'force', ez, dot(F, ez), DESPIECE_COL.shear);
+          push(forceSymbol('N'), 'force', ex, dot(F, ex), DESPIECE_COL.axial);
+          push(forceSymbol('Vy'), 'force', ey, dot(F, ey), DESPIECE_COL.shear);
+          push(forceSymbol('Vz'), 'force', ez, dot(F, ez), DESPIECE_COL.shear);
         }
-        push('T', 'moment', ex, dot(M, ex), DESPIECE_COL.moment);
+        push(forceSymbol('T'), 'moment', ex, dot(M, ex), DESPIECE_COL.moment);
         push('My', 'moment', ey, dot(M, ey), DESPIECE_COL.moment);
         push('Mz', 'moment', ez, dot(M, ez), DESPIECE_COL.moment);
         return list;
