@@ -5,7 +5,7 @@
   import { modelStore, resultsStore, uiStore } from '../../lib/store';
   import { deskUi } from '../../lib/store/design-desk-ui.svelte';
   import { rebarWorkspace } from '../../lib/store/rebar-workspace.svelte';
-  import { recheckBanner, boardCovered } from '../../lib/store/recheck-banner.svelte';
+  import { recheckBanner, boardCovered, dismissFromBoard } from '../../lib/store/recheck-banner.svelte';
   import type { ResultNotice } from '../../lib/store/result-notices';
   import { verificationStore } from '../../lib/store/verification.svelte';
   import { modelAuditFeatures, underAudit, UNDER_AUDIT_URL } from '../../lib/provenance/under-audit';
@@ -31,7 +31,7 @@
   {/if}
 {/snippet}
 
-<ContainmentBanner preserveModel extra={appNotices} onDismiss={() => recheckBanner.dismiss()} actions={noticeActions} onDiagnostics={uiStore.appMode === 'pro' ? () => (uiStore.proActiveTab = 'diagnostics') : undefined} disposition={uiStore.is3DWorkspace ? resultsStore.knownIssues3D : resultsStore.knownIssues} diagnostics={uiStore.is3DWorkspace ? resultsStore.knownIssueDiagnostics3D : resultsStore.knownIssueDiagnostics} {children} />
+<ContainmentBanner preserveModel extra={appNotices} onDismiss={dismissFromBoard} actions={noticeActions} onDiagnostics={uiStore.appMode === 'pro' ? () => (uiStore.proActiveTab = 'diagnostics') : undefined} disposition={uiStore.is3DWorkspace ? resultsStore.knownIssues3D : resultsStore.knownIssues} diagnostics={uiStore.is3DWorkspace ? resultsStore.knownIssueDiagnostics3D : resultsStore.knownIssueDiagnostics} {children} />
 
 <style>
   .notice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 2px; }

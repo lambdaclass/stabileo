@@ -7,3 +7,8 @@ export const recheckBanner = $state<{ text: string | null; solved: boolean; proj
 
 /** Whether a full-window workspace covers the notices board: the stale notice then stands over it on its own. */
 export const boardCovered = (): boolean => deskUi.open || rebarWorkspace.open;
+
+/** The notices board was closed: the stale notice goes with it only when it was on it. */
+export function dismissFromBoard(): void {
+  if (recheckBanner.text && !boardCovered()) recheckBanner.dismiss();
+}
