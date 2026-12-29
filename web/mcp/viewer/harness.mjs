@@ -9,6 +9,7 @@ import { chromium } from '@playwright/test';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname } from 'node:path';
+import { hostPage } from './host.mjs';
 
 const web = fileURLToPath(new URL('../..', import.meta.url));
 const check = process.argv.includes('--check');
@@ -51,21 +52,7 @@ const page = await browser.newPage({ viewport: { width: 900, height: 560 }, devi
 const log = [];
 await page.exposeFunction('report', (m) => log.push(m));
 await page.exposeFunction('callServer', (p) => client.callTool(p));
-await page.setContent(`<!DOCTYPE html><html><body style="margin:0;background:#f4f4f5;font:13px system-ui">
-<iframe id="v" style="width:860px;height:480px;border:1px solid #ddd;border-radius:10px;margin:20px;background:#fff"></iframe>
-<script>
-  const frame = document.getElementById('v');
-  window.addEventListener('message', (e) => {
-    const m = e.data; if (!m || m.jsonrpc !== '2.0') return;
-    window.report(JSON.stringify({ method: m.method, params: m.params }));
-    if (m.method === 'ui/initialize') frame.contentWindow.postMessage({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: '2026-01-26', hostInfo: { name: 'harness', version: '0' }, hostCapabilities: { openLinks: {}, serverTools: {} }, hostContext: { theme: window.theme || 'light', locale: 'es-AR', displayMode: 'inline', containerDimensions: { maxHeight: 480 } } } }, '*');
-    else if (m.method === 'tools/call') window.callServer(m.params).then((r) => frame.contentWindow.postMessage({ jsonrpc: '2.0', id: m.id, result: r }, '*'));
-    else if (m.id !== undefined) frame.contentWindow.postMessage({ jsonrpc: '2.0', id: m.id, result: {} }, '*');
-    if (m.method === 'ui/notifications/initialized') window.initialized = true;
-    if (m.method === 'ui/notifications/size-changed') frame.style.height = Math.min(480, m.params.height) + 'px';
-  });
-  window.sendResult = (r) => frame.contentWindow.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/tool-result', params: r }, '*');
-</script></body></html>`);
+await page.setContent(hostPage('es-AR'));
 const failures = [];
 const drew = async (name, want) => {
   const f = page.frames().find((x) => x !== page.mainFrame());

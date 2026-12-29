@@ -7,7 +7,7 @@ One version goes out through four places, always the same files:
 | [npm](https://www.npmjs.com/package/@stabileo/mcp) | `@stabileo/mcp`, for Claude Code, Codex, Cursor, VS Code and Gemini CLI | A maintainer approves the staged version with 2FA |
 | [GitHub releases](https://github.com/lambdaclass/stabileo/releases?q=mcp) | `stabileo-mcp-<v>.mcpb` for Claude Desktop, the `.tgz`, `SHA256SUMS`, `server.json`, `BUILD.json` | A maintainer publishes the draft |
 | [MCP Registry](https://registry.modelcontextprotocol.io) | The entry `com.stabileo/mcp`, which points at the two above | A maintainer approves the `mcp-registry` environment |
-| [stabileo.com/mcp](https://stabileo.com/mcp) | Install page | The deployment of the site |
+| [stabileo.com/mcp](https://stabileo.com/mcp) | The page: examples, installation, limits | The deployment of the site |
 
 Two workflows do the work, both started by hand from `main` and both with `dry_run` on unless told otherwise: **MCP Release** (`.github/workflows/mcp-release.yml`) and **MCP Registry** (`.github/workflows/mcp-registry.yml`). Neither keeps an npm token.
 
@@ -62,7 +62,8 @@ npm drops a trusted publisher that has not published within two days: run `npm t
    ```
 
    And open the downloaded `.mcpb` in Claude Desktop.
-7. **Announce it to the registry**: Actions › MCP Registry, with the version, first with `dry_run` on.
+7. **Update the page**: `MCP_VERSION` in `web/src/lib/mcp-install.ts` gives its download button the file of this release. `node web/mcp/demos/landing.mjs` says whether the numbers its examples quote are still the ones the server answers.
+8. **Announce it to the registry**: Actions › MCP Registry, with the version, first with `dry_run` on.
 
 Steps 4 and 5 make the version public. Until then, `npm stage reject <id>` and deleting the draft undo everything but the attestations, which stay in a public log.
 

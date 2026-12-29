@@ -103,6 +103,6 @@ test('the release starts by hand from main, uses no stored token, and only its o
   }
   assert.match(job.npm, /environment:\n {6}name: npm\n/);
   assert.match(job.npm, /npm stage publish/);
-  assert.doesNotMatch(job.npm, /(?<!stage )npm publish|actions\/checkout/);
+  assert.doesNotMatch(job.npm, /(?<!stage )npm publish|npm ci|npm install/);
   assert.match(job.draft, /--draft --latest=false/);
 });
