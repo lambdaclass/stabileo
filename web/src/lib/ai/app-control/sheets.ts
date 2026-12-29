@@ -61,23 +61,25 @@ const TIMBER_CLASS: Kind<string> = { doc: packed(TIMBER_CLASSES), read: oneOf(..
 export function sheetReading(sheet: CheckedSheet): CommandEnd {
   if (!refreshSheets()) return unsolved();
   const all = sheetElements(sheet).map((e) => {
-    const worst = [...e.rows].sort((a, b) => (b.ratio ?? -1) - (a.ratio ?? -1))[0], stops = e.rows.filter((r) => r.status === 'notVerified' || r.status === 'unsupported');
+    const worst = [...e.rows].sort((a, b) => (b.ratio ?? -1) - (a.ratio ?? -1))[0], stop = e.rows.find((r) => r.status === 'notVerified' || r.status === 'unsupported');
     return {
       element: e.name, status: elementStatus(e), ratio: elementRatio(e),
       ...(worst ? { governs: `${worst.titleKey ? t(worst.titleKey) : worst.title}, ${worst.code} ${worst.clause}` } : {}),
-      ...(stops.length ? { missing: stops.slice(0, 5).map((r) => [r.titleKey ? t(r.titleKey) : r.title, r.formula].filter(Boolean).join(': ')).join('; ') } : {}),
+      ...(stop ? { missing: e.rows.filter((r) => r.status === 'notVerified' || r.status === 'unsupported').slice(0, 5).map((r) => [r.titleKey ? t(r.titleKey) : r.title, r.formula].filter(Boolean).join(': ')).join('; ') } : {}),
     };
   });
   const of = (s: string) => all.filter((e) => e.status === s).length, verify = of('ok') + of('nearLimit'), bad = { fail: 0, notVerified: 1, unsupported: 1, nearLimit: 2 } as Record<string, number>;
   const worst = [...all].sort((a, b) => (bad[a.status] ?? 3) - (bad[b.status] ?? 3) || (b.ratio ?? 0) - (a.ratio ?? 0)).slice(0, 12);
-  return { ok: true, data: { sheet, ...readOn(), elements: all.length, verify, fail: of('fail'), notVerified: all.length - verify - of('fail'), worst, testing: t('rcSheets.testingNotice') } };
+  return { ok: true, data: { sheet, elements: all.length, verify, fail: of('fail'), notVerified: all.length - verify - of('fail'), worst, testing: t('rcSheets.testingNotice') } };
 }
 
 /** Fire reads the steel at the ratio of its sheet, which is read first when it is not the current one. */
 async function readSheet(s: S): Promise<CommandEnd> {
   const still = onThisProject();
   if (s.sheet === 'fire' && solved() && (!steelSheets.sheet || steelSheets.outOfDate)) await steelSheets.verify();
-  return still() ? sheetReading(s.sheet as CheckedSheet) : left();
+  if (!still()) return left();
+  const read = sheetReading(s.sheet as CheckedSheet);
+  return read.ok && read.data ? { ...read, data: { ...read.data, ...readOn() } } : read;
 }
 
 async function exportSheet(s: S): Promise<CommandEnd> {
@@ -131,15 +133,14 @@ function setTimber(s: S): CommandEnd {
   if (s.material !== undefined && !material) return nothing();
   const byClass = timberRegulation().code === 'nbr-7190', grade = nbr7190Class(s.class as string | undefined);
   if (grade && !byClass) return refuse('strength classes are of NBR 7190-1; this project\'s timber code takes values');
-  const kind = (s.kind as TimberReference['kind'] | undefined) ?? 'sawn', values = s.values as Partial<TimberReference> | undefined;
-  const timber = grade ? nbr7190Reference(grade, kind) : values ? { ...values, kind, ...(byClass ? { basis: 'characteristic' as const } : {}) } as TimberReference : undefined;
-  if (timber && !material) return refuse('name the material');
   const service = { ...(s.humidity !== undefined ? { humidity: s.humidity as 1 | 2 | 3 | 4 } : {}), ...(s.wet !== undefined ? { wet: s.wet as boolean } : {}) };
-  if (!timber && !Object.keys(service).length) return refuse('say the class, the values or the service condition');
-  modelStore.batchDesign(() => {
-    if (timber) modelStore.setMaterialDesign(material!.id, { timber });
-    if (Object.keys(service).length) patchDesignData({ timber: { ...(designData().timber ?? { wet: false }), ...service } });
-  });
+  const values = !!(grade || s.values), served = Object.keys(service).length > 0;
+  if (values && !material) return refuse('name the material');
+  if (!values && !served) return refuse('say the class, the values or the service condition');
+  if (material && (grade || s.values)) modelStore.setMaterialDesign(material.id, { timber: grade ? nbr7190Reference(grade, (s.kind as TimberReference['kind']) ?? 'sawn') : { kind: (s.kind as TimberReference['kind']) ?? 'sawn', ...(s.values as object), ...(byClass ? { basis: 'characteristic' as const } : {}) } as TimberReference });
+  const serve = () => patchDesignData({ timber: { ...(designData().timber ?? { wet: false }), ...service } });
+  if (served && values) modelStore.withoutUndo(serve);
+  else if (served) serve();
   return { ok: true, data: { code: timberRegulation().code } };
 }
 

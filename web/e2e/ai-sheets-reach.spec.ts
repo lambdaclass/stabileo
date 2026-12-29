@@ -30,7 +30,8 @@ test('@smoke on stabileo.com the assistant reads fire with the steel never asked
   expect(told).toContain('- solve: done');
   expect(told).toContain('- set_fire: done');
   expect(told, told.slice(told.indexOf('- check_sheet'), told.indexOf('- check_sheet') + 260)).toContain('- check_sheet: done');
-  expect(told).toMatch(/- check_sheet: done \{\\"sheet\\":\\"fire\\",\\"combinations\\":\d+,\\"analysis\\":\\"(first order|second order \(P-Δ\))\\",\\"elements\\":[1-9]/);
+  expect(told).toMatch(/- check_sheet: done \{\\"sheet\\":\\"fire\\",\\"elements\\":[1-9]/);
+  expect(told).toMatch(/\\"analysis\\":\\"(first order|second order \(P-Δ\))\\"/);
   expect(told).toContain('tell the person what came out');
   await expect(chat(page)).toContainText(/New module in testing|Módulo nuevo en prueba/);
   expect(sent[0]!.body).toContain('This site has no Design stage');
