@@ -4,9 +4,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { checkResearchIsolation, routeAllowances, growthTable, overCeilings, reviewRouteGrowth, routeChunkFiles, routeGrowth, BLOG_ROUTE_BOUNDARY, COURSE_ROUTE_BOUNDARY, isBlogPostsChunk, isLazyRouteBoundary } from './research-route-budget.mjs';
+import { checkResearchIsolation, detailKey, routeAllowances, growthTable, overCeilings, reviewRouteGrowth, routeChunkFiles, routeGrowth, BLOG_ROUTE_BOUNDARY, COURSE_ROUTE_BOUNDARY, isBlogPostsChunk, isLazyRouteBoundary } from './research-route-budget.mjs';
 
 const baseline = { '/en/': 1000, '/app/basic': 2000 };
+
+test('a page that moved is measured where the build has it, and one that is nowhere is an error', () => {
+  const places = ['studio/span/SpanStudio.svelte', 'CalculatorTool.svelte'], root = 'src/components/tools/';
+  const moved = { [`${root}studio/span/SpanStudio.svelte`]: { file: 'a.js' } }, before = { [`${root}CalculatorTool.svelte`]: { file: 'b.js' } };
+  assert.equal(detailKey(moved, 'tools', places), `${root}studio/span/SpanStudio.svelte`);
+  assert.equal(detailKey(before, 'tools', places), `${root}CalculatorTool.svelte`);
+  assert.equal(detailKey({ ...moved, ...before }, 'tools', places), `${root}studio/span/SpanStudio.svelte`);
+  assert.equal(detailKey({ '_CalculatorTool-x.js': { name: 'CalculatorTool' } }, 'tools', places), '_CalculatorTool-x.js');
+  assert.throws(() => detailKey({}, 'tools', places), /missing manifest entry for studio\/span\/SpanStudio.svelte or CalculatorTool.svelte/);
+});
 
 test('product growth of any size is reported, never refused', () => {
   const rows = routeGrowth(baseline, { '/en/': 1000, '/app/basic': 90000 });

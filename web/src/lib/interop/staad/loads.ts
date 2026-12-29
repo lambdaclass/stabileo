@@ -1,7 +1,7 @@
 import type { Vec3 } from '../exchange';
-import { norm, sub } from '../axes';
+import { norm, sub, unit } from '../axes';
 import { isInt, isNum, readList, type Statement } from './lexer';
-import { toStabileo } from './axes';
+import { staadDefaultAxes, toStabileo } from './axes';
 import type { RawLoad, StaadCase, StaadState } from './state';
 
 const CASE_TYPE: Array<[RegExp, string]> = [
@@ -101,6 +101,7 @@ function readSelfWeight(s: StaadState, c: StaadCase, st: Statement): boolean {
 function readJointLoad(s: StaadState, c: StaadCase, st: Statement): boolean {
   const { ids, rest } = readList(st.w);
   if (!ids.length) return false;
+  if (rest[0] === 'INCLINED') return readInclinedLoad(s, c, ids, rest);
   let f: Vec3 = [0, 0, 0], m: Vec3 = [0, 0, 0];
   for (let k = 0; k + 1 < rest.length; k += 2) {
     const key = rest[k]!, v = Number(rest[k + 1]);
@@ -110,6 +111,38 @@ function readJointLoad(s: StaadState, c: StaadCase, st: Statement): boolean {
     else m = add(m, scaled(d, v * s.F * s.L));
   }
   for (const node of ids) c.loads.push({ kind: 'joint', node, f, m });
+  return true;
+}
+
+/** `INCLINED x y z | REF x y z | REFJT n` before the forces: their axes are those of a member from the joint to that point. */
+function readInclinedLoad(s: StaadState, c: StaadCase, ids: number[], rest: string[]): boolean {
+  const kind = rest[1] === 'REF' || rest[1] === 'REFJT' ? rest[1] : null;
+  const from = kind ? 2 : 1, count = kind === 'REFJT' ? 1 : 3;
+  const p = rest.slice(from, from + count).map(Number);
+  const forces = rest.slice(from + count);
+  if (p.length < count || !p.every(Number.isFinite) || !forces.length) return false;
+  const parts: Array<[string, number]> = [];
+  for (let k = 0; k < forces.length; k += 2) {
+    if (!/^[FM][XYZ]$/.test(forces[k]!) || !isNum(forces[k + 1])) return false;
+    parts.push([forces[k]!, Number(forces[k + 1])]);
+  }
+  const read: RawLoad[] = [];
+  for (const node of ids) {
+    const joint = s.joints.get(node);
+    const target = kind === 'REFJT' ? s.joints.get(p[0]!) : kind === 'REF' ? (p.map((v) => v * s.L) as Vec3) : undefined;
+    if (!joint || (kind && !target)) return false;
+    const along = target ? sub(target, joint) : (p as Vec3);
+    if (norm(along) < 1e-9) return false;
+    const ex = unit(along), { y, z } = staadDefaultAxes(ex, s.zUp);
+    const axes: Record<string, Vec3> = { X: ex, Y: y, Z: z };
+    let f: Vec3 = [0, 0, 0], m: Vec3 = [0, 0, 0];
+    for (const [key, v] of parts) {
+      const d = toStabileo(axes[key[1]!]!, s.zUp);
+      if (key[0] === 'F') f = add(f, scaled(d, v * s.F)); else m = add(m, scaled(d, v * s.F * s.L));
+    }
+    read.push({ kind: 'joint', node, f, m });
+  }
+  c.loads.push(...read);
   return true;
 }
 
@@ -142,10 +175,15 @@ function readFloorLoad(s: StaadState, c: StaadCase, st: Statement): boolean {
   return true;
 }
 
+/** Between the member's ends, its rigid offsets taken off: loads are placed along that length. */
 function memberLength(s: StaadState, id: number): number | null {
   const m = s.members.get(id);
   const a = m && s.joints.get(m.i), b = m && s.joints.get(m.j);
-  return a && b ? norm(sub(b, a)) : null;
+  if (!a || !b) return null;
+  const o = s.offsets.get(id), axis = sub(b, a);
+  if (!o) return norm(axis);
+  const ends = sub(o.j ?? [0, 0, 0], o.i ?? [0, 0, 0]);
+  return norm(add(o.frame === 'local' ? [norm(axis), 0, 0] : axis, ends));
 }
 
 /** The pieces of a physical member: each analytical member with where it starts along the chain and whether it runs backwards. */

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { copyFileSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { repoFiles } from '../repo-files.mjs';
 
 const lint = fileURLToPath(new URL('../check-agent-mistakes.mjs', import.meta.url));
 const tempParent = fileURLToPath(new URL('../../web/node_modules/', import.meta.url));
@@ -182,21 +183,13 @@ test('allowances require a reason, match individual occurrences and must stay cu
   rejects(run(t, { [engine]: source[engine].replace('return 1;', 'throw Error();') }, `## Reviewed.\n${entry}\n`), 'no longer matches', 1);
 });
 
-test('reads a repository whose file listing is over a mebibyte', t => {
+test('reads the whole file list of a repository, past the megabyte a child process returns by default', t => {
   const root = mkdtempSync(join(tempParent, '.agent-lint-test-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  for (const dir of ['scripts', dirname(engine)]) mkdirSync(join(root, dir), { recursive: true });
-  const copy = join(root, 'scripts/check-agent-mistakes.mjs');
-  copyFileSync(lint, copy);
-  symlinkSync(tempParent, join(root, 'web/node_modules'));
-  writeFileSync(join(root, 'scripts/agent-mistakes-allow.txt'), '');
-  writeFileSync(join(root, engine), 'switch (axis) { default: return 1; }');
-  const git = (args, input) => {
-    const result = spawnSync('git', args, { cwd: root, encoding: 'utf8', input });
-    assert.equal(result.status, 0, result.stderr);
-  };
+  const git = (args, input = '') => { const r = spawnSync('git', args, { cwd: root, input, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
   git(['init', '-q']);
-  const blob = 'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391';
-  git(['update-index', '--index-info'], Array.from({ length: 6000 }, (_, i) => `100644 ${blob}\ta/${'x'.repeat(200)}${i}\n`).join(''));
-  rejects(spawnSync(process.execPath, [copy], { encoding: 'utf8' }), '[switch-default]', 1);
+  const blob = git(['hash-object', '-w', '--stdin']);
+  const names = Array.from({ length: 6000 }, (_, k) => `${'long-name-'.repeat(20)}${k}.ts`);
+  git(['update-index', '--index-info'], names.map(name => `100644 ${blob}\t${name}\n`).join(''));
+  assert.deepEqual(repoFiles(root).sort(), names.sort());
 });

@@ -72,7 +72,7 @@
   .pm { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 0.68rem; color: var(--st-text-2); }
   .pm-title { font-weight: 600; color: var(--st-text); }
   .pm-table { width: 100%; border-collapse: collapse; }
-  .pm-table th { padding: 2px 4px; text-align: left; font-size: 0.6rem; font-weight: 600; color: var(--st-text-3); }
+  .pm-table th { padding: 2px 4px; text-align: left; font-size: 0.62rem; font-weight: 600; color: var(--st-text-3); }
   .pm-table td { padding: 2px 4px; }
   .pm-num {
     width: 60px; padding: 2px 4px; font-size: 0.68rem; font-family: var(--st-mono); background: var(--st-surface);

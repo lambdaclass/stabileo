@@ -1,10 +1,10 @@
 import { derived, type ClauseRef, type ProvenancedValue } from '../regulation';
 import { msg, round, type EngineMessage } from '../message';
 import { type LevelMass, type LoadPlanInput, type PlanSink, type SeismicPlanDetail } from '../../engine/loads/load-plan';
-import { familySeismicMass, seismicLevelLoads } from '../../engine/loads/family-seismic-mass';
+import { familySeismicMass, maintenanceRoofLive, seismicLevelLoads } from '../../engine/loads/family-seismic-mass';
 import { invalidField } from '../families/code-input-guard';
 import { CATEGORIES, PE_ADAPTER, SEISMIC_DEFAULTS, SOILS, ZONES, categoryOf, codeInput, type Category, type PeBasisInput, type PeSeismicInput, type PeriodStructure } from './inputs';
-import { peStorage } from './e020-loads';
+import { peRoofLive, peStorage } from './e020-loads';
 import { E030 } from './refs';
 import { district } from './e030-districts';
 import {
@@ -81,7 +81,8 @@ export function planPeSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
   const roofKey = input.roof?.use === 'occupancy' ? input.roof.occupancyKey : undefined;
   const roofShare = roofKey && peStorage().has(roofKey) ? STORAGE_SHARE : ROOF_SHARE;
   const weigh = familySeismicMass(input, levels, sink, -1);
-  levels.forEach((l, k) => { if (l.elevation > base + 1e-6) weigh(k, floorShare, roofShare, 0, 0); });
+  const atRoof = roofShare * maintenanceRoofLive(input.roof, peRoofLive);
+  levels.forEach((l, k) => { if (l.elevation > base + 1e-6) weigh(k, floorShare, roofShare, 0, 0, atRoof); });
   const elevated = levels.map((l) => ({ l, w: l.weightKN })).filter((x) => x.l.elevation > base + 1e-6 && x.w > 0);
   const P = elevated.reduce((s, x) => s + x.w, 0);
   if (P <= 0) { sink.unsupportedKeys.push(msg('loadPlan.unsupported.noSeismicMass')); return out; }

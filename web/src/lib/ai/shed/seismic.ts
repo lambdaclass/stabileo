@@ -22,6 +22,7 @@ export const SHED_SEISMIC_SYSTEMS: Readonly<Record<string, ReadonlyArray<Readonl
     { system: 'steelScbf', systemY: 'steelScbf', structure: 'framesWithCores' },
   ],
   'bcp2021-seismic': ['steelNotDetailed', 'steelOMF', 'steelOCBF', 'steelIMF', 'steelSCBF', 'steelSMF'].map((systemKey) => ({ systemKey, systemKeyY: systemKey === 'steelOMF' || systemKey === 'steelIMF' || systemKey === 'steelSMF' ? 'steelSCBF' : systemKey, periodKey: 'other' })),
+  'nch433-seismic': [{ system: 'steelOmf', systemY: 'steelOcbf' }, { system: 'steelImf', systemY: 'steelScbf' }, { system: 'steelSmf', systemY: 'steelScbf' }],
   'bnbc2020-seismic': [
     { system: 'G', systemY: 'G', structure: 'other' }, { system: 'C3', systemY: 'B4', structure: 'other' },
     { system: 'C2', systemY: 'B3', structure: 'other' }, { system: 'C1', systemY: 'B3', structure: 'other' },
@@ -122,6 +123,7 @@ const SYSTEM_LABELS: Readonly<Record<string, string>> = {
   'is1893-seismic': 'loads.is.seismic.system.', 'nsr10-seismic': 'loads.nsr.seismic.system.', 'e030-seismic': 'loads.pe.seismic.system.',
   'bnbc2020-seismic': 'loads.bd.seismic.system.',
   'bcp2021-seismic': 'loads.asce7.system.',
+  'nch433-seismic': 'loads.cl.seismic.system.',
 };
 
 /** The system the forces were reduced for, across and along, as its code names it. */

@@ -44,6 +44,9 @@ export function siteActions(aids: ProjectAids): string {
   return list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0] ?? 'the wind';
 }
 
+/** The generators of space structures, left out of a plane workspace, where what they draw cannot be solved. A truss on its own lies in a plane and is not one of them. */
+export const SPACE_GENERATORS: readonly string[] = [CREATE_SHED_TOOL, CREATE_STRUCTURE_TOOL, CREATE_FOOTBRIDGE_TOOL];
+
 /** The three tools, for a space model (the shed and the structures) or any (the truss). */
 export function parametricToolDefinitions(space: boolean, interpretation: Record<string, unknown>, pro = true, aids: ProjectAids = projectAids()) {
   const shed = {

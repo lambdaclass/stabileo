@@ -253,7 +253,7 @@
   .cd-row label { display: inline-flex; align-items: center; gap: 4px; }
   .cd :global(.cd-num) { width: 56px; font-family: var(--st-mono); }
   .cd-wide, .cd :global([data-testid="cd-red-occupancy"]) { width: 110px; }
-  .cd-hint { margin: 0; font-size: 0.6rem; color: var(--st-text-3); line-height: 1.35; }
+  .cd-hint { margin: 0; font-size: 0.62rem; color: var(--st-text-3); line-height: 1.35; }
   .cd-warn { margin: 0; font-size: 0.62rem; color: var(--st-warn); line-height: 1.35; }
   .cd-x { background: none; border: none; color: var(--st-text-3); cursor: pointer; }
   .cd-x:hover { color: var(--st-danger); }

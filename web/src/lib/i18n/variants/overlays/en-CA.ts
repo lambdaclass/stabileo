@@ -13,6 +13,8 @@ const overlay: Record<string, string> = {
   "ai.bestPlane": "What it does best: trusses, arched trusses and multi-storey frames with their loads.",
   "ai.bld.axes": "The {dir} axes must be 2 to {max} increasing positions in metres, {min} to {maxSpan} m apart.",
   "ai.crane.scope": "Not modelled, to check separately: the rail’s eccentricity on the runway beam’s web, the lateral force shared by each rail’s stiffness (half and half was taken), end-stop impact and fatigue. These loads are not a complete check against the code.",
+  "ai.draft.memberLong": "Members longer than {limit} m: {n} (the longest, {max} m). Check that lengths are in metres.",
+  "ai.draft.memberShort": "Members shorter than {limit} m: {n} (the shortest, {min} m). Check that lengths are in metres.",
   "ai.exBuilding": "an 8-storey office building on a 7.5 × 6 m grid, predimensioned",
   "ai.exStory": "add a storey",
   "ai.exTallFrame": "a 5-storey frame with 3 bays of 6 m, with wind",

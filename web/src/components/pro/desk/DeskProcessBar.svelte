@@ -181,7 +181,7 @@
   .dp-status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; flex: 1; }
   .dp-note, .dp-warn, .dp-next { font-size: 0.7rem; color: var(--st-text-2); }
   .dp-warn { color: var(--st-warn); }
-  .dp-drafts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 0.7rem; color: var(--st-text); border-left: 2px solid var(--st-warn); padding-left: 6px; }
+  .dp-drafts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--st-text); background: var(--st-warn-bg); padding: 4px 8px; border-radius: var(--st-radius); }
   .dp-drafts button { font-size: 0.68rem; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); cursor: pointer; }
   .dp-close { margin-left: auto; background: none; border: none; color: var(--st-text-2); font-size: 1rem; cursor: pointer; }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

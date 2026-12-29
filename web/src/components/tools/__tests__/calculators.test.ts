@@ -42,7 +42,7 @@ it('rejects invalid inputs', () => {
   }
 });
 it('prerender captures the same worked-example formatter and routes', () => {
-  const page = readFileSync(new URL('../CalculatorTool.svelte', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../MainToolsPage.svelte', import.meta.url), 'utf8');
   expect(page).toContain('data-value={format(formula(id, example).value)}');
   for (const id of TOOL_IDS) expect(toolPaths()).toContain(`/tools/${id}`);
 });

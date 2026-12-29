@@ -96,13 +96,15 @@ export function skipNextAnalysis(now = Date.now()): void {
   skips.push(now + SKIP_WINDOW_MS);
 }
 
-export function analysisFinished(ok: boolean, now = Date.now()): void {
-  skips = skips.filter((until) => until > now);
+/** True when the analysis was the person's own and it worked. `startedAt` is when it began: a long one the app started is still the app's when it ends. */
+export function analysisFinished(ok: boolean, startedAt = Date.now()): boolean {
+  skips = skips.filter((until) => until > startedAt);
   if (skips.length > 0) {
     skips.shift();
-    return;
+    return false;
   }
   if (ok) milestone('first_analysis');
+  return ok;
 }
 
 export function milestone(kind: Milestone): void {
