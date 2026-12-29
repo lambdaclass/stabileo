@@ -1,4 +1,4 @@
-export const PANE_VIEWS = ['plan', 'use', 'bottomX', 'bottomY', 'topX', 'topY', 'stripsX', 'stripsY', 'deflection', 'pressure', 'bars', 'cage'] as const;
+export const PANE_VIEWS = ['plan', 'use', 'bottomX', 'bottomY', 'topX', 'topY', 'stripsX', 'stripsY', 'deflection', 'pressure', 'footingBars', 'bars', 'frame', 'cage'] as const;
 export type PaneView = (typeof PANE_VIEWS)[number];
 /** One view beside the sheet; no storey of its own while it follows the element open. */
 export interface SidePane { id: number; view: PaneView; storey: string | null }
