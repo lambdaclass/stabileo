@@ -6,7 +6,7 @@
   import { cellBands, columnLines, momentField, pressureMap, stripDiagrams, stripOutline, triangleBands, useField, type MapField } from '../../../lib/rc-sheets/level-map';
   import { deflectionTriangles, levelMapOf } from '../../../lib/store/rc-level-map';
   import { scaleBarLength, type PlanItem, type Pt } from '../../../lib/rc-sheets/structure-plan';
-  import { placeMapLabels, withoutStorey } from '../../../lib/rc-sheets/map-labels';
+  import { labelScale, placeMapLabels, withoutStorey } from '../../../lib/rc-sheets/map-labels';
   import { colourFor } from '../../../lib/three/colour-maps';
   import { footingPlanBars } from '../../../lib/rc-sheets/level-bars';
   import { levelCard } from '../../../lib/rc-sheets/level-card';
@@ -69,12 +69,13 @@
   const pts = (p: readonly Pt[]) => p.map(([x, y]) => `${x.toFixed(3)},${y.toFixed(3)}`).join(' ');
   const cm = (m: number) => fmt(m * 100, 0);
   const painted = $derived(view !== 'plan' && view !== 'footingBars');
-  const labelK = $derived(2 ** (Math.round(Math.log2(Math.max(v.k, 1e-6)) * 2) / 2));
+  const labelK = $derived(labelScale(v.k));
+  const named = $derived(v.k >= NAMES_FROM), barred = $derived(v.k >= BARS_FROM);
   const names = $derived(withoutStorey([...map.items, ...map.slabs], rows.levels ?? []));
   const nameOf = (x: { key: string; name: string }) => names.get(x.key) ?? x.name;
-  const text = (it: PlanItem) => (view !== 'plan' || labelK < BARS_FROM ? nameOf(it) : `${nameOf(it)} · ${it.bars}`);
+  const text = (it: PlanItem) => (view !== 'plan' || !barred ? nameOf(it) : `${nameOf(it)} · ${it.bars}`);
   const labels = $derived.by(() => {
-    if (labelK < NAMES_FROM) return { members: [], panels: [] };
+    if (!named) return { members: [], panels: [] };
     const px = 1 / labelK, b = map.bounds, far = (DIM_ROW + 3 * BUBBLE) * px;
     const panels = painted ? [] : map.slabs.flatMap((r) => (r.demand.bounds ? [{ key: r.key, name: nameOf(r), note: `h ${cm(r.h)}`, box: r.demand.bounds }] : []));
     return placeMapLabels(map.items, text, panels, { char: 6.1 * px, height: 11 * px, gap: 3 * px }, [

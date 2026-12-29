@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeMapLabels, withoutStorey, type MapPanel } from '../map-labels';
+import { labelScale, placeMapLabels, withoutStorey, type MapPanel } from '../map-labels';
 import { overlap, textBox } from '../structure-plan-labels';
 import type { PlanItem, Pt } from '../structure-plan';
 
@@ -39,6 +39,16 @@ describe('labels over the plan', () => {
     for (const l of got.panels) {
       const p = panels.find((x) => x.key === l.key)!.box, b = box(l);
       expect(b.x0 >= p.x0 && b.x1 <= p.x1 && b.y0 >= p.y0 && b.y1 <= p.y1, l.text).toBe(true);
+    }
+  });
+
+  it('stay apart on screen at any zoom between two steps, as wide as they are drawn there', () => {
+    for (let k = 14; k < 130; k *= 1.07) {
+      expect(labelScale(k)).toBeLessThanOrEqual(k + 1e-6);
+      expect(labelScale(k)).toBeGreaterThan(k / Math.SQRT2 - 1e-6);
+      const got = placeMapLabels(items, (it) => `Tabique ${it.name}`, panels, size(labelScale(k))), all = [...got.members, ...got.panels];
+      const boxes = all.map((l) => textBox(l.at, l.text.length * size(k).char, size(k).height, l.rot));
+      boxes.forEach((b, i) => boxes.slice(i + 1).forEach((q, j) => expect(overlap(b, q), `${all[i]!.text} × ${all[i + 1 + j]!.text} at ${k.toFixed(1)} px/m`).toBe(false)));
     }
   });
 

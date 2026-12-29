@@ -28,6 +28,9 @@ export function withoutStorey(named: ReadonlyArray<{ key: string; name: string }
   return new Map(named.map(({ key, name }) => [key, read[0]!(name) ?? read[1]!(name) ?? name]));
 }
 
+/** The scale names are placed at, px/m: in steps, so a zoom does not place them again at each frame, and never over the one on screen, where they would take more room than they were given. */
+export const labelScale = (k: number): number => 2 ** (Math.floor(Math.log2(Math.max(k, 1e-6)) * 2 + 1e-9) / 2);
+
 const LINES = [0, 1, -1, 2, -2, 3, -3];
 
 function panelLabel(p: MapPanel, s: PlanTextSize, placed: readonly Box[]): (MapLabel & { box: Box }) | null {
