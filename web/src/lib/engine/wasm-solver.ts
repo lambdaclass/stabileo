@@ -2308,26 +2308,45 @@ export function solveHarmonic3D(config: any): any {
 
 export const HARMONIC_WORKER_UNAVAILABLE = 'Worker harmonic not available';
 
-export async function solveHarmonic3DAsync(config: any, run: (json: string) => Promise<any> = harmonic3DInWorkerLazy): Promise<any> {
+/** Frequencies times the cube of the degrees of freedom: what the sweep costs when every frequency is solved in full. */
+export function harmonicWork(config: { solver?: { nodes?: unknown }; frequencies?: readonly number[] }): number {
+  const nodes = config.solver?.nodes;
+  const count = nodes instanceof Map ? nodes.size : Array.isArray(nodes) ? nodes.length : nodes && typeof nodes === 'object' ? Object.keys(nodes).length : 0;
+  return (config.frequencies?.length ?? 0) * (count * 6) ** 3;
+}
+
+/** Past this work a sweep is not run on the main thread, where it cannot be stopped and holds the page. */
+export const HARMONIC_MAIN_THREAD_WORK = 2e10;
+
+export class HarmonicNeedsWorkerError extends Error {
+  constructor() {
+    super('harmonic sweep too large to run without a worker');
+    this.name = 'HarmonicNeedsWorkerError';
+  }
+}
+
+export async function solveHarmonic3DAsync(config: any, run: (json: string, stop: import('./solver-pool').SolveStop) => Promise<any> = harmonic3DInWorkerLazy, stop: import('./solver-pool').SolveStop = {}): Promise<any> {
   if (!wasmReady || !wasmSolveHarmonic3d) throw new Error('WASM harmonic 3D solver not available.');
+  const work = harmonicWork(config);
   if (config.solver && config.solver.nodes instanceof Map) {
     config = { ...config, solver: input3DToWireObject(config.solver) };
   }
   const json = finiteWireJson(config);
   let result;
   try {
-    result = await run(json);
+    result = await run(json, stop);
   } catch (e) {
     const unavailable = e instanceof Error && (e.name === 'PoolUnavailableError' || e.message === HARMONIC_WORKER_UNAVAILABLE);
     if (!unavailable) throw e;
+    if (work > HARMONIC_MAIN_THREAD_WORK) throw new HarmonicNeedsWorkerError();
     result = JSON.parse(wasmSolveHarmonic3d(json));
   }
   return tagCertifyJob(result, { name: 'certify_harmonic_3d', args: [json] });
 }
 
-async function harmonic3DInWorkerLazy(json: string): Promise<any> {
+async function harmonic3DInWorkerLazy(json: string, stop: import('./solver-pool').SolveStop = {}): Promise<any> {
   const { harmonic3DInWorker } = await import('./solver-pool');
-  return harmonic3DInWorker(json);
+  return harmonic3DInWorker(json, stop);
 }
 
 // ─── Creep & Shrinkage Solvers ────────────────────────────────────

@@ -1,0 +1,55 @@
+{
+  "id": "soft-storeys-in-the-concrete-sheets",
+  "date": "2026-12-28",
+  "prs": [3158],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers",
+      "softStoreysMarked"
+    ]
+  },
+  "quantities": [
+    "rc"
+  ],
+  "title": {
+    "en": "Soft stories in the concrete sheets",
+    "es": "Pisos débiles en las planillas de hormigón",
+    "pt": "Pavimentos flexíveis nas planilhas de concreto",
+    "de": "Weiche Geschosse in den Stahlbetonblättern",
+    "fr": "Étages souples dans les feuilles de béton",
+    "hu": "Puha emeletek a vasbeton lapokon",
+    "tr": "Betonarme tablolarında yumuşak katlar",
+    "it": "Piani soffici nelle schede del calcestruzzo",
+    "zh": "混凝土设计表中的软弱层",
+    "nl": "Zachte verdiepingen in de betonbladen",
+    "ru": "Мягкие этажи в листах железобетона",
+    "id": "Tingkat lunak pada lembar beton",
+    "ja": "コンクリートシートのソフトストーリー",
+    "vi": "Tầng mềm trong bảng bê tông",
+    "ko": "콘크리트 시트의 연약층",
+    "pl": "Kondygnacje podatne w arkuszach żelbetu"
+  },
+  "explanation": {
+    "en": "Design the concrete sheets again. They left out the factors you set on the seismic forces of the stories marked as soft, so columns, beams and walls there could be under-reinforced.",
+    "es": "Volvé a diseñar las planillas de hormigón. No aplicaban los factores que cargaste sobre los esfuerzos sísmicos de los pisos marcados como débiles, así que ahí las columnas, las vigas y los tabiques podían quedar con armadura de menos.",
+    "pt": "Dimensione novamente as planilhas de concreto. Elas não aplicavam os fatores definidos para os esforços sísmicos dos pavimentos marcados como flexíveis, e pilares, vigas e paredes ali podiam ficar com armadura insuficiente.",
+    "de": "Bemessen Sie die Stahlbetonblätter erneut. Die Faktoren für die Erdbebenkräfte der als weich markierten Geschosse fehlten, sodass Stützen, Balken und Wände dort zu schwach bewehrt sein konnten.",
+    "fr": "Dimensionnez à nouveau les feuilles de béton. Elles n'appliquaient pas les coefficients définis pour les efforts sismiques des étages marqués comme souples : poteaux, poutres et voiles pouvaient y être insuffisamment armés.",
+    "hu": "Méretezze újra a vasbeton lapokat. Nem vették figyelembe a puhának jelölt emeletek földrengési igénybevételeire megadott tényezőket, ezért ott az oszlopok, gerendák és falak vasalása elégtelen lehetett.",
+    "tr": "Betonarme tablolarını yeniden tasarlayın. Yumuşak olarak işaretlenen katların deprem kuvvetleri için girilen katsayılar uygulanmıyordu; bu katlardaki kolon, kiriş ve perdelerin donatısı yetersiz kalmış olabilir.",
+    "it": "Riprogetta le schede del calcestruzzo. Non applicavano i fattori impostati per le sollecitazioni sismiche dei piani indicati come soffici: pilastri, travi e pareti potevano risultare armati in modo insufficiente.",
+    "zh": "请重新设计混凝土设计表。此前未对标记为软弱层的楼层应用所设的地震内力放大系数，该处柱、梁和墙的配筋可能不足。",
+    "nl": "Ontwerp de betonbladen opnieuw. De factoren op de seismische krachten van de als zacht gemarkeerde verdiepingen werden niet toegepast, zodat kolommen, balken en wanden daar te weinig wapening konden hebben.",
+    "ru": "Выполните расчёт листов железобетона заново. В них не применялись заданные коэффициенты к сейсмическим усилиям этажей, отмеченных как мягкие, поэтому колонны, балки и стены там могли быть недоармированы.",
+    "id": "Rancang ulang lembar beton. Faktor yang ditetapkan untuk gaya gempa pada tingkat yang ditandai lunak tidak diterapkan, sehingga kolom, balok, dan dinding di sana bisa kekurangan tulangan.",
+    "ja": "コンクリートシートを再設計してください。ソフトストーリーに指定した階の地震時断面力に対する割増し係数が適用されておらず、柱・梁・壁の配筋が不足していた可能性があります。",
+    "vi": "Hãy thiết kế lại các bảng bê tông. Các hệ số đặt cho nội lực động đất của những tầng được đánh dấu là mềm đã không được áp dụng, nên cột, dầm và vách ở đó có thể bị thiếu cốt thép.",
+    "ko": "콘크리트 시트를 다시 설계하세요. 연약층으로 표시한 층의 지진력에 지정한 계수가 적용되지 않아 해당 층의 기둥, 보, 벽의 배근이 부족했을 수 있습니다.",
+    "pl": "Zaprojektuj arkusze żelbetu ponownie. Nie uwzględniały współczynników zadanych dla sił sejsmicznych kondygnacji oznaczonych jako podatne, więc słupy, belki i ściany mogły tam mieć za mało zbrojenia."
+  },
+  "changelog": {
+    "file": "docs/results-changes/soft-storeys-in-the-concrete-sheets.md",
+    "heading": "Soft stories in the concrete sheets"
+  }
+}

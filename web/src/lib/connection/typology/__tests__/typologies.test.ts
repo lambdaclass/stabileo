@@ -4,7 +4,7 @@
  * = 77,75 kN, φ·Fnt·Ab = 146,08 kN; fillets E70 (FEXX 480): 17,28 kN per cm² of throat area.
  */
 import { describe, it, expect } from 'vitest';
-import { designTypology, proposeTypology, sizeTypology, type JointMember, type TypologyContext } from '../index';
+import { defaultParams, designTypology, proposeTypology, sizeTypology, type JointMember, type TypologyContext } from '../index';
 import { holeOf } from '../shared';
 
 const IPE360 = { name: 'IPE 360', shape: 'I', d: 360, bf: 170, tf: 12.7, tw: 8, r: 18, A: 7270, Fy: 240, Fu: 370 };
@@ -85,6 +85,11 @@ describe('gusset', () => {
     expect(get(d, 'joint.typ.check.whitmore').capacity).toBeCloseTo(450.5, 1);
     expect(get(d, 'joint.typ.check.boltShear').demand).toBeCloseTo(66.67, 1);
   });
+  it('under NBR 8800 takes 45 kN at least, but for a tie of round bar (6.1.5.2)', () => {
+    const demand = (shape: string) => get(designTypology('gusset', { ...ctx([M({ id: 3, kind: 'brace', section: { ...IPE360, shape }, dir: { x: 0.707, y: 0, z: 0.707 }, inclination: 45, N: 9 })]), code: 'nbr8800' }, P, 3), 'joint.typ.check.boltShear').demand;
+    expect(demand('CHS')).toBeCloseTo(15, 6);
+    expect(demand('round')).toBeCloseTo(3, 6);
+  });
 });
 
 describe('the proposal', () => {
@@ -143,5 +148,30 @@ describe('weak-axis moment (#532)', () => {
     const end = (Mw: number) => designTypology('endPlate', ctx([M({ id: 1, kind: 'beam', M: 100, V: 50, Mw }), ...through]), plate, 1);
     expect(end(0.009).unresolvedKey).not.toBe('joint.typ.unresolved.weakAxisMoment');
     expect(end(0.9).unresolvedKey).toBe('joint.typ.unresolved.weakAxisMoment');
+  });
+});
+
+describe('the typologies under NBR 8800:2024', () => {
+  const nbr = (members: JointMember[], extra: Partial<TypologyContext> = {}) => ({ ...ctx(members), ...extra, code: 'nbr8800' as const });
+  const column = M({ id: 2, kind: 'column', section: HEB240, dir: { x: 0, y: 0, z: 1 }, inclination: 90, N: -300 });
+
+  it('every row names a clause of the code, in each typology', () => {
+    const cases = [
+      sizeTypology('shearTab', nbr([M({ id: 1, kind: 'beam', V: 100, released: true }), column]), 1),
+      sizeTypology('endPlate', nbr([M({ id: 1, kind: 'beam', M: 80, V: 60 }), column]), 1),
+      sizeTypology('splice', nbr([M({ id: 1, kind: 'beam', M: 60, V: 60, N: 60 }), M({ id: 2, kind: 'beam', dir: { x: -1, y: 0, z: 0 } })]), 1),
+      sizeTypology('gusset', nbr([M({ id: 3, kind: 'brace', section: null, dir: { x: 0.707, y: 0, z: 0.707 }, N: 90 })]), 3),
+      sizeTypology('baseFixed', nbr([{ ...column, id: 1, M: 60, V: 40 }], { support: 'fixed', concreteFc: 25 }), 1),
+    ];
+    for (const d of cases) {
+      expect(d.state, d.kind).toBe('designed');
+      for (const c of d.checks) expect(c.key, d.kind).toMatch(/^(5\.7|6\.|Tabela|geom)/);
+    }
+  });
+
+  it('a small force is raised to 45 kN and says so', () => {
+    const d = designTypology('shearTab', nbr([M({ id: 1, kind: 'beam', V: 10, released: true }), column]), { ...defaultParams('shearTab') }, 1);
+    expect(d.checks[0]!.demand).toBeCloseTo(45 / 2, 9);
+    expect(d.assumptions).toEqual(['joint.typ.assume.minimumForce']);
   });
 });

@@ -67,17 +67,36 @@ export const tiedRule = (limit: number, minCount = 0): HeldRule => ({ limit, alt
 export function heldBars(n: number, pitch: number, dia: number, rule: HeldRule): number[] {
   if (n <= 0) return [];
   const all = Array.from({ length: n }, (_, i) => i + 1);
-  if ((rule.minCount ?? 0) >= n) return all;
+  const minCount = rule.minCount ?? 0;
+  if (minCount >= n) return all;
+  const reach = stepsWithin(n + 1, (k) => rule.limit === undefined || k * pitch - dia / 1000 <= rule.limit + 1e-9);
+  const run = Math.min(rule.alternate ? 2 : n + 1, stepsWithin(n + 1, (k) => rule.maxRun === undefined || k * pitch <= rule.maxRun + 1e-9));
+  const key = `${n} ${minCount} ${reach} ${run}`;
+  let held = heldFound.get(key);
+  if (!held) heldFound.set(key, held = searchHeld(n, minCount, reach, run) ?? all);
+  return [...held];
+}
+
+const heldFound = new Map<string, readonly number[]>();
+
+/** The most bar steps, up to `most`, that `within` takes; the choice of held bars depends on the pitch through these alone. */
+function stepsWithin(most: number, within: (k: number) => boolean): number {
+  let k = 0;
+  while (k < most && within(k + 1)) k++;
+  return k;
+}
+
+/** The search `heldBars` keeps: no unheld bar farther than `reach` steps from a held one or a corner, no two held more than `run` apart. */
+function searchHeld(n: number, minCount: number, reach: number, run: number): number[] | undefined {
+  const all = Array.from({ length: n }, (_, i) => i + 1);
   const half = Math.floor(n / 2), mid = n % 2 ? (n + 1) / 2 : 0;
   const found: { best: { held: number[]; gap: number } | null } = { best: null };
   const consider = (set: Set<number>) => {
-    if (set.size < (rule.minCount ?? 0)) return;
+    if (set.size < minCount) return;
     const at = [0, ...[...set].sort((p, q) => p - q), n + 1];
     const runs = at.slice(1).map((x, i) => x - at[i]!);
-    if (rule.alternate && runs.some((r) => r > 2)) return;
-    if (rule.maxRun !== undefined && runs.some((r) => r * pitch > rule.maxRun! + 1e-9)) return;
-    const limit = rule.limit;
-    if (limit !== undefined && !all.filter((i) => !set.has(i)).every((i) => Math.min(...at.map((j) => Math.abs(i - j))) * pitch - dia / 1000 <= limit + 1e-9)) return;
+    if (runs.some((r) => r > run)) return;
+    if (reach <= n && !all.filter((i) => !set.has(i)).every((i) => Math.min(...at.map((j) => Math.abs(i - j))) <= reach)) return;
     const gap = Math.max(...runs);
     const best = found.best;
     if (!best || set.size < best.held.length || (set.size === best.held.length && gap < best.gap)) found.best = { held: at.slice(1, -1), gap };
@@ -92,7 +111,7 @@ export function heldBars(n: number, pitch: number, dia: number, rule: HeldRule):
       consider(set);
     }
   }
-  return found.best?.held ?? all;
+  return found.best?.held;
 }
 
 const EXACT_HALF = 14;

@@ -24,9 +24,22 @@ describe('what a draft applied came to', () => {
     expect(o.diagnostics[0]!.message).toBe(why);
   });
 
+  it('refused for a choice only the person can make: said, and nothing sent for the assistant to fix', () => {
+    const why = 'Choose a drawing plane before analyzing this saved project.';
+    const o = appliedOutcome({ solvedError: why, results: false, solver: [], findings: [], awaitsPerson: true });
+    expect(o).toEqual({ key: 'ai.appliedNotSolved', tone: 'warning', n: 0, diagnostics: [] });
+    expect(appliedOutcome({ solvedError: why, results: false, solver: [], findings: [lost], awaitsPerson: true }).diagnostics.map((d) => d.code)).toEqual(['DRAFT_NOT_AS_ASKED']);
+  });
+
   it('solved with the solver\'s warnings: said, counted and sent, the solver\'s information left out', () => {
     const o = appliedOutcome({ solvedError: null, results: true, solver: [{ code: 'A', severity: 'warning', message: 'a' }, { code: 'B', severity: 'info', message: 'b' }], findings: [] });
     expect(o).toMatchObject({ key: 'ai.appliedWithIssues', n: 1 });
     expect(o.diagnostics).toEqual([{ code: 'A', severity: 'warning', message: 'a' }]);
   });
+
+  it('solved, but the reactions are not the load the tool was told: applied, and not said as a success', () => {
+    expect(appliedOutcome({ solvedError: null, results: true, solver: [], findings: [], loadDiffers: true })).toEqual({ key: 'ai.applied', tone: 'warning', n: 0, diagnostics: [] });
+    expect(appliedOutcome({ solvedError: null, results: true, solver: [], findings: [], loadDiffers: false }).tone).toBe('success');
+  });
 });
+

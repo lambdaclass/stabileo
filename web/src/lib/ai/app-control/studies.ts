@@ -20,7 +20,7 @@ export const STUDIES: Readonly<Record<ProAnalysis, Study>> = {
     says: 'response in time to a ground motion',
     takes: { source: oneOf('sine', 'spectrum'), direction: oneOf('x', 'y', 'z'), amplitudeG: above0('of a sine, g'), frequencyHz: above0('of a sine'), durationS: above0('s'), dt: num('s', { min: 0.001, max: 1 }), damping: num('ratio', { min: 0, max: 1 }) },
   },
-  harmonic: { says: 'steady response, along one direction at a node, to the loads of the model oscillating over a range of frequencies: machines and vibration', takes: { node: int('where it is read', 1), direction: oneOf('X', 'Y', 'Z'), fromHz: above0('Hz'), toHz: above0('Hz'), damping: num('ratio', { min: 0, max: 1 }) } },
+  harmonic: { says: 'steady response, along one direction at a node, to the loads of the model oscillating over a range of frequencies: machines and vibration', takes: { node: int('where it is read', 1), direction: oneOf('X', 'Y', 'Z'), fromHz: above0('Hz'), toHz: above0('Hz'), points: int('how many frequencies of the range; left out, 40. It is stopped at 30 s: a wide range on a large model takes a narrower one or fewer points', 2, 2000), damping: num('ratio', { min: 0, max: 1 }) } },
   buckling: { says: 'critical load factors and buckling shapes', takes: { loads: LOADS, modes: int('how many', 1) } },
   secondOrder: { says: 'P-Δ, or large displacements', takes: { loads: LOADS, method: oneOf('pdelta', 'corotational'), imperfection: above0('out of plumb, a ratio such as 0.005'), direction: HORIZONTAL } },
   pushover: { says: 'nonlinear push to collapse with plastic hinges, for steel', takes: { loads: LOADS, pattern: oneOf('loads', 'uniform', 'triangular', 'modal'), direction: HORIZONTAL, maxHinges: int('hinges', 1) } },

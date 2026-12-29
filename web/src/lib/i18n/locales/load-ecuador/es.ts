@@ -125,6 +125,11 @@ const messages: Translations = {
   "loads.nec.seismic.derivation.torsion": "Torsión accidental: masa desplazada ±{e} % de la dimensión máxima del piso (§6.3.6).",
   "loads.nec.seismic.note.modalIgnored": "El análisis modal pedido no se usa: este plan aplica el método estático de la NEC-SE-DS (§6.3).",
   "loads.nec.seismic.note.notCovered": "No se generan la componente vertical (§3.4), el factor Ax de irregularidad torsional (§6.3.7), los efectos P-Δ (§6.3.8) ni el control de derivas (§6.3.9): verificalos aparte.",
+  "regulations.name.necAc": "NEC-SE-AC ({edition})",
+  "steelSheet.country.EC": "Ecuador",
+  "steelSheet.necAc.basis": "{clause}: la NEC-SE-AC adopta la ANSI/AISC 360-10; el desarrollo se escribe con las expresiones y la numeración de la AISC 360 ({aisc}), que en este caso son las de la NEC-SE-AC.",
+  "steelSheet.necAc.held": "{clause} no se evalúa: la AISC 360-22 ({aisc}) escribe esta verificación distinto de la AISC 360-10 que adopta la NEC-SE-AC, y la versión 2010 no está implementada.",
+  "steelSheet.necAc.scope": "Mismo verificador que la AISC 360-22 donde la AISC 360-10 de la NEC-SE-AC dice lo mismo (D, E3, F2, F3, F6 a F8, G, H). Quedan sin evaluar los miembros con elementos esbeltos a compresión (E7), los ángulos y miembros armados a compresión (E5, E6), las almas esbeltas en flexión (F4, F5), las tes, ángulos y secciones macizas (F9 a F13) y las almas con h/tw mayor que 1,10·√(5·E/Fy). Tampoco se evalúan los requisitos sísmicos de las secciones 5 a 9 de la NEC-SE-AC.",
 };
 
 export default messages;

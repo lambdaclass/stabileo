@@ -13,6 +13,8 @@ const PILE_CAPS_DESIGNED: SheetCode[] = ['cirsoc201-2025', 'aci318-19'];
 const CAP_TIE_ONLY = ['footing M1', 'footing M2'];
 /** Their 35 × 35 cm carry chapter 21's strong column only with more steel than E.060 10.9.1 leaves room for at the laps. */
 const SPLICE_SHORT = ['column C2', 'column C8', 'column C2', 'column C8'];
+/** 24 m of wall 20 cm thick: past the 70 thicknesses of the NTC's table 6.5.3.1. */
+const TOO_LONG_FOR_NTC = ['wall M1', 'wall M2'];
 
 function failingLabels(name: string): string[] {
   const row = buildSheetRows().footing.find((r) => r.name === name)!;
@@ -27,7 +29,7 @@ describe('the proposals of framed examples verify in every code', () => {
       await solveExample(id);
       for (const code of CODES) {
         const capTie = id === 'pro-concrete-wall-storehouse' && PILE_CAPS_DESIGNED.includes(code);
-        expect(failingUnder(code), code).toEqual(capTie ? CAP_TIE_ONLY : []);
+        expect(failingUnder(code), code).toEqual(capTie ? CAP_TIE_ONLY : id === 'pro-concrete-wall-storehouse' && code === 'ntc-concreto-2023' ? TOO_LONG_FOR_NTC : []);
         if (capTie) for (const name of ['M1', 'M2']) expect(failingLabels(name), `${code} ${name}`).toEqual(['rcSheets.u.capTie']);
       }
       if (id !== 'pro-concrete-wall-storehouse') for (const code of CODES) {

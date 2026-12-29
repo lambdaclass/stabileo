@@ -32,12 +32,17 @@ describe('the code and edition pickers of a role', () => {
       ['ACI 318', 'aci-aisc', true],
       ['EN 1992-1-1', 'eurocode', true],
       ['BS EN 1992-1-1 + UK NA', 'bs-en1992-1-1', true],
+      ['Código Estructural, Anejo 19', 'ce2021-concrete', true],
+      ['NTC', 'ntc2018-concrete', true],
       ['TS 500', 'ts500-2000', true],
       ['IS 456', 'is456-2000', true],
       ['ABNT NBR 6118', 'nbr6118-2023', true],
       ['NSR-10 Título C', 'nsr10-c-2010', true],
       ['DS 60 (V. y U.)', 'ds60-2011', true],
       ['E.060 Concreto Armado', 'e060-2009', true],
+      ['NTC-Concreto CDMX', 'ntc-concreto-2023', true],
+      ['BNBC', 'bnbc2020-concrete', true],
+      ['SNI 2847', 'sni2847-2019', true],
     ]);
   });
 

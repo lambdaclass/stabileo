@@ -2,7 +2,7 @@
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import InfoTip from '../../../InfoTip.svelte';
-  import { WIND_DEFAULTS, WIND_STRUCTURES, type NbrWindInput, type StatisticalGroup, type Terrain, type WindStructure } from '../../../../lib/codes/brazil/inputs';
+  import { WIND_DEFAULTS, WIND_ECCENTRICITY, WIND_STRUCTURES, type NbrWindInput, type StatisticalGroup, type Terrain, type WindStructure, type WindTorsion } from '../../../../lib/codes/brazil/inputs';
   import { S3, dynamicPressure, s2 } from '../../../../lib/codes/brazil/nbr-wind';
 
   let { value, onchange }: CodeInputProps<NbrWindInput> = $props();
@@ -20,6 +20,7 @@
   const vs = $derived((v.v0 ?? WIND_DEFAULTS.v0) * (v.s1 ?? WIND_DEFAULTS.s1) * S3[group]);
   const CATEGORIES: Terrain[] = ['I', 'II', 'III', 'IV', 'V'];
   const GROUPS: StatisticalGroup[] = [1, 2, 3, 4, 5];
+  const TORSIONS = Object.keys(WIND_ECCENTRICITY) as WindTorsion[];
   const heights = [5, 10, 20, 40, 80, 150] as const;
 </script>
 
@@ -41,6 +42,10 @@
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.nbr.wind.structureLabel')}<InfoTip text={t('loads.nbr.wind.structureHint')} /></span>
       <select value={v.structure ?? WIND_DEFAULTS.structure} onchange={(e) => set({ structure: e.currentTarget.value as WindStructure })} data-testid="nbr-wind-structure">
         {#each WIND_STRUCTURES as s (s)}<option value={s}>{t(`loads.nbr.wind.structure.${s}`)}</option>{/each}
+      </select></label>
+    <label class="al-field al-field-wide"><span class="al-label">{t('loads.nbr.wind.torsion')}</span>
+      <select value={v.torsion ?? WIND_DEFAULTS.torsion} onchange={(e) => set({ torsion: e.currentTarget.value as WindTorsion })} data-testid="nbr-wind-torsion">
+        {#each TORSIONS as k (k)}<option value={k}>{t(`loads.nbr.wind.torsion.${k}`)}</option>{/each}
       </select></label>
   </div>
   <table class="nbr-bands" data-testid="nbr-wind-bands">

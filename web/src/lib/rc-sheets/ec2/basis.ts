@@ -1,27 +1,36 @@
 import { mandrel } from './mandrel';
-import { EC2_RECOMMENDED, EC2_UK, ec2Material, ec2NeutralAxisLimit, type Ec2Material, type Ec2Params } from '../../engine/design/eurocode/ec2-params';
+import { EC2_ES, EC2_IT, EC2_RECOMMENDED, EC2_UK, ec2Material, ec2MinTensionSteel, ec2NeutralAxisLimit, type Ec2Material, type Ec2Params } from '../../engine/design/eurocode/ec2-params';
 import { ec2Shear } from '../../engine/design/eurocode/ec2-beam';
-import { ec2SheetExtrasOf } from '../../code-profiles/adapters/ec2';
+import { ec2SheetExtrasOf, type Ec2SheetExtras } from '../../code-profiles/adapters/ec2';
 import { rcProfile } from '../../code-profiles/registry';
 import type { BendRules } from '../shape';
+import type { SheetCode } from '../types';
 
-export interface Ec2Set {
+export interface Ec2Set extends Ec2SheetExtras {
+  code: SheetCode;
   p: Ec2Params;
-  uk: boolean;
-  punchingMaxCoeff: number;
-  colBarMin: number;
 }
 
-export const EC2_SET: Ec2Set = { p: EC2_RECOMMENDED, uk: false, ...ec2SheetExtrasOf(rcProfile(EC2_RECOMMENDED.code)) };
-export const UK_SET: Ec2Set = { p: EC2_UK, uk: true, ...ec2SheetExtrasOf(rcProfile(EC2_UK.code)) };
+const setOf = (code: SheetCode, p: Ec2Params): Ec2Set => ({ code, p, ...ec2SheetExtrasOf(rcProfile(p.code)) });
 
-export interface Mat extends Ec2Material { fck: number; fyk: number; ec2: number; es: number; fctd: number }
+export const EC2_SET: Ec2Set = setOf('en1992-1-1', EC2_RECOMMENDED);
+export const UK_SET: Ec2Set = setOf('bs-en1992-1-1', EC2_UK);
+/** Código Estructural, Anejo 19: EN 1992-1-1's clauses with Spain's own values. */
+export const CE_SET: Ec2Set = setOf('ce2021-concrete', EC2_ES);
+/** NTC 2018, 4.1, and EN 1992-1-1 for what it does not cover. */
+export const NTC_SET: Ec2Set = setOf('ntc2018-concrete', EC2_IT);
+
+const SETS: ReadonlyMap<SheetCode, Ec2Set> = new Map([EC2_SET, UK_SET, CE_SET, NTC_SET].map((s) => [s.code, s]));
+/** The set of a code designed by EN 1992-1-1's method, undefined for any other. */
+export const ec2SetOf = (code: SheetCode): Ec2Set | undefined => SETS.get(code);
+
+export interface Mat extends Ec2Material { fck: number; fyk: number; ec2: number; es: number; fctd: number; straightAnchorage?: { bar: number; min: number } }
 
 export function matOf(fck: number, fyk: number, p: Ec2Params): Mat {
   const m = ec2Material(fck, fyk, p);
   const ec2 = fck <= 50 ? 0.002 : (2 + 0.085 * (fck - 50) ** 0.53) / 1000;
   const fctk = 0.7 * ec2Material(Math.min(fck, 60), fyk, p).fctm;
-  return { ...m, fck, fyk, ec2, es: p.es, fctd: (p.alphaCT * fctk) / p.gammaC };
+  return { ...m, fck, fyk, ec2, es: p.es, fctd: (p.alphaCT * fctk) / p.gammaC, ...(p.straightAnchorage && { straightAnchorage: p.straightAnchorage }) };
 }
 
 /** `y` is measured from the compressed face, which is the bottom for hogging. */
@@ -91,7 +100,16 @@ export function flexuralSteel(M: number, N: number, s: Shape, d: number, d2: num
   return { as: Math.max(0, (lim.f + as2 * sig2 - N) / (m.fyd * KPA)), as2, x: xl, z: lim.z, ms, mlim: lim.mc };
 }
 
-export const minSteel = (m: Mat, p: Ec2Params, bt: number, d: number) => Math.max((p.beamMinFctm * m.fctm) / m.fyk, p.beamMinAbs) * bt * d;
+/** `h` is the whole depth; `modulus` the gross section's at its fibre in tension, a rectangle's when absent. */
+export const minSteel = (m: Mat, p: Ec2Params, bt: number, d: number, h: number, modulus?: number) => ec2MinTensionSteel(m, m.fyk, p, bt, d, h, modulus);
+
+/** Section modulus of the gross section at its fibre in tension: the bottom when `sagging`, the flange's top otherwise. */
+export function grossModulus(s: Shape, sagging: boolean): number {
+  const bf = s.bf && s.hf && s.bf > s.b ? s.bf : s.b, hf = bf > s.b ? s.hf! : 0, hw = s.h - hf;
+  const af = bf * hf, aw = s.b * hw, top = (af * (hf / 2) + aw * (hf + hw / 2)) / (af + aw);
+  const inertia = (bf * hf ** 3) / 12 + af * (top - hf / 2) ** 2 + (s.b * hw ** 3) / 12 + aw * (hf + hw / 2 - top) ** 2;
+  return inertia / (sagging ? s.h - top : top);
+}
 
 export interface ShearCap { vrdc: number; vrds: number; vrdMax: number; cot: number; vrd: number; z: number; nu1: number; k: number; rhoL: number; rhoWMin: number }
 
@@ -118,15 +136,17 @@ export const bondStress = (m: Mat, dia: number, good: boolean) => 2.25 * (good ?
 
 export const basicAnchorage = (m: Mat, dia: number, good: boolean) => (dia / 4000) * (m.fyd / bondStress(m, dia, good));
 
+const straightFloor = (m: Mat, dia: number) => (m.straightAnchorage ? Math.max((m.straightAnchorage.bar * dia) / 1000, m.straightAnchorage.min) : 0);
+
 export const designAnchorage = (m: Mat, dia: number, good: boolean, alpha = 1) => {
   const rqd = basicAnchorage(m, dia, good);
-  return Math.max(alpha * rqd, 0.3 * rqd, (10 * dia) / 1000, 0.1);
+  return Math.max(alpha * rqd, 0.3 * rqd, (10 * dia) / 1000, 0.1, alpha < 1 ? 0 : straightFloor(m, dia));
 };
 
 export const ALPHA6 = 1.5;
 export const lapLength = (m: Mat, dia: number, good: boolean) => {
   const rqd = basicAnchorage(m, dia, good);
-  return Math.max(ALPHA6 * rqd, 0.3 * ALPHA6 * rqd, (15 * dia) / 1000, 0.2);
+  return Math.max(ALPHA6 * rqd, 0.3 * ALPHA6 * rqd, (15 * dia) / 1000, 0.2, straightFloor(m, dia));
 };
 
 export const hookAlpha = (cd: number, dia: number) => (cd > (3 * dia) / 1000 ? 0.7 : 1);

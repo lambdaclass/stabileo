@@ -32,7 +32,7 @@ import { analysesContext, freshStamp, readStamp, stampSolve, unknownStamp, type 
 import { unifiedPlates } from '../features';
 import { RESULTS_VERSION } from '../provenance/registry';
 import { recheckFeatures } from '../provenance/recheck-features';
-import { loadsGeneratedWith, requiresCurrentLoadReview, type AnalysisKind, type FeatureSnapshot } from '../provenance/model-features';
+import { loadsGeneratedWith, outlivesSolving, requiresCurrentLoadReview, type AnalysisKind, type FeatureSnapshot } from '../provenance/model-features';
 
 /**
  * Independent of the latest solve: retained until the original notice is read, and saved after
@@ -111,6 +111,7 @@ export function createRecheckStore(load = () => import('../provenance/applicabil
       snapshot: FeatureSnapshot & { solvedWith?: unknown; pendingRecheckNotice?: PendingRecheckNotice },
       analysisMode?: string,
       storedLoads?: FeatureSnapshot['loads'],
+      storedSections?: FeatureSnapshot['sections'],
     ): void {
       // No stamp: an explicit "unknown" one (version 0), so the project keeps one identity while
       // it travels between tabs and an acknowledgement given in this session holds for it.
@@ -122,13 +123,13 @@ export function createRecheckStore(load = () => import('../provenance/applicabil
       assessedStampId = original.id;
       currentAssessmentStampId = stored.resultsVersion < RESULTS_VERSION ? stored.id : null;
       const loadsVersion = loadsGeneratedWith(snapshot);
-      const currentFeatures = recheckFeatures(snapshot, { analysisMode, storedLoads, ...analysesContext(stored) });
+      const currentFeatures = recheckFeatures(snapshot, { analysisMode, storedLoads, storedSections, ...analysesContext(stored) });
       pending = original.resultsVersion < RESULTS_VERSION || stored.resultsVersion < RESULTS_VERSION ||
-        loadsVersion < RESULTS_VERSION || [...currentFeatures].some(requiresCurrentLoadReview);
+        loadsVersion < RESULTS_VERSION || [...currentFeatures].some((f) => requiresCurrentLoadReview(f) || outlivesSolving(f));
       // Capture before attempting the lazy import. Solves and edits must not replace
       // the version or applicability of the notice the engineer has yet to read.
       const historical = new Set<string>(Array.isArray(savedNotice?.features) && savedNotice.features.every(f => typeof f === 'string')
-        ? savedNotice.features : recheckFeatures(snapshot, { analysisMode, storedLoads, ...analysesContext(original) }));
+        ? savedNotice.features : recheckFeatures(snapshot, { analysisMode, storedLoads, storedSections, ...analysesContext(original) }));
       if (savedNotice && !savedNotice.memberAssignmentEvidence) {
         if (historical.has('frameMembers') && (historical.has('analysis:plastic') || historical.has('analysis:nonlinear') || original.analyses.some(a => a === 'plastic' || a === 'nonlinear'))) {
           historical.add('sharedSectionMaterials');

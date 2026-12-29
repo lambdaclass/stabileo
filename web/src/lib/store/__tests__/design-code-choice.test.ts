@@ -52,12 +52,22 @@ describe('one concrete and one steel code for the project and its sheets', () =>
 });
 
 describe('the steel sheets open on the project\'s steel code', () => {
-  it('a Colombian project on NSR-10 F.2, a Mexican one on AISC 360-22, whatever family its loads are of', () => {
+  it('a Colombian project on NSR-10 F.2, a Mexican one on NTC-Acero, a Pakistani one on AISC 360-22, whatever family its loads are of', () => {
     modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: regulationsForCountry('CO') };
     expect(steelSheetCode()).toBe('nsr10-f2');
     modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: regulationsForCountry('MX') };
+    expect(steelSheetCode()).toBe('ntc-acero-2023');
+    modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: regulationsForCountry('PK') };
     expect(steelSheetCode()).toBe('aisc360-22');
     bindSteelOfSheet('en1993-1-1');
     expect(steelSheetCode()).toBe('en1993-1-1');
+  });
+
+  it('with no steel role, the code of the family its loads are of', () => {
+    for (const [country, code] of [['GB', 'en1993-1-1'], ['TR', 'cythye-2018'], ['ID', 'sni1729-2020'], ['EC', 'nec15-steel']] as const) {
+      const roles = regulationsForCountry(country);
+      modelStore.model.regulations = { version: REGULATIONS_SCHEMA_VERSION, roles: { ...roles, steel: { ...roles.steel, adapterId: null } } as never };
+      expect(steelSheetCode(), country).toBe(code);
+    }
   });
 });
