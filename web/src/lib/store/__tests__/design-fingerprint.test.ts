@@ -1,8 +1,16 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { historyStore, modelStore } from '..';
 import { designFingerprint, fingerprintOf } from '../design-fingerprint';
+import { patchDesignData, patchOwnDesignData } from '../design-data';
 import { exportRecordStore } from '../export-record.svelte';
+import { buildProjectFile, deserializeProject } from '../file';
 import { recordSheetsExport, sheetsExports } from '../rc-sheets-exports';
+import { wholeStateFingerprint } from '../rc-sheets-state';
+import { downloadRcSheets, type SheetRows } from '../rc-sheets.svelte';
+
+const written = vi.hoisted(() => vi.fn<() => Promise<boolean>>());
+vi.mock('../../export/excel', async (real) => ({ ...(await real<object>()), exportToExcel: written }));
+vi.mock('../rc-sheets-workbook', () => ({ sheetsWorkbook: () => [] }));
 
 let dead: number, live: number, combo: number;
 
@@ -43,5 +51,53 @@ describe('the fingerprint kept for the model is the one of the model as it is', 
     expect(sheetsExports()[0]!.current).toBe(true);
     heavier();
     expect(sheetsExports()[0]!.current).toBe(false);
+  });
+});
+
+describe('a file drawn from the sheets', () => {
+  const current = () => sheetsExports()[0]?.current;
+  const reopen = () => {
+    const text = JSON.stringify(buildProjectFile());
+    modelStore.clear();
+    exportRecordStore.reset();
+    expect(deserializeProject(text)).toBe(true);
+  };
+
+  it.each<[string, () => unknown, boolean]>([
+    ['nothing', () => {}, true],
+    ['the name of a load case', () => modelStore.updateLoadCase(live, 'Office'), true],
+    ['the name of a combination', () => modelStore.updateCombination(combo, { name: 'Strength' }), true],
+    ['the budget', () => patchOwnDesignData({ budget: { bases: [], activeBaseId: 'x' } }), true],
+    ['a cover', () => patchDesignData({ covers: { column: 0.05 } }), false],
+    ['the factors of a combination', heavier, false],
+  ])('says the same before and after its project is saved and opened again: %s', (_, edit, holds) => {
+    recordSheetsExport('rcWorkbook', 'sheets.xlsx', 'all');
+    edit();
+    expect(current()).toBe(holds);
+    reopen();
+    expect(current()).toBe(holds);
+  });
+
+  it('recorded by an earlier version still matches the model it was drawn from, and no other', () => {
+    patchOwnDesignData({ budget: { bases: [], activeBaseId: 'x' } });
+    recordSheetsExport('rcWorkbook', 'sheets.xlsx', 'all', undefined, wholeStateFingerprint());
+    reopen();
+    expect(current()).toBe(true);
+    heavier();
+    expect(current()).toBe(false);
+  });
+
+  const rows = { beam: [], column: [], slab: [], wall: [], punching: [], footing: [], stair: [] } as unknown as SheetRows;
+
+  it('is of the model it was asked on when that changes while it is written', async () => {
+    written.mockImplementation(async () => { heavier(); return true; });
+    await downloadRcSheets(rows, (k) => k);
+    expect(current()).toBe(false);
+  });
+
+  it('is not recorded when it was not written', async () => {
+    written.mockResolvedValue(false);
+    await downloadRcSheets(rows, (k) => k);
+    expect(sheetsExports()).toEqual([]);
   });
 });

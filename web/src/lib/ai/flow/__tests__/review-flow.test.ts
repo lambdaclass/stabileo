@@ -277,6 +277,28 @@ describe('review, then correct what it found', { timeout: 60_000 }, () => {
     expect(current(), 'its own code chosen again').toEqual(holds);
   });
 
+  it.each<[string, () => unknown]>([
+    ['the code of the sheets', () => setSheetCode('aci318-19')],
+    ['a cover', () => patchDesignData({ covers: { ...designData().covers, column: 0.05 } })],
+    ['a node', () => move([...modelStore.nodes.keys()][0]!)],
+  ])('is of the model it started on when it is changed while it runs: %s', async (_, change) => {
+    await building(0.35);
+    const { chat, flow, steps } = panel(), was = designFingerprint(), read = [...modelStore.nodes.values()].map((n) => n.x);
+    const running = flow.review();
+    await new Promise((r) => setTimeout(r));
+    expect(chat.reviewing).toBe(true);
+    change();
+    await running;
+    const said = chat.messages.find((m) => m.reviewId === chat.reviewed!.id)!;
+    expect(said.reviewedOn).not.toBe(reviewKey(chat));
+    expect(flow.facts()!.stale).toBe(true);
+    expect(changedSince(chat, chat.reviewed!)).toBe(true);
+    expect(steps()).toContain('review-again');
+    expect(chat.reviewed!.print).toBe(was);
+    expect((chat.reviewed!.snapshot.nodes as Array<[number, { x: number }]>).map(([, n]) => n.x)).toEqual(read);
+    expect(chat.reviewed!.digest).toMatch(/reaction/i);
+  });
+
   it('forgets the review when another project is loaded, and finds it again if it comes back', async () => {
     portal();
     const { chat, flow, steps } = panel();
