@@ -83,7 +83,7 @@ if (BUILD_FEATURES.proRcSheets) {
     });
   });
 
-  test.describe('What was made before a change says so, wherever the project goes', () => {
+  test.describe('@slow What was made before a change says so, wherever the project goes', () => {
     test.use({ appLocale: 'es' });
 
     test('through an undo, another project and a reload', async ({ pro: page }) => {
