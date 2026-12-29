@@ -1,5 +1,5 @@
 import { cross, dot, norm, rollFor, scale, sub, unit } from '../axes';
-import { catalogueProfile, catalogueSection, circleSection, iSection, pipeSection, propertySection, rectangleSection, rectanglesSection, tubeSection, shapeShearAreas } from '../sections';
+import { catalogueProfile, catalogueSection, circleSection, iSection, pipeSection, propertySection, rectangleSection, rectanglesSection, tubeSection, shapeShearAreas, RIGID_IN_SHEAR } from '../sections';
 import { DOFS, emptyExchange, type Dof, type ExchangeModel, type MaterialKind, type XCaseType, type XLoad, type XMaterial, type XRelease, type XSection, type XShape, type Vec3 } from '../exchange';
 import { Findings, countsOf, type ExchangeReport } from '../report';
 import { rows, type CsiRow, type CsiTables } from './tables';
@@ -585,7 +585,6 @@ export function frameSection(id: string, r: CsiRow, L: number, f: Findings, code
 }
 
 /** A shear area this many times the section's area: no shear deformation to speak of, for the plane a program leaves it out of. */
-const RIGID_IN_SHEAR = 1e6;
 
 function sectionOfRow(id: string, r: CsiRow, L: number, f: Findings, code: (c: string) => string): XSection | null {
   const shape = (r.Shape ?? '').toLowerCase().replace(/^(steel|concrete|aluminum|filled steel)\s+/, (m) => (m.startsWith('filled') ? 'filled ' : ''));
