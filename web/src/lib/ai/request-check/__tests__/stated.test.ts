@@ -213,12 +213,12 @@ describe('self-weight said bare, and given as a load', () => {
 
 /**
  * A word put in may make a phrase the reader knows. The article Portuguese puts before self-weight
- * and "entre" before two supports state the same. "No" and "not" right before the words for
- * self-weight state the contrary of them, which is what the sentence then says and how it is read.
+ * and "entre" before two supports state the same. "No" right before the words for
+ * self-weight states the contrary of them, which is what the sentence then says and how it is read.
  */
 const STATES_THE_SAME: Record<string, RegExp> = { o: / o peso próprio/, entre: / entre (dos apoyos|dois apoios) / };
 const LEAVES_SELF_WEIGHT_OUT: Record<string, RegExp> = {
-  no: / no self[- ]weight/, not: / not including (its own weight|self-weight)/,
+  no: / no self[- ]weight/,
   sin: / sin (el |su )?peso propio/, sem: / sem (o |seu )?peso próprio/, without: / without (its |the )?(self[- ]weight|own weight)/,
 };
 

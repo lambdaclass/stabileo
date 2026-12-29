@@ -19,9 +19,10 @@ describe('the independent set of 2026-12-28, now a known one: what is read of it
   const of = (set: string, lang?: string) => cases.filter((c) => c.set === set && (!lang || c.lang === lang));
   const readOf = (set: string, lang?: string) => of(set, lang).filter((c) => verdict(c) === 'read').length;
 
-  it('the 36 plain requests are read as stated', () => {
+  it('35 of the 36 plain requests are read as stated, and the one whose load includes the self-weight is left unread', () => {
     expect(of('base')).toHaveLength(36);
-    expect(readOf('base')).toBe(36);
+    expect(readOf('base')).toBe(35);
+    expect(of('base').filter((c) => verdict(c) !== 'read').map((c) => [c.id, c.kind, verdict(c)])).toEqual([['cx-en-09', 'ambiguous', 'abstained']]);
   });
 
   it.each(['es', 'en', 'pt'])('the 8 reworded requests in %s are read as stated', (lang) => {
@@ -70,7 +71,7 @@ describe('the variants by wording class written after it, and their minimal pair
 
   it('every sentence that must not pass is left unread', () => {
     const others = cases.filter((c) => c.expect === null);
-    expect(others).toHaveLength(65);
+    expect(others).toHaveLength(66);
     expect(others.filter((c) => verdict(c) !== 'abstained').map((c) => c.text)).toEqual([]);
   });
 
@@ -83,8 +84,8 @@ describe('the variants by wording class written after it, and their minimal pair
     }
   });
 
-  it('the 47 valid ones are read as stated', () => {
-    expect(cases.filter((c) => c.expect).map((c) => verdict(c))).toEqual(Array(47).fill('read'));
+  it('the 46 valid ones are read as stated', () => {
+    expect(cases.filter((c) => c.expect).map((c) => verdict(c))).toEqual(Array(46).fill('read'));
   });
 });
 

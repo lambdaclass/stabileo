@@ -689,23 +689,10 @@
   {
    "id": "exp-51",
    "lang": "es",
-   "kind": "valid",
+   "kind": "ambiguous",
    "text": "Viga de 6 m con 10 kN/m, peso propio incluido",
-   "expect": {
-    "s": "beam",
-    "L": 6,
-    "sup": "assumed",
-    "sw": true,
-    "loads": [
-     {
-      "k": "line",
-      "v": 10,
-      "dir": "down",
-      "dirSaid": false,
-      "at": "span"
-     }
-    ]
-   }
+   "expect": null,
+   "why": "revisada el 29-dic-2026: «peso propio incluido» junto a una carga puede decir que la carga ya lo contiene"
   },
   {
    "id": "exp-52",

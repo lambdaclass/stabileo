@@ -38,7 +38,7 @@ type Token = { from: string } & (
   | { t: 'direction'; v: Direction }
   | { t: 'place'; v: 'tip' | 'end' | 'mid'; beside: boolean }
   | { t: 'cover' }
-  | { t: 'selfWeight'; v: boolean; only: boolean; bare: boolean }
+  | { t: 'selfWeight'; v: boolean; only: boolean; bare: boolean; within?: true }
   | { t: 'verb'; sense: boolean }
   | { t: 'all'; both: boolean }
   | { t: 'with' }
@@ -71,10 +71,16 @@ function phrases(): Array<[Kind, string[]]> {
     ...each(['', 'o', 'seu', 'o seu'], ['peso próprio']),
   ];
   const COUNTED = [
-    ...each(['con', 'incluyendo', 'incluido', 'incluí', 'considerando', 'considerá', 'contando', 'más', 'teniendo en cuenta'], ['', 'el', 'su'], ['peso propio']),
-    ...each(['with', 'including', 'include', 'plus', 'considering', 'consider', 'counting'], ['', 'its', 'the'], ['self-weight', 'self weight', 'own weight']),
-    ...each(['com', 'incluindo', 'inclua', 'considerando', 'considere', 'contando', 'mais'], ['', 'o', 'seu', 'o seu'], ['peso próprio']),
-    ...each(WEIGHT, ['incluido', 'included', 'incluído', 'considerado', 'considered']),
+    ...each(['con', 'considerando', 'considerá', 'contando', 'más', 'teniendo en cuenta'], ['', 'el', 'su'], ['peso propio']),
+    ...each(['with', 'plus', 'considering', 'consider', 'counting'], ['', 'its', 'the'], ['self-weight', 'self weight', 'own weight']),
+    ...each(['com', 'considerando', 'considere', 'contando', 'mais'], ['', 'o', 'seu', 'o seu'], ['peso próprio']),
+    ...each(WEIGHT, ['considerado', 'considered']),
+  ];
+  const WITHIN = [
+    ...each(['incluyendo', 'incluido', 'incluí', 'que incluye', 'que incluyen'], ['', 'el', 'su'], ['peso propio']),
+    ...each(['including', 'include', 'inclusive of', 'that includes', 'which includes'], ['', 'its', 'the'], ['self-weight', 'self weight', 'own weight']),
+    ...each(['incluindo', 'inclua', 'que inclui', 'que incluem'], ['', 'o', 'seu', 'o seu'], ['peso próprio']),
+    ...each(WEIGHT, ['incluido', 'included', 'incluído']),
   ];
   const LEFT_OUT = [
     ...each(['sin', 'sin considerar', 'sin contar', 'sin incluir', 'sin tener en cuenta', 'despreciando', 'despreciá', 'ignorando', 'ignorá', 'excluyendo'], ['', 'el', 'su'], ['peso propio']),
@@ -149,6 +155,7 @@ function phrases(): Array<[Kind, string[]]> {
     ]],
     [{ t: 'selfWeight', v: true, only: false, bare: true }, WEIGHT],
     [{ t: 'selfWeight', v: true, only: false, bare: false }, COUNTED],
+    [{ t: 'selfWeight', v: true, only: false, bare: false, within: true }, WITHIN],
     [{ t: 'selfWeight', v: true, only: true, bare: false }, [
       'solo con su peso propio', 'solo con el peso propio', 'solo con peso propio', 'solamente con su peso propio',
       'under its self-weight only', 'under self-weight only', 'under its own weight only', 'with self-weight only', 'with its self-weight only',
@@ -396,6 +403,8 @@ export function readRequest(typed: string): StatedRequest | null {
   if (loads.filter((l) => l.kind === 'line').length > 1 || loads.filter((l) => l.kind === 'point').length > 1) return null;
   const weight = weights[0];
   if (weight?.only && loads.length) return null;
+  // A load «including self-weight» may already hold the weight, or have it added: which one is not read.
+  if (weight?.within && loads.length) return null;
 
   return {
     structure,

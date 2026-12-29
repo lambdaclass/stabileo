@@ -46,7 +46,7 @@ describe('self-weight left out or counted, in the words for it', () => {
     ['Voladizo de 2 m con 1 kN/m hacia abajo, ignorando su peso propio', false],
     ['Voladizo de 2 m con 1 kN/m hacia abajo, peso propio despreciado', false],
     ['Voladizo de 2 m con 1 kN/m hacia abajo, más el peso propio', true],
-    ['Voladizo de 2 m con 1 kN/m hacia abajo, peso propio incluido', true],
+    ['Voladizo de 2 m con 1 kN/m hacia abajo, peso propio considerado', true],
     ['Disregard the self-weight. A 2 m cantilever with 1 kN/m downward', false],
     ['A 2 m cantilever with 1 kN/m downward, not counting its own weight', false],
     ['A 2 m cantilever with 1 kN/m downward, self-weight excluded', false],
