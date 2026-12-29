@@ -19,6 +19,7 @@ import { forEachElementVisual } from './scene-sync';
 export { forEachElementVisual };
 import { colourScaleSource, stressMapWithheld } from '../store/result-view';
 import { DeformedSolids } from './deformed-solids';
+import type { RidingDrawings } from './deformed-ride';
 import { createDeformedLines, type ElementEI } from '../three/deformed-shape-3d';
 import { eiOf } from '../engine/member-deflection';
 import { deformedView, nodesToLabel } from '../store/deformed-view.svelte';
@@ -112,6 +113,7 @@ export interface ResultsSyncContext {
   /** The volumes drawn deformed, kept while only the field or its scale changes. */
   deformedSolids?: DeformedSolids | null;
   offsetGuides?: () => ReadonlyArray<THREE.Object3D | null>;
+  riding?: () => RidingDrawings;
   /** Whether the members at rest are faded behind a deformed shape. */
   restFaded?: boolean;
   detailDimmed?: boolean;
@@ -333,8 +335,8 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
     !staticDeformed && exact,
   );
   const setLinesScale = ctx.deformedGroup.userData.setScale as (s: number) => void;
-  ctx.deformedGroup.userData.setScale = (s: number) => { setLinesScale(s); solids.scale.value = s; };
-  solids.scale.value = scale;
+  ctx.deformedGroup.userData.setScale = (s: number) => { setLinesScale(s); solids.setScale(s); };
+  solids.setScale(scale);
   if (modeColor !== null) {
     ctx.deformedGroup.userData.material.color.setHex(modeColor);
   }

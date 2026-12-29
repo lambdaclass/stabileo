@@ -14,7 +14,8 @@ function splitPolygon(poly: readonly number[][], at: number, level: number): Spl
     if (da <= EPS) below.push(a);
     if (da >= -EPS) above.push(a);
     if ((da > EPS && db < -EPS) || (da < -EPS && db > EPS)) {
-      const p = mix(a, b, da / (da - db));
+      // Always from below: the triangle across this edge walks it the other way and has to land on the same number.
+      const p = da < 0 ? mix(a, b, da / (da - db)) : mix(b, a, db / (db - da));
       below.push(p);
       above.push(p);
     }

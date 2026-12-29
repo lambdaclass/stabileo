@@ -1,19 +1,27 @@
 import * as THREE from 'three';
 import type { Displacement3D } from '../engine/types-3d';
 import { shellMaterials, type DeformScale } from './deform-materials';
-import { evenLevels, sliceTriangles } from './slice-soup';
+import { CarrierIndex, type Anchor } from './carrier-index';
+import { cornerShares, locate, ShellField, withinShell, type Frame, type ShellPatch } from './shell-field';
+import { evenLevels, sliceSegments, sliceTriangles } from './slice-soup';
 
-type Pt = { x: number; y: number; z: number };
-
-export interface ShellSolid {
+export interface ShellSolid extends ShellPatch {
   key: string;
-  nodes: readonly number[];
-  corners: readonly Pt[];
   thickness: number;
-  /** Where its mid-surface is from its nodes, global. */
-  offset?: Pt;
+  /** Whether something else is drawn in its place (its steps, its ribs), so that it only lends them its movement. */
+  bare?: boolean;
   /** Its volume as built, in place, when beams or columns take part of it. */
   net?: THREE.BufferGeometry;
+  color: () => THREE.Color;
+}
+
+/** What is drawn riding on some of the shells: a flight's steps, a slab's ribs or planks. */
+export interface ShellDetail {
+  /** Three floats a vertex, in place. */
+  triangles: readonly number[];
+  segments?: readonly number[];
+  /** Keys of the shells that carry it. */
+  on: readonly string[];
   color: () => THREE.Color;
 }
 
@@ -27,78 +35,8 @@ export interface DeformedShellsOptions {
 
 const MAX_VERTICES = 350_000;
 const MAX_PIECES = 6;
-
-interface Frame { n: THREE.Vector3; corners: THREE.Vector3[]; mid: THREE.Vector3; h: number }
-const V = (p: Pt) => new THREE.Vector3(p.x, p.y, p.z);
-
-function frameOf(s: ShellSolid): Frame {
-  const corners = s.corners.map(V);
-  const n = new THREE.Vector3().subVectors(corners[1]!, corners[0]!).cross(new THREE.Vector3().subVectors(corners[2]!, corners[0]!));
-  if (n.lengthSq() < 1e-24) n.set(0, 0, 1); else n.normalize();
-  const mid = s.offset ? V(s.offset) : new THREE.Vector3();
-  const h = mid.dot(n);
-  return { n, corners, mid: mid.addScaledVector(n, -h), h };
-}
-
-/** Shares of the corners at a point: bilinear on a quad, barycentric on a triangle. */
-export function cornerShares(count: number, a: number, b: number): number[] {
-  return count === 4 ? [(1 - a) * (1 - b), a * (1 - b), a * b, (1 - a) * b] : [1 - a - b, a, b];
-}
-
-/** Floats per shell: four corners' displacement and director tilt, then four edges' end slopes beyond the chord, and length. */
-const MOTION = 36, TILT = 12, BEND = 24;
-
-function writeMotion(out: Float64Array, at: number, s: ShellSolid, f: Frame, byNode: ReadonlyMap<number, Displacement3D>, curved: boolean): void {
-  const count = s.nodes.length, { x: nx, y: ny, z: nz } = f.n;
-  for (let i = 0; i < count; i++) {
-    const q = byNode.get(s.nodes[i]!), d = at + i * 3, t = d + TILT;
-    const rx = q?.rx ?? 0, ry = q?.ry ?? 0, rz = q?.rz ?? 0;
-    out[d] = q?.ux ?? 0; out[d + 1] = q?.uy ?? 0; out[d + 2] = q?.uz ?? 0;
-    out[t] = ry * nz - rz * ny; out[t + 1] = rz * nx - rx * nz; out[t + 2] = rx * ny - ry * nx;
-  }
-  if (!curved) return;
-  for (let i = 0; i < count; i++) {
-    const j = (i + 1) % count, a = f.corners[i]!, b = f.corners[j]!, e = at + BEND + i * 3;
-    const ex = b.x - a.x, ey = b.y - a.y, ez = b.z - a.z, len = Math.hypot(ex, ey, ez);
-    if (len < 1e-9) { out[e] = out[e + 1] = out[e + 2] = 0; continue; }
-    const across = (k: number) => out[at + k * 3]! * nx + out[at + k * 3 + 1]! * ny + out[at + k * 3 + 2]! * nz;
-    const slope = (k: number) => -(out[at + TILT + k * 3]! * ex + out[at + TILT + k * 3 + 1]! * ey + out[at + TILT + k * 3 + 2]! * ez) / len;
-    const chord = (across(j) - across(i)) / len;
-    out[e] = slope(i) - chord; out[e + 1] = slope(j) - chord; out[e + 2] = len;
-  }
-}
-
-/** How far the surface leaves the flat patch of its `count` corners, along its normal: `m[at…]` holds each edge's end slopes beyond its chord, and its length. */
-export function patchBend(m: ArrayLike<number>, at: number, count: number, a: number, b: number): number {
-  const edge = (k: number, t: number, back: number) => m[at + k * 3 + 2]! * t * back * (m[at + k * 3]! * back - m[at + k * 3 + 1]! * t);
-  if (count === 4) return (1 - b) * edge(0, a, 1 - a) + a * edge(1, b, 1 - b) + b * edge(2, 1 - a, a) + (1 - a) * edge(3, 1 - b, b);
-  const c = 1 - a - b;
-  return edge(0, a, c) + edge(1, b, a) + edge(2, c, b);
-}
-
-/** Where a point stands on a shell's mid-surface: the inverse of its corner shares. */
-function locate(f: Frame, p: THREE.Vector3): [number, number] {
-  const [c0, c1, c2, c3] = f.corners as [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3 | undefined];
-  const e1 = new THREE.Vector3().subVectors(c1, c0).normalize(), e2 = new THREE.Vector3().crossVectors(f.n, e1);
-  const flat = (q: THREE.Vector3): [number, number] => { const r = new THREE.Vector3().subVectors(q, c0); return [r.dot(e1), r.dot(e2)]; };
-  const [px, py] = flat(p), [x1, y1] = flat(c1), [x2, y2] = flat(c2);
-  if (!c3) {
-    const det = x1 * y2 - x2 * y1 || 1e-12;
-    return [(px * y2 - x2 * py) / det, (x1 * py - px * y1) / det];
-  }
-  const [x3, y3] = flat(c3);
-  let a = 0.5, b = 0.5;
-  for (let k = 0; k < 8; k++) {
-    const rx = a * (1 - b) * x1 + a * b * x2 + (1 - a) * b * x3 - px, ry = a * (1 - b) * y1 + a * b * y2 + (1 - a) * b * y3 - py;
-    const xa = (1 - b) * x1 + b * x2 - b * x3, ya = (1 - b) * y1 + b * y2 - b * y3;
-    const xb = -a * x1 + a * x2 + (1 - a) * x3, yb = -a * y1 + a * y2 + (1 - a) * y3;
-    const det = xa * yb - xb * ya;
-    if (Math.abs(det) < 1e-14) break;
-    a -= (rx * yb - xb * ry) / det;
-    b -= (xa * ry - rx * ya) / det;
-  }
-  return [a, b];
-}
+const MAX_DETAIL_VERTICES = 240_000;
+const WELD = 1e-5;
 
 /** The edges where a shell's side is seen: those no shell in its plane, as thick and as high, goes on from. */
 function openEdges(shells: readonly ShellSolid[], frames: readonly Frame[]): boolean[][] {
@@ -122,6 +60,9 @@ export function shellPieces(count: number, curved: boolean): number {
 
 class Soup {
   readonly shell: number[] = [];
+  /** Whose colour each vertex takes. */
+  readonly paint: number[] = [];
+  painter = 0;
   readonly uv: number[] = [];
   readonly position: number[] = [];
   readonly normal: number[] = [];
@@ -129,6 +70,7 @@ class Soup {
 
   push(i: number, f: Frame, a: number, b: number, h: number, n: readonly number[], at?: readonly number[]): void {
     this.shell.push(i);
+    this.paint.push(this.painter);
     this.uv.push(a, b);
     if (at) this.position.push(at[0]!, at[1]!, at[2]!);
     else {
@@ -156,23 +98,57 @@ function gridTriangles(count: number, pieces: number): Array<[number, number]> {
   return out;
 }
 
+/** A detail's triangles, each vertex with its face's normal, and its segments, cut fine enough in plan to bend with its shells within `room` vertices. */
+function cutToBend(d: ShellDetail, frames: readonly Frame[], curved: boolean, room: number): { triangles: number[][]; segments: number[][] } {
+  const t = d.triangles, s = d.segments ?? [], raw: number[][] = [], lines: number[][] = [];
+  const e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+  const box = [Infinity, -Infinity, Infinity, -Infinity];
+  for (let i = 0; i + 8 < t.length; i += 9) {
+    e1.set(t[i + 3]! - t[i]!, t[i + 4]! - t[i + 1]!, t[i + 5]! - t[i + 2]!);
+    e2.set(t[i + 6]! - t[i]!, t[i + 7]! - t[i + 1]!, t[i + 8]! - t[i + 2]!);
+    e1.cross(e2);
+    if (e1.lengthSq() < 1e-20) continue;
+    e1.normalize();
+    for (const k of [0, 3, 6]) {
+      const x = t[i + k]!, y = t[i + k + 1]!;
+      raw.push([x, y, t[i + k + 2]!, e1.x, e1.y, e1.z]);
+      box[0] = Math.min(box[0]!, x); box[1] = Math.max(box[1]!, x); box[2] = Math.min(box[2]!, y); box[3] = Math.max(box[3]!, y);
+    }
+  }
+  for (let i = 0; i + 2 < s.length; i += 3) lines.push([s[i]!, s[i + 1]!, s[i + 2]!]);
+  const side = frames.reduce((sum, f) => sum + f.corners[0]!.distanceTo(f.corners[1]!) + f.corners[1]!.distanceTo(f.corners[2]!), 0) / (2 * frames.length);
+  const levels = (lo: number, hi: number, step: number) => { const from = Math.ceil(lo / step); return Array.from({ length: Math.max(0, Math.floor(hi / step) - from + 1) }, (_, k) => (from + k) * step); };
+  for (let step = Math.max(0.05, curved ? side / 2 : side); ; step *= 2) {
+    const xs = levels(box[0]!, box[1]!, step), ys = levels(box[2]!, box[3]!, step);
+    const triangles = sliceTriangles(sliceTriangles(raw, 0, xs), 1, ys);
+    if (triangles.length > room && (xs.length || ys.length)) continue;
+    return { triangles, segments: sliceSegments(sliceSegments(lines, 0, xs), 1, ys) };
+  }
+}
+
 export class DeformedShells {
   readonly group = new THREE.Group();
-  private readonly frames: Frame[];
+  private readonly field: ShellField;
+  private readonly frames: readonly Frame[];
+  private readonly painters: Array<() => THREE.Color> = [];
   private readonly parts: Array<{ soup: Soup; geo: THREE.BufferGeometry }> = [];
   private readonly materials: THREE.Material[];
 
-  constructor(private readonly shells: readonly ShellSolid[], displacements: readonly Displacement3D[], private readonly opts: DeformedShellsOptions, scale: DeformScale) {
+  constructor(private readonly shells: readonly ShellSolid[], displacements: readonly Displacement3D[], private readonly opts: DeformedShellsOptions, scale: DeformScale, details: readonly ShellDetail[] = []) {
     this.group.userData = { type: 'deformedShells' };
-    this.frames = shells.map(frameOf);
+    this.field = new ShellField(shells, opts.curved);
+    this.frames = this.field.frames;
     const pieces = shellPieces(shells.length, opts.curved);
     const faces = new Soup(), lines = new Soup();
     const open = opts.look === 'solid' ? openEdges(shells, this.frames) : [];
     shells.forEach((s, i) => {
+      faces.painter = this.painters.push(s.color) - 1;
+      if (s.bare) return;
       if (opts.look === 'solid' && s.net) this.netFaces(faces, s, i, pieces);
       else this.wholeFaces(faces, s, i, pieces, open[i]);
       this.outline(lines, s, i, pieces);
     });
+    if (details.length) this.details(faces, lines, details);
     const { face, edge } = shellMaterials(scale, opts.look, opts.edgeColor);
     this.materials = [face, edge];
     this.add(new THREE.Mesh(this.geometry(faces, true), face));
@@ -203,20 +179,50 @@ export class DeformedShells {
   private netFaces(soup: Soup, s: ShellSolid, i: number, pieces: number): void {
     const f = this.frames[i]!, g = s.net!.index ? s.net!.toNonIndexed() : s.net!;
     const p = g.getAttribute('position'), n = g.getAttribute('normal'), at = new THREE.Vector3();
+    const levels = evenLevels(pieces), marks = [0, ...levels, 1];
+    const onto = (v: number) => marks.find((m) => Math.abs(m - v) < WELD) ?? v;
     let verts: number[][] = [];
     for (let k = 0; k < p.count; k++) {
       at.fromBufferAttribute(p, k);
       const [a, b] = locate(f, at);
-      verts.push([a, b, at.x, at.y, at.z, n.getX(k), n.getY(k), n.getZ(k)]);
+      verts.push([onto(a), onto(b), at.x, at.y, at.z, n.getX(k), n.getY(k), n.getZ(k)]);
     }
     if (g !== s.net) g.dispose();
-    const levels = evenLevels(pieces);
     verts = sliceTriangles(sliceTriangles(verts, 0, levels), 1, levels);
     const c0 = f.corners[0]!;
     for (const v of verts) {
       const h = (v[2]! - c0.x) * f.n.x + (v[3]! - c0.y) * f.n.y + (v[4]! - c0.z) * f.n.z;
-      soup.push(i, f, v[0]!, v[1]!, h, v.slice(5), v.slice(2, 5));
+      const a = onto(v[0]!), b = onto(v[1]!), n = v.slice(5);
+      if (marks.includes(a) && marks.includes(b)) {
+        // From the corners, as its neighbour works it out too: a difference in the last digit opens the seam.
+        const w = cornerShares(f.corners.length, a, b), p = [h * f.n.x, h * f.n.y, h * f.n.z];
+        f.corners.forEach((c, k) => { p[0]! += w[k]! * c.x; p[1]! += w[k]! * c.y; p[2]! += w[k]! * c.z; });
+        soup.push(i, f, a, b, h, n, p);
+      } else soup.push(i, f, ...withinShell(s.nodes.length, a, b), h, n, v.slice(2, 5));
     }
+  }
+
+  private details(faces: Soup, lines: Soup, details: readonly ShellDetail[]): void {
+    const byKey = new Map(this.shells.map((s, i) => [s.key, i]));
+    let room = MAX_DETAIL_VERTICES;
+    details.forEach((d, k) => {
+      const on = d.on.map((key) => byKey.get(key)).filter((i): i is number => i !== undefined);
+      if (!on.length) return;
+      const index = new CarrierIndex(this.frames, on), known = new Map<string, Anchor | null>();
+      const put = (soup: Soup, v: readonly number[]) => {
+        const id = `${Math.round(v[0]! / WELD)},${Math.round(v[1]! / WELD)},${Math.round(v[2]! / WELD)}`;
+        let at = known.get(id);
+        if (at === undefined) known.set(id, (at = index.nearest({ x: v[0]!, y: v[1]!, z: v[2]! })));
+        const i = at?.i ?? on[0]!, f = this.frames[i]!, c0 = f.corners[0]!;
+        const h = (v[0]! - c0.x) * f.n.x + (v[1]! - c0.y) * f.n.y + (v[2]! - c0.z) * f.n.z;
+        soup.push(i, f, at?.a ?? 0, at?.b ?? 0, h, v.length > 3 ? v.slice(3) : [0, 0, 1], v);
+      };
+      const { triangles, segments } = cutToBend(d, on.map((i) => this.frames[i]!), this.opts.curved, room / (details.length - k));
+      room -= triangles.length;
+      faces.painter = this.painters.push(d.color) - 1;
+      for (const v of triangles) put(faces, v);
+      for (const v of segments) put(lines, v);
+    });
   }
 
   private outline(soup: Soup, s: ShellSolid, i: number, pieces: number): void {
@@ -261,23 +267,11 @@ export class DeformedShells {
 
   /** Move the same shells by another field, as each instant of a record does. */
   setDisplacements(displacements: readonly Displacement3D[]): void {
-    const byNode = new Map(displacements.map((d) => [d.nodeId, d]));
-    const m = new Float64Array(this.shells.length * MOTION), curved = this.opts.curved;
-    this.shells.forEach((s, i) => writeMotion(m, i * MOTION, s, this.frames[i]!, byNode, curved));
+    this.field.set(displacements);
     for (const { soup, geo } of this.parts) {
       const disp = geo.getAttribute('aDisp') as THREE.BufferAttribute, tilt = geo.getAttribute('aTilt') as THREE.BufferAttribute;
       const D = disp.array as Float32Array, T = tilt.array as Float32Array;
-      for (let v = 0; v < soup.shell.length; v++) {
-        const i = soup.shell[v]!, at = i * MOTION, n = this.frames[i]!.n, four = this.shells[i]!.nodes.length === 4;
-        const a = soup.uv[v * 2]!, b = soup.uv[v * 2 + 1]!;
-        const w0 = four ? (1 - a) * (1 - b) : 1 - a - b, w1 = four ? a * (1 - b) : a, w2 = four ? a * b : b, w3 = four ? (1 - a) * b : 0;
-        const up = curved ? patchBend(m, at + BEND, four ? 4 : 3, a, b) : 0;
-        for (let k = 0; k < 3; k++) {
-          const c = at + k, t = c + TILT;
-          D[v * 3 + k] = w0 * m[c]! + w1 * m[c + 3]! + w2 * m[c + 6]! + w3 * m[c + 9]! + up * (k === 0 ? n.x : k === 1 ? n.y : n.z);
-          T[v * 3 + k] = w0 * m[t]! + w1 * m[t + 3]! + w2 * m[t + 6]! + w3 * m[t + 9]!;
-        }
-      }
+      for (let v = 0; v < soup.shell.length; v++) this.field.at(soup.shell[v]!, soup.uv[v * 2]!, soup.uv[v * 2 + 1]!, D, T, v * 3);
       disp.needsUpdate = true;
       tilt.needsUpdate = true;
     }
@@ -285,8 +279,8 @@ export class DeformedShells {
 
   recolor(): void {
     const { soup, geo } = this.parts[0]!, color = geo.getAttribute('color') as THREE.BufferAttribute, C = color.array as Float32Array;
-    const of = this.shells.map((s) => s.color());
-    soup.shell.forEach((i, v) => { const c = of[i]!; C[v * 3] = c.r; C[v * 3 + 1] = c.g; C[v * 3 + 2] = c.b; });
+    const of = this.painters.map((color) => color());
+    soup.paint.forEach((i, v) => { const c = of[i]!; C[v * 3] = c.r; C[v * 3 + 1] = c.g; C[v * 3 + 2] = c.b; });
     color.needsUpdate = true;
   }
 
