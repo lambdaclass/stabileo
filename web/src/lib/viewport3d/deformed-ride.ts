@@ -99,5 +99,5 @@ function alongCut(t: readonly number[]): number[] {
   for (let i = 0; i + 2 < t.length; i += 3) verts.push([t[i]!, t[i + 1]!, t[i + 2]!]);
   const range = (k: number) => { let lo = Infinity, hi = -Infinity; for (const v of verts) { lo = Math.min(lo, v[k]!); hi = Math.max(hi, v[k]!); } return [lo, hi] as const; };
   const [x, y] = [range(0), range(1)], k = x[1] - x[0] >= y[1] - y[0] ? 0 : 1, [lo, hi] = k === 0 ? x : y;
-  return sliceTriangles(verts, k, evenLevels(WALL_PIECES).map((s) => lo + s * (hi - lo))).flat();
+  return sliceTriangles(verts, { at: k, levels: evenLevels(WALL_PIECES).map((s) => lo + s * (hi - lo)) }).flat();
 }

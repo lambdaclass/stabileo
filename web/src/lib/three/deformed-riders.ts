@@ -10,6 +10,15 @@ export interface RiderLine extends CarrierLine { id: number }
 
 /** An arrow's end this near the structure, m, is the one it acts on. */
 const TOUCH = 0.3;
+/** This near, m, a point is on the structure. */
+const ON = 1e-3;
+
+/** A number for each place in a box, the same for two points a fraction of a millimetre apart. */
+function placeIn(box: THREE.Box3): (x: number, y: number, z: number) => number {
+  const S = 2 ** 17, { min, max } = box, q = (S - 1) / Math.max(1, max.x - min.x, max.y - min.y, max.z - min.z);
+  const at = (v: number, lo: number) => Math.min(S - 1, Math.max(0, Math.round((v - lo) * q)));
+  return (x, y, z) => (at(x, min.x) * S + at(y, min.y)) * S + at(z, min.z);
+}
 
 type Numbers = Float32Array | Float64Array;
 
@@ -39,31 +48,32 @@ export class Riders {
 
   add(root: THREE.Object3D): void {
     root.updateMatrixWorld(true);
-    const known = new Map<string, Anchor | null>();
-    const id = (p: Pt) => `${p.x.toFixed(4)},${p.y.toFixed(4)},${p.z.toFixed(4)}`;
-    const anchor = (p: Pt) => {
-      const k = id(p);
-      let a = known.get(k);
-      if (a === undefined) known.set(k, (a = this.index.nearest(p)));
-      return a;
-    };
-    const parts: Array<{ base: Numbers; write: Moved['write'] }> = [];
+    const parts: Array<{ base: Numbers; arrows?: boolean; write: Moved['write'] }> = [];
     root.traverse((o) => {
       if (o instanceof THREE.InstancedMesh) {
         const m = o.instanceMatrix, base = new Float32Array(o.count * 3);
         for (let i = 0; i < o.count; i++) for (let k = 0; k < 3; k++) base[i * 3 + k] = m.array[i * 16 + 12 + k]!;
-        parts.push({ base, write: (at) => { for (let i = 0; i < o.count; i++) for (let k = 0; k < 3; k++) m.array[i * 16 + 12 + k] = at[i * 3 + k]!; m.needsUpdate = true; } });
+        parts.push({ base, write: (at) => { for (let i = 0; i < o.count; i++) for (let k = 0; k < 3; k++) m.array[i * 16 + 12 + k] = at[i * 3 + k]!; m.needsUpdate = true; o.boundingSphere = o.boundingBox = null; } });
       } else if (o instanceof THREE.Sprite) {
         parts.push({ base: new Float64Array(o.position.toArray()), write: (at) => { o.position.fromArray(at); } });
       } else if (o instanceof THREE.LineSegments || o instanceof THREE.Mesh) {
         const p = o.geometry.getAttribute('position') as THREE.BufferAttribute;
         const base = Float32Array.from(p.array);
-        if (o instanceof THREE.LineSegments) this.arrows(base, known, id);
-        parts.push({ base, write: (at) => { (p.array as Float32Array).set(at); p.needsUpdate = true; } });
+        parts.push({ base, arrows: o instanceof THREE.LineSegments, write: (at) => { (p.array as Float32Array).set(at); p.needsUpdate = true; o.geometry.boundingSphere = o.geometry.boundingBox = null; } });
       }
     });
+    const box = new THREE.Box3(), v = new THREE.Vector3();
+    for (const { base } of parts) for (let i = 0; i < base.length; i += 3) box.expandByPoint(v.set(base[i]!, base[i + 1]!, base[i + 2]!));
+    if (box.isEmpty()) return;
+    const id = placeIn(box), known = new Map<number, Anchor | null>();
+    for (const { base, arrows } of parts) if (arrows) this.arrows(base, known, id);
     for (const { base, write } of parts) {
-      const anchors = Array.from({ length: base.length / 3 }, (_, i) => anchor({ x: base[i * 3]!, y: base[i * 3 + 1]!, z: base[i * 3 + 2]! }));
+      const anchors = Array.from({ length: base.length / 3 }, (_, i) => {
+        const x = base[i * 3]!, y = base[i * 3 + 1]!, z = base[i * 3 + 2]!, k = id(x, y, z);
+        let a = known.get(k);
+        if (a === undefined) known.set(k, (a = this.index.nearest({ x, y, z })));
+        return a;
+      });
       this.moved.push({ base, at: base.slice(), write, anchors, disp: new Float32Array(base.length) });
     }
   }
@@ -94,15 +104,18 @@ export class Riders {
   }
 
   /** Both ends of an arrow move with the one that touches the structure. */
-  private arrows(base: Float32Array, known: Map<string, Anchor | null>, id: (p: Pt) => string): void {
-    const p = (i: number): Pt => ({ x: base[i * 3]!, y: base[i * 3 + 1]!, z: base[i * 3 + 2]! });
-    for (let i = 0; i + 1 < base.length / 3; i += 2) {
-      const ends = [p(i), p(i + 1)], at = ends.map((e) => this.index.nearest(e));
-      const near = (at[0]?.distance ?? Infinity) <= (at[1]?.distance ?? Infinity) ? 0 : 1;
-      if (!((at[near]?.distance ?? Infinity) < TOUCH)) continue;
-      const other = id(ends[1 - near]!);
-      known.set(id(ends[near]!), at[near]!);
-      if (!((at[1 - near]?.distance ?? Infinity) < 1e-3)) known.set(other, at[near]!);
+  private arrows(base: Float32Array, known: Map<number, Anchor | null>, id: (x: number, y: number, z: number) => number): void {
+    for (let i = 0; i + 5 < base.length; i += 6) {
+      const p = { x: base[i]!, y: base[i + 1]!, z: base[i + 2]! }, q = { x: base[i + 3]!, y: base[i + 4]!, z: base[i + 5]! };
+      let a = this.index.nearest(p, ON), b = this.index.nearest(q, ON);
+      if (!a && !b) {
+        a = this.index.nearest(p, TOUCH);
+        b = this.index.nearest(q, TOUCH);
+        if (a && b) { if (a.distance <= b.distance) b = null; else a = null; }
+      }
+      if (!a && !b) continue;
+      known.set(id(p.x, p.y, p.z), a ?? b);
+      known.set(id(q.x, q.y, q.z), b ?? a);
     }
   }
 

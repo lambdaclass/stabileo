@@ -11,33 +11,46 @@ export interface Anchor { kind: 'shell' | 'line'; i: number; a: number; b: numbe
 const MAX_RINGS = 3;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
+const hash = (x: number, y: number, z: number) => (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) | 0;
+
 /** The shells and lines of a structure by where they are, to find what a point stands on. */
 export class CarrierIndex {
-  private readonly cells = new Map<string, number[]>();
+  /** By a hash of the cell: two cells that share one only add candidates, which are measured anyway. */
+  private readonly cells = new Map<number, number[]>();
   private readonly size: number;
   private readonly at = new THREE.Vector3();
   private readonly foot = new THREE.Vector3();
+  /** Each one's centre and radius. */
+  private readonly balls: Float64Array;
+  private readonly seen: Int32Array;
+  private turn = 0;
 
   constructor(private readonly frames: readonly Frame[], private readonly shells: readonly number[], private readonly lines: readonly CarrierLine[] = []) {
     let sum = 0;
     for (const i of shells) sum += frames[i]!.corners[0]!.distanceTo(frames[i]!.corners[2]!);
     for (const l of lines) sum += Math.min(4, Math.hypot(l.b.x - l.a.x, l.b.y - l.a.y, l.b.z - l.a.z));
-    this.size = Math.max(0.05, sum / Math.max(1, shells.length + lines.length));
-    shells.forEach((i, k) => {
-      const box = new THREE.Box3().setFromPoints(frames[i]!.corners);
-      this.fill(box.min, box.max, k);
-    });
-    lines.forEach((l, k) => {
-      const n = Math.max(1, Math.ceil(Math.hypot(l.b.x - l.a.x, l.b.y - l.a.y, l.b.z - l.a.z) / this.size));
+    const count = shells.length + lines.length;
+    this.size = Math.max(0.05, sum / Math.max(1, count));
+    this.balls = new Float64Array(count * 4);
+    this.seen = new Int32Array(count);
+    const box = new THREE.Box3(), c = new THREE.Vector3();
+    const ball = (k: number, points: readonly THREE.Vector3[]) => {
+      box.setFromPoints(points as THREE.Vector3[]).getCenter(c);
+      this.balls.set([c.x, c.y, c.z, Math.max(...points.map((q) => q.distanceTo(c)))], k * 4);
+    };
+    shells.forEach((i, k) => { ball(k, frames[i]!.corners); this.fill(box.min, box.max, k); });
+    lines.forEach((l, i) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(l.b.x - l.a.x, l.b.y - l.a.y, l.b.z - l.a.z) / this.size)), k = shells.length + i;
       const p = (t: number) => new THREE.Vector3(l.a.x + (l.b.x - l.a.x) * t, l.a.y + (l.b.y - l.a.y) * t, l.a.z + (l.b.z - l.a.z) * t);
-      for (let s = 0; s < n; s++) { const box = new THREE.Box3().setFromPoints([p(s / n), p((s + 1) / n)]); this.fill(box.min, box.max, shells.length + k); }
+      ball(k, [p(0), p(1)]);
+      for (let s = 0; s < n; s++) { box.setFromPoints([p(s / n), p((s + 1) / n)]); this.fill(box.min, box.max, k); }
     });
   }
 
   private fill(lo: Pt, hi: Pt, k: number): void {
     const c = (v: number) => Math.floor(v / this.size);
     for (let x = c(lo.x); x <= c(hi.x); x++) for (let y = c(lo.y); y <= c(hi.y); y++) for (let z = c(lo.z); z <= c(hi.z); z++) {
-      const id = `${x},${y},${z}`, l = this.cells.get(id);
+      const id = hash(x, y, z), l = this.cells.get(id);
       if (!l) this.cells.set(id, [k]); else if (l[l.length - 1] !== k) l.push(k);
     }
   }
@@ -57,18 +70,25 @@ export class CarrierIndex {
     return { kind: 'line', i, a: t, b: 0, distance: this.foot.set(a.x + dx * t, a.y + dy * t, a.z + dz * t).distanceTo(this.at) };
   }
 
-  /** What `p` stands on; null when nothing is within a few cells of it. */
-  nearest(p: Pt): Anchor | null {
+  /** What `p` stands on; null when nothing is `within` that distance, or within `rings` cells of it. */
+  nearest(p: Pt, within = Infinity, rings = MAX_RINGS): Anchor | null {
     this.at.set(p.x, p.y, p.z);
-    const cx = Math.floor(p.x / this.size), cy = Math.floor(p.y / this.size), cz = Math.floor(p.z / this.size);
-    let best: Anchor | null = null;
-    for (let r = 0; r <= MAX_RINGS; r++) {
-      if (best && best.distance <= (r - 1) * this.size) break;
-      for (let x = -r; x <= r; x++) for (let y = -r; y <= r; y++) for (let z = -r; z <= r; z++) {
-        if (Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) !== r) continue;
-        for (const k of this.cells.get(`${cx + x},${cy + y},${cz + z}`) ?? []) {
-          const m = this.measure(k);
-          if (!best || m.distance < best.distance - 1e-9) best = m;
+    const s = this.size, cx = Math.floor(p.x / s), cy = Math.floor(p.y / s), cz = Math.floor(p.z / s), turn = ++this.turn;
+    const wall = Math.min(...[p.x / s - cx, p.y / s - cy, p.z / s - cz].map((f) => Math.min(f, 1 - f))) * s;
+    let best: Anchor | null = null, reach = within;
+    for (let r = 0; r <= rings; r++) {
+      if (r > 0 && reach <= (r - 1) * s + wall) break;
+      for (let x = -r; x <= r; x++) for (let y = -r; y <= r; y++) {
+        const step = Math.abs(x) === r || Math.abs(y) === r ? 1 : 2 * r;
+        for (let z = -r; z <= r; z += step || 1) {
+          for (const k of this.cells.get(hash(cx + x, cy + y, cz + z)) ?? []) {
+            if (this.seen[k] === turn) continue;
+            this.seen[k] = turn;
+            const o = k * 4, B = this.balls;
+            if (Math.hypot(B[o]! - p.x, B[o + 1]! - p.y, B[o + 2]! - p.z) - B[o + 3]! >= reach) continue;
+            const m = this.measure(k);
+            if (best ? m.distance < best.distance - 1e-9 : m.distance <= within) { best = m; reach = m.distance; }
+          }
         }
       }
     }

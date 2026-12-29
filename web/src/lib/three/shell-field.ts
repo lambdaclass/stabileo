@@ -6,16 +6,23 @@ type Pt = { x: number; y: number; z: number };
 /** What a shell's movement is read from: its nodes, where they are and where its mid-surface is from them. */
 export interface ShellPatch { nodes: readonly number[]; corners: readonly Pt[]; offset?: Pt }
 
-export interface Frame { n: THREE.Vector3; corners: THREE.Vector3[]; mid: THREE.Vector3; h: number }
+export interface Frame {
+  n: THREE.Vector3; corners: THREE.Vector3[]; mid: THREE.Vector3; h: number;
+  /** Two directions in its plane, and the corners after the first along them. */
+  e1: THREE.Vector3; e2: THREE.Vector3; flat: Float64Array;
+}
 const V = (p: Pt) => new THREE.Vector3(p.x, p.y, p.z);
 
 export function frameOf(s: ShellPatch): Frame {
   const corners = s.corners.map(V);
   const n = new THREE.Vector3().subVectors(corners[1]!, corners[0]!).cross(new THREE.Vector3().subVectors(corners[2]!, corners[0]!));
   if (n.lengthSq() < 1e-24) n.set(0, 0, 1); else n.normalize();
+  const e1 = new THREE.Vector3().subVectors(corners[1]!, corners[0]!).normalize(), e2 = new THREE.Vector3().crossVectors(n, e1);
+  const flat = new Float64Array(6), r = new THREE.Vector3();
+  for (let k = 1; k < corners.length; k++) { r.subVectors(corners[k]!, corners[0]!); flat[k * 2 - 2] = r.dot(e1); flat[k * 2 - 1] = r.dot(e2); }
   const mid = s.offset ? V(s.offset) : new THREE.Vector3();
   const h = mid.dot(n);
-  return { n, corners, mid: mid.addScaledVector(n, -h), h };
+  return { n, corners, mid: mid.addScaledVector(n, -h), h, e1, e2, flat };
 }
 
 /** Shares of the corners at a point: bilinear on a quad, barycentric on a triangle. */
@@ -62,15 +69,13 @@ export function patchBend(m: ArrayLike<number>, at: number, count: number, a: nu
 
 /** Where a point stands on a shell's mid-surface: the inverse of its corner shares. */
 export function locate(f: Frame, p: THREE.Vector3): [number, number] {
-  const [c0, c1, c2, c3] = f.corners as [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3 | undefined];
-  const e1 = new THREE.Vector3().subVectors(c1, c0).normalize(), e2 = new THREE.Vector3().crossVectors(f.n, e1);
-  const flat = (q: THREE.Vector3): [number, number] => { const r = new THREE.Vector3().subVectors(q, c0); return [r.dot(e1), r.dot(e2)]; };
-  const [px, py] = flat(p), [x1, y1] = flat(c1), [x2, y2] = flat(c2);
-  if (!c3) {
+  const { e1, e2 } = f, c0 = f.corners[0]!, dx = p.x - c0.x, dy = p.y - c0.y, dz = p.z - c0.z;
+  const px = dx * e1.x + dy * e1.y + dz * e1.z, py = dx * e2.x + dy * e2.y + dz * e2.z;
+  const x1 = f.flat[0]!, y1 = f.flat[1]!, x2 = f.flat[2]!, y2 = f.flat[3]!, x3 = f.flat[4]!, y3 = f.flat[5]!;
+  if (f.corners.length === 3) {
     const det = x1 * y2 - x2 * y1 || 1e-12;
     return [(px * y2 - x2 * py) / det, (x1 * py - px * y1) / det];
   }
-  const [x3, y3] = flat(c3);
   let a = 0.5, b = 0.5;
   for (let k = 0; k < 8; k++) {
     const rx = a * (1 - b) * x1 + a * b * x2 + (1 - a) * b * x3 - px, ry = a * (1 - b) * y1 + a * b * y2 + (1 - a) * b * y3 - py;
@@ -78,8 +83,10 @@ export function locate(f: Frame, p: THREE.Vector3): [number, number] {
     const xb = -a * x1 + a * x2 + (1 - a) * x3, yb = -a * y1 + a * y2 + (1 - a) * y3;
     const det = xa * yb - xb * ya;
     if (Math.abs(det) < 1e-14) break;
-    a -= (rx * yb - xb * ry) / det;
-    b -= (xa * ry - rx * ya) / det;
+    const da = (rx * yb - xb * ry) / det, db = (xa * ry - rx * ya) / det;
+    a -= da;
+    b -= db;
+    if (Math.abs(da) + Math.abs(db) < 1e-13) break;
   }
   return [a, b];
 }

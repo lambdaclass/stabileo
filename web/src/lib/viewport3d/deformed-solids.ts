@@ -31,7 +31,7 @@ export interface DeformedField {
 
 export interface RestScene {
   scene?: THREE.Object3D;
-  /** What is drawn on the structure and goes where it goes. */
+  /** What is drawn on the structure and goes where it goes. The line views leave it on the structure at rest, which stays in sight. */
   riding?: () => RidingDrawings;
   elementGroups: Map<number, THREE.Group>;
   shellGroups: Map<string, THREE.Group>;
@@ -80,7 +80,7 @@ export class DeformedSolids {
     }
     if (this.volumes && !viewCategories.isHidden('members')) this.buildMembers(field);
     this.buildShells(field);
-    this.ride = new DeformedRide(rest.riding ?? (() => ({ drawn: [], placed: [] })), (id) => this.at(id), (f) => this.motion(visibleElements().values(), f), this.pieces.filter((p) => p.load));
+    this.ride = new DeformedRide((this.volumes && rest.riding) || (() => ({ drawn: [], placed: [] })), (id) => this.at(id), (f) => this.motion(visibleElements().values(), f), this.pieces.filter((p) => p.load));
     if (this.ride.group.children.length) this.group.add(this.ride.group);
     this.ride.move(field);
     this.hideRest();
@@ -180,19 +180,19 @@ export class DeformedSolids {
       });
     }
     if (shellsHidden) return out;
-    for (const g of this.steps()) {
+    for (const [plate, g] of this.steps()) {
       const [faces, lines] = g.children as [THREE.Mesh, THREE.LineSegments];
       out.push({
         triangles: Array.from(faces.geometry.getAttribute('position').array), segments: Array.from(lines.geometry.getAttribute('position').array),
-        on: g.userData.on as string[], color: () => colorOf(faces)!,
+        on: g.userData.on as string[], color: () => colorOf((this.steps().get(plate) ?? g).children[0] as THREE.Mesh)!,
       });
     }
     return out;
   }
 
-  private steps(): Iterable<THREE.Group> {
-    const parent = [...this.rest.shellGroups.values()][0]?.parent;
-    return parent ? drawnStairSteps(parent).values() : [];
+  private steps(): ReadonlyMap<number, THREE.Group> {
+    const parent = this.rest.shellGroups.values().next().value?.parent;
+    return parent ? drawnStairSteps(parent) : new Map();
   }
 
   private tone(): void {
@@ -247,7 +247,7 @@ export class DeformedSolids {
     for (const id of this.elements.keys()) { const g = this.rest.elementGroups.get(id); if (g) g.visible = false; }
     for (const key of this.shellKeys) { const g = this.rest.shellGroups.get(key); if (g) g.visible = false; }
     const outlines = [...this.rest.shellGroups].filter(([key]) => key[0] === 'O' || key[0] === 'P').map(([, g]) => g);
-    for (const o of [...outlines, ...this.steps(), this.rest.scene?.getObjectByName(BUILDING_DETAIL)]) if (o?.visible) { this.hidden.add(o); o.visible = false; }
+    for (const o of [...outlines, ...this.steps().values(), this.rest.scene?.getObjectByName(BUILDING_DETAIL)]) if (o?.visible) { this.hidden.add(o); o.visible = false; }
     this.rest.elementsBatched.setReference(true);
     this.rest.elementsBatched.mesh.visible = !viewCategories.isHidden('members');
   }

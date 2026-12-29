@@ -6,6 +6,7 @@ import { DeformedShells, type ShellDetail, type ShellSolid } from '../deformed-s
 import { Riders } from '../deformed-riders';
 import type { MemberStations } from '../member-stations';
 import { prismLayersGeometry } from '../physical-mesh';
+import { detailPieces } from '../slab-detail';
 import { ShellField } from '../shell-field';
 import type { Displacement3D } from '../../engine/types-3d';
 
@@ -106,6 +107,43 @@ describe('what is drawn on the shells that carry it', () => {
     const rib = box({ x: 0.13, y: 0.5, z: 3.1 }, { x: 0.13 + f.w, y: 0.6, z: 3.3 });
     const low = Math.min(...drawn(build(f, sag, [{ triangles: rib, on: f.shells.map((q) => q.key), color: () => red }]).group.children[0]!, 1).map((p) => p.z));
     expect(low).toBeLessThan(3.1 - 0.095);
+  });
+
+  const composite = (f: ReturnType<typeof floor>, angle: number) => {
+    const [x0, y0, x1, y1] = [0.13, 0.07, 0.13 + f.w, 0.07 + f.h];
+    const [slab] = detailPieces([{ id: 1, outline: [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }], holes: [], top: 3.43, typology: 'composite', thickness: 0.12, angle }], []);
+    const g = (build(f, wavy(f.nodes), [{ triangles: slab!.triangles, on: f.shells.map((q) => q.key), color: () => red }]).group.children[0] as THREE.Mesh).geometry;
+    return { g, at: ['position', 'aDirector', 'aDisp', 'aTilt'].map((n) => g.getAttribute(n) as THREE.BufferAttribute) };
+  };
+
+  it('has no seam: where two triangles of its top meet they are given the very same numbers', () => {
+    const { at } = composite(floor(7, 6, { bare: true }), 17), places = new Map<string, string>();
+    let met = 0;
+    for (let i = 0; i < at[0]!.count; i++) {
+      if (Math.abs(at[0]!.getZ(i) - 3.43) > 1e-5) continue;
+      const place = [0, 1].map((k) => Math.round(at[0]!.getComponent(i, k) * 1e4)).join(), all = at.flatMap((a) => Array.from({ length: a.itemSize }, (_, k) => a.getComponent(i, k))).join();
+      if (places.has(place)) { met++; expect(all).toBe(places.get(place)); } else places.set(place, all);
+    }
+    expect(met).toBeGreaterThan(300);
+  });
+
+  it('never runs a rib through the slab over it: each point of the rib moves as the slab does right above', () => {
+    const { at: [P, , U] } = composite(floor(7, 6, { bare: true }), 17), tops: number[] = [], ribs: number[] = [];
+    for (let i = 0; i < P!.count; i += 3) {
+      const z = [0, 1, 2].map((k) => P!.getZ(i + k));
+      if (z.every((v) => Math.abs(v - 3.43) < 1e-5)) tops.push(i); else if (z.some((v) => v < 3.36)) ribs.push(i, i + 1, i + 2);
+    }
+    let seen = 0;
+    for (const r of ribs.filter((_, k) => k % 11 === 0)) for (const t of tops) {
+      const [x, y] = [0, 1, 2].map((k) => P!.getX(t + k)).map((v, k) => [v, P!.getY(t + k)] as const).reduce<[number[], number[]]>((o, [a, b]) => { o[0].push(a); o[1].push(b); return o; }, [[], []]);
+      const det = (x![1]! - x![0]!) * (y![2]! - y![0]!) - (x![2]! - x![0]!) * (y![1]! - y![0]!), dx = P!.getX(r) - x![0]!, dy = P!.getY(r) - y![0]!;
+      const a = (dx * (y![2]! - y![0]!) - (x![2]! - x![0]!) * dy) / det, b = ((x![1]! - x![0]!) * dy - dx * (y![1]! - y![0]!)) / det;
+      if (a < 0 || b < 0 || a + b > 1) continue;
+      seen++;
+      for (let k = 0; k < 3; k++) expect((1 - a - b) * U!.getComponent(t, k) + a * U!.getComponent(t + 1, k) + b * U!.getComponent(t + 2, k)).toBeCloseTo(U!.getComponent(r, k), 5);
+      break;
+    }
+    expect(seen).toBeGreaterThan(200);
   });
 
   it('is left out when none of its shells is drawn', () => {

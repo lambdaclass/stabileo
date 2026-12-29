@@ -23,6 +23,19 @@ function softTable(): Record<string, unknown> {
   };
 }
 
+/** The slab drawn as a composite floor over its deck, and a wall under it that is only a load, neither of which is among the volumes of the analysis. */
+async function asBuilt(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const file = JSON.parse(window.__stabileo.serializeProject());
+    const quads = file.snapshot.quads.map(([id]: [number]) => id);
+    file.snapshot.groups = [
+      [1, { id: 1, name: 'Composite deck', kind: 'physicalMember', origin: 'user', members: { quads }, data: { kind: 'slab', typology: 'composite', deck: { height: 0.06, pitch: 0.2, bottom: 0.06, top: 0.11 }, spanDirection: 'x' } }],
+      [2, { id: 2, name: 'Infill', kind: 'physicalMember', origin: 'user', members: {}, data: { kind: 'wall', typology: 'masonry', carried: { a: { x: 1, y: 3 }, b: { x: 5, y: 3 }, z0: 0, z1: 3, thickness: 0.15 } } }],
+    ];
+    return window.__stabileoActions.loadProject(file);
+  });
+}
+
 /** The drawing once it stops changing, without the strip at the bottom where the view's name is written. */
 async function settled(page: Page): Promise<Buffer> {
   const shot = async () => {
@@ -34,11 +47,12 @@ async function settled(page: Page): Promise<Buffer> {
   return last;
 }
 
-test('@smoke PRO: a slab and its columns bend as volumes, as a surface in the line view, and go back to rest', async ({ pro: page }) => {
+for (const built of [false, true]) test(`@smoke PRO: ${built ? 'a composite floor and a wall that is only a load bend' : 'a slab and its columns bend'} as volumes, as a surface in the line view, and go back to rest`, async ({ pro: page }) => {
   page.setDefaultTimeout(8_000);
   const shaderErrors: string[] = [];
   page.on('console', (m) => { if (/Shader Error|not compiled|INVALID_|VALIDATE_STATUS/i.test(m.text())) shaderErrors.push(m.text()); });
   await page.evaluate((m) => window.__stabileoActions.loadModelData(m), softTable());
+  if (built) expect(await asBuilt(page)).toBe(true);
   const solved = await page.evaluate(() => window.__stabileoActions.solve());
   expect(solved && 'ok' in solved && solved.ok, JSON.stringify(solved)).toBe(true);
   await page.getByTestId('pr-stage-analyse').click();
