@@ -26,6 +26,8 @@ The first row is on the unsafe side: hooks that do not fit could pass as anchore
 
 In the gallery's building between party walls, 100 elements had bars drawn outside the concrete, by up to 0.35 m. None has now, and a test checks every bar of that building against the concrete.
 
-A wall on the floor's edge now moves as one piece up the building. Before, each storey was read alone, and two storeys of the same wall could end 7.5 cm apart.
+A wall on the floor's edge now moves as one piece up the building. Before, each storey was read alone, and two storeys of the same wall could end up to its whole thickness apart: around a lift shaft the storeys went to one side and the roof piece to the other.
+
+This also reaches the gallery's building with a lift core, whose shaft walls are 20 cm thick. Its loads add up to the same, the largest column force stays at 2019 kN, and the largest horizontal reaction goes from 51.5 to 49.5 kN.
 
 The re-check notice is shown to projects with a frame member or a wall standing off its nodes in plan. Members only lowered to the slab's top are not affected.
