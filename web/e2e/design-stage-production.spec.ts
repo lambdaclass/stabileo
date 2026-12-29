@@ -43,7 +43,7 @@ test('@smoke on stabileo.com the assistant designs concrete, joints and the othe
   ]);
   await openAi(page);
   await ask(page, 'Diseñá las armaduras con la norma de Brasil');
-  await expect(chat(page)).toContainText('Listo, están en las planillas.', { timeout: 60_000 });
+  await expect(chat(page)).toContainText('Listo, están en las planillas.', { timeout: 45_000 });
   const said = sent.at(-1)!.last;
   expect(said).toContain('- use_codes: done');
   expect(said).toMatch(/- design_concrete: done .*6118/);
