@@ -107,6 +107,19 @@ describe('a reading is of the model as it is now, and says what it stands on', (
     if ((sized.data as Steel).notVerified) expect(ended).not.toBe('no profile fails');
   });
 
+  it('what it says to do for the members held for second order is what lets the sheet read them', async () => {
+    await portal('brazil');
+    const held = await steelOf();
+    const why = (held.notVerifiedWhy ?? []).find((w) => w.includes('second-order'));
+    expect(why, JSON.stringify(held)).toContain('perCombination to pdelta with edit_model');
+    modelStore.setAnalysis({ ...(modelStore.analysis ?? {}), perCombination: 'pdelta' } as never); edited();
+    expect(await run('solve')).toMatchObject({ ok: true });
+    const read = await steelOf();
+    expect(read.analysis).toBe('second order (P-Δ)');
+    expect((read.notVerifiedWhy ?? []).filter((w) => w.includes('second-order'))).toEqual([]);
+    expect(read.verify + read.fail).toBeGreaterThan(held.verify + held.fail);
+  });
+
   it('fire is read at the ratio of the steel sheet without the steel having been asked for first', async () => {
     const { beam } = await portal();
     expect(steelSheets.sheet).toBeNull();

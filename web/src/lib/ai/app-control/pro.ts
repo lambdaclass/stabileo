@@ -29,7 +29,7 @@ const ended = (r: Exclude<SheetOutcome<unknown>, { kind: 'done' }>): CommandEnd 
   ({ ok: false, error: t(r.kind === 'failed' ? r.error : r.kind === 'busy' ? 'ai.steel.busy' : 'ai.steel.cancelled') });
 
 const HELD = {
-  secondOrder: 'need second-order moments: run secondOrder, then check again', data: 'need data the steel sheet asks for: steelSheets shows which',
+  secondOrder: 'need second-order moments: set the project\'s analysis perCombination to pdelta with edit_model, solve, and check again', data: 'need data the steel sheet asks for: steelSheets shows which',
   scope: 'are outside what the checks cover', excluded: 'are left out of the sheet', other: 'are held for another reason: steelSheets shows which',
 } as const;
 
