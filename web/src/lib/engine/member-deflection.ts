@@ -26,10 +26,12 @@ export interface ElementEI {
  * IPN 300 is 0.15 % off the solver's; the particular solution then disagreed with the nodal
  * rotations it is added to, and a simply supported beam's midspan deflection came out 0.12 %
  * high. Reading `solverProperties` here makes the curve exact again.
+ *
+ * `factors`: the member's from `solveStiffnessFactors`, which the solve applies to its section.
  */
 export function eiOf(
   material: { e: number; nu?: number } | undefined, section: Section | undefined,
-  analysis?: { shearDeformation?: 'none' },
+  analysis?: { shearDeformation?: 'none' }, factors: { iy: number; iz: number } = { iy: 1, iz: 1 },
 ): ElementEI | undefined {
   if (!material || !section) return undefined;
   const E = material.e * 1000; // MPa → kN/m²
@@ -38,7 +40,7 @@ export function eiOf(
     ? props.iy
     : (section.iy ?? (section.b && section.h ? (section.b * section.h ** 3) / 12 : section.iz));
   const Iz = props.source === 'canonical' ? props.iz : section.iz;
-  const out: ElementEI = { EIy: E * Iy, EIz: E * Iz };
+  const out: ElementEI = { EIy: E * Iy * factors.iy, EIz: E * Iz * factors.iz };
   // The shear areas exactly when the 3D solve sends them (`solver-service.ts`, `shearOf`), with
   // its G = E / 2(1 + ν). The 2D solve never sends them, and reads no curve from here.
   const sa = analysis?.shearDeformation === 'none' ? null : sectionShearAreas(section);

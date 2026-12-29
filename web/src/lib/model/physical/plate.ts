@@ -136,6 +136,12 @@ export function plateSurfaceOf(g: { data?: Record<string, unknown> } | undefined
   return s && Array.isArray(s.loops) && s.loops.length > 0 ? s : null;
 }
 
+/** Whether any plate is defined, meshed or not: a model with one is never a plane drawing standing up. */
+export function definesPlates(groups: ReadonlyMap<number, { data?: Record<string, unknown> }>): boolean {
+  for (const g of groups.values()) if (plateSurfaceOf(g)) return true;
+  return false;
+}
+
 /** The node ids of a plate's outline, its holes, and the nodes its mesh created. */
 export function plateLoops(g: GroupLike): { outer: number[]; holes: number[][]; owned: number[] } {
   const s = plateSurfaceOf(g);

@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { repoFiles } from '../repo-files.mjs';
 
 const lint = fileURLToPath(new URL('../check-agent-mistakes.mjs', import.meta.url));
 const tempParent = fileURLToPath(new URL('../../web/node_modules/', import.meta.url));
@@ -180,4 +181,15 @@ test('allowances require a reason, match individual occurrences and must stay cu
   rejects(run(t, source, `${entry}\n`), 'no "## reason"', 1);
   rejects(run(t, { [engine]: source[engine].repeat(2) }, `## Reviewed.\n${entry}\n`), '[switch-default]', 1);
   rejects(run(t, { [engine]: source[engine].replace('return 1;', 'throw Error();') }, `## Reviewed.\n${entry}\n`), 'no longer matches', 1);
+});
+
+test('reads the whole file list of a repository, past the megabyte a child process returns by default', t => {
+  const root = mkdtempSync(join(tempParent, '.agent-lint-test-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const git = (args, input = '') => { const r = spawnSync('git', args, { cwd: root, input, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
+  git(['init', '-q']);
+  const blob = git(['hash-object', '-w', '--stdin']);
+  const names = Array.from({ length: 6000 }, (_, k) => `${'long-name-'.repeat(20)}${k}.ts`);
+  git(['update-index', '--index-info'], names.map(name => `100644 ${blob}\t${name}\n`).join(''));
+  assert.deepEqual(repoFiles(root).sort(), names.sort());
 });
