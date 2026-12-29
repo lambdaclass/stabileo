@@ -252,12 +252,31 @@ describe('each command of the sheets is one step to undo, and keeps the solve it
     expect(plain.data).not.toHaveProperty('replaced');
     expect(await run('design_joints', { again: true })).toMatchObject({ ok: false, error: expect.stringContaining('name the nodes') });
     expect([plate(mine), plate(other)]).toEqual([40, 40]);
-    expect(await run('design_joints', { again: true, nodes: [mine] })).toMatchObject({ ok: true, data: { proposed: 1, replaced: 1 } });
+    expect(await run('design_joints', { again: true, nodes: [mine] })).toMatchObject({ ok: true, data: { proposed: 1, replaced: 1, replacedNodes: [mine] } });
     expect([plate(mine), plate(other)]).toEqual([proposed, 40]);
+  });
+
+  it('making alike joints equal over one set by hand names it among the ones it changed', async () => {
+    await shed();
+    await run('design_joints');
+    const section = (id: number) => modelStore.sections.get(modelStore.elements.get(id)!.sectionId)!.name;
+    const kindOf = (j: { nodeId: number; elementIds: number[] }) => `${jointDesignStore.choicesFor(j.nodeId).typology!.kind}|${j.elementIds.map(section).sort().join('+')}`;
+    const plate = (node: number) => (jointDesignStore.choicesFor(node).typology!.params as { plateT?: number }).plateT;
+    const typed = jointsReport().filter((j) => j.kind && plate(j.nodeId) !== undefined);
+    const mine = typed.find((j) => typed.some((o) => o.nodeId !== j.nodeId && kindOf(o) === kindOf(j)))!;
+    const twin = typed.find((o) => o.nodeId !== mine.nodeId && kindOf(o) === kindOf(mine))!;
+    const settled = await run('design_joints', { equalize: true });
+    expect(settled.ok).toBe(true);
+    const group = plate(twin.nodeId)!, was = jointDesignStore.choicesFor(mine.nodeId).typology!;
+    jointDesignStore.set(mine.nodeId, { typology: { ...was, params: { ...was.params, plateT: group / 2 } } });
+    expect(plate(mine.nodeId)).toBe(group / 2);
+    const nothing = await run('design_joints');
+    expect(nothing.data).not.toHaveProperty('replaced');
+    expect(plate(mine.nodeId)).toBe(group / 2);
     const alike = await run('design_joints', { equalize: true });
+    expect(plate(mine.nodeId)).toBe(group);
+    expect(alike.data).toMatchObject({ replaced: 1, replacedNodes: [mine.nodeId], replacedSaid: expect.stringContaining('not undone') });
     expect(alike.data!.made_alike).toBeGreaterThan(0);
-    expect(alike.data!.replaced).toBeGreaterThan(0);
-    expect(plate(other)).toBe(40);
   });
 
   it('a coupling beam is one the walls make, and a dowel connection needs its force', async () => {

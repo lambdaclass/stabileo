@@ -153,11 +153,11 @@ function designJoints(s: S): CommandEnd {
   const before = chosen();
   const { proposed, unresolved } = proposeAllJoints(s.nodes as number[] | undefined, s.again === true);
   const alike = s.equalize === true ? equalizeJointPlates() : 0, all = jointsReport(), after = chosen();
-  const replaced = [...before].filter(([node, was]) => was !== 'null' && was !== after.get(node)).length;
+  const replaced = [...before].filter(([node, was]) => was !== 'null' && was !== after.get(node)).map(([node]) => node);
   const worst = all.filter((j) => j.worst !== null || j.unresolvedKey).sort((a, b) => (b.worst ?? 9) - (a.worst ?? 9)).slice(0, 12);
   return {
     ok: true,
-    data: { joints: all.length, proposed, made_alike: alike, ...(replaced ? { replaced, replacedSaid: 'joints that had a typology have another now, and that is not undone: say so' } : {}), unresolved: unresolved.map((u) => ({ node: u.nodeId, why: t(u.reasonKey) })), worst: worst.map((j) => ({ node: j.nodeId, members: j.elementIds, kind: j.kind, state: j.state, ratio: j.worst })), testing: t('rcSheets.testingNotice') },
+    data: { joints: all.length, proposed, made_alike: alike, ...(replaced.length ? { replaced: replaced.length, replacedNodes: replaced.slice(0, 20), replacedSaid: 'joints that had a typology have another now, and that is not undone: say so' } : {}), unresolved: unresolved.map((u) => ({ node: u.nodeId, why: t(u.reasonKey) })), worst: worst.map((j) => ({ node: j.nodeId, members: j.elementIds, kind: j.kind, state: j.state, ratio: j.worst })), testing: t('rcSheets.testingNotice') },
   };
 }
 
