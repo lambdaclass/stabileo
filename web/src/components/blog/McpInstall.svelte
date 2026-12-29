@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { InstallLabels } from '../../lib/blog/types';
-  import { MCP_COMMANDS, MCP_CURSOR_FILE, MCP_CURSOR_LINK, MCP_DOCTOR, MCP_EXTENSION_URL, MCP_RUN } from '../../lib/mcp-install';
+  import { MCP_COMMANDS, MCP_CURSOR_FILE, MCP_CURSOR_LINK, MCP_DOCTOR, MCP_EXTENSION_URL, MCP_ONE_CLICK, MCP_RUN } from '../../lib/mcp-install';
   import CopyCode from './CopyCode.svelte';
 
   let { labels }: { labels: InstallLabels } = $props();
@@ -10,12 +10,12 @@
 
 <div class="mcp-install">
   <details name="mcp-client" open>
-    <summary>Claude Desktop</summary>
+    <summary>{MCP_ONE_CLICK.desktop}</summary>
     <ol>{#each labels.desktop as step}<li>{step}</li>{/each}</ol>
     <a class="btn btn-primary" href={MCP_EXTENSION_URL}>{labels.download}</a>
   </details>
   <details name="mcp-client">
-    <summary>Cursor</summary>
+    <summary>{MCP_ONE_CLICK.cursor}</summary>
     <a class="btn btn-primary" href={MCP_CURSOR_LINK}>{labels.cursor}</a>
     <p>{labels.file}</p>
     {@render code(MCP_CURSOR_FILE)}

@@ -2,6 +2,8 @@ export const MCP_VERSION = '0.4.0-beta.8';
 export const MCP_PACKAGE = '@stabileo/mcp';
 export const MCP_EXTENSION_URL = `https://github.com/lambdaclass/stabileo/releases/download/mcp-v${MCP_VERSION}/stabileo-mcp-${MCP_VERSION}.mcpb`;
 
+export const MCP_ONE_CLICK = { desktop: 'Claude Desktop', cursor: 'Cursor' } as const;
+
 const server = { command: 'npx', args: ['-y', MCP_PACKAGE] };
 const run = `npx -y ${MCP_PACKAGE}`;
 
