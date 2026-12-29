@@ -20633,7 +20633,7 @@ const en: Record<string, string> = {
   "modelColours.masonry": "Masonry walls",
   "modelColours.masonry.brick": "Brickwork",
   "modelColours.masonry.block": "Blockwork",
-  "modelColours.masonry.plain": "Plain colour",
+  "modelColours.masonry.plain": "Plain color",
   "modelColours.edit": "Edit each color",
   "modelColours.reset": "Back to the scheme's colors",
   "modelColours.steel": "Steel members",

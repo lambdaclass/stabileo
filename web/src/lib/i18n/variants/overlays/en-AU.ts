@@ -386,6 +386,7 @@ const overlay: Record<string, string> = {
   "mesher.invalidHole": "Plate hole {n}: enter every node ID or all three centre coordinates and a valid radius.",
   "mesher.invalidOutline": "Plate outline: enter every node ID or all three centre coordinates and a valid radius.",
   "modelColours.edit": "Edit each colour",
+  "modelColours.masonry.plain": "Plain colour",
   "modelColours.reset": "Back to the scheme's colours",
   "modelColours.title": "Model colours",
   "modelColours.where": "The scheme (by role, told apart or realistic) and each colour are changed in Settings › Model.",
