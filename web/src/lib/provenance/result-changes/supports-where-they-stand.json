@@ -1,7 +1,9 @@
 {
   "id": "supports-where-they-stand",
   "date": "2026-12-29",
-  "prs": [],
+  "prs": [
+    3175
+  ],
   "area": "design",
   "when": {
     "all": [
