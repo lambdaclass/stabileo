@@ -7,7 +7,7 @@ const C25 = { name: 'C25', e: 28000, rho: 25, fc: 25, fy: 25 }, S235 = { name: '
 function told(shape: string | undefined, o: { beam?: boolean; material?: object } = {}): boolean {
   const snapshot = {
     analysisMode: 'pro',
-    nodes: [[1, { id: 1, x: 0, y: 0, z: 0 }], [2, o.beam ? { id: 2, x: 5, y: 0, z: 0 } : { id: 2, x: 0, y: 0, z: 3 }]],
+    nodes: [[1, { x: 0, y: 0, z: 0 }], [2, o.beam ? { x: 5, y: 0, z: 0 } : { x: 0, y: 0, z: 3 }]],
     elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }]],
     supports: [[1, { id: 1, nodeId: 1, type: 'fixed3d' }]],
     materials: [[1, { id: 1, nu: 0.2, ...(o.material ?? C25) }]],

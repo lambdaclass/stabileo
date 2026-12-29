@@ -53,7 +53,7 @@ function portal(column: object, beam: object, roll = 0) {
   modelStore.addCombination('1.4D', [{ caseId: dead, factor: 1.4 }]);
   solve();
 }
-const leftFor = (rows: ReturnType<typeof buildSheetRows>, kind: string) => rows.left.filter((x) => x.reason === 'section' && x.kind === kind);
+const leftFor = (rows: ReturnType<typeof buildSheetRows>, kind: string) => rows.left!.filter((x) => x.reason === 'section' && x.kind === kind);
 
 describe('concrete members that are not rectangles', () => {
   it.each([['round', ROUND], ['tubular', TUBE]])('no %s column is designed as the square round it, under any code, and the sheets say so', (_, section) => {
@@ -71,7 +71,7 @@ describe('concrete members that are not rectangles', () => {
     const rows = buildSheetRows();
     expect(rows.column).toHaveLength(2);
     expect(rows.column[0]).toMatchObject({ b: D, h: D });
-    expect(rows.left.filter((x) => x.reason === 'section')).toEqual([]);
+    expect(rows.left!.filter((x) => x.reason === 'section')).toEqual([]);
   });
 
   it('an inverted L beam is designed with its web, as a T is', () => {

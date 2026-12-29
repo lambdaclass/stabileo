@@ -926,7 +926,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   const sections = values(s.sections);
   const sectionShape = new Map(sections.map(section =>
     [section.id, typeof section === 'object' && section !== null && 'shape' in section ? section.shape : undefined] as const));
-  const nodeAt = new Map(values(s.nodes).map((n) => [n.id, n] as const));
+  const nodeAt = new Map(Array.isArray(s.nodes) ? s.nodes : []);
   const designedAsItsBox = (shape: unknown, e: { nodeI: number; nodeJ: number }) => {
     if (shape === undefined || shape === 'rect' || shape === 'generic') return true;
     const a = nodeAt.get(e.nodeI), b = nodeAt.get(e.nodeJ);
