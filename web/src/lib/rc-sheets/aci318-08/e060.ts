@@ -36,7 +36,7 @@ export const E060_SET: Aci08Set = {
   shrinkage: (fy) => (fy < 420 - 1 ? 0.002 : 0.0018),
   meshMax: 0.4, distribution: 3,
   crack: 'z',
-  development: { good: [2.6, 2.1], poor: [1.1 / 0.8, 1.1] },
+  development: { good: [2.6, 2.1], poor: [1.1 / 0.8, 1.1], smallUpTo: 19.1 },
   weakLap: 1.3,
   swayIndex: 0.06, cmMin: 0.4, slendernessMax: 100, secondOrder: { most: 2.5, of: 'sway', clause: '10.13.6' },
   cutWithStirrups: false, crackedInertia: true,

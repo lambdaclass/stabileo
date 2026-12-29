@@ -1,5 +1,5 @@
 import type { PhoneBarSide } from '../ui/phone-bar';
-import { reinforcementSheets, unifiedPlates } from '../features';
+import { designStageOffered, reinforcementSheets, unifiedPlates } from '../features';
 // UI state store
 
 import { DEFAULT_OSNAP, OSNAP_MODES, type OsnapMode } from '../model/osnap-modes';
@@ -151,7 +151,7 @@ function createUIStore() {
    * holds of it (bars, decisions, sheets) stays in the file untouched.
    */
   let designInPro = $state(
-    hasLocalStorage() ? localStorage.getItem('stabileo-design-in-pro') === '1' : false,
+    designStageOffered() && hasLocalStorage() ? localStorage.getItem('stabileo-design-in-pro') === '1' : false,
   );
   let supportType = $state<SupportTool>('pinned');
   let loadType = $state<LoadTool>('nodal');
@@ -380,6 +380,9 @@ function createUIStore() {
   let selfWeightBasico = $state(false);
   let selfWeightEducativo = $state(false);
   let selfWeightPro = $state(true);
+  let selfWeightMark = 0;
+  let selfWeightMarks = 0;
+  const selfWeightToggleOf = (mode: AnalysisMode) => (mode === 'pro' || mode === 'edu' ? mode : 'basic');
 
   // Element creation type
   let elementCreateType = $state<'frame' | 'truss'>('frame');
@@ -764,6 +767,7 @@ function createUIStore() {
     get buildingDesignInputsAvailable() { return reinforcementSheets() || designInPro; },
     get designInPro() { return designInPro; },
     set designInPro(v: boolean) {
+      if (v && !designStageOffered()) return;
       designInPro = v;
       try { localStorage.setItem('stabileo-design-in-pro', v ? '1' : '0'); } catch { /* private mode */ }
     },
@@ -771,7 +775,7 @@ function createUIStore() {
      * Design on for this session only, the browser's setting untouched. Called from the reader's
      * own answer to a link that names a place of design (`askDesignForLink`), never by the link.
      */
-    designForSession() { designInPro = true; },
+    designForSession() { designInPro = designStageOffered(); },
 
     get moveMode() { return moveMode; },
     set moveMode(v: 'view' | 'nodes') { moveMode = v; },
@@ -1123,6 +1127,7 @@ function createUIStore() {
       return selfWeightBasico;
     },
     set includeSelfWeight(v: boolean) {
+      selfWeightMark = ++selfWeightMarks;
       if (analysisMode === 'pro') selfWeightPro = v;
       else if (analysisMode === 'edu') selfWeightEducativo = v;
       else selfWeightBasico = v;
@@ -1137,7 +1142,15 @@ function createUIStore() {
     get distLoadFrame3D() { return distLoadFrame3D; },
     set distLoadFrame3D(v: 'global' | 'local' | 'projected') { distLoadFrame3D = v; },
     get selfWeightCaseId() { return selfWeightCaseId; },
-    set selfWeightCaseId(v: number | null) { selfWeightCaseId = v; },
+    set selfWeightCaseId(v: number | null) { selfWeightMark = ++selfWeightMarks; selfWeightCaseId = v; },
+    /**
+     * A number never used before, taken each time self-weight or its case is set, by anyone, and
+     * when the workspace starts reading another toggle. A tab brings its own back, and one kept
+     * from an earlier session is never handed out again here. The undo step of an applied draft
+     * keeps it to tell whether the setting is still as the draft left it.
+     */
+    get selfWeightMark() { return selfWeightMark; },
+    set selfWeightMark(v: number) { selfWeightMark = v; selfWeightMarks = Math.max(selfWeightMarks, v); },
 
     get elementCreateType() { return elementCreateType; },
     set elementCreateType(v: 'frame' | 'truss') { elementCreateType = v; },
@@ -1355,6 +1368,7 @@ function createUIStore() {
       // with `===`, so a string outside the union would leave the app in none of
       // its modes: keep the current one instead.
       if (!isAnalysisMode(v)) return;
+      if (selfWeightToggleOf(v) !== selfWeightToggleOf(analysisMode)) selfWeightMark = ++selfWeightMarks;
       analysisMode = v;
       // Dragging nodes is the plane view's alone: a space workspace has no such pointer.
       if (is3DWorkspace(v) && currentTool === 'moveNodes') { currentTool = 'pan'; moveMode = 'view'; }

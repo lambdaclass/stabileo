@@ -90,4 +90,20 @@ test.describe('a cold-formed purlin on the steel sheets', () => {
     await expect(piece(page)).toHaveAttribute('data-verdict', 'ok', { timeout: 30_000 });
     expect(await page.evaluate(() => window.__stabileo.undoCount())).toBe(undoBefore + 1);
   });
+
+  test('@smoke is checked to NCh 427/2 under the Chilean steel code, with distortional buckling', async ({ pro: page }) => {
+    await openPurlin(page);
+    await page.getByTestId('steel-sheets-workspace').getByTestId('steel-sheet-code').selectOption('nch427-2016');
+    const detail = page.getByTestId('steel-piece-detail');
+    await expect(detail).toContainText('C3.1.2.1', { timeout: 30_000 });
+    const editor = detail.getByTestId('cold-formed-editor');
+    await expect(editor).toContainText('NCh 427/2');
+    await expect(editor.getByTestId('cfe-top').locator('option')).toHaveCount(3);
+    await editor.getByTestId('cfe-torsion').selectOption('yes');
+    await editor.getByTestId('cfe-apply').click();
+    await expect(piece(page)).toHaveAttribute('data-verdict', 'ok', { timeout: 30_000 });
+    await detail.getByText('Flexure, strong axis (top flange in compression)').first().click();
+    await expect(detail).toContainText('§C3.1.4 — Distortional buckling in bending');
+    await expect(detail.getByTestId('cold-formed-sizing').locator('summary')).toContainText('NCh 427/2');
+  });
 });

@@ -18,6 +18,8 @@
   import Icon from '../../ribbon/Icon.svelte';
   import { downloadSteelWorkbook } from '../../../lib/steel-sheets/download';
   import { activeCombinations } from '../../../lib/store/active-results';
+  import { usesNbrStability } from '../../../lib/store/steel-demand-basis';
+  import NbrStability from './NbrStability.svelte';
   import SteelCodePicker from './SteelCodePicker.svelte';
   import SteelSheetsWorkspace from './SteelSheetsWorkspace.svelte';
   import SteelSheetProgress from './SteelSheetProgress.svelte';
@@ -48,6 +50,7 @@
 <div class="ssp" data-testid="steel-sheets-panel">
   <div class="ssp-top"><SteelCodePicker about={t('steelSheet.lede')} /><SheetNoticesChip {notices} /></div>
   <SheetNotices {notices} />
+  <NbrStability />
   {#if !open}<SteelSheetProgress />{/if}
   {#if steelSheets.error}<p class="ssp-err" role="alert" data-testid="steel-sheet-error">{t(steelSheets.error)}</p>{/if}
 
@@ -73,6 +76,9 @@
         {/each}
         <li><button type="button" onclick={() => openAt('order')} data-testid="steel-open-order"><span>{t('steelSheet.tab.order')}</span><span class="cnt">{num(tonnes, 2)} t</span></button></li>
         <li><button type="button" onclick={() => openAt('cut')} data-testid="steel-open-cut"><span>{t('steelSheet.tab.cut')}</span><span class="cnt">{sheet.pieces.length}</span></button></li>
+        <li><button type="button" onclick={() => openAt('joints')} data-testid="steel-open-joints"><span>{t('desk.tab.joint')}</span></button></li>
+        <li><button type="button" onclick={() => openAt('composite')} data-testid="steel-open-composite"><span>{t('mat.scope.composite')}</span></button></li>
+        {#if usesNbrStability()}<li><button type="button" onclick={() => openAt('vibration')} data-testid="steel-open-vibration"><span>{t('vib.title')}</span></button></li>{/if}
       </ul>
       <div class="ssp-actions">
         <button type="button" class="ssp-btn primary" onclick={() => openAt(firstTab())} data-testid="steel-sheets-open">{t('steelSheet.open')}</button>

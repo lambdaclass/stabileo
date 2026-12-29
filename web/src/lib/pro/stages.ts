@@ -392,6 +392,7 @@ function allProStages(ctx: ProStageContext): ProStage[] {
               id: 'rcSheets', labelKey: 'proRibbon.cmdRcSheets', inGroupKey: 'desk.rail.concrete', descKey: 'rcSheets.cmdDesc', icon: 'sheetConcrete', tab: 'rcSheets', testing: true,
             } satisfies ProCmd] : []),
             { id: 'masonrySheets', labelKey: 'masonrySheet.title', inGroupKey: 'library.mat.masonry', descKey: 'masonrySheet.cmdDesc', icon: 'sheetMasonry', tab: 'masonrySheets', testing: true },
+            { id: 'otherSheets', labelKey: 'otherSheet.cmd', inGroupKey: 'otherSheet.inGroup', descKey: 'otherSheet.cmdDesc', icon: 'sheetOther', tab: 'otherSheets', testing: true },
           ],
         },
         /*
@@ -529,7 +530,7 @@ export const PRO_TAB_STAGE: Record<string, string> = {
     /* Conditions is a GROUP inside Model now, not a stage of its own. */
     supports: 'model', specifications: 'model', loads: 'model',
     advanced: 'analyse', results: 'analyse', diagnostics: 'analyse',
-    steelSheets: 'analyse',
+    steelSheets: 'analyse', otherSheets: 'analyse',
     masonrySheets: 'analyse',
     ...(__PUBLIC_FEATURES__.proRcSheets ? { rcSheets: 'analyse' as const } : {}),
     /*

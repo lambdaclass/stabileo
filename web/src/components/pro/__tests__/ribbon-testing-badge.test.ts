@@ -31,23 +31,23 @@ describe('the ribbon command that opens the reinforcement sheets says the module
     expect(hint(html)?.startsWith(es['rcSheets.testingNotice'])).toBe(true);
   });
 
-  it('only the two sheets in testing carry the badge: concrete and masonry', () => {
+  it('only the sheets in testing carry the badge: concrete, masonry, and timber and special elements', () => {
     setLocale('en');
     uiStore.proActiveTab = 'rcSheets';
     const marked = [...render(ProRibbon).body.matchAll(/data-testid="pr-cmd-testing-([^"]+)"/g)].map((m) => m[1]);
-    expect(marked.sort()).toEqual(['masonrySheets', 'rcSheets']);
+    expect(marked.sort()).toEqual(['masonrySheets', 'otherSheets', 'rcSheets']);
   });
 
-  it('the three sheets make a group of their own, by material, and the way out of the model another', () => {
+  it('the sheets make a group of their own, by material and then the rest, and the way out of the model another', () => {
     setLocale('en');
     uiStore.proActiveTab = 'rcSheets';
     const html = render(ProRibbon).body, at = html.indexOf('data-group="sheets"'), end = html.indexOf('data-group="export"');
     expect(at).toBeGreaterThan(0);
     expect(end).toBeGreaterThan(at);
-    const group = html.slice(at, end), names = [...group.matchAll(/data-testid="pr-cmd-(steelSheets|rcSheets|masonrySheets)"/g)].map((m) => m[1]);
-    expect(names).toEqual(['steelSheets', 'rcSheets', 'masonrySheets']);
+    const group = html.slice(at, end), names = [...group.matchAll(/data-testid="pr-cmd-(steelSheets|rcSheets|masonrySheets|otherSheets)"/g)].map((m) => m[1]);
+    expect(names).toEqual(['steelSheets', 'rcSheets', 'masonrySheets', 'otherSheets']);
     const labels = [...group.matchAll(/class="pr-cmd-label[^"]*"[^>]*>([^<]+)</g)].map((m) => m[1]!.trim());
-    expect(labels).toEqual([en['desk.rail.steel'], en['desk.rail.concrete'], en['library.mat.masonry']]);
+    expect(labels).toEqual([en['desk.rail.steel'], en['desk.rail.concrete'], en['library.mat.masonry'], en['otherSheet.inGroup']]);
     expect(group).toContain(en['proRibbon.groupSheets']);
     expect(html.slice(end)).toContain(en['proRibbon.groupOutput']);
   });

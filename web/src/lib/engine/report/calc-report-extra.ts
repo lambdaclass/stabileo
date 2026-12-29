@@ -7,6 +7,7 @@
  * go in. The figures are drawn by the exports (`lib/export/view-figure.ts`) before the report is
  * written and arrive here as SVG (2D) or PNG (3D), so this stays a pure HTML writer.
  */
+import { forceSymbol } from '../../i18n/force-symbols';
 import { t, tp } from '../../i18n';
 import type { KinematicReport } from '../kinematic-report';
 import type { AnalysisResults, FullEnvelope } from '../types';
@@ -313,7 +314,7 @@ export function forceTable3D(
         ? [['Vy', 'shearY', (e, s) => (s === 'I' ? e.vyStart : e.vyEnd)], ['Vz', 'shearZ', (e, s) => (s === 'I' ? e.vzStart : e.vzEnd)]]
         : [['N', 'axial', (e, s) => (s === 'I' ? e.nStart : e.nEnd)]];
   const envOf = new Map(cols.map(([, k]) => [k, envelope ? new Map(envelope[k].elements.map((e) => [e.elementId, e])) : null]));
-  const h: string[] = [`<table><tr><th>${t('table.elemLabel')}</th><th>${t('tables.end')}</th>${cols.map(([c]) => `<th>${c} (${unit})</th>`).join('')}</tr>`];
+  const h: string[] = [`<table><tr><th>${t('table.elemLabel')}</th><th>${t('tables.end')}</th>${cols.map(([c]) => `<th>${forceSymbol(c)} (${unit})</th>`).join('')}</tr>`];
   for (const ef of r.elementForces) {
     for (const end of ['I', 'J'] as const) {
       h.push(`<tr>${end === 'I' ? `<td rowspan="3">${ef.elementId}</td>` : ''}<td>${end}</td>${cols.map(([, , get]) => `<td class="num">${F(get(ef, end))}</td>`).join('')}</tr>`);

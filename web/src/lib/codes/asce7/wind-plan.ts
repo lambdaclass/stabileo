@@ -103,10 +103,13 @@ function planUnchecked(input: LoadPlanInput, allLevels: LevelMass[], sink: PlanS
     });
     // The net wall pressure at each height, carried by the members that stand there over the building's whole height (`windHeightField`).
     const netAt = (z: number) => (designPressure(velocityPressure(Math.max(z - base, 0), w), qh, cp.windward, 0) - designPressure(qh, qh, cp.leeward, 0)) / 1000;
-    const field = (pressure: (z: number) => number, to = extent, cut: number[] = []) => windHeightField({
-      model: input.model, axis, from: base, to: base + to, region: region ?? undefined,
-      boundaries: [base + Z_MIN_M, base + EXPOSURE_7_22[exposure].zgFt * FT, ...cut], pressure, width: across > 0 ? across : input.tributaryWidth,
-    });
+    const field = (pressure: (z: number) => number, to = extent, cut: number[] = []) => {
+      const boundaries = [base + Z_MIN_M, base + EXPOSURE_7_22[exposure].zgFt * FT, ...cut];
+      return windHeightField({
+        model: input.model, axis, from: base, to: base + to, region: region ?? undefined,
+        boundaries, pressure: Object.assign(pressure, { curvatureBreaks: boundaries }), width: across > 0 ? across : input.tributaryWidth,
+      });
+    };
     const pressureField = field(netAt);
     // §27.1.5: the walls' 16 psf up to the roof, and 8 psf on the roof's projection above it, together.
     const roofRise = top > extent + 1e-6;

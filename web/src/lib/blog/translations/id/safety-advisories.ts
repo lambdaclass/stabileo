@@ -622,7 +622,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-024",
-          "Pondasi telapak, sambungan, pelat lantai, dinding, dan pengoptimal baja didesain untuk beban tanpa faktor ketika kombinasi didefinisikan tetapi tidak dihitung (perhitungan langsung, penghitungan kombinasi yang gagal, atau daftar aktif kosong)",
+          "Fondasi telapak, sambungan, pelat lantai, dinding, dan pengoptimal baja didesain untuk beban tanpa faktor ketika kombinasi didefinisikan tetapi tidak dihitung (perhitungan langsung, penghitungan kombinasi yang gagal, atau daftar aktif kosong)",
           "Tinggi",
           "Diperbaiki di 0.4.0"
         ],
@@ -940,7 +940,7 @@ const body: PostBody = {
         ],
         [
           "SA-2026-077",
-          "Angin pada dinding mengabaikan gaya pondasi dan berubah akibat pembagian (#2204). Tinjau setiap catatan bukaan dinding dan atap, klasifikasikan ulang selubung bangunan, bangkitkan ulang W dan Wa, lalu jalankan ulang analisis, kombinasi, dan pemeriksaan desain. Menghitung ulang beban tersimpan saja tidak mengoreksinya.",
+          "Angin pada dinding mengabaikan gaya fondasi dan berubah akibat pembagian (#2204). Tinjau setiap catatan bukaan dinding dan atap, klasifikasikan ulang selubung bangunan, bangkitkan ulang W dan Wa, lalu jalankan ulang analisis, kombinasi, dan pemeriksaan desain. Menghitung ulang beban tersimpan saja tidak mengoreksinya.",
           "Tinggi",
           "Diperbaiki di 0.6.2"
         ],
@@ -1273,12 +1273,15 @@ const body: PostBody = {
         ["SA-2026-135", "Stabileo AI membalik beban merata yang ditambahkannya pada batang 2D yang digambar dari kanan ke kiri. Menghitung ulang tidak memperbaikinya: periksa dan perbaiki tanda beban tersebut, lalu ulangi analisis dan pemeriksaan desain.", "Kritis", "Rilis berikutnya setelah 0.6.4"],
         ["SA-2026-136", "Pada proyek 2D Basic yang digambar pada bidang XZ atau YZ, sebagian beban nodal tidak masuk perhitungan atau bekerja ke arah lain. Hitung ulang, bandingkan reaksi dengan beban, lalu ulangi kombinasi dan pemeriksaan desain.", "Kritis", "Rilis berikutnya setelah 0.6.4"],
         ["SA-2026-137", "Proyek 2D Basic pada bidang XZ atau YZ, dan model 3D yang dibawa ke 2D, dapat menahan titik yang sebenarnya bebas dan membuat batang tanpa gaya. Hitung ulang; jika model berasal dari 3D, bawa lagi ke 2D. Lalu ulangi kombinasi dan pemeriksaan desain.", "Kritis", "Rilis berikutnya setelah 0.6.4"],
+        ["SA-2026-138", "Pipa persegi dan pipa bulat berkampuh diperiksa dengan CIRSOC 301 padahal yang berlaku CIRSOC 302: kekuatan sekitar 6 % terlalu tinggi, dan geser dapat berubah lebih besar. Jalankan ulang pemeriksaan baja dan tinjau batang yang lolos dengan margin kecil.", "Tinggi", "Rilis berikutnya setelah 0.6.4"],
         ["SA-2026-139", "Di PRO, sepasang siku yang diadopsi dalam verifikasi baja sebagai pengganti pasangan lain dihitung dengan luas dan inersia persegi panjang pejal: perpindahan dan tegangan lebih kecil dari yang sebenarnya, dan gaya terbagi keliru pada struktur statis tak tentu. Buka proyek, hitung ulang, dan periksa batang di sekitarnya.", "Kritis", "Rilis berikutnya setelah 0.6.4"],
         ["SA-2026-140", "Lendutan antarnodus pada batang dengan faktor inersia, atau dengan penampang komposit yang mengacu ke material lain, dibaca dengan inersia penuh sehingga terlalu kecil. Gaya dalam tidak berubah. Hitung ulang dan periksa lendutannya.", "Tinggi", "Rilis berikutnya setelah 0.6.4"],
         ["SA-2026-141", "Lendutan batang dengan ofset kaku digambar dari nodus ke nodus: terlalu kecil jika ofset memperpanjang batang, terlalu besar jika memperpendeknya. Hitung ulang dan periksa lendutannya.", "Tinggi", "Rilis berikutnya setelah 0.6.4"],
         ["SA-2026-142", "Struktur 3D dengan ujung batang yang dilepas dan tumpuan yang kurang, bebas berputar secara utuh, dapat dihitung tanpa peringatan. Kini struktur itu ditolak. Hitung ulang dan, jika ditolak, tambahkan tumpuan yang kurang.", "Tinggi", "Rilis berikutnya setelah 0.6.4"],
         ["SA-2026-143", "Siku ganda AISC, luas geser, serta struktur bidang atau rangka batang salah dibaca dari berkas STAAD.Pro, umumnya tanpa pemberitahuan. Impor ulang berkasnya: menghitung ulang tidak memperbaiki proyek.", "Tinggi", "Rilis berikutnya setelah 0.6.4"],
-        ["SA-2026-144", "Pelat yang digambar pada z = 0 di PRO, tanpa mesh atau tumpuan, dapat menjadi tegak saat berpindah ke Basic 3D dan kembali, lalu dihitung sebagai dinding. Jika tampilan 3D menunjukkannya tegak, gambar ulang.", "Tinggi", "Rilis berikutnya setelah 0.6.4"]
+        ["SA-2026-144", "Pelat yang digambar pada z = 0 di PRO, tanpa mesh atau tumpuan, dapat menjadi tegak saat berpindah ke Basic 3D dan kembali, lalu dihitung sebagai dinding. Jika tampilan 3D menunjukkannya tegak, gambar ulang.", "Tinggi", "Rilis berikutnya setelah 0.6.4"],
+        ["SA-2026-145", "Di 2D, peta warna membaca tiap batang hanya di kedua ujungnya: balok sederhana dengan beban merata tampil tanpa momen dan dengan σ/fy terlalu kecil. Perhitungan dan diagramnya benar. Buka kembali peta itu dan tinjau keputusan yang diambil darinya.", "Tinggi", "Rilis berikutnya setelah 0.6.4"],
+        ["SA-2026-146", "Pada profil siku, kanal, T, pasangan profil, dan penampang yang diputar, tabel tegangan, panel penampang, dan peta tegangan dapat menampilkan nilai yang salah, hampir selalu terlalu kecil: hingga tujuh kali lebih kecil pada profil yang diputar 90°. Gaya dalam dan pemeriksaan desain benar. Baca kembali tegangan itu dan tinjau keputusan yang diambil darinya.", "Kritis", "Rilis berikutnya setelah 0.6.4"]
       ]
     },
     {
@@ -1294,7 +1297,7 @@ const body: PostBody = {
       "rows": [
         [
           "SA-2026-024",
-          "Portal 6 × 4 m, beban mati 20 kN/m pada balok, angin 15 kN, 1.2D + 1.6W, setelah pengeditan dengan perhitungan langsung aktif: reaksi vertikal pondasi telapak di sisi datang angin",
+          "Portal 6 × 4 m, beban mati 20 kN/m pada balok, angin 15 kN, 1.2D + 1.6W, setelah pengeditan dengan perhitungan langsung aktif: reaksi vertikal fondasi telapak di sisi datang angin",
           "65.61",
           "56.01",
           "kN"
@@ -1465,11 +1468,11 @@ const body: PostBody = {
     },
     {
       "k": "h",
-      "t": "SA-2026-024: pondasi telapak, sambungan, pelat lantai, dan dinding didesain untuk beban tanpa faktor"
+      "t": "SA-2026-024: fondasi telapak, sambungan, pelat lantai, dan dinding didesain untuk beban tanpa faktor"
     },
     {
       "k": "p",
-      "t": "Dengan kombinasi yang didefinisikan tetapi tidak ada satu pun yang dihitung, pondasi telapak dan sambungan membaca hasil di layar, yang kemudian berupa semua beban dengan faktor 1: keduanya didesain untuk beban layan, bukan kombinasi berfaktor. Hal ini terjadi dengan perhitungan langsung aktif (setelah pengeditan, ia hanya menghitung ulang “Semua beban” selama tampilan tunggal berada di layar) atau ketika penghitungan kombinasi gagal dan penghitungan tunggal menggantikannya. Pada portal di bawah 1.2D + 1.6W, reaksi pondasi telapak keluar 15 % terlalu rendah; dengan beban mati dan hidup, 29 sampai 38 %. Hal yang sama terjadi pada pelat lantai dan dinding, pada pengoptimal baja, dan dengan daftar kombinasi aktif yang kosong. Kini setiap desain menolak, dan menyebutkan alasannya, sampai kombinasi dihitung."
+      "t": "Dengan kombinasi yang didefinisikan tetapi tidak ada satu pun yang dihitung, fondasi telapak dan sambungan membaca hasil di layar, yang kemudian berupa semua beban dengan faktor 1: keduanya didesain untuk beban layan, bukan kombinasi berfaktor. Hal ini terjadi dengan perhitungan langsung aktif (setelah pengeditan, ia hanya menghitung ulang “Semua beban” selama tampilan tunggal berada di layar) atau ketika penghitungan kombinasi gagal dan penghitungan tunggal menggantikannya. Pada portal di bawah 1.2D + 1.6W, reaksi fondasi telapak keluar 15 % terlalu rendah; dengan beban mati dan hidup, 29 sampai 38 %. Hal yang sama terjadi pada pelat lantai dan dinding, pada pengoptimal baja, dan dengan daftar kombinasi aktif yang kosong. Kini setiap desain menolak, dan menyebutkan alasannya, sampai kombinasi dihitung."
     },
     {
       "k": "ext",

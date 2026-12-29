@@ -1,5 +1,10 @@
 import { withA360 } from './a360';
 import c303Ko from './c303-ko';
+import s100Ko from './s100-ko';
+import is801Ko from './is801-ko';
+import ic103ivKo from './ic103iv-ko';
+import c302Ko from './c302-ko';
+import nbr88Ko from './nbr88-ko';
 import type { Translations } from '../../types';
 
 const steelKo: Translations = {
@@ -288,7 +293,7 @@ const steelKo: Translations = {
   "steel.props.unavailable.rootRadiusSharp": "표에 이 단면에 쓸 수 있는 반지름이 없어 모서리가 날카로운 형태로 그려집니다. 데이터의 0은 공표된 반지름 0이 아니라 값이 없음을 뜻합니다.",
   "steel.props.note.rootRadiusInverted": "반지름은 공표된 복부 순깊이(hw = d − 2(tf + r))에서 풀어 구한 것이며 열에서 옮겨 적은 것이 아닙니다. 공표된 데이터의 역산입니다.",
   "steel.grades.title": "재료 등급",
-  "steel.grades.subtitle": "등급을 선택하면 모델이 구성됩니다. 설계 검토가 아닙니다. 이 버전에는 강재 설계 기준이 구현되어 있지 않습니다.",
+  "steel.grades.subtitle": "강종을 선택하면 모델의 재료가 지정됩니다. 부재는 강구조 시트에서 선택한 기준에 따라 검토됩니다.",
   "steel.grades.search": "등급, 규격 검색…",
   "steel.grades.close": "닫기",
   "steel.grades.families": "계열",
@@ -775,7 +780,7 @@ const steelKo: Translations = {
   "material.modal.category": "분류",
   "material.modal.region": "출처",
   "material.modal.noResults": "이 필터에 맞는 재료가 없습니다.",
-  "material.modal.noAuthority": "강종을 선택하면 모델이 구성됩니다. 어떤 검토도 활성화하지 않습니다. 이 앱에는 강구조 설계 근거가 없습니다.",
+  "material.modal.noAuthority": "강종을 선택하면 모델의 재료가 지정됩니다. 부재는 강구조 시트에서 선택한 기준에 따라 검토됩니다.",
   "material.modal.divisions": "재료 정의 방법",
   "material.modal.catalogue": "카탈로그에서 선택",
   "material.modal.custom": "사용자 정의 재료",
@@ -1726,6 +1731,12 @@ const steelKo: Translations = {
   "steelSheet.aisc.lv": "원형 강관의 전단 좌굴은 Lv를 따로 주지 않으면 부재 길이로 읽습니다. 두 값 중 작은 쪽입니다.",
   "steelSheet.cmd": "강재 시트",
   "steelSheet.cmdDesc": "각 강재 피스를 계열별로 검토하고, 절단 목록과 발주할 강재를 보여 줍니다",
+  "otherSheet.cmd": '기타 시트',
+  "otherSheet.inGroup": '기타',
+  "otherSheet.cmdDesc": "목재, 알루미늄, 특수 및 포스트텐션 슬래브, 코벨, 조적조, 내화, 연약층과 각각의 검토",
+  "otherSheet.fileName": "special-sheets",
+  "mat.note.timberNbr": "등급의 특성값과 kmod를 사용한 NBR 7190-1. 실험적 계산.",
+  "mat.note.compositeNbr": "NBR 8800 부속서 L 및 M. 실험적 계산.",
   "steelSheet.open": "시트 열기",
   "steelSheet.close": "닫기",
   "steelSheet.tab.cut": "절단 목록",
@@ -1808,7 +1819,29 @@ const steelKo: Translations = {
   "c301.g.roundBarApprox": "  원형강: G장의 어떤 조항도 적용되지 않습니다; 기준 검토가 아닌 근사입니다: 면적의 절반, Aw = {Aw} mm² (d = {d} mm), 좌굴 없음(Cv = 1)",
   "steel.results.check.slenderness": "세장비 (D.1, E.2)",
   ...c303Ko,
+  ...s100Ko,
+  ...is801Ko,
+  ...ic103ivKo,
+  ...c302Ko,
+  ...nbr88Ko,
   "generator.cat.shells": "곡면 셸과 용기",
+  'regulations.name.cythye': 'ÇYTHYE ({edition}), 강구조',
+  'steelSheet.country.TR': '튀르키예',
+  'steelSheet.cythye.basis': '{clause}: ÇYTHYE는 여기에서 AISC 360-16을 따릅니다. 계산은 AISC 360의 식과 번호({aisc})로 적습니다.',
+  'steelSheet.cythye.scope': '2016년 규정의 2018년 2월 조문이며, 하중·저항계수설계법(YDKT)을 따릅니다. 7장부터 11장까지 AISC 360-16을 따르므로 AISC 360-22 검토를 적용합니다. 압축의 Lc/i는 200, 인장의 L/i는 300이 한도입니다. 두 검토는 규정보다 엄격합니다. 직사각형 강봉은 규정이 1.6·My까지 허용하지만 1.5·My까지만 보고, 각형강관은 규정이 요구하지 않는 AISC F7.4의 횡비틀림좌굴도 검토합니다. 안전계수 설계(GKT)와 TBDY 2018의 강구조 시스템은 평가하지 않습니다. 용접 강관은 두께의 0.93배로 계산합니다(5.4.2). 다만 열간 마감한 EN 10210 강관과, 표에 이미 설계 두께가 있는 AISC 강관은 제외합니다.',
+  'steelSheet.cythye.slenderness': '  세장비 {klr}, 최대 {limit} ({clause})',
+  'regulations.name.sni1729': 'SNI 1729 ({edition}), 강구조',
+  'steelSheet.country.ID': '인도네시아',
+  'steelSheet.sni1729.basis': '{clause}: 여기에서 SNI 1729는 AISC 360-16과 같으며 번호도 같습니다.',
+  'steelSheet.sni1729.scope': 'AISC 360-16을 변경 없이 채택하므로 AISC 360-22 검토를 SNI 1729 조항으로 적용합니다. 한 가지 검토는 기준보다 엄격합니다. 직사각형 강봉은 1.5·My까지이며 기준은 1.6·My까지 허용합니다. 강관은 두께의 0.93배로 계산합니다(B4.2). 다만 AISC 강관은 표가 이미 설계 두께를 제시하므로 제외합니다. 허용강도설계(DKI)와 SNI 7860의 내진 규정은 평가하지 않습니다.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), 강구조',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), 강구조',
+  'steelSheet.country.ES': '스페인',
+  'steelSheet.country.IT': '이탈리아',
+  'steelSheet.ce.basis': '{clause}: 여기서 Anejo 22는 번호가 같은 EN 1993-1-1입니다.',
+  'steelSheet.ce.scope': '부재는 Código Estructural의 Anejo 22를 따릅니다. 조항 번호가 같은 EN 1993-1-1에 스페인의 부분계수 γM0 = γM1 = 1.05, γM2 = 1.25를 적용한 것입니다. 하중조합은 프로젝트의 하중 기준에서 옵니다. 평가하지 않는 항목: 화재(Anejo 23), 접합부(Anejo 26), 피로(Anejo 27), 내진 규정.',
+  'steelSheet.ntc2018.basis': '{clause}: EN 1993-1-1, {ec3}에서 가져왔습니다.',
+  'steelSheet.ntc2018.scope': '부재는 NTC 2018의 4.2를 따르며 γM0 = γM1 = 1.05, γM2 = 1.25입니다. 횡비틀림좌굴은 일반적인 경우(β = 1, λLT,0 = 0.2)와 Tab. 4.2.IX(b)의 곡선을 씁니다. 압축과 휨의 조합은 4.2.4.1.3.3이 허용하는 대로 EN 1993-1-1의 6.3.3을 따릅니다. 하중조합은 프로젝트의 하중 기준에서 옵니다. 평가하지 않는 항목: 접합(4.2.8), 피로, 7장의 내진 규정.',
 };
 
 export default withA360(steelKo, 'ko');

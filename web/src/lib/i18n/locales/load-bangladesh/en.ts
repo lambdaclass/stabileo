@@ -202,6 +202,14 @@ const messages: Translations = {
   "loads.bd.seismic.system.E4": "Dual with intermediate moment frames: ordinary reinforced concrete shear walls",
   "loads.bd.seismic.system.F": "Dual: ordinary concrete moment frames and ordinary concrete shear walls",
   "loads.bd.seismic.system.G": "Steel systems not specifically detailed for seismic resistance",
+  "regulations.name.bnbcConcrete": "BNBC ({edition}), concrete",
+  "regulations.name.bnbcSteel": "BNBC ({edition}), steel",
+  "steelSheet.country.BD": "Bangladesh",
+  "steelSheet.bnbc.basis": "{clause}: BNBC 2020 adopts ANSI/AISC 360-05; the working is written with the expressions and numbering of AISC 360 ({aisc}), which here are those of BNBC 2020.",
+  "steelSheet.bnbc.held": "{clause} is not evaluated: AISC 360-22 ({aisc}) writes this check differently from the AISC 360-05 that BNBC 2020 adopts, and the 2005 version is not implemented.",
+  "steelSheet.bnbc.scope": "The AISC 360-22 checker where the AISC 360-05 of BNBC 2020 says the same (10.4, 10.5.3, 10.6.2, 10.6.3, 10.6.6 to 10.6.8, 10.7, 10.8). Not evaluated: members with slender elements in compression (10.5.7), angles and built-up members in compression (10.5.5, 10.5.6), slender webs in flexure (10.6.4, 10.6.5), tees, angles and solid sections (10.6.9 to 10.6.13), and webs with h/tw above 1.10·√(5·E/Fy). KL/r ≤ 150 (10.5.2), 300 (10.4.1).",
+  "steelSheet.bnbc.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (BNBC 2020, {clause})",
+  "rcSheets.aci08.s.bnbcAggregate": "Stone aggregate. With brick aggregate Ec is 3750·√f'c (5.13.2.2) and the shrinkage and temperature steel is 1.5 times this one (8.1.11.2(b)); neither is computed.",
 };
 
 export default messages;

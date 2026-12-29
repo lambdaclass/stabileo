@@ -15,6 +15,7 @@
  * In 3D a figure is the model projected from where the reader's camera looks (`figure-3d.ts`),
  * drawn on the same contexts: the same paper, framing and output as in 2D.
  */
+import { forceSymbol } from '../i18n/force-symbols';
 import { createSvgContext, type Bounds } from './svg-context';
 import { inkContext } from './ink-context';
 import type { InkStyle } from './paper-ink';
@@ -22,22 +23,23 @@ import { modelStore, resultsStore, uiStore } from '../store';
 import { t } from '../i18n';
 import { unitQ } from '../store/display-units.svelte';
 import { resultSetName } from './figure';
+import { memberMapKind, memberMapName, memberMapUnit } from '../viewport/member-map';
 import { magnitudeLabel } from '../engine/result-scopes';
 import { createFigure3DRenderer, components3D } from './figure-3d';
 import type { DiagramType } from '../store/results.svelte';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { shellComponentLabelKey, shellComponentMeta, type ShellContourComponent } from '../engine/shell-stress';
 
-/** What a figure shows. `shellMap`, a shell result in colour, is a 3D figure of PRO's. */
-export type FigureContent = 'model' | 'reactions' | 'moment' | 'shear' | 'axial' | 'deformed' | 'despiece' | 'shellMap';
+/** What a figure shows. `axialColor` and `colorMap` colour the members, by the quantity chosen on screen. `shellMap`, a shell result in colour, is a 3D figure of PRO's. */
+export type FigureContent = 'model' | 'reactions' | 'moment' | 'shear' | 'axial' | 'deformed' | 'despiece' | 'axialColor' | 'colorMap' | 'shellMap';
 
-export const FIGURE_CONTENTS: readonly FigureContent[] = ['model', 'reactions', 'despiece', 'moment', 'shear', 'axial', 'deformed'];
+export const FIGURE_CONTENTS: readonly FigureContent[] = ['model', 'reactions', 'despiece', 'moment', 'shear', 'axial', 'axialColor', 'colorMap', 'deformed'];
 
 /** PRO's figures: Basic's, and its shells' results. */
 export const PRO_FIGURE_CONTENTS: readonly FigureContent[] = [...FIGURE_CONTENTS, 'shellMap'];
 
 /** Contents that need results. */
-export const NEEDS_RESULTS: ReadonlySet<FigureContent> = new Set(['reactions', 'moment', 'shear', 'axial', 'deformed', 'despiece', 'shellMap']);
+export const NEEDS_RESULTS: ReadonlySet<FigureContent> = new Set(['reactions', 'moment', 'shear', 'axial', 'deformed', 'despiece', 'axialColor', 'colorMap', 'shellMap']);
 
 /** Where a 3D figure is looked at from: the reader's camera, or a fixed view. */
 export type FigureView = 'screen' | 'top' | 'front' | 'side' | 'iso';
@@ -130,9 +132,17 @@ export function figureTitle(content: FigureContent, options?: Pick<FigureOptions
     : content === 'moment' ? `${t('figures.moment')}${planes(content, options?.results)} [${unitQ('moment')}]`
     : content === 'shear' ? `${t('figures.shear')}${planes(content, options?.results)} [${unitQ('force')}]`
     : content === 'axial' ? `${t('figures.axial')} [${unitQ('force')}]`
+    : content === 'axialColor' ? `${t('results.asMemberColour')}: ${t('figures.axial')} [${unitQ('force')}]`
+    : content === 'colorMap' ? colourMapTitle()
     : t('figures.deformed');
   const set = NEEDS_RESULTS.has(content) ? withMagnitude(options?.resultsName ?? resultsLabel(), options) : '';
   return set ? `${what} — ${set}` : what;
+}
+
+function colourMapTitle(): string {
+  const kind = memberMapKind(resultsStore.colorMapKind, uiStore.is3DWorkspace);
+  const unit = memberMapUnit(kind);
+  return `${t('results.asColourMap')}: ${memberMapName(kind)}${unit ? ` [${unit}]` : ''}`;
 }
 
 /** The set's name, and what its numbers are when they are SRSS or ABS magnitudes, without a sign. */
@@ -145,7 +155,7 @@ function withMagnitude(set: string, options?: Pick<FigureOptions, 'results'>): s
 function planes(content: 'moment' | 'shear', results?: AnalysisResults3D | null): string {
   const r3d = results ?? resultsStore.results3D;
   if (!uiStore.is3DWorkspace || !r3d) return '';
-  const names = components3D(content, r3d).map((k) => ({ momentZ: 'Mz', momentY: 'My', shearY: 'Vy', shearZ: 'Vz' } as Record<string, string>)[k] ?? k);
+  const names = components3D(content, r3d).map((k) => ({ momentZ: 'Mz', momentY: 'My', shearY: 'Vy', shearZ: 'Vz' } as Record<string, string>)[k] ?? k).map(forceSymbol);
   return names.length ? ` (${names.join(', ')})` : '';
 }
 

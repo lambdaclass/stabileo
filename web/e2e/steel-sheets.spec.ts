@@ -226,6 +226,21 @@ test.describe('the steel sheets', () => {
     await expect(panelData.getByTestId('steel-joint-column-d')).toHaveValue('16');
   });
 
+  test('@smoke a seismic frame declared in the design data adds the checks of INPRES-CIRSOC 103 Parte IV', async ({ pro: page }) => {
+    await openPortalSheets(page);
+    const beam = page.locator('[data-testid="steel-piece-row"][data-key="p3"]');
+    await beam.click();
+    const detail = page.getByTestId('steel-piece-detail');
+    await expect(detail).toBeVisible();
+    await expect(detail).not.toContainText('Seismic: lateral support of the beam');
+    await page.getByTestId('steel-dd-toggle').click();
+    await page.getByTestId('steel-dd-drawer').getByTestId('steel-seismic-moment').selectOption('special');
+    await expect(detail).toContainText('Seismic: lateral support of the beam');
+    await expect(detail).toContainText('9.7');
+    await page.getByTestId('steel-dd-drawer').getByTestId('steel-seismic-moment').selectOption('');
+    await expect(detail).not.toContainText('Seismic: lateral support of the beam');
+  });
+
   test('@slow reads the shed by pieces in its three families, with the cut list of all of them', async ({ pro: page }) => {
     await openShedSheets(page);
     for (const tab of ['column', 'beam', 'brace']) {

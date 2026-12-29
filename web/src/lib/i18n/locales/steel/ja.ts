@@ -1,5 +1,10 @@
 import { withA360 } from './a360';
 import c303Ja from './c303-ja';
+import s100Ja from './s100-ja';
+import is801Ja from './is801-ja';
+import ic103ivJa from './ic103iv-ja';
+import c302Ja from './c302-ja';
+import nbr88Ja from './nbr88-ja';
 import type { Translations } from '../../types';
 
 const steelJa: Translations = {
@@ -288,7 +293,7 @@ const steelJa: Translations = {
   "steel.props.unavailable.rootRadiusSharp": "この断面について、表には使用できる半径がなく、角張った隅で描画されます。データ中の 0 は、公表された半径 0 ではなく、欠落を表します。",
   "steel.props.note.rootRadiusInverted": "半径は、公表されたウェブの有効せい（hw = d − 2(tf + r)）から求めたもので、列から転記したものではありません。公表データの逆算です。",
   "steel.grades.title": "材料の鋼種",
-  "steel.grades.subtitle": "鋼種を選ぶと、モデルが設定されます。設計検定ではありません。このバージョンには、鋼の設計基準は実装されていません。",
+  "steel.grades.subtitle": "鋼種を選ぶとモデルの材料が設定されます。部材の検定は鋼構造シートで、そこで選んだ規準により行います。",
   "steel.grades.search": "鋼種、規格を検索…",
   "steel.grades.close": "閉じる",
   "steel.grades.families": "系列",
@@ -775,7 +780,7 @@ const steelJa: Translations = {
   "material.modal.category": "カテゴリ",
   "material.modal.region": "産地",
   "material.modal.noResults": "これらの条件に一致する材料はありません。",
-  "material.modal.noAuthority": "鋼種を選ぶとモデルが構成されます。検定が有効になるわけではありません。このアプリには鋼構造の設計権限がありません。",
+  "material.modal.noAuthority": "鋼種を選ぶとモデルの材料が設定されます。部材の検定は鋼構造シートで、そこで選んだ規準により行います。",
   "material.modal.divisions": "材料の定義方法",
   "material.modal.catalogue": "カタログから選択",
   "material.modal.custom": "カスタム材料",
@@ -1726,6 +1731,12 @@ const steelJa: Translations = {
   "steelSheet.aisc.lv": "円形鋼管のせん断座屈では、指定がなければ Lv を部材長として読みます。両者のうち小さいほうになります。",
   "steelSheet.cmd": "鋼構造シート",
   "steelSheet.cmdDesc": "各鋼ピースを系統ごとに検定し、切断リストと発注する材を示します",
+  "otherSheet.cmd": 'その他のシート',
+  "otherSheet.inGroup": 'その他',
+  "otherSheet.cmdDesc": "木材、アルミニウム、特殊スラブとポストテンションスラブ、コーベル、組積造、耐火、ソフトストーリー。それぞれの検定付き",
+  "otherSheet.fileName": "special-sheets",
+  "mat.note.timberNbr": "NBR 7190-1。等級の特性値と kmod による。実験的な計算です。",
+  "mat.note.compositeNbr": "NBR 8800 附属書 L および M。実験的な計算です。",
   "steelSheet.open": "シートを開く",
   "steelSheet.close": "閉じる",
   "steelSheet.tab.cut": "切断リスト",
@@ -1808,7 +1819,29 @@ const steelJa: Translations = {
   "c301.g.roundBarApprox": "  丸鋼：G章の条文は適用されません。基準の照査ではなく近似です：断面積の半分、Aw = {Aw} mm²（d = {d} mm）、座屈なし（Cv = 1）",
   "steel.results.check.slenderness": "細長比 (D.1, E.2)",
   ...c303Ja,
+  ...s100Ja,
+  ...is801Ja,
+  ...ic103ivJa,
+  ...c302Ja,
+  ...nbr88Ja,
   "generator.cat.shells": "曲面シェルと容器",
+  'regulations.name.cythye': 'ÇYTHYE（{edition}）、鋼構造',
+  'steelSheet.country.TR': 'トルコ',
+  'steelSheet.cythye.basis': '{clause}：ÇYTHYE はここで AISC 360-16 に従います。計算は AISC 360 の式と番号（{aisc}）で記します。',
+  'steelSheet.cythye.scope': '2016 年の規則の 2018 年 2 月の条文で、荷重・抵抗係数設計（YDKT）によります。第 7 章から第 11 章は AISC 360-16 に従うため、AISC 360-22 の検定を用います。圧縮の Lc/i は 200 まで、引張の L/i は 300 までです。規則より厳しい検定が二つあります。矩形棒は 1.5·My まで（規則は 1.6·My まで）とし、角形鋼管には規則が求めない AISC F7.4 の横座屈も検定します。安全率設計（GKT）と TBDY 2018 の鋼構造システムは評価しません。溶接鋼管は板厚の 0.93 倍で計算します（5.4.2）。ただし、熱間仕上げの EN 10210 の鋼管と、表が設計板厚を示す AISC の鋼管は除きます。',
+  'steelSheet.cythye.slenderness': '  細長比 {klr}、上限 {limit}（{clause}）',
+  'regulations.name.sni1729': 'SNI 1729（{edition}）、鋼構造',
+  'steelSheet.country.ID': 'インドネシア',
+  'steelSheet.sni1729.basis': '{clause}：SNI 1729 はここで AISC 360-16 と同一で、番号も同じです。',
+  'steelSheet.sni1729.scope': 'AISC 360-16 を変更なしで採用しているため、AISC 360-22 の検定を SNI 1729 の条項で用います。規格より厳しい検定が一つあります。矩形棒は 1.5·My までとし、規格は 1.6·My まで認めます。鋼管は肉厚の 0.93 倍で計算します（B4.2）。ただし AISC の鋼管は表がすでに設計肉厚を示すため除きます。許容強度設計（DKI）と SNI 7860 の耐震規定は評価しません。',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), 鋼構造',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), 鋼構造',
+  'steelSheet.country.ES': 'スペイン',
+  'steelSheet.country.IT': 'イタリア',
+  'steelSheet.ce.basis': '{clause}：ここでの Anejo 22 は、同じ番号の EN 1993-1-1 です。',
+  'steelSheet.ce.scope': '部材は Código Estructural の Anejo 22 によります。条番号が同じ EN 1993-1-1 に、スペインの部分係数 γM0 = γM1 = 1.05、γM2 = 1.25 を用いたものです。荷重組合せはプロジェクトの荷重規準によります。対象外：火災（Anejo 23）、接合部（Anejo 26）、疲労（Anejo 27）、耐震規定。',
+  'steelSheet.ntc2018.basis': '{clause}：EN 1993-1-1、{ec3} によります。',
+  'steelSheet.ntc2018.scope': '部材は NTC 2018 の 4.2 により、γM0 = γM1 = 1.05、γM2 = 1.25 とします。横座屈は一般の場合（β = 1、λLT,0 = 0.2）と Tab. 4.2.IX(b) の曲線を用います。圧縮と曲げの組合せは、4.2.4.1.3.3 が認めるとおり EN 1993-1-1 の 6.3.3 によります。荷重組合せはプロジェクトの荷重規準によります。対象外：接合（4.2.8）、疲労、第 7 章の耐震規定。',
 };
 
 export default withA360(steelJa, 'ja');

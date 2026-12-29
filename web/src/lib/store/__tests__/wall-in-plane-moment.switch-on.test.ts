@@ -13,7 +13,7 @@ beforeAll(async () => { await initSolver(); });
 beforeEach(() => { modelStore.clear(); uiStore.analysisMode = 'pro'; uiStore.includeSelfWeight = false; });
 
 /** A wall fixed at its base, loaded evenly along its top with V along it and N down; its heading in plan, its shells along and up, and which way each shell is numbered. */
-function cantilever(o: { heading?: number; along?: number; up?: number; reversed?: boolean; turned?: boolean; push?: 1 | -1 }) {
+function cantilever(o: { heading?: number; along?: number; up?: number; reversed?: boolean; turned?: boolean; push?: 1 | -1; soft?: { moment: number; shear: number } }) {
   const { heading = 0, along = 4, up = 3, reversed = false, turned = false, push = 1 } = o, c = Math.cos((heading * Math.PI) / 180), s = Math.sin((heading * Math.PI) / 180);
   modelStore.addMaterial({ name: 'H-30', e: 30000, nu: 0.2, rho: 25, fy: 0 });
   const id = Array.from({ length: along + 1 }, (_, i) => Array.from({ length: up + 1 }, (_, j) => modelStore.addNode((c * L * i) / along, (s * L * i) / along, (H * j) / up)));
@@ -31,7 +31,8 @@ function cantilever(o: { heading?: number; along?: number; up?: number; reversed
   const nodes = new Map([...modelStore.nodes.values()].map((n) => [n.id, { id: n.id, x: n.x, y: n.y, z: n.z ?? 0 }]));
   const [wall] = wallDemands({
     nodes, elements: new Map(), sections: new Map(), supportNodes: new Set(base),
-    shells: { nodes, quads: new Map(quads.map((q) => [q, { id: q, nodes: modelStore.quads.get(q)!.nodes, thickness: 0.2 }])) }, sets: [{ name: 'U', result: result as AnalysisResults3D }],
+    shells: { nodes, quads: new Map(quads.map((q) => [q, { id: q, nodes: modelStore.quads.get(q)!.nodes, thickness: 0.2 }])) }, sets: [{ name: 'U', result: result as AnalysisResults3D, seismic: !!o.soft }],
+    softStorey: () => o.soft ?? null,
     groups: [{ id: 1, name: 'W', kind: 'wall', elements: [], plates: [], quads }],
   } as never);
   const k = wall!.combos[0]!, g = k.global!;
@@ -71,5 +72,16 @@ describe('the moment in the plane of a concrete wall, at its base', () => {
     if (process.env.SHOW) console.log(along, up, w.mu.toFixed(1), w.ownMoment.toFixed(1));
     expect(w.mu / M).toBeGreaterThan(0.97);
     expect(w.mu / M).toBeLessThan(1.02);
+  });
+
+  it('on a soft storey the whole moment is multiplied, with the part inside the shells, and the axial force is not', () => {
+    const plain = cantilever({ heading: 30 });
+    modelStore.clear();
+    const soft = cantilever({ heading: 30, soft: { moment: 1.5, shear: 1.8 } });
+    expect(soft.mu / M).toBeGreaterThan(1.5 * 0.98);
+    expect(soft.mu).toBeCloseTo(1.5 * plain.mu, 6);
+    expect(soft.vu).toBeCloseTo(1.8 * plain.vu, 6);
+    expect(soft.global!.mx).toBeCloseTo(1.5 * plain.global!.mx, 6);
+    expect(soft.pu).toBeCloseTo(plain.pu, 6);
   });
 });

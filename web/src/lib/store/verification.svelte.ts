@@ -138,7 +138,7 @@ export function steelHolds(v: SteelVerification): MemberHold[] {
   }
   const fab = v.fabrication;
   if (fab?.basis === 'undeclared' && fab.dependsOnIt) {
-    holds.push({ kind: 'refused', key: 'verdict.hold.steelFabrication', params: { rolled: fab.rolled.ratio.toFixed(2), welded: fab.welded.ratio.toFixed(2) } });
+    holds.push({ kind: 'refused', key: fab.tube ? 'verdict.hold.steelSeam' : 'verdict.hold.steelFabrication', params: { rolled: fab.rolled.ratio.toFixed(2), welded: fab.welded.ratio.toFixed(2) } });
   }
   const lh = v.loadHeight;
   if (lh?.basis === 'undeclared' && lh.dependsOnIt) {

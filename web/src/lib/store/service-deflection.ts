@@ -37,7 +37,7 @@ export interface ServiceSets { basis: DeflectionBasis; names: string[]; sets: Ar
 const refused = (refusal: CaseSumRefusal): ServiceSets => ({ basis: 'refused', names: refusal.cases, sets: [], refusal });
 
 /** The id of the gravity sum among the sets; cases take their negated ids, combinations theirs. */
-const GRAVITY_SUM_ID = -1e9;
+export const GRAVITY_SUM_ID = -1e9;
 
 /** The result sets the deflection check reads, and on what basis. */
 export function serviceSets(): ServiceSets {

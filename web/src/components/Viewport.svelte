@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planeForceSymbol } from '../lib/i18n/force-symbols';
   import { deformedAnimationShare } from '../lib/utils/deformed-animation';
   import { axialColors, axialPair } from '../lib/theme/axial-colors.svelte';
   import { themeCanvas } from '../lib/theme/ink';
@@ -10,7 +11,6 @@
   import type { StationBound2D, ReactionBound2D } from '../lib/engine/wasm-solver';
   import { setCanvasUnitSystem, setCanvasLoadScale } from '../lib/canvas/canvas-units';
   import { displacementText, fixedQuantity } from '../lib/utils/unit-format';
-  import type { Quantity } from '../lib/utils/units';
   import { nodesToLabel } from '../lib/store/deformed-view.svelte';
   import { firstGroupIndex } from '../lib/viewport/element-colour';
   import { onMount } from 'svelte';
@@ -57,8 +57,11 @@
   import { drawModeShape, drawPlasticHinges } from '../lib/canvas/draw-modes';
   import { drawPlasticCourseLayer, tapPlasticHinge } from '../lib/canvas/plastic-course-layer';
   import { plasticCourse } from '../lib/store/plastic-course.svelte';
-  import { computeElementStress } from '../lib/store/results.svelte';
-  import { colourScaleSource, stressMapWithheld } from '../lib/store/result-view';
+  import { isStressKind, memberMapKind, memberMapText, planarMemberMap, planarStressPeak, type MemberMapKind } from '../lib/viewport/member-map';
+  import { axialFigureColour, drawAxialKey, drawMapKey, drawMapWithheld, mapFigureColour } from '../lib/export/figure-member-map';
+  import { colourScaleSource } from '../lib/store/result-view';
+  import { mapStressModel } from '../lib/engine/member-stresses';
+  import { sectionReading } from '../lib/viewport/colour-scale';
   import { colourRampCss, colourMapUnit } from '../lib/three/colour-ramp';
   import {
     drawGrid as _drawGrid,
@@ -163,7 +166,7 @@
 
   function rangeLines(kind: DiagramKind, bounds: [number, number]) {
     const quantity = kind === 'moment' ? 'moment' : 'force';
-    const symbol = kind === 'moment' ? 'M' : kind === 'shear' ? 'V' : 'N';
+    const symbol = planeForceSymbol(kind === 'moment' ? 'M' : kind === 'shear' ? 'V' : 'N');
     return bounds.map((v, i) => `${symbol} ${t(i === 0 ? 'tables.min' : 'tables.max')} = ${fmtQ(v, quantity)} ${unitQ(quantity)}`);
   }
 
@@ -173,6 +176,10 @@
 
   function envelopeStressNotice(): string {
     return t('colorMap.envelopeNoState');
+  }
+
+  function noOutlineNotice(): string {
+    return t('mstress.noOutline');
   }
 
 
@@ -699,7 +706,8 @@
     // Compute color map for elements if active
     const colorMapOverrides = new Map<number, string>();
     // The value behind each member's colour, for its label when values are shown.
-    let colorMapValues: { values: Map<number, number>; kind: string } | null = null;
+    let colorMapValues: { values: Map<number, number>; kind: MemberMapKind; max: number } | null = null;
+    let axialMixed = false;
     const axialLabels = new Map<number, { text: string; color: string }>();
     if (shown && dtNow() === 'axialColor') {
       // Axial color: blue = compression, red = tension, intensity by magnitude
@@ -738,73 +746,28 @@
         for (const range of ranges) {
           const { id, tension, mixed, peak } = range;
           const rgb = mixed ? tensionRgb.map((v, i) => (v + compressionRgb[i]) / 2) : tension > 0 ? tensionRgb : compressionRgb;
-          colorMapOverrides.set(id, peak > 0 ? mix(rgb, peak / globalMaxN) : axTheme.neutralMember);
-          if (peak > 0) {
+          axialMixed ||= mixed;
+          colorMapOverrides.set(id, exportFrame ? axialFigureColour(range, exportFrame.options.style) : peak > 0 ? mix(rgb, peak / globalMaxN) : axTheme.neutralMember);
+          if (peak > 0 && (mixed || valuesNow())) {
             axialLabels.set(id, { text: axialPaintLabel(range, uiStore.unitSystem), color: mixed ? '#e8eef4' : tension > 0 ? labelInk.tension : labelInk.compression });
           }
         }
       }
     } else if (shown && dtNow() === 'colorMap') {
-      const kind = resultsStore.colorMapKind;
-      let globalMax = 0;
-      const elemMaxes = new Map<number, number>();
-
-      if (kind === 'stressRatio' || kind === 'vonMises' || kind === 'sigmaMax' || kind === 'tauMax') {
-        for (const ef of stressMapWithheld() ? [] : shown.elementForces) {
-          const elem = displayModel().elements.get(ef.elementId);
-          if (!elem) continue;
-          const sec = displayModel().sections.get(elem.sectionId);
-          const mat = displayModel().materials.get(elem.materialId);
-          /*
-           * `fy` is required by the RATIO alone — it is the denominator. Von
-           * Mises, the normal stress and the shear stress are absolute
-           * quantities that do not know the material's strength exists, and
-           * demanding it for them left every concrete member unpainted while
-           * the number was perfectly computable.
-           */
-          if (!sec || !mat) continue;
-          if (kind === 'stressRatio' && !mat.fy) continue;
-          const stress = computeElementStress(ef, sec, mat);
-          const val = kind === 'stressRatio' ? (stress.ratio ?? 0)
-            : kind === 'vonMises' ? Math.max(stress.vonMisesStart ?? 0, stress.vonMisesEnd ?? 0)
-            : kind === 'sigmaMax' ? Math.max(Math.abs(stress.sigmaStart ?? 0), Math.abs(stress.sigmaEnd ?? 0))
-            : Math.max(Math.abs(stress.tauStart ?? 0), Math.abs(stress.tauEnd ?? 0));
-          elemMaxes.set(ef.elementId, val);
-          if (kind !== 'stressRatio' && val > globalMax) globalMax = val;
-        }
-        if (kind === 'stressRatio') globalMax = 1.0; // fixed scale: 0% → 100%+ of fy
-      } else {
-        for (const ef of shown.elementForces) {
-          /*
-           * A 2D frame has one bending axis and one shear, so the 3D names for
-           * them land on the same two quantities. Accepting both spellings
-           * matters because the quantity is chosen in a control shared with 3D:
-           * without this, switching a 2D moment diagram to a colour map fell
-           * through to the axial branch and painted N.
-           */
-          let val: number;
-          if (kind === 'moment' || kind === 'momentY' || kind === 'momentZ') {
-            val = Math.max(Math.abs(ef.mStart), Math.abs(ef.mEnd));
-          } else if (kind === 'shear' || kind === 'shearY' || kind === 'shearZ') {
-            val = Math.max(Math.abs(ef.vStart), Math.abs(ef.vEnd));
-          } else {
-            val = Math.max(Math.abs(ef.nStart), Math.abs(ef.nEnd));
-          }
-          elemMaxes.set(ef.elementId, val);
-          if (val > globalMax) globalMax = val;
-        }
-      }
+      const kind = memberMapKind(resultsStore.colorMapKind, false);
+      const { values: elemMaxes, max: globalMax, bounds, unread } = planarMemberMap(kind, shown.elementForces, displayModel(),
+        resultsStore.screen.envelopeActive ? resultsStore.screen.envelope2D : null);
 
       /*
        * Publish what the legend has to show. Done here, where the maximum is
        * actually decided, rather than recomputed beside the legend: the same
        * number derived twice is two numbers waiting to disagree.
        */
-      resultsStore.setColourScale(globalMax > 1e-10
-        ? { max: globalMax, unit: colourMapUnit(kind), source: colourScaleSource() }
+      if (!exportFrame) resultsStore.setColourScale(globalMax > 1e-10 || unread > 0
+        ? { max: globalMax, unit: colourMapUnit(kind), source: colourScaleSource(), ...sectionReading({ bounds, unread }) }
         : null);
 
-      colorMapValues = { values: elemMaxes, kind };
+      colorMapValues = { values: elemMaxes, kind, max: globalMax };
       if (globalMax > 1e-10) {
         for (const [eid, val] of elemMaxes) {
           /*
@@ -812,7 +775,7 @@
            * Unclamped on purpose: a utilisation past 1.00 comes back magenta —
            * "past the limit", not "red, but more so".
            */
-          colorMapOverrides.set(eid, colourRampCss(val / globalMax));
+          colorMapOverrides.set(eid, exportFrame ? mapFigureColour(val / globalMax, exportFrame.options.style) : colourRampCss(val / globalMax));
         }
       }
     }
@@ -845,18 +808,17 @@
      * also says how much: the largest along it, the one its colour stands for.
      */
     if (colorMapValues && valuesNow()) {
-      const k = colorMapValues.kind;
-      const qty: Quantity | null = k === 'stressRatio' ? null
-        : (k === 'vonMises' || k === 'sigmaMax' || k === 'tauMax') ? 'stress'
-        : (k === 'moment' || k === 'momentY' || k === 'momentZ') ? 'moment'
-        : 'force';
       for (const [eid, val] of colorMapValues.values) {
-        if (!(Math.abs(val) > 1e-9)) continue;
-        const text = qty === null
-          ? `${(val * 100).toFixed(0)} %`
-          : `${fmtQ(val, qty)} ${unitQ(qty)}`;
-        drawMemberValueLabel(eid, text, '#e8eef4');
+        if (val > 1e-9) drawMemberValueLabel(eid, memberMapText(colorMapValues.kind, val), '#e8eef4');
       }
+    }
+
+    if (exportFrame && shown && (dtNow() === 'axialColor' || dtNow() === 'colorMap')) {
+      const { style } = exportFrame.options;
+      const ends = memberScreenSegments().flatMap((s) => [{ x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }]);
+      if (dtNow() === 'axialColor') drawAxialKey(ctx, ends, style, axialMixed);
+      else if (colorMapValues && isStressKind(colorMapValues.kind) && resultsStore.screen.envelopeActive) drawMapWithheld(ctx, ends);
+      else if (colorMapValues) drawMapKey(ctx, ends, colorMapValues.kind, colorMapValues.max, [...colorMapValues.values.values()].some((v) => v > colorMapValues!.max), style);
     }
 
     // Draw supports, unless the reader turned them off or hid their node
@@ -1535,7 +1497,7 @@
        * The two-colour axial key below stays: it is a key, not a scale, and
        * has no gradient to explain.
        */
-      if (dtNow() === 'axialColor') {
+      if (dtNow() === 'axialColor' && !exportFrame) {
         // Same rule as the gradient key above: clear the axis indicator by
         // construction. The block is 32 px tall plus its title.
         const lx = 12, ly = height - AXES_GIZMO_HEIGHT - 40;
@@ -1578,7 +1540,7 @@
         ctx.moveTo(s.x + 6, s.y - 6); ctx.lineTo(s.x - 6, s.y + 6);
         ctx.stroke();
 
-        const label = dt === 'moment' ? 'M' : dt === 'shear' ? 'V' : 'N';
+        const label = planeForceSymbol(dt === 'moment' ? 'M' : dt === 'shear' ? 'V' : 'N');
         // In the chosen units and decimals, as the hover reads the same point: the click printed
         // kN·m beside a hover in tf·m.
         const qty = dt === 'moment' ? 'moment' : 'force';
@@ -1666,7 +1628,7 @@
           ]);
         } else {
           // Determine label/unit from type or from hover data
-          const label = diagramHover.label ?? (dt === 'moment' ? 'M' : dt === 'shear' ? 'V' : 'N');
+          const label = planeForceSymbol(diagramHover.label ?? (dt === 'moment' ? 'M' : dt === 'shear' ? 'V' : 'N'));
           // In the chosen units and decimals, as the diagram's own labels.
           const qty = diagramHover.qty !== undefined ? diagramHover.qty : (dt === 'moment' ? 'moment' : 'force');
           // Negate moment for display (internal: hogging=+, display: sagging=+)
@@ -2634,14 +2596,10 @@
                 const elem = modelStore.elements.get(nearElem.id);
                 const sec = elem ? modelStore.sections.get(elem.sectionId) : undefined;
                 const mat = elem ? modelStore.materials.get(elem.materialId) : undefined;
-                const st = ef && sec && mat ? computeElementStress(ef, sec, mat) : null;
-                const value = !ef ? null : !st ? NaN
-                  : cmKind === 'stressRatio' ? (st.ratio ?? NaN)
-                  : cmKind === 'vonMises' ? Math.max(st.vonMisesStart ?? 0, st.vonMisesEnd ?? 0)
-                  : cmKind === 'sigmaMax' ? Math.max(Math.abs(st.sigmaStart ?? 0), Math.abs(st.sigmaEnd ?? 0))
-                  : Math.max(Math.abs(st.tauStart ?? 0), Math.abs(st.tauEnd ?? 0));
+                const noOutline = !!ef && !!sec && cmKind !== 'tauMax' && !mapStressModel(sec, Math.sqrt(12));
+                const value = !ef || noOutline ? null : sec && mat && (cmKind !== 'stressRatio' || mat.fy) ? planarStressPeak(memberMapKind(cmKind, false), ef, sec, mat) : NaN;
                 const label = cmKind === 'stressRatio' ? 'σ/fy' : cmKind === 'vonMises' ? 'σvM' : cmKind === 'sigmaMax' ? 'σ' : 'τ';
-                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, label, qty: cmKind === 'stressRatio' ? null : 'stress', diagram: dt, ...(ef ? {} : { notice: envelopeStressNotice() }) };
+                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, label, qty: cmKind === 'stressRatio' ? null : 'stress', diagram: dt, ...(!ef ? { notice: envelopeStressNotice() } : noOutline ? { notice: noOutlineNotice() } : {}) };
               } else {
                 diagramHover = null;
               }

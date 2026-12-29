@@ -247,7 +247,7 @@ const messages: Translations = {
   "loads.tr.live.reduction.applied": "Reduksi TS 498 Madde 13: {floors} lantai, β = {beta} (Çizelge 8 {row}), L = {lo} × {beta} = {l} kN/m².",
   "loads.tr.live.reduction.fewFloors": "Tanpa reduksi: batang memikul {floors} lantai dan TS 498 Madde 13 mereduksi mulai dari lebih dari tiga.",
   "loads.tr.live.reduction.notAllowed": "Tanpa reduksi: TS 498 Madde 13 tidak memberikan reduksi untuk penggunaan ini.",
-  "loads.tr.live.reduction.notColumn": "Tanpa reduksi: TS 498 Madde 13 mereduksi kolom, dinding, dan dinding pondasi yang memikul beberapa lantai, bukan balok atau pelat.",
+  "loads.tr.live.reduction.notColumn": "Tanpa reduksi: TS 498 Madde 13 mereduksi kolom, dinding, dan dinding fondasi yang memikul beberapa lantai, bukan balok atau pelat.",
   "loads.tr.noDirection": "Pilih setidaknya satu arah.",
   "loads.tr.occ.tr_amphitheatre": "Ruang kuliah amfiteater",
   "loads.tr.occ.tr_archive": "Arsip",

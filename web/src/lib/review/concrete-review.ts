@@ -5,6 +5,7 @@ import type { SheetRow, SheetRows } from '../store/rc-sheets.svelte';
 import { decimalFor, makeFmt } from '../rc-sheets/format';
 import { lineRowStatus, type LineLayout } from '../rc-sheets/beam-line';
 import { onlyOverlaps } from '../rc-sheets/footing-overlaps';
+import { readLine, readRow, shortName } from '../rc-sheets/governing';
 import { SHEET_CODES, type CheckLine } from '../rc-sheets/types';
 import type { BeamRow } from '../rc-sheets/beam-row';
 import { UNDERUSED, type SeniorItem } from './senior-review';
@@ -12,7 +13,7 @@ import { UNDERUSED, type SeniorItem } from './senior-review';
 export interface StepsDone { done: number; total: number }
 interface Read { row: SheetRow | LineLayout; spans: BeamRow[]; family: SheetRow['family']; name: string }
 
-const NAMES_SHOWN = 6, REASONS_SHOWN = 3;
+const NAMES_SHOWN = 6, REASONS_SHOWN = 3, WORST_SHOWN = 8;
 
 function readRows(rows: SheetRows): Read[] {
   const named = (r: { name: string; level?: string | undefined }) => (r.level ? `${r.name} (${r.level})` : r.name);
@@ -66,16 +67,34 @@ function grouped(reads: ReadonlyArray<{ r: Read; said: string }>): Array<{ famil
   return [...by.values()];
 }
 
+function sorted(rows: SheetRows): { all: Read[]; unread: Read[]; failing: Read[] } {
+  const all = readRows(rows);
+  const unread = all.filter((r) => statusOf(r) === 'none' || (notVerified(r.row, r.spans) && rowNeeds(r.row, r.spans)));
+  return { all, unread, failing: all.filter((r) => !unread.includes(r) && notVerified(r.row, r.spans)) };
+}
+
+/** What the concrete sheets say of the model, in numbers: how many elements verify, fail or could not be checked, and the most loaded ones. */
+export function concreteFacts(rows: SheetRows): Record<string, unknown> {
+  const { all, unread, failing } = sorted(rows);
+  const left = (rows.left ?? []).reduce((n, l) => n + l.members, 0);
+  const worst = all.filter((r) => !unread.includes(r)).flatMap((r) => {
+    const { ratio, governs } = 'spanAdopted' in r.row ? readLine(r.row, r.spans) : readRow(r.row);
+    return ratio === null ? [] : [{ element: r.name, family: t(`rcSheets.family.${r.family}`), ratio: Math.round(ratio * 100) / 100, governs: governs ? t(shortName(governs.check.label)) : null }];
+  }).sort((a, b) => b.ratio - a.ratio).slice(0, WORST_SHOWN);
+  return {
+    code: SHEET_CODES[rows.code as keyof typeof SHEET_CODES]?.name ?? rows.code, elements: all.length,
+    verify: all.length - unread.length - failing.length, fail: failing.length, notVerified: unread.length, ...(left ? { membersLeftOut: left } : {}), worst,
+  };
+}
+
 /**
  * What the concrete sheets say of the model, as review items: the rows no reinforcement makes
  * verify, each with the sizes it verifies with (found by designing it again, one row a step), those
  * with bars set by hand that do not verify, what could not be read, and the ones far under capacity.
  */
 export function* concreteReviewSteps(rows: SheetRows): Generator<StepsDone, SeniorItem[]> {
-  const all = readRows(rows), out: SeniorItem[] = [];
+  const { all, unread, failing } = sorted(rows), out: SeniorItem[] = [];
   const overlapping = all.filter(overlaps);
-  const unread = all.filter((r) => statusOf(r) === 'none' || (notVerified(r.row, r.spans) && rowNeeds(r.row, r.spans)));
-  const failing = all.filter((r) => !unread.includes(r) && notVerified(r.row, r.spans));
   const byHand = failing.filter((r) => 'isAdopted' in r.row && r.row.isAdopted && r.family !== 'punching');
   const without = failing.filter((r) => !byHand.includes(r));
 

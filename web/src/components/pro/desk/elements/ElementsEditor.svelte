@@ -17,6 +17,7 @@
   import MasonryForm from './MasonryForm.svelte';
   import InfillForm from './InfillForm.svelte';
   import ConnectionForms from './ConnectionForms.svelte';
+  import TubeLoads from './TubeLoads.svelte';
 
   const corbels = $derived(corbelChecks());
   const coupling = $derived(couplingChecks());
@@ -144,6 +145,8 @@
     <ConnectionForms kind="hss" onsaved={(id) => (selected = `hss:${id}`)} />
     {@render sheet('hss')}
   </details>
+
+  <TubeLoads />
 
   <details class="sf-sec" data-testid="sel-dowels">
     <summary>{t('sel.dowels')} <span class="muted">· {tp('sfl.count', { n: dowels.length })}</span></summary>

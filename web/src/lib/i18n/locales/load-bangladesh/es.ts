@@ -202,6 +202,14 @@ const messages: Translations = {
   "loads.bd.seismic.system.E4": "Dual con pórticos intermedios: tabiques ordinarios de hormigón armado",
   "loads.bd.seismic.system.F": "Dual: pórticos ordinarios y tabiques ordinarios de hormigón",
   "loads.bd.seismic.system.G": "Sistemas de acero sin detallado sísmico específico",
+  "regulations.name.bnbcConcrete": "BNBC ({edition}), hormigón",
+  "regulations.name.bnbcSteel": "BNBC ({edition}), acero",
+  "steelSheet.country.BD": "Bangladés",
+  "steelSheet.bnbc.basis": "{clause}: el BNBC 2020 adopta la ANSI/AISC 360-05; el desarrollo se escribe con las expresiones y la numeración de la AISC 360 ({aisc}), que en este caso son las del BNBC 2020.",
+  "steelSheet.bnbc.held": "{clause} no se evalúa: la AISC 360-22 ({aisc}) escribe esta verificación distinto de la AISC 360-05 que adopta el BNBC 2020, y la versión 2005 no está implementada.",
+  "steelSheet.bnbc.scope": "Mismo verificador que la AISC 360-22 donde la AISC 360-05 del BNBC 2020 dice lo mismo (10.4, 10.5.3, 10.6.2, 10.6.3, 10.6.6 a 10.6.8, 10.7, 10.8). Quedan sin evaluar los miembros con elementos esbeltos a compresión (10.5.7), los ángulos y miembros armados a compresión (10.5.5, 10.5.6), las almas esbeltas en flexión (10.6.4, 10.6.5), las tes, ángulos y secciones macizas (10.6.9 a 10.6.13) y las almas con h/tw mayor que 1,10·√(5·E/Fy). KL/r ≤ 150 (10.5.2), 300 (10.4.1).",
+  "steelSheet.bnbc.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (BNBC 2020, {clause})",
+  "rcSheets.aci08.s.bnbcAggregate": "Agregado de piedra. Con agregado de ladrillo, Ec es 3750·√f'c (5.13.2.2) y la armadura de contracción y temperatura es 1,5 veces esta (8.1.11.2(b)); ninguna de las dos se calcula.",
 };
 
 export default messages;

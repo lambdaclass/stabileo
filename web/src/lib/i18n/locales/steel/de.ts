@@ -2,6 +2,11 @@ import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c303De from './c303-de';
+import s100De from './s100-de';
+import is801De from './is801-de';
+import ic103ivDe from './ic103iv-de';
+import c302De from './c302-de';
+import nbr88De from './nbr88-de';
 import type { Translations } from '../../types';
 
 const steelDe: Translations = {
@@ -323,7 +328,7 @@ const steelDe: Translations = {
 
   // ─── PRO grade picker (M1) ───
   'steel.grades.title': 'Werkstoffgüten',
-  'steel.grades.subtitle': 'Die Wahl einer Güte konfiguriert das Modell. Sie ist kein Bemessungsnachweis: In dieser Version ist keine Stahlbaunorm implementiert.',
+  'steel.grades.subtitle': "Die Wahl einer Sorte legt das Material des Modells fest. Die Stäbe werden in den Stahlblättern nach der dort gewählten Norm nachgewiesen.",
   'steel.grades.search': 'Güte, Norm suchen…',
   'steel.grades.close': 'Schließen',
   'steel.grades.families': 'Profilreihen',
@@ -828,7 +833,7 @@ const steelDe: Translations = {
   'material.modal.category': 'Kategorie',
   'material.modal.region': 'Herkunft',
   'material.modal.noResults': 'Kein Material entspricht diesen Filtern.',
-  'material.modal.noAuthority': 'Die Wahl einer Güte konfiguriert das Modell. Sie aktiviert keine Nachweise: Diese App hat keine Befugnis zur Stahlbemessung.',
+  'material.modal.noAuthority': "Die Wahl einer Sorte legt das Material des Modells fest. Die Stäbe werden in den Stahlblättern nach der dort gewählten Norm nachgewiesen.",
   'material.modal.divisions': 'Material definieren',
   'material.modal.catalogue': 'Aus dem Katalog wählen',
   'material.modal.custom': 'Benutzerdefiniertes Material',
@@ -1735,6 +1740,12 @@ const steelDe: Translations = {
   'steelSheet.aisc.lv': 'Das Schubbeulen eines Rundrohrs nimmt Lv gleich der Stablänge, wenn es nicht angegeben ist, die ungünstigere Lesart.',
   'steelSheet.cmd': 'Stahl-Nachweisblätter',
   'steelSheet.cmdDesc': 'Nachweis jedes Stahlbauteils nach Familien, mit Zuschnittliste und Stabbestellung',
+  "otherSheet.cmd": 'Weitere Blätter',
+  "otherSheet.inGroup": 'Weitere',
+  "otherSheet.cmdDesc": "Holz, Aluminium, Sonder- und Spanndecken, Konsolen, Mauerwerk, Brand und weiche Geschosse, jeweils mit ihren Nachweisen",
+  "otherSheet.fileName": "sonderblaetter",
+  "mat.note.timberNbr": "NBR 7190-1 mit den charakteristischen Eigenschaften der Klasse und kmod. Experimentelle Berechnung.",
+  "mat.note.compositeNbr": "NBR 8800, Anhänge L und M. Experimentelle Berechnung.",
   'steelSheet.open': 'Blätter öffnen',
   'steelSheet.close': 'Schließen',
   'steelSheet.tab.cut': 'Zuschnittliste',
@@ -1865,7 +1876,29 @@ const steelDe: Translations = {
   'steelSheet.proposal.noneSlender': 'Kein Profil der Reihe erfüllt die Schlankheit: KL/r = {klr} bei einer Grenze von {limit} ({clause}). Das ändert eine kürzere Knicklänge (einen Zwischenpunkt halten, Kreuzverbände am Kreuzungspunkt verbinden), ein nur auf Zug wirkender Stab, eine Reihe mit größerem Trägheitsradius (Rohre) oder Winkelpaare mit festgelegten Futterblechen.',
   'steelSheet.proposal.noneStrength': 'Kein Profil der Reihe erfüllt den maßgebenden Nachweis ({clause}). Eine andere Reihe, Winkelpaare mit festgelegten Futterblechen oder eine andere Geometrie versuchen: mehr Auflager, kürzere Spannweite oder den Stab halten.',
   ...c303De,
+  ...s100De,
+  ...is801De,
+  ...ic103ivDe,
+  ...c302De,
+  ...nbr88De,
   "generator.cat.shells": "Gekrümmte Schalen und Behälter",
+  'regulations.name.cythye': 'ÇYTHYE ({edition}), Stahl',
+  'steelSheet.country.TR': 'Türkei',
+  'steelSheet.cythye.basis': '{clause}: ÇYTHYE folgt hier AISC 360-16; die Rechnung ist mit den Ausdrücken und Nummern der AISC 360 ({aisc}) geschrieben.',
+  'steelSheet.cythye.scope': 'Verordnung von 2016 in der Fassung vom Februar 2018, mit Last- und Widerstandsbeiwerten (YDKT). Ihre Abschnitte 7 bis 11 folgen AISC 360-16, daher gilt der Nachweis der AISC 360-22. Lc/i endet bei 200 unter Druck und L/i bei 300 unter Zug. Zwei Nachweise sind strenger als die Verordnung: Rechteckstäbe enden bei 1,5·My, wo sie 1,6·My zulässt, und Rechteckrohre erhalten zusätzlich das Biegedrillknicken nach AISC F7.4, das sie nicht verlangt. Nicht geführt werden die Bemessung mit Sicherheitsbeiwerten (GKT) und die Stahlsysteme der TBDY 2018. Geschweißte Rohre gehen mit dem 0,93-fachen ihrer Wanddicke ein (5.4.2), außer warmgefertigten nach EN 10210 und denen des AISC, deren Tabellen schon die Bemessungswanddicke angeben.',
+  'steelSheet.cythye.slenderness': '  Schlankheit {klr}, höchstens {limit} ({clause})',
+  'regulations.name.sni1729': 'SNI 1729 ({edition}), Stahl',
+  'steelSheet.country.ID': 'Indonesien',
+  'steelSheet.sni1729.basis': '{clause}: SNI 1729 entspricht hier AISC 360-16, mit derselben Nummerierung.',
+  'steelSheet.sni1729.scope': 'Übernimmt AISC 360-16 unverändert, daher gilt der Nachweis der AISC 360-22 mit den Abschnitten der SNI 1729. Ein Nachweis ist strenger als die Norm: Rechteckstäbe enden bei 1,5·My, die Norm erlaubt 1,6·My. Hohlprofile werden mit 0,93 ihrer Wanddicke angesetzt (B4.2), außer denen der AISC, deren Tabellen bereits die Bemessungswanddicke angeben. Nicht nachgewiesen: die Bemessung mit zulässigen Festigkeiten (DKI) und die Erdbebenregeln der SNI 7860.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), Stahl',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), Stahl',
+  'steelSheet.country.ES': 'Spanien',
+  'steelSheet.country.IT': 'Italien',
+  'steelSheet.ce.basis': '{clause}: Der Anejo 22 ist hier die EN 1993-1-1 mit derselben Nummerierung.',
+  'steelSheet.ce.scope': 'Stäbe nach Anejo 22 des Código Estructural, also der EN 1993-1-1 mit derselben Nummerierung und den spanischen Teilsicherheitsbeiwerten: γM0 = γM1 = 1,05 und γM2 = 1,25. Die Kombinationen kommen aus den Lastnormen des Projekts. Nicht nachgewiesen: Brand (Anejo 23), Anschlüsse (Anejo 26), Ermüdung (Anejo 27) und die Erdbebenregeln.',
+  'steelSheet.ntc2018.basis': '{clause}: aus EN 1993-1-1, {ec3}, gelesen.',
+  'steelSheet.ntc2018.scope': 'Stäbe nach 4.2 der NTC 2018 mit γM0 = γM1 = 1,05 und γM2 = 1,25. Das Biegedrillknicken folgt dem allgemeinen Fall (β = 1, λLT,0 = 0,2) mit den Kurven der Tab. 4.2.IX(b). Biegung mit Druck folgt EN 1993-1-1, 6.3.3, wie 4.2.4.1.3.3 es zulässt. Die Kombinationen kommen aus den Lastnormen des Projekts. Nicht nachgewiesen: Verbindungen (4.2.8), Ermüdung und die Erdbebenregeln des Kapitels 7.',
 };
 
 export default withA360(steelDe, 'de');

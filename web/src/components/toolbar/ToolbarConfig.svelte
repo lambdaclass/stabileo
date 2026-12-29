@@ -30,6 +30,7 @@
   import UnitInput from '../UnitInput.svelte';
   import { toQ, unitQ } from '../../lib/store/display-units.svelte';
   import { announceDesignOn, DESIGN_LIMITS } from '../../lib/store/design-presence';
+  import { designStageOffered } from '../../lib/features';
 
   const gridSizeLabel = () => `${t('config.gridSpacing')} (${unitQ('length')})`;
   /** A floor extent in whole units: they are round numbers of metres, 20 to 10 000. */
@@ -293,7 +294,7 @@
     {#if uiStore.appMode === 'basico'}
       {@render check(t('config.eduInBasicHint'), t('config.eduInBasic'), uiStore.eduInBasic, (v) => { uiStore.eduInBasic = v; }, 'cfg-edu-in-basic')}
     {/if}
-    {#if isPro}
+    {#if isPro && designStageOffered()}
       {@render check(t('config.designInProSummary'), t('config.designInPro'), uiStore.designInPro,
         (v) => { uiStore.designInPro = v; if (v) announceDesignOn(); }, 'cfg-design-in-pro')}
       <details class="cfg-limits" data-testid="cfg-design-limits">

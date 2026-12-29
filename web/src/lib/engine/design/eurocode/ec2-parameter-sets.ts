@@ -1,3 +1,5 @@
+import { ec2ParamsOf } from '../../../code-profiles/adapters/ec2';
+import { rcProfile } from '../../../code-profiles/registry';
 import type { Ec2Params } from './ec2-params';
 
 export const EC2_RECOMMENDED: Ec2Params = {
@@ -16,3 +18,5 @@ export const EC2_RECOMMENDED: Ec2Params = {
 };
 
 export const EC2_UK: Ec2Params = { ...EC2_RECOMMENDED, code: 'bs-en-1992-1-1', alphaCC: 0.85, alphaCCShear: 1.0 };
+export const EC2_ES = ec2ParamsOf(rcProfile('ce-anejo-19'));
+export const EC2_IT = ec2ParamsOf(rcProfile('ntc-2018-concrete'));

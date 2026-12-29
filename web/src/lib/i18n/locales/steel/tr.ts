@@ -2,6 +2,11 @@ import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c303Tr from './c303-tr';
+import s100Tr from './s100-tr';
+import is801Tr from './is801-tr';
+import ic103ivTr from './ic103iv-tr';
+import c302Tr from './c302-tr';
+import nbr88Tr from './nbr88-tr';
 import type { Translations } from '../../types';
 
 const steelTr: Translations = {
@@ -323,7 +328,7 @@ const steelTr: Translations = {
 
   // ─── PRO grade picker (M1) ───
   'steel.grades.title': 'Malzeme kaliteleri',
-  'steel.grades.subtitle': 'Bir kalite seçmek modeli yapılandırır. Bu bir tasarım kontrolü değildir: bu sürümde çelik tasarımı için uygulanmış bir yönetmelik yok.',
+  'steel.grades.subtitle': "Bir kalite seçmek modelin malzemesini belirler. Çubuklar, çelik tablolarında orada seçilen yönetmeliğe göre kontrol edilir.",
   'steel.grades.search': 'Kalite, standart ara…',
   'steel.grades.close': 'Kapat',
   'steel.grades.families': 'Aileler',
@@ -828,7 +833,7 @@ const steelTr: Translations = {
   'material.modal.category': 'Kategori',
   'material.modal.region': 'Köken',
   'material.modal.noResults': 'Bu filtrelere uyan malzeme yok.',
-  'material.modal.noAuthority': 'Bir kalite seçmek modeli yapılandırır. Herhangi bir kontrolü etkinleştirmez: bu uygulamanın çelik tasarım yetkisi yoktur.',
+  'material.modal.noAuthority': "Bir kalite seçmek modelin malzemesini belirler. Çubuklar, çelik tablolarında orada seçilen yönetmeliğe göre kontrol edilir.",
   'material.modal.divisions': 'Malzeme nasıl tanımlanacak',
   'material.modal.catalogue': 'Katalogdan seç',
   'material.modal.custom': 'Özel malzeme',
@@ -1735,6 +1740,12 @@ const steelTr: Translations = {
   'steelSheet.aisc.lv': 'Dairesel bir borunun kayma burkulması, verilmezse Lv’yi çubuk boyu olarak alır; en düşük okuma budur.',
   'steelSheet.cmd': 'Çelik tabloları',
   'steelSheet.cmdDesc': 'Her çelik parçanın aileye göre kontrolü, kesim listesi ve çubuk siparişiyle',
+  "otherSheet.cmd": 'Diğer tablolar',
+  "otherSheet.inGroup": 'Diğer',
+  "otherSheet.cmdDesc": "Ahşap, alüminyum, özel ve ardgermeli döşemeler, kısa konsollar, yığma, yangın ve yumuşak katlar, her biri kendi kontrolleriyle",
+  "otherSheet.fileName": "ozel-tablolar",
+  "mat.note.timberNbr": "Sınıfın karakteristik özellikleri ve kmod ile NBR 7190-1. Deneysel hesap.",
+  "mat.note.compositeNbr": "NBR 8800, Ek L ve Ek M. Deneysel hesap.",
   'steelSheet.open': 'Tabloları aç',
   'steelSheet.close': 'Kapat',
   'steelSheet.tab.cut': 'Kesim listesi',
@@ -1865,7 +1876,29 @@ const steelTr: Translations = {
   'steelSheet.proposal.noneSlender': 'Ailenin hiçbir profili narinliği sağlamıyor: KL/r = {klr}, sınır {limit} ({clause}). Daha kısa bir burkulma boyu bunu değiştirir (bir ara noktayı tutmak, çaprazları kesiştikleri yerde birleştirmek); ayrıca yalnız çekmeye çalışan bir çubuk, daha büyük atalet yarıçaplı bir aile (borular) veya ara levhaları tanımlanmış köşebent çiftleri.',
   'steelSheet.proposal.noneStrength': 'Ailenin hiçbir profili belirleyici kontrolü sağlamıyor ({clause}). Başka bir aile, ara levhaları tanımlanmış köşebent çiftleri veya farklı bir geometri deneyin: daha fazla mesnet, daha kısa açıklık veya tutulmuş çubuk.',
   ...c303Tr,
+  ...s100Tr,
+  ...is801Tr,
+  ...ic103ivTr,
+  ...c302Tr,
+  ...nbr88Tr,
   "generator.cat.shells": "Eğrisel kabuklar ve hazneler",
+  'regulations.name.cythye': 'ÇYTHYE ({edition}), çelik',
+  'steelSheet.country.TR': 'Türkiye',
+  'steelSheet.cythye.basis': '{clause}: ÇYTHYE burada AISC 360-16 ile aynıdır; hesap AISC 360 ifadeleri ve numaralarıyla yazılır ({aisc}).',
+  'steelSheet.cythye.scope': '2016 tarihli yönetmeliğin Şubat 2018 metni, yük ve dayanım katsayıları ile (YDKT). 7–11. bölümler AISC 360-16 ile aynı esasları izler, bu nedenle AISC 360-22 denetimi uygulanır. Basınçta Lc/i en çok 200, çekmede L/i en çok 300 olur. İki denetim yönetmelikten daha sıkıdır: dikdörtgen dolu çubuklar 1,5·My ile sınırlanır (yönetmelik 1,6·My verir) ve dikdörtgen kutu profillere yönetmeliğin istemediği AISC F7.4 yanal burulmalı burkulması da uygulanır. Güvenlik katsayıları ile tasarım (GKT) ve TBDY 2018 çelik sistemleri değerlendirilmez. Kaynaklı boru ve kutu profiller et kalınlığının 0,93 katı ile hesaplanır (5.4.2); sıcak bitirilmiş EN 10210 profilleri ve tabloları tasarım et kalınlığını veren AISC profilleri bunun dışındadır.',
+  'steelSheet.cythye.slenderness': '  Narinlik {klr}, en çok {limit} ({clause})',
+  'regulations.name.sni1729': 'SNI 1729 ({edition}), çelik',
+  'steelSheet.country.ID': 'Endonezya',
+  'steelSheet.sni1729.basis': '{clause}: SNI 1729 burada AISC 360-16 ile aynıdır, numaralar da aynıdır.',
+  'steelSheet.sni1729.scope': 'AISC 360-16 değişiklik yapılmadan benimsenmiştir; bu nedenle AISC 360-22 denetimi SNI 1729 maddeleriyle uygulanır. Bir denetim standarttan daha sıkıdır: dikdörtgen çubuklar 1,5·My ile sınırlanır, standart 1,6·My değerine izin verir. Borular et kalınlığının 0,93’ü ile alınır (B4.2); tabloları tasarım kalınlığını zaten veren AISC boruları hariçtir. Değerlendirilmeyenler: güvenlik katsayıları ile tasarım (DKI) ve SNI 7860 deprem kuralları.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), çelik',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), çelik',
+  'steelSheet.country.ES': 'İspanya',
+  'steelSheet.country.IT': 'İtalya',
+  'steelSheet.ce.basis': '{clause}: Anejo 22 burada aynı numaralandırmayla EN 1993-1-1’dir.',
+  'steelSheet.ce.scope': 'Çubuklar Código Estructural’ın Anejo 22’sine göredir: aynı madde numaralarıyla EN 1993-1-1 ve İspanya’nın kısmi katsayıları, γM0 = γM1 = 1,05 ve γM2 = 1,25. Birleşimler projenin yük yönetmeliklerinden gelir. Değerlendirilmeyenler: yangın (Anejo 23), birleşim noktaları (Anejo 26), yorulma (Anejo 27) ve deprem kuralları.',
+  'steelSheet.ntc2018.basis': '{clause}: EN 1993-1-1, {ec3} maddesinden okunur.',
+  'steelSheet.ntc2018.scope': 'Çubuklar NTC 2018, 4.2’ye göredir: γM0 = γM1 = 1,05 ve γM2 = 1,25. Yanal burulmalı burkulma genel durumu (β = 1, λLT,0 = 0,2) ve Tab. 4.2.IX(b) eğrilerini kullanır. Basınçla eğilme, 4.2.4.1.3.3’ün izin verdiği gibi EN 1993-1-1, 6.3.3’e uyar. Birleşimler projenin yük yönetmeliklerinden gelir. Değerlendirilmeyenler: birleşim noktaları (4.2.8), yorulma ve 7. bölümün deprem kuralları.',
 };
 
 export default withA360(steelTr, 'tr');
