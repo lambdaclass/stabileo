@@ -61,11 +61,11 @@ const TIMBER_CLASS: Kind<string> = { doc: packed(TIMBER_CLASSES), read: oneOf(..
 export function sheetReading(sheet: CheckedSheet): CommandEnd {
   if (!refreshSheets()) return unsolved();
   const all = sheetElements(sheet).map((e) => {
-    const worst = [...e.rows].sort((a, b) => (b.ratio ?? -1) - (a.ratio ?? -1))[0], stop = e.rows.find((r) => r.status === 'notVerified' || r.status === 'unsupported');
+    const worst = [...e.rows].sort((a, b) => (b.ratio ?? -1) - (a.ratio ?? -1))[0], stops = e.rows.filter((r) => r.status === 'notVerified' || r.status === 'unsupported');
     return {
       element: e.name, status: elementStatus(e), ratio: elementRatio(e),
       ...(worst ? { governs: `${worst.titleKey ? t(worst.titleKey) : worst.title}, ${worst.code} ${worst.clause}` } : {}),
-      ...(stop ? { missing: stop.titleKey ? t(stop.titleKey) : stop.title } : {}),
+      ...(stops.length ? { missing: stops.slice(0, 5).map((r) => [r.titleKey ? t(r.titleKey) : r.title, r.formula].filter(Boolean).join(': ')).join('; ') } : {}),
     };
   });
   const of = (s: string) => all.filter((e) => e.status === s).length, verify = of('ok') + of('nearLimit'), bad = { fail: 0, notVerified: 1, unsupported: 1, nearLimit: 2 } as Record<string, number>;
@@ -101,7 +101,7 @@ const COMPOSITE = {
   filled: { fc: mpa }, encased: { fc: mpa, b: m, h: m, rebar: object({ as: num('m²', { above: 0 }), fy: mpa }, ['as', 'fy']) },
   beam: {
     fc: mpa, bEff: m, tc: m, studs: object({ count: int('between zero and largest moment', 1), d: m, fu: mpa }, ['count', 'd', 'fu']),
-    deck: object({ hF: m, ribs: oneOf('perpendicular', 'parallel'), perRib: int('studs in a rib', 1) }, ['hF', 'ribs', 'perRib']), asT: num('m²/m of bars across the slab beside the studs', { above: 0 }), construction: oneOf('shored', 'unshored'),
+    deck: object({ hF: m, ribs: oneOf('perpendicular', 'parallel'), perRib: int('studs in a rib', 1) }, ['hF', 'ribs', 'perRib']), asT: num('As/s of the bars across the slab, m²/m', { above: 0 }), construction: oneOf('shored', 'unshored'),
   },
 } satisfies Record<CompositeSpec['kind'], Record<string, Kind>>;
 const COMPOSITE_NEEDS = { filled: ['fc'], encased: ['fc', 'b', 'h'], beam: ['fc', 'bEff', 'tc'] } as const;

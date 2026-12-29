@@ -159,6 +159,11 @@ describe('each command of the sheets is one step to undo, and keeps the solve it
     historyStore.undo();
     expect((modelStore.elements.get(beam) as { composite?: unknown }).composite).toBeUndefined();
     expect(designData().composite?.beforeHardening ?? []).toEqual([]);
+    const beams = await run('set_composite', { where: { ids: [beam] }, as: 'beam', with: { fc: 30, bEff: 1.5, tc: 0.12, construction: 'unshored' } });
+    expect(beams).toMatchObject({ ok: true });
+    const lacks = ((await run('check_sheet', { sheet: 'composite' })).data!.worst as Array<{ missing?: string }>).map((w) => w.missing).join(' | ');
+    expect(lacks).toContain('As/s');
+    expect(commandDocs().find((c) => c.id === 'set_composite')!.says).toContain('asT?: As/s of the bars across the slab');
     expect(await run('set_composite', { before_hardening: ['no such case'] })).toMatchObject({ ok: false });
     expect(await run('set_composite', {})).toMatchObject({ ok: false });
   });
