@@ -21,8 +21,8 @@ import { allOptionsForRole, findOption, LOAD_AFFECTING_ROLES, REGULATION_ROLES, 
 
 const COUNTRIES = JURISDICTIONS.map((j) => j.id);
 /** The pickers' id of each steel code, where a sheet's differs from its country's. */
-const PICKED = { AR: 'cirsoc-301', US: 'aisc-360', EU: 'eurocode-3', IN: 'is-800', BR: 'nbr-8800', MX: 'ntc-acero', EC: 'nec-se-ac', CL: 'nch-427', CO: 'nsr-10-f', PE: 'e-090', BD: 'bnbc-2020', ID: 'sni-1729', TR: 'cythye', ES: 'codigo-estructural', IT: 'ntc-2018' } as const;
-const METAL: Partial<Record<string, string>> = { US: 'aisc-360-22', EU: 'en-1993-1-1' };
+const PICKED = { AR: 'cirsoc-301', US: 'aisc-360', EU: 'eurocode-3', IN: 'is-800', BR: 'nbr-8800', MX: 'ntc-acero', EC: 'nec-se-ac', CL: 'nch-427', CO: 'nsr-10', PE: 'e-090', BD: 'bnbc-2020', ID: 'sni-1729', TR: 'cythye', ES: 'codigo-estructural', IT: 'ntc-2018' } as const;
+const METAL: Partial<Record<string, string>> = { US: 'aisc-360-22', EU: 'en-1993-1-1', CO: 'nsr-10-f' };
 
 beforeEach(() => { historyStore.clear(); uiStore.analysisMode = 'pro'; modelStore.clear(); });
 afterEach(() => { modelStore.clear(); uiStore.analysisMode = '3d'; });
