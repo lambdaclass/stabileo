@@ -49,11 +49,11 @@ const left = () => refuse(t('ai.projectChanged'));
 /** What a reading stands on: how many combinations, and the order of their analysis. */
 export const readOn = () => ({ combinations: activeCombinations().length, analysis: modelStore.model.analysis?.perCombination === 'pdelta' ? 'second order (P-Δ)' : 'first order' });
 const NBR_FLOORS = 'floor vibration under walking is read by NBR 8800 Annex I, with Brazil\'s codes in force';
-/** Ids that end in a number, told once per stem: a-b1, a-b2 as a-b{1|2}. */
-function packed(ids: readonly string[]): string {
+/** Ids that end in a number, told once per stem: a-b1, a-b2 as a-b{1|2}; any other id as it is. */
+export function packed(ids: readonly string[]): string {
   const by = new Map<string, string[]>();
-  for (const id of ids) { const [, stem, n] = /^(.*?)(\d+)$/.exec(id)!; by.set(stem!, [...(by.get(stem!) ?? []), n!]); }
-  return [...by].map(([stem, ns]) => `${stem}{${ns.join('|')}}`).join(', ');
+  for (const id of ids) { const m = /^(.*?)(\d+)$/.exec(id); by.set(m ? m[1]! : id, [...(by.get(m ? m[1]! : id) ?? []), ...(m ? [m[2]!] : [])]); }
+  return [...by].map(([stem, ns]) => (ns.length ? `${stem}{${ns.join('|')}}` : stem)).join(', ');
 }
 const TIMBER_CLASSES = NBR7190_CLASSES.map((c) => c.id);
 const TIMBER_CLASS: Kind<string> = { doc: packed(TIMBER_CLASSES), read: oneOf(...TIMBER_CLASSES).read };
@@ -112,7 +112,8 @@ function setComposite(s: S): CommandEnd {
   const changes: Array<() => void> = [];
   if (s.where !== undefined || s.as !== undefined) {
     const steel = new Set(steelMembers().map((e) => e.id)), ids = membersWhere(s.where).filter((id) => steel.has(id));
-    if (!ids.length || s.as === undefined) return nothing();
+    if (s.as === undefined) return refuse('name as with where');
+    if (!ids.length) return nothing();
     const kind = s.as as CompositeSpec['kind'] | 'none';
     const given = (s.with ?? {}) as Record<string, unknown>, own = Object.keys(given).length === 1 && Object.hasOwn(given, kind) ? given[kind] : given;
     const spec = kind === 'none' ? undefined : { kind, ...object(COMPOSITE[kind], COMPOSITE_NEEDS[kind]).read(own, 'with') } as unknown as CompositeSpec;
@@ -121,7 +122,7 @@ function setComposite(s: S): CommandEnd {
   if (s.before_hardening) {
     const cases = (s.before_hardening as string[]).map((name) => caseNamed(name)?.id);
     if (cases.includes(undefined)) return refuse(loadChoices());
-    changes.push(() => patchDesignData({ composite: { beforeHardening: cases as number[] } }));
+    changes.push(() => patchDesignData({ composite: { ...designData().composite, beforeHardening: cases as number[] } }));
   }
   if (!changes.length) return refuse('name where and as, or before_hardening');
   modelStore.batchDesign(() => { for (const f of changes) f(); });
@@ -164,6 +165,7 @@ async function floorWalking(s: S): Promise<CommandEnd> {
   const pieces = steelSheets.sheet?.pieces ?? [];
   const levels = [...new Set(floorVibration(pieces).map((r) => r.level))];
   if (!levels.length) return nothing();
+  if (s.level !== undefined && !levels.includes(s.level as string)) return refuse(`the floors read are ${levels.join(', ')}`);
   if (s.settings) asOneStep(levels.filter((l) => s.level === undefined || l === s.level).map((l) => () => setFloorSettings(l, s.settings as object)));
   const rows = floorVibration(pieces).filter((r) => s.level === undefined || r.level === s.level);
   return { ok: true, data: { levels: levels.map((l) => ({ level: l, use: floorSettings(l).use })), bays: rows.slice(0, 20).map((r) => ({ level: r.level, span: r.bay.Lb, spacing: r.bay.b, mass: r.mass, frequency: r.governing?.f0, ratio: r.governing?.ratio, verdict: r.verdict, ...(r.missing ? { missing: r.missing } : {}) })), testing: t('rcSheets.testingNotice') } };
@@ -220,7 +222,11 @@ function freeId(kind: EntryKind): string {
 
 function couplingBeam(s: S): CommandEnd {
   const found = new Set(couplingChecks().map((c) => c.elementId));
-  if (s.remove === true) { setCouplingChoice(Number(s.id), null); return { ok: true, data: { removed: s.id } }; }
+  if (s.remove === true) {
+    if (!designData().specialElements?.coupling?.[String(s.id)]) return nothing();
+    setCouplingChoice(Number(s.id), null);
+    return { ok: true, data: { removed: s.id } };
+  }
   if (!s.entry) return refuse(`coupling takes entry ${COUPLING.doc}`);
   const { elementId, ...choice } = COUPLING.read(s.entry, 'entry') as { elementId: number };
   if (!found.has(elementId) && !designData().specialElements?.coupling?.[String(elementId)]) return refuse(found.size ? `the coupling beams found are ${[...found].join(', ')}` : 'no beam joins two walls here');

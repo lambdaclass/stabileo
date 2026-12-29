@@ -13,11 +13,13 @@ import { otherSheets } from '../../../store/other-sheets.svelte';
 import { rcSheetsNav } from '../../../store/rc-sheets-nav.svelte';
 import { regulationsStore } from '../../../store/regulations.svelte';
 import { seismicSettings } from '../../../store/seismic-design.svelte';
+import { setCouplingChoice } from '../../../store/special-elements';
 import { STEEL_SHEET_TABS, steelSheetsNav } from '../../../store/steel-sheets-nav.svelte';
 import { steelSheets } from '../../../store/steel-sheets.svelte';
 import { sheetTabs } from '../../../../components/pro/steel-sheets/tabs';
 import { appToolPrompt, parseAppCall } from '../../capabilities/app-tool';
 import { commandDocs, runApp } from '..';
+import { packed } from '../sheets';
 
 const host = { draft: false, apply: async () => ({ ok: true }), discard: () => {} };
 const run = async (command: string, settings?: unknown) => (await runApp(parseAppCall({ steps: [settings ? { command, settings } : command] }, commandDocs()), host, () => true)).done[0]!;
@@ -138,6 +140,9 @@ describe('each command of the sheets is one step to undo, and keeps the solve it
     expect(bay.frequency).toBe(row.governing!.f0);
     expect(bay.verdict).toBe(row.verdict);
     expect(read.data!.testing).toBe(t('rcSheets.testingNotice'));
+    const level = (read.data!.levels as Array<{ level: string }>)[0]!.level;
+    expect(await run('check_floor_vibration', { level: 'no such floor', settings: { ceiling: false } })).toMatchObject({ ok: false, error: expect.stringContaining(level) });
+    expect(steps()).toBe(before + 1);
     historyStore.undo();
     expect(designData().steelSheets?.vibration ?? {}).toEqual({});
   });
@@ -167,6 +172,8 @@ describe('each command of the sheets is one step to undo, and keeps the solve it
     expect(lacks).toContain('As/s');
     expect(commandDocs().find((c) => c.id === 'set_composite')!.says).toContain('asT?: As/s of the bars across the slab');
     expect(await run('set_composite', { before_hardening: ['no such case'] })).toMatchObject({ ok: false });
+    expect(await run('set_composite', { where: { ids: [beam] } })).toMatchObject({ ok: false, error: 'name as with where' });
+    expect(packed(['a-b1', 'a-b2', 'glulam', 'c10'])).toBe('a-b{1|2}, glulam, c{10}');
     expect(await run('set_composite', {})).toMatchObject({ ok: false });
   });
 
@@ -224,6 +231,13 @@ describe('each command of the sheets is one step to undo, and keeps the solve it
     const { beam } = portal();
     expect(await run('set_element', { kind: 'coupling', entry: { elementId: beam, alphaDeg: 30 } })).toMatchObject({ ok: false, error: expect.stringContaining('walls') });
     expect(await run('set_element', { kind: 'coupling' })).toMatchObject({ ok: false, error: expect.stringContaining('alphaDeg') });
+    expect(await run('set_element', { kind: 'coupling', remove: true })).toMatchObject({ ok: false, error: t('ai.app.nothingThere') });
+    expect(await run('set_element', { kind: 'coupling', remove: true, id: String(beam) })).toMatchObject({ ok: false, error: t('ai.app.nothingThere') });
+    setCouplingChoice(beam, { alphaDeg: 30 });
+    const before = steps();
+    expect(await run('set_element', { kind: 'coupling', remove: true, id: String(beam) })).toMatchObject({ ok: true, data: { removed: String(beam) } });
+    expect(designData().specialElements?.coupling ?? {}).toEqual({});
+    expect(steps()).toBe(before + 1);
     const dowel = { name: 'U1', D: 12, Fyb: 310, lm: 90, ls: 45, Fem: 30, Fes: 30, shear: 'single', n: 4 };
     expect(await run('set_element', { kind: 'dowels', entry: dowel })).toMatchObject({ ok: false, error: expect.stringContaining('demand') });
     expect(await run('set_element', { kind: 'dowels', entry: { ...dowel, demand: 20 } })).toMatchObject({ ok: true, data: { id: 'ai-dowels-1' } });
