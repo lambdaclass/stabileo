@@ -39,9 +39,9 @@
       </article>
     </div>
     {#if __PUBLIC_FEATURES__.billing && onSale}{#await import('../billing/BillingPricingLink.svelte') then { default: BillingPricingLink }}<BillingPricingLink />{/await}{/if}
-    <p class="note">{copy.usage}</p>
-    <p class="note">{copy.tax} {copy.seller}</p>
-    <p class="note">{copy.refund}</p>
+    <p class="condition">{copy.usage}</p>
+    <p class="condition">{copy.tax} {copy.seller}</p>
+    <p class="condition">{copy.refund}</p>
     <nav aria-label={copy.conditions}>
       <PublicLink to="/refunds">{t('landing.footRefunds')}</PublicLink>
       <PublicLink to="/terms">{t('landing.footTerms')}</PublicLink>
@@ -70,8 +70,8 @@
   .example { color: var(--fg-2); }
   .amount { margin: 0; font-size: 1.65rem; font-weight: 650; }
   .included { margin: 0 0 1rem; font-weight: 550; }
-  .small, .note { margin: 0.4rem 0; color: var(--fg-2); font-size: 0.96rem; line-height: 1.5; }
-  .note { margin: 0.6rem 0; max-width: 52rem; }
+  .small, .condition { margin: 0.4rem 0; color: var(--fg-2); font-size: 0.96rem; line-height: 1.5; }
+  .condition { margin: 0.6rem 0; max-width: 52rem; }
   ul { list-style: none; margin: 0 0 1rem; padding: 0; }
   li { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.52rem 0; border-bottom: 1px solid var(--hair); }
   nav { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-top: 1rem; }
