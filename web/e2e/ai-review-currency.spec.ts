@@ -75,4 +75,60 @@ if (BUILD_FEATURES.proRcSheets) {
       await expect(page.getByTestId('rc-exports-outdated')).toHaveCount(0);
     });
   });
+
+  test.describe('What was made before a change says so, wherever the project goes', () => {
+    test.use({ appLocale: 'es' });
+
+    test('through an undo, another project and a reload', async ({ pro: page }) => {
+      test.setTimeout(180_000);
+      await reviewed(page);
+      const exported = page.waitForEvent('download');
+      await page.getByTestId('rc-export-workbook').click();
+      await exported;
+      const outdated = page.getByTestId('rc-exports-outdated');
+      const assistant = async () => { await page.getByTestId('ai-open').click(); await expect(page.getByTestId('ai-build')).toBeVisible(); };
+
+      await page.getByTestId('rc-code-select').selectOption('aci318-19');
+      await expect(outdated).toBeVisible();
+      await page.locator('body').press('ControlOrMeta+z');
+      await expect(page.getByTestId('rc-code-select')).toHaveValue('cirsoc201-2025');
+      await expect(outdated).toHaveCount(0);
+      await assistant();
+      await expect(page.getByTestId('senior-outdated')).toHaveCount(0);
+
+      const tab = async (n: number) => { await page.getByTestId('tab-switcher').click(); await page.getByTestId('tab-switcher-tab').nth(n).click(); };
+      await page.getByTestId('tab-switcher').click();
+      await page.getByTestId('tab-switcher-new').click();
+      await expect.poll(() => page.evaluate(() => window.__stabileo.nodeCount())).toBe(0);
+      await expect(page.getByTestId('ai-senior-review')).toHaveCount(0);
+      await page.evaluate(() => window.__stabileoActions.openProTab('rcSheets'));
+      await expect(page.getByTestId('rc-sheets-panel')).toBeVisible();
+      await expect(outdated).toHaveCount(0);
+      await tab(0);
+      await expect.poll(() => page.evaluate(() => window.__stabileo.nodeCount())).toBeGreaterThan(0);
+      await expect(outdated).toHaveCount(0);
+      await assistant();
+      await expect(page.getByTestId('ai-senior-review')).toBeVisible();
+      await expect(page.getByTestId('senior-outdated')).toHaveCount(0);
+
+      const reload = async () => {
+        await page.evaluate(() => window.__stabileoActions.autosaveNow());
+        await page.reload();
+        await page.waitForFunction(() => !!(window as { __stabileoActions?: unknown }).__stabileoActions, null, { timeout: 40_000 });
+        const banner = page.getByTestId('autosave-prompt');
+        if (await banner.isVisible({ timeout: 10_000 }).catch(() => false)) await banner.locator('button.restore').click();
+        await expect.poll(() => page.evaluate(() => window.__stabileo.nodeCount()), { timeout: 15_000 }).toBeGreaterThan(0);
+        await page.evaluate(() => window.__stabileoActions.openProTab('rcSheets'));
+        await expect(page.getByTestId('rc-sheets-panel')).toBeVisible();
+      };
+      await reload();
+      await expect(outdated).toHaveCount(0);
+      await page.getByTestId('rc-code-select').selectOption('aci318-19');
+      await expect(outdated).toBeVisible();
+      await reload();
+      await expect(outdated).toBeVisible();
+      await assistant();
+      await expect(page.getByTestId('ai-senior-review')).toHaveCount(0);
+    });
+  });
 }
