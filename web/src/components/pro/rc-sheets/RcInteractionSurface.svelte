@@ -1,5 +1,7 @@
 <script lang="ts">
   import { i18n, t } from '../../../lib/i18n';
+  import { theme } from '../../../lib/store/theme.svelte';
+  import { plainContext } from '../../../lib/theme/ink';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { facets, inBox, project, type Surface, type View } from '../../../lib/rc-sheets/interaction-surface';
   import type { MomentPoint } from '../../../lib/rc-sheets/interaction';
@@ -13,8 +15,17 @@
   const faces = $derived(facets(surface, view));
   const at = (n: number, p: MomentPoint) => { const q = project(inBox(surface.reach, n, p), view); return [W / 2 + q.x * K, H / 2 - q.y * K] as const; };
 
+  // The page puts the new theme's colours in place after this component's effects have run.
+  let themed = $state(0);
   $effect(() => {
-    const ctx = canvas?.getContext('2d');
+    void theme.current;
+    const frame = requestAnimationFrame(() => { themed += 1; });
+    return () => cancelAnimationFrame(frame);
+  });
+
+  $effect(() => {
+    void themed;
+    const ctx = canvas && plainContext(canvas);
     if (!canvas || !ctx) return;
     const css = getComputedStyle(canvas), ink = (name: string) => css.getPropertyValue(name).trim() || '#888';
     const ratio = Math.min(3, window.devicePixelRatio || 1);
