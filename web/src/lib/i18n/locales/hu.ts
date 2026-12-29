@@ -5710,6 +5710,7 @@ const hu: Translations = {
   "mstress.basis": "Alap",
   "mstress.boundsHint": "Geometria nélküli keresztmetszet: a befoglaló téglalapján olvassuk. Ha nem szimmetrikus, a tényleges feszültség nagyobb lehet",
   "mstress.unread": "{n} rúd keresztmetszetének nincs körvonala, amelyen a feszültség leolvasható: kihagyva.",
+  "mstress.sampled": "{n} változó keresztmetszetű rúd: a megjelenített feszültség az egyes rudak mentén leolvasott pontok közül a legnagyobb.",
   "mstress.noOutline": "A keresztmetszetnek nincs körvonala, amelyen a feszültség leolvasható.",
   "mstress.note": "σ = N/A plusz a hajlítás mindkét síkban, a keresztmetszet geometriáján (a teljes tehetetlenségi tenzorral, így a szögacélt nem a geometriai tengelyei körül olvassuk). Minden metszéknél a keresztmetszet legnagyobb húzása és legnagyobb nyomása. A képernyőn lévő eredményhalmazra. * : a befoglaló téglalapon olvasva.",
   "contour.atNodes": "A csomópontokban",

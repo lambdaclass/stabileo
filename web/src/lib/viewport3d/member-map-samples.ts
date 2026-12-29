@@ -1,18 +1,18 @@
 import { envelopeExtrema } from '../engine/diagrams';
 import { computeDiagram3D, type Diagram3DKind } from '../engine/diagrams-3d';
 import type { ElementForces3D, EnvelopeDiagramData3D, FullEnvelope3D } from '../engine/types-3d';
-import { mapStressModel, type SectionStressModel } from '../engine/member-stresses';
+import { mapStressModel, type SectionLike, type SectionStressModel } from '../engine/member-stresses';
+import { criticalForceStations, prepareStationReader } from '../engine/station-forces';
+import { DIAGRAM_EXTREMA_UNAVAILABLE, type DiagramStation } from '../engine/member-diagram';
+import { isWasmReady } from '../engine/wasm-solver';
+import { memberOutlines, type StationOutline } from '../section/variable';
 import { modelStore, resultsStore } from '../store';
-import { HEATMAP_SEGMENTS, sampleElementValues, sampleValue } from '../three/stress-heatmap';
+import { HEATMAP_SEGMENTS, sampleElementValues, sampleValue, stressMeasure } from '../three/stress-heatmap';
 import { signedAxialRange } from '../viewport/axial-paint';
 import { isStressKind, stressModelKey, type MemberMapKind } from '../viewport/member-map';
 
-/** What the element's normal stress is read on; null when its section has nothing to read it on. */
-function elementStressModel(elemId: number): SectionStressModel | null {
-  const elem = (resultsStore.screen.model?.elements ?? modelStore.elements).get(elemId);
-  const sec = elem && (resultsStore.screen.model?.sections ?? modelStore.sections).get(elem.sectionId);
-  return sec ? mapStressModel(sec, 4) : null;
-}
+const GYRATION_RADII = 4;
+const onMap = (sec: SectionLike) => mapStressModel(sec, GYRATION_RADII);
 
 /** Build section props for an element */
 export function getSectionProps(elemId: number) {
@@ -62,6 +62,54 @@ function memberPeak(ef: ElementForces3D, kind: MemberMapKind, sec: NonNullable<R
   return peak;
 }
 
+interface AlongMember { values: number[]; peak: number }
+
+const knownAlong = new WeakMap<ElementForces3D, Map<string, AlongMember | null>>();
+const HALVINGS = 5;
+
+function criticalStations(ef: ElementForces3D): DiagramStation[] {
+  try {
+    return criticalForceStations(ef);
+  } catch (err) {
+    if ((err as Error).message !== DIAGRAM_EXTREMA_UNAVAILABLE) throw err;
+    return [];
+  }
+}
+
+/**
+ * A stress measure along a member of variable section, each station with the section it has there; null when one has
+ * no outline. The largest may stand where no diagram peaks, so it is looked for: the map's stations, the diagrams'
+ * critical ones, and the highest of the first closed in on by halves. It is the largest of the points read.
+ */
+function alongVariable(ef: ElementForces3D, kind: MemberMapKind, outlineAt: (t: number) => StationOutline | null, fy: number | null): AlongMember | null {
+  const forcesAt = prepareStationReader();
+  const value = (at: DiagramStation) => {
+    const s = outlineAt(at.t);
+    return s ? stressMeasure(kind, forcesAt(ef, at), { A: s.a, Iz: s.iz, Iy: s.iy ?? s.iz, h: s.h ?? 0, b: s.b ?? 0, fy }, onMap(s)) : NaN;
+  };
+  const values = Array.from({ length: HEATMAP_SEGMENTS + 1 }, (_, i) => value({ t: i / HEATMAP_SEGMENTS }));
+  let peak = Math.max(...values), at = values.indexOf(peak);
+  for (let k = 0, step = 0.5; k < HALVINGS; k++, step /= 2) {
+    for (const x of [at - step, at + step]) {
+      if (x < 0 || x > HEATMAP_SEGMENTS) continue;
+      const v = value({ t: x / HEATMAP_SEGMENTS });
+      if (!(v <= peak)) { peak = v; at = x; }
+    }
+  }
+  peak = Math.max(peak, ...criticalStations(ef).map(value));
+  return Number.isNaN(peak) ? null : { values, peak };
+}
+
+function variableStress(ef: ElementForces3D, kind: MemberMapKind, outlineAt: (t: number) => StationOutline | null, fy: number | null): AlongMember | null {
+  const ends = [outlineAt(0)!, outlineAt(1)!];
+  const key = [kind, fy, ...ends.flatMap((s) => [s.a, s.iy, s.iz, stressModelKey(onMap(s))]), isWasmReady()].join('|');
+  let own = knownAlong.get(ef);
+  if (!own) knownAlong.set(ef, own = new Map());
+  let read = own.get(key);
+  if (read === undefined) own.set(key, read = alongVariable(ef, kind, outlineAt, fy));
+  return read;
+}
+
 type Curve = (t: number) => number;
 
 /** Each member's largest magnitude at a station over the envelope's two curves. */
@@ -100,6 +148,8 @@ export interface MemberMapSamples {
   /** Members whose stress is read over their section's bounding rectangle, and members with nothing to read it on. */
   bounds: number;
   unread: number;
+  /** Members of variable section, whose largest stress is the largest of the points read. */
+  sampled: number;
 }
 
 /**
@@ -113,20 +163,30 @@ export function sampleMemberMap(
   const peaks = new Map<number, number>();
   const fromEnvelope = envelope && !isStressKind(kind) ? envelopeSampler(envelope, kind) : null;
   const readsSigma = isStressKind(kind) && kind !== 'tauMax';
-  let max = 0, bounds = 0, unread = 0;
+  const model = resultsStore.screen.model ?? modelStore;
+  const outlineOf = memberOutlines(model.sections);
+  let max = 0, bounds = 0, unread = 0, sampled = 0;
   for (const id of envelope && isStressKind(kind) ? [] : ids) {
     const ef = forces.get(id);
     const sec = ef && getSectionProps(id);
     if (!ef || !sec || (kind === 'stressRatio' && sec.fy === null)) continue;
-    const section = readsSigma ? elementStressModel(id) : null;
-    if (readsSigma && !section) { unread++; continue; }
-    if (section?.basis === 'bounds') bounds++;
-    const own = fromEnvelope ? fromEnvelope(id) : { values: sampleElementValues(ef, kind, sec, section), peak: memberPeak(ef, kind, sec, section) };
+    const outline = isStressKind(kind) ? outlineOf(model.elements.get(id)!) : undefined;
+    let own: AlongMember | null;
+    if (typeof outline === 'function') {
+      own = variableStress(ef, kind, outline, sec.fy);
+      if (!own) { unread++; continue; }
+      sampled++;
+    } else {
+      const section = readsSigma && outline ? onMap(outline) : null;
+      if (readsSigma && !section) { unread++; continue; }
+      if (section?.basis === 'bounds') bounds++;
+      own = fromEnvelope ? fromEnvelope(id) : { values: sampleElementValues(ef, kind, sec, section), peak: memberPeak(ef, kind, sec, section) };
+    }
     if (!own) continue;
     const peak = own.values.reduce((a, b) => Math.max(a, b), own.peak);
     samples.set(id, own.values);
     peaks.set(id, peak);
     max = Math.max(max, peak);
   }
-  return { samples, peaks, max: kind === 'stressRatio' ? 1 : max, bounds, unread };
+  return { samples, peaks, max: kind === 'stressRatio' ? 1 : max, bounds, unread, sampled };
 }

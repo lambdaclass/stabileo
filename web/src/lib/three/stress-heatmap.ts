@@ -47,6 +47,21 @@ interface SectionProps {
   fy: number | null;
 }
 
+/** A stress measure at one station, from its forces and the section there. */
+export function stressMeasure(
+  variable: HeatmapVariable, f: { n: number; vy: number; vz: number; torsion: number; my: number; mz: number }, sec: SectionProps, section: SectionStressModel | null,
+): number {
+  const { tauMax } = computeSectionStress(f.n, f.vy, f.vz, f.torsion, f.my, f.mz, sec.A, sec.Iz, sec.Iy, sec.h, sec.b);
+  if (variable === 'tauMax') return tauMax;
+  if (!section) return NaN;
+  const at = onSection(f);
+  const { max, min } = section(at.n, at.my, at.mz);
+  const sigmaMax = Math.max(max, -min) * 1000; // MPa → kPa
+  if (variable === 'sigmaMax') return sigmaMax;
+  const vonMises = Math.sqrt(sigmaMax * sigmaMax + 3 * tauMax * tauMax);
+  return variable === 'vonMises' ? vonMises : vonMises / sec.fy!;
+}
+
 /**
  * Compute the heatmap value at a given t ∈ [0,1] along an element.
  * Returns the raw (unsigned) value for normalization.
@@ -91,15 +106,7 @@ export function sampleValue(ef: ElementForces3D, variable: HeatmapVariable, t: n
       const Mx = evaluateDiagramAt(ef, 'torsion', t);
       const My = evaluateDiagramAt(ef, 'momentY', t);
       const Mz = evaluateDiagramAt(ef, 'momentZ', t);
-      const { tauMax } = computeSectionStress(N, Vy, Vz, Mx, My, Mz, sec.A, sec.Iz, sec.Iy, sec.h, sec.b);
-      if (variable === 'tauMax') return tauMax;
-      if (!section) return NaN;
-      const at = onSection({ n: N, my: My, mz: Mz });
-      const { max, min } = section(at.n, at.my, at.mz);
-      const sigmaMax = Math.max(max, -min) * 1000; // MPa → kPa
-      if (variable === 'sigmaMax') return sigmaMax;
-      const vonMises = Math.sqrt(sigmaMax * sigmaMax + 3 * tauMax * tauMax);
-      return variable === 'vonMises' ? vonMises : vonMises / sec.fy!;
+      return stressMeasure(variable, { n: N, vy: Vy, vz: Vz, torsion: Mx, my: My, mz: Mz }, sec, section);
     }
   }
 }

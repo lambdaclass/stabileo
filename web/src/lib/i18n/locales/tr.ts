@@ -6009,6 +6009,7 @@ const tr: Translations = {
   'mstress.basis': 'Esas',
   'mstress.boundsHint': "Geometrisi olmayan kesit: sınırlayıcı dikdörtgeni üzerinden okunur. Simetrik değilse gerçek gerilme daha büyük olabilir",
   'mstress.unread': "Kesitinin gerilmenin okunacağı bir dış hattı olmayan {n} çubuk: atlandı.",
+  'mstress.sampled': "Değişken kesitli {n} çubuk: gösterilen gerilme, her çubuk boyunca okunan noktaların en büyüğüdür.",
   'mstress.noOutline': "Kesitin gerilmenin okunacağı bir dış hattı yok.",
   'mstress.note': 'σ = N/A artı her iki düzlemde eğilme, kesitin geometrisi üzerinden (tam atalet tensörüyle, böylece bir korniyer geometrik eksenlerine göre okunmaz). Her istasyonda kesitteki en büyük çekme ve en büyük basınç. Ekrandaki sonuç kümesi için. * : sınırlayıcı dikdörtgen üzerinden okundu.',
   'contour.atNodes': 'Düğümlerde',

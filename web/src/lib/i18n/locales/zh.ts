@@ -6924,6 +6924,7 @@ const zh: Translations = {
   "mstress.basis": "依据",
   "mstress.boundsHint": "无几何的截面：按其外包矩形读取。若截面不对称，实际应力可能更大",
   "mstress.unread": "有 {n} 根杆件的截面没有可供读取应力的轮廓：已跳过。",
+  "mstress.sampled": "{n} 根变截面杆件：所示应力为沿每根杆件读取的各点中的最大值。",
   "mstress.noOutline": "截面没有可供读取应力的轮廓。",
   "mstress.note": "σ = N/A 加上两个平面内的弯曲，按截面几何计算（采用完整惯性张量，因此角钢不按其几何轴读取）。在每个截面位置，给出截面上的最大拉应力和最大压应力。针对屏幕上显示的结果集。* ：按外包矩形读取。",
   "contour.atNodes": "在节点处",
