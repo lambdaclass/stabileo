@@ -13,6 +13,8 @@
  * - despiece: `drawFreeBody`, as on screen;
  * - M, V, N: each member's diagram in its own plane (the side the 3D view draws it on), the
  *   largest value of each member written; both bending planes when both carry load;
+ * - axialColor, colorMap: the members coloured by their axial force, or by the quantity of the
+ *   colour map along them, each with its value and a key (`figure-member-map.ts`);
  * - deformed: the deflected members, at the reader's scale, or at true scale scaled so the largest
  *   movement reads at about a twentieth of the structure, with the largest displacements written;
  * - shellMap (PRO): the shells painted by one of their results, each element its own value, with
@@ -25,7 +27,7 @@
 import { modelStore, resultsStore, uiStore } from '../store';
 import { computeLocalAxes3D } from '../engine/local-axes-3d';
 import { projectNodeToScene, shouldProjectModelToXZ } from '../geometry/coordinate-system';
-import { computeDiagram3D, computeGlobalMax3D, envelopeDiagrams3D, getDiagramLocalDirection, type Diagram3DKind, type ElementDiagram3D } from '../engine/diagrams-3d';
+import { hasUnsignedForces, computeDiagram3D, computeGlobalMax3D, envelopeDiagrams3D, getDiagramLocalDirection, type Diagram3DKind, type ElementDiagram3D } from '../engine/diagrams-3d';
 import { computeDiagramDisplayDirection } from '../three/diagram-render-3d';
 import { computeDeformedShape3DPair, type ElementEI } from '../three/deformed-shape-3d';
 import { eiOf } from '../engine/member-deflection';
@@ -36,6 +38,10 @@ import { createLabelCollector } from '../canvas/label-layout';
 import { t as tr } from '../i18n';
 import { drawHiddenLabelsNote } from './hidden-labels-note';
 import { drawShellMap, type DrawShells } from './figure-shell-map';
+import { axialFigureColour, drawAxialKey, drawMapKey, drawMapWithheld, mapFigureColour } from './figure-member-map';
+import { axialPaintLabel, envelopeAxialRanges, signedAxialRange } from '../viewport/axial-paint';
+import { isStressKind, memberMapKind, memberMapText } from '../viewport/member-map';
+import { sampleMemberMap } from '../viewport3d/member-map-samples';
 import { addMemberTags } from '../canvas/member-tags';
 import { freeBodyActions3D } from '../viewport3d/free-body-3d';
 import { fixedQuantity, displacementText } from '../utils/unit-format';
@@ -368,6 +374,60 @@ export function createFigure3DRenderer(): Figure2DRenderer {
             labels.add({ text: displacementText(Math.hypot(d.ux, d.uy, d.uz), 2, uiStore.unitSystem), colour: '#7fd4cc', font: 'bold 10.5px sans-serif', box: { x: s.x + 6, y: s.y - 6, width: 0, height: 0, dirX: 0, dirY: -1, priority: Math.hypot(d.ux, d.uy, d.uz), anchorX: 'left', sweep: 'any' } });
           }
         }
+        drawMemberTags();
+        flushLabels();
+        return;
+      }
+
+      if ((content === 'axialColor' || content === 'colorMap') && r3d) {
+        const env = envelopeOf(r3d);
+        const segOf = new Map(fbData.members.map((m, i) => [m.id, memberSegs[i]!] as const));
+        const ends = memberSegs.flatMap((s) => [{ x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }]);
+        const stroke = (s: typeof memberSegs[number], colour: string, from = 0, to = 1) => {
+          ctx.beginPath();
+          ctx.moveTo(s.x1 + (s.x2 - s.x1) * from, s.y1 + (s.y2 - s.y1) * from);
+          ctx.lineTo(s.x1 + (s.x2 - s.x1) * to, s.y1 + (s.y2 - s.y1) * to);
+          ctx.strokeStyle = colour; ctx.stroke();
+        };
+        const write = (s: typeof memberSegs[number], text: string, priority: number) => {
+          const dx = s.x2 - s.x1, dy = s.y2 - s.y1, l = Math.hypot(dx, dy) || 1;
+          const n = dx >= 0 ? { x: dy / l, y: -dx / l } : { x: -dy / l, y: dx / l };
+          labels.add({ text, colour: '#f4f7fa', font: 'bold 10.5px sans-serif', box: { x: (s.x1 + s.x2) / 2 + n.x * 10, y: (s.y1 + s.y2) / 2 + n.y * 10 + 4, width: 0, height: 0, dirX: n.x, dirY: n.y, priority, anchorX: 'center', sweep: 'any' } });
+        };
+        const forces = new Map(r3d.elementForces.map((f) => [f.elementId, f]));
+        drawMembers('#8fa3b3', 1.4);
+        ctx.save();
+        ctx.lineWidth = 4;
+        if (content === 'axialColor') {
+          const envelope = env ? envelopeAxialRanges(env.axial) : null;
+          let mixed = false;
+          for (const [id, seg] of segOf) {
+            const ef = forces.get(id);
+            const range = !ef || r3d.magnitude || hasUnsignedForces(ef) ? null
+              : envelope ? envelope.get(id) : signedAxialRange(() => computeDiagram3D(ef, 'axial'));
+            if (!range) { write(seg, tr('whatif.paint.axialUnavailable'), 0); continue; }
+            mixed ||= range.mixed;
+            stroke(seg, axialFigureColour(range, opts.style));
+            if (opts.values && range.peak > 0) write(seg, axialPaintLabel(range, uiStore.unitSystem), range.peak);
+          }
+          drawAxialKey(ctx, ends, opts.style, mixed);
+        } else {
+          const kind = memberMapKind(resultsStore.colorMapKind, true);
+          if (env && isStressKind(kind)) drawMapWithheld(ctx, ends);
+          else {
+            const { samples, peaks, max } = sampleMemberMap(segOf.keys(), forces, kind, env);
+            const shown = isStressKind(kind) && kind !== 'stressRatio' ? 1e-3 : 1;
+            let over = false;
+            for (const [id, values] of samples) {
+              const seg = segOf.get(id)!, peak = peaks.get(id)!, n = values.length - 1;
+              over ||= peak > max;
+              if (max > 1e-10) for (let k = 0; k < n; k++) stroke(seg, mapFigureColour(Math.max(values[k]!, values[k + 1]!) / max, opts.style), k / n, (k + 1) / n);
+              if (opts.values && peak > 1e-9) write(seg, memberMapText(kind, peak * shown), peak);
+            }
+            drawMapKey(ctx, ends, kind, max * shown, over, opts.style);
+          }
+        }
+        ctx.restore();
         drawMemberTags();
         flushLabels();
         return;

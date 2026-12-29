@@ -226,6 +226,33 @@ test.describe('Básico exports', () => {
     expect(readFileSync(png.path).subarray(1, 4).toString()).toBe('PNG');
   });
 
+  for (const space of [false, true]) test(`@smoke member colour and colour map export with their values and key, in ${space ? '3D' : '2D'}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await openProject(page);
+    await page.evaluate((id) => window.__stabileoActions.loadExample(id), space ? '3d-portal-frame' : 'portal-frame');
+    await page.evaluate(() => window.__stabileoActions.solve());
+    for (const content of ['axialColor', 'colorMap']) {
+      await page.getByTestId('hdr-project').click();
+      if (!(await page.getByTestId('export-drawings').isVisible())) await page.getByTestId('hdr-project').click();
+      await page.getByTestId('export-drawings').click();
+      await page.getByTestId('view-export-format-svg').click();
+      const section = page.getByTestId('view-export-content');
+      if (!(await section.getByTestId('view-export-model').isVisible())) await section.locator('summary').click();
+      for (const c of ['model', 'reactions', 'despiece', 'moment', 'shear', 'axial', 'deformed', 'axialColor', 'colorMap']) {
+        await page.getByTestId(`view-export-${c}`).setChecked(c === content);
+      }
+      const file = await download(page, () => page.getByTestId('view-export-download').click());
+      const svg = readFileSync(file.path, 'utf8');
+      if (content === 'axialColor') {
+        expect(svg).toContain('Tension (+)');
+        expect(svg).toMatch(/>-\d+\.\d kN</);
+      } else {
+        expect(svg).toMatch(/>\d+(\.\d+)? (kN·m|kN)</);
+        expect(svg).toContain('rgb(255,0,0)');
+      }
+    }
+  });
+
   test('the report carries the chosen parts: kinematics, free body and diagrams', async ({ page }) => {
     test.setTimeout(120_000);
     await openProject(page);
