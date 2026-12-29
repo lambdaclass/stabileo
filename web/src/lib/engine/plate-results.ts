@@ -7,7 +7,8 @@
  * Each element of a mesh has local axes of its own (x along its first edge), so its local moments
  * cannot be compared with its neighbour's. The extremes here are read in the plate's axes: u along
  * the outline's first side, n its normal, v = n × u (`model/physical/plate.ts#frameOfLoop`). Each
- * element's moments and membrane forces in global axes (`shell-results.ts`) are turned to them.
+ * element's moments and membrane forces in global axes (`shell-results.ts`) are turned to them. A
+ * positive moment pulls the face opposite n, whichever way each element's own normal points.
  * A curved quad has no global components here, and is counted as left out.
  *
  * Nothing is smoothed: the values are the elements' own, at their centres, so a jump between two
@@ -62,11 +63,12 @@ export function plateSummary(
       const key = `${row.kind === 'quad' ? 'q' : 'p'}${row.id}`;
       if (!keys.has(key)) continue;
       if (!row.global) { if (sets[0]!.result === result) leftOut++; continue; }
-      const { moment, stress } = row.global;
+      const { moment, stress, normal } = row.global;
       const t = row.thickness;
-      take('muu', comp(moment, frame.u, frame.u), key, name);
-      take('mvv', comp(moment, frame.v, frame.v), key, name);
-      take('muv', comp(moment, frame.u, frame.v), key, name);
+      const side = dot(normal, frame.n) < 0 ? -1 : 1;
+      take('muu', side * comp(moment, frame.u, frame.u), key, name);
+      take('mvv', side * comp(moment, frame.v, frame.v), key, name);
+      take('muv', side * comp(moment, frame.u, frame.v), key, name);
       take('nuu', comp(stress, frame.u, frame.u) * t, key, name);
       take('nvv', comp(stress, frame.v, frame.v) * t, key, name);
       take('nuv', comp(stress, frame.u, frame.v) * t, key, name);

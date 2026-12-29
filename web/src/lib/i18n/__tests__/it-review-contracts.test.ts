@@ -102,7 +102,7 @@ it.each(PUBLIC_LOCALES)('known wrong result: #2595 — %s retires the implemente
 
 it('known wrong result: #2595 — worked CIRSOC coefficients use Italian decimals and preserve clause numbering', () => {
   for (const [key, value] of Object.entries(italian)) {
-    if (/^(c301\.|steel\.tc\.calc\.)/.test(key)) expect(value, key).not.toMatch(/(?<![.\w])\d+\.\d+/u);
+    if (/^(c301\.|steel\.tc\.calc\.)/.test(key)) expect(value.replace(/(?<=\(|Tabella )\d\.\d(?:\.\d)?/g, ''), key).not.toMatch(/(?<![.\w])\d+\.\d+/u);
   }
   expect(italian['c301.f.cbDefault']).toMatch(/Cb = 1(?:,000)? \(F\.1\.1/);
 });

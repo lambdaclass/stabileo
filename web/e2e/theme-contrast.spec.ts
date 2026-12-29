@@ -49,7 +49,7 @@ function scan(page: Page, light: boolean): Promise<Finding[]> {
       if (!el || seen.has(el) || !/[\p{L}\p{N}]/u.test(text)) continue;
       seen.add(el);
       const cs = getComputedStyle(el);
-      if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.3) continue;
+      if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.3 || parseFloat(cs.fontSize) === 0) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
       if (el.closest('[disabled],[aria-disabled="true"],canvas,svg')) continue;

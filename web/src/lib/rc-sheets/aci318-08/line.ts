@@ -5,7 +5,7 @@ import { evaluateCutoff } from '../cutoff';
 import type { Fmt } from '../format';
 import { aci08Mat, castOver300, ldOf, ldhOf, minBeamSteel, tensionLapOf, type Aci08Set } from './basis';
 import { beamStrip, minArea } from './beam-flexure';
-import { beamRowFor } from './beam';
+import { allowedBars, beamRowFor } from './beam';
 import { phiVnOf, shearState } from './beam-shear';
 import { stripCapacity } from './section';
 import { beamChapter21, endRoom, faceStrengths, jointDiameters } from '../e060-seismic/beam';
@@ -38,7 +38,7 @@ export function lineCodeOf(set: Aci08Set): LineCode {
     },
     cutoff: (input) => {
       const r = evaluateCutoff({ ...input, fy: Math.min(input.fy, 420), edition: '2025' });
-      return r.legality === 'extraStirrups' && !set.cutWithStirrups ? { legality: 'illegal' } : r;
+      return (r.legality === 'extraStirrups' && !set.cutWithStirrups) || (r.legality === 'doubleArea' && set.ntc) ? { legality: 'illegal' } : r;
     },
     spanRow: beamRowFor(set),
     mandrel: (dia) => ACI_BENDS.mandrel(dia, 'longitudinal'),
@@ -66,7 +66,7 @@ export function lineCodeOf(set: Aci08Set): LineCode {
 export const lineFor = (set: Aci08Set) => {
   const code = lineCodeOf(set), chapter21: LineCode = { ...code, memberSurplus: undefined };
   return (given: BeamRow[], c: BeamContext, a: LineAdopted | undefined, fmt: Fmt): LineLayout => {
-    if (set.id !== 'e060' || !c.seismic?.e060) return layoutLine(given, c, a, fmt, code);
+    if (set.id !== 'e060' || !c.seismic?.e060) return layoutLine(given, allowedBars(c, set), a, fmt, code);
     const demands = given.map((r) => r.demand), diameters = jointDiameters(c.diameters, c.seismic.e060, demands);
     const lay = (list: readonly number[], from: BeamRow[]) => {
       const hoop = Math.max(...from.map((r) => r.proposed.stirrups.dia));

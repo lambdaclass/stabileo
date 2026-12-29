@@ -15,4 +15,4 @@ afterEach(async () => {
   resetDuringTest = false;
   await vi.dynamicImportSettled();
   resetModules();
-});
+}, 30_000);

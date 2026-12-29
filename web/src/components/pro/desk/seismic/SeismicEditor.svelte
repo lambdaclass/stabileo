@@ -18,6 +18,8 @@
   import { E060_JOINT } from '../../../../lib/rc-sheets/e060-seismic/rules';
   import SeismicRolesPlan from './SeismicRolesPlan.svelte';
 
+  /** `sheets`: beside the concrete sheets, which run the frame checks themselves. */
+  let { sheets = false }: { sheets?: boolean } = $props();
   const s = $derived.by(() => { void modelStore.designData; return seismicSettings(); });
   /** E.060 fixes both factors (21.7.2.1, 21.6.2.2). */
   const own = $derived.by(() => { void modelStore.designData; return sheetCode() === 'e060-2009'; });
@@ -84,6 +86,7 @@
     </table>
   </section>
 
+  {#if !sheets}
   <section class="se-card">
     <h5>{t('seisDes.checks')}</h5>
     <div class="se-row">
@@ -102,6 +105,7 @@
       </tbody></table><p class="se-hint">{t('seisDes.jointsHint')}</p>{/if}
     {/if}
   </section>
+  {/if}
 </div>
 
 <style>

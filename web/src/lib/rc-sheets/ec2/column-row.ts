@@ -2,11 +2,12 @@ import { ec2ColumnSolve, type Ec2ColumnDemand, type Ec2ColumnInput, type Ec2Dema
 import { CRITERION } from '../criteria';
 import { ec2CreepCoefficient } from '../../engine/design/eurocode/ec2-params';
 import { barArea, roundDown } from '../bars';
-import { COLUMN_PRACTICAL_CLEAR, columnBarsClear, growColumn, heldBars as symmetricHeld, layoutDias, pickPractical } from '../column-layout';
+import { COLUMN_PRACTICAL_CLEAR, columnBarsClear, growColumn, heldBars as symmetricHeld, layoutDias, pitchOf, pickPractical } from '../column-layout';
 import { columnShearSummary, stackPattern, unverifiedColumn, barCount, barsInTension, columnArea, columnBars, columnLabel, innerCrossties, patternInner, tieLabel, tiesClear, type ColumnContext, type ColumnDemand, type ColumnRow, type StackPlace } from '../column-row';
 import type { Fmt } from '../format';
 import { allowedTie, check, missingForceCheck, nextTie, ratioOf, tieDiametersOf, tieFloorOf, tieSpacingWithin, type CheckLine, type ColumnAdopted, type ComboTable, type Step, type StepGroup, isGenerous } from '../types';
 import { EC2_BENDS, lapLength, matOf, minClear, shearCapacity, type Ec2Set, type Mat } from './basis';
+import { ruleTexts, tieLimits } from './rules';
 import { stockLapBasis, stackStep, stepCheck } from '../column-stack';
 
 const KPA = 1000;
@@ -30,8 +31,7 @@ export const unbraced = (d: ColumnDemand): boolean => !!d.sway && !d.sway.second
 export const tieDiaMin = (longDia: number) => Math.max(6, longDia / 4);
 const stockTie = (c: ColumnContext, dia: number) => allowedTie(c, tieDiaMin(dia)) ?? tieDiametersOf(c).at(-1)!;
 
-export const tieSpacingMax = (thinnest: number, b: number, h: number) => Math.min((20 * thinnest) / 1000, Math.min(b, h), 0.4);
-export const TIE_REDUCTION = 0.6;
+const tieMaxOf = (set: Ec2Set, thinnest: number, b: number, h: number) => { const t = tieLimits(set, thinnest, b, h); return t.reduction * t.scl; };
 
 /** The face bars a link or crosstie holds so none is more than 150 mm from a held bar (9.5.3(6)), symmetric about the face's middle. */
 export function heldBars(side: number, n: number, cornerDia: number, c: ColumnContext, tie: number): number[] {
@@ -50,10 +50,10 @@ function outerClear(d: ColumnDemand, c: ColumnContext, a: ColumnAdopted): number
   return Math.min(gap(d.b, a.nx, Math.max(a.corner, a.dx)), gap(d.h, a.ny, Math.max(a.corner, a.dy)));
 }
 
-function evenLayout(d: ColumnDemand, c: ColumnContext, dia: number, pitch: number): ColumnAdopted {
+function evenLayout(set: Ec2Set, d: ColumnDemand, c: ColumnContext, dia: number, pitch: number): ColumnAdopted {
   const tie = stockTie(c, dia);
   const n = (side: number) => Math.max(0, Math.ceil((side - 2 * coverToBar(c, tie, dia)) / pitch) - 1);
-  return { eurocodeBends: true, corner: dia, nx: n(d.b), dx: dia, ny: n(d.h), dy: dia, tieDia: tie, tieSpacing: Math.max(tieFloorOf(c), roundDown(TIE_REDUCTION * tieSpacingMax(dia, d.b, d.h))) };
+  return { eurocodeBends: true, corner: dia, nx: n(d.b), dx: dia, ny: n(d.h), dy: dia, tieDia: tie, tieSpacing: Math.max(tieFloorOf(c), roundDown(tieMaxOf(set, dia, d.b, d.h))) };
 }
 
 export interface ColumnModel { input: Ec2ColumnInput; l0: ReturnType<typeof effectiveLength>; phiInf: number; section: { b: number; h: number } }
@@ -115,7 +115,7 @@ function propose(set: Ec2Set, d: ColumnDemand, c: ColumnContext, model: ColumnMo
   };
   if (pattern) for (const inner of patternInner(pattern)) {
     for (const dia of [...dias].filter((x) => x <= pattern.maxDia).sort((p, q) => p - q)) {
-      const a = { ...evenLayout(d, c, dia, 0.3), nx: pattern.nx, ny: pattern.ny, ...(inner ? { inner: { ...inner, dia } } : {}) };
+      const a = { ...evenLayout(set, d, c, dia, 0.3), nx: pattern.nx, ny: pattern.ny, ...(inner ? { inner: { ...inner, dia } } : {}) };
       if (fine(a)) { const s = shearFix(a); return { layout: s.a, iterations: s.it }; }
     }
   }
@@ -123,7 +123,7 @@ function propose(set: Ec2Set, d: ColumnDemand, c: ColumnContext, model: ColumnMo
   for (const inside of [false, true]) {
     const ok: Array<{ a: ColumnAdopted; it: number }> = [];
     for (const dia of dias.length ? dias : [16]) {
-      let a = evenLayout(d, c, dia, 0.3), it = 0;
+      let a = evenLayout(set, d, c, dia, 0.3), it = 0;
       if (!clearOk(d, c, a)) continue;
       while (!fine(a) && it < 40) {
         const g = growColumn(d, a, c.cover, dia, (x) => clearOk(d, c, x) && columnArea(x) <= asMax + 1e-6, inside, c.aggregate);
@@ -140,7 +140,7 @@ function propose(set: Ec2Set, d: ColumnDemand, c: ColumnContext, model: ColumnMo
     if (pick) return { layout: pick.a, iterations: pick.it };
   }
   if (densest) return { layout: shearFix(densest).a, iterations: 0, exhausted: true };
-  return { layout: evenLayout(d, c, dias[dias.length - 1] ?? 25, 0.15), iterations: 0, exhausted: true };
+  return { layout: evenLayout(set, d, c, dias[dias.length - 1] ?? 25, 0.15), iterations: 0, exhausted: true };
 }
 
 export function makeColumnRow(set: Ec2Set) {
@@ -167,12 +167,14 @@ export function makeColumnRow(set: Ec2Set) {
     const ct = crossties(d, a, c), ict = innerCrossties(d, a, c);
     const ctText = `${ct.x} (b) · ${ct.y} (h)${ict.x + ict.y ? ` · ${ict.x} (b, 2) · ${ict.y} (h, 2)` : ''}`;
     const longest = Math.max(...layoutDias(a)), thinnest = Math.min(...layoutDias(a));
-    const sclMax = tieSpacingMax(thinnest, d.b, d.h), tieMax = TIE_REDUCTION * sclMax;
+    const limits = tieLimits(set, thinnest, d.b, d.h), tieMax = limits.reduction * limits.scl, texts = ruleTexts(set);
+    const tieClause = limits.reduction < 1 ? '9.5.3(3), 9.5.3(4)' : '9.5.3(3)';
     const tieDiaOk = a.tieDia >= tieDiaMin(longest) - 1e-9;
     const tiesSpaced = tieSpacingWithin(a.tieSpacing, tieFloorOf(c), tieMax);
     const tieOk = tiesSpaced && tieDiaOk;
     const spacingOk = clearOk(d, c, a);
     const rhoOk = area >= asMin - 1e-6 && area <= asMax + 1e-6;
+    const pitch = Math.max(...([[d.b, a.nx], [d.h, a.ny]] as const).map(([side, n]) => pitchOf(side - 2 * coverToBar(c, a.tieDia, a.corner), n)));
     const barMinOk = thinnest >= set.colBarMin;
     const puMax = Math.max(0, ...d.cases.map((k) => k.pu));
     const compressionDominated = puMax > 0.1 * c.mat.fc * KPA * Ac;
@@ -187,12 +189,13 @@ export function makeColumnRow(set: Ec2Set) {
       check('rcSheets.v.rhoMax', area <= asMax + 1e-6, { clause: '9.5.2(3)', demand: `${fmt((area / (Ac * 1e4)) * 100)} %`, capacity: `≤ ${fmt(set.p.colMaxRatio * 100, 0)} %` }),
       check('rcSheets.ec2.v.colBarMin', barMinOk, { clause: '9.5.2(1)', demand: `Ø${thinnest}`, capacity: `≥ Ø${set.colBarMin}` }),
       check('rcSheets.v.colSpacing', spacingOk, { clause: '8.2(2)' }),
+      ...(set.colBarGapMax ? [check('rcSheets.v.colMaxPitch', pitch <= set.colBarGapMax + 1e-9, { clause: '9.5.2(1)', demand: `${fmt(pitch * 100, 1)} cm`, capacity: `≤ ${fmt(set.colBarGapMax * 100, 0)} cm` })] : []),
       ...(!adopted && first.exhausted ? [check('rcSheets.v.colNoLayout', false, { clause: '8.2(2), 9.5.2(3)', demand: `${fmt(Math.max(ast, asMin))} cm²`, capacity: `≤ ${fmt(area)} cm²` })] : []),
       columnShearSummary(d.cases, sh, 'x', fmt, '6.2.2(1), 6.2.3(3)'),
       columnShearSummary(d.cases, sh, 'y', fmt, '6.2.2(1), 6.2.3(3)'),
       check('rcSheets.v.tieDia', tieDiaOk, { clause: '9.5.3(1)', demand: `Ø${a.tieDia}`, capacity: `≥ ${fmt(tieDiaMin(longest), 1)} mm` }),
       ...(!tieDiaOk && allowedTie(c, tieDiaMin(longest)) === null ? [check('rcSheets.v.tieList', false, { clause: '9.5.3(1)', demand: `≥ ${fmt(tieDiaMin(longest), 1)} mm`, capacity: tieDiametersOf(c).map((x) => `Ø${x}`).join(' ') })] : []),
-      check('rcSheets.v.tieSpacing', tiesSpaced, { clause: '9.5.3(3), 9.5.3(4)', demand: `${fmt(a.tieSpacing * 100, 1)} cm`, capacity: `${fmt(tieFloorOf(c) * 100, 1)} ≤ s ≤ 0.6 × ${fmt(sclMax * 100, 1)} = ${fmt(tieMax * 100, 1)} cm` }),
+      check('rcSheets.v.tieSpacing', tiesSpaced, { clause: tieClause, demand: `${fmt(a.tieSpacing * 100, 1)} cm`, capacity: `${fmt(tieFloorOf(c) * 100, 1)} ≤ s ≤ ${limits.reduction < 1 ? `${limits.reduction} × ${fmt(limits.scl * 100, 1)} = ` : ''}${fmt(tieMax * 100, 1)} cm` }),
       check('rcSheets.v.crossties', true, { clause: '9.5.3(6)', capacity: ctText }),
       ...(stack.fromBelow ? [check('rcSheets.ec2.v.colLap', true, { clause: '8.7.3, 9.5.3(4)', capacity: `${fmt(lap * 100, 0)} cm (Ø${mixed ? `${stack.belowDia}/` : ''}${longest})` })] : []),
       ...((x) => (x ? [x] : []))(stepCheck(step, fmt, CRITERION)),
@@ -221,12 +224,12 @@ export function makeColumnRow(set: Ec2Set) {
           ec2SwayStep(d, fmt),
         ],
       },
-      ...(gov ? [slenderSteps(gov, fmt)] : []),
+      ...(gov ? [slenderSteps(set, gov, fmt)] : []),
       {
         title: 'rcSheets.g.interaction',
         steps: [
           { label: 'rcSheets.s.tuples', formula: '(NEd, MEd,x, MEd,y) i · j', value: String(model.input.demands.length) },
-          { label: 'rcSheets.ec2.s.asColumn', formula: 'As,min = max(0.10·NEd/fyd; 0.002·Ac) (9.5.2(2)) ≤ As ≤ 0.04·Ac (9.5.2(3))', value: `${fmt(asMin)} ≤ ${fmt(ast)} ≤ ${fmt(asMax)} cm²`, ok: !impossible },
+          { label: 'rcSheets.ec2.s.asColumn', formula: `${texts.colMin} (9.5.2(2)) ≤ As ≤ 0.04·Ac (9.5.2(3))`, value: `${fmt(asMin)} ≤ ${fmt(ast)} ≤ ${fmt(asMax)} cm²`, ok: !impossible },
           { label: 'rcSheets.s.adopted', formula: columnLabel(a), value: `${fmt(area)} cm²`, ok: rhoOk && ratio <= 1 + 1e-6 },
           { label: 'rcSheets.ec2.s.planeSteel', formula: 'As,x · As,y', value: planeSteel(a).map((x) => fmt(x * 1e4)).join(' · ') + ' cm²' },
           { label: 'rcSheets.s.colSpacing', formula: `max(Ø; dg + 5 mm; 20 mm), dg = ${fmt(c.aggregate ?? 20, 0)} mm (8.2(2))`, value: '', ok: spacingOk },
@@ -237,7 +240,7 @@ export function makeColumnRow(set: Ec2Set) {
         title: 'rcSheets.g.ties',
         steps: [
           { label: 'rcSheets.s.tieDia', formula: 'Øt ≥ max(6 mm; Ømax/4) (9.5.3(1))', value: `Ø${a.tieDia}`, ok: tieDiaOk },
-          { label: 'rcSheets.ec2.s.tieSpacing', formula: 's ≤ 0.6·min(20·Ømin; min(b, h); 400 mm) (9.5.3(3), (4))', value: `${tieLabel(a)} ≤ ${fmt(tieMax * 100, 1)} cm`, ok: a.tieSpacing <= tieMax + 1e-6 },
+          { label: 'rcSheets.ec2.s.tieSpacing', formula: `${texts.tieSpacing} (${tieClause})`, value: `${tieLabel(a)} ≤ ${fmt(tieMax * 100, 1)} cm`, ok: a.tieSpacing <= tieMax + 1e-6 },
           { label: 'rcSheets.ec2.s.crossties', formula: '≤ 150 mm (9.5.3(6))', value: ctText },
           { label: 'rcSheets.s.colShear', formula: 'VRd = max(VRd,c(σcp); min(VRd,s; VRd,max)) (6.2.2, 6.2.3)', value: fmt(Math.max(shearX, shearY), 3), ok: shearX <= 1 + 1e-6 && shearY <= 1 + 1e-6 },
           ...(stack.fromBelow ? [{ label: 'rcSheets.ec2.s.colLap', formula: 'l0 = α6·lb,rqd ≥ max(0.3·α6·lb,rqd; 15·Ø; 200 mm), α6 = 1.5 (8.7.3)', value: `${fmt(lap * 100, 0)} cm` }] : []),
@@ -275,10 +278,11 @@ function ec2SwayStep(d: ColumnDemand, f: Fmt): Step {
   return { label: 'rcSheets.ec2.s.unbraced', formula: 'Q > 1/11 (5.8.2(6)): l0 by Eq. 5.16, C = 0.7, MEd = M02 + M2 (5.8.3.1, 5.8.8.2)', value: q };
 }
 
-function slenderSteps(g: Ec2DemandReading, f: Fmt): StepGroup {
+function slenderSteps(set: Ec2Set, g: Ec2DemandReading, f: Fmt): StepGroup {
+  const texts = ruleTexts(set);
   const ax = (name: string, r: Ec2DemandReading['planes'][number]): Step[] => [
-    { label: 'rcSheets.s.slenderness', formula: `${name}: λ = l0/i = l0·√12/h; λlim = 20·A·B·C/√n, B = 1.1, C = 1.7 − rm (5.8.3.1)`, value: `${f(r.lambda, 1)} ≤ ${f(Number.isFinite(r.lambdaLim) ? r.lambdaLim : 0, 1)}?`, ok: !r.slender },
-    { label: 'rcSheets.ec2.s.firstOrder', formula: `M01, M02 + NEd·ei, ei = l0/400 (5.2(7)); e0 = max(h/30; 20 mm) (6.1(4))`, value: `${f(r.M01)} · ${f(r.M02)} kN·m; ei = ${f(r.ei * 1000, 1)} mm` },
+    { label: 'rcSheets.s.slenderness', formula: `${name}: λ = l0/i = l0·√12/h; ${texts.lambdaLim} (5.8.3.1)`, value: `${f(r.lambda, 1)} ≤ ${f(Number.isFinite(r.lambdaLim) ? r.lambdaLim : 0, 1)}?`, ok: !r.slender },
+    { label: 'rcSheets.ec2.s.firstOrder', formula: `M01, M02 + NEd·ei, ei = l0/400 (5.2(7)); ${texts.e0} (6.1(4))`, value: `${f(r.M01)} · ${f(r.M02)} kN·m; ei = ${f(r.ei * 1000, 1)} mm` },
     ...(r.slender ? [{ label: 'rcSheets.s.magnifier', formula: 'M2 = NEd·(1/r)·l0²/10, 1/r = Kr·Kφ·εyd/(0.45·d); MEd = max(M02; M0e + M2; M01 + M2/2) (5.8.8)', value: `M2 = ${f(r.M2)} → MEd = ${f(r.MEd)} kN·m` }] : [{ label: 'rcSheets.ec2.s.med', formula: 'MEd = max(M02; NEd·e0)', value: `${f(r.MEd)} kN·m` }]),
   ];
   return { title: 'rcSheets.g.slenderness', steps: [{ label: 'rcSheets.s.governs', formula: `NEd = ${f(g.demand.N, 1)} kN`, value: g.demand.combination ?? '' }, ...ax('x', g.planes[0]!), ...(g.planes[1] ? ax('y', g.planes[1]) : [])] };

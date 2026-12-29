@@ -8,6 +8,7 @@
    * while the last picture stays drawn (`screen-hold`).
    */
   let { docked = false }: { docked?: boolean } = $props();
+  import { forceSymbol } from '../lib/i18n/force-symbols';
   import { uiStore, modelStore, resultsStore } from '../lib/store';
   import { whatIf } from '../lib/store/whatif.svelte';
   import { showDiagram } from '../lib/store/view-mode';
@@ -45,7 +46,7 @@
   /* The members painted by what they carry: tension and compression, the moment, or how near yield. */
   type Paint = { key: string; label: string; title: string; diagram: 'axialColor' | 'colorMap'; kind?: 'moment' | 'momentY' | 'stressRatio' };
   const paints = $derived<Paint[]>([
-    { key: 'axial', label: `${F2D.axial} ±`, title: t('whatif.paint.axial'), diagram: 'axialColor' },
+    { key: 'axial', label: `${forceSymbol(F2D.axial)} ±`, title: t('whatif.paint.axial'), diagram: 'axialColor' },
     { key: 'moment', label: `|${is3D ? 'My' : F2D.moment}|`, title: t('whatif.paint.moment'), diagram: 'colorMap', kind: is3D ? 'momentY' : 'moment' },
     { key: 'ratio', label: 'σ/fy', title: t('whatif.paint.ratio'), diagram: 'colorMap', kind: 'stressRatio' },
   ]);
@@ -151,7 +152,7 @@
         <div class="wif-results">
           {#each diagrams as item (item.d)}
             <button class="wif-res-btn" class:active={resultsStore.screen.diagram === item.d}
-              title={item.title} onclick={() => showDiagram(item.d)} data-testid="whatif-diagram-{item.d}">{item.label}</button>
+              title={item.title} onclick={() => showDiagram(item.d)} data-testid="whatif-diagram-{item.d}">{forceSymbol(item.label)}</button>
           {/each}
         </div>
         <div class="wif-paints">

@@ -5,6 +5,7 @@ import { authStore } from '../store/auth.svelte';
 import { setUsageContext, trackUsage, installUsageLifecycle } from './usage';
 import { solveSignal } from './solve-signal.svelte';
 import { analysisFinished, watchActivity } from '../tracking/activity.svelte';
+import { communityInvite } from '../community/invite.svelte';
 
 export function appModeLabel(): string {
   const m = uiStore.appMode;
@@ -22,7 +23,7 @@ export function sizeBucket(n: number): string {
 export function noteSolve(ok: boolean, startedAt: number): void {
   if (!__PUBLIC_FEATURES__.accounts) return;
   solveSignal.bump(ok);
-  analysisFinished(ok);
+  if (analysisFinished(ok, Date.now() - (performance.now() - startedAt))) communityInvite.offer();
   trackUsage('solve', {
     outcome: ok ? 'ok' : 'error',
     ms: Math.round(performance.now() - startedAt),

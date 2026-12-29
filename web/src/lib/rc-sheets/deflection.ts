@@ -10,7 +10,7 @@
  * displacements, `k = δ·E·h³/12` per metre. Both stay put when the section changes, which is what
  * lets a resize ask a smaller or deeper member the same question.
  */
-import type { Aci08Set } from './aci318-08/basis';
+import type { Aci08Set, NtcRules } from './aci318-08/basis';
 import { roofServiceLabel } from './missing-input';
 import type { BeamDemand, BeamRow } from './beam-row';
 import type { SlabDemand, SlabFace, SlabRow } from './slab-row';
@@ -335,7 +335,7 @@ function aciMinDepth(x: Pick<DeflectionInput, 'member' | 'L' | 'ends' | 'fy' | '
     return { h: (x.L / den) * fyF, formula: `ℓ/${f(den, den % 1 ? 1 : 0)}·(0.4 + fy/700) = ${f(x.L, 2)}/${f(den, den % 1 ? 1 : 0)}·${f(fyF, 2)}`, clause: old ? old.ref('Tabla 9.5(a)') : beam ? t('Table 9.3.1.1', 'Tabla 9.3.1.1') : t('Table 7.3.1.1', 'Tabla 7.3.1.1') };
   }
   const w = x.twoWay;
-  const floorB = cirsoc ? 0.12 : 0.125;
+  const floorB = cirsoc ? 0.12 : old?.ntc && w.alphaFm !== null && w.alphaFm > 0.2 ? 0.13 : 0.125;
   if (w.alphaFm !== null && w.alphaFm > 0.2) {
     const beta = w.lnLong / Math.max(w.lnShort, 1e-6);
     const top = w.lnLong * (0.8 + x.fy / 1400);
@@ -346,7 +346,7 @@ function aciMinDepth(x: Pick<DeflectionInput, 'member' | 'L' | 'ends' | 'fy' | '
     const shape = w.alphaFm <= 2 ? `ℓn·(0.8 + fy/1400)/(36 + 5β(αfm − 0.2))` : `ℓn·(0.8 + fy/1400)/(36 + 9β)`;
     return { h, formula: `max(${shape}; ${f(floor * 1000, 0)} mm)${bump > 1 ? '·1.1' : ''}; αfm = ${f(w.alphaFm, 2)}, β = ${f(beta, 2)}, ℓn = ${f(w.lnLong, 2)} m`, clause: old ? old.ref('9.5.3.3') : t('Table 8.3.1.2, §8.3.1.2.1', 'Tabla 8.3.1.2, §8.3.1.2.1') };
   }
-  const rows: Array<[number, [number, number, number]]> = [[280, [33, 36, 36]], [420, [30, 33, 33]], old ? [520, [28, 31, 31]] : [550, [27, 30, 30]]];
+  const rows: Array<[number, [number, number, number]]> = [[280, [33, 36, 36]], [420, [30, 33, 33]], old?.ntc ? [560, [27, 30, 30]] : old ? [520, [28, 31, 31]] : [550, [27, 30, 30]]];
   const col = !w.exterior ? 2 : w.edgeBeams ? 1 : 0;
   const at = (fy: number) => {
     const [a, b] = fy <= 420 ? [rows[0]!, rows[1]!] : [rows[1]!, rows[2]!];
@@ -384,8 +384,8 @@ export const averagedInertia = (middle: number, ends: readonly number[]): number
 export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirsoc' | Aci08Set): DeflectionCode {
   const old = typeof edition === 'object' ? edition : undefined, cirsoc = edition === 'cirsoc';
   const T = (en: string, es: string, before: string) => (old ? old.ref(before) : cirsoc ? es : en);
-  const cracked = !!old?.crackedInertia;
-  const inertia: DeflectionMechanics['effectiveInertia'] = cracked ? crackedPastMcr : old ? bransonInertia : mech.effectiveInertia;
+  const cracked = !!old?.crackedInertia, ntc = old?.ntc;
+  const inertia: DeflectionMechanics['effectiveInertia'] = cracked ? crackedPastMcr : old && !ntc ? bransonInertia : mech.effectiveInertia;
   return serviceChecks((x, f) => {
       const s = resolved(x.settings, x.service);
       const min = aciMinDepth(x, cirsoc, f, old);
@@ -399,12 +399,12 @@ export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirso
       const clause = T('§24.2, Table 24.2.2', '§24.2, Tabla 24.2.2', '9.5.2, Tabla 9.5(b)');
       if (!x.service) return noService('rcSheets.v.deflectionNoService', clause, [depthStep, why], x.refusal);
       const st = combinedStates(x.service, s.sustained);
-      const Ec = 4700 * Math.sqrt(x.fc) * 1000;
+      const Ec = (ntc?.ec(x.fc) ?? 4700 * Math.sqrt(x.fc)) * 1000;
       const n = ES / (Ec / 1000);
-      const stiffness = (moment: number, at = sec) => sectionStiffness(at, n, moment, 0.62 * Math.sqrt(x.fc) * 1000, mech);
+      const stiffness = (moment: number, at = sec) => sectionStiffness(at, n, moment, (ntc?.fr(x.fc) ?? 0.62 * Math.sqrt(x.fc)) * 1000, mech);
       const totalSection = stiffness(st.total.m);
       const { Ig, Mcr, Icr } = totalSection;
-      const ends = cracked && x.atSupports ? endMoments(x.service, s.sustained) : null;
+      const ends = (cracked || ntc) && x.atSupports ? endMoments(x.service, s.sustained) : null;
       const effective = (state: 'dead' | 'sustained' | 'total', level: 'dead' | 'total') => {
         const at = (orientation: number, magnitude: number, section = sec) => {
           const props = stiffness(orientation, section);
@@ -422,29 +422,37 @@ export function aciDeflection(mech: DeflectionMechanics, edition: 'aci' | 'cirso
       const dL = dT - dD;
       const after = lambda * dS + (dT - dS);
       const nLim = x.flatRoof && s.supports === 'none' ? 180 : reading(s.supports);
-      const delta = Math.abs(s.supports === 'none' ? dL : after);
-      const limit = x.L / nLim;
+      const longTerm = ntc ? ntcReading(ntc, x.L, s.supports === 'fragile', dT + lambda * dS, after) : undefined;
+      const delta = longTerm?.delta ?? Math.abs(s.supports === 'none' ? dL : after);
+      const limit = longTerm?.limit ?? x.L / nLim, limitText = longTerm?.text ?? `ℓ/${nLim}`;
       const ok = delta <= limit + 1e-9;
       const steps: Step[] = [
         depthStep, why, methodStep(x), loadsStep(x, s, f),
-        { label: 'rcSheets.s.defl.ec', formula: `Ec = 4700·√f'c (${T('§19.2.2.1', '§19.2.2.1', '8.5.1')}); n = Es/Ec`, value: `${f(Ec / 1000, 0)} MPa; n = ${f(n, 2)}` },
-        { label: 'rcSheets.s.defl.mcr', formula: `Mcr = fr·Ig/yt; fr = 0.62·√f'c (${T('§19.2.3.1', '§19.2.3.1', '9.5.2.3')}); Ig = ∫(y−ȳ)² dA`, value: `${f(Mcr, 1)} kN·m${x.member === 'slab' ? '/m' : ''}; Ig = ${f(Ig * 1e8, 0)} cm⁴` },
+        { label: 'rcSheets.s.defl.ec', formula: `Ec = ${ntc?.ecText(x.fc) ?? "4700·√f'c"} (${T('§19.2.2.1', '§19.2.2.1', '8.5.1')}); n = Es/Ec`, value: `${f(Ec / 1000, 0)} MPa; n = ${f(n, 2)}` },
+        { label: 'rcSheets.s.defl.mcr', formula: `Mcr = fr·Ig/yt; fr = ${ntc?.frText(x.fc) ?? '0.62'}·√f'c (${T('§19.2.3.1', '§19.2.3.1', '9.5.2.3')}); Ig = ∫(y−ȳ)² dA`, value: `${f(Mcr, 1)} kN·m${x.member === 'slab' ? '/m' : ''}; Ig = ${f(Ig * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.icr', formula: `As = ${f(totalSection.As * 1e4, 2)} cm², A's = ${f(totalSection.Ac * 1e4, 2)} cm², d = ${cm(f, totalSection.d)}`, value: `Icr = ${f(Icr * 1e8, 0)} cm⁴` },
-        { label: cracked ? 'rcSheets.s.defl.ieCracked' : old ? 'rcSheets.s.defl.ieBranson' : 'rcSheets.s.defl.ie', formula: cracked ? `Ma ≤ Mcr → Ig; Ma > Mcr → Icr; Ie = (ΣIe,i + 2·Ie,0)/(2 + i) (9.6.2.3, 9.6.2.4)` : old ? `Ie = (Mcr/Ma)³·Ig + [1 − (Mcr/Ma)³]·Icr ≤ Ig (${old.ref('9.5.2.3')})` : `Ie = Icr/(1 − (⅔·Mcr/Ma)²·(1 − Icr/Ig)) ≤ Ig (${cirsoc ? 'Tabla' : 'Table'} 24.2.3.5)`, value: `Ma(D + L) = ${f(Math.abs(st.total.m), 1)} → Ie = ${f(IeT * 1e8, 0)} cm⁴; Ma(D) = ${f(Math.abs(st.dead.m), 1)} → ${f(IeD * 1e8, 0)} cm⁴` },
+        { label: cracked ? 'rcSheets.s.defl.ieCracked' : old && !ntc ? 'rcSheets.s.defl.ieBranson' : 'rcSheets.s.defl.ie', formula: cracked ? `Ma ≤ Mcr → Ig; Ma > Mcr → Icr; Ie = (ΣIe,i + 2·Ie,0)/(2 + i) (9.6.2.3, 9.6.2.4)` : old && !ntc ? `Ie = (Mcr/Ma)³·Ig + [1 − (Mcr/Ma)³]·Icr ≤ Ig (${old.ref('9.5.2.3')})` : `Ie = Icr/(1 − (⅔·Mcr/Ma)²·(1 − Icr/Ig)) ≤ Ig (${ntc ? '13.4.3.2, 13.4.3.5' : `${cirsoc ? 'Tabla' : 'Table'} 24.2.3.5`})`, value: `Ma(D + L) = ${f(Math.abs(st.total.m), 1)} → Ie = ${f(IeT * 1e8, 0)} cm⁴; Ma(D) = ${f(Math.abs(st.dead.m), 1)} → ${f(IeD * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.immediate', formula: 'Δi = K/(Ec·Ie)', value: `Δ(D + L) = ${mm(f, dT)}; Δ(D) = ${mm(f, dD)}; Δ(D + ψL) = ${mm(f, dS)}; Δ(L) = ${mm(f, dL)}` },
         { label: 'rcSheets.s.defl.longTerm', formula: `λΔ = ξ/(1 + 50ρ'); ξ = ${f(xi, 1)} (${s.months} ${old || cirsoc ? 'meses' : 'months'}, ${T('Table 24.2.4.1.3', 'Tabla 24.2.4.1.3', '9.5.2.5')}); ρ' = ${f(rhoP * 100, 2)} %`, value: `λΔ = ${f(lambda, 2)}` },
         {
-          label: `rcSheets.s.defl.reading.${s.supports}`,
-          formula: s.supports === 'none' ? `Δ(L) ≤ ℓ/${nLim}` : `λΔ·Δ(D + ψL) + [Δ(D + L) − Δ(D + ψL)] ≤ ℓ/${nLim}`,
+          label: longTerm && !longTerm.after ? 'rcSheets.s.defl.reading.ntcTotal' : `rcSheets.s.defl.reading.${s.supports}`,
+          formula: longTerm ? `${longTerm.formula} ≤ ${limitText}` : s.supports === 'none' ? `Δ(L) ≤ ℓ/${nLim}` : `λΔ·Δ(D + ψL) + [Δ(D + L) − Δ(D + ψL)] ≤ ℓ/${nLim}`,
           value: `${mm(f, delta)} ≤ ${mm(f, limit)}`, ok,
         },
         ...courseSteps(dD, dS, f),
       ];
       return {
-        line: check('rcSheets.v.deflection', ok, { clause, demand: `Δ = ${mm(f, delta)}`, capacity: `≤ ℓ/${nLim} = ${mm(f, limit)}`, ratio: delta / limit }),
+        line: check('rcSheets.v.deflection', ok, { clause, demand: `Δ = ${mm(f, delta)}`, capacity: `≤ ${limitText} = ${mm(f, limit)}`, ratio: delta / limit }),
         group: { title: 'rcSheets.g.deflection', steps }, ok, computed: true,
       };
   });
+}
+
+/** NTC-Concreto 13.4.1.1: the whole long-term deflection against ℓ/240 + 5 mm and, under what it would damage, the part that follows against ℓ/480 + 3 mm; the worse of the two. */
+function ntcReading(ntc: NtcRules, span: number, fragile: boolean, total: number, after: number) {
+  const whole = { delta: Math.abs(total), limit: ntc.deflectionLimit(span, false), text: 'ℓ/240 + 5 mm', formula: 'Δ(D + L) + λΔ·Δ(D + ψL)', after: false };
+  const later = { delta: Math.abs(after), limit: ntc.deflectionLimit(span, true), text: 'ℓ/480 + 3 mm', formula: 'λΔ·Δ(D + ψL) + [Δ(D + L) − Δ(D + ψL)]', after: true };
+  return fragile && later.delta / later.limit > whole.delta / whole.limit ? later : whole;
 }
 
 /** EN 1992-1-1 §7.4: the span-to-depth ratio of §7.4.2 (Table 7.4N), else the interpolation of §7.4.3 (7.18) with the effective modulus for creep, against span/250 (§7.4.1(4)) and, under brittle partitions, span/500 after construction (§7.4.1(5)). */

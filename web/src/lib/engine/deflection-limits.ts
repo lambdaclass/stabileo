@@ -5,8 +5,8 @@
  * A rule names its members by kind (beams, columns), by group, or one by one, and gives L/n and
  * the direction it is read in: the resultant, or one local plane. The most specific rule wins:
  * members named one by one over a group, a group over a kind. With no rule for it, a beam is
- * checked at L/360 on the resultant, which is what the check always did, and any other member is
- * not checked.
+ * checked on the resultant at the limit of its code (L/360; L/350 for a steel beam under NBR 8800),
+ * and any other member is not checked.
  *
  * A cantilever (a span with one free end, `deflection-spans.ts`) is measured from the tangent at
  * its root, not from its chord, and its limit is taken over twice its length: 2L/n, so L/360
@@ -35,11 +35,19 @@ export interface DeflectionLimits { rules: DeflectionRule[] }
 /** The rule a beam gets when none is stated. */
 export const DEFAULT_BEAM_RULE: DeflectionRule = { id: 0, scope: { kind: 'memberKind', value: 'beam' }, n: 360, direction: 'resultant' };
 
+/** NBR 8800 Tabela B.1: floor beams, the strictest row a beam of a building takes. */
+export const NBR_8800_BEAM_LIMIT = 350;
+/** The rows of Tabela B.1 as presets: roofs and purlins, columns, floors, beams under columns, crane beams. */
+export const NBR_8800_LIMITS: readonly number[] = [250, 300, 350, 400, 500, 750, 1000, 1250];
+export const COMMON_LIMITS: readonly number[] = [240, 360, 480];
+
 const RANK = { members: 3, group: 2, memberKind: 1 } as const;
 
 export interface RuleContext {
   kindOf(elementId: number): 'beam' | 'column' | 'wall' | null;
   groupsOf(elementId: number): readonly number[];
+  /** The n of L/n a beam without a rule takes; 360 when absent. */
+  beamLimitOf?(elementId: number): number;
 }
 
 /** The rule that applies to a member, or null when it is not checked. */
@@ -58,7 +66,9 @@ export function ruleFor(elementId: number, limits: DeflectionLimits | undefined,
     if (k >= rank) { best = r; rank = k; }
   }
   if (best) return best;
-  return kind === 'beam' ? DEFAULT_BEAM_RULE : null;
+  if (kind !== 'beam') return null;
+  const n = ctx.beamLimitOf?.(elementId) ?? DEFAULT_BEAM_RULE.n;
+  return n === DEFAULT_BEAM_RULE.n ? DEFAULT_BEAM_RULE : { ...DEFAULT_BEAM_RULE, n };
 }
 
 /** The deflection a rule reads: the resultant, or one local plane. */

@@ -336,18 +336,12 @@ fn combine(input: Input) -> Result<Output, String> {
             }
             let v = sum.values;
             let t = thickness.get(&id).copied().unwrap_or(0.);
-            let (x, y, xy, worst) = if t > 0. {
-                let k = 6. / (t * t);
-                let top = [v[0] + k * v[3], v[1] + k * v[4], v[2] + k * v[5]];
-                let bottom = [v[0] - k * v[3], v[1] - k * v[4], v[2] - k * v[5]];
-                let vt = vm(top[0], top[1], top[2]);
-                let vb = vm(bottom[0], bottom[1], bottom[2]);
-                let face = if vt >= vb { top } else { bottom };
-                (face[0], face[1], face[2], vt.max(vb))
+            let (sigma_1, sigma_2, worst) = if t > 0. {
+                crate::element::plate_worse_face(v[0], v[1], v[2], v[3], v[4], v[5], t)
             } else {
-                (v[0], v[1], v[2], vm(v[0], v[1], v[2]))
+                let (s1, s2) = principal(v[0], v[1], v[2]);
+                (s1, s2, vm(v[0], v[1], v[2]))
             };
-            let (sigma_1, sigma_2) = principal(x, y, xy);
             plates.push(PlateStress {
                 element_id: id,
                 sigma_xx: v[0],
@@ -918,6 +912,19 @@ mod tests {
         assert_eq!(encoded[16], 42.);
         assert_eq!(&encoded[17..21], &[20., 0., 20., 0.]);
         assert_eq!(encoded.len(), 17 + 4 * KEYS);
+    }
+
+    #[test]
+    fn a_plate_in_pure_bending_combines_to_the_face_its_case_reports() {
+        for mx in [1., -1.] {
+            let t = 0.2;
+            let (s1, s2, worst) = crate::element::plate_worse_face(0., 0., 0., mx, 0., 0., t);
+            let absent = f64::NAN;
+            let data = [1., 7., 1., 0., 8., 0., 0., 0., mx, 0., 0., absent, absent, 1., 9., 1., 7., 1., 1., 8., t, 0.];
+            let combined = combine(decode(&data).unwrap()).unwrap();
+            let p = &combined.combinations[0].plate_stresses[0];
+            assert_eq!((p.sigma_1, p.sigma_2, p.von_mises), (s1, s2, worst));
+        }
     }
 
     #[test]

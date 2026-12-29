@@ -34,11 +34,11 @@ export const patchSpecialElements = (p: Partial<SpecialElementsData>) => patchOw
 export const statusOf = (rows: readonly CheckRow[]) => (rows.length ? worstStatus(rows.map((r) => r.status)) : 'notVerified');
 
 /** Save or replace an entry of one of the lists, by id. */
-export function saveEntry<K extends 'corbels' | 'openings' | 'infills' | 'hss' | 'dowels'>(key: K, e: NonNullable<SpecialElementsData[K]>[number]): void {
+export function saveEntry<K extends 'corbels' | 'openings' | 'infills' | 'hss' | 'tubeLoads' | 'dowels'>(key: K, e: NonNullable<SpecialElementsData[K]>[number]): void {
   const list = (specialElements()[key] ?? []) as Array<{ id: string }>;
   patchSpecialElements({ [key]: [...list.filter((x) => x.id !== (e as { id: string }).id), e] } as Partial<SpecialElementsData>);
 }
-export function removeEntry(key: 'corbels' | 'openings' | 'infills' | 'hss' | 'dowels', id: string): void {
+export function removeEntry(key: 'corbels' | 'openings' | 'infills' | 'hss' | 'tubeLoads' | 'dowels', id: string): void {
   const list = (specialElements()[key] ?? []) as Array<{ id: string }>;
   patchSpecialElements({ [key]: list.filter((x) => x.id !== id) } as Partial<SpecialElementsData>);
 }

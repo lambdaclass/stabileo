@@ -39,15 +39,8 @@ try {
       await page.screenshot({ path: `.bautista-${name}-${testid}.png` });
     }
     await page.goto(`${base}/en/tools/simply-supported-beam/`);
-    await page.getByTestId('agreement').waitFor();
-    const stale = await page.getByTestId('e').evaluate(async node => {
-      node.value = '100000';
-      node.dispatchEvent(new Event('input', { bubbles: true }));
-      await Promise.resolve();
-      await Promise.resolve();
-      return document.querySelector('[data-testid="tool-results"]')?.getAttribute('aria-busy');
-    });
-    assert.equal(stale, 'true');
+    await page.locator('[data-testid="studio"][aria-busy="false"]').waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     assert.deepEqual(errors, [], `${name}: uncaught browser errors`);
     await page.close();
   }

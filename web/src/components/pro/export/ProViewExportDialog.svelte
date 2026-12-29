@@ -67,7 +67,7 @@
   const LABEL: Record<FigureContent, string> = {
     model: 'figures.model', reactions: 'figures.reactions', despiece: 'figures.despiece',
     moment: 'figures.moment', shear: 'figures.shear', axial: 'figures.axial', deformed: 'figures.deformed',
-    shellMap: 'figures.shellMap',
+    axialColor: 'results.asMemberColour', colorMap: 'results.asColourMap', shellMap: 'figures.shellMap',
   };
   const VIEWS: Array<{ id: FigureView; key: string }> = [
     { id: 'screen', key: 'proExport.viewScreen' }, { id: 'top', key: 'proExport.viewTop' },

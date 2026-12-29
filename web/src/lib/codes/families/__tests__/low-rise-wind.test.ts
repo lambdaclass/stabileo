@@ -116,6 +116,16 @@ describe('the wind of each code on a low building', () => {
     expect(refused, id).toBeLessThan(100);
   });
 
+  it('the whole sweep holds for Mexico outside its capital too', () => {
+    const country = { place: 'country', vr: 40, roughness: 'R2', altitudeM: 0, minTempC: 20 };
+    for (const slopeDeg of [0, 9.9, 10, 20, 34, 45, 59]) for (const dir of ['across', 'along'] as const) for (const enclosure of ['enclosed', 'partiallyEnclosed'] as const) {
+      const w = read('ntc23-wind', { ...(dir === 'across' ? SHED : ALONG), slopeDeg, enclosure }, country) as LowRiseWind;
+      const [up, down] = w.cases.map((c) => c.roof(at(dir === 'along' ? 'along' : 'windward', 0.1)));
+      expect(up!, `${slopeDeg}° ${dir}`).toBeLessThan(down!);
+      expect(w.cases[0]!.windward(6)).toBeGreaterThan(w.cases[0]!.leeward(6));
+    }
+  });
+
   it('with no speed for the place there is no wind to guess, and the reason is given', () => {
     for (const id of ['asce7-22-wind', 'en1991-1-4', 'en1991-1-4-uk', 'is875-3-wind', 'e020-wind', 'ntc23-wind']) {
       const w = read(id, SHED, {});
