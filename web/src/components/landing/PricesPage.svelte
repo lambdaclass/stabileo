@@ -2,6 +2,7 @@
   import { tPublic as t, publicI18n } from '../../lib/i18n/store.svelte';
   import { applyPageMeta, breadcrumbs, restorePageMeta } from '../../lib/page-meta';
   import LandingPricing from './LandingPricing.svelte';
+  import OfferPrices from './OfferPrices.svelte';
   import { OFFER_PUBLISHED } from '../../lib/offer/published';
   import LandingFooter from './LandingFooter.svelte';
   import './landing.css';
@@ -21,6 +22,6 @@
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div class="landing prices-site" tabindex="0">
   <LandingPricing />
-  {#if OFFER_PUBLISHED}{#await import('./OfferPrices.svelte') then { default: OfferPrices }}<OfferPrices />{/await}{/if}
+  {#if OFFER_PUBLISHED}<OfferPrices />{/if}
   <LandingFooter />
 </div>

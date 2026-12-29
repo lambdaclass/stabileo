@@ -86,7 +86,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Dziś nie pobieramy opłat za korzystanie ze stabileo.com: główny program jest bezpłatny i ma otwarty kod (AGPL-3.0). Strona cennika zapowiada płatne moduły i usługi; zanim zaczniemy pobierać opłatę za którąkolwiek z nich, opublikujemy jej warunki i cenę oraz poprosimy o ich akceptację. Stabileo jest udostępniane w stanie, w jakim jest, bez jakichkolwiek gwarancji. W zakresie dozwolonym przez prawo Stabileo SAS nie odpowiada za szkody wynikłe z użycia wyników bez wymaganej weryfikacji przez specjalistę ani za utratę danych, których kopii nie wykonałeś. Nic z tego nie ogranicza praw, które przyznaje Ci argentyńska ustawa 24.240 o ochronie konsumentów lub przepisy o ochronie konsumentów Twojego kraju, gdy mają zastosowanie."
+      "t": "Główny program jest bezpłatny i ma otwarty kod (AGPL-3.0). Płatne usługi, takie jak subskrypcja Stabileo+, kupuje się osobno: cenę i warunki widzisz przed zapłatą, a bez Twojego zakupu nic nie jest pobierane. Stabileo jest udostępniane w stanie, w jakim jest, bez jakichkolwiek gwarancji. W zakresie dozwolonym przez prawo Stabileo SAS nie odpowiada za szkody wynikłe z użycia wyników bez wymaganej weryfikacji przez specjalistę ani za utratę danych, których kopii nie wykonałeś. Nic z tego nie ogranicza praw, które przyznaje Ci argentyńska ustawa 24.240 o ochronie konsumentów lub przepisy o ochronie konsumentów Twojego kraju, gdy mają zastosowanie."
     },
     {
       "k": "h",

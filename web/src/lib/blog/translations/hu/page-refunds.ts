@@ -2,50 +2,73 @@ import type { RefundsPage } from '../../pages/refunds';
 
 const body: RefundsPage['i18n']['en'] = {
   "title": "A Stabileo visszatérítési szabályzata",
-  "metaTitle": "A Stabileo visszatérítési szabályzata: 14 napos határidő",
-  "description": "Hogyan kérhető vissza egy Stabileo-előfizetés vagy kreditcsomag ára, milyen határidőn belül, és mi történik a csomaggal.",
+  "metaTitle": "A Stabileo visszatérítési szabályzata: lemondás és jogok",
+  "description": "Hogyan mondható le a Stabileo+ megújítása, hogyan kérhető vissza egy fizetés, milyen jogaid vannak az országodban, és mi lesz a kreditekkel.",
   "eyebrow": "Jogi tudnivalók",
-  "lead": "Minden vásárlástól vagy megújítástól számított 14 napon belül teljes visszatérítés kérhető. Indokolni nem kell.",
+  "lead": "A megújítás lemondása megelőzi a jövőbeli terheléseket. A visszatérítés egy már teljesített fizetést ad vissza. Minden vásárlásra a szabályzatnak a vásárlás napján érvényes változata vonatkozik.",
   "blocks": [
-    {
-      "k": "h",
-      "t": "Határidő"
-    },
-    {
-      "k": "p",
-      "t": "Az előfizetés vagy a kreditcsomag megvásárlásától számítva 14 nap áll rendelkezésre. Előfizetésnél minden megújításnak saját 14 napja van, az adott megújítás díjára. A teljes összeg visszajár, akkor is, ha a kreditek egy részét már felhasználták."
-    },
-    {
-      "k": "h",
-      "t": "Hogyan kérhető"
-    },
-    {
-      "k": "p",
-      "t": "A fiókhoz tartozó e-mail-címről a contact@stabileo.com címre írva, vagy a bizonylaton lévő hivatkozáson keresztül a Paddle-nél. Értékesítéseink hivatalos eladója (Merchant of Record) a Paddle.com, amely az eredeti fizetési módra utalja vissza a pénzt. A jóváírás ideje a banktól vagy a kártyától függ."
-    },
-    {
-      "k": "h",
-      "t": "A csomag és a kreditek"
-    },
-    {
-      "k": "p",
-      "t": "Ha a folyó időszak díját visszatérítjük, a csomag megszűnik. Az adott vásárlásból fel nem használt kreditek törlődnek. A projektek megmaradnak, és az ingyenes funkciók továbbra is használhatók."
-    },
     {
       "k": "h",
       "t": "A megújítás lemondása"
     },
     {
       "k": "p",
-      "t": "A megújítás bármikor kikapcsolható a „Csomag és kreditek” részben. A csomag a kifizetett időszak végéig aktív marad, a kiegészítő kreditek pedig megmaradnak."
+      "t": "Bármikor kikapcsolhatod az alkalmazás „Csomag és kreditek” részében, a Paddle portálján a bizonylaton lévő hivatkozással, vagy ezen az oldalon a „Szolgáltatás lemondása” gombbal. A csomag a kifizetett időszak végéig megmarad, és a kiegészítő kreditek is. A lemondás önmagában nem kéri vissza a korábbi fizetéseket."
     },
     {
       "k": "h",
-      "t": "Jogok"
+      "t": "Hogyan kérhető visszatérítés"
     },
     {
       "k": "p",
-      "t": "Ez a szabályzat kiegészíti az adott ország törvényeiben biztosított jogokat, köztük az elállási jogot, és nem korlátozza azokat."
+      "t": "Értékesítéseink hivatalos eladója (Merchant of Record) a Paddle.com, és ő intézi a visszatérítéseket. Használd a bizonylaton lévő hivatkozást, vagy menj a paddle.net oldalra. A contact@stabileo.com címre is írhatsz, akkor is, ha már nincs fiókod, és továbbítjuk a kérést a Paddle-nek. Add meg a vásárlás dátumát vagy a bizonylat számát, és soha ne küldd el nekünk a kártyaadataidat."
+    },
+    {
+      "k": "h",
+      "t": "Törvényes jogaid"
+    },
+    {
+      "k": "p",
+      "t": "Minden jogod megmarad, amelyet a törvény ad, és itt semmi sem korlátozza őket. Ha indoklás nélkül elállhatsz, nem kell magyarázatot adnod: használd ezen az oldalon a „Elállás a szerződéstől itt” gombot vagy a Paddle gombját. A kreditek használata önmagában nem veszi el ezt a jogot. Ha azt kérted, hogy a szolgáltatás azonnal induljon, országod joga dönti el, jár-e valami a már teljesített részért. A fogyasztókra vonatkozó általános határidők a vásárlástól számítva:"
+    },
+    {
+      "k": "ul",
+      "items": [
+        "Argentína: 10 naptári nap (24.240. sz. törvény, 34. cikk, valamint Polgári és Kereskedelmi Törvénykönyv, 1110. cikk).",
+        "Európai Unió, Európai Gazdasági Térség, Egyesült Királyság és Svájc: 14 nap, az előfizetés első fizetésére és az egyszeri vásárlásokra.",
+        "Törökország és Izrael: 14 nap. Brazília, Kanada, Kína és Dél-Korea: 7 nap. Szingapúr: 5 nap.",
+        "Más országok: a saját törvényükben meghatározott határidő."
+      ]
+    },
+    {
+      "k": "h",
+      "t": "Egyéb kérések"
+    },
+    {
+      "k": "p",
+      "t": "Ezeken az eseteken kívül a vásárlástól vagy megújítástól számított 14 napon belül mérlegelésen alapuló vizsgálatot kérhetsz a Paddle-től. A Paddle figyelembe veheti a felhasználást, és visszatérítheti a teljes fizetést, egy részét vagy semmit. A Stabileo nem ad további, feltétel nélküli visszatérítési garanciát."
+    },
+    {
+      "k": "ext",
+      "href": "https://www.paddle.com/legal/refund-policy",
+      "label": "A Paddle visszatérítési szabályzata",
+      "t": "Az eladó, a Paddle feltételei:"
+    },
+    {
+      "k": "h",
+      "t": "Hibák és téves terhelések"
+    },
+    {
+      "k": "p",
+      "t": "Ha a szolgáltatás nem a leírtak szerint működik, vagy egy terhelés kétszeres vagy nem a tiéd, írj nekünk vagy a Paddle-nek. A fenti határidők ezeket az igényeket nem korlátozzák. Ez általában gyorsabb, mint a banki vitatás, és a terhelés vitatásához való jogod megmarad."
+    },
+    {
+      "k": "h",
+      "t": "Ha a visszatérítést jóváhagyják"
+    },
+    {
+      "k": "p",
+      "t": "A Paddle lehetőség szerint az eredeti fizetési módra utalja vissza a pénzt, a kérés jóváhagyásától számított 14 napon belül; az Európai Unióban történő elálláskor annak kézhezvételétől számított 14 napon belül. A bankodnál később jelenhet meg. Visszavonjuk az adott vásárlás fel nem használt kreditjeit, részleges visszatérítésnél az arányos részüket. A folyó időszak teljes fizetésének visszatérítése megszünteti a csomagot. A többi vásárlásod, a projektjeid és az ingyenes funkciók megmaradnak."
     }
   ],
   "faqTitle": "Gyakran ismételt kérdések",
@@ -59,9 +82,9 @@ const body: RefundsPage['i18n']['en'] = {
       {
         "k": "ul",
         "items": [
-          "Az árak és a PRO csomag tartalma a stabileo.com/prices oldalon található. Az alkalmazandó adók fizetés előtt láthatók.",
+          "A Stabileo+ a Stabileo AI fizetős előfizetése. Az Alap és a PRO módhoz nincs rá szükség. Az árak és a tartalma a stabileo.com/prices oldalon található. Fizetés előtt látod a végösszeget az alkalmazandó adókkal.",
           "A rendelési folyamatot online viszonteladónk, a Paddle.com végzi, amely minden rendelésünk hivatalos eladója (Merchant of Record). A Paddle beszedi a díjat, kiállítja a bizonylatot, válaszol a fizetéssel kapcsolatos kérdésekre, és intézi a visszatérítéseket. A vásárlással a Paddle vevői feltételeit is elfogadod.",
-          "A PRO csomag havonta megújul, és díja havonta esedékes, amíg a megújítást ki nem kapcsolod a „Csomag és kreditek” részben. Ezután a kifizetett időszak végéig aktív marad.",
+          "A Stabileo+ havonta megújul, és díja havonta esedékes, amíg a megújítást ki nem kapcsolod a „Csomag és kreditek” részben. Ezután a kifizetett időszak végéig aktív marad.",
           "Ha az ár változik, legalább 30 nappal előtte e-mailben értesítünk. Az új ár a következő megújítástól érvényes, és előtte lemondhatod.",
           "A sikertelen terhelés megismételhető. Ha nem rendeződik, a fiók visszakerül az ingyenes csomagra, és megtartja a projektjeit.",
           "A kreditek csak a Stabileo AI használatára szolgálnak. Pénzre nem válthatók, és más fiókra nem vihetők át. A havi kreditek az időszak végén lejárnak, és nem vihetők tovább; a kiegészítő kreditek nem járnak le az időszakkal, és lemondáskor is megmaradnak.",

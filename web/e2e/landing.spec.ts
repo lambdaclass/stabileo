@@ -1188,9 +1188,9 @@ test.describe('@landing the model the deck states', () => {
  */
 test.describe('@landing every language gets the whole deck', () => {
   const HEADING: Record<Locale, string> = {
-    es: 'Cómo pensamos sostener un proyecto abierto',
-    en: 'How we plan to sustain an open project',
-    pt: 'Como pensamos sustentar um projeto aberto',
+    es: 'Qué incluye Stabileo',
+    en: 'What Stabileo includes',
+    pt: 'O que o Stabileo inclui',
     de: fullDe['landing.pricingH'], fr: fullFr['landing.pricingH'], tr: fullTr['landing.pricingH'], hu: fullHu['landing.pricingH'], zh: fullZh['landing.pricingH'], it: fullIt['landing.pricingH'], nl: fullNl['landing.pricingH'], ru: fullRu['landing.pricingH'], id: fullId['landing.pricingH'], ja: fullJa['landing.pricingH'], vi: fullVi['landing.pricingH'], ko: fullKo['landing.pricingH'], pl: fullPl['landing.pricingH'],
   };
 

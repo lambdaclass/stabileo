@@ -90,7 +90,7 @@ export const termsPage: StandingPage = {
         },
         {
           "k": "p",
-          "t": "Hoy no cobramos por usar stabileo.com: el programa principal es gratuito y de código abierto (AGPL-3.0). La página de precios anticipa módulos y servicios pagos; antes de cobrar cualquiera de ellos publicaremos sus condiciones y su precio, y te pediremos aceptarlos. Stabileo se ofrece tal cual, sin garantías de ningún tipo. En la medida en que la ley lo permite, Stabileo SAS no responde por daños derivados de usar los resultados sin la revisión profesional que corresponde, ni por la pérdida de datos que no hayas respaldado. Nada de esto limita los derechos que te reconoce la Ley 24.240 de Defensa del Consumidor ni las normas de protección del consumidor de tu país cuando corresponde aplicarlas."
+          "t": "El programa principal es gratuito y de código abierto (AGPL-3.0). Los servicios pagos, como la suscripción Stabileo+, se contratan aparte: ves su precio y sus condiciones antes de pagar, y no se cobra nada sin una compra tuya. Stabileo se ofrece tal cual, sin garantías de ningún tipo. En la medida en que la ley lo permite, Stabileo SAS no responde por daños derivados de usar los resultados sin la revisión profesional que corresponde, ni por la pérdida de datos que no hayas respaldado. Nada de esto limita los derechos que te reconoce la Ley 24.240 de Defensa del Consumidor ni las normas de protección del consumidor de tu país cuando corresponde aplicarlas."
         },
         {
           "k": "h",
@@ -213,7 +213,7 @@ export const termsPage: StandingPage = {
         },
         {
           "k": "p",
-          "t": "Today we do not charge for using stabileo.com: the main program is free and open source (AGPL-3.0). The pricing page announces paid modules and services; before charging for any of them we will publish their terms and price and ask you to accept them. Stabileo is provided as is, without warranties of any kind. To the extent the law allows, Stabileo SAS is not liable for damage from using the results without the professional review they require, nor for the loss of data you did not back up. None of this limits the rights given to you by Argentina’s Consumer Protection Law 24,240 or the consumer protection rules of your country where they apply."
+          "t": "The main program is free and open source (AGPL-3.0). Paid services, such as the Stabileo+ subscription, are bought separately: you see their price and terms before paying, and nothing is charged without a purchase from you. Stabileo is provided as is, without warranties of any kind. To the extent the law allows, Stabileo SAS is not liable for damage from using the results without the professional review they require, nor for the loss of data you did not back up. None of this limits the rights given to you by Argentina’s Consumer Protection Law 24,240 or the consumer protection rules of your country where they apply."
         },
         {
           "k": "h",
@@ -336,7 +336,7 @@ export const termsPage: StandingPage = {
         },
         {
           "k": "p",
-          "t": "Hoje não cobramos pelo uso do stabileo.com: o programa principal é gratuito e de código aberto (AGPL-3.0). A página de preços anuncia módulos e serviços pagos; antes de cobrar qualquer um deles publicaremos as condições e o preço e pediremos que você os aceite. O Stabileo é oferecido como está, sem garantias de nenhum tipo. Na medida em que a lei permite, a Stabileo SAS não responde por danos decorrentes de usar os resultados sem a revisão profissional devida, nem pela perda de dados de que você não fez cópia. Nada disso limita os direitos que lhe dão a Lei 24.240 de Defesa do Consumidor da Argentina ou as normas de proteção do consumidor do seu país quando se aplicam."
+          "t": "O programa principal é gratuito e de código aberto (AGPL-3.0). Os serviços pagos, como a assinatura Stabileo+, são contratados à parte: você vê o preço e as condições antes de pagar, e nada é cobrado sem uma compra sua. O Stabileo é oferecido como está, sem garantias de nenhum tipo. Na medida em que a lei permite, a Stabileo SAS não responde por danos decorrentes de usar os resultados sem a revisão profissional devida, nem pela perda de dados de que você não fez cópia. Nada disso limita os direitos que lhe dão a Lei 24.240 de Defesa do Consumidor da Argentina ou as normas de proteção do consumidor do seu país quando se aplicam."
         },
         {
           "k": "h",

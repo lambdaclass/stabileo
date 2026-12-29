@@ -165,7 +165,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "q": "Stabileo è davvero gratuito?",
-      "a": "Il programma di base, per l’analisi strutturale nel browser, è open source e gratuito per tutti. I moduli di progettazione normativa sono gratuiti per le università e per chi ci aiuta a testarli. Stabileo AI e il calcolo intensivo nel cloud sono a pagamento per tutti, università comprese, a un prezzo che copre ciò che costano."
+      "a": "Il programma di base, per l’analisi strutturale nel browser, è open source e gratuito per tutti. I moduli di progettazione normativa sono gratuiti per le università e per chi ci aiuta a testarli. Stabileo AI è a pagamento per tutti, università comprese, con l’abbonamento Stabileo+. Se usi la tua chiave di un fornitore di IA, è quel fornitore ad addebitarti il costo e non hai bisogno di Stabileo+."
     },
     {
       "q": "Funziona su Mac o Linux?",

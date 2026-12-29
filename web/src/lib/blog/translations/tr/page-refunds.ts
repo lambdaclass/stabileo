@@ -2,50 +2,73 @@ import type { RefundsPage } from '../../pages/refunds';
 
 const body: RefundsPage['i18n']['en'] = {
   "title": "Stabileo İade Politikası",
-  "metaTitle": "Stabileo İade Politikası: tam iade için 14 gün",
-  "description": "Bir Stabileo aboneliği veya kredi yüklemesi için iadenin nasıl isteneceği, süresi ve planınıza ne olacağı.",
+  "metaTitle": "Stabileo İade Politikası: iptal ve haklar",
+  "description": "Stabileo+ yenilemesi nasıl iptal edilir, bir ödemenin iadesi nasıl istenir, ülkenizde hangi haklarınız var ve kredilerinize ne olur.",
   "eyebrow": "Hukuki",
-  "lead": "Her satın alma veya yenilemeden sonraki 14 gün içinde tam iade isteyebilirsiniz. Gerekçe belirtmeniz gerekmez.",
+  "lead": "Yenilemeyi iptal etmek gelecekteki tahsilatları önler. İade, yapılmış bir ödemeyi geri verir. Her satın almaya, bu politikanın satın aldığınız gün yürürlükte olan sürümü uygulanır.",
   "blocks": [
-    {
-      "k": "h",
-      "t": "Süre"
-    },
-    {
-      "k": "p",
-      "t": "Bir abonelik veya kredi yüklemesi satın aldığınız tarihten itibaren 14 gününüz vardır. Aboneliklerde her yenilemenin, o yenilemenin ödemesi için kendi 14 günü vardır. Kredilerin bir kısmını kullanmış olsanız bile tutarın tamamı iade edilir."
-    },
-    {
-      "k": "h",
-      "t": "Nasıl istenir"
-    },
-    {
-      "k": "p",
-      "t": "Hesabınızın e-posta adresinden contact@stabileo.com adresine yazın veya makbuzunuzdaki bağlantıdan Paddle’a başvurun. Paddle.com satışlarımızın kayıtlı satıcısıdır (Merchant of Record) ve parayı aynı ödeme yöntemine iade eder. Tutarın hesabınıza geçme süresi bankanıza veya kartınıza bağlıdır."
-    },
-    {
-      "k": "h",
-      "t": "Planınız ve kredileriniz"
-    },
-    {
-      "k": "p",
-      "t": "İçinde bulunulan dönemin ödemesi iade edildiğinde plan sona erer. O satın almadan kullanmadığınız krediler geri alınır. Projeleriniz saklanır ve ücretsiz işlevleri kullanmaya devam edebilirsiniz."
-    },
     {
       "k": "h",
       "t": "Yenilemeyi iptal etme"
     },
     {
       "k": "p",
-      "t": "Yenilemeyi istediğiniz zaman “Plan ve krediler” bölümünden kapatabilirsiniz. Plan, ödenen dönemin sonuna kadar etkin kalır ve ek krediler korunur."
+      "t": "Yenilemeyi istediğiniz zaman uygulamada “Plan ve krediler” bölümünden, makbuzunuzdaki bağlantıyla Paddle portalından veya bu sitedeki “Hizmeti iptal et” düğmesiyle kapatabilirsiniz. Plan ödenen dönemin sonuna kadar sizde kalır, ek kredileriniz de korunur. İptal, tek başına önceki ödemelerin iadesini istemek değildir."
     },
     {
       "k": "h",
-      "t": "Haklarınız"
+      "t": "İade nasıl istenir"
     },
     {
       "k": "p",
-      "t": "Bu politika, cayma hakkı dahil olmak üzere ülkenizin yasalarının size tanıdığı haklara ektir ve onları sınırlamaz."
+      "t": "Paddle.com satışlarımızın kayıtlı satıcısıdır (Merchant of Record) ve iadeleri işler. Makbuzunuzdaki bağlantıyı kullanın veya paddle.net adresine gidin. Artık hesabınız olmasa bile contact@stabileo.com adresine yazabilirsiniz; talebi Paddle’a iletiriz. Satın almayı tarihi veya makbuz numarasıyla belirtin ve kart bilgilerinizi bize asla göndermeyin."
+    },
+    {
+      "k": "h",
+      "t": "Yasal haklarınız"
+    },
+    {
+      "k": "p",
+      "t": "Yasanın size tanıdığı tüm haklar saklıdır ve buradaki hiçbir ifade onları sınırlamaz. Gerekçesiz cayabildiğiniz durumlarda açıklama yapmanız gerekmez: bu sitedeki “Sözleşmeden burada cayın” düğmesini veya Paddle’ınkini kullanın. Kredi kullanmış olmak bu hakkı tek başına ortadan kaldırmaz. Hizmetin hemen başlamasını istediyseniz, sunulmuş kısım için ödeme gerekip gerekmediğini ülkenizin yasası belirler. Tüketiciler için satın almadan itibaren genel süreler şunlardır:"
+    },
+    {
+      "k": "ul",
+      "items": [
+        "Arjantin: 10 takvim günü (24.240 sayılı Kanun, madde 34, ve Medeni ve Ticaret Kanunu, madde 1110).",
+        "Avrupa Birliği, Avrupa Ekonomik Alanı, Birleşik Krallık ve İsviçre: aboneliğin ilk ödemesi ve tek seferlik satın almalar için 14 gün.",
+        "Türkiye ve İsrail: 14 gün. Brezilya, Kanada, Çin ve Güney Kore: 7 gün. Singapur: 5 gün.",
+        "Diğer ülkeler: kendi yasalarının belirlediği süre."
+      ]
+    },
+    {
+      "k": "h",
+      "t": "Diğer talepler"
+    },
+    {
+      "k": "p",
+      "t": "Bu durumların dışında, bir satın alma veya yenilemeden sonraki 14 gün içinde Paddle’dan takdire bağlı bir inceleme isteyebilirsiniz. Paddle ne kadar kullanıldığını dikkate alabilir ve ödemenin tamamını, bir kısmını iade edebilir veya talebi reddedebilir. Stabileo ek bir koşulsuz iade garantisi sunmaz."
+    },
+    {
+      "k": "ext",
+      "href": "https://www.paddle.com/legal/refund-policy",
+      "label": "Paddle iade politikası",
+      "t": "Satışı yapan Paddle’ın koşulları:"
+    },
+    {
+      "k": "h",
+      "t": "Arızalar ve hatalı tahsilatlar"
+    },
+    {
+      "k": "p",
+      "t": "Hizmet anlatıldığı gibi çalışmıyorsa veya bir tahsilat iki kez yapıldıysa ya da size ait değilse bize veya Paddle’a yazın. Yukarıdaki süreler bu talepleri sınırlamaz. Genellikle bankanız üzerinden itiraz etmekten daha hızlıdır ve tahsilata itiraz hakkınız saklıdır."
+    },
+    {
+      "k": "h",
+      "t": "İade onaylanırsa"
+    },
+    {
+      "k": "p",
+      "t": "Paddle parayı mümkün olduğunda aynı ödeme yöntemine, talebi onayladıktan sonraki 14 gün içinde iade eder; Avrupa Birliği’nde caymada ise caymayı aldıktan sonraki 14 gün içinde. Bankanızda görünmesi daha uzun sürebilir. O satın almanın kullanmadığınız kredilerini, iade kısmiyse ilgili bölümünü kaldırırız. Geçerli dönemin ödemesinin tamamı iade edilirse plan sona erer. Diğer satın almalarınız, projeleriniz ve ücretsiz işlevler korunur."
     }
   ],
   "faqTitle": "Sık sorulan sorular",
@@ -59,9 +82,9 @@ const body: RefundsPage['i18n']['en'] = {
       {
         "k": "ul",
         "items": [
-          "Fiyatlar ve PRO planının içeriği stabileo.com/prices adresindedir. Geçerli vergiler ödemeden önce gösterilir.",
+          "Stabileo+, Stabileo AI için ücretli aboneliktir. Temel ve PRO modları bunu gerektirmez. Fiyatlar ve içeriği stabileo.com/prices adresindedir. Ödemeden önce geçerli vergilerle birlikte toplamı görürsünüz.",
           "Sipariş sürecimizi, tüm siparişlerimizin kayıtlı satıcısı (Merchant of Record) olan çevrimiçi yetkili satıcımız Paddle.com yürütür. Paddle ödemeyi alır, makbuzu düzenler, ödemelerle ilgili soruları yanıtlar ve iadeleri işler. Satın alırken Paddle’ın alıcı koşullarını da kabul edersiniz.",
-          "PRO planı, “Plan ve krediler” bölümünden yenilemeyi kapatana kadar her ay yenilenir ve ücretlendirilir. Kapatırsanız ödenen dönemin sonuna kadar etkin kalır.",
+          "Stabileo+, “Plan ve krediler” bölümünden yenilemeyi kapatana kadar her ay yenilenir ve ücretlendirilir. Kapatırsanız ödenen dönemin sonuna kadar etkin kalır.",
           "Fiyat değişirse en az 30 gün önce e-postayla bildiririz. Yeni fiyat bir sonraki yenilemeden itibaren geçerlidir ve öncesinde iptal edebilirsiniz.",
           "Başarısız bir tahsilat yeniden denenebilir. Ödeme tamamlanmazsa hesap ücretsiz plana döner ve projelerini korur.",
           "Krediler yalnızca Stabileo AI için kullanılabilir. Paraya çevrilemez ve başka bir hesaba aktarılamaz. Aylık krediler dönem sonunda sona erer ve devretmez; ek krediler dönemle birlikte sona ermez ve iptal ederseniz korunur.",

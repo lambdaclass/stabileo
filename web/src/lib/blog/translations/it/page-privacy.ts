@@ -58,7 +58,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Quando usi le funzioni AI, ciò che scrivi, i file che alleghi e i dati del modello necessari per rispondere vengono inviati a un fornitore esterno. Con Stabileo AI passano dai nostri server, che non conservano quel contenuto, a OpenRouter (Stati Uniti), che li inoltra all'azienda del modello linguistico, come Anthropic o OpenAI. Non aggiungiamo il tuo nome né la tua email. Di ogni richiesta conserviamo, finché esiste l'account, la data, il modello linguistico, il numero di token, il costo e l'identificativo assegnato da OpenRouter, oltre ai movimenti del tuo saldo. Se usi la tua chiave, il tuo browser invia tutto direttamente al fornitore che hai scelto, alle condizioni di quel fornitore. Non inserire dati personali non necessari."
+      "t": "Quando usi le funzioni AI, ciò che scrivi, i file che alleghi e i dati del modello necessari per rispondere vengono inviati a un fornitore esterno. Con Stabileo AI passano dai nostri server, che non conservano quel contenuto, a OpenRouter (Stati Uniti), che li inoltra all'azienda del modello linguistico, come Anthropic o OpenAI. OpenRouter classifica le richieste in forma anonimizzata per le proprie statistiche, e l’azienda del modello può conservarle o usarle secondo le proprie condizioni. Non aggiungiamo il tuo nome né la tua email. Di ogni richiesta conserviamo, finché esiste l'account, la data, il modello linguistico, il numero di token, il costo e l'identificativo assegnato da OpenRouter, oltre ai movimenti del tuo saldo. Se usi la tua chiave, il tuo browser invia tutto direttamente al fornitore che hai scelto, alle condizioni di quel fornitore. Non inserire dati personali non necessari."
     },
     {
       "k": "h",

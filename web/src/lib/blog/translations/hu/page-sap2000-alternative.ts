@@ -48,7 +48,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "q": "Tényleg ingyenes a Stabileo?",
-      "a": "Az alapprogram, amely a böngészőben végzi a szerkezetszámítást, nyílt forráskódú és mindenki számára ingyenes. A szabvány szerinti méretezési modulok ingyenesek az egyetemeknek és azoknak, akik segítenek tesztelni őket. A Stabileo AI-t és a nagy felhőalapú számítási kapacitást mindenki fizeti, az egyetemek is, a költségeket fedező áron."
+      "a": "Az alapprogram, amely a böngészőben végzi a szerkezetszámítást, nyílt forráskódú és mindenki számára ingyenes. A szabvány szerinti méretezési modulok ingyenesek az egyetemeknek és azoknak, akik segítenek tesztelni őket. A Stabileo AI mindenkinek fizetős, az egyetemeknek is, a Stabileo+ előfizetéssel. Ha egy AI-szolgáltató saját kulcsát használod, az a szolgáltató számláz neked, és nincs szükséged a Stabileo+ előfizetésre."
     },
     {
       "q": "Fut Macen vagy Linuxon?",

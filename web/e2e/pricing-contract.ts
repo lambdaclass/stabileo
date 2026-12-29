@@ -17,10 +17,10 @@ export const PRICING = {
     "free": "Free",
     "testers": "Free for testers",
     "paid": "Paid",
-    "intro": "The core program, for structural analysis in the browser, is open source and free for everyone. Code-design modules are free for universities and for the users who help us test them. Stabileo AI and heavy cloud compute are paid by everyone, universities included, priced to cover what they cost.",
+    "intro": "The core program, for structural analysis in the browser, is open source and free for everyone. Code-design modules are free for universities and for the users who help us test them.",
     "notes": [
       "Code-design modules will stay free for the users and firms that help us test them.",
-      "Stabileo AI and heavy cloud compute are paid by everyone, universities included, priced to cover what they cost."
+      "Stabileo AI is paid for everyone, universities included, with the Stabileo+ subscription. If you use your own key from an AI provider, that provider bills you and you do not need Stabileo+."
     ]
   },
   "es": {
@@ -38,10 +38,10 @@ export const PRICING = {
     "free": "Gratis",
     "testers": "Gratis para testers",
     "paid": "Pago",
-    "intro": "El programa principal, para análisis estructural en el navegador, es de código abierto y gratuito para todos. Los módulos de diseño normativo son gratuitos para las universidades y para quienes nos ayuden a testearlos. Stabileo IA y el cómputo intensivo en la nube son pagos para todos, incluidas las universidades, a un precio que cubre su costo.",
+    "intro": "El programa principal, para análisis estructural en el navegador, es de código abierto y gratuito para todos. Los módulos de diseño normativo son gratuitos para las universidades y para quienes nos ayuden a testearlos.",
     "notes": [
       "Los módulos de diseño normativo se mantendrán gratuitos para los usuarios y las empresas que nos ayuden a testearlos.",
-      "Stabileo IA y el cómputo intensivo en la nube son pagos para todos, incluidas las universidades, a un precio que cubre su costo."
+      "Stabileo IA es paga para todos, incluidas las universidades, con la suscripción Stabileo+. Si usás tu propia clave de un proveedor de IA, te cobra ese proveedor y no necesitás Stabileo+."
     ]
   },
   "pt": {
@@ -59,10 +59,10 @@ export const PRICING = {
     "free": "Grátis",
     "testers": "Grátis para testers",
     "paid": "Pago",
-    "intro": "O programa principal, para análise estrutural no navegador, é de código aberto e gratuito para todos. Os módulos de dimensionamento normativo são gratuitos para as universidades e para quem nos ajudar a testá-los. O Stabileo IA e a computação intensiva na nuvem são pagos por todos, inclusive pelas universidades, a um preço que cobre seu custo.",
+    "intro": "O programa principal, para análise estrutural no navegador, é de código aberto e gratuito para todos. Os módulos de dimensionamento normativo são gratuitos para as universidades e para quem nos ajudar a testá-los.",
     "notes": [
       "Os módulos de dimensionamento normativo continuarão gratuitos para os usuários e as empresas que nos ajudarem a testá-los.",
-      "O Stabileo IA e a computação intensiva na nuvem são pagos por todos, inclusive pelas universidades, a um preço que cobre seu custo."
+      "O Stabileo IA é pago para todos, inclusive para as universidades, com a assinatura Stabileo+. Se você usa sua própria chave de um provedor de IA, esse provedor cobra de você e o Stabileo+ não é necessário."
     ]
   },
   "de": {
@@ -80,10 +80,10 @@ export const PRICING = {
     "free": "Kostenlos",
     "testers": "Kostenlos für Tester",
     "paid": "Kostenpflichtig",
-    "intro": "Das Kernprogramm für die Tragwerksberechnung im Browser ist Open Source und für alle kostenlos. Die Module für die normgerechte Bemessung sind für Universitäten und für alle, die uns beim Testen helfen, kostenlos. Stabileo AI und rechenintensive Cloud-Berechnungen sind für alle kostenpflichtig, auch für Universitäten. Der Preis deckt die anfallenden Kosten.",
+    "intro": "Das Kernprogramm für die Tragwerksberechnung im Browser ist Open Source und für alle kostenlos. Die Module für die normgerechte Bemessung sind für Universitäten und für alle, die uns beim Testen helfen, kostenlos.",
     "notes": [
       "Die Module für die normgerechte Bemessung bleiben für Nutzer und Unternehmen kostenlos, die uns beim Testen helfen.",
-      "Stabileo AI und rechenintensive Cloud-Berechnungen sind für alle kostenpflichtig, auch für Universitäten. Der Preis deckt die anfallenden Kosten."
+      "Stabileo AI ist für alle kostenpflichtig, auch für Universitäten, und zwar mit dem Abonnement Stabileo+. Wenn Sie Ihren eigenen Schlüssel eines KI-Anbieters verwenden, rechnet dieser Anbieter mit Ihnen ab und Sie benötigen Stabileo+ nicht."
     ]
   },
   "fr": {
@@ -101,10 +101,10 @@ export const PRICING = {
     "free": "Gratuit",
     "testers": "Gratuit pour les testeurs",
     "paid": "Payant",
-    "intro": "Le programme principal, pour l’analyse de structures dans le navigateur, est open source et gratuit pour tout le monde. Les modules de dimensionnement normatif sont gratuits pour les universités et pour ceux qui nous aident à les tester. Stabileo IA et les calculs lourds dans le cloud sont payants pour tout le monde, universités comprises, à un prix qui couvre leur coût.",
+    "intro": "Le programme principal, pour l’analyse de structures dans le navigateur, est open source et gratuit pour tout le monde. Les modules de dimensionnement normatif sont gratuits pour les universités et pour ceux qui nous aident à les tester.",
     "notes": [
       "Les modules de dimensionnement normatif resteront gratuits pour les utilisateurs et les entreprises qui nous aident à les tester.",
-      "Stabileo IA et les calculs lourds dans le cloud sont payants pour tout le monde, universités comprises, à un prix qui couvre leur coût."
+      "Stabileo IA est payant pour tout le monde, universités comprises, avec l’abonnement Stabileo+. Si vous utilisez votre propre clé d’un fournisseur d’IA, c’est lui qui vous facture et vous n’avez pas besoin de Stabileo+."
     ]
   },
   "tr": {
@@ -122,10 +122,10 @@ export const PRICING = {
     "free": "Ücretsiz",
     "testers": "Test edenlere ücretsiz",
     "paid": "Ücretli",
-    "intro": "Tarayıcıda yapı analizi sağlayan temel program açık kaynaklıdır ve herkes için ücretsizdir. Yönetmeliğe göre tasarım modülleri, üniversiteler ve onları test etmemize yardım edenler için ücretsizdir. Stabileo AI ve yoğun bulut hesaplamaları, üniversiteler dahil herkes için ücretlidir; fiyatları maliyetlerini karşılayacak şekilde belirlenir.",
+    "intro": "Tarayıcıda yapı analizi sağlayan temel program açık kaynaklıdır ve herkes için ücretsizdir. Yönetmeliğe göre tasarım modülleri, üniversiteler ve onları test etmemize yardım edenler için ücretsizdir.",
     "notes": [
       "Yönetmeliğe göre tasarım modülleri, onları test etmemize yardım eden kullanıcılar ve firmalar için ücretsiz kalacak.",
-      "Stabileo AI ve yoğun bulut hesaplamaları, üniversiteler dahil herkes için ücretlidir; fiyatları maliyetlerini karşılayacak şekilde belirlenir."
+      "Stabileo AI, üniversiteler dahil herkes için Stabileo+ aboneliğiyle ücretlidir. Bir yapay zekâ sağlayıcısının kendi anahtarınızı kullanırsanız ücreti o sağlayıcı alır ve Stabileo+ gerekmez."
     ]
   },
   "hu": {
@@ -143,10 +143,10 @@ export const PRICING = {
     "free": "Ingyenes",
     "testers": "Ingyenes a tesztelőknek",
     "paid": "Fizetős",
-    "intro": "Az alapprogram, amely a böngészőben végzi a szerkezetszámítást, nyílt forráskódú és mindenki számára ingyenes. A szabvány szerinti méretezési modulok ingyenesek az egyetemeknek és azoknak, akik segítenek tesztelni őket. A Stabileo AI-t és a nagy felhőalapú számítási kapacitást mindenki fizeti, az egyetemek is, a költségeket fedező áron.",
+    "intro": "Az alapprogram, amely a böngészőben végzi a szerkezetszámítást, nyílt forráskódú és mindenki számára ingyenes. A szabvány szerinti méretezési modulok ingyenesek az egyetemeknek és azoknak, akik segítenek tesztelni őket.",
     "notes": [
       "A szabvány szerinti méretezési modulok ingyenesek maradnak azoknak a felhasználóknak és cégeknek, akik segítenek tesztelni őket.",
-      "A Stabileo AI-t és a nagy felhőalapú számítási kapacitást mindenki fizeti, az egyetemek is, a költségeket fedező áron."
+      "A Stabileo AI mindenkinek fizetős, az egyetemeknek is, a Stabileo+ előfizetéssel. Ha egy AI-szolgáltató saját kulcsát használod, az a szolgáltató számláz neked, és nincs szükséged a Stabileo+ előfizetésre."
     ]
   },
   "it": {
@@ -164,10 +164,10 @@ export const PRICING = {
     "free": "Gratis",
     "testers": "Gratis per i tester",
     "paid": "A pagamento",
-    "intro": "Il programma di base, per l’analisi strutturale nel browser, è open source e gratuito per tutti. I moduli di progettazione normativa sono gratuiti per le università e per chi ci aiuta a testarli. Stabileo AI e il calcolo intensivo nel cloud sono a pagamento per tutti, università comprese, a un prezzo che copre ciò che costano.",
+    "intro": "Il programma di base, per l’analisi strutturale nel browser, è open source e gratuito per tutti. I moduli di progettazione normativa sono gratuiti per le università e per chi ci aiuta a testarli.",
     "notes": [
       "I moduli di progettazione normativa resteranno gratuiti per gli utenti e le aziende che ci aiutano a testarli.",
-      "Stabileo AI e il calcolo intensivo nel cloud sono a pagamento per tutti, università comprese, a un prezzo che copre ciò che costano."
+      "Stabileo AI è a pagamento per tutti, università comprese, con l’abbonamento Stabileo+. Se usi la tua chiave di un fornitore di IA, è quel fornitore ad addebitarti il costo e non hai bisogno di Stabileo+."
     ]
   },
   "zh": {
@@ -185,10 +185,10 @@ export const PRICING = {
     "free": "免费",
     "testers": "测试用户免费",
     "paid": "付费",
-    "intro": "用于浏览器中结构分析的核心程序是开源的，对所有人免费。规范设计模块对高校和帮助我们测试的用户免费。Stabileo AI 和大规模云计算对所有人（包括高校）均为付费，价格可覆盖其成本。",
+    "intro": "用于浏览器中结构分析的核心程序是开源的，对所有人免费。规范设计模块对高校和帮助我们测试的用户免费。",
     "notes": [
       "规范设计模块将继续对帮助我们测试的用户和企业免费开放。",
-      "Stabileo AI 和大规模云计算对所有人（包括高校）均为付费，价格可覆盖其成本。"
+      "Stabileo AI 对所有人（包括高校）均为付费，通过 Stabileo+ 订阅使用。如果你使用自己的 AI 服务商密钥，则由该服务商向你收费，不需要 Stabileo+。"
     ]
   },
   "nl": {
@@ -206,10 +206,10 @@ export const PRICING = {
     "free": "Gratis",
     "testers": "Gratis voor testers",
     "paid": "Betaald",
-    "intro": "Het kernprogramma, voor constructieberekeningen in de browser, is open source en gratis voor iedereen. De modules voor normtoetsing zijn gratis voor universiteiten en voor iedereen die ons helpt ze te testen. Stabileo AI en zware cloudberekeningen worden door iedereen betaald, universiteiten inbegrepen, tegen een prijs die de kosten dekt.",
+    "intro": "Het kernprogramma, voor constructieberekeningen in de browser, is open source en gratis voor iedereen. De modules voor normtoetsing zijn gratis voor universiteiten en voor iedereen die ons helpt ze te testen.",
     "notes": [
       "De modules voor normtoetsing blijven gratis voor gebruikers en bedrijven die ons helpen ze te testen.",
-      "Stabileo AI en zware cloudberekeningen worden door iedereen betaald, universiteiten inbegrepen, tegen een prijs die de kosten dekt."
+      "Stabileo AI is voor iedereen betaald, universiteiten inbegrepen, met het abonnement Stabileo+. Gebruik je je eigen sleutel van een AI-aanbieder, dan rekent die aanbieder met je af en heb je Stabileo+ niet nodig."
     ]
   },
   "ru": {
@@ -227,10 +227,10 @@ export const PRICING = {
     "free": "Бесплатно",
     "testers": "Бесплатно для тестировщиков",
     "paid": "Платно",
-    "intro": "Основная программа для расчёта конструкций в браузере имеет открытый исходный код и бесплатна для всех. Модули нормативного проектирования бесплатны для университетов и для тех, кто помогает нам их тестировать. Stabileo AI и тяжёлые облачные вычисления оплачивают все, включая университеты, по цене, покрывающей их стоимость.",
+    "intro": "Основная программа для расчёта конструкций в браузере имеет открытый исходный код и бесплатна для всех. Модули нормативного проектирования бесплатны для университетов и для тех, кто помогает нам их тестировать.",
     "notes": [
       "Модули нормативного проектирования останутся бесплатными для пользователей и компаний, которые помогают нам их тестировать.",
-      "Stabileo AI и тяжёлые облачные вычисления оплачивают все, включая университеты, по цене, покрывающей их стоимость."
+      "Stabileo AI платный для всех, включая университеты, и доступен по подписке Stabileo+. Если вы используете собственный ключ поставщика ИИ, счёт выставляет этот поставщик и Stabileo+ не нужен."
     ]
   },
   "id": {
@@ -248,10 +248,10 @@ export const PRICING = {
     "free": "Gratis",
     "testers": "Gratis untuk penguji",
     "paid": "Berbayar",
-    "intro": "Program inti, untuk analisis struktur di browser, bersifat sumber terbuka dan gratis untuk semua orang. Modul desain sesuai standar gratis untuk universitas dan untuk siapa pun yang membantu kami mengujinya. Stabileo AI dan komputasi cloud berat dibayar oleh semua orang, termasuk universitas, dengan harga yang menutup biayanya.",
+    "intro": "Program inti, untuk analisis struktur di browser, bersifat sumber terbuka dan gratis untuk semua orang. Modul desain sesuai standar gratis untuk universitas dan untuk siapa pun yang membantu kami mengujinya.",
     "notes": [
       "Modul desain sesuai standar akan tetap gratis bagi pengguna dan perusahaan yang membantu kami mengujinya.",
-      "Stabileo AI dan komputasi cloud berat dibayar oleh semua orang, termasuk universitas, dengan harga yang menutup biayanya."
+      "Stabileo AI berbayar untuk semua orang, termasuk universitas, dengan langganan Stabileo+. Jika Anda memakai kunci sendiri dari penyedia AI, penyedia itulah yang menagih Anda dan Stabileo+ tidak diperlukan."
     ]
   },
   "ja": {
@@ -269,10 +269,10 @@ export const PRICING = {
     "free": "無料",
     "testers": "テスター向けに無料",
     "paid": "有料",
-    "intro": "構造解析をブラウザーで行うコアプログラムは、オープンソースで、すべての方に無料です。設計基準に基づく設計モジュールは、大学とテストに協力してくださる方には無料です。Stabileo AI と大規模なクラウド計算は、大学を含むすべての方に有料で、かかる費用をまかなう価格に設定しています。",
+    "intro": "構造解析をブラウザーで行うコアプログラムは、オープンソースで、すべての方に無料です。設計基準に基づく設計モジュールは、大学とテストに協力してくださる方には無料です。",
     "notes": [
       "設計基準に基づく設計モジュールは、テストに協力するユーザーと企業には今後も無料です。",
-      "Stabileo AI と大規模なクラウド計算は、大学を含むすべての方に有料で、かかる費用をまかなう価格に設定しています。"
+      "Stabileo AI は、大学を含むすべての方に有料で、サブスクリプション Stabileo+ で利用できます。AI プロバイダーの自分のキーを使う場合は、そのプロバイダーから請求され、Stabileo+ は必要ありません。"
     ]
   },
   "vi": {
@@ -290,10 +290,10 @@ export const PRICING = {
     "free": "Miễn phí",
     "testers": "Miễn phí cho người thử nghiệm",
     "paid": "Trả phí",
-    "intro": "Chương trình lõi, dùng để phân tích kết cấu ngay trong trình duyệt, là mã nguồn mở và miễn phí cho mọi người. Các mô-đun thiết kế theo tiêu chuẩn miễn phí cho các trường đại học và cho những ai giúp chúng tôi thử nghiệm. Stabileo AI và tính toán đám mây nặng do mọi người trả phí, kể cả các trường đại học, với giá bù đắp chi phí.",
+    "intro": "Chương trình lõi, dùng để phân tích kết cấu ngay trong trình duyệt, là mã nguồn mở và miễn phí cho mọi người. Các mô-đun thiết kế theo tiêu chuẩn miễn phí cho các trường đại học và cho những ai giúp chúng tôi thử nghiệm.",
     "notes": [
       "Các mô-đun thiết kế theo tiêu chuẩn sẽ tiếp tục miễn phí cho người dùng và doanh nghiệp giúp chúng tôi thử nghiệm.",
-      "Stabileo AI và tính toán đám mây nặng do mọi người trả phí, kể cả các trường đại học, với giá bù đắp chi phí."
+      "Stabileo AI có trả phí với mọi người, kể cả các trường đại học, qua gói đăng ký Stabileo+. Nếu bạn dùng khóa riêng của một nhà cung cấp AI, nhà cung cấp đó sẽ tính phí bạn và bạn không cần Stabileo+."
     ]
   },
   "ko": {
@@ -311,10 +311,10 @@ export const PRICING = {
     "free": "무료",
     "testers": "테스터 무료",
     "paid": "유료",
-    "intro": "브라우저에서 구조 해석을 하는 핵심 프로그램은 오픈 소스이며 모든 사용자에게 무료입니다. 기준 설계 모듈은 대학과 테스트에 참여하는 사용자에게 무료입니다. Stabileo AI와 대용량 클라우드 연산은 대학을 포함한 모든 사용자가 비용을 부담하며, 실제 소요 비용을 충당하는 수준으로 책정됩니다.",
+    "intro": "브라우저에서 구조 해석을 하는 핵심 프로그램은 오픈 소스이며 모든 사용자에게 무료입니다. 기준 설계 모듈은 대학과 테스트에 참여하는 사용자에게 무료입니다.",
     "notes": [
       "기준 설계 모듈은 테스트에 참여하는 사용자와 기업에게 계속 무료로 제공됩니다.",
-      "Stabileo AI와 대용량 클라우드 연산은 대학을 포함한 모든 사용자가 비용을 부담하며, 실제 소요 비용을 충당하는 수준으로 책정됩니다."
+      "Stabileo AI는 대학을 포함한 모든 사용자에게 유료이며 Stabileo+ 구독으로 이용합니다. AI 제공업체의 본인 키를 사용하면 해당 업체가 요금을 청구하므로 Stabileo+가 필요하지 않습니다."
     ]
   },
   "pl": {
@@ -332,13 +332,16 @@ export const PRICING = {
     "free": "Darmowe",
     "testers": "Bezpłatnie dla testerów",
     "paid": "Płatne",
-    "intro": "Podstawowy program do analizy konstrukcji w przeglądarce jest otwartoźródłowy i darmowy dla wszystkich. Moduły wymiarowania według norm są bezpłatne dla uczelni i dla osób, które pomagają nam je testować. Za Stabileo AI i intensywne obliczenia w chmurze płacą wszyscy, również uczelnie, po cenie pokrywającej ich koszt.",
+    "intro": "Podstawowy program do analizy konstrukcji w przeglądarce jest otwartoźródłowy i darmowy dla wszystkich. Moduły wymiarowania według norm są bezpłatne dla uczelni i dla osób, które pomagają nam je testować.",
     "notes": [
       "Moduły wymiarowania według norm pozostaną bezpłatne dla użytkowników i firm, które pomagają nam je testować.",
-      "Za Stabileo AI i intensywne obliczenia w chmurze płacą wszyscy, również uczelnie, po cenie pokrywającej ich koszt."
+      "Stabileo AI jest płatne dla wszystkich, również dla uczelni, w ramach subskrypcji Stabileo+. Jeśli używasz własnego klucza dostawcy AI, rozlicza Cię ten dostawca i nie potrzebujesz Stabileo+."
     ]
   }
 } satisfies Record<Locale, { modules: string[]; audiences: string[]; free: string; testers: string; paid: string; intro: string; notes: string[] }>;
+
+/** What the comparison pages answer about the price: the policy and the note on the AI. */
+export const pricingAnswer = (locale: Locale) => [PRICING[locale].intro, PRICING[locale].notes[1]].join(locale === 'ja' || locale === 'zh' ? '' : ' ');
 
 // Obsolete development/education exemptions must not survive elsewhere on the page.
 export const OBSOLETE_PRICING: Record<Locale, RegExp> = {

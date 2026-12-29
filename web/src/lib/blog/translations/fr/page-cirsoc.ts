@@ -116,7 +116,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "q": "Stabileo est-il gratuit pour les vérifications CIRSOC ?",
-      "a": "Le programme principal, pour l’analyse de structures dans le navigateur, est open source et gratuit pour tout le monde. Les modules de dimensionnement normatif sont gratuits pour les universités et pour ceux qui nous aident à les tester. Stabileo IA et les calculs lourds dans le cloud sont payants pour tout le monde, universités comprises, à un prix qui couvre leur coût."
+      "a": "Le programme principal, pour l’analyse de structures dans le navigateur, est open source et gratuit pour tout le monde. Les modules de dimensionnement normatif sont gratuits pour les universités et pour ceux qui nous aident à les tester. Stabileo IA est payant pour tout le monde, universités comprises, avec l’abonnement Stabileo+. Si vous utilisez votre propre clé d’un fournisseur d’IA, c’est lui qui vous facture et vous n’avez pas besoin de Stabileo+."
     },
     {
       "q": "Puis-je utiliser Stabileo pour un calcul que je vais signer ?",

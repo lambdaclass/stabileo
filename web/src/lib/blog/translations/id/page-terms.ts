@@ -86,7 +86,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Saat ini kami tidak memungut biaya untuk menggunakan stabileo.com: program utama gratis dan bersumber terbuka (AGPL-3.0). Halaman harga mengumumkan modul dan layanan berbayar; sebelum menagih salah satunya, kami akan memublikasikan ketentuan dan harganya serta meminta Anda menerimanya. Stabileo disediakan apa adanya, tanpa jaminan apa pun. Sejauh diizinkan hukum, Stabileo SAS tidak bertanggung jawab atas kerugian akibat menggunakan hasil tanpa tinjauan profesional yang semestinya, maupun atas hilangnya data yang tidak Anda cadangkan. Tidak ada yang membatasi hak Anda menurut Undang-Undang Perlindungan Konsumen Argentina 24.240 atau aturan perlindungan konsumen negara Anda bila berlaku."
+      "t": "Program utama gratis dan bersumber terbuka (AGPL-3.0). Layanan berbayar, seperti langganan Stabileo+, dibeli secara terpisah: Anda melihat harga dan ketentuannya sebelum membayar, dan tidak ada tagihan tanpa pembelian dari Anda. Stabileo disediakan apa adanya, tanpa jaminan apa pun. Sejauh diizinkan hukum, Stabileo SAS tidak bertanggung jawab atas kerugian akibat menggunakan hasil tanpa tinjauan profesional yang semestinya, maupun atas hilangnya data yang tidak Anda cadangkan. Tidak ada yang membatasi hak Anda menurut Undang-Undang Perlindungan Konsumen Argentina 24.240 atau aturan perlindungan konsumen negara Anda bila berlaku."
     },
     {
       "k": "h",

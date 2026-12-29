@@ -58,7 +58,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Khi bạn dùng các tính năng AI, nội dung bạn viết, tệp bạn đính kèm và dữ liệu mô hình cần để trả lời được gửi đến một nhà cung cấp bên ngoài. Với Stabileo AI, chúng đi qua máy chủ của chúng tôi, vốn không lưu nội dung đó, đến OpenRouter (Hoa Kỳ), rồi OpenRouter chuyển tiếp đến công ty cung cấp mô hình ngôn ngữ, chẳng hạn Anthropic hoặc OpenAI. Chúng tôi không thêm tên hay email của bạn. Với mỗi yêu cầu, khi tài khoản còn tồn tại, chúng tôi lưu ngày, mô hình ngôn ngữ, số token, chi phí và mã định danh do OpenRouter cấp, cùng các biến động số dư của bạn. Nếu bạn dùng khóa của riêng mình, trình duyệt gửi mọi thứ trực tiếp đến nhà cung cấp bạn chọn, theo điều khoản của nhà cung cấp đó. Đừng đưa vào dữ liệu cá nhân không cần thiết."
+      "t": "Khi bạn dùng các tính năng AI, nội dung bạn viết, tệp bạn đính kèm và dữ liệu mô hình cần để trả lời được gửi đến một nhà cung cấp bên ngoài. Với Stabileo AI, chúng đi qua máy chủ của chúng tôi, vốn không lưu nội dung đó, đến OpenRouter (Hoa Kỳ), rồi OpenRouter chuyển tiếp đến công ty cung cấp mô hình ngôn ngữ, chẳng hạn Anthropic hoặc OpenAI. OpenRouter phân loại các yêu cầu ở dạng ẩn danh để lập thống kê, và công ty cung cấp mô hình có thể lưu giữ hoặc sử dụng chúng theo điều kiện riêng của họ. Chúng tôi không thêm tên hay email của bạn. Với mỗi yêu cầu, khi tài khoản còn tồn tại, chúng tôi lưu ngày, mô hình ngôn ngữ, số token, chi phí và mã định danh do OpenRouter cấp, cùng các biến động số dư của bạn. Nếu bạn dùng khóa của riêng mình, trình duyệt gửi mọi thứ trực tiếp đến nhà cung cấp bạn chọn, theo điều khoản của nhà cung cấp đó. Đừng đưa vào dữ liệu cá nhân không cần thiết."
     },
     {
       "k": "h",

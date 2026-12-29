@@ -86,7 +86,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Heute berechnen wir nichts für die Nutzung von stabileo.com: Das Hauptprogramm ist kostenlos und quelloffen (AGPL-3.0). Die Preisseite kündigt kostenpflichtige Module und Dienste an; bevor wir für einen davon etwas berechnen, veröffentlichen wir dessen Bedingungen und Preis und bitten Sie, sie zu akzeptieren. Stabileo wird ohne Mängelgewähr und ohne jede Garantie bereitgestellt. Soweit gesetzlich zulässig, haftet die Stabileo SAS nicht für Schäden, die aus der Verwendung der Ergebnisse ohne die erforderliche fachliche Prüfung entstehen, noch für den Verlust von Daten, die Sie nicht gesichert haben. Nichts davon schränkt die Rechte ein, die Ihnen das argentinische Verbraucherschutzgesetz 24.240 oder die Verbraucherschutzvorschriften Ihres Landes gewähren, soweit sie anwendbar sind."
+      "t": "Das Hauptprogramm ist kostenlos und quelloffen (AGPL-3.0). Kostenpflichtige Dienste wie das Abonnement Stabileo+ werden gesondert gekauft: Sie sehen Preis und Bedingungen vor der Zahlung, und ohne einen Kauf von Ihnen wird nichts berechnet. Stabileo wird ohne Mängelgewähr und ohne jede Garantie bereitgestellt. Soweit gesetzlich zulässig, haftet die Stabileo SAS nicht für Schäden, die aus der Verwendung der Ergebnisse ohne die erforderliche fachliche Prüfung entstehen, noch für den Verlust von Daten, die Sie nicht gesichert haben. Nichts davon schränkt die Rechte ein, die Ihnen das argentinische Verbraucherschutzgesetz 24.240 oder die Verbraucherschutzvorschriften Ihres Landes gewähren, soweit sie anwendbar sind."
     },
     {
       "k": "h",

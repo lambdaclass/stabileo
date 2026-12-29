@@ -72,8 +72,8 @@ Both day counts are technical defaults pending legal and infrastructure confirma
 
 One step, once the effective date is approved, in one commit before merging:
 
-1. The same date in `LEGAL_VERSION` (`web/src/lib/legal/legal.ts`), `@terms_version` (`backend/apps/stabileo_auth/lib/stabileo_auth/consents.ex`), and `updated` and the effective-date sentence of the terms page in every language (`web/src/lib/blog/pages/terms.ts` and its translations). `PRIVACY_VERSION` cannot be earlier.
-2. `make shell`, then in `web/`: `npx vitest run --project unit --maxWorkers=4 src/lib/legal/__tests__`. It fails if the site, the server and the page disagree.
+1. The same date in `LEGAL_VERSION` (`web/src/lib/legal/legal.ts`), `@terms_version` (`backend/apps/stabileo_auth/lib/stabileo_auth/consents.ex`), and `PRIVACY_VERSION`; `updated` in the terms, privacy, usage-data and refunds pages (`web/src/lib/blog/pages/`); and the effective-date sentence of the terms and the privacy policy in every language (there and in `web/src/lib/blog/translations/*/page-{terms,privacy}.ts`).
+2. `make shell`, then in `web/`: `npx vitest run --project unit --maxWorkers=4 src/lib/legal/__tests__`. It fails if the site, the server, a page or the sentence of any language disagree, and names which.
 
 Leave `@usage_version` and `USAGE_CONSENT_VERSION` as they are: they version another text, and changing them would ask everyone again.
 

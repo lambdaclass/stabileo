@@ -86,7 +86,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Ma nem kérünk díjat a stabileo.com használatáért: a fő program ingyenes és nyílt forráskódú (AGPL-3.0). Az árak oldal fizetős modulokat és szolgáltatásokat jelez előre; mielőtt bármelyikért díjat kérnénk, közzétesszük feltételeiket és árukat, és kérjük, hogy fogadja el őket. A Stabileót úgy, ahogy van, mindenféle garancia nélkül nyújtjuk. A törvény által megengedett mértékben a Stabileo SAS nem felel az eredmények szükséges szakmai felülvizsgálat nélküli használatából eredő károkért, sem azoknak az adatoknak az elvesztéséért, amelyekről nem készített mentést. Mindez nem korlátozza az argentin 24.240. sz. fogyasztóvédelmi törvény vagy az országa fogyasztóvédelmi szabályai által biztosított jogait, ha azok alkalmazandók."
+      "t": "A fő program ingyenes és nyílt forráskódú (AGPL-3.0). A fizetős szolgáltatások, például a Stabileo+ előfizetés, külön vásárolhatók meg: az ár és a feltételek fizetés előtt láthatók, és vásárlás nélkül semmit sem terhelünk. A Stabileót úgy, ahogy van, mindenféle garancia nélkül nyújtjuk. A törvény által megengedett mértékben a Stabileo SAS nem felel az eredmények szükséges szakmai felülvizsgálat nélküli használatából eredő károkért, sem azoknak az adatoknak az elvesztéséért, amelyekről nem készített mentést. Mindez nem korlátozza az argentin 24.240. sz. fogyasztóvédelmi törvény vagy az országa fogyasztóvédelmi szabályai által biztosított jogait, ha azok alkalmazandók."
     },
     {
       "k": "h",
