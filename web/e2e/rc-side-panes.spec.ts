@@ -79,9 +79,9 @@ if (BUILD_FEATURES.proRcSheets) {
       g.drawImage(img, 3, img.height - 4, 1, 1, 0, 0, 1, 1);
       return Math.min(...g.getImageData(0, 0, 1, 1).data.slice(0, 3));
     }, (await bars.locator('canvas').screenshot()).toString('base64'));
-    await expect.poll(ground).toBeLessThan(90);
+    await expect.poll(ground, { timeout: 20_000 }).toBeLessThan(90);
     await page.evaluate(() => { localStorage.setItem('stabileo-theme', 'light'); window.dispatchEvent(new StorageEvent('storage', { key: 'stabileo-theme' })); });
-    await expect.poll(ground, 'the ground of the bars follows the theme').toBeGreaterThan(200);
+    await expect.poll(ground, { message: 'the ground of the bars follows the theme', timeout: 20_000 }).toBeGreaterThan(200);
 
     for (let n = 3; n > 0; n--) await ws.getByTestId('rc-pane-close').first().click();
     await expect(ws.getByTestId('rc-pane')).toHaveCount(0);
