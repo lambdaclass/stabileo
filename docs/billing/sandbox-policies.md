@@ -5,6 +5,7 @@ The test mode (Paddle Sandbox and the simulator) runs these provisional rules. T
 | Rule | Sandbox | Live default |
 |---|---|---|
 | `refund_reach` | `lot_only` | undecided: nothing is sold until staff name one |
+| `tax_category` | `standard` | undecided: `standard` or `saas`, the category Paddle taxes the products under |
 | `refund_expired` | `skip` | same |
 | `top_ups` | `plan_exhausted` | same (the launch rule) |
 | Credit packs at a renewal | kept (packs never end with a period) | same |
@@ -14,11 +15,11 @@ The test mode (Paddle Sandbox and the simulator) runs these provisional rules. T
 
 ## A rule nobody has decided
 
-`CreditPolicy.undecided(mode)` lists the rules of a mode that still need a decision; live starts with `refund_reach`. While the list is not empty no checkout opens (`409`, "Nothing is sold until the pending credit rules are decided"), and the admin overview carries it as `live_undecided`. Editing another rule does not decide it: someone has to name one of its values. Payments, webhooks, reconciliation and refunds of what was already sold keep working, and a refund that arrives while it is undecided follows `lot_only`: it takes what is left of its purchase and raises the rest.
+`CreditPolicy.undecided(mode)` lists the rules of a mode that still need a decision; live starts with `refund_reach` and `tax_category`. While the list is not empty no checkout opens (`409`, "Nothing is sold until the pending credit rules are decided"), and the admin overview carries it as `live_undecided`. Editing another rule does not decide it: someone has to name one of its values. Payments, webhooks, reconciliation and refunds of what was already sold keep working, and a refund that arrives while it is undecided follows `lot_only`: it takes what is left of its purchase and raises the rest.
 
 ## Stopping sales
 
-Withdraw the prices in the admin's catalog. New purchases are refused, while subscribers still renew, cancel and get refunds. Turning `billing_enabled` off is not the way: notifications and reconciliation keep running, but subscribers can no longer cancel in the app, AI requests stop being bounded by the balance, and the one-time top-ups reopen if `ai_purchases_enabled` is on. A checkout opened before the withdrawal can still be paid.
+Close them in Admin > Monetization > Policy and access > New purchases (`closed`; `staff` leaves them to accounts with a billing role). Withdrawing a price in the catalog stops that one alone. New purchases are refused, while subscribers still renew, cancel and get refunds. Turning `billing_enabled` off is not the way: notifications and reconciliation keep running, but subscribers can no longer cancel in the app, AI requests stop being bounded by the balance, and the one-time top-ups reopen if `ai_purchases_enabled` is on. A checkout opened before can still be paid, and is granted.
 
 ## What each one does
 

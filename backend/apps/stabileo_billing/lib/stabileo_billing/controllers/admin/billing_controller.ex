@@ -253,6 +253,11 @@ defmodule StabileoBilling.Controllers.Admin.BillingController do
     with {:ok, policy} <- Admin.set_policy(admin(conn), params), do: json(conn, %{data: policy})
   end
 
+  def set_sales(conn, params) do
+    with {:ok, state} <- Admin.set_sales(admin(conn), params),
+         do: json(conn, %{data: %{state: state}})
+  end
+
   def set_enabled(conn, params) do
     with {:ok, enabled} <- Admin.set_enabled(admin(conn), params),
          do: json(conn, %{data: %{enabled: enabled}})

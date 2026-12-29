@@ -21,6 +21,7 @@
   }
 
   const n = (value: number) => value.toLocaleString(i18n.locale);
+  const closed = $derived(account?.can_buy === false);
   const topUp = $derived(account?.top_up ?? null);
   const proName = $derived(billingStore.plans.find((p) => p.price && p.price.unit_amount > 0)?.name ?? 'Pro');
   const topUpReason = $derived(
@@ -31,6 +32,8 @@
         : tp('billing.topUp.planRequired', { plan: proName }),
   );
 </script>
+
+{#if closed}<p class="bl-msg info closed" role="status" data-testid="billing-sales-closed">{t('billing.salesClosed')}</p>{/if}
 
 <div class="bl-grid" data-testid="billing-plans">
   {#each billingStore.plans as plan (plan.id)}
@@ -47,7 +50,7 @@
           <li>{tp('billing.creditsPerPeriod', { n: n(plan.price.credits) })} <InfoTip text={t('billing.creditsTip')} /></li>
         {/if}
       </ul>
-      {#if plan.price && !isCurrent(plan) && account}
+      {#if plan.price && !isCurrent(plan) && account && !closed}
         <button class="bl-btn primary" onclick={() => billingStore.choose(plan)} data-testid="billing-choose-{plan.key}">
           {account.subscription ? t('billing.switch') : t('billing.choose')}
         </button>
@@ -63,13 +66,13 @@
       <article class="bl-card" data-testid="billing-pack-{pack.key}">
         <h3 class="bl-h3">{tp('billing.creditsPack', { n: n(pack.price?.credits ?? 0) })}</h3>
         <div class="bl-price">{priceLine(pack)}</div>
-        {#if account && !topUpReason}
+        {#if account && !topUpReason && !closed}
           <button class="bl-btn" onclick={() => billingStore.choose(pack)} data-testid="billing-buy-{pack.key}">{t('billing.buy')}</button>
         {/if}
       </article>
     {/each}
   </div>
-  {#if topUpReason}<p class="bl-msg info topup" data-testid="billing-topup-reason">{topUpReason}</p>{/if}
+  {#if topUpReason && !closed}<p class="bl-msg info topup" data-testid="billing-topup-reason">{topUpReason}</p>{/if}
 {/if}
 
 {#if !account}<p class="bl-msg info signin">{t('billing.signIn')}</p>{/if}
@@ -77,4 +80,5 @@
 <style>
   .head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .signin, .topup { margin-top: 12px; }
+  .closed { margin-bottom: 12px; }
 </style>

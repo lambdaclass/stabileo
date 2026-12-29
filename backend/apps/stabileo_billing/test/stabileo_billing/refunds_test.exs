@@ -276,7 +276,7 @@ defmodule StabileoBilling.RefundsTest do
     } do
       policy("refund_reach", "lot_only")
       assert CreditPolicy.get("refund_reach", "test") == "lot_only"
-      assert CreditPolicy.undecided("live") == ["refund_reach"]
+      assert CreditPolicy.undecided("live") == ["refund_reach", "tax_category"]
 
       buy_pack(account, pack, "txn_spent2")
       spend(account, credits(400))

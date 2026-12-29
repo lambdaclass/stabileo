@@ -59,6 +59,8 @@ config :stabileo_ai,
 
 config :stabileo_billing, StabileoBilling.Http, StabileoBilling.HttpStub
 
+config :stabileo_billing, live_allowed: System.get_env("BILLING_LIVE_BUILD") == "1"
+
 config :stabileo_billing,
   config: [
     provider: "simulated",

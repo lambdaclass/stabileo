@@ -16,6 +16,7 @@ defmodule StabileoBilling.Controllers.BillingControllerTest do
       assert body["data"]["mode"] == "test"
       assert body["data"]["sandbox"]
       assert body["data"]["client"] == %{"provider" => "simulated", "environment" => "simulated"}
+      assert body["data"]["on_sale"] == true
 
       products = json_body(request(:get, "/catalog"), 200)["data"]["products"]
       assert Enum.map(products, & &1["key"]) == ["free", "pro", "credits_500", "credits_1500"]
@@ -30,7 +31,24 @@ defmodule StabileoBilling.Controllers.BillingControllerTest do
       {:ok, _} = StabileoRepo.Features.set_billing_enabled(false)
       body = json_body(request(:get, "/catalog"), 403)
       assert body["error"] == "billing_disabled"
-      refute json_body(request(:get, "/config"), 200)["data"]["enabled"]
+      data = json_body(request(:get, "/config"), 200)["data"]
+      refute data["enabled"]
+      assert data["on_sale"] == false
+    end
+  end
+
+  test "closed sales: plans stay visible, a purchase is a 409 and the account says so", %{
+    token: token
+  } do
+    assert json_body(request(:get, "/account", %{}, token), 200)["data"]["can_buy"] == true
+
+    for state <- ["staff", "closed"] do
+      {:ok, _} = StabileoRepo.Features.set_billing_sales(state, "test")
+      data = json_body(request(:get, "/config"), 200)["data"]
+      assert data["enabled"] and data["on_sale"] == false
+      assert json_body(request(:get, "/account", %{}, token), 200)["data"]["can_buy"] == false
+      body = json_body(request(:post, "/checkout", %{"price_id" => price("pro").id}, token), 409)
+      assert body["error"] == "billing_sales_closed"
     end
   end
 

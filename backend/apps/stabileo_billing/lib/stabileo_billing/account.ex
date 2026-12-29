@@ -9,12 +9,12 @@ defmodule StabileoBilling.Account do
   import Ecto.Query
 
   alias StabileoAi.Ledger
-  alias StabileoBilling.{Catalog, Checkout, Customers, Fulfillment}
+  alias StabileoBilling.{Catalog, Checkout, Customers, Fulfillment, Sales}
   alias StabileoBilling.Paddle.Payload
   alias StabileoRepo.{Listing, Repo}
   alias StabileoRepo.Schemas.{Account, BillingSubscription, BillingTransaction}
 
-  def summary(%Account{id: account_id}) do
+  def summary(%Account{id: account_id} = account) do
     mode = StabileoBilling.mode()
     subscription = Checkout.live_subscription(account_id, mode)
 
@@ -27,7 +27,8 @@ defmodule StabileoBilling.Account do
       credits: Ledger.credits(account_id, mode),
       live_credits: if(mode == "test", do: Ledger.credits(account_id, "live")),
       entitlements: entitlements(subscription),
-      top_up: StabileoBilling.Eligibility.top_up(account_id, mode)
+      top_up: StabileoBilling.Eligibility.top_up(account_id, mode),
+      can_buy: Sales.allowed(account, mode) == :ok
     }
   end
 
@@ -58,7 +59,8 @@ defmodule StabileoBilling.Account do
            (price.product.kind == "plan" and price.is_active) ||
              {:error, {:validation, %{"price_id" => ["is not a plan on sale"]}}},
          {:ok, provider} <- StabileoBilling.fetch_provider(),
-         {:ok, external} <- Catalog.external_price(price, provider) do
+         :ok <- Sales.allowed(account, provider.mode()),
+         {:ok, external} <- Catalog.verified_price(price, provider) do
       on_subscription(account, & &1.change_subscription_price(&2, external))
     end
   end

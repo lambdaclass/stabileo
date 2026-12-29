@@ -30,7 +30,7 @@ interface Backend { checkouts: unknown[]; pays: Record<string, unknown>[]; credi
 
 const json = (route: Route, status: number, data: unknown) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
 
-async function boot(page: Page, path = '/app/basic?e2e=1&billing=plans', credits = 0): Promise<Backend> {
+async function boot(page: Page, path = '/app/basic?e2e=1&billing=plans', credits = 0, sales: { closed?: boolean } = {}): Promise<Backend> {
   const backend: Backend = { checkouts: [], pays: [], credits };
   await page.addInitScript(() => {
     try {
@@ -52,7 +52,7 @@ async function boot(page: Page, path = '/app/basic?e2e=1&billing=plans', credits
   await page.route('**/api/v1/billing/catalog', (r) => json(r, 200, { data: { mode: 'test', products: PRODUCTS } }));
   await page.route('**/api/v1/billing/account', (r) => json(r, 200, {
     data: {
-      mode: 'test', sandbox: true, provider: 'simulated', plan: 'free', subscription: null, entitlements: { ai_service: true },
+      mode: 'test', sandbox: true, provider: 'simulated', plan: 'free', subscription: null, entitlements: { ai_service: true }, can_buy: !sales.closed,
       credits: { balance_micros: backend.credits, by_origin: { ...ORIGINS, purchase: backend.credits }, expiring: [] },
       live_credits: { balance_micros: 5_000_000, by_origin: ORIGINS, expiring: [] },
     },
@@ -81,6 +81,28 @@ if (BUILD_FEATURES.billing) test.describe('@smoke Plans and credits', () => {
     await expect(page.getByTestId('billing-sandbox')).toContainText('Simulador local');
   });
 
+
+  test('with sales closed the plans keep their prices and offer nothing to buy', async ({ page }) => {
+    const backend = await boot(page, undefined, 0, { closed: true });
+    await expect(page.getByTestId('billing-sales-closed')).toBeVisible();
+    await expect(page.getByTestId('billing-plan-pro')).toContainText('20');
+    await expect(page.getByTestId('billing-choose-pro')).toHaveCount(0);
+    await expect(page.getByTestId('billing-buy-credits_500')).toHaveCount(0);
+    expect(backend.checkouts).toEqual([]);
+  });
+
+  test('the public prices say they cannot be bought yet until the server opens sales', async ({ page }) => {
+    let on_sale = false;
+    await page.route('**/api/v1/**', (r) => json(r, 404, { error: 'not_found', message: 'x' }));
+    await page.route('**/api/v1/billing/config', (r) => json(r, 200, { data: { enabled: true, mode: 'live', sandbox: false, on_sale, client: null } }));
+    await page.goto('/es/prices');
+    await expect(page.getByTestId('offer')).toContainText('20');
+    await expect(page.getByTestId('offer-soon')).toBeVisible();
+    on_sale = true;
+    await page.reload();
+    await expect(page.getByTestId('offer-soon')).toHaveCount(0);
+    await expect(page.getByTestId('offer')).toContainText('25');
+  });
 
   test('a pack bought with the simulator: a declined card charges nothing, then the credits show apart from the real AI balance', async ({ page }) => {
     const backend = await boot(page);

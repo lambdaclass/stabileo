@@ -13,6 +13,8 @@ export interface BillingConfig {
   enabled: boolean;
   mode: BillingMode;
   sandbox: boolean;
+  /** Whether anyone may buy now. Missing from an older server, which reads as no. */
+  on_sale?: boolean;
   client: BillingClient | null;
 }
 
@@ -69,6 +71,8 @@ export interface BillingAccount {
   live_credits: CreditsSummary | null;
   entitlements: Record<string, boolean>;
   top_up?: TopUpEligibility;
+  /** False while new purchases are closed to this account; what it already has does not change. */
+  can_buy?: boolean;
 }
 
 export interface TopUpEligibility {

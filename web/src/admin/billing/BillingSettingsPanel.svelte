@@ -2,11 +2,16 @@
   import { untrack } from 'svelte';
   import { t } from '../../lib/i18n';
   import InfoTip from '../../components/InfoTip.svelte';
-  import { adminBillingApi } from './api';
+  import { adminBillingApi, type SalesState } from './api';
+  import { policyChanges } from './policy-changes';
   import { adminBilling } from './admin-billing.svelte';
 
   let reason = $state('');
-  let policy = $state<Record<string, any>>({ ...(adminBilling.overview?.policy ?? {}) });
+  const mode = $derived(adminBilling.mode);
+  const saved = $derived((mode === 'live' ? adminBilling.overview?.live_policy : adminBilling.overview?.policy) ?? {});
+  const undecided = $derived(mode === 'live' ? (adminBilling.overview?.live_undecided ?? []) : []);
+  const sales = $derived(adminBilling.overview?.sales?.[mode] ?? 'closed');
+  let policy = $state<Record<string, any>>(untrack(() => ({ ...saved })));
   let access = $state<{ email: string; billing_role: string | null }[]>([]);
 
   $effect(() => {
@@ -21,11 +26,22 @@
     refund_reach: ['lot_then_balance', 'lot_only'],
     refund_expired: ['skip', 'include'],
     top_ups: ['plan_exhausted', 'plan', 'anyone'],
+    tax_category: ['standard', 'saas'],
   };
 
   async function savePolicy() {
-    const changed = { ...policy, welcome_expiry_days: policy.welcome_expiry_days ? Number(policy.welcome_expiry_days) : null };
-    if (await adminBilling.change(reason, (r) => adminBillingApi.setPolicy(changed, r))) await adminBilling.load();
+    const changes = policyChanges(saved, policy);
+    if (await adminBilling.change(reason, (r) => adminBillingApi.setPolicy(changes, mode, r))) await reload();
+  }
+
+  async function setSales(state: SalesState) {
+    if (await adminBilling.change(reason, (r) => adminBillingApi.setSales(state, mode, r))) await reload();
+  }
+
+  async function reload() {
+    const shown = mode;
+    await adminBilling.load();
+    adminBilling.mode = shown;
   }
 
   async function setEnabled(enabled: boolean) {
@@ -49,16 +65,24 @@
   {/if}
 </div>
 
-<h2 class="ins-h">{t('adminBilling.policy')} <span class="ins-tag">{t('adminBilling.mode.test')}</span> <InfoTip text={t('adminBilling.policyTip')} /></h2>
+<h2 class="ins-h">{t('adminBilling.selling')} <span class="ins-tag">{t(`adminBilling.mode.${mode}`)}</span> <InfoTip text={t('adminBilling.sellingTip')} /></h2>
+<div class="ins-toolbar" data-testid="admin-billing-sales">
+  {#each ['closed', 'staff', 'open'] as const as state (state)}
+    <button class="ins-btn" class:on={sales === state} aria-pressed={sales === state} disabled={!adminBilling.writable || adminBilling.busy || sales === state} onclick={() => setSales(state)} data-testid="admin-billing-sales-{state}">{t(`adminBilling.selling.${state}`)}</button>
+  {/each}
+</div>
+{#if undecided.length}<div class="ins-notice" data-testid="admin-billing-undecided"><p>{t('adminBilling.undecided')} <span class="ins-mono">{undecided.join(', ')}</span></p></div>{/if}
+
+<h2 class="ins-h">{t('adminBilling.policy')} <span class="ins-tag">{t(`adminBilling.mode.${mode}`)}</span> <InfoTip text={t('adminBilling.policyTip')} /></h2>
 <form class="form" onsubmit={(e) => { e.preventDefault(); void savePolicy(); }} data-testid="admin-billing-policy">
   {#each Object.entries(choices) as [key, options] (key)}
-    <label>{key}<select class="ins-select" bind:value={policy[key]} disabled={!adminBilling.manager}>{#each options as o (o)}<option>{o}</option>{/each}</select></label>
+    <label>{key}<select class="ins-select" bind:value={policy[key]} disabled={!adminBilling.writable}>{#if !options.includes(saved[key] as string)}<option disabled>{saved[key]}</option>{/if}{#each options as o (o)}<option>{o}</option>{/each}</select></label>
   {/each}
-  <label>welcome_expiry_days<input class="ins-input" type="number" min="1" bind:value={policy.welcome_expiry_days} disabled={!adminBilling.manager} /></label>
-  <label class="check"><input type="checkbox" bind:checked={policy.end_period_credits_on_immediate_cancel} disabled={!adminBilling.manager} /> end_period_credits_on_immediate_cancel</label>
-  <label class="check"><input type="checkbox" bind:checked={policy.packs_require_plan} disabled={!adminBilling.manager} /> packs_require_plan</label>
+  <label>welcome_expiry_days<input class="ins-input" type="number" min="1" bind:value={policy.welcome_expiry_days} disabled={!adminBilling.writable} /></label>
+  <label class="check"><input type="checkbox" bind:checked={policy.end_period_credits_on_immediate_cancel} disabled={!adminBilling.writable} /> end_period_credits_on_immediate_cancel</label>
+  <label class="check"><input type="checkbox" bind:checked={policy.packs_require_plan} disabled={!adminBilling.writable} /> packs_require_plan</label>
   <label class="wide">origin_priority<span class="ins-mono">{(policy.origin_priority ?? []).join(' → ')}</span></label>
-  {#if adminBilling.manager}<button class="ins-btn" type="submit" disabled={adminBilling.busy}>{t('adminBilling.save')}</button>{/if}
+  {#if adminBilling.writable}<button class="ins-btn" type="submit" disabled={adminBilling.busy}>{t('adminBilling.save')}</button>{/if}
 </form>
 
 <h2 class="ins-h">{t('adminBilling.roles')}</h2>

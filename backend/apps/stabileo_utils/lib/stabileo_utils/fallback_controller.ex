@@ -31,6 +31,9 @@ defmodule StabileoUtils.FallbackController do
        "The provider did not answer: the refund may have been made. It is recorded as uncertain; check the provider before asking again"},
     billing_policy_undecided:
       {:conflict, "Nothing is sold until the pending credit rules are decided"},
+    billing_sales_closed: {:conflict, "New purchases are closed for now"},
+    billing_price_mismatch:
+      {:conflict, "This price is under review at the payment provider: it cannot be bought now"},
     billing_plan_required: {:conflict, "Credit packs need a plan first"},
     billing_no_subscription: {:not_found, "This account has no subscription"},
     billing_no_customer: {:not_found, "This account has not bought anything yet"},

@@ -48,6 +48,7 @@ defmodule StabileoBilling.AdminRouter do
     post("/issues/:id/close-verified", BillingController, :close_verified_issue)
     post("/grants", BillingController, :grant)
     put("/policy", BillingController, :set_policy)
+    put("/sales", BillingController, :set_sales)
     get("/access", BillingController, :access)
     put("/access/:email", BillingController, :set_access)
     get("/metrics", BillingController, :metrics)

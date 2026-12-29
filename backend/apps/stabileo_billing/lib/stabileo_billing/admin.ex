@@ -28,16 +28,14 @@ defmodule StabileoBilling.Admin do
       enabled: Features.billing_enabled?(),
       provider: StabileoBilling.provider_name(),
       configured: provider != nil,
-      problem:
-        if(StabileoBilling.provider_name() == "paddle",
-          do: StabileoBilling.Providers.Paddle.problem()
-        ),
+      problem: StabileoBilling.problem(),
       mode: StabileoBilling.mode(),
       live_allowed: StabileoBilling.live_allowed?(),
       simulator: StabileoBilling.Simulator.available?(),
       policy: CreditPolicy.current("test"),
       live_policy: CreditPolicy.current("live"),
       live_undecided: CreditPolicy.undecided("live"),
+      sales: %{test: Features.billing_sales("test"), live: Features.billing_sales("live")},
       policy_defaults: CreditPolicy.defaults("test")
     }
   end
@@ -269,6 +267,28 @@ defmodule StabileoBilling.Admin do
     end
   end
 
+  @doc """
+  Who may start a new purchase (`StabileoBilling.Sales`). The way to stop selling: turning billing
+  off would also take the cancellation and the portal away from whoever already pays.
+  """
+  def set_sales(%Account{} = admin, params) do
+    state = params["state"]
+
+    with {:ok, mode} <- writable(params["mode"]),
+         {:ok, reason} <- Catalog.reason(params),
+         true <-
+           state in Features.billing_sales_states() ||
+             {:error, {:validation, %{"state" => ["must be closed, staff or open"]}}} do
+      Audit.run(
+        admin,
+        "billing.sales_set",
+        fn -> save_sales(state, mode) end,
+        {"settings", "billing_sales_#{mode}"},
+        %{state: state, mode: mode, reason: reason}
+      )
+    end
+  end
+
   def set_enabled(%Account{} = admin, %{"enabled" => enabled} = params)
       when is_boolean(enabled) do
     with {:ok, reason} <- Catalog.reason(params) do
@@ -303,6 +323,10 @@ defmodule StabileoBilling.Admin do
   end
 
   def writable(_mode), do: {:error, {:validation, %{"mode" => ["is invalid"]}}}
+
+  defp save_sales(state, mode) do
+    with {:ok, _} <- Features.set_billing_sales(state, mode), do: {:ok, state}
+  end
 
   defp save_enabled(enabled) do
     with {:ok, _} <- Features.set_billing_enabled(enabled), do: {:ok, enabled}

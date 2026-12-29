@@ -14,6 +14,8 @@ defmodule StabileoBilling.Controllers.BillingController do
         enabled: StabileoBilling.enabled?(),
         mode: StabileoBilling.mode(),
         sandbox: StabileoBilling.sandbox?(),
+        on_sale:
+          StabileoBilling.enabled?() and StabileoBilling.Sales.open?(StabileoBilling.mode()),
         client: if(provider, do: provider.client_config())
       }
     })
@@ -43,7 +45,9 @@ defmodule StabileoBilling.Controllers.BillingController do
           credits: JSON.credits(summary.credits),
           live_credits: JSON.credits(summary.live_credits),
           entitlements: summary.entitlements,
-          top_up: Map.take(summary.top_up, [:allowed, :reason, :rule, :quota, :pending_decisions])
+          top_up:
+            Map.take(summary.top_up, [:allowed, :reason, :rule, :quota, :pending_decisions]),
+          can_buy: summary.can_buy
         }
       })
     end

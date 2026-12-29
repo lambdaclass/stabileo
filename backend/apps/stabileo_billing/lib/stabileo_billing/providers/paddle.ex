@@ -1,9 +1,10 @@
 defmodule StabileoBilling.Providers.Paddle do
   @moduledoc """
-  Paddle Billing over its REST API (`Paddle-Version: 1`). Only the sandbox is accepted: the API key
-  must be a sandbox key (`pdl_sdbx_apikey_…`), the client-side token a test token (`test_…`), and
-  `PADDLE_ENVIRONMENT=live` leaves the provider unconfigured while `StabileoBilling.live_allowed?/0`
-  is false. Notifications are verified with the destination's secret over the raw body, five
+  Paddle Billing over its REST API (`Paddle-Version: 1`). The API key and the client-side token must
+  both be of `PADDLE_ENVIRONMENT` (`pdl_sdbx_apikey_…` and `test_…`, or `pdl_live_apikey_…` and
+  `live_…`), and `live` leaves the provider unconfigured while `StabileoBilling.live_allowed?/0` is
+  false. Paddle gives the webhook secret no mark of its environment: one from the other leaves every
+  notification refused. Notifications are verified with the destination's secret over the raw body, five
   seconds of clock difference allowed, as Paddle's own SDKs do.
   """
 
@@ -38,7 +39,7 @@ defmodule StabileoBilling.Providers.Paddle do
 
     cond do
       env not in Map.keys(@urls) ->
-        "PADDLE_ENVIRONMENT must be sandbox"
+        "PADDLE_ENVIRONMENT must be sandbox or live"
 
       env == "live" and not StabileoBilling.live_allowed?() ->
         "live is not enabled in this build"
@@ -226,11 +227,19 @@ defmodule StabileoBilling.Providers.Paddle do
   end
 
   @impl true
-  def create_product(%{name: name, description: description, key: key}) do
+  def get_price(id), do: call(:get, "/prices/#{escape(id)}?include=product")
+
+  @impl true
+  def create_product(%{
+        name: name,
+        description: description,
+        key: key,
+        tax_category: tax_category
+      }) do
     body = %{
       name: name,
       description: description,
-      tax_category: "standard",
+      tax_category: tax_category,
       custom_data: %{key: key}
     }
 
@@ -244,7 +253,8 @@ defmodule StabileoBilling.Providers.Paddle do
         product_id: price.product_id,
         description: price.description,
         unit_price: %{amount: Integer.to_string(price.unit_amount), currency_code: price.currency},
-        quantity: %{minimum: 1, maximum: 1}
+        quantity: %{minimum: 1, maximum: 1},
+        tax_mode: StabileoBilling.PriceCheck.tax_mode()
       }
       |> then(fn body ->
         if price.interval,

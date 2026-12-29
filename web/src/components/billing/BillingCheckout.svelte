@@ -2,11 +2,15 @@
   import './billing.css';
   import { t, tp, i18n } from '../../lib/i18n';
   import { errorText } from '../../lib/api/error-text';
+  import { ApiError } from '../../lib/api/client';
   import { billingStore } from '../../lib/billing/store.svelte';
   import { formatMoney } from '../../lib/billing/format';
   import { publicHref } from '../../lib/i18n/public-routes';
   import { publishedLocale } from '../../lib/i18n/published';
   import { OFFER_PUBLISHED } from '../../lib/offer/published';
+
+  const NOT_SOLD = ['billing_sales_closed', 'billing_policy_undecided', 'billing_price_mismatch'];
+  const notSold = (e: unknown) => e instanceof ApiError && NOT_SOLD.includes(e.code);
 
   const flow = $derived(billingStore.flow);
   const product = $derived('product' in flow ? flow.product : null);
@@ -95,7 +99,7 @@
     <p class="bl-msg err" role="alert" data-testid="billing-closed">{t('billing.status.canceled')}</p>
     <div class="bl-actions"><button class="bl-btn" onclick={() => billingStore.back()}>{t('billing.back')}</button></div>
   {:else if flow.step === 'error'}
-    <p class="bl-msg err" role="alert">{errorText(flow.error) || t('billing.error')}</p>
+    <p class="bl-msg err" role="alert">{notSold(flow.error) ? t('billing.salesClosed') : errorText(flow.error) || t('billing.error')}</p>
     <div class="bl-actions"><button class="bl-btn" onclick={() => billingStore.back()}>{t('billing.back')}</button></div>
   {/if}
 </section>

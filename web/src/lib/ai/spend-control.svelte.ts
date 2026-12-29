@@ -6,16 +6,15 @@ import type { Asked } from './flow/asked';
 import type { AiIntent } from './modes';
 
 /**
- * What a billing configuration says about spending control. Only `enabled: false` turns it off;
- * enabled in the sandbox it is on; enabled live, or anything it does not say clearly, is
- * `unknown`, since this line never spends live.
+ * What a billing configuration says about spending control, which only the sandbox has. Off with
+ * `enabled: false`, and in live, where the server bounds each request by the balance before sending
+ * it. Anything the configuration does not say clearly is `unknown`, which runs nothing.
  */
 export function controlFrom(config: unknown): SpendControl {
   if (!config || typeof config !== 'object') return 'unknown';
   const c = config as { enabled?: unknown; mode?: unknown; sandbox?: unknown };
   if (typeof c.enabled !== 'boolean' || (c.mode !== 'test' && c.mode !== 'live') || c.sandbox !== (c.mode === 'test')) return 'unknown';
-  if (!c.enabled) return 'off';
-  return c.mode === 'test' ? 'on' : 'unknown';
+  return c.enabled && c.mode === 'test' ? 'on' : 'off';
 }
 
 /**

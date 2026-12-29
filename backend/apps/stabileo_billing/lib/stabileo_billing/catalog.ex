@@ -7,7 +7,9 @@ defmodule StabileoBilling.Catalog do
 
   import Ecto.Query
 
-  alias StabileoBilling.Audit
+  require Logger
+
+  alias StabileoBilling.{Audit, PriceCheck, Sales}
   alias StabileoRepo.Repo
   alias StabileoRepo.Schemas.{Account, BillingPrice, BillingProduct, BillingProviderPrice}
 
@@ -181,6 +183,42 @@ defmodule StabileoBilling.Catalog do
     end
   end
 
+  @doc """
+  `external_price/2`, once the provider confirms that id still has the amount, currency, cycle,
+  quantity and taxes announced. The provider charges its own price whatever ours says.
+  """
+  def verified_price(%BillingPrice{} = price, provider) do
+    with {:ok, id} <- external_price(price, provider) do
+      row =
+        Repo.get_by!(BillingProviderPrice,
+          price_id: price.id,
+          provider: provider.name(),
+          mode: provider.mode()
+        )
+
+      case differences(price, row.external_product_id, id, provider) do
+        {:ok, []} ->
+          {:ok, id}
+
+        {:ok, fields} ->
+          Logger.error("billing price #{price.id} differs at the provider: #{inspect(fields)}")
+          {:error, :billing_price_mismatch}
+
+        {:error, reason} ->
+          Logger.error(
+            "billing price #{price.id} not read: #{StabileoBilling.Redact.reason(reason)}"
+          )
+
+          {:error, :billing_provider_error}
+      end
+    end
+  end
+
+  defp differences(price, external_product, external_price, provider) do
+    with {:ok, entity} <- provider.get_price(external_price),
+         do: {:ok, PriceCheck.mismatches(price, external_product, entity, provider.mode())}
+  end
+
   @doc "Staff add a product. Audit-logged with the reason."
   def create_product(%Account{} = admin, params) do
     with {:ok, reason} <- reason(params) do
@@ -248,7 +286,8 @@ defmodule StabileoBilling.Catalog do
   def link_price(%Account{} = admin, price_id, params) do
     with {:ok, _mode} <- StabileoBilling.Admin.writable(params["mode"]),
          {:ok, reason} <- reason(params),
-         {:ok, price} <- get_price(price_id) do
+         {:ok, price} <- get_price(price_id),
+         :ok <- linkable(price, params) do
       attrs = %{
         price_id: price.id,
         provider: params["provider"],
@@ -261,11 +300,50 @@ defmodule StabileoBilling.Catalog do
     end
   end
 
+  defp linkable(price, params) do
+    mode = params["mode"] || "test"
+    provider = StabileoBilling.provider()
+
+    cond do
+      provider && provider.name() == params["provider"] && provider.mode() == mode ->
+        same_as_provider(price, params, provider)
+
+      mode == "live" ->
+        {:error, :billing_provider_unavailable}
+
+      true ->
+        :ok
+    end
+  end
+
+  defp same_as_provider(price, params, provider) do
+    product = params["external_product_id"]
+
+    with id when is_binary(id) and id != "" <- params["external_price_id"],
+         {:ok, fields} when fields != [] <- differences(price, product, id, provider) do
+      message = "does not match this version at the provider: #{Enum.join(fields, ", ")}"
+      {:error, {:validation, %{"external_price_id" => [message]}}}
+    else
+      {:ok, []} ->
+        :ok
+
+      {:error, {:http_error, 404, _body}} ->
+        {:error, {:validation, %{"external_price_id" => ["does not exist at the provider"]}}}
+
+      {:error, _reason} ->
+        {:error, :billing_provider_error}
+
+      _missing ->
+        {:error, {:validation, %{"external_price_id" => ["can't be blank"]}}}
+    end
+  end
+
   @doc "Creates the version's product and price on the deployment's provider and records their ids."
   def push_price(%Account{} = admin, price_id, provider, params) do
     with {:ok, _mode} <- StabileoBilling.Admin.writable(provider.mode()),
          {:ok, reason} <- reason(params),
          {:ok, price} <- get_price(price_id),
+         :ok <- Sales.decided(provider.mode()),
          :ok <- not_pushed(price, provider),
          {:ok, product_id} <- external_product(price.product, provider),
          {:ok, external} <- provider.create_price(price_spec(price, product_id)) do
@@ -331,7 +409,8 @@ defmodule StabileoBilling.Catalog do
         provider.create_product(%{
           name: product.name,
           description: product.description,
-          key: product.key
+          key: product.key,
+          tax_category: StabileoAi.CreditPolicy.get("tax_category", provider.mode())
         })
   end
 

@@ -21,6 +21,7 @@ defmodule StabileoAi.CreditPolicy do
     "refund_credits" => "proportional",
     "chargeback_credits" => "all_granted",
     "refund_reach" => @undecided,
+    "tax_category" => @undecided,
     "refund_expired" => "skip",
     "packs_require_plan" => false,
     "top_ups" => "plan_exhausted",
@@ -28,7 +29,7 @@ defmodule StabileoAi.CreditPolicy do
     "per_operation_cap_credits" => nil,
     "monthly_cap_credits" => nil
   }
-  @sandbox %{"refund_reach" => "lot_only"}
+  @sandbox %{"refund_reach" => "lot_only", "tax_category" => "standard"}
   @choices %{
     "spending_order" => ~w(expiring_first oldest_first),
     "plan_change_credits" => ~w(prorated_difference none),
@@ -36,6 +37,7 @@ defmodule StabileoAi.CreditPolicy do
     "chargeback_credits" => ~w(all_granted proportional),
     "refund_reach" => ~w(lot_then_balance lot_only),
     "refund_expired" => ~w(skip include),
+    "tax_category" => ~w(standard saas),
     "top_ups" => ~w(plan_exhausted plan anyone)
   }
 
@@ -47,7 +49,8 @@ defmodule StabileoAi.CreditPolicy do
   decides. The sandbox (`test`) tries a provisional rule: a refund takes back only what is left of
   the purchase it refunds (`lot_only`), and what it cannot take back is raised for review. `live`
   has no answer to that yet (`undecided/1`): nothing is sold until staff name one, and a refund
-  that came all the same would follow `lot_only`.
+  that came all the same would follow `lot_only`. `tax_category` is the category the provider
+  taxes the products under, undecided in `live` too.
   """
   def defaults(mode \\ "live")
   def defaults("test"), do: Map.merge(@defaults, @sandbox)

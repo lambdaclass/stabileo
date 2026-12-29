@@ -40,7 +40,8 @@ describe('the AI panel reads spending control from the billing configuration', (
       () => Promise.resolve({ enabled: true, mode: 'staging', sandbox: true }),
       () => Promise.resolve({ enabled: 'yes', mode: 'test', sandbox: true }),
       () => Promise.resolve({ enabled: true, mode: 'live', sandbox: true }),
-      () => Promise.resolve({ enabled: true, mode: 'live', sandbox: false, client: null }),
+      () => Promise.resolve({ enabled: true, mode: 'test', sandbox: false, client: null }),
+      () => Promise.resolve({ mode: 'live', sandbox: false, client: null }),
       () => Promise.reject(new ApiError(404, 'not_found', 'x')),
     ];
     for (const fail of failures) {
@@ -57,7 +58,7 @@ describe('the AI panel reads spending control from the billing configuration', (
     expect(await spendControlState()).toBe('on');
   });
 
-  it('off as before only on a trusted signal: built without billing, AI not from the service, or a valid configuration that says enabled: false', async () => {
+  it('off as before only on a trusted signal: built without billing, AI not from the service, or a valid configuration that says enabled: false or live, where the server bounds each request', async () => {
     flags.billing = false;
     expect((await attempt()).outcome).toEqual({ status: 'disabled', value: 'ran' });
     expect(config).not.toHaveBeenCalled();
@@ -67,7 +68,7 @@ describe('the AI panel reads spending control from the billing configuration', (
     expect(await spendControlState()).toBe('off');
 
     flags.service = true;
-    for (const c of [{ ...valid, enabled: false }, { enabled: false, mode: 'live', sandbox: false, client: null }]) {
+    for (const c of [{ ...valid, enabled: false }, { enabled: false, mode: 'live', sandbox: false, client: null }, { enabled: true, mode: 'live', sandbox: false, client: null }]) {
       billingStore.config = null;
       config.mockResolvedValueOnce(c);
       const { control, outcome, run } = await attempt();
@@ -94,7 +95,9 @@ describe('the AI panel reads spending control from the billing configuration', (
   it('reads the fields strictly', () => {
     expect(controlFrom(valid)).toBe('on');
     expect(controlFrom({ ...valid, sandbox: false })).toBe('unknown');
-    expect(controlFrom({ enabled: true, mode: 'live', sandbox: false })).toBe('unknown');
+    expect(controlFrom({ enabled: true, mode: 'live', sandbox: false })).toBe('off');
+    expect(controlFrom({ enabled: true, mode: 'live', sandbox: true })).toBe('unknown');
+    expect(controlFrom({ enabled: true, mode: 'live' })).toBe('unknown');
     expect(controlFrom({ enabled: false, mode: 'live', sandbox: false })).toBe('off');
     expect(controlFrom(null)).toBe('unknown');
     expect(controlFrom('on')).toBe('unknown');

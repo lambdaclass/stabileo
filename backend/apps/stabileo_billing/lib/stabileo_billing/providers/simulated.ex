@@ -99,6 +99,20 @@ defmodule StabileoBilling.Providers.Simulated do
   end
 
   @impl true
+  def get_price(external_price) do
+    with {:ok, price} <- local_price(external_price) do
+      {:ok,
+       item(external_price, price)["price"]
+       |> Map.merge(%{
+         "status" => "active",
+         "product_id" => "pro_sim_" <> String.replace(price.product_id, "-", ""),
+         "quantity" => %{"minimum" => 1, "maximum" => 1},
+         "product" => %{"status" => "active"}
+       })}
+    end
+  end
+
+  @impl true
   def cancel_transaction(id) do
     with {:ok, txn} <- fetch("transaction", id),
          true <- txn["status"] in ["draft", "ready"] || {:error, :not_cancelable} do

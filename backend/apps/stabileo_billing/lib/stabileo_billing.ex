@@ -4,9 +4,10 @@ defmodule StabileoBilling do
 
   A deployment runs one provider (`BILLING_PROVIDER`): `simulated`, which moves no money, or
   `paddle`. Everything it writes carries the provider's mode: `test` for the simulator and Paddle
-  Sandbox, `live` for real money. This build refuses Paddle live: `live_allowed?/0` is read at
-  compile time (`config :stabileo_billing, :live_allowed`, false unless a config file says otherwise),
-  so no runtime setting or environment variable can make it charge a card.
+  Sandbox, `live` for real money. `live_allowed?/0` is read at compile time
+  (`config :stabileo_billing, :live_allowed`, false unless a config file says otherwise): while it is
+  false no runtime setting or environment variable can make this build charge a card. Production
+  (`DEPLOY_ENV=prod`) runs only live, and live runs only there.
   """
 
   alias StabileoBilling.Providers.{Paddle, Simulated}
@@ -24,9 +25,27 @@ defmodule StabileoBilling do
   def provider do
     with name when is_binary(name) <- provider_name(),
          {:ok, module} <- Map.fetch(@providers, name),
-         true <- module.configured?() do
+         true <- module.configured?(),
+         nil <- misplaced(module) do
       module
     else
+      _ -> nil
+    end
+  end
+
+  @doc "Why the deployment's provider does not run, for the admin site; nil when it does or none is named."
+  def problem do
+    case Map.fetch(@providers, provider_name()) do
+      {:ok, Paddle} -> Paddle.problem() || misplaced(Paddle)
+      {:ok, module} -> misplaced(module)
+      :error -> if(provider_name(), do: "BILLING_PROVIDER is not a known provider")
+    end
+  end
+
+  defp misplaced(module) do
+    case {module.mode(), StabileoUtils.fetch_env("DEPLOY_ENV") == "prod"} do
+      {"test", true} -> "production does not run test payments"
+      {"live", false} -> "live payments run only in production (DEPLOY_ENV=prod)"
       _ -> nil
     end
   end

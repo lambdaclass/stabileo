@@ -47,8 +47,14 @@ defmodule StabileoBilling.Provider do
   @callback portal_url(customer_id :: String.t(), [String.t()]) ::
               {:ok, String.t()} | {:error, term()}
   @callback invoice_url(transaction_id :: String.t()) :: {:ok, String.t()} | {:error, term()}
-  @callback create_product(%{name: String.t(), description: String.t() | nil, key: String.t()}) ::
-              {:ok, String.t()} | {:error, term()}
+  @doc "A price with its product under `product`."
+  @callback get_price(String.t()) :: {:ok, entity()} | {:error, term()}
+  @callback create_product(%{
+              name: String.t(),
+              description: String.t() | nil,
+              key: String.t(),
+              tax_category: String.t()
+            }) :: {:ok, String.t()} | {:error, term()}
   @callback create_price(%{
               product_id: String.t(),
               description: String.t(),

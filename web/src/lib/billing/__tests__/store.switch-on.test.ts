@@ -145,6 +145,25 @@ describe('billing store', () => {
     expect(paddle.openPaddleCheckout).toHaveBeenCalledWith(expect.objectContaining({ transactionId: 'txn_9' }));
   });
 
+  it('a payment link still opens with sales closed: a past-due plan can be paid', async () => {
+    api.config.mockResolvedValue({ enabled: true, mode: 'live', sandbox: false, on_sale: false, client: { provider: 'paddle', environment: 'live', client_token: 'live_abc' } });
+    api.account.mockResolvedValue({ ...account, can_buy: false });
+    await billingStore.handleLanding({ search: '?_ptxn=txn_due', pathname: '/app', hash: '' } as Location, { state: null, replaceState: vi.fn() } as unknown as History);
+    expect(paddle.openPaddleCheckout).toHaveBeenCalledWith(expect.objectContaining({ transactionId: 'txn_due', environment: 'live', token: 'live_abc' }));
+  });
+
+  it.each([[undefined, true], [true, true], [false, false]])('plans and packs keep their price, and offer buying unless can_buy is false (%s)', async (can_buy, buys) => {
+    api.account.mockResolvedValue({ ...account, can_buy });
+    await billingStore.load();
+    const { render } = await import('svelte/server');
+    const { default: BillingPlans } = await import('../../../components/billing/BillingPlans.svelte');
+    const html = render(BillingPlans).body;
+    expect(html).toContain('20');
+    expect(html.includes('billing-choose-pro')).toBe(buys);
+    expect(html.includes('billing-buy-credits_500')).toBe(buys);
+    expect(html.includes('billing-sales-closed')).toBe(!buys);
+  });
+
   it('?billing=account opens the account tab', async () => {
     billingStore.open = false;
     await billingStore.handleLanding({ search: '?billing=account', pathname: '/app', hash: '' } as Location, { state: null, replaceState: vi.fn() } as unknown as History);

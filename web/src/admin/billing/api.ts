@@ -8,6 +8,8 @@ export type Params = Record<string, string | number | boolean | undefined | null
 export interface Listed<T> { data: T[]; meta: { total: number; limit: number; offset: number } }
 type Row = Record<string, unknown>;
 
+export type SalesState = 'closed' | 'staff' | 'open';
+
 export interface BillingOverview {
   enabled: boolean;
   provider: string | null;
@@ -19,6 +21,9 @@ export interface BillingOverview {
   role: 'viewer' | 'manager' | null;
   policy: Record<string, unknown>;
   policy_defaults: Record<string, unknown>;
+  live_policy?: Record<string, unknown>;
+  live_undecided?: string[];
+  sales?: Record<Mode, SalesState>;
 }
 
 export interface AdminPrice {
@@ -76,7 +81,8 @@ export const adminBillingApi = {
   closeVerified: (id: string) => send<Row>('POST', `/issues/${id}/close-verified`),
   refundRequests: (params: Params) => list('/refund-requests', params),
   settleRefundRequest: (id: string, reason: string) => send<Row>('POST', `/refund-requests/${id}/settle`, { reason }),
-  setPolicy: (policy: Record<string, unknown>, reason: string) => send<Record<string, unknown>>('PUT', '/policy', { policy, reason }),
+  setPolicy: (policy: Record<string, unknown>, mode: Mode, reason: string) => send<Record<string, unknown>>('PUT', '/policy', { policy, mode, reason }),
+  setSales: (state: SalesState, mode: Mode, reason: string) => send<{ state: SalesState }>('PUT', '/sales', { state, mode, reason }),
   access: () => get<{ email: string; billing_role: string | null }[]>('/access'),
   setAccess: (email: string, role: string | null, reason: string) => send<Row>('PUT', `/access/${encodeURIComponent(email)}`, { role, reason }),
   metrics: (params: Params) => get<Record<string, any>>('/metrics', params),

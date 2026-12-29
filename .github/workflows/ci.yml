@@ -881,6 +881,8 @@ jobs:
         run: make setup
       - name: Run tests
         run: make test.backend
+      - name: Run the live billing tests
+        run: make test.backend.live-billing
       - name: Stop PostgreSQL
         if: always() && runner.environment == 'self-hosted'
         run: make services.stop

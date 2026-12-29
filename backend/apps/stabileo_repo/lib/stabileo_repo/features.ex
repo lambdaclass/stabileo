@@ -28,6 +28,8 @@ defmodule StabileoRepo.Features do
   @ai_markup_percent_default 50
   @ai_credit_policy "ai_credit_policy"
   @billing_enabled "billing_enabled"
+  @billing_sales "billing_sales"
+  @billing_sales_states ~w(closed staff open)
 
   @doc "Off when the row is unset or unreadable."
   def user_login_enabled? do
@@ -294,6 +296,33 @@ defmodule StabileoRepo.Features do
       "Signed-in users may see plans and buy subscriptions and credit packs (sandbox until live is built)"
     )
   end
+
+  @doc """
+  Who may start a new purchase in a mode: `closed` (nobody), `staff` (accounts with a billing role)
+  or `open`. Real money starts closed, and an unreadable or unknown value is closed in both modes.
+  """
+  def billing_sales(mode) do
+    case SystemSettings.get(sales_key(mode)) do
+      nil -> if(mode == "test", do: "open", else: "closed")
+      %{"value" => state} when state in @billing_sales_states -> state
+      _ -> "closed"
+    end
+  rescue
+    _ -> "closed"
+  end
+
+  def billing_sales_states, do: @billing_sales_states
+
+  def set_billing_sales(state, mode) when state in @billing_sales_states do
+    SystemSettings.set(
+      sales_key(mode),
+      %{"value" => state},
+      "Who may start a new purchase: closed, staff or open. Renewals, cancellations and webhooks do not depend on it"
+    )
+  end
+
+  defp sales_key("test"), do: @billing_sales <> "_test"
+  defp sales_key(_live), do: @billing_sales
 
   defp number(key, range, default \\ 0) do
     case SystemSettings.get(key) do

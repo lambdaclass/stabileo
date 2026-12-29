@@ -1,17 +1,22 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { publicI18n } from '../../lib/i18n/store.svelte';
   import { OFFER, offerPrice } from '../../lib/offer/offer';
   import { offerCopy } from '../../lib/offer/i18n';
+  import { offerOnSale } from '../../lib/offer/on-sale';
 
   const copy = $derived(offerCopy[publicI18n.locale] ?? offerCopy.en);
   const count = (n: number) => n.toLocaleString(publicI18n.locale);
   const price = (amount: number) => offerPrice(amount, publicI18n.locale);
+  let onSale = $state(false);
+
+  onMount(async () => { onSale = await offerOnSale(); });
 </script>
 
 <section class="sec sec--ink offer" aria-labelledby="offer-title" data-testid="offer">
   <div class="wrap">
     <h2 id="offer-title" class="display">{copy.title}</h2>
-    {#if !(__PUBLIC_FEATURES__ as { billing?: boolean }).billing}<p class="lead" data-testid="offer-soon">{copy.soon}</p>{/if}
+    {#if !onSale}<p class="lead" data-testid="offer-soon">{copy.soon}</p>{/if}
     <div class="offer-cards">
       <article>
         <h3>{copy.plan}</h3>
