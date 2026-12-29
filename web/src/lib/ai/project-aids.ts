@@ -43,7 +43,7 @@ function roofLiveOf(adapterId: string | null | undefined): ProjectAids['roofLive
 }
 
 const STEEL_GRADE: Record<SteelSheetCode, string> = {
-  'cirsoc301-2018': 'iram-f24', 'aisc360-22': 'astm-a36', 'nsr10-f2': 'astm-a36', 'en1993-1-1': 'en-s275', 'is800-2007': 'is-e250', 'nbr8800-2008': 'nbr-mr250',
+  'cirsoc301-2018': 'iram-f24', 'aisc360-22': 'astm-a36', 'nsr10-f2': 'astm-a36', 'en1993-1-1': 'en-s275', 'is800-2007': 'is-e250', 'nbr8800-2024': 'nbr-mr250', 'nbr8800-2008': 'nbr-mr250', 'e090-2006': 'astm-a36', 'nch427-2016': 'astm-a36', 'ntc-acero-2023': 'astm-a36', 'bnbc2020-steel': 'astm-a36', 'nec15-steel': 'astm-a36', 'cythye-2018': 'en-s275', 'sni1729-2020': 'astm-a36', 'ce2021-steel': 'en-s275', 'ntc2018-steel': 'en-s275',
 };
 
 const BRIDGE: Partial<Record<LoadFamilyChoice, BridgeCode>> = { cirsoc: 'cirsoc801', eurocode: 'eurocode', uk: 'eurocode', turkey: 'eurocode' };
@@ -62,7 +62,7 @@ export function projectAids(): ProjectAids {
   return {
     site: { codes, titles },
     roofLive: roofLiveOf(roles.loads.adapterId),
-    steelGrade: family === 'turkey' ? 'en-s275' : STEEL_GRADE[steelSheetCode()],
+    steelGrade: STEEL_GRADE[steelSheetCode()],
     bridgeCode: (family && BRIDGE[family]) ?? 'aashto',
     concrete: roles.concrete.adapterId ? tp(concrete.key, concrete.params as never) : '',
     concreteGrade: DRAFT_CONCRETE[region]!,

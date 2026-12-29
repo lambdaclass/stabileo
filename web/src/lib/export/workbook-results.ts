@@ -10,6 +10,7 @@
  * Signs are the solver's everywhere, which is also what the screen shows; the Conventions sheet
  * states them.
  */
+import { forceSymbol } from '../i18n/force-symbols';
 import { rowsOf, summaryRows, envelopeRows, beatsExtreme, COLUMNS, type Source, type TableKind, type TableOptions } from '../engine/result-tables';
 import { stationTs, type StationSpec } from '../engine/station-forces';
 import { memberStationStresses, type SectionStressModel } from '../engine/member-stresses';
@@ -58,7 +59,7 @@ const UNITS: Record<TableKind, string[]> = {
   reactions: ['kN', 'kN', 'kN', 'kN·m', 'kN·m', 'kN·m'],
   forces: ['kN', 'kN', 'kN', 'kN·m', 'kN·m', 'kN·m'],
 };
-const head = (kind: TableKind) => COLUMNS[kind].map((c, i) => `${c.key === 'mx' && kind === 'forces' ? 'T' : c.label} [${UNITS[kind][i]}]`);
+const head = (kind: TableKind) => COLUMNS[kind].map((c, i) => `${kind === 'forces' ? forceSymbol(c.label) : c.label} [${UNITS[kind][i]}]`);
 const SOURCE = ['source', 'sourceId', 'sourceName'];
 const src = (s: WorkbookSource) => [s.kind, s.id, safeText(s.name)];
 

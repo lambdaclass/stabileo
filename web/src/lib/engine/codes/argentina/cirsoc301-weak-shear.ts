@@ -22,6 +22,8 @@ export interface WeakShearInput {
   /** Flange width and thickness, m. */
   b: number; tf: number;
   shape: 'I' | 'U';
+  /** Share of the flanges' area that carries the shear: 2/3 where the elastic peak stress governs (E.090 8.2); absent, all of it. */
+  areaFactor?: number;
 }
 
 export interface WeakShear {
@@ -35,7 +37,7 @@ const r = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d;
 export function weakAxisShear(p: WeakShearInput, Vu: number): WeakShear {
   const kv = 1.2;
   const bf = p.b * 1000, tf = p.tf * 1000;
-  const Aw = 2 * bf * tf;
+  const Aw = 2 * bf * tf * (p.areaFactor ?? 1);
   const bt = (p.shape === 'U' ? bf : bf / 2) / tf;
   const lim = Math.sqrt((kv * p.E) / p.Fy);
   const l1 = 1.10 * lim, l2 = 1.37 * lim;

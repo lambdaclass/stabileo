@@ -9,6 +9,7 @@ import { IS_1893 } from './refs';
 import {
   IMPORTANCE, MIN_SHARE, STATIC_HEIGHT, ZONE_FACTOR, ah, approximatePeriod, cornerPeriod, findSystem, imposedShare, saOverG, storeyForces, townZone, type SystemRow,
 } from './is-spectrum';
+import { governingAxis } from '../families/governing-axis';
 
 export const ACCIDENTAL = 0.05;
 const STRUCTURES: readonly PeriodStructure[] = ['rcMrf', 'compositeMrf', 'steelMrf', 'other'];
@@ -136,7 +137,7 @@ export function planIsSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
   if (input.seismic.modal !== undefined) sink.unsupportedKeys.push(msg('loads.is.seismic.note.modalIgnored'));
   sink.unsupportedKeys.push(msg('loads.is.seismic.note.notCovered'));
 
-  const main = (dirs.x ? byAxis.x : byAxis.y)!;
+  const main = governingAxis(byAxis, (a) => a.vb);
   const is: IsDetail = { z, i, zone, hn, byAxis };
   const detail: IsPlanDetail = { source: 'manual', stories: [], c: main.vb / W, t: main.ta, ta: main.ta, r: main.r, is };
   out.seismicWeight = derived(W, [IS_1893('7.4')], 'kN');

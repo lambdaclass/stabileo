@@ -3,6 +3,7 @@ import { localizeEngineText } from '../i18n/engine-text';
 import { groupDiagnostics, modelChecks, withoutIssueRef } from '../pro/diagnostics-list';
 import { reviewDraft, reviewLines } from '../pro/ai-building/draft-review';
 import { magnitudeFindings } from './draft-magnitudes';
+import { heldLoadFindings } from './draft-held-loads';
 
 export interface DraftFinding {
   /** `info` says what was not checked: nothing to fix, so it is neither counted nor sent to the AI. */
@@ -47,5 +48,5 @@ export function draftFindings(building = false): DraftFinding[] {
     elementIds: [...new Set(g.items.flatMap((d) => d.elementIds ?? []))],
     nodeIds: [...new Set(g.items.flatMap((d) => d.nodeIds ?? []))],
   }));
-  return [...left, ...checks, ...(building ? [] : magnitudeFindings())].sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
+  return [...left, ...checks, ...(building ? [] : [...magnitudeFindings(), ...heldLoadFindings()])].sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
 }

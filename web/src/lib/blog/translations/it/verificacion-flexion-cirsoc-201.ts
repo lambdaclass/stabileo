@@ -143,7 +143,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Qui sotto c’è il modello: una trave semplicemente appoggiata di 5 m, 20×40, H-25, con 12 kN/m di carichi permanenti e 8 kN/m di carichi variabili, più il peso proprio. Si apre nel flusso di progetto di PRO, con la CIRSOC 201 come normativa di progetto in vigore."
+      "t": "Qui sotto c’è il modello: una trave semplicemente appoggiata di 5 m, 20×40, H-25, con 12 kN/m di carichi permanenti e 8 kN/m di carichi variabili, più il peso proprio. Si apre nelle schede calcestruzzo di PRO, con la CIRSOC 201 come normativa di progetto in vigore."
     },
     {
       "k": "img",
@@ -156,8 +156,8 @@ const body: PostBody = {
     {
       "k": "embed",
       "mode": "pro",
-      "query": "example=rc-beam-flexure&proTab=design",
-      "label": "La trave in Stabileo, nel flusso di progetto di PRO. Se il progetto è disattivato, premi “Attiva il progetto per questa visita” nell’avviso. Tre pulsanti, in quest’ordine: “Calcola le sollecitazioni”, “Calcola l’acciaio necessario” e “Dimensiona…”. Solo il terzo sceglie le barre, e finché non ci sono barre non c’è nulla da verificare: la tabella dice “nessuna armatura”. La luce di 5 m è modellata con due elementi. Con il copriferro predefinito di 30 mm, il dimensionamento sceglie 5 Ø16 su due strati ed entrambi verificano con D/C = 0,94. Governa l’armatura massima in campata (Max steel (span)): la sezione deve restare controllata dalla trazione, con εt ≥ 5,1‰. Cambia il carico ed eseguilo di nuovo. Il progetto normativo in PRO è ancora in sviluppo; il modulo del calcestruzzo è la parte implementata e collaudata."
+      "query": "example=rc-beam-flexure&proTab=rcSheets",
+      "label": "La trave in Stabileo PRO, in \"Schede calcestruzzo\". Premi \"Calcola\", torna a \"Schede calcestruzzo\" e premi \"Progetta l’armatura\". In \"Travi\" compaiono le barre scelte, il rapporto tra sollecitazione e resistenza e la verifica determinante. Cambia il carico e ripeti il calcolo. Le schede calcestruzzo sono in fase di prova: verifica i risultati in modo indipendente."
     },
     {
       "k": "h",

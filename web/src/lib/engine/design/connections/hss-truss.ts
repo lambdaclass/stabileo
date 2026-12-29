@@ -1,11 +1,10 @@
 /**
- * HSS-to-HSS truss connections: T, Y, cross (X) and gapped K joints of round and rectangular
+ * HSS-to-HSS truss connections: T, Y, cross (X) and K joints, gapped or overlapped, of round and rectangular
  * hollow sections, under the branches' axial forces.
  *
- * CIRSOC 301-2018 leaves its chapter K undeveloped and sends the reader to CIRSOC 302-05, whose
- * text is not in this repo. The equations here are those of AISC 360-10 chapter K (K2.1 round,
- * K2.2 rectangular), the specification CIRSOC 301-2018 is built on; its text is not in the repo
- * either, so the rows carry `code: 'aisc-360'`, read as experimental. Each joint is first held
+ * A project under CIRSOC 301 takes CIRSOC 302-2005 instead (`cirsoc302-truss.ts`). The equations here
+ * are those of AISC 360-10 chapter K (K2.1 round, K2.2 rectangular); its text is not in the repo,
+ * so the rows carry `code: 'aisc-360'`, read as experimental. Each joint is first held
  * against its limits of applicability (Tables K2.1A and K2.2A): outside them the equations do not
  * apply and the only row says which limit fails.
  *
@@ -18,12 +17,15 @@
  *    (φ = 0,95);
  *  · rectangular gapped K: chord wall plastification (φ = 0,90), punching (not for square
  *    branches, φ = 0,95), uneven load in the branch (not for square branches nor B/t ≥ 15,
- *    φ = 0,95) and shear of the chord in the gap by chapter G (G5, φ = 0,90).
+ *    φ = 0,95) and shear of the chord in the gap by chapter G (G5, φ = 0,90);
+ *  · rectangular overlapped K: uneven load in the overlapping branch (φ = 0,95), and the overlapped
+ *    one held to the same efficiency.
  *
  * Units: mm, MPa, kN and kN·m. Branch force positive in tension. The wall thickness is the design
  * thickness the person states.
  */
 import { statusOfRatio, type CheckInput, type CheckRow } from '../../../design-contract';
+import { gapAndEccentricity, overlapOf, overlapStrengths, type Overlap } from './hss-overlap';
 
 export type HssJoint = 'T' | 'Y' | 'X' | 'K';
 
@@ -49,10 +51,12 @@ export interface HssTrussInput {
   };
   /** One branch for T, Y and X (both sides of an X carry it); two for K, one in compression and one in tension. */
   branches: readonly HssBranch[];
-  /** Gap between the K branches' toes on the chord, mm, and the joint eccentricity (positive away from the branches). */
+  /** Gap between the K branches' toes on the chord, mm, negative where they overlap, and the joint eccentricity (positive away from the branches); either gives the other. */
   gap?: number; e?: number;
   /** Chord force on the side of the joint with the lower compression: axial kN (+ tension) and the moment kN·m that tensions the connecting face. */
   chordForce?: { P: number; M?: number };
+  /** Axial force of the chord in the gap of a K, kN; the larger of the two sides. */
+  gapForce?: number;
   /** Modulus, MPa. */
   E?: number;
 }
@@ -89,7 +93,7 @@ export function chordUtilization(i: HssTrussInput): { U: number; tension: boolea
 }
 
 /** The limits of applicability of Table K2.1A or K2.2A that the joint fails, as readable statements. */
-export function hssLimits(i: HssTrussInput): { failed: string[]; checked: string[] } {
+export function hssLimits(i: HssTrussInput, over: Overlap | null = overlapOf(i)): { failed: string[]; checked: string[] } {
   const E = i.E ?? 200000, c = i.chord, failed: string[] = [], checked: string[] = [];
   const test = (ok: boolean, text: string) => { (ok ? checked : failed).push(text); };
   const k = i.joint === 'K';
@@ -103,7 +107,8 @@ export function hssLimits(i: HssTrussInput): { failed: string[]; checked: string
   if (k) {
     if (i.branches.length !== 2 || !(i.branches.some((b) => b.P < 0) && i.branches.some((b) => b.P >= 0))) failed.push('K joint: one branch in compression and one in tension');
     const g = i.gap ?? 0, sumT = i.branches.reduce((s, b) => s + b.t, 0);
-    test(g >= sumT, `g = ${r3(g)} mm ≥ tb,comp + tb,tens = ${r3(sumT)} mm`);
+    if (over) test(over.ratio >= 25 && over.ratio <= 100, `25 % ≤ Ov = q/p = ${r3(over.ratio)} % ≤ 100 %`);
+    else test(g >= sumT, `g = ${r3(g)} mm ≥ tb,comp + tb,tens = ${r3(sumT)} mm`);
     const depth = i.shape === 'round' ? c.D! : c.H!, e = i.e ?? 0;
     test(e / depth >= -0.55 && e / depth <= 0.25, `−0,55 ≤ e/${i.shape === 'round' ? 'D' : 'H'} = ${r3(e / depth)} ≤ 0,25`);
   }
@@ -117,17 +122,18 @@ export function hssLimits(i: HssTrussInput): { failed: string[]; checked: string
       else test(beta > 0.2 && beta <= 1, `0,2 < Db/D = ${r3(beta)} ≤ 1,0`);
     }
   } else {
-    const B = c.B!, H = c.H!, gamma = B / (2 * c.t);
-    test(B / c.t <= 35 && H / c.t <= 35, `B/t = ${r3(B / c.t)} and H/t = ${r3(H / c.t)} ≤ 35`);
+    const B = c.B!, H = c.H!, gamma = B / (2 * c.t), top = over ? 30 : 35;
+    test(B / c.t <= top && H / c.t <= 35, `B/t = ${r3(B / c.t)} ≤ ${top} and H/t = ${r3(H / c.t)} ≤ 35`);
+    if (over) test(over.over.B! / over.under.B! >= 0.75 && over.over.t / over.under.t <= 1, `Bbi/Bbj = ${r3(over.over.B! / over.under.B!)} ≥ 0,75, tbi/tbj = ${r3(over.over.t / over.under.t)} ≤ 1,0`);
     test(H / B >= 0.5 && H / B <= 2, `0,5 ≤ H/B = ${r3(H / B)} ≤ 2,0`);
     for (const b of i.branches) {
-      const lim = b.P < 0 ? Math.min(1.25 * Math.sqrt(E / b.Fy), 35) : 35;
+      const lim = b.P < 0 ? Math.min((over ? 1.1 : 1.25) * Math.sqrt(E / b.Fy), 35) : 35;
       test(b.B! / b.t <= lim && b.H! / b.t <= lim, `Bb/tb and Hb/tb ≤ ${r3(lim)} (${b.P < 0 ? 'compression' : 'tension'} branch)`);
       test(b.H! / b.B! >= 0.5 && b.H! / b.B! <= 2, `0,5 ≤ Hb/Bb = ${r3(b.H! / b.B!)} ≤ 2,0`);
-      if (k) test(b.B! / B >= 0.1 + gamma / 50, `Bb/B = ${r3(b.B! / B)} ≥ 0,1 + γ/50 = ${r3(0.1 + gamma / 50)}`);
+      if (k && !over) test(b.B! / B >= 0.1 + gamma / 50, `Bb/B = ${r3(b.B! / B)} ≥ 0,1 + γ/50 = ${r3(0.1 + gamma / 50)}`);
       else test(b.B! / B >= 0.25 && b.B! / B <= 1, `0,25 ≤ Bb/B = ${r3(b.B! / B)} ≤ 1,0`);
     }
-    if (k && i.branches.length === 2) {
+    if (k && !over && i.branches.length === 2) {
       const beff = betaEff(i);
       test(beff >= 0.35, `βeff = ${r3(beff)} ≥ 0,35`);
       test((i.gap ?? 0) / B >= 0.5 * (1 - beff), `ζ = g/B = ${r3((i.gap ?? 0) / B)} ≥ 0,5·(1 − βeff) = ${r3(0.5 * (1 - beff))}`);
@@ -139,17 +145,26 @@ export function hssLimits(i: HssTrussInput): { failed: string[]; checked: string
 const betaEff = (i: HssTrussInput) => i.branches.reduce((s, b) => s + b.B! + b.H!, 0) / (4 * i.chord.B!);
 
 /** The rows of the joint: its limits of applicability, then each limit state for each branch. */
-export function hssTrussRows(i: HssTrussInput): CheckRow[] {
+export function hssTrussRows(joint: HssTrussInput): CheckRow[] {
+  const i = joint.joint === 'K' ? { ...joint, ...gapAndEccentricity(joint) } : joint, over = overlapOf(i);
   const table = i.shape === 'round' ? 'K2.1A' : 'K2.2A';
-  const lim = hssLimits(i);
+  const lim = hssLimits(i, over);
   if (lim.failed.length) {
     return [{ ...base, clause: `Table ${table}`, title: 'Limits of applicability', titleKey: 'check.hss.limits', formula: 'joint within the limits of the table', inputs: [], ratio: null, status: 'unsupported', derivation: lim.failed.map((f) => `outside: ${f}`) }];
   }
   const rows: CheckRow[] = [{ ...base, clause: `Table ${table}`, title: 'Limits of applicability', titleKey: 'check.hss.limits', formula: 'joint within the limits of the table', inputs: [], ratio: null, status: 'ok', derivation: lim.checked }];
-  return [...rows, ...(i.shape === 'round' ? roundRows(i) : rectRows(i))];
+  return [...rows, ...(i.shape === 'round' ? roundRows(i, over) : over ? overlapRows(i, over) : rectRows(i))];
 }
 
-function roundRows(i: HssTrussInput): CheckRow[] {
+function overlapRows(i: HssTrussInput, o: Overlap): CheckRow[] {
+  const r = overlapStrengths(i, o), shared = [inp('Ov', o.ratio, '%')];
+  return [
+    row('branchYield', 'Branch yielding, uneven load', 'K2.2', 'Pn = Fybi·tbi·(walls + beoi + beov); φ = 0,95', Math.abs(o.over.P), r.over / 1000, [...shared, inp('beoi', r.bei, 'mm'), inp('beov', r.beiOv, 'mm')]),
+    row('overlapped', 'Overlapped branch', 'K2.2', 'Pnj = Pni·(Abj·Fybj)/(Abi·Fybi); φ = 0,95', Math.abs(o.under.P), r.under / 1000, shared),
+  ];
+}
+
+function roundRows(i: HssTrussInput, over: Overlap | null): CheckRow[] {
   const c = i.chord, D = c.D!, t = c.t, Fy = c.Fy, gamma = D / (2 * t);
   const { U, tension } = chordUtilization(i);
   const Qf = tension ? 1 : 1 - 0.3 * U * (1 + U);
@@ -172,7 +187,7 @@ function roundRows(i: HssTrussInput): CheckRow[] {
     else { pnSin = Fy * t * t * (3.1 + 15.6 * beta * beta) * gamma ** 0.2 * Qf; clause = 'K2.1 (K2-1)'; formula = 'Pn·sinθ = Fy·t²·(3,1 + 15,6·β²)·γ^0,2·Qf'; }
     out.push(row('plastification', `Chord plastification${name(b, n)}`, clause, `${formula}; φ = 0,90`, P, (0.9 * pnSin) / s / 1000,
       [inp('β', beta), inp('γ', gamma), inp('Qf', Qf), inp('θ', b.theta, '°')], [qfNote]));
-    if (b.D! < D - 2 * t) {
+    if (!over && b.D! < D - 2 * t) {
       const pn = (0.6 * Fy * t * Math.PI * b.D! * (1 + s)) / (2 * s * s);
       out.push(row('punching', `Punching shear${name(b, n)}`, 'K2.1 (K2-3)', 'Pn = 0,6·Fy·t·π·Db·(1 + sinθ)/(2·sin²θ); φ = 0,95', P, (0.95 * pn) / 1000, [inp('Db', b.D!, 'mm'), inp('t', t, 'mm')]));
     }

@@ -125,6 +125,11 @@ const messages: Translations = {
   "loads.nec.seismic.derivation.torsion": "Accidental torsion: mass shifted ±{e} % of the largest floor dimension (§6.3.6).",
   "loads.nec.seismic.note.modalIgnored": "The requested modal analysis is not used: this plan applies the static method of NEC-SE-DS (§6.3).",
   "loads.nec.seismic.note.notCovered": "The vertical component (§3.4), the torsional irregularity factor Ax (§6.3.7), P-Δ effects (§6.3.8) and the drift check (§6.3.9) are not generated: check them separately.",
+  "regulations.name.necAc": "NEC-SE-AC ({edition})",
+  "steelSheet.country.EC": "Ecuador",
+  "steelSheet.necAc.basis": "{clause}: NEC-SE-AC adopts ANSI/AISC 360-10; the working is written with the expressions and numbering of AISC 360 ({aisc}), which here are those of NEC-SE-AC.",
+  "steelSheet.necAc.held": "{clause} is not evaluated: AISC 360-22 ({aisc}) writes this check differently from the AISC 360-10 that NEC-SE-AC adopts, and the 2010 version is not implemented.",
+  "steelSheet.necAc.scope": "The AISC 360-22 checker where the AISC 360-10 of NEC-SE-AC says the same (D, E3, F2, F3, F6 to F8, G, H). Not evaluated: members with slender elements in compression (E7), angles and built-up members in compression (E5, E6), slender webs in flexure (F4, F5), tees, angles and solid sections (F9 to F13), and webs with h/tw above 1.10·√(5·E/Fy). The seismic requirements of sections 5 to 9 of NEC-SE-AC are not evaluated either.",
 };
 
 export default messages;

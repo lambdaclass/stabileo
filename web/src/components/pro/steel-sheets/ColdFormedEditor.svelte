@@ -1,19 +1,25 @@
 <script lang="ts">
   /**
-   * What CIRSOC 303 needs of the cold-formed members of a piece and the model cannot say: whether
-   * the twist of a C is restrained (C.3.1), how each flange is held (C.3.1.1, C.3.1.3, C.3.1.4)
-   * and where it bears (C.3.4). Nothing is assumed: a field left as it is stays undeclared, and
+   * What the cold-formed code needs of the members of a piece and the model cannot say: whether
+   * the twist of a C is restrained, how each flange is held and where it bears. Nothing is assumed: a field left as it is stays undeclared, and
    * the check that needs it says so. Writes `Element.coldFormed`, one undo step.
    */
   import { modelStore } from '../../../lib/store';
-  import { t } from '../../../lib/i18n';
+  import { t, tp } from '../../../lib/i18n';
   import { steelSheets } from '../../../lib/store/steel-sheets.svelte';
+  import { COLD_FORMED_CODES, coldFormedCodeOf, type ColdFormedClause } from '../../../lib/engine/codes/cold-formed-codes';
   import { coldFormedGeometryOf, type ColdFormedDeclarations, type FlangeRestraint } from '../../../lib/engine/codes/argentina/cirsoc303';
 
   let { ids }: { ids: readonly number[] } = $props();
 
   const members = $derived(ids.filter((id) => coldFormedGeometryOf(modelStore.sections.get(modelStore.elements.get(id)?.sectionId ?? -1))));
   const first = $derived(members.length ? modelStore.elements.get(members[0]!)?.coldFormed ?? {} : {});
+
+  const code = $derived(coldFormedCodeOf(steelSheets.code));
+  const label = $derived.by(() => {
+    const info = code && COLD_FORMED_CODES[code];
+    return (key: string, on: ColdFormedClause = 'torsion') => (info?.clauses ? tp(`s100.ui.${key}`, { cl: info.clauses[on], code: info.name }) : t(`c303.ui.${key}`));
+  });
 
   type Kind = FlangeRestraint['kind'];
   const KINDS: Kind[] = ['none', 'continuous', 'throughFastened', 'screwedInValleys'];
@@ -25,6 +31,9 @@
   let continuous = $state(false);
   let spanRatio = $state<number | null>(null);
   let insulation = $state<number | null>(null);
+  const byWorkingStress = $derived(!!code && COLD_FORMED_CODES[code].workingStress === true);
+  const kindsFor = (now: Kind) => KINDS.filter((k) => now === k || (k === 'screwedInValleys' ? code === 'cirsoc303-2009' : k !== 'throughFastened' || (!byWorkingStress && code !== 'nbr14762-2010')));
+  const kindText = (k: Kind) => (k === 'throughFastened' || k === 'screwedInValleys' ? label(`restraint.${k}`, 'throughFastened') : t(`c303.ui.restraint.${k}`));
   let spacing = $state(300);
   let d321 = $state(false);
   let bearingN = $state<number | null>(null);
@@ -71,27 +80,27 @@
   }
 </script>
 
-{#if members.length && steelSheets.code === 'cirsoc301-2018'}
+{#if members.length && code}
   <div class="cfe" data-testid="cold-formed-editor">
-    <h5>{t('c303.ui.title')}</h5>
-    <label>{t('c303.ui.torsion')}
+    <h5>{label('title')}</h5>
+    <label>{label('torsion')}
       <select bind:value={torsion} data-testid="cfe-torsion">
         <option value="unset">{t('c303.ui.unset')}</option>
         <option value="yes">{t('c303.ui.torsionYes')}</option>
         <option value="no">{t('c303.ui.torsionNo')}</option>
       </select>
     </label>
-    {#each [['top', 'c303.part.topFlange'], ['bottom', 'c303.part.bottomFlange']] as [which, label] (which)}
-      <label><span class="cap">{t(label)}</span>
+    {#each [['top', 'c303.part.topFlange'], ['bottom', 'c303.part.bottomFlange']] as [which, part] (which)}
+      <label><span class="cap">{t(part)}</span>
         {#if which === 'top'}
-          <select bind:value={top} data-testid="cfe-top">{#each KINDS as k (k)}<option value={k}>{t(`c303.ui.restraint.${k}`)}</option>{/each}</select>
+          <select bind:value={top} data-testid="cfe-top">{#each kindsFor(top) as k (k)}<option value={k}>{kindText(k)}</option>{/each}</select>
         {:else}
-          <select bind:value={bottom} data-testid="cfe-bottom">{#each KINDS as k (k)}<option value={k}>{t(`c303.ui.restraint.${k}`)}</option>{/each}</select>
+          <select bind:value={bottom} data-testid="cfe-bottom">{#each kindsFor(bottom) as k (k)}<option value={k}>{kindText(k)}</option>{/each}</select>
         {/if}
       </label>
     {/each}
     {#if top === 'throughFastened' || bottom === 'throughFastened'}
-      <label class="chk"><input type="checkbox" bind:checked={panel} data-testid="cfe-panel" /> {t('c303.ui.panel')}</label>
+      <label class="chk"><input type="checkbox" bind:checked={panel} data-testid="cfe-panel" /> {label('panel', 'throughFastened')}</label>
       <label class="chk"><input type="checkbox" bind:checked={continuous} data-testid="cfe-continuous" /> {t('c303.ui.continuous')}</label>
       {#if continuous}
         <label>{t('c303.ui.spanRatio')} <input type="number" min="1" step="0.05" bind:value={spanRatio} placeholder="—" data-testid="cfe-span-ratio" /></label>
@@ -105,13 +114,13 @@
     {/if}
     <label>{t('c303.ui.bearing')} <input type="number" min="0" step="5" bind:value={bearingN} placeholder="—" data-testid="cfe-bearing" /> mm</label>
     {#if bearingN}<label class="chk"><input type="checkbox" bind:checked={fastened} data-testid="cfe-fastened" /> {t('c303.ui.fastened')}</label>{/if}
-    <label class="chk"><input type="checkbox" bind:checked={connections} data-testid="cfe-connections" /> {t('c303.ui.connections')}</label>
-    <label>{t('c303.ui.method')}
+    <label class="chk"><input type="checkbox" bind:checked={connections} data-testid="cfe-connections" /> {label('connections', 'connections')}</label>
+    {#if !byWorkingStress}<label>{t('c303.ui.method')}
       <select bind:value={method} data-testid="cfe-method">
-        <option value="general">{t('c303.ui.methodGeneral')}</option>
-        <option value="simplified">{t('c303.ui.methodSimplified')}</option>
+        <option value="general">{label('methodGeneral', 'ltb')}</option>
+        <option value="simplified">{label('methodSimplified', 'ltb')}</option>
       </select>
-    </label>
+    </label>{/if}
     <button type="button" class="spd-btn" onclick={apply} disabled={steelSheets.busy || !valleysOk} data-testid="cfe-apply">{t('c303.ui.apply')}</button>
   </div>
 {/if}

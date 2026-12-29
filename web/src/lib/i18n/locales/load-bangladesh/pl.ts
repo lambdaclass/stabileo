@@ -202,6 +202,14 @@ const messages: Translations = {
   "loads.bd.seismic.system.E4": "Układ podwójny z ramami pośrednimi: zwykłe ściany żelbetowe",
   "loads.bd.seismic.system.F": "Układ podwójny: zwykłe ramy i zwykłe ściany żelbetowe",
   "loads.bd.seismic.system.G": "Systemy stalowe bez szczególnych rozwiązań sejsmicznych",
+  "regulations.name.bnbcConcrete": "BNBC ({edition}), żelbet",
+  "regulations.name.bnbcSteel": "BNBC ({edition}), stal",
+  "steelSheet.country.BD": "Bangladesz",
+  "steelSheet.bnbc.basis": "{clause}: BNBC 2020 przyjmuje ANSI/AISC 360-05; tok obliczeń zapisano wyrażeniami i numeracją AISC 360 ({aisc}), które tutaj są tymi z BNBC 2020.",
+  "steelSheet.bnbc.held": "{clause} nie jest oceniane: AISC 360-22 ({aisc}) zapisuje to sprawdzenie inaczej niż AISC 360-05 przyjęta w BNBC 2020, a wersja z 2005 nie jest zaimplementowana.",
+  "steelSheet.bnbc.scope": "Algorytm sprawdzania AISC 360-22 tam, gdzie AISC 360-05 z BNBC 2020 mówi to samo (10.4, 10.5.3, 10.6.2, 10.6.3, 10.6.6 do 10.6.8, 10.7, 10.8). Nieocenione: pręty ściskane ze smukłymi elementami (10.5.7), kątowniki i pręty złożone ściskane (10.5.5, 10.5.6), smukłe środniki przy zginaniu (10.6.4, 10.6.5), teowniki, kątowniki i przekroje pełne (10.6.9 do 10.6.13) oraz środniki z h/tw powyżej 1,10·√(5·E/Fy). KL/r ≤ 150 (10.5.2), 300 (10.4.1).",
+  "steelSheet.bnbc.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (BNBC 2020, {clause})",
+  "rcSheets.aci08.s.bnbcAggregate": "Kruszywo kamienne. Przy kruszywie ceglanym Ec wynosi 3750·√f'c (5.13.2.2), a zbrojenie skurczowe i termiczne jest 1,5 raza większe (8.1.11.2(b)); żadne z nich nie jest obliczane.",
 };
 
 export default messages;

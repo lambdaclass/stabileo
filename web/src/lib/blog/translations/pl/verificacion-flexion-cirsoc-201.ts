@@ -143,7 +143,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Poniżej jest model: swobodnie podparta belka o rozpiętości 5 m, 20×40, H-25, z obciążeniem stałym 12 kN/m i obciążeniem użytkowym 8 kN/m oraz ciężarem własnym. Otwiera się w procesie wymiarowania PRO, z CIRSOC 201 jako obowiązującą normą projektową."
+      "t": "Poniżej jest model: swobodnie podparta belka o rozpiętości 5 m, 20×40, H-25, z obciążeniem stałym 12 kN/m i obciążeniem użytkowym 8 kN/m oraz ciężarem własnym. Otwiera się w arkuszach żelbetu PRO, z CIRSOC 201 jako obowiązującą normą projektową."
     },
     {
       "k": "img",
@@ -156,8 +156,8 @@ const body: PostBody = {
     {
       "k": "embed",
       "mode": "pro",
-      "query": "example=rc-beam-flexure&proTab=design",
-      "label": "Belka w Stabileo, w procesie wymiarowania PRO. Jeśli wymiarowanie jest wyłączone, naciśnij w komunikacie „Włącz wymiarowanie na tę wizytę”. Trzy przyciski, w tej kolejności: „Wyznacz siły obliczeniowe”, „Oblicz wymagane zbrojenie” i „Wymiaruj…”. Tylko trzeci dobiera pręty, a dopóki nie ma prętów, nie ma czego sprawdzać: tabela pokazuje „bez zbrojenia”. Przęsło 5 m jest zamodelowane jako dwa elementy; oba spełniają warunek przy D/C = 0,91. Miarodajne jest dodatnie zginanie w przęśle (My+). Zmień obciążenie i uruchom ponownie. Wymiarowanie normowe w PRO jest wciąż rozwijane; zaimplementowaną i przetestowaną częścią jest moduł betonowy."
+      "query": "example=rc-beam-flexure&proTab=rcSheets",
+      "label": "Belka w Stabileo PRO, w „Arkusze żelbetu”. Kliknij „Oblicz”, wróć do „Arkusze żelbetu” i kliknij „Zwymiaruj zbrojenie”. W „Belki” pojawią się dobrane pręty, stosunek obciążenia do nośności i warunek decydujący. Zmień obciążenie i oblicz ponownie. Arkusze żelbetu są w fazie testów: sprawdź wyniki niezależnie."
     },
     {
       "k": "h",
