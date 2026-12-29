@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { modelStore, resultsStore, uiStore } from '../../store';
 import { ElementsBatched } from '../../three/elements-batched';
 import { syncColorMap3D, syncVerificationLabels, type ResultsSyncContext } from '../results-sync';
+import { sampleMemberMap } from '../member-map-samples';
 import { computeEnvelope3D } from '../../engine/wasm-solver';
 import * as visuals from '../../three/selection-helpers';
 import { COLORS, axialForceColor } from '../../three/selection-helpers';
@@ -254,7 +255,7 @@ describe('values beside the coloured members in 3D', () => {
   });
 
   /** A simple span whose largest moment is between the map's stations. */
-  function simpleSpan() {
+  function simpleSpan(force = -30) {
     modelStore.clear();
     for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
     uiStore.analysisMode = '3d'; uiStore.includeSelfWeight = false;
@@ -262,14 +263,14 @@ describe('values beside the coloured members in 3D', () => {
     const id = modelStore.addElement(a, b, 'frame');
     modelStore.addSupport(a, 'pinned3d');
     modelStore.addSupport(b, 'custom3d', undefined, { dofRestraints: { tx: false, ty: true, tz: true, rx: true, ry: false, rz: false } });
-    modelStore.addPointLoadOnElement3D(id, 2, 0, -30);
+    modelStore.addPointLoadOnElement3D(id, 2, 0, force);
     const r = modelStore.solve3D(false, false, false);
     if (!r || typeof r === 'string') throw Error(String(r));
     return { id, r };
   }
 
-  it('writes the peak along the member of the colour map, in its unit', () => {
-    const { id, r } = simpleSpan();
+  it.each([-30, 30])('writes the peak along the member of the colour map, in its unit (%s kN)', (force) => {
+    const { id, r } = simpleSpan(force);
     resultsStore.setResults3D(r);
     resultsStore.diagramType = 'colorMap';
     resultsStore.colorMapKind = 'momentY';
@@ -294,5 +295,7 @@ describe('values beside the coloured members in 3D', () => {
     expect(parseFloat(moment!)).toBeLessThanOrEqual(40);
     resultsStore.colorMapKind = 'vonMises';
     expect(texts(drawn(id))).toEqual([]);
+    const forces = new Map(r.elementForces.map((f) => [f.elementId, f]));
+    expect(sampleMemberMap([id], forces, 'vonMises', computeEnvelope3D([r])).samples.size).toBe(0);
   });
 });

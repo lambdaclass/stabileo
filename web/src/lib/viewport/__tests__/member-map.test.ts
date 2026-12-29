@@ -31,6 +31,13 @@ describe('the value behind a plane member colour', () => {
     expect(planarMemberMap('stressRatio', [span], model()).values.size).toBe(0);
   });
 
+  it('keeps magnitudes when the forces are negative', () => {
+    const up = { ...span, vStart: -30, vEnd: 30, nStart: -100, nEnd: -100, qI: 10, qJ: 10, distributedLoads: [{ qI: 10, qJ: 10, a: 0, b: 6 }] } as unknown as ElementForces;
+    expect(planarMemberMap('moment', [up], model()).values.get(1)).toBeCloseTo(45, 6);
+    expect(planarMemberMap('axial', [up], model()).values.get(1)).toBeCloseTo(100, 6);
+    expect(planarMemberMap('sigmaMax', [up], model()).values.get(1)).toBeCloseTo(50, 6);
+  });
+
   it('reads an envelope from its curves and gives it no stress', () => {
     const envelope = { moment: { elements: [{ elementId: 1, tPositions: [0, 0.5, 1], posValues: [0, 12, 0], negValues: [0, -45, 0] }], globalMax: 45 } } as unknown as FullEnvelope;
     expect(planarMemberMap('moment', [span], model(), envelope).values.get(1)).toBe(45);

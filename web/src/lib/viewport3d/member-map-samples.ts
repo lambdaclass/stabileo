@@ -93,7 +93,7 @@ export interface MemberMapSamples {
 
 /**
  * What a colour map paints on `ids`. An envelope's end forces are no load state, so its forces
- * come from its station curves; its stresses cannot be computed and the caller withholds them.
+ * come from its station curves, and it has no stresses.
  */
 export function sampleMemberMap(
   ids: Iterable<number>, forces: ReadonlyMap<number, ElementForces3D>, kind: MemberMapKind, envelope?: FullEnvelope3D | null,
@@ -102,7 +102,7 @@ export function sampleMemberMap(
   const peaks = new Map<number, number>();
   const fromEnvelope = envelope && !isStressKind(kind) ? envelopeSampler(envelope, kind) : null;
   let max = 0;
-  for (const id of ids) {
+  for (const id of envelope && isStressKind(kind) ? [] : ids) {
     const ef = forces.get(id);
     const sec = ef && getSectionProps(id);
     if (!ef || !sec || (kind === 'stressRatio' && sec.fy === null)) continue;
