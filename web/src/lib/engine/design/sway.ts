@@ -14,7 +14,7 @@
  * Ig is the column's smaller inertia, which gives the smaller Pc and the larger δs.
  */
 import { computeLocalAxes3D } from '../local-axes-3d';
-import type { AnalysisResults3D } from '../types-3d';
+import type { AnalysisResults3D, Displacement3D, ElementForces3D } from '../types-3d';
 
 export const SWAY_Q_LIMIT = 0.05;
 
@@ -58,6 +58,7 @@ export function storeyStability(input: {
 }): StoreyStability[] {
   const key = (z: number) => Math.round(z * 1000);
   const storeys = new Map<string, { zLo: number; zHi: number; cols: Array<{ id: number; lo: number; hi: number; lc: number; ex: [number, number, number]; ey: [number, number, number]; ez: [number, number, number]; Ig: number; Ec: number }> }>();
+  const columnIds = new Set<number>(), jointIds = new Set<number>();
   for (const id of input.columns) {
     const e = input.elements.get(id);
     const a = e && input.nodes.get(e.nodeI), b = e && input.nodes.get(e.nodeJ);
@@ -71,7 +72,19 @@ export function storeyStability(input: {
     const st = storeys.get(k) ?? { zLo: lo.z ?? 0, zHi: hi.z ?? 0, cols: [] };
     st.cols.push({ id, lo: lo.id, hi: hi.id, lc, ex: ax.ex, ey: ax.ey, ez: ax.ez, Ig: s ? Math.min(s.iz, s.iy ?? s.iz) : 0, Ec: (m?.e ?? 0) * 1000 });
     storeys.set(k, st);
+    columnIds.add(id);
+    jointIds.add(lo.id);
+    jointIds.add(hi.id);
   }
+  if (!storeys.size) return [];
+
+  // Index each combination once across all storeys, keeping only columns and their joints.
+  const indexed = [...input.perCombo].map(([cid, res]) => {
+    const forces = new Map<number, ElementForces3D>(), disp = new Map<number, Displacement3D>();
+    for (const f of res.elementForces) if (columnIds.has(f.elementId)) forces.set(f.elementId, f);
+    for (const d of res.displacements) if (jointIds.has(d.nodeId)) disp.set(d.nodeId, d);
+    return { cid, forces, disp };
+  });
 
   const out: StoreyStability[] = [];
   for (const st of storeys.values()) {
@@ -82,9 +95,7 @@ export function storeyStability(input: {
       const k = (input.effectiveLength ?? swayK)(psi.psiA, psi.psiB);
       return sum + (Math.PI ** 2 * 0.4 * column.Ec * column.Ig) / (k * column.lc) ** 2;
     }, 0);
-    for (const [cid, res] of input.perCombo) {
-      const forces = new Map(res.elementForces.map((f) => [f.elementId, f]));
-      const disp = new Map(res.displacements.map((d) => [d.nodeId, d]));
+    for (const { cid, forces, disp } of indexed) {
       let P = 0, Vx = 0, Vy = 0, dx = 0, dy = 0, n = 0, lc = 0;
       for (const c of st.cols) {
         const f = forces.get(c.id);
