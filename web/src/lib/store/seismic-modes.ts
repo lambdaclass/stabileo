@@ -18,7 +18,7 @@ export function planModalResult(plan: WindModalLoads, liveParticipation: number)
   }
   const loads: unknown[] = [];
   let id = 1;
-  const full = (caseType: string, caseIndex?: number) => caseIndex === undefined && (caseType === 'D' || caseType === 'L');
+  const full = (caseType: string, caseIndex?: number) => caseType === 'D' || (caseType === 'L' && caseIndex === undefined);
   for (const d of plan.distributed) {
     if (!full(d.caseType, d.caseIndex)) continue;
     loads.push({ type: 'distributed3d', data: {

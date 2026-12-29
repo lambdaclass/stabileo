@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CheckRow } from '../../../design-contract';
-import { klr, nch427Rows, nchClause } from '../nch427';
+import { klr } from '../aisc-slenderness';
+import { nch427Rows, nchClause } from '../nch427';
 
 const row = (clause: string, kind: string, ratio: number): CheckRow => ({
   code: 'aisc-360', edition: '2022', clause, title: kind, titleKey: `steelSheet.check.${kind}`, inputs: [], demand: 10, capacity: 20, unit: 'kN', ratio, status: 'ok',

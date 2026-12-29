@@ -1,0 +1,54 @@
+{
+  "id": "wall-in-plane-moment",
+  "date": "2026-12-28",
+  "prs": [
+    3145
+  ],
+  "area": "design",
+  "when": {
+    "any": [
+      "wallInModel",
+      "savedWallDesign"
+    ]
+  },
+  "title": {
+    "en": "In-plane moment of concrete walls and lintels",
+    "es": "Momento en el plano de tabiques y dinteles de hormigón",
+    "pt": "Momento no plano de paredes e vergas de concreto",
+    "de": "Moment in der Ebene von Betonwänden und Stürzen",
+    "fr": "Moment dans le plan des voiles et linteaux en béton",
+    "hu": "Betonfalak és áthidalók síkbeli nyomatéka",
+    "tr": "Betonarme perde ve lentoların düzlem içi momenti",
+    "it": "Momento nel piano di pareti e architravi in calcestruzzo",
+    "nl": "Moment in het vlak van betonnen wanden en lateien",
+    "zh": "混凝土墙和过梁的面内弯矩",
+    "ru": "Момент в плоскости бетонных стен и перемычек",
+    "id": "Momen dalam bidang dinding dan lintel beton",
+    "ja": "コンクリート壁とまぐさの面内モーメント",
+    "vi": "Mô men trong mặt phẳng của tường và lanh tô bê tông",
+    "ko": "콘크리트 벽과 인방보의 면내 모멘트",
+    "pl": "Moment w płaszczyźnie ścian i nadproży betonowych"
+  },
+  "explanation": {
+    "en": "The moment in the plane of a concrete wall came out short, by an amount that depended on which way the wall was drawn and on its mesh: 6 % short in a wall four shells long, and up to 39 % short when drawn the other way. The moments of the lintels over its openings were about half the real ones. Both now meet the loads applied, however the wall is drawn. Design your walls again: they may need more reinforcement. A lintel with one shell over its depth asks for a finer mesh.",
+    "es": "El momento en el plano de un tabique de hormigón quedaba por debajo del real, y cuánto dependía de hacia dónde se había dibujado y de su malla: 6 % menos en un tabique de cuatro elementos de largo, y hasta 39 % menos dibujado en el otro sentido. Los momentos de los dinteles sobre sus aberturas eran cerca de la mitad de los reales. Ahora los dos equilibran las cargas aplicadas, se dibuje como se dibuje. Volvé a dimensionar tus tabiques: pueden necesitar más armadura. Un dintel con un solo elemento en su altura pide una malla más fina.",
+    "pt": "O momento no plano de uma parede de concreto ficava abaixo do real, e quanto dependia do sentido em que foi desenhada e da malha: 6 % a menos em uma parede de quatro elementos de comprimento, e até 39 % a menos desenhada no outro sentido. Os momentos das vergas sobre as aberturas eram cerca de metade dos reais. Agora ambos equilibram as cargas aplicadas, seja qual for o sentido do desenho. Dimensione de novo suas paredes: podem precisar de mais armadura. Uma verga com um só elemento na altura pede uma malha mais fina.",
+    "de": "Das Moment in der Ebene einer Betonwand fiel zu klein aus, je nach Zeichenrichtung und Netz: um 6 % bei einer vier Schalen langen Wand und um bis zu 39 % bei umgekehrter Zeichenrichtung. Die Momente der Stürze über den Öffnungen betrugen etwa die Hälfte der wirklichen. Beide stehen jetzt mit den Lasten im Gleichgewicht, unabhängig von der Zeichenrichtung. Bemessen Sie Ihre Wände neu: Sie können mehr Bewehrung brauchen. Ein Sturz mit nur einer Schale über die Höhe verlangt ein feineres Netz.",
+    "fr": "Le moment dans le plan d’un voile en béton était trop faible, plus ou moins selon le sens du tracé et le maillage : de 6 % pour un voile long de quatre éléments, et jusqu’à 39 % tracé dans l’autre sens. Les moments des linteaux au-dessus des ouvertures valaient environ la moitié des moments réels. Les deux équilibrent maintenant les charges appliquées, quel que soit le sens du tracé. Dimensionnez de nouveau vos voiles : ils peuvent demander plus d’armatures. Un linteau avec un seul élément sur sa hauteur demande un maillage plus fin.",
+    "hu": "A betonfal síkbeli nyomatéka túl kicsi volt, a rajzolás irányától és a hálótól függően: négy héjelem hosszú falnál 6 %-kal, ellenkező irányban rajzolva akár 39 %-kal. A nyílások fölötti áthidalók nyomatéka a valódinak körülbelül a fele volt. Most mindkettő egyensúlyban van a terhekkel, bármelyik irányban rajzolták a falat. Méretezze újra a falakat: több vasalásra lehet szükségük. Az az áthidaló, amelynek magasságában egyetlen héjelem van, finomabb hálót kér.",
+    "tr": "Betonarme perdenin düzlem içi momenti, çizim yönüne ve ağa bağlı olarak küçük çıkıyordu: dört eleman uzunluğundaki bir perdede %6, ters yönde çizildiğinde %39'a kadar. Boşlukların üstündeki lentoların momentleri gerçeğin yaklaşık yarısıydı. Artık ikisi de, perde hangi yönde çizilirse çizilsin, uygulanan yüklerle dengededir. Perdelerinizi yeniden boyutlandırın: daha fazla donatı gerekebilir. Yüksekliğinde tek eleman olan bir lento daha sık bir ağ ister.",
+    "it": "Il momento nel piano di una parete in calcestruzzo risultava troppo basso, di una quantità che dipendeva dal verso in cui era disegnata e dalla mesh: del 6 % in una parete lunga quattro elementi, e fino al 39 % se disegnata nell’altro verso. I momenti degli architravi sopra le aperture erano circa la metà di quelli reali. Ora entrambi equilibrano i carichi applicati, comunque sia disegnata la parete. Dimensionare di nuovo le pareti: possono richiedere più armatura. Un architrave con un solo elemento nell’altezza richiede una mesh più fitta.",
+    "nl": "Het moment in het vlak van een betonnen wand viel te klein uit, afhankelijk van de tekenrichting en het net: 6 % te klein bij een wand van vier schalen lang en tot 39 % in de andere richting getekend. De momenten van de lateien boven de openingen waren ongeveer de helft van de werkelijke. Beide zijn nu in evenwicht met de belastingen, hoe de wand ook getekend is. Dimensioneer uw wanden opnieuw: ze kunnen meer wapening nodig hebben. Een latei met één schaal over de hoogte vraagt om een fijner net.",
+    "zh": "混凝土墙的面内弯矩原先偏小，偏差取决于墙的绘制方向和网格：长度方向为四个单元的墙偏小 6 %，反方向绘制时最多偏小 39 %。洞口上方过梁的弯矩约为实际值的一半。现在无论墙如何绘制，两者都与所加荷载平衡。请重新设计墙：可能需要更多钢筋。高度方向只有一个单元的过梁会要求加密网格。",
+    "ru": "Момент в плоскости бетонной стены был занижен, и насколько — зависело от направления, в котором её начертили, и от сетки: на 6 % для стены длиной в четыре оболочки и до 39 % при обратном направлении. Моменты перемычек над проёмами составляли около половины действительных. Теперь те и другие уравновешивают приложенные нагрузки при любом направлении. Подберите армирование стен заново: может понадобиться больше арматуры. Перемычка с одной оболочкой по высоте требует более мелкой сетки.",
+    "id": "Momen dalam bidang dinding beton terbaca terlalu kecil, bergantung pada arah penggambaran dan mesh: 6 % lebih kecil pada dinding sepanjang empat elemen, dan hingga 39 % bila digambar ke arah sebaliknya. Momen lintel di atas bukaan sekitar setengah dari nilai sebenarnya. Kini keduanya setimbang dengan beban yang bekerja, ke arah mana pun dinding digambar. Desain ulang dinding Anda: mungkin perlu tulangan lebih banyak. Lintel dengan satu elemen pada tingginya meminta mesh yang lebih halus.",
+    "ja": "コンクリート壁の面内モーメントは、壁を描いた向きとメッシュによって小さく出ていました。長さ方向に4要素の壁で6 %、逆向きに描いた場合は最大39 %小さくなっていました。開口上のまぐさのモーメントは実際の約半分でした。現在はどの向きに描いても、作用する荷重とつり合います。壁を再設計してください。より多くの鉄筋が必要になる場合があります。せい方向に1要素しかないまぐさには、より細かいメッシュを求めます。",
+    "vi": "Mô men trong mặt phẳng của tường bê tông bị nhỏ, mức thiếu phụ thuộc vào chiều vẽ tường và lưới: thiếu 6 % với tường dài bốn phần tử, và tới 39 % khi vẽ theo chiều ngược lại. Mô men của lanh tô trên các lỗ mở chỉ bằng khoảng một nửa giá trị thực. Nay cả hai cân bằng với tải trọng tác dụng, dù tường được vẽ theo chiều nào. Hãy thiết kế lại các tường: có thể cần thêm cốt thép. Lanh tô chỉ có một phần tử theo chiều cao sẽ yêu cầu lưới mịn hơn.",
+    "ko": "콘크리트 벽의 면내 모멘트가 벽을 그린 방향과 메쉬에 따라 작게 나왔습니다. 길이 방향으로 네 요소인 벽에서 6 %, 반대 방향으로 그리면 최대 39 % 작았습니다. 개구부 위 인방보의 모멘트는 실제의 약 절반이었습니다. 이제 어느 방향으로 그리든 둘 다 작용 하중과 평형을 이룹니다. 벽을 다시 설계하세요. 철근이 더 필요할 수 있습니다. 높이 방향으로 요소가 하나인 인방보는 더 조밀한 메쉬를 요구합니다.",
+    "pl": "Moment w płaszczyźnie ściany betonowej wychodził za mały, zależnie od kierunku rysowania i siatki: o 6 % w ścianie długości czterech powłok i nawet o 39 % przy rysowaniu w przeciwną stronę. Momenty nadproży nad otworami wynosiły około połowy rzeczywistych. Teraz oba równoważą przyłożone obciążenia niezależnie od kierunku rysowania. Zaprojektuj ściany ponownie: mogą wymagać więcej zbrojenia. Nadproże z jedną powłoką na wysokości wymaga gęstszej siatki."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-wall-in-plane-moment.md",
+    "heading": "In-plane moment of concrete walls and lintels"
+  }
+}

@@ -211,6 +211,11 @@ function checkLoads(c: Checker, doc: Obj) {
   }
 }
 
+const OPTIONAL_RC_FORMULAS: ReadonlyArray<readonly [string, ...string[]]> = [
+  ['slabs.maxSpacing', 'slabSpacing.depthAbs'], ['columns.tieSpacing', 'ties.barAbs', 'ties.barSideAbs'],
+  ['columns.minEccentricity', 'eccentricity.lengthAbs'], ['anchorageMin', 'anchorage.straightMin'],
+];
+
 function checkRc(c: Checker, doc: Obj) {
   c.require(doc, 'materials.steel.es', 'val');
   const kind = at(doc, 'resistance.kind');
@@ -221,21 +226,23 @@ function checkRc(c: Checker, doc: Obj) {
     for (const k of ['tension', 'compressionTied', 'compressionSpiral', 'shear']) { c.require(doc, `resistance.${k}`, 'val'); c.range(doc, `resistance.${k}`, 0, 1); }
     c.require(doc, 'resistance.strainTension', 'val');
   } else c.fail('resistance.kind', 'must be gamma or phi');
-  c.require(doc, 'beams.minSteel', 'formula', ['minSteel.tensileRatio']);
+  c.require(doc, 'beams.minSteel', 'formula', ['minSteel.tensileRatio', 'minSteel.crackingMoment']);
   c.require(doc, 'beams.maxRatio', 'val');
-  c.require(doc, 'beams.linkMin', 'formula', ['minLinks.sqrtFc']);
+  c.require(doc, 'beams.linkMin', 'formula', ['minLinks.sqrtFc', 'minLinks.ratio']);
   c.require(doc, 'beams.linkMaxSpacing', 'val');
   if (at(doc, 'beams.xuLimit') !== undefined) c.require(doc, 'beams.xuLimit', 'table');
   if (at(doc, 'beams.highStrengthDuctilityNumerator') !== undefined) {
     c.require(doc, 'beams.highStrengthDuctilityNumerator', 'val');
     c.range(doc, 'beams.highStrengthDuctilityNumerator', Number.MIN_VALUE, 1);
   }
-  c.require(doc, 'shear', 'formula', ['shear.variableStrut']);
+  c.require(doc, 'shear', 'formula', ['shear.variableStrut', 'shear.fixedStrut']);
   if (at(doc, 'punching.vmax') !== undefined) c.require(doc, 'punching.vmax', 'formula', ['punching.vmax']);
-  c.require(doc, 'columns.rhoMin', 'formula', ['columnSteel.axialOrArea']);
+  c.require(doc, 'columns.rhoMin', 'formula', ['columnSteel.axialOrArea', 'columnSteel.axialCapped']);
   c.require(doc, 'columns.rhoMax', 'val');
   c.require(doc, 'columns.minBarDia', 'val');
-  c.require(doc, 'columns.slenderness', 'formula', ['slenderness.limitABC']);
+  c.require(doc, 'columns.slenderness', 'formula', ['slenderness.limitABC', 'slenderness.limitPlain']);
+  for (const [path, ...forms] of OPTIONAL_RC_FORMULAS) if (at(doc, path) !== undefined) c.require(doc, path, 'formula', forms);
+  for (const path of ['beams.linkMaxSpacingAbs', 'columns.maxBarSpacing', 'walls.effectiveThickness']) if (at(doc, path) !== undefined) c.require(doc, path, 'val');
 }
 
 function collectStatus(x: unknown, path: string, out: string[]) {

@@ -1,6 +1,6 @@
 /**
  * A reinforced concrete beam's deflection on its cracked section: the service deflection the
- * solver gave on the gross section, scaled by Ig/Ie (Table 24.2.3.5) with Ma the largest service
+ * solver gave on the inertia it used, scaled by that inertia over Ie (Table 24.2.3.5) with Ma the largest service
  * moment along the span, and the long-term multiplier ξ/(1 + 50ρ′) with the compression steel at
  * midspan. The bars are those the reinforcement sheets adopted for the span; a project designed
  * before the sheets reads its members' own reinforcement. A beam with neither, or not rectangular,
@@ -10,6 +10,7 @@ import { modelStore } from './model.svelte';
 import { designData } from './design-data';
 import { concreteFc } from '../model/design-data';
 import { computeDiagram3D } from '../engine/diagrams-3d';
+import { solveStiffnessFactors } from '../engine/member-behaviour';
 import { crackedInertia, crackingMoment, effectiveInertia, longTermMultiplier } from '../codes/cirsoc201/effective-inertia';
 import type { ElementForces3D } from '../engine/types-3d';
 import type { BeamRegions, LongBarGroup, RebarGroup, RebarLayer } from '../design-contract/reinforcement';
@@ -64,8 +65,8 @@ export function crackedBasis(span: number[], forces: ReadonlyMap<number, Element
   }
   const Ie = effectiveInertia(Ig, Icr, Mcr, Ma);
   const rhoPrime = AsPrime / (sec.b * d);
-  // The solver bent the beam on its section's own inertia about the depth.
-  const Imodel = sec.iy ?? Ig;
+  // The solver bent the beam on its section's own inertia about the depth, times the member's factor.
+  const Imodel = (sec.iy ?? Ig) * solveStiffnessFactors(modelStore.model, e.id).iy;
   const basis = { Ig, Icr, Ie, Mcr, Ma, rhoPrime, lambda: longTermMultiplier(rhoPrime), scale: Imodel / Ie };
   return __PUBLIC_FEATURES__.proRcSheets ? { ...basis, bars: steel.bars } : basis;
 }

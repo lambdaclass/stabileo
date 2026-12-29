@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import { t } from '../../lib/i18n';
   import { showDiagram, armTool } from '../../lib/store/view-mode';
   import { commandShowsQuantity, showStressMap, activeMapMeasure } from '../../lib/store/result-view';
@@ -698,7 +699,7 @@
   const KEYS: Record<string, string> = { ...TOOL_KEY_MAP, solve: 'Enter' };
 
   function cmdLabel(c: Cmd): string {
-    if (c.label) return c.label;
+    if (c.label) return forceSymbol(c.label);
     const k = typeof c.labelKey === 'function' ? c.labelKey() : c.labelKey;
     return k ? t(k) : '';
   }
@@ -711,7 +712,7 @@
    */
   function cmdTitle(c: Cmd, enabled: boolean): string {
     const name = c.nameKey ? t(c.nameKey) : cmdLabel(c);
-    const full = c.label ? `${name} (${c.label})` : name;
+    const full = c.label ? `${name} (${forceSymbol(c.label)})` : name;
     const key = KEYS[c.id];
     const withKey = key ? `${full} — ${key}` : full;
     if (enabled) return withKey;

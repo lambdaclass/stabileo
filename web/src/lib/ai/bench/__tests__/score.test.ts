@@ -103,11 +103,35 @@ describe('recorded runs', () => {
     expect(parseRecorded({ id: 'x', mode: 'pro', calls: [{ name: 'create_shed', input: {} }] }).id).toBe('x');
   });
 
+  it('two pins hold a portal in its own plane; in space they brace nothing', () => {
+    const portal = (plane: boolean): BenchModel => ({
+      nodes: new Map([[1, { x: 0, y: 0, z: 0 }], [2, { x: 0, y: 0, z: 4 }], [3, { x: 8, y: 0, z: 4 }], [4, { x: 8, y: 0, z: 0 }]]),
+      elements: [{ id: 1, nodeI: 1, nodeJ: 2, type: 'frame' }, { id: 2, nodeI: 2, nodeJ: 3, type: 'frame' }, { id: 3, nodeI: 3, nodeJ: 4, type: 'frame' }],
+      shells: [], supports: [{ nodeId: 1, type: plane ? 'pinned' : 'pinned3d' }, { nodeId: 4, type: plane ? 'pinned' : 'pinned3d' }],
+      loaded: { nodes: [], elements: [2], shells: [] }, loadCount: 1, groups: [], plane,
+    });
+    const lateral = 'nothing takes lateral load: no bracing, walls or fixed frames';
+    expect(scoreModel(portal(true), {}, { building: false }).parts.completeness.findings).not.toContain(lateral);
+    expect(scoreModel(portal(false), {}, { building: false }).parts.completeness.findings).toContain(lateral);
+  });
+
   it('summarizes runs by variant', () => {
-    const r = (variant: string, total: number, calls: number): RunResult => ({ id: 'a', variant, calls, inputTokens: 100, outputTokens: 10, toolCallChars: 5, errors: [], score: { total } as never, valid: true, placed: true, solved: true, scope: { complete: true, missing: [] } });
+    const r = (variant: string, total: number, calls: number): RunResult => ({ id: 'a', variant, calls, inputTokens: 100, outputTokens: 10, toolCallChars: 5, errors: [], score: { total } as never, valid: true, placed: true, solved: true, scope: { complete: true, missing: [] }, metric: 2, abstained: false, pass: true });
     expect(summarizeRuns([r('B', 50, 3), r('A', 80, 1), r('A', 60, 2)])).toEqual([
-      { variant: 'A', runs: 2, meanScore: 70, meanCalls: 1.5, inputTokens: 200, outputTokens: 20, errors: 0 },
-      { variant: 'B', runs: 1, meanScore: 50, meanCalls: 3, inputTokens: 100, outputTokens: 10, errors: 0 },
+      { variant: 'A', metric: 2, runs: 2, passed: 2, meanScore: 70, meanCalls: 1.5, inputTokens: 200, outputTokens: 20, errors: 0 },
+      { variant: 'B', metric: 2, runs: 1, passed: 1, meanScore: 50, meanCalls: 3, inputTokens: 100, outputTokens: 10, errors: 0 },
     ]);
+  });
+
+  it('a question that was due is passed and not scored: it does not pull the mean down', () => {
+    const r = (total: number | null, pass: boolean): RunResult => ({ id: 'a', variant: 'A', calls: 1, inputTokens: 0, outputTokens: 0, toolCallChars: 0, errors: [], score: total === null ? null : ({ total } as never), valid: true, placed: total !== null, solved: total !== null, scope: { complete: true, missing: [] }, metric: 2, abstained: total === null && pass, pass });
+    expect(summarizeRuns([r(80, true), r(null, true)])[0]).toMatchObject({ runs: 2, passed: 2, meanScore: 80 });
+    expect(summarizeRuns([r(80, true), r(null, false)])[0], 'an answer that left no model where one was due counts as zero').toMatchObject({ passed: 1, meanScore: 40 });
+    expect(summarizeRuns([r(null, true)])[0]).toMatchObject({ passed: 1, meanScore: null });
+  });
+
+  it('runs scored with different metrics are not averaged together', () => {
+    const r = (metric: number, total: number): RunResult => ({ id: 'a', variant: 'A', calls: 1, inputTokens: 0, outputTokens: 0, toolCallChars: 0, errors: [], score: { total } as never, valid: true, placed: true, solved: true, scope: { complete: true, missing: [] }, metric, abstained: false, pass: true });
+    expect(summarizeRuns([r(2, 100), r(1, 56.4), r(2, 60)]).map((v) => [v.metric, v.meanScore])).toEqual([[1, 56.4], [2, 80]]);
   });
 });

@@ -8,6 +8,7 @@ import { historyStore, modelStore, resultsStore, uiStore } from '..';
 import { verificationStore } from '../verification.svelte';
 import { placeFrame, placeSlabs } from '../../model/building/build-on-grid';
 import { physicalGroups, declarePhysicalTypology } from '../physical';
+import { regulationsStore } from '../regulations.svelte';
 import { savePlankType, saveDeckProfile, setSlabSystem, specialPanels } from '../special-floors';
 import { memoriaInput } from '../memoria-inputs';
 import { readSlabPanel } from '../slab-panel-reading';
@@ -65,6 +66,11 @@ describe('special slabs', () => {
     saveDeckProfile({ id: 'd1', name: 'D75', hr: 0.075, t: 0.0009, as: 0.0012, ycg: 0.0375, fy: 280, ribWidth: 0.15, ribSpacing: 0.3, weight: 0.12, phiMnDeck: 8 });
     setSlabSystem(`S${g2.id}`, { deckId: 'd1' });
     expect(specialPanels().find((p) => p.key === `S${g2.id}`)!.rows.map((r) => r.titleKey)).toContain('check.deck.flexure');
+    const steel = regulationsStore.roles.steel.adapterId!, useSteel = (id: string) => { regulationsStore.requestChange('steel', id); regulationsStore.applyPending('designRegulation'); };
+    try {
+      useSteel('nbr8800-2024');
+      expect(specialPanels().find((p) => p.key === `S${g2.id}`)!.rows.every((r) => r.code === 'nbr-8800')).toBe(true);
+    } finally { useSteel(steel); }
 
     // Read at an angle: along an axis as before; at 45° the rows run along the diagonal.
     const g1 = physicalGroups().find((g) => `S${g.id}` === ps[0]!.key)!;

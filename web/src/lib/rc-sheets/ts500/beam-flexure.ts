@@ -25,31 +25,41 @@ export const sectionOf = (d: BeamDemand, s: SectionName) => (s === 'start' ? d.s
 
 export interface Ts500Flexure extends FlexureCheck { rho: number; rhoNet: number; rhoLimit: number; asb: number }
 
-export function flexChecks(c: BeamContext, t: Ts500Mat, d: BeamDemand, a: BeamAdopted): Ts500Flexure[] {
-  const sd = a.stirrups.dia;
-  const items: Array<{ section: SectionName; sign: 'pos' | 'neg'; mu: number; nc: number }> = [];
+type Item = { section: SectionName; sign: 'pos' | 'neg'; mu: number; nc: number };
+
+function itemsOf(d: BeamDemand): Item[] {
+  const items: Item[] = [];
   for (const s of SECTION_NAMES) {
     const e = sectionOf(d, s);
     items.push({ section: s, sign: 'pos', mu: e.pos.value, nc: e.nPos }, { section: s, sign: 'neg', mu: e.neg.value, nc: e.nNeg });
   }
   if (d.negAny.value > Math.max(d.start.neg.value, d.span.neg.value, d.end.neg.value) + 1e-6) items.push({ section: peakSection(d, d.negAny.source?.x) ?? 'span', sign: 'neg', mu: d.negAny.value, nc: d.nNegAny });
-  return items.map((i) => {
-    const g = barsAt(a, i.section);
-    const sag = i.sign === 'pos';
-    const bs = sag ? beamStrip(d, c, g.bottom, g.top, sd, true) : beamStrip(d, c, g.top, g.bottom, sd, false);
-    const st = stripAtAxial(bs.strip, t, i.nc);
-    const phiMn = Math.max(0, st?.m ?? 0);
-    const asb = balancedArea({ ...bs.strip, layers: [] }, t, bs.d) * 1e4;
-    const bd = d.b * bs.d * 1e4;
-    const rho = bs.as / bd, rhoNet = (bs.as - bs.asComp) / bd, rhoLimit = 0.85 * asb / bd;
-    const loaded = i.mu > 1e-6;
-    const ductile = !loaded || (rhoNet <= rhoLimit + 1e-9 && rho <= 0.02 + 1e-9);
-    return {
-      ...i, phiMn, epsT: st?.epsT ?? 0, epsTMin: limitStrain({ ...bs.strip, layers: [] }, t, bs.d), d: bs.d, ductile,
-      ok: !(loaded || Math.abs(i.nc) > 1e-6) || (!!st && phiMn >= i.mu - 1e-6 && ductile), rho, rhoNet, rhoLimit, asb,
-    };
-  });
+  return items;
 }
+
+function flexCheck(c: BeamContext, t: Ts500Mat, d: BeamDemand, a: BeamAdopted, i: Item): Ts500Flexure {
+  const sd = a.stirrups.dia;
+  const g = barsAt(a, i.section);
+  const sag = i.sign === 'pos';
+  const bs = sag ? beamStrip(d, c, g.bottom, g.top, sd, true) : beamStrip(d, c, g.top, g.bottom, sd, false);
+  const st = stripAtAxial(bs.strip, t, i.nc);
+  const phiMn = Math.max(0, st?.m ?? 0);
+  const asb = balancedArea({ ...bs.strip, layers: [] }, t, bs.d) * 1e4;
+  const bd = d.b * bs.d * 1e4;
+  const rho = bs.as / bd, rhoNet = (bs.as - bs.asComp) / bd, rhoLimit = 0.85 * asb / bd;
+  const loaded = i.mu > 1e-6;
+  const ductile = !loaded || (rhoNet <= rhoLimit + 1e-9 && rho <= 0.02 + 1e-9);
+  return {
+    ...i, phiMn, epsT: st?.epsT ?? 0, epsTMin: limitStrain({ ...bs.strip, layers: [] }, t, bs.d), d: bs.d, ductile,
+    ok: !(loaded || Math.abs(i.nc) > 1e-6) || (!!st && phiMn >= i.mu - 1e-6 && ductile), rho, rhoNet, rhoLimit, asb,
+  };
+}
+
+export const flexChecks = (c: BeamContext, t: Ts500Mat, d: BeamDemand, a: BeamAdopted): Ts500Flexure[] => itemsOf(d).map((i) => flexCheck(c, t, d, a, i));
+
+/** Whether every one of `flexChecks` is ok, up to the first that is not: a section without moment or axial force always is. */
+export const flexHolds = (c: BeamContext, t: Ts500Mat, d: BeamDemand, a: BeamAdopted): boolean =>
+  itemsOf(d).every((i) => !(i.mu > 1e-6 || Math.abs(i.nc) > 1e-6) || flexCheck(c, t, d, a, i).ok);
 
 export interface SectionNeed { s: SectionName; sign: 'pos' | 'neg'; env: Signed; n: number; r: FlexureDesign & { asMin: number; asReq: number; d: number } }
 

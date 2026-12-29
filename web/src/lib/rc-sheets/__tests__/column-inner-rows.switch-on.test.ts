@@ -1,3 +1,4 @@
+import { ec2SetOf } from '../ec2/basis';
 import { describe, it, expect } from 'vitest';
 import { withSection } from '../../engine/codes/argentina/cirsoc201-section';
 import { barClearance, columnLayout, growColumn, innerTies, rowClear } from '../column-layout';
@@ -14,7 +15,7 @@ const CODES = Object.keys(SHEET_CODES) as SheetCode[];
 const aciClear = (dia: number) => Math.max((1.5 * dia) / 1000, 0.04);
 const isClear = (dia: number) => Math.max(dia / 1000, 0.025);
 const nbrClear = (dia: number) => Math.max(dia / 1000, 0.02);
-const codeClear = (code: SheetCode) => (code === 'en1992-1-1' || code === 'bs-en1992-1-1' ? ec2MinClear : code === 'is456-2000' ? isClear : code === 'nbr6118-2023' ? nbrClear : aciClear);
+const codeClear = (code: SheetCode) => (ec2SetOf(code) ? ec2MinClear : code === 'is456-2000' ? isClear : code === 'nbr6118-2023' ? nbrClear : aciClear);
 
 /** The smallest clear spacing between two bars less what `min` asks of the larger, m; and every bar inside the tie. */
 function geometry(d: { b: number; h: number }, a: ColumnAdopted, cover: number, min: (dia: number) => number) {
@@ -222,6 +223,8 @@ it.each(CODES)('known wrong result: #2670 %s checks clear spacing between actual
   const barClear = ([
     'en1992-1-1',
     'bs-en1992-1-1',
+    'ce2021-concrete',
+    'ntc2018-concrete',
     'is456-2000',
     'nbr6118-2023',
   ] as readonly string[]).includes(code);

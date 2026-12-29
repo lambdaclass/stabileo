@@ -82,7 +82,8 @@ describe('registry', () => {
     expect(text).toContain('support_left: string (default: "pinned")');
     expect(text).toContain('n_panels: u32 (default: 4)');
     expect(text).not.toContain('Negative = downward');
-    expect(text).toContain('up on one drawn right to left');
+    expect(text).toContain('negative pushes down on any member that is not vertical, whichever of its ends is node I');
+    expect(text).not.toContain('drawn right to left');
   });
 
   it('tells the model that grown members carry no loads', () => {

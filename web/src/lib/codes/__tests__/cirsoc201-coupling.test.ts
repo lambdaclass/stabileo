@@ -78,6 +78,7 @@ const COUPLED = [
   'lib/rc-sheets/beam-line.ts',
   'lib/rc-sheets/beam-row.ts',
   'lib/rc-sheets/codes/index.ts',
+  'lib/rc-sheets/codes/members/mechanics.ts',
   'lib/rc-sheets/column-layout.ts',
   'lib/rc-sheets/column-row.ts',
   'lib/rc-sheets/covers-notice.ts',

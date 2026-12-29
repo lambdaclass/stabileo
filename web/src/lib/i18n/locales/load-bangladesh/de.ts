@@ -202,6 +202,14 @@ const messages: Translations = {
   "loads.bd.seismic.system.E4": "Dualsystem mit mittleren Rahmen: gewöhnliche Stahlbetonwände",
   "loads.bd.seismic.system.F": "Dualsystem: gewöhnliche Rahmen und gewöhnliche Betonwände",
   "loads.bd.seismic.system.G": "Stahlsysteme ohne besondere Erdbebendetails",
+  "regulations.name.bnbcConcrete": "BNBC ({edition}), Stahlbeton",
+  "regulations.name.bnbcSteel": "BNBC ({edition}), Stahl",
+  "steelSheet.country.BD": "Bangladesch",
+  "steelSheet.bnbc.basis": "{clause}: Der BNBC 2020 übernimmt die ANSI/AISC 360-05; die Herleitung ist mit den Ausdrücken und der Nummerierung der AISC 360 ({aisc}) geschrieben, die hier die des BNBC 2020 sind.",
+  "steelSheet.bnbc.held": "{clause} wird nicht ausgewertet: Die AISC 360-22 ({aisc}) schreibt diesen Nachweis anders als die AISC 360-05, die der BNBC 2020 übernimmt, und die Fassung von 2005 ist nicht umgesetzt.",
+  "steelSheet.bnbc.scope": "Der Stabnachweis der AISC 360-22, wo die AISC 360-05 des BNBC 2020 dasselbe sagt (10.4, 10.5.3, 10.6.2, 10.6.3, 10.6.6 bis 10.6.8, 10.7, 10.8). Nicht ausgewertet: Stäbe mit schlanken Querschnittsteilen unter Druck (10.5.7), Winkel und mehrteilige Stäbe unter Druck (10.5.5, 10.5.6), schlanke Stege bei Biegung (10.6.4, 10.6.5), T-Profile, Winkel und Vollquerschnitte (10.6.9 bis 10.6.13) sowie Stege mit h/tw über 1,10·√(5·E/Fy). KL/r ≤ 150 (10.5.2), 300 (10.4.1).",
+  "steelSheet.bnbc.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (BNBC 2020, {clause})",
+  "rcSheets.aci08.s.bnbcAggregate": "Zuschlag aus Naturstein. Mit Ziegelsplitt ist Ec 3750·√f'c (5.13.2.2) und die Schwind- und Temperaturbewehrung das 1,5-Fache dieser (8.1.11.2(b)); beides wird nicht berechnet.",
 };
 
 export default messages;

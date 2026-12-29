@@ -27,6 +27,7 @@
 import type { Element, Load, Support } from './model.svelte';
 import { EMBED_XZ_DOF_PERMUTATION } from '../engine/expand-joints-3d';
 import { buildSolverLoads3D, shouldEmbedFlat2DModelIn3D, type ModelData } from '../engine/solver-service';
+import { definesPlates } from '../model/physical/plate';
 import { planePointLoad3D } from '../engine/member-point-loads';
 import { takesNoBending } from '../engine/member-loads';
 import { supportDofs3D } from '../engine/support-dofs-3d';
@@ -35,7 +36,7 @@ const PLANE_SUPPORTS = new Set(['fixed', 'pinned', 'rollerX', 'rollerY', 'roller
 
 /** True when the model is a plane model the space workspace is showing standing up. */
 export function isStandingPlaneModel(model: ModelData): boolean {
-  return shouldEmbedFlat2DModelIn3D(model);
+  return !definesPlates((model as { groups?: ReadonlyMap<number, { data?: Record<string, unknown> }> }).groups ?? new Map()) && shouldEmbedFlat2DModelIn3D(model);
 }
 
 /**

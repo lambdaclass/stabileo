@@ -17,7 +17,8 @@
 import { isEngineError, isEngineUnavailable, engineFailureText } from '../engine/engine-unavailable';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
-import { designCombinationsWithheld, stationDemandBasis } from './active-results';
+import { designCombinationsWithheld } from './active-results';
+import { steelDemandBasis } from './steel-demand-basis';
 import { steelLengths } from '../engine/steel/flange-bracing';
 import { memberEndsFor, weldedConnectionFor } from '../engine/steel/tension-connection';
 import { withTypicalEnds } from '../engine/steel/typical-ends';
@@ -28,6 +29,7 @@ import { ALL_PROFILES, type ProfileFamily, type SteelProfile } from '../data/ste
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { isDesignedMember } from '../engine/design/behaviour-demands';
 import { isVariableMember } from '../section/variable';
+import { isPair } from '../steel-sheets/built-up';
 import { materialFamilyOf } from '../engine/steel/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { steelCheckerFor } from '../engine/steel/member-checkers';
@@ -122,15 +124,15 @@ export function catalogueProfileOf(sec: { name: string; profileFamily?: string; 
 }
 
 export function steelDemandsWithheld() {
-  return stationDemandBasis().withheld;
+  return steelDemandBasis().withheld;
 }
 
 /**
  * What the steel members in `ids` are read from, as data (`steel/member-inputs.ts`): the part of
  * the model they and their chains are, and the analysis on hand cut to them.
  */
-export function memberInputsFor(ids: readonly number[]): MemberInputs {
-  const { perCombo, combinations } = stationDemandBasis();
+export function memberInputsFor(ids: readonly number[], basis = steelDemandBasis()): MemberInputs {
+  const { perCombo, combinations } = basis;
   const lengths = steelLengths(modelStore.model as never);
   // Only these members and the chains their Cb reads: the rest of the model is not asked about.
   const wanted = new Set<number>(ids);
@@ -155,8 +157,8 @@ export function memberInputsFor(ids: readonly number[]): MemberInputs {
 }
 
 /** The demands, lengths and material of the steel members in `ids`, against the analysis on hand. */
-export function membersFor(ids: readonly number[]): { members: OptimiseMember[]; materialOf: Map<number, { fy?: number; e?: number; fu?: number }> } {
-  return membersFrom(memberInputsFor(ids));
+export function membersFor(ids: readonly number[], basis = steelDemandBasis()): { members: OptimiseMember[]; materialOf: Map<number, { fy?: number; e?: number; fu?: number }> } {
+  return membersFrom(memberInputsFor(ids, basis));
 }
 
 /**
@@ -270,7 +272,7 @@ export function writeProfile(sectionId: number, elementIds: readonly number[], p
       modelStore.removeSection(sectionId);
     } else {
       const sec = modelStore.sections.get(sectionId);
-      const composition = sec && singleProfile(sec) ? { composition: { ...(sec.composition as object), profileName: p.name } } : {};
+      const composition = sec && !isPair(p) && singleProfile(sec) ? { composition: { ...(sec.composition as object), profileName: p.name } } : {};
       modelStore.updateSection(sectionId, { ...fields, ...composition } as never);
     }
   } else {
