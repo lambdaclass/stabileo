@@ -6,7 +6,7 @@ import { paletteEntries } from '../../pro/command-search';
 import { proPhoneStage } from '../../pro/phone-stage.svelte';
 import { runProCommand } from '../../pro/run-command';
 import { buildProStages, proCmds } from '../../pro/stages';
-import { steelCoverage } from '../../review/senior-review';
+import { steelCoverage, UNDERUSED } from '../../review/senior-review';
 import { designStageOffered } from '../../features';
 import { modelStore, uiStore } from '../../store';
 import { announceDesignOn } from '../../store/design-presence';
@@ -15,6 +15,7 @@ import { canOpenRebar3D, openRebar3DView, rebar3DMissingSteps } from '../../stor
 import { resultsStore } from '../../store/results.svelte';
 import { steelSheets } from '../../store/steel-sheets.svelte';
 import { CATEGORY_STATES, VIEW_CATEGORIES, viewCategories, type CategoryState, type ViewCategory } from '../../store/view-categories.svelte';
+import type { FixRun } from '../../steel-sheets/fix';
 import type { SteelSheet } from '../../steel-sheets/sheet';
 import { oneOf } from '../capabilities/changes/kinds';
 import { correctionSaid, correctSteelRun, type SheetOutcome, verifySteelRun } from '../steel-run';
@@ -30,7 +31,7 @@ const ended = (r: Exclude<SheetOutcome<unknown>, { kind: 'done' }>): CommandEnd 
 function sheetFacts(sheet: SteelSheet): Record<string, unknown> {
   const { ok, fail, pending, total } = steelCoverage(sheet);
   const worst = sheet.groups.flatMap((g) => g.members.map((m) => ({ member: m.elementId, profile: g.sectionName, ratio: m.ratio ?? 0 }))).filter((m) => m.ratio > 0).sort((a, b) => b.ratio - a.ratio).slice(0, 8);
-  return { code: sheet.code, verify: ok, fail, notVerified: pending, members: total, worst };
+  return { code: sheet.code, verify: ok, fail, notVerified: pending, members: total, worst, testing: t('rcSheets.testingNotice') };
 }
 
 async function checkSteel(): Promise<CommandEnd> {
@@ -38,10 +39,8 @@ async function checkSteel(): Promise<CommandEnd> {
   return r.kind === 'done' ? { ok: true, data: sheetFacts(r.value) } : ended(r);
 }
 
-async function sizeSteel(): Promise<CommandEnd> {
-  const r = await correctSteelRun(steelSheets, onThisProject());
-  if (r.kind !== 'done') return ended(r);
-  const run = r.value, held = run.sheet ? steelCoverage(run.sheet).pending : 0;
+const changed = (run: FixRun): CommandEnd => {
+  const held = run.sheet ? steelCoverage(run.sheet).pending : 0;
   return {
     ok: true,
     data: {
@@ -49,6 +48,20 @@ async function sizeSteel(): Promise<CommandEnd> {
       changes: run.changes.map((c) => ({ from: c.from, to: c.to, members: c.elementIds.length })), ...(run.sheet ? sheetFacts(run.sheet) : {}),
     },
   };
+};
+
+async function sizeSteel(): Promise<CommandEnd> {
+  const r = await correctSteelRun(steelSheets, onThisProject());
+  return r.kind === 'done' ? changed(r.value) : ended(r);
+}
+
+async function lightenSteel(): Promise<CommandEnd> {
+  const still = onThisProject();
+  if (!steelSheets.sheet || steelSheets.outOfDate) { const read = await verifySteelRun(steelSheets, still); if (read.kind !== 'done') return ended(read); }
+  const sheet = steelSheets.sheet!, light = sheet.groups.filter((g) => g.verdict === 'ok' && g.ratio !== null && g.ratio < UNDERUSED).map((g) => g.key);
+  if (!light.length) return { ok: true, data: { changes: [], ...sheetFacts(sheet) } };
+  const r = await correctSteelRun(steelSheets, still, () => steelSheets.lighten(light));
+  return r.kind === 'done' ? changed(r.value) : ended(r);
 }
 
 /** The Design stage is off until it is asked for, and says its limits as it comes on: asking the assistant for it is asking. */
@@ -85,6 +98,7 @@ const own = (): AppCommand[] => [
   viewLayer(),
   { id: 'check_steel', label: t('steelSheet.cmd'), says: 'verify every steel member with the project\'s code: utilisation, what fails and why', onModel: true, run: checkSteel },
   { id: 'size_steel', label: t('proRibbon.cmdSteelProfiles'), says: 'change the steel profiles that fail, round after round, until they verify', onModel: true, run: sizeSteel },
+  { id: 'lighten_steel', label: t('proRibbon.cmdSteelProfiles'), says: 'give lighter profiles to the groups far under their capacity, and keep them verifying', onModel: true, run: lightenSteel },
   ...(__PUBLIC_FEATURES__.proRcSheets ? [{ id: 'design_concrete', label: t('rcSheets.design'), says: 'design the reinforcement of every concrete beam, column, slab, wall and footing in the concrete sheets, with the project\'s code: how many verify, what fails and the size that would verify; rcSheets shows the bars', onModel: true, run: designConcrete }] : []),
   useCodes(),
 ];

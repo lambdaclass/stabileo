@@ -47,10 +47,12 @@ describe('the assistant works the design sheets', () => {
     const { wood, post } = portal();
     const on = uiStore.designInPro;
     expect(await run('set_timber', { material: wood, class: 'nbr7190-t3-d40', humidity: 2 })).toMatchObject({ ok: true, data: { code: expect.stringMatching(/^nbr/) } });
-    historyStore.undo(); historyStore.undo();
+    historyStore.undo();
     expect((modelStore.materials.get(wood) as { timber?: unknown }).timber).toBeUndefined();
-    historyStore.redo(); historyStore.redo();
+    expect(designData().timber?.humidity).toBeUndefined();
+    historyStore.redo();
     expect((modelStore.materials.get(wood) as { timber?: unknown }).timber).toMatchObject({ class: 'nbr7190-t3-d40' });
+    expect(designData().timber?.humidity).toBe(2);
     expect(resultsStore.results3D).not.toBeNull();
     const read = await run('check_sheet', { sheet: 'timber' });
     expect(read).toMatchObject({ ok: true, data: { sheet: 'timber', elements: 1 } });
