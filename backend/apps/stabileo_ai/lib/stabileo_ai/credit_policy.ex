@@ -44,7 +44,7 @@ defmodule StabileoAi.CreditPolicy do
   @doc """
   The rules a mode starts from. In both, a refund never takes back credits that expired unused
   (`skip`): they already left the balance; and top-ups are sold on the launch rule
-  (`top_ups: plan_exhausted`: a live Pro whose included credits ran out). `anyone` is the lab
+  (`top_ups: plan_exhausted`: a live Stabileo+ whose included credits ran out). `anyone` is the lab
   policy the first sandbox purchases were made under, and with it `packs_require_plan` still
   decides. The sandbox (`test`) tries a provisional rule: a refund takes back only what is left of
   the purchase it refunds (`lot_only`), and what it cannot take back is raised for review. `live`

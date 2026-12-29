@@ -48,6 +48,10 @@
       {#if recurring}<li>{t('billing.confirmRenews')}</li>{/if}
       <li>{t('billing.confirmTaxes')}</li>
     </ul>
+    <div class="withdrawal" role="note" data-testid="billing-withdrawal">
+      <strong>{t('billing.withdrawalTitle')}</strong>
+      <p>{t('billing.withdrawal')}</p>
+    </div>
     <p class="bl-msg info" data-testid="billing-accept">{t('billing.accept')} <a href={publicHref('/terms', publishedLocale('/terms', i18n.locale))} target="_blank" rel="noopener">{t('billing.acceptTerms')}</a>{#if OFFER_PUBLISHED}, <a href={publicHref('/refunds', publishedLocale('/refunds', i18n.locale))} target="_blank" rel="noopener">{t('billing.acceptRefunds')}</a>{/if}</p>
     <div class="bl-actions">
       <button class="bl-btn primary" onclick={() => billingStore.confirm()} data-testid="billing-confirm">
@@ -107,6 +111,9 @@
 <style>
   .co { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px 18px; overflow-y: auto; max-width: 560px; }
   .summary { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .withdrawal { padding: 10px 12px; border: 2px solid var(--st-warn, var(--st-accent)); border-radius: var(--st-radius); color: var(--st-text); font-size: 0.8rem; line-height: 1.45; }
+  .withdrawal strong { font-size: 0.86rem; }
+  .withdrawal p { margin: 4px 0 0; }
   .cards { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 8px 10px; border: 1px solid var(--st-hair); border-radius: var(--st-radius); }
   legend { font-size: 0.72rem; color: var(--st-text-2); padding: 0 4px; }
   .card { display: flex; align-items: center; gap: 8px; font-size: 0.74rem; cursor: pointer; min-height: 32px; }

@@ -18,7 +18,7 @@ const ORIGINS = { subscription: 0, purchase: 0, welcome: 0, promo: 0, admin: 0, 
 const PRICE = { id: 'price-pro', product_id: 'p-pro', version: 1, currency: 'USD', unit_amount: 2000, interval: 'month', interval_count: 1, credits: 1000, credit_expiry: 'period_end', region: null, is_active: true };
 const PRODUCTS = [
   { id: 'p-free', key: 'free', kind: 'plan', name: 'Free', description: null, entitlements: { ai_service: true }, position: 0, price: null },
-  { id: 'p-pro', key: 'pro', kind: 'plan', name: 'Stabileo Pro', description: null, entitlements: { ai_service: true }, position: 1, price: PRICE },
+  { id: 'p-pro', key: 'pro', kind: 'plan', name: 'Stabileo+', description: null, entitlements: { ai_service: true }, position: 1, price: PRICE },
 ];
 const sub = (status: string, over = {}) => ({ id: 'sub-1', status, plan: 'pro', price: PRICE, current_period_start: '2026-12-01T00:00:00Z', current_period_end: '2027-01-01T00:00:00Z', cancel_at_period_end: false, started_at: '2026-12-01T00:00:00Z', canceled_at: null, ...over });
 const credits = (subscription: number, purchase: number, expiring: { remaining_micros: number; expires_at: string; origin: string }[] = []) => ({ balance_micros: (subscription + purchase) * 10_000, by_origin: { ...ORIGINS, subscription: subscription * 10_000, purchase: purchase * 10_000 }, expiring });

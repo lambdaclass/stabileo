@@ -1,6 +1,7 @@
 <script lang="ts">
   import './billing.css';
   import { t, tp, i18n } from '../../lib/i18n';
+  import { OFFER } from '../../lib/offer/offer';
   import { billingStore } from '../../lib/billing/store.svelte';
   import { formatMoney, formatCredits } from '../../lib/billing/format';
   import type { BillingProduct } from '../../lib/api/billing';
@@ -23,7 +24,7 @@
   const n = (value: number) => value.toLocaleString(i18n.locale);
   const closed = $derived(account?.can_buy === false);
   const topUp = $derived(account?.top_up ?? null);
-  const proName = $derived(billingStore.plans.find((p) => p.price && p.price.unit_amount > 0)?.name ?? 'Pro');
+  const proName = $derived(billingStore.plans.find((p) => p.price && p.price.unit_amount > 0)?.name ?? OFFER.plan.name);
   const topUpReason = $derived(
     !topUp || topUp.allowed
       ? null

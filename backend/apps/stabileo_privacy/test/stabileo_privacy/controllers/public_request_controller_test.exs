@@ -32,7 +32,7 @@ defmodule StabileoPrivacy.Controllers.PublicRequestControllerTest do
         "kind" => "withdrawal",
         "email" => "w@example.invalid",
         "name" => "Ada",
-        "contract" => "Plan PRO",
+        "contract" => "Stabileo+",
         "details" => "Contratado ayer"
       })
       |> json_body(201)
@@ -40,7 +40,7 @@ defmodule StabileoPrivacy.Controllers.PublicRequestControllerTest do
     stored = Repo.get_by!(PrivacyRequest, reference: body["data"]["reference"])
     assert stored.kind == "withdrawal"
     assert stored.notes =~ "name: Ada"
-    assert stored.notes =~ "contract: Plan PRO"
+    assert stored.notes =~ "contract: Stabileo+"
   end
 
   test "422 for an unknown kind or a missing address" do

@@ -14,7 +14,7 @@ const PRICE = (id: string, amount: number, credits: number, interval: 'month' | 
 });
 const PRODUCTS = [
   { id: 'p-free', key: 'free', kind: 'plan', name: 'Free', description: null, entitlements: { ai_service: true }, position: 0, price: null },
-  { id: 'p-pro', key: 'pro', kind: 'plan', name: 'Stabileo Pro', description: null, entitlements: { ai_service: true }, position: 1, price: PRICE('price-pro', 2000, 1000, 'month') },
+  { id: 'p-pro', key: 'pro', kind: 'plan', name: 'Stabileo+', description: null, entitlements: { ai_service: true }, position: 1, price: PRICE('price-pro', 2000, 1000, 'month') },
   { id: 'p-500', key: 'credits_500', kind: 'credit_pack', name: '500 credits', description: null, entitlements: {}, position: 2, price: PRICE('price-500', 1000, 500, null) },
 ];
 const ORIGINS = { subscription: 0, purchase: 0, welcome: 0, promo: 0, admin: 0, compensation: 0, legacy: 0 };
@@ -101,14 +101,14 @@ if (BUILD_FEATURES.billing) test.describe('@smoke Renewal, top-ups and environme
     await page.getByTestId('billing-cancel').click();
     await page.getByTestId('ask-yes').click();
     const notice = page.getByTestId('billing-notice');
-    await expect(notice).toHaveText(/Cancelaste la renovación\. Tu plan Stabileo Pro sigue activo hasta el 21 ene 2027\./);
+    await expect(notice).toHaveText(/Cancelaste la renovación\. Tu plan Stabileo\+ sigue activo hasta el 21 ene 2027\./);
     await expect(page.getByTestId('billing-notice-region')).toHaveAttribute('role', 'status');
     await expect(page.getByTestId('billing-account')).toContainText('Termina el 21 ene 2027');
     expect(server.calls).toEqual(['cancel']);
     await shot(page, 'canceled-notice-es-desktop-light');
 
     await page.getByTestId('billing-reactivate').click();
-    await expect(notice).toHaveText(/Reactivaste la renovación\. Tu plan Stabileo Pro se renueva el 21 ene 2027\./);
+    await expect(notice).toHaveText(/Reactivaste la renovación\. Tu plan Stabileo\+ se renueva el 21 ene 2027\./);
     expect(server.calls).toEqual(['cancel', 'reactivate']);
     const close = notice.getByRole('button', { name: 'Cerrar' });
     await expect(close).toBeVisible();
@@ -161,7 +161,7 @@ if (BUILD_FEATURES.billing) test.describe('@smoke Renewal, top-ups and environme
     await page.getByTestId('ai-open').click();
     const note = page.getByTestId('billing-access-note');
     await expect(note).toContainText('Con tu clave propia, el proveedor de IA te cobra directamente');
-    await expect(note).toContainText('el plan Stabileo Pro incluye créditos cada mes');
+    await expect(note).toContainText('el plan Stabileo+ incluye créditos cada mes');
     await page.getByTestId('billing-see-plans').click();
     await expect(page.getByTestId('billing-plans')).toBeVisible();
   });

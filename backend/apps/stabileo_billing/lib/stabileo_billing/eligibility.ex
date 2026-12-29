@@ -3,11 +3,11 @@ defmodule StabileoBilling.Eligibility do
   Whether an account may buy a top-up (a credit pack) now, and why not, decided in one place for
   the checkout and for every screen that offers one. The rule is the `top_ups` credit policy:
 
-  - `plan_exhausted`, the launch rule: a live Pro subscription whose included credits ran out.
+  - `plan_exhausted`, the launch rule: a live Stabileo+ subscription whose included credits ran out.
     What is left of them is the remaining of the subscription lots in force minus what open holds
     set aside (holds spend the soonest-expiring credits, which are the period's), and they count as
     run out below one credit. Packs, promotions and grants still to start do not count.
-  - `plan`: a live Pro subscription.
+  - `plan`: a live Stabileo+ subscription.
   - `anyone`: the lab policy, where `packs_require_plan` still decides.
 
   A pack already paid is always granted: this only decides whether a checkout opens. Answers a map

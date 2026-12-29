@@ -18,7 +18,7 @@ vi.mock('../../store/auth.svelte', () => ({ authStore: { isAuthenticated: true, 
 const { billingStore } = await import('../store.svelte');
 
 const pro: BillingProduct = {
-  id: 'p-pro', key: 'pro', kind: 'plan', name: 'Stabileo Pro', description: null, entitlements: { ai_service: true }, position: 1,
+  id: 'p-pro', key: 'pro', kind: 'plan', name: 'Stabileo+', description: null, entitlements: { ai_service: true }, position: 1,
   price: { id: 'price-pro', product_id: 'p-pro', version: 1, currency: 'USD', unit_amount: 2000, interval: 'month', interval_count: 1, credits: 1000, credit_expiry: 'period_end', region: null, is_active: true },
 };
 const sub = (cancel: boolean): BillingSubscription => ({
@@ -54,7 +54,7 @@ describe('turning renewal off and back on', () => {
     expect(billingStore.notice).toBeNull();
     answer(sub(true));
     expect(await done).toBe(true);
-    expect(billingStore.notice).toEqual({ kind: 'canceled', date: '2027-01-21T04:30:51Z', plan: 'Stabileo Pro' });
+    expect(billingStore.notice).toEqual({ kind: 'canceled', date: '2027-01-21T04:30:51Z', plan: 'Stabileo+' });
     expect(billingStore.account?.subscription?.cancel_at_period_end).toBe(true);
     expect(billingStore.busy).toBe(false);
   });
@@ -89,7 +89,7 @@ describe('turning renewal off and back on', () => {
     api.cancel.mockResolvedValue(sub(true));
     api.account.mockRejectedValue(new Error('network'));
     expect(await billingStore.cancel()).toBe(true);
-    expect(billingStore.notice).toEqual({ kind: 'canceled', date: '2027-01-21T04:30:51Z', plan: 'Stabileo Pro' });
+    expect(billingStore.notice).toEqual({ kind: 'canceled', date: '2027-01-21T04:30:51Z', plan: 'Stabileo+' });
     expect(billingStore.busy).toBe(false);
   });
 
@@ -98,7 +98,7 @@ describe('turning renewal off and back on', () => {
     api.reactivate.mockResolvedValue(sub(false));
     api.account.mockResolvedValue(account(false));
     expect(await billingStore.reactivate()).toBe(true);
-    expect(billingStore.notice).toEqual({ kind: 'reactivated', date: '2027-01-21T04:30:51Z', plan: 'Stabileo Pro' });
+    expect(billingStore.notice).toEqual({ kind: 'reactivated', date: '2027-01-21T04:30:51Z', plan: 'Stabileo+' });
   });
 
   it('the notice goes away by itself, and closing it or acting again replaces it', async () => {

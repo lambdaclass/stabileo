@@ -177,11 +177,76 @@ defmodule StabileoBilling.RefundsTest do
       refute_received {:paddle_request, :post, _, _, _}
     end
 
+    for {order, steps} <- [
+          {"with the subscription's notification", [:subscription, :payment]},
+          {"before the subscription's notification", [:payment]}
+        ] do
+      test "refunding the previous period after the renewal was paid, #{order}, leaves the new one whole",
+           %{account: account, pack: pack, pro: pro, sub: sub} do
+        buy_pack(account, pack, "txn_kept")
+        next = {days(28), days(58)}
+
+        for step <- unquote(steps) do
+          case step do
+            :subscription ->
+              subscribe("sub_r", next, event: "subscription.updated", updated_at: days(1))
+
+            :payment ->
+              pay(account, pro, "txn_n2", "sub_r", next,
+                order: nil,
+                origin: "subscription_recurring"
+              )
+          end
+        end
+
+        renewal = Repo.get_by!(BillingTransaction, external_id: "txn_n2")
+        assert renewal.credits_granted_micros == credits(1_000)
+
+        {:ok, _} = refund("txn_r", "adj_n1", amount: total("txn_r"), type: "full")
+
+        refute_enqueued(worker: CancelRefunded)
+        assert :ok = perform_job(CancelRefunded, %{subscription_id: sub.id})
+        refute_received {:paddle_request, :post, _, _, _}
+        assert Repo.reload!(sub).status == "active"
+        after_refund = Repo.reload!(renewal)
+        assert {after_refund.refunded_amount, after_refund.credits_reversed_micros} == {0, 0}
+        assert balance(account) == credits(500)
+
+        {:ok, _} = refund("txn_n2", "adj_n2", amount: total("txn_n2"), type: "full")
+        assert_enqueued(worker: CancelRefunded, args: %{subscription_id: sub.id})
+      end
+    end
+
     test "is tried again when the provider refuses the cancel", %{sub: sub} do
       {:ok, _} = refund("txn_r", "adj_e", amount: total("txn_r"), type: "full")
       HttpStub.put(fn _, _, _ -> {:ok, 500, %{}} end)
       assert {:error, _} = perform_job(CancelRefunded, %{subscription_id: sub.id})
       assert Repo.reload!(sub).status == "active"
+    end
+  end
+
+  for point <- [:after_adjustment_row, :after_credits_taken] do
+    test "a crash at #{point} leaves nothing half applied, and the retry takes the credits once",
+         %{account: account, pack: pack} do
+      buy_pack(account, pack, "txn_crash")
+      Application.put_env(:stabileo_billing, :faults, %{unquote(point) => :raise})
+      on_exit(fn -> Application.delete_env(:stabileo_billing, :faults) end)
+
+      try do
+        refund("txn_crash", "adj_crash", amount: 500)
+      rescue
+        RuntimeError -> :crashed
+      end
+
+      txn = fn -> Repo.get_by!(BillingTransaction, external_id: "txn_crash") end
+      assert balance(account) == credits(500)
+      assert {txn.().refunded_amount, txn.().credits_reversed_micros} == {0, 0}
+      refute Repo.get_by(StabileoRepo.Schemas.BillingAdjustment, external_id: "adj_crash")
+
+      Application.delete_env(:stabileo_billing, :faults)
+      for _ <- 1..2, do: refund("txn_crash", "adj_crash", amount: 500)
+      assert balance(account) == credits(250)
+      assert {txn.().refunded_amount, txn.().credits_reversed_micros} == {500, credits(250)}
     end
   end
 

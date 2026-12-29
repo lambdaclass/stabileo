@@ -22,7 +22,7 @@ Either let the admin create it (Monetización > Catálogo > "Crear en el proveed
 
 | Product (tax category: standard) | Price | Billing cycle |
 |---|---|---|
-| Stabileo Pro | USD 20.00 (`2000`) | month, 1 |
+| Stabileo+ | USD 20.00 (`2000`) | month, 1 |
 | 500 credits | USD 10.00 (`1000`) | one-time |
 | 1,500 credits | USD 25.00 (`2500`) | one-time |
 

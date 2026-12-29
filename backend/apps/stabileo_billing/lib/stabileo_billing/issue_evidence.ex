@@ -1,7 +1,7 @@
 defmodule StabileoBilling.IssueEvidence do
   @moduledoc """
   Closing an issue only when the database proves it was superseded. One case is provable: an
-  `unexpected_transaction` opened while a Pro purchase was still in progress, read as a credit
+  `unexpected_transaction` opened while a Stabileo+ purchase was still in progress, read as a credit
   pack, whose transaction is now a completed `subscription_first` of a plan, linked to Stabileo's
   subscription order, granted once for its period, with no other open issue. `preview/1` reads
   the evidence and changes nothing; `close/2` reads it again under a lock on the issue and closes

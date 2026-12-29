@@ -36,7 +36,7 @@ defmodule Economics do
   @samples 4_000
   @subscribers 2_000
 
-  @plan {"Pro mensual", 2_000, 1_000}
+  @plan {"Stabileo+ mensual", 2_000, 1_000}
   @packs [{"500 créditos", 1_000, 500}, {"1500 créditos", 2_500, 1_500}]
 
   @groups [
@@ -169,7 +169,7 @@ defmodule Economics do
 
     IO.puts(
       """
-      ## Qué alcanza con los #{plan_credits} créditos del plan Pro
+      ## Qué alcanza con los #{plan_credits} créditos del plan Stabileo+
 
       Veces por mes con la operación típica (p50) y con una cara (p95), por modelo.
 
@@ -301,9 +301,9 @@ defmodule Economics do
     )
 
     for {label, price, credits_total, used} <- [
-          {"Pro, sin uso", cents, plan_credits, 0},
-          {"Pro, mitad usada", cents, plan_credits, div(plan_credits, 2)},
-          {"Pro, todo usado", cents, plan_credits, plan_credits},
+          {"Stabileo+, sin uso", cents, plan_credits, 0},
+          {"Stabileo+, mitad usada", cents, plan_credits, div(plan_credits, 2)},
+          {"Stabileo+, todo usado", cents, plan_credits, plan_credits},
           {"Recarga 500, sin uso", pack_cents, pack_credits, 0},
           {"Recarga 500, todo usado", pack_cents, pack_credits, pack_credits}
         ] do

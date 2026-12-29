@@ -21,7 +21,7 @@ const PRICE = (id: string, amount: number, credits: number, interval: 'month' | 
 });
 const PRODUCTS = [
   { id: 'p-free', key: 'free', kind: 'plan', name: 'Free', description: null, entitlements: { ai_service: true }, position: 0, price: null },
-  { id: 'p-pro', key: 'pro', kind: 'plan', name: 'Stabileo Pro', description: null, entitlements: { ai_service: true }, position: 1, price: PRICE('price-pro', 2000, 1000, 'month') },
+  { id: 'p-pro', key: 'pro', kind: 'plan', name: 'Stabileo+', description: null, entitlements: { ai_service: true }, position: 1, price: PRICE('price-pro', 2000, 1000, 'month') },
   { id: 'p-500', key: 'credits_500', kind: 'credit_pack', name: '500 credits', description: null, entitlements: {}, position: 2, price: PRICE('price-500', 1000, 500, null) },
 ];
 const ORIGINS = { subscription: 0, purchase: 0, welcome: 0, promo: 0, admin: 0, compensation: 0, legacy: 0 };

@@ -95,7 +95,7 @@ results = [
     s = Account.summary(a)
     {s.plan == "free" and s.credits.balance_micros == 0, "plan #{s.plan}, #{s.credits.balance_micros} créditos de prueba"}
   end),
-  Demo.check(2, "Compra exitosa de Pro", fn ->
+  Demo.check(2, "Compra exitosa de Stabileo+", fn ->
     a = Demo.account(2)
     o = Demo.buy(a, "pro")
     {o.status == "completed" and Demo.sub(a).status == "active", "orden #{o.status}, suscripción #{Demo.sub(a).status}"}

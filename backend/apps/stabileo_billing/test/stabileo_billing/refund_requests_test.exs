@@ -291,6 +291,28 @@ defmodule StabileoBilling.RefundRequestsTest do
     assert length(made(remote)) == 2
   end
 
+  test "the buyer's own refund at Paddle settles while staff ask for another: credits move once and the second is refused",
+       %{txn: txn, token: token, remote: remote, account: a} do
+    paddle(remote, fn _id, _body ->
+      {:ok, 400, %{"error" => %{"code" => "adjustment_transaction_already_refunded"}}}
+    end)
+
+    {:ok, _} =
+      notify(
+        "adjustment.created",
+        adjustment("adj_portal", "txn_rr", amount: 1_000, type: "full", customer: "ctm_rr")
+      )
+
+    assert Ledger.balance(a.id, "test") == 0
+    ask(txn, token, %{"type" => "full"}, 422)
+    approve("adj_portal", "full", 1_000)
+
+    assert Ledger.balance(a.id, "test") == 0
+    reloaded = Repo.reload!(txn)
+    assert {reloaded.refunded_amount, reloaded.credits_reversed_micros} == {1_000, credits(500)}
+    assert Enum.all?(requests(), &(&1.status == "failed"))
+  end
+
   test "two open requests for one transaction are impossible in the database", %{txn: txn} do
     attrs = %{
       transaction_id: txn.id,

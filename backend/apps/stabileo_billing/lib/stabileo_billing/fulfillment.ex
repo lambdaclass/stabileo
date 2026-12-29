@@ -788,11 +788,15 @@ defmodule StabileoBilling.Fulfillment do
     end
   end
 
-  @doc "Whether a live subscription had the payment of its current period refunded in full."
+  @doc """
+  Whether a live subscription had the payment of its current period refunded in full. A completed
+  payment of a later period counts even if the subscription's own notification has not arrived.
+  """
   def refunded?(%BillingSubscription{} = sub) do
     sub.status in BillingSubscription.live_statuses() and
       Repo.exists?(
         from(t in BillingTransaction,
+          as: :refunded,
           join: a in BillingAdjustment,
           on: a.transaction_id == t.id,
           where:
@@ -800,10 +804,21 @@ defmodule StabileoBilling.Fulfillment do
               t.external_subscription_id == ^sub.external_id and
               t.kind in ["subscription_first", "subscription_renewal"],
           where: ^refunded_in_full(),
-          where: ^current_period(sub)
+          where: ^current_period(sub),
+          where: not exists(later_payment())
         )
       )
   end
+
+  defp later_payment,
+    do:
+      from(l in BillingTransaction,
+        where:
+          l.provider == parent_as(:refunded).provider and l.mode == parent_as(:refunded).mode and
+            l.external_subscription_id == parent_as(:refunded).external_subscription_id and
+            l.kind in ["subscription_first", "subscription_renewal"] and l.status == "completed" and
+            l.period_start > parent_as(:refunded).period_start
+      )
 
   defp refunded_in_full,
     do:
@@ -995,6 +1010,7 @@ defmodule StabileoBilling.Fulfillment do
       })
       |> Repo.insert_or_update!()
 
+    :ok = Faults.check(:after_adjustment_row)
     StabileoBilling.Refunds.confirm(txn, row)
     take_back(provider, mode, txn, row)
   end
@@ -1075,6 +1091,7 @@ defmodule StabileoBilling.Fulfillment do
         )
         |> Repo.update()
 
+      :ok = Faults.check(:after_credits_taken)
       if action == "refund", do: end_refunded(txn)
       updated
     end

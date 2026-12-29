@@ -26,7 +26,7 @@ vi.mock('../../store/auth.svelte', () => ({ authStore: { isAuthenticated: true }
 const { billingStore } = await import('../store.svelte');
 
 const pro: BillingProduct = {
-  id: 'p-pro', key: 'pro', kind: 'plan', name: 'Stabileo Pro', description: null, entitlements: { ai_service: true }, position: 1,
+  id: 'p-pro', key: 'pro', kind: 'plan', name: 'Stabileo+', description: null, entitlements: { ai_service: true }, position: 1,
   price: { id: 'price-pro', product_id: 'p-pro', version: 1, currency: 'USD', unit_amount: 2000, interval: 'month', interval_count: 1, credits: 1000, credit_expiry: 'period_end', region: null, is_active: true },
 };
 const pack: BillingProduct = { ...pro, id: 'p-500', key: 'credits_500', kind: 'credit_pack', price: { ...pro.price!, id: 'price-500', unit_amount: 1000, interval: null, credits: 500 } };

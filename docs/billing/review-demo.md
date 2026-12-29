@@ -20,9 +20,9 @@ rounds what it shows.
 
 | # | Where | Action | Balance | Held | Consumed (this step) | Adjustment | AI steps charged (total) | Real AI requests |
 |---|---|---|---|---|---|---|---|---|
-| 0 | Admin > Monetización > Política | Recargas (`top_ups`) = `anyone`, with a reason: the lab policy, so step 8 can buy a pack while Pro credits are left (the sandbox default, `plan_exhausted`, would refuse it with `included_credits_left`) | — | — | — | — | — | — |
+| 0 | Admin > Monetización > Política | Recargas (`top_ups`) = `anyone`, with a reason: the lab policy, so step 8 can buy a pack while Stabileo+ credits are left (the sandbox default, `plan_exhausted`, would refuse it with `included_credits_left`) | — | — | — | — | — | — |
 | 1 | App | Sign up | 0 | 0 | — | — | 0 | 0 |
-| 2 | App > Planes | Buy Pro with card 4242 4242 4242 4242 | 1,000.0000 | 0 | — | +1,000 granted | 0 | 0 |
+| 2 | App > Planes | Buy Stabileo+ with card 4242 4242 4242 4242 | 1,000.0000 | 0 | — | +1,000 granted | 0 | 0 |
 | 3 | App > Consumo | Price "Generar un modelo estructural" (239 credits, above the confirmation threshold), confirm and reserve | 1,000.0000 | 239 | — | — | 0 | 0 |
 | 4 | App > Consumo | "Probar con créditos de prueba" (simulated AI, 3 steps): settled, the rest released | 997.8512 | 0 | 2.1488 (0.8055 + 0.7020 + 0.6413) | — | 3 | 0 |
 | 5 | App > Consumo > Límites | "Máximo por operación" 100, then price "Generar un modelo estructural" again | 997.8512 | 0 | — | — | 3 | 0 |
@@ -48,4 +48,4 @@ Ajustes page shows the refund; Eventos shows every notification, the recovered o
 
 ## The same circuit, in a browser
 
-`scripts/billing-sandbox/fullstack/run.sh` starts the backend, the app and the admin site on instance 7's ports with a database of its own, and drives them with Playwright (`web/e2e-fullstack/billing.spec.ts`): buying Pro, a declined card, a declined and recovered renewal, cancelling and restoring the renewal, two checkouts at once, the top-up rule, a refund in two parts from the admin site with the second answer lost, a purchase found by reconciliation, and bad, duplicate, late and reversed notifications. It needs PostgreSQL (`PGHOST`, `PGPORT`, `PGUSER`) and stops what it started. The payment provider is the simulator, so it says nothing about Paddle itself. CI does not run it.
+`scripts/billing-sandbox/fullstack/run.sh` starts the backend, the app and the admin site on instance 7's ports with a database of its own, and drives them with Playwright (`web/e2e-fullstack/billing.spec.ts`): buying Stabileo+, a declined card, a declined and recovered renewal, cancelling and restoring the renewal, two checkouts at once, the top-up rule, a refund in two parts from the admin site with the second answer lost, a purchase found by reconciliation, and bad, duplicate, late and reversed notifications. It needs PostgreSQL (`PGHOST`, `PGPORT`, `PGUSER`) and stops what it started. The payment provider is the simulator, so it says nothing about Paddle itself. CI does not run it.

@@ -301,7 +301,7 @@ defmodule StabileoBilling.RealConcurrencyTest do
       end
     end
 
-    test "Pro's seven notifications all at once, shuffled by a recorded seed: one 1,000 grant, no issue",
+    test "Stabileo+'s seven notifications all at once, shuffled by a recorded seed: one 1,000 grant, no issue",
          %{pro: pro} do
       for round <- 1..@rounds do
         seed = :erlang.phash2({:pro_seven, round})
@@ -362,9 +362,10 @@ defmodule StabileoBilling.RealConcurrencyTest do
       end
     end
 
-    test "six tabs open the Pro checkout at once: one order and one provider transaction", %{
-      pro: pro
-    } do
+    test "six tabs open the Stabileo+ checkout at once: one order and one provider transaction",
+         %{
+           pro: pro
+         } do
       {:ok, remote} = Agent.start_link(fn -> 0 end)
       a = db(fn -> buyer(4) end)
       account = db(fn -> Repo.get!(StabileoRepo.Schemas.Account, a.account_id) end)

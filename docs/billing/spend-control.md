@@ -1,6 +1,6 @@
 # Spending control
 
-The economics simulation (`_docs/21/02`) found that, with a frontier model, reading a large set of drawings can cost more than a whole month of Pro credits. Spending control lets the person see that before it happens, choose a cheaper way, confirm what they accept, and never be charged twice for one click; and it makes the server, not the browser, decide what is set aside and what is charged.
+The economics simulation (`_docs/21/02`) found that, with a frontier model, reading a large set of drawings can cost more than a whole month of Stabileo+ credits. Spending control lets the person see that before it happens, choose a cheaper way, confirm what they accept, and never be charged twice for one click; and it makes the server, not the browser, decide what is set aside and what is charged.
 
 Everything below runs in the sandbox (`test` mode), behind the build-time `billing` switch and the runtime `billing_enabled`. The real AI proxy (`/api/v1/ai/chat/completions`) has no quotes or holds: it reads `live` balances only and has its own bound per request (last section). The AI panel spends through the sandbox's own AI route (below), which answers with a simulated provider and never calls a real one.
 

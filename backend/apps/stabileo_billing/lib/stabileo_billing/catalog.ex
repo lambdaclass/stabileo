@@ -26,7 +26,7 @@ defmodule StabileoBilling.Catalog do
     %{
       key: "pro",
       kind: "plan",
-      name: "Stabileo Pro",
+      name: "Stabileo+",
       position: 1,
       entitlements: %{"ai_service" => true, "ai_monthly_credits" => true},
       price: %{

@@ -17,6 +17,15 @@ it.each([OFFER.plan, ...OFFER.packs])('$key costs and grants on the public site 
   expect(sold(key)).toEqual({ amount, credits });
 });
 
+it('sells the subscription under the published name, with the stored key and the same access', () => {
+  const entry = catalog.slice(catalog.indexOf('key: "pro"'), catalog.indexOf('key: "credits_500"'));
+  expect(OFFER.plan.key).toBe('pro');
+  expect(entry.match(/name: "([^"]+)"/)![1]).toBe(OFFER.plan.name);
+  expect(entry.match(/entitlements: (%\{[^}]*\})/)![1]).toBe('%{"ai_service" => true, "ai_monthly_credits" => true}');
+  const free = catalog.slice(catalog.indexOf('key: "free"'), catalog.indexOf('key: "pro"'));
+  expect(free.match(/entitlements: (%\{[^}]*\})/)![1]).toBe('%{"ai_service" => true}');
+});
+
 it('names the plan screen in the refund policy as the app does, in every language', async () => {
   const { refundsPage } = await import('../../blog/pages/refunds');
   const { ensureBlogLocale } = await import('../../blog/translations.svelte');

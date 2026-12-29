@@ -2,13 +2,14 @@
   import './billing.css';
   import { onMount } from 'svelte';
   import { t, tp } from '../../lib/i18n';
+  import { OFFER } from '../../lib/offer/offer';
   import { billingStore } from '../../lib/billing/store.svelte';
 
   onMount(() => {
     void billingStore.loadCatalog().catch(() => {});
   });
 
-  const plan = $derived(billingStore.plans.find((p) => p.price && p.price.unit_amount > 0)?.name ?? 'Pro');
+  const plan = $derived(billingStore.plans.find((p) => p.price && p.price.unit_amount > 0)?.name ?? OFFER.plan.name);
 </script>
 
 {#if billingStore.available}

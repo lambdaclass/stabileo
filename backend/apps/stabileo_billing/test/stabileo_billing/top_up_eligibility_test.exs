@@ -1,7 +1,7 @@
 defmodule StabileoBilling.TopUpEligibilityTest do
   @moduledoc """
   The launch rule for top-ups, decided by `StabileoBilling.Eligibility` and applied when a
-  checkout opens or is reused: a live Pro whose included credits ran out. Packs, promotions and
+  checkout opens or is reused: a live Stabileo+ whose included credits ran out. Packs, promotions and
   grants still to start never count as included credits; open holds do; below one credit counts as
   run out. A pack already paid is always granted, whatever the rule says by then.
   """
@@ -110,12 +110,13 @@ defmodule StabileoBilling.TopUpEligibilityTest do
              "plan_required"
   end
 
-  test "Pro with included credits left: refused with that reason and the figures behind it", %{
-    account: a,
-    pro: pro,
-    pack: pack,
-    token: token
-  } do
+  test "Stabileo+ with included credits left: refused with that reason and the figures behind it",
+       %{
+         account: a,
+         pro: pro,
+         pack: pack,
+         token: token
+       } do
     subscribe(a, pro)
     spend(a, 400)
     e = Eligibility.top_up(a.id, "test")
@@ -131,7 +132,7 @@ defmodule StabileoBilling.TopUpEligibilityTest do
     assert view["allowed"] == false and view["quota"]["left_micros"] == credits(600)
   end
 
-  test "Pro with the included credits spent and packs or promotions left: allowed; extras never count",
+  test "Stabileo+ with the included credits spent and packs or promotions left: allowed; extras never count",
        %{account: a, pro: pro, pack: pack} do
     subscribe(a, pro)
     pack_grant(a, 500)
@@ -174,7 +175,7 @@ defmodule StabileoBilling.TopUpEligibilityTest do
     assert %{allowed: true, quota: %{left_micros: 5_000}} = Eligibility.top_up(a.id, "test")
   end
 
-  test "a cancellation scheduled: still Pro until the end, the rule applies, the pending decision is exposed",
+  test "a cancellation scheduled: still Stabileo+ until the end, the rule applies, the pending decision is exposed",
        %{account: a, pro: pro} do
     subscribe(a, pro,
       scheduled: %{
@@ -254,7 +255,9 @@ defmodule StabileoBilling.TopUpEligibilityTest do
     assert Repo.all(from(i in StabileoRepo.Schemas.BillingIssue, where: i.status == "open")) == []
   end
 
-  test "the lab policy sells to anyone, and with packs_require_plan to Pro only", %{account: a} do
+  test "the lab policy sells to anyone, and with packs_require_plan to Stabileo+ only", %{
+    account: a
+  } do
     StabileoBilling.DataCase.lab_top_ups()
     assert %{allowed: true, rule: "anyone"} = Eligibility.top_up(a.id, "test")
     policy = StabileoRepo.Features.ai_credit_policy("test") |> Map.put("packs_require_plan", true)

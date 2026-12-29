@@ -1,7 +1,7 @@
 defmodule StabileoBilling.DecemberReplayTest do
   @moduledoc """
   The Paddle Sandbox run of 21 December 2026, replayed with synthetic ids and the amounts of the
-  run: a 500-credit pack for USD 10 bought without Pro, then Stabileo Pro monthly for USD 20 with
+  run: a 500-credit pack for USD 10 bought without Stabileo+, then Stabileo+ monthly for USD 20 with
   1,000 credits until 21 January 2027, whose transaction arrived as seven notifications, the first
   four without a subscription id. A separate synthetic live balance of 500 must never move.
   After each step the database, the API and the issues are asserted.
@@ -141,7 +141,7 @@ defmodule StabileoBilling.DecemberReplayTest do
   end
 
   describe "units: money, micro-dollars and credits are three magnitudes" do
-    test "Pro: 2,000 minor units of USD, 10,000,000 micro-dollars, 1,000 credits; the pack: 1,000, 5,000,000 and 500" do
+    test "Stabileo+: 2,000 minor units of USD, 10,000,000 micro-dollars, 1,000 credits; the pack: 1,000, 5,000,000 and 500" do
       micros_per_credit = 10_000
       assert StabileoBilling.credit_micros() == micros_per_credit
       assert price("pro").unit_amount == 2_000 and price("pro").currency == "USD"
@@ -154,7 +154,7 @@ defmodule StabileoBilling.DecemberReplayTest do
     end
   end
 
-  describe "the 500-credit pack bought without Pro (historical permissive sandbox policy)" do
+  describe "the 500-credit pack bought without Stabileo+ (historical permissive sandbox policy)" do
     test "by notification alone: one +500, the order completed, no issue", %{
       account: a,
       pack: pack
@@ -202,7 +202,7 @@ defmodule StabileoBilling.DecemberReplayTest do
     end
   end
 
-  describe "Stabileo Pro, seven notifications for one transaction" do
+  describe "Stabileo+, seven notifications for one transaction" do
     setup %{account: a, pack: pack} do
       order = order(a, pack, "credit_pack")
       {:ok, :processed} = notify("transaction.completed", pack_payload(order))
@@ -310,7 +310,7 @@ defmodule StabileoBilling.DecemberReplayTest do
       assert balance(a, "live") == credits(500)
     end
 
-    test "with renewal off, the period ends: Pro's credits end, the pack stays; a later refund of Pro never touches the pack",
+    test "with renewal off, the period ends: Stabileo+'s credits end, the pack stays; a later refund of Stabileo+ never touches the pack",
          %{account: a, pro: pro} do
       order = order(a, pro, "subscription")
       {:ok, _} = notify("subscription.created", sub_payload(), "evt_dec_sub_created")
