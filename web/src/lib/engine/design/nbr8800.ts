@@ -8,7 +8,7 @@
  *   MRd ≤ 1.50·W·fy/γa1 of 5.4.2.2, the weak axis of I and channel sections, and the web shear of
  *   5.4.3.1 (kv = 5.0, λp = 1.10·√(kv·E/fy), λr = 1.37·√(kv·E/fy), Vpl = 0.60·d·tw·fy);
  * - the rest is held: compression with slender elements (Q of Annex F), slender webs (Annex H),
- *   non-compact flanges (Tabela G.1, notes 6 and 8) and the shapes NBR 8800 writes otherwise.
+ *   and the shapes NBR 8800 writes otherwise. Non-compact and slender flanges take FLM of Tabela G.1, note 6.
  * Tension takes the larger of φt·γa1 and φt·γa2, not knowing which of yielding or rupture governed.
  */
 import type { CheckRow } from '../../design-contract';
@@ -43,14 +43,23 @@ export function webShearRd(p: SteelDesignParams): number {
   return k * vpl / GAMMA_A1;
 }
 
-/** Tabela G.1 for the weak axis of an I or a channel with compact flanges: min(Z; 1.50·W)·fy/γa1, kN·m; null with a non-compact flange or moduli it cannot read. An I without its moduli takes them from its plates, the root fillets left out. */
+/** FLM of Tabela G.1 (σr = 0.30·fy; note 6 for rolled and welded shapes), nominal, kN·m. */
+export function flangeBucklingMn(p: SteelDesignParams, z: number, w: number): number {
+  const lambda = isChannel(p) ? p.b / p.tf : p.b / (2 * p.tf);
+  const kc = p.builtUp ? Math.min(0.76, Math.max(0.35, 4 / Math.sqrt((p.hw ?? p.h - 2 * p.tf) / p.tw))) : 1;
+  const [limit, critical] = p.builtUp ? [0.95, 0.9 * kc] : [0.83, 0.69];
+  const lp = 0.38 * root(p), lr = limit * Math.sqrt(p.E * kc / (0.7 * p.Fy));
+  const mpl = z * p.Fy * 1000, mr = 0.7 * w * p.Fy * 1000;
+  if (lambda <= lp + 1e-9) return mpl;
+  return lambda <= lr ? mpl - (mpl - mr) * (lambda - lp) / (lr - lp) : critical * p.E * 1000 * w / lambda ** 2;
+}
+
+/** Tabela G.1 for the weak axis of an I or a channel: FLM with the cap 1.50·W·fy, over γa1, kN·m; null with moduli it cannot read. An I without its moduli takes them from its plates, the root fillets left out. */
 export function weakAxisRd(p: SteelDesignParams): number | null {
   const plates = isI(p) ? { zy: 2 * p.tf * p.b * p.b / 4 + (p.h - 2 * p.tf) * p.tw * p.tw / 4, sy: p.Iy / (p.b / 2) } : null;
   const zy = p.Zy ?? plates?.zy, sy = p.Sy ?? plates?.sy;
   if (!(zy !== undefined && sy !== undefined && Number.isFinite(zy) && Number.isFinite(sy) && zy > 0 && sy > 0)) return null;
-  const bt = isChannel(p) ? p.b / p.tf : p.b / (2 * p.tf);
-  if (bt > 0.38 * root(p) + 1e-9) return null;
-  return Math.min(zy, 1.5 * sy) * p.Fy * 1000 / GAMMA_A1;
+  return Math.min(flangeBucklingMn(p, zy, sy), 1.5 * sy * p.Fy * 1000) / GAMMA_A1;
 }
 
 /** Tabela G.1 for a rectangular tube bent about `axis`: the walls across the bending axis are its flanges, those along it its webs. */
@@ -65,10 +74,16 @@ function flexure(clause: string, p: SteelDesignParams | undefined, axis: 'strong
     const rd = weakAxisRd(p);
     return rd ? { factor: aiscCapacity / rd, capacity: rd, clause: CLAUSE.flexure } : { held: clause, clause: CLAUSE.flexure };
   }
-  if (axis === 'strong' && clause === 'F2' && p) {
+  if (axis === 'strong' && (clause === 'F2' || clause === 'F3') && p) {
     const plates = isI(p) || isChannel(p) ? { zx: p.b * p.tf * (p.h - p.tf) + p.tw * (p.h - 2 * p.tf) ** 2 / 4, sx: p.Iz / (p.h / 2) } : null;
     const zx = p.Zx ?? plates?.zx, sx = p.Sx ?? plates?.sx;
-    if (zx !== undefined && sx !== undefined && Number.isFinite(zx) && Number.isFinite(sx) && zx > 0 && sx > 0) return { factor: YIELD * Math.max(1, zx / (1.5 * sx)), clause: CLAUSE.flexure };
+    if (zx !== undefined && sx !== undefined && Number.isFinite(zx) && Number.isFinite(sx) && zx > 0 && sx > 0) {
+      if (clause === 'F2') return { factor: YIELD * Math.max(1, zx / (1.5 * sx)), clause: CLAUSE.flexure };
+      if ((isI(p) || isChannel(p)) && aiscCapacity > 0) {
+        const rd = Math.min(aiscCapacity / 0.9, flangeBucklingMn(p, zx, sx), 1.5 * sx * p.Fy * 1000) / GAMMA_A1;
+        return { factor: aiscCapacity / rd, capacity: rd, clause: CLAUSE.flexure };
+      }
+    }
   }
   if (clause === 'F8') return { factor: YIELD, clause: CLAUSE.flexure };
   if (clause === 'F7' && p && isBox(p) && boxCompact(p, axis)) return { factor: YIELD, clause: CLAUSE.flexure };

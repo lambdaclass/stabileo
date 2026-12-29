@@ -12,6 +12,7 @@ import {
   IMPORTANCE, PERIOD, SITE, SPECTRUM_END_S, ZONE_Z, designAcceleration, distributionK, eta, findSystem, isSpectrumSite, liveShare, normalizedSpectrum,
   period, seismicDesignCategory, staticAllowed, storeyForces, systemRefusal, verticalFactor, zoneOf, type Sdc, type SystemRow,
 } from './bnbc-spectrum';
+import { governingAxis } from '../families/governing-axis';
 
 export const ACCIDENTAL = 0.05;
 
@@ -164,7 +165,7 @@ export function planBdSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
   if (input.seismic.modal !== undefined) sink.unsupportedKeys.push(msg('loads.bd.seismic.note.modalIgnored'));
   sink.unsupportedKeys.push(msg('loads.bd.seismic.note.notCovered'));
 
-  const main = (dirs.x ? byAxis.x : byAxis.y)!;
+  const main = governingAxis(byAxis, (a) => a.v);
   const kv = verticalFactor(z, st.s);
   const bd: BdDetail = { zone, z, i, s: st.s, tb: st.tb, tc: st.tc, td: st.td, eta: n, sdc, hn, kv, byAxis };
   const detail: BdPlanDetail = { source: 'manual', stories: [], c: main.sa, t: main.t, ta: main.t, r: main.r, bd };

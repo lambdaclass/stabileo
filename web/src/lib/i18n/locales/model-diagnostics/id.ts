@@ -1,8 +1,8 @@
 import type { Translations } from '../../types';
 
 const messages: Translations = {
-  "foundation.inconsistentPlateSprings": "Pegas nodal harus sesuai dengan kekakuan tanah dasar, pengaturan uplift, dan kekangan horizontal setiap pelat. Tinjau pelat dan terapkan ulang pengaturan pondasinya.",
-  "foundation.mixedSoilSelection": "Satu cangkang individual dan satu pelat pegas utuh berbagi titik simpul pondasi. Pisahkan penetapannya atau pilih pelat utuh yang kompatibel.",
+  "foundation.inconsistentPlateSprings": "Pegas nodal harus sesuai dengan kekakuan tanah dasar, pengaturan uplift, dan kekangan horizontal setiap pelat. Tinjau pelat dan terapkan ulang pengaturan fondasinya.",
+  "foundation.mixedSoilSelection": "Satu cangkang individual dan satu pelat pegas utuh berbagi titik simpul fondasi. Pisahkan penetapannya atau pilih pelat utuh yang kompatibel.",
   "diag.model.flangeTwice": "Balok dengan penampang T di bawah pelat yang juga dimodelkan: sayap dihitung dua kali dalam kekakuannya. Modelkan badan sebagai persegi panjang dan pelat sebagai cangkang; sayap diperhitungkan dalam desain dari Data desain.",
   "diag.tooltip.MODEL_FLANGE_TWICE": "Penampang T dan pelat termodelkan: sayap dihitung dua kali",
   "pro.plates.diag.looseCorner": "Pelat dengan titik simpul yang tidak terhubung ke apa pun (tanpa batang, tumpuan, atau pelat lain): tidak ada beban yang disalurkan di sana",

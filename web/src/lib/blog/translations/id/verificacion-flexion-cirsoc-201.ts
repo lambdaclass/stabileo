@@ -143,7 +143,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Di bawah ini adalah modelnya: balok sederhana 5 m, 20×40, H-25, dengan beban mati 12 kN/m dan beban hidup 8 kN/m, ditambah berat sendirinya. Model dibuka dalam alur kerja desain PRO, dengan CIRSOC 201 sebagai peraturan desain yang berlaku."
+      "t": "Di bawah ini adalah modelnya: balok sederhana 5 m, 20×40, H-25, dengan beban mati 12 kN/m dan beban hidup 8 kN/m, ditambah berat sendirinya. Model dibuka dalam lembar beton PRO, dengan CIRSOC 201 sebagai peraturan desain yang berlaku."
     },
     {
       "k": "img",
@@ -156,8 +156,8 @@ const body: PostBody = {
     {
       "k": "embed",
       "mode": "pro",
-      "query": "example=rc-beam-flexure&proTab=design",
-      "label": "Balok di Stabileo, dalam alur kerja desain PRO. Jika desain nonaktif, tekan \"Aktifkan desain untuk kunjungan ini\" pada pemberitahuan. Tiga tombol, dalam urutan ini: \"Hitung kebutuhan\", \"Hitung baja yang diperlukan\" dan \"Tentukan ukuran…\". Hanya yang ketiga yang memilih batang tulangan, dan selama belum ada batang tulangan tidak ada yang dapat diverifikasi: tabel menyatakan \"tanpa tulangan\". Bentang 5 m dimodelkan sebagai dua elemen; keduanya terverifikasi pada D/C = 0,91. Lentur positif di bentang (My+) menentukan. Ubah bebannya dan jalankan lagi. Desain peraturan di PRO masih dalam pengembangan; modul beton adalah bagian yang sudah diimplementasikan dan diuji."
+      "query": "example=rc-beam-flexure&proTab=rcSheets",
+      "label": "Balok di Stabileo PRO, pada \"Lembar beton\". Tekan \"Hitung\", kembali ke \"Lembar beton\", lalu tekan \"Desain tulangan\". \"Balok\" kemudian menampilkan tulangan yang dipilih, rasio gaya terhadap kapasitas, dan pemeriksaan yang menentukan. Ubah bebannya dan jalankan lagi. Lembar beton masih dalam pengujian: periksa hasilnya secara independen."
     },
     {
       "k": "h",

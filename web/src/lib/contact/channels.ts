@@ -54,6 +54,9 @@ export const SOCIAL_LINKS = [
   { id: 'x', label: '@stabileoapp', href: 'https://x.com/Stabileoapp' },
   { id: 'linkedin', label: 'Stabileo', href: 'https://www.linkedin.com/company/stabileo' },
   { id: 'discord', label: 'Discord', href: 'https://discord.gg/Q53rp7FKXA' },
+  { id: 'github', label: 'GitHub', href: 'https://github.com/lambdaclass/stabileo' },
+  { id: 'youtube', label: '@stabileoapp', href: 'https://www.youtube.com/@stabileoapp' },
+  { id: 'tiktok', label: '@stabileoapp', href: 'https://www.tiktok.com/@stabileoapp' },
   { id: 'email', label: 'contact@stabileo.com', href: 'mailto:contact@stabileo.com' },
   { id: 'ergodic', label: 'Ergodic Group', href: 'https://ergodicgroup.com/' },
 ] as const;
@@ -73,6 +76,9 @@ export const CHANNEL_LANGS: Record<string, string> = {
   x: 'EN',
   linkedin: 'ES',
   discord: 'EN/ES',
+  github: 'EN',
+  youtube: 'EN',
+  tiktok: 'EN',
   email: 'EN/ES',
 };
 
@@ -90,6 +96,9 @@ export const SOCIAL_ICONS: Record<string, string> = {
   x: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M18.2 2.3h3.3l-7.2 8.2 8.5 11.2h-6.7l-5.2-6.8-6 6.8H1.6l7.7-8.8L1.2 2.3H8l4.7 6.2zm-1.2 17.7h1.8L7.1 4.2H5.2z"/></svg>',
   discord: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M20.3 4.9A16.5 16.5 0 0 0 16.2 3.6l-.2.4a15.3 15.3 0 0 1 3.6 1.8 14.6 14.6 0 0 0-11.2 0 15.3 15.3 0 0 1 3.6-1.8l-.2-.4A16.5 16.5 0 0 0 3.7 4.9 20.4 20.4 0 0 0 .8 18.6a16.6 16.6 0 0 0 5 2.5l1-1.7a10.8 10.8 0 0 1-1.7-.8l.4-.3a11.9 11.9 0 0 0 10.1 0l.4.3a10.8 10.8 0 0 1-1.7.8l1 1.7a16.6 16.6 0 0 0 5-2.5 20.4 20.4 0 0 0-2.9-13.7zM8.5 15.4a1.9 1.9 0 0 1 0-3.8 1.9 1.9 0 0 1 0 3.8zm7 0a1.9 1.9 0 0 1 0-3.8 1.9 1.9 0 0 1 0 3.8z"/></svg>',
   email: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg>',
+  github: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7 0-.7 0-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17 4.7 18 5 18 5c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3z"/></svg>',
+  youtube: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8zM9.6 15.6V8.4l6.2 3.6z"/></svg>',
+  tiktok: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M16.6 2h-3.4v13.6a2.9 2.9 0 1 1-2.9-2.9c.3 0 .6 0 .9.1V9.3a6.3 6.3 0 1 0 5.4 6.3V8.7a8 8 0 0 0 4.7 1.5V6.8a4.7 4.7 0 0 1-4.7-4.8z"/></svg>',
   linkedin: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5A2.5 2.5 0 1 1 2.5 6 2.5 2.5 0 0 1 4.98 3.5zM3 8.98h4v12H3zM9.5 8.98h3.8v1.64h.06a4.2 4.2 0 0 1 3.78-2.08c4 0 4.76 2.63 4.76 6.05v6.4h-4v-5.68c0-1.35 0-3.1-1.9-3.1s-2.2 1.48-2.2 3v5.78h-4z"/></svg>',
 };
 

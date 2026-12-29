@@ -202,6 +202,14 @@ const messages: Translations = {
   "loads.bd.seismic.system.E4": "Duaal met middelmatige portalen: gewone wanden van gewapend beton",
   "loads.bd.seismic.system.F": "Duaal: gewone portalen en gewone betonwanden",
   "loads.bd.seismic.system.G": "Stalen systemen zonder bijzondere seismische detaillering",
+  "regulations.name.bnbcConcrete": "BNBC ({edition}), beton",
+  "regulations.name.bnbcSteel": "BNBC ({edition}), staal",
+  "steelSheet.country.BD": "Bangladesh",
+  "steelSheet.bnbc.basis": "{clause}: de BNBC 2020 neemt ANSI/AISC 360-05 over; de uitwerking is geschreven met de uitdrukkingen en de nummering van AISC 360 ({aisc}), die hier die van de BNBC 2020 zijn.",
+  "steelSheet.bnbc.held": "{clause} wordt niet beoordeeld: AISC 360-22 ({aisc}) schrijft deze toetsing anders dan de AISC 360-05 die de BNBC 2020 overneemt, en de versie van 2005 is niet geïmplementeerd.",
+  "steelSheet.bnbc.scope": "De staaftoetsing van AISC 360-22 waar de AISC 360-05 van de BNBC 2020 hetzelfde zegt (10.4, 10.5.3, 10.6.2, 10.6.3, 10.6.6 tot 10.6.8, 10.7, 10.8). Niet beoordeeld: staven met slanke elementen onder druk (10.5.7), hoekprofielen en samengestelde staven onder druk (10.5.5, 10.5.6), slanke lijven bij buiging (10.6.4, 10.6.5), T-profielen, hoekprofielen en massieve doorsneden (10.6.9 tot 10.6.13), en lijven met h/tw boven 1,10·√(5·E/Fy). KL/r ≤ 150 (10.5.2), 300 (10.4.1).",
+  "steelSheet.bnbc.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (BNBC 2020, {clause})",
+  "rcSheets.aci08.s.bnbcAggregate": "Toeslag van steen. Met baksteenpuin is Ec 3750·√f'c (5.13.2.2) en de krimp- en temperatuurwapening 1,5 keer deze (8.1.11.2(b)); geen van beide wordt berekend.",
 };
 
 export default messages;

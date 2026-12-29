@@ -9,24 +9,29 @@
  *
  * Areas in cm², stresses in MPa, forces in kN (the text's (10)⁻¹).
  */
+import { jointProvisions, type JointCodeId } from './provisions';
+
 export interface Strength { phiRn: number; governs: string }
 
-export function tensionStrength(i: { Ag: number; An: number; Fy: number; Fu: number; boltedPlate?: boolean }): Strength {
-  const y = 0.9 * i.Fy * i.Ag / 10;
+export function tensionStrength(i: { Ag: number; An: number; Fy: number; Fu: number; boltedPlate?: boolean; code?: JointCodeId }): Strength {
+  const cp = jointProvisions(i.code);
+  const y = cp.yielding * i.Fy * i.Ag / 10;
   const Ae = i.boltedPlate ? Math.min(i.An, 0.85 * i.Ag) : i.An;
-  const r = 0.75 * i.Fu * Ae / 10;
-  return y <= r ? { phiRn: y, governs: 'J.4.1(a)' } : { phiRn: r, governs: 'J.4.1(b)' };
+  const r = cp.rupture * i.Fu * Ae / 10;
+  return y <= r ? { phiRn: y, governs: cp.clause.tensionYield } : { phiRn: r, governs: cp.clause.tensionRupture };
 }
 
-export function shearStrength(i: { Agv: number; Anv: number; Fy: number; Fu: number }): Strength {
-  const y = 0.9 * 0.6 * i.Fy * i.Agv / 10, r = 0.75 * 0.6 * i.Fu * i.Anv / 10;
-  return y <= r ? { phiRn: y, governs: 'J.4.2(a)' } : { phiRn: r, governs: 'J.4.2(b)' };
+export function shearStrength(i: { Agv: number; Anv: number; Fy: number; Fu: number; code?: JointCodeId }): Strength {
+  const cp = jointProvisions(i.code);
+  const y = cp.yielding * 0.6 * i.Fy * i.Agv / 10, r = cp.rupture * 0.6 * i.Fu * i.Anv / 10;
+  return y <= r ? { phiRn: y, governs: cp.clause.shearYield } : { phiRn: r, governs: cp.clause.shearRupture };
 }
 
-export function blockShear(i: { Agv: number; Anv: number; Ant: number; Fy: number; Fu: number; Ubs?: number }): Strength {
+export function blockShear(i: { Agv: number; Anv: number; Ant: number; Fy: number; Fu: number; Ubs?: number; code?: JointCodeId }): Strength {
+  const cp = jointProvisions(i.code);
   const U = i.Ubs ?? 1;
   const rupture = 0.6 * i.Fu * i.Anv + U * i.Fu * i.Ant, cap = 0.6 * i.Fy * i.Agv + U * i.Fu * i.Ant;
-  return { phiRn: 0.75 * Math.min(rupture, cap) / 10, governs: rupture <= cap ? 'J.4.3 (rotura)' : 'J.4.3 (tope de fluencia)' };
+  return { phiRn: cp.rupture * Math.min(rupture, cap) / 10, governs: rupture <= cap ? `${cp.clause.blockShear} (rotura)` : `${cp.clause.blockShear} (tope de fluencia)` };
 }
 
 /**

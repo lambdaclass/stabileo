@@ -1,0 +1,58 @@
+{
+  "id": "column-webs-and-welded-plates",
+  "date": "2026-12-28",
+  "prs": [
+    3143
+  ],
+  "area": "design",
+  "when": {
+    "allOf": [
+      [
+        "steelMembers"
+      ]
+    ]
+  },
+  "title": {
+    "en": "Column webs at moment joints, and plates welded along both edges",
+    "es": "Almas de columnas en uniones a momento y chapas soldadas por los dos bordes",
+    "pt": "Almas de pilares em ligações a momento e chapas soldadas nas duas bordas",
+    "de": "Stützenstege an biegesteifen Anschlüssen und beidseitig geschweißte Bleche",
+    "fr": "Âmes de poteaux aux assemblages rigides et plaques soudées sur leurs deux bords",
+    "hu": "Oszlopgerincek nyomatékbíró kapcsolatoknál és két élén hegesztett lemezek",
+    "tr": "Moment birleşimlerinde kolon gövdeleri ve iki kenarından kaynaklı levhalar",
+    "it": "Anime delle colonne nei nodi a momento e piastre saldate su entrambi i bordi",
+    "nl": "Kolomlijven bij momentverbindingen en platen die langs beide randen zijn gelast",
+    "zh": "刚性节点处的柱腹板，以及沿两边焊接的板",
+    "ru": "Стенки колонн в жёстких узлах и пластины, приваренные по двум кромкам",
+    "id": "Badan kolom pada sambungan momen dan pelat yang dilas di kedua tepinya",
+    "ja": "剛接合部の柱ウェブと、両縁を溶接した板",
+    "vi": "Bản bụng cột tại liên kết chịu mô men và bản thép hàn dọc hai mép",
+    "ko": "모멘트 접합부의 기둥 웨브와 양쪽 가장자리를 용접한 판",
+    "pl": "Środniki słupów w węzłach sztywnych i blachy spawane wzdłuż obu krawędzi"
+  },
+  "explanation": {
+    "en": "Two steel readings change. A column that takes a beam’s flanges at a moment joint now has its web checked for crippling, and for buckling where beams arrive from both sides, so a joint that passed may now need stiffeners. Under AISC 360-22 and the codes that adopt it, a tension plate welded only along its edges takes the shear lag factor of Table D3.1, case 4, which can lower its effective area. Re-run the steel check and the joints.",
+    "es": "Cambian dos lecturas de acero. En una columna que recibe las alas de una viga en una unión a momento, ahora se verifica el pandeo localizado del alma, y su pandeo cuando llegan vigas de los dos lados: una unión que verificaba puede necesitar rigidizadores. Con AISC 360-22 y los reglamentos que la adoptan, una chapa traccionada soldada sólo por sus bordes toma el factor de corte diferido de la Tabla D3.1, caso 4, que puede bajar su área efectiva. Volvé a correr la verificación de acero y las uniones.",
+    "pt": "Mudam duas leituras de aço. Em um pilar que recebe as mesas de uma viga em uma ligação a momento, agora se verifica o enrugamento da alma, e a sua flambagem quando chegam vigas dos dois lados: uma ligação que passava pode precisar de enrijecedores. Com a AISC 360-22 e as normas que a adotam, uma chapa tracionada soldada apenas nas bordas usa o coeficiente da Tabela D3.1, caso 4, que pode reduzir a sua área efetiva. Execute de novo a verificação de aço e as ligações.",
+    "de": "Zwei Stahlnachweise ändern sich. Bei einer Stütze, die an einem biegesteifen Anschluss die Gurte eines Trägers aufnimmt, wird der Steg nun auf Krüppeln geprüft und auf Beulen, wenn Träger von beiden Seiten ankommen; ein bisher erfüllter Anschluss kann jetzt Steifen brauchen. Nach AISC 360-22 und den Normen, die sie übernehmen, erhält ein nur an den Längskanten geschweißtes Zugblech den Beiwert nach Tabelle D3.1, Fall 4, der die wirksame Fläche verringern kann. Führen Sie den Stahlnachweis und die Anschlüsse erneut aus.",
+    "fr": "Deux vérifications d’acier changent. Un poteau qui reçoit les semelles d’une poutre dans un assemblage rigide voit désormais son âme vérifiée à l’enfoncement local, et au flambement quand des poutres arrivent des deux côtés : un assemblage qui passait peut demander des raidisseurs. Selon l’AISC 360-22 et les normes qui l’adoptent, une plaque tendue soudée seulement sur ses bords prend le coefficient du tableau D3.1, cas 4, qui peut réduire son aire efficace. Relancez la vérification de l’acier et des assemblages.",
+    "hu": "Két acélellenőrzés változik. Ha egy oszlop nyomatékbíró kapcsolatban gerenda öveit fogadja, a program mostantól ellenőrzi a gerinc beroppanását, és a horpadását, ha mindkét oldalról érkezik gerenda; egy korábban megfelelő kapcsolat merevítőt igényelhet. Az AISC 360-22 és az azt átvevő szabványok szerint a csak a szélein hegesztett húzott lemez a D3.1 táblázat 4. esetének tényezőjét kapja, ami csökkentheti a hatékony keresztmetszetét. Futtassa újra az acélellenőrzést és a kapcsolatokat.",
+    "tr": "İki çelik kontrolü değişiyor. Moment birleşiminde kiriş başlıklarını alan kolonun gövdesi artık buruşmaya, iki yandan kiriş geldiğinde de burkulmaya karşı kontrol ediliyor; önceden sağlayan bir birleşim berkitme gerektirebilir. AISC 360-22 ve onu benimseyen yönetmeliklerde, yalnızca kenarlarından kaynaklanan çekme levhası Tablo D3.1, durum 4 katsayısını alıyor; bu, etkin alanını azaltabilir. Çelik kontrolünü ve birleşimleri yeniden çalıştırın.",
+    "it": "Cambiano due verifiche dell’acciaio. In una colonna che riceve le ali di una trave in un nodo a momento si verifica ora l’imbozzamento locale dell’anima, e la sua instabilità quando arrivano travi da entrambi i lati: un nodo che risultava verificato può richiedere irrigidimenti. Con l’AISC 360-22 e le norme che la adottano, una piastra tesa saldata solo sui bordi prende il coefficiente della Tabella D3.1, caso 4, che può ridurne l’area efficace. Esegui di nuovo la verifica dell’acciaio e i nodi.",
+    "nl": "Twee staaltoetsen veranderen. Bij een kolom die in een momentverbinding de flenzen van een ligger opneemt, wordt het lijf nu getoetst op plaatselijk plooien, en op knik als er van beide kanten liggers aankomen; een verbinding die voldeed kan nu verstijvers nodig hebben. Volgens AISC 360-22 en de normen die haar overnemen krijgt een trekplaat die alleen langs de randen is gelast de factor van tabel D3.1, geval 4, die de effectieve oppervlakte kan verlagen. Voer de staaltoets en de verbindingen opnieuw uit.",
+    "zh": "两项钢结构验算有变化。柱在刚性节点处承受梁翼缘时，现在会验算腹板的局部压屈；两侧都有梁时还会验算腹板屈曲，因此原先通过的节点可能需要加劲肋。按 AISC 360-22 及采用它的规范，仅沿两边焊接的受拉板采用表 D3.1 第 4 种情况的剪力滞系数，其有效面积可能减小。请重新运行钢结构验算和节点验算。",
+    "ru": "Меняются две проверки стали. Если колонна в жёстком узле принимает полки балки, её стенка теперь проверяется на местное смятие с потерей устойчивости, а при балках с двух сторон — и на общую потерю устойчивости; узел, который проходил, может потребовать рёбер жёсткости. По AISC 360-22 и нормам, которые её принимают, растянутая пластина, приваренная только по кромкам, получает коэффициент таблицы D3.1, случай 4, что может уменьшить её эффективную площадь. Запустите проверку стали и узлов заново.",
+    "id": "Dua pemeriksaan baja berubah. Pada kolom yang menerima sayap balok di sambungan momen, badannya kini diperiksa terhadap lipat, dan terhadap tekuk bila balok datang dari kedua sisi; sambungan yang sebelumnya memenuhi bisa memerlukan pengaku. Menurut AISC 360-22 dan standar yang mengadopsinya, pelat tarik yang hanya dilas di tepinya memakai faktor Tabel D3.1 kasus 4, yang dapat menurunkan luas efektifnya. Jalankan ulang pemeriksaan baja dan sambungannya.",
+    "ja": "鋼構造の検定が2点変わります。剛接合部で梁フランジを受ける柱は、ウェブの局部圧壊（クリップリング）を検定し、両側から梁が取り付く場合はウェブの座屈も検定します。これまで満足していた接合部にスチフナが必要になることがあります。AISC 360-22 とそれを採用する規準では、両縁だけを溶接した引張板に表 D3.1 ケース4の係数を用いるため、有効断面積が小さくなることがあります。鋼構造の検定と接合部を再実行してください。",
+    "vi": "Hai phép kiểm tra thép thay đổi. Với cột nhận cánh dầm tại liên kết chịu mô men, bản bụng nay được kiểm tra ép nhăn, và mất ổn định khi có dầm từ cả hai phía; một liên kết trước đây đạt có thể cần sườn tăng cứng. Theo AISC 360-22 và các tiêu chuẩn áp dụng nó, bản chịu kéo chỉ hàn dọc hai mép dùng hệ số của Bảng D3.1, trường hợp 4, có thể làm giảm diện tích hữu hiệu. Hãy chạy lại kiểm tra thép và các liên kết.",
+    "ko": "강구조 검토 두 가지가 바뀝니다. 모멘트 접합부에서 보 플랜지를 받는 기둥은 이제 웨브 크리플링을 검토하고, 양쪽에서 보가 접합되면 웨브 좌굴도 검토합니다. 이전에 만족하던 접합부에 스티프너가 필요할 수 있습니다. AISC 360-22와 이를 채택한 기준에서는 양쪽 가장자리만 용접한 인장판에 표 D3.1 경우 4의 계수를 적용하므로 유효단면적이 줄어들 수 있습니다. 강구조 검토와 접합부를 다시 실행하세요.",
+    "pl": "Zmieniają się dwa sprawdzenia stali. W słupie, który w węźle sztywnym przejmuje pasy belki, sprawdza się teraz miejscową utratę stateczności środnika, a gdy belki dochodzą z obu stron, także jego wyboczenie; węzeł, który spełniał warunki, może wymagać żeber. Według AISC 360-22 i norm, które ją przyjmują, rozciągana blacha spawana tylko wzdłuż krawędzi otrzymuje współczynnik z tablicy D3.1, przypadek 4, co może zmniejszyć jej pole efektywne. Uruchom ponownie sprawdzenie stali i węzłów."
+  },
+  "quantities": [
+    "member"
+  ],
+  "changelog": {
+    "file": "docs/results-changes/column-webs-and-welded-plates.md",
+    "heading": "Column webs at moment joints, and plates welded along both edges (2026-12-28)"
+  }
+}

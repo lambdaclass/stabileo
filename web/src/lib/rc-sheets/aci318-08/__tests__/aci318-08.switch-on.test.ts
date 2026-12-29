@@ -10,7 +10,7 @@ import { SHEET_CODES, sheetCodeOfOption, type SheetCode } from '../../types';
 import { concreteClasses, concreteModulus } from '../../concrete-classes';
 import { columnTieLayout } from '../../column-ties';
 import { bransonInertia } from '../../deflection';
-import { DS60_SET, NSR10_SET, aci08Mat, castOver300, compressionLapOf, crackSpacing, ldOf, ldcOf, ldhOf, minBeamSteel, phiOf, tensionLapOf } from '../basis';
+import { DS60_SET, E060_SET, NSR10_SET, aci08Mat, castOver300, compressionLapOf, crackSpacing, ldOf, ldcOf, ldhOf, minBeamSteel, phiOf, tensionLapOf, type Aci08Set } from '../basis';
 import { designFlexure, stripAtAxial, stripCapacity } from '../section';
 import { axialLimits } from '../biaxial';
 import { leastSteel } from '../beam-flexure';
@@ -122,6 +122,16 @@ describe('shear and torsion (11.2, 11.4, 11.5)', () => {
 });
 
 describe('development and laps (12.2, 12.3, 12.5, 12.15, 12.16)', () => {
+  it('puts the Ø20 bar with the small ones only where the code names it there', () => {
+    const at = (set: Aci08Set, dia: number, well = true) => ldOf(aci08Mat({ fc: 25, fy: 420 }, set), dia, false, well) / dia;
+    expect(at(NSR10_SET, 20)).toBeCloseTo(at(NSR10_SET, 16), 12);
+    for (const [set, good, poor] of [[DS60_SET, 2.1 / 1.7, 1.4 / 1.1], [E060_SET, 2.6 / 2.1, 1 / 0.8]] as const) {
+      expect(at(set, 19)).toBeCloseTo(at(set, 16), 12);
+      expect(at(set, 20) / at(set, 16)).toBeCloseTo(good, 12);
+      expect(at(set, 20, false) / at(set, 16, false)).toBeCloseTo(poor, 12);
+    }
+  });
+
   it('ℓd: fy/(2.1·√f\'c)·db up to Ø19 and fy/(1.7·√f\'c)·db past it, 1.3 over 300 mm of concrete, half as much again without room', () => {
     const r = Math.sqrt(21);
     expect(ldOf(CO, 16, false, true)).toBeCloseTo(420 / (2.1 * r) * 0.016, 9);

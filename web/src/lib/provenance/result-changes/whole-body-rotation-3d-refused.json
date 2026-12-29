@@ -1,0 +1,61 @@
+{
+  "id": "whole-body-rotation-3d-refused",
+  "date": "2026-12-28",
+  "prs": [3154],
+  "area": "analysis",
+  "when": {
+    "allOf": [
+      [
+        "space3D"
+      ],
+      [
+        "hinges"
+      ]
+    ]
+  },
+  "quantities": [
+    "solve.ok",
+    "errorCodes",
+    "unstableCombinations"
+  ],
+  "title": {
+    "en": "A 3D structure free to turn as a whole is refused",
+    "es": "Una estructura 3D libre de girar entera se rechaza",
+    "pt": "Uma estrutura 3D livre para girar inteira é recusada",
+    "de": "Ein 3D-Tragwerk, das sich als Ganzes drehen kann, wird abgelehnt",
+    "fr": "Une structure 3D libre de tourner en bloc est refusée",
+    "hu": "Az egészében elforduló 3D szerkezetet a program elutasítja",
+    "tr": "Bütün hâlinde dönebilen 3B yapı reddedilir",
+    "it": "Una struttura 3D libera di ruotare per intero viene rifiutata",
+    "nl": "Een 3D-constructie die als geheel kan draaien wordt geweigerd",
+    "zh": "可整体转动的三维结构会被拒绝求解",
+    "ru": "Пространственная система, способная повернуться целиком, отклоняется",
+    "id": "Struktur 3D yang bebas berputar secara utuh ditolak",
+    "ja": "全体が回転できる 3D 構造は解析を拒否",
+    "vi": "Kết cấu 3D có thể xoay toàn khối bị từ chối",
+    "ko": "전체가 회전할 수 있는 3D 구조는 해석을 거부",
+    "pl": "Konstrukcja 3D mogąca obracać się w całości jest odrzucana"
+  },
+  "explanation": {
+    "en": "A 3D model whose member releases one moment at a node, and that is free to turn as a whole about another axis there, was solved instead of refused. Under loads that don't push that turn, such as vertical loads alone, the results looked normal and nothing said the structure was unstable. It is now refused as a mechanism. Solve the project again: if it's refused, add the missing support or bracing. A model that still solves gives the same results.",
+    "es": "Un modelo 3D con una barra que libera un momento en un nudo, y que podía girar entero alrededor de otro eje en ese nudo, se resolvía en vez de rechazarse. Con cargas que no empujan ese giro, como las verticales solas, los resultados parecían normales y nada decía que la estructura era inestable. Ahora se rechaza por mecanismo. Volvé a calcular el proyecto: si se rechaza, agregá el apoyo o el arriostramiento que falta. Un modelo que se sigue resolviendo da los mismos resultados.",
+    "pt": "Um modelo 3D com uma barra que libera um momento num nó, e que podia girar inteiro em torno de outro eixo nesse nó, era resolvido em vez de recusado. Com cargas que não provocam esse giro, como as verticais sozinhas, os resultados pareciam normais e nada dizia que a estrutura era instável. Agora é recusado como mecanismo. Calcule o projeto novamente: se for recusado, acrescente o apoio ou o contraventamento que falta. Um modelo que continua sendo resolvido dá os mesmos resultados.",
+    "de": "Ein 3D-Modell, dessen Stab an einem Knoten ein Moment freigibt und das sich dort als Ganzes um eine andere Achse drehen kann, wurde gelöst statt abgelehnt. Unter Lasten, die diese Drehung nicht anregen, etwa nur vertikalen, sahen die Ergebnisse normal aus und nichts wies auf die Instabilität hin. Es wird jetzt als Mechanismus abgelehnt. Berechnen Sie das Projekt neu: Wird es abgelehnt, ergänzen Sie das fehlende Auflager oder die Aussteifung. Ein weiterhin lösbares Modell liefert dieselben Ergebnisse.",
+    "fr": "Un modèle 3D dont une barre libère un moment à un nœud, et qui pouvait tourner en bloc autour d'un autre axe à ce nœud, était résolu au lieu d'être refusé. Sous des charges qui n'entraînent pas cette rotation, comme les charges verticales seules, les résultats semblaient normaux et rien n'indiquait que la structure était instable. Il est maintenant refusé comme mécanisme. Relancez le calcul : s'il est refusé, ajoutez l'appui ou le contreventement qui manque. Un modèle qui se résout toujours donne les mêmes résultats.",
+    "hu": "Az a 3D modell, amelynek egy rúdja egy csomópontban egy nyomatékot felold, és amely ott egészében el tud fordulni egy másik tengely körül, elutasítás helyett megoldást kapott. Olyan terheknél, amelyek ezt az elfordulást nem váltják ki, például csak függőleges terheknél, az eredmények szokásosnak látszottak, és semmi nem jelezte az instabilitást. Most mechanizmusként elutasítjuk. Számítsa újra a projektet: ha elutasítjuk, adja hozzá a hiányzó támaszt vagy merevítést. A továbbra is megoldható modell ugyanazokat az eredményeket adja.",
+    "tr": "Bir düğümde bir momenti serbest bırakan elemanı olan ve orada başka bir eksen etrafında bütün hâlinde dönebilen 3B model, reddedilmek yerine çözülüyordu. Yalnız düşey yükler gibi bu dönmeyi zorlamayan yüklerde sonuçlar normal görünüyor, yapının kararsız olduğu belirtilmiyordu. Artık mekanizma olarak reddedilir. Projeyi yeniden çözün: reddedilirse eksik mesnedi ya da çaprazı ekleyin. Çözülmeye devam eden model aynı sonuçları verir.",
+    "it": "Un modello 3D con un'asta che svincola un momento in un nodo, e che poteva ruotare per intero attorno a un altro asse in quel nodo, veniva risolto invece che rifiutato. Con carichi che non spingono quella rotazione, come i soli carichi verticali, i risultati sembravano normali e nulla segnalava che la struttura era instabile. Ora viene rifiutato come meccanismo. Ricalcola il progetto: se viene rifiutato, aggiungi il vincolo o il controvento mancante. Un modello che continua a risolversi dà gli stessi risultati.",
+    "nl": "Een 3D-model waarvan een staaf in een knoop één moment vrijgeeft, en dat daar als geheel om een andere as kon draaien, werd opgelost in plaats van geweigerd. Onder belastingen die die draaiing niet aandrijven, zoals alleen verticale, leken de resultaten normaal en meldde niets dat de constructie instabiel was. Het wordt nu als mechanisme geweigerd. Bereken het project opnieuw: wordt het geweigerd, voeg dan de ontbrekende oplegging of het verband toe. Een model dat nog steeds oplosbaar is, geeft dezelfde resultaten.",
+    "zh": "如果三维模型中某杆件在节点处释放了一个弯矩，而整个结构又能在该节点绕另一轴整体转动，此前会被求解而不是被拒绝。在不引起该转动的荷载下（例如只有竖向荷载），结果看似正常，没有任何提示说明结构不稳定。现在会按机构拒绝。请重新计算项目：如被拒绝，请补上缺少的支座或支撑。仍能求解的模型结果不变。",
+    "ru": "Пространственная модель, в которой стержень освобождает один момент в узле и которая могла целиком поворачиваться там вокруг другой оси, решалась вместо отказа. При нагрузках, не вызывающих этот поворот, например только вертикальных, результаты выглядели обычными, и ничто не указывало на неустойчивость. Теперь она отклоняется как механизм. Пересчитайте проект: при отказе добавьте недостающую опору или связь. Модель, которая по-прежнему решается, даёт те же результаты.",
+    "id": "Model 3D dengan batang yang melepas satu momen di sebuah nodus, dan yang dapat berputar secara utuh terhadap sumbu lain di nodus itu, sebelumnya diselesaikan dan tidak ditolak. Pada beban yang tidak memicu putaran itu, misalnya hanya beban vertikal, hasilnya tampak normal dan tidak ada yang menyatakan struktur tidak stabil. Kini model itu ditolak sebagai mekanisme. Hitung ulang proyek: jika ditolak, tambahkan tumpuan atau pengaku yang kurang. Model yang tetap dapat diselesaikan memberi hasil yang sama.",
+    "ja": "部材が節点で一つのモーメントを解放し、構造全体がその節点で別の軸まわりに回転できる 3D モデルが、拒否されずに解かれていました。鉛直荷重だけのように、その回転を起こさない荷重では結果が正常に見え、不安定であることは表示されませんでした。現在は機構として拒否します。プロジェクトを再計算し、拒否された場合は不足している支点またはブレースを追加してください。引き続き解けるモデルの結果は変わりません。",
+    "vi": "Mô hình 3D có thanh giải phóng một mô men tại một nút, và có thể xoay toàn khối quanh một trục khác tại nút đó, trước đây được giải thay vì bị từ chối. Với tải không gây ra chuyển động xoay đó, chẳng hạn chỉ có tải thẳng đứng, kết quả trông bình thường và không có gì cho biết kết cấu mất ổn định. Nay mô hình bị từ chối vì là cơ cấu. Hãy tính lại dự án: nếu bị từ chối, hãy thêm gối tựa hoặc giằng còn thiếu. Mô hình vẫn giải được cho kết quả như cũ.",
+    "ko": "부재가 절점에서 한 모멘트를 해제하고 구조 전체가 그 절점에서 다른 축을 중심으로 회전할 수 있는 3D 모델이 거부되지 않고 해석되었습니다. 연직하중만 있는 경우처럼 그 회전을 일으키지 않는 하중에서는 결과가 정상으로 보였고 구조가 불안정하다는 표시가 없었습니다. 이제 메커니즘으로 거부합니다. 프로젝트를 다시 해석하고, 거부되면 빠진 지점이나 가새를 추가하세요. 계속 해석되는 모델의 결과는 같습니다.",
+    "pl": "Model 3D, w którym pręt zwalnia jeden moment w węźle i który mógł w tym węźle obracać się w całości wokół innej osi, był rozwiązywany zamiast odrzucany. Przy obciążeniach, które nie wywołują tego obrotu, na przykład samych pionowych, wyniki wyglądały normalnie i nic nie wskazywało na niestateczność. Teraz jest odrzucany jako mechanizm. Oblicz projekt ponownie: jeśli zostanie odrzucony, dodaj brakującą podporę lub stężenie. Model, który nadal się rozwiązuje, daje te same wyniki."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-whole-body-rotation-3d-refused.md",
+    "heading": "A 3D structure free to turn as a whole is refused"
+  }
+}

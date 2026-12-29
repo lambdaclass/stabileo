@@ -150,6 +150,11 @@ export function viewEdited(): boolean {
   return modelFingerprint(modelStore.snapshot()) !== current.landed;
 }
 
+/** The same question for a model that is not on the canvas: the one a tab had accepted under a draft. */
+export function viewEditedAs(snapshot: ModelSnapshot): boolean {
+  return !!current?.landed && modelFingerprint(snapshot) !== current.landed;
+}
+
 /** The base back on screen, whole, with its own undo; the view is dropped. */
 export function restoreBase(): ViewBase | null {
   const base = current;

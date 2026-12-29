@@ -16,8 +16,10 @@ describe('the kind of provision a value is', () => {
   });
 
   it('marks as a national choice, in the profile a national annex extends, every value the annex replaces', () => {
-    const annexes = [...docs.keys()].filter((id) => originOf(id, 'meta.extends', docs) === id);
-    expect(annexes.sort()).toEqual(['bs-en-1992-1-1', 'en-1990-1991-uk']);
+    const NATIONAL_CODES = ['ce-anejo-19', 'ntc-2018-concrete'];
+    const extending = [...docs.keys()].filter((id) => originOf(id, 'meta.extends', docs) === id);
+    expect(extending.sort()).toEqual(['bs-en-1992-1-1', 'ce-anejo-19', 'en-1990-1991-uk', 'ntc-2018-concrete']);
+    const annexes = extending.filter((id) => !NATIONAL_CODES.includes(id));
     for (const id of annexes) {
       const mother = (docs.get(id) as { meta: { extends: string } }).meta.extends;
       const replaced = replacedValues(id, docs);

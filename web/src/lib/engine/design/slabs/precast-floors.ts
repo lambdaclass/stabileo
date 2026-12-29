@@ -29,6 +29,8 @@ export interface DeckProfile {
   ribWidth: number; ribSpacing: number;
   /** Deck weight, kN/m², and its design moment as formwork, kN·m/m, as the maker declares. */
   weight: number; phiMnDeck: number;
+  /** What NBR 8800 Annex N reads besides: the bare deck's inertia (m⁴/m), the maker's m and k (MPa), the mesh above the deck (m²/m). */
+  i?: number; bond?: { m: number; k: number }; mesh?: number;
 }
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;

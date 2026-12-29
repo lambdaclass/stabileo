@@ -202,6 +202,14 @@ const messages: Translations = {
   "loads.bd.seismic.system.E4": "중간골조 이중골조: 보통 철근콘크리트 전단벽",
   "loads.bd.seismic.system.F": "이중골조: 보통 골조와 보통 콘크리트 전단벽",
   "loads.bd.seismic.system.G": "내진 상세가 없는 강구조 시스템",
+  "regulations.name.bnbcConcrete": "BNBC ({edition}), 콘크리트",
+  "regulations.name.bnbcSteel": "BNBC ({edition}), 강구조",
+  "steelSheet.country.BD": "방글라데시",
+  "steelSheet.bnbc.basis": "{clause}: BNBC 2020은 ANSI/AISC 360-05을 채택합니다. 계산 과정은 AISC 360({aisc})의 식과 조항 번호로 쓰며, 여기서는 그것이 BNBC 2020의 것입니다.",
+  "steelSheet.bnbc.held": "{clause}은(는) 평가 안 됨: AISC 360-22({aisc})는 이 검토를 BNBC 2020이 채택한 AISC 360-05과 다르게 쓰며, 2005년판은 구현되어 있지 않습니다.",
+  "steelSheet.bnbc.scope": "BNBC 2020의 AISC 360-05이 같은 내용을 정하는 곳에서는 AISC 360-22 부재 검토기를 씁니다(10.4, 10.5.3, 10.6.2, 10.6.3, 10.6.6~10.6.8, 10.7, 10.8). 평가 안 됨: 압축을 받는 세장 판요소 부재(10.5.7), 압축을 받는 앵글과 조립 부재(10.5.5, 10.5.6), 휨을 받는 세장 웨브(10.6.4, 10.6.5), T형강, 앵글, 중실 단면(10.6.9~10.6.13), h/tw가 1.10·√(5·E/Fy)를 넘는 웨브. KL/r ≤ 150 (10.5.2), 300 (10.4.1).",
+  "steelSheet.bnbc.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (BNBC 2020, {clause})",
+  "rcSheets.aci08.s.bnbcAggregate": "석재 골재 기준입니다. 벽돌 골재를 쓰면 Ec는 3750·√f'c(5.13.2.2)이고 수축·온도 철근은 이 값의 1.5배(8.1.11.2(b))입니다. 둘 다 계산하지 않습니다.",
 };
 
 export default messages;

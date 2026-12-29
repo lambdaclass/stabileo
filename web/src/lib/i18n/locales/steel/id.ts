@@ -1,5 +1,10 @@
 import { withA360 } from './a360';
 import c303Id from './c303-id';
+import s100Id from './s100-id';
+import is801Id from './is801-id';
+import ic103ivId from './ic103iv-id';
+import c302Id from './c302-id';
+import nbr88Id from './nbr88-id';
 import type { Translations } from '../../types';
 
 const steelId: Translations = {
@@ -288,7 +293,7 @@ const steelId: Translations = {
   "steel.props.unavailable.rootRadiusSharp": "Tabel tidak memberi radius yang dapat dipakai untuk penampang ini dan penampang digambar bersudut tajam. Nol pada data berarti tidak ada nilai, bukan radius nol yang diterbitkan.",
   "steel.props.note.rootRadiusInverted": "Radius diselesaikan dari tinggi bersih badan yang diterbitkan (hw = d − 2(tf + r)), bukan disalin dari suatu kolom. Ini adalah inversi data terbitan.",
   "steel.grades.title": "Mutu material",
-  "steel.grades.subtitle": "Memilih mutu mengonfigurasi model. Ini bukan pemeriksaan desain: tidak ada peraturan desain baja yang diimplementasikan pada versi ini.",
+  "steel.grades.subtitle": "Memilih mutu menetapkan material model. Batang diperiksa di lembar baja menurut standar yang dipilih di sana.",
   "steel.grades.search": "Cari mutu, standar…",
   "steel.grades.close": "Tutup",
   "steel.grades.families": "Famili",
@@ -775,7 +780,7 @@ const steelId: Translations = {
   "material.modal.category": "Kategori",
   "material.modal.region": "Asal",
   "material.modal.noResults": "Tidak ada material yang cocok dengan filter ini.",
-  "material.modal.noAuthority": "Memilih mutu mengonfigurasi model. Pilihan ini tidak mengaktifkan pemeriksaan apa pun: aplikasi ini tidak memiliki otoritas desain baja.",
+  "material.modal.noAuthority": "Memilih mutu menetapkan material model. Batang diperiksa di lembar baja menurut standar yang dipilih di sana.",
   "material.modal.divisions": "Cara menentukan material",
   "material.modal.catalogue": "Pilih dari katalog",
   "material.modal.custom": "Material kustom",
@@ -1726,6 +1731,11 @@ const steelId: Translations = {
   "steelSheet.aisc.lv": "Tekuk geser pipa bulat membaca Lv sebagai panjang batang kecuali bila diberikan, yaitu yang lebih kecil dari kedua bacaan.",
   "steelSheet.cmd": "Lembar baja",
   "steelSheet.cmdDesc": "Setiap elemen baja diperiksa per keluarga, dengan daftar potong dan batang yang perlu dipesan",
+  "otherSheet.cmd": 'Lembar lain',
+  "otherSheet.cmdDesc": "Kayu, aluminium, pelat khusus dan pascatarik, korbel, pasangan bata, api, dan tingkat lunak, masing-masing dengan pemeriksaannya",
+  "otherSheet.fileName": "lembar-khusus",
+  "mat.note.timberNbr": "NBR 7190-1, dengan sifat karakteristik kelas dan kmod. Perhitungan eksperimental.",
+  "mat.note.compositeNbr": "NBR 8800, Lampiran L dan M. Perhitungan eksperimental.",
   "steelSheet.open": "Buka lembar",
   "steelSheet.close": "Tutup",
   "steelSheet.tab.cut": "Daftar potong",
@@ -1808,7 +1818,29 @@ const steelId: Translations = {
   "c301.g.roundBarApprox": "  Batang bulat: tidak ada pasal Bab G yang mencakupnya; ini pendekatan, bukan pemeriksaan standar: setengah luas, Aw = {Aw} mm² (d = {d} mm), tanpa tekuk (Cv = 1)",
   "steel.results.check.slenderness": "Kelangsingan (D.1, E.2)",
   ...c303Id,
+  ...s100Id,
+  ...is801Id,
+  ...ic103ivId,
+  ...c302Id,
+  ...nbr88Id,
   "generator.cat.shells": "Cangkang lengkung dan bejana",
+  'regulations.name.cythye': 'ÇYTHYE ({edition}), baja',
+  'steelSheet.country.TR': 'Turki',
+  'steelSheet.cythye.basis': '{clause}: di sini ÇYTHYE mengikuti AISC 360-16; perhitungan ditulis dengan persamaan dan penomoran AISC 360 ({aisc}).',
+  'steelSheet.cythye.scope': 'Peraturan tahun 2016 dalam teks Februari 2018, dengan faktor beban dan ketahanan (YDKT). Bab 7 sampai 11 mengikuti AISC 360-16, sehingga pemeriksaan AISC 360-22 berlaku. Lc/i paling besar 200 pada tekan dan L/i paling besar 300 pada tarik. Dua pemeriksaan lebih ketat daripada peraturan: batang persegi panjang berhenti di 1,5·My, sedangkan peraturan mengizinkan 1,6·My, dan pipa persegi panjang juga diperiksa terhadap tekuk torsi lateral AISC F7.4, yang tidak diminta peraturan. Tidak dievaluasi: desain dengan faktor keamanan (GKT) dan sistem baja TBDY 2018. Pipa las dihitung dengan 0,93 tebal dindingnya (5.4.2), kecuali pipa EN 10210 yang diselesaikan panas dan pipa AISC, yang tabelnya sudah memberi tebal desain.',
+  'steelSheet.cythye.slenderness': '  Kelangsingan {klr}, paling besar {limit} ({clause})',
+  'regulations.name.sni1729': 'SNI 1729 ({edition}), baja',
+  'steelSheet.country.ID': 'Indonesia',
+  'steelSheet.sni1729.basis': '{clause}: di sini SNI 1729 sama dengan AISC 360-16, dengan penomoran yang sama.',
+  'steelSheet.sni1729.scope': 'Mengadopsi AISC 360-16 tanpa perubahan, sehingga pemeriksaan AISC 360-22 berlaku dengan pasal-pasal SNI 1729. Satu pemeriksaan lebih ketat daripada standar: batang persegi panjang berhenti di 1,5·My, sedangkan standar mengizinkan 1,6·My. Pipa dihitung dengan 0,93 tebal dindingnya (B4.2), kecuali pipa AISC, yang tabelnya sudah memberi tebal desain. Tidak dievaluasi: desain kekuatan izin (DKI) dan ketentuan seismik SNI 7860.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), baja',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), baja',
+  'steelSheet.country.ES': 'Spanyol',
+  'steelSheet.country.IT': 'Italia',
+  'steelSheet.ce.basis': '{clause}: Anejo 22 di sini adalah EN 1993-1-1, dengan penomoran yang sama.',
+  'steelSheet.ce.scope': 'Batang menurut Anejo 22 dari Código Estructural, yaitu EN 1993-1-1 dengan penomoran yang sama dan faktor parsial Spanyol: γM0 = γM1 = 1,05 dan γM2 = 1,25. Kombinasi berasal dari peraturan beban proyek. Tidak dievaluasi: kebakaran (Anejo 23), sambungan (Anejo 26), fatik (Anejo 27) dan ketentuan seismik.',
+  'steelSheet.ntc2018.basis': '{clause}: dibaca dari EN 1993-1-1, {ec3}.',
+  'steelSheet.ntc2018.scope': 'Batang menurut 4.2 NTC 2018, dengan γM0 = γM1 = 1,05 dan γM2 = 1,25. Tekuk torsi lateral memakai kasus umum (β = 1, λLT,0 = 0,2) dan kurva Tab. 4.2.IX(b). Lentur dengan tekan mengikuti EN 1993-1-1, 6.3.3, seperti diizinkan 4.2.4.1.3.3. Kombinasi berasal dari peraturan beban proyek. Tidak dievaluasi: sambungan (4.2.8), fatik dan ketentuan seismik bab 7.',
 };
 
 export default withA360(steelId, 'id');

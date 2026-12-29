@@ -119,6 +119,37 @@ describe('E.030-2026, the spectrum and the static method', () => {
   });
 });
 
+describe('E.030-2018, for the projects begun under it', () => {
+  const sys = (k: string) => findSystem(k, '2018')!;
+  it('Tables 3 and 4 give one value per soil, V̄s30 or not, and S4 goes to a site study in every zone', () => {
+    expect([4, 3, 2, 1].map((z) => { const s = site(z as 4, 'S3', undefined, '2018'); return typeof s === 'object' ? s.s : s; })).toEqual([1.1, 1.2, 1.4, 2]);
+    expect(site(4, 'S2', 600, '2018')).toEqual({ s: 1.05, tp: 0.6, tl: 2, interpolated: false });
+    expect(site(1, 'S3', undefined, '2018')).toMatchObject({ s: 2, tp: 1, tl: 1.6 });
+    expect(site(1, 'S4', undefined, '2018')).toBe('siteStudy');
+  });
+  it('Tables 6 and 7: limited ductility walls take R0 = 4 to eight storeys, essential buildings may take OCBF', () => {
+    expect(sys('rcEmdl')).toMatchObject({ r0: 4, maxStoreys: 8 });
+    expect(systemRefusal(sys('rcEmdl'), 'C', 4, 8, '2018')).toBeNull();
+    expect(systemRefusal(sys('rcEmdl'), 'C', 4, 9, '2018')).toBe('storeys');
+    expect(systemRefusal(sys('steelOcbf'), 'A2', 4, 2, '2018')).toBeNull();
+    expect(systemRefusal(findSystem('steelOcbf')!, 'A2', 4, 2)).toBe('category');
+    expect(findSystem('rcEmdl')!.r0).toBe(3.5);
+  });
+  it('the plan takes the edition stated: its S, its clauses, and no district of the 2026 annex', () => {
+    const run = (over: object) => buildLoadPlan(planInput('peru', { seismic: SEISMIC_ON(false), codeInputs: { 'e030-seismic': { zone: 4, soil: 'S3', system: 'rcFrames', structure: 'frames', ...over } } }));
+    const ratio = (p: ReturnType<typeof run>) => p.factors.baseShear!.value / p.factors.seismicWeight!.value;
+    const then = run({ edition: '2018', district: 'NONE/NONE/NONE' });
+    expect(then.blockedKeys).toEqual([]);
+    expect([ratio(run({})), ratio(then)].map((x) => +x.toFixed(9))).toEqual([(0.45 * 2.5 * 1.2) / 8, (0.45 * 2.5 * 1.1) / 8].map((x) => +x.toFixed(9)));
+    const cited = then.refs.filter((r) => String(r.regulation) === 'e-030');
+    expect(cited.length).toBeGreaterThan(5);
+    expect(new Set(cited.map((r) => r.edition))).toEqual(new Set(['2018']));
+    expect(cited.map((r) => r.clause)).toContain('4.5.2');
+    expect(run({ edition: '2018', soil: 'S4' }).blockedKeys.map((m) => m.key)).toContain('loads.pe.seismic.blocked.siteStudy2018');
+    expect(run({ edition: '2016' }).blockedKeys.length).toBeGreaterThan(0);
+  });
+});
+
 describe('E.030-2026 Annex II', () => {
   it('lists the 1892 districts of the 196 provinces and 25 departments, Virú included', () => {
     expect(districtCount()).toBe(1892);

@@ -1,13 +1,15 @@
-import { derived, type ClauseRef, type ProvenancedValue } from '../regulation';
-import { msg, round, type EngineMessage } from '../message';
+import { derived, type ProvenancedValue } from '../regulation';
+import { msg, round } from '../message';
 import type { LevelMass, LoadPlanInput, PlanSink, SeismicPlanDetail } from '../../engine/loads/load-plan';
-import { familySeismicMass, maintenanceRoofLive, seismicLevelLoads } from '../../engine/loads/family-seismic-mass';
+import { maintenanceRoofLive, seismicLevelLoads } from '../../engine/loads/family-seismic-mass';
 import { invalidField } from '../families/code-input-guard';
 import { CATEGORIES, CL_ADAPTER, SEISMIC_DEFAULTS, SITES, ZONES, categoryOf, codeInput, type ClBasisInput, type ClSeismicInput } from './inputs';
-import { clCrowded, clPartition, clRoofLive, findClOccupancy } from './nch1537-loads';
+import { clCrowded, clRoofLive } from './nch1537-loads';
 import { N433 } from './refs';
 import { comuna } from './nch433-comunas';
+import { dropCirsocSeismic, weighLevels } from './seismic-levels';
 import { IMPORTANCE, SITE, SYSTEMS, ZONE_A0, findSystem, seismicCoefficient, staticScope, storeyForces, systemRefusal, type Governs } from './nch433-spectrum';
+import { governingAxis } from '../families/governing-axis';
 
 /** 6.2.8, times Zk/H at each level. */
 export const ACCIDENTAL = 0.1;
@@ -22,14 +24,6 @@ export interface ClDetail {
 export type ClPlanDetail = SeismicPlanDetail & { cl: ClDetail };
 
 type Out = { seismicWeight: ProvenancedValue<number> | undefined; baseShear: ProvenancedValue<number> | undefined; seismicDetail: SeismicPlanDetail | undefined };
-
-function dropCirsocSeismic(sink: PlanSink): void {
-  const keep = <T>(list: T[], ok: (x: T) => boolean) => { for (let i = list.length - 1; i >= 0; i--) if (!ok(list[i]!)) list.splice(i, 1); };
-  // The generator adds INPRES-CIRSOC 103's snow factor and live participation before this module runs.
-  keep(sink.refs, (r: ClauseRef) => !String(r.regulation).startsWith('inpres-cirsoc-103'));
-  keep(sink.assumptions, (m: EngineMessage) => m.key !== 'loadPlan.assumption.liveParticipation');
-  keep(sink.derivation, (m: EngineMessage) => m.key !== 'loadPlan.derivation.seismicSnow');
-}
 
 /** 5.5.1: 25 % of the live load, 50 % where people or goods usually crowd. */
 export const clLiveInMass = (occupancy: string, input?: Pick<LoadPlanInput, 'codeInputs'>): number => {
@@ -67,24 +61,16 @@ export function planClSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
   sink.derivation.push(msg('loads.cl.seismic.derivation.zone', { zone, a0, category, i: I }));
   sink.derivation.push(msg('loads.cl.seismic.derivation.site', { site, s: st.s, tPrime: st.tPrime, n: st.n }));
 
-  const base = Math.min(...levels.map((l) => l.elevation));
-  const top = Math.max(...levels.map((l) => l.elevation));
   const floorShare = clLiveInMass(input.occupancyKey, input);
   const roofKey = input.roof?.use === 'occupancy' ? input.roof.occupancyKey : undefined;
   const roofShare = roofKey ? clLiveInMass(roofKey, input) : LIVE_SHARE;
-  const weigh = familySeismicMass(input, levels, sink, -1);
-  // The floor's live load already holds the partitions, at its share.
-  const partitions = (1 - floorShare) * clPartition(findClOccupancy(input.occupancyKey)?.uniformKNm2 ?? 0, input.partitionLive ?? 0).qKNm2;
-  const atRoof = roofShare * maintenanceRoofLive(input.roof, clRoofLive);
-  levels.forEach((l, k) => { if (l.elevation > base + 1e-6) weigh(k, floorShare, roofShare, input.roof && l.elevation > top - 1e-6 ? 0 : partitions, 0, atRoof); });
-  const elevated = levels.filter((l) => l.elevation > base + 1e-6 && l.weightKN > 0);
-  const P = elevated.reduce((s, l) => s + l.weightKN, 0);
-  if (!(P > 0)) { sink.unsupportedKeys.push(msg('loadPlan.unsupported.noSeismicMass')); return out; }
+  const mass = weighLevels(input, levels, sink, { floor: floorShare, roof: roofShare, maintenance: roofShare * maintenanceRoofLive(input.roof, clRoofLive) });
+  if (!mass) return out;
+  const { elevated, base, height: H, p: P } = mass;
   sink.refs.push(N433('5.5.1', 'masas para el análisis sísmico'));
   sink.derivation.push(msg('loads.cl.seismic.derivation.mass', { share: floorShare * 100, roof: roofShare * 100, p: round(P, 1) }));
   for (const l of elevated) sink.derivation.push(msg('loads.cl.seismic.derivation.level', { level: round(l.elevation, 2), w: round(l.weightKN, 1) }));
 
-  const H = Math.max(...elevated.map((l) => l.elevation)) - base;
   for (const s of new Set([system.x, system.y])) {
     if (systemRefusal(s, elevated.length, H)) return block('loads.cl.seismic.blocked.system', { system: msg(`loads.cl.seismic.system.${s.key}`), levels: elevated.length, height: round(H, 1), maxLevels: s.maxLevels!, maxHeight: s.maxHeightM! });
   }
@@ -138,7 +124,7 @@ export function planClSeismic(input: LoadPlanInput, levels: LevelMass[], sink: P
   if (input.seismic.modal !== undefined) sink.unsupportedKeys.push(msg('loads.cl.seismic.note.modalIgnored'));
   sink.unsupportedKeys.push(msg('loads.cl.seismic.note.drift', { x: system.x.drift, y: system.y.drift }), msg('loads.cl.seismic.note.notCovered'), msg('loads.cl.seismic.note.inForce'));
 
-  const main = (dirs.x ? byAxis.x : byAxis.y)!;
+  const main = governingAxis(byAxis, (a) => a.v);
   const cl: ClDetail = { zone, a0, importance: I, site, s: st.s, height: H, byAxis };
   const detail: ClPlanDetail = { source: 'manual', stories: [], c: main.v / P, t: main.t ?? 0, ta: main.t ?? 0, r: main.r, cl };
   out.seismicWeight = derived(P, [N433('5.5.1')], 'kN');

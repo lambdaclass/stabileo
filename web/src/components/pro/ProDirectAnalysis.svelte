@@ -27,7 +27,7 @@
         <option value="unity">{t('direct.tauB.unity')}</option>
       </select>
     </label>
-    <button class="pk-btn" disabled={directAnalysis.running} onclick={() => directAnalysis.run()} data-testid="direct-run">
+    <button class="pk-btn" disabled={directAnalysis.running} onclick={() => directAnalysis.runDirectMethod()} data-testid="direct-run">
       {directAnalysis.running ? t('direct.running') : t('direct.run')}
     </button>
   </div>

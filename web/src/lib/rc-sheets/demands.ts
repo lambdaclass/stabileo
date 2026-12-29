@@ -1,11 +1,13 @@
 import { computeDiagram3D } from '../engine/diagrams-3d';
+import type { SoftKind } from '../model/seismic-design';
+import type { SoftFactor } from '../engine/design/seismic/soft-storey';
 import { buildCriticalStations, extractForcesAtStation, prepareStationReader, type StationForces } from '../engine/station-forces';
 import { DIAGRAM_EXTREMA_UNAVAILABLE } from '../engine/member-diagram';
 import { shellCentreRows, shellLocalAxes, type ShellCentreRow, type ShellModel } from '../engine/shell-results';
 import { woodArmer } from '../engine/wood-armer';
 import { effectiveFlange, type FlangeSide } from '../codes/cirsoc201/effective-flange';
 import type { SlabBeside } from '../engine/design/beam-flange';
-import { wallBaseEdges, wallBaseResultants } from './wall-design';
+import { momentWithinShells, wallBaseEdges, wallBaseResultants } from './wall-design';
 import { joinedIntervals, lintelCut, lintelOf, openingBoxes, pierCuts, pierHeight } from './wall-openings';
 import type { AnalysisResults3D, ElementForces3D } from '../engine/types-3d';
 import type { BeamComboForces, BeamDemand, BeamEnd, SectionEnv, SupportPost } from './beam-row';
@@ -73,6 +75,8 @@ export interface DemandInput {
   levelAt?: (z: number) => string;
   /** Elevations of the levels, m, where a wall is cut into storeys. */
   levelZs?: readonly number[];
+  /** What a member of a storey declared soft, by the height of its top, multiplies its forces by in the combinations with earthquake; null where the storey is not one. */
+  softStorey?: (kind: SoftKind, zTop: number) => SoftFactor | null;
   /** Moments at the support faces and shear and torsion at d from them, instead of at the axes. */
   faces?: boolean;
   /** A column element's storey as read for sway. */
@@ -185,7 +189,17 @@ export function designStations(ef: ElementForces3D): number[] {
 
 type Reading = (m: DemandInput, e: El, f: StationForces) => StationForces;
 
-export function runStations(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet, read: Reading = unrolled): Station[] {
+const NO_FACTOR: SoftFactor = { moment: 1, shear: 1 };
+
+function softOf(m: DemandInput, e: El, set: DemandSet): SoftFactor {
+  if (!set.seismic || !m.softStorey) return NO_FACTOR;
+  const top = Math.max(zOf(m.nodes.get(e.nodeI)), zOf(m.nodes.get(e.nodeJ)));
+  return m.softStorey(isVertical(m, e) ? 'column' : 'beam', top) ?? NO_FACTOR;
+}
+const amplified = (f: StationForces, k: SoftFactor): StationForces =>
+  (k.moment === 1 && k.shear === 1 ? f : { ...f, my: f.my * k.moment, mz: f.mz * k.moment, vy: f.vy * k.shear, vz: f.vz * k.shear });
+
+export function runStations(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet, read: Reading = unrolled, factor?: SoftFactor): Station[] {
   const by = forcesOf(set);
   const extract = prepareStationReader();
   const out: Station[] = [];
@@ -193,12 +207,13 @@ export function runStations(m: DemandInput, run: Array<{ e: El; forward: boolean
   for (const { e, forward } of run) {
     const L = lengthOf(m, e);
     const ef: ElementForces3D | undefined = by.get(e.id);
+    const soft = factor ?? softOf(m, e, set);
     if (ef) for (const t of designStations(ef)) {
       const x = offset + (forward ? t : 1 - t) * L;
-      const left = read(m, e, extract(ef, t));
+      const left = amplified(read(m, e, extract(ef, t)), soft);
       out.push({ x, s: left });
       if (t < 1) {
-        const right = read(m, e, extract(ef, { t, right: true }));
+        const right = amplified(read(m, e, extract(ef, { t, right: true })), soft);
         if (right.n !== left.n || right.my !== left.my || right.mz !== left.mz || right.vz !== left.vz || right.vy !== left.vy || right.torsion !== left.torsion) out.push({ x, s: right });
       }
     }
@@ -304,7 +319,7 @@ function forcesAt(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: 
       const ef = by.get(e.id);
       if (!ef || L <= 0) return undefined;
       const local = Math.min(1, Math.max(0, (x - offset) / L));
-      const f = read(m, e, extract(ef, forward ? local : 1 - local));
+      const f = amplified(read(m, e, extract(ef, forward ? local : 1 - local)), softOf(m, e, set));
       // Along the line read backwards a member's shear changes sign; its bending moment does not.
       return forward ? f : { ...f, vy: -f.vy, vz: -f.vz };
     }
@@ -492,7 +507,7 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
           .map(({ x, s }) => ({ x, m: s[flex], n: -s.n, v: Math.abs(s[shear]), t: Math.abs(s.torsion), shear: x >= v0 - 1e-9 && x <= v1 + 1e-9 }));
         combos.push({ combo: set.name, stations: actions, ...(set.seismic ? { seismic: true } : {}), mStart: s0[flex], mSpan: sm[flex], mEnd: s1[flex], mPos, mNeg, xPos, xNeg, nStart: -s0.n, nSpan: -sm.n, nEnd: -s1.n, v, nV: nv, t });
       });
-      const amplified = amplifiedShears(m, (set) => {
+      const raisedShear = amplifiedShears(m, (set) => {
         const extract = prepareStationReader(), read = xs.filter((x) => x >= v0 - 1e-9 && x <= v1 + 1e-9).map((x) => forcesAt(m, span, set, x, bending, extract));
         return read.every((f) => !!f) ? read.map((f) => [f![shear], 0] as const) : undefined;
       });
@@ -507,7 +522,7 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
         ...((ps, pe) => (ps || pe ? { posts: { ...(ps ? { start: ps } : {}), ...(pe ? { end: pe } : {}) } } : {}))(postAt(m, inc, mine, startNode, named), postAt(m, inc, mine, endNode, named)),
         ...(m.slabSides ? { perimeter: span.some(({ e }) => m.slabSides!(e.id) < 2) } : {}),
         env,
-        ...(amplified ? { amplifiedShear: amplified[0] } : {}),
+        ...(raisedShear ? { amplifiedShear: raisedShear[0] } : {}),
         ...((fl) => (fl === 'unknown' ? { flangeUnknown: true as const } : fl ? { flange: fl } : {}))(m.flangeSides && !turned ? flangeOf(m, inc, span, tee ? tee.bw : sec.b, L - clearI - clearJ, tee) : null),
         ...((sl) => (sl ? { slabs: sl } : {}))(slabsAlong(m, span)),
         ...(missing.length ? { missing } : {}),
@@ -637,21 +652,23 @@ export function columnDemands(m: DemandInput): ColumnDemand[] {
       const deadPu = deadBy.map((by) => -(at(by.get(bottom.e.id), bottom.forward, 'bottom')?.n ?? 0));
       const cases: ColumnCase[] = [];
       const missing: string[] = [];
-      const endMoments = (r: AnalysisResults3D | undefined) => {
+      const endMoments = (r: AnalysisResults3D | undefined, k: SoftFactor) => {
         if (!r) return undefined;
         const by = new Map(r.elementForces.map((f) => [f.elementId, f]));
         const lb = at(by.get(bottom.e.id), bottom.forward, 'bottom'), lt = at(by.get(top.e.id), top.forward, 'top');
-        return lb && lt ? { mxTop: lt.my, mxBot: lb.my, myTop: lt.mz, myBot: lb.mz } : undefined;
+        return lb && lt ? { mxTop: lt.my * k.moment, mxBot: lb.my * k.moment, myTop: lt.mz * k.moment, myBot: lb.mz * k.moment } : undefined;
       };
       const axes = axesOf(m, bottom.e);
       const pBot = m.nodes.get(nBot);
       for (const set of m.sets) {
         const by = forcesOf(set);
-        const b = at(by.get(bottom.e.id), bottom.forward, 'bottom'), t = at(by.get(top.e.id), top.forward, 'top');
-        const lateral = endMoments(set.lateral), first = set.result.secondOrder ? endMoments(set.firstOrder) : undefined;
+        const soft = softOf(m, top.e, set);
+        const b0 = at(by.get(bottom.e.id), bottom.forward, 'bottom'), t0 = at(by.get(top.e.id), top.forward, 'top');
+        const b = b0 && amplified(b0, soft), t = t0 && amplified(t0, soft);
+        const lateral = endMoments(set.lateral, soft), first = set.result.secondOrder ? endMoments(set.firstOrder, soft) : undefined;
         if (!b || !t || st.some(({ e }) => !by.has(e.id))) { missing.push(set.name); continue; }
         let vx = 0, vy = 0, tu = 0;
-        const stations = runStations(m, st, set);
+        const stations = runStations(m, st, set, unrolled, soft);
         for (const { s } of stations) { vx = Math.max(vx, Math.abs(s.vz)); vy = Math.max(vy, Math.abs(s.vy)); tu = Math.max(tu, Math.abs(s.torsion)); }
         const inner = uncoveredPairs([b, t], stations.map(({ s }) => s)).map((s) => ({ pu: -s.n, mx: s.my, my: s.mz }));
         const axialDiagrams = st.map(({ e }) => computeDiagram3D(by.get(e.id)!, 'axial'));
@@ -668,10 +685,11 @@ export function columnDemands(m: DemandInput): ColumnDemand[] {
           ...(lateral ? { sway: lateral } : {}), ...(first ? { first } : {}),
         });
       }
-      const amplified = amplifiedShears(m, (set) => {
+      const raisedShear = amplifiedShears(m, (set) => {
         const by = forcesOf(set);
         if (st.some(({ e }) => !by.has(e.id))) return undefined;
-        return st.flatMap(({ e }) => [0, 0.5, 1].map((x) => { const f = extractForcesAtStation(by.get(e.id)!, x); return [f.vz, f.vy] as const; }));
+        const { shear } = softOf(m, top.e, set);
+        return st.flatMap(({ e }) => [0, 0.5, 1].map((x) => { const f = extractForcesAtStation(by.get(e.id)!, x); return [f.vz * shear, f.vy * shear] as const; }));
       });
       const storey = m.storeyOf?.(bottom.e.id);
       const sway: ColumnSway | undefined = storey ? {
@@ -683,7 +701,7 @@ export function columnDemands(m: DemandInput): ColumnDemand[] {
         b: sec.b, h: sec.h, length: L, lu, psiTop, psiBot, cases, nodes: { bottom: nBot, top: nTop }, joints: { bottom: jb.depth, top: jt.depth, bottomRise: jb.rise, topRise: jt.rise }, ...((sh) => (sh ? { shift: sh } : {}))(columnShiftOf(m, bottom.e, nBot)),
         ...(axes && pBot ? { plan: { x: pBot.x, y: pBot.y, z: zOf(pBot), ey: [axes.ey[0], axes.ey[1]] as [number, number], ez: [axes.ez[0], axes.ez[1]] as [number, number] } } : {}),
         ...(sway ? { sway } : {}),
-        ...(amplified ? { amplifiedShear: { x: amplified[0], y: amplified[1] } } : {}),
+        ...(raisedShear ? { amplifiedShear: { x: raisedShear[0], y: raisedShear[1] } } : {}),
         ...(missing.length ? { missing } : {}),
       });
     });
@@ -1094,6 +1112,7 @@ export function wallDemands(m: DemandInput): WallDemand[] {
       });
       const boxes = g.openings?.length ? openingBoxes(g.openings) : geometric;
       /** P, M and V at a cut through some of its stretches, by combination; the shells' forces read for each set. */
+      const softWall = (set: DemandSet) => (set.seismic ? m.softStorey?.('wall', hi) : null) ?? NO_FACTOR;
       const readCut = (pieces: typeof atBase.pieces, centre: number, zc: number, keys: ReadonlySet<string>) => {
         const by = new Map(pieces.map((x) => [x.key, x]));
         const combos: WallComboForces[] = [];
@@ -1113,7 +1132,7 @@ export function wallDemands(m: DemandInput): WallDemand[] {
             if (!b) continue;
             const dz = b.pts.reduce((t, pt) => t + zOf(pt), 0) / b.pts.length - (lo + zc);
             const sigma = tensorAlong(row.global.stress, v, v);
-            const tau = tensorAlong(row.global.stress, u, v);
+            const tau = sign * tensorAlong(row.global.stress, u, v);
             const plate = plateTraction(row.global, b.axes!.ez, v);
             for (const { width, start, end, x, y } of b.edges) {
               strips.push({ u: (along(start) + along(end)) / 2, width, thickness: row.thickness, sigma, tau, dz });
@@ -1130,7 +1149,11 @@ export function wallDemands(m: DemandInput): WallDemand[] {
           }
           if (read.size < keys.size) { missing.push(set.name); continue; }
           const { pu, mu, vu } = wallBaseResultants(strips, centre);
-          combos.push({ combo: set.name, ...(set.seismic ? { seismic: true } : {}), pu, mu: Math.abs(mu), vu: Math.abs(vu), muV, muH, global: gl });
+          const within = momentWithinShells(strips);
+          gl.mx += within * sign * u[1];
+          gl.my -= within * sign * u[0];
+          const k = softWall(set);
+          combos.push({ combo: set.name, ...(set.seismic ? { seismic: true } : {}), pu, mu: Math.abs(mu + within) * k.moment, vu: Math.abs(vu) * k.shear, muV: muV * k.moment, muH: muH * k.moment, global: { n: gl.n, mx: gl.mx * k.moment, my: gl.my * k.moment, vx: gl.vx * k.shear, vy: gl.vy * k.shear } });
         }
         return { combos, missing };
       };
@@ -1150,7 +1173,7 @@ export function wallDemands(m: DemandInput): WallDemand[] {
         const keys = new Set(over.map((x) => x.key));
         const edgesAt = (s: number) => over.filter((x) => s <= box.u0 + 1e-3 || centroid(x).s < s).flatMap((x) => x.pts.flatMap((p, j) => {
           const q = x.pts[(j + 1) % x.pts.length]!;
-          return Math.abs(along(p) - s) < 1e-3 && Math.abs(along(q) - s) < 1e-3 && Math.abs(zOf(p) - zOf(q)) > 1e-6 ? [{ key: x.key, z: (zOf(p) + zOf(q)) / 2 - lo, height: Math.abs(zOf(q) - zOf(p)) }] : [];
+          return Math.abs(along(p) - s) < 1e-3 && Math.abs(along(q) - s) < 1e-3 && Math.abs(zOf(p) - zOf(q)) > 1e-6 ? [{ key: x.key, z: (zOf(p) + zOf(q)) / 2 - lo, height: Math.abs(zOf(q) - zOf(p)), ds: centroid(x).s - s }] : [];
         }));
         const ends = [edgesAt(box.u0), edgesAt(box.u1)];
         const inner = [...new Set(over.flatMap((x) => x.pts.map((p) => Math.round(along(p) * 1000) / 1000)))].filter((sv) => sv > box.u0 + 1e-3 && sv < box.u1 - 1e-3);
@@ -1160,10 +1183,11 @@ export function wallDemands(m: DemandInput): WallDemand[] {
         for (const set of m.sets) {
           const rows = new Map(shellRowsIn(set, m.shells, keys).filter((r) => r.global).map((r) => [`${r.kind === 'quad' ? 'q' : 'p'}${r.id}`, r]));
           if (rows.size < keys.size) continue;
-          const [a, b, c] = [...ends, middle].map((list) => lintelCut(list.map((e) => { const r = rows.get(e.key)!; return { z: e.z, height: e.height, thickness: r.thickness, sigma: tensorAlong(r.global!.stress, u, u), tau: tensorAlong(r.global!.stress, u, v) }; }), mid));
-          combos.push({ combo: set.name, ...(set.seismic ? { seismic: true } : {}), vStart: a!.v, mStart: a!.m, nStart: a!.n, vEnd: b!.v, mEnd: b!.m, nEnd: b!.n, ...(middle.length ? { mSpan: c!.m, nSpan: c!.n, xSpan: midS! - box.u0 } : {}) });
+          const [a, b, c] = [...ends, middle].map((list) => lintelCut(list.map((e) => { const r = rows.get(e.key)!; return { z: e.z, height: e.height, ds: e.ds, thickness: r.thickness, sigma: tensorAlong(r.global!.stress, u, u), tau: sign * tensorAlong(r.global!.stress, u, v) }; }), mid));
+          const k = softWall(set);
+          combos.push({ combo: set.name, ...(set.seismic ? { seismic: true } : {}), vStart: a!.v * k.shear, mStart: a!.m * k.moment, nStart: a!.n, vEnd: b!.v * k.shear, mEnd: b!.m * k.moment, nEnd: b!.n, ...(middle.length ? { mSpan: c!.m * k.moment, nSpan: c!.n, xSpan: midS! - box.u0 } : {}) });
         }
-        return combos.length && ends.every((e) => e.length) ? [{ key: `${storeyKey}:l${i}`, name: `${g.name}-D${i + 1}`, box, span: l.span, depth: l.depth, thickness, memberKeys: [...keys], combos }] : [];
+        return combos.length && ends.every((e) => e.length) ? [{ key: `${storeyKey}:l${i}`, name: `${g.name}-D${i + 1}`, box, span: l.span, depth: l.depth, thickness, memberKeys: [...keys], depthElements: Math.min(...ends.map((e) => e.length)), combos }] : [];
       });
       const lintelKeys = new Set(lintels.flatMap((l) => l.memberKeys));
       const pierDemands = (zc: number, cut: ReturnType<typeof cutAt>, n: number): WallDemand[] => cut.stretches.map(([s0, s1], j) => {

@@ -7,4 +7,6 @@ const SUPPORT_TYPES: Record<AnalysisMode, string[]> = {
 };
 
 export const isSpaceProtocol = (mode: unknown): boolean => mode === '3d';
+/** The drawing plane a plane model is told in: x horizontal, y vertical. A new one says so, or the app has to ask before solving it. */
+export const PLANE_PROTOCOL = 'xy';
 export const supportTypesFor = (space: boolean): readonly string[] => SUPPORT_TYPES[space ? '3d' : '2d'];
