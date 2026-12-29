@@ -19,7 +19,7 @@ keeps a curated defect list. Ergodic Group backs and publishes Stabileo.
 - **Reviews:** safety, engine and app changes get two reviews before main. Research and Tools ship
   first and are reviewed after they go live, breadth first.
 - **Pricing:** the core is free and open source for everyone; paid modules are free for universities;
-  Stabileo AI and heavy compute are paid by everyone. Copy promises exactly this.
+  Stabileo AI is paid by everyone, with Stabileo+. Copy promises exactly this.
 - **This file** holds priorities and a short status of the soundness program. Detailed landed
   history goes to `CHANGELOG.md` and the website changelog. Sections 2 to 4 are rewritten when an item lands; sections 5 to 7 change rarely. The
   in-flight table in section 2 is generated: run `make roadmap.inflight` and commit the result.
@@ -1086,8 +1086,8 @@ Built on the Tools page (a tool with a fixed worked example), so it is one syste
 **Pricing principle (decided 2026-10-29):**
 - the **core program** is free and open source for everyone;
 - some **specialised modules** are paid; **universities get them free**;
-- **Stabileo AI and heavy cloud compute** are paid by everyone, universities included, priced to cover
-  what they cost.
+- **Stabileo AI** is paid for everyone, universities included, with the **Stabileo+** subscription. PRO is a
+  working mode of the app, not the name of the subscription.
 
 Copy promises exactly this and nothing more (never "free in every case").
 

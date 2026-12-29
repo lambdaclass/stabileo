@@ -165,7 +165,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "q": "Is Stabileo echt gratis?",
-      "a": "Het basisprogramma, voor constructieve berekeningen in de browser, is open source en gratis voor iedereen. Sommige gespecialiseerde modules zijn betaald; universiteiten krijgen die modules gratis. Stabileo AI en zware rekenkracht in de cloud betaalt iedereen, universiteiten inbegrepen, geprijsd om te dekken wat ze kosten."
+      "a": "Het kernprogramma, voor constructieberekeningen in de browser, is open source en gratis voor iedereen. De modules voor normtoetsing zijn gratis voor universiteiten en voor iedereen die ons helpt ze te testen. Stabileo AI is voor iedereen betaald, universiteiten inbegrepen, met het abonnement Stabileo+. Gebruik je je eigen sleutel van een AI-aanbieder, dan rekent die aanbieder met je af en heb je Stabileo+ niet nodig."
     },
     {
       "q": "Draait het op Mac of Linux?",

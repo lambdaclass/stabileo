@@ -165,7 +165,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "q": "Stabileo có thật sự miễn phí không?",
-      "a": "Chương trình lõi, dùng để phân tích kết cấu trong trình duyệt, là mã nguồn mở và miễn phí cho mọi người. Một số mô-đun chuyên biệt có trả phí; các trường đại học được dùng những mô-đun đó miễn phí. Stabileo AI và tính toán đám mây khối lượng lớn thì mọi người đều trả phí, kể cả các trường đại học, với giá bù đắp chi phí."
+      "a": "Chương trình lõi, dùng để phân tích kết cấu ngay trong trình duyệt, là mã nguồn mở và miễn phí cho mọi người. Các mô-đun thiết kế theo tiêu chuẩn miễn phí cho các trường đại học và cho những ai giúp chúng tôi thử nghiệm. Stabileo AI có trả phí với mọi người, kể cả các trường đại học, qua gói đăng ký Stabileo+. Nếu bạn dùng khóa riêng của một nhà cung cấp AI, nhà cung cấp đó sẽ tính phí bạn và bạn không cần Stabileo+."
     },
     {
       "q": "Nó có chạy trên Mac hoặc Linux không?",

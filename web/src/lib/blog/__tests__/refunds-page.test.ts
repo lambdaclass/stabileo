@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PUBLIC_LOCALES } from '../../i18n/offered';
-import { OFFER } from '../../offer/offer';
 
 afterEach(() => { vi.doUnmock('../../offer/published'); vi.unstubAllGlobals(); vi.resetModules(); });
 
@@ -28,6 +27,8 @@ async function site(published: boolean) {
     withSales,
   };
 }
+
+const dictionaries = import.meta.glob('../../i18n/locales/*.ts', { import: 'default' });
 
 const width = (s: string) => s.length + (s.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu)?.length ?? 0);
 
@@ -68,7 +69,12 @@ describe('the refund policy and the terms of sale', () => {
       expect(width(body.description), locale).toBeGreaterThanOrEqual(90);
       expect(body.blocks.map((b) => b.k), locale).toEqual(refundsPage.i18n.en.blocks.map((b) => b.k));
       const refund = JSON.stringify([body.lead, body.blocks]);
-      expect(refund, locale).toContain(String(OFFER.refundDays));
+      const dictionary = (await dictionaries[`../../i18n/locales/${locale}.ts`]()) as Record<string, string>;
+      for (const button of ['legal.withdrawButton', 'legal.cancelServiceButton']) expect(refund, `${locale}: ${button}`).toContain(JSON.stringify(dictionary[button]).slice(1, -1));
+      expect(refund, locale).toContain('paddle.net');
+      expect(refund, locale).toContain('24.240');
+      const [countries] = body.blocks.filter((b) => b.k === 'ul') as { items: string[] }[];
+      expect(countries.items.map((item) => item.match(/(?<![\d.])\d{1,2}(?![\d.])/g)?.map(Number).filter((n) => n !== 34)), locale).toEqual([[10], [14], [14, 7, 5], undefined]);
       expect(refund, locale).toContain('contact@stabileo.com');
       expect(refund, locale).toContain('Paddle.com');
       const [, terms] = body.sales.terms as [unknown, { items: string[] }];

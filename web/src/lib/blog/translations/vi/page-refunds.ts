@@ -2,50 +2,73 @@ import type { RefundsPage } from '../../pages/refunds';
 
 const body: RefundsPage['i18n']['en'] = {
   "title": "Chính sách hoàn tiền của Stabileo",
-  "metaTitle": "Chính sách hoàn tiền của Stabileo: thời hạn 14 ngày",
-  "description": "Cách yêu cầu hoàn tiền cho gói đăng ký hoặc lần nạp tín dụng Stabileo, thời hạn và điều gì xảy ra với gói của bạn.",
+  "metaTitle": "Chính sách hoàn tiền của Stabileo: hủy gói và quyền lợi",
+  "description": "Cách hủy gia hạn Stabileo+, cách yêu cầu hoàn một khoản thanh toán, quyền của bạn theo quốc gia và điều gì xảy ra với tín dụng.",
   "eyebrow": "Pháp lý",
-  "lead": "Bạn có thể yêu cầu hoàn tiền đầy đủ trong vòng 14 ngày sau mỗi lần mua hoặc gia hạn. Bạn không cần nêu lý do.",
+  "lead": "Hủy gia hạn giúp tránh các khoản thu sau này. Hoàn tiền là trả lại một khoản đã thanh toán. Mỗi giao dịch mua áp dụng phiên bản chính sách có hiệu lực vào ngày mua.",
   "blocks": [
-    {
-      "k": "h",
-      "t": "Thời hạn"
-    },
-    {
-      "k": "p",
-      "t": "Bạn có 14 ngày kể từ khi mua gói đăng ký hoặc nạp tín dụng. Với gói đăng ký, mỗi lần gia hạn có 14 ngày riêng cho khoản thanh toán của lần gia hạn đó. Bạn được hoàn toàn bộ số tiền, kể cả khi đã dùng một phần tín dụng."
-    },
-    {
-      "k": "h",
-      "t": "Cách yêu cầu"
-    },
-    {
-      "k": "p",
-      "t": "Hãy viết tới contact@stabileo.com từ địa chỉ email của tài khoản, hoặc yêu cầu Paddle qua liên kết trong biên nhận. Paddle.com là bên bán chính thức (Merchant of Record) cho các giao dịch của chúng tôi và hoàn tiền về phương thức thanh toán ban đầu. Thời gian nhận tiền tùy thuộc vào ngân hàng hoặc thẻ của bạn."
-    },
-    {
-      "k": "h",
-      "t": "Gói và tín dụng của bạn"
-    },
-    {
-      "k": "p",
-      "t": "Khi khoản thanh toán của kỳ hiện tại được hoàn, gói sẽ kết thúc. Tín dụng chưa dùng của lần mua đó bị thu hồi. Các dự án của bạn được giữ lại và bạn vẫn dùng được các tính năng miễn phí."
-    },
     {
       "k": "h",
       "t": "Hủy gia hạn"
     },
     {
       "k": "p",
-      "t": "Bạn có thể tắt gia hạn bất cứ lúc nào trong “Gói và tín dụng”. Gói vẫn hoạt động đến hết kỳ đã thanh toán và tín dụng bổ sung được giữ lại."
+      "t": "Bạn có thể tắt gia hạn bất cứ lúc nào trong “Gói và tín dụng” của ứng dụng, trong cổng của Paddle qua liên kết trên biên nhận, hoặc bằng nút “Hủy dịch vụ” trên trang này. Bạn giữ gói đến hết kỳ đã thanh toán và giữ cả tín dụng bổ sung. Việc hủy tự nó không phải là yêu cầu hoàn các khoản đã thanh toán trước đó."
     },
     {
       "k": "h",
-      "t": "Quyền của bạn"
+      "t": "Cách yêu cầu hoàn tiền"
     },
     {
       "k": "p",
-      "t": "Chính sách này bổ sung cho các quyền mà luật pháp nước bạn quy định, bao gồm quyền rút lại giao dịch, và không hạn chế các quyền đó."
+      "t": "Paddle.com là bên bán chính thức (Merchant of Record) cho các giao dịch của chúng tôi và xử lý việc hoàn tiền. Hãy dùng liên kết trên biên nhận hoặc vào paddle.net. Bạn cũng có thể viết tới contact@stabileo.com, kể cả khi không còn tài khoản, và chúng tôi chuyển yêu cầu cho Paddle. Hãy nêu ngày mua hoặc số biên nhận và đừng bao giờ gửi cho chúng tôi thông tin thẻ."
+    },
+    {
+      "k": "h",
+      "t": "Quyền của bạn theo pháp luật"
+    },
+    {
+      "k": "p",
+      "t": "Bạn giữ mọi quyền mà pháp luật trao cho bạn và không điều gì ở đây hạn chế chúng. Khi bạn được rút khỏi hợp đồng mà không cần lý do, bạn không phải giải thích: hãy dùng nút “Rút khỏi hợp đồng tại đây” trên trang này hoặc nút của Paddle. Việc đã dùng tín dụng tự nó không làm mất quyền đó. Nếu bạn yêu cầu dịch vụ bắt đầu ngay, pháp luật nước bạn quyết định liệu có phải trả cho phần đã cung cấp hay không. Đây là các thời hạn chung cho người tiêu dùng, tính từ ngày mua:"
+    },
+    {
+      "k": "ul",
+      "items": [
+        "Argentina: 10 ngày theo lịch (Luật 24.240, điều 34, và Bộ luật Dân sự và Thương mại, điều 1110).",
+        "Liên minh châu Âu, Khu vực Kinh tế châu Âu, Vương quốc Anh và Thụy Sĩ: 14 ngày, cho khoản thanh toán đầu tiên của gói đăng ký và cho giao dịch mua một lần.",
+        "Thổ Nhĩ Kỳ và Israel: 14 ngày. Brazil, Canada, Trung Quốc và Hàn Quốc: 7 ngày. Singapore: 5 ngày.",
+        "Các nước khác: thời hạn do pháp luật nước đó quy định."
+      ]
+    },
+    {
+      "k": "h",
+      "t": "Các yêu cầu khác"
+    },
+    {
+      "k": "p",
+      "t": "Ngoài những trường hợp đó, bạn có thể đề nghị Paddle xem xét theo quyền quyết định của họ trong vòng 14 ngày sau khi mua hoặc gia hạn. Paddle có thể tính đến mức đã dùng và hoàn toàn bộ, một phần hoặc không hoàn. Stabileo không đưa ra bảo đảm hoàn tiền vô điều kiện nào khác."
+    },
+    {
+      "k": "ext",
+      "href": "https://www.paddle.com/legal/refund-policy",
+      "label": "Chính sách hoàn tiền của Paddle",
+      "t": "Điều kiện của Paddle, bên thực hiện việc bán:"
+    },
+    {
+      "k": "h",
+      "t": "Lỗi dịch vụ và khoản thu sai"
+    },
+    {
+      "k": "p",
+      "t": "Nếu dịch vụ không hoạt động như mô tả, hoặc một khoản thu bị trùng hay không phải của bạn, hãy viết cho chúng tôi hoặc Paddle. Các thời hạn nêu trên không giới hạn những khiếu nại này. Cách này thường nhanh hơn khiếu nại qua ngân hàng, và bạn vẫn giữ quyền khiếu nại khoản thu."
+    },
+    {
+      "k": "h",
+      "t": "Nếu yêu cầu hoàn tiền được chấp thuận"
+    },
+    {
+      "k": "p",
+      "t": "Paddle hoàn tiền về phương thức thanh toán ban đầu khi có thể, trong vòng 14 ngày sau khi chấp thuận yêu cầu; với việc rút khỏi hợp đồng tại Liên minh châu Âu, trong vòng 14 ngày sau khi nhận được. Ngân hàng của bạn có thể hiển thị chậm hơn. Chúng tôi thu hồi tín dụng chưa dùng của giao dịch đó, hoặc phần tương ứng nếu chỉ hoàn một phần. Hoàn toàn bộ khoản thanh toán của kỳ hiện tại sẽ kết thúc gói. Các giao dịch mua khác, dự án và tính năng miễn phí của bạn được giữ nguyên."
     }
   ],
   "faqTitle": "Câu hỏi thường gặp",
@@ -59,9 +82,9 @@ const body: RefundsPage['i18n']['en'] = {
       {
         "k": "ul",
         "items": [
-          "Giá và nội dung của gói PRO có tại stabileo.com/prices. Thuế áp dụng được hiển thị trước khi bạn thanh toán.",
+          "Stabileo+ là gói đăng ký trả phí để dùng Stabileo AI. Chế độ Basic và PRO không yêu cầu gói này. Giá và nội dung có tại stabileo.com/prices. Trước khi thanh toán, bạn thấy tổng số cùng thuế áp dụng.",
           "Quy trình đặt hàng do đơn vị bán lại trực tuyến của chúng tôi, Paddle.com, thực hiện. Paddle.com là bên bán chính thức (Merchant of Record) của mọi đơn hàng. Paddle thu tiền, cấp biên nhận, trả lời câu hỏi về thanh toán và xử lý hoàn tiền. Khi mua, bạn cũng chấp nhận điều khoản dành cho người mua của Paddle.",
-          "Gói PRO được gia hạn và tính phí hằng tháng cho đến khi bạn tắt gia hạn trong “Gói và tín dụng”. Khi đó gói vẫn hoạt động đến hết kỳ đã thanh toán.",
+          "Stabileo+ được gia hạn và tính phí hằng tháng cho đến khi bạn tắt gia hạn trong “Gói và tín dụng”. Khi đó gói vẫn hoạt động đến hết kỳ đã thanh toán.",
           "Nếu giá thay đổi, chúng tôi báo qua email trước ít nhất 30 ngày. Giá mới áp dụng từ lần gia hạn tiếp theo và bạn có thể hủy trước đó.",
           "Khoản thu không thành công có thể được thử lại. Nếu vẫn không thanh toán được, tài khoản trở về gói miễn phí và giữ nguyên các dự án.",
           "Tín dụng chỉ dùng cho Stabileo AI. Không thể đổi tín dụng thành tiền hoặc chuyển sang tài khoản khác. Tín dụng hằng tháng hết hạn vào cuối kỳ và không cộng dồn; tín dụng bổ sung không hết hạn theo kỳ và được giữ lại nếu bạn hủy.",
