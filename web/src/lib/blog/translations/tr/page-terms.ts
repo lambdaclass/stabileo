@@ -86,7 +86,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Bugün stabileo.com’u kullanmak için ücret almıyoruz: ana program ücretsiz ve açık kaynaklıdır (AGPL-3.0). Fiyatlar sayfası ücretli modülleri ve hizmetleri duyurur; bunlardan herhangi biri için ücret almadan önce koşullarını ve fiyatını yayımlayacak ve kabul etmenizi isteyeceğiz. Stabileo olduğu gibi, hiçbir garanti verilmeden sunulur. Yasanın izin verdiği ölçüde Stabileo SAS, sonuçların gerekli mesleki inceleme yapılmadan kullanılmasından doğan zararlardan ve yedeklemediğiniz verilerin kaybından sorumlu değildir. Bunların hiçbiri, Arjantin’in 24.240 sayılı Tüketicinin Korunması Kanunu’nun veya ülkenizin tüketici koruma kurallarının, uygulandıkları durumlarda size tanıdığı hakları sınırlamaz."
+      "t": "Ana program ücretsiz ve açık kaynaklıdır (AGPL-3.0). Stabileo+ aboneliği gibi ücretli hizmetler ayrıca satın alınır: fiyatını ve koşullarını ödemeden önce görürsünüz ve siz satın almadan hiçbir ücret alınmaz. Stabileo olduğu gibi, hiçbir garanti verilmeden sunulur. Yasanın izin verdiği ölçüde Stabileo SAS, sonuçların gerekli mesleki inceleme yapılmadan kullanılmasından doğan zararlardan ve yedeklemediğiniz verilerin kaybından sorumlu değildir. Bunların hiçbiri, Arjantin’in 24.240 sayılı Tüketicinin Korunması Kanunu’nun veya ülkenizin tüketici koruma kurallarının, uygulandıkları durumlarda size tanıdığı hakları sınırlamaz."
     },
     {
       "k": "h",

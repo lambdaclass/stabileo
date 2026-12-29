@@ -86,7 +86,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Hiện chúng tôi không thu phí sử dụng stabileo.com: chương trình chính miễn phí và mã nguồn mở (AGPL-3.0). Trang giá có thông báo trước các mô-đun và dịch vụ trả phí; trước khi thu phí bất kỳ mục nào, chúng tôi sẽ công bố điều kiện và giá, và đề nghị bạn chấp nhận. Stabileo được cung cấp nguyên trạng, không có bất kỳ bảo đảm nào. Trong phạm vi luật cho phép, Stabileo SAS không chịu trách nhiệm về thiệt hại do dùng kết quả mà không có sự kiểm tra chuyên môn cần thiết, cũng như việc mất dữ liệu bạn không sao lưu. Không điều nào ở đây hạn chế các quyền mà Luật Bảo vệ Người tiêu dùng 24.240 của Argentina hoặc quy định bảo vệ người tiêu dùng của nước bạn trao cho bạn khi chúng được áp dụng."
+      "t": "Chương trình chính miễn phí và mã nguồn mở (AGPL-3.0). Các dịch vụ trả phí, như gói đăng ký Stabileo+, được mua riêng: bạn thấy giá và điều kiện trước khi thanh toán, và không có khoản phí nào nếu bạn không mua. Stabileo được cung cấp nguyên trạng, không có bất kỳ bảo đảm nào. Trong phạm vi luật cho phép, Stabileo SAS không chịu trách nhiệm về thiệt hại do dùng kết quả mà không có sự kiểm tra chuyên môn cần thiết, cũng như việc mất dữ liệu bạn không sao lưu. Không điều nào ở đây hạn chế các quyền mà Luật Bảo vệ Người tiêu dùng 24.240 của Argentina hoặc quy định bảo vệ người tiêu dùng của nước bạn trao cho bạn khi chúng được áp dụng."
     },
     {
       "k": "h",

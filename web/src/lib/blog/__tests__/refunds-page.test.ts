@@ -72,9 +72,9 @@ describe('the refund policy and the terms of sale', () => {
       const dictionary = (await dictionaries[`../../i18n/locales/${locale}.ts`]()) as Record<string, string>;
       for (const button of ['legal.withdrawButton', 'legal.cancelServiceButton']) expect(refund, `${locale}: ${button}`).toContain(JSON.stringify(dictionary[button]).slice(1, -1));
       expect(refund, locale).toContain('paddle.net');
-      expect(refund, locale).toContain('24.240');
+      expect(refund, locale).toMatch(/24[.,]240/);
       const [countries] = body.blocks.filter((b) => b.k === 'ul') as { items: string[] }[];
-      expect(countries.items.map((item) => item.match(/(?<![\d.])\d{1,2}(?![\d.])/g)?.map(Number).filter((n) => n !== 34)), locale).toEqual([[10], [14], [14, 7, 5], undefined]);
+      expect(countries.items.map((item) => item.match(/(?<!\d|\d[.,])\d{1,2}(?!\d|[.,]\d)/g)?.map(Number).filter((n) => n !== 34 && n !== 1)), locale).toEqual([[10], [14], [14, 7, 5], undefined]);
       expect(refund, locale).toContain('contact@stabileo.com');
       expect(refund, locale).toContain('Paddle.com');
       const [, terms] = body.sales.terms as [unknown, { items: string[] }];

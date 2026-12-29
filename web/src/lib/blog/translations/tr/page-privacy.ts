@@ -58,7 +58,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Yapay zeka özelliklerini kullandığınızda yazdıklarınız, eklediğiniz dosyalar ve yanıt için gereken model verileri harici bir sağlayıcıya gönderilir. Stabileo AI'da bunlar, bu içeriği saklamayan sunucularımızdan geçerek OpenRouter'a (Amerika Birleşik Devletleri) ulaşır; OpenRouter da bunları Anthropic veya OpenAI gibi dil modeli şirketine iletir. Adınızı veya e-postanızı eklemeyiz. Her istek için, hesap var olduğu sürece tarihi, dil modelini, token sayısını, maliyeti ve OpenRouter'ın verdiği tanımlayıcıyı, ayrıca bakiyenizin hareketlerini saklarız. Kendi anahtarınızı kullanırsanız tarayıcınız her şeyi, seçtiğiniz sağlayıcıya o sağlayıcının koşullarına göre doğrudan gönderir. Gerekli olmayan kişisel verileri eklemeyin."
+      "t": "Yapay zeka özelliklerini kullandığınızda yazdıklarınız, eklediğiniz dosyalar ve yanıt için gereken model verileri harici bir sağlayıcıya gönderilir. Stabileo AI'da bunlar, bu içeriği saklamayan sunucularımızdan geçerek OpenRouter'a (Amerika Birleşik Devletleri) ulaşır; OpenRouter da bunları Anthropic veya OpenAI gibi dil modeli şirketine iletir. OpenRouter, istekleri istatistikleri için anonimleştirilmiş biçimde sınıflandırır; model şirketi de bunları kendi koşullarına göre saklayabilir veya kullanabilir. Adınızı veya e-postanızı eklemeyiz. Her istek için, hesap var olduğu sürece tarihi, dil modelini, token sayısını, maliyeti ve OpenRouter'ın verdiği tanımlayıcıyı, ayrıca bakiyenizin hareketlerini saklarız. Kendi anahtarınızı kullanırsanız tarayıcınız her şeyi, seçtiğiniz sağlayıcıya o sağlayıcının koşullarına göre doğrudan gönderir. Gerekli olmayan kişisel verileri eklemeyin."
     },
     {
       "k": "h",

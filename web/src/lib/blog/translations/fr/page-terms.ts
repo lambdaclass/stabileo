@@ -86,7 +86,7 @@ const body: StandingPage['i18n']['en'] = {
     },
     {
       "k": "p",
-      "t": "Aujourd’hui, l’utilisation de stabileo.com n’est pas payante : le programme principal est gratuit et open source (AGPL-3.0). La page des tarifs annonce des modules et services payants ; avant de facturer l’un d’eux, nous publierons ses conditions et son prix et vous demanderons de les accepter. Stabileo est fourni tel quel, sans garantie d’aucune sorte. Dans la mesure permise par la loi, Stabileo SAS n’est pas responsable des dommages résultant de l’utilisation des résultats sans la vérification professionnelle requise, ni de la perte de données que vous n’avez pas sauvegardées. Rien de ceci ne limite les droits que vous confèrent la loi argentine 24.240 de défense du consommateur ou les règles de protection des consommateurs de votre pays lorsqu’elles s’appliquent."
+      "t": "Le programme principal est gratuit et open source (AGPL-3.0). Les services payants, comme l’abonnement Stabileo+, s’achètent à part : vous voyez leur prix et leurs conditions avant de payer, et rien n’est facturé sans un achat de votre part. Stabileo est fourni tel quel, sans garantie d’aucune sorte. Dans la mesure permise par la loi, Stabileo SAS n’est pas responsable des dommages résultant de l’utilisation des résultats sans la vérification professionnelle requise, ni de la perte de données que vous n’avez pas sauvegardées. Rien de ceci ne limite les droits que vous confèrent la loi argentine 24.240 de défense du consommateur ou les règles de protection des consommateurs de votre pays lorsqu’elles s’appliquent."
     },
     {
       "k": "h",

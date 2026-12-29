@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { PUBLIC_LOCALES } from '../../i18n/offered';
+import { findStandingPage } from '../../blog/pages';
 import { refundsPage } from '../../blog/pages/refunds';
 import { ensureBlogLocale } from '../../blog/translations.svelte';
 import { offerCopy } from '../i18n';
@@ -27,7 +28,6 @@ const GUARANTEE = /full refund within|you can request a full refund|podés pedir
 describe('the commercial name of the subscription', () => {
   beforeAll(async () => {
     vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
-    await import('../../blog/pages');
     for (const locale of PUBLIC_LOCALES) await ensureBlogLocale(locale);
   });
 
@@ -62,6 +62,12 @@ describe('the commercial name of the subscription', () => {
     expect(items[0]).toContain('PRO');
     expect(items[2]).toContain(OFFER.plan.name);
     expect(JSON.stringify([lead, blocks])).not.toContain('PRO');
+  });
+
+  it.each([...PUBLIC_LOCALES])('%s: the terms name the paid service in a sentence that stays true once sales open', (locale) => {
+    const terms = JSON.stringify(findStandingPage('/terms')!.i18n[locale]!.blocks);
+    expect(terms).toContain(OFFER.plan.name);
+    expect(terms).not.toMatch(/Hoy no cobramos|Today we do not charge|Hoje não cobramos|Heute berechnen wir nichts|n’est pas payante|Ma nem kérünk|Saat ini kami tidak memungut|non è a pagamento|Vandaag rekenen we niets|Dziś nie pobieramy|Сейчас мы не берём|ücret almıyoruz|Hiện chúng tôi không thu|の利用は無料です|사용은 무료입니다|不收费/);
   });
 
   it('promises no unconditional refund anywhere', () => {
