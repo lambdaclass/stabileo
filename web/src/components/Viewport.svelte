@@ -60,6 +60,8 @@
   import { isStressKind, memberMapKind, memberMapText, planarMemberMap, planarStressPeak, type MemberMapKind } from '../lib/viewport/member-map';
   import { axialFigureColour, drawAxialKey, drawMapKey, drawMapWithheld, mapFigureColour } from '../lib/export/figure-member-map';
   import { colourScaleSource } from '../lib/store/result-view';
+  import { mapStressModel } from '../lib/engine/member-stresses';
+  import { sectionReading } from '../lib/viewport/colour-scale';
   import { colourRampCss, colourMapUnit } from '../lib/three/colour-ramp';
   import {
     drawGrid as _drawGrid,
@@ -174,6 +176,10 @@
 
   function envelopeStressNotice(): string {
     return t('colorMap.envelopeNoState');
+  }
+
+  function noOutlineNotice(): string {
+    return t('mstress.noOutline');
   }
 
 
@@ -749,7 +755,7 @@
       }
     } else if (shown && dtNow() === 'colorMap') {
       const kind = memberMapKind(resultsStore.colorMapKind, false);
-      const { values: elemMaxes, max: globalMax } = planarMemberMap(kind, shown.elementForces, displayModel(),
+      const { values: elemMaxes, max: globalMax, bounds, unread } = planarMemberMap(kind, shown.elementForces, displayModel(),
         resultsStore.screen.envelopeActive ? resultsStore.screen.envelope2D : null);
 
       /*
@@ -757,8 +763,8 @@
        * actually decided, rather than recomputed beside the legend: the same
        * number derived twice is two numbers waiting to disagree.
        */
-      if (!exportFrame) resultsStore.setColourScale(globalMax > 1e-10
-        ? { max: globalMax, unit: colourMapUnit(kind), source: colourScaleSource() }
+      if (!exportFrame) resultsStore.setColourScale(globalMax > 1e-10 || unread > 0
+        ? { max: globalMax, unit: colourMapUnit(kind), source: colourScaleSource(), ...sectionReading({ bounds, unread }) }
         : null);
 
       colorMapValues = { values: elemMaxes, kind, max: globalMax };
@@ -2590,9 +2596,10 @@
                 const elem = modelStore.elements.get(nearElem.id);
                 const sec = elem ? modelStore.sections.get(elem.sectionId) : undefined;
                 const mat = elem ? modelStore.materials.get(elem.materialId) : undefined;
-                const value = !ef ? null : sec && mat && (cmKind !== 'stressRatio' || mat.fy) ? planarStressPeak(memberMapKind(cmKind, false), ef, sec, mat) : NaN;
+                const noOutline = !!ef && !!sec && cmKind !== 'tauMax' && !mapStressModel(sec, Math.sqrt(12));
+                const value = !ef || noOutline ? null : sec && mat && (cmKind !== 'stressRatio' || mat.fy) ? planarStressPeak(memberMapKind(cmKind, false), ef, sec, mat) : NaN;
                 const label = cmKind === 'stressRatio' ? 'σ/fy' : cmKind === 'vonMises' ? 'σvM' : cmKind === 'sigmaMax' ? 'σ' : 'τ';
-                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, label, qty: cmKind === 'stressRatio' ? null : 'stress', diagram: dt, ...(ef ? {} : { notice: envelopeStressNotice() }) };
+                diagramHover = { elementId: nearElem.id, t, value, worldX: wx, worldY: wy, label, qty: cmKind === 'stressRatio' ? null : 'stress', diagram: dt, ...(!ef ? { notice: envelopeStressNotice() } : noOutline ? { notice: noOutlineNotice() } : {}) };
               } else {
                 diagramHover = null;
               }
