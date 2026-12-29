@@ -122,9 +122,19 @@ export interface LlmProvider {
   complete(apiKey: string, req: LlmRequest, serviceUrl?: string): Promise<LlmResponse>;
 }
 
+const ERROR_CHAIN = 8;
+
+/** The words of a failure that is not an Error: a provider's error event says them in `message` or in `error.message`. */
+export function wordsOf(v: unknown, deep = 0): string | undefined {
+  if (typeof v === 'string') return v;
+  if (!v || typeof v !== 'object' || deep > ERROR_CHAIN) return undefined;
+  const o = v as { message?: unknown; error?: unknown };
+  return typeof o.message === 'string' ? o.message : wordsOf(o.error, deep + 1);
+}
+
 /** A failure the provider's SDK did not type: a fetch cut mid-stream is the connection's, anything else keeps its words. */
 export function untypedFailure(err: unknown, apiKey = ''): AiProviderError {
-  const message = err instanceof Error ? err.message : typeof err === 'string' ? err : undefined;
+  const message = err instanceof Error ? err.message : wordsOf(err);
   if (err instanceof TypeError && /fetch|network|load failed|terminated|aborted|reset/i.test(message ?? '')) return new AiProviderError('connection', undefined, shortDetail(message, apiKey));
   return new AiProviderError('unknown', undefined, shortDetail(message, apiKey));
 }

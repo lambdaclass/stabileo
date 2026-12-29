@@ -5,7 +5,7 @@ import { shellCentreRows, shellLocalAxes, type ShellCentreRow, type ShellModel }
 import { woodArmer } from '../engine/wood-armer';
 import { effectiveFlange, type FlangeSide } from '../codes/cirsoc201/effective-flange';
 import type { SlabBeside } from '../engine/design/beam-flange';
-import { wallBaseEdges, wallBaseResultants } from './wall-design';
+import { momentWithinShells, wallBaseEdges, wallBaseResultants } from './wall-design';
 import { joinedIntervals, lintelCut, lintelOf, openingBoxes, pierCuts, pierHeight } from './wall-openings';
 import type { AnalysisResults3D, ElementForces3D } from '../engine/types-3d';
 import type { BeamComboForces, BeamDemand, BeamEnd, SectionEnv, SupportPost } from './beam-row';
@@ -1113,7 +1113,7 @@ export function wallDemands(m: DemandInput): WallDemand[] {
             if (!b) continue;
             const dz = b.pts.reduce((t, pt) => t + zOf(pt), 0) / b.pts.length - (lo + zc);
             const sigma = tensorAlong(row.global.stress, v, v);
-            const tau = tensorAlong(row.global.stress, u, v);
+            const tau = sign * tensorAlong(row.global.stress, u, v);
             const plate = plateTraction(row.global, b.axes!.ez, v);
             for (const { width, start, end, x, y } of b.edges) {
               strips.push({ u: (along(start) + along(end)) / 2, width, thickness: row.thickness, sigma, tau, dz });
@@ -1130,7 +1130,10 @@ export function wallDemands(m: DemandInput): WallDemand[] {
           }
           if (read.size < keys.size) { missing.push(set.name); continue; }
           const { pu, mu, vu } = wallBaseResultants(strips, centre);
-          combos.push({ combo: set.name, ...(set.seismic ? { seismic: true } : {}), pu, mu: Math.abs(mu), vu: Math.abs(vu), muV, muH, global: gl });
+          const within = momentWithinShells(strips);
+          gl.mx += within * sign * u[1];
+          gl.my -= within * sign * u[0];
+          combos.push({ combo: set.name, ...(set.seismic ? { seismic: true } : {}), pu, mu: Math.abs(mu + within), vu: Math.abs(vu), muV, muH, global: gl });
         }
         return { combos, missing };
       };
@@ -1150,7 +1153,7 @@ export function wallDemands(m: DemandInput): WallDemand[] {
         const keys = new Set(over.map((x) => x.key));
         const edgesAt = (s: number) => over.filter((x) => s <= box.u0 + 1e-3 || centroid(x).s < s).flatMap((x) => x.pts.flatMap((p, j) => {
           const q = x.pts[(j + 1) % x.pts.length]!;
-          return Math.abs(along(p) - s) < 1e-3 && Math.abs(along(q) - s) < 1e-3 && Math.abs(zOf(p) - zOf(q)) > 1e-6 ? [{ key: x.key, z: (zOf(p) + zOf(q)) / 2 - lo, height: Math.abs(zOf(q) - zOf(p)) }] : [];
+          return Math.abs(along(p) - s) < 1e-3 && Math.abs(along(q) - s) < 1e-3 && Math.abs(zOf(p) - zOf(q)) > 1e-6 ? [{ key: x.key, z: (zOf(p) + zOf(q)) / 2 - lo, height: Math.abs(zOf(q) - zOf(p)), ds: centroid(x).s - s }] : [];
         }));
         const ends = [edgesAt(box.u0), edgesAt(box.u1)];
         const inner = [...new Set(over.flatMap((x) => x.pts.map((p) => Math.round(along(p) * 1000) / 1000)))].filter((sv) => sv > box.u0 + 1e-3 && sv < box.u1 - 1e-3);
@@ -1160,10 +1163,10 @@ export function wallDemands(m: DemandInput): WallDemand[] {
         for (const set of m.sets) {
           const rows = new Map(shellRowsIn(set, m.shells, keys).filter((r) => r.global).map((r) => [`${r.kind === 'quad' ? 'q' : 'p'}${r.id}`, r]));
           if (rows.size < keys.size) continue;
-          const [a, b, c] = [...ends, middle].map((list) => lintelCut(list.map((e) => { const r = rows.get(e.key)!; return { z: e.z, height: e.height, thickness: r.thickness, sigma: tensorAlong(r.global!.stress, u, u), tau: tensorAlong(r.global!.stress, u, v) }; }), mid));
+          const [a, b, c] = [...ends, middle].map((list) => lintelCut(list.map((e) => { const r = rows.get(e.key)!; return { z: e.z, height: e.height, ds: e.ds, thickness: r.thickness, sigma: tensorAlong(r.global!.stress, u, u), tau: sign * tensorAlong(r.global!.stress, u, v) }; }), mid));
           combos.push({ combo: set.name, ...(set.seismic ? { seismic: true } : {}), vStart: a!.v, mStart: a!.m, nStart: a!.n, vEnd: b!.v, mEnd: b!.m, nEnd: b!.n, ...(middle.length ? { mSpan: c!.m, nSpan: c!.n, xSpan: midS! - box.u0 } : {}) });
         }
-        return combos.length && ends.every((e) => e.length) ? [{ key: `${storeyKey}:l${i}`, name: `${g.name}-D${i + 1}`, box, span: l.span, depth: l.depth, thickness, memberKeys: [...keys], combos }] : [];
+        return combos.length && ends.every((e) => e.length) ? [{ key: `${storeyKey}:l${i}`, name: `${g.name}-D${i + 1}`, box, span: l.span, depth: l.depth, thickness, memberKeys: [...keys], depthElements: Math.min(...ends.map((e) => e.length)), combos }] : [];
       });
       const lintelKeys = new Set(lintels.flatMap((l) => l.memberKeys));
       const pierDemands = (zc: number, cut: ReturnType<typeof cutAt>, n: number): WallDemand[] => cut.stretches.map(([s0, s1], j) => {

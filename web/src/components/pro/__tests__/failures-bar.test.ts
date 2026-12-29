@@ -71,11 +71,14 @@ describe('what a tab of the concrete sheets counts', () => {
 describe('opening the rows that fail', () => {
   it('asks each sheet for its tab, with only those rows', async () => {
     vi.resetModules();
-    const { openFailingRc } = await import('../../../lib/store/rc-sheets-nav.svelte');
+    const { openFailingRc, openRcSheetsAt } = await import('../../../lib/store/rc-sheets-nav.svelte');
     const nav = (await import('../../../lib/store/rc-sheets-nav.svelte')).rcSheetsNav;
     openFailingRc('vertical');
     expect([nav.pending, nav.failing]).toEqual(['vertical', true]);
     nav.clearFailing();
     expect(nav.failing).toBe(false);
+    openFailingRc('beam');
+    openRcSheetsAt('footing');
+    expect([nav.pending, nav.failing], 'another way in asks for every row').toEqual(['footing', false]);
   });
 });

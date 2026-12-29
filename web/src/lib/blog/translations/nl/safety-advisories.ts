@@ -1268,7 +1268,17 @@ const body: PostBody = {
           "Hoog",
           "Volgende release na 0.6.4"
         ],
-        ["SA-2026-133", "Controleer opnieuw de wapening van balken met normaalkracht, ook bij T- en L-doorsneden. Onvoldoende ductiliteit kon onopgemerkt blijven.", "Hoog", "Volgende release na 0.6.4"]
+        ["SA-2026-133", "Controleer opnieuw de wapening van balken met normaalkracht, ook bij T- en L-doorsneden. Onvoldoende ductiliteit kon onopgemerkt blijven.", "Hoog", "Volgende release na 0.6.4"],
+        ["SA-2026-134", "De spanningen aan de boven- en onderzijde van platen en schalen werden in de resultatentabel, de werkmap en de kleurenkaart aan de andere zijde getoond. Lees ze opnieuw af.", "Hoog", "Volgende release na 0.6.4"],
+        ["SA-2026-135", "Stabileo AI keerde de verdeelde belastingen om die het toevoegde aan 2D-staven die van rechts naar links zijn getekend. Opnieuw berekenen corrigeert dit niet: controleer en corrigeer het teken van die belastingen en herhaal daarna de berekeningen en toetsingen.", "Kritiek", "Volgende release na 0.6.4"],
+        ["SA-2026-136", "In 2D-projecten in Basic die in het XZ- of YZ-vlak zijn getekend, bleef een deel van de knooplasten buiten de berekening of werkte het in een andere richting. Bereken opnieuw, vergelijk de reacties met de belastingen en herhaal daarna de combinaties en toetsingen.", "Kritiek", "Volgende release na 0.6.4"],
+        ["SA-2026-137", "2D-projecten in Basic in het XZ- of YZ-vlak, en 3D-modellen die naar 2D zijn omgezet, konden vrije knopen vasthouden en staven zonder kracht laten. Bereken opnieuw; komt het model uit 3D, zet het dan opnieuw om naar 2D. Herhaal daarna de combinaties en toetsingen.", "Kritiek", "Volgende release na 0.6.4"],
+        ["SA-2026-139", "In PRO werd een hoekprofielpaar dat in de staaltoetsing in plaats van een ander paar was overgenomen, berekend met de oppervlakte en traagheidsmomenten van een massieve rechthoek: verplaatsingen en spanningen kleiner dan de werkelijke, en verkeerd verdeelde krachten in statisch onbepaalde constructies. Open het project, bereken opnieuw en controleer de staven eromheen.", "Kritiek", "Volgende release na 0.6.4"],
+        ["SA-2026-140", "De doorbuiging tussen de knopen van een staaf met een traagheidsfactor, of met een samengestelde doorsnede die naar een ander materiaal verwijst, werd met de volle traagheid gelezen en was te klein. De krachten veranderen niet. Bereken opnieuw en controleer de doorbuigingen.", "Hoog", "Volgende release na 0.6.4"],
+        ["SA-2026-141", "De doorbuiging van staven met starre uiteinden werd van knoop tot knoop getekend: te klein als die de staaf verlengen, te groot als ze hem verkorten. Bereken opnieuw en controleer de doorbuigingen.", "Hoog", "Volgende release na 0.6.4"],
+        ["SA-2026-142", "Een 3D-constructie met losgemaakte staafeinden en een ontbrekende oplegging, die als geheel kan draaien, kon zonder waarschuwing worden berekend. Nu wordt ze geweigerd. Bereken opnieuw en voeg bij weigering de ontbrekende oplegging toe.", "Hoog", "Volgende release na 0.6.4"],
+        ["SA-2026-143", "Dubbele AISC-hoekprofielen, afschuifoppervlakken en vlakke of vakwerkconstructies werden verkeerd uit STAAD.Pro-bestanden gelezen, meestal zonder melding. Importeer het bestand opnieuw: opnieuw berekenen corrigeert het project niet.", "Hoog", "Volgende release na 0.6.4"],
+        ["SA-2026-144", "Een vloer die in PRO op z = 0 was getekend, zonder net of opleggingen, kon rechtop komen te staan bij het wisselen naar Basic 3D en terug, en als wand worden berekend. Staat hij in de 3D-weergave rechtop, teken hem dan opnieuw.", "Hoog", "Volgende release na 0.6.4"]
       ]
     },
     {

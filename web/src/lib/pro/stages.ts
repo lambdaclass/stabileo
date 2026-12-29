@@ -384,6 +384,7 @@ function allProStages(ctx: ProStageContext): ProStage[] {
           labelKey: 'proRibbon.groupOutput',
           cmds: [
             { id: 'steelSheets', labelKey: 'steelSheet.cmd', descKey: 'steelSheet.cmdDesc', icon: 'sheetSteel', tab: 'steelSheets' },
+            { id: 'masonrySheets', labelKey: 'masonrySheet.title', descKey: 'masonrySheet.cmdDesc', icon: 'sheetMasonry', tab: 'masonrySheets', testing: true },
             ...(__PUBLIC_FEATURES__.proRcSheets ? [{
               id: 'rcSheets', labelKey: 'proRibbon.cmdRcSheets', descKey: 'rcSheets.cmdDesc', icon: 'sheetConcrete', tab: 'rcSheets', testing: true,
             } satisfies ProCmd] : []),
@@ -523,6 +524,7 @@ export const PRO_TAB_STAGE: Record<string, string> = {
     supports: 'model', specifications: 'model', loads: 'model',
     advanced: 'analyse', results: 'analyse', diagnostics: 'analyse',
     steelSheets: 'analyse',
+    masonrySheets: 'analyse',
     ...(__PUBLIC_FEATURES__.proRcSheets ? { rcSheets: 'analyse' as const } : {}),
     /*
      * Design's views name the desk's places (`DESK_PLACE_OF_TAB` in `design-navigation.ts`, the

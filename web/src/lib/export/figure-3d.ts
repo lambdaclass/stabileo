@@ -29,6 +29,8 @@ import { computeDiagram3D, computeGlobalMax3D, envelopeDiagrams3D, getDiagramLoc
 import { computeDiagramDisplayDirection } from '../three/diagram-render-3d';
 import { computeDeformedShape3DPair, type ElementEI } from '../three/deformed-shape-3d';
 import { eiOf } from '../engine/member-deflection';
+import { movedMemberEnds } from '../engine/member-offsets';
+import { solveStiffnessFactors } from '../engine/member-behaviour';
 import { takesNoBending } from '../engine/member-loads';
 import { displayedLoads3D, despieceNote3D, despieceDrawsActions, despieceNoteText } from '../store/displayed-loads-3d';
 import { drawFreeBody, type P3 } from '../canvas/free-body';
@@ -318,10 +320,13 @@ export function createFigure3DRenderer(): Figure2DRenderer {
         let memberDisplacement = 0;
         for (const e of modelStore.elements.values()) {
           const nI = modelStore.nodes.get(e.nodeI), nJ = modelStore.nodes.get(e.nodeJ);
-          const dI = disp.get(e.nodeI), dJ = disp.get(e.nodeJ), ef = efMap.get(e.id);
-          if (!nI || !nJ || !dI || !dJ) continue;
-          const pI = projectNodeToScene(nI, flat()), pJ = projectNodeToScene(nJ, flat());
-          const ei: ElementEI | undefined = eiOf(modelStore.materials.get(e.materialId), modelStore.sections.get(e.sectionId), modelStore.analysis);
+          const jointI = disp.get(e.nodeI), jointJ = disp.get(e.nodeJ), ef = efMap.get(e.id);
+          if (!nI || !nJ || !jointI || !jointJ) continue;
+          const sceneI = projectNodeToScene(nI, flat()), sceneJ = projectNodeToScene(nJ, flat());
+          const { pI, pJ, dI, dJ } = flat()
+            ? { pI: sceneI, pJ: sceneJ, dI: jointI, dJ: jointJ }
+            : movedMemberEnds(e, sceneI, sceneJ, jointI, jointJ, modelStore.sections.get(e.sectionId)?.rotation);
+          const ei: ElementEI | undefined = eiOf(modelStore.materials.get(e.materialId), modelStore.sections.get(e.sectionId), modelStore.analysis, solveStiffnessFactors(modelStore.model, e.id));
           const localY = (e.localYx !== undefined && e.localYy !== undefined && e.localYz !== undefined) ? { x: e.localYx, y: e.localYy, z: e.localYz } : undefined;
           const roll = (e.rollAngle ?? 0) + (modelStore.sections.get(e.sectionId)?.rotation ?? 0);
           const pair = takesNoBending(e) || !ef || !ei ? {
