@@ -315,7 +315,7 @@ test.backend: services
 
 # The billing build that allows real money, compiled apart so the locked one keeps its artifacts.
 test.backend.live-billing: services
-	$(NIX_RUN) bash -c "cd backend && export MIX_ENV=test BILLING_LIVE_BUILD=1 MIX_BUILD_PATH=_build/test_live && mix ecto.create --quiet && mix ecto.migrate --quiet && mix test --only live_build apps/stabileo_billing/test/stabileo_billing/live_build_test.exs"
+	$(NIX_RUN) bash -c "cd backend && export MIX_ENV=test BILLING_LIVE_BUILD=1 MIX_BUILD_PATH=$(CURDIR)/backend/_build/test_live && mix ecto.create --quiet && mix ecto.migrate --quiet && mix test --only live_build apps/stabileo_billing/test/stabileo_billing/live_build_test.exs"
 
 # FILE is relative to backend/.
 test.backend.file: services
