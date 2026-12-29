@@ -13,7 +13,7 @@ import type { JointMember, TypologyCheck, TypologyContext, TypologyDesign, Typol
 export function designGusset(ctx: TypologyContext, brace: JointMember, p: TypologyParams): TypologyDesign {
   const d = p.boltD, dh = holeOf(d), t = p.plateT, n = p.rows;
   const cp = jointProvisions(ctx.code);
-  const rod = !!brace.section?.shape && /^(CHS|round|rod)/i.test(brace.section.shape);
+  const rod = !!brace.section?.shape && /^(round|rod)/i.test(brace.section.shape);
   const P = Math.max(Math.abs(brace.N), rod ? 0 : cp.minimumForce);
   const pitch = 3 * d, le = Math.max(1.5 * d, 35), L = (n - 1) * pitch;
   const lw = 2 * L * Math.tan(Math.PI / 6) + 2 * le;
