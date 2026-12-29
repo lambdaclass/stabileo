@@ -7,7 +7,9 @@ import { modelStore } from '../../../store/model.svelte';
 import { resultsStore } from '../../../store/results.svelte';
 import { designFingerprint } from '../../../store/design-fingerprint';
 import { solveForDesign } from '../../../store/design-resize';
-import { clearSheets } from '../../../store/rc-sheets-view.svelte';
+import { designData, patchDesignData, patchOwnDesignData, storedDesignData } from '../../../store/design-data';
+import { adoptAll, setAdopted, setSheetCode } from '../../../store/rc-sheets.svelte';
+import { changeSheetCode, clearSheets, sheetsRun } from '../../../store/rc-sheets-view.svelte';
 import { steelSheets } from '../../../store/steel-sheets.svelte';
 import { runGlobalSolve } from '../../../engine/live-calc';
 import { PROFILE_FAMILIES, profileToSectionFull } from '../../../data/steel-profiles';
@@ -17,7 +19,7 @@ import type { SeniorReview } from '../../../review/senior-review';
 import { AiChatSession } from '../../chat-session.svelte';
 import type { Asked } from '../asked';
 import { nextSteps } from '../next-step';
-import { reviewedAfterLoad } from '../reviewed';
+import { changedSince, reviewedAfterLoad, reviewKey } from '../reviewed';
 import { reviewFlow } from '../review-flow';
 
 beforeAll(async () => { await initSolver(); });
@@ -242,6 +244,37 @@ describe('review, then correct what it found', { timeout: 60_000 }, () => {
     expect(steps()).toContain('review-again');
     flow.fix();
     expect(chat.staleAsk).toBe(true);
+  });
+
+  it('is out of date under another code, cover or bars set by hand, and holds again once they are back; what the checks do not read leaves it', async () => {
+    await building(0.35);
+    const { chat, flow, steps } = panel();
+    await flow.review();
+    const said = chat.messages.find((m) => m.reviewId === chat.reviewed!.id)!, was = storedDesignData(), codes = modelStore.model.regulations;
+    const current = () => [said.reviewedOn === reviewKey(chat), !flow.facts()!.stale, !changedSince(chat, chat.reviewed!), !steps().includes('review-again')];
+    const holds = [true, true, true, true], outdated = [false, false, false, false];
+    expect(current()).toEqual(holds);
+
+    const column = sheetsRun.rows!.column[0]!;
+    const changes: Array<[string, () => unknown, boolean[]]> = [
+      ['the code of the sheets', () => setSheetCode('aci318-19'), outdated],
+      ['a cover', () => patchDesignData({ covers: { ...designData().covers, column: 0.05 } }), outdated],
+      ['the steel code', () => steelSheets.setCode('aisc360-22'), outdated],
+      ['bars set by hand', () => setAdopted(column.key, column.adopted), outdated],
+      ['the proposed bars adopted', () => adoptAll(sheetsRun.rows!.column), holds],
+      ['the budget', () => patchOwnDesignData({ budget: { bases: [], activeBaseId: 'x' } }), holds],
+    ];
+    for (const [what, change, expected] of changes) {
+      change();
+      expect(current(), what).toEqual(expected);
+      modelStore.setDesignData(was);
+      modelStore.model.regulations = codes;
+      expect(current(), `${what}, back`).toEqual(holds);
+    }
+    await changeSheetCode('aci318-19');
+    expect(current()).toEqual(outdated);
+    await changeSheetCode('cirsoc201-2025');
+    expect(current(), 'its own code chosen again').toEqual(holds);
   });
 
   it('forgets the review when another project is loaded, and finds it again if it comes back', async () => {

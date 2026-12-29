@@ -3,6 +3,7 @@ import { solveNow } from '../../actions/solve';
 import { modelStore } from '../../store/model.svelte';
 import { resultsStore } from '../../store/results.svelte';
 import { uiStore } from '../../store/ui.svelte';
+import { designBasis } from '../../store/design-basis';
 import { designFingerprint } from '../../store/design-fingerprint';
 import { plainDeepCopy } from '../../utils/plain-deep-copy';
 import { steelSheets } from '../../store/steel-sheets.svelte';
@@ -21,7 +22,7 @@ import type { Asked } from './asked';
 import { readingsToFix, reviewFacts, type ReviewFacts } from './next-step';
 import type { Scope } from '../capabilities/choose-scope';
 import { goesOn, nextMove, repairLines, repairPrompt, repairSpec, signature, type Repair, type RepairMove } from './repair';
-import { changedSince, modelKey, type ReviewedModel } from './reviewed';
+import { changedSince, reviewKey, type ReviewedModel } from './reviewed';
 import { runReview, sliced, type ReviewNow } from './review-run';
 
 export interface FlowHost {
@@ -57,7 +58,7 @@ export function reviewFlow(chat: AiChatSession, host: FlowHost) {
   function facts(): ReviewFacts | null {
     const r = chat.reviewed, m = reviewedMessage();
     if (!r || !m?.review || m.review === 'running' || r.epoch !== chat.mark.epoch) return null;
-    return reviewFacts(m.review, { reading: reading(m), issues: r.issues.length, stale: modelKey(chat) !== r.on });
+    return reviewFacts(m.review, { reading: reading(m), issues: r.issues.length, stale: reviewKey(chat) !== r.on });
   }
 
   /** `words`: what the person typed in the Review mode, which the AI then reads the results for. `after`: the app's own change it follows, with no request of the person's to show. */
@@ -87,7 +88,7 @@ export function reviewFlow(chat: AiChatSession, host: FlowHost) {
       if (!run.value) return drop({ role: 'system', tone: 'info', text: t('ai.projectChanged') });
       msg.review = run.value;
       msg.reviewId = ++chat.reviewSeq;
-      msg.reviewedOn = modelKey(chat);
+      msg.reviewedOn = reviewKey(chat);
       chat.reviewed = asReviewed(msg.reviewId, run.value);
       chat.toReview = false;
     } catch (e) {
@@ -105,7 +106,7 @@ export function reviewFlow(chat: AiChatSession, host: FlowHost) {
 
   function asReviewed(id: number, r: SeniorReview): ReviewedModel {
     return {
-      id, epoch: chat.mark.epoch, on: modelKey(chat), print: designFingerprint(),
+      id, epoch: chat.mark.epoch, on: reviewKey(chat), print: designFingerprint(), basis: designBasis(),
       snapshot: plainDeepCopy(modelStore.snapshot()) as unknown as Record<string, unknown>, context: buildModelContext(modelStore as never),
       digest: modelDigest(r, false), issues: draftIssueLines().map(findingLine),
     };
