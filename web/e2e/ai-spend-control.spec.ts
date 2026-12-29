@@ -205,13 +205,21 @@ if (BUILD_FEATURES.billing) test.describe('@smoke AI panel under spending contro
     expect(seen.realProxy).toBe(0);
   });
 
-  test('NEGATIVE: an unexpected live configuration in a sandbox build runs nothing on any route', async ({ page }) => {
-    const seen = await boot(page, { config: (r) => json(r, 200, { data: { enabled: true, mode: 'live', sandbox: false, client: null } }) });
+  test('NEGATIVE: a configuration that contradicts itself runs nothing on any route', async ({ page }) => {
+    const seen = await boot(page, { config: (r) => json(r, 200, { data: { enabled: true, mode: 'live', sandbox: true, client: null } }) });
     await ask(page, 'viga de 4 m');
     await expect(page.getByTestId('ai-status').last()).toContainText('No pudimos leer la configuración del control de consumo');
     expect(seen.estimates).toHaveLength(0);
     expect(seen.sandbox).toHaveLength(0);
     expect(seen.realProxy).toBe(0);
+  });
+
+  test('in live the server sets the limit: no quote, the usual AI route', async ({ page }) => {
+    const seen = await boot(page, { config: (r) => json(r, 200, { data: { enabled: true, mode: 'live', sandbox: false, client: null } }) });
+    await ask(page, 'viga de 4 m');
+    await expect.poll(() => seen.realProxy).toBe(1);
+    expect(seen.estimates).toHaveLength(0);
+    expect(seen.sandbox).toHaveLength(0);
   });
 
   test('an explicit enabled: false leaves the panel as it always was: no quote, the usual AI route', async ({ page }) => {
