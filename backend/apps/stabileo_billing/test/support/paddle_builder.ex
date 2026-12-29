@@ -22,7 +22,14 @@ defmodule StabileoBilling.PaddleBuilder do
   def secret, do: @secret
 
   def iso(%DateTime{} = at), do: DateTime.to_iso8601(at)
-  def days(n), do: DateTime.add(DateTime.truncate(DateTime.utc_now(), :second), n * 86_400)
+
+  @doc "One moment per test: the same period built twice is the same to the second, as Paddle sends it."
+  def days(n), do: DateTime.add(moment(), n * 86_400)
+
+  defp moment do
+    Process.get(:paddle_moment) ||
+      tap(DateTime.truncate(DateTime.utc_now(), :second), &Process.put(:paddle_moment, &1))
+  end
 
   def link_price(%BillingPrice{} = price, external) do
     Repo.insert!(%BillingProviderPrice{
