@@ -9,10 +9,15 @@
  * is solved three times, once per unit resultant, and every station is a combination of those:
  * one table over thousands of members does not call the engine once per station.
  *
+ * A section made of several catalogue profiles is read over the outline of the assembly, about the
+ * assembly's centroid.
+ *
  * A section known by its properties alone (no geometry) is read over its bounding rectangle,
- * N/A ± My·(h/2)/Iy ± Mz·(b/2)/Iz, when it states b and h, and is not read otherwise. A section
- * with a geometry the engine cannot read (or with the engine not loaded) is not read either: it
- * never falls back to that rectangle.
+ * N/A ± My·(h/2)/Iy ± Mz·(b/2)/Iz, when it states b and h, and is not read otherwise. The rectangle
+ * is centred on the centroid only when the section is symmetric: across the open side of a channel or
+ * a tee the whole dimension is taken, and an angle or a zee, whose axes are not principal, is not
+ * read. A section with a geometry the engine cannot read (or with the engine not loaded) is not
+ * read either: it never falls back to that rectangle.
  *
  * MPa, tension positive.
  */
@@ -20,6 +25,7 @@ import { analyzeSectionBending, type CanonicalGeometry } from './wasm-solver';
 import { extractForcesAtStation, onSection, stationTs, type StationSpec } from './station-forces';
 import { analyzeDrawn, compositeStress } from '../section/drawn-properties';
 import { catalogueOutline } from '../section/canonical';
+import { composedGeometry } from '../section/composed-geometry';
 import type { DrawnSection } from '../section/drawn';
 import type { ElementForces3D } from './types-3d';
 
@@ -32,7 +38,13 @@ interface SectionLike {
   a: number; iy?: number; iz: number; b?: number; h?: number;
   canonical?: { kind?: string; geometry?: CanonicalGeometry; composite?: boolean };
   drawn?: DrawnSection;
+  shape?: string;
+  composition?: { profileName: string; arrangement: string; gapMm: number };
 }
+
+/** An outline that is not the stored section's: its area or an inertia is off by more than 5 %. */
+const notItsOwn = (sec: SectionLike, p: { a: number; iy: number; iz: number }) =>
+  [[sec.a, p.a], [sec.iy, p.iy], [sec.iz, p.iz]].some(([stored, own]) => !(Math.abs((stored ?? NaN) / own! - 1) < 0.05));
 
 /** The stress model of a section, or null when its geometry and its dimensions are both unknown. */
 export function sectionStressModel(sec: SectionLike): SectionStressModel | null {
@@ -48,9 +60,11 @@ export function sectionStressModel(sec: SectionLike): SectionStressModel | null 
       return f;
     }
   }
-  const g = sec.canonical?.kind === 'geometry-backed' ? sec.canonical.geometry : undefined;
+  const own = sec.canonical?.kind === 'geometry-backed' ? sec.canonical.geometry : undefined;
+  const g = own ?? (sec.composition ? composedGeometry(sec.composition) : undefined);
   if (g) {
     try {
+      if (!own && notItsOwn(sec, analyzeSectionBending({ geometry: g }).properties)) return null;
       const unit = (n: number, my: number, mz: number) => analyzeSectionBending({ geometry: g, n, my, mz, forcesAreLocal: false }).boundary.map((p) => p.sigma);
       const sn = unit(1, 0, 0), sy = unit(0, 1, 0), sz = unit(0, 0, 1);
       if (sn.length > 0 && sn.length === sy.length && sn.length === sz.length) {
@@ -76,11 +90,12 @@ export function sectionStressModel(sec: SectionLike): SectionStressModel | null 
     }
     return null;
   }
+  if (g === null || sec.shape === 'L' || sec.shape === 'invL' || sec.shape === 'Z') return null;
   // No strong-axis inertia is no strong-axis stress: the weak one in its place would read a bound
   // several times too high, which is the substitution the verification refuses too.
   const iy = sec.iy;
   if (!(sec.a > 0 && sec.b && sec.h && iy != null && iy > 0 && sec.iz > 0)) return null;
-  const wy = iy / (sec.h / 2), wz = sec.iz / (sec.b / 2);
+  const wy = iy / (sec.shape === 'T' ? sec.h : sec.h / 2), wz = sec.iz / (sec.shape === 'U' || sec.shape === 'C' ? sec.b : sec.b / 2);
   const f = ((n: number, my: number, mz: number) => {
     const axial = n / sec.a, bend = Math.abs(my) / wy + Math.abs(mz) / wz;
     return { max: (axial + bend) / 1000, min: (axial - bend) / 1000 };
