@@ -1,7 +1,7 @@
 import { FAMILY_STACKS, LOAD_FAMILY_CHOICES, type LoadFamilyChoice } from '../../codes/families/stacks';
-import { totalsOf } from '../../engine/design/design-families';
+import { ensureResults } from '../../actions/solve';
 import { solveRunning } from '../../store/solve-progress.svelte';
-import { t, tp } from '../../i18n';
+import { t } from '../../i18n';
 import { te } from '../../i18n/engine-text';
 import { paletteActions } from '../../pro/palette-actions';
 import { paletteEntries } from '../../pro/command-search';
@@ -11,7 +11,6 @@ import { buildProStages, proCmds } from '../../pro/stages';
 import { steelCoverage } from '../../review/senior-review';
 import { designStageOffered } from '../../features';
 import { modelStore, uiStore } from '../../store';
-import { designRunStore } from '../../store/design-run.svelte';
 import { announceDesignOn } from '../../store/design-presence';
 import { PRO_ANALYSES } from '../../store/pro-analyses.svelte';
 import { proNav } from '../../store/pro-nav.svelte';
@@ -61,12 +60,21 @@ function designOn(): void {
   announceDesignOn();
 }
 
-function designConcrete(): CommandEnd {
-  designOn();
-  const r = designRunStore.designAll();
-  if (!r.ok) return { ok: false, error: r.reasonKey ? tp(r.reasonKey, r.params ?? {}) : t('pro.unknownError') };
-  const report = designRunStore.lastFamilyReport;
-  return { ok: true, data: report ? { ...totalsOf(report) } : {} };
+async function designConcrete(): Promise<CommandEnd> {
+  const still = onThisProject(), unchecked: CommandEnd = { ok: false, error: t('review.unread.concrete') };
+  const { inConcrete } = await import('../../store/rc-sheets.svelte');
+  const { elements, quads, plates } = modelStore;
+  if (![...elements.values(), ...quads.values(), ...plates.values()].some((x) => inConcrete(x.materialId))) return { ok: false, error: t('ai.app.nothingThere') };
+  const solved = await ensureResults();
+  if (!solved.ok) return solved;
+  const [{ currentSheetRows, designSheets, sheetsRun }, { concreteFacts, concreteReviewSteps }, { sliced }] = await Promise.all([import('../../store/rc-sheets-view.svelte'), import('../../review/concrete-review'), import('../flow/review-run')]);
+  if (!still()) return unchecked;
+  await designSheets();
+  const rows = sheetsRun.rows;
+  if (!still() || !rows || !currentSheetRows(rows)) return unchecked;
+  const items = await sliced(concreteReviewSteps(rows), () => {}, new AbortController().signal);
+  const findings = (items ?? []).filter((i) => i.status === 'fail' || i.status === 'warn' || i.status === 'pending').map((i) => [i.title, i.detail].filter(Boolean).join('. '));
+  return { ok: true, data: { ...concreteFacts(rows), findings, notice: t('rcSheets.testingNotice') } };
 }
 
 /** A change of the codes the loads come from is reviewed in Loads, with the loads before and after it. */
@@ -88,7 +96,7 @@ const own = (): AppCommand[] => [
   viewLayer(),
   { id: 'check_steel', label: t('steelSheet.cmd'), says: 'verify every steel member with the project\'s code: utilisation, what fails and why', onModel: true, run: checkSteel },
   { id: 'size_steel', label: t('proRibbon.cmdSteelProfiles'), says: 'change the steel profiles that fail, round after round, until they verify', onModel: true, run: sizeSteel },
-  ...(designStageOffered() ? [{ id: 'design_concrete', label: t('design.cmd.designAll'), says: 'design the reinforcement of every concrete member with the project\'s code', onModel: true, run: designConcrete }] : []),
+  ...(__PUBLIC_FEATURES__.proRcSheets ? [{ id: 'design_concrete', label: t('rcSheets.design'), says: 'design the reinforcement of every concrete beam, column, slab, wall and footing in the concrete sheets, with the project\'s code: how many verify, what fails and the size that would verify; rcSheets shows the bars', onModel: true, run: designConcrete }] : []),
   { id: 'use_codes', label: t('autoLoad.family'), says: 'the family of codes the project uses', takes: { family: oneOf(...LOAD_FAMILY_CHOICES) }, needs: ['family'], run: ({ family }) => chooseCodes(family as LoadFamilyChoice) },
 ];
 

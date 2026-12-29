@@ -45,7 +45,8 @@ describe('the Design stage is offered on staging and never on stabileo.com', () 
     const ids = aiIds();
     expect(ids).toContain('check_steel');
     expect(ids).toContain('rcSheets');
-    for (const id of ['design_concrete', 'design', 'detailing', 'rebar3d', 'connections']) expect(ids).not.toContain(id);
+    expect(ids).toContain('design_concrete');
+    for (const id of ['design', 'detailing', 'rebar3d', 'connections']) expect(ids).not.toContain(id);
   });
 
   it('on staging the setting and the assistant still reach it', () => {
@@ -53,7 +54,7 @@ describe('the Design stage is offered on staging and never on stabileo.com', () 
     uiStore.designInPro = true;
     expect(uiStore.designInPro).toBe(true);
     expect(stages()).toContain('design');
-    expect(aiIds()).toContain('design_concrete');
+    expect(aiIds()).toEqual(expect.arrayContaining(['design_concrete', 'design', 'detailing', 'connections']));
   });
 
   it.each([['design', 'rcSheets'], ['desk', 'rcSheets'], ['steel', 'steelSheets'], ['connections', 'steelSheets']])(
