@@ -15,16 +15,8 @@
   const faces = $derived(facets(surface, view));
   const at = (n: number, p: MomentPoint) => { const q = project(inBox(surface.reach, n, p), view); return [W / 2 + q.x * K, H / 2 - q.y * K] as const; };
 
-  // The page puts the new theme's colours in place after this component's effects have run.
-  let themed = $state(0);
   $effect(() => {
     void theme.current;
-    const frame = requestAnimationFrame(() => { themed += 1; });
-    return () => cancelAnimationFrame(frame);
-  });
-
-  $effect(() => {
-    void themed;
     const ctx = canvas && plainContext(canvas);
     if (!canvas || !ctx) return;
     const css = getComputedStyle(canvas), ink = (name: string) => css.getPropertyValue(name).trim() || '#888';
