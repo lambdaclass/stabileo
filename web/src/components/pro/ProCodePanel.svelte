@@ -192,13 +192,13 @@
   .cp { display: flex; flex-direction: column; gap: 6px; font-size: 0.72rem; height: 100%; padding: 0.75rem 0 0.9rem; box-sizing: border-box; }
   .cp-sync {
     display: flex; align-items: center; gap: 8px; padding: 6px 8px;
-    border: 1px solid var(--st-hair-strong); border-left: 3px solid var(--st-ok); border-radius: 4px;
+    border: 1px solid var(--st-hair-strong);  border-radius: 4px;
     background: var(--st-surface-2); color: var(--st-text-2); font-size: 0.7rem;
   }
   .cp-sync-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--st-ok); }
-  .cp-sync[data-state='behind'], .cp-sync[data-state='edited'], .cp-sync[data-state='json'] { border-left-color: var(--st-warn); }
+  .cp-sync[data-state='behind'], .cp-sync[data-state='edited'], .cp-sync[data-state='json'] { background: var(--st-warn-bg); }
   .cp-sync[data-state='behind'] .cp-sync-dot, .cp-sync[data-state='edited'] .cp-sync-dot, .cp-sync[data-state='json'] .cp-sync-dot { background: var(--st-warn); }
-  .cp-sync[data-state='both'] { border-left-color: var(--st-danger); }
+  .cp-sync[data-state='both'] { background: var(--st-danger-bg); }
   .cp-sync[data-state='both'] .cp-sync-dot { background: var(--st-danger); }
   .cp-bar { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
   .cp-gap { flex: 1; }

@@ -2,6 +2,7 @@
   import { resultsStore, modelStore, uiStore } from '../../lib/store';
   import { t, i18n } from '../../lib/i18n';
   import { reviewModel, buildArtifact, type ReviewModelResponse, type ReviewFinding } from '../../lib/ai/client';
+  import { artifactView } from '../../lib/ai/results-view';
 
   let showSection = $state(false);
   let loading = $state(false);
@@ -28,6 +29,7 @@
         results as any,
         modelStore.nodes.size,
         modelStore.elements.size,
+        artifactView(),
       );
 
       response = await reviewModel(artifact, i18n.locale);

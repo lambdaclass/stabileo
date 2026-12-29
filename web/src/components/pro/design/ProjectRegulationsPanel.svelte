@@ -426,8 +426,8 @@
     background: var(--st-surface-3);
     color: var(--st-text);
   }
-  .notice.warning { border-left: 2px solid var(--st-warn); }
-  .notice.error { border-left: 2px solid var(--st-danger); }
+  .notice.warning { background: var(--st-warn-bg); border-radius: var(--st-radius); }
+  .notice.error { background: var(--st-danger-bg); border-radius: var(--st-radius); }
   .notice p { margin: 0.25rem 0; }
   .notice strong { color: var(--st-text); }
   .req-solve { font-weight: 600; }

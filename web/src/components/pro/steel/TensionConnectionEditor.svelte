@@ -342,7 +342,7 @@
   .tc-table { width: 100%; border-collapse: collapse; font-size: 0.64rem; }
   .tc-table th, .tc-table td { padding: 2px 4px; border-bottom: 1px solid var(--st-hair); text-align: left; }
   .tc-table .num { font-family: var(--st-mono); text-align: right; white-space: nowrap; }
-  .tc-clause { color: var(--st-text-3); font-size: 0.58rem; }
+  .tc-clause { color: var(--st-text-3); font-size: 0.62rem; }
   .tc-refused { color: var(--st-warn); }
   .tc-warn { color: var(--st-warn); }
   .tc-joint { margin: 4px 0; text-align: left; white-space: normal; }

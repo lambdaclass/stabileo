@@ -299,10 +299,10 @@
   .tm-csv { min-height: 22px; padding: 0.1rem 0.5rem; font-size: 0.62rem; }
   .tm-opts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 6px; font-size: 0.62rem; color: var(--st-text-2); }
   .tm-opts label { display: inline-flex; gap: 4px; align-items: center; }
-  .tm-basis { margin-left: auto; font-size: 0.6rem; color: var(--st-text-3); }
-  .tm-src { font-size: 0.6rem; color: var(--st-text-3); white-space: nowrap; }
-  .tm-mm { font-size: 0.6rem; color: var(--st-text-3); }
+  .tm-basis { margin-left: auto; font-size: 0.62rem; color: var(--st-text-3); }
+  .tm-src { font-size: 0.62rem; color: var(--st-text-3); white-space: nowrap; }
+  .tm-mm { font-size: 0.62rem; color: var(--st-text-3); }
   .tm-link { cursor: pointer; text-decoration: underline; }
-  .tm-cap { margin: 4px 0; font-size: 0.6rem; color: var(--st-text-3); }
+  .tm-cap { margin: 4px 0; font-size: 0.62rem; color: var(--st-text-3); }
   .tm-first td { border-top: 1px solid var(--st-surface-3); }
 </style>

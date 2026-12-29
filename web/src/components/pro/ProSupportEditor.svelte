@@ -147,5 +147,5 @@
   .se-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .se-mono { font-family: var(--st-mono); }
   button { padding: 1px 6px; font-size: 0.62rem; background: transparent; color: var(--st-text-2); border: 1px solid var(--st-hair); border-radius: 3px; cursor: pointer; }
-  .se-unit { color: var(--st-text-3); font-size: 0.58rem; white-space: nowrap; }
+  .se-unit { color: var(--st-text-3); font-size: 0.62rem; white-space: nowrap; }
 </style>

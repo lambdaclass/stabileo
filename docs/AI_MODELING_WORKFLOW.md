@@ -13,16 +13,13 @@ The correct framing is:
 The repo already contains:
 
 - an in-product AI drawer in [`web/src/components/AiDrawer.svelte`](../web/src/components/AiDrawer.svelte)
-- frontend AI client calls in [`web/src/lib/ai/client.ts`](../web/src/lib/ai/client.ts)
-- backend AI routes in [`ai-backend/src/main.rs`](../ai-backend/src/main.rs)
-- build/edit loop tests in [`web/src/lib/ai/__tests__/build-model.test.ts`](../web/src/lib/ai/__tests__/build-model.test.ts)
+- the assistant itself in the browser: prompts, tools and the validation of what it proposes live in [`web/src/lib/ai`](../web/src/lib/ai), and [`browser-provider.ts`](../web/src/lib/ai/browser-provider.ts) is the one path every request of the drawer takes
+- two ways to reach a model from there: the person's own key, sent from the browser to the provider, or Stabileo's service, which relays the request and bills it ([`specs/services/ai.md`](../specs/services/ai.md)). The backend never reads a model's structure
+- build/edit loop tests in [`web/src/lib/ai/__tests__/build-model.test.ts`](../web/src/lib/ai/__tests__/build-model.test.ts), and the register of what failed and what guards it in [`testing/docs/AI_FAILURES.md`](../testing/docs/AI_FAILURES.md)
 
-Current backend routes:
+The earlier service in [`ai-backend/src/main.rs`](../ai-backend/src/main.rs) is legacy. Its routes (`POST /api/ai/build-model`, `review-model`, `explain-diagnostic`, `interpret-results`) are reached only when the build sets `VITE_AI_BACKEND_URL` and the person has no key, which no deployment of this repository does. That path does not carry the mode of the request, the app's commands or the question of scope; the client keeps Ask from changing the model there, and refuses Modify.
 
-- `POST /api/ai/build-model`
-- `POST /api/ai/review-model`
-- `POST /api/ai/explain-diagnostic`
-- `POST /api/ai/interpret-results`
+What the client exposes and nothing in the app calls today: `explainDiagnostic` and `interpretResults` in [`client.ts`](../web/src/lib/ai/client.ts), and the read tools `results_summary` and `failed_checks` in [`capabilities/read-tools.ts`](../web/src/lib/ai/capabilities/read-tools.ts). The drawer makes one request per message and gives the model its results as a digest that says which load case, combination or envelope they are of. They are kept, with their tests, for an assistant that reads results in several steps.
 
 ## The Workflow
 
