@@ -5173,8 +5173,12 @@ function createModelStore() {
       // specified) on sections WITHOUT canonical geometry: on a geometry-backed
       // section the derived values are outputs of the polygons, and writing
       // rectangle-formula numbers over them is how a catalogue IPE ends up
-      // displaying a rectangle's area in the table.
-      if (data.shape === undefined && sec.canonical?.kind !== 'geometry-backed') {
+      // displaying a rectangle's area in the table. Nor on an edit that brings its own
+      // area and inertias, nor on a section of several profiles: a pair has an overall
+      // b×h and no shape, and is no rectangle.
+      const bringsItsOwn = [data.a, data.iy, data.iz].every((v) => v !== undefined && Number.isFinite(v) && v > 0);
+      const assembly = updated.composition !== undefined && updated.composition.arrangement !== 'single';
+      if (data.shape === undefined && !bringsItsOwn && !assembly && sec.canonical?.kind !== 'geometry-backed') {
         const b = data.b ?? sec.b;
         const h = data.h ?? sec.h;
         if (b !== undefined && h !== undefined && b > 0 && h > 0 && (data.b !== undefined || data.h !== undefined)) {

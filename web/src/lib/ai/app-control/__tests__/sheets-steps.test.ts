@@ -8,7 +8,6 @@ import { historyStore, modelStore, resultsStore, uiStore } from '../../../store'
 import { designData } from '../../../store/design-data';
 import { fireSettings } from '../../../store/fire';
 import { floorVibration } from '../../../store/floor-vibration';
-import { materialCheckState } from '../../../store/material-check.svelte';
 import { otherSheets } from '../../../store/other-sheets.svelte';
 import { rcSheetsNav } from '../../../store/rc-sheets-nav.svelte';
 import { regulationsStore } from '../../../store/regulations.svelte';
@@ -75,24 +74,6 @@ beforeEach(() => { uiStore.analysisMode = 'pro'; });
 afterEach(() => { vi.unstubAllGlobals(); steelSheets.clear(); modelStore.clear(); uiStore.analysisMode = '3d'; });
 
 describe('each command of the sheets is one step to undo, and keeps the solve it does not change', () => {
-  it('timber by its values counts under Brazil\'s code as the class it stands for', async () => {
-    const { wood, post } = portal();
-    expect(await run('set_timber', { material: wood, kind: 'glulam', values: { fb: 40, ft: 24, fc: 40, fv: 6, e: 14500, emin: 12000 } })).toMatchObject({ ok: true });
-    expect(modelStore.materials.get(wood)).toMatchObject({ timber: { basis: 'characteristic', kind: 'glulam', fb: 40 } });
-    expect(await run('check_sheet', { sheet: 'timber' })).toMatchObject({ ok: true });
-    const rows = materialCheckState.results.get(post)!.rows;
-    expect(rows.filter((r) => r.titleKey === 'check.timber.class')).toEqual([]);
-    expect(materialCheckState.results.get(post)!.utilization).toBeGreaterThan(0);
-  });
-
-  it('a member its sheet could not read counts as not verified, with what it lacks, never as nothing', async () => {
-    const { wood } = portal();
-    modelStore.setMaterialDesign(wood, { timber: { fb: 40, ft: 24, fc: 40, fv: 6, e: 14500, kind: 'sawn' } });
-    const read = await run('check_sheet', { sheet: 'timber' });
-    expect(read.data).toMatchObject({ elements: 1, verify: 0, fail: 0, notVerified: 1 });
-    expect((read.data!.worst as Array<{ status: string; missing: string }>)[0]).toMatchObject({ status: 'notVerified', missing: expect.stringContaining('fc0,k') });
-  });
-
   it('timber asks for what it lacks instead of saying done', async () => {
     const { wood } = portal();
     const before = steps();

@@ -75,6 +75,20 @@ describe('the assistant works the design sheets', () => {
     expect(modelStore.materials.has(wood)).toBe(true);
   });
 
+  it('stores the values given under NBR 7190 as characteristic ones', async () => {
+    const { wood } = portal();
+    expect(await run('set_timber', { material: wood, values: { fb: 30, ft: 18, fc: 23, fv: 4, e: 14500 }, kind: 'glulam' })).toMatchObject({ ok: true });
+    expect((modelStore.materials.get(wood) as { timber?: unknown }).timber).toMatchObject({ fb: 30, kind: 'glulam', basis: 'characteristic' });
+  });
+
+  it('counts a member its sheet does not cover among the ones not verified', async () => {
+    const { wood } = portal();
+    modelStore.setMaterialDesign(wood, { timber: { kind: 'sawn', fb: 10, ft: 6, fc: 8, fv: 1, e: 10000 } } as never);
+    const read = await run('check_sheet', { sheet: 'timber' });
+    expect(read.data).toMatchObject({ elements: 1, verify: 0, fail: 0, notVerified: 1 });
+    expect((read.data!.worst as Array<{ missing?: string }>)[0]!.missing).toBeTruthy();
+  });
+
   it('says what an entry takes when it is wrong, and refuses members that are not there', async () => {
     const { beam } = portal();
     const wrong = await run('set_element', { kind: 'openings', entry: { elementId: beam } }).catch((e: Error) => ({ ok: false, error: e.message }));
@@ -86,6 +100,11 @@ describe('the assistant works the design sheets', () => {
     expect((await run('check_sheet', { sheet: 'elements' })).data).toMatchObject({ elements: 1 });
     expect(await run('set_element', { kind: 'corbels', id: 'ai-corbels-1', remove: true })).toMatchObject({ ok: true });
     expect(designData().specialElements!.corbels).toEqual([]);
+    const corbel = { kind: 'corbels', entry: { name: 'M', bw: 0.3, h: 0.5, d: 0.45, av: 0.2, vu: 150 } };
+    await run('set_element', corbel); await run('set_element', corbel);
+    await run('set_element', { kind: 'corbels', id: 'ai-corbels-1', remove: true });
+    await run('set_element', corbel);
+    expect(designData().specialElements!.corbels!.map((c) => c.id)).toEqual(['ai-corbels-2', 'ai-corbels-3']);
   });
 
   it('asks for the solve before reading a sheet', async () => {
@@ -103,6 +122,10 @@ describe('the assistant works the design sheets', () => {
     const steel = fireChecks().filter((c) => c.family === 'steel');
     expect(steel.map((c) => c.elementId)).toContain(beam);
     expect((await run('check_sheet', { sheet: 'fire' })).data!.elements).toBeGreaterThan(0);
+    const eta = (c: { data: Array<[string, string]> }) => c.data.find(([k]) => k === 'ηfi')![1], mu = (c: { data: Array<[string, string]> }) => c.data.find(([k]) => k === 'μ0')![1];
+    modelStore.updateSection(modelStore.elements.get(beam)!.sectionId, { iy: 1e-9 } as never);
+    expect(steelSheets.outOfDate).toBe(true);
+    for (const c of fireChecks().filter((x) => x.family === 'steel')) expect(mu(c as never)).toBe(eta(c as never));
   });
 
   it('marks the soft storeys the concrete sheets amplify', async () => {

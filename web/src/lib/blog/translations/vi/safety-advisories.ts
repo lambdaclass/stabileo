@@ -1269,9 +1269,17 @@ const body: PostBody = {
           "Bản phát hành sau 0.6.4"
         ],
         ["SA-2026-133", "Hãy kiểm tra lại cốt thép dầm chịu lực dọc, kể cả tiết diện chữ T và L. Tình trạng thiếu độ dẻo có thể đã bị bỏ sót.", "Cao", "Bản phát hành sau 0.6.4"],
+        ["SA-2026-134", "Ứng suất ở mặt trên và mặt dưới của tấm và vỏ đã được hiển thị ở mặt đối diện trong bảng kết quả, sổ tính và bản đồ màu. Hãy đọc lại các giá trị này.", "Cao", "Bản phát hành sau 0.6.4"],
         ["SA-2026-135", "Stabileo AI đã đảo chiều tải phân bố mà nó thêm vào các thanh 2D vẽ từ phải sang trái. Tính lại không sửa được lỗi này: hãy kiểm tra và sửa dấu của các tải đó, rồi thực hiện lại phân tích và kiểm tra thiết kế.", "Nghiêm trọng", "Bản phát hành sau 0.6.4"],
         ["SA-2026-136", "Trong các dự án 2D của Basic vẽ trong mặt phẳng XZ hoặc YZ, một phần tải trọng nút không được đưa vào phép tính hoặc tác dụng theo hướng khác. Hãy tính lại, so sánh phản lực với tải trọng, rồi thực hiện lại các tổ hợp và kiểm tra thiết kế.", "Nghiêm trọng", "Bản phát hành sau 0.6.4"],
-        ["SA-2026-137", "Các dự án 2D của Basic trong mặt phẳng XZ hoặc YZ, và các mô hình 3D được chuyển sang 2D, có thể đã giữ những nút tự do và khiến các thanh không có lực. Hãy tính lại; nếu mô hình đến từ 3D, hãy chuyển lại sang 2D. Sau đó thực hiện lại các tổ hợp và kiểm tra thiết kế.", "Nghiêm trọng", "Bản phát hành sau 0.6.4"]
+        ["SA-2026-137", "Các dự án 2D của Basic trong mặt phẳng XZ hoặc YZ, và các mô hình 3D được chuyển sang 2D, có thể đã giữ những nút tự do và khiến các thanh không có lực. Hãy tính lại; nếu mô hình đến từ 3D, hãy chuyển lại sang 2D. Sau đó thực hiện lại các tổ hợp và kiểm tra thiết kế.", "Nghiêm trọng", "Bản phát hành sau 0.6.4"],
+        ["SA-2026-138", "Ống chữ nhật và ống tròn có mối hàn được kiểm tra theo CIRSOC 301 trong khi phải theo CIRSOC 302: cường độ cao hơn khoảng 6 %, và lực cắt có thể thay đổi nhiều hơn. Hãy chạy lại kiểm tra thép và xem lại các thanh đạt với độ dư nhỏ.", "Cao", "Bản phát hành sau 0.6.4"],
+        ["SA-2026-139", "Trong PRO, một cặp thép góc được chấp nhận trong phần kiểm tra thép thay cho một cặp khác đã được tính với diện tích và mô men quán tính của hình chữ nhật đặc: chuyển vị và ứng suất nhỏ hơn thực tế, và nội lực phân phối sai trong kết cấu siêu tĩnh. Hãy mở dự án, tính lại và kiểm tra các thanh lân cận.", "Nghiêm trọng", "Bản phát hành sau 0.6.4"],
+        ["SA-2026-140", "Độ võng giữa các nút của thanh có hệ số mô men quán tính, hoặc có tiết diện liên hợp quy đổi theo vật liệu khác, được đọc với mô men quán tính đầy đủ nên nhỏ hơn thực tế. Nội lực không đổi. Hãy tính lại và kiểm tra độ võng.", "Cao", "Bản phát hành sau 0.6.4"],
+        ["SA-2026-141", "Độ võng của thanh có đoạn lệch cứng được vẽ từ nút đến nút: nhỏ hơn thực tế khi đoạn lệch kéo dài thanh, lớn hơn khi rút ngắn thanh. Hãy tính lại và kiểm tra độ võng.", "Cao", "Bản phát hành sau 0.6.4"],
+        ["SA-2026-142", "Kết cấu 3D có đầu thanh được giải phóng và thiếu một gối đỡ cần thiết, có thể xoay toàn khối, từng được tính mà không có cảnh báo. Nay kết cấu đó bị từ chối. Hãy tính lại và nếu bị từ chối, hãy thêm gối đỡ còn thiếu.", "Cao", "Bản phát hành sau 0.6.4"],
+        ["SA-2026-143", "Thép góc đôi AISC, diện tích chịu cắt và kết cấu phẳng hoặc dàn bị đọc sai từ tệp STAAD.Pro, phần lớn không có thông báo. Hãy nhập lại tệp: tính lại không sửa được dự án.", "Cao", "Bản phát hành sau 0.6.4"],
+        ["SA-2026-144", "Sàn vẽ ở z = 0 trong PRO, chưa có lưới và gối đỡ, có thể bị dựng đứng khi chuyển sang Basic 3D rồi quay lại, và được tính như vách. Nếu khung nhìn 3D cho thấy sàn đứng, hãy vẽ lại.", "Cao", "Bản phát hành sau 0.6.4"]
       ]
     },
     {

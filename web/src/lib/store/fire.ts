@@ -82,12 +82,12 @@ const isVertical = (id: number) => {
   return !!a && !!b && Math.hypot(b.x - a.x, (b.y ?? 0) - (a.y ?? 0)) < 0.05;
 };
 
-/** Each steel member's cold utilization: the CIRSOC 301 check's, or the steel sheets' under any other code; a member they left without a ratio counts as fully used. */
+/** Each steel member's cold utilization: the CIRSOC 301 check's, or the steel sheets' under any other code; a member they left without a ratio, or sheets not up to date, count as fully used. */
 function coldUtilizations(): Array<{ elementId: number; u: number }> {
-  if (steelSheets.sheet && !steelSheets.outOfDate && steelSheets.code !== 'cirsoc301-2018') {
-    return steelSheets.sheet.groups.flatMap((g) => g.members.map((m) => ({ elementId: m.elementId, u: m.ratio ?? 1 })));
-  }
-  return verificationStore.steel.map((v) => ({ elementId: v.elementId, u: steelUtilization(v) }));
+  if (steelSheets.code === 'cirsoc301-2018') return verificationStore.steel.map((v) => ({ elementId: v.elementId, u: steelUtilization(v) }));
+  const current = steelSheets.outOfDate ? null : steelSheets.sheet;
+  if (current) return current.groups.flatMap((g) => g.members.map((m) => ({ elementId: m.elementId, u: m.ratio ?? 1 })));
+  return verificationStore.steel.map((v) => ({ elementId: v.elementId, u: 1 }));
 }
 
 export function fireChecks(): FireCheck[] {
