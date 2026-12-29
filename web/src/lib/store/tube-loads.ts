@@ -17,6 +17,7 @@ const lengthOf = (e: { nodeI: number; nodeJ: number }) => {
 /** Largest compression stress at x over the active combinations, MPa; null without results. */
 function compressionAt(elementId: number, x: number): number | null {
   const e = modelStore.elements.get(elementId)!, s = modelStore.sections.get(e.sectionId)!, L = lengthOf(e);
+  if (!(s.a > 0) || !(s.iy! > 0) || !(s.iz > 0)) return null;
   let sets = [...activePerCombo3D().values()];
   const single = sets.length === 0 ? activeResultSet3D() : null;
   if (single) sets = [single];

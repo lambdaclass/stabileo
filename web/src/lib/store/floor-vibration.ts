@@ -6,12 +6,12 @@ import { steelShape } from './steel-shape';
 import { evaluateDiagramAt } from '../engine/diagrams-3d';
 import { isCompositeCase } from '../engine/loads/combination-cases';
 import { assessFloor, COMFORT, dampingOf, liveShare, slabInertia, uncrackedInertia, type AssessedMode, type VibrationVerdict } from '../engine/codes/brazil/nbr8800/floor-vibration';
-import type { FloorVibrationSettings } from '../model/floor-vibration';
+import { floorVibrationOf, type FloorVibrationSettings } from '../model/floor-vibration';
 import { floorBays, type FloorBayGeometry } from '../steel-sheets/floor-bays';
 import type { SheetPiece } from '../steel-sheets/sheet';
 import type { BeamSpec } from '../engine/codes/brazil/nbr8800/composite-beam';
 
-export type FloorSettings = Required<Omit<FloorVibrationSettings, 'tc' | 'mass'>> & Pick<FloorVibrationSettings, 'tc' | 'mass'>;
+export type FloorSettings = Required<Omit<FloorVibrationSettings, 'tc' | 'hF' | 'mass'>> & Pick<FloorVibrationSettings, 'tc' | 'hF' | 'mass'>;
 export type FloorGap = 'irregular' | 'slab' | 'mass' | 'section';
 
 export interface FloorVibrationRow {
@@ -24,11 +24,11 @@ export interface FloorVibrationRow {
 }
 
 export function floorSettings(level: string): FloorSettings {
-  return { use: 'office', criterion: 'peak', ceiling: false, partitions: false, openPlan: false, light: false, hF: 0, ...designData().steelSheets?.vibration?.[level] };
+  return { use: 'office', criterion: 'peak', ceiling: false, partitions: false, openPlan: false, light: false, ...designData().steelSheets?.vibration?.[level] };
 }
 
 export function setFloorSettings(level: string, patch: { [K in keyof FloorVibrationSettings]?: FloorVibrationSettings[K] | undefined }): void {
-  const d = designData().steelSheets, next = Object.fromEntries(Object.entries({ ...d?.vibration?.[level], ...patch }).filter(([, v]) => v !== undefined));
+  const d = designData().steelSheets, next = floorVibrationOf({ [level]: { ...d?.vibration?.[level], ...patch } })?.[level] ?? {};
   patchOwnDesignData({ steelSheets: { ...d, vibration: { ...d?.vibration, [level]: next } } });
 }
 
@@ -61,12 +61,12 @@ function assess(bay: FloorBayGeometry, secondary: readonly SheetPiece[], main: r
   if (bay.irregular) return gap('irregular');
   if (!tc) return gap('slab');
   if (mass === undefined) return gap('mass');
-  const slab = { tc, hF: s.hF || (spec?.deck?.hF ?? 0), light: s.light };
-  const inertia = (pieces: readonly SheetPiece[], L: number, spacing: number) => {
-    const each = pieces.map((p) => { const sec = modelStore.sections.get(p.sectionId), shape = sec && steelShape(sec as never, 250); return shape && shape.iy > 0 && shape.a > 0 ? uncrackedInertia(shape, slab, L, spacing) : 0; });
+  const slab = { tc, hF: s.hF ?? spec?.deck?.hF ?? 0, light: s.light };
+  const inertia = (pieces: readonly SheetPiece[], L: number, spacing: number, oneSided: boolean) => {
+    const each = pieces.map((p) => { const sec = modelStore.sections.get(p.sectionId), shape = sec && steelShape(sec as never, 250); return shape && shape.iy > 0 && shape.a > 0 ? uncrackedInertia(shape, slab, L, spacing, oneSided) : 0; });
     return Math.min(...each);
   };
-  const Ib = inertia(secondary, bay.Lb, bay.b), Ip = main && inertia(main, bay.spacings * bay.b, bay.Lb);
+  const Ib = inertia(secondary, bay.Lb, bay.b, bay.edge === 'secondary'), Ip = main && inertia(main, bay.spacings * bay.b, bay.Lb, bay.edge === 'main');
   if (!Ib || (main && !Ip)) return gap('section');
   const modes = assessFloor({ ...s, mass, Lb: bay.Lb, b: bay.b, Ib, Is: slabInertia(slab), spacings: bay.spacings, Ip: Ip ?? 0, np: bay.np, nb: bay.nb, edge: bay.edge }, s.criterion);
   const rank = (m: AssessedMode) => (m.verdict === 'fail' ? 2 : m.verdict === 'outside' ? 1 : 0);
@@ -85,7 +85,7 @@ export function floorVibration(pieces: readonly SheetPiece[]): FloorVibrationRow
     const key = JSON.stringify([bay.level, secondary.map((p) => p.sectionId), main?.map((p) => p.sectionId), bay.Lb.toFixed(2), bay.b.toFixed(2), bay.spacings, bay.edge, !!bay.irregular]);
     const read = assess(bay, secondary, main), old = rows.get(key);
     if (!old) rows.set(key, { key, level: bay.level, bay, secondaries: [secondary], ...(main ? { main } : {}), ...read });
-    else rows.set(key, { ...(weight(read) > weight(old) ? { ...old, ...read, bay, ...(main ? { main } : {}) } : old), secondaries: [...old.secondaries, secondary] });
+    else rows.set(key, { ...(weight(read) > weight(old) ? { key, level: bay.level, bay, ...(main ? { main } : {}), ...read } : old), secondaries: [...old.secondaries, secondary] });
   }
   return [...rows.values()];
 }

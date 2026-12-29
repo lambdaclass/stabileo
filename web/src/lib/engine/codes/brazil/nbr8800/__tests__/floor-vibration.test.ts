@@ -61,6 +61,8 @@ describe('NBR 8800:2024 Annex I', () => {
     const s = { a: 8e-3, iy: 1.6e-4, h: 0.4 }, slab = { tc: 0.08, hF: 0.06, light: false }, area = 2.25 / (200 / 38) * 0.08;
     const y = (8e-3 * 0.2 + area * 0.5) / (8e-3 + area);
     expect(uncrackedInertia(s, slab, 9, 3)).toBeCloseTo(1.6e-4 + 8e-3 * (y - 0.2) ** 2 + area * 0.08 ** 2 / 12 + area * (0.5 - y) ** 2, 12);
+    const edge = 1.125 / (200 / 38) * 0.08, ye = (8e-3 * 0.2 + edge * 0.5) / (8e-3 + edge);
+    expect(uncrackedInertia(s, slab, 9, 3, true)).toBeCloseTo(1.6e-4 + 8e-3 * (ye - 0.2) ** 2 + edge * 0.08 ** 2 / 12 + edge * (0.5 - ye) ** 2, 12);
     expect(slabInertia({ tc: 0.08, light: true })).toBeCloseTo(0.08 ** 3 / 12 * 22 / 200, 14);
   });
 });

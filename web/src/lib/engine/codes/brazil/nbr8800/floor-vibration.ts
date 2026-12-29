@@ -66,9 +66,9 @@ export function assessFloor(f: FloorBay, criterion: 'peak' | 'response'): Assess
 /** I.1.7: E over the dynamic modulus of normal or light concrete. */
 export const dynamicRatio = (light: boolean): number => 200 / (light ? 22 : 38);
 
-/** The uncracked composite inertia of Table I.1's note, m⁴ of steel, with the slab the width of L.2.2.1. */
-export function uncrackedInertia(s: { a: number; iy: number; h: number }, slab: { tc: number; hF: number; light: boolean }, L: number, spacing: number): number {
-  const area = Math.min(L / 4, spacing) / dynamicRatio(slab.light) * slab.tc, arm = s.h / 2 + slab.hF + slab.tc / 2;
+/** The uncracked composite inertia of Table I.1's note, m⁴ of steel, with the slab the width of L.2.2.1: half of it for a beam with slab on one side only. */
+export function uncrackedInertia(s: { a: number; iy: number; h: number }, slab: { tc: number; hF: number; light: boolean }, L: number, spacing: number, oneSided = false): number {
+  const area = Math.min(L / 4, spacing) * (oneSided ? 0.5 : 1) / dynamicRatio(slab.light) * slab.tc, arm = s.h / 2 + slab.hF + slab.tc / 2;
   return s.iy + area * slab.tc ** 2 / 12 + s.a * area / (s.a + area) * arm ** 2;
 }
 

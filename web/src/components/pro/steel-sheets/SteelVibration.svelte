@@ -15,7 +15,8 @@
   const FLAGS = ['ceiling', 'partitions', 'openPlan', 'light'] as const;
 
   function setNumber(level: string, key: 'tc' | 'hF' | 'mass', e: Event) {
-    const raw = (e.currentTarget as HTMLInputElement).value, v = Number(raw);
+    const field = e.currentTarget as HTMLInputElement, raw = field.value, v = Number(raw);
+    if (field.validity.rangeUnderflow || field.validity.rangeOverflow) { field.reportValidity(); field.value = String(floorSettings(level)[key] ?? ''); return; }
     if (raw === '' || Number.isFinite(v)) setFloorSettings(level, { [key]: raw === '' ? undefined : v });
   }
   const set = (level: string, patch: FloorVibrationSettings) => setFloorSettings(level, patch);
@@ -41,7 +42,7 @@
           </select>
         </label>
         <label>{t('vib.tc')} <input type="number" min="0.03" max="1" step="0.01" value={s.tc ?? ''} onchange={(e) => setNumber(level, 'tc', e)} data-testid="vib-tc" /></label>
-        <label>{t('vib.hF')} <input type="number" min="0" max="0.5" step="0.01" value={s.hF} onchange={(e) => setNumber(level, 'hF', e)} data-testid="vib-hf" /></label>
+        <label>{t('vib.hF')} <input type="number" min="0" max="0.5" step="0.01" value={s.hF ?? ''} onchange={(e) => setNumber(level, 'hF', e)} data-testid="vib-hf" /></label>
         <label>{t('vib.mass')} <input type="number" min="20" max="5000" step="10" value={s.mass ?? ''} onchange={(e) => setNumber(level, 'mass', e)} data-testid="vib-mass" /></label>
         {#each FLAGS as f (f)}
           {#if f !== 'openPlan' || s.use === 'office'}<label><input type="checkbox" checked={s[f]} onchange={(e) => set(level, { [f]: e.currentTarget.checked })} data-testid="vib-{f}" /> {t(`vib.${f}`)}</label>{/if}

@@ -15,9 +15,10 @@
   const num = (s: string) => { const v = Number(s.replace(',', '.').replace('−', '-')); return s.trim() !== '' && Number.isFinite(v) ? v : undefined; };
   const stateKey = (s: string) => (s === 'ok' ? 'mat.state.ok' : s === 'nearLimit' ? 'mat.state.near' : s === 'fail' ? 'mat.state.fail' : 'mat.state.none');
   const needs = $derived(f.kind === 'transverse' ? ['b1', 't1', 'Fy1', 'N'] : ['t1', 'N']);
+  const lengthOf = (id: number) => { const e = modelStore.elements.get(id)!, a = modelStore.nodes.get(e.nodeI)!, b = modelStore.nodes.get(e.nodeJ)!; return Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0)); };
   function save() {
     const v = Object.fromEntries(['x', 'P', 'b1', 't1', 'Fy1', 'N'].map((k) => [k, num(f[k]!)])), positive = needs.filter((k) => k !== 'Fy1').every((k) => (v[k] ?? 0) > 0);
-    if (!f.el || !v.P || (v.x ?? -1) < 0 || !positive) { note = t('sel.ui.missing'); return; }
+    if (!f.el || !v.P || (v.x ?? -1) < 0 || v.x! > lengthOf(Number(f.el)) + 1e-6 || !positive) { note = t('sel.ui.missing'); return; }
     const id = `tl-${Date.now().toString(36)}`;
     saveEntry('tubeLoads', { id, elementId: Number(f.el), kind: f.kind as 'transverse' | 'longitudinal' | 'cap', x: v.x!, P: v.P, t1: v.t1!, N: v.N!, ...(f.kind === 'transverse' ? { b1: v.b1!, ...(v.Fy1 && v.Fy1 > 0 ? { Fy1: v.Fy1 } : {}), ...(opposed ? { opposed } : {}) } : {}), ...(f.kind === 'cap' ? { walls: f.walls === '1' ? 1 as const : 2 as const } : {}), ...(side ? { side } : {}) });
     note = ''; selected = id;

@@ -83,4 +83,26 @@ describe('floor vibration read from the model', () => {
     expect(floorSettings(LEVEL)).toMatchObject({ use: 'ward', criterion: 'response', tc: 0.1 });
     expect(floorSettings('+8.00')).toMatchObject({ use: 'office', criterion: 'peak' });
   });
+
+  it('a main beam at the edge of the floor has slab on one side only', () => {
+    floor();
+    for (const id of ids.filter((x) => { const e = modelStore.elements.get(x)!; return [e.nodeI, e.nodeJ].some((n) => modelStore.nodes.get(n)!.y > 8); })) modelStore.removeElement(id);
+    ids = ids.filter((x) => modelStore.elements.has(x));
+    solve();
+    setFloorSettings(LEVEL, { tc: 0.08, hF: 0.06 });
+    const row = floorVibration(pieces())[0]!, slab = { tc: 0.08, hF: 0.06, light: false };
+    expect(row.bay.edge).toBe('main');
+    expect(row.Ip).toBeCloseTo(uncrackedInertia(I, slab, 9, 8, true), 12);
+    expect(row.Ib).toBeCloseTo(uncrackedInertia(I, slab, 8, 3), 12);
+  });
+
+  it('leaves out a slab or a mass outside the ranges a saved project keeps', () => {
+    floor(); solve();
+    setFloorSettings(LEVEL, { tc: 0.08, mass: 350 });
+    setFloorSettings(LEVEL, { mass: 0, hF: -1 });
+    expect(floorSettings(LEVEL)).toMatchObject({ tc: 0.08 });
+    expect(floorSettings(LEVEL).mass).toBeUndefined();
+    expect(floorSettings(LEVEL).hF).toBeUndefined();
+    expect(Number.isFinite(floorVibration(pieces())[0]!.governing!.f0)).toBe(true);
+  });
 });

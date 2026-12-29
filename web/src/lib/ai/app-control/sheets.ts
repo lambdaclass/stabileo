@@ -40,16 +40,16 @@ const solved = () => !!activeResultSet3D() && !designCombinationsWithheld();
 export function sheetReading(sheet: CheckedSheet): CommandEnd {
   if (!refreshSheets()) return unsolved();
   const all = sheetElements(sheet).map((e) => {
-    const worst = [...e.rows].sort((a, b) => (b.ratio ?? -1) - (a.ratio ?? -1))[0], stop = e.rows.find((r) => r.status === 'notVerified');
+    const worst = [...e.rows].sort((a, b) => (b.ratio ?? -1) - (a.ratio ?? -1))[0], stop = e.rows.find((r) => r.status === 'notVerified' || r.status === 'unsupported');
     return {
       element: e.name, status: elementStatus(e), ratio: elementRatio(e),
       ...(worst ? { governs: `${worst.titleKey ? t(worst.titleKey) : worst.title}, ${worst.code} ${worst.clause}` } : {}),
       ...(stop ? { missing: stop.titleKey ? t(stop.titleKey) : stop.title } : {}),
     };
   });
-  const of = (s: string) => all.filter((e) => e.status === s).length, bad = { fail: 0, notVerified: 1, nearLimit: 2 } as Record<string, number>;
+  const of = (s: string) => all.filter((e) => e.status === s).length, verify = of('ok') + of('nearLimit'), bad = { fail: 0, notVerified: 1, unsupported: 1, nearLimit: 2 } as Record<string, number>;
   const worst = [...all].sort((a, b) => (bad[a.status] ?? 3) - (bad[b.status] ?? 3) || (b.ratio ?? 0) - (a.ratio ?? 0)).slice(0, 12);
-  return { ok: true, data: { sheet, elements: all.length, verify: of('ok') + of('nearLimit'), fail: of('fail'), notVerified: of('notVerified'), worst, testing: t('rcSheets.testingNotice') } };
+  return { ok: true, data: { sheet, elements: all.length, verify, fail: of('fail'), notVerified: all.length - verify - of('fail'), worst, testing: t('rcSheets.testingNotice') } };
 }
 
 const COMPOSITE = {
@@ -73,9 +73,9 @@ function setComposite(s: S): CommandEnd {
 function setTimber(s: S): CommandEnd {
   const material = [...modelStore.materials.values()].find((x) => x.id === s.material);
   if (s.material !== undefined && !material) return nothing();
-  const byClass = timberRegulation().code.startsWith('nbr'), grade = nbr7190Class(s.class as string | undefined);
+  const byClass = timberRegulation().code === 'nbr-7190', grade = nbr7190Class(s.class as string | undefined);
   if (grade && !byClass) return refuse('strength classes are of NBR 7190-1; this project\'s timber code takes values');
-  if (material && (grade || s.values)) modelStore.setMaterialDesign(material.id, { timber: grade ? nbr7190Reference(grade, (s.kind as TimberReference['kind']) ?? 'sawn') : { kind: 'sawn', ...(s.values as object) } as TimberReference });
+  if (material && (grade || s.values)) modelStore.setMaterialDesign(material.id, { timber: grade ? nbr7190Reference(grade, (s.kind as TimberReference['kind']) ?? 'sawn') : { kind: (s.kind as TimberReference['kind']) ?? 'sawn', ...(s.values as object), ...(byClass ? { basis: 'characteristic' as const } : {}) } as TimberReference });
   const service = { ...(s.humidity !== undefined ? { humidity: s.humidity as 1 | 2 | 3 | 4 } : {}), ...(s.wet !== undefined ? { wet: s.wet as boolean } : {}) };
   if (Object.keys(service).length) patchDesignData({ timber: { ...(designData().timber ?? { wet: false }), ...service } });
   return { ok: true, data: { code: timberRegulation().code } };
@@ -143,8 +143,15 @@ const ENTRIES = {
 type EntryKind = keyof typeof ENTRIES;
 const ENTRY_KINDS = Object.keys(ENTRIES) as EntryKind[];
 
+function freeId(kind: EntryKind): string {
+  const taken = new Set((designData().specialElements?.[kind] ?? []).map((e) => e.id));
+  let n = taken.size + 1;
+  while (taken.has(`ai-${kind}-${n}`)) n++;
+  return `ai-${kind}-${n}`;
+}
+
 function particularElement(s: S): CommandEnd {
-  const kind = s.kind as EntryKind, id = (s.id as string | undefined) ?? `ai-${kind}-${(designData().specialElements?.[kind]?.length ?? 0) + 1}`;
+  const kind = s.kind as EntryKind, id = (s.id as string | undefined) ?? freeId(kind);
   if (s.remove === true) {
     if (!designData().specialElements?.[kind]?.some((e) => e.id === id)) return nothing();
     if (kind === 'infills') removeInfillStruts(id);

@@ -70,6 +70,19 @@ describe('a composite beam through its construction stages', () => {
     expect(deflectionCheckRows().get(id!)).toMatchObject({ code: 'nbr-8800', clause: 'Tabela B.1' });
   });
 
+  it('reads the same rows with the member drawn backwards or turned half a turn about its axis', () => {
+    const rows = (change: (id: number) => void) => {
+      const [id] = beam({ ...slab, construction: 'unshored' });
+      patchDesignData({ composite: { beforeHardening: [dead] } });
+      change(id!);
+      solve(); runMaterialChecks();
+      return row(id!, 'serviceStress')?.demand;
+    };
+    const straight = rows(() => {});
+    expect(rows((id) => { const e = modelStore.elements.get(id)!; modelStore.updateElement(id, { nodeI: e.nodeJ, nodeJ: e.nodeI } as never); })).toBeCloseTo(straight!, 3);
+    expect(rows((id) => modelStore.updateElement(id, { rollAngle: 180 } as never))).toBeCloseTo(straight!, 3);
+  });
+
   it('shored: every action on the composite section, one member or cut in four', () => {
     for (const parts of [1, 4]) {
       const ids = beam({ ...slab, construction: 'shored' }, parts);
