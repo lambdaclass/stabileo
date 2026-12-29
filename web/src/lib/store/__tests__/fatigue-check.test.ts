@@ -7,10 +7,12 @@ import { fatigueOf, MEMBER_DETAILS, detailId } from '../../model/fatigue';
 import { fatigueTable } from '../../steel-sheets/fatigue-table';
 import { steelPieces } from '../../steel-sheets/pieces';
 import type { SheetPiece } from '../../steel-sheets/sheet';
+import { failingApart } from '../steel-sheets-failing.svelte';
 import { fatigueRows, fatigueSettings, setFatigue, setFatigueDetail } from '../fatigue-check';
 import { hoggingFields, hoggingOf } from '../composite-hogging-fields';
 import { deserializeProject, serializeProject } from '../file';
 import { modelStore } from '../model.svelte';
+import { regulationsStore } from '../regulations.svelte';
 import { resultsStore } from '../results.svelte';
 import { uiStore } from '../ui.svelte';
 
@@ -100,6 +102,21 @@ describe('fatigue read from the model', () => {
     for (const line of table.rows) expect(line).toHaveLength(table.header.length);
     setFatigueDetail([beam], undefined);
     expect(fatigueRows(pieces())).toEqual([]);
+  });
+
+  it('a piece that fails is counted at the foot of the sheets, only under the code that checks it', () => {
+    const useSteel = (id: string) => { regulationsStore.requestChange('steel', id); regulationsStore.applyPending('designRegulation'); };
+    const before = regulationsStore.roles.steel.adapterId!, failing = () => failingApart(pieces()).find((f) => f.tab === 'fatigue')!.fail;
+    runway();
+    setFatigue({ cases: [down], cycles: 1e9 }); setFatigueDetail([beam], { detail: '3.7' });
+    expect(fatigueRows(pieces())[0]!.verdict).toBe('fail');
+    try {
+      expect(failing()).toBe(0);
+      useSteel('nbr8800-2024');
+      expect(failing()).toBe(1);
+      setFatigue({ cycles: 10000 });
+      expect(failing()).toBe(0);
+    } finally { useSteel(before); }
   });
 
   it('few cycles need no check', () => {

@@ -46,9 +46,12 @@ test('@smoke fatigue reads a detail and its cycles, and a composite beam takes t
   await page.getByTestId('fat-case-2').check();
   await expect(row).toHaveAttribute('data-verdict', 'fail');
   await expect(row).toContainText('39.9');
+  const failures = page.locator('.fb.foot');
+  await expect(failures.getByTestId('failures-steel-fatigue')).toBeVisible();
   await page.getByTestId('fat-cycles').fill('10000');
   await page.getByTestId('fat-cycles').press('Tab');
   await expect(row).toHaveAttribute('data-verdict', 'ok');
+  await expect(failures.getByTestId('failures-steel-fatigue')).toHaveCount(0);
   if (process.env.FAT_SHOT) await page.screenshot({ path: process.env.FAT_SHOT });
 
   await page.getByTestId('steel-tab-composite').click();
@@ -61,6 +64,7 @@ test('@smoke fatigue reads a detail and its cycles, and a composite beam takes t
   await page.getByTestId('hog-joint').selectOption('seat');
   await expect(page.getByTestId('hog-bolt')).toBeVisible();
   await page.getByTestId('mat-composite-save').click();
+  await expect(failures.getByTestId('failures-steel-composite')).toContainText('1');
   await page.getByTestId('mat-composite-member').selectOption({ index: 2 });
   await expect(page.getByTestId('hog-as')).toHaveCount(0);
   await page.getByTestId('mat-composite-member').selectOption({ index: 1 });

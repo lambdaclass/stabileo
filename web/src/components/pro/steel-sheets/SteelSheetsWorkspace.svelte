@@ -50,10 +50,10 @@
   let level = $state('');
   let failingOnly = $state(false);
   $effect(() => {
-    const role = steelFailingNav.pending;
-    if (!role) return;
+    const asked = steelFailingNav.pending;
+    if (!asked) return;
     steelFailingNav.clear();
-    untrack(() => { tab = role; failingOnly = true; proposedOnly = false; level = ''; openKey = null; });
+    untrack(() => { tab = asked; failingOnly = isRoleTab(asked); proposedOnly = false; level = ''; openKey = null; });
   });
   let proposedOnly = $state(false);
   let openKey = $state<string | null>(null);
