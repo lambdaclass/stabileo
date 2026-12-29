@@ -29,12 +29,18 @@ import { composedGeometry } from '../section/composed-geometry';
 import type { DrawnSection } from '../section/drawn';
 import type { ElementForces3D } from './types-3d';
 
-export interface StationStress { elementId: number; x: number; sigmaMax: number; sigmaMin: number; basis: 'geometry' | 'bounds' }
+/** `basis` is 'none', with no σ (NaN), at a station whose section has no outline to read it on. */
+export interface StationStress { elementId: number; x: number; sigmaMax: number; sigmaMin: number; basis: 'geometry' | 'bounds' | 'none' }
 
 /** How a section turns (N, My, Mz) in its own axes (`onSection`) into the extremes of σ. */
 export type SectionStressModel = ((n: number, my: number, mz: number) => { max: number; min: number }) & { basis: 'geometry' | 'bounds' };
 
-interface SectionLike {
+/** One section's model, or for a member of variable section the model at each station. */
+export type MemberStressModel = SectionStressModel | ((t: number) => SectionStressModel | null);
+
+const alongMember = (m: MemberStressModel): m is (t: number) => SectionStressModel | null => !('basis' in m);
+
+export interface SectionLike {
   a: number; iy?: number; iz: number; b?: number; h?: number;
   canonical?: { kind?: string; geometry?: CanonicalGeometry; composite?: boolean };
   drawn?: DrawnSection;
@@ -122,15 +128,11 @@ export function mapStressModel(sec: SectionLike, radii: number): SectionStressMo
 }
 
 /** The stations of one member, `n` equally spaced (ends included) or the critical ones, with σmax and σmin at each. */
-/**
- * `model` is one section's, or for a member of variable section the section's at each station
- * (`section/variable.ts`); a station with no model is skipped.
- */
-export function memberStationStresses(ef: ElementForces3D, model: SectionStressModel | ((t: number) => SectionStressModel | null), n: StationSpec = 5): StationStress[] {
+export function memberStationStresses(ef: ElementForces3D, model: MemberStressModel, n: StationSpec = 5): StationStress[] {
   const out: StationStress[] = [];
   for (const t of stationTs(ef, n)) {
-    const m = typeof model === 'function' && !('basis' in model) ? (model as (t: number) => SectionStressModel | null)(t) : model as SectionStressModel;
-    if (!m) continue;
+    const m = alongMember(model) ? model(t) : model;
+    if (!m) { out.push({ elementId: ef.elementId, x: t * ef.length, sigmaMax: NaN, sigmaMin: NaN, basis: 'none' }); continue; }
     const s = onSection(extractForcesAtStation(ef, t));
     const r = m(s.n, s.my, s.mz);
     out.push({ elementId: ef.elementId, x: t * ef.length, sigmaMax: r.max, sigmaMin: r.min, basis: m.basis });
