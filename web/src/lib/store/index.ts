@@ -34,6 +34,7 @@ import { seismicState } from './seismic-design.svelte';
 import { seismicMemberCheckRows } from '../engine/design/check-rows-families';
 import { is3DWorkspace } from '../utils/workspace';
 import { shouldProjectModelToXZ } from '../geometry/coordinate-system';
+import { definesPlates } from '../model/physical/plate';
 // Registering the design-code adapters at store-wiring time guarantees the registry
 // is populated before any component queries it. Importing for side effects only.
 import '../engine/design/adapters/cirsoc201-adapter';
@@ -296,7 +297,7 @@ verificationStore._setServiceabilityProvider((elementId) => {
 
 // Let uiStore ask modelStore whether the current model is flat 2D, without
 // importing modelStore directly (which would create a circular dependency).
-uiStore._setModelFlatnessProvider(() => shouldProjectModelToXZ({
+uiStore._setModelFlatnessProvider(() => !definesPlates(modelStore.model.groups) && shouldProjectModelToXZ({
   nodes: modelStore.nodes.values(),
   supports: modelStore.supports.values(),
   loads: modelStore.loads,

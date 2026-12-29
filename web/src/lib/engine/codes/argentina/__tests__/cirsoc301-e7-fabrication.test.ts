@@ -16,13 +16,13 @@ const base = (p: Partial<SteelDesignParams>): SteelDesignParams => ({
 });
 
 describe('E.7 — Q for each shape', () => {
-  it('RHS 200 × 100 × 3, case 6: E.7.18 with f = Fy on the deep walls', () => {
-    // Flats 191 and 91 mm (b − 3t): 191/3 = 63,7 > 1,40·√(E/Fy) = 40,8, 91/3 = 30,3 below it.
-    // be = 1,91·3·29,173·(1 − 0,38/63,67·29,173) = 138,05 mm; Ag = 1764 mm² (sharp corners);
-    // Qa = (1764 − 2·(191 − 138,05)·3)/1764 = 0,8199 (E.7.16).
+  it('RHS 200 × 100 × 3, CIRSOC 302-2005 4.2.7 with f = φc·Fcr on the deep walls, seamed', () => {
+    // Flats 191 and 91 mm (b − 3t): 191/3 = 63,7 > 1,30·√(E/Fy) = 37,9, 91/3 = 30,3 below it.
+    // KL/r = 1000/41,92 = 23,85, λc = 0,2603, Fcr = 228,43 MPa, f = 0,80·Fcr = 182,74 MPa, √(E/f) = 33,082;
+    // be = 1,91·3·33,082·(1 − 0,415/63,67·33,082) = 148,68 mm; Qa = (1764 − 2·(191 − 148,68)·3)/1764 = 0,8561.
     const r = checkSteelCompression(base({ A: 1764e-6, Iz: 9.0e-6, Iy: 3.1e-6, h: 0.2, b: 0.1, tw: 0.003, tf: 0.003, shape: 'RHS' }), 50);
-    expect(r.Q).toBeCloseTo(0.8199, 4);
-    expect(r.clauseRef).toBe('E.7');
+    expect(r.Q).toBeCloseTo(0.8561, 4);
+    expect(r.clauseRef).toBe('4.2');
     expect(r.notEvaluatedMessage).toBeUndefined();
   });
 
@@ -127,7 +127,7 @@ describe('rolled or welded: evaluated at both when the section does not declare 
     expect(v.fabrication.welded.ratio).toBeCloseTo(198.5 / 196.551, 4);
     expect(v.fabrication.rolled.status).toBe('warn');
     expect(v.fabrication.welded.status).toBe('fail');
-    expect(v.steps.join('\n')).toContain('depende de si el perfil es laminado o soldado');
+    expect(v.steps.join('\n')).toContain('depende de cómo está hecho el perfil');
   });
 
   it('declared, the same member has one verdict', () => {

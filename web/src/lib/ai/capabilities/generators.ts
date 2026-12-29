@@ -1,6 +1,6 @@
 import type { ActionParams, BuildAction } from './actions';
 import { Builder, resolveSection, resolveSupport, sectionToJson, type Snapshot } from './builder';
-import { DEFAULT_GRADES, type EditAids, fitMaterials } from './changes/refs';
+import { DEFAULT_GRADES, type EditAids, fitMaterials, projectSteel } from './changes/refs';
 import { entries, nextIn } from './changes/snap';
 import { AiActionError, choice } from './limits';
 import { defaultColumnSection, defaultSection, trussSection } from './sections';
@@ -17,6 +17,8 @@ export function generateBeam(p: ActionParams['create_beam']): Snapshot {
   b.addSupport(n2, resolveSupport(p.support_right, 'rollerX', false));
   if (nonZero(p.q)) b.addDistributedLoad(eid, p.q);
   if (nonZero(p.p_tip)) b.addNodalLoad2d(n2, 0, p.p_tip);
+  if (nonZero(p.p_mid)) b.addPointLoad2d(eid, p.span / 2, p.p_mid);
+  if (nonZero(p.p)) b.addPointLoad2d(eid, p.p_at!, p.p);
   return b.toSnapshot();
 }
 
@@ -28,6 +30,7 @@ export function generateCantilever(p: ActionParams['create_cantilever']): Snapsh
   b.addSupport(n1, 'fixed');
   if (nonZero(p.q)) b.addDistributedLoad(eid, p.q);
   if (nonZero(p.p_tip)) b.addNodalLoad2d(n2, 0, p.p_tip);
+  if (nonZero(p.p)) b.addPointLoad2d(eid, p.p_at!, p.p);
   return b.toSnapshot();
 }
 
@@ -214,7 +217,10 @@ export function generateMultiStoryFrame3d(p: ActionParams['create_multi_story_fr
 }
 
 export function executeAction(a: BuildAction, aids: EditAids = DEFAULT_GRADES): Snapshot {
-  const snap = generate(a), steel = snap.materials;
+  const snap = generate(a);
+  const grade = projectSteel(aids);
+  if (grade) snap.materials = entries(snap, 'materials').map(([id, m]) => (id === 1 ? [1, { id: 1, ...grade }] : [id, m]));
+  const steel = snap.materials;
   fitMaterials(snap, aids);
   if (snap.materials !== steel) {
     const used = new Set(entries(snap, 'elements').map(([, e]) => e.materialId));

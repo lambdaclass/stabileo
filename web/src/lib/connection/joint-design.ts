@@ -27,6 +27,7 @@
  * the conservative one: the joint is only as designed as its least-designed part.
  */
 
+import type { JointCodeId } from './provisions';
 import { jointDemands, boltShearDemandKN, boltTensionDemandKN, type ComboResults, type JointDemands } from './joint-demands';
 import { designBoltedJoint, type BoltLayoutChoice, type BoltedJointDesign, type JointDesignState } from './bolted-joint';
 import { plateForLayout, type PlateResult } from './plate-geometry';
@@ -36,6 +37,8 @@ import { designTypology, defaultParams, type Typology, type TypologyContext, typ
 
 export interface JointDesignInput {
   nodeId: number;
+  /** The steel code; CIRSOC 301 when absent. */
+  code?: JointCodeId;
   /** Members meeting here — the list `detectJoints` produces. */
   elementIds: readonly number[];
   elements: ReadonlyMap<number, { id: number; nodeI: number; nodeJ: number }>;
@@ -102,9 +105,9 @@ export function designJoint(input: JointDesignInput): JointDesign {
   const pairs = demands.boltPairs.filter((p) => p.tensionKN > 0 || p.shearKN > 0);
   let bolts = designBoltedJoint(input.bolts ?? null, input.plate ?? {}, pairs.length > 0
     ? { shearKN: pairs[0]!.shearKN, tensionKN: pairs[0]!.tensionKN }
-    : { shearKN: boltShearDemandKN(demands) ?? undefined, tensionKN: boltTensionDemandKN(demands) ?? undefined });
+    : { shearKN: boltShearDemandKN(demands) ?? undefined, tensionKN: boltTensionDemandKN(demands) ?? undefined }, input.code);
   for (const p of pairs.slice(1)) {
-    const next = designBoltedJoint(input.bolts ?? null, input.plate ?? {}, { shearKN: p.shearKN, tensionKN: p.tensionKN });
+    const next = designBoltedJoint(input.bolts ?? null, input.plate ?? {}, { shearKN: p.shearKN, tensionKN: p.tensionKN }, input.code);
     if (worstRatio(next) > worstRatio(bolts)) bolts = next;
   }
 
@@ -122,6 +125,7 @@ export function designJoint(input: JointDesignInput): JointDesign {
   const weld = input.weld
     ? designFilletWeld({
         ...input.weld,
+        code: input.code,
         demandKN: input.weld.demandKN ?? boltShearDemandKN(demands) ?? undefined,
       })
     : null;
@@ -131,7 +135,7 @@ export function designJoint(input: JointDesignInput): JointDesign {
   // A typology carries its own bolts, plates and welds: with one chosen, the loose bolt group is
   // read only when it was chosen too.
   const typology = input.typology && input.typologyContext
-    ? designTypology(input.typology.kind, input.typologyContext, { ...defaultParams(input.typology.kind), ...input.typology.params }, input.typology.mainId)
+    ? designTypology(input.typology.kind, { code: input.code, ...input.typologyContext }, { ...defaultParams(input.typology.kind), ...input.typology.params }, input.typology.mainId)
     : null;
   const parts: JointDesignState[] = typology && !input.bolts ? [] : [bolts.state];
   if (weld) parts.push(weld.state);

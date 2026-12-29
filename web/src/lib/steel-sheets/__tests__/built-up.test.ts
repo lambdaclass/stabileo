@@ -26,6 +26,11 @@ describe('pairs of angles back to back', () => {
     expect(pairsOf('IPE', 10)).toEqual([]);
   });
 
+  it('is not made of an angle whose centroid the catalogue does not give', () => {
+    expect(pairOf('AISC L6x4x1/2', 10)).toBeNull();
+    expect(pairsOf('AISCL', 10)).toEqual([]);
+  });
+
   it('is tried only after every single profile of the family, and only when the project allows it', () => {
     const singles = searchOrder('L', { builtUp: false, gapMm: 10 });
     const all = searchOrder('L', { builtUp: true, gapMm: 10 });

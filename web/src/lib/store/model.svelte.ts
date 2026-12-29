@@ -82,6 +82,8 @@ import { solveCasesOnly2D, solveCasesOnly3D } from '../engine/solver-service';
 import { computeInfluenceLine as computeInfluenceLineFn } from '../engine/influence-service';
 import { checkStretch, checkPosition, editKeepsPlace, loadedLength } from '../model/loads/load-stretch';
 import { to2D, remapNodalLoad2D, remapMoment2D, type DrawPlane } from '../geometry/plane-projection';
+import { asPlaneSupport, spaceSupportInPlane } from '../geometry/plane-support';
+import { tp } from '../i18n';
 import { type Element3DMetadata, type MemberOffset } from '../model/element-3d-metadata';
 import type { ModelProvenance } from '../model/provenance';
 export type { MemberOffset, MemberOffsetVec } from '../model/element-3d-metadata';
@@ -90,7 +92,7 @@ import { requirePlanarPointMoment } from '../engine/member-point-loads';
 import { memberFrame3D } from '../engine/member-loads';
 import { hasMemberOffset } from '../engine/member-offsets';
 import { transverseSign } from '../engine/transverse-sign-2d';
-import { planarNodalMoment, type PlanarMomentFields } from '../engine/planar-point-load';
+import type { PlanarMomentFields } from '../engine/planar-point-load';
 import { plainDeepCopy } from '../utils/plain-deep-copy';
 // Cycle-safe: switch-2d imports this module, but resetSwitchBackup is a
 // hoisted function declaration and is only ever CALLED at runtime (clear(),
@@ -1230,7 +1232,6 @@ function createModelStore() {
 
   const normalize2DSupportType = (type: SupportType): SupportType =>
     type === 'rollerY' ? 'rollerZ' : type;
-  const canonicalLoadFz = (load: Partial<NodalLoad>): number => load.fz ?? load.fy ?? 0;
   function writePlanarMoment(data: PlanarMomentFields, moment: number | undefined): void {
     delete data.mz;
     if ('enteredZeroMoment' in data) delete data.enteredZeroMoment;
@@ -1320,14 +1321,7 @@ function createModelStore() {
         return { type: 'distributed', data: { id: d.id, elementId: d.elementId, qI, qJ, caseId: d.caseId, ...interval } };
       }
       if (plane === 'xy') return l;
-      if (l.type === 'nodal') {
-        const d = l.data;
-        const f = remapNodalLoad2D(plane, d.fx, canonicalLoadFz(d), 0);
-        const data = { ...d, fx: f.fx, fz: f.fy };
-        const moment = planarNodalMoment(d);
-        if (moment !== null) writePlanarMoment(data, remapMoment2D(plane, 0, 0, moment ?? 0));
-        return { ...l, data };
-      }
+      // A planar nodal load is told in the drawing plane, as the canvas draws it and as every other planar load is read: read as global X, Y and about Z, its vertical force and its moment have no place off XY and are lost.
       if (l.type === 'nodal3d') {
         const d = l.data;
         const f = remapNodalLoad2D(plane, d.fx, d.fy, d.fz);
@@ -1386,16 +1380,12 @@ function createModelStore() {
       }
     }
 
-    // Remap 3D supports to 2D equivalents
-    const sup3dTo2d: Record<string, string> = {
-      'fixed3d': 'fixed', 'pinned3d': 'pinned', 'spring3d': 'spring',
-      'rollerXZ': 'rollerX', 'rollerXY': 'rollerX', 'rollerYZ': 'rollerX',
-      'custom3d': 'pinned',
-    };
     const remappedSupports = new Map<number, any>();
     for (const [id, sup] of model.supports) {
-      const type2d = sup3dTo2d[sup.type] ?? sup.type;
-      remappedSupports.set(id, { ...sup, type: type2d });
+      const kind = spaceSupportInPlane(plane, sup);
+      if (kind === null) throw new ModelInputError(tp('svc.customSupportOffPlane', { node: sup.nodeId, plane: plane.toUpperCase() }));
+      if (kind === 'none') continue;
+      remappedSupports.set(id, kind ? asPlaneSupport(sup, kind) : { ...sup, type: sup.type === 'spring3d' ? 'spring' : sup.type });
     }
 
     // Connectors are pure node-id + stiffness pairs — no geometry to remap.
@@ -2067,7 +2057,7 @@ function createModelStore() {
     setElementDesign(elemId: number, patch: { composite?: Element['composite'] }): void {
       const elem = model.elements.get(elemId);
       if (!elem) return;
-      _pushUndoSilent?.();
+      if (!_undoBatching) _pushUndoDesign?.();
       const plain = { ...($state.snapshot(elem) as Element), ...JSON.parse(JSON.stringify(patch)) } as Element;
       if ('composite' in patch && patch.composite === undefined) delete plain.composite;
       model.elements.set(elemId, plain);
@@ -2078,7 +2068,7 @@ function createModelStore() {
     setMaterialDesign(materialId: number, patch: { timber?: Material['timber'] }): void {
       const mat = model.materials.get(materialId);
       if (!mat) return;
-      _pushUndoSilent?.();
+      if (!_undoBatching) _pushUndoDesign?.();
       const plain = { ...($state.snapshot(mat) as Material), ...JSON.parse(JSON.stringify(patch)) } as Material;
       if ('timber' in patch && patch.timber === undefined) delete plain.timber;
       model.materials.set(materialId, plain);
@@ -2225,12 +2215,22 @@ function createModelStore() {
       const sameRest = JSON.stringify(model.deflectionLimits ?? null) === JSON.stringify(s.deflectionLimits ?? null)
         && JSON.stringify(model.designDecisions ?? null) === JSON.stringify(s.designDecisions ?? null);
       const stored = new Map(s.elements.map(([id, v]) => [id, v as Partial<Element>]));
-      const checkOnlyMoved = [...model.elements].filter(([id, e]) => STEEL_CHECK_FIELDS.some((f) => JSON.stringify(e[f] ?? null) !== JSON.stringify(stored.get(id)?.[f] ?? null)));
-      if (sameGroups && sameDesign && sameRest && checkOnlyMoved.length === 0) return;
+      const checkFields = [...STEEL_CHECK_FIELDS, 'composite'] as const;
+      const checkOnlyMoved = [...model.elements].filter(([id, e]) => checkFields.some((f) => JSON.stringify(e[f] ?? null) !== JSON.stringify(stored.get(id)?.[f] ?? null)));
+      const timberOf = new Map(s.materials.map(([id, v]) => [id, (v as Partial<Material>).timber]));
+      const timberMoved = [...model.materials].filter(([id, m]) => timberOf.has(id) && JSON.stringify(m.timber ?? null) !== JSON.stringify(timberOf.get(id) ?? null));
+      if (sameGroups && sameDesign && sameRest && checkOnlyMoved.length === 0 && timberMoved.length === 0) return;
+      if (timberMoved.length) {
+        for (const [id, m] of timberMoved) {
+          const { timber: _now, ...rest } = m, was = timberOf.get(id);
+          model.materials.set(id, { ...rest, ...(was ? { timber: JSON.parse(JSON.stringify(was)) } : {}) } as Material);
+        }
+        model.materials = new Map(model.materials);
+      }
       if (checkOnlyMoved.length) {
         for (const [id, e] of checkOnlyMoved) {
           const next: Record<string, unknown> = { ...e };
-          for (const f of STEEL_CHECK_FIELDS) {
+          for (const f of checkFields) {
             const v = stored.get(id)?.[f];
             if (v === undefined) delete next[f]; else next[f] = JSON.parse(JSON.stringify(v));
           }
@@ -5173,8 +5173,12 @@ function createModelStore() {
       // specified) on sections WITHOUT canonical geometry: on a geometry-backed
       // section the derived values are outputs of the polygons, and writing
       // rectangle-formula numbers over them is how a catalogue IPE ends up
-      // displaying a rectangle's area in the table.
-      if (data.shape === undefined && sec.canonical?.kind !== 'geometry-backed') {
+      // displaying a rectangle's area in the table. Nor on an edit that brings its own
+      // area and inertias, nor on a section of several profiles: a pair has an overall
+      // b×h and no shape, and is no rectangle.
+      const bringsItsOwn = [data.a, data.iy, data.iz].every((v) => v !== undefined && Number.isFinite(v) && v > 0);
+      const assembly = updated.composition !== undefined && updated.composition.arrangement !== 'single';
+      if (data.shape === undefined && !bringsItsOwn && !assembly && sec.canonical?.kind !== 'geometry-backed') {
         const b = data.b ?? sec.b;
         const h = data.h ?? sec.h;
         if (b !== undefined && h !== undefined && b > 0 && h > 0 && (data.b !== undefined || data.h !== undefined)) {

@@ -31,6 +31,8 @@ export interface StaadState {
   F: number;
   imperial: boolean;
   zUp: boolean;
+  /** `SET SHEAR`: the analysis leaves shear deformation out. */
+  noShear: boolean;
   joints: Map<number, Vec3>;
   members: Map<number, StaadMember>;
   shells: Map<number, StaadShell>;
@@ -51,6 +53,9 @@ export interface StaadState {
   references: Map<string, StaadCase>;
   combinations: Array<{ id: string; number: number; title: string; factors: Array<[number, number]>; line: number }>;
   userTables: Map<string, XSection>;
+  groups: Map<string, number[]>;
+  /** What the file's first line says it is: a plane, a floor or a truss keeps only some of the freedoms of each joint. */
+  structure: 'SPACE' | 'PLANE' | 'FLOOR' | 'TRUSS';
   pdelta: boolean;
   /** The kind of load the data lines of the current case are. */
   sub: string;

@@ -6,12 +6,18 @@
   import { steelSheets } from '../../../lib/store/steel-sheets.svelte';
   import { coldFormedSizing } from '../../../lib/store/cold-formed-sizing.svelte';
   import { checkFamily, coldFormedGeometryOf } from '../../../lib/engine/codes/argentina/cirsoc303';
+  import { COLD_FORMED_CODES, coldFormedCodeOf } from '../../../lib/engine/codes/cold-formed-codes';
   import { COLD_FORMED_SIZING_FAMILIES, profileOfAlternative, type SizingAlternative, type SizingRank } from '../../../lib/engine/codes/argentina/cirsoc303-sizing';
   import type { ProfileFamily } from '../../../lib/data/steel-profiles';
 
   let { groupKey, ids }: { groupKey: string; ids: readonly number[] } = $props();
 
   const cold = $derived(ids.length > 0 && ids.every((id) => coldFormedGeometryOf(modelStore.sections.get(modelStore.elements.get(id)?.sectionId ?? -1))));
+  const code = $derived(coldFormedCodeOf(steelSheets.code));
+  const text = $derived.by(() => {
+    const info = code && COLD_FORMED_CODES[code];
+    return (key: string) => (info?.clauses ? tp(`s100.ui.sizing.${key}`, { code: info.name }) : t(`c303.ui.sizing.${key}`));
+  });
   const criteria = $derived(coldFormedSizing.criteria);
   const result = $derived(coldFormedSizing.resultFor(groupKey));
   const failure = $derived(coldFormedSizing.errorFor(groupKey));
@@ -48,10 +54,10 @@
   }
 </script>
 
-{#if cold}
+{#if cold && code}
   <details class="cfs" data-testid="cold-formed-sizing">
-    <summary>{t('c303.ui.sizing.title')}{#if result}<span class="dim"> · {result.chosen ?? t('c303.ui.sizing.noneChosen')}</span>{/if}</summary>
-    <p class="note">{t('c303.ui.sizing.note')}</p>
+    <summary>{text('title')}{#if result}<span class="dim"> · {result.chosen ?? t('c303.ui.sizing.noneChosen')}</span>{/if}</summary>
+    <p class="note">{text('note')}</p>
     <fieldset>
       <legend>{t('c303.ui.sizing.families')}</legend>
       {#each COLD_FORMED_SIZING_FAMILIES as f (f)}

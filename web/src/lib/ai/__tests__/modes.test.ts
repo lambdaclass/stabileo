@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AI_MODES, MODE_NOTE, slashMode } from '../modes';
+import { setLocale, t } from '../../i18n';
 import { SCOPE_KEPT_NOTE, SCOPE_NOTE } from '../capabilities';
 import { buildModel } from '../browser-provider';
 
@@ -142,5 +143,27 @@ describe('a mode chosen in the composer', () => {
     bodies.length = 1;
     await ask('a portal frame', { mayAskScope: true }, null);
     expect(bodies[0]!.tools!.map((t) => t.name)).not.toContain('choose_scope');
+  });
+});
+
+describe('a mode can be typed as the app shows it, in each of its languages', () => {
+  const AI_LANGUAGES = ['en', 'es', 'pt', 'de', 'fr', 'it', 'nl', 'hu', 'tr', 'ru', 'pl', 'id', 'vi', 'ja', 'ko', 'zh'] as const;
+  const SHOWN = [['build', 'ai.mode.build'], ['modify', 'ai.mode.modify'], ['review', 'ai.mode.review'], ['ask', 'ai.mode.ask']] as const;
+  afterEach(async () => { await setLocale('en'); });
+
+  it.each(AI_LANGUAGES)('%s: model, modify, review and ask', async (code) => {
+    await setLocale(code);
+    for (const [mode, key] of SHOWN) {
+      const name = t(key);
+      expect(name, `${code} ${key}`).not.toBe(key);
+      const word = /^[\p{L}]+/u.exec(name)![0];
+      expect(slashMode(`/${word} x`), `${code}: /${word}`).toEqual({ mode, rest: 'x' });
+      expect(slashMode(`/${word.toLocaleUpperCase(code)} x`), `${code}: upper case`).toEqual({ mode, rest: 'x' });
+    }
+  });
+
+  it('a word that names no mode in the language on screen is text, as before', async () => {
+    await setLocale('it');
+    expect(slashMode('/qualcosa di diverso')).toBeNull();
   });
 });

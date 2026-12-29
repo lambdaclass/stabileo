@@ -8,6 +8,7 @@ import type { DrawnPart, DrawnSection, DrawnShape, Pt } from '../../../section/d
 import { isPlainObject } from '../actions';
 import { AiActionError } from '../limits';
 import { orClosest, profileCalled } from '../profile-names';
+import { refuseUnknown } from './define-material';
 
 const MAX_DIMENSION_M = 10;
 const MAX_PARTS = 60;
@@ -117,6 +118,7 @@ function drawnFields(input: Record<string, unknown>, rotationDeg: number, name: 
 function declaredFields(input: Record<string, unknown>, rotationDeg: number, name: string | undefined): SectionFields {
   const p = input.properties;
   if (!isPlainObject(p)) throw new AiActionError('section properties must be an object {a, iy, iz, j}');
+  refuseUnknown(p, ['a', 'iy', 'iz', 'j'], 'section properties');
   const a = positive(p.a, 'a'), iz = positive(p.iz ?? p.iy, 'iz'), iy = positive(p.iy ?? p.iz, 'iy');
   const j = p.j === undefined ? undefined : positive(p.j, 'j');
   if (iy + iz < a ** 2 / (2 * Math.PI) * 0.999) throw new AiActionError(`section iy + iz is ${iy + iz} m⁴, less than any shape of ${a} m² can have; a is in m² and iy, iz, j in m⁴, so 1 cm⁴ is 1e-8`);
@@ -126,10 +128,29 @@ function declaredFields(input: Record<string, unknown>, rotationDeg: number, nam
 
 export type MaterialOf = (ref: unknown) => { id: number; e: number; nu: number };
 
+const ALWAYS = ['name', 'rotation_deg'] as const;
+/** A catalogue profile written with its values half remembered is the profile: they are let through and the catalogue's are used. */
+const REMEMBERED = ['a', 'iy', 'iz', 'j', 'h', 'b', 'tw', 'tf', 't'] as const;
+
+/** The fields a section given this way takes; null for a shape that is none of the known ones, which is said by its own refusal. */
+export function sectionKeys(input: Record<string, unknown>): readonly string[] | null {
+  if (input.profile !== undefined) return [...ALWAYS, 'profile', 'arrangement', 'gap_mm', ...REMEMBERED];
+  if (input.shape !== undefined) {
+    const asked = typeof input.shape === 'string' ? input.shape.trim().toLowerCase() : '';
+    const def = SECTION_SHAPES.find((s) => s.id === PLAIN_SHAPES[asked] || s.id.toLowerCase() === asked);
+    return def ? [...ALWAYS, 'shape', ...def.params.map((p) => p.id), 'a', 'iy', 'iz', 'j'] : null;
+  }
+  if (Array.isArray(input.parts)) return [...ALWAYS, 'parts', 'material'];
+  if (input.properties !== undefined) return [...ALWAYS, 'properties'];
+  return [...ALWAYS, ...REMEMBERED];
+}
+
 /** What a section the assistant names or describes is, written as the app's own section dialog writes it. */
 export function sectionFields(raw: unknown, materialOf: MaterialOf): SectionFields {
   const input = typeof raw === 'string' ? { name: raw } : raw;
   if (!isPlainObject(input)) throw new AiActionError('a section must be a name or an object');
+  const takes = sectionKeys(input);
+  if (takes) refuseUnknown(input, takes, 'a section');
   const name = typeof input.name === 'string' && input.name.trim() ? input.name.trim() : undefined;
   const rotation = input.rotation_deg === undefined ? 0 : Number(input.rotation_deg);
   if (!Number.isFinite(rotation)) throw new AiActionError('section rotation_deg must be a number');

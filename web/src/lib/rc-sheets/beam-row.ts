@@ -11,7 +11,8 @@ import { ConcurrentDemand, type ConcurrentSectionDemand } from '../engine/concur
 import { transverseSpacingLimits } from '../codes/cirsoc201/transverse-spacing';
 import { proposeSkin } from '../codes/cirsoc201/skin';
 import { mainBarCoverMm } from '../codes/cirsoc201/cover';
-import { barArea, beamFaceWithBars, faceBars, faceLayout, groupsArea, groupsLabel, moreStirrup, proposeBeamFace, proposeStirrups, roundDown, stirrupsLabel } from './bars';
+import { barArea, beamFaceWithBars, faceBars, faceLayout, groupsArea, groupsLabel, moreStirrup, proposeBeamFace, proposeStirrups, roundDown, rowsInTwo, stirrupsLabel } from './bars';
+import { oneBarMore } from './bars';
 import type { Fmt } from './format';
 import { beamSeismic, seismicBeamDiameters, type Seismic } from './seismic';
 import { CRITERION, critOf, withCriterion, type Criteria } from './criteria';
@@ -361,7 +362,7 @@ function bumpFace(groups: BarGroup[], d: BeamDemand, c: BeamContext, sd: number)
 function finerFace(groups: BarGroup[], d: BeamDemand, c: BeamContext, sd: number): BarGroup[] {
   const cur = groups.find((g) => g.count > 0)?.dia ?? 16;
   const pool = LONG(c).filter((x) => x < cur);
-  return proposeBeamFace(groupsArea(groups), d.b, d.h, c.cover, sd, pool.length ? pool : LONG(c));
+  return pool.length ? proposeBeamFace(groupsArea(groups), d.b, d.h, c.cover, sd, pool) : oneBarMore(groups);
 }
 
 /** Vs beyond 0.66·√f'c·bw·d (§22.5.1.2): no stirrup helps, only a larger section. */
@@ -437,7 +438,7 @@ export function improveSeismic(a: BeamAdopted, s: Pick<ReturnType<typeof beamSei
 export function searchFaces(a: BeamAdopted, bottom: number, top: number, d: Pick<BeamDemand, 'b' | 'h'>, c: BeamContext, ok: (x: BeamAdopted) => boolean): BeamAdopted | null {
   const sd = a.stirrups.dia;
   const dias = LONG(c).sort((p, q) => p - q);
-  const inTwo = (g: BarGroup[]) => faceLayout(g, d.b, c.cover, sd).fits && new Set(faceBars(g, d.b, c.cover, sd).map((x) => x.row)).size <= 2;
+  const inTwo = (g: BarGroup[]) => rowsInTwo(g, d.b, c.cover, sd).fits;
   const hanger = groupsArea([{ count: 2, dia: hangerBar(c) }]);
   const faces = (need: number): BarGroup[][] => {
     const lo = Math.max(need, hanger), hi = 3 * lo;

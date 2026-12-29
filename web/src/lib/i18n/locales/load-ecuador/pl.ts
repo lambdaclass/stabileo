@@ -125,6 +125,11 @@ const messages: Translations = {
   "loads.nec.seismic.derivation.torsion": "Skręcanie przypadkowe: masa przesunięta o ±{e} % największego wymiaru kondygnacji (§6.3.6).",
   "loads.nec.seismic.note.modalIgnored": "Żądana analiza modalna nie jest używana: ten plan stosuje metodę statyczną NEC-SE-DS (§6.3).",
   "loads.nec.seismic.note.notCovered": "Nie generuje się składowej pionowej (§3.4), współczynnika Ax nieregularności skrętnej (§6.3.7), efektów P-Δ (§6.3.8) ani kontroli przemieszczeń międzykondygnacyjnych (§6.3.9): sprawdź je osobno.",
+  "regulations.name.necAc": "NEC-SE-AC ({edition})",
+  "steelSheet.country.EC": "Ekwador",
+  "steelSheet.necAc.basis": "{clause}: NEC-SE-AC przyjmuje ANSI/AISC 360-10; tok obliczeń zapisano wyrażeniami i numeracją AISC 360 ({aisc}), które tutaj są tymi z NEC-SE-AC.",
+  "steelSheet.necAc.held": "{clause} nie jest oceniane: AISC 360-22 ({aisc}) zapisuje to sprawdzenie inaczej niż AISC 360-10 przyjęta w NEC-SE-AC, a wersja z 2010 nie jest zaimplementowana.",
+  "steelSheet.necAc.scope": "Algorytm sprawdzania AISC 360-22 tam, gdzie AISC 360-10 z NEC-SE-AC mówi to samo (D, E3, F2, F3, F6 do F8, G, H). Nieocenione: pręty ściskane ze smukłymi elementami (E7), kątowniki i pręty złożone ściskane (E5, E6), smukłe środniki przy zginaniu (F4, F5), teowniki, kątowniki i przekroje pełne (F9 do F13) oraz środniki z h/tw powyżej 1,10·√(5·E/Fy). Nieocenione są też wymagania sejsmiczne rozdziałów od 5 do 9 NEC-SE-AC.",
 };
 
 export default messages;

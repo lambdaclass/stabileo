@@ -4,11 +4,14 @@ import { columnBarsClear, heldBars, tiedRule } from '../column-layout';
 import { ratioOf, type ColumnAdopted } from '../types';
 import type { Aci08Mat } from './basis';
 import { utilisation, type RectSection } from './biaxial';
-import { avMinOf, phiVnOf, shearState } from './beam-shear';
+import { avMinOf, phiVnOf, shearState, vcOf } from './beam-shear';
 
 export interface AxisResult { klr: number; lim: number; slender: boolean; m1: number; m2: number; m2min: number; cm: number; pc: number; delta: number; plain: number; total: number }
 export interface Tuple { pu: number; mx: number; my: number }
 export interface CaseResult { c: ColumnCase; magnified: ColumnCase; x: AxisResult; y: AxisResult; tuples: Tuple[]; ratio: number }
+
+/** M2,min/Pu (10.10.6.5); under the NTC the least eccentricity of every section in compression (5.3.2.1), m. */
+export const leastEccentricity = (t: Pick<Aci08Mat, 'set'>, depth: number): number => t.set.ntc?.eccentricity(depth) ?? 0.015 + 0.03 * depth;
 
 export const coverToBar = (c: ColumnContext, tie: number, dia: number) => c.cover + tie / 1000 + dia / 2000;
 
@@ -22,9 +25,9 @@ export function axis(d: ColumnDemand, t: Aci08Mat, cs: ColumnCase, about: 'x' | 
   const big = Math.abs(top) >= Math.abs(bot) ? top : bot, small = big === top ? bot : top;
   const m2 = Math.abs(big), m1 = m2 > 1e-9 ? Math.sign(big * small) * Math.abs(small) : 0;
   const depth = about === 'x' ? d.h : d.b, width = about === 'x' ? d.b : d.h, pu = Math.max(0, cs.pu);
-  const klr = d.lu / (0.3 * depth), lim = m2 > 0.01 ? Math.min(40, 34 - 12 * m1 / m2) : 22;
+  const klr = d.lu / (0.3 * depth), lim = m2 > 0.01 ? Math.min(t.set.ntc ? Infinity : 40, 34 - 12 * m1 / m2) : 22;
   const slender = pu > 0 && klr > lim + 1e-9;
-  const m2min = pu * (0.015 + 0.03 * depth);
+  const m2min = pu * leastEccentricity(t, depth);
   const cm = m2 > m2min && m2 > 0.01 ? Math.max(t.set.cmMin, 0.6 + 0.4 * m1 / m2) : 1;
   const beta = pu > 0 && cs.puD !== undefined ? Math.min(1, Math.max(0, cs.puD / pu)) : 1;
   const ei = 0.4 * t.ec * 1000 * width * depth ** 3 / 12 / (1 + beta);
@@ -42,6 +45,15 @@ export function tuplesOf(cs: ColumnCase, x: AxisResult, y: AxisResult): Tuple[] 
   const axials = cs.puMin !== undefined && cs.puMin < cs.pu - 1e-9 ? [cs.pu, cs.puMin] : [cs.pu];
   const at = (pu: number, mx = 0, my = 0): Tuple[] => [{ pu, mx: Math.max(mx, x.total), my: Math.max(my, y.plain) }, { pu, mx: Math.max(mx, x.plain), my: Math.max(my, y.total) }];
   return [...axials.flatMap((pu) => at(pu)), ...inner.flatMap((q) => at(q.pu, q.mx, q.my))];
+}
+
+/** The tuples with the least eccentricity about one axis at a time, where the code asks it of every section. */
+export function eccentric(tuples: Tuple[], d: Pick<ColumnDemand, 'b' | 'h'>, t: Aci08Mat): Tuple[] {
+  if (!t.set.ntc) return tuples;
+  return tuples.flatMap((q) => {
+    const mx = Math.max(0, q.pu) * leastEccentricity(t, d.h), my = Math.max(0, q.pu) * leastEccentricity(t, d.b);
+    return q.mx >= mx - 1e-12 && q.my >= my - 1e-12 ? [q] : [{ ...q, mx: Math.max(q.mx, mx) }, { ...q, my: Math.max(q.my, my) }];
+  });
 }
 
 export function governing(tuples: Tuple[]): Tuple[] {
@@ -74,8 +86,8 @@ export function evenLayout(d: ColumnDemand, c: ColumnContext, dia: number, tie: 
 }
 
 /** 7.6.3: max(1.5·db; 40 mm) and 4/3 of the aggregate (3.3.2). */
-export const clearOk = (d: ColumnDemand, c: ColumnContext, a: ColumnAdopted): boolean =>
-  columnBarsClear(d, a, c.cover, c.aggregate, (dia) => Math.max(1.5 * dia, 40, 4 / 3 * (c.aggregate ?? 0)) / 1000) && tiesClear(d, a, c.cover, ACI_BENDS, c.aggregate);
+export const clearOk = (d: ColumnDemand, c: ColumnContext, a: ColumnAdopted, share = 4 / 3): boolean =>
+  columnBarsClear(d, a, c.cover, c.aggregate, (dia) => Math.max(1.5 * dia, 40, share * (c.aggregate ?? 0)) / 1000) && tiesClear(d, a, c.cover, ACI_BENDS, c.aggregate);
 
 /** 7.10.5.2. */
 export const tieMaxOf = (thinnest: number, tie: number, minDim: number): number => Math.min(16 * thinnest / 1000, 48 * tie / 1000, minDim);
@@ -86,19 +98,28 @@ export function crosstiesOf(d: ColumnDemand, a: ColumnAdopted, c: ColumnContext)
   return { x: held(d.b, a.nx), y: held(d.h, a.ny) };
 }
 
-/** φ·Vn each way: with ties that miss the spacing of 11.4.5 or the least area of 11.4.6.3, half of φ·Vc (11.4.6.1). */
+/** φ·Vn each way: with ties that miss the spacing of 11.4.5 or the least area of 11.4.6.3, half of φ·Vc (11.4.6.1), or under the NTC the floor of Vc without stirrups. */
 export function shearRatios(d: ColumnDemand, c: ColumnContext, t: Aci08Mat, a: ColumnAdopted, ct: { x: number; y: number }): Array<{ x: number; y: number; px: number; py: number }> {
   const dx = d.h - coverToBar(c, a.tieDia, a.corner), dy = d.b - coverToBar(c, a.tieDia, a.corner), ag = d.b * d.h;
   return d.cases.map((cs) => {
     const strength = (vu: number, bw: number, depth: number, legs: number) => {
       const s = shearState(t, bw, depth, vu, cs.puMin ?? cs.pu, ag);
       const counts = a.tieSpacing > 0 && a.tieSpacing <= s.sMax + 1e-6 && legs * barArea(a.tieDia) / a.tieSpacing >= avMinOf(t, bw) - 1e-6;
-      return counts ? phiVnOf(t, s, { dia: a.tieDia, legs, spacing: a.tieSpacing }) : 0.5 * t.set.phiShear * s.vc;
+      return counts ? phiVnOf(t, s, { dia: a.tieDia, legs, spacing: a.tieSpacing }) : t.set.phiShear * (t.set.ntc ? vcOf(t, bw, depth, cs.puMin ?? cs.pu, ag, 0) : 0.5 * s.vc);
     };
     const vx = Math.abs(cs.vx ?? 0), vy = Math.abs(cs.vy ?? 0);
     const px = strength(vx, d.b, dx, 2 + ct.x), py = strength(vy, d.h, dy, 2 + ct.y);
     return { x: ratioOf(vx, px), y: ratioOf(vy, py), px, py };
   });
+}
+
+/** NTC 5.5.3.9: past half of the strength both ways, the two shares add to 1.5 at most. */
+export const biaxialShear = (r: { x: number; y: number }): number => (r.x > 0.5 && r.y > 0.5 ? (r.x + r.y) / 1.5 : 0);
+
+/** NTC 6.4.3.2.1: the ties' area over the least of each direction. */
+export function leastTies(d: Pick<ColumnDemand, 'b' | 'h'>, t: Aci08Mat, a: ColumnAdopted, ct: { x: number; y: number }): number {
+  const of = (bw: number, legs: number) => ratioOf(avMinOf(t, bw), legs * barArea(a.tieDia) / Math.max(a.tieSpacing, 1e-9));
+  return Math.max(of(d.b, 2 + ct.x), of(d.h, 2 + ct.y));
 }
 
 export function anyTension(d: ColumnDemand, tuples: Tuple[]): boolean {

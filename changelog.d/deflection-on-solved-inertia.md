@@ -1,0 +1,5 @@
+### BREAKING (results)
+
+#### The deflection between a member's nodes uses the inertia of the analysis (2026-12-28)
+
+The analysis multiplies a member's inertia by its factor (Specifications, Members), and a composite drawn section's by the ratio between its reference material and the member's. The deflection between the member's nodes was read with the unscaled section. An undivided fixed-ended member showed 0.70 of its deflection at a factor of 0.70 and 0.35 at 0.35; a simply supported one, 0.94 and 0.87; a member split into two or more pieces, nearly all of it. A steel member with a composite section referred to concrete showed one eighth. The table of deflections, the L/δ checks, the deformed shape, its figures and the DXF now use the inertia of the solve. The L/δ check of a reinforced concrete beam also scaled that deflection by the full inertia over the effective one, and so applied the factor twice: up to 1/factor too large. Forces, reactions, node displacements and the reinforced concrete sheets do not change. Check again the deflections of such members. [Results change](../docs/results-changes/2026-12-deflection-on-solved-inertia.md)

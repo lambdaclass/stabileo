@@ -5,6 +5,7 @@
  *
  * Pure.
  */
+import { forceSymbol } from '../i18n/force-symbols';
 import { pieceDiagram, type Piece } from './curve-entity';
 import type { Diagram3DKind } from '../engine/diagrams-3d';
 import type { ElementForces3D } from '../engine/types-3d';
@@ -23,7 +24,7 @@ export function pieceCsv(o: {
   for (const k of PIECE_KINDS) {
     const st = pieceDiagram(o.piece, o.forces, k);
     if (!st) continue;
-    for (const p of st) lines.push([o.name, o.source, LABEL[k], PIECE_UNIT[k], p.s.toFixed(4), String(p.elementId), p.value.toPrecision(8)].join(sep));
+    for (const p of st) lines.push([o.name, o.source, forceSymbol(LABEL[k]), PIECE_UNIT[k], p.s.toFixed(4), String(p.elementId), p.value.toPrecision(8)].join(sep));
   }
   return lines.join('\n') + '\n';
 }

@@ -25,7 +25,7 @@ function beam() {
   return { a, b, e, d };
 }
 
-function svg(content: 'moment' | 'deformed', options: Partial<FigureOptions> = {}) {
+function svg(content: 'moment' | 'deformed' | 'axialColor' | 'colorMap', options: Partial<FigureOptions> = {}) {
   const s = createSvgContext(800, 600);
   createFigure3DRenderer().render(s.ctx, 800, 600,
     { content, options: { ...DEFAULT_FIGURE_OPTIONS, titles: false, ...options } },
@@ -91,4 +91,49 @@ it('uses a named envelope on screen and the requested envelope off screen', () =
   expect(svg('moment', { results: resultsStore.envelope3D!.maxAbsResults3D })).toContain('My -63.0 kN·m');
   resultsStore.activeCaseId = d;
   expect(svg('moment', { results: resultsStore.envelope3D!.maxAbsResults3D })).toContain('My -63.0 kN·m');
+});
+
+const texts = (body: string) => [...body.matchAll(/<text[^>]*>(.*?)<\/text>/g)].map((m) => m[1]!);
+
+function solvedBeam() {
+  const own = beam();
+  modelStore.addNodalLoad3D(own.b, 25, 0, 0, 0, 0, 0, own.d);
+  const r = modelStore.solve3D(false, false, false);
+  if (!r || typeof r === 'string') throw new Error(String(r));
+  resultsStore.setResults3D(r);
+  return { ...own, r };
+}
+
+it('draws the member colour figure with its value and its key', () => {
+  solvedBeam();
+  expect(texts(svg('axialColor'))).toEqual(expect.arrayContaining(['+25.0 kN', 'Tension (+)', 'Compression (−)']));
+  expect(texts(svg('axialColor', { values: false }))).not.toContain('+25.0 kN');
+});
+
+it('draws the colour map figure of the quantity chosen, along the member and with its scale', () => {
+  solvedBeam();
+  resultsStore.colorMapKind = 'momentY';
+  resultsStore.setColourScale(null);
+  const body = svg('colorMap');
+  expect(texts(body)).toEqual(expect.arrayContaining(['My', '45.00 kN·m', '22.50 kN·m', '0 kN·m']));
+  expect(body).toContain('rgb(255,0,0)');
+  expect(resultsStore.colourScale).toBeNull();
+  const grey = svg('colorMap', { style: 'bw' });
+  expect(grey).toContain('rgb(40,40,40)');
+  expect(grey).not.toContain('rgb(255,0,0)');
+});
+
+it('says why a stress map of an envelope has no colours', () => {
+  const { d } = beam();
+  modelStore.addCombination('D', [{ caseId: d, factor: 1 }]);
+  const r = modelStore.solveCombinations3D(false, false, false);
+  if (!r || typeof r === 'string') throw new Error(String(r));
+  resultsStore.setCombinationResults3D(r.perCase, r.perCombo, r.envelope);
+  resultsStore.activeView = 'envelope';
+  resultsStore.colorMapKind = 'vonMises';
+  const text = texts(svg('colorMap')).join(' ');
+  expect(text).toContain('An envelope is no state of equilibrium');
+  expect(text).not.toMatch(/MPa/);
+  resultsStore.colorMapKind = 'momentY';
+  expect(texts(svg('colorMap'))).toContain('45.00 kN·m');
 });

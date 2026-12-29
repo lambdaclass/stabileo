@@ -202,6 +202,14 @@ const messages: Translations = {
   "loads.bd.seismic.system.E4": "Sistem ganda dengan rangka menengah: dinding geser beton bertulang biasa",
   "loads.bd.seismic.system.F": "Sistem ganda: rangka biasa dan dinding geser beton biasa",
   "loads.bd.seismic.system.G": "Sistem baja tanpa pendetailan seismik khusus",
+  "regulations.name.bnbcConcrete": "BNBC ({edition}), beton",
+  "regulations.name.bnbcSteel": "BNBC ({edition}), baja",
+  "steelSheet.country.BD": "Bangladesh",
+  "steelSheet.bnbc.basis": "{clause}: BNBC 2020 mengadopsi ANSI/AISC 360-05; uraian hitungan ditulis dengan rumus dan penomoran AISC 360 ({aisc}), yang di sini sama dengan BNBC 2020.",
+  "steelSheet.bnbc.held": "{clause} tidak dievaluasi: AISC 360-22 ({aisc}) menuliskan pemeriksaan ini berbeda dari AISC 360-05 yang diadopsi BNBC 2020, dan versi 2005 tidak diimplementasikan.",
+  "steelSheet.bnbc.scope": "Pemeriksa batang AISC 360-22 di tempat AISC 360-05 dari BNBC 2020 menyatakan hal yang sama (10.4, 10.5.3, 10.6.2, 10.6.3, 10.6.6 hingga 10.6.8, 10.7, 10.8). Tidak dievaluasi: batang dengan elemen langsing dalam tekan (10.5.7), profil siku dan batang tersusun dalam tekan (10.5.5, 10.5.6), badan langsing dalam lentur (10.6.4, 10.6.5), profil T, siku dan penampang pejal (10.6.9 hingga 10.6.13), serta badan dengan h/tw di atas 1,10·√(5·E/Fy). KL/r ≤ 150 (10.5.2), 300 (10.4.1).",
+  "steelSheet.bnbc.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (BNBC 2020, {clause})",
+  "rcSheets.aci08.s.bnbcAggregate": "Agregat batu. Dengan agregat bata, Ec adalah 3750·√f'c (5.13.2.2) dan tulangan susut dan suhu 1,5 kali ini (8.1.11.2(b)); keduanya tidak dihitung.",
 };
 
 export default messages;

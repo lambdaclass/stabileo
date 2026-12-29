@@ -18,8 +18,8 @@ describe('every value moved to a code profile is the one the code carried', () =
     const uk = { ...OLD_EC2_UK, highStrengthDuctilityNumerator: 1 - 0.4 };
     expect(EC2_RECOMMENDED).toStrictEqual(recommended);
     expect(EC2_UK).toStrictEqual(uk);
-    expect(EC2_SET).toStrictEqual({ p: recommended, uk: false, ...EC2_SET_EXTRAS });
-    expect(UK_SET).toStrictEqual({ p: uk, uk: true, ...UK_SET_EXTRAS });
+    expect(EC2_SET).toStrictEqual({ code: 'en1992-1-1', p: recommended, ...EC2_SET_EXTRAS });
+    expect(UK_SET).toStrictEqual({ code: 'bs-en1992-1-1', p: uk, ...UK_SET_EXTRAS });
   });
 
   it('EN 1990 and its UK annex: ψ by action, γ, ξ and the action of each symbol', () => {

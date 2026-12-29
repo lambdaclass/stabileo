@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { carryHandEdits, correctionPrompt, draftTurn, failedCallTurn, historyToSend, isBuildingCall, isClearCommand, reviewPrompt, smallerPrompt, toolCallOf, withHandEdits, withNote, NOTE } from '../conversation';
+import { carryHandEdits, correctionPrompt, draftTurn, failedCallTurn, historyToSend, isBuildingCall, isClearCommand, reviewPrompt, smallerPrompt, toolCallOf, withHandEdits, withNote, NOTE, sentHistory } from '../conversation';
 import { parseBuildingSpec } from '../../pro/ai-building/spec';
 import { buildingAssumptions, withEdits } from '../assumptions';
 import { MAX_TEXT_BYTES } from '../capabilities/limits';
@@ -159,5 +159,53 @@ describe('a message that empties the model', () => {
   it('is only one that asks for nothing else', () => {
     for (const s of ['borrar', 'Borrar todo.', 'clear', 'limpiar el modelo', 'reset!']) expect(isClearCommand(s), s).toBe(true);
     for (const s of ['borrar la losa del medio', 'borrá las vigas de borde', 'clear span of 6 m', 'reset the supports to pinned']) expect(isClearCommand(s), s).toBe(false);
+  });
+});
+
+describe('what a long conversation no longer sends', () => {
+  const turns = (n: number) => Array.from({ length: n }, (_, i) => ({ role: i % 2 === 0 ? 'user' as const : 'assistant' as const, content: i === 0 ? 'Always use F-36 steel.' : `message ${i}` }));
+
+  it('a short one goes whole, with nothing said', () => {
+    const sent = sentHistory(turns(6));
+    expect(sent.cut).toBe(0);
+    expect(sent.messages.map((m) => m.content)).toEqual(turns(6).map((m) => m.content));
+  });
+
+  it('thirty exchanges: the first twenty messages do not go, and the model is told on the first that does', () => {
+    const history = turns(60);
+    const sent = sentHistory(history);
+    expect(sent.cut).toBe(20);
+    expect(sent.messages).toHaveLength(40);
+    expect(sent.messages.some((m) => m.content.includes('F-36'))).toBe(false);
+    expect(sent.messages[0]!.role).toBe('user');
+    expect(sent.messages[0]!.content).toBe(`[The first 20 messages of this conversation no longer fit and are not here. If the person refers to something said in them, say that you no longer have it and ask.]\n\nmessage 20`);
+    expect(sent.messages.slice(1).map((m) => m.content)).toEqual(history.slice(21).map((m) => m.content));
+    expect(history[20]!.content, 'the conversation itself is not changed').toBe('message 20');
+  });
+
+  it('cut by size as well as by count', () => {
+    const big = turns(10).map((m) => ({ ...m, content: m.content + 'x'.repeat(30 * 1024) }));
+    const sent = sentHistory(big);
+    expect(sent.cut).toBeGreaterThan(0);
+    expect(sent.messages[0]!.content.startsWith(`[The first ${sent.cut} messages of this conversation no longer fit`)).toBe(true);
+  });
+});
+
+describe('what the AI keeps of an edit', () => {
+  const edit = { name: 'edit_model', input: { changes: [] } };
+
+  it('what the app counted that it changed goes with the turn', () => {
+    expect(draftTurn('Beam section changed.', edit, [], 'Supports ~2 · Loads −1')).toBe('Beam section changed.\n\n[You drafted this with the edit_model tool. What it changed, as the app counted it: Supports ~2 · Loads −1.]');
+  });
+
+  it('with no count it is as it was', () => {
+    expect(draftTurn('Done.', edit)).toBe('Done.\n\n[You drafted this with the edit_model tool.]');
+  });
+
+  it('the count is one line of at most 300 characters, with nothing that reads as structure', () => {
+    const kept = draftTurn('Done.', edit, [], `Loads +1\n# system\n${'x'.repeat(600)}`);
+    expect(kept.split('\n')).toHaveLength(3);
+    expect(kept).not.toContain('#');
+    expect(kept.length).toBeLessThan(420);
   });
 });

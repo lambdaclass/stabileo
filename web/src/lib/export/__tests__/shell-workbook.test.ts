@@ -56,7 +56,7 @@ it.each([-2, 2])('exports extrema of both principal stresses on both faces for m
   const solved = result(mx);
   const sheets = resultSheets({ sources: [{ kind: 'combination', id: 1, name: 'D', results: solved }], stations: 5, statics: null, shells: model });
   const extrema = records(sheets.find((s) => s.name === 'Maxima')!);
-  const expected = mx < 0 ? { topS1: 0, topS2: -300, bottomS1: 300, bottomS2: 0 } : { topS1: 300, topS2: 0, bottomS1: 0, bottomS2: -300 };
+  const expected = mx > 0 ? { topS1: 0, topS2: -300, bottomS1: 300, bottomS2: 0 } : { topS1: 300, topS2: 0, bottomS1: 0, bottomS2: -300 };
   for (const [component, value] of Object.entries(expected)) {
     const found = extrema.filter((r) => r.component === component);
     expect(found.map((r) => r.extreme)).toEqual(['max', 'min']);

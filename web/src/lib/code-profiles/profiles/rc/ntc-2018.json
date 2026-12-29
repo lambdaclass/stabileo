@@ -1,0 +1,42 @@
+{
+  "meta": {
+    "schema": 1,
+    "id": "ntc-2018-concrete",
+    "extends": "en-1992-1-1",
+    "role": "rc",
+    "title": "NTC 2018, capitolo 4.1",
+    "edition": "D.M. 17/01/2018",
+    "revision": 1,
+    "country": "IT",
+    "maturity": "provisional",
+    "maintainers": [],
+    "sources": [{"id": "NTC 2018", "title": "D.M. 17 gennaio 2018, Aggiornamento delle Norme tecniche per le costruzioni, G.U. n. 42 del 20 febbraio 2018, S.O. n. 8", "edition": "2018", "kind": "official", "url": "https://www.gazzettaufficiale.it/eli/gu/2018/02/20/42/so/8/sg/pdf", "work": "NTC 2018"}],
+    "notes": ["Where 4.1 sends the designer to texts of proven validity, or says nothing, the values stay those of EN 1992-1-1: punching (which 4.1.2.3.5.4 refers to EN 1992-1-1 6.4.4 and 6.4.5), slabs, walls, crack control without calculation and the nominal curvature of slender columns.", "The increase of the strut for compressed members, up to 1.25, is not taken; its reduction past half of fcd is."]
+  },
+  "resistance": {
+    "gammaC": {"v": 1.5, "cite": {"clause": "4.1.2.1.1.1", "source": "NTC 2018", "alsoIn": null}, "status": "transcribed"},
+    "gammaS": {"v": 1.15, "cite": {"clause": "4.1.2.1.1.3", "source": "NTC 2018", "alsoIn": null}, "status": "transcribed"},
+    "alphaCC": {"v": 0.85, "cite": {"clause": "4.1.2.1.1.1", "source": "NTC 2018", "alsoIn": null}, "status": "transcribed", "provision": "obligation"},
+    "alphaCCShear": {"v": 0.85, "cite": {"clause": "4.1.2.1.1.1", "source": "NTC 2018", "alsoIn": null}, "status": "transcribed", "provision": "obligation"}
+  },
+  "beams": {
+    "minSteel": {"k": {"c": 0.26, "floor": 0.0013}, "cite": {"clause": "4.1.6.1.1", "source": "NTC 2018", "alsoIn": null}, "status": "transcribed"},
+    "maxRatio": {"v": 0.04, "unit": "-", "cite": {"clause": "4.1.6.1.1", "source": "NTC 2018", "alsoIn": null}, "status": "transcribed"},
+    "linkMin": {"f": "minLinks.ratio", "k": {"ratio": 0.0015, "c": null}, "cite": {"clause": "4.1.6.1.1", "source": "NTC 2018", "alsoIn": null}, "status": "transcribed"},
+    "linkMaxSpacing": {"v": 0.8, "unit": "-", "cite": {"clause": "4.1.6.1.1", "source": "NTC 2018", "alsoIn": null}, "status": "transcribed"},
+    "linkMaxSpacingAbs": {"v": 333, "unit": "mm", "cite": {"clause": "4.1.6.1.1", "source": "NTC 2018"}, "status": "transcribed"},
+    "highStrengthDuctilityNumerator": null,
+    "xuLimit": {"provision": "obligation", "status": "transcribed", "cite": {"clause": "4.1.1.1", "source": "NTC 2018", "label": "x/d without redistribution, up to C50/60 and above it.", "alsoIn": null}, "values": [0.45, 0.35]}
+  },
+  "anchorageMin": {"f": "anchorage.straightMin", "k": {"bar": 20, "min": 150}, "cite": {"clause": "4.1.2.3.10", "source": "NTC 2018"}, "status": "transcribed"},
+  "shear": {"f": "shear.fixedStrut", "k": {"crdc": 0.18, "k1": 0.15, "vmin": 0.035, "cotMin": 1, "cotMax": 2.5, "nu": 0.5, "fckMax": 90, "cotMaxTension": null, "nu1": null}, "cite": {"clause": "4.1.2.3.5.1, 4.1.2.3.5.2", "source": "NTC 2018", "alsoIn": null}, "status": "transcribed", "provision": "obligation"},
+  "columns": {
+    "rhoMin": {"k": {"axial": 0.1, "floor": 0.003}, "cite": {"clause": "4.1.6.1.2", "source": "NTC 2018", "alsoIn": null}, "status": "transcribed"},
+    "rhoMax": {"v": 0.04, "unit": "-", "cite": {"clause": "4.1.6.1.2", "source": "NTC 2018", "alsoIn": null}, "status": "transcribed"},
+    "minBarDia": {"v": 12, "unit": "mm", "cite": {"clause": "4.1.6.1.2", "source": "NTC 2018", "alsoIn": null}, "status": "transcribed", "provision": "obligation"},
+    "maxBarSpacing": {"v": 300, "unit": "mm", "cite": {"clause": "4.1.6.1.2", "source": "NTC 2018"}, "status": "transcribed"},
+    "tieSpacing": {"f": "ties.barAbs", "k": {"bar": 12, "max": 250}, "cite": {"clause": "4.1.6.1.2", "source": "NTC 2018"}, "status": "transcribed"},
+    "minEccentricity": {"f": "eccentricity.lengthAbs", "k": {"length": 200, "min": 20}, "cite": {"clause": "4.1.2.3.4.2", "source": "NTC 2018"}, "status": "transcribed"},
+    "slenderness": {"f": "slenderness.limitPlain", "k": {"c": 25}, "cite": {"clause": "4.1.2.3.9.2", "source": "NTC 2018", "alsoIn": null}, "status": "transcribed"}
+  }
+}

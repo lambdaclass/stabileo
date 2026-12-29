@@ -8,3 +8,4 @@ export const N1537 = ref('nch-1537', '2009');
 export const N431 = ref('nch-431', '2010');
 export const N432 = ref('nch-432', '2025');
 export const N433 = ref('nch-433', '2026');
+export const N2369 = ref('nch-2369', '2025');

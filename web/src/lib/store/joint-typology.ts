@@ -5,7 +5,8 @@
  */
 import { modelStore } from './model.svelte';
 import { jointDesignStore } from './joint-design.svelte';
-import { activePerCombo3D, activeResultSet3D, designCombinationsWithheld } from './active-results';
+import { activeResultSet3D, designCombinationsWithheld } from './active-results';
+import { jointCode, jointCombinations } from './steel-demand-basis';
 import { resolveConcreteProperties } from './concrete-properties';
 import { detectJoints } from '../engine/connection-design';
 import { materialFamilyOf } from '../engine/steel/material-family';
@@ -28,7 +29,7 @@ function sectionOf(elementId: number): JointSection | null {
 export function typologyContext(nodeId: number, elementIds: readonly number[]): TypologyContext | null {
   const n = P(nodeId);
   if (!n || designCombinationsWithheld()) return null;
-  const perCombo = activePerCombo3D();
+  const perCombo = jointCombinations();
   const single = perCombo.size === 0 ? activeResultSet3D() : null;
   const forces = [...(perCombo.size ? perCombo.values() : single ? [single] : [])];
   const members: JointMember[] = [];
@@ -55,7 +56,7 @@ export function typologyContext(nodeId: number, elementIds: readonly number[]): 
   const sup = [...modelStore.supports.values()].find((s) => s.nodeId === nodeId) as { type?: string } | undefined;
   const support = sup ? (/fixed/i.test(sup.type ?? '') ? 'fixed' : 'pinned') : null;
   const fc = resolveConcreteProperties().fc;
-  return { nodeId, origin: { x: n.x, y: n.y, z: n.z ?? 0 }, members, support, ...(fc > 0 ? { concreteFc: fc } : {}) };
+  return { nodeId, origin: { x: n.x, y: n.y, z: n.z ?? 0 }, members, support, code: jointCode(), ...(fc > 0 ? { concreteFc: fc } : {}) };
 }
 
 const steelJoint = (elementIds: readonly number[]) => elementIds.length > 0 && elementIds.every((id) => {
