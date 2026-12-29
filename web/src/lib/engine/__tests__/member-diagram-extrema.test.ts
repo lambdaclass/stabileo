@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { computeElementDiagram } from '../diagrams';
-import { distributedActionTerms, diagramLineValue, memberDiagram } from '../member-diagram';
+import { curveExtrema, distributedActionTerms, diagramLineValue, memberDiagram } from '../member-diagram';
 import { computeDiagram3D, criticalDiagramStations3D, type Diagram3DKind } from '../diagrams-3d';
 import type { ElementForces3D } from '../types-3d';
 
@@ -116,6 +116,25 @@ it('known wrong result: #2250 preserves an interval-local shear peak in both dim
   expect(criticalDiagramStations3D({
     ...spatial, distributedLoadsZ: [{ a: 0, b: length, qI: 1, qJ: -1 }],
   })).toContainEqual({ t: 0.5 });
+});
+
+it('keeps interior extrema and detached evaluators when full-span loads share both cuts', () => {
+  const curve = memberDiagram(4, -2, 0, [{ a: 0, b: 4, qI: -3, qJ: 1 }, { a: 0, b: 4, qI: 1, qJ: 1 }], []);
+  const { value, polynomial } = curve;
+  expect([...curve.cutDistances]).toEqual([[0, 0], [1, 4]]);
+  expect(polynomial(0, 1)).toEqual([-2, -8, 8, 0]);
+  expect(value({ t: 0.5 })).toBe(-4);
+  expect(curveExtrema(curve, 4).map(p => [p.t, p.value])).toEqual([[0.5, -4]]);
+});
+
+it('rejects invalid lengths and additional cuts that round onto a full-span endpoint', () => {
+  for (const length of [0, -1, NaN, Infinity]) {
+    expect(() => memberDiagram(length, 0, 0, [], [])).toThrow(/extrema/i);
+  }
+  const full = { a: 0, b: 2, qI: 0, qJ: 1 };
+  const point = memberDiagram(2, 0, 0, [full], [{ a: Number.MIN_VALUE, jump: 1 }]);
+  const partial = memberDiagram(2, 0, 0, [full, { ...full, a: Number.MIN_VALUE }], []);
+  for (const curve of [point, partial]) expect(() => curve.cuts).toThrow(/extrema/i);
 });
 
 it('keeps the original signed force sum at cuts, inside a band and in the gaps', () => {

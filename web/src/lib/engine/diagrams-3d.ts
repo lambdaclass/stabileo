@@ -157,11 +157,8 @@ function spatialCurve(ef: ElementForces3D, kind: Diagram3DKind): SpatialCurve {
     };
   }
   const curve = leafCurve(ef, kind);
-  return {
-    get cuts() { return curve.cuts; },
-    get cutDistances() { return curve.cutDistances; },
-    value: curve.value, polynomial: curve.polynomial, extrema: prepareCurveExtrema(curve, ef.length),
-  };
+  // Each leaf is private to this diagram. Keep its lazy cuts without a second wrapper.
+  return Object.assign(curve, { extrema: prepareCurveExtrema(curve, ef.length) });
 }
 
 export function transverseResultantMax3D(forces: ElementForces3D[], kind: 'moment' | 'shear') {
