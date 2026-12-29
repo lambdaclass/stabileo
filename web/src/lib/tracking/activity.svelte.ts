@@ -31,8 +31,9 @@ let scope: string | null = null;
  * accepting is never recovered.
  */
 function currentScope(): string | null {
+  if (!accounts()) return null;
   const account = authStore.account;
-  if (!accounts() || !authStore.isAuthenticated || !account) return null;
+  if (!authStore.isAuthenticated || !account) return null;
   if (!usageConsent.granted || account.consents?.usage_analytics !== true) return null;
   return `${account.id}:${authStore.epoch}:${consentEpoch}`;
 }
