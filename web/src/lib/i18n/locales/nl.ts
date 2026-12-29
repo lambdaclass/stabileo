@@ -18568,7 +18568,7 @@ const nl: Translations = {
   "rcSheets.pane.view.stripsY": "Stroken in Y",
   "rcSheets.pane.view.deflection": "Doorbuiging van vloeren",
   "rcSheets.pane.view.pressure": "Contactdruk",
-  "rcSheets.pane.view.3d": "Staven in 3D",
+  "rcSheets.pane.view.cage": "Staven in 3D",
   "rcSheets.pane.group.plan": "Plattegrond",
   "rcSheets.pane.group.slabs": "Vloeren",
   "rcSheets.pane.group.foundation": "Funderingen",

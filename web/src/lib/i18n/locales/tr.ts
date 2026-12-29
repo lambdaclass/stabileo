@@ -18756,7 +18756,7 @@ const tr: Translations = {
   "rcSheets.pane.view.stripsY": "Y yönünde şeritler",
   "rcSheets.pane.view.deflection": "Döşeme sehimi",
   "rcSheets.pane.view.pressure": "Temas basıncı",
-  "rcSheets.pane.view.3d": "3B donatı",
+  "rcSheets.pane.view.cage": "3B donatı",
   "rcSheets.pane.group.plan": "Kat planı",
   "rcSheets.pane.group.slabs": "Döşemeler",
   "rcSheets.pane.group.foundation": "Temeller",

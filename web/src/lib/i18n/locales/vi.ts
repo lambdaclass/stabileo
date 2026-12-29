@@ -19125,7 +19125,7 @@ const vi: Translations = {
   'rcSheets.pane.view.stripsY': "Dải theo Y",
   'rcSheets.pane.view.deflection': "Độ võng sàn",
   'rcSheets.pane.view.pressure': "Áp lực đáy móng",
-  'rcSheets.pane.view.3d': "Cốt thép 3D",
+  'rcSheets.pane.view.cage': "Cốt thép 3D",
   'rcSheets.pane.group.plan': "Mặt bằng",
   'rcSheets.pane.group.slabs': "Sàn",
   'rcSheets.pane.group.foundation': "Móng",

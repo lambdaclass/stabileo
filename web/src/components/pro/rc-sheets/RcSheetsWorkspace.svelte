@@ -449,7 +449,7 @@
   .rcw-fold span { writing-mode: vertical-rl; }
   .rcw-empty { color: var(--st-text-2); font-size: 0.8rem; max-width: 60ch; }
   .rcw-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
-  th { position: sticky; top: 0; background: var(--st-surface-2); text-align: left; font-weight: 600; color: var(--st-text-2); padding: 4px 6px; border-bottom: 1px solid var(--st-hair); white-space: nowrap; }
+  th { position: sticky; top: 0; z-index: 1; background: var(--st-surface-2); text-align: left; font-weight: 600; color: var(--st-text-2); padding: 4px 6px; border-bottom: 1px solid var(--st-hair); white-space: nowrap; }
   td { padding: 3px 6px; border-bottom: 1px solid var(--st-hair); white-space: nowrap; }
   tr.row { cursor: pointer; scroll-margin-top: 32px; }
   tr.row:hover { background: var(--st-surface-2); }

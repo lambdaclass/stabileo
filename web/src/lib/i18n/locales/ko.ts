@@ -19125,7 +19125,7 @@ const ko: Translations = {
   'rcSheets.pane.view.stripsY': "Y방향 띠",
   'rcSheets.pane.view.deflection': "슬래브 처짐",
   'rcSheets.pane.view.pressure': "접지압",
-  'rcSheets.pane.view.3d': "3D 철근",
+  'rcSheets.pane.view.cage': "3D 철근",
   'rcSheets.pane.group.plan': "평면도",
   'rcSheets.pane.group.slabs': "슬래브",
   'rcSheets.pane.group.foundation': "기초",

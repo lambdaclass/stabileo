@@ -15,7 +15,7 @@
     { label: 'rcSheets.pane.group.plan', views: ['plan', 'bars'] },
     { label: 'rcSheets.pane.group.slabs', views: ['use', 'bottomX', 'bottomY', 'topX', 'topY', 'stripsX', 'stripsY', 'deflection'] },
     { label: 'rcSheets.pane.group.foundation', views: ['pressure'] },
-    { label: 'rcSheets.pane.group.model', views: ['3d'] },
+    { label: 'rcSheets.pane.group.model', views: ['cage'] },
   ];
   const order = $derived(rows.levels ?? []);
   const storeys = $derived(storeysUp([
@@ -62,7 +62,7 @@
         </span>
       </header>
       <div class="body" class:scroll={p.view === 'bars'}>
-        {#if p.view === '3d'}
+        {#if p.view === 'cage'}
           {#await import('./RcRebarPane.svelte') then { default: RcRebarPane }}<RcRebarPane {rows} {row} storey={at} />{/await}
         {:else if p.view === 'bars'}
           {@const plan = slabPlanOf(at)}

@@ -16,6 +16,12 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(map).toHaveAttribute('data-view', 'plan');
     await expect(ws.getByTestId('rc-struct-view-plan')).toHaveCount(0);
 
+    await ws.getByTestId('rc-row').first().click();
+    const heads = ws.getByTestId('rc-table-beam').locator('thead th').first();
+    await ws.getByTestId('rc-span-toggle').first().scrollIntoViewIfNeeded();
+    expect(await heads.evaluate((th) => { const r = th.getBoundingClientRect(); return th.contains(document.elementFromPoint(r.left + 12, r.top + r.height / 2)); }), 'the open row passes under the headings').toBe(true);
+    await ws.getByTestId('rc-row').first().click();
+
     const column = map.locator('[data-testid="rc-map-item"][data-family="column"]').nth(2);
     const key = (await column.getAttribute('data-key'))!;
     await column.click();
@@ -64,7 +70,7 @@ if (BUILD_FEATURES.proRcSheets) {
     await ws.getByTestId('rc-unfold-main').click();
     await expect(ws.getByTestId('rc-table-vertical')).toBeVisible();
 
-    await ws.getByTestId('rc-pane-view').last().selectOption('3d');
+    await ws.getByTestId('rc-pane-view').last().selectOption('cage');
     const bars = ws.getByTestId('rc-pane-3d').last();
     await expect(bars).toBeVisible();
     const ground = async () => page.evaluate(async (png) => {

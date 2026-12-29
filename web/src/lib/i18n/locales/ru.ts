@@ -18723,7 +18723,7 @@ const ru: Translations = {
   'rcSheets.pane.view.stripsY': "Полосы по Y",
   'rcSheets.pane.view.deflection': "Прогиб плит",
   'rcSheets.pane.view.pressure': "Давление под подошвой",
-  'rcSheets.pane.view.3d': "Арматура в 3D",
+  'rcSheets.pane.view.cage': "Арматура в 3D",
   'rcSheets.pane.group.plan': "План",
   'rcSheets.pane.group.slabs': "Плиты",
   'rcSheets.pane.group.foundation': "Фундаменты",

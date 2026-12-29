@@ -19125,7 +19125,7 @@ const id: Translations = {
   'rcSheets.pane.view.stripsY': "Lajur arah Y",
   'rcSheets.pane.view.deflection': "Lendutan pelat",
   'rcSheets.pane.view.pressure': "Tekanan kontak",
-  'rcSheets.pane.view.3d': "Tulangan 3D",
+  'rcSheets.pane.view.cage': "Tulangan 3D",
   'rcSheets.pane.group.plan': "Denah",
   'rcSheets.pane.group.slabs': "Pelat",
   'rcSheets.pane.group.foundation': "Fondasi",

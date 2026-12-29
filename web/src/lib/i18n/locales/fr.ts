@@ -18755,7 +18755,7 @@ const fr: Translations = {
   "rcSheets.pane.view.stripsY": "Bandes selon Y",
   "rcSheets.pane.view.deflection": "Flèche des dalles",
   "rcSheets.pane.view.pressure": "Pression de contact",
-  "rcSheets.pane.view.3d": "Barres en 3D",
+  "rcSheets.pane.view.cage": "Barres en 3D",
   "rcSheets.pane.group.plan": "Vue en plan",
   "rcSheets.pane.group.slabs": "Dalles",
   "rcSheets.pane.group.foundation": "Fondations",
