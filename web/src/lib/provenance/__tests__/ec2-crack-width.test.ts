@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest';
+import { assessProject } from '../applicability';
+import type { FeatureSnapshot } from '../model-features';
+
+const C25 = { name: 'C25', e: 31000, fy: 25 }, S355 = { name: 'S355', e: 210000, fy: 355 };
+
+function told(code: string, material: object): boolean {
+  const snapshot = {
+    analysisMode: 'pro',
+    nodes: [[1, { x: 0, y: 0, z: 0 }], [2, { x: 6, y: 0, z: 0 }]],
+    elements: [[1, { id: 1, type: 'frame', nodeI: 1, nodeJ: 2, materialId: 1, sectionId: 1 }]],
+    materials: [[1, { id: 1, nu: 0.2, rho: 25, ...material }]],
+    sections: [[1, { id: 1, name: '30x60', a: 0.18, b: 0.3, h: 0.6, shape: 'rect' }]],
+    loads: [], designData: { rcSheets: { code } },
+  } as unknown as FeatureSnapshot;
+  return assessProject(snapshot, null, 'pro').changes.some((change) => change.id === 'ec2-crack-width');
+}
+
+describe('who is told that Eurocode 2 crack widths are calculated', () => {
+  it.each(['en1992-1-1', 'bs-en1992-1-1', 'ce2021-concrete', 'ntc2018-concrete'])('concrete projects under %s', (code) => expect(told(code, C25)).toBe(true));
+  it.each(['aci318-19', 'nbr6118-2023', 'cirsoc201-2025'])('not those under %s', (code) => expect(told(code, C25)).toBe(false));
+  it('nor a steel one', () => expect(told('en1992-1-1', S355)).toBe(false));
+});
