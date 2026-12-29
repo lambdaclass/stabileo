@@ -11,7 +11,8 @@ import { ConcurrentDemand, type ConcurrentSectionDemand } from '../engine/concur
 import { transverseSpacingLimits } from '../codes/cirsoc201/transverse-spacing';
 import { proposeSkin } from '../codes/cirsoc201/skin';
 import { mainBarCoverMm } from '../codes/cirsoc201/cover';
-import { barArea, beamFaceWithBars, faceBars, faceLayout, groupsArea, groupsLabel, moreStirrup, proposeBeamFace, oneBarMore, proposeStirrups, roundDown, rowsInTwo, stirrupsLabel } from './bars';
+import { barArea, beamFaceWithBars, faceBars, faceLayout, groupsArea, groupsLabel, moreStirrup, proposeBeamFace, proposeStirrups, roundDown, rowsInTwo, stirrupsLabel } from './bars';
+import { oneBarMore } from './bars';
 import type { Fmt } from './format';
 import { beamSeismic, seismicBeamDiameters, type Seismic } from './seismic';
 import { CRITERION, critOf, withCriterion, type Criteria } from './criteria';
