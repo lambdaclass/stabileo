@@ -4,6 +4,6 @@ export const VERIFICATION_FIGURES = {
   papersValidated: 59,
   papersComparedToFigures: 6,
   ownPapers: STABILEO_PAPER_PAGES.length,
-  advisories: 139,
+  advisories: 140,
   advisoriesOpen: 2,
 } as const;

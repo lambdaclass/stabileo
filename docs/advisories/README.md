@@ -171,6 +171,7 @@ snow loads before re-solving.
 | [SA-2026-142](SA-2026-142-free-turn-solved.md) | A 3D structure free to turn as a whole was solved with no warning | High | [#3150](https://github.com/lambdaclass/stabileo/issues/3150) | [#3154](https://github.com/lambdaclass/stabileo/pull/3154) | the next release after 0.6.4 | Published 2026-12-28 |
 | [SA-2026-143](SA-2026-143-staad-sections-misread.md) | Double angles, shear areas and plane structures were misread from STAAD.Pro files | High | [#3151](https://github.com/lambdaclass/stabileo/issues/3151) | [#3154](https://github.com/lambdaclass/stabileo/pull/3154) | the next release after 0.6.4 | Published 2026-12-28 |
 | [SA-2026-144](SA-2026-144-slab-solved-as-wall.md) | A slab at z = 0 was solved as a wall after a change of mode | High | [#3152](https://github.com/lambdaclass/stabileo/issues/3152) | [#3154](https://github.com/lambdaclass/stabileo/pull/3154) | the next release after 0.6.4 | Published 2026-12-28 |
+| [SA-2026-145](SA-2026-145-colour-map-2d-member-ends.md) | The 2D colour map read each member at its two ends only | High | — | [#3164](https://github.com/lambdaclass/stabileo/pull/3164) | the next release after 0.6.4 | Published 2026-12-29 |
 
 Fixed in 0.6.2 by [#2258](https://github.com/lambdaclass/stabileo/pull/2258): [SA-2026-084](../results-changes/2026-11-fillet-weld-physical-runs.md) (#2243, effective length of a subdivided end-loaded weld) and [SA-2026-085](../results-changes/2026-11-fillet-weld-physical-runs.md) (#2244, effective leg of a short weld).
 

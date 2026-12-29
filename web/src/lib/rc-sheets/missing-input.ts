@@ -1,6 +1,6 @@
 import type { Serviceable } from './deflection';
 import type { RowStatus } from './types';
-import { WALL_MESH_CHECK } from './wall-mesh-notice';
+import { LINTEL_MESH_CHECK, WALL_MESH_CHECK } from './wall-mesh-notice';
 
 export const DEFLECTION_ROOF_SERVICE = 'rcSheets.v.deflectionRoofService';
 export const DEFLECTION_ROOF_SERVICE_TS500 = 'rcSheets.ts500.u.deflectionRoofService';
@@ -17,6 +17,7 @@ const NEEDS: Readonly<Record<string, string>> = {
   [DEFLECTION_ROOF_SERVICE_TS500]: 'rcSheets.status.needsRoofService',
   [WALL_MESH_CHECK]: 'rcSheets.status.needsMesh',
   [CRACK_NO_SERVICE]: 'rcSheets.status.needsCases',
+  [LINTEL_MESH_CHECK]: 'rcSheets.status.needsMesh',
 };
 
 interface Checked {

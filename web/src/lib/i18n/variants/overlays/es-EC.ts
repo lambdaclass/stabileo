@@ -1166,6 +1166,7 @@ const overlay: Record<string, string> = {
   "rcSheets.v.lineIntegrity": "Integridad de viga perimetral: refuerzo corrido arriba y abajo",
   "rcSheets.v.lineShear": "Cortante a lo largo de la viga con los estribos de cada zona",
   "rcSheets.v.lineStations": "Tramos de viga sin fuerzas de extremo o sin estación de cortante verificada",
+  "rcSheets.v.lintelMesh": "Malla insuficiente para el momento del dintel: refiná el muro (elementos en la altura del dintel)",
   "rcSheets.v.mainCover": "Recubrimiento del refuerzo principal",
   "rcSheets.v.minBottom": "Refuerzo inferior necesario y mínimo",
   "rcSheets.v.minTop": "Refuerzo superior necesario y mínimo",

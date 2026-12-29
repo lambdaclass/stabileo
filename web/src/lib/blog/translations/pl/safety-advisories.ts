@@ -1279,7 +1279,8 @@ const body: PostBody = {
         ["SA-2026-141", "Ugięcie prętów ze sztywnymi odsunięciami rysowano od węzła do węzła: za małe, gdy odsunięcia wydłużają pręt, za duże, gdy go skracają. Oblicz ponownie i sprawdź ugięcia.", "Wysoka", "Kolejne wydanie po 0.6.4"],
         ["SA-2026-142", "Konstrukcja 3D ze zwolnionymi końcami prętów i bez potrzebnej podpory, mogąca obracać się w całości, mogła zostać obliczona bez ostrzeżenia. Teraz jest odrzucana. Oblicz ponownie, a w razie odrzucenia dodaj brakującą podporę.", "Wysoka", "Kolejne wydanie po 0.6.4"],
         ["SA-2026-143", "Podwójne kątowniki AISC, pola ścinania oraz konstrukcje płaskie i kratowe były błędnie odczytywane z plików STAAD.Pro, zwykle bez komunikatu. Zaimportuj plik ponownie: ponowne obliczenie nie poprawia projektu.", "Wysoka", "Kolejne wydanie po 0.6.4"],
-        ["SA-2026-144", "Płyta narysowana w PRO na z = 0, bez siatki i podpór, mogła zostać postawiona pionowo po przejściu do Basic 3D i z powrotem oraz obliczona jako ściana. Jeśli widok 3D pokazuje ją pionowo, narysuj ją ponownie.", "Wysoka", "Kolejne wydanie po 0.6.4"]
+        ["SA-2026-144", "Płyta narysowana w PRO na z = 0, bez siatki i podpór, mogła zostać postawiona pionowo po przejściu do Basic 3D i z powrotem oraz obliczona jako ściana. Jeśli widok 3D pokazuje ją pionowo, narysuj ją ponownie.", "Wysoka", "Kolejne wydanie po 0.6.4"],
+        ["SA-2026-145", "W 2D mapa kolorów odczytywała każdy pręt tylko na dwóch końcach: belka swobodnie podparta pod obciążeniem rozłożonym była pokazana bez momentu i ze zbyt małym σ/fy. Obliczenia i wykresy były poprawne. Otwórz mapę ponownie i sprawdź decyzje podjęte na jej podstawie.", "Wysoka", "Kolejne wydanie po 0.6.4"]
       ]
     },
     {

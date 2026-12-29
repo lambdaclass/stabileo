@@ -19,8 +19,10 @@ const shells: FloorShell[] = Array.from({ length: 4 }, (_, i) => ({
 function floor(pu: number, supplied = false, combined = false, boundaryCount?: number) {
   const mu = combined ? 50 : 0;
   const vu = combined ? 80 : 0;
+  // σ = M·x/I of the base, I = 0,2·4³/12; the shear, read 1,5 m above it, takes 80·1,5 from the moment read there.
+  const I = (0.2 * 4 ** 3) / 12, atMiddle = mu + (combined ? 1.5 * vu : 0);
   const stresses = shells.map(({ id }, i) => ({
-    elementId: id, sigmaXx: 0, sigmaYy: -pu / 0.8 + mu * (i - 1.5), tauXy: vu / 0.8,
+    elementId: id, sigmaXx: 0, sigmaYy: -pu / 0.8 + (atMiddle / I) * (i - 1.5), tauXy: vu / 0.8,
     mx: 0, my: combined ? 5 : 0, mxy: 0,
   }));
   return runFloorDesign({
