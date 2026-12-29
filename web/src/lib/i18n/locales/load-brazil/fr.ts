@@ -196,7 +196,7 @@ const messages: Translations = {
   "check.composite.stageSteel": "Poutre en acier avant durcissement du béton",
   "check.composite.serviceStress": "Contrainte de l'acier en service",
   "check.composite.slabStress": "Contrainte dans la dalle",
-  "mat.composite.construction": "Construction",
+  "mat.composite.construction": "Mise en œuvre",
   "mat.composite.unstated": "Non précisée",
   "mat.composite.shored": "Étayée",
   "mat.composite.unshored": "Non étayée",
