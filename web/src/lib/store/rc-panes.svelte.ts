@@ -1,4 +1,4 @@
-export const PANE_VIEWS = ['plan', 'use', 'bottomX', 'bottomY', 'topX', 'topY', 'stripsX', 'stripsY', 'deflection', 'pressure', 'bars', '3d'] as const;
+export const PANE_VIEWS = ['plan', 'use', 'bottomX', 'bottomY', 'topX', 'topY', 'stripsX', 'stripsY', 'deflection', 'pressure', 'bars', 'cage'] as const;
 export type PaneView = (typeof PANE_VIEWS)[number];
 /** One view beside the sheet; no storey of its own while it follows the element open. */
 export interface SidePane { id: number; view: PaneView; storey: string | null }
@@ -42,7 +42,7 @@ function createPanes() {
     /** One more view, the first kind not on screen yet. */
     add() {
       if (panes.length >= MAX_PANES) return;
-      const order: PaneView[] = ['plan', 'use', '3d', 'deflection'];
+      const order: PaneView[] = ['plan', 'use', 'cage', 'deflection'];
       panes = [...panes, pane(order.find((v) => !panes.some((p) => p.view === v)) ?? 'plan')];
       save();
     },

@@ -6,10 +6,10 @@ describe('the views beside the sheets', () => {
 
   it('adds views not on screen yet, up to three, and folds away with the last one', () => {
     rcPanes.add(); rcPanes.add(); rcPanes.add();
-    expect(rcPanes.panes.map((p) => p.view)).toEqual(['plan', 'use', '3d']);
+    expect(rcPanes.panes.map((p) => p.view)).toEqual(['plan', 'use', 'cage']);
     expect(rcPanes.panes).toHaveLength(MAX_PANES);
     for (const p of [...rcPanes.panes]) rcPanes.remove(p.id);
-    expect(rcPanes.panes.map((p) => p.view)).toEqual(['3d']);
+    expect(rcPanes.panes.map((p) => p.view)).toEqual(['cage']);
     expect(rcPanes.fold).toBe('side');
   });
 
@@ -32,6 +32,6 @@ describe('the views beside the sheets', () => {
   it('starts clean from anything it cannot read', () => {
     const clean = { split: 0.58, fold: null, views: ['plan'] };
     for (const raw of [null, '', '{', '7', '{"views":["nope"],"split":"x","fold":"up"}']) expect(readPanes(raw)).toEqual(clean);
-    expect(readPanes('{"views":["3d","plan","use","bars"],"split":9,"fold":"side"}')).toEqual({ split: 0.8, fold: 'side', views: ['3d', 'plan', 'use'] });
+    expect(readPanes('{"views":["cage","plan","use","bars"],"split":9,"fold":"side"}')).toEqual({ split: 0.8, fold: 'side', views: ['cage', 'plan', 'use'] });
   });
 });
