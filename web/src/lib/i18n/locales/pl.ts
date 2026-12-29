@@ -6027,6 +6027,7 @@ const pl: Translations = {
   'mstress.basis': "Podstawa",
   'mstress.boundsHint': "Przekrój bez geometrii: odczyt na prostokącie opisanym. Jeśli nie jest symetryczny, rzeczywiste naprężenie może być większe",
   'mstress.unread': "Pręty, których przekrój nie ma obrysu do odczytu naprężeń: {n}; pominięto.",
+  'mstress.sampled': "Pręty o zmiennym przekroju: {n}; pokazane naprężenie jest największym z punktów odczytanych wzdłuż każdego z nich.",
   'mstress.noOutline': "Przekrój nie ma obrysu do odczytu naprężeń.",
   'mstress.note': "σ = N/A plus zginanie w obu płaszczyznach, na geometrii przekroju (z pełnym tensorem bezwładności, więc kątownik nie jest odczytywany względem osi geometrycznych). W każdym punkcie największe rozciąganie i największe ściskanie w przekroju. Dla zestawu wyników na ekranie. * : odczyt na prostokącie opisanym.",
   'contour.atNodes': "W węzłach",

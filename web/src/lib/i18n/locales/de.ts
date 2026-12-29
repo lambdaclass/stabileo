@@ -6002,6 +6002,7 @@ const de: Translations = {
   'mstress.basis': 'Grundlage',
   'mstress.boundsHint': "Querschnitt ohne Geometrie: über sein umschreibendes Rechteck gelesen. Ist er nicht symmetrisch, kann die tatsächliche Spannung höher sein",
   'mstress.unread': "{n} Stäbe, deren Querschnitt keinen Umriss hat, an dem die Spannung gelesen werden kann: übersprungen.",
+  'mstress.sampled': "{n} Stäbe mit veränderlichem Querschnitt: Gezeigt wird die größte Spannung der entlang jedes Stabs gelesenen Punkte.",
   'mstress.noOutline': "Der Querschnitt hat keinen Umriss, an dem die Spannung gelesen werden kann.",
   'mstress.note': 'σ = N/A plus Biegung in beiden Ebenen, über die Geometrie des Querschnitts (mit dem vollständigen Trägheitstensor, sodass ein Winkelprofil nicht um seine geometrischen Achsen gelesen wird). An jeder Auswertungsstelle der größte Zug und der größte Druck im Querschnitt. Für den angezeigten Ergebnissatz. * : über das umschreibende Rechteck gelesen.',
   'contour.atNodes': 'In den Knoten',

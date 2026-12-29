@@ -6028,6 +6028,7 @@ const vi: Translations = {
   'mstress.basis': "Cơ sở",
   'mstress.boundsHint': "Tiết diện không có hình học: đọc theo hình chữ nhật bao. Nếu không đối xứng, ứng suất thực có thể lớn hơn",
   'mstress.unread': "{n} thanh có tiết diện không có đường bao để đọc ứng suất: bị bỏ qua.",
+  'mstress.sampled': "{n} thanh có tiết diện thay đổi: ứng suất hiển thị là giá trị lớn nhất trong các điểm được đọc dọc theo mỗi thanh.",
   'mstress.noOutline': "Tiết diện không có đường bao để đọc ứng suất.",
   'mstress.note': "σ = N/A cộng uốn theo cả hai mặt phẳng, trên hình học tiết diện (với đầy đủ tenxơ quán tính, nên thép góc không được đọc theo các trục hình học của nó). Tại mỗi mặt cắt, lấy ứng suất kéo lớn nhất và nén lớn nhất trên tiết diện. Cho bộ kết quả đang hiển thị. * : đọc theo hình chữ nhật bao.",
   'contour.atNodes': "Tại các nút",
