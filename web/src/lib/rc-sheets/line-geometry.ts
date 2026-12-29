@@ -6,6 +6,7 @@
  */
 import { barActsAt, type LineBar, type LineLayout } from './beam-line';
 import type { BeamRow } from './beam-row';
+import { facesAt } from './support-end';
 import { groupsLabel, stirrupsLabel } from './bars';
 import { beamSection, type SectionDrawing } from './drawing';
 import { zoneStirrups } from './schedule/pieces';
@@ -119,9 +120,9 @@ export function lineSections(line: LineLayout, spans: readonly BeamRow[], fmt: F
     const xStar = spans[k]?.demand.span.x ?? (sp.x1 - sp.x0) / 2;
     const d = spans[k]?.demand;
     const places: Array<['start' | 'span' | 'end', string, number, number]> = [
-      ['start', 'i', sp.x0 + 1e-3, sp.x0 + Math.max(d?.start.x ?? 0, (line.supportWidths[k] ?? 0) / 2 || 0.1)],
+      ['start', 'i', sp.x0 + 1e-3, sp.x0 + Math.max(d?.start.x ?? 0, facesAt(line, k)[1] || 0.1)],
       ['span', `x* = ${fmt(xStar)} m`, sp.x0 + xStar, sp.x0 + xStar],
-      ['end', 'j', sp.x1 - 1e-3, sp.x1 - Math.max(sp.x1 - sp.x0 - (d?.end.x ?? sp.x1 - sp.x0), (line.supportWidths[k + 1] ?? 0) / 2 || 0.1)],
+      ['end', 'j', sp.x1 - 1e-3, sp.x1 - Math.max(sp.x1 - sp.x0 - (d?.end.x ?? sp.x1 - sp.x0), facesAt(line, k + 1)[0] || 0.1)],
     ];
     for (const [sec, tag, , cutAt] of places) {
       const g = sa.at?.[sec] ?? { top: sa.top, bottom: sa.bottom };

@@ -16,6 +16,7 @@ import { coverOf, designData } from './design-data';
 import { resolveConcreteProperties } from './concrete-properties';
 import { regulationsStore } from './regulations.svelte';
 import { gridFromModel, sortedLevels } from '../model/grid';
+import { planTurn } from '../engine/section-in-plan';
 import { columnShapeOf } from '../engine/design/shaped-column';
 import { columnStacks } from '../engine/design/column-stacks';
 import { materialFamilyOf } from '../engine/steel/material-family';
@@ -113,13 +114,16 @@ function gridOf(): { axes: PlanAxis[]; levels: Array<{ name: string; z: number }
   return { axes: g.axes.map((a) => ({ name: a.name, axis: a.axis, at: a.at })), levels: levels.filter((l) => l.z > base + TOL) };
 }
 
-function sectionOf(id: number): PlanColumn['section'] {
-  const s = modelStore.model.sections.get(id);
+/** A column's section in plan; `rotDeg` is the turn of its width b from global X. */
+function sectionOf(f: Pick<Frame, 'id' | 'sectionId'>): PlanColumn['section'] {
+  const m = modelStore.model, s = m.sections.get(f.sectionId), e = m.elements.get(f.id);
+  const a = e && m.nodes.get(e.nodeI), b = e && m.nodes.get(e.nodeJ);
+  const rotDeg = e && a && b ? planTurn(e, a, b, m.sections) + 90 : 90;
   if (!s) return { kind: 'other', label: '?', b: 0.3, h: 0.3 };
   const shaped = columnShapeOf(s as never);
   if (shaped?.kind === 'circle') return { kind: 'circle', D: shaped.D };
-  if (s.b && s.h && (!s.shape || s.shape === 'rect')) return { kind: 'rect', b: s.b, h: s.h, ...(s.rotation ? { rotDeg: s.rotation } : {}) };
-  return { kind: 'other', label: s.name, b: s.b ?? 0.3, h: s.h ?? 0.3 };
+  if (s.b && s.h && (!s.shape || s.shape === 'rect')) return { kind: 'rect', b: s.b, h: s.h, rotDeg };
+  return { kind: 'other', label: s.name, b: s.b ?? 0.3, h: s.h ?? 0.3, rotDeg };
 }
 
 /**
@@ -152,7 +156,7 @@ function formwork(c: PlanContext, axes: PlanAxis[], levels: Array<{ name: string
   const out: DrawingInput[] = [];
   levels.forEach((lv, li) => {
     const columns: PlanColumn[] = cols.filter((f) => Math.min(f.a.z, f.b.z) < lv.z - TOL && Math.max(f.a.z, f.b.z) > lv.z - TOL)
-      .map((f) => ({ name: names.get(posKey(f.a)) ?? `C${f.id}`, at: f.a, section: sectionOf(f.sectionId) }));
+      .map((f) => ({ name: names.get(posKey(f.a)) ?? `C${f.id}`, at: f.a, section: sectionOf(f) }));
     // One beam per span between supports, named as the desk names it (`member-names.ts`): the
     // pieces the slab's mesh cut it into are one beam on the plan.
     const named = memberNames(), spansDrawn = new Set<string>();
@@ -193,7 +197,7 @@ function columnScheduleOf(c: PlanContext, levels: Array<{ name: string; z: numbe
     name: names.get(posKey(st)) ?? st.key,
     lifts: st.lifts.map((l): ColumnLift => {
       const e = m.elements.get(l.id), r = e?.reinforcement, steel = e ? isSteelFrame({ materialId: e.materialId } as Frame) : false;
-      const sec = sectionOf(l.sectionId);
+      const sec = sectionOf(l);
       const section: ColumnLift['section'] = steel ? { kind: 'steel', profile: m.sections.get(l.sectionId)?.name ?? '?' } : sec.kind === 'other' ? { kind: 'other', label: sec.label } : sec.kind === 'rect' ? { kind: 'rect', b: sec.b, h: sec.h } : sec;
       const bars: ColumnLift['bars'] = r?.column ? { kind: 'faces', corner: r.column.cornerDia, face: r.column.faceDia, nB: r.column.nBottom, nT: r.column.nTop, nL: r.column.nLeft, nR: r.column.nRight }
         : r?.shaped ? { kind: 'count', count: r.shaped.count, diameter: r.shaped.diameter }
@@ -344,13 +348,13 @@ function slabPlans(c: PlanContext, axes: PlanAxis[], levels: Array<{ name: strin
 
 /** The columns standing on the lowest level, by their schedule names. */
 function baseColumns(): SetoutColumn[] {
-  const m = modelStore.model, cols = frames().filter(isVertical);
+  const cols = frames().filter(isVertical);
   if (!cols.length) return [];
   const names = columnNames(cols), z0 = Math.min(...cols.map((f) => Math.min(f.a.z, f.b.z)));
   return cols.filter((f) => Math.abs(Math.min(f.a.z, f.b.z) - z0) < TOL).map((f) => {
-    const sec = sectionOf(f.sectionId), e = m.elements.get(f.id);
+    const sec = sectionOf(f);
     const b = sec.kind === 'rect' || sec.kind === 'other' ? sec.b : sec.kind === 'circle' ? sec.D : 0.3, h = sec.kind === 'rect' || sec.kind === 'other' ? sec.h : sec.kind === 'circle' ? sec.D : 0.3;
-    return { name: names.get(posKey(f.a)) ?? `#${f.id}`, x: f.a.x, y: f.a.y, b, h, ...(e?.rollAngle ? { rotDeg: e.rollAngle } : {}) };
+    return { name: names.get(posKey(f.a)) ?? `#${f.id}`, x: f.a.x, y: f.a.y, b, h, ...('rotDeg' in sec && sec.rotDeg ? { rotDeg: sec.rotDeg } : {}) };
   });
 }
 
@@ -424,7 +428,7 @@ function columnElevations(c: PlanContext, levels: Array<{ name: string; z: numbe
   for (const st of stacks) {
     const name = names.get(posKey(st)) ?? st.key;
     const lifts = st.lifts.map((l) => {
-      const e = m.elements.get(l.id), r = e?.reinforcement, sec = sectionOf(l.sectionId);
+      const e = m.elements.get(l.id), r = e?.reinforcement, sec = sectionOf(l);
       const n = r?.column ? 4 + r.column.nBottom + r.column.nTop + r.column.nLeft + r.column.nRight : r?.shaped?.count ?? r?.longitudinal?.count;
       const dia = r?.column?.cornerDia ?? r?.shaped?.diameter ?? r?.longitudinal?.diameter;
       const fc = verificationStore.contextFor(l.id)?.material.fc ?? 25;
@@ -477,7 +481,7 @@ function foundations(c: PlanContext, axes: PlanAxis[]): DrawingInput[] {
     return {
       name: `Z${i + 1}`, at: { x: n?.x ?? 0, y: n?.y ?? 0 }, B: f.B, L: f.L, thickness: f.thickness, rotDeg: f.rotationDeg ?? 0,
       ecc: { x: f.eccentricityB ?? 0, y: f.eccentricityL ?? 0 }, founding: f.foundingElevation, kind: f.kind,
-      ...(col && n ? { column: { name: '', at: { x: n.x, y: n.y }, section: sectionOf(col.sectionId) } } : {}),
+      ...(col && n ? { column: { name: '', at: { x: n.x, y: n.y }, section: sectionOf(col) } } : {}),
       ...(mats ? { mats } : {}),
     };
   });

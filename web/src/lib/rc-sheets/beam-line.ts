@@ -11,6 +11,7 @@ import { hangerArea } from '../engine/design/beam-hangers';
 import { memberMinimumRoute, requiredAreas, shortStretches, withMinimum, type SteelStation } from './line-steel';
 import { spanFlange, type SpanFlange } from './flange-bars';
 import { beamSeismic, faceRule } from './seismic';
+import { extentOf, outerOf } from './support-end';
 import { beamContext, beamRow, phiMnOf, sectionQuery, type BeamContext, type BeamDemand, type BeamEnd, type BeamRow, type SupportPost } from './beam-row';
 import type { Fmt } from './format';
 import { CRITERION, critOf } from './criteria';
@@ -206,6 +207,8 @@ export interface LineLayout {
   spans: Array<{ name: string; x0: number; x1: number; b: number; h: number; flange?: SpanFlange }>;
   /** Each support's extent along the line, m (0 where unknown). */
   supportWidths: number[];
+  /** How far each support reaches before and after its axis, m. */
+  supportFaces?: Array<[number, number]>;
   posts?: Array<SupportPost | null>;
   /** Clear cover to the stirrups, m. */
   cover: number;
@@ -297,12 +300,18 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   const supports = [0, ...spans.map((s) => s.x0 + s.L)];
   const endStart = sorted[0]?.demand.ends?.start, endEnd = sorted[sorted.length - 1]?.demand.ends?.end;
   const inset = (k: number) => c.cover + hoopDiameter(k) / 1000 + COLUMN_BAR;
-  const reachInto = (e: BeamEnd | undefined, k: number) => (!e ? 0 : e.kind === 'free' ? -c.cover : Math.max(0, e.half - inset(k)));
+  const reachInto = (e: BeamEnd | undefined, k: number) => (!e ? 0 : e.kind === 'free' ? -c.cover : e.outer === undefined ? Math.max(0, e.half - inset(k)) : e.outer - inset(k));
   const xFrom = -reachInto(endStart, 0), xTo = total + reachInto(endEnd, spans.length - 1);
   const hMax = Math.max(...spans.map((s) => s.h)), bMin = Math.min(...spans.map((s) => s.b));
   const mandrelOf = (dia: number) => code.mandrel?.(dia) ?? 6 * dia / 1000;
   const extensionOf = (dia: number) => code.hookExtension?.(dia) ?? HOOK_EXTENSION(dia);
   const line = supports.map((_, j) => Math.max(spans[j - 1]?.row.demand.supportHalf?.end ?? 0, spans[j]?.row.demand.supportHalf?.start ?? 0));
+  const faces = supports.map((_, j): [number, number] => {
+    const before = spans[j - 1]?.row.demand.supportHalf?.end, after = spans[j]?.row.demand.supportHalf?.start;
+    const far = (e: BeamEnd | undefined, near: number) => (e?.outer === undefined ? near : outerOf(e));
+    if (after === undefined) return [before ?? 0, far(endEnd, before ?? 0)];
+    return before === undefined ? [far(endStart, after), after] : [before || after, after || before];
+  });
   const reqAt = (r: BeamRow, sign: 'pos' | 'neg', sec: 'start' | 'span' | 'end') =>
     Math.max(0, ...r.req.bySection.filter((x) => x.sign === sign && x.section === sec).map((x) => x.req));
   const botDia = commonDia(sorted.map((r) => r.proposed.bottom), 16), topDia = commonDia(sorted.map((r) => r.proposed.top), 16);
@@ -405,7 +414,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   const rise180 = (dia: number) => mandrelOf(dia) + dia / 1000;
   const roomOf = (k: number, dia: number, sd: number) => spans[k]!.h - 2 * (c.cover + sd / 1000) - dia / 2000;
   /** A column end's room from its face to the outside of a hook inside it, m. */
-  const columnRoom = (e: BeamEnd, k: number) => 2 * e.half - inset(k);
+  const columnRoom = (e: BeamEnd, k: number) => extentOf(e) - inset(k);
   /** What a hook anchors along the bar from `horizontal` m before its outside: its straight part, the bend's quarter arc and `tail`. */
   const alongReach = (dia: number, horizontal: number, tail: number) => {
     const r = bendRadius(dia);
@@ -1471,7 +1480,8 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     name: sorted[0]?.demand.line?.lineName ?? sorted[0]?.name ?? '', level: sorted[0]?.level, length: total,
     spans: spans.map((s) => ({ name: s.row.name, x0: s.x0, x1: s.x0 + s.L, b: s.b, h: s.h, ...((fl) => (fl ? { flange: fl } : {}))(spanFlange(s.row.demand)) })),
     cover: c.cover,
-    supportWidths: supports.map((_, j) => 2 * Math.max(spans[j - 1]?.row.demand.supportHalf?.end ?? 0, spans[j]?.row.demand.supportHalf?.start ?? 0)),
+    supportWidths: faces.map(([p, q]) => p + q),
+    supportFaces: faces,
     posts: supports.map((_, j) => spans[j - 1]?.row.demand.posts?.end ?? spans[j]?.row.demand.posts?.start ?? null),
     proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, bars, zones, splices, joined: lastJoined, hangers, cutoffs: lastCuts, ...(lastOwn.length ? { ownCuts: lastOwn } : {}), anchorage,
     envelope: env.map((e) => ({ x: e.xl, pos: e.pos, neg: e.neg, phiPos: e.phiPos, phiNeg: e.phiNeg })), shear, steel: lineSteel,

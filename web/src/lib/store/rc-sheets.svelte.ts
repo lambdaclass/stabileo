@@ -468,6 +468,15 @@ function demandInput(sets: DemandSet[], dead: AnalysisResults3D[], opts: { faces
   });
   const noFlange = new Set(groups.filter((g) => g.kind === 'beam' && flangeless(g.typology)).flatMap((g) => g.elements));
   const soft = seismicSettings().softStoreys;
+  const covers = designData(), supports = new Map<number, ReturnType<typeof computeBeamCriticalSections>>();
+  const supportOf = (id: number) => {
+    if (!supports.has(id)) {
+      const e = modelStore.elements.get(id), sec = e ? modelStore.sections.get(e.sectionId) : undefined;
+      supports.set(id, computeBeamCriticalSections(id, modelStore.nodes as never, modelStore.elements as never, modelStore.sections as never, modelStore.supports as never,
+        { b: sec?.b ?? 0.2, h: sec?.h ?? 0.4, cover: covers.covers.beam, stirrupDia: covers.stirrupDiaMm }));
+    }
+    return supports.get(id);
+  };
   const storeys = sheetStoreys(groups.filter((g) => g.kind === 'column').flatMap((g) => g.elements), sets, opts.swayKMin);
   return {
     nodes: modelStore.nodes, elements: modelStore.elements as never, sections: modelStore.sections as never,
@@ -477,13 +486,8 @@ function demandInput(sets: DemandSet[], dead: AnalysisResults3D[], opts: { faces
     shells: { nodes: modelStore.nodes, quads: modelStore.quads, plates: modelStore.plates },
     groups, sets, dead, faces: opts.faces,
     ...((fm) => ((f, sb) => ({ slabSides: (id: number) => ((g) => (g && g !== 'unknown' ? g.sides.length : 0))(f.get(id)), slabsBeside: (id: number) => sb.get(id), ...(opts.flange ? { flangeSides: (id: number) => (opts.flangeIn(id) && !noFlange.has(id) ? ((g) => (g === 'unknown' ? g : g?.sides ?? []))(f.get(id)) : undefined) } : {}) }))(beamFlangeSides(fm), beamSlabsBeside(fm)))({ nodes: modelStore.nodes, elements: modelStore.elements, sections: modelStore.sections, quads: concreteQuads() }),
-    faceOffset: (id, end) => {
-      const e = modelStore.elements.get(id);
-      const sec = e ? modelStore.sections.get(e.sectionId) : undefined;
-      const cs = computeBeamCriticalSections(id, modelStore.nodes as never, modelStore.elements as never, modelStore.sections as never, modelStore.supports as never,
-        { b: sec?.b ?? 0.2, h: sec?.h ?? 0.4, cover: designData().covers.beam, stirrupDia: designData().stirrupDiaMm });
-      return cs ? (end === 'i' ? cs.start.halfDepth : cs.end.halfDepth) : 0;
-    },
+    faceOffset: (id, end) => supportOf(id)?.[end === 'i' ? 'start' : 'end'].halfDepth ?? 0,
+    outerFace: (id, end) => supportOf(id)?.[end === 'i' ? 'start' : 'end'].insertion?.outer,
     levelZs: storeyElevations(),
     levelAt: namer,
     axesOf: memberAxes,
