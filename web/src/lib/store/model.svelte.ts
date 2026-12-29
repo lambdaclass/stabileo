@@ -4423,7 +4423,7 @@ function createModelStore() {
     addLoadCase(name: string, type: LoadCaseType = '', opts: { alternatives?: string; pattern?: boolean; category?: LoadCase['category']; generated?: boolean; snowBasis?: 'flatRoof'; group?: string } = {}): number {
       if (!_undoBatching) _pushUndo?.();
       const id = nextId.loadCase++;
-      model.loadCases.push({ id, type, name, ...(opts.group !== undefined ? { group: opts.group } : {}), ...(opts.alternatives ? { alternatives: opts.alternatives } : {}), ...(opts.pattern ? { pattern: true } : {}), ...(opts.category ? { category: opts.category } : {}), ...(opts.generated ? { generated: true } : {}), ...(opts.snowBasis ? { snowBasis: opts.snowBasis } : {}) });
+      model.loadCases = [...model.loadCases, { id, type, name, ...(opts.group !== undefined ? { group: opts.group } : {}), ...(opts.alternatives ? { alternatives: opts.alternatives } : {}), ...(opts.pattern ? { pattern: true } : {}), ...(opts.category ? { category: opts.category } : {}), ...(opts.generated ? { generated: true } : {}), ...(opts.snowBasis ? { snowBasis: opts.snowBasis } : {}) }];
       return id;
     },
 
@@ -4650,13 +4650,15 @@ function createModelStore() {
     updateLoadCaseType(id: number, type: LoadCaseType): void {
       if (!_undoBatching) _pushUndo?.();
       const lc = model.loadCases.find(c => c.id === id);
-      if (lc) lc.type = type;
+      if (!lc || lc.type === type) return;
+      lc.type = type;
+      model.loadCases = [...model.loadCases];
     },
 
     addCombination(name: string, factors: Array<{ caseId: number; factor: number }>, origin?: LoadCombination['origin']): number {
       if (!_undoBatching) _pushUndo?.();
       const id = nextId.combination++;
-      model.combinations.push({ id, name, factors: [...factors], ...(origin ? { origin: { ...origin } } : {}) });
+      model.combinations = [...model.combinations, { id, name, factors: [...factors], ...(origin ? { origin: { ...origin } } : {}) }];
       return id;
     },
 
@@ -4691,6 +4693,7 @@ function createModelStore() {
         if (combo.origin && !combo.origin.edited && method !== combo.method) combo.origin = { ...combo.origin, edited: true };
         if (method) combo.method = method; else delete combo.method;
       }
+      if (data.factors !== undefined || 'method' in data) model.combinations = [...model.combinations];
     },
 
     /**
