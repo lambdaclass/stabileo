@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import { onMount } from 'svelte';
   import LandingFooter from '../landing/LandingFooter.svelte';
   import StructureFigure from './StructureFigure.svelte';
@@ -276,7 +277,7 @@
     if (o.tag) return tagText(o.tag, o.diagram.kind, o.diagram.from);
     return round!.type === 'odd' ? tg('is.consistent') : tg('is.correct');
   };
-  const kindName = (k: DiagramKind) => `${tg(`kind.${k}` as Key)} (${SYMBOL[k]})`;
+  const kindName = (k: DiagramKind) => `${tg(`kind.${k}` as Key)} (${forceSymbol(SYMBOL[k])})`;
   const frame = $derived.by(() => {
     if (!round) return null;
     const r = round;
@@ -343,7 +344,7 @@
           </div>
 
           <h2 class="question" data-testid="dg-question">
-            {question?.before}{#if question?.term && round.kind}<span class="term" style:color={INK[round.kind]} data-testid="dg-term">{question.term} ({SYMBOL[round.kind]})</span>{/if}{question?.after}
+            {question?.before}{#if question?.term && round.kind}<span class="term" style:color={INK[round.kind]} data-testid="dg-term">{question.term} ({forceSymbol(SYMBOL[round.kind])})</span>{/if}{question?.after}
           </h2>
 
           <div class="board" bind:clientWidth={boardWidth} bind:clientHeight={boardHeight} style={boardStyle} data-problem={layout?.problem} data-columns={layout?.columns}>
@@ -369,7 +370,7 @@
                     aria-label={`${tg('option', { n: i + 1 })}: ${round.type === 'which' ? tg('structure') : kindName(kind)}`}
                     onclick={() => choose(i)} data-testid={`dg-option-${i}`}>
                     <span class="num" aria-hidden="true">{i + 1}</span>
-                    {#if round.type === 'odd'}<span class="kind">{(layout?.cardWidth ?? 999) >= 170 ? kindName(kind) : SYMBOL[kind]}</span>{/if}
+                    {#if round.type === 'odd'}<span class="kind">{(layout?.cardWidth ?? 999) >= 170 ? kindName(kind) : forceSymbol(SYMBOL[kind])}</span>{/if}
                     <span class="option-figure">
                       {#if round.type === 'which'}
                         <StructureFigure model={option.model!} diagram={revealed ? option.diagram : null} faintLoads={revealed} label={tg('structure')} frame={frame?.viewBox} />

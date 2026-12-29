@@ -205,8 +205,19 @@ describe('validate snapshot', () => {
     expect(() => validateSnapshot({ ...minimal(), nodes: [[1, { id: 1, x: 0, y: 0 }], [2, { id: 2, x: 0, y: 0 }]] })).toThrow('element 1 has zero length');
     expect(() => validateSnapshot({ ...minimal(), nodes: [[1, { id: 1, x: 0, y: 0 }], ['two', { id: 2, x: 6, y: 0 }]] })).toThrow('invalid id "two"');
     expect(() => validateSnapshot({ ...minimal(), nodes: [[1, { id: 1, x: 0, y: 0 }], [2, { id: 3, x: 6, y: 0 }]] })).toThrow('entry 2 carries a different id 3');
-    expect(() => validateSnapshot({ ...minimal(), loads: [{ type: 'pointOnElement', data: { id: 1, elementId: 1 } }] })).toThrow('unsupported load type: "pointOnElement"');
+    expect(() => validateSnapshot({ ...minimal(), loads: [{ type: 'thermal', data: { id: 1, elementId: 1 } }] })).toThrow('unsupported load type: "thermal"');
     expect(() => validateSnapshot({ ...minimal(), materials: [[1, { id: 1, name: 'x', e: 200000, nu: 0.5 }]] })).toThrow("Poisson's ratio");
+  });
+  it('takes a point load on a member of a new plane model, with its place on the member', () => {
+    const point = (data: Record<string, unknown>) => ({ type: 'pointOnElement', data: { id: 1, elementId: 1, a: 3, p: -10, ...data } });
+    expect(() => validateSnapshot({ ...minimal(), loads: [point({})] })).not.toThrow();
+    expect(() => validateSnapshot({ ...minimal(), loads: [point({ a: 0 })] })).not.toThrow();
+    expect(() => validateSnapshot({ ...minimal(), loads: [point({ a: 6 })] })).not.toThrow();
+    expect(() => validateSnapshot({ ...minimal(), loads: [point({ a: undefined })] })).toThrow('pointOnElement load has no finite a');
+    expect(() => validateSnapshot({ ...minimal(), loads: [point({ p: undefined })] })).toThrow('pointOnElement load has no finite p');
+    expect(() => validateSnapshot({ ...minimal(), loads: [point({ a: 6.5 })] })).toThrow("pointOnElement load on element 1: a must lie between 0 and the member's length (6 m), got 6.5");
+    expect(() => validateSnapshot({ ...minimal(), loads: [point({ a: -0.5 })] })).toThrow('a must lie between 0 and');
+    expect(() => validateSnapshot({ ...minimal(), loads: [point({ elementId: 9 })] })).toThrow('load references non-existent elementId=9');
   });
   it('validates what a generator builds, so an overflowing geometry never becomes a draft', () => {
     expect(() => outcomeFromText('{"action":"create_multi_story_frame","params":{"n_bays":3,"n_floors":2,"bay_width":1e308,"floor_height":3},"interpretation":""}')).toThrow(AiActionError);

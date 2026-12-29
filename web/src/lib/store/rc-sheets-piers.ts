@@ -7,7 +7,8 @@ import { outlinePulled, recognizePiers, type Pier, type PierColumn, type PierWal
 import { legDemand, pierCombos, pierDowelPlaces, zoneCandidates, zoneHosts } from '../rc-sheets/pier-design';
 import { columnOfPier, designPier, unloaded, type PierDesign } from '../rc-sheets/pier-row';
 import { stackOver } from '../rc-sheets/column-stack';
-import { boundaryBars, verticalLap, type WallContext, type WallDemand, type WallRow } from '../rc-sheets/wall-row';
+import { boundaryBars } from '../rc-sheets/wall-proposal';
+import { verticalLap, type WallContext, type WallDemand, type WallRow } from '../rc-sheets/wall-row';
 import type { CompressionLapCode } from '../rc-sheets/column-row';
 import type { ColumnContext, ColumnDemand, ColumnRow, StackPlace } from '../rc-sheets/column-row';
 import type { FootingPier } from '../rc-sheets/footing-demands';

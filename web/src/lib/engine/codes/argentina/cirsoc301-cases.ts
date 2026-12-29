@@ -25,11 +25,11 @@ export function distinctCases(
       }
       byObject.set(params, id);
     }
-    const key = `${id}|${f.Nu}|${f.Muz}|${f.Muy}|${f.Vu}`;
+    const key = `${id}|${f.Nu}|${f.Muz}|${f.Muy}|${f.Vu}|${f.Tu ?? 0}`;
     let k = byForces.get(key);
     if (k === undefined) {
       k = forces.length;
-      forces.push({ elementId: id, Nu: f.Nu, Muz: f.Muz, Muy: f.Muy, Vu: f.Vu });
+      forces.push({ elementId: id, Nu: f.Nu, Muz: f.Muz, Muy: f.Muy, Vu: f.Vu, ...(f.Tu ? { Tu: f.Tu } : {}) });
       byForces.set(key, k);
     }
     return k;

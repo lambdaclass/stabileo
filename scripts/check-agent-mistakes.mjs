@@ -1,9 +1,9 @@
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from '../web/node_modules/typescript/lib/typescript.js';
+import { repoFiles } from './repo-files.mjs';
 
 const repo = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const allowFile = 'scripts/agent-mistakes-allow.txt';
@@ -393,8 +393,7 @@ function check(root, paths) {
 
 const root = process.argv[2] === '--root' ? resolve(process.argv[3]) : repo;
 const paths = root === repo
-  ? [...new Set(execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--'], { cwd: root })
-    .toString().split('\0').filter(Boolean))]
+  ? repoFiles(root)
   : walk(root);
 const problems = check(root, paths);
 for (const problem of problems) console.error(problem);

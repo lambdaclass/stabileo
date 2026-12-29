@@ -19,6 +19,8 @@ export interface FootingSoil {
   allowable: number;
   /** The edge pressure may reach this many times the allowable while the mean stays under it. */
   edgeFactor?: number;
+  /** The least share of the base in contact under service loads, where the project's foundation code sets one. */
+  leastContact?: { share: number; clause: string };
   /** kN/m³, when the soil states it. */
   unitWeight?: number;
   /** Not the model's soil: the design data's presumed pressure, where the model states none. */

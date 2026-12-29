@@ -2,8 +2,8 @@ import { AiActionError } from './limits';
 import type { EditModelParams } from './edit-model';
 
 export interface ActionParams {
-  create_beam: { span: number; q?: number; support_left?: string; support_right?: string; section?: string; p_tip?: number };
-  create_cantilever: { length: number; p_tip?: number; q?: number; section?: string };
+  create_beam: { span: number; q?: number; support_left?: string; support_right?: string; section?: string; p_tip?: number; p_mid?: number; p?: number; p_at?: number; self_weight?: boolean };
+  create_cantilever: { length: number; p_tip?: number; q?: number; section?: string; p?: number; p_at?: number; self_weight?: boolean };
   create_continuous_beam: { spans: number[]; q?: number; section?: string };
   create_portal_frame: {
     width: number; height: number; q_beam?: number; h_lateral?: number;
@@ -44,15 +44,15 @@ export type ActionName = keyof ActionParams;
 export type BuildAction = { [K in ActionName]: { action: K; params: ActionParams[K] } }[ActionName];
 export type ActionOf<K extends ActionName> = Extract<BuildAction, { action: K }>;
 
-type Kind = 'f64' | 'u32' | 'string' | 'f64[]' | 'u32[]' | 'value[]';
+type Kind = 'f64' | 'u32' | 'string' | 'bool' | 'f64[]' | 'u32[]' | 'value[]';
 type Field = [name: string, kind: Kind, required: boolean, aliases?: string[]];
 
 const req = (name: string, kind: Kind): Field => [name, kind, true];
 const opt = (name: string, kind: Kind, aliases?: string[]): Field => [name, kind, false, aliases];
 
 const SPECS: Record<ActionName, Field[]> = {
-  create_beam: [req('span', 'f64'), opt('q', 'f64'), opt('support_left', 'string'), opt('support_right', 'string'), opt('section', 'string'), opt('p_tip', 'f64')],
-  create_cantilever: [req('length', 'f64'), opt('p_tip', 'f64'), opt('q', 'f64'), opt('section', 'string')],
+  create_beam: [req('span', 'f64'), opt('q', 'f64'), opt('support_left', 'string'), opt('support_right', 'string'), opt('section', 'string'), opt('p_tip', 'f64'), opt('p_mid', 'f64'), opt('p', 'f64'), opt('p_at', 'f64'), opt('self_weight', 'bool')],
+  create_cantilever: [req('length', 'f64'), opt('p_tip', 'f64'), opt('q', 'f64'), opt('section', 'string'), opt('p', 'f64'), opt('p_at', 'f64'), opt('self_weight', 'bool')],
   create_continuous_beam: [req('spans', 'f64[]'), opt('q', 'f64'), opt('section', 'string')],
   create_portal_frame: [req('width', 'f64'), req('height', 'f64'), opt('q_beam', 'f64'), opt('h_lateral', 'f64'), opt('base_support', 'string'), opt('beam_section', 'string'), opt('column_section', 'string')],
   create_truss: [req('span', 'f64'), req('height', 'f64'), opt('n_panels', 'u32'), opt('pattern', 'string'), opt('top_load', 'f64')],
@@ -84,7 +84,7 @@ const EDIT_ACTIONS: ReadonlySet<ActionName> = new Set<ActionName>([
 ]);
 
 /** The values of a tool that are numbers: its sizes and its loads. */
-export const numericParams = (name: ActionName): string[] => SPECS[name].filter(([, kind]) => kind !== 'string').map(([field]) => field);
+export const numericParams = (name: ActionName): string[] => SPECS[name].filter(([, kind]) => kind !== 'string' && kind !== 'bool').map(([field]) => field);
 
 export function isEdit(action: BuildAction): boolean {
   return EDIT_ACTIONS.has(action.action);
@@ -103,6 +103,7 @@ function convert(kind: Kind, v: unknown): { ok: true; value: unknown } | { ok: f
     case 'f64': return isF64(v) ? { ok: true, value: v } : { ok: false };
     case 'u32': return isU32(v) ? { ok: true, value: v } : { ok: false };
     case 'string': return typeof v === 'string' ? { ok: true, value: v } : { ok: false };
+    case 'bool': return typeof v === 'boolean' ? { ok: true, value: v } : { ok: false };
     case 'f64[]': return Array.isArray(v) && v.every(isF64) ? { ok: true, value: [...v] } : { ok: false };
     case 'u32[]': return Array.isArray(v) && v.every(isU32) ? { ok: true, value: [...v] } : { ok: false };
     case 'value[]': return Array.isArray(v) ? { ok: true, value: [...v] } : { ok: false };
@@ -168,11 +169,26 @@ function requireAtLeastOne(val: number, name: string): void {
   if (val < 1) throw new AiActionError(`${name} must be >= 1`);
 }
 
+const acts = (v: number | undefined): v is number => v !== undefined && v !== 0;
+
+/** Refuses instead of guessing: a default place for p would move a load the person put elsewhere. */
+function requirePlaced(p: { p?: number; p_at?: number }, length: number, from: string, elsewhere: ReadonlyArray<[name: string, value: number | undefined, at: number]>): void {
+  if (!acts(p.p)) {
+    if (acts(p.p_at)) throw new AiActionError(`p_at says where p acts and there is no p: write the load as p, with p_at its distance from ${from}; nothing was built`);
+    return;
+  }
+  if (p.p_at === undefined) throw new AiActionError(`p needs p_at, the distance from ${from} where it acts. If the person did not say where the load acts, ask them where instead of choosing a place; nothing was built`);
+  if (p.p_at < 0 || p.p_at > length) throw new AiActionError(`p_at must lie between 0 and ${fmt(length)} m, got ${fmt(p.p_at)}: the load would be off the member; nothing was built`);
+  const twice = elsewhere.find(([, value, at]) => acts(value) && Math.abs(at - p.p_at!) <= 1e-9 * length);
+  if (twice) throw new AiActionError(`p acts at ${fmt(p.p_at)} m, where ${twice[0]} already acts: write one load there, with the sum if both are meant; nothing was built`);
+}
+
 function loadValues(a: BuildAction): Array<[string, number | undefined]> {
   switch (a.action) {
     case 'create_beam':
+      return [['q', a.params.q], ['p_tip', a.params.p_tip], ['p_mid', a.params.p_mid], ['p', a.params.p], ['p_at', a.params.p_at]];
     case 'create_cantilever':
-      return [['q', a.params.q], ['p_tip', a.params.p_tip]];
+      return [['q', a.params.q], ['p_tip', a.params.p_tip], ['p', a.params.p], ['p_at', a.params.p_at]];
     case 'create_continuous_beam':
       return [['q', a.params.q]];
     case 'create_portal_frame':
@@ -198,8 +214,14 @@ export function validateAction(a: BuildAction): void {
     if (v !== undefined && !Number.isFinite(v)) throw new AiActionError(`${name} must be a finite number`);
   }
   switch (a.action) {
-    case 'create_beam': requirePositive(a.params.span, 'span'); break;
-    case 'create_cantilever': requirePositive(a.params.length, 'length'); break;
+    case 'create_beam':
+      requirePositive(a.params.span, 'span');
+      requirePlaced(a.params, a.params.span, 'the left end', [['p_mid', a.params.p_mid, a.params.span / 2], ['p_tip', a.params.p_tip, a.params.span]]);
+      break;
+    case 'create_cantilever':
+      requirePositive(a.params.length, 'length');
+      requirePlaced(a.params, a.params.length, 'the fixed end', [['p_tip', a.params.p_tip, a.params.length]]);
+      break;
     case 'create_continuous_beam': {
       const { spans } = a.params;
       if (spans.length === 0) throw new AiActionError('spans must not be empty');

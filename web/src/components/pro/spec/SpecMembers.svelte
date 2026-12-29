@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { forceSymbol } from '../../../lib/i18n/force-symbols';
   import InfoTip from '../../InfoTip.svelte';
   /**
    * Specifications › Members: everything a member is told beyond its geometry, section and
@@ -110,7 +111,7 @@
       <h4 class="pk-heading">{t('spec.members.ends')}<InfoTip text={t('spec.members.releasesHint')} /></h4>
       <span class="pk-label">{t('spec.members.releases')}</span>
       <div class="sm-grid">
-        <span></span>{#each DOFS as k (k)}<span class="sm-h">{k === 't' ? 'T' : k === 'my' ? 'My' : 'Mz'}</span>{/each}
+        <span></span>{#each DOFS as k (k)}<span class="sm-h">{k === 't' ? forceSymbol('T') : k === 'my' ? 'My' : 'Mz'}</span>{/each}
         {#each ['i', 'j'] as const as end (end)}
           <span class="sm-h">{end.toUpperCase()}</span>
           {#each DOFS as k (k)}

@@ -31,6 +31,7 @@
  * holds the bolt strength table. This is the GEOMETRY, which is the half that can be answered
  * from a diameter alone.
  */
+import { jointProvisions, type JointCodeId } from './provisions';
 
 /** How the edge was made, which changes the minimum distance to it — Tabla J.3.4. */
 export type EdgeFinish =
@@ -92,7 +93,13 @@ const STANDARD_HOLE: ReadonlyArray<{ d: number; hole: number }> = Object.freeze(
   { d: 22, hole: 24 }, { d: 24, hole: 27 }, { d: 27, hole: 30 },
 ]);
 
+/** NBR 8800 Tabela 16, mm: one value whatever the edge; 1,25·d from 36 mm. */
+const NBR_MIN_EDGE: ReadonlyArray<{ d: number; edge: number }> = Object.freeze([
+  { d: 12, edge: 19 }, { d: 16, edge: 22 }, { d: 20, edge: 26 }, { d: 22, edge: 28 }, { d: 24, edge: 30 }, { d: 27, edge: 34 }, { d: 30, edge: 38 },
+]);
+
 export interface BoltLayoutInput {
+  code?: JointCodeId;
   /** Nominal bolt diameter, mm. Absent is a normal state — nothing has chosen one. */
   diameterMm?: number;
   /** Thickness of the connected part under consideration, mm. */
@@ -121,6 +128,8 @@ export interface BoltLayoutEnvelope {
 const none = (clause: string, noteKey: string): BoltQuantity =>
   ({ valueMm: null, clause, noteKey, basis: 'unavailable' });
 
+const holeMm = (d: number) => rowFor(STANDARD_HOLE, d)?.hole ?? d + 3;
+
 /** Exact row, or null. Never the nearest — a 21 mm bolt is not a 20 mm bolt. */
 function rowFor<T extends { d: number }>(table: readonly T[], d: number): T | null {
   return table.find((r) => r.d === d) ?? null;
@@ -135,21 +144,23 @@ function rowFor<T extends { d: number }>(table: readonly T[], d: number): T | nu
  */
 export function boltLayoutEnvelope(input: BoltLayoutInput): BoltLayoutEnvelope {
   const { diameterMm: d, plateThicknessMm: t, edgeFinish = 'rolled', exposure = 'painted' } = input;
+  const ref = jointProvisions(input.code).clause, nbr = input.code === 'nbr8800';
   const missing: string[] = [];
   if (d == null || !(d > 0)) missing.push('bolt.missing.diameter');
   if (t == null || !(t > 0)) missing.push('bolt.missing.plateThickness');
 
   const minSpacing: BoltQuantity = d != null && d > 0
-    ? { valueMm: 3 * d, clause: 'J.3.3', noteKey: 'bolt.minSpacing.threeDiameters', basis: 'derivedFromRule' }
-    : none('J.3.3', 'bolt.needsDiameter');
+    ? { valueMm: nbr ? Math.max(2.7 * d, d + holeMm(d)) : 3 * d, clause: ref.spacing, noteKey: nbr ? 'bolt.minSpacing.nbr' : 'bolt.minSpacing.threeDiameters', basis: 'derivedFromRule' }
+    : none(ref.spacing, 'bolt.needsDiameter');
 
-  const edgeRow = d != null ? rowFor(MIN_EDGE_DISTANCE, d) : null;
+  const nbrEdge = nbr && d != null ? rowFor(NBR_MIN_EDGE, d)?.edge : undefined;
+  const edgeRow = nbr ? (nbrEdge === undefined ? null : { sheared: nbrEdge, rolled: nbrEdge }) : d != null ? rowFor(MIN_EDGE_DISTANCE, d) : null;
   const minEdge: BoltQuantity = (() => {
-    if (d == null || !(d > 0)) return none('J.3.4', 'bolt.needsDiameter');
+    if (d == null || !(d > 0)) return none(ref.edge, 'bolt.needsDiameter');
     if (edgeRow) {
       return {
         valueMm: edgeFinish === 'sheared' ? edgeRow.sheared : edgeRow.rolled,
-        clause: 'J.3.4', noteKey: `bolt.minEdge.${edgeFinish}`, basis: 'tabulated',
+        clause: ref.edge, noteKey: nbr ? 'bolt.minEdge.nbr' : `bolt.minEdge.${edgeFinish}`, basis: 'tabulated',
       };
     }
     /*
@@ -159,39 +170,39 @@ export function boltLayoutEnvelope(input: BoltLayoutInput): BoltLayoutEnvelope {
      */
     if (d > 30) {
       return {
-        valueMm: (edgeFinish === 'sheared' ? 1.75 : 1.25) * d,
-        clause: 'J.3.4', noteKey: 'bolt.minEdge.aboveTable', basis: 'derivedFromRule',
+        valueMm: (edgeFinish === 'sheared' && !nbr ? 1.75 : 1.25) * d,
+        clause: ref.edge, noteKey: nbr ? 'bolt.minEdge.nbr' : 'bolt.minEdge.aboveTable', basis: 'derivedFromRule',
       };
     }
-    return none('J.3.4', 'bolt.minEdge.notTabulated');
+    return none(ref.edge, 'bolt.minEdge.notTabulated');
   })();
 
   const maxEdge: BoltQuantity = t != null && t > 0
     ? {
         // «12 veces el espesor … pero no excederá de 150 mm»
         valueMm: Math.min(12 * t, 150),
-        clause: 'J.3.5', noteKey: 'bolt.maxEdge.twelveT', basis: 'derivedFromRule',
+        clause: ref.maxSpacing, noteKey: 'bolt.maxEdge.twelveT', basis: 'derivedFromRule',
       }
-    : none('J.3.5', 'bolt.needsThickness');
+    : none(ref.maxSpacing, 'bolt.needsThickness');
 
   const maxSpacing: BoltQuantity = t != null && t > 0
     ? {
         valueMm: exposure === 'weathering' ? Math.min(14 * t, 180) : Math.min(24 * t, 300),
-        clause: 'J.3.5', noteKey: `bolt.maxSpacing.${exposure}`, basis: 'derivedFromRule',
+        clause: ref.maxSpacing, noteKey: `bolt.maxSpacing.${exposure}`, basis: 'derivedFromRule',
       }
-    : none('J.3.5', 'bolt.needsThickness');
+    : none(ref.maxSpacing, 'bolt.needsThickness');
 
   const holeRow = d != null ? rowFor(STANDARD_HOLE, d) : null;
   const hole: BoltQuantity = (() => {
-    if (d == null || !(d > 0)) return none('J.3.2', 'bolt.needsDiameter');
+    if (d == null || !(d > 0)) return none(ref.hole, 'bolt.needsDiameter');
     if (holeRow) {
-      return { valueMm: holeRow.hole, clause: 'J.3.2', noteKey: 'bolt.hole.tabulated', basis: 'tabulated' };
+      return { valueMm: holeRow.hole, clause: ref.hole, noteKey: 'bolt.hole.tabulated', basis: 'tabulated' };
     }
     // «>28 → d+3»
     if (d > 28) {
-      return { valueMm: d + 3, clause: 'J.3.2', noteKey: 'bolt.hole.aboveTable', basis: 'derivedFromRule' };
+      return { valueMm: d + 3, clause: ref.hole, noteKey: 'bolt.hole.aboveTable', basis: 'derivedFromRule' };
     }
-    return none('J.3.2', 'bolt.hole.notTabulated');
+    return none(ref.hole, 'bolt.hole.notTabulated');
   })();
 
   const all = [minSpacing, minEdge, maxEdge, maxSpacing, hole];

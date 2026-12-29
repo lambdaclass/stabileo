@@ -23,6 +23,7 @@ const MONO_ALONG: readonly Row[] = [[5, -2.1, -1.8, -0.6, -0.5], [15, -2.4, -1.9
 const FLAT_UP = [-1.8, -1.2, -0.7, -0.2] as const, FLAT_DOWN = [-1.8, -1.2, -0.7, 0.2] as const;
 /** Table 7.1: the walls parallel to the wind. */
 const SIDE = { A: -1.2, B: -0.8, C: -0.5 } as const;
+type LowRiseWindResultOk = Exclude<LowRiseWindResult, { blocked: EngineMessage[] }>;
 const FLAT_BELOW = 5;
 const STEEPEST = 45;
 /** 7.2.9(6): an enclosed building whose openings are not known. */
@@ -30,12 +31,12 @@ const CPI = { positive: 0.2, negative: -0.3 } as const;
 /** 7.2.9(5) with openings three times the rest: 0,90 of the external value at the opening. */
 const DOMINANT = 0.9;
 
-type Pick = 'up' | 'down';
+type Reach = 'up' | 'down';
 
 /** Leeward I: 7.4a prints one suction at 5° and a second value, 0, from 15°. */
 const leewardDown = (slope: number): number => (slope > FLAT_BELOW + 1e-6 ? 0 : -0.6);
 
-function roofCoefficient(b: LowRiseBuilding, e: number): (p: RoofPlace, windward: Pick, leeward: Pick) => number {
+function roofCoefficient(b: LowRiseBuilding, e: number): (p: RoofPlace, windward: Reach, leeward: Reach) => number {
   const flat = b.slopeDeg < FLAT_BELOW - 1e-6;
   const corner = (p: RoofPlace) => p.fromSide < e / 4;
   const strips = (fromEdge: number, v: readonly number[], p: RoofPlace) => (fromEdge < e / 10 ? (corner(p) ? v[0]! : v[1]!) : fromEdge < e / 2 ? v[2]! : v[3]!);
@@ -56,28 +57,15 @@ function roofCoefficient(b: LowRiseBuilding, e: number): (p: RoofPlace, windward
   };
 }
 
-function siteOf(family: EcFamily, codeInputs: Readonly<Record<string, unknown>>): { site: PeakSite; vb0: number; ci: EcWindInput & UkWindInput } | { blocked: EngineMessage[] } {
-  const ci = (codeInputs[WIND_ADAPTER[family]] ?? {}) as EcWindInput & UkWindInput;
-  const basic = basicVelocity(family, ci);
-  if (!basic) return { blocked: [msg(family === 'uk' ? 'loads.ec.blocked.ukWindSpeed' : 'loads.ec.blocked.windSpeed')] };
-  if (!ci.terrain || !TERRAIN[ci.terrain]) return { blocked: [msg('loads.ec.blocked.terrain')] };
-  return { site: { vb: basic.vb, terrain: ci.terrain, c0: ci.c0 ?? 1, rho: RHO[family] }, vb0: basic.vb0, ci };
-}
-
-export function ecLowRise(family: EcFamily, b: LowRiseBuilding, codeInputs: Readonly<Record<string, unknown>>): LowRiseWindResult {
-  const s = siteOf(family, codeInputs);
-  if ('blocked' in s) return s;
-  if (slopeBeyond(b.slopeDeg, STEEPEST)) return { blocked: [msg('ai.site.windSlope', { slope: round(b.slopeDeg, 1), limit: STEEPEST })] };
-  const { site, vb0, ci } = s;
+/** The cases of a rectangular building with a pitched roof by the zones of Tables 7.1 to 7.4: q outside and qi inside, kPa, at the ridge. */
+export function zonePressures(b: LowRiseBuilding, { q, qi, cpi }: { q: number; qi: number; cpi: { positive: number; negative: number } }): Pick<LowRiseWindResultOk, 'cases' | 'cuts'> {
   const h = b.ridgeM, e = Math.min(b.acrossM, 2 * h);
-  const q = (ci.cscd ?? 1) * peakPressure(h, site), qi = peakPressure(h, site);
   const wall = wallCoefficients(h / Math.max(b.alongM, 1e-9));
-  const cpi = b.enclosure === 'enclosed' ? CPI : { positive: DOMINANT * 0.8, negative: DOMINANT * SIDE.B };
   const cpe = roofCoefficient(b, e);
   const flat = b.slopeDeg < FLAT_BELOW - 1e-6;
   const side = (x: number) => (x < e / 5 ? SIDE.A : x < e ? SIDE.B : SIDE.C);
   const text = (v: number) => `${v > 0 ? '+' : '−'}${round(Math.abs(v), 2)}`;
-  const make = (nameKey: string, windward: Pick, leeward: Pick, inside: number): LowRiseWindCase => ({
+  const make = (nameKey: string, windward: Reach, leeward: Reach, inside: number): LowRiseWindCase => ({
     nameKey, nameParams: { cpi: text(inside) },
     windward: () => q * wall.D - qi * inside, leeward: () => q * wall.E - qi * inside, side: (x) => q * side(x) - qi * inside,
     roof: (p) => q * cpe(p, windward, leeward) - qi * inside,
@@ -91,6 +79,27 @@ export function ecLowRise(family: EcFamily, b: LowRiseBuilding, codeInputs: Read
     ] : []),
   ];
   const cuts: LowRiseCuts = { side: [e / 5, e], fromEdge: [e / 10, e / 2], fromSpanEdge: [e / 10], behindRidge: [e / 10], fromSide: [e / 4] };
+  return { cases, cuts };
+}
+
+function siteOf(family: EcFamily, codeInputs: Readonly<Record<string, unknown>>): { site: PeakSite; vb0: number; ci: EcWindInput & UkWindInput } | { blocked: EngineMessage[] } {
+  const ci = (codeInputs[WIND_ADAPTER[family]] ?? {}) as EcWindInput & UkWindInput;
+  const basic = basicVelocity(family, ci);
+  if (!basic) return { blocked: [msg(family === 'uk' ? 'loads.ec.blocked.ukWindSpeed' : 'loads.ec.blocked.windSpeed')] };
+  if (!ci.terrain || !TERRAIN[ci.terrain]) return { blocked: [msg('loads.ec.blocked.terrain')] };
+  return { site: { vb: basic.vb, terrain: ci.terrain, c0: ci.c0 ?? 1, rho: RHO[family] }, vb0: basic.vb0, ci };
+}
+
+export { STEEPEST as STEEPEST_ZONED_ROOF, FLAT_BELOW as FLAT_ROOF_BELOW };
+
+export function ecLowRise(family: EcFamily, b: LowRiseBuilding, codeInputs: Readonly<Record<string, unknown>>): LowRiseWindResult {
+  const s = siteOf(family, codeInputs);
+  if ('blocked' in s) return s;
+  if (slopeBeyond(b.slopeDeg, STEEPEST)) return { blocked: [msg('ai.site.windSlope', { slope: round(b.slopeDeg, 1), limit: STEEPEST })] };
+  const { site, vb0, ci } = s;
+  const h = b.ridgeM, flat = b.slopeDeg < FLAT_BELOW - 1e-6;
+  const q = (ci.cscd ?? 1) * peakPressure(h, site), qi = peakPressure(h, site);
+  const { cases, cuts } = zonePressures(b, { q, qi, cpi: b.enclosure === 'enclosed' ? CPI : { positive: DOMINANT * 0.8, negative: DOMINANT * SIDE.B } });
   return {
     cases, cuts, q, heightM: h,
     derivation: [
