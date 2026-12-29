@@ -6,12 +6,15 @@
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { type MasonryReading, type MasonryState } from '../../../lib/store/masonry-sheets.svelte';
   import type { MasonryDesign } from '../../../lib/masonry-sheets/design';
-  import RcTestingNotice from '../rc-sheets/RcTestingNotice.svelte';
+  import SheetNotices from '../sheet-notices/SheetNotices.svelte';
+  import SheetNoticesChip from '../sheet-notices/SheetNoticesChip.svelte';
+  import { masonryNotices } from '../../../lib/masonry-sheets/notices';
   import MasonrySettings from './MasonrySettings.svelte';
   import MasonryWallDetail from './MasonryWallDetail.svelte';
 
   let { state: reading, onclose }: { state: MasonryState; onclose: () => void } = $props();
   let openKey = $state<string | null>(null);
+  const notices = $derived(masonryNotices(reading, t, tp));
   let failing = $state(false);
   let storey = $state(0);
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
@@ -33,14 +36,14 @@
       <label><span>{t('rcSheets.col.level')}</span><select bind:value={storey} data-testid="masonry-storey"><option value={0}>{t('steelSheet.allLevels')}</option>{#each Array.from({ length: read.storeys }, (_, i) => i + 1) as n (n)}<option value={n}>{n}</option>{/each}</select></label>
     {/if}
     <label><input type="checkbox" bind:checked={failing} data-testid="masonry-only-failing" /> {t('steelSheet.onlyFailing')}</label>
+    <SheetNoticesChip {notices} />
     <button type="button" class="x" onclick={onclose} aria-label={t('rcSheets.close')} data-testid="masonry-close">✕</button>
   </header>
   <div class="body">
-    <RcTestingNotice />
+    <SheetNotices {notices} />
     <MasonrySettings />
     {#if reading.kind !== 'read'}<p class="empty" data-testid="masonry-state">{t(`masonrySheet.${reading.kind}`)}</p>
     {:else}
-      {#if reading.unread.length}<p class="warn" data-testid="masonry-unread">{tp('masonrySheet.unread', { names: reading.unread.join(', ') })}</p>{/if}
       {#if reading.sheet.storeys.length}
         <table class="storeys" data-testid="masonry-storeys">
           <thead><tr><th>{t('rcSheets.col.level')}</th><th>{t('masonrySheet.direction')}</th><th class="n">ΣVm</th><th class="n">VE</th><th class="n">Σ(L·t)/Ap</th><th class="n">Z·U·S·N/56</th></tr></thead>
@@ -98,6 +101,5 @@
   .st-ok { color: var(--st-ok); font-weight: 600; }
   .st-fail, .fail { color: var(--st-danger); font-weight: 600; }
   .st-none { color: var(--st-text-2); }
-  .empty, .warn { margin: 0; font-size: 0.78rem; color: var(--st-text-2); }
-  .warn { color: var(--st-amber-text); }
+  .empty { margin: 0; font-size: 0.78rem; color: var(--st-text-2); }
 </style>

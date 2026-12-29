@@ -4,8 +4,8 @@ export const PANE_VIEWS = [
   'cage',
 ] as const;
 export type PaneView = (typeof PANE_VIEWS)[number];
-/** One view beside the sheet; no storey of its own while it follows the element open. */
-export interface SidePane { id: number; view: PaneView; storey: string | null }
+/** One view beside the sheet, of the storey the sheet is on. */
+export interface SidePane { id: number; view: PaneView }
 export type Fold = 'main' | 'side' | null;
 
 const KEY = 'stabileo-rc-panes';
@@ -34,7 +34,7 @@ const stored = (): string | null => { try { return globalThis.localStorage?.getI
 function createPanes() {
   const from = readPanes(stored());
   let nextId = 1;
-  const pane = (view: PaneView): SidePane => ({ id: nextId++, view, storey: null });
+  const pane = (view: PaneView): SidePane => ({ id: nextId++, view });
   let split = $state(from.split), fold = $state<Fold>(from.fold), panes = $state<SidePane[]>(from.views.map(pane));
   const save = () => { try { globalThis.localStorage?.setItem(KEY, JSON.stringify({ split, fold, views: panes.map((p) => p.view) } satisfies Saved)); } catch { return; } };
   return {
@@ -57,7 +57,6 @@ function createPanes() {
       save();
     },
     setView(id: number, view: PaneView) { panes = panes.map((p) => (p.id === id ? { ...p, view } : p)); save(); },
-    setStorey(id: number, storey: string | null) { panes = panes.map((p) => (p.id === id ? { ...p, storey } : p)); },
     reset() { split = DEFAULT_SPLIT; fold = null; panes = [pane('plan')]; save(); },
   };
 }

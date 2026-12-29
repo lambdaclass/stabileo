@@ -1,4 +1,5 @@
 import { test, expect, ribbonCmd, solveModel } from './fixtures';
+import { says } from './sheet-notices';
 
 test.describe('@smoke the masonry sheets', () => {
   test('a solved house reads its walls, a changed bar follows and goes back, and the code changes its checks', async ({ pro: page }) => {
@@ -14,7 +15,7 @@ test.describe('@smoke the masonry sheets', () => {
     await page.getByTestId('masonry-open').click();
     const ws = page.getByTestId('masonry-workspace'), rows = ws.getByTestId('masonry-row');
     await expect(rows).toHaveCount(5);
-    await expect(ws.getByTestId('masonry-unread')).toHaveCount(0);
+    await expect(says(ws, 'unread')).toHaveCount(0);
 
     await rows.first().click();
     await expect(ws.getByTestId('masonry-elevation')).toBeVisible();

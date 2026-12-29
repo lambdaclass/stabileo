@@ -37,6 +37,14 @@ describe('the bar at the foot of PRO says what fails', () => {
     expect(out).not.toContain('failures-rc-slab');
   });
 
+  it('under a line that says how many, it only names the families', () => {
+    publish('rc', [{ tab: 'beam', label: 'rcSheets.tab.beam', fail: 3 }]);
+    setLocale('en');
+    const out = render(FailuresBar, { props: { named: true } }).body;
+    expect(out).toContain('failures-rc-beam');
+    expect(out).not.toContain('<strong');
+  });
+
   it('a stale count says so', () => {
     publish('rc', [{ tab: 'beam', label: 'rcSheets.tab.beam', fail: 1 }], true);
     registerFailing('steel', none);

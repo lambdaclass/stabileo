@@ -5,11 +5,11 @@
  * never be hidden.
  */
 export const NOTICE_KINDS = [
-  'withheld', 'outdated', 'secondOrder', 'secondOrderUnchecked', 'largeDisplacement', 'conditioning', 'shellMesh', 'limitation', 'selfCheck', 'discretization', 'underReview',
+  'withheld', 'outdated', 'failing', 'secondOrder', 'secondOrderUnchecked', 'largeDisplacement', 'conditioning', 'shellMesh', 'limitation', 'selfCheck', 'discretization', 'underReview',
 ] as const;
 export type NoticeKind = typeof NOTICE_KINDS[number];
 export type NoticeLevel = 'blocking' | 'warning' | 'info';
-export const HIDEABLE_KINDS: readonly NoticeKind[] = NOTICE_KINDS.filter((k) => k !== 'withheld' && k !== 'outdated');
+export const HIDEABLE_KINDS: readonly NoticeKind[] = NOTICE_KINDS.filter((k) => k !== 'withheld' && k !== 'outdated' && k !== 'failing');
 
 export interface ResultNotice {
   kind: NoticeKind;

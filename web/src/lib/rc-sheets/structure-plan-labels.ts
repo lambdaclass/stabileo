@@ -6,11 +6,11 @@
 import { segmentHitsBox, type Box, type PlanTextSize } from './slab-plan-labels';
 import { itemPoints, type PlanItem, type Pt } from './structure-plan';
 
-/** A label's centre and its angle in plan degrees, counter-clockwise, never upside down. */
-export interface LabelSpot { at: Pt; rot: number; box: Box }
+/** A label's centre and its angle in plan degrees, counter-clockwise, never upside down; `ring` counts the lines of text between it and its element. */
+export interface LabelSpot { at: Pt; rot: number; box: Box; ring: number }
 
 const COST = { label: 10, outline: 6, segment: 2, axis: 1 };
-const overlap = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+export const overlap = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 const boxOf = (pts: readonly Pt[]): Box => ({ x0: Math.min(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), x1: Math.max(...pts.map((p) => p[0])), y1: Math.max(...pts.map((p) => p[1])) });
 
 /** The box a `w` × `h` text centred on `at` covers turned `rot` degrees. */
@@ -31,7 +31,7 @@ export function labelSpots(it: PlanItem, chars: number, s: PlanTextSize): LabelS
     for (const ring of [0, 1, 2, 3]) for (const t of [0.5, 0.3, 0.7, 0.15, 0.85]) for (const side of [1, -1]) {
       const off = half + s.gap + h / 2 + ring * (h + s.gap);
       const at: Pt = [a[0] + dx * t + n[0] * off * side, a[1] + dy * t + n[1] * off * side];
-      out.push({ at, rot, box: textBox(at, w, h, rot) });
+      out.push({ at, rot, box: textBox(at, w, h, rot), ring });
     }
   };
   if (it.kind === 'beam') {
@@ -43,14 +43,14 @@ export function labelSpots(it: PlanItem, chars: number, s: PlanTextSize): LabelS
     for (const ring of [0, 1, 2, 3, 4]) {
       const gx = s.gap + ring * (h + s.gap), gy = s.gap + ring * (h + s.gap);
       const right = b.x1 + gx + w / 2, left = b.x0 - gx - w / 2, up = b.y1 + gy + h / 2, down = b.y0 - gy - h / 2;
-      for (const at of [[right, up], [right, down], [left, up], [left, down], [cx, up], [cx, down], [right, cy], [left, cy]] as Pt[]) out.push({ at, rot: 0, box: textBox(at, w, h, 0) });
+      for (const at of [[right, up], [right, down], [left, up], [left, down], [cx, up], [cx, down], [right, cy], [left, cy]] as Pt[]) out.push({ at, rot: 0, box: textBox(at, w, h, 0), ring });
     }
   }
   return out;
 }
 
-/** One place per item, by key, in the order given; `axes` are the grid's lines and bubbles. */
-export function placeStructureLabels(items: readonly PlanItem[], text: (it: PlanItem) => string, s: PlanTextSize, axes: { lines: Array<[Pt, Pt]>; boxes: Box[] } = { lines: [], boxes: [] }): Map<string, LabelSpot> {
+/** One place per item, by key, in the order given; `axes` are the grid's lines and bubbles. With `clear`, a label that finds no place beside its element and off the others is left out. */
+export function placeStructureLabels(items: readonly PlanItem[], text: (it: PlanItem) => string, s: PlanTextSize, axes: { lines: Array<[Pt, Pt]>; boxes: Box[] } = { lines: [], boxes: [] }, clear = false): Map<string, LabelSpot> {
   const outlines = items.map((it) => boxOf(itemPoints(it)));
   const segments: Array<[Pt, Pt]> = items.flatMap((it) => (it.kind === 'beam'
     ? it.spans.map((x) => [x.a, x.b] as [Pt, Pt])
@@ -60,7 +60,9 @@ export function placeStructureLabels(items: readonly PlanItem[], text: (it: Plan
   items.forEach((it) => {
     let best: { spot: LabelSpot; score: number } | null = null;
     for (const spot of labelSpots(it, text(it).length, s)) {
-      const score = COST.label * placed.filter((q) => overlap(q, spot.box)).length
+      const under = placed.filter((q) => overlap(q, spot.box)).length;
+      if (clear && (under || spot.ring > 1)) continue;
+      const score = COST.label * under
         + COST.outline * outlines.filter((q) => overlap(q, spot.box)).length
         + COST.segment * segments.filter(([p, q]) => segmentHitsBox(p, q, spot.box)).length
         + COST.axis * axes.lines.filter(([p, q]) => segmentHitsBox(p, q, spot.box)).length;

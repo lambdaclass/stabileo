@@ -6,7 +6,7 @@
   import { cellBands, columnLines, momentField, pressureMap, stripDiagrams, stripOutline, triangleBands, useField, type MapField } from '../../../lib/rc-sheets/level-map';
   import { deflectionTriangles, levelMapOf } from '../../../lib/store/rc-level-map';
   import { scaleBarLength, type PlanItem, type Pt } from '../../../lib/rc-sheets/structure-plan';
-  import { placeStructureLabels } from '../../../lib/rc-sheets/structure-plan-labels';
+  import { placeMapLabels, withoutStorey } from '../../../lib/rc-sheets/map-labels';
   import { colourFor } from '../../../lib/three/colour-maps';
   import { footingPlanBars } from '../../../lib/rc-sheets/level-bars';
   import { levelCard } from '../../../lib/rc-sheets/level-card';
@@ -70,11 +70,16 @@
   const cm = (m: number) => fmt(m * 100, 0);
   const painted = $derived(view !== 'plan' && view !== 'footingBars');
   const labelK = $derived(2 ** (Math.round(Math.log2(Math.max(v.k, 1e-6)) * 2) / 2));
-  const text = (it: PlanItem) => (view !== 'plan' || labelK < BARS_FROM ? it.name : `${it.name} · ${it.bars}`);
+  const names = $derived(withoutStorey([...map.items, ...map.slabs], rows.levels ?? []));
+  const nameOf = (x: { key: string; name: string }) => names.get(x.key) ?? x.name;
+  const text = (it: PlanItem) => (view !== 'plan' || labelK < BARS_FROM ? nameOf(it) : `${nameOf(it)} · ${it.bars}`);
   const labels = $derived.by(() => {
-    if (labelK < NAMES_FROM) return [];
-    const at = placeStructureLabels(map.items, text, { char: 5.6 / labelK, height: 11 / labelK, gap: 3 / labelK });
-    return map.items.flatMap((it) => { const s = at.get(it.key); return s ? [{ key: it.key, text: text(it), at: s.at, rot: s.rot }] : []; });
+    if (labelK < NAMES_FROM) return { members: [], panels: [] };
+    const px = 1 / labelK, b = map.bounds, far = (DIM_ROW + 3 * BUBBLE) * px;
+    const panels = painted ? [] : map.slabs.flatMap((r) => (r.demand.bounds ? [{ key: r.key, name: nameOf(r), note: `h ${cm(r.h)}`, box: r.demand.bounds }] : []));
+    return placeMapLabels(map.items, text, panels, { char: 6.1 * px, height: 11 * px, gap: 3 * px }, [
+      { x0: b.x0 - far, y0: b.y0 - far, x1: b.x0 - 8 * px, y1: b.y1 + far }, { x0: b.x0 - far, y0: b.y1 + 13 * px, x1: b.x1 + far, y1: b.y1 + far },
+    ]);
   });
   const axesX = $derived(map.axes.filter((a) => a.a[0] === a.b[0]).sort((p, q) => p.a[0] - q.a[0]));
   const axesY = $derived(map.axes.filter((a) => a.a[0] !== a.b[0]).sort((p, q) => p.a[1] - q.a[1]));
@@ -160,14 +165,14 @@
         {/each}
         {#each gaps(linesY) as g (g.mid)}{#if g.len * v.k > 26}<text x={X(map.bounds.x0) - DIM_ROW + 8} y={Y(g.mid)} class="dim" transform="rotate(-90 {X(map.bounds.x0) - DIM_ROW + 8} {Y(g.mid)})">{fmt(g.len, 2)}</text>{/if}{/each}
         {#if v.k >= NAMES_FROM}
-          {#each painted ? [] : map.slabs as r (r.key)}{#if r.demand.bounds}<text x={X((r.demand.bounds.x0 + r.demand.bounds.x1) / 2)} y={Y((r.demand.bounds.y0 + r.demand.bounds.y1) / 2)} class="lbl slabn" class:on={isOn(r.key)}>{r.name} · h {cm(r.h)}</text>{/if}{/each}
+          {#each labels.panels as l (l.key)}<text x={X(l.at[0])} y={Y(l.at[1])} class="lbl slabn" class:on={isOn(l.key)} transform={l.rot ? `rotate(${-l.rot} ${X(l.at[0])} ${Y(l.at[1])})` : undefined} data-testid="rc-map-label">{l.text}</text>{/each}
           {#each map.footings as { row: r, box: b } (r.key)}<text x={X((b.x0 + b.x1) / 2)} y={Y(b.y0) + 11} class="lbl foot" class:on={isOn(r.key)}>{r.name}{v.k >= BARS_FROM * 0.6 ? ` · ${cm(r.B)}×${cm(r.L)}×${cm(r.h)}` : ''}</text>{/each}
         {/if}
         {#each steel as f, i (f.key)}{@const b = map.footings[i]!.box}{#if (b.x1 - b.x0) * v.k > 60}
           <text x={X((b.x0 + b.x1) / 2)} y={Y(b.y0) + 23} class="lbl foot barx" data-testid="rc-map-steel-text">X {f.text.x}</text>
           <text x={X((b.x0 + b.x1) / 2)} y={Y(b.y0) + 35} class="lbl foot bary">Y {f.text.y}</text>
         {/if}{/each}
-        {#each labels as l (l.key)}<text x={X(l.at[0])} y={Y(l.at[1])} class="lbl" class:on={isOn(l.key)} transform={l.rot ? `rotate(${-l.rot} ${X(l.at[0])} ${Y(l.at[1])})` : undefined}>{l.text}</text>{/each}
+        {#each labels.members as l (l.key)}<text x={X(l.at[0])} y={Y(l.at[1])} class="lbl" class:on={isOn(l.key)} data-testid="rc-map-label" transform={l.rot ? `rotate(${-l.rot} ${X(l.at[0])} ${Y(l.at[1])})` : undefined}>{l.text}</text>{/each}
         {#each peaks as p (p.key)}<text x={X(p.at[0])} y={Y(p.at[1])} class="peak" data-testid="rc-map-peak" data-key={p.key} data-value={p.v}>{p.text}</text>{/each}
         {#each strips as s, i (i)}{#if s.width * v.k > 22}{@const at = s.dir === 'x' ? [s.peakAt, s.at] : [s.at, s.peakAt]}<text x={X(at[0]!)} y={Y(at[1]!) + (s.layer === 'bottom' ? 9 : -3)} class="peak">{fmt(s.peak, 1)}</text>{/if}{/each}
       </g>

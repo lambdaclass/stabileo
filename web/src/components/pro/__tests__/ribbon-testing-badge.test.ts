@@ -37,4 +37,18 @@ describe('the ribbon command that opens the reinforcement sheets says the module
     const marked = [...render(ProRibbon).body.matchAll(/data-testid="pr-cmd-testing-([^"]+)"/g)].map((m) => m[1]);
     expect(marked.sort()).toEqual(['masonrySheets', 'rcSheets']);
   });
+
+  it('the three sheets make a group of their own, by material, and the way out of the model another', () => {
+    setLocale('en');
+    uiStore.proActiveTab = 'rcSheets';
+    const html = render(ProRibbon).body, at = html.indexOf('data-group="sheets"'), end = html.indexOf('data-group="export"');
+    expect(at).toBeGreaterThan(0);
+    expect(end).toBeGreaterThan(at);
+    const group = html.slice(at, end), names = [...group.matchAll(/data-testid="pr-cmd-(steelSheets|rcSheets|masonrySheets)"/g)].map((m) => m[1]);
+    expect(names).toEqual(['steelSheets', 'rcSheets', 'masonrySheets']);
+    const labels = [...group.matchAll(/class="pr-cmd-label[^"]*"[^>]*>([^<]+)</g)].map((m) => m[1]!.trim());
+    expect(labels).toEqual([en['desk.rail.steel'], en['desk.rail.concrete'], en['library.mat.masonry']]);
+    expect(group).toContain(en['proRibbon.groupSheets']);
+    expect(html.slice(end)).toContain(en['proRibbon.groupOutput']);
+  });
 });

@@ -16,7 +16,7 @@
   import RcRebarCard from './RcRebarCard.svelte';
   import { createGhostLayer } from '../../../lib/three/rebar-ghost-layer';
   import Icon from '../../ribbon/Icon.svelte';
-  import { storeyLabel, storeysUp } from '../../../lib/rc-sheets/storeys';
+  import { floorsOf, storeyLabel, storeysUp } from '../../../lib/rc-sheets/storeys';
 
   let { rows, onopen = () => {} }: { rows: SheetRows | null; onopen?: (tab: SheetTab, row: string) => void } = $props();
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
@@ -30,7 +30,7 @@
   const ghostLayer = createGhostLayer(cut);
 
   const all = $derived(rebarView.on && rows ? sheetBars3d(rows) : []);
-  const levels = $derived(storeysUp(all.map((b) => b.storey ?? b.level ?? ''), rows?.levels ?? []));
+  const levels = $derived(storeysUp(all.map((b) => b.storey ?? b.level ?? ''), rows ? floorsOf(rows) : []));
   const inScope = $derived(rebarView.on ? shownBars(all, rebarView) : []);
   const totals = $derived(diameterTotals(inScope));
   const colours = $derived(diameterColours(all.map((b) => b.dia), theme.current === 'dark'));

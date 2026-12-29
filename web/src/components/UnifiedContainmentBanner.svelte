@@ -32,7 +32,8 @@
   let open = $state(false);
   // A warning is read without opening it; an informative notice is its name, and so is any once open, its sentence being below.
   const headlineOf = (n: ResultNotice) => (n.level === 'info' || open ? t(`notices.label.${n.kind}`) : summaryOf(n));
-  const headline = $derived(notices.length === 1 ? headlineOf(notices[0]!) : tp('notices.count', { n: notices.length }));
+  const failing = $derived(notices.length > 1 ? notices.filter((n) => n.kind === 'failing') : []);
+  const headline = $derived(notices.length === 1 ? headlineOf(notices[0]!) : [...failing.map(summaryOf), tp('notices.count', { n: notices.length - failing.length })].join(' · '));
   let shown = '';
   let held = $state(false);
   $effect(() => {

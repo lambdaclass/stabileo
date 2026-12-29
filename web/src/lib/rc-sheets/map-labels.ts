@@ -1,0 +1,52 @@
+/**
+ * The names written over the plan of a storey on screen: none over another, over the dimensions or
+ * out of its panel. What finds no place is read on hover, or closer in.
+ */
+import type { Box, PlanTextSize } from './slab-plan-labels';
+import type { PlanItem, Pt } from './structure-plan';
+import { overlap, placeStructureLabels, textBox } from './structure-plan-labels';
+
+export interface MapLabel { key: string; text: string; at: Pt; rot: number }
+export interface MapPanel { key: string; name: string; note: string; box: Box }
+
+/** Names without the storey they all share, «Losa 1A-2B · 1º piso» as «Losa 1A-2B», unless two would then read alike. */
+export function withoutStorey(named: ReadonlyArray<{ key: string; name: string }>, levels: readonly string[]): Map<string, string> {
+  const up = [...levels].filter(Boolean).sort((p, q) => q.length - p.length);
+  const short = (name: string): string => {
+    for (const l of up) {
+      const i = name.indexOf(` · ${l}`), after = name[i + 3 + l.length];
+      if (i > 0 && (after === undefined || after === ' ')) return name.slice(0, i) + name.slice(i + 3 + l.length);
+    }
+    return name;
+  };
+  const seen = new Map<string, number>();
+  for (const { name } of named) seen.set(short(name), (seen.get(short(name)) ?? 0) + 1);
+  return new Map(named.map(({ key, name }) => [key, seen.get(short(name)) === 1 ? short(name) : name]));
+}
+
+const LINES = [0, 1, -1, 2, -2, 3, -3];
+
+function panelLabel(p: MapPanel, s: PlanTextSize, placed: readonly Box[]): (MapLabel & { box: Box }) | null {
+  const cx = (p.box.x0 + p.box.x1) / 2, cy = (p.box.y0 + p.box.y1) / 2;
+  for (const text of [`${p.name} · ${p.note}`, p.name]) for (const rot of [0, 90]) for (const n of LINES) {
+    const off = n * (s.height + s.gap), at: Pt = rot ? [cx + off, cy] : [cx, cy + off];
+    const box = textBox(at, text.length * s.char, s.height, rot);
+    const inside = box.x0 >= p.box.x0 + s.gap && box.x1 <= p.box.x1 - s.gap && box.y0 >= p.box.y0 + s.gap && box.y1 <= p.box.y1 - s.gap;
+    if (inside && !placed.some((q) => overlap(q, box))) return { key: p.key, text, at, rot, box };
+  }
+  return null;
+}
+
+/** The members' names first, then the panels' in what they leave; `taken` is where nothing goes. */
+export function placeMapLabels(items: readonly PlanItem[], text: (it: PlanItem) => string, panels: readonly MapPanel[], s: PlanTextSize, taken: readonly Box[] = []): { members: MapLabel[]; panels: MapLabel[] } {
+  const at = placeStructureLabels(items, text, s, { lines: [], boxes: [...taken] }, true);
+  const members = items.flatMap((it) => { const spot = at.get(it.key); return spot ? [{ key: it.key, text: text(it), at: spot.at, rot: spot.rot }] : []; });
+  const placed = [...taken, ...[...at.values()].map((x) => x.box)], out: MapLabel[] = [];
+  for (const p of panels) {
+    const l = panelLabel(p, s, placed);
+    if (!l) continue;
+    placed.push(l.box);
+    out.push({ key: l.key, text: l.text, at: l.at, rot: l.rot });
+  }
+  return { members, panels: out };
+}

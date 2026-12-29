@@ -12,9 +12,10 @@
   import { ROLE_ORDER } from '../../../lib/steel-sheets/groups';
   import { missingData } from '../../../lib/steel-sheets/missing';
   import { num } from '../../../lib/steel-sheets/format';
-  import RcTestingNotice from '../rc-sheets/RcTestingNotice.svelte';
+  import SheetNotices from '../sheet-notices/SheetNotices.svelte';
+  import SheetNoticesChip from '../sheet-notices/SheetNoticesChip.svelte';
+  import { currentSteelNotices } from '../../../lib/store/steel-sheets-notices';
   import Icon from '../../ribbon/Icon.svelte';
-  import SteelLeftOut from './SteelLeftOut.svelte';
   import { downloadSteelWorkbook } from '../../../lib/steel-sheets/download';
   import { activeCombinations } from '../../../lib/store/active-results';
   import SteelCodePicker from './SteelCodePicker.svelte';
@@ -28,6 +29,7 @@
   let open = $state(false);
   let tab = $state<SheetTab>('column');
   let dataOpen = $state(false);
+  const notices = $derived(currentSteelNotices());
   const sheet = $derived(steelSheets.sheet);
   const solved = $derived(!!resultsStore.results3D);
   const combos = $derived.by(() => { void resultsStore.results3D; return activeCombinations().length; });
@@ -44,10 +46,9 @@
 </script>
 
 <div class="ssp" data-testid="steel-sheets-panel">
-  <div data-testid="steel-testing-notice"><RcTestingNotice /></div>
-  <SteelCodePicker about={t('steelSheet.lede')} />
+  <div class="ssp-top"><SteelCodePicker about={t('steelSheet.lede')} /><SheetNoticesChip {notices} /></div>
+  <SheetNotices {notices} />
   {#if !open}<SteelSheetProgress />{/if}
-  <SteelLeftOut />
   {#if steelSheets.error}<p class="ssp-err" role="alert" data-testid="steel-sheet-error">{t(steelSheets.error)}</p>{/if}
 
   {#if !solved && !sheet}
@@ -93,6 +94,7 @@
 {/if}
 
 <style>
+  .ssp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .ssp { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; color: var(--st-text); }
   .ssp-intro { margin: 0; font-size: 0.76rem; line-height: 1.45; color: var(--st-text-2); }
   .ssp-note, .ssp-basis { margin: 0; font-size: 0.72rem; color: var(--st-text-3); }

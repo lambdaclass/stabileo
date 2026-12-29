@@ -15,7 +15,7 @@
   import RcBarSketch from './RcBarSketch.svelte';
   import RcExportLog from './RcExportLog.svelte';
   import { currentSheetRows, sheetsStale } from '../../../lib/store/rc-sheets-view.svelte';
-  import { storeyLabel, storeyOf } from '../../../lib/rc-sheets/storeys';
+  import { floorsOf, storeyLabel, storeyOf } from '../../../lib/rc-sheets/storeys';
   import { incompleteRows, unverifiedRows } from '../../../lib/store/rc-sheets-verified';
 
   let { rows, onopen = () => {} }: { rows: SheetRows; onopen?: (el: ElementRef, marks: string[]) => void } = $props();
@@ -61,7 +61,7 @@
   const titleOf = (g: ViewGroup) => groupTitle(g, t, view);
   const openUse = (u: BarUse) => onopen(u, u.elevation);
   const rowId = (g: ViewGroup, r: ViewRow) => `${g.id}#${r.key}#${r.marks.join()}`;
-  const levelOf = (u: ElementRef) => (view !== 'level' && u.level && u.level !== u.name ? storeyLabel(storeyOf(u.family, u.level, rows.levels ?? []), t) : '');
+  const levelOf = (u: ElementRef) => (view !== 'level' && u.level && u.level !== u.name ? storeyLabel(storeyOf(u.family, u.level, floorsOf(rows), rows.mid), t) : '');
 </script>
 
 <section class="rcs-bbs" style="--bbs-bar: {Math.max(0, barH - 8)}px" data-testid="rc-schedule-view" data-view={view}>

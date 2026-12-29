@@ -2,6 +2,7 @@ import { BUILD_FEATURES } from './build-features';
 import type { Page } from '@playwright/test';
 import { test, expect, loadModel, releaseCore, solveModel } from './fixtures';
 import { setDesignOption } from './design-options';
+import { says, sheetNotice } from './sheet-notices';
 if (BUILD_FEATURES.proRcSheets) {
 
   /**
@@ -150,7 +151,7 @@ if (BUILD_FEATURES.proRcSheets) {
     const covers = page.getByTestId('rc-covers-apply');
     if (await covers.count()) {
       await covers.click();
-      await expect(page.getByTestId('rc-covers-under')).toHaveCount(0);
+      await expect(says(page, 'covers')).toHaveCount(0);
     }
     await setDesignOption(page, 'seismic');
     const redesign = page.getByTestId('rc-redesign');
@@ -183,8 +184,8 @@ if (BUILD_FEATURES.proRcSheets) {
       await page.keyboard.press('Escape');
       await expect(open, `${f} rows`).toContainText(new RegExp(`\\b${n} failing`));
     }
-    if (unmeshed) await expect(page.getByTestId('rc-walls-no-mesh'), 'the three core walls, one shell along their base on each of the seven storeys').toContainText(/^21 walls have fewer than two elements along their base/);
-    else await expect(page.getByTestId('rc-walls-no-mesh')).toHaveCount(0);
+    if (unmeshed) await expect(await sheetNotice(page, 'wallsNoMesh'), 'the three core walls, one shell along their base on each of the seven storeys').toContainText(/21 walls have fewer than two elements along their base/);
+    else await expect(says(page, 'wallsNoMesh')).toHaveCount(0);
 
     await page.getByTestId('rc-open-vertical').click();
     const ws = page.getByTestId('rc-sheets-workspace');
@@ -220,10 +221,10 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(page.getByTestId('rc-open-beam')).toBeEnabled();
     await expect(page.getByTestId('rc-open-beam')).toContainText(/\b0 failing/);
     if (BUILD_FEATURES.proPlatesUnified) {
-      await expect(page.getByTestId('rc-walls-no-mesh')).toHaveCount(0);
+      await expect(says(page, 'wallsNoMesh')).toHaveCount(0);
       await expect(page.getByTestId('rc-open-vertical')).toContainText(/\b3 failing/);
     } else {
-      await expect(page.getByTestId('rc-walls-no-mesh'), 'the three core walls, one shell along their base on each of the seven storeys').toContainText(/^21 walls have fewer than two elements along their base/);
+      await expect(await sheetNotice(page, 'wallsNoMesh'), 'the three core walls, one shell along their base on each of the seven storeys').toContainText(/21 walls have fewer than two elements along their base/);
       await expect(page.getByTestId('rc-open-vertical')).toContainText(/\b21 failing/);
     }
     await slabsHoldBalconiesRefused(page);
@@ -250,7 +251,7 @@ if (BUILD_FEATURES.proRcSheets) {
     if (unmeshed) {
       await ws.getByTestId('rc-tab-vertical').click();
       await expect(ws.locator('[data-testid="rc-row"][data-family="wall"].st-fail')).toHaveCount(unmeshed);
-      await expect(page.getByTestId('rc-walls-no-mesh')).toContainText(/^21 walls/);
+      await expect(await sheetNotice(page.getByTestId('rc-sheets-workspace'), 'wallsNoMesh')).toContainText(/21 walls/);
     }
   });
 }

@@ -63,7 +63,6 @@
   import PhoneViewButton from './components/shell/PhoneViewButton.svelte';
   import { proPhoneStage } from './lib/pro/phone-stage.svelte';
   import { phoneBar } from './lib/ui/phone-bar';
-  import FailuresBar from './components/pro/FailuresBar.svelte';
   import ProViewer from './components/pro/ProViewer.svelte';
   import StoreyScopeBar from './components/pro/StoreyScopeBar.svelte';
   import BomboneraComplete from './components/pro/BomboneraComplete.svelte';
@@ -2095,7 +2094,6 @@
 
   {#if uiStore.appMode === 'pro' && uiStore.isMobile && !uiStore.viewerMode}
     <div class="phone-bar" class:at-foot={uiStore.phoneBarSide === 'bottom'} use:phoneBar={uiStore.phoneBarSide} data-testid="phone-bar">
-    <FailuresBar foot quiet />
     <div class="pro-mobile-toolbar">
       <div class="pmt-quick">
       <PhoneFileMenu pro onProject={() => { uiStore.proActiveTab = 'project'; proPhoneStage.settle(); uiStore.rightDrawerOpen = true; }}>

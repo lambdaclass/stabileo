@@ -122,7 +122,7 @@ test.describe('@smoke the phone shell in reach', () => {
   });
 
   if (BUILD_FEATURES.proRcSheets) {
-    test('PRO: what fails stays above the bar and opens its rows', async ({ pro: page }) => {
+    test('PRO: what fails is a notice over the model that never moves the bar, closes, and opens its rows', async ({ pro: page }) => {
       await loadModel(page, 'rc-qa-diagnostic');
       await solveModel(page);
       await page.getByTestId('pr-stage-analyse').click();
@@ -130,7 +130,11 @@ test.describe('@smoke the phone shell in reach', () => {
       await page.getByTestId('rc-design').click();
       await expect(page.getByTestId('rc-building')).toHaveCount(0, { timeout: 30_000 });
       await page.setViewportSize(PHONE);
-      const chip = page.getByTestId('phone-bar').getByTestId(/^failures-rc-/).first();
+      const board = page.getByTestId('containment-notice'), bar = await box(page, 'phone-bar');
+      await expect(page.getByTestId('phone-bar').getByTestId('failures-bar')).toHaveCount(0);
+      await expect(board.getByTestId('containment-headline')).toContainText(/\d/);
+      await board.getByTestId('containment-toggle').click();
+      const chip = board.getByTestId(/^failures-rc-/).first();
       await expect(chip).toBeVisible();
       await chip.click();
       const ws = page.getByTestId('rc-sheets-workspace');
