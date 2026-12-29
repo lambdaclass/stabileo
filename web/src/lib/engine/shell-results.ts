@@ -5,8 +5,8 @@
  * moments and shears turned to global axes.
  *
  * The engine returns the centre values (`PlateStress`, `QuadStress`, kN/m² and kN·m/m). The faces
- * are membrane ± 6M/t² (`shell-stress.ts#faceStresses`), with the engine's top at z = +t/2 along
- * the local z. The engine's own `vonMises` means the worse face for a triangle and the membrane for
+ * are membrane ∓ 6M/t² (`shell-stress.ts#faceStresses`): the top is at z = +t/2 along the local z,
+ * and a positive moment pulls the bottom. The engine's own `vonMises` means the worse face for a triangle and the membrane for
  * a quad; the columns here say which is which instead of sharing one name.
  *
  * Local axes are the engine's (`element/plate.rs#local_axes`, `element/quad.rs#quad_local_axes`):
@@ -55,7 +55,7 @@ export interface ShellCentreRow {
   /** An envelope's extremes, as its record holds them. */
   envelope?: ShellEnvelope;
   /** Global axes; absent where the element's local axes are not known here (a curved quad). */
-  global?: { stress: Tensor6; moment: Tensor6; shear?: Vec };
+  global?: { stress: Tensor6; moment: Tensor6; normal: Vec; shear?: Vec };
 }
 
 const sub = (a: Pt, b: Pt): Vec => [a.x - b.x, a.y - b.y, (a.z ?? 0) - (b.z ?? 0)];
@@ -113,6 +113,7 @@ export function shellCentreRows(r: AnalysisResults3D, m: ShellModel): ShellCentr
           global: {
             stress: toGlobal(s.sigmaXx, s.sigmaYy, s.tauXy, axes.ex, axes.ey),
             moment: toGlobal(s.mx, s.my, s.mxy, axes.ex, axes.ey),
+            normal: axes.ez,
             ...('qx' in q ? { shear: [0, 1, 2].map((i) => q.qx! * axes.ex[i]! + q.qy! * axes.ey[i]!) as Vec } : {}),
           },
         } : {}),
@@ -126,17 +127,18 @@ export function shellCentreRows(r: AnalysisResults3D, m: ShellModel): ShellCentr
 
 export interface ShellNodeRow { node: number; elements: number; stress: Tensor6; moment: Tensor6 }
 
-/** Per node, the average in global axes of the elements around it that have global values. */
+/** Per node, the average in global axes of the elements around it that have global values, their moments about the first one's normal. */
 export function shellNodeRows(rows: readonly ShellCentreRow[], m: ShellModel): ShellNodeRow[] {
-  const acc = new Map<number, { n: number; s: number[]; mo: number[] }>();
+  const acc = new Map<number, { n: number; s: number[]; mo: number[]; normal: Vec }>();
   const keys = ['xx', 'yy', 'zz', 'xy', 'yz', 'zx'] as const;
   for (const r of rows) {
     if (!r.global) continue;
     const e = r.kind === 'plate' ? m.plates?.get(r.id) : m.quads?.get(r.id);
     for (const node of e?.nodes ?? []) {
-      const a = acc.get(node) ?? { n: 0, s: [0, 0, 0, 0, 0, 0], mo: [0, 0, 0, 0, 0, 0] };
+      const a = acc.get(node) ?? { n: 0, s: [0, 0, 0, 0, 0, 0], mo: [0, 0, 0, 0, 0, 0], normal: r.global.normal };
+      const side = dot(r.global.normal, a.normal) < 0 ? -1 : 1;
       a.n++;
-      keys.forEach((k, i) => { a.s[i]! += r.global!.stress[k]; a.mo[i]! += r.global!.moment[k]; });
+      keys.forEach((k, i) => { a.s[i]! += r.global!.stress[k]; a.mo[i]! += side * r.global!.moment[k]; });
       acc.set(node, a);
     }
   }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import InfoTip from '../InfoTip.svelte';
   import ModalResultsTable from './dynamics/ModalResultsTable.svelte';
   import { caseNameShown, combinationNameShown } from '../../lib/axes/case-names';
@@ -1089,8 +1090,8 @@
           <label class="adv-label">{t('pro.response')}:
             <select class="adv-sel" bind:value={ilResponse}>
               <option value="moment">My</option>
-              <option value="shear">Vz</option>
-              <option value="axial">N</option>
+              <option value="shear">{forceSymbol('Vz')}</option>
+              <option value="axial">{forceSymbol('N')}</option>
               <option value="reaction">R{axisName(2).toLowerCase()}</option>
             </select>
           </label>

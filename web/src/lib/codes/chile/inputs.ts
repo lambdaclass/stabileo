@@ -1,6 +1,7 @@
 import type { LoadPlanInput } from '../../engine/loads/load-plan';
 import type { WindCaseSet } from '../../engine/loads/wind-cases';
 import type { Enclosure, Exposure } from '../cirsoc102/wind';
+import type { Joints } from './nch2369-tables';
 import type { RoofExposure, SnowTerrain, ThermalCondition } from '../cirsoc104/snow';
 
 export const CL_ADAPTER = {
@@ -9,6 +10,7 @@ export const CL_ADAPTER = {
   wind: 'nch432-wind',
   snow: 'nch431-snow',
   seismic: 'nch433-seismic',
+  industrial: 'nch2369-seismic',
 } as const;
 
 /** The occupancy category of NCh 433 Table 3, which NCh 431 and NCh 432 share. */
@@ -88,6 +90,25 @@ export interface ClSeismicInput {
   crowded?: boolean;
   directions?: { x: boolean; y: boolean };
 }
+/** NCh 2369: industrial structures. */
+export interface ClIndustrialInput {
+  comuna?: string;
+  nchZone?: Zone;
+  site?: Site;
+  system?: string;
+  systemY?: string;
+  /** Joints of a steel structure, which fix its damping. */
+  joints?: Joints;
+  tx?: number;
+  ty?: number;
+  /** Warehouses, archives and slow storage: half the live load goes with the earthquake (5.1.2). Absent, the occupancy says it. */
+  storage?: boolean;
+  /** Marine structures of categories III and IV and power plants, which 5.13 leaves without a maximum shear. */
+  uncapped?: boolean;
+  directions?: { x: boolean; y: boolean };
+}
+export const INDUSTRIAL_DEFAULTS = { site: 'D' as Site, system: 'steelMoment', joints: 'welded' as Joints };
+
 export const SEISMIC_DEFAULTS = { site: 'D' as Site, system: 'rcSpecialWalls' };
 
 export function codeInput<T>(input: Pick<LoadPlanInput, 'codeInputs'>, adapterId: string): T {

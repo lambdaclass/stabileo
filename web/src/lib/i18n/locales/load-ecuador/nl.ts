@@ -125,6 +125,11 @@ const messages: Translations = {
   "loads.nec.seismic.derivation.torsion": "Toevallige torsie: massa ±{e} % van de grootste verdiepingsafmeting verschoven (§6.3.6).",
   "loads.nec.seismic.note.modalIgnored": "De gevraagde modale analyse wordt niet gebruikt: dit plan past de statische methode van de NEC-SE-DS toe (§6.3).",
   "loads.nec.seismic.note.notCovered": "De verticale component (§3.4), de factor Ax voor torsie-onregelmatigheid (§6.3.7), P-Δ-effecten (§6.3.8) en de verplaatsingstoets (§6.3.9) worden niet gegenereerd: toets ze apart.",
+  "regulations.name.necAc": "NEC-SE-AC ({edition})",
+  "steelSheet.country.EC": "Ecuador",
+  "steelSheet.necAc.basis": "{clause}: de NEC-SE-AC neemt ANSI/AISC 360-10 over; de uitwerking is geschreven met de uitdrukkingen en de nummering van AISC 360 ({aisc}), die hier die van de NEC-SE-AC zijn.",
+  "steelSheet.necAc.held": "{clause} wordt niet beoordeeld: AISC 360-22 ({aisc}) schrijft deze toetsing anders dan de AISC 360-10 die de NEC-SE-AC overneemt, en de versie van 2010 is niet geïmplementeerd.",
+  "steelSheet.necAc.scope": "De staaftoetsing van AISC 360-22 waar de AISC 360-10 van de NEC-SE-AC hetzelfde zegt (D, E3, F2, F3, F6 tot F8, G, H). Niet beoordeeld: staven met slanke elementen onder druk (E7), hoekprofielen en samengestelde staven onder druk (E5, E6), slanke lijven bij buiging (F4, F5), T-profielen, hoekprofielen en massieve doorsneden (F9 tot F13), en lijven met h/tw boven 1,10·√(5·E/Fy). Ook de seismische eisen van de paragrafen 5 tot 9 van de NEC-SE-AC worden niet beoordeeld.",
 };
 
 export default messages;

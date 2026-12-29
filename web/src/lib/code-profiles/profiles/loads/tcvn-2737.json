@@ -1,0 +1,80 @@
+{
+  "meta": {
+    "schema": 1,
+    "id": "tcvn-2737",
+    "role": "loads",
+    "title": "TCVN 2737:2023, Tải trọng và tác động",
+    "edition": "2023",
+    "revision": 1,
+    "country": "VN",
+    "maturity": "provisional",
+    "maintainers": [],
+    "sources": [
+      {
+        "id": "tcvn-2737",
+        "title": "TCVN 2737:2023, as reproduced clause by clause in the guide of the Vietnam Institute for Building Science and Technology (IBST), which drafted it",
+        "edition": "2023",
+        "kind": "faithfulCopy",
+        "url": "https://ibst.vn/upload/documents/file_upload/1746602171Huong-dan-TCVN-2737-2023-Phan-1-.pdf",
+        "work": "TCVN 2737"
+      }
+    ],
+    "notes": [
+      "Read in the IBST guide (2025, marked draft), which quotes the clauses and tables of the code with their numbers; the printed standard was not compared.",
+      "group is the letter of the area: it gives the load factor, the reduction by area and storeys and the share of the live load in the seismic mass.",
+      "Area G1 (vehicles over 160 kN), helipads and fire trucks are set by the project and are left out.",
+      "Areas E2, L1 and L2 are the least values of the code: the project gives its own."
+    ]
+  },
+  "imposed": {
+    "occupancies": {
+      "units": {
+        "q": "kN/m2",
+        "Q": "kN"
+      },
+      "cite": [
+        {
+          "clause": "Bảng 4",
+          "label": "tải trọng tạm thời ngắn hạn phân bố đều"
+        }
+      ],
+      "labelPrefix": "loads.vn.occ.",
+      "rows": [
+          {"key": "vn_A1", "label": "A1", "group": "A", "kind": "residential", "q": 1.5, "Q": 1.5, "status": "transcribed"},
+          {"key": "vn_A1balcony", "label": "A1balcony", "group": "A", "kind": "residential", "q": 2, "Q": 1, "status": "transcribed"},
+          {"key": "vn_A2", "label": "A2", "group": "A", "kind": "circulation", "q": 3, "Q": 1.5, "status": "transcribed"},
+          {"key": "vn_B1", "label": "B1", "group": "B", "kind": "office", "q": 2, "Q": 1.5, "status": "transcribed"},
+          {"key": "vn_B2", "label": "B2", "group": "B", "kind": "office", "q": 2, "Q": 1.5, "status": "transcribed"},
+          {"key": "vn_Bbalcony", "label": "Bbalcony", "group": "B", "kind": "office", "q": 2.5, "Q": 1, "status": "transcribed"},
+          {"key": "vn_B3", "label": "B3", "group": "B", "kind": "other", "q": 2, "Q": 1.5, "status": "transcribed"},
+          {"key": "vn_B4", "label": "B4", "group": "B", "kind": "circulation", "q": 3, "Q": 1.5, "status": "transcribed"},
+          {"key": "vn_B5", "label": "B5", "group": "B", "kind": "other", "q": 1.5, "Q": 1.5, "tags": {"noLongTerm": true}, "status": "transcribed"},
+          {"key": "vn_C11", "label": "C11", "group": "C", "kind": "education", "q": 2, "Q": 1.5, "status": "transcribed"},
+          {"key": "vn_C12", "label": "C12", "group": "C", "kind": "education", "q": 2, "Q": 1.5, "status": "transcribed"},
+          {"key": "vn_C13", "label": "C13", "group": "C", "kind": "assembly", "q": 3, "Q": 1.5, "status": "transcribed"},
+          {"key": "vn_C14", "label": "C14", "group": "C", "kind": "circulation", "q": 3, "Q": 1.5, "status": "transcribed"},
+          {"key": "vn_C21", "label": "C21", "group": "C", "kind": "assembly", "q": 4, "Q": 1.5, "assembly": "publicAssembly", "status": "transcribed"},
+          {"key": "vn_C22", "label": "C22", "group": "C", "kind": "circulation", "q": 4, "Q": 1.5, "assembly": "publicAssembly", "status": "transcribed"},
+          {"key": "vn_C3", "label": "C3", "group": "C", "kind": "assembly", "q": 4, "Q": 1.5, "assembly": "publicAssembly", "status": "transcribed"},
+          {"key": "vn_C4", "label": "C4", "group": "C", "kind": "assembly", "q": 4, "Q": 1.5, "assembly": "publicAssembly", "status": "transcribed", "note": "Note 3: dance halls ask for the dynamic effect of 2 Hz and 1.7 kPa, which is not generated."},
+          {"key": "vn_C51", "label": "C51", "group": "C", "kind": "assembly", "q": 5, "Q": 1.5, "assembly": "publicAssembly", "status": "transcribed", "note": "Note 3: stages and grandstands ask for the dynamic effect of 2 Hz and 1.7 kPa, which is not generated."},
+          {"key": "vn_C52", "label": "C52", "group": "C", "kind": "circulation", "q": 5, "Q": 1.5, "assembly": "publicAssembly", "status": "transcribed"},
+          {"key": "vn_D1", "label": "D1", "group": "D", "kind": "commercial", "q": 4, "Q": 1.5, "status": "transcribed"},
+          {"key": "vn_D2", "label": "D2", "group": "D", "kind": "commercial", "q": 5, "Q": 1.5, "status": "transcribed"},
+          {"key": "vn_tallStairs", "label": "tallStairs", "group": "C", "kind": "circulation", "q": 5, "Q": 1.5, "status": "transcribed", "note": "Note 1: stairs and entrance halls of housing over 75 m and of public buildings over 50 m."},
+          {"key": "vn_E1", "label": "E1", "group": "E", "kind": "storage", "q": 5, "Q": 6, "noReduction": true, "cite": {"clause": "Bảng 2", "label": "tải trọng lên sàn"}, "status": "transcribed"},
+          {"key": "vn_E2", "label": "E2", "group": "E", "kind": "storage", "q": 3, "Q": 3, "noReduction": true, "cite": {"clause": "Bảng 2", "label": "tải trọng lên sàn"}, "status": "transcribed", "note": "Least value for slabs and secondary beams; 2.0 for main beams, columns and footings."},
+          {"key": "vn_E3", "label": "E3", "group": "E", "kind": "storage", "q": 5, "Q": 6, "noReduction": true, "cite": {"clause": "Bảng 2", "label": "tải trọng lên sàn"}, "status": "transcribed"},
+          {"key": "vn_F", "label": "F", "group": "F", "kind": "parking", "q": 3.5, "Q": 20, "assembly": "passengerGarage", "noReduction": true, "cite": {"clause": "Bảng 5", "label": "tải trọng lên sàn"}, "status": "transcribed"},
+          {"key": "vn_Framp", "label": "Framp", "group": "F", "kind": "parking", "q": 5, "Q": 25, "assembly": "passengerGarage", "noReduction": true, "cite": {"clause": "Bảng 5", "label": "tải trọng lên sàn"}, "status": "transcribed"},
+          {"key": "vn_G", "label": "G", "group": "G", "kind": "parking", "q": 5, "Q": 90, "noReduction": true, "cite": {"clause": "Bảng 5", "label": "tải trọng lên sàn"}, "status": "transcribed"},
+          {"key": "vn_Gramp", "label": "Gramp", "group": "G", "kind": "parking", "q": 7, "Q": 100, "noReduction": true, "cite": {"clause": "Bảng 5", "label": "tải trọng lên sàn"}, "status": "transcribed"},
+          {"key": "vn_I1", "label": "I1", "group": "I", "kind": "roof", "q": 4, "Q": 1, "assembly": "publicAssembly", "noReduction": true, "status": "transcribed"},
+          {"key": "vn_I2", "label": "I2", "group": "I", "kind": "roof", "q": 1.5, "Q": 1, "noReduction": true, "status": "transcribed"},
+          {"key": "vn_I3", "label": "I3", "group": "I", "kind": "roof", "q": 0.7, "Q": 1, "noReduction": true, "status": "transcribed"},
+          {"key": "vn_L1", "label": "L1", "group": "L", "kind": "other", "q": 2, "Q": 1.5, "noReduction": true, "status": "transcribed"},
+          {"key": "vn_L2", "label": "L2", "group": "L", "kind": "other", "q": 5, "Q": 1.5, "noReduction": true, "status": "transcribed"}
+      ]
+    }
+  }
+}

@@ -31,10 +31,10 @@ describe('the ribbon command that opens the reinforcement sheets says the module
     expect(hint(html)?.startsWith(es['rcSheets.testingNotice'])).toBe(true);
   });
 
-  it('only the two sheets in testing carry the badge: concrete and masonry', () => {
+  it('only the sheets in testing carry the badge: concrete, masonry, and timber and special elements', () => {
     setLocale('en');
     uiStore.proActiveTab = 'rcSheets';
     const marked = [...render(ProRibbon).body.matchAll(/data-testid="pr-cmd-testing-([^"]+)"/g)].map((m) => m[1]);
-    expect(marked.sort()).toEqual(['masonrySheets', 'rcSheets']);
+    expect(marked.sort()).toEqual(['masonrySheets', 'otherSheets', 'rcSheets']);
   });
 });

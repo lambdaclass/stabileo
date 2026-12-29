@@ -1,0 +1,50 @@
+{
+  "id": "shell-face-stresses",
+  "date": "2026-12-27",
+  "prs": [3098],
+  "area": "analysis",
+  "when": {
+    "any": ["shells"]
+  },
+  "quantities": ["plateStresses", "quadStresses"],
+  "title": {
+    "en": "Top and bottom faces of plates and shells",
+    "es": "Caras superior e inferior de placas",
+    "pt": "Faces superior e inferior de placas",
+    "de": "Ober- und Unterseite von Platten und Schalen",
+    "fr": "Faces supérieure et inférieure des plaques et coques",
+    "hu": "Lemezek és héjak felső és alsó oldala",
+    "tr": "Plak ve kabukların üst ve alt yüzleri",
+    "it": "Facce superiore e inferiore di piastre e gusci",
+    "nl": "Boven- en onderzijde van platen en schalen",
+    "zh": "板壳的上表面与下表面",
+    "ru": "Верхняя и нижняя грани пластин и оболочек",
+    "id": "Sisi atas dan bawah pelat dan cangkang",
+    "ja": "板・シェルの上面と下面",
+    "vi": "Mặt trên và mặt dưới của tấm và vỏ",
+    "ko": "판과 셸의 상면과 하면",
+    "pl": "Górna i dolna powierzchnia płyt i powłok"
+  },
+  "explanation": {
+    "en": "The stresses on the top and bottom faces of plates and shells were shown on the opposite face, in the results table, the workbook and the color map. Read them again. Moments, forces and Von Mises on the more stressed face were right.",
+    "es": "Las tensiones en la cara superior e inferior de las placas se mostraban en la cara opuesta, en la tabla de resultados, la planilla y el mapa de colores. Volvé a leerlas. Los momentos, los esfuerzos y el Von Mises de la cara más solicitada eran correctos.",
+    "pt": "As tensões nas faces superior e inferior das placas eram mostradas na face oposta, na tabela de resultados, na planilha e no mapa de cores. Leia-as novamente. Os momentos, os esforços e o Von Mises da face mais solicitada estavam corretos.",
+    "de": "Die Spannungen an Ober- und Unterseite von Platten und Schalen wurden in der Ergebnistabelle, der Arbeitsmappe und der Farbdarstellung auf der jeweils anderen Seite angezeigt. Lesen Sie sie erneut ab. Momente, Schnittgrößen und die Von-Mises-Spannung der stärker beanspruchten Seite waren richtig.",
+    "fr": "Les contraintes sur les faces supérieure et inférieure des plaques et coques étaient affichées sur la face opposée, dans le tableau des résultats, le classeur et la carte de couleurs. Relisez-les. Les moments, les efforts et la contrainte de Von Mises de la face la plus sollicitée étaient corrects.",
+    "hu": "A lemezek és héjak felső és alsó oldali feszültségei az ellenkező oldalon jelentek meg az eredménytáblázatban, a munkafüzetben és a színtérképen. Olvassa le őket újra. A nyomatékok, az igénybevételek és a jobban igénybe vett oldal Von Mises-feszültsége helyes volt.",
+    "tr": "Plak ve kabukların üst ve alt yüz gerilmeleri sonuç tablosunda, çalışma kitabında ve renk haritasında karşı yüzde gösteriliyordu. Bunları yeniden okuyun. Momentler, kuvvetler ve daha çok zorlanan yüzün Von Mises gerilmesi doğruydu.",
+    "it": "Le tensioni sulle facce superiore e inferiore di piastre e gusci erano mostrate sulla faccia opposta nella tabella dei risultati, nella cartella di lavoro e nella mappa dei colori. Rileggile. I momenti, gli sforzi e la tensione di Von Mises della faccia più sollecitata erano corretti.",
+    "nl": "De spanningen aan de boven- en onderzijde van platen en schalen werden in de resultatentabel, de werkmap en de kleurenkaart aan de andere zijde getoond. Lees ze opnieuw af. De momenten, de krachten en de Von Mises-spanning van de zwaarst belaste zijde waren juist.",
+    "zh": "在结果表、工作簿和彩色云图中，板壳上、下表面的应力此前显示在相反的表面上。请重新读取。弯矩、内力以及受力较大表面的 Von Mises 应力是正确的。",
+    "ru": "Напряжения на верхней и нижней гранях пластин и оболочек показывались на противоположной грани в таблице результатов, книге и на цветовой карте. Прочитайте их заново. Моменты, усилия и напряжение по Мизесу на более нагруженной грани были верными.",
+    "id": "Tegangan pada sisi atas dan bawah pelat dan cangkang ditampilkan pada sisi yang berlawanan di tabel hasil, buku kerja, dan peta warna. Baca kembali nilainya. Momen, gaya, dan Von Mises pada sisi yang lebih tertekan sudah benar.",
+    "ja": "板・シェルの上面と下面の応力が、結果表、ワークブック、カラーマップで反対の面に表示されていました。もう一度読み取ってください。モーメント、断面力、応力の大きい面の Von Mises 応力は正しい値でした。",
+    "vi": "Ứng suất ở mặt trên và mặt dưới của tấm và vỏ đã được hiển thị ở mặt đối diện trong bảng kết quả, sổ tính và bản đồ màu. Hãy đọc lại các giá trị này. Mô men, nội lực và ứng suất Von Mises của mặt chịu ứng suất lớn hơn là đúng.",
+    "ko": "판과 셸의 상면 및 하면 응력이 결과 표, 통합 문서, 색상 지도에서 반대쪽 면에 표시되었습니다. 값을 다시 읽으세요. 모멘트, 단면력, 응력이 더 큰 면의 Von Mises 응력은 올바랐습니다.",
+    "pl": "Naprężenia na górnej i dolnej powierzchni płyt i powłok były pokazywane na przeciwnej powierzchni w tabeli wyników, skoroszycie i na mapie kolorów. Odczytaj je ponownie. Momenty, siły i naprężenie von Misesa na bardziej obciążonej powierzchni były prawidłowe."
+  },
+  "changelog": {
+    "file": "docs/advisories/SA-2026-134-shell-faces.md",
+    "heading": "What was wrong"
+  }
+}

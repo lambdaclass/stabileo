@@ -156,7 +156,7 @@ export const cirsoc201Flexure: Post = {
         },
         {
           "k": "p",
-          "t": "Acá abajo está el modelo: una viga simplemente apoyada de 5 m, 20×40, H-25, con 12 kN/m de carga permanente y 8 kN/m de sobrecarga, más su peso propio. Abre en el flujo de diseño de PRO, con CIRSOC 201 como reglamento en vigencia."
+          "t": "Acá abajo está el modelo: una viga simplemente apoyada de 5 m, 20×40, H-25, con 12 kN/m de carga permanente y 8 kN/m de sobrecarga, más su peso propio. Abre en las planillas de hormigón de PRO, con CIRSOC 201 como reglamento en vigencia."
         },
         {
           "k": "img",
@@ -169,8 +169,8 @@ export const cirsoc201Flexure: Post = {
         {
           "k": "embed",
           "mode": "pro",
-          "query": "example=rc-beam-flexure&proTab=design",
-          "label": "La viga en Stabileo, en el flujo de diseño de PRO. Si el diseño está apagado, tocá \"Activar el diseño en esta visita\" en el aviso. Tres botones y en este orden: \"Calcular solicitaciones\", \"Calcular acero requerido\" y \"Dimensionar…\". El segundo publica lo que el reglamento exige, y recién el tercero elige las barras; hasta que no hay barras no hay nada que verificar, y la tabla dice \"sin armadura\". El tramo de 5 m está modelado con dos elementos. Con el recubrimiento por defecto de 30 mm, el dimensionado elige 5 Ø16 en dos capas y los dos verifican con D/C = 0,94. Gobierna la armadura máxima en el tramo (Max steel (span)): la sección tiene que quedar controlada por tracción, con εt ≥ 5,1‰. Cambiá la carga y volvé a correrlo. El diseño normativo del PRO sigue en desarrollo; el módulo de hormigón es la parte implementada y testeada."
+          "query": "example=rc-beam-flexure&proTab=rcSheets",
+          "label": "La viga en Stabileo PRO, en \"Planillas de hormigón\". Tocá \"Calcular\", volvé a \"Planillas de hormigón\" y tocá \"Dimensionar armaduras\". En \"Vigas\" quedan las barras elegidas, la relación entre solicitación y resistencia, y la verificación que gobierna. Cambiá la carga y volvé a correrlo. Las planillas de hormigón están en prueba: verificá los resultados de forma independiente."
         },
         {
           "k": "h",
@@ -333,7 +333,7 @@ export const cirsoc201Flexure: Post = {
         },
         {
           "k": "p",
-          "t": "Below is the model: a simply supported 5 m beam, 20×40, H-25, with 12 kN/m of dead load and 8 kN/m of live load, plus its own weight. It opens in PRO's design workflow, with CIRSOC 201 as the design code in force."
+          "t": "Below is the model: a simply supported 5 m beam, 20×40, H-25, with 12 kN/m of dead load and 8 kN/m of live load, plus its own weight. It opens in PRO's concrete sheets, with CIRSOC 201 as the design code in force."
         },
         {
           "k": "img",
@@ -346,8 +346,8 @@ export const cirsoc201Flexure: Post = {
         {
           "k": "embed",
           "mode": "pro",
-          "query": "example=rc-beam-flexure&proTab=design",
-          "label": "The beam in Stabileo, in PRO's design workflow. If design is off, press \"Turn on design for this visit\" in the notice. Three buttons, in this order: \"Compute demands\", \"Compute required steel\" and \"Size…\". Only the third one picks the bars, and until there are bars there is nothing to verify: the table says \"no reinforcement\". The 5 m span is modelled as two elements. With the default 30 mm cover, sizing picks 5 Ø16 in two layers, and both verify at D/C = 0.94. The maximum steel in the span (Max steel (span)) governs: the section has to stay tension-controlled, with εt ≥ 5.1‰. Change the load and run it again. Code design in PRO is still in development; the concrete module is the part that is implemented and tested."
+          "query": "example=rc-beam-flexure&proTab=rcSheets",
+          "label": "The beam in Stabileo PRO, in \"Concrete sheets\". Press \"Solve\", go back to \"Concrete sheets\" and press \"Design reinforcement\". \"Beams\" then shows the bars chosen, the demand-to-capacity ratio and the check that governs. Change the load and run it again. The concrete sheets are in testing: check the results independently."
         },
         {
           "k": "h",
@@ -510,7 +510,7 @@ export const cirsoc201Flexure: Post = {
         },
         {
           "k": "p",
-          "t": "Abaixo está o modelo: uma viga simplesmente apoiada de 5 m, 20×40, H-25, com 12 kN/m de carga permanente e 8 kN/m de sobrecarga, mais o peso próprio. Abre no fluxo de projeto do PRO, com a CIRSOC 201 como norma em vigor."
+          "t": "Abaixo está o modelo: uma viga simplesmente apoiada de 5 m, 20×40, H-25, com 12 kN/m de carga permanente e 8 kN/m de sobrecarga, mais o peso próprio. Abre nas planilhas de concreto do PRO, com a CIRSOC 201 como norma em vigor."
         },
         {
           "k": "img",
@@ -523,8 +523,8 @@ export const cirsoc201Flexure: Post = {
         {
           "k": "embed",
           "mode": "pro",
-          "query": "example=rc-beam-flexure&proTab=design",
-          "label": "A viga no Stabileo, no fluxo de projeto do PRO. Se o dimensionamento estiver desativado, toque em \"Ativar o dimensionamento nesta visita\" no aviso. Três botões, nesta ordem: \"Calcular solicitações\", \"Calcular aço requerido\" e \"Dimensionar…\". Só o terceiro escolhe as barras, e enquanto não houver barras não há o que verificar: a tabela diz \"sem armadura\". O vão de 5 m está modelado com dois elementos. Com o cobrimento padrão de 30 mm, o dimensionamento escolhe 5 Ø16 em duas camadas, e os dois verificam com D/C = 0,94. A armadura máxima no vão (Max steel (span)) governa: a seção tem de ficar controlada por tração, com εt ≥ 5,1‰. Mude a carga e rode de novo. O dimensionamento normativo do PRO segue em desenvolvimento; o módulo de concreto é a parte implementada e testada."
+          "query": "example=rc-beam-flexure&proTab=rcSheets",
+          "label": "A viga no Stabileo PRO, em \"Planilhas de concreto\". Toque em \"Calcular\", volte a \"Planilhas de concreto\" e toque em \"Dimensionar armaduras\". Em \"Vigas\" aparecem as barras escolhidas, a relação entre solicitação e resistência e a verificação que governa. Mude a carga e rode de novo. As planilhas de concreto estão em teste: verifique os resultados de forma independente."
         },
         {
           "k": "h",

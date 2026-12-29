@@ -36,6 +36,14 @@ export const SHEET_CODE_ROW: Record<SheetCode, { code: string; edition: string }
   'ts500-2000': { code: 'ts-500', edition: '2000' },
   'is456-2000': { code: 'is-456', edition: '2000' },
   'nbr6118-2023': { code: 'nbr-6118', edition: '2023' },
+  'nsr10-c-2010': { code: 'nsr-10-c', edition: '2010' },
+  'ds60-2011': { code: 'ds-60', edition: '2011' },
+  'e060-2009': { code: 'e-060', edition: '2009' },
+  'ntc-concreto-2023': { code: 'ntc-concreto', edition: '2023' },
+  'bnbc2020-concrete': { code: 'bnbc', edition: '2020' },
+  'sni2847-2019': { code: 'sni-2847', edition: '2019' },
+  'ce2021-concrete': { code: 'codigo-estructural-a19', edition: '2021' },
+  'ntc2018-concrete': { code: 'ntc-it', edition: '2018' },
 };
 
 function statusOf(l: CheckLine): DesignStatus {
