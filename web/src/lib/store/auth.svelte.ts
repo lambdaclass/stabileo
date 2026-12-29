@@ -113,9 +113,9 @@ function forgetErasedAccount(id: string): void {
   forgetSeenGrants(id);
 }
 
-if (typeof window !== 'undefined') onErasureElsewhere(forgetErasedAccount);
+if (accounts() && typeof window !== 'undefined') onErasureElsewhere(forgetErasedAccount);
 
-if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+if (accounts() && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
   window.addEventListener('storage', (e) => {
     const signedOut = e.key === null || (e.key === REFRESH_TOKEN_KEY && e.newValue === null);
     if (signedOut && account) clearSession(null);
