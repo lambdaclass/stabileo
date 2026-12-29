@@ -82,6 +82,7 @@ test('the plugin starts the exact version it was made with, and has what the dir
   const json = (f) => JSON.parse(readFileSync(join(dir, f), 'utf8'));
   assert.deepEqual(json('.mcp.json').mcpServers.stabileo, { command: 'npx', args: ['-y', `@stabileo/mcp@${NEXT}`] });
   assert.equal(json('.claude-plugin/plugin.json').version, NEXT);
+  assert.equal(json('.claude-plugin/marketplace.json').plugins[0].name, json('.claude-plugin/plugin.json').name);
   assert.ok(readFileSync(join(dir, 'README.md'), 'utf8').split(/\s+/).length > 40);
   assert.match(readFileSync(join(dir, 'LICENSE'), 'utf8'), /GNU AFFERO GENERAL PUBLIC LICENSE/);
 });
