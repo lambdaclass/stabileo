@@ -328,18 +328,18 @@ export function withItems(r: SeniorReview, of: (i: SeniorItem) => boolean, items
  * out, and how many of the steel members it checked, so a partial check never reads as the model's.
  */
 /** What a steel sheet covers, member by member: passing, failing, and each reason a member is not read. The one count every reading uses. */
-export interface SteelCoverage { ok: number; fail: number; secondOrder: number; data: number; scope: number; excluded: number; other: number; total: number; pending: number }
+export interface SteelCoverage { ok: number; fail: number; secondOrder: number; data: number; scope: number; stays: number; excluded: number; other: number; total: number; pending: number }
 
 export function steelCoverage(sheet: SteelSheet, leftOut: ReadonlyArray<{ elementId: number; reason: string }> = steelLeftOut()): SteelCoverage {
-  const out: SteelCoverage = { ok: 0, fail: 0, secondOrder: 0, data: 0, scope: 0, excluded: leftOut.length, other: 0, total: 0, pending: 0 };
+  const out: SteelCoverage = { ok: 0, fail: 0, secondOrder: 0, data: 0, scope: 0, stays: 0, excluded: leftOut.length, other: 0, total: 0, pending: 0 };
   for (const g of sheet.groups) {
     for (const m of g.members) {
       if (m.verdict === 'ok' && m.ratio !== null) out.ok++;
       else if (m.verdict === 'fail') out.fail++;
-      else { const k = pendingKind(m); out[k === 'secondOrder' ? 'secondOrder' : k === 'scope' ? 'scope' : k === 'data' ? 'data' : 'other']++; }
+      else out[pendingKind(m)]++;
     }
   }
-  out.pending = out.secondOrder + out.data + out.scope + out.excluded + out.other;
+  out.pending = out.secondOrder + out.data + out.scope + out.stays + out.excluded + out.other;
   out.total = out.ok + out.fail + out.pending;
   return out;
 }
@@ -347,14 +347,14 @@ export function steelCoverage(sheet: SteelSheet, leftOut: ReadonlyArray<{ elemen
 export function steelSheetItems(sheet: SteelSheet, startingProfiles = false, leftOut: ReadonlyArray<{ elementId: number; reason: string }> = steelLeftOut()): { items: SeniorItem[]; utilization: SeniorReview['utilization'] } {
   const code = STEEL_SHEET_CODES[sheet.code]?.name ?? sheet.code;
   const out: SeniorItem[] = [], unsized: string[] = [], over: number[] = [], light: string[] = [], lightIds: number[] = [];
-  const pending = { secondOrder: { names: [] as string[], ids: [] as number[] }, data: { names: [] as string[], ids: [] as number[] }, scope: { names: [] as string[], ids: [] as number[] } };
+  const pending = { secondOrder: { names: [] as string[], ids: [] as number[] }, data: { names: [] as string[], ids: [] as number[] }, scope: { names: [] as string[], ids: [] as number[] }, stays: { names: [] as string[], ids: [] as number[] } };
   let worst: SeniorReview['utilization'] = null, checkedGroups = 0;
   for (const g of sheet.groups) {
     const name = `${g.sectionName} (${tpn('senior.members', g.elementIds.length)})`;
     if (g.ratio === null || g.verdict === 'skipped' || g.verdict === 'incomplete') {
       // The group's reason, by the most demanding of its members': data to declare or a member out of scope outranks second order.
       const kinds = new Set(g.members.filter((m) => m.verdict === 'skipped' || m.verdict === 'incomplete' || m.ratio === null).map((m) => pendingKind(m)));
-      const kind = kinds.has('scope') ? 'scope' : kinds.has('data') || kinds.has('other') || !kinds.size ? 'data' : 'secondOrder';
+      const kind = kinds.has('scope') ? 'scope' : kinds.has('data') || kinds.has('other') || !kinds.size ? 'data' : kinds.has('stays') ? 'stays' : 'secondOrder';
       pending[kind].names.push(name); pending[kind].ids.push(...g.elementIds);
       continue;
     }
@@ -373,6 +373,7 @@ export function steelSheetItems(sheet: SteelSheet, startingProfiles = false, lef
   else if (checkedGroups) out.push({ key: 'steel-coverage', status: 'info', title: coverage });
   if (pending.secondOrder.names.length) out.push({ key: 'steel-second-order', status: 'pending', title: t('senior.steelSecondOrder'), detail: pending.secondOrder.names.join(' · '), why: t('senior.steelSecondOrderWhy'), elementIds: pending.secondOrder.ids });
   if (pending.data.names.length) out.push({ key: 'steel-held', status: 'pending', title: t('senior.steelHeld'), detail: pending.data.names.join(' · '), why: t('senior.steelHeldWhy'), elementIds: pending.data.ids });
+  if (pending.stays.names.length) out.push({ key: 'steel-stays', status: 'pending', title: t('senior.steelStays'), detail: pending.stays.names.join(' · '), why: t('senior.steelStaysWhy'), elementIds: pending.stays.ids });
   if (pending.scope.names.length) out.push({ key: 'steel-scope', status: 'pending', title: t('senior.steelScope'), detail: pending.scope.names.join(' · '), why: t('senior.steelScopeWhy'), elementIds: pending.scope.ids });
   if (leftOut.length) {
     const byReason = new Map<string, number[]>();

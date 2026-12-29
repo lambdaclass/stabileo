@@ -44,6 +44,7 @@
       <div class="sbe-chips" role="group" aria-label={t(`steelSheet.bracing.${f}`)}>
         <button type="button" class:on={active(f, 'joints')} onclick={() => write(f, () => ({ kind: 'joints' }))} data-testid="steel-bracing-{f}-joints">{t('steelSheet.bracing.joints')}</button>
         <button type="button" class:on={active(f, 'continuous')} onclick={() => write(f, () => ({ kind: 'continuous' }))} data-testid="steel-bracing-{f}-continuous">{t('steelSheet.bracing.continuous')}</button>
+        {#if now[f].kind === 'stays'}<button type="button" class="on" aria-pressed="true" data-testid="steel-bracing-{f}-stays">{t('steelSheet.bracing.stays')}</button>{/if}
         {#each PRESETS as p (p)}
           <button type="button" class:on={active(f, 'preset', p)} onclick={() => setPreset(f, p)} data-testid="steel-bracing-{f}-{p}">{presetLabel(p)}</button>
         {/each}

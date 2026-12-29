@@ -6,7 +6,7 @@ import { STEEL_SHEET_CODES } from '../../steel-sheets/codes';
 import { APP_SHAPE, queryTruss, type AppShape, type AtlasAnswer, type AtlasRow } from './atlas';
 import { queryPitched } from './pitched-atlas';
 import { depthOfInput, roofRise, shapeInput, shapeName, webName } from './shapes';
-import { enlarged, hasStays, startingKgM2, unmodelledConditions, type Adaptation, type Unmodelled } from './option-facts';
+import { enlarged, hasStays, startingKgM2, staysSaving, unmodelledConditions, type Adaptation, type Unmodelled } from './option-facts';
 import { gradeById } from '../../data/structural-grades';
 import { DEFAULT_BASIS, frameSpacing, roofProfiles, trussDepth, type DesignBasis } from './predimension';
 import { RULES, param, paramList } from './rules';
@@ -107,6 +107,8 @@ function fromAtlas(b: KnowledgeBrief, rows: AtlasRow[], spacing: number, basis: 
   return out;
 }
 
+const portalLabel = (stays: boolean) => t(stays ? 'knowledge.alt.portalStayed' : 'knowledge.alt.portal');
+
 /** Options from the predimensioning rules when the table does not apply: pitched, flat, and a portal for short spans. */
 function fromRules(b: KnowledgeBrief, spacing: number, basis: DesignBasis): Alternative[] {
   const code = basis.steelCode;
@@ -118,9 +120,9 @@ function fromRules(b: KnowledgeBrief, spacing: number, basis: DesignBasis): Alte
   const shapes: Array<{ label: string; truss: Record<string, unknown>; columns?: Record<string, unknown>; kind: 'flat' | 'pitched' | 'rolled'; depthM?: number }> = [
     { label: tp('knowledge.alt.trapezoidal', { web: name }), truss: { kind: 'trapezoidal', web, ...sloped }, kind: 'pitched', depthM: endDepth + (rise || b.spanM / param(RULES.trussPitchedRise, 'riseDivisor', code)) },
     ...(rise > 0 ? [] : [{ label: tp('knowledge.alt.flat', { web: name, ratio: Math.round(b.spanM / flat.value.depthM) }), truss: { kind: 'pratt', web, depth_m: flat.value.depthM, panels_per_half: flat.value.panels / 2 }, kind: 'flat' as const, depthM: flat.value.depthM }]),
-    ...(b.kind === 'shed' && b.spanM <= param(RULES.shedPortalOrTruss, 'portalCompareMaxSpanM', code) ? [{ label: t('knowledge.alt.portalStayed'), truss: { kind: 'rolledPortal', flange_stays: true, ...sloped }, columns: { kind: 'solid' }, kind: 'rolled' as const }] : []),
+    ...(b.kind === 'shed' && b.spanM <= param(RULES.shedPortalOrTruss, 'portalCompareMaxSpanM', code) ? [false, true].map((stays) => ({ label: portalLabel(stays), truss: { kind: 'rolledPortal', ...(stays ? { flange_stays: true } : {}), ...sloped }, columns: { kind: 'solid' }, kind: 'rolled' as const })) : []),
   ];
-  return shapes.slice(0, MAX_ALTERNATIVES).map((s) => {
+  return shapes.map((s) => {
     const sized = roofProfiles(c, { truss: s.kind, basis, ...(s.depthM ? { depthM: s.depthM } : {}) });
     const input = b.kind === 'shed' ? { ...baseInput(b, spacing, basis.steelGradeId), truss: s.truss, ...(s.columns ? { columns: s.columns } : {}) } : { ...baseInput(b, spacing, basis.steelGradeId), ...s.truss };
     return { label: s.label, ...build(b, input, sized.value, s.label), source: 'rules' as const, rules: [...new Set([...sized.rules, ...(s.kind === 'flat' ? flat.rules : [])])] };
@@ -139,17 +141,18 @@ function usualDepth(b: KnowledgeBrief, spacing: number, web: AppShape['web'], ba
   return { label, ...build(b, input, sized.value, label), source: 'rules', rules: [...new Set([...flat.rules, RULES.trussCostDepth.id, ...sized.rules])] };
 }
 
-function portal(b: KnowledgeBrief, spacing: number, basis: DesignBasis): Alternative {
+function portal(b: KnowledgeBrief, spacing: number, basis: DesignBasis, stays: boolean): Alternative {
   const c = { spanM: b.spanM, bayM: spacing, heightM: b.clearHeightM ?? 6, deadKnM2: b.deadKnM2, liveKnM2: b.liveKnM2 };
   const sized = roofProfiles(c, { truss: 'rolled', basis });
-  const label = t('knowledge.alt.portalStayed');
-  return { label, ...build(b, { ...baseInput(b, spacing, basis.steelGradeId), truss: { kind: 'rolledPortal', flange_stays: true, ...(b.roofSlopeDeg ? { rise_m: Math.round(roofRise(b) * 1000) / 1000 } : {}) }, columns: { kind: 'solid' } }, sized.value, label), source: 'rules', rules: [...new Set([RULES.shedPortalOrTruss.id, ...sized.rules])] };
+  const label = portalLabel(stays);
+  return { label, ...build(b, { ...baseInput(b, spacing, basis.steelGradeId), truss: { kind: 'rolledPortal', ...(stays ? { flange_stays: true } : {}), ...(b.roofSlopeDeg ? { rise_m: Math.round(roofRise(b) * 1000) / 1000 } : {}) }, columns: { kind: 'solid' } }, sized.value, label), source: 'rules', rules: [...new Set([RULES.shedPortalOrTruss.id, ...sized.rules])] };
 }
 
 /**
  * The table's lightest options beside what the books advise: a truss at their usual depth, which
  * weighs more than the lightest and is often cheaper to make, and a solid-web portal for a shed
- * short enough that the books prefer it to a truss or weigh one against the other.
+ * short enough that the books prefer it to a truss or weigh one against the other. The portal comes
+ * as it stands and, beside it, counting on stays, which are the engineer's to accept.
  */
 function withBooks(b: KnowledgeBrief, atlas: Alternative[], spacing: number, basis: DesignBasis): Alternative[] {
   const code = basis.steelCode;
@@ -157,9 +160,10 @@ function withBooks(b: KnowledgeBrief, atlas: Alternative[], spacing: number, bas
   const depthOf = (a: Alternative) => depthOfInput((b.kind === 'shed' ? a.call.input.truss : a.call.input) as Record<string, unknown>);
   const shallowest = Math.max(...atlas.map((a) => b.spanM / depthOf(a)));
   const books: Alternative[] = [];
-  if (b.kind === 'shed' && b.spanM <= param(RULES.shedPortalOrTruss, 'portalCompareMaxSpanM', code)) books.push(portal(b, spacing, basis));
+  if (b.kind === 'shed' && b.spanM <= param(RULES.shedPortalOrTruss, 'portalCompareMaxSpanM', code)) books.push(portal(b, spacing, basis, false));
   if (!b.roofSlopeDeg && shallowest < param(RULES.trussCostDepth, 'shallowerThanDivisor')) books.push(usualDepth(b, spacing, APP_SHAPE[atlas[0]!.atlas!.typology]?.web ?? 'pratt', basis));
-  return [...atlas.slice(0, Math.max(1, MAX_ALTERNATIVES - books.length)), ...books].slice(0, MAX_ALTERNATIVES);
+  return [...atlas.slice(0, Math.max(1, MAX_ALTERNATIVES - books.length)), ...books].slice(0, MAX_ALTERNATIVES)
+    .flatMap((a) => (a.rules.includes(RULES.shedPortalOrTruss.id) ? [a, portal(b, spacing, basis, true)] : [a]));
 }
 
 /** What the app knows for a brief: the table's answer and two or three options to build, size and compare. */
@@ -268,7 +272,9 @@ export function rankedDigest(alts: readonly Alternative[], results: readonly Opt
   });
   const taken = [...(alts.some((a) => a.spec.tubeJoints) ? [TUBE_JOINTS] : []), ...(alts.some((a) => hasStays(a.spec)) ? [RAFTER_STAYS] : [])];
   const hypothesis = taken.length ? `\nHypothes${taken.length > 1 ? 'e' : 'i'}s: ${taken.join('; ')}.` : '';
+  const saving = staysSaving(alts, results);
+  const stays = saving ? `\nThe stays take the portal from ${saving.from.toFixed(1)} to ${saving.to.toFixed(1)} kg/m²: conditional on designing them, so never the recommendation until the person accepts it.` : '';
   const missing = unmodelled.length ? `\nNot on these models, so none is verified for the brief: ${unmodelled.map((u) => UNMODELLED_SAID[u]).join('; ')}.` : '';
   const code = results.map((x) => x.code).find((c) => c);
-  return `Options built, ${code ? `sized and checked with the steel sheet (${STEEL_SHEET_CODES[code].name})` : 'not sized: the steel sheet could not run on them, their profiles are the generator\'s and unverified'}, and ranked by ${objective}:\n${lines.join('\n')}${hypothesis}${missing}`;
+  return `Options built, ${code ? `sized and checked with the steel sheet (${STEEL_SHEET_CODES[code].name})` : 'not sized: the steel sheet could not run on them, their profiles are the generator\'s and unverified'}, and ranked by ${objective}:\n${lines.join('\n')}${hypothesis}${stays}${missing}`;
 }

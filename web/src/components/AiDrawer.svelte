@@ -93,7 +93,7 @@
   import KnowledgeCard from './ai/KnowledgeCard.svelte';
   import { hypothesisKeys, optionToUse } from '../lib/ai/knowledge/option-facts';
   import { withRanking } from '../lib/ai/conversation';
-  import { unmodelledLines } from '../lib/ai/knowledge/card-text';
+  import { staysLines, unmodelledLines } from '../lib/ai/knowledge/card-text';
   import { asCompareSpec, estimateSeconds, knowledgeFor, optimizeAlternatives, plainAlternative, rankResults, rankRows, rankedDigest, type Alternative, type Knowledge } from '../lib/ai/knowledge/alternatives';
   import type { KnowledgeBrief, KnowledgeChoice, Objective } from '../lib/ai/knowledge/brief';
   import { applySystemSpec } from '../lib/ai/knowledge/system-apply';
@@ -992,6 +992,7 @@
     row.recommended = ranked[0]!.sound ? ranked[0]!.index : -1;
     row.rankedBy = brief.objective;
     row.unmodelled = known.unmodelled;
+    row.hypotheses = [...(row.hypotheses ?? []), ...staysLines(alts, results)];
     row.turn = msg.turn;
     noteDraft(msg, rankedDigest(alts, results, ranked, brief.objective, null, known.unmodelled));
   }

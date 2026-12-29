@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { elementFlanges, flangeLbAt, memberFlanges, steelLengths, steelRuns, type RunModel, type SteelBracing } from '../flange-bracing';
+import { elementFlanges, flangeLbAt, memberFlanges, staysAssumed, steelLengths, steelRuns, type RunModel, type SteelBracing } from '../flange-bracing';
 import { memberLengths } from '../unbraced-length';
 import { steelMemberLengths } from '../../verification-service';
 import { lbAt } from '../../design/other-codes/steel-codes';
@@ -73,6 +73,23 @@ describe('each flange of a member', () => {
       expect(f.get(id)!.bottom.segments![0]!.window).toBeUndefined();
       expect(f.get(id)!.top.Lb).toBeCloseTo(4, 9);
     }
+  });
+
+  it('held by stays, is held where a member frames in and nowhere else, and says the hold is assumed', () => {
+    const stays = { 2: { bottom: 'stays' as const }, 3: { bottom: 'stays' as const }, 4: { bottom: 'stays' as const } };
+    for (const reverse of [false, true]) {
+      const f = memberFlanges(rafter({ reverse, bracing: stays }), memberLengths(rafter({ reverse })));
+      for (const id of [2, 3, 4]) expect(f.get(id)!.bottom).toMatchObject({ Lb: expect.closeTo(4, 9), source: 'assumed' });
+      expect(staysAssumed(f.get(3))).toBe(true);
+    }
+    const one = rafter({ bracing: stays });
+    (one.elements as Map<number, unknown>).delete(6);
+    expect(memberFlanges(one, memberLengths(one)).get(2)!.bottom).toMatchObject({ Lb: expect.closeTo(8, 9), source: 'assumed' });
+    (one.elements as Map<number, unknown>).delete(7);
+    const none = memberFlanges(one, memberLengths(one)).get(2)!;
+    expect(none.bottom).toMatchObject({ Lb: expect.closeTo(12, 9), source: 'declared' });
+    expect(staysAssumed(none)).toBe(false);
+    expect(elementFlanges(10, 10, { bottom: 'stays' }).bottom).toMatchObject({ Lb: 10, source: 'declared' });
   });
 
   it('held by sheeting along its length has no unbraced length', () => {

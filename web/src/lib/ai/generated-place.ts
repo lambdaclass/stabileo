@@ -233,11 +233,11 @@ export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: 
   const basis = byCode ? generatedLoadCodes() : null;
   let notes: PlacedNotes = { leftOut: byCode && !basis ? [msg('ai.codes.noBasis')] : [], toCheck: [] };
   const keep = projectChoices();
-  let rods = 0;
+  let assumptionKeys: string[] = [];
   modelStore.batch(() => {
     applyGeneratedModel(g, { source: SOURCE[spec.generator] ?? 'generator-structure', atIso, params: { generator: spec.generator, ...spec.params } });
     keep();
-    rods = declareWeldedConnections(spec.tubeJoints).threadedRods;
+    const rods = declareWeldedConnections(spec.tubeJoints).threadedRods;
     holdCrossedBraces();
     purlinDeflectionRule(topology.members.map((m) => m.role));
     if (shedLoads && basis) notes = placeShedLoads(spec, topology, basis);
@@ -245,6 +245,8 @@ export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: 
     if (trussLoads && basis) notes = placeTrussLoads(spec, topology, built, basis);
     // A roof's live load drafted straight onto the default live case is the roof's: typed Lr, as the shed's is.
     if (!byCode && spec.liveLoad !== null && (spec.generator === 'truss' || spec.generator === 'shed')) roofLiveCase();
+    assumptionKeys = [...g.assumptions, ...(rods ? ['generator.assume.tieRodsThreaded'] : []), ...(spec.tubeJoints ? ['knowledge.tubeJoints'] : [])];
+    if (modelStore.model.provenance) modelStore.model.provenance = { ...modelStore.model.provenance, assumptions: [...assumptionKeys] };
     showGravityCases();
     const dead = modelStore.model.loadCases.find((c) => c.type === 'D')?.id;
     if (spec.deadLoad !== null && pro && modelStore.analysis?.selfWeight === undefined && dead !== undefined) {
@@ -256,5 +258,5 @@ export function placeGenerated(spec: GeneratedSpec, atIso: string): { material: 
       uiStore.selfWeightCaseId = null;
     }
   });
-  return { material: g.json.materials[0]?.name as string ?? '', assumptionKeys: [...g.assumptions, ...(rods ? ['generator.assume.tieRodsThreaded'] : []), ...(spec.tubeJoints ? ['knowledge.tubeJoints'] : [])], notes };
+  return { material: g.json.materials[0]?.name as string ?? '', assumptionKeys, notes };
 }

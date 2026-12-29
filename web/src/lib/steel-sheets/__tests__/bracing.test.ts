@@ -28,7 +28,7 @@ function solve(): boolean {
  * A fixed portal 12 m wide whose IPE 300 beam carries two purlins (IPE 120, pinned at their far
  * ends) at its thirds, under wind uplift: the beam hogs, and its bottom flange is the compressed one.
  */
-function shed() {
+function shed(uplift = 12) {
   modelStore.clear();
   for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
   historyStore.clear();
@@ -45,7 +45,7 @@ function shed() {
   modelStore.addSupport(n[0]!, 'fixed3d');
   modelStore.addSupport(n[5]!, 'fixed3d');
   for (const f of far) modelStore.addSupport(f, 'pinned3d');
-  for (const id of beam) modelStore.addDistributedLoad3D(id, 0, 0, 12, 12);
+  for (const id of beam) modelStore.addDistributedLoad3D(id, 0, 0, uplift, uplift);
   return { beam, purlins };
 }
 
@@ -83,6 +83,26 @@ describe('flange bracing on the steel sheet', () => {
     });
   }
 
+  for (const code of CODES) {
+    it(`${code}: stays nobody designed are one more thing that holds the beam back, and stating its holds clears it`, async () => {
+      const { beam } = shed(3);
+      solve();
+      await steelSheets.setCode(code);
+      await steelSheets.verify();
+      const deduced = beamPiece(code);
+      await steelSheets.setBracing(beam, { bottom: { kind: 'stays' } });
+      expect(beam.map((id) => modelStore.elements.get(id)!.bracing)).toEqual(beam.map(() => ({ bottom: 'stays' })));
+      const held = steelSheets.sheet!.pieces.find((p) => p.key === deduced.key)!;
+      expect(held.flanges.bottom).toEqual({ Lb: expect.closeTo(4, 9), source: 'assumed' });
+      expect(held.ratio!).toBeCloseTo(deduced.ratio!, 6);
+      const reasons = (p: typeof held) => p.members.map((m) => m.reasons.map((r) => r.key).sort());
+      expect(reasons(held)).toEqual(reasons(deduced).map((r) => [...r, 'steelSheet.reason.assumedStays'].sort()));
+      for (const m of held.members) expect(m.verdict).toBe('incomplete');
+      await steelSheets.setBracing(beam, { bottom: { kind: 'points', at: presetPoints(12, 3) } });
+      expect(reasons(steelSheets.sheet!.pieces.find((p) => p.key === deduced.key)!)).toEqual(reasons(deduced));
+    });
+  }
+
   it('one write for the piece is one undo step, and gives each element its own holds', async () => {
     const { beam } = shed();
     solve();
@@ -113,6 +133,9 @@ describe('flange holds as the piece states them', () => {
     expect(holds).toEqual([[0, 3], [0, 5]]);
     const by = new Map(run.ids.map((id, i) => [id, { top: holds[i]! }]));
     expect(readFlange(run, (id) => by.get(id), 'top')).toEqual({ kind: 'points', at: [3, 5] });
+    expect(flangeHolds(run, { kind: 'stays' })).toEqual(['stays', 'stays']);
+    expect(readFlange(run, (id) => (id === 1 ? { top: 'stays' } : undefined), 'top')).toEqual({ kind: 'stays' });
+    expect(presetOf(10, { kind: 'stays' })).toBeNull();
   });
 
   it('name the presets they match, and space points evenly', () => {
@@ -147,6 +170,9 @@ describe('a member edited keeps its holds where they were', () => {
     const model = { nodes: new Map([[1, { x: 0, y: 0, z: 0 }], [2, { x: 10, y: 0, z: 0 }]]), elements: new Map([[1, el({ top: [2, 7], bottom: 'continuous', Ly: 5 })]]), sections: new Map(), loads: [] };
     reverseElementInModel(model as never, 1, true);
     expect(model.elements.get(1)!.bracing).toEqual({ top: [3, 8], bottom: 'continuous', Ly: 5 });
+    model.elements.set(1, el({ bottom: 'stays' }));
+    reverseElementInModel(model as never, 1, true);
+    expect(model.elements.get(1)!.bracing).toEqual({ bottom: 'stays' });
   });
 
   it('cut, gives each segment the holds on it from its own start', () => {

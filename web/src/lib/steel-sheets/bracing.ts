@@ -4,8 +4,8 @@
  */
 import { steelRuns, type Flange, type FlangeHold, type RunModel, type SteelBracing, type SteelRun } from '../engine/steel/flange-bracing';
 
-/** How a flange of a piece is held: at the joints as deduced, along its whole length, or at points (its two ends always). */
-export type FlangeSpec = { kind: 'joints' } | { kind: 'continuous' } | { kind: 'points'; at: number[] };
+/** How a flange of a piece is held: at the joints as deduced, along its whole length, or at points (its two ends always), or by stays taken to stand at the joints. */
+export type FlangeSpec = { kind: 'joints' } | { kind: 'continuous' } | { kind: 'stays' } | { kind: 'points'; at: number[] };
 
 export type BracingPreset = 'ends' | 2 | 3 | 4;
 
@@ -52,7 +52,7 @@ export function everyPoints(total: number, spacing: number): number[] {
 /** What each element of `run` holds for `spec`. */
 export function flangeHolds(run: SteelRun, spec: FlangeSpec): Array<FlangeHold | undefined> {
   if (spec.kind === 'joints') return run.ids.map(() => undefined);
-  if (spec.kind === 'continuous') return run.ids.map(() => 'continuous');
+  if (spec.kind === 'continuous' || spec.kind === 'stays') { const { kind } = spec; return run.ids.map(() => kind); }
   const along = [...new Set([0, run.total, ...spec.at.filter((x) => x > 0 && x < run.total)].map(MM))].sort((a, b) => a - b);
   return run.ids.map((_, i) => {
     const s0 = run.offsets[i]!, L = run.lengths[i]!;
@@ -65,6 +65,7 @@ export function readFlange(run: SteelRun, bracingOf: (id: number) => SteelBracin
   const holds = run.ids.map((id) => bracingOf(id)?.[f]);
   if (holds.every((h) => h === undefined)) return { kind: 'joints' };
   if (holds.every((h) => h === 'continuous')) return { kind: 'continuous' };
+  if (holds.includes('stays')) return { kind: 'stays' };
   const at = new Set<number>();
   holds.forEach((h, i) => {
     if (!Array.isArray(h)) return;

@@ -49,7 +49,7 @@ import {
 import { steelNotEvaluated, steelRatio, steelResultLine, steelVerdict, worseSteel } from './codes/argentina/cirsoc301-verdict';
 import { angleSection, type AngleCompressionInput } from './steel/angle-section';
 import { engineGateSteelCases, type SteelEngineRecheck } from './codes/argentina/cirsoc301-engine-gate';
-import { elementFlanges, flangeSegmentsAt, flangesStated, type MemberFlanges, type SteelBracing } from './steel/flange-bracing';
+import { elementFlanges, flangeSegmentsAt, flangesStated, staysAssumed, STAYS_REASON, type MemberFlanges, type SteelBracing } from './steel/flange-bracing';
 import { steelCheckerFor } from './steel/member-checkers';
 import { cirsoc301InputsAvailable, momentGradient, momentGradientStations, type MomentReader, type StationMoment } from './steel/moment-gradient';
 import { memberNetArea, memberEndsFor, type MemberEnd, type TensionSectionInput } from './steel/tension-connection';
@@ -498,6 +498,11 @@ export function heldOnFirstOrder(v: SteelVerification, amplified: boolean): Stee
   return { ...v, overallStatus: 'held', notEvaluated: [...(v.notEvaluated ?? []), hold] };
 }
 
+function heldOnStays<V extends SteelVerification & { engineRecheck?: SteelEngineRecheck }>(v: V, flanges: MemberFlanges | undefined): V {
+  if (v.overallStatus === 'fail' || !staysAssumed(flanges)) return v;
+  return { ...v, ...(v.engineRecheck ? { engineRecheck: { ...v.engineRecheck, certifiedOk: false } } : {}), overallStatus: 'held', notEvaluated: [...(v.notEvaluated ?? []), { check: 'flexureZ' as const, clause: 'F.1', key: STAYS_REASON, upperBound: false }] };
+}
+
 /** Every steel member the checker can read has a complete set of demands, or this throws. */
 export function gateSteelDemands(results3D: AnalysisResults3D, model: AutoVerifyModelData, stationDemands?: Map<number, ElementDesignDemands>): void {
   const ids = [...model.elements].filter(([, elem]) => {
@@ -868,7 +873,7 @@ export function checkVariableSteelMember(
   sections: ReadonlyMap<number, import('../store/model.svelte').Section>,
   material: SteelMaterialData,
   stations: ElementStationResult | undefined,
-  lengths: { L: number; Lb: number; Kx?: number; Ky?: number; freeEnd?: boolean },
+  lengths: { L: number; Lb: number; Kx?: number; Ky?: number; freeEnd?: boolean; flanges?: MemberFlanges },
 ): SteelVerification | null {
   const source = stations ?? { elementId, length: lengths.L, stationTs: [], comboResults: [] };
   const byStation = ConcurrentDemand.completeStations(source).map(row => ({
@@ -896,7 +901,7 @@ export function checkVariableSteelMember(
       worst = { ...v, steps: [`Barra de sección variable: estación t = ${t.toFixed(2)}, sección ${(sec as { name?: string }).name ?? ''}, Cb = 1 (método de cociente por estación).`, ...v.steps] };
     }
   }
-  return worst;
+  return worst && heldOnStays(worst, lengths.flanges);
 }
 
 /**
@@ -976,7 +981,8 @@ export function checkSteelMember(
   const complete = CompleteDemandSet.require(memberDemandScope(memberId === undefined ? [] : [{ elementId, ...coverage }]),
     concurrent.map(d => ({ elementId: memberId ?? d.elementId, comboId: d.comboId, stationT: d.stationT, demand: d, inventory: d.inventory })),
     undefined, memberId === undefined ? undefined : [memberId]).forMembers([elementId]);
-  return checkCompleteSteelMember(complete, [elementId, demand, section, material, lengths, segment, opts]);
+  const v = checkCompleteSteelMember(complete, [elementId, demand, section, material, lengths, segment, opts]);
+  return v && heldOnStays(v, lengths.flanges);
 }
 
 function checkCompleteSteelMember(

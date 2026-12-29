@@ -437,7 +437,7 @@ export function generateShed(params: Partial<ShedParams> = {}): ShedTopology {
   // Truss built once and reused: every frame is the same, and generating it per frame
   // would be the same arithmetic done `frames` times with a chance of differing.
   const truss = p.roof
-    ? generateTruss({ ...p.truss, spanM: p.spanM } as TrussParams)
+    ? generateTruss({ ...p.truss, spanM: p.spanM, rafterStays: p.truss.rafterStays && p.purlins } as TrussParams)
     : null;
 
   /*

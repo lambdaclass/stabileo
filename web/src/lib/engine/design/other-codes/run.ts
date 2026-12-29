@@ -10,7 +10,7 @@ import { ConcurrentDemand } from '../../concurrent-demand';
  * be safe, and wrong.
  */
 import { computeStationDemands } from '../../verification-service';
-import { steelLengths, steelRuns } from '../../steel/flange-bracing';
+import { staysAssumed, STAYS_REASON, steelLengths, steelRuns } from '../../steel/flange-bracing';
 import { memberEndsFor } from '../../steel/tension-connection';
 import { withTypicalEnds } from '../../steel/typical-ends';
 import type { AnalysisResults3D } from '../../types-3d';
@@ -150,6 +150,9 @@ export function runOtherCode(code: OtherCode, contexts: MemberContext[], opts: R
   return runCompleteOtherCode(code, completeMemberCases(completeMemberDemands(contexts, opts.memberIds)), opts);
 }
 
+/** What the member's check leaves to confirm whatever its demands: the code's own, and stays nobody has designed. */
+const flagsOf = (ctx: MemberContext, m: { unevaluated?: string[] }): string[] => [...(m.unevaluated ?? []), ...(staysAssumed(ctx.flanges) ? [STAYS_REASON] : [])];
+
 function runCompleteOtherCode(code: OtherCode, complete: CompleteMemberContexts, opts: RunOptions): OtherCodeRun {
   const contexts = [...new Set(complete.values.map(r => r.member))];
   const byMember = complete.partition(r => r.member);
@@ -164,7 +167,7 @@ function runCompleteOtherCode(code: OtherCode, complete: CompleteMemberContexts,
     const governing = converted.filter(r => r.governing).map(r => r.demand);
     const seen = new Set(governing.map(d => `${d.comboId}|${d.stationT}`));
     const rest = converted.filter(r => !r.governing).map(r => r.demand).filter(d => { const k = `${d.comboId}|${d.stationT}`; if (seen.has(k)) return false; seen.add(k); return true; });
-    ready.push({ ctx, data: m.data, flags: m.unevaluated ?? [], list: [...governing, ...rest] });
+    ready.push({ ctx, data: m.data, flags: flagsOf(ctx, m), list: [...governing, ...rest] });
   }
   /*
    * The member's reading is its worst ratio, and it carries every check the engine left out at
@@ -286,7 +289,7 @@ async function certifyCompleteOtherCode(
   for (const ctx of contexts) {
     const m = code.member(ctx);
     if ('skip' in m || ctx.demands.length === 0) continue;
-    if ((m.unevaluated ?? []).length > 0) { refuse(ctx.elementId, 'otherCodes.cert.partial'); continue; }
+    if (flagsOf(ctx, m).length > 0) { refuse(ctx.elementId, 'otherCodes.cert.partial'); continue; }
     ready.push({ ctx, data: m.data, all: ConcurrentDemand.fromCompleteTuples(byMember.get(ctx)!.forMembers([ctx.elementId])).values.map(r => r.demand) });
   }
   const rounds = ready.reduce((n, r) => Math.max(n, r.all.length), 0);
