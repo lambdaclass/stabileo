@@ -906,7 +906,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   const steelCode = roles.steel?.adapterId ?? null;
   const concreteCode = roles.concrete?.adapterId ?? null;
   const loadsCode = roles.loads?.adapterId ?? null;
-  if (concreteCode === 'nbr6118-2023' || concreteCode === 'is456-2000') f.add('columnsUnderParabolaRectangle');
+  if ([concreteCode, s.designData?.rcSheets?.code].some((code) => code === 'nbr6118-2023' || code === 'is456-2000')) f.add('columnsUnderParabolaRectangle');
   if (['en1990', 'en1990-uk'].includes(roles.basis?.adapterId ?? '')) f.add('enServiceBasis');
   if (roles.snow?.adapterId === 'en1991-1-3-uk') f.add('ukSnowBasis');
   if (roles.snow?.adapterId === 'asce7-22-snow' && roles.seismic?.adapterId === 'asce7-22-seismic') f.add('usSnowMassBasis');
