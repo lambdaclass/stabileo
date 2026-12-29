@@ -36,8 +36,8 @@ const HELD = {
 
 const COUNTS = new Set(['ok', 'fail', 'total', 'pending']);
 /** Each reason the sheet holds members back, with how many: one it gains later is told by its name, never left out of the count's reasons. */
-export function heldSaid(coverage: Readonly<Record<string, number>>): string[] {
-  return Object.entries(coverage).filter(([k, n]) => !COUNTS.has(k) && n > 0).map(([k, n]) => `${n} ${(HELD as Record<string, string>)[k] ?? `are held (${k}): steelSheets shows why`}`);
+export function heldSaid(coverage: object): string[] {
+  return Object.entries(coverage as Record<string, number>).filter(([k, n]) => !COUNTS.has(k) && n > 0).map(([k, n]) => `${n} ${(HELD as Record<string, string>)[k] ?? `are held (${k}): steelSheets shows why`}`);
 }
 
 function sheetFacts(sheet: SteelSheet): Record<string, unknown> {

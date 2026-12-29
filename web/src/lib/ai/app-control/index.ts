@@ -35,7 +35,7 @@ export const commandDocs = (): AppCommandDoc[] =>
   appCommands().map(({ id, says, takes, needs }) => ({ id, says, ...(takes ? { takes } : {}), ...(needs ? { needs } : {}) }));
 
 export interface StepDone { command: string; label: string; ok: boolean; error?: string; data?: Record<string, unknown> }
-export interface AppReport { done: StepDone[]; stays: boolean; /** A step gave a reading the person is to be told. */ read: boolean }
+export interface AppReport { done: StepDone[]; stays: boolean; /** A step gave a reading the person is to be told. */ read?: boolean }
 
 /** The chat back on screen, where a command took its place to run. */
 export function showChat(): void {
