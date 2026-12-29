@@ -18738,7 +18738,7 @@ const ru: Translations = {
   'rcSheets.pane.view.frame': 'Рама по оси',
   'rcSheets.frame.axis': 'Ось {name}',
   'rcSheets.frame.moments': 'Моменты (макс. {v} кН·м)',
-  'rcSheets.pane.view.3d': "Арматура в 3D",
+  'rcSheets.pane.view.cage': "Арматура в 3D",
   'rcSheets.pane.group.plan': "План",
   'rcSheets.pane.group.slabs': "Плиты",
   'rcSheets.pane.group.foundation': "Фундаменты",

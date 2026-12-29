@@ -18934,7 +18934,7 @@ const en: Record<string, string> = {
   "rcSheets.pane.view.frame": "Frame on an axis",
   "rcSheets.frame.axis": "Axis {name}",
   "rcSheets.frame.moments": "Moments (max. {v} kN·m)",
-  "rcSheets.pane.view.3d": "Bars in 3D",
+  "rcSheets.pane.view.cage": "Bars in 3D",
   "rcSheets.pane.group.plan": "Plan",
   "rcSheets.pane.group.slabs": "Slabs",
   "rcSheets.pane.group.foundation": "Foundations",

@@ -19140,7 +19140,7 @@ const ko: Translations = {
   'rcSheets.pane.view.frame': '축별 골조',
   'rcSheets.frame.axis': '{name}축',
   'rcSheets.frame.moments': '모멘트(최대 {v} kN·m)',
-  'rcSheets.pane.view.3d': "3D 철근",
+  'rcSheets.pane.view.cage': "3D 철근",
   'rcSheets.pane.group.plan': "평면도",
   'rcSheets.pane.group.slabs': "슬래브",
   'rcSheets.pane.group.foundation': "기초",

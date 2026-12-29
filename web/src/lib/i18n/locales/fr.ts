@@ -18770,7 +18770,7 @@ const fr: Translations = {
   "rcSheets.pane.view.frame": "Portique par file",
   "rcSheets.frame.axis": "File {name}",
   "rcSheets.frame.moments": "Moments (max. {v} kN·m)",
-  "rcSheets.pane.view.3d": "Barres en 3D",
+  "rcSheets.pane.view.cage": "Barres en 3D",
   "rcSheets.pane.group.plan": "Vue en plan",
   "rcSheets.pane.group.slabs": "Dalles",
   "rcSheets.pane.group.foundation": "Fondations",

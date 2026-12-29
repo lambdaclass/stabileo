@@ -19140,7 +19140,7 @@ const vi: Translations = {
   'rcSheets.pane.view.frame': 'Khung theo trục',
   'rcSheets.frame.axis': 'Trục {name}',
   'rcSheets.frame.moments': 'Mô men (lớn nhất {v} kN·m)',
-  'rcSheets.pane.view.3d': "Cốt thép 3D",
+  'rcSheets.pane.view.cage': "Cốt thép 3D",
   'rcSheets.pane.group.plan': "Mặt bằng",
   'rcSheets.pane.group.slabs': "Sàn",
   'rcSheets.pane.group.foundation': "Móng",

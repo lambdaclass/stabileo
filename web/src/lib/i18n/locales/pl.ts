@@ -19140,7 +19140,7 @@ const pl: Translations = {
   'rcSheets.pane.view.frame': 'Rama w osi',
   'rcSheets.frame.axis': 'Oś {name}',
   'rcSheets.frame.moments': 'Momenty (maks. {v} kN·m)',
-  'rcSheets.pane.view.3d': "Pręty w 3D",
+  'rcSheets.pane.view.cage': "Pręty w 3D",
   'rcSheets.pane.group.plan': "Rzut",
   'rcSheets.pane.group.slabs': "Płyty",
   'rcSheets.pane.group.foundation': "Fundamenty",

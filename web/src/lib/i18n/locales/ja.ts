@@ -19140,7 +19140,7 @@ const ja: Translations = {
   'rcSheets.pane.view.frame': '通りごとのラーメン',
   'rcSheets.frame.axis': '{name}通り',
   'rcSheets.frame.moments': 'モーメント(最大 {v} kN·m)',
-  'rcSheets.pane.view.3d': "鉄筋 3D",
+  'rcSheets.pane.view.cage': "鉄筋 3D",
   'rcSheets.pane.group.plan': "平面図",
   'rcSheets.pane.group.slabs': "スラブ",
   'rcSheets.pane.group.foundation': "基礎",

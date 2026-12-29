@@ -18771,7 +18771,7 @@ const tr: Translations = {
   "rcSheets.pane.view.frame": "Aks çerçevesi",
   "rcSheets.frame.axis": "{name} aksı",
   "rcSheets.frame.moments": "Momentler (maks. {v} kN·m)",
-  "rcSheets.pane.view.3d": "3B donatı",
+  "rcSheets.pane.view.cage": "3B donatı",
   "rcSheets.pane.group.plan": "Kat planı",
   "rcSheets.pane.group.slabs": "Döşemeler",
   "rcSheets.pane.group.foundation": "Temeller",

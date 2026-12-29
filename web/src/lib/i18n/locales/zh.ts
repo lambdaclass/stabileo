@@ -18499,7 +18499,7 @@ const zh: Translations = {
   "rcSheets.pane.view.frame": "轴线框架",
   "rcSheets.frame.axis": "轴线 {name}",
   "rcSheets.frame.moments": "弯矩(最大 {v} kN·m)",
-  "rcSheets.pane.view.3d": "三维钢筋",
+  "rcSheets.pane.view.cage": "三维钢筋",
   "rcSheets.pane.group.plan": "平面图",
   "rcSheets.pane.group.slabs": "楼板",
   "rcSheets.pane.group.foundation": "基础",

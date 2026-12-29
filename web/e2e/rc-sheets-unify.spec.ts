@@ -44,7 +44,7 @@ if (BUILD_FEATURES.proRcSheets) {
     const row = ws.getByTestId('rc-row').first();
     await row.click();
     const give = ws.getByTestId('rc-give-like');
-    await ws.getByLabel('Esquinas').selectOption('25');
+    await ws.getByRole('combobox', { name: 'Esquinas' }).selectOption('25');
     await expect(give).toHaveText(/\([1-9]\d*\)$/);
     const left = await proposed();
     await give.click();

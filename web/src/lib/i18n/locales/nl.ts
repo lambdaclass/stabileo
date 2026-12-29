@@ -18583,7 +18583,7 @@ const nl: Translations = {
   "rcSheets.pane.view.frame": "Raamwerk per as",
   "rcSheets.frame.axis": "As {name}",
   "rcSheets.frame.moments": "Momenten (max. {v} kN·m)",
-  "rcSheets.pane.view.3d": "Staven in 3D",
+  "rcSheets.pane.view.cage": "Staven in 3D",
   "rcSheets.pane.group.plan": "Plattegrond",
   "rcSheets.pane.group.slabs": "Vloeren",
   "rcSheets.pane.group.foundation": "Funderingen",

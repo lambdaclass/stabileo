@@ -18576,7 +18576,7 @@ const pt: Translations = {
   "rcSheets.pane.view.frame": "Pórtico por eixo",
   "rcSheets.frame.axis": "Eixo {name}",
   "rcSheets.frame.moments": "Momentos (máx. {v} kN·m)",
-  "rcSheets.pane.view.3d": "Barras em 3D",
+  "rcSheets.pane.view.cage": "Barras em 3D",
   "rcSheets.pane.group.plan": "Planta",
   "rcSheets.pane.group.slabs": "Lajes",
   "rcSheets.pane.group.foundation": "Fundações",

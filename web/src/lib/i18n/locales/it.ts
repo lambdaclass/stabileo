@@ -18281,7 +18281,7 @@ const it: Translations = {
   "rcSheets.pane.view.frame": "Telaio per asse",
   "rcSheets.frame.axis": "Asse {name}",
   "rcSheets.frame.moments": "Momenti (max {v} kN·m)",
-  "rcSheets.pane.view.3d": "Barre in 3D",
+  "rcSheets.pane.view.cage": "Barre in 3D",
   "rcSheets.pane.group.plan": "Pianta",
   "rcSheets.pane.group.slabs": "Solette",
   "rcSheets.pane.group.foundation": "Fondazioni",

@@ -19140,7 +19140,7 @@ const id: Translations = {
   'rcSheets.pane.view.frame': 'Portal per as',
   'rcSheets.frame.axis': 'As {name}',
   'rcSheets.frame.moments': 'Momen (maks. {v} kN·m)',
-  'rcSheets.pane.view.3d': "Tulangan 3D",
+  'rcSheets.pane.view.cage': "Tulangan 3D",
   'rcSheets.pane.group.plan': "Denah",
   'rcSheets.pane.group.slabs': "Pelat",
   'rcSheets.pane.group.foundation': "Fondasi",

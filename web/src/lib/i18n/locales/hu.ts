@@ -18430,7 +18430,7 @@ const hu: Translations = {
   "rcSheets.pane.view.frame": "Keret tengelyenként",
   "rcSheets.frame.axis": "{name} tengely",
   "rcSheets.frame.moments": "Nyomatékok (max. {v} kN·m)",
-  "rcSheets.pane.view.3d": "Betétek 3D-ben",
+  "rcSheets.pane.view.cage": "Betétek 3D-ben",
   "rcSheets.pane.group.plan": "Alaprajz",
   "rcSheets.pane.group.slabs": "Födémek",
   "rcSheets.pane.group.foundation": "Alapok",

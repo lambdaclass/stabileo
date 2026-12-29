@@ -18923,7 +18923,7 @@ const es: Record<string, string> = {
   "rcSheets.pane.view.frame": "Pórtico por eje",
   "rcSheets.frame.axis": "Eje {name}",
   "rcSheets.frame.moments": "Momentos (máx. {v} kN·m)",
-  "rcSheets.pane.view.3d": "Barras en 3D",
+  "rcSheets.pane.view.cage": "Barras en 3D",
   "rcSheets.pane.group.plan": "Planta",
   "rcSheets.pane.group.slabs": "Losas",
   "rcSheets.pane.group.foundation": "Fundaciones",

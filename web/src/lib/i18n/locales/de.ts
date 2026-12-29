@@ -18770,7 +18770,7 @@ const de: Translations = {
   "rcSheets.pane.view.frame": "Rahmen je Achse",
   "rcSheets.frame.axis": "Achse {name}",
   "rcSheets.frame.moments": "Momente (max. {v} kN·m)",
-  "rcSheets.pane.view.3d": "Bewehrung in 3D",
+  "rcSheets.pane.view.cage": "Bewehrung in 3D",
   "rcSheets.pane.group.plan": "Grundriss",
   "rcSheets.pane.group.slabs": "Decken",
   "rcSheets.pane.group.foundation": "Gründung",
