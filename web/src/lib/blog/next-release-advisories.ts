@@ -38,6 +38,7 @@ const nextReleaseAdvisories = [
   'SA-2026-142-free-turn-solved.md',
   'SA-2026-143-staad-sections-misread.md',
   'SA-2026-144-slab-solved-as-wall.md',
+  'SA-2026-145-colour-map-2d-member-ends.md',
 ];
 
 export function nextReleaseAdvisoryBlocks(status: string, linkText: string): Block[] {

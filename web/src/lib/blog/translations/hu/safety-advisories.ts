@@ -829,7 +829,8 @@ const body: PostBody = {
         ["SA-2026-141", "A merev karú rudak lehajlását a program csomóponttól csomópontig rajzolta: túl kicsi volt, ha a karok meghosszabbítják a rudat, túl nagy, ha megrövidítik. Számítsa újra, és ellenőrizze a lehajlásokat.", "Magas", "A 0.6.4 utáni következő kiadás"],
         ["SA-2026-142", "Egy felszabadított rúdvégű, hiányzó támaszú, egészében elforduló 3D szerkezetet a program figyelmeztetés nélkül kiszámíthatott. Most elutasítja. Számítsa újra, és elutasítás esetén adja meg a hiányzó támaszt.", "Magas", "A 0.6.4 utáni következő kiadás"],
         ["SA-2026-143", "A kettős AISC szögacélokat, a nyírási területeket, valamint a sík és rácsos szerkezeteket a program hibásan olvasta be a STAAD.Pro fájlokból, többnyire jelzés nélkül. Importálja újra a fájlt: az újraszámítás nem javítja ki a projektet.", "Magas", "A 0.6.4 utáni következő kiadás"],
-        ["SA-2026-144", "A PRO-ban z = 0 szinten rajzolt, háló és támaszok nélküli födém a Basic 3D-re váltáskor és visszatéréskor felállhatott, és a program falként számította. Ha a 3D nézet állva mutatja, rajzolja meg újra.", "Magas", "A 0.6.4 utáni következő kiadás"]
+        ["SA-2026-144", "A PRO-ban z = 0 szinten rajzolt, háló és támaszok nélküli födém a Basic 3D-re váltáskor és visszatéréskor felállhatott, és a program falként számította. Ha a 3D nézet állva mutatja, rajzolja meg újra.", "Magas", "A 0.6.4 utáni következő kiadás"],
+        ["SA-2026-145", "2D-ben a színtérkép minden rudat csak a két végén olvasott: egy megoszló terhelésű kéttámaszú gerenda nyomaték nélkül és túl kicsi σ/fy értékkel jelent meg. A számítás és az ábrák helyesek voltak. Nyissa meg újra a térképet, és ellenőrizze az az alapján hozott döntéseket.", "Magas", "A 0.6.4 utáni következő kiadás"]
       ]
     },
     {

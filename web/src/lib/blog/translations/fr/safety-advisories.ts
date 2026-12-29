@@ -568,7 +568,8 @@ const body: PostBody = {
         ["SA-2026-141", "La flèche des barres à excentrements rigides était tracée de nœud à nœud : trop faible quand ils allongent la barre, trop grande quand ils la raccourcissent. Recalculez et vérifiez les flèches.", "Élevée", "Prochaine version après la 0.6.4"],
         ["SA-2026-142", "Une structure 3D aux extrémités relâchées et à laquelle il manque un appui, libre de tourner en bloc, pouvait être calculée sans avertissement. Elle est désormais refusée. Recalculez et, en cas de refus, ajoutez l'appui manquant.", "Élevée", "Prochaine version après la 0.6.4"],
         ["SA-2026-143", "Les cornières doubles AISC, les aires de cisaillement et les structures planes ou en treillis étaient mal lues dans les fichiers STAAD.Pro, le plus souvent sans avertissement. Importez de nouveau le fichier : recalculer ne corrige pas le projet.", "Élevée", "Prochaine version après la 0.6.4"],
-        ["SA-2026-144", "Une dalle dessinée à z = 0 dans PRO, sans maillage ni appuis, pouvait se retrouver debout en passant à Basic 3D puis en revenant, et être calculée comme un voile. Si la vue 3D la montre debout, redessinez-la.", "Élevée", "Prochaine version après la 0.6.4"]
+        ["SA-2026-144", "Une dalle dessinée à z = 0 dans PRO, sans maillage ni appuis, pouvait se retrouver debout en passant à Basic 3D puis en revenant, et être calculée comme un voile. Si la vue 3D la montre debout, redessinez-la.", "Élevée", "Prochaine version après la 0.6.4"],
+        ["SA-2026-145", "En 2D, la carte de couleurs ne lisait chaque barre qu'à ses deux extrémités : une poutre sur deux appuis sous charge répartie apparaissait sans moment et avec un σ/fy trop faible. Le calcul et les diagrammes étaient justes. Rouvrez la carte et revoyez les décisions prises à partir d'elle.", "Élevée", "Prochaine version après la 0.6.4"]
       ]
     },
     {
