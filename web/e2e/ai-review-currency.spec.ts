@@ -39,6 +39,21 @@ const underCode = async (page: Page, code: string) => {
   await expect(page.getByTestId('ai-senior-review')).toBeVisible();
 };
 
+const factorsOf = (page: Page) => page.evaluate(() => JSON.stringify((JSON.parse(window.__stabileo.serializeProject()) as { snapshot: { combinations: unknown } }).snapshot.combinations));
+/** Changes the first factor of the first combination in Loads. */
+async function raisedFactor(page: Page) {
+  const factors = () => factorsOf(page), before = await factors();
+  await page.evaluate(() => window.__stabileoActions.openProTab('loads'));
+  await page.getByTestId('load-tab-combos').click();
+  const row = page.getByTestId('combo-row').first();
+  await row.getByTestId('combo-toggle').click();
+  const factor = row.locator('[data-testid^="combo-factor-"]').first();
+  await factor.fill('1.9');
+  await factor.press('Tab');
+  await expect.poll(factors).not.toBe(before);
+  return { factors, before };
+}
+
 if (BUILD_FEATURES.proRcSheets) {
   test.describe('@smoke What was made before a change says so', () => {
     test.use({ appLocale: 'es' });
@@ -58,15 +73,7 @@ if (BUILD_FEATURES.proRcSheets) {
       expect(file.suggestedFilename()).toMatch(/\.xlsx$/);
       await expect(page.getByTestId('rc-exports-outdated')).toHaveCount(0);
 
-      const factors = () => page.evaluate(() => JSON.stringify((JSON.parse(window.__stabileo.serializeProject()) as { snapshot: { combinations: unknown } }).snapshot.combinations));
-      const before = await factors();
-      await page.evaluate(() => window.__stabileoActions.openProTab('loads'));
-      await page.getByTestId('load-tab-combos').click();
-      const row = page.getByTestId('combo-row').first();
-      await row.getByTestId('combo-toggle').click();
-      await row.locator('[data-testid^="combo-factor-"]').first().fill('1.9');
-      await row.locator('[data-testid^="combo-factor-"]').first().press('Tab');
-      await expect.poll(factors).not.toBe(before);
+      const { factors, before } = await raisedFactor(page);
       await page.evaluate(() => window.__stabileoActions.openProTab('rcSheets'));
       await expect(page.getByTestId('rc-exports-outdated')).toBeVisible();
 
@@ -88,10 +95,13 @@ if (BUILD_FEATURES.proRcSheets) {
       const outdated = page.getByTestId('rc-exports-outdated');
       const assistant = async () => { await page.getByTestId('ai-open').click(); await expect(page.getByTestId('ai-build')).toBeVisible(); };
 
-      await page.getByTestId('rc-code-select').selectOption('aci318-19');
-      await expect(outdated).toBeVisible();
+      const { factors, before } = await raisedFactor(page);
+      await assistant();
+      await expect(page.getByTestId('senior-outdated')).toBeVisible();
       await page.locator('body').press('ControlOrMeta+z');
-      await expect(page.getByTestId('rc-code-select')).toHaveValue('cirsoc201-2025');
+      await expect.poll(factors).toBe(before);
+      await expect(page.getByTestId('senior-outdated')).toHaveCount(0);
+      await page.evaluate(() => window.__stabileoActions.openProTab('rcSheets'));
       await expect(outdated).toHaveCount(0);
       await assistant();
       await expect(page.getByTestId('senior-outdated')).toHaveCount(0);

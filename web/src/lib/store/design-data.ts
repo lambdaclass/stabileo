@@ -17,7 +17,7 @@ export function designData(): ProjectDesignData {
 export const storedDesignData = (): StoredDesignData => modelStore.designData ?? { version: 1 };
 
 /** The design data the calculation, the checks and the bars may read: all but the budget, linked models, construction phases, rooms, listings and how the project goes to other programs. */
-export function withoutOffice<T extends Partial<ProjectDesignData>>(d: T): Omit<T, 'budget' | 'federation' | 'site' | 'architecture' | 'listings' | 'exchange'> {
+export function withoutOffice<T extends Partial<ProjectDesignData> | StoredDesignData>(d: T): Omit<T, 'budget' | 'federation' | 'site' | 'architecture' | 'listings' | 'exchange'> {
   const { budget: _budget, federation: _federation, site: _site, architecture: _architecture, listings: _listings, exchange: _exchange, ...read } = d;
   return read;
 }
