@@ -1,7 +1,9 @@
 import { modelStore } from '../store/model.svelte';
 import { cutSettings, orderRounding, steelSheets } from '../store/steel-sheets.svelte';
+import { fatigueRows, fatigueSettings } from '../store/fatigue-check';
 import { floorVibration } from '../store/floor-vibration';
 import { usesNbrStability } from '../store/steel-demand-basis';
+import { fatigueTable } from './fatigue-table';
 import { vibrationTable } from './vibration-table';
 import { cutList } from './cut-list';
 import { cutPiecesOf, steelSheetsWorkbook } from './export';
@@ -19,6 +21,6 @@ export async function downloadSteelWorkbook(t: (k: string) => string): Promise<b
   const name = (modelStore.model.name || 'stabileo').replace(/[^\w.-]+/g, '-');
   return exportToExcel({
     filename: `${name}-${t('steelSheet.fileName')}.xlsx`, onlyExtras: true, provenance: false,
-    extraSheets: steelSheetsWorkbook(sheet.pieces, steelSheets.proposals, list, { ...settings, round: orderRounding() }, t, state, usesNbrStability() ? vibrationTable(floorVibration(sheet.pieces), t, state) : undefined),
+    extraSheets: steelSheetsWorkbook(sheet.pieces, steelSheets.proposals, list, { ...settings, round: orderRounding() }, t, state, ...(usesNbrStability() ? [vibrationTable(floorVibration(sheet.pieces), t, state), fatigueTable(fatigueRows(sheet.pieces), fatigueSettings().cycles, t, state)] as const : [])),
   });
 }

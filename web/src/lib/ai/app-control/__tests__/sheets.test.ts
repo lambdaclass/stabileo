@@ -61,6 +61,27 @@ describe('the assistant works the design sheets', () => {
     expect(uiStore.designInPro).toBe(on);
   });
 
+  it('gives a beam the bars over its supports, and refuses a joint half described', async () => {
+    const { beam } = portal();
+    const joint = { kind: 'endPlate', ha: 0.2, betaVm: 0.85, loading: 'uniform' }, hogging = { as: 8e-4, d: 0.0125, y: 0.09, studs: 10, joint };
+    const spec = { fc: 25, bEff: 1.2, tc: 0.1, studs: { count: 10, d: 0.019, fu: 415 }, hogging };
+    expect(await run('set_composite', { where: { ids: [beam] }, as: 'beam', with: spec })).toMatchObject({ ok: true });
+    expect((modelStore.elements.get(beam) as { composite?: unknown }).composite).toEqual({ kind: 'beam', ...spec });
+    await run('check_sheet', { sheet: 'composite' });
+    expect(sheetElements('composite')[0]!.rows.map((r) => r.titleKey)).toEqual(expect.arrayContaining(['check.composite.hoggingStuds', 'check.composite.jointMoment']));
+    expect(await run('set_composite', { where: { ids: [beam] }, as: 'beam', with: { ...spec, hogging: { ...hogging, joint: { kind: 'endPlate' } } } })).toMatchObject({ ok: false });
+  });
+
+  it('checks fatigue: asks what a detail needs, then reads it', async () => {
+    const { beam } = portal();
+    expect(await run('check_fatigue', { detail: '3.1' })).toMatchObject({ ok: false });
+    expect(await run('check_fatigue', { where: { ids: [beam] }, detail: '2.3' })).toMatchObject({ ok: false });
+    expect(await run('check_fatigue', { cases: [999] })).toMatchObject({ ok: false });
+    const read = await run('check_fatigue', { where: { ids: [beam] }, detail: '3.1', cycles: 1e6 });
+    expect(read).toMatchObject({ ok: true, data: { cycles: 1e6, pieces: 1, missing: 1 } });
+    expect((read.data!.worst as object[])[0]).toMatchObject({ members: [beam], detail: '3.1', missing: 'cases' });
+  });
+
   it('makes a tube composite, and one undo takes it back with the solve kept', async () => {
     const { tube, wood } = portal();
     expect(await run('set_composite', { where: { ids: [tube] }, as: 'filled', with: { fc: 30 } })).toMatchObject({ ok: true, data: { members: 1 } });

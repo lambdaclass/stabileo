@@ -344,6 +344,7 @@ const steelVi: Translations = {
   "steel.grades.region.IN": "Ấn Độ",
   "steel.grades.region.JP": "Nhật Bản",
   "steel.grades.region.CN": "Trung Quốc",
+  "steel.grades.region.CL": "Chile",
   "steel.grades.region.ZA": "Nam Phi",
   "steel.grades.noAuthority": "Không có tiêu chuẩn thiết kế kim loại: lựa chọn này định nghĩa mô hình và không tạo ra kiểm tra nào.",
   "generator.assume.wallBracingPinnedOuterChordPlane": "Giằng tường: các thanh chéo chữ thập có đầu khớp trong mặt phẳng của thanh cánh ngoài của mỗi cột, trong các khoang có giằng. Đây là phần tử giúp hàng cột có liên kết theo phương dọc; không thiết kế liên kết nào.",

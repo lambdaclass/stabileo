@@ -77,7 +77,8 @@
         <li><button type="button" onclick={() => openAt('cut')} data-testid="steel-open-cut"><span>{t('steelSheet.tab.cut')}</span><span class="cnt">{sheet.pieces.length}</span></button></li>
         <li><button type="button" onclick={() => openAt('joints')} data-testid="steel-open-joints"><span>{t('desk.tab.joint')}</span></button></li>
         <li><button type="button" onclick={() => openAt('composite')} data-testid="steel-open-composite"><span>{t('mat.scope.composite')}</span></button></li>
-        {#if usesNbrStability()}<li><button type="button" onclick={() => openAt('vibration')} data-testid="steel-open-vibration"><span>{t('vib.title')}</span></button></li>{/if}
+        {#if usesNbrStability()}<li><button type="button" onclick={() => openAt('vibration')} data-testid="steel-open-vibration"><span>{t('vib.title')}</span></button></li>
+          <li><button type="button" onclick={() => openAt('fatigue')} data-testid="steel-open-fatigue"><span>{t('fat.title')}</span></button></li>{/if}
       </ul>
       <div class="ssp-actions">
         <button type="button" class="ssp-btn primary" onclick={() => openAt(firstTab())} data-testid="steel-sheets-open">{t('steelSheet.open')}</button>

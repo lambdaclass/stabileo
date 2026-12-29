@@ -33,6 +33,7 @@
   import Tip from './Tip.svelte';
   import { familyByWeight } from '../../../lib/engine/steel/profile-optimise';
   import type { ProfileFamily } from '../../../lib/data/steel-profiles';
+  import SteelFatigue from './SteelFatigue.svelte';
   import SteelVibration from './SteelVibration.svelte';
   import ProConnectionsTab from '../ProConnectionsTab.svelte';
   import CompositeEditor from '../desk/materials/CompositeEditor.svelte';
@@ -229,6 +230,8 @@
         <SteelCutListView pieces={sheet.pieces} stale={steelSheets.outOfDate || steelSheets.busy} {validated} onopen={openPiece} />
       {:else if tab === 'vibration'}
         <SteelVibration pieces={sheet.pieces} {validated} onopen={openPiece} />
+      {:else if tab === 'fatigue'}
+        <SteelFatigue pieces={sheet.pieces} {validated} onopen={openPiece} />
       {:else if tab === 'joints'}
         <ProConnectionsTab />
       {:else if tab === 'composite'}

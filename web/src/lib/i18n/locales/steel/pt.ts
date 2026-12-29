@@ -399,6 +399,7 @@ const steelPt: Record<string, string> = {
   'steel.grades.region.IN': 'Índia',
   'steel.grades.region.JP': 'Japão',
   'steel.grades.region.CN': "China",
+  'steel.grades.region.CL': "Chile",
   'steel.grades.region.ZA': 'África do Sul',
   'steel.grades.noAuthority': 'Sem autoridade de cálculo metálico: a seleção define o modelo e não produz nenhuma verificação.',
   // ─── Contraventamento (M1) ───
