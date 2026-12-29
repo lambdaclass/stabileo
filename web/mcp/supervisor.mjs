@@ -33,7 +33,9 @@ process.stdout.on('error', () => onStdoutGone());
 process.stderr.on('error', () => { /* nobody reads the diagnostics: the session goes on */ });
 
 const passthrough = process.argv.slice(2).filter((a) => a.startsWith('--'));
-if (passthrough.length) {
+if (process.argv[2] === 'remote') {
+  await import('./remote.mjs');
+} else if (passthrough.length) {
   const r = spawn(process.execPath, [WORKER, ...passthrough], { stdio: 'inherit' });
   r.on('exit', (code) => process.exit(code ?? 1));
 } else {

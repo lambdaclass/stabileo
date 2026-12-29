@@ -133,6 +133,9 @@ jobs:
           node node_modules/@stabileo/mcp/supervisor.mjs --version 2>&1 | tee ../npm-version.txt
           node node_modules/@stabileo/mcp/supervisor.mjs --doctor 2>&1 | tee ../npm-doctor.txt
           node ../candidates/smoke.mjs node node_modules/@stabileo/mcp/supervisor.mjs | tee ../npm-smoke.txt
+      - name: The documented command, npx on the package
+        shell: bash
+        run: npx -y "file:$(ls candidates/*.tgz)" --version
       - name: The supervisor, on this system (cancellation, limits, crashes, writes, two sessions)
         shell: bash
         run: |

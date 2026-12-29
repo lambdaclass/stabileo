@@ -68,7 +68,7 @@ writeFileSync(join(pkgDir, 'package.json'), `${JSON.stringify({
   description: DESCRIPTION,
   mcpName: REGISTRY_NAME,
   type: 'module',
-  bin: { 'stabileo-mcp': 'supervisor.mjs', 'stabileo-mcp-remote': 'remote.mjs' },
+  bin: { 'stabileo-mcp': 'supervisor.mjs' },
   files: ['supervisor.mjs', 'remote.mjs', 'server.js', 'assets', 'wasm', 'viewer.html', 'docs', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md'],
   engines: { node: '>=20' },
   license: 'AGPL-3.0-only',

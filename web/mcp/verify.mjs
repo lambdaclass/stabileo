@@ -192,6 +192,7 @@ try {
       if (pkg.name !== PACKAGE_NAME) fail(`the package name is ${pkg.name}, not ${PACKAGE_NAME}`);
       if (pkg.version !== version) fail(`package.json is of version ${pkg.version}, the build of ${version}`);
       if (pkg.bin?.['stabileo-mcp'] !== ENTRY) fail(`the package's bin stabileo-mcp runs ${pkg.bin?.['stabileo-mcp']}, not ${ENTRY}`);
+      if (Object.keys(pkg.bin ?? {}).length > 1 && !pkg.bin[PACKAGE_NAME.split('/')[1]]) fail(`npx cannot choose between the package's bins (${Object.keys(pkg.bin).join(', ')}): npx -y ${PACKAGE_NAME} would not start`);
       if (pkg.license !== 'AGPL-3.0-only') fail(`the package licence is ${pkg.license}`);
       if (pkg.dependencies && Object.keys(pkg.dependencies).length) fail(`the npm package declares runtime dependencies: ${Object.keys(pkg.dependencies).join(', ')}`);
     }

@@ -21,7 +21,7 @@ The registry's key and the proof on the domain: `infra/mcp-registry/README.md`.
 
 ### npm: the first publication
 
-npm lets a workflow publish without a token (Trusted Publishing) only for a package that exists. `npm stage publish` closes the circle: staging the first version of a name creates it, with a public placeholder `0.0.0-stage`, and nothing else becomes public.
+npm lets a workflow publish without a token (Trusted Publishing) only for a package that exists. `npm stage publish` closes the circle: staging the first version of a name creates it, with a public placeholder `0.0.0-stage`, and nothing else becomes public. That placeholder takes the tag `latest` and has nothing to run: until a version is approved under `latest`, `npx -y @stabileo/mcp` ends with "could not determine executable to run".
 
 On a maintainer's computer, with npm 11.15 or later and 2FA on the account:
 
@@ -65,13 +65,15 @@ npm drops a trusted publisher that has not published within two days: run `npm t
 7. **Update the page**: `MCP_VERSION` in `web/src/lib/mcp-install.ts` gives its download button the file of this release. The install workflow stops when the numbers its examples quote are no longer the ones the server answers; `node web/mcp/demos/landing.mjs <folder>` draws their pictures again.
 8. **Announce it to the registry**: Actions › MCP Registry, with the version, first with `dry_run` on.
 
-Steps 4 and 5 make the version public. Until then, `npm stage reject <id>` and deleting the draft undo everything but the attestations, which stay in a public log.
+Steps 4 and 5 make the version public. Until then, `npm stage reject <id>` and deleting the draft undo everything but the attestations, which stay in a public log. A rejected version leaves `latest` where it was and its number can be staged again.
+
+The tag is fixed when the version is staged: `latest` while there is no stable version, `beta` for the pre-releases after it (`release.mjs` decides). Every installation command relies on `latest`. A first version staged by hand under `beta` leaves it on the empty placeholder: reject it and stage it again.
 
 ## If a version is wrong
 
 It cannot be replaced: numbers are never reused, on npm or in the registry.
 
-1. `npm deprecate @stabileo/mcp@<v> "<reason>; use <other version>"`, and `npm dist-tag add @stabileo/mcp@<last good> latest`.
+1. `npm deprecate @stabileo/mcp@<v> "<reason>; use <other version>"`, and `npm dist-tag add @stabileo/mcp@<last good> latest`. When the first version is the wrong one, the last good is the placeholder: `npm dist-tag add @stabileo/mcp@0.0.0-stage latest` makes the command without a version stop with an error instead of starting it.
 2. Mark the entry as deprecated in the registry (`infra/mcp-registry/README.md`).
 3. Edit the notes of the GitHub release, on top. Delete its `.mcpb` only if opening it can do harm.
 4. If a result was wrong, `docs/SAFETY_ADVISORIES.md` applies.

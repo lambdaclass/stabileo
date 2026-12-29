@@ -65,7 +65,7 @@ Corrected in the app, for everyone
 
 ## 0.4.0-beta.5 (superseded by 0.4.0-beta.6, not published)
 
-- A remote server (`stabileo-mcp-remote`) for web assistants and offices, with a process per session, sessions that rest and are taken up again, and download links for files. [REMOTE.md](REMOTE.md).
+- A remote server (`stabileo-mcp remote`) for web assistants and offices, with a process per session, sessions that rest and are taken up again, and download links for files. [REMOTE.md](REMOTE.md).
 - `import_model` takes the content of a `.ded` project as text, not only model code.
 - The supervisor can keep a session's state folder where it is told to (`STABILEO_MCP_STATE_HOME`) and take it up again. The local server does not use it.
 

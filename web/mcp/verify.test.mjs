@@ -226,6 +226,9 @@ test('both formats run the same supervisor, worker, engine, viewer and every oth
   const bin = candidate(); swapIn(bin, 'npm', 'package/package.json', JSON.stringify({ name: '@stabileo/mcp', version: VERSION, bin: { 'stabileo-mcp': 'server.js' }, license: 'AGPL-3.0-only' }));
   swapIn(bin, 'desktop', 'server/package.json', JSON.stringify({ name: '@stabileo/mcp', version: VERSION, bin: { 'stabileo-mcp': 'server.js' }, license: 'AGPL-3.0-only' }));
   refused(run(write(bin, 'bin')), /bin/);
+  const two = candidate(); const twoBins = JSON.stringify({ name: '@stabileo/mcp', version: VERSION, bin: { 'stabileo-mcp': 'supervisor.mjs', 'stabileo-mcp-remote': 'remote.mjs' }, license: 'AGPL-3.0-only' });
+  swapIn(two, 'npm', 'package/package.json', twoBins); swapIn(two, 'desktop', 'server/package.json', twoBins);
+  refused(run(write(two, 'two-bins')), /npx cannot choose/);
   const folder = candidate(); folder.edit.folderManifest = (m) => ({ ...m, description: 'edited after the build' });
   refused(run(write(folder, 'folder-manifest')), /manifest\.json/);
   const mode = candidate(); mode.npm.set('package/supervisor.mjs', { ...mode.npm.get('package/supervisor.mjs'), mode: 0o644 });
