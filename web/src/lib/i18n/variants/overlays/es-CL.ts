@@ -771,6 +771,7 @@ const overlay: Record<string, string> = {
   "rcSheets.nbr6118.s.wallVrd": "Resistencia al corte del muro sin armadura",
   "rcSheets.opt.seismic": "Marcos especiales sismorresistentes (capítulo 18): corte por capacidad, confinamiento, columna fuerte y viga débil, nudos",
   "rcSheets.opt.seismic21": "Marcos especiales sismorresistentes (capítulo 21): corte por capacidad, confinamiento, columna fuerte y viga débil, nudos",
+  "rcSheets.pane.view.frame": "Marco por eje",
   "rcSheets.pier.hint": "Los muros y la columna se verifican juntos como una sola sección. Abrí cada fila de abajo para ver su armadura.",
   "rcSheets.pier.sectionNote": "A escala, con los muros y la columna donde los ubica el modelo; las barras de la columna reemplazan a las de los muros dentro de ella.",
   "rcSheets.placement.ref.axesHint": "El eje de la viga y el plano medio de la losa coinciden en los nudos. Omitir la excentricidad puede cambiar axiales y momentos. Las caras superiores pueden quedar a distinta altura.",
