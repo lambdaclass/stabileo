@@ -12129,6 +12129,7 @@ const ja: Translations = {
   "ai.app.running": "少しお待ちください。実行します。",
   "ai.app.failed": "完了できませんでした：{name}",
   "ai.app.done": "完了：{list}",
+  "ai.app.outOfRounds": "AI が最後の結果をまとめる前に、この依頼はステップの回数の上限に達しました。それらを照査済みとは見なさず、新しいメッセージで要約を依頼してください。",
   "ai.edit.links": "拘束",
   "ai.edit.projectOnly": "プロジェクト設定を更新しました",
   "ai.edit.fixedBases": "柱に支点が二つあった箇所を固定柱脚に変更：{n}",

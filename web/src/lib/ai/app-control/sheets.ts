@@ -151,7 +151,7 @@ function designJoints(s: S): CommandEnd {
   const worst = all.filter((j) => j.worst !== null || j.unresolvedKey).sort((a, b) => (b.worst ?? 9) - (a.worst ?? 9)).slice(0, 12);
   return {
     ok: true,
-    data: { joints: all.length, proposed, made_alike: alike, unresolved: unresolved.map((u) => ({ node: u.nodeId, why: t(u.reasonKey) })), worst: worst.map((j) => ({ node: j.nodeId, members: j.elementIds, kind: j.kind, state: j.state, ratio: j.worst })) },
+    data: { joints: all.length, proposed, made_alike: alike, unresolved: unresolved.map((u) => ({ node: u.nodeId, why: t(u.reasonKey) })), worst: worst.map((j) => ({ node: j.nodeId, members: j.elementIds, kind: j.kind, state: j.state, ratio: j.worst })), testing: t('rcSheets.testingNotice') },
   };
 }
 
@@ -166,7 +166,7 @@ async function floorWalking(s: S): Promise<CommandEnd> {
   if (!levels.length) return nothing();
   if (s.settings) asOneStep(levels.filter((l) => s.level === undefined || l === s.level).map((l) => () => setFloorSettings(l, s.settings as object)));
   const rows = floorVibration(pieces).filter((r) => s.level === undefined || r.level === s.level);
-  return { ok: true, data: { levels: levels.map((l) => ({ level: l, use: floorSettings(l).use })), bays: rows.slice(0, 20).map((r) => ({ level: r.level, span: r.bay.Lb, spacing: r.bay.b, mass: r.mass, frequency: r.governing?.f0, ratio: r.governing?.ratio, verdict: r.verdict, ...(r.missing ? { missing: r.missing } : {}) })) } };
+  return { ok: true, data: { levels: levels.map((l) => ({ level: l, use: floorSettings(l).use })), bays: rows.slice(0, 20).map((r) => ({ level: r.level, span: r.bay.Lb, spacing: r.bay.b, mass: r.mass, frequency: r.governing?.f0, ratio: r.governing?.ratio, verdict: r.verdict, ...(r.missing ? { missing: r.missing } : {}) })), testing: t('rcSheets.testingNotice') } };
 }
 
 const RIB = object({ h: m, c: m, spacingX: m, spacingY: m, ribBottom: m, ribTop: m, filler: oneOf('permanent', 'removable') }, ['h', 'c', 'spacingX', 'ribBottom', 'filler']);

@@ -12026,6 +12026,7 @@ const pl: Translations = {
   "ai.app.running": "Chwileczkę, już to robię.",
   "ai.app.failed": "Nie udało się ukończyć: {name}",
   "ai.app.done": "Gotowe: {list}",
+  "ai.app.outOfRounds": "To polecenie osiągnęło maksymalną liczbę rund kroków, zanim AI podsumowała ostatnie wyniki. Nie uznawaj ich za sprawdzone: poproś o podsumowanie w nowej wiadomości.",
   "ai.edit.links": "Powiązania",
   "ai.edit.projectOnly": "Dane projektu zaktualizowane",
   "ai.edit.fixedBases": "Utwierdzone podstawy tam, gdzie słup miał dwie podpory: {n}",

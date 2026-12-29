@@ -12904,6 +12904,7 @@ const zh: Translations = {
   "ai.app.running": "稍等，正在处理。",
   "ai.app.failed": "未能完成：{name}",
   "ai.app.done": "已完成：{list}",
+  "ai.app.outOfRounds": "此请求在 AI 总结最后的结果之前已达到步骤轮数上限。请勿将这些结果视为已验算：请在新消息中要求总结。",
   "ai.edit.links": "约束",
   "ai.edit.projectOnly": "项目设置已更新",
   "ai.edit.fixedBases": "原柱有两个支座处改为固定柱脚：{n}",

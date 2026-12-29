@@ -153,6 +153,8 @@ describe('a reading is of the model as it is now, and says what it stands on', (
     expect(await runAppTurn(chat as never, parseAppCall({ steps: [{ command: 'set_fire', settings: { rMinutes: 30 } }] }, commandDocs()), host, 0)).toBeNull();
     expect(await runAppTurn(chat as never, parseAppCall({ steps: [{ command: 'check_sheet', settings: { sheet: 'fire' } }] }, commandDocs()), host, 0)).toContain('"sheet":"fire"');
     expect((chat.messages as Array<{ text: string; detail?: string }>).filter((m) => m.detail === t('rcSheets.testingNotice')).map((m) => m.text)).toEqual([expect.stringContaining(t('steelSheet.cmd')), expect.stringContaining(t('otherSheet.cmd'))]);
+    expect(await runAppTurn(chat as never, parseAppCall({ steps: ['design_joints'] }, commandDocs()), host, 0)).toContain('- design_joints: done {"joints":');
+    expect((chat.messages as Array<{ text: string; detail?: string }>).at(-1)).toMatchObject({ text: expect.stringContaining(t('desk.tab.joint')), detail: t('rcSheets.testingNotice') });
     const last = await runAppTurn(chat as never, parseAppCall({ steps: ['check_steel'], then: 'say it' }, commandDocs()), host, MAX_APP_TURNS - 1);
     expect(last).toContain('This was the last round of steps');
     expect(await runAppTurn(chat as never, parseAppCall({ steps: ['check_steel'], then: 'say it' }, commandDocs()), host, MAX_APP_TURNS)).toBeNull();

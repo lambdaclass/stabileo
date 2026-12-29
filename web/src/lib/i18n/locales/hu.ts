@@ -11723,6 +11723,7 @@ const hu: Translations = {
   "ai.app.running": "Egy pillanat, intézem.",
   "ai.app.failed": "Nem sikerült befejezni: {name}",
   "ai.app.done": "Kész: {list}",
+  "ai.app.outOfRounds": "Ez a kérés elérte a lépéskörök legnagyobb számát, mielőtt az MI összefoglalta volna az utolsó eredményeket. Ne tekintse őket ellenőrzöttnek: kérje az összefoglalót új üzenetben.",
   "ai.edit.links": "Kapcsolatok",
   "ai.edit.projectOnly": "A projekt adatai frissítve",
   "ai.edit.fixedBases": "Befogott talppontok, ahol az oszlopnak két támasza volt: {n}",

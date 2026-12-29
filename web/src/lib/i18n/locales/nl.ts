@@ -12413,6 +12413,7 @@ const nl: Translations = {
   "ai.app.running": "Een moment, ik doe het.",
   "ai.app.failed": "Niet voltooid: {name}",
   "ai.app.done": "Klaar: {list}",
+  "ai.app.outOfRounds": "Dit verzoek heeft het maximale aantal rondes met stappen bereikt voordat de AI de laatste resultaten samenvatte. Beschouw ze niet als getoetst: vraag de samenvatting in een nieuw bericht.",
   "ai.edit.links": "Koppelingen",
   "ai.edit.projectOnly": "Projectgegevens bijgewerkt",
   "ai.edit.fixedBases": "Ingeklemde voeten waar de kolom twee opleggingen had: {n}",

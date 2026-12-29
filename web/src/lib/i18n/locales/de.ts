@@ -12081,6 +12081,7 @@ const de: Translations = {
   "ai.app.running": "Einen Moment, wird gemacht.",
   "ai.app.failed": "Nicht abgeschlossen: {name}",
   "ai.app.done": "Erledigt: {list}",
+  "ai.app.outOfRounds": "Diese Anfrage hat die Höchstzahl an Schrittrunden erreicht, bevor die KI die letzten Ergebnisse zusammengefasst hat. Betrachten Sie sie nicht als nachgewiesen: Bitten Sie in einer neuen Nachricht um die Zusammenfassung.",
   "ai.edit.links": "Kopplungen",
   "ai.edit.projectOnly": "Projektangaben aktualisiert",
   "ai.edit.fixedBases": "Eingespannte Fußpunkte, wo die Stütze zwei Lager hatte: {n}",

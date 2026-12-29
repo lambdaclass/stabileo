@@ -13139,6 +13139,7 @@ const en: Record<string, string> = {
   "ai.app.running": "One moment, on it.",
   "ai.app.failed": "Could not complete: {name}",
   "ai.app.done": "Done: {list}",
+  "ai.app.outOfRounds": "This request reached its maximum rounds of steps before the AI summed up the last results. Do not take them as checked: ask for the summary in a new message.",
   "ai.edit.links": "Links",
   "ai.edit.projectOnly": "Project settings updated",
   "ai.edit.fixedBases": "Bases fixed where the column had two supports: {n}",

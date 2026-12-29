@@ -15,7 +15,8 @@ export async function runAppTurn(chat: AiChatSession, call: AppCall, host: ChatH
   if (ran.length) chat.messages.push({ role: 'system', tone: 'success', text: tp('ai.app.done', { list: [...new Set(ran)].join(' · ') }), ...(sheets ? { detail: t('rcSheets.testingNotice') } : {}) });
   if (failed) chat.messages.push({ role: 'system', tone: 'error', text: tp('ai.app.failed', { name: failed.label }), detail: failed.error ?? t('pro.unknownError') });
   if (signal?.aborted) { chat.messages.push({ role: 'system', tone: 'info', text: t('ai.requestCancelled') }); return null; }
-  if (!chat.shown || turn >= MAX_APP_TURNS || (call.then === null && !failed && !report.read)) return null;
+  if (!chat.shown || (call.then === null && !failed && !report.read)) return null;
+  if (turn >= MAX_APP_TURNS) { chat.messages.push({ role: 'system', tone: 'warning', text: t('ai.app.outOfRounds') }); return null; }
   const said = appFollowUp(call, { done, ...report });
   return turn + 1 >= MAX_APP_TURNS ? `${said}\n\n${LAST_ROUND}` : said;
 }

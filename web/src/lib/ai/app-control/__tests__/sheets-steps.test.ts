@@ -2,6 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { FAMILY_STACKS } from '../../../codes/families/stacks';
 import { runGlobalSolve } from '../../../engine/live-calc';
 import { initSolver } from '../../../engine/wasm-solver';
+import { t } from '../../../i18n';
 import { draftBuilding } from '../../../pro/ai-building/draft';
 import { parseBuildingSpec } from '../../../pro/ai-building/spec';
 import { historyStore, modelStore, resultsStore, uiStore } from '../../../store';
@@ -136,6 +137,7 @@ describe('each command of the sheets is one step to undo, and keeps the solve it
     expect(bay.ratio).toBe(row.governing!.ratio);
     expect(bay.frequency).toBe(row.governing!.f0);
     expect(bay.verdict).toBe(row.verdict);
+    expect(read.data!.testing).toBe(t('rcSheets.testingNotice'));
     historyStore.undo();
     expect(designData().steelSheets?.vibration ?? {}).toEqual({});
   });
