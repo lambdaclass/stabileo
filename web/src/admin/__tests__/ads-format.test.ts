@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { count, percent, triggerLabel, channelLabel, costPer, money, decimalAmount, syncWaitMinutes } from '../ads/ads-format';
-import { i18n } from '../../lib/i18n';
+import { count, percent, triggerLabel, channelLabel, costPer, money, decimalAmount, syncWaitMinutes, campaignLabel, countryLabel, unattributedShare } from '../ads/ads-format';
+import fc from 'fast-check';
+import { i18n, setLocale } from '../../lib/i18n';
+import { LOCALE_NAMES } from '../../lib/i18n/offered';
 
 describe('ads formatting', () => {
   it('shows a dash for what is not known, never zero', () => {
@@ -48,5 +50,70 @@ describe('ads formatting', () => {
     expect(syncWaitMinutes({ at: refused.at, ok: false, error: 'HTTP 400' }, now)).toBeNull();
     expect(syncWaitMinutes({ at: refused.at, ok: true, lines: 3 }, now)).toBeNull();
     expect(syncWaitMinutes(null, now)).toBeNull();
+  });
+
+  it('names the X campaigns by their ad manager ids and drops the tag Meta appends', () => {
+    expect(campaignLabel('x', 'x-en')).toBe('X · EN · pwvhx');
+    expect(campaignLabel('x', 'X-PT')).toBe('X · PT · pwvhz');
+    expect(campaignLabel('x', 'stabileo-en')).toBe('X · EN · pttvx (paused)');
+    expect(campaignLabel('meta', 'stabileo-en')).toBe('stabileo-en');
+    expect(campaignLabel('meta', 'Stabileo  · Stabileo ads 2026-12 · EN (30/day) [gos:161e69d7-9555]')).toBe('Stabileo · Stabileo ads 2026-12 · EN (30/day)');
+  });
+
+  it('names countries and counts what came with no origin', () => {
+    expect(countryLabel('unknown')).not.toBe('unknown');
+    expect(countryLabel('IN').length).toBeGreaterThan(2);
+    expect(unattributedShare([])).toBeNull();
+    expect(unattributedShare([{ channel: 'meta', accounts: 6 }, { channel: 'direct', accounts: 3 }, { channel: 'unknown', accounts: 1 }])).toBe(0.4);
+  });
+
+  it('cleans odd campaign names, and keeps the ones it has nothing better for', () => {
+    expect(campaignLabel('meta', '')).toBe('—');
+    expect(campaignLabel('meta', '   ')).toBe('—');
+    expect(campaignLabel('meta', '[gos:1]')).toBe('[gos:1]');
+    expect(campaignLabel('meta', 'Launch [gos:1] [gos:2]')).toBe('Launch');
+    expect(campaignLabel('meta', 'Launch [gos:1] EN')).toBe('Launch [gos:1] EN');
+    const hostile = '[gos:'.repeat(50_000);
+    const began = performance.now();
+    expect(campaignLabel('meta', hostile)).toBe(hostile);
+    expect(performance.now() - began).toBeLessThan(500);
+    expect(campaignLabel('x', '  X-En [gos:1]')).toBe('X · EN · pwvhx');
+  });
+
+  it('names every campaign, and naming it twice changes nothing', () => {
+    const part = fc.oneof(fc.string(), fc.constantFrom('x-en', 'X-ES', 'x-pt', 'stabileo-en', ' ', '  ', '[gos:', ']', '[gos:1]', '[gos:]', '\n', '\t'));
+    const name = fc.array(part, { maxLength: 6 }).map((parts) => parts.join(''));
+    fc.assert(fc.property(fc.constantFrom('x', 'meta', 'google', ''), name, (channel, campaign) => {
+      const once = campaignLabel(channel, campaign);
+      expect(once.trim()).not.toBe('');
+      expect(campaignLabel(channel, once)).toBe(once);
+    }), { numRuns: 2000 });
+  });
+
+  it('keeps the share with no origin between none and all', () => {
+    const channel = fc.record({ channel: fc.constantFrom('direct', 'unknown', 'meta', 'x', 'google', 'other'), accounts: fc.nat(1_000_000) });
+    fc.assert(fc.property(fc.array(channel), (channels) => {
+      const share = unattributedShare(channels);
+      if (channels.every((c) => c.accounts === 0)) {
+        expect(share).toBeNull();
+        return;
+      }
+      expect(share).toBeGreaterThanOrEqual(0);
+      expect(share).toBeLessThanOrEqual(1);
+    }));
+  });
+
+  it('names a country in every language, and a code that is none as it came', () => {
+    const before = i18n.locale;
+    try {
+      for (const locale of Object.keys(LOCALE_NAMES)) {
+        setLocale(locale as typeof before);
+        expect(countryLabel('AR').length, locale).toBeGreaterThan(2);
+        expect(countryLabel('unknown'), locale).not.toMatch(/^(unknown|admin\..*|)$/);
+        for (const odd of ['ZZZZ', '1', '??', 'A']) expect(countryLabel(odd), locale).toBe(odd);
+      }
+    } finally {
+      setLocale(before);
+    }
   });
 });

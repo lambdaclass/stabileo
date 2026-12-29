@@ -299,7 +299,7 @@
     border: 1px solid var(--st-surface-3); border-radius: 3px; color: var(--st-text-2); cursor: pointer;
   }
   .adv-check { font-size: 0.7rem; color: var(--st-text-2); display: flex; align-items: center; gap: 4px; cursor: pointer; }
-  .adv-hint { font-size: 0.6rem; color: var(--st-text-3); font-style: italic; }
+  .adv-hint { font-size: 0.62rem; color: var(--st-text-3); font-style: italic; }
   .adv-inline { font-size: 0.68rem; color: var(--st-text-2); padding: 2px 0; font-family: monospace; }
   .adv-error { font-size: 0.64rem; color: var(--st-danger); }
   .adv-warn { font-size: 0.62rem; color: var(--st-warn); }

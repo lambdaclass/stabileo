@@ -1,0 +1,57 @@
+{
+  "id": "planar-nodal-load-off-drawing-plane",
+  "date": "2026-12-27",
+  "prs": [
+    3089
+  ],
+  "area": "analysis",
+  "when": {
+    "all": [
+      "plane2D",
+      "planarNodalLoadOffDrawingPlane"
+    ]
+  },
+  "quantities": [
+    "*"
+  ],
+  "title": {
+    "en": "Nodal loads of a 2D project drawn in the XZ or YZ plane",
+    "es": "Cargas nodales de un proyecto 2D dibujado en el plano XZ o YZ",
+    "pt": "Cargas nodais de um projeto 2D desenhado no plano XZ ou YZ",
+    "de": "Knotenlasten eines 2D-Projekts in der XZ- oder YZ-Ebene",
+    "fr": "Charges nodales d’un projet 2D dessiné dans le plan XZ ou YZ",
+    "hu": "Az XZ vagy YZ síkban rajzolt 2D projekt csomóponti terhei",
+    "tr": "XZ veya YZ düzleminde çizilmiş bir 2B projenin düğüm yükleri",
+    "it": "Carichi nodali di un progetto 2D disegnato nel piano XZ o YZ",
+    "nl": "Knooplasten van een 2D-project dat in het XZ- of YZ-vlak is getekend",
+    "zh": "在 XZ 或 YZ 平面内绘制的二维项目的节点荷载",
+    "ru": "Узловые нагрузки плоского проекта, построенного в плоскости XZ или YZ",
+    "id": "Beban titik pada proyek 2D yang digambar pada bidang XZ atau YZ",
+    "ja": "XZ または YZ 平面で作図した 2D プロジェクトの節点荷重",
+    "vi": "Tải trọng nút của dự án 2D vẽ trong mặt phẳng XZ hoặc YZ",
+    "ko": "XZ 또는 YZ 평면에 그린 2D 프로젝트의 절점 하중",
+    "pl": "Obciążenia węzłowe projektu 2D narysowanego w płaszczyźnie XZ lub YZ"
+  },
+  "explanation": {
+    "en": "In a Basic 2D project drawn in the XZ or YZ plane, a nodal load placed with the load tool was read in the global axes instead of in the drawing plane. In XZ its vertical force and its moment were left out of the solve. In YZ its horizontal force and its moment were left out, and its vertical force acted across. The project showed results without them. The load now acts in the drawing plane, as the canvas draws it. Solve again and check the results saved from such a project.",
+    "es": "En un proyecto 2D de Básico dibujado en el plano XZ o YZ, una carga nodal puesta con la herramienta de cargas se leía en los ejes globales y no en el plano de dibujo. En XZ su fuerza vertical y su momento quedaban fuera del cálculo. En YZ quedaban fuera su fuerza horizontal y su momento, y su fuerza vertical actuaba de costado. El proyecto mostraba resultados sin ellas. Ahora la carga actúa en el plano de dibujo, como la dibuja el lienzo. Volvé a calcular y revisá los resultados guardados de un proyecto así.",
+    "pt": "Em um projeto 2D do Básico desenhado no plano XZ ou YZ, uma carga nodal colocada com a ferramenta de cargas era lida nos eixos globais e não no plano de desenho. Em XZ, sua força vertical e seu momento ficavam fora do cálculo. Em YZ, ficavam fora sua força horizontal e seu momento, e sua força vertical atuava na direção transversal. O projeto mostrava resultados sem elas. Agora a carga atua no plano de desenho, como a tela a desenha. Recalcule e verifique os resultados salvos de um projeto assim.",
+    "de": "In einem 2D-Projekt in Basic, das in der XZ- oder YZ-Ebene gezeichnet ist, wurde eine mit dem Lastwerkzeug gesetzte Knotenlast in den globalen Achsen statt in der Zeichenebene gelesen. In XZ fehlten ihre Vertikalkraft und ihr Moment in der Berechnung. In YZ fehlten ihre Horizontalkraft und ihr Moment, und ihre Vertikalkraft wirkte quer. Das Projekt zeigte Ergebnisse ohne sie. Die Last wirkt jetzt in der Zeichenebene, so wie sie gezeichnet ist. Berechnen Sie erneut und prüfen Sie gespeicherte Ergebnisse eines solchen Projekts.",
+    "fr": "Dans un projet 2D de Basic dessiné dans le plan XZ ou YZ, une charge nodale posée avec l’outil de charges était lue dans les axes globaux et non dans le plan de dessin. En XZ, sa force verticale et son moment étaient absents du calcul. En YZ, sa force horizontale et son moment étaient absents, et sa force verticale agissait en travers. Le projet affichait des résultats sans elles. La charge agit désormais dans le plan de dessin, comme elle est dessinée. Recalculez et vérifiez les résultats enregistrés d’un tel projet.",
+    "hu": "A Basic XZ vagy YZ síkban rajzolt 2D projektjében a teher eszközzel elhelyezett csomóponti terhet a globális tengelyekben olvasta a program, nem a rajzsíkban. XZ síkban a függőleges erő és a nyomaték kimaradt a számításból. YZ síkban a vízszintes erő és a nyomaték maradt ki, a függőleges erő pedig keresztirányban hatott. A projekt nélkülük mutatott eredményeket. A teher mostantól a rajzsíkban hat, ahogyan a vászon mutatja. Számítsa újra, és ellenőrizze az ilyen projekt mentett eredményeit.",
+    "tr": "XZ veya YZ düzleminde çizilmiş bir Basic 2B projesinde, yük aracıyla yerleştirilen düğüm yükü çizim düzleminde değil genel eksenlerde okunuyordu. XZ'de düşey kuvveti ve momenti hesaba girmiyordu. YZ'de yatay kuvveti ve momenti hesaba girmiyor, düşey kuvveti ise enine etkiyordu. Proje sonuçları bunlar olmadan gösteriyordu. Yük artık tuvalde çizildiği gibi çizim düzleminde etkiyor. Yeniden hesaplayın ve böyle bir projeden kaydedilmiş sonuçları kontrol edin.",
+    "it": "In un progetto 2D di Basic disegnato nel piano XZ o YZ, un carico nodale posto con lo strumento dei carichi veniva letto negli assi globali e non nel piano di disegno. In XZ la sua forza verticale e il suo momento restavano fuori dal calcolo. In YZ restavano fuori la sua forza orizzontale e il suo momento, e la sua forza verticale agiva di traverso. Il progetto mostrava risultati senza di essi. Ora il carico agisce nel piano di disegno, come è disegnato. Ricalcola e verifica i risultati salvati di un progetto di questo tipo.",
+    "nl": "In een 2D-project in Basic dat in het XZ- of YZ-vlak is getekend, werd een knooplast die met het lastgereedschap was geplaatst in de globale assen gelezen en niet in het tekenvlak. In XZ bleven de verticale kracht en het moment buiten de berekening. In YZ bleven de horizontale kracht en het moment erbuiten, en werkte de verticale kracht dwars. Het project toonde resultaten zonder die delen. De last werkt nu in het tekenvlak, zoals ze is getekend. Bereken opnieuw en controleer opgeslagen resultaten van zo’n project.",
+    "zh": "在 XZ 或 YZ 平面内绘制的基础版二维项目中，用荷载工具放置的节点荷载曾按全局坐标轴读取，而不是按绘图平面读取。在 XZ 平面内，其竖向力和弯矩未进入计算；在 YZ 平面内，其水平力和弯矩未进入计算，竖向力则作用在横向。项目显示的结果不包含这些部分。现在该荷载按画布所绘，作用在绘图平面内。请重新计算，并检查此类项目已保存的结果。",
+    "ru": "В плоском проекте Basic, построенном в плоскости XZ или YZ, узловая нагрузка, заданная инструментом нагрузок, читалась в глобальных осях, а не в плоскости чертежа. В XZ её вертикальная сила и момент не входили в расчёт. В YZ не входили её горизонтальная сила и момент, а вертикальная сила действовала поперёк. Проект показывал результаты без них. Теперь нагрузка действует в плоскости чертежа, так, как она нарисована. Выполните расчёт заново и проверьте сохранённые результаты такого проекта.",
+    "id": "Pada proyek 2D Basic yang digambar pada bidang XZ atau YZ, beban titik yang ditempatkan dengan alat beban dibaca pada sumbu global, bukan pada bidang gambar. Pada XZ, gaya vertikal dan momennya tidak masuk perhitungan. Pada YZ, gaya horizontal dan momennya tidak masuk, dan gaya vertikalnya bekerja melintang. Proyek menampilkan hasil tanpa bagian itu. Kini beban bekerja pada bidang gambar, seperti yang digambar kanvas. Hitung ulang dan periksa hasil yang tersimpan dari proyek semacam itu.",
+    "ja": "XZ または YZ 平面で作図した Basic の 2D プロジェクトでは、荷重ツールで置いた節点荷重を作図平面ではなく全体座標軸で読んでいました。XZ では鉛直力とモーメントが解析に入らず、YZ では水平力とモーメントが入らず、鉛直力は面外方向に作用していました。プロジェクトにはそれらを含まない結果が表示されていました。現在は、キャンバスに描かれたとおり作図平面内で作用します。再計算し、このようなプロジェクトの保存済み結果を確認してください。",
+    "vi": "Trong dự án 2D của Basic được vẽ trong mặt phẳng XZ hoặc YZ, tải trọng nút đặt bằng công cụ tải đã được đọc theo hệ trục tổng thể thay vì theo mặt phẳng vẽ. Trong XZ, lực đứng và mô men của nó không vào phép tính. Trong YZ, lực ngang và mô men của nó không vào phép tính, còn lực đứng lại tác dụng theo phương ngang. Dự án hiển thị kết quả thiếu các phần đó. Giờ đây tải tác dụng trong mặt phẳng vẽ, đúng như được vẽ. Hãy tính lại và kiểm tra các kết quả đã lưu của dự án như vậy.",
+    "ko": "XZ 또는 YZ 평면에 그린 Basic 2D 프로젝트에서 하중 도구로 놓은 절점 하중을 그리기 평면이 아닌 전체 좌표축으로 읽었습니다. XZ에서는 연직력과 모멘트가 해석에서 빠졌습니다. YZ에서는 수평력과 모멘트가 빠지고 연직력이 횡방향으로 작용했습니다. 프로젝트는 이를 뺀 결과를 표시했습니다. 이제 하중은 캔버스에 그려진 대로 그리기 평면에서 작용합니다. 다시 계산하고 이러한 프로젝트에서 저장한 결과를 확인하세요.",
+    "pl": "W projekcie 2D w Basic narysowanym w płaszczyźnie XZ lub YZ obciążenie węzłowe wstawione narzędziem obciążeń było odczytywane w osiach globalnych, a nie w płaszczyźnie rysunku. W XZ jego siła pionowa i moment nie wchodziły do obliczeń. W YZ nie wchodziły jego siła pozioma i moment, a siła pionowa działała w poprzek. Projekt pokazywał wyniki bez nich. Teraz obciążenie działa w płaszczyźnie rysunku, tak jak jest narysowane. Oblicz ponownie i sprawdź zapisane wyniki takiego projektu."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-planar-nodal-load-off-drawing-plane.md",
+    "heading": "Nodal loads of a 2D project drawn in the XZ or YZ plane"
+  }
+}

@@ -201,7 +201,7 @@
   .fe-list button { width: 100%; text-align: left; padding: 3px 6px; border: 1px solid transparent; border-radius: 3px; background: none; color: inherit; font: inherit; cursor: pointer; }
   .fe-list button.on { border-color: var(--st-interactive); background: var(--st-surface-3); }
   .fe-kind { color: var(--st-text-2); font-size: 0.66rem; }
-  .fe-lock { color: var(--st-warn); margin-left: 4px; font-size: 0.6rem; }
+  .fe-lock { color: var(--st-warn); margin-left: 4px; font-size: 0.62rem; }
   .fe-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .fe-card { background: var(--st-surface-2); border: 1px solid var(--st-surface-3); border-radius: 4px; padding: 6px 8px; }
   h5 { margin: 0 0 4px; font-size: 0.74rem; color: var(--st-info); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }

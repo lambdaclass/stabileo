@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InfoTip from '../../InfoTip.svelte';
   import { caseNameShown } from '../../../lib/axes/case-names';
   /**
    * The member selected whole (`store/curved-members.ts`): an arc or a member a mesh cut. For an
@@ -65,15 +66,14 @@
     {#if arc?.geo}
       <p class="pc-dim">{tp('pieces.arcGeo', { r: fmtQ(arc.geo.radius, 'length'), unit: unitQ('length'), sweep: ((arc.geo.sweep * 180) / Math.PI).toFixed(1) })}</p>
       <div class="pc-row">
-        <label>{t('pieces.segments')} <input type="number" min="1" max="64" bind:value={segments} data-testid="piece-segments" /></label>
+        <label>{t('pieces.segments')} <input type="number" min="1" max="64" bind:value={segments} data-testid="piece-segments" /></label><InfoTip text={t('pieces.drawingNote')} />
         <span class="pc-dim">{tp('pieces.chordError', { e: fmtQ(err, 'length'), unit: unitQ('length') })}</span>
         <button class="pc-btn" disabled={segments === p.segments.length} onclick={remake} data-testid="piece-remake">{t('pieces.remake')}</button>
       </div>
       {#if handLoads && segments !== p.segments.length}<p class="pc-warn">{tp('pieces.handLoadsWarn', { n: handLoads })}</p>{/if}
-      <p class="pc-dim">{t('pieces.drawingNote')}</p>
 
       <div class="pc-block">
-        <span class="pc-label">{t('pieces.curveLoads')}</span>
+        <span class="pc-label">{t('pieces.curveLoads')}<InfoTip text={t('pieces.curveLoadHint')} /></span>
         {#each loads as d (d.id)}
           {@const def = d.data as unknown as CurveLoadDef}
           <div class="pc-row">
@@ -89,7 +89,6 @@
           </select>
           <button class="pc-btn" onclick={addLoad} data-testid="piece-load-add">{t('pieces.addLoad')}</button>
         </div>
-        <p class="pc-dim">{t('pieces.curveLoadHint')}</p>
       </div>
     {/if}
     {#if message}<p class="pc-msg" data-testid="piece-message">{message}</p>{/if}

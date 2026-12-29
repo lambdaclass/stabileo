@@ -144,7 +144,9 @@
 <style>
   .gr-storeys { display: flex; gap: 6px; align-items: flex-start; }
   .gr-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px; margin-bottom: 6px; font-size: 0.68rem;
-    border-left: 2px solid var(--st-interactive, var(--st-accent)); background: var(--st-surface-2); }
+     background: var(--st-surface-3);
+    border-radius: var(--st-radius);
+  }
   .gr-wrap { flex-wrap: wrap; align-items: flex-end; }
   .gr-more { margin-top: 6px; }
   .gr-field { display: flex; flex-direction: column; gap: 2px; font-size: 0.62rem; color: var(--st-text-3); }

@@ -11,7 +11,7 @@ import { ConcurrentDemand, type ConcurrentSectionDemand } from '../engine/concur
 import { transverseSpacingLimits } from '../codes/cirsoc201/transverse-spacing';
 import { proposeSkin } from '../codes/cirsoc201/skin';
 import { mainBarCoverMm } from '../codes/cirsoc201/cover';
-import { barArea, beamFaceWithBars, faceBars, faceLayout, groupsArea, groupsLabel, moreStirrup, proposeBeamFace, oneBarMore, proposeStirrups, roundDown, stirrupsLabel } from './bars';
+import { barArea, beamFaceWithBars, faceBars, faceLayout, groupsArea, groupsLabel, moreStirrup, proposeBeamFace, oneBarMore, proposeStirrups, roundDown, rowsInTwo, stirrupsLabel } from './bars';
 import type { Fmt } from './format';
 import { beamSeismic, seismicBeamDiameters, type Seismic } from './seismic';
 import { CRITERION, critOf, withCriterion, type Criteria } from './criteria';
@@ -430,7 +430,7 @@ function improveSeismic(a: BeamAdopted, s: NonNullable<ReturnType<typeof beamSei
 export function searchFaces(a: BeamAdopted, bottom: number, top: number, d: Pick<BeamDemand, 'b' | 'h'>, c: BeamContext, ok: (x: BeamAdopted) => boolean): BeamAdopted | null {
   const sd = a.stirrups.dia;
   const dias = LONG(c).sort((p, q) => p - q);
-  const inTwo = (g: BarGroup[]) => faceLayout(g, d.b, c.cover, sd).fits && new Set(faceBars(g, d.b, c.cover, sd).map((x) => x.row)).size <= 2;
+  const inTwo = (g: BarGroup[]) => rowsInTwo(g, d.b, c.cover, sd).fits;
   const hanger = groupsArea([{ count: 2, dia: hangerBar(c) }]);
   const faces = (need: number): BarGroup[][] => {
     const lo = Math.max(need, hanger), hi = 3 * lo;

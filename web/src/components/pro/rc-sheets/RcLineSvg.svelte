@@ -6,8 +6,9 @@
   import { elevationLayout, textWidth, type LDim, type LText } from '../../../lib/rc-sheets/elevation-layout';
   import { chartHeight, filled, type ChartKind } from '../../../lib/rc-sheets/line-charts';
   import RcLineCharts from './RcLineCharts.svelte';
+  import RcLineHandles, { type LineEditing } from './RcLineHandles.svelte';
 
-  let { line, marks = false, envelope = false, chart = 'moment', onBeam = false, cuts = [], highlight = [], foundation = false }: { line: LineLayout; marks?: boolean; envelope?: boolean; chart?: ChartKind; onBeam?: boolean; cuts?: Array<{ x: number; label: string }>; highlight?: string[]; foundation?: boolean } = $props();
+  let { line, marks = false, envelope = false, chart = 'moment', onBeam = false, cuts = [], highlight = [], foundation = false, edit, scale = $bindable(1) }: { line: LineLayout; marks?: boolean; envelope?: boolean; chart?: ChartKind; onBeam?: boolean; cuts?: Array<{ x: number; label: string }>; highlight?: string[]; foundation?: boolean; edit?: LineEditing; scale?: number } = $props();
   const hl = (b: LineBar) => highlight.includes(b.mark);
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
   const W = 1200, M = 56, STUB = 10, TXT = 9.5;
@@ -16,6 +17,7 @@
   const hMax = $derived(Math.max(...line.spans.map((s) => s.h), 0.1));
   const sy = $derived(84 / hMax);
   const X = (x: number) => M + (x - x0) * sx;
+  $effect(() => { scale = sx; });
   const supports = $derived(lineSupports(line));
   const coverPx = $derived(Math.max(9, (line.cover + 0.012) * sy));
   const BELOW = $derived(Math.max(STUB, ...line.bars.flatMap((b) => [-hookTurn(b, 0), -hookTurn(b, 1)]).map((d) => d * sy - coverPx + 4)));
@@ -63,7 +65,7 @@
   {@render txt(d.text, 'small', testid)}
 {/snippet}
 
-<svg class="rcl" class:found={foundation} viewBox="0 0 {W} {H}" role="img" aria-label={line.name} data-testid="rc-line-svg">
+<svg class="rcl" class:found={foundation} viewBox="0 0 {W} {H}" role={edit ? 'group' : 'img'} aria-label={line.name} data-testid="rc-line-svg">
   {#each supports as xs, j (j)}
     {@const w = Math.max(8, (line.supportWidths[j] || 0.2) * sx)}
     <rect x={X(xs) - w / 2} y={TOP - STUB} width={w} height={yBeamBottom - TOP + STUB + BELOW} class="col" />
@@ -150,6 +152,8 @@
       {/each}
     </g>
   {/if}
+
+  {#if edit}<RcLineHandles {line} {edit} {X} top={TOP} bottom={(k) => bottomOf(line.spans[k]!.h)} {trace} {fmt} />{/if}
 
   {#each lay.zoneDims as d, i (i)}{@render dimension(d)}{/each}
   {#each lay.zones as q, i (i)}{@render txt(q, 'small', 'rc-zone-label')}{/each}

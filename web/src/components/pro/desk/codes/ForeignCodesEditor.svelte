@@ -4,6 +4,7 @@
   runs alongside it on the same analysis.
 -->
 <script lang="ts">
+  import InfoTip from '../../../InfoTip.svelte';
   import { pageDrawn } from '../../../../lib/utils/page-turn';
   import OutdatedNotice from '../../design/OutdatedNotice.svelte';
   import { t, tp } from '../../../../lib/i18n';
@@ -35,7 +36,7 @@
 
 <div class="sf" data-testid="foreign-codes">
   <OutdatedNotice audit={fc.concrete && fc.concrete !== 'cirsoc' ? ['rc-design'] : []} />
-  <p class="muted">{t('fx.ui.lead')}</p>
+  <h4 class="pk-title">{t('desk.tab.codes')}<InfoTip text={t('fx.ui.lead')} /></h4>
   <div class="sf-form">
     <label>{t('fx.ui.concrete')}
       <select value={fc.concrete ?? 'cirsoc'} onchange={(e) => setForeignCodes({ concrete: e.currentTarget.value as never })} data-testid="fx-concrete">
