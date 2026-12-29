@@ -1371,7 +1371,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   const seismicLapFits = !c.seismic || splices.every(sp => {
     const lo = sp.x - sp.length / 2, hi = sp.x + sp.length / 2;
     return spans.some((s, k) => {
-      if (sp.x < s.x0 + line[k]! + 2 * s.h + sp.length / 2 || sp.x > s.x0 + s.L - line[k + 1]! - 2 * s.h - sp.length / 2) return false;
+      if (sp.x < s.x0 + line[k]! + 2 * s.h + sp.length / 2 - 1e-9 || sp.x > s.x0 + s.L - line[k + 1]! - 2 * s.h - sp.length / 2 + 1e-9) return false;
       const covering = zones.filter(z => z.span === k && z.to > lo && z.from < hi);
       return covering.length > 0 && covering.every(z => {
         const cage = sectionCage(a, bars, k, sp.x);

@@ -76,6 +76,17 @@ describe('a row that fails only for missing input', () => {
       expect(noArrangement(row), label).toBe(false);
     }
   });
+  it('names the service state a crack check could not read, by the roof live load where that is what left it unread', () => {
+    const cracks = [line('rcSheets.v.flexure', true), line('rcSheets.ec2.v.crackNoService', false)];
+    const row = slabRow(cracks);
+    expect(rowNeeds(row)).toBe('rcSheets.status.needsCases');
+    expect(noArrangement(row)).toBe(false);
+    const roof = { ...row, demand: { service: { unsolved: true, ...roofOnly } } } as unknown as SheetRow;
+    expect(rowNeeds(roof)).toBe('rcSheets.status.needsRoofService');
+    expect(noArrangement(roof)).toBe(false);
+    const strength = slabRow([line('rcSheets.v.flexure', false), line('rcSheets.ec2.v.crackNoService', false)]);
+    expect(noArrangement(strength)).toBe(true);
+  });
   it('names a wall that fails only its mesh check as needing a finer mesh, and not one whose base also fails', () => {
     const wall = (verifications: Array<{ label: string; ok: boolean }>) => ({ family: 'wall', key: 'wall:1:0', status: 'fail', isAdopted: false, verifications }) as unknown as SheetRow;
     const meshOnly = wall([line('rcSheets.v.wallFlexure', true), line(WALL_MESH_CHECK, false)]);

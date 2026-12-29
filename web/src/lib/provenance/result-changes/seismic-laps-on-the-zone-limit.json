@@ -1,0 +1,55 @@
+{
+  "id": "seismic-laps-on-the-zone-limit",
+  "date": "2026-12-29",
+  "prs": [3068],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers",
+      "seismicSheetDesign"
+    ]
+  },
+  "quantities": [
+    "rc"
+  ],
+  "title": {
+    "en": "Seismic laps that end on their limit",
+    "es": "Empalmes sísmicos que terminan en su límite",
+    "pt": "Emendas sísmicas que terminam no seu limite",
+    "de": "Erdbebenstöße, die genau an der Grenze enden",
+    "fr": "Recouvrements sismiques arrêtés à leur limite",
+    "hu": "A határon végződő szeizmikus toldások",
+    "tr": "Sınırında biten depremli bindirmeler",
+    "it": "Sovrapposizioni sismiche che finiscono sul limite",
+    "zh": "恰好止于限值处的抗震搭接",
+    "nl": "Seismische overlappingen die op hun grens eindigen",
+    "ru": "Сейсмические стыки, заканчивающиеся на границе",
+    "id": "Sambungan lewatan gempa yang berakhir tepat di batas",
+    "ja": "限界位置で終わる耐震重ね継手",
+    "vi": "Mối nối chồng động đất kết thúc đúng giới hạn",
+    "ko": "한계 위치에서 끝나는 내진 겹침이음",
+    "pl": "Zakłady sejsmiczne kończące się na granicy"
+  },
+  "explanation": {
+    "en": "Design seismic concrete beams again. A line whose bar laps ended exactly two depths from a column face could be refused for a rounding error and offered a larger section it did not need.",
+    "es": "Volvé a diseñar las vigas sísmicas de hormigón. Una línea cuyos empalmes terminaban justo a dos alturas de la cara de una columna podía rechazarse por un error de redondeo y recibir la propuesta de una sección mayor que no hacía falta.",
+    "pt": "Dimensione novamente as vigas sísmicas de concreto. Uma linha cujas emendas terminavam exatamente a duas alturas da face de um pilar podia ser recusada por um erro de arredondamento e receber uma seção maior sem necessidade.",
+    "de": "Bemessen Sie Stahlbetonbalken unter Erdbeben erneut. Ein Balkenzug, dessen Stöße genau zwei Balkenhöhen vor der Stützenkante endeten, konnte wegen eines Rundungsfehlers abgelehnt und mit einem unnötig größeren Querschnitt vorgeschlagen werden.",
+    "fr": "Dimensionnez à nouveau les poutres sismiques en béton. Une file dont les recouvrements s'arrêtaient exactement à deux hauteurs du nu d'un poteau pouvait être refusée pour une erreur d'arrondi, avec une section plus grande proposée sans nécessité.",
+    "hu": "Méretezze újra a szeizmikus vasbeton gerendákat. Az a gerendasor, amelynek toldásai pontosan két gerendamagasságra végződtek az oszlop síkjától, kerekítési hiba miatt elutasításra kerülhetett, szükségtelenül nagyobb szelvényt ajánlva.",
+    "tr": "Depremli betonarme kirişleri yeniden tasarlayın. Bindirmeleri kolon yüzünden tam iki kiriş yüksekliği uzakta biten bir kiriş hattı, yuvarlama hatası yüzünden reddedilip gereksiz yere daha büyük bir kesit önerilebiliyordu.",
+    "it": "Riprogetta le travi sismiche in calcestruzzo. Una linea con sovrapposizioni che finivano esattamente a due altezze dal filo di un pilastro poteva essere rifiutata per un errore di arrotondamento, con la proposta di una sezione più grande non necessaria.",
+    "zh": "请重新设计抗震混凝土梁。搭接端部恰好位于距柱边两倍梁高处的梁线，可能因舍入误差被判为不合格，并被建议采用不必要的更大截面。",
+    "nl": "Ontwerp seismische betonbalken opnieuw. Een balklijn waarvan de overlappingen precies twee balkhoogten van een kolomvlak eindigden, kon door een afrondingsfout worden afgewezen en een onnodig grotere doorsnede voorgesteld krijgen.",
+    "ru": "Выполните расчёт сейсмических железобетонных балок заново. Линия балок, стыки которой заканчивались ровно в двух высотах от грани колонны, могла быть отклонена из-за ошибки округления с предложением излишне большого сечения.",
+    "id": "Rancang ulang balok beton tahan gempa. Garis balok dengan sambungan lewatan yang berakhir tepat dua kali tinggi balok dari muka kolom bisa ditolak karena galat pembulatan dan ditawari penampang lebih besar yang tidak diperlukan.",
+    "ja": "耐震コンクリート梁を再設計してください。重ね継手の端が柱面からちょうど梁せいの2倍の位置にある梁列が、丸め誤差のため不合格とされ、不要に大きな断面が提案されることがありました。",
+    "vi": "Hãy thiết kế lại dầm bê tông chịu động đất. Một dãy dầm có mối nối chồng kết thúc đúng hai lần chiều cao dầm tính từ mặt cột có thể bị từ chối do sai số làm tròn và được đề xuất tiết diện lớn hơn không cần thiết.",
+    "ko": "내진 콘크리트 보를 다시 설계하세요. 겹침이음이 기둥면에서 정확히 보 춤의 두 배 위치에서 끝나는 보 열이 반올림 오차로 거부되고 필요 이상으로 큰 단면이 제안될 수 있었습니다.",
+    "pl": "Zaprojektuj ponownie sejsmiczne belki żelbetowe. Ciąg belek, którego zakłady kończyły się dokładnie w odległości dwóch wysokości od lica słupa, mógł zostać odrzucony przez błąd zaokrąglenia i otrzymać propozycję zbędnie większego przekroju."
+  },
+  "changelog": {
+    "file": "docs/results-changes/seismic-laps-on-the-zone-limit.md",
+    "heading": "Seismic laps that end on their limit"
+  }
+}

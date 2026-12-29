@@ -304,7 +304,7 @@ export function rowMark(row: SheetRow | LineLayout, spans: readonly BeamRow[], e
 }
 
 export function rowNeeds(row: SheetRow | LineLayout, spans: readonly BeamRow[] = []): string | null {
-  if ('spanAdopted' in row) return missingInput({ status: lineRowStatus(row, spans), verifications: [...row.verifications, ...spans.flatMap((s) => s.verifications)] });
+  if ('spanAdopted' in row) return missingInput({ status: lineRowStatus(row, spans), verifications: [...row.verifications, ...spans.flatMap((s) => s.verifications)], demand: spans[0]?.demand });
   return missingInput(row);
 }
 
