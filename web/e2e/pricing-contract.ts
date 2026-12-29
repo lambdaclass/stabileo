@@ -354,7 +354,7 @@ export const PRICING = {
       "Stabileo AI jest płatne dla wszystkich, również dla uczelni, w ramach subskrypcji Stabileo+. Jeśli używasz własnego klucza dostawcy AI, rozlicza Cię ten dostawca i nie potrzebujesz Stabileo+."
     ]
   }
-} satisfies Record<Locale, { modules: string[]; audiences: string[]; free: string; testers: string; paid: string; intro: string; notes: string[] }>;
+} satisfies Record<Locale, { modules: string[]; audiences: string[]; free: string; testers: string; paid: string; lead: string[]; intro: string; notes: string[] }>;
 
 /** What the comparison pages answer about the price: the policy and the note on the AI. */
 export const pricingAnswer = (locale: Locale) => [PRICING[locale].intro, PRICING[locale].notes[1]].join(locale === 'ja' || locale === 'zh' ? '' : ' ');
