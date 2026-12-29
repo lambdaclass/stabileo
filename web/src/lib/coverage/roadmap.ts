@@ -47,7 +47,7 @@ export const ROADMAP: readonly RoadmapEntry[] = [
     ['NSE 2024', 'GT'], ['REP-2021', 'PA'],
     ['CSA A23.3', 'CA'], ['AS 3600', 'AU'], ['NZS 3101', 'NZ'], ['BCP 2021', 'PK'],
     ['NSCP 2015', 'PH'], ['SBC 304', 'SA'], ['ECP 203', 'EG'], ['GB 50010', 'CN'], ['AIJ RC Standard', 'JP'], ['KDS 14 20', 'KR'],
-    ['NBC 110', 'NP'], ['SP 63.13330', 'RU'], ['TCVN 5574', 'VN'],
+    ['NBC 110', 'NP'], ['SP 63.13330', 'RU'],
   ]),
   ...planned('steel', [
     ['BS EN 1993-1-1 + UK NA', 'GB'],
