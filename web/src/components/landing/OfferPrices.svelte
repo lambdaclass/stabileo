@@ -49,7 +49,7 @@
   :global(.prices-site .sec.pricing) { padding: clamp(1.7rem, 4vw, 3.5rem) 0 1.5rem; }
   :global(.prices-site .sec.offer) { padding: 0 0 3rem; }
   :global(.prices-site .sec:not(.lp-footer) .wrap) { max-width: calc(56rem + 2 * var(--lp-gut)); }
-  :global(.prices-site .sec .display) { max-width: 100%; margin: 0; font-size: clamp(2rem, 4vw, 3.1rem); }
+  :global(.prices-site .sec .display) { max-width: 100%; margin: 0; scroll-margin-top: 1rem; font-size: clamp(2rem, 4vw, 3.1rem); }
   :global(.prices-site .sec .display:focus) { outline: none; }
   :global(.prices-site .sec .lead) { max-width: 46rem; margin: 0.8rem 0 0; }
   :global(.prices-site .sec .model-table .price) { white-space: normal; }

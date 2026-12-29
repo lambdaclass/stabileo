@@ -55,10 +55,9 @@ test.describe('@smoke the prices page', () => {
     await expectArrived(page, 'offer-title');
   });
 
-  test('every language states the plan by its name, with no scroll sideways at 320px', async ({ page }) => {
-    test.slow();
-    await page.setViewportSize({ width: 320, height: 800 });
-    for (const locale of BUILD_PUBLIC_LOCALES) {
+  for (const locale of BUILD_PUBLIC_LOCALES) {
+    test(`${locale} states the plan by its name, with no scroll sideways at 320px`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
       await open(page, `/${locale}/prices/`);
       const offer = page.locator('#app [data-testid="offer"]');
       await expect(offer.locator('h3').first()).toHaveText('Stabileo+');
@@ -66,9 +65,9 @@ test.describe('@smoke the prices page', () => {
       const help = page.locator('#app [data-testid="help"]');
       await expect(help.locator('a')).toHaveCount(2);
       await expect(help).not.toContainText(/[[\]|]/);
-      expect(await page.locator('#app .landing').evaluate((el) => el.scrollWidth - el.clientWidth), locale).toBeLessThanOrEqual(1);
-    }
-  });
+      expect(await page.locator('#app .landing').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    });
+  }
 
   test('is whole without JavaScript', async ({ browser, baseURL }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
