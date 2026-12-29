@@ -28,6 +28,7 @@ import { ALL_PROFILES, type ProfileFamily, type SteelProfile } from '../data/ste
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { isDesignedMember } from '../engine/design/behaviour-demands';
 import { isVariableMember } from '../section/variable';
+import { isPair } from '../steel-sheets/built-up';
 import { materialFamilyOf } from '../engine/steel/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { steelCheckerFor } from '../engine/steel/member-checkers';
@@ -270,7 +271,7 @@ export function writeProfile(sectionId: number, elementIds: readonly number[], p
       modelStore.removeSection(sectionId);
     } else {
       const sec = modelStore.sections.get(sectionId);
-      const composition = sec && singleProfile(sec) ? { composition: { ...(sec.composition as object), profileName: p.name } } : {};
+      const composition = sec && !isPair(p) && singleProfile(sec) ? { composition: { ...(sec.composition as object), profileName: p.name } } : {};
       modelStore.updateSection(sectionId, { ...fields, ...composition } as never);
     }
   } else {
