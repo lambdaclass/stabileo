@@ -1,6 +1,8 @@
-# Privacy (proposal for review)
+# Privacy of Stabileo MCP Local 0.4.0-beta.8
 
-Status: draft for Stabileo SAS to review before publication. It describes the software as built in 0.4.0-beta.8.
+<!-- until-published -->
+> Draft for Stabileo SAS to review before publication.
+<!-- /until-published -->
 
 ## What the server does with your data
 
@@ -49,4 +51,4 @@ PDF reports and reproducibility bundles contain the model and its results, and a
 
 ## Contact
 
-[To be completed by Stabileo SAS: contact address for privacy questions.]
+contact@stabileo.com. The terms and the privacy policy of the web app are at https://stabileo.com/privacy; they do not cover what your assistant's provider does.

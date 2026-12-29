@@ -81,6 +81,11 @@ function candidate({ version = VERSION, commit = COMMIT, flavour = 'one' } = {})
   };
 }
 
+const registryEntry = (c, sha256) => ({
+  ...c.serverJson,
+  packages: [...c.serverJson.packages, { registryType: 'mcpb', identifier: `https://github.com/lambdaclass/stabileo/releases/download/mcp-v${c.version}/${c.mcpbName}`, version: c.version, fileSha256: sha256, transport: { type: 'stdio' } }],
+});
+
 /** Writes the candidate as stage.mjs would; `edit` hooks change one written piece after the fact. */
 function write(c, name) {
   const dir = mkdtempSync(join(ROOT, `${name.replace(/[^a-z0-9]+/gi, '-')}-`));
@@ -99,7 +104,7 @@ function write(c, name) {
     'BUILD.json': `${JSON.stringify(c.edit.build ? c.edit.build(build) : build, null, 1)}\n`,
     SHA256SUMS: c.edit.sums ? c.edit.sums(sums, files) : sums,
     'manifest.json': JSON.stringify(c.edit.folderManifest ? c.edit.folderManifest(c.manifest) : c.manifest, null, 2),
-    'server.json': `${JSON.stringify(c.serverJson, null, 2)}\n`,
+    'server.json': `${JSON.stringify(c.edit.serverJson ? c.edit.serverJson(registryEntry(c, sha(mcpb))) : registryEntry(c, sha(mcpb)), null, 2)}\n`,
     'bundled-packages.json': '{}\n',
     'smoke.mjs': '// smoke\n',
     ...c.extraFiles,
@@ -225,6 +230,13 @@ test('both formats run the same supervisor, worker, engine, viewer and every oth
   refused(run(write(folder, 'folder-manifest')), /manifest\.json/);
   const mode = candidate(); mode.npm.set('package/supervisor.mjs', { ...mode.npm.get('package/supervisor.mjs'), mode: 0o644 });
   refused(run(write(mode, 'not-executable')), /executable|mode/);
+});
+
+test('server.json names the extension of this release by address and SHA-256', () => {
+  const change = (name, f) => { const c = candidate(); c.edit.serverJson = (entry) => { f(entry.packages); return entry; }; return run(write(c, name)); };
+  refused(change('entry-without-extension', (p) => p.pop()), /server\.json does not name/);
+  refused(change('entry-other-bytes', (p) => { p[1].fileSha256 = '0'.repeat(64); }), /server\.json does not name/);
+  refused(change('entry-other-release', (p) => { p[1].identifier = p[1].identifier.replace('/mcp-v', '/v'); }), /server\.json does not name/);
 });
 
 test('the remote server is in the npm package, executable, and not in the .mcpb', () => {

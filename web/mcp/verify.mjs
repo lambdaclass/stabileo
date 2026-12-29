@@ -209,6 +209,8 @@ try {
   if (serverJson) {
     const p0 = serverJson.packages?.[0];
     if (serverJson.name !== REGISTRY_NAME || serverJson.version !== version || p0?.identifier !== PACKAGE_NAME || p0?.version !== version || p0?.transport?.type !== 'stdio') fail(`server.json does not describe ${PACKAGE_NAME} ${version} over stdio as ${REGISTRY_NAME}`);
+    const extension = serverJson.packages?.find((p) => p?.registryType === 'mcpb');
+    if (!String(extension?.identifier).endsWith(`/releases/download/mcp-v${version}/${mcpbName}`) || extension?.fileSha256 !== hashes[mcpbName]) fail(`server.json does not name ${mcpbName} of the release mcp-v${version} with its SHA-256`);
   }
 
   const engine = build?.engine ?? null;

@@ -1,87 +1,98 @@
 # Publishing guide
 
-Nothing here has been run against a registry: npm, the MCP Registry and the Claude directory need decisions and accounts first (end of this page).
+One version goes out through four places, always the same files:
 
-## 1. Build the candidates
+| Where | What | Who lets it out |
+|---|---|---|
+| [npm](https://www.npmjs.com/package/@stabileo/mcp) | `@stabileo/mcp`, for Claude Code, Codex, Cursor, VS Code and Gemini CLI | A maintainer approves the staged version with 2FA |
+| [GitHub releases](https://github.com/lambdaclass/stabileo/releases?q=mcp) | `stabileo-mcp-<v>.mcpb` for Claude Desktop, the `.tgz`, `SHA256SUMS`, `server.json`, `BUILD.json` | A maintainer publishes the draft |
+| [MCP Registry](https://registry.modelcontextprotocol.io) | The entry `com.stabileo/mcp`, which points at the two above | A maintainer approves the `mcp-registry` environment |
+| [stabileo.com/mcp](https://stabileo.com/mcp) | Install page | The deployment of the site |
 
-From `web/`, on a clean checkout of the commit to publish, with the engine built for that commit (`npm run wasm`, or `make wasm`):
+Two workflows do the work, both started by hand from `main` and both with `dry_run` on unless told otherwise: **MCP Release** (`.github/workflows/mcp-release.yml`) and **MCP Registry** (`.github/workflows/mcp-registry.yml`). Neither keeps an npm token.
+
+## Set up, once
+
+### GitHub
+
+**Settings › Environments**: create `npm` and `mcp-registry`. In each, set *Deployment branches and tags* to `main` only and add the maintainers under *Required reviewers*. Create them before the first run: an environment that a workflow makes on its own has no protection.
+
+The registry's key and the proof on the domain: `infra/mcp-registry/README.md`.
+
+### npm: the first publication
+
+npm lets a workflow publish without a token (Trusted Publishing) only for a package that exists. `npm stage publish` closes the circle: staging the first version of a name creates it, with a public placeholder `0.0.0-stage`, and nothing else becomes public.
+
+On a maintainer's computer, with npm 11.15 or later and 2FA on the account:
 
 ```bash
-npm run mcp:build      # server bundle, viewer, tool list, bundled-package record, and the commit it ran on (mcp/dist/source.json)
-npm run mcp:package    # mcp/dist/package/, stabileo-mcp-<v>.mcpb, notices, checksums.json
+npm login
+node web/mcp/release.mjs reserve /tmp/stabileo-mcp-name        # a package with the name and no code
+npm stage publish /tmp/stabileo-mcp-name --access public --tag reserved
+npm stage list @stabileo/mcp                                    # copy the id
+npm stage reject <id>                                           # the name stays, the version does not go out
+npm trust github @stabileo/mcp --repo lambdaclass/stabileo --file mcp-release.yml --env npm --allow-stage-publish
+```
+
+Then, on the package's page, **Settings › Publishing access**: *Require two-factor authentication and disallow tokens*. From here on the only way in is this workflow plus a person's second factor.
+
+npm drops a trusted publisher that has not published within two days: run `npm trust` the day the first version goes out. If npm refuses to stage a name that does not exist, replace the second command with `npm publish /tmp/stabileo-mcp-name --access public --tag reserved`, which asks for the second factor and leaves an empty `0.0.1-reserved.0` in public.
+
+## Release a version
+
+1. **Prepare**, in a pull request:
+
+   ```bash
+   node web/mcp/release.mjs prepare 0.4.0-beta.9 2027-01-15
+   make wasm && cd web && npm run mcp:build && npm run mcp:package
+   node mcp/dist/package/server.js --catalog > mcp/docs/TOOLS.md
+   ```
+
+   `prepare` writes the version in the server and in every document that names it, dates the changelog entry and removes the notices of an unpublished package. Review the diff and merge.
+2. **Rehearse**: Actions › MCP Release, from `main`, with the version. It refuses a version, a document, a changelog, a tag or a commit that do not match. It builds the candidates twice on different machines without caches, stops unless both give the same bytes, installs them on Linux, Windows and macOS with Node 20, 22 and 24, and shows what npm would receive.
+3. **Release**: the same with `dry_run` off. After you approve the `npm` environment it attests the files, stages the version on npm and drafts the GitHub release.
+4. **Approve**: `npm stage list @stabileo/mcp`, then `npm stage download <id>` if you want to compare it with `SHA256SUMS`, and `npm stage approve <id>` with your second factor. The same can be done on npmjs.com.
+5. **Publish the draft** on GitHub.
+6. **Check as a user**, on a computer without the repository:
+
+   ```bash
+   npx -y @stabileo/mcp@0.4.0-beta.9 --doctor
+   npm view @stabileo/mcp dist-tags
+   gh attestation verify stabileo-mcp-0.4.0-beta.9.mcpb --repo lambdaclass/stabileo
+   ```
+
+   And open the downloaded `.mcpb` in Claude Desktop.
+7. **Announce it to the registry**: Actions › MCP Registry, with the version, first with `dry_run` on.
+
+Steps 4 and 5 make the version public. Until then, `npm stage reject <id>` and deleting the draft undo everything but the attestations, which stay in a public log.
+
+## If a version is wrong
+
+It cannot be replaced: numbers are never reused, on npm or in the registry.
+
+1. `npm deprecate @stabileo/mcp@<v> "<reason>; use <other version>"`, and `npm dist-tag add @stabileo/mcp@<last good> latest`.
+2. Mark the entry as deprecated in the registry (`infra/mcp-registry/README.md`).
+3. Edit the notes of the GitHub release, on top. Delete its `.mcpb` only if opening it can do harm.
+4. If a result was wrong, `docs/SAFETY_ADVISORIES.md` applies.
+
+## Build the candidates by hand
+
+From `web/`, on a clean checkout, with the engine built for that commit:
+
+```bash
+npm run mcp:build
+npm run mcp:package
 (cd mcp/dist/package && npm pack --pack-destination ..)
-EXPECT_COMMIT=$(git rev-parse HEAD) npm run mcp:stage   # mcp/dist/candidates/: both files, SHA256SUMS, BUILD.json, manifest, server.json, verify.mjs, smoke.mjs
+EXPECT_COMMIT=$(git rev-parse HEAD) npm run mcp:stage
+node mcp/verify.mjs mcp/dist/candidates
 ```
 
-`mcp:stage` refuses a checkout with uncommitted changes, a commit other than the build's or `EXPECT_COMMIT`, and an engine built at another commit whose sources differ; it ends only when `verify.mjs` approves the folder it made. The same version built at another commit is another build (the engine records its commit): a candidate is named by version and commit, never by version alone.
+`mcp:stage` refuses a checkout with uncommitted changes, a commit other than the build's or `EXPECT_COMMIT`, and an engine built at another commit whose sources differ. It ends only when `verify.mjs` approves the folder.
 
-## 2. Check them
+`verify.mjs` approves a folder only when `BUILD.json`, `SHA256SUMS`, `checksums.json`, both files, their `package.json`, the extension manifest and `server.json` agree on one version and one full commit, both formats carry the same files byte for byte, and the engine carries the commit it was built at. Checksums written in the folder say that the files are the ones it describes, not who made them: for that, `EXPECT_COMMIT`, `EXPECT_TGZ_SHA256` and `EXPECT_MCPB_SHA256` take the values of the CI run, and a published file has its attestation. `--diagnose` lists every finding of any folder and never approves.
 
-```bash
-node mcp/verify.mjs mcp/dist/candidates           # or, outside the repository: node verify.mjs <folder>
-EXPECT_COMMIT=<commit> EXPECT_TGZ_SHA256=<sha> EXPECT_MCPB_SHA256=<sha> node verify.mjs <folder>
-node --test mcp/verify.test.mjs                   # the verifier refuses one mutation at a time
-npx vitest run --maxWorkers=4 src/lib/mcp/__tests__/
-node --test mcp/supervisor.test.mjs
-```
+The same commit gives the same bytes on the same kind of machine. A build on macOS differs from one on Linux because the engine records the paths of its toolchain: `engine-evidence.sh` compares two engines with those paths mapped to fixed names.
 
-`verify.mjs` approves a folder only when BUILD.json, SHA256SUMS, checksums.json, both files, their package.json, the extension manifest and server.json agree on one version and one full commit, both formats carry the same files byte for byte, and the engine binary carries the commit it was built at; the report says which references came from outside the folder (`anchored`). Checksums written in the folder say that the files are the ones the folder describes, not who made them: the commit and SHA-256 to expect come from the CI run that built them (its summary and outputs), or, after publication, from npm provenance and the release attestation (4b). `--diagnose` lists every finding of any folder, older ones included, and never approves.
+## The Claude directory
 
-Then a clean install in an empty folder (`npm install <the .tgz>`) and `--doctor` + `smoke.mjs` with the installed `stabileo-mcp`, and the unpacked .mcpb's `server/supervisor.mjs`, on each Node version and platform claimed in [COMPATIBILITY.md](COMPATIBILITY.md); the install matrix does exactly that. `verify.mjs` already refuses a text file with a local path; a broader scan:
-
-```bash
-grep -rEo "sk-ant-|AKIA[0-9A-Z]{16}|ghp_|PRIVATE KEY|/Users/|VITE_" mcp/dist/package | head
-```
-
-Expect no output (the guides' `/Users/you/` placeholder aside).
-
-## 3. Versions
-
-Set `SERVER_VERSION` in `web/src/lib/mcp/tool.ts` (the only place: the package, the manifest and the catalogue read it), regenerate `docs/TOOLS.md` (`node mcp/dist/package/server.js --catalog > mcp/docs/TOOLS.md`) and add the entry to [CHANGELOG.md](CHANGELOG.md). See [VERSIONING.md](VERSIONING.md).
-
-## 4. npm
-
-Requires the `@stabileo` scope on npm (not registered at the time of writing). Publish from CI with provenance, so the package is tied to the commit and workflow that built it:
-
-```bash
-npm publish mcp/dist/stabileo-mcp-<v>.tgz --access public --provenance --tag beta
-```
-
-Betas go out under the `beta` tag so `npx @stabileo/mcp` does not pick them until promoted (`npm dist-tag add @stabileo/mcp@<v> latest`).
-
-## 4b. Signatures and provenance
-
-- npm: publish from a GitHub Actions job with `id-token: write` and `npm publish --provenance`; npm records the workflow, commit and runner, and `npm audit signatures` checks it after install.
-- .mcpb: sign it before attaching it to the release with `npx @anthropic-ai/mcpb@2.1.2 sign <file>.mcpb --cert <cert.pem> --key <key.pem>` (a code-signing certificate of Stabileo SAS; `mcpb verify` checks it), or, until there is one, attest it with GitHub's artifact attestations (`actions/attest-build-provenance`) so `gh attestation verify` ties the file to the commit.
-- Checksums: `checksums.json` and a `SHA256SUMS` of both files go on the release; the engine's SHA-256 is printed by `--version` on any installed copy.
-
-## 5. Claude Desktop extension
-
-Attach the `.mcpb` to the GitHub release of the same tag, with `checksums.json`. Submission to Anthropic's directory follows their review process; the manifest needs a privacy policy URL by then (`privacy_policies` in manifest 0.3).
-
-## 6. MCP Registry
-
-A `server.json` draft for when the package is on npm:
-
-```json
-{
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "com.stabileo/mcp",
-  "title": "Stabileo MCP Local",
-  "description": "Structural analysis of 3D frames and trusses with Stabileo's open-source engine, on your machine.",
-  "websiteUrl": "https://stabileo.com",
-  "repository": { "url": "https://github.com/lambdaclass/stabileo", "source": "github", "subfolder": "web/mcp" },
-  "version": "<v>",
-  "packages": [{ "registryType": "npm", "registryBaseUrl": "https://registry.npmjs.org", "identifier": "@stabileo/mcp", "version": "<v>", "transport": { "type": "stdio" } }]
-}
-```
-
-No `remotes` entry until a remote server exists. `npm run mcp:package` writes this file as `mcp/dist/server.json`, and the package's `mcpName` is already `com.stabileo/mcp`. The `com.stabileo` namespace is verified by DNS: a TXT record on stabileo.com with the public key the registry's publisher tool generates (`mcp-publisher login dns --domain stabileo.com`).
-
-## Decisions before the first publication
-
-- Register the `@stabileo` npm organisation and decide who holds publish rights.
-- Confirm the registry namespace `com.stabileo/mcp` and add the DNS TXT record for it.
-- Publish the privacy policy at a URL ([PRIVACY.md](PRIVACY.md) is the draft) and name the contact addresses.
-- Approve the AGPL-3.0 for the package (the app's licence) and the bundled notices.
-- Decide whether `stabileo.com/mcp` goes up with the release ([LANDING.md](LANDING.md)).
+Anthropic's directory stopped taking `.mcpb` files. It lists remote servers and plugins. A plugin can start `npx -y @stabileo/mcp@<v>` in Claude Code and Cowork, not in the chat of Claude Desktop, and has to live in a repository of fewer than 10,000 files and 256 MB, which this one exceeds. `npm run mcp:package` writes it to `mcp/dist/plugin/`, ready for a small repository of its own once the version is on npm.

@@ -1,0 +1,219 @@
+# Releases Stabileo MCP from a commit of main: builds it twice without caches, tests the package on
+# three systems, attests it, stages it on npm and drafts the GitHub release. Nothing is public until
+# a person approves the staged version on npm and publishes the draft (web/mcp/docs/PUBLISHING.md).
+# npm trusts this file by name: renaming it stops publication.
+name: MCP Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, as written in the server and its changelog
+        required: true
+        type: string
+      dry_run:
+        description: Do everything but attest, stage and draft
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency:
+  group: mcp-release
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      dist_tag: ${{ steps.plan.outputs.dist_tag }}
+      tag: ${{ steps.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: The version, its documents, the commit and npm agree
+        id: plan
+        env:
+          VERSION: ${{ inputs.version }}
+        run: node web/mcp/release.mjs plan "$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  candidates:
+    name: Candidates
+    needs: plan
+    permissions:
+      contents: read
+    uses: ./.github/workflows/mcp-install.yml
+    with:
+      release: true
+
+  rebuild:
+    name: Same bytes on another machine
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      EXPECT_COMMIT: ${{ github.sha }}
+    outputs:
+      tgz_sha256: ${{ steps.candidates.outputs.tgz_sha256 }}
+      mcpb_sha256: ${{ steps.candidates.outputs.mcpb_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: candidates
+        uses: ./.github/actions/mcp-candidates
+        with:
+          cache: 'false'
+
+  approve-bytes:
+    name: One build, two witnesses
+    needs: [candidates, rebuild]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      EXPECT_COMMIT: ${{ github.sha }}
+      EXPECT_VERSION: ${{ inputs.version }}
+      EXPECT_TGZ_SHA256: ${{ needs.rebuild.outputs.tgz_sha256 }}
+      EXPECT_MCPB_SHA256: ${{ needs.rebuild.outputs.mcpb_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mcp-candidates
+          path: candidates
+      - name: The candidates tested are the ones both machines built
+        run: |
+          test -n "$EXPECT_TGZ_SHA256" && test -n "$EXPECT_MCPB_SHA256"
+          node web/mcp/verify.mjs candidates
+
+  attest:
+    name: Attest
+    needs: approve-bytes
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mcp-candidates
+          path: candidates
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            candidates/*.tgz
+            candidates/*.mcpb
+            candidates/server.json
+            candidates/BUILD.json
+            candidates/SHA256SUMS
+
+  npm-dry-run:
+    name: What npm would receive
+    needs: [plan, approve-bytes]
+    if: ${{ inputs.dry_run }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mcp-candidates
+          path: candidates
+      - env:
+          VERSION: ${{ inputs.version }}
+          DIST_TAG: ${{ needs.plan.outputs.dist_tag }}
+        run: npm publish "./candidates/stabileo-mcp-$VERSION.tgz" --access public --tag "$DIST_TAG" --dry-run
+
+  npm:
+    name: Stage on npm
+    needs: [plan, attest]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@stabileo/mcp
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mcp-candidates
+          path: candidates
+      - name: Hand the tested package to npm, waiting for a maintainer's approval
+        env:
+          VERSION: ${{ inputs.version }}
+          DIST_TAG: ${{ needs.plan.outputs.dist_tag }}
+        run: |
+          set -euo pipefail
+          printf '11.15.0\n%s\n' "$(npm --version)" | sort -V -C || { echo "npm $(npm --version) cannot stage a version: 11.15 or later is needed"; exit 1; }
+          npm stage publish "./candidates/stabileo-mcp-$VERSION.tgz" --access public --tag "$DIST_TAG" --provenance
+
+  draft:
+    name: Draft the GitHub release
+    needs: [plan, npm]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mcp-candidates
+          path: candidates
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          set -euo pipefail
+          node web/mcp/release.mjs notes "$VERSION" candidates/SHA256SUMS > notes.md
+          prerelease=(); case "$VERSION" in *-*) prerelease=(--prerelease) ;; esac
+          cd candidates
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --latest=false "${prerelease[@]}" \
+            --target "$GITHUB_SHA" --title "Stabileo MCP $VERSION" --notes-file ../notes.md \
+            "stabileo-mcp-$VERSION.mcpb" "stabileo-mcp-$VERSION.tgz" SHA256SUMS server.json BUILD.json

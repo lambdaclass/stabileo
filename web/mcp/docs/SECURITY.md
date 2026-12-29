@@ -48,7 +48,9 @@ What the beta protects against, how, and what is left open. Each item points to 
 - MCP SDK pinned at 1.32.2 (released 2026-10-23; 1.32.3 appeared the day of this audit and was not taken). `ajv` overridden to 8.20.0 for GHSA-2g4f-4pwh-qvx6. `npm audit --omit=dev`: 0 vulnerabilities at the time of the build.
 - The engine binary's SHA-256 is printed by `--version` and `--doctor`, written into every answer's provenance and into `checksums.json` next to the packages.
 - No install scripts in the package.
-- Open: the package is not signed and has no npm provenance attestation yet; publishing from CI with `npm publish --provenance` is proposed in [PUBLISHING.md](PUBLISHING.md).
+- Releases are built on GitHub's machines from a commit of `main`, twice, on two machines and without caches; the release stops unless both give the same bytes. The files tested on the three systems are the ones published.
+- npm receives the package from that workflow with a short-lived identity (no token is stored anywhere) and records which commit and workflow made it: `npm audit signatures` checks it. A maintainer approves each version with a second factor.
+- The `.mcpb` carries GitHub's attestation: `gh attestation verify <file> --repo lambdaclass/stabileo`. It has no code-signing certificate.
 
 ## Secrets
 
@@ -56,4 +58,4 @@ The bundle contains no credentials, tokens or keys: the server needs none. The b
 
 ## Reporting a problem
 
-Through GitHub issues at https://github.com/lambdaclass/stabileo/issues, or privately to the address Stabileo SAS sets for security reports [to be completed].
+Through GitHub issues at https://github.com/lambdaclass/stabileo/issues, or privately to contact@stabileo.com. Send anything that could harm someone's files or results privately.
