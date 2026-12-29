@@ -7,6 +7,8 @@ export const ES = 2e5;
 
 /** γb1 (6.1.2.3): 0.9 under permanent and long-term loads alone; the sheets do not know a combination's share of them, so they keep it in every one. */
 export const GAMMA_B1 = 0.9;
+/** εb1,red of the two-line diagram (6.1.4). */
+const EPS_B1_RED = 0.0015;
 /** γb3 (6.1.2.3): members cast upright in lifts over 1.5 m. */
 export const GAMMA_B3 = 0.85;
 
@@ -53,7 +55,7 @@ export function tcvnMat(m: Materials, upright = false): TcvnMat {
   const xdMax = 1 / (1 + rs / ES / Math.min(ecu, 0.0035));
   return {
     B: m.fc, rsn: m.fy, rb, rbt: rbt0 * GAMMA_B1, rbSer, rbtSer, eb: eb * 1000, rs, rsc, rsw,
-    sigmaC: rb, lambda, ec2: 0.002, ecu: Math.min(ecu, 0.0035), fyd: rs, fydc: rsc, es: ES, xdMax, xiR: lambda * xdMax,
+    sigmaC: rb, lambda, law: { peak: rb, ec2: EPS_B1_RED, n: 1 }, ec2: 0.002, ecu: Math.min(ecu, 0.0035), fyd: rs, fydc: rsc, es: ES, xdMax, xiR: lambda * xdMax,
   };
 }
 

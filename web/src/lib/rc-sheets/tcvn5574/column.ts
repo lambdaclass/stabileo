@@ -169,7 +169,7 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
     {
       title: 'rcSheets.g.interaction',
       steps: [
-        { label: 'rcSheets.nbr6118.s.method', formula: `εb2 = ${fmt(t.ecu * 1000, 1)} ‰; Rb·b·x, x = ${fmt(t.lambda, 1)}·xel; −Rs ≤ σs = Es·εs ≤ Rsc (8.1.2)`, value: '' },
+        { label: 'rcSheets.nbr6118.s.method', formula: `εb2 = ${fmt(t.ecu * 1000, 1)} ‰; C = ∫σb dA, σb = Rb·εb/1.5 ‰ ≤ Rb (6.1.4); −Rs ≤ σs = Es·εs ≤ Rsc (8.1.2)`, value: '' },
         { label: 'rcSheets.s.tuples', formula: '(N, η·Mx, η·My), e0 ≥ ea', value: String(results.reduce((s, r) => s + r.tuples.length, 0)) },
         { label: 'rcSheets.is456.s.emin', formula: 'ea = max(ℓ/600; h/30; 10 mm) (8.1.2.2)', value: `${fmt((gov?.x.ea ?? 0) * 1000, 0)} · ${fmt((gov?.y.ea ?? 0) * 1000, 0)} mm` },
         { label: 'rcSheets.s.rhoReq', formula: 'μ = As,tot/(b·h)', value: `${pct(ast)} % → ${fmt(ast)} cm²`, ok: !impossible },

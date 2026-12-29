@@ -136,7 +136,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     {
       title: 'rcSheets.g.wallFlexure',
       steps: [
-        { label: 'rcSheets.nbr6118.s.method', formula: `εb2 = ${fmt(t.ecu * 1000, 1)} ‰; Rb·b·x; −Rs ≤ σs = Es·εs ≤ Rsc (8.1.2)`, value: '' },
+        { label: 'rcSheets.nbr6118.s.method', formula: `εb2 = ${fmt(t.ecu * 1000, 1)} ‰; C = ∫σb dA, σb = Rb·εb/1.5 ‰ ≤ Rb (6.1.4); −Rs ≤ σs = Es·εs ≤ Rsc (8.1.2)`, value: '' },
         { label: 'rcSheets.s.wallBoundary', formula: 'As (N, M)', value: ad.boundary && ad.boundary.count > 0 ? `${ad.boundary.count} Ø${ad.boundary.diameter}` : '—' },
         { label: 'rcSheets.s.wallPM', formula: 'Mult(N) ≥ M', value: `${fmt(Math.max(0, ...ev.pm), 3)} (${d.combos[ipm]?.combo ?? ''})`, ok: ev.pm.every(ok1) },
         { label: 'rcSheets.tcvn5574.s.eta', formula: 'η = 1/(1 − N/Ncr), ℓ0 = 0.8·hw; e0 ≥ max(hw/600; t/30; 10 mm)', value: Number.isFinite(ev.eta) ? `η = ${fmt(ev.eta, 3)}` : 'N ≥ Ncr', ok: Number.isFinite(ev.eta) },
