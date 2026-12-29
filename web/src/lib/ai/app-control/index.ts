@@ -35,7 +35,7 @@ export const commandDocs = (): AppCommandDoc[] =>
   appCommands().map(({ id, says, takes, needs }) => ({ id, says, ...(takes ? { takes } : {}), ...(needs ? { needs } : {}) }));
 
 export interface StepDone { command: string; label: string; ok: boolean; error?: string; data?: Record<string, unknown> }
-export interface AppReport { done: StepDone[]; stays: boolean }
+export interface AppReport { done: StepDone[]; stays: boolean; /** A step gave a reading the person is to be told. */ read: boolean }
 
 /** The chat back on screen, where a command took its place to run. */
 export function showChat(): void {
@@ -68,7 +68,7 @@ const untilStopped = (signal?: AbortSignal): Promise<null> => new Promise((resol
 export async function runApp(call: AppCall, host: ChatHost, still: () => boolean, signal?: AbortSignal): Promise<AppReport> {
   const stopped = untilStopped(signal);
   const done: StepDone[] = [];
-  let stays = false;
+  let stays = false, read = false;
   for (const step of call.steps) {
     // Read again at each step: what one opens or solves changes what the next may do.
     const c = appCommands().find((x) => x.id === step.command);
@@ -78,10 +78,11 @@ export async function runApp(call: AppCall, host: ChatHost, still: () => boolean
     if (!end) break;
     done.push({ command: c.id, label: c.label, ok: end.ok, ...(end.error ? { error: end.error } : {}), ...(end.data ? { data: end.data } : {}) });
     stays = !!end.stays;
+    read ||= end.ok && !!c.reads;
     if (!end.ok || !still() || signal?.aborted) break;
   }
-  if (still() && (call.then !== null || !stays)) showChat();
-  return { done, stays };
+  if (still() && (call.then !== null || read || !stays)) showChat();
+  return { done, stays, read };
 }
 
 /** What the assistant is told once its steps ran, to go on from there. */

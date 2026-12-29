@@ -17,6 +17,7 @@ import { resultsStore } from '../../store/results.svelte';
 import { steelSheets } from '../../store/steel-sheets.svelte';
 import { CATEGORY_STATES, VIEW_CATEGORIES, viewCategories, type CategoryState, type ViewCategory } from '../../store/view-categories.svelte';
 import type { FixRun } from '../../steel-sheets/fix';
+import type { SheetMember } from '../../steel-sheets/checkers';
 import type { SteelSheet } from '../../steel-sheets/sheet';
 import { oneOf } from '../capabilities/changes/kinds';
 import { correctSteelRun, type SheetOutcome, verifySteelRun } from '../steel-run';
@@ -33,14 +34,21 @@ const HELD = {
   scope: 'are outside what the checks cover', excluded: 'are left out of the sheet', other: 'are held for another reason: steelSheets shows which',
 } as const;
 
+const COUNTS = new Set(['ok', 'fail', 'total', 'pending']);
+/** Each reason the sheet holds members back, with how many: one it gains later is told by its name, never left out of the count's reasons. */
+export function heldSaid(coverage: Readonly<Record<string, number>>): string[] {
+  return Object.entries(coverage).filter(([k, n]) => !COUNTS.has(k) && n > 0).map(([k, n]) => `${n} ${(HELD as Record<string, string>)[k] ?? `are held (${k}): steelSheets shows why`}`);
+}
+
 function sheetFacts(sheet: SteelSheet): Record<string, unknown> {
   const c = steelCoverage(sheet), all = sheet.groups.flatMap((g) => g.members.map((m) => ({ m, profile: g.sectionName })));
   const worst = all.filter(({ m }) => (m.ratio ?? 0) > 0).sort((a, b) => b.m.ratio! - a.m.ratio!).slice(0, 8).map(({ m, profile }) => {
     const g = m.governing;
     return { member: m.elementId, profile, ratio: m.ratio, ...(g ? { governs: `${g.titleKey ? t(g.titleKey) : g.title}, ${g.code} ${g.clause}` } : {}) };
   });
-  const why = (Object.keys(HELD) as Array<keyof typeof HELD>).filter((k) => c[k] > 0).map((k) => `${c[k]} ${HELD[k]}`);
-  const reasons = [...new Set(all.filter(({ m }) => m.verdict !== 'ok' && m.verdict !== 'fail').flatMap(({ m }) => m.reasons.map((r) => te(r))))].slice(0, 4);
+  const why = heldSaid(c);
+  const unread = (m: SheetMember) => m.rows.filter((r) => r.status === 'unsupported' || r.status === 'notVerified');
+  const reasons = [...new Set(all.filter(({ m }) => m.verdict !== 'ok' && m.verdict !== 'fail').flatMap(({ m }) => [...m.reasons.map((r) => te(r)), ...unread(m).flatMap((r) => (r.derivationMessages ?? []).map((d) => te(d))), ...unread(m).map((r) => (r.titleKey ? t(r.titleKey) : r.title))]))].slice(0, 6);
   return {
     code: sheet.code, ...readOn(), verify: c.ok, fail: c.fail, notVerified: c.pending, ...(c.pending ? { notVerifiedWhy: why, ...(reasons.length ? { reasons } : {}) } : {}),
     members: c.total, worst, testing: t('rcSheets.testingNotice'),
@@ -114,10 +122,10 @@ const viewLayer = (): AppCommand => ({
 
 const own = (): AppCommand[] => [
   viewLayer(),
-  { id: 'check_steel', label: t('steelSheet.cmd'), says: 'verify every steel member with the project\'s code: utilisation, what fails and why', onModel: true, run: checkSteel },
-  { id: 'size_steel', label: t('proRibbon.cmdSteelProfiles'), says: 'change the steel profiles that fail, round after round, until they verify', onModel: true, run: sizeSteel },
-  { id: 'lighten_steel', label: t('proRibbon.cmdSteelProfiles'), says: 'give lighter profiles to the groups far under their capacity, and keep them verifying', onModel: true, run: lightenSteel },
-  ...(__PUBLIC_FEATURES__.proRcSheets ? [{ id: 'design_concrete', label: t('rcSheets.design'), says: 'design the reinforcement of every concrete beam, column, slab, wall and footing in the concrete sheets, with the project\'s code: how many verify, what fails and the size that would verify; rcSheets shows the bars', onModel: true, run: designConcrete }] : []),
+  { id: 'check_steel', label: t('steelSheet.cmd'), says: 'verify every steel member with the project\'s code: utilisation, what fails and why', onModel: true, run: checkSteel, reads: true },
+  { id: 'size_steel', label: t('proRibbon.cmdSteelProfiles'), says: 'change the steel profiles that fail, round after round, until they verify', onModel: true, run: sizeSteel, reads: true },
+  { id: 'lighten_steel', label: t('proRibbon.cmdSteelProfiles'), says: 'give lighter profiles to the groups far under their capacity, and keep them verifying', onModel: true, run: lightenSteel, reads: true },
+  ...(__PUBLIC_FEATURES__.proRcSheets ? [{ id: 'design_concrete', label: t('rcSheets.design'), says: 'design the reinforcement of every concrete beam, column, slab, wall and footing in the concrete sheets, with the project\'s code: how many verify, what fails and the size that would verify; rcSheets shows the bars', onModel: true, run: designConcrete, reads: true }] : []),
   useCodes(),
 ];
 

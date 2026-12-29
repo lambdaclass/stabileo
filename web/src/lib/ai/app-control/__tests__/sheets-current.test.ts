@@ -8,7 +8,11 @@ import { designData } from '../../../store/design-data';
 import { fireChecks } from '../../../store/fire';
 import { regulationsStore } from '../../../store/regulations.svelte';
 import { steelSheets } from '../../../store/steel-sheets.svelte';
+import { STEEL_SHEET_CODES } from '../../../steel-sheets/codes';
 import { parseAppCall } from '../../capabilities/app-tool';
+import { runAppTurn } from '../../app-turn';
+import { runReview } from '../../flow/review-run';
+import { heldSaid } from '../pro';
 import { commandDocs, runApp } from '..';
 
 const written = vi.hoisted(() => ({ files: [] as Array<{ filename: string; sheets: string[] }> }));
@@ -118,6 +122,48 @@ describe('a reading is of the model as it is now, and says what it stands on', (
     expect(read.analysis).toBe('second order (P-Δ)');
     expect((read.notVerifiedWhy ?? []).filter((w) => w.includes('second-order'))).toEqual([]);
     expect(read.verify + read.fail).toBeGreaterThan(held.verify + held.fail);
+  });
+
+  it('the chat, the review and the workbook read one steel sheet, before and after the code changes', async () => {
+    await portal();
+    for (const code of ['cirsoc301-2018', 'aisc360-22'] as const) {
+      if (steelSheets.code !== code) expect(await run('use_codes', { steel: code })).toMatchObject({ ok: true });
+      const chat = await steelOf();
+      const review = (await runReview({ signal: new AbortController().signal, still: () => true, tell: () => {} }))!;
+      const sheet = steelSheets.sheet!, ratios = sheet.groups.flatMap((g) => g.members.map((m) => m.ratio ?? 0));
+      expect(sheet.code).toBe(code);
+      expect(chat.code).toBe(code);
+      expect(chat.worst[0]!.ratio).toBe(Math.max(...ratios));
+      expect(review.utilization!.ratio).toBe(Math.max(...sheet.groups.map((g) => g.ratio ?? 0)));
+      expect(review.steelSheet).toMatchObject({ code: STEEL_SHEET_CODES[code].name, checked: chat.verify + chat.fail, total: chat.members });
+      const before = written.files.length;
+      expect(await run('export_sheet', { sheet: 'steel' })).toMatchObject({ ok: true });
+      expect(written.files).toHaveLength(before + 1);
+      expect(steelSheets.sheet).toBe(sheet);
+    }
+  });
+
+  it('a reading is told to the assistant even when it asked for nothing after the steps, and a step that only shows is not', async () => {
+    await portal();
+    const chat = { shown: true, messages: [] as Array<{ text: string }> };
+    const said = await runAppTurn(chat as never, parseAppCall({ steps: ['check_steel'] }, commandDocs()), host, 0);
+    expect(said).toContain('- check_steel: done {"code":"cirsoc301-2018"');
+    expect(said).toContain('tell the person what came out');
+    expect(await runAppTurn(chat as never, parseAppCall({ steps: [{ command: 'show_on_canvas', settings: { what: 'grid', on: true } }] }, commandDocs()), host, 0)).toBeNull();
+    expect(await runAppTurn(chat as never, parseAppCall({ steps: [{ command: 'set_fire', settings: { rMinutes: 30 } }] }, commandDocs()), host, 0)).toBeNull();
+    expect(await runAppTurn(chat as never, parseAppCall({ steps: [{ command: 'check_sheet', settings: { sheet: 'fire' } }] }, commandDocs()), host, 0)).toContain('"sheet":"fire"');
+  });
+
+  it('a composite spec wrapped in its kind is read as the spec', async () => {
+    const { beam } = await portal();
+    expect(await run('set_composite', { where: { ids: [beam] }, as: 'beam', with: { beam: { fc: 30, bEff: 1.5, tc: 0.12 } } })).toMatchObject({ ok: true, data: { members: 1 } });
+    expect(modelStore.elements.get(beam)).toMatchObject({ composite: { kind: 'beam', fc: 30, bEff: 1.5, tc: 0.12 } });
+  });
+
+  it('a reason the sheet gains for holding members back is told by its name, with its count', () => {
+    expect(heldSaid({ ok: 3, fail: 1, secondOrder: 2, data: 0, scope: 0, stays: 4, excluded: 0, other: 0, total: 10, pending: 6 })).toEqual([
+      expect.stringMatching(/^2 need second-order moments/), '4 are held (stays): steelSheets shows why',
+    ]);
   });
 
   it('fire is read at the ratio of the steel sheet without the steel having been asked for first', async () => {
