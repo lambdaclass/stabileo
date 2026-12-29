@@ -212,7 +212,7 @@
     hides itself and the header keeps its own close button.
   -->
   <div class="bp-sheet-top">
-    <SheetGrab storageKey={panel === 'ai' ? 'stabileo-ai-sheet-vh' : 'stabileo-basic-sheet-vh'} initial={panel === 'ai' ? AI_SHEET_VH : undefined} />
+    <SheetGrab storageKey={panel === 'ai' ? 'stabileo-ai-sheet-vh' : 'stabileo-basic-sheet-vh'} initial={panel === 'ai' ? AI_SHEET_VH : undefined} onclose={onClose} />
     <button
       class="bp-grab-close"
       onclick={onClose}
@@ -478,7 +478,8 @@
     .basic-panel {
       position: fixed;
       top: auto;
-      bottom: var(--st-keyboard-h, 0px);
+      --st-sheet-bottom: var(--st-phone-bar-h);
+      bottom: max(var(--st-sheet-bottom), var(--st-keyboard-h, 0px));
       left: 0;
       right: 0;
       /* Beats the inline `style:width` the drag handle writes, which is a
@@ -487,7 +488,7 @@
       /* Written by `SheetGrab` as the reader drags; the token in
          `styles/tokens.css` is the value it starts from. `.app-body` reserves
          exactly this much, so the canvas is the size it appears to be. */
-      height: min(var(--st-sheet-h), calc(100dvh - var(--st-keyboard-h, 0px) - var(--st-app-header-h, 54px)));
+      height: min(var(--st-sheet-h), calc(100dvh - max(var(--st-phone-bar-h), var(--st-keyboard-h, 0px)) - var(--st-app-header-h, 54px) - var(--st-phone-bar-top-h)));
       max-height: var(--st-sheet-h);
       z-index: 60;
       border-left: none;

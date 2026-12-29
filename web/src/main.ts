@@ -6,6 +6,7 @@ import './styles/tokens.css';
 // After the tokens, which it reads, and global because the rows it governs
 // live in several components with scoped styles. See the file's own header.
 import './styles/touch-density.css';
+import './styles/card-table.css';
 import './styles/pro-kit.css';
 import './styles/panel-scrollbars.css';
 import './styles/mobile-sheet.css';

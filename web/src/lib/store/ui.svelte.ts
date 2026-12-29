@@ -1,3 +1,4 @@
+import type { PhoneBarSide } from '../ui/phone-bar';
 import { reinforcementSheets, unifiedPlates } from '../features';
 // UI state store
 
@@ -474,6 +475,7 @@ function createUIStore() {
    * reach all of them at once.
    */
   const savedDensity = hasLocalStorage() ? localStorage.getItem('stabileo-touch-density') : null;
+  let phoneBarSide = $state<PhoneBarSide>(hasLocalStorage() && localStorage.getItem('stabileo-phone-bar') === 'bottom' ? 'bottom' : 'top');
   let touchDensity = $state<TouchDensity>(savedDensity === 'comfortable' ? 'comfortable' : 'compact');
 
   /*
@@ -1228,6 +1230,12 @@ function createUIStore() {
     set showTooltips(v: boolean) {
       showTooltips = v;
       if (hasLocalStorage()) localStorage.setItem('stabileo-tooltips', String(v));
+    },
+
+    get phoneBarSide() { return phoneBarSide; },
+    set phoneBarSide(v: PhoneBarSide) {
+      phoneBarSide = v;
+      if (hasLocalStorage()) localStorage.setItem('stabileo-phone-bar', v);
     },
 
     get touchDensity() { return touchDensity; },

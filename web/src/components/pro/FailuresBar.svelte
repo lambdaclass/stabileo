@@ -1,22 +1,31 @@
 <script lang="ts">
   import { t, tpn } from '../../lib/i18n';
+  import { proPhoneStage } from '../../lib/pro/phone-stage.svelte';
+  import { uiStore } from '../../lib/store/ui.svelte';
   import { failingNow, failingStale } from '../../lib/store/failing-members.svelte';
 
   /** What fails in the sheets, by family, always at the foot of the screen; each opens its rows that fail. */
-  let { foot = false }: { foot?: boolean } = $props();
+  let { foot = false, quiet = false }: { foot?: boolean; /** Not there while nothing fails. */ quiet?: boolean } = $props();
   const chips = $derived(failingNow());
   const stale = $derived(failingStale());
   const total = $derived(chips?.reduce((n, c) => n + c.fail, 0) ?? 0);
+
+  function show(open: () => void) {
+    open();
+    if (!uiStore.isMobile) return;
+    proPhoneStage.settle();
+    uiStore.rightDrawerOpen = true;
+  }
 </script>
 
-{#if chips && (total > 0 || foot)}
+{#if chips && (total > 0 || (foot && !quiet))}
   <div class="fb" class:foot class:stale role="status" data-testid="failures-bar" data-failing={total} title={stale ? t('rcSheets.stale') : undefined}>
     {#if total === 0}
       <span class="fb-ok">✓ {tpn('rcSheets.countFailing', 0)}</span>
     {:else}
       <strong>✗ {tpn('rcSheets.countFailing', total)}</strong>
       {#each chips as c (`${c.source}:${c.tab}`)}
-        <button type="button" onclick={c.open} aria-label={`${t(c.label)}: ${tpn('rcSheets.countFailing', c.fail)}`} data-testid={`failures-${c.source}-${c.tab}`}>{t(c.label)} <b>{c.fail}</b></button>
+        <button type="button" onclick={() => show(c.open)} aria-label={`${t(c.label)}: ${tpn('rcSheets.countFailing', c.fail)}`} data-testid={`failures-${c.source}-${c.tab}`}>{t(c.label)} <b>{c.fail}</b></button>
       {/each}
     {/if}
   </div>
@@ -29,6 +38,7 @@
   .fb.stale strong { color: var(--st-text-2); }
   .fb-ok { color: var(--st-text-2); }
   .fb button { flex: none; display: inline-flex; gap: 5px; align-items: center; padding: 1px 8px; border: 1px solid transparent; border-radius: var(--st-radius); background: var(--st-danger-bg); color: var(--st-text); font: inherit; cursor: pointer; }
+  @media (max-width: 767px) { .fb button { min-height: 36px; padding: 0 12px; } }
   .fb.stale button { background: var(--st-surface-3); }
   .fb button:hover { border-color: var(--st-danger); }
   .fb button:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 1px; }
