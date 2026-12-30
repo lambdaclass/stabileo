@@ -4658,9 +4658,11 @@ function createModelStore() {
     },
 
     updateLoadCaseType(id: number, type: LoadCaseType): void {
-      if (!_undoBatching) _pushUndo?.();
       const lc = model.loadCases.find(c => c.id === id);
-      if (lc) lc.type = type;
+      if (!lc || lc.type === type) return;
+      if (!_undoBatching) _pushUndo?.();
+      lc.type = type;
+      model.loadCases = [...model.loadCases];
     },
 
     addCombination(name: string, factors: Array<{ caseId: number; factor: number }>, origin?: LoadCombination['origin']): number {
@@ -4701,6 +4703,7 @@ function createModelStore() {
         if (combo.origin && !combo.origin.edited && method !== combo.method) combo.origin = { ...combo.origin, edited: true };
         if (method) combo.method = method; else delete combo.method;
       }
+      if (data.factors !== undefined || 'method' in data) model.combinations = [...model.combinations];
     },
 
     /**

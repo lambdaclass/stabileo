@@ -249,29 +249,34 @@ export function wallVerticalLap(r: WallRow, up: WallRow | undefined, dia: number
   return up ? Math.max(own, up.vLaps?.find((x) => x.dia === (upDia ?? wallUpDia(up, boundary)))?.lap ?? 0) : own;
 }
 
+/** How far a bar runs up into the storey above, m: the lap, or the whole of a storey with nothing over it that is shorter than the lap. */
+const reachAbove = (up: WallRow, lap: number): number => (up.stack && !up.stack.above ? Math.min(lap, up.height - up.cover) : lap);
+
 /**
  * A wall's vertical bar as its pieces, bottom first: hooked into the slab at the top storey; under a
  * storey, as `at` places it at the joint (`wallJoint`): cranked at 1:6 by `crank` (m) to lap beside its
  * mate over the larger lap of the two, or stopped straight when no bar above laps it. Without `at`,
  * the bar above stands right over it and the crank is one bar's diameter.
  */
-export function wallVerticalPieces(r: WallRow, up: WallRow | undefined, dia: number, boundary: boolean, horizontalDia: number, R: BendRules, at?: WallJointBar): { lap: number; crank: number; pieces: Array<{ shape: BarShape; count: number }> } {
+export function wallVerticalPieces(r: WallRow, up: WallRow | undefined, dia: number, boundary: boolean, horizontalDia: number, R: BendRules, at?: WallJointBar): { lap: number; reach: number; crank: number; pieces: Array<{ shape: BarShape; count: number }> } {
   if (up && at?.mate === null) {
     const own = wallVerticalLap(r, undefined, dia, boundary, horizontalDia);
-    return { lap: own, crank: 0, pieces: stockPieces(r.height - r.cover, own, dia, R, false) };
+    return { lap: own, reach: 0, crank: 0, pieces: stockPieces(r.height - r.cover, own, dia, R, false) };
   }
   const upDia = up ? at?.mateDia ?? wallUpDia(up, boundary) : 0;
   const lap = wallVerticalLap(r, up, dia, boundary, horizontalDia, up ? upDia : undefined);
-  if (!up) return { lap, crank: 0, pieces: stockPieces(r.height - r.cover, lap, dia, R, true) };
+  if (!up) return { lap, reach: 0, crank: 0, pieces: stockPieces(r.height - r.cover, lap, dia, R, true) };
   const crank = at ? at.crank : lapOffset(dia, upDia), mandrel = R.mandrel(dia, 'longitudinal');
-  const top = (l: number) => (crank > 1e-6 ? crankedBar(l - lap, crank, lap, dia, mandrel, 1 / CRANK_SLOPE) : straightBar(l, dia, R));
-  return { lap, crank, pieces: runPieces(r.height + lap, lap, dia, R, top) };
+  const reach = reachAbove(up, lap);
+  const top = (l: number) => (crank > 1e-6 ? crankedBar(l - reach, crank, reach, dia, mandrel, 1 / CRANK_SLOPE) : straightBar(l, dia, R));
+  return { lap, reach, crank, pieces: runPieces(r.height + reach, lap, dia, R, top) };
 }
 
-/** A dowel lapping an upper vertical of `dia` that no lower bar laps: straight, the governing lap below the floor and above it. */
-export function wallDowel(r: WallRow, up: WallRow, dia: number, horizontalDia: number, R: BendRules): { lap: number; shape: BarShape } {
+/** A dowel lapping an upper vertical of `dia` that no lower bar laps: straight, the governing lap below the floor and above it (`reachAbove`). */
+export function wallDowel(r: WallRow, up: WallRow, dia: number, horizontalDia: number, R: BendRules): { lap: number; reach: number; shape: BarShape } {
   const lap = wallVerticalLap(r, up, dia, false, horizontalDia, dia);
-  return { lap, shape: straightBar(2 * lap, dia, R) };
+  const reach = reachAbove(up, lap);
+  return { lap, reach, shape: straightBar(lap + reach, dia, R) };
 }
 
 export function wallHorizontalShapes(r: WallRow, det: WallDetail, R: BendRules): { horizontal: BarShape; ubar: BarShape | null } {
@@ -279,6 +284,18 @@ export function wallHorizontalShapes(r: WallRow, det: WallDetail, R: BendRules):
   if (det.ends.kind === 'ubar') return { horizontal: lapped(straight(len, hd, R), r.hLap), ubar: uBar(r.thickness - 2 * r.cover - hd / 1000, det.ends.lap, hd, R.mandrel(hd, 'longitudinal')) };
   return { horizontal: lapped(hookedStraight(0, len, 0, hd, R.mandrel(hd, 'longitudinal'), [true, true], 1, R.extension(hd, 90, 'longitudinal')), r.hLap), ubar: null };
 }
+
+/**
+ * Which way a horizontal's end hooks turn at height `z`: up into the storey above, or down into what
+ * the last storey stands on, all of one wall the same way so they do not meet; in a wall with
+ * nothing over or under it, down only where its top leaves them no room.
+ */
+export const wallHookTurn = (r: WallRow, up: WallRow | undefined, horizontal: BarShape, z: number): 1 | -1 => {
+  if (up) return 1;
+  if (r.stack?.below || r.onFooting) return -1;
+  const hook = Math.max(...horizontal.pts.map((p) => p[1]));
+  return z + hook <= r.height - r.cover || z - hook < r.cover ? 1 : -1;
+};
 
 export const wallHoop = (r: WallRow, det: WallDetail, R: BendRules): BarShape | null => {
   const t = det.boundary?.ties;

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
   import { t, tp } from '../lib/i18n';
   import { uiStore } from '../lib/store/ui.svelte';
   import { containmentDismissal } from '../lib/store/containment-dismissal.svelte';
@@ -12,7 +12,7 @@
   import { belowFloatingBar } from '../lib/store/floating-bar.svelte';
 
   type Finding = { code: string; severity: string; phase?: string; value?: number; message: string };
-  let { disposition, diagnostics = [], children, preserveModel = false, extra = [], actions: rowActions, onDiagnostics }: {
+  let { disposition, diagnostics = [], children, preserveModel = false, extra = [], actions: rowActions, onDiagnostics, onDismiss }: {
     preserveModel?: boolean; disposition: { refused: boolean; messages: string[] }; diagnostics?: readonly Finding[]; children?: Snippet;
     /** The app's own notices beside the engine's: results out of date, features under review. */
     extra?: readonly ResultNotice[];
@@ -20,6 +20,8 @@
     actions?: Snippet<[NoticeKind]>;
     /** Opens the diagnostics, where every notice stays once this is closed. */
     onDiagnostics?: () => void;
+    /** The reader closed the notices. */
+    onDismiss?: () => void;
   } = $props();
 
   const grouped = $derived(diagnostics.length || !disposition.messages.length ? groupKnownIssues(diagnostics, knownIssueMessage)
@@ -31,7 +33,7 @@
   const summaryOf = (n: ResultNotice) => n.summary ?? t(`notices.kind.${n.kind}`);
   let open = $state(false);
   // A warning is read without opening it; an informative notice is its name, and so is any once open, its sentence being below.
-  const headlineOf = (n: ResultNotice) => (n.level === 'info' || open ? t(`notices.label.${n.kind}`) : summaryOf(n));
+  const headlineOf = (n: ResultNotice) => (n.level === 'info' || open ? n.label ?? t(`notices.label.${n.kind}`) : summaryOf(n));
   const headline = $derived(notices.length === 1 ? headlineOf(notices[0]!) : tp('notices.count', { n: notices.length }));
   let shown = '';
   let held = $state(false);
@@ -48,6 +50,12 @@
   function toggle() {
     open = !open;
     if (open && solveProgress.now?.phase === 'done') solveProgress.dismiss();
+  }
+  /** The app's own notices may go once closed, and the rest must stay closed without them. */
+  async function dismiss() {
+    if (onDismiss) { onDismiss(); await tick(); }
+    containmentDismissal.dismiss(messages);
+    held = false;
   }
   const timer = noticeTimer(() => containmentDismissal.dismiss(messages));
   $effect(() => {
@@ -66,7 +74,7 @@
       <span class="cn-dot" aria-hidden="true"></span>
       <span class="cn-headline" data-testid="containment-headline">{headline}</span>
       <button class="cn-toggle" aria-expanded={open} onclick={toggle} data-testid="containment-toggle">{open ? t('containment.less') : notices.length > 1 ? `${t('containment.more')} (${notices.length})` : t('containment.more')}</button>
-      <button class="cn-close" aria-label={t('toast.dismiss')} title={t(uiStore.analysisMode === 'pro' ? 'containment.dismissHintPro' : 'containment.dismissHintBasic')} onclick={() => { containmentDismissal.dismiss(messages); held = false; }} data-testid="containment-dismiss">×</button>
+      <button class="cn-close" aria-label={t('toast.dismiss')} title={t(uiStore.analysisMode === 'pro' ? 'containment.dismissHintPro' : 'containment.dismissHintBasic')} onclick={dismiss} data-testid="containment-dismiss">×</button>
     </div>
     {#if !open && rowActions && actionable.length}
       <div class="cn-lasting">{#each actionable as notice (notice.kind)}{@render rowActions(notice.kind)}{/each}</div>
