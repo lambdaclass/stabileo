@@ -25,6 +25,15 @@
 import type { Element, Load } from './model.svelte';
 import { reverseDistributedLoad, reversePointLoad, carryThermal, carryPrestress } from '../model/loads/member-load-carry';
 import { hasExplicitLocalY } from '../model/element-3d-metadata';
+import { memberLoadGeometry } from '../model/edit/member-split';
+import type { SteelBracing } from '../engine/steel/flange-bracing';
+import type { ModelData } from '../engine/solver-service';
+
+/** Where a member's flanges are held, measured from its other end. */
+export function reverseBracing(held: SteelBracing, L: number): SteelBracing {
+  const turn = (h: SteelBracing['top']) => (Array.isArray(h) ? h.map((x) => Math.round((L - x) * 1e9) / 1e9).sort((a, b) => a - b) : h);
+  return { ...held, ...(held.top !== undefined ? { top: turn(held.top) } : {}), ...(held.bottom !== undefined ? { bottom: turn(held.bottom) } : {}) };
+}
 
 interface ReversibleModel {
   nodes: Map<number, { x: number; y: number; z?: number }>;
@@ -39,6 +48,7 @@ export function reverseElementInModel(model: ReversibleModel, id: number, is3D =
   const ni = model.nodes.get(el.nodeI), nj = model.nodes.get(el.nodeJ);
   if (!ni || !nj) return false;
   const L = Math.hypot(nj.x - ni.x, nj.y - ni.y, (nj.z ?? 0) - (ni.z ?? 0));
+  const loadedL = is3D && el.offset ? memberLoadGeometry(model as unknown as ModelData).length(el) : L;
   const explicitY = hasExplicitLocalY(el);
 
   const next: Element = {
@@ -64,15 +74,13 @@ export function reverseElementInModel(model: ReversibleModel, id: number, is3D =
     const tc = el.tensionConnection;
     next.tensionConnection = { ...(tc.j ? { i: tc.j } : {}), ...(tc.i ? { j: tc.i } : {}) };
   }
-  if (el.bracing) {
-    const turn = (h: typeof el.bracing.top) => (Array.isArray(h) ? h.map((x) => Math.round((L - x) * 1e9) / 1e9).sort((a, b) => a - b) : h);
-    next.bracing = { ...el.bracing, ...(el.bracing.top !== undefined ? { top: turn(el.bracing.top) } : {}), ...(el.bracing.bottom !== undefined ? { bottom: turn(el.bracing.bottom) } : {}) };
-  }
+  if (el.bracing) next.bracing = reverseBracing(el.bracing, L);
   // The solver rotates by rollAngle + section.rotation. Compensate on this
   // member so reversing it does not rotate every member sharing the section.
   const sectionRotation = is3D ? (model.sections.get(el.sectionId)?.rotation ?? 0) : 0;
-  if (el.rollAngle !== undefined || sectionRotation !== 0) {
-    next.rollAngle = -(el.rollAngle ?? 0) - 2 * sectionRotation;
+  const nextRotation = is3D ? (model.sections.get(next.sectionId)?.rotation ?? 0) : 0;
+  if (el.rollAngle !== undefined || sectionRotation !== 0 || nextRotation !== 0) {
+    next.rollAngle = -(el.rollAngle ?? 0) - sectionRotation - nextRotation;
   }
   if (el.offset) {
     const turn = (v?: { x: number; y: number; z: number }) => {
@@ -91,7 +99,7 @@ export function reverseElementInModel(model: ReversibleModel, id: number, is3D =
   const span = (a: number | undefined, b: number | undefined) => {
     const out: { a?: number; b?: number } = {};
     if (a !== undefined || b !== undefined) {
-      const na = L - (b ?? L), nb = L - (a ?? 0);
+      const na = loadedL - (b ?? loadedL), nb = loadedL - (a ?? 0);
       if (na > 1e-12) out.a = na;
       if (b !== undefined || a !== undefined) out.b = nb;
     }
@@ -113,14 +121,14 @@ export function reverseElementInModel(model: ReversibleModel, id: number, is3D =
         const angle = !p.isGlobal && p.angle ? -p.angle : p.angle;
         return {
           type: 'pointOnElement',
-          data: { ...p, a: L - p.a, ...(angle !== undefined ? { angle } : {}), ...(p.px !== undefined ? { px: -p.px } : {}) },
+          data: { ...p, a: loadedL - p.a, ...(angle !== undefined ? { angle } : {}), ...(p.px !== undefined ? { px: -p.px } : {}) },
         };
       }
       case 'distributed3d':
-        return { type: 'distributed3d', data: reverseDistributedLoad(l.data, L, explicitY ? { sy: 1, sz: -1 } : { sy: -1, sz: 1 }) };
+        return { type: 'distributed3d', data: reverseDistributedLoad(l.data, loadedL, explicitY ? { sy: 1, sz: -1 } : { sy: -1, sz: 1 }) };
       case 'pointOnElement3d': {
         const sy = explicitY ? 1 : -1, sz = explicitY ? -1 : 1;
-        return { type: 'pointOnElement3d', data: reversePointLoad(l.data, L, { sy, sz }) };
+        return { type: 'pointOnElement3d', data: reversePointLoad(l.data, loadedL, { sy, sz }) };
       }
       case 'thermal':
         // An explicit Y reference keeps Y and reverses Z, an automatic one the other way round.

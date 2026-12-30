@@ -1,8 +1,9 @@
 /**
  * Reverse members: I becomes J. The section keeps its orientation (its local y is pinned to what
- * it was, so the web stays where it was), which reverses local x and so local z. Everything stated
+ * it was, so the web stays where it was), which reverses local x and so local z; a roll, and the
+ * section's own rotation, turn about the reversed x, so they change sign. Everything stated
  * per end or along the member follows: releases, joints, semi-rigid ends, offsets and a variable
- * member's two sections swap ends;
+ * member's two sections swap ends, and the points where its flanges are held are measured from the other;
  * member loads are mirrored along the length, and their local z components change sign — a
  * temperature gradient too, since it is stated across local z.
  *
@@ -16,7 +17,9 @@
  */
 import { modelStore } from '../../store/model.svelte';
 import { reverseDistributedLoad, reversePointLoad, carryThermal, carryPrestress } from '../loads/member-load-carry';
+import { reverseBracing } from '../../store/reverse-element';
 import { computeLocalAxes3D } from '../../engine/local-axes-3d';
+import { memberLoadGeometry } from './member-split';
 import { shouldEmbedFlat2DModelIn3D } from '../../engine/solver-service';
 
 export interface FlipReport { flipped: number[]; skipped: Array<{ id: number; reason: 'reinforced' | 'missing' }> }
@@ -34,8 +37,11 @@ export function flipMembers(ids: Iterable<number>): FlipReport {
       if (e.reinforcement) { report.skipped.push({ id, reason: 'reinforced' }); continue; }
       const P = (n: typeof a) => ({ x: n.x, y: n.y ?? 0, z: n.z ?? 0 });
       const localY = e.localYx !== undefined && e.localYy !== undefined && e.localYz !== undefined ? { x: e.localYx, y: e.localYy, z: e.localYz } : undefined;
-      const axes = computeLocalAxes3D(P(a) as never, P(b) as never, localY, e.rollAngle);
-      const L = axes.L;
+      const { ey, L: chord } = computeLocalAxes3D(P(a) as never, P(b) as never, localY);
+      const y = localY ?? { x: ey[0], y: ey[1], z: ey[2] };
+      const L = e.offset ? memberLoadGeometry(modelStore.model as never).length(e) : chord;
+      const rotation = (section: number) => modelStore.sections.get(section)?.rotation ?? 0;
+      const roll = (e.rollAngle ?? 0) + rotation(e.sectionId) + rotation(e.variableSection?.sectionJ ?? e.sectionId);
       const off = e.offset;
       const mirror = (v?: { x: number; y: number; z: number }) => (v && off?.frame === 'local' ? { x: -v.x, y: v.y, z: -v.z } : v);
       modelStore.updateElement(id, {
@@ -46,7 +52,8 @@ export function flipMembers(ids: Iterable<number>): FlipReport {
         ...(e.tensionConnection ? { tensionConnection: { ...(e.tensionConnection.j ? { i: e.tensionConnection.j } : {}), ...(e.tensionConnection.i ? { j: e.tensionConnection.i } : {}) } } : {}),
         ...(e.semiRigid ? { semiRigid: { ...(e.semiRigid.j ? { i: e.semiRigid.j } : {}), ...(e.semiRigid.i ? { j: e.semiRigid.i } : {}) } } : {}),
         ...(off ? { offset: { frame: off.frame, ...(off.j ? { i: mirror(off.j) } : {}), ...(off.i ? { j: mirror(off.i) } : {}) } } : {}),
-        localYx: axes.ey[0], localYy: axes.ey[1], localYz: axes.ey[2], rollAngle: 0,
+        ...(e.bracing ? { bracing: reverseBracing(e.bracing, chord) } : {}),
+        localYx: y.x, localYy: y.y, localYz: y.z, rollAngle: roll === 0 ? 0 : -roll,
       } as never);
       // Member loads along the reversed member.
       const next = modelStore.loads.map((l) => {
