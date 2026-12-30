@@ -245,6 +245,26 @@ test.describe('@smoke the model ribbon and the screen', () => {
     }
   });
 
+  test('the utilisation legend stands clear of the view\'s bar and of the axes, in a narrow viewer too', async ({ pro: page }) => {
+    await loadModel(page, 'rc-design-qa-8');
+    await solveModel(page);
+    await designAll(page);
+    await page.getByTestId('pr-stage-model').click();
+    const legend = page.getByTestId('overlay-legend');
+    for (const width of [1280, 1024, 1600]) {
+      await page.setViewportSize({ width, height: 720 });
+      await expect(legend).toBeVisible();
+      await expect.poll(async () => {
+        const a = (await legend.boundingBox())!, over: string[] = [];
+        for (const other of ['.viewport3d-wrapper .view-dock', '.viewport3d-wrapper .axis-gizmo']) {
+          const b = (await page.locator(other).first().boundingBox())!;
+          if (a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height) over.push(other);
+        }
+        return over;
+      }, { message: `at ${width} px` }).toEqual([]);
+    }
+  });
+
   test('a short window (560 px) keeps room for the viewer, and the rail scrolls as one', async ({ pro: page }) => {
     await loadModel(page, 'rc-design-qa-8');
     await designAll(page);

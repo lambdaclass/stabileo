@@ -1608,7 +1608,7 @@
   $effect(() => {
     if (sceneHeld()) return;
     void modelColours.version; void uiStore.elementColorMode; void uiStore.analysisMode; void colourGroups; void theme.current;
-    untrack(() => { syncElements(); syncShells(); syncSelection(); });
+    untrack(() => { syncElements(); syncShells(); syncSelection(); resultsCtx?.deformedSolids?.recolor(); });
     invalidate();
   });
 

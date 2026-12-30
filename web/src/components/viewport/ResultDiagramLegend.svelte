@@ -95,23 +95,19 @@
 {#if resultsStore.diagramType === 'verification' && (verificationStore.hasResults || verificationStore.hasDemandData)}
   <div class="diagram-legend verification-legend" data-testid="overlay-legend">
     <span class="legend-text legend-util-label">u = D/C</span>
-    {#each UTIL_BANDS as [r, label], i (label)}
-      <span class="legend-color" style:background={hex(verificationColor(r))} style:margin-left={i ? '6px' : null}></span>
-      <span class="legend-text">{label}</span>
+    {#each UTIL_BANDS as [r, label] (label)}
+      <span class="legend-item"><span class="legend-color" style:background={hex(verificationColor(r))}></span><span class="legend-text">{label}</span></span>
     {/each}
-    <span class="legend-sep">|</span>
-    <span class="legend-color legend-current" data-testid="overlay-legend-current" style:background={hex(verificationColor(0.3))}></span>
-    <span class="legend-text">{t('design.overlay.current')}</span>
-    <span class="legend-color legend-stale" data-testid="overlay-legend-stale"></span>
-    <span class="legend-text">&#8987; {t('design.overlay.stale')}</span>
-    <span class="legend-color legend-unavailable" data-testid="overlay-legend-unavailable" style:background={hex(VERIFICATION_UNAVAILABLE_COLOR)}></span>
-    <span class="legend-text">&#9675; {t('design.overlay.unavailable')}</span>
+    <span class="legend-item"><span class="legend-color" data-testid="overlay-legend-current" style:background={hex(verificationColor(0.3))}></span><span class="legend-text">{t('design.overlay.current')}</span></span>
+    <span class="legend-item"><span class="legend-color legend-stale" data-testid="overlay-legend-stale"></span><span class="legend-text">&#8987; {t('design.overlay.stale')}</span></span>
+    <span class="legend-item"><span class="legend-color" data-testid="overlay-legend-unavailable" style:background={hex(VERIFICATION_UNAVAILABLE_COLOR)}></span><span class="legend-text">&#9675; {t('design.overlay.unavailable')}</span></span>
   </div>
 {/if}
 
 <style>
   .diagram-legend {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
     background: color-mix(in srgb, var(--st-bg) 85%, transparent);
@@ -136,13 +132,11 @@
   }
 
   .legend-util-label { opacity: 0.75; margin-right: 2px; }
-  .legend-sep { color: var(--st-hair-strong); margin: 0 6px; font-size: 0.78rem; }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .verification-legend { gap: 4px 10px; }
   /* Stale = desaturated status colour + diagonal hatch, so "not current" reads
      without relying on hue alone. */
   .legend-stale {
-    margin-left: 6px;
     background: repeating-linear-gradient(45deg, var(--st-text-3) 0 3px, var(--st-hair-strong) 3px 6px);
   }
-  .legend-unavailable { margin-left: 6px; }
-  .legend-current { margin-left: 0; }
 </style>
