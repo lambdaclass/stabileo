@@ -27,6 +27,17 @@ export function detailedSlabIds(): Set<number> {
   return new Set(slabOutlines().filter((o) => DETAILED_SLABS.has(o.typology ?? '')).map((o) => o.id));
 }
 
+/** The colour of the slab, stair or wall these groups are: the selection's when one is picked, its kind's when elements are coloured by it, else none. */
+export function detailColour(groups: readonly number[]): number | undefined {
+  const picked = (id: number) => uiStore.selectedPlates.has(id)
+    || (modelStore.model.groups.get(id)?.members.quads ?? []).some((q) => uiStore.selectedShells.has(`q${q}`));
+  if (groups.some(picked)) return COLORS.elementSelected;
+  const d = modelStore.model.groups.get(groups[0]!)?.data as { kind?: string; typology?: string } | undefined;
+  if (!d || !byElement()) return undefined;
+  return modelColours.hex(d.kind === 'slab' || d.kind === 'wall' ? shellColourKey(d.kind, d.typology, d.kind === 'slab') : 'stair');
+}
+const tinted = (groups: readonly number[]) => { const color = detailColour(groups); return color === undefined ? {} : { color }; };
+
 /**
  * What the building draws beside its analysis model: with `asBuilt`, its detailed slabs and its
  * stairs as built; always, what carries nothing in the model and is a load instead (a stair put on
@@ -34,18 +45,16 @@ export function detailedSlabIds(): Set<number> {
  */
 export function buildingDetailSpecs(asBuilt = true): { slabs: SlabDetailSpec[]; stairs: StairDetailSpec[]; walls: WallDetailSpec[] } {
   const slabs: SlabDetailSpec[] = [];
-  const picked = (id: number) => uiStore.selectedPlates.has(id)
-    || (modelStore.model.groups.get(id)?.members.quads ?? []).some((q) => uiStore.selectedShells.has(`q${q}`));
   if (asBuilt) for (const o of slabOutlines()) {
     const ty = o.typology ?? '';
     if (!DETAILED_SLABS.has(ty)) continue;
     const data = modelStore.model.groups.get(o.id)?.data, angle = spanAngleOf(data);
     const d = data as { ribs?: SlabDetailSpec['ribs']; hollowCore?: SlabDetailSpec['hollowCore']; deck?: SlabDetailSpec['deck']; spanDirection?: 'x' | 'y'; precast?: { depth: number }; surface?: { zones?: SlabDetailSpec['zones'] } } | undefined;
     slabs.push({
-      outline: o.pts, holes: o.holes, top: o.z + o.rise, typology: ty, thickness: d?.precast?.depth ?? o.thickness,
+      id: o.id, outline: o.pts, holes: o.holes, top: o.z + o.rise, typology: ty, thickness: d?.precast?.depth ?? o.thickness,
       ...(d?.ribs ? { ribs: d.ribs } : {}), ...(d?.surface?.zones ? { zones: d.surface.zones } : {}), ...(d?.spanDirection ? { direction: d.spanDirection } : {}), ...(angle !== null ? { angle } : {}),
       ...(d?.hollowCore ? { hollowCore: d.hollowCore } : {}), ...(d?.deck ? { deck: d.deck } : {}),
-      ...(picked(o.id) ? { color: COLORS.elementSelected } : byElement() ? { color: modelColours.hex(shellColourKey('slab', ty, true)) } : {}),
+      ...tinted([o.id]),
     });
   }
   const stairs: StairDetailSpec[] = [];
@@ -55,10 +64,10 @@ export function buildingDetailSpecs(asBuilt = true): { slabs: SlabDetailSpec[]; 
     if (!c.asLoads && (!asBuilt || buildingView.stairs !== 'steps' || st.kind !== 'stair')) continue;
     const steps = buildingView.stairs === 'steps';
     stairs.push({
-      flights: st.layout.flights.map((f) => ({ a: f.a, b: f.b, zA: f.zA, zB: f.zB, kind: steps ? f.kind : 'ramp', ...(f.risers && steps ? { risers: f.risers } : {}) })),
+      id: st.id, parts: st.groups, flights: st.layout.flights.map((f) => ({ a: f.a, b: f.b, zA: f.zA, zB: f.zB, kind: steps ? f.kind : 'ramp', ...(f.risers && steps ? { risers: f.risers } : {}) })),
       landings: st.layout.landings.map((l) => ({ z: l.z, parts: l.parts })),
       width: c.width, waist: q?.thickness ?? c.asLoads?.waist ?? 0.15, ...(c.asLoads ? { asLoads: true } : {}),
-      ...(picked(st.id) ? { color: COLORS.elementSelected } : byElement() ? { color: modelColours.hex('stair') } : {}),
+      ...tinted(st.groups),
     });
   }
   const walls: WallDetailSpec[] = [];
@@ -66,7 +75,7 @@ export function buildingDetailSpecs(asBuilt = true): { slabs: SlabDetailSpec[]; 
     const d = g.data as { kind?: string; typology?: string; carried?: { a: WallDetailSpec['a']; b: WallDetailSpec['b']; z0: number; z1: number; thickness: number } } | undefined;
     if (d?.kind !== 'wall' || !d.carried) continue;
     const c = d.carried;
-    walls.push({ a: c.a, b: c.b, z0: c.z0, z1: c.z1, thickness: c.thickness, ...(picked(g.id) ? { color: COLORS.elementSelected } : byElement() ? { color: modelColours.hex(shellColourKey('wall', d.typology, false)) } : {}) });
+    walls.push({ id: g.id, a: c.a, b: c.b, z0: c.z0, z1: c.z1, thickness: c.thickness, ...tinted([g.id]) });
   }
   return { slabs, stairs, walls };
 }
@@ -81,7 +90,7 @@ export function asBuiltShellKeys(): Set<string> {
     for (const q of g?.members.plates ?? []) keys.add(`p${q}`);
   };
   for (const id of detailedSlabIds()) add(id);
-  if (buildingView.stairs === 'steps') for (const st of storedCirculations()) if (st.kind === 'stair') add(st.id);
+  if (buildingView.stairs === 'steps') for (const st of storedCirculations()) if (st.kind === 'stair') st.groups.forEach(add);
   return keys;
 }
 
