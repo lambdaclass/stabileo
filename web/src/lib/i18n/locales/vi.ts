@@ -20464,6 +20464,7 @@ const vi: Translations = {
   'codeCombos.none': "Dự án không có tổ hợp độ bền nào: thiết kế lấy tất cả tải trọng cùng lúc với hệ số 1, không nhân hệ số và không tổ hợp.",
   'codeCombos.off': "Danh sách đang dùng bỏ qua mọi tổ hợp độ bền: ở đây không có gì được thiết kế với tải trọng có hệ số. Hãy đánh dấu chúng trong danh sách tổ hợp mà thiết kế sử dụng.",
   'codeCombos.wind': "Tải trọng gió được nhập tay và các tổ hợp này nhân nó với {factor}. Còn phải xác nhận áp lực ở đúng mức mà hệ số đó yêu cầu và không thiếu hướng gió nào khác.",
+  'codeCombos.windNote': "Các tổ hợp này nhân tải trọng gió nhập tay với {factor}: áp lực được coi là chưa nhân hệ số. Nếu đã nhân rồi, kết quả thiên về an toàn. Nên kiểm tra không thiếu hướng gió nào khác.",
   'codeCombos.windWhy': "Có tiêu chuẩn cho gió ở mức độ bền và tổ hợp với 1,0; có tiêu chuẩn cho gió ở mức sử dụng và tổ hợp với 1,6: ví dụ CIRSOC 102-2025 và CIRSOC 102-2005. Chương trình không biết áp lực nhập tay được tính theo tiêu chuẩn nào.",
   'codeCombos.windOk': "Xác nhận gió",
   'codeCombos.pendingLong': "Tổ hợp hoặc gió chưa xác nhận",

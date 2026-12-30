@@ -1,5 +1,5 @@
 import { takeBackCompositeCases, addGeneratedCombinations } from './generated-combinations';
-import { codeStrength, combinationGaps, combinationsNotOf, factorsKey, isLinear, projectCombinationCode, strengthCombinations } from './combination-gaps.svelte';
+import { codeStrength, combinationGaps, combinationsNotOf, factorsKey, isLinear, projectCombinationCode, strengthCombinations, windNote } from './combination-gaps.svelte';
 import { patchOwnDesignData } from './design-data';
 import { modelStore } from './model.svelte';
 
@@ -22,6 +22,6 @@ export function useCodeCombinations(): number {
 
 /** The hand-typed wind stands at the level the project's code combines it at; another factor or another code asks again. */
 export function confirmWindByHand(): void {
-  const wind = combinationGaps().find((g) => g.kind === 'wind');
-  if (wind?.kind === 'wind') patchOwnDesignData({ windByHand: wind.mark });
+  const wind = combinationGaps().find((g) => g.kind === 'wind') ?? windNote();
+  if (wind) patchOwnDesignData({ windByHand: wind.mark });
 }

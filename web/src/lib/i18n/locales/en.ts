@@ -14882,6 +14882,7 @@ const en: Record<string, string> = {
   'codeCombos.none': "The project has no combinations for strength: the design takes every load together at factor 1, neither factored nor combined.",
   'codeCombos.off': "The active list leaves out every combination for strength: nothing here is designed with factored loads. Mark them under “Combinations used by design”.",
   'codeCombos.wind': "The wind was entered by hand and these combinations multiply it by {factor}. It has yet to be confirmed that the pressure is at the level that factor asks for and that no other wind direction is missing.",
+  'codeCombos.windNote': "These combinations multiply the wind entered by hand by {factor}: they take the pressure as not yet factored. If it already is, the result is on the safe side. Check that no other wind direction is missing.",
   'codeCombos.windWhy': "Some codes give the wind already factored, at strength level, and combine it with 1.0; others give it at service level and combine it with 1.6: CIRSOC 102-2025 and CIRSOC 102-2005, for example. The program does not know which one a pressure typed by hand was worked out with.",
   'codeCombos.windOk': "Confirm the wind",
   'codeCombos.pendingLong': "Combinations or wind not confirmed",

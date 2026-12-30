@@ -13835,6 +13835,7 @@ const tr: Translations = {
   'codeCombos.none': "Projede dayanım kombinasyonu yok: tasarım, tüm yükleri artırmadan ve birleştirmeden 1 katsayısıyla birlikte alıyor.",
   'codeCombos.off': "Etkin liste tüm dayanım kombinasyonlarını dışarıda bırakıyor: burada hiçbir şey artırılmış yüklerle tasarlanmadı. Tasarımın kullandığı kombinasyonlar listesinde bunları işaretleyin.",
   'codeCombos.wind': "Rüzgâr elle girildi ve bu kombinasyonlar onu {factor} ile çarpıyor. Basıncın bu katsayının istediği düzeyde olduğu ve başka bir rüzgâr yönünün eksik olmadığı henüz onaylanmadı.",
+  'codeCombos.windNote': "Bu kombinasyonlar elle girilen rüzgârı {factor} ile çarpıyor: basıncı henüz artırılmamış kabul ediyor. Basınç zaten artırılmışsa sonuç güvenli taraftadır. Başka bir rüzgâr yönünün eksik olmadığını kontrol edin.",
   'codeCombos.windWhy': "Bazı yönetmelikler rüzgârı dayanım düzeyinde, artırılmış olarak verir ve 1,0 ile birleştirir; bazıları işletme düzeyinde verir ve 1,6 ile birleştirir: örneğin CIRSOC 102-2025 ve CIRSOC 102-2005. Program, elle yazılan bir basıncın hangisiyle hesaplandığını bilmez.",
   'codeCombos.windOk': "Rüzgârı onayla",
   'codeCombos.pendingLong': "Kombinasyonlar veya rüzgâr onaylanmadı",

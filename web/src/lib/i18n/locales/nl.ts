@@ -13776,6 +13776,7 @@ const nl: Translations = {
   'codeCombos.none': "Het project heeft geen combinaties voor sterkte: het ontwerp neemt alle belastingen samen met factor 1, niet vermenigvuldigd en niet gecombineerd.",
   'codeCombos.off': "De actieve lijst laat alle combinaties voor sterkte weg: hier is niets ontworpen met rekenwaarden van de belastingen. Vink ze aan in de lijst van combinaties die het ontwerp gebruikt.",
   'codeCombos.wind': "De wind is met de hand ingevoerd en deze combinaties vermenigvuldigen hem met {factor}. Nog te bevestigen is dat de druk op het niveau ligt dat die factor vraagt en dat er geen andere windrichting ontbreekt.",
+  'codeCombos.windNote': "Deze combinaties vermenigvuldigen de met de hand ingevoerde wind met {factor}: ze nemen de druk als nog niet vermeerderd. Is dat al gebeurd, dan ligt het resultaat aan de veilige kant. Controleer of er geen andere windrichting ontbreekt.",
   'codeCombos.windWhy': "Sommige normen geven de wind al als rekenwaarde, op sterkteniveau, en combineren hem met 1,0; andere geven hem op gebruiksniveau en combineren hem met 1,6: bijvoorbeeld CIRSOC 102-2025 en CIRSOC 102-2005. Het programma weet niet met welke een met de hand ingevoerde druk is bepaald.",
   'codeCombos.windOk': "Wind bevestigen",
   'codeCombos.pendingLong': "Combinaties of wind niet bevestigd",

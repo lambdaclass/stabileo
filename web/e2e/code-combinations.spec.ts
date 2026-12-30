@@ -67,7 +67,8 @@ test.describe('@smoke Wind typed by hand', () => {
   test('asks for its level, and the answer is kept with the project after a reload', async ({ pro: page }) => {
     await column(page, [1, 2, 3]);
     await combosTab(page);
-    await expect(notice(page, 'wind')).toContainText('1,6');
+    await expect(notice(page, 'missing')).toBeVisible();
+    await expect(notice(page, 'wind')).toHaveCount(0);
     await page.getByTestId('code-combinations-use').click();
     await expect(notice(page, 'wind')).toContainText('1,0');
     await page.getByTestId('wind-by-hand-confirm').click();

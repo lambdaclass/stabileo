@@ -14140,6 +14140,7 @@ const it: Translations = {
   'codeCombos.none': "Il progetto non ha combinazioni di resistenza: il dimensionamento prende tutti i carichi insieme con coefficiente 1, senza amplificarli né combinarli.",
   'codeCombos.off': "L'elenco attivo lascia fuori tutte le combinazioni di resistenza: qui nulla è dimensionato con carichi amplificati. Selezionale nell'elenco delle combinazioni usate dal dimensionamento.",
   'codeCombos.wind': "Il vento è stato inserito a mano e queste combinazioni lo moltiplicano per {factor}. Resta da confermare che la pressione sia al livello richiesto da quel coefficiente e che non manchi un altro verso del vento.",
+  'codeCombos.windNote': "Queste combinazioni moltiplicano per {factor} il vento inserito a mano: considerano la pressione non ancora amplificata. Se lo è già, il risultato è a favore di sicurezza. Conviene verificare che non manchi un altro verso del vento.",
   'codeCombos.windWhy': "Alcune norme danno il vento già amplificato, a livello di resistenza, e lo combinano con 1,0; altre lo danno a livello di servizio e lo combinano con 1,6: CIRSOC 102-2025 e CIRSOC 102-2005, per esempio. Il programma non sa con quale sia stata calcolata una pressione scritta a mano.",
   'codeCombos.windOk': "Conferma il vento",
   'codeCombos.pendingLong': "Combinazioni o vento non confermati",

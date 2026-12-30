@@ -136,7 +136,8 @@
   function choose(k: SheetTab) { tab = k; level = ''; openKey = null; }
   function exportCsv() {
     if (!sheet || !isRoleTab(tab)) return;
-    downloadText(heldCsv(piecesCsv(sheet.pieces, tab, proposals, t, (v) => heldWords(t)(v === 'ok' && !validated ? 'steelSheet.verdict.provisional' : `steelSheet.verdict.${v}`))), `${t(`steelSheet.role.${tab}`)}.csv`, 'text/csv');
+    const said = heldWords(t);
+    downloadText(heldCsv(piecesCsv(sheet.pieces, tab, proposals, t, (v) => said(v === 'ok' && !validated ? 'steelSheet.verdict.provisional' : `steelSheet.verdict.${v}`))), `${t(`steelSheet.role.${tab}`)}.csv`, 'text/csv');
   }
   const openPiece = (p: { role: SheetTab; key: string }) => { tab = p.role; level = ''; failingOnly = false; proposedOnly = false; openKey = p.key; };
 </script>

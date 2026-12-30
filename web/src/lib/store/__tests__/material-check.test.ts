@@ -185,14 +185,14 @@ describe('other materials in the design', () => {
     const steel = [...modelStore.materials.values()].find((m) => m.name === 'F-36')!.id, tube = [...modelStore.sections.values()].find((x) => x.name === 'RHS 200x8')!.id;
     const strut = modelStore.addElement(modelStore.elements.get(col)!.nodeJ, modelStore.elements.get(comp)!.nodeI, 'frame');
     modelStore.updateElementMaterial(strut, steel); modelStore.updateElementSection(strut, tube);
-    resultsStore.setResults3D(modelStore.solve3D(false, false, true) as never);
+    publishUnfactored(modelStore.solve3D(false, false, true) as never);
     const read = vi.spyOn(otherCodes, 'memberContexts');
     try {
       expect(runMaterialChecks()).toEqual({ checked: 3 });
       expect(read.mock.calls.map((c) => [...c[3]!])).toEqual([[col, beam, comp]]);
       read.mockClear();
       for (const id of [col, beam, comp]) modelStore.removeElement(id);
-      resultsStore.setResults3D(modelStore.solve3D(false, false, true) as never);
+      publishUnfactored(modelStore.solve3D(false, false, true) as never);
       expect(runMaterialChecks()).toEqual({ checked: 0 });
       expect(read).not.toHaveBeenCalled();
     } finally { read.mockRestore(); }

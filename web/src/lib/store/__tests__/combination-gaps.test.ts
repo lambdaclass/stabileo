@@ -6,12 +6,13 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initSolver } from '../../engine/wasm-solver';
 import { EngineMessageError } from '../../codes/message';
+import { EngineUnavailableError } from '../../engine/engine-unavailable';
 import { FAMILY_STACKS } from '../../codes/families/stacks';
 import { defaultCombinations } from '../../model/default-loads';
 import { i18n } from '../../i18n';
 import { historyStore, modelStore, resultsStore, uiStore } from '..';
 import { confirmWindByHand, useCodeCombinations } from '../code-combinations';
-import { codeStrength, combinationGaps, combinationsHold, heldCsv, heldSheets, heldStatus, heldWords, projectCombinationCode, type CombinationGap } from '../combination-gaps.svelte';
+import { codeStrength, combinationGaps, combinationsHold, heldCsv, heldSheets, heldStatus, heldWords, projectCombinationCode, windNote, windNoteText, type CombinationGap } from '../combination-gaps.svelte';
 import { regulationsStore } from '../regulations.svelte';
 import { setWorkingCountry } from '../working-country';
 
@@ -187,29 +188,50 @@ describe('no combination for strength', () => {
 });
 
 describe('wind typed by hand', () => {
-  it('asks for its level under the factor 1,6 of the starting ones and under the code’s 1,0', () => {
+  it('asks for its level only under combinations that take it as already factored', () => {
     project('AR', [D, L, W]);
-    expect(combinationGaps().find((g) => g.kind === 'wind')).toMatchObject({ factor: 1.6 });
+    expect(kinds(), 'the starting ones multiply it by 1,6').toEqual(['missing']);
     useCodeCombinations();
     expect(combinationGaps()).toMatchObject([{ kind: 'wind', factor: 1 }]);
     expect(combinationsHold()).toContain('1,0');
+    expect(windNote()).toBeNull();
+  });
+
+  const TAKES_IT_FACTORED = ['AR', 'US', 'EC', 'BO', 'ID', 'PK'];
+  const FACTOR: Record<string, number> = { CL: 1.6, PE: 1.25, CO: 1.6, MX: 1.1, BR: 1.4, ES: 1.5, GB: 1.5, DE: 1.5, IT: 1.5, TR: 1.3, IN: 1.5, VN: 2.1, BD: 1.6 };
+  it.each(COUNTRIES)('in %s, with the code’s combinations, holds the design only if they take it at 1,0', (country) => {
+    project(country, [D, L, W]);
+    useCodeCombinations();
+    if (TAKES_IT_FACTORED.includes(country)) {
+      expect(combinationGaps()).toMatchObject([{ kind: 'wind', factor: 1 }]);
+      return;
+    }
+    expect(combinationGaps()).toEqual([]);
+    expect(combinationsHold()).toBeNull();
+    expect(windNote()).toMatchObject({ factor: FACTOR[country] });
+    expect(windNoteText(windNote()!)).toContain(FACTOR[country]!.toLocaleString('es'));
+    confirmWindByHand();
+    expect(windNote()).toBeNull();
   });
 
   it('a confirmation lasts while the factor and the code do, travels with the project, and is undone', () => {
     project('AR', [D, L, W]);
-    confirmWindByHand();
-    expect(kinds()).toEqual(['missing']);
     useCodeCombinations();
-    expect(kinds(), 'another factor').toEqual(['wind']);
     confirmWindByHand();
     expect(combinationGaps()).toEqual([]);
     const saved = JSON.parse(JSON.stringify(modelStore.snapshot()));
     modelStore.clear();
     modelStore.restore(saved);
     expect(combinationGaps(), 'reopened').toEqual([]);
-    regulationsStore.requestStack(FAMILY_STACKS.india);
+    historyStore.clear();
+    regulationsStore.requestStack(FAMILY_STACKS.us);
     regulationsStore.applyPending('loadRegulation');
-    expect(kinds(), 'another code').toContain('wind');
+    useCodeCombinations();
+    expect(kinds(), 'another code').toEqual(['wind']);
+    confirmWindByHand();
+    expect(combinationGaps()).toEqual([]);
+    historyStore.undo();
+    expect(kinds(), 'undone').toEqual(['wind']);
   });
 
   it('does not ask for wind the program worked out, nor under a combination of the user’s', () => {
@@ -234,7 +256,7 @@ describe('a project already saved', () => {
     modelStore.restore(saved);
     expect(modelStore.combinations.map((c) => c.name)).toEqual(defaultCombinations().map((c) => c.name));
     expect(JSON.parse(JSON.stringify(modelStore.snapshot().combinations))).toEqual(saved.combinations);
-    expect(kinds()).toEqual(['missing', 'wind']);
+    expect(kinds()).toEqual(['missing']);
   });
 
   it('undoing a change of code brings back the other code’s loads and combinations, and the notice says so', () => {
@@ -257,6 +279,52 @@ describe('a project already saved', () => {
     historyStore.undo();
     expect(sets()).toEqual(before);
     expect(kinds()).toContain('missing');
+  });
+});
+
+describe('read once for the same project', () => {
+  const reads = () => vi.spyOn(projectCombinationCode()!, 'strength');
+
+  it('compares once however many ask', () => {
+    project('IN', [D, L]);
+    const strength = reads();
+    for (let i = 0; i < 50; i++) { combinationGaps(); combinationsHold(); heldStatus('ok'); heldWords((key) => key); }
+    expect(strength).toHaveBeenCalledTimes(1);
+  });
+
+  it('never answers from before an edit, alone or halfway through a batch', () => {
+    project('IN', [D, L]);
+    expect(missing()).toEqual(['1.5 D + 1.5 L']);
+    const first = modelStore.combinations[1]!.id, asked = [{ caseId: D, factor: 1.5 }, { caseId: L, factor: 1.5 }];
+    const was = modelStore.combinations[1]!.factors.map((f) => ({ ...f }));
+    modelStore.updateCombination(first, { factors: asked });
+    expect(combinationGaps(), 'the factors').toEqual([]);
+    modelStore.batch(() => {
+      modelStore.updateCombination(first, { factors: was });
+      expect(kinds(), 'in a batch').toEqual(['missing']);
+      modelStore.updateCombination(first, { factors: asked });
+      expect(combinationGaps(), 'and back').toEqual([]);
+      load(2, [W]);
+      expect(kinds(), 'a load').toEqual(['missing']);
+    });
+    expect(kinds()).toEqual(['missing']);
+    modelStore.bulkMutate(() => { load(2, [E]); combinationGaps(); modelStore.removeLoadCase(W); });
+    expect(missing()!.join(), 'a case out').not.toContain('W');
+    expect(missing()!.join()).toContain('E');
+    modelStore.updateLoadCaseType(E, 'L');
+    expect(missing()?.join() ?? '', 'the kind of a case').not.toContain('E');
+  });
+
+  it('asks again after the engine failed, and not after the code refused', () => {
+    project('IN', [D, L]);
+    const strength = reads().mockImplementation(() => { throw new EngineMessageError({ key: 'x' } as never); });
+    combinationGaps(); combinationGaps();
+    expect(strength).toHaveBeenCalledTimes(1);
+    project('IN', [D, L]);
+    strength.mockReset().mockImplementation(() => { throw new EngineUnavailableError('the combinations'); });
+    expect(kinds()).toEqual(['unread']);
+    strength.mockRestore();
+    expect(kinds()).toEqual(['missing']);
   });
 });
 

@@ -4,6 +4,7 @@ import { afterEach, beforeAll, expect, it } from 'vitest';
 import { initSolver } from '../../lib/engine/wasm-solver';
 import { i18n } from '../../lib/i18n';
 import { modelStore, uiStore } from '../../lib/store';
+import { useCodeCombinations } from '../../lib/store/code-combinations';
 import { setWorkingCountry } from '../../lib/store/working-country';
 import CodeCombinationsNotice from '../pro/CodeCombinationsNotice.svelte';
 
@@ -20,7 +21,19 @@ it('offers the code’s combinations, asks for the wind’s level, and is nothin
   expect(body()).not.toContain('code-combinations');
   modelStore.addNodalLoad3D(b, 0, 0, -10, 0, 0, 0, 2);
   modelStore.addNodalLoad3D(b, 10, 0, 0, 0, 0, 0, 3);
-  expect(body()).toMatch(/data-kind="missing"[\s\S]*code-combinations-use[\s\S]*data-kind="wind"[\s\S]*wind-by-hand-confirm/);
+  expect(body()).toMatch(/data-kind="missing"[\s\S]*code-combinations-use/);
+  expect(body()).not.toContain('wind-by-hand-confirm');
+  useCodeCombinations();
+  expect(body()).toMatch(/data-kind="wind"[\s\S]*wind-by-hand-confirm/);
+});
+
+it('says a wind multiplied by its own factor holds nothing, apart from the warnings', () => {
+  i18n.locale = 'es'; setWorkingCountry('CL'); uiStore.analysisMode = 'pro'; modelStore.clear();
+  const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(0, 0, 4);
+  modelStore.addElement(a, b);
+  for (const c of [1, 3]) modelStore.addNodalLoad3D(b, 10, 0, -10, 0, 0, 0, c);
+  useCodeCombinations();
+  expect(body()).toMatch(/class="sc note[^"]*"[^>]*data-kind="windNote"[\s\S]*1,6[\s\S]*wind-by-hand-confirm/);
 });
 
 it.each([

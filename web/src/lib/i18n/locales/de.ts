@@ -13825,6 +13825,7 @@ const de: Translations = {
   'codeCombos.none': "Das Projekt hat keine Kombinationen für die Tragfähigkeit: Die Bemessung nimmt alle Lasten zusammen mit dem Faktor 1, weder erhöht noch kombiniert.",
   'codeCombos.off': "Die aktive Liste lässt alle Kombinationen für die Tragfähigkeit aus: Hier ist nichts mit erhöhten Lasten bemessen. Markieren Sie sie in der Liste der Kombinationen, die die Bemessung verwendet.",
   'codeCombos.wind': "Der Wind wurde von Hand eingegeben, und diese Kombinationen multiplizieren ihn mit {factor}. Zu bestätigen bleibt, dass der Druck auf dem Niveau liegt, das dieser Faktor verlangt, und dass keine weitere Windrichtung fehlt.",
+  'codeCombos.windNote': "Diese Kombinationen multiplizieren den von Hand eingegebenen Wind mit {factor}: Sie nehmen den Druck als noch nicht erhöht an. Ist er es bereits, liegt das Ergebnis auf der sicheren Seite. Zu prüfen bleibt, dass keine weitere Windrichtung fehlt.",
   'codeCombos.windWhy': "Manche Normen geben den Wind bereits als Bemessungswert an und kombinieren ihn mit 1,0, andere auf Gebrauchsniveau und kombinieren ihn mit 1,6: zum Beispiel CIRSOC 102-2025 und CIRSOC 102-2005. Das Programm weiß nicht, nach welcher ein von Hand eingegebener Druck ermittelt wurde.",
   'codeCombos.windOk': "Wind bestätigen",
   'codeCombos.pendingLong': "Kombinationen oder Wind nicht bestätigt",

@@ -8,6 +8,7 @@ import type { CombinationCode } from '../codes/families/load-codes';
 import { EngineMessageError } from '../codes/message';
 import { bindingLabel } from '../codes/roles';
 import { engineFailureMessage } from '../engine/engine-unavailable';
+import { coverageOf } from '../engine/loads/combination-coverage';
 import { expandCombinations, loadCasesWithDirectEffects, modelCombinationCases, presentSymbols, symbolOfCase, type CaseCombination } from '../engine/loads/combination-cases';
 import { i18n, t, tp } from '../i18n';
 import { te } from '../i18n/engine-text';
@@ -35,14 +36,19 @@ export type CombinationGap =
   | { kind: 'noCode'; code: string | null }
   /** The code's combinations could not be generated: nothing was compared. */
   | { kind: 'unread'; code: string }
-  /** Wind typed by hand under a factor the user did not write: its level is not known. */
+  /** Wind typed by hand under combinations that take it as already factored: a pressure at service level falls short. */
   | { kind: 'wind'; factor: number; mark: string };
+
+/** Wind typed by hand under a factor of its own: a pressure already factored errs on the safe side, so nothing is held. */
+export interface WindNote { factor: number; mark: string }
 
 /** The code the project combines its loads by, or null when it binds none ready to: nothing stands in for it. */
 export function projectCombinationCode(): CombinationCode | null {
   const bound = loadCodeFor(regulationsStore.roles.basis.adapterId);
   return bound?.role === 'basis' && regulationsStore.usable('basis') ? (bound as CombinationCode) : null;
 }
+
+let engineFailed = false;
 
 /** The code's strength combinations over the project's cases, or over `only` and the permanent ones; null when it cannot give them. */
 export function codeStrength(code: CombinationCode, only?: ReadonlySet<number>): CaseCombination[] | null {
@@ -51,8 +57,11 @@ export function codeStrength(code: CombinationCode, only?: ReadonlySet<number>):
     const specs = code.strength({ present: presentSymbols(cases) }).combinations.map((c) => withOrigin(c, code));
     return expandCombinations(specs, cases, { bothSenses: { E: true } });
   } catch (e) {
-    if (e instanceof EngineMessageError || engineFailureMessage(e)) return null;
-    throw e;
+    if (!(e instanceof EngineMessageError)) {
+      if (!engineFailureMessage(e)) throw e;
+      engineFailed = true;
+    }
+    return null;
   }
 }
 
@@ -94,17 +103,6 @@ function loadedCases(): Set<number> {
 /** Only where cases superpose: with P-Delta or one-way parts a share of two combinations is not the share of their effects. */
 const superposes = (): boolean => modelStore.analysis?.perCombination !== 'pdelta' && !hasNonlinearBehaviour(modelStore.model);
 
-/** Whether `asked` lies between no load and one or two of the combinations there are. */
-function covered(asked: ReadonlyMap<number, number>, active: ReadonlyArray<ReadonlyMap<number, number>>): boolean {
-  const dot = (a: ReadonlyMap<number, number>, b: ReadonlyMap<number, number>) => [...a].reduce((s, [id, f]) => s + f * (b.get(id) ?? 0), 0);
-  const is = (p: ReadonlyMap<number, number>, x: number, q: ReadonlyMap<number, number>, y: number) =>
-    x > -1e-9 && y > -1e-9 && x + y < 1 + 1e-9 && [...new Set([...asked.keys(), ...p.keys(), ...q.keys()])].every((id) => Math.abs((asked.get(id) ?? 0) - x * (p.get(id) ?? 0) - y * (q.get(id) ?? 0)) < 1e-6);
-  return active.some((p, i) => active.slice(i).some((q) => {
-    const pp = dot(p, p), qq = dot(q, q), pq = dot(p, q), ap = dot(asked, p), aq = dot(asked, q), det = pp * qq - pq * pq;
-    return det > 1e-9 * pp * qq ? is(p, (ap * qq - aq * pq) / det, q, (aq * pp - ap * pq) / det) : pp > 0 && is(p, ap / pp, q, 0);
-  }));
-}
-
 function codeGap(active: readonly LoadCombination[], loaded: ReadonlySet<number>): CombinationGap | null {
   const code = projectCombinationCode(), bound = regulationsStore.roles.basis;
   const others = combinationsNotOf(code?.adapterId ?? bound.adapterId);
@@ -113,11 +111,11 @@ function codeGap(active: readonly LoadCombination[], loaded: ReadonlySet<number>
   const asked = codeStrength(code, loaded);
   if (!asked?.length) return { kind: 'unread', code: code.title };
   const has = active.filter(isLinear), same = new Set(has.map((c) => factorsKey(c.factors, loaded)));
-  const between = superposes() ? has.map((c) => factorsByCase(c.factors, loaded)) : [];
+  const covered = superposes() ? coverageOf(has.map((c) => factorsByCase(c.factors, loaded)), [...loaded]) : () => false;
   const missing = new Map<string, string>();
   for (const c of asked) {
     const key = factorsKey(c.factors, loaded);
-    if (key && !same.has(key) && !missing.has(key) && !covered(factorsByCase(c.factors, loaded), between)) missing.set(key, c.name);
+    if (key && !same.has(key) && !missing.has(key) && !covered(factorsByCase(c.factors, loaded))) missing.set(key, c.name);
   }
   return missing.size ? { kind: 'missing', code: code.title, names: [...missing.values()] } : null;
 }
@@ -128,7 +126,7 @@ export function strengthCombinations(among: readonly LoadCombination[]): LoadCom
   return among.filter((c) => isLinear(c) && !isServiceCombination(c) && !service.has(c.id));
 }
 
-function windGap(active: readonly LoadCombination[]): CombinationGap | null {
+function windByHand(active: readonly LoadCombination[]): WindNote | null {
   const wind = new Set(modelStore.loadCases.filter((c) => c.type === 'W').map((c) => c.id));
   const byHand = new Set([
     ...modelStore.loads.map((l) => ({ caseId: l.data.caseId ?? 1, mark: (l.data as { generatedBy?: unknown }).generatedBy })), ...floorLoads(),
@@ -139,25 +137,57 @@ function windGap(active: readonly LoadCombination[]): CombinationGap | null {
     .flatMap((c) => [...factorsByCase(c.factors, byHand).values()].map(Math.abs)));
   if (!factor) return null;
   const mark = `${regulationsStore.roles.basis.adapterId ?? ''}:${+factor.toFixed(6)}`;
-  return modelStore.model.designData?.windByHand === mark ? null : { kind: 'wind', factor, mark };
+  return modelStore.model.designData?.windByHand === mark ? null : { factor, mark };
 }
 
-function read(): CombinationGap[] {
-  if (uiStore.analysisMode !== 'pro') return [];
+interface Reading { gaps: CombinationGap[]; windNote: WindNote | null }
+const NOTHING: Reading = { gaps: [], windNote: null };
+
+function read(): Reading {
+  if (uiStore.analysisMode !== 'pro') return NOTHING;
   const loaded = loadedCases();
-  if (!loaded.size) return [];
+  if (!loaded.size) return NOTHING;
   const active = activeCombinations();
   if (!strengthCombinations(active).length) {
-    if (strengthCombinations(modelStore.combinations).length) return [{ kind: 'off' }];
+    if (strengthCombinations(modelStore.combinations).length) return { gaps: [{ kind: 'off' }], windNote: null };
     const code = projectCombinationCode();
-    return [{ kind: 'none', code: code && codeStrength(code)?.length ? code.title : null }];
+    return { gaps: [{ kind: 'none', code: code && codeStrength(code)?.length ? code.title : null }], windNote: null };
   }
-  return [codeGap(active, loaded), windGap(active)].filter((g): g is CombinationGap => !!g);
+  const code = codeGap(active, loaded), wind = windByHand(active), short = !!wind && wind.factor < 1 + 1e-9;
+  const gaps: CombinationGap[] = [...(code ? [code] : []), ...(short ? [{ kind: 'wind' as const, ...wind }] : [])];
+  return { gaps, windNote: gaps.length ? null : wind };
 }
 
-const gaps = $derived.by(read);
+/** A case and a combination are written in place by some edits, so they are compared by what they hold; everything else is replaced. */
+const inPlace = (o: object): unknown[] => { const v = Object.values(o); return [o, v.length, ...v]; };
+function inputs(): unknown[] {
+  const m = modelStore.model;
+  return [
+    uiStore.analysisMode, i18n.locale, modelStore.loadEpoch, modelStore.modelVersion,
+    m.loads, m.analysis, m.groups, m.elements, m.supports, m.regulations, m.resultScopes, m.designData,
+    m.loadCases.length, ...m.loadCases.flatMap(inPlace), ...m.combinations.flatMap(inPlace),
+  ];
+}
+
+let last: { from: unknown[]; reading: Reading } | null = null;
+/** Read once for the same project, also outside an effect, where a derived may run again on every call. */
+function readOnce(): Reading {
+  const from = inputs();
+  if (last && last.from.length === from.length && last.from.every((v, i) => v === from[i])) return last.reading;
+  engineFailed = false;
+  const reading = read();
+  last = engineFailed ? null : { from, reading };
+  return reading;
+}
+
+const current = $derived.by(readOnce);
 /** Empty where the project has what its code asks for the loads there are, or combines by its own. PRO only. */
-export const combinationGaps = (): CombinationGap[] => gaps;
+export const combinationGaps = (): CombinationGap[] => current.gaps;
+/** What the notice says of a hand-typed wind when nothing is held. */
+export const windNote = (): WindNote | null => current.windNote;
+
+const factorText = (factor: number) => factor.toLocaleString(i18n.locale, { minimumFractionDigits: 1, maximumFractionDigits: 3 });
+export const windNoteText = (n: WindNote, tr: Tr = tp): string => tr('codeCombos.windNote', { factor: factorText(n.factor) });
 
 export function gapText(g: CombinationGap, tr: Tr = tp): string {
   switch (g.kind) {
@@ -166,18 +196,18 @@ export function gapText(g: CombinationGap, tr: Tr = tp): string {
     case 'missing': return `${tr('codeCombos.title', { code: g.code })} ${tr('codeCombos.missing', { list: g.names.join(' · ') })}`;
     case 'noCode': return g.code ? tr('codeCombos.noCode', { code: g.code }) : tr('codeCombos.noneBound');
     case 'unread': return tr('codeCombos.unread', { code: g.code });
-    case 'wind': return tr('codeCombos.wind', { factor: g.factor.toLocaleString(i18n.locale, { minimumFractionDigits: 1, maximumFractionDigits: 3 }) });
+    case 'wind': return tr('codeCombos.wind', { factor: factorText(g.factor) });
   }
 }
 
 /** Why no element can be said to verify yet, in words; null when nothing stands in the way. */
-export const combinationsHold = (tr: Tr = tp): string | null => (gaps.length ? gaps.map((g) => gapText(g, tr)).join(' ') : null);
+export const combinationsHold = (tr: Tr = tp): string | null => (combinationGaps().map((g) => gapText(g, tr)).join(' ') || null);
 
 const PASSES = new Set(['rcSheets.status.ok', 'rcSheets.status.warn', 'steelSheet.verdict.ok', 'steelSheet.verdict.provisional', 'mat.state.ok', 'mat.state.near']);
 
 /** The words a sheet, a file or a report is written with: while the combinations are held, none of them says an element verifies, and the module's notice says why (`why`, or in full). */
 export function heldWords<T extends (key: string, params?: Record<string, string | number>) => string>(tr: T, why: string | null = combinationsHold()): T {
-  if (!gaps.length || !why) return tr;
+  if (!combinationGaps().length || !why) return tr;
   return ((key, params) => (PASSES.has(key) ? tr('rcSheets.status.held') : key === 'rcSheets.testingNotice' ? `${tr(key)}. ${why}` : tr(key, params))) as T;
 }
 
@@ -194,4 +224,4 @@ export function heldCsv(csv: string): string {
 }
 
 /** A sheet row's status as it is coloured. */
-export const heldStatus = (status: string): string => (gaps.length && (status === 'ok' || status === 'warn') ? 'held' : status);
+export const heldStatus = (status: string): string => (combinationGaps().length && (status === 'ok' || status === 'warn') ? 'held' : status);

@@ -20464,6 +20464,7 @@ const id: Translations = {
   'codeCombos.none': "Proyek ini tidak punya kombinasi kekuatan: desain mengambil semua beban bersama dengan faktor 1, tanpa faktor beban dan tanpa kombinasi.",
   'codeCombos.off': "Daftar aktif tidak menyertakan satu pun kombinasi kekuatan: tidak ada yang didesain dengan beban terfaktor di sini. Tandai kombinasi itu di daftar kombinasi yang dipakai desain.",
   'codeCombos.wind': "Beban angin dimasukkan manual dan kombinasi ini mengalikannya dengan {factor}. Masih perlu dipastikan bahwa tekanannya berada pada tingkat yang diminta faktor itu dan tidak ada arah angin lain yang terlewat.",
+  'codeCombos.windNote': "Kombinasi ini mengalikan beban angin yang dimasukkan manual dengan {factor}: tekanannya dianggap belum terfaktor. Jika sudah terfaktor, hasilnya berada di sisi aman. Periksa bahwa tidak ada arah angin lain yang terlewat.",
   'codeCombos.windWhy': "Ada peraturan yang memberikan angin pada tingkat kekuatan dan menggabungkannya dengan 1,0; ada yang memberikannya pada tingkat layan dan menggabungkannya dengan 1,6: misalnya CIRSOC 102-2025 dan CIRSOC 102-2005. Program tidak tahu peraturan mana yang dipakai untuk tekanan yang diketik manual.",
   'codeCombos.windOk': "Konfirmasi angin",
   'codeCombos.pendingLong': "Kombinasi atau angin belum dikonfirmasi",

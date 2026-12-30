@@ -13227,6 +13227,7 @@ const hu: Translations = {
   'codeCombos.none': "A projektnek nincsenek teherbírási kombinációi: a méretezés minden terhet együtt, 1-es tényezővel vesz, növelés és kombinálás nélkül.",
   'codeCombos.off': "Az aktív lista minden teherbírási kombinációt kihagy: itt semmi sincs növelt terhekkel méretezve. Jelölje be őket a méretezés által használt kombinációk listájában.",
   'codeCombos.wind': "A szelet kézzel adták meg, és ezek a kombinációk {factor} értékkel szorozzák. Még meg kell erősíteni, hogy a nyomás azon a szinten van, amelyet ez a tényező kíván, és hogy nem hiányzik másik szélirány.",
+  'codeCombos.windNote': "Ezek a kombinációk a kézzel megadott szelet {factor} értékkel szorozzák: a nyomást még nem növelt értéknek veszik. Ha már növelt, az eredmény a biztonság javára tér el. Ellenőrizze, hogy nem hiányzik-e másik szélirány.",
   'codeCombos.windWhy': "Egyes szabványok a szelet már tervezési szinten adják meg, és 1,0-val kombinálják, mások használhatósági szinten, és 1,6-tal: például a CIRSOC 102-2025 és a CIRSOC 102-2005. A program nem tudja, melyikkel számították a kézzel beírt nyomást.",
   'codeCombos.windOk': "Szél megerősítése",
   'codeCombos.pendingLong': "A kombinációk vagy a szél nincs megerősítve",

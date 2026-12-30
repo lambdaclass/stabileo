@@ -13825,6 +13825,7 @@ const fr: Translations = {
   'codeCombos.none': "Le projet n'a aucune combinaison de résistance : le dimensionnement prend toutes les charges ensemble avec un coefficient de 1, sans les pondérer ni les combiner.",
   'codeCombos.off': "La liste active laisse de côté toutes les combinaisons de résistance : rien ici n'est dimensionné avec des charges pondérées. Cochez-les dans la liste des combinaisons utilisées par le dimensionnement.",
   'codeCombos.wind': "Le vent a été saisi à la main et ces combinaisons le multiplient par {factor}. Il reste à confirmer que la pression est au niveau que demande ce coefficient et qu'il ne manque pas un autre sens du vent.",
+  'codeCombos.windNote': "Ces combinaisons multiplient par {factor} le vent saisi à la main : elles prennent la pression comme non pondérée. Si elle l'est déjà, le résultat est du côté de la sécurité. Vérifiez qu'il ne manque pas un autre sens du vent.",
   'codeCombos.windWhy': "Certaines normes donnent le vent déjà pondéré, au niveau de résistance, et le combinent avec 1,0 ; d'autres le donnent au niveau de service et le combinent avec 1,6 : CIRSOC 102-2025 et CIRSOC 102-2005, par exemple. Le programme ne sait pas avec laquelle une pression saisie à la main a été calculée.",
   'codeCombos.windOk': "Confirmer le vent",
   'codeCombos.pendingLong': "Combinaisons ou vent non confirmés",

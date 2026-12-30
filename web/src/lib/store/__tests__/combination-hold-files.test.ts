@@ -16,11 +16,13 @@ import { parseBuildingSpec } from '../../pro/ai-building/spec';
 import { DEFAULT_PLAN_SCALES } from '../../rc-sheets/plans/sheets';
 import { downloadSteelWorkbook } from '../../steel-sheets/download';
 import { modelStore, uiStore } from '..';
-import { combinationsHold } from '../combination-gaps.svelte';
+import { combinationsHold, projectCombinationCode } from '../combination-gaps.svelte';
+import { memoriaInput } from '../memoria-inputs';
 import { buildPlanExport } from '../rc-plans-export';
 import { downloadRcSheets } from '../rc-sheets.svelte';
 import { downloadSchedule } from '../rc-sheets-schedule';
-import { clearSheets, designSheets, sheetsRun } from '../rc-sheets-view.svelte';
+import { clearSheets, designSheets, sheetsRun, sheetsStale } from '../rc-sheets-view.svelte';
+import { confirmWindByHand, useCodeCombinations } from '../code-combinations';
 import { steelSheets } from '../steel-sheets.svelte';
 import { setWorkingCountry } from '../working-country';
 
@@ -32,10 +34,14 @@ beforeAll(async () => { await initSolver(); });
 beforeEach(() => { i18n.locale = 'es'; setWorkingCountry('AR'); uiStore.analysisMode = 'pro'; modelStore.clear(); files.books.length = 0; files.texts.length = 0; });
 afterEach(() => { clearSheets(); steelSheets.clear(); modelStore.clear(); uiStore.analysisMode = '3d'; });
 
-it('no concrete file says an element verifies while nothing is factored', async () => {
+function building(): void {
   const columns = [0, 1].flatMap((i) => [[i, 0], [i, 1]]);
   const beams = [...[0, 1].map((j) => ({ from: [0, j], to: [1, j] })), ...[0, 1].map((i) => ({ from: [i, 0], to: [i, 1] }))];
   draftBuilding(parseBuildingSpec({ axes_x: [0, 5], axes_y: [0, 5], levels: [{ name: 'PB', elevation: 0 }, { name: 'P1', elevation: 3, columns, beams, slabs: [[0, 0]] }], column_section: { b: 0.4, h: 0.4 }, beam_section: { b: 0.2, h: 0.5 }, slab_thickness: 0.14, dead_load: 2, live_load: 2 }));
+}
+
+it('no concrete file says an element verifies while nothing is factored', async () => {
+  building();
   removeAll();
   await solve();
   await designSheets();
@@ -60,4 +66,31 @@ it('nor does the steel workbook', async () => {
   expect(await downloadSteelWorkbook(t)).toBe(true);
   expect(cells().some((c) => c.includes(combinationsHold()!))).toBe(true);
   for (const key of ['steelSheet.verdict.ok', 'steelSheet.verdict.provisional']) expect(cells()).not.toContain(t(key));
+}, 120_000);
+
+it('the memoria and the schedule compare the combinations once, not once a member', async () => {
+  setWorkingCountry('IN'); modelStore.clear();
+  building();
+  await solve();
+  await designSheets();
+  const strength = vi.spyOn(projectCombinationCode()!, 'strength'), tr = translatorAt('es');
+  expect(memoriaInput(tr, 'es').elements.filter((e) => e.heldBy?.length).length).toBeGreaterThan(3);
+  downloadSchedule(sheetsRun.rows!, 'csv', tr);
+  await downloadRcSheets(sheetsRun.rows!, tr);
+  expect(files.texts[0]).toContain(combinationsHold()!);
+  expect(strength.mock.calls.length).toBeLessThanOrEqual(1);
+}, 120_000);
+
+it('confirming a hand-typed wind leaves the sheets already designed up to date', async () => {
+  building();
+  const top = [...modelStore.nodes.values()].find((n) => (n.z ?? 0) > 2)!;
+  modelStore.addNodalLoad3D(top.id, 10, 0, 0, 0, 0, 0, modelStore.loadCases.find((c) => c.type === 'W')!.id);
+  useCodeCombinations();
+  await solve();
+  await designSheets();
+  expect(combinationsHold()).toContain('1,0');
+  expect(sheetsStale()).toBe(false);
+  confirmWindByHand();
+  expect(combinationsHold()).toBeNull();
+  expect(sheetsStale()).toBe(false);
 }, 120_000);

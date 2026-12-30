@@ -20464,6 +20464,7 @@ const pl: Translations = {
   'codeCombos.none': "Projekt nie ma kombinacji nośności: wymiarowanie bierze wszystkie obciążenia razem ze współczynnikiem 1, bez ich zwiększania i kombinowania.",
   'codeCombos.off': "Aktywna lista pomija wszystkie kombinacje nośności: nic tu nie jest zwymiarowane na obciążenia obliczeniowe. Zaznacz je na liście kombinacji używanych przez wymiarowanie.",
   'codeCombos.wind': "Wiatr wprowadzono ręcznie, a te kombinacje mnożą go przez {factor}. Trzeba jeszcze potwierdzić, że ciśnienie jest na poziomie, którego wymaga ten współczynnik, i że nie brakuje innego zwrotu wiatru.",
+  'codeCombos.windNote': "Te kombinacje mnożą wiatr wprowadzony ręcznie przez {factor}: przyjmują ciśnienie jeszcze niezwiększone. Jeśli jest już zwiększone, wynik jest po bezpiecznej stronie. Warto sprawdzić, czy nie brakuje innego zwrotu wiatru.",
   'codeCombos.windWhy': "Niektóre normy podają wiatr już na poziomie obliczeniowym i łączą go ze współczynnikiem 1,0, inne na poziomie użytkowym i łączą go z 1,6: na przykład CIRSOC 102-2025 i CIRSOC 102-2005. Program nie wie, według której obliczono ciśnienie wpisane ręcznie.",
   'codeCombos.windOk': "Potwierdź wiatr",
   'codeCombos.pendingLong': "Kombinacje lub wiatr niepotwierdzone",

@@ -14524,6 +14524,7 @@ const pt: Translations = {
   'codeCombos.none': "O projeto não tem combinações de resistência: o dimensionamento toma todas as cargas juntas com fator 1, sem majorar nem combinar.",
   'codeCombos.off': "A lista ativa deixa de fora todas as combinações de resistência: nada aqui está dimensionado com cargas majoradas. Marque-as na lista de combinações que o dimensionamento usa.",
   'codeCombos.wind': "O vento foi inserido à mão e estas combinações o multiplicam por {factor}. Falta confirmar que a pressão está no nível que esse fator pede e que não falta outro sentido do vento.",
+  'codeCombos.windNote': "Estas combinações multiplicam por {factor} o vento inserido à mão: tomam a pressão sem majorar. Se ela já vier majorada, o resultado fica a favor da segurança. Convém conferir que não falte outro sentido do vento.",
   'codeCombos.windWhy': "Algumas normas dão o vento já majorado, em nível de resistência, e o combinam com 1,0; outras o dão em nível de serviço e o combinam com 1,6: CIRSOC 102-2025 e CIRSOC 102-2005, por exemplo. O programa não sabe com qual delas foi calculada uma pressão digitada à mão.",
   'codeCombos.windOk': "Confirmar o vento",
   'codeCombos.pendingLong': "Combinações ou vento sem confirmar",

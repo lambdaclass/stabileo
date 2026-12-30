@@ -14871,6 +14871,7 @@ const es: Record<string, string> = {
   'codeCombos.none': "El proyecto no tiene combinaciones de resistencia: el diseño toma todas las cargas juntas con factor 1, sin mayorar ni combinar.",
   'codeCombos.off': "La lista activa deja afuera todas las combinaciones de resistencia: acá no hay nada diseñado con cargas mayoradas. Marcalas en «Combinaciones que usa el diseño».",
   'codeCombos.wind': "El viento está cargado a mano y estas combinaciones lo multiplican por {factor}. Falta confirmar que la presión esté al nivel que pide ese factor y que no falte otro sentido del viento.",
+  'codeCombos.windNote': "Estas combinaciones multiplican por {factor} el viento cargado a mano: toman la presión sin mayorar. Si ya viene mayorada, el resultado queda del lado seguro. Conviene revisar que no falte otro sentido del viento.",
   'codeCombos.windWhy': "Hay reglamentos que dan el viento ya mayorado, a nivel de resistencia, y lo combinan con 1,0, y otros que lo dan a nivel de servicio y lo combinan con 1,6: CIRSOC 102-2025 y CIRSOC 102-2005, por ejemplo. El programa no sabe con cuál se calculó una presión escrita a mano.",
   'codeCombos.windOk': "Confirmar el viento",
   'codeCombos.pendingLong': "Combinaciones o viento sin confirmar",
