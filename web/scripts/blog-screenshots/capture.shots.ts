@@ -6,8 +6,6 @@ import { mkdirSync } from 'node:fs';
 const OUT = process.env.BLOG_SHOTS_OUT ?? 'e2e/.artifacts/blog-shots';
 mkdirSync(OUT, { recursive: true });
 
-test.use({ recheckNotice: 'assert' });
-
 async function english(page: Page) {
   await page.addInitScript(() => {
     try {
@@ -158,12 +156,11 @@ test('bars or finite elements: the deep beam as a shell', async ({ page }) => {
 test('re-check notice on a project solved before a results change', async ({ page }) => {
   await bootPro(page);
   expect(await page.evaluate((f) => window.__stabileoActions.loadProject(f), oldConcreteFrame())).toBe(true);
+  await page.getByTestId('recheck-banner-details').click({ timeout: 30_000 });
   await expect(page.getByTestId('recheck-notice')).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId('recheck-ack')).toBeEnabled({ timeout: 30_000 });
   await page.waitForTimeout(1000);
   await shot(page, 'blog-recheck-notice');
-  await page.getByTestId('recheck-ack').check();
-  await page.getByTestId('recheck-later').click();
+  await page.getByTestId('recheck-close').click();
   await expect(page.getByTestId('recheck-stale-banner')).toBeVisible();
   await hide(page, '.toast-container');
   await page.waitForTimeout(1000);

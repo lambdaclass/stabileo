@@ -86,17 +86,24 @@ test('@smoke a pair of angles changed for the pair proposed has the area and ine
   expect(await shorteningOverHooke(page, L127.a)).toBeCloseTo(1, 1);
 });
 
+/** Opens what changed from the strip: nothing opens over the project by itself. */
+async function openNotice(page: import('@playwright/test').Page) {
+  await expect(page.getByTestId('recheck-banner-details')).toBeVisible();
+  await expect(page.getByTestId('recheck-notice')).toHaveCount(0);
+  await page.getByTestId('recheck-banner-details').click();
+  await expect(page.getByTestId('recheck-notice')).toBeVisible();
+}
+
 test.describe('a project saved while its pair had the properties of its box', () => {
-  test.use({ recheckNotice: 'assert' });
   test('@smoke is told so, has them back, and stays out of date until it is solved', async ({ pro: page }) => {
     const b = 0.2132, h = 0.1016;
     const boxed = { name: '2x L 102x102x12.7 ][ (h=10mm)', a: b * h, iy: b * h ** 3 / 12, iz: h * b ** 3 / 12, j: 5.2e-5, b, h, composition: { profileName: 'L 102x102x12.7', arrangement: 'doubleBack', gapMm: 10 } };
     await open(page, strut(boxed, { ...CURRENT_STAMP, resultsVersion: CURRENT_STAMP.resultsVersion - 1, analyses: ['linear'] }), 'Strut saved wrong');
+    await openNotice(page);
     const notice = page.getByTestId('recheck-notice');
     await expect(notice).toContainText('A pair of angles changed in the steel verification');
     isPair(await sectionOf(page), L102);
-    await page.getByTestId('recheck-ack').check();
-    await page.getByTestId('recheck-later').click();
+    await page.getByTestId('recheck-close').click();
     await expect(page.getByTestId('recheck-stale-banner')).toBeVisible();
     await page.getByTestId('recheck-banner-rerun').click();
     await expect(page.getByTestId('recheck-stale-banner')).toBeHidden({ timeout: 45_000 });

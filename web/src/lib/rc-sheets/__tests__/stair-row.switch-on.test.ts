@@ -203,13 +203,12 @@ for (const locale of ['en', 'es'] as const) {
       const stair = stairRow(demand(), ctx, { ...r.proposed, dist: { dia: 8, spacing: 0.125 } }, fmt, 'cirsoc201-2025');
       const groups = stair.bars.filter(b => b.rows);
       expect(groups.map(b => b.role)).toEqual(['dist', 'distTop']);
-      const html = render(RcStairSvg, { props: { row: stair } }).body;
+      const html = render(RcStairSvg, { props: { row: stair, all: [stair], fmt: makeFmt(locale === 'es' ? ',' : '.') } }).body;
       const labels = Array.from(html.matchAll(/<text[^>]*>([^<]*)<\/text>/g), m => m[1]!);
       const spacing = locale === 'es' ? '12,5' : '12.5';
       const drawing = stairSectionPrimitives(stair, { fmt: makeFmt(locale === 'es' ? ',' : '.'), tr: k => k, scale: 25 });
       for (const group of groups) {
-        const callout = group.mark + ' Ø8 c/' + spacing;
-        expect(labels.filter(s => s.includes(callout))).toHaveLength(1);
+        expect(labels.filter((s, k) => s === group.mark && labels[k + 1] === 'Ø8 c/' + spacing)).toHaveLength(1);
         expect(drawing.some(p => p.kind === 'text' && p.text.includes(group.mark + ' · Ø8 c/' + spacing))).toBe(true);
       }
       expect(html.match(/data-testid="rc-stair-dist"/g)).toHaveLength(groups.reduce((n, b) => n + b.rows!.length, 0));

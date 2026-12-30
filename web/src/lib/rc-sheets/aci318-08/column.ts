@@ -1,9 +1,12 @@
 import { roundDown } from '../bars';
 import { CRITERION } from '../criteria';
 import { growColumn, layoutDias, pickPractical } from '../column-layout';
-import { barCount, columnLabel, columnShearSummary, confinedTies, governingColumnTuple, innerCrossties, patternInner, stackPattern, tieLabel, unverifiedColumn, type ColumnContext, type ColumnDemand, type ColumnRow, type StackPlace } from '../column-row';
+import { barCount, columnLabel, columnBars, columnShearSummary, confinedTies, governingColumnTuple, innerCrossties, patternInner, stackPattern, tieLabel, unverifiedColumn, type ColumnContext, type ColumnDemand, type ColumnRow, type StackPlace } from '../column-row';
 import { stackStep, stepCheck, stockLapBasis } from '../column-stack';
 import { aciDeltaS, storeySways, swayFactor, swayMagnified } from '../column-sway';
+import { columnChapter21, confineColumn21 } from '../e060-seismic/column';
+import { columnLeastMn } from '../../engine/design/seismic/frame-checks';
+import { columnAxialRange } from '../seismic';
 import type { Fmt } from '../format';
 import { COLUMN_BAR_RANGE, allowedTie, check, isGenerous, listIn, missingForceCheck, nextTie, tieDiametersOf, tieFloorOf, tieSpacingWithin, type CheckLine, type ColumnAdopted, type ComboTable, type Step, type StepGroup } from '../types';
 import { aci08Mat, compressionLapOf, ldOf, materialLimit, tensionLapOf, type Aci08Mat, type Aci08Set } from './basis';
@@ -43,10 +46,10 @@ function shearFix(d: ColumnDemand, c: ColumnContext, t: Aci08Mat, a0: ColumnAdop
 /** 7.6.3, and 14.2.3 of the NTC with 1.5 times the aggregate. */
 const clearFor = (set: Aci08Set) => (d: ColumnDemand, c: ColumnContext, a: ColumnAdopted): boolean => clearWith(d, c, a, set.ntc ? 1.5 : 4 / 3);
 
-function propose(d: ColumnDemand, c: ColumnContext, t: Aci08Mat, ast: number, most: number, dias: readonly number[], demands: Tuple[], pattern?: StackPlace['pattern']): { layout: ColumnAdopted; iterations: number; exhausted?: true } {
+function propose(d: ColumnDemand, c: ColumnContext, t: Aci08Mat, ast: number, most: number, dias: readonly number[], demands: Tuple[], pattern?: StackPlace['pattern'], short: (a: ColumnAdopted) => boolean = () => false): { layout: ColumnAdopted; iterations: number; exhausted?: true } {
   const clearOk = clearFor(t.set);
   const minDim = Math.min(d.b, d.h);
-  const strong = (a: ColumnAdopted) => !demands.length || utilOf(sectionOf(d, a, c), t, demands) <= 1 + 1e-6;
+  const strong = (a: ColumnAdopted) => (!demands.length || utilOf(sectionOf(d, a, c), t, demands) <= 1 + 1e-6) && !short(a);
   const fits = (a: ColumnAdopted) => areaOf(a) >= ast - 1e-6 && areaOf(a) <= most + 1e-6 && clearOk(d, c, a) && strong(a);
   if (pattern) for (const inner of patternInner(pattern)) {
     for (const dia of [...dias].filter((x) => x <= pattern.maxDia).sort((p, q) => p - q)) {
@@ -112,16 +115,31 @@ export const columnRowForSet = (set: Aci08Set) => (d: ColumnDemand, c: ColumnCon
   });
   const deltaMax = Math.max(1, ...d.cases.map((cs) => deltaS(cs.combo))), second = set.secondOrder.of === 'sway' ? deltaMax : Math.max(1, ...results.map((r) => secondOrder(r)));
   const klrMost = Math.max(...(['x', 'y'] as const).map((s) => (sways ? klrSway[s] : d.lu / (0.3 * (s === 'x' ? d.h : d.b)))));
-  const all = results.flatMap((r) => r.tuples), demands = governing(all), tension = anyTension(d, all);
+  const all = results.flatMap((r) => r.tuples), demands = governing(all), tension = !!c.seismic?.e060 || anyTension(d, all);
 
   const listed = listIn(c.diameters, COLUMN_BAR_RANGE), dias = listed.length ? listed : [...c.diameters].sort((p, q) => p - q);
   const lo = RHO_MIN * Ag * 1e4, cap = set.rhoMax * Ag * 1e4, most = Math.min(0.04, set.rhoMax) * Ag * 1e4;
   const { ast, impossible } = steelFor(d, c, t, dias, demands, lo, most);
-  const first = propose(d, c, t, ast, most, dias, demands, stack.pattern);
+  const system = set.id === 'e060' ? c.seismic?.e060 : undefined, axialRange = system && c.minMn ? columnAxialRange(d.cases) : undefined;
+  const short = axialRange ? (x: ColumnAdopted) => columnLeastMn({ outline: { kind: 'rect', b: d.b, h: d.h }, bars: columnBars(d, x, c) }, t.fc, t.fy, axialRange) < c.minMn! - 1e-6 : undefined;
+  let first = propose(d, c, t, ast, most, dias, demands, stack.pattern, short);
+  if (system && !adopted) {
+    const fits = (x: ColumnAdopted) => clearOk(d, c, x) && areaOf(x) <= most + 1e-6 && (!demands.length || utilOf(sectionOf(d, x, c), t, demands) <= 1 + 1e-6) && !short?.(x);
+    let confined = confineColumn21(set, system, d, c, first.layout, fmt, fits);
+    for (const dia of dias.filter((x) => x > Math.max(...layoutDias(first.layout)))) {
+      if (confined.ok || first.exhausted) break;
+      const thicker = propose(d, c, t, ast, most, dias.filter((x) => x >= dia), demands, undefined, short);
+      if (thicker.exhausted) break;
+      const again = confineColumn21(set, system, d, c, thicker.layout, fmt, fits);
+      if (again.ok) confined = again;
+    }
+    first = { ...first, layout: confined.layout, iterations: first.iterations + confined.iterations };
+  }
   /** NTC 6.4.4.4.2.6 f: the hoops of the ends hold every bar past 0.3·Ag·f'c or 70 MPa. */
   const everyBar = !!ntc && (t.fc > 70 || d.cases.some((cs) => cs.pu > 0.3 * Ag * t.fc * 1000));
   const dressed = (x: ColumnAdopted): ColumnAdopted => (ntc ? { ...x, confined: everyBar && x.nx + x.ny > 0 ? { x: x.nx, y: x.ny } : undefined } : x);
   const proposed = dressed(first.layout), a = adopted ? dressed(adopted) : proposed, sec = sectionOf(d, a, c);
+  const quake = system ? columnChapter21(set, system, d, c, a, fmt) : null;
   const evaluated = results.map((r) => governingColumnTuple(r.tuples, (q) => utilOf(sec, t, [q])));
   results.forEach((r, i) => { r.ratio = evaluated[i]!.ratio; });
   const ratio = Math.max(0, ...results.map((r) => r.ratio)), gov = results.reduce<CaseResult | undefined>((w, r) => (!w || r.ratio > w.ratio ? r : w), undefined);
@@ -165,6 +183,7 @@ export const columnRowForSet = (set: Aci08Set) => (d: ColumnDemand, c: ColumnCon
     ...(ends ? [check('rcSheets.aci08.v.endHoops', hx <= hxMost + 1e-6, { clause: '6.4.4.4.2.4, 6.4.4.4.2.6', demand: `Lo = ${fmt(ends.lo * 100, 0)} cm; so = ${fmt(Math.min(ends.so, a.tieSpacing) * 100, 1)} cm; hx = ${fmt(hx * 100, 0)} cm`, capacity: `hx ≤ ${fmt(hxMost * 100, 0)} cm` })] : []),
     ...(stack.fromBelow ? [check(spliceLabel, true, { clause: spliceClause, capacity: `${fmt(splice * 100, 0)} cm (Ø${mixed ? `${stack.belowDia}/` : ''}${longest})` })] : []),
     ...(stepLine ? [stepLine] : []),
+    ...(quake?.checks ?? []),
   ];
   const ok = verifications.every((v) => v.ok), generous = isGenerous(verifications);
 
@@ -214,6 +233,7 @@ export const columnRowForSet = (set: Aci08Set) => (d: ColumnDemand, c: ColumnCon
         { label: spliceLabel, formula: `${tension ? '1.3·ℓd' : '0.071·fy·db'} ≥ 300 mm (${spliceClause})`, value: `${fmt(splice * 100, 0)} cm` },
       ],
     },
+    ...(quake ? [{ title: 'rcSheets.g.seismic21', steps: quake.steps }] : []),
     { title: 'rcSheets.g.proposal', steps: [...(ntc ? [{ label: 'rcSheets.aci08.s.ntcColumnScope', value: '' }] : []), adopted ? { label: 'rcSheets.s.adoptedByUser', value: '' } : { label: 'rcSheets.s.iterations', formula: 'ρ → nØ → (Pu, Mux, Muy) ≤ 1; Vu ≤ φVn', value: String(first.iterations) }] },
   ];
 
@@ -221,13 +241,14 @@ export const columnRowForSet = (set: Aci08Set) => (d: ColumnDemand, c: ColumnCon
     family: 'column', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, cover: c.cover, demand: d,
     req: { rho: ast / (Ag * 1e4), ast, impossible, governing: gov?.c.combo ?? '', compressionDominated: !tension, barsTension: tension },
     proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : first.iterations,
-    checks: { ratio, ok, area, spacingOk, tieOk, tieMax, crossties: { x: ct.x, y: ct.y, ...(a.confined && (a.confined.x > ct.x || a.confined.y > ct.y) ? { confined: a.confined } : {}), ...(ict.x + ict.y ? { inner: { x: ict.x, y: ict.y } } : {}) }, rhoOk, shearX, shearY },
+    checks: { ratio, ok, area, spacingOk, tieOk, tieMax, crossties: { x: ct.x, y: ct.y, ...(a.confined && (system || a.confined.x > ct.x || a.confined.y > ct.y) ? { confined: a.confined } : {}), ...(ict.x + ict.y ? { inner: { x: ict.x, y: ict.y } } : {}) }, rhoOk, shearX, shearY },
     verifications, combos, status: ok ? (generous ? 'warn' : 'ok') : 'fail', generous, steps,
     ...stockLapBasis([...c.diameters, ...layoutDias(a)], longest, spliceOf, tensionLap),
     ...(stack.fromBelow ? { lap: { length: splice, tension } } : {}),
     ...(ends ? { endHoops: { ...ends, so: Math.min(roundDown(ends.so, 0.005), a.tieSpacing) } } : {}),
     ...(stack.onFooting ? { onFooting: true as const } : {}),
     ...(step ? { step } : {}),
+    ...(quake && 'confinement' in quake ? { confinement: quake.confinement } : {}),
     tieFloor: tieFloorOf(c),
     ...(c.aggregate !== undefined ? { aggregate: c.aggregate } : {}),
   };

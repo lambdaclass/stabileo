@@ -1,0 +1,27 @@
+import { computeLocalAxes3D, memberRoll } from './local-axes-3d';
+
+type V2 = [number, number];
+type Pt = { x: number; y: number; z?: number };
+export type TurnedMember = { sectionId?: number; rollAngle?: number; localYx?: number; localYy?: number; localYz?: number };
+
+/** Where an upright member's section lies in plan: the directions its width b (local y) and its depth h (local z) run along. With no roll, h runs along global X. */
+export interface PlanAxes { b: V2; h: V2 }
+
+export function planAxes(e: TurnedMember, a: Pt, b: Pt, sections?: ReadonlyMap<number, { rotation?: number }>): PlanAxes {
+  const ref = e.localYx !== undefined ? { x: e.localYx, y: e.localYy ?? 0, z: e.localYz ?? 0 } : undefined;
+  const ax = computeLocalAxes3D({ id: 0, x: a.x, y: a.y, z: a.z ?? 0 }, { id: 1, x: b.x, y: b.y, z: b.z ?? 0 }, ref, memberRoll(e, sections));
+  return { b: [ax.ey[0], ax.ey[1]], h: [ax.ez[0], ax.ez[1]] };
+}
+
+/** How far a section b × h reaches along global X and Y, m. */
+export function planExtent(ax: PlanAxes, b: number, h: number): V2 {
+  return [Math.abs(ax.b[0]) * b + Math.abs(ax.h[0]) * h, Math.abs(ax.b[1]) * b + Math.abs(ax.h[1]) * h];
+}
+
+/** The turn of the section's depth h from global X, degrees counter-clockwise: of its two senses, the one nearer the member's roll. */
+export function planTurn(e: TurnedMember, a: Pt, b: Pt, sections?: ReadonlyMap<number, { rotation?: number }>): number {
+  const { h } = planAxes(e, a, b, sections), roll = memberRoll(e, sections);
+  const turn = (Math.atan2(h[1], h[0]) * 180) / Math.PI;
+  const near = turn + 180 * Math.round((roll - turn) / 180);
+  return Math.round(near * 1e9) / 1e9 + 0;
+}

@@ -4,7 +4,7 @@
  * and the model is told what those checks found before it concludes.
  */
 import type { ReviewModelResponse } from './client';
-import type { SeniorItem } from '../review/senior-review';
+import { isSheetItem, type SeniorItem } from '../review/senior-review';
 import { findingLine } from './feedback';
 
 export const RISK_LEVELS = ['low', 'medium', 'high', 'critical'] as const;
@@ -30,6 +30,7 @@ export function checksContext(items: readonly SeniorItem[]): string {
   return [
     ...(found.length ? [`The app's deterministic checks found the following; your risk level must not be lower than they imply (a FAIL is at least high):\n${found.join('\n')}`] : []),
     ...(open.length ? [`These checks could not be completed (PENDING): the evaluation is incomplete. Say so in your summary, keep these limitations in your conclusion, and never state that the structure is verified:\n${open.join('\n')}`] : []),
+    ...(items.some(isSheetItem) ? ['The steel, concrete and other design sheets that read the members are a module in testing: what passes in them is to be checked independently. Say so, and do not call those members verified.'] : []),
   ].join('\n\n');
 }
 

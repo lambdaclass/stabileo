@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { Primitive } from '../../../sheets/primitives';
 import { wallPlans } from '../wall-detail';
 import { wallDetail } from '../../wall-detail';
-import { wallHorizontalShapes } from '../../schedule/pieces';
+import { wallHookTurn, wallHorizontalShapes } from '../../schedule/pieces';
 import { rulesFor } from '../../codes';
 import { ctx, wall } from './fixtures';
 import type { WallRow } from '../../wall-row';
@@ -38,7 +38,9 @@ describe('#2670 a one-curtain wall\'s hooked horizontals', () => {
     for (const p of lines) {
       if (p.kind !== 'polyline') continue;
       const y0 = p.points[1]!.y - shape.pts[1]![1] * 1000;
-      expect(p.points.map((q) => [q.x, q.y - y0])).toEqual(shape.pts.map(([u, w]) => [expect.closeTo(cov + u * 1000, 6), expect.closeTo(w * 1000, 6)]));
+      const turn = wallHookTurn(r, undefined, shape, y0 / 1000);
+      expect(p.points.map((q) => [q.x, q.y - y0])).toEqual(shape.pts.map(([u, w]) => [expect.closeTo(cov + u * 1000, 6), expect.closeTo(turn * w * 1000, 6)]));
+      for (const q of p.points) { expect(q.y).toBeGreaterThanOrEqual(-1e-6); expect(q.y).toBeLessThanOrEqual(r.height * 1000 + 1e-6); }
     }
   });
 });

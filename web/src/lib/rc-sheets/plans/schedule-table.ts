@@ -10,13 +10,28 @@ import { shapeFigure } from '../../sheets/plans/bending-schedule';
 import { kindsText } from '../schedule/exports';
 import { labelledLegs, sketchOf } from '../schedule/sketch';
 import type { ScheduleRow } from '../schedule/schedule';
-import { TEXTO, arm, type ArmLayer, type PlanCtx } from './draw';
+import { TEXTO, arm, wrapped, type ArmLayer, type PlanCtx } from './draw';
 
 /** Rows per table: a sketch row is 13 mm, so one table fits an A3 sheet's drawable height. */
 export const SCHEDULE_ROWS = 12;
 
-/** The mark as the elevation reads it: equal bars by every letter they carry there. */
-export const scheduleMark = (r: Pick<ScheduleRow, 'mark' | 'elevation'>): string => (r.elevation.length > 1 ? r.elevation.join('=') : r.mark);
+const MARK_CHARS = 11, KIND_CHARS = 21;
+
+/** The mark as the drawing reads it: equal bars by every mark they carry there, three or more numbers in a row as `15–20`, broken to the column's width. */
+export function scheduleMark(r: Pick<ScheduleRow, 'mark' | 'elevation'>): string {
+  if (r.elevation.length < 2) return r.mark;
+  const runs: string[][] = [];
+  for (const m of r.elevation) {
+    const run = runs[runs.length - 1], last = run?.[run.length - 1];
+    if (last !== undefined && /^\d+$/.test(m) && /^\d+$/.test(last) && Number(m) === Number(last) + 1) run!.push(m);
+    else runs.push([m]);
+  }
+  const parts = runs.flatMap((run) => (run.length > 2 ? [`${run[0]}–${run[run.length - 1]}`] : run));
+  return parts.slice(1).reduce((s, part) => {
+    const line = s.slice(s.lastIndexOf('\n') + 1);
+    return line.length + 1 + part.length > MARK_CHARS ? `${s}=\n${part}` : `${s}=${part}`;
+  }, parts[0]!);
+}
 
 function figure(r: ScheduleRow, layer: ArmLayer): Primitive[] {
   const d = sketchOf(r.shape);
@@ -31,7 +46,7 @@ export function scheduleTables(key: string, title: string, rows: readonly Schedu
     { label: bbs('shape'), width: 50, align: 'center' as const }, { label: bbs('total'), width: 14, align: 'right' as const },
     { label: bbs('unitLength'), width: 26, align: 'right' as const }, { label: bbs('totalLength'), width: 26, align: 'right' as const }, { label: 'kg', width: 16, align: 'right' as const },
   ];
-  const body: Cell[][] = rows.map((r) => [scheduleMark(r), kindsText(r.kinds, c.tr), String(r.dia), { figure: figure(r, layerOf(r)) }, String(r.total), c.fmt(r.unitLength, 2), c.fmt(r.totalLength, 2), c.fmt(r.kg, 1)]);
+  const body: Cell[][] = rows.map((r) => [scheduleMark(r), r.kinds.flatMap((k, _, all) => wrapped(kindsText(all.length > 1 ? [k] : all, c.tr) + (all.length > 1 ? ` ×${k.count}` : ''), KIND_CHARS)).join('\n'), String(r.dia), { figure: figure(r, layerOf(r)) }, String(r.total), c.fmt(r.unitLength, 2), c.fmt(r.totalLength, 2), c.fmt(r.kg, 1)]);
   const kg = rows.reduce((s, r) => s + r.kg, 0), len = rows.reduce((s, r) => s + r.totalLength, 0);
   body.push([bbs('sum'), '', '', '', '', '', c.fmt(len, 2), c.fmt(kg, 1)]);
   const pages = Math.ceil(body.length / SCHEDULE_ROWS), out: DrawingInput[] = [];
