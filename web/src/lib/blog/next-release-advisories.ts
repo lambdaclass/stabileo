@@ -42,6 +42,7 @@ const nextReleaseAdvisories = [
   'SA-2026-146-member-stress-turned-or-asymmetric-sections.md',
   'SA-2026-147-wall-in-plane-moment.md',
   'SA-2026-148-columns-bent-about-both-axes.md',
+  'SA-2026-149-members-that-are-not-rectangles.md',
   'SA-2026-150-supports-off-their-nodes.md',
   'SA-2026-152-beams-with-their-section-turned.md',
   'SA-2026-153-members-reversed.md',

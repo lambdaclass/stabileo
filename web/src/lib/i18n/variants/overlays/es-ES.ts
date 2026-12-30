@@ -1223,6 +1223,7 @@ const overlay: Record<string, string> = {
   "rcSheets.leftOut.kindName.wall": "un muro",
   "rcSheets.leftOut.notPhysical.shells.one": "1 elemento de lámina de hormigón no pertenece a ninguna losa ni muro.",
   "rcSheets.leftOut.notPhysical.shells.other": "{n} elementos de lámina de hormigón no pertenecen a ninguna losa ni muro.",
+  "rcSheets.leftOut.section": "{name} ({level}): las planillas dimensionan pilares rectangulares y vigas rectangulares, T y L invertida; {kind} de otra sección se dimensiona por otro medio.",
   "rcSheets.leftOut.torsion": "{name} ({level}): Tu = {tu} kN·m, mayor que los {limit} kN·m por debajo de los cuales se puede despreciar la torsión; la planilla de pilares no verifica torsión.",
   "rcSheets.leftOut.torsionSummary.one": "1 pilar tiene una torsión que las planillas no verifican",
   "rcSheets.leftOut.torsionSummary.other": "{n} pilares tienen una torsión que las planillas no verifican",

@@ -19437,6 +19437,7 @@ const ja: Translations = {
   'rcSheets.leftOut.notPhysical.shells.other': "コンクリートの {n} シェル要素はどのスラブにも壁にも属していません。",
   'rcSheets.leftOut.kind': "{name}（{level}）：{kind}。シートで設計しない部材の種類です。",
   'rcSheets.leftOut.layout': "{name}（{level}）：その線材は、シートが一連として配置できる {kind} を構成しません（連なりが途切れているか方向が変わる、または幅とせいのない断面）。",
+  'rcSheets.leftOut.section': "{name}（{level}）：シートが設計するのは矩形の柱と、矩形・T形・逆L形の梁です。それ以外の断面の{kind}は別の方法で設計してください。",
   'rcSheets.leftOut.masonry': "{name}（{level}）：耐力組積造です。鉄筋コンクリートとしては設計しません：組積造には独自の基準とシートがあります。",
   'rcSheets.leftOut.nonStructural': "{name}（{level}）：何も負担しない充填壁または間仕切り壁です。支える側にとっての荷重であり、このシートが配筋する部材ではありません。",
   'rcSheets.leftOut.precast': "{name}（{level}）：プレキャストのプランク床です。プランクはメーカーの製品で、その表によって検定され、ここでは配筋しません。",

@@ -19116,6 +19116,7 @@ const fr: Translations = {
   "rcSheets.leftOut.notPhysical.shells.other": "{n} éléments de coque en béton n'appartiennent à aucune dalle ni aucun voile.",
   "rcSheets.leftOut.kind": "{name} ({level}) : c'est {kind}, un type d'élément que les feuilles ne dimensionnent pas.",
   "rcSheets.leftOut.layout": "{name} ({level}) : ses barres ne forment pas {kind} continu que les feuilles puissent ferrailler (une travée interrompue ou qui change de direction, ou une section sans largeur ni hauteur).",
+  "rcSheets.leftOut.section": "{name} ({level}) : les feuilles dimensionnent les poteaux rectangulaires et les poutres rectangulaires, en T et en L renversé ; {kind} d'une autre section est à dimensionner autrement.",
   "rcSheets.leftOut.masonry": "{name} ({level}) : maçonnerie porteuse. Elle n'est pas dimensionnée comme du béton armé : la maçonnerie a sa propre norme et sa propre feuille.",
   "rcSheets.leftOut.nonStructural": "{name} ({level}) : un mur de remplissage ou une cloison qui ne porte rien. C'est une charge sur ce qui le porte, pas un élément que ces feuilles arment.",
   "rcSheets.leftOut.precast": "{name} ({level}) : un plancher en dalles préfabriquées. Les dalles sont un produit du fabricant, vérifiées par ses tableaux, et ne sont pas armées ici.",

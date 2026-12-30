@@ -18814,6 +18814,7 @@ const hu: Translations = {
   "rcSheets.leftOut.notPhysical.shells.other": "{n} beton héjelem egyetlen födémhez vagy falhoz sem tartozik.",
   "rcSheets.leftOut.kind": "{name} ({level}): {kind}, olyan elemtípus, amelyet a táblázatok nem méreteznek.",
   "rcSheets.leftOut.layout": "{name} ({level}): rúdjai nem alkotnak olyan folytonos elemet ({kind}), amelyet a táblázatok vasalni tudnának (megszakadó vagy irányt váltó szakasz, vagy szélesség és magasság nélküli keresztmetszet).",
+  "rcSheets.leftOut.section": "{name} ({level}): a táblázatok négyszög keresztmetszetű pilléreket, valamint négyszög, T és fordított L keresztmetszetű gerendákat méreteznek; más keresztmetszetű elem ({kind}) méretezését máshol kell elvégezni.",
   "rcSheets.leftOut.masonry": "{name} ({level}): teherhordó falazat. Nem vasbetonként méretezzük: a falazatnak saját szabványa és saját lapja van.",
   "rcSheets.leftOut.nonStructural": "{name} ({level}): kitöltő- vagy válaszfal, amely semmit sem hord. Teher azon, ami hordja, nem olyan elem, amelyet ezek a lapok vasalnak.",
   "rcSheets.leftOut.precast": "{name} ({level}): előregyártott pallós födém. A pallók a gyártó termékei, az ő táblázatai szerint ellenőrizve, itt nem vasaljuk őket.",

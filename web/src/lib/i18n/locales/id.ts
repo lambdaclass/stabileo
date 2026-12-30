@@ -19437,6 +19437,7 @@ const id: Translations = {
   'rcSheets.leftOut.notPhysical.shells.other': "{n} elemen cangkang beton tidak termasuk pelat atau dinding mana pun.",
   'rcSheets.leftOut.kind': "{name} ({level}): {kind}, jenis batang yang tidak didesain oleh lembar ini.",
   'rcSheets.leftOut.layout': "{name} ({level}): batang-batangnya tidak membentuk {kind} yang dapat ditata lembar dalam satu lajur (lajur terputus atau berubah arah, atau penampang tanpa lebar dan tinggi).",
+  'rcSheets.leftOut.section': "{name} ({level}): lembar mendesain kolom persegi panjang serta balok persegi panjang, T, dan L terbalik; {kind} dengan penampang lain harus didesain dengan cara lain.",
   'rcSheets.leftOut.masonry': "{name} ({level}): pasangan bata pemikul beban. Tidak didesain sebagai beton bertulang: pasangan bata memiliki peraturan dan lembarnya sendiri.",
   'rcSheets.leftOut.nonStructural': "{name} ({level}): dinding pengisi atau partisi yang tidak memikul apa pun. Dinding ini adalah beban bagi yang memikulnya, bukan elemen yang diberi tulangan oleh lembar ini.",
   'rcSheets.leftOut.precast': "{name} ({level}): lantai pelat pracetak. Pelatnya adalah produk pabrik, diperiksa dengan tabelnya sendiri, tidak diberi tulangan di sini.",

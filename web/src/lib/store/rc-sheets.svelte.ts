@@ -1,3 +1,4 @@
+import { beamRectangle, isRectangle } from '../rc-sheets/section-shape';
 import { ec2SetOf } from '../rc-sheets/ec2/basis';
 import { jurisdictionOfOption } from '../codes/jurisdictions';
 import { GRAVITY_TYPES, gravityEndShears, seismicGravityFactors } from '../engine/design/seismic/gravity-shear';
@@ -1036,6 +1037,7 @@ export function leftOut(code: SheetCode, covered: Parameters<typeof sheetsLeftOu
     return {
       id: g.id, name: g.name, kind: g.physical.kind, level: levelName(g.physical.levelFrom, namer), route: routeOf(g.physical.kind, g.physical.typology),
       elements: elements.length, shells: quads.length + plates.length,
+      otherShape: elements.map((id) => modelStore.sections.get(modelStore.elements.get(id)!.sectionId)).some((s) => !!s?.b && !!s.h && (g.physical.kind === 'column' ? !isRectangle(s) : !beamRectangle(s))),
       memberKeys: [...elements.map(id => `e${id}`), ...quads.map(id => `q${id}`), ...plates.map(id => `p${id}`)],
       noFc: [...(g.members.elements ?? []).map((id) => modelStore.elements.get(id)?.materialId), ...(g.members.quads ?? []).map((id) => modelStore.quads.get(id)?.materialId), ...(g.members.plates ?? []).map((id) => modelStore.plates.get(id)?.materialId)]
         .some((m) => m !== undefined && inConcrete(m) && concreteFc(modelStore.materials.get(m) as never) === undefined),

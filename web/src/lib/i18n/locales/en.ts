@@ -19280,6 +19280,7 @@ const en: Record<string, string> = {
   "rcSheets.leftOut.notPhysical.shells.other": "{n} shell elements in concrete belong to no slab or wall.",
   "rcSheets.leftOut.kind": "{name} ({level}): {kind}, a kind of member the sheets do not design.",
   "rcSheets.leftOut.layout": "{name} ({level}): its bars do not make {kind} the sheets can lay out in one run (a run broken or changing direction, or a section without width and depth).",
+  "rcSheets.leftOut.section": "{name} ({level}): the sheets design rectangular columns, and rectangular, T and inverted L beams; {kind} of another section has to be designed elsewhere.",
   "rcSheets.leftOut.masonry": "{name} ({level}): load-bearing masonry. It is not designed as reinforced concrete: masonry has its own code and its own sheet.",
   "rcSheets.leftOut.nonStructural": "{name} ({level}): an infill or partition wall that bears nothing. It is a load on what carries it, not a member these sheets reinforce.",
   "rcSheets.leftOut.precast": "{name} ({level}): a precast plank floor. Its planks are the manufacturer's product, checked by their own tables, not reinforced here.",

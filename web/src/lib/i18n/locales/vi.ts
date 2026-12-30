@@ -19437,6 +19437,7 @@ const vi: Translations = {
   'rcSheets.leftOut.notPhysical.shells.other': "{n} phần tử vỏ bê tông không thuộc sàn hay tường nào.",
   'rcSheets.leftOut.kind': "{name} ({level}): {kind}, loại thanh mà bảng tính không thiết kế.",
   'rcSheets.leftOut.layout': "{name} ({level}): các thanh của nó không tạo thành {kind} mà bảng tính có thể bố trí thành một tuyến (tuyến bị gián đoạn hoặc đổi hướng, hoặc tiết diện không có bề rộng và chiều cao).",
+  'rcSheets.leftOut.section': "{name} ({level}): bảng tính thiết kế cột chữ nhật và dầm chữ nhật, chữ T và chữ L ngược; {kind} có tiết diện khác phải được thiết kế bằng cách khác.",
   'rcSheets.leftOut.masonry': "{name} ({level}): khối xây chịu lực. Không được thiết kế như bê tông cốt thép: khối xây có tiêu chuẩn riêng và bảng riêng.",
   'rcSheets.leftOut.nonStructural': "{name} ({level}): tường chèn hoặc vách ngăn không chịu lực. Nó là tải trọng lên cấu kiện đỡ nó, không phải cấu kiện mà các bảng này bố trí cốt thép.",
   'rcSheets.leftOut.precast': "{name} ({level}): sàn tấm đúc sẵn. Các tấm là sản phẩm của nhà sản xuất, kiểm tra theo bảng tra riêng, không bố trí cốt thép ở đây.",

@@ -19117,6 +19117,7 @@ const tr: Translations = {
   "rcSheets.leftOut.notPhysical.shells.other": "Betonarme {n} kabuk eleman hiçbir döşemeye veya perdeye ait değil.",
   "rcSheets.leftOut.kind": "{name} ({level}): {kind}; tabloların boyutlandırmadığı bir eleman türü.",
   "rcSheets.leftOut.layout": "{name} ({level}): çubukları, tabloların tek parça halinde donatılandırabileceği sürekli bir eleman ({kind}) oluşturmuyor (kesilen veya yön değiştiren bir açıklık ya da genişliği ve yüksekliği olmayan bir kesit).",
+  "rcSheets.leftOut.section": "{name} ({level}): tablolar dikdörtgen kolonları ve dikdörtgen, T ve ters L kirişleri boyutlandırır; başka kesitli eleman ({kind}) başka yolla boyutlandırılmalıdır.",
   "rcSheets.leftOut.masonry": "{name} ({level}): taşıyıcı yığma duvar. Betonarme olarak boyutlandırılmaz: yığma yapının kendi yönetmeliği ve kendi föyü vardır.",
   "rcSheets.leftOut.nonStructural": "{name} ({level}): hiçbir şey taşımayan bir dolgu veya bölme duvar. Onu taşıyan elemana bir yüktür, bu föylerin donatı verdiği bir eleman değildir.",
   "rcSheets.leftOut.precast": "{name} ({level}): prefabrik plak döşeme. Plaklar üreticinin ürünüdür, onun tablolarıyla kontrol edilir, burada donatılandırılmaz.",

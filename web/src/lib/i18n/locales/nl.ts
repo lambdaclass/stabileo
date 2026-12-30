@@ -18925,6 +18925,7 @@ const nl: Translations = {
   "rcSheets.leftOut.notPhysical.shells.other": "{n} betonnen schaalelementen horen bij geen enkele vloer of wand.",
   "rcSheets.leftOut.kind": "{name} ({level}): {kind}, een soort onderdeel dat de bladen niet ontwerpen.",
   "rcSheets.leftOut.layout": "{name} ({level}): de staven ervan vormen geen {kind} die de bladen in één doorgaande lijn kunnen indelen (een onderbroken of van richting veranderende lijn, of een doorsnede zonder breedte en hoogte).",
+  "rcSheets.leftOut.section": "{name} ({level}): de bladen dimensioneren rechthoekige kolommen en rechthoekige, T- en omgekeerde L-liggers; {kind} met een andere doorsnede moet elders worden gedimensioneerd.",
   "rcSheets.leftOut.torsion": "{name} ({level}): Tu = {tu} kN·m, boven de {limit} kN·m waaronder torsie mag worden verwaarloosd; de kolombladen controleren geen torsie.",
   "rcSheets.leftOut.note": "Deze onderdelen hebben geen rij, geen tekening en geen staat: ontwerp ze op een andere manier of corrigeer het model, en controleer ze voordat je de tekeningen uitgeeft.",
   "rcSheets.leftOut.kindName.beam": "een ligger",
