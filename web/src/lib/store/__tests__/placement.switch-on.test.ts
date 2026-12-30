@@ -10,6 +10,7 @@ import { historyStore } from '../history.svelte';
 import { uiStore } from '../ui.svelte';
 import '../index';
 import { initSolver } from '../../engine/wasm-solver';
+import { computeLocalAxes3D } from '../../engine/local-axes-3d';
 import { publishCombinations3D } from '../active-results';
 import { recognizePhysicalElements } from '../physical';
 import { createPlate, plateEntry, preparePlatesForAnalysis } from '../physical-plates';
@@ -215,6 +216,46 @@ describe('steel beams and edge walls', () => {
     setEdgesFlush(false);
     expect(plateEntry(id)!.surface.offset).toBeUndefined();
   });
+
+  it('moves a wall\'s pieces up the building together, a storey with no slab beside it included, and leaves one with floor on both sides at some level on its axis', () => {
+    const { conc } = floor();
+    const node = (x: number, y: number, z: number) => [...modelStore.nodes.values()].find((n) => n.x === x && n.y === y && (n.z ?? 0) === z)?.id ?? modelStore.addNode(x, y, z);
+    const wall = (y: number, z0: number, z1: number, flip = false) => {
+      const at: Array<[number, number, number]> = [[0, y, z0], [5, y, z0], [5, y, z1], [0, y, z1]];
+      return (createPlate({ outline: (flip ? at.reverse() : at).map((q) => node(...q)), materialId: conc, thickness: 0.2 }) as { id: number }).id;
+    };
+    const slab = (y0: number, y1: number, z: number) => createPlate({ outline: [node(0, y0, z), node(5, y0, z), node(5, y1, z), node(0, y1, z)], materialId: conc, thickness: 0.15 });
+    const edge = [wall(4, 0, 3), wall(4, 3, 4.5, true), wall(4, 4.5, 6)], inner = [wall(0, 0, 3), wall(0, 3, 6, true)];
+    slab(0, 4, 6); slab(-4, 0, 6);
+    setEdgesFlush(true);
+    const off = (id: number) => { const o = plateEntry(id)!.surface.offset; return o ? [o.x, o.y] : [0, 0]; };
+    expect(edge.map(off)).toEqual(edge.map(() => [0, -0.1]));
+    expect(inner.map(off)).toEqual(inner.map(() => [0, 0]));
+    expect(applyPlacement()).toBe(0);
+    setEdgesFlush(false);
+    expect([...edge, ...inner].map(off)).toEqual([...edge, ...inner].map(() => [0, 0]));
+  });
+
+  it('puts an oblong column\'s outer faces on the slab\'s edges by the axes the solver gives it, and one saved across them too', () => {
+    const { beams } = floor();
+    const oblong = modelStore.addSection({ name: '20×60', a: 0.12, iy: 0.0036, iz: 0.0004, j: 0.001, b: 0.2, h: 0.6, shape: 'rect' } as never);
+    const cols = [...modelStore.elements.values()].filter((e) => !beams.includes(e.id)).map((e) => e.id);
+    cols.forEach((id, i) => { modelStore.updateElementSection(id, oblong); if (i % 2) modelStore.updateElement(id, { rollAngle: 90 } as never); });
+    setEdgesFlush(true);
+    const faces = () => cols.map((id) => {
+      const e = modelStore.elements.get(id)!, a = modelStore.nodes.get(e.nodeI)!, b = modelStore.nodes.get(e.nodeJ)!, s = modelStore.sections.get(e.sectionId)!, o = e.offset?.i ?? { x: 0, y: 0 };
+      const ax = computeLocalAxes3D({ id: 0, x: a.x, y: a.y, z: a.z ?? 0 }, { id: 1, x: b.x, y: b.y, z: b.z ?? 0 }, undefined, e.rollAngle ?? 0);
+      const half = (i: 0 | 1) => (Math.abs(ax.ey[i]!) * s.b! + Math.abs(ax.ez[i]!) * s.h!) / 2;
+      return [a.x === 0 ? o.x - half(0) : a.x + o.x + half(0) - 5, a.y === 0 ? o.y - half(1) : a.y + o.y + half(1) - 4];
+    });
+    for (const f of faces()) for (const v of f) expect(v).toBeCloseTo(0, 9);
+    cols.forEach((id) => { const e = modelStore.elements.get(id)!, i = e.offset!.i!, turned = { x: Math.sign(i.x) * Math.abs(i.y), y: Math.sign(i.y) * Math.abs(i.x), z: 0 }; modelStore.setElementOffset(id, { frame: 'global', i: turned, j: turned } as never); });
+    expect(applyPlacement()).toBe(cols.length);
+    for (const f of faces()) for (const v of f) expect(v).toBeCloseTo(0, 9);
+    cols.forEach((id) => { const i = modelStore.elements.get(id)!.offset!.i!, turned = { x: Math.sign(i.x) * Math.abs(i.y), y: Math.sign(i.y) * Math.abs(i.x), z: 0 }; modelStore.setElementOffset(id, { frame: 'global', i: turned, j: turned } as never); });
+    setEdgesFlush(false);
+    expect(cols.every((id) => !modelStore.elements.get(id)!.offset)).toBe(true);
+  });
 });
 
 describe('the column fixed points', () => {
@@ -236,7 +277,9 @@ describe('the column fixed points', () => {
     expect(modelStore.elements.get(low)!.offset).toBeUndefined();
     expect(modelStore.elements.get(up)!.offset).toBeUndefined();
     expect(columnFixedPoint(key)).toBe('c');
-    expect(columnShift('py', { b: 0.3, h: 0.4, rotDeg: 90 })).toEqual([0.2, 0]);
+    expect(columnShift('py', { b: 0.3, h: 0.4, rotDeg: 90 })).toEqual([0.15, 0]);
+    expect(columnShift('py', { b: 0.3, h: 0.4, rotDeg: 0 })).toEqual([0, -0.15]);
+    expect(columnShift('px', { b: 0.3, h: 0.4, rotDeg: 0 })).toEqual([-0.2, 0]);
     expect(migrateDesignData({ rcSheets: { adopted: {}, fixedPoints: { '1,2': 'px' } } }).placement).toEqual({ columns: { '1,2': 'px' } });
     expect(migrateDesignData({ placement: { reference: 'slabTop', columns: { '1,2': 'ny', '3,4': 'up' } } }).placement).toEqual({ reference: 'slabTop', columns: { '1,2': 'ny' } });
   });
@@ -260,20 +303,20 @@ describe('the column fixed points', () => {
     resultsStore.setResults3D(modelStore.solve3D(false, false, true) as never);
     publishCombinations3D(modelStore.solveCombinations3D(false, false, true) as never);
     const rows = buildSheetRows().column, low = rows.find((r) => r.b === 0.4)!;
-    expect(low.demand.shift).toEqual([0.2, 0]);
+    expect(low.demand.shift).toEqual([0, 0.2]);
     const up = rows.find((r) => r.b === 0.3 && Math.abs((modelStore.nodes.get(r.demand.nodes!.bottom)!.x) - modelStore.nodes.get(low.demand.nodes!.bottom)!.x) < 1e-9)!;
-    expect(up.demand.shift).toEqual([0.15, 0]);
-    expect(faceSteps(low, up)).toEqual({ pb: 0.1, nb: 0, ph: 0.05, nh: 0.05 });
+    expect(up.demand.shift).toEqual([0, 0.15]);
+    expect(faceSteps(low, up)).toEqual({ pb: 0.05, nb: 0.05, ph: 0.1, nh: 0 });
     const st = columnStorey(rows, low);
     expect(st.e).toBeCloseTo(0.1, 9);
     expect(st.hooked).toBe(true);
     const flush = storeyBars(low, { ...st, cranked: true, hooked: false, up });
-    const negFace = flush.filter((b) => b.bar.x < -0.1), posFace = flush.filter((b) => b.bar.x > 0.1);
-    expect(Math.max(...negFace.map((b) => Math.abs(b.e * b.toward[0])))).toBeLessThan(0.03);
-    expect(Math.min(...posFace.map((b) => Math.abs(b.e * b.toward[0])))).toBeGreaterThan(0.1);
-    const middle = flush.filter((b) => Math.abs(b.bar.x) < 1e-6);
+    const negFace = flush.filter((b) => b.bar.y < -0.1), posFace = flush.filter((b) => b.bar.y > 0.1);
+    expect(Math.max(...negFace.map((b) => Math.abs(b.e * b.toward[1])))).toBeLessThan(0.03);
+    expect(Math.min(...posFace.map((b) => Math.abs(b.e * b.toward[1])))).toBeGreaterThan(0.1);
+    const middle = flush.filter((b) => Math.abs(b.bar.y) < 1e-6);
     expect(middle.length).toBeGreaterThan(0);
-    for (const b of middle) expect(b.e * b.toward[0]).toBeCloseTo(-0.05, 3);
+    for (const b of middle) expect(b.e * b.toward[1]).toBeCloseTo(-0.05, 3);
   }, 120_000);
 });
 
@@ -302,7 +345,7 @@ it.each([0.10, 0.15, 0.20])('known wrong result: #2670 — places both ends of a
   expect(beamDrop('slabAxis', h, 0.15, true) + h / 2).toBeCloseTo(-0.15 / 2, 9);
 });
 
-it.each([20, -20, 0, 90])('known wrong result: #2670 rolled columns meet each property boundary at their extreme corner for roll %s', (angle) => {
+it.each([20, -20, 0, 45, 90, 135, 180])('known wrong result: #2670 rolled columns meet each property boundary at their extreme corner for roll %s', (angle) => {
   const { conc } = floor();
   const section = modelStore.addSection({ name: '300 × 400', a: 0.12, b: 0.3, h: 0.4, iy: 0.3 * 0.4 ** 3 / 12, iz: 0.4 * 0.3 ** 3 / 12, j: 0.001, shape: 'rect' } as never);
   for (const y of [2, 4]) {
@@ -312,8 +355,8 @@ it.each([20, -20, 0, 90])('known wrong result: #2670 rolled columns meet each pr
     modelStore.updateElementMaterial(edge, conc);
     modelStore.updateElement(edge, { rollAngle: angle });
     setEdgesFlush(true);
-    const rad = angle * Math.PI / 180;
-    const corners = [-0.15, 0.15].flatMap(b => [-0.2, 0.2].map(h => [b * Math.cos(rad) - h * Math.sin(rad), b * Math.sin(rad) + h * Math.cos(rad)]));
+    const { ey, ez } = computeLocalAxes3D({ id: 0, x: 5, y, z: 0 }, { id: 1, x: 5, y, z: 3 }, undefined, angle);
+    const corners = [-0.15, 0.15].flatMap(b => [-0.2, 0.2].map(h => [b * ey[0] + h * ez[0], b * ey[1] + h * ez[1]]));
     for (const end of ['i', 'j'] as const) {
       const offset = modelStore.elements.get(edge)!.offset?.[end];
       expect(offset).toBeDefined();

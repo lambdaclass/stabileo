@@ -7,6 +7,8 @@
  */
 import { hasExperimentalCrane } from '../engine/analysis-cost';
 import { loadCasesOutOfCombinations } from '../engine/loads/uncombined-cases';
+import { combinationItems, provenOnly } from './combinations-review';
+import { combinationGaps } from '../store/combination-gaps.svelte';
 import { buildSheet, steelLeftOut, type SteelSheet } from '../steel-sheets/sheet';
 import { steelSheetCode } from '../store/steel-sheets.svelte';
 import { stationDemandBasis } from '../store/active-results';
@@ -212,7 +214,8 @@ function generatedSpec(): Given | undefined {
 }
 
 function uncombinedCases(out: SeniorItem[]): void {
-  const left = loadCasesOutOfCombinations(modelStore.model as never);
+  const said = new Set(combinationGaps().flatMap((g) => (g.kind === 'uncombined' ? g.cases : [])));
+  const left = loadCasesOutOfCombinations(modelStore.model as never).filter((c) => !said.has(c.name));
   if (left.length) out.push({ key: 'uncombined', status: 'warn', title: tp('ai.edit.uncombined', { list: left.map((c) => c.name).join(', ') }), why: t('senior.uncombinedWhy') });
 }
 
@@ -297,6 +300,7 @@ export async function seniorReview(opts: { startingProfiles?: boolean } = {}): P
   footbridge(out);
   craneEstimate(out);
   uncombinedCases(out);
+  out.push(...combinationItems());
   uplift(out);
   const w = weight(out);
   out.sort((a, b) => ORDER[a.status] - ORDER[b.status]);
@@ -323,7 +327,7 @@ export const isSheetItem = (i: SeniorItem): boolean => isSteelItem(i) || isConcr
 
 /** The review with the items `of` picks replaced by `items`, the gravest first. */
 export function withItems(r: SeniorReview, of: (i: SeniorItem) => boolean, items: readonly SeniorItem[]): SeniorReview {
-  return { ...r, items: [...r.items.filter((i) => !of(i)), ...items].sort((a, b) => ORDER[a.status] - ORDER[b.status]) };
+  return { ...r, items: [...r.items.filter((i) => !of(i)), ...items.map(provenOnly)].sort((a, b) => ORDER[a.status] - ORDER[b.status]) };
 }
 
 /**

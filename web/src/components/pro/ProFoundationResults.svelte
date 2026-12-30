@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CodeCombinationsNotice from './CodeCombinationsNotice.svelte';
   import InfoTip from '../InfoTip.svelte';
   import { t, tp } from '../../lib/i18n';
   import { foundationResults, openFootingSheet } from '../../lib/store/foundation-results.svelte';
@@ -9,6 +10,7 @@
 {#if foundationResults.shown}
   <section class="fr" data-testid="foundation-results">
     <h4>{t('fdn.title')}<InfoTip text={t('fdn.results.hint')} testid="foundation-results-hint" /></h4>
+    <CodeCombinationsNotice />
     <div class="fr-row">
       <p data-testid="foundation-results-state">
         {#if !c.designed}{t('fdn.results.pending')}
