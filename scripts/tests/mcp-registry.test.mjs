@@ -88,6 +88,29 @@ test('a second key needs --rotate, and then both are published until the old one
   assert.deepEqual(readRecords(readFileSync(proofFile, 'utf8')), [first, second]);
 });
 
+test('a rotation that no longer fits, or a proof that is a link, writes nothing', (t) => {
+  const dir = folder(t), proofFile = join(dir, WELL_KNOWN), keyFile = join(dir, 'new.key');
+  mkdirSync(join(dir, '.well-known'));
+  const full = `${recordOf(RFC8032_PUBLIC)}\n`.repeat(61);
+  writeFileSync(proofFile, full);
+  assert.throws(() => createKey({ keyFile, proofFile, keep: true }), /larger than 4096/);
+  assert.equal(readFileSync(proofFile, 'utf8'), full);
+  for (const target of ['/dev/zero', join(dir, 'nowhere')]) {
+    rmSync(proofFile);
+    symlinkSync(target, proofFile);
+    assert.throws(() => createKey({ keyFile, proofFile, keep: true }), /not a regular file/);
+  }
+  assert.ok(!existsSync(join(dir, 'nowhere')));
+  assert.ok(!existsSync(keyFile));
+});
+
+test('the workflow takes any exact version, hyphens in the prerelease included', () => {
+  const workflow = readFileSync(new URL('../../.github/workflows/mcp-registry.yml', import.meta.url), 'utf8');
+  const exact = new RegExp(/\[\[ "\$VERSION" =~ (\S+) \]\]/.exec(workflow)[1]);
+  for (const good of ['1.2.3', '0.6.4-beta.8', '1.2.3-rc-1']) assert.match(good, exact);
+  for (const bad of ['1.2', 'v1.2.3', '1.2.3-', '1.2.3 --repo x', '1.2.3;ls', '1.2.3\n4']) assert.doesNotMatch(bad, exact);
+});
+
 test('the proof file accepts public records only', () => {
   const good = recordOf(RFC8032_PUBLIC);
   assert.deepEqual(readRecords(`${good}\n`), [RFC8032_PUBLIC]);

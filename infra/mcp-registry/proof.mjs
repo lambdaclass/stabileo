@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { createPrivateKey, createPublicKey, generateKeyPairSync } from 'node:crypto';
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, writeFileSync, writeSync } from 'node:fs';
+import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync, writeFileSync, writeSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -34,6 +34,14 @@ export function readRecords(text) {
   });
 }
 
+const readProof = (path) => {
+  const found = lstatSync(path, { throwIfNoEntry: false });
+  if (!found) return [];
+  if (!found.isFile()) throw new ProofError(`${path} is not a regular file`);
+  if (found.size > MAX_BYTES) throw new ProofError(`the proof is larger than ${MAX_BYTES} bytes`);
+  return readRecords(readFileSync(path, 'utf8'));
+};
+
 const insideRepository = (path) => {
   let folder = resolve(path);
   while (!existsSync(folder)) folder = dirname(folder);
@@ -45,16 +53,18 @@ const insideRepository = (path) => {
 
 export function createKey({ keyFile, proofFile = PROOF_FILE, keep = false }) {
   if (insideRepository(keyFile)) throw new ProofError(`${keyFile} is inside a repository: keep the private key outside of it`);
-  const current = existsSync(proofFile) ? readRecords(readFileSync(proofFile, 'utf8')) : [];
+  const current = readProof(proofFile);
   if (current.length && !keep) throw new ProofError(`${proofFile} already has a key: use --rotate to add the new one beside it`);
   const { privateKey } = generateKeyPairSync('ed25519');
   const seed = privateKey.export({ format: 'der', type: 'pkcs8' }).subarray(-32).toString('hex');
   const publicKey = publicKeyOf(seed);
+  const proof = `${[...current, publicKey].map(recordOf).join('\n')}\n`;
+  readRecords(proof);
   mkdirSync(dirname(keyFile), { recursive: true, mode: 0o700 });
   const file = openSync(keyFile, 'wx', 0o600);
   try { writeSync(file, seed); } finally { closeSync(file); }
   mkdirSync(dirname(proofFile), { recursive: true });
-  writeFileSync(proofFile, `${[...current, publicKey].map(recordOf).join('\n')}\n`);
+  writeFileSync(proofFile, proof);
   return publicKey;
 }
 
