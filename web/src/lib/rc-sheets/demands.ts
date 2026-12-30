@@ -23,6 +23,7 @@ import type { CutForces } from './piers';
 import { computeLocalAxes3D, memberRoll } from '../engine/local-axes-3d';
 import { planAxes, planExtent } from '../engine/section-in-plan';
 import { memberOffsetAt, memberReferenceLine } from '../engine/member-offsets';
+import { holds } from './support-end';
 import { resolveShellOffsetGlobal } from '../engine/shell-offsets';
 
 type Pt = { id: number; x: number; y: number; z?: number };
@@ -428,7 +429,7 @@ function endOf(m: DemandInput, inc: Map<number, El[]>, mine: ReadonlySet<number>
   /** A member `t` wide across the beam's end, its middle `off` from the node. */
   const crossing = (t: number, off: { x: number; y: number }): Pick<BeamEnd, 'half' | 'outer'> => {
     const shift = Math.round(((off.x - at.x) * into[0]! + (off.y - at.y) * into[1]!) * 1e9) / 1e9;
-    return Math.abs(shift) < 1e-9 ? { half: t / 2 } : { half: Math.max(0, t / 2 + shift), outer: t / 2 - shift };
+    return Math.abs(shift) < 1e-9 ? { half: t / 2 } : { half: Math.max(0, t / 2 + shift), outer: Math.min(t, t / 2 - shift) };
   };
   const post = { half, ...(outer === undefined ? {} : { outer }) };
   if (posts.length) {
@@ -439,7 +440,7 @@ function endOf(m: DemandInput, inc: Map<number, El[]>, mine: ReadonlySet<number>
   const beam = others.find((o) => o.type !== 'truss');
   const held = beam ? crossing(m.sections.get(beam.sectionId)?.b ?? 0, memberOffsetAt(beam as never, node, m.nodes, m.sections as never)) : { half: 0 };
   if (m.supportNodes.has(node)) return { kind: 'support', ...(half >= held.half ? post : held) };
-  if (wall) return { kind: 'column', ...(half > 0 ? post : crossing(wall.t, wall.off)) };
+  if (wall) return { kind: 'column', wall: true, ...(holds(post) ? post : crossing(wall.t, wall.off)) };
   if (beam) return { kind: 'beam', ...held };
   return { kind: 'free', half: 0 };
 }
