@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { heldCsv, heldWords } from '../../../lib/store/combination-gaps.svelte';
   /**
    * The cut list: identical pieces under one mark, in the view chosen at the top (by mark, grouped
    * by profile or by level), every piece a link to its sheet, and the sums by family. What is bought
@@ -24,6 +25,7 @@
   const cut = $derived(cutPiecesOf(pieces, t));
   const list = $derived(cutList(cut, settings));
   const unverified = $derived(cut.filter((p) => p.verdict !== 'ok').length);
+  const said = $derived(heldWords(t));
   const stateKey = (v: CutMark['verdict']) => (v === 'ok' && !validated ? 'steelSheet.verdict.provisional' : `steelSheet.verdict.${v}`);
   const groups = $derived.by((): Array<{ id: string; title: string; marks: CutMark[] }> => {
     if (view === 'mark') return [{ id: 'all', title: '', marks: list.marks }];
@@ -49,7 +51,7 @@
     <div class="views" role="tablist" aria-label={t('steelSheet.cut.view')}>
       {#each VIEWS as v (v)}<button type="button" role="tab" aria-selected={view === v} class:on={view === v} onclick={() => { view = v; folded = new Set(); }} data-testid="steel-cut-view-{v}">{t(`steelSheet.cut.view.${v}`)}</button>{/each}
     </div>
-    <button type="button" class="btn" onclick={() => downloadText(cutListCsv(list, t, (v) => t(stateKey(v))), `${t('steelSheet.tab.cut')}.csv`, 'text/csv')} disabled={!list.marks.length || stale} title={stale ? t('steelSheet.exportStale') : undefined} data-testid="steel-cut-csv">{t('steelSheet.exportCsv')}</button>
+    <button type="button" class="btn" onclick={() => downloadText(heldCsv(cutListCsv(list, t, (v) => said(stateKey(v)))), `${t('steelSheet.tab.cut')}.csv`, 'text/csv')} disabled={!list.marks.length || stale} title={stale ? t('steelSheet.exportStale') : undefined} data-testid="steel-cut-csv">{t('steelSheet.exportCsv')}</button>
   </div>
   {#if unverified}<p class="warn" role="alert" data-testid="steel-cut-unverified">{tp('steelSheet.cut.unverified', { n: unverified })}</p>{/if}
 
@@ -74,7 +76,7 @@
                 <td class="mk">{markName(m, t)}</td><td>{m.profile}</td><td>{m.grade}</td><td class="n">{m.count}</td>
                 <td class="n">{f3(m.cutLength)}</td><td class="n">{f2(m.cutLength * m.count)}</td><td class="n">{f2(m.kgPerM)}</td><td class="n">{f0(m.kg)}</td><td class="n">{m.paint === null ? '—' : f2(m.paint)}</td>
                 <td class="pcs">{#each m.pieces as p (p.key)}{@const sp = byKey.get(p.key)}{#if sp}<button type="button" class="link" onclick={() => onopen(sp)} title={tp('steelSheet.cut.openPiece', { name: p.name })} data-testid="steel-cut-piece">{p.name}</button>{/if}{/each}</td>
-                <td class="st {m.verdict}" data-testid="steel-cut-state">{t(stateKey(m.verdict))}</td>
+                <td class="st {m.verdict}" data-testid="steel-cut-state">{said(stateKey(m.verdict))}</td>
               </tr>
             {/each}
           {/if}

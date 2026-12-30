@@ -1,5 +1,6 @@
 import { beamCapacityShear, columnCapacityShear, detailedColumnConfinement, hoopSpacingFor, probableColumnMoments } from '../engine/design/seismic/capacity';
 import { evaluateBeamSections } from '../engine/codes/argentina/cirsoc201-beam-kernel';
+import { extentOf, holds } from './support-end';
 import { sectionQuery } from './beam-section-query';
 import { faceLayout, groupsArea } from './bars';
 import { shearSqrtFc } from '../engine/codes/argentina/cirsoc201-basis';
@@ -59,7 +60,7 @@ function gravityShear(combos: Array<{ seismic?: boolean; v: number }>): number {
   return g.length ? Math.max(...g.map((k) => k.v)) : NaN;
 }
 
-type SeismicEnd = { kind: string; half: number };
+type SeismicEnd = { kind: string; half: number; outer?: number };
 type SeismicPost = { b: number; h: number };
 
 /**
@@ -71,8 +72,8 @@ type SeismicPost = { b: number; h: number };
 export function beamDimensionLimits(d: { b: number; h: number; ends?: { start: SeismicEnd; end: SeismicEnd }; posts?: { start?: SeismicPost; end?: SeismicPost } }, ln: number, dEff: number) {
   const widest = (['start', 'end'] as const).flatMap((k) => {
     const end = d.ends?.[k], post = d.posts?.[k];
-    if (end?.kind !== 'column' || !post || !(end.half > 0)) return [];
-    const c1 = 2 * end.half, c2 = Math.abs(post.b - c1) <= Math.abs(post.h - c1) ? post.h : post.b;
+    if (end?.kind !== 'column' || !post || !holds(end)) return [];
+    const c1 = extentOf(end), c2 = Math.abs(post.b - c1) <= Math.abs(post.h - c1) ? post.h : post.b;
     return [c2 + 2 * Math.min(c2, 0.75 * c1)];
   });
   const bMin = Math.min(0.3 * d.h, 0.25), bMax = widest.length ? Math.min(...widest) : Infinity;

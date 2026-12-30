@@ -38,10 +38,10 @@ export const floorTopRise = (ref: LevelReference, slab: number): number => (ref 
 type P2 = [number, number];
 const turn = (v: P2, deg: number): P2 => { const r = (deg * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r); return [v[0] * c - v[1] * s, v[0] * s + v[1] * c]; };
 
-/** A column storey's offset off its axis, m in plan, so the point `kind` of its section, `b` × `h` turned `rotDeg`, stands on the axis. */
+/** A column storey's offset off its axis, m in plan, so the point `kind` of its section, `h` along the direction `rotDeg` from global X and `b` across it, stands on the axis. */
 export function columnShift(kind: FixedPointKind, own: { b: number; h: number; rotDeg: number }): P2 {
   const [sx, sy] = fixedSigns(kind);
-  const p = turn([(sx * own.b) / 2, (sy * own.h) / 2], own.rotDeg);
+  const p = turn([(sx * own.h) / 2, (sy * own.b) / 2], own.rotDeg);
   return [Math.round(-p[0] * 1e6) / 1e6 + 0, Math.round(-p[1] * 1e6) / 1e6 + 0];
 }
 
@@ -49,11 +49,11 @@ export function columnShift(kind: FixedPointKind, own: { b: number; h: number; r
 export function outerKind(out: P2, rotDeg: number): FixedPointKind {
   const r = (rotDeg * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
   const sign = (v: number) => Math.abs(v) < 8 * Number.EPSILON ? 0 : Math.sign(v);
-  const sb = sign(out[0] * c + out[1] * s), sh = sign(-out[0] * s + out[1] * c);
-  return FIXED_POINT_KINDS.find((k) => { const [a, b] = fixedSigns(k); return a === sb && b === sh; }) ?? 'c';
+  const sh = sign(out[0] * c + out[1] * s), sb = sign(-out[0] * s + out[1] * c);
+  return FIXED_POINT_KINDS.find((k) => { const [x, y] = fixedSigns(k); return x === sh && y === sb; }) ?? 'c';
 }
 
 export function columnEdgeShift(out: P2, section: { b: number; h: number; rotDeg: number }): P2 {
-  const b = turn([section.b / 2, 0], section.rotDeg), h = turn([0, section.h / 2], section.rotDeg);
+  const b = turn([0, section.b / 2], section.rotDeg), h = turn([section.h / 2, 0], section.rotDeg);
   return [-out[0] * (Math.abs(b[0]) + Math.abs(h[0])) || 0, -out[1] * (Math.abs(b[1]) + Math.abs(h[1])) || 0];
 }
