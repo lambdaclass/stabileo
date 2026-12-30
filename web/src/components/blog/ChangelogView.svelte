@@ -106,7 +106,7 @@
                       {#each g.items as item, i (i)}<li>{item}</li>{/each}
                     </ul>
                     {#if g.area === 'engine' && entry.advisories}
-                      <p>
+                      <p class="cl-advisories">
                         {#each entry.advisories as advisory, i (advisory.id)}
                           {#if i > 0}{' · '}{/if}<a href={advisory.href}>{advisory.id}</a>
                         {/each}
@@ -403,6 +403,16 @@
 
   .cl-shot.portrait {
     max-width: 260px;
+  }
+
+  .cl-advisories {
+    margin: 0.6rem 0 0;
+    font-size: 0.86rem;
+    line-height: 1.7;
+  }
+
+  .cl-advisories a {
+    white-space: nowrap;
   }
 
   .cl-shot :global(img) {
