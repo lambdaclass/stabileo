@@ -20,14 +20,14 @@ import type { SlabJointForce } from './slab-punching';
 import type { Signed } from './types';
 import type { LevelGeometry, PlanBeam, PlanColumn } from './slab-plan';
 import type { CutForces } from './piers';
-import { computeLocalAxes3D, memberRoll } from '../engine/local-axes-3d';
+import { computeLocalAxes3D, memberRoll, sectionTurn, statedLocalY } from '../engine/local-axes-3d';
 import { planAxes, planExtent } from '../engine/section-in-plan';
 import { memberOffsetAt, memberReferenceLine } from '../engine/member-offsets';
 import { holds, meets } from './support-end';
 import { resolveShellOffsetGlobal } from '../engine/shell-offsets';
 
 type Pt = { id: number; x: number; y: number; z?: number };
-export type El = { id: number; nodeI: number; nodeJ: number; sectionId: number; type?: string; rollAngle?: number; offset?: import('../model/element-3d-metadata').MemberOffset; slabRib?: number };
+export type El = { id: number; nodeI: number; nodeJ: number; sectionId: number; type?: string; rollAngle?: number; localYx?: number; localYy?: number; localYz?: number; offset?: import('../model/element-3d-metadata').MemberOffset; slabRib?: number };
 
 export interface SheetStoreyStability extends StoreyStability {
   byCombo: Map<string, StoreyCaseStability>;
@@ -201,7 +201,7 @@ function softOf(m: DemandInput, e: El, set: DemandSet): SoftFactor {
 const amplified = (f: StationForces, k: SoftFactor): StationForces =>
   (k.moment === 1 && k.shear === 1 ? f : { ...f, my: f.my * k.moment, mz: f.mz * k.moment, vy: f.vy * k.shear, vz: f.vz * k.shear });
 
-export function runStations(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet, read: Reading = unrolled, factor?: SoftFactor): Station[] {
+export function runStations(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet, read: Reading, factor?: SoftFactor): Station[] {
   const by = forcesOf(set);
   const extract = prepareStationReader();
   const out: Station[] = [];
@@ -263,21 +263,20 @@ function smallestSection(m: DemandInput, run: ReadonlyArray<{ e: El }>): { b: nu
   return { b: Math.min(...secs.map((x) => x!.b!)), h: Math.min(...secs.map((x) => x!.h!)) };
 }
 
-/** A member's forces in the frame of its roll turned back by half a turn when it is past a quarter: rolled 180° its local y and z point the other way, and its sagging would read as hogging. */
-function unrolled(m: DemandInput, e: El, f: StationForces): StationForces {
-  const r = (((memberRoll(e, m.sections) % 360) + 360) % 360);
-  return r >= 135 && r < 315 ? { ...f, vy: -f.vy, vz: -f.vz, my: -f.my, mz: -f.mz } : f;
-}
-
-const halfTurn = (m: DemandInput, e: El) => (((memberRoll(e, m.sections) % 180) + 180) % 180);
+const turnOf = (m: DemandInput, e: El): number => {
+  const a = m.nodes.get(e.nodeI), b = m.nodes.get(e.nodeJ);
+  return (((a && b ? sectionTurn(e, a, b, m.sections) : memberRoll(e, m.sections)) % 360) + 360) % 360;
+};
 const quarterOf = (m: DemandInput, e: El): 'upright' | 'turned' | null => {
-  const r = halfTurn(m, e);
+  const r = turnOf(m, e) % 180;
   return r < 5 || r > 175 ? 'upright' : Math.abs(r - 90) < 5 ? 'turned' : null;
 };
 
+/** A beam's forces along the axes its section has when it stands: z the side of the section that is vertical, upwards, so that a positive My is sagging however the section was turned. */
 export function bending(m: DemandInput, e: El, f: StationForces): StationForces {
-  const g = unrolled(m, e, f);
-  return quarterOf(m, e) === 'turned' ? { ...g, my: g.mz, mz: g.my, vz: g.vy, vy: g.vz } : g;
+  const r = turnOf(m, e), quarters = quarterOf(m, e) ? Math.round(r / 90) % 4 : r > 90 && r < 270 ? 2 : 0;
+  const c = [1, 0, -1, 0][quarters]!, s = [0, 1, 0, -1][quarters]!;
+  return { ...f, my: c * f.my - s * f.mz + 0, mz: s * f.my + c * f.mz + 0, vy: c * f.vy - s * f.vz + 0, vz: s * f.vy + c * f.vz + 0 };
 }
 
 function bendingSection(m: DemandInput, run: ReadonlyArray<{ e: El }>): { b: number; h: number } | null {
@@ -615,7 +614,7 @@ function axesOf(m: DemandInput, e: El): { ex: V3; ey: V3; ez: V3 } | null {
   if (own) return own;
   const a = m.nodes.get(e.nodeI), b = m.nodes.get(e.nodeJ);
   if (!a || !b) return null;
-  try { return computeLocalAxes3D({ id: a.id, x: a.x, y: a.y, z: zOf(a) }, { id: b.id, x: b.x, y: b.y, z: zOf(b) }, undefined, memberRoll(e, m.sections)); } catch { return null; }
+  try { return computeLocalAxes3D({ id: a.id, x: a.x, y: a.y, z: zOf(a) }, { id: b.id, x: b.x, y: b.y, z: zOf(b) }, statedLocalY(e), memberRoll(e, m.sections)); } catch { return null; }
 }
 
 /**
@@ -685,7 +684,7 @@ export function columnDemands(m: DemandInput): ColumnDemand[] {
         const lateral = endMoments(set.lateral, soft), first = set.result.secondOrder ? endMoments(set.firstOrder, soft) : undefined;
         if (!b || !t || st.some(({ e }) => !by.has(e.id))) { missing.push(set.name); continue; }
         let vx = 0, vy = 0, tu = 0;
-        const stations = runStations(m, st, set, unrolled, soft);
+        const stations = runStations(m, st, set, (_m, _e, f) => f, soft);
         for (const { s } of stations) { vx = Math.max(vx, Math.abs(s.vz)); vy = Math.max(vy, Math.abs(s.vy)); tu = Math.max(tu, Math.abs(s.torsion)); }
         const inner = uncoveredPairs([b, t], stations.map(({ s }) => s)).map((s) => ({ pu: -s.n, mx: s.my, my: s.mz }));
         const axialDiagrams = st.map(({ e }) => computeDiagram3D(by.get(e.id)!, 'axial'));

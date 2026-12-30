@@ -190,6 +190,9 @@ export function memberDiagram(
 
 const END_SNAP = 1e-9;
 
+/** What evaluating a polynomial on [0, 1] can lose. */
+const valueRounding = (p: readonly number[]) => 16 * Number.EPSILON * p.reduce((sum, c) => sum + Math.abs(c), 0);
+
 function diagramExtremum(
   lo: number, hi: number, u: number, x0: number, x1: number, length: number,
   polynomials: readonly number[][],
@@ -201,13 +204,14 @@ function diagramExtremum(
   const ordinates = polynomials.map(p => polynomialValue(p, u));
   const value = combine(ordinates);
   if (!Number.isFinite(value)) throw unavailableDiagramExtrema();
+  const rounding = polynomials.reduce((sum, p) => sum + valueRounding(p), 0);
+  const isValueAt = (end: 0 | 1) => Math.abs(value - combine(polynomials.map(p => polynomialValue(p, end)))) <= rounding;
   if (!(t > lo && t < hi)) {
-    if (value !== combine(polynomials.map(p => polynomialValue(p, t === lo ? 0 : 1)))) throw unavailableDiagramExtrema();
+    if (!isValueAt(t === lo ? 0 : 1)) throw unavailableDiagramExtrema();
     return undefined;
   }
   // A stationary point the root finder puts within round-off of a cut, with that cut's value, is the cut's station.
-  const end = u < END_SNAP ? 0 : u > 1 - END_SNAP ? 1 : undefined;
-  if (end !== undefined && value === combine(polynomials.map(p => polynomialValue(p, end)))) return undefined;
+  if ((u < END_SNAP && isValueAt(0)) || (u > 1 - END_SNAP && isValueAt(1))) return undefined;
   const canTransfer = (station: number) => {
     const local = (station * length - x0) / (x1 - x0);
     if (!(local > 0 && local < 1)) return false;
@@ -253,7 +257,10 @@ export function prepareCurveExtrema(curve: DiagramCurve, length: number): (at?: 
   if (!curve.hasDistributedActions) return () => [];
   return prepareIntervalExtrema(() => [...curve.cutDistances], length, ([value]) => value!, (lo, hi) => {
     const polynomial = curve.polynomial(lo, hi);
-    const roots = polynomialRootCandidates(polynomialDerivative(polynomial)).filter(u => u > 0 && u < 1);
+    const derivative = polynomialDerivative(polynomial);
+    // The candidates include the derivative's own turning points; next to a cut one of those has no station of its own.
+    const roots = polynomialRootCandidates(derivative).filter(u => u > 0 && u < 1
+      && ((u >= END_SNAP && u <= 1 - END_SNAP) || Math.abs(polynomialValue(derivative, u)) <= valueRounding(derivative)));
     return { polynomials: [polynomial], roots };
   });
 }
