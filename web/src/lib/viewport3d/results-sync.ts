@@ -21,6 +21,7 @@ import { colourScaleSource, stressMapWithheld } from '../store/result-view';
 import { DeformedSolids } from './deformed-solids';
 import { createDeformedLines, type ElementEI } from '../three/deformed-shape-3d';
 import { eiOf } from '../engine/member-deflection';
+import { sectionReading, type ColourScale, type SectionReading } from '../viewport/colour-scale';
 import { solveStiffnessFactors } from '../engine/member-behaviour';
 import { deformedView, nodesToLabel } from '../store/deformed-view.svelte';
 import { viewState, memberLabelText, nodeLabelText, viewVisibility, visibleElements, visiblePlates, visibleQuads, visibleNodes } from '../store/view-state.svelte';
@@ -842,13 +843,15 @@ function resetShellGroup(group: THREE.Group): void {
 export function publishedHeatmapScale(
   variable: HeatmapVariable,
   globalMax: number,
-): { max: number; unit: string; source: string } | null {
-  if (globalMax <= 1e-10) return null;
+  sections: SectionReading = {},
+): ColourScale | null {
+  if (globalMax <= 1e-10 && !sections.unread) return null;
   const isStress = variable === 'vonMises' || variable === 'sigmaMax' || variable === 'tauMax';
   return {
     max: isStress ? globalMax / 1000 : globalMax,
     unit: colourMapUnit(variable),
     source: colourScaleSource(),
+    ...sectionReading(sections),
   };
 }
 
@@ -869,12 +872,12 @@ function applyFrameHeatmap(
   const ids: number[] = [];
   forEachElementVisual(ctx, (id) => ids.push(id));
   const kind = memberMapKind(variable, true);
-  const { samples: elemSamples, peaks, max: globalMax } = sampleMemberMap(ids, forcesMap, kind,
+  const { samples: elemSamples, peaks, max: globalMax, bounds, unread, sampled } = sampleMemberMap(ids, forcesMap, kind,
     resultsStore.screen.envelopeActive ? resultsStore.screen.envelope3D : null);
   ctx.memberMap = { kind, peaks };
 
   // What the legend shows, published from where the maximum is decided.
-  resultsStore.setColourScale(publishedHeatmapScale(variable, globalMax));
+  resultsStore.setColourScale(publishedHeatmapScale(variable, globalMax, { bounds, unread, sampled }));
 
   // Pass 2: create heatmap meshes (or restore visibility for skipped elements)
   // The textured cylinder is the solid-mode representation, so it is built

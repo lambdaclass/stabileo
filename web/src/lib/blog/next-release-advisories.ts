@@ -39,6 +39,8 @@ const nextReleaseAdvisories = [
   'SA-2026-143-staad-sections-misread.md',
   'SA-2026-144-slab-solved-as-wall.md',
   'SA-2026-145-colour-map-2d-member-ends.md',
+  'SA-2026-146-member-stress-turned-or-asymmetric-sections.md',
+  'SA-2026-147-wall-in-plane-moment.md',
 ];
 
 export function nextReleaseAdvisoryBlocks(status: string, linkText: string): Block[] {

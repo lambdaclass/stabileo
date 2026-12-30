@@ -122,7 +122,7 @@ export function* concreteReviewSteps(rows: SheetRows): Generator<StepsDone, Seni
   const checked = all.length - unread.length, code = SHEET_CODES[rows.code as keyof typeof SHEET_CODES]?.name ?? rows.code;
   if (checked) {
     const coverage = tp('review.rc.coverage', { checked, total: all.length + (rows.left?.length ?? 0) });
-    out.push(failing.length + overlapping.length ? { key: 'concrete-coverage', status: 'info', title: coverage } : { key: 'concrete-ok', status: 'ok', title: tp('review.rc.ok', { code }), detail: coverage });
+    out.push(failing.length + overlapping.length ? { key: 'concrete-coverage', status: 'info', title: coverage } : { key: 'concrete-ok', status: 'ok', title: tp('review.rc.ok', { code }), detail: `${coverage} · ${t('rcSheets.testingNotice')}` });
   }
   const light = lightRows(all);
   if (light.length) out.push({ key: 'concrete-light', status: 'info', title: tp('review.rc.light', { list: list(light.map((r) => r.name)) }), why: t('review.rc.lightWhy'), ...about(light) });
