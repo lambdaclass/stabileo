@@ -160,7 +160,7 @@ function withBooks(b: KnowledgeBrief, atlas: Alternative[], spacing: number, bas
 }
 
 /** What the app knows for a brief: the table's answer and two or three options to build, size and compare. */
-export function knowledgeFor(b: KnowledgeBrief, basis: DesignBasis = DEFAULT_BASIS): Knowledge {
+export function knowledgeFor(b: KnowledgeBrief, basis: DesignBasis = DEFAULT_BASIS, inPro = true): Knowledge {
   const code = basis.steelCode;
   const spacing = b.spacingM ?? (b.kind === 'shed' ? frameSpacing(b.spanM, code).value : param(RULES.frameSpacing, 'trussDefaultM', code));
   const asked = {
@@ -176,7 +176,7 @@ export function knowledgeFor(b: KnowledgeBrief, basis: DesignBasis = DEFAULT_BAS
     ...(b.maxDepthM !== undefined && b.spanM / param(RULES.trussFlatDepth, 'depthDivisor', code) > b.maxDepthM ? [RULES.trussTransportDepth.id] : []),
     ...(b.kind === 'shed' && (b.lengthM ?? 0) > param(RULES.shedJoints, 'maxLengthM') ? [RULES.shedJoints.id] : []),
   ];
-  const unmodelled = unmodelledConditions(b);
+  const unmodelled = unmodelledConditions(b, inPro);
   return { atlas, alternatives: alternatives.length ? alternatives : fromRules(b, spacing, basis), warnings, ...(unmodelled.length ? { unmodelled } : {}), basis };
 }
 

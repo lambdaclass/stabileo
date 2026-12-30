@@ -130,7 +130,9 @@ if (BUILD_FEATURES.aiKnowledge) test.describe('@slow Stabileo AI answers a truss
     await expect(best).toHaveCount(1);
     await expect(page.locator('[data-testid^="ai-compare-pending-"]')).toHaveCount(0);
     const cells = (k: number) => page.getByTestId(`ai-compare-row-${k}`).locator('td').allTextContents();
-    const lightest = Math.min(...await Promise.all([0, 1, 2].map(async (k) => Number((await cells(k))[2]))));
+    const weights = await Promise.all([0, 1, 2].map(async (k) => Number((await cells(k))[2])));
+    expect(weights.every((w) => w > 0), `weights read: ${weights.join(', ')}`).toBe(true);
+    const lightest = Math.min(...weights);
     expect(Number((await best.locator('td').allTextContents())[2])).toBe(lightest);
     await page.getByTestId('ai-compare-rank').selectOption('joints');
     const joints = await Promise.all([0, 1, 2].map(async (k) => Number(await page.getByTestId(`ai-compare-count-${k}`).textContent())));

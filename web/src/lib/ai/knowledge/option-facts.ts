@@ -10,12 +10,12 @@ import type { Alternative } from './alternatives';
 
 export type Adaptation = 'depth' | 'steel' | 'interpolated';
 
-/** A condition of the brief the built model does not carry: nothing computed on it answers the brief whole. */
+/** A condition of the brief the built model does not carry: nothing computed on it answers the brief whole. Only PRO loads a lone truss with its suction. */
 export type Unmodelled = 'suction' | 'bottomBracing';
 
-export function unmodelledConditions(b: KnowledgeBrief): Unmodelled[] {
+export function unmodelledConditions(b: KnowledgeBrief, inPro = true): Unmodelled[] {
   return [
-    ...(b.kind === 'shed' && (b.suctionKnM2 ?? 0) > 0 && !b.site ? ['suction' as const] : []),
+    ...((b.kind === 'shed' ? !b.site : !inPro) && (b.suctionKnM2 ?? 0) > 0 ? ['suction' as const] : []),
     ...(b.kind === 'shed' && b.bottomBracing && b.bottomBracing !== 'each' ? ['bottomBracing' as const] : []),
   ];
 }

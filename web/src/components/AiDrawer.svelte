@@ -687,7 +687,7 @@
         }
         chat.messages.push({
           role: 'ai', text: resp.message || t('knowledge.intro'), request, turn: chat.history.length - 1,
-          knowledge: { brief, knowledge: knowledgeFor(brief, basis), chosen: null }, ...answer,
+          knowledge: { brief, knowledge: knowledgeFor(brief, basis, now.inPro), chosen: null }, ...answer,
         });
         scrollChatToBottom();
         return;

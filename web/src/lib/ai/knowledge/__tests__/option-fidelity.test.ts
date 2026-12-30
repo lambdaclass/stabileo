@@ -1,10 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import '../../../store/index';
-import { ensureLocale, setLocale } from '../../../i18n';
+import { ensureLocale, setLocale, t } from '../../../i18n';
 import { findProfile } from '../../../engine/generators/profile-resolve';
 import { buildGenerated, parseTruss, topologyOf } from '../../capabilities/parametric';
 import type { ShedParams } from '../../../engine/generators/shed';
 import type { TrussParams } from '../../../engine/generators/truss-topology';
+import { generatedAssumptions } from '../../assumptions';
 import { parseBrief, type KnowledgeBrief } from '../brief';
 import { knowledgeFor, optimizeAlternatives, rankResults, type Alternative } from '../alternatives';
 import { APP_SHAPE, atlasTable, queryAtlas, queryTruss, type AtlasRow, type AtlasTypology } from '../atlas';
@@ -220,6 +221,15 @@ describe('what the brief asks and the models do not carry', () => {
     expect(rankResults([ok], 'weight')[0]!.sound).toBe(true);
     expect(rankResults([ok], 'weight', k.unmodelled)[0]!.sound).toBe(false);
     expect(knowledgeFor(truss({ wind_suction_kn_m2: 1.2, bottom_chord_bracing: 'supports' }), S275).unmodelled, 'a lone truss carries both').toBeUndefined();
+  });
+
+  it('is said for a lone truss given a suction outside PRO, where its model has none', () => {
+    const b = truss({ wind_suction_kn_m2: 1.2 });
+    expect(knowledgeFor(b, S275, false).unmodelled).toEqual(['suction']);
+    expect(knowledgeFor(truss(), S275, false).unmodelled).toBeUndefined();
+    const wind = (pro: boolean) => generatedAssumptions(knowledgeFor(b, S275, pro).alternatives[0]!.spec, '', '', pro).find((a) => a.key === 'wind')!.value;
+    expect(wind(true)).toContain('1.2 kN/m²');
+    expect(wind(false)).toBe(t('ai.as.windValue'));
   });
 });
 
