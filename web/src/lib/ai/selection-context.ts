@@ -42,7 +42,8 @@ function steelOf(id: number, read: SheetReading, leftOut: () => ReadonlyMap<numb
       const g = m.governing;
       return { state: 'checked', code: sheet.code, verdict: m.verdict, ratio: r(m.ratio, 3), governs: g ? `${g.title}${g.clause ? ` (${g.clause})` : ''}` : 'the largest ratio' };
     }
-    return { state: 'pending', code: sheet.code, reason: pendingKind(m) };
+    const kind = pendingKind(m);
+    return { state: 'pending', code: sheet.code, reason: kind === 'stability' ? 'other' : kind };
   }
   const why = leftOut().get(id);
   if (why) return { state: 'leftOut', reason: LEFT_OUT[why] ?? why };
