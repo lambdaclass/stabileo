@@ -6,7 +6,8 @@ import { computeDiagram3D } from '../diagrams-3d';
 import { generatedMemberBounds } from '../member-span-loads';
 import { agreesAtScale, LoadVector } from '../accounting-math';
 import type { AnalysisResults3D } from '../types-3d';
-import { addPalette, equilibriumError, frame, resetModel3D, Rng } from './helpers/random-models-3d';
+import { addPalette, frame, resetModel3D, Rng } from './helpers/random-models-3d';
+import { norm, place, pullsOn, unbalanced, type V } from '../../axes/__tests__/helpers/structures';
 
 beforeAll(async () => { await initSolver(); });
 
@@ -30,8 +31,10 @@ function member(r: Rng, held: 'one' | 'both', dress: (id: number, L: number) => 
 function answer(what: string): AnalysisResults3D {
   const r = modelStore.solve3D(false);
   if (!r || typeof r === 'string') throw new Error(`${what}: ${r}`);
-  const off = equilibriumError(modelStore.buildSolverInput3D(false)!, r);
-  expect(Math.max(off.force, off.moment), what).toBeLessThan(1e-9);
+  const held = r.reactions.map((x) => ({ at: place(x.nodeId), f: [x.fx, x.fy, x.fz] as V, m: [x.mx, x.my, x.mz] as V }));
+  const loads = [...modelStore.elements.values()].flatMap((e) => pullsOn(e)), largest = Math.max(...held.map((p) => norm(p.f)));
+  const ballast = [1, -1].map((s) => ({ at: held[0]!.at, f: [s * largest * 1e-3, 0, 0] as V, m: [0, 0, 0] as V }));
+  expect(unbalanced([...held, ...loads, ...ballast], held[0]!.at), what).toBeLessThan(1e-9);
   return r;
 }
 
@@ -78,6 +81,10 @@ describe('what the checks are for they still catch', () => {
     expect(generatedMemberBounds(2, [1, 1], [[0, 0], [1, 0], [1 - 2e-16, 0], [2, 0]])).toEqual([0, 1, 2]);
     expect(() => generatedMemberBounds(2, [1, 1], [[0, 0], [1, 0], [1 - 1e-12, 0], [2, 0]])).toThrow();
     expect(() => generatedMemberBounds(2, [1, 1], [[0, 0], [1, 0], [2 + 1e-12, 0], [2, 0]])).toThrow();
+  });
+  it('though not a start beside the origin that differs in its last digits only', () => {
+    const a = [4.3010965201565075, 4.211665396291528, 0.028996253451854304], b = [4.012134967094226, 5.0380651429161505, 3.7238181873988156], L = Math.hypot(...a.map((x, k) => b[k]! - x));
+    expect(generatedMemberBounds(L, [L], [a, [a[0]!, a[1]!, 0.028996253451854043], b])).toEqual([0, L]);
   });
   it('a load that differs from the one entered in the twelfth figure', () => {
     const along = LoadVector.from([0, 0, 5]).componentAlong(2, [0.6, 0.8, 1e-16]);
