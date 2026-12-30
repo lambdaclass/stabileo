@@ -19,7 +19,8 @@ export type ChangelogEntry = {
   /** Areas of the items, in order: `items` in every language follows it. */
   areas: ChangelogArea[];
   shot?: ChangelogShot;
-  advisories?: { id: string; href: string }[];
+  /** `area` is the one of the item each corrects; the engine's when left out. */
+  advisories?: { id: string; href: string; area?: ChangelogArea }[];
   i18n: Record<PublicLocale, { title: string; items: string[] }>;
 };
 
@@ -27,7 +28,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026-12-25',
     advisories: [
-      { id: 'SA-2026-133', href: 'https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-133-beam-ductility.md' },
+      { id: 'SA-2026-133', href: 'https://github.com/lambdaclass/stabileo/blob/main/docs/advisories/SA-2026-133-beam-ductility.md', area: 'pro' },
     ],
     areas: ['pro', 'pro', 'pro', 'pro', 'pro', 'pro', 'pro', 'pro', 'app', 'engine', 'site'],
     shot: {
@@ -6836,6 +6837,10 @@ export function entryAreas(entry: ChangelogEntry): ChangelogArea[] {
 export function itemsByArea(entry: ChangelogEntry, locale: PublicLocale): { area: ChangelogArea; items: string[] }[] {
   const items = entry.i18n[locale].items;
   return entryAreas(entry).map((area) => ({ area, items: items.filter((_, i) => entry.areas[i] === area) }));
+}
+
+export function advisoriesIn(entry: ChangelogEntry, area: ChangelogArea) {
+  return (entry.advisories ?? []).filter((a) => (a.area ?? 'engine') === area);
 }
 
 /** Expects entries newest first, as CHANGELOG is. */
