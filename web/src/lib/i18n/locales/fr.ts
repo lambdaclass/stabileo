@@ -13922,7 +13922,7 @@ const fr: Translations = {
   "senior.craneUnloaded": "Le pont roulant de {t} t ne porte aucune charge dans ce modèle.",
   "senior.craneUnloadedWhy": "Le pont roulant ne charge ni les poteaux ni les poutres de roulement : le bâtiment a été créé avant que l’application charge les ponts roulants, ou l’empattement ne tient pas sur la poutre (le brouillon dit lequel). Recréez-le avec les charges par galet du fabricant.",
   "senior.steelSecondOrder": "Profils qui ne cèdent pas au premier ordre et restent à confirmer avec les moments du second ordre :",
-  "senior.steelSecondOrderWhy": "Les moments viennent d’une analyse linéaire et la compression les amplifie : CIRSOC 301 et AISC 360 demandent les moments du second ordre. Une analyse P-Δ les confirme ; d’ici là ils ne sont pas vérifiés.",
+  "senior.steelSecondOrderWhy": "Les moments viennent d’une analyse linéaire et la compression les amplifie : les normes d’acier demandent les moments du second ordre. Une analyse P-Δ les confirme ; d’ici là ils ne sont pas vérifiés.",
   "senior.steelScope": "Profils hors du champ de la vérification :",
   "senior.steelScopeWhy": "La feuille ne couvre pas ces sections (tubes aux assemblages, profils formés à froid par une autre voie, sections dessinées ou composées) : elles se vérifient à part.",
   "ai.steel.fix.verifiedPending": "Feuille acier : aucun profil ne cède après {rounds} tours et {n} changements, mais {held} barres restent en attente (second ordre ou données) : tout n’est pas vérifié.",

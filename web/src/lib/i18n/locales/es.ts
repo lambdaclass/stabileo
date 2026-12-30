@@ -14968,7 +14968,7 @@ const es: Record<string, string> = {
   "senior.craneUnloaded": "El puente grúa de {t} t no tiene cargas en este modelo.",
   "senior.craneUnloadedWhy": "El puente grúa no carga las columnas ni las vigas portagrúa: el galpón se armó antes de que la app cargara puentes grúa, o la distancia entre ruedas no entra en la viga (el borrador dice cuál). Armalo de nuevo con las cargas de rueda del fabricante.",
   "senior.steelSecondOrder": "Perfiles que no fallan en primer orden y quedan por confirmar con momentos de segundo orden:",
-  "senior.steelSecondOrderWhy": "Los momentos vienen de un análisis lineal y la compresión los amplifica: CIRSOC 301 y AISC 360 piden momentos de segundo orden. Un análisis P-Δ los confirma; hasta entonces no están verificados.",
+  "senior.steelSecondOrderWhy": "Los momentos vienen de un análisis lineal y la compresión los amplifica: las normas de acero piden momentos de segundo orden. Un análisis P-Δ los confirma; hasta entonces no están verificados.",
   "senior.steelScope": "Perfiles fuera del alcance de la verificación:",
   "senior.steelScopeWhy": "La planilla no cubre estas secciones (tubos en uniones, conformados en frío por otra vía, secciones dibujadas o armadas): se verifican aparte.",
   "ai.steel.fix.verifiedPending": "Planilla de acero: ningún perfil falla tras {rounds} rondas y {n} cambios, pero {held} barras quedan pendientes (segundo orden o datos): no está todo verificado.",

@@ -101,6 +101,8 @@ export const AISI_S100: OtherCode = {
       ['shear', 'G', num(r.shearRatio)], ['interaction', 'H', num(r.interactionRatio)],
     ];
     const [kind, clause, ratio] = parts.reduce((a, b) => (b[2] > a[2] ? b : a));
-    return { ratio, ...gov(kind, clause), pass: r.pass === true, unevaluated: [] };
+    // The engine always leaves out a compression without `xo` and a shear without the web's `h`: `at` names both. Any other gap is a capacity it could not use.
+    const unread = (Array.isArray(r.unevaluated) ? r.unevaluated.map(String) : []).filter((k) => !(k === 'Compression E' && num(r.pn) > 0) && k !== 'Shear G');
+    return { ratio, ...gov(kind, clause), pass: r.pass === true, unevaluated: unread };
   },
 };

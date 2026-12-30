@@ -20702,7 +20702,7 @@ const id: Translations = {
   "senior.craneUnloaded": "Kran {t} t tidak memberi beban dalam model ini.",
   'senior.craneUnloadedWhy': "Derek tidak membebani kolom maupun balok rel: gudang dibuat sebelum aplikasi membebani derek, atau jarak roda tidak muat pada balok (draf menyebutkan yang mana). Buat ulang dengan beban roda dari pabrikan.",
   'senior.steelSecondOrder': "Profil yang tidak gagal pada orde pertama dan masih harus dikonfirmasi dengan momen orde kedua:",
-  'senior.steelSecondOrderWhy': "Momen berasal dari analisis linier dan tekan memperbesarnya: CIRSOC 301 dan AISC 360 meminta momen orde kedua. Analisis P-Δ mengonfirmasinya; sampai saat itu belum terperiksa.",
+  'senior.steelSecondOrderWhy': "Momen berasal dari analisis linier dan tekan memperbesarnya: peraturan baja meminta momen orde kedua. Analisis P-Δ mengonfirmasinya; sampai saat itu belum terperiksa.",
   'senior.steelScope': "Profil di luar cakupan pemeriksaan:",
   'senior.steelScopeWhy': "Lembar ini tidak mencakup penampang tersebut (pipa pada sambungan, canai dingin lewat jalur lain, penampang gambar atau tersusun): diperiksa terpisah.",
   'ai.steel.fix.verifiedPending': "Lembar baja: tidak ada profil yang gagal setelah {rounds} putaran dan {n} perubahan, tetapi {held} batang masih tertunda (orde kedua atau data): belum semua terperiksa.",

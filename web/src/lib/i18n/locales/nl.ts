@@ -13873,7 +13873,7 @@ const nl: Translations = {
   "senior.craneUnloaded": "De kraan van {t} t draagt in dit model geen last.",
   "senior.craneUnloadedWhy": "De kraan belast de kolommen noch de kraanbaanliggers: de hal is gemaakt voordat de app kranen belastte, of de wielbasis past niet op de ligger (het concept zegt welke). Maak hem opnieuw met de wiellasten van de fabrikant.",
   "senior.steelSecondOrder": "Profielen die in eerste orde niet bezwijken en nog met tweede-ordemomenten bevestigd moeten worden:",
-  "senior.steelSecondOrderWhy": "De momenten komen uit een lineaire berekening en druk vergroot ze: CIRSOC 301 en AISC 360 vragen tweede-ordemomenten. Een P-Δ-berekening bevestigt ze; tot dan zijn ze niet getoetst.",
+  "senior.steelSecondOrderWhy": "De momenten komen uit een lineaire berekening en druk vergroot ze: de staalnormen vragen tweede-ordemomenten. Een P-Δ-berekening bevestigt ze; tot dan zijn ze niet getoetst.",
   "senior.steelScope": "Profielen buiten het bereik van de toetsing:",
   "senior.steelScopeWhy": "Het blad dekt deze doorsneden niet (buizen in verbindingen, koudgevormd langs een andere weg, getekende of samengestelde doorsneden): ze worden apart getoetst.",
   "ai.steel.fix.verifiedPending": "Staalblad: na {rounds} rondes en {n} wijzigingen bezwijkt geen profiel, maar {held} staven blijven open (tweede orde of gegevens): niet alles is getoetst.",

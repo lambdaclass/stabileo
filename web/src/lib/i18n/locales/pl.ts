@@ -20702,7 +20702,7 @@ const pl: Translations = {
   "senior.craneUnloaded": "Suwnica {t} t nie ma w tym modelu obciążeń.",
   'senior.craneUnloadedWhy': "Suwnica nie obciąża ani słupów, ani belek podsuwnicowych: hala powstała, zanim aplikacja zaczęła obciążać suwnice, albo rozstaw kół nie mieści się na belce (szkic mówi, co z tych dwóch). Utwórz ją ponownie z naciskami kół producenta.",
   'senior.steelSecondOrder': "Profile, które nie zawodzą w pierwszym rzędzie i czekają na potwierdzenie momentami drugiego rzędu:",
-  'senior.steelSecondOrderWhy': "Momenty pochodzą z analizy liniowej, a ściskanie je zwiększa: CIRSOC 301 i AISC 360 wymagają momentów drugiego rzędu. Analiza P-Δ je potwierdza; do tego czasu nie są sprawdzone.",
+  'senior.steelSecondOrderWhy': "Momenty pochodzą z analizy liniowej, a ściskanie je zwiększa: normy stalowe wymagają momentów drugiego rzędu. Analiza P-Δ je potwierdza; do tego czasu nie są sprawdzone.",
   'senior.steelScope': "Profile poza zakresem sprawdzenia:",
   'senior.steelScopeWhy': "Arkusz nie obejmuje tych przekrojów (rury w węzłach, giętkie na zimno inną drogą, przekroje rysowane lub złożone): sprawdza się je osobno.",
   'ai.steel.fix.verifiedPending': "Arkusz stali: po {rounds} rundach i {n} zmianach żaden profil nie zawodzi, ale {held} prętów czeka (drugi rząd lub dane): nie wszystko jest sprawdzone.",

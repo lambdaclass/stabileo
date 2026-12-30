@@ -13932,7 +13932,7 @@ const tr: Translations = {
   "senior.craneUnloaded": "{t} t vinç bu modelde yük taşımıyor.",
   "senior.craneUnloadedWhy": "Kren ne kolonları ne de kren yolu kirişlerini yüklüyor: hangar, uygulama krenleri yüklemeden önce kuruldu ya da tekerlek açıklığı kirişe sığmıyor (taslak hangisi olduğunu söylüyor). Üreticinin tekerlek yükleriyle yeniden kurun.",
   "senior.steelSecondOrder": "Birinci mertebede göçmeyen ve ikinci mertebe momentlerle doğrulanması gereken profiller:",
-  "senior.steelSecondOrderWhy": "Momentler doğrusal analizden gelir ve basınç onları büyütür: CIRSOC 301 ve AISC 360 ikinci mertebe momentleri ister. Bir P-Δ analizi doğrular; o zamana kadar kontrol edilmiş sayılmazlar.",
+  "senior.steelSecondOrderWhy": "Momentler doğrusal analizden gelir ve basınç onları büyütür: çelik yönetmelikleri ikinci mertebe momentleri ister. Bir P-Δ analizi doğrular; o zamana kadar kontrol edilmiş sayılmazlar.",
   "senior.steelScope": "Kontrol kapsamı dışındaki profiller:",
   "senior.steelScopeWhy": "Föy bu kesitleri kapsamaz (birleşimlerde borular, başka yolla soğuk şekillendirilmiş, çizilmiş veya yapma kesitler): ayrıca kontrol edilir.",
   "ai.steel.fix.verifiedPending": "Çelik föyü: {rounds} tur ve {n} değişiklikten sonra hiçbir profil göçmüyor, ancak {held} çubuk beklemede (ikinci mertebe veya veri): her şey kontrol edilmiş değil.",
