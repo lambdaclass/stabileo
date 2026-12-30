@@ -10,7 +10,7 @@ import { barArea, faceBars, faceLayout, groupsArea, groupsLabel, moreStirrup, ro
 import { hangerArea } from '../engine/design/beam-hangers';
 import { memberMinimumRoute, requiredAreas, shortStretches, withMinimum, type SteelStation } from './line-steel';
 import { spanFlange, type SpanFlange } from './flange-bars';
-import { beamSeismic, faceRule } from './seismic';
+import { beamSeismic, faceRule, jointBars } from './seismic';
 import { extentOf, holds, outerOf } from './support-end';
 import { beamContext, beamRow, phiMnOf, sectionQuery, type BeamContext, type BeamDemand, type BeamEnd, type BeamRow, type SupportPost } from './beam-row';
 import type { Fmt } from './format';
@@ -27,7 +27,7 @@ const SHEAR_PHI = 0.75;
 const EDITION = '2025' as const;
 const STOCK_LENGTH = 12;
 /** A column's longitudinal bar the beam's bars stop inside of, m. */
-const COLUMN_BAR = 0.016;
+export const COLUMN_BAR = 0.016;
 const step = (x: number) => Math.ceil(x / 0.05 - 1e-9) * 0.05;
 
 /** One section of a span the line asks a capacity of: the bars in tension and in compression, and whether it sags (the flange then counts). */
@@ -86,12 +86,33 @@ export interface LineCode {
   spanRow?(d: BeamDemand, c: BeamContext, a: BeamAdopted, fmt: Fmt): BeamRow;
   /** ldh of a hooked bar ending in a column of a special moment frame, where the code gives one for its joints. */
   jointHooked?(c: BeamContext, dia: number): number;
+  /** The seismic provisions of a code with its own; absent, chapter 18's. */
+  seismic?: LineSeismic;
   text: {
     cutoff: Record<CutoffLegality, string>;
     clause: { envelope: string; minimum?: string; bottomRun: string; fit: string; hooks: string; splices: string; shear: string; seismicBent?: string; integrity?: string; inflection?: string; straightEnd?: string; hook180?: string; jointHooks?: string };
     formula: { capacity: string; cut: string; third: string };
   };
 }
+
+type SpanSides = { top: BarGroup[]; bottom: BarGroup[] };
+export interface LineSeismic {
+  faces(d: BeamDemand, c: BeamContext, stirrupDia: number, start: SpanSides, span: SpanSides, end: SpanSides): { quarterOk: boolean; halfOk: boolean; more: { top: number; bottom: number } };
+  hoops(d: BeamDemand, c: BeamContext, a: BeamAdopted, at: (s: 'start' | 'span' | 'end') => SpanSides, fmt: Fmt): { checks: CheckLine[]; sZone: number; ve: number; vg: number; ln: number; veCapped: boolean };
+  /** The first hoop from the support's face, m, and the hogging steel's share the bottom run starts from. */
+  first(c: BeamContext): number;
+  share(c: BeamContext): { value: number; label: string; clause: string };
+  /** The hoops along a lap at a section `d` deep, m. */
+  lapHoops(c: BeamContext, d: number): number;
+}
+
+const CHAPTER_18: LineSeismic = {
+  faces: faceRule,
+  hoops: (d, c, a, at, fmt) => beamSeismic(d, { ...c, overstrength: c.seismic!.overstrength }, a, at, fmt),
+  first: () => 0.05, // §18.6.4.4
+  share: () => ({ value: 0.5, label: 'rcSheets.v.seisBeamHalf', clause: '§18.6.3.2' }),
+  lapHoops: (_c, d) => Math.min(d / 4, 0.1),
+};
 
 /** The bars of one layer of a face: how many across what width, m. */
 export interface BarLayer { count: number; width: number; pitch?: number }
@@ -190,11 +211,9 @@ export const barActsAt = (b: Pick<LineBar, 'runs'>, face: 'top' | 'bottom', x: n
 export interface EndAnchor { tail: number; need: number }
 
 /** Why a line laid out with bent bars has none in a span (or anywhere, with no span). */
-export type BentReason = 'seismic' | 'noSagging' | 'noHogging' | 'short' | 'adopted';
+export type BentReason = 'seismic' | 'seismic21' | 'noSagging' | 'noHogging' | 'short' | 'adopted';
 
 const BEND_ANGLE = 45;
-/** The first hoop of a seismic end zone from the support face, and the closest the zone's hoops are spaced, m (§18.6.4.4). */
-const SEISMIC_FIRST = 0.05;
 /** The most bars the proposal puts in a continuous run before it takes a larger diameter. */
 const RUN_BARS = 4;
 /** Clear distance between the two halves of a staggered lap, m. */
@@ -233,6 +252,8 @@ export interface LineLayout {
   steel?: SteelStation[];
   /** Shear along the line over all combinations, and the design capacity of the stirrups there, kN. */
   shear: Array<{ x: number; v: number; vPos: number; vNeg: number; phiVn: number; /** Within the stretch the shear is verified over. */ checked?: boolean }>;
+  /** The capacity-design shear of each span between its faces, kN: at the faces, and the part of it that is gravity. */
+  capacityShear?: Array<{ span: number; from: number; to: number; ve: number; vg: number }>;
   /** Where the bars that reach each end of the line stop, m along it (negative before the first axis), and what holds that end. */
   ends: { from: number; to: number; start?: BeamEnd; end?: BeamEnd };
   spanAdopted: BeamAdopted[];
@@ -290,7 +311,7 @@ function commonDia(groups: BarGroup[][], fallback: number): number {
 }
 
 export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopted | undefined, fmt: Fmt, code: LineCode = CIRSOC_LINE): LineLayout {
-  const c = beamContext(given);
+  const c = beamContext(given.seismic && !code.seismic ? { ...given, diameters: jointBars(given.diameters, rows.map((r) => r.demand), given.mat.fy) } : given), seismicRules = code.seismic ?? CHAPTER_18;
   const dev = (_c: BeamContext, dia: number, top: boolean, h: number, layer?: BarLayer) => code.development(c, dia, top, h, layer);
   const lapOf = (_c: BeamContext, dia: number, top: boolean, h: number, spliceClass?: 'A' | 'B', layer?: BarLayer) => code.lap(c, dia, top, h, spliceClass, layer);
   const sorted = [...rows].sort((p, q) => (p.demand.line?.index ?? 0) - (q.demand.line?.index ?? 0));
@@ -351,7 +372,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   const propose = (floor: { top: number; bottom: number }): LineAdopted => {
     // The rows' bottom requirement already includes §9.6.1.3's 4/3·As.
     const minBottom = Math.min(Math.max(...spans.map((s) => code.minBottom(c, s.b, s.d, { demand: s.row.demand, sagging: true }))), Math.max(...sorted.map((r) => r.req.bottom)));
-    const seis = c.seismic ? { top: 0.25 * faceNeg, bottom: 0.5 * faceNeg } : { top: 0, bottom: 0 };
+    const seis = c.seismic ? { top: 0.25 * faceNeg, bottom: seismicRules.share(c).value * faceNeg } : { top: 0, bottom: 0 };
     const comp = sorted.reduce((m, r) => ({ top: Math.max(m.top, finite(r.req.compression?.top ?? 0)), bottom: Math.max(m.bottom, finite(r.req.compression?.bottom ?? 0)) }), { top: 0, bottom: 0 });
     const aCb = Math.max(minBottom, bottomRunNeed(), seis.bottom, floor.bottom, comp.bottom);
     const narrowest = Math.min(...spans.map((s) => s.b));
@@ -370,7 +391,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     bentNotes = [];
     if (!c.bentBars) return { bottom, top, supportTop, spanBottom, stirrups: sorted.map((r) => r.proposed.stirrups) };
     if (c.seismic) {
-      bentNotes = [{ reason: 'seismic', clause: code.text.clause.seismicBent ?? '' }];
+      bentNotes = [{ reason: code.seismic ? 'seismic21' : 'seismic', clause: code.text.clause.seismicBent ?? '' }];
       return { bottom, top, supportTop, spanBottom, stirrups: sorted.map((r) => r.proposed.stirrups) };
     }
     const bentDia = topDia, bentA = barArea(bentDia);
@@ -640,6 +661,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       const set = a.cuts?.bottom?.[k];
       let from = set?.from !== undefined ? Math.min(Math.max(0, set.from), xStar) : Math.max(0, Math.floor(Math.min(xa - ext, xStar - ld) / 0.05 + 1e-9) * 0.05);
       let to = set?.to !== undefined ? Math.max(Math.min(s.L, set.to), xStar) : Math.min(s.L, step(Math.max(xb + ext, xStar + ld)));
+      if (to - from < LEAST_REACH) { to = Math.min(s.L, from + LEAST_REACH); from = Math.max(0, to - LEAST_REACH); }
       const lf = from > 1e-6 ? legality(k, from, 'bottom', g.dia, false) : null, lt = to < s.L - 1e-6 ? legality(k, to, 'bottom', g.dia, true) : null;
       if (lf && !lf.ok && set?.from === undefined) from = 0;
       if (lt && !lt.ok && set?.to === undefined) to = s.L;
@@ -831,6 +853,11 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     }
     return { spans: spansShort, supports: supportsShort, length: [...bottom, ...top].reduce((t, [p0, p1]) => t + Math.max(p1 - p0, 0.01), 0), steel };
   };
+  const lacking = (steel: SteelStation[]) => steel.reduce((t, x) => t + Math.max(0, x.bottom.withMin - x.bottom.provided) + Math.max(0, x.top.withMin - x.top.provided), 0);
+  type MinShort = ReturnType<typeof minShortOf>;
+  /** Shorter in length or, under a code's own seismic chapter, no longer and lacking less area: one bar more may leave the whole face still short. */
+  const lessShort = (next: MinShort, was: MinShort) => next.length < was.length - 1e-9
+    || (!!(c.seismic && code.seismic) && next.length <= was.length + 1e-9 && lacking(next.steel) < lacking(was.steel) - 1e-9);
   /** The positive bars' ld against Mn/Vu + ℓa at every point of inflection (§9.7.3.8.3(b)), the continuous bars running ℓa = max(d; 12·db) past it. */
   const inflectionsOf = (pts0: typeof env, g: BarGroup) => spans.flatMap((s, k) => {
     const pts = pts0.filter((e) => e.k === k), stations = s.row.demand.env ?? [];
@@ -984,7 +1011,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       let taken = false;
       for (const next of [local(oneMore), local(thicker), run(oneMore), run(thicker), ...(short ? [run(more(2)), run(more(3))] : [])]) {
         const nextBars = layout(next), nextEnv = verify(next, nextBars);
-        const better = short ? worstOf(nextEnv) <= 1 + 1e-6 && minShortOf(next, nextBars).length < short.length - 1e-9 : worstOf(nextEnv) < before - 1e-9;
+        const better = short ? worstOf(nextEnv) <= 1 + 1e-6 && lessShort(minShortOf(next, nextBars), short) : worstOf(nextEnv) < before - 1e-9;
         if (!better || (fitted && !inTwoLayers(next, nextBars))) continue;
         proposed = next; bars = nextBars; env = nextEnv; taken = true;
         break;
@@ -1097,7 +1124,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     designFrom();
     for (let guard = 0; c.seismic && guard < 8; guard++) {
       const more = spanAdoptedOf(proposed, bars).reduce((m, sa, k) => {
-        const r = faceRule(spans[k]!.row.demand, c, sa.stirrups.dia, sa.at!.start!, sa.at!.span!, sa.at!.end!).more;
+        const r = seismicRules.faces(spans[k]!.row.demand, c, sa.stirrups.dia, sa.at!.start!, sa.at!.span!, sa.at!.end!).more;
         return { top: Math.max(m.top, r.top), bottom: Math.max(m.bottom, r.bottom) };
       }, { top: 0, bottom: 0 });
       if (more.top <= 1e-6 && more.bottom <= 1e-6) break;
@@ -1158,7 +1185,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     }
     for (let guard = 0; c.seismic && guard < 8; guard++) {
       const more = spanAdoptedOf(proposed, bars).reduce((m, sa, k) => {
-        const r = faceRule(spans[k]!.row.demand, c, sa.stirrups.dia, sa.at!.start!, sa.at!.span!, sa.at!.end!).more;
+        const r = seismicRules.faces(spans[k]!.row.demand, c, sa.stirrups.dia, sa.at!.start!, sa.at!.span!, sa.at!.end!).more;
         return { top: Math.max(m.top, r.top), bottom: Math.max(m.bottom, r.bottom) };
       }, { top: 0, bottom: 0 });
       if (more.top <= 1e-6 && more.bottom <= 1e-6) break;
@@ -1172,7 +1199,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   const a = adopted ?? proposed;
   const adoptedBentNotes = (): LineLayout['bentNotes'] => {
     if (!c.bentBars) return [];
-    if (c.seismic) return [{ reason: 'seismic', clause: code.text.clause.seismicBent ?? '' }];
+    if (c.seismic) return [{ reason: code.seismic ? 'seismic21' : 'seismic', clause: code.text.clause.seismicBent ?? '' }];
     return a.bent?.some((g) => g.count > 0) ? [] : [{ reason: 'adopted' }];
   };
   if (adopted) { allow180 = true; bars = layout(a); env = verify(a, bars); }
@@ -1208,11 +1235,13 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     return [{ end: sec, dia, D: mandrelOf(dia), jd: 0.8 * s.d, rho: (groupsArea(top) * 1e-4) / (s.b * s.d) }];
   });
 
+  const quakeShear = new Map<number, NonNullable<LineLayout['capacityShear']>[number]>();
   const seismicZones = (k: number): LineLayout['zones'] | null => {
     if (!c.seismic) return null;
     const s = spans[k]!, sa = spanAdopted[k]!, st = sa.stirrups;
     const faceL = Math.min(line[k] ?? 0, s.L / 2), faceR = Math.max(faceL, s.L - (line[k + 1] ?? 0));
-    const seisOf = (x: Stirrups) => beamSeismic(s.row.demand, { ...c, overstrength: c.seismic!.overstrength }, { ...sa, stirrups: x }, (sec) => sa.at![sec]!, fmt);
+    const first = seismicRules.first(c);
+    const seisOf = (x: Stirrups) => seismicRules.hoops(s.row.demand, c, { ...sa, stirrups: x }, (sec) => sa.at![sec]!, fmt);
     const holds = (r: ReturnType<typeof seisOf>) => r.checks.every((v) => (v.label !== 'rcSheets.v.seisBeamVe' && v.label !== 'rcSheets.v.seisBeamHoops') || v.ok);
     const floor = tieFloorOf(c);
     let end = st, seis = seisOf(end);
@@ -1225,24 +1254,25 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       else break;
       seis = seisOf(end);
     }
+    if (Number.isFinite(seis.ve)) quakeShear.set(k, { span: k, from: s.x0 + faceL, to: s.x0 + faceR, ve: seis.ve, vg: seis.vg });
     const zone = Math.min(2 * s.h, (faceR - faceL) / 2);
     const vMid = seis.ve - seis.vg + seis.vg * Math.max(0, 1 - (2 * zone) / seis.ln);
     const perLeg = s.row.req.stirrupPerLeg;
     let mid = { ...end, spacing: Math.max(end.spacing, roundDown(Math.min(s.row.req.sMax, s.d / 2, perLeg > 0 ? barArea(end.dia) / perLeg : Infinity))) };
     const inSpan = lastSplices.filter(sp => sp.x + sp.length / 2 > s.x0 + faceL && sp.x - sp.length / 2 < s.x0 + faceR);
     if (inSpan.length) {
-      const limit = Math.min(0.1, ...inSpan.map(sp => (s.h - faceLayout(sectionCage(a, bars, k, sp.x)[sp.face], s.b, c.cover, end.dia).centroidFromFace) / 4));
+      const limit = Math.min(...inSpan.map(sp => seismicRules.lapHoops(c, s.h - faceLayout(sectionCage(a, bars, k, sp.x)[sp.face], s.b, c.cover, end.dia).centroidFromFace)));
       mid.spacing = Math.min(mid.spacing, adopted ? Math.max(st.spacing, roundDown(limit)) : Math.max(floor, roundDown(limit)));
     }
     const nMid = axialOver(s, faceL + zone, faceR - zone);
     while (mid.spacing > end.spacing + 1e-9 && code.shear(c, query(s, [a.bottom], [a.top], mid.dia, false, nMid), mid).design < vMid - 1e-6) mid = { ...mid, spacing: Math.max(end.spacing, mid.spacing - 0.025) };
     sa.stirrups = end;
     if (!adopted && a.stirrups) a.stirrups[k] = end;
-    if (faceR - faceL - 2 * zone < 0.05) return [{ span: k, from: s.x0 + faceL, to: s.x0 + faceR, stirrups: end, first: SEISMIC_FIRST }];
+    if (faceR - faceL - 2 * zone < 0.05) return [{ span: k, from: s.x0 + faceL, to: s.x0 + faceR, stirrups: end, first }];
     return [
-      { span: k, from: s.x0 + faceL, to: s.x0 + faceL + zone, stirrups: end, first: SEISMIC_FIRST },
+      { span: k, from: s.x0 + faceL, to: s.x0 + faceL + zone, stirrups: end, first },
       { span: k, from: s.x0 + faceL + zone, to: s.x0 + faceR - zone, stirrups: mid },
-      { span: k, from: s.x0 + faceR - zone, to: s.x0 + faceR, stirrups: end, first: SEISMIC_FIRST, fromEnd: true },
+      { span: k, from: s.x0 + faceR - zone, to: s.x0 + faceR, stirrups: end, first, fromEnd: true },
     ];
   };
 
@@ -1391,7 +1421,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       return covering.length > 0 && covering.every(z => {
         const cage = sectionCage(a, bars, k, sp.x);
         const depth = s.h - faceLayout(cage[sp.face], s.b, c.cover, z.stirrups.dia).centroidFromFace;
-        return z.stirrups.spacing <= Math.min(depth / 4, 0.1) + 1e-9;
+        return z.stirrups.spacing <= seismicRules.lapHoops(c, depth) + 1e-9;
       });
     });
   });
@@ -1424,11 +1454,11 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const points = s.row.demand.env ?? [];
     return !!s.row.demand.missing?.length || !points.some(p => Math.abs(p.x) <= 1e-6) || !points.some(p => Math.abs(p.x - s.L) <= 1e-6) || !along.some(p => p.span === k && p.checked);
   });
-  const seismicStrength = c.seismic ? spanAdopted.map((sa, k) => faceRule(spans[k]!.row.demand, c, sa.stirrups.dia, sa.at!.start!, sa.at!.span!, sa.at!.end!)) : [];
+  const seismicStrength = c.seismic ? spanAdopted.map((sa, k) => seismicRules.faces(spans[k]!.row.demand, c, sa.stirrups.dia, sa.at!.start!, sa.at!.span!, sa.at!.end!)) : [];
   const verifications: CheckLine[] = [
     ...(seismicStrength.length ? [
-      check('rcSheets.v.seisBeamQuarter', seismicStrength.every(r => r.quarterOk), { clause: '§18.6.3.2' }),
-      check('rcSheets.v.seisBeamHalf', seismicStrength.every(r => r.halfOk), { clause: '§18.6.3.2' }),
+      check('rcSheets.v.seisBeamQuarter', seismicStrength.every(r => r.quarterOk), { clause: seismicRules.share(c).clause }),
+      check(seismicRules.share(c).label, seismicStrength.every(r => r.halfOk), { clause: seismicRules.share(c).clause }),
     ] : []),
     ...(missingStations.length ? [check('rcSheets.v.lineStations', false, { demand: missingStations.map(s => s.row.name).join(', ') })] : []),
     check('rcSheets.v.lineEnvelope', !impossible && !missingStations.length && worst <= 1 + 1e-6, { clause: code.text.clause.envelope, ratio: impossible ? Infinity : worst }),
@@ -1453,7 +1483,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       clause: code.text.clause.hooks, demand: `${w.mark}: Ø${w.dia} ${fmt(w.leg * 100, 0)} cm`, capacity: `${fmt(w.room * 100, 0)} cm · h ≥ ${fmt(Math.ceil(w.depth * 100 - 1e-9), 0)} cm`, ratio: w.leg / Math.max(1e-6, w.room),
     }))(lastMisfits.reduce((w, x) => (x.leg / x.room > w.leg / w.room ? x : w)))] : []),
     ...(splices.length || lastOverStock.length ? [check('rcSheets.v.lineSplices', !lastOverStock.length && seismicLapFits, { clause: code.text.clause.splices, ...(lastOverStock.length ? { demand: lastOverStock.map((x) => `${x.mark}: ${fmt(x.length)} m > ${fmt(STOCK_LENGTH, 0)} m`).join(' · ') } : {}), capacity: splices.map((sp) => `${sp.mark} ${sp.bars}× ${sp.face === 'top' ? '↑' : '↓'} x = ${fmt(sp.x)} m, ${fmt(sp.length * 100, 0)} cm (${sp.spliceClass})`).join(' · ') || '—' })] : []),
-    ...(c.seismic && bars.some((b) => b.kind === 'bent') ? [check('rcSheets.v.lineSeismicBent', false, { clause: code.text.clause.seismicBent, demand: bars.filter((b) => b.kind === 'bent').map((b) => b.mark).join(', ') })] : []),
+    ...(c.seismic && bars.some((b) => b.kind === 'bent') ? [check(code.seismic ? 'rcSheets.v.lineSeismicBent21' : 'rcSheets.v.lineSeismicBent', false, { clause: code.text.clause.seismicBent, demand: bars.filter((b) => b.kind === 'bent').map((b) => b.mark).join(', ') })] : []),
   ];
   const ok = verifications.every((v) => v.ok);
   const steps: StepGroup[] = [
@@ -1490,7 +1520,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     supportFaces: faces,
     posts: supports.map((_, j) => spans[j - 1]?.row.demand.posts?.end ?? spans[j]?.row.demand.posts?.start ?? null),
     proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, bars, zones, splices, joined: lastJoined, hangers, cutoffs: lastCuts, ...(lastOwn.length ? { ownCuts: lastOwn } : {}), anchorage,
-    envelope: env.map((e) => ({ x: e.xl, pos: e.pos, neg: e.neg, phiPos: e.phiPos, phiNeg: e.phiNeg })), shear, steel: lineSteel,
+    envelope: env.map((e) => ({ x: e.xl, pos: e.pos, neg: e.neg, phiPos: e.phiPos, phiNeg: e.phiNeg })), shear, steel: lineSteel, ...(quakeShear.size ? { capacityShear: [...quakeShear.values()] } : {}),
     ends: { from: Math.min(xFrom, ...bars.map((b) => b.from)), to: Math.max(xTo, ...bars.map((b) => b.to)), ...(endStart ? { start: endStart } : {}), ...(endEnd ? { end: endEnd } : {}) },
     spanAdopted, verifications, bentNotes: adopted ? adoptedBentNotes() : bentNotes, flexuralUtilization: worst, utilization: Math.max(0, ...verifications.map(v => v.ratio ?? 0)), status: ok ? (isGenerous(verifications) ? 'warn' : 'ok') : 'fail', steps,
   };

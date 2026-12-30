@@ -17,7 +17,7 @@ import type { DemandSet } from '../rc-sheets/demands';
 const LATERAL = new Set(['W', 'E']);
 
 /** A combination's wind and earthquake cases at their factors, and its first-order state where it was solved with P-Delta; null where a case is not solved. */
-export function swayParts(factors: ReadonlyArray<{ caseId: number; factor: number }>, result: AnalysisResults3D): Pick<DemandSet, 'lateral' | 'firstOrder'> {
+export function swayParts(factors: ReadonlyArray<{ caseId: number; factor: number }>, result: AnalysisResults3D): Pick<DemandSet, 'lateral' | 'firstOrder' | 'quake'> {
   const types = new Map(modelStore.model.loadCases.map((c) => [c.id, c.type.toUpperCase()]));
   const part = (keep: (id: number) => boolean) => {
     const parts = factors.filter((f) => f.factor !== 0 && keep(f.caseId)).map((f) => ({ r: resultsStore.perCase3D.get(f.caseId), f: f.factor }));
@@ -27,8 +27,9 @@ export function swayParts(factors: ReadonlyArray<{ caseId: number; factor: numbe
     return sum;
   };
   const lateral = part((id) => LATERAL.has(types.get(id) ?? ''));
+  const quake = result.secondOrder ? undefined : part((id) => types.get(id) === 'E');
   const firstOrder = result.secondOrder ? part(() => true) : undefined;
-  return { ...(lateral ? { lateral } : {}), ...(firstOrder ? { firstOrder } : {}) };
+  return { ...(lateral ? { lateral } : {}), ...(quake ? { quake } : {}), ...(firstOrder ? { firstOrder } : {}) };
 }
 
 /** Each column element's storey read for sway from the sets' first-order states; `kMin` the least sway k the design takes for ΣPc. */

@@ -998,3 +998,10 @@ export async function showLoadList(page: Page): Promise<void> {
 export async function showLoadDefine(page: Page): Promise<void> {
   await page.getByTestId('loads-view-define').click();
 }
+
+/** Leave the reinforcement sheets alone on screen, with the side views folded away. */
+export async function foldSideViews(page: Page): Promise<void> {
+  const side = page.getByTestId('rc-side-panes');
+  if (await side.count()) await page.getByTestId('rc-sheets-workspace').getByRole('separator').dblclick();
+  await expect(side).toHaveCount(0);
+}

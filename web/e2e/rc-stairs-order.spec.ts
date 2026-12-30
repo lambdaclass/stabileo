@@ -60,7 +60,7 @@ if (BUILD_FEATURES.proRcSheets && BUILD_FEATURES.proPlatesUnified) {
     await page.getByTestId('rc-dd-edit').click();
     await page.getByTestId('rc-open-stair').click();
     await expect(ws.getByTestId('rc-stale')).toBeVisible();
-    expect(await drawn()).toBe(true);
+    await expect.poll(drawn).toBe(true);
     const withResults = await solves();
     await ws.getByTestId('rc-redesign').click();
     await expect(ws.getByTestId('rc-stale')).toHaveCount(0, { timeout: 30_000 });
@@ -95,11 +95,11 @@ if (BUILD_FEATURES.proRcSheets && BUILD_FEATURES.proPlatesUnified) {
     await expect(fixed).toHaveValue('px');
     await expect(ws.getByTestId('rc-stale')).toBeVisible();
     await expect(ws.getByTestId('rc-redesign')).toBeEnabled();
-    expect(await drawn()).toBe(false);
+    await expect.poll(drawn).toBe(false);
     const withoutResults = await solves();
     await ws.getByTestId('rc-redesign').click();
     await expect(ws.getByTestId('rc-stale')).toHaveCount(0, { timeout: 30_000 });
-    expect(await drawn()).toBe(true);
+    await expect.poll(drawn).toBe(true);
     expect(await solves()).toBeGreaterThan(withoutResults);
     await expect(fixed).toHaveValue('px');
     const saved = await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()));
