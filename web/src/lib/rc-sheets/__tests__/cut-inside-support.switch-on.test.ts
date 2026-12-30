@@ -13,8 +13,9 @@ it('no code cuts a span bar inside the support it reaches: it runs into it', asy
     const lines = buildSheetRows().line;
     expect(lines.length).toBeGreaterThan(0);
     for (const l of lines) {
-      let x = 0;
-      const faces = l.supportWidths.map((w, j) => { const at = x; x += l.spans[j]?.length ?? 0; return [at - w / 2, at + w / 2] as const; });
+      const axes = [...l.spans.map((s) => s.x0), l.spans.at(-1)!.x1];
+      expect(l.supportWidths.some((w) => w > 0), `${code} ${l.name}`).toBe(true);
+      const faces = l.supportWidths.map((w, j) => [axes[j]! - w / 2, axes[j]! + w / 2] as const);
       const inside = l.cutoffs.filter((c) => c.face === 'bottom' && faces.some(([lo, hi]) => c.x > lo + 1e-6 && c.x < hi - 1e-6));
       expect(inside, `${code} ${l.name}`).toEqual([]);
       expect(l.cutoffs.filter((c) => c.legality === 'illegal'), `${code} ${l.name}`).toEqual([]);
