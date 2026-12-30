@@ -89,7 +89,7 @@ journalctl -u stabileo-backend | grep "privacy gate"
 | `register_tampered`, `ledger_tampered` | A line's signature, number or chain does not match, outside or in the database | Escalate. Nothing is repaired by hand |
 | `register_conflict` | The same number says different things in each: two copies of the database worked at once | Escalate: decide which one is the real one before anything else |
 | `restore_needed` | The database lacks steps the register has | A backup was restored: next section |
-| `restored_copy` | A later state of this database wrote to the register. Nothing to repeat, but it is an old copy | Next section, from step 3 |
+| `restored_copy` | A later state of this database wrote to the register, or was in service on this machine since it started. Nothing to repeat, but it is an old copy | Next section, from step 3 |
 
 **An ordinary restart does not depend on the storage.** An open node leaves a signed note in the
 memory of the machine (`/run/stabileo-backend/privacy-continuity`) with the boot it belongs to, the

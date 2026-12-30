@@ -468,6 +468,23 @@ defmodule StabileoPrivacy.RegisterTest do
       Drill.close()
     end
 
+    test "taken while the head was being written never opens over the note of this machine, until somebody reopens" do
+      Repo.update_all(StabileoRepo.Schemas.PrivacyRegisterState, inc: [beats: -1])
+      assert :ok = Register.compare()
+
+      for _again <- 1..2 do
+        assert gate() == {:held, :restored_copy}
+        refute Hold.open?()
+      end
+
+      assert {:error, {:review_cases_since, _}} = Register.reopen(~U[2999-01-01 00:00:00Z])
+      assert gate() == {:held, :restored_copy}
+      assert :ok = Register.reopen(~U[2000-01-01 00:00:00Z])
+      assert gate() == :open
+      assert :ok = Register.sync()
+      Drill.close()
+    end
+
     test "cannot reopen with credentials that only read, and reconciling writes nothing outside",
          ctx do
       account = Fixtures.google_account()

@@ -415,19 +415,22 @@ defmodule StabileoPrivacy.Register do
   """
   def reopen(%DateTime{} = since) do
     case compare() do
-      :ok ->
-        :ok
-
-      {:error, :restored_copy} ->
-        with :ok <- reaches(since, last_used()),
-             {:ok, head} <- head(),
-             :ok <- advance(head),
-             do: Continuity.forget()
-
-      other ->
-        other
+      :ok -> reopen(since, Continuity.went_back?())
+      {:error, :restored_copy} -> reopen(since, &take_over/0)
+      other -> other
     end
   end
+
+  defp reopen(_since, false), do: :ok
+  defp reopen(since, true), do: reopen(since, fn -> :ok end)
+
+  defp reopen(since, step) do
+    with :ok <- reaches(since, last_used()),
+         :ok <- step.(),
+         do: Continuity.forget()
+  end
+
+  defp take_over, do: with({:ok, head} <- head(), do: advance(head))
 
   defp reaches(since, used) do
     if DateTime.compare(since, used) == :gt,
