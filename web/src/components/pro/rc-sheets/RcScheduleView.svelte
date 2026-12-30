@@ -7,7 +7,7 @@
   import { kindKey } from '../../../lib/rc-sheets/schedule/exports';
   import { localizeCriterion } from '../../../lib/rc-sheets/criteria';
   import { SCHEDULE_VIEWS, groupTitle, scheduleView, type BarUse, type ElementRef, type ScheduleView, type ViewGroup, type ViewRow } from '../../../lib/rc-sheets/schedule/views';
-  import { fabricationIssue, fabricationReady } from '../../../lib/rc-sheets/schedule/exports';
+  import { fabricationIssue, fabricationReady, outOfBvbs } from '../../../lib/rc-sheets/schedule/exports';
   import { downloadSchedule, scheduleSettings, scheduleViewChoice, setScheduleSettings, setScheduleViewChoice, sheetsSchedule } from '../../../lib/store/rc-sheets-schedule';
   import type { SheetRows } from '../../../lib/store/rc-sheets.svelte';
   import { modelStore } from '../../../lib/store';
@@ -23,6 +23,7 @@
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
   const settings = $derived.by(() => { void modelStore.designData; return scheduleSettings(); });
   const s = $derived.by(() => { void settings; return sheetsSchedule(rows); });
+  const leftOut = $derived(outOfBvbs(s));
   const unverified = $derived(unverifiedRows(rows).map((r) => r.name));
   const incomplete = $derived(incompleteRows(rows).map((r) => ({ name: r.name, with: r.with.join(', ') })));
   const pct = $derived(fmt(settings.waste * 100, 0));
@@ -83,8 +84,9 @@
     <button type="button" class="rcs-btn" class:on={ordering} aria-pressed={ordering} onclick={() => (ordering = !ordering)} disabled={!s.rows.length} data-testid="rc-bbs-order">{t('rcSheets.order.title')}</button>
     <button type="button" class="rcs-btn" title={t('rcSheets.bbs.csvTitle')} onclick={() => downloadSchedule(rows, 'csv', t, view)} disabled={!currentSheetRows(rows) || !s.rows.length} data-testid="rc-bbs-csv">{t('rcSheets.bbs.csv')}</button>
     {#if fabricationIssue(s)}<span>{t(fabricationIssue(s)!)}</span>{/if}
-    <button type="button" class="rcs-btn" title={t('rcSheets.bbs.bvbsTitle')} onclick={() => downloadSchedule(rows, 'bvbs', t, view)} disabled={!currentSheetRows(rows) || !s.rows.length || !fabricationReady(s)} data-testid="rc-bbs-bvbs">{t('rcSheets.bbs.bvbs')}</button>
+    <button type="button" class="rcs-btn" title={t('rcSheets.bbs.bvbsTitle')} onclick={() => downloadSchedule(rows, 'bvbs', t, view)} disabled={!currentSheetRows(rows) || leftOut.length === s.rows.length || !fabricationReady(s)} data-testid="rc-bbs-bvbs">{t('rcSheets.bbs.bvbs')}</button>
   </div>
+  {#if leftOut.length}<p class="dim" role="status" data-testid="rc-bbs-bvbs-left-out">{tp('rcSheets.bbs.bvbsLeftOut', { marks: leftOut.map((r) => `${r.element} ${r.mark}`).join(', ') })}</p>{/if}
   {#if stale}<p class="dim warn" role="status" data-testid="rc-bbs-stale">{t('rcSheets.exportStale')}</p>{/if}
   {#if unverified.length}<p class="dim warn" role="alert" data-testid="rc-bbs-unverified">{tp('rcSheets.bbs.unverified', { names: unverified.join(', ') })}</p>{/if}
   {#each incomplete as r (r.name)}<p class="dim warn" role="alert" data-testid="rc-bbs-incomplete">{tp('rcSheets.incomplete', r)}</p>{/each}

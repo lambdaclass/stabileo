@@ -7,6 +7,7 @@ import { columnTieSpacing } from '../codes/cirsoc201/transverse-spacing';
 import { minClearSpacingColumn } from '../codes/cirsoc201/spacing';
 import { ACI_BENDS, barArea, roundDown, mainCoverCheck } from './bars';
 import { TIE_TOLERANCE, tiePaths } from './column-tie-path';
+import { ringArea, ringChord } from './round/geometry';
 import type { BendRules } from './shape';
 import { compressionLapMm, deriveCompressionDevelopment, deriveLap, type CompressionLapCode } from '../codes/cirsoc201/anchorage';
 
@@ -63,6 +64,8 @@ export interface ColumnDemand {
   key: string; name: string; level?: string;
   /** m: width (along the section's x) and depth (along y). */
   b: number; h: number;
+  /** A round column: b and h are both its diameter. */
+  round?: true;
   /** Storey height and clear height, m. */
   length: number; lu: number;
   psiTop: number; psiBot: number;
@@ -97,6 +100,8 @@ export interface ColumnContext extends TransverseList {
   aggregate?: number;
   /** The Stabileo criteria in force; absent, their defaults. */
   criteria?: Criteria;
+  /** Round columns are proposed in a spiral instead of hoops. */
+  spiral?: boolean;
 }
 
 interface AxisResult { klr: number; lim: number; slender: boolean; m1: number; m2: number; delta: number; mc: number; k: number; cm: number }
@@ -137,6 +142,8 @@ export interface ColumnRow {
   /** Chapter 18: the length lo from each joint face and the hoop spacing so in it. */
   /** Chapter 18's column confinement; `lapAtFloor` for a column outside the seismic system, which laps from the floor (§18.14) instead of in the middle half (§18.7.4.3). */
   confinement?: { lo: number; so: number; lapAtFloor?: true; /** Another code's spacing past lo, m, with its clauses; absent, chapter 18's. */ middle?: number; clauses?: { end: string; middle: string; lap: string; joint: string } };
+  /** A round column in a spiral: where its code gives the pitch, the turns that anchor each end and the spacing of the hoops through the joint above it, m. */
+  winding?: { clause: string; anchor: number; hoops: number };
   /** The closest spacing its ties were proposed at, m (`TransverseList`). */
   tieFloor?: number;
   /** The largest aggregate its bars were laid for, mm (`ColumnContext`): the drawing and the schedule lay them alike. */
@@ -159,10 +166,11 @@ export function columnBars<C extends { cover: number; aggregate?: number }>(d: {
   return columnLayout(d, a, c.cover, c.aggregate).bars.map((p) => ({ x: p.x, y: p.y, area: barArea(p.dia) * 1e-4 }));
 }
 
-export const columnArea = (a: ColumnAdopted): number => 4 * barArea(a.corner) + 2 * a.nx * barArea(a.dx) + 2 * a.ny * barArea(a.dy)
+export const columnArea = (a: ColumnAdopted): number => a.ring ? ringArea(a) : 4 * barArea(a.corner) + 2 * a.nx * barArea(a.dx) + 2 * a.ny * barArea(a.dy)
   + (a.inner ? 2 * innerRowsOf(a) * (a.inner.nx + a.inner.ny) * barArea(a.inner.dia) : 0);
 
 export const columnLabel = (a: ColumnAdopted): string => {
+  if (a.ring) return `${a.ring} Ø${a.corner}`;
   const parts = [`4 Ø${a.corner}`];
   if (a.nx > 0) parts.push(`2×${a.nx} Ø${a.dx} (b)`);
   if (a.ny > 0) parts.push(`2×${a.ny} Ø${a.dy} (h)`);
@@ -172,8 +180,13 @@ export const columnLabel = (a: ColumnAdopted): string => {
   return parts.join(' + ');
 };
 
-export const tieLabel = (a: Pick<ColumnAdopted, 'tieDia' | 'tieSpacing'>, fmt?: Fmt): string =>
-  `Ø${a.tieDia} c/${centimetres(a.tieSpacing, fmt)}`;
+/** A section as the sheets write it, cm: b×h, or the diameter of a round one. */
+export const sectionSize = (r: { b: number; h: number; demand?: { round?: true } }, cm: (m: number) => string): string =>
+  r.demand?.round ? `⌀${cm(r.b)}` : `${cm(r.b)}×${cm(r.h)}`;
+
+/** A spiral's spacing is its pitch, `p`. */
+export const tieLabel = (a: Pick<ColumnAdopted, 'tieDia' | 'tieSpacing' | 'spiral'>, fmt?: Fmt): string =>
+  `Ø${a.tieDia} ${a.spiral ? 'p=' : 'c/'}${centimetres(a.tieSpacing, fmt)}`;
 
 
 /** The crossties along b · along h, the inner rows' added, and lo's where chapter 18 asks more there: what the table, the drawing and the workbook say alike. */
@@ -181,7 +194,7 @@ export const crosstiesText = (ct: ColumnRow['checks']['crossties']): string =>
   `${ct.x} · ${ct.y}${ct.inner ? ` + ${ct.inner.x + ct.inner.y}` : ''}${ct.confined ? ` (lo: ${ct.confined.x} · ${ct.confined.y})` : ''}`;
 
 /** The bars a layout holds. */
-export const barCount = (a: ColumnAdopted): number => 4 + 2 * a.nx + 2 * a.ny + (a.inner ? 2 * innerRowsOf(a) * (a.inner.nx + a.inner.ny) : 0);
+export const barCount = (a: ColumnAdopted): number => a.ring ?? 4 + 2 * a.nx + 2 * a.ny + (a.inner ? 2 * innerRowsOf(a) * (a.inner.nx + a.inner.ny) : 0);
 
 function axis(d: ColumnDemand, c: ColumnContext, cs: ColumnCase, about: 'x' | 'y'): AxisResult {
   const top = about === 'x' ? cs.mxTop : cs.myTop, bot = about === 'x' ? cs.mxBot : cs.myBot;
@@ -251,6 +264,7 @@ export function confinedOptions(d: { b: number; h: number }, a: ColumnAdopted, c
 
 /** The crossties in the confinement zones, each face's bars held and the widest run between held bars, hx (§18.7.5.2), m. */
 export function confinedTies(d: { b: number; h: number }, a: ColumnAdopted, c: { cover: number }): ConfinedTies & { along: { b: number[]; h: number[] } } {
+  if (a.ring) return { x: 0, y: 0, along: { b: [], h: [] }, hx: ringChord(d.b, a, c.cover), held: a.ring, perimeter: a.ring };
   const alongB = confinedFaceBars(d.b, a.nx, a.dx, a.corner, c, a.tieDia, a.confined?.x ?? 0);
   const alongH = confinedFaceBars(d.h, a.ny, a.dy, a.corner, c, a.tieDia, a.confined?.y ?? 0);
   const run = (side: number, n: number, held: number[]) => {
@@ -354,7 +368,7 @@ function shearRatios(d: ColumnDemand, c: ColumnContext, a: ColumnAdopted, ct: { 
 
 /** Where the storey sits in its stack: the pattern the bars below keep, whether bars come up from below, and how far its faces step in, m. */
 export interface StackPlace {
-  pattern?: { nx: number; ny: number; maxDia: number; inner?: { nx: number; ny: number; rows?: number } }; fromBelow?: boolean; offset?: number;
+  pattern?: { nx: number; ny: number; ring?: number; maxDia: number; inner?: { nx: number; ny: number; rows?: number } }; fromBelow?: boolean; offset?: number;
   /** The largest bar of the storey below, mm, which the lap with this storey's reads. */
   belowDia?: number;
   /** The bottom storey, on a footing whose dowels its bars lap with. */
@@ -363,7 +377,7 @@ export interface StackPlace {
 
 /** The pattern a storey's bars set for the storey above: its counts on each face and inside, and its thickest bar. */
 export const stackPattern = (a: ColumnAdopted): NonNullable<StackPlace['pattern']> => ({
-  nx: a.nx, ny: a.ny, maxDia: Math.max(...layoutDias(a)),
+  nx: a.nx, ny: a.ny, maxDia: Math.max(...layoutDias(a)), ...(a.ring ? { ring: a.ring } : {}),
   ...(a.inner && a.inner.nx + a.inner.ny > 0 ? { inner: { nx: a.inner.nx, ny: a.inner.ny, ...(a.inner.rows && a.inner.rows > 1 ? { rows: a.inner.rows } : {}) } } : {}),
 });
 
@@ -382,6 +396,10 @@ export const tensionLap = (mat: Materials, dia: number, layout?: LapLayout): num
 
 /** A column's lap layout: its outer bars' cover and pitch, and Ktr = 40·Atr/(s·n) of the tie's two legs over the face with the most bars. */
 export function columnLapLayout(d: { b: number; h: number }, c: Pick<ColumnContext, 'cover'>, a: ColumnAdopted): LapLayout {
+  if (a.ring) return {
+    clearCoverMm: c.cover * 1000 + a.tieDia, spacingMm: ringChord(d.b, a, c.cover) * 1000,
+    ktrMm: a.tieSpacing > 0 ? (40 * 2 * barArea(a.tieDia) * 100) / (a.tieSpacing * 1000 * a.ring) : 0,
+  };
   const pitch = (side: number, n: number) => (side - 2 * coverToBar(c, a.tieDia, a.corner)) / (n + 1);
   const n = Math.max(a.nx, a.ny) + 2;
   return {
@@ -700,13 +718,13 @@ function secondOrderShare(d: ColumnDemand, r: CaseResult): number {
 }
 
 /** How the storey reads for sway: not read, braced, swaying with its δs, or already second order. */
-function swayStep(d: ColumnDemand, results: readonly CaseResult[], sways: boolean, k: number, klr: { x: number; y: number }, kMin: number, f: Fmt): Step {
+export function swayStep(d: ColumnDemand, results: ReadonlyArray<Pick<CaseResult, 'c' | 'sway'>>, sways: boolean, k: number, klr: { x: number; y: number }, kMin: number, f: Fmt): Step {
   const s = d.sway;
   if (!s) return { label: 'rcSheets.s.nonSway', value: '' };
   const q = `Q = ${f(s.Q, 3)}${s.combo ? ` (${s.combo})` : ''}`;
   if (!sways) return { label: 'rcSheets.s.storeyBraced', formula: 'Q = ΣPu·Δo/(Vus·lc) ≤ 0.05 (§6.6.4.3(a))', value: q, ok: true };
   if (s.secondOrder) return { label: 'rcSheets.s.storeySecondOrder', formula: 'Q > 0.05 (§6.6.4.3(a)); P-Delta (§6.6.4.6.2)', value: q };
-  const worst = results.reduce<CaseResult | undefined>((w, r) => (!w || r.sway.deltaS > w.sway.deltaS ? r : w), undefined);
+  const worst = results.reduce<Pick<CaseResult, 'c' | 'sway'> | undefined>((w, r) => (!w || r.sway.deltaS > w.sway.deltaS ? r : w), undefined);
   const kText = `k = ${f(k, 2)}${kMin > 1 ? ` ≥ ${f(kMin, 2)} (${CRITERION})` : ''}`;
   const delta = worst && Number.isFinite(worst.sway.deltaS) ? `δs = ${f(worst.sway.deltaS, 3)} (${worst.c.combo})` : 'δs = ∞';
   return {

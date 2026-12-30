@@ -10,6 +10,7 @@ import type { Pt2, RcShapeDiagram, RcShapeLeg } from './bar-shape-diagram';
 /** A bar shape as a schedule diagram: legs between the intersections of their centrelines. */
 export function sketchOf(s: BarShape): RcShapeDiagram {
   const points: Pt2[] = s.pts.map(([x, y]) => ({ x, y }));
+  if (s.coil) return coilSketch(s, points);
   const legs: RcShapeLeg[] = legLengths(s).map((lengthM, i) => {
     const a = points[i]!, b = points[i + 1]!;
     return { lengthM, at: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, horizontal: Math.abs(b.x - a.x) >= Math.abs(b.y - a.y) };
@@ -25,6 +26,16 @@ export function sketchOf(s: BarShape): RcShapeDiagram {
     legs,
     straightM,
     bendsM: Math.max(0, developedLength(s) - straightM),
+    extent: { min: { x: Math.min(...xs), y: Math.min(...ys) }, max: { x: Math.max(...xs), y: Math.max(...ys) } },
+  };
+}
+
+/** A hoop or a spiral: its diameter out to out, across the middle. */
+function coilSketch(s: BarShape, points: Pt2[]): RcShapeDiagram {
+  const D = 2 * s.coil!.radius + s.dia / 1000, xs = points.map((p) => p.x), ys = points.map((p) => p.y), mid = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const at = s.coil!.turns > 0 ? { x: 0, y: Math.max(...ys) } : { x: 0, y: mid };
+  return {
+    points, hooks: { start: null, end: null }, hooksFolded: false, legs: [{ lengthM: D, at, horizontal: true, diameter: true }], straightM: 0, bendsM: developedLength(s),
     extent: { min: { x: Math.min(...xs), y: Math.min(...ys) }, max: { x: Math.max(...xs), y: Math.max(...ys) } },
   };
 }
@@ -61,6 +72,7 @@ export function fitSketch(d: Diagram, box: SketchBox): { d: string; legs: Array<
   const h = Math.max(max.y - min.y, 1e-9);
   const cx = (min.x + max.x) / 2, cy = (min.y + max.y) / 2;
   const orthogonal = (l: RcShapeLeg) => {
+    if (l.diameter) return true;
     const i = d.legs.indexOf(l), a = d.points[i], b = d.points[i + 1];
     return !a || !b || Math.abs(a.x - b.x) < 1e-6 || Math.abs(a.y - b.y) < 1e-6;
   };

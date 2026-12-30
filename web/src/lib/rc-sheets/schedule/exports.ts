@@ -2,7 +2,8 @@ import { centimetres } from '../format';
 /** The bending schedule written out: a workbook sheet, CSV, and BVBS records for bending machines. */
 import { csvCell } from '../../engine/result-query';
 import { safeText, type WorkbookSheet } from '../../export/workbook-cells';
-import { bendsFit, legLengths, planarLegs, type BarShape } from '../shape';
+import { coilText } from '../round/ties';
+import { bendsFit, fromCoil, legLengths, planarLegs, type BarShape } from '../shape';
 import { bvbsFile, bvbsText, legsOf, type BvbsBar } from './bvbs';
 import { STOCK_LENGTH, type BendingSchedule, type KindCount, type ScheduleRow } from './schedule';
 import type { PieceKind } from './pieces';
@@ -22,6 +23,7 @@ export const kindsText = (kinds: readonly KindCount[], tr: Tr): string => (kinds
 
 /** The legs as a schedule writes them in text: a, b, c… in cm between the intersections of their centrelines, the turns between them signed with the first one positive, the mandrel, then the laps. */
 export const shapeText = (s: BarShape): string => {
+  if (s.coil) return coilText(s, centimetres) + (s.laps ? ` + ${s.laps.count}×${centimetres(s.laps.length)}` : '');
   const legs = legLengths(s).map((l, i) => `${String.fromCharCode(97 + (i % 26))}=${centimetres(l)}`).join(' ');
   const turns = planarLegs(s).slice(0, -1).map((x) => Math.round(x.w * 10) / 10);
   const sign = Math.sign(turns.find((w) => w !== 0) ?? 1);
@@ -118,7 +120,7 @@ export const fabricationIssue = (s: BendingSchedule): string | null => {
   if (s.unverified?.length) return 'rcSheets.bbs.unverifiedFabrication';
   if (s.fabricationBlock) return s.fabricationBlock;
   if (!s.rows.every((r) => bendsFit(r.shape))) return 'rcSheets.bbs.unbendable';
-  return s.rows.every((r) => !r.shape.laps && r.unitLength > 0 && r.unitLength <= STOCK_LENGTH) ? null : 'rcSheets.bbs.unresolvedCuts';
+  return s.rows.every((r) => fromCoil(r.shape) || (!r.shape.laps && r.unitLength > 0 && r.unitLength <= STOCK_LENGTH)) ? null : 'rcSheets.bbs.unresolvedCuts';
 };
 
 export const fabricationReady = (s: BendingSchedule): boolean => fabricationIssue(s) === null;
@@ -138,12 +140,15 @@ function bvbsPlans(rows: readonly ScheduleRow[]): Map<string, string> {
   return plans;
 }
 
+/** The marks a BVBS file leaves out: circular hoops and spirals, which its straight-leg records cannot write. */
+export const outOfBvbs = (s: BendingSchedule): ScheduleRow[] => s.rows.filter((r) => !!r.shape.coil);
+
 /** One record per row: its elements' group is the record's plan, so the marks of each group stay apart. */
 export function scheduleBvbs(s: BendingSchedule, head: { project: string; index: string; grade: string }): string {
   const issue = fabricationIssue(s);
   if (issue) throw new Error(issue);
   const plans = bvbsPlans(s.rows);
-  return s.rows.map((r) => bvbsFile([{
+  return s.rows.filter((r) => !r.shape.coil).map((r) => bvbsFile([{
     mark: r.mark, count: r.total, diameterMm: r.dia, lengthMm: r.unitLength * 1000, weightKg: r.kg / Math.max(1, r.total),
     legs: bvbsLegs(r.shape), mandrelMm: r.shape.mandrel * 1000,
   }], { ...head, plan: plans.get(r.elements.join('|'))! })).join('');

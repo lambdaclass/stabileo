@@ -785,6 +785,7 @@ const overlay: Record<string, string> = {
   "rcSheets.resize.baseUnheldAbove.one": "1 nodo de la base del muro no se conecta con nada debajo: revisá que comparta nodos con la losa, la viga o el muro del piso de abajo.",
   "rcSheets.resize.baseUnheldAbove.other": "{n} nodos de la base del muro no se conectan con nada debajo: revisá que compartan nodos con la losa, la viga o el muro del piso de abajo.",
   "rcSheets.resize.holdBases": "Apoyar la base de los {n} muros",
+  "rcSheets.round.s.capacity": "Momento que resiste la sección con ese esfuerzo axial",
   "rcSheets.s.defl.method.slab.edges": "Método: desplazamientos de las láminas del análisis, flecha del paño respecto de sus bordes apoyados en vigas o muros, corregida por fisuración con Ig/Ie de la faja",
   "rcSheets.s.nonSway": "Sin una lectura de desplazamiento lateral se adopta un marco indesplazable como hipótesis. Confirmá el arriostramiento del piso antes de usar la verificación de la columna.",
   "rcSheets.s.pierBoundary": "Barras de borde en los extremos libres de los muros",

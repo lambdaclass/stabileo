@@ -53,7 +53,7 @@
     if (Number.isFinite(v) && v >= 0 && v <= max) setDeflectionSettings({ [key]: v }); else input.value = defl[key] !== undefined ? String(defl[key]) : '';
   };
   const ANALYSIS: DesignOptionFlag[] = ['faces', 'flange'];
-  const DETAILING: Array<DesignOptionFlag | 'endZones'> = ['bentBars', 'slabBentBars', 'endZones'];
+  const DETAILING: Array<DesignOptionFlag | 'endZones'> = ['bentBars', 'slabBentBars', 'spiral', 'endZones'];
   const advice = $derived(seismicAdvice());
   const e060 = $derived(code === 'e060-2009'), chapter = $derived(e060 ? '21' : '');
   const SEISMIC_RULES = ['capacity', 'hoops', 'confinement', 'joints', 'laps', 'walls'] as const;
@@ -71,7 +71,7 @@
 {#snippet option(k: DesignOptionFlag | 'endZones')}
   {@const r = rule(k)}
   <div class="do-opt" class:off={!!r.off}>
-    <label class="do-chk"><input type="checkbox" checked={on(k)} disabled={!!r.off} onchange={(e) => set(k, e.currentTarget.checked)} data-testid="dd-opt-{k}" /> <span>{t(`rcSheets.opt.${k}${k === 'seismic' ? chapter : ''}`)}</span>{#if k === 'flange'}<InfoTip text={t('designData.flange.hint')} testid="dd-flange-explain" />{/if}</label>
+    <label class="do-chk"><input type="checkbox" checked={on(k)} disabled={!!r.off} onchange={(e) => set(k, e.currentTarget.checked)} data-testid="dd-opt-{k}" /> <span>{t(`rcSheets.opt.${k}${k === 'seismic' ? chapter : ''}`)}</span>{#if k === 'spiral'}<InfoTip text={t('designData.spiral.hint')} testid="dd-spiral-explain" />{/if}{#if k === 'flange'}<InfoTip text={t('designData.flange.hint')} testid="dd-flange-explain" />{/if}</label>
     <span class="do-cl" data-testid="dd-opt-{k}-clause">{r.clause}</span>
     {#if r.off}<span class="do-off" data-testid="dd-opt-{k}-off">{t(r.off)}</span>{/if}
   </div>
@@ -127,6 +127,7 @@
   <summary><span class="do-h">{t('designData.detailing')}</span> <span class="do-sum" data-testid="design-options-detailing-summary">{summary(DETAILING, [`s ≥ ${fmt(d.minTieSpacingMm / 10, Number.isInteger(d.minTieSpacingMm / 10) ? 0 : 1)} cm`, `dagg ${fmt(d.maxAggregateMm, 0)} mm`])}</span></summary>
   {@render option('bentBars')}
   {@render option('slabBentBars')}
+  {@render option('spiral')}
   {@render option('endZones')}
   <div class="do-opt">
     <label class="do-inline">{t('designData.minTieSpacing')}<InfoTip text={t('designData.minTieSpacingHint')} />

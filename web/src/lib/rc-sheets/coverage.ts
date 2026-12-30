@@ -1,6 +1,6 @@
 /**
  * What the sheets leave out of a model in concrete, and why: members in no physical element, physical
- * elements of a kind the sheets do not design or whose members they could not lay out as one run, columns that are not rectangles and beams that are neither
+ * elements of a kind the sheets do not design or whose members they could not lay out as one run, columns that are neither rectangles nor solid circles and beams that are neither
  * rectangles, T nor inverted L,
  * columns carrying more torsion than may be neglected (the column sheets do not check torsion), and
  * elements designed with an assumed f'c because their material states none.
@@ -45,7 +45,7 @@ export interface CoverageInput {
   looseShells: number;
   covered: Iterable<{ key: string; members: readonly string[] }>;
   code: SheetCode;
-  columns: ReadonlyArray<{ name: string; level?: string; b: number; h: number; fc: number; tu: number; axialMin?: number }>;
+  columns: ReadonlyArray<{ name: string; level?: string; b: number; h: number; round?: boolean; fc: number; tu: number; axialMin?: number }>;
   /** The f'c a member whose material states none is designed with, MPa. */
   defaultFc: number;
 }
@@ -53,9 +53,9 @@ export interface CoverageInput {
 const ELEMENT_KINDS = new Set(['beam', 'column']);
 const DESIGNED_FAMILIES = new Set(['beam', 'column', 'slab', 'wall', 'stair']);
 
-/** The torsion a solid rectangular section may take without torsion reinforcement, kN·m: φ·0.083·√f'c·Acp²/pcp (ACI 318-19 / CIRSOC 201-2025 §22.7.4.1, φ = 0.75). */
-export function torsionThreshold(b: number, h: number, fc: number): number {
-  const acp = b * h, pcp = 2 * (b + h);
+/** The torsion a solid rectangular section, or a round one of diameter b, may take without torsion reinforcement, kN·m: φ·0.083·√f'c·Acp²/pcp (ACI 318-19 / CIRSOC 201-2025 §22.7.4.1, φ = 0.75). */
+export function torsionThreshold(b: number, h: number, fc: number, round = false): number {
+  const acp = round ? (Math.PI * b * b) / 4 : b * h, pcp = round ? Math.PI * b : 2 * (b + h);
   return pcp > 0 ? 0.75 * 0.083 * Math.sqrt(Math.max(0, fc)) * (acp * acp) / pcp * 1000 : 0;
 }
 
@@ -81,7 +81,7 @@ export function sheetsLeftOut(c: CoverageInput): LeftOut[] {
   }
   for (const col of c.columns) {
     const aci = c.code === 'aci318-19' || c.code === 'cirsoc201-2025';
-    const limit = aci && col.axialMin !== undefined && col.axialMin >= 0 ? torsionThreshold(col.b, col.h, col.fc) : undefined;
+    const limit = aci && col.axialMin !== undefined && col.axialMin >= 0 ? torsionThreshold(col.b, col.h, col.fc, col.round) : undefined;
     if (limit === undefined ? col.tu > 0 : col.tu > 0 && col.tu >= limit) {
       out.push({ reason: 'torsion', name: col.name, ...(col.level ? { level: col.level } : {}), kind: 'column', members: 1, tu: col.tu, ...(limit !== undefined ? { limit } : {}) });
     }

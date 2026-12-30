@@ -7,7 +7,7 @@ import { statusOfRatio, type CheckRow, type DesignStatus } from '../design-contr
 import type { MemoriaElement } from '../report/memoria/types';
 import { t } from '../i18n';
 import { groupsLabel, meshLabel, stirrupsLabel } from '../rc-sheets/bars';
-import { columnLabel, tieLabel, type ColumnRow } from '../rc-sheets/column-row';
+import { columnLabel, sectionSize, tieLabel, type ColumnRow } from '../rc-sheets/column-row';
 import { wallLabel, type WallRow } from '../rc-sheets/wall-row';
 import { dowelsText } from '../rc-sheets/footing-dowels';
 import { SLAB_FACES, type SlabRow } from '../rc-sheets/slab-row';
@@ -113,7 +113,7 @@ export function sheetsMemoriaElements(rows: SheetsForMemoria, code: SheetCode, t
   for (const r of rows.column) {
     out.push({
       id: `rc-${r.key}`, family: 'column', name: r.name, ...level(r.level),
-      data: [[tr('memo.el.section'), `${cm(r.b)}×${cm(r.h)} cm`], [tr('memo.el.length'), `${n2(r.length)} m`], ...bars(r), codeDatum],
+      data: [[tr('memo.el.section'), `${sectionSize(r, cm)} cm`], [tr('memo.el.length'), `${n2(r.length)} m`], ...bars(r), codeDatum],
       rows: checks(r.verifications), notes: [notice], ...held(r.isAdopted),
     });
   }

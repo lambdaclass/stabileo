@@ -12,7 +12,15 @@ export interface BarShape {
   dia: number;
   /** Laps a bar longer than a stock bar is cut into pieces for, each of `length` m: steel the polyline does not show. */
   laps?: { count: number; length: number };
+  /** A bar wound round; `pts` then only draws it. */
+  coil?: Coil;
 }
+
+/** `turns` climbing `pitch` each and `flat` more that do not, round a centreline of `radius`, then `ends`: the hooks past them, both together. m. */
+export interface Coil { radius: number; turns: number; pitch: number; flat: number; ends: number }
+
+/** A spiral, wound from steel in coil: no stock bar to cut or lap. */
+export const fromCoil = (s: Pick<BarShape, 'coil'>): boolean => (s.coil?.turns ?? 0) > 0;
 
 const STEEL_DENSITY = 7850;
 
@@ -41,12 +49,14 @@ export function bendAngles(s: BarShape): number[] {
 
 /** Length of steel to cut, m: the legs less what each arc on the mandrel saves on the corner it rounds, and the laps. */
 export function developedLength(s: BarShape): number {
+  if (s.coil) { const { radius, turns, pitch, flat, ends } = s.coil, round = 2 * Math.PI * radius; return turns * Math.hypot(round, pitch) + flat * round + ends + lapLength(s); }
   const r = (s.mandrel + s.dia / 1000) / 2;
   const saved = bendAngles(s).reduce((acc, t) => acc + (t > 1e-9 ? 2 * r * Math.tan(t / 2) - r * t : 0), 0);
   return legLengths(s).reduce((a, b) => a + b, 0) - saved + lapLength(s);
 }
 
 export function bendsFit(s: BarShape): boolean {
+  if (s.coil) return true;
   const r = (s.mandrel + s.dia / 1000) / 2;
   const setback = bendAngles(s).map((t) => r * Math.tan(t / 2));
   return legLengths(s).every((l, i) => l + 1e-9 >= (setback[i - 1] ?? 0) + (setback[i] ?? 0));
@@ -168,6 +178,7 @@ export function planarLegs(s: BarShape): Array<{ l: number; w: number }> {
 
 /** What makes two bars the same piece to bend: diameter, mandrel, legs to the mm and turns to the thousandth of a degree, whichever end first and whichever face up, and the laps. */
 export function shapeKey(s: BarShape): string {
+  if (s.coil) { const { radius, turns, pitch, flat, ends } = s.coil; return [s.dia, 'coil', Math.round(s.mandrel * 1000), ...[radius, pitch, ends].map((x) => Math.round(x * 1000)), ...[turns, flat].map((x) => Math.round(x * 100)), ...(s.laps ? [`${s.laps.count}×${Math.round(s.laps.length * 1000)}`] : [])].join('|'); }
   const legs = planarLegs(s).map((x) => ({ l: Math.round(x.l * 1000), w: Math.round(x.w * 1000) }));
   const signed = (seq: Array<{ l: number; w: number }>) => {
     const first = seq.find((x) => x.w !== 0)?.w ?? 1;

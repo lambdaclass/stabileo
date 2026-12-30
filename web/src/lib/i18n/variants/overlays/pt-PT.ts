@@ -737,6 +737,7 @@ const overlay: Record<string, string> = {
   "rcSheets.alt.concrete": "Verifica com betão {name} (f'c = {to} MPa; hoje {from} MPa).",
   "rcSheets.alt.none": "Com esta seção e este betão a proposta não encontra uma armadura que verifique.",
   "rcSheets.alt.nothing": "Não verifica nem com o dobro da seção nem com um betão de até {max} MPa: revise o modelo.",
+  "rcSheets.bbs.bvbsLeftOut": "O ficheiro BVBS não leva as marcas circulares (estribos e espirais), que vão à oficina com esta tabela: {marks}.",
   "rcSheets.bbs.bvbsTitle": "Transferir BVBS para dobradeiras",
   "rcSheets.bbs.csvTitle": "Transferir a planilha em CSV",
   "rcSheets.bbs.unverifiedFabrication": "Há barras definidas à mão que não verificam nesta tabela (marcadas Não verificado no CSV): nenhum ficheiro para máquina de dobrar é gerado até que verifiquem.",

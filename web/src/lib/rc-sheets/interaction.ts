@@ -3,6 +3,7 @@ import { CIRSOC201_DESIGN_EDITION } from '../engine/codes/argentina/cirsoc201-ba
 import { biaxialExponent, momentAt, sectionResistance, type PlaneSection } from '../engine/design/eurocode/ec2-column';
 import { columnBars, type ColumnRow } from './column-row';
 import { EC2_SET, matOf, momentCapacity, UK_SET, type Ec2Set, type Layer } from './ec2/basis';
+import { roundCapacity } from './round';
 import { is456Mat } from './is456/basis';
 import * as is456 from './is456/biaxial';
 import { nbrMat } from './nbr6118/basis';
@@ -112,6 +113,10 @@ function ec2ColumnCapacity(row: ColumnRow, mat: Materials, set: Ec2Set): Capacit
 
 export function columnCapacity(row: ColumnRow, code: SheetCode): Capacity | null {
   if (!row.mat || row.pier) return null;
+  if (row.demand.round) {
+    const cap = roundCapacity(row, row.mat, code);
+    return { limits: { max: cap.max, min: cap.min }, along: (n) => (n > cap.max || n < cap.min ? null : cap.momentAt(n)) };
+  }
   const set = EC2[code];
   if (set) return ec2ColumnCapacity(row, row.mat, set);
   const bars = columnBars(row, row.adopted, row);
@@ -154,7 +159,8 @@ export function wallStripCapacity(row: WallRow, code: SheetCode): Capacity | nul
 export interface SectionShape { outer: P[]; bars: Array<P & { area: number }> }
 const rectOf = (b: number, h: number): P[] => [{ x: -b / 2, y: -h / 2 }, { x: b / 2, y: -h / 2 }, { x: b / 2, y: h / 2 }, { x: -b / 2, y: h / 2 }];
 
-export const columnShape = (row: ColumnRow): SectionShape => ({ outer: rectOf(row.b, row.h), bars: columnBars(row, row.adopted, row) });
+const discOf = (D: number, sides = 48): P[] => Array.from({ length: sides }, (_, i) => ({ x: (D / 2) * Math.cos((2 * Math.PI * i) / sides), y: (D / 2) * Math.sin((2 * Math.PI * i) / sides) }));
+export const columnShape = (row: ColumnRow): SectionShape => ({ outer: row.demand.round ? discOf(row.b) : rectOf(row.b, row.h), bars: columnBars(row, row.adopted, row) });
 export const wallShape = (row: WallRow): SectionShape => ({ outer: rectOf(row.length, row.thickness), bars: wallVerticalBars(row.length, row.thickness, row.cover, row.adopted) });
 export const pierShape = (s: PierSection): SectionShape => ({ outer: s.outline.outer, bars: [...s.bars] });
 

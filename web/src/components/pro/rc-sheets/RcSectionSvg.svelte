@@ -29,15 +29,19 @@
       <line x1={X(-left)} y1={PAD - 9} x2={X(drawing.b + right)} y2={PAD - 9} class="lead" />
       <text x={(X(-left) + X(drawing.b + right)) / 2} y={PAD - 12} class="dim" data-testid="rc-section-be">be = {len(fl.bf)}</text>
     {/if}
-    <rect x={X(0)} y={PAD} width={w} height={hh} class="conc" data-testid="rc-section-outline" />
+    {#if drawing.round}
+      <circle cx={X(drawing.b / 2)} cy={PAD + hh / 2} r={w / 2} class="conc" data-testid="rc-section-outline" data-round={drawing.round} />
+    {:else}
+      <rect x={X(0)} y={PAD} width={w} height={hh} class="conc" data-testid="rc-section-outline" />
+    {/if}
     {#if drawing.hoop}
       {@const hp = drawing.hoop}
       <polyline points={P(hp.pts)} class="hoop" style="stroke-width: {sw}px" data-testid="rc-section-hoop" />
       <g class="hdim" data-testid="rc-section-hoop-dims">
         <line x1={X(hp.box.x0)} y1={PAD - 9} x2={X(hp.box.x1)} y2={PAD - 9} class="lead" />
-        <text x={PAD + w / 2} y={PAD - 12} class="dim">{len(hp.w)}</text>
-        <line x1={PAD + w + 9} y1={Y(hp.box.y0)} x2={PAD + w + 9} y2={Y(hp.box.y1)} class="lead" />
-        <text x={PAD + w + 12} y={PAD + hh / 2} class="dim" transform="rotate(90 {PAD + w + 12} {PAD + hh / 2})">{len(hp.h)}</text>
+        <text x={PAD + w / 2} y={PAD - 12} class="dim">{drawing.round ? '⌀' : ''}{len(hp.w)}</text>
+        {#if !drawing.round}<line x1={PAD + w + 9} y1={Y(hp.box.y0)} x2={PAD + w + 9} y2={Y(hp.box.y1)} class="lead" />
+        <text x={PAD + w + 12} y={PAD + hh / 2} class="dim" transform="rotate(90 {PAD + w + 12} {PAD + hh / 2})">{len(hp.h)}</text>{/if}
         {#if hp.mark}<text x={PAD - 2} y={PAD - 12} class="mk" text-anchor="end">{hp.mark}</text>{/if}
       </g>
     {:else}
@@ -67,8 +71,8 @@
         {/each}
       </g>
     {/if}
-    <text x={X(drawing.b / 2)} y={PAD + hh + 16} class="dim">{fmt(drawing.b * 100, 0)}</text>
-    <text x={X(0) - 8} y={PAD + hh / 2} class="dim" transform="rotate(-90 {X(0) - 8} {PAD + hh / 2})">{fmt(drawing.h * 100, 0)}</text>
+    <text x={X(drawing.b / 2)} y={PAD + hh + 16} class="dim">{drawing.round ? '⌀' : ''}{fmt(drawing.b * 100, 0)}</text>
+    {#if !drawing.round}<text x={X(0) - 8} y={PAD + hh / 2} class="dim" transform="rotate(-90 {X(0) - 8} {PAD + hh / 2})">{fmt(drawing.h * 100, 0)}</text>{/if}
   </svg>
   {#each notes as n, i (i)}<div class="note">{n}</div>{/each}
 </figure>

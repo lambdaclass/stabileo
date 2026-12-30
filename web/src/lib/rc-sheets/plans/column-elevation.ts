@@ -9,9 +9,10 @@
  */
 import type { DrawingInput } from '../../sheets/compose';
 import type { Primitive } from '../../sheets/primitives';
-import { columnLabel, crosstiesText, tieLabel, type ColumnRow } from '../column-row';
+import { columnLabel, crosstiesText, sectionSize, tieLabel, type ColumnRow } from '../column-row';
 import { columnElevationBars } from '../column-elevation-bars';
-import { columnTieLayout, tieSegments, tiesIn } from '../column-ties';
+import { centimetres } from '../format';
+import { columnTieLayout, spiralFronts, tieSegments, zoneText } from '../column-ties';
 import { CRANK_SLOPE, lapOffset } from '../column-stack';
 import { columnSection, type ColumnSectionOptions } from '../drawing';
 import { legLengths } from '../shape';
@@ -55,13 +56,13 @@ export function columnElevationPrimitives(row: ColumnRow, o: ColumnPlanOptions, 
     ps.push(label(pt(notesAt, bottom / 2), note, 2.2));
   }
   const est = arm('EST', layout.dia), ti = row.cover * K + layout.dia / 2;
+  for (const [y0, y1] of spiralFronts(layout)) ps.push(seg(est, pt(ti, y0 * K), pt(b - ti, y1 * K), layout.dia));
   for (const y of layout.ties) ps.push(seg(est, pt(ti, y * K), pt(b - ti, y * K), layout.dia));
   ps.push(dim(pt(0, 0), pt(0, clear), STUB / s + 6, `lu = ${cm(o.fmt, layout.clear)}`));
   ps.push(dim(pt(0, -jb), pt(b, -jb), -5, cm(o.fmt, row.b)));
   for (const z of tieSegments(layout)) {
     ps.push(dim(pt(b, z.to * K), pt(b, z.from * K), off, cm(o.fmt, z.to - z.from)));
-    const c = Math.round(z.spacing * 1000) / 10;
-    ps.push(label(pt(notesAt, ((z.from + z.to) / 2) * K), `${o.tr(`rcSheets.elev.${z.kind}`)} Ø${layout.dia} c/${o.fmt(c, Number.isInteger(c) ? 0 : 1)} (${tiesIn(layout, z)})`, 2.2));
+    ps.push(label(pt(notesAt, ((z.from + z.to) / 2) * K), `${o.tr(`rcSheets.elev.${layout.spiral && z.kind === 'middle' ? 'spiral' : z.kind}`)} ${zoneText(layout, z, (m) => centimetres(m, o.fmt))}`, 2.2));
   }
   return ps;
 }
@@ -74,7 +75,7 @@ export function columnScheduleRows(row: ColumnRow, all: readonly ColumnRow[], o:
 /** The marks the storey's bending schedule gives its hoop and, by length, its crossties, for the section to carry. */
 export function columnSectionMarks(row: ColumnRow, all: readonly ColumnRow[], o: Pick<ColumnPlanOptions, 'code' | 'endZones'>): NonNullable<ColumnSectionOptions['marks']> {
   const rows = columnScheduleRows(row, all, o);
-  const hoop = rows.find((r) => r.kind === 'hoop')?.mark;
+  const hoop = rows.find((r) => r.kind === (row.adopted.spiral ? 'spiral' : 'hoop'))?.mark;
   const ties = rows.filter((r) => r.kind === 'crossTie').map((r) => ({ mark: r.mark, length: legLengths(r.shape)[1] ?? 0 }));
   return { ...(hoop ? { hoop } : {}), crossTie: (length) => ties.find((t) => Math.abs(t.length - length) < 2e-3)?.mark };
 }
@@ -85,11 +86,11 @@ export const columnSectionOf = (row: ColumnRow, all: readonly ColumnRow[], o: Pi
 
 export function columnPlans(row: ColumnRow, all: readonly ColumnRow[], o: ColumnPlanOptions): DrawingInput[] {
   const drawing = columnSectionOf(row, all, o);
-  const notes = [columnLabel(row.adopted), `${tieLabel(row.adopted, o.fmt)} · ${o.tr('rcSheets.col.crossties')} ${crosstiesText(row.checks.crossties)}`, ...(drawing.zone === 'lo' ? [o.tr('rcSheets.sec.loTies')] : [])];
+  const notes = [columnLabel(row.adopted), row.adopted.ring ? tieLabel(row.adopted, o.fmt) : `${tieLabel(row.adopted, o.fmt)} · ${o.tr('rcSheets.col.crossties')} ${crosstiesText(row.checks.crossties)}`, ...(drawing.zone === 'lo' ? [o.tr('rcSheets.sec.loTies')] : [])];
   const sec = sectionPrimitives(drawing, o, undefined, notes, () => 'LONG');
   return [
     framed(`${row.key}:elev`, o.tr('rcSheets.elev.title', { name: row.name }), columnElevationPrimitives(row, o, all), o.scale, o.group),
-    framed(`${row.key}:sec`, `${row.name} · ${cm(o.fmt, row.b)}×${cm(o.fmt, row.h)}`, sec, o.scale, o.group),
-    ...scheduleTables(row.key, o.tr('rcSheets.plans.schedule', { name: row.name }), columnScheduleRows(row, all, o), (r) => (r.kind === 'hoop' || r.kind === 'crossTie' ? 'EST' : 'LONG'), o, o.group),
+    framed(`${row.key}:sec`, `${row.name} · ${sectionSize(row, (m) => cm(o.fmt, m))}`, sec, o.scale, o.group),
+    ...scheduleTables(row.key, o.tr('rcSheets.plans.schedule', { name: row.name }), columnScheduleRows(row, all, o), (r) => (r.kind === 'hoop' || r.kind === 'spiral' || r.kind === 'crossTie' ? 'EST' : 'LONG'), o, o.group),
   ];
 }

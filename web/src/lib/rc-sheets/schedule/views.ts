@@ -5,7 +5,7 @@
  * many elements is one row that lists them. Every view adds up to the schedule's total.
  */
 import { storeyLabel, storeyOf, storeysUp } from '../storeys';
-import { developedLength, shapeWeight, type BarShape } from '../shape';
+import { developedLength, fromCoil, shapeWeight, type BarShape } from '../shape';
 import { SHEET_FAMILIES, type SheetFamily } from '../types';
 import type { PieceKind } from './pieces';
 import { STOCK_LENGTH, type BendingSchedule, type MarkedElement } from './schedule';
@@ -73,7 +73,7 @@ function finish(row: ViewRow, waste: number): ViewRow {
   row.totalLength = row.unitLength * row.count;
   row.kg = shapeWeight(row.shape, row.count);
   row.withWaste = row.kg * (1 + waste);
-  row.long = row.unitLength > STOCK_LENGTH + 1e-9;
+  row.long = !fromCoil(row.shape) && row.unitLength > STOCK_LENGTH + 1e-9;
   row.marks.sort(markOrder);
   return row;
 }

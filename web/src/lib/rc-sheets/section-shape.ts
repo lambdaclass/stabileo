@@ -1,6 +1,7 @@
+import { isSolidCircle } from '../section/solid-circle';
 /** What the sheets may read of a concrete member's section: `b` and `h` alone are the box round it, whatever its shape. */
 
-export interface SheetSection { b?: number; h?: number; a?: number; shape?: string; tw?: number; tf?: number }
+export interface SheetSection { b?: number; h?: number; a?: number; shape?: string; tw?: number; tf?: number; t?: number }
 
 const FLANGED = new Set(['T', 'invL']);
 
@@ -11,6 +12,9 @@ export function isRectangle(s: SheetSection | undefined): boolean {
   if (s.shape !== undefined && s.shape !== 'generic') return false;
   return s.a === undefined || Math.abs(s.a - s.b * s.h) <= 0.02 * s.b * s.h;
 }
+
+/** Whether a section is a solid circle, of diameter `h`. */
+export const isRound = (s: SheetSection | undefined): boolean => !!s && isSolidCircle(s as Parameters<typeof isSolidCircle>[0]);
 
 /** The rectangle a beam is designed with: its own, or the web of a T or an inverted L over the whole depth. Null for any other shape. */
 export function beamRectangle(s: SheetSection | undefined): { b: number; h: number } | null {

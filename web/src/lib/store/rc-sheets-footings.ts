@@ -23,7 +23,7 @@ import { designStrap, strapDemand, type StrapLoad } from '../rc-sheets/footing-s
 import type { BeamContext, BeamDemand, BeamRow } from '../rc-sheets/beam-row';
 import type { LineLayout } from '../rc-sheets/beam-line';
 import type { SheetRules } from '../rc-sheets/codes';
-import type { ColumnRow } from '../rc-sheets/column-row';
+import { barCount, type ColumnRow } from '../rc-sheets/column-row';
 import type { DemandSet } from '../rc-sheets/demands';
 import type { Fmt } from '../rc-sheets/format';
 import { FOOTING_BAR_RANGE, listIn, type Adopted, type SheetCode } from '../rc-sheets/types';
@@ -238,7 +238,7 @@ const columnBarsOf = (d: FootingDemand, columns: readonly ColumnRow[]): FootingC
   const col = d.column?.rowKey ? columns.find((r) => r.key === d.column!.rowKey) : undefined;
   const a = col?.adopted;
   return a && col ? {
-    count: 4 + 2 * a.nx + 2 * a.ny + (a.inner ? 2 * Math.max(1, a.inner.rows ?? 1) * (a.inner.nx + a.inner.ny) : 0),
+    count: barCount(a),
     dia: Math.max(a.corner, a.dx, a.dy, a.inner?.dia ?? 0), tension: col.req.barsTension ?? !col.req.compressionDominated,
     ...(col.lap ? { lap: col.lap.length, lapFrom: (col.demand.joints?.bottom ?? 0) / 2 + (col.lap.from ?? 0) } : {}),
   } : undefined;

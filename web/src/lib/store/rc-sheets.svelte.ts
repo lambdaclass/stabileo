@@ -1,4 +1,4 @@
-import { beamRectangle, isRectangle } from '../rc-sheets/section-shape';
+import { beamRectangle, isRectangle, isRound } from '../rc-sheets/section-shape';
 import { ec2SetOf } from '../rc-sheets/ec2/basis';
 import { jurisdictionOfOption } from '../codes/jurisdictions';
 import { GRAVITY_TYPES, gravityEndShears, seismicGravityFactors } from '../engine/design/seismic/gravity-shear';
@@ -177,7 +177,7 @@ const withPreviewedLayout = (d: RcSheetsData, keys: readonly string[]): RcSheets
 
 /** The sheets' own data, without the options the design data hold (an older project kept them here). */
 function ownSheets(d: Partial<RcSheetsData>): StoredRcSheets {
-  const { torsion: _t, faces: _f, flange: _l, seismic: _s, bentBars: _b, slabBentBars: _sb, ...own } = d;
+  const { torsion: _t, faces: _f, flange: _l, seismic: _s, bentBars: _b, slabBentBars: _sb, spiral: _sp, ...own } = d;
   return own as StoredRcSheets;
 }
 
@@ -791,7 +791,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
   const below = new Map<number, ColumnRow>();
   const founded = feet.length > 0 && foundationSystem(data) !== null;
   const onFooting = new Set(founded ? feet.flatMap((f) => [f.column?.rowKey, f.carried?.column?.rowKey]).filter((k): k is string => !!k) : []);
-  const columnCtxOf = (d: (typeof D.columns)[number], minMn: ReadonlyMap<string, number> = new Map()) => ({ mat: { fc: fcOfElements(groupOf(d.key)?.members.elements), fy }, cover: coverOf('column', d.key), tieDia: dd.stirrupDiaMm, diameters: dd.longDiametersMm, ...ties, seismic: seismic && !lateralColumn(d.key) ? { ...seismic, gravity: true as const } : seismic, ...coverTable, ...(minMn.has(d.key) ? { minMn: minMn.get(d.key) } : {}), criteria: crit });
+  const columnCtxOf = (d: (typeof D.columns)[number], minMn: ReadonlyMap<string, number> = new Map()) => ({ mat: { fc: fcOfElements(groupOf(d.key)?.members.elements), fy }, cover: coverOf('column', d.key), tieDia: dd.stirrupDiaMm, diameters: dd.longDiametersMm, ...ties, seismic: seismic && !lateralColumn(d.key) ? { ...seismic, gravity: true as const } : seismic, ...coverTable, ...(minMn.has(d.key) ? { minMn: minMn.get(d.key) } : {}), ...(d.round && data.spiral ? { spiral: true as const } : {}), criteria: crit });
   const columnAt = (d: (typeof D.columns)[number], minMn: ReadonlyMap<string, number>): ColumnRow => {
     const ctx = columnCtxOf(d, minMn);
     const a = adoptedNow[d.key] as ColumnAdopted | undefined;
@@ -1017,7 +1017,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
     .concat(stair.flatMap((r) => (r.demand.group !== undefined ? [{ key: `stair:${r.demand.group}`, members: r.demand.quads.map((q) => `q${q}`) }] : [])));
   const left = leftOut(code, covered, columnsFinal.map(r => {
     const loaded = r.demand.cases.filter(c => (c.tu ?? 0) > 0);
-    return { name: r.name, level: r.level, b: r.b, h: r.h, fc: fcOfElements(groupOf(r.key)?.members.elements),
+    return { name: r.name, level: r.level, b: r.b, h: r.h, round: r.demand.round, fc: fcOfElements(groupOf(r.key)?.members.elements),
       tu: Math.max(0, ...loaded.map(c => c.tu!)), axialMin: Math.min(...loaded.map(c => c.axialRange?.min ?? -Infinity)) };
   }));
   const apart = rules.piers ? [] : allPiers;
@@ -1037,7 +1037,7 @@ export function leftOut(code: SheetCode, covered: Parameters<typeof sheetsLeftOu
     return {
       id: g.id, name: g.name, kind: g.physical.kind, level: levelName(g.physical.levelFrom, namer), route: routeOf(g.physical.kind, g.physical.typology),
       elements: elements.length, shells: quads.length + plates.length,
-      otherShape: elements.map((id) => modelStore.sections.get(modelStore.elements.get(id)!.sectionId)).some((s) => !!s?.b && !!s.h && (g.physical.kind === 'column' ? !isRectangle(s) : !beamRectangle(s))),
+      otherShape: elements.map((id) => modelStore.sections.get(modelStore.elements.get(id)!.sectionId)).some((s) => !!s?.h && (g.physical.kind === 'column' ? !!s.b && !isRectangle(s) && !isRound(s) : !!s.b && !beamRectangle(s))),
       memberKeys: [...elements.map(id => `e${id}`), ...quads.map(id => `q${id}`), ...plates.map(id => `p${id}`)],
       noFc: [...(g.members.elements ?? []).map((id) => modelStore.elements.get(id)?.materialId), ...(g.members.quads ?? []).map((id) => modelStore.quads.get(id)?.materialId), ...(g.members.plates ?? []).map((id) => modelStore.plates.get(id)?.materialId)]
         .some((m) => m !== undefined && inConcrete(m) && concreteFc(modelStore.materials.get(m) as never) === undefined),

@@ -18,7 +18,7 @@
 <svg class="rcb" viewBox="0 0 {BOX.w} {BOX.h}" width={BOX.w} height={BOX.h} role="img" aria-label={shapeText(shape)} data-testid="rc-bbs-sketch">
   <path d={fit.d} />
   {#each fit.legs as l, i (i)}
-    <text x={l.pos.x + dx(l.side)} y={l.pos.y + dy(l.side)} text-anchor={anchor(l.side)} data-testid="rc-bbs-sketch-leg">{sketchLegText(l.lengthM, decimalFor(i18n.locale))}</text>
+    <text x={l.pos.x + dx(l.side)} y={l.pos.y + dy(l.side)} text-anchor={anchor(l.side)} data-testid="rc-bbs-sketch-leg">{l.diameter ? '⌀' : ''}{sketchLegText(l.lengthM, decimalFor(i18n.locale))}</text>
   {/each}
 </svg>
 
