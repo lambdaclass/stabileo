@@ -112,7 +112,7 @@ export class DeformedMembers {
     const first = this.solids[t.members[0]!]!, L = lengthOf(first);
     const levels = evenLevels(first.stations.straight ? 1 : pieces);
     const to = (x: number, y: number, z: number): [number, number, number] => [x, y, z / L];
-    const raw = geometryOf(sliceTriangles(readVertices(t.face, to, (x, y, z) => [x, y, z]), 2, levels), true);
+    const raw = geometryOf(sliceTriangles(readVertices(t.face, to, (x, y, z) => [x, y, z]), { at: 2, levels }), true);
     const merged = mergeVertices(raw, 1e-6);
     raw.dispose();
     this.add(new THREE.Mesh(this.instanced(merged, t.members), face));
@@ -139,7 +139,7 @@ export class DeformedMembers {
         const [a, b, c] = turn(x - s.nodeI.x, y - s.nodeI.y, z - s.nodeI.z);
         return [a, b, c / L];
       };
-      const cut = sliceTriangles(readVertices(s.mesh.geometry, to, turn), 2, s.stations.straight ? [] : levels);
+      const cut = sliceTriangles(readVertices(s.mesh.geometry, to, turn), { at: 2, levels: s.stations.straight ? [] : levels });
       for (const v of cut) { faces.push(v); faceRow.push(row); }
       if (!s.edges) continue;
       for (const v of sliceSegments(readVertices(s.edges.geometry, to), 2, s.stations.straight ? [] : levels)) { lines.push(v); lineRow.push(row); }

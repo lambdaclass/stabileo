@@ -7,21 +7,20 @@ import { nextTurn, pageDrawn } from '../utils/page-turn';
 import { bindSteelOfSheet } from './design-code-choice';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
-import { regulationsStore } from './regulations.svelte';
 import { verificationStore } from './verification.svelte';
 import type { SteelSeismicSystem } from '../model/steel-seismic';
 import { designData, patchOwnDesignData, setDesignData, storedDesignData } from './design-data';
 import { stationDemandBasis } from './active-results';
 import { runGlobalSolve } from '../engine/live-calc';
 import { writeProfile } from './steel-optimise.svelte';
-import { loadFamilyOf } from '../codes/families';
 import { buildSheetSteps, type SheetGroup, type SteelSheet } from '../steel-sheets/sheet';
 import { adoptProposals, applyUnify, fixFailing, type FixRun, type FixStage, type Pace } from '../steel-sheets/fix';
 import { DEFAULT_UNIFY, unifySteps, type UnifyCriteria, type UnifyPlan, type UnifyProgress } from '../steel-sheets/unify';
 import { proposalSteps, worstFirst, type Proposal } from '../steel-sheets/proposals';
 import { DEFAULT_CUT_SETTINGS, type CutSettings } from '../steel-sheets/cut-list';
 import { VERDICT_RANK, checkerFor, joinTrials, type CheckProgress, type ProposalCriteria, type Trial } from '../steel-sheets/checkers';
-import { STEEL_SHEET_CODE_LIST, STEEL_SHEET_CODES, type SteelSheetCode } from '../steel-sheets/codes';
+import type { SteelSheetCode } from '../steel-sheets/codes';
+import { steelSheetCode } from './steel-sheet-code';
 import { familyByWeight } from '../engine/steel/profile-optimise';
 import { isEngineError, isEngineUnavailable } from '../engine/engine-unavailable';
 import { bracingWrites, pieceRuns, type BracingPatch } from '../steel-sheets/bracing';
@@ -29,18 +28,7 @@ import type { ProfileFamily, SteelProfile } from '../data/steel-profiles';
 import type { SteelTypicals, TypicalAngles, TypicalConnection } from '../engine/steel/typical-ends';
 import type { SteelRole } from '../steel-sheets/groups';
 
-const FROM_FOREIGN: Record<string, SteelSheetCode> = { cirsoc: 'cirsoc301-2018', aisc360: 'aisc360-22', ec3: 'en1993-1-1', 'ec3-uk': 'en1993-1-1' };
-const FROM_FAMILY: Record<string, SteelSheetCode> = { cirsoc: 'cirsoc301-2018', eurocode: 'en1993-1-1', uk: 'en1993-1-1', 'aci-aisc': 'aisc360-22', colombia: 'nsr10-f2', india: 'is800-2007', brazil: 'nbr8800-2024', peru: 'e090-2006', chile: 'nch427-2016', mexico: 'ntc-acero-2023', bangladesh: 'bnbc2020-steel', ecuador: 'nec15-steel', turkey: 'cythye-2018', indonesia: 'sni1729-2020' };
-
-/** The project's own choice, else the steel code it designs to, else the steel code of its regulations, else the family of its load codes, else CIRSOC 301. */
-export function steelSheetCode(): SteelSheetCode {
-  const d = designData();
-  const own = d.steelSheets?.code;
-  if (own && STEEL_SHEET_CODES[own]) return own;
-  const bound = (regulationsStore.roles as { steel?: { adapterId?: string | null } } | undefined)?.steel?.adapterId;
-  const fromRole = STEEL_SHEET_CODE_LIST.find((c) => STEEL_SHEET_CODES[c].adapterId === bound);
-  return FROM_FOREIGN[d.foreignCodes?.steel ?? ''] ?? fromRole ?? FROM_FAMILY[loadFamilyOf(regulationsStore.roles as never) ?? ''] ?? 'cirsoc301-2018';
-}
+export { steelSheetCode };
 
 export type SheetError = 'steelSheet.error.needSolve' | 'steelSheet.error.solveFailed' | 'steelSheet.error.stopped' | 'engine.unavailable' | 'steelSheet.error.engine' | NonNullable<ReturnType<typeof stationDemandBasis>['withheld']>;
 

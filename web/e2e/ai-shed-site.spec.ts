@@ -24,10 +24,13 @@ function toolUseStream(name: string, input: unknown): string {
   return events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
 }
 
+/** Neuquén's wind speed in CIRSOC 102-2005, as an assistant may still give it, and in Figure 1.5-1D of the 2025 edition. */
+const SPEED_2005 = 48, SPEED_2025 = 58.8;
+
 const SHED = {
   span_m: 12, bay_m: 5, frames: 3, clear_height_m: 6,
   columns: { kind: 'solid' }, truss: { kind: 'trapezoidal', web: 'pratt', rise_m: 1.2 },
-  site: { place: 'Neuquén, Neuquén', wind_speed_m_s: 48, exposure: 'C', seismic_zone: 2, soil: 'SD' },
+  site: { place: 'Neuquén, Neuquén', wind_speed_m_s: SPEED_2005, exposure: 'C', seismic_zone: 2, soil: 'SD' },
   interpretation: 'A 12 m shed in Neuquén, three frames 5 m apart.',
 };
 
@@ -46,7 +49,7 @@ test.describe('@slow A shed the AI loads where it stands', () => {
     await page.getByTestId('ai-send').click();
     await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId('ai-assumption-site')).toContainText('Neuquén');
-    await expect(page.getByTestId('ai-assumption-windSite')).toContainText('48');
+    await expect(page.getByTestId('ai-assumption-windSite')).toContainText(`${SPEED_2025} m/s`);
     await expect(page.getByTestId('ai-assumption-seismicSite')).toContainText('2');
 
     await page.getByTestId('ai-apply').click();
@@ -54,7 +57,7 @@ test.describe('@slow A shed the AI loads where it stands', () => {
     await page.getByTestId('ai-review-now').click();
     const lateral = page.getByTestId('senior-lateral');
     await expect(lateral).toHaveCount(1, { timeout: 60_000 });
-    await expect(lateral).toContainText('48 m/s');
+    await expect(lateral).toContainText(`V = ${Math.round(SPEED_2025)} m/s`);
     await expect(lateral).toContainText('V0');
     // What the generator recorded is what its dialog opens on.
     type Roles = Record<string, { adapterId: string | null; settings?: Record<string, unknown> }>;
@@ -63,6 +66,6 @@ test.describe('@slow A shed the AI loads where it stands', () => {
       return p.snapshot.regulations?.roles;
     }) as Roles | undefined;
     expect(roles?.seismic?.adapterId).toBe('inpres103-2018');
-    expect(roles?.wind?.settings?.basicSpeed).toBe(48);
+    expect(roles?.wind?.settings?.basicSpeed).toBe(SPEED_2025);
   });
 });
