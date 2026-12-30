@@ -147,3 +147,27 @@ export function computeLocalAxes3D(
 
   return { ex, ey, ez, L };
 }
+
+interface OrientedMember { rollAngle?: number; sectionId?: number; localYx?: number; localYy?: number; localYz?: number }
+type End = { x: number; y: number; z?: number };
+
+const at = (id: number, p: End) => ({ id, x: p.x, y: p.y, z: p.z ?? 0 });
+
+export const statedLocalY = (e: OrientedMember) =>
+  (e.localYx !== undefined && e.localYy !== undefined && e.localYz !== undefined ? { x: e.localYx, y: e.localYy, z: e.localYz } : undefined);
+
+/** How far a member's section stands turned about its axis from the automatic position, in degrees, whether by its roll, its section's rotation or a stated local y. */
+export function sectionTurn(e: OrientedMember, a: End, b: End, sections: Parameters<typeof memberRoll>[1]): number {
+  const y = statedLocalY(e), roll = memberRoll(e, sections);
+  if (!y) return roll;
+  const own = computeLocalAxes3D(at(0, a), at(1, b), y, roll), auto = computeLocalAxes3D(at(0, a), at(1, b));
+  const along = (v: readonly number[]) => own.ey[0] * v[0]! + own.ey[1] * v[1]! + own.ey[2] * v[2]!;
+  return (Math.atan2(along(auto.ez), along(auto.ey)) * 180) / Math.PI;
+}
+
+/** Whether a member's local z points to the ground, so that the side it calls top is its underside. False on a member that stands. */
+export function zPointsDown(e: OrientedMember, a: End, b: End, sections: Parameters<typeof memberRoll>[1]): boolean {
+  if (Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0)) < 1e-9) return false;
+  const { ex, ez } = computeLocalAxes3D(at(0, a), at(1, b), statedLocalY(e), memberRoll(e, sections));
+  return Math.abs(ex[2]) <= 0.9 && ez[2] < -1e-6;
+}

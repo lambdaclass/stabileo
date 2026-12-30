@@ -1,0 +1,53 @@
+{
+  "id": "members-told-from-their-other-end",
+  "date": "2026-12-30",
+  "prs": [
+    3198
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "membersReversedInPro"
+    ]
+  },
+  "title": {
+    "en": "Members reversed (I ↔ J) in PRO",
+    "es": "Barras invertidas (I ↔ J) en PRO",
+    "pt": "Barras invertidas (I ↔ J) no PRO",
+    "de": "In PRO umgekehrte Stäbe (I ↔ J)",
+    "fr": "Barres inversées (I ↔ J) dans PRO",
+    "hu": "PRO-ban megfordított rudak (I ↔ J)",
+    "tr": "PRO'da ters çevrilen çubuklar (I ↔ J)",
+    "it": "Aste invertite (I ↔ J) in PRO",
+    "nl": "In PRO omgekeerde staven (I ↔ J)",
+    "zh": "在 PRO 中反转的杆件 (I ↔ J)",
+    "ru": "Стержни, развёрнутые в PRO (I ↔ J)",
+    "id": "Batang yang dibalik (I ↔ J) di PRO",
+    "ja": "PRO で反転した部材（I ↔ J）",
+    "vi": "Thanh bị đảo chiều (I ↔ J) trong PRO",
+    "ko": "PRO에서 방향을 반전한 부재 (I ↔ J)",
+    "pl": "Pręty odwrócone (I ↔ J) w PRO"
+  },
+  "explanation": {
+    "en": "Reversing a member in PRO exchanged its two flanges: holds stated on the top flange were read on the bottom one, and a steel beam that does not verify could be reported as verified. A turned section ended up turned the other way, a tee upside down, and with offsets along the member its partial loads moved. This project seems to have members reversed that way, and the fix does not undo it. Check their flange holds, their section and their loads, and solve again.",
+    "es": "Al invertir una barra en PRO se cambiaban sus dos alas: las sujeciones declaradas en el ala superior se leían en la inferior, y una viga de acero que no verifica podía informarse como verificada. Una sección girada quedaba girada hacia el otro lado, una T quedaba cabeza abajo y, con excentricidades a lo largo de la barra, las cargas parciales se corrían. Este proyecto parece tener barras invertidas así, y el arreglo no lo deshace. Revisá sus sujeciones, su sección y sus cargas, y volvé a calcular.",
+    "pt": "Ao inverter uma barra no PRO, suas duas mesas eram trocadas: as contenções declaradas na mesa superior eram lidas na inferior, e uma viga de aço que não verifica podia ser informada como verificada. Uma seção girada ficava girada para o outro lado, um T ficava de cabeça para baixo e, com excentricidades ao longo da barra, as cargas parciais se deslocavam. Este projeto parece ter barras invertidas assim, e a correção não desfaz isso. Revise as contenções, a seção e as cargas dessas barras e calcule novamente.",
+    "de": "Beim Umkehren eines Stabs in PRO wurden seine beiden Flansche vertauscht: Am Obergurt angegebene Halterungen wurden am Untergurt gelesen, und ein nicht nachgewiesener Stahlträger konnte als nachgewiesen gelten. Ein gedrehter Querschnitt stand danach andersherum gedreht, ein T-Profil auf dem Kopf, und bei Exzentrizitäten entlang des Stabs verschoben sich die Teillasten. Dieses Projekt enthält offenbar so umgekehrte Stäbe, und die Korrektur macht es nicht rückgängig. Prüfen Sie deren Halterungen, Querschnitt und Lasten und berechnen Sie erneut.",
+    "fr": "Inverser une barre dans PRO échangeait ses deux semelles : les maintiens déclarés sur la semelle supérieure étaient lus sur la semelle inférieure, et une poutre en acier non vérifiée pouvait être annoncée comme vérifiée. Une section tournée se retrouvait tournée dans l'autre sens, un T à l'envers et, avec des excentricités le long de la barre, les charges partielles se déplaçaient. Ce projet semble contenir des barres inversées ainsi, et la correction ne l'annule pas. Vérifiez leurs maintiens, leur section et leurs charges, puis relancez le calcul.",
+    "hu": "Egy rúd megfordítása PRO-ban felcserélte a két övét: a felső övön megadott megtámasztásokat az alsón olvastuk, így egy meg nem felelő acélgerenda megfelelőként jelenhetett meg. Az elforgatott szelvény a másik irányba fordult, a T-szelvény fejjel lefelé került, a rúd menti külpontosságoknál pedig a részleges terhek eltolódtak. Ez a projekt valószínűleg tartalmaz így megfordított rudakat, és a javítás ezt nem állítja vissza. Ellenőrizze a megtámasztásaikat, a szelvényüket és a terheiket, majd számítson újra.",
+    "tr": "PRO'da bir çubuğu ters çevirmek iki başlığını yer değiştiriyordu: üst başlıkta tanımlanan tutulmalar alt başlıkta okunuyordu ve sağlamayan bir çelik kiriş sağlıyor olarak bildirilebiliyordu. Döndürülmüş bir kesit ters yöne dönmüş, bir T kesiti baş aşağı kalıyor, çubuk boyunca dışmerkezlik varsa kısmi yükler kayıyordu. Bu projede böyle ters çevrilmiş çubuklar var gibi görünüyor ve düzeltme bunu geri almıyor. Tutulmalarını, kesitlerini ve yüklerini kontrol edip yeniden çözün.",
+    "it": "Invertire un'asta in PRO ne scambiava le due ali: i ritegni dichiarati sull'ala superiore erano letti su quella inferiore, e una trave in acciaio non verificata poteva risultare verificata. Una sezione ruotata restava ruotata dall'altra parte, una T capovolta e, con eccentricità lungo l'asta, i carichi parziali si spostavano. Questo progetto sembra avere aste invertite così, e la correzione non lo annulla. Controlla i loro ritegni, la sezione e i carichi, e ricalcola.",
+    "nl": "Een staaf omkeren in PRO verwisselde zijn twee flenzen: steunen die op de bovenflens waren opgegeven werden op de onderflens gelezen, en een stalen ligger die niet voldoet kon als voldoend worden gemeld. Een gedraaide doorsnede stond daarna de andere kant op gedraaid, een T-profiel ondersteboven, en bij excentriciteiten langs de staaf verschoven de gedeeltelijke belastingen. Dit project lijkt zo omgekeerde staven te bevatten, en de correctie maakt dat niet ongedaan. Controleer hun steunen, doorsnede en belastingen en bereken opnieuw.",
+    "zh": "在 PRO 中反转杆件会对调其两个翼缘：在上翼缘声明的侧向支承被当作下翼缘读取，不满足的钢梁可能被报告为满足。旋转过的截面会转向另一侧，T 形截面会上下颠倒；若沿杆件方向有偏心，局部荷载也会移位。本项目似乎含有这样反转过的杆件，修复不会自动还原。请检查这些杆件的侧向支承、截面和荷载，然后重新计算。",
+    "ru": "Разворот стержня в PRO менял местами его полки: закрепления, заданные на верхней полке, читались на нижней, и стальная балка, не проходящая проверку, могла быть показана как проходящая. Повёрнутое сечение оказывалось повёрнутым в другую сторону, тавр — перевёрнутым, а при эксцентриситетах вдоль стержня смещались частичные нагрузки. В этом проекте, по-видимому, есть так развёрнутые стержни, и исправление этого не отменяет. Проверьте их закрепления, сечение и нагрузки и выполните расчёт заново.",
+    "id": "Membalik batang di PRO menukar kedua sayapnya: pengekang yang dinyatakan pada sayap atas dibaca pada sayap bawah, sehingga balok baja yang tidak memenuhi dapat dilaporkan memenuhi. Penampang yang diputar menjadi terputar ke arah lain, profil T menjadi terbalik, dan dengan eksentrisitas sepanjang batang beban parsialnya bergeser. Proyek ini tampaknya memiliki batang yang dibalik seperti itu, dan perbaikan ini tidak mengembalikannya. Periksa pengekang, penampang, dan bebannya, lalu hitung ulang.",
+    "ja": "PRO で部材を反転すると上下のフランジが入れ替わっていました。上フランジに指定した拘束が下フランジのものとして読まれ、満足しない鉄骨梁が満足と表示されることがありました。回転した断面は逆向きに回り、T 形断面は上下が逆になり、部材に沿った偏心があると部分荷重の位置がずれていました。このプロジェクトにはそのように反転した部材があるようです。今回の修正では元に戻りません。拘束、断面、荷重を確認し、再計算してください。",
+    "vi": "Đảo chiều một thanh trong PRO đã hoán đổi hai cánh của nó: các điểm giữ khai báo ở cánh trên bị đọc thành ở cánh dưới, và một dầm thép không đạt có thể được báo là đạt. Tiết diện đã xoay bị xoay sang phía ngược lại, tiết diện chữ T bị lộn ngược, và khi có độ lệch tâm dọc thanh thì tải trọng cục bộ bị dịch chỗ. Dự án này có vẻ có những thanh bị đảo chiều như vậy, và bản sửa không tự hoàn tác. Hãy kiểm tra điểm giữ, tiết diện và tải trọng của chúng rồi tính lại.",
+    "ko": "PRO에서 부재 방향을 반전하면 두 플랜지가 서로 바뀌었습니다. 상부 플랜지에 지정한 횡지지가 하부 플랜지로 읽혀, 만족하지 않는 강재 보가 만족으로 표시될 수 있었습니다. 회전한 단면은 반대쪽으로 회전되고, T형 단면은 뒤집혔으며, 부재 방향 편심이 있으면 부분 하중의 위치가 어긋났습니다. 이 프로젝트에는 그렇게 반전된 부재가 있는 것으로 보이며, 이번 수정이 되돌려 주지는 않습니다. 횡지지, 단면, 하중을 확인하고 다시 해석하세요.",
+    "pl": "Odwrócenie pręta w PRO zamieniało jego dwie półki: stężenia podane na półce górnej były czytane na dolnej, a niespełniająca warunków belka stalowa mogła być pokazana jako spełniająca. Obrócony przekrój zostawał obrócony w drugą stronę, teownik do góry nogami, a przy mimośrodach wzdłuż pręta przesuwały się obciążenia częściowe. Ten projekt najwyraźniej zawiera tak odwrócone pręty, a poprawka tego nie cofa. Sprawdź ich stężenia, przekrój i obciążenia, a następnie oblicz ponownie."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-members-told-from-their-other-end.md",
+    "heading": "Members told from their other end"
+  }
+}

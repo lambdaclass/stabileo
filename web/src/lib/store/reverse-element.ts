@@ -14,22 +14,51 @@
  *   over is x: a local axial force changes sign, and a local load at an
  *   angle from z toward x takes the opposite angle. A load given in global
  *   axes is the same load.
- * - A space member's local z is "up" made perpendicular to x, which does not
- *   depend on the sense of x; its y = z × x turns over. So a local qY/Py
- *   changes sign and qZ/Pz does not, and a roll angle about x changes sign.
- *   (With an explicit local-y reference it is the other way round: y is kept
- *   and z turns over.)
+ * - A space member keeps its local z and turns its y over, or the other way round on a channel, so
+ *   that the section stays as it was (`turnedSigns`). Local loads change sign with their axis, a
+ *   roll angle about x changes sign, and each flange keeps its holds, measured from the other end.
  *
  * Checked by solving before and after: same reactions, same displacements.
  */
-import type { Element, Load } from './model.svelte';
+import type { Element, Load, Section } from './model.svelte';
 import { reverseDistributedLoad, reversePointLoad, carryThermal, carryPrestress } from '../model/loads/member-load-carry';
 import { hasExplicitLocalY } from '../model/element-3d-metadata';
+import { memberLoadGeometry } from '../model/edit/member-split';
+import { turnedSigns } from '../model/edit/transform-fields';
+import { computeLocalAxes3D } from '../engine/local-axes-3d';
+import { carriedBracing, type SteelBracing } from '../engine/steel/flange-bracing';
+import type { ModelData } from '../engine/solver-service';
+
+type Sections = ReadonlyMap<number, Pick<Section, 'shape' | 'rotation'>>;
+
+/** Where a member's flanges are held, measured from its other end. */
+function reversedBracing(el: Element, ni: Point, nj: Point, sections: Sections, fields: Partial<Element>, sz: 1 | -1): SteelBracing {
+  const L = Math.hypot(nj.x - ni.x, nj.y - ni.y, (nj.z ?? 0) - (ni.z ?? 0));
+  const { top, bottom, ...rest } = carriedBracing(el.bracing!, [el, ni, nj, sections], [{ ...el, ...fields, sectionId: el.variableSection?.sectionJ ?? el.sectionId }, nj, ni, sections], sz);
+  const turn = (h: SteelBracing['top']) => (Array.isArray(h) ? h.map((x) => Math.round((L - x) * 1e9) / 1e9).sort((a, b) => a - b) : h);
+  return { ...rest, ...(top !== undefined ? { top: turn(top) } : {}), ...(bottom !== undefined ? { bottom: turn(bottom) } : {}) };
+}
+
+/** The local axes of a member told from its other end: the fields that state them, its bracing with them, and the sign each axis takes. */
+export function reversedAxes(el: Element, ni: Point, nj: Point, sections: Sections): { fields: Partial<Element>; sy: 1 | -1; sz: 1 | -1 } {
+  const { sy, sz } = turnedSigns(sections.get(el.sectionId));
+  const rotation = (id: number) => sections.get(id)?.rotation ?? 0, first = rotation(el.sectionId), last = rotation(el.variableSection?.sectionJ ?? el.sectionId);
+  const roll = -(el.rollAngle ?? 0) - first - last;
+  const fields: Partial<Element> = el.rollAngle !== undefined || first !== 0 || last !== 0 ? { rollAngle: roll + 0 } : {};
+  const stated = hasExplicitLocalY(el);
+  const told = (f: Partial<Element>) => ({ fields: el.bracing ? { ...f, bracing: reversedBracing(el, ni, nj, sections, f, sz) } : f, sy, sz });
+  if (!stated && sz === 1) return told(fields);
+  const P = (id: number, n: Point) => ({ id, x: n.x, y: n.y, z: n.z ?? 0 });
+  const y = stated ? [el.localYx!, el.localYy!, el.localYz!] : computeLocalAxes3D(P(el.nodeI, ni), P(el.nodeJ, nj)).ey;
+  return told({ ...fields, localYx: sy * y[0]! + 0, localYy: sy * y[1]! + 0, localYz: sy * y[2]! + 0 });
+}
+
+type Point = { x: number; y: number; z?: number };
 
 interface ReversibleModel {
-  nodes: Map<number, { x: number; y: number; z?: number }>;
+  nodes: Map<number, Point>;
   elements: Map<number, Element>;
-  sections: Map<number, { rotation?: number }>;
+  sections: Map<number, Pick<Section, 'shape' | 'rotation'>>;
   loads: readonly Load[];
 }
 
@@ -39,7 +68,8 @@ export function reverseElementInModel(model: ReversibleModel, id: number, is3D =
   const ni = model.nodes.get(el.nodeI), nj = model.nodes.get(el.nodeJ);
   if (!ni || !nj) return false;
   const L = Math.hypot(nj.x - ni.x, nj.y - ni.y, (nj.z ?? 0) - (ni.z ?? 0));
-  const explicitY = hasExplicitLocalY(el);
+  const loadedL = is3D && el.offset ? memberLoadGeometry(model as unknown as ModelData).length(el) : L;
+  const { fields, sy, sz } = reversedAxes(el, ni, nj, is3D ? model.sections : new Map());
 
   const next: Element = {
     ...el,
@@ -64,21 +94,12 @@ export function reverseElementInModel(model: ReversibleModel, id: number, is3D =
     const tc = el.tensionConnection;
     next.tensionConnection = { ...(tc.j ? { i: tc.j } : {}), ...(tc.i ? { j: tc.i } : {}) };
   }
-  if (el.bracing) {
-    const turn = (h: typeof el.bracing.top) => (Array.isArray(h) ? h.map((x) => Math.round((L - x) * 1e9) / 1e9).sort((a, b) => a - b) : h);
-    next.bracing = { ...el.bracing, ...(el.bracing.top !== undefined ? { top: turn(el.bracing.top) } : {}), ...(el.bracing.bottom !== undefined ? { bottom: turn(el.bracing.bottom) } : {}) };
-  }
-  // The solver rotates by rollAngle + section.rotation. Compensate on this
-  // member so reversing it does not rotate every member sharing the section.
-  const sectionRotation = is3D ? (model.sections.get(el.sectionId)?.rotation ?? 0) : 0;
-  if (el.rollAngle !== undefined || sectionRotation !== 0) {
-    next.rollAngle = -(el.rollAngle ?? 0) - 2 * sectionRotation;
-  }
+  Object.assign(next, fields);
   if (el.offset) {
     const turn = (v?: { x: number; y: number; z: number }) => {
       if (!v) return undefined;
       if (el.offset!.frame !== 'local') return { ...v };
-      return explicitY ? { x: -v.x, y: v.y, z: -v.z } : { x: -v.x, y: -v.y, z: v.z };
+      return { x: -v.x, y: sy * v.y, z: sz * v.z };
     };
     next.offset = {
       frame: el.offset.frame,
@@ -91,7 +112,7 @@ export function reverseElementInModel(model: ReversibleModel, id: number, is3D =
   const span = (a: number | undefined, b: number | undefined) => {
     const out: { a?: number; b?: number } = {};
     if (a !== undefined || b !== undefined) {
-      const na = L - (b ?? L), nb = L - (a ?? 0);
+      const na = loadedL - (b ?? loadedL), nb = loadedL - (a ?? 0);
       if (na > 1e-12) out.a = na;
       if (b !== undefined || a !== undefined) out.b = nb;
     }
@@ -113,22 +134,21 @@ export function reverseElementInModel(model: ReversibleModel, id: number, is3D =
         const angle = !p.isGlobal && p.angle ? -p.angle : p.angle;
         return {
           type: 'pointOnElement',
-          data: { ...p, a: L - p.a, ...(angle !== undefined ? { angle } : {}), ...(p.px !== undefined ? { px: -p.px } : {}) },
+          data: { ...p, a: loadedL - p.a, ...(angle !== undefined ? { angle } : {}), ...(p.px !== undefined ? { px: -p.px } : {}) },
         };
       }
       case 'distributed3d':
-        return { type: 'distributed3d', data: reverseDistributedLoad(l.data, L, explicitY ? { sy: 1, sz: -1 } : { sy: -1, sz: 1 }) };
+        return { type: 'distributed3d', data: reverseDistributedLoad(l.data, loadedL, { sy, sz }) };
       case 'pointOnElement3d': {
-        const sy = explicitY ? 1 : -1, sz = explicitY ? -1 : 1;
-        return { type: 'pointOnElement3d', data: reversePointLoad(l.data, L, { sy, sz }) };
+        return { type: 'pointOnElement3d', data: reversePointLoad(l.data, loadedL, { sy, sz }) };
       }
       case 'thermal':
         // An explicit Y reference keeps Y and reverses Z, an automatic one the other way round.
         // Each temperature difference follows its faces; uniform heating stays put.
         if (!is3D) return l;
-        return { type: 'thermal', data: carryThermal(l.data, explicitY ? { sy: 1, sz: -1 } : { sy: -1, sz: 1 }) };
+        return { type: 'thermal', data: carryThermal(l.data, { sy, sz }) };
       case 'prestress3d':
-        return { type: 'prestress3d', data: carryPrestress(l.data, explicitY ? -1 : 1, true) };
+        return { type: 'prestress3d', data: carryPrestress(l.data, sz, true) };
       default:
         return l;
     }
