@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeBeamCriticalSections } from '../station-design-forces';
-import { extentOf } from '../../rc-sheets/support-end';
+import { extentOf, holds } from '../../rc-sheets/support-end';
 
 const SIDE = 0.4;
 
@@ -17,10 +17,17 @@ function startOf(shift: number) {
 
 describe('the faces of the column a beam ends at', () => {
   it('keeps the column\'s own depth wherever it stands off the node', () => {
-    for (const shift of [-0.35, -0.2, -0.1, 0, 0.1, 0.2]) {
+    for (const shift of [-0.2, -0.1, 0, 0.1, 0.2]) {
       const end = startOf(shift);
       expect(end.halfDepth, `${shift}`).toBeCloseTo(Math.max(0, SIDE / 2 + shift), 6);
       expect(extentOf({ half: end.halfDepth!, ...(end.insertion ? { outer: end.insertion.outer } : {}) }), `${shift}`).toBeCloseTo(SIDE, 6);
+    }
+  });
+
+  it('holds nothing where the column stands past the beam\'s end, a gap between them', () => {
+    for (const shift of [-0.201, -0.25, -0.35, -0.8]) {
+      const end = startOf(shift);
+      expect(holds({ half: end.halfDepth!, ...(end.insertion?.outer === undefined ? {} : { outer: end.insertion.outer }) }), `${shift}`).toBe(false);
     }
   });
 });

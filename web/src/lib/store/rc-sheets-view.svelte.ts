@@ -15,7 +15,7 @@ import { resultsStore } from './results.svelte';
 import { nextFrame } from './mesh-progress.svelte';
 import { buildSheetRows, forgetRedesigners, optionsView, rcSheetsData, setSheetCode, sheetCode, sheetRowsSteps, type SheetProgress, type SheetRows } from './rc-sheets.svelte';
 import type { SheetCode } from '../rc-sheets/types';
-import { designData } from './design-data';
+import { designData, withoutOffice } from './design-data';
 import { activeResultSet3D } from './active-results';
 import { decimalFor, makeFmt } from '../rc-sheets/format';
 import { sheetsProgress } from './rc-sheets-progress.svelte';
@@ -55,7 +55,7 @@ function stampNow(): Stamp {
   void modelStore.designData;
   const { adopted, bentLines, footingSetup, footingSizing, foundationSystem, edited: _edited, adoptedCode: _adoptedCode, adoptedSeismic: _adoptedSeismic, adoptedLogic: _adoptedLogic, adoptedBasis: _adoptedBasis, adoptedFoundationBasis: _adoptedFoundationBasis, schedule: _schedule, code: _code, fixedPoints: _fixed, ...sheets } = rcSheetsData();
   // The options as the design reads them: an option stated at its default is no change.
-  const { rcSheets: _, designOptions, propertyLines, foundingElevation, presumedBearingKPa, presumedPile, windByHand: _windByHand, ...own } = designData();
+  const { rcSheets: _, designOptions, propertyLines, foundingElevation, presumedBearingKPa, presumedPile, windByHand: _windByHand, ...own } = withoutOffice(designData());
   const rest = { ...own, designOptions: { ...optionsView(designOptions), criteria: criteriaKey(designOptions?.criteria), deflection: designOptions?.deflection ?? null, alternatives: designOptions?.alternatives ?? null, flangeBeams: designOptions?.flangeBeams ?? null } };
   return {
     // The result shown is a view of these, not an input: the combinations', or with none the one set designed.
