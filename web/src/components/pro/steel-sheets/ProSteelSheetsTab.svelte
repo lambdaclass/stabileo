@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CodeCombinationsNotice from '../CodeCombinationsNotice.svelte';
   /**
    * The steel sheets' place in the side panel, laid out as the RC sheets': the code, where the check
    * stands, each family with how many of its pieces fail, the order, the way into the sheets and the
@@ -49,6 +50,7 @@
 
 <div class="ssp" data-testid="steel-sheets-panel">
   <div data-testid="steel-testing-notice"><RcTestingNotice /></div>
+  <CodeCombinationsNotice />
   <SteelCodePicker about={t('steelSheet.lede')} />
   <NbrStability />
   {#if !open}<SteelSheetProgress />{/if}

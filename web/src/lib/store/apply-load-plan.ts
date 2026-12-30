@@ -1,3 +1,4 @@
+import { codeWritten } from '../engine/result-scopes';
 import { seismicInventory } from '../model/loads/seismic-inventory';
 import { needsOccupancyReview } from '../provenance/occupancy-selection';
 /**
@@ -75,9 +76,6 @@ export interface ReplaceScope {
 
 type ScopeCase = Pick<LoadCase, 'id' | 'type' | 'name' | 'alternatives' | 'group' | 'includes' | 'snowBasis' | 'generated' | 'autoLoadsRetired'> & { reduction?: unknown };
 type ScopeCombination = { id: number; name?: string; origin?: { code?: string; edited?: boolean }; factors?: ReadonlyArray<{ caseId: number; factor: number }> };
-
-/** A combination a code wrote and nobody has edited since (`CombinationOrigin.edited`). */
-export const codeWritten = (c: { origin?: { code?: string; edited?: boolean } }): boolean => !!c.origin && !c.origin.edited;
 
 export function replaceScope(
   p: LoadPlan, loads: readonly Load[], cases: readonly ScopeCase[], combinations: readonly ScopeCombination[],
