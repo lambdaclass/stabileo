@@ -30,7 +30,7 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(row.getByTestId('rc-footing-kind')).toHaveAttribute('data-kind', 'pileCap');
     await expect(row).toContainText('360×360×130');
     await expect(row.getByTestId('rc-row-status')).toHaveText(/Sin confirmar|Not confirmed/i);
-    await page.getByTestId('wind-by-hand-confirm').click();
+    await page.getByTestId('rc-sheets-workspace').getByTestId('wind-by-hand-confirm').click();
     await expect(row.getByTestId('rc-row-status')).toHaveText(/Verifica|OK|Pass/i);
   });
 
