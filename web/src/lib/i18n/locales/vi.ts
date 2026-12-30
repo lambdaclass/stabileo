@@ -18562,7 +18562,7 @@ const vi: Translations = {
   'rcSheets.ts500.s.torsionSpacing': "Khoảng cách cốt đai khi có xoắn",
   'rcSheets.ts500.s.vcr': "Cường độ nứt xiên",
   'rcSheets.ts500.s.wallScope': "Đề xuất bắt đầu từ ρ = 0.0025 mỗi phương, mức tối thiểu của TBDY 2018 cho tường chịu động đất, cao hơn 0.0015 của TS 500 (12.3). Tường chịu động đất (TBDY 2018) nằm ngoài phạm vi.",
-  'rcSheets.ts500.v.colSpliceT': "Mối nối chịu kéo tại chân tầng",
+  'rcSheets.v.colSpliceTension': "Mối nối chịu kéo tại chân tầng",
   'rcSheets.ts500.s.punchGamma': "Hệ số lệch tâm",
   'rcSheets.ts500.v.punchingSteel': "Giới hạn trên khi có cốt thép chống đâm thủng",
   'rcSheets.ts500.v.axialLimit': "Giới hạn lực dọc",

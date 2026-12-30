@@ -16,7 +16,7 @@ const LABELS: Record<Topic, string> = {
   sag: 'deflection deflectionDepth deflLong deflNoTable',
   cracks: 'crack',
   fit: 'fitBottom fitTop colSpacing colMaxPitch colCornerLargest longList lapDia',
-  stirrups: 'stirrupSpacing stirrupLegs wideLegs transverseMin linkMin legs',
+  stirrups: 'stirrupSpacing seisBeamHoops stirrupLegs wideLegs transverseMin linkMin legs',
   ties: 'tieSpacing tieDia tieList crossties',
   size: 'beamSize colMinSide colSize mainCover',
   slender: 'slenderMax secondOrderLimit swayStable slenderLimit slender90 unsupported',

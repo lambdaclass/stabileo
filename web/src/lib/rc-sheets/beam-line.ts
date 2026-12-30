@@ -942,6 +942,13 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   };
   const more = (n: number) => (g: BarGroup): BarGroup => ({ dia: g.dia, count: g.count + n }), oneMore = more(1);
   const inTwoLayers = (a: LineAdopted, laid: LineBar[]) => spanAdoptedOf(a, laid).every((sa, k) => (['start', 'span', 'end'] as const).every((sec) => (['top', 'bottom'] as const).every((f) => inTwo(sa.at![sec]![f], spans[k]!.b, sa.stirrups.dia))));
+  /** The hooked ends no anchorage of the code holds in their column. */
+  const unanchored = (laid: LineBar[]) => laid.reduce((n, b) => n + ([0, 1] as const).filter((i) => {
+    const e = endOfLine(i);
+    if (!b.hooks[i] || !e || e.kind !== 'column' || e.half <= 0) return false;
+    const room = columnRoom(e, i === 0 ? 0 : spans.length - 1);
+    return anchorNeedOf(b, i) > anchorReachOf(b, i, room) + 1e-6;
+  }).length, 0);
   /**
    * Where the envelope is short: one bar more at the span or support, the same area there in a
    * thicker bar, then the same two on the run along the line, the first that raises the worst
@@ -969,16 +976,24 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
         if (supportsBad.size) next.top = step(next.top);
         return next;
       };
+      const lacking = (side: 'top' | 'bottom') => Math.max(0, ...(short?.steel ?? []).map((x) => x[side].withMin - x[side].provided)) / barArea(proposed[side].dia);
+      const enough = (): LineAdopted => ({ ...run((g) => g), bottom: more(Math.ceil(lacking('bottom') - 1e-9))(proposed.bottom), top: more(Math.ceil(lacking('top') - 1e-9))(proposed.top) });
       const before = worstOf(env), fitted = inTwoLayers(proposed, bars);
-      let taken = false;
-      for (const next of [local(oneMore), local(thicker), run(oneMore), run(thicker), ...(short ? [run(more(2)), run(more(3))] : [])]) {
+      const loose = unanchored(bars);
+      let taken: LineAdopted | null = null, looser: LineAdopted | null = null;
+      for (const next of [local(oneMore), local(thicker), run(oneMore), run(thicker), ...(short ? [run(more(2)), run(more(3)), enough()] : [])]) {
         const nextBars = layout(next), nextEnv = verify(next, nextBars);
         const better = short ? worstOf(nextEnv) <= 1 + 1e-6 && minShortOf(next, nextBars).length < short.length - 1e-9 : worstOf(nextEnv) < before - 1e-9;
         if (!better || (fitted && !inTwoLayers(next, nextBars))) continue;
-        proposed = next; bars = nextBars; env = nextEnv; taken = true;
+        if (unanchored(nextBars) > loose) { looser ??= next; continue; }
+        taken = next;
         break;
       }
-      if (!taken) { bars = layout(proposed); break; }
+      taken ??= looser;
+      if (taken) proposed = taken;
+      bars = layout(proposed);
+      if (!taken) break;
+      env = verify(proposed, bars);
     }
   };
   const fitsFaces = (a: LineAdopted, laid: LineBar[]) => spanAdoptedOf(a, laid).every((sa, k) => (['start', 'span', 'end'] as const).every((sec) => faceLayout(sa.at![sec]!.top, spans[k]!.b, c.cover, sa.stirrups.dia).fits && faceLayout(sa.at![sec]!.bottom, spans[k]!.b, c.cover, sa.stirrups.dia).fits));
@@ -1003,7 +1018,8 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     if (lastMisfits.length >= kept.misfits || !fitsFaces(proposed, bars)) { ({ proposed, bars, env, iterations } = kept); layout(proposed); }
   };
   const lineWeight = (laid: LineBar[]) => laid.reduce((t, b) => t + b.weight, 0);
-  const endsShort = (laid: LineBar[]) => ([[endStart, xFrom, true], [endEnd, xTo, false]] as const).reduce((n, [e, xe, first]) => {
+  /** The ends a standard hook does not hold, those nothing holds before any other. */
+  const endsShort = (laid: LineBar[]) => 1000 * unanchored(laid) + ([[endStart, xFrom, true], [endEnd, xTo, false]] as const).reduce((n, [e, xe, first]) => {
     if (!e || e.kind !== 'column' || e.half <= 0) return n;
     const room = columnRoom(e, first ? 0 : spans.length - 1);
     return n + laid.filter((b) => (first ? b.from <= xe + 1e-6 : b.to >= xe - 1e-6) && ldhOf(b, first ? 0 : 1) > room + 1e-6).length;

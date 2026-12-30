@@ -68,7 +68,8 @@ describe.each(SHEET_CODE_LIST)('%s: walls', (code) => {
       const r = rulesFor(code).wallRow(wallDemand(x), ctx(x), undefined, fmt);
       // No bars at all hold some of these 20 cm walls under EN 1992 without the links 9.6.4 asks for past 2 %.
       const short = r.verifications.filter((v) => !v.ok && v.label !== 'rcSheets.ec2.v.wallLinks').map((v) => v.label);
-      expect(short).toEqual([]);
+      // 12.2: under seven times its thickness TS 500 has no wall but a column.
+      expect(short).toEqual(code === 'ts500-2000' && x.l < 7 * x.t - 1e-9 ? ['rcSheets.ts500.v.wallAspect'] : []);
       expect(verifies(r.status)).toBe(r.verifications.every((v) => v.ok));
       const a = r.adopted, m = wallDemand(x).combos[0]!, n = Math.floor(x.l / a.vertical.spacing);
       const layers = Array.from({ length: n + 1 }, (_, i) => ({ depth: Math.min(x.l - 0.03, 0.03 + i * (x.l - 0.06) / n), area: barsArea(a.curtains, a.vertical.diameter) }));

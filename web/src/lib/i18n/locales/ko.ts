@@ -18562,7 +18562,7 @@ const ko: Translations = {
   'rcSheets.ts500.s.torsionSpacing': "비틀림이 있을 때 스터럽 간격",
   'rcSheets.ts500.s.vcr': "사인장 균열 강도",
   'rcSheets.ts500.s.wallScope': "제안은 각 방향 ρ = 0.0025(TBDY 2018의 내진벽 최솟값)에서 시작하며 TS 500의 0.0015(12.3)보다 큽니다. 내진벽(TBDY 2018)은 범위 밖입니다.",
-  'rcSheets.ts500.v.colSpliceT': "층 하단의 인장 이음",
+  'rcSheets.v.colSpliceTension': "층 하단의 인장 이음",
   'rcSheets.ts500.s.punchGamma': "편심 계수",
   'rcSheets.ts500.v.punchingSteel': "펀칭 전단 철근이 있을 때의 상한",
   'rcSheets.ts500.v.axialLimit': "축하중 한계",

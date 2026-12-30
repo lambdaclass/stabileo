@@ -18562,7 +18562,7 @@ const ja: Translations = {
   'rcSheets.ts500.s.torsionSpacing': "ねじりを伴うあばら筋間隔",
   'rcSheets.ts500.s.vcr': "斜めひび割れ耐力",
   'rcSheets.ts500.s.wallScope': "提案は各方向 ρ = 0.0025（TBDY 2018 の耐震壁の最小値）から始まり、TS 500 の 0.0015（12.3）を上回ります。耐震壁（TBDY 2018）は対象外です。",
-  'rcSheets.ts500.v.colSpliceT': "階の下端での引張継手",
+  'rcSheets.v.colSpliceTension': "階の下端での引張継手",
   'rcSheets.ts500.s.punchGamma': "偏心係数",
   'rcSheets.ts500.v.punchingSteel': "押抜きせん断補強筋がある場合の上限",
   'rcSheets.ts500.v.axialLimit': "軸力の上限",

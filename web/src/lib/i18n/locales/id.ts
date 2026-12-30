@@ -18562,7 +18562,7 @@ const id: Translations = {
   'rcSheets.ts500.s.torsionSpacing': "Jarak sengkang dengan torsi",
   'rcSheets.ts500.s.vcr': "Kekuatan retak diagonal",
   'rcSheets.ts500.s.wallScope': "Usulan dimulai dari ρ = 0.0025 tiap arah, minimum TBDY 2018 untuk dinding seismik, di atas 0.0015 dari TS 500 (12.3). Dinding seismik (TBDY 2018) di luar cakupan.",
-  'rcSheets.ts500.v.colSpliceT': "Sambungan lewatan tarik di dasar lantai",
+  'rcSheets.v.colSpliceTension': "Sambungan lewatan tarik di dasar lantai",
   'rcSheets.ts500.s.punchGamma': "Faktor eksentrisitas",
   'rcSheets.ts500.v.punchingSteel': "Batas atas dengan tulangan geser pons",
   'rcSheets.ts500.v.axialLimit': "Batas beban aksial",

@@ -18562,7 +18562,7 @@ const pl: Translations = {
   'rcSheets.ts500.s.torsionSpacing': "Rozstaw strzemion przy skręcaniu",
   'rcSheets.ts500.s.vcr': "Wytrzymałość na rysy ukośne",
   'rcSheets.ts500.s.wallScope': "Propozycja zaczyna od ρ = 0.0025 w każdym kierunku, minimum TBDY 2018 dla ściany sejsmicznej, powyżej 0.0015 z TS 500 (12.3). Ściany sejsmiczne (TBDY 2018) są poza zakresem.",
-  'rcSheets.ts500.v.colSpliceT': "Zakład rozciągany u podstawy kondygnacji",
+  'rcSheets.v.colSpliceTension': "Zakład rozciągany u podstawy kondygnacji",
   'rcSheets.ts500.s.punchGamma': "Współczynnik mimośrodu",
   'rcSheets.ts500.v.punchingSteel': "Górna granica przy zbrojeniu na przebicie",
   'rcSheets.ts500.v.axialLimit': "Granica siły osiowej",
