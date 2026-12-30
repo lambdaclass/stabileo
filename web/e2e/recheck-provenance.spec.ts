@@ -182,6 +182,28 @@ test.describe('@smoke re-check prompt for old projects', () => {
     expect((await recheck(page)).noticeOpen).toBe(false);
   });
 
+  test('a strip that was closed stays closed when its project is shown again after another one', async ({ pro: page }) => {
+    const strip = page.getByTestId('recheck-stale-banner');
+    const close = page.getByTestId('recheck-banner-dismiss').or(page.getByTestId('containment-dismiss')).first();
+    const open = async (id: string) => {
+      const f = oldProject(1, 'frame');
+      (f.snapshot as Record<string, unknown>).solvedWith = { id, resultsVersion: 1, analyses: ['linear'] };
+      expect(await page.evaluate((x) => window.__stabileoActions.loadProject(x), f)).toBe(true);
+      await expect.poll(async () => (await recheck(page)).pending).toBe(false);
+    };
+    await open('first');
+    await expect(strip).toBeVisible();
+    await close.click();
+    await expect(strip).toHaveCount(0);
+    await open('second');
+    await expect(strip).toBeVisible();
+    await close.click();
+    await expect(strip).toHaveCount(0);
+    await open('first');
+    await expect(strip).toHaveCount(0);
+    expect((await recheck(page)).stale).toBe(true);
+  });
+
   test('on the notices board, the note left after a solve does not say the results are out of date', async ({ page }) => {
     await page.goto('/app?e2e=1');
     expect(await page.evaluate((f) => window.__stabileoActions.loadProject(f), oldProject(1, 'frame'))).toBe(true);
