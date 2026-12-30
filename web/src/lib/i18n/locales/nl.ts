@@ -4237,7 +4237,7 @@ const nl: Translations = {
   "teach.colPart": "Deel",
   "teach.originBottomLeft": "Armen worden gemeten vanaf de linkeronderhoek, dus elk is positief en een tekenfout kan zich niet in de som verbergen.",
   "teach.filletNote": "Rechthoeken negeren de afrondingen bij de lijfaansluiting, dus bij een gewalst profiel komt dit wat lager uit dan de eigen integratie van de motor op de ware omtrek. Dat verschil is een eigenschap van de handmethode, geen fout erin.",
-  "teach.unitsNote": "A in {area}, y in {y}. Voor A·y in {product} wordt y door 10 gedeeld.",
+  "teach.unitsNote": "A staat in {area}, y in {y} en A·y in {product}.",
   "teach.part.flangeTop": "Bovenflens",
   "teach.part.flangeBot": "Onderflens",
   "teach.part.flange": "Flens",

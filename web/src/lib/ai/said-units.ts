@@ -14,12 +14,12 @@ export const localNumber = (v: number): string => (Math.round(v * 1000) / 1000).
 /** A decimal point as the reader writes it. */
 const marked = (s: string): string => s.replace('.', (1.1).toLocaleString(i18n.locale).charAt(1));
 
-/** A value given in `token`, without and with its unit. */
-export function saidIn(v: number, token: string, key = ''): { text: string; unit: string } {
+/** A value given in `token`, without and with its unit; `plain` writes it in SI. */
+export function saidIn(v: number, token: string, key = '', plain = localNumber): { text: string; unit: string } {
   const r = columnReader(uiStore.unitSystem, projectSetup.decimals);
-  return { text: marked(r.text(v, token, 3, localNumber, key)), unit: r.unit(token, key) };
+  return { text: marked(r.text(v, token, 3, plain, key)), unit: r.unit(token, key) };
 }
-export const said = (v: number, token: string, key = ''): string => { const s = saidIn(v, token, key); return `${s.text} ${s.unit}`; };
+export const said = (v: number, token: string, key = '', plain = localNumber): string => { const s = saidIn(v, token, key, plain); return `${s.text} ${s.unit}`; };
 
 /** The sizes of a section given in metres: «30 × 50 cm», «12 × 20 in». */
 export function sizesSaid(...metres: number[]): string {

@@ -428,7 +428,7 @@ const applied = (v?: number): v is number => v !== undefined && v !== 0;
 const shown = (v: number): string => v.toLocaleString(i18n.locale, { ...(v !== 0 && Math.abs(v) < 1e-4 ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: 4 }), useGrouping: false });
 const pointSaid = (key: string, p: number | undefined, x?: number): string[] => (applied(p) ? [tp(key, { p: shown(p), ...(x === undefined ? {} : { x: shown(x) }) })] : []);
 const weightSaid = (on: boolean | undefined): string[] => (on === undefined ? [] : [t(on ? 'ai.sum.selfWeightOn' : 'ai.sum.selfWeightOff')]);
-const withLoad = (text: string, q?: number, ...more: string[]): string => [text, ...(applied(q) ? [`q = ${said(q, 'kN/m')}`] : []), ...more].join(', ');
+const withLoad = (text: string, q?: number, ...more: string[]): string => [text, ...(applied(q) ? [`q = ${said(q, 'kN/m', '', shown)}`] : []), ...more].join(', ');
 
 function sectionSummary(p: Extract<BuildAction, { action: 'change_section' }>['params']): string {
   const section = p.section;

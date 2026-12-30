@@ -4550,7 +4550,7 @@ const zh: Translations = {
   "teach.colPart": "部分",
   "teach.originBottomLeft": "力臂从左下角起量，因此都为正，符号错误无法隐藏在求和之中。",
   "teach.filletNote": "矩形忽略了根部圆角，因此对于热轧型材，其结果比引擎对真实轮廓的积分略小。这一差距是手算方法本身的特性，而不是其中的错误。",
-  "teach.unitsNote": "A 单位为 {area}，y 单位为 {y}，A·y 单位为 {product}（{area} 与 {y} 的数值相乘后除以 10）。",
+  "teach.unitsNote": "A 单位为 {area}，y 单位为 {y}，A·y 单位为 {product}。",
   "teach.part.flangeTop": "上翼缘",
   "teach.part.flangeBot": "下翼缘",
   "teach.part.flange": "翼缘",
