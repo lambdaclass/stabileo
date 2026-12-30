@@ -12,14 +12,13 @@
  *
  * ── The rules ──────────────────────────────────────────────────────
  *
- *   - The notice is shown when the assessment lists changes and they have not been
- *     acknowledged, even when a solve (live calc) has already made the numbers current. It
- *     cannot be dismissed any other way: no close button, no Escape, no click outside. The one
- *     button that closes it says what it leaves behind ("Continue, results stay marked stale"),
- *     and the results do stay stale, with their banner, until they are solved again.
- *   - Acknowledged is per stamp and the set of changes and advisories shown, remembered in this
- *     browser, so a reload or a restart does not ask again for what was already read. Another
- *     browser (a colleague) is asked, and a change or advisory registered later reopens it.
+ *   - Opening a project never interrupts: a strip on the notices board says that registered
+ *     changes concern it, and what they are opens when asked for (`review`). The strip is there
+ *     while the results are stale, and after a solve (live calc) until it is read or closed.
+ *   - Acknowledged, by closing what changed, is per stamp and the set of
+ *     changes and advisories shown, remembered in this browser, so a reload or a restart does not
+ *     say again what was already read. Another browser (a colleague) is told, and a change or
+ *     advisory registered later brings it back.
  *   - Until the model is solved again in this build, its results are STALE, acknowledged or
  *     not, and say so (`stale`). A solve stamps the current version and clears it; the static
  *     (linear) solve, not a modal or P-Δ run alone. An advisory about one analysis (harmonic)
@@ -71,6 +70,7 @@ export function createRecheckStore(load = () => import('../provenance/applicabil
   let outstanding = $state.raw<PendingRecheckNotice | undefined>(undefined);
   let pending = $state(false);
   let loadFailed = $state(false);
+  let reviewing = $state(false);
   let generation = 0;
   let retry = () => Promise.resolve();
 
@@ -94,7 +94,13 @@ export function createRecheckStore(load = () => import('../provenance/applicabil
     get solvedAgain() { return rerun('linear'); },
     /** The advisories whose analysis has not been run again in this build. */
     get openAdvisories() { return openAdvisories(); },
-    /** The blocking notice is up. */
+    /** The solve the assessment is about: one per project opened, whatever is solved since. */
+    get assessedId() { return assessedStampId; },
+    /** What changed was asked for and is on screen. */
+    get reviewing() { return reviewing; },
+    review(): void { reviewing = true; },
+    closeReview(): void { reviewing = false; },
+    /** The changes have not been read yet. */
     get noticeOpen() {
       // Not tied to `stale`: live calc may re-solve the moment a project opens, and the notice
       // must still be read. What changed is worth knowing even once the numbers are current.
@@ -118,6 +124,7 @@ export function createRecheckStore(load = () => import('../provenance/applicabil
       const stored = readStamp(snapshot.solvedWith) ?? unknownStamp();
       stamp = stored;
       const request = ++generation;
+      reviewing = false;
       const savedNotice = snapshot.pendingRecheckNotice;
       const original = readStamp(savedNotice?.stamp) ?? stored;
       assessedStampId = original.id;
@@ -182,6 +189,7 @@ export function createRecheckStore(load = () => import('../provenance/applicabil
     /** A new, empty project: nothing was solved, nothing is stale, and it belongs to this build. */
     reset(): void {
       ++generation;
+      reviewing = false;
       retry = () => Promise.resolve();
       pending = false;
       loadFailed = false;

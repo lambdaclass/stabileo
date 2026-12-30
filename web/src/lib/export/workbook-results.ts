@@ -13,7 +13,7 @@
 import { forceSymbol } from '../i18n/force-symbols';
 import { rowsOf, summaryRows, envelopeRows, beatsExtreme, COLUMNS, type Source, type TableKind, type TableOptions } from '../engine/result-tables';
 import { stationTs, type StationSpec } from '../engine/station-forces';
-import { memberStationStresses, type SectionStressModel } from '../engine/member-stresses';
+import { memberStationStresses, type MemberStressModel } from '../engine/member-stresses';
 import type { AnalysisResults3D, Displacement3D, ElementForces3D } from '../engine/types-3d';
 import type { StaticsRows } from '../store/statics-rows';
 import type { StationDeflection } from '../store/service-deflection';
@@ -44,8 +44,8 @@ export interface ResultSheetsInput {
   unstable?: readonly number[];
   /** Station deflections of one member relative to its chord (`service-deflection.ts`). */
   deflections?: (elementId: number, disp: ReadonlyMap<number, Displacement3D>, ef: ElementForces3D, ts: readonly number[]) => StationDeflection[];
-  /** A member's section stress model, or null when its section cannot give one. */
-  stressModel?: (elementId: number) => SectionStressModel | null;
+  /** A member's section stress model, along it when its section varies, or null when its section cannot give one. */
+  stressModel?: (elementId: number) => MemberStressModel | null;
   /** Combination names, for the unstable ones, which have no results to carry theirs. */
   comboNames?: ReadonlyMap<number, string>;
   /** The shells' geometry and thickness, for their face and global results. */
@@ -125,7 +125,7 @@ function deflectionsSheet(input: ResultSheetsInput): StreamedSheet | null {
 function stressesSheet(input: ResultSheetsInput): StreamedSheet | null {
   const stressModel = input.stressModel;
   if (!stressModel) return null;
-  const models = new Map<number, SectionStressModel | null>();
+  const models = new Map<number, MemberStressModel | null>();
   const modelOf = (id: number) => { if (!models.has(id)) models.set(id, stressModel(id)); return models.get(id)!; };
   return {
     name: 'Stresses', header: [...SOURCE, 'member', 'station', 'x [m]', 'sigmaMax [MPa]', 'sigmaMin [MPa]', 'basis'],
@@ -136,7 +136,7 @@ function stressesSheet(input: ResultSheetsInput): StreamedSheet | null {
           const model = modelOf(ef.elementId);
           if (!model) continue;
           let k = 0;
-          for (const st of memberStationStresses(ef, model, input.stations)) yield [...src(s), ef.elementId, ++k, st.x, st.sigmaMax, st.sigmaMin, st.basis];
+          for (const st of memberStationStresses(ef, model, input.stations)) yield [...src(s), ef.elementId, ++k, st.x, ...(st.basis === 'none' ? ['', ''] : [st.sigmaMax, st.sigmaMin]), st.basis];
         }
       }
     },
