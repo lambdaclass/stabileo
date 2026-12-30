@@ -88,7 +88,7 @@ fn every_point_is_in_equilibrium() {
     }
 }
 
-/// The two columns of the Mander, Priestley and Park page, against `research/benchmarks/mander-1988/reference.py`.
+/// The two columns of the Mander, Priestley and Park page, against the values `mander_1988.json` records.
 #[test]
 fn the_mander_columns_follow_their_reference() {
     let case: Value = serde_json::from_str(include_str!("mander_1988.json")).unwrap();
