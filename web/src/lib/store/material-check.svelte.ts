@@ -23,6 +23,7 @@ import { aluminiumCheckRows, type AluSection } from '../engine/design/materials/
 import type { CompositeSpec } from '../engine/design/materials/composite';
 import { compositeMemberRows, compositeRegulation } from './composite-check';
 import { stageMoments } from './composite-stage';
+import { heldRows, stabilityHold } from './steel-demand-basis';
 import { shapeKind, steelShape } from './steel-shape';
 import { statusOfRatio, worstStatus, type CheckRow } from '../design-contract';
 
@@ -87,6 +88,8 @@ export function* materialCheckSteps(pace = Infinity): Generator<ChecksDone, { ch
     yield { done: k, total: ids.length };
     checkInto(out, memberContexts(m as never, perCombo, combos, ids.slice(k, k + pace)), combos);
   }
+  const why = stabilityHold();
+  if (why) for (const [id, r] of out) if (r.family === 'composite' || r.family === 'coldFormed') out.set(id, result(id, r.family, r.code, heldRows(r.rows, why)));
   results = out;
   return { checked: out.size };
 }

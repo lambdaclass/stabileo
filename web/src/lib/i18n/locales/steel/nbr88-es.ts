@@ -48,6 +48,7 @@ export default nbr88Texts({
   swayLarge: "Gran desplazabilidad: u₂/u₁ = {r}, mayor que 1,40; rigidez al 80 % y fuerzas nocionales en todas las combinaciones. La norma pide un análisis riguroso, o este a criterio del proyectista.",
   stabUsed: "La verificación lee estos esfuerzos.",
   stabNone: "La verificación lee el análisis actual, sin las fuerzas nocionales de 4.10.7.",
+  stabUnstable: "Alguna combinación no tiene equilibrio de segundo orden (NBR 8800, 4.10): no hay esfuerzos con que verificar.",
   crippling: 'Pandeo localizado del alma de la columna',
   webBuckling: 'Pandeo del alma de la columna por compresión',
   baseFriction: 'Fricción bajo la placa',

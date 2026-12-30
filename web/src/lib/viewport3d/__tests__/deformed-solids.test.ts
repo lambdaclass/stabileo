@@ -5,6 +5,7 @@ import { modelStore, resultsStore, uiStore } from '../../store';
 import { ElementsBatched } from '../../three/elements-batched';
 import { createElementGroup } from '../../three/create-element-mesh';
 import { createQuadMesh } from '../../three/create-shell-mesh';
+import { BUILDING_DETAIL } from '../../three/slab-detail';
 import { dropDeformed, syncDeformed, type ResultsSyncContext } from '../results-sync';
 import type { AnalysisResults3D } from '../../engine/types-3d';
 
@@ -144,5 +145,69 @@ describe('the deformed shape in the sections view', () => {
     syncDeformed(ctx);
     expect({ look: look(), line: line() }).toEqual(before);
     expect(guide.visible).toBe(true);
+  });
+
+  const riding = (ctx: ResultsSyncContext) => {
+    const loads = new THREE.Group(), geo = new THREE.BufferGeometry(), support = new THREE.Group();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([2, 2, 4, 2, 2, 3], 3));
+    loads.add(new THREE.LineSegments(geo));
+    support.position.set(4, 0, 3);
+    let drawn = loads;
+    ctx.riding = () => ({ drawn: [drawn, null], placed: [support] });
+    return { arrow: () => [...geo.getAttribute('position').array], support, swap: (next: THREE.Group) => { drawn = next; } };
+  };
+
+  it('takes the loads and the supports along at every scale, and puts them back', () => {
+    const ctx = scene(), r = riding(ctx);
+    show(-0.01);
+    syncDeformed(ctx, 10);
+    r.arrow().forEach((v, i) => expect(v).toBeCloseTo([2, 2, 3.9, 2, 2, 2.9][i]!, 5));
+    expect(r.support.position.z).toBeCloseTo(2.9, 6);
+    syncDeformed(ctx, 50);
+    expect(r.support.position.z).toBeCloseTo(2.5, 6);
+    show(-0.02);
+    syncDeformed(ctx, 50);
+    expect(r.arrow()[5]).toBeCloseTo(2, 5);
+    resultsStore.diagramType = 'none';
+    syncDeformed(ctx);
+    expect(r.arrow()).toEqual([2, 2, 4, 2, 2, 3]);
+    expect(r.support.position.toArray()).toEqual([4, 0, 3]);
+  });
+
+  it('takes up the loads drawn again under it, once', () => {
+    const ctx = scene(), r = riding(ctx);
+    show(-0.01);
+    syncDeformed(ctx, 100);
+    const next = new THREE.Group(), geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([1, 1, 4, 1, 1, 3], 3));
+    next.add(new THREE.LineSegments(geo));
+    r.swap(next);
+    ctx.deformedSolids!.hideRest();
+    ctx.deformedSolids!.hideRest();
+    expect(geo.getAttribute('position').getZ(1)).toBeCloseTo(2, 5);
+    expect(r.support.position.z).toBeCloseTo(2, 6);
+    expect(r.arrow()).toEqual([2, 2, 4, 2, 2, 3]);
+  });
+
+  it('leaves them on the structure at rest in the line view, where it stays in sight', () => {
+    const ctx = scene(), r = riding(ctx);
+    uiStore.renderMode3D = 'wireframe';
+    show(-0.01);
+    syncDeformed(ctx, 100);
+    expect(r.arrow()).toEqual([2, 2, 4, 2, 2, 3]);
+    expect(r.support.position.z).toBe(3);
+  });
+
+  it('hides the plates\' outlines and the building drawn as built while it is on', () => {
+    const ctx = scene(), outline = new THREE.Group(), built = new THREE.Group();
+    ctx.shellGroups.set('P9', outline);
+    built.name = BUILDING_DETAIL;
+    ctx.scene.add(built);
+    show(-0.01);
+    syncDeformed(ctx);
+    expect([outline.visible, built.visible]).toEqual([false, false]);
+    resultsStore.diagramType = 'none';
+    syncDeformed(ctx);
+    expect([outline.visible, built.visible]).toEqual([true, true]);
   });
 });
