@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { heldWords } from '../../../lib/store/combination-gaps.svelte';
   import { num } from '../../../lib/steel-sheets/format';
   import { t, tp } from '../../../lib/i18n';
   import { SHEET_COLUMNS, columnRatios } from '../../../lib/steel-sheets/columns';
@@ -27,6 +28,7 @@
 
   const f2 = (x: number) => num(x, 2);
   const tone = (r: number | null) => (r === null ? 'none' : r > 1 ? 'fail' : r > 0.95 ? 'warn' : validated ? 'ok' : 'prov');
+  const said = $derived(heldWords(t));
   const verdictKey = (v: MemberVerdict) => (v === 'ok' && !validated ? 'steelSheet.verdict.provisional' : `steelSheet.verdict.${v}`);
   const COLS = 11 + SHEET_COLUMNS.length;
   let wrapW = $state(0);
@@ -59,7 +61,7 @@
           <td class="n" data-testid="steel-piece-lb-{p.key}">{f2(p.flanges.top.Lb)} / {f2(p.flanges.bottom.Lb)}</td>
           {#each SHEET_COLUMNS as c (c)}<td class="n r {tone(cols[c])}" data-testid="steel-piece-{p.key}-{c}">{cols[c] === null ? '—' : f2(cols[c]!)}</td>{/each}
           <td class="n r {tone(p.ratio)} big" data-testid="steel-piece-ratio">{p.ratio === null ? '—' : f2(p.ratio)}</td>
-          <td class="gv">{#if g}{g.clause}{#if g.combination}<span class="dim"> · {g.combination}</span>{/if}{:else}<span class="dim">{t(verdictKey(p.verdict))}</span>{/if}</td>
+          <td class="gv">{#if g}{g.clause}{#if g.combination}<span class="dim"> · {g.combination}</span>{/if}{:else}<span class="dim">{said(verdictKey(p.verdict))}</span>{/if}</td>
           <td class="pr" data-testid="steel-piece-proposal" data-ratio={prop?.kind === 'change' ? prop.ratio : undefined} data-depth={prop?.kind === 'change' ? prop.profile.h : undefined}>
             {#if prop?.kind === 'change'}
               {@const dKg = (prop.profile.weight - p.kgPerM) * p.cutLength}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { heldStatus } from '../../../lib/store/combination-gaps.svelte';
   import InfoTip from '../../InfoTip.svelte';
   import { storeyLabel } from '../../../lib/rc-sheets/storeys';
   import { t, i18n } from '../../../lib/i18n';
@@ -42,7 +43,7 @@
 
 {#snippet rowCells(r: VerticalRow, member: boolean)}
   {@const mark = rowMark(r, [], edited.has(r.key))}
-  <tr class="row st-{r.status}" class:member class:open={openKey === r.key} class:none={mark?.kind === 'none' || mark?.kind === 'needs'} onclick={() => toggle(r.key)} data-testid="rc-row" data-key={r.key} data-family={r.family}>
+  <tr class="row st-{heldStatus(r.status)}" class:member class:open={openKey === r.key} class:none={mark?.kind === 'none' || mark?.kind === 'needs'} onclick={() => toggle(r.key)} data-testid="rc-row" data-key={r.key} data-family={r.family}>
     <td class="nm">{#if member}<span class="branch" aria-hidden="true">└</span>{/if}{r.name}{#if mark?.kind === 'none' || mark?.kind === 'needs'}<span class="tag none" title={t(mark.title)} data-testid={mark.kind === 'none' ? 'rc-no-arrangement-tag' : 'rc-needs-input-tag'}>✕</span>{:else if mark?.kind === 'proposal'}<span class="tag" title={t('rcSheets.showingProposal')}>P</span>{:else if mark?.kind === 'edited'}<span class="tag" title={t('rcSheets.editedByHand')} data-testid="rc-edited-tag">✎</span>{/if}</td>
     <td class="ty">{typeOf(r)}</td>
     <td>{storeyLabel(r.level ?? '', t)}</td>
@@ -67,7 +68,7 @@
       <td>H Ø{a.horizontal.diameter} c/{cm(a.horizontal.spacing)}</td>
     {/if}
     <RcVerdictCells reading={readRow(r)} />
-    <td class="stc" data-testid="rc-row-status">{t(rowNeeds(r) ?? (noArrangement(r) ? 'rcSheets.status.noArrangement' : `rcSheets.status.${r.status}`))}</td>
+    <td class="stc" data-testid="rc-row-status">{t(rowNeeds(r) ?? (noArrangement(r) ? 'rcSheets.status.noArrangement' : `rcSheets.status.${heldStatus(r.status)}`))}</td>
   </tr>
   {#if openKey === r.key}
     <tr class="detail"><td colspan={COLS}><div class="rcw-detail"><RcRowDetail row={r} {rows} {code} {endZones} {slabCover} {onleave} /></div></td></tr>
@@ -85,7 +86,7 @@
         {@render rowCells(it.row, false)}
       {:else}
         {@const p = it.pier}
-        <tr class="row pier st-{p.status}" class:open={openKey === p.key} onclick={() => toggle(p.key)} data-testid="rc-pier-row" data-key={p.key}>
+        <tr class="row pier st-{heldStatus(p.status)}" class:open={openKey === p.key} onclick={() => toggle(p.key)} data-testid="rc-pier-row" data-key={p.key}>
           <td class="nm">{p.name}{#if p.needs}<span class="tag none" title={t(p.needs)} data-testid="rc-needs-input-tag">✕</span>{/if}</td>
           <td class="ty">{t('rcSheets.vtype.pier')}</td>
           <td>{storeyLabel(p.level ?? '', t)}</td>
@@ -93,7 +94,7 @@
           <td class="n"></td><td class="n"></td><td class="n"></td><td class="n"></td>
           <td colspan="2" class="dim">{zones(p)}</td>
           <RcVerdictCells reading={readRow({ verifications: pierLines(p) })} />
-          <td class="stc" data-testid="rc-row-status">{t(p.needs ?? `rcSheets.status.${p.status}`)}</td>
+          <td class="stc" data-testid="rc-row-status">{t(p.needs ?? `rcSheets.status.${heldStatus(p.status)}`)}</td>
         </tr>
         {#if openKey === p.key}
           <tr class="detail">
@@ -130,6 +131,7 @@
   .tag { margin-left: 4px; font-size: 0.62rem; border: 1px solid var(--st-hair); border-radius: 3px; padding: 0 3px; color: var(--st-text-3); }
   .stc { font-weight: 600; }
   tr.st-ok .stc { color: var(--st-ok); }
+  tr.st-held .stc { color: var(--st-warn); }
   tr.st-warn .stc { color: var(--st-text-2); }
   tr.st-fail .stc { color: var(--st-danger); }
   .tag.none { color: var(--st-danger); border-color: var(--st-danger); }
