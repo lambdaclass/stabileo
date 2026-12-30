@@ -6,6 +6,10 @@
 import { loadCodeFor, withOrigin } from '../codes/families';
 import type { CombinationCode } from '../codes/families/load-codes';
 import type { CombinationInputs, LoadCombinationSpec } from '../codes/cirsoc101/combinations';
+import { STEEL_TABLE } from '../codes/steel-tables';
+import { cythyeStrength } from '../codes/turkey/cythye-combinations';
+import type { LoadPlanInput } from '../engine/loads/load-plan';
+import { familyOfMaterial } from '../model/building/typology-defaults';
 import { EngineMessageError } from '../codes/message';
 import { bindingLabel } from '../codes/roles';
 import { engineFailureMessage } from '../engine/engine-unavailable';
@@ -55,11 +59,33 @@ let engineFailed = false;
 
 const VARIABLE = ['L', 'Lr', 'S', 'R', 'W', 'Wa', 'E', 'T'] as const;
 
+type Present = CombinationInputs['present'];
+type Table = (present: Present) => LoadCombinationSpec[];
+
+const hasSteel = (): boolean => {
+  const used = new Set([...modelStore.elements.values()].map((e) => e.materialId));
+  return [...used].some((id) => { const m = modelStore.materials.get(id); return !!m && familyOfMaterial(m) === 'steel'; });
+};
+
 /**
- * What the code writes for `present`, and for each variable action not acting where its combinations without it are not under the others: some codes write them only
+ * The code's combinations, and the ones its steel is designed with where they are others and the model has steel members. The first stay beside them: the foundations of a
+ * steel structure are concrete. A table the user chose in the project is the only one.
+ */
+function tablesOf(code: CombinationCode): { every: Table; steel: Table | null } {
+  const id = code.adapterId, split = STEEL_TABLE[id];
+  const saved = (regulationsStore.roles.basis.settings as { codeInput?: { table?: string } } | undefined)?.codeInput;
+  const by = (table?: string): Table => (present) =>
+    code.strength({ present, notActing: true }, table ? { codeInputs: { [id]: { ...saved, table } } } as unknown as LoadPlanInput : undefined).combinations;
+  if (split && saved?.table && saved.table !== split.concrete) return { every: by(saved.table), steel: null };
+  const steel = !hasSteel() ? null : split ? by(split.steel) : id === 'ts500-2000-basis' ? (present: Present) => cythyeStrength({ present }) : null;
+  return { every: by(split?.concrete), steel };
+}
+
+/**
+ * What a table writes for `present`, and for each variable action not acting where its combinations without it are not under the others: some codes write them only
  * with every action there is, and one that relieves (roof suction on gravity, live load on uplift) hides the worst.
  */
-function strengthSpecs(code: CombinationCode, present: CombinationInputs['present']): LoadCombinationSpec[] {
+function strengthSpecs(table: Table, present: Present): LoadCombinationSpec[] {
   const out = new Map<string, LoadCombinationSpec>(), seen = new Set<string>();
   const symbols: string[] = [], at = (s: string) => (symbols.includes(s) ? symbols.indexOf(s) : symbols.push(s) - 1);
   const sum = (terms: LoadCombinationSpec['terms'], but?: string) => {
@@ -67,11 +93,11 @@ function strengthSpecs(code: CombinationCode, present: CombinationInputs['presen
     for (const t of terms) if (t.symbol !== but) by.set(at(t.symbol), (by.get(at(t.symbol)) ?? 0) + t.factor);
     return by;
   };
-  const visit = (acting: CombinationInputs['present'], gone: readonly string[]) => {
+  const visit = (acting: Present, gone: readonly string[]) => {
     const key = [...gone].sort().join();
     if (seen.has(key)) return;
     seen.add(key);
-    const specs = code.strength({ present: acting, notActing: true }).combinations;
+    const specs = table(acting);
     for (const c of specs) if (!out.has(c.label)) out.set(c.label, gone.length ? { ...c, id: `${c.id}-0${key}` } : c);
     const written = [...out.values()].map((c) => sum(c.terms)), covered = coverageOf(written, symbols.map((_, i) => i));
     for (const v of VARIABLE) {
@@ -82,12 +108,15 @@ function strengthSpecs(code: CombinationCode, present: CombinationInputs['presen
   return [...out.values()];
 }
 
-/** The code's strength combinations over the project's cases, or over `only` and the permanent ones; null when it cannot give them. */
-export function codeStrength(code: CombinationCode, only?: ReadonlySet<number>): CaseCombination[] | null {
+/** The code's strength combinations over the project's cases, or over `only` and the permanent ones; null when it cannot give them. `steel` marks the ones only its steel asks for. */
+export function codeStrength(code: CombinationCode, only?: ReadonlySet<number>): Array<CaseCombination & { steel?: true }> | null {
   const cases = modelCombinationCases(modelStore.model).filter((c) => !only || only.has(c.id) || symbolOfCase(c) === 'D');
   try {
-    const specs = strengthSpecs(code, presentSymbols(cases)).map((c) => withOrigin(c, code));
-    return expandCombinations(specs, cases, { bothSenses: { E: true } });
+    const present = presentSymbols(cases), tables = tablesOf(code);
+    const written = (specs: readonly LoadCombinationSpec[]) => expandCombinations(specs.map((c) => withOrigin(c, code)), cases, { bothSenses: { E: true } });
+    const every = strengthSpecs(tables.every, present), labels = new Set(every.map((c) => c.label));
+    const steel = tables.steel ? strengthSpecs(tables.steel, present).filter((c) => !labels.has(c.label)) : [];
+    return [...written(every), ...written(steel).map((c) => ({ ...c, steel: true as const }))];
   } catch (e) {
     if (!(e instanceof EngineMessageError)) {
       if (!engineFailureMessage(e)) throw e;
@@ -163,16 +192,18 @@ const IMPOSED = new Set(['L', 'Lr', 'S', 'R']), RELIEVING = new Set(['W', 'Wa', 
 
 /**
  * What the code asks of a project that already stands on its combinations: the ones that take a loaded case left out, and the ones it has only with the wind or the
- * temperature, only with the imposed loads, or only with some variable action.
+ * temperature, only with the imposed loads, or only with some variable action, and the ones of its steel where it has none of them.
  */
-export function askedBeside(asked: readonly CaseCombination[], active: readonly LoadCombination[], left: ReadonlySet<number>): CaseCombination[] {
+export function askedBeside(asked: ReadonlyArray<CaseCombination & { steel?: true }>, active: readonly LoadCombination[], left: ReadonlySet<number>): CaseCombination[] {
   const symbol = new Map(modelStore.loadCases.map((c) => [c.id, symbolOfCase(c) ?? '']));
   const without = (sum: ReadonlyMap<number, number>, gone: ReadonlySet<string>) => [...sum].filter(([id]) => !gone.has(symbol.get(id) ?? '')).map(([caseId, factor]) => ({ caseId, factor }));
   const relieved = new Set(active.filter((c) => codeWritten(c) && isLinear(c)).flatMap((c) => {
     const sum = factorsByCase(c.factors);
     return [IMPOSED, RELIEVING, new Set<string>(VARIABLE)].map((gone) => without(sum, gone)).filter((rest) => rest.length < sum.size).map((rest) => factorsKey(rest));
   }));
-  return asked.filter((c) => c.factors.some((f) => f.factor !== 0 && left.has(f.caseId)) || relieved.has(factorsKey(c.factors)));
+  const names = new Set(active.filter((c) => codeWritten(c) && !c.nameTyped).map((c) => c.name));
+  const steel = !asked.some((c) => c.steel && names.has(c.name));
+  return asked.filter((c) => (steel && c.steel) || c.factors.some((f) => f.factor !== 0 && left.has(f.caseId)) || relieved.has(factorsKey(c.factors)));
 }
 
 /** Only where cases superpose: with P-Delta or one-way parts a share of two combinations is not the share of their effects. */

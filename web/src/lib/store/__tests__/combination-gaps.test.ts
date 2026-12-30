@@ -3,6 +3,8 @@
  * strength-level wind of CIRSOC 102-2025 (1,0 W), IS 456 Table 18, ABNT NBR 8681 (1,4 on both), and
  * NCh 3171 with its service-level wind (1,6 W).
  */
+import { STEEL_TABLE } from '../../codes/steel-tables';
+import { cythyeStrength } from '../../codes/turkey/cythye-combinations';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initSolver } from '../../engine/wasm-solver';
 import { EngineMessageError } from '../../codes/message';
@@ -23,14 +25,16 @@ beforeAll(async () => { await initSolver(); });
 
 const [D, L, W, E] = [1, 2, 3, 4];
 const COUNTRIES = ['AR', 'US', 'CL', 'PE', 'CO', 'MX', 'EC', 'BO', 'BR', 'ES', 'GB', 'DE', 'IT', 'TR', 'IN', 'ID', 'VN', 'BD', 'PK'];
-function project(country: string, loaded: readonly number[]): number {
+function project(country: string, loaded: readonly number[], of: 'concrete' | 'steel' = 'concrete'): number {
   setWorkingCountry(country);
   modelStore.clear(); historyStore.clear(); resultsStore.clear(); uiStore.analysisMode = 'pro';
   const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(0, 0, 4);
-  modelStore.addElement(a, b); modelStore.addSupport(a, 'fixed3d');
+  const bar = modelStore.addElement(a, b); modelStore.addSupport(a, 'fixed3d');
+  modelStore.updateElementMaterial(bar, material(of));
   load(b, loaded);
   return b;
 }
+const material = (of: 'concrete' | 'steel') => modelStore.addMaterial(of === 'steel' ? { name: 'S275', e: 210000, nu: 0.3, rho: 78.5, fy: 275 } : { name: 'H-25', e: 23500, nu: 0.2, rho: 25, fy: 25, fc: 25 } as never);
 function load(node: number, cases: readonly number[]): void {
   for (const c of cases) modelStore.addNodalLoad3D(node, c === W || c === E ? 10 : 0, 0, c === W || c === E ? 0 : -10, 0, 0, 0, c);
 }
@@ -136,8 +140,8 @@ describe('a load that comes after the code’s combinations', () => {
   it.each(COUNTRIES)('in %s, what its code asks with any of the variable actions not acting stays within what the button writes', (country) => {
     let seed = 7;
     const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    for (const types of [['L'], ['L', 'W'], ['L', 'E'], ['L', 'W', 'E'], ['L', 'Lr', 'W'], ['L', 'Lr', 'W', 'E']]) {
-      project(country, [D]);
+    for (const of of ['concrete', 'steel'] as const) for (const types of [['L'], ['L', 'W'], ['L', 'E'], ['L', 'W', 'E'], ['L', 'Lr', 'W'], ['L', 'Lr', 'W', 'E']]) {
+      project(country, [D], of);
       const ids = types.map((x) => (x === 'Lr' ? added('Lr') : { L, W, E }[x]!));
       load(NODE, ids.filter((id) => id <= E));
       const code = projectCombinationCode()!, cases = modelCombinationCases(modelStore.model).filter((c) => c.id === D || ids.includes(c.id));
@@ -145,15 +149,41 @@ describe('a load that comes after the code’s combinations', () => {
       const written = modelStore.combinations.map((c) => c.factors);
       const asked = ids.reduce<number[][]>((all, id) => [...all, ...all.map((x) => [...x, id])], [[]]).flatMap((gone) => {
         const acting = cases.filter((c) => !gone.includes(c.id));
-        return expandCombinations(code.strength({ present: presentSymbols(acting) }).combinations, acting, { bothSenses: { E: true } }).map((c) => ({ gone, name: c.name, factors: c.factors }));
+        const ci = { present: presentSymbols(acting) }, table = STEEL_TABLE[code.adapterId]?.steel;
+        const specs = [
+          ...code.strength(ci).combinations,
+          ...(of === 'steel' && table ? code.strength(ci, { codeInputs: { [code.adapterId]: { table } } } as never).combinations : []),
+          ...(of === 'steel' && country === 'TR' ? cythyeStrength(ci) : []),
+        ];
+        return expandCombinations(specs, acting, { bothSenses: { E: true } }).map((c) => ({ gone, name: c.name, factors: c.factors }));
       });
       for (let k = 0; k < 200; k++) {
-        const of = new Map([[D, 0.2 + random()], ...ids.map((id) => [id, 2 * random() - 1] as const)]);
-        const effect = (factors: ReadonlyArray<{ caseId: number; factor: number }>) => factors.reduce((sum, f) => sum + f.factor * (of.get(f.caseId) ?? 0), 0);
+        const size = new Map([[D, 0.2 + random()], ...ids.map((id) => [id, 2 * random() - 1] as const)]);
+        const effect = (factors: ReadonlyArray<{ caseId: number; factor: number }>) => factors.reduce((sum, f) => sum + f.factor * (size.get(f.caseId) ?? 0), 0);
         const all = written.map(effect), most = Math.max(0, ...all) + 1e-9, least = Math.min(0, ...all) - 1e-9;
-        for (const a of asked) expect(effect(a.factors) <= most && effect(a.factors) >= least, `${types} without ${a.gone}: ${a.name} = ${effect(a.factors)} outside ${least}…${most}`).toBe(true);
+        for (const a of asked) expect(effect(a.factors) <= most && effect(a.factors) >= least, `${of} ${types} without ${a.gone}: ${a.name} = ${effect(a.factors)} outside ${least}…${most}`).toBe(true);
       }
     }
+  });
+
+  it.each([
+    ['TR', ['0.9 D + 1.6 W', '1.2 D + 1.6 L', '1.2 D + 1.6 W', '1.2 D + 1.6 W + 1.0 L']],
+    ['PE', ['0.9 D + 1.3 W', '1.2 D + 1.3 W', '1.2 D + 1.3 W + 1.0 L', '1.2 D + 1.6 L']],
+    ['BR', ['1.35 D + 1.5 L', '1.35 D + 1.5 L + 0.84 W']],
+  ])('in %s, asks a steel structure standing on the concrete table for the ones of its steel code', (country, steel) => {
+    project(country, [D, L, W]);
+    useCodeCombinations();
+    settle();
+    expect(combinationGaps(), 'concrete').toEqual([]);
+    const was = modelStore.combinations.map((c) => JSON.stringify(c));
+    const steelwork = material('steel');
+    for (const e of modelStore.elements.values()) modelStore.updateElementMaterial(e.id, steelwork);
+    expect(missing()).toEqual(expect.arrayContaining(steel));
+    expect(combinationsHold()).toBeTruthy();
+    expect(useCodeCombinations()).toBeGreaterThan(0);
+    expect(modelStore.combinations.slice(0, was.length).map((c) => JSON.stringify(c)), 'what was there stays').toEqual(was);
+    settle();
+    expect(combinationGaps()).toEqual([]);
   });
 
   it.each(COUNTRIES)('in %s, a new case holds the design until a combination takes it, and the ones there stay', (country) => {

@@ -9,4 +9,6 @@ A load that arrives after the code's combinations are written is held too. A new
 
 Under ABNT NBR 8681 the generated combinations take every variable action at once: with a live load and wind in the project there is no `1.4 D + 1.4 L` without the wind, nor `1.0 D + 1.4 W` without the live load. Roof suction then lowers gravity, and the live load holds uplift down. E.060, NTC-Criterios, TS 500 and IS 456 have the dead load alone missing in the same way. PRO asks for the combinations without the action that relieves, also where the loads were generated automatically or by Stabileo AI, and the button adds them. Re-check projects in Brazil that have wind.
 
+With steel members in the model, PRO also asks for the combinations of the steel code where they are others: E.090 in Peru, NBR 8800 in Brazil, IS 800 in India and ÇYTHYE 5.3.1 in Türkiye, which takes the wind at 1.6 where TS 500 takes it at 1.3. Re-check steel projects in Türkiye that have wind.
+
 No result changes and no saved project is altered. Combinations written, renamed or edited by the user are kept and are not reported. Re-check projects with wind, an earthquake, or a code other than CIRSOC, ACI or ASCE 7 whose combinations were the starting ones.
