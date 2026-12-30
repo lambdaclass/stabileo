@@ -122,8 +122,9 @@ defmodule StabileoAi.Monitor.Settings do
   defp invalid("language", value), do: unless(value in @languages, do: "is not offered")
 
   defp invalid("operator", %{} = declared) do
-    unless declared != %{} and Enum.all?(declared, fn {name, value} -> declared?(name, value) end),
-      do: "is invalid"
+    unless declared != %{} and
+             Enum.all?(declared, fn {name, value} -> declared?(name, value) end),
+           do: "is invalid"
   end
 
   defp invalid("operator", _value), do: "is invalid"
