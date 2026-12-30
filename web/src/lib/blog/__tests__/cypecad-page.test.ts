@@ -1,11 +1,13 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PRICING } from '../../../../e2e/pricing-contract';
+import { PUBLIC_LOCALES } from '../../i18n/offered';
 import { SHEET_CODES } from '../../rc-sheets/types';
-import { cypecadAlternativePage } from '../pages/cypecad-alternative';
+import { findStandingPage } from '../pages';
 import type { Block } from '../types';
 import { SCREENSHOTS, webpSize } from './screenshot-files';
 
+const cypecadAlternativePage = findStandingPage('/cypecad-alternative')!;
 const LOCALES = (Object.keys(cypecadAlternativePage.i18n) as (keyof typeof cypecadAlternativePage.i18n)[]).filter((l) => cypecadAlternativePage.i18n[l]);
 const blocks = (l: (typeof LOCALES)[number]) => cypecadAlternativePage.i18n[l]!.blocks;
 const of = <K extends Block['k']>(l: (typeof LOCALES)[number], k: K) => blocks(l).filter((b): b is Extract<Block, { k: K }> => b.k === k);
@@ -35,12 +37,16 @@ describe('the CYPECAD page', () => {
   });
 
   it('gives the same number of exported sheets at the top and where it describes them', () => {
-    const counts = (text: string) => [...text.matchAll(/(\d+) (?:A1 sheets|láminas A1|pranchas A1|structural and rebar sheets|láminas de|pranchas de)/g)].map((m) => m[1]);
+    const inA1 = /(?<![A\d])(\d+)[^\d,.:;、A]{0,12}A1(?!\d)|A1[^\d,.:;、A]{0,8}(\d+)/g;
     for (const l of LOCALES) {
-      const lead = counts(cypecadAlternativePage.i18n[l]!.lead), body = of(l, 'p').flatMap((b) => counts(b.t));
-      expect(lead, l).toHaveLength(1);
-      expect(body, l).toEqual(lead);
+      const described = of(l, 'p').flatMap((b) => [...b.t.matchAll(inA1)].map((m) => m[1] ?? m[2]));
+      expect(described, l).toHaveLength(1);
+      expect(cypecadAlternativePage.i18n[l]!.lead.match(/\d+/g), l).toContain(described[0]);
     }
+  });
+
+  it('is translated into every language of the site', () => {
+    expect([...LOCALES].sort()).toEqual([...PUBLIC_LOCALES].sort());
   });
 
   it('has a hand calculation that gives each load, and loads that add up to the reactions', () => {
