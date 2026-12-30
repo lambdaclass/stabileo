@@ -10,7 +10,8 @@
  * Pure.
  */
 import { footingConcrete } from '../footing-layouts';
-import { developedLength, shapeWeight, type BarShape } from '../shape';
+import { developedLength, fromCoil, shapeWeight, type BarShape } from '../shape';
+import { discArea } from '../round/geometry';
 import { buildSchedule } from './stock';
 import { columnFamily } from './pieces';
 import type { BeamRow } from '../beam-row';
@@ -25,7 +26,8 @@ import { STOCK_LENGTH, type BendingSchedule } from './schedule';
 
 export interface OrderRows { line: readonly LineLayout[]; beam?: readonly BeamRow[]; column: readonly ColumnRow[]; slab: readonly SlabRow[]; wall: readonly WallRow[]; footing?: readonly FootingRow[]; stair?: readonly StairRow[] }
 
-export interface OrderBars { dia: number; kg: number; withWaste: number; stockBars: number }
+/** `coil`: the part of `withWaste` that comes in coil, for spirals, kg. */
+export interface OrderBars { dia: number; kg: number; withWaste: number; stockBars: number; coil?: number }
 
 export interface OrderLevel {
   level: string;
@@ -58,7 +60,7 @@ const stairArea = (r: StairRow): number => {
 export function concreteOf(rows: OrderRows): Array<{ family: SheetFamily; level: string; m3: number }> {
   return [
     ...rows.line.map((l) => ({ family: 'beam' as const, level: l.level ?? '', m3: l.spans.reduce((t, s) => t + s.b * s.h * Math.max(0, s.x1 - s.x0), 0) })),
-    ...rows.column.map((r) => ({ family: columnFamily(r), level: r.level ?? '', m3: r.b * r.h * r.length })),
+    ...rows.column.map((r) => ({ family: columnFamily(r), level: r.level ?? '', m3: (r.demand?.round ? discArea(r.b) : r.b * r.h) * r.length })),
     ...rows.slab.map((r) => ({ family: 'slab' as const, level: r.level ?? '', m3: r.lx * r.ly * r.h })),
     ...rows.wall.map((r) => ({ family: 'wall' as const, level: r.level ?? '', m3: r.length * r.height * r.thickness })),
     ...[...new Map(rows.wall.filter((r) => r.pier).map((r) => [r.pier!.key, { family: 'wall' as const, level: r.level ?? '', m3: -r.pier!.shared }])).values()],
@@ -69,9 +71,9 @@ export function concreteOf(rows: OrderRows): Array<{ family: SheetFamily; level:
 
 /** The order by level, the levels in `order` first, and its total. */
 export function purchaseOrder(rows: OrderRows, s: BendingSchedule, order: readonly string[] = []): PurchaseOrder {
-  type Pour = { concrete: number; byFamily: OrderLevel['byFamily']; byDia: Map<number, number>; pieces: Array<{ shape: BarShape; count: number }> };
+  type Pour = { concrete: number; byFamily: OrderLevel['byFamily']; byDia: Map<number, number>; coils: Map<number, number>; pieces: Array<{ shape: BarShape; count: number }> };
   const at = new Map<string, Pour>();
-  const of = (level: string) => { let v = at.get(level); if (!v) { v = { concrete: 0, byFamily: {}, byDia: new Map(), pieces: [] }; at.set(level, v); } return v; };
+  const of = (level: string) => { let v = at.get(level); if (!v) { v = { concrete: 0, byFamily: {}, byDia: new Map(), coils: new Map(), pieces: [] }; at.set(level, v); } return v; };
   const fam = (v: ReturnType<typeof of>, f: SheetFamily) => (v.byFamily[f] ??= { concrete: 0, kg: 0 });
   for (const c of concreteOf(rows)) { const v = of(c.level); v.concrete += c.m3; fam(v, c.family).concrete += c.m3; }
   const unlapped: OrderUnlapped[] = [];
@@ -79,16 +81,18 @@ export function purchaseOrder(rows: OrderRows, s: BendingSchedule, order: readon
     const v = of(e.level ?? '');
     for (const m of e.marks) {
       const length = developedLength(m.shape);
-      if (!m.shape.laps && length > STOCK_LENGTH + 1e-9) unlapped.push({ level: e.level ?? '', element: e.name, dia: m.shape.dia, length });
+      const coiled = fromCoil(m.shape);
+      if (!coiled && !m.shape.laps && length > STOCK_LENGTH + 1e-9) unlapped.push({ level: e.level ?? '', element: e.name, dia: m.shape.dia, length });
       const kg = shapeWeight(m.shape, m.count);
       v.byDia.set(m.shape.dia, (v.byDia.get(m.shape.dia) ?? 0) + kg);
       fam(v, e.family).kg += kg;
-      v.pieces.push({ shape: m.shape, count: m.count });
+      if (coiled) v.coils.set(m.shape.dia, (v.coils.get(m.shape.dia) ?? 0) + kg);
+      else v.pieces.push({ shape: m.shape, count: m.count });
     }
   }
   const cut = (v: Pour) => new Map(buildSchedule(v.pieces.map((p, i) => ({ mark: `${i}`, diameterMm: p.shape.dia, cuttingLength: developedLength(p.shape), quantity: p.count, shape: '', massKg: 0, ...(p.shape.laps ? { pieces: p.shape.laps.count + 1 } : {}) })), STOCK_LENGTH).byDiameter.map((d) => [d.diameterMm, d.stockBars]));
-  const levelOf = (level: string, v: Pick<Pour, 'concrete' | 'byFamily' | 'byDia'>, cuts: ReadonlyMap<number, number>): OrderLevel => {
-    const bars = [...v.byDia].sort((a, b) => a[0] - b[0]).map(([dia, kg]) => { const withWaste = kg * (1 + s.waste); return { dia, kg, withWaste, stockBars: Math.max(cuts.get(dia) ?? 0, Math.ceil(withWaste / stockBarKg(dia) - 1e-9)) }; });
+  const levelOf = (level: string, v: Pick<Pour, 'concrete' | 'byFamily' | 'byDia' | 'coils'>, cuts: ReadonlyMap<number, number>): OrderLevel => {
+    const bars = [...v.byDia].sort((a, b) => a[0] - b[0]).map(([dia, kg]) => { const withWaste = kg * (1 + s.waste), coil = (v.coils.get(dia) ?? 0) * (1 + s.waste); return { dia, kg, withWaste, stockBars: Math.max(cuts.get(dia) ?? 0, Math.ceil((withWaste - coil) / stockBarKg(dia) - 1e-9)), ...(coil > 0 ? { coil } : {}) }; });
     const kg = bars.reduce((t, b) => t + b.kg, 0);
     return { level, concrete: v.concrete, byFamily: v.byFamily, kg, withWaste: kg * (1 + s.waste), bars, ratio: v.concrete > 1e-9 ? kg / v.concrete : null };
   };
@@ -96,10 +100,11 @@ export function purchaseOrder(rows: OrderRows, s: BendingSchedule, order: readon
   const levels = [...at].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0], undefined, { numeric: true })).map(([l, v]) => levelOf(l, v, cut(v)));
   const ordered = new Map<number, number>();
   for (const l of levels) for (const b of l.bars) ordered.set(b.dia, (ordered.get(b.dia) ?? 0) + b.stockBars);
-  const all = { concrete: 0, byFamily: {} as OrderLevel['byFamily'], byDia: new Map<number, number>() };
+  const all = { concrete: 0, byFamily: {} as OrderLevel['byFamily'], byDia: new Map<number, number>(), coils: new Map<number, number>() };
   for (const [, v] of at) {
     all.concrete += v.concrete;
     for (const [d, kg] of v.byDia) all.byDia.set(d, (all.byDia.get(d) ?? 0) + kg);
+    for (const [d, kg] of v.coils) all.coils.set(d, (all.coils.get(d) ?? 0) + kg);
     for (const [f, x] of Object.entries(v.byFamily) as Array<[SheetFamily, { concrete: number; kg: number }]>) { const t = (all.byFamily[f] ??= { concrete: 0, kg: 0 }); t.concrete += x.concrete; t.kg += x.kg; }
   }
   return { levels, total: levelOf('', all, ordered), waste: s.waste, stockLength: STOCK_LENGTH, unlapped };
@@ -108,11 +113,16 @@ export function purchaseOrder(rows: OrderRows, s: BendingSchedule, order: readon
 export const unlappedLines = (o: PurchaseOrder, tr: (k: string, p?: Record<string, string | number>) => string, fmt: (v: number, d: number) => string): string[] =>
   o.unlapped.map((u) => tr('rcSheets.order.unlapped', { element: u.element, dia: u.dia, length: fmt(u.length, 2), stock: o.stockLength }));
 
+const barLines = (o: PurchaseOrder, bars: readonly OrderBars[], tr: (k: string, p?: Record<string, string | number>) => string, fmt: (v: number, d: number) => string): string[] => bars.flatMap((b) => [
+  ...(b.stockBars > 0 ? [`  ${tr('rcSheets.order.barsLine', { n: b.stockBars, dia: b.dia, length: o.stockLength, kg: fmt(b.withWaste - (b.coil ?? 0), 0) })}`] : []),
+  ...(b.coil ? [`  ${tr('rcSheets.order.coilLine', { dia: b.dia, kg: fmt(b.coil, 0) })}`] : []),
+]);
+
 /** The order as text to paste in a message: each level's concrete and its stock bars by diameter. */
 export function orderText(o: PurchaseOrder, tr: (k: string, p?: Record<string, string | number>) => string, fmt: (v: number, d: number) => string): string {
   const level = (l: OrderLevel) => [
     `${l.level || '—'}: ${tr('rcSheets.order.concreteLine', { m3: fmt(l.concrete, 2) })}`,
-    ...l.bars.map((b) => `  ${tr('rcSheets.order.barsLine', { n: b.stockBars, dia: b.dia, length: o.stockLength, kg: fmt(b.withWaste, 0) })}`),
+    ...barLines(o, l.bars, tr, fmt),
   ].join('\n');
-  return [...o.levels.map(level), '', `${tr('rcSheets.order.total')}: ${tr('rcSheets.order.concreteLine', { m3: fmt(o.total.concrete, 2) })}`, ...o.total.bars.map((b) => `  ${tr('rcSheets.order.barsLine', { n: b.stockBars, dia: b.dia, length: o.stockLength, kg: fmt(b.withWaste, 0) })}`), tr('rcSheets.order.wasteNote', { waste: fmt(o.waste * 100, 0) }), ...unlappedLines(o, tr, fmt)].join('\n');
+  return [...o.levels.map(level), '', `${tr('rcSheets.order.total')}: ${tr('rcSheets.order.concreteLine', { m3: fmt(o.total.concrete, 2) })}`, ...barLines(o, o.total.bars, tr, fmt), tr('rcSheets.order.wasteNote', { waste: fmt(o.waste * 100, 0) }), ...unlappedLines(o, tr, fmt)].join('\n');
 }

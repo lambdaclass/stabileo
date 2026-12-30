@@ -15,24 +15,24 @@ const LABELS: Record<Topic, string> = {
   minimum: 'rhoMin barDia colMinBar colBarMin',
   sag: 'deflection deflectionDepth deflLong deflNoTable',
   cracks: 'crack',
-  fit: 'fitBottom fitTop colSpacing colMaxPitch colCornerLargest longList',
-  stirrups: 'stirrupSpacing heldSpacing heldDia stirrupLegs wideLegs transverseMin linkMin legs',
+  fit: 'fitBottom fitTop colSpacing colMaxPitch colCornerLargest longList lapDia',
+  stirrups: 'stirrupSpacing seisBeamHoops heldSpacing heldDia stirrupLegs wideLegs transverseMin linkMin legs',
   ties: 'tieSpacing tieDia tieList crossties',
-  size: 'colMinSide colSize mainCover',
+  size: 'beamSize colMinSide colSize mainCover',
   slender: 'slenderMax slenderness ncr secondOrderLimit swayStable slenderLimit slender90 unsupported',
 };
 const TOPIC = new Map(TOPICS.flatMap((topic) => LABELS[topic].split(' ').map((key) => [key, topic] as const)));
 
-/** Side bars, which the page asks for beside the drawing and does not place. */
-const SIDE_BARS = new Set(['skin', 'sideBars', 'skinNotDrawn']);
+/** Side bars, which the page names beside the drawing. */
+const SIDE_BARS = new Set(['skin', 'sideBars']);
 /** What follows from other checks, and what to call it when none of them fails: bending and shear together, and no set of bars being enough. */
 const FOLLOWS = new Map<string, Topic>([['everyCombo', 'bending'], ['concurrentBeamStations', 'bending'], ['colNoLayout', 'fit']]);
 /** The steel a face needs, for its strength or as the minimum. */
 const NEEDED = new Set(['minBottom', 'minTop']);
 /** Laps, torsion, and answers that the page gave nothing to read. */
-const OUTSIDE = new Set(['colSpliceC', 'colSpliceT', 'colLap', 'deflectionNoService', 'crackNoService', 'torsionNeglect', 'torsionMin', 'torsionMinOnly', 'torsionCompat', 'al', 'alSpacing', 'alDia']);
+const OUTSIDE = new Set(['colSpliceC', 'colSpliceT', 'colSpliceTension', 'colLap', 'deflectionNoService', 'crackNoService', 'torsionNeglect', 'torsionMin', 'torsionMinOnly', 'torsionCompat', 'al', 'alSpacing', 'alDia']);
 
-/** The name of a verification without its code: `rcSheets.ts500.u.barDia` and `rcSheets.v.barDia` are both `barDia`. */
+/** The name of a verification without its code: `rcSheets.nbr6118.u.barDia` and `rcSheets.v.barDia` are both `barDia`. */
 const keyOf = (label: string) => label.replace(/^rcSheets\.(?:[a-z0-9]+\.)?[uv]\./, '').replace(/\..*$/, '');
 
 /** The topic of a verification; null for one that is not about this member, undefined for one the page does not know. */
@@ -41,8 +41,6 @@ export function topicOf(label: string): Topic | null | undefined {
   if (NEEDED.has(key)) return 'minimum';
   return OUTSIDE.has(key) || SIDE_BARS.has(key) || FOLLOWS.has(key) ? null : TOPIC.get(key);
 }
-
-export const asksSideBars = (lines: readonly CheckLine[]) => lines.some((l) => SIDE_BARS.has(keyOf(l.label)));
 
 /** One check per topic, its worst, the failing ones first and then the most used. A failing check the page does not know still fails. */
 export function gather(lines: readonly CheckLine[], more: readonly Check[] = []): Check[] {

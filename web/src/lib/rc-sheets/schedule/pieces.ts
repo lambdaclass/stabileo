@@ -14,8 +14,10 @@ import { columnHoopShape, columnCrossTieShape } from '../column-tie-path';
 import { placedColumnTies, type ColumnRow } from '../column-row';
 import { CRANK_LIMIT, CRANK_SLOPE, lapOffset } from '../column-stack';
 import { wallJoint, type WallJointBar } from '../wall-joint';
+import { sideBarsPlaced } from '../side-bars';
 import { STOCK, above, columnBarPieces, columnDowel, columnStorey, runPieces, stockPieces, storeyBars, storeyRun, straightBar, type ColumnStorey } from '../column-run';
 import { columnTieLayout, confinedTieCount } from '../column-ties';
+import { roundHoop, spiralShape } from '../round/ties';
 import { SLAB_FACES, type SlabFace, type SlabRow } from '../slab-row';
 import { layerPositions, slabBarRun } from '../view-helpers';
 import type { LevelPlan, SlabPackage } from '../slab-plan';
@@ -34,7 +36,7 @@ import { closedHoop, crankedBar, crossTie, developedLength, hookLeg, hookedStrai
 import type { SheetCode, SheetFamily, Stirrups } from '../types';
 import type { StairBarRole, StairRow } from '../stair-row';
 
-export type PieceKind = LineBar['kind'] | 'stirrup' | 'stirrupTie' | 'hanger' | 'column' | 'cranked' | 'dowel' | 'hoop' | 'crossTie'
+export type PieceKind = LineBar['kind'] | 'side' | 'stirrup' | 'stirrupTie' | 'hanger' | 'column' | 'cranked' | 'dowel' | 'hoop' | 'spiral' | 'crossTie'
   | 'slabBottom' | 'slabTop' | 'vertical' | 'boundary' | 'horizontal' | 'ubar' | 'wallTie' | 'footingX' | 'footingY' | 'footingTop' | 'footingPunch' | 'pileBar' | 'pileHoop' | 'punchingLeg'
   | 'stairMain' | 'stairLanding' | 'stairTop' | 'stairDist' | 'openingBar' | 'ribBottom' | 'ribTop' | 'couplingDiagonal';
 
@@ -121,7 +123,7 @@ function stirrupPieces(line: LineLayout, R: BendRules): Piece[] {
 }
 
 function linePieces(line: LineLayout, R: BendRules): ScheduleElement {
-  const bars: Piece[] = line.bars.flatMap(b => {
+  const bars = line.bars.flatMap((b): Piece[] => {
     if (!b.shape.laps) return [{ kind: b.kind, count: b.bars.count, shape: b.shape, elevation: b.mark }];
     const cuts = lineBarCuts(line, b);
     if (!cuts) throw new Error('rcSheets.bbs.unresolvedCuts');
@@ -129,10 +131,12 @@ function linePieces(line: LineLayout, R: BendRules): ScheduleElement {
       kind: b.kind, count: c.bars, shape, elevation: b.mark + '.' + (index + 1) + '.' + (part + 1),
     })));
   });
+  for (const s of line.sides ?? []) s.cuts.forEach((shape, part) => bars.push({ kind: 'side', count: s.count, shape, elevation: s.cuts.length > 1 ? `${s.mark}.1.${part + 1}` : s.mark }));
   return { key: line.key, name: line.name, level: line.level, family: 'beam', fabricationBlock: line.verifications?.find(v => !v.ok && (v.label === 'rcSheets.v.lineFit' || v.label === 'rcSheets.v.lineSplices' || v.label === 'rcSheets.s.lineCutoff'))?.label, pieces: [...bars, ...stirrupPieces(line, R)] };
 }
 
 const columnDias = (r: ColumnRow): Array<{ dia: number; count: number }> => {
+  if (r.adopted.ring) return [{ dia: r.adopted.corner, count: r.adopted.ring }];
   const a = r.adopted, m = new Map<number, number>();
   const add = (dia: number, n: number) => { if (n > 0 && dia > 0) m.set(dia, (m.get(dia) ?? 0) + n); };
   add(a.corner, 4); add(a.dx, 2 * a.nx); add(a.dy, 2 * a.ny);
@@ -167,7 +171,13 @@ function columnPieces(rows: readonly ColumnRow[], r: ColumnRow, o: PieceOptions,
   if (s.dowels) for (const { dia, count } of columnDias(r)) pieces.push({ kind: 'dowel', count, shape: columnDowel(r, s.down, dia, R, o.code).shape });
   const t = r.adopted.tieDia;
   const layout = columnTieLayout(r, o.code, { endZones: o.endZones });
-  const n = layout.ties.length, nc = confinedTieCount(layout);
+  const n = layout.ties.length, nc = confinedTieCount(layout), element = { key: r.key, name: r.pier ? `${r.pier.name} (${r.name})` : r.name, level: r.level, family: columnFamily(r), pieces };
+  if (r.adopted.ring) {
+    const a = { ...r.adopted, eurocodeBends: R.eurocodeBends };
+    if (layout.spiral) pieces.push({ kind: 'spiral', count: 1, shape: spiralShape(r.b, a, r.cover, layout.spiral.to - layout.spiral.from, r.winding?.anchor) });
+    if (n) pieces.push({ kind: 'hoop', count: n, shape: roundHoop(r.b, a, r.cover, R).shape });
+    return element;
+  }
   const plain = placedColumnTies(r, false, R);
   pieces.push({ kind: 'hoop', count: n, shape: columnHoopShape(plain.hoop, t, R) });
   const append = (ties: typeof plain.crossties, count: number) => {
@@ -175,7 +185,7 @@ function columnPieces(rows: readonly ColumnRow[], r: ColumnRow, o: PieceOptions,
   };
   append(plain.crossties, n - nc);
   if (nc) append(placedColumnTies(r, true, R).crossties, nc);
-  return { key: r.key, name: r.pier ? `${r.pier.name} (${r.name})` : r.name, level: r.level, family: columnFamily(r), pieces };
+  return element;
 }
 
 export function slabLayerHeight(h: number, f: SlabFace, a: Record<SlabFace, { dia: number }>, cover: number): number {
@@ -351,14 +361,15 @@ export function openingPieces(r: WallRow, R: BendRules): Piece[] {
   });
 }
 
-/** A lintel's bars: its top and bottom bars straight across its opening and into the piers by the wall's tension lap, and its closed stirrups. */
+/** A lintel's bars: its top, bottom and side bars straight across its opening and into the piers by the wall's tension lap, and its closed stirrups. */
 export function lintelPieces(r: WallRow, R: BendRules): Piece[] {
   return (r.lintels ?? []).flatMap((l) => {
     const length = l.demand.length + 2 * r.hLap;
     const st = l.adopted.stirrups, d = st.dia / 1000;
-    const n = Math.floor(l.demand.length / st.spacing) + 1;
+    const n = Math.floor(l.demand.length / st.spacing) + 1, sides = sideBarsPlaced(l.adopted);
     return [
       ...[...l.adopted.bottom, ...l.adopted.top].map((g) => ({ kind: 'continuous' as const, count: g.count, shape: straightBar(length, g.dia, R) })),
+      ...(sides.perSide > 0 ? [{ kind: 'side' as const, count: 2 * sides.perSide, shape: straightBar(length, sides.dia, R) }] : []),
       { kind: 'stirrup' as const, count: n, shape: hoop(l.demand.b - 2 * r.cover - d, l.demand.h - 2 * r.cover - d, st.dia, R) },
       ...(l.diagonal ? [{ kind: 'couplingDiagonal' as const, count: 2 * l.diagonal.bars, shape: straightBar(l.diagonal.length, l.diagonal.dia, R) }] : []),
     ];

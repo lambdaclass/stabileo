@@ -329,7 +329,7 @@ export default {
     inUse: 'Em uso',
     share: 'Taxa de armadura',
     steelAmount: 'Aço',
-    sideBars: 'Com esta altura, a norma também pede barras finas nas faces laterais. Elas não estão desenhadas nem contadas.',
+    sideBars: 'Com esta altura, a norma também pede barras nas faces laterais: {bars} em cada uma.',
     curve: 'Custo para cada altura',
     score: 'Economia',
     'about.score': 'O custo da altura mais barata encontrada com esta largura, dividido pelo custo da sua. Conta concreto, aço e fôrma, em que um metro quadrado vale um quarto de metro cúbico de concreto.',

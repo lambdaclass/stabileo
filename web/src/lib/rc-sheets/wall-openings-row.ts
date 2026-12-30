@@ -15,13 +15,14 @@ const OPENING_BAR_MM = 16;
 /**
  * ACI 318-19 and CIRSOC 201-2025 §11.7.5.1: round a door or window, besides the distributed steel,
  * two No. 5 bars where the wall has two curtains each way, one where it has one, developed past the
- * corners. EN 1992-1-1 and TS 500 state no such bars; the sheets give the same as a criterion so an
- * opening is never left with only the steel it interrupted. `extend` is the code's own tension lap
+ * corners; TS 500 12.1 asks the same two Ø16 at every edge, 40Ø past it. EN 1992-1-1 states no such
+ * bars; the sheets give the same as a criterion so an opening is never left with only the steel it interrupted. `extend` is the code's own tension lap
  * of the wall's horizontal bars, which is no shorter than their development.
  */
 export function openingBars(code: SheetCode, curtains: 1 | 2, diameters: readonly number[], extend: number): OpeningBars {
   const sorted = [...diameters].sort((a, b) => a - b);
   const dia = sorted.find((d) => d >= OPENING_BAR_MM) ?? sorted[sorted.length - 1] ?? OPENING_BAR_MM;
+  if (code === 'ts500-2000') return { perSide: 2, dia, extend: Math.max(extend, 0.04 * dia), clause: '12.1' };
   const clause = ACI_LIKE.has(code) ? '§11.7.5.1' : aci08SetOf(code)?.ref('14.3.7') ?? withCriterion('ACI 318-19 §11.7.5.1');
   return { perSide: curtains === 2 ? 2 : 1, dia, extend: Math.max(extend, 0.6), clause };
 }

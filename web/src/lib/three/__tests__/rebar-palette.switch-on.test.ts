@@ -9,7 +9,7 @@ import { toneColour } from '../rebar-3d-layer';
 import { ghostColour } from '../rebar-ghost-layer';
 import { asFoundation, type Rebar3d, type RebarTone } from '../../rc-sheets/rebar-3d';
 
-const TONES: RebarTone[] = ['continuous', 'support', 'span', 'bent', 'stirrup', 'column', 'tie', 'dowel', 'bottomX', 'bottomY', 'topX', 'topY', 'vertical', 'horizontal', 'ubar', 'wallTie', 'footingX', 'footingY', 'footingTop', 'strapMain', 'strapStirrup'];
+const TONES: RebarTone[] = ['continuous', 'support', 'span', 'bent', 'side', 'stirrup', 'column', 'tie', 'dowel', 'bottomX', 'bottomY', 'topX', 'topY', 'vertical', 'horizontal', 'ubar', 'wallTie', 'footingX', 'footingY', 'footingTop', 'strapMain', 'strapStirrup'];
 const dist = (a: THREE.Color, b: THREE.Color) => Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
 
 describe('the 3D bars\' colours', () => {

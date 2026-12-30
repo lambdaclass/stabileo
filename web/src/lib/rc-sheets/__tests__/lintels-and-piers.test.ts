@@ -6,7 +6,10 @@ import { render } from 'svelte/server';
 import RcSlabOpenings from '../../../components/pro/rc-sheets/RcSlabOpenings.svelte';
 import { barArea } from '../bars';
 import { lintelPieces } from '../schedule/pieces';
-import type { BeamRow } from '../beam-row';
+import RcWallOpenings from '../../../components/pro/rc-sheets/RcWallOpenings.svelte';
+import { makeFmt } from '../format';
+import { sideBarsPlaced } from '../side-bars';
+import type { BeamContext, BeamDemand, BeamRow } from '../beam-row';
 import type { WallRow } from '../wall-row';
 import { rulesFor } from '../codes';
 
@@ -35,6 +38,22 @@ describe('a coupling beam that needs diagonal bars', () => {
 
   it('with a small shear, takes none and is the beam its row designs', () => {
     expect(couplingLines(row(50), { code: 'aci318-19', ...opts })).toEqual({ lines: [] });
+  });
+});
+
+describe('a lintel deep enough for skin bars', () => {
+  const env = (x: number, pos: number) => ({ x, pos: { value: pos, source: { combo: 'U', x } }, neg: { value: 0, source: { combo: 'U', x } }, nPos: 0, nNeg: 0 });
+  const demand = { key: 'wall:1:l0', name: 'L0', length: 2, b: 0.25, h: 1.2, start: env(0, 0), span: env(1, 200), end: env(2, 0), negAny: { value: 0 }, nNegAny: 0, vu: { value: 150 }, nAtV: 0, tu: { value: 0 }, combos: [] } as unknown as BeamDemand;
+  it.each(['aci318-19', 'en1992-1-1', 'nsr10-c-2010'] as const)('%s: schedules them on both sides and draws them in its section', (code) => {
+    const lintel = rulesFor(code).beamRow(demand, { mat: { fc: 25, fy: 420 }, cover: 0.03, stirrupDia: 8, diameters: [10, 12, 16, 20, 25], torsion: 'equilibrium' } as unknown as BeamContext, undefined, makeFmt('.'));
+    const { perSide, dia } = sideBarsPlaced(lintel.adopted), wall = { name: 'M1', demand: { openings: [] }, length: 4, height: 3, lintels: [lintel], hLap: 0.6, cover: 0.03 } as unknown as WallRow;
+    expect(perSide).toBeGreaterThan(0);
+    const side = lintelPieces(wall, rulesFor(code).bends).filter((p) => p.kind === 'side');
+    expect(side).toHaveLength(1);
+    expect(side[0]).toMatchObject({ count: 2 * perSide, shape: { dia } });
+    expect(side[0]!.shape.pts.at(-1)![0] - side[0]!.shape.pts[0]![0]).toBeCloseTo(2 + 2 * 0.6, 9);
+    const html = render(RcWallOpenings, { props: { row: wall } }).body;
+    expect(html.match(/data-side="true"/g)).toHaveLength(2 * perSide);
   });
 });
 

@@ -53,6 +53,10 @@ export interface Aci08Set {
   /** The least f'c and the most fy it admits, MPa. */
   materials?: { fcMin: number; fyMax: number };
   ntc?: NtcRules;
+  /** A round section in a spiral: φ in compression, the share of φ·Po it takes, and where it differs, the most clear distance between turns, m, the share of the aggregate and the turns that anchor an end. */
+  spiral: { phi: number; cap: number; clear?: number; aggregate?: number; turns?: number };
+  /** The least bars inside circular ties. */
+  ringBars: number;
 }
 
 export interface EndHoops { lo: number; so: number; clause: string }
@@ -81,7 +85,7 @@ const ACI_318_08 = {
   walls: 'aci', phiTies: 0.65, phiShear: 0.75, phiByAxial: false,
   minSteel: { root: 0.25, flat: 1.4 },
   shrinkage: (fy) => (fy < 420 - 1 ? 0.002 : Math.max(0.0014, 0.0018 * 420 / Math.max(fy, 420))),
-  meshMax: 0.45, distribution: 5, crack: 'spacing',
+  meshMax: 0.45, distribution: 5, crack: 'spacing', spiral: { phi: 0.75, cap: 0.85 }, ringBars: 4,
   development: { good: [2.1, 1.7], poor: [1.4, 1.1] }, weakLap: 4 / 3,
   swayIndex: 0.05, cmMin: 0, secondOrder: { most: 1.4, of: 'moment', clause: '10.10.2.1' }, cutWithStirrups: true, crackedInertia: false,
   load: { wu: (d, l) => Math.max(1.4 * d, 1.2 * d + 1.6 * l), formula: 'max(1,4D; 1,2D + 1,6L)', clause: '9.2.1' },
@@ -90,7 +94,7 @@ const ACI_318_08 = {
 const numbered = (prefix: string) => (clauses: string): string => clauses.split(', ').map((x) => x.replace(/^(Tabla )?(?=\d)/, (lead) => lead + prefix)).join(', ');
 
 export const NSR10_SET: Aci08Set = {
-  ...ACI_318_08, id: 'nsr10', ref: numbered('C.'), axialCap: 0.75, rhoMax: 0.04,
+  ...ACI_318_08, id: 'nsr10', ref: numbered('C.'), axialCap: 0.75, rhoMax: 0.04, spiral: { phi: 0.75, cap: 0.8 },
   tieDia: (dia) => (dia <= 32 ? 10 : 12),
   tieText: 'db ≤ 32 → Ø10; > 32 → Ø12',
   load: { ...ACI_318_08.load, clause: 'B.2.4' },
@@ -191,8 +195,8 @@ export function ldOf(t: Pick<Aci08Mat, 'fc' | 'fy' | 'set'>, dia: number, over30
   return Math.max(300, t.fy * (over300 ? 1.3 : 1) * dia / (k * rootFc(t.fc))) / 1000;
 }
 
-/** 12.5.2, with no reduction of 12.5.3. */
-export const ldhOf = (t: Pick<Aci08Mat, 'fc' | 'fy'>, dia: number): number => Math.max(0.24 * t.fy / rootFc(t.fc) * dia, 8 * dia, 150) / 1000;
+/** 12.5.2; `covered`, with 12.5.3(a)'s 0.7 for 65 mm of concrete either side of the hook's plane and 50 mm behind the tail of a 90° one. */
+export const ldhOf = (t: Pick<Aci08Mat, 'fc' | 'fy'>, dia: number, covered = false): number => Math.max(0.24 * t.fy / rootFc(t.fc) * dia * (covered && dia <= 36 ? 0.7 : 1), 8 * dia, 150) / 1000;
 
 /** 12.3.2. */
 export const ldcOf = (t: Pick<Aci08Mat, 'fc' | 'fy'>, dia: number): number => Math.max(0.24 * t.fy / rootFc(t.fc) * dia, 0.043 * t.fy * dia, 200) / 1000;

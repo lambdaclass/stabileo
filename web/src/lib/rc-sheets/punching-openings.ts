@@ -1,6 +1,5 @@
 import { ec2SetOf } from './ec2/basis';
 import { check, type SheetCode } from './types';
-import { withCriterion } from './criteria';
 import { aci08SetOf } from './aci318-08/basis';
 import type { PunchingRow } from './punching-row';
 
@@ -9,12 +8,11 @@ type P2 = { x: number; y: number };
 /**
  * How near a column an opening has to be to take part of its control perimeter, and the clause:
  * ACI 318-19 and CIRSOC 201-2025 §22.6.4.3, within 4h of the column face; EN 1992-1-1 and
- * BS EN 1992-1-1 §6.4.2(3), within 6d of the loaded area; TS 500 states none, and the sheets take
- * ACI's as a criterion.
+ * BS EN 1992-1-1 §6.4.2(3), within 6d of the loaded area; TS 500 8.3.1, within 5d of it.
  */
 export function openingReach(code: SheetCode, h: number, d: number): { reach: number; clause: string } {
   if (ec2SetOf(code)) return { reach: 6 * d, clause: '§6.4.2(3)' };
-  if (code === 'ts500-2000') return { reach: 4 * h, clause: withCriterion('ACI 318-19 §22.6.4.3') };
+  if (code === 'ts500-2000') return { reach: 5 * d, clause: '8.3.1' };
   if (code === 'is456-2000') return { reach: 10 * h, clause: '31.6.1.2' };
   if (code === 'nbr6118-2023') return { reach: 8 * d, clause: '19.5.2.6' };
   if (code === 'tcvn5574-2018') return { reach: 6 * h, clause: '8.1.6' };

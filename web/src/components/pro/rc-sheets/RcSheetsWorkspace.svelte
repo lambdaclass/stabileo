@@ -5,6 +5,7 @@
   import { t, tp, i18n, tpn } from '../../../lib/i18n';
   import { fullScreenWorkspace } from '../../../lib/store/fullscreen-workspace.svelte';
   import { extraBarsText } from '../../../lib/rc-sheets/line-geometry';
+  import { sidesLabel, sidesText } from '../../../lib/rc-sheets/side-bars';
   import { dowelsText } from '../../../lib/rc-sheets/footing-dowels';
   import { adoptAll, downloadRcSheets, type SheetRow, type SheetRows } from '../../../lib/store/rc-sheets.svelte';
   import { footingPreview } from '../../../lib/store/rc-sheets-footing-preview.svelte';
@@ -332,7 +333,7 @@
                 <td>{r.adopted.bottom.count} Ø{r.adopted.bottom.dia}</td>
                 <td>{r.adopted.top.count} Ø{r.adopted.top.dia}</td>
                 <td data-testid="rc-line-supports">{extra.supports}</td>
-                <td data-testid="rc-line-spans">{extra.spans}{#if r.bentNotes.length && !r.bars.some((b) => b.kind === 'bent')} <span class="dim" title={r.bentNotes.map((n) => tp(`rcSheets.line.noBent.${n.reason}`, { span: n.span !== undefined ? r.spans[n.span]?.name ?? '' : '', clause: n.clause ?? '' })).join(' ')} data-testid="rc-line-no-bent">{` · ${t('rcSheets.line.noBentShort')}`}</span>{/if}</td>
+                <td data-testid="rc-line-spans">{extra.spans}{#if r.bentNotes.length && !r.bars.some((b) => b.kind === 'bent')} <span class="dim" title={r.bentNotes.map((n) => tp(`rcSheets.line.noBent.${n.reason}`, { span: n.span !== undefined ? r.spans[n.span]?.name ?? '' : '', clause: n.clause ?? '' })).join(' ')} data-testid="rc-line-no-bent">{` · ${t('rcSheets.line.noBentShort')}`}</span>{/if}{#if r.sides?.length}<div class="dim" data-testid="rc-line-sides">{t('rcSheets.line.kind.side')}: {[...new Set(r.sides.map((x) => sidesText(x.perSide, x.dia)))].join(' · ')}</div>{/if}</td>
                 <td>{[...new Set((r.adopted.stirrups ?? []).map((x) => stirrupsLabel(x)))].join(' · ')}</td>
               {:else if r.family === 'beam'}
                 <td>{fmt(r.b * 100, 0)}×{fmt(r.h * 100, 0)}</td>
@@ -343,7 +344,7 @@
                 <td><span class="need">{f2(r.req.bottom)}</span> {groupsLabel(r.adopted.bottom)} <span class="dim">({f2(groupsArea(r.adopted.bottom))})</span></td>
                 <td><span class="need">{f2(r.req.top)}</span> {groupsLabel(r.adopted.top)} <span class="dim">({f2(groupsArea(r.adopted.top))})</span></td>
                 <td>{stirrupsLabel(r.adopted.stirrups)}</td>
-                <td>{r.req.torsionNeglected ? '—' : `${r.adopted.torsionLong ? groupsLabel([r.adopted.torsionLong]) : '—'} (${f2(r.req.al)})`}</td>
+                <td data-testid="rc-beam-sides">{sidesLabel(r.adopted.torsionLong, f2)}{#if !r.req.torsionNeglected}&nbsp;<span class="dim">({f2(r.req.al)})</span>{/if}</td>
               {:else if r.family === 'punching'}
                 <td data-testid="rc-punch-position">{r.position === 'interior' || r.position === 'edge' || r.position === 'corner' ? t(`rcSheets.punchPos.${r.position}`) : '—'}</td>
                 <td class="n">{f1(r.vu)}</td>

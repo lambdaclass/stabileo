@@ -1,0 +1,55 @@
+{
+  "id": "ts500-sheets-against-the-text",
+  "date": "2026-12-30",
+  "prs": [3197],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteBarSchedule",
+      "ts500Sheets"
+    ]
+  },
+  "quantities": [
+    "rc"
+  ],
+  "title": {
+    "en": "TS 500 reinforcement sheets checked against the text of the code",
+    "es": "Planillas de armado de TS 500 revisadas contra el texto de la norma",
+    "pt": "Planilhas de armadura da TS 500 conferidas com o texto da norma",
+    "de": "Bewehrungstabellen nach TS 500 am Text der Norm geprüft",
+    "fr": "Feuilles de ferraillage TS 500 vérifiées sur le texte de la norme",
+    "hu": "A TS 500 vasalási táblázatai a szabvány szövegéhez igazítva",
+    "tr": "TS 500 donatı tabloları standardın metnine göre düzeltildi",
+    "it": "Schede di armatura TS 500 verificate sul testo della norma",
+    "nl": "Wapeningsbladen volgens TS 500 getoetst aan de tekst van de norm",
+    "zh": "TS 500 配筋设计表按规范原文核对",
+    "ru": "Листы армирования по TS 500 сверены с текстом нормы",
+    "id": "Lembar penulangan TS 500 diperiksa terhadap teks standar",
+    "ja": "TS 500 の配筋シートを規準本文と照合",
+    "vi": "Bảng tính cốt thép TS 500 được đối chiếu với nguyên văn tiêu chuẩn",
+    "ko": "TS 500 배근 시트를 기준 원문과 대조",
+    "pl": "Arkusze zbrojenia TS 500 sprawdzone z tekstem normy"
+  },
+  "explanation": {
+    "en": "Design the TS 500 sheets again. Part of their rules came from ACI 318 and now follow the text of TS 500:2000. The punching force of slabs at edge and corner columns with a moment was read 16 to 35 % low. The ends of frame beams could have stirrups more than twice as far apart as 8.1.6 allows. Torsion between 48 and 100 % of the cracking torsion could be left without reinforcement. The least thickness of slabs was not checked. Columns, walls, flanges, anchorages, laps and deflections change too, some of them towards less steel.",
+    "es": "Volvé a dimensionar las planillas con TS 500. Parte de sus reglas venía de ACI 318 y ahora sigue el texto de TS 500:2000. La fuerza de punzonado de las losas en columnas de borde y de esquina con momento se leía entre 16 y 35 % por debajo. Los extremos de las vigas de pórtico podían tener estribos a más del doble de la separación que permite 8.1.6. La torsión entre el 48 y el 100 % de la de fisuración podía quedar sin armadura. El espesor mínimo de las losas no se verificaba. También cambian columnas, tabiques, alas, anclajes, empalmes y deformaciones, en algunos casos hacia menos acero.",
+    "pt": "Dimensione novamente as planilhas pela TS 500. Parte das regras vinha do ACI 318 e agora segue o texto da TS 500:2000. A força de punção das lajes em pilares de borda e de canto com momento era lida de 16 a 35 % abaixo. As extremidades das vigas de pórtico podiam ter estribos com mais do dobro do espaçamento que 8.1.6 permite. A torção entre 48 e 100 % da torção de fissuração podia ficar sem armadura. A espessura mínima das lajes não era verificada. Também mudam pilares, paredes, mesas, ancoragens, emendas e flechas, em alguns casos para menos aço.",
+    "de": "Bemessen Sie die Tabellen nach TS 500 erneut. Ein Teil ihrer Regeln stammte aus ACI 318 und folgt jetzt dem Text von TS 500:2000. Die Durchstanzkraft von Decken an Rand- und Eckstützen mit Moment wurde 16 bis 35 % zu niedrig angesetzt. An den Enden von Rahmenbalken konnten die Bügel mehr als doppelt so weit auseinanderliegen, wie 8.1.6 erlaubt. Torsion zwischen 48 und 100 % des Rissmoments konnte ohne Bewehrung bleiben. Die Mindestdicke der Decken wurde nicht geprüft. Auch Stützen, Wände, mitwirkende Breiten, Verankerungen, Stöße und Durchbiegungen ändern sich, teils zu weniger Stahl.",
+    "fr": "Dimensionnez à nouveau les feuilles selon TS 500. Une partie de leurs règles venait de l'ACI 318 et suit maintenant le texte de la TS 500:2000. L'effort de poinçonnement des dalles aux poteaux de rive et d'angle avec moment était lu de 16 à 35 % trop bas. Aux extrémités des poutres de portique, les étriers pouvaient être plus de deux fois plus espacés que ne le permet 8.1.6. Une torsion entre 48 et 100 % de la torsion de fissuration pouvait rester sans armature. L'épaisseur minimale des dalles n'était pas vérifiée. Les poteaux, voiles, tables, ancrages, recouvrements et flèches changent aussi, parfois vers moins d'acier.",
+    "hu": "Méretezze újra a TS 500 szerinti táblázatokat. Szabályaik egy része az ACI 318-ból származott, most a TS 500:2000 szövegét követik. A nyomatékkal terhelt szélső és sarokoszlopoknál a lemezek átszúródási erejét 16–35 %-kal alacsonyabbnak vették. A keretgerendák végein a kengyelek több mint kétszer olyan ritkán állhattak, mint amit a 8.1.6 enged. A repesztő csavarónyomaték 48 és 100 %-a közötti csavarás vasalás nélkül maradhatott. A lemezek legkisebb vastagságát semmi nem ellenőrizte. Az oszlopok, falak, fejlemezek, lehorgonyzások, toldások és lehajlások is változnak, néhol kevesebb acél felé.",
+    "tr": "TS 500 tablolarını yeniden tasarlayın. Kurallarının bir bölümü ACI 318’den alınmıştı; artık TS 500:2000 metnini izliyorlar. Moment aktaran kenar ve köşe kolonlarında döşemenin zımbalama kuvveti %16 ila %35 düşük okunuyordu. Çerçeve kirişlerinin uçlarında etriye aralığı 8.1.6’nın izin verdiğinin iki katını aşabiliyordu. Çatlama burulma momentinin %48’i ile %100’ü arasındaki burulma donatısız kalabiliyordu. Döşemelerin en küçük kalınlığı denetlenmiyordu. Kolonlar, perdeler, tabla genişlikleri, kenetlenme, bindirme ve sehim de değişiyor; bazılarında donatı azalıyor.",
+    "it": "Dimensionare di nuovo le schede con TS 500. Una parte delle regole veniva da ACI 318 e ora segue il testo di TS 500:2000. La forza di punzonamento delle solette sui pilastri di bordo e d'angolo con momento era letta dal 16 al 35 % più bassa. Alle estremità delle travi di telaio le staffe potevano avere più del doppio del passo ammesso da 8.1.6. Una torsione tra il 48 e il 100 % di quella di fessurazione poteva restare senza armatura. Lo spessore minimo delle solette non era verificato. Cambiano anche pilastri, pareti, ali, ancoraggi, sovrapposizioni e frecce, in alcuni casi verso meno acciaio.",
+    "nl": "Dimensioneer de bladen volgens TS 500 opnieuw. Een deel van de regels kwam uit ACI 318 en volgt nu de tekst van TS 500:2000. De ponskracht van vloeren bij rand- en hoekkolommen met een moment werd 16 tot 35 % te laag gelezen. Aan de uiteinden van raamwerkliggers konden de beugels meer dan twee keer zo ver uit elkaar staan als 8.1.6 toelaat. Wringing tussen 48 en 100 % van het scheurmoment kon zonder wapening blijven. De minimale dikte van vloeren werd niet gecontroleerd. Ook kolommen, wanden, flenzen, verankeringen, overlappingen en doorbuigingen veranderen, soms naar minder staal.",
+    "zh": "请重新设计 TS 500 配筋表。其中部分规则原先取自 ACI 318，现在按 TS 500:2000 原文执行。带弯矩的边柱和角柱处，板的冲切力原先低估 16% 至 35%。框架梁端部的箍筋间距可能超过 8.1.6 允许值的两倍。介于开裂扭矩 48% 与 100% 之间的扭矩可能没有配筋。板的最小厚度原先没有验算。柱、墙、翼缘宽度、锚固、搭接和挠度也有变化，部分结果用钢量减少。",
+    "ru": "Рассчитайте листы по TS 500 заново. Часть правил была взята из ACI 318, теперь они следуют тексту TS 500:2000. Продавливающая сила в плитах у крайних и угловых колонн с моментом занижалась на 16–35 %. На концах ригелей рам шаг хомутов мог более чем вдвое превышать допускаемый пунктом 8.1.6. Кручение от 48 до 100 % момента трещинообразования могло оставаться без арматуры. Наименьшая толщина плит не проверялась. Меняются также колонны, стены, ширина полок, анкеровка, нахлёсты и прогибы, местами в сторону меньшего расхода стали.",
+    "id": "Desain ulang lembar TS 500. Sebagian aturannya berasal dari ACI 318 dan kini mengikuti teks TS 500:2000. Gaya pons pelat di kolom tepi dan sudut yang memikul momen terbaca 16 sampai 35 % terlalu rendah. Di ujung balok portal, jarak sengkang bisa lebih dari dua kali yang diizinkan 8.1.6. Torsi antara 48 dan 100 % torsi retak bisa dibiarkan tanpa tulangan. Tebal minimum pelat tidak diperiksa. Kolom, dinding, lebar sayap, penyaluran, sambungan lewatan, dan lendutan juga berubah, sebagian menjadi lebih sedikit baja.",
+    "ja": "TS 500 のシートをもう一度設計してください。規則の一部は ACI 318 から取っていましたが、現在は TS 500:2000 の本文に従います。モーメントを受ける外柱と隅柱で、スラブのパンチング力を 16～35% 小さく読んでいました。ラーメン梁の端部では、帯筋の間隔が 8.1.6 の許容値の2倍を超えることがありました。ひび割れねじりモーメントの 48～100% のねじりが無補強のままになることがありました。スラブの最小厚は検定していませんでした。柱、壁、フランジ幅、定着、重ね継手、たわみも変わり、鉄筋が減る場合もあります。",
+    "vi": "Hãy thiết kế lại bảng tính theo TS 500. Một phần quy tắc trước đây lấy từ ACI 318, nay theo nguyên văn TS 500:2000. Lực chọc thủng của bản sàn tại cột biên và cột góc có mô men bị tính thấp hơn từ 16 đến 35 %. Ở hai đầu dầm khung, bước đai có thể lớn hơn gấp đôi mức 8.1.6 cho phép. Mô men xoắn từ 48 đến 100 % mô men xoắn gây nứt có thể không được bố trí cốt thép. Chiều dày tối thiểu của bản sàn chưa được kiểm tra. Cột, tường, bề rộng cánh, neo, nối chồng và độ võng cũng thay đổi, một số trường hợp ít thép hơn.",
+    "ko": "TS 500 시트를 다시 설계하세요. 일부 규칙은 ACI 318에서 가져온 것이었으며, 이제 TS 500:2000 원문을 따릅니다. 모멘트를 받는 외부 기둥과 모서리 기둥에서 슬래브의 뚫림전단력을 16~35% 낮게 계산했습니다. 골조 보의 단부에서는 스터럽 간격이 8.1.6 허용값의 두 배를 넘을 수 있었습니다. 균열 비틀림모멘트의 48~100% 사이인 비틀림은 철근 없이 남을 수 있었습니다. 슬래브의 최소 두께는 검토하지 않았습니다. 기둥, 벽체, 플랜지 폭, 정착, 겹침이음, 처짐도 바뀌며 일부는 철근이 줄어듭니다.",
+    "pl": "Zwymiaruj ponownie arkusze według TS 500. Część reguł pochodziła z ACI 318, a teraz stosują one tekst TS 500:2000. Siła przebicia płyt przy słupach krawędziowych i narożnych z momentem była zaniżona o 16–35 %. Na końcach rygli ram strzemiona mogły mieć ponad dwukrotnie większy rozstaw, niż dopuszcza 8.1.6. Skręcanie od 48 do 100 % momentu rysującego mogło pozostać bez zbrojenia. Najmniejsza grubość płyt nie była sprawdzana. Zmieniają się też słupy, ściany, szerokości półek, zakotwienia, zakłady i ugięcia, miejscami na mniejszą ilość stali."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-ts500-sheets-against-the-text.md",
+    "heading": "TS 500 reinforcement sheets checked against the text of the code"
+  }
+}

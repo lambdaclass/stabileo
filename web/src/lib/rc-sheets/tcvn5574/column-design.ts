@@ -1,5 +1,5 @@
 import { barArea } from '../bars';
-import { tiesClear, type ColumnCase, type ColumnContext, type ColumnDemand } from '../column-row';
+import { columnArea, tiesClear, type ColumnCase, type ColumnContext, type ColumnDemand } from '../column-row';
 import { columnBarsClear, heldBars } from '../column-layout';
 import { swayMagnified } from '../column-sway';
 import type { Bar2 } from '../nbr6118/biaxial';
@@ -101,10 +101,10 @@ export function crosstiesOf(d: ColumnDemand, a: ColumnAdopted, c: ColumnContext)
 export interface ShearRatio { x: number; y: number; px: number; py: number }
 
 export function shearRatios(d: ColumnDemand, c: ColumnContext, t: TcvnMat, a: ColumnAdopted, ct: { x: number; y: number }): ShearRatio[] {
-  const cover = coverToBar(c, a.tieDia, a.corner);
+  const cover = coverToBar(c, a.tieDia, a.corner), as = columnArea(a) * 1e-4;
   return d.cases.map((cs) => {
     const strength = (b: number, h: number, v: number, legs: number) => Math.min(...[cs.pu, cs.puMin ?? cs.pu].map((n) =>
-      vrOf(t, b, shearState(t, b, h, h - cover, Math.abs(v), n), { dia: a.tieDia, legs, spacing: a.tieSpacing })));
+      vrOf(t, b, shearState(t, b, h, h - cover, Math.abs(v), n, as), { dia: a.tieDia, legs, spacing: a.tieSpacing })));
     const px = strength(d.b, d.h, cs.vx ?? 0, 2 + ct.x), py = strength(d.h, d.b, cs.vy ?? 0, 2 + ct.y);
     return { x: ratioOf(Math.abs(cs.vx ?? 0), px), y: ratioOf(Math.abs(cs.vy ?? 0), py), px, py };
   });

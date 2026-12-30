@@ -11,12 +11,16 @@
   import RcCombos from './RcCombos.svelte';
   import RcSteps from './RcSteps.svelte';
   import RcSectionSvg from './RcSectionSvg.svelte';
+  import RcMomentCurvature from './RcMomentCurvature.svelte';
   import RcResize from './RcResize.svelte';
   import RcFigureUnverified from './RcFigureUnverified.svelte';
   import { notVerified } from '../../../lib/store/rc-sheets-resize';
-  import { lineSections } from '../../../lib/rc-sheets/line-geometry';
+  import { barsText, lineSections, sideBarsOf } from '../../../lib/rc-sheets/line-geometry';
+  import { lineToBend } from '../../../lib/rc-sheets/moment-curvature/sections';
   import { slabSeat } from '../../../lib/rc-sheets/slab-seat';
   import { rcSheetsData } from '../../../lib/store/rc-sheets.svelte';
+  import { cylinderStrengthOf } from '../../../lib/store/rc-curvature.svelte';
+  import { designData } from '../../../lib/store/design-data';
   import { modelStore } from '../../../lib/store';
   import type { ChartKind } from '../../../lib/rc-sheets/line-charts';
 
@@ -40,6 +44,11 @@
   function setCuts(on: boolean) { showCuts = on; try { localStorage.setItem(CUTS_KEY, on ? '1' : '0'); } catch { /* lasts the session */ } }
   const kind = (k: string) => t(`rcSheets.line.kind.${k}`);
   const sections = $derived(lineSections(line, spans, fmt, showMarks));
+  const bent = $derived.by(() => {
+    void modelStore.designData;
+    const fc = cylinderStrengthOf(spans.map((s) => s.key)), fy = designData().rebarFy;
+    return fc ? lineToBend(line, spans, { fc, fy }, fmt) : [];
+  });
   const flangeOn = $derived.by(() => { void modelStore.designData; return rcSheetsData().flange === true; });
   /** How each span's slab meets it, said once where every span is alike. */
   const seats = $derived.by(() => {
@@ -72,11 +81,12 @@
     <RcSectionSvg drawing={g.drawing} title={g.title} notes={g.notes} marks={showMarks ? g.marks : undefined} />
   {/each}
 </div>
+<RcMomentCurvature sections={bent} planes={['sagging', 'hogging']} />
 <table class="rcd" data-testid="rc-schedule">
   <thead><tr><th>{t('rcSheets.line.mark')}</th><th>{t('rcSheets.line.kind')}</th><th>{t('rcSheets.col.bars')}</th><th class="n">{t('rcSheets.line.from')}</th><th class="n">{t('rcSheets.line.to')}</th><th class="n">{t('rcSheets.line.length')}</th><th class="n">kg</th></tr></thead>
   <tbody>
-    {#each line.bars as b (b.mark)}
-      <tr class:hl={highlight.includes(b.mark)} data-testid="rc-line-bar" data-mark={b.mark}><td>{b.mark}</td><td>{kind(b.kind)} ({t(b.face === 'top' ? 'rcSheets.col.top' : 'rcSheets.col.bottom')})</td><td>{b.bars.count} Ø{b.bars.dia}{b.hooks[0] || b.hooks[1] ? ' ⌐' : ''}</td>
+    {#each [...line.bars, ...sideBarsOf(line)] as b (b.mark)}
+      <tr class:hl={highlight.includes(b.mark)} data-testid="rc-line-bar" data-mark={b.mark}><td>{b.mark}</td><td>{kind(b.kind)}{b.kind === 'side' ? '' : ` (${t(b.face === 'top' ? 'rcSheets.col.top' : 'rcSheets.col.bottom')})`}</td><td>{barsText(b)}{b.hooks[0] || b.hooks[1] ? ' ⌐' : ''}</td>
         <td class="n">{fmt(b.from)}</td><td class="n">{fmt(b.to)}</td><td class="n">{fmt(b.length)}</td><td class="n">{fmt(b.weight, 1)}</td></tr>
     {/each}
   </tbody>

@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import type { PunchingDemand } from '../../punching-row';
 import { makeFmt } from '../../format';
 import { ts500Mat } from '../basis';
-import { punchingGamma } from '../punching';
 import { ts500Rules } from '..';
 
 const f = makeFmt('.');
@@ -42,7 +41,7 @@ describe('TS 500 punching with a transferred moment and no net shear', () => {
 
   it('gives the same utilization as Vpd/(γ·fctd·up·d) where there is shear', () => {
     const r = ts500Rules.punchingRow(demand(900, 600, 50), ctx, f);
-    const g = punchingGamma(0, 0.4 * 50 / 300, side, side);
+    const g = 1 / (1 + 1.5 * (0.4 * 50 / 300) / side);
     expect(r.utilization).toBeCloseTo(300 / (g * vpr0), 9);
     expect(r.phiVc).toBeCloseTo(g * vpr0, 6);
   });

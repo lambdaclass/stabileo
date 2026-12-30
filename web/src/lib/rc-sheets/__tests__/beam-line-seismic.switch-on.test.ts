@@ -5,7 +5,7 @@
  * read inside its line compares its steel with the bars the line places at each section.
  */
 import { describe, it, expect } from 'vitest';
-import { beamRow, type BeamDemand, type BeamEnd, type SectionEnv } from '../beam-row';
+import { beamContext, beamRow, type BeamDemand, type BeamEnd, type SectionEnv } from '../beam-row';
 import { beamLine } from '../beam-line';
 import { evaluateBeamSection } from '../../engine/codes/argentina/cirsoc201-beam-kernel';
 import { faceLayout, groupsArea } from '../bars';
@@ -113,4 +113,23 @@ it.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 %s 
     const row = rulesFor(code).beamRow(d, c, cage, fmt);
     for (const label of ['rcSheets.v.seisBeamQuarter', 'rcSheets.v.seisBeamHalf']) expect(row.verifications.find(v => v.label === label)?.ok).toBe(!layered);
   }
+});
+
+describe('side bars of a seismic beam', () => {
+  it('may be thinner than §18.6.4.4 lets its top and bottom bars be, and anchor in a 40 cm column', () => {
+    const narrow = beamContext({ ...c, mat: ctx.mat, crossties: undefined } as never);
+    expect(narrow.sideDiameters).toEqual(ctx.diameters);
+    const twisted = [0, 1, 2].map((k) => { const d = span(k, 3, 5, 90, 60); return { ...d, b: 0.3, h: 0.65, tu: { value: 12 } }; });
+    const own = twisted.map((d) => beamRow(d, c as never, undefined, fmt)), laid = beamLine(own, c as never, undefined, fmt);
+    for (const r of own) {
+      expect(r.req.torsionNeglected).toBe(false);
+      expect(r.proposed.torsionLong!.count).toBeGreaterThan(0);
+      expect(r.proposed.torsionLong!.dia).toBeLessThanOrEqual(12);
+    }
+    expect(laid.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual([]);
+    const faces = twisted.map((d, k) => beamRow(d, c as never, laid.spanAdopted[k]!, fmt));
+    const steel = faces.flatMap((r) => r.verifications.filter((v) => /\.(min(Bottom|Top)|al|alSpacing|seisBeam\w+)$/.test(v.label)));
+    expect(steel.length).toBeGreaterThanOrEqual(3 * 6);
+    expect(steel.filter((v) => !v.ok).map((v) => v.label)).toEqual([]);
+  });
 });

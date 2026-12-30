@@ -57,14 +57,14 @@ function beam() {
   historyStore.clear();
 }
 
-async function building(column: number) {
+async function building(column: number, liveLoad = 2) {
   modelStore.clear();
   const columns = [0, 1, 2].flatMap((i) => [[i, 0], [i, 1]]);
   const beams = [...[0, 1].map((j) => ({ from: [0, j], to: [2, j] })), ...[0, 1, 2].map((i) => ({ from: [i, 0], to: [i, 1] }))];
   draftBuilding(parseBuildingSpec({
     axes_x: [0, 5, 10], axes_y: [0, 5],
     levels: [{ name: 'PB', elevation: 0 }, ...[3, 6].map((elevation, k) => ({ name: `P${k + 1}`, elevation, columns, beams, slabs: [[0, 0], [1, 0]] }))],
-    column_section: { b: column, h: column }, beam_section: { b: 0.2, h: 0.5 }, slab_thickness: 0.14, dead_load: 1, live_load: 2,
+    column_section: { b: column, h: column }, beam_section: { b: 0.2, h: 0.5 }, slab_thickness: 0.14, dead_load: 1, live_load: liveLoad,
   }));
   expect(await runGlobalSolve()).toMatchObject({ ok: true });
 }
@@ -129,7 +129,7 @@ describe('review, then correct what it found', { timeout: 60_000 }, () => {
   });
 
   it('sends the findings of the review on the model as it is when nothing changed', async () => {
-    await building(0.2);
+    await building(0.2, 14);
     const { chat, flow, sent, asked } = panel();
     await flow.review();
     flow.fix();

@@ -329,7 +329,7 @@ export default {
     inUse: 'Terpakai',
     share: 'Rasio tulangan',
     steelAmount: 'Baja',
-    sideBars: 'Pada tinggi ini standar juga meminta batang tipis di sisi samping. Batang itu tidak digambar dan tidak dihitung.',
+    sideBars: 'Pada tinggi ini standar juga meminta batang di sisi samping: {bars} di setiap sisi.',
     curve: 'Biaya untuk tiap tinggi',
     score: 'Kehematan',
     'about.score': 'Biaya tinggi termurah yang ditemukan pada lebar ini, dibagi biaya milik Anda. Yang dihitung beton, baja, dan bekisting; satu meter persegi bekisting setara seperempat meter kubik beton.',

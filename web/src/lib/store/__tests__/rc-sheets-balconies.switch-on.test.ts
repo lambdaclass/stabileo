@@ -8,14 +8,14 @@ import { syncDefinedLoadsForAnalysis } from '../defined-loads';
 import { publishCombinations3D } from '../active-results';
 import { recognizePhysicalElements } from '../physical';
 import { buildSheetRows, redesignerOf, setSheetCode } from '../rc-sheets.svelte';
-import { resizeHints } from '../rc-sheets-resize';
+import { alternatives, noArrangement, resizeHints } from '../rc-sheets-resize';
 import { incompleteRows, unverifiedRows, verifiedRows } from '../rc-sheets-verified';
 import { sheetsSchedule } from '../rc-sheets-schedule';
 import { galleryExample } from '../../data/__tests__/gallery-examples';
 import type { Serviceable } from '../../rc-sheets/deflection';
 import type { SlabFace } from '../../rc-sheets/slab-row';
 import { woodArmer } from '../../engine/wood-armer';
-import { DEFLECTION_ROOF_SERVICE, DEFLECTION_ROOF_SERVICE_TS500 } from '../../rc-sheets/missing-input';
+import { DEFLECTION_ROOF_SERVICE } from '../../rc-sheets/missing-input';
 import { localizeCriterion } from '../../rc-sheets/criteria';
 
 beforeAll(async () => { await wasmSolver.initSolver(); });
@@ -35,7 +35,7 @@ async function solveSevenStorey(roof = true): Promise<void> {
 const peak = (field: Record<string, readonly [number, number, number]>, f: SlabFace) => Math.max(0, ...Object.values(field).map(([mx, my, mxy]) => woodArmer(mx, my, mxy)[f]));
 
 const BALCONIES = ['L4', 'L11', 'L18', 'L25', 'L32', 'L39', 'L46'];
-const NO_SERVICE = { 'cirsoc201-2025': DEFLECTION_ROOF_SERVICE, 'aci318-19': DEFLECTION_ROOF_SERVICE, 'ts500-2000': DEFLECTION_ROOF_SERVICE_TS500 } as const;
+const NO_SERVICE = { 'cirsoc201-2025': DEFLECTION_ROOF_SERVICE, 'aci318-19': DEFLECTION_ROOF_SERVICE, 'ts500-2000': DEFLECTION_ROOF_SERVICE } as const;
 
 describe('the seven-storey balconies', () => {
   it('carry each load group\'s moments at every element, whose peak on the strip face is the moment the deflection reads', async () => {
@@ -152,14 +152,14 @@ describe('the seven-storey balconies', () => {
     }
   }, 600_000);
 
-  it('verify their deflection with the root strip\'s moment, tension-controlled, in CIRSOC, ACI and TS 500, once the roof live load is taken out', async () => {
+  it('verify their deflection with the root strip\'s moment, tension-controlled, in CIRSOC and ACI, once the roof live load is taken out; TS 500 asks for more depth than they have', async () => {
     await solveSevenStorey(false);
     expect(modelStore.model.loadCases.some((c) => c.type === 'Lr')).toBe(false);
     const root = [...modelStore.model.elements.values()].find((e) => [e.nodeI, e.nodeJ].every((n) => { const p = modelStore.model.nodes.get(n)!; return p.x === 16 && (p.z ?? 0) === 3.5; }))!;
     const supportB = modelStore.model.sections.get(root.sectionId)!.b!;
     expect(supportB).toBe(0.3);
     const limitMm = ((18 - 16) - supportB / 2) / 240 * 1000;
-    for (const code of ['cirsoc201-2025', 'aci318-19', 'ts500-2000'] as const) {
+    for (const code of ['cirsoc201-2025', 'aci318-19'] as const) {
       setSheetCode(code);
       const balconies = buildSheetRows().slab.filter((r) => (r.demand as Serviceable).service?.strip?.reference === 'root');
       expect(balconies.map((r) => r.name), code).toEqual(['L4', 'L11', 'L18', 'L25', 'L32', 'L39', 'L46']);
@@ -185,6 +185,17 @@ describe('the seven-storey balconies', () => {
         const thinner = redesignerOf(r.key)!({ ...r.demand, h: hint!.to![0]! - 0.01 } as never) as typeof r;
         expect(thinner.status === 'fail' || thinner.byDeflection === true, at).toBe(true);
       }
+    }
+    setSheetCode('ts500-2000');
+    const thin = buildSheetRows().slab.filter((r) => BALCONIES.includes(r.name));
+    expect(thin.map((r) => r.name)).toEqual(BALCONIES);
+    for (const r of thin) {
+      expect(r.verifications.filter((v) => !v.ok).map((v) => [v.label, v.clause]), `11.2.2: ℓn/12 = ${(2 - supportB / 2) / 12} m`).toEqual([['rcSheets.v.wallThickness', '11.2.2']]);
+      expect(noArrangement(r), r.name).toBe(true);
+      const [other] = alternatives(r);
+      expect(other, r.name).toBeDefined();
+      const thicker = redesignerOf(r.key)!({ ...r.demand, h: 0.16 } as never) as typeof r;
+      expect(thicker.verifications.find((v) => v.label === 'rcSheets.v.wallThickness')!.ok, r.name).toBe(true);
     }
   }, 600_000);
 });

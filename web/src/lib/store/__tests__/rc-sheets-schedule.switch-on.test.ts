@@ -76,7 +76,7 @@ describe('the bending schedule of the sheets', () => {
     const hoops = scheduleView(s, 'unified').groups[0]!.rows.find((r) => r.kinds.includes('hoop'))!;
     expect(hoops.uses).toHaveLength(3);
     setSheetCode('ts500-2000');
-    expect(sheetsSchedule(buildSheetRows()).confirm).toBe('rcSheets.bbs.confirmTs500');
+    expect(sheetsSchedule(buildSheetRows()).clause).toBe('9.3.1, 9.3.2');
   });
 });
 

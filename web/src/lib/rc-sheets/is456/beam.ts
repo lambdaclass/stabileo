@@ -4,6 +4,7 @@ import { SECTION_NAMES, type BeamContext, type BeamDemand, type BeamRow, type Se
 import { heldByDia, heldChecks, heldNeed, heldTie, type HeldNeed } from '../held-bars';
 import { tieDiaFor, tieMaxOf } from './column-design';
 import type { Fmt } from '../format';
+import { holdsSkin, perimeterBars, settled, skinCheck, webOf, type SkinNeed } from '../side-bars';
 import { check, flangeUnknownCheck, missingForceCheck, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type MeshBars, type Step, type StepGroup, type Stirrups, isGenerous } from '../types';
 import { is456Mat, xuMaxRatio, type Is456Mat } from './basis';
 import { barsAt, beamStrip, equivalent, flexChecks, flexHolds, flexureNeeds, mrOf, sectionOf, torsionMoment, type SectionNeed, type Is456Flexure } from './beam-flexure';
@@ -20,7 +21,8 @@ interface Requirement { held: (a: BeamAdopted) => HeldNeed | null; bottom: numbe
 
 interface ShearCase { combo: string; sh: ShearState; tor: TorsionState }
 
-interface ComboRatio { combo: string; pos: number; neg: number; stir: number; shear: number; ratio: number }
+/** `section`, what no stirrup raises: the concrete's own limit. */
+interface ComboRatio { combo: string; pos: number; neg: number; stir: number; shear: number; section: number; ratio: number }
 
 interface Evaluation {
   held: HeldNeed | null;
@@ -28,9 +30,9 @@ interface Evaluation {
   fitBottom: boolean; fitTop: boolean; areaBottom: boolean; areaTop: boolean;
   sh: ShearState; tor: TorsionState; vr: number; legs: number; reqLegs: number;
   shear: ShearCase; spacing: ShearCase; torsion: ShearCase; vdMax: number; vmaxCase: ShearCase;
-  perLegProvided: number; perLegRequired: number; sMax: number; sShear: number;
+  perLegProvided: number; perLegRequired: number; /** What one leg needs however many there are, cm²/m: torsion is the outer ones' alone. */ perLegLeast: number; sMax: number; sShear: number;
   rhoTop: number; rhoBottom: number;
-  side: SideBars | null; sideProvided: number;
+  cage: BeamAdopted; side: SkinNeed | null; twisted: boolean; sideProvided: number;
   apart: { max: number; bottom: FaceSpacing | null; top: FaceSpacing | null };
   combos: ComboRatio[];
   ok: { shear: boolean; vmax: boolean; stirrups: boolean; spacing: boolean; combos: boolean; legs: boolean; rhoMax: boolean; side: boolean; apart: boolean };
@@ -68,18 +70,16 @@ const perLegOf = (k: ShearCase, legs: number): number =>
 /** The equivalent moment of 41.4.2 the beam's flexure carries: that of the case with the most torsion designed. */
 const beamMt = (cases: ShearCase[]): number => Math.max(0, ...cases.map((k) => k.tor.mt));
 
-interface SideBars { count: number; area: number }
-
 /** 26.5.1.7(b): a beam designed for torsion past 450 mm takes longitudinal bars on its side faces as 26.5.1.3 asks, 0.1 % of the web at most min(300 mm; bw) apart; the sheets carry them as its longitudinal torsion bars. */
-export function sideBarsOf(d: Pick<BeamDemand, 'b' | 'h'>, c: Pick<BeamContext, 'cover' | 'stirrupDia'>, torsion: boolean): SideBars | null {
+export function sideBarsOf(d: Pick<BeamDemand, 'b' | 'h'>, c: Pick<BeamContext, 'cover' | 'stirrupDia'>, torsion: boolean): SkinNeed | null {
   if (!torsion || Math.max(d.b, d.h) <= 0.45 + 1e-9) return null;
   const zone = d.h - 2 * (c.cover + c.stirrupDia / 1000 + 0.02);
   const perFace = Math.max(1, Math.ceil(zone / Math.min(0.3, d.b) - 1e-9) - 1);
-  return { count: 2 * perFace, area: 0.001 * d.b * d.h * 1e4 };
+  return { perSide: perFace, dia: 10, area: 0.001 * d.b * d.h * 1e4 };
 }
 
-function evaluate(d: BeamDemand, c: BeamContext, t: Is456Mat, a: BeamAdopted, req: Requirement): Evaluation {
-  const sd = a.stirrups.dia;
+function evaluate(d: BeamDemand, c: BeamContext, t: Is456Mat, given: BeamAdopted, req: Requirement): Evaluation {
+  const sd = given.stirrups.dia, web = webOf(d, c.cover, sd), a = settled(given, web, null);
   const cases = shearCases(d, c, t, a, req.top > 0);
   const mt = beamMt(cases);
   const flex = flexChecks(c, t, d, a, mt);
@@ -98,7 +98,7 @@ function evaluate(d: BeamDemand, c: BeamContext, t: Is456Mat, a: BeamAdopted, re
   const area = (face: 'top' | 'bottom') => Math.max(...SECTION_NAMES.map((s) => groupsArea(barsAt(a, s)[face])));
   const rhoTop = area('top') * 1e-4 / (d.b * d.h), rhoBottom = area('bottom') * 1e-4 / (d.b * d.h);
   const combos = comboRatios(d, c, t, a, req.top > 0);
-  const side = sideBarsOf(d, c, cases.some((k) => k.tor.design));
+  const twisted = cases.some((k) => k.tor.design), side = twisted ? sideBarsOf(d, c, true) : webSkin(d, c);
   const sideProvided = a.torsionLong ? a.torsionLong.count * barArea(a.torsionLong.dia) : 0;
   const apart = { max: maxClearSpacing(t.fy), bottom: faceSpacing(d, c, a, 'bottom'), top: faceSpacing(d, c, a, 'top') };
   const ok = {
@@ -107,18 +107,22 @@ function evaluate(d: BeamDemand, c: BeamContext, t: Is456Mat, a: BeamAdopted, re
     stirrups: perLegProvided >= perLegRequired - 1e-6, spacing: a.stirrups.spacing <= sMax + 1e-6,
     combos: combos.every((k) => k.ratio <= 1 + 1e-6), legs: a.stirrups.legs >= req.legs,
     rhoMax: rhoTop <= 0.04 + 1e-9 && rhoBottom <= 0.04 + 1e-9,
-    side: !side || (!!a.torsionLong && a.torsionLong.count >= side.count && sideProvided >= side.area - 1e-6),
+    side: !side || holdsSkin(a, side),
   };
   const areaOk = (sign: 'pos' | 'neg') => req.bySection.filter((x) => x.sign === sign).every((x) => groupsArea(barsAt(a, x.section)[sign === 'pos' ? 'bottom' : 'top']) >= x.req - 1e-6);
   const fitBottom = fits('bottom'), fitTop = fits('top'), areaBottom = areaOk('pos'), areaTop = areaOk('neg');
   const all = flex.every((f) => f.ok) && fitBottom && fitTop && areaBottom && areaTop && Object.values(ok).every(Boolean) && heldByDia(held, a);
-  return { held, flex, fitBottom, fitTop, areaBottom, areaTop, sh, tor, shear, spacing, torsion, vdMax, vmaxCase, vr, legs, reqLegs: req.legs, perLegProvided, perLegRequired, sMax, sShear, rhoTop, rhoBottom, side, sideProvided, apart, combos, ok, all };
+  return { cage: a, held, flex, twisted, fitBottom, fitTop, areaBottom, areaTop, sh, tor, shear, spacing, torsion, vdMax, vmaxCase, vr, legs, reqLegs: req.legs, perLegProvided, perLegRequired, perLegLeast: Math.max(...cases.map((k) => perLegOf(k, Infinity))), sMax, sShear, rhoTop, rhoBottom, side, sideProvided, apart, combos, ok, all };
 }
 
 const LONG = (c: BeamContext) => c.diameters.filter((x) => x >= 10 && x <= 32);
 
 const bumpFace = (groups: BarGroup[], d: BeamDemand, c: BeamContext, sd: number) =>
   proposeBeamFace(groupsArea(groups) + barArea(groups.find((g) => g.count > 0)?.dia ?? 16) * 0.999, d.b, d.h, c.cover, sd, LONG(c));
+
+const sideGroup = (d: BeamDemand, c: BeamContext, need: SkinNeed) => perimeterBars(webOf(d, c.cover, c.stirrupDia), null, need, (f) => beamBarWhere(c, f));
+
+const webSkin = (d: BeamDemand, c: BeamContext): SkinNeed | null => ((s) => (s ? { perSide: s.perSide, dia: s.mesh.dia, area: s.need } : null))(proposeSkin(d, c, false));
 
 function improve(a: BeamAdopted, e: Evaluation, d: BeamDemand, c: BeamContext): BeamAdopted {
   const sd = a.stirrups.dia;
@@ -135,32 +139,31 @@ function improve(a: BeamAdopted, e: Evaluation, d: BeamDemand, c: BeamContext): 
   if ((e.apart.top?.s ?? 0) > e.apart.max + 1e-6) next.top = closerFace(next.top, d, c, sd, c.mat.fy);
   if (!e.ok.legs) next.stirrups.legs = e.reqLegs;
   if (e.held && !heldByDia(e.held, next)) next.stirrups.dia = heldTie(e.held, next, c);
-  if (!e.ok.shear || !e.ok.stirrups || !e.ok.spacing || over('stir') || over('shear')) {
+  if (Math.min(e.shear.sh.ve, e.shear.sh.vmax) > e.vr + 1e-6 || !e.ok.stirrups || !e.ok.spacing || over('stir') || over('shear')) {
     if (!e.ok.spacing && next.stirrups.spacing > e.sMax + 1e-9) next.stirrups.spacing = roundDown(e.sMax);
     else {
       const more = moreStirrup(next.stirrups, c, Math.min(0.15, roundDown(e.sMax)));
       if (more) next.stirrups = more;
-      else next.stirrups.legs += 2;
+      else if (e.perLegLeast <= e.perLegProvided + 1e-6) next.stirrups.legs += 2;
     }
   }
   if (!e.ok.side && e.side) {
-    const need = e.side;
-    next.torsionLong = { count: need.count, dia: beamBarWhere(c, (x) => need.count * barArea(x) >= need.area - 1e-9) };
+    next.torsionLong = sideGroup(d, c, e.side);
   }
   return next;
 }
 
 /** Side-face bars of 26.5.1.3 over a web deeper than 750 mm, 0.1 % of the web on both faces at most min(300 mm; bw) apart; a beam designed for torsion carries them as `sideBarsOf`. */
-export function proposeSkin(d: Pick<BeamDemand, 'b' | 'h'>, c: Pick<BeamContext, 'cover' | 'stirrupDia'>, torsion: boolean): { mesh: MeshBars; need: number; area: number } | null {
+export function proposeSkin(d: Pick<BeamDemand, 'b' | 'h'>, c: Pick<BeamContext, 'cover' | 'stirrupDia'>, torsion: boolean): { mesh: MeshBars; need: number; area: number; perSide: number } | null {
   if (!(d.h > 0.75 + 1e-9) || torsion) return null;
   const zone = d.h - 2 * (c.cover + c.stirrupDia / 1000 + 0.02);
   const need = 0.001 * d.b * d.h * 1e4;
   const sMax = Math.min(0.3, d.b);
   for (let n = Math.max(1, Math.ceil(zone / sMax) - 1); n <= 20; n++) {
     const dia = [10, 12, 16, 20].find((x) => 2 * n * barArea(x) >= need - 1e-9);
-    if (dia) return { mesh: { dia, spacing: zone / (n + 1) }, need, area: 2 * n * barArea(dia) };
+    if (dia) return { mesh: { dia, spacing: zone / (n + 1) }, need, area: 2 * n * barArea(dia), perSide: n };
   }
-  return { mesh: { dia: 20, spacing: zone / 21 }, need, area: 40 * barArea(20) };
+  return { mesh: { dia: 20, spacing: zone / 21 }, need, area: 40 * barArea(20), perSide: 20 };
 }
 
 export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt): BeamRow {
@@ -191,7 +194,6 @@ export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | un
   const legs = req.legs;
   const perLeg = Math.max(...cases0.map((k) => perLegOf(k, legs)));
   const sMax = Math.min(...cases0.map((k) => Math.min(k.sh.sMax, k.tor.sMax)));
-  const skin = proposeSkin(d, c, cases0.some((k) => k.tor.design));
 
   const compression = (list: SectionNeed[]) => compressionMargin(c) * Math.max(0, ...list.filter((x) => x.env.value > 1e-6).map((x) => x.r.asComp));
   const compTop = compression(needs.pos), compBottom = compression(hogging);
@@ -199,7 +201,7 @@ export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | un
     bottom: proposeBeamFace(Math.max(bottomReq, compBottom), d.b, d.h, c.cover, c.stirrupDia, c.diameters),
     top: topReq > 0 || compTop > 0 ? proposeBeamFace(Math.max(topReq, compTop), d.b, d.h, c.cover, c.stirrupDia, c.diameters) : [{ count: 2, dia: hangerBar(c) }],
     stirrups: proposeStirrups(perLeg, legs, roundDown(sMax), c),
-    ...((side) => (side ? { torsionLong: { count: side.count, dia: beamBarWhere(c, (x) => side.count * barArea(x) >= side.area - 1e-9) } } : {}))(sideBarsOf(d, c, cases0.some((k) => k.tor.design))),
+    ...((side) => (side ? { torsionLong: sideGroup(d, c, side) } : {}))(cases0.some((k) => k.tor.design) ? sideBarsOf(d, c, true) : webSkin(d, c)),
   };
   let proposed = initial, iterations = 0;
   let ev = evaluate(d, c, t, proposed, req);
@@ -213,14 +215,14 @@ export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | un
   loop();
   if (!adopted && !ev.flex.every((f) => f.ok)) {
     const mt = beamMt(shearCases(d, c, t, proposed, req.top > 0));
-    const faces = searchFaces(proposed, Math.max(bottomReq, compBottom), Math.max(topReq, compTop), d, c, (x) => flexHolds(c, t, d, x, mt));
-    proposed = faces ?? { ...proposed, bottom: initial.bottom, top: initial.top };
+    const faces = searchFaces(ev.cage, Math.max(bottomReq, compBottom), Math.max(topReq, compTop), d, c, (x) => flexHolds(c, t, d, x, mt));
+    proposed = faces ?? { ...ev.cage, bottom: initial.bottom, top: initial.top };
     ev = evaluate(d, c, t, proposed, req);
     if (faces) loop();
   }
-  const a = adopted ?? proposed;
-  const e = adopted ? evaluate(d, c, t, a, req) : ev;
-  const verifications = checks(d, t, e, a, bottomReq, topReq, skin, fmt);
+  const e = adopted ? evaluate(d, c, t, adopted, req) : ev, a = e.cage;
+  proposed = ev.cage;
+  const verifications = checks(d, t, e, a, bottomReq, topReq, fmt);
   const missing = missingForceCheck(d.missing, d.combos.length, d.oblique);
   verifications.unshift(...flangeUnknownCheck(d));
   if (missing) verifications.unshift(missing);
@@ -240,7 +242,7 @@ export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | un
   ];
   return {
     family: 'beam', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, demand: d,
-    req: { bottom: bottomReq, top: topReq, bottomAt: gPos.s, topAt: gNeg.s, stirrupPerLeg: e.perLegRequired, legs: e.legs, sMax: e.sMax, al: e.side?.area ?? 0, torsionNeglected: !e.torsion.tor.design, tuDesign: e.torsion.tor.tdDesign, skin: skin?.mesh ?? null, bySection, ...(compTop > 0 || compBottom > 0 ? { compression: { top: compTop, bottom: compBottom } } : {}) },
+    req: { bottom: bottomReq, top: topReq, bottomAt: gPos.s, topAt: gNeg.s, stirrupPerLeg: e.perLegRequired, legs: e.legs, sMax: e.sMax, al: e.side?.area ?? 0, torsionNeglected: !e.torsion.tor.design, tuDesign: e.torsion.tor.tdDesign, bySection, ...(compTop > 0 || compBottom > 0 ? { compression: { top: compTop, bottom: compBottom } } : {}) },
     proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, flexure: e.flex, verifications,
     wide: (['bottom', 'top'] as const).flatMap((face) => { const x = e.apart[face]; return x && x.s > e.apart.max + 1e-6 ? [{ face, x: x.x, run: true }] : []; }),
     combos: comboTable(d, c, t, a, topReq > 0, fmt),
@@ -248,7 +250,7 @@ export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | un
   };
 }
 
-function checks(d: BeamDemand, t: Is456Mat, e: Evaluation, a: BeamAdopted, bottomReq: number, topReq: number, skin: ReturnType<typeof proposeSkin>, fmt: Fmt): CheckLine[] {
+function checks(d: BeamDemand, t: Is456Mat, e: Evaluation, a: BeamAdopted, bottomReq: number, topReq: number, fmt: Fmt): CheckLine[] {
   const loaded = e.flex.filter((x) => x.mu > 1e-6);
   const worstDuctile = loaded.reduce<Is456Flexure | undefined>((w, x) => (!w || x.epsT < w.epsT ? x : w), undefined);
   const sh = e.shear.sh, tor = e.torsion.tor;
@@ -272,8 +274,7 @@ function checks(d: BeamDemand, t: Is456Mat, e: Evaluation, a: BeamAdopted, botto
     ...heldChecks(e.held, a, fmt),
     ...(e.reqLegs > 2 ? [check('rcSheets.v.stirrupLegs', e.ok.legs, { clause: withCriterion('ACI 318-19 §9.7.6.2.2'), demand: String(a.stirrups.legs), capacity: `≥ ${e.reqLegs}` })] : []),
     ...(d.tu.value > 1e-6 && !tor.design ? [check('rcSheets.is456.v.torsionMinOnly', true, { clause: tor.compatibility ? '41.1' : '41.3.2', demand: tor.compatibility ? '—' : `τve = ${fmt(e.torsion.sh.tauV, 2)} MPa`, capacity: tor.compatibility ? '—' : `≤ τc = ${fmt(e.torsion.sh.tauC, 2)} MPa` })] : []),
-    ...(e.side ? [check('rcSheets.is456.v.sideBars', e.ok.side, { clause: '26.5.1.7(b), 26.5.1.3', demand: `${e.side.count} · ${fmt(e.side.area)} cm²`, capacity: a.torsionLong ? `${a.torsionLong.count} Ø${a.torsionLong.dia} · ${fmt(e.sideProvided)} cm²` : '—', ratio: ratioOf(e.side.area, e.sideProvided) })] : []),
-    ...(skin ? [check('rcSheets.is456.v.skin', false, { clause: '26.5.1.3', demand: `${fmt(skin.need)} cm²`, capacity: `Ø${skin.mesh.dia} c/${fmt(skin.mesh.spacing * 100, 1)} cm` })] : []),
+    ...(e.side ? [e.twisted ? skinCheck('rcSheets.is456.v.sideBars', '26.5.1.7(b), 26.5.1.3', a, e.side, fmt) : skinCheck('rcSheets.is456.v.skin', '26.5.1.3', a, e.side, fmt)] : []),
     ...((w) => (w ? [check('rcSheets.v.everyCombo', e.ok.combos, { clause: '38.1, 40.4', demand: w.combo, ratio: w.ratio })] : []))(e.combos.reduce<ComboRatio | undefined>((w, x) => (!w || x.ratio > w.ratio ? x : w), undefined)),
   ];
 }
@@ -312,8 +313,8 @@ function comboRatios(d: BeamDemand, c: BeamContext, t: Is456Mat, a: BeamAdopted,
       k.mNeg > 1e-9 ? ratioOf(k.mNeg + mt, sn ? peak(sn, false) : Math.min(mr(S, false, k.nStart), mr(E, false, k.nEnd), mr(M, false, k.nSpan))) : 0);
     const spacing = ratioOf(a.stirrups.spacing, Math.min(sh.sMax, tor.sMax));
     const stir = Math.max(ratioOf(perLegOf(cases[i]!, legs), perLegProvided), spacing > 1 + 1e-9 ? spacing : 0);
-    const shear = Math.max(ratioOf(sh.ve, vrOf(t, sh, a.stirrups)), ratioOf(sh.ve, sh.vmax));
-    return { combo: k.combo, pos, neg, stir, shear, ratio: Math.max(pos, neg, stir, shear) };
+    const vr = vrOf(t, sh, a.stirrups), shear = ratioOf(Math.min(sh.ve, sh.vmax), vr), section = ratioOf(sh.ve, sh.vmax);
+    return { combo: k.combo, pos, neg, stir, shear, section, ratio: Math.max(pos, neg, stir, ratioOf(sh.ve, vr), section) };
   });
 }
 
@@ -330,7 +331,7 @@ function dataSteps(d: BeamDemand, c: BeamContext, t: Is456Mat, f: Fmt): StepGrou
       ...materialSteps(t, f),
       { label: 'rcSheets.s.cover', formula: 'c', value: `${f(c.cover * 100, 1)} cm` },
       d.faces ? { label: 'rcSheets.s.atFaces', formula: 'Mu(x = c) · Vu, Tu(x = c + d)', value: `${f(d.faces.start * 100, 0)} · ${f(d.faces.end * 100, 0)} cm; d = ${f(d.faces.shearAt * 100, 0)} cm` } : { label: 'rcSheets.s.assumptionAxis', value: '' },
-      ...(d.flange ? [{ label: 'rcSheets.is456.s.flangeGiven', formula: 'bf · Df', value: `bf = ${f(d.flange.bf * 100, 0)} cm; Df = ${f(d.flange.hf * 100, 0)} cm` }] : []),
+      ...(d.flange ? [{ label: 'rcSheets.s.flangeWidth', formula: 'bf · Df (23.1.2)', value: `bf = ${f(d.flange.bf * 100, 0)} cm; Df = ${f(d.flange.hf * 100, 0)} cm` }] : []),
       sec('start'), sec('span'), sec('end'),
       ...(d.negAny.value > Math.max(d.start.neg.value, d.span.neg.value, d.end.neg.value) + 1e-6
         ? [{ label: 'rcSheets.s.negAny', formula: `x = ${f(d.negAny.source?.x ?? 0)} m`, value: `M⁻ = ${f(d.negAny.value)} kN·m${src(d.negAny)}` }] : []),

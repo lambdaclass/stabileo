@@ -41,6 +41,10 @@ export interface ResizeHint {
   apartFromBase?: true;
 }
 
+/** A row's dimensions as its texts write them, m to `cm`: a round column's is its diameter. */
+export const sizeText = (row: SheetRow | LineLayout, v: readonly number[], cm: (m: number) => string): string =>
+  'demand' in row && row.family === 'column' && row.demand.round ? `⌀${cm(v[0]!)}` : v.map(cm).join(' × ');
+
 const passes = (r: SheetRow) => r.status !== 'fail';
 const WALL_BASE = 'rcSheets.v.wallBase';
 /** A wall whose base is not held all along fails for the model, not its thickness: the other checks say what thickness verifies. */
@@ -48,7 +52,7 @@ const apartFromBase = (r: SheetRow) => r.verifications.every((v) => v.ok || v.la
 /** Below this strength ratio a column or a wall is worth trying smaller. */
 const ROOM = 0.6;
 const round = (x: number) => Math.round(x * 1000) / 1000;
-const DEFLECTION_CHECKS = new Set(['rcSheets.v.deflection', 'rcSheets.v.deflectionDepth', 'rcSheets.ts500.u.deflection', 'rcSheets.ts500.u.deflectionDepth']);
+const DEFLECTION_CHECKS = new Set(['rcSheets.v.deflection', 'rcSheets.v.deflectionDepth']);
 /** Whether a beam or slab row checks its deflection: its proposal fits its steel to the forces, so whether a shallower one verifies is for the redesign to say, not for its ratios. */
 const checksDeflection = (r: { verifications: CheckLine[] }) => r.verifications.some((v) => DEFLECTION_CHECKS.has(v.label));
 

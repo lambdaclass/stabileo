@@ -59,7 +59,6 @@ export const VARIANT_TERMS: Record<string, readonly TermRule[]> = {
 export const TERM_FIXES: Readonly<Record<string, readonly (readonly [string, string])[]>> = {
   refuerzo: [
     ['Refuerzo superior Ø{d} continua', 'Refuerzo superior Ø{d} continuo'],
-    ['Refuerzo de piel: no verificada', 'Refuerzo de piel: no verificado'],
     ['Refuerzo superior: NO EVALUADA. Nada de lo anterior demuestra que sea innecesaria', 'Refuerzo superior: NO EVALUADO. Nada de lo anterior demuestra que sea innecesario'],
     ['refuerzo superior, que no fue evaluada', 'refuerzo superior, que no fue evaluado'],
     ['el refuerzo superior NO fue evaluada', 'el refuerzo superior NO fue evaluado'],

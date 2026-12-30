@@ -25,15 +25,15 @@ const STEP = Math.PI / 12;
 export const TIE_TOLERANCE = 5e-4;
 
 /** An arc of a tie's centreline round a bar's axis `c`, from `from` turning `sweep` (radians, + anticlockwise): a polygon whose sides are all tangent to the circle of radius `r`. */
-function arc(c: Pt, r: number, from: number, sweep: number): Pt[] {
+export function arcPath(c: Pt, r: number, from: number, sweep: number): Pt[] {
   const n = Math.max(1, Math.ceil(Math.abs(sweep) / STEP - 1e-9)), d = sweep / n, rr = r / Math.cos(d / 2);
   const at = (t: number, rad: number): Pt => [c[0] + rad * Math.cos(t), c[1] + rad * Math.sin(t)];
   return [at(from, r), ...Array.from({ length: n }, (_, k) => at(from + (k + 0.5) * d, rr)), at(from + sweep, r)];
 }
 
 /** A hook from the tangent point at `from` round `c`, turning `angle` degrees in `sense` (+1 anticlockwise), then its tail straight on. */
-function hook(c: Pt, r: number, from: number, sense: 1 | -1, angle: HookAngle, tail: number): Pt[] {
-  const pts = arc(c, r, from, (sense * angle * Math.PI) / 180);
+export function hookPath(c: Pt, r: number, from: number, sense: 1 | -1, angle: HookAngle, tail: number): Pt[] {
+  const pts = arcPath(c, r, from, (sense * angle * Math.PI) / 180);
   const t = from + (sense * angle * Math.PI) / 180, end = pts[pts.length - 1]!;
   const dir: Pt = sense > 0 ? [-Math.sin(t), Math.cos(t)] : [Math.sin(t), -Math.cos(t)];
   return [...pts, [end[0] + tail * dir[0], end[1] + tail * dir[1]]];
@@ -45,13 +45,13 @@ function crosstie(a: Pt, b: Pt, r: number, across: 'h' | 'b', side: 1 | -1, hook
   let first: Pt[], last: Pt[], leg: [Pt, Pt];
   if (across === 'h') {
     const t0 = side > 0 ? 0 : Math.PI;
-    first = hook(a, r, t0, side > 0 ? -1 : 1, h0, ext(h0));
-    last = hook(b, r, t0, side > 0 ? 1 : -1, h1, ext(h1));
+    first = hookPath(a, r, t0, side > 0 ? -1 : 1, h0, ext(h0));
+    last = hookPath(b, r, t0, side > 0 ? 1 : -1, h1, ext(h1));
     leg = [[a[0] + side * r, a[1]], [b[0] + side * r, b[1]]];
   } else {
     const t0 = side > 0 ? Math.PI / 2 : -Math.PI / 2;
-    first = hook(a, r, t0, side > 0 ? 1 : -1, h0, ext(h0));
-    last = hook(b, r, t0, side > 0 ? -1 : 1, h1, ext(h1));
+    first = hookPath(a, r, t0, side > 0 ? 1 : -1, h0, ext(h0));
+    last = hookPath(b, r, t0, side > 0 ? -1 : 1, h1, ext(h1));
     leg = [[a[0], a[1] + side * r], [b[0], b[1] + side * r]];
   }
   const length = Math.hypot(b[0] - a[0], b[1] - a[1]) + r * hooks.reduce((sum, angle) => sum + Math.tan(angle * Math.PI / 360), 0);
@@ -63,10 +63,10 @@ function hoop(d: { b: number; h: number }, a: ColumnAdopted, cover: number, sx: 
   const td = a.tieDia / 1000, r = (Math.max(a.corner / 1000, transverseMandrel(a)) + td) / 2;
   const X1 = d.b / 2 - cover - td / 2, Y1 = d.h / 2 - cover - td / 2;
   const c: Pt = [-X1 + r, Y1 - r];
-  const along = hook(c, r, Math.PI / 2, 1, 135, tail).reverse();
-  const up = hook(c, r, Math.PI, -1, 135, tail);
-  const pts: Pt[] = [...along, ...arc([X1 - r, Y1 - r], r, Math.PI / 2, -Math.PI / 2),
-    ...arc([X1 - r, -Y1 + r], r, 0, -Math.PI / 2), ...arc([-X1 + r, -Y1 + r], r, -Math.PI / 2, -Math.PI / 2), ...up];
+  const along = hookPath(c, r, Math.PI / 2, 1, 135, tail).reverse();
+  const up = hookPath(c, r, Math.PI, -1, 135, tail);
+  const pts: Pt[] = [...along, ...arcPath([X1 - r, Y1 - r], r, Math.PI / 2, -Math.PI / 2),
+    ...arcPath([X1 - r, -Y1 + r], r, 0, -Math.PI / 2), ...arcPath([-X1 + r, -Y1 + r], r, -Math.PI / 2, -Math.PI / 2), ...up];
   return { pts: pts.map(([x, y]) => [sx * x, sy * y]), sx, sy, radius: r, box: { x0: -X1, y0: -Y1, x1: X1, y1: Y1 } };
 }
 

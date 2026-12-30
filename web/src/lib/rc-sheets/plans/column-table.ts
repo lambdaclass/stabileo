@@ -8,7 +8,7 @@ import type { DrawingInput } from '../../sheets/compose';
 import type { Primitive } from '../../sheets/primitives';
 import { drawTable, type Cell } from '../../sheets/plans/table';
 import { centimetres } from '../format';
-import type { ColumnRow } from '../column-row';
+import { sectionSize, type ColumnRow } from '../column-row';
 import { columnTieLayout, tieSegments } from '../column-ties';
 import { columnSectionOf, type ColumnPlanOptions } from './column-elevation';
 import { cm } from './draw';
@@ -24,7 +24,7 @@ function cellText(row: ColumnRow, o: ColumnTableOptions): string {
   for (const b of columnSectionOf(row, [row], o).bars) by.set(b.dia, (by.get(b.dia) ?? 0) + 1);
   const bars = [...by].sort((p, q) => q[0] - p[0]).map(([d, n]) => `${n}Ø${d}`).join(' + ');
   const spacings = [...new Set(tieSegments(columnTieLayout(row, o.code, { endZones: o.endZones })).filter((z) => z.kind !== 'joint').map((z) => centimetres(z.spacing, o.fmt)))];
-  return [`${cm(o.fmt, row.b)}×${cm(o.fmt, row.h)}`, bars, `Ø${row.adopted.tieDia} c/${spacings.join(' / ')}`, ...(o.unverified.has(row.key) ? [o.tr('rcSheets.fig.unverified')] : [])].join('\n');
+  return [sectionSize(row, (m) => cm(o.fmt, m)), bars, `Ø${row.adopted.tieDia} ${row.adopted.spiral ? 'p=' : 'c/'}${spacings.join(' / ')}`, ...(o.unverified.has(row.key) ? [o.tr('rcSheets.fig.unverified')] : [])].join('\n');
 }
 
 const figure = (row: ColumnRow, o: ColumnTableOptions): Primitive[] =>

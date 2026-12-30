@@ -146,7 +146,7 @@ describe('other materials in the design', () => {
     expect(failing()).toBe(0);
     modelStore.updateElement(comp, { composite: { ...(modelStore.elements.get(comp) as { composite?: object }).composite, fc: 0.01 } } as never);
     modelStore.updateMaterial(modelStore.elements.get(comp)!.materialId, { fy: 1 });
-    resultsStore.setResults3D(modelStore.solve3D(false, false, true) as never);
+    publishUnfactored(modelStore.solve3D(false, false, true) as never);
     runMaterialChecks();
     expect(materialCheckState.results.get(comp)!.status).toBe('fail');
     expect(failing()).toBe(1);

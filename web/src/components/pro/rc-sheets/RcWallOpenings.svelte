@@ -3,6 +3,7 @@
   import { t, tp, i18n } from '../../../lib/i18n';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { beamSection } from '../../../lib/rc-sheets/drawing';
+  import { sideBarsPlaced } from '../../../lib/rc-sheets/side-bars';
   import type { WallRow } from '../../../lib/rc-sheets/wall-row';
   import RcSectionSvg from './RcSectionSvg.svelte';
   import RcChecks from './RcChecks.svelte';
@@ -41,7 +42,7 @@
 {#each row.lintels ?? [] as l (l.key)}
   <section class="rwo-lintel" data-testid="rc-lintel" data-status={l.status}>
     <h5>{tp('rcSheets.openings.lintel', { name: l.name, b: fmt(l.demand.b * 100, 0), h: fmt(l.demand.h * 100, 0), span: fmt(l.demand.length, 2) })}</h5>
-    <RcSectionSvg drawing={beamSection(l.demand.b, l.demand.h, row.cover, l.adopted.top, l.adopted.bottom, l.adopted.stirrups)} title={l.name} />
+    <RcSectionSvg drawing={beamSection(l.demand.b, l.demand.h, row.cover, l.adopted.top, l.adopted.bottom, l.adopted.stirrups, undefined, sideBarsPlaced(l.adopted))} title={l.name} />
     <RcChecks lines={l.verifications} kind="beam" />
   </section>
 {/each}

@@ -2,7 +2,9 @@ import { ACI_BENDS, faceBars } from './bars';
 import { flangeTopAcross, type SpanFlange } from './flange-bars';
 import { confinedTies } from './column-row';
 import { columnLayout } from './column-layout';
-import { tiePaths, type Pt } from './column-tie-path';
+import { arcPath, tiePaths, type Pt } from './column-tie-path';
+import { roundHoop, windingRadius } from './round/ties';
+import { sideLevels, sideOffset } from './side-bars';
 import type { BendRules, HookAngle } from './shape';
 import type { BarGroup, ColumnAdopted, Stirrups } from './types';
 
@@ -10,7 +12,7 @@ import type { BarGroup, ColumnAdopted, Stirrups } from './types';
 /** A rectangular section to draw, in metres from its bottom-left corner. */
 export interface SectionDrawing {
   b: number; h: number; cover: number; tieDia: number;
-  bars: Array<{ x: number; y: number; dia: number }>;
+  bars: Array<{ x: number; y: number; dia: number; side?: true }>;
   /** A beam's inner stirrup legs, as segments. */
   ties: Array<{ x1: number; y1: number; x2: number; y2: number }>;
   /** A column's closed hoop: its centreline from one 135° hook's free end, wrapped round a corner bar, round to the other's; `w` × `h` between centrelines, `box` its straight sides. */
@@ -21,10 +23,12 @@ export interface SectionDrawing {
   flange?: { left: number; right: number; hf: number; bf: number };
   /** The zone the crossties drawn hold in: chapter 18's lo where it has more than the rest of the storey. */
   zone?: 'lo' | 'all';
+  /** A round section of diameter `b`: its hoop is a ring, or a turn of a spiral. */
+  round?: 'hoops' | 'spiral';
 }
 
-/** A beam section: top and bottom bars layer by layer inside the stirrup, and the stirrup's inner legs. */
-export function beamSection(b: number, h: number, cover: number, top: readonly BarGroup[], bottom: readonly BarGroup[], st: Stirrups, flange?: { fl: SpanFlange; spread?: BarGroup }): SectionDrawing {
+/** A beam section: top and bottom bars layer by layer inside the stirrup, those on its sides, and the stirrup's inner legs. */
+export function beamSection(b: number, h: number, cover: number, top: readonly BarGroup[], bottom: readonly BarGroup[], st: Stirrups, flange?: { fl: SpanFlange; spread?: BarGroup }, sides?: { perSide: number; dia: number }): SectionDrawing {
   const sd = st.dia;
   const across = flange?.spread ? flangeTopAcross(flange.fl, b, cover, flange.spread.count) : null;
   const web = across && flange?.spread ? withoutGroup(top, flange.spread) : top;
@@ -32,6 +36,7 @@ export function beamSection(b: number, h: number, cover: number, top: readonly B
     ...faceBars(bottom, b, cover, sd).map((x) => ({ x: x.x, y: x.depth, dia: x.dia })),
     ...faceBars(web, b, cover, sd).map((x) => ({ x: x.x, y: h - x.depth, dia: x.dia })),
     ...(across ? across.map((s) => ({ x: b / 2 - s, y: h - cover - flange!.spread!.dia / 2000, dia: flange!.spread!.dia })) : []),
+    ...(sides ? sideLevels(h, cover, sd, sides.perSide).flatMap((y) => [-1, 1].map((e) => ({ x: b / 2 + e * sideOffset(b, cover, sd, sides.dia), y, dia: sides.dia, side: true as const }))) : []),
   ];
   const leg = cover + sd / 2000, ties: SectionDrawing['ties'] = [];
   for (let k = 1; k < st.legs - 1; k++) {
@@ -58,6 +63,16 @@ export interface ColumnSectionOptions {
   marks?: { hoop?: string; crossTie?: (length: number) => string | undefined };
 }
 
+function roundSection(D: number, cover: number, a: ColumnAdopted, o: ColumnSectionOptions): SectionDrawing {
+  const move = ([x, y]: Pt): Pt => [x + D / 2, y + D / 2], r = windingRadius(D, a, cover);
+  const pts = a.spiral ? arcPath([0, 0], r, Math.PI / 2, 2 * Math.PI) : roundHoop(D, a, cover, o.bends ?? ACI_BENDS).pts;
+  return {
+    b: D, h: D, cover, tieDia: a.tieDia, ties: [], crossties: [], zone: 'all', round: a.spiral ? 'spiral' : 'hoops',
+    bars: columnLayout({ b: D, h: D }, a, cover, o.aggregate).bars.map((x) => ({ x: x.x + D / 2, y: x.y + D / 2, dia: x.dia })),
+    hoop: { pts: pts.map(move), w: 2 * r, h: 2 * r, box: { x0: D / 2 - r, y0: D / 2 - r, x1: D / 2 + r, y1: D / 2 + r }, ...(o.marks?.hoop ? { mark: o.marks.hoop } : {}) },
+  };
+}
+
 /**
  * A column section: its bars as the design places them; the closed hoop with its two 135° hooks
  * round a corner bar; and each crosstie §25.7.2.3 asks for (chapter 18's in lo where it has more)
@@ -66,6 +81,7 @@ export interface ColumnSectionOptions {
  */
 export function columnSection(b: number, h: number, cover: number, a: ColumnAdopted, o: ColumnSectionOptions = {}): SectionDrawing {
   if (o.bends && a.eurocodeBends !== o.bends.eurocodeBends) a = { ...a, eurocodeBends: o.bends.eurocodeBends };
+  if (a.ring) return roundSection(b, cover, a, o);
   const bars = columnLayout({ b, h }, a, cover, o.aggregate).bars.map((x) => ({ x: x.x + b / 2, y: x.y + h / 2, dia: x.dia }));
   const R = o.bends ?? ACI_BENDS;
   const plain = { ...a, confined: undefined };

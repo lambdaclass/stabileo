@@ -25,10 +25,11 @@ describe('the largest aggregate of the design data', () => {
     expect(migrateStoredDesignData({ maxAggregateMm: 25 })).toMatchObject({ maxAggregateMm: 25 });
   });
 
-  it('cites its clause under each code, and says it is not applied under TS 500', () => {
+  it('cites its clause under each code', () => {
     expect(optionRule('aggregate', 'cirsoc201-2025').clause).toContain('§25.2.1, §25.2.3');
     expect(optionRule('aggregate', 'en1992-1-1').clause).toContain('8.2(2)');
-    expect(optionRule('aggregate', 'ts500-2000').off).toBe('designData.opt.off.aggregateTs500');
+    expect(optionRule('aggregate', 'ts500-2000')).toMatchObject({ clause: 'TS 500 7.4.1, 9.5.2' });
+    expect(optionRule('aggregate', 'ts500-2000').off).toBeUndefined();
   });
 
   it('keeps a beam\'s bars 4/3·dagg apart where that passes 25 mm and db (§25.2.1)', () => {

@@ -63,6 +63,12 @@ export function withMinimum(strength: number, minimum: number, route: MinimumRou
   return route === 'surplus' ? (4 / 3) * strength : Math.max(strength, minimum);
 }
 
+/** `withMinimum` for a face that also holds `share` for torsion: the minimum is of all its steel, the third more only of what the moment asks. */
+export function withMinimumBeside(strength: number, share: number, minimum: number, route: MinimumRoute): number {
+  const flexure = withMinimum(strength, minimum, route);
+  return route === 'surplus' ? flexure + share : Math.max(flexure, strength + share);
+}
+
 export function shortStretches(steel: readonly SteelStation[], face: 'top' | 'bottom', key: 'strength' | 'withMin' = 'withMin', tol = 1e-3): Array<[number, number]> {
   const out: Array<[number, number]> = [];
   let open: number | null = null, last = 0;

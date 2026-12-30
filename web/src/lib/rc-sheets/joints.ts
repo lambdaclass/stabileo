@@ -13,11 +13,14 @@ type P = { id: number; x: number; y: number; z?: number };
 
 const layers = (g: readonly BarGroup[]) => g.filter((x) => x.count > 0).map((x, row) => ({ count: x.count, diameter: x.dia, row }));
 
+/** The side of the square of a round column's area, m: the joint it makes with its beams, as NTC 2023 §6.9.7 reads it; ACI 318 names no other. */
+const equalSquare = (D: number): number => (D * Math.sqrt(Math.PI)) / 2;
+
 /** The section a column row brings to its joints, with the axial range its strength is read under. */
-export function columnJointSection(r: ColumnRow, fc: number, fy: number, cover: number): { section: { outline: { kind: 'rect'; b: number; h: number }; bars: ReturnType<typeof columnBars> }; axial?: { min: number; max: number } } {
+export function columnJointSection(r: ColumnRow, fc: number, fy: number, cover: number): { section: { outline: { kind: 'rect'; b: number; h: number } | { kind: 'circle'; D: number }; bars: ReturnType<typeof columnBars> }; axial?: { min: number; max: number } } {
   const a = r.adopted;
   return {
-    section: { outline: { kind: 'rect', b: r.b, h: r.h }, bars: columnBars(r.demand, a, { mat: { fc, fy }, cover, tieDia: a.tieDia, diameters: [], aggregate: r.aggregate }) },
+    section: { outline: r.demand.round ? { kind: 'circle', D: r.b } : { kind: 'rect', b: r.b, h: r.h }, bars: columnBars(r.demand, a, { mat: { fc, fy }, cover, tieDia: a.tieDia, diameters: [], aggregate: r.aggregate }) },
     axial: columnAxialRange(r.demand.cases),
   };
 }
@@ -46,11 +49,11 @@ export function frameJoints(columns: ColumnRow[], beams: BeamRow[], nodes: Reado
   columns.forEach((r, i) => {
     const n = r.demand.nodes;
     if (!n) return;
-    const fc = c.fc(r), a = r.adopted;
+    const fc = c.fc(r), a = r.adopted, side = r.demand.round ? equalSquare(r.b) : undefined;
     columnId.set(r, i + 1);
     members.push({
       id: i + 1, kind: 'column', role: 'primary', nodeI: n.bottom, nodeJ: n.top, L: r.demand.length,
-      b: r.b, h: r.h, cover: c.cover(r), fc, fy: c.fy, stirrupDia: a.tieDia,
+      b: side ?? r.b, h: side ?? r.h, cover: c.cover(r), fc, fy: c.fy, stirrupDia: a.tieDia,
       r: { column: { cornerDia: a.corner, faceDia: Math.max(a.dx, a.dy), nBottom: a.nx, nTop: a.nx, nLeft: a.ny, nRight: a.ny }, stirrups: { diameter: a.tieDia, legs: 2 + (r.checks.crossties.confined?.x ?? r.checks.crossties.x), spacing: a.tieSpacing } },
       ...columnJointSection(r, fc, c.fy, c.cover(r)),
       vu: Math.max(0, ...r.demand.cases.map((k) => Math.max(k.vx ?? 0, k.vy ?? 0))),
