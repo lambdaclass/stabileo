@@ -129,7 +129,7 @@ describe('review, then correct what it found', { timeout: 60_000 }, () => {
   });
 
   it('sends the findings of the review on the model as it is when nothing changed', async () => {
-    await building(0.2, 14);
+    await building(0.2, 8);
     const { chat, flow, sent, asked } = panel();
     await flow.review();
     flow.fix();

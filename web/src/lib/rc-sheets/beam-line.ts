@@ -16,12 +16,12 @@ import { beamContext, beamRow, phiMnOf, sectionQuery, type BeamContext, type Bea
 import type { Fmt } from './format';
 import { CRITERION, critOf } from './criteria';
 import { stockCutShapes, stockSpliceCentres } from './stock-cuts';
-import { lessArea, sideStress, torsionOnFace, webOf } from './side-bars';
-import { lineSides, type LineSide, type SideHold } from './line-sides';
+import { lessArea, otherSides, sideStress, torsionOnFace, webOf } from './side-bars';
+import { lineSides, type LineSide, type SideHold, type SideRules, type SideSpan } from './line-sides';
 import type { HookSite } from './aci318-19/hook';
 import { twistShare } from './torsion-along';
 import { STOCK_BAR, developedLength, hookedStraight, shapeWeight, type BarShape } from './shape';
-import { BEAM_BAR_RANGE, check, governingRatio, GENEROUS_BELOW, isGenerous, listIn, nextTie, ratioOf, tieFloorOf, type BarGroup, type BeamAdopted, type CheckLine, type RowStatus, type StepGroup, type Stirrups } from './types';
+import { BEAM_BAR_RANGE, check, governingRatio, GENEROUS_BELOW, isGenerous, listIn, nextTie, ratioOf, tieFloorOf, type BarGroup, type BeamAdopted, type CheckLine, type PerimeterBars, type RowStatus, type StepGroup, type Stirrups } from './types';
 
 /** What a bar over a support keeps past its axis however short it is made, m. */
 export const LEAST_REACH = 0.05;
@@ -1715,10 +1715,15 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       behind: inset(k), turned: Math.max(0, past - inset(k) + COLUMN_BAR), between: open ? Infinity : wide - 2 * inset(k),
     };
   };
-  const placedSides = lineSides(spans.map((s, k) => ({
-    b: s.b, h: s.h, from: s.x0 + nearFace(k, 0), to: s.x0 + s.L - nearFace(k, 1),
-    cover: c.cover, stirrupDia: spanAdopted[k]!.stirrups.dia, bars: spanAdopted[k]!.torsionLong, stress: s.row.req.torsionNeglected ? 0 : s.row.req.twist?.beside ? 1 : sideStress(spanAdopted[k]!.torsionLong, webOf(s, c.cover, spanAdopted[k]!.stirrups.dia)), ends: [sideHold(k, 0), sideHold(k, 1)], asked: [twistAt(s, Math.min(line[k] ?? 0, s.L / 2)), twistAt(s, s.L - Math.min(line[k + 1] ?? 0, s.L / 2))],
-  })), {
+  const sideSpan = (k: number, g: PerimeterBars | undefined): SideSpan => {
+    const s = spans[k]!, stirrupDia = spanAdopted[k]!.stirrups.dia;
+    return {
+      b: s.b, h: s.h, from: s.x0 + nearFace(k, 0), to: s.x0 + s.L - nearFace(k, 1), cover: c.cover, stirrupDia, bars: g,
+      stress: s.row.req.torsionNeglected ? 0 : s.row.req.twist?.beside ? 1 : sideStress(g, webOf(s, c.cover, stirrupDia)), ends: [sideHold(k, 0), sideHold(k, 1)],
+      asked: [twistAt(s, Math.min(line[k] ?? 0, s.L / 2)), twistAt(s, s.L - Math.min(line[k + 1] ?? 0, s.L / 2))],
+    };
+  };
+  const sideRules: SideRules = {
     poor: code.poorAt ?? ((_h, y) => y > 0.3 + 1e-9), development: (dia, high, h, layer) => dev(c, dia, high, h, layer),
     hook: ({ end, reach, tail, layer, ...hook }) => {
       const e = endOfLine(end), joint = c.seismic && code.jointHooked && e?.kind === 'column';
@@ -1728,7 +1733,15 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     },
     least: (dia) => code.hookedPartly?.(c, dia) ?? null,
     tail: extensionOf, turnedTail: code.hook180Extension ?? null, longTail: !!(code.alongBar || code.alongFallback), mandrel: mandrelOf, lap: (dia, high, h, layer) => lapOf(c, dia, high, h, undefined, layer),
-  }, ((n) => () => markOf(bars.length + n++))(0));
+  };
+  const failingWith = (k: number, sa: BeamAdopted) => spanRowOf(k, sa).verifications.filter((v) => !v.ok).length;
+  if (code.spanRow) spanAdopted.forEach((sa, k) => {
+    const g = sa.torsionLong;
+    if (!g || !lineSides([sideSpan(k, g)], sideRules, () => '').short.length) return;
+    const held = otherSides(g, webOf(spans[k]!, c.cover, sa.stirrups.dia), c.sideDiameters ?? c.diameters).find((x) => !lineSides([sideSpan(k, x)], sideRules, () => '').short.length && failingWith(k, { ...sa, torsionLong: x }) <= failingWith(k, sa));
+    if (held) spanAdopted[k] = { ...sa, torsionLong: held };
+  });
+  const placedSides = lineSides(spans.map((_, k) => sideSpan(k, spanAdopted[k]!.torsionLong)), sideRules, ((n) => () => markOf(bars.length + n++))(0));
   if (placedSides.short.length) verifications.push(((w) => check('rcSheets.v.sideAnchor', false, {
     clause: code.text.clause.hooks, demand: `${w.mark} Ø${w.dia}: ${fmt(w.need * 100, 0)} cm`, capacity: `${fmt(w.gives * 100, 0)} cm`, ratio: w.need / Math.max(1e-6, w.gives),
   }))(placedSides.short.reduce((w, x) => (x.need / Math.max(1e-6, x.gives) > w.need / Math.max(1e-6, w.gives) ? x : w))));
