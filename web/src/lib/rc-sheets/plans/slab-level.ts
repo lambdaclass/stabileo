@@ -6,6 +6,7 @@
  *
  * Model millimetres in the level's own coordinates.
  */
+import { offAlong, type OffLine } from '../plan-support';
 import type { DrawingInput } from '../../sheets/compose';
 import type { Primitive } from '../../sheets/primitives';
 import { planDrawing, type LevelPlan, type PlanBarDrawing, type PlanLayer, type SlabPackage } from '../slab-plan';
@@ -31,13 +32,17 @@ const NAME_MM = 2.2;
 /** A panel's name inside its upper left corner, clear of the column and the beams that meet there. */
 function panelName(plan: LevelPlan, p: LevelPlan['panels'][number], c: PlanCtx): Box & { text: string } {
   const near = (x: number, y: number) => Math.abs(x - p.rect.x0) < 0.05 && Math.abs(y - p.rect.y1) < 0.05;
-  const inset = Math.max(0, ...plan.beams.map((b) => b.b / 2), ...plan.columns.filter((k) => near(k.x, k.y)).map((k) => Math.max(k.b, k.h) / 2));
+  const past = (half: number, m: OffLine) => half + Math.max(Math.abs(offAlong(m, 'x')), Math.abs(offAlong(m, 'y')));
+  const inset = Math.max(0, ...plan.beams.map((b) => past(b.b / 2, b)), ...plan.columns.filter((k) => near(k.x, k.y)).map((k) => past(Math.max(k.b, k.h) / 2, k)));
   const text = `${p.name} · h=${cm(c.fmt, p.h)}`, h = (NAME_MM * c.scale) / K, gap = (1.5 * c.scale) / K;
   const x0 = p.rect.x0 + inset + gap, y1 = p.rect.y1 - inset - gap;
   return { x0, y0: y1 - h, x1: x0 + text.length * h * 0.6, y1, text };
 }
 
-const beamBands = (plan: LevelPlan) => joinBands(plan.beams.map((b) => ({ a: [b.x1, b.y1], b: [b.x2, b.y2], width: b.b })));
+const beamBands = (plan: LevelPlan) => joinBands(plan.beams.map((b) => {
+  const x = offAlong(b, 'x'), y = offAlong(b, 'y');
+  return { a: [b.x1 + x, b.y1 + y], b: [b.x2 + x, b.y2 + y], width: b.b };
+}));
 
 function frame(plan: LevelPlan, c: PlanCtx): Primitive[] {
   const ps: Primitive[] = [];
@@ -48,7 +53,10 @@ function frame(plan: LevelPlan, c: PlanCtx): Primitive[] {
   const bands = beamBands(plan);
   for (const [a, b] of slabEdges(plan.panels.map((p) => p.rect), bands)) ps.push(seg(HORM, pt(a[0] * K, a[1] * K), pt(b[0] * K, b[1] * K)));
   for (const b of bands) ps.push({ kind: 'polyline', layer: HORM, closed: true, points: bandOutline(b.a, b.b, b.width).map(([x, y]) => pt(x * K, y * K)) });
-  for (const k of plan.columns) ps.push({ ...rect(HORM, (k.x - k.b / 2) * K, (k.y - k.h / 2) * K, (k.x + k.b / 2) * K, (k.y + k.h / 2) * K), fill: true } as Primitive);
+  for (const k of plan.columns) {
+    const x = k.x + offAlong(k, 'x'), y = k.y + offAlong(k, 'y');
+    ps.push({ ...rect(HORM, (x - k.b / 2) * K, (y - k.h / 2) * K, (x + k.b / 2) * K, (y + k.h / 2) * K), fill: true } as Primitive);
+  }
   const xs = [...new Set(plan.panels.flatMap((p) => [p.rect.x0, p.rect.x1]).map((v) => Math.round(v * K)))].sort((a, b) => a - b);
   const ys = [...new Set(plan.panels.flatMap((p) => [p.rect.y0, p.rect.y1]).map((v) => Math.round(v * K)))].sort((a, b) => a - b);
   if (xs.length && ys.length) {

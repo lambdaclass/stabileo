@@ -135,6 +135,13 @@ describe('beams and slab edges in plan', () => {
     expect(len([{ x0: 0, x1: 4, y0: 0, y1: 5 }, { x0: 6, x1: 9, y0: 0, y1: 5 }])).toBeCloseTo(34, 9);
   });
 
+  it('leave to a beam flush with the slab\'s edge the side they share', () => {
+    const r = [{ x0: 0, x1: 4, y0: 0, y1: 5 }], flush = (y: number): Band[] => [{ a: [0, y], b: [4, y], width: 0.3 }];
+    expect(slabEdges(r, flush(0.15))).toHaveLength(3);
+    expect(slabEdges(r, flush(-0.15))).toHaveLength(3);
+    expect(slabEdges(r, flush(0.16))).toHaveLength(4);
+  });
+
   it('do not take a crossing beam, or one beside the edge, for the one it rests on', () => {
     const r = [{ x0: 0, x1: 4, y0: 0, y1: 5 }];
     expect(slabEdges(r, [{ a: [2, -1], b: [2, 6], width: 0.3 }, { a: [0, 0.5], b: [4, 0.5], width: 0.3 }])).toHaveLength(4);
@@ -179,6 +186,18 @@ describe('a slab level', () => {
     const names = of(top.primitives, 'text').filter((t) => / · h=/.test(t.text));
     expect(names).toHaveLength(slab.panels.length);
     for (const t of names) for (const k of slab.columns) expect(Math.abs(t.at.x / 1000 - k.x) > k.b / 2 || Math.abs(t.at.y / 1000 - k.y) > k.h / 2).toBe(true);
+  });
+
+  it('draws beams and columns where they stand, a flush edge once, and the names off them', () => {
+    const off = [0.1, -0.05] as const, moved = { ...slab, beams: slab.beams.map((b) => ({ ...b, off })), columns: slab.columns.map((k) => ({ ...k, off })) };
+    const drawnIn = (plan: typeof slab) => slabLevelPlans(plan, { ...ctx(50), code: 'cirsoc201-2025', slabCover: 0.02, group: 'L' }).find((d) => d.key.endsWith(':top'))!.primitives;
+    const solid = (ps: readonly Primitive[]) => of(ps, 'polyline').filter((p) => p.fill).map((p) => p.points), before = solid(drawnIn(slab)), after = solid(drawnIn(moved));
+    expect(after).toHaveLength(slab.columns.length);
+    after.forEach((pts, i) => pts.forEach((q, j) => { expect(q.x - before[i]![j]!.x).toBeCloseTo(100, 6); expect(q.y - before[i]![j]!.y).toBeCloseTo(-50, 6); }));
+    const bands = (ps: readonly Primitive[]) => of(ps, 'polyline').filter((p) => p.closed && !p.fill).map((p) => p.points);
+    expect(bands(drawnIn(slab)).length).toBeGreaterThan(0);
+    bands(drawnIn(moved)).forEach((pts, i) => pts.forEach((q, j) => { expect(q.x - bands(drawnIn(slab))[i]![j]!.x).toBeCloseTo(100, 6); expect(q.y - bands(drawnIn(slab))[i]![j]!.y).toBeCloseTo(-50, 6); }));
+    for (const t of of(drawnIn(moved), 'text').filter((x) => / · h=/.test(x.text))) for (const k of moved.columns) expect(Math.abs(t.at.x / 1000 - k.x - off[0]) > k.b / 2 || Math.abs(t.at.y / 1000 - k.y - off[1]) > k.h / 2).toBe(true);
   });
 
   it('keeps the bars\' names off the figures of how far they reach', () => {

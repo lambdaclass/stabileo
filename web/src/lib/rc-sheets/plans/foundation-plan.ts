@@ -12,7 +12,7 @@ import { dowelsText } from '../footing-dowels';
 import { meshText } from '../footing-mesh';
 import type { FootingMesh, FootingRow } from '../footing-types';
 import { placeBoxLabels } from '../structure-plan-labels';
-import { planAxes, type GridAxis, type StructurePlan } from '../structure-plan';
+import { gridLines, type GridAxis, type StructurePlan } from '../structure-plan';
 import type { Box } from '../slab-plan-labels';
 import type { SheetCode } from '../types';
 import { HORM, cm, dim, framed, label, pt, rect, seg, type PlanCtx } from './draw';
@@ -60,7 +60,7 @@ export function foundationPlanDrawing(rows: readonly FootingRow[], refused: read
   const sites = drawn.map((r) => foundationSite(r, o.code)), held = out.map((r) => foundationSite(r, o.code)), all = [...sites, ...held];
   const feet = all.flatMap((q) => q.columns.filter((k) => !q.walls.has(k.key))), cores = all.flatMap((q) => (q.columns.every((k) => q.walls.has(k.key)) ? q.columns : []));
   const inner: Box = { x0: Math.min(...all.map((q) => q.box.x0)), y0: Math.min(...all.map((q) => q.box.y0)), x1: Math.max(...all.map((q) => q.box.x1)), y1: Math.max(...all.map((q) => q.box.y1)) };
-  const { axes, bounds } = planAxes(grid, inner);
+  const { axes, bounds } = gridLines(grid, inner);
   const lone = all.length === 1;
   const base: StructurePlan = { family: 'vertical', level: '', items: [], unplaced: [], slabs: lone ? [inner] : [], axes, bounds };
   const lines = axes.length ? axes : memberLines(base, [...feet, ...cores]);

@@ -10,7 +10,7 @@ import type { DrawingInput } from '../../sheets/compose';
 import type { Primitive } from '../../sheets/primitives';
 import { columnTag, firstLevel, wallDetail, wallLevels, wallUBarX } from '../wall-detail';
 import { wallLabel, type WallRow } from '../wall-row';
-import { scheduleElements, wallAbove, wallDowel, wallHorizontalShapes, wallVerticalPieces } from '../schedule/pieces';
+import { scheduleElements, wallAbove, wallDowel, wallHookTurn, wallHorizontalShapes, wallVerticalPieces } from '../schedule/pieces';
 import { wallJoint } from '../wall-joint';
 import { CRANK_SLOPE } from '../column-stack';
 import { rulesFor } from '../codes';
@@ -36,16 +36,16 @@ export function wallElevationPrimitives(row: WallRow, o: WallPlanOptions, all: r
     const layer = arm(v.boundary ? 'BORDE' : 'VERT', v.dia), x = v.x * K, at = joint?.bars[i];
     if (!up || !at) return void ps.push(seg(layer, pt(x, 0), pt(x, H), v.dia));
     if (at.mate === null) return void ps.push(seg(layer, pt(x, 0), pt(x, H - cov), v.dia));
-    const { lap, crank } = wallVerticalPieces(row, up, v.dia, v.boundary, d.horizontals.dia, bends, at);
-    const top = x + at.offset[0] * K, l = lap * K, run = (crank * K) / CRANK_SLOPE;
+    const { reach, crank } = wallVerticalPieces(row, up, v.dia, v.boundary, d.horizontals.dia, bends, at);
+    const top = x + at.offset[0] * K, l = reach * K, run = (crank * K) / CRANK_SLOPE;
     if (crank > 1e-6) ps.push(seg(layer, pt(x, 0), pt(x, H - run), v.dia), seg(layer, pt(x, H - run), pt(top, H), v.dia), seg(layer, pt(top, H), pt(top, H + l), v.dia));
     else ps.push(seg(layer, pt(x, 0), pt(x, H + l), v.dia));
     laps.push({ x: top, lap: l });
   });
   for (const dw of joint?.dowels ?? []) {
     if (Math.abs(dw.at[1] - y0) > dw.dia / K + 1e-6) continue;
-    const { lap } = wallDowel(row, up!, dw.dia, d.horizontals.dia, bends);
-    ps.push(seg(arm('LONG', dw.dia), pt(dw.at[0] * K, H - lap * K), pt(dw.at[0] * K, H + lap * K), dw.dia));
+    const { lap, reach } = wallDowel(row, up!, dw.dia, d.horizontals.dia, bends);
+    ps.push(seg(arm('LONG', dw.dia), pt(dw.at[0] * K, H - lap * K), pt(dw.at[0] * K, H + reach * K), dw.dia));
   }
   const first = laps.reduce<(typeof laps)[number] | undefined>((w, v) => (!w || v.x < w.x ? v : w), undefined);
   if (first && first.lap > 0) ps.push(dim(pt(first.x, H), pt(first.x, H + first.lap), clear + first.x / s, o.tr('rcSheets.elev.lapLength', { l: cm(o.fmt, first.lap / K) })));
@@ -65,7 +65,7 @@ export function wallElevationPrimitives(row: WallRow, o: WallPlanOptions, all: r
   }
   const hd = d.horizontals.dia, levels = wallLevels(row.height, d.horizontals.spacing, Infinity, firstLevel(row, d.horizontals.spacing));
   const hooked = d.ends.kind === 'hook' ? wallHorizontalShapes(row, d, rulesFor(o.code).bends).horizontal : null;
-  for (const y of levels) ps.push(hooked ? { kind: 'polyline', layer: arm('HOR', hd), points: hooked.pts.map(([u, w]) => pt(cov + u * K, (y + w) * K)), dia: hd } : seg(arm('HOR', hd), pt(cov, y * K), pt(L - cov, y * K), hd));
+  for (const y of levels) ps.push(hooked ? { kind: 'polyline', layer: arm('HOR', hd), points: hooked.pts.map(([u, w]) => pt(cov + u * K, (y + wallHookTurn(row, up, hooked, y) * w) * K)), dia: hd } : seg(arm('HOR', hd), pt(cov, y * K), pt(L - cov, y * K), hd));
   if (d.ends.kind === 'ubar') {
     const lift = 0.6 * s;
     for (const y of levels) for (const end of [0, 1]) {

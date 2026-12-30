@@ -43,7 +43,7 @@ export function joinBands(bands: readonly Band[]): Band[] {
   }));
 }
 
-/** The panels' edges, each once, less what runs inside a band along it; `outer`, less those between two panels too. */
+/** The panels' edges, each once, less what runs inside a band along it or on its side, which the band draws; `outer`, less those between two panels too. */
 export function slabEdges(rects: readonly PlanRect[], bands: readonly Band[], outer = false): Array<[Pt, Pt]> {
   const out: Array<[Pt, Pt]> = [];
   for (const k of [0, 1] as const) {
@@ -58,7 +58,7 @@ export function slabEdges(rects: readonly PlanRect[], bands: readonly Band[], ou
     for (const [key, { low, high }] of edges) {
       const at = key / 1000;
       const spans = outer ? [...high.reduce(without, union(low)), ...low.reduce(without, union(high))] : [...low, ...high];
-      const seen = beside.filter((b) => Math.abs(b.a[k] - at) < b.width / 2 - TOL)
+      const seen = beside.filter((b) => Math.abs(b.a[k] - at) < b.width / 2 + TOL)
         .reduce((left, b) => without(left, [Math.min(b.a[1 - k]!, b.b[1 - k]!), Math.max(b.a[1 - k]!, b.b[1 - k]!)]), union(spans));
       for (const [p, q] of seen) out.push(k === 0 ? [[at, p], [at, q]] : [[p, at], [q, at]]);
     }
