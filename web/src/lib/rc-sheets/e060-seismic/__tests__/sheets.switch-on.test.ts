@@ -4,6 +4,7 @@ import { E060_SET, aci08Mat } from '../../aci318-08/basis';
 import { ds60Rules, e060Rules, nsr10Rules } from '../../aci318-08';
 import type { BeamContext, BeamDemand, SectionEnv } from '../../beam-row';
 import { columnBars, type ColumnContext, type ColumnDemand } from '../../column-row';
+import { stackOver } from '../../column-stack';
 import { columnTieLayout } from '../../column-ties';
 import { makeFmt } from '../../format';
 import { wallDetail } from '../../wall-detail';
@@ -114,6 +115,18 @@ describe('the steel of 10.5 all along both faces (21.4.4.1, 21.5.2.1)', () => {
 });
 
 describe('E.060 chapter 21 in the column sheets', () => {
+  it('over another, thicker bars that hold its hoops stand on the ones below', () => {
+    const at = (b: number, h: number, p: number, e: number) => { const pu = p * 28e3 * b * h, m = Math.min(e * h * pu, 2688 * b * h * h); return column({ b, h, length: 3.3, lu: 2.8, cases: [{ combo: 'S', pu, mxTop: m, mxBot: -m, myTop: 0.4 * m, myBot: -0.4 * m, vx: 2 * m / 2.8, vy: 0.8 * m / 2.8 }] }); };
+    const c = { ...colCtx('frames'), minTieSpacing: 0.1 };
+    for (const [b, h, ...low] of [[0.3, 0.5, 0.35, 0.3], [0.5, 0.5, 0.35, 0.3], [0.6, 0.6, 0.35, 0.3]] as const) {
+      const under = e060Rules.columnRow(at(b, h, low[0], low[1]), c, undefined, f), d = at(b, h, 0.05, 0.02);
+      const over = e060Rules.columnRow(d, c, undefined, f, stackOver(under, d));
+      expect(failed(over), `${b}×${h}`).toEqual([]);
+      expect([over.adopted.nx, over.adopted.ny], `${b}×${h}`).toEqual([under.adopted.nx, under.adopted.ny]);
+      expect(over.adopted.corner).toBeLessThanOrEqual(under.adopted.corner);
+    }
+  });
+
   it.each(E060_SYSTEMS)('%s: the proposal answers every check, and its hoops hold Lo, the middle and the lap', (s) => {
     const r = e060Rules.columnRow(column(), colCtx(s), undefined, f);
     expect(failed(r)).toEqual([]);

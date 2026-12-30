@@ -45,10 +45,16 @@ const moreMesh = <M extends MeshBars>(a: M, b: M): M => {
 };
 const moreStirrups = (a: Stirrups, b: Stirrups): Stirrups => ({ ...a, legs: Math.max(a.legs, b.legs), dia: Math.max(a.dia, b.dia), spacing: Math.min(a.spacing, b.spacing) });
 
+type Inner = NonNullable<ColumnAdopted['inner']>;
+function joinInner(a: Inner, b: Inner): Inner {
+  const dia = Math.max(a.dia, b.dia), rows = Math.max(a.rows ?? 1, b.rows ?? 1);
+  const each = (k: 'nx' | 'ny') => Math.max(0, Math.ceil(Math.max(...[a, b].map((i) => i[k] * (i.rows ?? 1) * i.dia ** 2)) / (rows * dia ** 2) - 1e-9));
+  return { nx: each('nx'), ny: each('ny'), dia, ...(a.rows ?? b.rows ? { rows } : {}) };
+}
+
 function joinColumn(a: ColumnAdopted, b: ColumnAdopted): ColumnAdopted {
   const x = moreBars({ count: a.nx, dia: a.dx }, { count: b.nx, dia: b.dx }), y = moreBars({ count: a.ny, dia: a.dy }, { count: b.ny, dia: b.dy });
-  const inside = (c: ColumnAdopted) => (c.inner ? (c.inner.nx + c.inner.ny) * (c.inner.rows ?? 1) * c.inner.dia ** 2 : 0);
-  const inner = inside(b) > inside(a) ? b.inner : a.inner;
+  const inner = a.inner && b.inner ? joinInner(a.inner, b.inner) : a.inner ?? b.inner;
   const confined = a.confined || b.confined ? { x: Math.max(a.confined?.x ?? 0, b.confined?.x ?? 0), y: Math.max(a.confined?.y ?? 0, b.confined?.y ?? 0) } : undefined;
   return {
     ...(a.eurocodeBends || b.eurocodeBends ? { eurocodeBends: true as const } : {}),

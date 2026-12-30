@@ -25,7 +25,7 @@ interface Evaluation {
   flex: Aci08Flexure[];
   fitBottom: boolean; fitTop: boolean; areaBottom: boolean; areaTop: boolean;
   shear: ShearCase; torsion: ShearCase; section: ShearCase; crush: ShearCase; phiVn: number;
-  perLegProvided: number; perLegRequired: number; sMax: number; legs: number; legsMin: number;
+  perLegProvided: number; perLegRequired: number; sMax: number; sShear: number; legs: number; legsMin: number;
   alProvided: number; alNeed: { count: number; area: number; dia: number }; skin: number;
   crack: { max: number; bottom: Crack; top: Crack };
   combos: ComboRatio[];
@@ -76,7 +76,7 @@ function evaluate(d: BeamDemand, c: BeamContext, t: Aci08Mat, a: BeamAdopted, re
   const cases = shearCases(d, c, t, a, hogging);
   const perLegProvided = a.stirrups.spacing > 0 ? barArea(sd) / a.stirrups.spacing : 0;
   const perLegRequired = Math.max(...cases.map((k) => perLegOf(k, legs)));
-  const held = req.held(a), sMax = Math.min(held?.spacing ?? Infinity, ...cases.map(spacingOf)), legsMin = Math.max(...cases.map((k) => legsOf(k, d, c, t, sd)));
+  const held = req.held(a), sShear = Math.min(...cases.map(spacingOf)), sMax = Math.min(held?.spacing ?? Infinity, sShear), legsMin = Math.max(...cases.map((k) => legsOf(k, d, c, t, sd)));
   const shear = most(cases, (k) => ratioOf(k.sh.vu, phiVnOf(t, k.sh, a.stirrups))), torsion = most(cases, (k) => k.tor.al);
   const section = most(cases, (k) => (k.tor.design ? k.tor.stress / k.tor.stressMax : 0)), crush = most(cases, (k) => k.sh.vu / Math.max(k.sh.ceiling, 1e-9));
   const phiVn = phiVnOf(t, shear.sh, a.stirrups);
@@ -101,7 +101,7 @@ function evaluate(d: BeamDemand, c: BeamContext, t: Aci08Mat, a: BeamAdopted, re
   const areaOk = (sign: 'pos' | 'neg') => req.bySection.filter((x) => x.sign === sign).every((x) => groupsArea(barsAt(a, x.section)[sign === 'pos' ? 'bottom' : 'top']) >= x.req - 1e-6);
   const fitBottom = fits('bottom'), fitTop = fits('top'), areaBottom = areaOk('pos'), areaTop = areaOk('neg');
   const all = flex.every((f) => f.ok) && fitBottom && fitTop && areaBottom && areaTop && Object.values(ok).every(Boolean) && heldByDia(held, a);
-  return { held, flex, fitBottom, fitTop, areaBottom, areaTop, shear, torsion, section, crush, phiVn, perLegProvided, perLegRequired, sMax, legs, legsMin, alProvided, alNeed, skin, crack, combos, ok, all };
+  return { held, flex, fitBottom, fitTop, areaBottom, areaTop, shear, torsion, section, crush, phiVn, perLegProvided, perLegRequired, sMax, sShear, legs, legsMin, alProvided, alNeed, skin, crack, combos, ok, all };
 }
 
 const long = (c: BeamContext) => c.diameters.filter((x) => x >= 10 && x <= 25);
@@ -244,7 +244,7 @@ function checks(d: BeamDemand, t: Aci08Mat, e: Evaluation, a: BeamAdopted, req: 
     check('rcSheets.v.shear', e.ok.shear, { clause: ref('11.1, 11.2, 11.4.7'), demand: `${fmt(sh.vu)} kN`, capacity: `${fmt(e.phiVn)} kN`, ratio: ratioOf(sh.vu, e.phiVn) }),
     check('rcSheets.aci08.v.ceiling', e.ok.ceiling, { clause: ref('11.4.7.9'), demand: `${fmt(e.crush.sh.vu)} kN`, capacity: `${fmt(e.crush.sh.ceiling)} kN`, ratio: ratioOf(e.crush.sh.vu, e.crush.sh.ceiling) }),
     check('rcSheets.v.stirrupsVT', e.ok.stirrups, { clause: ref(tor.design ? '11.4.6.3, 11.4.7.2, 11.5.3.6, 11.5.5.2' : '11.4.6.3, 11.4.7.2'), demand: `${fmt(e.perLegRequired)} cm²/m`, capacity: `${fmt(e.perLegProvided)} cm²/m`, ratio: ratioOf(e.perLegRequired, e.perLegProvided) }),
-    check('rcSheets.v.stirrupSpacing', e.ok.spacing, { clause: ref(tor.design ? '11.4.5, 11.5.6.1' : '11.4.5'), demand: `${fmt(a.stirrups.spacing * 100, 1)} cm${e.legsMin > 2 ? ` · ${e.legs}` : ''}`, capacity: `≤ ${fmt(e.sMax * 100, 1)} cm${e.legsMin > 2 ? ` · ≥ ${e.legsMin}` : ''}` }),
+    check('rcSheets.v.stirrupSpacing', a.stirrups.spacing <= e.sShear + 1e-6 && e.legs >= e.legsMin, { clause: ref(tor.design ? '11.4.5, 11.5.6.1' : '11.4.5'), demand: `${fmt(a.stirrups.spacing * 100, 1)} cm${e.legsMin > 2 ? ` · ${e.legs}` : ''}`, capacity: `≤ ${fmt(e.sShear * 100, 1)} cm${e.legsMin > 2 ? ` · ≥ ${e.legsMin}` : ''}` }),
     ...heldChecks(e.held, a, fmt),
     ...(tor.design ? [
       check('rcSheets.v.al', e.ok.al, { clause: ref('11.5.3.7, 11.5.5.3, 11.5.6.2'), demand: `${e.alNeed.count} × ≥ Ø${fmt(e.alNeed.dia, 0)} · ${fmt(tor.al)} cm²`, capacity: a.torsionLong ? `${a.torsionLong.count} Ø${a.torsionLong.dia} · ${fmt(e.alProvided)} cm²` : '—', ratio: ratioOf(tor.al, e.alProvided) }),
@@ -346,7 +346,7 @@ function shearSteps(t: Aci08Mat, e: Evaluation, st: Stirrups, f: Fmt): StepGroup
       { label: 'rcSheets.s.vs', formula: `Vs = Vu/φ − Vc ≤ 0.66·√f'c·bw·d; φ = ${f(t.set.phiShear)}`, value: `${f(Math.max(0, s.vu / t.set.phiShear - s.vc))} ≤ ${f(s.vsMax)} kN`, ok: e.ok.ceiling },
       { label: 'rcSheets.s.avReq', formula: 'Av/s = Vs/(fyt·d)', value: `${f(s.avReq)} cm²/m` },
       { label: 'rcSheets.s.avMin', formula: `max(0.062·√f'c; 0.35)·bw/fyt (${ref('11.4.6.3')})`, value: `${f(s.avMin)} cm²/m` },
-      { label: 'rcSheets.s.sMax', formula: "min(d/2; 600 mm); Vs > 0.33·√f'c·bw·d → min(d/4; 300 mm)", value: `${f(e.sMax * 100, 1)} cm` },
+      { label: 'rcSheets.s.sMax', formula: "min(d/2; 600 mm); Vs > 0.33·√f'c·bw·d → min(d/4; 300 mm)", value: `${f(e.sShear * 100, 1)} cm` },
       { label: 'rcSheets.s.stirrups', formula: stirrupsLabel(st), value: '' },
       { label: 'rcSheets.s.verifyShear', formula: 'φ·(Vc + Av·fyt·d/s) ≥ Vu', value: `${f(e.phiVn)} ≥ ${f(s.vu)} kN`, ok: e.ok.shear },
     ],

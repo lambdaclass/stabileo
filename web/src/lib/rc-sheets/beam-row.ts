@@ -234,6 +234,7 @@ interface Requirement { held: (a: BeamAdopted) => HeldNeed | null; bottom: numbe
 
 interface Evaluation {
   held: HeldNeed | null;
+  sShear: number;
   flex: FlexureCheck[];
   fitBottom: boolean; fitTop: boolean;
   areaBottom: boolean; areaTop: boolean;
@@ -320,7 +321,8 @@ function evaluate(d: BeamDemand, c: BeamContext, a: BeamAdopted, req: Requiremen
   }
   const neglect = t.tor.neglect;
   const held = req.held(a);
-  t.sMax = Math.min(held?.spacing ?? Infinity, ...limits.map(l => l.alongMax), neglect ? Infinity : Math.min(hoopPerimeter(d, c, sd) / 8, 0.3), c.course && shear.Vs > 1e-6 ? critOf(c).beamStirrupSpacing : Infinity);
+  const sShear = Math.min(...limits.map(l => l.alongMax), neglect ? Infinity : Math.min(hoopPerimeter(d, c, sd) / 8, 0.3), c.course && shear.Vs > 1e-6 ? critOf(c).beamStirrupSpacing : Infinity);
+  t.sMax = Math.min(held?.spacing ?? Infinity, sShear);
   const perLegRequired = actions.length ? Math.max(...actions.map(r => r.perLeg)) : Math.max(shear.AvOverSReq ?? 0, shear.AvOverSMin) / legs + (neglect ? 0 : t.atOverS);
   const transverseMin = neglect ? 0 : t.transverseMin;
   const transverseProvided = a.stirrups.spacing > 0 ? legs * ab / a.stirrups.spacing : 0;
@@ -344,7 +346,7 @@ function evaluate(d: BeamDemand, c: BeamContext, a: BeamAdopted, req: Requiremen
   const areaBottom = areaOk('pos'), areaTop = areaOk('neg');
   const all = flex.every((f) => f.ok) && fb.fits && ft.fits && areaBottom && areaTop && crackBottom.ok && crackTop.ok
     && a.stirrups.legs >= requiredLegs && a.stirrups.legs <= supportedLegs && shear.status !== 'fail' && Object.values(ok).every(Boolean) && heldByDia(held, a);
-  return { held, torsion: t, requiredLegs, supportedLegs, flex, fitBottom: fb.fits, fitTop: ft.fits, areaBottom, areaTop, crackBottom, crackTop, shear, perLegProvided, perLegRequired, transverseMin, transverseProvided, alProvided, alSpacing, alDiaMin, ok, all };
+  return { held, sShear, torsion: t, requiredLegs, supportedLegs, flex, fitBottom: fb.fits, fitTop: ft.fits, areaBottom, areaTop, crackBottom, crackTop, shear, perLegProvided, perLegRequired, transverseMin, transverseProvided, alProvided, alSpacing, alDiaMin, ok, all };
 }
 
 /** The section that asks the most of a face's steel against the bars it holds there, with both, cm²: a line's span holds its support bars only at its ends. */
@@ -673,7 +675,7 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
     check('rcSheets.v.shear', e.shear.status !== 'fail', { clause: '§22.5', demand: `${f2(e.shear.Vu)} kN`, capacity: `${f2(e.shear.phiVn)} kN`, ratio: e.shear.ratio }),
     ...((j) => (j ? [check('rcSheets.v.flangeJoint', false, { clause: withCriterion('§22.9'), demand: `vu = ${f2(j.vu)} kN/m → Avf ≥ ${f2(j.avf)} cm²/m`, capacity: `φ·min(0,2f'c; 5,5 MPa)·hf = ${f2(j.cap)} kN/m`, ratio: ratioOf(j.vu, j.cap) })] : []))(flangeJoint(d, c, e.shear.d)),
     check('rcSheets.v.stirrupLegs', a.stirrups.legs >= e.requiredLegs && a.stirrups.legs <= e.supportedLegs, { clause: '§9.7.6.2.2', demand: String(a.stirrups.legs), capacity: `${e.requiredLegs} ≤ n ≤ ${e.supportedLegs}` }),
-    check('rcSheets.v.stirrupSpacing', e.ok.spacing, { clause: `${ta.tor.neglect ? '§9.7.6.2.2' : '§9.7.6.2.2, §9.7.6.3.3'}${sMaxA >= courseCap - 1e-9 ? `; ${CRITERION}` : ''}`, demand: `${fmt(a.stirrups.spacing * 100, 1)} cm`, capacity: `≤ ${fmt(sMaxA * 100, 1)} cm` }),
+    check('rcSheets.v.stirrupSpacing', a.stirrups.spacing <= e.sShear + 1e-6, { clause: `${ta.tor.neglect ? '§9.7.6.2.2' : '§9.7.6.2.2, §9.7.6.3.3'}${e.sShear >= courseCap - 1e-9 ? `; ${CRITERION}` : ''}`, demand: `${fmt(a.stirrups.spacing * 100, 1)} cm`, capacity: `≤ ${fmt(e.sShear * 100, 1)} cm` }),
     ...heldChecks(e.held, a, fmt),
     ...(ta.tor.neglect ? [check('rcSheets.v.torsionNeglect', true, { clause: '§22.7.1', demand: `${f2(d.tu.value)} kN·m`, capacity: `< ${f2(PHI_V * ta.tor0.Tcr / 4)} kN·m` })] : [
       check('rcSheets.v.stirrupsVT', e.ok.stirrups, { clause: '§22.5.8, §22.7.6', demand: `${f2(e.perLegRequired)} cm²/m`, capacity: `${f2(e.perLegProvided)} cm²/m`, ratio: ratioOf(e.perLegRequired, e.perLegProvided) }),
@@ -696,7 +698,7 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
     dataSteps(d, c, fmt),
     flexureSteps('rcSheets.g.flexBottom', d, c, gPos.r, gPos.env, gPos.n, `rcSheets.sec.${gPos.s}`, barsAt(a, gPos.s).bottom, minimumRoute, e.flex.filter((x) => x.sign === 'pos'), fmt),
     ...(topReq > 0 ? [flexureSteps('rcSheets.g.flexTop', d, c, gNeg.r, gNeg.env, gNeg.n, `rcSheets.sec.${gNeg.s}`, barsAt(a, gNeg.s).top, minimumRoute, e.flex.filter((x) => x.sign === 'neg'), fmt)] : []),
-    shearSteps(d, c, shear, e.shear, a.stirrups, sMaxA, fmt),
+    shearSteps(d, c, shear, e.shear, a.stirrups, e.sShear, fmt),
     torsionSteps(d, ta.tor0, ta.tor, ta.tuDesign, e, alReq, alMin, a, fmt),
     ...(seisA ? [{ title: 'rcSheets.g.seismic', steps: seisA.steps }] : []),
     {

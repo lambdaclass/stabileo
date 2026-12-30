@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { footingDemands, type FootingDemandInput, type FootingRecord } from '../footing-demands';
 import { rulesFor } from '../codes';
 import { makeFmt } from '../format';
+import { footingsOnPlan, pressureCells } from '../level-map';
 import type { FootingContext } from '../footing-types';
 
 const fmt = makeFmt('.');
@@ -52,6 +53,27 @@ describe('a modelled footing turned a quarter', () => {
     expect(a.verifications.map((v) => v.label)).not.toContain('rcSheets.v.footOut.rotated');
     expect([a.B, a.L, a.h, a.status, a.utilization]).toEqual([b.B, b.L, b.h, b.status, b.utilization]);
     expect(a.verifications.map((v) => [v.label, v.ok])).toEqual(b.verifications.map((v) => [v.label, v.ok]));
+  });
+
+  it.each([0, 90, 180, 270])('turned %i°, the pressure painted on the plan fills the drawn footing and carries its load where the column stands', (deg) => {
+    const quarter = deg / 90, [d] = footingDemands(input([isolated(deg, { eccentricityB: 0.2, eccentricityL: -0.1 })], [[1, { x: 7, y: 3, z: 0 }]]));
+    const { B, L, h, ex, ey } = d!.footing!, mesh = { dia: 12, spacing: 0.15 };
+    const [on] = footingsOnPlan([footingRow(d!, ctx, { B, L, h, ex, ey, x: mesh, y: mesh }, fmt)!]), cells = pressureCells(on!, 40);
+    const sides = [on!.box.x1 - on!.box.x0, on!.box.y1 - on!.box.y0];
+    expect(sides[0]).toBeCloseTo(quarter % 2 ? 2.4 : 2, 9);
+    expect(sides[1]).toBeCloseTo(quarter % 2 ? 2 : 2.4, 9);
+    expect([Math.min(...cells.map((c) => c.box.x0)), Math.max(...cells.map((c) => c.box.x1)), Math.min(...cells.map((c) => c.box.y0)), Math.max(...cells.map((c) => c.box.y1))])
+      .toEqual([on!.box.x0, on!.box.x1, on!.box.y0, on!.box.y1].map((v) => expect.closeTo(v, 9)));
+    const area = (c: (typeof cells)[number]) => (c.box.x1 - c.box.x0) * (c.box.y1 - c.box.y0), N = cells.reduce((s, c) => s + c.v * area(c), 0);
+    const at = (k: 'x' | 'y') => cells.reduce((s, c) => s + c.v * area(c) * ((c.box[`${k}0`] + c.box[`${k}1`]) / 2), 0) / N;
+    const centre = { x: (on!.box.x0 + on!.box.x1) / 2, y: (on!.box.y0 + on!.box.y1) / 2 }, W = on!.row.bearing!.weight;
+    expect(N).toBeCloseTo(600 + W, 4);
+    expect(at('x')).toBeCloseTo((600 * 7 + W * centre.x) / (600 + W), 3);
+    expect(at('y')).toBeCloseTo((600 * 3 + W * centre.y) / (600 + W), 3);
+  });
+
+  it('an oblique footing, refused, is not drawn on the plan', () => {
+    expect(footingsOnPlan([footingRow(footingDemands(input([isolated(30)]))[0]!, ctx, undefined, fmt)!])).toEqual([]);
   });
 
   it('an oblique footing is still refused, on either side of a quarter', () => {
