@@ -62,7 +62,8 @@ export function computeDiagramDisplayDirection(
     const projLen = projZ.length();
     if (projLen > 0.01) {
       perpVec = projZ.divideScalar(projLen);
-      displayFlipped = solverPerp.dot(perpVec) < 0;
+      // A local axis square to the display one leaves only rounding here, of either sign.
+      displayFlipped = solverPerp.dot(perpVec) < -1e-9;
     } else {
       perpVec = solverPerp;
     }

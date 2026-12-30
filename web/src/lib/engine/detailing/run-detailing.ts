@@ -35,7 +35,7 @@
  */
 
 import { shapedHoops, shapedPlanBars, shapedSpiral } from './shaped-ties';
-import { computeLocalAxes3D } from '../local-axes-3d';
+import { axesOf } from '../design/design-spans';
 import { memberReferenceLine, referenceLineNote, type MemberReferenceLine, type OffsetCarrier } from '../member-offsets';
 import { clause, formatClause, type RegulationEdition } from '../../codes/regulation';
 import { anchorageFunctions } from '../../codes/cirsoc201/anchorage';
@@ -732,9 +732,8 @@ function detailMembers(raw: RunDetailingInput): RunDetailingResult {
   const memberBarsById = new Map<number, MemberBars>();
   /** A column's horizontal local axes, which carry its section's x and y into plan. */
   const columnFrame = (id: number) => {
-    const el = input.elements.get(id)!, a = input.nodes.get(el.nodeI)!, b = input.nodes.get(el.nodeJ)!;
-    const ax = computeLocalAxes3D({ id: a.id, x: a.x, y: a.y, z: Z(a) }, { id: b.id, x: b.x, y: b.y, z: Z(b) }, undefined, (el as { rollAngle?: number }).rollAngle);
-    return { ey: ax.ey, ez: ax.ez };
+    const { ey, ez } = axesOf(input, id);
+    return { ey, ez };
   };
 
   /**
