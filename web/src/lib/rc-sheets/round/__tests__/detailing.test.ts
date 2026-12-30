@@ -21,7 +21,7 @@ import { discArea } from '../geometry';
 import { windingRadius } from '../ties';
 import { context, fmt, roundDemand } from './fixture';
 
-const FY: Partial<Record<SheetCode, number>> = { 'en1992-1-1': 500, 'bs-en1992-1-1': 500, 'ce2021-concrete': 500, 'ntc2018-concrete': 450, 'is456-2000': 415, 'nbr6118-2023': 500 };
+const FY: Partial<Record<SheetCode, number>> = { 'en1992-1-1': 500, 'bs-en1992-1-1': 500, 'ce2021-concrete': 500, 'ntc2018-concrete': 450, 'is456-2000': 415, 'nbr6118-2023': 500, 'tcvn5574-2018': 400 };
 const tr = (k: string, p?: Record<string, string | number>) => Object.entries(p ?? {}).reduce((s, [n, v]) => s.replaceAll(`{${n}}`, String(v)), (en as Record<string, string>)[k] ?? `¿${k}?`);
 const LOAD: Array<Partial<ColumnCase> & { pu: number }> = [{ pu: 1200, mxTop: 90, mxBot: -70, vx: 50 }];
 

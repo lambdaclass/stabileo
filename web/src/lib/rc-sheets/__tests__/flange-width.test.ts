@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { BeamDemand } from '../beam-row';
-import { codeFlange, IS456_FLANGE, NBR6118_FLANGE, TS500_FLANGE, type FlangeRule } from '../flange-width';
+import { codeFlange, IS456_FLANGE, NBR6118_FLANGE, TCVN5574_FLANGE, TS500_FLANGE, type FlangeRule } from '../flange-width';
 
 const column = { kind: 'column' as const, half: 0.2 }, support = { kind: 'support' as const, half: 0.15 };
 const side = (clear: number) => ({ hf: 0.12, clear });
@@ -28,9 +28,16 @@ describe('the flange a T beam counts on', () => {
     expect(bf(IS456_FLANGE, { ends: { start: column, end: column } })).toBeCloseTo(4.2 / 6 + 0.3 + 6 * 0.12, 9);
   });
 
+  it('TCVN 5574: a sixth of the span each side, and six times a slab under a tenth of the depth', () => {
+    expect(bf(TCVN5574_FLANGE)).toBeCloseTo(0.3 + 2 * 1, 9);
+    expect(bf(TCVN5574_FLANGE, line(1, 3))).toBeCloseTo(0.3 + 2 * 1, 9);
+    expect(bf(TCVN5574_FLANGE, { h: 1.2 })).toBeCloseTo(0.3 + 2 * 1, 9);
+    expect(bf(TCVN5574_FLANGE, { h: 1.3 })).toBeCloseTo(0.3 + 2 * 0.72, 9);
+  });
+
   it('stops halfway to the next web, on one side alone for an L, and never widens the flange it is given', () => {
     const close = { flange: { kind: 'T', bf: 3, hf: 0.12, sides: [side(0.5), side(6)] } } as Partial<BeamDemand>;
-    for (const rule of [TS500_FLANGE, NBR6118_FLANGE, IS456_FLANGE]) {
+    for (const rule of [TS500_FLANGE, NBR6118_FLANGE, IS456_FLANGE, TCVN5574_FLANGE]) {
       expect(bf(rule, close)).toBeCloseTo((bf(rule) + 0.3) / 2 + 0.25, 9);
       expect(bf(rule, { flange: { kind: 'L', bf: 3, hf: 0.12, sides: [side(6)] } } as Partial<BeamDemand>)).toBeCloseTo((bf(rule) + 0.3) / 2, 9);
       const narrow = beam({ flange: { kind: 'T', bf: 0.8, hf: 0.12 } } as Partial<BeamDemand>);

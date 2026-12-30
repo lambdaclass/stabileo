@@ -4,8 +4,10 @@ import type { BeamDemand } from './beam-row';
  * Where along a span torsion asks the longitudinal steel its peak was designed for. `none`, the
  * torsion the code neglects, kN·m, with the shear `v`, kN, where it screens the two together;
  * `full`, the torsion that works all of that steel; without it, any that is not neglected does.
+ * `beside`, where the code weighs the torque against the moment instead of giving it bars of the
+ * faces: it counts on all of the side bars' yield, and leaves the faces less moment.
  */
-export interface TwistAlong { none: number; v?: number; full?: number }
+export interface TwistAlong { none: number; v?: number; full?: number; beside?: true }
 
 /** How much of the span's torsion steel the section `x` m along it asks, 0 to 1: the most any section within `run` m of it does, since the bars go on that far past where the analysis stops asking them. */
 export function twistShare(env: BeamDemand['env'], twist: TwistAlong | undefined, x: number, run: number): number {

@@ -24,15 +24,15 @@ export const meshLabel = (m: MeshBars): string => `Ø${m.dia} c/${cm(m.spacing)}
 
 export const meshArea = (m: MeshBars): number => (m.spacing > 0 ? barArea(m.dia) / m.spacing : 0);
 
-let beamAggregate = DEFAULT_AGGREGATE_MM, aggregateShare = 4 / 3;
+let beamAggregate = DEFAULT_AGGREGATE_MM, aggregateShare = 4 / 3, leastClear = 0;
 
-/** The project's largest aggregate the beams' clear spacing reads, mm (`maxAggregateMm`): set by the sheets as they read the design data, the default until then; `share`, the part of it the clear spacing keeps. */
-export function setBeamAggregate(mm: number, share = 4 / 3): void { beamAggregate = mm; aggregateShare = share; }
+/** The project's largest aggregate the beams' clear spacing reads, mm (`maxAggregateMm`): set by the sheets as they read the design data, the default until then; `share`, the part of it the clear spacing keeps; `least`, the code's own floor over 25 mm, m. */
+export function setBeamAggregate(mm: number, share = 4 / 3, least = 0): void { beamAggregate = mm; aggregateShare = share; leastClear = least; }
 
 export const beamAggregateMm = (): number => beamAggregate;
 
 /** The least clear spacing between a beam's bars in a row, m: max(25 mm; db; 4/3·dagg), §25.2.1. */
-export const minClearSpacing = (dia: number): number => Math.max(minClearSpacingInLayer('2025', { barDiameterMm: dia, maxAggregateSizeMm: beamAggregate }).minClear, aggregateShare * beamAggregate / 1000);
+export const minClearSpacing = (dia: number): number => Math.max(minClearSpacingInLayer('2025', { barDiameterMm: dia, maxAggregateSizeMm: beamAggregate }).minClear, aggregateShare * beamAggregate / 1000, leastClear);
 
 /** How many bars of `dia` (mm) fit in one row across `inner` (m) at the code's least clear spacing. */
 const rowCapacity = (inner: number, dia: number) => {

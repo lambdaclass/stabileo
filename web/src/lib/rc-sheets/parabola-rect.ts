@@ -1,11 +1,11 @@
-/** The parabola-rectangle of the concrete: σ = peak·(1 − (1 − ε/ec2)^n) up to ec2, then the peak. */
+/** The parabola-rectangle of the concrete: σ = peak·(1 − (1 − ε/ec2)^n) up to ec2, then the peak; with n = 1, the two-line diagram. */
 export interface ConcreteLaw { peak: number; ec2: number; n: number }
 
 export function lawStress(l: ConcreteLaw, eps: number): number {
   if (eps <= 0) return 0;
   if (eps >= l.ec2) return l.peak;
   const r = 1 - eps / l.ec2;
-  return l.peak * (1 - (l.n === 2 ? r * r : r ** l.n));
+  return l.peak * (1 - (l.n === 2 ? r * r : l.n === 1 ? r : r ** l.n));
 }
 
 /** Gauss–Legendre on (0, 1). Three points are exact for a square parabola over a chord that varies linearly; other exponents take five. */
@@ -24,7 +24,7 @@ export function rectConcrete(b: number, h: number, nx: number, ny: number, c: nu
   const end = Math.min(c, pb + ph), flat = c * Math.max(0, 1 - l.ec2 / top);
   cuts[0] = 0; cuts[1] = Math.min(pb, ph, end); cuts[2] = Math.min(Math.max(pb, ph), end); cuts[3] = Math.min(flat, end); cuts[4] = end;
   cuts.sort();
-  const rule = l.n === 2 ? G3 : G5;
+  const rule = l.n === 1 || l.n === 2 ? G3 : G5;
   out.n = 0; out.mx = 0; out.my = 0;
   for (let i = 0; i < 4; i++) {
     const u0 = cuts[i]!, du = cuts[i + 1]! - u0;

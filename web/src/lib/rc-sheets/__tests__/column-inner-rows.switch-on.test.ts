@@ -15,7 +15,7 @@ const CODES = Object.keys(SHEET_CODES) as SheetCode[];
 const aciClear = (dia: number) => Math.max((1.5 * dia) / 1000, 0.04);
 const isClear = (dia: number) => Math.max(dia / 1000, 0.025);
 const nbrClear = (dia: number) => Math.max(dia / 1000, 0.02);
-const codeClear = (code: SheetCode) => (ec2SetOf(code) ? ec2MinClear : code === 'is456-2000' ? isClear : code === 'nbr6118-2023' ? nbrClear : aciClear);
+const codeClear = (code: SheetCode) => (ec2SetOf(code) ? ec2MinClear : code === 'is456-2000' ? isClear : code === 'nbr6118-2023' ? nbrClear : code === 'tcvn5574-2018' ? () => 0.05 : aciClear);
 
 /** The smallest clear spacing between two bars less what `min` asks of the larger, m; and every bar inside the tie. */
 function geometry(d: { b: number; h: number }, a: ColumnAdopted, cover: number, min: (dia: number) => number) {
@@ -228,8 +228,8 @@ it.each(CODES)('known wrong result: #2670 %s checks clear spacing between actual
     'is456-2000',
     'nbr6118-2023',
   ] as readonly string[]).includes(code);
-  const minimum = barClear ? 0.032 : 0.048;
-  for (const [pitch, passes] of [[barClear ? 0.060 : 0.076, true], [barClear ? 0.050 : 0.065, false]] as const) {
+  const [minimum, wide, tight] = barClear ? [0.032, 0.060, 0.050] : code === 'tcvn5574-2018' ? [0.05, 0.078, 0.070] : [0.048, 0.076, 0.065];
+  for (const [pitch, passes] of [[wide, true], [tight, false]] as const) {
     const d = demand(2 * (0.03 + 0.01 + 0.016 + pitch), 0.6, 200, 0, 0);
     expect(Math.hypot(pitch, 0.008) - 0.024 >= minimum).toBe(passes);
     const row = rulesFor(code).columnRow(d, ctx, cage, fmt, {});

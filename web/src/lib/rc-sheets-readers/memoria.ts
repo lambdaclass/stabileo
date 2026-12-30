@@ -37,6 +37,7 @@ export const SHEET_CODE_ROW: Record<SheetCode, { code: string; edition: string }
   'ts500-2000': { code: 'ts-500', edition: '2000' },
   'is456-2000': { code: 'is-456', edition: '2000' },
   'nbr6118-2023': { code: 'nbr-6118', edition: '2023' },
+  'tcvn5574-2018': { code: 'tcvn-5574', edition: '2018' },
   'nsr10-c-2010': { code: 'nsr-10-c', edition: '2010' },
   'ds60-2011': { code: 'ds-60', edition: '2011' },
   'e060-2009': { code: 'e-060', edition: '2009' },

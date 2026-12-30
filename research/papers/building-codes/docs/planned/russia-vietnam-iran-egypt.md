@@ -22,7 +22,7 @@ the 2026-11 map found; it involves no purchase or contract.
 | SP 14.13330.2018 | its own | S = K0·K1·m·A·β·Kψ·η with A = 1, 2, 4 m/s² for intensity 7, 8, 9; the spectrum decays as 2.5·(0.4/T)^0.5; soil category moves the intensity by a whole step, doubling A, and categories III and IV also move the spectral corner to 0.8 s (× 0.7 where the step comes only from the soil); damage factor K1 0.35 for bare concrete frames, 0.4 with masonry infill and 0.3 with braces or diaphragms; storey-drift limits only for base-isolated buildings (0.005 to 0.010 h); combination factors 0.9 permanent, 0.8 long-term, 0.5 short-term on floors (all read in weight-2 copies of SP 14, to confirm); concrete frames; no storey-drift limit for ordinary buildings |
 | SP RK 2.03-30-2017* | Russian structure with EN 1998 elements | Design acceleration the larger of the 475-year value and 2/3 of the 2475-year value; q = 4.0 for concrete frames; drift ε·h/q with ε 0.010 to 0.020 |
 | TCVN 2737:2023 | the Russian line | Applies 1.3 to every uniform floor load (SP 20 splits 1.3 and 1.2); partitions at least 1.0 kN/m² (SP 20: 0.5); wind from a 3-second gust at 10 m, terrain B, 20-year return period, with γf = 2.1; an importance factor in the basic combinations. QCVN 02:2022 maps agR at 500 years on ground A, with an amendment in draft (all to confirm) |
-| TCVN 5574:2018 | SP 63 | A transcription |
+| TCVN 5574:2018 | SP 63 | A transcription; in the concrete sheets since December 2026 (γb1 = 0.9 in every combination, since the sheets do not know the long-term share), without crack widths, seismic detailing or footings |
 | TCVN 9386-1:2025 | EN 1998-1 (British edition) | National annex values to read |
 | Standard 2800, 5th edition | the ASCE 7 form | Ss and S1 at 2475 years, site factors, SDS = 2/3·SMS, TL = 6 s; special concrete frames Ru 6.5 (ASCE 8), Ω0 3, Cd 5.5; drift 0.010h to 0.025h by importance; 20 % of live load in the seismic mass |
 | Topic 9 (2013) | ACI-based with material factors | 0.65 on concrete, 0.85 on steel, EN strain limits; whether the 2020 edition keeps them is the first thing to read |
@@ -80,7 +80,7 @@ long-term load.
 
 | Code | Profile on | Engine |
 |---|---|---|
-| SP 20, SP 63, SP 16, GOST 27751, TCVN 2737, TCVN 5574 | new Russian-line profile | Design-resistance concrete with the long-term factor, on cube classes; Vietnam's concrete follows once SP 63 exists |
+| SP 20, SP 63, SP 16, GOST 27751, TCVN 2737, TCVN 5574 | new Russian-line profile | Design-resistance concrete with the long-term factor, on cube classes; Vietnam's concrete is in the sheets, and SP 63 can take its module |
 | SP 14.13330.2018 | its own | S = K0·K1·m·A·β·Kψ·η, the slow spectral branch, the soil step; a drift check flagged as absent |
 | SP RK 2.03-30 | its own, close to EN 1998 | The two-level acceleration and the ε·h/q drift |
 | TCVN 9386-1:2025, ECP 201 | EN 1998 with national values | |

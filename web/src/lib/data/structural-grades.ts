@@ -43,7 +43,7 @@ import { DESIGN_CODES } from './section-catalog';
 export type GradeFamily = 'hot-rolled' | 'cold-formed' | 'aluminium' | 'stainless';
 
 /** Where a grade's product standard comes from. */
-export type GradeRegion = 'AR' | 'US' | 'EU' | 'BR' | 'AU' | 'IN' | 'JP' | 'CN' | 'ZA';
+export type GradeRegion = 'AR' | 'US' | 'EU' | 'BR' | 'AU' | 'IN' | 'JP' | 'CN' | 'ZA' | 'CL';
 
 /**
  * The regions Basic mode offers.
@@ -304,6 +304,17 @@ export const HOT_ROLLED: StructuralGrade[] = [
     }),
   ),
 
+  // ── Chile — NCh 203:2006, Table 2 for general construction and Table 3 for seismic use, which has no bands ──
+  ...([['a240es', 240, 360], ['a270es', 270, 410], ['a345es', 345, 510], ['m345es', 345, 510], ['y345es', 345, 480]] as const).map(
+    ([id, fy, fu]): StructuralGrade => ({
+      id: `nch-${id}`, designation: id.toUpperCase(), productStandard: 'NCh 203', region: 'CL', family: 'hot-rolled', ...US_STEEL, fy, fu, verification: 'standard',
+      byThickness: [{ overMm: 0, upToMm: 16, fy, fu }, { overMm: 16, upToMm: 32, fy: fy - 10, fu }, { overMm: 32, upToMm: 50, fy: fy - 20, fu }], bandStandard: 'NCh 203:2006 t.2',
+    }),
+  ),
+  ...([['a250esp', 250, 400], ['a345esp', 345, 450]] as const).map(
+    ([id, fy, fu]): StructuralGrade => ({ id: `nch-${id}`, designation: id.toUpperCase(), productStandard: 'NCh 203', region: 'CL', family: 'hot-rolled', ...US_STEEL, fy, fu, verification: 'standard' }),
+  ),
+
   // ── China — GB/T 1591-2018 as rolled; GB 50017's design table was not obtainable, so the bands are
   // the product standard's own table 7.
   {
@@ -525,7 +536,7 @@ export const MATERIAL_DESIGN_CODES: DesignCode[] = [
   { id: 'gb-50017', name: 'GB 50017-2017', region: 'CN', families: ['hot-rolled'], format: 'partial-factors', gradeRegions: ['CN'] },
   { id: 'ntc-acero', name: 'NTC-Acero CDMX 2023', region: 'MX', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US'] },
   { id: 'nec-se-ac', name: 'NEC-SE-AC (2015)', region: 'EC', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US'] },
-  { id: 'nch-427', name: 'NCh 427/1:2016', region: 'CL', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US'] },
+  { id: 'nch-427', name: 'NCh 427/1:2016', region: 'CL', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['CL', 'US'] },
   { id: 'nsr-10-f', name: 'NSR-10 Título F.2', region: 'CO', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US'] },
   { id: 'e-090', name: 'E.090 (2006)', region: 'PE', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US'] },
   { id: 'bnbc-2020', name: 'BNBC 2020', region: 'BD', families: ['hot-rolled'], format: 'LRFD', gradeRegions: ['US'] },

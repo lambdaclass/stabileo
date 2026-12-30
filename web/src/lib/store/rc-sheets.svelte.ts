@@ -63,6 +63,7 @@ import { withStrapBeams } from '../rc-sheets/footing-strap';
 import { sheetStoreys, swayParts } from './rc-sheets-sway';
 import { setBeamAggregate } from '../rc-sheets/bars';
 import { aggregateShareOf } from '../rc-sheets/aci318-08/basis';
+import { TOP_CLEAR } from '../rc-sheets/tcvn5574/beam-actions';
 import { setRowClearFactor } from '../rc-sheets/column-layout';
 import { CRITERIA, criteriaKey, criteriaOf, readCriteria, type CriterionId } from '../rc-sheets/criteria';
 import type { BeamDemand, BeamRow } from '../rc-sheets/beam-row';
@@ -75,6 +76,7 @@ import { withWallJoint } from '../rc-sheets/wall-joint';
 import { SLAB_FACES, type SlabRow } from '../rc-sheets/slab-row';
 import type { WallRow } from '../rc-sheets/wall-row';
 import { makeFmt, type Fmt } from '../rc-sheets/format';
+import { sheetStrength } from '../rc-sheets/concrete-classes';
 import { defaultRcSheetsData, RC_SHEETS_LOGIC, SHEET_CODES, SHEET_FAMILIES, sheetCodeOfOption, withMissingForces, type SheetCode, type Adopted, type BeamAdopted, type ColumnAdopted, type RcSheetsData, type RowStatus, type StoredRcSheets, type SheetFamily, type SlabAdopted, type TorsionMode, type WallAdopted } from '../rc-sheets/types';
 import { withSpanLineCheck } from '../rc-sheets/span-line-adoption';
 import type { AnalysisResults3D } from '../engine/types-3d';
@@ -234,7 +236,7 @@ const FROM_LOAD_FAMILY: Record<LoadFamilyChoice, SheetCode> = {
   pakistan: 'aci318-19',
   chile: 'ds60-2011',
   bolivia: 'aci318-19',
-  vietnam: 'en1992-1-1',
+  vietnam: 'tcvn5574-2018',
   indonesia: 'sni2847-2019',
 };
 const FROM_PROJECT: Record<string, SheetCode> = { aci318: 'aci318-19', ec2: 'en1992-1-1', 'ec2-uk': 'bs-en1992-1-1' };
@@ -502,7 +504,7 @@ export function inConcrete(materialId: number | undefined): boolean {
   return e === undefined || !Number.isFinite(e) || (e >= CONCRETE_E_BAND_MPA.min && e <= CONCRETE_E_BAND_MPA.max);
 }
 
-const fcOfMaterialId = (id: number | undefined) => concreteFc((id !== undefined ? modelStore.materials.get(id) : undefined) as never) ?? DEFAULT_FC;
+const fcOfMaterialId = (id: number | undefined) => sheetStrength(sheetCode(), id !== undefined ? modelStore.materials.get(id) : undefined) ?? DEFAULT_FC;
 
 /** The weakest concrete among a member's elements: one stronger piece must not lend its strength to the rest. */
 function fcOfElements(ids: readonly number[] | undefined): number {
@@ -718,7 +720,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
   const bentIn = (d: (typeof D.beams)[number]) => data.bentLines?.[`line:${d.line?.group ?? -1}`] ?? data.bentBars === true;
   const coverTable = rules.coverTable ? { coverTable: { control: dd.executionControl !== false } } : {};
   const ties = { tieDiameters: dd.stirrupDiametersMm, minTieSpacing: dd.minTieSpacingMm / 1000, aggregate: dd.maxAggregateMm };
-  setBeamAggregate(dd.maxAggregateMm, aggregateShareOf(code));
+  setBeamAggregate(dd.maxAggregateMm, aggregateShareOf(code), code === 'tcvn5574-2018' ? TOP_CLEAR : 0);
   setRowClearFactor(code === 'cirsoc201-2025' || code === 'aci318-19' ? Math.max(4 / 3, crit.columnRowClear) : code === 'ntc-concreto-2023' ? Math.max(1.5, crit.columnRowClear) : crit.columnRowClear);
   const lowest = Math.min(0, ...(modelStore.grid?.levels ?? []).map((l) => l.z));
   const onGround = (key: string) => {
@@ -942,7 +944,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
     if (fc === undefined) {
       const strengths = new Set(d.slab.map(({ kind, id }) => {
         const shell = kind === 'quad' ? modelStore.quads.get(id) : modelStore.plates.get(id);
-        return concreteFc(shell && modelStore.materials.get(shell.materialId));
+        return sheetStrength(sheetCode(), shell && modelStore.materials.get(shell.materialId));
       }));
       const strength = strengths.values().next().value;
       fc = strengths.size === 1 && strength !== undefined && Number.isFinite(strength) && strength > 0 ? strength : NaN;

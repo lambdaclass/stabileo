@@ -35,7 +35,7 @@ export const COLUMN_BAR = 0.016;
 const step = (x: number) => Math.ceil(x / 0.05 - 1e-9) * 0.05;
 
 /** One section of a span the line asks a capacity of: the bars in tension and in compression, and whether it sags (the flange then counts). */
-export interface LineQuery { demand: Pick<BeamDemand, 'b' | 'h' | 'flange'>; tension: BarGroup[]; compression: BarGroup[]; sd: number; sagging: boolean; /** Axial force with the moment, kN, + compression. */ nc?: number }
+export interface LineQuery { demand: Pick<BeamDemand, 'b' | 'h' | 'flange'>; tension: BarGroup[]; compression: BarGroup[]; sd: number; sagging: boolean; /** Axial force with the moment, kN, + compression. */ nc?: number; /** The torque the section weighs against its moment, kN·m, and the stirrups that take it. */ torque?: { td: number; stirrups: Stirrups } }
 
 /** What a stopped bar's point needs (CIRSOC 201 and ACI 318 §9.7.3.5; another code its own rule), as `evaluateCutoff` takes it. */
 export type CutoffInput = Omit<Parameters<typeof evaluateCutoff>[0], 'edition'> & {
@@ -482,7 +482,8 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   /** A section's capacities `x` m along its span, with what torsion asks of its faces there left out. */
   const query = (s: Span, x: number, tension: BarGroup[], compression: BarGroup[], sd: number, sagging: boolean, nc = 0): LineQuery => {
     const share = torsionShareAt(s, x);
-    return shearQuery(s, lessArea(tension, share), lessArea(compression, share), sd, sagging, nc);
+    const q = shearQuery(s, lessArea(tension, share), lessArea(compression, share), sd, sagging, nc);
+    return s.row.req.twist?.beside ? { ...q, torque: { td: s.row.req.tuDesign * twistAt(s, x), stirrups: s.row.proposed.stirrups } } : q;
   };
   const axialOver = (s: Span, from: number, to: number) => Math.min(0, ...(s.row.demand.env ?? []).filter((e) => e.x >= from - 1e-6 && e.x <= to + 1e-6).map((e) => e.nV ?? 0));
   const faceS = line[0] ?? 0, faceE = total - (line[line.length - 1] ?? 0);
@@ -1718,7 +1719,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const s = spans[k]!, stirrupDia = spanAdopted[k]!.stirrups.dia;
     return {
       b: s.b, h: s.h, from: s.x0 + nearFace(k, 0), to: s.x0 + s.L - nearFace(k, 1), cover: c.cover, stirrupDia, bars: g,
-      stress: s.row.req.torsionNeglected ? 0 : sideStress(g, webOf(s, c.cover, stirrupDia)), ends: [sideHold(k, 0), sideHold(k, 1)],
+      stress: s.row.req.torsionNeglected ? 0 : s.row.req.twist?.beside ? 1 : sideStress(g, webOf(s, c.cover, stirrupDia)), ends: [sideHold(k, 0), sideHold(k, 1)],
       asked: [twistAt(s, Math.min(line[k] ?? 0, s.L / 2)), twistAt(s, s.L - Math.min(line[k + 1] ?? 0, s.L / 2))],
     };
   };

@@ -5,7 +5,7 @@ import { SHEET_CODE_LIST, type SheetCode } from '../../types';
 import { discArea, ringArea, ringClear, ringFits } from '../geometry';
 import { context, failed, fmt, lineOf, roundDemand } from './fixture';
 
-const FY: Partial<Record<SheetCode, number>> = { 'en1992-1-1': 500, 'bs-en1992-1-1': 500, 'ce2021-concrete': 500, 'ntc2018-concrete': 450, 'is456-2000': 415, 'nbr6118-2023': 500 };
+const FY: Partial<Record<SheetCode, number>> = { 'en1992-1-1': 500, 'bs-en1992-1-1': 500, 'ce2021-concrete': 500, 'ntc2018-concrete': 450, 'is456-2000': 415, 'nbr6118-2023': 500, 'tcvn5574-2018': 400 };
 const cx = (code: SheetCode, o = {}) => context({ mat: { fc: 30, fy: FY[code] ?? 420 }, ...o });
 const row = (code: SheetCode, D: number, cases: Array<Partial<ColumnCase> & { pu: number }>, o = {}, a?: ColumnRow['adopted'], stack = {}) =>
   rulesFor(code).columnRow(roundDemand(D, cases), cx(code, o), a, fmt, stack);

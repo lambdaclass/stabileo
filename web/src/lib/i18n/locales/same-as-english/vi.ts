@@ -432,4 +432,5 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'autoLoad.familyName.indonesia',
   'loads.id.wind.preview',
   'loads.id.seismic.derivation.period',
+  'steel.grades.region.CL',
 ];

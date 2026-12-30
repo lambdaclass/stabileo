@@ -1000,6 +1000,10 @@ export function slabDemands(m: DemandInput, thickness: (g: DemandGroup) => numbe
       if (wide || slabShears.length) {
         c.qx = wide?.qx ?? (slabShears.length ? along('x', 0) : c.qx);
         c.qy = wide?.qy ?? (slabShears.length ? along('y', 1) : c.qy);
+        if (!wide) for (const r of slabShears) {
+          const ct = centre.get(r.key), x = Math.abs(r.q[0]!), y = Math.abs(r.q[1]!);
+          if (ct && Math.min(fromFace(ct, 'x'), fromFace(ct, 'y')) >= dSlab - 1e-9 && x + y > (c.qBoth ? c.qBoth.x + c.qBoth.y : 0)) c.qBoth = { x, y };
+        }
       }
       if (read.size < keys.size || (!shears.length && !ribbed)) { missing.push(set.name); continue; }
       for (const f of SLAB_FACE_KEYS) if (c[f] > best[f].value) best[f] = { value: c[f], source: { combo: set.name } };

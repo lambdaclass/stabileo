@@ -22,6 +22,8 @@ import { ceRules, ec2Rules, ntcCited, ntcRules, ukRules } from '../ec2';
 import { ts500Rules } from '../ts500';
 import { is456Rules } from '../is456';
 import { nbr6118Rules } from '../nbr6118';
+import { tcvn5574Rules } from '../tcvn5574';
+import { tcvn5574Deflection } from '../tcvn5574/deflection';
 import { bnbcRules, ds60Rules, e060Rules, nsr10Rules, ntc23Rules, sni2847Rules } from '../aci318-08';
 import { BNBC_SET, DS60_SET, E060_SET, NSR10_SET, NTC23_SET, SNI2847_SET } from '../aci318-08/basis';
 import type { SheetCode } from '../types';
@@ -29,7 +31,7 @@ import { withCriterion } from '../criteria';
 import { ACI_BENDS } from '../bars';
 import type { BendRules } from '../shape';
 import { MECHANICS } from './members/mechanics';
-import { IS456_FLANGE, NBR6118_FLANGE, TS500_FLANGE, withCodeFlange, type FlangeRule } from '../flange-width';
+import { IS456_FLANGE, NBR6118_FLANGE, TCVN5574_FLANGE, TS500_FLANGE, withCodeFlange, type FlangeRule } from '../flange-width';
 import { ROUND_CODES, withRound } from '../round';
 
 export interface SheetRules {
@@ -96,6 +98,7 @@ const RULES: Record<SheetCode, SheetRules> = {
   'ts500-2000': rounded('ts500-2000', flanged(TS500_FLANGE, withDeflection(ts500Rules, ts500Deflection(MECHANICS)))),
   'is456-2000': rounded('is456-2000', flanged(IS456_FLANGE, withDeflection(is456Rules, is456Deflection(MECHANICS)))),
   'nbr6118-2023': rounded('nbr6118-2023', flanged(NBR6118_FLANGE, withDeflection(nbr6118Rules, nbr6118Deflection(MECHANICS)))),
+  'tcvn5574-2018': rounded('tcvn5574-2018', flanged(TCVN5574_FLANGE, withDeflection(tcvn5574Rules, tcvn5574Deflection(MECHANICS)))),
   'nsr10-c-2010': rounded('nsr10-c-2010', withDeflection(nsr10Rules, aciDeflection(MECHANICS, NSR10_SET))),
   'ds60-2011': rounded('ds60-2011', withDeflection(ds60Rules, aciDeflection(MECHANICS, DS60_SET))),
   'e060-2009': rounded('e060-2009', withDeflection(e060Rules, aciDeflection(MECHANICS, E060_SET))),

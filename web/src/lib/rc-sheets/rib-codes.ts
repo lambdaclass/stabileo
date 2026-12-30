@@ -14,6 +14,9 @@ import { BNBC_SET, DS60_SET, E060_SET, NSR10_SET, NTC23_SET, SNI2847_SET, aci08M
 import { minArea as aci08MinArea } from './aci318-08/beam-flexure';
 import { avMinOf, vcOf } from './aci318-08/beam-shear';
 import { stripAtAxial as aci08AtAxial } from './aci318-08/section';
+import { tcvnMat } from './tcvn5574/basis';
+import { leastSteel } from './tcvn5574/beam-flexure';
+import { shearState } from './tcvn5574/shear';
 import { withCriterion } from './criteria';
 import type { RibEnds } from './rib-demands';
 import type { SheetCode } from './types';
@@ -279,6 +282,31 @@ const NBR6118: RibCodeRules = {
   clause: { flexure: '17.2.2', min: '17.3.5.2.1', shear: '17.4.2.2', stirrups: '17.4.1.1.1' },
 };
 
+/** TCVN 5574: the rib as a T beam (8.1.2, 8.1.3); its proportions are ACI 318-19 §9.8.1's, a criterion. */
+const TCVN5574: RibCodeRules = {
+  flexure: (as, s, d, sagging, m) => {
+    if (!(as > 0)) return { phiMn: 0, ductile: true };
+    const t = tcvnMat(m), strip = { b: s.bw, h: s.h, ...(sagging ? { flange: { bf: s.bf, hf: s.hf } } : {}), layers: [{ depth: d, area: as }] };
+    const st = nbrAtAxial(strip, t, 0);
+    return { phiMn: nbrStrip(strip, t), ductile: !!st && st.c <= t.xdMax * d + 1e-9 };
+  },
+  asMin: (bw, d, m, face) => {
+    const s = face?.shape;
+    return leastSteel(tcvnMat(m), bw, s?.h ?? d / 0.9, d, s && s.bf > bw ? { bf: s.bf, hf: s.hf } : undefined, face?.sagging === false ? 'neg' : 'pos').at(Infinity) * 1e-4;
+  },
+  vc: (bw, d, _as, m) => shearState(tcvnMat(m), bw, d / 0.9, d, 0, 0).qb,
+  stirrups: (vu, bw, d, _as, m) => {
+    const s = shearState(tcvnMat(m), bw, d / 0.9, d, vu, 0);
+    if (vu <= s.qb) return 0;
+    return vu > Math.min(s.qMax, 4 * s.qb) ? null : s.swReq * 1e-4;
+  },
+  stirrupSpacing: (d) => Math.min(d / 2, 0.3),
+  limits: (o) => ACI.limits(o).map((l) => ({ ...l, clause: withCriterion('ACI 318-19 §9.8.1') })),
+  depth: () => null,
+  topping: (hf) => ({ asMin: 0.001 * hf, sMax: 0.2, clause: '10.3.3' }),
+  clause: { flexure: '8.1.2', min: '8.1.1, 10.3.3', shear: '8.1.3', stirrups: '8.1.3, 10.3.4' },
+};
+
 /**
  * ACI 318-08 joists of 8.13 as NSR-10, DS 60 and E.060 set them: Vc a tenth more than a beam's (8.13.8), no
  * least stirrups (11.4.6.1), the topping's steel by 7.12, the depth by Tables 9.5(a) and 9.5(c).
@@ -328,7 +356,7 @@ const ntcOf = (r: RibCodeRules): RibCodeRules => ({
   topping: (...a) => { const p = r.topping(...a); return { ...p, clause: ntcClause(p.clause) }; },
 });
 
-const RULES: Record<SheetCode, RibCodeRules> = { 'cirsoc201-2025': ACI, 'aci318-19': ACI, 'en1992-1-1': ec2Of(EC2_SET), 'bs-en1992-1-1': ec2Of(UK_SET), 'ts500-2000': TS500, 'is456-2000': IS456, 'nbr6118-2023': NBR6118, 'nsr10-c-2010': aci08Of(NSR10_SET), 'ds60-2011': aci08Of(DS60_SET), 'e060-2009': aci08Of(E060_SET), 'ntc-concreto-2023': aci08Of(NTC23_SET), 'bnbc2020-concrete': aci08Of(BNBC_SET), 'sni2847-2019': aci08Of(SNI2847_SET), 'ce2021-concrete': ec2Of(CE_SET), 'ntc2018-concrete': ntcOf(ec2Of(NTC_SET)) };
+const RULES: Record<SheetCode, RibCodeRules> = { 'cirsoc201-2025': ACI, 'aci318-19': ACI, 'en1992-1-1': ec2Of(EC2_SET), 'bs-en1992-1-1': ec2Of(UK_SET), 'ts500-2000': TS500, 'is456-2000': IS456, 'nbr6118-2023': NBR6118, 'tcvn5574-2018': TCVN5574, 'nsr10-c-2010': aci08Of(NSR10_SET), 'ds60-2011': aci08Of(DS60_SET), 'e060-2009': aci08Of(E060_SET), 'ntc-concreto-2023': aci08Of(NTC23_SET), 'bnbc2020-concrete': aci08Of(BNBC_SET), 'sni2847-2019': aci08Of(SNI2847_SET), 'ce2021-concrete': ec2Of(CE_SET), 'ntc2018-concrete': ntcOf(ec2Of(NTC_SET)) };
 
 export const ribRules = (code: SheetCode): RibCodeRules => RULES[code];
 

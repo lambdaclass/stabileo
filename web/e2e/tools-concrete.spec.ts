@@ -70,7 +70,7 @@ test('@smoke concrete beam: another code brings its own steel, bars and factors'
   await open(page, 'rc-beam', AR);
   await expect(page.getByTestId('rc-fy')).toHaveValue('420');
   const factored = await read(page, 'rc-bending');
-  for (const [code, fy, dead, live] of [['en1992-1-1', '500', 1.35, 1.5], ['nbr6118-2023', '500', 1.4, 1.4], ['is456-2000', '500', 1.5, 1.5], ['ts500-2000', '420', 1.4, 1.6]] as const) {
+  for (const [code, fy, dead, live] of [['en1992-1-1', '500', 1.35, 1.5], ['nbr6118-2023', '500', 1.4, 1.4], ['tcvn5574-2018', '400', 1.3, 1.3], ['is456-2000', '500', 1.5, 1.5], ['ts500-2000', '420', 1.4, 1.6]] as const) {
     await page.getByTestId('studio-code').selectOption(code);
     await expect.poll(() => read(page, 'rc-bending')).not.toBe(factored);
     await settled(page);

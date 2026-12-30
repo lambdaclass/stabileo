@@ -9,7 +9,7 @@ export type Check = { topic: Topic; ratio: number; ok: boolean };
 const LABELS: Record<Topic, string> = {
   bending: 'flexPos flexNeg biaxial',
   axial: 'axialOnly axialLimit',
-  shear: 'shear stirrupsVT shearX shearY',
+  shear: 'shear stirrups stirrupsVT shearX shearY',
   crushing: 'shearMax vrd2 torsionSection',
   brittle: 'ductility xd rhoMax rhoBal asMax',
   minimum: 'rhoMin barDia colMinBar colBarMin',
@@ -19,7 +19,7 @@ const LABELS: Record<Topic, string> = {
   stirrups: 'stirrupSpacing seisBeamHoops heldSpacing heldDia stirrupLegs wideLegs transverseMin linkMin legs',
   ties: 'tieSpacing tieDia tieList crossties',
   size: 'beamSize colMinSide colSize mainCover',
-  slender: 'slenderMax secondOrderLimit swayStable slenderLimit slender90 unsupported',
+  slender: 'slenderMax slenderness ncr secondOrderLimit swayStable slenderLimit slender90 unsupported',
 };
 const TOPIC = new Map(TOPICS.flatMap((topic) => LABELS[topic].split(' ').map((key) => [key, topic] as const)));
 

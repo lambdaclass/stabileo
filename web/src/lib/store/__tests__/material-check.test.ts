@@ -16,6 +16,7 @@ import * as otherCodes from '../../engine/design/other-codes/run';
 import { PRO_EXAMPLES } from '../../data/pro-examples';
 import { historyStore } from '../history.svelte';
 import { solveForDesign } from '../design-resize';
+import { failingApart } from '../steel-sheets-failing.svelte';
 import { runSteelVerification } from '../../engine/verification-service';
 import { deskMembers } from '../design-desk';
 import { regulationsStore } from '../regulations.svelte';
@@ -136,6 +137,19 @@ describe('other materials in the design', () => {
       expect(r.rows).toHaveLength(1);
       expect(r.rows[0]).toMatchObject({ status: 'unsupported', ratio: null, titleKey: 'check.timber.class' });
     });
+  });
+
+  it('a composite member that fails is counted at the foot of the steel sheets', () => {
+    const { comp } = model(), failing = () => failingApart([]).find((f) => f.tab === 'composite')!.fail;
+    runMaterialChecks();
+    expect(materialCheckState.results.get(comp)!.status).not.toBe('fail');
+    expect(failing()).toBe(0);
+    modelStore.updateElement(comp, { composite: { ...(modelStore.elements.get(comp) as { composite?: object }).composite, fc: 0.01 } } as never);
+    modelStore.updateMaterial(modelStore.elements.get(comp)!.materialId, { fy: 1 });
+    publishUnfactored(modelStore.solve3D(false, false, true) as never);
+    runMaterialChecks();
+    expect(materialCheckState.results.get(comp)!.status).toBe('fail');
+    expect(failing()).toBe(1);
   });
 
   it('a composite column follows the steel code: NBR 8800 Annex M when the project binds it', () => {

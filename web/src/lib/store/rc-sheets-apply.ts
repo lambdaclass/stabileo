@@ -10,7 +10,7 @@ import { modelStore, type Material, type Section } from './model.svelte';
 import { isSolidCircle } from '../section/solid-circle';
 import { plateOfShell, setPlateProperties } from './physical-plates';
 import { rectJ } from '../cad/draft';
-import { concreteClassOf, concreteModulus } from '../rc-sheets/concrete-classes';
+import { concreteClassOf, concreteModulus, cubeGradeOf, sheetStrength } from '../rc-sheets/concrete-classes';
 import { rcSheetsData, sheetCode, type SheetRow } from './rc-sheets.svelte';
 import { setFootingSetup } from './rc-sheets-footings';
 import type { FootingBalance } from '../rc-sheets/footing-types';
@@ -69,9 +69,10 @@ function sectionFor(old: Section, b: number, h: number, name: string): { id: num
 function materialFor(old: Material | undefined, fc: number): { id: number; name: string; created: boolean } {
   const code = sheetCode();
   const name = concreteClassOf(code, fc).name;
-  const same = [...modelStore.materials.values()].find((m) => (m.fc ?? m.fy) !== undefined && Math.abs((m.fc ?? m.fy)! - fc) < 0.05 && m.name === name);
+  const same = [...modelStore.materials.values()].find((m) => Math.abs((sheetStrength(code, m) ?? Infinity) - fc) < 0.05 && m.name === name);
+  const grade = cubeGradeOf(code, fc);
   if (same) return { id: same.id, name: same.name, created: false };
-  const id = modelStore.addMaterial({ name, e: concreteModulus(code, fc), nu: old?.nu ?? 0.2, rho: old?.rho ?? 25, fc, ...(old?.maxAggregateSizeMm !== undefined ? { maxAggregateSizeMm: old.maxAggregateSizeMm } : {}) });
+  const id = modelStore.addMaterial({ name, e: concreteModulus(code, fc), nu: old?.nu ?? 0.2, rho: old?.rho ?? 25, fc: grade?.fck ?? fc, ...(grade ? { gradeId: grade.id } : {}), ...(old?.maxAggregateSizeMm !== undefined ? { maxAggregateSizeMm: old.maxAggregateSizeMm } : {}) });
   return { id, name, created: true };
 }
 

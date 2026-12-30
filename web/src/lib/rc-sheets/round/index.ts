@@ -11,13 +11,14 @@ import { is456Round } from './is456';
 import { nbr6118Round } from './nbr6118';
 import type { RoundCapacity } from './section';
 import type { RoundCode } from './spec';
+import { tcvn5574Round } from './tcvn5574';
 import { ts500Round } from './ts500';
 
 /** Each sheet code's round columns. */
 export const ROUND_CODES: Readonly<Record<SheetCode, RoundCode>> = {
   'cirsoc201-2025': aciRound(CIRSOC_COLUMN), 'aci318-19': aciRound(ACI_COLUMN),
   'en1992-1-1': ec2Round(EC2_SET), 'bs-en1992-1-1': ec2Round(UK_SET), 'ce2021-concrete': ec2Round(CE_SET), 'ntc2018-concrete': ec2Round(NTC_SET),
-  'ts500-2000': ts500Round, 'is456-2000': is456Round, 'nbr6118-2023': nbr6118Round,
+  'ts500-2000': ts500Round, 'is456-2000': is456Round, 'nbr6118-2023': nbr6118Round, 'tcvn5574-2018': tcvn5574Round,
   'nsr10-c-2010': aci08Round(NSR10_SET), 'ds60-2011': aci08Round(DS60_SET), 'e060-2009': aci08Round(E060_SET),
   'ntc-concreto-2023': aci08Round(NTC23_SET), 'bnbc2020-concrete': aci08Round(BNBC_SET), 'sni2847-2019': aci08Round(SNI2847_SET),
 };

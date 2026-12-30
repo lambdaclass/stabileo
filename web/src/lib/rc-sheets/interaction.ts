@@ -8,6 +8,7 @@ import { is456Mat } from './is456/basis';
 import * as is456 from './is456/biaxial';
 import { nbrMat } from './nbr6118/basis';
 import * as nbr6118 from './nbr6118/biaxial';
+import { tcvnMat } from './tcvn5574/basis';
 import { ts500Mat } from './ts500/basis';
 import * as ts500 from './ts500/biaxial';
 import { aci08Mat, aci08SetOf, reducedOf } from './aci318-08/basis';
@@ -75,6 +76,7 @@ function readingOf(code: SheetCode, s: ts500.RectSection, mat: Materials): Readi
   if (code === 'ts500-2000') { const t = ts500Mat(mat); return { limits: ts500.axialLimits(s, t), contour: (n) => ts500.contour(s, t, n) }; }
   if (code === 'is456-2000') { const t = is456Mat(mat); return { limits: is456.axialLimits(s, t), contour: (n) => is456.contour(s, t, n) }; }
   if (code === 'nbr6118-2023') { const t = nbrMat(mat); return { limits: nbr6118.axialLimits(s, t), contour: (n) => nbr6118.contour(s, t, n) }; }
+  if (code === 'tcvn5574-2018') { const t = tcvnMat(mat, true); return { limits: nbr6118.axialLimits(s, t), contour: (n) => nbr6118.contour(s, t, n) }; }
   const set = aci08SetOf(code);
   if (!set) return null;
   const t = aci08Mat(mat, set);
@@ -160,7 +162,7 @@ export function wallCapacity(row: WallRow, code: SheetCode): Capacity | null {
 
 /** A metre of a wall bent out of its plane, about the axis along its length. */
 export function wallStripCapacity(row: WallRow, code: SheetCode): Capacity | null {
-  if (!row.mat || EC2[code] || code === 'ts500-2000' || code === 'is456-2000' || code === 'nbr6118-2023') return null;
+  if (!row.mat || EC2[code] || code === 'ts500-2000' || code === 'is456-2000' || code === 'nbr6118-2023' || code === 'tcvn5574-2018') return null;
   const bars = wallStripBars(row.thickness, row.cover, row.adopted), old = aci08SetOf(code);
   if (old) return rectCapacity(code, { b: 1, h: reducedOf(aci08Mat(row.mat, old), row.thickness), bars }, row.mat);
   return kernelCapacity(prepareSection({ kind: 'rect', b: 1, h: row.thickness }, bars, { ...row.mat, edition: CIRSOC201_DESIGN_EDITION }));
