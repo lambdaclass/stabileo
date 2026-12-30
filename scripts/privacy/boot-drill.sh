@@ -238,7 +238,8 @@ fault "$up"
 expect_open "a machine that started again, with the register back"
 
 job "$person"
-pg_dump -Fc -d "$db" -f "$work/before.dump"
+# As infra/backup/stabileo-sql-dump.sh makes it and docs/DEPLOY.md loads it.
+pg_dump --no-owner --no-privileges -d "$db" > "$work/before.sql"
 evaluate "
   {:ok, _, _} = Ecto.Migrator.with_repo(StabileoRepo.Repo, fn _ ->
     {:ok, r} = StabileoPrivacy.Requests.register(%{\"kind\" => \"erasure\", \"account_id\" => \"$person\", \"contact_email\" => \"drill@example.invalid\"})
@@ -254,7 +255,7 @@ mkdir "$work/kept"
 cp "$bucket"/* "$work/kept/"
 for pass in first second; do
   psql -q -d postgres -c "DROP DATABASE $db WITH (FORCE)" -c "CREATE DATABASE $db"
-  pg_restore --no-owner -d "$db" "$work/before.dump"
+  psql -X -q -v ON_ERROR_STOP=1 -d "$db" -f "$work/before.sql" > /dev/null
   [ "$(survives)" = 1 ] || fail "the backup does not have the account"
   reboot
   expect_held restore_needed

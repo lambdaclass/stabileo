@@ -258,6 +258,7 @@ jobs:
               - 'testing/ROADMAP.md'
               - 'Makefile'
               - 'Dockerfile'
+              - 'infra/backup/**'
               - '.github/scripts/**'
               - '.github/workflows/*.yml'
               - 'flake.nix'
@@ -386,6 +387,25 @@ jobs:
         with:
           use-flakehub: false
       - run: .github/scripts/retry-infra.sh make test.infra.caddy
+
+  sql-dump:
+    name: SQL Dump
+    needs: changes
+    if: needs.changes.outputs.ci_scripts == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+        continue-on-error: true
+      - if: github.event_name != 'pull_request'
+        uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
+        continue-on-error: true
+        with:
+          use-flakehub: false
+      - run: .github/scripts/retry-infra.sh make test.infra.sql-dump
 
   caddy-redirects:
     name: Caddy Language Redirects
@@ -2676,6 +2696,7 @@ jobs:
       - docker-smoke
       - caddy-routing
       - caddy-redirects
+      - sql-dump
       - lint-engine
       - test-engine-gates
       - test-engine-suite
@@ -2736,6 +2757,7 @@ jobs:
       - docker-smoke
       - caddy-routing
       - caddy-redirects
+      - sql-dump
       - lint-engine
       - test-engine-gates
       - test-engine-suite
