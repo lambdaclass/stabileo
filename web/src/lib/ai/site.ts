@@ -54,6 +54,8 @@ const stored = (v: number, f: SiteField): number => (f.scale ? +(v * f.scale).to
 /** A stored value in the unit the tool and the person give it in. */
 export const shown = (v: SiteValue, f: SiteField): SiteValue => (f.scale && typeof v === 'number' ? +(v / f.scale).toFixed(6) : v);
 
+const inForce = (v: SiteValue, f: SiteField, place: string): SiteValue => (f.current && typeof v === 'number' ? f.current(place, v) : v);
+
 const absent = (v: unknown) => v === undefined || v === null || v === '';
 
 const found = (adapterId: string, place: string): Set<string> =>
@@ -72,7 +74,7 @@ export function parseSite(v: unknown, codes: SiteCodes): Site | undefined {
   for (const { adapterId, field } of fieldsOf(codes)) {
     const read = found(adapterId, place).has(field.key) || unread.includes(field.param) ? undefined
       : field.find ? field.find(place)
-      : absent(o[field.param]) ? field.fallback : valueOf(o[field.param], field);
+      : absent(o[field.param]) ? field.fallback : inForce(valueOf(o[field.param], field), field, place);
     if (read !== undefined) (site.codes[adapterId] ??= {})[field.key] = read;
     else if (missing(site, adapterId, field) && !unread.includes(field.param)) lacks.set(field.param, `site.${field.param} is required: ${field.description}`);
   }

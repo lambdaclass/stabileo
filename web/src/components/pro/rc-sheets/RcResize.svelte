@@ -61,7 +61,7 @@
     const p = row.demand.plan;
     return (row.demand.base?.unheld ?? []).map((id) => {
       const n = modelStore.nodes.get(id);
-      const at = n && p ? Math.hypot(n.x - p.x1, n.y - p.y1) : NaN;
+      const at = n && p ? Math.abs((n.x - p.x1) * (p.x2 - p.x1) + (n.y - p.y1) * (p.y2 - p.y1)) / (Math.hypot(p.x2 - p.x1, p.y2 - p.y1) || 1) : NaN;
       return tp('rcSheets.resize.baseUnheldNode', { id: `N${id}`, at: Number.isFinite(at) ? fmt(at, 2) : '?' });
     }).join(', ');
   });

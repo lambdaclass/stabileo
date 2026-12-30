@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CodeCombinationsNotice from '../CodeCombinationsNotice.svelte';
   /**
    * The steel sheets' place in the side panel, laid out as the RC sheets': the code, where the check
    * stands, each family with how many of its pieces fail, the order, the way into the sheets and the
@@ -26,6 +27,7 @@
   import SteelDesignData from './SteelDesignData.svelte';
   import type { SheetTab } from './tabs';
   import { steelFailingNav } from '../../../lib/store/steel-sheets-failing.svelte';
+  import { steelSheetsNav } from '../../../lib/store/steel-sheets-nav.svelte';
 
   let open = $state(false);
   let tab = $state<SheetTab>('column');
@@ -42,11 +44,13 @@
 
   function openAt(k: SheetTab) { tab = k; open = true; }
   $effect(() => { if (steelFailingNav.pending) open = true; });
+  $effect(() => { if (steelSheetsNav.pending) openAt(steelSheetsNav.take()!); });
   const firstTab = (): SheetTab => ROLE_ORDER.find((r) => roleCounts(sheet?.pieces ?? [], r).n > 0) ?? 'order';
 </script>
 
 <div class="ssp" data-testid="steel-sheets-panel">
   <div data-testid="steel-testing-notice"><RcTestingNotice /></div>
+  <CodeCombinationsNotice />
   <SteelCodePicker about={t('steelSheet.lede')} />
   <NbrStability />
   {#if !open}<SteelSheetProgress />{/if}

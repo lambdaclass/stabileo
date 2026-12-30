@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { cornerShares, DeformedShells, patchBend, shellPieces, type ShellSolid } from '../deformed-shells';
+import { DeformedShells, shellPieces, type ShellSolid } from '../deformed-shells';
+import { cornerShares, patchBend } from '../shell-field';
 import type { Displacement3D } from '../../engine/types-3d';
 
 const P = (x: number, y: number, z = 0) => ({ x, y, z });

@@ -11,6 +11,7 @@ import { runSteelCheck } from '../steel-check';
 import { holdText } from '../member-verdict';
 import es from '../../i18n/locales/es';
 import steelEs from '../../i18n/locales/steel/es';
+import { publishUnfactored } from './unfactored-fixture';
 import * as wasmSolver from '../../engine/wasm-solver';
 
 beforeAll(async () => {
@@ -42,7 +43,7 @@ function beam(section: Record<string, unknown>, q: number): number {
 function solveAndCheck(): void {
   const r = modelStore.solve3D(false, false, true);
   if (typeof r === 'string' || !r) throw new Error(String(r));
-  resultsStore.setResults3D(r as never);
+  publishUnfactored(r);
   expect(runSteelCheck()).toEqual({ checked: 1 });
 }
 
