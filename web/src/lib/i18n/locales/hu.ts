@@ -13203,7 +13203,7 @@ const hu: Translations = {
   "senior.craneUnloaded": "A {t} t-s daru ebben a modellben nem ad terhet.",
   "senior.craneUnloadedWhy": "A daru nem terheli sem az oszlopokat, sem a darupálya-tartókat: a csarnok még azelőtt készült, hogy az alkalmazás darukat terhelt volna, vagy a keréktáv nem fér el a tartón (a vázlat megmondja, melyik). Készítse el újra a gyártó kerékterheivel.",
   "senior.steelSecondOrder": "Elsőrendű számítással nem tönkremenő, másodrendű nyomatékokkal még megerősítendő szelvények:",
-  "senior.steelSecondOrderWhy": "A nyomatékok lineáris számításból származnak, és a nyomás felnagyítja őket: a CIRSOC 301 és az AISC 360 másodrendű nyomatékokat kér. Egy P-Δ számítás megerősíti őket; addig nincsenek ellenőrizve.",
+  "senior.steelSecondOrderWhy": "A nyomatékok lineáris számításból származnak, és a nyomás felnagyítja őket: az acélszabványok másodrendű nyomatékokat kérnek. Egy P-Δ számítás megerősíti őket; addig nincsenek ellenőrizve.",
   "senior.steelScope": "Az ellenőrzés körén kívüli szelvények:",
   "senior.steelScopeWhy": "A lap nem fedi le ezeket a keresztmetszeteket (csövek kapcsolatokban, más úton ellenőrzött hidegen alakított, rajzolt vagy összetett szelvények): külön ellenőrizendők.",
   "ai.steel.fix.verifiedPending": "Acél lap: {rounds} kör és {n} változtatás után egy szelvény sem megy tönkre, de {held} rúd függőben van (másodrend vagy adat): nem minden ellenőrzött.",

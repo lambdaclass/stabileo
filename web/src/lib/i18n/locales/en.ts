@@ -14858,7 +14858,7 @@ const en: Record<string, string> = {
   "senior.craneUnloaded": "The {t} t crane carries no load in this model.",
   "senior.craneUnloadedWhy": "The crane loads neither the columns nor the runway beams: the shed was built before the app loaded cranes, or its wheel base does not fit on the runway (the draft says which). Build it again with the manufacturer's wheel loads.",
   "senior.steelSecondOrder": "Profiles that do not fail at first order and are yet to be confirmed with second-order moments:",
-  "senior.steelSecondOrderWhy": "The moments come from a linear analysis and compression amplifies them: CIRSOC 301 and AISC 360 ask for second-order moments. A P-Δ analysis confirms them; until then they are not verified.",
+  "senior.steelSecondOrderWhy": "The moments come from a linear analysis and compression amplifies them: the steel codes ask for second-order moments. A P-Δ analysis confirms them; until then they are not verified.",
   "senior.steelScope": "Profiles outside the check's scope:",
   "senior.steelScopeWhy": "The sheet does not cover these sections (tubes at joints, cold-formed by another route, drawn or built-up sections): they are checked separately.",
   "ai.steel.fix.verifiedPending": "Steel sheet: no profile fails after {rounds} rounds and {n} changes, but {held} members are still pending (second order or data): not everything is verified.",

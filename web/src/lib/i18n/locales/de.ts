@@ -13801,7 +13801,7 @@ const de: Translations = {
   "senior.craneUnloaded": "Der {t}-t-Kran trägt in diesem Modell keine Last.",
   "senior.craneUnloadedWhy": "Der Kran belastet weder die Stützen noch die Kranbahnträger: die Halle wurde erstellt, bevor die App Krane belastete, oder der Radstand passt nicht auf den Träger (der Entwurf sagt, was zutrifft). Erstellen Sie sie neu mit den Radlasten des Herstellers.",
   "senior.steelSecondOrder": "Profile, die nach Theorie erster Ordnung nicht versagen und noch mit Momenten zweiter Ordnung zu bestätigen sind:",
-  "senior.steelSecondOrderWhy": "Die Momente stammen aus einer linearen Berechnung, und Druck vergrößert sie: CIRSOC 301 und AISC 360 verlangen Momente zweiter Ordnung. Eine P-Δ-Berechnung bestätigt sie; bis dahin sind sie nicht nachgewiesen.",
+  "senior.steelSecondOrderWhy": "Die Momente stammen aus einer linearen Berechnung, und Druck vergrößert sie: die Stahlnormen verlangen Momente zweiter Ordnung. Eine P-Δ-Berechnung bestätigt sie; bis dahin sind sie nicht nachgewiesen.",
   "senior.steelScope": "Profile außerhalb des Nachweisumfangs:",
   "senior.steelScopeWhy": "Das Blatt deckt diese Querschnitte nicht ab (Rohre an Anschlüssen, Kaltprofile auf anderem Weg, gezeichnete oder zusammengesetzte Querschnitte): sie werden gesondert nachgewiesen.",
   "ai.steel.fix.verifiedPending": "Stahlblatt: nach {rounds} Runden und {n} Änderungen versagt kein Profil, aber {held} Stäbe bleiben offen (zweite Ordnung oder Daten): nicht alles ist nachgewiesen.",

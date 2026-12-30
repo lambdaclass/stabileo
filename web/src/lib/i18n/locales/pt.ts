@@ -14500,7 +14500,7 @@ const pt: Translations = {
   "senior.craneUnloaded": "A ponte rolante de {t} t não tem cargas neste modelo.",
   "senior.craneUnloadedWhy": "A ponte rolante não carrega os pilares nem as vigas de rolamento: o galpão foi montado antes de o app carregar pontes rolantes, ou a distância entre rodas não cabe na viga (o rascunho diz qual). Monte-o de novo com as cargas de roda do fabricante.",
   "senior.steelSecondOrder": "Perfis que não falham em primeira ordem e faltam confirmar com momentos de segunda ordem:",
-  "senior.steelSecondOrderWhy": "Os momentos vêm de uma análise linear e a compressão os amplifica: CIRSOC 301 e AISC 360 pedem momentos de segunda ordem. Uma análise P-Δ os confirma; até lá não estão verificados.",
+  "senior.steelSecondOrderWhy": "Os momentos vêm de uma análise linear e a compressão os amplifica: as normas de aço pedem momentos de segunda ordem. Uma análise P-Δ os confirma; até lá não estão verificados.",
   "senior.steelScope": "Perfis fora do alcance da verificação:",
   "senior.steelScopeWhy": "A planilha não cobre estas seções (tubos em ligações, formados a frio por outra via, seções desenhadas ou compostas): verificam-se à parte.",
   "ai.steel.fix.verifiedPending": "Planilha de aço: nenhum perfil falha após {rounds} rodadas e {n} mudanças, mas {held} barras ficam pendentes (segunda ordem ou dados): nem tudo está verificado.",

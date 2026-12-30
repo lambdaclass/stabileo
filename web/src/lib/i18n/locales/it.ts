@@ -14116,7 +14116,7 @@ const it: Translations = {
   "senior.craneUnloaded": "Il carroponte da {t} t non porta carichi in questo modello.",
   'senior.craneUnloadedWhy': "Il carroponte non carica né le colonne né le travi di scorrimento: il capannone è stato creato prima che l’app caricasse i carriponte, o il passo ruote non sta sulla trave (la bozza dice quale). Ricrealo con i carichi per ruota del costruttore.",
   'senior.steelSecondOrder': "Profili che non cedono al primo ordine e restano da confermare con i momenti del secondo ordine:",
-  'senior.steelSecondOrderWhy': "I momenti vengono da un’analisi lineare e la compressione li amplifica: CIRSOC 301 e AISC 360 chiedono i momenti del secondo ordine. Un’analisi P-Δ li conferma; fino ad allora non sono verificati.",
+  'senior.steelSecondOrderWhy': "I momenti vengono da un’analisi lineare e la compressione li amplifica: le norme per l’acciaio chiedono i momenti del secondo ordine. Un’analisi P-Δ li conferma; fino ad allora non sono verificati.",
   'senior.steelScope': "Profili fuori dall’ambito della verifica:",
   'senior.steelScopeWhy': "Il foglio non copre queste sezioni (tubi nei collegamenti, sagomati a freddo per altra via, sezioni disegnate o composte): si verificano a parte.",
   'ai.steel.fix.verifiedPending': "Foglio acciaio: nessun profilo cede dopo {rounds} giri e {n} modifiche, ma {held} aste restano in sospeso (secondo ordine o dati): non tutto è verificato.",

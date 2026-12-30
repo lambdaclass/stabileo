@@ -20560,7 +20560,7 @@ const ko: Translations = {
   "senior.craneUnloaded": "이 모델에서 {t} t 크레인은 하중이 없습니다.",
   'senior.craneUnloadedWhy': "크레인이 기둥과 런웨이 보에 하중을 주지 않습니다: 앱이 크레인 하중을 적용하기 전에 만든 창고이거나 휠베이스가 보에 들어가지 않습니다(초안에 어느 쪽인지 나와 있습니다). 제조사 윤하중으로 다시 만드세요.",
   'senior.steelSecondOrder': "1차 해석에서는 파괴되지 않으나 2차 모멘트로 확인이 남은 단면:",
-  'senior.steelSecondOrderWhy': "모멘트는 선형 해석에서 나왔고 압축이 이를 증폭합니다. CIRSOC 301과 AISC 360은 2차 모멘트를 요구합니다. P-Δ 해석으로 확인하며, 그 전에는 검토된 것이 아닙니다.",
+  'senior.steelSecondOrderWhy': "모멘트는 선형 해석에서 나왔고 압축이 이를 증폭합니다. 강구조 기준은 2차 모멘트를 요구합니다. P-Δ 해석으로 확인하며, 그 전에는 검토된 것이 아닙니다.",
   'senior.steelScope': "검토 범위 밖의 단면:",
   'senior.steelScopeWhy': "이 시트는 해당 단면(접합부의 강관, 다른 경로의 냉간성형재, 그린 단면이나 조립 단면)을 다루지 않습니다. 별도로 검토합니다.",
   'ai.steel.fix.verifiedPending': "강재 시트: {rounds}회, {n}건 변경 후 파괴되는 단면은 없지만 {held}개 부재가 보류 중입니다(2차 또는 자료). 모두 검토된 것은 아닙니다.",
