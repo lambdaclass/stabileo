@@ -4,6 +4,7 @@ import { confinedTies } from './column-row';
 import { columnLayout } from './column-layout';
 import { arcPath, tiePaths, type Pt } from './column-tie-path';
 import { roundHoop, windingRadius } from './round/ties';
+import { sideLevels, sideOffset } from './side-bars';
 import type { BendRules, HookAngle } from './shape';
 import type { BarGroup, ColumnAdopted, Stirrups } from './types';
 
@@ -11,7 +12,7 @@ import type { BarGroup, ColumnAdopted, Stirrups } from './types';
 /** A rectangular section to draw, in metres from its bottom-left corner. */
 export interface SectionDrawing {
   b: number; h: number; cover: number; tieDia: number;
-  bars: Array<{ x: number; y: number; dia: number }>;
+  bars: Array<{ x: number; y: number; dia: number; side?: true }>;
   /** A beam's inner stirrup legs, as segments. */
   ties: Array<{ x1: number; y1: number; x2: number; y2: number }>;
   /** A column's closed hoop: its centreline from one 135° hook's free end, wrapped round a corner bar, round to the other's; `w` × `h` between centrelines, `box` its straight sides. */
@@ -26,8 +27,8 @@ export interface SectionDrawing {
   round?: 'hoops' | 'spiral';
 }
 
-/** A beam section: top and bottom bars layer by layer inside the stirrup, and the stirrup's inner legs. */
-export function beamSection(b: number, h: number, cover: number, top: readonly BarGroup[], bottom: readonly BarGroup[], st: Stirrups, flange?: { fl: SpanFlange; spread?: BarGroup }): SectionDrawing {
+/** A beam section: top and bottom bars layer by layer inside the stirrup, those on its sides, and the stirrup's inner legs. */
+export function beamSection(b: number, h: number, cover: number, top: readonly BarGroup[], bottom: readonly BarGroup[], st: Stirrups, flange?: { fl: SpanFlange; spread?: BarGroup }, sides?: { perSide: number; dia: number }): SectionDrawing {
   const sd = st.dia;
   const across = flange?.spread ? flangeTopAcross(flange.fl, b, cover, flange.spread.count) : null;
   const web = across && flange?.spread ? withoutGroup(top, flange.spread) : top;
@@ -35,6 +36,7 @@ export function beamSection(b: number, h: number, cover: number, top: readonly B
     ...faceBars(bottom, b, cover, sd).map((x) => ({ x: x.x, y: x.depth, dia: x.dia })),
     ...faceBars(web, b, cover, sd).map((x) => ({ x: x.x, y: h - x.depth, dia: x.dia })),
     ...(across ? across.map((s) => ({ x: b / 2 - s, y: h - cover - flange!.spread!.dia / 2000, dia: flange!.spread!.dia })) : []),
+    ...(sides ? sideLevels(h, cover, sd, sides.perSide).flatMap((y) => [-1, 1].map((e) => ({ x: b / 2 + e * sideOffset(b, cover, sd, sides.dia), y, dia: sides.dia, side: true as const }))) : []),
   ];
   const leg = cover + sd / 2000, ties: SectionDrawing['ties'] = [];
   for (let k = 1; k < st.legs - 1; k++) {

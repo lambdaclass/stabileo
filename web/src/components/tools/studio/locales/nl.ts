@@ -329,7 +329,7 @@ export default {
     inUse: 'Benut',
     share: 'Wapeningspercentage',
     steelAmount: 'Staal',
-    sideBars: 'Bij deze hoogte vraagt de norm ook dunne staven langs de zijvlakken. Ze zijn niet getekend en niet meegeteld.',
+    sideBars: 'Bij deze hoogte vraagt de norm ook staven langs de zijvlakken: {bars} op elk vlak.',
     curve: 'Kosten per hoogte',
     score: 'Zuinigheid',
     'about.score': 'De kosten van de goedkoopste hoogte bij deze breedte, gedeeld door de kosten van die van u. Beton, staal en bekisting tellen mee; een vierkante meter bekisting is een kwart kubieke meter beton waard.',

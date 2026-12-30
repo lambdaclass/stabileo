@@ -189,11 +189,3 @@ export function shapeKey(s: BarShape): string {
 
 /** The longest bar cut from stock, m. */
 export const STOCK_BAR = 12;
-
-/** A bar longer than a stock bar, lapped `lap` m where it is cut: into as few pieces as fit a stock bar, laps and all. */
-export function lapped(shape: BarShape, lap: number): BarShape {
-  const L = developedLength(shape);
-  if (L <= STOCK_BAR + 1e-9 || !(lap > 0) || lap >= STOCK_BAR / 2) return shape;
-  const n = Math.max(2, Math.ceil((L - lap) / (STOCK_BAR - lap) - 1e-9));
-  return { ...shape, laps: { count: n - 1, length: lap } };
-}

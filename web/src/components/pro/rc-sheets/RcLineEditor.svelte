@@ -5,6 +5,7 @@
   import { rcSheetsData, setAdopted, setLineBentBars } from '../../../lib/store/rc-sheets.svelte';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import type { LineAdopted, LineLayout } from '../../../lib/rc-sheets/beam-line';
+  import { lineWeight } from '../../../lib/rc-sheets/line-geometry';
   import type { BarGroup } from '../../../lib/rc-sheets/types';
   import { designData } from '../../../lib/store/design-data';
   import { editorDiameters, numberInput } from '../../../lib/rc-sheets/view-helpers';
@@ -99,7 +100,7 @@
       <span class="hint">{t('rcSheets.showingProposal')} · {t('rcSheets.s.iterations')}: {line.iterations}</span>
       <button type="button" class="rcs-btn" onclick={() => setAdopted(line.key, line.proposed, false)}>{t('rcSheets.adoptProposal')}</button>
     {/if}
-    <span class="hint">{fmt(line.bars.reduce((s, b) => s + b.weight, 0), 1)} kg</span>
+    <span class="hint">{fmt(lineWeight(line), 1)} kg</span>
   </div>
 </div>
 

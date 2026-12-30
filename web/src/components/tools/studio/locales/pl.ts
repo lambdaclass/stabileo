@@ -329,7 +329,7 @@ export default {
     inUse: 'Wykorzystanie',
     share: 'Stopień zbrojenia',
     steelAmount: 'Stal',
-    sideBars: 'Przy tej wysokości norma wymaga też cienkich prętów przy bokach. Nie są narysowane ani policzone.',
+    sideBars: 'Przy tej wysokości norma wymaga też prętów przy bokach: {bars} z każdej strony.',
     curve: 'Koszt dla każdej wysokości',
     score: 'Oszczędność',
     'about.score': 'Koszt najtańszej wysokości znalezionej przy tej szerokości, podzielony przez koszt Twojej. Obejmuje beton, stal i szalunki; metr kwadratowy szalunku jest wart ćwierć metra sześciennego betonu.',

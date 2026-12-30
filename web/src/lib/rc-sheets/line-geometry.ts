@@ -10,6 +10,7 @@ import { groupsLabel, stirrupsLabel } from './bars';
 import { beamSection, type SectionDrawing } from './drawing';
 import { zoneStirrups } from './schedule/pieces';
 import type { Fmt } from './format';
+import { sidesText } from './side-bars';
 
 type Spans = Pick<LineLayout, 'spans'>;
 
@@ -17,8 +18,21 @@ export const lineSupports = (line: Spans): number[] => [0, ...line.spans.map((s)
 
 export const spanIndexAt = (line: Spans, x: number): number => Math.max(0, line.spans.findIndex((s) => x >= s.x0 - 1e-9 && x <= s.x1 + 1e-9));
 
+/** A bar as the drawings and tables take it: one of the line's own or a span's side bars. */
+export type DrawnBar = Omit<LineBar, 'kind'> & { kind: LineBar['kind'] | 'side' };
+
+/** A line's side bars read as its other bars are, each set of a span one of kind `side`; its shape is bent in plan and it lies at neither face. */
+export const sideBarsOf = (line: Pick<LineLayout, 'sides'>): DrawnBar[] => (line.sides ?? []).map((s) => ({
+  mark: s.mark, face: 'bottom', kind: 'side', bars: { count: s.count, dia: s.dia }, from: s.from, to: s.to, hooks: s.hooks, length: s.length, weight: s.weight, shape: s.shape, runs: [], at: [s.span],
+}));
+
+export const barsText = (b: Pick<DrawnBar, 'kind' | 'bars'>): string => (b.kind === 'side' ? sidesText(b.bars.count / 2, b.bars.dia) : `${b.bars.count} Ø${b.bars.dia}`);
+
+/** A line's steel along it, kg: its stirrups apart. */
+export const lineWeight = (line: Pick<LineLayout, 'bars' | 'sides'>): number => [...line.bars, ...(line.sides ?? [])].reduce((s, b) => s + b.weight, 0);
+
 /** A bar's pieces span by span (the depth may change between spans); the end spans reach into the end supports. A bent bar by its bottom run. */
-export function barTrace(line: Spans, bar: Pick<LineBar, 'kind' | 'from' | 'to' | 'runs'>): Array<{ from: number; to: number; span: number }> {
+export function barTrace(line: Spans, bar: Pick<DrawnBar, 'kind' | 'from' | 'to' | 'runs'>): Array<{ from: number; to: number; span: number }> {
   if (bar.kind === 'bent') {
     const r = bar.runs.find((x) => x.face === 'bottom') ?? bar.runs[0]!;
     return [{ from: r.from, to: r.to, span: spanIndexAt(line, (r.from + r.to) / 2) }];
@@ -61,7 +75,7 @@ export function stirrupPositions(line: Pick<LineLayout, 'spans' | 'zones'>, ever
 }
 
 /** The axes an extra bar's ends are set out from and its distance to each, m; none for a continuous bar, nor a bent one, which is given by its legs. */
-export function setOut(line: Spans, bar: Pick<LineBar, 'kind' | 'from' | 'to'>): { axes: [number, number]; d: [number, number] } | null {
+export function setOut(line: Spans, bar: Pick<DrawnBar, 'kind' | 'from' | 'to'>): { axes: [number, number]; d: [number, number] } | null {
   if (bar.kind === 'continuous' || bar.kind === 'bent') return null;
   const mid = (bar.from + bar.to) / 2;
   if (bar.kind === 'support') {
@@ -106,7 +120,7 @@ export interface LineSection {
   key: string; drawing: SectionDrawing; notes: string[]; tags: string[]; title: string;
   /** Of the stirrups, m. */
   spacing: number;
-  marks: { top: string[]; bottom: string[] };
+  marks: { top: string[]; bottom: string[]; sides?: string[] };
   /** The cut's number, and where along the line it is cut, m. */
   label: string; at: number[];
   /** The slabs beside the span cut, as the section shows them seen from the line's start (`BeamDemand.slabs`). */
@@ -119,7 +133,7 @@ export function lineSections(line: LineLayout, spans: readonly BeamRow[], fmt: F
   line.spanAdopted.forEach((sa, k) => {
     const sp = line.spans[k]!;
     const xStar = spans[k]?.demand.span.x ?? (sp.x1 - sp.x0) / 2;
-    const d = spans[k]?.demand;
+    const d = spans[k]?.demand, side = line.sides?.find((x) => x.span === k);
     const places: Array<['start' | 'span' | 'end', string, number, number]> = [
       ['start', 'i', sp.x0 + 1e-3, sp.x0 + Math.max(d?.start.x ?? 0, (line.supportWidths[k] ?? 0) / 2 || 0.1)],
       ['span', `x* = ${fmt(xStar)} m`, sp.x0 + xStar, sp.x0 + xStar],
@@ -127,15 +141,15 @@ export function lineSections(line: LineLayout, spans: readonly BeamRow[], fmt: F
     ];
     for (const [sec, tag, , cutAt] of places) {
       const g = sa.at?.[sec] ?? { top: sa.top, bottom: sa.bottom };
-      const notes = [`↑ ${groupsLabel(g.top)}`, `↓ ${groupsLabel(g.bottom)}`, stirrupsLabel(sa.stirrups)];
-      const marks = { top: marksAt(line, 'top', cutAt), bottom: marksAt(line, 'bottom', cutAt) };
+      const notes = [`↑ ${groupsLabel(g.top)}`, `↓ ${groupsLabel(g.bottom)}`, ...(side ? [`↔ ${sidesText(side.perSide, side.dia)}`] : []), stirrupsLabel(sa.stirrups)];
+      const marks = { top: marksAt(line, 'top', cutAt), bottom: marksAt(line, 'bottom', cutAt), ...(side ? { sides: [side.mark] } : {}) };
       const slabs = d?.slabs;
       const support = sec === 'span' ? undefined : line.adopted?.supportTop?.[sec === 'start' ? k : k + 1];
       const flange = sp.flange ? { fl: sp.flange, ...(support && support.count > 0 ? { spread: support } : {}) } : undefined;
-      const key = `${sp.b}×${sp.h}|${notes.join('|')}|${sa.stirrups.legs}${withMarks ? `|${marks.top.join()}|${marks.bottom.join()}` : ''}|${(slabs ?? []).map((x) => `${x.side}:${x.hf}:${x.top}`).join()}|${flange ? `${flange.fl.bf}:${flange.fl.sides.join()}:${flange.spread?.count ?? 0}` : ''}`;
+      const key = `${sp.b}×${sp.h}|${notes.join('|')}|${sa.stirrups.legs}${withMarks ? `|${marks.top.join()}|${marks.bottom.join()}|${side?.mark ?? ''}` : ''}|${(slabs ?? []).map((x) => `${x.side}:${x.hf}:${x.top}`).join()}|${flange ? `${flange.fl.bf}:${flange.fl.sides.join()}:${flange.spread?.count ?? 0}` : ''}`;
       const same = out.find((q) => q.key === key);
       if (same) { same.tags.push(`${sp.name} · ${tag}`); same.at.push(cutAt); }
-      else out.push({ key, drawing: beamSection(sp.b, sp.h, line.cover, g.top, g.bottom, sa.stirrups, flange), notes, tags: [`${sp.name} · ${tag}`], title: '', spacing: sa.stirrups.spacing, marks, label: String(out.length + 1), at: [cutAt], ...(slabs?.length ? { slabs } : {}) });
+      else out.push({ key, drawing: beamSection(sp.b, sp.h, line.cover, g.top, g.bottom, sa.stirrups, flange, side), notes, tags: [`${sp.name} · ${tag}`], title: '', spacing: sa.stirrups.spacing, marks, label: String(out.length + 1), at: [cutAt], ...(slabs?.length ? { slabs } : {}) });
     }
   });
   for (const x of out) x.title = `${x.label}–${x.label} · ${x.tags.length <= 2 ? x.tags.join(', ') : `${x.tags[0]} … ${x.tags[x.tags.length - 1]} (${x.tags.length})`}`;

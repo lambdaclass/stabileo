@@ -12,7 +12,7 @@ import { HORM, TEXTO, arm, breakLine, cm, dim, hatch, label, pt, rect, seg, type
 
 const K = 1000;
 
-export function sectionPrimitives(d: SectionDrawing, c: PlanCtx, marks?: { top: string[]; bottom: string[] }, notes: readonly string[] = [], barLayer: (y: number) => ArmLayer = (y) => (y > d.h / 2 ? 'SUP' : 'INF'), slabs: ReadonlyArray<{ side: 1 | -1; hf: number; top: number }> = []): Primitive[] {
+export function sectionPrimitives(d: SectionDrawing, c: PlanCtx, marks?: { top: string[]; bottom: string[]; sides?: string[] }, notes: readonly string[] = [], barLayer: (y: number) => ArmLayer = (y) => (y > d.h / 2 ? 'SUP' : 'INF'), slabs: ReadonlyArray<{ side: 1 | -1; hf: number; top: number }> = []): Primitive[] {
   const s = c.scale, b = d.b * K, h = d.h * K, inset = d.cover * K + d.tieDia / 2;
   const est = arm('EST', d.tieDia);
   const poly = (pts: ReadonlyArray<[number, number]>): Primitive => ({ kind: 'polyline', layer: est, points: pts.map(([x, y]) => pt(x * K, y * K)), dia: d.tieDia });
@@ -29,7 +29,7 @@ export function sectionPrimitives(d: SectionDrawing, c: PlanCtx, marks?: { top: 
     ps.push(dim(pt(inset, h - inset), pt(b - inset, h - inset), 5 + inset / s, cm(c.fmt, d.hoop.w)), dim(pt(b - inset, inset), pt(b - inset, h - inset), -(5 + inset / s), cm(c.fmt, d.hoop.h)));
     if (d.hoop.mark) ps.push(label(pt(0, h + 9 * s), `${d.hoop.mark} Ø${d.tieDia} ${cm(c.fmt, d.hoop.w)}×${cm(c.fmt, d.hoop.h)}`, 2.5));
   }
-  for (const bar of d.bars) ps.push({ kind: 'circle', layer: arm(barLayer(bar.y), bar.dia), c: pt(bar.x * K, bar.y * K), r: bar.dia / 2, fill: true, dia: bar.dia });
+  for (const bar of d.bars) ps.push({ kind: 'circle', layer: arm(bar.side ? 'LAT' : barLayer(bar.y), bar.dia), c: pt(bar.x * K, bar.y * K), r: bar.dia / 2, fill: true, dia: bar.dia });
   const left = slabs.find((x) => x.side === 1), right = slabs.find((x) => x.side === -1);
   const own = (x: { side: 1 | -1 }) => (d.flange ? (x.side === 1 ? d.flange.left : d.flange.right) * K : 0);
   const reach = (x: { side: 1 | -1; hf: number } | undefined) => (x ? own(x) || Math.min(Math.max(b, 2 * x.hf * K), 2.5 * b) : 0);
@@ -48,12 +48,12 @@ export function sectionPrimitives(d: SectionDrawing, c: PlanCtx, marks?: { top: 
   else ps.push(dim(pt(0, 0), pt(0, h), 5 + reach(left) / s + 8, cm(c.fmt, d.h)));
   if (marks) {
     const faceY = (top: boolean) => {
-      const ys = d.bars.filter((x) => (top ? x.y > d.h / 2 : x.y <= d.h / 2)).map((x) => x.y * K);
+      const ys = d.bars.filter((x) => !x.side && (top ? x.y > d.h / 2 : x.y <= d.h / 2)).map((x) => x.y * K);
       return ys.length ? (top ? Math.max(...ys) : Math.min(...ys)) : top ? h : 0;
     };
-    for (const [top, list] of [[true, marks.top], [false, marks.bottom]] as const) {
+    const side = d.bars.filter((x) => x.side).map((x) => x.y * K);
+    for (const [y, list] of [[faceY(true), marks.top], [Math.max(0, ...side), marks.sides ?? []], [faceY(false), marks.bottom]] as const) {
       if (!list.length) continue;
-      const y = faceY(top);
       if (right && !left) ps.push(seg(TEXTO, pt(inset, y), pt(-3 * s, y)), label(pt(-4 * s, y - 1 * s), list.join(' '), 2.5, 'right'));
       else { const out = right ? reach(right) + 10 * s : 3 * s; ps.push(seg(TEXTO, pt(b - inset, y), pt(b + out, y)), label(pt(b + out + s, y - 1 * s), list.join(' '), 2.5)); }
     }

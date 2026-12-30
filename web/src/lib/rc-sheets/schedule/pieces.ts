@@ -14,7 +14,7 @@ import { columnHoopShape, columnCrossTieShape } from '../column-tie-path';
 import { placedColumnTies, type ColumnRow } from '../column-row';
 import { CRANK_LIMIT, CRANK_SLOPE, lapOffset } from '../column-stack';
 import { wallJoint, type WallJointBar } from '../wall-joint';
-import { above, columnBarPieces, columnDowel, columnStorey, runPieces, stockPieces, storeyBars, storeyRun, straightBar, type ColumnStorey } from '../column-run';
+import { STOCK, above, columnBarPieces, columnDowel, columnStorey, runPieces, stockPieces, storeyBars, storeyRun, straightBar, type ColumnStorey } from '../column-run';
 import { columnTieLayout, confinedTieCount } from '../column-ties';
 import { roundHoop, spiralShape } from '../round/ties';
 import { SLAB_FACES, type SlabFace, type SlabRow } from '../slab-row';
@@ -31,13 +31,11 @@ import type { PunchingFigure, PunchingRow } from '../punching-row';
 import { punchingLegs } from '../punching-bars';
 import { rulesFor } from '../codes';
 import { lineBarCuts } from '../line-cuts';
-import { closedHoop, crankedBar, crossTie, hookLeg, hookedStraight, lapped, uBar, type BarShape, type BendRules } from '../shape';
-
-export { lapped };
+import { closedHoop, crankedBar, crossTie, developedLength, hookLeg, hookedStraight, uBar, type BarShape, type BendRules } from '../shape';
 import type { SheetCode, SheetFamily, Stirrups } from '../types';
 import type { StairBarRole, StairRow } from '../stair-row';
 
-export type PieceKind = LineBar['kind'] | 'stirrup' | 'stirrupTie' | 'hanger' | 'column' | 'cranked' | 'dowel' | 'hoop' | 'spiral' | 'crossTie'
+export type PieceKind = LineBar['kind'] | 'side' | 'stirrup' | 'stirrupTie' | 'hanger' | 'column' | 'cranked' | 'dowel' | 'hoop' | 'spiral' | 'crossTie'
   | 'slabBottom' | 'slabTop' | 'vertical' | 'boundary' | 'horizontal' | 'ubar' | 'wallTie' | 'footingX' | 'footingY' | 'footingTop' | 'footingPunch' | 'pileBar' | 'pileHoop' | 'punchingLeg'
   | 'stairMain' | 'stairLanding' | 'stairTop' | 'stairDist' | 'openingBar' | 'ribBottom' | 'ribTop' | 'couplingDiagonal';
 
@@ -94,6 +92,14 @@ const straight = straightBar;
 
 export { stockPieces, columnStorey, columnDowel };
 
+/** A bar longer than a stock bar, lapped `lap` m where it is cut: into as few pieces as fit a stock bar, laps and all. */
+export function lapped(shape: BarShape, lap: number): BarShape {
+  const L = developedLength(shape);
+  if (L <= STOCK + 1e-9 || !(lap > 0) || lap >= STOCK / 2) return shape;
+  const n = Math.max(2, Math.ceil((L - lap) / (STOCK - lap) - 1e-9));
+  return { ...shape, laps: { count: n - 1, length: lap } };
+}
+
 function stirrupPieces(line: LineLayout, R: BendRules): Piece[] {
   const out: Piece[] = [];
   for (const z of line.zones) {
@@ -116,7 +122,7 @@ function stirrupPieces(line: LineLayout, R: BendRules): Piece[] {
 }
 
 function linePieces(line: LineLayout, R: BendRules): ScheduleElement {
-  const bars: Piece[] = line.bars.flatMap(b => {
+  const bars = line.bars.flatMap((b): Piece[] => {
     if (!b.shape.laps) return [{ kind: b.kind, count: b.bars.count, shape: b.shape, elevation: b.mark }];
     const cuts = lineBarCuts(line, b);
     if (!cuts) throw new Error('rcSheets.bbs.unresolvedCuts');
@@ -124,6 +130,7 @@ function linePieces(line: LineLayout, R: BendRules): ScheduleElement {
       kind: b.kind, count: c.bars, shape, elevation: b.mark + '.' + (index + 1) + '.' + (part + 1),
     })));
   });
+  for (const s of line.sides ?? []) s.cuts.forEach((shape, part) => bars.push({ kind: 'side', count: s.count, shape, elevation: s.cuts.length > 1 ? `${s.mark}.1.${part + 1}` : s.mark }));
   return { key: line.key, name: line.name, level: line.level, family: 'beam', fabricationBlock: line.verifications?.find(v => !v.ok && (v.label === 'rcSheets.v.lineFit' || v.label === 'rcSheets.v.lineSplices' || v.label === 'rcSheets.s.lineCutoff'))?.label, pieces: [...bars, ...stirrupPieces(line, R)] };
 }
 

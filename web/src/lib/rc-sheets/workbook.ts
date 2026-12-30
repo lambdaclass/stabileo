@@ -4,6 +4,8 @@ import { groupsArea, groupsLabel, meshArea, meshLabel, stirrupsLabel } from './b
 import type { BeamRow } from './beam-row';
 import type { LineLayout } from './beam-line';
 import { columnLabel, crosstiesText, tieLabel, type ColumnRow } from './column-row';
+import { barsText, sideBarsOf } from './line-geometry';
+import { sidesLabel } from './side-bars';
 import { SLAB_FACES, type SlabRow } from './slab-row';
 import { wallLabel, type WallRow } from './wall-row';
 import type { CheckLine } from './types';
@@ -47,7 +49,7 @@ export function rcSheetsWorkbook(rows: { beam: BeamRow[]; line?: LineLayout[]; c
     beams.push([safeText(r.name), safeText(r.level ?? ''), cm(r.b), cm(r.h), r2(r.length),
       r2(Math.max(d.start.pos.value, d.span.pos.value, d.end.pos.value)), r2(Math.max(d.start.neg.value, d.span.neg.value, d.end.neg.value, d.negAny.value)), r2(d.vu.value), r2(d.tu.value),
       r2(r.req.bottom), `${groupsLabel(r.adopted.bottom)} (${r2(groupsArea(r.adopted.bottom))})`, r2(r.req.top), `${groupsLabel(r.adopted.top)} (${r2(groupsArea(r.adopted.top))})`,
-      stirrupsLabel(r.adopted.stirrups), r.req.torsionNeglected ? '—' : groupsLabel(r.adopted.torsionLong ? [r.adopted.torsionLong] : []), ...decides(r), state(r.status)]);
+      stirrupsLabel(r.adopted.stirrups), sidesLabel(r.adopted.torsionLong, fmtOf), ...decides(r), state(r.status)]);
   }
   const columns: WorkbookSheet['rows'] = [head, [
     name, level, 'b (cm)', 'h (cm)', 'Pu (kN)', `ρ ${req} (%)`, `As ${req} (cm²)`,
@@ -84,7 +86,7 @@ export function rcSheetsWorkbook(rows: { beam: BeamRow[]; line?: LineLayout[]; c
   for (const l of rows.line ?? []) {
     if (unverified.left.has(l.key)) continue;
     const mark = unverified.marked.has(l.key) ? [tr('rcSheets.fig.unverified')] : [];
-    for (const b of l.bars) schedule.push([safeText(l.name), safeText(l.level ?? ''), b.mark, `${tr(`rcSheets.line.kind.${b.kind}`)} (${tr(b.face === 'top' ? 'rcSheets.col.top' : 'rcSheets.col.bottom')})`, `${b.bars.count} Ø${b.bars.dia}`, r2(b.from), r2(b.to), r2(b.length), Math.round(b.weight * 10) / 10, ...mark]);
+    for (const b of [...l.bars, ...sideBarsOf(l)]) schedule.push([safeText(l.name), safeText(l.level ?? ''), b.mark, b.kind === 'side' ? tr('rcSheets.line.kind.side') : `${tr(`rcSheets.line.kind.${b.kind}`)} (${tr(b.face === 'top' ? 'rcSheets.col.top' : 'rcSheets.col.bottom')})`, barsText(b), r2(b.from), r2(b.to), r2(b.length), Math.round(b.weight * 10) / 10, ...mark]);
   }
   const punch: WorkbookSheet['rows'] = [head, [name, level, tr('rcSheets.s.punchPosition'), 'Vu (kN)', 'φVc (kN)', ratio, governs, status]];
   for (const r of rows.punching ?? []) punch.push([safeText(r.name), safeText(r.level ?? ''), r.position === '—' ? '—' : tr(`rcSheets.punchPos.${r.position}`), r2(r.vu), r2(r.phiVc), ...decides(r), state(r.status)]);

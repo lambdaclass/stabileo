@@ -1,0 +1,179 @@
+/** Torsion's longitudinal steel and the skin of a deep web: which bars carry them, and where each side bar runs. */
+import { describe, it, expect } from 'vitest';
+import { barArea, faceBars, groupsArea } from '../bars';
+import { beamSection } from '../drawing';
+import { lineSides, type SideRules, type SideSpan } from '../line-sides';
+import { developedLength, shapeWeight } from '../shape';
+import {
+  faceHoldsTorsion, facesAtLeast, flexuralCage, holdsSkin, lessArea, perimeterBars, settled, sideBarsPlaced, sideLevels, sideOffset, sideStress, sidesLabel, torsionOnFace, torsionSteelHeld, webOf, withTorsionShare,
+} from '../side-bars';
+import type { BeamAdopted } from '../types';
+
+const DIAS = [8, 10, 12, 16, 20, 25];
+const pick = (ok: (dia: number) => boolean) => DIAS.find(ok) ?? 25;
+const web = webOf({ b: 0.3, h: 0.7 }, 0.03, 10);
+const perimeter = 2 * (web.w + web.h);
+const cage = (over: Partial<BeamAdopted> = {}): BeamAdopted => ({ bottom: [{ count: 4, dia: 20 }], top: [{ count: 2, dia: 16 }], stirrups: { dia: 10, legs: 2, spacing: 0.15 }, ...over });
+
+describe('torsion steel round the stirrup', () => {
+  it('stands as few bars on each side as its spacing allows and shares the steel by the perimeter each bar takes', () => {
+    expect(web.w).toBeCloseTo(0.23, 12);
+    expect(web.h).toBeCloseTo(0.63, 12);
+    const need = { al: 6, gap: 0.3, dia: 10 }, g = perimeterBars(web, need, null, pick);
+    expect(g.perSide).toBe(2);
+    expect(g.count).toBe(4);
+    const each = 6 * (0.63 / 3) / perimeter;
+    expect(barArea(g.dia)).toBeGreaterThanOrEqual(each);
+    expect(g.onFace! * 2 + g.count * each).toBeCloseTo(6, 9);
+    expect(g.onFace).toBeCloseTo(6 * (web.w + 0.63 / 3) / perimeter, 9);
+    expect(g.faceLeast).toBe(2);
+    expect(sideStress(g, web)).toBeCloseTo(each / barArea(g.dia), 9);
+  });
+
+  it('adds bars before it makes them thicker than 12 mm, no closer than 10 cm', () => {
+    const g = perimeterBars(web, { al: 14, gap: 0.3, dia: 10 }, null, pick);
+    expect(g.perSide).toBe(4);
+    expect(g.dia).toBe(12);
+    const much = perimeterBars(web, { al: 60, gap: 0.3, dia: 10 }, null, pick);
+    expect(web.h / (much.perSide! + 1)).toBeGreaterThanOrEqual(0.1 - 1e-9);
+    expect(much.dia).toBeGreaterThan(12);
+  });
+
+  it('puts none on the side of a shallow web, where the faces carry it all', () => {
+    const shallow = webOf({ b: 0.3, h: 0.3 }, 0.03, 10), g = perimeterBars(shallow, { al: 4, gap: 0.3, dia: 10 }, null, pick);
+    expect(g.count).toBe(0);
+    expect(g.onFace).toBeCloseTo(2, 12);
+    expect(sideStress(g, shallow)).toBe(0);
+  });
+
+  it('takes the skin as well, and holds both only with its bars', () => {
+    const skin = { perSide: 3, dia: 10, area: 5 }, g = perimeterBars(web, { al: 3, gap: 0.3, dia: 10 }, skin, pick);
+    expect(g.perSide).toBe(3);
+    expect(g.count * barArea(g.dia)).toBeGreaterThanOrEqual(5);
+    expect(holdsSkin({ torsionLong: g }, skin)).toBe(true);
+    expect(holdsSkin({ torsionLong: { ...g, count: 4, perSide: 2 } }, skin)).toBe(false);
+    expect(holdsSkin({}, skin)).toBe(false);
+  });
+
+  it('reads bars adopted before the sides were told apart: two of each half were on the faces with torsion, none without', () => {
+    const need = { al: 6, gap: 0.3, dia: 10 };
+    expect(sideBarsPlaced(settled(cage({ torsionLong: { count: 8, dia: 12 } }), web, need)).perSide).toBe(2);
+    expect(sideBarsPlaced(settled(cage({ torsionLong: { count: 4, dia: 12 } }), web, need)).perSide).toBe(0);
+    expect(sideBarsPlaced(settled(cage({ torsionLong: { count: 4, dia: 12 } }), web, null)).perSide).toBe(2);
+    expect(torsionOnFace(settled(cage(), web, need).torsionLong)).toBeCloseTo(3, 12);
+    const plain = cage();
+    expect(settled(plain, web, null)).toBe(plain);
+  });
+
+  it('leaves flexure the bars torsion does not take, and asks the faces for both', () => {
+    const a = settled(cage(), web, { al: 6, gap: 0.3, dia: 10 }), share = torsionOnFace(a.torsionLong), left = flexuralCage(a);
+    expect(groupsArea(left.bottom)).toBeCloseTo(groupsArea(a.bottom) - share, 9);
+    expect(groupsArea(left.top)).toBeCloseTo(groupsArea(a.top) - share, 9);
+    const req = withTorsionShare({ bottom: 5, top: 1, bySection: [{ section: 'span' as const, sign: 'pos' as const, req: 5 }] }, a);
+    expect([req.bottom, req.top, req.bySection[0]!.req]).toEqual([5 + share, 1 + share, 5 + share]);
+    expect(faceHoldsTorsion(a, 'top')).toBe(true);
+    expect(faceHoldsTorsion({ ...a, top: [{ count: 2, dia: 12 }] }, 'top')).toBe(false);
+  });
+
+  it('takes the area from the innermost group first', () => {
+    const out = lessArea([{ count: 4, dia: 20 }, { count: 2, dia: 16 }], 2 * barArea(16) + barArea(20) / 2);
+    expect(out[1]!.count).toBeCloseTo(0, 9);
+    expect(out[0]!.count).toBeCloseTo(3.5, 9);
+  });
+
+  it('fails a gap round the stirrup wider than allowed, on a side or across a face', () => {
+    const need = { al: 2, gap: 0.3, dia: 10 }, a = settled(cage({ torsionLong: { count: 4, dia: 10, perSide: 2 } }), web, need);
+    const held = torsionSteelHeld(a, 0.3, 0.03, web, need);
+    expect(held.spacing).toBe(true);
+    expect(held.gap).toBeCloseTo(0.23, 9);
+    expect(torsionSteelHeld(settled(cage({ torsionLong: { count: 2, dia: 10, perSide: 1 } }), web, need), 0.3, 0.03, web, need).spacing).toBe(false);
+    const wide = webOf({ b: 0.7, h: 0.4 }, 0.03, 10), two = settled(cage({ torsionLong: { count: 2, dia: 10, perSide: 1 } }), wide, need);
+    expect(torsionSteelHeld(two, 0.7, 0.03, wide, need).spacing).toBe(false);
+    const more = facesAtLeast(two, (_, count) => [{ count, dia: 16 }]);
+    expect(more.top[0]!.count).toBe(4);
+    expect(more.bottom[0]!.count).toBe(4);
+    expect(torsionSteelHeld(more, 0.7, 0.03, wide, need).spacing).toBe(true);
+  });
+
+  it('is written per side, with what the faces hold', () => {
+    const fmt = (v: number, d = 2) => v.toFixed(d);
+    expect(sidesLabel({ count: 6, dia: 10, perSide: 3, onFace: 1.254 }, fmt)).toBe('2×3 Ø10 · ↑↓ 1.25 cm²');
+    expect(sidesLabel({ count: 0, dia: 10, perSide: 0, onFace: 1.254 }, fmt)).toBe('↑↓ 1.25 cm²');
+    expect(sidesLabel(undefined, fmt)).toBe('—');
+  });
+});
+
+describe('bars a face shares with torsion', () => {
+  it('are laid out whole where only part of one is left to flexure', () => {
+    const whole = faceBars([{ count: 4, dia: 20 }], 0.3, 0.03, 10), part = faceBars([{ count: 3.4, dia: 20 }], 0.3, 0.03, 10);
+    expect(part.map((x) => x.depth)).toEqual(whole.map((x) => x.depth));
+  });
+});
+
+describe('the section', () => {
+  it('draws the side bars evenly between the stirrup\'s legs, inside it on both sides', () => {
+    const s = beamSection(0.3, 0.7, 0.03, [{ count: 2, dia: 16 }], [{ count: 4, dia: 20 }], { dia: 10, legs: 2, spacing: 0.15 }, undefined, { perSide: 2, dia: 12 });
+    const side = s.bars.filter((x) => x.side);
+    expect(side).toHaveLength(4);
+    expect([...new Set(side.map((x) => +x.y.toFixed(6)))]).toEqual([0.04 + 0.62 / 3, 0.04 + (2 * 0.62) / 3].map((v) => +v.toFixed(6)));
+    expect(Math.min(...side.map((x) => x.x))).toBeCloseTo(0.03 + 0.01 + 0.006, 9);
+    expect(Math.max(...side.map((x) => x.x))).toBeCloseTo(0.3 - 0.046, 9);
+    expect(sideLevels(0.7, 0.03, 10, 2)).toHaveLength(2);
+    expect(sideOffset(0.3, 0.03, 10, 12, 1)).toBeCloseTo(sideOffset(0.3, 0.03, 10, 12) - 0.012, 12);
+  });
+});
+
+const rules = (over: Partial<SideRules> = {}): SideRules => ({
+  poor: (_h, y) => y > 0.3, development: (dia, high) => 0.04 * dia * (high ? 1.3 : 1),
+  hook: (dia, _high, _end, reach) => ({ need: 0.02 * dia, gives: reach }),
+  tail: (dia) => 0.012 * dia, longTail: false, mandrel: (dia) => 0.006 * dia, lap: (dia) => 0.05 * dia, ...over,
+});
+const span = (over: Partial<SideSpan> = {}): SideSpan => ({
+  b: 0.3, h: 0.7, from: 0.2, to: 5.8, cover: 0.03, stirrupDia: 10, bars: { count: 4, dia: 10, perSide: 2, onFace: 1 }, stress: 0.8,
+  ends: [{ reach: 0.35, across: 0.25 }, { reach: Infinity, across: 0 }], ...over,
+});
+const marks = () => { let n = 0; return () => `S${++n}`; };
+
+describe('side bars along a line', () => {
+  it('run a development length into the next span and hook where a column is too narrow for it', () => {
+    const { sides, short } = lineSides([span()], rules(), marks());
+    const s = sides[0]!;
+    expect(short).toEqual([]);
+    expect(s).toMatchObject({ span: 0, mark: 'S1', perSide: 2, count: 4, dia: 10, torsion: true, hooks: [true, false] });
+    expect(s.from).toBeCloseTo(0.2 - 0.35, 9);
+    expect(s.to).toBeCloseTo(5.8 + 0.04 * 10 * 1.3, 9);
+    expect(s.length).toBeCloseTo(developedLength(s.shape), 12);
+    expect(s.weight).toBeCloseTo(shapeWeight(s.shape, 4), 12);
+    expect(Math.max(...s.shape.pts.map((p) => p[1]))).toBeGreaterThan(0.1);
+  });
+
+  it('say which end cannot develop what torsion asks', () => {
+    const { short } = lineSides([span({ ends: [{ reach: 0.1, across: 0.25 }, { reach: Infinity, across: 0 }] })], rules(), marks());
+    expect(short).toHaveLength(1);
+    expect(short[0]).toMatchObject({ span: 0, end: 0, dia: 10 });
+    expect(short[0]!.need).toBeCloseTo(0.8 * 0.2, 9);
+    expect(short[0]!.gives).toBeCloseTo(0.1, 9);
+  });
+
+  it('of a skin torsion does not count on reach into the support without a hook, and stop at the cover of a free end', () => {
+    const { sides, short } = lineSides([span({ stress: 0, bars: { count: 4, dia: 10, perSide: 2 }, ends: [{ reach: 0.35, across: 0.25 }, { reach: -0.03, across: 0, free: true }] })], rules(), marks());
+    expect(short).toEqual([]);
+    expect(sides[0]).toMatchObject({ torsion: false, hooks: [false, false] });
+    expect(sides[0]!.from).toBeCloseTo(0.2 - 0.15, 9);
+    expect(sides[0]!.to).toBeCloseTo(5.77, 9);
+  });
+
+  it('are cut from 12 m stock and lapped where they are longer', () => {
+    const s = lineSides([span({ to: 15.8 })], rules(), marks()).sides[0]!;
+    expect(s.cuts).toHaveLength(2);
+    expect(s.shape.laps).toEqual({ count: 1, length: 0.5 });
+    for (const c of s.cuts) expect(developedLength(c)).toBeLessThanOrEqual(12 + 1e-9);
+    expect(s.cuts.reduce((t, c) => t + developedLength(c), 0)).toBeCloseTo(s.length, 9);
+    expect(s.cuts[0]!.pts.at(-1)![0] - s.cuts[1]!.pts[0]![0]).toBeCloseTo(0.5, 9);
+  });
+
+  it('leave out a span with none, and give each of the others its own mark', () => {
+    const { sides } = lineSides([span(), span({ bars: { count: 0, dia: 10, perSide: 0, onFace: 2 } }), span()], rules(), marks());
+    expect(sides.map((s) => [s.span, s.mark])).toEqual([[0, 'S1'], [2, 'S2']]);
+  });
+});

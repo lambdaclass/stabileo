@@ -3,9 +3,9 @@
  * bottom faces and the skin of a deep web, span by span and evenly up each side. Torsion's develop
  * past the faces of both supports; the skin's own run a little into them. They hook inwards, in plan.
  */
-import { barArea } from './bars';
-import { sideBarsPlaced, sideLevels, webOf } from './side-bars';
-import { developedLength, hookedStraight, lapped, shapeWeight, type BarShape } from './shape';
+import { sideBarsPlaced, sideLevels } from './side-bars';
+import { STOCK_BAR, developedLength, hookedStraight, shapeWeight, type BarShape } from './shape';
+import { stockCutShapes, stockSpliceCentres } from './stock-cuts';
 import type { PerimeterBars } from './types';
 
 export interface LineSide {
@@ -24,6 +24,8 @@ export interface LineSide {
   hooks: [boolean, boolean];
   /** One bar in plan: x along the line, y inwards from its side. */
   shape: BarShape;
+  /** That bar as it is cut from stock: its pieces along the line, lapped. */
+  cuts: BarShape[];
   length: number; weight: number;
 }
 
@@ -61,6 +63,12 @@ export interface SideShort { span: number; mark: string; end: 0 | 1; dia: number
 const SKIN_INTO = 0.15;
 const TAIL_STEP = 0.01;
 
+function fromStock(whole: BarShape, lap: number): { shape: BarShape; cuts: BarShape[] } {
+  const centres = stockSpliceCentres(whole, lap, [], STOCK_BAR, 0);
+  if (!centres.length) return { shape: whole, cuts: [whole] };
+  return { shape: { ...whole, laps: { count: centres.length, length: lap } }, cuts: stockCutShapes(whole, centres.map((x) => ({ x, length: lap }))) };
+}
+
 export function lineSides(spans: readonly SideSpan[], rules: SideRules, mark: () => string): { sides: LineSide[]; short: SideShort[] } {
   const sides: LineSide[] = [], short: SideShort[] = [];
   spans.forEach((s, span) => {
@@ -81,14 +89,8 @@ export function lineSides(spans: readonly SideSpan[], rules: SideRules, mark: ()
       return { past: hold.reach, hook: true, tail };
     };
     const a = end(0), b = end(1), from = s.from - a.past, to = s.to + b.past;
-    const shape = lapped(hookedStraight(from, to, 0, dia, mandrel, [a.hook, b.hook], 1, [a.tail, b.tail]), rules.lap(dia, high, s.h));
-    sides.push({ span, mark: id, perSide, dia, count: 2 * perSide, torsion, levels, from, to, hooks: [a.hook, b.hook], shape, length: developedLength(shape), weight: shapeWeight(shape, 2 * perSide) });
+    const { shape, cuts } = fromStock(hookedStraight(from, to, 0, dia, mandrel, [a.hook, b.hook], 1, [a.tail, b.tail]), rules.lap(dia, high, s.h));
+    sides.push({ span, mark: id, perSide, dia, count: 2 * perSide, torsion, levels, from, to, hooks: [a.hook, b.hook], shape, cuts, length: developedLength(shape), weight: shapeWeight(shape, 2 * perSide) });
   });
   return { sides, short };
 }
-
-/** Where the bars of one side stand across the beam, m from its axis; `lane`, how many bars inwards of the stirrup, for those of neighbouring spans that run beside each other. */
-export const sideOffset = (b: number, cover: number, stirrupDia: number, dia: number, lane = 0): number =>
-  webOf({ b, h: 0 }, cover, stirrupDia).w / 2 - stirrupDia / 2000 - (0.5 + lane) * dia / 1000;
-
-export const sideArea = (s: Pick<LineSide, 'count' | 'dia'>): number => s.count * barArea(s.dia);

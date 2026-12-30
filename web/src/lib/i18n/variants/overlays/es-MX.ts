@@ -1976,7 +1976,6 @@ const overlay: Record<string, string> = {
   "rcSheets.ec2.s.wallScope": "Muros no sísmicos (EN 1998 no está cubierta); esbeltez fuera del plano con l0 = hw y los entrepisos como apoyos articulados.",
   "rcSheets.ec2.s.wallShearModel": "Modelo de cortante en el plano: las barras horizontales como estribos",
   "rcSheets.ec2.u.flangeWidth": "Ancho de patín: no verificado, el ancho tomado con la regla de CIRSOC 201 supera el que admite EN 1992-1-1 5.3.2.1(3), o los lados de la losa no se conocen",
-  "rcSheets.ec2.u.skinNotDrawn": "Refuerzo de piel: no verificado, no figura en los planos ni en la planilla de doblado",
   "rcSheets.ec2.v.asMax": "Refuerzo máximo",
   "rcSheets.ec2.v.punchingLinks": "Hace falta refuerzo de punzonado: no se dimensiona acá, aumentá el espesor de la losa o agregá refuerzo",
   "rcSheets.ec2.v.punchingRho": "Cuantía de refuerzo superior requerido en la losa en el nudo (promedio en un ancho total de c + 6d en cada dirección, extendido 3d más allá de cada cara de la columna)",

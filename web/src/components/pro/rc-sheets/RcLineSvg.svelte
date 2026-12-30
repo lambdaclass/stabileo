@@ -9,7 +9,7 @@
   import RcLineHandles, { type LineEditing } from './RcLineHandles.svelte';
 
   let { line, marks = false, envelope = false, chart = 'moment', onBeam = false, cuts = [], highlight = [], foundation = false, edit, scale = $bindable(1) }: { line: LineLayout; marks?: boolean; envelope?: boolean; chart?: ChartKind; onBeam?: boolean; cuts?: Array<{ x: number; label: string }>; highlight?: string[]; foundation?: boolean; edit?: LineEditing; scale?: number } = $props();
-  const hl = (b: LineBar) => highlight.includes(b.mark);
+  const hl = (b: Pick<LineBar, 'mark'>) => highlight.includes(b.mark);
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
   const W = 1200, M = 56, STUB = 10, TXT = 9.5;
   const x0 = $derived(Math.min(0, line.ends.from)), x1 = $derived(Math.max(line.length, line.ends.to));
@@ -94,6 +94,11 @@
     {#if segs.length && bar.hook180?.[0]}<line x1={segs[0]!.x1} y1={hookTo(bar, segs[0]!.y, 0)} x2={segs[0]!.x1 + hookBack(bar, 0) * sx} y2={hookTo(bar, segs[0]!.y, 0)} class="bar {bar.kind}" data-testid="rc-hook-180" />{/if}
     {#if segs.length && bar.hooks[1]}<line x1={segs[segs.length - 1]!.x2} y1={segs[segs.length - 1]!.y} x2={segs[segs.length - 1]!.x2} y2={hookTo(bar, segs[segs.length - 1]!.y, 1)} class="bar {bar.kind}" />{/if}
     {#if segs.length && bar.hook180?.[1]}<line x1={segs[segs.length - 1]!.x2} y1={hookTo(bar, segs[segs.length - 1]!.y, 1)} x2={segs[segs.length - 1]!.x2 + hookBack(bar, 1) * sx} y2={hookTo(bar, segs[segs.length - 1]!.y, 1)} class="bar {bar.kind}" data-testid="rc-hook-180" />{/if}
+  {/each}
+  {#each line.sides ?? [] as sd (sd.mark)}
+    {#each sd.levels as y, i (i)}
+      <line x1={X(sd.from)} y1={bottomOf(line.spans[sd.span]!.h) - y * sy} x2={X(sd.to)} y2={bottomOf(line.spans[sd.span]!.h) - y * sy} class="bar side" class:hl={highlight.includes(sd.mark)} data-testid="rc-side-bar" data-mark={sd.mark} />
+    {/each}
   {/each}
   {#each line.splices as sp, i (i)}
     {@const sg = line.spans.find((x) => sp.x >= x.x0 - 1e-9 && sp.x <= x.x1 + 1e-9) ?? line.spans[0]!}
@@ -184,7 +189,9 @@
   .bar.support { stroke: var(--st-danger); }
   .bar.span { stroke: var(--st-ok); }
   .bar.bent { stroke: var(--st-rc-bent); }
+  .bar.side { stroke: var(--st-rc-side); stroke-width: 1.5; }
   .mark.bent { stroke: var(--st-rc-bent); }
+  .mark.side { stroke: var(--st-rc-side); }
   .splice { stroke: var(--st-warn); stroke-width: 4; opacity: 0.6; }
   .dimline { stroke: var(--st-text-3); stroke-width: 0.8; }
   .ext { stroke: var(--st-text-3); stroke-width: 0.5; stroke-dasharray: 2 2; opacity: 0.8; }

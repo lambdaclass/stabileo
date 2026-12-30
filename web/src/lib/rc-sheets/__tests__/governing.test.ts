@@ -19,7 +19,7 @@ const NOT_STRENGTH = `al alDia alSpacing asMax barDia capBandSpacing capPileUpli
   noForceCombos obliqueRoll pileBarAnchor pileInput pileLayers pileLine pileLineClear pilePresumed pileSpacing pileStrata pileUplift punchEdgeMoment punchingEdge
   punchingIntegrity punchingLinks punchingNoDimensions punchingNoForces punchingNotEstablished punchingRho punchingUnsupported rhoBal rhoMax rhoMin ribClear ribDepth
   ribDepthSpan ribHeads ribMin ribSpacing ribTopping ribToppingMesh ribWidth ribs secondOrderLimit seisBeamDims seisBeamHalf seisBeamHoops seisBeamQuarter seisBeamRho
-  seisColAsh seisColDim seisColHx seisColRho seisColSo sideBars skin skinNotDrawn slabDia slabDistribution slabMin slabSpacing slabSum slender90 slenderLimit slenderMax
+  seisColAsh seisColDim seisColHx seisColRho seisColSo sideAnchor sideBars skin slabDia slabDistribution slabMin slabSpacing slabSum slender90 slenderLimit slenderMax
   spanLineUnchecked stairDistribution stairMin stairSpacing stairThickness stairThicknesses stairTop stirrupLegs stirrupSpacing swayStable tieDia tieList tieSpacing
   torsionCompat torsionMin torsionMinOnly torsionNeglect transverseMin unsupported beamSize lapDia wallAspect wallBase wallBoundaryAsh wallCurtains wallEdgeTies wallJoint wallJointRefused wallLinks
   lintelMesh wallMesh wallRhoL wallRhoT wallRhoVMax wallSeisCurtains wallSeisRho wallSpacing wallSpecialBoundary wallThickness wallTieFloor wallTieFloorBars wideLegs xd`.split(/\s+/);

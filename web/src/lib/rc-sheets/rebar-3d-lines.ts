@@ -1,6 +1,7 @@
 import { barActsAt, type LineBar, type LineLayout } from './beam-line';
 import { faceBars } from './bars';
 import { flangeTopAcross } from './flange-bars';
+import { sideOffset } from './side-bars';
 import { spanIndexAt } from './line-geometry';
 import { hoop, tieAcross, zoneStirrups } from './schedule/pieces';
 import { barOf, laid, type Frame, type Rebar3d } from './rebar-3d-geometry';
@@ -116,6 +117,13 @@ export function lineBars3d(l: LineLayout, f: Frame, R: BendRules, base: Base): R
       const tag = { ...base, kind: b.kind, tone: b.kind, mark: b.mark };
       if (!cuts) { out.push(barOf(b.shape, laid(b.shape, f, at), tag, spliceCentres(l, b, i))); return; }
       out.push({ ...tag, dia: b.shape.dia, mandrel: b.shape.mandrel, segments: cohortOf(cuts, i).shapes.map((s) => laid(s, f, at)) });
+    });
+  }
+  for (const sd of l.sides ?? []) {
+    const sp = l.spans[sd.span]!, s = sideOffset(sp.b, l.cover, stirrupDiaAt(l, (sp.x0 + sp.x1) / 2), sd.dia, sd.span % 2);
+    for (const y of sd.levels) for (const e of [-1, 1]) out.push({
+      ...base, kind: 'side', tone: 'side', mark: sd.mark, dia: sd.dia, mandrel: sd.shape.mandrel,
+      segments: sd.cuts.map((c) => laid(c, f, (u, v) => [u, e * (s - v), hMax / 2 - sp.h + y])),
     });
   }
   const section = (spanIdx: number, dia: number) => {

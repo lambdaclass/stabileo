@@ -327,7 +327,7 @@ export default {
     inUse: 'In use',
     share: 'Steel ratio',
     steelAmount: 'Steel',
-    sideBars: 'At this depth the code also asks for thin bars along the sides. They are neither drawn nor counted.',
+    sideBars: 'At this depth the code also asks for bars along the sides: {bars} on each.',
     curve: 'Cost for each depth',
     score: 'Economy',
     'about.score': 'The cost of the cheapest depth we found at this width, over the cost of yours. It counts concrete, steel and formwork, a square meter of which is worth a quarter of a cubic meter of concrete.',

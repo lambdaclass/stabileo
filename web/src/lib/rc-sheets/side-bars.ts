@@ -104,16 +104,19 @@ export const holdsSkin = (a: Pick<BeamAdopted, 'torsionLong'>, skin: SkinNeed): 
 };
 
 export const skinCheck = (label: string, clause: string, a: Pick<BeamAdopted, 'torsionLong'>, need: SkinNeed, fmt: Fmt): CheckLine => {
-  const s = sideBarsPlaced(a), asked = `2×${need.perSide} Ø${need.dia}`;
+  const s = sideBarsPlaced(a), asked = sidesText(need.perSide, need.dia);
   return check(label, holdsSkin(a, need), {
-    clause, demand: need.area > 0 ? `${asked}; ${fmt(need.area)} cm²` : asked, capacity: s.perSide > 0 ? `2×${s.perSide} Ø${s.dia}; ${fmt(s.area)} cm²` : '—', ratio: need.area > 0 ? ratioOf(need.area, s.area) : undefined,
+    clause, demand: need.area > 0 ? `${asked}; ${fmt(need.area)} cm²` : asked, capacity: s.perSide > 0 ? `${sidesText(s.perSide, s.dia)}; ${fmt(s.area)} cm²` : '—', ratio: need.area > 0 ? ratioOf(need.area, s.area) : undefined,
   });
 };
+
+/** So many bars on each side of a web: 2×3 Ø10. */
+export const sidesText = (perSide: number, dia: number): string => `2×${perSide} Ø${dia}`;
 
 /** The side bars, and what torsion takes of each of the other two faces: 2×3 Ø10 · ↑↓ 1.25 cm². */
 export const sidesLabel = (g: PerimeterBars | undefined, fmt: Fmt): string => {
   const { perSide, dia } = sideBarsPlaced({ torsionLong: g }), share = torsionOnFace(g);
-  return [perSide > 0 ? `2×${perSide} Ø${dia}` : '', share > 5e-3 ? `↑↓ ${fmt(share)} cm²` : ''].filter(Boolean).join(' · ') || '—';
+  return [perSide > 0 ? sidesText(perSide, dia) : '', share > 5e-3 ? `↑↓ ${fmt(share)} cm²` : ''].filter(Boolean).join(' · ') || '—';
 };
 
 /** The groups with `area` cm² taken from the innermost ones first. */
@@ -157,6 +160,10 @@ export const sideLevels = (h: number, cover: number, stirrupDia: number, perSide
   const y0 = cover + stirrupDia / 1000, step = (h - 2 * y0) / (perSide + 1);
   return Array.from({ length: perSide }, (_, i) => y0 + (i + 1) * step);
 };
+
+/** Where the bars of one side stand across the beam, m from its axis; `lane`, how many bars inwards of the stirrup, for those of neighbouring spans that run beside each other. */
+export const sideOffset = (b: number, cover: number, stirrupDia: number, dia: number, lane = 0): number =>
+  webOf({ b, h: 0 }, cover, stirrupDia).w / 2 - stirrupDia / 2000 - (0.5 + lane) * dia / 1000;
 
 type SteelNeed = { bottom: number; top: number; bySection: Array<{ section: 'start' | 'span' | 'end'; sign: 'pos' | 'neg'; req: number }> };
 

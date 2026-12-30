@@ -1,6 +1,6 @@
-import type { LineBar, LineLayout } from './beam-line';
+import type { LineLayout } from './beam-line';
 import { stirrupsLabel } from './bars';
-import { bentLegs, hookBack, hookTurn, lineSupports, setOut } from './line-geometry';
+import { barsText, bentLegs, hookBack, hookTurn, lineSupports, setOut, sideBarsOf, type DrawnBar } from './line-geometry';
 import { zoneStirrups } from './schedule/pieces';
 import type { Fmt } from './format';
 import type { Tr } from '../sheets/details/def';
@@ -11,7 +11,7 @@ export interface LText { text: string; x: number; y: number; size: number; ancho
 export interface LDim { x0: number; x1: number; y: number; from: number; text: LText }
 export interface LBubble { mark: string; x: number; y: number; r: number }
 export interface LTrack {
-  bar: LineBar; y: number; x0: number; x1: number; label: LText; bubble: LBubble | null; dims: LDim[]; legs: LText[];
+  bar: DrawnBar; y: number; x0: number; x1: number; label: LText; bubble: LBubble | null; dims: LDim[]; legs: LText[];
   hooks: [number, number]; back: [number, number];
   shape?: Array<[number, number]>;
 }
@@ -132,7 +132,7 @@ export function zeroMoments(line: Pick<LineLayout, 'envelope' | 'spans'>): Array
   return out;
 }
 
-const trackOrder = (b: LineBar) => (b.kind === 'continuous' ? 0 : b.kind === 'bent' ? 2 : 1);
+const trackOrder = (b: DrawnBar) => (b.kind === 'continuous' ? 0 : b.kind === 'bent' ? 2 : b.kind === 'side' ? 3 : 1);
 
 function packTracks(items: Array<{ x0: number; x1: number; order: number }>, gap: number): number[] {
   const sorted = items.map((it, i) => ({ ...it, i })).sort((p, q) => p.order - q.order || p.x0 - q.x0);
@@ -147,10 +147,10 @@ function packTracks(items: Array<{ x0: number; x1: number; order: number }>, gap
   return out;
 }
 
-function trackOf(inp: ElevationInput, bar: LineBar): { track: LTrack; lo: number; hi: number; x0: number; x1: number } {
+function trackOf(inp: ElevationInput, bar: DrawnBar): { track: LTrack; lo: number; hi: number; x0: number; x1: number } {
   const { line, X, t, fmt } = inp, small = 0.9 * t;
   const x0 = X(bar.from), x1 = X(bar.to);
-  const text = `${bar.bars.count} Ø${bar.bars.dia} (${cmOf(fmt, bar.length)})`;
+  const text = `${barsText(bar)} (${cmOf(fmt, bar.length)})`;
   const r = 0.62 * t, tw = text.length * t * CHAR, lead = inp.marks ? 2 * r + 0.35 * t : 0;
   const start = (x0 + x1) / 2 - (lead + tw) / 2;
   const label: LText = { text, x: start + lead, y: -0.4 * t, size: t, anchor: 'start', kind: 'bar' };
@@ -211,7 +211,7 @@ export function elevationLayout(inp: ElevationInput): ElevationLayout {
   }
   for (const c of inp.cuts ?? []) placer.take({ x0: X(c.x) - 0.5, y0: 0, x1: X(c.x) + 0.5, y1: hMax });
 
-  const built = inp.tracks === false ? [] : line.bars.map((b) => trackOf(inp, b));
+  const built = inp.tracks === false ? [] : [...line.bars, ...sideBarsOf(line)].map((b) => trackOf(inp, b));
   const tracks: LTrack[] = [];
   let top = -(inp.above ?? 0) - cutRow - TRACK_GAP * t, bottom = hMax + inp.below + cutRow + TRACK_GAP * t;
   for (const face of ['top', 'bottom'] as const) {

@@ -329,7 +329,7 @@ export default {
     inUse: 'Ausgenutzt',
     share: 'Bewehrungsgrad',
     steelAmount: 'Stahl',
-    sideBars: 'Bei dieser Höhe verlangt die Norm zusätzlich dünne Stäbe an den Seitenflächen. Sie sind weder gezeichnet noch mitgezählt.',
+    sideBars: 'Bei dieser Höhe verlangt die Norm zusätzlich Stäbe an den Seitenflächen: {bars} auf jeder Seite.',
     curve: 'Kosten je Höhe',
     score: 'Wirtschaftlichkeit',
     'about.score': 'Die Kosten der günstigsten Höhe bei dieser Breite, geteilt durch die Kosten Ihrer Höhe. Gezählt werden Beton, Stahl und Schalung; ein Quadratmeter Schalung entspricht einem Viertel Kubikmeter Beton.',
