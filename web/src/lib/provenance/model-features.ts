@@ -6,7 +6,8 @@ import { systemPermitted } from '../codes/families/international-load-codes';
 import type { Sdc } from '../codes/asce7/seismic-systems';
 import { findDeadEntry, LEGACY_PARTITION_DEAD_ROW } from '../codes/cirsoc101/dead-loads';
 import { LOAD_AFFECTING_ROLES } from '../codes/roles';
-import { FAMILY_STACKS, type LoadFamilyChoice } from '../codes/families/stacks';
+import { loadFamilyOf } from '../codes/families';
+import { steelCodeInForce } from '../steel-sheets/code-in-force';
 import { FLANGE_LEVEL_TOLERANCE } from '../engine/design/beam-flange';
 import { memberRoll } from '../engine/local-axes-3d';
 import { classifyElement } from '../engine/codes/argentina/cirsoc201';
@@ -854,20 +855,12 @@ function finiteNonzero(net: bigint | undefined): boolean {
   return net !== undefined && net !== 0n && (net < 0n ? -net : net) < FACTOR_OVERFLOW;
 }
 
-/** Whether the steel is read by EN 1993-1-1, IS 800, the Código Estructural or NTC 2018, the codes that did not hold a check on first-order moments. */
-const HELD_LATE = new Set(['en1993-1-1', 'eurocode3', 'is800-2007', 'ce2021-steel', 'ntc2018-steel', 'ec3', 'ec3-uk']);
-const HELD_LATE_BASIS = new Set(['en1990', 'en1990-uk', FAMILY_STACKS.india.basis]);
-function readsFirstOrderSteel(s: FeatureSnapshot): boolean {
-  const roles = s.regulations?.roles ?? {};
-  const code = s.designData?.steelSheets?.code ?? s.designData?.foreignCodes?.steel ?? roles.steel?.adapterId;
-  return code ? HELD_LATE.has(code) : HELD_LATE_BASIS.has(roles.basis?.adapterId ?? '');
-}
-
-/** Whether a family wrote the basis and every load role the project binds. */
-const loadsOf = (roles: Record<string, { adapterId?: string | null } | undefined>, family: LoadFamilyChoice): boolean => {
-  const own = Object.entries(FAMILY_STACKS[family]);
-  return !!roles.basis?.adapterId && own.every(([role, id]) => !roles[role]?.adapterId || roles[role]!.adapterId === id);
-};
+/** The steel code a saved project is checked by, resolved as the app does. */
+const steelCodeOf = (s: FeatureSnapshot) => steelCodeInForce({ own: s.designData?.steelSheets?.code, foreign: s.designData?.foreignCodes?.steel, roles: s.regulations?.roles as never });
+/** The codes that did not hold a check on first-order moments. */
+const HELD_LATE = new Set<string>(['en1993-1-1', 'is800-2007', 'ce2021-steel', 'ntc2018-steel']);
+/** The load families that did not name a steel code. */
+const LATE_LOAD_FAMILIES = new Set<string>(['pakistan', 'bolivia', 'vietnam']);
 
 /** The features of one saved model. */
 export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set<FeatureId> {
@@ -1027,7 +1020,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (steel) {
     f.add('steelMembers');
     const cirsoc301 = steelCode === null || steelCode.startsWith('cirsoc301');
-    if (steelCode === null && !s.designData?.foreignCodes?.steel && !s.designData?.steelSheets?.code && ['pakistan', 'bolivia', 'vietnam'].some((family) => loadsOf(roles, family as LoadFamilyChoice))) f.add('steelCodeFromLoads');
+    if (LATE_LOAD_FAMILIES.has(loadFamilyOf(roles as never) ?? '') && steelCodeOf(s).from === 'loads') f.add('steelCodeFromLoads');
     if (cirsoc301) {
       f.add('steelCirsoc301');
       if (steelWithoutConnection) f.add('steelTensionWithoutConnection');
@@ -1261,7 +1254,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (globalAxes() && cases.some(c => c.axisNamed === true)) f.add(GLOBAL_AXES_EVIDENCE);
   if (cases.some((c) => c.alternatives?.startsWith('move:'))) f.add('movingLoads');
   if (s.includeSelfWeight || s.analysis?.selfWeight?.length) f.add('selfWeight');
-  if (f.has('steelMembers') && s.analysis?.perCombination !== 'pdelta' && readsFirstOrderSteel(s)) f.add('swaySteelOnLinearAnalysis');
+  if (f.has('steelMembers') && s.analysis?.perCombination !== 'pdelta' && HELD_LATE.has(steelCodeOf(s).code)) f.add('swaySteelOnLinearAnalysis');
   addSelfWeightFeatures(s, materials, cases, f);
   if (s.analysis?.standaloneSelfWeight === 'gravity' && s.includeSelfWeight !== true &&
       (elements.length || quads.length || values(s.plates).length)) {
