@@ -20,15 +20,15 @@ const env = Array.from({ length: 51 }, (_, i) => {
   return { x, pos: Math.max(0, m), neg: Math.max(0, -m), v: 90 * Math.abs(1 - (2 * x) / L) };
 });
 
-function lineWith(end: BeamEnd, adopted?: LineAdopted) {
+function lineWith(end: BeamEnd, adopted?: LineAdopted, use = ctx, hog = HOG) {
   const d: BeamDemand = {
     key: 'beam:1:0', name: 'V1', level: 'N1', length: L, b: 0.2, h: 0.5,
-    start: sec(0, 0, HOG), span: sec(L / 2, 80, 0), end: sec(L, 0, HOG),
-    negAny: { value: HOG }, nNegAny: 0, vu: { value: 90 }, nAtV: 0, tu: { value: 0 }, combos: [], env,
+    start: sec(0, 0, hog), span: sec(L / 2, 80, 0), end: sec(L, 0, hog),
+    negAny: { value: hog }, nNegAny: 0, vu: { value: 90 }, nAtV: 0, tu: { value: 0 }, combos: [], env,
     supportHalf: { start: end.half, end: end.half }, ends: { start: end, end },
     line: { group: 1, index: 0, spans: 1, startNode: 1, endNode: 2, lineName: 'V1' },
   };
-  return beamLine([beamRow(d, ctx as never, undefined, fmt)], ctx as never, adopted, fmt);
+  return beamLine([beamRow(d, use as never, undefined, fmt)], use as never, adopted, fmt);
 }
 
 const flush = (width: number) => lineWith({ kind: 'column', half: width, outer: 0 });
@@ -60,6 +60,17 @@ describe('a beam between columns flush with the edge', () => {
     for (const width of [0.3, 0.4, 0.6]) {
       const past = (l: ReturnType<typeof lineWith>, face: number) => Math.min(...hooked(l).map((b) => face - b.from));
       expect(past(flush(width), width)).toBeCloseTo(past(centred(width), width / 2), 9);
+    }
+  });
+
+  it('reads the same use of the end anchorage as the column on its node: 1.6 with Ø20 in 30 cm, not the 0.73 of twice its width', () => {
+    for (const [width, dia, use] of [[0.25, 16, 1.605], [0.3, 20, 1.606], [0.35, 25, 1.674]] as const) {
+      const only = { ...ctx, diameters: [dia] };
+      const anchor = (end: BeamEnd) => lineWith(end, undefined, only, 110).verifications.find((v) => v.label === 'rcSheets.v.lineEndAnchor')!;
+      const edge = anchor({ kind: 'column', half: width, outer: 0 });
+      expect(edge.ok, `${width}`).toBe(false);
+      expect(edge.ratio, `${width}`).toBeCloseTo(use, 2);
+      expect(edge.ratio, `${width}`).toBeCloseTo(anchor({ kind: 'column', half: width / 2 }).ratio!, 9);
     }
   });
 
