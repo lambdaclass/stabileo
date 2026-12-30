@@ -15,7 +15,7 @@ import type { Fmt } from './format';
 import type { TwistAlong } from './torsion-along';
 import { faceHolds, facesAtLeast, firstAreas, flexuralCage, holdsSkin, perimeterBars, settled, sidesLabel, skinCheck, torsionSteelHeld, webOf, withTorsionShare, type FaceNeed, type SkinNeed, type TorsionNeed } from './side-bars';
 import { beamSeismic, jointBars, seismicBeamDiameters, type Seismic } from './seismic';
-import { bars103, beamInpres103 } from './inpres103/beam';
+import { SECTION_103, beamInpres103, given103 } from './inpres103/beam';
 import { ACI_COLUMN, CIRSOC_COLUMN } from './column-row';
 import { aciHeldSpacing, heldByDia, heldChecks, heldNeed, heldTie, type HeldNeed, type HeldRule } from './held-bars';
 import { CRITERION, critOf, withCriterion, type Criteria } from './criteria';
@@ -516,7 +516,7 @@ const heldBy = (tieDia: (dia: number) => number): HeldRule => ({ spacingClause: 
 const CIRSOC_HELD = heldBy((dia) => CIRSOC_COLUMN.tieDia(dia)), ACI_HELD = heldBy((dia) => ACI_COLUMN.tieDia(dia));
 
 function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt, route: MinimumRoute): BeamRow {
-  const c = beamContext(given.seismic ? { ...given, diameters: given.seismic.inpres ? bars103(given.diameters, [d], tieFloorOf(given), given.seismic.inpres) : jointBars(given.diameters, [d], given.mat.fy) } : given);
+  const c = beamContext(given.seismic?.inpres ? given103(given, [d], tieFloorOf(given)) : given.seismic ? { ...given, diameters: jointBars(given.diameters, [d], given.mat.fy) } : given);
   const skin = webSkin(d, c);
   const p = paramsOf(d, c);
   const fc = c.mat.fc, fy = c.mat.fy;
@@ -626,7 +626,7 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
   }
   let ev = evaluate(d, c, proposed, req, read); proposed = ev.cage;
   let seis = seisOf(proposed);
-  const holds = () => ev.all && (!seis || seis.checks.every((k) => k.ok));
+  const holds = () => ev.all && (!seis || seis.checks.every((k) => k.ok || (!!c.seismic?.inpres && SECTION_103.has(k.label))));
   const loop = () => {
     for (let k = 0; !holds() && k < MAX_ITERATIONS; k++) {
       iterations++;

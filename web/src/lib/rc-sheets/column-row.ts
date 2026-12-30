@@ -509,7 +509,8 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
     let layout = first.layout, iterations = first.iterations;
     if (c.seismic) {
       const confine = inpres ? confineColumn103 : confineColumn;
-      const fits = (a: ColumnAdopted) => clearOk(d, c, a) && !(demands.length && utilisation(d, c, a, demands) > 1 + 1e-6) && columnArea(a) <= rhoTop * Ag * 1e4 + 1e-6 && !(inpres && shortOf(target)(a));
+      const held = inpres && !shortOf(target)(layout);
+      const fits = (a: ColumnAdopted) => clearOk(d, c, a) && !(demands.length && utilisation(d, c, a, demands) > 1 + 1e-6) && columnArea(a) <= rhoTop * Ag * 1e4 + 1e-6 && !(held && shortOf(target)(a));
       let confined = confine(d, c, layout, fmt, fits);
       const thicker = dias.filter((x) => x > Math.max(layout.corner, layout.dx, layout.dy)).sort((p, q) => p - q);
       for (const pool of [...(stack.pattern ? [dias] : []), ...thicker.map((dia) => dias.filter((x) => x >= dia))]) {

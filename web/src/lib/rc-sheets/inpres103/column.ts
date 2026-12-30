@@ -7,7 +7,7 @@ import { barArea, roundDown } from '../bars';
 import { growSymmetric, layoutDias } from '../column-layout';
 import { columnArea, columnBars, confinedOptions, confinedTies, type ColumnContext, type ColumnDemand, type ColumnRow } from '../column-row';
 import type { Fmt } from '../format';
-import { coreDiameter, discArea, ringBars, ringChord, spiralRatio } from '../round/geometry';
+import { discArea, ringBars, ringChord, spiralRatio } from '../round/geometry';
 import { discOutline, turned } from '../round/aci-seismic';
 import { columnAxialRange, outerRow } from '../seismic';
 import { check, ratioOf, tieDiametersOf, tieFloorOf, type CheckLine, type ColumnAdopted, type Step } from '../types';
@@ -25,14 +25,21 @@ type Moments = Record<Axis, (pu: number) => number>;
 /** Mn about each axis at an axial force, kN·m: of every bar, and of those inside the width its joints work with (2.4.7). */
 export interface Strength103 { all: Moments; joint: Moments }
 
+/** What of the section works: all of it, or its core alone, to the hoops' axis, where the cover is a third of it (2.3.7.3). */
+function working(d: ColumnDemand, c: ColumnContext, a: ColumnAdopted): { b: number; h: number; ratio: number; core: { b: number; h: number }; alone: boolean } {
+  const off = 2 * c.cover + a.tieDia / 1000, core = { b: d.b - off, h: (a.ring ? d.b : d.h) - off };
+  const ratio = a.ring ? discArea(d.b) / discArea(core.b) : (d.b * d.h) / (core.b * core.h), alone = ratio >= CORE_RATIO_MOST;
+  return { b: alone ? core.b : d.b, h: alone ? core.h : d.h, ratio, core, alone };
+}
+
 export function strength103(d: ColumnDemand, c: ColumnContext, a: ColumnAdopted): Strength103 {
-  const mat = { fc: c.mat.fc, fy: c.mat.fy, confinement: 'ties' as const };
+  const mat = { fc: c.mat.fc, fy: c.mat.fy, confinement: 'ties' as const }, own = working(d, c, a);
   if (a.ring) {
-    const bars = ringBars(d.b, a, c.cover), curves = [bars, turned(bars)].map((b) => interactionCurve(discOutline(d.b), b, mat, 0, 60));
+    const bars = ringBars(d.b, a, c.cover), curves = [bars, turned(bars)].map((b) => interactionCurve(discOutline(own.b), b, mat, 0, 60));
     const of = (pu: number) => Math.min(...curves.map((k: SectionPoint[]) => momentAtAxial(k, 'Mny', pu)));
     return { all: { x: of, y: of }, joint: { x: of, y: of } };
   }
-  const outline = { kind: 'rect' as const, b: d.b, h: d.h }, bars = columnBars(d, a, c);
+  const outline = { kind: 'rect' as const, b: own.b, h: own.h }, bars = columnBars(d, a, c);
   const about = (k: Axis, list: typeof bars) => { const curve = interactionCurve(outline, list, mat, k === 'x' ? Math.PI / 2 : 0, 60), of = k === 'x' ? ('Mnx' as const) : ('Mny' as const); return (pu: number) => momentAtAxial(curve, of, pu); };
   const all = { x: about('x', bars), y: about('y', bars) };
   const inside = (k: Axis) => {
@@ -116,8 +123,7 @@ export function columnInpres103(d: ColumnDemand, c: ColumnContext, a: ColumnAdop
   const bars = a.ring ? ringBars(d.b, a, c.cover) : columnBars(d, a, c), legArea = barArea(a.tieDia);
   const ties = confinedTies(d, a, c), basic = confinedTies(d, { ...a, confined: undefined }, c);
   const legsOf = (t: typeof ties) => (a.ring ? { x: 2, y: 2 } : { x: 2 + t.x, y: 2 + t.y }), legs = { end: legsOf(ties), middle: legsOf(basic) };
-  const core = a.ring ? { x: coreDiameter(d.b, c.cover) - a.tieDia / 1000, y: coreDiameter(d.b, c.cover) - a.tieDia / 1000 } : { x: d.b - 2 * c.cover - a.tieDia / 1000, y: d.h - 2 * c.cover - a.tieDia / 1000 };
-  const coreRatio = Ag / (a.ring ? discArea(core.x) : core.x * core.y), confined = { fc, fy, fyt, rhoT, nuPhi, coreRatio };
+  const own = working(d, c, a), core = { x: own.core.b, y: own.core.h }, coreRatio = own.ratio, confined = { fc, fy, fyt, rhoT, nuPhi, coreRatio };
 
   const forces = (k: Axis): Forces => {
     const o = cap[k], h = k === 'x' ? d.h : d.b, bw = a.ring ? d.b : k === 'x' ? d.b : d.h;
@@ -160,10 +166,10 @@ export function columnInpres103(d: ColumnDemand, c: ColumnContext, a: ColumnAdop
   while (middle > a.tieSpacing + 1e-9 && !holds(middle)) middle = Math.max(a.tieSpacing, Math.round((middle - 0.005) * 1000) / 1000);
   const middleOk = holds(middle) && middle <= normal.value + 1e-9 && middle <= overLap + 1e-9;
 
-  const bend = bendingOf(d, cap, mn.joint, fmt), rho = columnRho(fy), puMost = axialMost(fc, fy, Ag, ast, 1), puUsual = PHI_103.flexure * puMost;
+  const bend = bendingOf(d, cap, mn.joint, fmt), rho = columnRho(fy), puMost = axialMost(fc, fy, own.alone ? Ag / own.ratio : Ag, ast, 1), puUsual = PHI_103.flexure * puMost;
   const slim = AXES.map((k) => columnSlenderness(k === 'x' ? { b: d.b, h: d.h, ln: d.lu } : { b: d.h, h: d.b, ln: d.lu })), limits = concreteRange(s.edition);
   const long = Math.max(...slim.map((x) => ratioOf(x.length.value, x.length.most))), thick = Math.max(...slim.map((x) => ratioOf(x.area.value, x.area.most)));
-  const dimsOk = long <= 1 + 1e-9 && thick <= 1 + 1e-9 && minDim >= slim[0]!.width.least - 1e-9 && coreRatio <= CORE_RATIO_MOST + 1e-9;
+  const dimsOk = long <= 1 + 1e-9 && thick <= 1 + 1e-9 && minDim >= slim[0]!.width.least - 1e-9;
   const pitch = (side: number, n: number) => (side - 2 * (c.cover + a.tieDia / 1000 + a.corner / 2000)) / (n + 1);
   const apart = a.ring ? [{ own: ringChord(d.b, a, c.cover), most: barsApart(s.ductility, d.b) }] : [{ own: pitch(d.b, a.nx), most: barsApart(s.ductility, d.b) }, { own: pitch(d.h, a.ny), most: barsApart(s.ductility, d.h) }];
   const loosest = apart.reduce((w, x) => (x.own / x.most > w.own / w.most ? x : w)), beam = Math.min(cap.beams.top ?? Infinity, cap.beams.bottom ?? Infinity);
@@ -175,7 +181,7 @@ export function columnInpres103(d: ColumnDemand, c: ColumnContext, a: ColumnAdop
     ...bent('rcSheets.inpres.v.columnMoment', bend.capacity, `${cl.moment}, ${cl.omega}`),
     ...bent('rcSheets.inpres.v.hinge', bend.hinge, cl.moment),
     check('rcSheets.inpres.v.axial', cap.pu.max <= puMost + 1e-6 && (usual?.max ?? 0) <= puUsual + 1e-6, { clause: `${cl.axial}, ${cl.axialMost}`, demand: `Pu = ${fmt(cap.pu.max)} kN`, capacity: `≤ 0.70·Pn = ${fmt(puMost)} kN`, ratio: Math.max(ratioOf(cap.pu.max, puMost), ratioOf(usual?.max ?? 0, puUsual)) }),
-    check('rcSheets.v.seisColDim', dimsOk, { clause: cl.dims, demand: `${d.round ? `⌀${cm(d.b)}` : `${fmt(d.b * 100, 0)} × ${cm(d.h)}`} · Ln/bc = ${fmt(Math.max(...slim.map((x) => x.length.value)), 1)} · Ln·hc/bc² = ${fmt(Math.max(...slim.map((x) => x.area.value)), 1)} · Ag/Ac = ${fmt(coreRatio, 2)}`, capacity: '≥ 20 cm · ≤ 25 · ≤ 100 · ≤ 1.50' }),
+    check('rcSheets.v.seisColDim', dimsOk, { clause: cl.dims, demand: `${d.round ? `⌀${cm(d.b)}` : `${fmt(d.b * 100, 0)} × ${cm(d.h)}`} · Ln/bc = ${fmt(Math.max(...slim.map((x) => x.length.value)), 1)} · Ln·hc/bc² = ${fmt(Math.max(...slim.map((x) => x.area.value)), 1)}`, capacity: '≥ 20 cm · ≤ 25 · ≤ 100' }),
     check('rcSheets.v.seisColRho', rhoT >= rho.least - 1e-9 && rhoT <= rho.most + 1e-9, { clause: cl.steel, demand: `${fmt(rhoT * 100, 2)} %`, capacity: `${fmt(rho.least * 100, 1)} … ${fmt(rho.most * 100, 2)} %` }),
     check('rcSheets.inpres.v.barDias', thinnest >= COLUMN_BARS_103.least - 1e-9 && thinnest >= COLUMN_BARS_103.ratio * thickest - 1e-9, { clause: cl.steel, demand: `Ø${thinnest} · Ø${thickest}`, capacity: '≥ Ø12 · ≥ 2/3' }),
     check('rcSheets.inpres.v.apart', loosest.own <= loosest.most + 1e-6, { clause: cl.pattern, demand: cm(loosest.own, 1), capacity: `≤ ${cm(loosest.most, 1)}`, ratio: ratioOf(loosest.own, loosest.most) }),
@@ -195,6 +201,7 @@ export function columnInpres103(d: ColumnDemand, c: ColumnContext, a: ColumnAdop
   ];
   const each = (o: AxisActions103 | null, of: (x: AxisActions103) => string) => (o ? of(o) : '—');
   const steps: Step[] = [
+    ...(own.alone ? [{ label: 'rcSheets.inpres.s.core', formula: 'Ag/Ac ≥ 1.50 (2.3.7.3)', value: `${fmt(own.ratio, 2)} → ${a.ring ? `⌀${fmt(core.x * 100, 1)}` : `${fmt(core.x * 100, 1)} × ${fmt(core.y * 100, 1)}`} cm` }] : []),
     { label: 'rcSheets.inpres.s.beamFactor', formula: `${cap.x?.cantilever || cap.y?.cantilever ? 'φoc = Moc/ME · ' : ''}φob = ΣMob/ΣMEb (↓ · ↑)`, value: AXES.map((k) => `${k}: ${each(cap[k], (o) => `${fmt(o.bottom.phi)} · ${fmt(o.top.phi)}`)}`).join(' | ') },
     { label: 'rcSheets.inpres.s.omega', formula: `ω (↓ · ↑) (${cl.omega})`, value: AXES.map((k) => `${k}: ${each(cap[k], (o) => `${fmt(o.bottom.omega)} · ${fmt(o.top.omega)}`)}`).join(' | ') },
     { label: 'rcSheets.inpres.s.axialForce', formula: `Pu = PG ± Rv·ΣVoEb, Rv = ${fmt(cap.poe.rv, 2)} (${cl.axial})`, value: `${fmt(cap.pu.min)} … ${fmt(cap.pu.max)} kN` },

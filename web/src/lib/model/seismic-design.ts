@@ -5,6 +5,7 @@
  * amplified because they are softer than the rest (open ground floors, lighter infill).
  */
 import { CIRSOC201_STIFFNESS } from '../engine/member-behaviour';
+import { migrate103, type Settings103 } from '../codes/inpres103/basis';
 import { E060_SYSTEMS, type E060System } from '../rc-sheets/e060-seismic/rules';
 
 export type SeismicRole = 'primary' | 'secondary';
@@ -38,6 +39,8 @@ export interface SeismicDesignSettings {
   softStoreys: SoftStoreys;
   /** The building's lateral system by E.060 chapter 21; absent, the one that asks most. */
   e060System?: E060System;
+  /** INPRES-CIRSOC 103 Parte II and how the frame meets it; absent, chapter 18 of ACI 318. */
+  inpres103?: Settings103;
 }
 
 export const DEFAULT_SOFT_FACTOR = 1.5;
@@ -80,5 +83,6 @@ export function migrateSeismicDesign(raw: unknown): SeismicDesignSettings {
       shear: f(ss.shear, d.softStoreys.shear), moment: f(ss.moment, d.softStoreys.moment),
     },
     ...(E060_SYSTEMS.includes(r.e060System as E060System) ? { e060System: r.e060System as E060System } : {}),
+    ...((own) => (own ? { inpres103: own } : {}))(migrate103(r.inpres103)),
   };
 }

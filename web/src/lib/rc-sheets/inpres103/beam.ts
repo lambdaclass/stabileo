@@ -1,7 +1,7 @@
 import { OVERSTRENGTH_103, bucklingLeg, clauses103, concreteRange, leastOf, limitedMost, stirrupShear, type Settings103 } from '../../codes/inpres103/basis';
 import { BEAM_HOOPS_103, RUN_103, beamHoops103, beamRhoLeast, beamRhoMost, beamShearMost, beamSlenderness, beamVc, compressionShare, diagonalFrom, elasticShear, shearToResist, slabReach, swayShear, throughBar, widestWeb } from '../../codes/inpres103/beam';
 import { probableMoment } from '../../engine/design/seismic/capacity';
-import { barArea, faceLayout, groupsArea } from '../bars';
+import { barArea, faceLayout, groupsArea, roundDown } from '../bars';
 import type { LineSeismic } from '../beam-line';
 import type { BeamContext, BeamDemand } from '../beam-row';
 import type { Fmt } from '../format';
@@ -90,6 +90,14 @@ export function faces103(d: Beam, c: BeamContext, sd: number, at: At) {
     if (x.top - RUN_103.share * longest < run.has - run.need) run = { has: x.top, need: RUN_103.share * longest };
   }
   return { more, half, halfOk: half.has >= half.need - 1e-6, run, thin, quarterOk: run.has >= run.need - 1e-6 && !thin, rho, rhoOk: rho.has >= rho.need * (1 - 1e-3) - 1e-6, list };
+}
+
+const FLOOR_LEAST = 0.05;
+
+/** A span's context with the bars `bars103` lets it choose, and hoops as close as the thinnest of them asks where the project's own floor is wider. */
+export function given103<C extends BeamContext>(given: C, beams: ReadonlyArray<Pick<Beam, 'ends' | 'line'>>, floor: number): C {
+  const s = settingsOf(given), diameters = bars103(given.diameters, beams, floor, s), asks = ((s.ductility === 'full' ? 6 : 10) * Math.min(...diameters)) / 1000;
+  return { ...given, diameters, ...(asks < floor - 1e-9 ? { minTieSpacing: Math.max(FLOOR_LEAST, roundDown(asks + 1e-9, 0.005)) } : {}) };
 }
 
 /** The bars a span chooses from: 12 mm at least, and those that run through its columns, or the thinnest where none does. */
@@ -181,6 +189,9 @@ export function beamInpres103(d: Beam, c: BeamContext, a: BeamAdopted, at: At, f
     veCapped: known && (need.vn > most + 1e-9 || need.vn > diagonal + 1e-9),
   };
 }
+
+/** What only another section mends, whatever its hoops. */
+export const SECTION_103: ReadonlySet<string> = new Set(['rcSheets.inpres.v.diagonal', 'rcSheets.inpres.v.shearMost', 'rcSheets.inpres.v.reduction', 'rcSheets.v.seisBeamDims', 'rcSheets.e060.v.concrete']);
 
 export const LINE_103: LineSeismic = {
   faces: (d, c, sd, start, span, end) => faces103(d, c, sd, (k) => ({ start, span, end })[k]),

@@ -11,7 +11,7 @@ import { hangerArea } from '../engine/design/beam-hangers';
 import { memberMinimumRoute, requiredAreas, shortStretches, withMinimumBeside, type SteelStation } from './line-steel';
 import { spanFlange, type SpanFlange } from './flange-bars';
 import { beamSeismic, faceRule, jointBars } from './seismic';
-import { LINE_103, bars103 } from './inpres103/beam';
+import { LINE_103, SECTION_103, given103 } from './inpres103/beam';
 import { extentOf, holds, outerOf } from './support-end';
 import { beamContext, beamRow, phiMnOf, sectionQuery, type BeamContext, type BeamDemand, type BeamEnd, type BeamRow, type SupportPost } from './beam-row';
 import type { Fmt } from './format';
@@ -348,7 +348,7 @@ function commonDia(groups: BarGroup[][], fallback: number): number {
 const markOf = (n: number): string => String.fromCharCode(65 + (n % 26)) + (n >= 26 ? String(Math.floor(n / 26)) : '');
 
 export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopted | undefined, fmt: Fmt, code: LineCode = CIRSOC_LINE, settled = false): LineLayout {
-  const c = beamContext(given.seismic && !code.seismic ? { ...given, diameters: given.seismic.inpres ? bars103(given.diameters, rows.map((r) => r.demand), tieFloorOf(given), given.seismic.inpres) : jointBars(given.diameters, rows.map((r) => r.demand), given.mat.fy) } : given), seismicRules = given.seismic?.inpres ? LINE_103 : code.seismic ?? CHAPTER_18;
+  const c = beamContext(given.seismic?.inpres ? given103(given, rows.map((r) => r.demand), tieFloorOf(given)) : given.seismic && !code.seismic ? { ...given, diameters: jointBars(given.diameters, rows.map((r) => r.demand), given.mat.fy) } : given), seismicRules = given.seismic?.inpres ? LINE_103 : code.seismic ?? CHAPTER_18;
   const dev = (_c: BeamContext, dia: number, top: boolean, h: number, layer?: BarLayer) => code.development(c, dia, top, h, layer);
   const lapOf = (_c: BeamContext, dia: number, top: boolean, h: number, spliceClass?: 'A' | 'B', layer?: BarLayer) => code.lap(c, dia, top, h, spliceClass, layer);
   const sorted = [...rows].sort((p, q) => (p.demand.line?.index ?? 0) - (q.demand.line?.index ?? 0));
@@ -1584,7 +1584,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   /** Closer stirrups in every span whose own checks ask for them with the line's bars. */
   const tighten = () => {
     if (adopted || !code.spanRow || !a.stirrups) return;
-    const failing = (k: number, st: Stirrups) => spanRowOf(k, { ...spanAdopted[k]!, stirrups: st }).verifications.filter((v) => !v.ok).length;
+    const failing = (k: number, st: Stirrups) => spanRowOf(k, { ...spanAdopted[k]!, stirrups: st }).verifications.filter((v) => !v.ok && !SECTION_103.has(v.label)).length;
     let moved = false;
     spans.forEach((_, k) => {
       let best = a.stirrups![k]!, least = failing(k, best), st = best;
