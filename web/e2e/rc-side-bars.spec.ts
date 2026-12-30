@@ -6,11 +6,11 @@ if (BUILD_FEATURES.proRcSheets) {
   test.use({ appLocale: 'es' });
 
   test('@smoke the side bars of a twisted beam go from its span to the elevation and the schedule', async ({ pro: page }) => {
-    await loadModel(page, 'rc-design-qa-8');
+    await loadModel(page, 'pro-edificio-7p');
     await solveModel(page);
     await page.getByTestId('pr-stage-analyse').click();
     await page.getByTestId('pr-cmd-rcSheets').click();
-    await page.getByTestId('rc-panel-code').getByTestId('rc-code-select').selectOption('@CODE@');
+    await page.getByTestId('rc-panel-code').getByTestId('rc-code-select').selectOption('nbr6118-2023');
     await page.getByTestId('rc-design').click();
     await expect(page.getByTestId('rc-open-beam')).toBeEnabled({ timeout: 30_000 }); // slow-ok: the sheets design every member and combination before the families open
     await page.getByTestId('rc-open-beam').click();

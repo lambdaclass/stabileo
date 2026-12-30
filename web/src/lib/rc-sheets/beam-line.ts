@@ -1125,19 +1125,18 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   };
   /**
    * A run with too few bars across a wide web for what a span asks of their spacing, or for its
-   * stirrups' legs, where the span's own bars had enough: one or two more on the face, in the
-   * thinnest diameter that keeps the envelope, the minimum, the two layers and the hooks.
+   * stirrups' legs, where the span's own bars had enough: one or two more on the face in the
+   * thinnest diameter, whichever leaves fewer checks short and then weighs less, with the
+   * envelope, the minimum, the two layers and the hooks as they were.
    */
   const spreadRuns = () => {
-    const failing = (sa: BeamAdopted, k: number) => spanRowOf(k, sa).verifications.filter((v) => !v.ok).length;
+    const failing = (sa: BeamAdopted, k: number) => spanRowOf(k, sa).verifications.filter((v) => !v.ok && v.label !== 'rcSheets.v.everyCombo').length;
     const over = (p: LineAdopted, laid: LineBar[]) => spanAdoptedOf(p, laid).reduce((n, sa, k) => {
       const now = failing(sa, k);
       return now > 0 ? n + Math.max(0, now - failing(sorted[k]!.proposed, k)) : n;
     }, 0);
-    const spread = (g: BarGroup, n: number): BarGroup[] => (n === 0 ? [g] : [0.9, 1].flatMap((share) => {
-      const dia = longs.find((d) => d <= g.dia && (g.count + n) * barArea(d) >= share * groupsArea([g]) - 1e-9);
-      return dia ? [{ dia, count: g.count + n }] : [];
-    }));
+    const spread = (g: BarGroup): BarGroup[] => [g, ...[1, 2].flatMap((n) => [...new Set([0.9, 1].map((share) => longs.find((d) => d <= g.dia && (g.count + n) * barArea(d) >= share * groupsArea([g]) - 1e-9)))]
+      .flatMap((dia) => (dia ? [{ dia, count: g.count + n }] : [])))];
     const wider = (sa: BeamAdopted): BeamAdopted => {
       const add = (g: BarGroup[], run: BarGroup) => (g.some((x) => x.dia === run.dia) ? g.map((x) => (x.dia === run.dia ? { ...x, count: x.count + 2 } : x)) : [...g, { dia: run.dia, count: 2 }]);
       const face = (x: { top: BarGroup[]; bottom: BarGroup[] }) => ({ top: add(x.top, proposed.top), bottom: add(x.bottom, proposed.bottom) });
@@ -1148,8 +1147,9 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     for (let guard = 0; left > 0 && guard < 3; guard++) {
       const worst = Math.max(1, worstOf(env)), short = minShortOf(proposed, bars).length, ends = endsShort(bars), fitted = inTwoLayers(proposed, bars);
       let best: { p: LineAdopted; laid: LineBar[]; e: typeof env; n: number; w: number } | null = null;
-      for (const [nb, nt] of [[1, 0], [0, 1], [1, 1], [2, 0], [0, 2], [2, 1], [1, 2], [2, 2]] as const) for (const bottom of spread(proposed.bottom, nb)) for (const top of spread(proposed.top, nt)) {
-        const next: LineAdopted = { ...proposed, bottom, top }, laid = layout(next), n = over(next, laid), w = lineWeight(laid);
+      for (const bottom of spread(proposed.bottom)) for (const top of spread(proposed.top)) {
+        const next: LineAdopted = { ...proposed, bottom, top };
+        const laid = layout(next), n = over(next, laid), w = lineWeight(laid);
         if (n >= left || (best && (n > best.n || (n === best.n && w >= best.w - 1e-9)))) continue;
         const e = verify(next, laid);
         if (worstOf(e) > worst + 1e-9 || minShortOf(next, laid).length > short + 1e-9 || endsShort(laid) > ends || (fitted && !inTwoLayers(next, laid))) continue;
