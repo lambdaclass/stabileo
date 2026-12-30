@@ -48,6 +48,7 @@ export default nbr88Texts({
   swayLarge: "큰 횡변위: u₂/u₁ = {r}, 1.40 초과; 강성 80 %와 모든 조합에 가상력. 기준은 엄밀한 해석 또는 설계자 판단에 따른 이 해석을 요구합니다.",
   stabUsed: "검토는 이 부재력을 읽습니다.",
   stabNone: "검토는 4.10.7의 가상력 없이 현재 해석을 읽습니다.",
+  stabUnstable: "2차 평형이 없는 조합이 있습니다(NBR 8800, 4.10). 검토에 쓸 부재력이 없습니다.",
   crippling: '기둥 웹 크리플링',
   webBuckling: '기둥 웹 압축 좌굴',
   baseFriction: '베이스 플레이트 아래 마찰',

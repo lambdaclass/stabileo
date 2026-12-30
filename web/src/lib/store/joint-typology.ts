@@ -30,6 +30,7 @@ export function typologyContext(nodeId: number, elementIds: readonly number[]): 
   const n = P(nodeId);
   if (!n || designCombinationsWithheld()) return null;
   const perCombo = jointCombinations();
+  if (!perCombo) return null;
   const single = perCombo.size === 0 ? activeResultSet3D() : null;
   const forces = [...(perCombo.size ? perCombo.values() : single ? [single] : [])];
   const members: JointMember[] = [];
