@@ -5,7 +5,7 @@ const ORIGIN = 'https://stabileo.com';
 
 async function openAsProduction(page: Page, baseURL: string, path: string): Promise<void> {
   await page.context().route(`${ORIGIN}/**`, async (route) => {
-    const response = await route.fetch({ url: route.request().url().replace(ORIGIN, baseURL) });
+    const response = await route.fetch({ url: route.request().url().replace(ORIGIN, baseURL), maxRetries: 3 });
     await route.fulfill({ response });
   });
   await page.addInitScript(() => {
