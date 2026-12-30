@@ -54,6 +54,8 @@ export interface DemandSet {
   deadFactors?: readonly number[];
   /** The combination carries an earthquake case. */
   seismic?: boolean;
+  /** Its earthquake cases alone at their factors, where `result` is first order. */
+  quake?: AnalysisResults3D;
   /** Its wind and earthquake cases at their factors, first order: what sways a storey. */
   lateral?: AnalysisResults3D;
   /** Where `result` was solved with P-Delta, the same combination first order. */
@@ -299,6 +301,19 @@ function spanStations(L: number, extra: readonly number[]): number[] {
   return [...byKey.values()].sort((p, q) => p - q);
 }
 
+/** The most shear of the combinations with the earthquake taken 2.5 times (E.060 21.4.3 (b)); undefined where one's earthquake part cannot be told apart. */
+function amplifiedShears(m: DemandInput, shearsOf: (set: DemandSet) => ReadonlyArray<readonly [number, number]> | undefined): [number, number] | undefined {
+  const quakes = m.sets.filter((s) => s.seismic);
+  if (!quakes.length || quakes.some((s) => !s.quake)) return undefined;
+  const most: [number, number] = [0, 0];
+  for (const set of quakes) {
+    const all = shearsOf(set), own = shearsOf({ ...set, result: set.quake! });
+    if (!all || !own || all.length !== own.length) return undefined;
+    all.forEach((v, i) => { for (const k of [0, 1] as const) most[k] = Math.max(most[k], Math.abs(v[k]) + 1.5 * Math.abs(own[i]![k])); });
+  }
+  return most;
+}
+
 function forcesAt(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet, x: number, read: Reading, extract: typeof extractForcesAtStation): StationForces | undefined {
   const by = forcesOf(set);
   let offset = 0;
@@ -426,7 +441,7 @@ function endOf(m: DemandInput, inc: Map<number, El[]>, mine: ReadonlySet<number>
   const beam = others.find((o) => o.type !== 'truss');
   const held = beam ? crossing(m.sections.get(beam.sectionId)?.b ?? 0, memberOffsetAt(beam as never, node, m.nodes, m.sections as never)) : { half: 0 };
   if (m.supportNodes.has(node)) return { kind: 'support', ...(half >= held.half ? post : held) };
-  if (wall) return { kind: 'column', ...(holds(post) ? post : crossing(wall.t, wall.off)) };
+  if (wall) return { kind: 'column', wall: true, ...(holds(post) ? post : crossing(wall.t, wall.off)) };
   if (beam) return { kind: 'beam', ...held };
   return { kind: 'free', half: 0 };
 }
@@ -523,6 +538,10 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
           .map(({ x, s }) => ({ x, m: s[flex], n: -s.n, v: Math.abs(s[shear]), t: Math.abs(s.torsion), shear: x >= v0 - 1e-9 && x <= v1 + 1e-9 }));
         combos.push({ combo: set.name, stations: actions, ...(set.seismic ? { seismic: true } : {}), mStart: s0[flex], mSpan: sm[flex], mEnd: s1[flex], mPos, mNeg, xPos, xNeg, nStart: -s0.n, nSpan: -sm.n, nEnd: -s1.n, v, nV: nv, t });
       });
+      const raisedShear = amplifiedShears(m, (set) => {
+        const extract = prepareStationReader(), read = xs.filter((x) => x >= v0 - 1e-9 && x <= v1 + 1e-9).map((x) => forcesAt(m, span, set, x, bending, extract));
+        return read.every((f) => !!f) ? read.map((f) => [f![shear], 0] as const) : undefined;
+      });
       out.push({
         memberKeys: span.map(({ e }) => `e${e.id}`), key: `beam:${g.id}:${k}`, name: spans.length > 1 ? `${g.name}-${k + 1}` : g.name, level: g.level,
         length: L, b: tee ? tee.bw : sec.b, h: sec.h,
@@ -534,6 +553,7 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
         ...((ps, pe) => (ps || pe ? { posts: { ...(ps ? { start: ps } : {}), ...(pe ? { end: pe } : {}) } } : {}))(postAt(m, inc, mine, startNode, named), postAt(m, inc, mine, endNode, named)),
         ...(m.slabSides ? { perimeter: span.some(({ e }) => m.slabSides!(e.id) < 2) } : {}),
         env,
+        ...(raisedShear ? { amplifiedShear: raisedShear[0] } : {}),
         ...((fl) => (fl === 'unknown' ? { flangeUnknown: true as const } : fl ? { flange: fl } : {}))(m.flangeSides && !turned ? flangeOf(m, inc, span, tee ? tee.bw : sec.b, L - clearI - clearJ, tee) : null),
         ...((sl) => (sl ? { slabs: sl } : {}))(slabsAlong(m, span)),
         ...(missing.length ? { missing } : {}),
@@ -702,6 +722,12 @@ export function columnDemands(m: DemandInput): ColumnDemand[] {
           ...(lateral ? { sway: lateral } : {}), ...(first ? { first } : {}),
         });
       }
+      const raisedShear = amplifiedShears(m, (set) => {
+        const by = forcesOf(set);
+        if (st.some(({ e }) => !by.has(e.id))) return undefined;
+        const { shear } = softOf(m, top.e, set);
+        return st.flatMap(({ e }) => [0, 0.5, 1].map((x) => { const f = extractForcesAtStation(by.get(e.id)!, x); return [f.vz * shear, f.vy * shear] as const; }));
+      });
       const storey = m.storeyOf?.(bottom.e.id);
       const sway: ColumnSway | undefined = storey ? {
         Q: storey.Q, ...(storey.combo ? { combo: storey.combo } : {}), ...(m.sets.some((x) => x.result.secondOrder) ? { secondOrder: true } : {}),
@@ -712,6 +738,7 @@ export function columnDemands(m: DemandInput): ColumnDemand[] {
         b: sec.b, h: sec.h, length: L, lu, psiTop, psiBot, cases, nodes: { bottom: nBot, top: nTop }, joints: { bottom: jb.depth, top: jt.depth, bottomRise: jb.rise, topRise: jt.rise }, ...((sh) => (sh ? { shift: sh } : {}))(columnShiftOf(m, bottom.e, nBot)),
         ...(axes && pBot ? { plan: { ...standingAt(m, bottom.e, nBot, pBot), z: zOf(pBot), ey: [axes.ey[0], axes.ey[1]] as [number, number], ez: [axes.ez[0], axes.ez[1]] as [number, number] } } : {}),
         ...(sway ? { sway } : {}),
+        ...(raisedShear ? { amplifiedShear: { x: raisedShear[0], y: raisedShear[1] } } : {}),
         ...(missing.length ? { missing } : {}),
       });
     });
@@ -1169,7 +1196,7 @@ export function wallDemands(m: DemandInput): WallDemand[] {
           gl.mx += within * sign * u[1];
           gl.my -= within * sign * u[0];
           const k = softWall(set);
-          combos.push({ combo: set.name, pu, mu: Math.abs(mu + within) * k.moment, vu: Math.abs(vu) * k.shear, muV: muV * k.moment, muH: muH * k.moment, global: { n: gl.n, mx: gl.mx * k.moment, my: gl.my * k.moment, vx: gl.vx * k.shear, vy: gl.vy * k.shear } });
+          combos.push({ combo: set.name, ...(set.seismic ? { seismic: true } : {}), pu, mu: Math.abs(mu + within) * k.moment, vu: Math.abs(vu) * k.shear, muV: muV * k.moment, muH: muH * k.moment, global: { n: gl.n, mx: gl.mx * k.moment, my: gl.my * k.moment, vx: gl.vx * k.shear, vy: gl.vy * k.shear } });
         }
         return { combos, missing };
       };

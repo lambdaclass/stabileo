@@ -141,6 +141,18 @@ if (BUILD_FEATURES.proRcSheets) test.describe('@smoke The concrete sheets with n
     const said = await states.allTextContents();
     expect(said.some((s) => s.includes('Sin confirmar'))).toBe(true);
     expect(said.filter((s) => /^\s*(Verifica|Holgada)/.test(s))).toEqual([]);
+    const drawn = await ws.getByTestId('rc-level-map').locator('[data-testid="rc-map-item"]').evaluateAll((items) => items.map((i) => i.getAttribute('aria-label') ?? ''));
+    expect(drawn.some((s) => s.endsWith('Sin confirmar'))).toBe(true);
+    expect(drawn.filter((s) => /· (Verifica|Holgada)$/.test(s))).toEqual([]);
+    await expect(ws.getByTestId('rc-level-map').locator('.st-ok')).toHaveCount(0);
+    const divider = (await ws.getByTestId('rc-pane-divider').boundingBox())!;
+    await page.mouse.move(divider.x + divider.width / 2, divider.y + divider.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(5, divider.y + divider.height / 2, { steps: 6 });
+    await page.mouse.up();
+    await expect(states.first()).toBeHidden();
+    await expect(ws.getByTestId('code-combinations')).toBeVisible();
+    await ws.getByTestId('rc-unfold-main').click();
     await ws.getByTestId('rc-tab-schedule').click();
     const file = page.waitForEvent('download');
     await ws.getByTestId('rc-bbs-csv').click();

@@ -8,7 +8,7 @@ import { initSolver } from '../../engine/wasm-solver';
 import { publishCombinations3D } from '../active-results';
 import { recognizePhysicalElements } from '../physical';
 import { patchSeismic, seismicSettings } from '../seismic-design.svelte';
-import { buildSheetRows, setSheetCode } from '../rc-sheets.svelte';
+import { buildSheetRows, setRcOption, setSheetCode } from '../rc-sheets.svelte';
 
 beforeAll(async () => { await initSolver(); });
 beforeEach(() => {
@@ -77,6 +77,18 @@ describe('a storey declared soft, in the concrete sheets', () => {
     expect(after.get(other)!.vu.value).toBeCloseTo(before.get(other)!.vu.value, 9);
     const ends = (d: ReturnType<typeof read>) => [d.get(grew[0]!)!.start.neg.value, d.get(grew[0]!)!.end.neg.value];
     expect(Math.max(...ends(after))).toBeGreaterThan(Math.max(...ends(before)) * 1.1);
+  });
+
+  it('raises the shear with the earthquake amplified under E.060 21 by the same factor', () => {
+    frame();
+    setSheetCode('e060-2009'); setRcOption('seismic', true);
+    const read = () => { const r = buildSheetRows(); return { column: r.column.map((x) => x.demand), beam: r.beam.map((x) => x.demand) }; };
+    const before = read();
+    mark([3]);
+    const after = read(), low = before.column.findIndex((d) => /:0$/.test(d.key));
+    expect(before.column[low]!.amplifiedShear!.x).toBeGreaterThan(10);
+    before.column.forEach((d, i) => expect(after.column[i]!.amplifiedShear!.x, d.key).toBeCloseTo(d.amplifiedShear!.x * (/:0$/.test(d.key) ? 1.8 : 1), 6));
+    expect(before.beam.map((d, i) => +(after.beam[i]!.amplifiedShear! / d.amplifiedShear!).toFixed(6)).sort()).toEqual([1, 1.3]);
   });
 
   it('reads as before once the storey is unmarked', () => {

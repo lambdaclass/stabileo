@@ -1,6 +1,6 @@
 /**
  * What the reinforcement drawings are drawn with: the layers (`ST-ARM-<layer>-Ø<d>` for the bars,
- * `ST-COTA`, `ST-TEXTO`, `ST-HORM`, `ST-EJES`), primitives in model millimetres, and a drawing
+ * `ST-COTA`, `ST-TEXTO`, `ST-HORM`, `ST-EJES`, `ST-REPARTO` for the width a bar is spread over), primitives in model millimetres, and a drawing
  * framed by what it holds. Texts and symbols that print at a fixed paper size are sized through
  * the drawing's scale.
  */
@@ -11,7 +11,7 @@ import type { Fmt } from '../format';
 
 export type { Tr };
 
-export const COTA = 'ST-COTA', TEXTO = 'ST-TEXTO', HORM = 'ST-HORM', EJES = 'ST-EJES', RAYADO = 'ST-RAYADO';
+export const COTA = 'ST-COTA', TEXTO = 'ST-TEXTO', HORM = 'ST-HORM', EJES = 'ST-EJES', RAYADO = 'ST-RAYADO', REPARTO = 'ST-REPARTO';
 
 /** Top and bottom bars, bent-up bars, stirrups and ties, column bars, the four slab layers, a wall's verticals, horizontals and edge bars. */
 export type ArmLayer = 'SUP' | 'INF' | 'LEV' | 'EST' | 'LONG' | 'INFX' | 'INFY' | 'SUPX' | 'SUPY' | 'VERT' | 'HOR' | 'BORDE';
@@ -35,6 +35,20 @@ export const dim = (a: P, b: P, offset: number, s?: string): Primitive => ({ kin
 export function bubble(c: P, mark: string, scale: number): Primitive[] {
   const h = mark.length > 2 ? 1.8 : 2.2;
   return [{ kind: 'circle', layer: TEXTO, c, r: 2.6 * scale }, label(pt(c.x, c.y - (h / 2) * scale), mark, h, 'center')];
+}
+
+/** A text broken at its spaces into lines of at most `chars`, a full-width character counted as two; a longer word is broken where it must. */
+export function wrapped(s: string, chars: number): string[] {
+  const out: string[] = [], wide = (c: string) => (/[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\uff00-\uff60]/.test(c) ? 2 : 1);
+  const size = (t: string) => [...t].reduce((n, c) => n + wide(c), 0);
+  let line = '';
+  for (const word of s.split(' ')) {
+    if (line && size(line) + 1 + size(word) <= chars) { line += ` ${word}`; continue; }
+    if (line) out.push(line);
+    line = '';
+    for (const c of word) { if (line && size(line) + wide(c) > chars) { out.push(line); line = ''; } line += c; }
+  }
+  return line ? [...out, line] : out;
 }
 
 /** Text at a paper height as it extends in model units. */

@@ -43,7 +43,7 @@ describe('a beam over a wall', () => {
     expect(across.map((d) => d.length)).toEqual([4, 4]);
     const into = beamDemands(input([5, 6]) as never);
     expect(into).toHaveLength(1);
-    expect(into[0]!.ends!.end).toEqual({ kind: 'column', half: 0.1 });
+    expect(into[0]!.ends!.end).toEqual({ kind: 'column', wall: true, half: 0.1 });
     expect(into[0]!.ends!.start).toMatchObject({ kind: 'column', corner: true });
     expect(across[0]!.ends!.start).toMatchObject({ kind: 'column', corner: true });
   });

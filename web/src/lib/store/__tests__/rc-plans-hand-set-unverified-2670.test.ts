@@ -63,7 +63,7 @@ describe('the level plans of the beams and the verticals that show a hand-set el
   const otherBeam = { ...beamItem, key: 'line:other', name: 'V9', spans: [{ a: [0, 3] as [number, number], b: [4, 3] as [number, number], width: 0.2 }] };
   const colItem = { kind: 'column' as const, key: colKey, name: 'C1', status: 'ok' as const, bars: '4Ø16', at: [0, 0] as [number, number], rotDeg: 0, b: 0.3, h: 0.3, outline: [], rebars: [{ at: [0, 0] as [number, number], dia: 16 }] };
   const otherCol = { ...colItem, key: 'column:99:0', name: 'C9', at: [4, 0] as [number, number] };
-  const plan = (family: 'beam' | 'vertical', items: unknown[]) => ({ family, level: 'N1', items, unplaced: [], slabs: [], axes: [] }) as unknown as StructurePlan;
+  const plan = (family: 'beam' | 'vertical', items: unknown[]) => ({ family, level: 'N1', items, unplaced: [], slabs: [], axes: [], bounds: { x0: 0, y0: 0, x1: 4, y1: 3 } }) as unknown as StructurePlan;
   const levelTitles = (rows: SheetRows, family: PlanFamily, sp: StructurePlan) => {
     const sel: PlanSelection = { families: [family], levels: null };
     const opts = { format: 'A3' as const, scales: DEFAULT_PLAN_SCALES, code: 'cirsoc201-2025' as const, endZones: false, slabCover: 0.02, fmt, tr };
@@ -95,7 +95,7 @@ describe('the setting out of the column stacks, drawn from the lowest level', ()
   const colKey = columnStack()[0]!.key;
   const fixed = (stack: string, at: [number, number]) => ({ kind: 'c' as const, stack, at, rotDeg: 0, centre: at, shift: 0 });
   const col = (key: string, name: string, at: [number, number], stack: string) => ({ kind: 'column' as const, key, name, status: 'ok' as const, bars: '4Ø16', at, rotDeg: 0, b: 0.3, h: 0.3, outline: [], rebars: [{ at, dia: 16 }], fixed: fixed(stack, at) });
-  const plan = (level: string, items: unknown[]) => ({ family: 'vertical', level, items, unplaced: [], slabs: [], axes: [] }) as unknown as StructurePlan;
+  const plan = (level: string, items: unknown[]) => ({ family: 'vertical', level, items, unplaced: [], slabs: [], axes: [], bounds: { x0: 0, y0: 0, x1: 4, y1: 3 } }) as unknown as StructurePlan;
   const settingTitles = (status: 'ok' | 'fail', plans: StructurePlan[], rows = columnRows(status, true)) => {
     const sel: PlanSelection = { families: ['vertical'], levels: null };
     const opts = { format: 'A3' as const, scales: DEFAULT_PLAN_SCALES, code: 'cirsoc201-2025' as const, endZones: false, slabCover: 0.02, fmt, tr };

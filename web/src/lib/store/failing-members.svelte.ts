@@ -17,12 +17,12 @@ export function registerFailing(id: string, source: FailingSource): void {
 
 export interface FailingChip extends FailingFamily { source: string; stale: boolean; open: () => void }
 
-/** Whether any sheet with rows, failing or not, was read from results that are no longer the model's. */
-export const failingStale = (): boolean => [...sources.values()].some((s) => s.read()?.stale);
-
-/** The families of every sheet with a member that fails; null when no sheet has rows. */
-export function failingNow(): FailingChip[] | null {
+/** The families of every sheet with a member that fails, and whether any sheet, failing or not, was read from results no longer the model's; null when no sheet has rows. */
+export function failingNow(): { chips: FailingChip[]; stale: boolean } | null {
   const read = [...sources].flatMap(([source, s]) => { const now = s.read(); return now ? [{ source, s, now }] : []; });
   if (!read.length) return null;
-  return read.flatMap(({ source, s, now }) => now.families.filter((f) => f.fail > 0).map((f) => ({ ...f, source, stale: now.stale, open: () => s.open(f.tab) })));
+  return {
+    stale: read.some(({ now }) => now.stale),
+    chips: read.flatMap(({ source, s, now }) => now.families.filter((f) => f.fail > 0).map((f) => ({ ...f, source, stale: now.stale, open: () => s.open(f.tab) }))),
+  };
 }
