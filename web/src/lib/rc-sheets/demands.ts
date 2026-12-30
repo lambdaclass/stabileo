@@ -21,7 +21,8 @@ import type { Signed } from './types';
 import type { LevelGeometry, PlanBeam, PlanColumn } from './slab-plan';
 import type { CutForces } from './piers';
 import { computeLocalAxes3D, memberRoll } from '../engine/local-axes-3d';
-import { memberReferenceLine } from '../engine/member-offsets';
+import { planAxes, planExtent } from '../engine/section-in-plan';
+import { memberOffsetAt, memberReferenceLine } from '../engine/member-offsets';
 import { resolveShellOffsetGlobal } from '../engine/shell-offsets';
 
 type Pt = { id: number; x: number; y: number; z?: number };
@@ -52,6 +53,8 @@ export interface DemandSet {
   deadFactors?: readonly number[];
   /** The combination carries an earthquake case. */
   seismic?: boolean;
+  /** Its earthquake cases alone at their factors, where `result` is first order. */
+  quake?: AnalysisResults3D;
   /** Its wind and earthquake cases at their factors, first order: what sways a storey. */
   lateral?: AnalysisResults3D;
   /** Where `result` was solved with P-Delta, the same combination first order. */
@@ -81,6 +84,8 @@ export interface DemandInput {
   storeyOf?: (elementId: number) => SheetStoreyStability | undefined;
   /** Half the support's extent along the beam at an element's end, m. */
   faceOffset?: (elementId: number, end: 'i' | 'j') => number;
+  /** From a beam's axis end to its column's far face, m, where the column stands off the beam's node. */
+  outerFace?: (elementId: number, end: 'i' | 'j') => number | undefined;
   /** The slab beside a beam element as flange sides, none where it has no slab; given only when beams are designed with the slab as a compression flange (Table 6.3.2.1), and undefined for a beam left out of it. */
   flangeSides?: (elementId: number) => readonly FlangeSide[] | 'unknown' | undefined;
   /** On how many sides a beam element has slab. */
@@ -295,6 +300,19 @@ function spanStations(L: number, extra: readonly number[]): number[] {
   return [...byKey.values()].sort((p, q) => p - q);
 }
 
+/** The most shear of the combinations with the earthquake taken 2.5 times (E.060 21.4.3 (b)); undefined where one's earthquake part cannot be told apart. */
+function amplifiedShears(m: DemandInput, shearsOf: (set: DemandSet) => ReadonlyArray<readonly [number, number]> | undefined): [number, number] | undefined {
+  const quakes = m.sets.filter((s) => s.seismic);
+  if (!quakes.length || quakes.some((s) => !s.quake)) return undefined;
+  const most: [number, number] = [0, 0];
+  for (const set of quakes) {
+    const all = shearsOf(set), own = shearsOf({ ...set, result: set.quake! });
+    if (!all || !own || all.length !== own.length) return undefined;
+    all.forEach((v, i) => { for (const k of [0, 1] as const) most[k] = Math.max(most[k], Math.abs(v[k]) + 1.5 * Math.abs(own[i]![k])); });
+  }
+  return most;
+}
+
 function forcesAt(m: DemandInput, run: Array<{ e: El; forward: boolean }>, set: DemandSet, x: number, read: Reading, extract: typeof extractForcesAtStation): StationForces | undefined {
   const by = forcesOf(set);
   let offset = 0;
@@ -360,9 +378,27 @@ function flangeOf(m: DemandInput, inc: Map<number, El[]>, span: Array<{ e: El; f
   return { bf: Math.round(bf * 1e6) / 1e6, hf: f.hf, kind: f.kind, sides: f.sides, ...(point ? { reduced: true as const } : {}), ...(tee ? { own: true as const, ...(slab ? { twice: true as const } : {}) } : {}) };
 }
 
+/** A wall through a node: its thickness, its direction in plan and how far its mid-plane stands off the node, m. */
+interface WallThrough { t: number; u: [number, number]; off: { x: number; y: number } }
+
+/** How far a shell's mid-plane stands off its nodes in plan, m. */
+function shellOff(m: DemandInput, sh: { nodes: readonly number[]; offset?: import('../model/element-3d-metadata').ShellOffset }): { x: number; y: number } {
+  if (!sh.offset) return { x: 0, y: 0 };
+  const p = sh.nodes.map((n) => m.nodes.get(n)).filter((q): q is Pt => !!q);
+  return resolveShellOffsetGlobal(sh.offset, p.map((q) => ({ x: q.x, y: q.y, z: zOf(q) }))) ?? { x: 0, y: 0 };
+}
+
+/** How far a member's axis stands off its nodes in plan, m, at the middle of it; none where it stands on them. */
+function memberOff(m: DemandInput, e: El): { off?: readonly [number, number] } {
+  if (!e.offset) return {};
+  const [i, j] = [e.nodeI, e.nodeJ].map((n) => memberOffsetAt(e as never, n, m.nodes, m.sections as never));
+  const off = [(i!.x + j!.x) / 2, (i!.y + j!.y) / 2].map((v) => Math.round(v * 1e9) / 1e9 + 0) as [number, number];
+  return off[0] || off[1] ? { off } : {};
+}
+
 /** The nodes of vertical shells (walls), each with the walls through it: thickness, m, and horizontal direction in plan. */
-function wallNodes(m: DemandInput): Map<number, Array<{ t: number; u: [number, number] }>> {
-  const out = new Map<number, Array<{ t: number; u: [number, number] }>>();
+function wallNodes(m: DemandInput): Map<number, WallThrough[]> {
+  const out = new Map<number, WallThrough[]>();
   for (const map of [m.shells.quads, m.shells.plates]) for (const sh of map?.values() ?? []) {
     const p = sh.nodes.map((n) => m.nodes.get(n)).filter((q): q is Pt => !!q);
     if (p.length < 3) continue;
@@ -371,32 +407,40 @@ function wallNodes(m: DemandInput): Map<number, Array<{ t: number; u: [number, n
     const ln = Math.hypot(n[0]!, n[1]!, n[2]!);
     if (!(ln > 0) || Math.abs(n[2]!) / ln > 1 - VERTICAL) continue;
     const lh = Math.hypot(n[0]!, n[1]!);
-    const wall = { t: sh.thickness, u: [-n[1]! / lh, n[0]! / lh] as [number, number] };
+    const wall: WallThrough = { t: sh.thickness, u: [-n[1]! / lh, n[0]! / lh], off: shellOff(m, sh) };
     for (const nd of sh.nodes) out.set(nd, [...(out.get(nd) ?? []), wall]);
   }
   return out;
 }
 
 /** A wall the beam runs into across its plane (not along it) at the node: the beam rests on it as on a column. */
-function wallAcross(m: DemandInput, walls: ReadonlyMap<number, Array<{ t: number; u: [number, number] }>>, node: number, e: El): { t: number } | null {
+function wallAcross(m: DemandInput, walls: ReadonlyMap<number, WallThrough[]>, node: number, e: El): WallThrough | null {
   const d = direction(m, e), lh = Math.hypot(d[0], d[1]) || 1;
   const across = (walls.get(node) ?? []).filter((w) => Math.abs((d[0] * w.u[0] + d[1] * w.u[1]) / lh) < 0.5);
-  return across.length ? { t: Math.max(...across.map((w) => w.t)) } : null;
+  return across.length ? across.reduce((p, w) => (w.t > p.t ? w : p)) : null;
 }
 
-function endOf(m: DemandInput, inc: Map<number, El[]>, mine: ReadonlySet<number>, node: number, half: number, wall?: { t: number } | null): BeamEnd {
+function endOf(m: DemandInput, inc: Map<number, El[]>, mine: ReadonlySet<number>, node: number, half: number, own: El, wall?: WallThrough | null, outer?: number): BeamEnd {
   const others = (inc.get(node) ?? []).filter((o) => !mine.has(o.id));
   const posts = others.filter((o) => isVertical(m, o));
+  const d = direction(m, own), into = own.nodeI === node ? d : [-d[0], -d[1], -d[2]];
+  const at = memberOffsetAt(own as never, node, m.nodes, m.sections as never);
+  /** A member `t` wide across the beam's end, its middle `off` from the node. */
+  const crossing = (t: number, off: { x: number; y: number }): Pick<BeamEnd, 'half' | 'outer'> => {
+    const shift = Math.round(((off.x - at.x) * into[0]! + (off.y - at.y) * into[1]!) * 1e9) / 1e9;
+    return Math.abs(shift) < 1e-9 ? { half: t / 2 } : { half: Math.max(0, t / 2 + shift), outer: t / 2 - shift };
+  };
+  const post = { half, ...(outer === undefined ? {} : { outer }) };
   if (posts.length) {
     const rises = (o: El) => zOf(m.nodes.get(o.nodeI === node ? o.nodeJ : o.nodeI)) > zOf(m.nodes.get(node)) + 1e-6;
     const up = posts.some(rises);
-    return { kind: 'column', half, ...(up ? {} : { corner: true }), ...(posts.every(rises) ? { hanging: true } : {}) };
+    return { kind: 'column', ...post, ...(up ? {} : { corner: true }), ...(posts.every(rises) ? { hanging: true } : {}) };
   }
   const beam = others.find((o) => o.type !== 'truss');
-  const crossing = beam ? (m.sections.get(beam.sectionId)?.b ?? 0) / 2 : 0;
-  if (m.supportNodes.has(node)) return { kind: 'support', half: Math.max(half, crossing) };
-  if (wall) return { kind: 'column', half: half > 0 ? half : wall.t / 2 };
-  if (beam) return { kind: 'beam', half: crossing };
+  const held = beam ? crossing(m.sections.get(beam.sectionId)?.b ?? 0, memberOffsetAt(beam as never, node, m.nodes, m.sections as never)) : { half: 0 };
+  if (m.supportNodes.has(node)) return { kind: 'support', ...(half >= held.half ? post : held) };
+  if (wall) return { kind: 'column', ...(half > 0 ? post : crossing(wall.t, wall.off)) };
+  if (beam) return { kind: 'beam', ...held };
   return { kind: 'free', half: 0 };
 }
 
@@ -443,8 +487,8 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
       const x0 = faceI, x1 = L - faceJ;
       const dv = 0.9 * sec.h;
       const startNode = span[0]!.forward ? first.nodeI : first.nodeJ, endNode = lastEl.forward ? lastEl.e.nodeJ : lastEl.e.nodeI;
-      const endS = endOf(m, inc, mine, startNode, m.faceOffset?.(first.id, span[0]!.forward ? 'i' : 'j') ?? 0, wallAcross(m, walls, startNode, first));
-      const endE = endOf(m, inc, mine, endNode, m.faceOffset?.(lastEl.e.id, lastEl.forward ? 'j' : 'i') ?? 0, wallAcross(m, walls, endNode, lastEl.e));
+      const endS = endOf(m, inc, mine, startNode, m.faceOffset?.(first.id, span[0]!.forward ? 'i' : 'j') ?? 0, first, wallAcross(m, walls, startNode, first), m.outerFace?.(first.id, span[0]!.forward ? 'i' : 'j'));
+      const endE = endOf(m, inc, mine, endNode, m.faceOffset?.(lastEl.e.id, lastEl.forward ? 'j' : 'i') ?? 0, lastEl.e, wallAcross(m, walls, endNode, lastEl.e), m.outerFace?.(lastEl.e.id, lastEl.forward ? 'j' : 'i'));
       const pointAt = pointLoadsAlong(m, span);
       const shearAtFace = (end: BeamEnd, from: number, to: number) => end.kind === 'beam' || end.kind === 'free' || !!end.hanging || pointAt.some((x) => x > Math.min(from, to) - 1e-9 && x < Math.max(from, to) + 1e-9);
       const v0 = !m.faces ? 0 : shearAtFace(endS, x0, Math.min(x0 + dv, L / 2)) ? x0 : Math.min(x0 + dv, L / 2);
@@ -492,6 +536,10 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
           .map(({ x, s }) => ({ x, m: s[flex], n: -s.n, v: Math.abs(s[shear]), t: Math.abs(s.torsion), shear: x >= v0 - 1e-9 && x <= v1 + 1e-9 }));
         combos.push({ combo: set.name, stations: actions, ...(set.seismic ? { seismic: true } : {}), mStart: s0[flex], mSpan: sm[flex], mEnd: s1[flex], mPos, mNeg, xPos, xNeg, nStart: -s0.n, nSpan: -sm.n, nEnd: -s1.n, v, nV: nv, t });
       });
+      const raisedShear = amplifiedShears(m, (set) => {
+        const extract = prepareStationReader(), read = xs.filter((x) => x >= v0 - 1e-9 && x <= v1 + 1e-9).map((x) => forcesAt(m, span, set, x, bending, extract));
+        return read.every((f) => !!f) ? read.map((f) => [f![shear], 0] as const) : undefined;
+      });
       out.push({
         memberKeys: span.map(({ e }) => `e${e.id}`), key: `beam:${g.id}:${k}`, name: spans.length > 1 ? `${g.name}-${k + 1}` : g.name, level: g.level,
         length: L, b: tee ? tee.bw : sec.b, h: sec.h,
@@ -503,6 +551,7 @@ export function beamDemands(m: DemandInput): BeamDemand[] {
         ...((ps, pe) => (ps || pe ? { posts: { ...(ps ? { start: ps } : {}), ...(pe ? { end: pe } : {}) } } : {}))(postAt(m, inc, mine, startNode, named), postAt(m, inc, mine, endNode, named)),
         ...(m.slabSides ? { perimeter: span.some(({ e }) => m.slabSides!(e.id) < 2) } : {}),
         env,
+        ...(raisedShear ? { amplifiedShear: raisedShear[0] } : {}),
         ...((fl) => (fl === 'unknown' ? { flangeUnknown: true as const } : fl ? { flange: fl } : {}))(m.flangeSides && !turned ? flangeOf(m, inc, span, tee ? tee.bw : sec.b, L - clearI - clearJ, tee) : null),
         ...((sl) => (sl ? { slabs: sl } : {}))(slabsAlong(m, span)),
         ...(missing.length ? { missing } : {}),
@@ -524,6 +573,12 @@ function slabsAlong(m: DemandInput, span: ReadonlyArray<{ e: El; forward: boolea
   return null;
 }
 
+/** Where a member's axis stands in plan at one of its nodes, its offset taken in, m. */
+function standingAt(m: DemandInput, e: El, node: number, p: Pt): { x: number; y: number } {
+  const o = e.offset ? memberOffsetAt(e as never, node, m.nodes, m.sections as never) : null;
+  return o ? { x: p.x + o.x, y: p.y + o.y } : { x: p.x, y: p.y };
+}
+
 /** How far a column storey's section centre stands off its axis at its bottom node, m, along its b and its h; none where it stands on it. */
 function columnShiftOf(m: DemandInput, e: El, node: number): [number, number] | undefined {
   const a = m.nodes.get(e.nodeI), b = m.nodes.get(e.nodeJ), p = m.nodes.get(node);
@@ -531,8 +586,8 @@ function columnShiftOf(m: DemandInput, e: El, node: number): [number, number] | 
   const line = memberReferenceLine(e as never, a, b, m.sections as never), q = e.nodeI === node ? line.i : line.j;
   const dx = q.x - p.x, dy = q.y - p.y;
   if (Math.hypot(dx, dy) < 1e-9) return undefined;
-  const r = (memberRoll(e as never, m.sections as never) * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
-  return [Math.round((dx * c + dy * s) * 1e9) / 1e9 + 0, Math.round((-dx * s + dy * c) * 1e9) / 1e9 + 0];
+  const ax = planAxes(e, a, b, m.sections as never), along = (u: readonly [number, number]) => Math.round((dx * u[0] + dy * u[1]) * 1e9) / 1e9 + 0;
+  return [along(ax.b), along(ax.h)];
 }
 
 /**
@@ -665,6 +720,12 @@ export function columnDemands(m: DemandInput): ColumnDemand[] {
           ...(lateral ? { sway: lateral } : {}), ...(first ? { first } : {}),
         });
       }
+      const raisedShear = amplifiedShears(m, (set) => {
+        const by = forcesOf(set);
+        if (st.some(({ e }) => !by.has(e.id))) return undefined;
+        const { shear } = softOf(m, top.e, set);
+        return st.flatMap(({ e }) => [0, 0.5, 1].map((x) => { const f = extractForcesAtStation(by.get(e.id)!, x); return [f.vz * shear, f.vy * shear] as const; }));
+      });
       const storey = m.storeyOf?.(bottom.e.id);
       const sway: ColumnSway | undefined = storey ? {
         Q: storey.Q, ...(storey.combo ? { combo: storey.combo } : {}), ...(m.sets.some((x) => x.result.secondOrder) ? { secondOrder: true } : {}),
@@ -673,8 +734,9 @@ export function columnDemands(m: DemandInput): ColumnDemand[] {
       out.push({
         memberKeys: st.map(({ e }) => `e${e.id}`), key: `column:${g.id}:${k}`, name: g.name, level: m.levelAt ? m.levelAt(zOf(m.nodes.get(nBot))) : g.level,
         b: sec.b, h: sec.h, length: L, lu, psiTop, psiBot, cases, nodes: { bottom: nBot, top: nTop }, joints: { bottom: jb.depth, top: jt.depth, bottomRise: jb.rise, topRise: jt.rise }, ...((sh) => (sh ? { shift: sh } : {}))(columnShiftOf(m, bottom.e, nBot)),
-        ...(axes && pBot ? { plan: { x: pBot.x, y: pBot.y, z: zOf(pBot), ey: [axes.ey[0], axes.ey[1]] as [number, number], ez: [axes.ez[0], axes.ez[1]] as [number, number] } } : {}),
+        ...(axes && pBot ? { plan: { ...standingAt(m, bottom.e, nBot, pBot), z: zOf(pBot), ey: [axes.ey[0], axes.ey[1]] as [number, number], ez: [axes.ez[0], axes.ez[1]] as [number, number] } } : {}),
         ...(sway ? { sway } : {}),
+        ...(raisedShear ? { amplifiedShear: { x: raisedShear[0], y: raisedShear[1] } } : {}),
         ...(missing.length ? { missing } : {}),
       });
     });
@@ -731,7 +793,7 @@ export function wideBeamShear(rows: ReadonlyArray<{ key: string; q: readonly num
 
 /**
  * The shell elements within d of a column's footprint at the slab: the shear there belongs to
- * punching or to the beam–column joint, not to one-way shear. Footprints b along X, h along Y.
+ * punching or to the beam–column joint, not to one-way shear. Each footprint lies as its member's axes turn it.
  */
 export function shellsNearColumns(m: Pick<DemandInput, 'elements' | 'nodes' | 'sections'>, boxes: ReadonlyMap<string, { x0: number; x1: number; y0: number; y1: number }>, ext: { x0: number; x1: number; y0: number; y1: number; z: number }, d: number): Set<string> {
   const feet = [];
@@ -740,9 +802,9 @@ export function shellsNearColumns(m: Pick<DemandInput, 'elements' | 'nodes' | 's
     if (!a || !b || !sec?.b || !sec.h || (sec.shape && sec.shape !== 'rect')) continue;
     const line = memberReferenceLine(e, a, b, m.sections);
     if (Math.hypot(line.i.x - line.j.x, line.i.y - line.j.y) > 1e-9 || Math.abs(line.i.z - line.j.z) < 1e-9) continue;
-    const angle = memberRoll(e, m.sections) * Math.PI / 180;
+    const { h } = planAxes(e, a, b, m.sections);
     for (const p of [line.i, line.j]) {
-      if (Math.abs(p.z - ext.z) <= 0.05) feet.push({ p, c: Math.cos(angle), s: Math.sin(angle), x: sec.b / 2 + d, y: sec.h / 2 + d });
+      if (Math.abs(p.z - ext.z) <= 0.05) feet.push({ p, c: h[0], s: h[1], x: sec.h / 2 + d, y: sec.b / 2 + d });
     }
   }
   const out = new Set<string>();
@@ -777,7 +839,7 @@ export function shearAtCritical(samples: ReadonlyArray<{ dist: number; q: number
   return Math.max(far, q1 + ((q2 - q1) * (d - x1)) / Math.max(x2 - x1, 1e-9));
 }
 
-type WallStrip = { a: Pt; c: Pt; z0: number; z1: number; half: number };
+type WallStrip = { a: Pt; c: Pt; z0: number; z1: number; half: number; off: { x: number; y: number } };
 const wallStripMemo = new WeakMap<object, WallStrip[]>();
 
 /** Every vertical shell as its horizontal run, height range and half thickness. */
@@ -792,7 +854,7 @@ function wallStrips(m: DemandInput): WallStrip[] {
     const xs = p.map((q) => q.x), ys = p.map((q) => q.y);
     const dx = Math.max(...xs) - Math.min(...xs), dy = Math.max(...ys) - Math.min(...ys);
     if (z1 - z0 < 1e-6 || Math.min(dx, dy) > 1e-3 || Math.max(dx, dy) < 1e-6) continue;
-    out.push({ a: { ...p[0]!, x: Math.min(...xs), y: Math.min(...ys) }, c: { ...p[0]!, x: Math.max(...xs), y: Math.max(...ys) }, z0, z1, half: sh.thickness / 2 });
+    out.push({ a: { ...p[0]!, x: Math.min(...xs), y: Math.min(...ys) }, c: { ...p[0]!, x: Math.max(...xs), y: Math.max(...ys) }, z0, z1, half: sh.thickness / 2, off: shellOff(m, sh) });
   }
   wallStripMemo.set(m.shells, out);
   return out;
@@ -825,26 +887,26 @@ function edgeFaces(m: DemandInput, b: { x0: number; x1: number; y0: number; y1: 
   for (const w of wallStrips(m)) {
     if (w.z0 > b.z + 1e-6 || w.z1 < b.z - 1e-6) continue;
     if (on(w.a.x, w.c.x) && w.c.y > b.y0 + 1e-6 && w.a.y < b.y1 - 1e-6) {
-      if (on(w.a.x, b.x0)) out.x0 = Math.max(out.x0, w.half);
-      if (on(w.a.x, b.x1)) out.x1 = Math.max(out.x1, w.half);
+      if (on(w.a.x, b.x0)) out.x0 = Math.max(out.x0, w.half + w.off.x);
+      if (on(w.a.x, b.x1)) out.x1 = Math.max(out.x1, w.half - w.off.x);
     }
     if (on(w.a.y, w.c.y) && w.c.x > b.x0 + 1e-6 && w.a.x < b.x1 - 1e-6) {
-      if (on(w.a.y, b.y0)) out.y0 = Math.max(out.y0, w.half);
-      if (on(w.a.y, b.y1)) out.y1 = Math.max(out.y1, w.half);
+      if (on(w.a.y, b.y0)) out.y0 = Math.max(out.y0, w.half + w.off.y);
+      if (on(w.a.y, b.y1)) out.y1 = Math.max(out.y1, w.half - w.off.y);
     }
   }
   for (const e of m.elements.values()) {
     if (isVertical(m, e) || e.type === 'truss') continue;
     const a = m.nodes.get(e.nodeI), c = m.nodes.get(e.nodeJ);
     if (!a || !c || Math.abs(zOf(a) - b.z) > 0.6 || Math.abs(zOf(c) - b.z) > 0.6) continue;
-    const half = (m.sections.get(e.sectionId)?.b ?? 0) / 2;
+    const half = (m.sections.get(e.sectionId)?.b ?? 0) / 2, [ox, oy] = memberOff(m, e).off ?? [0, 0];
     if (on(a.x, c.x) && Math.max(a.y, c.y) > b.y0 + 1e-6 && Math.min(a.y, c.y) < b.y1 - 1e-6) {
-      if (on(a.x, b.x0)) out.x0 = Math.max(out.x0, half);
-      if (on(a.x, b.x1)) out.x1 = Math.max(out.x1, half);
+      if (on(a.x, b.x0)) out.x0 = Math.max(out.x0, half + ox);
+      if (on(a.x, b.x1)) out.x1 = Math.max(out.x1, half - ox);
     }
     if (on(a.y, c.y) && Math.max(a.x, c.x) > b.x0 + 1e-6 && Math.min(a.x, c.x) < b.x1 - 1e-6) {
-      if (on(a.y, b.y0)) out.y0 = Math.max(out.y0, half);
-      if (on(a.y, b.y1)) out.y1 = Math.max(out.y1, half);
+      if (on(a.y, b.y0)) out.y0 = Math.max(out.y0, half + oy);
+      if (on(a.y, b.y1)) out.y1 = Math.max(out.y1, half - oy);
     }
   }
   return out;
@@ -972,6 +1034,8 @@ const dot3 = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const tensorAlong = (t: { xx: number; yy: number; zz: number; xy: number; yz: number; zx: number }, a: V3, b: V3) =>
   dot3(a, [t.xx * b[0] + t.xy * b[1] + t.zx * b[2], t.xy * b[0] + t.yy * b[1] + t.yz * b[2], t.zx * b[0] + t.yz * b[1] + t.zz * b[2]]);
 
+const planOff = (o: { x: number; y: number }): { off?: readonly [number, number] } => (Math.abs(o.x) + Math.abs(o.y) > 1e-9 ? { off: [o.x, o.y] } : {});
+
 /** The beams, walls and columns a level's slabs rest on, in plan at elevation `z`. */
 export function levelGeometry(m: DemandInput, level: string, z: number): LevelGeometry {
   const at = (p: Pt | undefined) => !!p && Math.abs(zOf(p) - z) < 0.05;
@@ -983,8 +1047,11 @@ export function levelGeometry(m: DemandInput, level: string, z: number): LevelGe
     const sec = m.sections.get(e.sectionId);
     if (isVertical(m, e)) {
       const top = at(a) ? a : at(b) ? b : undefined;
-      if (top && !columns.some((k) => Math.hypot(k.x - top.x, k.y - top.y) < 0.05)) columns.push({ x: top.x, y: top.y, b: sec?.b ?? 0.3, h: sec?.h ?? 0.3 });
-    } else if (at(a) && at(b)) beams.push({ x1: a!.x, y1: a!.y, x2: b!.x, y2: b!.y, b: sec?.b ?? 0.2, ...(sec?.h ? { h: sec.h } : {}), kind: 'beam' });
+      if (top && !columns.some((k) => Math.hypot(k.x - top.x, k.y - top.y) < 0.05)) {
+        const [ex, ey] = planExtent(planAxes(e, a!, b!, m.sections as never), sec?.b ?? 0.3, sec?.h ?? 0.3);
+        columns.push({ x: top.x, y: top.y, b: ex, h: ey, ...memberOff(m, e) });
+      }
+    } else if (at(a) && at(b)) beams.push({ x1: a!.x, y1: a!.y, x2: b!.x, y2: b!.y, b: sec?.b ?? 0.2, ...(sec?.h ? { h: sec.h } : {}), kind: 'beam', ...memberOff(m, e) });
   }
   const held = [...m.supportNodes].map((n) => m.nodes.get(n)).filter((p): p is Pt => at(p));
   const inLine = new Set<Pt>();
@@ -1015,7 +1082,7 @@ export function levelGeometry(m: DemandInput, level: string, z: number): LevelGe
     const dx = Math.max(...pts.map((p) => p.x)) - Math.min(...pts.map((p) => p.x)), dy = Math.max(...pts.map((p) => p.y)) - Math.min(...pts.map((p) => p.y));
     const key = (p: Pt) => (dx >= dy ? p.x : p.y);
     const sorted = [...pts].sort((p, q) => key(p) - key(q));
-    const w: PlanBeam = { x1: sorted[0]!.x, y1: sorted[0]!.y, x2: sorted[sorted.length - 1]!.x, y2: sorted[sorted.length - 1]!.y, b: shells[0]!.thickness, kind: 'wall' };
+    const w: PlanBeam = { x1: sorted[0]!.x, y1: sorted[0]!.y, x2: sorted[sorted.length - 1]!.x, y2: sorted[sorted.length - 1]!.y, b: shells[0]!.thickness, kind: 'wall', ...planOff(shellOff(m, shells[0]!)) };
     if (!beams.some((o) => o.kind === 'wall' && Math.hypot(o.x1 - w.x1, o.y1 - w.y1) + Math.hypot(o.x2 - w.x2, o.y2 - w.y2) < 0.05)) beams.push(w);
   }
   return { level, beams, columns, z };
@@ -1037,7 +1104,8 @@ export function wallDemands(m: DemandInput): WallDemand[] {
     const own = new Set([...g.quads.map((id) => `q${id}`), ...g.plates.map((id) => `p${id}`)]);
     const shells = [...g.quads.map((id) => ({ kind: 'quad' as const, id })), ...g.plates.map((id) => ({ kind: 'plate' as const, id }))];
     const geo = shells.map((sh) => {
-      const pts = nodesOf(sh.kind, sh.id).map((n) => m.nodes.get(n)).filter((p): p is Pt => !!p);
+      const own = (sh.kind === 'quad' ? m.shells.quads : m.shells.plates)?.get(sh.id), off = own ? shellOff(m, own) : { x: 0, y: 0 };
+      const pts = nodesOf(sh.kind, sh.id).map((n) => m.nodes.get(n)).filter((p): p is Pt => !!p).map((p) => (off.x || off.y ? { ...p, x: p.x + off.x, y: p.y + off.y } : p));
       return { ...sh, key: `${sh.kind === 'quad' ? 'q' : 'p'}${sh.id}`, pts, axes: shellLocalAxes(sh.kind, pts), t: thicknessOf(sh.kind, sh.id) };
     }).filter((x) => x.pts.length >= 3 && x.axes);
     if (!geo.length) continue;
@@ -1126,7 +1194,7 @@ export function wallDemands(m: DemandInput): WallDemand[] {
           gl.mx += within * sign * u[1];
           gl.my -= within * sign * u[0];
           const k = softWall(set);
-          combos.push({ combo: set.name, pu, mu: Math.abs(mu + within) * k.moment, vu: Math.abs(vu) * k.shear, muV: muV * k.moment, muH: muH * k.moment, global: { n: gl.n, mx: gl.mx * k.moment, my: gl.my * k.moment, vx: gl.vx * k.shear, vy: gl.vy * k.shear } });
+          combos.push({ combo: set.name, ...(set.seismic ? { seismic: true } : {}), pu, mu: Math.abs(mu + within) * k.moment, vu: Math.abs(vu) * k.shear, muV: muV * k.moment, muH: muH * k.moment, global: { n: gl.n, mx: gl.mx * k.moment, my: gl.my * k.moment, vx: gl.vx * k.shear, vy: gl.vy * k.shear } });
         }
         return { combos, missing };
       };

@@ -1,13 +1,14 @@
 <script lang="ts">
   import { t } from '../../../lib/i18n';
-  import { seismicAdvice, setRcOption } from '../../../lib/store/rc-sheets.svelte';
+  import { seismicAdvice, setRcOption, sheetCode } from '../../../lib/store/rc-sheets.svelte';
 
   const advice = $derived(seismicAdvice());
+  const chapter = $derived(sheetCode() === 'e060-2009' ? '21' : '');
 </script>
 
 {#if advice}
   <div class="rcn" class:warn={advice === 'recommend'} role="status" data-testid="rc-seismic-advice" data-advice={advice}>
-    <p>{t(`rcSheets.seismicAdvice.${advice}`)}</p>
+    <p>{t(`rcSheets.seismicAdvice.${advice}${chapter}`)}</p>
     <button type="button" class="rcn-btn" onclick={() => setRcOption('seismic', advice === 'recommend')} data-testid="rc-seismic-advice-apply">{t(`rcSheets.seismicAdvice.${advice}Button`)}</button>
   </div>
 {/if}

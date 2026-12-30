@@ -649,6 +649,7 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   "rcSheets.s.zone3",
   "rcSheets.stair.model",
   "rcSheets.status.ok",
+  "rcSheets.pane.stripMax",
   "regulations.name.aci318",
   "regulations.name.asce7",
   "regulations.name.asce7Wind",

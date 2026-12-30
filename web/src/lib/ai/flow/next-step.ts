@@ -30,7 +30,7 @@ export interface FlowState {
   review: ReviewFacts | null;
 }
 
-export const UNREAD = { steel: 'steel-unread', concrete: 'concrete-unread' } as const;
+export const UNREAD = { steel: 'steel-unread', concrete: 'concrete-unread', sheets: 'sheet-unread' } as const;
 const FAILS = new Set(['critical', 'error', 'high']);
 const GRAVE = new Set([...FAILS, 'warning', 'medium']);
 
@@ -45,7 +45,7 @@ export function reviewFacts(review: SeniorReview, more: { reading?: ReviewModelR
     fails: issues > 0 || mine.some((i) => i.status === 'fail') || readingsToFix(more.reading).some((f) => FAILS.has(f.severity)),
     steelFails: steel > 0,
     light: { steel: items.some((i) => i.key === 'steel-light'), concrete: items.some((i) => isConcreteItem(i) && i.key === 'concrete-light') },
-    partial: items.some((i) => i.key === UNREAD.steel || i.key === UNREAD.concrete),
+    partial: items.some((i) => i.key === UNREAD.steel || i.key === UNREAD.concrete || i.key === UNREAD.sheets),
     stale: more.stale ?? false,
   };
 }

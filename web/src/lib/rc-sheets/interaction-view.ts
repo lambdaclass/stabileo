@@ -1,11 +1,16 @@
-import { axialCurve, columnCapacity, momentContour, pierCapacity, wallCapacity, worstState, type Capacity, type MomentPoint, type PmPoint } from './interaction';
+import {
+  axialCurve, columnCapacity, columnShape, momentContour, pierCapacity, pierShape, wallCapacity, wallShape, wallStripCapacity, worstState,
+  type Capacity, type MomentPoint, type PmPoint, type SectionShape,
+} from './interaction';
+import { interactionSurface, type Surface } from './interaction-surface';
+import type { SectionState } from './section-state';
 import type { ColumnRow } from './column-row';
 import type { ForceState, SheetCode } from './types';
 import type { WallRow } from './wall-row';
 
 export interface Pt { x: number; y: number }
 export interface PlotPoint extends Pt { /** Its row in the combination table. */ at: number; ok: boolean }
-export interface Plot { key: 'mx' | 'my' | 'm' | 'ring'; x: string; y: string; line: Pt[]; points: PlotPoint[] }
+export interface Plot { key: 'mx' | 'my' | 'm' | 'ring' | 'out'; x: string; y: string; line: Pt[]; points: PlotPoint[] }
 
 export interface CombinationState { combo: string; state?: ForceState }
 
@@ -14,20 +19,28 @@ export interface InteractionSource {
   kind: 'column' | 'wall' | 'pier';
   combos: CombinationState[];
   open: () => Capacity | null;
+  shape?: () => SectionShape;
+  /** Of a wall, a metre of it bent out of its plane. */
+  strip?: { combos: CombinationState[]; open: () => Capacity | null };
+}
+
+function stripOf(row: WallRow, code: SheetCode): Pick<InteractionSource, 'strip'> {
+  const combos = row.combos.rows.map((r) => ({ combo: r.combo, ...(r.strip ? { state: r.strip } : {}) }));
+  return combos.some((c) => c.state) ? { strip: { combos, open: () => wallStripCapacity(row, code) } } : {};
 }
 
 export function interactionOf(row: ColumnRow | WallRow, code: SheetCode): InteractionSource | null {
   const combos = row.combos.rows.map((r) => ({ combo: r.combo, ...(r.state ? { state: r.state } : {}) }));
   if (row.pier || !row.mat || worstState(combos.map((c) => c.state)) < 0) return null;
   return row.family === 'column'
-    ? { kind: 'column', combos, open: () => columnCapacity(row, code) }
-    : { kind: 'wall', combos, open: () => wallCapacity(row, code) };
+    ? { kind: 'column', combos, open: () => columnCapacity(row, code), shape: () => columnShape(row) }
+    : { kind: 'wall', combos, open: () => wallCapacity(row, code), shape: () => wallShape(row), ...stripOf(row, code) };
 }
 
 export function pierInteraction(walls: readonly WallRow[]): InteractionSource | null {
   const f = walls.find((w) => w.pier?.flexure)?.pier?.flexure;
   if (!f || !f.states.length) return null;
-  return { kind: 'pier', combos: f.states.map(({ combo, ...state }) => ({ combo, state })), open: () => pierCapacity(f.section) };
+  return { kind: 'pier', combos: f.states.map(({ combo, ...state }) => ({ combo, state })), open: () => pierCapacity(f.section), shape: () => pierShape(f.section) };
 }
 
 export interface Picked { at: number; combo: string }
@@ -38,7 +51,7 @@ export function chosenAt(s: Pick<InteractionSource, 'combos'>, picked: Picked | 
   return at >= 0 ? at : worstState(s.combos.map((c) => c.state));
 }
 
-function reading<T>(s: InteractionSource, f: (c: Capacity) => T): T | null {
+function reading<T>(s: Pick<InteractionSource, 'open'>, f: (c: Capacity) => T): T | null {
   const c = s.open();
   if (!c) return null;
   try { return f(c); } finally { c.free?.(); }
@@ -47,7 +60,7 @@ function reading<T>(s: InteractionSource, f: (c: Capacity) => T): T | null {
 const toPt = (p: PmPoint): Pt => ({ x: p.m, y: p.n });
 const ringPt = (p: MomentPoint): Pt => ({ x: p.mx, y: p.my });
 const holds = (s: ForceState) => s.ratio <= 1 + 1e-6;
-const pointsOf = (s: InteractionSource, f: (x: ForceState) => Pt): PlotPoint[] => s.combos.flatMap((c, at) => (c.state ? [{ ...f(c.state), at, ok: holds(c.state) }] : []));
+const pointsOf = (s: Pick<InteractionSource, 'combos'>, f: (x: ForceState) => Pt): PlotPoint[] => s.combos.flatMap((c, at) => (c.state ? [{ ...f(c.state), at, ok: holds(c.state) }] : []));
 
 /** The axial–moment curves that do not change with the combination chosen. */
 export function axialPlots(s: InteractionSource): Plot[] {
@@ -58,6 +71,39 @@ export function axialPlots(s: InteractionSource): Plot[] {
       { key: 'mx', x: 'Mx', y: 'N', line: axialCurve(c, 1, 0).map(toPt), points: pointsOf(s, (q) => ({ x: Math.abs(q.mx), y: q.n })) },
       { key: 'my', x: 'My', y: 'N', line: axialCurve(c, 0, 1).map(toPt), points: pointsOf(s, (q) => ({ x: Math.abs(q.my), y: q.n })) },
     ])) ?? [];
+}
+
+/** The curve of a metre of wall bent out of its plane, per metre. */
+export function stripPlot(s: InteractionSource): Plot | null {
+  const strip = s.strip;
+  return strip ? reading(strip, (c): Plot => ({ key: 'out', x: 'M', y: 'N', line: axialCurve(c, 1, 0).map(toPt), points: pointsOf(strip, (q) => ({ x: Math.abs(q.mx), y: q.n })) })) : null;
+}
+
+/** The surface every combination is read against; a wall alone bends in one plane and has none. */
+export const surfaceOf = (s: InteractionSource): Surface | null => (s.kind === 'wall' ? null : reading(s, (c) => interactionSurface(c)));
+
+/** The section at its strength under the axial force and in the direction of a combination. */
+export function stateAt(s: InteractionSource, at: number): SectionState | null {
+  const q = s.combos[at]?.state;
+  return q && Math.hypot(q.mx, q.my) > 1e-6 ? reading(s, (c) => c.state?.(q.n, q.mx, q.my) ?? null) : null;
+}
+
+export interface CompressedSide { side: 'left' | 'right' | 'bottom' | 'top'; at: number; state: SectionState }
+
+/** Each side of a section compressed in turn, under the combination that puts the neutral axis deepest on it. */
+export function compressedSides(s: InteractionSource): CompressedSide[] {
+  const turns = s.kind === 'wall'
+    ? [{ side: 'left', mx: 0, my: 1 }] as const
+    : [{ side: 'left', mx: 0, my: 1 }, { side: 'right', mx: 0, my: -1 }, { side: 'top', mx: 1, my: 0 }, { side: 'bottom', mx: -1, my: 0 }] as const;
+  return reading(s, (c) => turns.flatMap(({ side, mx, my }): CompressedSide[] => {
+    let worst: CompressedSide | null = null;
+    s.combos.forEach(({ state: q }, at) => {
+      if (!q || (s.kind !== 'wall' && q.mx * mx + q.my * my <= 1e-6)) return;
+      const state = c.state?.(q.n, mx, my);
+      if (state && (!worst || state.c > worst.state.c)) worst = { side, at, state };
+    });
+    return worst ? [worst] : [];
+  })) ?? [];
 }
 
 /** What is drawn at the chosen combination: the moments the section carries at its axial force and, of a pier, the curve in its own direction. */

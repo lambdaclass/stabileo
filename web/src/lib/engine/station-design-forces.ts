@@ -144,7 +144,7 @@ interface EndGeometry {
    * support's extent: the column's axis stands `shift` m along the beam, into the span, from the
    * beam's axis end. Absent, both are on the node — the centroidal convention, assumed.
    */
-  insertion?: { shift: number };
+  insertion?: { shift: number; /** From the beam's axis end to the column's far face, away from the span (m); negative where the whole column stands inside the span. */ outer: number };
 }
 
 /** Computed beam critical section geometry for both ends. */
@@ -252,7 +252,7 @@ export function computeBeamCriticalSections(
       const tCritShear = tFace + d / L; // critical section at d from face
       return {
         tFace: +tFace.toFixed(4), tCritShear: Math.min(+tCritShear.toFixed(4), 0.4), source: bestSource, halfDepth: face,
-        ...(moved ? { insertion: { shift: +shift.toFixed(6) } } : {}),
+        ...(moved ? { insertion: { shift: +shift.toFixed(6), outer: +(bestHalfDepth - shift).toFixed(6) } } : {}),
       };
     }
 

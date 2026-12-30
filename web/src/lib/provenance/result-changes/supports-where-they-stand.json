@@ -1,0 +1,53 @@
+{
+  "id": "supports-where-they-stand",
+  "date": "2026-12-29",
+  "prs": [
+    3175
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "membersOffTheirNodes"
+    ]
+  },
+  "title": {
+    "en": "Columns, walls and beams set off their nodes",
+    "es": "Columnas, tabiques y vigas corridos de sus nudos",
+    "pt": "Pilares, paredes e vigas deslocados dos seus nós",
+    "de": "Stützen, Wände und Träger neben ihren Knoten",
+    "fr": "Poteaux, voiles et poutres décalés de leurs nœuds",
+    "hu": "Csomópontjuktól eltolt oszlopok, falak és gerendák",
+    "tr": "Düğümlerinden kaydırılmış kolonlar, perdeler ve kirişler",
+    "it": "Pilastri, pareti e travi spostati dai loro nodi",
+    "nl": "Kolommen, wanden en balken naast hun knopen",
+    "zh": "偏离节点的柱、墙和梁",
+    "ru": "Колонны, стены и балки, смещённые от узлов",
+    "id": "Kolom, dinding, dan balok yang bergeser dari nodenya",
+    "ja": "節点からずらした柱・壁・梁",
+    "vi": "Cột, vách và dầm lệch khỏi nút",
+    "ko": "절점에서 벗어난 기둥, 벽체, 보",
+    "pl": "Słupy, ściany i belki odsunięte od węzłów"
+  },
+  "explanation": {
+    "en": "A rectangular column held flush with the slab's edge, or by a fixed point other than its center, was moved by half its other side. The concrete sheets also read each support as centered on its node: a beam ending at an edge column could count up to twice the anchorage length it has, and the footings and the slab strips there were measured from the node. Solve again, and check the beam ends, the slabs and the footings along the edges of the building.",
+    "es": "Una columna rectangular alineada con el borde de la losa, o por un punto fijo que no es su centro, se corría la mitad de su otro lado. Las planillas de hormigón además leían cada apoyo centrado en su nudo: una viga que termina en una columna de borde podía contar hasta el doble del largo de anclaje que tiene, y las bases y las fajas de losa se medían desde el nudo. Volvé a calcular y revisá los extremos de las vigas, las losas y las bases en los bordes del edificio.",
+    "pt": "Um pilar retangular alinhado com a borda da laje, ou por um ponto fixo que não é o seu centro, era deslocado metade do seu outro lado. As planilhas de concreto também liam cada apoio centrado no seu nó: uma viga que termina num pilar de borda podia contar até o dobro do comprimento de ancoragem que tem, e as sapatas e as faixas de laje eram medidas a partir do nó. Calcule novamente e revise as extremidades das vigas, as lajes e as sapatas nas bordas do edifício.",
+    "de": "Eine rechteckige Stütze, die bündig mit dem Deckenrand oder an einem anderen Festpunkt als ihrer Mitte gehalten wird, wurde um die Hälfte ihrer anderen Seite verschoben. Die Betonblätter lasen außerdem jedes Auflager mittig auf seinem Knoten: Ein Träger, der an einer Randstütze endet, konnte bis zum Doppelten seiner vorhandenen Verankerungslänge ansetzen, und Fundamente und Deckenstreifen wurden dort vom Knoten aus gemessen. Berechnen Sie erneut und prüfen Sie die Trägerenden, die Decken und die Fundamente an den Gebäuderändern.",
+    "fr": "Un poteau rectangulaire aligné sur le bord de la dalle, ou tenu par un point fixe autre que son centre, était déplacé de la moitié de son autre côté. Les feuilles béton lisaient aussi chaque appui centré sur son nœud : une poutre qui s'arrête sur un poteau de rive pouvait compter jusqu'au double de la longueur d'ancrage dont elle dispose, et les semelles et les bandes de dalle y étaient mesurées depuis le nœud. Relancez le calcul et vérifiez les extrémités des poutres, les dalles et les semelles en rive du bâtiment.",
+    "hu": "A födém szélével egy síkban vagy nem a közepén rögzített téglalap oszlop a másik oldalának felével tolódott el. A betonlapok emellett minden támaszt a csomópontra központosítva olvastak: a szélső oszlopnál végződő gerenda a meglévő lehorgonyzási hossz akár kétszeresét is számíthatta, és ott az alapokat és a födémsávokat a csomóponttól mértük. Számítson újra, és ellenőrizze a gerendavégeket, a födémeket és az alapokat az épület szélein.",
+    "tr": "Döşeme kenarına ya da merkezi dışındaki bir sabit noktaya hizalanan dikdörtgen kolon, diğer kenarının yarısı kadar kaydırılıyordu. Beton sayfaları ayrıca her mesnedi düğümünde ortalanmış okuyordu: kenar kolonda biten bir kiriş, sahip olduğu ankraj boyunun iki katına kadarını sayabiliyordu; oradaki temeller ve döşeme şeritleri de düğümden ölçülüyordu. Yeniden çözün ve bina kenarlarındaki kiriş uçlarını, döşemeleri ve temelleri kontrol edin.",
+    "it": "Un pilastro rettangolare a filo del bordo della soletta, o tenuto da un punto fisso diverso dal suo centro, veniva spostato di metà dell'altro lato. I fogli del calcestruzzo leggevano inoltre ogni appoggio centrato sul suo nodo: una trave che termina su un pilastro di bordo poteva contare fino al doppio della lunghezza di ancoraggio che ha, e lì i plinti e le strisce di soletta erano misurati dal nodo. Ricalcola e controlla le estremità delle travi, le solette e i plinti lungo i bordi dell'edificio.",
+    "nl": "Een rechthoekige kolom die gelijk ligt met de vloerrand, of op een ander vast punt dan zijn midden, werd over de helft van zijn andere zijde verplaatst. De betonbladen lazen elke steun bovendien als gecentreerd op zijn knoop: een balk die bij een randkolom eindigt kon tot het dubbele van zijn verankeringslengte meetellen, en funderingen en vloerstroken werden daar vanaf de knoop gemeten. Bereken opnieuw en controleer de balkeinden, de vloeren en de funderingen langs de randen van het gebouw.",
+    "zh": "与楼板边缘对齐、或以非中心固定点定位的矩形柱，此前按其另一边长的一半移动。混凝土计算表还把每个支座当作以节点为中心：止于边柱的梁可能计入多达实际两倍的锚固长度，该处的基础和板带也从节点量起。请重新计算，并检查建筑边缘处的梁端、楼板和基础。",
+    "ru": "Прямоугольная колонна, выровненная по краю плиты или по фиксированной точке не в её центре, смещалась на половину другой стороны. Листы по бетону также считали каждую опору центрированной на узле: балка, заканчивающаяся на крайней колонне, могла учитывать до двойной длины анкеровки от имеющейся, а фундаменты и полосы плит там отмерялись от узла. Выполните расчёт заново и проверьте концы балок, плиты и фундаменты по краям здания.",
+    "id": "Kolom persegi panjang yang rata dengan tepi pelat, atau ditahan pada titik tetap selain pusatnya, digeser sejauh setengah sisi lainnya. Lembar beton juga membaca setiap tumpuan seolah berpusat di nodenya: balok yang berakhir di kolom tepi dapat menghitung hingga dua kali panjang penyaluran yang dimilikinya, dan di sana fondasi serta jalur pelat diukur dari node. Hitung ulang dan periksa ujung balok, pelat, dan fondasi di sepanjang tepi bangunan.",
+    "ja": "スラブの縁に揃えた、または中心以外の固定点で位置決めした長方形の柱は、もう一方の辺の半分だけ動かされていました。またコンクリートのシートは各支点を節点中心とみなしていたため、外周の柱で終わる梁は実際の最大2倍の定着長さを数えることがあり、基礎とスラブの帯もそこでは節点から測っていました。再計算し、建物の外周の梁端、スラブ、基礎を確認してください。",
+    "vi": "Cột chữ nhật đặt phẳng với mép sàn, hoặc giữ tại điểm cố định không phải tâm, bị dịch đi một nửa cạnh còn lại. Các bảng bê tông cũng coi mỗi gối nằm giữa nút: dầm kết thúc tại cột biên có thể tính tới gấp đôi chiều dài neo thực có, còn móng và dải sàn ở đó được đo từ nút. Hãy tính lại và kiểm tra đầu dầm, sàn và móng dọc theo các mép công trình.",
+    "ko": "슬래브 가장자리에 맞추거나 중심이 아닌 고정점으로 배치한 직사각형 기둥이 다른 변의 절반만큼 이동되었습니다. 콘크리트 시트도 모든 지점을 절점 중심으로 읽었습니다. 외곽 기둥에서 끝나는 보는 실제의 최대 두 배까지 정착 길이를 계산할 수 있었고, 그곳의 기초와 슬래브 띠도 절점에서부터 측정되었습니다. 다시 해석하고 건물 외곽의 보 단부, 슬래브, 기초를 확인하세요.",
+    "pl": "Słup prostokątny zlicowany z krawędzią płyty albo trzymany w punkcie stałym innym niż środek był przesuwany o połowę drugiego boku. Arkusze żelbetowe czytały też każdą podporę jako wyśrodkowaną na węźle: belka kończąca się na słupie skrajnym mogła liczyć do dwukrotności posiadanej długości zakotwienia, a fundamenty i pasma płyt były tam mierzone od węzła. Oblicz ponownie i sprawdź końce belek, płyty i fundamenty przy krawędziach budynku."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-supports-where-they-stand.md",
+    "heading": "Columns, walls and beams set off their nodes"
+  }
+}
