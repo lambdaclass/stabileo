@@ -28,11 +28,14 @@ export function withoutEquilibrium(): number {
 }
 
 /**
- * The project's steel was checked with the stability analysis and none has been run since it was opened: a run is not
- * saved, and what it found, a structure without equilibrium among it, is not known until it is run again.
+ * The project's steel is checked with the stability analysis and none describes the model as it stands: a run is not saved,
+ * and an edit leaves it behind. What it would find, a structure without equilibrium among it, is not known until it is run again.
  */
-export const stabilityDue = (): boolean =>
-  usesNbrStability() && designData().steelSheets?.stability === true && !(directAnalysis.settings.method === 'nbr8800' && directAnalysis.result);
+export function stabilityDue(): boolean {
+  if (!usesNbrStability()) return false;
+  const own = directAnalysis.settings.method === 'nbr8800';
+  return own && directAnalysis.result ? !directAnalysis.fresh : designData().steelSheets?.stability === true;
+}
 
 /** Run the stability analysis and leave in the project that its steel is checked with it. It is a record of the run, not an edit to undo. */
 export async function runStability(): Promise<void> {
@@ -41,7 +44,7 @@ export async function runStability(): Promise<void> {
   if (directAnalysis.result) rememberStability();
 }
 
-/** Write the record again where an undo took it back. */
+/** Write the record where the project lost it. */
 export function rememberStability(): void {
   if (!usesNbrStability() || directAnalysis.settings.method !== 'nbr8800' || !directAnalysis.result || designData().steelSheets?.stability) return;
   const stored = storedDesignData();
@@ -50,8 +53,9 @@ export function rememberStability(): void {
 
 /** Why nothing verifies under NBR 8800 as its stability analysis stands, or null. */
 export function stabilityHold(): EngineMessage | null {
+  if (stabilityDue()) return { key: 'nbr88.stab.again' };
   const n = withoutEquilibrium();
-  return n ? { key: 'direct.unstable', params: { n } } : stabilityDue() ? { key: 'nbr88.stab.again' } : null;
+  return n ? { key: 'direct.unstable', params: { n } } : null;
 }
 
 /** The rows of a member held by `why`: what passed on forces that do not stand is left unread, without a ratio; what failed on them stays. */

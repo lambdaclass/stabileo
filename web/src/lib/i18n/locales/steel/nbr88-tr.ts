@@ -49,7 +49,7 @@ export default nbr88Texts({
   stabUsed: "Kontrol bu kuvvetleri okur.",
   stabNone: "Kontrol, 4.10.7'deki fiktif yükler olmadan mevcut analizi okur.",
   stabUnstable: "Bir kombinasyonun ikinci mertebe dengesi yok (NBR 8800, 4.10): kontrol için kesit tesiri bulunmuyor.",
-  stabAgain: "Bu projenin çeliği NBR 8800 stabilite analiziyle (4.10) kontrol edilir; proje açıldığından beri bu analiz çalıştırılmadı. Çalıştırmak için çelik föyünü kontrol edin.",
+  stabAgain: "Bu projenin çeliği NBR 8800 stabilite analiziyle (4.10) kontrol edilir ve modelin şu anki hali için böyle bir analiz yok. Çalıştırmak için çelik föyünü kontrol edin.",
   crippling: 'Kolon gövdesinde buruşma',
   webBuckling: 'Kolon gövdesinin basınç altında burkulması',
   baseFriction: 'Levha altında sürtünme',

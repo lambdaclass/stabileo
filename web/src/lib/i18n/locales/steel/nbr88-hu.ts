@@ -49,7 +49,7 @@ export default nbr88Texts({
   stabUsed: "Az ellenőrzés ezeket az igénybevételeket olvassa.",
   stabNone: "Az ellenőrzés a meglévő számítást olvassa, a 4.10.7 fiktív erői nélkül.",
   stabUnstable: "Valamelyik kombinációnak nincs másodrendű egyensúlya (NBR 8800, 4.10): nincs igénybevétel az ellenőrzéshez.",
-  stabAgain: "A projekt acélját az NBR 8800 stabilitási számításával (4.10) ellenőrizzük, amely a megnyitás óta nem futott le. A futtatáshoz ellenőrizze az acéllapot.",
+  stabAgain: "A projekt acélját az NBR 8800 stabilitási számításával (4.10) ellenőrizzük, és a modell jelenlegi állapotára nincs ilyen számítás. A futtatáshoz ellenőrizze az acéllapot.",
   crippling: 'Az oszlopgerinc beroppanása',
   webBuckling: 'Az oszlopgerinc nyomott horpadása',
   baseFriction: 'Súrlódás a lemez alatt',

@@ -6,6 +6,8 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { runGlobalSolve } from '../../engine/live-calc';
 import { initSolver } from '../../engine/wasm-solver';
 import { PROFILE_FAMILIES, profileToSectionFull } from '../../data/steel-profiles';
+import { t } from '../../i18n';
+import { seniorReviewWithSheet } from '../../review/senior-review';
 import { checkerFor } from '../../steel-sheets/checkers';
 import { historyStore, modelStore, resultsStore, uiStore, verificationStore } from '..';
 import { storedDesignData } from '../design-data';
@@ -95,6 +97,58 @@ describe('a project checked with the stability analysis of NBR 8800, opened agai
     await reopened(); await steelSheets.verify();
     expect(group().verdict).toBe('incomplete');
     expect(checkerFor('nbr8800-2024').prepare([e])).toBeNull();
+  });
+
+  it('an edit leaves the analysis behind: nothing reads the ordinary forces as verified, and checking again runs it', async () => {
+    const e = await cantilever(90, 2); await solve(); await runNbrStability(); runSteelCheck();
+    expect([group().verdict, stabilityHold()]).toEqual(['ok', null]);
+    modelStore.removeLoad(modelStore.loads[0]!.data.id);
+    modelStore.addNodalLoad3D(modelStore.elements.get(e)!.nodeJ, 1, 0, -250, 0, 0, 0, 1);
+    await solve();
+    expect(stabilityHold()).toEqual({ key: 'nbr88.stab.again' });
+    runSteelCheck();
+    expect(verificationStore.memberVerdict(e).status).not.toMatch(/^(ok|warn)$/);
+    expect(checkerFor('nbr8800-2024').prepare([e])).toBeNull();
+    const held = (await seniorReviewWithSheet()).items.find((i) => i.key === 'steel-stability');
+    expect(held).toMatchObject({ status: 'pending', title: t('nbr88.stab.again'), elementIds: [e] });
+    await steelSheets.verify();
+    expect(directAnalysis.fresh).toBe(true);
+    expect([group().verdict, stabilityHold()?.key]).toEqual(['incomplete', 'direct.unstable']);
+  });
+
+  it('a correction ends on the stability analysis of the profiles it wrote', async () => {
+    await cantilever(90, 16.3); await solve(); await runNbrStability();
+    await steelSheets.correctFailing();
+    expect(directAnalysis.fresh).toBe(true);
+    const after = [group().verdict, group().ratio?.toFixed(6)];
+    expect(after[0]).toBe('ok');
+    await steelSheets.verify();
+    expect([group().verdict, group().ratio?.toFixed(6)]).toEqual(after);
+  });
+
+  it('what the other steel check read before the analysis is read again on it', async () => {
+    const e = await cantilever(90, 2); await solve(); await runNbrStability();
+    await reopened();
+    runSteelCheck();
+    const ordinary = verificationStore.steelMap.get(e)!.Muz;
+    await steelSheets.verify();
+    const read = verificationStore.steelMap.get(e)!.Muz;
+    expect(read).not.toBe(ordinary);
+    runSteelCheck();
+    expect(verificationStore.steelMap.get(e)!.Muz).toBe(read);
+  });
+
+  it('undoing something else does not take the record out of the file', async () => {
+    await cantilever(250, 1); await solve();
+    historyStore.clear();
+    modelStore.saveView('A', { x: 1, y: 1, z: 1 }, { x: 0, y: 0, z: 0 });
+    await runNbrStability();
+    historyStore.undo();
+    expect(storedDesignData().steelSheets?.stability).toBe(true);
+    historyStore.redo();
+    expect(storedDesignData().steelSheets?.stability).toBe(true);
+    await reopened();
+    expect(stabilityDue()).toBe(true);
   });
 
   it('asks nothing of a project that never ran it, nor of another code', async () => {
