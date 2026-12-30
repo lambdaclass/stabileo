@@ -11,8 +11,11 @@
    * typed is not rewritten under the cursor. `nullable`: an empty field is `null`, the default the
    * placeholder names (a J value left empty is the I value).
    */
+  import { untrack } from 'svelte';
   import { uiStore } from '../../../lib/store/ui.svelte';
-  import { toDisplay, fromDisplay, unitLabel, type Quantity } from '../../../lib/utils/units';
+  import { projectSetup } from '../../../lib/store/project-setup.svelte';
+  import { unitLabel, type Quantity } from '../../../lib/utils/units';
+  import { typedValue, unitInputText } from '../../../lib/utils/unit-input';
   import { parseDecimal } from '../../../lib/utils/numeric-input';
 
   interface Props {
@@ -51,18 +54,22 @@
   }: Props = $props();
 
   const system = $derived(uiStore.unitSystem);
-  const fmt = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? '' : String(+toDisplay(v, quantity, system).toPrecision(6)));
+  const fmt = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? '' : unitInputText(v, quantity, system));
 
   let focused = $state(false);
   let text = $state('');
+  /** The value the field showed when it was entered. */
+  let kept: number | null | undefined;
   // What the value says, written into the field whenever the reader is not typing in it.
   $effect(() => { const s = invalidText ?? fmt(value); if (!focused) text = s; });
+  // What was being typed was meant for another project, or in other units: it is dropped, never read as this one's.
+  $effect(() => { void projectSetup.visit; void system; untrack(() => { kept = value; text = invalidText ?? fmt(value); }); });
 
   /** The SI value the text reads, `null` for an empty nullable field, or `undefined` when it does not read. */
   function parse(raw: string): number | null | undefined {
     if (raw.trim() === '') return nullable ? null : undefined;
     const v = parseDecimal(raw);
-    const si = v === null ? NaN : fromDisplay(v, quantity, system);
+    const si = v === null ? NaN : typedValue(v, kept, quantity, system);
     if (!Number.isFinite(si) || (min !== undefined && si < min) || (max !== undefined && si > max) || (above !== undefined && si <= above)) return undefined;
     return si;
   }
@@ -79,6 +86,7 @@
       return;
     }
     value = si as T;
+    kept = si;
     text = fmt(si);
     onchange?.(si as T);
   }
@@ -86,7 +94,7 @@
 
 <span class="qi {wrap}">
   <input type="text" inputmode="decimal" class={cls} value={text} {placeholder} {disabled} {title} aria-label={ariaLabel} aria-describedby={describedBy}
-    onfocus={() => (focused = true)}
+    onfocus={() => { focused = true; kept = value; }}
     onblur={() => (focused = false)}
     oninput={(e) => input(e.currentTarget)}
     onchange={(e) => leave(e.currentTarget)}

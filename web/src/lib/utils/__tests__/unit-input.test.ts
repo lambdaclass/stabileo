@@ -3,8 +3,8 @@
  * shows, and what a typed text hands back.
  */
 import { describe, it, expect } from 'vitest';
-import { unitInputText, unitInputCommit, keepTypedNumber } from '../unit-input';
-import { toDisplay, fromDisplay } from '../units';
+import { unitInputText, unitInputCommit, keepTypedNumber, typedValue } from '../unit-input';
+import { toDisplay, fromDisplay, type UnitSystem } from '../units';
 
 describe('a coordinate keeps its millimetre in the field', () => {
   it('however far the node is from the origin', () => {
@@ -75,5 +75,19 @@ describe('the load toolbar keeps the number typed when the load changes kind', (
     expect(keepTypedNumber(-10, null, 'force', 'Imperial')).toBe(-10);
     // kN, kN/m and kN·m are the same figure: nothing to convert in SI.
     expect(keepTypedNumber(-10, 'force', 'distributedLoad', 'SI')).toBe(-10);
+  });
+});
+
+describe('typedValue', () => {
+  const systems: UnitSystem[] = ['SI', 'SImm', 'MKS', 'Imperial'];
+  it('is the very value the field showed when the same figure is typed again', () => {
+    for (const system of systems) for (const v of [1 / 3, 12.3456789, -7.123456789, 1e-7, 98765.4321]) {
+      expect(typedValue(Number(unitInputText(v, 'force', system)), v, 'force', system)).toBe(v);
+    }
+  });
+  it('reads any other figure in the unit shown', () => {
+    expect(typedValue(250, 1 / 3, 'distributedLoad', 'MKS')).toBe(fromDisplay(250, 'distributedLoad', 'MKS'));
+    expect(typedValue(5, null, 'force', 'SI')).toBe(5);
+    expect(typedValue(5, NaN, 'force', 'SI')).toBe(5);
   });
 });

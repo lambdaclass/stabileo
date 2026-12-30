@@ -9,6 +9,7 @@
    * Which view sits in the corner window, and what member labels read, are this reader's.
    */
   import { modelStore, uiStore } from '../../lib/store';
+  import { unitQ } from '../../lib/store/display-units.svelte';
   import { t, tp } from '../../lib/i18n';
   import { viewState, viewVisibility, MEMBER_LABELS, type MemberLabel } from '../../lib/store/view-state.svelte';
   import ViewCubeIcon, { type CubeFace } from './ViewCubeIcon.svelte';
