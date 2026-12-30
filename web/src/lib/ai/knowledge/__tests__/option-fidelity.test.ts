@@ -234,6 +234,30 @@ describe('what the brief asks and the models do not carry', () => {
 });
 
 describe('the objective and the first button', () => {
+  const web = (a: Alternative) => { const p = a.spec.params as TrussParams & Partial<ShedParams>, truss = (p.truss ?? p) as TrussParams; return [truss.kind, truss.webPattern]; };
+
+  it('"optimize" works on the option the first button builds, by weight and by joints', () => {
+    const heavy = parseBrief({ kind: 'shed', span_m: 45, length_m: 90 }), few = parseBrief({ kind: 'shed', span_m: 20, length_m: 30, clear_height_m: 6, spacing_m: 6, live_load: 1, dead_load: 0.35, objective: 'joints' });
+    for (const b of [heavy, few]) {
+      const k = knowledgeFor(b, S275);
+      expect(optionToUse(k.alternatives, b.objective).index, b.objective).toBeGreaterThan(0);
+      for (const o of optimizeAlternatives(b, k)) expect(web(o), b.objective).toEqual(web(used(k, b)));
+    }
+  });
+
+  it('outside the study, the option built meanwhile is the lightest at its starting profiles, as the card says', () => {
+    const b = parseBrief({ kind: 'shed', span_m: 20, length_m: 30, site: { place: 'Rosario', wind_speed_m_s: 50, seismic_zone: 1 } }), k = knowledgeFor(b, S275);
+    expect(k.alternatives.every((a) => a.source === 'rules')).toBe(true);
+    expect(used(k, b).startingKgM2).toBe(Math.min(...k.alternatives.map((a) => a.startingKgM2!)));
+    expect(optionToUse(k.alternatives, 'weight').settled).toBe(false);
+  });
+
+  it('the profiles assumed of a draft name the bottom chord\'s own', () => {
+    const b = truss({ span_m: 36, live_load: 2 }), { spec } = used(knowledgeFor(b, S275), b);
+    expect(Object.values(spec.profiles)).not.toContain(spec.bottomChord);
+    expect(generatedAssumptions(spec, '', '').find((a) => a.key === 'profiles')!.value.split(', ')).toContain(spec.bottomChord);
+  });
+
   it('joints are counted on the geometry; profiles and deflection wait for the comparison, and the card says so', () => {
     const options = knowledgeFor(truss({ span_m: 36, live_load: 1 }), S275).alternatives;
     const joints = options.map((a) => topologyOf(a.spec).nodes.length);

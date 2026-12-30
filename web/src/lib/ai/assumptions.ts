@@ -235,7 +235,7 @@ export function generatedAssumptions(g: GeneratedSpec, text: string, material: s
   } else {
     out.push({ key: 'structure', label: t('ai.as.structure'), value: t(`generator.structure.${g.generator}`), source: 'assistant' });
   }
-  const names = [...new Set(Object.entries(g.profiles).flatMap(([role, name]) => ((g.concrete && role === 'column') || g.varying?.[role as TaperedRole] ? [] : [name])))];
+  const names = [...new Set(Object.entries(g.profiles).flatMap(([role, name]) => ((g.concrete && role === 'column') || g.varying?.[role as TaperedRole] ? [] : [name])).concat(g.bottomChord ?? []))];
   out.push({ key: 'profiles', label: t('ai.as.profiles'), value: names.join(', '), source: g.profilesGiven.length ? 'assistant' : 'app' });
   out.push({ key: 'material', label: t('ai.as.material'), value: material, source: material && text.toLowerCase().includes(material.toLowerCase()) ? 'message' : g.gradeId !== projectAids().steelGrade ? 'assistant' : 'app' });
   out.push({ key: 'connections', label: t('ai.as.connections'), value: t('ai.as.connectionsValue'), source: 'app' });

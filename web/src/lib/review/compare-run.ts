@@ -25,7 +25,7 @@ import { t } from '../i18n';
 import type { CompareSpec } from '../ai/capabilities/compare';
 import type { GeneratedSpec } from '../ai/capabilities/parametric';
 import type { TrussParams } from '../engine/generators/truss-topology';
-import { hasRoof, roofDeflectionN } from './roof-deflection';
+import { hasRoof, roofDeflectionN, wholeDivisor } from './roof-deflection';
 
 /** Why the steel sheet could not size an option: its profiles stay the generator's, unchecked. */
 export type Unsized = 'solveFailed' | 'withheld' | 'nothingChecked';
@@ -101,7 +101,7 @@ function optionDeflection(spec: GeneratedSpec, limit: number): OptionResult['def
     const rows = [...deflectionChecks().rows.values()];
     if (!rows.length) return null;
     const w = rows.reduce((a, b) => (b.check.ratio > a.check.ratio ? b : a));
-    return w.check.deltaTotal > 0 ? { n: Math.round(w.check.limitLength / w.check.deltaTotal), limit: w.check.limitDivisor } : null;
+    return w.check.deltaTotal > 0 ? { n: wholeDivisor(w.check.limitLength / w.check.deltaTotal), limit: w.check.limitDivisor } : null;
   } catch {
     return null;
   }

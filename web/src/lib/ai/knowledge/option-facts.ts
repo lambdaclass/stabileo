@@ -58,7 +58,8 @@ export function startingKgM2(spec: GeneratedSpec, topology: Topology = topologyO
  * The option the first button builds under an objective, and whether the objective is settled
  * before anything is computed. The studied options are weighed at their profiles, the joints
  * counted on their geometry; how many profiles sizing leaves and how much a roof deflects are known
- * by comparing only, and until then the lightest studied option stands.
+ * by comparing only, and until then the lightest studied option stands, or the lightest at its
+ * starting profiles where none was studied.
  */
 export function optionToUse(options: readonly Alternative[], objective: Objective): { index: number; settled: boolean } {
   const studied = options.map((a, index) => ({ a, index })).filter(({ a }) => a.source === 'atlas');
@@ -67,6 +68,6 @@ export function optionToUse(options: readonly Alternative[], objective: Objectiv
     const all = options.map((a, index) => weigh({ a, index })).sort((x, y) => x.joints - y.joints || x.kg - y.kg || x.index - y.index);
     return { index: all[0]?.index ?? 0, settled: true };
   }
-  const byWeight = studied.map(weigh).sort((x, y) => x.kg - y.kg || x.index - y.index);
-  return { index: byWeight[0]?.index ?? 0, settled: objective === 'weight' && byWeight.length > 0 };
+  const byWeight = (studied.length ? studied : options.map((a, index) => ({ a, index }))).map(weigh).sort((x, y) => x.kg - y.kg || x.index - y.index);
+  return { index: byWeight[0]?.index ?? 0, settled: objective === 'weight' && studied.length > 0 };
 }

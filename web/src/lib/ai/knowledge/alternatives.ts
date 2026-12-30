@@ -6,7 +6,7 @@ import { STEEL_SHEET_CODES } from '../../steel-sheets/codes';
 import { APP_SHAPE, queryTruss, type AppShape, type AtlasAnswer, type AtlasRow } from './atlas';
 import { queryPitched } from './pitched-atlas';
 import { depthOfInput, roofRise, shapeInput, shapeName, webName } from './shapes';
-import { enlarged, startingKgM2, unmodelledConditions, type Adaptation, type Unmodelled } from './option-facts';
+import { enlarged, optionToUse, startingKgM2, unmodelledConditions, type Adaptation, type Unmodelled } from './option-facts';
 import { gradeById } from '../../data/structural-grades';
 import { DEFAULT_BASIS, frameSpacing, roofProfiles, trussDepth, type DesignBasis } from './predimension';
 import { RULES, param, paramList } from './rules';
@@ -188,10 +188,10 @@ export function plainAlternative(b: KnowledgeBrief): Alternative {
   return { label, ...build(b, !sloped ? base : b.kind === 'shed' ? { ...base, truss: sloped } : { ...base, ...sloped }, {}, label, { tubeJoints: false }), source: 'plain', rules: [] };
 }
 
-/** "Optimize the proposal": the first option at the depths of its band, or a flatless shape at other frame spacings. */
+/** "Optimize the proposal": the option the first button builds at the depths of its band, or a flatless shape at other frame spacings. */
 export function optimizeAlternatives(b: KnowledgeBrief, k: Knowledge): Alternative[] {
   const code = (k.basis ?? DEFAULT_BASIS).steelCode;
-  const first = k.alternatives[0]!;
+  const first = k.alternatives[optionToUse(k.alternatives, b.objective).index]!;
   const input = first.call.input;
   const truss = (b.kind === 'shed' ? input.truss : input) as Record<string, unknown>;
   const { bottom_chord: bottomChord, ...starting } = (input.profiles ?? {}) as NonNullable<Starting> & { bottom_chord?: string };
