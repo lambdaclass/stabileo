@@ -4,7 +4,7 @@
  * stiffness there is reduced.
  */
 import { directAnalysis } from './direct-analysis.svelte';
-import { activePerCombo3D, stationDemandBasis } from './active-results';
+import { activePerCombo3D, solvedInSecondOrder, stationDemandBasis } from './active-results';
 import { steelSheetCode } from './steel-sheet-code';
 import type { JointCodeId } from '../connection/provisions';
 import type { CheckRow } from '../design-contract';
@@ -40,6 +40,9 @@ export function steelDemandBasis(): ReturnType<typeof stationDemandBasis> {
   const forces = basis.withheld ? null : stabilityForces();
   return forces ? { ...basis, perCombo: forces } : basis;
 }
+
+/** Whether the forces the steel design reads carry second-order effects. */
+export const secondOrderForces = (): boolean => stabilityForces() !== null || solvedInSecondOrder(steelDemandBasis().perCombo);
 
 /** The code the joints are designed by. */
 export const jointCode = (): JointCodeId => (usesNbrStability() ? 'nbr8800' : 'cirsoc301');
