@@ -26,7 +26,9 @@ async function google(page: Page, open: () => Promise<void>, email: string) {
   await open();
   const w = await popup;
   await w.locator('input[name=email]').fill(email);
+  const closed = w.waitForEvent('close');
   await w.getByRole('button').click();
+  await closed;
 }
 
 async function enter(page: Page, name: string) {
@@ -123,7 +125,10 @@ test('with the register down a person is told it is not finished, others keep sa
 
     const other = await browser.newPage();
     const seen = await enter(other, 'bystander');
+    await other.getByTestId('account-button').click();
+    await other.getByTestId('profile-delete-account').click();
     await expect.poll(() => seen.token).not.toBe('');
+    await other.getByTestId('delete-account-cancel').click();
     const saved = await request.post(`${API}/api/v1/projects`, { headers: { authorization: seen.token }, data: { name: 'Losa', app_mode: 'basic', content: gzipSync('{"version":"2.0"}').toString('base64') } });
     expect(saved.status(), await saved.text()).toBe(201);
     await other.close();
@@ -221,7 +226,7 @@ test('an administrator erases an account from its page, with a review and a clos
   }
   // It is not ordered again: the node finishes it, in the name of who ordered it.
   await expect.poll(() => count(`projects WHERE account_id = '${id}'`), { timeout: 60_000 }).toBe(0);
-  expect(count(`admin_actions WHERE action = 'privacy.execute' AND target_id = (SELECT id FROM privacy_requests WHERE reference = '${reference}')`)).toBe(1);
+  expect(count(`admin_actions WHERE action = 'privacy.execute' AND target_id = (SELECT id::text FROM privacy_requests WHERE reference = '${reference}')`)).toBe(1);
   await page.getByTestId('privacy-row').filter({ hasText: reference }).click();
   await expect(detail.getByTestId('privacy-status')).toHaveText('Needs review');
   expect(count(`projects WHERE account_id = '${id}'`)).toBe(0);
