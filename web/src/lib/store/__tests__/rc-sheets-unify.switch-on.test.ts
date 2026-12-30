@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { historyStore, modelStore } from '..';
 import { clearSheets, currentSheetRows, designSheets, refreshSheetEdits, sheetsRun } from '../rc-sheets-view.svelte';
-import { rcSheetsData, redesignerOf, setAdopted, setAdoptedOn } from '../rc-sheets.svelte';
+import { concreteOfRow, linePreviewOf, lineRedesignerOf, rcSheetsData, redesignerOf, setAdopted, setAdoptedOn, trialRowsSteps } from '../rc-sheets.svelte';
+import { makeFmt } from '../../rc-sheets/format';
 import { applyUnify, dropUnify, planUnify, sheetsUnify, toGiveBack } from '../rc-sheets-unify.svelte';
 import { barsKey, unifyItems } from '../../rc-sheets/unify';
 import { verifies } from '../../rc-sheets/types';
@@ -56,6 +57,32 @@ describe('like members of a building on one arrangement', () => {
     expect(sheetsUnify.plan!.adopted[mine.key]).toBeUndefined();
     setAdopted(mine.key, null);
     expect(applyUnify()).toBe(false);
+    await refreshSheetEdits();
+  }, 180_000);
+
+  it('while it runs and after, a row edited is designed again with its own bars and concrete, not the trial\'s', async () => {
+    const rows = sheetsRun.rows!, col = rows.column[0]!, beam = rows.line[0]!;
+    const redo = redesignerOf(col.key), line = lineRedesignerOf(beam.group), look = linePreviewOf(beam.key), fc = concreteOfRow(col.key);
+    expect([redo, line, look, fc].every((x) => x !== undefined)).toBe(true);
+    const trial = trialRowsSteps(makeFmt(','), Object.fromEntries(rows.column.map((c) => [c.key, { ...c.adopted, corner: 32, tieSpacing: 0.05 }])));
+    let steps = 0;
+    for (let s = trial.next(); !s.done; s = trial.next()) {
+      steps++;
+      expect([redesignerOf(col.key), lineRedesignerOf(beam.group), linePreviewOf(beam.key), concreteOfRow(col.key)]).toEqual([redo, line, look, fc]);
+    }
+    expect(steps).toBeGreaterThan(10);
+
+    const paused = trialRowsSteps(makeFmt(','), {});
+    for (let k = 0; k < steps - 3; k++) paused.next();
+    setAdopted(col.key, { ...col.adopted, corner: 25 });
+    await refreshSheetEdits();
+    const newer = redesignerOf(col.key), newerLine = lineRedesignerOf(beam.group);
+    paused.return(undefined as never);
+    expect(newer).toBeDefined();
+    expect(newer).not.toBe(redo);
+    expect(redesignerOf(col.key)).toBe(newer);
+    expect(lineRedesignerOf(beam.group)).toBe(newerLine);
+    setAdopted(col.key, null);
     await refreshSheetEdits();
   }, 180_000);
 
