@@ -6,13 +6,10 @@ import { initSolver } from '../../engine/wasm-solver';
 import { parseWorkbook } from '../../excel-import/parse';
 import { materialize, type WorkbookPart, type WorkbookSheet } from '../workbook-cells';
 import { partInUnits, rowsInUnits } from '../table-units';
-import { systemOf, type UnitChoice } from '../../utils/unit-choice';
-import { EVERY_PAIR, worth } from '../../utils/__tests__/reference-units';
+import { systemOf } from '../../utils/unit-choice';
+import { EVERY_PAIR, OTHER_CHOICES, worth } from '../../utils/__tests__/reference-units';
 
-const CHOICES: UnitChoice[] = [
-  { system: 'SImm' }, { system: 'MKS' }, { system: 'Imperial' }, { system: 'SI', force: 'kgf' }, { system: 'SI', length: 'cm', force: 'N' }, { system: 'SI', length: 'in', force: 'lbf' },
-  { system: 'SI', length: 'ft', force: 'kN' }, { system: 'MKS', per: { areaLoad: 'psf', stress: 'psi', springK: 'kN/mm', temperature: '°F', density: 'kgf/m³' } },
-];
+const CHOICES = OTHER_CHOICES;
 const NOT_A_UNIT = new Set(['rad', 'deg', '°', '%', 'Hz', 's', 'kg', 't', 'g', '-', '°C', '°F', 'm/s²']);
 const unitIn = (h: unknown) => /[[(]([^()[\]]+)[\])]$/.exec(String(h))?.[1];
 

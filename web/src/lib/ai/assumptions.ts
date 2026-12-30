@@ -8,6 +8,7 @@ import { projectAids } from './project-aids';
 import { editedIn, localNumber, roundedAs, said, saidIn, sizesSaid } from './said-units';
 import { uiStore } from '../store/ui.svelte';
 import { toDisplay, unitLabel } from '../utils/units';
+import { FOOT_M, KIP_KN, LBF_KN, TF_KN } from '../utils/unit-atoms';
 import type { ShedParams } from '../engine/generators/shed';
 import type { TrussParams } from '../engine/generators/truss-topology';
 import { FOOTBRIDGE_DEFLECTION_N, FOOTBRIDGE_MIN_FREQUENCY_HZ, type FootbridgeParams } from '../engine/generators/footbridge';
@@ -74,7 +75,7 @@ export function lengthMentioned(text: string, ...metres: number[]): boolean {
   return metres.every((v) => written.some((n) => (n.metric ? Math.abs(n.value - v) < 1e-6 * Math.max(1, Math.abs(v)) : roundedAs(n.value, v))));
 }
 
-const LOAD_UNIT: Record<string, number> = { kn: 1, kpa: 1, kgf: 0.00980665, kg: 0.00980665, tf: 9.80665, t: 9.80665, psf: 0.04788025898, ksf: 47.88025898 };
+const LOAD_UNIT: Record<string, number> = { kn: 1, kpa: 1, kgf: TF_KN / 1000, kg: TF_KN / 1000, tf: TF_KN, t: TF_KN, psf: LBF_KN / FOOT_M ** 2, ksf: KIP_KN / FOOT_M ** 2 };
 /** Whether a surface load is written in the text with its unit (kN/m², kPa, kgf/m², psf), so a bare "2 bays" does not count. */
 export function loadMentioned(text: string, v: number): boolean {
   return [...text.matchAll(/(\d+(?:[.,]\d+)?)\s*(?:(kn|kgf?|tf?)\s*\/\s*m(?:2|²)|(kpa|psf|ksf))/gi)].some((m) => {

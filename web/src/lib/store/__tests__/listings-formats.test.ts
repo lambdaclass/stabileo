@@ -18,6 +18,8 @@ import { toAoa, cellText } from '../../listings/listing';
 import type { StructuralGrid } from '../../model/grid';
 import * as wasmSolver from '../../engine/wasm-solver';
 import { stateSuiteLateral } from './suite-lateral';
+import { projectSetup } from '../project-setup.svelte';
+import { OTHER_CHOICES, worth } from '../../utils/__tests__/reference-units';
 
 beforeAll(async () => {
   await new Promise((r) => setTimeout(r, 0));
@@ -113,6 +115,36 @@ describe('each listing in each format, with the same content', () => {
     const b = listing('beams', 'es');
     expect(b.columns.map((c) => c.key)).toEqual(['member', 'check', 'ratio', 'article']);
     expect(b.rows.every((r) => String(r.check).includes('Shear'))).toBe(true);
+  });
+});
+
+describe('the listings in the project\'s units', () => {
+  it('say the same quantities, each by the unit of its column or its row, with bars in mm and mass in kg', () => {
+    project();
+    const UNITS = /^(m|m²|m³|kN|kN·m)$/, si = new Map(LISTING_IDS.map((id) => [id, listing(id, 'es')]));
+    let compared = 0;
+    try {
+      for (const c of OTHER_CHOICES) {
+        projectSetup.setUnits(c);
+        for (const [id, want] of si) {
+          const own = listing(id, 'es'), rowUnits = id === 'quantities';
+          expect(own.columns.map((x) => x.key), id).toEqual(want.columns.map((x) => x.key));
+          want.columns.forEach((col, j) => {
+            const mine = own.columns[j]!, measured = !!col.unit && UNITS.test(col.unit);
+            if (!measured && col.key !== 'index') expect(mine.unit, `${id} ${col.key}`).toBe(col.unit);
+            want.rows.forEach((row, i) => {
+              const v = row[col.key], got = own.rows[i]![col.key];
+              if (typeof v !== 'number') return;
+              const byRow = rowUnits && String(row.unit) !== 'kg' ? worth(String(own.rows[i]!.unit)) : 1, floor = worth(own.columns.find((x) => x.key === 'index')?.unit?.includes('ft²') ? 'ft²' : 'm²');
+              const factor = measured ? worth(mine.unit!) : !rowUnits ? 1 : col.key === 'index' ? byRow / floor : byRow;
+              expect(Math.abs((got as number) * factor - v * (measured ? worth(col.unit!) : 1)), `${id} ${col.key} in ${JSON.stringify(c)}: ${got} ${mine.unit} for ${v} ${col.unit}`).toBeLessThanOrEqual(1e-9 * Math.abs(v) + 1e-12);
+              compared++;
+            });
+          });
+        }
+      }
+    } finally { projectSetup.setUnits({ system: 'SI' }); }
+    expect(compared).toBeGreaterThan(500);
   });
 });
 

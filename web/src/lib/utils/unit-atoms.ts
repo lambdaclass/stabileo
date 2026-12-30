@@ -16,6 +16,7 @@ export type ForceUnit = (typeof FORCE_UNITS)[number];
 
 /** kN in a kilopound: 1 lbf = 4.4482216152605 N. */
 export const KIP_KN = 4.4482216152605;
+export const LBF_KN = 4.4482216152605e-3;
 /** kN in a tonne-force: 1 kgf = 9.80665 N. */
 export const TF_KN = 9.80665;
 export const INCH_M = 0.0254;

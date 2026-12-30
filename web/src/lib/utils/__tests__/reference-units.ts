@@ -49,6 +49,11 @@ export const anyChoice = (): fc.Arbitrary<UnitChoice> => fc.record({
 export const EVERY_PAIR: ReadonlyArray<UnitSystem> = [...new Set([
   ...UNIT_SYSTEMS, ...UNIT_OPTIONS.length.flatMap((length) => UNIT_OPTIONS.force.map((force) => systemOf({ system: 'SI', length, force } as UnitChoice))),
 ])];
+/** A handful that between them change every magnitude: the other quick systems, five pairs, and one with magnitudes of its own. */
+export const OTHER_CHOICES: readonly UnitChoice[] = [
+  { system: 'SImm' }, { system: 'MKS' }, { system: 'Imperial' }, { system: 'SI', force: 'kgf' }, { system: 'SI', length: 'cm', force: 'N' }, { system: 'SI', length: 'in', force: 'lbf' },
+  { system: 'SI', length: 'ft', force: 'kN' }, { system: 'MKS', per: { areaLoad: 'psf', stress: 'psi', springK: 'kN/mm', temperature: '°F', density: 'kgf/m³' } },
+];
 export const labelsOf = (c: UnitChoice): Record<string, string> => chosenUnits(c) as unknown as Record<string, string>;
 
 /** The number a cell of a report or a sheet reads, or null. */
