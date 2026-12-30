@@ -151,6 +151,14 @@ if (BUILD_FEATURES.proRcSheets) test.describe('@smoke The concrete sheets with n
     await expect(ws.getByTestId('rc-frame-item').first()).toBeAttached();
     await expect(ws.getByTestId('rc-frame-elevation').locator('.st-ok')).toHaveCount(0);
     await ws.getByTestId('rc-pane-view').selectOption('plan');
+    const divider = (await ws.getByTestId('rc-pane-divider').boundingBox())!;
+    await page.mouse.move(divider.x + divider.width / 2, divider.y + divider.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(5, divider.y + divider.height / 2, { steps: 6 });
+    await page.mouse.up();
+    await expect(states.first()).toBeHidden();
+    await expect(ws.getByTestId('code-combinations')).toBeVisible();
+    await ws.getByTestId('rc-unfold-main').click();
     await ws.getByTestId('rc-tab-schedule').click();
     const file = page.waitForEvent('download');
     await ws.getByTestId('rc-bbs-csv').click();
