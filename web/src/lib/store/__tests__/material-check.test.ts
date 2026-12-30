@@ -4,13 +4,18 @@
  * by `runMaterialChecks`; the CIRSOC 301 check leaves all three alone; the desk lists them with
  * their families; the memoria carries them with the cautious vocabulary.
  */
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { modelStore } from '../model.svelte';
 import { resultsStore } from '../results.svelte';
 import { uiStore } from '../ui.svelte';
 import '../index';
+import { publishUnfactored } from './unfactored-fixture';
 import { initSolver } from '../../engine/wasm-solver';
-import { materialCheckState, otherFamilyOf, runMaterialChecks } from '../material-check.svelte';
+import { materialCheckState, materialCheckSteps, otherFamilyOf, runMaterialChecks, type ChecksDone } from '../material-check.svelte';
+import * as otherCodes from '../../engine/design/other-codes/run';
+import { PRO_EXAMPLES } from '../../data/pro-examples';
+import { historyStore } from '../history.svelte';
+import { solveForDesign } from '../design-resize';
 import { runSteelVerification } from '../../engine/verification-service';
 import { deskMembers } from '../design-desk';
 import { regulationsStore } from '../regulations.svelte';
@@ -43,7 +48,7 @@ describe('other materials in the design', () => {
     modelStore.addNodalLoad3D(b, 2, 0, -15, 0, 0, 0);
     const r = modelStore.solve3D(false, false, true);
     if (!r || typeof r === 'string') throw new Error(String(r));
-    resultsStore.setResults3D(r);
+    publishUnfactored(r);
     return { col, beam, comp };
   }
 
@@ -103,7 +108,7 @@ describe('other materials in the design', () => {
       modelStore.updateElementMaterial(col, id);
       const r = modelStore.solve3D(false, false, true);
       if (!r || typeof r === 'string') throw new Error(String(r));
-      resultsStore.setResults3D(r);
+      publishUnfactored(r);
       patchDesignData({ timber: { wet: false, ...(humidity ? { humidity } : {}) } });
       runMaterialChecks();
       return materialCheckState.results.get(col)!;
@@ -148,5 +153,48 @@ describe('other materials in the design', () => {
       expect(r.rows.find((x) => x.titleKey === 'check.composite.contribution')!.ratio).toBeGreaterThan(0);
       expect(memoriaInput((k) => k, 'en').scope.find((x) => x.feature === 'mat.scope.composite')).toMatchObject({ code: 'nbr-8800', limitation: 'mat.scope.compositeNbr.limit' });
     } finally { useSteel(before); }
+  });
+
+  it('checked a member a step it gives what checking them at once gives, and the results stay as they were until the last step', () => {
+    model();
+    runMaterialChecks();
+    const whole = JSON.stringify([...materialCheckState.results]), before = materialCheckState.results;
+    const steps = materialCheckSteps(1), seen: ChecksDone[] = [];
+    for (let r = steps.next(); !r.done; r = steps.next()) { seen.push(r.value); expect(materialCheckState.results).toBe(before); }
+    expect(seen).toEqual([{ done: 0, total: 3 }, { done: 1, total: 3 }, { done: 2, total: 3 }]);
+    expect(materialCheckState.results).not.toBe(before);
+    expect(JSON.stringify([...materialCheckState.results])).toBe(whole);
+  });
+
+  it('the cold-formed members of a shed checked a few a step read as they do checked together', async () => {
+    modelStore.clear(); historyStore.clear();
+    await PRO_EXAMPLES.find((e) => e.id === 'pro-simple-shed')!.load();
+    expect(solveForDesign()).toBe(true);
+    expect(runMaterialChecks()).toEqual({ checked: 45 });
+    const byId = () => JSON.stringify([...materialCheckState.results].sort((p, q) => p[0] - q[0]));
+    const whole = byId();
+    expect(whole).toContain('"family":"coldFormed"');
+    const steps = materialCheckSteps(7), seen: number[] = [];
+    for (let r = steps.next(); !r.done; r = steps.next()) seen.push(r.value.done);
+    expect(seen).toEqual([0, 7, 14, 21, 28, 35, 42]);
+    expect(byId()).toBe(whole);
+  }, 120_000);
+
+  it('reads the forces of the members of the other materials only, and of none where the model has no such member', () => {
+    const { col, beam, comp } = model();
+    const steel = [...modelStore.materials.values()].find((m) => m.name === 'F-36')!.id, tube = [...modelStore.sections.values()].find((x) => x.name === 'RHS 200x8')!.id;
+    const strut = modelStore.addElement(modelStore.elements.get(col)!.nodeJ, modelStore.elements.get(comp)!.nodeI, 'frame');
+    modelStore.updateElementMaterial(strut, steel); modelStore.updateElementSection(strut, tube);
+    publishUnfactored(modelStore.solve3D(false, false, true) as never);
+    const read = vi.spyOn(otherCodes, 'memberContexts');
+    try {
+      expect(runMaterialChecks()).toEqual({ checked: 3 });
+      expect(read.mock.calls.map((c) => [...c[3]!])).toEqual([[col, beam, comp]]);
+      read.mockClear();
+      for (const id of [col, beam, comp]) modelStore.removeElement(id);
+      publishUnfactored(modelStore.solve3D(false, false, true) as never);
+      expect(runMaterialChecks()).toEqual({ checked: 0 });
+      expect(read).not.toHaveBeenCalled();
+    } finally { read.mockRestore(); }
   });
 });

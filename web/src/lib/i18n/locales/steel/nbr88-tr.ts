@@ -48,6 +48,7 @@ export default nbr88Texts({
   swayLarge: "Büyük yanal ötelenme: u₂/u₁ = {r}, 1,40'tan büyük; rijitlik %80 ve her kombinasyonda fiktif yükler. Yönetmelik ayrıntılı bir analiz ya da tasarımcının takdiriyle bunu ister.",
   stabUsed: "Kontrol bu kuvvetleri okur.",
   stabNone: "Kontrol, 4.10.7'deki fiktif yükler olmadan mevcut analizi okur.",
+  stabUnstable: "Bir kombinasyonun ikinci mertebe dengesi yok (NBR 8800, 4.10): kontrol için kesit tesiri bulunmuyor.",
   crippling: 'Kolon gövdesinde buruşma',
   webBuckling: 'Kolon gövdesinin basınç altında burkulması',
   baseFriction: 'Levha altında sürtünme',

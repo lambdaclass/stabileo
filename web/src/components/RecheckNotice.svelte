@@ -20,26 +20,11 @@
 
   function loadDetails() { return recheckStore.retry(); }
 
-  let reviewing = $state(false);
-  let readIt = $state(false);
-  const needsAcknowledgement = $derived(recheckStore.noticeOpen && !readIt);
-  $effect(() => {
-    void recheckStore.assessment;
-    readIt = false;
-  });
   let busy = $state(false);
   let dialog = $state<HTMLDivElement | null>(null);
 
-  const CHECK_GRACE_MS = 800;
-  let checkingLong = $state(false);
-  $effect(() => {
-    if (!recheckStore.pending) { checkingLong = false; return; }
-    const id = setTimeout(() => { checkingLong = true; }, CHECK_GRACE_MS);
-    return () => clearTimeout(id);
-  });
-
   const a = $derived(recheckStore.assessment);
-  const open = $derived((recheckStore.noticeOpen && (details || loadFailed || checkingLong)) || reviewing);
+  const open = $derived(recheckStore.reviewing);
   const regenerate = $derived(!!a?.changes.some((c) => concernsLoadBasis(c)));
   const resolve = $derived(!a || !a.changes.length || a.changes.some((c) => !concernsLoadBasis(c)));
   const changeLocale = (c: ResultChange) => registryLocale(i18n.locale, c.title, c.explanation);
@@ -56,7 +41,7 @@
     return x.analysis ? tp('recheck.advisoryAnalysis', vars) + (banner ? '.' : '') : tp('recheck.advisory', vars);
   };
 
-  // A safety notice belongs in the browser's top layer, above every app z-index.
+  // The browser's top layer, above every app z-index.
   // showModal also makes the desk and other background dialogs inert and restores
   // focus on close. Do not use the `open` attribute: it creates a non-modal dialog.
   function showNotice(node: HTMLDialogElement) {
@@ -66,46 +51,55 @@
   }
 
   function onKey(e: KeyboardEvent) {
-    // Escape is swallowed: the notice is dismissed by acknowledging it, not by a reflex.
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
     if (cycleTabWithin(dialog, e)) e.preventDefault();
   }
 
-  function acknowledge() {
-    if (!details || needsAcknowledgement) return;
+  /** Closing what changed is having read it; before it has loaded there is nothing to have read. */
+  function close() {
     recheckStore.acknowledge();
-    reviewing = false;
+    recheckStore.closeReview();
+  }
+
+  let closedStrips = $state.raw<ReadonlySet<string>>(new Set());
+  const strip = $derived(`${recheckStore.assessedId}:${bannerText}`);
+  function dismissStrip() {
+    closedStrips = new Set([...closedStrips, strip]);
+    if (!recheckStore.stale) recheckStore.acknowledge();
   }
 
   async function rerun() {
-    if (busy || !details || needsAcknowledgement) return;
+    if (busy || !details) return;
     busy = true;
-    recheckStore.acknowledge();
-    reviewing = false;
     try { await rerunAnalysisAndDesign(); } finally { busy = false; }
   }
-  const bannerText = $derived(!open && details && recheckStore.stale && a
-    ? openAdvisories.length
+  const bannerText = $derived(open || !a ? null
+    : loadFailed ? t('recheck.loadFailed')
+    : !details ? null
+    : !recheckStore.stale ? (recheckStore.noticeOpen ? tp('recheck.bannerSolved', { n: a.changes.length + a.advisories.length }) : null)
+    : openAdvisories.length
       ? [certain.length ? tp('recheck.advisoryBanner', { names: certain.map(advisoryName).join(', ') }) : '', ...openAdvisories.filter((x) => x.analysis || maybe(x)).map((adv) => advisoryText(adv, true))].filter(Boolean).join(' ')
-      : tp('recheck.banner', { n: a.changes.length })
-    : null);
+      : tp('recheck.banner', { n: a.changes.length }));
+  const shownText = $derived(closedStrips.has(strip) ? null : bannerText);
+  const canRerun = $derived(details && resolve && !recheckStore.solvedAgain);
   observeRecheckBoard?.(() => hostedOnBoard, () => ({
-    text: bannerText, alert: openAdvisories.length > 0, canRerun: resolve && !recheckStore.solvedAgain,
-    busy, review: () => { reviewing = true; }, rerun,
+    text: shownText, solved: !loadFailed && !recheckStore.stale, project: recheckStore.assessedId ?? '', alert: openAdvisories.length > 0, canRerun,
+    busy, review: () => recheckStore.review(), rerun, dismiss: dismissStrip,
   }));
 </script>
 
 {#if open && a}
   <dialog
     class="rc-overlay"
-    role="alertdialog"
+    role="dialog"
     aria-modal="true"
     aria-labelledby="rc-title"
     aria-describedby="rc-intro"
     data-testid="recheck-overlay"
     use:showNotice
-    oncancel={(e) => e.preventDefault()}
+    oncancel={(e) => { e.preventDefault(); close(); }}
     onkeydown={onKey}
+    onclick={(e) => { if (e.target === e.currentTarget) close(); }}
   >
     <div
       class="rc"
@@ -114,6 +108,7 @@
       bind:this={dialog}
       data-testid="recheck-notice"
     >
+      <button class="rc-close" aria-label={t('provenance.reproduce.close')} title={t('provenance.reproduce.close')} onclick={close} data-testid="recheck-dismiss">×</button>
       <h3 class="rc-title" id="rc-title">{t(details ? 'recheck.title' : 'recheck.checkingTitle')}</h3>
       {#if details}
         <p class="rc-intro" id="rc-intro">
@@ -159,20 +154,10 @@
       <footer class="rc-footer">
         {#if regenerate}<p class="rc-stale" data-testid="recheck-regenerate">{tp('recheck.regenerateLoads', { button: t('autoLoad.autoGenBtn') })}</p>{/if}
         {#if resolve}<p class="rc-stale">{t('recheck.staleWarning')}</p>{/if}
-        {#if recheckStore.noticeOpen}
-          <label class="rc-ack">
-            <input type="checkbox" disabled={!details} bind:checked={readIt} data-testid="recheck-ack" />
-            {t('recheck.ack')}
-          </label>
-        {/if}
         <div class="rc-actions">
-          {#if recheckStore.noticeOpen}
-            <button class="rc-btn" disabled={!details || needsAcknowledgement} onclick={acknowledge} data-testid="recheck-later">{t('recheck.later')}</button>
-          {:else}
-            <button class="rc-btn" onclick={() => (reviewing = false)} data-testid="recheck-close">{t('provenance.reproduce.close')}</button>
-          {/if}
+          <button class="rc-btn" onclick={close} data-testid="recheck-close">{t('provenance.reproduce.close')}</button>
           {#if resolve}
-            <button class="rc-btn rc-primary" disabled={!details || needsAcknowledgement || busy} onclick={rerun} data-testid="recheck-rerun">{t(recheckKey('recheck.rerun'))}</button>
+            <button class="rc-btn rc-primary" disabled={!details || busy} onclick={() => { close(); void rerun(); }} data-testid="recheck-rerun">{t(recheckKey('recheck.rerun'))}</button>
           {/if}
         </div>
       </footer>
@@ -180,11 +165,12 @@
   </dialog>
 {/if}
 
-{#if bannerText && (showLocalBanner?.(hostedOnBoard) ?? true)}
+{#if shownText && (showLocalBanner?.(hostedOnBoard) ?? true)}
   <div class="rc-banner" style:z-index={__PUBLIC_FEATURES__.proPlatesUnified ? 920 : null} class:rc-banner-advisory={openAdvisories.length > 0} role={openAdvisories.length ? 'alert' : 'status'} data-testid="recheck-stale-banner">
     <span data-testid={openAdvisories.length ? 'recheck-advisory-banner' : undefined}>{bannerText}</span>
-    <button class="rc-banner-btn" onclick={() => (reviewing = true)} data-testid="recheck-banner-details">{t('recheck.bannerDetails')}</button>
-    {#if resolve && !recheckStore.solvedAgain}<button class="rc-banner-btn rc-primary" disabled={busy} onclick={rerun} data-testid="recheck-banner-rerun">{t('recheck.bannerRerun')}</button>{/if}
+    <button class="rc-banner-btn" onclick={() => recheckStore.review()} data-testid="recheck-banner-details">{t('recheck.bannerDetails')}</button>
+    {#if canRerun}<button class="rc-banner-btn rc-primary" disabled={busy} onclick={rerun} data-testid="recheck-banner-rerun">{t('recheck.bannerRerun')}</button>{/if}
+    <button class="rc-banner-btn rc-banner-close" aria-label={t('toast.dismiss')} title={t('toast.dismiss')} onclick={dismissStrip} data-testid="recheck-banner-dismiss">×</button>
   </div>
 {/if}
 
@@ -227,8 +213,8 @@
     box-shadow: 0 8px 32px rgb(0 0 0 / 0.35);
     outline: none;
   }
-  .rc-title, .rc-intro, .rc-stale, .rc-ack, .rc-actions { flex-shrink: 0; }
-  .rc-title { margin: 0 0 6px; font-size: 0.95rem; font-weight: 600; color: var(--st-text); }
+  .rc-title, .rc-intro, .rc-stale, .rc-actions { flex-shrink: 0; }
+  .rc-title { margin: 0 34px 6px 0; font-size: 0.95rem; font-weight: 600; color: var(--st-text); }
   .rc-recovery > :global(*) { flex-shrink: 0; }
   .rc-intro { margin: 0 0 12px; font-size: 0.75rem; line-height: 1.5; color: var(--st-text-2, var(--st-text)); }
   .rc-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -241,8 +227,8 @@
   .rc-link { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; font-size: 0.75rem; color: var(--st-accent, #4a90d9); }
   .rc-stale { margin: 0 0 10px; font-size: 0.75rem; font-weight: 600; color: var(--st-warn, #d9a441); }
   .rc-footer { flex-shrink: 0; }
-  .rc-ack input { flex-shrink: 0; }
-  .rc-ack { min-height: 44px; cursor: pointer; display: flex; gap: 6px; align-items: center; font-size: 0.75rem; color: var(--st-text); margin-bottom: 12px; }
+  .rc-close { flex-shrink: 0; align-self: flex-end; min-width: 44px; min-height: 44px; margin: -10px -10px -34px 0; border: none; background: transparent; color: var(--st-text-2, var(--st-text)); font-size: 1.1rem; line-height: 1; cursor: pointer; }
+  .rc-close:hover { color: var(--st-text); }
   .rc-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
   .rc-btn, .rc-banner-btn {
     min-height: 44px;
@@ -297,5 +283,6 @@
     .rc-banner { width: calc(100vw - 24px); bottom: 44px; }
     .rc-banner > span { flex-basis: 100%; }
     .rc-banner-btn { flex: 1; }
+    .rc-banner-close { flex: 0 0 44px; }
   }
 </style>

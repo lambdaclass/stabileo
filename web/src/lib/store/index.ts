@@ -11,6 +11,7 @@ import '../model/building/review';
 import { withSavedBeamEvidence } from './beam-line-store';
 import { collapseVariableResults, collapseVariableEnvelope, collapseVariablePDelta, collapseVariableModes, variableExpansionFor } from '../engine/variable-members';
 import { clearMaterialChecks } from './material-check.svelte';
+import { directAnalysis } from './direct-analysis.svelte';
 import { modelStore } from './model.svelte';
 import { uiStore } from './ui.svelte';
 import { resultsStore } from './results.svelte';
@@ -82,8 +83,9 @@ modelStore._setOnNewProject(() => {
   designRunStore.resetMarks();
   // Another project in this tab: design stays on the place it was (a new tab starts from the plan).
   forgetDesignView(true);
-  // The other materials' checks were the previous project's too.
+  // The other materials' checks were the previous project's too, and so was its stability analysis.
   clearMaterialChecks();
+  directAnalysis.reset();
   // Bridge mode starts over; the opened project's own bridge is taken from its model, a tab's from the tab.
   bridgeUi.restore(undefined);
   // A new project was made in this build: nothing of it is stale.

@@ -48,6 +48,7 @@ export default nbr88Texts({
   swayLarge: "Große Verschieblichkeit: u₂/u₁ = {r}, über 1,40; Steifigkeit 80 % und Ersatzlasten in jeder Kombination. Die Norm verlangt eine genaue Analyse oder, nach Ermessen des Tragwerksplaners, diese.",
   stabUsed: "Der Nachweis liest diese Schnittgrößen.",
   stabNone: "Der Nachweis liest die vorliegende Analyse, ohne die Ersatzlasten nach 4.10.7.",
+  stabUnstable: "Eine Kombination hat kein Gleichgewicht nach Theorie II. Ordnung (NBR 8800, 4.10): Es gibt keine Schnittgrößen für den Nachweis.",
   crippling: 'Stegkrüppeln der Stütze',
   webBuckling: 'Stegbeulen der Stütze unter Druck',
   baseFriction: 'Reibung unter der Platte',

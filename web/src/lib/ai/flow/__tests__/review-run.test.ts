@@ -90,6 +90,7 @@ describe('the review the app does by itself', () => {
     const cut = new AbortController();
     const { r } = await review({ signal: cut.signal, tell: (n) => { if (n.stage === 'concrete') cut.abort(); } });
     expect(r!.items.some((i) => i.key === UNREAD.concrete && i.status === 'pending')).toBe(true);
+    expect(r!.items.some((i) => i.key === UNREAD.sheets)).toBe(false);
     expect(r!.items.some((i) => i.key.startsWith('sanity-') || i.key === 'lateral')).toBe(true);
     expect(reviewFacts(r!).partial).toBe(true);
     expect((await review()).r!.items.some((i) => i.key === UNREAD.concrete)).toBe(false);
