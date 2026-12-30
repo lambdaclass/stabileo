@@ -162,7 +162,7 @@ describe('qa-8: centred, top-flush beams, a column placed by its corner', () => 
       expect(cs(v).start).toEqual({ tFace: 0.04, tCritShear: 0.1418, source: 'column', halfDepth: 0.2 });
     }
     // Column 1's axis 0,2 m into beam 7's span: its face is a whole side, 0,4 m, from the node.
-    expect(cs('columnCorner').start).toEqual({ tFace: 0.08, tCritShear: 0.1818, source: 'column', halfDepth: 0.4, insertion: { shift: 0.2 } });
+    expect(cs('columnCorner').start).toEqual({ tFace: 0.08, tCritShear: 0.1818, source: 'column', halfDepth: 0.4, insertion: { shift: 0.2, outer: 0 } });
     expect(cs('columnCorner').end).toEqual(cs('centred').end);
 
     // The anchorage the design verifies: near face 0,4 m and the far face ON the node, against

@@ -9,6 +9,7 @@ import { pileCapacity, pileCentres } from '../model/foundation/piles';
 import { findProfile } from '../model/geotechnical';
 import { columnOn } from '../model/foundation/generate';
 import { planHalf } from '../model/building/build-on-grid';
+import { memberOffsetAt } from '../engine/member-offsets';
 import { PHYSICAL_GROUP_KIND } from '../model/physical/types';
 import { plateLoops, plateSurfaceOf } from '../model/physical/plate';
 import { SETTLEMENT_CASE_ID } from '../engine/settlement-case';
@@ -148,7 +149,8 @@ function columnAt(nodeId: number, atNode: (node: number) => readonly number[], s
   if (id === undefined || !half) return null;
   const g = physicalGroups().find((x) => x.physical.kind === 'column' && (x.members.elements ?? []).includes(id));
   const storey = storeyAbove(nodeId, id, atNode, shellAt);
-  return { b: 2 * half[0], h: 2 * half[1], name: g?.name ?? `E${id}`, ...(g ? { rowKey: `column:${g.id}:0` } : {}), ...(storey && storey > 0 ? { storey } : {}) };
+  const o = memberOffsetAt(modelStore.elements.get(id)! as never, nodeId, modelStore.nodes as never, modelStore.sections as never);
+  return { b: 2 * half[0], h: 2 * half[1], ...(o.x || o.y ? { off: [o.x, o.y] as const } : {}), name: g?.name ?? `E${id}`, ...(g ? { rowKey: `column:${g.id}:0` } : {}), ...(storey && storey > 0 ? { storey } : {}) };
 }
 
 /** The model's strap beams, one bar each between two nodes: their physical member and section. */
@@ -440,8 +442,8 @@ export function writeFootingToModel(row: FootingRow): number {
   if (!writableFooting(row)) throw new Error(`${row.key}: the model cannot hold this pile layout`);
   if (row.demand.group) return writeGroupFooting(row, row.demand.group);
   if (row.demand.pier) return writePierFooting(row, row.demand.pier);
-  const a = row.adopted, d = row.demand, o = d.carried;
-  const data = { B: a.B, L: a.L, thickness: a.h, eccentricityB: a.ex, eccentricityL: a.ey, cover: row.cover, rotationDeg: 0, foundingElevation: row.founding, pedestal: row.pedestal > 1e-3 && d.column ? { B: row.pedestalSection?.b ?? d.column.b, L: row.pedestalSection?.h ?? d.column.h, height: row.pedestal } : undefined };
+  const a = row.adopted, d = row.demand, o = d.carried, node = modelStore.nodes.get(d.nodeId);
+  const data = { B: a.B, L: a.L, thickness: a.h, eccentricityB: a.ex + (d.at.x - (node?.x ?? d.at.x)), eccentricityL: a.ey + (d.at.y - (node?.y ?? d.at.y)), cover: row.cover, rotationDeg: 0, foundingElevation: row.founding, pedestal: row.pedestal > 1e-3 && d.column ? { B: row.pedestalSection?.b ?? d.column.b, L: row.pedestalSection?.h ?? d.column.h, height: row.pedestal } : undefined };
   let id = d.footing?.id;
   modelStore.batchFoundation(() => {
     if (o) for (const f of [...modelStore.model.footings.values()]) if (f.id !== id && (f.nodeId === o.nodeId || f.supportedNodeIds?.includes(o.nodeId))) modelStore.removeFooting(f.id);
