@@ -9,6 +9,7 @@
     changelogByMonth,
     changesPerArea,
     formatChangeMonth,
+    advisoriesIn,
     itemsByArea,
     type ChangelogArea,
   } from '../../lib/changelog';
@@ -105,9 +106,9 @@
                     <ul class="cl-items">
                       {#each g.items as item, i (i)}<li>{item}</li>{/each}
                     </ul>
-                    {#if g.area === 'engine' && entry.advisories}
+                    {#if advisoriesIn(entry, g.area).length}
                       <p class="cl-advisories">
-                        {#each entry.advisories as advisory, i (advisory.id)}
+                        {#each advisoriesIn(entry, g.area) as advisory, i (advisory.id)}
                           {#if i > 0}{' · '}{/if}<a href={advisory.href}>{advisory.id}</a>
                         {/each}
                       </p>

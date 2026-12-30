@@ -13,6 +13,7 @@ import {
   entryAreas,
   formatChangeDate,
   formatChangeMonth,
+  advisoriesIn,
   itemsByArea,
 } from '..';
 import { findStandingPage } from '../../blog/pages';
@@ -97,6 +98,18 @@ describe('the changelog', () => {
       }
       for (const l of LOCALES) expect(entry.shot.alt[l].trim(), `${entry.date} ${l}`).not.toBe('');
     }
+  });
+
+  it('draws each advisory once, with an item of its area, from a page that exists', () => {
+    for (const entry of CHANGELOG) {
+      const drawn = itemsByArea(entry, 'es').flatMap((g) => advisoriesIn(entry, g.area).map((a) => a.id));
+      expect(drawn.sort(), entry.date).toEqual((entry.advisories ?? []).map((a) => a.id).sort());
+      for (const { id, href } of entry.advisories ?? []) {
+        const file = /\/docs\/advisories\/([\w-]+\.md)$/.exec(href)?.[1];
+        if (file) expect(existsSync(resolve(process.cwd(), '../docs/advisories', file)) && file.startsWith(id), href).toBe(true);
+      }
+    }
+    expect(advisoriesIn(CHANGELOG.find((e) => e.date === '2026-12-25')!, 'pro').map((a) => a.id)).toEqual(['SA-2026-133']);
   });
 
   it('labels every area in every language', () => {
