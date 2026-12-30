@@ -258,7 +258,7 @@
     <SheetNoticesChip {notices} />
     <button type="button" class="rcs-btn rcw-close" onclick={onclose} aria-label={t('rcSheets.close')} data-testid="rc-close">✕</button>
   </header>
-  <div class="rcw-notices"><SheetNotices {notices} /></div>
+  <div class="rcw-notices"><CodeCombinationsNotice /><SheetNotices {notices} /></div>
 
   {#if plansOpen}
     <RcPlansExport {rows} current={openRow && openRow.family !== 'punching' ? { key: openRow.key, name: openRow.name } : null} onclose={() => (plansOpen = false)} />
@@ -266,7 +266,6 @@
   <div class="rcw-desk" bind:this={desk} bind:clientWidth={deskWidth}>
   {#if beside && rcPanes.fold === 'main'}<button type="button" class="rcw-fold" onclick={() => rcPanes.setFold(null)} data-testid="rc-unfold-main"><span>{t('rcSheets.pane.sheet')}</span></button>{/if}
   <div class="rcw-body" class:gone={beside && rcPanes.fold === 'main'} bind:clientWidth={mainWidth} style:--rcw-w="{mainWidth}px" style:flex={beside && !rcPanes.fold ? `0 0 ${rcPanes.split * 100}%` : undefined}>
-    <CodeCombinationsNotice />
     {#if unifying && sheetsRun.rows && !schedule}<RcUnifyPanel {rows} {fmt} onclose={() => (unifying = false)} />{/if}
     {#if sheetsRun.progress}
       <div class="rcw-empty"><RcSheetsProgress progress={sheetsRun.progress} /></div>
