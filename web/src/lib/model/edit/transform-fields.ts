@@ -25,6 +25,7 @@
  * Pure: no store.
  */
 
+import { exchangeFlanges } from '../../engine/steel/flange-bracing';
 import { supportDofs3D } from '../../engine/support-dofs-3d';
 import { isPlaneRoller, isUnresolvedSupport, remapSupportElement, resolvePlaneSupportSettlement } from '../support-types';
 import { computeLocalAxes3D } from '../../engine/local-axes-3d';
@@ -97,14 +98,15 @@ function referenceOf(ni: P, nj: P, e: Pick<Element, 'type' | 'localYx' | 'localY
 export function carriedOrientation(
   T: Affine, e: Element, ni: P, nj: P, ni2: P, nj2: P,
   section: Pick<Section, 'shape' | 'rotation'> | undefined, _leftHand: boolean,
-): { fields: Pick<Element, 'localYx' | 'localYy' | 'localYz' | 'rollAngle'>; sy: 1 | -1; sz: 1 | -1; exact: boolean } {
+): { fields: Pick<Element, 'localYx' | 'localYy' | 'localYz' | 'rollAngle' | 'bracing'>; sy: 1 | -1; sz: 1 | -1; exact: boolean } {
   const theta = section?.rotation ?? 0;
   const { sy, sz, exact } = frameSigns(T, section);
+  const fields = (f: Parameters<typeof pick>[0]) => ({ ...pick(f), ...(sz < 0 && e.bracing ? { bracing: exchangeFlanges(e.bracing) } : {}) });
   const ref = referenceOf(ni, nj, e);
   const d = isReflection(T) ? -1 : 1;
   const rho = e.rollAngle ?? 0;
   const roll = d * (rho + theta) - theta;
-  if (!ref) return { fields: pick({ rollAngle: roll }), sy, sz, exact };
+  if (!ref) return { fields: fields({ rollAngle: roll }), sy, sz, exact };
   const a = applyVector(T, ref);
   const ref2: Vec3 = [sy * a[0], sy * a[1], sy * a[2]];
 
@@ -112,9 +114,9 @@ export function carriedOrientation(
   // one of the copy's own line is already ref', and the roll unchanged.
   if (e.localYx === undefined && Math.abs(roll - rho) < 1e-9) {
     const auto = referenceOf(ni2, nj2, { type: e.type });
-    if (auto && near(auto, ref2, 1e-9)) return { fields: pick({ rollAngle: rho }), sy, sz, exact };
+    if (auto && near(auto, ref2, 1e-9)) return { fields: fields({ rollAngle: rho }), sy, sz, exact };
   }
-  return { fields: pick({ localYx: ref2[0], localYy: ref2[1], localYz: ref2[2], rollAngle: roll }), sy, sz, exact };
+  return { fields: fields({ localYx: ref2[0], localYy: ref2[1], localYz: ref2[2], rollAngle: roll }), sy, sz, exact };
 }
 
 function pick(f: { localYx?: number; localYy?: number; localYz?: number; rollAngle?: number }) {

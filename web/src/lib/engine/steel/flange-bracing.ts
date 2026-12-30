@@ -15,6 +15,11 @@ export type FlangeHold = number[] | 'continuous';
 /** Bracing stated on a steel member: each flange's holds; lengths for flexural buckling per axis, m. */
 export interface SteelBracing { top?: FlangeHold; bottom?: FlangeHold; Lx?: number; Ly?: number }
 
+/** The same holds on a member whose local z turned over: what was its top flange is now the bottom one. */
+export function exchangeFlanges({ top, bottom, ...rest }: SteelBracing): SteelBracing {
+  return { ...rest, ...(bottom !== undefined ? { top: bottom } : {}), ...(top !== undefined ? { bottom: top } : {}) };
+}
+
 /** One stretch of an element between two holds of a flange, in the element's own t (0 at its start node). */
 export interface FlangeSegment {
   from: number;

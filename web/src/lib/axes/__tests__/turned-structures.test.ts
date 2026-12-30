@@ -113,4 +113,15 @@ describe('the Move tools turn and reflect a structure as one body', () => {
     }
     expect(compared).toBeGreaterThan(25);
   });
+
+  it('keep each flange held where it was: a channel mirrored to stay open to its side exchanges their names, an I does not', () => {
+    for (const [shape, told] of [['C', { bottom: [0.5, 1], Ly: 2 }], ['I', { top: [0.5, 1], Ly: 2 }]] as const) {
+      structure('pitched-nave', 3);
+      const e = [...modelStore.elements.values()].find((x) => x.type === 'frame')!;
+      modelStore.updateSection(e.sectionId, { shape } as never);
+      modelStore.updateElement(e.id, { bracing: { top: [0.5, 1], Ly: 2 } } as never);
+      transformInPlace(all(), affine(reflected([1, 0, 0]), [0, 0, 0]));
+      expect(modelStore.elements.get(e.id)!.bracing, shape).toEqual(told);
+    }
+  });
 });

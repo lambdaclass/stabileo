@@ -9,7 +9,7 @@ import { flipMembers } from '../../model/edit/flip-members';
 import { buildSheet } from '../../steel-sheets/sheet';
 import { profileByName, profileToSectionFull } from '../../data/steel-profiles';
 import { Rng } from '../../engine/__tests__/helpers/random-models-3d';
-import { add, anyRotation, cross, difference, dot, nodalPulls, norm, on, place, pullsOn, rotation, scale, unbalanced, type M, type Pull, type V } from './helpers/structures';
+import { add, anyRotation, cross, difference, dot, nodalPulls, norm, place, pullsOn, rotation, scale, unbalanced, type M, type Pull, type V } from './helpers/structures';
 
 beforeAll(async () => { await initSolver(); });
 afterEach(() => { modelStore.clear(); resultsStore.clear(); verificationStore.clear(); });
@@ -110,7 +110,7 @@ function portal(): number[] {
   return ids;
 }
 
-type Row = readonly [member: number, title: string, status: string, ratio: unknown];
+type Row = readonly [member: number, title: string | undefined, status: string, ratio: unknown];
 function verdicts(code: (typeof CODES)[number]): Row[] {
   resultsStore.clear(); verificationStore.clear();
   const r = modelStore.solveCombinations3D(false, false, true);

@@ -26,14 +26,14 @@ import { hasExplicitLocalY } from '../model/element-3d-metadata';
 import { memberLoadGeometry } from '../model/edit/member-split';
 import { turnedSigns } from '../model/edit/transform-fields';
 import { computeLocalAxes3D } from '../engine/local-axes-3d';
-import type { SteelBracing } from '../engine/steel/flange-bracing';
+import { exchangeFlanges, type SteelBracing } from '../engine/steel/flange-bracing';
 import type { ModelData } from '../engine/solver-service';
 
 /** Where a member's flanges are held, measured from its other end; `over`: its local z turned over, so each flange is the other one. */
 export function reverseBracing(held: SteelBracing, L: number, over: boolean): SteelBracing {
   const turn = (h: SteelBracing['top']) => (Array.isArray(h) ? h.map((x) => Math.round((L - x) * 1e9) / 1e9).sort((a, b) => a - b) : h);
-  const { top, bottom, ...rest } = held, [up, down] = over ? [bottom, top] : [top, bottom];
-  return { ...rest, ...(up !== undefined ? { top: turn(up) } : {}), ...(down !== undefined ? { bottom: turn(down) } : {}) };
+  const { top, bottom, ...rest } = over ? exchangeFlanges(held) : held;
+  return { ...rest, ...(top !== undefined ? { top: turn(top) } : {}), ...(bottom !== undefined ? { bottom: turn(bottom) } : {}) };
 }
 
 /** The local axes of a member told from its other end: the fields that state them, and the sign each axis takes. */
