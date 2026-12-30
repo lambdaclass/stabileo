@@ -27,9 +27,9 @@ import { regulationsStore } from '../regulations.svelte';
 import { codeShareUrl, readCodeFragment } from '../../model/code/share';
 import { formatDiagramValue, formatValue } from '../../utils/units';
 import { FAMILY_STACKS } from '../../codes/families/stacks';
-import type { UnitSystem } from '../../utils/units';
+import type { UnitPreset } from '../../utils/units';
 
-const SYSTEMS: UnitSystem[] = ['SI', 'SImm', 'MKS', 'Imperial'];
+const SYSTEMS: UnitPreset[] = ['SI', 'SImm', 'MKS', 'Imperial'];
 const active = () => tabManager.activeTabId!;
 
 beforeEach(async () => {
@@ -51,7 +51,7 @@ function portal() {
 
 describe('two projects open at once', () => {
   it('never mix, whatever the order of changes, switches, new tabs, closings and new defaults', () => {
-    type Known = { system: UnitSystem; force: number | null; client: string | undefined; designer: string | undefined };
+    type Known = { system: UnitPreset; force: number | null; client: string | undefined; designer: string | undefined };
     const step = fc.oneof(
       fc.record({ do: fc.constant('system' as const), v: fc.constantFrom(...SYSTEMS) }),
       fc.record({ do: fc.constant('decimals' as const), v: fc.option(fc.integer({ min: 0, max: 6 })) }),
@@ -68,7 +68,7 @@ describe('two projects open at once', () => {
       while (tabManager.tabs.length > 1) tabManager.discardTab(tabManager.tabs[1]!.id);
       modelStore.clear({ newProject: true }); projectSetup.startNew(); historyStore.clear();
       const known = new Map<string, Known>([[active(), { system: 'SI', force: null, client: undefined, designer: undefined }]]);
-      let start: { system: UnitSystem; designer?: string } = { system: 'SI' };
+      let start: { system: UnitPreset; designer?: string } = { system: 'SI' };
       const check = () => {
         const k = known.get(active())!;
         expect(uiStore.unitSystem).toBe(k.system);

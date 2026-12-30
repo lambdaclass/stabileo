@@ -5,14 +5,14 @@
  *
  * Pure.
  */
-import { isUnitSystem, UNIT_QUANTITIES, type Quantity, type UnitSystem } from '../utils/units';
+import { UNIT_QUANTITIES, type Quantity } from '../utils/units';
+import { readChoice, systemOf, type UnitChoice } from '../utils/unit-choice';
 import { validChoice, type AxesChoice } from '../axes/frame';
 import type { ProjectInfo } from './project-info';
 
 export type Decimals = Partial<Record<Quantity, number>>;
 
-export interface ProjectUnits {
-  system: UnitSystem;
+export interface ProjectUnits extends UnitChoice {
   /** Fixed decimals per quantity. A quantity that is not here is automatic. */
   decimals?: Decimals;
 }
@@ -47,10 +47,10 @@ export function readDecimals(v: unknown): Decimals {
 
 /** A stated choice of units, or null when what is stored states none this version can read. */
 export function readUnits(v: unknown): ProjectUnits | null {
-  const system = (v as { system?: unknown } | null | undefined)?.system;
-  if (!isUnitSystem(system)) return null;
+  const choice = readChoice(v);
+  if (!choice) return null;
   const decimals = readDecimals((v as { decimals?: unknown }).decimals);
-  return { system, ...(Object.keys(decimals).length ? { decimals } : {}) };
+  return { ...choice, ...(Object.keys(decimals).length ? { decimals } : {}) };
 }
 
 export function readAxes(v: unknown): AxesChoice | undefined {
@@ -80,7 +80,7 @@ export function readStart(v: unknown): ProjectStart {
 
 const decimalsKey = (d: Decimals | undefined) => UNIT_QUANTITIES.map((q) => d?.[q] ?? '').join(',');
 
-export const sameUnits = (a: ProjectUnits, b: ProjectUnits): boolean => a.system === b.system && decimalsKey(a.decimals) === decimalsKey(b.decimals);
+export const sameUnits = (a: ProjectUnits, b: ProjectUnits): boolean => systemOf(a) === systemOf(b) && decimalsKey(a.decimals) === decimalsKey(b.decimals);
 
 export function peopleOf(info: ProjectInfo | undefined): NonNullable<ProjectStart['people']> {
   return Object.fromEntries(PEOPLE.flatMap((r) => (info?.[r]?.name.trim() ? [[r, info[r]!.name.trim()]] : [])));

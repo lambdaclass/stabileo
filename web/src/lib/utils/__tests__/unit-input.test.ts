@@ -15,7 +15,7 @@ describe('a coordinate keeps its millimetre in the field', () => {
   });
   it('in feet too: a thousandth of a foot', () => {
     expect(unitInputText(12345.678, 'length', 'Imperial')).toBe(toDisplay(12345.678, 'length', 'Imperial').toFixed(3));
-    expect(unitInputText(12345.678, 'length', 'Imperial')).toBe('40504.194');
+    expect(unitInputText(12345.678, 'length', 'Imperial')).toBe('40504.193');
   });
   it('a small length keeps six significant figures, and a round one no trailing zeros', () => {
     expect(unitInputText(0.0001234, 'length', 'SI')).toBe('0.0001234');

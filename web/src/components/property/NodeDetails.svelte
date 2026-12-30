@@ -72,7 +72,7 @@
             {#each ['x', 'y', 'z'] as a, i}
               <div class="property-row">
                 <span>u{a}:</span>
-                <span>{dv(du[i], 'displacement').toFixed(us === 'SI' ? 4 : 3)} {ul('displacement')}</span>
+                <span>{dv(du[i], 'displacement').toFixed(ul('displacement') === 'm' ? 4 : 3)} {ul('displacement')}</span>
               </div>
             {/each}
             {#each ['x', 'y', 'z'] as a, i}
@@ -107,11 +107,11 @@
             <h4>{t('prop.displacements')}</h4>
             <div class="property-row">
               <span>{TWO_D_DISPLACEMENT_LABELS.horizontal}:</span>
-              <span>{dv(twoD.x(disp.ux), 'displacement').toFixed(us === 'SI' ? 4 : 3)} {ul('displacement')}</span>
+              <span>{dv(twoD.x(disp.ux), 'displacement').toFixed(ul('displacement') === 'm' ? 4 : 3)} {ul('displacement')}</span>
             </div>
             <div class="property-row">
               <span>{TWO_D_DISPLACEMENT_LABELS.vertical}:</span>
-              <span>{dv(twoD.z(get2DDisplayDisplacementVertical(disp)), 'displacement').toFixed(us === 'SI' ? 4 : 3)} {ul('displacement')}</span>
+              <span>{dv(twoD.z(get2DDisplayDisplacementVertical(disp)), 'displacement').toFixed(ul('displacement') === 'm' ? 4 : 3)} {ul('displacement')}</span>
             </div>
             <div class="property-row">
               <span>{TWO_D_DISPLACEMENT_LABELS.rotation}:</span>

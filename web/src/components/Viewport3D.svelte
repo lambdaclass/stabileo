@@ -79,7 +79,7 @@
   import { membersNearPointer, membersNearPointerWithDistance, nodesNearPointer } from '../lib/viewport3d/screen-pick';
   import { createPickCycle, mergeTargets, type PickTarget } from '../lib/viewport/pick-cycle';
   import { setCanvasUnitSystem } from '../lib/canvas/canvas-units';
-  import { fixedQuantity } from '../lib/utils/unit-format';
+  import { fixedQuantity, loadQuantity } from '../lib/utils/unit-format';
   import { fromDisplay } from '../lib/utils/units';
   import { quickEdit } from '../lib/store/pro-quick-edit.svelte';
   import { pickLoadsWithDistance } from '../lib/viewport/load-pick';
@@ -1500,7 +1500,7 @@
       sections: modelStore.sections, project2D: shouldProject2DModel(), leftHand: uiStore.axisConvention3D === 'leftHand',
       basis: uiStore.despieceBasis, resultant: uiStore.despieceCombineVectors, showReactions: resultsStore.showReactions,
       loads: displayedLoads3D(r3d),
-      loadText: (v, q) => fixedQuantity(v, q, 1, uiStore.unitSystem),
+      loadText: (v, q) => loadQuantity(v, q, 1, uiStore.unitSystem),
       negligible: 0.02,
       loadMode: uiStore.despieceLoadMode === 'resultant' ? 'resultant' : 'all',
     });

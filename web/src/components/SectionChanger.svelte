@@ -187,12 +187,12 @@
 
   /*
    * The catalogue lists h and b in mm, A in cm² and I in cm⁴. The metric
-   * systems keep the millimetres, which is how profiles are designated (an
-   * IPE 300 is 300 mm deep); Imperial shows inches. Areas and inertias follow
+   * units keep the millimetres, which is how profiles are designated (an
+   * IPE 300 is 300 mm deep); sections in inches show inches. Areas and inertias follow
    * the chosen section units.
    */
-  const catDimLabel = $derived(uiStore.unitSystem === 'Imperial' ? unitQ('sectionDim') : 'mm');
-  const catDim = (mm: number) => uiStore.unitSystem === 'Imperial' ? (+toQ(mm / 1000, 'sectionDim').toFixed(2)).toString() : String(mm);
+  const catDimLabel = $derived(unitQ('sectionDim') === 'in' ? 'in' : 'mm');
+  const catDim = (mm: number) => catDimLabel === 'in' ? (+toQ(mm / 1000, 'sectionDim').toFixed(2)).toString() : String(mm);
 
   const amorphValid = $derived(amorphA > 0 && amorphIy > 0 && amorphIz > 0 && (!is3D || amorphJ > 0));
 

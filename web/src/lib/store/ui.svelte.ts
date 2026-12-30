@@ -5,7 +5,7 @@ import { DEFAULT_OSNAP, OSNAP_MODES, type OsnapMode } from '../model/osnap-modes
 import { shellLayout } from './shell-layout.svelte';
 import type { NodeStylePref } from '../three/nodes-instanced';
 import { DEFAULT_WORKING_PLANE, VERTICAL_AXIS, type ViewportPresentation3D } from '../geometry/coordinate-system';
-import type { UnitSystem } from '../utils/units';
+import type { UnitPreset, UnitSystem } from '../utils/units';
 import { projectSetup } from './project-setup.svelte';
 import type { DrawPlane } from '../geometry/plane-projection';
 import { is3DWorkspace, isAnalysisMode, type AnalysisMode } from '../utils/workspace';
@@ -1263,7 +1263,7 @@ function createUIStore() {
 
     /** The open project's (`project-setup.svelte.ts`): another tab has its own. */
     get unitSystem(): UnitSystem { return projectSetup.system; },
-    set unitSystem(v: UnitSystem) { projectSetup.setSystem(v); },
+    set unitSystem(v: UnitPreset) { projectSetup.setSystem(v); },
 
     // Mobile responsive
     get isMobile() { return windowWidth < 768; },
