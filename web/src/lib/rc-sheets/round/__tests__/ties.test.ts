@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ACI_BENDS } from '../../bars';
 import { ringBars } from '../geometry';
+import { bar3dLength } from '../../rebar-3d-geometry';
 import { developedLength, shapeKey, shapeWeight } from '../../shape';
 import type { ColumnAdopted } from '../../types';
 import { ANCHOR_TURNS, coilText, roundHoop, spiralPath, spiralShape, windingRadius } from '../ties';
@@ -8,6 +9,8 @@ import { ANCHOR_TURNS, coilText, roundHoop, spiralPath, spiralShape, windingRadi
 const COVER = 0.04;
 const ring = (n: number, dia: number, tieDia = 10, o: Partial<ColumnAdopted> = {}): ColumnAdopted =>
   ({ ring: n, corner: dia, nx: 0, dx: 0, ny: 0, dy: 0, tieDia, tieSpacing: 0.05, ...o });
+/** How near the centre a straight piece passes. */
+const nearest = (p: readonly number[], q: readonly number[]) => { const d = [q[0]! - p[0]!, q[1]! - p[1]!], t = Math.min(1, Math.max(0, -(p[0]! * d[0]! + p[1]! * d[1]!) / (d[0]! ** 2 + d[1]! ** 2))); return Math.hypot(p[0]! + t * d[0]!, p[1]! + t * d[1]!); };
 const span = (pts: readonly (readonly number[])[]) => pts.slice(1).reduce((s, p, i) => s + Math.hypot(...p.map((x, k) => x - pts[i]![k]!)), 0);
 
 describe('a circular hoop', () => {
@@ -17,8 +20,9 @@ describe('a circular hoop', () => {
       expect(h.slack).toBeGreaterThanOrEqual(-0.0005);
       expect(h.overlap).toBeGreaterThanOrEqual(0.15 - 1e-9);
       expect(h.overlap).toBeLessThan(0.15 + (2 * Math.PI * h.radius) / n);
-      for (const [x, y] of h.pts) expect(Math.hypot(x, y) + a.tieDia / 2000).toBeLessThanOrEqual(D / 2 - COVER + 1e-4);
-      expect(developedLength(h.shape)).toBeCloseTo(span(h.pts), 2);
+      expect(Math.max(...h.pts.slice(1).map((p, i) => nearest(h.pts[i]!, p))) + a.tieDia / 2000).toBeCloseTo(D / 2 - COVER, 3);
+      expect(Math.max(...h.pts.map(([x, y]) => Math.hypot(x, y)))).toBeLessThan(h.radius + 5e-4);
+      expect(Math.abs(developedLength(h.shape) - span(h.pts))).toBeLessThan(2.5e-3);
       expect(developedLength(h.shape)).toBeGreaterThan(2 * Math.PI * h.radius + 0.15);
     });
   }
@@ -39,12 +43,12 @@ describe('a spiral', () => {
       const turns = height / pitch, r = windingRadius(D, a, COVER);
       expect(s.coil).toMatchObject({ turns, pitch, flat: 2 * anchor });
       expect(developedLength(s)).toBeCloseTo(turns * Math.hypot(2 * Math.PI * r, pitch) + 2 * anchor * 2 * Math.PI * r, 9);
-      expect(span(path) / developedLength(s)).toBeGreaterThan(0.995);
-      expect(span(path) / developedLength(s)).toBeLessThan(1.03);
+      expect(Math.max(...path.slice(1).map((p, i) => nearest(path[i]!, p)))).toBeCloseTo(r, 9);
+      expect(bar3dLength({ segments: [path as [number, number, number][]], mandrel: s.mandrel, dia: 10 }) / developedLength(s)).toBeCloseTo(1, 3);
       expect(path[0]![2]).toBe(0);
       expect(path.at(-1)![2]).toBeCloseTo(height, 9);
       expect(path.every((p, i) => i === 0 || p[2] >= path[i - 1]![2] - 1e-12)).toBe(true);
-      expect(path.filter((p) => p[2] === 0).length).toBeGreaterThanOrEqual(Math.floor(anchor * 12));
+      expect(path.filter((p) => p[2] === 0).length).toBeGreaterThanOrEqual(Math.floor(anchor * 16));
       expect(shapeWeight(s, 1)).toBeCloseTo(developedLength(s) * 7850 * Math.PI * 0.01 ** 2 / 4, 6);
     });
   }

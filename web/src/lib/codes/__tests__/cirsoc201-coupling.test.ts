@@ -84,6 +84,7 @@ const COUPLED = [
   'lib/rc-sheets/covers-notice.ts',
   'lib/rc-sheets/demands.ts',
   'lib/rc-sheets/pile-cap.ts',
+  'lib/rc-sheets/round/aci.ts',
   'lib/rc-sheets/schedule/bar-shape-diagram.ts',
   'lib/rc-sheets/slab-plan.ts',
   'lib/rc-sheets/slab-row.ts',

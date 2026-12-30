@@ -56,8 +56,23 @@ function portal(column: object, beam: object, roll = 0) {
 const leftFor = (rows: ReturnType<typeof buildSheetRows>, kind: string) => rows.left!.filter((x) => x.reason === 'section' && x.kind === kind);
 
 describe('concrete members that are not rectangles', () => {
-  it.each([['round', ROUND], ['tubular', TUBE]])('no %s column is designed as the square round it, under any code, and the sheets say so', (_, section) => {
-    portal(section, WEB);
+  it('a round column is designed as the disc it is, under every code, and nothing is left out', () => {
+    portal(ROUND, WEB);
+    for (const code of SHEET_CODE_LIST) {
+      setSheetCode(code);
+      const rows = buildSheetRows();
+      expect(rows.column, code).toHaveLength(2);
+      for (const r of rows.column) {
+        expect(r.demand.round, code).toBe(true);
+        expect(r.adopted.ring, code).toBeGreaterThanOrEqual(4);
+        expect(r.adopted.nx + r.adopted.ny, code).toBe(0);
+      }
+      expect(leftFor(rows, 'column'), code).toEqual([]);
+    }
+  });
+
+  it('no tubular column is designed as the square round it, under any code, and the sheets say so', () => {
+    portal(TUBE, WEB);
     for (const code of SHEET_CODE_LIST) {
       setSheetCode(code);
       const rows = buildSheetRows();

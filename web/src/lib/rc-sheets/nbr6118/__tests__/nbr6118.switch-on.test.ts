@@ -263,7 +263,7 @@ describe('registry', () => {
   });
 
   it('ABNT NBR 6118:2023 resolves to its own rules for Brazil, its classes C20 … C90', () => {
-    expect(rulesFor('nbr6118-2023').columnRow).toBe(nbr6118Rules.columnRow);
+    expect(rulesFor('nbr6118-2023').beamLine).toBe(nbr6118Rules.beamLine);
     expect(SHEET_CODES['nbr6118-2023']).toMatchObject({ name: 'ABNT NBR 6118:2023', country: 'BR', maturity: 'provisional' });
     expect(sheetCodeOfOption('nbr6118-2023')).toBe('nbr6118-2023');
     expect(concreteClasses('nbr6118-2023').map((k) => k.name)).toEqual(['C20', 'C25', 'C30', 'C35', 'C40', 'C45', 'C50', 'C60', 'C70', 'C80', 'C90']);
