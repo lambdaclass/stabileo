@@ -190,6 +190,10 @@ export function memberDiagram(
 
 const END_SNAP = 1e-9;
 
+/** How far the values of the same polynomials at two points this close can drift apart by the arithmetic alone. */
+const roundOff = (polynomials: readonly number[][]): number =>
+  8 * Number.EPSILON * polynomials.reduce((sum, p) => p.reduce((s, c) => s + Math.abs(c), sum), 0);
+
 function diagramExtremum(
   lo: number, hi: number, u: number, x0: number, x1: number, length: number,
   polynomials: readonly number[][],
@@ -201,13 +205,14 @@ function diagramExtremum(
   const ordinates = polynomials.map(p => polynomialValue(p, u));
   const value = combine(ordinates);
   if (!Number.isFinite(value)) throw unavailableDiagramExtrema();
-  if (!(t > lo && t < hi)) {
-    if (value !== combine(polynomials.map(p => polynomialValue(p, t === lo ? 0 : 1)))) throw unavailableDiagramExtrema();
-    return undefined;
-  }
+  const valueAt = (end: 0 | 1) => combine(polynomials.map(p => polynomialValue(p, end)));
   // A stationary point the root finder puts within round-off of a cut, with that cut's value, is the cut's station.
   const end = u < END_SNAP ? 0 : u > 1 - END_SNAP ? 1 : undefined;
-  if (end !== undefined && value === combine(polynomials.map(p => polynomialValue(p, end)))) return undefined;
+  if (end !== undefined && Math.abs(value - valueAt(end)) <= roundOff(polynomials)) return undefined;
+  if (!(t > lo && t < hi)) {
+    if (value !== valueAt(t === lo ? 0 : 1)) throw unavailableDiagramExtrema();
+    return undefined;
+  }
   const canTransfer = (station: number) => {
     const local = (station * length - x0) / (x1 - x0);
     if (!(local > 0 && local < 1)) return false;
