@@ -108,45 +108,56 @@ if config_env() == :prod do
       |> String.split(",", trim: true)
       |> Enum.map(&String.trim/1)
 
-  # The ledger's HMAC key is derived from SECRET_KEY_BASE unless PRIVACY_LEDGER_KEY gives one:
-  # like it, it never lives in the database or its backups. The previous ones only read.
-  derive_ledger_key =
-    &Plug.Crypto.KeyGenerator.generate(&1, "stabileo privacy ledger", length: 32)
+  # The key that signs the register of erasures. Written lines cannot be signed again, so it is its
+  # own secret, and the previous ones, separated by commas, stay here to read what they signed.
+  register_key = fn
+    nil ->
+      nil
 
-  ledger_key = fn name ->
-    case StabileoUtils.fetch_env(name) do
-      key when is_binary(key) and byte_size(key) >= 32 -> key
-      nil -> nil
-      _short -> raise "#{name} must be at least 32 bytes"
-    end
+    key when byte_size(key) >= 32 ->
+      key
+
+    _short ->
+      raise "PRIVACY_REGISTER_KEY and each of PRIVACY_REGISTER_PREVIOUS_KEYS need 32 bytes"
   end
 
-  previous_secret = StabileoUtils.fetch_env("PRIVACY_LEDGER_PREVIOUS_SECRET_KEY_BASE")
+  register_endpoint = StabileoUtils.fetch_env("PRIVACY_REGISTER_ENDPOINT")
+
+  if register_endpoint && not (register_endpoint =~ ~r{\A(https://|http://127\.0\.0\.1:)}) do
+    raise "PRIVACY_REGISTER_ENDPOINT must start with https://"
+  end
+
+  register = [
+    endpoint: register_endpoint,
+    bucket: StabileoUtils.fetch_env("PRIVACY_REGISTER_BUCKET"),
+    access_key_id: StabileoUtils.fetch_env("PRIVACY_REGISTER_ACCESS_KEY_ID"),
+    secret_access_key: StabileoUtils.fetch_env("PRIVACY_REGISTER_SECRET_ACCESS_KEY"),
+    key: register_key.(StabileoUtils.fetch_env("PRIVACY_REGISTER_KEY"))
+  ]
+
+  # Without all of it the node stays held, and the preflight of a deploy says so before stopping
+  # the release in service.
+  register_store =
+    if Enum.all?(register, fn {_name, value} -> value != nil end), do: StabileoPrivacy.Store.S3
 
   config :stabileo_repo, hold_until_verified: true
 
   config :stabileo_privacy,
-    ledger: [
-      path:
-        StabileoUtils.fetch_env(
-          "PRIVACY_LEDGER_PATH",
-          "/srv/stabileo/privacy-ledger/erasures.log"
-        ),
-      witness:
-        StabileoUtils.fetch_env(
-          "PRIVACY_LEDGER_WITNESS_PATH",
-          "/srv/stabileo/privacy-witness/head"
-        ),
-      separate_device:
-        StabileoUtils.fetch_env("PRIVACY_LEDGER_SEPARATE_DEVICE", "false") == "true",
-      key: ledger_key.("PRIVACY_LEDGER_KEY") || derive_ledger_key.(secret_key_base),
-      previous_keys:
-        Enum.reject(
-          [
-            ledger_key.("PRIVACY_LEDGER_PREVIOUS_KEY"),
-            previous_secret && derive_ledger_key.(previous_secret)
-          ],
-          &is_nil/1
-        )
-    ]
+    register:
+      register ++
+        [
+          store: register_store,
+          region: StabileoUtils.fetch_env("PRIVACY_REGISTER_REGION", "auto"),
+          environment: StabileoUtils.fetch_env("DEPLOY_ENV", "prod"),
+          continuity:
+            StabileoUtils.fetch_env(
+              "PRIVACY_CONTINUITY_PATH",
+              "/run/stabileo-backend/privacy-continuity"
+            ),
+          previous_keys:
+            "PRIVACY_REGISTER_PREVIOUS_KEYS"
+            |> StabileoUtils.fetch_env("")
+            |> String.split(",", trim: true)
+            |> Enum.map(&register_key.(String.trim(&1)))
+        ]
 end

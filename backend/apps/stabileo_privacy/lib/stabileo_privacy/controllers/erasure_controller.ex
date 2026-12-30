@@ -5,15 +5,18 @@ defmodule StabileoPrivacy.Controllers.ErasureController do
 
   alias StabileoAuth.UserOAuth
   alias StabileoPrivacy.{Impact, RequestJSON, Requests}
+  alias StabileoRepo.Features
 
   def impact(conn, _params) do
-    json(conn, %{data: Impact.compute(conn.assigns.current_account)})
+    impact = Impact.compute(conn.assigns.current_account)
+    json(conn, %{data: Map.put(impact, :self_service, Features.privacy_self_service?())})
   end
 
   def create(conn, params) do
     account = conn.assigns.current_account
 
-    with :ok <- confirmed(params["confirm"]),
+    with :ok <- offered(),
+         :ok <- confirmed(params["confirm"]),
          {:ok, reauth} <-
            same_account(
              account,
@@ -23,6 +26,9 @@ defmodule StabileoPrivacy.Controllers.ErasureController do
       json(conn, %{data: RequestJSON.receipt(request)})
     end
   end
+
+  defp offered,
+    do: if(Features.privacy_self_service?(), do: :ok, else: {:error, :self_service_off})
 
   defp confirmed(true), do: :ok
   defp confirmed(_value), do: {:error, {:validation, %{confirm: ["must be confirmed"]}}}

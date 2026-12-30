@@ -10,7 +10,7 @@ defmodule StabileoPrivacy.Requests do
   require Logger
 
   alias StabileoAuth.Accounts
-  alias StabileoPrivacy.{Deadlines, Erasure, Impact, Tasks}
+  alias StabileoPrivacy.{Deadlines, Erasure, Impact, Ledger, Tasks}
   alias StabileoRepo.{Listing, Repo}
 
   alias StabileoRepo.Schemas.{
@@ -73,7 +73,7 @@ defmodule StabileoPrivacy.Requests do
   def erase_from_profile(%Account{} = account, reauth) do
     with :ok <- unblocked(account),
          {:ok, request} <- open_from_profile(account, reauth),
-         {:ok, request} <- Erasure.restrict(request, actor_id: nil) do
+         {:ok, request} <- Erasure.restrict(request, order: true) do
       case Erasure.execute(request) do
         {:ok, executed} ->
           {:ok, executed}
@@ -641,8 +641,9 @@ defmodule StabileoPrivacy.Requests do
   Closes a request with a typed code. Every closure needs the answer recorded first, that of a
   cancellation or a withdrawal its acknowledgement as well, and one that
   says something was done needs an answer sent after the last thing that was done. An erasure
-  closes as `done` or `no_account` only once executed and with every task closed; a restricted
-  or partly erased one cannot be rejected or cancelled.
+  closes as `done` or `no_account` only once executed, with every task closed and in the register
+  that a restored backup is compared with; a restricted or partly erased one cannot be rejected or
+  cancelled.
   """
   def close(%PrivacyRequest{id: id}, code, reason) do
     locked(id, fn request ->
@@ -692,6 +693,9 @@ defmodule StabileoPrivacy.Requests do
 
       not Tasks.all_closed?(request.id) ->
         {:error, :tasks_pending}
+
+      Ledger.coverage(request) in ~w(missing unconfirmed) ->
+        {:error, :register_pending}
 
       true ->
         :ok

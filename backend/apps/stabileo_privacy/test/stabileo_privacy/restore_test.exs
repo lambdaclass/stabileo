@@ -1,6 +1,6 @@
 defmodule StabileoPrivacy.RestoreTest do
   @moduledoc """
-  Whole databases copied before the erasures and restored after them: the ledger outside is the
+  Whole databases copied before the erasures and restored after them: the register outside is the
   only memory of what was erased.
   """
 
@@ -16,6 +16,8 @@ defmodule StabileoPrivacy.RestoreTest do
     Fixtures,
     Gate,
     Ledger,
+    MemoryStore,
+    Register,
     Release,
     RequestJSON,
     Restore,
@@ -41,7 +43,7 @@ defmodule StabileoPrivacy.RestoreTest do
   setup do
     ctx = Drill.start()
     on_exit(&Hold.reset/0)
-    :ok = Ledger.init()
+    Drill.register()
     ctx
   end
 
@@ -61,6 +63,19 @@ defmodule StabileoPrivacy.RestoreTest do
   end
 
   defp request(reference), do: Repo.get_by!(PrivacyRequest, reference: reference)
+
+  # What a crash between the COMMIT and its publication leaves: the intent is outside, what was
+  # done is not.
+  defp cut_after_commit(fun) do
+    done = length(Ledger.rows()) + 1
+    MemoryStore.fail(:put, {:unreachable, :killed}, match: String.pad_leading("#{done}", 12, "0"))
+    {result, log} = with_log(fun)
+    assert log =~ "not up to date"
+    MemoryStore.up()
+    result
+  end
+
+  defp reopen, do: Register.reopen(~U[2000-01-01 00:00:00Z])
 
   test "a restored copy keeps the AI purchases someone decided to keep and loses the ones erased",
        ctx do
@@ -135,14 +150,17 @@ defmodule StabileoPrivacy.RestoreTest do
     original = request(first.reference)
     systems = first.id |> Tasks.list() |> Enum.map(& &1.system) |> Enum.sort()
     assert Repo.get(Account, person.id) == nil
-    assert :ok = Ledger.check()
+    assert :ok = Register.compare()
 
     Drill.restore(ctx)
 
     assert Repo.get(Account, person.id)
     assert Repo.aggregate(PrivacyRequest, :count) == 0
-    assert {:restore_needed, pending} = Ledger.check()
-    assert Enum.map(pending, & &1["reference"]) == [first.reference, second.reference]
+    assert {:restore_needed, [_ | _]} = Register.compare()
+    assert {:ok, %{requests: planned}} = Restore.plan()
+    assert Enum.map(planned, & &1["reference"]) == [first.reference, second.reference]
+    assert Enum.map(planned, & &1["outcome"]) == ["deleted", "pseudonymized"]
+    assert Repo.aggregate(PrivacyRequest, :count) == 0
     assert gate() == {{:held, :restore_needed}, false}
 
     assert {:ok, %{replayed: 2, uncertain: []}} = Restore.reconcile()
@@ -178,8 +196,10 @@ defmodule StabileoPrivacy.RestoreTest do
 
     assert id == flying.id
 
+    assert gate() == {{:held, :restored_copy}, false}
+    assert :ok = reopen()
     assert gate() == {:open, true}
-    assert {:ok, %{replayed: 0}} = Restore.reconcile()
+    assert {:ok, %{replayed: 0, reopen: false}} = Restore.reconcile()
     assert length(Tasks.list(restored.id)) == length(tasks)
     Drill.close()
   end
@@ -203,6 +223,7 @@ defmodule StabileoPrivacy.RestoreTest do
 
     Drill.restore(ctx)
     assert {:ok, %{replayed: 2}} = Restore.reconcile()
+    assert :ok = reopen()
 
     assert %{status: "restricted", account_id: id} = request(first.reference)
     assert id == restricted.id
@@ -230,7 +251,7 @@ defmodule StabileoPrivacy.RestoreTest do
 
     assert Repo.get(Account, reviewed.id) == nil
     assert Repo.get(StabileoRepo.Schemas.AutoresearchSubmission, form.id)
-    assert :ok = Ledger.check()
+    assert :ok = Register.compare()
     Drill.close()
   end
 
@@ -265,29 +286,34 @@ defmodule StabileoPrivacy.RestoreTest do
     Drill.close()
   end
 
-  test "an intent whose commit nobody confirmed is finished if the database has it, and only held if not",
+  test "what was done and not published is published by the same database, and only held by a copy from before it",
        ctx do
     account = Fixtures.google_account()
     project = Fixtures.project(account, "Puente")
     started = restrict(account)
     Drill.backup(ctx)
 
-    {:ok, _} = Erasure.execute(started)
-    drop_last_line()
-    assert {:ok, entries} = Ledger.read()
-    assert List.last(entries)["phase"] == "intent"
+    {:ok, done} = cut_after_commit(fn -> Erasure.execute(started) end)
+    assert done.status == "executed"
+    assert Ledger.coverage(done) == "unconfirmed"
+    refute RequestJSON.receipt(done).confirmed
+    assert gate() == {:open, true}
+    outside = MemoryStore.objects()
 
-    assert :ok = Ledger.check()
-    assert {:ok, entries} = Ledger.read()
-    assert List.last(entries)["phase"] == "done"
+    assert :ok = Register.sync()
+    assert Ledger.coverage(done) == "recorded"
+    assert RequestJSON.receipt(done).confirmed
 
-    drop_last_line()
-    Drill.restore(ctx)
-    assert :ok = Ledger.check()
+    MemoryStore.replace(outside)
+    Drill.restore_elsewhere(ctx)
+    assert {:ok, %{replayed: 0, uncertain: [reference], reopen: true}} = Restore.reconcile()
+    assert reference == started.reference
     assert Repo.get(Project, project.id)
-    assert %{status: "restricted"} = request(started.reference)
-    assert {:ok, %{status: "executed"}} = Erasure.execute(request(started.reference))
-    assert :ok = Ledger.check()
+    assert %{status: "restricted"} = request(reference)
+    assert :ok = reopen()
+    assert {:ok, %{status: "executed"}} = Erasure.execute(request(reference))
+    assert Ledger.uncertain() == []
+    assert :ok = Register.compare()
     Drill.close()
   end
 
@@ -296,9 +322,9 @@ defmodule StabileoPrivacy.RestoreTest do
     account = Fixtures.google_account()
     project = Fixtures.project(account, "Puente")
     Drill.backup(ctx)
-    done = run_erasure(account)
-    drop_last_line()
-    Drill.restore(ctx)
+    started = restrict(account)
+    {:ok, done} = cut_after_commit(fn -> Erasure.execute(started) end)
+    Drill.restore_elsewhere(ctx)
 
     assert {:ok, %{replayed: 1, uncertain: [reference]}} = Restore.reconcile()
     assert reference == done.reference
@@ -307,8 +333,8 @@ defmodule StabileoPrivacy.RestoreTest do
     held = request(reference)
     assert held.status == "restricted"
     assert Ledger.uncertain() == [reference]
-    assert :ok = Ledger.check()
     assert {:ok, %{replayed: 0, uncertain: [^reference]}} = Restore.reconcile()
+    assert :ok = reopen()
 
     assert {:ok, %{status: "executed"}} = Erasure.execute(held)
     assert Ledger.uncertain() == []
@@ -323,9 +349,8 @@ defmodule StabileoPrivacy.RestoreTest do
     assert Ledger.coverage(started) == "recorded"
     Drill.backup(ctx)
 
-    {:ok, _} = Erasure.execute(started)
-    drop_last_line()
-    Drill.restore(ctx)
+    {:ok, _} = cut_after_commit(fn -> Erasure.execute(started) end)
+    Drill.restore_elsewhere(ctx)
 
     for _ <- 1..2,
         do: assert({:ok, %{replayed: 0, uncertain: [^reference]}} = Restore.reconcile())
@@ -333,6 +358,9 @@ defmodule StabileoPrivacy.RestoreTest do
     assert Repo.get(Project, project.id)
     assert %{is_active: false} = Repo.get!(Account, account.id)
     assert RequestJSON.admin(request(reference)).uncertain
+    refute RequestJSON.admin(request(reference)).ordered
+    assert Erasure.waiting() == []
+    assert :ok = reopen()
     assert gate() == {:open, true}
 
     assert {:ok, %{status: "executed"}} = Erasure.execute(request(reference))
@@ -357,23 +385,25 @@ defmodule StabileoPrivacy.RestoreTest do
     Drill.backup(ctx)
 
     {:ok, _} =
-      Erasure.resolve_review(
-        waiting,
-        "feedback_same_email",
-        "erase",
-        "same_person_confirmed",
-        nil,
-        [comment.id]
-      )
+      cut_after_commit(fn ->
+        Erasure.resolve_review(
+          waiting,
+          "feedback_same_email",
+          "erase",
+          "same_person_confirmed",
+          nil,
+          [comment.id]
+        )
+      end)
 
-    drop_last_line()
-    Drill.restore(ctx)
+    Drill.restore_elsewhere(ctx)
 
     for _ <- 1..2,
         do: assert({:ok, %{replayed: 0, uncertain: [^reference]}} = Restore.reconcile())
 
     assert Repo.get(Feedback, comment.id)
     assert Map.keys(request(reference).results["review"]) == ["research_form_same_email"]
+    assert :ok = reopen()
 
     {:ok, _} =
       Erasure.resolve_review(
@@ -390,40 +420,6 @@ defmodule StabileoPrivacy.RestoreTest do
     Drill.close()
   end
 
-  test "after a long silence the node waits for the external copy, and only a head this ledger contains opens it" do
-    done = run_erasure(Fixtures.google_account())
-    assert gate() == {:open, true}
-    "ledger line " <> head = Ledger.head_line()
-    current = File.read!(Drill.path())
-    witness(DateTime.add(DateTime.utc_now(), -Ledger.max_silence() - 60))
-
-    Hold.reset()
-    for _ <- 1..2, do: assert(gate() == {{:held, :external_check_needed}, false})
-    assert {:ok, _} = Restore.reconcile()
-    :ok = Ledger.beat()
-    assert gate() == {{:held, :external_check_needed}, false}
-
-    [seq, mac] = String.split(head)
-    ahead = "#{String.to_integer(seq) + 1} #{mac}"
-    assert {:error, :external_copy_ahead} = Ledger.verify_external(ahead)
-    other = "#{seq} #{String.duplicate("0", 16)}"
-    assert {:error, :ledger_diverged} = Ledger.verify_external(other)
-    assert {:error, :invalid_head} = Ledger.verify_external("yes")
-    assert gate() == {{:held, :external_check_needed}, false}
-
-    assert :ok = Ledger.verify_external(head)
-    assert gate() == {:open, true}
-    assert File.read!(Drill.path()) == current
-    assert Ledger.coverage(done) == "recorded"
-    Drill.close()
-  end
-
-  test "a ledger nothing was ever written to opens after any silence, as the first deploy needs" do
-    witness(DateTime.add(DateTime.utc_now(), -30 * 86_400))
-    assert gate() == {:open, true}
-    Drill.close()
-  end
-
   test "a rollback to a release without all this is refused once anything depends on it" do
     assert Release.in_use() == []
     account = Fixtures.google_account()
@@ -434,115 +430,6 @@ defmodule StabileoPrivacy.RestoreTest do
     found = Release.in_use()
     assert "the ledger has erasures" in found
     assert "erased accounts are remembered" in found
-    Drill.close()
-  end
-
-  test "an erasure without a durable intent does not happen; a restriction does, and is remembered later" do
-    account = Fixtures.google_account()
-    project = Fixtures.project(account, "Puente")
-    File.chmod!(Drill.path(), 0o400)
-
-    {started, log} = with_log(fn -> restrict(account) end)
-    assert log =~ "not confirmed"
-    refute Repo.get!(Account, account.id).is_active
-    assert Ledger.coverage(started) == "missing"
-
-    assert {:error, {:ledger_unavailable, {:ledger_unwritable, _}}} = Erasure.execute(started)
-    assert Repo.get(Project, project.id)
-    assert request(started.reference).status == "restricted"
-    assert gate() == {{:held, :ledger_unwritable}, false}
-
-    File.chmod!(Drill.path(), 0o600)
-    assert gate() == {:open, true}
-    assert Ledger.coverage(started) == "recorded"
-    assert {:ok, %{status: "executed"}} = Erasure.execute(started)
-    Drill.close()
-  end
-
-  test "a ledger lost, tampered, old, cut, replaced, unmounted or read-only holds the node" do
-    old = File.read!(Drill.path())
-    head = File.read!(Drill.witness())
-    run_erasure(Fixtures.google_account())
-    whole = File.read!(Drill.path())
-    current = File.read!(Drill.witness())
-    assert gate() == {:open, true}
-
-    held = fn reason ->
-      Hold.reset()
-      assert gate() == {{:held, reason}, false}
-      File.write!(Drill.path(), whole)
-      File.write!(Drill.witness(), current)
-      Hold.reset()
-      assert gate() == {:open, true}
-    end
-
-    File.rm!(Drill.path())
-    held.(:ledger_missing)
-
-    File.write!(Drill.path(), String.replace(whole, "final", "finak"))
-    held.(:ledger_tampered)
-
-    File.write!(Drill.path(), old)
-    held.(:ledger_stale)
-
-    # Old and its witness with it: only the database gives it away.
-    File.write!(Drill.path(), old)
-    File.write!(Drill.witness(), head)
-    held.(:ledger_stale)
-
-    File.rm!(Drill.witness())
-    held.(:witness_missing)
-
-    File.rm!(Drill.path())
-    File.rm!(Drill.witness())
-    assert {:error, :erasures_recorded} = Ledger.init()
-    refute File.exists?(Drill.path())
-    held.(:ledger_missing)
-
-    # The volume is gone and what is left is the empty mount point.
-    mounted = Drill.path()
-    Drill.put(path: Path.join(System.tmp_dir!(), "privacy-no-such-mount/erasures.log"))
-    assert gate() == {{:held, :ledger_missing}, false}
-    refute File.exists?(Path.dirname(Drill.path()))
-    Drill.put(path: mounted)
-
-    File.chmod!(Path.dirname(Drill.witness()), 0o500)
-    assert gate() == {{:held, :witness_unwritable}, false}
-    File.chmod!(Path.dirname(Drill.witness()), 0o700)
-    assert gate() == {:open, true}
-    Drill.close()
-  end
-
-  test "a line cut by a crash is dropped; the key can be rotated and the old one retired" do
-    first = run_erasure(Fixtures.google_account())
-    File.write!(Drill.path(), ~s({"type":"erasure","seq":9), [:append])
-    assert gate() == {:open, true}
-
-    old = Drill.config()[:key]
-    Drill.put(key: "another-privacy-ledger-key-of-32-bytes-min")
-    assert gate() == {{:held, :ledger_tampered}, false}
-    Drill.put(previous_keys: [old])
-    assert gate() == {:open, true}
-    second = run_erasure(Fixtures.google_account())
-    assert :ok = Ledger.resign()
-    Drill.put(previous_keys: [])
-    assert gate() == {:open, true}
-    assert {:ok, entries} = Ledger.read()
-
-    assert Enum.map(Ledger.latest(entries), & &1["reference"]) ==
-             [first.reference, second.reference]
-
-    Drill.close()
-  end
-
-  test "starting over after a total loss is explicit, keeps what is left and what the database knows" do
-    done = run_erasure(Fixtures.google_account())
-    File.rm!(Drill.witness())
-    assert {:error, :ledger_exists} = Ledger.init()
-    assert :ok = Ledger.init(accept_loss: true)
-    assert [_] = Path.wildcard(Drill.path() <> ".*")
-    assert gate() == {:open, true}
-    assert Ledger.coverage(done) == "recorded"
     Drill.close()
   end
 
@@ -579,30 +466,5 @@ defmodule StabileoPrivacy.RestoreTest do
     assert [%{"id" => id, "platform" => "meta"}] = task.details["jobs"]
     assert id == job.id
     Drill.close()
-  end
-
-  defp witness(at) do
-    [json, _mac] = Drill.witness() |> File.read!() |> String.trim() |> String.split("\t")
-    seen = at |> DateTime.truncate(:second) |> DateTime.to_iso8601()
-    write_witness(Map.put(Jason.decode!(json), "at", seen))
-  end
-
-  # What a crash between the COMMIT and its confirmation leaves.
-  defp drop_last_line do
-    lines = Drill.path() |> File.read!() |> String.split("\n", trim: true)
-    kept = Enum.drop(lines, -1)
-    File.write!(Drill.path(), Enum.map(kept, &(&1 <> "\n")))
-    [json, mac] = kept |> List.last() |> String.split("\t")
-
-    write_witness(%{"type" => "witness", "seq" => Jason.decode!(json)["seq"], "mac" => mac})
-  end
-
-  defp write_witness(entry) do
-    witness = Jason.encode!(entry)
-
-    signature =
-      :crypto.mac(:hmac, :sha256, Drill.config()[:key], witness) |> Base.encode16(case: :lower)
-
-    File.write!(Drill.witness(), witness <> "\t" <> signature <> "\n")
   end
 end

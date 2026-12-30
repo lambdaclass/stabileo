@@ -7,9 +7,15 @@ defmodule StabileoPrivacy.Erasure do
   Lock order, shared with every writer of account data (`StabileoRepo.AccountLock`): the request
   row, then the account row, then the account's advisory locks, then its assignment rows.
 
-  An execution and each decision end by writing their intent to the ledger outside the database, and
-  do not commit without it (`StabileoPrivacy.Ledger`). A restriction commits even if the ledger
-  cannot be written, because it protects the person; what follows it does not.
+  An execution and each decision record their intent, wait until the register outside the machine
+  has it, and only then erase, in a second transaction that also records what was done
+  (`StabileoPrivacy.Ledger`). No transaction waits for the network. A restriction does not wait for
+  the register, because it protects the person.
+
+  An execution ordered while the register is down stays ordered, and `StabileoPrivacy.Keeper`
+  finishes it: the person who asked has no session left to insist with. A decision is taken back.
+
+  With `actor:`, the admin acting, each change goes in one transaction with its audit row.
 
   An account is never deleted while another account's attempt hangs from one of its assignments:
   the review can only pseudonymize it, and a trigger on `accounts` refuses the delete anyway.
@@ -19,9 +25,9 @@ defmodule StabileoPrivacy.Erasure do
 
   require Logger
 
-  alias StabileoAuth.{Consents, Sessions}
-  alias StabileoPrivacy.{ConversionJobs, Impact, Ledger, Tasks}
-  alias StabileoRepo.{AccountLock, Features, Repo}
+  alias StabileoAuth.{AdminAudit, Consents, Sessions}
+  alias StabileoPrivacy.{ConversionJobs, Impact, Ledger, Register, Tasks}
+  alias StabileoRepo.{AccountLock, Features, Hold, Repo}
 
   alias StabileoRepo.Schemas.{
     Account,
@@ -48,30 +54,32 @@ defmodule StabileoPrivacy.Erasure do
 
   @redacted_audit "privacy"
 
-  @doc "Stops the optional uses and every way back in. Blocked for admin accounts and for the actor's own account."
+  @doc """
+  Stops the optional uses and every way back in. Blocked for admin accounts and for the actor's own
+  account. With `order: true` the execution is ordered in the same step, for `execute/2` to follow.
+  """
   def restrict(%PrivacyRequest{id: id}, opts \\ []) do
-    Repo.transaction(fn ->
-      request = lock_request(id)
+    result =
+      transact(opts[:actor], "privacy.restrict", fn ->
+        request = lock_request(id)
 
-      cond do
-        request.kind != "erasure" -> Repo.rollback(:invalid_transition)
-        request.status in ~w(restricted needs_review executed closed) -> request
-        request.status != "verified" -> Repo.rollback(:not_verified)
-        is_nil(request.account_id) -> Repo.rollback(:no_account)
-        true -> restrict_locked(request, opts)
-      end
-    end)
-    |> confirmed()
+        cond do
+          request.kind != "erasure" -> Repo.rollback(:invalid_transition)
+          request.status in ~w(restricted needs_review executed closed) -> request
+          request.status != "verified" -> Repo.rollback(:not_verified)
+          is_nil(request.account_id) -> Repo.rollback(:no_account)
+          true -> restrict_locked(request, opts)
+        end
+      end)
+
+    if match?({:ok, _}, result) and opts[:order] != true, do: publish()
+    result
   end
 
   defp restrict_locked(request, opts) do
     account = AccountLock.exclusive(request.account_id) || Repo.rollback(:no_account)
 
-    case Impact.compute(account, actor_id: opts[:actor_id]).blockers do
-      [] -> :ok
-      blockers -> Repo.rollback({:blocked, blockers})
-    end
-
+    unblocked(account, opts[:actor])
     stop_uses(account)
 
     request
@@ -80,6 +88,24 @@ defmodule StabileoPrivacy.Erasure do
       restricted_at: now(),
       account_hash: ErasedAccount.hash(account.id)
     )
+    |> Repo.update!()
+    |> then(&if(opts[:order], do: ordered(&1, opts[:actor]), else: &1))
+    |> Ledger.record!()
+  end
+
+  defp unblocked(account, actor) do
+    impact = Impact.compute(account, actor_id: actor && actor.id)
+    if impact.blockers != [], do: Repo.rollback({:blocked, impact.blockers})
+    impact
+  end
+
+  defp ordered(%{results: %{"ordered" => _}} = request, _actor), do: request
+
+  defp ordered(request, actor) do
+    order = %{"at" => DateTime.to_iso8601(now()), "by" => actor && actor.id}
+
+    request
+    |> Ecto.Changeset.change(results: Map.put(request.results, "ordered", order))
     |> Repo.update!()
   end
 
@@ -102,19 +128,57 @@ defmodule StabileoPrivacy.Erasure do
   Executing an executed, closed or reviewing request answers it unchanged.
   """
   def execute(%PrivacyRequest{id: id}, opts \\ []) do
+    actor = opts[:actor]
+
+    with {:ok, {:intended, op}} <- order(id, actor),
+         :ok <- published(op) do
+      "privacy.execute"
+      |> then(&transact(actor, &1, fn -> id |> lock_request() |> execute_once(op, actor) end))
+      |> finished(id, op)
+    else
+      {:ok, {:settled, request}} -> {:ok, request}
+      {:error, {:blocked, _}} = error -> finished(error, id, nil)
+      error -> error
+    end
+  end
+
+  defp order(id, actor) do
     Repo.transaction(fn ->
       request = lock_request(id)
 
       cond do
-        request.status in ~w(executed closed needs_review) -> request
-        request.status != "restricted" -> Repo.rollback(:not_restricted)
-        true -> request |> execute_locked(opts) |> intend()
+        request.status in ~w(executed closed needs_review) ->
+          {:settled, request}
+
+        request.status != "restricted" ->
+          Repo.rollback(:not_restricted)
+
+        true ->
+          account = lock_account(request)
+          if account, do: unblocked(account, actor)
+          {:intended, order_locked(request, actor)}
       end
     end)
-    |> confirmed()
   end
 
-  defp execute_locked(request, opts) do
+  # The same order goes on with the operation it had. One that came back in a restored copy is not
+  # an order anymore, so its uncertain operation is never taken for this one.
+  defp order_locked(%{results: %{"ordered" => _}} = request, _actor) do
+    open_execution(request) || intend(request, "execute")
+  end
+
+  defp order_locked(request, actor), do: request |> ordered(actor) |> intend("execute")
+
+  defp open_execution(request),
+    do: Ledger.configured?() && Ledger.open_operation(request, "execute")
+
+  # Another call of the same order may have finished it while this one was publishing.
+  defp execute_once(%{status: "restricted"} = request, op, actor),
+    do: request |> execute_locked(actor) |> Ledger.record!(op)
+
+  defp execute_once(request, _op, _actor), do: request
+
+  defp execute_locked(request, actor) do
     case lock_account(request) do
       nil ->
         request =
@@ -125,9 +189,26 @@ defmodule StabileoPrivacy.Erasure do
 
       account ->
         lock_owned(account)
-        impact = Impact.compute(account, actor_id: opts[:actor_id])
-        if impact.blockers != [], do: Repo.rollback({:blocked, impact.blockers})
-        erase_locked(request, account, impact)
+        erase_locked(request, account, unblocked(account, actor))
+    end
+  end
+
+  @doc "Requests somebody ordered to execute and that were not, most of them because the register was down."
+  def waiting do
+    Repo.all(
+      from(r in PrivacyRequest,
+        where: r.kind == "erasure" and r.status == "restricted",
+        where: fragment("jsonb_exists(?, 'ordered')", r.results),
+        order_by: r.restricted_at
+      )
+    )
+  end
+
+  @doc "Finishes an order in the name of whoever gave it."
+  def resume(%PrivacyRequest{results: %{"ordered" => order}} = request) do
+    case order["by"] && Repo.get(Account, order["by"]) do
+      nil -> execute(request)
+      admin -> execute(request, actor: admin)
     end
   end
 
@@ -210,29 +291,61 @@ defmodule StabileoPrivacy.Erasure do
   For the reviews in `Impact.by_item/0`, erasing needs `items`: the ids of the elements proved to
   be this person's, one by one. Whatever is not named stays, including what arrived meanwhile.
   """
-  def resolve_review(%PrivacyRequest{id: id}, code, decision, basis, note \\ nil, items \\ []) do
-    Repo.transaction(fn ->
-      request = lock_request(id)
-      review = Map.get(request.results, "review", %{})
+  def resolve_review(
+        %PrivacyRequest{id: id},
+        code,
+        decision,
+        basis,
+        note \\ nil,
+        items \\ [],
+        opts \\ []
+      ) do
+    details = %{
+      code: code,
+      decision: decision,
+      items: items |> List.wrap() |> length(),
+      basis: basis
+    }
 
-      cond do
-        request.status != "needs_review" ->
-          Repo.rollback(:not_in_review)
+    intent = fn ->
+      request = reviewable(id, code, decision)
+      chosen(lock_account(request), code, decision, basis, items)
+      intend(request, "review:#{code}:#{decision}")
+    end
 
-        code not in request.review_reasons ->
-          Repo.rollback(:not_in_review)
+    decide = fn op ->
+      id
+      |> reviewable(code, decision)
+      |> decide_locked(code, decision, basis, note, items)
+      |> Ledger.record!(op)
+    end
 
-        Map.has_key?(review, code) ->
-          Repo.rollback(:review_decided)
+    with {:ok, op} <- Repo.transaction(intent) do
+      with(
+        :ok <- published(op),
+        do: transact(opts[:actor], "privacy.review", fn -> decide.(op) end, details)
+      )
+      |> finished(id, op)
+    end
+  end
 
-        decision not in Map.get(Impact.decisions(), code, []) ->
-          Repo.rollback({:decision_not_allowed, Map.get(Impact.decisions(), code, [])})
+  defp reviewable(id, code, decision) do
+    request = lock_request(id)
+    allowed = Map.get(Impact.decisions(), code, [])
 
-        true ->
-          request |> decide_locked(code, decision, basis, note, items) |> intend()
-      end
-    end)
-    |> confirmed()
+    cond do
+      request.status != "needs_review" or code not in request.review_reasons ->
+        Repo.rollback(:not_in_review)
+
+      Map.has_key?(Map.get(request.results, "review", %{}), code) ->
+        Repo.rollback(:review_decided)
+
+      decision not in allowed ->
+        Repo.rollback({:decision_not_allowed, allowed})
+
+      true ->
+        request
+    end
   end
 
   defp decide_locked(request, code, decision, basis, note, items) do
@@ -566,33 +679,57 @@ defmodule StabileoPrivacy.Erasure do
       Repo.rollback(:not_found)
   end
 
-  defp intend(request) do
-    case Ledger.intend(request) do
-      {:ok, request} -> request
-      {:error, reason} -> Repo.rollback({:ledger_unavailable, reason})
+  # Where there is no register, which only dev and test accept, there is no operation to name.
+  defp intend(request, step) do
+    cond do
+      Ledger.configured?() -> Ledger.intend!(request, step)
+      Hold.required?() -> Repo.rollback({:ledger_unavailable, :register_unconfigured})
+      true -> nil
     end
   end
 
-  # Inside a caller's transaction the caller confirms, once that commits (`record_ledger/1`).
-  defp confirmed({:ok, %PrivacyRequest{} = request} = result) do
-    unless Repo.in_transaction?(), do: record_ledger(request)
+  defp published(nil), do: :ok
+
+  defp published(_op),
+    do: with({:error, reason} <- Register.sync(), do: {:error, {:ledger_unavailable, reason}})
+
+  # Done and recorded here; if the register does not have it yet, `Keeper` insists. Otherwise the
+  # transaction rolled back or never started, so this database knows it did not happen.
+  defp finished(result, id, op) do
+    with {:error, _reason} <- result do
+      {:ok, _} = Repo.transaction(fn -> id |> lock_request() |> withdraw(op) end)
+    end
+
+    publish()
     result
   end
 
-  defp confirmed(other), do: other
+  defp withdraw(request, op) do
+    op = op || (Map.has_key?(request.results, "ordered") && open_execution(request))
+    if op, do: Ledger.void!(request, op)
 
-  def record_ledger(%PrivacyRequest{} = request) do
-    case Ledger.confirm(request) do
-      :ok ->
-        :ok
+    request
+    |> Ecto.Changeset.change(results: Map.delete(request.results, "ordered"))
+    |> Repo.update!()
+  end
 
-      {:error, :ledger_unconfigured} ->
-        :ok
-
-      {:error, reason} ->
-        Logger.error("privacy ledger: #{request.reference} not confirmed: #{inspect(reason)}")
-        {:error, reason}
+  @doc "Sends to the register what was just recorded. Only logs a failure: `Keeper` insists."
+  def publish do
+    with {:error, reason} <- Register.sync() do
+      Logger.error("privacy register: not up to date: #{inspect(reason)}")
+      {:error, reason}
     end
+  end
+
+  defp transact(actor, action, fun, details \\ %{})
+  defp transact(nil, _action, fun, _details), do: Repo.transaction(fun)
+
+  defp transact(%Account{} = actor, action, fun, details) do
+    AdminAudit.run(actor, action, fn ->
+      request = fun.()
+
+      {:ok, request, {"privacy_request", request.id}, Map.put(details, :status, request.status)}
+    end)
   end
 
   defp now, do: DateTime.utc_now() |> DateTime.truncate(:second)

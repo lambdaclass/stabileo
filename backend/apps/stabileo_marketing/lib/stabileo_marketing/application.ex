@@ -11,8 +11,14 @@ defmodule StabileoMarketing.Application do
     Supervisor.start_link(children, strategy: :one_for_one, name: StabileoMarketing.Supervisor)
   end
 
-  @doc "Starts Oban on a node that was held at boot. Only the privacy gate calls it."
+  @doc "Starts Oban on a node that was held. Only `StabileoPrivacy` calls it."
   def start_jobs, do: Supervisor.start_child(StabileoMarketing.Supervisor, jobs())
+
+  @doc "Stops Oban on a node that has to be held."
+  def stop_jobs do
+    with :ok <- Supervisor.terminate_child(StabileoMarketing.Supervisor, Oban),
+         do: Supervisor.delete_child(StabileoMarketing.Supervisor, Oban)
+  end
 
   defp jobs, do: {Oban, Application.fetch_env!(:stabileo_marketing, Oban)}
 end

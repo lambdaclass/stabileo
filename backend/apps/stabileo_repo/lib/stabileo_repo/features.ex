@@ -17,6 +17,7 @@ defmodule StabileoRepo.Features do
   @research_downloads "research_downloads_enabled"
   @identifier_retention "privacy_identifier_retention_days"
   @backup_retention "privacy_backup_retention_days"
+  @self_service "privacy_self_service_enabled"
   @retention_range 1..3650
   @ai_service "ai_service_enabled"
   @ai_purchases "ai_purchases_enabled"
@@ -154,6 +155,15 @@ defmodule StabileoRepo.Features do
   def privacy_backup_retention_days, do: days_setting(@backup_retention, 35)
 
   def retention_range, do: @retention_range
+
+  @doc """
+  Whether people erase their account from the profile. On when unset. Off, the profile gives the
+  mail address instead and the admin site keeps doing it, by the same steps.
+  """
+  def privacy_self_service?, do: SystemSettings.get_flag(@self_service, true) == true
+
+  def set_privacy_self_service(enabled) when is_boolean(enabled),
+    do: SystemSettings.set_flag(@self_service, enabled, "Erasure of the account from the profile")
 
   def set_privacy_identifier_retention_days(n) when is_integer(n) and n in @retention_range,
     do:

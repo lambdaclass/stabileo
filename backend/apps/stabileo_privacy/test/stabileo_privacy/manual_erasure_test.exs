@@ -6,6 +6,7 @@ defmodule StabileoPrivacy.ManualErasureTest do
 
   use ExUnit.Case, async: false
 
+  alias StabileoPrivacy.Drill
   alias StabileoRepo.Repo
 
   @moduletag timeout: 300_000
@@ -539,22 +540,8 @@ defmodule StabileoPrivacy.ManualErasureTest do
     end
 
     defp ledger do
-      path =
-        Path.join(System.tmp_dir!(), "privacy-urgent-#{System.unique_integer([:positive])}.log")
-
-      previous = Application.get_env(:stabileo_privacy, :ledger)
-
-      Application.put_env(:stabileo_privacy, :ledger,
-        path: path,
-        key: "urgent-privacy-ledger-key-at-least-32-bytes"
-      )
-
-      on_exit(fn ->
-        Application.put_env(:stabileo_privacy, :ledger, previous)
-        File.rm(path)
-      end)
-
-      :ok = StabileoPrivacy.Ledger.init()
+      Drill.configure()
+      Drill.register()
     end
 
     test "a rehearsal, migrated, imported by mistake and reconciled, erases nobody", %{

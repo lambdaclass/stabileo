@@ -1,8 +1,8 @@
 defmodule StabileoPrivacy.ManualImport do
   @moduledoc """
   Turns the evidence `scripts/privacy/manual-erasure.sql` commits together with the erasure into a
-  request with its original reception and deadlines, its tasks and its ledger entry, by the
-  same protocol as an erasure: all of it, or nothing and the next call starts over.
+  request with its original reception and deadlines, its tasks and its ledger entry: all of it, or
+  nothing and the next call starts over. The running node publishes the entry within a minute.
   """
 
   import Ecto.Query
@@ -16,9 +16,8 @@ defmodule StabileoPrivacy.ManualImport do
   def run(reference, account_hash) do
     with :ok <- valid(account_hash, ~r/\A[0-9a-f]{64}\z/, :invalid_hash),
          :ok <- valid(reference, ~r/\A[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}\z/, :invalid_reference),
-         {:ok, request} <- Repo.transaction(fn -> import_locked(reference, account_hash) end),
-         :ok <- Ledger.confirm(request),
-         do: {:ok, request}
+         :ok <- if(Ledger.configured?(), do: :ok, else: {:error, :register_unconfigured}),
+         do: Repo.transaction(fn -> import_locked(reference, account_hash) end)
   end
 
   @doc "References of erasures made by hand whose evidence is here and that nobody imported yet."
@@ -45,20 +44,16 @@ defmodule StabileoPrivacy.ManualImport do
          {:ok, received_at, erased_at} <- dates(evidence),
          {:ok, request} <- request(reference, account_hash, received_at, erased_at) do
       if Ledger.coverage(request) == "missing",
-        do: with_intent(request, evidence),
+        do: record(request, evidence),
         else: request
     else
       {:error, reason} -> Repo.rollback(reason)
     end
   end
 
-  defp with_intent(request, evidence) do
+  defp record(request, evidence) do
     Tasks.create_for_manual(request, evidence["conversions"] || [])
-
-    case Ledger.intend(request) do
-      {:ok, request} -> request
-      {:error, reason} -> Repo.rollback(reason)
-    end
+    Ledger.record!(request)
   end
 
   defp evidence(reference, account_hash) do

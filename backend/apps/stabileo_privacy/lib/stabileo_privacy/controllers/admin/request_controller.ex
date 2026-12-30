@@ -9,7 +9,7 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestController do
   action_fallback(StabileoUtils.FallbackController)
 
   alias StabileoAuth.AdminAudit
-  alias StabileoPrivacy.{Erasure, Impact, Ledger, RequestJSON, Requests, Tasks}
+  alias StabileoPrivacy.{Erasure, Impact, Ledger, Register, RequestJSON, Requests, Tasks}
   alias StabileoRepo.Repo
   alias StabileoRepo.Schemas.Account
 
@@ -20,7 +20,11 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestController do
   def index(conn, params) do
     {rows, meta} = Requests.list(params)
     uncertain = Ledger.uncertain()
-    json(conn, %{data: Enum.map(rows, &RequestJSON.admin(&1, uncertain)), meta: meta})
+
+    json(conn, %{
+      data: Enum.map(rows, &RequestJSON.admin(&1, uncertain)),
+      meta: Map.put(meta, :register, Register.status())
+    })
   end
 
   def show(conn, %{"id" => id}) do
@@ -67,47 +71,38 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestController do
   end
 
   def restrict(conn, %{"id" => id}) do
-    admin = conn.assigns.current_account
-    act(conn, id, "privacy.restrict", &Erasure.restrict(&1, actor_id: admin.id))
+    erase(conn, id, &Erasure.restrict(&1, actor: conn.assigns.current_account))
   end
 
   def execute(conn, %{"id" => id} = params) do
-    admin = conn.assigns.current_account
-
-    act(conn, id, "privacy.execute", fn request ->
+    erase(conn, id, fn request ->
       with :ok <- confirm_reference(request, params["confirm_reference"]),
-           do: Erasure.execute(request, actor_id: admin.id)
+           do: Erasure.execute(request, actor: conn.assigns.current_account)
     end)
   end
 
   def review(conn, %{"id" => id} = params) do
-    act(
-      conn,
-      id,
-      "privacy.review",
-      fn request ->
-        with :ok <- confirm_reference(request, params["confirm_reference"]),
-             :ok <- typed_basis(params["basis"]) do
-          Erasure.resolve_review(
-            request,
-            params["code"],
-            params["decision"],
-            params["basis"],
-            params["note"],
-            params["items"] || []
-          )
-        end
-      end,
-      fn r ->
-        %{
-          status: r.status,
-          code: params["code"],
-          decision: params["decision"],
-          items: params["items"] |> List.wrap() |> length(),
-          basis: params["basis"]
-        }
+    erase(conn, id, fn request ->
+      with :ok <- confirm_reference(request, params["confirm_reference"]),
+           :ok <- typed_basis(params["basis"]) do
+        Erasure.resolve_review(
+          request,
+          params["code"],
+          params["decision"],
+          params["basis"],
+          params["note"],
+          params["items"] || [],
+          actor: conn.assigns.current_account
+        )
       end
-    )
+    end)
+  end
+
+  # `Erasure` takes more than one transaction, with the network in between, so it audits itself.
+  defp erase(conn, id, fun) do
+    with {:ok, request} <- fetch(id), {:ok, updated} <- fun.(request) do
+      render_detail(conn, updated)
+    end
   end
 
   def delivery(conn, %{"id" => id} = params) do
@@ -145,7 +140,6 @@ defmodule StabileoPrivacy.Controllers.Admin.RequestController do
   defp act(conn, id, action, fun, describe \\ fn r -> %{status: r.status} end) do
     with {:ok, request} <- fetch(id),
          {:ok, updated} <- audit(conn, action, fn -> details(fun.(request), describe) end) do
-      Erasure.record_ledger(updated)
       render_detail(conn, updated)
     end
   end
