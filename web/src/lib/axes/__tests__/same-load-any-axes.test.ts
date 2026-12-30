@@ -5,7 +5,7 @@ import { flipMembers } from '../../model/edit/flip-members';
 import { initSolver } from '../../engine/wasm-solver';
 import type { AnalysisResults3D, ElementForces3D } from '../../engine/types-3d';
 import { FAMILIES, Rng } from '../../engine/__tests__/helpers/random-models-3d';
-import { add, difference, lineOf, loadMembers, scale, solved, structure, type EndForce, type V } from './helpers/structures';
+import { add, difference, dot, lineOf, loadMembers, scale, solved, structure, type EndForce, type V } from './helpers/structures';
 
 beforeAll(async () => { await initSolver(); });
 
@@ -100,23 +100,30 @@ const keepingZ = (f: ElementForces3D): Record<EndForce, number> => ({
 });
 
 const REVERSALS = {
-  PRO: (ids: Set<number>) => { expect(flipMembers(ids)).toEqual({ flipped: [...ids], skipped: [] }); return asBefore; },
-  Basic: (ids: Set<number>) => {
-    const stated = new Set([...ids].filter((id) => modelStore.elements.get(id)!.localYx !== undefined));
-    for (const id of ids) modelStore.reverseElement(id);
-    return (f: ElementForces3D) => (stated.has(f.elementId) ? asBefore(f) : keepingZ(f));
-  },
+  PRO: (ids: Set<number>) => { expect(flipMembers(ids)).toEqual({ flipped: [...ids], skipped: [] }); },
+  Basic: (ids: Set<number>) => { for (const id of ids) modelStore.reverseElement(id); },
 };
 
 describe.each(['PRO', 'Basic'] as const)('a member reversed in %s is the same member', (mode) => {
   const reverse = (r: Rng) => {
-    const turned = new Set([...modelStore.elements.values()].filter(() => r.chance(0.5)).map((e) => e.id)), read = REVERSALS[mode](turned);
-    return (f: ElementForces3D) => (turned.has(f.elementId) ? read(f) : f);
+    const turned = new Set([...modelStore.elements.values()].filter(() => r.chance(0.5)).map((e) => e.id));
+    const shape = (id: number) => modelStore.sections.get(modelStore.elements.get(id)!.sectionId)?.shape, was = new Map([...turned].map((id) => [id, lineOf(modelStore.elements.get(id)!)]));
+    REVERSALS[mode](turned);
+    for (const [id, { ey, ez }] of was) {
+      const now = lineOf(modelStore.elements.get(id)!), open = shape(id) === 'C' || shape(id) === 'U';
+      // The axis the section is not the same across stays where it was.
+      expect(dot(open ? now.ey : now.ez, open ? ey : ez), `member ${id}`).toBeGreaterThan(1 - 1e-9);
+    }
+    return (f: ElementForces3D) => (!turned.has(f.elementId) ? f : shape(f.elementId) === 'C' || shape(f.elementId) === 'U' ? asBefore(f) : keepingZ(f));
   };
   it('with its loads, its releases, its own axes and its roll', () => each(Object.keys(FAMILIES), 9, (r) => loadMembers(r, { projected: true, thermal: true }), reverse));
   it('with offsets across it', () => each(FRAMED, 6, (r) => { loadMembers(r); offsets(r, 0); }, reverse));
   it('with rigid lengths at its ends', () => each(FRAMED, 6, (r) => { for (const e of modelStore.elements.values()) if (e.type === 'frame' && r.chance(0.3)) modelStore.addDistributedLoad3D(e.id, 1, 2, -3, -5, 0.4, 1.1); offsets(r, 0.3); }, reverse));
   it('with sections turned about their axis', () => each(FRAMED, 6, (r) => { turnedSections(r); loadMembers(r); }, reverse));
+  it('when it is a channel, which stays open to the same side, or a tee, which stays the same way up', () => each(FRAMED, 5, (r) => {
+    for (const x of [...modelStore.sections.values()]) if (x.name === 'stiff' || x.name === 'flex') modelStore.updateSection(x.id, { shape: r.pick(['C', 'U', 'T'] as const), rotation: r.pick([0, 0, 90, 20]) } as never);
+    loadMembers(r, { thermal: true }); offsets(r, 0);
+  }, reverse));
   it('with a gradient of temperature across it', () => each(FRAMED, 4, (r) => { for (const e of modelStore.elements.values()) if (e.type === 'frame' && r.chance(0.4)) modelStore.addThermalLoad(e.id, r.uni(-9, 9), r.uni(-20, 20), 1, { dtGradientY: r.uni(-20, 20) }); }, reverse));
   it('with its flanges held at the same places', () => {
     structure('pitched-nave', 3);
@@ -126,5 +133,10 @@ describe.each(['PRO', 'Basic'] as const)('a member reversed in %s is the same me
     const held = modelStore.elements.get(id)!.bracing!;
     expect((held.top as number[]).map((x) => +(L - x).toFixed(6))).toEqual([1.25, 0.5]);
     expect({ bottom: held.bottom, Ly: held.Ly }).toEqual({ bottom: 'continuous', Ly: 2 });
+    // A channel's z turns over, so what was its top flange is now told as the bottom one.
+    modelStore.updateElement(id, { bracing: { top: [0.5], Ly: 2 } } as never);
+    modelStore.updateSection(modelStore.elements.get(id)!.sectionId, { shape: 'C' } as never);
+    REVERSALS[mode](new Set([id]));
+    expect(modelStore.elements.get(id)!.bracing).toEqual({ bottom: [expect.closeTo(L - 0.5, 9)], Ly: 2 });
   });
 });

@@ -52,10 +52,16 @@ const SYM_ACROSS_Z = new Set(['I', 'H', 'rect', 'RHS', 'CHS', 'T']);
  * ez' = sz·A·ez, with sy·sz = det A so the frame stays right-handed.
  */
 export function frameSigns(T: Affine, section: Pick<Section, 'shape'> | undefined): { sy: 1 | -1; sz: 1 | -1; exact: boolean } {
-  if (!isReflection(T)) return { sy: 1, sz: 1, exact: true };
+  return isReflection(T) ? turnedSigns(section) : { sy: 1, sz: 1, exact: true };
+}
+
+/**
+ * Which of a section's two axes turns round when one has to (a mirrored copy, a member told from
+ * its other end) so that the section stays as it is. The depth (z) is kept when y can flip
+ * unnoticed, or when nothing can: gravity-direction loads stay meaningful that way.
+ */
+export function turnedSigns(section: Pick<Section, 'shape'> | undefined): { sy: 1 | -1; sz: 1 | -1; exact: boolean } {
   const shape = section?.shape ?? 'rect';
-  // Keep the depth (z) when y can flip unnoticed, or when nothing can: gravity-direction loads
-  // stay meaningful that way.
   if (SYM_ACROSS_Z.has(shape)) return { sy: -1, sz: 1, exact: true };
   if (SYM_ACROSS_Y.has(shape)) return { sy: 1, sz: -1, exact: true };
   return { sy: -1, sz: 1, exact: false };
