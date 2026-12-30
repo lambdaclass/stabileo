@@ -34,7 +34,7 @@ How many spans needed torsion bars that no drawing showed, in two example buildi
 | IS 456 | 123 | 248 |
 | NBR 6118 | 126 | 248 |
 
-In the first one under CIRSOC 201-25, the top and bottom steel of the beams goes from 7.7 to 9.5 t, and the side bars add 2.3 t.
+In the first one under CIRSOC 201-25, the top and bottom steel of the beams goes from 7.7 to 8.2 t, and the side bars add 2.3 t.
 
 ## How to tell if your model is affected
 

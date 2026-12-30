@@ -6,6 +6,7 @@ What changes in the design:
 
 - **The sides.** One group of bars on each side serves torsion and skin together: as many as the spacing of the code asks, and more where that keeps them at 12 mm or less.
 - **The faces.** Each top and bottom face holds the length of the stirrup the side bars leave, and that steel is not counted for bending. Before, the same bars were counted for both. The share is added to what the moment asks; the code's minimum is compared with all the steel of the face.
+- **Along the span.** Each section holds the torsion steel that the torsion near it asks: none where the code neglects it, and in proportion to it under EN 1992-1-1, NBR 6118 and TS 500.
 - **The ends.** Side bars that torsion asks are anchored in the supports for the stress they carry, straight or with a hook, and a span whose bars cannot be anchored fails a check of its own. Those of neighbouring spans run beside each other over the support.
 - **The pieces.** They have marks, bent shapes, laps where they are longer than a stock bar, and weight, like the rest.
 
@@ -13,17 +14,27 @@ Steel of the beam lines in the seven-storey example, 126 spans:
 
 | Code | Top and bottom steel | Side bars |
 |---|---|---|
-| CIRSOC 201-25 | +23 % | 2.3 t |
-| ACI 318-19 | +24 % | 2.3 t |
-| NSR-10, DS 60, NTC, BNBC, SNI 2847 | +30 % | 2.2 t |
-| E.060 | +32 % | 2.0 t |
-| EN 1992-1-1 | +49 % | 1.4 t |
-| BS EN 1992-1-1 | +34 % | 1.1 t |
-| NBR 6118 | +27 % | 3.1 t |
+| CIRSOC 201-25, ACI 318-19 | +7 % | 2.3 t |
+| NSR-10, DS 60, BNBC, SNI 2847 | +8 % | 2.2 t |
+| NTC (concrete) | +9 % | 2.2 t |
+| E.060 | +13 % | 2.0 t |
+| EN 1992-1-1 | +14 % | 1.4 t |
+| Código Estructural | +11 % | 1.1 t |
+| NTC 2018 | +11 % | 1.5 t |
+| BS EN 1992-1-1 | +6 % | 1.1 t |
 | TS 500 | +5 % | 1.7 t |
+| NBR 6118 | +1 % | 2.9 t |
 | IS 456 | 0 % | 1.3 t |
 
-IS 456 turns torsion into an equivalent bending moment (41.4), which its top and bottom bars already held. Beams with neither torsion nor skin bars keep their steel.
+IS 456 turns torsion into an equivalent bending moment (41.4), which its top and bottom bars already held. Beams with neither torsion nor skin bars keep their steel, except where one of the next points applies.
+
+Some lines change for reasons besides torsion:
+
+- The bars of two spans run as one through a support where their sagging is largest, as in the ribs of a mat. Before, the bottom run along the whole line had to grow, or the line failed: in the mat example, 12 ribs failed under EN 1992-1-1 and none does now, and under CIRSOC 201-25 its beams go from 6.2 to 5.7 t with the side bars.
+- A run keeps the bars that a wide web needs for its cracks and its stirrups' legs.
+- Stirrups are spaced for the diameter all of the line's end up with, and the line is laid out again if they break a check.
+- A combination that bends a span a little less than the governing one, but pulls it more, is carried with one bar more. Before, the beam was said to have no possible reinforcement.
+- No span bar is cut inside a support.
 
 With seismic detailing, heavier beams ask more of the columns at their joints. The strong-column rule is of the joint's sum: a column that cannot hold the shear of an equal share of it is now asked only for what the others there leave, and it may take lighter bars than the storey below. Before, that column failed.
 
