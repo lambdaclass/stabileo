@@ -25,6 +25,12 @@ describe('"What if?" on a member whose resultant extrema cannot be determined', 
     expect(Number.isFinite(r.axial)).toBe(true);
   });
 
+  it('reads it as undetermined on a load that is not a number', () => {
+    const r = read({ ...runway, distributedLoadsZ: runway.distributedLoadsZ.map((l) => ({ ...l, qJ: NaN })) });
+    expect(Number.isNaN(r.moment)).toBe(true);
+    expect(Number.isFinite(r.axial)).toBe(true);
+  });
+
   it('reads the runway beam, whose two moments peak at the same point under a wheel', () => {
     // Both shears vanish at x = 3.2 + 30/1000 = 3.23 m, inside the second patch.
     const My = 130 * 3.23 - 100 * (3.23 - 0.25) - (1000 * 0.03 ** 2) / 2;

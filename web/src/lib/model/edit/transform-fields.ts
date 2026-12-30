@@ -25,6 +25,7 @@
  * Pure: no store.
  */
 
+import { carriedBracing } from '../../engine/steel/flange-bracing';
 import { supportDofs3D } from '../../engine/support-dofs-3d';
 import { isPlaneRoller, isUnresolvedSupport, remapSupportElement, resolvePlaneSupportSettlement } from '../support-types';
 import { computeLocalAxes3D } from '../../engine/local-axes-3d';
@@ -52,10 +53,16 @@ const SYM_ACROSS_Z = new Set(['I', 'H', 'rect', 'RHS', 'CHS', 'T']);
  * ez' = sz·A·ez, with sy·sz = det A so the frame stays right-handed.
  */
 export function frameSigns(T: Affine, section: Pick<Section, 'shape'> | undefined): { sy: 1 | -1; sz: 1 | -1; exact: boolean } {
-  if (!isReflection(T)) return { sy: 1, sz: 1, exact: true };
+  return isReflection(T) ? turnedSigns(section) : { sy: 1, sz: 1, exact: true };
+}
+
+/**
+ * Which of a section's two axes turns round when one has to (a mirrored copy, a member told from
+ * its other end) so that the section stays as it is. The depth (z) is kept when y can flip
+ * unnoticed, or when nothing can: gravity-direction loads stay meaningful that way.
+ */
+export function turnedSigns(section: Pick<Section, 'shape'> | undefined): { sy: 1 | -1; sz: 1 | -1; exact: boolean } {
   const shape = section?.shape ?? 'rect';
-  // Keep the depth (z) when y can flip unnoticed, or when nothing can: gravity-direction loads
-  // stay meaningful that way.
   if (SYM_ACROSS_Z.has(shape)) return { sy: -1, sz: 1, exact: true };
   if (SYM_ACROSS_Y.has(shape)) return { sy: 1, sz: -1, exact: true };
   return { sy: -1, sz: 1, exact: false };
@@ -91,14 +98,19 @@ function referenceOf(ni: P, nj: P, e: Pick<Element, 'type' | 'localYx' | 'localY
 export function carriedOrientation(
   T: Affine, e: Element, ni: P, nj: P, ni2: P, nj2: P,
   section: Pick<Section, 'shape' | 'rotation'> | undefined, _leftHand: boolean,
-): { fields: Pick<Element, 'localYx' | 'localYy' | 'localYz' | 'rollAngle'>; sy: 1 | -1; sz: 1 | -1; exact: boolean } {
+): { fields: Pick<Element, 'localYx' | 'localYy' | 'localYz' | 'rollAngle' | 'bracing'>; sy: 1 | -1; sz: 1 | -1; exact: boolean } {
   const theta = section?.rotation ?? 0;
   const { sy, sz, exact } = frameSigns(T, section);
+  const sections = new Map([[e.sectionId, section ?? {}]]);
+  const fields = (f: Parameters<typeof pick>[0]) => {
+    const own = pick(f);
+    return { ...own, ...(e.bracing ? { bracing: carriedBracing(e.bracing, [e, ni, nj, sections], [{ ...own, sectionId: e.sectionId }, ni2, nj2, sections], sz) } : {}) };
+  };
   const ref = referenceOf(ni, nj, e);
   const d = isReflection(T) ? -1 : 1;
   const rho = e.rollAngle ?? 0;
   const roll = d * (rho + theta) - theta;
-  if (!ref) return { fields: pick({ rollAngle: roll }), sy, sz, exact };
+  if (!ref) return { fields: fields({ rollAngle: roll }), sy, sz, exact };
   const a = applyVector(T, ref);
   const ref2: Vec3 = [sy * a[0], sy * a[1], sy * a[2]];
 
@@ -106,9 +118,9 @@ export function carriedOrientation(
   // one of the copy's own line is already ref', and the roll unchanged.
   if (e.localYx === undefined && Math.abs(roll - rho) < 1e-9) {
     const auto = referenceOf(ni2, nj2, { type: e.type });
-    if (auto && near(auto, ref2, 1e-9)) return { fields: pick({ rollAngle: rho }), sy, sz, exact };
+    if (auto && near(auto, ref2, 1e-9)) return { fields: fields({ rollAngle: rho }), sy, sz, exact };
   }
-  return { fields: pick({ localYx: ref2[0], localYy: ref2[1], localYz: ref2[2], rollAngle: roll }), sy, sz, exact };
+  return { fields: fields({ localYx: ref2[0], localYy: ref2[1], localYz: ref2[2], rollAngle: roll }), sy, sz, exact };
 }
 
 function pick(f: { localYx?: number; localYy?: number; localYz?: number; rollAngle?: number }) {

@@ -19,7 +19,7 @@ import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { designCombinationsWithheld } from './active-results';
 import { steelDemandBasis } from './steel-demand-basis';
-import { steelLengths } from '../engine/steel/flange-bracing';
+import { steelLengthsOnLocalZ } from '../engine/steel/flange-bracing';
 import { memberEndsFor, weldedConnectionFor } from '../engine/steel/tension-connection';
 import { withTypicalEnds } from '../engine/steel/typical-ends';
 import { lightestPassing, seriesVerdicts, verdictFor, type OptimiseMember, type OptimiseResult, type CandidateVerdict, type OptimiseCriteria } from '../engine/steel/profile-optimise';
@@ -133,7 +133,7 @@ export function steelDemandsWithheld() {
  */
 export function memberInputsFor(ids: readonly number[], basis = steelDemandBasis()): MemberInputs {
   const { perCombo, combinations } = basis;
-  const lengths = steelLengths(modelStore.model as never);
+  const lengths = steelLengthsOnLocalZ(modelStore.model as never);
   // Only these members and the chains their Cb reads: the rest of the model is not asked about.
   const wanted = new Set<number>(ids);
   for (const id of ids) for (const c of lengths.get(id)?.chain ?? []) wanted.add(c);
