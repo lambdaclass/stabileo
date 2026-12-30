@@ -128,7 +128,7 @@ describe('a change to part of a model', () => {
     expect(() => edit([{ do: 'set', what: 'link', where: {}, data: {} }])).toThrow(/do must be one of add, remove for a link/);
     expect(() => edit([{ do: 'set', what: 'member', where: { sections: 'x' }, data: {} }])).toThrow(/where has no sections; it takes ids, name, section/);
     expect(() => edit([{ do: 'set', what: 'member', where: {}, data: { colour: 'red' } }])).toThrow(/has no colour; it takes name, type, node_i/);
-    expect(() => edit([{ do: 'set', what: 'member', where: {}, data: { reinforcement: {} } }])).toThrow(/designed by the concrete sheets/);
+    expect(() => edit([{ do: 'set', what: 'member', where: {}, data: { reinforcement: {} } }])).toThrow(/is not written here: use_app design_concrete/);
     expect(() => edit([{ do: 'remove', what: 'member' }])).toThrow(/needs where/);
   });
 

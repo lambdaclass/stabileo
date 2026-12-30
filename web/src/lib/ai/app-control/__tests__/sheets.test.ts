@@ -47,10 +47,12 @@ describe('the assistant works the design sheets', () => {
     const { wood, post } = portal();
     const on = uiStore.designInPro;
     expect(await run('set_timber', { material: wood, class: 'nbr7190-t3-d40', humidity: 2 })).toMatchObject({ ok: true, data: { code: expect.stringMatching(/^nbr/) } });
-    historyStore.undo(); historyStore.undo();
+    historyStore.undo();
     expect((modelStore.materials.get(wood) as { timber?: unknown }).timber).toBeUndefined();
-    historyStore.redo(); historyStore.redo();
+    expect(designData().timber?.humidity).toBeUndefined();
+    historyStore.redo();
     expect((modelStore.materials.get(wood) as { timber?: unknown }).timber).toMatchObject({ class: 'nbr7190-t3-d40' });
+    expect(designData().timber?.humidity).toBe(2);
     expect(resultsStore.results3D).not.toBeNull();
     const read = await run('check_sheet', { sheet: 'timber' });
     expect(read).toMatchObject({ ok: true, data: { sheet: 'timber', elements: 1 } });
@@ -80,6 +82,10 @@ describe('the assistant works the design sheets', () => {
     const read = await run('check_fatigue', { where: { ids: [beam] }, detail: '3.1', cycles: 1e6 });
     expect(read).toMatchObject({ ok: true, data: { cycles: 1e6, pieces: 1, missing: 1 } });
     expect((read.data!.worst as object[])[0]).toMatchObject({ members: [beam], detail: '3.1', missing: 'cases' });
+    expect(read.data!.testing).toBeTruthy();
+    historyStore.undo();
+    expect((await run('check_fatigue', {})).data).toMatchObject({ pieces: 0 });
+    expect(resultsStore.results3D).not.toBeNull();
   });
 
   it('makes a tube composite, and one undo takes it back with the solve kept', async () => {
