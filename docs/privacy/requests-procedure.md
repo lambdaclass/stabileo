@@ -62,7 +62,7 @@ Restrict the request on the admin site (before the deploy: "Before the deploy, a
 
 ## 6. Execute
 
-On the admin site: Execute, typing the reference. From a user's page, "Manage erasure" opens the request already open for that account, or the form with its id. One transaction: what is shared with other people is kept, each reason under its own review; the rest is deleted or redacted. Other people's exam submissions are never deleted with an account: the account can only be pseudonymized, and the database itself refuses the delete.
+On the admin site: Execute, typing the reference. From a user's page, "Manage erasure" opens the request already open for that account, or the form with its id. The order is recorded outside the server first; then, in one transaction, what is shared with other people is kept, each reason under its own review; the rest is deleted or redacted. Other people's exam submissions are never deleted with an account: the account can only be pseudonymized, and the database itself refuses the delete.
 
 If the page says that the external record did not answer, nothing was erased and the order stays: the node finishes it on its own, usually within minutes, and the request shows since when it waits. Do not answer the person that it is done until the request says Executed. A review decision has to be taken again. If it lasts more than an hour, tell whoever runs the server.
 
