@@ -5,7 +5,7 @@ import { beamSeismic } from '../seismic';
 import { makeFmt } from '../format';
 
 const fmt = makeFmt('.');
-const column: BeamEnd = { kind: 'column', half: 0.2 };
+const column: BeamEnd = { kind: 'column', half: 0.25 };
 const ctx = { mat: { fc: 25, fy: 420 }, cover: 0.03, stirrupDia: 8, diameters: [10, 12, 16, 20, 25], torsion: 'equilibrium' as const, coverTable: { control: true } };
 
 function span(k: number, spans: number, L: number, neg: number, pos: number, n: number): BeamDemand {
@@ -19,7 +19,7 @@ function span(k: number, spans: number, L: number, neg: number, pos: number, n: 
     key: `beam:7:${k}`, name: `V7-${k + 1}`, level: 'N1', length: L, b: 0.25, h: 0.5,
     start: at(0), span: at(steps / 2), end: at(steps), negAny: { value: neg }, nNegAny: n,
     vu: { value: 4 * (pos + neg) / L }, nAtV: n, tu: { value: 0 }, combos: [{ combo: 'U', mStart: -neg, mSpan: pos, mEnd: -neg, mPos: pos, mNeg: neg, xPos: L / 2, xNeg: 0, nStart: n, nSpan: n, nEnd: n, v: env[0]!.v, nV: n, t: 0 }], env,
-    supportHalf: { start: 0.2, end: 0.2 }, ends: { start: column, end: column },
+    supportHalf: { start: 0.25, end: 0.25 }, ends: { start: column, end: column },
     line: { group: 7, index: k, spans, startNode: k + 1, endNode: k + 2, lineName: 'V7' },
   };
 }
@@ -43,13 +43,13 @@ function seismicLine(n: number, overstrength: number) {
 
 describe('#2670 a seismic beam line sizes its mid-span hoops with the axial force there', () => {
   it('holds the mid-span shear §18.6.5 asks under axial tension', () => {
-    const spans = seismicLine(-600, 1.25);
+    const spans = seismicLine(-700, 1.25);
     expect(spans.some((s) => s.mid)).toBe(true);
     for (const s of spans) expect(s.capacity).toBeGreaterThanOrEqual(s.vMid - 1e-6);
   });
 
   it('places closer mid-span hoops under axial tension than with none', () => {
-    const tension = seismicLine(-600, 1.25), none = seismicLine(0, 1.25);
+    const tension = seismicLine(-700, 1.25), none = seismicLine(0, 1.25);
     for (const [k, s] of tension.entries()) {
       expect(s.mid && none[k]!.mid).toBeTruthy();
       expect(s.mid!.stirrups.spacing).toBeLessThanOrEqual(none[k]!.mid!.stirrups.spacing);

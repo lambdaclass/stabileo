@@ -5,7 +5,7 @@ import { withSection, type Bar } from '../engine/codes/argentina/cirsoc201-secti
 import { evaluateBeamSections, type BeamSectionQuery } from '../engine/codes/argentina/cirsoc201-beam-kernel';
 import { columnTieSpacing } from '../codes/cirsoc201/transverse-spacing';
 import { minClearSpacingColumn } from '../codes/cirsoc201/spacing';
-import { ACI_BENDS, barArea, roundDown } from './bars';
+import { ACI_BENDS, barArea, roundDown, mainCoverCheck } from './bars';
 import { TIE_TOLERANCE, tiePaths } from './column-tie-path';
 import { ringArea, ringChord } from './round/geometry';
 import type { BendRules } from './shape';
@@ -14,7 +14,6 @@ import { compressionLapMm, deriveCompressionDevelopment, deriveLap, type Compres
 export type { CompressionLapCode };
 import { mixedLap, stockLapBasis, stackStep, stepCheck, type StackStep } from './column-stack';
 import { unbracedClearLimit } from '../codes/cirsoc201/transverse-cage';
-import { mainCoverCheck } from './beam-row';
 import { columnAxialRange, columnConfinementOf, columnSeismic, type ConfinedTies, type Seismic } from './seismic';
 import { columnLeastMn } from '../engine/design/seismic/frame-checks';
 import { highAxialColumn } from '../engine/design/seismic/capacity';
@@ -71,6 +70,8 @@ export interface ColumnDemand {
   length: number; lu: number;
   psiTop: number; psiBot: number;
   cases: ColumnCase[];
+  /** The most shear each way of the combinations with the earthquake taken 2.5 times, kN (E.060 21.4.3 (b)). */
+  amplifiedShear?: { x: number; y: number };
   nodes?: { bottom: number; top: number };
   /** Depth of the deepest beam framing in at each end, m; 0 where none does. */
   /** How far the section's centre stands off the column's axis, m, along b and along h: where its stack's fixed point moves it. */
@@ -140,7 +141,7 @@ export interface ColumnRow {
   step?: StackStep;
   /** Chapter 18: the length lo from each joint face and the hoop spacing so in it. */
   /** Chapter 18's column confinement; `lapAtFloor` for a column outside the seismic system, which laps from the floor (§18.14) instead of in the middle half (§18.7.4.3). */
-  confinement?: { lo: number; so: number; lapAtFloor?: true };
+  confinement?: { lo: number; so: number; lapAtFloor?: true; /** Another code's spacing past lo, m, with its clauses; absent, chapter 18's. */ middle?: number; clauses?: { end: string; middle: string; lap: string; joint: string } };
   /** A round column in a spiral: where its code gives the pitch, the turns that anchor each end and the spacing of the hoops through the joint above it, m. */
   winding?: { clause: string; anchor: number; hoops: number };
   /** The closest spacing its ties were proposed at, m (`TransverseList`). */

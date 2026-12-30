@@ -50,7 +50,7 @@ export interface StructureModel {
   nodes: ReadonlyMap<number, { x: number; y: number; z?: number }>;
   elements: ReadonlyMap<number, { nodeI: number; nodeJ: number; sectionId: number; rollAngle?: number; type?: string; offset?: unknown }>;
   sections?: ReadonlyMap<number, { rotation?: number }>;
-  axes?: ReadonlyArray<{ name: string; axis: 'x' | 'y'; at: number }>;
+  axes?: readonly GridAxis[];
 }
 
 export interface StructureRows { line: LineLayout[]; beam: BeamRow[]; column: ColumnRow[]; wall: WallRow[]; slabPlan: Pick<LevelPlan, 'level' | 'panels'>[] }
@@ -204,6 +204,17 @@ export function familyLevels(family: StructureFamily, rows: Pick<StructureRows, 
   return [...new Set(list.map((r) => r.level ?? ''))];
 }
 
+export interface GridAxis { name: string; axis: 'x' | 'y'; at: number }
+
+/** The grid's axes over what a plan draws, run 1 m past it at both ends, and the bounds they take it to. */
+export function gridLines(grid: readonly GridAxis[], inner: Box, reach = 1): { axes: PlanAxisLine[]; bounds: Box } {
+  const axes: PlanAxisLine[] = grid.filter((x) => (x.axis === 'x' ? x.at >= inner.x0 - reach && x.at <= inner.x1 + reach : x.at >= inner.y0 - reach && x.at <= inner.y1 + reach)).map((x) => (x.axis === 'x'
+    ? { name: x.name, a: [x.at, inner.y0 - reach] as Pt, b: [x.at, inner.y1 + reach] as Pt }
+    : { name: x.name, a: [inner.x0 - reach, x.at] as Pt, b: [inner.x1 + reach, x.at] as Pt }));
+  const ends = axes.flatMap((x) => [x.a, x.b]), xs = [inner.x0, inner.x1, ...ends.map((p) => p[0])], ys = [inner.y0, inner.y1, ...ends.map((p) => p[1])];
+  return { axes, bounds: { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) } };
+}
+
 /** The plan of one family on one level, over its level's slabs. Axes run 1 m past what is drawn at both ends. */
 export function structurePlan(family: StructureFamily, level: string, rows: StructureRows, m: StructureModel): StructurePlan {
   const unplaced: string[] = [];
@@ -215,12 +226,7 @@ export function structurePlan(family: StructureFamily, level: string, rows: Stru
   const inner: Box = pts.length
     ? { x0: Math.min(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), x1: Math.max(...pts.map((p) => p[0])), y1: Math.max(...pts.map((p) => p[1])) }
     : { x0: 0, y0: 0, x1: 1, y1: 1 };
-  const reach = 1;
-  const axes: PlanAxisLine[] = (m.axes ?? []).filter((x) => (x.axis === 'x' ? x.at >= inner.x0 - reach && x.at <= inner.x1 + reach : x.at >= inner.y0 - reach && x.at <= inner.y1 + reach)).map((x) => (x.axis === 'x'
-    ? { name: x.name, a: [x.at, inner.y0 - reach] as Pt, b: [x.at, inner.y1 + reach] as Pt }
-    : { name: x.name, a: [inner.x0 - reach, x.at] as Pt, b: [inner.x1 + reach, x.at] as Pt }));
-  const all = [...pts, ...axes.flatMap((x) => [x.a, x.b])];
-  const bounds: Box = all.length ? { x0: Math.min(...all.map((p) => p[0])), y0: Math.min(...all.map((p) => p[1])), x1: Math.max(...all.map((p) => p[0])), y1: Math.max(...all.map((p) => p[1])) } : inner;
+  const { axes, bounds } = gridLines(m.axes ?? [], inner);
   return { family, level, items, unplaced, slabs, axes, bounds };
 }
 

@@ -12,6 +12,9 @@ import { HORM, TEXTO, arm, breakLine, cm, dim, hatch, label, pt, rect, seg, type
 
 const K = 1000;
 
+/** A crosstie's mark stands a quarter along its leg: at the middle, those of two that cross would meet. */
+const along = (p: number, q: number) => Math.min(p, q) + Math.abs(q - p) / 4;
+
 export function sectionPrimitives(d: SectionDrawing, c: PlanCtx, marks?: { top: string[]; bottom: string[] }, notes: readonly string[] = [], barLayer: (y: number) => ArmLayer = (y) => (y > d.h / 2 ? 'SUP' : 'INF'), slabs: ReadonlyArray<{ side: 1 | -1; hf: number; top: number }> = []): Primitive[] {
   const s = c.scale, b = d.b * K, h = d.h * K, inset = d.cover * K + d.tieDia / 2;
   const est = arm('EST', d.tieDia);
@@ -20,14 +23,14 @@ export function sectionPrimitives(d: SectionDrawing, c: PlanCtx, marks?: { top: 
   for (const t of d.ties) ps.push(seg(est, pt(t.x1 * K, t.y1 * K), pt(t.x2 * K, t.y2 * K), d.tieDia));
   for (const t of d.crossties ?? []) {
     ps.push(poly(t.pts));
-    if (t.mark) { const [mx, my] = t.across === 'h' ? [t.leg[0][0], (t.leg[0][1] + t.leg[1][1]) / 2] : [(t.leg[0][0] + t.leg[1][0]) / 2, t.leg[0][1]]; ps.push(label(pt(mx * K + 1.2 * s, my * K + 1.2 * s), t.mark, 2.2)); }
+    if (t.mark) { const [mx, my] = t.across === 'h' ? [t.leg[0][0], along(t.leg[0][1], t.leg[1][1])] : [along(t.leg[0][0], t.leg[1][0]), t.leg[0][1]]; ps.push(label(pt(mx * K + 1.2 * s, my * K + 1.2 * s), t.mark, 2.2)); }
   }
   if (d.hoop && d.round) {
     ps.push(dim(pt(inset, h / 2), pt(b - inset, h / 2), 5 + h / 2 / s, `⌀${cm(c.fmt, d.hoop.w)}`));
     if (d.hoop.mark) ps.push(label(pt(0, h + 9 * s), `${d.hoop.mark} Ø${d.tieDia} ⌀${cm(c.fmt, d.hoop.w)}`, 2.5));
   } else if (d.hoop) {
     ps.push(dim(pt(inset, h - inset), pt(b - inset, h - inset), 5 + inset / s, cm(c.fmt, d.hoop.w)), dim(pt(b - inset, inset), pt(b - inset, h - inset), -(5 + inset / s), cm(c.fmt, d.hoop.h)));
-    if (d.hoop.mark) ps.push(label(pt(0, h + 9 * s), `${d.hoop.mark} Ø${d.tieDia} ${cm(c.fmt, d.hoop.w)}×${cm(c.fmt, d.hoop.h)}`, 2.5));
+    if (d.hoop.mark) ps.push(label(pt(0, h + 11 * s), `${d.hoop.mark} Ø${d.tieDia} ${cm(c.fmt, d.hoop.w)}×${cm(c.fmt, d.hoop.h)}`, 2.5));
   }
   for (const bar of d.bars) ps.push({ kind: 'circle', layer: arm(barLayer(bar.y), bar.dia), c: pt(bar.x * K, bar.y * K), r: bar.dia / 2, fill: true, dia: bar.dia });
   const left = slabs.find((x) => x.side === 1), right = slabs.find((x) => x.side === -1);

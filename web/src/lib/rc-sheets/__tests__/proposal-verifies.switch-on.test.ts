@@ -202,6 +202,17 @@ describe('a beam that needs compression steel', () => {
     }
   });
 
+  it('mixes consecutive diameters while they hold, and any two of the list only where none of those does', () => {
+    const at = (mu: number) => rulesFor('ntc-concreto-2023').beamRow(simple({ b: 0.2, h: 0.3, mu, L: 4.5 }), c30, undefined, fmt);
+    const steps = (r: ReturnType<typeof at>) => (['top', 'bottom'] as const).map((f) => { const i = r.proposed[f].map((g) => c30.diameters.indexOf(g.dia)); return Math.max(...i) - Math.min(...i); });
+    const eased = at(86), full = at(90);
+    expect([eased.status, full.status]).not.toContain('fail');
+    expect(Math.max(...steps(eased))).toBeLessThanOrEqual(1);
+    expect(Math.max(...steps(full))).toBeGreaterThan(1);
+    expect(full.proposed.stirrups.dia).toBe(10);
+    expect(full.verifications.filter((v) => /held/.test(v.label)).map((v) => v.clause)).toEqual(['6.3.7.6.4, 14.7.3.2', '6.3.7.6.4, 14.7.3.3']);
+  });
+
   it('CIRSOC asks the compression steel the design needs, raised 30 % (FIUBA §8.9), not the bars a check would pick', () => {
     const r = rulesFor('cirsoc201-2025').beamRow(simple({ b: 0.2, h: 0.3, mu: 90 }), c30, undefined, fmt);
     expect(r.req.compression!.top).toBeGreaterThan(4);

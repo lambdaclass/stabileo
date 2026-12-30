@@ -10,6 +10,7 @@ import { HORM, arm, cm, dim, framed, label, pt, rect, seg, type ArmLayer } from 
 import { scheduleTables } from './schedule-table';
 import { cageText, dropText } from '../footing-punching-row';
 import type { FootingPlanOptions } from './footing-detail';
+import { foundationSite } from './foundation-site';
 
 const K = 1000;
 const layerOf = (dir: 'x' | 'y', face: 'bottom' | 'top'): ArmLayer => (face === 'top' ? (dir === 'x' ? 'SUPX' : 'SUPY') : dir === 'x' ? 'INFX' : 'INFY');
@@ -28,8 +29,11 @@ export function groupPlanPrimitives(row: FootingRow, det: GroupDetail, o: Footin
     if (Math.abs(Math.abs(b) - (s.dir === 'x' ? row.L : row.B) / 2) < 1e-6) continue;
     ps.push(s.dir === 'x' ? seg(HORM, pt(-B / 2, b * K), pt(B / 2, b * K)) : seg(HORM, pt(b * K, -L / 2), pt(b * K, L / 2)));
   }
+  const site = foundationSite(row, o.code), cx = (site.box.x0 + site.box.x1) / 2, cy = (site.box.y0 + site.box.y1) / 2;
   for (const k of g.columns) {
-    ps.push(rect(HORM, (k.x - k.b / 2) * K, (k.y - k.h / 2) * K, (k.x + k.b / 2) * K, (k.y + k.h / 2) * K));
+    const walls = site.walls.get(k.key);
+    if (walls) for (const w of walls) ps.push({ kind: 'polyline', layer: HORM, closed: true, points: w.map(([x, y]) => pt((x - cx) * K, (y - cy) * K)) });
+    else ps.push(rect(HORM, (k.x - k.b / 2) * K, (k.y - k.h / 2) * K, (k.x + k.b / 2) * K, (k.y + k.h / 2) * K));
     ps.push(label(pt((k.x + k.b / 2) * K + 50, (k.y + k.h / 2) * K + 50), k.name, 2));
   }
   for (const s of g.straps) {

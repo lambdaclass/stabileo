@@ -233,7 +233,7 @@ export const roundRow = (code: RoundCode) => (d: ColumnDemand, c: ColumnContext,
         { label: spliceLabel, formula: s.spliceText(tension), value: `${cm(splice.length, 0)} cm` },
       ],
     },
-    ...(seis ? [{ title: 'rcSheets.g.seismic', steps: seis.steps }] : []),
+    ...(seis ? [{ title: seis.title ?? 'rcSheets.g.seismic', steps: seis.steps }] : []),
     { title: 'rcSheets.g.proposal', steps: [adopted ? { label: 'rcSheets.s.adoptedByUser', value: '' } : { label: 'rcSheets.s.iterations', formula: `ρ → nØ → (${n}, ${m}) ≤ 1; ${v} ≤ 1`, value: String(first.iterations) }] },
   ];
 
