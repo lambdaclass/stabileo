@@ -41,9 +41,9 @@ import { defaultLevelName, sortedLevels } from '../model/grid';
 import { computeJointPsiFromModel } from '../engine/codes/argentina/cirsoc201';
 import { computeBeamCriticalSections } from '../engine/station-design-forces';
 import { beamFlangeSides, beamSlabsBeside } from '../engine/design/beam-flange';
-import { columnJointSection, frameJoints, jointChecks, type JointContext } from '../rc-sheets/joints';
+import { jointChecks } from '../rc-sheets/joints';
+import { strongColumns } from '../rc-sheets/strong-columns';
 import { withLapFit } from '../rc-sheets/column-ties';
-import { columnLeastMn } from '../engine/design/seismic/frame-checks';
 import { concreteFc, memberCover, type DesignKind, type ProjectDesignData } from '../model/design-data';
 import { developsAtFace, lateralReadingOf, spanLateralReading } from '../model/lateral-system';
 import { beamDemands, columnDemands, levelGeometry, punchingDemands, slabDemands, wallDemands, type DemandGroup, type DemandInput, type DemandSet } from '../rc-sheets/demands';
@@ -801,7 +801,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
     yield step();
   }
   const joint = { fc: (r: ColumnRow) => fcOfElements(groupOf(r.key)?.members.elements), beamFc: (b: BeamRow) => fcOfElements(groupOf(b.key)?.members.elements), fy, cover: (r: ColumnRow) => coverOf('column', r.key), beamCover: (b: BeamRow) => coverOf('beam', b.key), settings: seismicSettings() };
-  if (seismic) column = strongColumns(column, beam, joint, (minMn) => { below.clear(); return D.columns.map((d) => columnAt(d, minMn)); });
+  if (seismic) column = strongColumns(column, beam, modelStore.nodes, joint, (minMn) => { below.clear(); return D.columns.map((d) => columnAt(d, minMn)); });
   const slabBars = slabMeshBars(dd);
   const baseFaces = Object.entries(dd.slabBase ?? {}).filter((x): x is [string, { diameter: number; spacing: number }] => !!x[1]);
   const slabBase = baseFaces.length ? { base: Object.fromEntries(baseFaces.map(([k, v]) => [k, { dia: v.diameter, spacing: v.spacing }])) } : {};
@@ -1056,37 +1056,6 @@ function jointAwareRedesign(r: ColumnRow, columns: readonly ColumnRow[], beams: 
     const joint = check(near.map((c) => (c.key === r.key ? row : c)), framing).find((c) => c.key === r.key)?.verifications.find((v) => v.label === 'seisDes.issue.jointUnassessed' || v.label === 'rcSheets.v.seisJoint');
     return joint ? { ...row, verifications: [...row.verifications, joint], ...(joint.ok ? {} : { status: 'fail' as const, checks: { ...row.checks, ok: false } }) } : row;
   }) as Redesign);
-}
-
-/**
- * The columns grown, joint by joint, until the strong-column rule holds (§18.7.3.2) with the beams'
- * bars framing in, as the joint check reads both: each column at a joint short of it is asked for its
- * share of what is missing, and those adopted are left as they are.
- */
-function strongColumns(columns: ColumnRow[], beams: BeamRow[], c: JointContext, design: (minMn: ReadonlyMap<string, number>) => ColumnRow[]): ColumnRow[] {
-  const minMn = new Map<string, number>();
-  let rows = columns;
-  for (let round = 0; round < 6; round++) {
-    const { joints, columnId } = frameJoints(rows, beams, modelStore.nodes, c);
-    const byId = new Map([...columnId].map(([r, id]) => [id, r]));
-    let grown = false;
-    for (const j of joints) {
-      if (j.missingColumns) continue;
-      const sc = j.strongColumn;
-      if (sc.ok || sc.roof || sc.sumColumns <= 1e-9) continue;
-      for (const id of j.columns) {
-        const r = byId.get(id);
-        if (!r || r.isAdopted) continue;
-        const own = columnJointSection(r, c.fc(r), c.fy, c.cover(r));
-        if (!own.axial) continue;
-        const want = columnLeastMn(own.section, c.fc(r), c.fy, own.axial) * (sc.required / sc.sumColumns) * 1.01;
-        if (want > (minMn.get(r.key) ?? 0) + 1e-3) { minMn.set(r.key, want); grown = true; }
-      }
-    }
-    if (!grown) break;
-    rows = design(minMn);
-  }
-  return rows;
 }
 
 export const familyRows = (rows: SheetRows, f: SheetFamily): SheetRow[] => rows[f];

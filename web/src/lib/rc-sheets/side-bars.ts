@@ -149,10 +149,17 @@ export function flexuralCage(a: BeamAdopted): BeamAdopted {
   return out;
 }
 
-/** Whether a face holds torsion's share at each of its sections, those without moment too. */
-export function faceHoldsTorsion(a: BeamAdopted, face: 'top' | 'bottom'): boolean {
-  const area = torsionOnFace(a.torsionLong);
-  return !(area > 0) || sectionsOf(a).every((s) => groupsArea(s[face]) >= area - 1e-6);
+/** The steel a face is asked at a section, cm²; `strength`, what its moment asks where `req` is no less than the code's minimum. */
+export interface FaceNeed { section: 'start' | 'span' | 'end'; sign: 'pos' | 'neg'; req: number; strength?: number }
+
+/** Torsion's share goes with what the moment asks; the code's minimum is of all the steel in the face. */
+const besideTorsion = (x: FaceNeed, share: number): number => (x.strength === undefined ? x.req + share : Math.max(x.req, x.strength + share));
+
+/** Whether a face holds what its sections ask with torsion's share, and that share where there is no moment. */
+export function faceHolds(a: BeamAdopted, bySection: readonly FaceNeed[], sign: 'pos' | 'neg'): boolean {
+  const share = torsionOnFace(a.torsionLong), face = sign === 'pos' ? 'bottom' : 'top';
+  return (!(share > 0) || sectionsOf(a).every((s) => groupsArea(s[face]) >= share - 1e-6))
+    && bySection.every((x) => x.sign !== sign || groupsArea((a.at?.[x.section] ?? a)[face]) >= besideTorsion(x, share) - 1e-6);
 }
 
 /** Where the bars of one side stand, m from the soffit: evenly between the stirrup's bottom and top legs. */
@@ -165,11 +172,19 @@ export const sideLevels = (h: number, cover: number, stirrupDia: number, perSide
 export const sideOffset = (b: number, cover: number, stirrupDia: number, dia: number, lane = 0): number =>
   webOf({ b, h: 0 }, cover, stirrupDia).w / 2 - stirrupDia / 2000 - (0.5 + lane) * dia / 1000;
 
-type SteelNeed = { bottom: number; top: number; bySection: Array<{ section: 'start' | 'span' | 'end'; sign: 'pos' | 'neg'; req: number }> };
+type Asked = { bottom: number; top: number; bySection: Array<Omit<FaceNeed, 'strength'>> };
 
 /** What the faces are asked, torsion's share with flexure's. */
-export function withTorsionShare<T extends SteelNeed>(req: T, a: Pick<BeamAdopted, 'torsionLong'>): T {
-  const area = torsionOnFace(a.torsionLong);
-  if (!(area > 0)) return req;
-  return { ...req, bottom: req.bottom + area, top: req.top + area, bySection: req.bySection.map((x) => ({ ...x, req: x.req + area })) };
+export function withTorsionShare(req: { bottom: number; top: number; bySection: readonly FaceNeed[] }, a: Pick<BeamAdopted, 'torsionLong'>): Asked {
+  const share = torsionOnFace(a.torsionLong);
+  const bySection = req.bySection.map((x) => ({ section: x.section, sign: x.sign, req: besideTorsion(x, share) }));
+  const face = (sign: 'pos' | 'neg', own: number) => Math.max(own, share, ...bySection.filter((x) => x.sign === sign).map((x) => x.req));
+  return { bottom: face('pos', req.bottom), top: face('neg', req.top), bySection };
+}
+
+/** The areas a beam's first bars are chosen for, cm²: what the sections ask or the compression steel `comp`, each with torsion's share; `top` 0 where two hangers do. */
+export function firstAreas(req: { bottom: number; top: number; bySection: readonly FaceNeed[] }, comp: { top: number; bottom: number }, a: Pick<BeamAdopted, 'torsionLong'>, hangers: number): { bottom: number; top: number } {
+  const share = torsionOnFace(a.torsionLong), asked = withTorsionShare(req, a), held = (x: number) => (x > 0 ? x + share : 0);
+  const top = Math.max(asked.top, held(comp.top));
+  return { bottom: Math.max(asked.bottom, held(comp.bottom)), top: req.top > 0 || comp.top > 0 || top > hangers ? top : 0 };
 }

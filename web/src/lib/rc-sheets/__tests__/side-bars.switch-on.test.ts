@@ -5,7 +5,7 @@ import { beamSection } from '../drawing';
 import { lineSides, type SideRules, type SideSpan } from '../line-sides';
 import { developedLength, shapeWeight } from '../shape';
 import {
-  faceHoldsTorsion, facesAtLeast, flexuralCage, holdsSkin, lessArea, perimeterBars, settled, sideBarsPlaced, sideLevels, sideOffset, sideStress, sidesLabel, torsionOnFace, torsionSteelHeld, webOf, withTorsionShare,
+  faceHolds, facesAtLeast, firstAreas, flexuralCage, holdsSkin, lessArea, perimeterBars, settled, sideBarsPlaced, sideLevels, sideOffset, sideStress, sidesLabel, torsionOnFace, torsionSteelHeld, webOf, withTorsionShare,
 } from '../side-bars';
 import type { LineCode } from '../beam-line';
 import { EC2_SET } from '../ec2/basis';
@@ -75,10 +75,31 @@ describe('torsion steel round the stirrup', () => {
     const a = settled(cage(), web, { al: 6, gap: 0.3, dia: 10 }), share = torsionOnFace(a.torsionLong), left = flexuralCage(a);
     expect(groupsArea(left.bottom)).toBeCloseTo(groupsArea(a.bottom) - share, 9);
     expect(groupsArea(left.top)).toBeCloseTo(groupsArea(a.top) - share, 9);
-    const req = withTorsionShare({ bottom: 5, top: 1, bySection: [{ section: 'span' as const, sign: 'pos' as const, req: 5 }] }, a);
-    expect([req.bottom, req.top, req.bySection[0]!.req]).toEqual([5 + share, 1 + share, 5 + share]);
-    expect(faceHoldsTorsion(a, 'top')).toBe(true);
-    expect(faceHoldsTorsion({ ...a, top: [{ count: 2, dia: 12 }] }, 'top')).toBe(false);
+    const req = withTorsionShare({ bottom: 5, top: 0, bySection: [{ section: 'span', sign: 'pos', req: 5 }] }, a);
+    expect([req.bottom, req.top, req.bySection[0]!.req]).toEqual([5 + share, share, 5 + share]);
+    expect(faceHolds(a, [], 'neg')).toBe(true);
+    expect(faceHolds({ ...a, top: [{ count: 2, dia: 12 }] }, [], 'neg')).toBe(false);
+  });
+
+  it('adds torsion to what the moment asks, and counts all the face holds towards the minimum', () => {
+    const a = settled(cage(), web, { al: 6, gap: 0.3, dia: 10 }), share = torsionOnFace(a.torsionLong);
+    const need = (strength: number) => [{ section: 'span' as const, sign: 'pos' as const, req: Math.max(strength, 6), strength }];
+    const asked = (strength: number) => withTorsionShare({ bottom: Math.max(strength, 6), top: 0, bySection: need(strength) }, a).bottom;
+    expect(share).toBeGreaterThan(1);
+    expect(asked(1)).toBe(6);
+    expect(asked(6 - share / 2)).toBeCloseTo(6 + share / 2, 12);
+    expect(asked(9)).toBeCloseTo(9 + share, 12);
+    const holds = (area: number, strength: number) => faceHolds({ ...a, bottom: [{ count: area / barArea(16), dia: 16 }] }, need(strength), 'pos');
+    expect([holds(6, 1), holds(5.9, 1), holds(9 + share, 9), holds(9, 9)]).toEqual([true, false, true, false]);
+  });
+
+  it('chooses the first bars for both, compression steel too, and leaves two hangers where they hold it', () => {
+    const { torsionLong } = settled(cage(), web, { al: 6, gap: 0.3, dia: 10 }), share = torsionOnFace(torsionLong);
+    const req = { bottom: 5, top: 0, bySection: [{ section: 'span' as const, sign: 'pos' as const, req: 5, strength: 4 }] }, none = { top: 0, bottom: 0 };
+    expect(firstAreas(req, none, { torsionLong }, share + 0.1)).toEqual({ bottom: 4 + share, top: 0 });
+    expect(firstAreas(req, none, { torsionLong }, share - 0.1).top).toBeCloseTo(share, 12);
+    expect(firstAreas(req, { top: 3, bottom: 8 }, { torsionLong }, 1)).toEqual({ bottom: 8 + share, top: 3 + share });
+    expect(firstAreas(req, none, {}, 1)).toEqual({ bottom: 5, top: 0 });
   });
 
   it('takes the area from the innermost group first', () => {

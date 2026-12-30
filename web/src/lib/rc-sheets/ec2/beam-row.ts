@@ -3,7 +3,7 @@ import { barArea, beamFaceWithBars, faceLayout, groupsArea, moreStirrup, propose
 import { beamBarWhere, hangerBar, peakSection, searchFaces, shearDepth } from '../beam-row';
 import { SECTION_NAMES, type BeamContext, type BeamDemand, type BeamRow, type FlexureCheck, type SectionName } from '../beam-row';
 import type { Fmt } from '../format';
-import { faceHoldsTorsion, facesAtLeast, flexuralCage, holdsSkin, perimeterBars, settled, torsionSteelHeld, webOf, withTorsionShare, type SkinNeed, type TorsionNeed } from '../side-bars';
+import { faceHolds, facesAtLeast, firstAreas, flexuralCage, holdsSkin, perimeterBars, settled, torsionSteelHeld, webOf, withTorsionShare, type FaceNeed, type SkinNeed, type TorsionNeed } from '../side-bars';
 import { type BarGroup, type BeamAdopted, type Signed, check, flangeUnknownCheck, missingForceCheck, isGenerous } from '../types';
 import { GAMMA_G, flexuralSteel, grossModulus, matOf, minSteel, shearCapacity, type Ec2Set, type FlexReq, type Mat } from './basis';
 import { linkSpacing } from './rules';
@@ -24,7 +24,7 @@ export interface BeamReq {
   bottom: number; top: number; asMax: number;
   /** The compression steel the doubly reinforced sections ask of each face, cm². */
   compTop: number; compBottom: number;
-  bySection: Array<{ section: SectionName; sign: 'pos' | 'neg'; req: number }>;
+  bySection: FaceNeed[];
   shear: ReturnType<typeof ec2Shear>; vEd: number; sigmaCp: number; dShear: number;
   tg: TorsionGeom; screen: number; neglect: boolean; compat: boolean; torSection: boolean;
   cot: number; aswS: number; tPerLeg: number; alReq: number; interaction: number;
@@ -77,8 +77,8 @@ function requirement(set: Ec2Set, d: BeamDemand, c: BeamContext, m: Mat, geom = 
   const bottom = Math.max(...pos.map((x) => x.req), comp(hogging));
   const top = Math.max(hogging.length ? Math.max(...hogging.map((x) => x.req)) : 0, comp(pos));
   const bySection = [
-    ...pos.filter((x) => x.mu > 1e-6 || x.section === 'span').map((x) => ({ section: x.section, sign: 'pos' as const, req: x.req })),
-    ...hogging.map((x) => ({ section: x.section, sign: 'neg' as const, req: x.req })),
+    ...pos.filter((x) => x.mu > 1e-6 || x.section === 'span').map((x) => ({ section: x.section, sign: 'pos' as const, req: x.req, strength: x.r.as * 1e4 })),
+    ...hogging.map((x) => ({ section: x.section, sign: 'neg' as const, req: x.req, strength: x.r.as * 1e4 })),
     ...items.filter((x) => x.r.as2 > 0).map((x) => ({ section: x.section, sign: (x.sign === 'pos' ? 'neg' : 'pos') as 'pos' | 'neg', req: x.r.as2 * 1e4 })),
   ];
 
@@ -156,8 +156,7 @@ function evaluate(set: Ec2Set, d: BeamDemand, c: BeamContext, given: BeamAdopted
   const flex = flexChecks(set, d, c, a, m);
   const xd = flex.map((f) => m.ecu3 / (f.epsT + m.ecu3));
   const fits = (face: 'top' | 'bottom') => SECTION_NAMES.every((s) => faceLayout(barsAt(a, s)[face], d.b, c.cover, sd).fits);
-  const own = flexuralCage(a);
-  const areaOk = (sign: 'pos' | 'neg') => faceHoldsTorsion(a, sign === 'pos' ? 'bottom' : 'top') && req.bySection.filter((x) => x.sign === sign).every((x) => groupsArea(barsAt(own, x.section)[sign === 'pos' ? 'bottom' : 'top']) >= x.req - 1e-6);
+  const areaOk = (sign: 'pos' | 'neg') => faceHolds(a, req.bySection, sign);
   const maxOk = SECTION_NAMES.every((s) => groupsArea(barsAt(a, s).bottom) <= req.asMax + 1e-6 && groupsArea(barsAt(a, s).top) <= req.asMax + 1e-6);
   const sv = serviceMoments(d, c);
   const worstCrack = (face: 'top' | 'bottom', used: boolean) => {
@@ -248,11 +247,13 @@ export function makeBeamRow(set: Ec2Set) {
   return function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt): BeamRow {
     const m = matOf(c.mat.fc, c.mat.fy, set.p);
     const req = requirement(set, d, c, m);
+    const sides: Pick<BeamAdopted, 'torsionLong'> = req.neglect && !req.skin ? {} : { torsionLong: sidesOf(d, c, c.stirrupDia, req) };
+    const hangers = [{ count: 2, dia: hangerBar(c) }], first = firstAreas(req, { top: 0, bottom: 0 }, sides, groupsArea(hangers));
     const initial: BeamAdopted = {
-      bottom: proposeBeamFace(req.bottom, d.b, d.h, c.cover, c.stirrupDia, c.diameters),
-      top: req.top > 0 ? proposeBeamFace(req.top, d.b, d.h, c.cover, c.stirrupDia, c.diameters) : [{ count: 2, dia: hangerBar(c) }],
+      bottom: proposeBeamFace(first.bottom, d.b, d.h, c.cover, c.stirrupDia, c.diameters),
+      top: first.top > 0 ? proposeBeamFace(first.top, d.b, d.h, c.cover, c.stirrupDia, c.diameters) : hangers,
       stirrups: proposeStirrups(req.perLeg, req.legs, roundDown(req.sMax), c),
-      ...(req.neglect && !req.skin ? {} : { torsionLong: sidesOf(d, c, c.stirrupDia, req) }),
+      ...sides,
     };
     let proposed = initial, iterations = 0;
     let ev = evaluate(set, d, c, proposed, req, m);
@@ -265,7 +266,7 @@ export function makeBeamRow(set: Ec2Set) {
     };
     loop();
     if (!adopted && !ev.flex.every((f) => f.ok)) {
-      const faces = searchFaces(ev.cage, req.bottom, req.top, d, c, (x) => flexChecks(set, d, c, x, m).every((f) => f.ok));
+      const faces = searchFaces(ev.cage, first.bottom, first.top, d, c, (x) => flexChecks(set, d, c, x, m).every((f) => f.ok));
       proposed = faces ?? { ...ev.cage, bottom: initial.bottom, top: initial.top };
       ev = evaluate(set, d, c, proposed, req, m);
       if (faces) loop();

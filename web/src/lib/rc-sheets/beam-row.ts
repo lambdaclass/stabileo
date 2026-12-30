@@ -14,7 +14,7 @@ import { mainBarCoverMm } from '../codes/cirsoc201/cover';
 import { barArea, beamFaceWithBars, faceBars, faceLayout, groupsArea, groupsLabel, moreStirrup, proposeBeamFace, proposeStirrups, roundDown, rowsInTwo, stirrupsLabel } from './bars';
 import { oneBarMore } from './bars';
 import type { Fmt } from './format';
-import { faceHoldsTorsion, facesAtLeast, flexuralCage, holdsSkin, perimeterBars, settled, sidesLabel, skinCheck, torsionSteelHeld, webOf, withTorsionShare, type SkinNeed, type TorsionNeed } from './side-bars';
+import { faceHolds, facesAtLeast, firstAreas, flexuralCage, holdsSkin, perimeterBars, settled, sidesLabel, skinCheck, torsionSteelHeld, webOf, withTorsionShare, type FaceNeed, type SkinNeed, type TorsionNeed } from './side-bars';
 import { beamSeismic, seismicBeamDiameters, type Seismic } from './seismic';
 import { CRITERION, critOf, withCriterion, type Criteria } from './criteria';
 import { BEAM_BAR_RANGE, check, flangeUnknownCheck, missingForceCheck, inRange, listIn, nextTie, ratioOf, tieFloorOf, type TransverseList, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type Materials, type RowStatus, type Signed, type Step, type StepGroup, type Stirrups, type TorsionMode, isGenerous } from './types';
@@ -118,6 +118,8 @@ export interface BeamContext extends TransverseList {
   /** mm, the stirrup the depth arithmetic assumes. */
   stirrupDia: number;
   diameters: readonly number[];
+  /** Those of its side bars where chapter 18 narrows the others: §18.6.4.4 reads the bars of flexure, not the skin's. */
+  sideDiameters?: readonly number[];
   torsion: TorsionMode;
   /** Special moment frame provisions (chapter 18), with the project's λo. */
   seismic?: Seismic;
@@ -229,7 +231,7 @@ function flexChecks(c: BeamContext, d: BeamDemand, cage: BeamAdopted): FlexureCh
 /** What torsion asks with a stirrup of `sd` mm: the hoop's size sets Aoh, ph and the depth. */
 interface TorsionReq { tor0: ReturnType<typeof checkTorsion>; tor: ReturnType<typeof checkTorsion>; tuDesign: number; atOverS: number; al: number; alMin: number; transverseMin: number; torSection: boolean; sMax: number }
 
-interface Requirement { bottom: number; top: number; skin: SkinNeed | null; neglect: boolean; torsion: (sd: number) => TorsionReq; bySection: Array<{ section: SectionName; sign: 'pos' | 'neg'; req: number }> }
+interface Requirement { bottom: number; top: number; skin: SkinNeed | null; neglect: boolean; torsion: (sd: number) => TorsionReq; bySection: FaceNeed[] }
 
 interface Evaluation {
   flex: FlexureCheck[];
@@ -324,8 +326,7 @@ function evaluate(d: BeamDemand, c: BeamContext, a: BeamAdopted, req: Requiremen
   const worstCrack = (face: 'top' | 'bottom', used: boolean) => SECTION_NAMES.map((s) => crack(barsAt(a, s)[face], used)).reduce((w, x) => (x.s > w.s ? x : w));
   const sagUsed = Math.max(d.start.pos.value, d.span.pos.value, d.end.pos.value, ...(d.env ?? []).map((e) => e.pos)) > 1e-6;
   const crackBottom = worstCrack('bottom', sagUsed), crackTop = worstCrack('top', hogUsed);
-  const own = flexuralCage(cage);
-  const areaOk = (sign: 'pos' | 'neg') => faceHoldsTorsion(cage, sign === 'pos' ? 'bottom' : 'top') && req.bySection.filter((x) => x.sign === sign).every((x) => groupsArea(barsAt(own, x.section)[sign === 'pos' ? 'bottom' : 'top']) >= x.req - 1e-6);
+  const areaOk = (sign: 'pos' | 'neg') => faceHolds(cage, req.bySection, sign);
   const areaBottom = areaOk('pos'), areaTop = areaOk('neg');
   const all = flex.every((f) => f.ok) && fb.fits && ft.fits && areaBottom && areaTop && crackBottom.ok && crackTop.ok
     && a.stirrups.legs >= requiredLegs && a.stirrups.legs <= supportedLegs && shear.status !== 'fail' && Object.values(ok).every(Boolean);
@@ -382,7 +383,7 @@ function improve(a: BeamAdopted, e: Evaluation, d: BeamDemand, c: BeamContext, s
     if (more) next.stirrups = more;
     else if (moreLegsHold(next)) next.stirrups.legs += 2;
   }
-  if (!e.ok.al || !e.ok.alSpacing || !e.ok.alDia || !e.ok.skin) next.torsionLong = perimeterBars(webOf(d, c.cover, sd), e.twist, skin, (f) => beamBarWhere(c, f));
+  if (!e.ok.al || !e.ok.alSpacing || !e.ok.alDia || !e.ok.skin) next.torsionLong = perimeterBars(webOf(d, c.cover, sd), e.twist, skin, (f) => beamBarWhere(sideList(c), f));
   Object.assign(next, facesAtLeast(next, (g, n) => beamFaceWithBars(groupsArea(g), n, d.b, c.cover, sd, LONG(c)) ?? g));
   return next;
 }
@@ -443,7 +444,7 @@ export function searchFaces(a: BeamAdopted, bottom: number, top: number, d: Pick
 }
 
 /** The context a beam is designed in: under chapter 18 only bars whose 6·db leaves room for hoops at the project's floor (`seismicBeamDiameters`). */
-export const beamContext = (c: BeamContext): BeamContext => (c.seismic ? { ...c, diameters: seismicBeamDiameters(c.diameters, tieFloorOf(c)) } : c);
+export const beamContext = (c: BeamContext): BeamContext => (c.seismic ? { ...c, diameters: seismicBeamDiameters(c.diameters, tieFloorOf(c)), sideDiameters: c.sideDiameters ?? c.diameters } : c);
 
 function placedMinimumRoute(d: BeamDemand, c: BeamContext, a: BeamAdopted): MinimumRoute {
   if ((d.line?.spans ?? 1) > 1 || a.at || d.missing?.length) return 'ordinary';
@@ -555,9 +556,10 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
 
   const perLeg = Math.max(shear.AvOverSReq ?? 0, shear.AvOverSMin) / legs + torsion0.atOverS;
   const sMax = torsion0.sMax;
+  const need = (r: { AsReq: number; AsFlexural: number }) => ({ req: r.AsReq, ...(minimumRoute === 'ordinary' ? { strength: r.AsFlexural } : {}) });
   const bySection = [
-    ...posReq.filter((x) => x.env.value > 1e-6 || x.s === 'span').map((x) => ({ section: x.s, sign: 'pos' as const, req: x.r.AsReq })),
-    ...negList.filter((x) => x.env.value > 1e-6).map((x) => ({ section: x.s, sign: 'neg' as const, req: x.r.AsReq })),
+    ...posReq.filter((x) => x.env.value > 1e-6 || x.s === 'span').map((x) => ({ section: x.s, sign: 'pos' as const, ...need(x.r) })),
+    ...negList.filter((x) => x.env.value > 1e-6).map((x) => ({ section: x.s, sign: 'neg' as const, ...need(x.r) })),
   ];
   const req: Requirement = { bottom: bottomReq, top: topReq, skin, neglect: tor.neglect, torsion: torsionAt, bySection };
 
@@ -574,18 +576,21 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
       return result.kind === 'impossible' ? Infinity : compressionMargin(c) * result.AsComp;
     }));
   };
-  const bottom0 = proposeBeamFace(Math.max(bottomReq, provisionalBottom), d.b, d.h, c.cover, c.stirrupDia, c.diameters);
+  const sides: Pick<BeamAdopted, 'torsionLong'> = tor.neglect && !skin ? {} : { torsionLong: perimeterBars(webOf(d, c.cover, c.stirrupDia), tor.neglect ? null : { al: Math.max(torsion0.al, torsion0.alMin), gap: ACI_TORSION_GAP, dia: 10 }, skin, (f) => beamBarWhere(sideList(c), f)) };
+  const areasFor = (dia: number) => firstAreas(req, { top: provisionalTop, bottom: provisionalBottom }, sides, 2 * barArea(dia));
+  const bottom0 = proposeBeamFace(areasFor(0).bottom, d.b, d.h, c.cover, c.stirrupDia, c.diameters);
   const hanger = c.course ? torsionBar(c, Math.max(10, c.stirrupDia, Math.ceil(Math.max(...bottom0.map((g) => g.dia)) * cr.beamHangerShare))) : hangerBar(c);
+  const first = areasFor(hanger);
   const initial: BeamAdopted = {
     bottom: bottom0,
-    top: topReq > 0 || provisionalTop > 0 ? proposeBeamFace(Math.max(topReq, provisionalTop), d.b, d.h, c.cover, c.stirrupDia, c.diameters) : [{ count: 2, dia: hanger }],
+    top: first.top > 0 ? proposeBeamFace(first.top, d.b, d.h, c.cover, c.stirrupDia, c.diameters) : [{ count: 2, dia: hanger }],
     stirrups: proposeStirrups(perLeg, legs, roundDown(sMax), c),
-    ...(tor.neglect && !skin ? {} : { torsionLong: perimeterBars(webOf(d, c.cover, c.stirrupDia), tor.neglect ? null : { al: Math.max(torsion0.al, torsion0.alMin), gap: ACI_TORSION_GAP, dia: 10 }, skin, (f) => beamBarWhere(c, f)) }),
+    ...sides,
   };
   const seisOf = (x: BeamAdopted) => (c.seismic ? beamSeismic(d, { ...c, overstrength: c.seismic.overstrength }, x, (sec) => barsAt(x, sec), fmt) : null);
   let proposed = initial, iterations = 0;
   if (!adopted && (provisionalTop > 0 || provisionalBottom > 0)) {
-    const faces = searchFaces(initial, bottomReq, topReq || barArea(hanger) * 2, d, c, cage =>
+    const faces = searchFaces(initial, first.bottom, first.top || barArea(hanger) * 2, d, c, cage =>
       flexChecks(c, d, cage).every(f => f.ok)
       && groupsArea(cage.top) >= compressionAt(cage, true)
       && groupsArea(cage.bottom) >= compressionAt(cage, false));
@@ -617,7 +622,7 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
   };
   loop();
   if (!adopted && !ev.flex.every((f) => f.ok)) {
-    const faces = searchFaces(proposed, Math.max(bottomReq, provisionalBottom), Math.max(topReq, provisionalTop), d, c, (x) => flexChecks(c, d, x).every((f) => f.ok));
+    const faces = searchFaces(proposed, first.bottom, first.top, d, c, (x) => flexChecks(c, d, x).every((f) => f.ok));
     proposed = faces ?? { ...proposed, bottom: initial.bottom, top: initial.top };
     ev = evaluate(d, c, proposed, req, read); proposed = ev.cage; seis = seisOf(proposed);
     if (faces) loop();
@@ -768,6 +773,8 @@ export function beamBarWhere(c: Pick<BeamContext, 'diameters'>, ok: (dia: number
   const pool = own.length ? own : [...c.diameters].sort((p, q) => p - q);
   return pool.find(ok) ?? pool[pool.length - 1] ?? 25;
 }
+
+const sideList = (c: BeamContext) => ({ diameters: c.sideDiameters ?? c.diameters });
 
 export const torsionBar = (c: Pick<BeamContext, 'diameters'>, least: number): number => beamBarWhere(c, (x) => x >= least - 1e-9);
 

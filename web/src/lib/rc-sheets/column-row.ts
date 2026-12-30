@@ -502,11 +502,12 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
     if (c.seismic) {
       const fits = (a: ColumnAdopted) => clearOk(d, c, a) && !(demands.length && utilisation(d, c, a, demands) > 1 + 1e-6) && columnArea(a) <= rhoTop * Ag * 1e4 + 1e-6;
       let confined = confineColumn(d, c, layout, fmt, fits);
-      for (const dia of dias.filter((x) => x > Math.max(layout.corner, layout.dx, layout.dy)).sort((p, q) => p - q)) {
+      const thicker = dias.filter((x) => x > Math.max(layout.corner, layout.dx, layout.dy)).sort((p, q) => p - q);
+      for (const pool of [...(stack.pattern ? [dias] : []), ...thicker.map((dia) => dias.filter((x) => x >= dia))]) {
         if (confined.ok) break;
-        const thicker = proposeColumn(d, c, ast, dias.filter((x) => x >= dia), all, undefined, tieOf, { short: shortOf(target), rhoMax: rhoTop });
-        if (thicker.exhausted) break;
-        const again = confineColumn(d, c, thicker.layout, fmt, fits);
+        const other = proposeColumn(d, c, ast, pool, all, undefined, tieOf, { short: shortOf(target), rhoMax: rhoTop });
+        if (other.exhausted) break;
+        const again = confineColumn(d, c, other.layout, fmt, fits);
         if (again.ok) confined = { ...again, iterations: confined.iterations + again.iterations };
       }
       layout = confined.layout; iterations += confined.iterations;

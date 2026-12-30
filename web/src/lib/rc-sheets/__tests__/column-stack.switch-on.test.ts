@@ -188,3 +188,15 @@ it.each(['aci318-19', 'cirsoc201-2025'] as const)('known wrong result: #2670 mix
     expect(row.verifications.find(v => v.label === 'rcSheets.v.colSpliceC')?.clause).toContain('§25.5.5.4');
   }
 });
+
+describe('the pattern from below under chapter 18', () => {
+  it('is left where the shear of its probable moment is more than the section holds, for lighter bars that reach the moment asked', () => {
+    const d: ColumnDemand = { ...storey(0.4, 100, 15), lu: 2.2 }, seismic = { ...ctx, cover: 0.03, tieDia: 10, seismic: { overstrength: 1.25 }, minMn: 290 } as never;
+    const under: ColumnAdopted = { corner: 25, nx: 2, dx: 25, ny: 2, dy: 25, tieDia: 10, tieSpacing: 0.1 };
+    const below = columnRow({ ...storey(0.4, 600, 20), key: 'column:1:0' }, seismic, under, f, {}), r = columnRow(d, seismic, undefined, f, stackOver(below, d));
+    expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual([]);
+    expect(r.checks.area).toBeLessThan(below.checks.area);
+    const kept = columnRow(d, seismic, { ...under, tieDia: 12, tieSpacing: 0.075 }, f, stackOver(below, d));
+    expect(kept.verifications.find((v) => v.label === 'rcSheets.v.seisColVe')!.ok).toBe(false);
+  });
+});

@@ -56,7 +56,7 @@ describe('the seven-storey example in the sheets', () => {
   }, 600_000);
 });
 
-it('known wrong result: #2670 all seven-storey gallery members verify with seismic detailing', async () => {
+async function seismicRows() {
   modelStore.clear(); historyStore.clear(); resultsStore.clear(); uiStore.analysisMode = 'pro';
   await galleryExample('pro-edificio-7p').load();
   ensurePhysicalModel();
@@ -64,17 +64,26 @@ it('known wrong result: #2670 all seven-storey gallery members verify with seism
   expect(preparePlatesForAnalysis()).toMatchObject({ ok: true });
   solve(true);
   setRcOption('seismic', true);
-  try {
-    const rows = buildSheetRows();
+  try { return buildSheetRows(); } finally { setRcOption('seismic', false); }
+}
+
+describe('the seven-storey example with seismic detailing', () => {
+  let rows: Awaited<ReturnType<typeof seismicRows>>;
+  beforeAll(async () => { rows = await seismicRows(); }, 600_000);
+
+  it('verifies every beam line, column and wall, torsion\'s bars in the edge beams among them', () => {
+    expect(rows.line.flatMap((l) => l.sides).length).toBeGreaterThan(0);
+    for (const row of [...rows.line, ...rows.column, ...rows.wall]) expect.soft(row.verifications.filter((v) => !v.ok).map((v) => v.label), row.key).toEqual([]);
+  });
+
+  it('known wrong result: #2670 all seven-storey gallery members verify with seismic detailing', () => {
     expect([rows.line.length, rows.column.length, rows.wall.length, rows.slab.length]).toEqual([49, 84, 21, 49]);
     for (const row of [...rows.line, ...rows.column, ...rows.wall, ...rows.slab]) {
       expect.soft(row.verifications.filter(check => !check.ok).map(check => check.label), row.key).toEqual([]);
       expect.soft(['ok', 'warn'], row.key).toContain(row.status);
     }
-  } finally {
-    setRcOption('seismic', false);
-  }
-}, 600_000);
+  });
+});
 
 describe('a wall plate taller than a storey, with no grid', () => {
   it('is read a storey at a time, at the elevations the members span', () => {

@@ -8,7 +8,7 @@ import { evaluateBeamSections } from '../engine/codes/argentina/cirsoc201-beam-k
 import { minFlexuralSteelCm2, shearFy } from '../engine/codes/argentina/cirsoc201-basis';
 import { barArea, faceBars, faceLayout, groupsArea, groupsLabel, moreStirrup, roundDown, stirrupsLabel } from './bars';
 import { hangerArea } from '../engine/design/beam-hangers';
-import { memberMinimumRoute, requiredAreas, shortStretches, withMinimum, type SteelStation } from './line-steel';
+import { memberMinimumRoute, requiredAreas, shortStretches, withMinimumBeside, type SteelStation } from './line-steel';
 import { spanFlange, type SpanFlange } from './flange-bars';
 import { beamSeismic, faceRule } from './seismic';
 import { beamContext, beamRow, phiMnOf, sectionQuery, type BeamContext, type BeamDemand, type BeamEnd, type BeamRow, type SupportPost } from './beam-row';
@@ -356,7 +356,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   };
   const propose = (floor: { top: number; bottom: number }): LineAdopted => {
     // The rows' bottom requirement already includes §9.6.1.3's 4/3·As.
-    const minBottom = Math.min(Math.max(...spans.map((s) => code.minBottom(c, s.b, s.d, { demand: s.row.demand, sagging: true }) + torsionShare(s))), Math.max(...sorted.map((r) => r.req.bottom)));
+    const minBottom = Math.min(Math.max(...spans.flatMap((s) => [code.minBottom(c, s.b, s.d, { demand: s.row.demand, sagging: true }), torsionShare(s)])), Math.max(...sorted.map((r) => r.req.bottom)));
     const seis = c.seismic ? { top: 0.25 * faceNeg, bottom: 0.5 * faceNeg } : { top: 0, bottom: 0 };
     const comp = sorted.reduce((m, r) => ({ top: Math.max(m.top, finite(r.req.compression?.top ?? 0)), bottom: Math.max(m.bottom, finite(r.req.compression?.bottom ?? 0)) }), { top: 0, bottom: 0 });
     const share = Math.max(0, ...spans.map(torsionShare)), held = (area: number) => (area > 0 ? area + share : share);
@@ -826,7 +826,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
         const steel = bars.filter(b => barActsAt(b, side, p.xl)).map(b => b.bars);
         const depth = s.h - faceLayout(steel, s.b, c.cover, sd).centroidFromFace;
         const share = torsionShare(s), flexure = Math.max(0, strength - share);
-        return { provided: groupsArea(steel), strength: flexure + share, withMin: withMinimum(flexure, code.minBottom(c, s.b, depth, { demand: s.row.demand, sagging: side === 'bottom' }), route) + share };
+        return { provided: groupsArea(steel), strength: flexure + share, withMin: withMinimumBeside(flexure, share, code.minBottom(c, s.b, depth, { demand: s.row.demand, sagging: side === 'bottom' }), route) };
       };
       return { x: p.xl, bottom: face('bottom', req[2 * n]!), top: face('top', req[2 * n + 1]!) };
     });
@@ -1088,37 +1088,37 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     }
     env = verify(proposed, bars);
   };
+  /** `from` with every bar that hooks in an end column no thicker than anchors there. */
+  const anchoring = (from: LineAdopted): LineAdopted => {
+    if (![endStart, endEnd].some((e) => !!e && e.kind === 'column' && e.half > 0)) return from;
+    const standard = [...c.diameters].some((d) => d >= 10 && anchorsAtColumns(d, true, true));
+    const fits = (dia: number) => anchorsAtColumns(dia, true, standard);
+    const best = [...c.diameters].filter((d) => d >= 10 && fits(d)).sort((p, q) => q - p)[0];
+    const shrink = (g: BarGroup | undefined): BarGroup | undefined => {
+      if (!g || !best || g.count <= 0 || fits(g.dia)) return g;
+      return { dia: best, count: Math.max(2, Math.ceil((g.count * barArea(g.dia)) / barArea(best) - 1e-9)) };
+    };
+    const next: LineAdopted = JSON.parse(JSON.stringify(from)), last = next.supportTop.length - 1;
+    next.bottom = best && !fits(next.bottom.dia) ? inBar(next.bottom, best) : next.bottom; next.top = shrink(next.top)!;
+    next.supportTop[0] = shrink(next.supportTop[0])!; next.supportTop[last] = shrink(next.supportTop[last])!;
+    if (next.bent?.length) { next.bent[0] = shrink(next.bent[0])!; next.bent[next.bent.length - 1] = shrink(next.bent[next.bent.length - 1])!; }
+    return next;
+  };
   const designFrom = () => {
     allow180 = false;
     const unraised = proposed, spent = iterations;
     iterate();
-    if ([endStart, endEnd].some((e) => !!e && e.kind === 'column' && e.half > 0)) {
-      const standard = [...c.diameters].some((d) => d >= 10 && anchorsAtColumns(d, true, true));
-      const fits = (dia: number) => anchorsAtColumns(dia, true, standard);
-      const best = [...c.diameters].filter((d) => d >= 10 && fits(d)).sort((p, q) => q - p)[0];
-      const shrink = (g: BarGroup | undefined): BarGroup | undefined => {
-        if (!g || !best || g.count <= 0 || fits(g.dia)) return g;
-        return { dia: best, count: Math.max(2, Math.ceil((g.count * barArea(g.dia)) / barArea(best) - 1e-9)) };
-      };
-      const anchoring = (from: LineAdopted): LineAdopted => {
-        const next: LineAdopted = JSON.parse(JSON.stringify(from)), last = next.supportTop.length - 1;
-        next.bottom = best && !fits(next.bottom.dia) ? inBar(next.bottom, best) : next.bottom; next.top = shrink(next.top)!;
-        next.supportTop[0] = shrink(next.supportTop[0])!; next.supportTop[last] = shrink(next.supportTop[last])!;
-        if (next.bent?.length) { next.bent[0] = shrink(next.bent[0])!; next.bent[next.bent.length - 1] = shrink(next.bent[next.bent.length - 1])!; }
-        return next;
-      };
-      const next = anchoring(proposed);
-      if (JSON.stringify(next) !== JSON.stringify(proposed)) {
-        const again = (from: LineAdopted) => { proposed = from; bars = layout(proposed); env = verify(proposed, bars); iterate(); };
-        const total = iterations;
-        again(next);
-        const kept = { proposed, bars, env, iterations }, misfits = lastMisfits.length;
-        iterations = spent;
-        again(anchoring(unraised));
-        const lighter = worstOf(env) <= Math.max(1, worstOf(kept.env)) + 1e-9 && endsShort(bars) <= endsShort(kept.bars) && lastMisfits.length <= misfits && lineWeight(bars) < lineWeight(kept.bars) - 1e-9;
-        if (lighter) iterations = Math.max(total, iterations);
-        else { ({ proposed, bars, env, iterations } = kept); bars = layout(proposed); }
-      }
+    const thin = anchoring(proposed);
+    if (JSON.stringify(thin) !== JSON.stringify(proposed)) {
+      const again = (from: LineAdopted) => { proposed = from; bars = layout(proposed); env = verify(proposed, bars); iterate(); };
+      const total = iterations;
+      again(thin);
+      const kept = { proposed, bars, env, iterations }, misfits = lastMisfits.length;
+      iterations = spent;
+      again(anchoring(unraised));
+      const lighter = worstOf(env) <= Math.max(1, worstOf(kept.env)) + 1e-9 && endsShort(bars) <= endsShort(kept.bars) && lastMisfits.length <= misfits && lineWeight(bars) < lineWeight(kept.bars) - 1e-9;
+      if (lighter) iterations = Math.max(total, iterations);
+      else { ({ proposed, bars, env, iterations } = kept); bars = layout(proposed); }
     }
     const piOk = () => inflectionsOf(env, proposed.bottom).every((x) => x.ld <= x.reach + 1e-6);
     if (!piOk()) {
@@ -1188,14 +1188,17 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     if (code.spanRow) {
       const score = (p: LineAdopted) => {
         const laid = layout(p), e = verify(p, laid), sa = spanAdoptedOf(p, laid);
-        return { laid, e, bad: spans.filter((_, k) => spanRowOf(k, sa[k]!).status === 'fail').length, worst: worstOf(e), short: minShortOf(p, laid).length };
+        return { p, laid, e, ends: endsShort(laid), bad: spans.filter((_, k) => spanRowOf(k, sa[k]!).status === 'fail').length, worst: worstOf(e), short: minShortOf(p, laid).length };
       };
       const now = score(proposed);
       if (now.bad > 0 || now.worst > 1 + 1e-6) {
-        const alt = fromSpans(proposed), then = score(alt);
-        const envelopeHeld = then.worst <= Math.max(1 + 1e-6, now.worst) && then.short <= now.short + 1e-9;
-        if (envelopeHeld && (then.bad < now.bad || (then.bad === now.bad && then.worst < now.worst - 1e-6))) { proposed = alt; bars = then.laid; env = then.e; iterations++; }
-        else { bars = layout(proposed); env = verify(proposed, bars); }
+        proposedRun = null;
+        const alt = fromSpans(proposed), thin = anchoring(alt);
+        const better = [alt, ...(JSON.stringify(thin) === JSON.stringify(alt) ? [] : [thin])].map(score)
+          .filter((x) => x.worst <= Math.max(1 + 1e-6, now.worst) && x.short <= now.short + 1e-9 && x.ends <= now.ends && (x.bad < now.bad || (x.bad === now.bad && now.worst > 1 + 1e-6 && x.worst < now.worst - 1e-6)))
+          .sort((x, y) => x.bad - y.bad || lineWeight(x.laid) - lineWeight(y.laid))[0];
+        if (better) { proposed = better.p; iterations++; }
+        bars = layout(proposed); env = verify(proposed, bars);
       }
     }
     for (let guard = 0; c.seismic && guard < 8; guard++) {
