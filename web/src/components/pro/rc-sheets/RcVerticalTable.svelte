@@ -14,6 +14,7 @@
   import RcPierSection from './RcPierSection.svelte';
   import RcChecks from './RcChecks.svelte';
   import RcSteps from './RcSteps.svelte';
+  import { cardTable } from '../../../lib/ui/card-table';
   import RcVerdictCells from './RcVerdictCells.svelte';
   import RcPierInteraction from './RcPierInteraction.svelte';
   import { readRow } from '../../../lib/rc-sheets/governing';
@@ -54,7 +55,7 @@
       <td class="n" title="Vx · Vy">{envelope(cs.map((c) => c.vx))} · {envelope(cs.map((c) => c.vy))}</td>
       <td class="n">{r.pier ? '—' : `${f2(r.req.rho * 100)} %`}</td>
       <td>{columnLabel(r.adopted)} <span class="dim">({f2(r.checks.area)})</span></td>
-      <td>{tieLabel(r.adopted)} <span class="dim" title={t('rcSheets.col.crossties')} data-testid="rc-col-crossties">⊥ {crosstiesText(r.checks.crossties)}</span></td>
+      <td>{tieLabel(r.adopted, fmt)} <span class="dim" title={t('rcSheets.col.crossties')} data-testid="rc-col-crossties">⊥ {crosstiesText(r.checks.crossties)}</span></td>
     {:else}
       {@const k = r.demand.missing?.length ? [] : r.demand.combos}
       {@const a = r.adopted}
@@ -74,7 +75,7 @@
   {/if}
 {/snippet}
 
-<table class="rcw-table" data-testid="rc-table-vertical">
+<table class="rcw-table st-cards" use:cardTable data-testid="rc-table-vertical">
   <thead>
     <tr><th>{t('rcSheets.col.name')}</th><th>{t('rcSheets.col.type')}</th><th>{t('rcSheets.col.level')}</th><th>{t('rcSheets.col.section')}</th><th class="n">Pu</th><th class="n">Mu</th><th class="n">Vu</th>
       <th class="n">ρ {t('rcSheets.req')}</th><th>{t('rcSheets.col.bars')}</th><th>{t('rcSheets.col.transverse')}</th><th class="n">{t('rcSheets.col.ratio')}</th><th>{t('rcSheets.col.governs')}</th><th>{t('rcSheets.col.status')}</th></tr>
@@ -136,7 +137,7 @@
   .tag.none { color: var(--st-danger); border-color: var(--st-danger); }
   tr.none td:not(.nm):not(.stc) { color: var(--st-text-3); font-style: italic; }
   tr.detail td { white-space: normal; padding: 8px; background: var(--st-surface); }
-  .rcw-detail { position: sticky; left: 8px; max-width: calc(100vw - 48px); min-width: 0; }
+  .rcw-detail { position: sticky; left: 8px; max-width: calc(var(--rcw-w, 100vw) - 48px); min-width: 0; }
   tr.detail :global(.rce) { margin-bottom: 8px; }
   details { margin: 4px 0 8px; }
   summary { cursor: pointer; font-size: 0.72rem; font-weight: 600; color: var(--st-text-2); margin-bottom: 4px; }

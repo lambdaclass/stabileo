@@ -99,11 +99,11 @@ export const FEATURE_IDS = [
   'plane2D', 'educationWorkspace', 'educationProfileOrGuide', 'space3D', 'members', 'massCarryingElements', 'sharedSectionMaterials', 'missingDerivedPlasticMaterial', 'invalidDeclaredPlasticStrength', 'cableMembers', 'contactElements', 'frameMembers', 'trussMembers', 'unrestrainedAxialTip', 'hinges', 'arcMembers', 'shearAreas', 'thermalAtRelease',
   'steelMembers', 'steelChannelMembers', 'steelIHMembers', 'steelCirsoc301', 'steelTensionWithoutConnection', 'steelDeclaredUnbracedLength', 'steelStaggeredOrUnboltedWebEnd', 'steelSolidRoundBars', 'steelPretensionDeclared', 'steelTubes', 'timberOrAluminiumMembers',
   'concreteMembers', 'concreteBarSchedule', 'seismicFrameAssessment', 'seismicSheetDesign', 'softStoreysMarked', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure',
-  'listedStandaloneSpatialCase', 'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'savedWallDesign', 'wallInModel', 'ignoredAdoptedReinforcement', 'inactivePlacementRules', 'savedBeamDetailing', 'savedBarSchedule', 'shellEdgeLoads', 'eccentricities', 'unifiedCoarseShellRemesh', 'unifiedPlateSurfaceMesh',
+  'listedStandaloneSpatialCase', 'shells', 'shellsInBasic', 'physicalPlateRemesh', 'plateAnalysisIssue', 'wallSlabInteriorContact', 'curvedShells', 'savedWallDesign', 'wallInModel', 'masonryWallDesign', 'ignoredAdoptedReinforcement', 'inactivePlacementRules', 'savedBeamDetailing', 'savedBarSchedule', 'shellEdgeLoads', 'eccentricities', 'unifiedCoarseShellRemesh', 'unifiedPlateSurfaceMesh',
   'ordinaryDetailLap', 'largeBvbsMark', 'physicalDesignThickness', 'unreviewedLoadRoleStamp', 'individualNearLevelFlange', 'concreteSlabDiagonal', 'deferredSlabPanels', 'physicalPlateDefinitions', 'physicalPlateSubthresholdOffsets', 'independentlyGeneratedLoads', 'loadProducerHistory', 'physicalPlateCellFields', 'physicalPlatePointMasses', 'plateMeshRigidLinks', 'curvedPlateOpenings', 'plateOpeningLoops', 'wholeSlabLoadDefinitions', 'planarQuarterTurnMemberLoads', 'planarGlobalAxisMemberLoads', 'prestressMemberLoads', 'nearEndSpatialPointLoads', 'tinyDistributedLoads',
   'composedSectionAsRectangle',
   'shortOffAxisStrap', 'secondaryFootingReactions', 'wallEdgeRestraints', 'savedFootingPropertyLines', 'physicalPlateSprings', 'orphanedBatchAssignment', 'restrictedMemberForceTable', 'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
-  'slabSystems',
+  'slabSystems', 'turningStairs',
   'slabLikeShells', 'slabStoodUp', 'membersOffTheirNodes', 'membersReversedInPro', 'concreteBeamTurned', 'bracedSteelBeamUpsideDown',
   'connectors', 'connectorsWithShear', 'invalidStoredProjectInput', 'pathAnalysis',
   'shellThermalLoads', 'heatedFirstMaterialWithCoefficient', 'invalidThermalCoefficient', 'outOfRangeMaterialCoefficient', 'nonpositiveThermalCoefficient', 'assumedThermalFamily',
@@ -211,6 +211,7 @@ interface FeatureSnapshotFields {
     stirrupDiaMm?: number; wallBarDiaMm?: number;
     exposure?: Record<string, unknown>;
     columnEndZones?: boolean;
+    specialElements?: { masonry?: Record<string, unknown> };
     propertyLines?: Record<string, unknown>;
     placement?: unknown;
     seismic?: unknown;
@@ -258,6 +259,7 @@ export function applyMemberScreenEvidence(features: Set<string>, ctx: FeatureCon
 interface Offset3 { x?: number; y?: number; z?: number }
 
 const values = <T>(e: Entries<T>): T[] => (Array.isArray(e) ? e.map((x) => x?.[1]).filter((x): x is T => !!x) : []);
+const turns = (path: readonly { x: number; y: number }[]): boolean => path.slice(2).some((c, i) => { const a = path[i]!, b = path[i + 1]!, u = [b.x - a.x, b.y - a.y], v = [c.x - b.x, c.y - b.y]; return Math.abs(u[0]! * v[1]! - u[1]! * v[0]!) > 1e-3 * Math.hypot(u[0]!, u[1]!) * Math.hypot(v[0]!, v[1]!); });
 const nonZero = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v !== 0;
 const positive = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v > 0;
 const SPRING_KEYS = ['kx', 'ky', 'kz', 'krx', 'kry', 'krz'] as const;
@@ -893,6 +895,10 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   const seismicFrameSetup = s.designData?.seismic != null || factorLists.some(factors =>
     factors.some(t => typeof t?.caseId === 'number' && earthquakeCases.has(t.caseId) && typeof t.factor === 'number' && t.factor !== 0));
   if ((s.designData?.designOptions?.seismic ?? s.designData?.rcSheets?.seismic) === true) f.add('seismicSheetDesign');
+  if (values(s.groups).some((g) => {
+    const d = g.data as { kind?: unknown; circulation?: { path?: unknown } } | undefined;
+    return (d?.kind === 'stair' || d?.kind === 'ramp') && Array.isArray(d.circulation?.path) && turns(d.circulation.path as { x: number; y: number }[]);
+  })) f.add('turningStairs');
   if ((s.designData?.seismic as { softStoreys?: { levels?: unknown[] } } | undefined)?.softStoreys?.levels?.length) f.add('softStoreysMarked');
   const materials = new Map(values(s.materials).map((m) => [m.id, m]));
   const elements = values(s.elements);
@@ -1016,6 +1022,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   }
   if (['beam', 'column', 'slab', 'wall'].some(kind => s.designData?.exposure?.[kind] === 'ground')) f.add('groundFacingMemberCover');
   if (s.designData?.columnEndZones === true) f.add('projectColumnEndZones');
+  if (Object.keys(s.designData?.specialElements?.masonry ?? {}).length) f.add('masonryWallDesign');
   if (concrete || s.designData?.stairs?.length || values(s.footings).length ||
       [...values(s.quads), ...values(s.plates)].some(shell => shell.materialId !== undefined && familyOf(shell.materialId) === 'concrete')) f.add('concreteBarSchedule');
   if (concrete) {

@@ -1007,3 +1007,10 @@ export async function chooseUnits(page: Page, system: 'SI' | 'SImm' | 'MKS' | 'I
   await page.getByTestId('project-settings-close').click();
   await expect(page.getByTestId('project-settings')).toHaveCount(0);
 }
+
+/** Leave the reinforcement sheets alone on screen, with the side views folded away. */
+export async function foldSideViews(page: Page): Promise<void> {
+  const side = page.getByTestId('rc-side-panes');
+  if (await side.count()) await page.getByTestId('rc-sheets-workspace').getByRole('separator').dblclick();
+  await expect(side).toHaveCount(0);
+}

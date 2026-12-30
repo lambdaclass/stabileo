@@ -16,13 +16,14 @@
   import RcRebarCard from './RcRebarCard.svelte';
   import { createGhostLayer } from '../../../lib/three/rebar-ghost-layer';
   import Icon from '../../ribbon/Icon.svelte';
-  import { storeyLabel, storeysUp } from '../../../lib/rc-sheets/storeys';
+  import { floorsOf, storeyLabel, storeysUp } from '../../../lib/rc-sheets/storeys';
 
   let { rows, onopen = () => {} }: { rows: SheetRows | null; onopen?: (tab: SheetTab, row: string) => void } = $props();
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
 
   let share = $state.raw<BoxShare | null>(null);
   let picked = $state.raw<{ bar: Rebar3d; x: number; y: number } | null>(null);
+  let painted = $state(theme.current);
   const planes = boxPlanes();
   const cut = () => (share ? planes : null);
   const layer = createRebarLayer(() => ({ ...(rebarView.colour === 'role' ? BY_TONE : byDiameter(colours)), planes: cut() }));
@@ -30,7 +31,7 @@
   const ghostLayer = createGhostLayer(cut);
 
   const all = $derived(rebarView.on && rows ? sheetBars3d(rows) : []);
-  const levels = $derived(storeysUp(all.map((b) => b.storey ?? b.level ?? ''), rows?.levels ?? []));
+  const levels = $derived(storeysUp(all.map((b) => b.storey ?? b.level ?? ''), rows ? floorsOf(rows) : []));
   const inScope = $derived(rebarView.on ? shownBars(all, rebarView) : []);
   const totals = $derived(diameterTotals(inScope));
   const colours = $derived(diameterColours(all.map((b) => b.dia), theme.current === 'dark'));
@@ -42,11 +43,15 @@
   const unverified = $derived(rows ? unverifiedShown(shown, rows) : []);
   const ghosts = $derived(rebarView.on && rebarView.ghost && rows ? shownGhosts(sheetGhosts3d(rows), shown, rebarView) : []);
 
+  // The page takes the theme's colours after these effects run; read before that, the tokens are the old theme's.
+  $effect(() => { const now = theme.current; queueMicrotask(() => (painted = now)); });
+  $effect(() => { if (!rebarView.on) rebarView.hidden = []; });
+
   $effect(() => {
     const host = sceneHost.current;
     const on = rebarView.on && !!rows;
     untrack(() => sceneHost.setSolo(on));
-    void boxed; void rebarView.colour; void colours;
+    void boxed; void rebarView.colour; void colours; void painted;
     const bars = shown;
     if (on) untrack(() => layer.show(host, bars));
     else layer.clear(host);
@@ -60,7 +65,7 @@
 
   $effect(() => {
     const host = sceneHost.current;
-    void boxed;
+    void boxed; void painted;
     if (pickedSet.length) untrack(() => pickedLayer.show(host, pickedSet));
     else pickedLayer.clear(host);
   });
@@ -94,7 +99,7 @@
 
   $effect(() => {
     const host = sceneHost.current;
-    void boxed;
+    void boxed; void painted;
     if (ghosts.length) untrack(() => ghostLayer.show(host, ghosts));
     else ghostLayer.clear(host);
   });

@@ -54,7 +54,11 @@ function project() {
 const unesc = (s: string) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 /** A text as the PDF writes it for Helvetica: the WinAnsi code page (`to-pdf.ts`), anything else as «?». */
 const WIN: Record<string, string> = { '—': '\x97', '–': '\x96', '…': '\x85', '€': '\x80', '•': '\x95', '’': '\x92' };
-const ansi = (s: string) => [...s].map((c) => WIN[c] ?? (c.charCodeAt(0) < 256 ? c : '?')).join('');
+const SYMBOL_FONT: Record<string, string> = { a: 'α', b: 'β', d: 'δ', e: 'ε', f: 'φ', g: 'γ', l: 'λ', m: 'μ', n: 'ν', r: 'ρ', s: 'σ', t: 'τ', D: 'Δ', S: 'Σ', '\xa3': '≤', '\xb3': '≥', '\xd6': '√', '\xae': '→' };
+const LATIN = Object.fromEntries(Object.entries(WIN).map(([c, b]) => [b, c]));
+/** The texts a page shows, each as its reader sees it: one text may change of font halfway, for a Greek letter. */
+const shown = (pdf: string) => new Set([...pdf.matchAll(/(?:\/F[12] [\d.]+ Tf \((?:\\.|[^\\)])*\) Tj ?)+/g)].map((m) => [...m[0].matchAll(/\/F([12]) [\d.]+ Tf \(((?:\\.|[^\\)])*)\) Tj/g)]
+  .map(([, font, bytes]) => [...bytes!.replace(/\\([\\()])/g, '$1')].map((b) => (font === '2' ? SYMBOL_FONT[b] : LATIN[b] ?? b)).join('')).join('')));
 
 function csvRows(csv: string): string[][] {
   return csv.trim().split('\r\n').map((line) => {
@@ -87,8 +91,8 @@ describe('each listing in each format, with the same content', () => {
       expect(csvRows((await listingBytes(id, 'csv', 'es')) as string), `${id} csv`).toEqual(aoa);
       // PDF: every cell's text is on its pages.
       const pdf = Buffer.from((await listingBytes(id, 'pdf', 'es')) as Uint8Array).toString('latin1');
-      const texts = new Set([...pdf.matchAll(/\(((?:\\.|[^\\)])*)\) Tj/g)].map((m) => m[1]!.replace(/\\([\\()])/g, '$1')));
-      for (const c of aoa.flat()) if (c) expect(texts.has(ansi(c)), `${id} pdf «${c}»`).toBe(true);
+      const texts = shown(pdf);
+      for (const c of aoa.flat()) if (c) expect(texts.has(c.replaceAll('−', '–').replaceAll('\u202f', '\xa0')), `${id} pdf «${c}»`).toBe(true);
       // XLSX: numbers as numbers (at the column's digits), texts as written.
       const wb = XLSX.read((await listingBytes(id, 'xlsx', 'es')) as Uint8Array, { type: 'array' });
       const back = XLSX.utils.sheet_to_json<Array<string | number>>(wb.Sheets[wb.SheetNames[0]!]!, { header: 1, raw: true, defval: '' });

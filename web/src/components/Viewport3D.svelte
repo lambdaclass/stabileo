@@ -101,6 +101,7 @@
   import { addThermalLoadIfAny } from '../lib/store/load-ops';
   import Icon from './ribbon/Icon.svelte';
   import { COLORS, setGroupColor, findUserData, disposeObject, createTextSprite, setLabelScale3D } from '../lib/three/selection-helpers';
+  import { declutterLabels } from '../lib/three/label-declutter';
   import HiddenItemsChip from './viewport/HiddenItemsChip.svelte';
   import { paintShell, paintShellEdge, restoreShellColor } from '../lib/three/create-shell-mesh';
   import { NodesInstanced, resolveNodeStyle } from '../lib/three/nodes-instanced';
@@ -215,6 +216,7 @@
   let elementsParent: THREE.Group;
   let supportsParent: THREE.Group;
   let loadsParent: THREE.Group;
+  let labelsCleared = false;
   let resultsParent: THREE.Group;
   let shellsParent: THREE.Group;
   let shellBatch: ShellBatch | null = null;
@@ -1034,6 +1036,10 @@
       if (__PUBLIC_FEATURES__.proPlatesUnified && batchesDirty && !isOrbiting && dampingFrames === 0) {
         for (const b of [shellBatch, ...memberBatches]) b?.sync(buildTimelapse.active || !!soloHidden);
         batchesDirty = !!soloHidden;
+      }
+      if (dirty && loadsParent.visible && (uiStore.isMobile || labelsCleared)) {
+        declutterLabels(loadsParent, camera, container.clientWidth, container.clientHeight, uiStore.isMobile);
+        labelsCleared = uiStore.isMobile;
       }
       scene.matrixWorldAutoUpdate = dirty;
       try {
