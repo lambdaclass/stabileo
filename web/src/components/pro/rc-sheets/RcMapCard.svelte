@@ -9,13 +9,13 @@
   let { card }: { card: LevelCard } = $props();
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
   const governs = $derived(card.reading.governs);
-  const ratio = $derived(governs?.check.ratio ?? card.reading.ratio);
+  const ratio = $derived(governs?.check.ratio);
 </script>
 
 <div class="card st-{heldStatus(card.status)}" role="status" data-testid="rc-map-card">
   <p class="head"><i></i><b>{card.name}</b> <span>{card.size}</span></p>
   {#if card.bars}<p class="mono">{card.bars}</p>{/if}
-  {#if governs}<p>{t(shortName(governs.check.label))}{#if governs.member}&nbsp;· {governs.member}{/if}{#if ratio !== null && Number.isFinite(ratio)}&nbsp;<b class="mono" class:bad={!governs.check.ok}>{fmt(ratio * 100, 0)} %</b>{/if}{#if governs.check.clause}&nbsp;<span>{localizeCriterion(governs.check.clause, t)}</span>{/if}</p>{/if}
+  {#if governs}<p>{t(shortName(governs.check.label))}{#if governs.member}&nbsp;· {governs.member}{/if}{#if ratio !== undefined && Number.isFinite(ratio)}&nbsp;<b class="mono" class:bad={!governs.check.ok}>{fmt(ratio * 100, 0)} %</b>{/if}{#if governs.check.clause && governs.check.clause !== '—'}&nbsp;<span>{localizeCriterion(governs.check.clause, t)}</span>{/if}</p>{/if}
   <p><span>{t(`rcSheets.status.${heldStatus(card.status)}`)}</span></p>
 </div>
 
