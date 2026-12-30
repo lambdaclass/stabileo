@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { heldStatus } from '../../../lib/store/combination-gaps.svelte';
   import { t, tp } from '../../../lib/i18n';
   import { modelStore } from '../../../lib/store';
   import { designData } from '../../../lib/store/design-data';
@@ -49,7 +50,7 @@
   <p class="read" data-testid="rc-card-reading" aria-live="polite">
     {#if use}<span class:bad={use.ratio > 1 + 1e-6}>{target.kind === 'stirrups' ? 'Vu/φVn' : 'Mu/φMn'} = <b>{Number.isFinite(use.ratio) ? fmt(use.ratio) : '∞'}</b> (x = {fmt(use.x)} m)</span>{/if}
     {#each short as c (`${c.mark}:${c.x}`)}<span class="bad">{tp('rcSheets.edit.tooShort', { mark: c.mark, n: fmt(c.needed - c.placed) })}</span>{/each}
-    <span class="status st-{line.status}">{t(`rcSheets.status.${line.status}`)}</span>
+    <span class="status st-{heldStatus(line.status)}">{t(`rcSheets.status.${heldStatus(line.status)}`)}</span>
   </p>
 </div>
 
@@ -66,4 +67,5 @@
   .read b { color: var(--st-text); }
   .bad, .bad b, .st-fail { color: var(--st-danger); }
   .st-ok { color: var(--st-ok); }
+  .st-held { color: var(--st-warn); }
 </style>

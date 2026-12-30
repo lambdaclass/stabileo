@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CodeCombinationsNotice from './CodeCombinationsNotice.svelte';
   import InfoTip from '../InfoTip.svelte';
   import { caseNameShown, combinationNameShown } from '../../lib/axes/case-names';
   /**
@@ -70,6 +71,7 @@
 </script>
 
 <div class="cb" data-testid="combo-list">
+  <CodeCombinationsNotice />
   {#if combinations.length === 0}
     <p class="pk-hint cb-empty">{t('combos.empty')}</p>
   {/if}
