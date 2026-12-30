@@ -5,7 +5,7 @@
  * any scale goes on a sheet of its own at the scale that fits the larger format it is moved to.
  */
 import { fittingScale, formatGeometry, SHEET_FORMATS, type FormatGeometry, type SheetFormat } from './formats';
-import { place, type Primitive } from './primitives';
+import { place, type Primitive, textUnits } from './primitives';
 
 /** `paper`: drawn in paper millimetres already (a table, a block of notes), placed at 1:1 with no
  *  scale in its caption. */
@@ -15,7 +15,9 @@ export interface DrawingInput { key: string; title: string; primitives: Primitiv
   /** Its own paper format; absent, the set's. */
   format?: SheetFormat;
   /** A table that goes with a plan (coordinates, breakdown): left out when its entry says so. */
-  table?: boolean }
+  table?: boolean;
+  /** The levels it shows, for the title block of the sheet it lands on. */
+  floors?: readonly string[] }
 
 /** Each drawing as placed: its lower left and size on the sheet, paper mm, and where its primitives are in the sheet's list. */
 export interface PlacedDrawing {
@@ -24,6 +26,9 @@ export interface PlacedDrawing {
   mw: number; mh: number;
   /** Where its primitives sit in the composed list (before the title block is added). */
   from: number; to: number;
+  /** The caption's band and its texts, when they are not the one line of `CAPTION_MM`. */
+  caption?: { height: number; lines: number };
+  floors?: readonly string[];
 }
 export interface ComposedSheet { format: SheetFormat; group?: string; drawings: PlacedDrawing[]; primitives: Primitive[] }
 
@@ -74,7 +79,26 @@ function composeRows(drawings: readonly DrawingInput[], format: SheetFormat, geo
   return sheets;
 }
 
-const DENSE_GAP = 8;
+const DENSE_GAP = 8, CAPTION_LINE = 4.5, CAPTION_WIDTH = 120, TABLE_MARGIN = 6;
+
+const captionText = (d: DrawingInput, s: number) => (d.paper ? d.title : `${d.title} — 1:${s}`);
+const captionWidth = (line: string) => textUnits(line) * 3 * 0.55;
+
+/** A dense drawing's caption in lines no wider than the drawing, or than `CAPTION_WIDTH` under a narrower one, and the box both take. */
+export function captioned(d: DrawingInput, s: number): { lines: string[]; w: number; h: number; band: number } {
+  const own = d.width / s, room = Math.max(own, CAPTION_WIDTH), lines: string[] = [];
+  for (const word of captionText(d, s).split(' ')) {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && captionWidth(`${last} ${word}`) <= room) { lines[lines.length - 1] = `${last} ${word}`; continue; }
+    lines.push('');
+    for (const part of captionWidth(word) > room ? word : [word]) {
+      if (captionWidth(lines[lines.length - 1] + part) > room) lines.push('');
+      lines[lines.length - 1] += part;
+    }
+  }
+  const band = CAPTION + (lines.length - 1) * CAPTION_LINE;
+  return { lines, band, w: Math.max(own, ...lines.map(captionWidth)), h: d.height / s + band };
+}
 
 /** Whether a drawing `w × h` paper mm (its caption included) fits the dense area: the drawable rectangle, or the column beside the title block down to the frame. */
 export function fitsDense(g: FormatGeometry, w: number, h: number): boolean {
@@ -98,7 +122,7 @@ function composeDense(drawings: readonly DrawingInput[], format: SheetFormat, ge
       for (const b of SHEET_FORMATS.slice(0, SHEET_FORMATS.indexOf(f)).reverse()) { const sb = fittingScale(d.width, d.height, room(geometryOf(b)).W, room(geometryOf(b)).H); if (sb !== null) { f = b; g = geometryOf(b); s = sb; break; } }
       if (s === null) s = 500;
     }
-    const w = d.width / s, h = d.height / s + CAPTION;
+    const cap = captioned(d, s), { w, h } = cap, beside = d.paper ? TABLE_MARGIN : 0;
     const spot = (gg: FormatGeometry) => {
       const tbTop = gg.titleBlock.y1 + 5, tbLeft = Math.min(gg.drawable.x1, gg.titleBlock.x0 - 5), floor = Math.min(gg.drawable.y0, gg.frame.y0 + 5);
       const right = (bottom: number) => (bottom < tbTop - 1e-6 ? tbLeft : gg.drawable.x1);
@@ -114,16 +138,16 @@ function composeDense(drawings: readonly DrawingInput[], format: SheetFormat, ge
     const now = cur as ComposedSheet | null;
     let at = now && (now.format === f || (SHEET_FORMATS.indexOf(now.format) < SHEET_FORMATS.indexOf(f) && fitsDense(geometryOf(now.format), w, h))) ? spot(geometryOf(now.format)) : null;
     if (!at) { open(f); at = spot(g) ?? { x: g.drawable.x0, top: g.drawable.y1 }; }
-    const y = at.top - h, x1 = at.x + w;
+    const y = at.top - h, x1 = at.x + w + beside;
     sky = [...sky.flatMap((q) => [
       ...(q.x0 < at!.x - 1e-6 ? [{ x0: q.x0, x1: Math.min(q.x1, at!.x), y: q.y }] : []),
       ...(q.x1 > x1 + 1e-6 ? [{ x0: Math.max(q.x0, x1), x1: q.x1, y: q.y }] : []),
     ]), { x0: at.x, x1, y }].sort((p, q) => p.x0 - q.x0);
     const c = cur as unknown as ComposedSheet;
     const from = c.primitives.length;
-    c.primitives.push(...place(d.primitives, s, { x: at.x, y: y + CAPTION }, d.origin));
-    c.primitives.push({ kind: 'text', layer: 'RC-TITLE', at: { x: at.x, y: y + 2 }, text: d.paper ? d.title : `${d.title} — 1:${s}`, height: 3 });
-    c.drawings.push({ key: d.key, title: d.title, scale: s, ...(d.paper ? { paper: true } : {}), x: at.x, y, w, h, mw: d.width, mh: d.height, from, to: c.primitives.length });
+    c.primitives.push(...place(d.primitives, s, { x: at.x, y: y + cap.band }, d.origin));
+    cap.lines.forEach((text, k) => c.primitives.push({ kind: 'text', layer: 'RC-TITLE', at: { x: at!.x, y: y + 2 + (cap.lines.length - 1 - k) * CAPTION_LINE }, text, height: 3 }));
+    c.drawings.push({ key: d.key, title: d.title, scale: s, ...(d.paper ? { paper: true } : {}), x: at.x, y, w, h, mw: d.width, mh: d.height, from, to: c.primitives.length, ...(cap.lines.length > 1 ? { caption: { height: cap.band, lines: cap.lines.length } } : {}), ...(d.floors ? { floors: d.floors } : {}) });
   }
   return sheets;
 }
