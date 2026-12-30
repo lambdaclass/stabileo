@@ -1567,6 +1567,7 @@ const steelEn: Record<string, string> = {
   'steelSheet.cmd': 'Steel sheets',
   'steelSheet.cmdDesc': 'Each steel piece checked by family, with the cut list and the bars to order',
   "otherSheet.cmd": 'Other sheets',
+  "otherSheet.inGroup": 'Other',
   "otherSheet.cmdDesc": "Timber, aluminum, special and post-tensioned slabs, corbels, masonry, fire and soft stories, each with its checks",
   "otherSheet.fileName": "special-sheets",
   "mat.note.timberNbr": "NBR 7190-1, with the class's characteristic properties and kmod. Experimental calculation.",

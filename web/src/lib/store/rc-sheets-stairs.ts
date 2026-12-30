@@ -10,7 +10,8 @@ import { findOccupancy } from '../codes/cirsoc101/live-loads';
 import { stairDemands } from '../rc-sheets/stair-demands';
 import { circulationDemands, type CirculationInput } from '../rc-sheets/stair-circulation';
 import { storedCirculations } from '../model/building/circulation-on-plan';
-import { stairRow, type StairAdopted, type StairContext, type StairRow } from '../rc-sheets/stair-row';
+import { stairBearings, type BearingBeam, type BearingWall } from '../rc-sheets/stair-bearings';
+import { stairRow, stairSection, type StairAdopted, type StairContext, type StairRow } from '../rc-sheets/stair-row';
 import type { Fmt } from '../rc-sheets/format';
 import type { Adopted, SheetCode } from '../rc-sheets/types';
 
@@ -33,11 +34,24 @@ export function sheetStairs(o: StairInputs): StairRow[] {
   for (const c of fromBuilding) for (const q of c.quads) slabs.add(q);
   for (const c of storedCirculations()) for (const q of c.quads) slabs.add(q);
   const demands = [...fromBuilding.flatMap((c) => c.demands), ...stairDemands({ nodes: modelStore.nodes, quads, entries: entries.filter((e) => !desk.has(e.id)), levelAt: o.levelAt, live, declaredSteps, notFlights: slabs, bars })];
-  return demands.map((d) => {
+  const beams: BearingBeam[] = [], walls: BearingWall[] = [];
+  if (demands.some((d) => d.place)) {
+    for (const e of modelStore.elements.values()) { const a = at(e.nodeI), b = at(e.nodeJ), s = modelStore.sections.get(e.sectionId); if (a && b && s?.b && s.h && Math.abs(a.z - b.z) < 0.05) beams.push({ a, b, width: s.b, depth: s.h }); }
+    for (const q of quads.values()) { const points = q.nodes.map(at).filter((p) => p !== null); if (points.length === 4 && Math.max(...points.map((p) => p.z)) - Math.min(...points.map((p) => p.z)) > 0.05 && upright(points)) walls.push({ points, thickness: q.thickness }); }
+  }
+  return demands.map((found) => {
+    const sec = stairSection(found.spec), d = found.place ? { ...found, bearings: stairBearings(found, sec.run, sec.rise, beams, walls) } : found;
     const c: StairContext = { fc: o.fcOf(d.quads), fy: o.fy, cover: o.cover, diameters: o.diameters };
     const a = o.adopted[d.key];
     return stairRow(d, c, isStairAdopted(a) ? a : undefined, o.fmt, o.code);
   });
+}
+
+/** Whether a shell stands: its plan is a line. */
+function upright(ps: ReadonlyArray<{ x: number; y: number }>): boolean {
+  let area = 0;
+  ps.forEach((p, i) => { const q = ps[(i + 1) % ps.length]!; area += p.x * q.y - q.x * p.y; });
+  return Math.abs(area) < 1e-3;
 }
 
 function circulationInput(c: ReturnType<typeof storedCirculations>[number]): CirculationInput {

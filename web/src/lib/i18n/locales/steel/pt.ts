@@ -1571,6 +1571,7 @@ const steelPt: Record<string, string> = {
   'steelSheet.cmd': 'Planilhas de aço',
   'steelSheet.cmdDesc': 'Verificação de cada peça de aço por família, com a lista de corte e o pedido de barras',
   "otherSheet.cmd": 'Outras planilhas',
+  "otherSheet.inGroup": 'Outras',
   "otherSheet.cmdDesc": "Madeira, alumínio, lajes especiais e protendidas, consolos, alvenaria, incêndio e pavimentos flexíveis, cada um com suas verificações",
   "otherSheet.fileName": "planilhas-especiais",
   "mat.note.timberNbr": "NBR 7190-1, com as propriedades características da classe e kmod. Cálculo experimental.",

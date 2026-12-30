@@ -1733,6 +1733,7 @@ const steelId: Translations = {
   "steelSheet.cmd": "Lembar baja",
   "steelSheet.cmdDesc": "Setiap elemen baja diperiksa per keluarga, dengan daftar potong dan batang yang perlu dipesan",
   "otherSheet.cmd": 'Lembar lain',
+  "otherSheet.inGroup": 'Lainnya',
   "otherSheet.cmdDesc": "Kayu, aluminium, pelat khusus dan pascatarik, korbel, pasangan bata, api, dan tingkat lunak, masing-masing dengan pemeriksaannya",
   "otherSheet.fileName": "lembar-khusus",
   "mat.note.timberNbr": "NBR 7190-1, dengan sifat karakteristik kelas dan kmod. Perhitungan eksperimental.",

@@ -1733,6 +1733,7 @@ const steelJa: Translations = {
   "steelSheet.cmd": "鋼構造シート",
   "steelSheet.cmdDesc": "各鋼ピースを系統ごとに検定し、切断リストと発注する材を示します",
   "otherSheet.cmd": 'その他のシート',
+  "otherSheet.inGroup": 'その他',
   "otherSheet.cmdDesc": "木材、アルミニウム、特殊スラブとポストテンションスラブ、コーベル、組積造、耐火、ソフトストーリー。それぞれの検定付き",
   "otherSheet.fileName": "special-sheets",
   "mat.note.timberNbr": "NBR 7190-1。等級の特性値と kmod による。実験的な計算です。",

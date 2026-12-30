@@ -1733,6 +1733,7 @@ const steelVi: Translations = {
   "steelSheet.cmd": "Bảng thép",
   "steelSheet.cmdDesc": "Mỗi cấu kiện thép được kiểm tra theo họ, kèm bảng cắt và các thanh cần đặt hàng",
   "otherSheet.cmd": 'Bảng khác',
+  "otherSheet.inGroup": 'Khác',
   "otherSheet.cmdDesc": "Gỗ, nhôm, sàn đặc biệt và sàn căng sau, vai cột, khối xây, chịu lửa và tầng mềm, mỗi loại kèm các kiểm tra của nó",
   "otherSheet.fileName": "bang-dac-biet",
   "mat.note.timberNbr": "NBR 7190-1, với các tính chất đặc trưng của cấp gỗ và kmod. Tính toán thử nghiệm.",

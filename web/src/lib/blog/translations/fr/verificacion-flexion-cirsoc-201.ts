@@ -157,7 +157,7 @@ const body: PostBody = {
       "k": "embed",
       "mode": "pro",
       "query": "example=rc-beam-flexure&proTab=rcSheets",
-      "label": "La poutre dans Stabileo PRO, dans « Fiches béton ». Cliquez sur « Calculer », revenez à « Fiches béton » et cliquez sur « Dimensionner les armatures ». « Poutres » affiche alors les barres choisies, le rapport entre sollicitation et résistance et la vérification déterminante. Modifiez la charge et relancez le calcul. Les fiches béton sont en phase de test : vérifiez les résultats de manière indépendante."
+      "label": "La poutre dans Stabileo PRO, dans « Fiches béton ». Cliquez sur « Calculer », revenez à « Béton », dans « Fiches », et cliquez sur « Dimensionner les armatures ». « Poutres » affiche alors les barres choisies, le rapport entre sollicitation et résistance et la vérification déterminante. Modifiez la charge et relancez le calcul. Les fiches béton sont en phase de test : vérifiez les résultats de manière indépendante."
     },
     {
       "k": "h",

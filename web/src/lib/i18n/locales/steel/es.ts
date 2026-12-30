@@ -1573,6 +1573,7 @@ const steelEs: Record<string, string> = {
   'steelSheet.cmd': 'Planillas de acero',
   'steelSheet.cmdDesc': 'Verificación de cada pieza de acero por familia, con el despiece y el pedido de barras',
   "otherSheet.cmd": 'Otras planillas',
+  "otherSheet.inGroup": 'Otras',
   "otherSheet.cmdDesc": "Madera, aluminio, losas especiales y postesadas, ménsulas, mampostería, fuego y pisos débiles, cada uno con sus verificaciones",
   "otherSheet.fileName": "planillas-especiales",
   "mat.note.timberNbr": "NBR 7190-1, con las propiedades características de la clase y kmod. Cálculo experimental.",

@@ -1676,6 +1676,7 @@ const steelNl: Translations = {
   "steelSheet.cmd": "Staaltoetsingsbladen",
   "steelSheet.cmdDesc": "Elk stalen stuk getoetst per familie, met de zaaglijst en de te bestellen handelslengtes",
   "otherSheet.cmd": 'Andere bladen',
+  "otherSheet.inGroup": 'Andere',
   "otherSheet.cmdDesc": "Hout, aluminium, bijzondere en nagespannen vloeren, consoles, metselwerk, brand en zachte verdiepingen, elk met zijn toetsingen",
   "otherSheet.fileName": "bijzondere-bladen",
   "mat.note.timberNbr": "NBR 7190-1, met de karakteristieke eigenschappen van de klasse en kmod. Experimentele berekening.",

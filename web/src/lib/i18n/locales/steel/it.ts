@@ -1687,6 +1687,7 @@ const steelIt: Translations = {
   'steelSheet.cmd': 'Schede acciaio',
   'steelSheet.cmdDesc': 'Verifica di ogni pezzo in acciaio per famiglia, con la distinta di taglio e l\'ordine delle barre',
   "otherSheet.cmd": 'Altre schede',
+  "otherSheet.inGroup": 'Altre',
   "otherSheet.cmdDesc": "Legno, alluminio, solai speciali e post-tesi, mensole, muratura, incendio e piani soffici, ciascuno con le sue verifiche",
   "otherSheet.fileName": "schede-speciali",
   "mat.note.timberNbr": "NBR 7190-1, con le proprietà caratteristiche della classe e kmod. Calcolo sperimentale.",

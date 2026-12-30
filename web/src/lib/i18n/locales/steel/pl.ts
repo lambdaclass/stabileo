@@ -1733,6 +1733,7 @@ const steelPl: Translations = {
   "steelSheet.cmd": "Arkusze stali",
   "steelSheet.cmdDesc": "Każdy element stalowy sprawdzony według rodzin, z listą cięcia i prętami do zamówienia",
   "otherSheet.cmd": 'Inne arkusze',
+  "otherSheet.inGroup": 'Inne',
   "otherSheet.cmdDesc": "Drewno, aluminium, stropy specjalne i sprężone, wsporniki, mury, pożar i kondygnacje podatne, każde ze swoimi sprawdzeniami",
   "otherSheet.fileName": "arkusze-specjalne",
   "mat.note.timberNbr": "NBR 7190-1, z charakterystycznymi właściwościami klasy i kmod. Obliczenie eksperymentalne.",

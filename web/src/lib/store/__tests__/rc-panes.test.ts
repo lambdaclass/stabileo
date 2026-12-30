@@ -21,12 +21,11 @@ describe('the views beside the sheets', () => {
     expect(rcPanes.split).toBe(0.8);
   });
 
-  it('changes one view and one storey without touching the others', () => {
+  it('changes one view without touching the others, and holds no storey of its own', () => {
     rcPanes.add();
     const [a, b] = rcPanes.panes;
     rcPanes.setView(b!.id, 'pressure');
-    rcPanes.setStorey(a!.id, 'N2');
-    expect(rcPanes.panes.map((p) => [p.view, p.storey])).toEqual([['plan', 'N2'], ['pressure', null]]);
+    expect(rcPanes.panes).toEqual([{ id: a!.id, view: 'plan' }, { id: b!.id, view: 'pressure' }]);
   });
 
   it('starts clean from anything it cannot read', () => {
