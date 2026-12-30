@@ -17,6 +17,9 @@ const specs: Record<string, { required: string[]; optional?: string[]; boolean?:
   thermal: { required: ['dtUniform', 'dtGradient'], target: 'elementId' },
 };
 
+/** The fields a row set of this load type must have to be read back, a zero included. */
+export const requiredLoadFields = (type: string): readonly string[] => specs[type]?.required ?? [];
+
 export function readLoadData(
   rows: Row[], frame: AxesFrame, mode: '2d' | 'pro', model: JSONModel, problems: RowProblem[],
   unitFactor: (wanted: string, given: string) => number | null,

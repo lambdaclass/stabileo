@@ -727,10 +727,11 @@ export interface SteelSegmentDiagram {
   extent?: { length: number; center: number };
 }
 
+/** The same length worked out twice, from the coordinates and by the engine, differs in its last digits. */
+const sameLength = (a: number, b: number) => a > 0 && Math.abs(a - b) <= 64 * Number.EPSILON * b;
+
 function steelMomentWindow(Lb: number, extent: { length: number; center: number }): { tStart: number; tEnd: number } | undefined {
-  if (!(Lb > 0) || !(Lb <= extent.length)) return undefined;
-  if (Lb === extent.length) return { tStart: 0, tEnd: 1 };
-  return undefined;
+  return sameLength(Lb, extent.length) ? { tStart: 0, tEnd: 1 } : undefined;
 }
 
 export function steelSegmentDiagram(
@@ -1051,7 +1052,7 @@ function checkCompleteSteelMember(
     const own = stretches.length ? { ...signed, Lb: Math.max(...stretches.map(s => s.Lb)) } : signed;
     const windows = local ? (stretches.length && stretches.every(s => s.window && s.Lb > 0) ? stretches.map(s => s.window!) : []) : (() => {
       const window = segment?.extent ? steelMomentWindow(own.Lb, segment.extent)
-        : segment ? own.Lb === diagramLength && segment.tStart === 0 && segment.tEnd === 1
+        : segment ? sameLength(own.Lb, diagramLength) && segment.tStart === 0 && segment.tEnd === 1
           ? { tStart: 0, tEnd: 1 } : undefined
         : steelMomentWindow(own.Lb, { length: diagramLength, center: 0.5 });
       return window ? [window] : [];
