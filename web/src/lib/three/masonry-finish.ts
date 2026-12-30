@@ -58,7 +58,7 @@ export function bondsPerVertex(shader: { vertexShader: string; fragmentShader: s
   shader.vertexShader = `attribute float aBond;\nvarying vec3 vBondAt;\nvarying float vBond;\n${shader.vertexShader
     .replace('#include <project_vertex>', '#include <project_vertex>\n  vBondAt = position; vBond = aBond;')}`;
   shader.fragmentShader = `varying vec3 vBondAt;\nvarying float vBond;\n${TONE}\n${shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-  vec4 withBond = bonded(diffuseColor, vBondAt, vBond > 1.5 ? ${glUnit('block')} : ${glUnit('brick')}, ${BOND.brick.joint.toFixed(4)}, false);
+  vec4 withBond = bonded(diffuseColor, vBondAt, vBond > 1.5 ? ${glUnit('block')} : ${glUnit('brick')}, vBond > 1.5 ? ${BOND.block.joint.toFixed(4)} : ${BOND.brick.joint.toFixed(4)}, false);
   if (vBond > 0.5) diffuseColor = withBond;`)}`;
 }
 

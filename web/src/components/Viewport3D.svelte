@@ -2348,7 +2348,7 @@
   }
   function handleContextMenu3D(e: MouseEvent) {
     e.preventDefault();
-    if (!onView(e, container)) return;
+    if (!onView(e, container, renderer?.domElement)) { rightDownAt = null; return; }
     if (rightHeld) { pendingMenu = e; return; }
     if (rightDownAt && Math.hypot(e.clientX - rightDownAt.x, e.clientY - rightDownAt.y) > RIGHT_CLICK_PX) { rightDownAt = null; return; }
     rightDownAt = null;
@@ -2387,7 +2387,7 @@
 
   function handleMouseDown(e: MouseEvent) {
     if (uiStore.showAxes3D && pressOnGizmo(e, axesHit3D)) return;
-    if (!onView(e, container)) { mouseDownPos = { x: Infinity, y: Infinity }; return; }
+    if (!onView(e, container, renderer?.domElement)) { mouseDownPos = { x: Infinity, y: Infinity }; return; }
     // Placing: the model is view-only; a click (not a drag, which orbits) places.
     if (placementStore.active) { if (e.button === 0) mouseDownPos = { x: e.clientX, y: e.clientY }; return; }
     if (e.button === 0) {
@@ -3680,7 +3680,7 @@
    * (`ProQuickEdit.svelte`). The two clicks before it have already selected it.
    */
   function handleDoubleClick3D(e: MouseEvent) {
-    if (!onView(e, container)) return;
+    if (!onView(e, container, renderer?.domElement)) return;
     if (uiStore.analysisMode !== 'pro' || uiStore.currentTool !== 'select' || !camera || uiStore.viewerMode) return;
     if (uiStore.shellNodePick.active || drawState.active) return;
     // A node or member the clicks on this spot stepped to (see pick-cycle) is what is lit, and what opens.
@@ -3988,7 +3988,7 @@
     updateMouseNDC(e);
     gizmoHover = uiStore.showAxes3D && overGizmo(e, axesHit3D);
     if (!camera || !initialized) return;
-    if (!e.buttons && !onView(e, container)) { clearHover(); return; }
+    if (!e.buttons && !onView(e, container, renderer?.domElement)) { clearHover(); return; }
 
     // Update status bar with 3D world position (cheap single-plane raycast)
     raycaster.setFromCamera(mouse, camera);
