@@ -39,7 +39,7 @@ const STRONG_COLUMN: Refusals = { 'rcSheets.aci08.v.rhoSplice': ['column C2', 'c
 const stepped = (code: SheetCode, seismic: boolean): Refusals => ({
   ...steppedRefusals(code),
   // The joints of these columns hold less than their beams' overstrength asks (§18.8.4).
-  ...(seismic && ['cirsoc201-2025', 'aci318-19'].includes(code) ? { 'rcSheets.v.seisJoint': ['column C2', 'column C3', 'column C2', 'column C5'] } : {}),
+  ...(seismic && ['cirsoc201-2025', 'aci318-19'].includes(code) ? { 'rcSheets.v.seisJoint': ['column C2'] } : {}),
 });
 
 const EXPECTED: Record<string, (code: SheetCode, seismic: boolean) => Refusals> = {
