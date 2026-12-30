@@ -19,13 +19,16 @@ import { runGlobalSolve } from '../../engine/live-calc';
 import { axesStore } from '../../axes/axes.svelte';
 import { globalAxes } from '../../features';
 import { projectSetup } from '../project-setup.svelte';
+import { verificationStore } from '../verification.svelte';
+import { buildSheet } from '../../steel-sheets/sheet';
+import { profileByName, profileToSectionFull } from '../../data/steel-profiles';
 import { deserializeProject, serializeProject } from '../file';
 import { fromQ, toQ, unitQ } from '../display-units.svelte';
 import { unitInputCommit, unitInputText } from '../../utils/unit-input';
 import { systemOf, UNIT_OPTIONS, UNIT_SYSTEMS, type UnitChoice } from '../../utils/unit-choice';
 import { UNIT_QUANTITIES } from '../../utils/units';
 import { allChoices, DEFAULT_AXES, sameChoice, type AxesChoice } from '../../axes/frame';
-import { anyChoice, worth } from '../../utils/__tests__/reference-units';
+import { anyChoice, OTHER_CHOICES, worth } from '../../utils/__tests__/reference-units';
 import type { AnalysisResults3D } from '../../engine/types-3d';
 
 beforeAll(async () => { await initSolver(); });
@@ -101,6 +104,41 @@ describe('the same physical problem', () => {
       projectSetup.setUnits(c);
       cantilever(...(si.map((v, k) => toQ(v, of[k]!)) as [number, number, number, number]));
       kept().forEach((v, k) => expect(Math.abs(v / want[k]! - 1), `${of[k]} in ${JSON.stringify(c)}`).toBeLessThan(4 * Number.EPSILON));
+    }
+  });
+});
+
+describe('the checks of a steel beam', () => {
+  /** An IPE 300 on fixed ends, its material, span and loads typed in the units on screen. */
+  function checked(code: 'aisc360-22' | 'en1993-1-1') {
+    modelStore.clear(); resultsStore.clear(); verificationStore.clear();
+    const p = profileByName('IPE 300')!, near = (v: number, q: Parameters<typeof toQ>[1]) => typed(toQ(v, q), q);
+    const m = modelStore.addMaterial({ name: 'A992', e: near(200000, 'stress'), nu: 0.3, rho: near(78.5, 'density'), fy: near(345, 'stress'), fu: near(450, 'stress') } as never);
+    const s = modelStore.addSection({ name: p.name, profileFamily: p.family, ...profileToSectionFull(p) } as never);
+    const a = modelStore.addNode(0, 0, near(3, 'length')), b = modelStore.addNode(near(6.7, 'length'), 0, near(3, 'length')), e = modelStore.addElement(a, b, 'frame');
+    modelStore.addSupport(a, 'fixed3d'); modelStore.addSupport(b, 'fixed3d'); modelStore.updateElement(e, { materialId: m, sectionId: s });
+    const q = near(17.3, 'distributedLoad');
+    modelStore.addDistributedLoad3D(e, 0, 0, -q, -q, undefined, undefined, 1); modelStore.addNodalLoad3D(b, near(-40, 'force'), 0, 0, 0, 0, 0, 1);
+    const r = modelStore.solveCombinations3D(false, false, true);
+    if (!r || typeof r === 'string') throw new Error(String(r));
+    resultsStore.setCombinationResults3D(r.perCase, r.perCombo, r.envelope);
+    return buildSheet(code).pieces.flatMap((x) => x.members).find((x) => x.elementId === e)!.rows.map((x) => [x.titleKey, x.status, x.clause, x.ratio, x.demand, x.capacity] as const);
+  }
+
+  it.each(['aisc360-22', 'en1993-1-1'] as const)('%s: the same rows, statuses and ratios whatever units the beam was typed in', (code) => {
+    uiStore.analysisMode = 'pro';
+    projectSetup.setSystem('SI');
+    const si = checked(code);
+    expect(si.filter((r) => typeof r[3] === 'number' && r[3] > 0.01).length).toBeGreaterThan(2);
+    for (const c of OTHER_CHOICES) {
+      projectSetup.setUnits(c);
+      const own = checked(code);
+      expect(own.map((r) => r.slice(0, 3)), JSON.stringify(c)).toEqual(si.map((r) => r.slice(0, 3)));
+      own.forEach((r, i) => ([3, 4, 5] as const).forEach((k) => {
+        const want = si[i]![k], got = r[k];
+        if (typeof want !== 'number') { expect(got).toBe(want); return; }
+        expect(Math.abs((got as number) - want), `${r[0]} in ${JSON.stringify(c)}: ${got} for ${want}`).toBeLessThanOrEqual(1e-10 * Math.max(1e-3, Math.abs(want)));
+      }));
     }
   });
 });
