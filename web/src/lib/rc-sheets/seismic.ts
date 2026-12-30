@@ -1,6 +1,6 @@
 import { beamCapacityShear, columnCapacityShear, detailedColumnConfinement, hoopSpacingFor, probableColumnMoments } from '../engine/design/seismic/capacity';
 import { evaluateBeamSections } from '../engine/codes/argentina/cirsoc201-beam-kernel';
-import { extentOf } from './support-end';
+import { extentOf, holds } from './support-end';
 import { sectionQuery } from './beam-section-query';
 import { faceLayout, groupsArea } from './bars';
 import { minFlexuralSteelCm2, shearSqrtFc } from '../engine/codes/argentina/cirsoc201-basis';
@@ -114,7 +114,7 @@ type SeismicPost = { b: number; h: number };
 export function beamDimensionLimits(d: { b: number; h: number; ends?: { start: SeismicEnd; end: SeismicEnd }; posts?: { start?: SeismicPost; end?: SeismicPost } }, ln: number, dEff: number) {
   const widest = (['start', 'end'] as const).flatMap((k) => {
     const end = d.ends?.[k], post = d.posts?.[k];
-    if (end?.kind !== 'column' || !post || !(end.half > 0)) return [];
+    if (end?.kind !== 'column' || !post || !holds(end)) return [];
     const c1 = extentOf(end), c2 = Math.abs(post.b - c1) <= Math.abs(post.h - c1) ? post.h : post.b;
     return [c2 + 2 * Math.min(c2, 0.75 * c1)];
   });

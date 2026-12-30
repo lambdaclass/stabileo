@@ -41,7 +41,7 @@ const nextReleaseAdvisories = [
   'SA-2026-145-colour-map-2d-member-ends.md',
   'SA-2026-146-member-stress-turned-or-asymmetric-sections.md',
   'SA-2026-147-wall-in-plane-moment.md',
-  'SA-2026-148-supports-off-their-nodes.md',
+  'SA-2026-150-supports-off-their-nodes.md',
 ];
 
 export function nextReleaseAdvisoryBlocks(status: string, linkText: string): Block[] {

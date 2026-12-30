@@ -1,4 +1,4 @@
-# SA-2026-148: Beam anchorage at edge columns read too long, and columns turned on the plans
+# SA-2026-150: Beam anchorage at edge columns read too long, and columns turned on the plans
 
 | | |
 |---|---|
