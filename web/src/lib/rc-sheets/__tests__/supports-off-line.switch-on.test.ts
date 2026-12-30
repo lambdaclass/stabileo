@@ -4,7 +4,7 @@
  * footing read from where its column stands.
  */
 import { describe, it, expect } from 'vitest';
-import { extentOf, facesAt, outerOf } from '../support-end';
+import { extentOf, facesAt, holds, outerOf } from '../support-end';
 import { coverOf, faceOf, reachFrom } from '../plan-support';
 import { topHookWay } from '../rebar-3d-columns';
 import { wallRow, type WallDemand, type WallRow } from '../wall-row';
@@ -21,6 +21,7 @@ describe('a support off its line', () => {
   it('a beam\'s end holds from the near face to the far one, the same either side when the member stands on its node', () => {
     expect([outerOf({ half: 0.2 }), extentOf({ half: 0.2 })]).toEqual([0.2, 0.4]);
     expect(extentOf({ half: 0.4, outer: 0 })).toBe(0.4);
+    expect([{ half: 0, outer: 0.4 }, { half: 0.4, outer: 0 }, { half: 0.2 }, { half: 0 }].map(holds)).toEqual([true, true, true, false]);
     expect(facesAt({ supportWidths: [0.3, 0.4] }, 1)).toEqual([0.2, 0.2]);
     expect(facesAt({ supportWidths: [0.3, 0.4], supportFaces: [[0, 0.3], [0.2, 0.2]] }, 0)).toEqual([0, 0.3]);
   });
