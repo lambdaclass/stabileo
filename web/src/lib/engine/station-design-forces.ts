@@ -252,7 +252,7 @@ export function computeBeamCriticalSections(
       const tCritShear = tFace + d / L; // critical section at d from face
       return {
         tFace: +tFace.toFixed(4), tCritShear: Math.min(+tCritShear.toFixed(4), 0.4), source: bestSource, halfDepth: face,
-        ...(moved ? { insertion: { shift: +shift.toFixed(6), outer: +(bestHalfDepth - shift).toFixed(6) } } : {}),
+        ...(moved ? { insertion: { shift: +shift.toFixed(6), outer: +Math.min(2 * bestHalfDepth, bestHalfDepth - shift).toFixed(6) } } : {}),
       };
     }
 
