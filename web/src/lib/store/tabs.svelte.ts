@@ -16,7 +16,7 @@ import type { DiagramType } from './results.svelte';
 import type { Tool, SelectMode, ElementColorMode } from './ui.svelte';
 import type { ViewportPresentation3D } from '../geometry/coordinate-system';
 import { t, isDefaultName } from '../i18n';
-import { hydrateProjectProvenance } from './project-provenance';
+import { hydrateProjectProvenance, resetProjectProvenance } from './project-provenance';
 import { correctMisreportedCountry, seedProStarterLibrary } from '../pro/pro-starter-library';
 import { countryCheckDue } from './working-country';
 import { whatIf } from './whatif.svelte';
@@ -576,6 +576,7 @@ function createTabManager() {
 
       // Clear stores for clean slate
       modelStore.clear();
+      resetProjectProvenance();
       // A new PRO model starts with its concrete pair beside the steel default.
       if (uiStore.analysisMode === 'pro') seedProStarterLibrary();
       resultsStore.clear();
