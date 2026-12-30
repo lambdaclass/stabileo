@@ -8,6 +8,7 @@
 import { hasExperimentalCrane } from '../engine/analysis-cost';
 import { loadCasesOutOfCombinations } from '../engine/loads/uncombined-cases';
 import { combinationItems, provenOnly } from './combinations-review';
+import { combinationGaps } from '../store/combination-gaps.svelte';
 import { buildSheet, steelLeftOut, type SteelSheet } from '../steel-sheets/sheet';
 import { steelSheetCode } from '../store/steel-sheets.svelte';
 import { stationDemandBasis } from '../store/active-results';
@@ -213,7 +214,8 @@ function generatedSpec(): Given | undefined {
 }
 
 function uncombinedCases(out: SeniorItem[]): void {
-  const left = loadCasesOutOfCombinations(modelStore.model as never);
+  const said = new Set(combinationGaps().flatMap((g) => (g.kind === 'uncombined' ? g.cases : [])));
+  const left = loadCasesOutOfCombinations(modelStore.model as never).filter((c) => !said.has(c.name));
   if (left.length) out.push({ key: 'uncombined', status: 'warn', title: tp('ai.edit.uncombined', { list: left.map((c) => c.name).join(', ') }), why: t('senior.uncombinedWhy') });
 }
 

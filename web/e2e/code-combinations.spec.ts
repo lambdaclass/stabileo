@@ -61,6 +61,41 @@ test.describe('@smoke A project says when its combinations are not its code’s'
   });
 });
 
+test.describe('@smoke A load that comes after the code’s combinations', () => {
+  test.use({ appLocale: 'es', appCountry: 'AR' });
+
+  test('holds the design again, the button adds only what takes it, and one undo takes that back', async ({ pro: page }) => {
+    await column(page, [1, 2]);
+    await combosTab(page);
+    await expect(page.getByTestId('combo-list')).toBeVisible();
+    await expect(page.getByTestId('code-combinations')).toHaveCount(0);
+    await page.evaluate(() => {
+      const file = JSON.parse(window.__stabileo.serializeProject());
+      const origin = { code: 'cirsoc101-2025-basis', family: 'cirsoc', edition: '2025', purpose: 'strength' };
+      file.snapshot.combinations = [
+        { id: 1, name: '1.4 D', factors: [{ caseId: 1, factor: 1.4 }], origin: { ...origin, rule: '1' } },
+        { id: 2, name: '1.2 D + 1.6 L', factors: [{ caseId: 1, factor: 1.2 }, { caseId: 2, factor: 1.6 }], origin: { ...origin, rule: '2' } },
+      ];
+      file.snapshot.loadCases = [...file.snapshot.loadCases, { id: 9, name: 'Cubierta', type: 'Lr' }];
+      file.snapshot.loads = [...file.snapshot.loads, { type: 'nodal3d', data: { id: 90, nodeId: 2, fx: 0, fy: 0, fz: -10, mx: 0, my: 0, mz: 0, caseId: 9 } }];
+      file.snapshot.nextId = { ...file.snapshot.nextId, load: 91, loadCase: 10, combination: 3 };
+      return window.__stabileoActions.loadProject(file);
+    });
+    await combosTab(page);
+    await expect(notice(page, 'missing')).toContainText('1.2 D + 1.6 Lr');
+    const before = await sets(page);
+    await page.getByTestId('code-combinations-use').click();
+    await expect(page.getByTestId('code-combinations')).toHaveCount(0);
+    const after = await sets(page);
+    expect(after.slice(0, 2)).toEqual(before);
+    expect(after.slice(2).every((c) => c.code === 'cirsoc101-2025-basis' && /(^| )9:/.test(c.factors))).toBe(true);
+    expect(after.map((c) => c.factors)).toContain('1:1.2 9:1.6');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(notice(page, 'missing')).toBeVisible();
+    expect(await sets(page)).toEqual(before);
+  });
+});
+
 test.describe('@smoke Wind typed by hand', () => {
   test.use({ appLocale: 'es', appCountry: 'AR' });
 

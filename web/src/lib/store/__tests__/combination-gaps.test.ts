@@ -7,12 +7,15 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { initSolver } from '../../engine/wasm-solver';
 import { EngineMessageError } from '../../codes/message';
 import { EngineUnavailableError } from '../../engine/engine-unavailable';
+import { withOrigin } from '../../codes/families';
 import { FAMILY_STACKS } from '../../codes/families/stacks';
+import { expandCombinations, modelCombinationCases, presentSymbols } from '../../engine/loads/combination-cases';
 import { defaultCombinations } from '../../model/default-loads';
 import { i18n } from '../../i18n';
 import { historyStore, modelStore, resultsStore, uiStore } from '..';
 import { confirmWindByHand, useCodeCombinations } from '../code-combinations';
 import { codeStrength, combinationGaps, combinationsHold, heldCsv, heldSheets, heldStatus, heldWords, projectCombinationCode, windNote, windNoteText, type CombinationGap } from '../combination-gaps.svelte';
+import { addGeneratedCombinations } from '../generated-combinations';
 import { regulationsStore } from '../regulations.svelte';
 import { setWorkingCountry } from '../working-country';
 
@@ -121,6 +124,114 @@ describe('combinations that are not the project code’s', () => {
     expect(combinationGaps()).toEqual([]);
     expect(useCodeCombinations()).toBe(0);
     expect(modelStore.combinations).toHaveLength(1);
+  });
+});
+
+describe('a load that comes after the code’s combinations', () => {
+  const NODE = 2;
+  const added = (type: string) => { const id = modelStore.addLoadCase(`Caso ${type}`, type as never); load(NODE, [id]); return id; };
+  const settle = () => { for (let i = 0; i < 2 && combinationGaps().some((g) => g.kind === 'wind'); i++) confirmWindByHand(); };
+  const taken = (id: number) => modelStore.combinations.filter((c) => c.factors.some((f) => f.caseId === id && f.factor !== 0));
+
+  it.each(COUNTRIES)('in %s, a new case holds the design until a combination takes it, and the ones there stay', (country) => {
+    for (const type of ['D', 'L', 'Lr', 'S', 'R', 'W', 'E', 'F', 'H', 'T', 'A', 'I', 'CR', '', 'XX']) {
+      project(country, [D, L]);
+      useCodeCombinations();
+      expect(combinationGaps(), type).toEqual([]);
+      modelStore.addCombination('Propia', [{ caseId: D, factor: 1.1 }]);
+      const id = added(type), before = modelStore.combinations.map((c) => JSON.stringify(c)), said = kinds();
+      expect(said.filter((k) => k === 'missing' || k === 'uncombined' || k === 'unread'), type).toHaveLength(1);
+      expect(combinationsHold(), type).not.toBeNull();
+      const written = useCodeCombinations();
+      expect(modelStore.combinations.slice(0, before.length).map((c) => JSON.stringify(c)), type).toEqual(before);
+      if (!said.includes('missing')) {
+        expect(written, type).toBe(0);
+        expect(kinds(), type).toEqual(said);
+        continue;
+      }
+      expect(written, type).toBeGreaterThan(0);
+      expect(taken(id), type).toHaveLength(written);
+      settle();
+      expect(combinationGaps(), type).toEqual([]);
+    }
+  });
+
+  it('names the ones that take it, writes them in one undo step, and says so when the code has no rule for it', () => {
+    project('AR', [D, L]);
+    useCodeCombinations();
+    added('Lr');
+    expect(missing()).toEqual(['1.2 D + 1.6 L + 0.5 Lr', '1.2 D + 1.6 Lr', '1.2 D + 1.6 Lr + 1.0 L']);
+    const steps = historyStore.getStacks().undo.length;
+    useCodeCombinations();
+    expect(historyStore.getStacks().undo).toHaveLength(steps + 1);
+    added('I');
+    expect(combinationGaps()).toEqual([{ kind: 'uncombined', cases: ['Caso I'] }]);
+    expect(combinationsHold()).toContain('Caso I');
+  });
+
+  it('holds it under combinations of the code the user edited, and keeps the edit', () => {
+    project('AR', [D, L]);
+    useCodeCombinations();
+    for (const c of [...modelStore.combinations]) modelStore.updateCombination(c.id, { factors: c.factors.map((f) => ({ ...f, factor: f.factor * 1.1 })) });
+    const edited = sets();
+    expect(combinationGaps()).toEqual([]);
+    added('Lr');
+    expect(kinds()).toEqual(['missing']);
+    useCodeCombinations();
+    expect(combinationGaps()).toEqual([]);
+    expect(sets().slice(0, edited.length)).toEqual(edited);
+  });
+
+  it('switches back on the ones that take it when the active list leaves them out', () => {
+    project('AR', [D, L, W]);
+    useCodeCombinations();
+    settle();
+    const n = modelStore.combinations.length, windy = new Set(taken(W).map((c) => c.id));
+    modelStore.setResultScopes({ active: modelStore.combinations.filter((c) => !windy.has(c.id)).map((c) => c.id) });
+    expect(kinds()).toEqual(['missing']);
+    expect(useCodeCombinations()).toBe(windy.size);
+    expect(modelStore.combinations).toHaveLength(n);
+    expect(new Set(modelStore.resultScopes!.active)).toEqual(new Set(modelStore.combinations.map((c) => c.id)));
+    expect(combinationGaps()).toEqual([]);
+  });
+
+  it('compares again when a case written as one action becomes another', () => {
+    project('AR', [D, L]);
+    useCodeCombinations();
+    modelStore.updateLoadCaseType(L, 'W');
+    expect(combinationGaps().filter((g) => g.kind !== 'wind'), '1,6 of it is more than the 1,0 the wind asks').toEqual([]);
+    modelStore.updateLoadCaseType(L, 'D');
+    expect(missing(), 'two permanent loads: 1,4 of each').toEqual(['1.4 D']);
+    useCodeCombinations();
+    expect(combinationGaps()).toEqual([]);
+    expect(sets()).toContain('1:1.4 2:1.4');
+    expect(sets().filter((x) => x.includes('2:1.6'))).toEqual([]);
+  });
+
+  it('does not ask for the plain ones where the generator wrote them with its options', () => {
+    project('AR', [D, L, W, E]);
+    const code = projectCombinationCode()!, cases = modelCombinationCases(modelStore.model);
+    for (const options of [{ notActing: false }, { seismicCompanions: { f1: 0.5, f2: 0.7 } }, { maxLoKNm2: 2 }]) {
+      for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
+      const specs = code.strength({ present: presentSymbols(cases), ...options }).combinations.map((c) => withOrigin(c, code));
+      modelStore.batch(() => { addGeneratedCombinations(expandCombinations(specs, cases, { bothSenses: { W: true, E: true } })); });
+      settle();
+      expect(combinationGaps(), JSON.stringify(options)).toEqual([]);
+    }
+  });
+
+  it('says nothing of a mass, of a case kept only to build others, nor of a load the user left out of combinations of their own', () => {
+    project('AR', [D, L]);
+    useCodeCombinations();
+    added('M');
+    const base = added('S');
+    modelStore.updateLoadCaseFields(base, { solve: false } as never);
+    expect(combinationGaps()).toEqual([]);
+    for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
+    modelStore.addCombination('Propia', [{ caseId: D, factor: 1.4 }]);
+    added('W');
+    expect(combinationGaps()).toEqual([]);
+    expect(useCodeCombinations()).toBe(0);
   });
 });
 

@@ -15,6 +15,8 @@ import { setWorkingCountry } from '../../../store/working-country';
 import { parseAppCall } from '../../capabilities/app-tool';
 import { runReview } from '../../flow/review-run';
 import { checksContext } from '../../review-risk';
+import { selectionContext } from '../../selection-context';
+import { seniorReviewWithSheet } from '../../../review/senior-review';
 import { appFollowUp, commandDocs, runApp } from '..';
 
 const host = { draft: false, apply: vi.fn(async () => ({ ok: true })), discard: vi.fn() };
@@ -75,6 +77,17 @@ describe('a building that would verify, with nothing factored', { timeout: 120_0
     expect(memoriaInput(tp as never, 'es').actions.unproven).toBeUndefined();
   });
 
+  it('a case added afterwards that the code has no combination for is said once, and nothing verifies', async () => {
+    await building();
+    const id = modelStore.addLoadCase('Impacto', 'I'), beam = [...modelStore.elements.keys()].at(-1)!;
+    modelStore.addDistributedLoad3D(beam, 0, 0, -5, -5, undefined, undefined, id);
+    await solve();
+    const items = await reviewed();
+    expect(items.filter((i) => i.title.includes('Impacto')).map((i) => [i.key, i.status])).toEqual([['combinations-uncombined', 'pending']]);
+    expect(items.filter((i) => i.key.endsWith('-ok') && i.status === 'ok')).toEqual([]);
+    expect((await runApp(call(), host, () => true)).done[0]!.data).toMatchObject({ verify: 0, notConfirmed: expect.stringContaining('Impacto') });
+  });
+
   it('where the project’s code asks for more than the starting combinations give', async () => {
     setWorkingCountry('IN');
     modelStore.clear();
@@ -99,6 +112,8 @@ describe('a building that would verify, with nothing factored', { timeout: 120_0
     modelStore.setAnalysis({ perCombination: 'pdelta' });
     await solve();
     expect((await runApp(steelCall('check_steel'), host, () => true)).done[0]!.data!.verify).toBeGreaterThan(0);
+    uiStore.setSelection(new Set(), new Set([2]));
+    expect(selectionContext()!.members[0]!.steel).toMatchObject({ state: 'checked', verdict: 'ok' });
     removeAll();
     await solve();
     for (const step of ['check_steel', 'size_steel', 'lighten_steel']) {
@@ -107,7 +122,10 @@ describe('a building that would verify, with nothing factored', { timeout: 120_0
       expect(d.verify ?? 0, step).toBe(0);
       expect(d.notConfirmed, step).toContain(combinationsHold()!);
       expect((d.worst ?? []).map((w) => w.status), step).not.toContain('ok');
+      expect(selectionContext()!.members[0]!.steel, step).toMatchObject({ state: 'pending' });
     }
+    uiStore.setSelection(new Set(), new Set());
+    expect((await seniorReviewWithSheet()).items.filter((i) => i.key.endsWith('-ok') && i.status === 'ok')).toEqual([]);
     expect((await reviewed()).find((i) => i.key === 'steel-ok')?.status ?? 'pending').toBe('pending');
   });
 });

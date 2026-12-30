@@ -71,9 +71,9 @@ const UNPROVEN = 'Until that is settled nothing in this model can be said to ver
 function provenCounts(data: Record<string, unknown>): Record<string, unknown> {
   const why = 'verify' in data || 'combinations' in data ? combinationsHold() : null;
   if (!why) return data;
-  const { verify, worst, ...rest } = data;
-  const held = (e: Record<string, unknown>) => (e.status === 'ok' || e.status === 'nearLimit' ? { ...e, status: 'provisional' } : e);
-  return { ...rest, ...('verify' in data ? { verify: 0, provisional: verify } : {}), notConfirmed: `${why} ${UNPROVEN}`, ...(Array.isArray(worst) ? { worst: worst.map(held) } : {}) };
+  const held = (e: unknown) => (e && typeof e === 'object' && ['ok', 'nearLimit', 'warn'].includes((e as { status?: string }).status ?? '') ? { ...e, status: 'provisional' } : e);
+  const { verify, ...rest } = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, Array.isArray(v) ? v.map(held) : v]));
+  return { ...rest, ...('verify' in data ? { verify: 0, provisional: verify } : {}), notConfirmed: `${why} ${UNPROVEN}` };
 }
 
 /** Runs the steps in order and stops at the first that fails, or lets go of a long one when the person stops it; `still`: they are still where they asked it. */

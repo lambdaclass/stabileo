@@ -10,7 +10,7 @@
 
 {#each combinationGaps() as g (g.kind)}
   <div class="sc" role="status" data-testid="code-combinations" data-kind={g.kind}>
-    <p>{gapText(g)}{#if g.kind !== 'none' && g.kind !== 'off'} <InfoTip text={t(g.kind === 'wind' ? 'codeCombos.windWhy' : 'codeCombos.why')} />{/if}</p>
+    <p>{gapText(g)}{#if g.kind !== 'none' && g.kind !== 'off' && g.kind !== 'uncombined'} <InfoTip text={t(g.kind === 'wind' ? 'codeCombos.windWhy' : 'codeCombos.why')} />{/if}</p>
     {#if (g.kind === 'missing' || g.kind === 'none') && g.code}
       <button type="button" class="sc-btn" onclick={() => runEngineAction(useCodeCombinations)} data-testid="code-combinations-use">{tp('codeCombos.use', { code: g.code })}</button>
     {:else if g.kind === 'wind'}

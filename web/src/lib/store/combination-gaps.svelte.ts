@@ -9,7 +9,7 @@ import { EngineMessageError } from '../codes/message';
 import { bindingLabel } from '../codes/roles';
 import { engineFailureMessage } from '../engine/engine-unavailable';
 import { coverageOf } from '../engine/loads/combination-coverage';
-import { expandCombinations, loadCasesWithDirectEffects, modelCombinationCases, presentSymbols, symbolOfCase, type CaseCombination } from '../engine/loads/combination-cases';
+import { expandCombinations, isCompositeCase, loadCasesWithDirectEffects, modelCombinationCases, presentSymbols, symbolOfCase, type CaseCombination } from '../engine/loads/combination-cases';
 import { i18n, t, tp } from '../i18n';
 import { te } from '../i18n/engine-text';
 import type { WorkbookSheet } from '../export/workbook-cells';
@@ -18,7 +18,7 @@ import { codeWritten, isServiceCombination } from '../engine/result-scopes';
 import { hasNonlinearBehaviour } from '../engine/member-behaviour';
 import { loadGenerationOwner } from '../model/loads/generation-owner';
 import { activeCombinations } from './active-results';
-import { modelStore, type LoadCombination } from './model.svelte';
+import { modelStore, type LoadCase, type LoadCombination } from './model.svelte';
 import { regulationsStore } from './regulations.svelte';
 import { uiStore } from './ui.svelte';
 
@@ -32,6 +32,8 @@ export type CombinationGap =
   | { kind: 'off' }
   /** The code asks for combinations the project does not have. */
   | { kind: 'missing'; code: string; names: string[] }
+  /** Loads that no active combination takes and that the code has no rule for: design never sees them. */
+  | { kind: 'uncombined'; cases: string[] }
   /** The combinations are no code's of the project, and there is none to compare them with. */
   | { kind: 'noCode'; code: string | null }
   /** The code's combinations could not be generated: nothing was compared. */
@@ -92,6 +94,26 @@ export function combinationsNotOf(adapterId: string | null): Set<number> {
   return new Set([...startingCombinationIds(), ...others.map((c) => c.id)]);
 }
 
+const ACTIONS = /\d (Lr|Wa|[DLSRWEFHTMAI])(?![\p{L}\p{N}])/gu;
+
+/** The combinations this code wrote for what a case no longer is: its type changed, and the formula the combination was written with (`1.2 D + 1.6 L`) names other actions. */
+function outgrown(code: CombinationCode): number[] {
+  const symbol = new Map(modelStore.loadCases.map((c) => [c.id, symbolOfCase(c)]));
+  return modelStore.combinations.filter((c) => {
+    if (!codeWritten(c) || c.nameTyped || c.origin!.purpose !== 'strength' || c.origin!.code !== code.adapterId) return false;
+    const named = new Set([...c.name.matchAll(ACTIONS)].map((m) => m[1]!));
+    const taken = new Set([...factorsByCase(c.factors)].flatMap(([id, f]) => (f !== 0 ? [symbol.get(id) ?? []].flat() : [])));
+    return named.size > 0 && (named.size !== taken.size || [...taken].some((s) => !named.has(s)));
+  }).map((c) => c.id);
+}
+
+/** Whether `code` wrote any of these, edited since or not. */
+export const writtenBy = (code: CombinationCode, among: readonly LoadCombination[]): boolean =>
+  among.some((c) => c.origin?.purpose === 'strength' && c.origin.code === code.adapterId);
+
+/** What the code's combinations go in place of when asked. */
+export const replaceable = (code: CombinationCode): Set<number> => new Set([...combinationsNotOf(code.adapterId), ...outgrown(code)]);
+
 const floorLoads = () => [...modelStore.model.groups.values()].flatMap((g) => (g.kind === 'floorLoad' && typeof g.data?.caseId === 'number' ? [{ caseId: g.data.caseId, mark: g.data.generatedBy }] : []));
 
 function loadedCases(): Set<number> {
@@ -100,24 +122,39 @@ function loadedCases(): Set<number> {
   return ids;
 }
 
+/** The loaded cases no active combination for strength takes. A mass is not a load, and notional ones join on request (`notional-combinations.ts`). */
+export function casesLeftOut(active: readonly LoadCombination[] = activeCombinations(), loaded: ReadonlySet<number> = loadedCases()): Set<number> {
+  const taken = new Set(strengthCombinations(active).flatMap((c) => [...factorsByCase(c.factors, loaded)].filter(([, f]) => Math.abs(f) > 1e-9).map(([id]) => id)));
+  const joins = (c: LoadCase) => !isCompositeCase(c) && !c.notional && !['M', 'N'].includes((c.type ?? '').toUpperCase());
+  return new Set(modelStore.loadCases.filter((c) => loaded.has(c.id) && !taken.has(c.id) && c.solve !== false && joins(c)).map((c) => c.id));
+}
+
 /** Only where cases superpose: with P-Delta or one-way parts a share of two combinations is not the share of their effects. */
 const superposes = (): boolean => modelStore.analysis?.perCombination !== 'pdelta' && !hasNonlinearBehaviour(modelStore.model);
 
-function codeGap(active: readonly LoadCombination[], loaded: ReadonlySet<number>): CombinationGap | null {
+function codeGaps(active: readonly LoadCombination[], loaded: ReadonlySet<number>): CombinationGap[] {
   const code = projectCombinationCode(), bound = regulationsStore.roles.basis;
-  const others = combinationsNotOf(code?.adapterId ?? bound.adapterId);
-  if (!active.some((c) => others.has(c.id))) return null;
-  if (!code) return { kind: 'noCode', code: bound.adapterId ? te(bindingLabel(bound)) : null };
+  const others = code ? replaceable(code) : combinationsNotOf(bound.adapterId);
+  const whole = active.some((c) => others.has(c.id));
+  if (!code) return whole ? [{ kind: 'noCode', code: bound.adapterId ? te(bindingLabel(bound)) : null }] : [];
+  const left = casesLeftOut(active, loaded), takes = (factors: Factors, id: number) => factors.some((f) => f.caseId === id && f.factor !== 0);
+  // The code's own are not compared whole: the generator writes them with options the plain ones do not have.
+  if (!whole && !(left.size && writtenBy(code, active))) return [];
   const asked = codeStrength(code, loaded);
-  if (!asked?.length) return { kind: 'unread', code: code.title };
+  if (!asked?.length) return [{ kind: 'unread', code: code.title }];
   const has = active.filter(isLinear), same = new Set(has.map((c) => factorsKey(c.factors, loaded)));
   const covered = superposes() ? coverageOf(has.map((c) => factorsByCase(c.factors, loaded)), [...loaded]) : () => false;
   const missing = new Map<string, string>();
   for (const c of asked) {
+    if (!whole && ![...left].some((id) => takes(c.factors, id))) continue;
     const key = factorsKey(c.factors, loaded);
     if (key && !same.has(key) && !missing.has(key) && !covered(factorsByCase(c.factors, loaded))) missing.set(key, c.name);
   }
-  return missing.size ? { kind: 'missing', code: code.title, names: [...missing.values()] } : null;
+  const cases = modelStore.loadCases.filter((c) => left.has(c.id) && !asked.some((a) => takes(a.factors, c.id))).map((c) => c.name);
+  return [
+    ...(missing.size ? [{ kind: 'missing' as const, code: code.title, names: [...missing.values()] }] : []),
+    ...(cases.length ? [{ kind: 'uncombined' as const, cases }] : []),
+  ];
 }
 
 /** The combinations design can read for strength: linear, and neither a code's for service nor in a service envelope. */
@@ -153,8 +190,8 @@ function read(): Reading {
     const code = projectCombinationCode();
     return { gaps: [{ kind: 'none', code: code && codeStrength(code)?.length ? code.title : null }], windNote: null };
   }
-  const code = codeGap(active, loaded), wind = windByHand(active), short = !!wind && wind.factor < 1 + 1e-9;
-  const gaps: CombinationGap[] = [...(code ? [code] : []), ...(short ? [{ kind: 'wind' as const, ...wind }] : [])];
+  const wind = windByHand(active), short = !!wind && wind.factor < 1 + 1e-9;
+  const gaps: CombinationGap[] = [...codeGaps(active, loaded), ...(short ? [{ kind: 'wind' as const, ...wind }] : [])];
   return { gaps, windNote: gaps.length ? null : wind };
 }
 
@@ -194,6 +231,7 @@ export function gapText(g: CombinationGap, tr: Tr = tp): string {
     case 'none': return tr('codeCombos.none');
     case 'off': return tr('codeCombos.off');
     case 'missing': return `${tr('codeCombos.title', { code: g.code })} ${tr('codeCombos.missing', { list: g.names.join(' · ') })}`;
+    case 'uncombined': return tr('codeCombos.uncombined', { list: g.cases.join(' · ') });
     case 'noCode': return g.code ? tr('codeCombos.noCode', { code: g.code }) : tr('codeCombos.noneBound');
     case 'unread': return tr('codeCombos.unread', { code: g.code });
     case 'wind': return tr('codeCombos.wind', { factor: factorText(g.factor) });
