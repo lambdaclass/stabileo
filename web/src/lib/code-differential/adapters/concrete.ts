@@ -4,14 +4,14 @@ import type { SlabDemand } from '../../rc-sheets/slab-row';
 import { rulesFor } from '../../rc-sheets/codes';
 import { makeFmt } from '../../rc-sheets/format';
 import type { BeamAdopted, ColumnAdopted, SheetCode } from '../../rc-sheets/types';
-import type { BankCase, Observed } from '../compare';
+import { verdictOf, type BankCase, type Observed } from '../compare';
 
 const fmt = makeFmt('.');
 const leading = (text: unknown): number | null => {
   const n = typeof text === 'string' ? Number.parseFloat(text) : typeof text === 'number' ? text : Number.NaN;
   return Number.isFinite(n) ? n : null;
 };
-const verdictOf = (ok: unknown): string | null => (ok === true ? 'ok' : ok === false ? 'fail' : null);
+const passes = (ok: unknown): string | null => (ok === true ? 'ok' : ok === false ? 'fail' : null);
 
 interface Bars { count: number; dia_mm: number }
 interface BeamInputs { b_mm: number; h_mm: number; bottom?: Bars[]; top?: Bars[]; stirrup: { dia_mm: number; legs?: number; spacing_mm?: number }; clear_cover_mm: number; fck_MPa: number; fyk_MPa: number; span_m: number }
@@ -39,9 +39,9 @@ function beam(code: SheetCode, c: BankCase): Observed {
   const flex = r.verifications?.find((v) => v.label === 'rcSheets.v.flexPos.span');
   return {
     'flexure.capacity': span?.phiMn ?? null, 'flexure.depth': span ? span.d * 1000 : null,
-    'flexure.verdict': verdictOf(flex?.ok ?? span?.ok),
-    'shear.capacity': leading(shear?.capacity), 'shear.verdict': verdictOf(shear?.ok),
-    'member.verdict': r.status === 'ok' || r.status === 'warn' ? 'ok' : r.status === 'fail' ? 'fail' : 'incomplete',
+    'flexure.verdict': passes(flex?.ok ?? span?.ok),
+    'shear.capacity': leading(shear?.capacity), 'shear.verdict': passes(shear?.ok),
+    'member.verdict': verdictOf('concreteRow', r.status),
     'member.adopted': adopted ? String(r.isAdopted ?? null) : 'proposed',
   };
 }
@@ -59,8 +59,8 @@ function column(code: SheetCode, c: BankCase): Observed {
     'pm.biaxial-capacity': typeof ratio === 'number' && ratio > 0 ? Math.hypot(mx, my) / ratio : null,
     'pm.ratio': ratio ?? null,
     'pm.verdict': typeof ratio === 'number' && Number.isFinite(ratio) ? (ratio <= 1 ? 'ok' : 'fail') : r.checks?.ok === false ? 'fail' : null,
-    'pm.detailing': verdictOf(r.checks?.ok),
-    'member.verdict': r.status === 'ok' || r.status === 'warn' ? 'ok' : r.status === 'fail' ? 'fail' : 'incomplete',
+    'pm.detailing': passes(r.checks?.ok),
+    'member.verdict': verdictOf('concreteRow', r.status),
   };
 }
 
@@ -74,8 +74,8 @@ function slab(code: SheetCode, c: BankCase): Observed {
   };
   const v = r.verifications?.find((x) => x.label.endsWith('slab.bottomX'));
   return {
-    'slab.capacity': leading(v?.capacity), 'slab.verdict': verdictOf(v?.ok), 'slab.face-verdict': verdictOf(r.faces?.bottomX?.ok),
-    'member.verdict': r.status === 'ok' || r.status === 'warn' ? 'ok' : r.status === 'fail' ? 'fail' : 'incomplete',
+    'slab.capacity': leading(v?.capacity), 'slab.verdict': passes(v?.ok), 'slab.face-verdict': passes(r.faces?.bottomX?.ok),
+    'member.verdict': verdictOf('concreteRow', r.status),
   };
 }
 

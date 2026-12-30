@@ -3,7 +3,7 @@ import { verificationStore } from '../../store/verification.svelte';
 import { profileByName, profileToSectionFull } from '../../data/steel-profiles';
 import { checkerFor } from '../../steel-sheets/checkers';
 import type { SteelSheetCode } from '../../steel-sheets/codes';
-import type { BankCase, Observed } from '../compare';
+import { verdictOf, type BankCase, type Observed } from '../compare';
 
 interface SteelInputs { profile: string; length_m: number; fy_MPa: number; fu_MPa: number; E_MPa: number; nu: number; weak_axis_unbraced_m?: number; fabrication?: 'rolled' | 'welded'; elements?: number }
 
@@ -76,7 +76,7 @@ function runOne(code: string, c: BankCase): Observed | { error: string } {
   }
   const interaction = m.rows.filter((r) => /interaction$|check\.steel\.H1$/.test(String(r.titleKey ?? '')) && typeof r.ratio === 'number').map((r) => r.ratio as number);
   o['interaction.ratio'] = interaction.length ? Math.max(...interaction) : null;
-  const verdict = m.verdict === 'ok' ? 'ok' : m.verdict === 'fail' ? 'fail' : 'incomplete';
+  const verdict = verdictOf('steelMember', m.verdict);
   o['member.verdict'] = verdict;
   o['compression.verdict'] = verdict;
   o['member.reasons'] = m.reasonKeys.join(', ') || null;

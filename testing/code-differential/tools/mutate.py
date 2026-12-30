@@ -4,6 +4,8 @@
     mutate.py [--only M03,M04] [--runner "<command>"]
 
 Each mutation replaces a text that must occur exactly once, runs the fast tier and restores the file.
+The mutations of area `harness` are planted in the comparison and in the evidence gate themselves; those
+of the gate name their own runner.
 A run counts as a detection only when tests ran and failed: a start-up error, a compile error or a
 timeout is reported as invalid. The bank is checked before and after, so a mutation of the product
 cannot have moved the reference. Results in out/mutations.json.
@@ -44,6 +46,11 @@ def run(runner, label, out_dir):
     failed = sorted(set(re.findall(r'^\s+[×✗]\s+(.*?)\s+\d+ms', text, re.M)))
     summary = tests.group(1).strip() if tests else ''
     ran = bool(re.search(r'\d+ (passed|failed)', summary))
+    python = re.search(r'^Ran (\d+) tests?', text, re.M)
+    if not tests and python:
+        failed = sorted(set(re.findall(r'^(?:FAIL|ERROR): (\S+)', text, re.M)))
+        summary = '%s ran, %d failed' % (python.group(1), len(failed))
+        ran = int(python.group(1)) > 0
     return dict(exit=done.returncode, tests=summary, failed=failed[:20], invalid=bool(BROKEN.search(text)) or not ran, seconds=round(time.time() - start))
 
 
@@ -76,7 +83,7 @@ def main():
                 with open(path, 'w', encoding='utf-8') as f:
                     f.write(original.replace(m['from'], m['to']))
                 fresh = bank_is_fresh()
-                result = run(args.runner, m['id'], out_dir)
+                result = run(m.get('runner', args.runner), m['id'], out_dir)
             finally:
                 with open(path, 'w', encoding='utf-8') as f:
                     f.write(original)

@@ -1,7 +1,7 @@
 import { buildLoadPlan, type LoadModelData, type LoadPlan, type LoadPlanInput } from '../../engine/loads/load-plan';
 import { FAMILY_STACKS, type LoadFamilyChoice } from '../../codes/families/stacks';
 import { bindRole, defaultRegulations, unsetBinding, type ProjectRegulations, type RegulationRole } from '../../codes/roles';
-import type { BankCase, CombinationSet, Observed } from '../compare';
+import { verdictOf, type BankCase, type CombinationSet, type Observed } from '../compare';
 
 const WIND = { enabled: true, basicSpeed: 45, exposure: 'C', enclosure: 'enclosed', siteAltitudeM: 0, kzt: 1, kztSurveyed: false, roofSlopeDeg: 0, rigid: true, directions: { x: true, y: true } };
 const SEISMIC = { enabled: true, coefficient: 0, liveParticipation: null, directions: { x: true, y: true }, vertical: false };
@@ -98,7 +98,7 @@ export function runLoads(c: BankCase): Observed | { error: string } {
   try {
     const input = planInput(family, building, c.group !== 'missing-data', (c.inputs as { gravity?: 'panels' | 'width' }).gravity ?? 'panels', (c.inputs as { tributary_width_m?: number }).tributary_width_m ?? 3, (c.inputs as { site?: { snow?: { ground_kPa?: number } } }).site?.snow?.ground_kPa);
     const p = buildLoadPlan(input);
-    if (c.group === 'missing-data') return { 'plan.outcome': p.outcome === 'READY' ? 'ready' : 'not-ready', 'plan.blocked': p.blockedKeys.map((b) => b.key).join(', ') };
+    if (c.group === 'missing-data') return { 'plan.outcome': verdictOf('loadPlan', p.outcome), 'plan.blocked': p.blockedKeys.map((b) => b.key).join(', ') };
     const cases = resultants(p, input.model);
     const sum = (types: string[]) => -cases.filter((k) => types.includes(k.type)).reduce((s, k) => s + k.z, 0);
     const wind = cases.filter((k) => k.type === 'W');
@@ -122,7 +122,7 @@ export function runLoads(c: BankCase): Observed | { error: string } {
     ];
     const total = lateral.reduce((s2, q) => s2 + q.fx, 0);
     return {
-      'plan.outcome': p.outcome === 'READY' ? 'ready' : 'not-ready', 'plan.blocked': p.blockedKeys.map((b) => b.key).join(', ') || null,
+      'plan.outcome': verdictOf('loadPlan', p.outcome), 'plan.blocked': p.blockedKeys.map((b) => b.key).join(', ') || null,
       'dead.total': sum(['D']), 'live.total': sum(['L']), 'live.offices': factor(p, 'occupancy'),
       'snow.roof-total': cases.some((k) => k.type === 'S') ? Math.max(...cases.filter((k) => k.type === 'S').map((k) => -k.z)) : null,
       'wind.velocity-pressure': factor(p, 'windQh'), 'wind.resultant-x': wind.length ? Math.max(...wind.map((k) => Math.abs(k.x))) : null, 'seismic.weight': weight, 'seismic.base-shear': shear,

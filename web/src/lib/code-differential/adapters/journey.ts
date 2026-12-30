@@ -14,7 +14,7 @@ import { buildSheet } from '../../steel-sheets/sheet';
 import { piecesCsv } from '../../steel-sheets/export';
 import { buildSheetRows, setAdopted, sheetCode } from '../../store/rc-sheets.svelte';
 import en from '../../i18n/locales/en';
-import type { BankCase, Observed } from '../compare';
+import { verdictOf, type BankCase, type Observed } from '../compare';
 import { OFFICES, SITE } from './loads';
 
 interface Bars { count: number; dia_mm: number }
@@ -144,7 +144,7 @@ export function runJourney(c: BankCase): Observed | { error: string } {
       codeInputs: site.codeInputs,
       ...(input.seismic_combination ? { seismic: { enabled: true, coefficient: 0, liveParticipation: null, directions: { x: true, y: true }, vertical: false, ...(site.seismic ?? {}) } } : {}),
     } as LoadPlanInput);
-    o['plan.outcome'] = plan.outcome === 'READY' ? 'ready' : 'not-ready';
+    o['plan.outcome'] = verdictOf('loadPlan', plan.outcome);
     o['seismic.weight'] = (plan.factors as Record<string, { value?: number } | undefined>).seismicWeight?.value ?? null;
     o['seismic.base-shear'] = (plan.factors as Record<string, { value?: number } | undefined>).baseShear?.value ?? null;
     if (plan.outcome !== 'READY') { o['journey.cut'] = `load plan: ${plan.blockedKeys.map((b) => b.key).join(', ')}`; return o; }
@@ -173,7 +173,7 @@ export function runJourney(c: BankCase): Observed | { error: string } {
     try { read = checkerFor(steelSheetCode()).check([...beams, ...cols]); } catch (err) { o['sheet.reads'] = 'refused'; o['journey.cut'] = `sheet: ${(err as Error).message}`; return o; }
     o['sheet.reads'] = 'ok';
     const m = read.get(beams[0]!)!;
-    o['beam.verdict'] = m.verdict === 'ok' ? 'ok' : m.verdict === 'fail' ? 'fail' : 'incomplete';
+    o['beam.verdict'] = verdictOf('steelMember', m.verdict);
     o['beam.reasons'] = m.reasonKeys.join(', ') || null;
     o['beam.shear.capacity'] = (m.rows.find((r) => /(^|\.)shear$/.test(String(r.titleKey)) && typeof r.capacity === 'number')?.capacity as number | undefined) ?? null;
     stage = 'export';

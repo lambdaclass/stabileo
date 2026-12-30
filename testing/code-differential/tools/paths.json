@@ -1,54 +1,732 @@
 {
- "schema": 1,
+ "schema": 2,
  "normative": [
-  "web/src/lib/codes/**",
-  "web/src/lib/code-profiles/**",
-  "web/src/lib/engine/codes/**",
-  "web/src/lib/engine/loads/**",
-  "web/src/lib/engine/steel/**",
-  "web/src/lib/engine/design/**",
-  "web/src/lib/steel-sheets/checkers.ts",
-  "web/src/lib/steel-sheets/codes.ts",
-  "web/src/lib/steel-sheets/maturity.ts",
-  "web/src/lib/store/steel-sheet-code.ts",
-  "web/src/lib/rc-sheets/aci318-08/**",
-  "web/src/lib/rc-sheets/ec2/**",
-  "web/src/lib/rc-sheets/is456/**",
-  "web/src/lib/rc-sheets/nbr6118/**",
-  "web/src/lib/rc-sheets/ts500/**",
-  "web/src/lib/rc-sheets/e060-seismic/**",
-  "web/src/lib/rc-sheets/codes/**",
-  "web/src/lib/rc-sheets/types.ts",
-  "web/src/lib/rc-sheets/bars.ts",
-  "web/src/lib/rc-sheets/beam-row.ts",
-  "web/src/lib/rc-sheets/column-row.ts",
-  "web/src/lib/rc-sheets/slab-row.ts",
-  "web/src/lib/rc-sheets/interaction.ts",
-  "web/src/lib/rc-sheets/interaction-surface.ts",
-  "web/src/lib/rc-sheets/punching-row.ts",
-  "web/src/lib/rc-sheets/slab-punching.ts",
-  "web/src/lib/rc-sheets/footing-design.ts",
-  "web/src/lib/rc-sheets/footing-punching.ts",
-  "web/src/lib/rc-sheets/wall-design.ts",
-  "web/src/lib/rc-sheets/pier-design.ts",
-  "web/src/lib/rc-sheets/deflection.ts",
-  "web/src/lib/rc-sheets/seismic.ts",
-  "web/src/lib/rc-sheets/joints.ts",
-  "web/src/lib/rc-sheets/criteria.ts",
-  "web/src/lib/bridge/checks*.ts",
-  "web/src/lib/bridge/codes.ts",
-  "web/src/lib/prestressed/beam.ts",
-  "engine/src/postprocess/**"
+  {
+   "glob": "web/src/lib/codes/peru/**",
+   "area": "loads",
+   "codes": [
+    "peru"
+   ]
+  },
+  {
+   "glob": "web/src/lib/codes/asce7/**",
+   "area": "loads",
+   "codes": [
+    "us"
+   ]
+  },
+  {
+   "glob": "web/src/lib/codes/asce7-16/**",
+   "area": "loads",
+   "codes": [
+    "pakistan",
+    "indonesia",
+    "bangladesh"
+   ]
+  },
+  {
+   "glob": "web/src/lib/codes/bangladesh/**",
+   "area": "loads",
+   "codes": [
+    "bangladesh"
+   ]
+  },
+  {
+   "glob": "web/src/lib/codes/bolivia/**",
+   "area": "loads",
+   "codes": [
+    "bolivia"
+   ]
+  },
+  {
+   "glob": "web/src/lib/codes/brazil/**",
+   "area": "loads",
+   "codes": [
+    "brazil"
+   ]
+  },
+  {
+   "glob": "web/src/lib/codes/chile/**",
+   "area": "loads",
+   "codes": [
+    "chile"
+   ]
+  },
+  {
+   "glob": "web/src/lib/codes/colombia/**",
+   "area": "loads",
+   "codes": [
+    "colombia"
+   ]
+  },
+  {
+   "glob": "web/src/lib/codes/ecuador/**",
+   "area": "loads",
+   "codes": [
+    "ecuador"
+   ]
+  },
+  {
+   "glob": "web/src/lib/codes/eurocode/**",
+   "area": "loads",
+   "codes": [
+    "eurocode",
+    "uk",
+    "vietnam"
+   ]
+  },
+  {
+   "glob": "web/src/lib/codes/india/**",
+   "area": "loads",
+   "codes": [
+    "india"
+   ]
+  },
+  {
+   "glob": "web/src/lib/codes/indonesia/**",
+   "area": "loads",
+   "codes": [
+    "indonesia"
+   ]
+  },
+  {
+   "glob": "web/src/lib/codes/mexico/**",
+   "area": "loads",
+   "codes": [
+    "mexico"
+   ]
+  },
+  {
+   "glob": "web/src/lib/codes/pakistan/**",
+   "area": "loads",
+   "codes": [
+    "pakistan"
+   ]
+  },
+  {
+   "glob": "web/src/lib/codes/turkey/**",
+   "area": "loads",
+   "codes": [
+    "turkey"
+   ]
+  },
+  {
+   "glob": "web/src/lib/codes/vietnam/**",
+   "area": "loads",
+   "codes": [
+    "vietnam"
+   ]
+  },
+  {
+   "glob": "web/src/lib/codes/cirsoc101/**",
+   "area": "loads",
+   "codes": [
+    "cirsoc"
+   ]
+  },
+  {
+   "glob": "web/src/lib/codes/cirsoc102/**",
+   "area": "loads",
+   "codes": [
+    "cirsoc"
+   ]
+  },
+  {
+   "glob": "web/src/lib/codes/cirsoc103/**",
+   "area": "loads",
+   "codes": [
+    "cirsoc"
+   ]
+  },
+  {
+   "glob": "web/src/lib/codes/cirsoc104/**",
+   "area": "loads",
+   "codes": [
+    "cirsoc"
+   ]
+  },
+  {
+   "glob": "web/src/lib/codes/country-defaults.ts",
+   "area": "selection",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/codes/jurisdictions.ts",
+   "area": "selection",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/codes/roles.ts",
+   "area": "selection",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/codes/editions.ts",
+   "area": "selection",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/store/steel-sheet-code.ts",
+   "area": "selection",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/codes/cirsoc201/**",
+   "area": "concrete",
+   "codes": [
+    "cirsoc201-2025"
+   ]
+  },
+  {
+   "glob": "web/src/lib/codes/cirsoc301/**",
+   "area": "steel",
+   "codes": [
+    "cirsoc301-2018"
+   ]
+  },
+  {
+   "glob": "web/src/lib/codes/**",
+   "area": "loads",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/engine/loads/**",
+   "area": "loads",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/code-profiles/profiles/rc/**",
+   "area": "concrete",
+   "codes": [
+    "en1992-1-1",
+    "bs-en1992-1-1",
+    "ce2021-concrete",
+    "ntc2018-concrete"
+   ]
+  },
+  {
+   "glob": "web/src/lib/code-profiles/**",
+   "area": "loads",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/engine/design/is800.ts",
+   "area": "steel",
+   "codes": [
+    "is800-2007"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/ec3-national.ts",
+   "area": "steel",
+   "codes": [
+    "ce2021-steel",
+    "ntc2018-steel"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/ec3-reader.ts",
+   "area": "steel",
+   "codes": [
+    "en1993-1-1",
+    "ce2021-steel",
+    "ntc2018-steel",
+    "is800-2007"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/nbr8800.ts",
+   "area": "steel",
+   "codes": [
+    "nbr8800-2024",
+    "nbr8800-2008"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/nbr8800-rows.ts",
+   "area": "steel",
+   "codes": [
+    "nbr8800-2024",
+    "nbr8800-2008"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/nsr10-f2.ts",
+   "area": "steel",
+   "codes": [
+    "nsr10-f2"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/nch427.ts",
+   "area": "steel",
+   "codes": [
+    "nch427-2016"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/bnbc-steel.ts",
+   "area": "steel",
+   "codes": [
+    "bnbc2020-steel"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/nec-ac.ts",
+   "area": "steel",
+   "codes": [
+    "nec15-steel"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/cythye.ts",
+   "area": "steel",
+   "codes": [
+    "cythye-2018"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/sni1729.ts",
+   "area": "steel",
+   "codes": [
+    "sni1729-2020"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/e090.ts",
+   "area": "steel",
+   "codes": [
+    "e090-2006"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/ntc-acero.ts",
+   "area": "steel",
+   "codes": [
+    "ntc-acero-2023"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/other-codes/**",
+   "area": "steel",
+   "codes": [
+    "en1993-1-1",
+    "ce2021-steel",
+    "ntc2018-steel",
+    "is800-2007"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/eurocode/**",
+   "area": "concrete",
+   "codes": [
+    "en1992-1-1",
+    "bs-en1992-1-1",
+    "ce2021-concrete",
+    "ntc2018-concrete"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/connections/**",
+   "area": "modules",
+   "codes": [
+    "connections"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/fire/**",
+   "area": "modules",
+   "codes": [
+    "fire"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/masonry/**",
+   "area": "modules",
+   "codes": [
+    "masonry"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/materials/**",
+   "area": "modules",
+   "codes": [
+    "materials"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/seismic/**",
+   "area": "modules",
+   "codes": [
+    "seismic"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/seismic-steel/**",
+   "area": "modules",
+   "codes": [
+    "seismic-steel"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/slabs/**",
+   "area": "modules",
+   "codes": [
+    "slabs"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/special/**",
+   "area": "modules",
+   "codes": [
+    "special"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/foreign/**",
+   "area": "modules",
+   "codes": [
+    "foreign"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/adapters/**",
+   "area": "modules",
+   "codes": [
+    "adapters"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/design/**",
+   "area": "modules",
+   "codes": [
+    "design-desk"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/codes/brazil/**",
+   "area": "steel",
+   "codes": [
+    "nbr8800-2024",
+    "nbr8800-2008"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/codes/argentina/**",
+   "area": "steel",
+   "codes": [
+    "aisc360-22",
+    "nsr10-f2",
+    "nch427-2016",
+    "bnbc2020-steel",
+    "nec15-steel",
+    "cythye-2018",
+    "sni1729-2020",
+    "cirsoc301-2018",
+    "e090-2006",
+    "ntc-acero-2023"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/codes/**",
+   "area": "modules",
+   "codes": [
+    "design-desk"
+   ]
+  },
+  {
+   "glob": "web/src/lib/engine/steel/**",
+   "area": "steel",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/steel-sheets/checkers.ts",
+   "area": "steel",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/steel-sheets/codes.ts",
+   "area": "steel",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/steel-sheets/maturity.ts",
+   "area": "steel",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/steel-sheets/verdict.ts",
+   "area": "steel",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/aci318-08/**",
+   "area": "concrete",
+   "codes": [
+    "nsr10-c-2010",
+    "ds60-2011",
+    "bnbc2020-concrete",
+    "sni2847-2019",
+    "e060-2009",
+    "ntc-concreto-2023"
+   ]
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/ec2/**",
+   "area": "concrete",
+   "codes": [
+    "en1992-1-1",
+    "bs-en1992-1-1",
+    "ce2021-concrete",
+    "ntc2018-concrete"
+   ]
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/is456/**",
+   "area": "concrete",
+   "codes": [
+    "is456-2000"
+   ]
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/nbr6118/**",
+   "area": "concrete",
+   "codes": [
+    "nbr6118-2023"
+   ]
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/ts500/**",
+   "area": "concrete",
+   "codes": [
+    "ts500-2000"
+   ]
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/e060-seismic/**",
+   "area": "concrete",
+   "codes": [
+    "e060-2009"
+   ]
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/codes/**",
+   "area": "concrete",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/types.ts",
+   "area": "concrete",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/bars.ts",
+   "area": "concrete",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/beam-row.ts",
+   "area": "concrete",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/column-row.ts",
+   "area": "concrete",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/slab-row.ts",
+   "area": "concrete",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/interaction.ts",
+   "area": "concrete",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/interaction-surface.ts",
+   "area": "concrete",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/criteria.ts",
+   "area": "concrete",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/punching-row.ts",
+   "area": "modules",
+   "codes": [
+    "rc-punching-row"
+   ]
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/slab-punching.ts",
+   "area": "modules",
+   "codes": [
+    "rc-slab-punching"
+   ]
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/footing-design.ts",
+   "area": "modules",
+   "codes": [
+    "rc-footing-design"
+   ]
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/footing-punching.ts",
+   "area": "modules",
+   "codes": [
+    "rc-footing-punching"
+   ]
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/wall-design.ts",
+   "area": "modules",
+   "codes": [
+    "rc-wall-design"
+   ]
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/pier-design.ts",
+   "area": "modules",
+   "codes": [
+    "rc-pier-design"
+   ]
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/deflection.ts",
+   "area": "modules",
+   "codes": [
+    "rc-deflection"
+   ]
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/seismic.ts",
+   "area": "modules",
+   "codes": [
+    "rc-seismic"
+   ]
+  },
+  {
+   "glob": "web/src/lib/rc-sheets/joints.ts",
+   "area": "modules",
+   "codes": [
+    "rc-joints"
+   ]
+  },
+  {
+   "glob": "web/src/lib/store/rc-sheets.svelte.ts",
+   "area": "selection",
+   "codes": "*"
+  },
+  {
+   "glob": "web/src/lib/bridge/checks*.ts",
+   "area": "modules",
+   "codes": [
+    "bridge"
+   ]
+  },
+  {
+   "glob": "web/src/lib/bridge/codes.ts",
+   "area": "modules",
+   "codes": [
+    "bridge"
+   ]
+  },
+  {
+   "glob": "web/src/lib/prestressed/beam.ts",
+   "area": "modules",
+   "codes": [
+    "prestressed"
+   ]
+  },
+  {
+   "glob": "engine/src/postprocess/cirsoc301_check/**",
+   "area": "steel",
+   "codes": [
+    "aisc360-22",
+    "nsr10-f2",
+    "nch427-2016",
+    "bnbc2020-steel",
+    "nec15-steel",
+    "cythye-2018",
+    "sni1729-2020",
+    "cirsoc301-2018",
+    "e090-2006",
+    "ntc-acero-2023"
+   ]
+  },
+  {
+   "glob": "engine/src/postprocess/cirsoc301_check.rs",
+   "area": "steel",
+   "codes": [
+    "aisc360-22",
+    "nsr10-f2",
+    "nch427-2016",
+    "bnbc2020-steel",
+    "nec15-steel",
+    "cythye-2018",
+    "sni1729-2020",
+    "cirsoc301-2018",
+    "e090-2006",
+    "ntc-acero-2023"
+   ]
+  },
+  {
+   "glob": "engine/src/postprocess/cirsoc301_inputs.rs",
+   "area": "steel",
+   "codes": [
+    "aisc360-22",
+    "nsr10-f2",
+    "nch427-2016",
+    "bnbc2020-steel",
+    "nec15-steel",
+    "cythye-2018",
+    "sni1729-2020",
+    "cirsoc301-2018",
+    "e090-2006",
+    "ntc-acero-2023"
+   ]
+  },
+  {
+   "glob": "engine/src/postprocess/ec3_*.rs",
+   "area": "steel",
+   "codes": [
+    "en1993-1-1",
+    "ce2021-steel",
+    "ntc2018-steel",
+    "is800-2007"
+   ]
+  },
+  {
+   "glob": "engine/src/postprocess/steel_check.rs",
+   "area": "steel",
+   "codes": "*"
+  },
+  {
+   "glob": "engine/src/postprocess/cirsoc201_check.rs",
+   "area": "concrete",
+   "codes": [
+    "cirsoc201-2025",
+    "aci318-19"
+   ]
+  },
+  {
+   "glob": "engine/src/postprocess/**",
+   "area": "modules",
+   "codes": [
+    "engine-postprocess"
+   ]
+  }
  ],
- "excluded": ["**/__tests__/**", "**/*.test.ts", "**/*.md", "**/*.svelte", "**/tests/**"],
- "evidence": [
-  "testing/code-differential/bank/**",
-  "testing/code-differential/reference/**",
-  "testing/code-differential/known.json",
-  "testing/code-differential/registry.json",
-  "testing/code-differential/sources.json",
-  "testing/code-differential/baseline.json",
-  "testing/code-differential/validation/**",
-  "web/src/lib/code-differential/**"
+ "excluded": [
+  "**/__tests__/**",
+  "**/*.test.ts",
+  "**/*.md",
+  "**/*.svelte",
+  "**/tests/**"
  ]
 }

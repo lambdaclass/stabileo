@@ -123,8 +123,12 @@ one, and [testing/code-differential/README.md](testing/code-differential/README.
   expected value to make the suite pass. A product defect goes to `known.json` with its record.
 - Do not cite a clause as read that you have not read; `sources.json` says which were. Do not
   commit the text of a standard that is not free to publish.
-- A change to code logic with no evidence change needs a `Code-Evidence: <reason>` commit trailer;
-  giving up coverage needs `Code-Baseline: <reason>`.
+- A change to code logic brings a case for that code. Going without one, recording or altering a
+  difference in `known.json`, lowering `baseline.json`, changing an expected value, a tolerance or
+  a source's status, or touching the gate is an exception: it needs a `Code-Exception: <reason>`
+  commit trailer and an approving review of the head commit by somebody who is not an author of the
+  pull request. Never approve your own exception, and never edit `known.json` or `baseline.json`
+  to get a pull request through: say what differs and ask for the review.
 - `make test.code-differential` before opening the pull request.
 
 # CI
@@ -139,7 +143,8 @@ path, so engine, web, backend and AI-backend jobs run only when their files (or
 bit-identical in Node, Chromium, Firefox and WebKit), `e2e.web.smoke.production SHARD=i/10`. Backend:
 `lint.backend`, `test.backend`, plus migration safety and immutability checks.
 Dependabot opens security updates only. `Code Evidence` (`make check.code-evidence`) fails a pull
-request that changes design code logic without its evidence (docs/CODE_VALIDATION.md).
+request that changes design code logic without evidence for that code, or that makes an exception
+to the validation policy without an independent approval (docs/CODE_VALIDATION.md).
 
 Required web tests use the `production` profile from `web/config/features.json`.
 Run `make test.web.unit.production`, or `make e2e.web.build.production` followed

@@ -29,7 +29,7 @@
     {"id": "lint", "tier": "pr", "existing": "ci.yml#lint-engine", "what": "clippy, repository and backend lint"},
     {"id": "typecheck", "tier": "pr", "existing": "ci.yml#web-build", "what": "tsc and svelte-check gates"},
     {"id": "unit", "tier": "pr", "existing": "ci.yml#web-unit", "what": "Vitest unit pass, 4 shards"},
-    {"id": "code-evidence", "tier": "pr", "existing": "ci.yml#code-evidence", "what": "a change to design code logic brings its differential evidence; the coverage baseline is not loosened in silence"},
+    {"id": "code-evidence", "tier": "pr", "existing": "ci.yml#code-evidence", "what": "a change to design code logic brings evidence for that code; an exception to the validation policy needs an independent approval"},
     {"id": "engine-gates", "tier": "pr", "existing": "ci.yml#test-engine-gates", "what": "named engine correctness gates"},
     {"id": "engine-suite", "tier": "pr", "existing": "ci.yml#test-engine-suite", "what": "every other engine test, 4 shards"},
     {"id": "engine-metamorphic", "tier": "pr", "existing": "ci.yml#test-engine-metamorphic", "what": "metamorphic tests, sampled tier"},

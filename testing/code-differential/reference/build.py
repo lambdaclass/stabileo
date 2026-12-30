@@ -106,7 +106,12 @@ def row(quantity, kind, unit, value, tol, clause, source, **extra):
     return out
 
 
+VERDICTS = ('ok', 'fail', 'withheld', 'refused')
+
+
 def verdict(quantity, value, clause, source):
+    if value not in VERDICTS:
+        raise SystemExit('%s: %r is not a verdict' % (quantity, value))
     return dict(quantity=quantity, kind='verdict', value=value, clause=clause, source=source)
 
 
@@ -215,7 +220,7 @@ def steel_cases(seed=None, count=0):
                                       load=dict(N_kN=-axial, **(dict(qz_kN_m=round(q, 6)) if loading == 'span-load' else dict(M_end_kNm=round(m1, 6)))),
                                       expect=[row('interaction.ratio', 'demand', '-', ratio, 'steel.ltb', steel.clause(code, 'interaction'), src,
                                                   note='N/Nc + 8/9·M/Mc with the second-order moment of the member; Nc = %.1f kN, Mc = %.1f kN·m' % (m['compression'], m['flexure.strong'])),
-                                              verdict('member.verdict', 'not-ok', steel.clause(code, 'interaction'), src)], required=['interaction']))
+                                              verdict('member.verdict', 'fail', steel.clause(code, 'interaction'), src)], required=['interaction']))
         if code == 'cirsoc301-2018':
             s = sections.section('IPE 160')
             for label, length in (('below', 3.5), ('above', 4.0)):
@@ -223,7 +228,7 @@ def steel_cases(seed=None, count=0):
                                   inputs=dict(profile='IPE 160', dimensions_mm=s_dims('IPE 160'), length_m=length, fy_MPa=275, fu_MPa=385, E_MPa=200000, nu=0.3,
                                               supports='pinned both axes, torsion held at one end', K=1.0, fabrication='rolled'),
                                   hypotheses=['a light axial load on a strut of kL/r = %.0f about its weak axis' % (length * 1000 / s['iz'])],
-                                  load=dict(N_kN=-5.0), expect=[verdict('member.verdict', 'ok' if label == 'below' else 'not-ok', 'E.2 (kL/r ≤ 200)', src)], required=['slenderness']))
+                                  load=dict(N_kN=-5.0), expect=[verdict('member.verdict', 'ok' if label == 'below' else 'fail', 'E.2 (kL/r ≤ 200)', src)], required=['slenderness']))
         s = sections.section('IPE 300')
         m = steel.member(code, s, 355.0, length=2500.0)
         if not m.get('_class4') and m['compression'] > 1000.0:
@@ -243,7 +248,7 @@ def steel_cases(seed=None, count=0):
                                           supports='simply supported, fork ends', K=1.0, fabrication='rolled'),
                               hypotheses=['end shear 30 % above the largest web resistance any of the codes gives', 'midspan moment below the plastic moment'],
                               load=dict(qz_kN_m=round(2 * v / 1.0, 4)),
-                              expect=[verdict('member.verdict', 'not-ok', steel.clause(code, 'shear'), src),
+                              expect=[verdict('member.verdict', 'fail', steel.clause(code, 'shear'), src),
                                       row('shear.strong.demand', 'demand', 'kN', v, 'load.resultant', 'statics', 'statics')], required=['shear.strong']))
         for i, (name, length, fy) in enumerate(beams):
             s = sections.section(name)
@@ -276,13 +281,13 @@ def steel_cases(seed=None, count=0):
                                       supports='pinned both axes, torsion held at one end', K=1.0, fabrication='rolled'),
                           hypotheses=['the end connections are not described: the net section cannot be checked'],
                           load=dict(N_kN=round(0.5 * m['tension.yield'], 4)),
-                          expect=[verdict('member.verdict', 'not-ok', steel.clause(code, 'tension'), steel.source(code))], required=['tension']))
+                          expect=[verdict('member.verdict', 'withheld', steel.clause(code, 'tension'), steel.source(code))], required=['tension']))
         cases.append(dict(area='steel', code=code, tier='fast', seed=None, id='steel/overload/IPE300-L4-fy275/%s' % code, group='invalid',
                           inputs=dict(profile='IPE 300', dimensions_mm=s_dims('IPE 300'), length_m=4.0, fy_MPa=275, fu_MPa=385, E_MPa=200000, nu=0.3,
                                       supports='pinned both axes, torsion held at one end', K=1.0, fabrication='rolled'),
                           hypotheses=['axial compression above the squash load of the section'],
                           load=dict(N_kN=-round(1.2 * s['A'] * 275 / 1e3, 4)),
-                          expect=[verdict('member.verdict', 'not-ok', steel.clause(code, 'compression'), steel.source(code))], required=['compression']))
+                          expect=[verdict('member.verdict', 'fail', steel.clause(code, 'compression'), steel.source(code))], required=['compression']))
     return cases
 
 
@@ -413,7 +418,7 @@ def concrete_cases(seed=None, count=0):
             expect.append(verdict('slab.verdict', 'ok' if factor < 1 else 'fail', concrete.clause(code, 'slab'), src))
             expect.append(verdict('slab.face-verdict', 'ok' if factor < 1 else 'fail', concrete.clause(code, 'slab'), src))
             if factor > 1:
-                expect.append(verdict('member.verdict', 'not-ok', concrete.clause(code, 'slab'), src))
+                expect.append(verdict('member.verdict', 'fail', concrete.clause(code, 'slab'), src))
             cases.append(dict(area='concrete', code=code, tier='fast', seed=None, id='concrete/slab-flexure/h180-d10c150-fc30/%s/%s' % (label, code), group='slab.flexure',
                               inputs=dict(h_mm=180, clear_cover_mm=20, mesh=dict(dia_mm=10, spacing_mm=150), fck_MPa=30, fyk_MPa=fy, lx_m=4.0, ly_m=5.0),
                               hypotheses=['outer layer in the checked direction', 'same mesh on both faces and both directions'],
@@ -422,7 +427,7 @@ def concrete_cases(seed=None, count=0):
                           inputs=dict(b_mm=200, h_mm=300, clear_cover_mm=cover, stirrup=dict(dia_mm=stirrup), fck_MPa=20, fyk_MPa=fy, span_m=6.0),
                           hypotheses=['no bars adopted: the sheet proposes them', 'the section cannot carry the moment with any bars that fit'],
                           load=dict(M_pos_kNm=400.0, M_neg_kNm=400.0, V_kN=500.0),
-                          expect=[verdict('member.verdict', 'not-ok', concrete.clause(code, 'flexure'), src)], required=['flexure', 'shear']))
+                          expect=[verdict('member.verdict', 'fail', concrete.clause(code, 'flexure'), src)], required=['flexure', 'shear']))
     return cases
 
 
@@ -490,7 +495,7 @@ def load_cases():
                               load={}, expect=[row('snow.roof-total', 'action', 'kN', pf * loads.FLOOR_AREA, 'load.resultant', sn['clause'], sn['source'], note='pf = %.3f kN/m²' % pf)], required=['snow']))
         cases.append(dict(area='loads', code=family, tier='fast', seed=None, id='loads/missing-site-data/%s' % family, group='missing-data',
                           inputs=dict(building=loads.BUILDING, site={}), hypotheses=['no site data given for wind or seismic'],
-                          load={}, expect=[dict(quantity='plan.outcome', kind='verdict', value='not-ready', clause='-', source='statics')], required=['refusal']))
+                          load={}, expect=[dict(quantity='plan.outcome', kind='verdict', value='refused', clause='-', source='statics')], required=['refusal']))
     return cases
 
 

@@ -27,19 +27,19 @@ describe('steel sheets against the independent reference', () => {
 
   it.each(byCode(loadBank('steel')))('%s', (code, cases) => {
     const observed = runSteel(code, cases);
-    settle('steel', record(cases.flatMap((c) => compare(c, observed.get(c.id) ?? { error: 'the adapter returned nothing for this case' }))), known, code);
+    settle(cases, record(cases.flatMap((c) => compare(c, observed.get(c.id) ?? { error: 'the adapter returned nothing for this case' }))), known);
   }, 300_000);
 });
 
 describe('reinforced concrete sheets against the independent reference', () => {
   it.each(byCode(loadBank('concrete')))('%s', (code, cases) => {
-    settle('concrete', record(cases.flatMap((c) => compare(c, runConcrete(code, c)))), known, code);
+    settle(cases, record(cases.flatMap((c) => compare(c, runConcrete(code, c)))), known);
   }, 300_000);
 });
 
 describe('generated loads and combinations against the independent reference', () => {
   it.each(byCode(loadBank('loads')))('%s', (family, cases) => {
-    settle('loads', record(cases.flatMap((c) => compare(c, runLoads(c)))), known, family);
+    settle(cases, record(cases.flatMap((c) => compare(c, runLoads(c)))), known);
   }, 300_000);
 });
 
@@ -48,7 +48,7 @@ describe('the code a project designs to', () => {
   const groups = [...new Set(cases.map((c) => c.group))].map((g) => [g, cases.filter((c) => c.group === g)] as [string, BankCase[]]);
 
   it.each(groups)('%s', (_group, list) => {
-    settle('selection', record(list.flatMap((c) => compare(c, runSelection(c)))), known.filter((k) => list.some((c) => c.id.startsWith(k.case.split('*')[0]!))));
+    settle(list, record(list.flatMap((c) => compare(c, runSelection(c)))), known);
   });
 });
 
@@ -57,7 +57,7 @@ describe('whole routes, from the project to the sheet', () => {
   afterAll(() => { uiStore.analysisMode = '3d'; });
 
   it.each(loadBank('journeys').map((c) => [c.id, c] as [string, BankCase]))('%s', (_id, c) => {
-    settle('journeys', record(compare(c, runJourney(c))), known.filter((k) => k.case === c.id));
+    settle([c], record(compare(c, runJourney(c))), known);
   }, 300_000);
 });
 
@@ -135,6 +135,34 @@ describe('every code has its place in the validation registry', () => {
       const dir = resolve(ROOT, 'reference');
       expect(sha256(...readdirSync(dir).filter((f) => f.endsWith('.py')).map((f) => resolve(dir, f))), 'the reference changed and the bank was not rebuilt: run make code-differential.bank').toBe(manifest.reference);
     }
+  });
+
+  it('keeps the record of differences by case and by value', () => {
+    const cases = new Map(Object.values(banks).flatMap((b) => b.cases.map((c) => [c.id, c] as const)));
+    const wrong: string[] = [];
+    const ids = known.map((k) => k.id);
+    for (const id of ids.filter((x, i) => ids.indexOf(x) !== i)) wrong.push(`${id}: the id is used twice`);
+    const seen = new Set<string>();
+    for (const k of known) {
+      if (!k.note || !k.classification) wrong.push(`${k.id}: no note or no class`);
+      if (k.rows.length === 0 && !k.seeded) wrong.push(`${k.id}: covers nothing`);
+      for (const r of k.rows) {
+        const c = cases.get(r.case);
+        const key = `${r.case}|${k.quantity}`;
+        if (seen.has(key)) wrong.push(`${k.id}: ${key} is on record twice`);
+        seen.add(key);
+        if (!c) wrong.push(`${k.id}: ${r.case} is not a case of the bank`);
+        else if (c.tier !== 'fast') wrong.push(`${k.id}: ${r.case} is not of the fast tier`);
+        else if (!c.expect.some((e) => e.quantity === k.quantity)) wrong.push(`${k.id}: ${r.case} expects no ${k.quantity}`);
+        if (r.case.includes('*')) wrong.push(`${k.id}: ${r.case} is a pattern, and a row names one case`);
+      }
+      if (k.seeded) {
+        if (!k.seeded.why) wrong.push(`${k.id}: the seeded pattern does not say why its bounds are what they are`);
+        if ((k.seeded.diff === undefined) === (k.seeded.observed === undefined)) wrong.push(`${k.id}: a seeded pattern states bounds on the difference or the one answer it covers`);
+        if (k.seeded.diff && !(k.seeded.diff[0] <= k.seeded.diff[1] && k.seeded.diff[0] * k.seeded.diff[1] > 0)) wrong.push(`${k.id}: the bounds ${k.seeded.diff.join(' to ')} must be ordered and on one side of zero`);
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 
   it('does not go backwards from the baseline, and asks a new code for its evidence', () => {

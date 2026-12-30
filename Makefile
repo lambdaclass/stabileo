@@ -366,7 +366,7 @@ test.engine.differential.quick:
 	$(NEXTEST) --test differential
 
 # The design codes against an independent reference (testing/code-differential/README.md). Needs make wasm and web.deps.
-.PHONY: test.code-differential test.code-differential.nightly test.code-differential.case test.code-differential.mutations code-differential.bank code-differential.matrix code-differential.baseline check.code-evidence
+.PHONY: test.code-differential test.code-differential.nightly test.code-differential.case test.code-differential.mutations code-differential.bank code-differential.matrix code-differential.baseline check.code-evidence test.code-evidence
 CODE_DIFFERENTIAL = testing/code-differential
 CODE_DIFFERENTIAL_RUN = $(MAKE) test.web.unit.production UNIT_AREA= SHARD= FILE=src/lib/code-differential VITEST_WORKERS=$(or $(VITEST_WORKERS),2)
 CODE_DIFFERENTIAL_SEEDED = CODE_DIFFERENTIAL_BANK=$(CURDIR)/$(CODE_DIFFERENTIAL)/out/bank CODE_DIFFERENTIAL_TIER=all
@@ -397,7 +397,10 @@ code-differential.baseline:
 	CODE_DIFFERENTIAL_WRITE=1 CODE_DIFFERENTIAL_BASELINE=1 $(CODE_DIFFERENTIAL_RUN)
 
 check.code-evidence:
-	python3 -B -I $(CODE_DIFFERENTIAL)/tools/gate.py --base $(or $(BASE),origin/main)
+	python3 -B -I $(CODE_DIFFERENTIAL)/tools/gate.py --base $(or $(BASE),origin/main) $(if $(PR_FILE),--pr-file "$(PR_FILE)")
+
+test.code-evidence:
+	python3 -B -I $(CODE_DIFFERENTIAL)/tools/test_gate.py
 
 test.engine.differential.full:
 	$(NEXTEST) --cargo-profile release --test differential --run-ignored all
@@ -699,7 +702,7 @@ test.nightly-scripts:
 test.web.route-budget:
 	$(NIX_RUN) bash -c 'cd web && node --test scripts/research-route-budget.test.mjs'
 
-test.ci-scripts: test.web.route-budget test.switch-on-e2e test.testing-move test.testing-map test.replay-steel-cb test.released-load-work-physics test.released-load-work-outcomes test.nightly-scripts check.cadence test.engine.plastic-budget-watchdog test.staged-wasm-assertions test.staged-round7-assertions test.agent-mistakes test.research-wasm-paths test.readme-facts
+test.ci-scripts: test.web.route-budget test.switch-on-e2e test.testing-move test.testing-map test.replay-steel-cb test.released-load-work-physics test.released-load-work-outcomes test.nightly-scripts check.cadence test.engine.plastic-budget-watchdog test.staged-wasm-assertions test.staged-round7-assertions test.agent-mistakes test.research-wasm-paths test.readme-facts test.code-evidence
 	python3 -B -I scripts/tests/test_cadence.py
 	python3 -B -I scripts/tests/test_playwright_install.py
 	python3 -B -I scripts/tests/test_deps_audit.py

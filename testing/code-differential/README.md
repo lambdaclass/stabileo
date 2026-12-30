@@ -21,8 +21,9 @@ make test.code-differential.case CASE=HEA300-L2.77-fy420 SEED=20261230 COUNT=30 
 make code-differential.bank                          # rewrite bank/ from the reference
 make code-differential.matrix                        # rewrite validation/ from the comparisons that ran
 make code-differential.baseline                      # move the baseline to the coverage of today
-make check.code-evidence BASE=origin/main            # what CI asks of a change to code logic
-make test.code-differential.mutations                # plant known defects, one at a time
+make check.code-evidence BASE=origin/main            # what CI asks of a change to code logic; lists its exceptions
+make test.code-evidence                              # the tests of that gate
+make test.code-differential.mutations                # plant known defects, one at a time, in the product and in this harness
 ```
 
 Needs `make wasm` and `make web.deps`; the reference needs Python 3.9 or later and nothing else.
@@ -57,10 +58,16 @@ verdict is. Each code also has a case with data missing and one that cannot pass
 |---|---|
 | `match` | within the tolerance, or the same verdict |
 | `unsafe` | the product gives more resistance, less action or fewer combinations than the reference, or passes what the reference fails |
-| `conservative` | the other way round, or the product withholds a verdict the reference gives |
+| `contained` | the reference expects a failure and the product withholds or refuses: no pass, and no completed check either. Counted apart, never as agreement |
+| `conservative` | the other way round, or the product withholds or refuses what the reference passes |
 | `indeterminate` | they differ and the direction carries no safety meaning |
 | `missing` | the product gave nothing to read. Never a match |
-| `error` | the route threw. Never a match |
+| `error` | the route threw, or answered something the comparison does not know. Never a match |
+
+A verdict is one of `ok`, `fail`, `withheld` (the product declares it cannot complete the check)
+and `refused` (the route gives no answer for the case). Each adapter maps the product's own words
+onto those four through `verdictOf`, which throws on a word it does not know, and the bank is
+rejected on an expected verdict outside them.
 
 A tolerance is set per kind of magnitude before any result is seen (`TOL` in `build.py`, with the
 reason for each) and is never widened to make a difference go away. A verdict is never compared
@@ -76,8 +83,19 @@ Every difference is one of:
 | `pending-review` | not yet decided |
 | `reference` or `adapter` | ours: fixed here, never recorded |
 
-An entry of `known.json` that stops reproducing fails the suite, so a fix removes its entry in the
-same change. An entry marked `seeded` reproduces in seeded cases only.
+An entry of `known.json` lists its rows: one case each, with the value the product gave when it
+was recorded. A row covers that case at that value and nothing else. The suite fails when
+
+- a case differs and is not on record, whatever another entry says of its neighbours;
+- a recorded case gives another value, larger or smaller, or changes side (`PIN_REL` allows for
+  floating-point noise only);
+- a recorded row no longer differs: retire it in the same change as the fix. The case stays in the
+  bank and goes on being compared.
+
+Seeded cases have no stable identity, so an entry may add a `seeded` pattern for them, with the
+codes it applies to and either bounds on the relative difference or the one answer it covers, and
+the reason for those bounds. A seeded difference outside them fails the nightly run.
+`__tests__/exceptions.test.ts` holds these rules on data of its own.
 
 ## The registry, the matrix and the baseline
 
@@ -95,16 +113,19 @@ record and the sources with what was read of each. `matrix.json` is the data a p
 page would read.
 
 `baseline.json` holds, per option, its state, its number of comparisons, the checks it covers and
-its differences on record. The suite fails when any of them goes backwards. An option that is not
+each difference on record by case, quantity and side. The suite fails when any of them goes
+backwards, and on a difference the baseline does not name. An option that is not
 in the baseline is new: it is `differential` only with a numeric comparison, a pair of cases on
-both sides of a verdict (design codes), a case with invalid or missing data and a source that is
-not quoted from memory alone; otherwise it is `experimental`. The list `grandfatheredClaims` names
+both sides of a verdict (design codes), a case with invalid or missing data and a source read
+against its text; otherwise it is `experimental`. The list `grandfatheredClaims` names
 the options the product shows as validated with no comparison here; it can only shrink.
 
-`sources.json` says of every standard whether its clauses were read against the text in this
-suite, whether a text is held and was not read, or whether the rule is quoted from general
-knowledge. Agreement between the product and the reference shows that two implementations of the
-same reading agree. It does not certify the standard.
+`sources.json` says of every standard whether clauses were read against the text in this suite
+and which, whether a text is held and was not read, or whether the rule is quoted from general
+knowledge. The clauses read are fewer than the clauses used. The matrix reports this apart from
+the numeric comparison: `differential` means compared numerically, and says nothing of how much of
+the text was read. Agreement between the product and the reference shows that two implementations
+of the same reading agree. It does not certify the standard.
 
 ## Adding a code, or changing one
 
@@ -117,8 +138,9 @@ same reading agree. It does not certify the standard.
 5. Run the fast tier. Investigate every difference down to the first step that diverges, and
    reduce it to the smallest case that still shows it. If the reference is wrong, fix the
    reference. If the product is wrong, record it in `known.json` as `product-defect` with its
-   record, keep the smallest case in the fast tier next to one that passes, and follow
-   `docs/SAFETY_ADVISORIES.md` when it is serious. Never change product logic, a tolerance or an
+   record and the value of each case, keep the smallest case in the fast tier next to one that
+   passes, and follow `docs/SAFETY_ADVISORIES.md` when it is serious. Recording it is an exception
+   that somebody else approves (`docs/CODE_VALIDATION.md`). Never change product logic, a tolerance or an
    expected value to make the suite pass.
 6. `make code-differential.matrix`, and `make code-differential.baseline` when coverage grew.
 
@@ -136,3 +158,11 @@ same reading agree. It does not certify the standard.
   is the same member in four.
 - The checks without any comparison are listed per option in `validation/MATRIX.md`, under
   "Not covered".
+- A numeric comparison is not a reading of the standard. Most sources are quoted from memory or
+  held and not read (`sources.json`); where a text was read, only the clauses listed were. The
+  national choices of the Eurocode countries were read for Spain and Italy only, and only for the
+  fundamental combination.
+- The reference writes more rows than are compared: rows of kind `reference` are kept for the
+  record and the matrix counts them apart.
+- `Code Evidence` can tell that a case was added or changed for the code a pull request touches.
+  It cannot tell that the case exercises the line that changed: that is what the review is for.

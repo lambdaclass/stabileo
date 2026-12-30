@@ -14,7 +14,7 @@ how CI holds it. The harness is described in
 | Differential cases against an independent reference | `testing/code-differential/reference` and `bank` | `Web Unit`: `src/lib/code-differential` |
 | Boundary cases and invalid data: both sides of each verdict and of each change of formula, data missing, data that cannot pass | the same bank | `Web Unit`: a new code without them is not listed as compared |
 | Traceability: standard, edition, annex and clause of every expected value | each expected row, and `testing/code-differential/sources.json` | `Web Unit`: a row with no clause or an unregistered source fails |
-| The validation matrix and the baseline, updated | `testing/code-differential/validation`, `baseline.json` | `Web Unit`: an outdated matrix fails; `Code Evidence`: a loosened baseline needs a declared reason |
+| The validation matrix and the baseline, updated | `testing/code-differential/validation`, `baseline.json` | `Web Unit`: an outdated matrix fails; `Code Evidence`: a baseline that gives ground is an exception |
 
 "As it applies" means: a change that cannot alter a number or a verdict (a rename, a label, a
 drawing) brings none of this and says so (see below). Everything else does.
@@ -52,28 +52,46 @@ does not touch a code is not asked to improve it.
 Raising coverage is always allowed: add cases, run `make code-differential.matrix` and
 `make code-differential.baseline`.
 
-Lowering it needs a reason on the record. A commit of the pull request carries
+The baseline names each recorded difference by its case, quantity and side. A different failure
+is a regression even when the count is the same. Lowering coverage, or admitting a difference the
+baseline did not name, is an exception (below).
 
-```
-Code-Baseline: <why coverage is given up>
-```
+## Exceptions are approved by somebody else
 
-and `Code Evidence` prints it.
+Some changes go against this policy and are sometimes right: code logic that brings no case for
+its code, a baseline that gives ground, a difference added to `known.json` or one whose recorded
+value or bounds change, an expected value, a tolerance or a case of the bank changed or removed, a
+source reclassified in `sources.json`, the gate or its policy changed. `Code Evidence` lists the
+ones it finds in a pull request and passes only with both of these:
+
+1. a commit of the pull request states the reason,
+
+   ```
+   Code-Exception: <why>
+   ```
+
+2. an approving review of the head commit by somebody with write access who wrote neither the pull
+   request nor any of its commits. A review of an earlier commit does not carry over, and a later
+   review from the same person that asks for changes withdraws it.
+
+The author's statement alone never passes, and neither does changing `baseline.json`,
+`known.json` or the gate in the same pull request: the gate, its path map and
+`tools/policy.json` are read from the base branch, and a change to them is itself an exception.
+`policy.json` can narrow who may approve (`approvers`). When the review cannot be read, the job
+fails. A review that arrives after the job ran reruns it (`code-evidence-review.yml`).
 
 ## What CI enforces
 
 - **`Web Unit`** (required) runs `src/lib/code-differential` with the production profile on every
   pull request that reaches the web jobs: the fast tier of comparisons, the registry against the
   catalogue the product actually ships, the rules above, the baseline and the matrix.
-- **`Code Evidence`** (`make check.code-evidence`) reads the diff. When a pull request changes code
-  logic (the paths of `testing/code-differential/tools/paths.json`) and nothing of the evidence, it
-  fails, unless a commit says why none is due:
-
-  ```
-  Code-Evidence: <why this change needs no new evidence>
-  ```
-
-  It also checks that the bank is the one the reference writes, and the baseline as above.
+- **`Code Evidence`** (required; `make check.code-evidence`) reads the two revisions as data and
+  runs nothing of the pull request. `tools/paths.json` ties every path of code logic to an area and
+  its codes. A change to one of them owes a case added or changed for one of those codes, or a
+  recorded difference of theirs retired. A case of another code, a file written again with the
+  same content, or a document do not pay for it. What is missing, and everything in the list
+  above, is an exception. In a merge group each pull request is judged on its own range with its
+  own reviews. `make test.code-evidence` tests the gate.
 - **`Code differential`** (nightly, `code-differential.yml`) runs the fast tier plus seeded cases
   with a seed that moves daily and is printed. A failure reproduces with
   `make test.code-differential.nightly SEED=<seed>`.
@@ -81,9 +99,13 @@ and `Code Evidence` prints it.
 ## A difference found
 
 Work it down to the first step that diverges and to the smallest case that shows it. Then it is
-one of five things, and only two are recorded (`known.json`): a defect of the product, a refusal
-the product declares, a different hypothesis that the case cannot align, a question still open,
-or a mistake of the reference or the adapter, which is fixed and not recorded.
+one of five things: a defect of the product, a refusal the product declares, a different
+hypothesis that the case cannot align, a question still open, or a mistake of the reference or
+the adapter. The last is fixed and not recorded. The others go to `known.json`, one row per case
+with the value the product gave. The suite fails when a recorded row moves, in either direction,
+when a case that is not on record differs, and when a recorded row stops reproducing: a fix retires
+its rows in the same change and the case goes on running as a positive test. Recording a
+difference is an exception, approved as above.
 
 A product defect that can make the product verify what does not verify follows
 [SAFETY_ADVISORIES.md](SAFETY_ADVISORIES.md).
@@ -94,4 +116,6 @@ Never change product logic, a tolerance or an expected value to turn the suite g
 
 `testing/code-differential/validation/matrix.json` is written for it: every option with its
 standard, edition, country, state, coverage, comparisons, differences on record and sources. It
-states what was compared and what was not. It does not say a standard is certified.
+keeps two things apart: whether the option was compared numerically with a second implementation,
+and how much of the standard's text was read for it. It states what was compared and what was not.
+An option with a numeric comparison is not a validated standard, and the page must not say so.

@@ -41,7 +41,7 @@ gates and suite shards, the end-to-end smoke shards and determinism, all in para
 | `lint` | ci.yml Lint Engine, Lint Repo, Lint Backend | clippy, pins, changelog fragments, backend format |
 | `typecheck` | ci.yml Web Build | tsc and svelte-check gates |
 | `unit` | ci.yml Web Unit | Vitest, 4 shards |
-| `code-evidence` | ci.yml Code Evidence | `make check.code-evidence`: a change to design code logic brings its differential evidence, and the coverage baseline is not loosened in silence ([CODE_VALIDATION.md](CODE_VALIDATION.md)). The comparisons themselves run inside Web Unit (`src/lib/code-differential`) |
+| `code-evidence` | ci.yml Code Evidence | `make check.code-evidence`: a change to design code logic brings evidence for that code, and an exception to the validation policy needs a declared reason and an approving review by somebody who is not an author ([CODE_VALIDATION.md](CODE_VALIDATION.md)); `make test.code-evidence` tests the gate. The comparisons themselves run inside Web Unit (`src/lib/code-differential`) |
 | `engine-gates` | ci.yml Engine Gates | named correctness gates |
 | `engine-suite` | ci.yml Engine Suite | every other engine test, 4 shards |
 | `engine-metamorphic` | ci.yml Engine Metamorphic | metamorphic tests, sampled tier |
