@@ -248,6 +248,7 @@ describe('the other ways a project travels', () => {
     setProjectStart({ units: { system: 'SImm' } });
     reset();
     await loadFile(new File([JSON.stringify(old)], 'sesion.ded'));
+    setProjectStart({ units: { system: 'Imperial' } });
     expect(now()).toEqual([{ units: { system: 'SImm' } }, { units: { system: 'SImm' } }]);
     projectSetup.setSystem('MKS');
     expect(now()).toEqual([{ units: { system: 'SImm' } }, { units: { system: 'MKS' } }]);
