@@ -86,7 +86,7 @@ impl BarLaw {
                 } else if eps <= eps_sh {
                     fy
                 } else {
-                    let left = ((eps_su - eps) / (eps_su - eps_sh)).max(0.0);
+                    let left = (eps_su - eps.min(eps_su)) / (eps_su - eps_sh);
                     fu - (fu - fy) * left * left
                 }
             }
