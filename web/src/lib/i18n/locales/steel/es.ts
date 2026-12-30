@@ -1700,7 +1700,7 @@ const steelEs: Record<string, string> = {
   'steelSheet.unify.sets': 'Ver grupos',
   'steelSheet.bracing.other': 'Otra separación y longitudes de pandeo',
   'steelSheet.report.stale': 'La planilla de acero no está al día: recalculala para que el informe muestre sus verificaciones.',
-  'steelSheet.missing.firstOrderHint': 'Los momentos salen de un análisis lineal y la compresión los amplifica: CIRSOC 301 y AISC 360 piden momentos de segundo orden. Un análisis P-Δ confirma estas barras.',
+  'steelSheet.missing.firstOrderHint': 'Los momentos salen de un análisis lineal y la compresión los amplifica: las normas de acero piden momentos de segundo orden. Un análisis P-Δ confirma estas barras.',
   'steelSheet.missing.count': '{n} sin declarar',
   'steelSheet.missing.badge': 'Faltan datos',
   'steelSheet.missing.firstOrderShort': '{n} barras a confirmar con segundo orden',
