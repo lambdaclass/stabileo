@@ -90,6 +90,10 @@ export interface LineCode {
   alongFallback?: { clause: string };
   /** A span designed with the bars the line gives it, as the code's rows verify them. Absent: the spans are not read back. */
   spanRow?(d: BeamDemand, c: BeamContext, a: BeamAdopted, fmt: Fmt): BeamRow;
+  /** What a hook lying flat at mid-depth develops a side bar over, m, where the concrete round its plane shortens it. Absent: `hooked`. */
+  flatHooked?(c: BeamContext, hook: FlatHook): number;
+  /** The least length a hook is shortened to where its bar is short of its yield, m. Absent: a hook develops the bar whole, whatever its stress. */
+  hookedPartly?(c: BeamContext, dia: number): number;
   /** ldh of a hooked bar ending in a column of a special moment frame, where the code gives one for its joints. */
   jointHooked?(c: BeamContext, dia: number): number;
   text: {
@@ -98,6 +102,12 @@ export interface LineCode {
     formula: { capacity: string; cut: string; third: string };
   };
 }
+
+/** A hook in plan: `turned`, of 180°; `behind`, the concrete past its outside, and `pitch`, from its plane to the nearest other's, m; `high`, in poor bond. */
+export interface FlatHook { dia: number; high: boolean; h: number; turned: boolean; behind: number; pitch: number }
+
+/** Whether a flat hook has the cover ACI 318 shortens it for: 65 mm to both sides of its plane, which mid-depth gives it, and 50 mm behind the tail of a 90° one. */
+export const coveredHook = (hook: Pick<FlatHook, 'turned' | 'behind'>): boolean => hook.turned || hook.behind >= 0.05 - 1e-9;
 
 /** The bars of one layer of a face: how many across what width, m. */
 export interface BarLayer { count: number; width: number; pitch?: number }
@@ -115,6 +125,7 @@ export const CIRSOC_LINE: LineCode = {
   memberSurplus: true,
   development: (c, dia, top, h, layer) => cirsocDevelopment(c, dia, top, h, layer).ldM,
   hooked: (c, dia) => deriveHookedDevelopment({ diameterMm: dia, fy: c.mat.fy, fc: c.mat.fc, edition: EDITION }).ldhM,
+  flatHooked: (c, hook) => deriveHookedDevelopment({ diameterMm: hook.dia, fy: c.mat.fy, fc: c.mat.fc, covered: coveredHook(hook), edition: EDITION }).ldhM,
   lap: (c, dia, top, h, spliceClass, layer) => deriveLap(cirsocDevelopment(c, dia, top, h, layer), { edition: EDITION, spliceClass }).lapM,
   minBottom: (c, b, d) => minFlexuralSteelCm2(c.mat.fc, c.mat.fy, b, d),
   moments: (c, qs) => (evaluateBeamSections(qs.map((q) => kernelQuery(c, q))) ?? []).map(phiMnOf),
@@ -758,6 +769,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
         lap = needed;
       }
       if (c.seismic) {
+        if (!at.length) lap = placedLap(a, bars, bar, spans.map((s) => ({ from: s.x0 + s.L / 2, to: s.x0 + s.L / 2 })), 'B');
         let cohorts: number[][] = [];
         for (;;) {
           let allowed = spans.map((s, k) => ({ low: s.x0 + line[k]! + 2 * s.h + lap / 2, high: s.x0 + s.L - line[k + 1]! - 2 * s.h - lap / 2 }));
@@ -1629,24 +1641,33 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     ...(splices.length || lastOverStock.length ? [check('rcSheets.v.lineSplices', !lastOverStock.length && seismicLapFits, { clause: code.text.clause.splices, ...(lastOverStock.length ? { demand: lastOverStock.map((x) => `${x.mark}: ${fmt(x.length)} m > ${fmt(STOCK_LENGTH, 0)} m`).join(' · ') } : {}), capacity: splices.map((sp) => `${sp.mark} ${sp.bars}× ${sp.face === 'top' ? '↑' : '↓'} x = ${fmt(sp.x)} m, ${fmt(sp.length * 100, 0)} cm (${sp.spliceClass})`).join(' · ') || '—' })] : []),
     ...(c.seismic && bars.some((b) => b.kind === 'bent') ? [check('rcSheets.v.lineSeismicBent', false, { clause: code.text.clause.seismicBent, demand: bars.filter((b) => b.kind === 'bent').map((b) => b.mark).join(', ') })] : []),
   ];
+  /** How far a span's near face at an end stands from its axis there, m: 0 where its moments are read at the axis. */
+  const nearFace = (k: number, i: 0 | 1): number => (spans[i === 0 ? k - 1 : k + 1] || (i === 0 ? endStart : endEnd)?.kind !== 'free' ? Math.min(line[k + i] ?? 0, spans[k]!.L / 2) : 0);
   const sideHold = (k: number, i: 0 | 1): SideHold => {
     const s = spans[k]!, next = spans[i === 0 ? k - 1 : k + 1], e = i === 0 ? endStart : endEnd;
-    const post = i === 0 ? s.row.demand.posts?.start : s.row.demand.posts?.end, at = i === 0 ? k : k + 1, extent = next ? faces[at]![0] + faces[at]![1] : e ? extentOf(e) : 0;
+    const post = i === 0 ? s.row.demand.posts?.start : s.row.demand.posts?.end, at = faces[k + i]!, extent = next ? at[0] + at[1] : e ? extentOf(e) : 0, past = nearFace(k, i) + (next ? at[i] : e ? outerOf(e) : 0);
     if (next && next.b >= s.b - 1e-6 && next.h >= s.h - 1e-6) return { reach: Infinity, across: 0 };
     if (!next && e?.kind === 'free') return { reach: -c.cover, across: 0, free: true };
     const wide = post ? (Math.abs(post.b - extent) < Math.abs(post.h - extent) ? post.h : post.b) : s.b;
-    return { reach: Math.max(0, extent - inset(k)), across: !next && e?.kind === 'beam' ? Infinity : (Math.min(wide, s.b) + s.b) / 2 - inset(k) - c.cover };
+    const open = !next && e?.kind === 'beam';
+    return {
+      reach: Math.max(0, past - inset(k)), across: open ? Infinity : (Math.min(wide, s.b) + s.b) / 2 - inset(k) - c.cover,
+      behind: inset(k), turned: Math.max(0, past - inset(k) + COLUMN_BAR), between: open ? Infinity : wide - 2 * inset(k),
+    };
   };
   const placedSides = lineSides(spans.map((s, k) => ({
-    b: s.b, h: s.h, from: s.x0 + (k === 0 && endStart?.kind === 'free' ? 0 : Math.min(line[k] ?? 0, s.L / 2)), to: s.x0 + s.L - (k === spans.length - 1 && endEnd?.kind === 'free' ? 0 : Math.min(line[k + 1] ?? 0, s.L / 2)),
+    b: s.b, h: s.h, from: s.x0 + nearFace(k, 0), to: s.x0 + s.L - nearFace(k, 1),
     cover: c.cover, stirrupDia: spanAdopted[k]!.stirrups.dia, bars: spanAdopted[k]!.torsionLong, stress: s.row.req.torsionNeglected ? 0 : sideStress(spanAdopted[k]!.torsionLong, webOf(s, c.cover, spanAdopted[k]!.stirrups.dia)), ends: [sideHold(k, 0), sideHold(k, 1)], asked: [twistAt(s, Math.min(line[k] ?? 0, s.L / 2)), twistAt(s, s.L - Math.min(line[k + 1] ?? 0, s.L / 2))],
   })), {
-    poor: code.poorAt ?? ((_h, y) => y > 0.3 + 1e-9), development: (dia, high, h) => dev(c, dia, high, h),
-    hook: (dia, high, i, reach, tail) => {
-      const need = anchorNeed(dia, high, endOfLine(i)), long = !code.alongBar && need > reach + 1e-9 && code.alongFallback ? dev(c, dia, high, hMax) : null;
-      return code.alongBar || long !== null ? { need: long ?? need, gives: alongReach(dia, reach, tail) } : { need, gives: reach };
+    poor: code.poorAt ?? ((_h, y) => y > 0.3 + 1e-9), development: (dia, high, h, layer) => dev(c, dia, high, h, layer),
+    hook: ({ end, reach, tail, layer, ...hook }) => {
+      const e = endOfLine(end), joint = c.seismic && code.jointHooked && e?.kind === 'column';
+      const need = joint || !code.flatHooked ? anchorNeed(hook.dia, hook.high, e) : code.flatHooked(c, hook);
+      if (code.alongBar) return { need, gives: alongReach(hook.dia, reach, tail) };
+      return need <= reach + 1e-9 || hook.turned || joint || !code.alongFallback ? { need, gives: reach } : { need: dev(c, hook.dia, hook.high, hook.h, layer), gives: alongReach(hook.dia, reach, tail) };
     },
-    tail: extensionOf, longTail: !!(code.alongBar || code.alongFallback), mandrel: mandrelOf, lap: (dia, high, h) => lapOf(c, dia, high, h),
+    least: (dia) => code.hookedPartly?.(c, dia) ?? null,
+    tail: extensionOf, turnedTail: code.hook180Extension ?? null, longTail: !!(code.alongBar || code.alongFallback), mandrel: mandrelOf, lap: (dia, high, h, layer) => lapOf(c, dia, high, h, undefined, layer),
   }, ((n) => () => markOf(bars.length + n++))(0));
   if (placedSides.short.length) verifications.push(((w) => check('rcSheets.v.sideAnchor', false, {
     clause: code.text.clause.hooks, demand: `${w.mark} Ø${w.dia}: ${fmt(w.need * 100, 0)} cm`, capacity: `${fmt(w.gives * 100, 0)} cm`, ratio: w.need / Math.max(1e-6, w.gives),

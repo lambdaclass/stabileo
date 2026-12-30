@@ -33,9 +33,13 @@ function check(code: SheetCode, l: LineLayout): number {
   const model = rebar3d({ line: [l], column: [], slab: [], wall: [] }, frames, { code, slabCover: 0.02 }).filter((b) => b.kind === 'side');
   expect(model, at).toHaveLength(bars);
   const hMax = Math.max(...l.spans.map((s) => s.h));
+  // A 180° hook goes round the column's outer bar, 16 mm past where the line's own hooks stop.
+  const x0 = Math.min(...l.bars.map((b) => b.from)) - 0.016, x1 = Math.max(...l.bars.map((b) => b.to)) + 0.016;
   for (const b of model) {
     const side = sides.find((s) => s.mark === b.mark)!, sp = l.spans[side.span]!, points = b.segments.flat();
     for (const p of points) {
+      expect(p[0], at).toBeGreaterThan(x0 - 1e-9);
+      expect(p[0], at).toBeLessThan(x1 + 1e-9);
       expect(Math.abs(p[1]), at).toBeLessThanOrEqual(sp.b / 2 - l.cover + 1e-9);
       expect(p[2], at).toBeGreaterThan(hMax / 2 - sp.h + l.cover);
       expect(p[2], at).toBeLessThan(hMax / 2 - l.cover);

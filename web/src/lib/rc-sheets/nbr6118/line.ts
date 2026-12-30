@@ -29,6 +29,7 @@ export const NBR6118_LINE: LineCode = {
   poorAt: (h, y) => !goodBond(h, h - y),
   development: (c, dia, top, h) => lbOf(nbrMat(c.mat), dia, good(c, dia, top, h)),
   hooked: (c, dia, top = false, h = 0) => Math.max(0.7 * lbOf(nbrMat(c.mat), dia, good(c, dia, top, h)), 10 * dia / 1000, 0.1),
+  hookedPartly: (c, dia) => Math.max(0.3 * lbOf(nbrMat(c.mat), dia, true), 10 * dia / 1000, 0.1),
   alongBar: true,
   spanRow: nbrBeamRow,
   lap: (c, dia, top, h) => lapOf(nbrMat(c.mat), dia, true, good(c, dia, top, h), 0.5),

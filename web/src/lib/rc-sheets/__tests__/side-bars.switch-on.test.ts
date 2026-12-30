@@ -152,7 +152,7 @@ describe('the section', () => {
 
 const rules = (over: Partial<SideRules> = {}): SideRules => ({
   poor: (_h, y) => y > 0.3, development: (dia, high) => 0.04 * dia * (high ? 1.3 : 1),
-  hook: (dia, _high, _end, reach) => ({ need: 0.02 * dia, gives: reach }),
+  hook: ({ dia, reach }) => ({ need: 0.02 * dia, gives: reach }), least: () => 0, turnedTail: null,
   tail: (dia) => 0.012 * dia, longTail: false, mandrel: (dia) => 0.006 * dia, lap: (dia) => 0.05 * dia, ...over,
 });
 const span = (over: Partial<SideSpan> = {}): SideSpan => ({
@@ -201,6 +201,33 @@ describe('side bars along a line', () => {
     const tight = (asked: [number, number]) => lineSides([span({ asked, ends: [{ reach: 0.1, across: 0.25 }, { reach: Infinity, across: 0 }] })], rules(), marks()).short;
     expect(tight([1, 1]).map((x) => x.need)).toEqual([expect.closeTo(0.16, 9)]);
     expect(tight([0.5, 1])).toEqual([]);
+  });
+
+  it('turn 180° where a 90° tail does not fit across the support, and say so', () => {
+    const hold = { reach: 0.22, across: 0.1, behind: 0.05, turned: 0.23, between: 0.12 };
+    const asked: Array<{ turned: boolean; reach: number; tail: number }> = [];
+    const turning = rules({ turnedTail: () => 0.065, hook: ({ dia, turned, reach, tail }) => { asked.push({ turned, reach, tail }); return { need: 0.02 * dia, gives: reach }; } });
+    const { sides, short } = lineSides([span({ stress: 1, ends: [hold, { reach: Infinity, across: 0 }] })], turning, marks()), s = sides[0]!;
+    expect(short).toEqual([]);
+    expect(asked).toEqual([{ turned: true, reach: 0.23, tail: 0.065 }]);
+    expect(s).toMatchObject({ hooks: [true, false], hook180: [true, false] });
+    expect(s.from).toBeCloseTo(0.2 - 0.23, 9);
+    const [tip, corner, back] = s.shape.pts, rise = 0.06 + 0.01;
+    expect(tip![0]).toBeCloseTo(s.from + rise / 2 + 0.065, 9);
+    expect(tip![1]).toBeCloseTo(rise, 9);
+    expect(corner).toEqual([s.from, expect.closeTo(rise, 9)]);
+    expect(back).toEqual([s.from, 0]);
+    const none = lineSides([span({ stress: 1, ends: [{ ...hold, between: 0.07 }, { reach: Infinity, across: 0 }] })], turning, marks());
+    expect(none.short).toHaveLength(1);
+    expect(none.sides[0]!.hooks).toEqual([false, false]);
+    expect(none.sides[0]!.shape.pts.every((p) => p[1] === 0)).toBe(true);
+  });
+
+  it('keep a hook whole where the code does not shorten it for the stress of its bar', () => {
+    const at = (least: SideRules['least']) => lineSides([span({ ends: [{ reach: 0.18, across: 0.25 }, { reach: Infinity, across: 0 }] })], rules({ least }), marks()).short.map((x) => x.need);
+    expect(at(() => null)).toEqual([expect.closeTo(0.2, 9)]);
+    expect(at(() => 0)).toEqual([]);
+    expect(at(() => 0.19)).toEqual([expect.closeTo(0.19, 9)]);
   });
 
   it('are cut from 12 m stock and lapped where they are longer', () => {

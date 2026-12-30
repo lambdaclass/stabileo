@@ -1,5 +1,5 @@
 import { ACI_BENDS, faceLayout } from '../bars';
-import { beamLine as layoutLine, type LineAdopted, type LineCode, type LineLayout } from '../beam-line';
+import { beamLine as layoutLine, coveredHook, type LineAdopted, type LineCode, type LineLayout } from '../beam-line';
 import type { BeamContext, BeamRow } from '../beam-row';
 import { evaluateCutoff } from '../cutoff';
 import type { Fmt } from '../format';
@@ -17,6 +17,7 @@ export function lineCodeOf(set: Aci08Set): LineCode {
     memberSurplus: true,
     development: ld,
     hooked: (c, dia) => ldhOf(mat(c), dia),
+    flatHooked: (c, hook) => ldhOf(mat(c), hook.dia, coveredHook(hook)),
     lap: (c, dia, top, h, spliceClass) => tensionLapOf(ld(c, dia, top, h), spliceClass),
     minBottom: (c, b, d, face) => (set.minSteel.cracking && face ? minArea(mat(c), face.demand, d, face.sagging ? 'pos' : 'neg') : minBeamSteel(mat(c), b, d)),
     moments: (c, qs) => { const t = mat(c); return qs.map((q) => stripCapacity(beamStrip(q.demand, c, q.tension, q.compression, q.sd, q.sagging).strip, t, Math.min(0, q.nc ?? 0))); },

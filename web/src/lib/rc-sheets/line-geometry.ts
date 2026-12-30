@@ -24,7 +24,7 @@ export type DrawnBar = Omit<LineBar, 'kind'> & { kind: LineBar['kind'] | 'side' 
 
 /** A line's side bars read as its other bars are, each set of a span one of kind `side`; its shape is bent in plan and it lies at neither face. */
 export const sideBarsOf = (line: Pick<LineLayout, 'sides'>): DrawnBar[] => (line.sides ?? []).map((s) => ({
-  mark: s.mark, face: 'bottom', kind: 'side', bars: { count: s.count, dia: s.dia }, from: s.from, to: s.to, hooks: s.hooks, length: s.length, weight: s.weight, shape: s.shape, runs: [], at: [s.span],
+  mark: s.mark, face: 'bottom', kind: 'side', bars: { count: s.count, dia: s.dia }, from: s.from, to: s.to, hooks: s.hooks, ...(s.hook180 ? { hook180: s.hook180 } : {}), length: s.length, weight: s.weight, shape: s.shape, runs: [], at: [s.span],
 }));
 
 export const barsText = (b: Pick<DrawnBar, 'kind' | 'bars'>): string => (b.kind === 'side' ? sidesText(b.bars.count / 2, b.bars.dia) : `${b.bars.count} Ø${b.bars.dia}`);

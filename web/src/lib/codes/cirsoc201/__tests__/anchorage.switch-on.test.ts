@@ -27,6 +27,14 @@ describe('§25.4.3.1 — hooked development length', () => {
     expect(r.governedBy).toBe('8db');
   });
 
+  it('takes 0,7 of Tabla 25.4.3.2 where the hook has its cover, up to Ø32, and never under its floors', () => {
+    const at = (diameterMm: number, covered?: boolean) => deriveHookedDevelopment({ diameterMm, fy: 420, fc: 25, covered, edition: '2025' }).ldhM;
+    expect(at(20, true)).toBeCloseTo(0.7 * 0.4032, 6);
+    expect(at(32, true)).toBeCloseTo(0.7 * 0.64512, 6);
+    expect(at(40, true)).toBeCloseTo(at(40), 9);
+    expect(at(10, true)).toBeCloseTo(0.150, 9);
+  });
+
   it('grows with the lightweight factor λ', () => {
     const normal = deriveHookedDevelopment({ diameterMm: 20, fy: 420, fc: 25, edition: '2025' });
     const light = deriveHookedDevelopment({ diameterMm: 20, fy: 420, fc: 25, lambda: 0.75, edition: '2025' });

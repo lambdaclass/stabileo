@@ -37,6 +37,7 @@ export const TS500_LINE: LineCode = {
   poorAt: (h, y) => y > h / 2 + 1e-9 && h - y < 0.3 - 1e-9,
   development: (c, dia, top, _h, layer) => lbOf(ts500Mat(c.mat), dia, bondOf(c, dia, top, layer)),
   hooked: (c, dia, top = false) => lbkOf(ts500Mat(c.mat), dia, { top }),
+  hookedPartly: (c, dia) => 0.75 * Math.max(lbOf(ts500Mat(c.mat), dia) / 2, (20 * dia) / 1000),
   alongFallback: { clause: withCriterion('9.1.2a') },
   spanRow: ts500BeamRow,
   lap: (c, dia, top, _h, _class, layer) => lapOf(ts500Mat(c.mat), dia, bondOf(c, dia, top, layer)),

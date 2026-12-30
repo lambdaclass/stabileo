@@ -24,6 +24,7 @@ function cutoff(input: CutoffInput): { legality: CutoffLegality; extraStirrups: 
 export const IS456_LINE: LineCode = {
   development: (c, dia) => ldOf(is456Mat(c.mat), dia),
   hooked: (c, dia) => ldOf(is456Mat(c.mat), dia),
+  hookedPartly: (_c, dia) => (12 * dia) / 1000,
   alongBar: true,
   spanRow: is456BeamRow,
   lap: (c, dia, top) => lapOf(is456Mat(c.mat), dia, true, { top, cover: c.cover }),

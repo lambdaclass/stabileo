@@ -195,8 +195,8 @@ export function ldOf(t: Pick<Aci08Mat, 'fc' | 'fy' | 'set'>, dia: number, over30
   return Math.max(300, t.fy * (over300 ? 1.3 : 1) * dia / (k * rootFc(t.fc))) / 1000;
 }
 
-/** 12.5.2, with no reduction of 12.5.3. */
-export const ldhOf = (t: Pick<Aci08Mat, 'fc' | 'fy'>, dia: number): number => Math.max(0.24 * t.fy / rootFc(t.fc) * dia, 8 * dia, 150) / 1000;
+/** 12.5.2; `covered`, with 12.5.3(a)'s 0.7 for 65 mm of concrete either side of the hook's plane and 50 mm behind the tail of a 90° one. */
+export const ldhOf = (t: Pick<Aci08Mat, 'fc' | 'fy'>, dia: number, covered = false): number => Math.max(0.24 * t.fy / rootFc(t.fc) * dia * (covered && dia <= 36 ? 0.7 : 1), 8 * dia, 150) / 1000;
 
 /** 12.3.2. */
 export const ldcOf = (t: Pick<Aci08Mat, 'fc' | 'fy'>, dia: number): number => Math.max(0.24 * t.fy / rootFc(t.fc) * dia, 0.043 * t.fy * dia, 200) / 1000;

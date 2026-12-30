@@ -23,6 +23,8 @@ export function ec2LineCode(set: Ec2Set): LineCode {
     endAnchorArea: (c, vu, row) => (vu * shiftOf(set, row, c).cot) / (2 * mat(c).fyd * 1000) * 1e4,
     cutExtension: (c, dia, top, h) => designAnchorage(mat(c), dia, goodBond(top, h)),
     hooked: (c, dia, top = false, h = 0) => designAnchorage(mat(c), dia, goodBond(top, h), hookAlpha(c.cover + c.stirrupDia / 1000, dia)),
+    flatHooked: (c, k) => designAnchorage(mat(c), k.dia, goodBond(k.high, k.h), hookAlpha((k.pitch - k.dia / 1000) / 2, k.dia)),
+    hookedPartly: (c, dia) => Math.max(0.3 * designAnchorage(mat(c), dia, true), (10 * dia) / 1000, 0.1),
     alongBar: true,
     spanRow: makeBeamRow(set),
     mandrel: (dia) => mandrel(dia) / 1000,
