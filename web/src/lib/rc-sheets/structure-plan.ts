@@ -4,7 +4,8 @@
  * over the level's slab outlines and the grid's axes. The workspace draws it and the plans export
  * draws it to scale, both from this.
  */
-import { memberRoll } from '../engine/local-axes-3d';
+import { memberOffsetAt } from '../engine/member-offsets';
+import { planAxes, planTurn, type PlanAxes } from '../engine/section-in-plan';
 import { centimetres } from './format';
 import { columnSection } from './drawing';
 import { lineSupports } from './line-geometry';
@@ -47,9 +48,9 @@ export interface StructurePlan {
 
 export interface StructureModel {
   nodes: ReadonlyMap<number, { x: number; y: number; z?: number }>;
-  elements: ReadonlyMap<number, { nodeI: number; nodeJ: number; sectionId: number; rollAngle?: number; type?: string }>;
+  elements: ReadonlyMap<number, { nodeI: number; nodeJ: number; sectionId: number; rollAngle?: number; type?: string; offset?: unknown }>;
   sections?: ReadonlyMap<number, { rotation?: number }>;
-  axes?: ReadonlyArray<{ name: string; axis: 'x' | 'y'; at: number }>;
+  axes?: readonly GridAxis[];
 }
 
 export interface StructureRows { line: LineLayout[]; beam: BeamRow[]; column: ColumnRow[]; wall: WallRow[]; slabPlan: Pick<LevelPlan, 'level' | 'panels'>[] }
@@ -94,9 +95,9 @@ const rotate = ([u, v]: Pt, deg: number): Pt => {
 };
 const add = (a: Pt, b: Pt): Pt => [a[0] + b[0], a[1] + b[1]];
 
-/** A b × h rectangle centred on `at`, b along x before it is turned `rotDeg` counter-clockwise. */
+/** A b × h section centred on `at`, its depth h along x before it is turned `rotDeg` counter-clockwise. */
 export function sectionOutline(at: Pt, b: number, h: number, rotDeg: number): Pt[] {
-  return ([[-b / 2, -h / 2], [b / 2, -h / 2], [b / 2, h / 2], [-b / 2, h / 2]] as Pt[]).map((p) => add(at, rotate(p, rotDeg)));
+  return ([[-h / 2, -b / 2], [h / 2, -b / 2], [h / 2, b / 2], [-h / 2, b / 2]] as Pt[]).map((p) => add(at, rotate(p, rotDeg)));
 }
 
 /** The band of width `t` along a–b. */
@@ -107,15 +108,28 @@ export function bandOutline(a: Pt, b: Pt, t: number): Pt[] {
 
 const statusOf = (s: string): PlanStatus => (s === 'fail' || s === 'warn' || s === 'ok' ? s : 'none');
 
-function columnRoll(m: StructureModel, node: number): number {
+const UNTURNED = { rotDeg: 0, axes: { b: [0, -1], h: [1, 0] } as PlanAxes };
+
+function columnTurn(m: StructureModel, node: number): { rotDeg: number; axes: PlanAxes } {
   const p = m.nodes.get(node);
-  if (!p) return 0;
+  if (!p) return UNTURNED;
   for (const e of m.elements.values()) {
     if (e.type === 'truss' || (e.nodeI !== node && e.nodeJ !== node)) continue;
     const q = m.nodes.get(e.nodeI === node ? e.nodeJ : e.nodeI);
-    if (q && Math.hypot(q.x - p.x, q.y - p.y) < 1e-3 && (q.z ?? 0) > (p.z ?? 0)) return memberRoll(e, m.sections);
+    if (q && Math.hypot(q.x - p.x, q.y - p.y) < 1e-3 && (q.z ?? 0) > (p.z ?? 0)) {
+      const [a, b] = e.nodeI === node ? [p, q] : [q, p];
+      return { rotDeg: planTurn(e, a, b, m.sections), axes: planAxes(e, a, b, m.sections) };
+    }
   }
-  return 0;
+  return UNTURNED;
+}
+
+/** Where a beam's axis stands at one of its nodes, the offset of the member ending there taken in. */
+function standsAt(m: StructureModel, member: string | undefined, node: number | undefined): Pt | null {
+  const p = node === undefined ? undefined : m.nodes.get(node), e = member?.startsWith('e') ? m.elements.get(Number(member.slice(1))) : undefined;
+  if (!p || node === undefined) return null;
+  const o = e?.offset ? memberOffsetAt(e as never, node, m.nodes, m.sections) : { x: 0, y: 0 };
+  return [p.x + o.x, p.y + o.y];
 }
 
 function beamItems(rows: StructureRows, level: string, m: StructureModel, unplaced: string[]): PlanBeamItem[] {
@@ -124,8 +138,8 @@ function beamItems(rows: StructureRows, level: string, m: StructureModel, unplac
     const spans = rows.beam.filter((r) => r.demand.line?.group === line.group).sort((p, q) => (p.demand.line?.index ?? 0) - (q.demand.line?.index ?? 0));
     const axes = lineSupports(line);
     const drawn = spans.map((r) => {
-      const a = m.nodes.get(r.demand.line?.startNode ?? -1), b = m.nodes.get(r.demand.line?.endNode ?? -1);
-      return a && b ? { a: [a.x, a.y] as Pt, b: [b.x, b.y] as Pt, width: r.b } : null;
+      const from = standsAt(m, r.demand.memberKeys?.[0], r.demand.line?.startNode), to = standsAt(m, r.demand.memberKeys?.at(-1), r.demand.line?.endNode);
+      return from && to ? { a: from, b: to, width: r.b } : null;
     });
     if (!drawn.length || drawn.some((d) => !d)) { unplaced.push(line.key); continue; }
     const placed = drawn as Array<{ a: Pt; b: Pt; width: number }>;
@@ -155,8 +169,9 @@ function columnItems(rows: StructureRows, level: string, m: StructureModel, unpl
   for (const r of rows.column.filter((c) => (c.level ?? '') === level)) {
     const node = r.demand.nodes?.bottom, p = node !== undefined ? m.nodes.get(node) : undefined;
     if (!p || node === undefined) { unplaced.push(r.key); continue; }
-    const at: Pt = [p.x, p.y], rotDeg = columnRoll(m, node);
-    const rebars = columnSection(r.b, r.h, r.cover, r.adopted, { aggregate: r.aggregate }).bars.map((x) => ({ at: add(at, rotate([x.x - r.b / 2, x.y - r.h / 2], rotDeg)), dia: x.dia }));
+    const at: Pt = [p.x, p.y], { rotDeg, axes } = columnTurn(m, node);
+    const barAt = (u: number, v: number): Pt => [at[0] + axes.b[0] * u + axes.h[0] * v, at[1] + axes.b[1] * u + axes.h[1] * v];
+    const rebars = columnSection(r.b, r.h, r.cover, r.adopted, { aggregate: r.aggregate }).bars.map((x) => ({ at: barAt(x.x - r.b / 2, x.y - r.h / 2), dia: x.dia }));
     out.push({ kind: 'column', key: r.key, name: r.name, status: statusOf(r.status), bars: columnBarsShort(r), check: governingCheck(r.verifications), at, rotDeg, b: r.b, h: r.h, outline: sectionOutline(at, r.b, r.h, rotDeg), rebars });
   }
   return out;
@@ -185,6 +200,17 @@ export function familyLevels(family: StructureFamily, rows: Pick<StructureRows, 
   return [...new Set(list.map((r) => r.level ?? ''))];
 }
 
+export interface GridAxis { name: string; axis: 'x' | 'y'; at: number }
+
+/** The grid's axes over what a plan draws, run 1 m past it at both ends, and the bounds they take it to. */
+export function gridLines(grid: readonly GridAxis[], inner: Box, reach = 1): { axes: PlanAxisLine[]; bounds: Box } {
+  const axes: PlanAxisLine[] = grid.filter((x) => (x.axis === 'x' ? x.at >= inner.x0 - reach && x.at <= inner.x1 + reach : x.at >= inner.y0 - reach && x.at <= inner.y1 + reach)).map((x) => (x.axis === 'x'
+    ? { name: x.name, a: [x.at, inner.y0 - reach] as Pt, b: [x.at, inner.y1 + reach] as Pt }
+    : { name: x.name, a: [inner.x0 - reach, x.at] as Pt, b: [inner.x1 + reach, x.at] as Pt }));
+  const ends = axes.flatMap((x) => [x.a, x.b]), xs = [inner.x0, inner.x1, ...ends.map((p) => p[0])], ys = [inner.y0, inner.y1, ...ends.map((p) => p[1])];
+  return { axes, bounds: { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) } };
+}
+
 /** The plan of one family on one level, over its level's slabs. Axes run 1 m past what is drawn at both ends. */
 export function structurePlan(family: StructureFamily, level: string, rows: StructureRows, m: StructureModel): StructurePlan {
   const unplaced: string[] = [];
@@ -196,12 +222,7 @@ export function structurePlan(family: StructureFamily, level: string, rows: Stru
   const inner: Box = pts.length
     ? { x0: Math.min(...pts.map((p) => p[0])), y0: Math.min(...pts.map((p) => p[1])), x1: Math.max(...pts.map((p) => p[0])), y1: Math.max(...pts.map((p) => p[1])) }
     : { x0: 0, y0: 0, x1: 1, y1: 1 };
-  const reach = 1;
-  const axes: PlanAxisLine[] = (m.axes ?? []).filter((x) => (x.axis === 'x' ? x.at >= inner.x0 - reach && x.at <= inner.x1 + reach : x.at >= inner.y0 - reach && x.at <= inner.y1 + reach)).map((x) => (x.axis === 'x'
-    ? { name: x.name, a: [x.at, inner.y0 - reach] as Pt, b: [x.at, inner.y1 + reach] as Pt }
-    : { name: x.name, a: [inner.x0 - reach, x.at] as Pt, b: [inner.x1 + reach, x.at] as Pt }));
-  const all = [...pts, ...axes.flatMap((x) => [x.a, x.b])];
-  const bounds: Box = all.length ? { x0: Math.min(...all.map((p) => p[0])), y0: Math.min(...all.map((p) => p[1])), x1: Math.max(...all.map((p) => p[0])), y1: Math.max(...all.map((p) => p[1])) } : inner;
+  const { axes, bounds } = gridLines(m.axes ?? [], inner);
   return { family, level, items, unplaced, slabs, axes, bounds };
 }
 

@@ -23,7 +23,7 @@ describe('the steel items read from a steel sheet', () => {
     setLocale('en');
     const s = sheet('cirsoc301-2018', [group('IPE 200', [1, 2], 0.7, 'ok'), group('L 50', [3], null, 'incomplete')], { ok: 2, fail: 0, incomplete: 1, skipped: 0 });
     const { items } = steelSheetItems(s, false, [{ elementId: 9, reason: 'composite' }, { elementId: 10, reason: 'variable' }]);
-    expect(items.find((i) => i.key === 'steel-ok')!.detail).toBe('2 of 5 steel members checked.');
+    expect(items.find((i) => i.key === 'steel-ok')!.detail).toBe('2 of 5 steel members checked. · New module in testing: check results independently');
     expect(items.find((i) => i.key === 'steel-held')!.elementIds).toEqual([3]);
     const left = items.find((i) => i.key === 'steel-left-out')!;
     expect(left.status).toBe('pending');
@@ -57,7 +57,7 @@ describe('the steel items read from a steel sheet', () => {
     expect(items.find((i) => i.key === 'steel-held')).toMatchObject({ status: 'pending', elementIds: [4] });
     expect(items.find((i) => i.key === 'steel-scope')).toMatchObject({ status: 'pending', elementIds: [5] });
     // What passes is said as what was checked, never as the whole model.
-    expect(items.find((i) => i.key === 'steel-ok')!.detail).toBe('1 of 5 steel members checked.');
+    expect(items.find((i) => i.key === 'steel-ok')!.detail).toBe('1 of 5 steel members checked. · New module in testing: check results independently');
   });
 
   it('count coverage once for every reading: members left out by section count as pending, so no reading can say all verify', () => {
