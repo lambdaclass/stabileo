@@ -46,6 +46,7 @@ const nextReleaseAdvisories = [
   'SA-2026-150-supports-off-their-nodes.md',
   'SA-2026-151-ts500-sheets.md',
   'SA-2026-154-side-bars-of-beams.md',
+  'SA-2026-155-hooked-bars-of-aci-318-19.md',
 ];
 
 export function nextReleaseAdvisoryBlocks(status: string, linkText: string): Block[] {

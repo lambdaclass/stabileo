@@ -198,8 +198,9 @@ export function developmentAtCoefficient(input: DevelopmentInputs, coefficient: 
  *   (c) 150 mm
  *
  * Factors: ψe = 1 (§25.4.3.2 commentary: epoxy coating is not permitted in this
- * edition); ψs and ψr are 1.0, and ψcc is 1.0 unless the caller knows the hook has
- * the cover of Tabla 25.4.3.2 (`covered`). λ defaults to 1.0 (normal weight).
+ * edition); ψs grows with the bar, 1.0, 1.15 and 1.3 up to 25, 32 and 40 mm; ψr is 1.0, and
+ * ψcc is 1.0 unless the caller knows the hook has the cover of Tabla 25.4.3.2 (`covered`).
+ * λ defaults to 1.0 (normal weight).
  *
  * Returns metres because every consumer in the detailing pipeline works in metres.
  */
@@ -223,11 +224,14 @@ export interface HookedDevelopmentResult {
   refs: ClauseRef[];
 }
 
+/** ψs of Tabla 25.4.3.2. */
+export const hookSizeFactor = (db: number): number => (db <= 25 ? 1.0 : db <= 32 ? 1.15 : 1.3);
+
 export function deriveHookedDevelopment(input: HookedDevelopmentInputs): HookedDevelopmentResult {
   const { diameterMm: db, fy, fc, edition } = input;
   const lambda = input.lambda ?? 1.0;
   const psiE = 1.0;   // epoxy coating is not permitted in this edition.
-  const psiS = 1.0;   // no size credit taken.
+  const psiS = edition === '2025' ? hookSizeFactor(db) : 1.0;
   const psiCC = input.covered && db <= 32 ? 0.7 : 1.0;
   const psiR = 1.0;   // no confinement credit taken.
 

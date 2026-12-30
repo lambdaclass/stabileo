@@ -176,7 +176,7 @@ it('known wrong result: #2670 reports both faces at each adopted beam station an
     at: { start: { bottom: bar(16), top: bar(20) }, span: { bottom: bar(18), top: bar(14) }, end: { bottom: bar(25), top: bar(22) } } };
   const text = rowBars({ family: 'beam', adopted: a } as never).map(([, v]) => v).join(' ');
   for (const dia of [16, 20, 18, 14, 25, 22]) expect(text).toContain('3 Ø' + dia);
-  expect(text).toContain('6 Ø10');
+  expect(text).toContain('2×3 Ø10');
 });
 
 it('known wrong result: #2670 preserves a 125 mm slab thickness and fractional beam dimensions in the calculation report', async () => {

@@ -119,7 +119,7 @@ export function layerAnchorage(an: FootingAnchorage | undefined, mat: Materials,
   if (!an) return { ld: 0, available, hooked: false, ok: false };
   const ld = an.ld(mat, m.dia, h, { cover, spacing: m.spacing });
   if (ld <= available + 1e-9) return { ld, available, hooked: false, ok: true };
-  const ldh = an.ldh(mat, m.dia);
+  const ldh = an.ldh(mat, m.dia, { pitch: Math.min(m.spacing, m.outer ?? Infinity), side: cover });
   return { ld: ldh, available, hooked: true, ok: ldh <= available + 1e-9 && hookFits(an, m.dia, h, cover) };
 }
 

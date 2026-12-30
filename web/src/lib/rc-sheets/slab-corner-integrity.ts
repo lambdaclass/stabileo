@@ -40,9 +40,8 @@ export interface ExtraBarsPlan {
   cover: number;
   diameters: readonly number[];
   mandrel(dia: number): number;
-  ldh(dia: number): number;
   /** A top bar's hooked anchorage at an edge with this much room past the face, m: ldh and the hook's fit in the slab's depth. */
-  anchorAt(available: number, dia: number): { available: number; needed: number; ok: boolean; hook: boolean };
+  anchorAt(available: number, dia: number, spacing: number): { available: number; needed: number; ok: boolean; hook: boolean };
   lap(dia: number, top: boolean, h: number, spacing: number): number;
 }
 
@@ -105,7 +104,7 @@ export function cornerBars(plan: ExtraBarsPlan, rule: NonNullable<SlabPlanCode['
         plan.add({
           layer, dir: d, kind: 'corner', bars, from: x0, to: x1, band: { from: Math.min(b0, b1), to: Math.max(b0, b1) },
           shape: { pts, mandrel: plan.mandrel(bars.dia), dia: bars.dia }, runs: [{ face: layer, from: x0, to: x1 }], panels: [p.key], reach: [],
-          ...(layer === 'top' ? { anchor: plan.anchorAt(available, bars.dia) } : {}),
+          ...(layer === 'top' ? { anchor: plan.anchorAt(available, bars.dia, bars.spacing) } : {}),
         });
       }
     }
