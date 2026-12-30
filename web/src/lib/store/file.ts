@@ -386,7 +386,7 @@ function openProjectData(parsed: unknown): boolean {
 export function adoptStoredProject(raw: ModelSnapshot, name: string, analysisMode?: ModelSnapshot['analysisMode'], setup?: unknown): ModelSnapshot['analysisMode'] {
   const snapshot = { ...storedProjectSnapshot(raw, analysisMode), detailing: plainDeepCopy(raw.detailing) };
   forgetSessionDemandRevisions(snapshot);
-  modelStore.restore(snapshot, () => historyStore.pushState({ replacesProject: true }));
+  modelStore.restore(snapshot, () => historyStore.pushState({ withSetup: true }));
   projectSetup.adopt(setup);
   modelStore.announceNewProject();
   // Adopted separately from `restore()`, which is also the undo path — see project-provenance.ts.

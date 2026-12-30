@@ -1487,7 +1487,7 @@ function createModelStore() {
   nextId.section = 2;
 
   // History integration — set externally to avoid circular import
-  let _pushUndo: ((replacesProject?: boolean) => void) | null = null;
+  let _pushUndo: ((withSetup?: boolean) => void) | null = null;
   const _unsettled = new Set<(why: SettleReason) => void>();
   let _pendingWork = $state(0);
   let _settling = false;
@@ -1973,8 +1973,8 @@ function createModelStore() {
   }
 
   return {
-    _setHistoryPush(fn: (kind: SnapshotKind, replacesProject?: boolean) => void) {
-      _pushUndo = (replacesProject) => { settlePending(); modelVersion++; _onMutation?.(); fn('structural', replacesProject); };
+    _setHistoryPush(fn: (kind: SnapshotKind, withSetup?: boolean) => void) {
+      _pushUndo = (withSetup) => { settlePending(); modelVersion++; _onMutation?.(); fn('structural', withSetup); };
       // Same history snapshot, WITHOUT the modelVersion bump and WITHOUT firing the
       // results-invalidation hook. Required for reinforcement transactions: a rebar
       // edit must be undoable, but it must not destroy the structural analysis.
@@ -2406,9 +2406,9 @@ function createModelStore() {
       this.bumpModelVersion();
     },
 
-    batch(fn: () => void): void {
+    batch(fn: () => void, opts: { withSetup?: boolean } = {}): void {
       if (_undoBatching) { fn(); return; }
-      _pushUndo?.();
+      _pushUndo?.(opts.withSetup);
       _undoBatching = true;
       try { fn(); } finally { _undoBatching = false; }
     },

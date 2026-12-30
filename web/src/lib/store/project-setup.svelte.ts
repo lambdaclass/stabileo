@@ -15,8 +15,9 @@ function starting(): ProjectSetup {
   return { units: startUnits(start), ...(start.axes ? { axes: start.axes } : {}) };
 }
 
-let setup = $state.raw<ProjectSetup>(starting());
-setDisplayDecimals(setup.units.decimals ?? {});
+const first = starting();
+let setup = $state.raw<ProjectSetup>(first);
+setDisplayDecimals(first.units.decimals ?? {});
 
 /** Moves whenever another project comes on screen: a field left half typed belongs to the one before. */
 let visit = $state(0);

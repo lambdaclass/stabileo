@@ -97,6 +97,7 @@ export function applyTemplate(t: OfficeTemplate): ReturnType<typeof planTemplate
     loadCases: m.loadCases, combinations: m.combinations,
     combinationRules: m.combinationRules, deflectionLimits: m.deflectionLimits, designData: m.designData,
   } as never);
+  const start = readStart(t.start);
   let regulationChanges: TemplateRegulations = { applied: [], review: [], refused: [] };
   modelStore.batch(() => {
     /*
@@ -132,17 +133,15 @@ export function applyTemplate(t: OfficeTemplate): ReturnType<typeof planTemplate
     }
     if (plan.combinationRules.length) modelStore.setCombinationRules([...(m.combinationRules ?? []), ...plan.combinationRules] as never);
     if (plan.regulations) regulationChanges = applyRegulations(plan.regulations);
-    const people = readStart(t.start).people;
-    if (people) modelStore.setProjectInfo(withPeople(m.projectInfo, people));
+    if (start.people) modelStore.setProjectInfo(withPeople(m.projectInfo, start.people));
     if (plan.deflectionLimits) modelStore.setDeflectionLimits(plan.deflectionLimits);
     // The open project's own members keep the roles they declare; the template brings its default.
     if (plan.designData) {
       const next = migrateStoredDesignData(plan.designData) ?? { version: 1 as const }, own = designData().lateralSystem?.members;
       setDesignData(own ? { ...next, lateralSystem: { ...withProjectLateralOnly(next).lateralSystem, members: own } } : withProjectLateralOnly(next));
     }
-  });
-  const start = readStart(t.start);
-  if (start.units) projectSetup.setUnits(start.units);
-  if (start.axes) projectSetup.setAxes(start.axes);
+    if (start.units) projectSetup.setUnits(start.units);
+    if (start.axes) projectSetup.setAxes(start.axes);
+  }, { withSetup: true });
   return { ...plan, regulationChanges };
 }

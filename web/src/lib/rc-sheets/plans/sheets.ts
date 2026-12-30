@@ -179,14 +179,14 @@ export function fitFormats(drawings: readonly DrawingInput[], format: PlanFormat
 export interface PlanProject { name: string; author: string; licence: string; date: string; client?: string; checker?: string; approver?: string; jobNumber?: string; site?: string; revision?: ProjectRevision }
 
 export function planSheets(drawings: readonly DrawingInput[], levels: ReadonlyMap<string, string>, format: PlanFormat, project: PlanProject, tr: Tr): SetSheet[] {
-  const L = (k: string) => tr(`rcSheets.plans.tb.${k}`);
+  const L = (k: string) => tr(`rcSheets.plans.tb.${k}`), whose = [project.client, project.site].filter(Boolean).join(' · ').replace(/[{}]/g, '');
   return buildSheetSet({
     drawings: fitFormats(drawings, format).drawings, settings: { format, prefix: 'E-', start: 0 }, label: (k) => tr(k), dense: true,
     project: { project: project.name, status: tr('rcSheets.testingNotice'), ...(project.client ? { client: project.client } : {}), designer: project.author, ...(project.checker ? { checker: project.checker } : {}), ...(project.approver ? { approver: project.approver } : {}), ...(project.jobNumber ? { jobNumber: project.jobNumber } : {}), ...(project.site ? { site: project.site } : {}) },
     ...(project.revision ? { projectRevision: project.revision } : {}),
     titleBlock: {
       layout: 'standard',
-      lines: [`${L('level')}: {planta}`, `${L('date')}: {fecha}`, `${L('author')}: {profesional} · ${L('licence')}: {matricula}`],
+      lines: [...(whose ? [`${L('level')}: {planta} · ${L('date')}: {fecha}`, whose] : [`${L('level')}: {planta}`, `${L('date')}: {fecha}`]), `${L('author')}: {profesional} · ${L('licence')}: {matricula}`],
       values: { obra: project.name, profesional: project.author, matricula: project.licence, fecha: project.date },
     },
     floorOf: (g) => (g === undefined ? undefined : levels.get(g) || '—'),
