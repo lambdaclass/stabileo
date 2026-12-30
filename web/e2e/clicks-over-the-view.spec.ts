@@ -6,7 +6,7 @@ import { test, expect } from './fixtures';
 function fence(): Record<string, unknown> {
   const n = 160, nodes = [], elements = [], supports = [];
   for (let k = 0; k < n; k++) {
-    nodes.push({ id: 2 * k + 1, x: k / 10, y: 0, z: 0 }, { id: 2 * k + 2, x: k / 10, y: 0, z: 9 });
+    nodes.push({ id: 2 * k + 1, x: k / 10, y: 0, z: 0 }, { id: 2 * k + 2, x: k / 10, y: 0, z: 16 });
     elements.push({ id: k + 1, type: 'frame', nodeI: 2 * k + 1, nodeJ: 2 * k + 2, materialId: 1, sectionId: 1 });
     supports.push({ id: k + 1, nodeId: 2 * k + 1, type: 'fixed3d' });
   }
@@ -27,12 +27,19 @@ const middle = async (page: Page, id: string) => {
 test('@smoke PRO: the view menu and the build sequence keep their clicks', async ({ pro: page }) => {
   page.setDefaultTimeout(8_000);
   await page.evaluate((m) => window.__stabileoActions.loadModelData(m), fence());
+  await page.getByTestId('pr-stage-model').click();
+  await page.getByTestId('pr-select').click();
+  await page.getByTestId('select-mode-elements').click();
   await page.getByTestId('cam-menu').click();
   await page.getByTestId('cam-view-front').click();
   await expect(page.getByTestId('cam-menu-pop')).toHaveCount(0);
   const canvas = (await page.locator('.viewport3d-wrapper > canvas:not(.axis-gizmo)').first().boundingBox())!;
   await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
-  for (let k = 0; k < 4; k++) await page.mouse.wheel(0, -240);
+  const wide = () => page.evaluate(() => {
+    const a = window.__stabileo.nodeScreenPos(1), b = window.__stabileo.nodeScreenPos(320);
+    return a && b ? Math.min(Math.abs(b.x - a.x), Math.abs(a.y - b.y)) : 0;
+  });
+  await expect.poll(async () => { await page.mouse.wheel(0, -240); return wide(); }).toBeGreaterThan(Math.max(canvas.width, canvas.height) * 1.3);
 
   const cube = page.getByTestId('cam-menu'), pop = page.getByTestId('cam-menu-pop');
   await cube.click();
