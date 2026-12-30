@@ -1,5 +1,6 @@
 <script lang="ts">
   import { i18n, t } from '../../../lib/i18n';
+  import { heldStatus } from '../../../lib/store/combination-gaps.svelte';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { localizeCriterion } from '../../../lib/rc-sheets/criteria';
   import { shortName } from '../../../lib/rc-sheets/governing';
@@ -11,11 +12,11 @@
   const ratio = $derived(governs?.check.ratio ?? card.reading.ratio);
 </script>
 
-<div class="card st-{card.status}" role="status" data-testid="rc-map-card">
+<div class="card st-{heldStatus(card.status)}" role="status" data-testid="rc-map-card">
   <p class="head"><i></i><b>{card.name}</b> <span>{card.size}</span></p>
   {#if card.bars}<p class="mono">{card.bars}</p>{/if}
   {#if governs}<p>{t(shortName(governs.check.label))}{#if governs.member}&nbsp;· {governs.member}{/if}{#if ratio !== null && Number.isFinite(ratio)}&nbsp;<b class="mono" class:bad={!governs.check.ok}>{fmt(ratio * 100, 0)} %</b>{/if}{#if governs.check.clause}&nbsp;<span>{localizeCriterion(governs.check.clause, t)}</span>{/if}</p>{/if}
-  <p><span>{t(`rcSheets.status.${card.status}`)}</span></p>
+  <p><span>{t(`rcSheets.status.${heldStatus(card.status)}`)}</span></p>
 </div>
 
 <style>
@@ -27,6 +28,7 @@
   .bad { color: var(--st-danger); }
   i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--c); }
   .st-ok { --c: var(--st-ok); }
+  .st-held { --c: var(--st-warn); }
   .st-warn { --c: var(--st-text-2); }
   .st-fail { --c: var(--st-danger); }
   .st-none { --c: var(--st-text-3); }
