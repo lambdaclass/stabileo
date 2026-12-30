@@ -9,7 +9,9 @@ if (BUILD_FEATURES.proRcSheets) {
     await loadModel(page, 'rc-design-qa-8');
     await page.evaluate(() => {
       const D = 0.45, i = (Math.PI * D ** 4) / 64;
-      window.__stabileoActions.updateSection(1, { name: 'Col 45', shape: 'CHS', b: D, h: D, a: (Math.PI * D ** 2) / 4, iy: i, iz: i, j: 2 * i });
+      const saved = JSON.parse((window.__stabileo as unknown as { serializeProject(): string }).serializeProject());
+      const sections = saved.snapshot.sections as Array<[number, { name: string }]>;
+      window.__stabileoActions.updateSection(sections.find(([, s]) => s.name.startsWith('RC Col'))![0], { name: 'Col 45', shape: 'CHS', b: D, h: D, a: (Math.PI * D ** 2) / 4, iy: i, iz: i, j: 2 * i });
     });
     await solveModel(page);
     await page.getByTestId('pr-stage-analyse').click();

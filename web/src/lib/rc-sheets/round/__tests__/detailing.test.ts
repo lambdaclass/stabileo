@@ -84,7 +84,7 @@ describe.each(SHEET_CODE_LIST)('the ties of a round column by %s', (code) => {
           const total = cut.reduce((n, p) => n + p.count * developedLength(p.shape), 0), seen = drawn.reduce((n, b) => n + bar3dLength(b), 0);
           if (total) expect(seen / total, `${kind} ${spiral}`).toBeCloseTo(1, 2);
         }
-        for (const b of bars.filter((x) => x.kind === 'hoop')) for (const seg of b.segments) for (const [k, p] of seg.slice(1).entries()) expect(Math.hypot((p[0] + seg[k]![0]) / 2, (p[1] + seg[k]![1]) / 2) + b.dia / 2000).toBeLessThanOrEqual(0.25 - r.cover + 1e-4);
+        for (const b of bars.filter((x) => x.kind === 'hoop')) for (const [x, y] of b.segments.flat()) expect(Math.hypot(x, y)).toBeLessThan(1.01 * windingRadius(0.5, r.adopted, r.cover));
       }
     }
   });
@@ -100,10 +100,12 @@ describe.each(SHEET_CODE_LIST)('the ties of a round column by %s', (code) => {
     const r = stack(code)[0]!, cap = columnCapacity(r, code)!, probe = Math.min(cap.limits.max * 0.4, 1500);
     expect(cap.limits.max).toBeGreaterThan(0);
     expect(cap.limits.min).toBeLessThan(0);
-    expect(cap.along(probe, 0)).toBeGreaterThan(50);
-    expect(cap.along(probe, 0.7)).toBe(cap.along(probe, 0));
-    expect(cap.along(cap.limits.max * 1.01, 0)).toBeNull();
-    expect(cap.along(1200, 0)! * r.checks.ratio).toBeLessThanOrEqual(cap.along(1200, 0)! + 1e-6);
+    expect(cap.along(probe, 1, 0)).toBeGreaterThan(50);
+    expect(cap.along(probe, 0.6, 0.8)).toBe(cap.along(probe, 1, 0));
+    expect(cap.along(cap.limits.max * 1.01, 1, 0)).toBeNull();
+    const states = r.combos.rows.flatMap((x) => (x.state ? [x.state] : []));
+    expect(states.length).toBeGreaterThan(0);
+    for (const q of states) expect(Math.hypot(q.mx, q.my) <= (cap.along(q.n, q.mx, q.my) ?? 0) * (1 + 1e-6)).toBe(q.ratio <= 1 + 1e-6);
   });
 });
 

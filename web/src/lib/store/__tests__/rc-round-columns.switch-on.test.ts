@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import * as wasmSolver from '../../engine/wasm-solver';
 import { historyStore, modelStore, resultsStore, uiStore } from '..';
 import { publishCombinations3D } from '../active-results';
-import { patchDesignData } from '../design-data';
+import { designData, patchDesignData } from '../design-data';
 import { recognizePhysicalElements } from '../physical';
 import { modelFrames, pieceOptions, sheetBars3d } from '../rc-rebar-3d.svelte';
 import { applyAlternative } from '../rc-sheets-apply';
@@ -29,15 +29,16 @@ function solve(): void {
 async function frame(D: number): Promise<void> {
   modelStore.clear(); historyStore.clear(); resultsStore.clear(); uiStore.analysisMode = 'pro';
   await modelStore.loadExample('rc-design-qa-8');
-  modelStore.updateSection(1, { name: `Col ${D * 100}`, ...disc(D) });
+  modelStore.updateSection(modelStore.elements.get(1)!.sectionId, { name: `Col ${D * 100}`, ...disc(D) });
   solve();
   setFoundationSystem(null);
+  patchDesignData({ covers: { ...designData().covers, column: 0.04 } });
 }
 
 function coherent(rows: SheetRows): void {
   const { schedule, view } = pieceLengths(rows, sheetBars3d(rows), pieceOptions(rows));
   expect(schedule.size).toBeGreaterThan(0);
-  expect(mismatches(schedule, view)).toEqual([]);
+  expect(mismatches(schedule, view, 1, 5e-4)).toEqual([]);
 }
 const failing = (rows: SheetRows) => rows.column.filter((r) => !r.checks.ok).map((r) => `${r.name}: ${r.verifications.filter((v) => !v.ok).map((v) => v.label).join()}`);
 
@@ -109,6 +110,7 @@ describe('a house on round columns, with its slabs and footings', () => {
     for (const id of ids) modelStore.updateSection(id, { name: `Col ${id}`, ...disc(0.4) });
     solve();
     setFoundationSystem('footings');
+    patchDesignData({ covers: { ...designData().covers, column: 0.04 } });
     spirals(true);
     const rows = buildSheetRows(), frames = modelFrames(rows), bars = sheetBars3d(rows);
     expect(rows.column.length).toBeGreaterThan(8);

@@ -304,7 +304,7 @@ describe('deflection (9.5.2.3)', () => {
 
 describe('registry', () => {
   it.each([['nsr10-c-2010', 'CO', nsr10Rules], ['ds60-2011', 'CL', ds60Rules]] as const)('%s resolves to its own rules', (code: SheetCode, country, rules) => {
-    expect(rulesFor(code).columnRow).toBe(rules.columnRow);
+    expect(rulesFor(code).beamLine).toBe(rules.beamLine);
     expect(SHEET_CODES[code]).toMatchObject({ country, maturity: 'provisional' });
     expect(sheetCodeOfOption(code)).toBe(code);
     expect(concreteClasses(code).length).toBeGreaterThan(5);

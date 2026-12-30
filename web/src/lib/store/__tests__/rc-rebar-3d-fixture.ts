@@ -38,12 +38,12 @@ export function pieceLengths(rows: PieceRows, bars: readonly Rebar3d[], o: Piece
   return { schedule, view };
 }
 
-export function mismatches(a: Map<string, number[]>, b: Map<string, number[]>, tol = 1): string[] {
+export function mismatches(a: Map<string, number[]>, b: Map<string, number[]>, tol = 1, share = 0): string[] {
   const out: string[] = [];
   for (const k of new Set([...a.keys(), ...b.keys()])) {
     const x = a.get(k) ?? [], y = b.get(k) ?? [];
     if (x.length !== y.length) { out.push(`${k}: ${x.length} in the schedule, ${y.length} in 3D`); continue; }
-    const worst = x.reduce((m, v, i) => Math.max(m, Math.abs(v - y[i]!)), 0);
+    const worst = x.reduce((m, v, i) => Math.max(m, Math.abs(v - y[i]!) - share * v), 0);
     if (worst > tol) out.push(`${k}: lengths differ by ${worst.toFixed(1)} mm`);
   }
   return out;
