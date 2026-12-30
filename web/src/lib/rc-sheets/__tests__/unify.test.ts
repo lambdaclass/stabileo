@@ -115,7 +115,7 @@ describe('a set of like members', () => {
 
 describe('which members can share', () => {
   const c = (key: string, over: Partial<ColumnRow> = {}): ColumnRow => ({
-    family: 'column', key, name: key, level: 'L1', b: 0.4, h: 0.4, length: 3, status: 'ok',
+    family: 'column', key, name: key, level: 'L1', b: 0.4, h: 0.4, length: 3, status: 'ok', demand: {} as ColumnRow['demand'],
     adopted: { corner: 16, nx: 1, dx: 16, ny: 1, dy: 16, tieDia: 6, tieSpacing: 0.2 }, ...over,
   }) as ColumnRow;
   const rows = (column: ColumnRow[]) => ({ line: [], column, slab: [], footing: [] });
@@ -124,6 +124,14 @@ describe('which members can share', () => {
     const items = unifyItems(rows([c('a'), c('b', { status: 'fail' }), c('c'), c('d', { level: 'L2' }), c('e', { b: 0.3 }), c('f', { status: 'none' })]), new Set(['c']));
     expect(items.map((it) => it.key)).toEqual(['a', 'd', 'e']);
     expect(new Set(items.map((it) => it.set)).size).toBe(3);
+  });
+
+  it('keeps round columns apart from square ones of their width, and spirals from ties', () => {
+    const demand = { round: true } as ColumnRow['demand'], ring = { corner: 16, nx: 0, dx: 16, ny: 0, dy: 16, ring: 8, tieDia: 8, tieSpacing: 0.1 };
+    const items = unifyItems(rows([c('a'), c('b', { demand, adopted: ring }), c('c', { demand, adopted: ring }), c('d', { demand, adopted: { ...ring, spiral: true } })]), new Set());
+    const [square, tied, too, wound] = items.map((it) => it.set);
+    expect(too).toBe(tied);
+    expect(new Set([square, tied, wound]).size).toBe(3);
   });
 
   it('one gives its bars to those like it on its level, failing ones included, never over what was set by hand', () => {
