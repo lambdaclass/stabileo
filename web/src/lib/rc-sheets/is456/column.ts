@@ -185,7 +185,7 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
     {
       title: 'rcSheets.g.interaction',
       steps: [
-        { label: 'rcSheets.is456.s.method', formula: 'εcu = 3.5 ‰ − 0.75·εmin (39.1); 0.36·fck·xu (38.1); σs by Fig. 23', value: '' },
+        { label: 'rcSheets.is456.s.method', formula: 'εcu = 3.5 ‰ − 0.75·εmin (39.1); C = ∫σc dA (Fig. 21); σs by Fig. 23', value: '' },
         { label: 'rcSheets.s.tuples', formula: (gov?.x.slender || gov?.y.slender) ? '(Pu, Mx + Max, My + May), M ≥ Pu·emin' : '(Pu, Mx, My) i · j, M ≥ Pu·emin', value: String(all.length) },
         { label: 'rcSheets.is456.s.emin', formula: 'emin = ℓ/500 + D/30 ≥ 20 mm (25.4)', value: `${fmt((gov?.x.emin ?? 0) * 1000, 0)} · ${fmt((gov?.y.emin ?? 0) * 1000, 0)} mm` },
         { label: 'rcSheets.s.rhoReq', formula: 'ρ = Asc/Ag (Pu, Mux, Muy)', value: `${fmt(ast / (Ag * 1e4) * 100, 2)} % → ${fmt(ast)} cm²`, ok: !impossible },
