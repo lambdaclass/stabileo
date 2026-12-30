@@ -116,11 +116,11 @@ export function rcSheetsWorkbook(rows: { beam: BeamRow[]; line?: LineLayout[]; c
     ribs.push([safeText(r.name), safeText(r.level ?? ''), `${cm(d.bw)} × ${cm(d.h)} · ${cm(d.hf)} · ${cm(d.spacing)}`, d.lines.length, r2(d.span.length), r2(d.mPos.value), r2(d.mNeg.value), r2(d.vu.value),
       `${a.bottom.count} Ø${a.bottom.dia}`, `${a.top.count} Ø${a.top.dia}`, a.stirrups ? `${a.stirrups.legs} Ø${a.stirrups.dia} c/${cm1(a.stirrups.spacing)}` : '—', stairBar(a.topping), ...decides(r), state(r.status)]);
   }
-  const lintels: WorkbookSheet['rows'] = [head, [name, level, 'b × h (cm)', 'ℓ (m)', 'Mu (kN·m)', 'Vu (kN)', tr('rcSheets.col.bottom'), tr('rcSheets.col.top'), tr('rcSheets.ribs.stirrups'), ratio, governs, status]];
+  const lintels: WorkbookSheet['rows'] = [head, [name, level, 'b × h (cm)', 'ℓ (m)', 'Mu (kN·m)', 'Vu (kN)', tr('rcSheets.col.bottom'), tr('rcSheets.col.top'), tr('rcSheets.line.kind.side'), tr('rcSheets.ribs.stirrups'), ratio, governs, status]];
   for (const w of rows.wall) for (const l of w.lintels ?? []) {
     const groups = (g: readonly { count: number; dia: number }[]) => g.filter((x) => x.count > 0).map((x) => `${x.count} Ø${x.dia}`).join(' + ') || '—';
     lintels.push([safeText(l.name), safeText(l.level ?? w.level ?? ''), `${cm(l.demand.b)} × ${cm(l.demand.h)}`, r2(l.demand.length), r2(Math.max(l.demand.span.pos.value, l.demand.negAny.value)), r2(l.demand.vu.value),
-      groups(l.adopted.bottom), groups(l.adopted.top), `${l.adopted.stirrups.legs} Ø${l.adopted.stirrups.dia} c/${cm1(l.adopted.stirrups.spacing)}`, ...decides(l), state(l.status)]);
+      groups(l.adopted.bottom), groups(l.adopted.top), sidesLabel(l.adopted.torsionLong, (v, d = 2) => v.toFixed(d)), `${l.adopted.stirrups.legs} Ø${l.adopted.stirrups.dia} c/${cm1(l.adopted.stirrups.spacing)}`, ...decides(l), state(l.status)]);
   }
   const notice = tr('rcSheets.testingNotice');
   return [

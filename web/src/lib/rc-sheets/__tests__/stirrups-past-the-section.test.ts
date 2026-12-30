@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { barArea } from '../bars';
 import type { BeamContext, BeamDemand, BeamRow } from '../beam-row';
 import { makeFmt } from '../format';
 import { is456Rules } from '../is456';
@@ -55,7 +56,8 @@ describe('TS 500: the longitudinal steel of torsion', () => {
     } as unknown as BeamDemand;
     const r = ts500Rules.beamRow(demand, context, undefined, f);
     expect(r.status).toBe('ok');
-    expect(r.adopted.torsionLong).toEqual({ count: 6, dia: 14 });
+    expect(r.adopted.torsionLong).toMatchObject({ count: 4, dia: 12, perSide: 2, faceLeast: 2 });
+    expect(4 * barArea(12) + 2 * r.adopted.torsionLong!.onFace!).toBeGreaterThanOrEqual(r.req.al);
     expect(r.adopted.stirrups).toEqual({ dia: 8, legs: 2, spacing: 0.075 });
     expect(r.req.stirrupPerLeg).toBeLessThan((Math.PI * 0.64) / 4 / 0.075);
   });

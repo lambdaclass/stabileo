@@ -172,7 +172,7 @@ export const columnRowForSet = (set: Aci08Set) => (d: ColumnDemand, c: ColumnCon
     headers: ['Pu', 'Mux', 'Muy', 'Vx', 'Vy'],
     rows: results.map((r, i) => {
       const { tuple } = evaluated[i]!, worst = Math.max(r.ratio, sh[i]?.x ?? 0, sh[i]?.y ?? 0);
-      return { combo: r.c.combo, values: [fmt(tuple.pu, 1), fmt(tuple.mx, 1), fmt(tuple.my, 1), fmt(r.c.vx ?? 0, 1), fmt(r.c.vy ?? 0, 1)], ratio: worst, ok: worst <= 1 + 1e-6 };
+      return { combo: r.c.combo, values: [fmt(tuple.pu, 1), fmt(tuple.mx, 1), fmt(tuple.my, 1), fmt(r.c.vx ?? 0, 1), fmt(r.c.vy ?? 0, 1)], ratio: worst, ok: worst <= 1 + 1e-6, state: { n: tuple.pu, mx: tuple.mx, my: tuple.my, ratio: r.ratio } };
     }),
   };
 
@@ -218,7 +218,7 @@ export const columnRowForSet = (set: Aci08Set) => (d: ColumnDemand, c: ColumnCon
   ];
 
   return {
-    family: 'column', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, cover: c.cover, demand: d,
+    family: 'column', key: d.key, mat: c.mat, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, cover: c.cover, demand: d,
     req: { rho: ast / (Ag * 1e4), ast, impossible, governing: gov?.c.combo ?? '', compressionDominated: !tension, barsTension: tension },
     proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : first.iterations,
     checks: { ratio, ok, area, spacingOk, tieOk, tieMax, crossties: { x: ct.x, y: ct.y, ...(a.confined && (a.confined.x > ct.x || a.confined.y > ct.y) ? { confined: a.confined } : {}), ...(ict.x + ict.y ? { inner: { x: ict.x, y: ict.y } } : {}) }, rhoOk, shearX, shearY },

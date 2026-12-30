@@ -10,6 +10,8 @@ import { nbrMat } from './nbr6118/basis';
 import * as nbr6118 from './nbr6118/biaxial';
 import { ts500Mat } from './ts500/basis';
 import * as ts500 from './ts500/biaxial';
+import { aci08Mat, aci08SetOf, reducedOf } from './aci318-08/basis';
+import * as aci08 from './aci318-08/biaxial';
 import type { ForceState, Materials, SheetCode } from './types';
 import { wallVerticalBars } from './wall-member';
 import type { WallRow } from './wall-row';
@@ -30,9 +32,6 @@ export interface Capacity {
 }
 
 const EC2: Partial<Record<SheetCode, Ec2Set>> = { 'en1992-1-1': EC2_SET, 'bs-en1992-1-1': UK_SET };
-const RECT = { 'ts500-2000': ts500, 'is456-2000': is456, 'nbr6118-2023': nbr6118 } as const;
-const isRect = (code: SheetCode): code is keyof typeof RECT => code in RECT;
-
 function kernelCapacity(s: PreparedSection, signed?: true): Capacity {
   const info = s.info();
   return {
@@ -57,11 +56,22 @@ function rayOn(points: ReadonlyArray<MomentPoint & { alpha: number }>, mx: numbe
   return Math.hypot(near.mx, near.my);
 }
 
-function rectCapacity(code: keyof typeof RECT, section: ts500.RectSection, mat: Materials): Capacity {
-  const read = code === 'ts500-2000' ? (() => { const t = ts500Mat(mat); return { limits: ts500.axialLimits(section, t), contour: (n: number) => ts500.contour(section, t, n) }; })()
-    : code === 'is456-2000' ? (() => { const t = is456Mat(mat); return { limits: is456.axialLimits(section, t), contour: (n: number) => is456.contour(section, t, n) }; })()
-    : (() => { const t = nbrMat(mat); return { limits: nbr6118.axialLimits(section, t), contour: (n: number) => nbr6118.contour(section, t, n) }; })();
-  const at = new Map<number, ReturnType<typeof read.contour>>();
+interface Reading { limits: AxialLimits; contour(n: number): Array<MomentPoint & { alpha: number }> }
+
+function readingOf(code: SheetCode, s: ts500.RectSection, mat: Materials): Reading | null {
+  if (code === 'ts500-2000') { const t = ts500Mat(mat); return { limits: ts500.axialLimits(s, t), contour: (n) => ts500.contour(s, t, n) }; }
+  if (code === 'is456-2000') { const t = is456Mat(mat); return { limits: is456.axialLimits(s, t), contour: (n) => is456.contour(s, t, n) }; }
+  if (code === 'nbr6118-2023') { const t = nbrMat(mat); return { limits: nbr6118.axialLimits(s, t), contour: (n) => nbr6118.contour(s, t, n) }; }
+  const set = aci08SetOf(code);
+  if (!set) return null;
+  const t = aci08Mat(mat, set);
+  return { limits: aci08.axialLimits(s, t), contour: (n) => aci08.contour(s, t, n) };
+}
+
+function rectCapacity(code: SheetCode, section: ts500.RectSection, mat: Materials): Capacity | null {
+  const read = readingOf(code, section, mat);
+  if (!read) return null;
+  const at = new Map<number, ReturnType<Reading['contour']>>();
   return {
     limits: read.limits,
     along(n, mx, my) {
@@ -108,8 +118,7 @@ export function columnCapacity(row: ColumnRow, code: SheetCode): Capacity | null
   const set = EC2[code];
   if (set) return ec2ColumnCapacity(row, row.mat, set);
   const bars = columnBars(row, row.adopted, row);
-  if (isRect(code)) return rectCapacity(code, { b: row.b, h: row.h, bars }, row.mat);
-  return kernelCapacity(prepareSection({ kind: 'rect', b: row.b, h: row.h }, bars, { ...row.mat, edition: CIRSOC201_DESIGN_EDITION }));
+  return rectCapacity(code, { b: row.b, h: row.h, bars }, row.mat) ?? kernelCapacity(prepareSection({ kind: 'rect', b: row.b, h: row.h }, bars, { ...row.mat, edition: CIRSOC201_DESIGN_EDITION }));
 }
 
 /** A wall in its own plane: the moment is about the axis across its thickness, so it is `my` of a length × thickness section. */
@@ -126,8 +135,8 @@ export function wallCapacity(row: WallRow, code: SheetCode): Capacity | null {
       along: (n) => momentCapacity(n, shape, layers, m)?.mrd ?? null,
     };
   }
-  if (isRect(code)) return rectCapacity(code, { b: row.length, h: row.thickness, bars }, row.mat);
-  return kernelCapacity(prepareSection({ kind: 'rect', b: row.length, h: row.thickness }, bars, { ...row.mat, edition: CIRSOC201_DESIGN_EDITION }));
+  const old = aci08SetOf(code), h = old ? reducedOf(aci08Mat(row.mat, old), row.thickness) : row.thickness;
+  return rectCapacity(code, { b: row.length, h, bars }, row.mat) ?? kernelCapacity(prepareSection({ kind: 'rect', b: row.length, h: row.thickness }, bars, { ...row.mat, edition: CIRSOC201_DESIGN_EDITION }));
 }
 
 export const pierCapacity = (s: PierSection): Capacity =>

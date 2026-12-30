@@ -7,6 +7,12 @@ import { developedLength, shapeWeight } from '../shape';
 import {
   faceHoldsTorsion, facesAtLeast, flexuralCage, holdsSkin, lessArea, perimeterBars, settled, sideBarsPlaced, sideLevels, sideOffset, sideStress, sidesLabel, torsionOnFace, torsionSteelHeld, webOf, withTorsionShare,
 } from '../side-bars';
+import type { LineCode } from '../beam-line';
+import { EC2_SET } from '../ec2/basis';
+import { ec2LineCode } from '../ec2/beam-line';
+import { NBR6118_LINE } from '../nbr6118';
+import { spanLineCheck } from '../span-line-adoption';
+import { TS500_LINE } from '../ts500';
 import type { BeamAdopted } from '../types';
 
 const DIAS = [8, 10, 12, 16, 20, 25];
@@ -175,5 +181,32 @@ describe('side bars along a line', () => {
   it('leave out a span with none, and give each of the others its own mark', () => {
     const { sides } = lineSides([span(), span({ bars: { count: 0, dia: 10, perSide: 0, onFace: 2 } }), span()], rules(), marks());
     expect(sides.map((s) => [s.span, s.mark])).toEqual([[0, 'S1'], [2, 'S2']]);
+  });
+});
+
+describe('a span\'s own bars against its line\'s', () => {
+  const own = (torsionLong?: BeamAdopted['torsionLong']) => cage({ torsionLong });
+  it('differ when their side bars do, and not by how the faces\' share is written', () => {
+    expect(spanLineCheck(own({ count: 4, dia: 10, perSide: 2, onFace: 1.2 }), own({ count: 4, dia: 10, perSide: 2, onFace: 1.3 }))).toBeNull();
+    expect(spanLineCheck(own({ count: 6, dia: 10, perSide: 3 }), own({ count: 4, dia: 10, perSide: 2 }))).not.toBeNull();
+    expect(spanLineCheck(own({ count: 4, dia: 12, perSide: 2 }), own({ count: 4, dia: 10, perSide: 2 }))).not.toBeNull();
+    expect(spanLineCheck(own({ count: 0, dia: 10, perSide: 0, onFace: 2 }), own())).toBeNull();
+  });
+});
+
+describe('the bond of a bar by its height in the member', () => {
+  const poor = (code: LineCode, h: number, ys: number[]) => ys.map((y) => code.poorAt!(h, y));
+  it('EN 1992-1-1, Figure 8.2: poor over 250 mm, and in a member over 600 mm only in its top 300 mm', () => {
+    const code = ec2LineCode(EC2_SET);
+    expect(poor(code, 0.5, [0.2, 0.25, 0.26, 0.45])).toEqual([false, false, true, true]);
+    expect(poor(code, 0.9, [0.3, 0.6, 0.61, 0.85])).toEqual([false, false, true, true]);
+  });
+  it('NBR 6118, 9.3.2.1: poor over 300 mm, and from 600 mm deep only in its top 300 mm', () => {
+    expect(poor(NBR6118_LINE, 0.5, [0.2, 0.3, 0.31, 0.45])).toEqual([false, false, true, true]);
+    expect(poor(NBR6118_LINE, 0.9, [0.4, 0.6, 0.61, 0.85])).toEqual([false, false, true, true]);
+  });
+  it('TS 500, 9.1.2: poor in the upper half and within 300 mm of the top', () => {
+    expect(poor(TS500_LINE, 0.5, [0.2, 0.25, 0.26, 0.45])).toEqual([false, false, true, true]);
+    expect(poor(TS500_LINE, 0.9, [0.4, 0.6, 0.61, 0.85])).toEqual([false, false, true, true]);
   });
 });
