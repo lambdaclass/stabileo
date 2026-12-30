@@ -35,7 +35,7 @@ const BOLTS: Required<BoltLayoutChoice> = {
   shearPlanes: 2, deformationConsidered: true,
 };
 
-const WELD: Required<WeldInput> = {
+const WELD: Required<Omit<WeldInput, 'code'>> = {
   legMm: 6, lengthMm: 200, runs: 2, fexxMPa: 480, thickerPartMm: 12,
   thinnerPartMm: 8, process: 'manual', loading: 'other', demandKN: 150,
 };

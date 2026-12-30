@@ -15,16 +15,18 @@ import { ACI_SLAB_PLAN, CIRSOC_SLAB_PLAN, type SlabPlanCode } from '../slab-plan
 import { bentBarMandrel, standardHook } from '../../codes/cirsoc201/bar-geometry';
 import { compressionLapMm, deriveCompressionDevelopment, deriveHookedDevelopment } from '../../codes/cirsoc201/anchorage';
 import { mainBarCoverMm } from '../../codes/cirsoc201/cover';
-import { crackedInertia, effectiveInertia } from '../../codes/cirsoc201/effective-inertia';
-import { aciDeflection, ec2Deflection, is456Deflection, nbr6118Deflection, ts500Deflection, withBeamDeflection, withSlabDeflection, type DeflectionCode, type DeflectionMechanics } from '../deflection';
-import { ec2Rules, ukRules } from '../ec2';
+import { aciDeflection, ec2Deflection, is456Deflection, nbr6118Deflection, ts500Deflection, withBeamDeflection, withSlabDeflection, type DeflectionCode } from '../deflection';
+import { ceRules, ec2Rules, ntcCited, ntcRules, ukRules } from '../ec2';
 import { ts500Rules } from '../ts500';
 import { is456Rules } from '../is456';
 import { nbr6118Rules } from '../nbr6118';
+import { bnbcRules, ds60Rules, e060Rules, nsr10Rules, ntc23Rules, sni2847Rules } from '../aci318-08';
+import { BNBC_SET, DS60_SET, E060_SET, NSR10_SET, NTC23_SET, SNI2847_SET } from '../aci318-08/basis';
 import type { SheetCode } from '../types';
 import { withCriterion } from '../criteria';
 import { ACI_BENDS } from '../bars';
 import type { BendRules } from '../shape';
+import { MECHANICS } from './members/mechanics';
 
 export interface SheetRules {
   beamRow: typeof beamRow;
@@ -71,9 +73,6 @@ export const ACI_FOOTING_ANCHORAGE: FootingAnchorage = {
 const aciRules: SheetRules = { beamRow, beamLine, columnRow: columnRowFor(ACI_COLUMN), slabRow: slabRowFor(ACI_SLAB_ROW), wallRow: (d, c, a, fmt) => wallRow(d, c, a, fmt, 'aci318-19'), punchingRow, footingRow: footingRowFor({ ...ACI_ONE_WAY, anchorage: ACI_FOOTING_ANCHORAGE }), slabPlan: ACI_SLAB_PLAN, seismic: true, bends: ACI_BENDS, piers: true };
 const cirsocRules: SheetRules = { ...aciRules, wallRow, beamRow: (d, c, a, fmt) => beamRow(d, { ...c, course: true }, a, fmt), beamLine: (rows, c, a, fmt) => beamLine(rows, { ...c, course: true }, a, fmt, CIRSOC_2025_LINE), columnRow: columnRowFor(CIRSOC_COLUMN), slabRow: slabRowFor(CIRSOC_SLAB_ROW), footingRow: footingRowFor({ ...CIRSOC_ONE_WAY, anchorage: CIRSOC_FOOTING_ANCHORAGE }), slabPlan: CIRSOC_SLAB_PLAN, bends: CIRSOC_BENDS, coverTable: { mainBarMm: mainBarCoverMm }, swayFloor: true };
 
-/** The cracked section and Bischoff's effective inertia, which every code's deflection reads through here. */
-const MECHANICS: DeflectionMechanics = { crackedInertia, effectiveInertia };
-
 /** A code's beam and slab rows with their deflection checked (`deflection.ts`). */
 const withDeflection = (r: SheetRules, code: DeflectionCode): SheetRules =>
   ({ ...r, beamRow: withBeamDeflection(r.beamRow as never, code) as typeof beamRow, slabRow: withSlabDeflection(r.slabRow as never, code) as typeof slabRow });
@@ -83,9 +82,17 @@ const RULES: Record<SheetCode, SheetRules> = {
   'aci318-19': withDeflection(aciRules, aciDeflection(MECHANICS, 'aci')),
   'en1992-1-1': withDeflection(ec2Rules, ec2Deflection(MECHANICS)),
   'bs-en1992-1-1': withDeflection(ukRules, ec2Deflection(MECHANICS, { ldMaxK: 40 })),
+  'ce2021-concrete': withDeflection(ceRules, ec2Deflection(MECHANICS)),
+  'ntc2018-concrete': ntcCited(withDeflection(ntcRules, ec2Deflection(MECHANICS))),
   'ts500-2000': withDeflection(ts500Rules, ts500Deflection(MECHANICS)),
   'is456-2000': withDeflection(is456Rules, is456Deflection(MECHANICS)),
   'nbr6118-2023': withDeflection(nbr6118Rules, nbr6118Deflection(MECHANICS)),
+  'nsr10-c-2010': withDeflection(nsr10Rules, aciDeflection(MECHANICS, NSR10_SET)),
+  'ds60-2011': withDeflection(ds60Rules, aciDeflection(MECHANICS, DS60_SET)),
+  'e060-2009': withDeflection(e060Rules, aciDeflection(MECHANICS, E060_SET)),
+  'ntc-concreto-2023': withDeflection(ntc23Rules, aciDeflection(MECHANICS, NTC23_SET)),
+  'bnbc2020-concrete': withDeflection(bnbcRules, aciDeflection(MECHANICS, BNBC_SET)),
+  'sni2847-2019': withDeflection(sni2847Rules, aciDeflection(MECHANICS, SNI2847_SET)),
 };
 
 export const rulesFor = (code: SheetCode): SheetRules => RULES[code];

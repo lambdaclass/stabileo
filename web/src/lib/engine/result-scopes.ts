@@ -46,6 +46,9 @@ export interface ResultScopes {
 /** A combination a code wrote for service: a service envelope's, never a design's (`codes/families/origin.ts`). */
 export const isServiceCombination = (c: { origin?: { purpose: string } }): boolean => c.origin?.purpose === 'service';
 
+/** A combination a code wrote and nobody has edited since (`CombinationOrigin.edited`). */
+export const codeWritten = (c: { origin?: { code?: string; edited?: boolean } }): boolean => !!c.origin && !c.origin.edited;
+
 /**
  * A combination by SRSS or ABS (`combination-methods.ts`): each quantity a magnitude, without a
  * sign, and not a state of the structure. It is listed with its own results and diagrams, and

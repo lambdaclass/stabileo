@@ -11,6 +11,7 @@
   import { isUnreviewedAiDraft, provenanceDay } from '../lib/model/provenance';
   import DraftingAids from './viewport/DraftingAids.svelte';
   import { planDraw } from '../lib/store/plan-draw.svelte';
+  import FailuresBar from './pro/FailuresBar.svelte';
 
   let showProvenance = $state(false);
 
@@ -126,6 +127,7 @@
     <span class="status-label">{t('status.selection')}:</span>
     <span class="status-value">{getSelectionText()}</span>
   </div>
+  {#if uiStore.appMode === 'pro'}<FailuresBar />{/if}
   {#if uiStore.analysisMode === 'pro' && (planDraw.active || uiStore.planView3D)}
     <div class="status-item"><DraftingAids /></div>
   {/if}

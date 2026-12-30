@@ -124,12 +124,13 @@
   dd { margin: 0; font-family: var(--st-mono); font-variant-numeric: tabular-nums; }
   .warn {
     margin: 0.2rem 0 0; padding: 0.3rem 0.4rem;
-    /* Fill and rule frozen: `#e0444a` is `conflicted: 0xe0444a` in the 3-D scene and the
+    /* Fill frozen: `#e0444a` is `conflicted: 0xe0444a` in the 3-D scene and the
        0.14 fill is that same hue, so they move together or not at all. The SENTENCE takes
        `--st-text`, which is the trade `FootingMatPhysicalPanel` measured — a status hue as
        body text costs more contrast than it buys. */
-    background: rgba(224, 68, 74, 0.14); border-left: 2px solid #e0444a;
+    background: rgba(224, 68, 74, 0.14);
     color: var(--st-text); font-size: 0.72rem; line-height: 1.35;
+    border-radius: var(--st-radius);
   }
   .actions { display: flex; gap: 0.35rem; flex-wrap: wrap; }
   .actions button {

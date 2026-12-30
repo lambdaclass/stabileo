@@ -1,5 +1,6 @@
 import { check, type CheckLine, type SheetCode } from './types';
 import { withCriterion } from './criteria';
+import { aci08SetOf } from './aci318-08/basis';
 import type { BeamRow } from './beam-row';
 import { couplingBeamDesign } from '../engine/design/special/coupling-beam';
 import { barArea } from './bars';
@@ -21,7 +22,7 @@ const OPENING_BAR_MM = 16;
 export function openingBars(code: SheetCode, curtains: 1 | 2, diameters: readonly number[], extend: number): OpeningBars {
   const sorted = [...diameters].sort((a, b) => a - b);
   const dia = sorted.find((d) => d >= OPENING_BAR_MM) ?? sorted[sorted.length - 1] ?? OPENING_BAR_MM;
-  const clause = ACI_LIKE.has(code) ? '§11.7.5.1' : withCriterion('ACI 318-19 §11.7.5.1');
+  const clause = ACI_LIKE.has(code) ? '§11.7.5.1' : aci08SetOf(code)?.ref('14.3.7') ?? withCriterion('ACI 318-19 §11.7.5.1');
   return { perSide: curtains === 2 ? 2 : 1, dia, extend: Math.max(extend, 0.6), clause };
 }
 

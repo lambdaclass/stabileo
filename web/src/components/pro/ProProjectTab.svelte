@@ -592,7 +592,7 @@
     gap: 0.2rem;
     margin: 0 0 0.4rem 0.75rem;
     padding-left: 0.55rem;
-    border-left: 2px solid var(--st-hair-strong);
+    border-left: 1px solid var(--st-hair-strong);
   }
 
   .pp-group-label {
@@ -655,7 +655,7 @@
     border: 1px solid var(--st-hair-strong);
     border-radius: 3px;
     font-family: var(--st-mono);
-    font-size: 0.58rem;
+    font-size: 0.62rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--st-text-3);

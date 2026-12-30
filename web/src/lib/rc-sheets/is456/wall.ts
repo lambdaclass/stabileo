@@ -1,8 +1,9 @@
-import { grownWallMesh, wallCurtainLayout, wallStripDepth } from '../wall-curtain-layout';
-import { wallBoundaryFits, wallEndStrips, wallVerticalBars } from '../wall-member';
+import { wallCurtainLayout, wallStripDepth } from '../wall-curtain-layout';
+import { settleWall } from '../wall-proposal';
+import { wallEndStrips, wallVerticalBars } from '../wall-member';
 import { barArea, roundDown } from '../bars';
 import type { Fmt } from '../format';
-import { boundaryBars, nextWallBar, wallLabel, wallShearGoverning, WALL_BASE_FORMULA, type WallContext, type WallDemand, type WallRow } from '../wall-row';
+import { wallLabel, wallShearGoverning, WALL_BASE_FORMULA, type WallContext, type WallDemand, type WallRow } from '../wall-row';
 import { check, ratioOf, type CheckLine, type ComboTable, type Step, type StepGroup, type WallAdopted, isGenerous } from '../types';
 import { is456Mat, lapOf, type Is456Mat } from './basis';
 import { axialLimits, capacityAt, type RectSection } from './biaxial';
@@ -77,29 +78,14 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
   const probe = evaluate(d, c, t, { vertical: { diameter: c.barDia, spacing: 0.2 }, horizontal: { diameter: c.barDia, spacing: 0.2 }, curtains });
   const mins = (a: WallAdopted) => ({ v: minima(t, a.vertical.diameter).v, h: minima(t, a.horizontal.diameter).h });
   const m0 = minima(t, c.barDia);
-  let a: WallAdopted = {
+  const start: WallAdopted = {
     vertical: meshFor(c.barDia, Math.max(m0.v, slender ? 0 : probe.rhoTShear)),
     horizontal: meshFor(c.barDia, Math.max(m0.h, probe.rhoTShear)), curtains,
   };
-  let iterations = 0;
-  let e = evaluate(d, c, t, a);
-  const boundaries = boundaryBars(c.diameters).flatMap((diameter) => [2, 4, 6, 8, 10, 12].map((count) => ({ count, diameter })))
-    .sort((p, q) => p.count * barArea(p.diameter) - q.count * barArea(q.diameter));
-  const enough = (x: Eval, ad: WallAdopted) => x.rhoL >= mins(ad).v - 1e-9 && x.rhoT >= mins(ad).h - 1e-9;
-  while (iterations < 12) {
-    if (e.pm.every(ok1) && e.out.every(ok1) && e.shear.every(ok1) && enough(e, a)) break;
-    iterations++;
-    if (!e.pm.every(ok1)) {
-      const cur = a.boundary ? a.boundary.count * barArea(a.boundary.diameter) : 0;
-      const next = boundaries.find((b) => b.count * barArea(b.diameter) > cur + 1e-9 && wallBoundaryFits(d.length, d.thickness, c.cover, { ...a, boundary: b }));
-      a = next ? { ...a, boundary: next } : { ...a, vertical: { ...a.vertical, spacing: roundDown(Math.max(0.075, a.vertical.spacing - 0.025)) } };
-    }
-    const shearShort = !e.shear.every(ok1);
-    if (!e.outV.every(ok1) || e.rhoL < mins(a).v - 1e-9 || (shearShort && !slender && e.rhoL <= e.rhoT)) a = a.vertical.spacing > 0.1 + 1e-9 ? { ...a, vertical: { ...a.vertical, spacing: roundDown(a.vertical.spacing - 0.025) } } : grownWallMesh(d.thickness, c.cover, a, 'vertical', nextWallBar(c.diameters, a.vertical.diameter));
-    if (shearShort || !e.outH.every(ok1) || e.rhoT < mins(a).h - 1e-9) a = a.horizontal.spacing > 0.1 + 1e-9 ? { ...a, horizontal: { ...a.horizontal, spacing: roundDown(a.horizontal.spacing - 0.025) } } : grownWallMesh(d.thickness, c.cover, a, 'horizontal', nextWallBar(c.diameters, a.horizontal.diameter));
-    e = evaluate(d, c, t, a);
-  }
-  const proposed = a;
+  const { a: proposed, e, iterations } = settleWall(d, c, start, (a) => evaluate(d, c, t, a), (x, a) => ({
+    inPlane: !x.pm.every(ok1), vertical: !x.outV.every(ok1) || x.rhoL < mins(a).v - 1e-9 || (!x.shear.every(ok1) && !slender && x.rhoL <= x.rhoT),
+    horizontal: !x.shear.every(ok1) || !x.outH.every(ok1) || x.rhoT < Math.max(mins(a).h, x.rhoTShear) - 1e-9,
+  }));
   const ad = adopted ?? proposed;
   const ev = adopted ? evaluate(d, c, t, ad) : e;
   const need = mins(ad);
@@ -127,7 +113,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     headers: ['Pu', 'Mu', 'Vu', 'Mv', 'Mh'],
     rows: d.combos.map((k, i) => {
       const ratio = Math.max(ev.pm[i] ?? 0, ev.shear[i] ?? 0, ev.out[i] ?? 0);
-      return { combo: k.combo, values: [fmt(k.pu, 1), fmt(k.mu, 1), fmt(k.vu, 1), fmt(k.muV, 1), fmt(k.muH, 1)], ratio, ok: ratio <= 1 + 1e-6 };
+      return { combo: k.combo, values: [fmt(k.pu, 1), fmt(k.mu, 1), fmt(k.vu, 1), fmt(k.muV, 1), fmt(k.muH, 1)], ratio, ok: ratio <= 1 + 1e-6, state: { n: k.pu, mx: 0, my: Math.abs(k.mu), ratio: ev.pm[i] ?? 0 } };
     }),
   };
   const boundaryLabel = ad.boundary && ad.boundary.count > 0 ? `${ad.boundary.count} Ø${ad.boundary.diameter}` : '—';
@@ -170,7 +156,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
   ];
 
   return {
-    family: 'wall', key: d.key, name: d.name, level: d.level, length: d.length, height: d.height, thickness: d.thickness, demand: d,
+    family: 'wall', key: d.key, mat: c.mat, name: d.name, level: d.level, length: d.length, height: d.height, thickness: d.thickness, demand: d,
     req: { rhoL: need.v, rhoT: Math.max(need.h, ev.rhoTShear), sMaxV: sMax, sMaxH: sMax, curtains, boundary: proposed.boundary ? `${proposed.boundary.count} Ø${proposed.boundary.diameter}` : '—' },
     proposed, adopted: ad, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, verifications, combos,
     utilization: Math.max(0, ...ev.pm, ...ev.shear, ...ev.out),

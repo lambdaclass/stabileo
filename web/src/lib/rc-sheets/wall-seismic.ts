@@ -23,6 +23,8 @@ export interface WallSeismic {
   twoCurtains: boolean;
   /** Largest extreme-fibre compression of the gross section, MPa, and whether it calls for special boundary elements. */
   sigma: number; special: boolean;
+  /** Read from that stress and not from the neutral axis (E.060 21.9.7.5, a wall with openings). */
+  byStress?: true;
   /** Neutral axis depth of the governing combination, m. */
   c: number;
   /** From each end, m: the special boundary element, or the zone of edge ties. */

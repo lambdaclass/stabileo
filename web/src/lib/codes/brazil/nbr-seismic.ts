@@ -7,6 +7,7 @@ import { nbrStorage } from './nbr-loads';
 import { NBR_15421 } from './refs';
 import { invalidField } from '../families/code-input-guard';
 import { CUP, IMPORTANCE, PERIOD, distributionK, findSystem, nbrSpectrum, responseCoefficient, sa, storeyForces, zoneOf, type NbrSpectrum, type SystemRow } from './nbr-spectrum';
+import { governingAxis } from '../families/governing-axis';
 
 export const STORAGE_SHARE = 0.25;
 export const ACCIDENTAL = 0.05;
@@ -136,7 +137,7 @@ export function planNbrSeismic(input: LoadPlanInput, levels: LevelMass[], sink: 
   if (input.seismic.modal !== undefined) sink.unsupportedKeys.push(msg('loads.nbr.seismic.note.modalIgnored'));
   sink.unsupportedKeys.push(msg('loads.nbr.seismic.note.notCovered'));
 
-  const main = (dirs.x ? byAxis.x : byAxis.y)!;
+  const main = governingAxis(byAxis, (a) => a.v);
   const nbr: NbrDetail = { spectrum: spec, importance, hn, byAxis };
   const detail: NbrPlanDetail = { source: 'manual', stories: [], c: main.v / W, t: main.t, ta: main.ta, r: main.r, nbr };
   out.seismicWeight = derived(W, [NBR_15421('9.1')], 'kN');

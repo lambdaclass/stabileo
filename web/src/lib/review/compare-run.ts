@@ -4,6 +4,7 @@
  * weighed. The canvas, its undo history and the steel sheet on screen are put back when it ends; an
  * option starts from the canvas's history and keeps nothing another option read or changed.
  */
+import { combinationsHold } from '../store/combination-gaps.svelte';
 import { nextTurn } from '../utils/page-turn';
 import { modelStore } from '../store/model.svelte';
 import { tabManager } from '../store/tabs.svelte';
@@ -147,7 +148,7 @@ async function sizeOption(pace: Pace): Promise<Pick<OptionResult, 'code' | 'wors
   if (run.stopped === 'solveFailed') return { ...none, code, unsized: 'solveFailed' };
   const coverage = steelCoverage(run.sheet);
   const failing = run.sheet.groups.filter((g) => g.verdict === 'fail').map((g) => g.sectionName);
-  const converged = run.stopped === 'verified' && coverage.fail === 0 && coverage.pending === 0;
+  const converged = run.stopped === 'verified' && coverage.fail === 0 && coverage.pending === 0 && !combinationsHold();
   const worst = converged ? Math.max(0, ...run.sheet.groups.map((g) => g.ratio ?? 0)) : null;
   return { code, worst, converged, unresolved: [...new Set(failing)], pending: coverage.pending };
 }

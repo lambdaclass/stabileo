@@ -5,6 +5,7 @@
   section after charring. Every value that comes from a product or a fire code is stated here.
 -->
 <script lang="ts">
+  import InfoTip from '../../../InfoTip.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import { fireChecks, fireSettings, patchFire } from '../../../../lib/store/fire';
   import type { ConcreteFireKind } from '../../../../lib/engine/design/fire/fire';
@@ -50,7 +51,7 @@
 </script>
 
 <div class="sf" data-testid="fire-editor">
-  <p class="muted">{t('fire.ui.lead')}</p>
+  <h4 class="pk-title">{t('desk.tab.fire')}<InfoTip text={t('fire.ui.lead')} /></h4>
   <div class="sf-form">
     <label>{t('fire.ui.rating')}
       <select value={String(fs.rMinutes ?? '')} onchange={(e) => patchFire({ rMinutes: num(e.currentTarget.value) })} data-testid="fire-rating">

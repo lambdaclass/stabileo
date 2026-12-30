@@ -7,7 +7,7 @@ import { reinforcementSheets } from '../features';
 import type * as THREE from 'three';
 import type { ViewCategory } from '../store/view-categories.svelte';
 
-interface Host { scene: THREE.Scene; redraw: () => void }
+interface Host { scene: THREE.Scene; redraw: () => void; /** The camera in use and the canvas it draws on. */ eye?: () => { camera: THREE.Camera; canvas: HTMLElement } }
 
 let host = $state<Host | null>(null);
 let solo = $state(false);

@@ -1,0 +1,11 @@
+[Unit]
+Description=SQL dump of the Stabileo database to object storage
+After=postgresql.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+TimeoutStartSec=30min
+User=postgres
+EnvironmentFile=/etc/stabileo/sql-dump.env
+ExecStart=/usr/local/bin/stabileo-sql-dump.sh

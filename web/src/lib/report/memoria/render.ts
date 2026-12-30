@@ -22,7 +22,7 @@ export interface RenderContext {
 
 const textOrDiagnostic = (s: string, c: RenderContext) => s.startsWith('diag.') ? c.tr(s) : s;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const CODE_NAME: Record<string, string> = { 'cirsoc-201': 'CIRSOC 201', 'cirsoc-301': 'CIRSOC 301', 'cirsoc-601': 'CIRSOC 601', 'cirsoc-303': 'CIRSOC 303', 'en-1999-1-1': 'EN 1999-1-1', 'aisc-360': 'AISC 360', 'cirsoc-101': 'CIRSOC 101', 'cirsoc-102': 'CIRSOC 102', 'cirsoc-103': 'INPRES-CIRSOC 103', 'inpres-cirsoc-103-ii': 'INPRES-CIRSOC 103 II', 'inpres-cirsoc-103-iii': 'INPRES-CIRSOC 103 III', 'nds': 'NDS', 'en-1993-1-2': 'EN 1993-1-2', 'fema-356': 'FEMA 356', 'aci-318': 'ACI 318', 'en-1992-1-1': 'EN 1992-1-1', 'bs-en-1992-1-1': 'BS EN 1992-1-1', 'en-1993-1-1': 'EN 1993-1-1', 'bs-en-1993-1-1': 'BS EN 1993-1-1', 'ts-500': 'TS 500' };
+const CODE_NAME: Record<string, string> = { 'cirsoc-201': 'CIRSOC 201', 'cirsoc-301': 'CIRSOC 301', 'cirsoc-302': 'CIRSOC 302', 'cirsoc-601': 'CIRSOC 601', 'cirsoc-303': 'CIRSOC 303', 'nch-427-2': 'NCh 427/2', 'is-801': 'IS 801', 'nbr-14762': 'ABNT NBR 14762', 'nbr-7190': 'ABNT NBR 7190-1', 'inpres-cirsoc-103-iv': 'INPRES-CIRSOC 103 Parte IV', 'en-1999-1-1': 'EN 1999-1-1', 'aisc-360': 'AISC 360', 'cirsoc-101': 'CIRSOC 101', 'cirsoc-102': 'CIRSOC 102', 'cirsoc-103': 'INPRES-CIRSOC 103', 'inpres-cirsoc-103-ii': 'INPRES-CIRSOC 103 II', 'inpres-cirsoc-103-iii': 'INPRES-CIRSOC 103 III', 'nds': 'NDS', 'en-1993-1-2': 'EN 1993-1-2', 'fema-356': 'FEMA 356', 'aci-318': 'ACI 318', 'en-1992-1-1': 'EN 1992-1-1', 'bs-en-1992-1-1': 'BS EN 1992-1-1', 'en-1993-1-1': 'EN 1993-1-1', 'bs-en-1993-1-1': 'BS EN 1993-1-1', 'ts-500': 'TS 500' };
 /** References of the project's own, named in the memoria's language. */
 const OWN_CODES = new Set(['timber-fire', 'project-fire-table', 'slab-column-joint']);
 const EDITION_NAME = new Map(CODE_EDITIONS.map((e) => [e.code, e.name]));
@@ -142,6 +142,7 @@ export function renderMemoriaHtml(m: MemoriaInput, chosen: ReadonlySet<ChapterId
   const a = m.actions, b = a.basis;
   add('actions', table([c.tr('memo.act.case'), c.tr('memo.act.type'), c.tr('memo.act.loads')], a.cases.map((x) => [esc(x.name), esc(x.type), String(x.loads)]))
     + (a.combinations.length ? `<h3>${esc(c.tr('memo.act.combinations'))}</h3>` + table([c.tr('memo.act.combination'), c.tr('memo.act.expression')], a.combinations.map((x) => [esc(x.name), esc(x.expression)])) : '')
+    + (a.unproven ? `<p class="s-warn" data-unproven><b>${esc(a.unproven)}</b></p>` : '')
     + (b ? `<h3>${esc(c.tr('memo.act.basis'))}</h3>`
       + table([c.tr('memo.act.factor'), c.tr('memo.ficha.value'), c.tr('memo.act.origin'), c.tr('memo.ficha.source')],
         Object.entries(b.factors).map(([k, v]) => [esc(c.tr(`memo.act.f.${k}`)), `${num(v.value, 2)} ${esc(v.unit ?? '')}`, esc(c.tr(`memo.act.origin.${v.origin}`)) + (v.assumption ? `<br><span class="muted">${esc(c.msg(v.assumption))}</span>` : ''), esc(v.refs.map(clauseRef).join('; '))]))

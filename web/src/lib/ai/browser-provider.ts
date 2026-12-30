@@ -15,7 +15,8 @@ import { accessToken, renewSession } from '../api/client';
 import { aiService, serviceBaseUrl } from './service.svelte';
 import { axesStore } from '../axes/axes.svelte';
 import { OPENROUTER_MODELS, type AiCredentials } from './keys.svelte';
-import { t } from '../i18n';
+import { t, tp } from '../i18n';
+import { PLANE_PROTOCOL } from './capabilities/protocol';
 import { projectAids, type ProjectAids } from './project-aids';
 import type { AppCommandDoc } from './capabilities/app-tool';
 import { withReadableSites } from './capabilities/readable-sites';
@@ -30,6 +31,8 @@ import {
   checkListLen,
   MAX_LIST_LEN,
   outcomeFromText,
+  textAsksToRun,
+  ofOtherDimension,
   outcomeFromToolCall,
   promptLabel,
   sanitizeLocale,
@@ -299,10 +302,14 @@ export async function interpretResults(
   };
 }
 
+const SPACE_ONLY: ReadonlySet<ToolOutcome['kind']> = new Set(['generated', 'building', 'bridge', 'system']);
+
 function inMode(outcome: ToolOutcome, mode: AnalysisMode): ToolOutcome {
   if (outcome.kind === 'snapshot' && isSpaceProtocol(outcome.snapshot.analysisMode) !== isSpaceProtocol(mode)) {
     throw new AiActionError(t(isSpaceProtocol(mode) ? 'ai.err.planarInSpace' : 'ai.err.spaceInPlane'));
   }
+  const planeTruss = outcome.kind === 'generated' && outcome.spec.generator === 'truss';
+  if (SPACE_ONLY.has(outcome.kind) && !planeTruss && !isSpaceProtocol(mode)) throw new AiActionError(t('ai.err.spaceInPlane'));
   return outcome;
 }
 
@@ -377,6 +384,8 @@ export async function editPlanReading(creds: AiCredentials, digest: string, requ
 
 const isPlainObjectValue = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
+const OFF_XY_NOTE = 'The model on the canvas is a 2D one drawn in the {plane} plane. You can read it and answer about it, but you have no tool that edits it there: if a change is asked, say so in one sentence; if a new structure is asked, build it, which replaces this one.';
+
 /** A tool call the app could not use is sent back once with what was wrong, before the person sees an error. */
 export const TOOL_FIX_RETRY = 'Correct that call and send it again: fix exactly what the app reported and keep everything else as it was.';
 
@@ -431,8 +440,12 @@ export async function buildModel(
   const said = buildConversation(description, messages, solverDiagnostics, opts.images);
   const mayAskScope = opts.mayAskScope === true && current !== undefined && !intent;
   const note = intent ? MODE_NOTE[intent] : mayAskScope ? SCOPE_NOTE : opts.keepsScope && current !== undefined ? SCOPE_KEPT_NOTE[opts.keepsScope] : '';
-  const conversation = note ? said.map((m, i) => (i === said.length - 1 ? { ...m, content: `${m.content}\n\n${note}` } : m)) : said;
-  const tools = intent === 'ask' ? [] : toolsFor(toolDefinitions(mode, current !== undefined, pro, aids, commands), intent, mayAskScope, opts.detached === true);
+  // The tools write a plane model in XY: one drawn in another plane is read and answered about, or replaced, never edited.
+  const offXY = planeOffXY(mode, current);
+  if (offXY && intent === 'modify') throw new AiActionError(tp('ai.err.planeNotXY', { plane: offXY }));
+  const notes = [note, offXY ? OFF_XY_NOTE.replace('{plane}', offXY) : ''].filter(Boolean).join('\n\n');
+  const conversation = notes ? said.map((m, i) => (i === said.length - 1 ? { ...m, content: `${m.content}\n\n${notes}` } : m)) : said;
+  const tools = intent === 'ask' ? [] : toolsFor(toolDefinitions(mode, current !== undefined && !offXY, pro, aids, commands), intent, mayAskScope && !offXY, opts.detached === true);
   checkPromptSize(system, context + conversation.map((m) => m.content).join(''));
   const request: LlmRequest = {
     system,
@@ -444,9 +457,10 @@ export async function buildModel(
     effort: 'medium',
     onProgress: opts.onProgress,
   };
+  const offered = new Set(tools.map((tool) => tool.name));
   const parse = (r: LlmResponse, again = false): BuildModelResponse => {
     try {
-      return buildFromResponse(r, mode, current, pro, aids, commands, again, intent === 'modify');
+      return buildFromResponse(r, mode, current, pro, aids, commands, again, intent === 'modify', offered, intent === 'ask');
     } catch (err) {
       if (err instanceof AiActionError && mentionsKey(err.message, creds.apiKey)) throw new AiActionError(t('ai.err.keyInAnswer'));
       if (err instanceof AiActionError) throw new AiToolCallError(err.message, scrubKey(rawOf(r), creds.apiKey), metaOf(r));
@@ -489,21 +503,47 @@ function refuseStartingOver(edited: Record<string, unknown>, before: Record<stri
   if (was.size > 0 && now.length > 0 && !now.some((id) => was.has(id))) throw new AiActionError(`that edit takes the whole model out and draws another; ${KEEP_THE_MODEL}. If the request does mean replacing all of it, send the same call again`);
 }
 
-function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current: Record<string, unknown> | undefined, pro: boolean, aids: ProjectAids, commands: readonly AppCommandDoc[], again: boolean, keeping: boolean): BuildModelResponse {
+/** The drawing plane of a plane project that holds a model and is not drawn in the tools' own plane, as it is said to the person; null otherwise. */
+function planeOffXY(mode: AnalysisMode, current: Record<string, unknown> | undefined): string | null {
+  const plane = uiStore.analysisPlane2D;
+  return !isSpaceProtocol(mode) && current !== undefined && plane !== undefined && plane !== PLANE_PROTOCOL ? plane.toUpperCase() : null;
+}
+
+/**
+ * What the answer to a request comes to. Only what the request offered is run: with no tools
+ * (Ask) the answer is words whatever it carries, and a tool the request left out is refused
+ * whether it comes as a call or written as text.
+ */
+function buildFromResponse(resp: LlmResponse, mode: AnalysisMode, current: Record<string, unknown> | undefined, pro: boolean, aids: ProjectAids, commands: readonly AppCommandDoc[], again: boolean, keeping: boolean, offered: ReadonlySet<string>, asking: boolean): BuildModelResponse {
   const meta = metaOf(resp);
+  const offXY = planeOffXY(mode, current);
+  if (asking) {
+    const said = resp.text.trim();
+    const words = resp.toolCalls.length > 0 || textAsksToRun(said) ? t('ai.ask.nothingChanged') : said;
+    return { ...toBuildResponse({ kind: 'text', message: words }, said, meta), effect: 'none' };
+  }
   if (resp.toolCalls.length > 1) throw new AiActionError(t('ai.err.oneChange'));
   const checked = (outcome: ToolOutcome): ToolOutcome => inMode(outcome, mode);
+  let written: string | null = null;
+  const permit = (tool: string): void => {
+    written = tool;
+    if (offered.has(tool)) return;
+    if (offXY && toolEffect(tool) === 'edits') throw new AiActionError(tp('ai.err.planeNotXY', { plane: offXY }));
+    if (keeping) refuseReplacing(tool);
+    if (ofOtherDimension(tool, mode)) throw new AiActionError(t(isSpaceProtocol(mode) ? 'ai.err.planarInSpace' : 'ai.err.spaceInPlane'));
+    throw new AiActionError(`${JSON.stringify(tool)} is not one of the tools this request offers; nothing was built`);
+  };
   const call = resp.toolCalls[0];
   if (call) {
     const raw = rawOf(resp);
-    if (keeping) refuseReplacing(call.name);
+    permit(call.name);
     const outcome = outcomeFromToolCall(call.name, again ? withReadableSites(call.input, aids.site.codes) : call.input, current, pro, aids, commands);
     if (!outcome) throw new AiActionError(`the ${JSON.stringify(call.name)} call could not be read as a tool with valid parameters; nothing was built`);
     if (keeping && !again && outcome.kind === 'snapshot') refuseStartingOver(outcome.snapshot, current!);
     return { ...toBuildResponse(checked(outcome), raw, meta), effect: toolEffect(call.name) };
   }
   const text = resp.text.trim();
-  const outcome = checked(outcomeFromText(text, current));
+  const outcome = checked(outcomeFromText(text, current, permit));
   if (keeping && outcome.kind === 'snapshot') refuseStartingOver(outcome.snapshot, current!);
-  return { ...toBuildResponse(outcome, text, meta), effect: outcome.kind === 'snapshot' ? 'replaces' : 'none' };
+  return { ...toBuildResponse(outcome, text, meta), effect: outcome.kind !== 'snapshot' ? 'none' : written ? toolEffect(written) : 'replaces' };
 }

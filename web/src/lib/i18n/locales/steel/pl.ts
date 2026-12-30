@@ -1,5 +1,10 @@
 import { withA360 } from './a360';
 import c303Pl from './c303-pl';
+import s100Pl from './s100-pl';
+import is801Pl from './is801-pl';
+import ic103ivPl from './ic103iv-pl';
+import c302Pl from './c302-pl';
+import nbr88Pl from './nbr88-pl';
 import type { Translations } from '../../types';
 
 const steelPl: Translations = {
@@ -289,7 +294,7 @@ const steelPl: Translations = {
   "steel.props.unavailable.rootRadiusSharp": "Tablica nie podaje użytecznego promienia dla tego przekroju, więc jest rysowany z ostrymi narożami. Zero w danych oznacza brak, a nie opublikowany zerowy promień.",
   "steel.props.note.rootRadiusInverted": "Promień wyznaczony z opublikowanej wysokości środnika w świetle (hw = d − 2(tf + r)), a nie przepisany z kolumny. To odwrócenie opublikowanych danych.",
   "steel.grades.title": "Gatunki materiałów",
-  "steel.grades.subtitle": "Wybór gatunku konfiguruje model. Nie jest to sprawdzenie wymiarowania: w tej wersji nie zaimplementowano żadnej normy projektowania konstrukcji stalowych.",
+  "steel.grades.subtitle": "Wybór gatunku określa materiał modelu. Pręty sprawdza się w arkuszach stali według wybranej tam normy.",
   "steel.grades.search": "Szukaj gatunku, normy…",
   "steel.grades.close": "Zamknij",
   "steel.grades.families": "Rodziny",
@@ -776,7 +781,7 @@ const steelPl: Translations = {
   "material.modal.category": "Kategoria",
   "material.modal.region": "Pochodzenie",
   "material.modal.noResults": "Żaden materiał nie pasuje do tych filtrów.",
-  "material.modal.noAuthority": "Wybór gatunku konfiguruje model. Nie włącza żadnych sprawdzeń: ta aplikacja nie ma normy projektowania konstrukcji stalowych.",
+  "material.modal.noAuthority": "Wybór gatunku określa materiał modelu. Pręty sprawdza się w arkuszach stali według wybranej tam normy.",
   "material.modal.divisions": "Jak zdefiniować materiał",
   "material.modal.catalogue": "Wybierz z katalogu",
   "material.modal.custom": "Materiał niestandardowy",
@@ -1727,6 +1732,11 @@ const steelPl: Translations = {
   "steelSheet.aisc.lv": "Wyboczenie przy ścinaniu rury okrągłej przyjmuje Lv jako długość pręta, chyba że ją podano; miarodajny jest mniejszy z odczytów.",
   "steelSheet.cmd": "Arkusze stali",
   "steelSheet.cmdDesc": "Każdy element stalowy sprawdzony według rodzin, z listą cięcia i prętami do zamówienia",
+  "otherSheet.cmd": 'Inne arkusze',
+  "otherSheet.cmdDesc": "Drewno, aluminium, stropy specjalne i sprężone, wsporniki, mury, pożar i kondygnacje podatne, każde ze swoimi sprawdzeniami",
+  "otherSheet.fileName": "arkusze-specjalne",
+  "mat.note.timberNbr": "NBR 7190-1, z charakterystycznymi właściwościami klasy i kmod. Obliczenie eksperymentalne.",
+  "mat.note.compositeNbr": "NBR 8800, załączniki L i M. Obliczenie eksperymentalne.",
   "steelSheet.open": "Otwórz arkusze",
   "steelSheet.close": "Zamknij",
   "steelSheet.tab.cut": "Lista cięcia",
@@ -1809,7 +1819,29 @@ const steelPl: Translations = {
   "c301.g.roundBarApprox": "  Pręt okrągły: żaden punkt rozdziału G go nie obejmuje; to przybliżenie, nie sprawdzenie normowe: połowa pola, Aw = {Aw} mm² (d = {d} mm), bez utraty stateczności (Cv = 1)",
   "steel.results.check.slenderness": "Smukłość (D.1, E.2)",
   ...c303Pl,
+  ...s100Pl,
+  ...is801Pl,
+  ...ic103ivPl,
+  ...c302Pl,
+  ...nbr88Pl,
   "generator.cat.shells": "Powłoki zakrzywione i zbiorniki",
+  'regulations.name.cythye': 'ÇYTHYE ({edition}), stal',
+  'steelSheet.country.TR': 'Turcja',
+  'steelSheet.cythye.basis': '{clause}: ÇYTHYE jest tu zgodne z AISC 360-16; obliczenia zapisano wyrażeniami i numeracją AISC 360 ({aisc}).',
+  'steelSheet.cythye.scope': 'Rozporządzenie z 2016 r. w tekście z lutego 2018 r., metodą współczynników obciążenia i nośności (YDKT). Rozdziały od 7 do 11 są zgodne z AISC 360-16, stosuje się więc sprawdzenie AISC 360-22. Lc/i sięga 200 przy ściskaniu, a L/i 300 przy rozciąganiu. Dwa sprawdzenia są ostrzejsze niż rozporządzenie: pręty prostokątne kończą na 1,5·My, gdzie dopuszcza ono 1,6·My, a rury prostokątne otrzymują też zwichrzenie według AISC F7.4, którego ono nie wymaga. Nie sprawdza się projektowania ze współczynnikami bezpieczeństwa (GKT) ani układów stalowych TBDY 2018. Rury spawane przyjmuje się z 0,93 grubości ścianki (5.4.2), z wyjątkiem wykończonych na gorąco według EN 10210 i rur AISC, których tablice podają już grubość obliczeniową.',
+  'steelSheet.cythye.slenderness': '  Smukłość {klr}, najwyżej {limit} ({clause})',
+  'regulations.name.sni1729': 'SNI 1729 ({edition}), stal',
+  'steelSheet.country.ID': 'Indonezja',
+  'steelSheet.sni1729.basis': '{clause}: SNI 1729 to tutaj AISC 360-16, z tą samą numeracją.',
+  'steelSheet.sni1729.scope': 'Przyjmuje AISC 360-16 bez zmian, stosuje się więc sprawdzenie AISC 360-22 z punktami SNI 1729. Jedno sprawdzenie jest surowsze niż norma: pręty prostokątne kończą się na 1,5·My, a norma dopuszcza 1,6·My. Rury przyjmuje się z 0,93 grubości ścianki (B4.2), z wyjątkiem rur AISC, których tablice podają już grubość obliczeniową. Nie sprawdza się: projektowania według nośności dopuszczalnej (DKI) ani wymagań sejsmicznych SNI 7860.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), stal',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), stal',
+  'steelSheet.country.ES': 'Hiszpania',
+  'steelSheet.country.IT': 'Włochy',
+  'steelSheet.ce.basis': '{clause}: Anejo 22 to tutaj EN 1993-1-1 z tą samą numeracją.',
+  'steelSheet.ce.scope': 'Pręty według Anejo 22 Código Estructural, czyli EN 1993-1-1 z tą samą numeracją i hiszpańskimi współczynnikami częściowymi: γM0 = γM1 = 1,05 oraz γM2 = 1,25. Kombinacje pochodzą z norm obciążeń projektu. Nie są oceniane: pożar (Anejo 23), węzły (Anejo 26), zmęczenie (Anejo 27) i wymagania sejsmiczne.',
+  'steelSheet.ntc2018.basis': '{clause}: na podstawie EN 1993-1-1, {ec3}.',
+  'steelSheet.ntc2018.scope': 'Pręty według 4.2 NTC 2018, z γM0 = γM1 = 1,05 i γM2 = 1,25. Zwichrzenie według przypadku ogólnego (β = 1, λLT,0 = 0,2) i krzywych z Tab. 4.2.IX(b). Zginanie ze ściskaniem według EN 1993-1-1, 6.3.3, na co pozwala 4.2.4.1.3.3. Kombinacje pochodzą z norm obciążeń projektu. Nie są oceniane: połączenia (4.2.8), zmęczenie i wymagania sejsmiczne rozdziału 7.',
 };
 
 export default withA360(steelPl, 'pl');

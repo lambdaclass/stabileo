@@ -125,6 +125,11 @@ const messages: Translations = {
   "loads.nec.seismic.derivation.torsion": "Torsi tak terduga: massa digeser ±{e} % dari dimensi lantai terbesar (§6.3.6).",
   "loads.nec.seismic.note.modalIgnored": "Analisis modal yang diminta tidak dipakai: rencana ini menerapkan metode statik NEC-SE-DS (§6.3).",
   "loads.nec.seismic.note.notCovered": "Komponen vertikal (§3.4), faktor ketidakberaturan torsi Ax (§6.3.7), efek P-Δ (§6.3.8) dan pemeriksaan simpangan antarlantai (§6.3.9) tidak dihasilkan: periksa secara terpisah.",
+  "regulations.name.necAc": "NEC-SE-AC ({edition})",
+  "steelSheet.country.EC": "Ekuador",
+  "steelSheet.necAc.basis": "{clause}: NEC-SE-AC mengadopsi ANSI/AISC 360-10; uraian hitungan ditulis dengan rumus dan penomoran AISC 360 ({aisc}), yang di sini sama dengan NEC-SE-AC.",
+  "steelSheet.necAc.held": "{clause} tidak dievaluasi: AISC 360-22 ({aisc}) menuliskan pemeriksaan ini berbeda dari AISC 360-10 yang diadopsi NEC-SE-AC, dan versi 2010 tidak diimplementasikan.",
+  "steelSheet.necAc.scope": "Pemeriksa batang AISC 360-22 di tempat AISC 360-10 dari NEC-SE-AC menyatakan hal yang sama (D, E3, F2, F3, F6 hingga F8, G, H). Tidak dievaluasi: batang dengan elemen langsing dalam tekan (E7), profil siku dan batang tersusun dalam tekan (E5, E6), badan langsing dalam lentur (F4, F5), profil T, siku dan penampang pejal (F9 hingga F13), serta badan dengan h/tw di atas 1,10·√(5·E/Fy). Persyaratan gempa pada bagian 5 hingga 9 NEC-SE-AC juga tidak dievaluasi.",
 };
 
 export default messages;

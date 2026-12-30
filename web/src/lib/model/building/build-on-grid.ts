@@ -20,7 +20,7 @@ import { fragmentFromMembers } from '../edit/fragment';
 import { insertFragment } from '../edit/transformed-copy';
 import { IDENTITY } from '../edit/affine';
 import { PHYSICAL_GROUP_KIND } from '../physical/types';
-import { computeLocalAxes3D, memberRoll } from '../../engine/local-axes-3d';
+import { planAxes, planExtent } from '../../engine/section-in-plan';
 import { declare, nextName } from './declare';
 import { platesFromShells } from '../../store/plates-from-shells';
 import { clearPlateMesh } from '../../store/physical-plates';
@@ -204,11 +204,8 @@ export function planHalf(id: number): [number, number] | null {
   const a = e && modelStore.nodes.get(e.nodeI), b = e && modelStore.nodes.get(e.nodeJ);
   const sec = e && modelStore.sections.get(e.sectionId);
   if (!e || !a || !b || !sec?.b || !sec.h) return null;
-  const ly = e.localYx !== undefined ? { x: e.localYx, y: e.localYy ?? 0, z: e.localYz ?? 0 } : undefined;
-  const ax = computeLocalAxes3D({ id: a.id, x: a.x, y: a.y, z: a.z ?? 0 }, { id: b.id, x: b.x, y: b.y, z: b.z ?? 0 }, ly, memberRoll(e, modelStore.sections));
-  // The profile's width b runs along local y and its depth h along local z.
-  const half = (k: 0 | 1) => (Math.abs(ax.ey[k]) * sec.b! + Math.abs(ax.ez[k]) * sec.h!) / 2;
-  return [half(0), half(1)];
+  const [x, y] = planExtent(planAxes(e, a, b, modelStore.sections), sec.b, sec.h);
+  return [x / 2, y / 2];
 }
 
 /** The column standing at or arriving at a node, where there is one. */

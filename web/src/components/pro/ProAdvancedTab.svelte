@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import InfoTip from '../InfoTip.svelte';
   import ModalResultsTable from './dynamics/ModalResultsTable.svelte';
   import { caseNameShown, combinationNameShown } from '../../lib/axes/case-names';
@@ -26,6 +27,8 @@
   import { densityRecord, modalUntilMass } from '../../lib/engine/dynamics/requests';
   import { modelStore, resultsStore, uiStore } from '../../lib/store';
   import { recheckStore } from '../../lib/store/recheck.svelte';
+  import { engineStatus } from '../../lib/store/engine-status.svelte';
+  import { engineForSolve } from '../../lib/engine/engine-for-solve';
   import { t, tp } from '../../lib/i18n';
   import { te, localizeEngineText } from '../../lib/i18n/engine-text';
   import { modelHasMemberOffsets } from '../../lib/engine/member-offsets';
@@ -96,7 +99,7 @@
     if (modelStore.nodes.size > 0 && !hasLoadCarrying3D(modelStore.model)) out.push('pro.advLimitEmpty');
     return out;
   });
-  const wasmAvailable = $derived(isSolverReady());
+  const wasmAvailable = $derived(engineStatus.ready || isSolverReady());
   const elementIds = $derived([...modelStore.elements.keys()]);
   const nodeIds = $derived([...modelStore.nodes.keys()]);
 
@@ -471,7 +474,15 @@
   let harmRunning = $state(false);
   let harmError = $state<string | null>(null);
 
-  async function handleHarmonic() {
+  /** How long a sweep the assistant asked for may run: it waits for it within its turn. */
+  const ASKED_HARMONIC_LIMIT_MS = 30_000;
+  /** How many frequencies it sweeps when it says none: the panel's own are for a person who watches it run. */
+  const ASKED_HARMONIC_POINTS = 40;
+  let harmAbort: AbortController | null = null;
+  let harmAskedPoints: number | null = null;
+
+  async function handleHarmonic(limitMs?: number, points = harmNPoints) {
+    const stop = (harmAbort = new AbortController());
     harmError = null;
     harmResult = null;
     if (advancedResults.harmonic) { const { harmonic: _gone, ...rest } = advancedResults; advancedResults = rest; }
@@ -483,8 +494,8 @@
       const dyn = buildDynamicInput();
       const input = dyn.input;
       const densities = densityRecord(dyn.densities);
-      const span = harmNPoints > 1 ? (harmFMax - harmFMin) / (harmNPoints - 1) : 0;
-      const frequencies = Array.from({ length: Math.max(1, harmNPoints) }, (_, i) => harmFMin + i * span);
+      const span = points > 1 ? (harmFMax - harmFMin) / (points - 1) : 0;
+      const frequencies = Array.from({ length: Math.max(1, points) }, (_, i) => harmFMin + i * span);
       const responseNodeId = harmNodeId ?? defaultFreeNode();
       if (responseNodeId == null) throw new Error(t('advanced.emptyModel'));
       const t0 = performance.now();
@@ -495,8 +506,8 @@
         dampingRatio: damping,
         responseNodeId,
         responseDof: direction.toLowerCase(),
-      }), dyn.sub);
-      if (at !== runStamp('harmonic')) { harmError = t('proAnalysis.discardedStale'); harmRunning = false; return; }
+      }, undefined, { signal: stop.signal, ...(limitMs === undefined ? {} : { limitMs }) }), dyn.sub);
+      if (at !== runStamp('harmonic')) { harmError = t('proAnalysis.discardedStale'); return; }
       harmonicElapsed = performance.now() - t0;
       harmResult = res;
       if (!knownIssueResultDisposition(res).refused) {
@@ -507,9 +518,13 @@
     } catch (e: any) {
       harmError = at !== runStamp('harmonic')
         ? t('proAnalysis.discardedStale')
+        : e?.name === 'SolveStoppedError' ? (e.why === 'limit' ? tp('adv.harmonicLimit', { s: Math.round(e.afterMs / 1000) }) : t('adv.harmonicCancelled'))
+        : e?.name === 'HarmonicNeedsWorkerError' ? t('adv.harmonicNeedsWorker')
         : tp('adv.failed', { analysis: t('adv.name.harmonic'), error: errorText(e, t('pro.unknownError')) });
+    } finally {
+      if (harmAbort === stop) harmAbort = null;
+      harmRunning = false;
     }
-    harmRunning = false;
   }
 
   let soMethod = $state<'pdelta' | 'corotational'>('pdelta');
@@ -723,7 +738,7 @@
   function offered(a: ProAnalysis, set: (s: StudySettings) => void, run: () => void | Promise<void>, read: () => Record<string, unknown> | null, source: () => Sourced | null = () => null) {
     return offerStudy(a, async (s) => {
       set(s);
-      const refused = ready(source());
+      const refused = await engineForSolve() ?? ready(source());
       if (refused) return { ok: false, error: refused };
       await run();
       const error = a === 'harmonic' ? harmError : a === 'secondOrder' ? solveError ?? pdeltaRefused : solveError;
@@ -749,7 +764,8 @@
       offered('harmonic', (s) => {
         harmNodeId = given(s, 'node', harmNodeId); harmDir = given(s, 'direction', harmDir); harmDamping = given(s, 'damping', harmDamping);
         harmFMin = given(s, 'fromHz', harmFMin); harmFMax = given(s, 'toHz', harmFMax);
-      }, handleHarmonic, () => harmResult && { node: harmNodeId ?? defaultFreeNode(), direction: harmDir, peakAmplitudeM: moved(harmResult.peakAmplitude), peakFrequencyHz: harmResult.peakFrequency }),
+        harmAskedPoints = given(s, 'points', Math.min(harmNPoints, ASKED_HARMONIC_POINTS));
+      }, () => handleHarmonic(ASKED_HARMONIC_LIMIT_MS, harmAskedPoints ?? harmNPoints), () => harmResult && { node: harmNodeId ?? defaultFreeNode(), direction: harmDir, peakAmplitudeM: moved(harmResult.peakAmplitude), peakFrequencyHz: harmResult.peakFrequency }),
       offered('influenceLines', (s) => {
         ilResponse = given(s, 'response', ilResponse); ilElementId = given(s, 'member', ilElementId); ilNodeId = given(s, 'node', ilNodeId); ilPosition = given(s, 'position', ilPosition);
       }, () => {
@@ -827,7 +843,7 @@
           <button class="adv-link" onclick={() => proAnalyses.openMassAndSpectra()} title={t('proAnalysis.massFromLoads')} data-testid="adv-open-mass">{t('proAnalysis.massAndSpectra')} →</button>
         </div>
         {@render divisions()}
-        <button class="adv-run-btn" onclick={handleModal} disabled={!hasModel || solving} data-testid="adv-run-modal">{t('pro.adv.modal')}</button>
+        <button class="adv-run-btn" onclick={handleModal} disabled={!hasModel || solving || !wasmAvailable} data-testid="adv-run-modal">{t('pro.adv.modal')}</button>
       </div>
       {#if diaphragmCount > 0}<p class="adv-hint" data-testid="adv-diaphragms">{tp('pro.diaphragmsFromModel', { n: diaphragmCount })}</p>{/if}
       {#each knownIssueResultDisposition(modalResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
@@ -895,8 +911,11 @@
           </label>
         </div>
         {@render divisions()}
-        <button class="adv-run-btn" onclick={handleHarmonic} disabled={!hasModel || harmRunning || !wasmAvailable} data-testid="adv-run-harmonic">{harmRunning ? t('pro.solving') : t('pro.runHarmonic')}</button>
-        {#if harmRunning}<span class="adv-hint" data-testid="harmonic-running">{t('proAnalysis.runningInBackground')}</span>{/if}
+        <button class="adv-run-btn" onclick={() => handleHarmonic()} disabled={!hasModel || harmRunning || !wasmAvailable} data-testid="adv-run-harmonic">{harmRunning ? t('pro.solving') : t('pro.runHarmonic')}</button>
+        {#if harmRunning}
+          <span class="adv-hint" data-testid="harmonic-running">{t('proAnalysis.runningInBackground')}</span>
+          <button class="adv-run-btn" onclick={() => harmAbort?.abort()} data-testid="adv-cancel-harmonic">{t('advanced.cancelBtn')}</button>
+        {/if}
       {#if harmError}<div class="adv-error" data-testid="harmonic-error">{localizeEngineText(harmError)}</div>{/if}
       </div>
       {#each knownIssueResultDisposition(harmResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
@@ -935,7 +954,7 @@
           {@render loadPicker('buckling')}
         </div>
         {@render divisions()}
-        <button class="adv-run-btn" onclick={handleBuckling} disabled={!hasModel || solving || !!sourceIssue('buckling')} data-testid="adv-run-buckling">{t('pro.adv.buckling')}</button>
+        <button class="adv-run-btn" onclick={handleBuckling} disabled={!hasModel || solving || !wasmAvailable || !!sourceIssue('buckling')} data-testid="adv-run-buckling">{t('pro.adv.buckling')}</button>
       </div>
       {#each knownIssueResultDisposition(bucklingResult).messages as message}<div class="adv-alert" role="alert">{message}</div>{/each}
       {#if bucklingResult && !knownIssueResultDisposition(bucklingResult).refused}
@@ -1071,8 +1090,8 @@
           <label class="adv-label">{t('pro.response')}:
             <select class="adv-sel" bind:value={ilResponse}>
               <option value="moment">My</option>
-              <option value="shear">Vz</option>
-              <option value="axial">N</option>
+              <option value="shear">{forceSymbol('Vz')}</option>
+              <option value="axial">{forceSymbol('N')}</option>
               <option value="reaction">R{axisName(2).toLowerCase()}</option>
             </select>
           </label>
@@ -1173,16 +1192,15 @@
   .adv-limits {
     margin: 0 12px 8px;
     padding: 6px 10px 6px 24px;
-    border-left: 2px solid var(--st-warn);
     border-radius: 4px;
-    background: color-mix(in srgb, var(--st-warn) 8%, transparent);
+    background: var(--st-warn-bg);
     color: var(--st-text-2);
     font-size: 0.75rem;
     line-height: 1.45;
   }
   .adv-limits li::marker { color: var(--st-warn); }
   .adv-wasm-warn { margin: 0 12px 6px; font-size: 0.75rem; color: var(--st-warn); }
-  .adv-error { margin: 0 12px 8px; padding: 6px 10px; border-left: 2px solid var(--st-danger); border-radius: 4px; background: color-mix(in srgb, var(--st-danger) 10%, transparent); color: var(--st-text); font-size: 0.75rem; flex-shrink: 0; }
+  .adv-error { margin: 0 12px 8px; padding: 6px 10px;  border-radius: 4px; background: color-mix(in srgb, var(--st-danger) 10%, transparent); color: var(--st-text); font-size: 0.75rem; flex-shrink: 0; }
 
   .adv-group { display: flex; flex-direction: column; gap: 10px; padding: 2px 12px 18px; }
 
@@ -1246,15 +1264,14 @@
   .adv-tab .adv-scroll :global(.adv-hint) { margin: 0; font-size: 0.75rem; font-style: normal; line-height: 1.45; color: var(--st-text-3); }
   .adv-inline {
     padding: 7px 10px;
-    border-left: 2px solid var(--st-ok);
     border-radius: 4px;
-    background: var(--st-surface-2);
+    background: color-mix(in srgb, var(--st-ok) 10%, transparent);
     color: var(--st-text);
     font-family: var(--st-mono);
     font-size: 0.75rem;
     line-height: 1.5;
   }
-  .adv-alert, .adv-refused { margin: 0; padding: 6px 10px; border-left: 2px solid var(--st-warn); border-radius: 4px; background: color-mix(in srgb, var(--st-warn) 8%, transparent); color: var(--st-text); font-size: 0.75rem; line-height: 1.45; }
+  .adv-alert, .adv-refused { margin: 0; padding: 6px 10px;  border-radius: 4px; background: var(--st-warn-bg); color: var(--st-text); font-size: 0.75rem; line-height: 1.45; }
 
   .adv-table-scroll { max-width: 100%; max-height: 220px; overflow: auto; border: 1px solid var(--st-hair); border-radius: 4px; }
   .adv-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }

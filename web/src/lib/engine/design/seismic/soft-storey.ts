@@ -78,6 +78,8 @@ export function amplify(
   return changed;
 }
 
-export function softFactor(s: SoftStoreys, kind: SoftKind): { moment: number; shear: number } {
+export interface SoftFactor { moment: number; shear: number }
+
+export function softFactor(s: SoftStoreys, kind: SoftKind): SoftFactor {
   return { moment: s.moment[kind], shear: s.shear[kind] };
 }

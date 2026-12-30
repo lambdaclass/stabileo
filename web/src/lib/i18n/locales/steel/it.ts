@@ -2,6 +2,11 @@ import { withA360 } from './a360';
 import { compressionForce, elasticBucklingMoment, inelasticBucklingMoment, ruptureForce, shearForce, torsionalLengthTrace, yieldForce } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c303It from './c303-it';
+import s100It from './s100-it';
+import is801It from './is801-it';
+import ic103ivIt from './ic103iv-it';
+import c302It from './c302-it';
+import nbr88It from './nbr88-it';
 import type { Translations } from '../../types';
 
 const steelIt: Translations = {
@@ -1681,6 +1686,11 @@ const steelIt: Translations = {
   'steelSheet.aisc.lv': 'L’instabilità a taglio di un tubo tondo prende Lv pari alla lunghezza dell’asta se non è dato, la lettura più bassa.',
   'steelSheet.cmd': 'Schede acciaio',
   'steelSheet.cmdDesc': 'Verifica di ogni pezzo in acciaio per famiglia, con la distinta di taglio e l\'ordine delle barre',
+  "otherSheet.cmd": 'Altre schede',
+  "otherSheet.cmdDesc": "Legno, alluminio, solai speciali e post-tesi, mensole, muratura, incendio e piani soffici, ciascuno con le sue verifiche",
+  "otherSheet.fileName": "schede-speciali",
+  "mat.note.timberNbr": "NBR 7190-1, con le proprietà caratteristiche della classe e kmod. Calcolo sperimentale.",
+  "mat.note.compositeNbr": "NBR 8800, appendici L e M. Calcolo sperimentale.",
   'steelSheet.open': 'Apri le schede',
   'steelSheet.close': 'Chiudi',
   'steelSheet.tab.cut': 'Distinta di taglio',
@@ -1811,7 +1821,29 @@ const steelIt: Translations = {
   "steelSheet.proposal.noneSlender": "Nessun profilo della famiglia rispetta la snellezza: KL/r = {klr} contro un limite di {limit} ({clause}). Lo cambia una lunghezza di libera inflessione più corta (vincolare un punto intermedio, collegare le croci dove si incrociano), un'asta che lavori solo a trazione, una famiglia con raggio d'inerzia maggiore (tubi) o coppie di angolari con le imbottiture dichiarate.",
   "steelSheet.proposal.noneStrength": "Nessun profilo della famiglia verifica ciò che governa ({clause}). Prova un'altra famiglia, coppie di angolari con le imbottiture dichiarate o una geometria diversa: più appoggi, luce minore o l'asta vincolata.",
   ...c303It,
+  ...s100It,
+  ...is801It,
+  ...ic103ivIt,
+  ...c302It,
+  ...nbr88It,
   "generator.cat.shells": "Gusci curvi e serbatoi",
+  'regulations.name.cythye': 'ÇYTHYE ({edition}), acciaio',
+  'steelSheet.country.TR': 'Turchia',
+  'steelSheet.cythye.basis': '{clause}: la ÇYTHYE segue qui l’AISC 360-16; lo svolgimento è scritto con le espressioni e la numerazione dell’AISC 360 ({aisc}).',
+  'steelSheet.cythye.scope': 'Regolamento del 2016 nel testo di febbraio 2018, a fattori di carico e resistenza (YDKT). Le sezioni da 7 a 11 seguono l’AISC 360-16, quindi si applica il verificatore dell’AISC 360-22. Lc/i arriva a 200 in compressione e L/i a 300 in trazione. Due verifiche sono più severe del regolamento: le barre rettangolari si fermano a 1,5·My, dove esso ammette 1,6·My, e i tubi rettangolari ricevono anche l’instabilità flesso-torsionale di AISC F7.4, che esso non chiede. Non sono valutati il progetto a fattori di sicurezza (GKT) e i sistemi in acciaio della TBDY 2018. I tubi saldati si calcolano con 0,93 del loro spessore (5.4.2), salvo quelli finiti a caldo EN 10210 e quelli AISC, le cui tabelle danno già lo spessore di calcolo.',
+  'steelSheet.cythye.slenderness': '  Snellezza {klr}, al massimo {limit} ({clause})',
+  'regulations.name.sni1729': 'SNI 1729 ({edition}), acciaio',
+  'steelSheet.country.ID': 'Indonesia',
+  'steelSheet.sni1729.basis': '{clause}: la SNI 1729 è qui l’AISC 360-16, con la stessa numerazione.',
+  'steelSheet.sni1729.scope': 'Adotta l’AISC 360-16 senza modifiche, quindi si applica il verificatore dell’AISC 360-22 con i punti della SNI 1729. Una verifica è più severa della norma: le barre rettangolari si fermano a 1,5·My, mentre la norma ammette 1,6·My. I tubi sono presi con 0,93 della parete (B4.2), tranne quelli AISC, le cui tabelle danno già lo spessore di calcolo. Non valutati: il progetto a resistenza ammissibile (DKI) e i requisiti sismici della SNI 7860.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), acciaio',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), acciaio',
+  'steelSheet.country.ES': 'Spagna',
+  'steelSheet.country.IT': 'Italia',
+  'steelSheet.ce.basis': '{clause}: l’Anejo 22 è qui la EN 1993-1-1, con la stessa numerazione.',
+  'steelSheet.ce.scope': 'Aste secondo l’Anejo 22 del Código Estructural, cioè la EN 1993-1-1 con la stessa numerazione e i coefficienti parziali della Spagna: γM0 = γM1 = 1,05 e γM2 = 1,25. Le combinazioni vengono dalle norme sui carichi del progetto. Non valutati: il fuoco (Anejo 23), i collegamenti (Anejo 26), la fatica (Anejo 27) e i requisiti sismici.',
+  'steelSheet.ntc2018.basis': '{clause}: letto dalla EN 1993-1-1, {ec3}.',
+  'steelSheet.ntc2018.scope': 'Aste secondo il 4.2 delle NTC 2018, con γM0 = γM1 = 1,05 e γM2 = 1,25. L’instabilità flesso-torsionale usa il caso generale (β = 1, λLT,0 = 0,2) e le curve della Tab. 4.2.IX(b). La presso-flessione segue la EN 1993-1-1, 6.3.3, come consente il 4.2.4.1.3.3. Le combinazioni vengono dalle norme sui carichi del progetto. Non valutati: le unioni (4.2.8), la fatica e i requisiti sismici del capitolo 7.',
 };
 
 export default withA360(steelIt, 'it');

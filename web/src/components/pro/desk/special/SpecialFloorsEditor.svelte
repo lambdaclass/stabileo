@@ -5,19 +5,23 @@
   tables.
 -->
 <script lang="ts">
+  import { usesNbrStability } from '../../../../lib/store/steel-demand-basis';
+  import InfoTip from '../../../InfoTip.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import { modelStore } from '../../../../lib/store';
-  import { detailingStore } from '../../../../lib/store/detailing.svelte';
+  import { slabJointShears } from '../../../../lib/store/slab-joint-shear';
   import {
-    headChecks, matChecks, patchSpecial, pileChecks, saveDeckProfile, savePlankType, setHead, setSlabSystem, specialData, specialPanels,
+    headChecks, matChecks, patchSpecial, pileChecks, saveDeckProfile, savePlankType, setHead, setSlabSystem, specialData, specialPanels, type SpecialTypology,
   } from '../../../../lib/store/special-floors';
   import type { RibbedGeometry } from '../../../../lib/engine/design/slabs/ribbed';
   import SteelMemberSheet from '../steel/SteelMemberSheet.svelte';
 
-  const panels = $derived(specialPanels());
-  const heads = $derived(headChecks());
-  const mat = $derived(matChecks());
-  const piles = $derived(pileChecks());
+  let { only }: { only?: readonly SpecialTypology[] } = $props();
+  const foundations = $derived(!only || only.includes('waffle'));
+  const panels = $derived(specialPanels().filter((p) => !only || only.includes(p.typology)));
+  const heads = $derived(foundations ? headChecks() : []);
+  const mat = $derived(foundations ? matChecks() : null);
+  const piles = $derived(foundations ? pileChecks() : []);
   const sd = $derived(specialData());
   let selected = $state<string | null>(null);
   const panel = $derived(panels.find((p) => p.key === selected) ?? null);
@@ -48,6 +52,7 @@
   }
 
   // ── Plank types and deck profiles
+  const nbr = $derived(usesNbrStability());
   let plank = $state<Record<string, string>>({ name: '', depth: '20', width: '1.2', selfWeight: '', phiMn: '', phiVn: '', ei: '' });
   function addPlank() {
     const id = `pk-${Date.now().toString(36)}`;
@@ -55,17 +60,18 @@
     savePlankType({ id, name: plank.name, depth: (num(plank.depth) ?? 20) / 100, width: num(plank.width) ?? 1.2, selfWeight: num(plank.selfWeight)!, phiMn: num(plank.phiMn)!, phiVn: num(plank.phiVn)!, ...(num(plank.ei) ? { ei: num(plank.ei)! } : {}) });
     if (panel) setSlabSystem(panel.key, { ...(panel.choice ?? {}), plankId: id });
   }
-  let deck = $state<Record<string, string>>({ name: '', hr: '7.5', t: '0.9', as: '', ycg: '3.75', fy: '280', ribWidth: '15', ribSpacing: '30', weight: '0.12', phiMnDeck: '' });
+  let deck = $state<Record<string, string>>({ name: '', hr: '7.5', t: '0.9', as: '', ycg: '3.75', fy: '280', ribWidth: '15', ribSpacing: '30', weight: '0.12', phiMnDeck: '', i: '', m: '', k: '', mesh: '' });
   function addDeck() {
     const id = `dk-${Date.now().toString(36)}`;
     if (!deck.name || !num(deck.as) || !num(deck.phiMnDeck)) return;
     saveDeckProfile({ id, name: deck.name, hr: (num(deck.hr) ?? 7.5) / 100, t: (num(deck.t) ?? 0.9) / 1000, as: num(deck.as)! / 1e4, ycg: (num(deck.ycg) ?? 3.75) / 100, fy: num(deck.fy) ?? 280,
-      ribWidth: (num(deck.ribWidth) ?? 15) / 100, ribSpacing: (num(deck.ribSpacing) ?? 30) / 100, weight: num(deck.weight) ?? 0.12, phiMnDeck: num(deck.phiMnDeck)! });
+      ribWidth: (num(deck.ribWidth) ?? 15) / 100, ribSpacing: (num(deck.ribSpacing) ?? 30) / 100, weight: num(deck.weight) ?? 0.12, phiMnDeck: num(deck.phiMnDeck)!,
+      ...(num(deck.i) ? { i: num(deck.i)! / 1e8 } : {}), ...(num(deck.m) ? { bond: { m: num(deck.m)!, k: num(deck.k) ?? 0 } } : {}), ...(num(deck.mesh) ? { mesh: num(deck.mesh)! / 1e4 } : {}) });
     if (panel) setSlabSystem(panel.key, { ...(panel.choice ?? {}), deckId: id });
   }
 
   // ── Heads
-  const joints = $derived([...new Set(detailingStore.assemblies.flatMap((a) => (a.families ?? []).flatMap((r) => (r.family === 'slab' ? r.punching.map((p) => p.nodeId) : []))))].sort((a, b) => a - b));
+  const joints = $derived([...slabJointShears().keys()].sort((a, b) => a - b));
   let head = $state<Record<string, string>>({ node: '', bx: '', by: '', depth: '', capital: '' });
   function saveHead() {
     const n = Number(head.node);
@@ -76,7 +82,7 @@
 </script>
 
 <div class="sf" data-testid="special-floors">
-  <p class="muted">{t('sfl.lead')}</p>
+  <h4 class="pk-title">{t('desk.tab.special')}<InfoTip text={t('sfl.lead')} /></h4>
 
   <details class="sf-sec" open data-testid="spec-panels">
     <summary>{t('sfl.panels')} <span class="muted">· {tp('sfl.count', { n: panels.length })}</span></summary>
@@ -122,17 +128,18 @@
           </select>
         </label>
         <div class="sf-form">
-          {#each [['name', 'sfl.plank.name'], ['hr', 'sfl.deck.hr'], ['t', 'sfl.deck.t'], ['as', 'sfl.deck.as'], ['ycg', 'sfl.deck.ycg'], ['fy', 'sfl.deck.fy'], ['ribWidth', 'sfl.deck.ribWidth'], ['ribSpacing', 'sfl.deck.ribSpacing'], ['weight', 'sfl.deck.weight'], ['phiMnDeck', 'sfl.deck.phiMn']] as [k, label] (k)}
+          {#each [['name', 'sfl.plank.name'], ['hr', 'sfl.deck.hr'], ['t', 'sfl.deck.t'], ['as', 'sfl.deck.as'], ['ycg', 'sfl.deck.ycg'], ['fy', 'sfl.deck.fy'], ['ribWidth', 'sfl.deck.ribWidth'], ['ribSpacing', 'sfl.deck.ribSpacing'], ['weight', 'sfl.deck.weight'], ['phiMnDeck', 'sfl.deck.phiMn'], ...(nbr ? [['i', 'sfl.deck.i'], ['m', 'sfl.deck.m'], ['k', 'sfl.deck.k'], ['mesh', 'sfl.deck.mesh']] : [])] as [k, label] (k)}
             <label>{t(label)} <input bind:value={deck[k]} data-testid="spec-deck-{k}" /></label>
           {/each}
           <button onclick={addDeck} data-testid="spec-deck-add">{t('sfl.add')}</button>
         </div>
       {/if}
-      <SteelMemberSheet rows={panel.rows} note={t(`sfl.note.${panel.typology}`)} />
+      <SteelMemberSheet rows={panel.rows} note={t(nbr && panel.typology === 'composite' ? 'sfl.note.compositeNbr' : `sfl.note.${panel.typology}`)} />
     {/if}
     {#if note}<p class="muted" data-testid="spec-note">{note}</p>{/if}
   </details>
 
+  {#if foundations}
   <details class="sf-sec" data-testid="spec-heads">
     <summary>{t('sfl.heads')} <span class="muted">· {tp('sfl.count', { n: heads.length })}</span></summary>
     <div class="sf-form">
@@ -162,6 +169,7 @@
       <SteelMemberSheet rows={p.rows} note={t('sfl.note.piles')} />
     {/each}
   </details>
+  {/if}
 </div>
 
 <style>

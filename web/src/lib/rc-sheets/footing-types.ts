@@ -19,6 +19,8 @@ export interface FootingSoil {
   allowable: number;
   /** The edge pressure may reach this many times the allowable while the mean stays under it. */
   edgeFactor?: number;
+  /** The least share of the base in contact under service loads, where the project's foundation code sets one. */
+  leastContact?: { share: number; clause: string };
   /** kN/m³, when the soil states it. */
   unitWeight?: number;
   /** Not the model's soil: the design data's presumed pressure, where the model states none. */
@@ -197,7 +199,7 @@ export interface FootingDemand {
   /** Founded on piles under a cap: the piles' diameter, length and capacity. */
   piles?: PileSpec;
   /** The footing of a pier or a wall: every supported node along its base (`nodeId` the one nearest its centre) and its walls by row key. */
-  pier?: { key: string; nodes: number[]; walls: string[]; /** Its section in plan, global X and Y, m. */ outline?: Array<{ x: number; y: number }>; /** Where its base nodes stand in plan, m: the axes it holds a property line by. */ points?: Array<{ x: number; y: number }> };
+  pier?: { key: string; nodes: number[]; walls: string[]; /** Its section in plan, global X and Y, m. */ outline?: Array<{ x: number; y: number }>; /** The voids its walls close, as `outline`. */ holes?: Array<Array<{ x: number; y: number }>>; /** Where its base nodes stand in plan, m: the axes it holds a property line by. */ points?: Array<{ x: number; y: number }> };
 }
 
 /** What a strip or mat holds and why it was made: footings that overlap, footings that cover more than a mat's share of the plan, a row or the project set by hand, or a group nothing else solved. */

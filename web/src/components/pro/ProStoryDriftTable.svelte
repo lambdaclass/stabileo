@@ -92,7 +92,7 @@
 
 <style>
   .sd-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 4px 0 6px; }
-  .sd-label, .sd-note { font-size: 0.6rem; color: var(--st-text-3); }
+  .sd-label, .sd-note { font-size: 0.62rem; color: var(--st-text-3); }
   .sd-note { margin: 4px 0; }
   .sd-case { margin-top: 6px; font-size: 0.66rem; color: var(--st-text-2); }
   .sd-ok { color: var(--st-ok); }

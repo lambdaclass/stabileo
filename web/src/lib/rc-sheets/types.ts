@@ -10,9 +10,9 @@ export const SHEET_TABS: readonly SheetTab[] = ['beam', 'vertical', 'slab', 'pun
 export const TAB_FAMILIES: Record<SheetTab, readonly SheetFamily[]> = { beam: ['beam'], vertical: ['column', 'wall'], slab: ['slab'], punching: ['punching'], footing: ['footing'], stair: ['stair'] };
 export const tabOf = (f: SheetFamily): SheetTab => (f === 'column' || f === 'wall' ? 'vertical' : f);
 
-export type SheetCode = 'cirsoc201-2025' | 'aci318-19' | 'en1992-1-1' | 'bs-en1992-1-1' | 'ts500-2000' | 'is456-2000' | 'nbr6118-2023';
+export type SheetCode = 'cirsoc201-2025' | 'aci318-19' | 'en1992-1-1' | 'bs-en1992-1-1' | 'ts500-2000' | 'is456-2000' | 'nbr6118-2023' | 'nsr10-c-2010' | 'ds60-2011' | 'e060-2009' | 'ntc-concreto-2023' | 'bnbc2020-concrete' | 'sni2847-2019' | 'ce2021-concrete' | 'ntc2018-concrete';
 /** The codes the sheets design to, in the order they are offered. */
-export const SHEET_CODE_LIST: readonly SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023'];
+export const SHEET_CODE_LIST: readonly SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'nsr10-c-2010', 'ds60-2011', 'e060-2009', 'ntc-concreto-2023', 'bnbc2020-concrete', 'sni2847-2019', 'ce2021-concrete', 'ntc2018-concrete'];
 /** `validated`: checked against the code's published worked examples; `provisional`: implemented and tested, not yet. */
 /** `option` is the project's concrete role option (`codes/roles.ts`) the sheet code stands for. */
 export const SHEET_CODES: Record<SheetCode, { name: string; country: string; maturity: 'validated' | 'provisional'; option: string }> = {
@@ -23,6 +23,14 @@ export const SHEET_CODES: Record<SheetCode, { name: string; country: string; mat
   'ts500-2000': { name: 'TS 500:2000', country: 'TR', maturity: 'provisional', option: 'ts500-2000' },
   'is456-2000': { name: 'IS 456:2000', country: 'IN', maturity: 'validated', option: 'is456-2000' },
   'nbr6118-2023': { name: 'ABNT NBR 6118:2023', country: 'BR', maturity: 'provisional', option: 'nbr6118-2023' },
+  'nsr10-c-2010': { name: 'NSR-10 Título C', country: 'CO', maturity: 'provisional', option: 'nsr10-c-2010' },
+  'ds60-2011': { name: 'DS 60:2011 (ACI 318S-08)', country: 'CL', maturity: 'provisional', option: 'ds60-2011' },
+  'e060-2009': { name: 'E.060:2009', country: 'PE', maturity: 'provisional', option: 'e060-2009' },
+  'ntc-concreto-2023': { name: 'NTC-Concreto 2023', country: 'MX', maturity: 'provisional', option: 'ntc-concreto-2023' },
+  'bnbc2020-concrete': { name: 'BNBC 2020', country: 'BD', maturity: 'provisional', option: 'bnbc2020-concrete' },
+  'sni2847-2019': { name: 'SNI 2847:2019', country: 'ID', maturity: 'provisional', option: 'sni2847-2019' },
+  'ce2021-concrete': { name: 'Código Estructural, Anejo 19', country: 'ES', maturity: 'provisional', option: 'ce2021-concrete' },
+  'ntc2018-concrete': { name: 'NTC 2018', country: 'IT', maturity: 'provisional', option: 'ntc2018-concrete' },
 };
 
 export const sheetCodeOfOption = (adapterId: string | null | undefined): SheetCode | undefined =>
@@ -181,10 +189,13 @@ export interface CheckLine {
   ok: boolean;
 }
 
+/** The axial force and moments a combination is checked with on the section, second-order effects included, and the ratio they give it. */
+export interface ForceState { n: number; mx: number; my: number; ratio: number }
+
 /** The forces of one combination on a row and how the adopted bars carry them. `headers` are i18n keys or symbols. */
 export interface ComboTable {
   headers: string[];
-  rows: Array<{ combo: string; values: string[]; ratio: number; ok: boolean }>;
+  rows: Array<{ combo: string; values: string[]; ratio: number; ok: boolean; state?: ForceState; /** A metre of wall bent out of its plane, `mx` across its thickness, kN/m and kN·m/m. */ strip?: ForceState }>;
 }
 
 export interface DemandSource { combo: string; x?: number }

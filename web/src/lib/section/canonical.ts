@@ -54,8 +54,7 @@ const GEOMETRY_BACKED_FAMILIES = new Set<string>(
   (Object.keys(FAMILY_CLASSIFICATION) as ProfileFamily[]).filter((f) => FAMILY_CLASSIFICATION[f].fidelity !== 'propertiesOnly'),
 );
 const PARALLEL_CHANNELS = new Set<string>(['UKPFC', 'UPE', 'AUPFC', 'GBPC']);
-const ANGLES = new Set<string>(['L', 'AUEA', 'AUUA', 'ISA', 'GBL', 'BDL']);
-const ROUND_TUBES = new Set<string>(['CHS', 'HFCHS', 'CFCHS', 'AUCHS', 'STK', 'ISCHS', 'AISCHSSR', 'AISCPIPE', 'GBCHS', 'BRCHS', 'CLCHS']);
+const ANGLES = new Set<string>(['L', 'AUEA', 'AUUA', 'ISA', 'GBL', 'BDL', 'PEL', 'PHL']);
 
 /** Outer and inner corner radii of a rolled rectangular tube, as its standard fixes them. */
 function tubeCorners(family: string, t: number): { outer: number; inner: number } {
@@ -441,7 +440,7 @@ export function resolveCanonicalSection(sec: Section): ResolvedSection {
     if (profile.family === 'RD') {
       return backed(buildSectionGeometry({ kind: 'circle', d: mm(profile.h) }), profile.name);
     }
-    if (ROUND_TUBES.has(profile.family)) {
+    if (familyToShape(profile.family) === 'CHS') {
       // A tube needs only outer diameter and wall thickness — no fillet or
       // corner data is involved, which is why every CHS is geometry-backed.
       if (profile.t == null) {

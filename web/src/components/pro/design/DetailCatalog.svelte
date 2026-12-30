@@ -105,7 +105,7 @@
   .body { min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
   .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem; font-size: 0.68rem; color: var(--st-text); }
   .code { font-variant-numeric: tabular-nums; font-weight: 600; }
-  .badge { font-size: 0.58rem; padding: 0 0.3rem; border-radius: 3px; border: 1px solid var(--st-hair-strong); color: var(--st-text-2); }
+  .badge { font-size: 0.62rem; padding: 0 0.3rem; border-radius: 3px; border: 1px solid var(--st-hair-strong); color: var(--st-text-2); }
   .tech { margin: 0; font-size: 0.62rem; line-height: 1.35; color: var(--st-text-2); }
   .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; font-size: 0.64rem; color: var(--st-text-2); }
   .ctl label { display: flex; align-items: center; gap: 0.25rem; }

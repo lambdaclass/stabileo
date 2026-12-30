@@ -21,7 +21,8 @@ import { downloadBlob } from './file';
 import { i18n, t, tp } from '../i18n';
 import { buildSolverInput3D } from '../engine/solver-service';
 import { PlateAnalysisError } from '../engine/plate-analysis-refusal';
-import { sectionStressModel } from '../engine/member-stresses';
+import type { MemberStressModel } from '../engine/member-stresses';
+import { memberStressReader } from '../engine/member-stress-reader';
 import { toCsv } from '../engine/result-tables';
 import type { StationSpec } from '../engine/station-forces';
 import { exportToExcel } from '../export/excel';
@@ -136,11 +137,7 @@ export function currentWorkbookParts(stations: StationSpec, opts: WorkbookOption
       comboNames: new Map(modelStore.combinations.map((c) => [c.id, combinationNameShown(c)])),
       deflections: elementStationDeflections,
       shells: { nodes: modelStore.nodes, plates: modelStore.plates, quads: modelStore.quads },
-      stressModel: (id) => {
-        const e = modelStore.elements.get(id);
-        const s = e && modelStore.sections.get(e.sectionId);
-        return s ? sectionStressModel(s) : null;
-      },
+      stressModel: memberStressModels(),
     },
     tr: t,
     axes: axesStore.choice,
@@ -181,6 +178,12 @@ export function workbookEstimate(stations: StationSpec, opts: WorkbookOptions = 
     throw error;
   }
   return { cells: parts.reduce((n, p) => n + partSize(p).cells, 0), xlsx: partsFitInXlsx(parts) };
+}
+
+/** What each member's stresses are read on, worked out once per section. */
+export function memberStressModels(): (elementId: number) => MemberStressModel | null {
+  const read = memberStressReader(modelStore.sections);
+  return (id) => { const e = modelStore.elements.get(id); return e ? read(e) : null; };
 }
 
 /**

@@ -4,6 +4,7 @@
    * that turns them on, the states and combinations themselves (the loads fold's own table), the
    * CIRSOC 101 combinations, the envelope, and the combination that governs each member.
    */
+  import { planeForceSymbol } from '../../lib/i18n/force-symbols';
   import { t, tp } from '../../lib/i18n';
   import { modelStore, resultsStore, uiStore } from '../../lib/store';
   import CombosTable from '../tables/CombosTable.svelte';
@@ -72,7 +73,7 @@
       {#if !uiStore.is3DWorkspace && rows.length}
         <h5 class="lsp-h">{t('course.influence.states.governing')}</h5>
         <table class="lsp-gov" data-testid="load-states-governing">
-          <thead><tr><th>#</th><th>M</th><th>V</th><th>N</th></tr></thead>
+          <thead><tr><th>#</th>{#each ['M', 'V', 'N'] as s (s)}<th>{planeForceSymbol(s)}</th>{/each}</tr></thead>
           <tbody>
             {#each rows as [id, g] (id)}
               <tr>

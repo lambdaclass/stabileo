@@ -2,6 +2,11 @@ import { withA360 } from './a360';
 import { elasticBucklingMoment, inelasticBucklingMoment, compressionForce, ruptureForce, shearForce, yieldForce, torsionalLengthTrace } from '../../../codes/cirsoc301/resistance-traces';
 import { shearLagTrace } from '../../../codes/cirsoc301/shear-lag-trace';
 import c303Nl from './c303-nl';
+import s100Nl from './s100-nl';
+import is801Nl from './is801-nl';
+import ic103ivNl from './ic103iv-nl';
+import c302Nl from './c302-nl';
+import nbr88Nl from './nbr88-nl';
 import type { Translations } from '../../types';
 
 const steelNl: Translations = {
@@ -1670,6 +1675,11 @@ const steelNl: Translations = {
   "steelSheet.aisc.lv": "Het plooien door dwarskracht van een ronde buis leest Lv als de lengte van de staaf tenzij die is opgegeven, de laagste van de lezingen.",
   "steelSheet.cmd": "Staaltoetsingsbladen",
   "steelSheet.cmdDesc": "Elk stalen stuk getoetst per familie, met de zaaglijst en de te bestellen handelslengtes",
+  "otherSheet.cmd": 'Andere bladen',
+  "otherSheet.cmdDesc": "Hout, aluminium, bijzondere en nagespannen vloeren, consoles, metselwerk, brand en zachte verdiepingen, elk met zijn toetsingen",
+  "otherSheet.fileName": "bijzondere-bladen",
+  "mat.note.timberNbr": "NBR 7190-1, met de karakteristieke eigenschappen van de klasse en kmod. Experimentele berekening.",
+  "mat.note.compositeNbr": "NBR 8800, bijlagen L en M. Experimentele berekening.",
   "steelSheet.open": "Bladen openen",
   "steelSheet.close": "Sluiten",
   "steelSheet.tab.cut": "Zaaglijst",
@@ -1811,7 +1821,29 @@ const steelNl: Translations = {
   "steelSheet.proposal.noneSlender": "Geen profiel van de familie voldoet aan de slankheid: KL/r = {klr} tegen een grens van {limit} ({clause}). Een kortere kniklengte verandert dat (een tussenpunt steunen, kruisverbanden verbinden waar ze kruisen), net als een staaf die alleen op trek werkt, een familie met grotere traagheidsstraal (buizen) of paren hoekprofielen met vastgelegde vulplaten.",
   "steelSheet.proposal.noneStrength": "Geen profiel van de familie voldoet aan wat maatgevend is ({clause}). Probeer een andere familie, paren hoekprofielen met vastgelegde vulplaten of een andere geometrie: meer opleggingen, een kortere overspanning of de staaf gesteund.",
   ...c303Nl,
+  ...s100Nl,
+  ...is801Nl,
+  ...ic103ivNl,
+  ...c302Nl,
+  ...nbr88Nl,
   "generator.cat.shells": "Gekromde schalen en reservoirs",
+  'regulations.name.cythye': 'ÇYTHYE ({edition}), staal',
+  'steelSheet.country.TR': 'Turkije',
+  'steelSheet.cythye.basis': '{clause}: ÇYTHYE volgt hier AISC 360-16; de berekening is geschreven met de uitdrukkingen en nummering van AISC 360 ({aisc}).',
+  'steelSheet.cythye.scope': 'Voorschrift uit 2016 in de tekst van februari 2018, met belastings- en weerstandsfactoren (YDKT). De hoofdstukken 7 tot en met 11 volgen AISC 360-16, dus geldt de toetsing van AISC 360-22. Lc/i gaat tot 200 bij druk en L/i tot 300 bij trek. Twee toetsen zijn strenger dan het voorschrift: rechthoekige staven gaan tot 1,5·My, waar het 1,6·My toelaat, en rechthoekige kokers krijgen ook de kip van AISC F7.4, die het niet vraagt. Niet getoetst: het ontwerp met veiligheidsfactoren (GKT) en de staalsystemen van TBDY 2018. Gelaste buizen en kokers worden met 0,93 van hun wanddikte berekend (5.4.2), behalve warmvervaardigde volgens EN 10210 en die van AISC, waarvan de tabellen de rekendikte al geven.',
+  'steelSheet.cythye.slenderness': '  Slankheid {klr}, hoogstens {limit} ({clause})',
+  'regulations.name.sni1729': 'SNI 1729 ({edition}), staal',
+  'steelSheet.country.ID': 'Indonesië',
+  'steelSheet.sni1729.basis': '{clause}: SNI 1729 is hier AISC 360-16, met dezelfde nummering.',
+  'steelSheet.sni1729.scope': 'Neemt AISC 360-16 ongewijzigd over, dus geldt de toets van AISC 360-22 met de artikelen van SNI 1729. Eén toets is strenger dan de norm: rechthoekige staven stoppen bij 1,5·My, waar de norm 1,6·My toestaat. Buizen worden met 0,93 van hun wanddikte genomen (B4.2), behalve die van AISC, waarvan de tabellen al de rekenwanddikte geven. Niet getoetst: ontwerp op toelaatbare sterkte (DKI) en de seismische bepalingen van SNI 7860.',
+  'regulations.name.ceSteel': 'Código Estructural ({edition}), staal',
+  'regulations.name.ntc2018Steel': 'NTC ({edition}), staal',
+  'steelSheet.country.ES': 'Spanje',
+  'steelSheet.country.IT': 'Italië',
+  'steelSheet.ce.basis': '{clause}: Anejo 22 is hier EN 1993-1-1, met dezelfde nummering.',
+  'steelSheet.ce.scope': 'Staven volgens Anejo 22 van de Código Estructural, dat is EN 1993-1-1 met dezelfde nummering en de partiële factoren van Spanje: γM0 = γM1 = 1,05 en γM2 = 1,25. De combinaties komen uit de belastingsnormen van het project. Niet beoordeeld: brand (Anejo 23), verbindingen (Anejo 26), vermoeiing (Anejo 27) en de seismische bepalingen.',
+  'steelSheet.ntc2018.basis': '{clause}: gelezen uit EN 1993-1-1, {ec3}.',
+  'steelSheet.ntc2018.scope': 'Staven volgens 4.2 van de NTC 2018, met γM0 = γM1 = 1,05 en γM2 = 1,25. Kip volgt het algemene geval (β = 1, λLT,0 = 0,2) met de krommen van Tab. 4.2.IX(b). Buiging met druk volgt EN 1993-1-1, 6.3.3, zoals 4.2.4.1.3.3 toestaat. De combinaties komen uit de belastingsnormen van het project. Niet beoordeeld: verbindingen (4.2.8), vermoeiing en de seismische bepalingen van hoofdstuk 7.',
 };
 
 export default withA360(steelNl, 'nl');

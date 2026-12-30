@@ -25,6 +25,10 @@
  *          analysis itself.
  *   C2.3c  or τb = 1 throughout, with an added notional load of 0.001·α·Yi in every combination.
  *
+ * NBR 8800:2024 (4.10): a first pass on the unreduced stiffness gives the class of the structure; the
+ * medium and large ones are solved again at 80 %. The notional load is 0.3 % of the gravity load, alone
+ * in the gravity combinations and, in a large class, also with the lateral loads.
+ *
  * The displacements of this analysis are those of a structure at 80 % of its stiffness, and are
  * not for serviceability; the linear results, which the deflection checks read, are not touched.
  *
@@ -52,10 +56,19 @@ export { amplification } from './pdelta-amplification';
 
 export type TauBMode = 'iterate' | 'unity';
 
+/** `nbr8800`: NBR 8800:2024, 4.10.7; its ratios are the code's, and `notional` and `tauB` are not read. */
+export type StabilityMethod = 'aisc' | 'nbr8800';
+export type SwayClass = 'small' | 'medium' | 'large';
+const NBR_NOTIONAL = 0.003;
+
+/** 4.10.4: sensitivity to lateral displacement by the largest second- over first-order drift, on unreduced stiffness. */
+export const swayClassOf = (ratio: number): SwayClass => (ratio <= 1.1 ? 'small' : ratio <= 1.4 ? 'medium' : 'large');
+
 export interface DirectAnalysisSettings {
   /** Notional load ratio, C2.2b(1). */
   notional: number;
   tauB: TauBMode;
+  method?: StabilityMethod;
   maxIter?: number;
   tol?: number;
 }
@@ -83,6 +96,8 @@ export interface DirectAnalysisResult {
   perCombo: Map<number, AnalysisResults3D>;
   info: Map<number, DirectComboInfo>;
   settings: DirectAnalysisSettings;
+  /** NBR 8800 only: the class of 4.10.4 and the drift ratio it comes from. */
+  sway?: { class: SwayClass; ratio: number };
 }
 
 /** One P-Delta solve: on a worker when the caller has one, on this thread otherwise. */
@@ -178,11 +193,11 @@ export function notionalLoads(gravity: Map<number, number>, ratio: number, ux: n
 
 // ─── Stiffness ───────────────────────────────────────────────────
 
-/** 0.8 on every material's E, and τb on the flexural stiffness of the members given. */
-export function reducedStiffness(input: SolverInput3D, tauB: Map<number, number>): SolverInput3D {
+/** `factor` on every material's E, and τb on the flexural stiffness of the members given. */
+export function reducedStiffness(input: SolverInput3D, tauB: Map<number, number>, factor = 0.8): SolverInput3D {
   const out: SolverInput3D = {
     ...input,
-    materials: new Map([...input.materials].map(([id, m]) => [id, { ...m, e: m.e * 0.8 }])),
+    materials: new Map([...input.materials].map(([id, m]) => [id, { ...m, e: m.e * factor }])),
     sections: new Map(input.sections),
     elements: new Map(input.elements),
   };
@@ -223,7 +238,7 @@ function compression(results: AnalysisResults3D): Map<number, number> {
 }
 
 /** The largest horizontal displacement anywhere, for choosing the governing notional direction. */
-function sway(results: AnalysisResults3D): number {
+function largestSway(results: AnalysisResults3D): number {
   let m = 0;
   for (const d of results.displacements ?? []) m = Math.max(m, Math.hypot(d.ux, d.uy));
   return m;
@@ -320,8 +335,8 @@ export async function runDirectAnalysis(
 
   const perCombo = new Map<number, AnalysisResults3D>();
   const info = new Map<number, DirectComboInfo>();
-  const extra = settings.tauB === 'unity' ? 0.001 : 0;
-  await Promise.all(resolved.map(async (combo) => {
+  interface Pass { stiffness: number; gravity: number; lateral: (b2: number) => number; extra: number; iterateTau: boolean }
+  const solveAll = ({ stiffness, gravity: gravityRatio, lateral: lateralRatio, extra, iterateTau }: Pass) => Promise.all(resolved.map(async (combo) => {
     const loads = comboSolverLoads3D(combo, caseLoads);
     const factorOf = (c: number) => combo.factors.find((f) => f.caseId === c)?.factor ?? 0;
     const imposedHere = [...imposedCases].some((c) => factorOf(c) !== 0);
@@ -341,7 +356,7 @@ export async function runDirectAnalysis(
     const hasLateral = hMag > 1e-6 * Math.max(totalGravity, 1);
 
     const solveWith = async (tau: Map<number, number>, ratio: number, ux: number, uy: number) => {
-      const input = reducedStiffness(on, tau);
+      const input = reducedStiffness(on, tau, stiffness);
       const nl = ratio > 0 ? notionalLoads(gravity, ratio, ux, uy) : [];
       const full = { ...input, loads: [...loads, ...nl] };
       return run(full, maxIter, tol);
@@ -354,8 +369,8 @@ export async function runDirectAnalysis(
       // A lateral combination takes notional loads only past a drift ratio of 1.7.
       const firstB2 = amplification(r).b2;
       if (ratio(firstB2) !== ratio(0)) r = await solveWith(tau, ratio(firstB2), ux, uy);
-      let tauConverged = settings.tauB !== 'iterate';
-      if (settings.tauB === 'iterate') {
+      let tauConverged = !iterateTau;
+      if (iterateTau) {
         for (let k = 0; k <= 5; k++) {
           if (!r.converged || !amplification(r).stable) break;
           const next = new Map<number, number>();
@@ -382,17 +397,17 @@ export async function runDirectAnalysis(
       chosen = { ...(await solveDirection(() => extra, along.x / m, along.y / m)), dir: 'cases' };
     } else if (hasLateral) {
       const ux = lateral.x / hMag, uy = lateral.y / hMag;
-      const answer = await solveDirection((b2) => (b2 > 1.7 ? settings.notional : 0) + extra, ux, uy);
+      const answer = await solveDirection((b2) => lateralRatio(b2) + extra, ux, uy);
       const { r } = answer;
-      const applied = amplification(r).b2 > 1.7 || extra > 0;
+      const applied = lateralRatio(amplification(r).b2) + extra > 0;
       chosen = { ...answer, dir: applied ? 'lateral' : 'none' };
     } else {
       const dirs: Array<[NotionalDirection, number, number]> = [['+X', 1, 0], ['-X', -1, 0], ['+Y', 0, 1], ['-Y', 0, -1]];
-      const tried = await Promise.all(dirs.map(async ([dir, ux, uy]) => ({ dir, ...(await solveDirection(() => settings.notional + extra, ux, uy)) })));
+      const tried = await Promise.all(dirs.map(async ([dir, ux, uy]) => ({ dir, ...(await solveDirection(() => gravityRatio + extra, ux, uy)) })));
       // An unstable direction governs outright: it is the one the structure cannot carry.
       const unstable = tried.find((x) => !amplification(x.r).stable);
       chosen = unstable ?? tried.find((x) => !x.converged)
-        ?? tried.reduce((a, b) => (sway(b.r.results) > sway(a.r.results) ? b : a));
+        ?? tried.reduce((a, b) => (largestSway(b.r.results) > largestSway(a.r.results) ? b : a));
     }
     const amp = amplification(chosen.r);
     // Both the P-Delta solve and the stiffness iteration must have converged.
@@ -409,5 +424,18 @@ export async function runDirectAnalysis(
     });
   }));
 
-  return { perCombo, info, settings };
+  if (settings.method !== 'nbr8800') {
+    await solveAll({ stiffness: 0.8, gravity: settings.notional, lateral: (b2) => (b2 > 1.7 ? settings.notional : 0), extra: settings.tauB === 'unity' ? 0.001 : 0, iterateTau: settings.tauB === 'iterate' });
+    return { perCombo, info, settings };
+  }
+  const nbr: Pass = { stiffness: 1, gravity: NBR_NOTIONAL, lateral: () => 0, extra: 0, iterateTau: false };
+  await solveAll(nbr);
+  const ratio = Math.max(1, ...[...info.values()].map((i) => (i.stable && Number.isFinite(i.b2) ? i.b2 : Infinity)));
+  const sway = { class: swayClassOf(ratio), ratio };
+  if (sway.class !== 'small') {
+    perCombo.clear();
+    info.clear();
+    await solveAll({ ...nbr, stiffness: 0.8, lateral: () => (sway.class === 'large' ? NBR_NOTIONAL : 0) });
+  }
+  return { perCombo, info, settings, sway };
 }

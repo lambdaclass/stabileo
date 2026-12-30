@@ -1,0 +1,37 @@
+<script lang="ts">
+  import { t, tpn } from '../../lib/i18n';
+  import { failingNow } from '../../lib/store/failing-members.svelte';
+
+  /** What fails in the sheets, by family, always at the foot of the screen; each opens its rows that fail. */
+  let { foot = false }: { foot?: boolean } = $props();
+  const now = $derived(failingNow());
+  const chips = $derived(now?.chips);
+  const stale = $derived(now?.stale ?? false);
+  const total = $derived(chips?.reduce((n, c) => n + c.fail, 0) ?? 0);
+</script>
+
+{#if chips && (total > 0 || foot)}
+  <div class="fb" class:foot class:stale role="status" data-testid="failures-bar" data-failing={total} title={stale ? t('rcSheets.stale') : undefined}>
+    {#if total === 0}
+      <span class="fb-ok">✓ {tpn('rcSheets.countFailing', 0)}</span>
+    {:else}
+      <strong>✗ {tpn('rcSheets.countFailing', total)}</strong>
+      {#each chips as c (`${c.source}:${c.tab}`)}
+        <button type="button" onclick={c.open} aria-label={`${t(c.label)}: ${tpn('rcSheets.countFailing', c.fail)}`} data-testid={`failures-${c.source}-${c.tab}`}>{t(c.label)} <b>{c.fail}</b></button>
+      {/each}
+    {/if}
+  </div>
+{/if}
+
+<style>
+  .fb { display: flex; align-items: center; gap: 6px; min-width: 0; overflow-x: auto; white-space: nowrap; font-size: 0.76rem; color: var(--st-text); }
+  .fb.foot { flex: none; padding: 5px 12px; border-top: 1px solid var(--st-hair); background: var(--st-surface); }
+  .fb strong { color: var(--st-danger); font-weight: 600; }
+  .fb.stale strong { color: var(--st-text-2); }
+  .fb-ok { color: var(--st-text-2); }
+  .fb button { flex: none; display: inline-flex; gap: 5px; align-items: center; padding: 1px 8px; border: 1px solid transparent; border-radius: var(--st-radius); background: var(--st-danger-bg); color: var(--st-text); font: inherit; cursor: pointer; }
+  .fb.stale button { background: var(--st-surface-3); }
+  .fb button:hover { border-color: var(--st-danger); }
+  .fb button:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 1px; }
+  .fb b { font-family: var(--st-mono); font-variant-numeric: tabular-nums; }
+</style>

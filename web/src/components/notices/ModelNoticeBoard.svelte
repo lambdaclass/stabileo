@@ -5,7 +5,7 @@
   import { modelStore, resultsStore, uiStore } from '../../lib/store';
   import { deskUi } from '../../lib/store/design-desk-ui.svelte';
   import { rebarWorkspace } from '../../lib/store/rebar-workspace.svelte';
-  import { recheckBanner, boardCovered } from '../../lib/store/recheck-banner.svelte';
+  import { recheckBanner, boardCovered, dismissFromBoard } from '../../lib/store/recheck-banner.svelte';
   import type { ResultNotice } from '../../lib/store/result-notices';
   import { verificationStore } from '../../lib/store/verification.svelte';
   import { modelAuditFeatures, underAudit, UNDER_AUDIT_URL } from '../../lib/provenance/under-audit';
@@ -13,7 +13,7 @@
   let { children }: { children: Snippet } = $props();
   const appNotices = $derived.by((): ResultNotice[] => {
     const out: ResultNotice[] = [];
-    if (recheckBanner.text && !boardCovered()) out.push({ kind: 'outdated', level: recheckBanner.alert ? 'blocking' : 'warning', details: [], key: `${recheckBanner.alert ? 'advisory' : 'stale'}:${recheckBanner.text}` });
+    if (recheckBanner.text && !boardCovered()) out.push({ kind: 'outdated', level: recheckBanner.alert ? 'blocking' : 'warning', details: [], ...(recheckBanner.solved ? { summary: t('recheck.bannerDetails'), label: t('recheck.bannerDetails') } : {}), key: `${recheckBanner.alert ? 'advisory' : 'stale'}:${recheckBanner.project}:${recheckBanner.text}` });
     if (!deskUi.open && !rebarWorkspace.open && underAudit([...modelAuditFeatures(modelStore.model), ...(verificationStore.concrete.length ? ['rc-design' as const] : [])])) out.push({ kind: 'underReview', level: 'info', details: [] });
     return out;
   });
@@ -31,7 +31,7 @@
   {/if}
 {/snippet}
 
-<ContainmentBanner preserveModel extra={appNotices} actions={noticeActions} onDiagnostics={uiStore.appMode === 'pro' ? () => (uiStore.proActiveTab = 'diagnostics') : undefined} disposition={uiStore.is3DWorkspace ? resultsStore.knownIssues3D : resultsStore.knownIssues} diagnostics={uiStore.is3DWorkspace ? resultsStore.knownIssueDiagnostics3D : resultsStore.knownIssueDiagnostics} {children} />
+<ContainmentBanner preserveModel extra={appNotices} onDismiss={dismissFromBoard} actions={noticeActions} onDiagnostics={uiStore.appMode === 'pro' ? () => (uiStore.proActiveTab = 'diagnostics') : undefined} disposition={uiStore.is3DWorkspace ? resultsStore.knownIssues3D : resultsStore.knownIssues} diagnostics={uiStore.is3DWorkspace ? resultsStore.knownIssueDiagnostics3D : resultsStore.knownIssueDiagnostics} {children} />
 
 <style>
   .notice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 2px; }

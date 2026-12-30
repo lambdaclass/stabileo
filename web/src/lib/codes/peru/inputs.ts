@@ -37,7 +37,11 @@ export const ZONES: readonly Zone[] = [4, 3, 2, 1];
 export type Soil = 'S0' | 'S1' | 'S2' | 'S3' | 'S4';
 export const SOILS: readonly Soil[] = ['S0', 'S1', 'S2', 'S3', 'S4'];
 export type PeriodStructure = 'frames' | 'framesWithCores' | 'walls';
+/** The 2018 edition stays for projects begun under it. */
+export type SeismicEdition = '2026' | '2018';
+export const SEISMIC_EDITIONS: readonly SeismicEdition[] = ['2026', '2018'];
 export interface PeSeismicInput {
+  edition?: SeismicEdition;
   /** Department/province/district of Annex II. */
   district?: string;
   zone?: Zone;

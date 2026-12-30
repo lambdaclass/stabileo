@@ -295,6 +295,7 @@ it('reopens the notice with every change id when a stale project is restored aft
   const restoredIds = recheckStore.assessment!.changes.map(c => c.id);
   expect(modelStore.snapshot()).toEqual(before);
   expect(restoredIds).toEqual(expect.arrayContaining(ids));
+  recheckStore.review();
   const html = render(RecheckNotice).body;
   expect(html).toContain('data-testid="recheck-notice"');
   for (const id of restoredIds) expect(html).toContain(`data-change-id="${id}"`);
@@ -321,9 +322,10 @@ it.each(['quota', 'overwrite guard'])('downloads and restores all unsaved projec
   const failed = vi.spyOn(recheckStore, 'loadFailed', 'get').mockReturnValue(true);
   const pending = vi.spyOn(recheckStore, 'pending', 'get').mockReturnValue(true);
   expect(saveWorkspaceToLocalStorage()).toBe(false);
+  recheckStore.review();
   const html = render(RecheckNotice).body;
   expect(html).toContain('data-testid="recheck-backup"');
-  expect(html).toMatch(/<button[^>]*disabled[^>]*data-testid="recheck-later"/);
+  expect(html).toMatch(/<button[^>]*disabled[^>]*data-testid="recheck-rerun"/);
   let blob!: Blob;
   const create = vi.spyOn(URL, 'createObjectURL').mockImplementation(b => { blob = b as Blob; return 'blob:backup'; });
   const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});

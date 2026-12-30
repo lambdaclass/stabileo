@@ -6,7 +6,7 @@
    * buttons that change it (lock, revert, redesign, equalize), its checks with their notices, and
    * the copies of the level's bars.
    */
-  import { materialCheckState } from '../../../lib/store/material-check.svelte';
+  import { materialCheckState, materialNoteKey } from '../../../lib/store/material-check.svelte';
   import SteelMemberSheet from './steel/SteelMemberSheet.svelte';
   import { modelStore, uiStore } from '../../../lib/store';
   import { t, tp } from '../../../lib/i18n';
@@ -52,7 +52,8 @@
    * channel, tee, box: `fabricationMatters`); a change edits the section, so the analysis is run again before the next check.
    */
   const steelSection = $derived.by(() => { void modelStore.sections; const e = row ? modelStore.elements.get(row.id) : undefined; return e ? modelStore.sections.get(e.sectionId) : undefined; });
-  const fabricationOffered = $derived(!!steel && !!steelSection && fabricationMatters(steelSection.shape));
+  const fabricationOffered = $derived(!!steel && !!steelSection && (fabricationMatters(steelSection.shape, steel.inputs?.[0]?.spec) || !!steel.fabrication));
+  const madeAs = $derived(steel?.fabrication?.tube ? { rolled: 'seamless', welded: 'seamed' } : { rolled: 'rolled', welded: 'welded' });
   /*
    * The edit is the section's, so it retires the analysis like any section edit (and undoes with
    * it). The member is then solved and checked again at once, so it answers on the datum declared.
@@ -203,7 +204,7 @@
       <VerificationDetail elementId={row.id} {ctx} provided={verificationStore.providedFor(row.id) ?? null} outcome={verificationStore.outcomeFor(row.id)} hideVerdict />
     {:else if row.material !== 'concrete' && row.material !== 'steel'}
       {@const res = materialCheckState.results.get(row.id)}
-      {#if res}<SteelMemberSheet rows={res.rows} elementId={row.id} note={t(`mat.note.${res.family}`)} />{/if}
+      {#if res}<SteelMemberSheet rows={res.rows} elementId={row.id} note={t(materialNoteKey(res))} />{/if}
     {:else if row.material === 'steel' && !steel}
       <ul class="di-notices">{#each row.codes as c}<li><b>{c}</b> {t(`notice.${c}.cause`)} <span class="di-fix">{t(`notice.${c}.fix`)}</span></li>{/each}</ul>
     {:else if steel}
@@ -211,8 +212,8 @@
         <label class="di-fab" data-testid="desk-steel-fabrication">{t('steel.fabrication.label')}
           <select value={steelSection.fabrication ?? ''} onchange={(e) => setFabrication((e.currentTarget as HTMLSelectElement).value)}>
             <option value="">{t('steel.fabrication.undeclared')}</option>
-            <option value="rolled">{t('steel.fabrication.rolled')}</option>
-            <option value="welded">{t('steel.fabrication.welded')}</option>
+            <option value="rolled">{t(`steel.fabrication.${madeAs.rolled}`)}</option>
+            <option value="welded">{t(`steel.fabrication.${madeAs.welded}`)}</option>
           </select>
         </label>
       {/if}
@@ -261,7 +262,7 @@
   .di-hint { color: var(--st-text-3); font-size: 0.72rem; }
   .di-fab { display: flex; gap: 6px; align-items: baseline; font-size: 0.7rem; color: var(--st-text-2); }
   .di-fab select { font-size: 0.7rem; }
-  .di-holds { margin: 0; font-size: 0.72rem; color: var(--st-text); border-left: 2px solid var(--st-warn); padding-left: 6px; }
+  .di-holds { margin: 0; font-size: 0.74rem; color: var(--st-text); background: var(--st-warn-bg); padding: 4px 8px; border-radius: var(--st-radius); }
   .di-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
   .di-head h4 { margin: 0; font-size: 0.82rem; flex: 1 1 100%; }
   .di-status { font-size: 0.7rem; padding: 0 6px; border-radius: 8px; border: 1px solid var(--st-hair-strong); }
@@ -271,7 +272,7 @@
   .di-actions { display: flex; flex-wrap: wrap; gap: 4px; }
   .di-actions button, .di-copies button { font-size: 0.68rem; padding: 2px 8px; border: 1px solid var(--st-hair-strong); background: var(--st-surface); color: var(--st-text); border-radius: 4px; cursor: pointer; }
   .di-actions button:disabled { opacity: 0.45; cursor: default; }
-  .di-note { font-size: 0.68rem; color: var(--st-text-2); border-left: 2px solid var(--st-accent); padding-left: 6px; margin: 0; }
+  .di-note { font-size: 0.74rem; color: var(--st-text-2); background: var(--st-surface-3); padding: 4px 8px; margin: 0; border-radius: var(--st-radius); }
   .di-steel { font-size: 0.7rem; border-collapse: collapse; }
   .di-steel td { padding: 1px 6px; border-top: 1px solid var(--st-hair); }
   .num { text-align: right; font-variant-numeric: tabular-nums; }

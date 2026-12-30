@@ -88,7 +88,7 @@ describe('what the first button promises and what it builds', () => {
   });
 
   it('where a Warren without posts is the lightest studied, it stays a reference and the button says and builds another', () => {
-    const b = truss({ span_m: 24, live_load: 1, bottom_chord_bracing: 'every2' }), k = knowledgeFor(b, S275);
+    const b = truss({ span_m: 18, live_load: 1, bottom_chord_bracing: 'every2' }), k = knowledgeFor(b, S275);
     expect(k.atlas.inDomain && k.atlas.rows[0]!.typology).toBe('warren');
     expect(referenceLine(k)).toMatchObject({ readOnly: true });
     const a = used(k, b);
