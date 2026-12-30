@@ -12,7 +12,8 @@ import { designData, patchDesignData } from '../../store/design-data';
 import { fireSettings, patchFire } from '../../store/fire';
 import { fatigueRows, fatigueSettings, setFatigue, setFatigueDetail } from '../../store/fatigue-check';
 import { floorSettings, floorVibration, setFloorSettings } from '../../store/floor-vibration';
-import { equalizeJointPlates, jointsReport, proposeAllJoints } from '../../store/joint-typology';
+import { jointDesignStore } from '../../store/joint-design.svelte';
+import { equalizeJointPlates, jointsReport, proposeAllJoints, steelJoints } from '../../store/joint-typology';
 import { defaultMasonryChoice, placeInfillStruts, removeInfillStruts, setMasonryChoice } from '../../store/masonry-infill';
 import { modelStore } from '../../store/model.svelte';
 import { CHECKED_SHEETS, downloadOtherWorkbook, elementRatio, elementStatus, otherSheets, refreshSheets, sheetElements, type CheckedSheet } from '../../store/other-sheets.svelte';
@@ -154,12 +155,16 @@ function setTimber(s: S): CommandEnd {
 
 function designJoints(s: S): CommandEnd {
   if (!solved()) return unsolved();
+  if (s.again === true && !(s.nodes as number[] | undefined)?.length) return refuse('name the nodes to size again: it replaces what those joints have, and that is not undone');
+  const chosen = () => new Map(steelJoints().map((j) => [j.nodeId, JSON.stringify(jointDesignStore.choicesFor(j.nodeId).typology ?? null)]));
+  const before = chosen();
   const { proposed, unresolved } = proposeAllJoints(s.nodes as number[] | undefined, s.again === true);
-  const alike = s.equalize === true ? equalizeJointPlates() : 0, all = jointsReport();
+  const alike = s.equalize === true ? equalizeJointPlates() : 0, all = jointsReport(), after = chosen();
+  const replaced = [...before].filter(([node, was]) => was !== 'null' && was !== after.get(node)).map(([node]) => node);
   const worst = all.filter((j) => j.worst !== null || j.unresolvedKey).sort((a, b) => (b.worst ?? 9) - (a.worst ?? 9)).slice(0, 12);
   return {
     ok: true,
-    data: { joints: all.length, proposed, made_alike: alike, unresolved: unresolved.map((u) => ({ node: u.nodeId, why: t(u.reasonKey) })), worst: worst.map((j) => ({ node: j.nodeId, members: j.elementIds, kind: j.kind, state: j.state, ratio: j.worst })), testing: t('rcSheets.testingNotice') },
+    data: { joints: all.length, proposed, made_alike: alike, ...(replaced.length ? { replaced: replaced.length, replacedNodes: replaced.slice(0, 20), replacedSaid: 'joints that had a typology have another now, and that is not undone: say so' } : {}), unresolved: unresolved.map((u) => ({ node: u.nodeId, why: t(u.reasonKey) })), worst: worst.map((j) => ({ node: j.nodeId, members: j.elementIds, kind: j.kind, state: j.state, ratio: j.worst })), testing: t('rcSheets.testingNotice') },
   };
 }
 
@@ -363,7 +368,7 @@ function openSheet(s: S): CommandEnd {
 /** What each design sheet reads and does besides the steel and concrete runs, for the assistant. */
 export const sheetCommands = (): AppCommand[] => [
   { id: 'check_sheet', label: t('otherSheet.cmd'), says: 'read a design sheet: what fails and why; composite holds the composite members and deck slabs, elements the corbels, coupling beams, openings, masonry, infills and tubes', takes: { sheet: oneOf(...CHECKED_SHEETS) }, needs: ['sheet'], onModel: true, run: readSheet, reads: true },
-  { id: 'design_joints', label: t('desk.tab.joint'), says: 'propose, size and check the steel joints', takes: { nodes: list(int('node id', 1)), again: bool('size again the ones already chosen'), equalize: bool('one plate for joints alike') }, onModel: true, run: designJoints, reads: true },
+  { id: 'design_joints', label: t('desk.tab.joint'), says: 'propose, size and check the steel joints', takes: { nodes: list(int('node id', 1)), again: bool('size again the joints of nodes, over what they have'), equalize: bool('one plate for joints alike, over what they have; only when asked') }, onModel: true, run: designJoints, reads: true },
   { id: 'check_floor_vibration', label: t('vib.title'), says: 'steel floors under walking, NBR 8800 Annex I', takes: { level: text(), settings: object({ use: oneOf(...FLOOR_USES), criterion: oneOf('peak', 'response'), ceiling: bool(), partitions: bool(), openPlan: bool(), light: bool('lightweight concrete'), tc: num('m', { min: 0.03, max: 1 }), hF: num('m', { min: 0, max: 0.5 }), mass: num('kg/m²', { min: 20, max: 5000 }) }) }, onModel: true, run: floorWalking, reads: true },
   { id: 'check_fatigue', label: t('fat.title'), says: 'fatigue of steel members, NBR 8800 Annex H: give members a detail of Table H.1, the cycles and the load cases that repeat, and read the result', takes: { where: MEMBERS_OF, detail: oneOf(...MEMBER_DETAILS.map(detailId)), net: num('net over gross area', { min: 0.1, max: 1 }), weld: object({ tp: num('mm', { min: 1, max: 200 }), w: num('mm', { min: 0, max: 100 }), root: num('mm unwelded', { min: 0 }) }, ['tp', 'w']), cycles: num('stress cycles in the life of the structure', { min: 1, max: 1e10 }), cases: list(int('load case id', 1)), exclusive: bool('the cases never act together') }, onModel: true, run: fatigue, reads: true },
   { id: 'set_composite', label: t('mat.composite.title'), says: `make steel members composite; with takes filled ${object(COMPOSITE.filled, ['fc']).doc}, encased ${object(COMPOSITE.encased, COMPOSITE_NEEDS.encased).doc}, beam ${object(COMPOSITE.beam, COMPOSITE_NEEDS.beam).doc}`, takes: { where: MEMBERS_OF, as: oneOf('filled', 'encased', 'beam', 'none'), with: { doc: 'as said', read: (v) => v }, before_hardening: list(text('load case acting before the concrete hardens')) }, onModel: true, run: setComposite },

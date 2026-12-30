@@ -928,3 +928,31 @@ it.each(['2', '3'])('known wrong result: #2613 — an extra digit changes minimu
 it('known wrong result: #2595 — reject length squared in the crossover moment unit', () => {
   expect(() => checkCrossoverTokens('Mu = 31.1 kN·m^2. §9.6.1.2. §9.6.1.3: at least 4/3 of the reinforcement required there by analysis.')).toThrow();
 });
+
+describe('the JEPA post keeps the archived study’s numbers', () => {
+  const post = findPost('jepa-world-model-against-physics');
+
+  it('quotes the wrong forecasts and the steel saved as the studies recorded them', () => {
+    expect(numericCells(post!.i18n.en.blocks)).toEqual(['7101', '1743', '6907', '1779', '6924', '1831', '57.95', '56.66', '48.26']);
+  });
+
+  it('links each claim to its file at the archive tag', () => {
+    const at = 'https://github.com/lambdaclass/stabileo';
+    const file = (path: string) => `${at}/blob/research/jepa-trusses-2026-12/AI/${path}`;
+    expect(post!.i18n.en.blocks.flatMap((b) => (b.k === 'ext' ? [b.href] : []))).toEqual([
+      `${at}/tree/research/jepa-trusses-2026-12/AI`,
+      file('arena/HYBRID.md#twelve-decisions-with-known-optima'),
+      file('arena/HYBRID.md#switching-to-the-tree-when-progress-stalls'),
+      file('arena/REWIRE.md#what-the-learned-search-contributed'),
+      file('arena/REWIRE.md'),
+      file('shed/SPATIAL.md'),
+      file('arena/FLEET.md'),
+      file('shed/EDIT_WORLD.md#results'),
+    ]);
+  });
+
+  it('says that the shed layout found in six solves failed a later strength check', () => {
+    const shed = post!.i18n.en.blocks.find((b) => b.k === 'p' && b.t.includes('6 solves instead of 66'));
+    expect(shed && 't' in shed && shed.t).toContain('later ruled that layout out');
+  });
+});

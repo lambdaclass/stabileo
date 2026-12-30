@@ -37,6 +37,16 @@ function rows(): StructureRows {
 describe('the beams of a level in plan', () => {
   const plan = structurePlan('beam', 'N1', rows(), model({ axes: [{ name: 'A', axis: 'x', at: 0 }, { name: '1', axis: 'y', at: 0 }, { name: 'Z', axis: 'x', at: 40 }] }));
 
+  it('draws a line where its members stand off their nodes', () => {
+    const r = rows(), off = { frame: 'global', i: { x: 0, y: 0.1, z: -0.2 }, j: { x: 0, y: 0.1, z: -0.2 } };
+    r.beam = r.beam.map((b, k) => ({ ...b, demand: { ...b.demand, memberKeys: [`e${21 + k}`] } }));
+    const m = model(), elements = new Map([...m.elements, ...r.beam.map((b, k) => [21 + k, { nodeI: b.demand.line!.startNode, nodeJ: b.demand.line!.endNode, sectionId: 1, offset: off }] as const)]);
+    const [it] = structurePlan('beam', 'N1', r, { ...m, elements } as StructureModel).items;
+    if (it?.kind !== 'beam') throw new Error('no line');
+    expect(it.spans.map((s) => [...s.a, ...s.b])).toEqual([[0, 0.1, 5, 0.1], [5, 0.1, 9, 0.1]]);
+    for (const c of it.cuts) expect(c[1]).toBeCloseTo(0.1, 9);
+  });
+
   it('draws each span axis to axis at its width, with the line\'s bars in short and its status', () => {
     expect(plan.items).toHaveLength(1);
     const it = plan.items[0]!;
@@ -72,6 +82,16 @@ describe('the beams of a level in plan', () => {
     expect(plan.bounds.x0).toBeCloseTo(-1, 9);
   });
 
+  it('with axes running one way only, dimensions the slab the other way beside it', () => {
+    for (const [axis, other] of [['x', 'y'], ['y', 'x']] as const) {
+      const one = structurePlan('beam', 'N1', rows(), model({ axes: [{ name: 'A', axis, at: 0 }, { name: 'B', axis, at: 4 }] }));
+      const dims = structurePlanDrawing(one, { ...ctx(50), group: 'G' } as never).primitives.filter((p) => p.kind === 'dimension');
+      for (const d of dims) if (d.kind === 'dimension') for (const v of [d.a.x, d.a.y, d.b.x, d.b.y]) expect(Number.isFinite(v), `axes ${axis}: ${d.text}`).toBe(true);
+      const across = dims.filter((d) => d.kind === 'dimension' && Math.abs(d.a[axis] - d.b[axis]) < 1e-6);
+      expect(across, `the slab along ${other}`).toHaveLength(1);
+    }
+  });
+
   it('draws nothing of another level, including slab footprints from a level below', () => {
     const other = structurePlan('beam', 'N2', rows(), model());
     expect(other.items).toEqual([]);
@@ -86,11 +106,11 @@ describe('the columns of a level in plan', () => {
     expect(c.at).toEqual([2, 4]);
     expect(c.rotDeg).toBe(90);
     const xs = c.outline.map((p) => p[0]), ys = c.outline.map((p) => p[1]);
-    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(0.6, 9);
-    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(0.3, 9);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(0.3, 9);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(0.6, 9);
     for (const b of c.rebars) {
-      expect(Math.abs(b.at[0] - 2)).toBeLessThan(0.3);
-      expect(Math.abs(b.at[1] - 4)).toBeLessThan(0.15);
+      expect(Math.abs(b.at[0] - 2)).toBeLessThan(0.15);
+      expect(Math.abs(b.at[1] - 4)).toBeLessThan(0.3);
     }
     const r = rows().column[0]!;
     expect(c.rebars).toHaveLength(4 + 2 * r.adopted.nx + 2 * r.adopted.ny);
@@ -109,7 +129,7 @@ describe('the columns of a level in plan', () => {
   it('stands unturned when nothing turns it, and says which rows the model gives no place', () => {
     const plain = structurePlan('column', 'N1', rows(), model({ sections: new Map(), elements: new Map([[1, { nodeI: 10, nodeJ: 11, sectionId: 1 }]]) }));
     const c = plain.items[0] as PlanColumnItem;
-    expect(close(c.outline[0]!, [2 - 0.15, 4 - 0.3])).toBe(true);
+    expect(close(c.outline[0]!, [2 - 0.3, 4 - 0.15])).toBe(true);
     const lost = structurePlan('column', 'N1', rows(), model({ nodes: new Map() }));
     expect(lost.items).toEqual([]);
     expect(lost.unplaced).toEqual(['column:5:0']);

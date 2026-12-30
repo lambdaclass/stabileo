@@ -1,6 +1,7 @@
 import { ownStrapResults } from './schedule/pieces';
 import { dropRect } from './footing-punching';
 import { stairGhostBoxes } from './rebar-3d-stairs';
+import { facesAt } from './support-end';
 import type { LineLayout } from './beam-line';
 import type { Frame, Rebar3d, Rebar3dFrames, Rebar3dRows, V3 } from './rebar-3d-geometry';
 import { WORLD } from './rebar-3d-geometry';
@@ -24,7 +25,7 @@ function lineGhosts(out: Ghost3d[], l: LineLayout, f: Frame, base: Base, intoSup
   if (!l.spans.length) return;
   const hMax = Math.max(...l.spans.map((s) => s.h)), last = l.spans.length - 1;
   l.spans.forEach((s, i) => {
-    const x0 = s.x0 - (intoSupports && i === 0 ? (l.supportWidths[0] ?? 0) / 2 : 0), x1 = s.x1 + (intoSupports && i === last ? (l.supportWidths[last + 1] ?? 0) / 2 : 0);
+    const x0 = s.x0 - (intoSupports && i === 0 ? facesAt(l, 0)[0] : 0), x1 = s.x1 + (intoSupports && i === last ? facesAt(l, last + 1)[1] : 0);
     push(out, base, f, [x0, -s.b / 2, hMax / 2 - s.h], [x1, s.b / 2, hMax / 2]);
   });
 }

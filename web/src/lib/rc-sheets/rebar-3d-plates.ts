@@ -6,7 +6,7 @@ import { wallDetail, wallInward, wallUBarX } from './wall-detail';
 import { wallJoint } from './wall-joint';
 import { SLAB_FACES } from './slab-row';
 import { lineBars3d } from './rebar-3d-lines';
-import { ownStrapResults, packageShape, slabLayer, slabLayerHeight, wallAbove, wallGrid, wallHoop, wallHorizontalShapes, wallTie, wallDowel, wallVerticalPieces, type PieceOptions } from './schedule/pieces';
+import { ownStrapResults, packageShape, slabLayer, slabLayerHeight, wallAbove, wallGrid, wallHookTurn, wallHoop, wallHorizontalShapes, wallTie, wallDowel, wallVerticalPieces, type PieceOptions } from './schedule/pieces';
 import { asFoundation, barOf, laid, type Frame, type Rebar3d, type Rebar3dFrames, type Rebar3dRows, type RebarTone, WORLD } from './rebar-3d-geometry';
 import type { ColumnRow } from './column-row';
 import type { FootingRow } from './footing-types';
@@ -23,7 +23,8 @@ export function slabBars3d(rows: Rebar3dRows, frames: Rebar3dFrames, o: PieceOpt
   const inPlan = new Set(plans.flatMap((p) => p.panels.map((x) => x.key)));
   for (const plan of plans) {
     for (const [pi, pk] of plan.packages.entries()) {
-      const panel = byKey.get(pk.panels[0] ?? '');
+      const over = pk.panels.map((k) => byKey.get(k)).filter((r) => !!r);
+      const panel = pk.layer === 'top' && over.length ? over.reduce((p, r) => (r.h < p.h ? r : p)) : over[0];
       const soffit = panel ? frames.slabSoffit(panel) : null;
       if (soffit === null) continue;
       const shape = packageShape(plan, pk);
@@ -76,7 +77,8 @@ export function wallBars3d(rows: readonly WallRow[], r: WallRow, f: Frame, o: Pi
   const grid = wallGrid(r, det), hd = det.horizontals.dia / 1000;
   const { horizontal, ubar } = wallHorizontalShapes(r, det, R);
   for (const z of grid.horizontals) {
-    for (const y of det.horizontals.y) out.push(barOf(horizontal, laid(horizontal, f, (u, w) => [c + u, y - t / 2, z + w]), { ...base, kind: 'horizontal', tone: 'horizontal', set: `${r.key}:h:${y}` }));
+    const turn = wallHookTurn(r, up, horizontal, z);
+    for (const y of det.horizontals.y) out.push(barOf(horizontal, laid(horizontal, f, (u, w) => [c + u, y - t / 2, z + turn * w]), { ...base, kind: 'horizontal', tone: 'horizontal', set: `${r.key}:h:${y}` }));
     if (!ubar || det.horizontals.y.length < 2) continue;
     const y0 = det.horizontals.y[0]! - t / 2;
     for (const end of [0, 1]) {

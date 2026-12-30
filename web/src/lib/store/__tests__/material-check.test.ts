@@ -9,6 +9,7 @@ import { modelStore } from '../model.svelte';
 import { resultsStore } from '../results.svelte';
 import { uiStore } from '../ui.svelte';
 import '../index';
+import { publishUnfactored } from './unfactored-fixture';
 import { initSolver } from '../../engine/wasm-solver';
 import { materialCheckState, materialCheckSteps, otherFamilyOf, runMaterialChecks, type ChecksDone } from '../material-check.svelte';
 import * as otherCodes from '../../engine/design/other-codes/run';
@@ -48,7 +49,7 @@ describe('other materials in the design', () => {
     modelStore.addNodalLoad3D(b, 2, 0, -15, 0, 0, 0);
     const r = modelStore.solve3D(false, false, true);
     if (!r || typeof r === 'string') throw new Error(String(r));
-    resultsStore.setResults3D(r);
+    publishUnfactored(r);
     return { col, beam, comp };
   }
 
@@ -108,7 +109,7 @@ describe('other materials in the design', () => {
       modelStore.updateElementMaterial(col, id);
       const r = modelStore.solve3D(false, false, true);
       if (!r || typeof r === 'string') throw new Error(String(r));
-      resultsStore.setResults3D(r);
+      publishUnfactored(r);
       patchDesignData({ timber: { wet: false, ...(humidity ? { humidity } : {}) } });
       runMaterialChecks();
       return materialCheckState.results.get(col)!;
@@ -198,14 +199,14 @@ describe('other materials in the design', () => {
     const steel = [...modelStore.materials.values()].find((m) => m.name === 'F-36')!.id, tube = [...modelStore.sections.values()].find((x) => x.name === 'RHS 200x8')!.id;
     const strut = modelStore.addElement(modelStore.elements.get(col)!.nodeJ, modelStore.elements.get(comp)!.nodeI, 'frame');
     modelStore.updateElementMaterial(strut, steel); modelStore.updateElementSection(strut, tube);
-    resultsStore.setResults3D(modelStore.solve3D(false, false, true) as never);
+    publishUnfactored(modelStore.solve3D(false, false, true) as never);
     const read = vi.spyOn(otherCodes, 'memberContexts');
     try {
       expect(runMaterialChecks()).toEqual({ checked: 3 });
       expect(read.mock.calls.map((c) => [...c[3]!])).toEqual([[col, beam, comp]]);
       read.mockClear();
       for (const id of [col, beam, comp]) modelStore.removeElement(id);
-      resultsStore.setResults3D(modelStore.solve3D(false, false, true) as never);
+      publishUnfactored(modelStore.solve3D(false, false, true) as never);
       expect(runMaterialChecks()).toEqual({ checked: 0 });
       expect(read).not.toHaveBeenCalled();
     } finally { read.mockRestore(); }

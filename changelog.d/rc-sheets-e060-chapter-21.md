@@ -1,0 +1,4 @@
+### Added
+#### Seismic design of concrete to Peru's E.060, chapter 21 (2026-12-28)
+
+With the seismic design on, the concrete sheets to E.060 design beams, columns, joints and walls to chapter 21. You choose the building's lateral system: frames, dual type I or II, or structural walls, and each member follows the articles of that system. Beams keep the least steel continuous in both faces, their hoops closer over twice their depth and the shear their own bars can bring about. Columns get their confined length, the confinement steel of special frames, the capacity shear and, in frames, the strong-column rule. Joints of special frames are checked in shear. Walls raise their shear with their flexural strength where they yield, get boundary elements where the neutral axis asks for them, and are checked for sliding at the joint of their base. Coupling beams, slabs without beams, structures of limited ductility and beams that arrive across a wall are not designed yet.
