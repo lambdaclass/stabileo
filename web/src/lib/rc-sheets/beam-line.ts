@@ -1160,6 +1160,27 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     }
     bars = layout(proposed); env = verify(proposed, bars);
   };
+  /** A span short only of one combination, that bends it a little less than the governing one but pulls it more: one bar more in the span, over a support or in the bottom run, the lightest that carries it. */
+  const carryCombos = () => {
+    const failing = (p: LineAdopted, laid: LineBar[]) => spanAdoptedOf(p, laid).map((sa, k) => spanRowOf(k, sa).verifications.filter((v) => !v.ok));
+    const total = (bad: ReturnType<typeof failing>) => bad.reduce((n, x) => n + x.length, 0);
+    for (let guard = 0; guard < 4; guard++) {
+      const bad = failing(proposed, bars), ks = bad.flatMap((x, k) => (x.length === 1 && x[0]!.label === 'rcSheets.v.everyCombo' ? [k] : []));
+      if (!ks.length) return;
+      const at = (list: BarGroup[], k: number) => list.map((g, i) => (i === k ? oneMore(g) : g));
+      const tried: LineAdopted[] = [...ks.flatMap((k) => [{ ...proposed, spanBottom: at(proposed.spanBottom, k) }, { ...proposed, supportTop: at(proposed.supportTop, k) }, { ...proposed, supportTop: at(proposed.supportTop, k + 1) }]), { ...proposed, bottom: oneMore(proposed.bottom) }];
+      const was = { worst: Math.max(1, worstOf(env)), short: minShortOf(proposed, bars).length, ends: endsShort(bars), fitted: inTwoLayers(proposed, bars), n: total(bad) };
+      const taken = tried.flatMap((p) => {
+        const laid = layout(p);
+        if (total(failing(p, laid)) >= was.n) return [];
+        const e = verify(p, laid);
+        return worstOf(e) > was.worst + 1e-9 || minShortOf(p, laid).length > was.short + 1e-9 || endsShort(laid) > was.ends || (was.fitted && !inTwoLayers(p, laid)) ? [] : [{ p, w: lineWeight(laid) }];
+      }).sort((x, y) => x.w - y.w)[0];
+      if (taken) { proposed = taken.p; iterations++; }
+      bars = layout(proposed); env = verify(proposed, bars);
+      if (!taken) return;
+    }
+  };
   /** `from` with every bar that hooks in an end column no thicker than anchors there. */
   const anchoring = (from: LineAdopted): LineAdopted => {
     if (![endStart, endEnd].some((e) => !!e && e.kind === 'column' && e.half > 0)) return from;
@@ -1289,7 +1310,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const held = worstOf(env) <= 1 + 1e-6;
     unify();
     if (held && worstOf(env) > 1 + 1e-6) iterate();
-    if (code.spanRow) spreadRuns();
+    if (code.spanRow) { spreadRuns(); carryCombos(); }
   }
   const a = adopted ?? proposed;
   const adoptedBentNotes = (): LineLayout['bentNotes'] => {
