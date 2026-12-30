@@ -17321,6 +17321,7 @@ const ru: Translations = {
   "landing.growthPointTip": "{date}: всего {total} (+{added})",
   "landing.growthPointTipFlat": "{date}: всего {total}",
   'landing.footStaad': "Альтернатива STAAD.Pro",
+  'landing.footCypecad': "Альтернатива CYPECAD",
   'landing.footCoverage': "Языки и нормы",
   'landing.showPipeAria': "Путь конструкции в Stabileo",
   'landing.showPipe1H': "Моделировать",

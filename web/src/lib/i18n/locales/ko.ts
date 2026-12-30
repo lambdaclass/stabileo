@@ -16447,6 +16447,7 @@ const ko: Translations = {
   'landing.growthPointTip': "{date}: 누적 {total} (+{added})",
   'landing.growthPointTipFlat': "{date}: 누적 {total}",
   'landing.footStaad': "STAAD.Pro 대안",
+  'landing.footCypecad': "CYPECAD 대안",
   'landing.footCoverage': "언어와 기준",
   'landing.showPipeAria': "Stabileo에서 구조물이 거치는 과정",
   'landing.showPipe1H': "모델링",

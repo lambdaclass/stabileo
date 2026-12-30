@@ -1275,6 +1275,7 @@ const it: Translations = {
   'landing.footPrivacy': "Riservatezza",
   'landing.footEtabs': "Alternativa a ETABS",
   'landing.footStaad': "Alternativa a STAAD.Pro",
+  'landing.footCypecad': "Alternativa a CYPECAD",
   'landing.footCoverage': "Lingue e norme",
   'landing.footAdCookies': "Cookie pubblicitari",
   'landing.footRights': "Software libero con licenza AGPL-3.0.",

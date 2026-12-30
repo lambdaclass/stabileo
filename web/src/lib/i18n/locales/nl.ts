@@ -17166,6 +17166,7 @@ const nl: Translations = {
   "landing.growthPointTip": "{date}: {total} totaal (+{added})",
   "landing.growthPointTipFlat": "{date}: {total} totaal",
   "landing.footStaad": "Alternatief voor STAAD.Pro",
+  "landing.footCypecad": "Alternatief voor CYPECAD",
   "landing.footCoverage": "Talen en normen",
   "landing.showPipeAria": "Hoe een constructie door Stabileo gaat",
   "landing.showPipe1H": "Modelleren",
