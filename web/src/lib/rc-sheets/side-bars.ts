@@ -50,10 +50,22 @@ export function perimeterBars(web: Web, torsion: TorsionNeed | null, skin: SkinN
 const facesOf = (web: Web, torsion: TorsionNeed | null, perSide: number): Pick<PerimeterBars, 'onFace' | 'faceLeast'> =>
   (torsion ? { onFace: onFaceOf(torsion.al, web, perSide), faceLeast: faceLeastOf(web, torsion.gap) } : {});
 
+/** The torsion steel `g` was set for, cm², from what it leaves to the faces. */
+const steelAsked = (g: PerimeterBars | undefined, web: Web): number => torsionOnFace(g) / (0.5 - perSideOf(g) * barShare(web, perSideOf(g)));
+
 /** How much of its yield force torsion asks of each side bar. */
 export function sideStress(g: PerimeterBars | undefined, web: Web): number {
   const perSide = perSideOf(g);
-  return perSide && torsionOnFace(g) > 0 ? torsionOnFace(g) / (0.5 - perSide * barShare(web, perSide)) * barShare(web, perSide) / barArea(g!.dia) : 0;
+  return perSide && torsionOnFace(g) > 0 ? steelAsked(g, web) * barShare(web, perSide) / barArea(g!.dia) : 0;
+}
+
+/** What torsion's side bars `g` may be instead, in the diameters of `dias`: as many on each side or more while they stand far enough apart, the least steel first. */
+export function otherSides(g: PerimeterBars, web: Web, dias: readonly number[]): PerimeterBars[] {
+  const al = steelAsked(g, web), own = perSideOf(g), out: PerimeterBars[] = [];
+  for (let perSide = own; perSide && web.h / (perSide + 1) >= SIDE_PITCH - 1e-9; perSide++) {
+    for (const dia of dias) if ((dia !== g.dia || perSide !== own) && barArea(dia) >= al * barShare(web, perSide) - 1e-9) out.push({ ...g, count: 2 * perSide, dia, onFace: onFaceOf(al, web, perSide), perSide });
+  }
+  return out.sort((p, q) => p.count * barArea(p.dia) - q.count * barArea(q.dia) || p.count - q.count);
 }
 
 /**

@@ -5,7 +5,7 @@
 | Severity | Critical |
 | Status | Published 2026-12-30 |
 | Issue | — |
-| Fix | PR [#@PR@](https://github.com/lambdaclass/stabileo/pull/@PR@) |
+| Fix | PR [#3209](https://github.com/lambdaclass/stabileo/pull/3209) |
 | Fixed release | the next release after 0.6.4 |
 | Affected versions | stabileo.com only, from 2026-11-08 until this fix; no numbered release has these sheets |
 | Re-check registry | web/src/lib/provenance/result-changes/`hooked-bars-of-aci-318-19`.json |
@@ -40,7 +40,7 @@ The project has concrete members and its reinforcement sheets use ACI 318-19, or
 
 ## Fixed in
 
-PR [#@PR@](https://github.com/lambdaclass/stabileo/pull/@PR@) and the next release after 0.6.4.
+PR [#3209](https://github.com/lambdaclass/stabileo/pull/3209) and the next release after 0.6.4.
 
 ## Workaround
 

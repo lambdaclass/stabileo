@@ -5,7 +5,7 @@ import { beamSection } from '../drawing';
 import { lineSides, type SideRules, type SideSpan } from '../line-sides';
 import { developedLength, shapeWeight } from '../shape';
 import {
-  faceHolds, facesAtLeast, firstAreas, flexuralCage, holdsSkin, lessArea, perimeterBars, settled, sideBarsPlaced, sideLevels, sideOffset, sideStress, sidesLabel, torsionOnFace, torsionSteelHeld, webOf, withTorsionShare,
+  faceHolds, facesAtLeast, firstAreas, flexuralCage, holdsSkin, lessArea, otherSides, perimeterBars, settled, sideBarsPlaced, sideLevels, sideOffset, sideStress, sidesLabel, torsionOnFace, torsionSteelHeld, webOf, withTorsionShare,
 } from '../side-bars';
 import type { LineCode } from '../beam-line';
 import { EC2_SET } from '../ec2/basis';
@@ -43,6 +43,23 @@ describe('torsion steel round the stirrup', () => {
     const much = perimeterBars(web, { al: 60, gap: 0.3, dia: 10 }, null, pick);
     expect(web.h / (much.perSide! + 1)).toBeGreaterThanOrEqual(0.1 - 1e-9);
     expect(much.dia).toBeGreaterThan(12);
+  });
+
+  it('may be others with the same torsion on them, never fewer, too thin for their share or closer than 10 cm, the least steel first', () => {
+    const al = 12, g = perimeterBars(web, { al, gap: 0.3, dia: 10 }, null, pick), others = otherSides(g, web, DIAS);
+    const steel = others.map((x) => x.count * barArea(x.dia));
+    expect(others.length).toBeGreaterThan(4);
+    expect(steel).toEqual([...steel].sort((p, q) => p - q));
+    expect(others.some((x) => x.dia === g.dia && x.perSide === g.perSide)).toBe(false);
+    for (const x of others) {
+      const each = al * (web.h / (x.perSide! + 1)) / perimeter;
+      expect(x.count).toBe(2 * x.perSide!);
+      expect(x.perSide!).toBeGreaterThanOrEqual(g.perSide!);
+      expect(web.h / (x.perSide! + 1)).toBeGreaterThanOrEqual(0.1);
+      expect(barArea(x.dia)).toBeGreaterThanOrEqual(each - 1e-9);
+      expect(2 * x.onFace! + x.count * each).toBeCloseTo(al, 9);
+      expect(sideStress(x, web)).toBeCloseTo(each / barArea(x.dia), 9);
+    }
   });
 
   it('puts none on the side of a shallow web, where the faces carry it all', () => {
