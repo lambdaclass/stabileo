@@ -3,9 +3,9 @@ import { fixedSymbol, settingOut, stackKey, withFixedPoints, type FixedPointKind
 import type { PlanColumnItem, StructurePlan } from '../structure-plan';
 
 const rect = (x: number, y: number, b: number, h: number): Array<[number, number]> => [[x - b / 2, y - h / 2], [x + b / 2, y - h / 2], [x + b / 2, y + h / 2], [x - b / 2, y + h / 2]];
-const col = (name: string, x: number, y: number, b: number, h: number): PlanColumnItem => ({ kind: 'column', key: `column:${name}`, name, status: 'ok', bars: '', at: [x, y], rotDeg: 0, b, h, outline: rect(x, y, b, h), rebars: [{ at: [x, y], dia: 16 }] });
+const col = (name: string, x: number, y: number, b: number, h: number): PlanColumnItem => ({ kind: 'column', key: `column:${name}`, name, status: 'ok', bars: '', at: [x, y], rotDeg: 0, b, h, outline: rect(x, y, h, b), rebars: [{ at: [x, y], dia: 16 }] });
 const plan = (level: string, items: PlanColumnItem[]): StructurePlan => ({ family: 'vertical', level, items, unplaced: [], slabs: [], axes: [], bounds: { x0: 0, y0: 0, x1: 1, y1: 1 } as never });
-const plans = [plan('PB', [col('C1', 2, 3, 0.6, 0.18)]), plan('1º', [col('C1', 2, 3, 0.4, 0.18)])];
+const plans = [plan('PB', [col('C1', 2, 3, 0.18, 0.6)]), plan('1º', [col('C1', 2, 3, 0.18, 0.4)])];
 const levels = ['PB', '1º'];
 
 describe('a column stack\'s fixed point', () => {
