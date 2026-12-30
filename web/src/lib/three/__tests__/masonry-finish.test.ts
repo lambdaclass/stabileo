@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { applyMasonry, BOND, finishOf } from '../masonry-finish';
+import { applyMasonry, BOND, BOND_CODE, finishOf } from '../masonry-finish';
+import { DeformedShells, type ShellSolid } from '../deformed-shells';
 import { createQuadMesh, type ShellRenderMode } from '../create-shell-mesh';
 import { ShellBatch } from '../shell-batch';
 
@@ -19,8 +20,8 @@ describe('the bond of a masonry wall', () => {
     for (const finish of ['brick', 'block'] as const) {
       const s = compiled(applyMasonry(new THREE.MeshStandardMaterial(), finish));
       expect(s.vertexShader.match(/vBondAt = /g)).toHaveLength(1);
-      expect(s.fragmentShader.match(/vec3 bond = mix\(mortar/g)).toHaveLength(1);
-      expect(s.fragmentShader.indexOf('#include <color_fragment>')).toBeLessThan(s.fragmentShader.indexOf('vec3 bond'));
+      expect(s.fragmentShader.match(/diffuseColor = bonded\(diffuseColor, vBondAt, bondUnit/g)).toHaveLength(1);
+      expect(s.fragmentShader.indexOf('#include <color_fragment>')).toBeLessThan(s.fragmentShader.indexOf('diffuseColor = bonded('));
       expect((s.uniforms.bondUnit!.value as THREE.Vector2).toArray()).toEqual([BOND[finish].length, BOND[finish].course]);
     }
   });
@@ -58,5 +59,26 @@ describe('the bond of a masonry wall', () => {
     material(wall).vertexColors = false;
     batch.sync();
     expect(bonds()).toBe(1);
+  });
+
+  it('on the deformed shape goes with its wall: each vertex carries it, from where the wall stood', () => {
+    let look: 'brick' | 'block' | undefined = 'brick';
+    const wall = (key: string, x: number, extra: Partial<ShellSolid>): ShellSolid => ({
+      key, nodes: [x * 4 + 1, x * 4 + 2, x * 4 + 3, x * 4 + 4], thickness: 0.2, color: () => new THREE.Color(0xb5654a),
+      corners: [{ x: x * 3, y: 0, z: 0 }, { x: x * 3 + 2, y: 0, z: 0 }, { x: x * 3 + 2, y: 0, z: 3 }, { x: x * 3, y: 0, z: 3 }], ...extra,
+    });
+    const s = new DeformedShells([wall('a', 0, { masonry: () => look }), wall('b', 1, {})], [], { look: 'solid', curved: true, edgeColor: 0 }, { value: 1 });
+    const mesh = s.group.children[0] as THREE.Mesh, at = mesh.geometry.getAttribute('position'), bond = mesh.geometry.getAttribute('aBond');
+    const codes = (first: boolean) => new Set(Array.from({ length: at.count }, (_, i) => i).filter((i) => (at.getX(i) < 2.5) === first).map((i) => bond.getX(i)));
+    expect([codes(true), codes(false)]).toEqual([new Set([BOND_CODE.brick]), new Set([0])]);
+    for (const [next, code] of [['block', BOND_CODE.block], [undefined, 0]] as const) {
+      look = next;
+      s.recolor();
+      expect([codes(true), codes(false)]).toEqual([new Set([code]), new Set([0])]);
+    }
+    const shader = compiled(mesh.material as THREE.Material);
+    expect(shader.vertexShader).toContain('vBondAt = position;');
+    expect(shader.fragmentShader.match(/vec4 withBond = bonded\(/g)).toHaveLength(1);
+    for (const f of ['brick', 'block'] as const) expect(shader.fragmentShader).toContain(`vec2(${BOND[f].length.toFixed(4)}, ${BOND[f].course.toFixed(4)})`);
   });
 });

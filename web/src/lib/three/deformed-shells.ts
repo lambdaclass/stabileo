@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Displacement3D } from '../engine/types-3d';
 import { shellMaterials, type DeformScale } from './deform-materials';
+import { BOND_CODE, type MasonryFinish } from './masonry-finish';
 import { DetailGrid, type GridPart, type ShellDetail } from './detail-grid';
 import { cornerShares, locate, ShellField, withinShell, type Frame, type ShellPatch } from './shell-field';
 import { evenLevels, sliceTriangles } from './slice-soup';
@@ -15,6 +16,8 @@ export interface ShellSolid extends ShellPatch {
   /** Its volume as built, in place, when beams or columns take part of it. */
   net?: THREE.BufferGeometry;
   color: () => THREE.Color;
+  /** The bond drawn on it, a masonry wall's. */
+  masonry?: () => MasonryFinish | undefined;
 }
 
 export interface DeformedShellsOptions {
@@ -108,7 +111,7 @@ export class DeformedShells {
   readonly group = new THREE.Group();
   private readonly field: ShellField;
   private readonly frames: readonly Frame[];
-  private readonly painters: Array<() => THREE.Color> = [];
+  private readonly painters: Array<Pick<ShellSolid, 'color' | 'masonry'>> = [];
   private readonly parts: Array<{ soup: Soup; geo: THREE.BufferGeometry }> = [];
   private readonly grids: Array<{ grid: DetailGrid; faces: number; lines: number }> = [];
   private readonly materials: THREE.Material[];
@@ -121,7 +124,7 @@ export class DeformedShells {
     const faces = new Soup(), lines = new Soup();
     const open = opts.look === 'solid' ? openEdges(shells, this.frames) : [];
     shells.forEach((s, i) => {
-      faces.painter = this.painters.push(s.color) - 1;
+      faces.painter = this.painters.push(s) - 1;
       if (s.bare) return;
       if (opts.look === 'solid' && s.net) this.netFaces(faces, s, i, pieces);
       else this.wholeFaces(faces, s, i, pieces, open[i]);
@@ -189,7 +192,7 @@ export class DeformedShells {
       if (!on.length || !d.triangles.length) return;
       const grid = new DetailGrid(d, on, this.frames, this.opts.curved, room / (details.length - k));
       room -= grid.faces.position.length / 3;
-      faces.painter = this.painters.push(d.color) - 1;
+      faces.painter = this.painters.push(d) - 1;
       this.grids.push({ grid, faces: faces.ride(grid, grid.faces), lines: lines.ride(grid, grid.lines) });
     });
   }
@@ -219,6 +222,7 @@ export class DeformedShells {
     if (lit) {
       g.setAttribute('normal', new THREE.Float32BufferAttribute(soup.normal, 3));
       g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+      g.setAttribute('aBond', new THREE.BufferAttribute(new Float32Array(count), 1));
     }
     g.setAttribute('aDirector', new THREE.Float32BufferAttribute(soup.director, 4));
     g.setAttribute('aDisp', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
@@ -249,10 +253,12 @@ export class DeformedShells {
   }
 
   recolor(): void {
-    const { soup, geo } = this.parts[0]!, color = geo.getAttribute('color') as THREE.BufferAttribute, C = color.array as Float32Array;
-    const of = this.painters.map((color) => color());
-    soup.paint.forEach((i, v) => { const c = of[i]!; C[v * 3] = c.r; C[v * 3 + 1] = c.g; C[v * 3 + 2] = c.b; });
+    const { soup, geo } = this.parts[0]!, color = geo.getAttribute('color') as THREE.BufferAttribute, bond = geo.getAttribute('aBond') as THREE.BufferAttribute;
+    const C = color.array as Float32Array, B = bond.array as Float32Array;
+    const of = this.painters.map((p) => { const m = p.masonry?.(); return { c: p.color(), bond: m ? BOND_CODE[m] : 0 }; });
+    soup.paint.forEach((i, v) => { const { c, bond } = of[i]!; C[v * 3] = c.r; C[v * 3 + 1] = c.g; C[v * 3 + 2] = c.b; B[v] = bond; });
     color.needsUpdate = true;
+    bond.needsUpdate = true;
   }
 
   dispose(): void {

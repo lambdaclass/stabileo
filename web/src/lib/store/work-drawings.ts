@@ -6,7 +6,8 @@
  * schedule and the construction details. Each comes out as a `DrawingInput` the sheet set
  * composes; the drawing itself is a pure builder in `lib/sheets/plans/`.
  */
-import { modelStore } from './model.svelte';
+import { modelStore, type Element } from './model.svelte';
+import type { DesignSpan } from '../engine/design/design-spans';
 import { detailingStore } from './detailing.svelte';
 import { jointDesignStore } from './joint-design.svelte';
 import { steelJoints } from './joint-typology';
@@ -119,12 +120,23 @@ function gridOf(): { axes: PlanAxis[]; levels: Array<{ name: string; z: number }
   return { axes: g.axes.map((a) => ({ name: a.name, axis: a.axis, at: a.at })), levels: levels.filter((l) => l.z > base + TOL) };
 }
 
+/** How far from a node of its own a member stands, m in plan. */
+function aside(id: number, node: (e: Element) => number): V2 {
+  const m = modelStore.model, e = m.elements.get(id);
+  return e?.offset ? memberOffsetAt(e as never, node(e), m.nodes as never, m.sections as never) : { x: 0, y: 0 };
+}
+
 /** Where a member modelled between two points stands, its offset taken in, m in plan; its height stays the nodes'. */
 function standing(f: Pick<Frame, 'id'>, p: V3, end: 'nodeI' | 'nodeJ'): V3 {
-  const m = modelStore.model, e = m.elements.get(f.id);
-  if (!e?.offset) return p;
-  const o = memberOffsetAt(e as never, e[end], m.nodes as never, m.sections as never);
+  const o = aside(f.id, (e) => e[end]);
   return { x: p.x + o.x, y: p.y + o.y, z: p.z };
+}
+
+/** An end of a beam's span where the piece that gets there stands, whichever way that piece was drawn. */
+function spanEnd(span: DesignSpan, node: number): V3 {
+  const m = modelStore.model, n = m.nodes.get(node)!, piece = span.elements.find((id) => { const e = m.elements.get(id)!; return e.nodeI === node || e.nodeJ === node; });
+  const o = piece === undefined ? { x: 0, y: 0 } : aside(piece, () => node);
+  return { x: n.x + o.x, y: n.y + o.y, z: n.z ?? 0 };
 }
 
 /** A column's section in plan; `rotDeg` is the turn of its width b from global X. */
@@ -173,13 +185,12 @@ function formwork(c: PlanContext, axes: PlanAxis[], levels: Array<{ name: string
     // One beam per span between supports, named as the desk names it (`member-names.ts`): the
     // pieces the slab's mesh cut it into are one beam on the plan.
     const named = memberNames(), spansDrawn = new Set<string>();
-    const P = (id: number) => { const n = m.nodes.get(id)!; return { x: n.x, y: n.y, z: n.z ?? 0 }; };
     const beams: PlanBeam[] = mergeCollinearBeams(all.filter((f) => !isVertical(f) && isLevel(f) && Math.abs(f.a.z - lv.z) < TOL).flatMap((f) => {
       const s = m.sections.get(f.sectionId);
       const sp = named.span(f.id);
       if (sp && spansDrawn.has(sp.key)) return [];
       if (sp) spansDrawn.add(sp.key);
-      return [{ name: named.name(f.id), a: standing(f, sp ? P(sp.start) : f.a, 'nodeI'), b: standing(f, sp ? P(sp.end) : f.b, 'nodeJ'), width: s?.b ?? 0.2, depth: s?.h ?? 0.5 }];
+      return [{ name: named.name(f.id), a: sp ? spanEnd(sp, sp.start) : standing(f, f.a, 'nodeI'), b: sp ? spanEnd(sp, sp.end) : standing(f, f.b, 'nodeJ'), width: s?.b ?? 0.2, depth: s?.h ?? 0.5 }];
     }));
     const slabs: PlanSlab[] = [], walls: PlanWall[] = [];
     for (const g of groups) {
