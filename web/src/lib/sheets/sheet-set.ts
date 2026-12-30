@@ -59,8 +59,8 @@ export interface SheetSetInput {
 export function buildSheetSet(i: SheetSetInput): SetSheet[] {
   const tpl = i.titleBlock, blank = tpl?.layout === 'blank';
   const geometryOf = (f: SheetFormat) => (blank ? blankGeometry(tpl!.size?.width ?? formatGeometry(f).width, tpl!.size?.height ?? formatGeometry(f).height) : formatGeometry(f));
-  const lines = (sheet: { number: string; scale: string; group?: string }) => tpl
-    ? tpl.lines.map((l) => fillLine(l, { ...tpl.values, plano: sheet.number, escala: sheet.scale, ...(i.floorOf?.(sheet.group) ? { planta: i.floorOf(sheet.group)! } : {}) })).filter(Boolean)
+  const lines = (sheet: { number: string; scale: string; group?: string; floors?: readonly string[] }) => tpl
+    ? tpl.lines.map((l) => fillLine(l, { ...tpl.values, plano: sheet.number, escala: sheet.scale, ...(sheet.floors ? { planta: sheet.floors.join(', ') } : i.floorOf?.(sheet.group) ? { planta: i.floorOf(sheet.group)! } : {}) })).filter(Boolean)
     : undefined;
   const block = (g: ReturnType<typeof formatGeometry>, d: Parameters<typeof frameAndTitleBlock>[1]) => (blank
     ? [{ kind: 'polyline' as const, layer: 'SHEET-FRAME', closed: true, points: [{ x: g.frame.x0, y: g.frame.y0 }, { x: g.frame.x1, y: g.frame.y0 }, { x: g.frame.x1, y: g.frame.y1 }, { x: g.frame.x0, y: g.frame.y1 }] }]
@@ -103,11 +103,12 @@ export function buildSheetSet(i: SheetSetInput): SetSheet[] {
     const scales = [...new Set(c.drawings.filter((d) => !d.paper).map((d) => `1:${d.scale}`))].join(', ') || '—';
     const title = c.group && c.drawings.length > 1 ? c.group : c.drawings.length === 1 ? c.drawings[0]!.title : c.drawings.map((d) => d.title).slice(0, 3).join(' · ') + (c.drawings.length > 3 ? ' …' : '');
     const revision = i.revisions?.[number] ?? i.projectRevision;
-    const tl = lines({ number, scale: scales, ...(c.group ? { group: c.group } : {}) });
+    const floors = [...new Set(c.drawings.flatMap((d) => d.floors ?? []))];
+    const tl = lines({ number, scale: scales, ...(c.group ? { group: c.group } : {}), ...(floors.length ? { floors } : {}) });
     const tb = block(g, { ...i.project, sheetNumber: number, sheetTitle: title, scale: scales, format: c.format, ...(revision ? { revision } : {}), ...(tl ? { lines: tl } : {}) });
     const views = c.drawings.filter((p) => !p.paper).map((p) => ({
-      key: p.key, scale: p.scale, body: [tb.length + p.from, tb.length + p.to - 1] as [number, number],
-      at: { x: p.x, y: p.y + CAPTION_MM }, from: byKey.get(p.key)?.origin ?? { x: 0, y: 0 }, box: { x: p.x, y: p.y + CAPTION_MM, w: p.w, h: p.h - CAPTION_MM },
+      key: p.key, scale: p.scale, body: [tb.length + p.from, tb.length + p.to - (p.caption?.lines ?? 1)] as [number, number],
+      at: { x: p.x, y: p.y + (p.caption?.height ?? CAPTION_MM) }, from: byKey.get(p.key)?.origin ?? { x: 0, y: 0 }, box: { x: p.x, y: p.y + (p.caption?.height ?? CAPTION_MM), w: p.w, h: p.h - (p.caption?.height ?? CAPTION_MM) },
     }));
     return { number, title, format: c.format, width: g.width, height: g.height, primitives: [...tb, ...c.primitives], drawings: c.drawings.map((d) => d.key), placed: c.drawings, blockCount: tb.length, ...(views.length ? { views } : {}), ...(revision ? { revision } : {}) };
   });

@@ -3,6 +3,7 @@
  * workbook and the CSV are written from the same rows, cell by cell. The frame is designed and
  * detailed so the listings hold real rows.
  */
+import { PdfText } from '../../sheets/pdf-text';
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as XLSX from 'xlsx';
 import { strFromU8, unzipSync } from 'fflate';
@@ -50,9 +51,8 @@ function project() {
 }
 
 const unesc = (s: string) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-/** A text as the PDF writes it for Helvetica: the WinAnsi code page (`to-pdf.ts`), anything else as «?». */
-const WIN: Record<string, string> = { '—': '\x97', '–': '\x96', '…': '\x85', '€': '\x80', '•': '\x95', '’': '\x92' };
-const ansi = (s: string) => [...s].map((c) => WIN[c] ?? (c.charCodeAt(0) < 256 ? c : '?')).join('');
+/** A text as the PDF writes it (`pdf-text.ts`), whatever its size: Helvetica, and Symbol for a Greek letter. */
+const written = (s: string) => new PdfText(() => null).show(s, '#').ops;
 
 function csvRows(csv: string): string[][] {
   return csv.trim().split('\r\n').map((line) => {
@@ -85,8 +85,9 @@ describe('each listing in each format, with the same content', () => {
       expect(csvRows((await listingBytes(id, 'csv', 'es')) as string), `${id} csv`).toEqual(aoa);
       // PDF: every cell's text is on its pages.
       const pdf = Buffer.from((await listingBytes(id, 'pdf', 'es')) as Uint8Array).toString('latin1');
-      const texts = new Set([...pdf.matchAll(/\(((?:\\.|[^\\)])*)\) Tj/g)].map((m) => m[1]!.replace(/\\([\\()])/g, '$1')));
-      for (const c of aoa.flat()) if (c) expect(texts.has(ansi(c)), `${id} pdf «${c}»`).toBe(true);
+      const texts = new Set([...pdf.matchAll(/ Tm (.*) ET$/gm)].map((m) => m[1]!.replace(/(\/F[12]) [\d.]+ Tf/g, '$1 # Tf')));
+      expect([...texts].filter((x) => x.includes('?')), `${id} pdf`).toEqual([]);
+      for (const c of aoa.flat()) if (c) expect(texts.has(written(c)), `${id} pdf «${c}»`).toBe(true);
       // XLSX: numbers as numbers (at the column's digits), texts as written.
       const wb = XLSX.read((await listingBytes(id, 'xlsx', 'es')) as Uint8Array, { type: 'array' });
       const back = XLSX.utils.sheet_to_json<Array<string | number>>(wb.Sheets[wb.SheetNames[0]!]!, { header: 1, raw: true, defval: '' });
