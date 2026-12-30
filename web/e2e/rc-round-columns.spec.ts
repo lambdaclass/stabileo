@@ -44,7 +44,7 @@ if (BUILD_FEATURES.proRcSheets) {
     expect(await ws.getByTestId('rc-elev-turn').count()).toBeGreaterThan(20);
     await ws.getByTestId('rc-col-ring').fill(String(ring + 2));
     await ws.getByTestId('rc-col-ring').press('Enter');
-    await expect(rows.first()).toContainText(`${ring + 2}Ø`);
+    await expect(rows.first()).toContainText(`${ring + 2} Ø`);
 
     await ws.getByTestId('rc-tab-schedule').click();
     await expect(ws.getByTestId('rc-bbs-bvbs-left-out')).toBeVisible();
