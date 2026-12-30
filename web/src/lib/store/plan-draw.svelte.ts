@@ -1,4 +1,5 @@
 import { uiStore } from './ui.svelte';
+import { dimSaid, dimText, fmtAt, fromQ, lengthSaid } from './display-units.svelte';
 import { modelStore } from './model.svelte';
 import { buildingUi } from './building-ui.svelte';
 import { t, tp } from '../i18n';
@@ -683,7 +684,7 @@ export const planDraw = {
     const e = beamEnds(line.a, line.b, supports(ceiling.z));
     const name = (s: Support | null) => (s ? s.name ?? t(`planDraw.support.${s.kind}`) : t('planDraw.support.none'));
     const L = Math.hypot(e.b.x - e.a.x, e.b.y - e.a.y);
-    return { outlines: [e.start, e.end].filter((x): x is Support => !!x).map(supportCorners), text: `${name(e.start)} → ${name(e.end)} · ${L.toFixed(2)} × ${line.width.toFixed(2)} m` };
+    return { outlines: [e.start, e.end].filter((x): x is Support => !!x).map(supportCorners), text: `${name(e.start)} → ${name(e.end)} · ${fmtAt(L, 'length', 2)} × ${lengthSaid(line.width)}` };
   },
   /** What a click needs next, as a key of `planDraw.step.*`. */
   get step(): string {
@@ -755,7 +756,7 @@ export const planDraw = {
   /** The point typed (`drafting-input.ts`): a length towards the pointer, relative, polar or absolute. */
   enter() {
     const last = pick ? pick.from : points[points.length - 1] ?? null;
-    const p = typedPoint(typed, last, hover);
+    const p = typedPoint(typed, last, hover, (v) => fromQ(v, 'length'));
     typed = '';
     if (!p) return;
     exact = true;
@@ -815,18 +816,18 @@ export const planDraw = {
     if (pick) return null;
     if (kind === 'column' && column.mode === 'opening') {
       const o = points[0] && hover ? openingAlong(points[0], hover) : null;
-      return o ? `${t(column.opening.sill > 1e-6 ? 'planDraw.window' : 'planDraw.door')} · ${o.width.toFixed(2)} × ${column.opening.height.toFixed(2)} m` : null;
+      return o ? `${t(column.opening.sill > 1e-6 ? 'planDraw.window' : 'planDraw.door')} · ${fmtAt(o.width, 'length', 2)} × ${lengthSaid(column.opening.height)}` : null;
     }
     if (kind === 'column' && column.mode !== 'polyline') {
       const f = columnFootprint(hover ? [...points, hover] : points);
       if (!f) return null;
       const w = goesAsWall(f);
       const [a, b] = w ? [Math.max(f.b, f.h), Math.min(f.b, f.h)] : [f.b, f.h];
-      return `${t(w ? 'planDraw.wall' : 'planDraw.column')} · ${a.toFixed(2)} × ${b.toFixed(2)} m`;
+      return `${t(w ? 'planDraw.wall' : 'planDraw.column')} · ${fmtAt(a, 'length', 2)} × ${lengthSaid(b)}`;
     }
     const rect = kind === 'slab' || (kind === 'beam' && beam.mode === 'rect');
     const p = points[0];
-    return rect && points.length === 1 && p && hover ? `${Math.abs(hover.x - p.x).toFixed(2)} × ${Math.abs(hover.y - p.y).toFixed(2)} m` : null;
+    return rect && points.length === 1 && p && hover ? `${fmtAt(Math.abs(hover.x - p.x), 'length', 2)} × ${lengthSaid(Math.abs(hover.y - p.y))}` : null;
   },
   /** While slabs are placed by panel, the panels with no slab yet, to light them up and mark them. */
   get emptyPanels(): Array<{ outline: P2[]; center: P2 }> {

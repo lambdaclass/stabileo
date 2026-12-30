@@ -1724,7 +1724,7 @@ const ar: Translations = {
   'teach.colPart': "Part",
   'teach.originBottomLeft': "Lever arms are measured from the bottom-left corner, so every one is positive and a sign error cannot hide in the sum.",
   'teach.filletNote': "Rectangles ignore the root fillets, so on a rolled profile this comes out a little light against the engine's own integration of the true outline. That gap is a property of the hand method, not an error in it.",
-  'teach.unitsNote': "A in cm², y in mm, A·y in cm³.",
+  'teach.unitsNote': "A in {area}, y in {y}, A·y in {product}.",
   'teach.part.flangeTop': "Top flange",
   'teach.part.flangeBot': "Bottom flange",
   'teach.part.flange': "Flange",

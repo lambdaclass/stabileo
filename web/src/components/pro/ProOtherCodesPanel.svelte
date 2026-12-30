@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lengthSaid } from '../../lib/store/display-units.svelte';
   import InfoTip from '../InfoTip.svelte';
   import OutdatedNotice from './design/OutdatedNotice.svelte';
   /**
@@ -257,7 +258,7 @@
                 <td class="num">{ratioText(r.reading.ratio)}</td>
                 <td><span class="oc-state {v}">{v === 'pass' ? '✓' : v === 'fail' ? '✗' : '◐'} {t(v === 'pass' ? 'verdict.otherCodes.pass' : `otherCodes.status.${v}`)}</span></td>
                 <td>{t(r.reading.governing)}{r.reading.clause ? ` · ${r.reading.clause}` : ''}</td>
-                <td>{r.comboName} · x = {r.stationX.toFixed(2)} m</td>
+                <td>{r.comboName} · x = {lengthSaid(r.stationX)}</td>
                 {#if certRows}
                   {@const cr = certRows.get(r.elementId)}
                   <td class="oc-cert-cell {cr?.status ?? 'none'}" title={certTitle(cr)} data-testid="other-codes-cert-{r.elementId}">{certText(cr)}</td>

@@ -128,6 +128,7 @@ export function currentWorkbookParts(stations: StationSpec, opts: WorkbookOption
     solved,
     projectName: modelStore.model.name,
     projectInfo: modelStore.projectInfo,
+    units: uiStore.unitSystem,
     meta: { exported, commit: `${APP_VERSION} (${BUILD_COMMIT})`, provenance: provenanceTextLines(record ?? currentResultProvenance(), provenanceLabels()) },
     results: {
       sources: workbookSources(opts.sources),

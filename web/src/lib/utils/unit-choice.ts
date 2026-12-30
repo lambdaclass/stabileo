@@ -79,6 +79,8 @@ export function isUnitOf(kind: UnitKind, unit: unknown): unit is string {
   return !!own && own.dim.force === dim.force && own.dim.length === dim.length && unit.endsWith('/rad') === (kind === 'springKr');
 }
 
+export type { ForceUnit, LengthUnit };
+
 export interface UnitChoice {
   /** The quick system it starts from, and the one an app that knows no other choice reads. */
   system: UnitPreset;

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import QuantityInput from '../../loads/QuantityInput.svelte';
+  import { fmtAt, unitQ } from '../../../../lib/store/display-units.svelte';
   import InfoTip from '../../../InfoTip.svelte';
   import { t } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
@@ -24,8 +26,8 @@
       <label class="ec-field"><span class="pk-label">{t('loads.ec.ui.snowZone')}</span>
         <input type="number" step="0.5" min="1" value={v.zone ?? ''} oninput={(e) => set('zone', num(e))} data-testid="ec-snow-zone" /></label>
     {:else}
-      <label class="ec-field"><span class="pk-label">s<sub>k</sub> (kN/m²)</span>
-        <input type="number" step="0.05" min="0" value={v.sk ?? ''} oninput={(e) => set('sk', num(e))} data-testid="ec-snow-sk" /></label>
+      <label class="ec-field"><span class="pk-label">s<sub>k</sub> </span>
+        <QuantityInput nullable bind:value={() => v.sk ?? null, (n) => set('sk', n ?? undefined)} quantity="areaLoad" min={0} testid="ec-snow-sk" wrap="al-unit-field" /></label>
     {/if}
     <label class="ec-field"><span class="pk-label">{t('loads.ec.ui.altitude')}<InfoTip text={t('loads.ec.ui.snowHint')} /></span>
       <input type="number" step="1" value={v.altitude ?? ''} oninput={(e) => set('altitude', num(e))} data-testid="ec-snow-altitude" /></label>
@@ -45,7 +47,7 @@
     </select></label>
   <label class="pk-check"><input type="checkbox" checked={v.slidingPrevented} onchange={(e) => set('slidingPrevented', e.currentTarget.checked)} />{t('loads.ec.ui.slidingPrevented')}</label>
   {#if uk}
-    {#if ukSk !== null}<p class="pk-hint">s<sub>k</sub> = {ukSk.toFixed(3)} kN/m²</p>{:else}<p class="pk-warn">{t('loads.ec.blocked.ukSnow')}</p>{/if}
+    {#if ukSk !== null}<p class="pk-hint">s<sub>k</sub> = {fmtAt(ukSk, 'areaLoad', 3)} {unitQ('areaLoad')}</p>{:else}<p class="pk-warn">{t('loads.ec.blocked.ukSnow')}</p>{/if}
   {:else if !(v.sk! >= 0)}
     <p class="pk-warn">{t('loads.ec.blocked.sk')}</p>
   {/if}

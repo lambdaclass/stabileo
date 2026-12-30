@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dimSaid } from '../../../lib/store/display-units.svelte';
   /**
    * What the selection holds of the building, and what can be done to it, as CYPECAD's edit
    * commands but on the selection: move and copy by two points, delete (a beam between two slabs
@@ -123,13 +124,12 @@
     void modelStore.model.groups; void modelStore.modelVersion;
     return slabs.slice(0, 8).flatMap((g) => { const st = slabState(g.id); return st ? [{ id: g.id, name: g.name, s: st }] : []; });
   });
-  const cm = (m: number) => Math.round(m * 100);
   /** What the drawing bar would give: its beam to beams, its slab to slabs. */
   const barType = $derived.by(() => {
     const b = planDraw.beam, s = planDraw.slab;
-    const beam = `${kindTypName('beam', b.typology)}${b.typology === 'steel' ? ` ${b.profile}` : ` · ${cm(b.height)} cm`}`;
+    const beam = `${kindTypName('beam', b.typology)}${b.typology === 'steel' ? ` ${b.profile}` : ` · ${dimSaid(b.height)}`}`;
     const ribbed = s.typology === 'joist' || s.typology === 'waffle';
-    const slab = `${kindTypName('slab', s.typology)} · ${cm(ribbed ? s.ribs.h : s.thickness)} cm`;
+    const slab = `${kindTypName('slab', s.typology)} · ${dimSaid(ribbed ? s.ribs.h : s.thickness)}`;
     return beams.length && slabs.length ? null : beams.length ? beam : slabs.length ? slab : null;
   });
   const kinds = $derived([...new Set(picked.map((g) => t(`physical.kind.${g.physical.kind}`)))].join(', '));

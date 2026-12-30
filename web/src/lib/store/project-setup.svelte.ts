@@ -46,10 +46,10 @@ export const projectSetup = {
   },
   /** A quick system, with nothing chosen apart from it. The decimals stay. */
   setSystem(system: UnitPreset): void { this.setUnits({ system, ...(setup.units.decimals ? { decimals: setup.units.decimals } : {}) }); },
-  /** The length or the force the rest derives from: what was chosen magnitude by magnitude gives way to it. */
+  /** The length or the force the rest derives from. A magnitude chosen on its own stays as chosen. */
   setBase(part: Pick<UnitChoice, 'length' | 'force'>): void {
-    const own = chosenUnits(setup.units), { per: _, ...rest } = setup.units;
-    this.setUnits({ ...rest, length: own.length as UnitChoice['length'], force: own.force as UnitChoice['force'], ...part });
+    const own = chosenUnits(setup.units);
+    this.setUnits({ ...setup.units, length: own.length as UnitChoice['length'], force: own.force as UnitChoice['force'], ...part });
   },
   /** One magnitude on its own; null returns it to what the rest gives. */
   setUnit(kind: UnitKind, unit: string | null): void {

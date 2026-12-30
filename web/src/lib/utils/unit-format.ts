@@ -85,6 +85,22 @@ export function smallDisplacement(us: UnitSystem): { factor: number; unit: strin
   return { factor, unit: unitLabel('displacement', us), extra: Math.max(0, Math.round(Math.log10(1000 / factor))) };
 }
 
+/**
+ * What a shell's results come in, per metre of its section. The quick SI systems read its stresses
+ * in kN/m², as the solver gives them; any other reads them in the unit of a stress.
+ */
+export type ShellQuantity = 'stress' | 'moment' | 'shear';
+const plainShellStress = (us: UnitSystem) => us === 'SI' || us === 'SImm';
+export function shellUnitIn(q: ShellQuantity, us: UnitSystem): string {
+  if (q === 'stress') return plainShellStress(us) ? 'kN/m²' : unitLabel('stress', us);
+  const length = unitLabel('length', us);
+  return `${unitLabel(q === 'moment' ? 'moment' : 'force', us)}/${length === 'mm' ? 'm' : length}`;
+}
+export function toShellIn(v: number, q: ShellQuantity, us: UnitSystem): number {
+  if (q === 'stress') return plainShellStress(us) ? v : toDisplay(v / 1000, 'stress', us);
+  return toDisplay(v, q === 'moment' ? 'moment' : 'force', us) / (unitLabel('length', us) === 'mm' ? 1 : toDisplay(1, 'length', us));
+}
+
 /** A displacement given in metres, with `mmDecimals` decimals in mm (more in cm or in). */
 export function displacementText(v: number, mmDecimals: number, us: UnitSystem): string {
   if (!Number.isFinite(v)) return '—';

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { fmtQ, unitQ } from '../../../../lib/store/display-units.svelte';
+  import QuantityInput from '../../loads/QuantityInput.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import InfoTip from '../../../InfoTip.svelte';
@@ -26,10 +28,10 @@
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.nsr.wind.region')}</span>
       <select value={v.region === undefined ? '' : String(v.region)} onchange={(e) => set({ region: e.currentTarget.value ? (Number(e.currentTarget.value) as WindRegion) : undefined })} data-testid="nsr-wind-region">
         <option value="">{tp('loads.nsr.wind.regionNone', { v: UNSTUDIED_SPEED })}</option>
-        {#each WIND_REGIONS as r (r)}<option value={String(r)}>{r} · {REGION_SPEED[r]} m/s</option>{/each}
+        {#each WIND_REGIONS as r (r)}<option value={String(r)}>{r} · {fmtQ(REGION_SPEED[r] ?? 0, 'speed')} {unitQ('speed')}</option>{/each}
       </select></label>
-    <label class="al-field"><span class="al-label">V [m/s]</span>
-      <input type="number" min="0" step="0.5" value={v.speed ?? ''} placeholder={String(speed)} oninput={(e) => set({ speed: num(e) })} data-testid="nsr-wind-speed" /></label>
+    <label class="al-field"><span class="al-label">V</span>
+      <QuantityInput nullable bind:value={() => v.speed ?? null, (n) => set({ speed: n ?? undefined })} quantity="speed" min={0} placeholder={fmtQ(speed, 'speed')} testid="nsr-wind-speed" wrap="al-unit-field" /></label>
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.nsr.wind.exposure')}</span>
       <select value={exposure} onchange={(e) => set({ exposure: e.currentTarget.value as Exposure })} data-testid="nsr-wind-exposure">
         {#each EXPOSURES as x (x)}<option value={x}>{x} · {t(`loads.nsr.wind.exposure${x}`)}</option>{/each}

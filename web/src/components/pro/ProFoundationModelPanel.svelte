@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, lengthSaid } from '../../lib/store/display-units.svelte';
   import InfoTip from '../InfoTip.svelte';
   import { modelStore, resultsStore, uiStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
@@ -233,7 +234,7 @@
           {#each presized as p (p.id)}
             <li>
               <b>{p.name}</b>
-              {#if 'size' in p}{p.size.B.toFixed(2)} × {p.size.L.toFixed(2)} m{#if p.size.piles} · {tp('fdn.piles', { n: p.size.piles.count })}{/if}
+              {#if 'size' in p}{fmtAt(p.size.B, 'length', 2)} × {lengthSaid(p.size.L)}{#if p.size.piles} · {tp('fdn.piles', { n: p.size.piles.count })}{/if}
                 {#each p.notes as n}<span class="fd-note"> · {t(`fdn.note.${n}`)}</span>{/each}
               {:else}<span class="fd-warn">{t(`fdn.refused.${p.refused}`)}</span>{/if}
             </li>

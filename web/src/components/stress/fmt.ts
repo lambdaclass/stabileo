@@ -1,4 +1,5 @@
 // Shared formatting helpers for stress analysis components
+import { toQ } from '../../lib/store/display-units.svelte';
 
 /** Compact number formatting for MPa values */
 export function fmt(v: number, decimals = 1): string {
@@ -7,6 +8,13 @@ export function fmt(v: number, decimals = 1): string {
   if (Math.abs(v) >= 100) return v.toFixed(decimals);
   if (Math.abs(v) >= 1) return v.toFixed(decimals + 1);
   return v.toPrecision(3);
+}
+
+/** A stress given in MPa, in the project's units, no unit. What counts as nothing is decided in MPa, whatever it is read in. */
+export function fmtS(mpa: number, decimals = 1): string {
+  if (Math.abs(mpa) < 0.01) return '0';
+  const v = toQ(mpa, 'stress');
+  return Math.abs(v) < 0.01 ? v.toPrecision(3) : fmt(v, decimals);
 }
 
 /** Format force value with sign prefix */

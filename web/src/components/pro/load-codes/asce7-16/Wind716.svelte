@@ -1,4 +1,5 @@
 <script lang="ts" generics="I extends WindFields716">
+  import { fmtAt, fmtQ, unitQ } from '../../../../lib/store/display-units.svelte';
   import type { Snippet } from 'svelte';
   import { t, tp } from '../../../../lib/i18n';
   import InfoTip from '../../../InfoTip.svelte';
@@ -53,8 +54,8 @@
   {#if refusal || speed === undefined}<p class="pk-warn" data-testid="{id}-wind-missing">{refusal ? tp(refusal.key, refusal.params as Record<string, string | number>) : t(`${prefix}.wind.blocked.speed`)}</p>
   {:else}
     <table class="pk-bands" data-testid="{id}-wind-bands">
-      <thead><tr><th>z [m]</th><th>q<sub>z</sub> [kN/m²]</th></tr></thead>
-      <tbody>{#each HEIGHTS as z (z)}<tr><td>{z}</td><td>{(velocityPressure(z, { V: speed, exposure, kzt: v.kzt ?? WIND_DEFAULTS_716.kzt, ke }) / 1000).toFixed(3)}</td></tr>{/each}</tbody>
+      <thead><tr><th>z [{unitQ('length')}]</th><th>q<sub>z</sub> [{unitQ('areaLoad')}]</th></tr></thead>
+      <tbody>{#each HEIGHTS as z (z)}<tr><td>{fmtQ(z, 'length')}</td><td>{fmtAt(velocityPressure(z, { V: speed, exposure, kzt: v.kzt ?? WIND_DEFAULTS_716.kzt, ke }) / 1000, 'areaLoad', 3)}</td></tr>{/each}</tbody>
     </table>
     <p class="pk-hint">{tp(`${prefix}.wind.preview`, { v: speed.toFixed(1), ke: ke.toFixed(3) })}</p>
   {/if}

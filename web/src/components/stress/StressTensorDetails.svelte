@@ -19,7 +19,8 @@
   import type { StressTensorState } from '../../lib/section/tensors';
   import { tensorRows } from '../../lib/section/tensors';
   import { t } from '../../lib/i18n';
-  import { fmt } from './fmt';
+  import { fmt, fmtS } from './fmt';
+  import { toQ, unitQ } from '../../lib/store/display-units.svelte';
 
   interface Props {
     showTensors: boolean;
@@ -38,6 +39,9 @@
   );
   const vonMises = $derived(tensors ? Math.sqrt(3 * tensors.invariants.j2) : 0);
   const utilisation = $derived(fy && fy > 0 ? vonMises / fy : null);
+
+  /** «MPa²», «(kgf/cm²)²». */
+  const squared = (u: string) => (/[/²]/.test(u) ? `(${u})²` : `${u}²`);
 </script>
 
 <button class="ssp-section-toggle" onclick={() => showTensors = !showTensors}>
@@ -53,14 +57,14 @@
     <div class="ssp-tensor-block">
       <!-- ── Stress tensor ──────────────────────────────── -->
       <div class="ssp-tensor-head">
-        <span>{t('stress.tensorStress')}</span><span class="ssp-tensor-unit">MPa</span>
+        <span>{t('stress.tensorStress')}</span><span class="ssp-tensor-unit">{unitQ('stress')}</span>
       </div>
       <div class="ssp-matrix">
         <span class="ssp-bracket">⎡<br />⎢<br />⎣</span>
         <div class="ssp-matrix-grid">
           {#each stressRows as row}
             {#each row as v}
-              <span class="ssp-cell" class:zero={v === 0}>{fmt(v)}</span>
+              <span class="ssp-cell" class:zero={v === 0}>{fmtS(v)}</span>
             {/each}
           {/each}
         </div>
@@ -90,8 +94,8 @@
         <div class="ssp-trow">
           <span class="ssp-tlabel">&sigma;<sub>1,2,3</sub></span>
           <span class="ssp-tval">
-            {fmt(tensors.principalStress.values[0])} / {fmt(tensors.principalStress.values[1])} / {fmt(tensors.principalStress.values[2])}
-            <span class="ssp-tunit">MPa</span>
+            {fmtS(tensors.principalStress.values[0])} / {fmtS(tensors.principalStress.values[1])} / {fmtS(tensors.principalStress.values[2])}
+            <span class="ssp-tunit">{unitQ('stress')}</span>
           </span>
         </div>
         <div class="ssp-trow">
@@ -100,24 +104,24 @@
         </div>
         <div class="ssp-trow">
           <span class="ssp-tlabel">&tau;<sub>max</sub></span>
-          <span class="ssp-tval">{fmt(tensors.principalStress.maxShear)}<span class="ssp-tunit">MPa</span></span>
+          <span class="ssp-tval">{fmtS(tensors.principalStress.maxShear)}<span class="ssp-tunit">{unitQ('stress')}</span></span>
         </div>
         <div class="ssp-trow">
           <span class="ssp-tlabel">I<sub>1</sub></span>
-          <span class="ssp-tval">{fmt(tensors.invariants.i1)}<span class="ssp-tunit">MPa</span></span>
+          <span class="ssp-tval">{fmtS(tensors.invariants.i1)}<span class="ssp-tunit">{unitQ('stress')}</span></span>
         </div>
         <div class="ssp-trow">
           <span class="ssp-tlabel">J<sub>2</sub></span>
-          <span class="ssp-tval">{fmt(tensors.invariants.j2)}<span class="ssp-tunit">MPa²</span></span>
+          <span class="ssp-tval">{fmt(tensors.invariants.j2 * toQ(1, 'stress') ** 2)}<span class="ssp-tunit">{squared(unitQ('stress'))}</span></span>
         </div>
         <div class="ssp-trow">
           <span class="ssp-tlabel">&sigma;<sub>{t('stress.hydrostaticSub')}</sub></span>
-          <span class="ssp-tval">{fmt(tensors.invariants.hydrostatic)}<span class="ssp-tunit">MPa</span></span>
+          <span class="ssp-tval">{fmtS(tensors.invariants.hydrostatic)}<span class="ssp-tunit">{unitQ('stress')}</span></span>
         </div>
         <div class="ssp-trow ssp-trow-vm">
           <span class="ssp-tlabel">&sigma;<sub>vM</sub></span>
           <span class="ssp-tval">
-            {fmt(vonMises)}<span class="ssp-tunit">MPa</span>
+            {fmtS(vonMises)}<span class="ssp-tunit">{unitQ('stress')}</span>
             {#if utilisation !== null}
               <span class="ssp-util" class:over={utilisation > 1}>
                 {(utilisation * 100).toFixed(0)}% f<sub>y</sub>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fineUnit, fmtFine } from '../../../lib/store/display-units.svelte';
   /**
    * The section a profile row defines, drawn small, beside the row.
    *
@@ -58,7 +59,7 @@
   const label = $derived(
     outline.unavailable
       ? t(outlineUnavailableKey(outline.unavailable))
-      : `${profileName} · ${mm.widthMm}×${mm.heightMm} mm`,
+      : `${profileName} · ${fmtFine(mm.widthMm / 1000)}×${fmtFine(mm.heightMm / 1000)} ${fineUnit()}`,
   );
 </script>
 

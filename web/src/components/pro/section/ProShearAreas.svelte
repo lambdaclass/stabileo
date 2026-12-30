@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { plainNumber } from '../../../lib/utils/units';
+  import { fmtAt, unitQ } from '../../../lib/store/display-units.svelte';
+  import UnitInput from '../../UnitInput.svelte';
   /**
    * Whether a section's members deform in shear, and with what areas: none (flexural only, as
    * every section solved before), from the geometry (recomputed from the shape every solve), or
@@ -14,17 +15,16 @@
 
   const mode = $derived(section.shearAreas?.basis ?? 'none');
   const geo = $derived(geometricShearAreas(section));
-  const cm2 = (v: number) => plainNumber(v * 1e4, 2);
 
   function setMode(m: string) {
     if (m === 'none') modelStore.updateSection(section.id, { shearAreas: undefined });
     else if (m === 'geometry') modelStore.updateSection(section.id, { shearAreas: { basis: 'geometry' } });
     else modelStore.updateSection(section.id, { shearAreas: { basis: 'declared', asY: geo?.asY ?? (5 / 6) * section.a, asZ: geo?.asZ ?? (5 / 6) * section.a } });
   }
-  function setDeclared(which: 'asY' | 'asZ', cm2Value: number) {
+  function setDeclared(which: 'asY' | 'asZ', m2: number) {
     const cur = section.shearAreas;
-    if (!cur || cur.basis !== 'declared' || !(cm2Value > 0)) return;
-    modelStore.updateSection(section.id, { shearAreas: { ...cur, [which]: cm2Value / 1e4 } });
+    if (!cur || cur.basis !== 'declared' || !(m2 > 0)) return;
+    modelStore.updateSection(section.id, { shearAreas: { ...cur, [which]: m2 } });
   }
 </script>
 
@@ -37,11 +37,11 @@
     </select>
   </label>
   {#if mode === 'geometry' && geo}
-    <p class="sa-hint">{tp('shear.values', { y: cm2(geo.asY), z: cm2(geo.asZ) })}</p>
+    <p class="sa-hint">{tp('shear.values', { y: fmtAt(geo.asY, 'sectionArea', 2), z: fmtAt(geo.asZ, 'sectionArea', 2), unit: unitQ('sectionArea') })}</p>
   {:else if mode === 'declared' && section.shearAreas?.basis === 'declared'}
     <div class="sa-row">
-      <label>A<sub>s,y</sub> <input type="number" min="0" step="1" value={Math.round(section.shearAreas.asY * 1e6) / 100} onchange={(e) => setDeclared('asY', Number(e.currentTarget.value))} /> cm²</label>
-      <label>A<sub>s,z</sub> <input type="number" min="0" step="1" value={Math.round(section.shearAreas.asZ * 1e6) / 100} onchange={(e) => setDeclared('asZ', Number(e.currentTarget.value))} /> cm²</label>
+      <label>A<sub>s,y</sub> <UnitInput value={section.shearAreas.asY} qty="sectionArea" onchange={(v) => setDeclared('asY', v)} /></label>
+      <label>A<sub>s,z</sub> <UnitInput value={section.shearAreas.asZ} qty="sectionArea" onchange={(v) => setDeclared('asZ', v)} /></label>
     </div>
   {:else if !geo}
     <p class="sa-hint">{t('shear.noShape')}</p>

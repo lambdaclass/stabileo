@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, fmtQ, unitQ } from '../../../../lib/store/display-units.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import InfoTip from '../../../InfoTip.svelte';
@@ -34,8 +35,8 @@
   {:else if speed === undefined}<p class="pk-warn" data-testid="pe-wind-missing">{tp('loads.pe.wind.blocked.speed', { min: MIN_SPEED_KMH })}</p>
   {:else}
     <table class="pe-bands" data-testid="pe-wind-bands">
-      <thead><tr><th>h [m]</th><th>V<sub>h</sub> [km/h]</th><th>P<sub>h</sub> [kN/m²]</th></tr></thead>
-      <tbody>{#each heights as h (h)}<tr><td>{h}</td><td>{designSpeed(speed, h).toFixed(1)}</td><td>{pressure(C_WINDWARD - C_LEEWARD, designSpeed(speed, h)).toFixed(3)}</td></tr>{/each}</tbody>
+      <thead><tr><th>h [{unitQ('length')}]</th><th>V<sub>h</sub> [km/h]</th><th>P<sub>h</sub> [{unitQ('areaLoad')}]</th></tr></thead>
+      <tbody>{#each heights as h (h)}<tr><td>{fmtQ(h, 'length')}</td><td>{designSpeed(speed, h).toFixed(1)}</td><td>{fmtAt(pressure(C_WINDWARD - C_LEEWARD, designSpeed(speed, h)), 'areaLoad', 3)}</td></tr>{/each}</tbody>
     </table>
   {/if}
   <div class="pk-row">

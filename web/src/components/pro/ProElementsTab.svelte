@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lengthSaid } from '../../lib/store/display-units.svelte';
   import PiecePanel from './pieces/PiecePanel.svelte';
   import { createArc as createArcIn } from '../../lib/store/curved-members';
   import { tick } from 'svelte';
@@ -352,7 +353,7 @@
         <input type="number" min="1" max="64" bind:value={arcSegments} data-testid="arc-segments" />
         {#if arcGeo}
           <span class="pro-arc-note" data-testid="arc-note">
-            R = {arcGeo.radius.toFixed(3)} m · L = {arcGeo.length.toFixed(3)} m ·
+            R = {lengthSaid(arcGeo.radius, 3)} · L = {lengthSaid(arcGeo.length, 3)} ·
             {tp('pro.arcError', { mm: (arcChordError * 1000).toFixed(1) })}
           </span>
         {/if}

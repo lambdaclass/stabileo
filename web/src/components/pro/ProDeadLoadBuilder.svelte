@@ -15,7 +15,7 @@
    */
   import { t } from '../../lib/i18n';
   import QuantityInput from './loads/QuantityInput.svelte';
-  import { toQ, unitQ } from '../../lib/store/display-units.svelte';
+  import { toQ, unitQ, fmtQ } from '../../lib/store/display-units.svelte';
   import { te } from '../../lib/i18n/engine-text';
   import {
     DEAD_TABLE_2025, findDeadEntry, checkPartitionAllowance,
@@ -132,7 +132,7 @@
           {#each DEAD_TABLE_2025.filter((e) => e.group === g) as e (e.key)}
             <option value={e.key}>
               {t(e.labelKey)}
-              {#if e.areaKNm2 !== null}— {e.areaKNm2} kN/m²{:else}— {e.volumeKNm3} kN/m³{/if}
+              {#if e.areaKNm2 !== null}— {fmtQ(e.areaKNm2, 'areaLoad')} {unitQ('areaLoad')}{:else}— {fmtQ(e.volumeKNm3 ?? 0, 'density')} {unitQ('density')}{/if}
             </option>
           {/each}
         </optgroup>

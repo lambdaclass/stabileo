@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { dimSaid, unitQ } from '../../../lib/store/display-units.svelte';
+  import UnitInput from '../../UnitInput.svelte';
   /**
    * One plate's system in Specifications › Surfaces: its type among those it takes as it lies (any
    * slab flat; any slab, stair or ramp inclined, a straight stair of the building too; any wall upright),
@@ -23,8 +25,6 @@
     const why = setPlateType(el, type);
     if (why) uiStore.toast(t(`spec.plateSystem.refused.${why}`), 'error');
   }
-  const cm = (m: number) => Math.round(m * 1000) / 10;
-  const num = (e: Event & { currentTarget: HTMLInputElement }) => Number(e.currentTarget.value.replace(',', '.'));
   function slope(patch: { riser?: number; live?: number }) {
     if (!editSlope(el.id, patch)) uiStore.toast(t('spec.plateSystem.refused.slope'), 'error');
   }
@@ -57,11 +57,11 @@
   {:else if el.family === 'slope'}
     {@const angle = slopeOfGroup(el.id)}
     <div class="psc-grid">
-      {#if el.s}<label>{t('building.stairs.waist')} (cm)<input type="number" min="5" step="1" value={cm(el.s.thickness)} onchange={(e) => { const v = num(e) / 100; if (v > 0) editSlab(el.id, { thickness: v }); }} data-testid="slope-waist-{el.name}" /></label>{/if}
-      {#if el.type === 'stair'}<label>{t('planDraw.riser')} (cm)<input type="number" min="10" max="25" step="0.5" value={cm(el.slope.riser)} onchange={(e) => slope({ riser: num(e) / 100 })} data-testid="slope-riser-{el.name}" /></label>{/if}
-      <label title={t('building.stairs.liveHint')}>{t('building.stairs.live')} (kN/m²)<input type="number" min="0" step="0.5" value={el.slope.live} onchange={(e) => slope({ live: num(e) })} data-testid="slope-live-{el.name}" /></label>
+      {#if el.s}<label>{t('building.stairs.waist')} ({unitQ('sectionDim')})<UnitInput value={el.s.thickness} qty="sectionDim" unit={false} onchange={(v) => { if (v > 0) editSlab(el.id, { thickness: v }); }} testid="slope-waist-{el.name}" /></label>{/if}
+      {#if el.type === 'stair'}<label>{t('planDraw.riser')} ({unitQ('sectionDim')})<UnitInput value={el.slope.riser} qty="sectionDim" unit={false} onchange={(v) => slope({ riser: v })} testid="slope-riser-{el.name}" /></label>{/if}
+      <label title={t('building.stairs.liveHint')}>{t('building.stairs.live')} ({unitQ('areaLoad')})<UnitInput value={el.slope.live} qty="areaLoad" unit={false} onchange={(v) => slope({ live: v })} testid="slope-live-{el.name}" /></label>
     </div>
-    <p class="psc-info">{el.type === 'stair' ? tp('spec.plateSystem.stairInfo', { deg: (angle * 180 / Math.PI).toFixed(1), tread: cm(el.slope.riser / Math.tan(angle)).toFixed(1) }) : tp('spec.plateSystem.rampInfo', { pct: (Math.tan(angle) * 100).toFixed(1) })}</p>
+    <p class="psc-info">{el.type === 'stair' ? tp('spec.plateSystem.stairInfo', { deg: (angle * 180 / Math.PI).toFixed(1), tread: dimSaid(el.slope.riser / Math.tan(angle)) }) : tp('spec.plateSystem.rampInfo', { pct: (Math.tan(angle) * 100).toFixed(1) })}</p>
   {:else if el.family === 'circulation'}
     {#key el.id}<StairDraft name={el.name} circulation={el.circulation} waist={el.waist} onapply={circulation} />{/key}
   {:else if el.family === 'loose'}

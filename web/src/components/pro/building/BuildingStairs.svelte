@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { dimSaid, dimText, lengthSaid, unitQ } from '../../../lib/store/display-units.svelte';
+  import UnitInput from '../../UnitInput.svelte';
   import InfoTip from '../../InfoTip.svelte';
   /**
    * Stairs and ramps, one tool: the walking line is drawn on the plan, each side a flight of steps
@@ -17,7 +19,6 @@
   const st = planDraw.stair;
   const c = $derived(planDraw.circulation);
 
-  const cm = (m: number) => Math.round(m * 1000) / 10;
 </script>
 
 <section class="pk-card" data-testid="building-stairs">
@@ -26,34 +27,34 @@
   </div>
   <label class="bs-view" title={t('building.stairs.showStepsHint')}><input type="checkbox" checked={buildingView.stairs === 'steps'} onchange={(e) => (buildingView.stairs = e.currentTarget.checked ? 'steps' : 'ramp')} data-testid="building-stair-show-steps" /> {t('building.stairs.showSteps')}</label>
   <div class="bs-grid">
-    <label>{t('planDraw.stairWidth')} (cm)<input type="number" min="60" step="5" value={cm(st.width)} onchange={(e) => { const v = Number(e.currentTarget.value); if (v > 0) st.width = v / 100; }} data-testid="building-stair-width" /></label>
-    <label>{t('planDraw.riser')} (cm)<input type="number" min="10" max="22" step="0.5" value={cm(st.riserTarget)} onchange={(e) => { const v = Number(e.currentTarget.value); if (v > 0) st.riserTarget = v / 100; }} data-testid="building-stair-riser" /></label>
-    <label title={t('building.stairs.firstRiserHint')}>{t('building.stairs.firstRiser')} (cm)<input type="number" step="0.5" placeholder="—" value={st.firstRiser === null ? '' : cm(st.firstRiser)} onchange={(e) => { const v = e.currentTarget.value.trim(); st.firstRiser = v === '' ? null : Number(v) / 100; }} data-testid="building-stair-first" /></label>
-    <label title={t('building.stairs.lastRiserHint')}>{t('building.stairs.lastRiser')} (cm)<input type="number" step="0.5" placeholder="—" value={st.lastRiser === null ? '' : cm(st.lastRiser)} onchange={(e) => { const v = e.currentTarget.value.trim(); st.lastRiser = v === '' ? null : Number(v) / 100; }} data-testid="building-stair-last" /></label>
+    <label>{t('planDraw.stairWidth')} ({unitQ('sectionDim')})<UnitInput value={st.width} qty="sectionDim" unit={false} onchange={(v) => { if (v > 0) st.width = v; }} testid="building-stair-width" /></label>
+    <label>{t('planDraw.riser')} ({unitQ('sectionDim')})<UnitInput value={st.riserTarget} qty="sectionDim" unit={false} onchange={(v) => { if (v > 0) st.riserTarget = v; }} testid="building-stair-riser" /></label>
+    <label title={t('building.stairs.firstRiserHint')}>{t('building.stairs.firstRiser')} ({unitQ('sectionDim')})<UnitInput value={st.firstRiser ?? NaN} qty="sectionDim" unit={false} onchange={(v) => (st.firstRiser = v)} onempty={() => (st.firstRiser = null)} placeholder="—" testid="building-stair-first" /></label>
+    <label title={t('building.stairs.lastRiserHint')}>{t('building.stairs.lastRiser')} ({unitQ('sectionDim')})<UnitInput value={st.lastRiser ?? NaN} qty="sectionDim" unit={false} onchange={(v) => (st.lastRiser = v)} onempty={() => (st.lastRiser = null)} placeholder="—" testid="building-stair-last" /></label>
     <label title={t('building.stairs.maxSlopeHint')}>{t('building.stairs.maxSlope')} (%)<input type="number" min="2" max="25" step="1" value={Math.round(st.maxSlope * 100)} onchange={(e) => { const v = Number(e.currentTarget.value); if (v > 0) st.maxSlope = v / 100; }} data-testid="building-stair-slope" /></label>
-    <label title={t('building.stairs.liveHint')}>{t('building.stairs.live')} (kN/m²)<input type="number" min="0" step="0.5" value={st.live} onchange={(e) => { const v = Number(e.currentTarget.value); if (v >= 0) st.live = v; }} data-testid="building-stair-live" /></label>
-    <label>{t('building.stairs.waist')} (cm)<input type="number" min="8" step="1" value={cm(st.waist)} onchange={(e) => { const v = Number(e.currentTarget.value); if (v > 0) st.waist = v / 100; }} data-testid="building-stair-waist" /></label>
+    <label title={t('building.stairs.liveHint')}>{t('building.stairs.live')} ({unitQ('areaLoad')})<UnitInput value={st.live} qty="areaLoad" unit={false} onchange={(v) => { if (v >= 0) st.live = v; }} testid="building-stair-live" /></label>
+    <label>{t('building.stairs.waist')} ({unitQ('sectionDim')})<UnitInput value={st.waist} qty="sectionDim" unit={false} onchange={(v) => { if (v > 0) st.waist = v; }} testid="building-stair-waist" /></label>
   </div>
 
   {#if c && c.layout.flights.length}
     <StairPreview layout={c.layout} zFrom={c.spec.zFrom} zTo={c.spec.zTo} testid="building-stair-preview" />
     <div class="bs-chips" data-testid="building-stair-pieces">
-      <span class="bs-chip">{t('building.stairs.foot')} · {c.spec.zFrom.toFixed(2)}</span>
+      <span class="bs-chip">{t('building.stairs.foot')} · {lengthSaid(c.spec.zFrom)}</span>
       {#each c.layout.flights as f, i (i)}
         <span class="bs-chip" class:ramp={f.kind === 'ramp'}>
           {#if f.kind === 'stairs'}
             {tp('building.stairs.flight', { n: i + 1 })} ·
             <input class="bs-n" type="number" min="1" value={f.risers} onchange={(e) => { const v = Math.round(Number(e.currentTarget.value)); if (Number.isFinite(v) && v >= 1) st.risers = { ...st.risers, [f.index]: v }; else e.currentTarget.value = String(f.risers); }} aria-label={tp('building.stairs.risersOf', { n: i + 1 })} data-testid="building-stair-risers-{i}" />
-            × {cm(f.riser ?? 0)} / {cm(f.tread ?? 0)} cm
+            × {dimText(f.riser ?? 0)} / {dimSaid(f.tread ?? 0)}
           {:else}
             {tp('building.stairs.ramp', { n: i + 1 })} · {((f.slope ?? 0) * 100).toFixed(1)} %
           {/if}
         </span>
-        {#if i < c.layout.landings.length}<span class="bs-chip bs-land">{tp('building.stairs.landing', { n: i + 1 })} · {c.layout.landings[i]!.z.toFixed(2)}</span>{/if}
+        {#if i < c.layout.landings.length}<span class="bs-chip bs-land">{tp('building.stairs.landing', { n: i + 1 })} · {lengthSaid(c.layout.landings[i]!.z)}</span>{/if}
       {/each}
-      <span class="bs-chip">{t('building.stairs.head')} · {c.spec.zTo.toFixed(2)}</span>
+      <span class="bs-chip">{t('building.stairs.head')} · {lengthSaid(c.spec.zTo)}</span>
     </div>
-    {#each c.layout.issues as is, i (i)}<p class="pk-warn" data-testid="building-stair-issue">{tp(`building.stairs.issue.${is.kind}`, { n: ('flight' in is ? is.flight : 0) + 1, v: 'value' in is ? (is.kind === 'slopeSteep' ? `${(is.value * 100).toFixed(1)} %` : `${cm(is.value)} cm`) : '' })}</p>{/each}
+    {#each c.layout.issues as is, i (i)}<p class="pk-warn" data-testid="building-stair-issue">{tp(`building.stairs.issue.${is.kind}`, { n: ('flight' in is ? is.flight : 0) + 1, v: 'value' in is ? (is.kind === 'slopeSteep' ? `${(is.value * 100).toFixed(1)} %` : dimSaid(is.value)) : '' })}</p>{/each}
   {:else}
     <p class="pk-hint">{t('building.stairs.previewHint')}</p>
   {/if}

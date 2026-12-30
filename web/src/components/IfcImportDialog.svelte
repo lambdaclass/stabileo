@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtQ, unitQ } from '../lib/store/display-units.svelte';
   import { ask } from '../lib/store/ask.svelte';
   import { modelStore, uiStore, resultsStore } from '../lib/store';
   import type { IfcFootingRead, IfcStairRead, IfcMember, IfcMappingResult, IfcStorey, IfcSurface } from '../lib/ifc/ifc-mapper';
@@ -242,7 +243,7 @@
                 <div class="ifc-sections">
                   <h4>{t('ifc.materialsLabel')}</h4>
                   {#each mappingResult.materials as mat}
-                    <span class="ifc-tag">{mat.name} (E={mat.e} MPa)</span>
+                    <span class="ifc-tag">{mat.name} (E={fmtQ(mat.e, 'stress')} {unitQ('stress')})</span>
                   {/each}
                 </div>
               {/if}

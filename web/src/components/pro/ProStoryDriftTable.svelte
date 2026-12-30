@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, headed, unitQ } from '../../lib/store/display-units.svelte';
   import InfoTip from '../InfoTip.svelte';
   import { caseNameShown } from '../../lib/axes/case-names';
   import { userComponent, axisName } from '../../lib/axes/display';
@@ -70,14 +71,14 @@
       <div class="pro-res-table-wrap">
         <table class="pro-res-table" data-testid="drift-table-{tb.caseId}">
           <thead><tr>
-            <th>{t('drift.level')}<InfoTip text={t('drift.note')} /></th><th>h (m)</th><th>θ{axisName(0).toLowerCase()} (%)</th><th>θ{axisName(1).toLowerCase()} (%)</th><th>{t('drift.limit')}</th>
+            <th>{headed(t('drift.level'), unitQ('length'))}<InfoTip text={t('drift.note')} /></th><th>h ({unitQ('length')})</th><th>θ{axisName(0).toLowerCase()} (%)</th><th>θ{axisName(1).toLowerCase()} (%)</th><th>{t('drift.limit')}</th>
           </tr></thead>
           <tbody>
             {#each tb.stories as s (s.level)}
               {@const worst = Math.max(s.ratioX, s.ratioY)}
               <tr onclick={() => pick([s.columnX, s.columnY])} style="cursor:pointer">
-                <td class="col-num">{s.levelName ? `${s.levelName} (${(userComponent(2, s.level, 'vector')).toFixed(2)})` : (userComponent(2, s.level, 'vector')).toFixed(2)}</td>
-                <td class="col-num">{s.height.toFixed(2)}</td>
+                <td class="col-num">{s.levelName ? `${s.levelName} (${fmtAt(userComponent(2, s.level, 'vector'), 'length', 2)})` : fmtAt(userComponent(2, s.level, 'vector'), 'length', 2)}</td>
+                <td class="col-num">{fmtAt(s.height, 'length', 2)}</td>
                 <td class="col-num">{pct(s.ratioX)}</td>
                 <td class="col-num">{pct(s.ratioY)}</td>
                 <td class="sd-{s.status}">{s.status === 'fail' ? '✗' : '✓'} {(worst / tb.limit * 100).toFixed(0)} %</td>

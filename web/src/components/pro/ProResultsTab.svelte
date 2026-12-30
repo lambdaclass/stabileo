@@ -42,7 +42,7 @@
   import { contourOptions } from '../../lib/store/contour-options.svelte';
   import { proNav } from '../../lib/store/pro-nav.svelte';
   import Icon from '../ribbon/Icon.svelte';
-  import { fmtQ, unitQ } from '../../lib/store/display-units.svelte';
+  import { fmtQ, unitQ, shellUnit, toShell } from '../../lib/store/display-units.svelte';
   import QuantityInput from './loads/QuantityInput.svelte';
   import { dofQuantity } from '../../lib/utils/units';
   let wasAnimating = false;
@@ -440,7 +440,7 @@
 <!-- The certified bound on a shell resultant's error (`store/certificate.svelte.ts`), when there is one. -->
 {#snippet shellPm(type: string, id: number, k: 'sigmaXx' | 'sigmaYy' | 'tauXy' | 'mx' | 'my' | 'mxy')}
   {@const b = certificateStore.shellBound(type === 'Plate' ? 'plate' : 'quad', id)}
-  {#if b}<span class="cert-pm" title={t('certificate.shellTooltip')}> ± {formatBound(b[k])}</span>{/if}
+  {#if b}<span class="cert-pm" title={t('certificate.shellTooltip')}> ± {formatBound(toShell(b[k], k.startsWith('m') ? 'moment' : 'stress'))}</span>{/if}
 {/snippet}
 
 
@@ -965,7 +965,7 @@
           <div class="shell-table-legend">{t('pro.shellTableLegend')}</div>
           <div class="pro-res-table-wrap">
             <!-- Membrane + principal stresses -->
-            <div class="shell-table-label">{t('pro.shellMembraneStresses')} <span class="shell-unit">[kN/m²]</span></div>
+            <div class="shell-table-label">{t('pro.shellMembraneStresses')} <span class="shell-unit">[{shellUnit('stress')}]</span></div>
             <table class="pro-res-table">
               <thead><tr>
                 <th>{t('pro.elemLabel')}</th><th>{t('pro.typeLabel')}</th>
@@ -978,24 +978,24 @@
                   <tr class:selected={uiStore.selectedShells.has(r.key)} onclick={() => { uiStore.selectMode = 'shells'; uiStore.selectShell(r.key, false); }} style="cursor:pointer">
                     <td class="col-id">{r.id}</td>
                     <td class="col-type">{r.type}</td>
-                    <td class="col-num" class:gov={shellGov.sigmaXx === r.key}>{fmtNum(r.sigmaXx)}{@render shellPm(r.type, r.id, 'sigmaXx')}</td>
-                    <td class="col-num" class:gov={shellGov.sigmaYy === r.key}>{fmtNum(r.sigmaYy)}{@render shellPm(r.type, r.id, 'sigmaYy')}</td>
-                    <td class="col-num" class:gov={shellGov.tauXy === r.key}>{fmtNum(r.tauXy)}{@render shellPm(r.type, r.id, 'tauXy')}</td>
-                    <td class="col-num" class:gov={shellGov.sigma1 === r.key}>{fmtNum(r.sigma1)}</td>
-                    <td class="col-num" class:gov={shellGov.sigma2 === r.key}>{fmtNum(r.sigma2)}</td>
-                    <td class="col-num col-max" class:gov={shellGov.vonMises === r.key}>{fmtNum(r.vonMises)}</td>
+                    <td class="col-num" class:gov={shellGov.sigmaXx === r.key}>{fmtNum(toShell(r.sigmaXx, 'stress'))}{@render shellPm(r.type, r.id, 'sigmaXx')}</td>
+                    <td class="col-num" class:gov={shellGov.sigmaYy === r.key}>{fmtNum(toShell(r.sigmaYy, 'stress'))}{@render shellPm(r.type, r.id, 'sigmaYy')}</td>
+                    <td class="col-num" class:gov={shellGov.tauXy === r.key}>{fmtNum(toShell(r.tauXy, 'stress'))}{@render shellPm(r.type, r.id, 'tauXy')}</td>
+                    <td class="col-num" class:gov={shellGov.sigma1 === r.key}>{fmtNum(toShell(r.sigma1, 'stress'))}</td>
+                    <td class="col-num" class:gov={shellGov.sigma2 === r.key}>{fmtNum(toShell(r.sigma2, 'stress'))}</td>
+                    <td class="col-num col-max" class:gov={shellGov.vonMises === r.key}>{fmtNum(toShell(r.vonMises, 'stress'))}</td>
                   </tr>
                 {/each}
               </tbody>
               <tfoot><tr class="shell-peak-row">
                 <td colspan="2">{t('pro.shellPeakAbs')}</td>
                 {#each ['sigmaXx','sigmaYy','tauXy','sigma1','sigma2','vonMises'] as k}
-                  <td class="col-num">{fmtNum(shellPeak(k))}</td>
+                  <td class="col-num">{fmtNum(toShell(shellPeak(k), 'stress'))}</td>
                 {/each}
               </tr></tfoot>
             </table>
             <!-- Bending moments per unit width -->
-            <div class="shell-table-label">{t('pro.shellBendingMoments')} <span class="shell-unit">[kN·m/m]</span></div>
+            <div class="shell-table-label">{t('pro.shellBendingMoments')} <span class="shell-unit">[{shellUnit('moment')}]</span></div>
             <table class="pro-res-table">
               <thead><tr>
                 <th>{t('pro.elemLabel')}</th><th>{t('pro.typeLabel')}</th>
@@ -1008,16 +1008,16 @@
                   <tr class:selected={uiStore.selectedShells.has(r.key)} onclick={() => { uiStore.selectMode = 'shells'; uiStore.selectShell(r.key, false); }} style="cursor:pointer">
                     <td class="col-id">{r.id}</td>
                     <td class="col-type">{r.type}</td>
-                    <td class="col-num" class:gov={shellGov.mx === r.key}>{fmtNum(r.mx)}{@render shellPm(r.type, r.id, 'mx')}</td>
-                    <td class="col-num" class:gov={shellGov.my === r.key}>{fmtNum(r.my)}{@render shellPm(r.type, r.id, 'my')}</td>
-                    <td class="col-num" class:gov={shellGov.mxy === r.key}>{fmtNum(r.mxy)}{@render shellPm(r.type, r.id, 'mxy')}</td>
+                    <td class="col-num" class:gov={shellGov.mx === r.key}>{fmtNum(toShell(r.mx, 'moment'))}{@render shellPm(r.type, r.id, 'mx')}</td>
+                    <td class="col-num" class:gov={shellGov.my === r.key}>{fmtNum(toShell(r.my, 'moment'))}{@render shellPm(r.type, r.id, 'my')}</td>
+                    <td class="col-num" class:gov={shellGov.mxy === r.key}>{fmtNum(toShell(r.mxy, 'moment'))}{@render shellPm(r.type, r.id, 'mxy')}</td>
                   </tr>
                 {/each}
               </tbody>
               <tfoot><tr class="shell-peak-row">
                 <td colspan="2">{t('pro.shellPeakAbs')}</td>
                 {#each ['mx','my','mxy'] as k}
-                  <td class="col-num">{fmtNum(shellPeak(k))}</td>
+                  <td class="col-num">{fmtNum(toShell(shellPeak(k), 'moment'))}</td>
                 {/each}
               </tr></tfoot>
             </table>
@@ -1033,13 +1033,12 @@
             <table class="pro-res-table">
               <thead><tr>
                 <th>{t('pro.elemLabel')}</th>
-                <!-- σvM in kN/m², as the shell tables beside it; the header said no unit at all. -->
-                <th>{t('pro.nodalVmNode')} 1 (kN/m²)</th>
+                <th>{t('pro.nodalVmNode')} 1 ({shellUnit('stress')})</th>
                 <th>{t('pro.nodalVmNode')} 2</th>
                 <th>{t('pro.nodalVmNode')} 3</th>
                 <th>{t('pro.nodalVmNode')} 4</th>
-                <th>{t('pro.queryModeMin')} (kN/m²)</th>
-                <th>{t('pro.queryModeMax')} (kN/m²)</th>
+                <th>{t('pro.queryModeMin')} ({shellUnit('stress')})</th>
+                <th>{t('pro.queryModeMax')} ({shellUnit('stress')})</th>
               </tr></thead>
               <tbody>
                 {#each nodalQuads as qs}
@@ -1051,7 +1050,7 @@
                     <td class="col-id">{qs.elementId}</td>
                     {#each nvm as vm, i}
                       <td class="col-num" title="{quadDef ? t('pro.nodeLabel') + ' ' + quadDef.nodes[i] : ''}">
-                        {fmtNum(vm)}
+                        {fmtNum(toShell(vm, 'stress'))}
                       </td>
                     {/each}
                     {#if nvm.length < 4}
@@ -1059,8 +1058,8 @@
                         <td class="col-num">—</td>
                       {/each}
                     {/if}
-                    <td class="col-num col-min">{fmtNum(vmMin)}</td>
-                    <td class="col-num col-max">{fmtNum(vmMax)}</td>
+                    <td class="col-num col-min">{fmtNum(toShell(vmMin, 'stress'))}</td>
+                    <td class="col-num col-max">{fmtNum(toShell(vmMax, 'stress'))}</td>
                   </tr>
                   {#if quadDef}
                     <tr class="nodal-ids-row">

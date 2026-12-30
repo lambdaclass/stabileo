@@ -29,7 +29,7 @@
   import { setLocale, OFFERED_LOCALES, i18n } from '../../lib/i18n/store.svelte';
   import { LOCALE_NAMES } from '../../lib/i18n/offered';
   import UnitInput from '../UnitInput.svelte';
-  import { toQ, unitQ } from '../../lib/store/display-units.svelte';
+  import { toQ, unitQ, unitsInUse } from '../../lib/store/display-units.svelte';
   import { announceDesignOn, DESIGN_LIMITS } from '../../lib/store/design-presence';
   import { designStageOffered } from '../../lib/features';
 
@@ -258,7 +258,7 @@
     <div class="cfg-field">
       <label for="cfg-units">{t('config.units')}<InfoTip text={t('config.tip.units')} /></label>
       <div class="cfg-axes">
-        <span class="cfg-axes-summary" data-testid="cfg-units-now">{t(`config.unit${uiStore.unitSystem}`)}</span>
+        <span class="cfg-axes-summary" data-testid="cfg-units-now">{unitsInUse()}</span>
         <button type="button" id="cfg-units" class="cfg-btn" data-testid="cfg-units" onclick={() => projectSettings.show('units')}>{t('projectUnits.edit')}</button>
       </div>
     </div>

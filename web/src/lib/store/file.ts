@@ -405,7 +405,7 @@ export function adoptStoredProject(raw: ModelSnapshot, name: string, analysisMod
 /** A file or link read in units that are not the person's own says so when it opens. */
 export function sayProjectUnits(stated: unknown): void {
   const own = readSetup(stated)?.units;
-  if (own && !sameUnits(own, startUnits())) uiStore.toast(tp('projectUnits.opened', { units: t(`config.unit${own.system}`) }), 'info');
+  if (own && !sameUnits(own, startUnits())) uiStore.toast(tp('projectUnits.opened', { units: unitChoiceName(own) }), 'info');
 }
 
 export function storedProjectSnapshot(snapshot: ModelSnapshot, mode: ModelSnapshot['analysisMode']): ModelSnapshot {
@@ -926,6 +926,7 @@ import type { ResultProvenance } from '../provenance/result-provenance';
 import { provenanceTextLines } from '../provenance/result-provenance';
 import { askAboutOverlapsInModel } from '../model/edit/connection-questions';
 import { viewVisibility } from './view-state.svelte';
+import { unitChoiceName } from './display-units.svelte';
 import { examLock } from './exam-lock.svelte';
 import { meshProgress, whenMeshEnds } from './mesh-progress.svelte';
 import { planReading } from '../plan-reading/store.svelte';

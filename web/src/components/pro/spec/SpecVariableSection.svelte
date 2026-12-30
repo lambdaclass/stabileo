@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fineUnit, fmtAt, fmtFine, unitQ } from '../../../lib/store/display-units.svelte';
   import InfoTip from '../../InfoTip.svelte';
   /**
    * Specifications › Members › Variable section: a section at end J beside the member's own at end
@@ -43,10 +44,9 @@
     ? variableSectionPlan(modelStore.sections.get(sectionI), modelStore.sections.get(sectionJ)) : null);
   const rows = $derived.by(() => {
     if (!plan?.ok) return [];
-    const cm = (v: number | undefined, k: number) => (v === undefined ? '—' : (v * k).toFixed(k === 1e4 ? 1 : 0));
     return [0, 0.5, 1].map((x) => {
       const s = plan.at(x);
-      return { x, name: x === 0.5 ? t('spec.variable.middle') : s.name, h: s.h, a: cm(s.a, 1e4), iy: cm(s.iy, 1e8), iz: cm(s.iz, 1e8) };
+      return { x, name: x === 0.5 ? t('spec.variable.middle') : s.name, h: s.h, a: fmtAt(s.a, 'sectionArea', 1), iy: fmtAt(s.iy, 'sectionInertia', 0), iz: fmtAt(s.iz, 'sectionInertia', 0) };
     });
   });
 </script>
@@ -72,10 +72,10 @@
   {:else if plan?.ok}
     <p class="pk-hint" data-testid="spec-variable-mode">{t(`spec.variable.mode.${plan.mode}`)}</p>
     <table class="sv-table" data-testid="spec-variable-table">
-      <thead><tr><th></th><th>h (mm)</th><th>A (cm²)</th><th>Iy (cm⁴)</th><th>Iz (cm⁴)</th></tr></thead>
+      <thead><tr><th></th><th>h ({fineUnit()})</th><th>A ({unitQ('sectionArea')})</th><th>Iy ({unitQ('sectionInertia')})</th><th>Iz ({unitQ('sectionInertia')})</th></tr></thead>
       <tbody>
         {#each rows as r (r.x)}
-          <tr><td>{r.name}</td><td>{r.h !== undefined ? (r.h * 1000).toFixed(0) : '—'}</td><td>{r.a}</td><td>{r.iy}</td><td>{r.iz}</td></tr>
+          <tr><td>{r.name}</td><td>{r.h !== undefined ? fmtFine(r.h) : '—'}</td><td>{r.a}</td><td>{r.iy}</td><td>{r.iz}</td></tr>
         {/each}
       </tbody>
     </table>

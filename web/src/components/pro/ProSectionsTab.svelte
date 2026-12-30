@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { fmtAt, unitQ } from '../../lib/store/display-units.svelte';
+  import type { Quantity } from '../../lib/utils/units';
   import Icon from '../ribbon/Icon.svelte';
-  import { plainNumber } from '../../lib/utils/units';
   import { modelStore, uiStore } from '../../lib/store';
   import { t } from '../../lib/i18n';
   import ProSectionModal from './section/ProSectionModal.svelte';
@@ -62,11 +63,7 @@
     return [...g.geometry.solids, ...g.geometry.holes].map(ring).join(' ');
   }
 
-  const M2_TO_CM2 = 1e4;
-  const M4_TO_CM4 = 1e8;
-  const M3_TO_CM3 = 1e6;
-  const fmt = (v: number, d = 2) =>
-    Number.isFinite(v) ? plainNumber(v, d) : '—';
+  const withU = (v: number, q: Quantity) => `${fmtAt(v, q, 2)} ${unitQ(q)}`;
 
   /**
    * Everything PRO knows about a section, in the order it is read.
@@ -91,12 +88,12 @@
       ? t('table.derivedFromGeometry') : undefined;
 
     const rows: Array<{ label: string; value: string; note?: string }> = [
-      { label: 'A', value: `${fmt(a * M2_TO_CM2)} cm²`, note: derivedNote },
-      { label: 'Iy', value: `${fmt(iy * M4_TO_CM4)} cm⁴`, note: derivedNote },
-      { label: 'Iz', value: `${fmt(iz * M4_TO_CM4)} cm⁴`, note: derivedNote },
+      { label: 'A', value: withU(a, 'sectionArea'), note: derivedNote },
+      { label: 'Iy', value: withU(iy, 'sectionInertia'), note: derivedNote },
+      { label: 'Iz', value: withU(iz, 'sectionInertia'), note: derivedNote },
       {
         label: 'J',
-        value: j == null ? '—' : `${fmt(j * M4_TO_CM4)} cm⁴`,
+        value: j == null ? '—' : withU(j, 'sectionInertia'),
         note: j == null ? t('table.torsionUnavailable') : derivedNote,
       },
     ];
@@ -113,14 +110,14 @@
       const [yMin, zMin, yMax, zMax] = g.geometry.bbox;
       const cy = Math.max(Math.abs(yMax), Math.abs(yMin));
       const cz = Math.max(Math.abs(zMax), Math.abs(zMin));
-      if (cz > 1e-9) rows.push({ label: 'Wy', value: `${fmt((iy / cz) * M3_TO_CM3)} cm³` });
-      if (cy > 1e-9) rows.push({ label: 'Wz', value: `${fmt((iz / cy) * M3_TO_CM3)} cm³` });
-      rows.push({ label: 'h', value: `${fmt((zMax - zMin) * 100)} cm` });
-      rows.push({ label: 'b', value: `${fmt((yMax - yMin) * 100)} cm` });
+      if (cz > 1e-9) rows.push({ label: 'Wy', value: withU(iy / cz, 'sectionModulus') });
+      if (cy > 1e-9) rows.push({ label: 'Wz', value: withU(iz / cy, 'sectionModulus') });
+      rows.push({ label: 'h', value: withU(zMax - zMin, 'sectionDim') });
+      rows.push({ label: 'b', value: withU(yMax - yMin, 'sectionDim') });
     }
     if (a > 1e-12) {
-      rows.push({ label: 'iy', value: `${fmt(Math.sqrt(iy / a) * 100)} cm` });
-      rows.push({ label: 'iz', value: `${fmt(Math.sqrt(iz / a) * 100)} cm` });
+      rows.push({ label: 'iy', value: withU(Math.sqrt(iy / a), 'sectionDim') });
+      rows.push({ label: 'iz', value: withU(Math.sqrt(iz / a), 'sectionDim') });
     }
     return rows;
   }

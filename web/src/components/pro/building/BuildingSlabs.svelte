@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { unitQ } from '../../../lib/store/display-units.svelte';
+  import UnitInput from '../../UnitInput.svelte';
   /**
    * Slabs, drawn on the storey's ceiling: what the next one is (typology and thickness, shared with
    * the bar over the plan), when the slabs are meshed, and the slabs placed whole that wait for
@@ -13,8 +15,7 @@
 
   const sl = planDraw.slab;
   const ribbed = $derived(sl.typology === 'joist' || sl.typology === 'waffle');
-  const cmInput = (m: number) => Math.round(m * 1000) / 10;
-  const setRib = (k: 'h' | 'c' | 'spacing' | 'rib') => (e: Event & { currentTarget: HTMLInputElement }) => { const v = Number(e.currentTarget.value); if (v > 0) sl.ribs[k] = v / 100; };
+  const setRib = (k: 'h' | 'c' | 'spacing' | 'rib') => (v: number) => { if (v > 0) sl.ribs[k] = v; };
   const meshes = $derived(buildingSlabMeshes());
   let simplified = $state<string | null>(null);
   function simplify() { simplified = removeBuildingSlabMeshes(meshes.meshed); }
@@ -24,12 +25,12 @@
   <TypologyPicker kind="slab" bind:value={sl.typology} exclude={['ramp', 'stair']} dims={{ t: sl.thickness, ribs: sl.ribs, deck: deckOf(sl.deck) }} testid="building-slab-typology" />
   <div class="bs-grid">
     {#if ribbed}
-      <label title={t('planDraw.ribsHint')}>h (cm)<input type="number" min="5" step="1" value={cmInput(sl.ribs.h)} onchange={setRib('h')} data-testid="building-slab-ribs-h" /></label>
-      <label>{t('planDraw.topping')} (cm)<input type="number" min="2" step="1" value={cmInput(sl.ribs.c)} onchange={setRib('c')} data-testid="building-slab-ribs-c" /></label>
-      <label>{t('planDraw.ribSpacing')} (cm)<input type="number" min="20" step="1" value={cmInput(sl.ribs.spacing)} onchange={setRib('spacing')} data-testid="building-slab-ribs-spacing" /></label>
-      <label>{t('planDraw.ribWidth')} (cm)<input type="number" min="5" step="1" value={cmInput(sl.ribs.rib)} onchange={setRib('rib')} data-testid="building-slab-ribs-width" /></label>
+      <label title={t('planDraw.ribsHint')}>h ({unitQ('sectionDim')})<UnitInput value={sl.ribs.h} qty="sectionDim" unit={false} onchange={setRib('h')} testid="building-slab-ribs-h" /></label>
+      <label>{t('planDraw.topping')} ({unitQ('sectionDim')})<UnitInput value={sl.ribs.c} qty="sectionDim" unit={false} onchange={setRib('c')} testid="building-slab-ribs-c" /></label>
+      <label>{t('planDraw.ribSpacing')} ({unitQ('sectionDim')})<UnitInput value={sl.ribs.spacing} qty="sectionDim" unit={false} onchange={setRib('spacing')} testid="building-slab-ribs-spacing" /></label>
+      <label>{t('planDraw.ribWidth')} ({unitQ('sectionDim')})<UnitInput value={sl.ribs.rib} qty="sectionDim" unit={false} onchange={setRib('rib')} testid="building-slab-ribs-width" /></label>
     {:else}
-      <label>{t('planDraw.thickness')} (cm)<input type="number" min="5" step="1" value={Math.round(sl.thickness * 100)} onchange={(e) => { const v = Number(e.currentTarget.value); if (v > 0) sl.thickness = v / 100; }} data-testid="building-slab-thickness" /></label>
+      <label>{t('planDraw.thickness')} ({unitQ('sectionDim')})<UnitInput value={sl.thickness} qty="sectionDim" unit={false} onchange={(v) => { if (v > 0) sl.thickness = v; }} testid="building-slab-thickness" /></label>
     {/if}
   </div>
   {#if meshes.waiting.length}<p class="pk-hint" data-testid="building-slabs-waiting">{tp('building.slabs.waiting', { n: meshes.waiting.length })}</p>{/if}

@@ -4,6 +4,7 @@
   import type { NodalLoad } from '../../lib/store/model.svelte.ts';
   import { toDisplay, unitLabel } from '../../lib/utils/units';
   import SupportDetails from './SupportDetails.svelte';
+  import UnitInput from '../UnitInput.svelte';
   import { shownCoords, coordLabels, twoD, userRot, userVec } from '../../lib/axes/display';
   import { nodeShown3D } from '../../lib/axes/node-coords';
   import {
@@ -149,18 +150,15 @@
         {#each nodalLoads as nl}
           <div class="property-row">
             <span>{TWO_D_NODAL_LOAD_LABELS.horizontal}:</span>
-            <input type="number" step="1" value={twoD.x(nl.fx)} class="prop-input" onchange={(e) => updateLoadField(nl.id, 'fx', String(twoD.fromX(parseFloat(e.currentTarget.value))))} />
-            <span>kN</span>
+            <UnitInput value={twoD.x(nl.fx)} qty="force" inputClass="prop-input" onchange={(v) => updateLoadField(nl.id, 'fx', String(twoD.fromX(v)))} testid="node-load-fx" />
           </div>
           <div class="property-row">
             <span>{TWO_D_NODAL_LOAD_LABELS.vertical}:</span>
-            <input type="number" step="1" value={twoD.z(get2DDisplayNodalLoadVertical(nl))} class="prop-input" onchange={(e) => updateLoadField(nl.id, 'fz', String(twoD.fromZ(parseFloat(e.currentTarget.value))))} />
-            <span>kN</span>
+            <UnitInput value={twoD.z(get2DDisplayNodalLoadVertical(nl))} qty="force" inputClass="prop-input" onchange={(v) => updateLoadField(nl.id, 'fz', String(twoD.fromZ(v)))} testid="node-load-fz" />
           </div>
           <div class="property-row">
             <span>{TWO_D_NODAL_LOAD_LABELS.moment}:</span>
-            <input type="number" step="1" value={twoD.rot(get2DDisplayNodalLoadMoment(nl))} class="prop-input" onchange={(e) => updateLoadField(nl.id, 'my', String(twoD.fromRot(parseFloat(e.currentTarget.value))))} />
-            <span>kN·m</span>
+            <UnitInput value={twoD.rot(get2DDisplayNodalLoadMoment(nl))} qty="moment" inputClass="prop-input" onchange={(v) => updateLoadField(nl.id, 'my', String(twoD.fromRot(v)))} testid="node-load-my" />
           </div>
         {/each}
       {/if}

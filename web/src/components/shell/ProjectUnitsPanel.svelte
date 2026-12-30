@@ -2,21 +2,22 @@
   import { t } from '../../lib/i18n';
   import InfoTip from '../InfoTip.svelte';
   import NewProjectsCard from './NewProjectsCard.svelte';
+  import UnitRow from './UnitRow.svelte';
   import { projectSetup } from '../../lib/store/project-setup.svelte';
   import { newProjects } from '../../lib/store/new-projects.svelte';
-  import { DECIMAL_QUANTITIES, fmtQ, unitQ } from '../../lib/store/display-units.svelte';
-  import { MAX_DECIMALS, sameUnits } from '../../lib/model/project-setup';
-  import { UNIT_SYSTEMS, type Quantity } from '../../lib/utils/units';
+  import { unitChoiceName } from '../../lib/store/display-units.svelte';
+  import { sameUnits } from '../../lib/model/project-setup';
+  import { UNIT_SYSTEMS } from '../../lib/utils/units';
+  import { UNIT_KINDS, chosenUnits, type ForceUnit, type LengthUnit } from '../../lib/utils/unit-choice';
+  import { FORCE_UNITS, LENGTH_UNITS } from '../../lib/utils/unit-atoms';
   import { axesStore } from '../../lib/axes/axes.svelte';
   import { axesInWords } from '../../lib/axes/in-words';
   import { sameChoice } from '../../lib/axes/frame';
 
-  /** SI values with figures in every system: what a beam of a small building carries. */
-  const SAMPLES: ReadonlyArray<[Quantity, number]> = [
-    ['length', 6], ['force', 42.5], ['distributedLoad', 12.75], ['moment', 57.375], ['stress', 8.4], ['displacement', 0.0123],
-  ];
+  const now = $derived(chosenUnits(projectSetup.units));
   const start = $derived(newProjects.start);
   const startUnits = $derived(start.units ?? { system: 'SI' as const });
+  const apart = UNIT_KINDS.filter((k) => k !== 'length' && k !== 'force');
 </script>
 
 <div class="pu" data-testid="project-units">
@@ -29,24 +30,32 @@
     {/each}
   </div>
 
-  <div class="pu-sample" aria-label={t('projectUnits.sample')} data-testid="pu-sample">
-    {#each SAMPLES as [q, v] (q)}
-      <span class="pu-reading"><span class="pu-what">{t(`view.qty.${q}`)}</span> <strong>{fmtQ(v, q)}</strong> {unitQ(q)}</span>
-    {/each}
+  <div class="pu-base">
+    <label>{t('view.qty.length')}
+      <select value={now.length} onchange={(e) => projectSetup.setBase({ length: e.currentTarget.value as LengthUnit })} data-testid="pu-base-length">
+        {#each LENGTH_UNITS as u (u)}<option value={u}>{u}</option>{/each}
+      </select></label>
+    <label>{t('view.qty.force')}
+      <select value={now.force} onchange={(e) => projectSetup.setBase({ force: e.currentTarget.value as ForceUnit })} data-testid="pu-base-force">
+        {#each FORCE_UNITS as u (u)}<option value={u}>{u}</option>{/each}
+      </select></label>
+    <InfoTip text={t('projectUnits.baseTip')} />
+    {#if projectSetup.custom}
+      <span class="pu-custom" data-testid="pu-custom">{t('projectUnits.custom')}</span>
+      <button type="button" class="pu-btn" onclick={() => projectSetup.setSystem(projectSetup.units.system)} data-testid="pu-reset">{t('projectUnits.reset').replace('{name}', t(`config.unit${projectSetup.units.system}`))}</button>
+    {/if}
   </div>
 
-  <h5 class="pu-sub">{t('projectUnits.decimals')}<InfoTip text={t('projectUnits.decimalsTip')} /></h5>
-  <div class="pu-decimals">
-    {#each DECIMAL_QUANTITIES as q (q)}
-      <label>
-        <span>{t(`view.qty.${q}`)} <span class="pu-unit">({unitQ(q)})</span></span>
-        <input type="number" min="0" max={MAX_DECIMALS} step="1" placeholder={t('view.decimalsAuto')} value={projectSetup.decimals[q] ?? ''}
-          onchange={(e) => projectSetup.setDecimals(q, e.currentTarget.value === '' ? null : Number(e.currentTarget.value))} data-testid="pu-dec-{q}" />
-      </label>
-    {/each}
-  </div>
+  <table class="pu-table">
+    <thead><tr><th>{t('projectUnits.magnitude')}</th><th>{t('projectUnits.unit')}</th><th>{t('projectUnits.decimals')}<InfoTip text={t('projectUnits.decimalsTip')} /></th><th class="pu-read">{t('projectUnits.sample')}</th></tr></thead>
+    <tbody>
+      <UnitRow kind="length" /><UnitRow kind="force" />
+      {#each apart as k (k)}<UnitRow kind={k} />{/each}
+      <UnitRow kind="rotation" />
+    </tbody>
+  </table>
 
-  <NewProjectsCard testid="pu-new" now={t(`config.unit${startUnits.system}`)} same={sameUnits(projectSetup.units, startUnits)}
+  <NewProjectsCard testid="pu-new" now={unitChoiceName(startUnits)} same={sameUnits(projectSetup.units, startUnits)}
     action={t('projectUnits.useUnits')} onuse={() => newProjects.set({ units: projectSetup.capture().units })} />
 
   {#if __PUBLIC_FEATURES__.globalAxes}
@@ -79,21 +88,21 @@
   .pu-system.on { background: var(--st-selected-bg); border-color: color-mix(in srgb, var(--st-accent) 45%, transparent); color: var(--st-accent); }
   .pu-system:focus-within { outline: 2px solid var(--st-focus); outline-offset: 1px; }
   .pu-system input { position: absolute; opacity: 0; pointer-events: none; }
-  .pu-sample {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 4px 16px;
-    margin-top: 10px;
-    padding: 9px 12px;
-    background: var(--st-surface-2);
-    border: 1px solid var(--st-hair);
+  .pu-base { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; font-size: 0.76rem; color: var(--st-text-2); }
+  .pu-base label { display: inline-flex; align-items: center; gap: 6px; }
+  .pu-base select {
+    height: 28px;
+    padding: 0 6px;
+    background: var(--st-surface);
+    border: 1px solid var(--st-hair-strong);
     border-radius: var(--st-radius);
-    font-size: 0.76rem;
     color: var(--st-text);
+    font: inherit;
   }
-  .pu-reading { white-space: nowrap; }
-  .pu-what { color: var(--st-text-2); }
-  .pu-reading strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pu-custom { color: var(--st-text); font-weight: 600; }
+  .pu-table { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 0.76rem; }
+  .pu-table th { padding: 4px 8px 4px 0; text-align: left; font-weight: 500; color: var(--st-text-3); border-bottom: 1px solid var(--st-hair); }
+  .pu-table th.pu-read { text-align: right; padding-right: 0; }
   .pu-sub {
     display: flex;
     align-items: center;
@@ -106,21 +115,6 @@
     text-transform: uppercase;
     color: var(--st-text-3);
   }
-  .pu-decimals { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 14px; font-size: 0.74rem; color: var(--st-text-2); }
-  .pu-decimals label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .pu-unit { color: var(--st-text-3); }
-  .pu-decimals input {
-    width: 58px;
-    height: 28px;
-    padding: 0 6px;
-    background: var(--st-surface);
-    border: 1px solid var(--st-hair-strong);
-    border-radius: var(--st-radius);
-    color: var(--st-text);
-    font: inherit;
-    text-align: right;
-  }
-  .pu-decimals input:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 1px; }
   .pu-axes { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 0.76rem; color: var(--st-text); }
   .pu-btn {
     min-height: 28px;
@@ -135,6 +129,6 @@
   }
   .pu-btn:hover { background: var(--st-surface-3); }
   @media (pointer: coarse) {
-    .pu-system, .pu-btn, .pu-decimals input { min-height: 40px; }
+    .pu-system, .pu-btn, .pu-base select { min-height: 40px; }
   }
 </style>

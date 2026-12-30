@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, fmtSmall, smallUnit, toSmall, unitQ } from '../../../lib/store/display-units.svelte';
   import InfoTip from '../../InfoTip.svelte';
   import { userComponent, axisName } from '../../../lib/axes/display';
   import { modelAxisText } from '../../../lib/axes/typed-frame';
@@ -231,8 +232,8 @@
   {#each containment.messages as message}<div role="alert">{message}</div>{/each}
   {#if result && !containment.refused}
     <div class="adv-inline" data-testid="th-summary">
-      {#if peakDisp != null}δmax = {fmt(peakDisp * 1000)} mm{/if}
-      {#if result.peakReactions?.length} — {t('pro.thBaseShearAtPeak')} = {fmt(peakBaseShear(result.peakReactions))} kN{/if}
+      {#if peakDisp != null}δmax = {fmtSmall(peakDisp)} {smallUnit()}{/if}
+      {#if result.peakReactions?.length} — {t('pro.thBaseShearAtPeak')} = {fmtAt(peakBaseShear(result.peakReactions), 'force', 2)} {unitQ('force')}{/if}
       — {result.nSteps} {t('pro.steps')} ({result.method})
     </div>
     {#if !stale}<TimeHistoryCertificate {result} />{/if}
@@ -274,7 +275,7 @@
             times={result.timeSteps}
             values={history[component].map((v) => userComponent(KX[component], v, 'vector'))}
             cursor={timeHistoryView.step}
-            unitLabel="mm" scale={1000}
+            unitLabel={smallUnit()} scale={toSmall(1)}
             label={tp('pro.th.chartLabel', { node: nodeId ?? '—', component: `u${axisName(KX[component]).toLowerCase()}` })}
             onscrub={(i) => { timeHistoryView.setStep(i); if (!timeHistoryView.shown) show(true); }}
           />

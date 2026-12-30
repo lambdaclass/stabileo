@@ -7,6 +7,8 @@
  * composes; the drawing itself is a pure builder in `lib/sheets/plans/`.
  */
 import { modelStore } from './model.svelte';
+import { uiStore } from './ui.svelte';
+import { columnUnit } from '../utils/column-units';
 import { detailingStore } from './detailing.svelte';
 import { jointDesignStore } from './joint-design.svelte';
 import { steelJoints } from './joint-typology';
@@ -383,6 +385,7 @@ function appliedLoads(c: PlanContext, axes: PlanAxis[], levels: Array<{ name: st
   const m = modelStore.model, out: DrawingInput[] = [];
   const caseName = (id?: number) => { const lc = m.loadCases.find((x) => x.id === (id ?? 1)); return lc ? caseNameShown(lc) : ''; };
   const at = (id: number) => m.nodes.get(id);
+  const load = (v: number, token: string, d: number, si = token) => { const u = columnUnit(token, '', uiStore.unitSystem); return u ? `${c.fmt(u.to(v), d + u.more)} ${u.unit}` : `${c.fmt(v, d)} ${si}`; };
   for (const lv of levels) {
     const on = (z?: number) => Math.abs((z ?? 0) - lv.z) < TOL;
     const loads: FloorLoads = { lines: [], points: [], areas: [] };
@@ -391,16 +394,16 @@ function appliedLoads(c: PlanContext, axes: PlanAxis[], levels: Array<{ name: st
         const e = m.elements.get(l.data.elementId), a = e && at(e.nodeI), b = e && at(e.nodeJ);
         if (!a || !b || !on(a.z) || !on(b.z)) continue;
         const q = Math.max(Math.abs(l.data.qZI), Math.abs(l.data.qZJ), Math.abs(l.data.qYI), Math.abs(l.data.qYJ));
-        loads.lines.push({ a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y }, text: `${c.fmt(q, 1)} kN/m · ${caseName(l.data.caseId)}` });
+        loads.lines.push({ a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y }, text: `${load(q, 'kN/m', 1)} · ${caseName(l.data.caseId)}` });
       } else if (l.type === 'nodal3d') {
         const n = at(l.data.nodeId);
         if (!n || !on(n.z)) continue;
-        loads.points.push({ at: { x: n.x, y: n.y }, text: `${c.fmt(Math.hypot(l.data.fx, l.data.fy, l.data.fz), 1)} kN · ${caseName(l.data.caseId)}` });
+        loads.points.push({ at: { x: n.x, y: n.y }, text: `${load(Math.hypot(l.data.fx, l.data.fy, l.data.fz), 'kN', 1)} · ${caseName(l.data.caseId)}` });
       } else if (l.type === 'surface3d') {
         const q = m.quads.get(l.data.quadId) ?? m.plates.get(l.data.quadId);
         const pts = (q as { nodes?: number[] } | undefined)?.nodes?.map(at).filter((p): p is NonNullable<typeof p> => !!p) ?? [];
         if (pts.length < 3 || !pts.every((p) => on(p.z))) continue;
-        loads.areas.push({ outline: pts.map((p) => ({ x: p.x, y: p.y })), text: `${c.fmt(l.data.q, 2)} kPa` });
+        loads.areas.push({ outline: pts.map((p) => ({ x: p.x, y: p.y })), text: load(l.data.q, 'kN/m²', 2, 'kPa') });
       }
     }
     // Shells of one slab carry the same load: one text per value, not one per shell.

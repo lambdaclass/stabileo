@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, unitQ } from '../../../../lib/store/display-units.svelte';
   import { t } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import { TERRAIN_CATEGORIES, WIND_DEFAULTS, type EcWindInput, type UkWindInput } from '../../../../lib/codes/eurocode/inputs';
@@ -48,7 +49,7 @@
     <label class="pk-check"><input type="checkbox" checked={v.directions?.y} onchange={(e) => dir('y', e.currentTarget.checked)} data-testid="ec-wind-dir-y" />±Y</label>
   </div>
   {#if basic}
-    <p class="pk-hint">v<sub>b,0</sub> = {basic.vb0.toFixed(2)} m/s · v<sub>b</sub> = {basic.vb.toFixed(2)} m/s</p>
+    <p class="pk-hint">v<sub>b,0</sub> = {fmtAt(basic.vb0, 'speed', 2)} {unitQ('speed')} · v<sub>b</sub> = {fmtAt(basic.vb, 'speed', 2)} {unitQ('speed')}</p>
   {:else}
     <p class="pk-warn">{t(uk ? 'loads.ec.blocked.ukWindSpeed' : 'loads.ec.blocked.windSpeed')}</p>
   {/if}

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import QuantityInput from '../loads/QuantityInput.svelte';
+  import { fmtQ, unitQ } from '../../../lib/store/display-units.svelte';
   import InfoTip from '../../InfoTip.svelte';
   /**
    * The building's loads, before the review: two ways that live together. The simple one, as
@@ -27,14 +29,12 @@
   let note = $state<string | null>(null);
 
   const loadOf = (l: Level, k: StoreyLoad) => { void modelStore.model.groups; return storeyLoad(l, k); };
-  function set(l: Level, k: StoreyLoad, text: string) {
-    const v = text.trim() === '' ? null : Number(text.replace(',', '.'));
-    if (v !== null && !Number.isFinite(v)) return;
+  function set(l: Level, k: StoreyLoad, v: number | null) {
     note = setStoreyLoad(l, k, v) ? null : t(`building.storeys.noCase.${k}`);
   }
   function byUse(l: Level, key: string) {
     const row = uses.find((o) => o.key === key);
-    if (row?.uniformKNm2 != null) set(l, 'live', String(row.uniformKNm2));
+    if (row?.uniformKNm2 != null) set(l, 'live', row.uniformKNm2);
   }
   /** The same dead and live load on every storey, from the top one's row. */
   const selfWeight = $derived.by(() => { void modelStore.modelVersion; return buildingSelfWeight(); });
@@ -45,14 +45,14 @@
     modelStore.batch(() => { for (const l of storeys.slice(1)) { setStoreyLoad(l, 'dead', d); setStoreyLoad(l, 'live', q); } });
   }
   const templated = $derived(modelStore.underlays.filter((u) => (u.layers?.length ?? 0) > 0));
-  let facTpl = $state(''), facLayer = $state(''), facLoad = $state('6'), facWidth = $state('15'), facNote = $state<string | null>(null);
+  let facTpl = $state(''), facLayer = $state(''), facLoad = $state(6), facWidth = $state(0.15), facNote = $state<string | null>(null);
   $effect(() => { if (!templated.some((u) => u.id === facTpl)) facTpl = templated[0]?.id ?? ''; });
   const facUnderlay = $derived(templated.find((u) => u.id === facTpl));
   const facLayers = $derived(facUnderlay?.layers ?? []);
   $effect(() => { if (!facLayers.includes(facLayer)) facLayer = facLayers.find((l) => /mur|wall|tab|par/i.test(l)) ?? facLayers[0] ?? ''; });
-  const facWalls = $derived(facUnderlay && facLayer ? wallLines(layerSegments(facUnderlay, facLayer), (Number(facWidth.replace(',', '.')) || 15) / 100) : []);
+  const facWalls = $derived(facUnderlay && facLayer ? wallLines(layerSegments(facUnderlay, facLayer), facWidth > 0 ? facWidth : 0.15) : []);
   function placeWalls() {
-    const u = facUnderlay, w = Number(facLoad.replace(',', '.'));
+    const u = facUnderlay, w = facLoad;
     const dead = deadCaseId() ?? modelStore.model.loadCases[0]?.id;
     if (!u || !(w > 0) || dead === undefined) return;
     const r = placeFacades(facWalls, u.z, w, dead);
@@ -88,16 +88,16 @@
   <h5 class="bl-h">{t('building.loads.simple')}</h5>
   <label class="bl-show" title={t('building.loads.selfWeightHint')}><input type="checkbox" checked={selfWeight} onchange={(e) => { if (!setBuildingSelfWeight(e.currentTarget.checked)) e.currentTarget.checked = false; }} data-testid="building-self-weight" /> {t('building.loads.selfWeight')}</label>
   <table class="bl-t">
-    <thead><tr><th>{t('building.storeys.name')}</th><th title={t('building.loads.deadHint')}>CM <span class="bl-u">kN/m²</span></th><th title={t('building.loads.liveHint')}>Q <span class="bl-u">kN/m²</span></th><th>{t('building.loads.use')}</th></tr></thead>
+    <thead><tr><th>{t('building.storeys.name')}</th><th title={t('building.loads.deadHint')}>CM <span class="bl-u">{unitQ('areaLoad')}</span></th><th title={t('building.loads.liveHint')}>Q <span class="bl-u">{unitQ('areaLoad')}</span></th><th>{t('building.loads.use')}</th></tr></thead>
     <tbody>
       {#each storeys as l (l.id)}
         <tr data-testid="storey-loads-{l.name}">
           <td>{l.name}</td>
-          <td><input class="bl-num" value={loadOf(l, 'dead') ?? ''} placeholder="0" onchange={(e) => set(l, 'dead', e.currentTarget.value)} aria-label={tp('building.storeys.deadOf', { name: l.name })} data-testid="storey-dead-{l.name}" /></td>
-          <td><input class="bl-num" value={loadOf(l, 'live') ?? ''} placeholder="0" onchange={(e) => set(l, 'live', e.currentTarget.value)} aria-label={tp('building.storeys.liveOf', { name: l.name })} data-testid="storey-live-{l.name}" /></td>
+          <td><QuantityInput nullable showUnit={false} cls="bl-num" value={loadOf(l, 'dead')} quantity="areaLoad" placeholder="0" onchange={(v) => set(l, 'dead', v)} ariaLabel={tp('building.storeys.deadOf', { name: l.name })} testid="storey-dead-{l.name}" /></td>
+          <td><QuantityInput nullable showUnit={false} cls="bl-num" value={loadOf(l, 'live')} quantity="areaLoad" placeholder="0" onchange={(v) => set(l, 'live', v)} ariaLabel={tp('building.storeys.liveOf', { name: l.name })} testid="storey-live-{l.name}" /></td>
           <td><select value="" onchange={(e) => { byUse(l, e.currentTarget.value); e.currentTarget.value = ''; }} aria-label={tp('building.loads.useOf', { name: l.name })} data-testid="storey-use-{l.name}">
             <option value="">{t('building.loads.byUse')}</option>
-            {#each uses as o (o.key)}<option value={o.key}>{t(o.labelKey)} · {o.uniformKNm2}</option>{/each}
+            {#each uses as o (o.key)}<option value={o.key}>{t(o.labelKey)} · {fmtQ(o.uniformKNm2 ?? 0, 'areaLoad')}</option>{/each}
           </select></td>
         </tr>
       {/each}
@@ -120,8 +120,8 @@
         <label>{t('building.facades.layer')} <select bind:value={facLayer} data-testid="facade-layer">{#each facLayers as l (l)}<option value={l}>{l}</option>{/each}</select></label>
       </div>
       <div class="bl-row">
-        <label>{t('building.facades.load')} <input class="bl-num" bind:value={facLoad} data-testid="facade-load" /> kN/m</label>
-        <label>{t('planDraw.loadWidth')} <input class="bl-num" bind:value={facWidth} data-testid="facade-width" /> cm</label>
+        <label>{t('building.facades.load')} <QuantityInput cls="bl-num" bind:value={facLoad} quantity="distributedLoad" testid="facade-load" /></label>
+        <label>{t('planDraw.loadWidth')} <QuantityInput cls="bl-num" bind:value={facWidth} quantity="sectionDim" testid="facade-width" /></label>
         <button class="pk-btn" disabled={!facWalls.length} onclick={placeWalls} data-testid="facade-place">{tp('building.facades.place', { n: facWalls.length })}</button>
       </div>
       {#if facNote}<p class="pk-hint" role="status" data-testid="facade-note">{facNote}</p>{/if}
@@ -141,7 +141,7 @@
   .bl-t td { padding: 1px 3px; }
   .bl-t select { font: inherit; max-width: 9rem; }
   .bl-u { font-weight: 400; color: var(--st-text-3); }
-  .bl-num { width: 3.6em; text-align: right; font: inherit; }
+  :global(.bl-num) { width: 3.6em; text-align: right; font: inherit; }
   .bl-all { margin-top: 4px; font-size: 0.66rem; }
   .bl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 3px 0; font-size: 0.68rem; color: var(--st-text-2); }
   .bl-fac { margin-top: 8px; }

@@ -47,7 +47,7 @@
   import ProfileChart from './loads/ProfileChart.svelte';
   import { parseDecimal } from '../../lib/utils/numeric-input';
   import { regionNodes, regionMembers, type ActionRegion } from '../../lib/model/loads/region-nodes';
-  import { toQ, unitQ } from '../../lib/store/display-units.svelte';
+  import { toQ, unitQ, fmtAt, fromQ } from '../../lib/store/display-units.svelte';
   import { loadCodeFor } from '../../lib/codes/families';
   import type { ImposedLoadCode } from '../../lib/codes/families/load-codes';
   import { CODE_INPUTS, LoadFamilyChooser, familyEditor } from './load-codes/registry';
@@ -324,7 +324,8 @@
   let windRegion = $state<ActionRegion>({ kind: 'all' });
   let snowRegion = $state<ActionRegion>({ kind: 'all' });
   let windProfileOn = $state(false);
-  let windProfileText = $state('0; 0.8\n10; 1.0\n20; 1.15');
+  const profileText = (rows: Array<[number, number]>) => rows.map(([z, q]) => `${+toQ(z, 'length').toPrecision(6)}; ${+toQ(q, 'areaLoad').toPrecision(6)}`).join('\n');
+  let windProfileText = $state(profileText([[0, 0.8], [10, 1], [20, 1.15]]));
   const windRegionNodes = $derived(regionNodes(modelStore.model as never, windRegion));
   const snowRoofMembers = $derived(regionMembers(modelStore.model as never, snowRegion));
   /** Rows of "z; p" read into a profile, or null when they do not read. */
@@ -336,7 +337,7 @@
       const cells = l.split(/\s*[;\t]\s*|\s+/);
       const z = parseDecimal(cells[0] ?? ''), p = parseDecimal(cells[1] ?? '');
       if (z === null || p === null) return null;
-      rows.push([z, p]);
+      rows.push([fromQ(z, 'length'), fromQ(p, 'areaLoad')]);
     }
     return rows.length >= 2 ? rows.sort((a, b) => a[0] - b[0]) : null;
   });
@@ -789,7 +790,7 @@
                     </div>
                   {/if}
                   {#each plan.seismic.stories as { h, w }}
-                    <div>+{h.toFixed(2)} m · Wi = {w.toFixed(1)} kN</div>
+                    <div>+{fmtAt(h, 'length', 2)} {unitQ('length')} · Wi = {fmtAt(w, 'force', 1)} {unitQ('force')}</div>
                   {/each}
                 </div>
                 {#if plan.seismic.source === 'cirsoc103'}
@@ -1013,7 +1014,7 @@
                     <ProActionRegion bind:region={windRegion} testid="al-wind-region" />
                     <label class="al-check"><input type="checkbox" bind:checked={windProfileOn} data-testid="al-wind-profile-on" /> {t('windProfile.use')}<InfoTip text={t('windProfile.hint')} /></label>
                     {#if windProfileOn}
-                      <textarea class="al-profile" rows="5" bind:value={windProfileText} placeholder="z (m); p (kPa)" data-testid="al-wind-profile-text"></textarea>
+                      <textarea class="al-profile" rows="5" bind:value={windProfileText} placeholder="z ({unitQ('length')}); p ({unitQ('areaLoad')})" data-testid="al-wind-profile-text"></textarea>
                       {#if windProfile}<ProfileChart points={windProfile} />{:else}<p class="al-hint">{t('windProfile.bad')}</p>{/if}
                       <!-- A structure other than a building takes the code's coefficients: the profile is not used. -->
                       {#if windStructure.kind !== 'building'}<p class="al-warn" data-testid="al-wind-profile-other">{t('loadPlan.note.windProfileOther')}</p>{/if}

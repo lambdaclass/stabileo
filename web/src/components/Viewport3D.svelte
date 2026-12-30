@@ -80,7 +80,7 @@
   import { createPickCycle, mergeTargets, type PickTarget } from '../lib/viewport/pick-cycle';
   import { setCanvasUnitSystem } from '../lib/canvas/canvas-units';
   import { fixedQuantity, loadQuantity } from '../lib/utils/unit-format';
-  import { fromDisplay } from '../lib/utils/units';
+  import { fromDisplay, unitLabel } from '../lib/utils/units';
   import { quickEdit } from '../lib/store/pro-quick-edit.svelte';
   import { pickLoadsWithDistance } from '../lib/viewport/load-pick';
   import { activeStretchHandles, handleUnder, stationOnRay, moveStretchEnd, handleMeshes, type StretchHandles } from '../lib/viewport3d/load-handles';
@@ -2552,7 +2552,7 @@
     const len = planDraw.rubber;
     const into = planDraw.frames;
     const frames = (into?.outlines ?? []).map((o) => o.map((q) => { const s = projectToScreen(q.x, q.y, z); return `${s.x},${s.y}`; }).join(' '));
-    const text = planDraw.typed ? `${planDraw.typed} m ⏎` : into?.text ?? planDraw.size ?? (len !== null ? `${len.toFixed(2)} m` : '');
+    const text = planDraw.typed ? `${planDraw.typed} ${unitLabel('length', uiStore.unitSystem)} ⏎` : into?.text ?? planDraw.size ?? (len !== null ? fixedQuantity(len, 'length', 2, uiStore.unitSystem) : '');
     // Each side of the slab the next click gives: what carries it, solid and named; free, dashed; a side partly carried, both.
     const sides = planDraw.slabEdges.flatMap((ed) => {
       const at = (t: number) => projectToScreen(ed.a.x + (ed.b.x - ed.a.x) * t, ed.a.y + (ed.b.y - ed.a.y) * t, z);

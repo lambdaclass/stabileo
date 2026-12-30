@@ -21,6 +21,7 @@
   import { addNote } from '../../lib/model/annotations';
   import { toDisplay, fromDisplay } from '../../lib/utils/units';
   import { projectSettings } from '../../lib/store/project-settings.svelte';
+  import { unitsInUse } from '../../lib/store/display-units.svelte';
 
   const PRESETS: CubeFace[] = ['top', 'front', 'right', 'iso', 'bottom', 'back', 'left'];
   const selection = () => ({ nodes: uiStore.selectedNodes, elements: uiStore.selectedElements, shells: uiStore.selectedShells });
@@ -185,7 +186,7 @@
   <section class="pk-card" data-testid="view-units">
     <h4 class="pk-heading">{t('view.units')}<InfoTip text={t('config.tip.units')} /></h4>
     <div class="pk-row">
-      <span class="vp-units-now" data-testid="view-units-now">{t(`config.unit${uiStore.unitSystem}`)}</span>
+      <span class="vp-units-now" data-testid="view-units-now">{unitsInUse()}</span>
       <button class="pk-btn" onclick={() => projectSettings.show('units')} data-testid="view-units-edit">{t('projectUnits.edit')}</button>
     </div>
   </section>

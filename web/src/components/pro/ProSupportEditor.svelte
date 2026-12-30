@@ -19,7 +19,7 @@
   import { defaultDofs } from '../../lib/store/support-dofs';
   import { supportDofs3D } from '../../lib/engine/support-dofs-3d';
   import { inclinePatch } from '../../lib/model/edit/support-incline';
-  import { unitQ } from '../../lib/store/display-units.svelte';
+  import { unitQ, fromQ, smallUnit, toQ, toSmall } from '../../lib/store/display-units.svelte';
   import QuantityInput from './loads/QuantityInput.svelte';
   import { modelIndexOfUser, userVec, XYZ } from '../../lib/axes/display';
 
@@ -64,16 +64,16 @@
     modelStore.updateSupport(support.id, { [k]: n } as never);
   }
 
-  /** "d F; d F" in mm and kN, as typed. */
+  /** "d F; d F", in the project's units for a displacement and a force, as typed. */
   const curveText = (c: 'x' | 'y' | 'z') =>
     // Full precision: editing one point rewrites the text of all of them, which must not round them.
-    (support.curves?.[c] ?? []).map(([d, f]) => `${+(d * 1000).toPrecision(12)} ${+f.toPrecision(12)}`).join('; ');
+    (support.curves?.[c] ?? []).map(([d, f]) => `${+toSmall(d).toPrecision(12)} ${+toQ(f, 'force').toPrecision(12)}`).join('; ');
   function setCurve(c: 'x' | 'y' | 'z', text: string) {
     const pts: Array<[number, number]> = [];
     for (const part of text.split(';').map((x) => x.trim()).filter(Boolean)) {
       const [d, f] = part.split(/\s+/).map((x) => parseDecimal(x) ?? NaN);
       if (!(d! > 0) || !Number.isFinite(f)) return;
-      pts.push([d! / 1000, f!]);
+      pts.push([d! / toSmall(1), fromQ(f!, 'force')]);
     }
     const next = { ...(support.curves ?? {}) };
     if (pts.length) next[c] = pts.sort((a, b) => a[0] - b[0]); else delete next[c];
@@ -115,8 +115,8 @@
           </td>
           <td>
             {#if d.c}
-              <input type="text" class="se-curve" value={curveText(d.c)} placeholder="mm kN; mm kN" disabled={fixed(d.key)}
-                     onchange={(e) => setCurve(d.c!, e.currentTarget.value)} data-testid="sup-curve-{support.id}-{d.c}" aria-label="{t('support.curve')} {d.label}" />
+              <input type="text" class="se-curve" value={curveText(d.c)} placeholder="{smallUnit()} {unitQ('force')}; …" disabled={fixed(d.key)}
+                     onchange={(e) => { if (e.currentTarget.value.trim() !== curveText(d.c!)) setCurve(d.c!, e.currentTarget.value); }} data-testid="sup-curve-{support.id}-{d.c}" aria-label="{t('support.curve')} {d.label}" />
             {/if}
           </td>
         </tr>
