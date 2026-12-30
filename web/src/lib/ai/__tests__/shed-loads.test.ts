@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { parseShed, buildGenerated, generatedName } from '../capabilities/parametric';
 import { placeGenerated } from '../generated-place';
 import { shedLoadPlan, symmetric } from '../shed-loads';
-import { parseSite, siteCodesOf, siteInput } from '../site';
+import { parseSite, siteCodesOf, siteInput, siteSchema } from '../site';
 import { loadCodesAt } from '../site/project-codes';
 import { defaultRegulations } from '../../codes/roles';
 import { generatedAssumptions, generatedWithEdits } from '../assumptions';
@@ -30,7 +30,7 @@ import { G_RIGID, internalPressureCoefficient, velocityPressure } from '../../co
 import { ALL_PROFILES, profileToSectionFull } from '../../data/steel-profiles';
 
 const SHED = { span_m: 12, bay_m: 5, frames: 3, clear_height_m: 6, columns: { kind: 'solid' }, truss: { kind: 'trapezoidal', web: 'pratt', rise_m: 1.2 }, interpretation: 'x' };
-const NEUQUEN = { place: 'Neuquén, Neuquén', wind_speed_m_s: 48, exposure: 'C', seismic_zone: 2, soil: 'SD' };
+const NEUQUEN = { place: 'Neuquén, Neuquén', wind_speed_m_s: 58.8, exposure: 'C', seismic_zone: 2, soil: 'SD' };
 
 beforeAll(async () => { await initSolver(); });
 beforeEach(() => { uiStore.analysisMode = 'pro'; modelStore.clear(); historyStore.clear(); });
@@ -89,7 +89,7 @@ describe('a shed loaded where it stands', () => {
     place({ ...SHED, truss: { ...SHED.truss, rise_m: 0.9 }, site: NEUQUEN });
     const { span, length } = box();
     const edgeZ = 6 + 0.6;
-    const p = { basicSpeed: 48, exposure: 'C' as const, siteAltitudeM: 0, kzt: 1, kztSurveyed: false, structureKind: 'building' as const, enclosure: 'enclosed' as const, meanRoofHeight: edgeZ, L: span, B: length, roofSlopeDeg: 0, rigid: true };
+    const p = { basicSpeed: 58.8, exposure: 'C' as const, siteAltitudeM: 0, kzt: 1, kztSurveyed: false, structureKind: 'building' as const, enclosure: 'enclosed' as const, meanRoofHeight: edgeZ, L: span, B: length, roofSlopeDeg: 0, rigid: true };
     const qh = velocityPressure(edgeZ, p) / 1000;
     const net = qh * G_RIGID * -0.18 + internalPressureCoefficient('enclosed') * qh;
     const c = casesOf('W').find((x) => x.name.includes('+X') && x.name.includes('−'))!;
@@ -106,7 +106,7 @@ describe('a shed loaded where it stands', () => {
     expect(resultant(ex.id).x).toBeCloseTo(v0, 3);
     expect(regulationsStore.binding('seismic').adapterId).toBe('inpres103-2018');
     expect(regulationsStore.binding('seismic').settings).toMatchObject({ zone: 2, site: 'SD', destinationGroup: 'B' });
-    expect(regulationsStore.binding('wind').settings).toMatchObject({ basicSpeed: 48, exposure: 'C', enclosure: 'enclosed' });
+    expect(regulationsStore.binding('wind').settings).toMatchObject({ basicSpeed: 58.8, exposure: 'C', enclosure: 'enclosed' });
   });
 
   it('in zone 0 makes no earthquake, and where the computed wind is lighter than §2.1.5 adds the minimum as its own case', () => {
@@ -159,7 +159,7 @@ describe('a shed loaded where it stands', () => {
     const r = await seniorReview();
     const lateral = r.items.find((i) => i.key === 'lateral')!;
     expect(lateral.status).toBe('ok');
-    expect(lateral.detail).toMatch(/48/);
+    expect(lateral.detail).toMatch(/59/);
     expect(lateral.detail).toMatch(/V0/);
     const up = r.items.find((i) => i.key === 'uplift');
     if (up) expect(up.status).toBe('info');
@@ -281,7 +281,7 @@ describe('the site of a tool call', () => {
   it('takes the place and the codes\' values, with defaults where the codes have one', () => {
     expect(siteOf(NEUQUEN)).toEqual({
       place: 'Neuquén, Neuquén', enclosure: 'enclosed', codes: {
-        'cirsoc102-2025': { basicSpeed: 48, exposure: 'C', siteAltitudeM: 0 }, 'cirsoc104-2005': { pg: 0 }, 'inpres103-2018': { zone: 2, site: 'SD', destinationGroup: 'B' },
+        'cirsoc102-2025': { basicSpeed: 58.8, exposure: 'C', siteAltitudeM: 0 }, 'cirsoc104-2005': { pg: 0 }, 'inpres103-2018': { zone: 2, site: 'SD', destinationGroup: 'B' },
       },
     });
     expect(siteOf(undefined)).toBeUndefined();
@@ -291,13 +291,27 @@ describe('the site of a tool call', () => {
     expect(() => siteOf({ ...NEUQUEN, place: ' ' })).toThrow(/place/);
   });
 
+  it.each([
+    ['Buenos Aires', 45, 55.1], ['Ciudad Autónoma de Buenos Aires', 45, 55.1], ['Capital Federal, Argentina', 45, 55.1], ['Neuquén, Neuquén', 48, 58.8],
+    ['Rosario, Santa Fe', 50, 61.2], ['Mendoza', 39, 47.8], ['Tucumán', 40, 49], ['Comodoro Rivadavia, Chubut', 67.5, 82.7],
+    ['Buenos Aires', 55.1, 55.1], ['Buenos Aires', 51.4, 51.4], ['Buenos Aires', 59.1, 59.1], ['Buenos Aires', 60, 60], ['Villa General Belgrano', 45, 45],
+  ])('in %s a wind speed read as %d m/s is loaded as %d: CIRSOC 102-2025, Figure 1.5-1D, never the one of 2005', (place, read, loaded) => {
+    expect(siteOf({ ...NEUQUEN, place, wind_speed_m_s: read })!.codes['cirsoc102-2025']!.basicSpeed).toBe(loaded);
+  });
+
+  it('tells the assistant the speeds in force', () => {
+    const said = JSON.stringify(siteSchema(siteCodesOf(HOME)));
+    expect(said).toContain('Buenos Aires 55.1');
+    expect(said).not.toMatch(/e\.g\. Buenos Aires 45/);
+  });
+
   it('shows the draft\'s values in the reader\'s decimals', async () => {
     await setLocale('es');
     try {
-      const { spec } = parseShed({ ...SHED, site: { ...NEUQUEN, wind_speed_m_s: 47.5 } });
+      const { spec } = parseShed({ ...SHED, site: { ...NEUQUEN, wind_speed_m_s: 57.5 } });
       const rows = new Map(generatedAssumptions(spec, '', 'F-24').map((a) => [a.key, a.value]));
       expect(rows.get('dead')).toBe('0,25 kN/m²');
-      expect(rows.get('windSite')).toContain('velocidad del viento 47,5 m/s');
+      expect(rows.get('windSite')).toContain('velocidad del viento 57,5 m/s');
     } finally {
       await setLocale('en');
     }
