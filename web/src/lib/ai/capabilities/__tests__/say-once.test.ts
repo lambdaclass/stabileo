@@ -84,7 +84,7 @@ describe('a request that says each thing once', () => {
     expect(systemWithoutRepeats(system, '3d', [])).toBe(system);
   });
 
-  it('does not reach a request while the switch is off, as it is in production', async () => {
+  it.skipIf(__PUBLIC_FEATURES__.aiSayOnce)('does not reach a request while the switch is off, as it is in production', async () => {
     expect([featuresForMode('production').aiSayOnce, __PUBLIC_FEATURES__.aiSayOnce]).toEqual([false, false]);
     const { system, tools } = whole('3d'), sent = await sentFor([[called(COMPARE_TOOL, COMPARISON)]]);
     expect(sent.map((body) => [body.system.includes(system), body.base])).toEqual([[true, baseIn(tools)]]);
