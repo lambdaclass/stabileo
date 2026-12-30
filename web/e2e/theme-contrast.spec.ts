@@ -90,7 +90,7 @@ const PUBLIC_PAGES = [
   '/en/games/', '/en/games/diagram-game/', '/en/paper/', '/en/privacy/',
 ];
 
-const MAX_SCREENS = 60;
+const MAX_SCREENS = 100;
 
 /** The page scrolls inside `.landing` on most public routes; every screenful is read, top to bottom. */
 async function scanPublic(page: Page, light: boolean): Promise<Finding[]> {
