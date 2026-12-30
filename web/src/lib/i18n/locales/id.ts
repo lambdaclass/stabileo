@@ -22541,6 +22541,7 @@ const id: Translations = {
   "account.delete.waiting": "Konfirmasi di jendela Google…",
   "account.delete.cancel": "Batal, jangan hapus apa pun",
   "account.delete.alternative": "Tidak bisa masuk dengan Google? Tulis ke contact@stabileo.com dari alamat akun Anda.",
+  "account.delete.byMail": "Untuk saat ini penghapusan kami tangani lewat email. Tulis ke contact@stabileo.com dari alamat akun Anda: kami menutup akun, menghapus data Anda, dan mengabari hasilnya.",
   "account.delete.err.reauth": "Kami tidak dapat mengonfirmasi dengan Google bahwa ini Anda. Coba lagi atau tulis ke contact@stabileo.com dari alamat akun Anda.",
   "account.delete.done.title": "Akun Anda telah dihapus",
   "account.delete.done.body": "Kami telah menghapus akun Anda dan datanya dari basis data kami. Kami juga memeriksa cadangan, log server, dan sistem lain yang mungkin menyimpan salinan. Simpan kode permintaan jika Anda ingin menanyakannya.",

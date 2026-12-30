@@ -209,19 +209,37 @@ write_files:
       		error 404
       	}
 
+      	map {path} {english_twin} {
+      		~^/(?:es|pt|de|fr|tr|hu|it|zh|nl|ru|id|ja|vi|ko|pl)(/[^.]*[^./])?/?$ "/en${1}"
+      		default ""
+      	}
+      	@notInThisLanguage {
+      		not vars {english_twin} ""
+      		not file {path}/index.html
+      		file {english_twin}/index.html
+      	}
+      	redir @notInThisLanguage {english_twin}/ 301
+
       	@static path_regexp \.
       	handle @static {
-      		@assets path /assets/*
+      		@assets path /assets/* /research-wasm/builds/*
       		header @assets Cache-Control "public, max-age=31536000, immutable"
+      		@researchUnhashed {
+      			path /research-wasm/*
+      			not path /research-wasm/builds/*
+      		}
+      		header @researchUnhashed Cache-Control "no-cache"
       		@html path *.html
       		header @html Cache-Control "no-cache"
-      		file_server
+      		file_server {
+      			precompressed br
+      		}
       	}
 
       	@spa path /app /app/* /demo /demo/
       	handle @spa {
       		header Cache-Control "no-cache"
-      		rewrite * /index.html
+      		try_files /app.html /index.html
       		file_server
       	}
 
@@ -236,7 +254,9 @@ write_files:
       	handle {
       		header Cache-Control "no-cache"
       		try_files {path} {path}/index.html
-      		file_server
+      		file_server {
+      			precompressed br
+      		}
       	}
 
       	handle_errors {
@@ -305,9 +325,12 @@ write_files:
       Environment=HOME=/srv/stabileo LANG=C.UTF-8 LC_ALL=C.UTF-8
       # No distribution: `bin/stabileo stop` would not reach the node, so the unit stops it with SIGTERM.
       Environment=RELEASE_DISTRIBUTION=none
-      # The release writes its generated sys.config and vm.args here; the release dir is read-only below.
-      Environment=RELEASE_TMP=/run/stabileo-backend
+      # The release writes its generated sys.config here, in the unit's private /tmp, gone when it stops.
+      Environment=RELEASE_TMP=/tmp
+      # Only the note that tells an ordinary restart from a restored machine (docs/privacy/restore.md).
       RuntimeDirectory=stabileo-backend
+      RuntimeDirectoryPreserve=yes
+      ExecStartPre=/bin/sh -c 'ls -d /srv/stabileo/live/backend/lib/stabileo_privacy-* >/dev/null 2>&1 || [ ! -e /srv/stabileo/privacy-register-in-use ] || { echo "refused: this release does not know the erasure register (docs/privacy/restore.md)" >&2; exit 1; }'
       ExecStart=/srv/stabileo/live/backend/bin/stabileo start
       KillSignal=SIGTERM
       KillMode=mixed
@@ -319,9 +342,6 @@ write_files:
 
       NoNewPrivileges=yes
       ProtectSystem=strict
-      # The erasure ledger and its witness (docs/privacy/restore.md). With "-" a directory that is missing
-      # leaves the service up and held, still receiving privacy requests, instead of not starting at all.
-      ReadWritePaths=-/srv/stabileo/privacy-ledger -/srv/stabileo/privacy-witness
       ProtectHome=yes
       PrivateTmp=yes
       PrivateDevices=yes
@@ -345,7 +365,6 @@ write_files:
 
 runcmd:
   - mkdir -p /srv/stabileo/releases /srv/stabileo/gcroots /srv/stabileo/caddy /srv/stabileo/incoming /etc/caddy/sites.d
-  - mkdir -p -m 0700 /srv/stabileo/privacy-ledger /srv/stabileo/privacy-witness
   - chown -R app:app /srv/stabileo
   - chmod 0755 /srv/stabileo
   - sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE stabileo LOGIN PASSWORD '__DB_PASSWORD__' CREATEDB;"

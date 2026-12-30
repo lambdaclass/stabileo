@@ -56,6 +56,7 @@ defmodule StabileoPrivacy.Gate do
   defp open do
     Logger.notice("privacy gate: open, #{Ledger.head_line()}")
     warn_manual(ManualImport.pending())
+    Continuity.save()
     Hold.open!()
     :open
   end

@@ -17,20 +17,15 @@ defmodule StabileoPrivacy.Continuity do
 
   @doc "Writes the note. A note ahead of the database means it went back while the node was open."
   def save do
-    if path() == nil or boot() == nil do
-      :ok
-    else
-      rows = Ledger.rows()
-      state = Register.state()
+    if path() == nil or boot() == nil,
+      do: :ok,
+      else: save(read(), Ledger.rows(), Register.state())
+  end
 
-      case read() do
-        {:ok, note} ->
-          if(behind?(note, rows, state), do: {:error, :restored_copy}, else: write(rows, state))
+  defp save(:none, rows, state), do: write(rows, state)
 
-        :none ->
-          write(rows, state)
-      end
-    end
+  defp save({:ok, note}, rows, state) do
+    if behind?(note, rows, state), do: {:error, :restored_copy}, else: write(rows, state)
   end
 
   @doc "Whether the database is where the last open node of this very boot left it, or further."

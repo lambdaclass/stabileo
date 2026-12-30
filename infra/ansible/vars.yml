@@ -9,8 +9,8 @@ service_name: stabileo-backend
 backend_port: "{{ lookup('env', 'PORT') | default('4100', true) }}"
 nix_bin: /nix/var/nix/profiles/default/bin
 
-privacy_ledger_path: "{{ lookup('env', 'PRIVACY_LEDGER_PATH') or app_root + '/privacy-ledger/erasures.log' }}"
-privacy_witness_path: "{{ lookup('env', 'PRIVACY_LEDGER_WITNESS_PATH') or app_root + '/privacy-witness/head' }}"
+# While it exists the unit refuses to start a release that does not know the erasure register.
+privacy_marker: "{{ app_root }}/privacy-register-in-use"
 
 required_env:
   - SECRET_KEY_BASE
@@ -19,6 +19,11 @@ required_env:
   - PHX_HOST
   - API_URL
   - ADMIN_FRONTEND_URL
+  - PRIVACY_REGISTER_ENDPOINT
+  - PRIVACY_REGISTER_BUCKET
+  - PRIVACY_REGISTER_ACCESS_KEY_ID
+  - PRIVACY_REGISTER_SECRET_ACCESS_KEY
+  - PRIVACY_REGISTER_KEY
 
 optional_env:
   - PORT
@@ -57,7 +62,5 @@ optional_env:
   - ADMIN_REFRESH_TOKEN_TTL
   - DEPLOY_ENV
   - GIT_COMMIT_SHA
-  - PRIVACY_LEDGER_KEY
-  - PRIVACY_LEDGER_PREVIOUS_KEY
-  - PRIVACY_LEDGER_PREVIOUS_SECRET_KEY_BASE
-  - PRIVACY_LEDGER_SEPARATE_DEVICE
+  - PRIVACY_REGISTER_REGION
+  - PRIVACY_REGISTER_PREVIOUS_KEYS

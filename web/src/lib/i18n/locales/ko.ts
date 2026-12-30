@@ -22541,6 +22541,7 @@ const ko: Translations = {
   "account.delete.waiting": "Google 창에서 확인하세요…",
   "account.delete.cancel": "취소, 아무것도 삭제하지 않음",
   "account.delete.alternative": "Google로 로그인할 수 없나요? 계정의 주소에서 contact@stabileo.com으로 연락해 주세요.",
+  "account.delete.byMail": "현재 삭제는 이메일로 처리합니다. 계정의 주소에서 contact@stabileo.com으로 연락해 주세요. 계정을 닫고 데이터를 삭제한 뒤 결과를 알려 드립니다.",
   "account.delete.err.reauth": "Google로 본인 확인을 하지 못했습니다. 다시 시도하거나 계정의 주소에서 contact@stabileo.com으로 연락해 주세요.",
   "account.delete.done.title": "계정을 삭제했습니다",
   "account.delete.done.body": "계정과 그 데이터를 데이터베이스에서 삭제했습니다. 사본이 남아 있을 수 있는 백업, 서버 로그, 기타 시스템도 확인합니다. 문의할 경우를 위해 요청 코드를 보관하세요.",

@@ -13,6 +13,7 @@
     type PrivacyRequestDetail,
     type PrivacyRequestRow,
     type PrivacyTask,
+    type RegisterStatus,
     type TaskStatus,
   } from './privacy-api';
   import type { ErasureImpact } from '../lib/api/privacy';
@@ -37,6 +38,7 @@
   let offset = $state(0);
   let rows = $state<PrivacyRequestRow[]>([]);
   let total = $state(0);
+  let externalRecord = $state<RegisterStatus | null>(null);
   let error = $state<string | null>(null);
   let busy = $state(false);
 
@@ -61,6 +63,7 @@
       const page = await adminAuth.call(() => adminPrivacyApi.list({ ...params, limit: PAGE, offset }));
       rows = page.data;
       total = page.meta.total;
+      externalRecord = page.meta.register ?? null;
     } catch (e) {
       error = privacyErrorText(e, copy);
     }
@@ -144,6 +147,12 @@
       form = { kind: 'erasure', received_at: '', contact_email: '', account_email: '', account_id: '', notes: '' };
       show(detail);
     });
+  }
+
+  // Without an answer from the external record the order stays, and the request says so.
+  async function execute(r: PrivacyRequestDetail) {
+    await run(() => adminPrivacyApi.execute(r.id, typedReference), show);
+    if (error) await adminAuth.call(() => adminPrivacyApi.get(r.id)).then(show, () => {});
   }
 
   function saveTask(task: PrivacyTask) {
@@ -240,6 +249,11 @@
     </label>
   </div>
 
+  {#if externalRecord?.status === 'failing'}
+    <p class="ins-banner" role="status" data-testid="privacy-register-failing">
+      {externalRecord.problem && externalRecord.problem !== 'unreachable' ? fill(copy.registerProblem, { problem: externalRecord.problem }) : fill(copy.registerDown, { date: dt(externalRecord.seen_at) })}
+    </p>
+  {/if}
   {#if error}<p class="ins-banner" role="alert" data-testid="privacy-error">{error}</p>{/if}
 
   {#if registering}
@@ -326,6 +340,7 @@
       {#if r.delays.length}<p>{#each r.delays as d (d)}<span class="ins-tag privacy-overdue" data-testid="privacy-delay">{copy.delays[d]}</span>{/each}</p>{/if}
       <p class="ins-muted">{copy.stageTimes}:{#if r.verified_at} {copy.statuses.verified} {dt(r.verified_at)}{/if}{#if r.restricted_at} · {copy.statuses.restricted} {dt(r.restricted_at)}{/if}{#if r.executed_at} · {copy.statuses.executed} {dt(r.executed_at)}{/if}{#if r.closed_at} · {copy.statuses.closed} {dt(r.closed_at)}{/if}</p>
       {#if r.ledger !== 'none'}<p class={r.ledger === 'recorded' ? 'ins-muted' : 'ins-banner'} data-testid="privacy-ledger" data-ledger={r.ledger}>{copy.ledger[r.ledger]}</p>{/if}
+      {#if r.ordered}<p class="ins-notice" data-testid="privacy-ordered">{fill(copy.executionOrdered, { date: dt(r.ordered) })}</p>{/if}
       {#if r.uncertain}<p class="ins-banner" data-testid="privacy-uncertain">{copy.executionUncertain}</p>{/if}
       {#if r.results.restored_from_ledger}<p class="ins-notice" data-testid="privacy-restored">{copy.restoredRequest}</p>{/if}
       {#if r.verification_method}<p>{copy.verifiedBy}: {copy.methods[r.verification_method] ?? r.verification_method}{#if authTime(r)} · {copy.authTime} {authTime(r)}{/if}</p>{/if}
@@ -393,7 +408,7 @@
           <h3>{copy.executeTitle}</h3>
           <p class="ins-muted">{copy.executeBody}</p>
           <label>{copy.executeTypeReference}<input class="ins-input ins-mono" bind:value={typedReference} autocomplete="off" data-testid="privacy-execute-reference" /></label>
-          <button type="button" class="ins-btn privacy-danger" disabled={busy || typedReference.trim().toUpperCase() !== r.reference} onclick={() => run(() => adminPrivacyApi.execute(r.id, typedReference), show)} data-testid="privacy-execute">{copy.executeSubmit}</button>
+          <button type="button" class="ins-btn privacy-danger" disabled={busy || typedReference.trim().toUpperCase() !== r.reference} onclick={() => execute(r)} data-testid="privacy-execute">{copy.executeSubmit}</button>
         </section>
       {/if}
 

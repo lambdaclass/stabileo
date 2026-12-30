@@ -22531,6 +22531,7 @@ const hu: Translations = {
   "account.delete.waiting": "Erősítsd meg a Google-ablakban…",
   "account.delete.cancel": "Mégse, ne törölj semmit",
   "account.delete.alternative": "Nem tudsz Google-lel belépni? Írj a fiókod címéről a contact@stabileo.com címre.",
+  "account.delete.byMail": "A törléseket egyelőre e-mailben intézzük. Írj a fiókod címéről a contact@stabileo.com címre: lezárjuk a fiókot, töröljük az adataidat, és megírjuk az eredményt.",
   "account.delete.err.reauth": "Nem sikerült a Google-lel megerősíteni, hogy te vagy az. Próbáld újra, vagy írj a fiókod címéről a contact@stabileo.com címre.",
   "account.delete.done.title": "Töröltük a fiókodat",
   "account.delete.done.body": "Töröltük a fiókodat és az adatait az adatbázisunkból. Átnézzük a biztonsági mentéseket, a szervernaplókat és más rendszereket is, amelyekben másolat lehet. Őrizd meg a kérés kódját, ha érdeklődni szeretnél.",

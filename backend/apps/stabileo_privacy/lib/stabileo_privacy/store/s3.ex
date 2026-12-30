@@ -120,6 +120,8 @@ defmodule StabileoPrivacy.Store.S3 do
   end
 
   defp send_request(method, url, headers, body, scheme) do
+    # An operator task runs without the applications of the node.
+    {:ok, _} = Application.ensure_all_started([:inets, :ssl])
     headers = Enum.map(headers, fn {k, v} -> {to_charlist(k), to_charlist(v)} end)
 
     request =
@@ -139,17 +141,15 @@ defmodule StabileoPrivacy.Store.S3 do
   defp answer(status, headers, body) when status in 200..299, do: {:ok, headers, body}
 
   defp answer(status, _headers, body) do
-    code = tag(body, "Code")
-
-    cond do
-      code in @misconfigured -> {:error, {:unreachable, code}}
-      status == 412 -> {:error, :exists}
-      status == 403 -> {:error, :refused}
-      status == 409 and is_binary(code) and code =~ "Lock" -> {:error, :refused}
-      status == 404 -> {:error, :not_found}
-      true -> {:error, {:unreachable, code || "HTTP #{status}"}}
-    end
+    {:error, refusal(status, tag(body, "Code") || "HTTP #{status}")}
   end
+
+  defp refusal(_status, code) when code in @misconfigured, do: {:unreachable, code}
+  defp refusal(412, _code), do: :exists
+  defp refusal(403, _code), do: :refused
+  defp refusal(404, _code), do: :not_found
+  defp refusal(409, code), do: if(code =~ "Lock", do: :refused, else: {:unreachable, code})
+  defp refusal(_status, code), do: {:unreachable, code}
 
   # The full reason repeats the address and the options of the connection.
   defp summary({:failed_connect, details}) do

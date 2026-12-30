@@ -81,30 +81,28 @@
       args:
         executable: /bin/bash
 
-    # Before anything is stopped: a server without its ledger keeps the release it has. A deploy never
-    # creates the ledger, because a restored database looks like a new one (docs/privacy/restore.md).
-    - name: Read the service's writable paths
-      command: systemctl show {{ service_name }} --property=ReadWritePaths --property=NeedDaemonReload
-      register: service_sandbox
+    # Before anything is stopped: a server that is not ready keeps the release it has. A deploy never
+    # creates the register, because a restored database looks like a new one (docs/privacy/restore.md).
+    - name: Read how the service is set up
+      command: systemctl show {{ service_name }} --property=RuntimeDirectoryPreserve --property=ExecStartPre --property=NeedDaemonReload
+      register: service_unit
       changed_when: false
 
-    - name: Verify the service may write the privacy ledger
+    - name: Verify the service keeps its continuity note and refuses a release without the register
       fail:
         msg: >-
-          {{ item }} is not writable for {{ service_name }}. Run infra/ansible/privacy-ledger-setup.yml
-          once on this server; the current release keeps running.
+          {{ service_name }} is not ready for the privacy register. Run
+          infra/ansible/privacy-register-setup.yml once on this server; the current release keeps running.
       when: >-
-        'NeedDaemonReload=no' not in service_sandbox.stdout_lines or
-        item not in (service_sandbox.stdout | regex_replace('\s+-?|=-?', ' ')).split()
-      loop:
-        - "{{ privacy_ledger_path | dirname }}"
-        - "{{ privacy_witness_path | dirname }}"
+        'NeedDaemonReload=no' not in service_unit.stdout_lines or
+        'RuntimeDirectoryPreserve=yes' not in service_unit.stdout_lines or
+        privacy_marker not in service_unit.stdout
 
-    - name: Preflight - verify the privacy ledger is there, intact and current
+    - name: Preflight - verify the privacy register answers, is protected and agrees with the database
       shell: |
         cd {{ tmp_dir }}
         set -a && source .env && set +a
-        RELEASE_DISTRIBUTION=none ./backend/bin/stabileo eval "StabileoPrivacy.Release.preflight_ledger()"
+        RELEASE_DISTRIBUTION=none ./backend/bin/stabileo eval "StabileoPrivacy.Release.preflight()"
       args:
         executable: /bin/bash
 
@@ -162,6 +160,13 @@
 
     - name: Install new deployment (atomic swap)
       command: mv {{ tmp_dir }} {{ deploy_dir }}
+
+    # From here on the unit refuses to start a release that would ignore what this one records.
+    - name: Mark the server as one with a privacy register
+      file:
+        path: "{{ privacy_marker }}"
+        state: touch
+        mode: '0644'
 
     - name: Start the backend service
       command: sudo -n /usr/bin/systemctl start {{ service_name }}

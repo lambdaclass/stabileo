@@ -22827,6 +22827,7 @@ const tr: Translations = {
   "account.delete.waiting": "Google penceresinde onaylayın…",
   "account.delete.cancel": "Vazgeç, hiçbir şey silme",
   "account.delete.alternative": "Google ile giriş yapamıyor musunuz? Hesabınızın adresinden contact@stabileo.com adresine yazın.",
+  "account.delete.byMail": "Silme işlemlerini şimdilik e-postayla yapıyoruz. Hesabınızın adresinden contact@stabileo.com adresine yazın: hesabı kapatır, verilerinizi siler ve sonucu size yazarız.",
   "account.delete.err.reauth": "Google ile siz olduğunuzu doğrulayamadık. Tekrar deneyin veya hesabınızın adresinden contact@stabileo.com adresine yazın.",
   "account.delete.done.title": "Hesabınız silindi",
   "account.delete.done.body": "Hesabınızı ve verilerini veritabanımızdan sildik. Kopya barındırabilecek yedekleri, sunucu kayıtlarını ve diğer sistemleri de kontrol ediyoruz. Sormak isterseniz diye talep kodunu saklayın.",

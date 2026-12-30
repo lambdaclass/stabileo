@@ -22555,6 +22555,7 @@ const zh: Translations = {
   "account.delete.waiting": "请在 Google 窗口中确认…",
   "account.delete.cancel": "取消，不删除任何内容",
   "account.delete.alternative": "无法用 Google 登录？请用账户的邮箱地址写信至 contact@stabileo.com。",
+  "account.delete.byMail": "目前我们通过电子邮件处理删除。请用账户的邮箱地址写信至 contact@stabileo.com：我们会关闭账户、删除您的数据，并写信告知结果。",
   "account.delete.err.reauth": "无法通过 Google 确认是您本人。请重试，或用账户的邮箱地址写信至 contact@stabileo.com。",
   "account.delete.done.title": "您的账户已删除",
   "account.delete.done.body": "我们已从数据库中删除您的账户及其数据。我们还会检查备份、服务器日志以及可能保有副本的其他系统。请保存申请编号，以便日后查询。",

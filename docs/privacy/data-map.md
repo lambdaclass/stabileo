@@ -31,13 +31,13 @@ What an erasure does with each category, where it lives, what may stay and why, 
 | Privacy request record | `privacy_requests`, `privacy_request_tasks` | Kept: reference, dates, kind, channel, status, outcome, typed closing code, review decisions with their typed basis, evidence kinds, when and how the acknowledgement and the answer were sent, the account id's hash | Proof that the request was handled | `privacy_request_test.exs` | How long to keep the record is a legal decision |
 | Typed text of a request: contact and named addresses, notes, closing text, review and task notes | `privacy_requests`, `privacy_request_tasks` | Purged 30 days after closure (`privacy_identifier_retention_days`); a closed or purged request accepts no new text | Needed to answer and to close tasks | `erasure_test.exs`, `privacy_request_test.exs` | The 30 days are a technical default pending legal review |
 | Spent re-authentication codes | `privacy_reauth_uses` | SHA-256 of the code and the request it opened | So the same code cannot act twice | `erasure_controller_test.exs`, `erasure_concurrency_test.exs` | — |
-| Erased account hash | `erased_accounts` | Kept until `privacy_backup_retention_days` (35 by default), then deleted | Reported in the impact; the restore relies on the ledger instead | `erasure_test.exs` | — |
+| Erased account hash | `erased_accounts` | Kept until `privacy_backup_retention_days` (35 by default), then deleted | Reported in the impact; the restore relies on the register instead | `erasure_test.exs` | — |
 
 ## Outside the database, kept by Stabileo
 
 | What | Where | Kept | Why | Checked by | Open |
 |------|-------|------|-----|------------|------|
-| Erasure ledger: request reference, account id hash, stage, outcome, review reasons and decisions | `PRIVACY_LEDGER_PATH` | Not removed today | Erasing again after a whole-database restore; the service will not start while it disagrees with the database | `restore_test.exs` | Where it lives and its own backup are infrastructure; how long to keep it is a decision pending (`restore.md`) |
+| Erasure ledger: request reference, account id hash, stage, outcome, review reasons and decisions | `privacy_ledger_entries`, and a private bucket outside the machine | Not removed today | Erasing again after a whole-database restore; the service will not start while the two disagree | `restore_test.exs`, `register_test.exs` | The bucket is infrastructure; how long to keep it is a decision pending (`restore.md`) |
 
 ## In the browser
 

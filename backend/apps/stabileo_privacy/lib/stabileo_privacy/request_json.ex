@@ -38,7 +38,7 @@ defmodule StabileoPrivacy.RequestJSON do
       late: late,
       delays: Requests.delays(request),
       uncertain: request.reference in uncertain,
-      ordered: request.status == "restricted" and Map.has_key?(request.results, "ordered"),
+      ordered: if(request.status == "restricted", do: request.results["ordered"]["at"]),
       pending_tasks: Tasks.pending_count(request.id),
       contact_email: request.contact_email,
       subject_email: request.subject_email,

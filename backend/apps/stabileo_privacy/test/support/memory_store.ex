@@ -93,17 +93,13 @@ defmodule StabileoPrivacy.MemoryStore do
     Agent.get_and_update(__MODULE__, fn state ->
       state = %{state | calls: [{operation, key} | state.calls]}
 
-      case state.faults[operation] do
-        {fault, match, times} when times == :always or times > 0 ->
-          if key =~ match,
-            do: failed(state, operation, {fault, match, times}, fun),
-            else: fun.(state)
-
-        _ ->
-          fun.(state)
-      end
+      fault = state.faults[operation]
+      if hits?(fault, key), do: failed(state, operation, fault, fun), else: fun.(state)
     end)
   end
+
+  defp hits?(nil, _key), do: false
+  defp hits?({_fault, match, times}, key), do: times != 0 and key =~ match
 
   defp failed(state, operation, {fault, match, times}, fun) do
     left = if times == :always, do: :always, else: times - 1

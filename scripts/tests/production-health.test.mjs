@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const source = readFileSync(new URL('../production-health.mjs', import.meta.url), 'utf8');
 const section = source.slice(source.indexOf('const MODEL ='), source.indexOf('const sites ='));
 const timeout = source.match(/const TIMEOUT = ([^;]+);/)[1];
-const api = vm.runInNewContext(`const TIMEOUT = ${timeout};\n${section}\n({ close, appCheck, fetchCheck, EXPECTED, REL_TOL })`, { AbortSignal, fetch: async () => ({ status: 200, headers: { get: () => 'text/html' }, text: async () => '<title>Stabileo Blog</title>' }) });
+const api = vm.runInNewContext(`const TIMEOUT = ${timeout};\n${section}\n({ close, appCheck, fetchCheck, EXPECTED, REL_TOL, REGISTER_WARNS })`, { AbortSignal, fetch: async () => ({ status: 200, headers: { get: () => 'text/html' }, text: async () => '<title>Stabileo Blog</title>' }) });
 const reference = JSON.parse(readFileSync(new URL('../../engine/tests/fixtures/cantilever-results.json', import.meta.url), 'utf8'));
 
 function browser(result, { mime = 'application/wasm', mounts = true } = {}) {
@@ -71,4 +71,14 @@ test('#720: missing and non-finite quantities fail before a tolerance comparison
   for (const value of [undefined, null, NaN, Infinity, -Infinity, '0']) {
     assert.throws(() => api.close('plant', value, api.EXPECTED.reaction), /expected/);
   }
+});
+
+test('a health answer that warns about the erasure register fails the check, and any other passes', async () => {
+  const answer = (status) => async () => ({
+    status: 200, headers: { get: () => 'application/json' },
+    text: async () => JSON.stringify({ status: 'pass', checks: { privacy_gate: { status: 'pass' }, privacy_register: { status } } }),
+  });
+  const run = (status) => vm.runInNewContext(`const TIMEOUT = ${timeout};\n${section}\nfetchCheck('https://example.test/api/v1/health', { type: 'application/json', lacks: REGISTER_WARNS })`, { AbortSignal, fetch: answer(status) });
+  for (const status of ['pass', 'off', 'unknown']) await assert.doesNotReject(run(status));
+  await assert.rejects(run('warn'), /privacy_register/);
 });

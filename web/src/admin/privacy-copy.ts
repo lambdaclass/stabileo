@@ -133,6 +133,9 @@ export interface PrivacyCopy {
   restored: string;
   restoredRequest: string;
   executionUncertain: string;
+  registerDown: string;
+  registerProblem: string;
+  executionOrdered: string;
   ledger: Record<string, string>;
   errors: Record<string, string>;
 }
@@ -293,6 +296,9 @@ const EN: PrivacyCopy = {
   restored: 'brought back from the external record',
   restoredRequest: 'This request was brought back from the external record after a backup was restored. Check its dates, contact and tasks: the database copy had lost them.',
   executionUncertain: 'The external record announced a step that this database may never have finished. Check the account and repeat the step if it is missing.',
+  registerDown: 'The external record has not answered since {date}. Restrictions apply and nothing else is erased until it does: ordered erasures then finish on their own. Tell whoever runs the server.',
+  registerProblem: 'The last comparison with the external record found a problem ({problem}). A restored backup may not be able to repeat the erasures: tell whoever runs the server.',
+  executionOrdered: 'Erasure ordered on {date}. It has not run because the external record did not answer; it finishes on its own when it does.',
   ledger: { recorded: 'Written down in the external record: a restored backup would repeat it.', unconfirmed: 'The external record announced this step and has not confirmed it yet. It is retried on its own.', missing: 'The external record does not have this step. A restored backup could bring the data back: tell whoever runs the server.', none: '' },
   errors: {
     erasure_in_progress: 'An erasure of this account is in progress.',
@@ -311,7 +317,8 @@ const EN: PrivacyCopy = {
     erasure_already_open: 'An erasure of this account is already open.',
     identity_conflict: 'The account and the address name different accounts.',
     account_already_linked: 'The request already names an account.',
-    ledger_unavailable: 'The external record cannot be written, so nothing was erased. Tell whoever runs the server.',
+    ledger_unavailable: 'The external record did not answer, so nothing was erased. An erasure you ordered finishes on its own when it does; a decision of a review has to be repeated.',
+    register_pending: 'The external record does not have the last step yet. It is retried every minute: close the request once it does.',
     service_held: 'The service is on hold until the external record is checked against the database.',
     date_future: 'The date cannot be in the future.',
     date_before: 'The date cannot be before the request arrived.',
@@ -476,6 +483,9 @@ const ES: PrivacyCopy = {
   restored: 'recuperada del registro externo',
   restoredRequest: 'Esta solicitud se recuperó del registro externo después de restaurar un backup. Revisá fechas, contacto y tareas: la copia de la base los había perdido.',
   executionUncertain: 'El registro externo anunció un paso que esta base quizás nunca terminó. Revisá la cuenta y repetí el paso si falta.',
+  registerDown: 'El registro externo no responde desde {date}. Las restricciones se aplican y no se borra nada más hasta que responda: las supresiones ordenadas terminan solas en ese momento. Avisá a quien administra el servidor.',
+  registerProblem: 'La última comparación con el registro externo encontró un problema ({problem}). Un backup restaurado podría no repetir las supresiones: avisá a quien administra el servidor.',
+  executionOrdered: 'Supresión ordenada el {date}. No corrió porque el registro externo no respondió; termina sola cuando responda.',
   ledger: { recorded: 'Anotada en el registro externo: un backup restaurado la repetiría.', unconfirmed: 'El registro externo anunció este paso y todavía no lo confirmó. Se reintenta solo.', missing: 'El registro externo no tiene este paso. Un backup restaurado podría traer los datos de vuelta: avisá a quien administra el servidor.', none: '' },
   errors: {
     erasure_in_progress: 'Hay una supresión de esta cuenta en curso.',
@@ -494,7 +504,8 @@ const ES: PrivacyCopy = {
     erasure_already_open: 'Ya hay una supresión abierta de esta cuenta.',
     identity_conflict: 'La cuenta y la dirección nombran cuentas distintas.',
     account_already_linked: 'La solicitud ya nombra una cuenta.',
-    ledger_unavailable: 'No se puede escribir el registro externo, así que no se borró nada. Avisá a quien administra el servidor.',
+    ledger_unavailable: 'El registro externo no respondió, así que no se borró nada. Una supresión que ordenaste termina sola cuando responda; la decisión de una revisión hay que repetirla.',
+    register_pending: 'El registro externo todavía no tiene el último paso. Se reintenta cada minuto: cerrá la solicitud cuando lo tenga.',
     service_held: 'El servicio está en espera hasta comparar el registro externo con la base.',
     date_future: 'La fecha no puede ser futura.',
     date_before: 'La fecha no puede ser anterior a la llegada de la solicitud.',
@@ -639,6 +650,9 @@ const PT: PrivacyCopy = {
   restored: 'recuperada do registro externo',
   restoredRequest: 'Esta solicitação foi recuperada do registro externo depois de restaurar um backup. Confira datas, contato e tarefas: a cópia do banco os havia perdido.',
   executionUncertain: 'O registro externo anunciou uma etapa que este banco talvez nunca tenha terminado. Confira a conta e repita a etapa se faltar.',
+  registerDown: 'O registro externo não responde desde {date}. As restrições se aplicam e nada mais é apagado até que responda: as exclusões ordenadas terminam sozinhas nesse momento. Avise quem administra o servidor.',
+  registerProblem: 'A última comparação com o registro externo encontrou um problema ({problem}). Um backup restaurado poderia não repetir as exclusões: avise quem administra o servidor.',
+  executionOrdered: 'Exclusão ordenada em {date}. Não rodou porque o registro externo não respondeu; termina sozinha quando ele responder.',
   ledger: { recorded: 'Anotada no registro externo: um backup restaurado a repetiria.', unconfirmed: 'O registro externo anunciou esta etapa e ainda não a confirmou. A tentativa se repete sozinha.', missing: 'O registro externo não tem esta etapa. Um backup restaurado poderia trazer os dados de volta: avise quem administra o servidor.', none: '' },
   errors: {
     erasure_in_progress: 'Há uma exclusão desta conta em andamento.',
@@ -657,7 +671,8 @@ const PT: PrivacyCopy = {
     erasure_already_open: 'Já há uma exclusão aberta desta conta.',
     identity_conflict: 'A conta e o endereço indicam contas diferentes.',
     account_already_linked: 'A solicitação já indica uma conta.',
-    ledger_unavailable: 'Não é possível gravar o registro externo, então nada foi apagado. Avise quem administra o servidor.',
+    ledger_unavailable: 'O registro externo não respondeu, então nada foi apagado. Uma exclusão que você ordenou termina sozinha quando ele responder; a decisão de uma revisão precisa ser repetida.',
+    register_pending: 'O registro externo ainda não tem a última etapa. A tentativa se repete a cada minuto: encerre a solicitação quando ele a tiver.',
     service_held: 'O serviço está em espera até comparar o registro externo com o banco.',
     date_future: 'A data não pode ser futura.',
     date_before: 'A data não pode ser anterior à chegada da solicitação.',

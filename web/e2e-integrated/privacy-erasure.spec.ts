@@ -1,10 +1,12 @@
 import { execFileSync } from 'node:child_process';
+import { gzipSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
 
 const WEB = process.env.INTEGRATED_WEB!;
 const ADMIN = process.env.INTEGRATED_ADMIN!;
 const API = process.env.INTEGRATED_API!;
 const DB = process.env.INTEGRATED_DB!;
+const REGISTER = process.env.INTEGRATED_REGISTER!;
 
 if (!/^privacy_e2e_\d+$/.test(DB)) throw new Error('only against the disposable database of integrated-e2e.sh');
 
@@ -13,6 +15,11 @@ const count = (from: string) => Number(sql(`SELECT count(*) FROM ${from}`));
 const AI = ['ai_balances', 'ai_ledger_entries', 'ai_requests'];
 const accountId = (name: string) => sql(`SELECT id FROM accounts WHERE email = '${name}@example.invalid'`);
 const hashOf = (id: string) => sql(`SELECT encode(sha256(convert_to('${id}', 'UTF8')), 'hex')`);
+
+const phases = (reference: string) =>
+  sql(`SELECT string_agg((split_part(line, E'\\t', 1)::jsonb)->>'phase', ',' ORDER BY seq) FROM privacy_ledger_entries WHERE line LIKE '%${reference}%'`);
+const waiting = () => count('privacy_ledger_entries WHERE published_at IS NULL');
+const register = (mode: 'none' | 'drop') => fetch(`${REGISTER}/__fault`, { method: 'POST', body: JSON.stringify({ mode }) });
 
 async function google(page: Page, open: () => Promise<void>, email: string) {
   const popup = page.waitForEvent('popup');
@@ -90,7 +97,46 @@ test('a person erases their account from the profile', async ({ page, request })
   const again = await request.post(`${API}/api/v1/privacy/erasure`, { headers: { authorization: seen.token }, data: { reauth_code: 'x', verifier: 'x', confirm: true } });
   expect(again.status()).toBe(401);
   expect(count(`privacy_requests WHERE account_hash = '${hashOf(id)}'`)).toBe(1);
-  expect(count("accounts WHERE email LIKE '%@example.invalid'")).toBe(3);
+  expect(count("accounts WHERE email LIKE '%@example.invalid'")).toBe(5);
+  expect(phases(reference)).toBe('done,intent,done');
+  await expect.poll(waiting).toBe(0);
+});
+
+test('with the register down a person is told it is not finished, others keep saving, and it ends on its own', async ({ page, request, browser }) => {
+  const id = accountId('outage');
+  await enter(page, 'outage');
+  await page.getByTestId('account-button').click();
+  await page.getByTestId('profile-delete-account').click();
+  const dialog = page.getByTestId('delete-account-dialog');
+  await dialog.getByTestId('delete-account-understood').check();
+  await register('drop');
+  try {
+    await google(page, () => dialog.getByTestId('delete-account-confirm').click(), 'outage@example.invalid');
+    const result = dialog.getByTestId('delete-account-result');
+    await expect(result).toHaveAttribute('data-status', 'restricted');
+    await expect(result).toHaveAttribute('data-confirmed', 'false');
+    await expect(result).toContainText('todavía no terminó');
+    await page.screenshot({ path: `${process.env.INTEGRATED_OUTPUT}/profile-outage.png` });
+    const reference = await dialog.getByTestId('delete-account-reference').innerText();
+    expect(count(`accounts WHERE id = '${id}' AND NOT is_active AND restricted_at IS NOT NULL`)).toBe(1);
+    expect(count(`projects WHERE account_id = '${id}'`)).toBe(1);
+
+    const other = await browser.newPage();
+    const seen = await enter(other, 'bystander');
+    await expect.poll(() => seen.token).not.toBe('');
+    const saved = await request.post(`${API}/api/v1/projects`, { headers: { authorization: seen.token }, data: { name: 'Losa', app_mode: 'basic', content: gzipSync('{"version":"2.0"}').toString('base64') } });
+    expect(saved.status(), await saved.text()).toBe(201);
+    await other.close();
+    expect((await request.get(`${API}/api/v1/health`)).status()).toBe(200);
+
+    await register('none');
+    await expect.poll(() => count(`accounts WHERE id = '${id}'`), { timeout: 60_000 }).toBe(0);
+    expect(sql(`SELECT status FROM privacy_requests WHERE reference = '${reference}'`)).toBe('executed');
+    expect(phases(reference)).toBe('done,intent,done');
+    await expect.poll(waiting).toBe(0);
+  } finally {
+    await register('none');
+  }
 });
 
 test('new terms do not have to be accepted to leave', async ({ page }) => {
@@ -163,7 +209,20 @@ test('an administrator erases an account from its page, with a review and a clos
 
   await expect(detail.getByTestId('privacy-execute')).toBeDisabled();
   await detail.getByTestId('privacy-execute-reference').fill(reference);
-  await detail.getByTestId('privacy-execute').click();
+  await register('drop');
+  try {
+    await detail.getByTestId('privacy-execute').click();
+    await expect(page.getByTestId('privacy-error')).toContainText('finishes on its own');
+    await expect(detail.getByTestId('privacy-ordered')).toBeVisible();
+    await expect(detail.getByTestId('privacy-status')).toHaveText('Restricted');
+    expect(count(`projects WHERE account_id = '${id}'`)).toBe(1);
+  } finally {
+    await register('none');
+  }
+  // It is not ordered again: the node finishes it, in the name of who ordered it.
+  await expect.poll(() => count(`projects WHERE account_id = '${id}'`), { timeout: 60_000 }).toBe(0);
+  expect(count(`admin_actions WHERE action = 'privacy.execute' AND target_id = (SELECT id FROM privacy_requests WHERE reference = '${reference}')`)).toBe(1);
+  await page.getByTestId('privacy-row').filter({ hasText: reference }).click();
   await expect(detail.getByTestId('privacy-status')).toHaveText('Needs review');
   expect(count(`projects WHERE account_id = '${id}'`)).toBe(0);
   expect(count(`feedback WHERE account_id = '${id}'`)).toBe(0);
@@ -188,6 +247,7 @@ test('an administrator erases an account from its page, with a review and a clos
   expect(count("feedback WHERE contact_email = 'teacher@example.invalid'")).toBe(0);
   expect(others()).toEqual(before);
 
+  await expect(detail.getByTestId('privacy-ledger')).toHaveAttribute('data-ledger', 'recorded');
   await expect(detail.getByTestId('privacy-close-submit')).toBeDisabled();
   const open = detail.locator('[data-testid="privacy-task"][data-status="pending"]');
   for (let left = await open.count(); left > 0; left--) {

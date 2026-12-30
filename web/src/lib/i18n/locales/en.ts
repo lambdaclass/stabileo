@@ -22989,6 +22989,7 @@ const en: Record<string, string> = {
   "account.delete.waiting": "Confirm in the Google window…",
   "account.delete.cancel": "Cancel, delete nothing",
   "account.delete.alternative": "Can’t sign in with Google? Write to contact@stabileo.com from your account’s address.",
+  "account.delete.byMail": "For now we handle deletions by email. Write to contact@stabileo.com from your account’s address: we close the account, delete your data and write to you with the result.",
   "account.delete.err.reauth": "We could not confirm with Google that it is you. Try again, or write to contact@stabileo.com from your account’s address.",
   "account.delete.done.title": "Your account was deleted",
   "account.delete.done.body": "We deleted your account and its data from our database. We also check the backups, the server logs and other systems that may hold copies. Keep the request code in case you want to ask about it.",

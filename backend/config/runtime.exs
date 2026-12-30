@@ -107,7 +107,11 @@ if config_env() == :prod do
       |> StabileoUtils.fetch_env("")
       |> String.split(",", trim: true)
       |> Enum.map(&String.trim/1)
+end
 
+# In development only when a register is given, which makes the node start held as in production.
+if config_env() == :prod or
+     (config_env() == :dev and StabileoUtils.fetch_env("PRIVACY_REGISTER_ENDPOINT")) do
   # The key that signs the register of erasures. Written lines cannot be signed again, so it is its
   # own secret, and the previous ones, separated by commas, stay here to read what they signed.
   register_key = fn

@@ -247,13 +247,19 @@ defmodule StabileoPrivacy.Register do
 
   defp listed do
     with {:ok, objects} <- store().list(@entries) do
-      Enum.reduce_while(objects, {:ok, %{}}, fn object, {:ok, acc} ->
-        case Regex.run(~r"\Aentries/(\d{12})\z", object.key) do
-          [_, seq] -> {:cont, {:ok, Map.put(acc, String.to_integer(seq), object.md5)}}
-          nil when object.key == @canary -> {:cont, {:ok, acc}}
-          nil -> {:halt, {:error, {:register_foreign, object.key}}}
-        end
-      end)
+      entries = for %{key: key} = object <- objects, key != @canary, do: {number(key), object}
+
+      case List.keyfind(entries, nil, 0) do
+        {nil, object} -> {:error, {:register_foreign, object.key}}
+        nil -> {:ok, Map.new(entries, fn {seq, object} -> {seq, object.md5} end)}
+      end
+    end
+  end
+
+  defp number(key) do
+    case Regex.run(~r"\Aentries/(\d{12})\z", key) do
+      [_, seq] -> String.to_integer(seq)
+      nil -> nil
     end
   end
 
@@ -411,13 +417,7 @@ defmodule StabileoPrivacy.Register do
         :ok
 
       {:error, :restored_copy} ->
-        used = last_used()
-
-        with :ok <-
-               if(DateTime.compare(since, used) == :gt,
-                 do: {:error, {:review_cases_since, DateTime.to_iso8601(used)}},
-                 else: :ok
-               ),
+        with :ok <- reaches(since, last_used()),
              {:ok, head} <- head(),
              :ok <- advance(head),
              do: Continuity.forget()
@@ -425,6 +425,12 @@ defmodule StabileoPrivacy.Register do
       other ->
         other
     end
+  end
+
+  defp reaches(since, used) do
+    if DateTime.compare(since, used) == :gt,
+      do: {:error, {:review_cases_since, DateTime.to_iso8601(used)}},
+      else: :ok
   end
 
   defp last_used do
@@ -479,7 +485,7 @@ defmodule StabileoPrivacy.Register do
   def status do
     if Ledger.configured?() do
       state = state()
-      waiting = pending()
+      waiting = if Ledger.migrated?(), do: pending(), else: []
       late? = Enum.any?(waiting, &(DateTime.diff(now(), &1.inserted_at) > @late))
       problem = state && state.problem
       healthy? = fresh?(state, @late) and not late? and problem == nil

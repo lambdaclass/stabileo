@@ -142,24 +142,19 @@ defmodule StabileoPrivacy.Erasure do
     end
   end
 
-  defp order(id, actor) do
-    Repo.transaction(fn ->
-      request = lock_request(id)
+  defp order(id, actor), do: Repo.transaction(fn -> id |> lock_request() |> settle(actor) end)
 
-      cond do
-        request.status in ~w(executed closed needs_review) ->
-          {:settled, request}
+  defp settle(%{status: status} = request, _actor)
+       when status in ~w(executed closed needs_review),
+       do: {:settled, request}
 
-        request.status != "restricted" ->
-          Repo.rollback(:not_restricted)
-
-        true ->
-          account = lock_account(request)
-          if account, do: unblocked(account, actor)
-          {:intended, order_locked(request, actor)}
-      end
-    end)
+  defp settle(%{status: "restricted"} = request, actor) do
+    account = lock_account(request)
+    if account, do: unblocked(account, actor)
+    {:intended, order_locked(request, actor)}
   end
+
+  defp settle(_request, _actor), do: Repo.rollback(:not_restricted)
 
   # The same order goes on with the operation it had. One that came back in a restored copy is not
   # an order anymore, so its uncertain operation is never taken for this one.
@@ -320,14 +315,16 @@ defmodule StabileoPrivacy.Erasure do
       |> Ledger.record!(op)
     end
 
-    with {:ok, op} <- Repo.transaction(intent) do
-      with(
-        :ok <- published(op),
-        do: transact(opts[:actor], "privacy.review", fn -> decide.(op) end, details)
-      )
-      |> finished(id, op)
+    once_published = fn op ->
+      transact(opts[:actor], "privacy.review", fn -> decide.(op) end, details)
     end
+
+    with {:ok, op} <- Repo.transaction(intent),
+         do: op |> published() |> and_then(fn -> once_published.(op) end) |> finished(id, op)
   end
+
+  defp and_then(:ok, fun), do: fun.()
+  defp and_then(error, _fun), do: error
 
   defp reviewable(id, code, decision) do
     request = lock_request(id)

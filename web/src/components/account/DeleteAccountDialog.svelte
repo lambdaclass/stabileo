@@ -52,6 +52,9 @@
   const shared = (impact: ErasureImpact) =>
     impact.reviews.some((r) => r === 'third_party_attempts' || r === 'attempts_in_other_assignments');
 
+  const finished = (r: ErasureReceipt) => r.confirmed && (r.status === 'executed' || r.status === 'closed');
+  const canErase = (impact: ErasureImpact) => impact.self_service && impact.account.google && !impact.blockers.length;
+
   function close() {
     if (step.kind === 'waiting') step.cancel();
     open = false;
@@ -83,7 +86,7 @@
         title: t('account.delete.receiptTitle'),
         reference: receipt.reference,
         receivedAt: receipt.received_at,
-        status: t(`account.delete.status.${receipt.status}`),
+        status: t(`account.delete.status.${receipt.status === 'executed' && !receipt.confirmed ? 'restricted' : receipt.status}`),
         email,
         locale: i18n.locale,
         extra: [t('account.delete.otherDevices')],
@@ -99,9 +102,9 @@
     <div class="del" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="-1" aria-labelledby="del-title" data-testid="delete-account-dialog">
       {#if step.kind === 'done'}
         {@const r = step.receipt}
-        <h3 class="del-title" id="del-title">{r.status === 'executed' || r.status === 'closed' ? t('account.delete.done.title') : t('account.delete.partial.title')}</h3>
-        <p class="del-lede" data-testid="delete-account-result" data-status={r.status}>
-          {r.status === 'executed' || r.status === 'closed' ? t('account.delete.done.body') : r.status === 'needs_review' && r.review_reasons.some((x) => x !== 'ai_purchases') ? t('account.delete.review.body') : t('account.delete.pending.body')}
+        <h3 class="del-title" id="del-title">{finished(r) ? t('account.delete.done.title') : t('account.delete.partial.title')}</h3>
+        <p class="del-lede" data-testid="delete-account-result" data-status={r.status} data-confirmed={r.confirmed}>
+          {finished(r) ? t('account.delete.done.body') : r.status === 'needs_review' && r.review_reasons.some((x) => x !== 'ai_purchases') ? t('account.delete.review.body') : t('account.delete.pending.body')}
         </p>
         <p class="del-ref">{t('account.delete.reference')} <strong data-testid="delete-account-reference">{r.reference}</strong></p>
         <p class="del-hint">{t('account.delete.otherDevices')}</p>
@@ -129,6 +132,8 @@
           {#if impact.reviews.includes('ai_purchases')}<p class="del-note" data-testid="delete-account-purchases">{t('account.delete.purchases')}</p>{/if}
           {#if impact.blockers.length}
             <p class="del-error" role="alert" data-testid="delete-account-blocked">{t('account.delete.blocked')}</p>
+          {:else if !impact.self_service}
+            <p class="del-note" data-testid="delete-account-by-mail">{t('account.delete.byMail')}</p>
           {:else if !impact.account.google}
             <p class="del-note" data-testid="delete-account-no-google">{t('account.delete.noGoogle')}</p>
           {:else}
@@ -143,13 +148,13 @@
           {/if}
           {#if step.kind === 'waiting'}<p class="del-hint" role="status">{t('account.delete.waiting')}</p>{/if}
           {#if error}<p class="del-error" role="alert" data-testid="delete-account-error">{error}</p>{/if}
-          <p class="del-hint">{t('account.delete.alternative')}</p>
+          {#if impact.self_service}<p class="del-hint">{t('account.delete.alternative')}</p>{/if}
         {/if}
 
         <div class="del-footer">
           <button type="button" class="del-btn" onclick={close} data-testid="delete-account-cancel">{t('account.delete.cancel')}</button>
           {#if step.kind === 'review' || step.kind === 'waiting'}
-            {#if !step.impact.blockers.length && step.impact.account.google}
+            {#if canErase(step.impact)}
               <button type="button" class="del-btn del-danger" onclick={confirm} disabled={!understood || step.kind === 'waiting'} data-testid="delete-account-confirm">
                 {step.kind === 'waiting' ? t('account.working') : t('account.delete.continue')}
               </button>

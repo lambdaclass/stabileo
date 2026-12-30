@@ -31,6 +31,7 @@ function rowsOf(n: number) {
     late: i < 3 ? ['answer'] : [],
     delays: [],
     uncertain: false,
+    ordered: null,
     pending_tasks: 0,
   }));
 }
@@ -39,7 +40,8 @@ function backend(page: Page, start: Record<string, unknown> = {}) {
   const list = rowsOf(130);
   const calls: { method: string; path: string; body: unknown }[] = [];
   const tasks: Task[] = [];
-  const ledger = { state: 'none' };
+  const ledger = { state: 'none', down: false };
+  const register = () => (ledger.down ? { status: 'failing', seen_at: '2027-01-07T09:00:00Z', waiting: 1, problem: null } : { status: 'ok', seen_at: '2027-01-07T11:59:00Z', waiting: 0, problem: null });
   const request: Record<string, any> = {
     id: 'm0000000-0000-4000-8000-000000000001', reference: REF, kind: 'erasure', channel: 'email', status: 'received',
     received_at: '2027-01-04T09:00:00Z', ack_due_at: null, due_at: '2027-01-12T02:59:59Z', overdue: false, late: [], pending_tasks: 0,
@@ -47,7 +49,7 @@ function backend(page: Page, start: Record<string, unknown> = {}) {
     verification_method: null, verification: {}, verified_at: null, restricted_at: null, executed_at: null, closed_at: null,
     closing_code: null, closing_reason: null, receipt_sent_at: null, receipt_channel: null, answered_at: null, answer_channel: null,
     review_reasons: [], review_due_at: null, results: {}, notes: null, assignee_id: null, identifiers_purged_at: null,
-    inserted_at: '2027-01-04T09:00:00Z', updated_at: '2027-01-04T09:00:00Z', delays: [], uncertain: false, ...start,
+    inserted_at: '2027-01-04T09:00:00Z', updated_at: '2027-01-04T09:00:00Z', delays: [], uncertain: false, ordered: null, ...start,
   };
   const options = () => Object.fromEntries((request.review_reasons as string[]).filter((c) => !request.results.review?.[c]).map((c) => [c, c === 'third_party_attempts' ? ['pseudonymize'] : ['erase', 'keep']]));
   const detail = () => ({
@@ -83,7 +85,7 @@ function backend(page: Page, start: Record<string, unknown> = {}) {
       const account = url.searchParams.get('account_id');
       if (account) return json(r, 200, { data: account === request.account_id ? [detail()] : [], meta: { total: 1, limit, offset } });
       const all = url.searchParams.get('overdue') === 'true' ? list.filter((x) => x.overdue) : [detail(), ...list];
-      return json(r, 200, { data: all.slice(offset, offset + limit), meta: { total: all.length, limit, offset } });
+      return json(r, 200, { data: all.slice(offset, offset + limit), meta: { total: all.length, limit, offset, register: register() } });
     }
     if (method === 'GET' && p === `/requests/${request.id}`) return json(r, 200, { data: detail() });
     if (method === 'GET' && p.startsWith('/requests/r')) {
@@ -101,8 +103,12 @@ function backend(page: Page, start: Record<string, unknown> = {}) {
     }
     if (p === `/requests/${request.id}/execute`) {
       if (String(body.confirm_reference).trim().toUpperCase() !== REF) return json(r, 422, { error: 'validation_error', message: 'x', details: { confirm_reference: ['does not match'] } });
+      if (ledger.down) {
+        request.ordered = '2027-01-07T12:00:00Z';
+        return json(r, 503, { error: 'ledger_unavailable', message: 'x' });
+      }
       ledger.state = 'recorded';
-      Object.assign(request, { status: 'needs_review', executed_at: '2027-01-04T10:06:00Z', review_reasons: ['third_party_attempts', 'feedback_same_email'], results: { profile: { count: 1, action: 'kept_for_review' } } });
+      Object.assign(request, { ordered: null, status: 'needs_review', executed_at: '2027-01-04T10:06:00Z', review_reasons: ['third_party_attempts', 'feedback_same_email'], results: { profile: { count: 1, action: 'kept_for_review' } } });
       tasks.push(task('meta', 'verify'), task('mailbox', 'verify'), task('third_party_attempts', 'decide'), task('feedback_same_email', 'decide'));
       return json(r, 200, { data: detail() });
     }
@@ -305,6 +311,23 @@ test('an erasure the external record does not have is said out loud', async ({ p
   await page.getByTestId('privacy-row').first().click();
   await expect(detail.getByTestId('privacy-ledger')).toHaveAttribute('data-ledger', 'missing');
   await expect(detail.getByTestId('privacy-ledger')).toContainText('could bring the data back');
+});
+
+test('with the external record down the operator is told, and what was ordered stays ordered', async ({ page }) => {
+  const { ledger } = backend(page, { status: 'restricted', restricted_at: '2027-01-04T10:05:00Z' });
+  await page.goto('/privacy-requests');
+  await expect(page.getByTestId('privacy-row').first()).toBeVisible();
+  await expect(page.getByTestId('privacy-register-failing')).toHaveCount(0);
+  ledger.down = true;
+  await page.getByTestId('privacy-row').first().click();
+  const detail = page.getByTestId('privacy-detail');
+  await expect(page.getByTestId('privacy-register-failing')).toContainText('has not answered since');
+  await expect(detail.getByTestId('privacy-ordered')).toHaveCount(0);
+  await detail.getByTestId('privacy-execute-reference').fill(REF);
+  await detail.getByTestId('privacy-execute').click();
+  await expect(page.getByTestId('privacy-error')).toContainText('nothing was erased');
+  await expect(detail.getByTestId('privacy-ordered')).toContainText('finishes on its own');
+  await expect(detail.getByTestId('privacy-status')).toHaveText('Restricted');
 });
 
 test('from a user the erasure already open is shown, and without one the form comes with the id', async ({ page }) => {

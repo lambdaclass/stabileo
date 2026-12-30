@@ -7,7 +7,7 @@ How Stabileo handles erasure, access, objection, service cancellation and withdr
 | `requests-procedure.md` | Answering a request that arrives by mail, today, step by step, with templates |
 | `data-map.md` | What an erasure does with each category of data, and what may stay |
 | `external-register.md` | Systems outside the database, what they may hold, and what is verified |
-| `restore.md` | The erasure ledger, its one-time setup, the boot gate, and what to do after restoring a backup |
+| `restore.md` | The erasure ledger and its register outside the machine, their one-time setup, the boot gate, and what to do after restoring a backup |
 | `scripts/privacy/erasure-diagnostic.sql` | Read-only counts for one account, for an operator with database access |
 | `scripts/privacy/manual-erasure.sql` | **Suspended**: it refuses to erase outside its tests (`requests-procedure.md`) |
 
@@ -44,7 +44,7 @@ Pending, for counsel, and not settled by this change: whether "one click away" m
 
 ## How both erasures are tested
 
-- `make e2e.privacy.integrated` drives a browser over both sites, this backend and a database made for the run, intercepting nothing: from the profile (cancelling, another person's Google account, the confirmation, the receipt, the rows), under outdated terms, and from a user's page in the admin site up to a review and the closure. It is run by hand; CI does not.
+- `make e2e.privacy.integrated` drives a browser over both sites, this backend and a database made for the run, intercepting nothing: from the profile (cancelling, another person's Google account, the confirmation, the receipt, the rows), with the storage of the register going down in the middle, under outdated terms, and from a user's page in the admin site up to a review and the closure. It is run by hand; CI does not.
 - CI runs the same screens with the API answered in the test (`web/e2e/privacy-requests.spec.ts`, `web/e2e-admin/privacy-inbox.spec.ts`), and the rules of the server in `backend/apps/stabileo_privacy/test`.
 
 ## Settings
@@ -52,21 +52,35 @@ Pending, for counsel, and not settled by this change: whether "one click away" m
 | Setting | Default | Meaning |
 |---------|---------|---------|
 | `privacy_identifier_retention_days` | 30 | Days after closure before a request's contact address and notes are purged |
-| `privacy_backup_retention_days` | 35 | Days an erased account's hash is kept in the database's own `erased_accounts`; the ledger outside the database keeps its entries regardless (`restore.md`) |
+| `privacy_backup_retention_days` | 35 | Days an erased account's hash is kept in the database's own `erased_accounts`; the ledger keeps its entries regardless (`restore.md`) |
+| `privacy_self_service_enabled` | on | Whether the profile erases accounts. Off, it shows the mail route and the admin site erases: "Opening the admin site first" |
 | `research_downloads_enabled` | off | Whether admins may download projects whose owners allow research |
 
 Both day counts are technical defaults pending legal and infrastructure confirmation. They are set with `StabileoRepo.Features` from a release console.
 
 ## Deploying
 
-0. **Once per server, before the first deploy of this version can pass**: an operator runs `infra/ansible/privacy-ledger-setup.yml` as root (`restore.md`, "Setting up a server, once"). Until then the deploy fails its preflight and the release in service keeps running. No new secret is needed: the ledger's key is derived from `SECRET_KEY_BASE` unless `PRIVACY_LEDGER_KEY` is set. Deploys never create the ledger.
-1. The migrations add four tables and their indexes, concurrently, a `restricted_at` column on `accounts` and the trigger that refuses deleting an account other people's attempts hang from; nothing existing is rewritten or purged.
+0. **Once per environment, before the first deploy of this version can pass**: the bucket, its lock rule, two tokens, a key, their settings, and `infra/ansible/privacy-register-setup.yml` run as root (`restore.md`, "Setting it up, once per environment"). Until then the deploy fails before stopping anything and the release in service keeps running. Deploys never create the register.
+1. The migrations add six tables and their indexes, concurrently, a `restricted_at` column on `accounts` and the trigger that refuses deleting an account other people's attempts hang from; nothing existing is rewritten or purged.
 2. The terms version moves to 2026-12-28: signed-in users are asked to accept the new terms on their next visit, and the prompt also offers to delete the account. That date is not approved yet: see "Publishing the terms".
 3. Existing usage grants made by the old default-on sign-up read as "no decision", so account activity stops being recorded for those accounts until they opt in. Refusals stay.
 4. Optional, after review: `bin/stabileo eval 'StabileoPrivacy.Release.neutralize_deleted_project_names()'` counts deleted projects that still have a name; `neutralize_deleted_project_names(dry_run: false)` clears them.
-5. The service starts held, and opens only when the ledger is present, intact, current, writable and in agreement with the database. While held it runs no background job and answers 503 to everything but health and the reception of cancellation and withdrawal requests.
+5. The service starts held, and opens only when the register outside the machine and the database agree, or on an ordinary restart while the register does not answer (`restore.md`, "The gate"). While held it runs no background job and answers 503 to everything but health and the reception of cancellation and withdrawal requests.
 6. After restoring any backup: `restore.md`, before opening the site.
 7. Optional, after review: `neutralize_research_download_audit()` counts research-download audit rows that still carry details; with `dry_run: false` it clears them.
+
+## Opening the admin site first
+
+The admin site and the profile erase through the same code, the same ledger and the same register, so there is no lighter version of either: without the bucket and its setup nothing erases, from anywhere. What can be separated is who uses it. After the setup and the deploy, as `app`:
+
+```sh
+bin/stabileo eval 'StabileoPrivacy.Release.self_service(false)'   # the profile shows the mail route
+bin/stabileo eval 'StabileoPrivacy.Release.self_service(true)'    # and this opens it, with no deploy
+```
+
+Run the first one before opening the traffic if only the admin site is wanted at the beginning. It takes effect at once and closes nothing already ordered. It is worth it to run the first real requests with a person watching each step; it does not make the release available earlier.
+
+**The deploy does not process the requests received before it.** Each one is registered from the admin site with its original reception time and follows `requests-procedure.md`.
 
 ## Publishing the terms
 
@@ -81,7 +95,7 @@ Leave `@usage_version` and `USAGE_CONSENT_VERSION` as they are: they version ano
 
 Going back to a release from before this change is refused once there is a request, a restricted or erased account, or an entry in the ledger: `restore.md`, "Rolling back".
 
-Rolling back the code does not bring back erased data, and must not: no step restores accounts. The new tables and the column can stay; the previous code ignores them. The trigger also stays unless its migration is rolled back: it only refuses a delete the previous code could make by cascading other students' attempts. The ledger and its witness stay where they are, and a later redeploy checks them again. If the terms version is rolled back, users who accepted 2026-12-28 are not asked again.
+Rolling back the code does not bring back erased data, and must not: no step restores accounts. The new tables and the column can stay; the previous code ignores them. The trigger also stays unless its migration is rolled back: it only refuses a delete the previous code could make by cascading other students' attempts. The register stays where it is, and a later redeploy compares with it. If the terms version is rolled back, users who accepted 2026-12-28 are not asked again.
 
 ## Open points outside the code
 

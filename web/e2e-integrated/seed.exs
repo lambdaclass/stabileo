@@ -67,6 +67,8 @@ ai_use.(profile)
 Repo.insert!(%SignupSource{account_id: profile.id, channel: "meta", fbclid: "IwAR-made-up"})
 
 project.(person.("old-terms", "2020-01-01"), "Portico")
+project.(person.("outage", current), "Cercha")
+person.("bystander", current)
 
 teacher = person.("teacher", current)
 student = person.("student", current)
@@ -114,4 +116,4 @@ for {account, message} <- [
   })
 end
 
-4 = Repo.aggregate(from(a in Account, where: like(a.email, "%@example.invalid")), :count)
+6 = Repo.aggregate(from(a in Account, where: like(a.email, "%@example.invalid")), :count)

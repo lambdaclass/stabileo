@@ -17,8 +17,6 @@ defmodule StabileoPrivacy.Keeper do
   alias StabileoPrivacy.{Erasure, Gate, Ledger, Register, Retention}
   alias StabileoRepo.Hold
 
-  @every :timer.minutes(1)
-  @slowest :timer.minutes(15)
   @attempts 5
 
   def start_link(_opts), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)
@@ -37,7 +35,10 @@ defmodule StabileoPrivacy.Keeper do
   end
 
   @doc false
-  def delay(failures), do: min(@every * Integer.pow(2, min(failures, 4)), @slowest)
+  def delay(failures) do
+    every = Application.get_env(:stabileo_privacy, :keeper_every, :timer.minutes(1))
+    every * min(Integer.pow(2, min(failures, 4)), 15)
+  end
 
   @doc false
   def tick(state) do
@@ -49,12 +50,20 @@ defmodule StabileoPrivacy.Keeper do
   end
 
   defp ask_again(state) do
-    if Ledger.configured?() and Gate.run() == :open do
-      {:ok, _} = StabileoMarketing.Application.start_jobs()
-      Retention.start_under(StabileoPrivacy.Supervisor)
-    end
-
+    if Ledger.configured?() and Gate.run() == :open, do: start_jobs()
     %{state | failures: 0}
+  end
+
+  # An open node without its jobs would look well and send, purge and publish nothing.
+  defp start_jobs do
+    case StabileoMarketing.Application.start_jobs() do
+      {:error, reason} when not is_tuple(reason) or elem(reason, 0) != :already_started ->
+        Logger.critical("privacy gate: HELD, the jobs do not start: #{inspect(reason)}")
+        Hold.hold!(:jobs_not_started)
+
+      _started ->
+        Retention.start_under(StabileoPrivacy.Supervisor)
+    end
   end
 
   defp keep(state) do

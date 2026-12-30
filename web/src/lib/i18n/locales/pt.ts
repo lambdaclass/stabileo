@@ -22631,6 +22631,7 @@ const pt: Translations = {
   "account.delete.waiting": "Confirme na janela do Google…",
   "account.delete.cancel": "Cancelar, não excluir nada",
   "account.delete.alternative": "Não consegue entrar com o Google? Escreva para contact@stabileo.com a partir do endereço da sua conta.",
+  "account.delete.byMail": "Por enquanto fazemos as exclusões por e-mail. Escreva para contact@stabileo.com a partir do endereço da sua conta: fechamos a conta, apagamos seus dados e escrevemos com o resultado.",
   "account.delete.err.reauth": "Não conseguimos confirmar com o Google que é você. Tente de novo ou escreva para contact@stabileo.com a partir do endereço da sua conta.",
   "account.delete.done.title": "Excluímos sua conta",
   "account.delete.done.body": "Excluímos sua conta e os dados dela do nosso banco de dados. Também verificamos os backups, os registros do servidor e outros sistemas que possam ter cópias. Guarde o código da solicitação caso queira consultá-la.",

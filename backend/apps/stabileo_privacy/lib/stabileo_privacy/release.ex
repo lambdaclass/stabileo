@@ -1,6 +1,7 @@
 defmodule StabileoPrivacy.Release do
   @moduledoc """
-  Operator tasks, run with `bin/stabileo eval`. Each one starts only the repo: no endpoint, no Oban.
+  Operator tasks, run with `bin/stabileo eval`. Each one starts only the repo: no endpoint, no
+  Oban.
 
   - `init_register/1`: once in the life of an environment, by an operator, never by a deploy.
   - `preflight/0`: what a deploy runs before stopping the live service.

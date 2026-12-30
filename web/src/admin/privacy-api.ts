@@ -42,6 +42,14 @@ export interface ReviewItem {
   reason?: string;
 }
 
+/** The record of erasures kept outside the server: `failing` when erasures wait for it or it does not agree. */
+export interface RegisterStatus {
+  status: 'ok' | 'failing' | 'off';
+  seen_at: string | null;
+  waiting: number;
+  problem: string | null;
+}
+
 /** Whether the record kept outside the database already covers what was done. */
 export type LedgerCoverage = 'recorded' | 'unconfirmed' | 'missing' | 'none';
 
@@ -60,6 +68,8 @@ export interface PrivacyRequestRow {
   delays: ('acknowledgement' | 'answer')[];
   /** The external record announced an erasure step that nobody confirmed. */
   uncertain: boolean;
+  /** When an execution was ordered that waits for the external record to answer. */
+  ordered: string | null;
   pending_tasks: number;
   contact_email: string | null;
   subject_email: string | null;
@@ -115,8 +125,8 @@ const id = (v: string) => encodeURIComponent(v);
 const post = <T>(path: string, body?: unknown) => one<T>(request('POST', `${BASE}${path}`, { body, auth: true }));
 
 export const adminPrivacyApi = {
-  list(params: ListParams = {}): Promise<Page<PrivacyRequestRow>> {
-    return request<Page<PrivacyRequestRow>>('GET', `${BASE}/requests${listQuery(params)}`, { auth: true });
+  list(params: ListParams = {}): Promise<Page<PrivacyRequestRow> & { meta: { register?: RegisterStatus } }> {
+    return request('GET', `${BASE}/requests${listQuery(params)}`, { auth: true });
   },
   get(requestId: string): Promise<PrivacyRequestDetail> {
     return one(request('GET', `${BASE}/requests/${id(requestId)}`, { auth: true }));

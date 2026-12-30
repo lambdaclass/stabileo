@@ -16,23 +16,27 @@
 
     # A release from before the privacy module ignores restrictions, sends conversions of restricted
     # accounts and does not know the requests (docs/privacy/restore.md, "Rolling back").
-    - name: See which of the two releases know the erasure ledger
+    - name: See which of the two releases know the erasure register
       shell: |
         knows() { ls -d "$1"/backend/lib/stabileo_privacy-* > /dev/null 2>&1 && echo yes || echo no; }
         echo "target=$(knows {{ releases_dir }}/{{ latest_backup.stdout }})"
         echo "live=$(knows {{ deploy_dir }})"
-        [ "$(cat {{ privacy_ledger_path }} 2> /dev/null | wc -l)" -gt 1 ] && echo "recorded=yes" || echo "recorded=no"
+        [ -e {{ privacy_marker }} ] && echo "marked=yes" || echo "marked=no"
       args:
         executable: /bin/bash
       register: privacy
       changed_when: false
 
-    - name: Refuse a target that would ignore recorded erasures, with the service still running
+    # Only a release that knows the register can say whether anything was recorded.
+    - name: Refuse a target that could ignore recorded erasures, with the service still running
       fail:
         msg: >-
-          {{ latest_backup.stdout }} does not know the erasure ledger, which has erasures. Nothing was
-          stopped. Deploy a compatible version instead (docs/privacy/restore.md, "Rolling back").
-      when: "'target=no' in privacy.stdout_lines and 'recorded=yes' in privacy.stdout_lines"
+          {{ latest_backup.stdout }} does not know the erasure register, and neither does the release
+          in service, so nothing here can tell whether it holds erasures. Nothing was stopped. Deploy a
+          compatible version instead (docs/privacy/restore.md, "Rolling back").
+      when: >-
+        'target=no' in privacy.stdout_lines and 'live=no' in privacy.stdout_lines and
+        'marked=yes' in privacy.stdout_lines
 
     - name: Verify nothing depends on the live release, with the service still running
       shell: &rollback_safe |
@@ -97,6 +101,12 @@
 
         - name: Restore latest backup
           command: mv {{ releases_dir }}/{{ latest_backup.stdout }} {{ deploy_dir }}
+
+        - name: Let the unit start a release without the register, once nothing depends on it
+          file:
+            path: "{{ privacy_marker }}"
+            state: absent
+          when: "'target=no' in privacy.stdout_lines"
 
         - name: Start the backend service
           command: sudo -n /usr/bin/systemctl start {{ service_name }}
