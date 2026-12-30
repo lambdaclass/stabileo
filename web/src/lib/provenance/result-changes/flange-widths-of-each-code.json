@@ -1,0 +1,55 @@
+{
+  "id": "flange-widths-of-each-code",
+  "date": "2026-12-30",
+  "prs": [3197],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteBarSchedule",
+      "columnsUnderParabolaRectangle"
+    ]
+  },
+  "quantities": [
+    "rc"
+  ],
+  "title": {
+    "en": "T beam flanges with the width of NBR 6118 and IS 456",
+    "es": "Alas de las vigas T con el ancho de NBR 6118 e IS 456",
+    "pt": "Mesas das vigas T com a largura da NBR 6118 e da IS 456",
+    "de": "Mitwirkende Plattenbreite von T-Balken nach NBR 6118 und IS 456",
+    "fr": "Tables des poutres en T avec la largeur de NBR 6118 et IS 456",
+    "hu": "T gerendák együttdolgozó szélessége az NBR 6118 és az IS 456 szerint",
+    "tr": "T kirişlerin tabla genişliği NBR 6118 ve IS 456’ya göre",
+    "it": "Ali delle travi a T con la larghezza di NBR 6118 e IS 456",
+    "nl": "Flenzen van T-liggers met de breedte van NBR 6118 en IS 456",
+    "zh": "T 形梁翼缘宽度按 NBR 6118 和 IS 456 取值",
+    "ru": "Ширина полки тавровых балок по NBR 6118 и IS 456",
+    "id": "Sayap balok T dengan lebar menurut NBR 6118 dan IS 456",
+    "ja": "T形梁のフランジ幅を NBR 6118 と IS 456 で算定",
+    "vi": "Cánh dầm chữ T với bề rộng theo NBR 6118 và IS 456",
+    "ko": "T형보 플랜지 폭을 NBR 6118과 IS 456으로 산정",
+    "pl": "Półki belek teowych o szerokości według NBR 6118 i IS 456"
+  },
+  "explanation": {
+    "en": "Design the T and L beams again if the sheets use NBR 6118 or IS 456. Their flange was taken with the width ACI 318 gives. It now has the one of each code, measured from the distance between the points of zero moment (14.6.2.2 and 23.1.2). Where the flange gets narrower, the beam needs up to about 2 % more bottom steel and deflects a little more.",
+    "es": "Volvé a dimensionar las vigas T y L si las planillas usan NBR 6118 o IS 456. El ala se tomaba con el ancho que da ACI 318. Ahora tiene el de cada norma, medido desde la distancia entre los puntos de momento nulo (14.6.2.2 y 23.1.2). Donde el ala queda más angosta, la viga necesita hasta alrededor de 2 % más de armadura inferior y se deforma un poco más.",
+    "pt": "Dimensione novamente as vigas T e L se as planilhas usam a NBR 6118 ou a IS 456. A mesa era tomada com a largura do ACI 318. Agora tem a de cada norma, medida pela distância entre os pontos de momento nulo (14.6.2.2 e 23.1.2). Onde a mesa fica mais estreita, a viga precisa de até cerca de 2 % a mais de armadura inferior e tem flecha um pouco maior.",
+    "de": "Bemessen Sie die T- und L-Balken erneut, wenn die Tabellen NBR 6118 oder IS 456 verwenden. Die mitwirkende Breite war die nach ACI 318. Jetzt gilt die der jeweiligen Norm, bestimmt aus dem Abstand der Momentennullpunkte (14.6.2.2 und 23.1.2). Wo die Platte schmaler wird, braucht der Balken bis zu etwa 2 % mehr untere Bewehrung und biegt sich etwas mehr durch.",
+    "fr": "Dimensionnez à nouveau les poutres en T et en L si les feuilles utilisent NBR 6118 ou IS 456. La table était prise avec la largeur de l'ACI 318. Elle a maintenant celle de chaque norme, mesurée à partir de la distance entre les points de moment nul (14.6.2.2 et 23.1.2). Là où la table devient plus étroite, la poutre demande jusqu'à environ 2 % d'armature inférieure de plus et fléchit un peu plus.",
+    "hu": "Méretezze újra a T és L gerendákat, ha a táblázatok az NBR 6118 vagy az IS 456 szerint készültek. A fejlemez szélessége az ACI 318 szerinti volt. Most az adott szabványé, a nyomatéki zéruspontok távolságából számítva (14.6.2.2 és 23.1.2). Ahol a fejlemez keskenyebb lesz, a gerendának legfeljebb körülbelül 2 %-kal több alsó vasalás kell, és kissé jobban lehajlik.",
+    "tr": "Tablolar NBR 6118 veya IS 456 kullanıyorsa T ve L kirişleri yeniden tasarlayın. Tabla genişliği ACI 318’e göre alınıyordu. Artık her standardın kendi genişliği, momentin sıfır olduğu noktalar arasındaki uzaklıktan hesaplanıyor (14.6.2.2 ve 23.1.2). Tablanın daraldığı yerde kiriş yaklaşık %2’ye kadar daha fazla alt donatı ister ve biraz daha fazla sehim yapar.",
+    "it": "Dimensionare di nuovo le travi a T e a L se le schede usano NBR 6118 o IS 456. L'ala era presa con la larghezza di ACI 318. Ora ha quella di ciascuna norma, misurata dalla distanza tra i punti di momento nullo (14.6.2.2 e 23.1.2). Dove l'ala si restringe, la trave richiede fino a circa il 2 % di armatura inferiore in più e si inflette un poco di più.",
+    "nl": "Dimensioneer de T- en L-liggers opnieuw als de bladen NBR 6118 of IS 456 gebruiken. De flens kreeg de breedte van ACI 318. Nu heeft hij die van de eigen norm, bepaald uit de afstand tussen de momentennulpunten (14.6.2.2 en 23.1.2). Waar de flens smaller wordt, heeft de ligger tot ongeveer 2 % meer onderwapening nodig en buigt hij iets meer door.",
+    "zh": "如果设计表采用 NBR 6118 或 IS 456，请重新设计 T 形和 L 形梁。翼缘宽度原先按 ACI 318 取值，现在按各规范自身规定，由零弯矩点之间的距离确定（14.6.2.2 和 23.1.2）。翼缘变窄时，梁的底部钢筋最多增加约 2%，挠度略有增大。",
+    "ru": "Рассчитайте тавровые и Г-образные балки заново, если листы используют NBR 6118 или IS 456. Ширина полки принималась по ACI 318. Теперь она берётся по каждой норме, от расстояния между нулевыми точками моментов (14.6.2.2 и 23.1.2). Там, где полка становится уже, балке нужно до 2 % больше нижней арматуры, и прогиб немного растёт.",
+    "id": "Desain ulang balok T dan L jika lembar memakai NBR 6118 atau IS 456. Sayapnya diambil dengan lebar menurut ACI 318. Kini lebarnya mengikuti masing-masing standar, diukur dari jarak antara titik momen nol (14.6.2.2 dan 23.1.2). Bila sayap menyempit, balok memerlukan tulangan bawah sampai sekitar 2 % lebih banyak dan lendutannya sedikit lebih besar.",
+    "ja": "シートが NBR 6118 または IS 456 を使う場合は、T形梁とL形梁をもう一度設計してください。フランジ幅は ACI 318 の値でした。現在は各規準の値を、モーメントがゼロになる点の間の距離から求めます（14.6.2.2 と 23.1.2）。フランジが狭くなる梁では、下端筋が最大で約 2% 増え、たわみも少し大きくなります。",
+    "vi": "Hãy thiết kế lại dầm chữ T và chữ L nếu bảng tính dùng NBR 6118 hoặc IS 456. Bề rộng cánh trước đây lấy theo ACI 318. Nay lấy theo từng tiêu chuẩn, tính từ khoảng cách giữa các điểm mô men bằng không (14.6.2.2 và 23.1.2). Khi cánh hẹp lại, dầm cần thêm tối đa khoảng 2 % cốt thép dưới và võng nhiều hơn một chút.",
+    "ko": "시트가 NBR 6118 또는 IS 456을 쓰면 T형보와 L형보를 다시 설계하세요. 플랜지 폭은 ACI 318 값이었습니다. 이제 각 기준의 값을 모멘트가 0인 점 사이의 거리로 구합니다(14.6.2.2, 23.1.2). 플랜지가 좁아지는 보는 하부 철근이 최대 약 2% 더 필요하고 처짐이 조금 커집니다.",
+    "pl": "Zwymiaruj ponownie belki teowe i L-owe, jeśli arkusze stosują NBR 6118 lub IS 456. Półka miała szerokość według ACI 318. Teraz ma szerokość z danej normy, wyznaczoną z odległości między punktami zerowymi momentów (14.6.2.2 i 23.1.2). Tam, gdzie półka jest węższa, belka potrzebuje do około 2 % więcej zbrojenia dolnego i ugina się nieco bardziej."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-flange-widths-of-each-code.md",
+    "heading": "T beam flanges with the width of NBR 6118 and IS 456"
+  }
+}
