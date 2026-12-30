@@ -12,7 +12,7 @@ import { physicalPlates, setPlateOffset } from './physical-plates';
 import { plateLoops } from '../model/physical/plate';
 import { beamDrop, columnEdgeShift, columnShift, outerKind, slabDrop, type LevelReference, type Placement } from '../model/placement';
 import { stackKey, type FixedPointKind } from '../rc-sheets/fixed-points';
-import { memberRoll } from '../engine/local-axes-3d';
+import { memberRoll, sectionTurn } from '../engine/local-axes-3d';
 import { planTurn } from '../engine/section-in-plan';
 import { materialFamilyOf } from '../model/material-family';
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
@@ -180,10 +180,13 @@ function writeOffset(id: number, i: P3, j: P3, setOffset = modelStore.setElement
   setOffset(id, zero(i) && zero(j) ? null : { frame: 'global', ...(zero(i) ? {} : { i }), ...(zero(j) ? {} : { j }) });
 }
 
-const turned = (e: { sectionId: number; rollAngle?: number }) => Math.abs(((memberRoll(e as never, modelStore.sections as never) % 180) + 180) % 180 - 90) < 45;
+const turned = (e: { nodeI: number; nodeJ: number; sectionId: number; rollAngle?: number }) => {
+  const a = modelStore.nodes.get(e.nodeI), b = modelStore.nodes.get(e.nodeJ);
+  return Math.abs((((a && b ? sectionTurn(e, a, b, modelStore.sections) : memberRoll(e, modelStore.sections)) % 180) + 180) % 180 - 90) < 45;
+};
 /** A horizontal member's section width in plan, and its depth, with its roll. */
-const across = (e: { sectionId: number; rollAngle?: number }, s: { b?: number; h?: number }) => (turned(e) ? s.h : s.b) ?? 0;
-const deep = (e: { sectionId: number; rollAngle?: number }, s: { b?: number; h?: number }) => (turned(e) ? s.b : s.h) ?? 0;
+const across = (e: Parameters<typeof turned>[0], s: { b?: number; h?: number }) => (turned(e) ? s.h : s.b) ?? 0;
+const deep = (e: Parameters<typeof turned>[0], s: { b?: number; h?: number }) => (turned(e) ? s.b : s.h) ?? 0;
 
 /** The slabs at a height containing a point in plan. */
 const slabAt = (slabs: ReturnType<typeof levelSlabs>, p: P3) => slabs.some((s) => Math.abs(s.z - p.z) < TOL && covers(s, p));
