@@ -1,18 +1,19 @@
 import { faceBars, faceLayout, groupsArea, oneBarMore, proposeBeamFace, barArea } from '../bars';
 import { SECTION_NAMES, type BeamContext, type BeamDemand } from '../beam-row';
 import { resolved, type DeflectionSettings, type Serviceable, type ServiceSpan } from '../deflection';
-import { sustainedAt, sustainedServiceMoment } from '../ec2/beam-checks';
+import { sustainedAt, sustainedFaceMoment, sustainedServiceMoment } from '../ec2/beam-checks';
 import { thickestOfLeast } from '../ec2/crack-width';
 import type { Fmt } from '../format';
-import type { BarGroup, BeamAdopted, Step } from '../types';
+import type { SlabContext, SlabDemand, SlabFace } from '../slab-row';
+import type { BarGroup, BeamAdopted, MeshBars, Step } from '../types';
 import { ES, type NbrMat } from './basis';
 import { barsAt, sectionOf } from './beam-flexure';
 
 /** Es/Ec that 17.3.3.2 admits in state II. */
 const ALPHA_E = 15;
 
-/** Tabela 13.4: 0.3 mm in classes II and III, 0.2 mm in IV, read from the 50 mm of cover Tabela 7.2 asks of its beams; class I is not told apart. */
-export const crackLimit = (cover: number): number => (cover >= 0.05 - 1e-9 ? 0.2 : 0.3);
+/** Tabela 13.4: 0.3 mm in classes II and III, 0.2 mm in IV, read from the cover Tabela 7.2 asks there, 50 mm of a beam and 45 mm of a slab; class I is not told apart. */
+export const crackLimit = (cover: number, member: 'beam' | 'slab' = 'beam'): number => (cover >= (member === 'slab' ? 0.045 : 0.05) - 1e-9 ? 0.2 : 0.3);
 
 /** η1 of 9.3.2.1: 2.25 for CA-50; 1 for CA-25 and CA-60. */
 export const eta1Of = (fyk: number): number => (fyk <= 250 + 1e-9 || fyk >= 600 - 1e-9 ? 1 : 2.25);
@@ -57,8 +58,12 @@ function frequentSpan(s: ServiceSpan, given: DeflectionSettings | undefined): Se
   const up = (d: number, q: number, all: number) => (grow === null ? all : d + grow * (q - d));
   if (!s.states) return { ...s, psiCombo: psi1Of(psi2), ...(s.alternatives && { alternatives: s.alternatives.map((x) => frequentSpan(x, given)) }) };
   const a = s.along, { sustained: q, total } = s.states;
+  const field = s.faces && Object.fromEntries(Object.entries(s.faces.dead).map(([key, dead]) => {
+    const live = s.faces!.live[key] ?? dead, all = s.faces!.roof[key] ?? live;
+    return [key, [0, 1, 2].map((i) => up(dead[i]!, live[i]!, all[i]!)) as unknown as readonly [number, number, number]];
+  }));
   return {
-    ...s, ...(a && { along: { ...a, live: a.live.map((v, i) => up(a.dead[i] ?? 0, v, a.roof[i] ?? 0)) } }),
+    ...s, ...(field && { faces: { ...s.faces!, live: field } }), ...(a && { along: { ...a, live: a.live.map((v, i) => up(a.dead[i] ?? 0, v, a.roof[i] ?? 0)) } }),
     states: { total, sustained: { k: up(s.dead.k, q.k, total.k), m: up(s.dead.m, q.m, total.m) } },
     ...(s.alternatives && { alternatives: s.alternatives.map((x) => frequentSpan(x, given)) }),
   };
@@ -76,6 +81,25 @@ export function frequentMoments(d: BeamDemand, c: BeamContext): FrequentMoments 
   const { ms, hog } = sustainedServiceMoment(frequent, settings as DeflectionSettings | undefined);
   const cantilever = d.ends?.start.kind === 'free' || d.ends?.end.kind === 'free';
   return { whole: cantilever ? { top: ms, bottom: null } : { top: hog, bottom: ms }, at: sustainedAt(frequent, settings as DeflectionSettings | undefined) };
+}
+
+/** The moment of a slab's face under the frequent combination, kN·m/m; null where it is not known. */
+export function frequentSlabMoment(d: SlabDemand, c: SlabContext): (f: SlabFace) => number | null {
+  const given = (c as SlabContext & { deflection?: DeflectionSettings }).deflection, own = d as SlabDemand & Serviceable;
+  if (!own.service || own.serviceOff) return () => null;
+  const frequent: Serviceable = { ...own, service: frequentSpan(own.service, given) }, settings = given && ({ ...given, sustained: undefined } as DeflectionSettings | undefined);
+  const spans = [own.service, ...(own.service.alternatives ?? [])], strip = spans.every((x) => x.strip?.reference === 'root' && !x.invalidFields) ? own.service.strip!.face : null;
+  return (f) => sustainedFaceMoment(frequent, settings, f) ?? (strip === f ? sustainedServiceMoment(frequent, settings).ms : null);
+}
+
+/** The crack at the bars of a slab's face, a metre wide, `depth` its d in m; `most` bounds the service moments the face takes. */
+export function slabCrack(mesh: MeshBars, h: number, depth: number, ms: number, t: NbrMat, most: number): NbrCrack {
+  if (!(ms > 0) || !(mesh.dia > 0)) return { ...NONE, uncracked: false };
+  if (most <= (1.5 * t.fctkInf * 1000 * h ** 2) / 6) return { ...NONE, uncracked: true };
+  const bar = barArea(mesh.dia) * 1e-4, as = bar / mesh.spacing, n = ALPHA_E * as, x = Math.sqrt(n * n + 2 * n * depth) - n;
+  const sigma = ms / (as * (depth - x / 3)) / 1000, reach = (7.5 * mesh.dia) / 1000;
+  const acr = Math.min(mesh.spacing, 2 * reach) * (Math.min(reach, h - depth) + Math.min(reach, depth)), rho = bar / acr;
+  return { wk: widthAt(mesh.dia, sigma, rho, t), sigma, x, dia: mesh.dia, acr, rho, uncracked: false };
 }
 
 export type FaceCrack = NbrCrack & { x0: number };
@@ -109,7 +133,7 @@ export function narrowerFace(groups: BarGroup[], face: 'top' | 'bottom', d: Beam
   return oneBarMore(groups);
 }
 
-export function crackSteps(label: string, r: FaceCrack, t: NbrMat, limit: number, f: Fmt): Step[] {
+export function crackSteps(label: string, r: NbrCrack, t: NbrMat, limit: number, f: Fmt): Step[] {
   if (r.uncracked) return [{ label, formula: 'M(G + ψ1·Q)', value: '' }, { label: 'rcSheets.ec2.s.crackNone', formula: 'Mser ≤ Mr = α·fctk,inf·W (17.3.1)', value: '', ok: true }];
   return [
     { label, formula: 'G + ψ1·Q; σsi = αe·M·(di − xII)/III, αe = 15 (17.3.3.2)', value: `${f(r.sigma, 0)} MPa` },

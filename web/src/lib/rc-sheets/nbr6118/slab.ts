@@ -1,9 +1,11 @@
 import { meshArea, meshLabel, proposeMesh } from '../bars';
+import { thickestOfLeast } from '../ec2/crack-width';
 import type { Fmt } from '../format';
 import { SLAB_FACES, slabSpan, withBase, type SlabContext, type SlabDemand, type SlabFace, type SlabFaceResult, type SlabRow } from '../slab-row';
 import { check, ratioOf, type CheckLine, type ComboTable, type MeshBars, type SlabAdopted, type Step, type StepGroup, isGenerous } from '../types';
 import { nbrMat, toConfirm as U, type NbrMat } from './basis';
 import { minArea } from './beam-flexure';
+import { crackLimit, crackSteps, frequentSlabMoment, slabCrack, type NbrCrack } from './crack-width';
 import { designFlexure, stripCapacity } from './section';
 import { materialSteps } from './steps';
 
@@ -69,9 +71,33 @@ export function slabRow(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | un
     proposed = SLAB_FACES.reduce((m, f) => ({ ...m, [f]: meshArea(next[f]) >= meshArea(was[f]) - 1e-9 ? next[f] : was[f] }), was);
     if (SLAB_FACES.every((f) => proposed[f].dia === was[f].dia && proposed[f].spacing === was[f].spacing)) break;
   }
+  const limit = crackLimit(c.cover, 'slab'), frequent = frequentSlabMoment(d, c);
+  const crackAt = (f: SlabFace, x: SlabAdopted): NbrCrack | null => {
+    const mu = Math.max(0, d.m[f].value), ms = mu > 1e-6 ? frequent(f) : null, side = f.startsWith('bottom') ? 'bottom' : 'top';
+    return ms === null ? null : slabCrack(x[f], d.h, depthOf(f, x[`${side}X` as SlabFace].dia || guessDia, x[`${side}Y` as SlabFace].dia || guessDia), ms, t, mu);
+  };
+  const holds = (f: SlabFace, x: SlabAdopted) => {
+    const side = f.startsWith('bottom') ? 'bottom' : 'top', r = reqOf(f, x[`${side}X` as SlabFace].dia || guessDia, x[`${side}Y` as SlabFace].dia || guessDia, meshArea(x[mainOf(f)]));
+    return { need: r.asReq, sMax: r.sMax, ok: meshArea(x[f]) >= r.asReq - 1e-6 && (crackAt(f, x)?.wk ?? 0) <= limit + 1e-6 };
+  };
+  for (let k = 0; k < 6; k++) {
+    const wide = SLAB_FACES.filter((f) => proposed[f].dia > 0 && !holds(f, proposed).ok);
+    if (!wide.length) break;
+    for (const f of wide) {
+      const { need, sMax } = holds(f, proposed), area = Math.max(need, meshArea(proposed[f]));
+      for (const more of [1, 1.1, 1.2, 1.35, 1.5, 1.75, 2, 2.5]) {
+        const fit = dias.map((dia) => proposeMesh(area * more, sMax, [dia])).filter((mesh) => mesh.spacing >= 0.075 - 1e-9 && holds(f, { ...proposed, [f]: mesh }).ok);
+        if (!fit.length) continue;
+        proposed = withBase({ ...proposed, [f]: thickestOfLeast(fit, meshArea, (x) => x.dia) }, c.base);
+        break;
+      }
+    }
+  }
   const a = adopted ?? proposed;
 
   const faces = {} as Record<SlabFace, SlabFaceResult>;
+  const cracks = Object.fromEntries(SLAB_FACES.map((f) => [f, crackAt(f, a)])) as Record<SlabFace, NbrCrack | null>;
+  const widest = SLAB_FACES.reduce<NbrCrack | null>((w, f) => (cracks[f] && (!w || cracks[f].wk > w.wk) ? cracks[f] : w), null);
   for (const f of SLAB_FACES) {
     const side = f.startsWith('bottom') ? 'bottom' : 'top';
     const r = reqOf(f, a[`${side}X` as SlabFace].dia || guessDia, a[`${side}Y` as SlabFace].dia || guessDia, meshArea(a[mainOf(f)]));
@@ -91,6 +117,7 @@ export function slabRow(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | un
     ...SLAB_FACES.filter((f) => faces[f].mu > 1e-6).map((f) => check(`rcSheets.v.slab.${f}`, faces[f].phiMn >= faces[f].mu - 1e-6, { clause: '17.2.2', demand: `${fmt(faces[f].mu)} kN·m/m`, capacity: `${fmt(faces[f].phiMn)} kN·m/m`, ratio: ratioOf(faces[f].mu, faces[f].phiMn) })),
     ...SLAB_FACES.filter((f) => faces[f].asReq > 0).map((f) => check(U(`rcSheets.v.slabMin.${f}`), meshArea(a[f]) >= faces[f].asReq - 1e-6, { clause: '19.3.3.2', demand: `${fmt(faces[f].asReq)} cm²/m`, capacity: `${fmt(meshArea(a[f]))} cm²/m`, ratio: ratioOf(faces[f].asReq, meshArea(a[f])) })),
     check(U('rcSheets.v.slabSpacing'), SLAB_FACES.every((f) => a[f].dia === 0 || a[f].spacing <= faces[f].sMax + 1e-6), { clause: '20.1', capacity: `≤ ${fmt(Math.min(...SLAB_FACES.map((f) => faces[f].sMax)) * 100, 0)} cm` }),
+    ...(widest ? [check('rcSheets.ec2.v.crack', widest.wk <= limit + 1e-6, { clause: '17.3.3.2, 13.4.2', demand: `wk = ${fmt(widest.wk, 2)} mm; σs = ${fmt(widest.sigma, 0)} MPa`, capacity: `≤ ${fmt(limit, 1)} mm`, ratio: widest.wk / limit })] : []),
     check(U('rcSheets.v.slabDia'), thickest <= maxDia + 1e-9, { clause: '20.1', demand: `Ø${thickest}`, capacity: `≤ h/8 = ${fmt(maxDia, 1)} mm` }),
     ...(d.q ? [
       ...(sp.shear.x ? [check('rcSheets.v.slabShearX', shear.x.vu <= shear.x.phiVc + 1e-6, { clause: '19.4.1', demand: `${fmt(shear.x.vu)} kN/m`, capacity: `${fmt(shear.x.phiVc)} kN/m`, ratio: ratioOf(shear.x.vu, shear.x.phiVc) })] : []),
@@ -121,6 +148,7 @@ export function slabRow(d: SlabDemand, c: SlabContext, adopted: SlabAdopted | un
       ],
     },
     ...SLAB_FACES.map((f) => faceSteps(f, d, faces[f], a[f], fmt)),
+    ...(widest ? [{ title: 'rcSheets.ec2.g.crack', steps: SLAB_FACES.flatMap((f) => (cracks[f] ? crackSteps(`rcSheets.face.${f}`, cracks[f], t, limit, fmt) : [])) }] : SLAB_FACES.some((f) => faces[f].mu > 1e-6) ? [{ title: 'rcSheets.ec2.g.crack', steps: [{ label: 'rcSheets.nbr6118.s.crackOut', value: '' }] }] : []),
     ...(d.q ? [{
       title: 'rcSheets.g.slabShear',
       steps: [

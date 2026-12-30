@@ -19408,7 +19408,7 @@ const es: Record<string, string> = {
   "rcSheets.nbr6118.s.basis": "Resistencias de cálculo",
   "rcSheets.nbr6118.s.block": "Bloque rectangular de tensiones",
   "rcSheets.nbr6118.s.compatibility": "Torsión de compatibilidad: puede despreciarse si la estructura tiene capacidad de adaptación plástica (17.5.1.2)",
-  "rcSheets.nbr6118.s.crackOut": "El ancho de fisura no se calcula: la viga no tiene resultados de servicio.",
+  "rcSheets.nbr6118.s.crackOut": "El ancho de fisura no se calcula: no hay resultados de servicio.",
   "rcSheets.nbr6118.s.curvature": "Pilar padrón con curvatura aproximada",
   "rcSheets.nbr6118.s.deflLive": "Flecha por carga variable",
   "rcSheets.nbr6118.s.deflTotal": "Flecha total, combinación casi permanente",

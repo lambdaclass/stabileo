@@ -19061,7 +19061,7 @@ const pt: Translations = {
   "rcSheets.nbr6118.s.basis": "Resistências de cálculo",
   "rcSheets.nbr6118.s.block": "Diagrama retangular de tensões",
   "rcSheets.nbr6118.s.compatibility": "Torção de compatibilidade: pode ser desprezada se houver capacidade de adaptação plástica (17.5.1.2)",
-  "rcSheets.nbr6118.s.crackOut": "A abertura de fissuras não é calculada: a viga não tem resultados de serviço.",
+  "rcSheets.nbr6118.s.crackOut": "A abertura de fissuras não é calculada: não há resultados de serviço.",
   "rcSheets.nbr6118.s.curvature": "Pilar-padrão com curvatura aproximada",
   "rcSheets.nbr6118.s.deflLive": "Flecha por carga variável",
   "rcSheets.nbr6118.s.deflTotal": "Flecha total, combinação quase permanente",

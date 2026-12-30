@@ -3,10 +3,12 @@ import { barArea, faceBars, faceLayout, groupsArea } from '../../bars';
 import type { BeamComboForces, BeamDemand, SectionEnv } from '../../beam-row';
 import type { Serviceable, ServiceSpan } from '../../deflection';
 import { makeFmt } from '../../format';
+import { SLAB_FACES, type SlabContext, type SlabDemand } from '../../slab-row';
 import type { BarGroup } from '../../types';
 import { nbrMat } from '../basis';
 import { beamRow } from '../beam';
-import { crackLimit, crackOf, eta1Of, frequentMoments, psi1Of, widthAt } from '../crack-width';
+import { slabRow } from '../slab';
+import { crackLimit, crackOf, slabCrack, eta1Of, frequentMoments, psi1Of, widthAt } from '../crack-width';
 import { beamLine } from '../line';
 
 const fmt = makeFmt('.');
@@ -25,7 +27,8 @@ describe('the two expressions of 17.3.3.2', () => {
   it('take the bond, the occupancy and the limit of the tables', () => {
     expect([250, 500, 600].map(eta1Of)).toEqual([1, 2.25, 1]);
     expect([0, 0.3, 0.4, 0.6, 0.8].map(psi1Of)).toEqual([0.4, 0.4, 0.6, 0.7, 1]);
-    expect([0.025, 0.04, 0.05].map(crackLimit)).toEqual([0.3, 0.3, 0.2]);
+    expect([0.025, 0.04, 0.05].map((c) => crackLimit(c))).toEqual([0.3, 0.3, 0.2]);
+    expect([0.02, 0.035, 0.045].map((c) => crackLimit(c, 'slab'))).toEqual([0.3, 0.3, 0.2]);
   });
 });
 
@@ -134,5 +137,50 @@ describe('a continuous beam whose bars are cut off', () => {
       expect(r.wide, `span ${k}`).toEqual([]);
       expect(check.ok && check.ratio! > 0, `span ${k}`).toBe(true);
     });
+  });
+});
+
+describe('the cracks of a slab', () => {
+  const zero = { value: 0 };
+  const slab = (h: number, mx: number, my: number, share: number, live = 0, more: Partial<ServiceSpan> = {}): SlabDemand & Serviceable => ({
+    key: 's', name: 'L1', h, lx: 5, ly: 6, m: { bottomX: { value: mx }, bottomY: { value: my }, topX: { ...zero }, topY: { ...zero } },
+    service: span(0, 0, { faces: { dead: { a: [share * mx, share * my, 0] }, live: { a: [live * mx, live * my, 0] }, roof: { a: [0, 0, 0] } }, ...more }),
+  } as unknown as SlabDemand & Serviceable);
+  const sc = (cover: number): SlabContext => ({ mat: { fc: 30, fy: 500 }, cover, diameters: [6.3, 8, 10, 12.5, 16] } as SlabContext);
+  const crack = (r: ReturnType<typeof slabRow>) => r.verifications.find((v) => v.label === 'rcSheets.ec2.v.crack');
+
+  it('reads a metre of slab as a beam a metre wide with the same bars', () => {
+    const t = mat(30), h = 0.6, cover = 0.03, mesh = { dia: 16, spacing: 0.1 }, depth = h - cover - 0.008;
+    const s = slabCrack(mesh, h, depth, 150, t, 1e9), b = crackOf([{ count: 10, dia: 16 }], 1, h, cover, 0, 150, t);
+    expect(s.sigma).toBeCloseTo(b.sigma, 6);
+    expect(Math.abs(s.wk / b.wk - 1)).toBeLessThan(0.05);
+  });
+
+  it('takes the frequent combination at each element, from groups and from combined states', () => {
+    const demand = (x: Partial<ServiceSpan>) => crack(slabRow(slab(0.12, 25, 15, 0.4, 0.25, x), sc(0.02), { bottomX: { dia: 10, spacing: 0.1 }, bottomY: { dia: 8, spacing: 0.1 }, topX: { dia: 0, spacing: 0 }, topY: { dia: 0, spacing: 0 } }, fmt))!;
+    const groups = demand({}), k = 0.4 + 0.3 * 0.25;
+    const states = demand({ states: { sustained: { k: 0, m: 0 }, total: { k: 0, m: 0 } }, faces: { dead: { a: [10, 6, 0] }, live: { a: [25 * k, 15 * k, 0] }, roof: { a: [16.25, 9.75, 0] } } });
+    expect(groups.ratio).toBeGreaterThan(0);
+    expect(states.ratio).toBeCloseTo(groups.ratio!, 9);
+  });
+
+  it('every proposal stays within the limit, with its least steel and its spacing', () => {
+    let checked = 0, cracked = 0;
+    for (const h of [0.1, 0.12, 0.16, 0.2, 0.3]) for (const cover of [0.02, 0.035, 0.045]) for (const mu of [0.03, 0.08, 0.15]) for (const share of [0.5, 0.68]) {
+      const m = mu * (h - cover - 0.01) ** 2 * 21430, r = slabRow(slab(h, m, 0.6 * m, share), sc(cover), undefined, fmt), name = `h ${h} c ${cover} μ ${mu} ${share}`;
+      expect(crack(r)!.ok, name).toBe(true);
+      for (const f of SLAB_FACES) expect(r.faces[f].ok, `${name} ${f}`).toBe(true);
+      if (crack(r)!.ratio! > 0) cracked++;
+      checked++;
+    }
+    expect(checked).toBe(90);
+    expect(cracked).toBeGreaterThan(40);
+  });
+
+  it('is not checked without service results, and the memo says so', () => {
+    const { service: _, ...bare } = slab(0.12, 25, 15, 0.5);
+    const r = slabRow(bare as SlabDemand, sc(0.02), undefined, fmt);
+    expect(crack(r)).toBeUndefined();
+    expect(r.steps.flatMap((g) => g.steps).some((x) => x.label === 'rcSheets.nbr6118.s.crackOut')).toBe(true);
   });
 });

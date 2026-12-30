@@ -19596,7 +19596,7 @@ const ja: Translations = {
   'rcSheets.nbr6118.s.basis': '設計強度',
   'rcSheets.nbr6118.s.block': '長方形応力ブロック',
   'rcSheets.nbr6118.s.compatibility': '適合ねじり：構造に塑性的な適応能力があれば無視できる（17.5.1.2）',
-  'rcSheets.nbr6118.s.crackOut': 'ひび割れ幅は計算しない。梁に使用時の結果がない。',
+  'rcSheets.nbr6118.s.crackOut': 'ひび割れ幅は計算しない。使用時の結果がない。',
   'rcSheets.nbr6118.s.curvature': '近似曲率による標準柱',
   'rcSheets.nbr6118.s.deflLive': '積載荷重によるたわみ',
   'rcSheets.nbr6118.s.deflTotal': '総たわみ、準永久組合せ',

@@ -18766,7 +18766,7 @@ const it: Translations = {
   "rcSheets.nbr6118.s.basis": "Resistenze di progetto",
   "rcSheets.nbr6118.s.block": "Blocco rettangolare delle tensioni",
   "rcSheets.nbr6118.s.compatibility": "Torsione di congruenza: può essere trascurata se la struttura ha capacità di adattamento plastico (17.5.1.2)",
-  "rcSheets.nbr6118.s.crackOut": "L'ampiezza delle fessure non è calcolata: la trave non ha risultati di esercizio.",
+  "rcSheets.nbr6118.s.crackOut": "L'ampiezza delle fessure non è calcolata: non ci sono risultati di esercizio.",
   "rcSheets.nbr6118.s.curvature": "Pilastro modello con curvatura approssimata",
   "rcSheets.nbr6118.s.deflLive": "Freccia da carico variabile",
   "rcSheets.nbr6118.s.deflTotal": "Freccia totale, combinazione quasi permanente",

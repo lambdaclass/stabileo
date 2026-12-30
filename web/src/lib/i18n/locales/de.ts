@@ -19255,7 +19255,7 @@ const de: Translations = {
   "rcSheets.nbr6118.s.basis": "Bemessungsfestigkeiten",
   "rcSheets.nbr6118.s.block": "Rechteckiger Spannungsblock",
   "rcSheets.nbr6118.s.compatibility": "Verträglichkeitstorsion: darf vernachlässigt werden, wenn sich das Tragwerk plastisch anpassen kann (17.5.1.2)",
-  "rcSheets.nbr6118.s.crackOut": "Die Rissbreite wird nicht berechnet: der Balken hat keine Ergebnisse im Gebrauchszustand.",
+  "rcSheets.nbr6118.s.crackOut": "Die Rissbreite wird nicht berechnet: es liegen keine Ergebnisse im Gebrauchszustand vor.",
   "rcSheets.nbr6118.s.curvature": "Modellstütze mit Näherung der Krümmung",
   "rcSheets.nbr6118.s.deflLive": "Durchbiegung aus Nutzlast",
   "rcSheets.nbr6118.s.deflTotal": "Gesamtdurchbiegung, quasi-ständige Kombination",

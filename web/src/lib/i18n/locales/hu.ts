@@ -18964,7 +18964,7 @@ const hu: Translations = {
   "rcSheets.nbr6118.s.basis": "Tervezési szilárdságok",
   "rcSheets.nbr6118.s.block": "Téglalap alakú feszültségtömb",
   "rcSheets.nbr6118.s.compatibility": "Kompatibilitási csavarás: elhanyagolható, ha a szerkezet képes képlékenyen alkalmazkodni (17.5.1.2)",
-  "rcSheets.nbr6118.s.crackOut": "A repedéstágasság nincs számítva: a gerendához nincsenek használhatósági eredmények.",
+  "rcSheets.nbr6118.s.crackOut": "A repedéstágasság nincs számítva: nincsenek használhatósági eredmények.",
   "rcSheets.nbr6118.s.curvature": "Mintaoszlop közelítő görbülettel",
   "rcSheets.nbr6118.s.deflLive": "Hasznos teherből származó lehajlás",
   "rcSheets.nbr6118.s.deflTotal": "Teljes lehajlás, kvázi-állandó kombináció",

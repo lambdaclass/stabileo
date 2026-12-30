@@ -19058,7 +19058,7 @@ const nl: Translations = {
   "rcSheets.nbr6118.s.basis": "Rekenwaarden van de sterkte",
   "rcSheets.nbr6118.s.block": "Rechthoekig spanningsblok",
   "rcSheets.nbr6118.s.compatibility": "Compatibiliteitstorsie: mag worden verwaarloosd als de constructie zich plastisch kan aanpassen (17.5.1.2)",
-  "rcSheets.nbr6118.s.crackOut": "De scheurwijdte wordt niet berekend: de balk heeft geen resultaten in de gebruikstoestand.",
+  "rcSheets.nbr6118.s.crackOut": "De scheurwijdte wordt niet berekend: er zijn geen resultaten in de gebruikstoestand.",
   "rcSheets.nbr6118.s.curvature": "Modelkolom met benaderde kromming",
   "rcSheets.nbr6118.s.deflLive": "Doorbuiging door veranderlijke belasting",
   "rcSheets.nbr6118.s.deflTotal": "Totale doorbuiging, quasi-blijvende combinatie",

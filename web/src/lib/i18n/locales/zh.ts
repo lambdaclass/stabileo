@@ -18984,7 +18984,7 @@ const zh: Translations = {
   "rcSheets.nbr6118.s.basis": "设计强度",
   "rcSheets.nbr6118.s.block": "矩形应力块",
   "rcSheets.nbr6118.s.compatibility": "协调扭转：结构具有塑性调整能力时可忽略（17.5.1.2）",
-  "rcSheets.nbr6118.s.crackOut": "不计算裂缝宽度：该梁没有正常使用阶段的结果。",
+  "rcSheets.nbr6118.s.crackOut": "不计算裂缝宽度：没有正常使用阶段的结果。",
   "rcSheets.nbr6118.s.curvature": "近似曲率法的标准柱",
   "rcSheets.nbr6118.s.deflLive": "可变荷载挠度",
   "rcSheets.nbr6118.s.deflTotal": "总挠度，准永久组合",

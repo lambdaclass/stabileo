@@ -19256,7 +19256,7 @@ const tr: Translations = {
   "rcSheets.nbr6118.s.basis": "Tasarım dayanımları",
   "rcSheets.nbr6118.s.block": "Dikdörtgen gerilme bloğu",
   "rcSheets.nbr6118.s.compatibility": "Uygunluk burulması: yapı plastik uyum sağlayabiliyorsa ihmal edilebilir (17.5.1.2)",
-  "rcSheets.nbr6118.s.crackOut": "Çatlak genişliği hesaplanmaz: kirişin servis sonuçları yok.",
+  "rcSheets.nbr6118.s.crackOut": "Çatlak genişliği hesaplanmaz: servis sonuçları yok.",
   "rcSheets.nbr6118.s.curvature": "Yaklaşık eğrilikli model kolon",
   "rcSheets.nbr6118.s.deflLive": "Hareketli yük sehimi",
   "rcSheets.nbr6118.s.deflTotal": "Toplam sehim, yarı kalıcı kombinasyon",
