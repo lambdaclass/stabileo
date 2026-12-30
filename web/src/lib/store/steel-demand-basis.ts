@@ -3,15 +3,24 @@
  * stability analysis (4.10) while it still describes the model. Deflections never read them: the
  * stiffness there is reduced.
  */
-import { regulationsStore } from './regulations.svelte';
 import { directAnalysis } from './direct-analysis.svelte';
 import { activePerCombo3D, stationDemandBasis } from './active-results';
+import { steelSheetCode } from './steel-sheet-code';
 import type { JointCodeId } from '../connection/provisions';
 
-export const usesNbrStability = (): boolean => regulationsStore.roles.steel.adapterId === 'nbr8800-2024';
+export const usesNbrStability = (): boolean => steelSheetCode() === 'nbr8800-2024';
 
 export function stabilityForces() {
   return usesNbrStability() && directAnalysis.settings.method === 'nbr8800' ? directAnalysis.forces() : null;
+}
+
+/**
+ * How many combinations the last stability analysis found without equilibrium. They have no forces, and the
+ * P-Delta on the whole stiffness does not stand in for them, so nothing verifies until it is run again.
+ */
+export function unstableCombinations(): number {
+  if (!usesNbrStability() || directAnalysis.settings.method !== 'nbr8800') return 0;
+  return [...(directAnalysis.result?.info.values() ?? [])].filter((i) => !i.stable || !i.converged).length;
 }
 
 export function steelDemandBasis(): ReturnType<typeof stationDemandBasis> {
@@ -23,5 +32,5 @@ export function steelDemandBasis(): ReturnType<typeof stationDemandBasis> {
 /** The code the joints are designed by. */
 export const jointCode = (): JointCodeId => (usesNbrStability() ? 'nbr8800' : 'cirsoc301');
 
-/** The combinations the joints read. */
-export const jointCombinations = (): ReturnType<typeof activePerCombo3D> => stabilityForces() ?? activePerCombo3D();
+/** The combinations the joints read; null while the stability analysis has some without equilibrium. */
+export const jointCombinations = (): ReturnType<typeof activePerCombo3D> | null => (unstableCombinations() ? null : stabilityForces() ?? activePerCombo3D());

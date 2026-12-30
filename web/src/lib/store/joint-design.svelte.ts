@@ -77,7 +77,8 @@ function createJointDesignStore() {
    */
   function combos(): ComboResults[] {
     const perCombo = jointCombinations();
-    if (perCombo && perCombo.size > 0) {
+    if (!perCombo) return [];
+    if (perCombo.size > 0) {
       const names = modelStore.model.combinations ?? [];
       return [...perCombo.entries()].map(([id, r]) => ({
         id,
