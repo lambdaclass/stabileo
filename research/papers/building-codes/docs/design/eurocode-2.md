@@ -82,8 +82,9 @@ Still open:
 - d with face bars;
 - u1* at edge and corner columns;
 - ψ2 by category of use in creep;
-- the relative humidity as design data: it is 50 % in creep and shrinkage;
-- the Rust creep and shrinkage functions, which no screen calls and which disagree with Annex B.
+- the relative humidity as design data: it is 50 % in creep and shrinkage.
+
+The Rust creep and shrinkage functions, which no screen calls, follow Annex B since December 2026.
 
 ## Official and legal sources
 
