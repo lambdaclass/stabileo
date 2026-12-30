@@ -47,14 +47,14 @@ CHECKS = {
     'journeys': ['whole-route', 'after-a-refusal', 'after-the-plan'],
 }
 QUANTITY_CHECK = {
-    'flexure.strong.capacity': 'flexure.strong-axis', 'flexure.weak.capacity': 'flexure.weak-axis', 'shear.strong.capacity': 'shear', 'flexure.capacity': 'beam.flexure', 'flexure.verdict': 'beam.flexure',
+    'flexure.strong.capacity': 'flexure.strong-axis', 'flexure.weak.capacity': 'flexure.weak-axis', 'interaction.ratio': 'interaction', 'shear.strong.capacity': 'shear', 'flexure.capacity': 'beam.flexure', 'flexure.verdict': 'beam.flexure',
     'flexure.depth': 'beam.effective-depth', 'shear.capacity': 'beam.shear', 'shear.verdict': 'beam.shear', 'pm.moment-capacity': 'column.axial-flexure', 'pm.biaxial-capacity': 'column.biaxial',
     'slab.capacity': 'slab.flexure', 'slab.verdict': 'slab.flexure', 'slab.face-verdict': 'slab.flexure', 'dead.total': 'dead', 'live.offices': 'live.table', 'live.total': 'live.table',
     'wind.velocity-pressure': 'wind.velocity-pressure', 'wind.resultant-x': 'wind.distribution', 'wind.senses': 'wind.senses', 'seismic.weight': 'seismic.weight', 'seismic.base-shear': 'seismic.base-shear',
     'seismic.coefficient': 'seismic.base-shear', 'seismic.top-level-share': 'seismic.distribution', 'combinations.strength': 'combinations.strength', 'loads.family': 'country-default',
 }
 GROUP_CHECK = {
-    'compression': 'compression.weak-axis', 'compression.strong': 'compression.strong-axis', 'slenderness': 'slenderness-limits', 'missing-data': None, 'invalid': None, 'shear.verdict': 'shear',
+    'compression': 'compression.weak-axis', 'compression.strong': 'compression.strong-axis', 'slenderness': 'slenderness-limits', 'interaction': 'interaction', 'missing-data': None, 'invalid': None, 'shear.verdict': 'shear',
     'column.cap': 'column.axial-cap', 'column.pm': 'column.axial-flexure', 'column.biaxial': 'column.biaxial', 'country': 'country-default', 'absent-role': 'absent-role', 'manual-role': 'manual-role', 'invalid-binding': 'invalid-binding',
     'whole-route': 'whole-route', 'after-a-refusal': 'after-a-refusal', 'after-the-plan': 'after-the-plan',
 }
@@ -178,6 +178,41 @@ def steel_cases(seed=None, count=0):
                               load=dict(qy_kN_m=round(q, 6)),
                               expect=[row('flexure.weak.capacity', 'resistance', 'kN·m', m['flexure.weak'], 'steel.section', steel.clause(code, 'weak'), src),
                                       row('flexure.weak.demand', 'demand', 'kN·m', q * length ** 2 / 8, 'load.resultant', 'statics', 'statics')], required=['flexure.weak']))
+        if code in steel.AISC_FAMILY or code in steel.NBR_FAMILY:
+            name, length, fy, axial, q = 'HEB 200', 5.0, 275, 400.0, 12.0
+            s = sections.section(name)
+            m = steel.member(code, s, float(fy), length=length * 1000, cb=steel.CB_UNIFORM)
+            euler = math.pi ** 2 * 200000 * s['Iy'] / (length * 1000) ** 2 / 1e3
+            m2 = steel.amplified_moment(q * length ** 2 / 8, axial, euler)
+            ratio = steel.aisc_interaction(axial, m['compression'], m2, m['flexure.strong'])
+            cases.append(dict(area='steel', code=code, tier='fast', seed=None, id='steel/beam-column/%s-L%g-fy%d/%s' % (name.replace(' ', ''), length, fy, code), group='interaction',
+                              inputs=dict(profile=name, dimensions_mm=s_dims(name), length_m=length, fy_MPa=fy, fu_MPa=round(fy * 1.4), E_MPa=200000, nu=0.3,
+                                          supports='pinned both axes, torsion held at one end', K=1.0, fabrication='rolled'),
+                              hypotheses=['axial compression with a uniform load in the plane of the web, applied at the shear centre', 'no intermediate bracing: K = 1 and Lb = L',
+                                          'second-order moment of the member itself: %.2f kN·m against %.2f first order' % (m2, q * length ** 2 / 8)],
+                              load=dict(N_kN=-axial, qz_kN_m=q),
+                              expect=[row('interaction.ratio', 'demand', '-', ratio, 'steel.ltb', steel.clause(code, 'interaction'), src,
+                                          note='N/Nc + 8/9·M/Mc with Nc = %.1f kN and Mc = %.1f kN·m' % (m['compression'], m['flexure.strong'])),
+                                      verdict('member.verdict', 'ok', steel.clause(code, 'interaction'), src)], required=['interaction']))
+        if code in steel.AISC_FAMILY or code in steel.NBR_FAMILY:
+            name, length, fy, axial = 'HF SHS 200x200x10', 8.0, 355, 450.0
+            s = sections.section(name)
+            m = steel.member(code, s, float(fy), length=length * 1000)
+            euler = math.pi ** 2 * 200000 * s['Iy'] / (length * 1000) ** 2 / 1e3
+            first = 0.92 - axial / m['compression']
+            q = first * 9 / 8 * m['flexure.strong'] * 8 / length ** 2
+            m2 = steel.amplified_moment(q * length ** 2 / 8, axial, euler)
+            ratio = steel.aisc_interaction(axial, m['compression'], m2, m['flexure.strong'])
+            cases.append(dict(area='steel', code=code, tier='fast', seed=None, id='steel/beam-column-second-order/HFSHS200x200x10-L8-fy355/%s' % code, group='interaction',
+                              inputs=dict(profile=name, dimensions_mm=s_dims(name), length_m=length, fy_MPa=fy, fu_MPa=round(fy * 1.4), E_MPa=200000, nu=0.3,
+                                          supports='pinned both axes, torsion held at one end', K=1.0, fabrication='rolled'),
+                              hypotheses=['a hot-finished square tube: no lateral-torsional buckling, the same buckling load about both axes',
+                                          'axial compression of %.0f %% of the Euler load with a uniform transverse load' % (100 * axial / euler),
+                                          'the transverse load is the one that gives 0,92 with the first-order moment %.1f kN·m; the moment of the deflected member is %.1f kN·m' % (q * length ** 2 / 8, m2)],
+                              load=dict(N_kN=-axial, qz_kN_m=round(q, 6)),
+                              expect=[row('interaction.ratio', 'demand', '-', ratio, 'steel.ltb', steel.clause(code, 'interaction'), src,
+                                          note='N/Nc + 8/9·M/Mc with the second-order moment of the member; Nc = %.1f kN, Mc = %.1f kN·m' % (m['compression'], m['flexure.strong'])),
+                                      verdict('member.verdict', 'not-ok', steel.clause(code, 'interaction'), src)], required=['interaction']))
         if code == 'cirsoc301-2018':
             s = sections.section('IPE 160')
             for label, length in (('below', 3.5), ('above', 4.0)):

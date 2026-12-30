@@ -65,6 +65,8 @@ function runOne(code: string, c: BankCase): Observed | { error: string } {
     o[`${role}.status`] = String(r.status);
     o[`${role}.clause`] = String(r.clause ?? '');
   }
+  const interaction = m.rows.filter((r) => /interaction$|check\.steel\.H1$/.test(String(r.titleKey ?? '')) && typeof r.ratio === 'number').map((r) => r.ratio as number);
+  o['interaction.ratio'] = interaction.length ? Math.max(...interaction) : null;
   const verdict = m.verdict === 'ok' ? 'ok' : m.verdict === 'fail' ? 'fail' : 'incomplete';
   o['member.verdict'] = verdict;
   o['compression.verdict'] = verdict;

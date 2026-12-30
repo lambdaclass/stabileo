@@ -166,6 +166,8 @@ def member(code, s, fy, e=200000.0, nu=0.3, length=4000.0, c1=1.0, cb=1.0, hollo
         if fe_t:
             out['compression.t'] = f['phi_c'] * aisc_fcr(fy, e, math.pi * math.sqrt(e / fe_t)) * s['A'] / 1e3
         out['tension.yield'] = f['phi_t'] * fy * s['A'] / 1e3
+        if s['kind'] == 'SHS' and (s['b'] - 3 * s['t']) / s['t'] <= 1.12 * math.sqrt(e / fy):
+            out['flexure.strong'] = out['flexure.strong.braced'] = f['phi_b'] * fy * s['Wply'] / 1e6
         if s['kind'] == 'I' and aisc_flange_compact(s, fy, e):
             mn, lp, lr = aisc_ltb(s, fy, e, length, cb)
             if f.get('lrfd99'):
@@ -217,6 +219,8 @@ def member(code, s, fy, e=200000.0, nu=0.3, length=4000.0, c1=1.0, cb=1.0, hollo
         if fe_t:
             out['compression.t'] = aisc_fcr(fy, e, math.pi * math.sqrt(e / fe_t)) * s['A'] / f['ga1'] / 1e3
         out['tension.yield'] = s['A'] * fy / f['ga1'] / 1e3
+        if s['kind'] == 'SHS' and (s['b'] - 3 * s['t']) / s['t'] <= 1.12 * math.sqrt(e / fy):
+            out['flexure.strong'] = out['flexure.strong.braced'] = fy * s['Wply'] / f['ga1'] / 1e6
         if s['kind'] == 'I' and aisc_flange_compact(s, fy, e):
             out['flexure.strong.braced'] = s['Wply'] * fy / f['ga1'] / 1e6
             out['flexure.weak'] = min(s['Wplz'] * fy, 1.5 * s['Welz'] * fy) / f['ga1'] / 1e6
@@ -267,3 +271,9 @@ def member(code, s, fy, e=200000.0, nu=0.3, length=4000.0, c1=1.0, cb=1.0, hollo
 def aisc_interaction(pr, pc, mrx, mcx, mry=0.0, mcy=1.0):
     bending = mrx / mcx + mry / mcy
     return pr / pc + 8 / 9 * bending if pr / pc >= 0.2 else pr / (2 * pc) + bending
+
+
+def amplified_moment(m0, axial, euler):
+    """Largest moment of a pin-ended strut under uniform transverse load and axial compression (Timoshenko)."""
+    u = math.pi / 2 * math.sqrt(axial / euler)
+    return m0 * 2 * (1 / math.cos(u) - 1) / u ** 2
