@@ -16,7 +16,7 @@ import { lineRowStatus } from '../../rc-sheets/beam-line';
 import type { SheetCode } from '../../rc-sheets/types';
 import { placeFoundationBeams } from '../../model/foundation/generate';
 import { footingOverlaps } from '../../rc-sheets/footing-overlaps';
-import { CODES, lines, refusalsUnder, solveExample, steppedRefusals, type Refusals } from './rc-proposals-verify';
+import { CODES, lines, refusalsUnder, solveExample, STEPPED, type Refusals } from './rc-proposals-verify';
 import { syncDefinedLoadsForAnalysis } from '../defined-loads';
 import { publishCombinations3D } from '../active-results';
 import { recognizePhysicalElements } from '../physical';
@@ -134,7 +134,7 @@ describe('two property lines declared in the design data', () => {
     expect(c1Pieces.some((p) => p.kind === 'stirrup')).toBe(true);
 
     for (const code of CODES) {
-      expect(await footingsRefusedUnder(code, steppedRefusals(code)), code).toEqual(STRAPS_REFUSED[code] ?? {});
+      expect(await footingsRefusedUnder(code, STEPPED), code).toEqual(STRAPS_REFUSED[code] ?? {});
       expect(strapsFailing(), code).toEqual(STRAPS[code] ?? {});
     }
   }, 600_000);

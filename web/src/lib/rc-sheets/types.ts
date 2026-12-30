@@ -93,6 +93,9 @@ export interface Stirrups { dia: number; legs: number; spacing: number }
 export interface MeshBars { dia: number; spacing: number }
 
 /** The first group of each face is the outer layer; the second sits above it. */
+/** The whole bars that stand at a section, developed there or not. */
+export interface PlacedBars { top: BarGroup[]; bottom: BarGroup[] }
+
 export interface BeamAdopted {
   bottom: BarGroup[];
   top: BarGroup[];
@@ -101,7 +104,7 @@ export interface BeamAdopted {
   /** The bars present at each section when they change along the span (a continuous beam's cut bars). */
   at?: Partial<Record<'start' | 'span' | 'end', { top: BarGroup[]; bottom: BarGroup[] }>>;
   /** The bars working at each combination station between those sections, x along the span in m, each counted by the share of its strength developed there. */
-  stations?: Array<{ x: number; top: BarGroup[]; bottom: BarGroup[] }>;
+  stations?: Array<{ x: number; top: BarGroup[]; bottom: BarGroup[]; placed?: PlacedBars }>;
 }
 
 /** Four corner bars, `nx` more on each face along b and `ny` on each face along h. */

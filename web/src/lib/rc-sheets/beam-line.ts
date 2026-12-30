@@ -46,6 +46,8 @@ export type CutoffInput = Omit<Parameters<typeof evaluateCutoff>[0], 'edition'> 
 /** The code's rules a continuous beam's bars are laid out by: lengths in m, areas in cm², forces in kN and kN·m. */
 export interface LineCode {
   memberSurplus?: true;
+  /** The code reads the distance between bars wherever a face is in tension: its sections take the bars placed as well as those developed. */
+  readsPlaced?: true;
   /** ld; with the bars of the layer (`count` across `width`, m), by the code's general expression where it has one. */
   development(c: BeamContext, dia: number, top: boolean, h: number, layer?: BarLayer): number;
   /** Whether a side bar `y` over the soffit of a member `h` deep is developed as a top one; more than 30 cm of fresh concrete under it (Table 25.4.2.5) when the code gives none here. */
@@ -1008,7 +1010,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const xs = [...new Set(s.row.demand.combos.flatMap((q) => q.stations ?? []).map((p) => p.x))].filter((x) => !named.some((n) => Math.abs(n - x) < 1e-9));
     const stations = xs.map((x) => {
       const { bot, top } = stationBars(a, bars, { k, xl: s.x0 + x });
-      return { x, top: top.length ? top : [{ count: 0, dia: 10 }], bottom: bot.length ? bot : [{ count: 0, dia: 10 }] };
+      return { x, top: top.length ? top : [{ count: 0, dia: 10 }], bottom: bot.length ? bot : [{ count: 0, dia: 10 }], ...(code.readsPlaced ? { placed: at(s.x0 + x) } : {}) };
     });
     return {
       bottom: [a.bottom], top: [a.top], stirrups: a.stirrups?.[k] ?? own.stirrups,

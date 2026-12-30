@@ -5,6 +5,7 @@ import type { Serviceable } from '../../deflection';
 import { makeFmt } from '../../format';
 import { beamRow } from '../beam';
 import { beamLine } from '../line';
+import type { BeamAdopted } from '../../types';
 import { clearSpacing, maxClearSpacing } from '../bar-spacing';
 
 const fmt = makeFmt('.');
@@ -38,6 +39,15 @@ describe('single beams', () => {
     expect(at(2).wide).toEqual([{ face: 'bottom', x: 3, run: true }]);
     expect(line(3).ok).toBe(true);
     expect(at(3).wide).toEqual([]);
+  });
+
+  it('bars still developing towards an end count whole: three stand there, whatever share of them works', () => {
+    const env = [0, 0.1, 3, 6].map((x) => ({ x, pos: x === 3 ? 60 : 5, neg: 0, v: 40 }));
+    const d: BeamDemand = { key: 'b', name: 'V1', length: 6, b: 0.3, h: 0.5, start: sec(0, 0, 0), span: sec(3, 60, 0), end: sec(6, 0, 0), negAny: { value: 0 }, nNegAny: 0, vu: { value: 40 }, nAtV: 0, tu: { value: 0 }, env, combos: [combo(60, 0, 40)] };
+    const three = [{ count: 3, dia: 16 }], top = [{ count: 2, dia: 10 }], some = { x: 0.1, top, bottom: [{ count: 0.9, dia: 16 }] };
+    const wide = (stations: NonNullable<BeamAdopted['stations']>) => beamRow(d, ctx(500), { bottom: three, top, stirrups: { dia: 8, legs: 2, spacing: 0.15 }, stations }, fmt).wide;
+    expect(wide([{ ...some, placed: { top, bottom: three } }])).toEqual([]);
+    expect(wide([{ ...some, placed: { top, bottom: [{ count: 2, dia: 16 }] } }])).toEqual([{ face: 'bottom', x: 0.1, run: true }]);
   });
 
   it('every proposal keeps the distance in the faces in tension, and still fits', () => {
@@ -76,6 +86,7 @@ describe('a continuous beam', () => {
       line.spanAdopted!.forEach((a, k) => {
         const span = beamRow(rows[k]!.demand, ctx(fy), a, fmt);
         expect(a.stations!.length).toBeGreaterThan(10);
+        expect(a.stations!.every((x) => x.placed!.bottom.every((g) => Number.isInteger(g.count)))).toBe(true);
         expect(span.wide, `${fy} span ${k}`).toEqual([]);
         expect(span.verifications.find((v) => v.label === 'rcSheets.v.crack')!.ok).toBe(true);
       });

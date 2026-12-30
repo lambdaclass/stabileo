@@ -33,7 +33,7 @@ export function faceSpacing(d: BeamDemand, c: BeamContext, a: BeamAdopted, face:
   };
   const places = [
     ...SECTION_NAMES.map((n) => ({ x: sectionOf(d, n).x, groups: barsAt(a, n)[face], on: sectionOf(d, n)[sign].value > 1e-6 })),
-    ...(a.stations ?? []).map((s) => ({ x: s.x, groups: s[face], on: tense(s.x) })),
+    ...(a.stations ?? []).map((s) => ({ x: s.x, groups: (s.placed ?? s)[face], on: tense(s.x) })),
   ].filter((p) => p.on);
   return places.map((p) => ({ x: p.x, s: clearSpacing(p.groups, d.b, c.cover, a.stirrups.dia) }))
     .reduce<FaceSpacing | null>((w, p) => (!w || p.s > w.s + 1e-9 ? p : w), null);
