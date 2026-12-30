@@ -199,20 +199,23 @@ def steel_cases(seed=None, count=0):
             s = sections.section(name)
             m = steel.member(code, s, float(fy), length=length * 1000)
             euler = math.pi ** 2 * 200000 * s['Iy'] / (length * 1000) ** 2 / 1e3
-            first = 0.92 - axial / m['compression']
-            q = first * 9 / 8 * m['flexure.strong'] * 8 / length ** 2
-            m2 = steel.amplified_moment(q * length ** 2 / 8, axial, euler)
-            ratio = steel.aisc_interaction(axial, m['compression'], m2, m['flexure.strong'])
-            cases.append(dict(area='steel', code=code, tier='fast', seed=None, id='steel/beam-column-second-order/HFSHS200x200x10-L8-fy355/%s' % code, group='interaction',
-                              inputs=dict(profile=name, dimensions_mm=s_dims(name), length_m=length, fy_MPa=fy, fu_MPa=round(fy * 1.4), E_MPa=200000, nu=0.3,
-                                          supports='pinned both axes, torsion held at one end', K=1.0, fabrication='rolled'),
-                              hypotheses=['a hot-finished square tube: no lateral-torsional buckling, the same buckling load about both axes',
-                                          'axial compression of %.0f %% of the Euler load with a uniform transverse load' % (100 * axial / euler),
-                                          'the transverse load is the one that gives 0,92 with the first-order moment %.1f kN·m; the moment of the deflected member is %.1f kN·m' % (q * length ** 2 / 8, m2)],
-                              load=dict(N_kN=-axial, qz_kN_m=round(q, 6)),
-                              expect=[row('interaction.ratio', 'demand', '-', ratio, 'steel.ltb', steel.clause(code, 'interaction'), src,
-                                          note='N/Nc + 8/9·M/Mc with the second-order moment of the member; Nc = %.1f kN, Mc = %.1f kN·m' % (m['compression'], m['flexure.strong'])),
-                                      verdict('member.verdict', 'not-ok', steel.clause(code, 'interaction'), src)], required=['interaction']))
+            m1 = (0.92 - axial / m['compression']) * 9 / 8 * m['flexure.strong']
+            q = m1 * 8 / length ** 2
+            for loading, m2 in (('span-load', steel.amplified_moment(m1, axial, euler)), ('end-moments', steel.amplified_end_moment(m1, axial, euler))):
+                ratio = steel.aisc_interaction(axial, m['compression'], m2, m['flexure.strong'])
+                for elements in (1, 4):
+                    tag = 'beam-column-second-order' if elements == 1 else 'beam-column-second-order-split'
+                    cases.append(dict(area='steel', code=code, tier='fast', seed=None, id='steel/%s/HFSHS200x200x10-L8-fy355-%s/%s' % (tag, loading, code), group='interaction',
+                                      inputs=dict(profile=name, dimensions_mm=s_dims(name), length_m=length, fy_MPa=fy, fu_MPa=round(fy * 1.4), E_MPa=200000, nu=0.3,
+                                                  supports='pinned both axes, torsion held at one end', K=1.0, fabrication='rolled', elements=elements),
+                                      hypotheses=['a hot-finished square tube: no lateral-torsional buckling, the same buckling load about both axes',
+                                                  'axial compression of %.0f %% of the Euler load, with %s' % (100 * axial / euler, 'a uniform transverse load' if loading == 'span-load' else 'equal end moments in single curvature'),
+                                                  'the first-order moment, %.1f kN·m, gives 0,92; the moment of the deflected member is %.1f kN·m' % (m1, m2),
+                                                  'the member drawn as one element' if elements == 1 else 'the same member drawn as four elements in line, nothing framing in between'],
+                                      load=dict(N_kN=-axial, **(dict(qz_kN_m=round(q, 6)) if loading == 'span-load' else dict(M_end_kNm=round(m1, 6)))),
+                                      expect=[row('interaction.ratio', 'demand', '-', ratio, 'steel.ltb', steel.clause(code, 'interaction'), src,
+                                                  note='N/Nc + 8/9·M/Mc with the second-order moment of the member; Nc = %.1f kN, Mc = %.1f kN·m' % (m['compression'], m['flexure.strong'])),
+                                              verdict('member.verdict', 'not-ok', steel.clause(code, 'interaction'), src)], required=['interaction']))
         if code == 'cirsoc301-2018':
             s = sections.section('IPE 160')
             for label, length in (('below', 3.5), ('above', 4.0)):

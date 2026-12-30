@@ -277,3 +277,8 @@ def amplified_moment(m0, axial, euler):
     """Largest moment of a pin-ended strut under uniform transverse load and axial compression (Timoshenko)."""
     u = math.pi / 2 * math.sqrt(axial / euler)
     return m0 * 2 * (1 / math.cos(u) - 1) / u ** 2
+
+
+def amplified_end_moment(m_end, axial, euler):
+    """Largest moment of a pin-ended strut bent in single curvature by equal end moments, under axial compression."""
+    return m_end / math.cos(math.pi / 2 * math.sqrt(axial / euler))

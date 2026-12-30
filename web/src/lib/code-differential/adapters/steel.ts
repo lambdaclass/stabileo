@@ -5,7 +5,7 @@ import { checkerFor } from '../../steel-sheets/checkers';
 import type { SteelSheetCode } from '../../steel-sheets/codes';
 import type { BankCase, Observed } from '../compare';
 
-interface SteelInputs { profile: string; length_m: number; fy_MPa: number; fu_MPa: number; E_MPa: number; nu: number; weak_axis_unbraced_m?: number; fabrication?: 'rolled' | 'welded' }
+interface SteelInputs { profile: string; length_m: number; fy_MPa: number; fu_MPa: number; E_MPa: number; nu: number; weak_axis_unbraced_m?: number; fabrication?: 'rolled' | 'welded'; elements?: number }
 
 const ROLE: Array<[RegExp, string]> = [
   [/(^|\.)compression$|check\.steel\.E\.[34]$/, 'compression'],
@@ -32,15 +32,21 @@ function runOne(code: string, c: BankCase): Observed | { error: string } {
   if (!p) return { error: `the catalogue has no profile named ${input.profile}` };
   const mat = modelStore.addMaterial({ name: `S${input.fy_MPa}`, e: input.E_MPa, nu: input.nu, rho: 0, fy: input.fy_MPa, fu: input.fu_MPa } as never);
   const sec = modelStore.addSection({ name: p.name, profileFamily: p.family, ...profileToSectionFull(p), ...(input.fabrication ? { fabrication: input.fabrication } : {}) } as never);
-  const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(input.length_m, 0, 0);
+  const parts = input.elements ?? 1;
+  const nodes = Array.from({ length: parts + 1 }, (_, i) => modelStore.addNode((input.length_m * i) / parts, 0, 0));
+  const a = nodes[0]!, b = nodes[parts]!;
   modelStore.addSupport(a, 'custom3d' as never, undefined, { dofRestraints: { tx: true, ty: true, tz: true, rx: true, ry: false, rz: false } } as never);
   modelStore.addSupport(b, 'custom3d' as never, undefined, { dofRestraints: { tx: false, ty: true, tz: true, rx: false, ry: false, rz: false } } as never);
-  const e = modelStore.addElement(a, b, 'frame');
-  modelStore.updateElementMaterial(e, mat); modelStore.updateElementSection(e, sec);
-  modelStore.updateElement(e, { steelLoadHeight: 'web', ...(input.weak_axis_unbraced_m ? { bracing: { Ly: input.weak_axis_unbraced_m } } : {}) } as never);
+  const elements = nodes.slice(0, -1).map((n, i) => {
+    const e = modelStore.addElement(n, nodes[i + 1]!, 'frame');
+    modelStore.updateElementMaterial(e, mat); modelStore.updateElementSection(e, sec);
+    modelStore.updateElement(e, { steelLoadHeight: 'web', ...(input.weak_axis_unbraced_m ? { bracing: { Ly: input.weak_axis_unbraced_m } } : {}) } as never);
+    if (c.load.qz_kN_m) modelStore.addDistributedLoad3D(e, 0, 0, -c.load.qz_kN_m, -c.load.qz_kN_m, undefined, undefined, 1);
+    if (c.load.qy_kN_m) modelStore.addDistributedLoad3D(e, -c.load.qy_kN_m, -c.load.qy_kN_m, 0, 0, undefined, undefined, 1);
+    return e;
+  });
   if (c.load.N_kN) modelStore.addNodalLoad3D(b, c.load.N_kN, 0, 0, 0, 0, 0, 1);
-  if (c.load.qz_kN_m) modelStore.addDistributedLoad3D(e, 0, 0, -c.load.qz_kN_m, -c.load.qz_kN_m, undefined, undefined, 1);
-  if (c.load.qy_kN_m) modelStore.addDistributedLoad3D(e, -c.load.qy_kN_m, -c.load.qy_kN_m, 0, 0, undefined, undefined, 1);
+  if (c.load.M_end_kNm) { modelStore.addNodalLoad3D(a, 0, 0, 0, 0, c.load.M_end_kNm, 0, 1); modelStore.addNodalLoad3D(b, 0, 0, 0, 0, -c.load.M_end_kNm, 0, 1); }
   modelStore.model.combinations = [];
   modelStore.addCombination('U1', [{ caseId: 1, factor: 1 }]);
   modelStore.setAnalysis({ perCombination: 'pdelta' } as never);
@@ -48,7 +54,10 @@ function runOne(code: string, c: BankCase): Observed | { error: string } {
   if (typeof run === 'string' && /second-order equilibrium|buckles/i.test(run)) return { 'member.verdict': 'refused', 'compression.verdict': 'refused', 'member.reasons': run };
   if (!run || typeof run === 'string') return { error: `the solve answered ${String(run)}` };
   resultsStore.setCombinationResults3D(run.perCase, run.perCombo, run.envelope);
-  const m = checkerFor(code as SteelSheetCode).check([e]).get(e);
+  const read = checkerFor(code as SteelSheetCode).check(elements);
+  const rank = { fail: 3, incomplete: 2, skipped: 1, ok: 0 } as Record<string, number>;
+  const m = elements.map((e) => read.get(e)).filter((x): x is NonNullable<typeof x> => !!x)
+    .reduce<ReturnType<typeof read.get>>((worst, x) => (!worst || (rank[x.verdict] ?? 2) > (rank[worst.verdict] ?? 2) || ((rank[x.verdict] ?? 2) === (rank[worst.verdict] ?? 2) && (x.ratio ?? 0) > (worst.ratio ?? 0)) ? x : worst), undefined);
   if (!m) return { error: 'the sheet returned no member' };
   const o: Observed = {};
   const axial = Math.abs(c.load.N_kN ?? 0);
