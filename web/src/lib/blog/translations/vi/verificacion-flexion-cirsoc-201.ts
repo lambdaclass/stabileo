@@ -157,7 +157,7 @@ const body: PostBody = {
       "k": "embed",
       "mode": "pro",
       "query": "example=rc-beam-flexure&proTab=rcSheets",
-      "label": "Dầm trong Stabileo PRO, tại \"Bảng bê tông\". Nhấn \"Tính toán\", quay lại \"Bảng bê tông\" rồi nhấn \"Thiết kế cốt thép\". Mục \"Dầm\" khi đó hiển thị các thanh thép được chọn, tỷ số nội lực trên khả năng chịu lực và phép kiểm tra quyết định. Thay đổi tải trọng và chạy lại. Bảng bê tông đang trong giai đoạn thử nghiệm: hãy kiểm tra kết quả một cách độc lập."
+      "label": "Dầm trong Stabileo PRO, tại \"Bảng bê tông\". Nhấn \"Tính toán\", quay lại \"Bê tông\" trong \"Bảng tính\" rồi nhấn \"Thiết kế cốt thép\". Mục \"Dầm\" khi đó hiển thị các thanh thép được chọn, tỷ số nội lực trên khả năng chịu lực và phép kiểm tra quyết định. Thay đổi tải trọng và chạy lại. Bảng bê tông đang trong giai đoạn thử nghiệm: hãy kiểm tra kết quả một cách độc lập."
     },
     {
       "k": "h",
