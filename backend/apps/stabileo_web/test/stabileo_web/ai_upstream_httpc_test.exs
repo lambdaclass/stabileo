@@ -37,7 +37,7 @@ defmodule StabileoWeb.AiUpstreamHttpcTest do
     assert {:ok, events} =
              Httpc.post(url <> "/stream", [{"x-api-key", "k-1"}], ~s({"a":1}), [], &collect/2)
 
-    assert [{:status, 200, content_type} | parts] = Enum.reverse(events)
+    assert [{:status, 200, %{"content-type" => content_type}} | parts] = Enum.reverse(events)
     assert content_type =~ "text/event-stream"
     assert Enum.all?(parts, &match?({:data, _}, &1))
 
@@ -48,7 +48,9 @@ defmodule StabileoWeb.AiUpstreamHttpcTest do
   test "an error answer arrives with its status and whole body", %{url: url} do
     assert {:ok, events} = Httpc.post(url <> "/overloaded", [], "{}", [], &collect/2)
 
-    assert [{:status, 503, content_type}, {:data, body}] = Enum.reverse(events)
+    assert [{:status, 503, %{"content-type" => content_type}}, {:data, body}] =
+             Enum.reverse(events)
+
     assert content_type =~ "application/json"
     assert body == ~s({"type":"error"})
   end

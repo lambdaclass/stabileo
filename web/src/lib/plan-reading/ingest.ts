@@ -1,5 +1,6 @@
 import { prepareImage } from '../ai/attachments.svelte';
 import { readPlanImage } from '../ai/client';
+import { AiServiceError } from '../ai/providers/types';
 import { flagText } from './flags';
 import { initialLevels } from './levels';
 import { cadHint, pageTextHint } from './read-tool';
@@ -75,6 +76,7 @@ export async function readPlanFiles(
     }
   }
   let tokens = 0, aiCalls = 0, done = 0;
+  let interrupted: AiServiceError | null = null;
   const sheets: PlanSheet[] = jobs.map((j) => j.sheet);
   const pending = jobs.flatMap((job, k) => (job.image && opts.useAi ? [k] : []));
   const states: SheetProgress[] = jobs.map((j, k) => ({ name: j.sheet.name, state: pending.includes(k) ? 'waiting' : j.sheet.flags.some((f) => f.text.startsWith('planRead.flag.unreadable')) ? 'failed' : 'done', ...(j.vision ? { vision: j.vision } : {}) }));
@@ -100,6 +102,7 @@ export async function readPlanFiles(
       states[k] = { ...states[k]!, state: 'done' };
     } catch (e) {
       if ((e as Error)?.name === 'AbortError' || opts.signal?.aborted) throw e;
+      if (e instanceof AiServiceError && e.status === 503) interrupted = e;
       const source = job.raster ? { ...job.sheet.source, readBy: 'drawing' as const } : job.sheet.source;
       sheets[k] = { ...job.sheet, source, flags: [...job.sheet.flags, { id: newId('f'), text: flagText('planRead.flag.readFailed', (e as Error)?.message ?? ''), itemIds: [], resolved: false }] };
       states[k] = { ...states[k]!, state: 'failed', error: (e as Error)?.message ?? '' };
@@ -111,6 +114,8 @@ export async function readPlanFiles(
   await Promise.all(Array.from({ length: Math.min(READ_CONCURRENCY, queue.length) }, async () => {
     for (let k = queue.shift(); k !== undefined; k = queue.shift()) await readOne(k);
   }));
+  // Nothing was read of drawings only the AI can read: the files stay where they were, to be sent again.
+  if (interrupted && aiCalls === 0 && jobs.every((j) => j.image && !j.raster)) throw interrupted;
   return { reading: alignReading({ version: 1, stage: 'review', sheets, levels: initialLevels(sheets), ...(opts.brief ? { brief: opts.brief } : {}) }), tokens, aiCalls };
 }
 

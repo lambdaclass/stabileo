@@ -2,10 +2,11 @@
   import { t } from '../../lib/i18n';
   import { buildReplay, finishReplay } from '../../lib/ai/build-replay.svelte';
   import type { DraftCounts } from '../../lib/ai/stream-progress';
+  import type { LlmProgress } from '../../lib/ai/providers/types';
 
   let { waiting, phase, counts, startedAt }: {
     waiting: boolean;
-    phase: 'thinking' | 'writing' | null;
+    phase: LlmProgress['phase'] | null;
     counts: DraftCounts;
     startedAt: number;
   } = $props();
@@ -22,6 +23,7 @@
   const seconds = $derived(Math.max(0, Math.round((now - startedAt) / 1000)));
   const title = $derived(
     buildReplay.playing ? t('ai.live.replay')
+      : phase === 'waiting' ? t('ai.live.waiting')
       : !buildReplay.live ? t('ai.live.loading')
       : phase === 'writing' ? t('ai.live.writing')
       : t('ai.live.reading'),

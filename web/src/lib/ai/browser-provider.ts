@@ -13,6 +13,7 @@ import type {
 import { uiStore } from '../store';
 import { accessToken, renewSession } from '../api/client';
 import { aiService, serviceBaseUrl } from './service.svelte';
+import { authStore } from '../store/auth.svelte';
 import { axesStore } from '../axes/axes.svelte';
 import { OPENROUTER_MODELS, type AiCredentials } from './keys.svelte';
 import { t, tp } from '../i18n';
@@ -58,7 +59,7 @@ import {
 } from './prompts';
 import { failedCallTurn } from './conversation';
 import { MODE_NOTE } from './modes';
-import { AiProviderError, AiServiceError, abortError, withoutKey, type LlmImage, type LlmProgress, type LlmProvider, type LlmRequest, type LlmResponse } from './providers/types';
+import { AiInterruptedError, AiProviderError, AiServiceError, abortError, withoutKey, type LlmImage, type LlmProgress, type LlmProvider, type LlmRequest, type LlmResponse } from './providers/types';
 
 async function providerFor(creds: AiCredentials): Promise<LlmProvider> {
   if (creds.provider === 'anthropic') return (await import('./providers/anthropic')).anthropicProvider;
@@ -87,6 +88,7 @@ const SERVICE_ERRORS: Record<number, string> = {
 
 function serviceError(err: unknown, token: string): unknown {
   const clean = withoutKey(err, token);
+  if (clean instanceof AiInterruptedError) return new AiServiceError(t('ai.service.err.interrupted'), clean.status);
   if (clean instanceof AiProviderError && clean.status !== undefined && SERVICE_ERRORS[clean.status]) {
     return new AiServiceError(t(SERVICE_ERRORS[clean.status]), clean.status);
   }
@@ -105,29 +107,52 @@ function pause(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-async function completeWhenFree(provider: LlmProvider, token: string, req: LlmRequest, url: string): Promise<LlmResponse> {
-  for (const wait of [...SERVICE_BUSY_WAITS_MS, null]) {
-    try {
-      return await provider.complete(token, req, url);
-    } catch (err) {
-      if (wait === null || !(err instanceof AiProviderError && err.status === 409)) throw err;
-      await pause(wait, req.signal);
+/** Keeps many people whom one limit turned away from asking again in the same instant. */
+const RESEND_SPREAD_MS = 1_500;
+
+const signedInAs = () => authStore.account?.id ?? null;
+
+class ServiceCall {
+  private readonly url = serviceBaseUrl();
+  private readonly account = signedInAs();
+  private resent = false;
+
+  constructor(private readonly provider: LlmProvider, private readonly req: LlmRequest) {}
+
+  /** Waits out the account's previous request, and once a limit of the service's that it says will pass. */
+  async answer(token: string): Promise<LlmResponse> {
+    const busy = [...SERVICE_BUSY_WAITS_MS];
+    for (;;) {
+      try {
+        return await this.provider.complete(token, this.req, this.url, this.resent);
+      } catch (err) {
+        if (err instanceof AiInterruptedError && err.resendAfterMs !== null && !this.resent) {
+          this.resent = true;
+          this.req.onProgress?.({ phase: 'waiting' });
+          await pause(err.resendAfterMs + Math.random() * RESEND_SPREAD_MS, this.req.signal);
+          if (signedInAs() !== this.account) throw err;
+          this.req.onProgress?.({ phase: 'thinking' });
+          continue;
+        }
+        const wait = err instanceof AiProviderError && err.status === 409 ? busy.shift() : undefined;
+        if (wait === undefined) throw err;
+        await pause(wait, this.req.signal);
+      }
     }
   }
-  throw new AiProviderError('unknown');
 }
 
 async function completeOnService(provider: LlmProvider, creds: AiCredentials, req: LlmRequest): Promise<LlmResponse> {
-  const url = serviceBaseUrl();
+  const call = new ServiceCall(provider, req);
   let token = creds.apiKey;
   try {
     try {
-      return await completeWhenFree(provider, token, req, url);
+      return await call.answer(token);
     } catch (err) {
       const expired = err instanceof AiProviderError && err.status === 401;
       if (!expired || (await renewSession()) !== 'ok') throw err;
       token = accessToken() ?? token;
-      return await completeWhenFree(provider, token, req, url);
+      return await call.answer(token);
     }
   } catch (err) {
     throw serviceError(err, token);

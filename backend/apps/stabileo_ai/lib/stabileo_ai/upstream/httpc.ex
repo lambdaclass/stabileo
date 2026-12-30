@@ -25,7 +25,7 @@ defmodule StabileoAi.Upstream.Httpc do
     receive do
       # :httpc streams only 200 and 206 answers; any other status arrives whole, two clauses below.
       {:http, {^ref, :stream_start, headers}} ->
-        continue(ref, fun.({:status, 200, content_type(headers)}, acc), fun)
+        continue(ref, fun.({:status, 200, headers_map(headers)}, acc), fun)
 
       {:http, {^ref, :stream, part}} ->
         continue(ref, fun.({:data, part}, acc), fun)
@@ -34,7 +34,7 @@ defmodule StabileoAi.Upstream.Httpc do
         {:ok, acc}
 
       {:http, {^ref, {{_version, status, _reason}, headers, body}}} ->
-        acc = unhalted(fun.({:status, status, content_type(headers)}, acc))
+        acc = unhalted(fun.({:status, status, headers_map(headers)}, acc))
         {:ok, unhalted(fun.({:data, body}, acc))}
 
       {:http, {^ref, {:error, reason}}} ->
@@ -59,10 +59,9 @@ defmodule StabileoAi.Upstream.Httpc do
   defp unhalted({:halt, acc}), do: acc
   defp unhalted(acc), do: acc
 
-  defp content_type(headers) do
-    case List.keyfind(headers, ~c"content-type", 0) do
-      {_name, value} -> to_string(value)
-      nil -> "application/json"
+  defp headers_map(headers) do
+    for {name, value} <- headers, into: %{} do
+      {name |> to_string() |> String.downcase(), to_string(value)}
     end
   end
 

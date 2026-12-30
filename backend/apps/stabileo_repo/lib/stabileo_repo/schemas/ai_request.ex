@@ -32,6 +32,7 @@ defmodule StabileoRepo.Schemas.AiRequest do
     field(:charged_micros, :integer, default: 0)
     field(:provider_request_id, :string)
     field(:cost_status, :string)
+    field(:failure, :string)
     field(:duration_ms, :integer)
     field(:finished_at, :utc_datetime)
 

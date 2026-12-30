@@ -778,7 +778,7 @@
           ? t('ai.canBuild')
           : e.name === 'AiActionError' ? `${t('ai.validationFailed')} ${msg}` : msg;
         if (e.name === 'AiServiceError' && e.status === 409) chat.messages.push({ role: 'system', tone: 'warning', text: msg, release: 'offered' });
-        else chat.messages.push({ role: 'system', tone: 'error', text: friendly, ...retryOf(opts, text, images, correcting) });
+        else chat.messages.push({ role: 'system', tone: e.name === 'AiServiceError' && e.status === 503 ? 'warning' : 'error', text: friendly, ...retryOf(opts, text, images, correcting) });
       }
       aiTabs.announce(chat);
       scrollChatToBottom();

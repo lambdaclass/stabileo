@@ -49,6 +49,8 @@ config :stabileo_ai, StabileoAi.Payments.Http, StabileoAi.PaymentsHttpStub
 
 config :stabileo_ai, StabileoAi.Generations.Http, StabileoAi.GenerationsStub
 
+config :stabileo_ai, StabileoAi.ProviderHttp, StabileoAi.ProviderHttpStub
+
 config :stabileo_ai,
   payments: [
     source: "stripe",

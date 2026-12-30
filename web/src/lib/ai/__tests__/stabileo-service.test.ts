@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openaiParams, openrouterProvider, OPENAI_MODEL } from '../providers/openai';
 import { AiServiceError, type LlmRequest } from '../providers/types';
-import { SERVICE_BUSY_WAITS_MS, interpretResults } from '../browser-provider';
+import { SERVICE_BUSY_WAITS_MS, buildModel, interpretResults } from '../browser-provider';
+import { authStore } from '../../store/auth.svelte';
 import { formatBalance, serviceBaseUrl } from '../service.svelte';
 import { setAuthHooks } from '../../api/client';
 import { t } from '../../i18n';
@@ -199,6 +200,115 @@ describe('what the backend refuses', () => {
   });
 });
 
+describe('an interruption of the service', () => {
+  const YES = JSON.stringify({ answer: 'Yes', assessment: 'ok', codeReferences: [], warnings: [] });
+  const interrupted = (retryAfter?: string) => new Response(JSON.stringify({ error: 'ai_interrupted', message: 'Stabileo AI is interrupted for a moment' }), {
+    status: 503,
+    headers: { 'content-type': 'application/json', ...(retryAfter ? { 'retry-after': retryAfter } : {}) },
+  });
+  const resend = (c: Captured) => c.headers.get('x-stabileo-ai-resend');
+  const resumed = async <T>(work: Promise<T>) => {
+    const settled = work.catch((e) => e);
+    await vi.runAllTimersAsync();
+    return settled;
+  };
+
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+
+  it('of a limit that passes is waited out and the same request sent once more, marked', async () => {
+    let full = 1;
+    const calls = stubFetch(() => (full-- > 0 ? interrupted('7') : serviceAnswer(YES)));
+    const started = Date.now();
+
+    expect(await resumed(interpret())).toMatchObject({ answer: 'Yes' });
+
+    expect(calls).toHaveLength(2);
+    expect(calls[1]!.body).toEqual(calls[0]!.body);
+    expect(calls.map(resend)).toEqual([null, '1']);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(7_000);
+    expect(Date.now() - started).toBeLessThan(9_000);
+  });
+
+  it('that goes on is said after one resend, without sending anyone to buy balance', async () => {
+    const calls = stubFetch(() => interrupted('2'));
+
+    const err = await resumed(interpret());
+
+    expect(calls).toHaveLength(2);
+    expect(err).toBeInstanceOf(AiServiceError);
+    expect(err).toMatchObject({ status: 503, message: t('ai.service.err.interrupted') });
+    expect(err.message).not.toBe(t('ai.service.err.balance'));
+    expect(err.message).not.toMatch(/openrouter/i);
+  });
+
+  it.each([[undefined], ['0'], ['45'], ['soon']])('with a wait of %s is not sent again by itself', async (wait) => {
+    const calls = stubFetch(() => interrupted(wait));
+    expect(await resumed(interpret())).toMatchObject({ status: 503 });
+    expect(calls).toHaveLength(1);
+  });
+
+  it('is not sent again by another server\'s 503, which says nothing of what ran', async () => {
+    const calls = stubFetch(() => new Response('<html>', { status: 503, headers: { 'retry-after': '2' } }));
+    await resumed(interpret());
+    expect(calls).toHaveLength(1);
+  });
+
+  it('once an answer had started, is never sent again', async () => {
+    const calls = stubFetch(() => sse([
+      `data: ${JSON.stringify({ id: 'gen-svc', object: 'chat.completion.chunk', created: 1, model: MODEL, choices: [{ index: 0, delta: { content: '{"answer":"Ye' }, finish_reason: null }] })}\n\n`,
+      `data: ${JSON.stringify({ id: 'gen-svc', error: { code: 402, message: '$250.00 of $250.00 used' }, choices: [] })}\n\n`,
+    ]));
+
+    const err = await resumed(interpret());
+
+    expect(calls).toHaveLength(1);
+    expect(err.message).toBe(t('ai.err.unavailable'));
+    expect(err.message).not.toContain('250');
+  });
+
+  it('cancelled while it waits, sends nothing more', async () => {
+    const calls = stubFetch(() => interrupted('5'));
+    const ac = new AbortController();
+    const phases: string[] = [];
+    const work = buildModel({ provider: 'openrouter', apiKey: TOKEN, service: true, model: MODEL }, 'A beam', 'en', '3d', undefined, undefined, undefined, undefined, ac.signal, { onProgress: (p) => phases.push(p.phase) }).catch((e) => e);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(phases).toEqual(['waiting']);
+    ac.abort();
+    await vi.runAllTimersAsync();
+
+    expect((await work).name).toBe('AbortError');
+    expect(calls).toHaveLength(1);
+  });
+
+  it('is not sent again once another account is the one signed in', async () => {
+    const account = vi.spyOn(authStore, 'account', 'get').mockReturnValue({ id: 'one' } as never);
+    const calls = stubFetch(() => { account.mockReturnValue({ id: 'two' } as never); return interrupted('2'); });
+
+    expect(await resumed(interpret())).toMatchObject({ status: 503 });
+    expect(calls).toHaveLength(1);
+  });
+
+  it('is sent once more at most, also when the session was renewed in between', async () => {
+    let current = TOKEN;
+    setAuthHooks({ accessToken: () => current, refresh: async () => { current = RENEWED; return 'ok' as const; } });
+    let n = 0;
+    const calls = stubFetch(() => (++n === 2 ? error(401, 'invalid_token') : interrupted('2')));
+
+    expect(await resumed(interpret())).toMatchObject({ status: 503 });
+
+    expect(calls.map((c) => c.headers.get('authorization'))).toEqual([TOKEN, TOKEN, RENEWED].map((x) => `Bearer ${x}`));
+    expect(calls.map(resend)).toEqual([null, '1', '1']);
+  });
+
+  it('what the provider refused is said as a refusal, not as an interruption', async () => {
+    stubFetch(() => error(400, 'content_refused'));
+    expect((await resumed(interpret())).message).toBe(t('ai.err.refusal'));
+    stubFetch(() => error(400, 'request_refused'));
+    expect((await resumed(interpret())).message).toBe(t('ai.err.badRequest'));
+  });
+});
+
 describe('the balance as the reader sees it', () => {
   it('is in dollars, with cents, and with more digits under a dollar', () => {
     expect(formatBalance(5_000_000, 'en')).toBe('$5.00');
@@ -211,7 +321,7 @@ describe('the balance as the reader sees it', () => {
 describe('every Stabileo AI text is in every full dictionary', () => {
   it('has a non-empty text in es, en, pt, de, fr and tr', () => {
     const keys = Object.keys(en).filter((k) => k.startsWith('ai.service.') || k.startsWith('ai.source.'));
-    expect(keys.length).toBe(29);
+    expect(keys.length).toBe(30);
     for (const dict of [es, en, pt, de, fr, tr] as Array<Record<string, string>>) {
       for (const key of keys) expect(dict[key], key).toBeTruthy();
     }

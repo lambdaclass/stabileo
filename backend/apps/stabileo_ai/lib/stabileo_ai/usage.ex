@@ -10,7 +10,7 @@ defmodule StabileoAi.Usage do
   @max_body 20_000_000
   @micros_per_dollar 1_000_000
 
-  defstruct stream?: false, buffer: "", size: 0, raw: %{}, request_id: nil, error?: false
+  defstruct stream?: false, buffer: "", size: 0, raw: %{}, request_id: nil, error: nil
 
   def new(stream?), do: %__MODULE__{stream?: stream?}
 
@@ -41,13 +41,15 @@ defmodule StabileoAi.Usage do
   end
 
   @doc "Whether the answer read so far carried an error."
-  def error?(%__MODULE__{stream?: true} = state),
-    do: read_line(state.buffer, state).error?
+  def error?(%__MODULE__{} = state), do: error(state) != nil
 
-  def error?(%__MODULE__{} = state) do
+  @doc "The error the answer read so far carried, or nil."
+  def error(%__MODULE__{stream?: true} = state), do: read_line(state.buffer, state).error
+
+  def error(%__MODULE__{} = state) do
     case Jason.decode(state.buffer) do
-      {:ok, %{"error" => error}} when not is_nil(error) -> true
-      _ -> false
+      {:ok, %{"error" => error}} -> error
+      _ -> nil
     end
   end
 
@@ -69,7 +71,7 @@ defmodule StabileoAi.Usage do
     state
     |> merge(body["usage"])
     |> request_id(body["id"])
-    |> Map.update!(:error?, &(&1 or not is_nil(body["error"])))
+    |> Map.update!(:error, &(&1 || body["error"]))
   end
 
   defp merge(state, %{} = usage) do

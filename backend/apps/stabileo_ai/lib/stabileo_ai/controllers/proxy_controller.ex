@@ -1,9 +1,12 @@
 defmodule StabileoAi.Controllers.ProxyController do
   @moduledoc """
-  OpenRouter's answer is relayed as it came, with three exceptions. A 401 or
-  402 is about Stabileo's own key or credit, so the caller gets a 503 and never
-  the body. A 403 goes out as 400, because the app reads 403 as the service
-  being off. A status the web server has no name for goes out as 503 or 400.
+  OpenRouter's answer is relayed as it came, and so is a refusal of the request itself. Any other
+  refusal goes out in Stabileo's words: what has to do with its key, its credit or OpenRouter being
+  down is a 503 `ai_interrupted`, and a 403 is a 400, because the app reads 403 as the service being
+  off. `retry-after` on the 503 says the request was refused before generating and may be sent once
+  more after that many seconds, with `x-stabileo-ai-resend`.
+
+  A refusal for want of quota is asked again here, once, when the quota has room by then.
   """
 
   use StabileoUtils.Controller
@@ -12,9 +15,11 @@ defmodule StabileoAi.Controllers.ProxyController do
 
   action_fallback(StabileoUtils.FallbackController)
 
-  alias StabileoAi.{InFlight, Requests, Upstream, Usage}
+  alias StabileoAi.{Failures, InFlight, ProviderFailure, Recovery, Requests, Upstream, Usage}
 
-  @own_account [401, 402]
+  alias StabileoUtils.FallbackController
+
+  @resend "x-stabileo-ai-resend"
 
   def chat(conn, _params) do
     InFlight.run(conn.assigns.current_account.id, fn -> run(conn) end)
@@ -28,49 +33,68 @@ defmodule StabileoAi.Controllers.ProxyController do
         conn: conn,
         request: started.request,
         status: nil,
+        headers: %{},
+        refusal: [],
+        resent?: get_req_header(conn, @resend) != [],
         client_open?: true,
         generation: nil,
         usage: Usage.new(started.stream?)
       }
 
-      result =
-        Upstream.post(
-          StabileoAi.base_url() <> "/chat/completions",
-          [{"authorization", "Bearer " <> started.api_key}],
-          started.body,
-          state,
-          &on_event/2
-        )
-
+      result = started |> ask(state) |> ask_again(started, state)
       duration_ms = System.monotonic_time(:millisecond) - started_at
       settle(result, started.request, duration_ms)
     end
   end
 
+  defp ask(started, state) do
+    Upstream.post(
+      StabileoAi.base_url() <> "/chat/completions",
+      [{"authorization", "Bearer " <> started.api_key}],
+      started.body,
+      state,
+      &on_event/2
+    )
+  end
+
+  defp ask_again(
+         {:ok, %{status: status, resent?: false, client_open?: true} = refused} = result,
+         started,
+         state
+       )
+       when status != 200 do
+    failure = failure(refused)
+
+    if ProviderFailure.before_generation?(failure) and Recovery.recovered?(failure),
+      do: ask(started, %{state | resent?: true}),
+      else: result
+  end
+
+  defp ask_again(result, _started, _state), do: result
+
   # Stopped before OpenRouter named the generation, its cost could never be asked: read on until it does.
   defp on_event(:stop, %{generation: nil} = state), do: %{state | client_open?: false}
   defp on_event(:stop, state), do: {:halt, %{state | client_open?: false}}
 
-  defp on_event({:status, status, _content_type}, state) when status in @own_account,
-    do: %{state | status: status}
-
-  defp on_event({:status, status, content_type}, state) do
+  defp on_event({:status, 200, headers}, state) do
     conn =
       state.conn
-      |> put_resp_header("content-type", content_type)
+      |> put_resp_header("content-type", content_type(headers))
       |> put_resp_header("cache-control", "no-store")
-      |> send_chunked(relayed_status(status))
+      |> send_chunked(200)
 
-    %{state | conn: conn, status: status}
+    %{state | conn: conn, status: 200}
   end
 
-  defp on_event({:data, _data}, %{status: status} = state) when status in @own_account,
-    do: state
+  defp on_event({:status, status, headers}, state),
+    do: %{state | status: status, headers: headers}
 
   defp on_event({:data, data}, %{status: 200} = state),
     do: state |> read(data) |> note_generation() |> forward(data)
 
-  defp on_event({:data, data}, state), do: forward(state, data)
+  defp on_event({:data, data}, state), do: %{state | refusal: [state.refusal, data]}
+
+  defp content_type(headers), do: headers["content-type"] || "application/json"
 
   defp read(state, data), do: %{state | usage: Usage.feed(state.usage, data)}
 
@@ -80,15 +104,6 @@ defmodule StabileoAi.Controllers.ProxyController do
   end
 
   defp note_generation(state), do: state
-
-  defp relayed_status(403), do: 400
-
-  defp relayed_status(status) do
-    Plug.Conn.Status.reason_phrase(status)
-    status
-  rescue
-    ArgumentError -> if status >= 500, do: 503, else: 400
-  end
 
   # Reading on after the caller left would hold the account's one request until the answer ends.
   defp forward(%{client_open?: false, generation: id} = state, _data) when is_binary(id),
@@ -102,6 +117,8 @@ defmodule StabileoAi.Controllers.ProxyController do
   end
 
   defp settle({:ok, %{status: 200} = state}, request, duration_ms) do
+    Failures.note(request, state.usage |> Usage.error() |> ProviderFailure.within_answer())
+
     case Usage.result(state.usage) do
       :none ->
         Logger.warning("AI request #{request.id} ended without usage: asking OpenRouter its cost")
@@ -114,27 +131,24 @@ defmodule StabileoAi.Controllers.ProxyController do
     state.conn
   end
 
-  defp settle({:ok, %{status: status} = state}, request, duration_ms)
-       when status in @own_account do
-    Logger.error("AI request #{request.id} refused by OpenRouter with #{status}")
-    close(request, "failed", :none, duration_ms)
-    StabileoUtils.FallbackController.call(state.conn, {:error, :ai_provider_unavailable})
-  end
-
   defp settle({:ok, state}, request, duration_ms) do
+    failure = failure(state)
+    Failures.note(request, failure)
     close(request, "failed", :none, duration_ms)
-    state.conn
+    refuse(state, failure)
   end
 
   defp settle({:error, reason, %{status: status} = state}, request, duration_ms)
-       when is_nil(status) or status in @own_account do
+       when status != 200 do
     Logger.warning("AI request #{request.id} failed upstream: #{inspect(reason)}")
+    Failures.note(request, ProviderFailure.unreachable(reason))
     close(request, "failed", :none, duration_ms)
-    StabileoUtils.FallbackController.call(state.conn, {:error, :ai_provider_error})
+    FallbackController.call(state.conn, {:error, :ai_provider_error})
   end
 
   defp settle({:error, reason, state}, request, duration_ms) do
     Logger.warning("AI request #{request.id} cut upstream: #{inspect(reason)}")
+    Failures.note(request, ProviderFailure.unreachable(reason))
 
     case Usage.result(state.usage) do
       :none -> close_cut(request, "failed", state, duration_ms)
@@ -142,6 +156,34 @@ defmodule StabileoAi.Controllers.ProxyController do
     end
 
     state.conn
+  end
+
+  defp failure(state),
+    do: ProviderFailure.classify(state.status, state.headers, IO.iodata_to_binary(state.refusal))
+
+  defp refuse(state, %ProviderFailure{category: "invalid_request"}) do
+    state.conn
+    |> put_resp_header("content-type", content_type(state.headers))
+    |> put_resp_header("cache-control", "no-store")
+    |> send_resp(relayed_status(state.status), state.refusal)
+  end
+
+  defp refuse(state, %ProviderFailure{category: "moderation"}),
+    do: FallbackController.call(state.conn, {:error, :ai_content_refused})
+
+  defp refuse(state, %ProviderFailure{category: "forbidden"}),
+    do: FallbackController.call(state.conn, {:error, :ai_request_refused})
+
+  defp refuse(state, failure) do
+    wait = if state.resent?, do: nil, else: failure.retry_after
+    FallbackController.call(state.conn, {:error, {:ai_interrupted, wait}})
+  end
+
+  defp relayed_status(status) do
+    Plug.Conn.Status.reason_phrase(status)
+    status
+  rescue
+    ArgumentError -> 400
   end
 
   defp final_status(%{client_open?: false}), do: "cancelled"

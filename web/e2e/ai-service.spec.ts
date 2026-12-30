@@ -295,6 +295,34 @@ test.describe('@smoke Stabileo AI as a service', () => {
     expect(await page.evaluate(() => window.__stabileo.nodeIds().length)).toBe(0);
   });
 
+  test('an interruption of the service keeps the request: it waits and goes again once, then says so without offering to buy, and one press sends the same words', async ({ page }) => {
+    const backend = await boot(page, { signedIn: true, purchases: true });
+    const beam = backend.answer;
+    const interrupted = (route: Route, headers: Record<string, string> = {}) =>
+      route.fulfill({ status: 503, headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ error: 'ai_interrupted', message: 'Stabileo AI is interrupted for a moment. Nothing was charged' }) });
+    backend.answer = (route) => interrupted(route, { 'retry-after': '1', 'access-control-expose-headers': 'retry-after' });
+    await page.getByTestId('ai-service-use').click();
+    const words = 'simply supported 6 m beam with 10 kN/m';
+    await page.locator('.chat-input').fill(words);
+    await page.getByTestId('ai-send').click();
+
+    const said = page.locator('.chat-msg').filter({ hasText: 'interruption on our side' });
+    await expect(said).toBeVisible({ timeout: 20_000 });
+    await expect(said).toContainText('No tokens were taken');
+    await expect(page.getByTestId('ai-key-bar-text')).toContainText('500 tokens');
+    expect(backend.messages).toHaveLength(2);
+    expect(backend.messages.map((m) => m.headers['x-stabileo-ai-resend'])).toEqual([undefined, '1']);
+    expect(backend.messages[1]!.body).toEqual(backend.messages[0]!.body);
+    expect(await page.evaluate(() => window.__stabileo.nodeIds().length)).toBe(0);
+
+    backend.answer = beam;
+    await page.getByTestId('ai-retry').click();
+    await expect(page.getByTestId('ai-apply')).toBeVisible({ timeout: 20_000 });
+    expect(backend.messages).toHaveLength(3);
+    expect(JSON.stringify(backend.messages[2]!.body)).toContain(words);
+    await expect(said).toHaveCount(0);
+  });
+
   test('buying balance opens the payment in another tab, keeps the model, and shows the new balance once it is paid', async ({ page, context }) => {
     const backend = await boot(page, { signedIn: true, balance: 1_000_000, purchases: true });
     await expect(page.getByTestId('ai-service-balance')).toContainText('100 tokens');

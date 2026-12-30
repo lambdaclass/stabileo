@@ -6,6 +6,7 @@ import type {
 } from 'openai/resources/chat/completions';
 import { partialParse } from 'openai/_vendor/partial-json-parser/parser.mjs';
 import {
+  AiInterruptedError,
   AiProviderError,
   abortError,
   kindForStatus,
@@ -75,6 +76,24 @@ export function openaiParams(req: LlmRequest, target: OpenAiCompatible = OPENAI)
     };
   }
   return params;
+}
+
+/** The longest the service may ask for before the one resend. */
+const LONGEST_RESEND_WAIT_S = 30;
+
+/** What Stabileo's own service answers that a provider would not. */
+function mapServiceError(err: unknown): AiProviderError | null {
+  if (!(err instanceof OpenAI.APIError)) return null;
+  // Inside an answer that had started, these are about Stabileo's account with the provider, not the person's.
+  if (err.status === undefined && [401, 402, 403].includes(Number(err.code))) return new AiProviderError('unavailable');
+  const code: unknown = err.error;
+  if (code === 'ai_interrupted') {
+    const s = Number(err.headers?.get('retry-after') ?? NaN);
+    return new AiInterruptedError(s > 0 && s <= LONGEST_RESEND_WAIT_S ? s * 1000 : null);
+  }
+  if (code === 'content_refused') return new AiProviderError('refusal', err.status);
+  if (code === 'request_refused') return new AiProviderError('badRequest', err.status);
+  return null;
 }
 
 export function mapOpenAiError(err: unknown, apiKey = ''): unknown {
@@ -157,10 +176,10 @@ export function streamed(client: OpenAI, req: LlmRequest, target: OpenAiCompatib
 
 export function openAiCompatibleProvider(target: OpenAiCompatible): LlmProvider {
   return {
-  async complete(apiKey, req, serviceUrl) {
+  async complete(apiKey, req, serviceUrl, resend) {
     if (req.signal?.aborted) throw abortError();
     const client = serviceUrl
-      ? new OpenAI({ apiKey, baseURL: serviceUrl, dangerouslyAllowBrowser: true, maxRetries: 0 })
+      ? new OpenAI({ apiKey, baseURL: serviceUrl, dangerouslyAllowBrowser: true, maxRetries: 0, ...(resend ? { defaultHeaders: { 'X-Stabileo-AI-Resend': '1' } } : {}) })
       : new OpenAI({ apiKey, baseURL: target.baseURL, dangerouslyAllowBrowser: true, maxRetries: 2 });
     const startedAt = performance.now();
     let completion: ChatCompletion;
@@ -169,7 +188,7 @@ export function openAiCompatibleProvider(target: OpenAiCompatible): LlmProvider 
         ? await streamed(client, req, target)
         : await client.chat.completions.create(openaiParams(req, target), { signal: req.signal });
     } catch (err) {
-      throw mapOpenAiError(err, apiKey);
+      throw (serviceUrl && mapServiceError(err)) || mapOpenAiError(err, apiKey);
     }
     return readOpenAiCompletion(completion, startedAt);
   },
