@@ -5,7 +5,7 @@
 | Severity | Critical |
 | Status | Published 2026-12-30 |
 | Issue | — |
-| Fix | PR [#PRNUM](https://github.com/lambdaclass/stabileo/pull/PRNUM) |
+| Fix | PR [#3198](https://github.com/lambdaclass/stabileo/pull/3198) |
 | Fixed release | the next release after 0.6.4 |
 | Affected versions | the Design stage of PRO, v0.2.0 to v0.6.4 and stabileo.com until the fix; the reinforcement sheets, only on stabileo.com, from 2026-11-08 until the fix; the flanges of steel beams, only on stabileo.com, from 2026-12-04 until the fix |
 | Re-check registry | web/src/lib/provenance/result-changes/`beams-with-their-section-turned`.json |
@@ -54,7 +54,7 @@ Turn on the local axes in the 3D view and look at the beams: the ones whose z ax
 
 ## Fixed in
 
-PR [#PRNUM](https://github.com/lambdaclass/stabileo/pull/PRNUM) and the next release after 0.6.4. Every beam is designed as it stands, whichever way its axes point.
+PR [#3198](https://github.com/lambdaclass/stabileo/pull/3198) and the next release after 0.6.4. Every beam is designed as it stands, whichever way its axes point.
 
 ## Workaround
 
