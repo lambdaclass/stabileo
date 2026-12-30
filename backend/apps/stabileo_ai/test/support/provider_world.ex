@@ -6,7 +6,7 @@ defmodule StabileoAi.ProviderWorld do
 
   import Ecto.Query, only: [from: 2]
 
-  alias StabileoAi.ProviderHttpStub
+  alias StabileoAi.{OpenRouterSim, ProviderHttpStub}
   alias StabileoRepo.{Factory, Repo}
   alias StabileoRepo.Schemas.{AiProviderReading, AiRequest}
 
@@ -99,9 +99,25 @@ defmodule StabileoAi.ProviderWorld do
     )
   end
 
-  defp answer(%{url: url}) do
+  @doc "Has the key answered by an `OpenRouterSim`, which can also change it."
+  def simulate(sim), do: set(sim: sim)
+
+  @doc "The answer to `request` when `sim` stands for OpenRouter's key."
+  def answer_with(sim, request, world) do
+    if request.url =~ "/key" or request.method == :patch or request.url =~ "limits.test",
+      do: OpenRouterSim.answer(sim, request),
+      else: answer(request, world)
+  end
+
+  defp answer(request) do
     world = Process.get(:provider_world)
 
+    if world[:sim],
+      do: answer_with(world.sim, request, world),
+      else: answer(request, world)
+  end
+
+  defp answer(%{url: url}, world) do
     cond do
       String.ends_with?(url, "/key") -> world.key
       String.ends_with?(url, "/credits") -> world.credits

@@ -1,8 +1,8 @@
-import type { AiProviderAlert, AiProviderAlertKind, AiProviderCard, AiProviderStatus } from '../../lib/api/admin';
+import type { AiLimitAccess, AiLimitChange, AiLimitRaise, AiProviderAlert, AiProviderAlertKind, AiProviderCard, AiProviderStatus } from '../../lib/api/admin';
 
 const M = 1_000_000;
 export const NOW = '2026-12-30T18:00:00Z';
-export const AiProviderAlertKinds: AiProviderAlertKind[] = ['usage', 'reserve', 'projection', 'balance', 'recharge', 'refused', 'provider', 'credential', 'stale', 'spike', 'expiry', 'peer'];
+export const AiProviderAlertKinds: AiProviderAlertKind[] = ['usage', 'reserve', 'projection', 'balance', 'recharge', 'refused', 'provider', 'credential', 'stale', 'spike', 'expiry', 'peer', 'raise'];
 
 export function card(patch: Partial<AiProviderCard> = {}): AiProviderCard {
   return {
@@ -43,7 +43,23 @@ export function alert(patch: Partial<AiProviderAlert> = {}): AiProviderAlert {
   };
 }
 
-const COVERAGE = ['limit', 'reserve', 'balance', 'recharge', 'payment_alerts', 'responsible', 'channel', 'channel_tested', 'escalation', 'heartbeat', 'staging'];
+export const access = (patch: Partial<AiLimitAccess> = {}): AiLimitAccess => ({ via: 'openrouter', ready: true, allowed: true, recent: true, recent_minutes: 15, maximum_micros: 500 * M, ...patch });
+
+export const raise = (patch: Partial<AiLimitRaise> = {}): AiLimitRaise => ({
+  possible: true, enabled: false, state: 'off', reason: null, needed: false,
+  trigger_micros: null, step_micros: null, period_cap_micros: null, expires_at: null, authorized_at: null, raised_micros: 0,
+  ...patch,
+});
+
+export const authorizedRaise = (patch: Partial<AiLimitRaise> = {}): AiLimitRaise =>
+  raise({ enabled: true, state: 'ready', trigger_micros: 40 * M, step_micros: 50 * M, period_cap_micros: 100 * M, expires_at: '2027-01-20T00:00:00Z', authorized_at: NOW, ...patch });
+
+export const limitChange = (patch: Partial<AiLimitChange> = {}): AiLimitChange => ({
+  id: 'c1', origin: 'admin', status: 'confirmed', failure: null, previous_micros: 200 * M, requested_micros: 250 * M, found_micros: 250 * M,
+  requested_at: '2026-12-28T15:00:00Z', settled_at: '2026-12-28T15:00:01Z', by: 'Admin', ...patch,
+});
+
+const COVERAGE = ['limit', 'reserve', 'balance', 'recharge', 'payment_alerts', 'responsible', 'channel', 'channel_tested', 'escalation', 'heartbeat', 'staging', 'limits'];
 
 export function status(patch: Partial<AiProviderStatus> = {}, unmet: string[] = []): AiProviderStatus {
   return {
@@ -82,6 +98,7 @@ export function status(patch: Partial<AiProviderStatus> = {}, unmet: string[] = 
       language: 'es',
       operator: { recharge: 'on', recharge_threshold_micros: 100 * M, balance: 'unknown', payment_alerts: true, responsible: true, deputy: true, confirmed_at: '2026-12-29T12:00:00Z' },
     },
+    limits: { access: access(), raise: raise(), changes: [] },
     alerts: [],
     history: [],
     coverage: COVERAGE.map((key) => ({ key, met: !unmet.includes(key) })),
@@ -107,8 +124,9 @@ export function atRisk(): AiProviderStatus {
         alert({ id: 'a3', kind: 'projection', level: 1, severity: 'critical', details: { hours_left: 6.1 }, acknowledged_at: '2026-12-30T16:00:00Z', escalated_at: '2026-12-30T15:00:00Z' }),
         alert({ id: 'a4', kind: 'spike', level: 0, details: { last_hour_micros: 14.2 * M, usual_hour_micros: 0.6 * M } }),
       ],
+      limits: { access: access({ via: null, ready: false, maximum_micros: null }), raise: raise({ possible: false }), changes: [] },
       history: [alert({ id: 'h1', kind: 'provider', level: 0, details: {}, opened_at: '2026-12-22T10:00:00Z', resolved_at: '2026-12-22T10:40:00Z' })],
     },
-    ['reserve', 'balance', 'recharge', 'channel', 'channel_tested', 'escalation', 'heartbeat', 'staging'],
+    ['reserve', 'balance', 'recharge', 'channel', 'channel_tested', 'escalation', 'heartbeat', 'staging', 'limits'],
   );
 }

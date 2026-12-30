@@ -1,7 +1,8 @@
 defmodule StabileoAi.Monitor.Overview do
   @moduledoc "What the admin site's OpenRouter page shows. Reads only what is already stored."
 
-  alias StabileoAi.Monitor
+  alias StabileoAi.{Limits, Monitor}
+  alias StabileoAi.Limits.Raise
   alias StabileoAi.Monitor.{Alerts, Card, Channel, Peer, Settings, Situation}
   alias StabileoRepo.Repo
   alias StabileoRepo.Schemas.AiProviderMonitor
@@ -31,6 +32,10 @@ defmodule StabileoAi.Monitor.Overview do
       first_at_risk: first_at_risk(situation),
       channel: channel(),
       settings: settings,
+      limits: %{
+        raise: situation && Raise.standing(situation, now),
+        changes: Limits.recent()
+      },
       alerts: Alerts.open(Monitor.environment()),
       history: Alerts.resolved(Monitor.environment(), @history),
       coverage: coverage(situation, account, settings, now)
@@ -119,7 +124,8 @@ defmodule StabileoAi.Monitor.Overview do
       item("channel", Channel.configured?()),
       item("channel_tested", recent?(Channel.last_test()["delivered_at"], now, @tested_for_days)),
       item("escalation", Channel.configured?(:escalation)),
-      item("heartbeat", Channel.heartbeat?())
+      item("heartbeat", Channel.heartbeat?()),
+      item("limits", Limits.ready?())
     ] ++
       if(Monitor.environment() == "production",
         do: [item("staging", Peer.configured?())],

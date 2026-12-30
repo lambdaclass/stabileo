@@ -7,6 +7,10 @@
   import { adminToast } from './admin-toast.svelte';
   import { fillCopy } from './autoresearch-copy';
   import { formatAgo } from './format';
+  import { limitCopy } from './limit-copy';
+  import LimitChanges from './LimitChanges.svelte';
+  import LimitEditor from './LimitEditor.svelte';
+  import LimitRaise from './LimitRaise.svelte';
   import ProviderCard from './ProviderCard.svelte';
   import ProviderSettings from './ProviderSettings.svelte';
   import { providerCopy } from './provider-copy';
@@ -16,7 +20,10 @@
   const REFRESH_MS = 60_000;
 
   const copy = $derived(providerCopy(i18n.locale));
+  const limits = $derived(limitCopy(i18n.locale));
   const status = $derived(adminProvider.status);
+  const openChange = $derived(status?.limits.changes.find((c) => c.status === 'pending' || c.status === 'uncertain'));
+  let editing = $state(false);
   const missing = $derived(status?.coverage.filter((c) => !c.met) ?? []);
   const now = $derived(status ? Date.parse(status.now) : Date.now());
 
@@ -76,11 +83,30 @@
     {/if}
 
     <div class="pp-cards">
-      {#if status.own}<ProviderCard card={status.own} now={status.now} settings={status.settings} />{/if}
+      {#if status.own}
+        <ProviderCard card={status.own} now={status.now} settings={status.settings}>
+          {#snippet actions()}
+            {#if !status.limits.access.ready || !status.limits.access.allowed}
+              <span class="pp-locked" data-testid="admin-limit-read-only">{limits.readOnly} <InfoTip text={status.limits.access.ready ? limits.readOnlyPerson : limits.readOnlyServer} /></span>
+            {:else}
+              <button type="button" class="ins-btn" aria-expanded={editing} disabled={!!openChange} onclick={() => (editing = !editing)} data-testid="admin-limit-edit">{limits.edit}</button>
+            {/if}
+          {/snippet}
+          {#snippet editor()}
+            {#if openChange}
+              <p class="pp-open" role="status" data-testid="admin-limit-open">{fillCopy(limits.open, { from: openChange.previous_micros === null ? limits.none : usd(openChange.previous_micros), to: usd(openChange.requested_micros) })}</p>
+            {:else if editing && status.own}
+              <LimitEditor card={status.own} account={status.account} access={status.limits.access} onclose={() => (editing = false)} />
+            {/if}
+          {/snippet}
+        </ProviderCard>
+      {/if}
       <div class="pp-side">
       {#if status.peer}
         {#if status.peer.card}
-          <ProviderCard card={status.peer.card} shownState={status.peer.state === 'ok' ? status.peer.card.state : 'stale'} now={status.now} settings={status.settings} />
+          <ProviderCard card={status.peer.card} shownState={status.peer.state === 'ok' ? status.peer.card.state : 'stale'} now={status.now} settings={status.settings}>
+            {#snippet actions()}<span class="pp-locked">{limits.readOnly} <InfoTip text={limits.readOnlyPeer} /></span>{/snippet}
+          </ProviderCard>
         {:else}
           <article class="pp-peer" data-testid="admin-provider-peer-off">
             <h2>{copy.environments[status.peer.environment]} <span>{copy.states[status.peer.state === 'not_connected' ? 'not_connected' : 'stale']}</span> <InfoTip text={copy.statesHelp.not_connected} /></h2>
@@ -135,6 +161,23 @@
       <ProviderSettings settings={status.settings} />
     </details>
 
+    {#if status.own && status.limits.raise && status.environment === 'production'}
+      {@const raise = status.limits.raise}
+      <details class="pp-fold" data-testid="admin-provider-raise">
+        <summary>
+          {#if raise.enabled}<span class="pp-dot" class:warn={raise.state === 'stopped'} aria-hidden="true"></span>{/if}
+          {limits.raise} <InfoTip text={limits.raiseHelp} />
+          <span class="pp-summary">{!raise.enabled ? limits.raiseOff : raise.state === 'stopped' ? fillCopy(limits.raiseStopped, { reason: limits.reasons[raise.reason ?? ''] ?? '—' }) : fillCopy(limits.raiseOn, { date: day(raise.expires_at), raised: usd(raise.raised_micros), cap: usd(raise.period_cap_micros) })}</span>
+        </summary>
+        <LimitRaise {raise} card={status.own} access={status.limits.access} now={status.now} />
+      </details>
+    {/if}
+
+    <details class="pp-fold" data-testid="admin-provider-changes">
+      <summary>{limits.changes} <InfoTip text={limits.changesHelp} /><span class="pp-summary">{status.limits.changes.length || limits.changesEmpty}</span></summary>
+      {#if status.limits.changes.length}<LimitChanges changes={status.limits.changes} />{/if}
+    </details>
+
     <details class="pp-fold" data-testid="admin-provider-history">
       <summary>{copy.history}<span class="pp-summary">{status.history.length || copy.historyEmpty}</span></summary>
       {#if status.history.length}
@@ -177,6 +220,8 @@
   .pp-fold summary::-webkit-details-marker { display: none; }
   .pp-fold summary::after { content: ''; width: 7px; height: 7px; margin-left: auto; border: solid var(--st-text-2); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) translateY(-2px); }
   .pp-fold[open] summary::after { transform: rotate(-135deg) translateY(-2px); }
+  .pp-locked { display: inline-flex; align-items: center; gap: 4px; font-size: 0.72rem; color: var(--st-text-2); }
+  .pp-open { margin: 0; padding-left: 9px; border-left: 2px solid var(--st-warn); font-size: 0.78rem; line-height: 1.5; color: var(--st-text); }
   .pp-summary { font-size: 0.74rem; font-weight: 400; color: var(--st-text-2); }
   .pp-coverage { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 8px 18px; margin: 10px 0 0; padding: 0; list-style: none; }
   .pp-coverage li { display: flex; gap: 8px; font-size: 0.8rem; color: var(--st-text); }

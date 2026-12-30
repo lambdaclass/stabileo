@@ -150,7 +150,7 @@ The seeds give each demo account a balance of 5 dollars. In development the back
 | OpenRouter refuses the request itself (too long, a wrong field) | Error relayed with its status; request `failed`, `failure` `invalid_request`; nothing charged |
 | Error inside a 200 answer, streamed or whole | Relayed; request `failed` |
 | OpenRouter refuses for Stabileo's own account: the key's limit, the organization's budget, the account's credit, the in-flight budget, the key itself | 503 `ai_interrupted` without OpenRouter's body; the category on the request and in the log; nothing charged, also after the costs of cut requests are asked; the account free to ask again |
-| The quota has room by the time it is read again | The same request goes to OpenRouter once more: one answer, one charge |
+| The quota has room by the time it is read again, because it renewed, was raised, or an authorised raise just made it (`ai-provider.md`) | The same request goes to OpenRouter once more: one answer, one charge |
 | A limit that passes, with `Retry-After` of 30 s or less | 503 with `Retry-After`; the browser waits and sends the same request once more with `X-Stabileo-AI-Resend`; refused again, the answer carries no `Retry-After` |
 | Cancelled, or another account signed in, while the browser waits | Nothing more is sent |
 | The connection to OpenRouter drops, before the answer or halfway through it | OpenRouter receives one request; what had arrived is kept and nothing is repeated |

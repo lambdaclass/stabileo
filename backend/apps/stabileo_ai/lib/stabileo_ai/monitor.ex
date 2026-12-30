@@ -11,7 +11,8 @@ defmodule StabileoAi.Monitor do
 
   require Logger
 
-  alias StabileoAi.{ProviderBalance, ProviderFailure, ProviderKey}
+  alias StabileoAi.{Limits, ProviderBalance, ProviderFailure, ProviderKey}
+  alias StabileoAi.Limits.Raise
 
   alias StabileoAi.Monitor.{
     Alerts,
@@ -54,10 +55,14 @@ defmodule StabileoAi.Monitor do
   def https("https://" <> _rest = url), do: url
   def https(_url), do: nil
 
-  @doc "Reads OpenRouter when the interval has passed, and escalates what nobody has answered."
+  @doc """
+  Settles a change of limit whose outcome is unknown, reads OpenRouter when the interval has
+  passed, and escalates what nobody has answered.
+  """
   def tick(now \\ now()) do
     if StabileoAi.available?() do
       ensure(environment(), now)
+      aside("A change of limit could not be settled", fn -> Limits.settle_open(now) end)
       if claim_due(now), do: sample(now)
       escalate(now)
     end
@@ -78,13 +83,41 @@ defmodule StabileoAi.Monitor do
     :ok
   end
 
+  @doc "Reads again at once, after the limit was changed. Still not while OpenRouter asks to wait."
+  def reread(now \\ now()) do
+    aside("The limit could not be read again after a change", fn ->
+      ensure(environment(), now)
+
+      if claim(from(m in own(), where: is_nil(m.failure) or m.failure != "rate_limited"), now),
+        do: read_in(now)
+
+      evaluate(now)
+    end)
+
+    :ok
+  end
+
+  # What goes wrong here must not keep the alerts from going out.
+  defp aside(message, fun) do
+    fun.()
+  rescue
+    error ->
+      Logger.error("#{message}: #{inspect(error.__struct__)}")
+      nil
+  end
+
   @doc "Has a refusal over Stabileo's own account looked at right away. Never fails its caller."
-  def refused do
-    %{"now" => true} |> ProviderMonitor.new(unique: [period: 60]) |> Oban.insert()
+  def refused, do: look(%{"now" => true}, unique: [period: 60])
+
+  @doc "Has a limit raised for a waiting request read again right away. Never fails its caller."
+  def raised, do: look(%{"raised" => true}, [])
+
+  defp look(args, options) do
+    args |> ProviderMonitor.new(options) |> Oban.insert()
     :ok
   rescue
     error ->
-      Logger.error("A refusal could not be handed to the monitor: #{inspect(error.__struct__)}")
+      Logger.error("The monitor could not be asked to look: #{inspect(error.__struct__)}")
       :ok
   end
 
@@ -119,16 +152,23 @@ defmodule StabileoAi.Monitor do
   defp own, do: from(m in AiProviderMonitor, where: m.environment == ^environment())
 
   defp sample(now) do
-    key = ProviderKey.fetch()
-    account = ProviderBalance.fetch()
-    keep(environment(), key, account, now)
+    read_in(now)
+
+    raised = aside("The limit could not be raised", fn -> Raise.consider(now) end)
+    if match?(%{status: "confirmed"}, raised), do: read_in(now)
+
     if Peer.configured?(), do: keep_peer(Peer.fetch(), now)
     evaluate(now)
     beat(now)
   end
 
+  defp read_in(now) do
+    key = ProviderKey.fetch()
+    keep(environment(), key, ProviderBalance.fetch(), now)
+  end
+
   defp keep(environment, {:ok, key}, account, now) do
-    fingerprint = fingerprint(StabileoAi.api_key())
+    fingerprint = fingerprint()
     monitor = Repo.get_by!(AiProviderMonitor, environment: environment)
     {:ok, _reading} = Readings.store(environment, key, found(account), fingerprint, now)
     Readings.prune(environment, now)
@@ -193,15 +233,16 @@ defmodule StabileoAi.Monitor do
   defp failure({:error, %ProviderFailure{category: category}}), do: category
   defp failure({:error, reason}), do: to_string(reason)
 
-  # One way and of a random key: it tells two keys apart and says nothing of either.
-  defp fingerprint(key), do: :sha256 |> :crypto.hash(key) |> Base.encode16() |> binary_part(0, 16)
+  @doc "Tells the key in use from another. One way and of a random key, so it says nothing of either."
+  def fingerprint,
+    do: :sha256 |> :crypto.hash(StabileoAi.api_key()) |> Base.encode16() |> binary_part(0, 16)
 
   defp evaluate(now) do
     {:ok, :ok} =
       Repo.transaction(fn ->
         monitor = Repo.one!(from(m in own(), lock: "FOR UPDATE"))
         situation = Situation.read(monitor, now, peer: Peer.since())
-        checked = Rules.check(situation)
+        checked = Rules.check(%{situation | raise: Raise.standing(situation, now)})
         told = Alerts.reconcile(environment(), checked, now)
         waiting = if Channel.configured?(), do: Alerts.never_sent(environment()), else: []
         deliver("raised", Enum.uniq(told.raised ++ waiting))

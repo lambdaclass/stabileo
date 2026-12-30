@@ -14,12 +14,12 @@ defmodule StabileoAi.Monitor.Rules do
   @expiry_critical_s 3 * 86_400
   @transient_failures 5
 
-  @from_key ~w(usage reserve projection expiry spike)
+  @from_key ~w(usage reserve projection expiry spike raise)
 
   @doc """
   `state`: `now`, `settings`, `cap` (`%{limit, remaining}` or nil), `key_known?`, `key_failure`,
   `last_ok_at`, `watched_since`, `outlook`, `expires_at`, `balance` (micros or nil),
-  `balance_known?`, `balance_outlook`, `balance_low_since`, `traffic`, `peer`.
+  `balance_known?`, `balance_outlook`, `balance_low_since`, `traffic`, `peer`, `raise`.
   """
   def check(state) do
     conditions =
@@ -35,7 +35,8 @@ defmodule StabileoAi.Monitor.Rules do
         stale(state),
         spike(state),
         expiry(state),
-        peer(state)
+        peer(state),
+        raise_stopped(state)
       ]
       |> Enum.reject(&is_nil/1)
 
@@ -179,12 +180,11 @@ defmodule StabileoAi.Monitor.Rules do
     end
   end
 
-  defp spike(%{key_known?: true, outlook: %{last_hour: last, usual_hour: usual}} = state)
-       when is_integer(last) and is_integer(usual) do
-    if last >= state.settings["spike_micros"] and last >= usual * state.settings["spike_factor"] do
+  defp spike(%{key_known?: true, outlook: outlook, settings: settings}) do
+    if spiking?(outlook, settings) do
       condition("spike", "warning", 0, %{
-        "last_hour_micros" => last,
-        "usual_hour_micros" => usual
+        "last_hour_micros" => outlook.last_hour,
+        "usual_hour_micros" => outlook.usual_hour
       })
     end
   end
@@ -212,6 +212,27 @@ defmodule StabileoAi.Monitor.Rules do
   end
 
   defp peer(_state), do: nil
+
+  # An authorised raise that would not act is worth knowing before it is needed, except for what
+  # passes on its own.
+  defp raise_stopped(%{key_known?: true, raise: %{"state" => "stopped"} = raise}) do
+    details = %{"reason" => raise["reason"]}
+
+    cond do
+      raise["needed"] -> condition("raise", "critical", 1, details)
+      raise["reason"] in ["spike", "no_history"] -> nil
+      true -> condition("raise", "warning", 0, details)
+    end
+  end
+
+  defp raise_stopped(_state), do: nil
+
+  @doc "Whether the last hour's spending is out of the ordinary."
+  def spiking?(%{last_hour: last, usual_hour: usual}, settings)
+      when is_integer(last) and is_integer(usual),
+      do: last >= settings["spike_micros"] and last >= usual * settings["spike_factor"]
+
+  def spiking?(_outlook, _settings), do: false
 
   defp condition(kind, severity, level, details),
     do: %{kind: kind, severity: severity, level: level, details: details}

@@ -3,6 +3,7 @@
   import { adminAuth } from './admin-auth.svelte';
   import { adminErrorText, sessionEndedText } from './error-text';
   import { adminApi, googleSignInUrl, type AdminAuthConfig } from '../lib/api/admin';
+  import { rememberReturnPath } from './oauth-callback';
   import { t } from '../lib/i18n';
 
   let config = $state<AdminAuthConfig | null>(null);
@@ -67,7 +68,7 @@
       <p class="adm-notice" role="status" data-testid="admin-login-unconfigured">{t('admin.login.unconfigured')}</p>
     {:else}
       {#if config.google_login}
-        <a class="adm-submit adm-google" href={googleSignInUrl()} data-testid="admin-login-google">
+        <a class="adm-submit adm-google" href={googleSignInUrl()} onclick={rememberReturnPath} data-testid="admin-login-google">
           {t('admin.login.google')}
         </a>
       {/if}

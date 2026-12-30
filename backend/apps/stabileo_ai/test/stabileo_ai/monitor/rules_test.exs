@@ -157,6 +157,20 @@ defmodule StabileoAi.Monitor.RulesTest do
     assert kinds(trouble.(5, 9)) == ["provider"]
   end
 
+  test "an authorised raise that is stopped is told, and is critical once it is needed" do
+    raise = fn state, reason, needed ->
+      find(state(%{raise: %{"state" => state, "reason" => reason, "needed" => needed}}), "raise")
+    end
+
+    assert %{severity: "warning", details: %{"reason" => "expired"}} =
+             raise.("stopped", "expired", false)
+
+    assert %{severity: "critical", level: 1} = raise.("stopped", "expired", true)
+    assert raise.("stopped", "spike", false) == nil
+    assert %{severity: "critical"} = raise.("stopped", "spike", true)
+    for state <- ["off", "ready", "due"], do: assert(raise.(state, nil, false) == nil)
+  end
+
   test "a failed reading is neither spending nor recovery" do
     failed =
       state(%{
@@ -169,7 +183,7 @@ defmodule StabileoAi.Monitor.RulesTest do
 
     assert %{conditions: [stale], unknown: unknown} = Rules.check(failed)
     assert {stale.kind, stale.severity} == {"stale", "warning"}
-    assert Enum.sort(unknown) == ~w(balance expiry projection recharge reserve spike usage)
+    assert Enum.sort(unknown) == ~w(balance expiry projection raise recharge reserve spike usage)
 
     assert find(%{failed | last_ok_at: DateTime.add(@now, -61, :minute)}, "stale").severity ==
              "critical"

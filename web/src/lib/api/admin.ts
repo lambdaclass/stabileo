@@ -255,7 +255,7 @@ export interface AdminAiModel {
 }
 
 export type AiProviderEnvironment = 'production' | 'staging' | 'development' | 'test';
-export type AiProviderAlertKind = 'usage' | 'reserve' | 'projection' | 'balance' | 'recharge' | 'refused' | 'provider' | 'credential' | 'stale' | 'spike' | 'expiry' | 'peer';
+export type AiProviderAlertKind = 'usage' | 'reserve' | 'projection' | 'balance' | 'recharge' | 'refused' | 'provider' | 'credential' | 'stale' | 'spike' | 'expiry' | 'peer' | 'raise';
 export type AiProviderSeverity = 'warning' | 'critical';
 
 export interface AiProviderLimit {
@@ -339,6 +339,60 @@ export interface AiProviderSettings {
 
 export type AiProviderSettingsUpdate = Partial<Omit<AiProviderSettings, 'operator'>> & { operator?: Partial<Omit<AiProviderOperator, 'confirmed_at'>> };
 
+/** An authorised automatic raise: its terms, and whether it would act. */
+export interface AiLimitRaise {
+  possible: boolean;
+  enabled: boolean;
+  state: 'off' | 'ready' | 'due' | 'stopped';
+  reason: string | null;
+  needed: boolean;
+  trigger_micros: number | null;
+  step_micros: number | null;
+  period_cap_micros: number | null;
+  expires_at: string | null;
+  authorized_at: string | null;
+  raised_micros: number;
+}
+
+export interface AiLimitChange {
+  id: string;
+  origin: 'admin' | 'automatic';
+  status: 'pending' | 'uncertain' | 'confirmed' | 'refused' | 'failed' | 'superseded';
+  failure: string | null;
+  previous_micros: number | null;
+  requested_micros: number;
+  found_micros: number | null;
+  requested_at: string;
+  settled_at: string | null;
+  by: string | null;
+}
+
+/** What the person who asks may do about the limit of this server's own environment. */
+export interface AiLimitAccess {
+  via: 'gateway' | 'openrouter' | null;
+  ready: boolean;
+  allowed: boolean;
+  recent: boolean;
+  recent_minutes: number;
+  maximum_micros: number | null;
+}
+
+export interface AiLimitInput {
+  environment: AiProviderEnvironment;
+  currency: 'usd';
+  /** The limit the person was shown: the server refuses when it is another by then. */
+  expected_limit_micros: number | null;
+  limit_micros: number;
+}
+
+export interface AiLimitRaiseInput {
+  environment: AiProviderEnvironment;
+  trigger_micros: number;
+  step_micros: number;
+  period_cap_micros: number;
+  expires_at: string;
+}
+
 export interface AiProviderStatus {
   environment: AiProviderEnvironment;
   now: string;
@@ -356,6 +410,7 @@ export interface AiProviderStatus {
   first_at_risk: 'limit' | 'balance' | null;
   channel: { configured: boolean; escalation: boolean; heartbeat: boolean; undelivered: boolean; tested_at: string | null; delivered_at: string | null };
   settings: AiProviderSettings;
+  limits: { access: AiLimitAccess; raise: AiLimitRaise | null; changes: AiLimitChange[] };
   alerts: AiProviderAlert[];
   history: AiProviderAlert[];
   coverage: { key: string; met: boolean }[];
@@ -872,6 +927,18 @@ export const adminApi = {
 
   async testAiProviderChannel(): Promise<AiProviderStatus> {
     return (await request<{ data: AiProviderStatus }>('POST', `${ADMIN_BASE}/ai/provider/channel/test`, { auth: true })).data;
+  },
+
+  async changeAiProviderLimit(input: AiLimitInput): Promise<{ data: AiProviderStatus; change: { status: 'confirmed' | 'uncertain' } }> {
+    return request('POST', `${ADMIN_BASE}/ai/provider/limit`, { body: input, auth: true });
+  },
+
+  async authorizeAiLimitRaise(input: AiLimitRaiseInput): Promise<AiProviderStatus> {
+    return (await request<{ data: AiProviderStatus }>('PUT', `${ADMIN_BASE}/ai/provider/limit/raise`, { body: input, auth: true })).data;
+  },
+
+  async stopAiLimitRaise(): Promise<AiProviderStatus> {
+    return (await request<{ data: AiProviderStatus }>('DELETE', `${ADMIN_BASE}/ai/provider/limit/raise`, { auth: true })).data;
   },
 
   async getSettings(): Promise<AdminSettings> {

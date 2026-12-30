@@ -43,6 +43,51 @@ defmodule StabileoAi.Monitor.Messages do
     end
   end
 
+  @doc "What became of a change of the limit, for whoever was not looking."
+  def limit_change(change, raised, language) do
+    place = place(change.environment, language)
+    from = if change.previous_micros, do: usd(change.previous_micros), else: no_limit(language)
+    to = usd(change.requested_micros)
+    raised = if change.origin == "automatic" and raised > 0, do: usd(raised)
+
+    {title, body} = change_words(language, change, from, to, raised)
+
+    %{
+      title: "Stabileo AI #{place}: #{title}",
+      body: body,
+      urgent?: change.status != "confirmed" and change.origin == "automatic"
+    }
+  end
+
+  defp no_limit("en"), do: "no limit"
+  defp no_limit(_language), do: "sin límite"
+
+  defp change_words("en", %{status: "confirmed", origin: "automatic"}, from, to, raised),
+    do:
+      {"limit raised",
+       "OpenRouter's limit went from #{from} to #{to}, as authorised. #{raised} raised this period. It stays there when the period renews."}
+
+  defp change_words("en", %{status: "confirmed"}, from, to, _raised),
+    do: {"limit changed", "OpenRouter's limit went from #{from} to #{to}, from the admin site."}
+
+  defp change_words("en", _change, from, to, _raised),
+    do:
+      {"limit not changed",
+       "The change of OpenRouter's limit from #{from} to #{to} was not made or could not be confirmed. Check it at OpenRouter."}
+
+  defp change_words(_es, %{status: "confirmed", origin: "automatic"}, from, to, raised),
+    do:
+      {"límite ampliado",
+       "El límite de OpenRouter pasó de #{from} a #{to}, según lo autorizado. Van #{raised} ampliados en este período. Queda así cuando se renueve."}
+
+  defp change_words(_es, %{status: "confirmed"}, from, to, _raised),
+    do: {"límite cambiado", "El límite de OpenRouter pasó de #{from} a #{to}, desde el Admin."}
+
+  defp change_words(_es, _change, from, to, _raised),
+    do:
+      {"límite sin cambiar",
+       "El cambio del límite de OpenRouter de #{from} a #{to} no se hizo o no se pudo confirmar. Revisalo en OpenRouter."}
+
   defp place(environment, language), do: @environments[language][environment] || environment
 
   defp title("cleared", _urgent?, place, "en"), do: "Stabileo AI #{place}: recovered"
@@ -71,7 +116,8 @@ defmodule StabileoAi.Monitor.Messages do
     "stale" => {"sin lecturas", "no readings"},
     "spike" => {"pico de gasto", "spending spike"},
     "expiry" => {"vencimiento de la clave", "key expiry"},
-    "peer" => {"el otro entorno no contesta", "the other environment does not answer"}
+    "peer" => {"el otro entorno no contesta", "the other environment does not answer"},
+    "raise" => {"ampliación automática frenada", "automatic raise stopped"}
   }
 
   def kinds, do: Map.keys(@names)
@@ -138,6 +184,13 @@ defmodule StabileoAi.Monitor.Messages do
   defp es(%AiProviderAlert{kind: "peer", details: d}),
     do: "Hace más de una hora que #{d["environment"]} no contesta."
 
+  defp es(%AiProviderAlert{kind: "raise", level: 1, details: d}),
+    do:
+      "Hace falta ampliar el límite y la ampliación automática está frenada: #{stop(d["reason"], "es")}."
+
+  defp es(%AiProviderAlert{kind: "raise", details: d}),
+    do: "La ampliación automática del límite está frenada: #{stop(d["reason"], "es")}."
+
   defp en(%AiProviderAlert{kind: "usage", level: 100, details: d}),
     do: "The #{usd(d["limit_micros"])} limit has run out. OpenRouter is refusing requests."
 
@@ -195,6 +248,38 @@ defmodule StabileoAi.Monitor.Messages do
 
   defp en(%AiProviderAlert{kind: "peer", details: d}),
     do: "#{d["environment"]} has not answered for over an hour."
+
+  defp en(%AiProviderAlert{kind: "raise", level: 1, details: d}),
+    do: "The limit needs raising and the automatic raise is stopped: #{stop(d["reason"], "en")}."
+
+  defp en(%AiProviderAlert{kind: "raise", details: d}),
+    do: "The automatic raise of the limit is stopped: #{stop(d["reason"], "en")}."
+
+  @stops %{
+    "not_allowed" => {"este servidor no la permite", "this server does not allow it"},
+    "expired" => {"venció la autorización", "its authorisation expired"},
+    "unread" => {"no se puede leer el límite", "the limit cannot be read"},
+    "key_changed" => {"cambió la clave", "the key changed"},
+    "changed_by_hand" =>
+      {"alguien cambió el límite en OpenRouter", "somebody changed the limit at OpenRouter"},
+    "no_period" => {"el límite no se renueva", "the limit does not renew"},
+    "other_budget" => {"corta antes otro presupuesto", "another budget cuts first"},
+    "last_failed" => {"la última no se pudo hacer", "the last one could not be made"},
+    "balance_unknown" => {"no se conoce el saldo", "the balance is not known"},
+    "balance_short" => {"el saldo no alcanza", "the balance does not cover it"},
+    "no_history" => {"todavía no hay historia suficiente", "there is not enough history yet"},
+    "spike" => {"hay un pico de gasto", "spending has spiked"},
+    "period_cap" => {"se llegó al tope del período", "the period's cap was reached"},
+    "authorised_maximum" =>
+      {"se llegó al máximo autorizado", "the authorised maximum was reached"}
+  }
+
+  def stops, do: Map.keys(@stops)
+
+  defp stop(reason, language) do
+    {es, en} = Map.get(@stops, reason, {"otra causa", "another cause"})
+    if language == "en", do: en, else: es
+  end
 
   @categories %{
     "key_limit" => {"límite de la clave", "the key's limit"},

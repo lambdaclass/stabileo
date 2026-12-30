@@ -25,6 +25,7 @@ function json(status: number, body: unknown): Response {
 type Seen = { route: string; body: unknown; auth: string | undefined };
 
 let storage: Map<string, string>;
+let tab: Map<string, string>;
 let responses: Map<string, () => Response>;
 let seen: Seen[];
 let url: URL;
@@ -49,10 +50,16 @@ async function load() {
 
 beforeEach(() => {
   storage = new Map();
+  tab = new Map();
   responses = new Map();
   seen = [];
   replaced = [];
   visit('/oauth/callback');
+  vi.stubGlobal('sessionStorage', {
+    getItem: (k: string) => tab.get(k) ?? null,
+    setItem: (k: string, v: string) => void tab.set(k, String(v)),
+    removeItem: (k: string) => void tab.delete(k),
+  });
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => storage.get(k) ?? null,
     setItem: (k: string, v: string) => void storage.set(k, String(v)),
@@ -104,6 +111,21 @@ describe('the admin OAuth callback', () => {
     const { adminApi } = await import('../../lib/api/admin');
     await adminApi.me();
     expect(seen[1]).toEqual({ route: 'GET /auth/me', body: undefined, auth: 'Bearer admin-access-g' });
+  });
+
+  it('lands on the page the person signed in from, once, and never outside the admin', async () => {
+    for (const [stored, landed] of [['/openrouter', '/openrouter'], ['https://evil.test/x', '/'], ['//evil.test', '/']] as const) {
+      visit('/openrouter');
+      const { completeOAuthCallback, adminRoute } = await load();
+      const { rememberReturnPath } = await import('../oauth-callback');
+      if (stored === '/openrouter') rememberReturnPath();
+      else tab.set('stabileo-admin-return', stored);
+      visit('/oauth/callback?code=c');
+      responses.set('POST /auth/oauth/exchange', () => json(200, SESSION));
+      await completeOAuthCallback(location.search);
+      expect(adminRoute.path).toBe(landed);
+      expect(tab.size).toBe(0);
+    }
   });
 
   it('shows the message for each oauth_error code without calling the server', async () => {

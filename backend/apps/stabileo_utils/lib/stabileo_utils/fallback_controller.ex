@@ -18,6 +18,19 @@ defmodule StabileoUtils.FallbackController do
     attempt_submitted: "This attempt was already submitted"
   }
 
+  @limit_errors %{
+    ai_limit_not_allowed: {:forbidden, "You are not among those who may change the limit"},
+    reauthenticate: {:forbidden, "Sign in again to change the limit"},
+    ai_limits_not_configured: {:conflict, "This deployment cannot change the limit"},
+    ai_limit_busy: {:conflict, "Another change of the limit is still open"},
+    ai_limit_changed: {:conflict, "The limit is not the one that was shown any more"},
+    ai_limit_wrong_key:
+      {:conflict, "The key this deployment would change is not the one it uses"},
+    ai_limit_too_low: {:unprocessable_entity, "It would leave less than the reserve"},
+    ai_limit_unread: {:bad_gateway, "OpenRouter did not say what the limit is. Nothing was sent"},
+    ai_limit_not_made: {:bad_gateway, "OpenRouter did not make the change"}
+  }
+
   def call(conn, {:error, :not_found}) do
     error(conn, :not_found, "not_found", "Resource not found")
   end
@@ -61,6 +74,21 @@ defmodule StabileoUtils.FallbackController do
       "autoresearch_disabled",
       "Autoresearch loop is currently turned off"
     )
+  end
+
+  def call(conn, {:error, reason}) when is_map_key(@limit_errors, reason) do
+    {status, message} = Map.fetch!(@limit_errors, reason)
+    error(conn, status, to_string(reason), message)
+  end
+
+  def call(conn, {:error, {:ai_raise_blocked, reason}}) do
+    conn
+    |> put_status(:conflict)
+    |> json(%{
+      error: "ai_raise_blocked",
+      message: "The automatic raise would not act as things are",
+      details: %{reason: [to_string(reason)]}
+    })
   end
 
   def call(conn, {:error, :ai_channel_not_configured}) do

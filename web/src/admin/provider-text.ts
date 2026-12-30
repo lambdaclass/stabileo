@@ -2,6 +2,7 @@ import type { AiProviderAlert, AiProviderCard, AiProviderStatus } from '../lib/a
 import { formatBalance } from '../lib/ai/balance-format';
 import { i18n } from '../lib/i18n';
 import { fillCopy } from './autoresearch-copy';
+import { limitCopy } from './limit-copy';
 import type { ProviderCopy } from './provider-copy';
 
 export const usd = (micros: unknown): string => (typeof micros === 'number' ? formatBalance(micros, 'en') : '—');
@@ -52,6 +53,7 @@ export function alertText(copy: ProviderCopy, alert: Pick<AiProviderAlert, 'kind
     last: usd(d.last_hour_micros),
     usual: usd(d.usual_hour_micros),
     date: day(d.expires_at),
+    reason: limitCopy(i18n.locale).reasons[String(d.reason)] ?? '—',
   });
 }
 
