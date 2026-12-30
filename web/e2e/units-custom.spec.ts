@@ -60,9 +60,11 @@ test('@smoke basic: 250 kgf/m is kept as 2.4516625 kN/m and says 250 kgf/m on th
   expect(magnitude(added)).toBe(EXACT);
   await expect.poll(() => painted(page)).toMatch(/\b250(\.0+)? kgf\/m/);
 
-  const table = page.locator('table').filter({ has: page.locator('td.id-cell') }).first();
-  await expect(table).toContainText(/250(\.0+)? kgf\/m|250/);
-  await expect(page.locator('body')).toContainText('kgf/m');
+  await page.getByTestId('dt-tab-loads').click();
+  const cells = page.locator('.data-table .load-field').filter({ has: page.locator('.lf-unit', { hasText: /^kgf\/m$/ }) }).locator('input');
+  const kept = Object.values(added.data).filter((v) => Math.abs(v) === EXACT).length;
+  expect(kept).toBeGreaterThan(0);
+  await expect.poll(async () => (await cells.evaluateAll((els) => els.map((e) => Number((e as HTMLInputElement).value)))).filter((v) => v === -250).length).toBe(kept);
 
   await newTab(page);
   await page.evaluate(() => window.__stabileoActions.loadExample('3d-portal-frame'));
@@ -111,7 +113,12 @@ test('@smoke pro: 250 kgf/m is kept as 2.4516625 kN/m and says 250 kgf/m on the 
   await newTab(page);
   await page.evaluate(() => window.__stabileoActions.loadExample('3d-portal-frame'));
   await page.evaluate(() => window.__stabileoActions.selectElements([5]));
-  await page.getByTestId('pr-cmd-loads').click();
+  const list = page.getByTestId('loads-view-list');
+  if (!(await list.isVisible())) await page.getByTestId('pr-cmd-loads').click();
+  await list.click();
+  await expect(page.getByTestId('lt-table-distributed')).toContainText('kN/m');
+  await expect(page.getByTestId('lt-table-distributed')).not.toContainText('kgf');
+  await page.getByTestId('loads-view-define').click();
   if (!(await form.isVisible())) await page.getByTestId('write-load').click();
   await expect(form).toContainText('kN/m');
   await expect(form).not.toContainText('kgf');
@@ -128,5 +135,6 @@ test('@smoke pro: 250 kgf/m is kept as 2.4516625 kN/m and says 250 kgf/m on the 
   const html = await readFile(await file.path(), 'utf8');
   expect(html).toMatch(/kgf\/m/);
   expect(html.replace(/<[^>]+>/g, ' ')).toMatch(/-?250(\.0+)?\b/);
-  expect(html).not.toMatch(/kN\/m(?![²³])/);
+  const text = html.replace(/<(style|script)[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  expect([...text.matchAll(/.{0,60}kN\/m(?![²³]).{0,30}/g)].map((m) => m[0])).toEqual([]);
 });
