@@ -6,12 +6,15 @@
  * member's own, which the interaction factors of EN 1993-1-1 6.3.3 and IS 800 9.3.2.2 carry on first-order moments. In the
  * second the end may sway, and those codes ask for second-order effects too (EN 1993-1-1 5.2.1(3), IS 800 4.4.2).
  *
+ * Every steel member waits on one of the second kind, as CIRSOC 301 and AISC 360 have it: the moments a swaying column adds
+ * are carried by the members framing into it.
+ *
  * A combination is bounded by the sum of its cases and names no member: it is read as swaying unless supports hold both
  * ends of every member of the model.
  */
 import type { AnalysisResults3D } from '../../types-3d';
 import type { ModelData } from '../../solver-service';
-import { shouldEmbedFlat2DModelIn3D } from '../../model-embedding';
+import { mapModelNodeToSolver3D, shouldEmbedFlat2DModelIn3D } from '../../model-embedding';
 import { supportDofs3D } from '../../support-dofs-3d';
 
 export type FirstOrder = 'member' | 'sway';
@@ -34,6 +37,13 @@ export function firstOrderOf(
   return found;
 }
 
+/** Whether the piece runs through its joint at `node`: framed, with nothing released there. */
+function runsThrough(e: ModelData['elements'] extends ReadonlyMap<number, infer E> ? E : never, node: number): boolean {
+  if (e.type !== 'frame') return false;
+  const release = e.nodeI === node ? e.releaseI : e.releaseJ, joint = e.nodeI === node ? e.jointI : e.jointJ;
+  return !Object.values(release ?? {}).some(Boolean) && !joint?.dof.some(Boolean);
+}
+
 /** Whether a support holds each end of a straight chain of elements across its line, as the engine's own test reads it. */
 function heldAtBothEnds(chain: readonly number[], model: Pick<ModelData, 'nodes' | 'elements'>, supports: ReadonlyMap<number, Parameters<typeof supportDofs3D>[0]>): boolean {
   const seen = new Map<number, number>();
@@ -43,14 +53,17 @@ function heldAtBothEnds(chain: readonly number[], model: Pick<ModelData, 'nodes'
     for (const n of [e.nodeI, e.nodeJ]) seen.set(n, (seen.get(n) ?? 0) + 1);
   }
   const ends = [...seen].filter(([, n]) => n === 1).map(([n]) => n);
-  const [a, b] = ends.map((n) => model.nodes.get(n));
+  if (chain.some((id) => { const e = model.elements.get(id)!; return [e.nodeI, e.nodeJ].some((n) => !ends.includes(n) && !runsThrough(e, n)); })) return false;
+  const flat = shouldEmbedFlat2DModelIn3D(model as ModelData);
+  const [a, b] = ends.map((n) => { const at = model.nodes.get(n); return at && mapModelNodeToSolver3D(at, flat); });
   if (ends.length !== 2 || !a || !b) return false;
-  const chord = [b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0)];
+  const chord = [b.x - a.x, b.y - a.y, b.z - a.z];
   return ends.every((n) => {
     const s = supports.get(n);
-    if (!s) return false;
+    // An inclined support holds one direction only, and one set in a member's axes is not read against the chord here.
+    if (!s || s.isInclined) return false;
     let held: boolean[];
-    try { const r = supportDofs3D(s, shouldEmbedFlat2DModelIn3D(model as ModelData)); held = [r.rx, r.ry, r.rz]; } catch { return false; }
-    return held.every((h, i) => h || (chord[i] !== 0 && chord.every((c, j) => j === i || c === 0)));
+    try { const r = supportDofs3D(s, flat); held = [r.rx, r.ry, r.rz]; } catch { return false; }
+    return held.every((h, i) => h || (s.dofFrame !== 'local' && chord[i] !== 0 && chord.every((c, j) => j === i || c === 0)));
   });
 }

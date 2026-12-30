@@ -14405,7 +14405,7 @@ const zh: Translations = {
   "senior.craneUnloaded": "此模型中 {t} t 起重机没有荷载。",
   "senior.craneUnloadedWhy": "吊车既未作用于柱，也未作用于吊车梁：该厂房建于应用程序开始施加吊车荷载之前，或轮距放不进吊车梁（草稿中有说明）。请用制造商轮压重新生成。",
   "senior.steelSecondOrder": "一阶分析下不失效、仍需用二阶弯矩确认的型材：",
-  "senior.steelSecondOrderWhy": "弯矩来自线性分析，受压会放大弯矩：CIRSOC 301 和 AISC 360 要求二阶弯矩。P-Δ 分析可确认；在此之前不算已验算。",
+  "senior.steelSecondOrderWhy": "弯矩来自线性分析，受压会放大弯矩：钢结构规范要求二阶弯矩。P-Δ 分析可确认；在此之前不算已验算。",
   "senior.steelScope": "超出验算范围的型材：",
   "senior.steelScopeWhy": "该表不涵盖这些截面（节点处的管材、通过其他途径的冷弯型钢、绘制或组合截面）：需另行验算。",
   "ai.steel.fix.verifiedPending": "钢结构表：经过 {rounds} 轮和 {n} 处修改后没有型材失效，但仍有 {held} 根杆件待定（二阶或数据）：并非全部已验算。",

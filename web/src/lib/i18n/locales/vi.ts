@@ -20560,7 +20560,7 @@ const vi: Translations = {
   "senior.craneUnloaded": "Cầu trục {t} t không có tải trong mô hình này.",
   'senior.craneUnloadedWhy': "Cầu trục không tác dụng lên cột lẫn dầm cầu trục: nhà xưởng được tạo trước khi ứng dụng áp tải cầu trục, hoặc khoảng cách bánh không vừa trên dầm (bản nháp nói rõ trường hợp nào). Hãy tạo lại với tải trọng bánh của nhà sản xuất.",
   'senior.steelSecondOrder': "Tiết diện không phá hoại theo bậc một và còn phải xác nhận bằng mô men bậc hai:",
-  'senior.steelSecondOrderWhy': "Mô men lấy từ phân tích tuyến tính và lực nén khuếch đại chúng: CIRSOC 301 và AISC 360 yêu cầu mô men bậc hai. Phân tích P-Δ xác nhận chúng; trước đó chúng chưa được kiểm tra.",
+  'senior.steelSecondOrderWhy': "Mô men lấy từ phân tích tuyến tính và lực nén khuếch đại chúng: các tiêu chuẩn thép yêu cầu mô men bậc hai. Phân tích P-Δ xác nhận chúng; trước đó chúng chưa được kiểm tra.",
   'senior.steelScope': "Tiết diện ngoài phạm vi kiểm tra:",
   'senior.steelScopeWhy': "Bảng tính không bao gồm các tiết diện này (ống tại liên kết, thép tạo hình nguội theo cách khác, tiết diện vẽ hoặc tổ hợp): chúng được kiểm tra riêng.",
   'ai.steel.fix.verifiedPending': "Bảng thép: sau {rounds} vòng và {n} thay đổi không tiết diện nào phá hoại, nhưng còn {held} thanh chờ (bậc hai hoặc dữ liệu): chưa phải tất cả đã được kiểm tra.",
