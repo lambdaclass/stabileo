@@ -106,6 +106,11 @@ describe('a beam at its columns', () => {
     const d = { h: 0.5, ends: { start: col(0.2), end: { kind: 'free', half: 0 } }, posts: { start: { b: 0.3, h: 0.4 } } } as never as Parameters<typeof widthLimit>[0];
     expect(widthLimit(d)).toBeCloseTo(0.3 + 1.5 * 0.5, 12);
   });
+  it('21.7.2.4 is about columns: a wall the beam crosses leaves its bars free', () => {
+    const d = { ends: { start: { ...col(0.1), wall: true }, end: col(0.25) }, line: line(1, 3) } as never as Parameters<typeof throughJoint>[0];
+    expect(throughJoint(d)).toBeCloseTo(25, 9);
+    expect(jointDiameters([10, 16, 25], 'frames', [d])).toEqual([10, 16, 25]);
+  });
   it('a column off its node is as deep as the same column on it, whichever way it stands', () => {
     const room = (half: number, outer?: number) => {
       const held = { kind: 'column', half, ...(outer === undefined ? {} : { outer }) }, free = { kind: 'free', half: 0 };

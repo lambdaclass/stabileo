@@ -110,7 +110,7 @@ export function beamChapter21(set: Aci08Set, system: E060System, d: BeamDemand, 
 /** 21.7.2.4: the thickest bar that runs through the columns the beam continues past, mm: a twentieth of their side along it. */
 export function throughJoint(d: Pick<BeamDemand, 'ends' | 'line'>): number {
   const at = d.line, past = { start: !!at && at.index > 0, end: !!at && at.index < at.spans - 1 };
-  const sides = (['start', 'end'] as const).flatMap((k) => { const e = d.ends?.[k]; return past[k] && e?.kind === 'column' && extentOf(e) > 0 ? [extentOf(e)] : []; });
+  const sides = (['start', 'end'] as const).flatMap((k) => { const e = d.ends?.[k]; return past[k] && e?.kind === 'column' && !e.wall && extentOf(e) > 0 ? [extentOf(e)] : []; });
   return sides.length ? Math.min(...sides) * 1000 / 20 : Infinity;
 }
 

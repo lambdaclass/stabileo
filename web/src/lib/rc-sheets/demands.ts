@@ -439,7 +439,7 @@ function endOf(m: DemandInput, inc: Map<number, El[]>, mine: ReadonlySet<number>
   const beam = others.find((o) => o.type !== 'truss');
   const held = beam ? crossing(m.sections.get(beam.sectionId)?.b ?? 0, memberOffsetAt(beam as never, node, m.nodes, m.sections as never)) : { half: 0 };
   if (m.supportNodes.has(node)) return { kind: 'support', ...(half >= held.half ? post : held) };
-  if (wall) return { kind: 'column', ...(half > 0 ? post : crossing(wall.t, wall.off)) };
+  if (wall) return { kind: 'column', wall: true, ...(half > 0 ? post : crossing(wall.t, wall.off)) };
   if (beam) return { kind: 'beam', ...held };
   return { kind: 'free', half: 0 };
 }
