@@ -5,6 +5,7 @@
  */
 import { loadCodeFor, withOrigin } from '../codes/families';
 import type { CombinationCode } from '../codes/families/load-codes';
+import type { CombinationInputs, LoadCombinationSpec } from '../codes/cirsoc101/combinations';
 import { EngineMessageError } from '../codes/message';
 import { bindingLabel } from '../codes/roles';
 import { engineFailureMessage } from '../engine/engine-unavailable';
@@ -52,11 +53,40 @@ export function projectCombinationCode(): CombinationCode | null {
 
 let engineFailed = false;
 
+const VARIABLE = ['L', 'Lr', 'S', 'R', 'W', 'Wa', 'E', 'T'] as const;
+
+/**
+ * What the code writes for `present`, and for each variable action not acting where its combinations without it are not under the others: some codes write them only
+ * with every action there is, and one that relieves (roof suction on gravity, live load on uplift) hides the worst.
+ */
+function strengthSpecs(code: CombinationCode, present: CombinationInputs['present']): LoadCombinationSpec[] {
+  const out = new Map<string, LoadCombinationSpec>(), seen = new Set<string>();
+  const symbols: string[] = [], at = (s: string) => (symbols.includes(s) ? symbols.indexOf(s) : symbols.push(s) - 1);
+  const sum = (terms: LoadCombinationSpec['terms'], but?: string) => {
+    const by = new Map<number, number>();
+    for (const t of terms) if (t.symbol !== but) by.set(at(t.symbol), (by.get(at(t.symbol)) ?? 0) + t.factor);
+    return by;
+  };
+  const visit = (acting: CombinationInputs['present'], gone: readonly string[]) => {
+    const key = [...gone].sort().join();
+    if (seen.has(key)) return;
+    seen.add(key);
+    const specs = code.strength({ present: acting, notActing: true }).combinations;
+    for (const c of specs) if (!out.has(c.label)) out.set(c.label, gone.length ? { ...c, id: `${c.id}-0${key}` } : c);
+    const written = [...out.values()].map((c) => sum(c.terms)), covered = coverageOf(written, symbols.map((_, i) => i));
+    for (const v of VARIABLE) {
+      if (acting[v] && specs.some((c) => c.terms.some((x) => x.symbol === v) && !covered(sum(c.terms, v)))) visit({ ...acting, [v]: false }, [...gone, v]);
+    }
+  };
+  visit(present, []);
+  return [...out.values()];
+}
+
 /** The code's strength combinations over the project's cases, or over `only` and the permanent ones; null when it cannot give them. */
 export function codeStrength(code: CombinationCode, only?: ReadonlySet<number>): CaseCombination[] | null {
   const cases = modelCombinationCases(modelStore.model).filter((c) => !only || only.has(c.id) || symbolOfCase(c) === 'D');
   try {
-    const specs = code.strength({ present: presentSymbols(cases) }).combinations.map((c) => withOrigin(c, code));
+    const specs = strengthSpecs(code, presentSymbols(cases)).map((c) => withOrigin(c, code));
     return expandCombinations(specs, cases, { bothSenses: { E: true } });
   } catch (e) {
     if (!(e instanceof EngineMessageError)) {
@@ -129,6 +159,22 @@ export function casesLeftOut(active: readonly LoadCombination[] = activeCombinat
   return new Set(modelStore.loadCases.filter((c) => loaded.has(c.id) && !taken.has(c.id) && c.solve !== false && joins(c)).map((c) => c.id));
 }
 
+const IMPOSED = new Set(['L', 'Lr', 'S', 'R']), RELIEVING = new Set(['W', 'Wa', 'T']);
+
+/**
+ * What the code asks of a project that already stands on its combinations: the ones that take a loaded case left out, and the ones it has only with the wind or the
+ * temperature, only with the imposed loads, or only with some variable action.
+ */
+export function askedBeside(asked: readonly CaseCombination[], active: readonly LoadCombination[], left: ReadonlySet<number>): CaseCombination[] {
+  const symbol = new Map(modelStore.loadCases.map((c) => [c.id, symbolOfCase(c) ?? '']));
+  const without = (sum: ReadonlyMap<number, number>, gone: ReadonlySet<string>) => [...sum].filter(([id]) => !gone.has(symbol.get(id) ?? '')).map(([caseId, factor]) => ({ caseId, factor }));
+  const relieved = new Set(active.filter((c) => codeWritten(c) && isLinear(c)).flatMap((c) => {
+    const sum = factorsByCase(c.factors);
+    return [IMPOSED, RELIEVING, new Set<string>(VARIABLE)].map((gone) => without(sum, gone)).filter((rest) => rest.length < sum.size).map((rest) => factorsKey(rest));
+  }));
+  return asked.filter((c) => c.factors.some((f) => f.factor !== 0 && left.has(f.caseId)) || relieved.has(factorsKey(c.factors)));
+}
+
 /** Only where cases superpose: with P-Delta or one-way parts a share of two combinations is not the share of their effects. */
 const superposes = (): boolean => modelStore.analysis?.perCombination !== 'pdelta' && !hasNonlinearBehaviour(modelStore.model);
 
@@ -137,20 +183,20 @@ function codeGaps(active: readonly LoadCombination[], loaded: ReadonlySet<number
   const others = code ? replaceable(code) : combinationsNotOf(bound.adapterId);
   const whole = active.some((c) => others.has(c.id));
   if (!code) return whole ? [{ kind: 'noCode', code: bound.adapterId ? te(bindingLabel(bound)) : null }] : [];
-  const left = casesLeftOut(active, loaded), takes = (factors: Factors, id: number) => factors.some((f) => f.caseId === id && f.factor !== 0);
+  const left = casesLeftOut(active, loaded);
+  if (!whole && !writtenBy(code, active)) return [];
+  const every = codeStrength(code, loaded);
+  if (!every?.length) return whole || left.size ? [{ kind: 'unread', code: code.title }] : [];
   // The code's own are not compared whole: the generator writes them with options the plain ones do not have.
-  if (!whole && !(left.size && writtenBy(code, active))) return [];
-  const asked = codeStrength(code, loaded);
-  if (!asked?.length) return [{ kind: 'unread', code: code.title }];
+  const asked = whole ? every : askedBeside(every, active, left);
   const has = active.filter(isLinear), same = new Set(has.map((c) => factorsKey(c.factors, loaded)));
   const covered = superposes() ? coverageOf(has.map((c) => factorsByCase(c.factors, loaded)), [...loaded]) : () => false;
   const missing = new Map<string, string>();
   for (const c of asked) {
-    if (!whole && ![...left].some((id) => takes(c.factors, id))) continue;
     const key = factorsKey(c.factors, loaded);
     if (key && !same.has(key) && !missing.has(key) && !covered(factorsByCase(c.factors, loaded))) missing.set(key, c.name);
   }
-  const cases = modelStore.loadCases.filter((c) => left.has(c.id) && !asked.some((a) => takes(a.factors, c.id))).map((c) => c.name);
+  const cases = modelStore.loadCases.filter((c) => left.has(c.id) && !asked.some((a) => a.factors.some((f) => f.caseId === c.id && f.factor !== 0))).map((c) => c.name);
   return [
     ...(missing.size ? [{ kind: 'missing' as const, code: code.title, names: [...missing.values()] }] : []),
     ...(cases.length ? [{ kind: 'uncombined' as const, cases }] : []),

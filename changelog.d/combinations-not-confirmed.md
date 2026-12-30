@@ -7,4 +7,6 @@ PRO now compares the active combinations with the ones the project's code asks f
 
 A load that arrives after the code's combinations are written is held too. A new case that no active combination takes brings the notice back, and the button adds only the combinations that take it. A case whose type changes is compared again, and a load the code has no combination for is named. Options chosen in the generator are not reported as missing.
 
+Under ABNT NBR 8681 the generated combinations take every variable action at once: with a live load and wind in the project there is no `1.4 D + 1.4 L` without the wind, nor `1.0 D + 1.4 W` without the live load. Roof suction then lowers gravity, and the live load holds uplift down. E.060, NTC-Criterios, TS 500 and IS 456 have the dead load alone missing in the same way. PRO asks for the combinations without the action that relieves, also where the loads were generated automatically or by Stabileo AI, and the button adds them. Re-check projects in Brazil that have wind.
+
 No result changes and no saved project is altered. Combinations written, renamed or edited by the user are kept and are not reported. Re-check projects with wind, an earthquake, or a code other than CIRSOC, ACI or ASCE 7 whose combinations were the starting ones.

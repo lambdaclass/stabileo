@@ -96,7 +96,7 @@ describe('combinations that are not the project code’s', () => {
 
   it('names what another country’s code asks for gravity alone', () => {
     project('IN', [D, L]);
-    expect(missing()).toEqual(['1.5 D + 1.5 L']);
+    expect(missing()).toEqual(['1.5 D', '1.5 D + 1.5 L']);
     project('BR', [D, L]);
     expect(missing()).toEqual(['1.4 D + 1.4 L']);
   });
@@ -132,6 +132,29 @@ describe('a load that comes after the code’s combinations', () => {
   const added = (type: string) => { const id = modelStore.addLoadCase(`Caso ${type}`, type as never); load(NODE, [id]); return id; };
   const settle = () => { for (let i = 0; i < 2 && combinationGaps().some((g) => g.kind === 'wind'); i++) confirmWindByHand(); };
   const taken = (id: number) => modelStore.combinations.filter((c) => c.factors.some((f) => f.caseId === id && f.factor !== 0));
+
+  it.each(COUNTRIES)('in %s, what its code asks with any of the variable actions not acting stays within what the button writes', (country) => {
+    let seed = 7;
+    const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (const types of [['L'], ['L', 'W'], ['L', 'E'], ['L', 'W', 'E'], ['L', 'Lr', 'W'], ['L', 'Lr', 'W', 'E']]) {
+      project(country, [D]);
+      const ids = types.map((x) => (x === 'Lr' ? added('Lr') : { L, W, E }[x]!));
+      load(NODE, ids.filter((id) => id <= E));
+      const code = projectCombinationCode()!, cases = modelCombinationCases(modelStore.model).filter((c) => c.id === D || ids.includes(c.id));
+      useCodeCombinations();
+      const written = modelStore.combinations.map((c) => c.factors);
+      const asked = ids.reduce<number[][]>((all, id) => [...all, ...all.map((x) => [...x, id])], [[]]).flatMap((gone) => {
+        const acting = cases.filter((c) => !gone.includes(c.id));
+        return expandCombinations(code.strength({ present: presentSymbols(acting) }).combinations, acting, { bothSenses: { E: true } }).map((c) => ({ gone, name: c.name, factors: c.factors }));
+      });
+      for (let k = 0; k < 200; k++) {
+        const of = new Map([[D, 0.2 + random()], ...ids.map((id) => [id, 2 * random() - 1] as const)]);
+        const effect = (factors: ReadonlyArray<{ caseId: number; factor: number }>) => factors.reduce((sum, f) => sum + f.factor * (of.get(f.caseId) ?? 0), 0);
+        const all = written.map(effect), most = Math.max(0, ...all) + 1e-9, least = Math.min(0, ...all) - 1e-9;
+        for (const a of asked) expect(effect(a.factors) <= most && effect(a.factors) >= least, `${types} without ${a.gone}: ${a.name} = ${effect(a.factors)} outside ${least}…${most}`).toBe(true);
+      }
+    }
+  });
 
   it.each(COUNTRIES)('in %s, a new case holds the design until a combination takes it, and the ones there stay', (country) => {
     for (const type of ['D', 'L', 'Lr', 'S', 'R', 'W', 'E', 'F', 'H', 'T', 'A', 'I', 'CR', '', 'XX']) {
@@ -211,13 +234,28 @@ describe('a load that comes after the code’s combinations', () => {
   it('does not ask for the plain ones where the generator wrote them with its options', () => {
     project('AR', [D, L, W, E]);
     const code = projectCombinationCode()!, cases = modelCombinationCases(modelStore.model);
-    for (const options of [{ notActing: false }, { seismicCompanions: { f1: 0.5, f2: 0.7 } }, { maxLoKNm2: 2 }]) {
+    for (const options of [{ seismicCompanions: { f1: 0.5, f2: 0.7 } }, { maxLoKNm2: 2 }]) {
       for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
       const specs = code.strength({ present: presentSymbols(cases), ...options }).combinations.map((c) => withOrigin(c, code));
       modelStore.batch(() => { addGeneratedCombinations(expandCombinations(specs, cases, { bothSenses: { W: true, E: true } })); });
       settle();
       expect(combinationGaps(), JSON.stringify(options)).toEqual([]);
     }
+  });
+
+  it('asks for the ones it has only with an action that may relieve: gravity without the suction, uplift without the live load', () => {
+    project('BR', [D, L, W]);
+    const code = projectCombinationCode()!, cases = modelCombinationCases(modelStore.model);
+    for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
+    const specs = code.strength({ present: presentSymbols(cases) }).combinations.map((c) => withOrigin(c, code));
+    modelStore.batch(() => { addGeneratedCombinations(expandCombinations(specs, cases, { bothSenses: { E: true } })); });
+    settle();
+    expect(missing()!.sort()).toEqual(['1.0 D + 1.4 W', '1.4 D', '1.4 D + 1.4 L', '1.4 D + 1.4 W']);
+    const before = modelStore.combinations.map((c) => JSON.stringify(c));
+    expect(useCodeCombinations()).toBeGreaterThan(0);
+    expect(modelStore.combinations.slice(0, before.length).map((c) => JSON.stringify(c))).toEqual(before);
+    settle();
+    expect(combinationGaps()).toEqual([]);
   });
 
   it('says nothing of a mass, of a case kept only to build others, nor of a load the user left out of combinations of their own', () => {
@@ -258,7 +296,7 @@ describe('silence is never read as a check', () => {
     project('AR', [D, L]);
     regulationsStore.requestStack(FAMILY_STACKS.india);
     regulationsStore.applyPending('loadRegulation');
-    expect(missing()).toEqual(['1.5 D + 1.5 L']);
+    expect(missing()).toEqual(['1.5 D', '1.5 D + 1.5 L']);
     useCodeCombinations();
     expect(combinationGaps()).toEqual([]);
   });
@@ -399,15 +437,20 @@ describe('read once for the same project', () => {
   it('compares once however many ask', () => {
     project('IN', [D, L]);
     const strength = reads();
+    combinationGaps();
+    const once = strength.mock.calls.length;
+    expect(once).toBeGreaterThan(0);
     for (let i = 0; i < 50; i++) { combinationGaps(); combinationsHold(); heldStatus('ok'); heldWords((key) => key); }
-    expect(strength).toHaveBeenCalledTimes(1);
+    expect(strength).toHaveBeenCalledTimes(once);
   });
 
   it('never answers from before an edit, alone or halfway through a batch', () => {
     project('IN', [D, L]);
+    expect(missing()).toEqual(['1.5 D', '1.5 D + 1.5 L']);
+    modelStore.updateCombination(modelStore.combinations[1]!.id, { factors: [{ caseId: D, factor: 1.5 }] });
     expect(missing()).toEqual(['1.5 D + 1.5 L']);
-    const first = modelStore.combinations[1]!.id, asked = [{ caseId: D, factor: 1.5 }, { caseId: L, factor: 1.5 }];
-    const was = modelStore.combinations[1]!.factors.map((f) => ({ ...f }));
+    const first = modelStore.combinations[0]!.id, asked = [{ caseId: D, factor: 1.5 }, { caseId: L, factor: 1.5 }];
+    const was = modelStore.combinations[0]!.factors.map((f) => ({ ...f }));
     modelStore.updateCombination(first, { factors: asked });
     expect(combinationGaps(), 'the factors').toEqual([]);
     modelStore.batch(() => {

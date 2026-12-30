@@ -1,20 +1,19 @@
 import { takeBackCompositeCases, addGeneratedCombinations } from './generated-combinations';
 import { activeCombinations } from './active-results';
-import { casesLeftOut, codeStrength, combinationGaps, factorsKey, projectCombinationCode, replaceable, strengthCombinations, windNote, writtenBy } from './combination-gaps.svelte';
+import { askedBeside, casesLeftOut, codeStrength, combinationGaps, factorsKey, projectCombinationCode, replaceable, strengthCombinations, windNote, writtenBy } from './combination-gaps.svelte';
 import { patchOwnDesignData } from './design-data';
 import { modelStore } from './model.svelte';
 
 /**
  * The code's strength combinations in place of the starting ones, of another code's and of those written for what a case no longer is, or where there is none; where
- * the project has its code's, only the ones that take the loads left out. One undo step. Returns how many were written or switched back on; 0 leaves everything as it was.
+ * the project has its code's, only the ones it asks beside them (`askedBeside`). One undo step. Returns how many were written or switched back on; 0 leaves everything as it was.
  */
 export function useCodeCombinations(): number {
   const code = projectCombinationCode();
   if (!code) return 0;
   const gone = replaceable(code), kept = strengthCombinations(modelStore.combinations).filter((c) => !gone.has(c.id));
   if (!gone.size && kept.length && !writtenBy(code, kept)) return 0;
-  const left = gone.size || !kept.length ? null : casesLeftOut();
-  const asked = (codeStrength(code) ?? []).filter((c) => !left || c.factors.some((f) => f.factor !== 0 && left.has(f.caseId)));
+  const every = codeStrength(code) ?? [], asked = gone.size || !kept.length ? every : askedBeside(every, activeCombinations(), casesLeftOut());
   const active = new Set(activeCombinations().map((c) => c.id)), has = new Map<string, number>();
   for (const c of kept) if (active.has(c.id) || !has.has(factorsKey(c.factors))) has.set(factorsKey(c.factors), c.id);
   const list = asked.filter((c) => !has.has(factorsKey(c.factors)));
