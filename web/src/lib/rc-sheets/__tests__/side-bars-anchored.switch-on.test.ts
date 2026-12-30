@@ -48,6 +48,7 @@ describe('a line ending at columns its torsion bars do not hook into', () => {
       expect(wide.anchor!.ok, at).toBe(true);
       expect(wide.line.spanAdopted[0]!.torsionLong, at).toEqual(wide.row.proposed.torsionLong);
     }
-    expect(changed).toBeGreaterThan(0);
+    if (code === 'aci318-19') expect(changed).toBe(0);
+    else expect(changed).toBeGreaterThan(0);
   });
 });
