@@ -8,9 +8,14 @@ import { historyStore, modelStore, resultsStore, uiStore, verificationStore } fr
 import { directAnalysis } from '../direct-analysis.svelte';
 import { regulationsStore } from '../regulations.svelte';
 import { runSteelCheck } from '../steel-check';
-import { jointCode, jointCombinations, unstableCombinations, usesNbrStability } from '../steel-demand-basis';
+import { jointCode, jointCombinations, withoutEquilibrium, usesNbrStability } from '../steel-demand-basis';
 import { steelSheets } from '../steel-sheets.svelte';
-import { typologyContext } from '../joint-typology';
+import { jointDesignStore } from '../joint-design.svelte';
+import { jointState, typologyContext } from '../joint-typology';
+import { memoElementState } from '../../report/memoria/types';
+import { memoriaInput } from '../memoria-inputs';
+import { materialCheckState, runMaterialChecks } from '../material-check.svelte';
+import { runNbrStability } from '../nbr-stability';
 import { setWorkingCountry } from '../working-country';
 
 beforeAll(async () => { await initSolver(); });
@@ -70,7 +75,7 @@ describe('one steel code for the sheet and what it reads', { timeout: 60_000 }, 
 describe('a structure the stability analysis of NBR 8800 finds without equilibrium', { timeout: 60_000 }, () => {
   it.each([[250, 1], [250, 8], [280, 2]])('%d kN and %d kN sideways: nothing verifies, and the reason is said', async (P, H) => {
     const e = await cantilever('BR', P, H), group = await checked();
-    expect(unstableCombinations()).toBe(1);
+    expect(withoutEquilibrium()).toBe(1);
     expect(group.verdict).toBe('incomplete');
     expect(group.members[0]!.reasons).toContainEqual({ key: 'direct.unstable', params: { n: 1 } });
     expect(steelSheets.sheet!.counts).toMatchObject({ ok: 0 });
@@ -93,14 +98,61 @@ describe('a structure the stability analysis of NBR 8800 finds without equilibri
     await steelSheets.verify();
     expect(steelSheets.sheet!.groups[0]!.verdict).toBe('incomplete');
     expect(await checked()).toMatchObject({ verdict: 'ok' });
-    expect(unstableCombinations()).toBe(0);
+    expect(withoutEquilibrium()).toBe(0);
+  });
+
+  it('takes back the verdicts read before the analysis was run', async () => {
+    await cantilever('BR', 250, 1);
+    expect(await runGlobalSolve({ force: true })).toMatchObject({ ok: true });
+    await steelSheets.verify();
+    await runNbrStability();
+    expect(steelSheets.sheet!.groups[0]!.verdict).toBe('incomplete');
+    expect(steelSheets.sheet!.counts).toMatchObject({ ok: 0 });
+    const said = memoriaInput((k) => k, 'en').elements.find((x) => x.family === 'steel')!;
+    expect(memoElementState(said)).toBe('open');
+    expect(said.heldBy!.length).toBeGreaterThan(0);
+  });
+
+  it('a row near its limit leaves no ratio and no demand behind either', async () => {
+    await cantilever('BR', 250, 10);
+    expect(await runGlobalSolve({ force: true })).toMatchObject({ ok: true });
+    await steelSheets.verify();
+    const before = steelSheets.sheet!.groups[0]!.members[0]!;
+    expect(before.rows.filter((r) => r.status === 'nearLimit').length).toBeGreaterThan(0);
+    await runNbrStability();
+    const held = steelSheets.sheet!.groups[0]!.members[0]!;
+    expect(held).toMatchObject({ verdict: 'incomplete', ratio: null });
+    expect(held.governing).toBeUndefined();
+    for (const r of held.rows) expect([r.status, r.ratio, r.demand]).toEqual(['notVerified', null, undefined]);
+    const said = memoriaInput((k) => k, 'en').elements.find((x) => x.family === 'steel')!;
+    expect(said.rows.filter((r) => r.ratio !== null)).toEqual([]);
+  });
+
+  it('holds the composite members too, and the joints say why they have no forces', async () => {
+    const e = await cantilever('BR', 250, 1);
+    const steel = modelStore.addMaterial({ name: 'Tubo', e: 200000, nu: 0.3, rho: 78.5, fy: 355 } as never);
+    const tube = modelStore.addSection({ name: 'RHS 200x8', a: 0.006144, iz: 3.78e-5, iy: 3.78e-5, j: 6e-5, b: 0.2, h: 0.2, t: 0.008, shape: 'RHS' } as never);
+    const tip = modelStore.addNode(3, 0, 0), column = modelStore.addElement(1, tip, 'frame');
+    modelStore.updateElementMaterial(column, steel); modelStore.updateElementSection(column, tube);
+    modelStore.updateElement(column, { composite: { kind: 'filled', fc: 30 } } as never);
+    modelStore.addNodalLoad3D(tip, -50, 0, -1, 0, 0, 0, 1);
+    expect(await runGlobalSolve({ force: true })).toMatchObject({ ok: true });
+    runMaterialChecks();
+    expect(materialCheckState.results.get(column)!.status).toBe('ok');
+    jointDesignStore.set(1, { typology: { kind: 'baseFixed' } } as never);
+    expect(jointState({ nodeId: 1, elementIds: [e] })).toMatchObject({ worst: expect.any(Number), unresolvedKey: null });
+    await runNbrStability();
+    expect(withoutEquilibrium()).toBe(1);
+    expect(materialCheckState.results.get(column)).toMatchObject({ code: 'nbr-8800', status: 'notVerified' });
+    expect(materialCheckState.results.get(column)!.rows.at(-1)!.derivationMessages).toEqual([{ key: 'direct.unstable', params: { n: 1 } }]);
+    expect(jointState({ nodeId: 1, elementIds: [e] })).toMatchObject({ state: 'unresolved', unresolvedKey: 'nbr88.stab.unstable' });
   });
 
   it('says nothing under another code', async () => {
     await cantilever('BR', 250, 1);
     await checked();
     await steelSheets.setCode('aisc360-22');
-    expect(unstableCombinations()).toBe(0);
+    expect(withoutEquilibrium()).toBe(0);
     expect(jointCombinations()).not.toBeNull();
   });
 });

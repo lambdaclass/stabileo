@@ -23,7 +23,7 @@ import { verificationStore } from '../store/verification.svelte';
 import { steelVerificationSteps } from '../store/steel-check';
 import { candidateSection, membersFor, profileFields } from '../store/steel-optimise.svelte';
 import { isColdFormedSection } from '../profiles/cold-formed-catalogue';
-import { stabilityForces, steelDemandBasis, unstableCombinations } from '../store/steel-demand-basis';
+import { stabilityForces, steelDemandBasis, heldRows, stabilityHold } from '../store/steel-demand-basis';
 import { STEEL_SHEET_CODES, type SteelSheetCode } from './codes';
 import { deflectionTrial, sheetDeflections, type MemberDeflection } from './deflection';
 import { seismicReading, type SeismicTrial } from './seismic';
@@ -588,14 +588,14 @@ function withStability(base: SheetChecker): SheetChecker {
     ...base,
     check(ids) { return drain(this.checkSteps(ids)); },
     *checkSteps(ids) {
-      const out = yield* base.checkSteps(ids), n = unstableCombinations();
-      if (n) for (const [id, m] of out) out.set(id, memberOf(id, m.rows, [...m.reasonKeys, 'direct.unstable'], [...m.reasons, { key: 'direct.unstable', params: { n } }]));
+      const out = yield* base.checkSteps(ids), why = stabilityHold();
+      if (why) for (const [id, m] of out) out.set(id, memberOf(id, heldRows(m.rows, why), [...m.reasonKeys, why.key], [...m.reasons, why]));
       return out;
     },
-    trial: (ids, profile) => (unstableCombinations() ? null : base.trial(ids, profile)),
-    prepare: (ids) => (unstableCombinations() ? null : base.prepare(ids)),
-    lightest: (ids, family, worst, criteria) => (unstableCombinations() ? null : base.lightest(ids, family, worst, criteria)),
-    *search(ids, family, worst, criteria) { return unstableCombinations() ? null : yield* base.search(ids, family, worst, criteria); },
+    trial: (ids, profile) => (stabilityHold() ? null : base.trial(ids, profile)),
+    prepare: (ids) => (stabilityHold() ? null : base.prepare(ids)),
+    lightest: (ids, family, worst, criteria) => (stabilityHold() ? null : base.lightest(ids, family, worst, criteria)),
+    *search(ids, family, worst, criteria) { return stabilityHold() ? null : yield* base.search(ids, family, worst, criteria); },
   };
 }
 
