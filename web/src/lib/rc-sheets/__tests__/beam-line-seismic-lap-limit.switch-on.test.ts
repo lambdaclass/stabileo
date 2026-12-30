@@ -61,3 +61,19 @@ describe('the hoops along a seismic lap against d/4', () => {
     expect(ok(beamLine(rows, deep as never, wide, fmt, CIRSOC_LINE))).toBe(false);
   });
 });
+
+describe('a seismic lap that ends where a zone of wider hoops starts', () => {
+  const strong = { ...ctx, mat: { fc: 55, fy: 420 }, stirrupDia: 10, diameters: [25] };
+  const rows = [0, 1, 2, 3].map((k) => row(k, 0.6, strong, 0.5));
+  const line = beamLine(rows, strong as never, undefined, fmt, CIRSOC_LINE);
+  const ok = (l: typeof line) => l.verifications.find((v) => v.label === 'rcSheets.v.lineSplices')!.ok;
+
+  it('is judged by its own hoops, not by those of the zone it touches', () => {
+    const ends = line.splices.flatMap((s) => [s.x - s.length / 2, s.x + s.length / 2]);
+    const touching = line.zones.filter((z) => z.stirrups.spacing > 0.1 + 1e-9 && ends.some((x) => Math.min(Math.abs(z.from - x), Math.abs(z.to - x)) < 1e-9));
+    expect(touching.length).toBeGreaterThan(0);
+    expect(ok(line)).toBe(true);
+    const wide = { ...line.adopted, stirrups: line.adopted.stirrups!.map((s) => ({ ...s, spacing: 0.125 })) };
+    expect(ok(beamLine(rows, strong as never, wide, fmt, CIRSOC_LINE))).toBe(false);
+  });
+});
