@@ -49,5 +49,9 @@
     "vi": "Cột có thể chuyển vị ngang trước đây có thể đạt với mô men của phân tích tuyến tính dù lực nén gần bằng hoặc vượt tải tới hạn: một cột công xôn HEA 200 cao 4 m mất ổn định ở 412 kN cho kết quả 0,60 đến 0,66 dưới 560 kN. Khi bộ giải thấy lực nén có thể khuếch đại mô men hơn 10 % và một đầu có thể chuyển vị, các tiêu chuẩn này không còn coi thanh là đạt: thanh chờ đến khi có phân tích P-Δ. Những gì không đạt vẫn không đạt, và không nội lực nào thay đổi.",
     "ko": "횡이동이 가능한 기둥은 압축력이 임계하중에 가깝거나 이를 넘어도 선형 해석의 모멘트로 만족 판정을 받을 수 있었습니다. 412 kN에서 좌굴하는 높이 4 m의 HEA 200 캔틸레버가 560 kN에서 0.60~0.66으로 나왔습니다. 압축이 모멘트를 10 % 넘게 증폭할 수 있고 한쪽 끝이 이동할 수 있다고 엔진이 판단하면, 이 기준들은 더 이상 부재를 만족으로 판정하지 않고 P-Δ 해석 전까지 보류합니다. 불만족이던 것은 그대로 불만족이며, 부재력은 바뀌지 않습니다.",
     "pl": "Słup mogący się przesuwać poziomo mógł spełniać warunki przy momentach z analizy liniowej, choć jego ściskanie było bliskie siły krytycznej lub ją przekraczało: wspornik HEA 200 o wysokości 4 m, który wybacza się przy 412 kN, dawał 0,60–0,66 pod 560 kN. Gdy silnik stwierdzi, że ściskanie może zwiększyć momenty o ponad 10 %, a koniec może się przesuwać, normy te nie uznają już pręta za sprawdzony: czeka on na analizę P-Δ. Co nie spełniało warunków, nadal ich nie spełnia, a żadna siła się nie zmienia."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-sway-steel-on-linear-analysis.md",
+    "heading": "Steel by EN 1993-1-1, IS 800, Código Estructural and NTC 2018 on a linear analysis"
   }
 }
