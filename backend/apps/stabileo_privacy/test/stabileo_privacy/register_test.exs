@@ -113,6 +113,33 @@ defmodule StabileoPrivacy.RegisterTest do
       Drill.close()
     end
 
+    test "a deploy asks before it migrates: without the tables it is a first use, or an old copy once the register was used",
+         _ctx do
+      Drill.undo_migrations()
+      refute Ledger.migrated?()
+      assert {:error, :register_uninitialized} = Register.preflight()
+      assert :ok = Register.init()
+      assert :ok = Register.preflight()
+      assert {:first_use, _line} = Register.compare()
+      refute Ledger.migrated?()
+
+      Drill.migrate()
+      assert gate() == :open
+      assert :ok = Register.sync()
+      assert :ok = Register.preflight()
+
+      Drill.undo_migrations()
+      assert {:error, :restore_needed} = Register.preflight()
+
+      Drill.migrate()
+      assert {:ok, %{reopen: true}} = Restore.reconcile()
+      assert {:error, :restored_copy} = Register.preflight()
+      assert :ok = Register.reopen(~U[2000-01-01 00:00:00Z])
+      assert :ok = Register.preflight()
+      assert gate() == :open
+      Drill.close()
+    end
+
     test "a database from before the register, over one already in use, is an old copy and not a first use",
          ctx do
       Drill.copy(ctx)
