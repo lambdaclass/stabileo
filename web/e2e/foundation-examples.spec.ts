@@ -22,13 +22,15 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(page.getByTestId('rc-open-footing')).toContainText(/9 .* 0 /);
   });
 
-  test('@smoke the pile cap example is designed on its four piles and verifies', async ({ page }) => {
+  test('@smoke the pile cap example is designed on its four piles, and verifies once its wind is confirmed', async ({ page }) => {
     await openSolved(page, 'pro-pile-cap-four', /Cabezal sobre cuatro|Pile cap on four/);
     await page.getByTestId('foundation-results-open').click();
     const row = page.getByTestId('rc-table-footing').getByTestId('rc-row');
     await expect(row).toHaveCount(1, { timeout: 45_000 });
     await expect(row.getByTestId('rc-footing-kind')).toHaveAttribute('data-kind', 'pileCap');
     await expect(row).toContainText('360×360×130');
+    await expect(row.getByTestId('rc-row-status')).toHaveText(/Sin confirmar|Not confirmed/i);
+    await page.getByTestId('wind-by-hand-confirm').click();
     await expect(row.getByTestId('rc-row-status')).toHaveText(/Verifica|OK|Pass/i);
   });
 

@@ -1,0 +1,283 @@
+/**
+ * The expected factors are the codes' own, written here by hand: CIRSOC 101-2025 §2.3.2 with the
+ * strength-level wind of CIRSOC 102-2025 (1,0 W), IS 456 Table 18, ABNT NBR 8681 (1,4 on both), and
+ * NCh 3171 with its service-level wind (1,6 W).
+ */
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { initSolver } from '../../engine/wasm-solver';
+import { EngineMessageError } from '../../codes/message';
+import { FAMILY_STACKS } from '../../codes/families/stacks';
+import { defaultCombinations } from '../../model/default-loads';
+import { i18n } from '../../i18n';
+import { historyStore, modelStore, resultsStore, uiStore } from '..';
+import { confirmWindByHand, useCodeCombinations } from '../code-combinations';
+import { codeStrength, combinationGaps, combinationsHold, heldCsv, heldSheets, heldStatus, heldWords, projectCombinationCode, type CombinationGap } from '../combination-gaps.svelte';
+import { regulationsStore } from '../regulations.svelte';
+import { setWorkingCountry } from '../working-country';
+
+beforeAll(async () => { await initSolver(); });
+
+const [D, L, W, E] = [1, 2, 3, 4];
+const COUNTRIES = ['AR', 'US', 'CL', 'PE', 'CO', 'MX', 'EC', 'BO', 'BR', 'ES', 'GB', 'DE', 'IT', 'TR', 'IN', 'ID', 'VN', 'BD', 'PK'];
+function project(country: string, loaded: readonly number[]): number {
+  setWorkingCountry(country);
+  modelStore.clear(); historyStore.clear(); resultsStore.clear(); uiStore.analysisMode = 'pro';
+  const a = modelStore.addNode(0, 0, 0), b = modelStore.addNode(0, 0, 4);
+  modelStore.addElement(a, b); modelStore.addSupport(a, 'fixed3d');
+  load(b, loaded);
+  return b;
+}
+function load(node: number, cases: readonly number[]): void {
+  for (const c of cases) modelStore.addNodalLoad3D(node, c === W || c === E ? 10 : 0, 0, c === W || c === E ? 0 : -10, 0, 0, 0, c);
+}
+beforeEach(() => { i18n.locale = 'es'; project('AR', []); });
+afterEach(() => { vi.restoreAllMocks(); setWorkingCountry('AR'); uiStore.analysisMode = '3d'; });
+
+const kinds = () => combinationGaps().map((g) => g.kind);
+const missing = () => (combinationGaps().find((g) => g.kind === 'missing') as Extract<CombinationGap, { kind: 'missing' }> | undefined)?.names.map((n) => n.replace(/\s+/g, ' ')).sort();
+const sets = () => modelStore.combinations.map((c) => c.factors.map((f) => `${f.caseId}:${f.factor}`).join(' '));
+
+describe('combinations that are not the project code’s', () => {
+  it('says nothing without loads, nor while the starting ones are what the code asks for them', () => {
+    expect(combinationGaps()).toEqual([]);
+    project('AR', [D, L]);
+    expect(combinationGaps()).toEqual([]);
+    project('CL', [D, L]);
+    expect(combinationGaps()).toEqual([]);
+  });
+
+  it('does not ask for one that lies between the starting ones, where the cases superpose', () => {
+    project('AR', [D, L]);
+    modelStore.updateLoadCaseType(L, 'Lr');
+    expect(combinationGaps(), '1,2 D + 0,5 Lr is 0,31 of 1,2 D + 1,6 Lr and 0,59 of 1,4 D').toEqual([]);
+    modelStore.setAnalysis({ perCombination: 'pdelta' });
+    expect(missing()).toEqual(['1.2 D + 0.5 Lr']);
+    modelStore.setAnalysis({ perCombination: undefined });
+    expect(combinationGaps()).toEqual([]);
+    const support = [...modelStore.supports.values()][0]!;
+    modelStore.updateSupport(support.id, { uplift: true } as never);
+    expect(missing(), 'a support that lifts').toEqual(['1.2 D + 0.5 Lr']);
+  });
+
+  it.each(COUNTRIES)('in %s, what it leaves unsaid never exceeds the starting ones, whatever each case does', (country) => {
+    let seed = 1;
+    const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647 * 2 - 1;
+    for (const loaded of [[D, L], [D, W], [D, L, W], [D, L, E], [D, L, W, E]]) {
+      project(country, loaded);
+      const code = projectCombinationCode()!, said = new Set(missing() ?? []);
+      const unsaid = codeStrength(code, new Set(loaded))!.filter((c) => !said.has(c.name.replace(/\s+/g, ' ')));
+      for (let i = 0; i < 400; i++) {
+        const effect = new Map(loaded.map((id) => [id, random()]));
+        const under = (c: { factors: ReadonlyArray<{ caseId: number; factor: number }> }) => c.factors.reduce((s, f) => s + f.factor * (effect.get(f.caseId) ?? 0), 0);
+        const worst = Math.max(0, ...modelStore.combinations.map(under));
+        for (const c of unsaid) expect(under(c), `${loaded} ${c.name}`).toBeLessThanOrEqual(worst + 1e-9);
+      }
+    }
+  });
+
+  it('asks for what goes beyond them, or takes a relieving permanent load at less', () => {
+    project('MX', [D, L]);
+    expect(missing()).toEqual(['1.3 D + 1.5 L']);
+    project('ES', [D, L]);
+    expect(missing()).toEqual(['1.0 D + 1.5 L', '1.35 D + 1.05 L']);
+  });
+
+  it('names what is missing once wind, or an earthquake, is loaded in a project already open', () => {
+    const top = project('AR', [D, L]);
+    load(top, [W]);
+    expect(missing(), '1,2 D + W + L lies between 1,2 D + L + 1,6 W and 1,2 D + L').toEqual(['0.9 D + 1.0 W', '1.2 D + 1.0 W']);
+    project('AR', [D, L, E]);
+    expect(missing()).toHaveLength(5);
+  });
+
+  it('names what another country’s code asks for gravity alone', () => {
+    project('IN', [D, L]);
+    expect(missing()).toEqual(['1.5 D + 1.5 L']);
+    project('BR', [D, L]);
+    expect(missing()).toEqual(['1.4 D + 1.4 L']);
+  });
+
+  it.each(COUNTRIES)('in %s, with every action, says what is missing or that there is nothing to compare with', (country) => {
+    project(country, [D, L, W, E]);
+    expect(kinds()[0]).toMatch(/missing|noCode|unread/);
+    expect(combinationsHold()).toBeTruthy();
+  });
+
+  it('changes nothing by looking, and is quiet outside PRO', () => {
+    project('IN', [D, L, W, E]);
+    const before = JSON.stringify(modelStore.snapshot()), version = modelStore.modelVersion;
+    expect(kinds()).toContain('missing');
+    expect(JSON.stringify(modelStore.snapshot())).toBe(before);
+    expect(modelStore.modelVersion).toBe(version);
+    uiStore.analysisMode = '3d';
+    expect(combinationGaps()).toEqual([]);
+  });
+
+  it('leaves alone a project its user combines', () => {
+    project('AR', [D, L, W]);
+    for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
+    modelStore.addCombination('Propia', [{ caseId: D, factor: 1.2 }, { caseId: W, factor: 1.6 }]);
+    expect(combinationGaps()).toEqual([]);
+    expect(useCodeCombinations()).toBe(0);
+    expect(modelStore.combinations).toHaveLength(1);
+  });
+});
+
+describe('silence is never read as a check', () => {
+  it('says so when the project binds no code of actions, or one with no combinations', () => {
+    project('AR', [D, L]);
+    vi.spyOn(regulationsStore, 'usable').mockReturnValue(false);
+    expect(projectCombinationCode()).toBeNull();
+    expect(kinds()).toEqual(['noCode']);
+    expect(combinationsHold()).toMatch(/No hay combinaciones de .+ con las que comparar/);
+    expect(useCodeCombinations()).toBe(0);
+  });
+
+  it('says so when the code cannot generate them', () => {
+    project('IN', [D, L]);
+    vi.spyOn(projectCombinationCode()!, 'strength').mockImplementation(() => { throw new EngineMessageError({ key: 'x' } as never); });
+    expect(kinds()).toEqual(['unread']);
+    const before = sets();
+    expect(useCodeCombinations()).toBe(0);
+    expect(sets()).toEqual(before);
+  });
+
+  it('says so after a change of code, until the combinations are the new one’s', () => {
+    project('AR', [D, L]);
+    regulationsStore.requestStack(FAMILY_STACKS.india);
+    regulationsStore.applyPending('loadRegulation');
+    expect(missing()).toEqual(['1.5 D + 1.5 L']);
+    useCodeCombinations();
+    expect(combinationGaps()).toEqual([]);
+  });
+});
+
+describe('no combination for strength', () => {
+  const removeAll = () => { for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id); };
+
+  it('says the design takes every load at factor 1, and writes the code’s when asked', () => {
+    project('AR', [D, L]);
+    removeAll();
+    expect(combinationGaps()).toEqual([{ kind: 'none', code: projectCombinationCode()!.title }]);
+    expect(combinationsHold()).toContain('con factor 1');
+    expect(useCodeCombinations()).toBe(11);
+    expect(combinationGaps()).toEqual([]);
+  });
+
+  it('counts neither service nor SRSS combinations as one', () => {
+    project('AR', [D, L]);
+    removeAll();
+    modelStore.addCombination('D + L', [{ caseId: D, factor: 1 }, { caseId: L, factor: 1 }], { code: 'cirsoc101-2025-basis', rule: 'x', purpose: 'service' } as never);
+    expect(kinds()).toEqual(['none']);
+    const own = modelStore.addCombination('Servicio propia', [{ caseId: D, factor: 1 }]);
+    expect(combinationGaps()).toEqual([]);
+    modelStore.setResultScopes({ envelopes: [{ id: 1, name: 'SLS', purpose: 'service', comboIds: [own] }] });
+    expect(kinds()).toEqual(['none']);
+    expect(useCodeCombinations()).toBe(11);
+    expect(modelStore.combinations.map((c) => c.name)).toEqual(expect.arrayContaining(['D + L', 'Servicio propia']));
+  });
+
+  it('says they are switched off when the active list leaves them out', () => {
+    project('AR', [D, L]);
+    modelStore.setResultScopes({ active: [] });
+    expect(kinds()).toEqual(['off']);
+    modelStore.setResultScopes({ active: [1, 2] });
+    expect(combinationGaps()).toEqual([]);
+  });
+});
+
+describe('wind typed by hand', () => {
+  it('asks for its level under the factor 1,6 of the starting ones and under the code’s 1,0', () => {
+    project('AR', [D, L, W]);
+    expect(combinationGaps().find((g) => g.kind === 'wind')).toMatchObject({ factor: 1.6 });
+    useCodeCombinations();
+    expect(combinationGaps()).toMatchObject([{ kind: 'wind', factor: 1 }]);
+    expect(combinationsHold()).toContain('1,0');
+  });
+
+  it('a confirmation lasts while the factor and the code do, travels with the project, and is undone', () => {
+    project('AR', [D, L, W]);
+    confirmWindByHand();
+    expect(kinds()).toEqual(['missing']);
+    useCodeCombinations();
+    expect(kinds(), 'another factor').toEqual(['wind']);
+    confirmWindByHand();
+    expect(combinationGaps()).toEqual([]);
+    const saved = JSON.parse(JSON.stringify(modelStore.snapshot()));
+    modelStore.clear();
+    modelStore.restore(saved);
+    expect(combinationGaps(), 'reopened').toEqual([]);
+    regulationsStore.requestStack(FAMILY_STACKS.india);
+    regulationsStore.applyPending('loadRegulation');
+    expect(kinds(), 'another code').toContain('wind');
+  });
+
+  it('does not ask for wind the program worked out, nor under a combination of the user’s', () => {
+    project('AR', [D, L]);
+    modelStore.addNodalLoad3D(2, 10, 0, 0, 0, 0, 0, W);
+    const wind = modelStore.loads.at(-1)!;
+    (wind.data as { generatedBy?: string }).generatedBy = 'plan:wind';
+    useCodeCombinations();
+    expect(kinds()).not.toContain('wind');
+    project('AR', [D, W]);
+    for (const c of [...modelStore.combinations]) modelStore.removeCombination(c.id);
+    modelStore.addCombination('Propia', [{ caseId: D, factor: 1.2 }, { caseId: W, factor: 1.6 }]);
+    expect(combinationGaps()).toEqual([]);
+  });
+});
+
+describe('a project already saved', () => {
+  it('opens with the combinations it was saved with, and says what they are short of', () => {
+    project('IN', [D, L, W]);
+    const saved = JSON.parse(JSON.stringify(modelStore.snapshot()));
+    modelStore.clear();
+    modelStore.restore(saved);
+    expect(modelStore.combinations.map((c) => c.name)).toEqual(defaultCombinations().map((c) => c.name));
+    expect(JSON.parse(JSON.stringify(modelStore.snapshot().combinations))).toEqual(saved.combinations);
+    expect(kinds()).toEqual(['missing', 'wind']);
+  });
+
+  it('undoing a change of code brings back the other code’s loads and combinations, and the notice says so', () => {
+    project('AR', [D, L]);
+    useCodeCombinations();
+    regulationsStore.requestStack(FAMILY_STACKS.india);
+    regulationsStore.applyPending('loadRegulation');
+    useCodeCombinations();
+    expect(combinationGaps()).toEqual([]);
+    historyStore.undo();
+    expect(modelStore.combinations.every((c) => c.origin?.code === 'cirsoc101-2025-basis')).toBe(true);
+    expect(projectCombinationCode()!.adapterId).toBe('is456-basis');
+    expect(kinds()).toEqual(['missing']);
+  });
+
+  it('undo gives back what the button replaced, and the notice with it', () => {
+    project('AR', [D, L, W]);
+    const before = sets();
+    useCodeCombinations();
+    historyStore.undo();
+    expect(sets()).toEqual(before);
+    expect(kinds()).toContain('missing');
+  });
+});
+
+describe('what a sheet, a file or a report says meanwhile', () => {
+  const tr = (key: string) => key;
+
+  it('replaces every word that says an element verifies, and keeps the ones that say it fails', () => {
+    project('IN', [D, L]);
+    const say = heldWords(tr);
+    for (const key of ['rcSheets.status.ok', 'rcSheets.status.warn', 'steelSheet.verdict.ok', 'steelSheet.verdict.provisional', 'mat.state.ok', 'mat.state.near']) expect(say(key)).toBe('rcSheets.status.held');
+    expect(say('rcSheets.status.fail')).toBe('rcSheets.status.fail');
+    expect(say('rcSheets.testingNotice')).toBe(`rcSheets.testingNotice. ${combinationsHold()}`);
+    expect(['ok', 'warn', 'fail', 'notDesigned'].map(heldStatus)).toEqual(['held', 'held', 'fail', 'notDesigned']);
+    expect(heldSheets([{ name: 'x', rows: [['Barra'], ['V1']] } as never])[0]!.rows).toEqual([['Barra', combinationsHold()], ['V1']]);
+    expect(heldCsv('a,b').split('\n')).toEqual([`"${combinationsHold()!.replaceAll('"', '""')}"`, 'a,b']);
+  });
+
+  it('changes nothing where nothing is held', () => {
+    project('AR', [D, L]);
+    expect(heldWords(tr)).toBe(tr);
+    expect(heldStatus('ok')).toBe('ok');
+    expect(heldCsv('a,b')).toBe('a,b');
+  });
+});
