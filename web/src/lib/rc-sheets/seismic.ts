@@ -31,7 +31,7 @@ interface JointBeam { h: number; ends?: { start: SeismicEnd; end: SeismicEnd }; 
 /** The least side along the beam of the columns it continues past, m; Infinity where it passes none. */
 export function throughColumn(d: Pick<JointBeam, 'ends' | 'line'>): number {
   const at = d.line, past = { start: !!at && at.index > 0, end: !!at && at.index < at.spans - 1 };
-  return Math.min(Infinity, ...(['start', 'end'] as const).flatMap((k) => { const e = d.ends?.[k]; return past[k] && e?.kind === 'column' && extentOf(e) > 0 ? [extentOf(e)] : []; }));
+  return Math.min(Infinity, ...(['start', 'end'] as const).flatMap((k) => { const e = d.ends?.[k]; return past[k] && e?.kind === 'column' && !e.wall && extentOf(e) > 0 ? [extentOf(e)] : []; }));
 }
 
 /** §18.8.2.3(a), (b): the joint's depth in diameters of the bars through it, 20 for Grade 420 and 26 above it. */
@@ -48,7 +48,7 @@ export function jointBars(list: readonly number[], beams: ReadonlyArray<Pick<Joi
 /** §18.8.2.3: the column's side along the beam against the bars through it and half the beam's depth; the end nearest to it or furthest under, m. */
 export function jointDepth(d: JointBeam, thickest: number, fy: number): { has: number; need: number; text: string } | null {
   const through = throughColumn(d), times = jointDiameters(fy);
-  const sides = (['start', 'end'] as const).flatMap((k) => { const e = d.ends?.[k]; return e?.kind === 'column' && extentOf(e) > 0 ? [extentOf(e)] : []; });
+  const sides = (['start', 'end'] as const).flatMap((k) => { const e = d.ends?.[k]; return e?.kind === 'column' && !e.wall && extentOf(e) > 0 ? [extentOf(e)] : []; });
   const list = [
     ...(Number.isFinite(through) ? [{ has: through, need: times * thickest / 1000, text: `${times}·db` }] : []),
     ...(sides.length ? [{ has: Math.min(...sides), need: d.h / 2, text: 'h/2' }] : []),
@@ -102,7 +102,7 @@ function gravityShear(combos: Array<{ seismic?: boolean; v: number }>): number {
   return g.length ? Math.max(...g.map((k) => k.v)) : NaN;
 }
 
-type SeismicEnd = { kind: string; half: number; outer?: number };
+type SeismicEnd = { kind: string; half: number; outer?: number; wall?: true };
 type SeismicPost = { b: number; h: number };
 
 /**

@@ -68,6 +68,14 @@ describe('chapter 18', () => {
     }
   });
 
+  it('a wall the beam crosses is no beam-column joint: its bars are free and its thickness is not checked as one', () => {
+    const wall: BeamEnd = { kind: 'column', half: 0.1, wall: true }, across = beam(60, 90, { ...inner, ends: { start: wall, end: wall } });
+    expect(jointBars([10, 12, 16, 20, 25], [across], 420)).toEqual([10, 12, 16, 20, 25]);
+    expect(jointDepth(across, 25, 420)).toBeNull();
+    expect(jointDepth(beam(60, 90, { ...inner, ends: { start: wall, end: column(0.2) } }), 25, 420)!.has).toBeCloseTo(0.4, 9);
+    expect(line(beamRow(across, ctx({ seismic }), undefined, fmt), 'rcSheets.v.seisJointDepth')).toBeUndefined();
+  });
+
   it('asks for the steel a face lacks: 1.4·b·d/fy with 25 MPa concrete', () => {
     const d = beam(60, 90, inner), bars = { top: [{ count: 2, dia: 10 }], bottom: [{ count: 4, dia: 16 }] };
     const r = faceRule(d, ctx(), 8, bars, bars, bars);
