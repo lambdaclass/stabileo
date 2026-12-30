@@ -5,7 +5,7 @@
 | Severity | High |
 | Status | Published 2026-12-30 |
 | Issue | — |
-| Fix | PR [#PRNUM](https://github.com/lambdaclass/stabileo/pull/PRNUM) |
+| Fix | PR [#3198](https://github.com/lambdaclass/stabileo/pull/3198) |
 | Fixed release | the next release after 0.6.4 |
 | Affected versions | v0.2.0 to v0.6.4 and stabileo.com until the fix; the holds of each flange, only on stabileo.com, from 2026-12-04 until the fix |
 | Re-check registry | web/src/lib/provenance/result-changes/`members-told-from-their-other-end`.json |
@@ -31,7 +31,7 @@ You reversed members in PRO, and any of them has holds stated on its flanges, a 
 
 ## Fixed in
 
-PR [#PRNUM](https://github.com/lambdaclass/stabileo/pull/PRNUM) and the next release after 0.6.4. A member reversed from then on keeps its section, its flanges and its loads where they were. Members reversed before stay as they were saved.
+PR [#3198](https://github.com/lambdaclass/stabileo/pull/3198) and the next release after 0.6.4. A member reversed from then on keeps its section, its flanges and its loads where they were. Members reversed before stay as they were saved.
 
 ## Workaround
 
