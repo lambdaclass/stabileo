@@ -148,11 +148,14 @@ function setTimber(s: S): CommandEnd {
 
 function designJoints(s: S): CommandEnd {
   if (!solved()) return unsolved();
-  if (s.again === true && !(s.nodes as number[] | undefined)?.length) return refuse('name the nodes to size again: it replaces what those joints have, and that is not undone');
+  const nodes = s.nodes as number[] | undefined;
+  if (s.again === true && !nodes?.length) return refuse('name the nodes to size again: it replaces what those joints have, and that is not undone');
+  if (nodes && !nodes.length) return refuse('nodes is empty: name the nodes, or leave nodes out for every joint');
   const chosen = () => new Map(steelJoints().map((j) => [j.nodeId, JSON.stringify(jointDesignStore.choicesFor(j.nodeId).typology ?? null)]));
-  const before = chosen();
-  const { proposed, unresolved } = proposeAllJoints(s.nodes as number[] | undefined, s.again === true);
-  const alike = s.equalize === true ? equalizeJointPlates() : 0, all = jointsReport(), after = chosen();
+  const before = chosen(), strangers = (nodes ?? []).filter((n) => !before.has(n));
+  if (strangers.length) return refuse(`no steel joint at node ${strangers.slice(0, 20).join(', ')}: nothing was changed`);
+  const { proposed, unresolved } = proposeAllJoints(nodes, s.again === true);
+  const alike = s.equalize === true ? equalizeJointPlates(nodes) : 0, all = jointsReport(), after = chosen();
   const replaced = [...before].filter(([node, was]) => was !== 'null' && was !== after.get(node)).map(([node]) => node);
   const worst = all.filter((j) => j.worst !== null || j.unresolvedKey).sort((a, b) => (b.worst ?? 9) - (a.worst ?? 9)).slice(0, 12);
   return {
@@ -335,7 +338,7 @@ function openSheet(s: S): CommandEnd {
 /** What each design sheet reads and does besides the steel and concrete runs, for the assistant. */
 export const sheetCommands = (): AppCommand[] => [
   { id: 'check_sheet', label: t('otherSheet.cmd'), says: 'read a design sheet: what fails and why; composite holds the composite members and deck slabs, elements the corbels, coupling beams, openings, masonry, infills and tubes', takes: { sheet: oneOf(...CHECKED_SHEETS) }, needs: ['sheet'], onModel: true, run: readSheet, reads: true },
-  { id: 'design_joints', label: t('desk.tab.joint'), says: 'propose, size and check the steel joints', takes: { nodes: list(int('node id', 1)), again: bool('size again the joints of nodes, over what they have'), equalize: bool('one plate for joints alike, over what they have; only when asked') }, onModel: true, run: designJoints, reads: true },
+  { id: 'design_joints', label: t('desk.tab.joint'), says: 'propose, size and check the steel joints', takes: { nodes: list(int('node id', 1)), again: bool('size again the joints of nodes, over what they have'), equalize: bool('one plate for joints alike, among nodes when given, over what they have; only when asked') }, onModel: true, run: designJoints, reads: true },
   { id: 'check_floor_vibration', label: t('vib.title'), says: 'steel floors under walking, NBR 8800 Annex I', takes: { level: text(), settings: object({ use: oneOf(...FLOOR_USES), criterion: oneOf('peak', 'response'), ceiling: bool(), partitions: bool(), openPlan: bool(), light: bool('lightweight concrete'), tc: num('m', { min: 0.03, max: 1 }), hF: num('m', { min: 0, max: 0.5 }), mass: num('kg/m²', { min: 20, max: 5000 }) }) }, onModel: true, run: floorWalking, reads: true },
   { id: 'set_composite', label: t('mat.composite.title'), says: `make steel members composite; with takes filled ${object(COMPOSITE.filled, ['fc']).doc}, encased ${object(COMPOSITE.encased, COMPOSITE_NEEDS.encased).doc}, beam ${object(COMPOSITE.beam, COMPOSITE_NEEDS.beam).doc}`, takes: { where: MEMBERS_OF, as: oneOf('filled', 'encased', 'beam', 'none'), with: { doc: 'as said', read: (v) => v }, before_hardening: list(text('load case acting before the concrete hardens')) }, onModel: true, run: setComposite },
   { id: 'set_timber', label: t('mat.timber.title'), says: 'the timber of a material, by its strength class (Brazil) or its reference values, and the service condition', takes: { material: int('material id', 1), class: TIMBER_CLASS, kind: oneOf('sawn', 'glulam'), values: object({ fb: mpa, ft: mpa, fc: mpa, fv: mpa, e: mpa, emin: mpa }, ['fb', 'ft', 'fc', 'fv', 'e']), humidity: oneOf(1, 2, 3, 4), wet: bool() }, onModel: true, run: setTimber },
