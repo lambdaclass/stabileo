@@ -13,6 +13,7 @@ export interface Nbr88Words {
   swayLarge: string;
   stabUsed: string;
   stabNone: string;
+  stabUnstable: string;
   crippling: string;
   webBuckling: string;
   baseFriction: string;
@@ -59,6 +60,7 @@ export const nbr88Texts = (w: Nbr88Words): Record<string, string> => ({
   'nbr88.stab.class.large': w.swayLarge,
   'nbr88.stab.used': w.stabUsed,
   'nbr88.stab.none': w.stabNone,
+  'nbr88.stab.unstable': w.stabUnstable,
   'joint.typ.check.webCrippling': w.crippling,
   'joint.typ.check.webBuckling': w.webBuckling,
   'joint.typ.check.base.friction': w.baseFriction,

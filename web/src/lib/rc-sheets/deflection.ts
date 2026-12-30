@@ -10,6 +10,7 @@
  * displacements, `k = δ·E·h³/12` per metre. Both stay put when the section changes, which is what
  * lets a resize ask a smaller or deeper member the same question.
  */
+import { offAlong, type OffLine } from './plan-support';
 import type { Aci08Set, NtcRules } from './aci318-08/basis';
 import { roofServiceLabel } from './missing-input';
 import type { BeamDemand, BeamRow } from './beam-row';
@@ -153,7 +154,7 @@ export interface DeflectionCode {
 
 const refusedForRoof = (s: ServiceSpan): boolean => !!s.unsolved || (!s.alternatives?.length && !s.states && (s.roof.k !== 0 || s.roof.m !== 0 || !!s.names.roof));
 
-function serviceChecks(checkOne: DeflectionCode['check']): DeflectionCode {
+export function serviceChecks(checkOne: DeflectionCode['check']): DeflectionCode {
   return { check(input, fmt) {
     const s = input.service;
     if (s?.alternatives?.length) {
@@ -266,7 +267,7 @@ export function governingChordStations(curves: readonly ReturnType<typeof chordC
 
 const xiOf = (m: LoadMonths) => XI[m] ?? 2;
 const cm = (f: Fmt, v: number) => `${f(v * 100, 1)} cm`;
-const mm = (f: Fmt, v: number) => `${f(v * 1000, 1)} mm`;
+export const mm = (f: Fmt, v: number) => `${f(v * 1000, 1)} mm`;
 const reading = (s: DeflectionSupport) => (s === 'none' ? 360 : s === 'nonFragile' ? 240 : 480);
 
 /**
@@ -274,7 +275,7 @@ const reading = (s: DeflectionSupport) => (s === 'none' ? 360 : s === 'nonFragil
  * opposite to the dead load's, and the floor's natural frequency f ≈ 5.6/√δ, δ in cm, to compare
  * with what excites it.
  */
-function courseSteps(deadImmediate: number, sustainedImmediate: number, f: Fmt): Step[] {
+export function courseSteps(deadImmediate: number, sustainedImmediate: number, f: Fmt): Step[] {
   const cmS = sustainedImmediate * 100;
   return [
     { label: 'rcSheets.s.defl.camber', formula: 'Δi(D)', value: mm(f, deadImmediate) },
@@ -291,7 +292,7 @@ function whyStep(tableOk: boolean, s: ReturnType<typeof resolved>): Step | null 
   return null;
 }
 
-function loadsStep(x: DeflectionInput, s: ReturnType<typeof resolved>, f: Fmt): Step {
+export function loadsStep(x: DeflectionInput, s: ReturnType<typeof resolved>, f: Fmt): Step {
   const n = x.service!.names;
   const share = x.service!.generatedShare;
   if (x.service!.states) return { label: 'rcSheets.s.defl.loads.combination', formula: `D = ${nameText(n.dead)}; S = ${share !== undefined ? `D + ${f(share, 2)} L` : nameText(n.live)}; T = ${nameText(n.roof)}`, value: '' };
@@ -302,7 +303,7 @@ function loadsStep(x: DeflectionInput, s: ReturnType<typeof resolved>, f: Fmt): 
   };
 }
 
-function methodStep(x: DeflectionInput): Step {
+export function methodStep(x: DeflectionInput): Step {
   const strip = x.service?.strip;
   if (x.member === 'beam') return { label: x.ends === 'cantilever' ? 'rcSheets.s.defl.method.cantilever' : 'rcSheets.s.defl.method.beam', value: '' };
   return { label: `rcSheets.s.defl.method.slab.${strip?.reference ?? 'corners'}`, formula: strip ? `${strip.face}` : '', value: '' };
@@ -313,7 +314,7 @@ const spared = (line: CheckLine, depthStep: Step): DeflectionOutcome => ({ line,
 const names = (cases: readonly string[], separator: string): string => cases.map(nameText).join(separator);
 
 /** A failing line for a member whose depth does not spare the calculation and whose service response is unknown. */
-function noService(label: string, clause: string, steps: Step[], refusal?: ServiceRefusal): DeflectionOutcome {
+export function noService(label: string, clause: string, steps: Step[], refusal?: ServiceRefusal): DeflectionOutcome {
   const why: Step = !refusal ? { label: 'rcSheets.s.defl.noService', value: '', ok: false }
     : refusal.uncovered ? { label: 'rcSheets.s.defl.roofUncovered', value: names(refusal.cases, ', '), ok: false }
     : refusal.selection ? { label: 'rcSheets.s.defl.roofSelection', value: names(refusal.cases, ' + '), ok: false }
@@ -1004,7 +1005,7 @@ const WALL_ALPHA = 10;
 export function slabEdges(
   rect: { x0: number; x1: number; y0: number; y1: number }, h: number,
   others: ReadonlyArray<{ x0: number; x1: number; y0: number; y1: number }>,
-  geom: { beams: ReadonlyArray<{ x1: number; y1: number; x2: number; y2: number; b: number; h?: number; kind: 'beam' | 'wall' }>; columns: ReadonlyArray<{ x: number; y: number; b: number; h: number }> },
+  geom: { beams: ReadonlyArray<{ x1: number; y1: number; x2: number; y2: number; b: number; h?: number; kind: 'beam' | 'wall' } & OffLine>; columns: ReadonlyArray<{ x: number; y: number; b: number; h: number } & OffLine> },
 ): SlabEdges {
   const TOL = 0.05;
   type Support = (typeof geom.beams)[number];
@@ -1032,7 +1033,7 @@ export function slabEdges(
     return beamOn(d2, at2, b0, b1).covered >= 0.5 * (b1 - b0) - 1e-9;
   };
   const edge = (dir: 'x' | 'y', at: number, a0: number, a1: number, side: 'lo' | 'hi'): SlabEdge => {
-    const len = a1 - a0;
+    const len = a1 - a0, inward = side === 'lo' ? 1 : -1;
     const perp = dir === 'x' ? rect.x1 - rect.x0 : rect.y1 - rect.y0;
     const neighbours = others.flatMap(q => {
       const [qlo, qhi, q0, q1] = dir === 'x' ? [q.x0, q.x1, q.y0, q.y1] : [q.y0, q.y1, q.x0, q.x1];
@@ -1053,7 +1054,7 @@ export function slabEdges(
       };
       const alpha = parts.reduce((sum, part) => sum + part.length * Math.max(...part.active.map(i => stiffness(i.support))), 0) / len;
       const wall = parts.every(part => part.active.some(i => i.support.kind === 'wall'));
-      const half = covered < len - 1e-9 ? 0 : Math.min(...parts.map(part => Math.max(...part.active.map(i => i.support.b / 2))));
+      const half = covered < len - 1e-9 ? 0 : Math.min(...parts.map(part => Math.max(...part.active.map(i => i.support.b / 2 + inward * offAlong(i.support, dir)))));
       return { continuous, kind: wall ? 'wall' : 'beam', alpha, half };
     }
     const cols = geom.columns.filter((k) => {
@@ -1062,7 +1063,7 @@ export function slabEdges(
       const end = Math.abs(s - a0) <= Math.max(TOL, ext / 2) ? 'lo' : Math.abs(s - a1) <= Math.max(TOL, ext / 2) ? 'hi' : null;
       return !end || !heldAcross(dir, end);
     });
-    if (cols.length) return { continuous, kind: 'columns', alpha: 0, half: Math.max(...cols.map((k) => (dir === 'x' ? k.b : k.h))) / 2 };
+    if (cols.length) return { continuous, kind: 'columns', alpha: 0, half: Math.max(...cols.map((k) => (dir === 'x' ? k.b : k.h) / 2 + inward * offAlong(k, dir))) };
     return { continuous, kind: 'free', alpha: 0, half: 0 };
   };
   return {

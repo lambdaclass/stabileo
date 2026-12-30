@@ -12,7 +12,7 @@ import { rulesFor } from '..';
 import { memberRulesFor, momentOn, type MemberCode } from '../members';
 import { sectionDemand } from '../../../../components/tools/studio/rc/forces';
 
-const CODES: MemberCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023'];
+const CODES: MemberCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'tcvn5574-2018'];
 const fmt = makeFmt('.');
 const column = (n: number, m: number, b = 0.3, h = 0.4): ColumnDemand => ({
   key: 'c', name: 'c', b, h, length: 3, lu: 3, psiTop: 1, psiBot: 1, cases: [{ combo: 'd', pu: n, puD: 0.6 * n, mxTop: m, mxBot: m, myTop: 0, myBot: 0, vx: 0, vy: 0 }],

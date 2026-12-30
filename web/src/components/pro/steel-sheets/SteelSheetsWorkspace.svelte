@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { heldCsv, heldWords } from '../../../lib/store/combination-gaps.svelte';
+  import CodeCombinationsNotice from '../CodeCombinationsNotice.svelte';
   /**
    * The steel sheets full screen: a tab per family with a row per piece, each opening in place to
    * its checks, its profile and its stability assumptions; the order to the mill and the cut list.
@@ -33,6 +35,7 @@
   import Tip from './Tip.svelte';
   import { familyByWeight } from '../../../lib/engine/steel/profile-optimise';
   import type { ProfileFamily } from '../../../lib/data/steel-profiles';
+  import SteelFatigue from './SteelFatigue.svelte';
   import SteelVibration from './SteelVibration.svelte';
   import ProConnectionsTab from '../ProConnectionsTab.svelte';
   import CompositeEditor from '../desk/materials/CompositeEditor.svelte';
@@ -49,10 +52,10 @@
   let level = $state('');
   let failingOnly = $state(false);
   $effect(() => {
-    const role = steelFailingNav.pending;
-    if (!role) return;
+    const asked = steelFailingNav.pending;
+    if (!asked) return;
     steelFailingNav.clear();
-    untrack(() => { tab = role; failingOnly = true; proposedOnly = false; level = ''; openKey = null; });
+    untrack(() => { tab = asked; failingOnly = isRoleTab(asked); proposedOnly = false; level = ''; openKey = null; });
   });
   let proposedOnly = $state(false);
   let openKey = $state<string | null>(null);
@@ -134,7 +137,8 @@
   function choose(k: SheetTab) { tab = k; level = ''; openKey = null; }
   function exportCsv() {
     if (!sheet || !isRoleTab(tab)) return;
-    downloadText(piecesCsv(sheet.pieces, tab, proposals, t, (v) => t(v === 'ok' && !validated ? 'steelSheet.verdict.provisional' : `steelSheet.verdict.${v}`)), `${t(`steelSheet.role.${tab}`)}.csv`, 'text/csv');
+    const said = heldWords(t);
+    downloadText(heldCsv(piecesCsv(sheet.pieces, tab, proposals, t, (v) => said(v === 'ok' && !validated ? 'steelSheet.verdict.provisional' : `steelSheet.verdict.${v}`))), `${t(`steelSheet.role.${tab}`)}.csv`, 'text/csv');
   }
   const openPiece = (p: { role: SheetTab; key: string }) => { tab = p.role; level = ''; failingOnly = false; proposedOnly = false; openKey = p.key; };
 </script>
@@ -195,6 +199,7 @@
   <div class="ssw-frame">
     <div class="ssw-body">
       <div data-testid="steel-testing-notice"><RcTestingNotice /></div>
+      <CodeCombinationsNotice />
       <SteelSheetProgress />
       <SteelLeftOut />
       {#if steelSheets.error}<p class="ssw-err" role="alert">{t(steelSheets.error)}</p>{/if}
@@ -229,6 +234,8 @@
         <SteelCutListView pieces={sheet.pieces} stale={steelSheets.outOfDate || steelSheets.busy} {validated} onopen={openPiece} />
       {:else if tab === 'vibration'}
         <SteelVibration pieces={sheet.pieces} {validated} onopen={openPiece} />
+      {:else if tab === 'fatigue'}
+        <SteelFatigue pieces={sheet.pieces} {validated} onopen={openPiece} />
       {:else if tab === 'joints'}
         <ProConnectionsTab />
       {:else if tab === 'composite'}

@@ -48,6 +48,7 @@ export default nbr88Texts({
   swayLarge: "Nagy eltolódás: u₂/u₁ = {r}, 1,40 fölött; merevség 80 % és fiktív erők minden kombinációban. A szabvány szigorú számítást kér, vagy a tervező megítélése szerint ezt.",
   stabUsed: "Az ellenőrzés ezeket az igénybevételeket olvassa.",
   stabNone: "Az ellenőrzés a meglévő számítást olvassa, a 4.10.7 fiktív erői nélkül.",
+  stabUnstable: "Valamelyik kombinációnak nincs másodrendű egyensúlya (NBR 8800, 4.10): nincs igénybevétel az ellenőrzéshez.",
   crippling: 'Az oszlopgerinc beroppanása',
   webBuckling: 'Az oszlopgerinc nyomott horpadása',
   baseFriction: 'Súrlódás a lemez alatt',

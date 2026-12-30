@@ -30,6 +30,7 @@ export const RC: Record<RcCode, CodeData> = {
   'ts500-2000': { name: 'TS 500', fc: 30, steels: [{ name: 'B420C', fy: 420 }, { name: 'B500C', fy: 500 }], factors: [[1.4, 1.6]], bars: [12, 14, 16, 18, 20, 22, 25, 28, 32], ties: [8, 10, 12], cover: [0.025, 0.025] },
   'is456-2000': { name: 'IS 456', fc: 25, steels: [{ name: 'Fe 500', fy: 500 }, { name: 'Fe 415', fy: 415 }], factors: [[1.5, 1.5]], bars: [10, 12, 16, 20, 25, 32], ties: [8, 10, 12], cover: [0.03, 0.04] },
   'nbr6118-2023': { name: 'NBR 6118', fc: 25, steels: [{ name: 'CA-50', fy: 500 }], factors: [[1.4, 1.4]], bars: [10, 12.5, 16, 20, 25, 32], ties: [6.3, 8, 10, 12.5], cover: [0.03, 0.03] },
+  'tcvn5574-2018': { name: 'TCVN 5574', fc: 25, steels: [{ name: 'CB400-V', fy: 400 }, { name: 'CB500-V', fy: 500 }, { name: 'CB300-V', fy: 300 }], factors: [[1.3, 1.3]], bars: [10, 12, 14, 16, 18, 20, 22, 25, 28, 32], ties: [6, 8, 10, 12], cover: [0.025, 0.025] },
 };
 
 export const RC_CODES = Object.keys(RC) as RcCode[];
@@ -39,7 +40,7 @@ export const strengths = (code: RcCode) => concreteClasses(code).filter((c) => c
 
 export const steelOf = (code: RcCode, fy: number) => RC[code].steels.find((s) => s.fy === fy) ?? RC[code].steels[0]!;
 
-const OWN: Record<string, RcCode> = { AR: 'cirsoc201-2025', GB: 'bs-en1992-1-1', TR: 'ts500-2000', IN: 'is456-2000', BR: 'nbr6118-2023' };
+const OWN: Record<string, RcCode> = { AR: 'cirsoc201-2025', GB: 'bs-en1992-1-1', TR: 'ts500-2000', IN: 'is456-2000', BR: 'nbr6118-2023', VN: 'tcvn5574-2018' };
 const EUROCODE = new Set(['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IS', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'NO', 'PL', 'PT', 'RO', 'RS', 'SK', 'SI', 'ES', 'SE', 'CH', 'MK']);
 
 /** The concrete code of the reader's country: its own, the Eurocode, or else ACI 318, on which most others are based. */

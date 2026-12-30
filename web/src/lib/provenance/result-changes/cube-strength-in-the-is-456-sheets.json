@@ -1,0 +1,57 @@
+{
+  "id": "cube-strength-in-the-is-456-sheets",
+  "date": "2026-12-29",
+  "prs": [
+    3172
+  ],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteMembers",
+      "cubeGradesUnderIs456"
+    ]
+  },
+  "quantities": [
+    "rc"
+  ],
+  "title": {
+    "en": "Cube strength of concrete in the IS 456 sheets",
+    "es": "Resistencia de cubo del hormigón en las planillas de IS 456",
+    "pt": "Resistência em cubo do concreto nas planilhas da IS 456",
+    "de": "Würfeldruckfestigkeit des Betons in den IS-456-Blättern",
+    "fr": "Résistance sur cube du béton dans les feuilles IS 456",
+    "hu": "A beton kockaszilárdsága az IS 456 lapokon",
+    "tr": "IS 456 tablolarında betonun küp dayanımı",
+    "it": "Resistenza cubica del calcestruzzo nelle schede IS 456",
+    "zh": "IS 456 设计表中的混凝土立方体强度",
+    "nl": "Kubusdruksterkte van beton in de IS 456-bladen",
+    "ru": "Кубиковая прочность бетона в листах IS 456",
+    "id": "Kuat tekan kubus beton pada lembar IS 456",
+    "ja": "IS 456 シートにおけるコンクリートの立方体強度",
+    "vi": "Cường độ mẫu lập phương của bê tông trong bảng IS 456",
+    "ko": "IS 456 시트의 콘크리트 입방체 강도",
+    "pl": "Wytrzymałość kostkowa betonu w arkuszach IS 456"
+  },
+  "explanation": {
+    "en": "Design the concrete sheets again. They read a catalogue grade such as M25 by its cylinder strength (20 MPa) instead of the cube strength IS 456 uses (25 MPa), so capacities came out low and more reinforcement than needed was asked for.",
+    "es": "Volvé a diseñar las planillas de hormigón. Leían una clase del catálogo como la M25 por su resistencia de cilindro (20 MPa) y no por la de cubo que usa IS 456 (25 MPa), así que las capacidades daban bajas y se pedía armadura de más.",
+    "pt": "Dimensione novamente as planilhas de concreto. Elas liam uma classe do catálogo como a M25 pela resistência em cilindro (20 MPa) e não pela resistência em cubo que a IS 456 usa (25 MPa); as capacidades ficavam baixas e pedia-se armadura a mais.",
+    "de": "Bemessen Sie die Stahlbetonblätter erneut. Eine Katalogklasse wie M25 wurde mit ihrer Zylinderdruckfestigkeit (20 MPa) statt mit der Würfeldruckfestigkeit nach IS 456 (25 MPa) gelesen; die Tragfähigkeiten waren zu niedrig und es wurde mehr Bewehrung als nötig verlangt.",
+    "fr": "Dimensionnez à nouveau les feuilles de béton. Une classe du catalogue comme M25 était lue par sa résistance sur cylindre (20 MPa) et non par la résistance sur cube qu'utilise l'IS 456 (25 MPa) : les capacités étaient trop faibles et l'armature demandée excessive.",
+    "hu": "Méretezze újra a vasbeton lapokat. A katalógus osztályait, például az M25-öt, hengerszilárdságukkal (20 MPa) olvasták az IS 456 szerinti kockaszilárdság (25 MPa) helyett, ezért a teherbírás alacsonynak adódott, és a szükségesnél több vasalást kértek.",
+    "tr": "Betonarme tablolarını yeniden tasarlayın. M25 gibi bir katalog sınıfı, IS 456'nın kullandığı küp dayanımı (25 MPa) yerine silindir dayanımıyla (20 MPa) okunuyordu; kapasiteler düşük çıkıyor ve gerekenden fazla donatı isteniyordu.",
+    "it": "Riprogetta le schede del calcestruzzo. Una classe del catalogo come M25 veniva letta con la resistenza cilindrica (20 MPa) e non con quella cubica usata dalla IS 456 (25 MPa): le capacità risultavano basse e si chiedeva più armatura del necessario.",
+    "zh": "请重新设计混凝土设计表。此前目录中的 M25 等强度等级按圆柱体强度（20 MPa）读取，而非 IS 456 采用的立方体强度（25 MPa），因此承载力偏低，所需配筋偏多。",
+    "nl": "Ontwerp de betonbladen opnieuw. Een klasse uit de catalogus zoals M25 werd gelezen met de cilinderdruksterkte (20 MPa) in plaats van de kubusdruksterkte die IS 456 gebruikt (25 MPa); de capaciteiten waren te laag en er werd meer wapening gevraagd dan nodig.",
+    "ru": "Выполните расчёт листов железобетона заново. Класс из каталога, например M25, читался по цилиндрической прочности (20 МПа), а не по кубиковой, принятой в IS 456 (25 МПа): несущая способность занижалась, а арматуры требовалось больше нужного.",
+    "id": "Rancang ulang lembar beton. Mutu katalog seperti M25 dibaca dengan kuat tekan silinder (20 MPa), bukan kuat tekan kubus yang dipakai IS 456 (25 MPa), sehingga kapasitas menjadi rendah dan tulangan yang diminta berlebih.",
+    "ja": "コンクリートシートを再設計してください。M25 などのカタログの等級が、IS 456 で用いる立方体強度（25 MPa）ではなく円柱強度（20 MPa）で読み取られていたため、耐力が低く、必要以上の配筋が求められていました。",
+    "vi": "Hãy thiết kế lại các bảng bê tông. Một mác trong danh mục như M25 được đọc theo cường độ mẫu trụ (20 MPa) thay vì cường độ mẫu lập phương mà IS 456 dùng (25 MPa), nên khả năng chịu lực bị thấp và cốt thép yêu cầu nhiều hơn cần thiết.",
+    "ko": "콘크리트 시트를 다시 설계하세요. M25 같은 카탈로그 등급을 IS 456이 사용하는 입방체 강도(25 MPa)가 아니라 원주 공시체 강도(20 MPa)로 읽어 내력이 낮게 나오고 필요 이상의 철근을 요구했습니다.",
+    "pl": "Zaprojektuj arkusze żelbetu ponownie. Klasa z katalogu, np. M25, była odczytywana według wytrzymałości walcowej (20 MPa), a nie kostkowej, której używa IS 456 (25 MPa); nośności wychodziły za małe i żądano więcej zbrojenia, niż potrzeba."
+  },
+  "changelog": {
+    "file": "docs/results-changes/cube-strength-in-the-is-456-sheets.md",
+    "heading": "Cube strength of concrete in the IS 456 sheets"
+  }
+}

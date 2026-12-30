@@ -11,7 +11,7 @@ import { barsArea, nominalMoment } from './nominal-section';
 const fmt = makeFmt('.');
 const RUNS = { seed: 2219, numRuns: Number(process.env.SOUNDNESS_RUNS ?? 12) };
 const num = (min: number, max: number) => fc.double({ min, max, noNaN: true });
-const STEEL: Partial<Record<SheetCode, number>> = { 'en1992-1-1': 500, 'bs-en1992-1-1': 500, 'ce2021-concrete': 500, 'ntc2018-concrete': 450, 'nbr6118-2023': 500, 'is456-2000': 415 };
+const STEEL: Partial<Record<SheetCode, number>> = { 'en1992-1-1': 500, 'bs-en1992-1-1': 500, 'ce2021-concrete': 500, 'ntc2018-concrete': 450, 'nbr6118-2023': 500, 'is456-2000': 415, 'tcvn5574-2018': 400 };
 const matOf = (code: SheetCode, concrete: number) => ({ fc: concrete, fy: STEEL[code] ?? 420 });
 const said = <T>(x: T, run: () => void) => { try { run(); } catch (e) { throw new Error(`${JSON.stringify(x)}\n${(e as Error).message}`); } };
 

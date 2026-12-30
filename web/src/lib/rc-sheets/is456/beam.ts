@@ -1,6 +1,8 @@
 import { barArea, faceLayout, groupsArea, groupsLabel, moreStirrup, proposeBeamFace, proposeStirrups, roundDown, stirrupsLabel } from '../bars';
 import { axialOnlyChecks, beamBarWhere, shearDepth, zeroMomentRatio, compressionMargin, hangerBar, peakSection, searchFaces } from '../beam-row';
 import { SECTION_NAMES, type BeamContext, type BeamDemand, type BeamRow, type SectionName } from '../beam-row';
+import { heldByDia, heldChecks, heldNeed, heldTie, type HeldNeed } from '../held-bars';
+import { tieDiaFor, tieMaxOf } from './column-design';
 import type { Fmt } from '../format';
 import { check, flangeUnknownCheck, missingForceCheck, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type MeshBars, type Step, type StepGroup, type Stirrups, isGenerous } from '../types';
 import { is456Mat, xuMaxRatio, type Is456Mat } from './basis';
@@ -14,18 +16,19 @@ import { closerFace, faceSpacing, maxClearSpacing, type FaceSpacing } from './ba
 
 const MAX_ITERATIONS = 12;
 
-interface Requirement { bottom: number; top: number; bySection: BeamRow['req']['bySection']; legs: number }
+interface Requirement { held: (a: BeamAdopted) => HeldNeed | null; bottom: number; top: number; bySection: BeamRow['req']['bySection']; legs: number }
 
 interface ShearCase { combo: string; sh: ShearState; tor: TorsionState }
 
 interface ComboRatio { combo: string; pos: number; neg: number; stir: number; shear: number; ratio: number }
 
 interface Evaluation {
+  held: HeldNeed | null;
   flex: Is456Flexure[];
   fitBottom: boolean; fitTop: boolean; areaBottom: boolean; areaTop: boolean;
   sh: ShearState; tor: TorsionState; vr: number; legs: number; reqLegs: number;
   shear: ShearCase; spacing: ShearCase; torsion: ShearCase; vdMax: number; vmaxCase: ShearCase;
-  perLegProvided: number; perLegRequired: number; sMax: number;
+  perLegProvided: number; perLegRequired: number; sMax: number; sShear: number;
   rhoTop: number; rhoBottom: number;
   side: SideBars | null; sideProvided: number;
   apart: { max: number; bottom: FaceSpacing | null; top: FaceSpacing | null };
@@ -86,7 +89,7 @@ function evaluate(d: BeamDemand, c: BeamContext, t: Is456Mat, a: BeamAdopted, re
   const perLegProvided = a.stirrups.spacing > 0 ? barArea(sd) / a.stirrups.spacing : 0;
   const perLegRequired = Math.max(...cases.map((k) => perLegOf(k, legs)));
   const limit = (k: ShearCase) => Math.min(k.sh.sMax, k.tor.sMax);
-  const spacing = governing(cases, (k) => -limit(k)), sMax = limit(spacing);
+  const spacing = governing(cases, (k) => -limit(k)), held = req.held(a), sShear = limit(spacing), sMax = Math.min(held?.spacing ?? Infinity, sShear);
   const shear = governing(cases, (k) => ratioOf(k.sh.ve, vrOf(t, k.sh, a.stirrups)));
   const vr = vrOf(t, shear.sh, a.stirrups);
   const torsion = governing(cases, (k) => k.tor.tdDesign);
@@ -108,8 +111,8 @@ function evaluate(d: BeamDemand, c: BeamContext, t: Is456Mat, a: BeamAdopted, re
   };
   const areaOk = (sign: 'pos' | 'neg') => req.bySection.filter((x) => x.sign === sign).every((x) => groupsArea(barsAt(a, x.section)[sign === 'pos' ? 'bottom' : 'top']) >= x.req - 1e-6);
   const fitBottom = fits('bottom'), fitTop = fits('top'), areaBottom = areaOk('pos'), areaTop = areaOk('neg');
-  const all = flex.every((f) => f.ok) && fitBottom && fitTop && areaBottom && areaTop && Object.values(ok).every(Boolean);
-  return { flex, fitBottom, fitTop, areaBottom, areaTop, sh, tor, shear, spacing, torsion, vdMax, vmaxCase, vr, legs, reqLegs: req.legs, perLegProvided, perLegRequired, sMax, rhoTop, rhoBottom, side, sideProvided, apart, combos, ok, all };
+  const all = flex.every((f) => f.ok) && fitBottom && fitTop && areaBottom && areaTop && Object.values(ok).every(Boolean) && heldByDia(held, a);
+  return { held, flex, fitBottom, fitTop, areaBottom, areaTop, sh, tor, shear, spacing, torsion, vdMax, vmaxCase, vr, legs, reqLegs: req.legs, perLegProvided, perLegRequired, sMax, sShear, rhoTop, rhoBottom, side, sideProvided, apart, combos, ok, all };
 }
 
 const LONG = (c: BeamContext) => c.diameters.filter((x) => x >= 10 && x <= 32);
@@ -131,6 +134,7 @@ function improve(a: BeamAdopted, e: Evaluation, d: BeamDemand, c: BeamContext): 
   if ((e.apart.bottom?.s ?? 0) > e.apart.max + 1e-6) next.bottom = closerFace(next.bottom, d, c, sd, c.mat.fy);
   if ((e.apart.top?.s ?? 0) > e.apart.max + 1e-6) next.top = closerFace(next.top, d, c, sd, c.mat.fy);
   if (!e.ok.legs) next.stirrups.legs = e.reqLegs;
+  if (e.held && !heldByDia(e.held, next)) next.stirrups.dia = heldTie(e.held, next, c);
   if (!e.ok.shear || !e.ok.stirrups || !e.ok.spacing || over('stir') || over('shear')) {
     if (!e.ok.spacing && next.stirrups.spacing > e.sMax + 1e-9) next.stirrups.spacing = roundDown(e.sMax);
     else {
@@ -179,7 +183,10 @@ export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | un
     ...hogging.map((x) => ({ section: x.s, sign: 'neg' as const, req: x.r.asReq })),
   ];
   const d0 = gPos.r.d;
-  const req: Requirement = { bottom: bottomReq, top: topReq, bySection, legs: legsAcross(d.b, c.cover, c.stirrupDia, d0) };
+  const req: Requirement = {
+    bottom: bottomReq, top: topReq, bySection, legs: legsAcross(d.b, c.cover, c.stirrupDia, d0),
+    held: (x) => heldNeed(x, { top: compTop > 1e-6, bottom: compBottom > 1e-6 }, Math.min(d.b, d.h), { spacingClause: '26.5.1.2, 26.5.3.2(c)(1)', diaClause: '26.5.1.2, 26.5.3.2(c)(2)', tieDia: tieDiaFor, spacing: (thinnest, _tie, side) => tieMaxOf(thinnest, side) }),
+  };
   const cases0 = shearCases(d, c, t, estimate, topReq > 0);
   const legs = req.legs;
   const perLeg = Math.max(...cases0.map((k) => perLegOf(k, legs)));
@@ -261,7 +268,8 @@ function checks(d: BeamDemand, t: Is456Mat, e: Evaluation, a: BeamAdopted, botto
     check('rcSheets.is456.v.shearMax', e.ok.vmax, { clause: tor.design ? '40.2.3, 41.3.1' : '40.2.3', demand: `τv = ${fmt(e.vmaxCase.sh.tauV, 2)} MPa`, capacity: `τc,max = ${fmt(e.vmaxCase.sh.tauCMax, 2)} MPa`, ratio: ratioOf(e.vmaxCase.sh.ve, e.vmaxCase.sh.vmax) }),
     check('rcSheets.v.shear', e.ok.shear, { clause: tor.design ? '40.4, 41.4.3' : '40.4', demand: `${fmt(sh.ve)} kN`, capacity: `${fmt(e.vr)} kN`, ratio: ratioOf(sh.ve, e.vr) }),
     check('rcSheets.v.stirrupsVT', e.ok.stirrups, { clause: tor.design ? '41.4.3, 26.5.1.6' : '40.4, 26.5.1.6', demand: `${fmt(e.perLegRequired)} cm²/m`, capacity: `${fmt(e.perLegProvided)} cm²/m`, ratio: ratioOf(e.perLegRequired, e.perLegProvided) }),
-    check('rcSheets.v.stirrupSpacing', e.ok.spacing, { clause: tor.design ? '26.5.1.5, 26.5.1.7' : '26.5.1.5', demand: `${fmt(a.stirrups.spacing * 100, 1)} cm`, capacity: `≤ ${fmt(e.sMax * 100, 1)} cm` }),
+    check('rcSheets.v.stirrupSpacing', a.stirrups.spacing <= e.sShear + 1e-6, { clause: tor.design ? '26.5.1.5, 26.5.1.7' : '26.5.1.5', demand: `${fmt(a.stirrups.spacing * 100, 1)} cm`, capacity: `≤ ${fmt(e.sShear * 100, 1)} cm` }),
+    ...heldChecks(e.held, a, fmt),
     ...(e.reqLegs > 2 ? [check('rcSheets.v.stirrupLegs', e.ok.legs, { clause: withCriterion('ACI 318-19 §9.7.6.2.2'), demand: String(a.stirrups.legs), capacity: `≥ ${e.reqLegs}` })] : []),
     ...(d.tu.value > 1e-6 && !tor.design ? [check('rcSheets.is456.v.torsionMinOnly', true, { clause: tor.compatibility ? '41.1' : '41.3.2', demand: tor.compatibility ? '—' : `τve = ${fmt(e.torsion.sh.tauV, 2)} MPa`, capacity: tor.compatibility ? '—' : `≤ τc = ${fmt(e.torsion.sh.tauC, 2)} MPa` })] : []),
     ...(e.side ? [check('rcSheets.is456.v.sideBars', e.ok.side, { clause: '26.5.1.7(b), 26.5.1.3', demand: `${e.side.count} · ${fmt(e.side.area)} cm²`, capacity: a.torsionLong ? `${a.torsionLong.count} Ø${a.torsionLong.dia} · ${fmt(e.sideProvided)} cm²` : '—', ratio: ratioOf(e.side.area, e.sideProvided) })] : []),
@@ -373,7 +381,7 @@ function shearSteps(d: BeamDemand, t: Is456Mat, e: Evaluation, st: Stirrups, f: 
       { label: 'rcSheets.is456.v.shearMax', formula: 'τv ≤ τc,max (T. 20)', value: `${f(s.tauCMax, 2)} MPa`, ok: e.ok.vmax },
       { label: 'rcSheets.s.avMin', formula: `Asv/(b·sv) ≥ 0.4/(0.87·fy), fy ≤ 415 = ${f(stirrupFy(t), 0)} MPa (26.5.1.6)`, value: `${f(s.swMin)} cm²/m` },
       { label: 'rcSheets.s.avReq', formula: s.ve > s.vc ? 'Asv/sv = (Vu − τc·b·d)/(0.87·fy·d) (40.4(a))' : 'τv ≤ τc → Asv,min (40.3)', value: `${f(s.swReq)} cm²/m` },
-      { label: 'rcSheets.is456.s.spacing', formula: 'sv ≤ min(0.75·d; 300 mm) (26.5.1.5)', value: `${f(e.sMax * 100, 1)} cm` },
+      { label: 'rcSheets.is456.s.spacing', formula: 'sv ≤ min(0.75·d; 300 mm) (26.5.1.5)', value: `${f(e.sShear * 100, 1)} cm` },
       { label: 'rcSheets.s.stirrups', formula: stirrupsLabel(st), value: '' },
       { label: 'rcSheets.s.verifyShear', formula: 'Vu,r = τc·b·d + 0.87·fy·Asv·d/sv ≤ τc,max·b·d', value: `${f(e.vr)} ≥ ${f(s.ve)} kN`, ok: e.ok.shear },
     ],

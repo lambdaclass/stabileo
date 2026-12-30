@@ -21,7 +21,7 @@ const TOPICS: Record<string, string> = {
 const TOPIC_OF = new Map(Object.entries(TOPICS).flatMap(([topic, names]) => names.split(' ').map((name) => [name, topic] as const)));
 
 /** `rcSheets.<code>.v.<name>.<part>` without the code: the same check under every code. */
-export const checkName = (label: string): string => label.replace(/^rcSheets\.(?:(?:ec2|ts500|is456|nbr6118)\.)?[vu]\./, '');
+export const checkName = (label: string): string => label.replace(/^rcSheets\.(?:(?:ec2|ts500|is456|nbr6118|tcvn5574)\.)?[vu]\./, '');
 
 const topicOf = (label: string): string | undefined => TOPIC_OF.get(checkName(label).split('.')[0]!);
 

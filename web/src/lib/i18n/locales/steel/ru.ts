@@ -342,6 +342,7 @@ const steelRu: Translations = {
   "steel.grades.region.BR": "Бразилия",
   "steel.grades.region.AU": "Австралия",
   "steel.grades.region.IN": "Индия",
+  "steel.grades.region.CL": "Чили",
   "steel.grades.region.ZA": "Южная Африка",
   "steel.grades.noAuthority": "Нет нормы проектирования металлических конструкций: выбор определяет модель и не даёт никакой проверки.",
   "generator.assume.wallBracingPinnedOuterChordPlane": "Связи по стене: крестовые связи с шарнирными концами в плоскости наружного пояса каждой колонны, в раскреплённых пролётах. Именно этот элемент обеспечивает колонному ряду продольное раскрепление; соединения не проектируются.",

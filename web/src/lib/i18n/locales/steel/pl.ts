@@ -344,6 +344,7 @@ const steelPl: Translations = {
   "steel.grades.region.IN": "Indie",
   "steel.grades.region.JP": "Japonia",
   "steel.grades.region.CN": "Chiny",
+  "steel.grades.region.CL": "Chile",
   "steel.grades.region.ZA": "Republika Południowej Afryki",
   "steel.grades.noAuthority": "Brak normy projektowania konstrukcji metalowych: wybór definiuje model i nie daje żadnej weryfikacji.",
   "generator.assume.wallBracingPinnedOuterChordPlane": "Stężenia ścian: krzyże o końcach przegubowych w płaszczyźnie zewnętrznego pasa każdego słupa, w polach stężonych. To element, który zapewnia ciągowi słupów zabezpieczenie podłużne; żadne połączenie nie jest wymiarowane.",

@@ -32,7 +32,12 @@ export function leastInteraction(fy: number, Le: number, use: number): number {
 
 /** νSd and νRd of L.1.3.4 on the planes a-a beside the studs, kN/m; `asT` is all the steel crossing one plane, m²/m. */
 export function slabShear(b: BeamStrength, spec: BeamSpec, bf: number, Lm: number, asT: number, fys: number): { v: number; vrd: number } {
-  const planes = 2 * spec.tc, fctk = 0.21 * spec.fc ** (2 / 3);
   const v = Math.max(0, Math.min(b.sumQ, b.Fhd) - 0.85 * b.fcd * 1e3 * bf * spec.tc) / Lm;
-  return { v, vrd: 1e3 * Math.min(0.6 * planes * fctk / GAMMA_C + 2 * asT * fys / GAMMA_S, 0.2 * planes * b.fcd) };
+  return { v, vrd: slabShearStrength(spec, b.fcd, asT, fys) };
+}
+
+/** νRd of L.1.3.4, kN/m. */
+export function slabShearStrength(spec: BeamSpec, fcd: number, asT: number, fys: number): number {
+  const planes = 2 * spec.tc, fctk = 0.21 * spec.fc ** (2 / 3);
+  return 1e3 * Math.min(0.6 * planes * fctk / GAMMA_C + 2 * asT * fys / GAMMA_S, 0.2 * planes * fcd);
 }

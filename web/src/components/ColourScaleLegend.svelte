@@ -90,10 +90,11 @@
 {#if stressMapWithheld()}
   <p class="cs-withheld" role="status" data-testid="colour-map-envelope-no-state">{t('colorMap.envelopeNoState')}</p>
 {:else if scale}
-  {#if scale.bounds || scale.unread}
+  {#if scale.bounds || scale.unread || scale.sampled}
     <div class="cs-notes" role="status" data-testid="colour-map-sections">
       {#if scale.bounds}<p>* {t('mstress.boundsHint')}</p>{/if}
       {#if scale.unread}<p>{tp('mstress.unread', { n: scale.unread })}</p>{/if}
+      {#if scale.sampled}<p>{tp('mstress.sampled', { n: scale.sampled })}</p>{/if}
     </div>
   {/if}
   <div class="cs-legend" aria-label={t('results.colourScaleLegend')}>

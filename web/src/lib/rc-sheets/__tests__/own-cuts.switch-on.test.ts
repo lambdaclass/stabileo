@@ -3,11 +3,12 @@ import fc from 'fast-check';
 import type { LineAdopted, LineLayout } from '../beam-line';
 import type { BeamDemand, SectionEnv } from '../beam-row';
 import { rulesFor } from '../codes';
+import { cutHandles, snapCut } from '../line-edit';
 import { makeFmt } from '../format';
 import type { SheetCode } from '../types';
 
 const fmt = makeFmt('.');
-const CODES: SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023'];
+const CODES: SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'tcvn5574-2018'];
 const RUNS = { numRuns: 15, seed: 20261228 };
 const L = 6, N = 2, H = 0.5, C = 0.2;
 const ctx = { mat: { fc: 25, fy: 420 }, cover: 0.025, stirrupDia: 8, diameters: [12, 16, 20, 25], torsion: 'equilibrium' as const };
@@ -70,6 +71,17 @@ describe.each(CODES)('bar ends set by hand under %s', (code) => {
     expect(auto.ownCuts).toBeUndefined();
   });
 
+  it('both at the same section keep the bar drawn, and report it and not the one before', () => {
+    const l = lineOf(code, W, { ...BARS, cuts: { bottom: [null, { from: 5.99, to: 0.01 }] } } as unknown as LineAdopted);
+    const [first, second] = [spanBar(l, 0), spanBar(l, 1)];
+    expect(second, 'the bar of the second span').toBeDefined();
+    expect(second.to - second.from).toBeGreaterThan(0.04);
+    expect(second.peak! - L).toBeCloseTo(spanBar(auto, 1).peak! - L, 9);
+    expect(first.peak).toBeCloseTo(spanBar(auto, 0).peak!, 9);
+    expect(new Set((l.ownCuts ?? []).map((c) => c.mark))).toEqual(new Set([second.mark]));
+    expect(checkOf(l, 'rcSheets.v.lineOwnCut')!.ok).toBe(false);
+  });
+
   it('stay where they are put, and pass only at or past the shortest the rules allow', () => {
     fc.assert(fc.property(fc.integer({ min: 4, max: 59 }), fc.integer({ min: 0, max: 29 }), (reach, start) => {
       const after = reach / 10, from = start / 10;
@@ -97,6 +109,15 @@ describe.each(CODES)('bar ends set by hand under %s', (code) => {
     expect(l.status).toBe('fail');
     expect(checkOf(l, 'rcSheets.v.lineOwnCut')).toMatchObject({ ok: false });
     expect(checkOf(l, 'rcSheets.v.lineOwnCut')!.ratio).toBeGreaterThan(1);
+  });
+
+  it('leave a bar to take hold of, with its own warning, when both ends are put at the support', () => {
+    const l = lineOf(code, W, { ...BARS, cuts: { top: [null, { before: 0, after: 0 }] } });
+    const bar = support(l, 1)[0]!;
+    expect(bar.to - bar.from).toBeCloseTo(0.1, 9);
+    expect(l.ownCuts!.filter((c) => c.face === 'top').map((c) => c.mark)).toEqual([bar.mark, bar.mark]);
+    expect(checkOf(l, 'rcSheets.v.lineOwnCut')).toMatchObject({ ok: false });
+    for (const h of cutHandles(l).filter((x) => x.kind === 'support' && x.at === 1)) expect(snapCut(l, h, L)).toBeCloseTo(h.side ? L + 0.05 : L - 0.05, 9);
   });
 
   it('run through the span when put at its far end', () => {

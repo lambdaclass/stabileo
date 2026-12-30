@@ -2,9 +2,9 @@
  * Re-check prompt for old projects, and reproducible results (roadmap: "Trust and verification
  * backlog", items 8 and 9).
  *
- *  - A project saved before projects recorded which version solved them opens with a notice
- *    that lists only the registered changes that concern THAT model, cannot be dismissed
- *    without acknowledging it, and leaves the results marked stale until they are re-run.
+ *  - A project saved before projects recorded which version solved them says so in a strip, without
+ *    interrupting; its detail lists only the registered changes that concern THAT model, and
+ *    the results stay marked stale until they are re-run.
  *  - The same model solved twice, and on the worker vs the main thread, gives bit-identical
  *    results; the reproduce dialog confirms a report's provenance.
  */
@@ -15,9 +15,6 @@ import type { Locator, Page } from '@playwright/test';
 
 // Vite names the lazy chunk after applicability.ts; full-registry.ts is its static dependency.
 const NOTICE_CHUNK = '**/applicability-*.js';
-
-// This spec is about the notice: it must open untouched (fixtures.ts acknowledges it elsewhere).
-test.use({ recheckNotice: 'assert' });
 
 const STEEL = { id: 1, name: 'F-24', e: 200000, nu: 0.3, rho: 78.5, fy: 235 };
 const CONCRETE = { id: 2, name: 'H-25', e: 30000, nu: 0.2, rho: 25, fy: 25 };
@@ -49,10 +46,18 @@ function oldProject(materialId: 1 | 2, type: 'truss' | 'frame') {
   };
 }
 
+/** Opens what changed from the strip: nothing opens over the project by itself. */
+async function openNotice(page: import('@playwright/test').Page) {
+  await expect(page.getByTestId('recheck-banner-details')).toBeVisible();
+  await expect(page.getByTestId('recheck-notice')).toHaveCount(0);
+  await page.getByTestId('recheck-banner-details').click();
+  await expect(page.getByTestId('recheck-notice')).toBeVisible();
+}
+
 const recheck = (page: Page) => page.evaluate(() => window.__stabileo.recheck());
 
 test.describe('@smoke re-check prompt for old projects', () => {
-  test('keeps old results stale and acknowledgement disabled while notice details load', async ({ pro: page }) => {
+  test('keeps old results stale and leaves the project free while the changes load', async ({ pro: page }) => {
     let requested = false;
     let release!: () => void;
     const pending = new Promise<void>(resolve => { release = resolve; });
@@ -63,19 +68,15 @@ test.describe('@smoke re-check prompt for old projects', () => {
     });
     try {
       expect(await page.evaluate(f => window.__stabileoActions.loadProject(f), oldProject(1, 'frame'))).toBe(true);
-      await expect(page.getByTestId('recheck-notice')).toBeVisible();
       await expect.poll(() => requested).toBe(true);
-      await expect(page.getByTestId('recheck-ack')).toBeDisabled();
-      await expect(page.getByTestId('recheck-later')).toBeDisabled();
-      await expect(page.getByTestId('recheck-rerun')).toBeDisabled();
+      for (const id of ['recheck-notice', 'recheck-stale-banner']) await expect(page.getByTestId(id)).toHaveCount(0);
       expect((await recheck(page)).stale).toBe(true);
     } finally {
       release();
     }
+    await openNotice(page);
     await expect(page.locator('[data-change-id="cirsoc301-tension-needs-connection"]')).toBeVisible();
-    await expect(page.getByTestId('recheck-ack')).toBeEnabled();
-    await page.getByTestId('recheck-ack').check();
-    await page.getByTestId('recheck-later').click();
+    await page.getByTestId('recheck-close').click();
     await expect(page.getByTestId('recheck-notice')).toBeHidden();
     expect((await recheck(page)).stale).toBe(true);
   });
@@ -86,22 +87,21 @@ test.describe('@smoke re-check prompt for old projects', () => {
     const project = oldProject(1, 'frame');
     project.snapshot.nodes[2][1] = { id: 3, x: 2.75, y: 0, z: 2 };
     expect(await page.evaluate(f => window.__stabileoActions.loadProject(f), project)).toBe(true);
+    await openNotice(page);
     await expect(page.getByTestId('recheck-reload')).toBeVisible();
-    await expect(page.getByTestId('recheck-ack')).toBeDisabled();
     const before = await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot);
     const stale = await recheck(page);
     expect(stale.stale).toBe(true);
     await page.unroute(NOTICE_CHUNK);
     await Promise.all([page.waitForEvent('load'), page.getByTestId('recheck-reload').click()]);
+    await openNotice(page);
     for (const id of stale.changes) {
       await expect(page.locator(`[data-change-id="${id}"]`)).toBeVisible();
     }
-    await expect(page.getByTestId('recheck-ack')).toBeEnabled();
     const after = await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot);
     expect(after).toEqual(before);
     expect((await recheck(page)).stale).toBe(true);
-    await page.getByTestId('recheck-ack').check();
-    await page.getByTestId('recheck-later').click();
+    await page.getByTestId('recheck-close').click();
     await expect(page.getByTestId('recheck-stale-banner')).toBeVisible();
   });
 
@@ -109,6 +109,7 @@ test.describe('@smoke re-check prompt for old projects', () => {
     await bootPro(page);
     await page.route(NOTICE_CHUNK, route => route.abort());
     expect(await page.evaluate(f => window.__stabileoActions.loadProject(f), oldProject(1, 'frame'))).toBe(true);
+    await openNotice(page);
     await expect(page.getByTestId('recheck-reload')).toBeVisible();
     const before = await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot);
     await page.evaluate(() => {
@@ -118,26 +119,23 @@ test.describe('@smoke re-check prompt for old projects', () => {
     await expect(page.getByTestId('recheck-notice').getByRole('alert')).toBeVisible();
     expect(await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot)).toEqual(before);
     expect((await recheck(page)).stale).toBe(true);
-    await expect(page.getByTestId('recheck-ack')).toBeDisabled();
   });
 
-  test('a steel project lists the CIRSOC 301 tension change; the notice holds until acknowledged', async ({ pro: page }) => {
+  test('a steel project lists the CIRSOC 301 tension change; it opens from the strip, closes with Escape, and the results stay stale', async ({ pro: page }) => {
     expect(await page.evaluate((f) => window.__stabileoActions.loadProject(f), oldProject(1, 'frame'))).toBe(true);
+    await openNotice(page);
     const notice = page.getByTestId('recheck-notice');
     await expect(notice).toBeVisible();
     await expect(notice.locator('[data-change-id="cirsoc301-tension-needs-connection"]')).toBeVisible();
     await expect(notice.locator('[data-change-id="cirsoc201-strain-compatibility"]')).toHaveCount(0);
 
-    // Escape does not dismiss it, and neither button works before the box is ticked.
     await page.keyboard.press('Escape');
-    await expect(notice).toBeVisible();
-    await expect(page.getByTestId('recheck-later')).toBeDisabled();
-    await expect(page.getByTestId('recheck-rerun')).toBeDisabled();
-
-    await page.getByTestId('recheck-ack').check();
-    await page.getByTestId('recheck-later').click();
     await expect(notice).toBeHidden();
-    // Acknowledged, not re-run: still stale, and the banner says so.
+    await openNotice(page);
+
+    await page.getByTestId('recheck-close').click();
+    await expect(notice).toBeHidden();
+    // Read, not re-run: still stale, and the banner says so.
     await expect(page.getByTestId('recheck-stale-banner')).toBeVisible();
     expect((await recheck(page)).stale).toBe(true);
     expect((await page.evaluate(() => window.__stabileo.resultProvenance()) as { stale: boolean }).stale).toBe(true);
@@ -151,15 +149,73 @@ test.describe('@smoke re-check prompt for old projects', () => {
 
   test('a concrete project is told about CIRSOC 201, not about steel tension', async ({ pro: page }) => {
     expect(await page.evaluate((f) => window.__stabileoActions.loadProject(f), oldProject(2, 'frame'))).toBe(true);
+    await openNotice(page);
     const notice = page.getByTestId('recheck-notice');
     await expect(notice).toBeVisible();
     await expect(notice.locator('[data-change-id="cirsoc201-strain-compatibility"]')).toBeVisible();
     await expect(notice.locator('[data-change-id="cirsoc301-tension-needs-connection"]')).toHaveCount(0);
     // Re-run from the notice itself.
-    await page.getByTestId('recheck-ack').check();
     await page.getByTestId('recheck-rerun').click();
     await expect(notice).toBeHidden();
     await expect.poll(async () => (await recheck(page)).stale, { timeout: 45_000 }).toBe(false);
+  });
+
+  test('the strip closes for its project only, and after a solve it stays as a note until it is closed', async ({ pro: page }) => {
+    const strip = page.getByTestId('recheck-stale-banner');
+    const close = page.getByTestId('recheck-banner-dismiss').or(page.getByTestId('containment-dismiss')).first();
+    const open = async () => expect(await page.evaluate((f) => window.__stabileoActions.loadProject(f), oldProject(1, 'frame'))).toBe(true);
+    await open();
+    await expect(strip).toBeVisible();
+    await close.click();
+    await expect(strip).toHaveCount(0);
+    expect((await recheck(page)).stale).toBe(true);
+
+    await open();
+    await expect(strip).toBeVisible();
+    await page.getByTestId('recheck-banner-rerun').click();
+    await expect.poll(async () => (await recheck(page)).stale, { timeout: 45_000 }).toBe(false);
+    await expect(strip).toContainText('came from an older version');
+    await expect(page.getByTestId('recheck-banner-rerun')).toHaveCount(0);
+    await expect(page.getByTestId('recheck-notice')).toHaveCount(0);
+    await close.click();
+    await expect(strip).toHaveCount(0);
+    expect((await recheck(page)).noticeOpen).toBe(false);
+  });
+
+  test('a strip that was closed stays closed when its project is shown again after another one', async ({ pro: page }) => {
+    const strip = page.getByTestId('recheck-stale-banner');
+    const close = page.getByTestId('recheck-banner-dismiss').or(page.getByTestId('containment-dismiss')).first();
+    const open = async (id: string) => {
+      const f = oldProject(1, 'frame');
+      (f.snapshot as Record<string, unknown>).solvedWith = { id, resultsVersion: 1, analyses: ['linear'] };
+      expect(await page.evaluate((x) => window.__stabileoActions.loadProject(x), f)).toBe(true);
+      await expect.poll(async () => (await recheck(page)).pending).toBe(false);
+    };
+    await open('first');
+    await expect(strip).toBeVisible();
+    await close.click();
+    await expect(strip).toHaveCount(0);
+    await open('second');
+    await expect(strip).toBeVisible();
+    await close.click();
+    await expect(strip).toHaveCount(0);
+    await open('first');
+    await expect(strip).toHaveCount(0);
+    expect((await recheck(page)).stale).toBe(true);
+  });
+
+  test('on the notices board, the note left after a solve does not say the results are out of date', async ({ page }) => {
+    await page.goto('/app?e2e=1');
+    expect(await page.evaluate((f) => window.__stabileoActions.loadProject(f), oldProject(1, 'frame'))).toBe(true);
+    const headline = page.getByTestId('containment-headline');
+    await expect(headline).toContainText('Results out of date');
+    await page.getByTestId('recheck-banner-rerun').click();
+    await expect.poll(async () => (await recheck(page)).stale, { timeout: 45_000 }).toBe(false);
+    await expect(page.getByTestId('recheck-stale-banner')).toContainText('came from an older version');
+    await expect(headline).not.toContainText('out of date');
+    await page.getByTestId('containment-dismiss').click();
+    await expect(page.getByTestId('recheck-stale-banner')).toHaveCount(0);
+    expect((await recheck(page)).noticeOpen).toBe(false);
   });
 
   test('a project stamped with this version opens silently', async ({ pro: page }) => {
@@ -243,7 +299,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 820, height: 1180
       await expect(page.getByTestId('recheck-stale-banner')).toHaveCount(0);
     });
 
-    test('pending: after a moment it says it is checking, with every action held', async ({ pro: page }) => {
+    test('pending: nothing covers the project while its changes load, then the strip offers them', async ({ pro: page }) => {
       await page.setViewportSize(viewport);
       let release!: () => void;
       const held = new Promise<void>(r => { release = r; });
@@ -251,34 +307,30 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 820, height: 1180
       await page.evaluate(watchNotice);
       try {
         expect(await page.evaluate(x => window.__stabileoActions.loadProject(x), oldProject(1, 'frame'))).toBe(true);
-        await expect(page.locator('#rc-title')).toHaveText(CHECKING);
+        await page.waitForTimeout(1000);
         const r = await recheck(page);
         expect(r.pending).toBe(true);
         expect(r.stale).toBe(true);
-        for (const id of ['recheck-ack', 'recheck-later', 'recheck-rerun']) await expect(page.getByTestId(id)).toBeDisabled();
+        await expect(page.getByTestId('recheck-overlay')).toHaveCount(0);
         await expect(page.getByTestId('recheck-stale-banner')).toHaveCount(0);
       } finally {
         release();
       }
+      await openNotice(page);
       await expect(page.locator(`[data-change-id="${STEEL_CHANGE}"]`)).toBeVisible();
       await expect(page.locator('#rc-title')).toHaveText(CHANGED);
-      await expect(page.getByTestId('recheck-ack')).toBeEnabled();
-      expect(new Set(await titlesSeen(page))).toEqual(new Set([CHECKING, CHANGED]));
+      expect(new Set(await titlesSeen(page))).toEqual(new Set([CHANGED]));
     });
 
-    test('a change applies: it holds until acknowledged, stays stale, and reopening the file shows it again', async ({ pro: page }) => {
+    test('a change applies: it opens from the strip, stays stale, and the strip is back when the file is opened again', async ({ pro: page }) => {
       await page.setViewportSize(viewport);
       const f = oldProject(1, 'frame');
       expect(await page.evaluate(x => window.__stabileoActions.loadProject(x), f)).toBe(true);
+      await openNotice(page);
       const notice = page.getByTestId('recheck-notice');
       await expect(notice.locator(`[data-change-id="${STEEL_CHANGE}"]`)).toBeVisible();
       expect((await assessed(page)).noticeOpen).toBe(true);
-      await page.keyboard.press('Escape');
-      await expect(notice).toBeVisible();
-      await expect(page.getByTestId('recheck-later')).toBeDisabled();
-      await expect(page.getByTestId('recheck-rerun')).toBeDisabled();
-      await page.getByTestId('recheck-ack').check();
-      await page.getByTestId('recheck-later').click();
+      await page.getByTestId('recheck-close').click();
       await expect(notice).toBeHidden();
       await expect(page.getByTestId('recheck-stale-banner')).toBeVisible();
       const acknowledged = await recheck(page);
@@ -286,31 +338,29 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 820, height: 1180
       expect(acknowledged.stale).toBe(true);
 
       expect(await page.evaluate(x => window.__stabileoActions.loadProject(x), f)).toBe(true);
+      await openNotice(page);
       await expect(notice.locator(`[data-change-id="${STEEL_CHANGE}"]`)).toBeVisible();
-      await expect(page.getByTestId('recheck-ack')).not.toBeChecked();
-      await expect(page.getByTestId('recheck-later')).toBeDisabled();
       expect((await recheck(page)).noticeOpen).toBe(true);
     });
 
-    test('the change list fails to load: it says so at once, Retry keeps it open, and reloading brings the changes', async ({ page }) => {
+    test('the change list fails to load: the strip says so, Retry keeps it open, and reloading brings the changes', async ({ page }) => {
       await bootPro(page);
       await page.setViewportSize(viewport);
       await page.route(NOTICE_CHUNK, route => route.abort());
       expect(await page.evaluate(x => window.__stabileoActions.loadProject(x), oldProject(1, 'frame'))).toBe(true);
+      await openNotice(page);
       await expect(page.getByTestId('recheck-retry')).toBeVisible();
       await expect(page.locator('#rc-title')).toHaveText(CHECKING);
-      await expect(page.getByTestId('recheck-ack')).toBeDisabled();
       expect((await recheck(page)).stale).toBe(true);
       await page.getByTestId('recheck-retry').click();
       await expect(page.getByTestId('recheck-retry')).toBeVisible();
-      await expect(page.getByTestId('recheck-ack')).toBeDisabled();
       expect((await recheck(page)).noticeOpen).toBe(true);
       await page.unroute(NOTICE_CHUNK);
       await Promise.all([page.waitForEvent('load'), page.getByTestId('recheck-reload').click()]);
+      await openNotice(page);
       await expect(page.locator(`[data-change-id="${STEEL_CHANGE}"]`)).toBeVisible();
       await expect(page.locator('#rc-title')).toHaveText(CHANGED);
-      await page.getByTestId('recheck-ack').check();
-      await page.getByTestId('recheck-later').click();
+      await page.getByTestId('recheck-close').click();
       await expect(page.getByTestId('recheck-notice')).toBeHidden();
       await expect(page.getByTestId('recheck-stale-banner')).toBeVisible();
     });
@@ -376,16 +426,14 @@ for (const width of [390, 810]) {
 
       test('keeps controls visible above a scrolling history and sizes touch targets', async ({ pro: page }) => {
         expect(await page.evaluate(f => window.__stabileoActions.loadProject(f), oldProject(1, 'frame'))).toBe(true);
-        await expect(page.getByTestId('recheck-ack')).toBeEnabled();
+        await openNotice(page);
         const notice = page.getByTestId('recheck-notice');
-        // bootPro opens the design desk. The notice must own the modal top layer
+        // bootPro opens the design desk. What changed must own the modal top layer
         // even if another navigation request opens that workspace while it is pending.
         await page.evaluate(() => window.__stabileoActions.openDesignTab());
         await expect(page.getByTestId('recheck-overlay')).toHaveJSProperty('open', true);
         expect(await page.getByTestId('recheck-overlay').evaluate(el => el.matches(':modal'))).toBe(true);
-        await page.keyboard.press('Escape');
-        await expect(notice).toBeVisible();
-        expect(await page.getByTestId('recheck-ack').evaluate(el => {
+        expect(await page.getByTestId('recheck-close').evaluate(el => {
           const r = el.getBoundingClientRect();
           return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el;
         })).toBe(true);
@@ -398,17 +446,16 @@ for (const width of [390, 810]) {
         await list.evaluate(el => { el.scrollTop = el.scrollHeight; });
         expect(await footer.boundingBox()).toEqual(before);
         expect(await notice.evaluate(el => el.scrollHeight <= el.clientHeight)).toBe(true);
-        for (const selector of ['.rc-item-text', '.rc-area', '.rc-link', '.rc-stale', '.rc-ack', '.rc-btn']) {
+        for (const selector of ['.rc-item-text', '.rc-area', '.rc-link', '.rc-stale', '.rc-btn']) {
           expect(await notice.locator(selector).first().evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(12);
         }
-        for (const selector of ['.rc-link', '.rc-ack', '.rc-btn']) {
+        for (const selector of ['.rc-link', '.rc-btn']) {
           for (const target of await notice.locator(selector).all()) {
             expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
           }
         }
         expect(await notice.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
-        await page.getByTestId('recheck-ack').check();
-        await page.getByTestId('recheck-later').click();
+        await page.getByTestId('recheck-close').click();
         const banner = page.getByTestId('recheck-stale-banner');
         await expect(banner).toBeInViewport({ ratio: 1 });
         expect(await banner.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
@@ -424,6 +471,7 @@ for (const width of [390, 810]) {
         await bootPro(page, appLocale);
         await page.route(NOTICE_CHUNK, route => route.abort());
         expect(await page.evaluate(f => window.__stabileoActions.loadProject(f), oldProject(1, 'frame'))).toBe(true);
+        await openNotice(page);
         await expect(page.getByTestId('recheck-reload')).toBeVisible();
         for (const button of await page.getByTestId('recheck-notice').getByRole('button').all()) {
           expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -440,15 +488,15 @@ for (const viewport of [{ width: 390, height: 667 }, { width: 844, height: 390 }
     test.describe(`@smoke re-check notice on a short screen ${viewport.width}x${viewport.height} ${locale}`, () => {
       test.use({ viewport, appLocale: locale });
 
-      test('shows the change list and reaches the acknowledgement and actions inside the notice', async ({ pro: page }) => {
+      test('shows the change list and reaches the actions inside the notice', async ({ pro: page }) => {
         expect(await page.evaluate(f => window.__stabileoActions.loadProject(f), oldProject(1, 'frame'))).toBe(true);
-        await expect(page.getByTestId('recheck-ack')).toBeEnabled();
+        await openNotice(page);
         const notice = page.getByTestId('recheck-notice');
         await expect(notice).toBeInViewport({ ratio: 1 });
         expect(await notice.evaluate(el => getComputedStyle(el).overflowY)).toBe('auto');
         expect(await page.getByTestId('recheck-changes').evaluate(el => el.clientHeight)).toBeGreaterThanOrEqual(64);
         expect(await notice.evaluate(el => [el, el.querySelector('.rc-list')!].filter(s => s.scrollHeight > s.clientHeight && getComputedStyle(s).overflowY === 'auto').length)).toBeLessThanOrEqual(1);
-        for (const target of [page.getByTestId('recheck-ack'), page.getByTestId('recheck-later'), page.getByTestId('recheck-rerun')]) {
+        for (const target of [page.getByTestId('recheck-close'), page.getByTestId('recheck-rerun')]) {
           const placement = () => target.evaluate(el => {
             const r = el.getBoundingClientRect();
             const container = el.closest<HTMLElement>('.rc')!;
@@ -467,8 +515,6 @@ for (const viewport of [{ width: 390, height: 667 }, { width: 844, height: 390 }
           })).toBe(true);
         }
         expect(await notice.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
-        await page.getByTestId('recheck-ack').check();
-        await expect(page.getByTestId('recheck-later')).toBeEnabled();
       });
     });
   }
@@ -481,6 +527,7 @@ for (const viewport of [{ width: 390, height: 667 }, { width: 810, height: 390 }
       await bootPro(page, locale);
       await page.route(NOTICE_CHUNK, route => route.abort());
       expect(await page.evaluate(f => window.__stabileoActions.loadProject(f), oldProject(1, 'frame'))).toBe(true);
+      await openNotice(page);
       const notice = page.getByTestId('recheck-notice');
       await expect(page.getByTestId('recheck-reload')).toBeVisible();
       await page.evaluate(() => {
@@ -535,7 +582,7 @@ for (const viewport of [{ width: 390, height: 667 }, { width: 810, height: 390 }
       }
 
       const buttons = notice.getByRole('button');
-      expect(await buttons.count()).toBe(5); // Three recovery actions and two footer actions.
+      expect(await buttons.count()).toBe(6); // Three recovery actions, two footer actions and the close button.
       for (const button of await buttons.all()) {
         await reachInsideNotice(button);
         await expect(button).toBeVisible();
@@ -563,7 +610,6 @@ for (const viewport of [{ width: 390, height: 667 }, { width: 810, height: 390 }
       }
       expect(await notice.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-      await expect(page.getByTestId('recheck-ack')).toBeDisabled();
     });
   }
 }
@@ -574,6 +620,7 @@ for (const width of [390, 810]) {
     await bootPro(page);
     await page.route(NOTICE_CHUNK, route => route.abort());
     expect(await page.evaluate(f => window.__stabileoActions.loadProject(f), oldProject(1, 'frame'))).toBe(true);
+    await openNotice(page);
     await expect(page.getByTestId('recheck-backup')).toBeVisible();
     const before = await page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot);
     await page.evaluate(() => {
@@ -602,7 +649,6 @@ for (const width of [390, 810]) {
     const active = session.tabs.find((tab: { id: string }) => tab.id === session.activeTabId);
     expect(active.modelSnapshot).toEqual(before);
     expect(active.modelSnapshot.pendingRecheckNotice.stamp.resultsVersion).toBe(0);
-    await expect(page.getByTestId('recheck-ack')).toBeDisabled();
     await expect(page.getByTestId('recheck-notice')).toBeVisible();
   });
 }

@@ -34,7 +34,7 @@ export function frameAndTitleBlock(g: FormatGeometry, d: TitleBlockData, label: 
   const lab = (x: number, y: number, k: string): Primitive => tx(x, y, label(k), 1.6);
   out.push(tx(b.x0 + 3, b.y0 + 49, d.office ?? '', 3));
   out.push(lab(b.x0 + 3, b.y0 + 42.5, 'sheet.tb.project'), tx(b.x0 + 3, b.y0 + 37.5, [d.project, d.jobNumber && `(${d.jobNumber})`].filter(Boolean).join(' '), 3));
-  if (d.lines?.length) d.lines.slice(0, 3).forEach((l, i) => out.push(tx(b.x0 + 100, b.y0 + 52 - i * 4.5, l, 1.8)));
+  if (d.lines?.length) d.lines.slice(0, 3).forEach((l, i) => out.push(tx(b.x0 + 100, b.y0 + 53 - i * 3, l, 1.8)));
   else out.push(tx(b.x0 + 100, b.y0 + 42.5, [d.client, d.site].filter(Boolean).join(' · '), 2));
   out.push(lab(b.x0 + 3, b.y0 + 30.5, 'sheet.tb.sheet'), tx(b.x0 + 3, b.y0 + 23.5, d.sheetTitle, 2.8));
   out.push(lab(mid + 3, b.y0 + 30.5, 'sheet.tb.number'), tx(mid + 3, b.y0 + 23.5, d.sheetNumber, 4));

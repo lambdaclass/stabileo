@@ -174,6 +174,8 @@ snow loads before re-solving.
 | [SA-2026-145](SA-2026-145-colour-map-2d-member-ends.md) | The 2D colour map read each member at its two ends only | High | — | [#3164](https://github.com/lambdaclass/stabileo/pull/3164) | the next release after 0.6.4 | Published 2026-12-29 |
 | [SA-2026-146](SA-2026-146-member-stress-turned-or-asymmetric-sections.md) | Member stresses shown wrong, most often too small, in turned or asymmetric sections | Critical | — | [#3170](https://github.com/lambdaclass/stabileo/pull/3170) | the next release after 0.6.4 | Published 2026-12-29 |
 | [SA-2026-147](SA-2026-147-wall-in-plane-moment.md) | In-plane moment of concrete walls and lintels too small | Critical | — | [#3145](https://github.com/lambdaclass/stabileo/pull/3145) | the next release after 0.6.4 | Published 2026-12-29 |
+| [SA-2026-148](SA-2026-148-columns-bent-about-both-axes.md) | Columns bent about both axes under NBR 6118 and IS 456 were given too much capacity (up to 12 % to C50, 29 % at C70) | Critical | — | [#3178](https://github.com/lambdaclass/stabileo/pull/3178) | the next release after 0.6.4 | Published 2026-12-29 |
+| [SA-2026-150](SA-2026-150-supports-off-their-nodes.md) | Beam anchorage at edge columns read too long, and columns turned on the plans | Critical | — | [#3175](https://github.com/lambdaclass/stabileo/pull/3175) | the next release after 0.6.4 | Published 2026-12-29 |
 
 Fixed in 0.6.2 by [#2258](https://github.com/lambdaclass/stabileo/pull/2258): [SA-2026-084](../results-changes/2026-11-fillet-weld-physical-runs.md) (#2243, effective length of a subdivided end-loaded weld) and [SA-2026-085](../results-changes/2026-11-fillet-weld-physical-runs.md) (#2244, effective leg of a short weld).
 

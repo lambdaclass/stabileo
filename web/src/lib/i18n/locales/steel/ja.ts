@@ -344,6 +344,7 @@ const steelJa: Translations = {
   "steel.grades.region.IN": "インド",
   "steel.grades.region.JP": "日本",
   "steel.grades.region.CN": "中国",
+  "steel.grades.region.CL": "チリ",
   "steel.grades.region.ZA": "南アフリカ",
   "steel.grades.noAuthority": "金属の設計基準がありません。選択はモデルを定義するだけで、検定は行いません。",
   "generator.assume.wallBracingPinnedOuterChordPlane": "壁ブレース: ブレースされるスパンで、各柱の外側の弦材の面内に両端ピンの X 形ブレースを入れます。これが柱列に長手方向の拘束を与える要素です。接合部は設計されません。",

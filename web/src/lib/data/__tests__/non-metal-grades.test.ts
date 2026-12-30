@@ -85,7 +85,7 @@ describe('strength classes are named differently and are not interchangeable', (
   });
 
   it('covers all four regions', () => {
-    expect(new Set(CONCRETE.map((c) => c.region))).toEqual(new Set(['AR', 'EU', 'US', 'BR', 'IN']));
+    expect(new Set(CONCRETE.map((c) => c.region))).toEqual(new Set(['AR', 'EU', 'US', 'BR', 'IN', 'VN']));
     expect(concreteCodes().length).toBeGreaterThanOrEqual(4);
   });
 });

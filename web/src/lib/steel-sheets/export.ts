@@ -69,7 +69,7 @@ function orderTable(pieces: readonly SheetPiece[], settings: OrderSettings, t: T
  * The whole sheet in one workbook: a sheet per family with pieces, the cut list with each mark's
  * state, and the order by profile. Numbers in SI with a point, as the CSVs.
  */
-export function steelSheetsWorkbook(pieces: readonly SheetPiece[], proposals: ReadonlyMap<string, Proposal | null>, list: CutList, settings: OrderSettings, t: T, state: (v: CutMark['verdict']) => string, vibration?: Table): WorkbookSheet[] {
+export function steelSheetsWorkbook(pieces: readonly SheetPiece[], proposals: ReadonlyMap<string, Proposal | null>, list: CutList, settings: OrderSettings, t: T, state: (v: CutMark['verdict']) => string, vibration?: Table, fatigue?: Table): WorkbookSheet[] {
   const sheet = (name: string, x: Table): WorkbookSheet => ({ name: name.slice(0, 31), rows: [x.header, ...x.rows.map((r) => r.map((c) => (typeof c === 'string' ? safeText(c) : c)))] });
   const roles: SteelRole[] = ['column', 'beam', 'brace'];
   return [
@@ -77,5 +77,6 @@ export function steelSheetsWorkbook(pieces: readonly SheetPiece[], proposals: Re
     sheet(t('steelSheet.tab.cut'), cutListTable(list, t, state)),
     sheet(t('steelSheet.order.title'), orderTable(pieces, settings, t)),
     ...(vibration?.rows.length ? [sheet(t('vib.title'), vibration)] : []),
+    ...(fatigue?.rows.length ? [sheet(t('fat.title'), fatigue)] : []),
   ];
 }

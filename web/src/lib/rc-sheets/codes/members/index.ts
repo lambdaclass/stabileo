@@ -11,6 +11,7 @@ const LOADERS = {
   'ts500-2000': async () => (await import('./ts500')).ts500Members,
   'is456-2000': async () => (await import('./is456')).is456Members,
   'nbr6118-2023': async () => (await import('./nbr6118')).nbr6118Members,
+  'tcvn5574-2018': async () => (await import('./tcvn5574')).tcvn5574Members,
 } satisfies Partial<Record<SheetCode, () => Promise<MemberRules>>>;
 
 /** The codes with single-member rules; the sheets may offer more. */

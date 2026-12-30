@@ -114,9 +114,9 @@ test.describe('@smoke project codes by country', () => {
 
   test.describe('Vietnam', () => {
     test.use({ appCountry: 'VN' });
-    test('TCVN 2737 for the loads, wind and combinations and TCVN 9386-1 for the earthquake', async ({ pro: page }) => {
+    test('TCVN 2737 for the loads, wind and combinations, TCVN 9386-1 for the earthquake and TCVN 5574 for concrete', async ({ pro: page }) => {
       await openRegulations(page);
-      for (const [role, id] of Object.entries({ basis: 'tcvn2737-basis', loads: 'tcvn2737-loads', wind: 'tcvn2737-wind', seismic: 'tcvn9386-seismic' })) {
+      for (const [role, id] of Object.entries({ basis: 'tcvn2737-basis', loads: 'tcvn2737-loads', wind: 'tcvn2737-wind', seismic: 'tcvn9386-seismic', concrete: 'tcvn5574-2018' })) {
         await expect(picked(page, role), role).toHaveValue(id);
       }
     });

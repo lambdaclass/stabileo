@@ -8,6 +8,7 @@ import { meshArea } from '../../bars';
 import { EC2_SET, matOf } from '../basis';
 import { crackedSteelStress } from '../beam-checks';
 import { makeSlabRow } from '../slab-row';
+import { noArrangement, resizeHints, rowNeeds } from '../../../store/rc-sheets-resize';
 
 const f = makeFmt('.');
 const ctx = { mat: { fc: 25, fy: 500 }, cover: 0.025, diameters: [6, 8, 10, 12, 16, 20] };
@@ -177,5 +178,44 @@ describe('EC2 slab crack control reads every face from its own quasi-permanent m
     expect(crackOf(r, 'topX')).toMatchObject({ noService: true, sigma: 0 });
     expect(crackOf(r, 'bottomX')).toMatchObject({ noService: true, sigma: 0 });
     expect(r.status).toBe('fail');
+  });
+});
+
+describe('an EC2 slab whose cracks cannot be read says what it needs', () => {
+  const failed = (r: ReturnType<typeof row>) => r.verifications.filter((v) => !v.ok).map((v) => v.label);
+  const NO_SERVICE = ['rcSheets.ec2.v.crackNoService'];
+
+  it('as its only failure, not as cracks too wide nor as having no reinforcement', () => {
+    const none = row(slab(), ctx, undefined, f);
+    const roof = row(slab({ service: { ...service(0, 0), names: { dead: '', live: '', roof: 'Lr' }, unsolved: true } }), ctx, undefined, f);
+    for (const [r, need] of [[none, 'rcSheets.status.needsCases'], [roof, 'rcSheets.status.needsRoofService']] as const) {
+      expect(r.status).toBe('fail');
+      expect(failed(r)).toEqual(NO_SERVICE);
+      expect(rowNeeds(r)).toBe(need);
+      expect(noArrangement(r)).toBe(false);
+      expect(resizeHints(r)).toEqual([]);
+    }
+  });
+
+  it('as the face left unread, not as cases to solve, where they are solved or the slab is on the ground', () => {
+    const root: ServiceSpan = { ...service(18, 0, 'topX'), strip: { face: 'topX', reference: 'root' } };
+    const cantilever = row(slab({ service: root, m: { bottomX: { value: 30 }, bottomY: { value: 0 }, topX: { value: 60 }, topY: { value: 0 } } }), ctx, undefined, f);
+    const onGround = row(slab({ service: service(18, 10), serviceOff: true }), ctx, undefined, f);
+    for (const r of [cantilever, onGround]) {
+      expect(r.status).toBe('fail');
+      expect(failed(r)).toEqual(NO_SERVICE);
+      expect(rowNeeds(r)).toBe('rcSheets.ec2.v.crackNoService');
+      expect(noArrangement(r)).toBe(false);
+      expect(resizeHints(r)).toEqual([]);
+    }
+  });
+
+  it('beside the cracks of a face that can be read, which still fail', () => {
+    const root: ServiceSpan = { ...service(60, 0, 'topX'), strip: { face: 'topX', reference: 'root' } };
+    const thin = { bottomX: mesh(12, 0.1), bottomY: mesh(8, 0.25), topX: mesh(20, 0.3), topY: mesh(0, 0) };
+    const r = row(slab({ service: root, m: { bottomX: { value: 30 }, bottomY: { value: 0 }, topX: { value: 60 }, topY: { value: 0 } } }), ctx, thin, f);
+    expect(failed(r)).toContain('rcSheets.ec2.v.crackNoService');
+    expect(failed(r)).toContain('rcSheets.ec2.v.crack');
+    expect(rowNeeds(r)).toBeNull();
   });
 });

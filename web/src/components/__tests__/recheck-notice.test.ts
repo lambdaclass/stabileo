@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { render } from 'svelte/server';
 import RecheckNotice from '../RecheckNotice.svelte';
 import { recheckStore } from '../../lib/store/recheck.svelte';
-import { t, setLocale } from '../../lib/i18n';
+import { t, tp, setLocale } from '../../lib/i18n';
 import { OFFERED_LOCALES } from '../../lib/i18n/offered';
 
 function htmlText(value: string): string {
@@ -17,7 +17,7 @@ vi.mock('../../lib/actions/recheck', () => ({
 
 afterEach(() => { vi.restoreAllMocks(); recheckStore.reset(); setLocale('en'); });
 
-it('shows nothing during the first moments of the check, then the changes, without changing the project stamp', async () => {
+it('opens nothing over the project: a strip once checked, and the changes when asked for, without changing the project stamp', async () => {
   const project = {
     analysisMode: 'pro',
     materials: [[1, { id: 1, e: 200000, fy: 250 }]],
@@ -34,9 +34,14 @@ it('shows nothing during the first moments of the check, then the changes, witho
   await vi.waitFor(() => expect(recheckStore.pending).toBe(false));
   const changes = recheckStore.assessment!.changes;
   expect(changes.map(c => c.id)).toContain('cirsoc301-tension-needs-connection');
+  const strip = render(RecheckNotice).body;
+  expect(strip).not.toContain('data-testid="recheck-overlay"');
+  expect(strip).toContain('data-testid="recheck-stale-banner"');
+  expect(strip).toContain('data-testid="recheck-banner-rerun"');
+  recheckStore.review();
   const loaded = render(RecheckNotice).body;
   // Native dialog is required: aria-modal on a div cannot outrank the mobile desk.
-  expect(loaded).toMatch(/<dialog[^>]*role="alertdialog"[^>]*data-testid="recheck-overlay"/);
+  expect(loaded).toMatch(/<dialog[^>]*role="dialog"[^>]*data-testid="recheck-overlay"/);
   expect(loaded).toContain(t('recheck.title'));
   expect(loaded).not.toContain(t('recheck.checkingTitle'));
   for (const change of changes) {
@@ -57,6 +62,7 @@ it('says the generated loads are older when the project was solved in this build
     solvedWith: { ...recheckStore.capture(), analyses: ['linear'] },
   })));
   await vi.waitFor(() => expect(recheckStore.pending).toBe(false));
+  recheckStore.review();
   const html = render(RecheckNotice).body;
   expect(html).toContain('data-change-id="generated-area-loads-headroom"');
   expect(html).toContain(t('recheck.introLoads').split('{to}')[0]!);
@@ -78,6 +84,7 @@ it('offers both actions when a notice mixes generated-load and solve changes', a
   const ids = recheckStore.assessment!.changes.map((c) => c.id);
   expect(ids).toContain('generated-area-loads-headroom');
   expect(ids).toContain('cirsoc301-tension-needs-connection');
+  recheckStore.review();
   const html = render(RecheckNotice).body;
   expect(html).toContain('data-testid="recheck-regenerate"');
   expect(html).toContain('data-testid="recheck-rerun"');
@@ -95,6 +102,7 @@ it.each(OFFERED_LOCALES.filter((l) => l !== 'en'))('shows the complete result-ch
   await vi.waitFor(() => expect(recheckStore.pending).toBe(false));
   const changes = recheckStore.assessment!.changes;
   expect(changes.map(c => c.id)).toContain('cirsoc301-tension-needs-connection');
+  recheckStore.review();
   const html = render(RecheckNotice).body;
   for (const change of changes) {
     const title = change.title[locale], explanation = change.explanation[locale];
@@ -117,12 +125,14 @@ it('does not claim results changed when the change list could not be loaded', ()
   vi.spyOn(recheckStore, 'pending', 'get').mockReturnValue(true);
   vi.spyOn(recheckStore, 'noticeOpen', 'get').mockReturnValue(true);
   vi.spyOn(recheckStore, 'assessment', 'get').mockReturnValue({ solvedVersion: 1, currentVersion: 2, older: true, newer: false, changes: [], advisories: [], maybe: [] });
+  expect(render(RecheckNotice).body, 'the strip says so').toContain(t('recheck.loadFailed'));
+  recheckStore.review();
   const html = render(RecheckNotice).body;
   expect(html).toContain('data-testid="recheck-overlay"');
   expect(html).toContain(t('recheck.checkingTitle'));
   expect(html).toContain(t('recheck.loadFailed'));
   expect(html).not.toContain(t('recheck.title'));
-  expect(html).toMatch(/<button[^>]*disabled[^>]*data-testid="recheck-later"/);
+  expect(html).toMatch(/<button[^>]*disabled[^>]*data-testid="recheck-rerun"/);
 });
 
 
@@ -131,6 +141,7 @@ it('known wrong result: #2099 — renders a complete English snow notice when Hu
   const { i18n } = await import('../../lib/i18n');
   const entry = RESULT_CHANGES.changes.find(c => c.id === 'snow-roof-step')!;
   vi.stubGlobal('__PUBLIC_FEATURES__', { ...__PUBLIC_FEATURES__, research: true });
+  recheckStore.review();
   vi.spyOn(i18n, 'locale', 'get').mockReturnValue('hu');
   vi.spyOn(recheckStore, 'pending', 'get').mockReturnValue(false);
   vi.spyOn(recheckStore, 'noticeOpen', 'get').mockReturnValue(true);
@@ -160,6 +171,7 @@ it('known wrong result: #2233 hand-entered snow still offers regeneration after 
     solvedWith: recheckStore.capture(),
   });
   await recheckStore.retry();
+  recheckStore.review();
   const html = render(RecheckNotice).body;
   for (const id of ['snow-companion-basis', 'snow-combination-validation', 'snow-pair-coverage']) expect(html).toContain(`data-change-id="${id}"`);
   expect(html).toContain('data-testid="recheck-regenerate"');
@@ -169,16 +181,38 @@ it('known wrong result: #2233 hand-entered snow still offers regeneration after 
 it('renders the malformed-input notice for a saved null load', async () => {
   recheckStore.openProject(JSON.parse('{"analysisMode":"2d","loads":[null]}'));
   await vi.waitFor(() => expect(recheckStore.pending).toBe(false));
+  recheckStore.review();
   expect(render(RecheckNotice).body).toContain('data-change-id="malformed-authored-loads"');
 });
 
-it('known wrong result: #1928 published rechecks require reading the notice before deferring or rerunning', async () => {
+it('after a solve in this build the strip still says what the project came through, until it is closed', async () => {
   recheckStore.openProject({ elements: [[1, { type: 'frame' }]] } as never, 'pro');
   await vi.waitFor(() => expect(recheckStore.pending).toBe(false));
+  recheckStore.noteSolved('linear');
+  recheckStore.assessment!.advisories.map((a) => a.analysis).filter((a) => !!a).forEach((a) => recheckStore.noteSolved(a!));
+  expect(recheckStore.stale).toBe(false);
+  expect(recheckStore.noticeOpen).toBe(true);
   const html = render(RecheckNotice).body;
-  expect(html).toContain('data-testid="recheck-ack"');
-  for (const action of ['recheck-later', 'recheck-rerun']) {
-    const button = html.match(new RegExp('<button[^>]*data-testid="' + action + '"[^>]*>'));
-    expect(button?.[0]).toContain('disabled');
-  }
+  const n = recheckStore.assessment!.changes.length + recheckStore.assessment!.advisories.length;
+  expect(html).toContain(tp('recheck.bannerSolved', { n }));
+  expect(html).toContain('data-testid="recheck-banner-details"');
+  expect(html).toContain('data-testid="recheck-banner-dismiss"');
+  expect(html).not.toContain('data-testid="recheck-banner-rerun"');
+  recheckStore.acknowledge();
+  expect(render(RecheckNotice).body).not.toContain('data-testid="recheck-stale-banner"');
+});
+
+it('a stale project keeps its strip after its changes were read, and another project opens with nothing over it', async () => {
+  recheckStore.openProject({ elements: [[1, { type: 'frame' }]] } as never, 'pro');
+  await vi.waitFor(() => expect(recheckStore.pending).toBe(false));
+  recheckStore.review();
+  recheckStore.acknowledge();
+  recheckStore.closeReview();
+  const html = render(RecheckNotice).body;
+  expect(html).toContain('data-testid="recheck-stale-banner"');
+  expect(html).toContain('data-testid="recheck-banner-dismiss"');
+  recheckStore.review();
+  recheckStore.openProject({ elements: [[2, { type: 'frame' }]] } as never, 'pro');
+  await vi.waitFor(() => expect(recheckStore.pending).toBe(false));
+  expect(render(RecheckNotice).body).not.toContain('data-testid="recheck-overlay"');
 });

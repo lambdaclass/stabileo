@@ -36,7 +36,7 @@ export function materialCodes(pro: boolean): MaterialCode[] {
 
 /** The countries the given presets come from, in the order the catalogue lists them. */
 export function materialRegions(presets: readonly MaterialPreset[]): string[] {
-  const order = ['AR', 'EU', 'US', 'BR', 'AU', 'IN', 'JP', 'CN', 'ZA'];
+  const order = ['AR', 'EU', 'US', 'BR', 'AU', 'IN', 'JP', 'CN', 'ZA', 'CL'];
   const present = new Set(presets.map((p) => p.region).filter((r): r is NonNullable<typeof r> => !!r));
   return order.filter((r) => present.has(r as never));
 }
