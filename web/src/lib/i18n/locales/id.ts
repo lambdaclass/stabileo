@@ -19596,7 +19596,7 @@ const id: Translations = {
   'rcSheets.nbr6118.s.basis': 'Kuat rencana',
   'rcSheets.nbr6118.s.block': 'Blok tegangan persegi',
   'rcSheets.nbr6118.s.compatibility': 'Torsi kompatibilitas: dapat diabaikan bila struktur mampu beradaptasi secara plastis (17.5.1.2)',
-  'rcSheets.nbr6118.s.crackOut': 'Lebar retak tidak dihitung di sini; lendutan diperiksa dalam kelompoknya sendiri.',
+  'rcSheets.nbr6118.s.crackOut': 'Lebar retak tidak dihitung: balok tidak memiliki hasil beban layan.',
   'rcSheets.nbr6118.s.curvature': 'Kolom standar dengan kelengkungan pendekatan',
   'rcSheets.nbr6118.s.deflLive': 'Lendutan akibat beban hidup',
   'rcSheets.nbr6118.s.deflTotal': 'Lendutan total, kombinasi kuasi permanen',

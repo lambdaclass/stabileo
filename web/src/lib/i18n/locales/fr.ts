@@ -19255,7 +19255,7 @@ const fr: Translations = {
   "rcSheets.nbr6118.s.basis": "Résistances de calcul",
   "rcSheets.nbr6118.s.block": "Diagramme rectangulaire des contraintes",
   "rcSheets.nbr6118.s.compatibility": "Torsion de compatibilité : elle peut être négligée si la structure peut s'adapter plastiquement (17.5.1.2)",
-  "rcSheets.nbr6118.s.crackOut": "L'ouverture des fissures n'est pas calculée ici ; la flèche est vérifiée dans son propre groupe.",
+  "rcSheets.nbr6118.s.crackOut": "L'ouverture des fissures n'est pas calculée : la poutre n'a pas de résultats de service.",
   "rcSheets.nbr6118.s.curvature": "Poteau modèle à courbure approchée",
   "rcSheets.nbr6118.s.deflLive": "Flèche sous charge d'exploitation",
   "rcSheets.nbr6118.s.deflTotal": "Flèche totale, combinaison quasi permanente",

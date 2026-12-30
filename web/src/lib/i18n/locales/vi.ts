@@ -19596,7 +19596,7 @@ const vi: Translations = {
   'rcSheets.nbr6118.s.basis': 'Cường độ tính toán',
   'rcSheets.nbr6118.s.block': 'Khối ứng suất hình chữ nhật',
   'rcSheets.nbr6118.s.compatibility': 'Xoắn tương thích: có thể bỏ qua nếu kết cấu có khả năng thích ứng dẻo (17.5.1.2)',
-  'rcSheets.nbr6118.s.crackOut': 'Không tính bề rộng vết nứt ở đây; độ võng được kiểm tra trong nhóm riêng.',
+  'rcSheets.nbr6118.s.crackOut': 'Không tính bề rộng vết nứt: dầm không có kết quả ở trạng thái sử dụng.',
   'rcSheets.nbr6118.s.curvature': 'Cột mẫu với độ cong gần đúng',
   'rcSheets.nbr6118.s.deflLive': 'Độ võng do hoạt tải',
   'rcSheets.nbr6118.s.deflTotal': 'Độ võng toàn phần, tổ hợp gần thường xuyên',

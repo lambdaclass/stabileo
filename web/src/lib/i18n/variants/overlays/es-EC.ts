@@ -990,7 +990,6 @@ const overlay: Record<string, string> = {
   "rcSheets.line.noBent.noHogging": "{span}: sin levantadas, ninguno de sus apoyos pide refuerzo superior además de la corrida.",
   "rcSheets.line.noBent.noSagging": "{span}: sin levantadas, el tramo no pide refuerzo inferior además de la corrida.",
   "rcSheets.meshWalls": "Mallar los muros y calcular",
-  "rcSheets.nbr6118.s.crackOut": "El ancho de fisura no se calcula acá; la deflexión se verifica en su propio grupo.",
   "rcSheets.nbr6118.s.deflLive": "Deflexión por carga variable",
   "rcSheets.nbr6118.s.deflTotal": "Deflexión total, combinación casi permanente",
   "rcSheets.nbr6118.s.deflWalls": "Deflexión después de construir las paredes",

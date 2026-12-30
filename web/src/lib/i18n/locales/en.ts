@@ -19419,7 +19419,7 @@ const en: Record<string, string> = {
   "rcSheets.nbr6118.s.basis": "Design strengths",
   "rcSheets.nbr6118.s.block": "Rectangular stress block",
   "rcSheets.nbr6118.s.compatibility": "Compatibility torsion: it may be neglected where the structure can adapt plastically (17.5.1.2)",
-  "rcSheets.nbr6118.s.crackOut": "Crack width is not calculated here; deflection is checked in its own group.",
+  "rcSheets.nbr6118.s.crackOut": "Crack width is not calculated: the beam has no service results.",
   "rcSheets.nbr6118.s.curvature": "Standard column with approximate curvature",
   "rcSheets.nbr6118.s.deflLive": "Live load deflection",
   "rcSheets.nbr6118.s.deflTotal": "Total deflection, quasi-permanent combination",

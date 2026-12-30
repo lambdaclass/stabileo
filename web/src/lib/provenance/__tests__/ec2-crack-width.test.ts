@@ -29,3 +29,11 @@ describe('who is told that the distance between the bars of a beam is checked un
     for (const code of ['en1992-1-1', 'aci318-19', 'nbr6118-2023']) expect(told(code, C25, 'is456-bar-distance')).toBe(false);
   });
 });
+
+describe('who is told that crack widths are calculated under NBR 6118', () => {
+  it('its concrete projects, and no other', () => {
+    expect(told('nbr6118-2023', C25, 'nbr6118-crack-width')).toBe(true);
+    expect(told('nbr6118-2023', S355, 'nbr6118-crack-width')).toBe(false);
+    for (const code of ['en1992-1-1', 'aci318-19', 'is456-2000']) expect(told(code, C25, 'nbr6118-crack-width')).toBe(false);
+  });
+});

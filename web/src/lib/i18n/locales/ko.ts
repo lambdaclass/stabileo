@@ -19596,7 +19596,7 @@ const ko: Translations = {
   'rcSheets.nbr6118.s.basis': '설계 강도',
   'rcSheets.nbr6118.s.block': '직사각형 응력 블록',
   'rcSheets.nbr6118.s.compatibility': '적합 비틀림: 구조물이 소성적으로 적응할 수 있으면 무시할 수 있음 (17.5.1.2)',
-  'rcSheets.nbr6118.s.crackOut': '여기서는 균열 폭을 계산하지 않음; 처짐은 별도 그룹에서 검토함.',
+  'rcSheets.nbr6118.s.crackOut': '균열 폭을 계산하지 않음: 보에 사용하중 결과가 없음.',
   'rcSheets.nbr6118.s.curvature': '근사 곡률법의 표준 기둥',
   'rcSheets.nbr6118.s.deflLive': '활하중 처짐',
   'rcSheets.nbr6118.s.deflTotal': '총 처짐, 준영구 조합',

@@ -19596,7 +19596,7 @@ const pl: Translations = {
   'rcSheets.nbr6118.s.basis': 'Wytrzymałości obliczeniowe',
   'rcSheets.nbr6118.s.block': 'Prostokątny blok naprężeń',
   'rcSheets.nbr6118.s.compatibility': 'Skręcanie zgodności: można je pominąć, jeśli konstrukcja może się plastycznie dostosować (17.5.1.2)',
-  'rcSheets.nbr6118.s.crackOut': 'Szerokość rys nie jest tu obliczana; ugięcie sprawdza się we własnej grupie.',
+  'rcSheets.nbr6118.s.crackOut': 'Szerokość rys nie jest obliczana: belka nie ma wyników dla obciążeń użytkowych.',
   'rcSheets.nbr6118.s.curvature': 'Słup wzorcowy z przybliżoną krzywizną',
   'rcSheets.nbr6118.s.deflLive': 'Ugięcie od obciążenia zmiennego',
   'rcSheets.nbr6118.s.deflTotal': 'Ugięcie całkowite, kombinacja prawie stała',
