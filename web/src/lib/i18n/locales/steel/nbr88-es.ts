@@ -49,6 +49,7 @@ export default nbr88Texts({
   stabUsed: "La verificación lee estos esfuerzos.",
   stabNone: "La verificación lee el análisis actual, sin las fuerzas nocionales de 4.10.7.",
   stabUnstable: "Alguna combinación no tiene equilibrio de segundo orden (NBR 8800, 4.10): no hay esfuerzos con que verificar.",
+  stabAgain: "El acero de este proyecto se verifica con el análisis de estabilidad de la NBR 8800 (4.10), y no hay uno del modelo como está ahora. Se corre al verificar la planilla de acero.",
   crippling: 'Pandeo localizado del alma de la columna',
   webBuckling: 'Pandeo del alma de la columna por compresión',
   baseFriction: 'Fricción bajo la placa',

@@ -49,6 +49,7 @@ export default nbr88Texts({
   stabUsed: "The check reads these forces.",
   stabNone: "The check reads the analysis on hand, without the notional loads of 4.10.7.",
   stabUnstable: "Some combination has no second-order equilibrium (NBR 8800, 4.10): there are no forces to check with.",
+  stabAgain: "The steel of this project is checked with the stability analysis of NBR 8800 (4.10), and there is none for the model as it stands. Verify the steel sheet to run it.",
   crippling: 'Column web crippling',
   webBuckling: 'Column web compression buckling',
   baseFriction: 'Friction under the plate',
