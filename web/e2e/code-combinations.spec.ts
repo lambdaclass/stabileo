@@ -141,6 +141,16 @@ if (BUILD_FEATURES.proRcSheets) test.describe('@smoke The concrete sheets with n
     const said = await states.allTextContents();
     expect(said.some((s) => s.includes('Sin confirmar'))).toBe(true);
     expect(said.filter((s) => /^\s*(Verifica|Holgada)/.test(s))).toEqual([]);
+    const drawn = await ws.getByTestId('rc-level-map').locator('[data-testid="rc-map-item"]').evaluateAll((items) => items.map((i) => i.getAttribute('aria-label') ?? ''));
+    expect(drawn.some((s) => s.endsWith('Sin confirmar'))).toBe(true);
+    expect(drawn.filter((s) => /· (Verifica|Holgada)$/.test(s))).toEqual([]);
+    await expect(ws.getByTestId('rc-level-map').locator('.st-ok')).toHaveCount(0);
+    await ws.getByTestId('rc-level-map').locator('[data-testid="rc-map-item"][data-family="column"]').first().focus();
+    await expect(ws.getByTestId('rc-map-card')).toContainText(/Sin confirmar|No verifica/);
+    await ws.getByTestId('rc-pane-view').selectOption('frame');
+    await expect(ws.getByTestId('rc-frame-item').first()).toBeAttached();
+    await expect(ws.getByTestId('rc-frame-elevation').locator('.st-ok')).toHaveCount(0);
+    await ws.getByTestId('rc-pane-view').selectOption('plan');
     await ws.getByTestId('rc-tab-schedule').click();
     const file = page.waitForEvent('download');
     await ws.getByTestId('rc-bbs-csv').click();

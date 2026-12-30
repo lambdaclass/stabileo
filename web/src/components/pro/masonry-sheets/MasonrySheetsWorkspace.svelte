@@ -1,4 +1,6 @@
 <script lang="ts">
+  import CodeCombinationsNotice from '../CodeCombinationsNotice.svelte';
+  import { heldStatus } from '../../../lib/store/combination-gaps.svelte';
   import { t, tp, i18n } from '../../../lib/i18n';
   import { uiStore } from '../../../lib/store';
   import { fullScreenWorkspace } from '../../../lib/store/fullscreen-workspace.svelte';
@@ -37,6 +39,7 @@
   </header>
   <div class="body">
     <RcTestingNotice />
+    <CodeCombinationsNotice />
     <MasonrySettings />
     {#if reading.kind !== 'read'}<p class="empty" data-testid="masonry-state">{t(`masonrySheet.${reading.kind}`)}</p>
     {:else}
@@ -65,7 +68,7 @@
                 {#if tied}<td class="wide">{d.column ? `${d.wall.columns.length} × ${fmt(d.column.d * 100, 0)} cm · ${d.column.bars} Ø${dia(d.column.barDia)}` : '—'}</td><td class="wide">{d.beam ? `${d.beam.bars} Ø${dia(d.beam.barDia)}` : '—'}</td>{/if}
                 <td class="wide">{[d.horizontal ? `${d.horizontal.bars} Ø${dia(d.horizontal.barDia)} c/${fmt(d.horizontal.s * 100, 0)}` : '', d.vertical ? `Ø${dia(d.vertical.dia)} c/${fmt(d.vertical.s * 100, 0)}` : ''].filter(Boolean).join(' · ') || '—'}</td>
                 <td class="n wide">{fmt(d.shear.demand, 0)}</td><td class="n"><b>{d.ratio === null ? '—' : fmt(d.ratio)}</b></td><td class="wide">{d.governing?.titleKey ? t(d.governing.titleKey) : ''}</td>
-                <td class="st-{st}" data-testid="masonry-row-status">{t(`rcSheets.status.${st}`)}</td>
+                <td class="st-{heldStatus(st)}" data-testid="masonry-row-status">{t(`rcSheets.status.${heldStatus(st)}`)}</td>
               </tr>
               {#if openKey === d.wall.key}<tr><td colspan="10" class="cell"><MasonryWallDetail design={d} storey={read?.sheet.designs.filter((x) => x.wall.storey === d.wall.storey) ?? []} onpick={(key) => (openKey = key)} /></td></tr>{/if}
             {/each}
@@ -96,6 +99,7 @@
   .cell { padding: 0; }
   @media (max-width: 820px) { .walls .wide { display: none; } .walls th, .walls td { padding-inline: 5px; } .walls .cell { padding: 0; } }
   .st-ok { color: var(--st-ok); font-weight: 600; }
+  .st-held { color: var(--st-warn); font-weight: 600; }
   .st-fail, .fail { color: var(--st-danger); font-weight: 600; }
   .st-none { color: var(--st-text-2); }
   .empty, .warn { margin: 0; font-size: 0.78rem; color: var(--st-text-2); }
