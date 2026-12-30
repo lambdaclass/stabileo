@@ -40,6 +40,7 @@ import { DEFAULT_E060_SYSTEM, E060_GRAVITY, E060_JOINT, E060_JOINT_CLAUSES, fram
 import { plasticHeight } from '../rc-sheets/e060-seismic/wall';
 import { softFactor, storeyOf } from '../engine/design/seismic/soft-storey';
 import { hasSeismicLoads, seismicCaseIds, seismicSettings } from './seismic-design.svelte';
+import type { SeismicDesignSettings } from '../model/seismic-design';
 import { DESIGN_OPTION_FLAGS, readDeflectionSettings, type AlternativeOptions, type DeflectionSettings, type DesignOptionFlag, type DesignOptions } from '../rc-sheets/design-options';
 import { defaultLevelName, sortedLevels } from '../model/grid';
 import { computeJointPsiFromModel } from '../engine/codes/argentina/cirsoc201';
