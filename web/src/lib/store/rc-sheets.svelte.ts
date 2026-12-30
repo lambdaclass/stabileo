@@ -242,6 +242,9 @@ export function sheetCode(): SheetCode {
   return codeOf(designData().rcSheets);
 }
 
+/** The seismic settings with the two factors E.060 fixes (21.7.2.1, 21.6.2.2) in place of the project's, when it is the sheets' code. */
+export const capacitySettings = (code: SheetCode = sheetCode()): SeismicDesignSettings => (code === 'e060-2009' ? { ...seismicSettings(), ...E060_JOINT } : seismicSettings());
+
 /** The sheet of a concrete code whose country has no load codes of its own here (Spain, Italy): the load family cannot name it. */
 function designOnlySheet(adapterId: string | null | undefined): SheetCode | undefined {
   const home = jurisdictionOfOption(adapterId ?? '');
@@ -790,7 +793,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
     column.push(columnAt(d, new Map()));
     yield step();
   }
-  const joint = { fc: (r: ColumnRow) => fcOfElements(groupOf(r.key)?.members.elements), beamFc: (b: BeamRow) => fcOfElements(groupOf(b.key)?.members.elements), fy, cover: (r: ColumnRow) => coverOf('column', r.key), beamCover: (b: BeamRow) => coverOf('beam', b.key), settings: e060 ? { ...seismicSettings(), ...E060_JOINT } : seismicSettings(), ...(e060 ? { clauses: E060_JOINT_CLAUSES, effectiveJoint: true } : {}) };
+  const joint = { fc: (r: ColumnRow) => fcOfElements(groupOf(r.key)?.members.elements), beamFc: (b: BeamRow) => fcOfElements(groupOf(b.key)?.members.elements), fy, cover: (r: ColumnRow) => coverOf('column', r.key), beamCover: (b: BeamRow) => coverOf('beam', b.key), settings: capacitySettings(code), ...(e060 ? { clauses: E060_JOINT_CLAUSES, effectiveJoint: true } : {}) };
   if (seismic && special) column = strongColumns(column, beam, joint, (minMn) => { below.clear(); return D.columns.map((d) => columnAt(d, minMn)); });
   const slabBars = slabMeshBars(dd);
   const baseFaces = Object.entries(dd.slabBase ?? {}).filter((x): x is [string, { diameter: number; spacing: number }] => !!x[1]);
