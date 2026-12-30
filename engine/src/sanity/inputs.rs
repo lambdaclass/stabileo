@@ -538,6 +538,8 @@ fn load_path(input: &SanityInput, g: &ModelGeometry, r: &mut Report) {
 /// A node within this fraction of a member's length of its axis, and at least this far from
 /// both ends, lies on its span. Scale-free, so a model drawn in millimetres reads the same.
 const ON_SPAN_TOL: f64 = 1e-3;
+/// Cosine from which two members run along each other: one drawn over the other is not a joint.
+const ALONG: f64 = 0.99;
 
 /// Nodes that lie on a member's span without being one of its ends. The solver connects a member
 /// only at its two end nodes, so a node drawn on it is not connected: what frames into that node
@@ -545,6 +547,9 @@ const ON_SPAN_TOL: f64 = 1e-3;
 /// looked at; a free construction point on a member changes nothing. A node tied to one of the
 /// member's ends by a link (a rigid offset, a constraint) is connected through it: a beam hung
 /// below a slab by an offset has its end on the column's line, linked to the column's node.
+/// So is one a member of its own takes to that end's joint: where an edge column stands off its
+/// node, an edge beam's division falls on the column's line on its way to the node they share.
+/// That joint is read from links between two nodes alone, as a floor's constraint ties it whole.
 fn nodes_on_spans(input: &SanityInput, g: &ModelGeometry, r: &mut Report) {
     if g.members.is_empty() {
         r.skipped(CheckId::Connectivity, SkipReason::NoMembers, "the model has no members", Params::new());
@@ -555,6 +560,16 @@ fn nodes_on_spans(input: &SanityInput, g: &ModelGeometry, r: &mut Report) {
         for w in l.windows(2) {
             linked.union(w[0], w[1]);
         }
+    }
+    let mut joints = Components::new();
+    for l in input.links.iter().filter(|l| l.len() == 2) {
+        joints.union(l[0], l[1]);
+    }
+    let mut reaches: HashMap<usize, Vec<(usize, [f64; 3])>> = HashMap::new();
+    for m in &g.members {
+        let (a, b) = (joints.find(m.i), joints.find(m.j));
+        reaches.entry(a).or_default().push((b, m.dir));
+        reaches.entry(b).or_default().push((a, m.dir));
     }
     let mut used: BTreeSet<usize> = BTreeSet::new();
     for m in &g.members {
@@ -599,6 +614,13 @@ fn nodes_on_spans(input: &SanityInput, g: &ModelGeometry, r: &mut Report) {
                         }
                         let off = norm([v[0] - t * m.dir[0], v[1] - t * m.dir[1], v[2] - t * m.dir[2]]);
                         if off <= tol {
+                            let (own, i, j) = (joints.find(n), joints.find(m.i), joints.find(m.j));
+                            let framed = reaches.get(&own).is_some_and(|to| {
+                                to.iter().any(|&(end, d)| (end == i || end == j) && dot(d, m.dir).abs() < ALONG)
+                            });
+                            if framed {
+                                continue;
+                            }
                             hits.push((m.id, n, t / m.length));
                         }
                     }
