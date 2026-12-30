@@ -8,6 +8,7 @@
 import { test, expect, resultCmd, resultTable, solveModel, CURRENT_STAMP } from './fixtures';
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import * as XLSX from 'xlsx';
 
 const L = 2;
 const NO_TORSION = { releaseI: { my: false, mz: false, t: false }, releaseJ: { my: false, mz: false, t: true } };
@@ -82,6 +83,36 @@ test('an IPE turned on its side is read on its weak axis, in the table and in th
   const weak = 10 / 28.47e-6 / 1000;
   expect(Math.abs(s.max - weak), `${s.max} for ${weak}`).toBeLessThan(0.02 * weak);
   expect(Math.abs(s.top - weak)).toBeLessThan(0.03 * weak);
+});
+
+test('a member of variable section takes the section at each point, in the table, the map and its legend @smoke', async ({ pro: page }) => {
+  // 200 mm wide, 600 mm deep at the fixed end and 200 at the tip, under 10 kN·m: 6M/bh² is 0.833 and 7.5 MPa.
+  const deep = (h: number) => ({ name: `R${h * 1000}`, shape: 'rect', a: 0.2 * h, iy: (0.2 * h ** 3) / 12, iz: (h * 0.2 ** 3) / 12, b: 0.2, h });
+  const project = cantilever('tapered', deep(0.6), {});
+  const s = project.snapshot;
+  s.sections.push([2, { ...deep(0.2), id: 2 }]);
+  s.nextId.section = 3;
+  Object.assign(s.elements[0]![1] as object, { variableSection: { sectionJ: 2 } });
+  Object.assign(s.loads[0]!.data, { my: 10 });
+  await open(page, project);
+  const read = await readStresses(page);
+  expect(read.max).toBeCloseTo(0.8333, 3);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('.ms-csv').click()]);
+  const tip = readFileSync(await download.path(), 'utf8').split(/\r?\n/).map((l) => l.split(',').map((c) => Number(c.replace(/"/g, '')))).find((c) => c[0] === 1 && c[1] === L)!;
+  expect(tip[2]).toBeCloseTo(7.5, 3);
+  expect(tip[3]).toBeCloseTo(-7.5, 3);
+  expect(read.top).toBeCloseTo(7.5, 1);
+  await expect(page.getByTestId('colour-map-sections')).toContainText(/^\s*1 .*variable/);
+
+  await page.getByTestId('pr-project').click();
+  await page.getByTestId('pp-export-results').click();
+  await page.getByTestId('pro-data-format-xlsx').click();
+  const [book] = await Promise.all([page.waitForEvent('download'), page.getByTestId('pro-data-export-download').click()]);
+  const rows = XLSX.utils.sheet_to_json<Record<string, string | number>>(XLSX.read(readFileSync(await book.path())).Sheets.Stresses!);
+  const byPosition = rows.filter((r) => r.sourceName === 'Live')
+    .map((r) => [Number(Object.entries(r).find(([k]) => /^x/.test(k))![1]), Number(r['sigmaMax [MPa]'])]).sort((p, q) => p[0]! - q[0]!);
+  expect(byPosition[0]![1]).toBeCloseTo(0.8333, 3);
+  expect(byPosition.at(-1)![1]).toBeCloseTo(7.5, 3);
 });
 
 test('in the plane, a member with no outline is left uncoloured, and pointing at it says why @smoke', async ({ page }) => {
