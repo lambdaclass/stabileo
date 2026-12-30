@@ -30,9 +30,9 @@ export interface FlowState {
   review: ReviewFacts | null;
 }
 
-export const UNREAD = { steel: 'steel-unread', concrete: 'concrete-unread' } as const;
+export const UNREAD = { steel: 'steel-unread', concrete: 'concrete-unread', sheets: 'sheet-unread' } as const;
 /** The concrete's says what is missing after the key, as `concrete-unread-needsCases`, and the members its sheets leave out have their own. */
-const isUnread = (key: string): boolean => key === UNREAD.steel || key === UNREAD.concrete || key.startsWith(`${UNREAD.concrete}-`) || key === 'concrete-left-out';
+const isUnread = (key: string): boolean => key === UNREAD.steel || key === UNREAD.sheets || key === UNREAD.concrete || key.startsWith(`${UNREAD.concrete}-`) || key === 'concrete-left-out';
 const FAILS = new Set(['critical', 'error', 'high']);
 const GRAVE = new Set([...FAILS, 'warning', 'medium']);
 

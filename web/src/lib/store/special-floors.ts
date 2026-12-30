@@ -64,10 +64,17 @@ const missing = (key: string, title: string): CheckRow => ({ code: 'cirsoc-201',
 const statusOf = (rows: readonly CheckRow[]) => (rows.length ? worstStatus(rows.map((r) => r.status)) : 'notVerified');
 
 export function specialPanels(): SpecialPanel[] {
+  const steps = specialPanelSteps();
+  for (;;) { const r = steps.next(); if (r.done) return r.value; }
+}
+
+/** `specialPanels` a panel a step. */
+export function* specialPanelSteps(): Generator<void, SpecialPanel[]> {
   const sd = specialData(), dd = designData(), out: SpecialPanel[] = [];
   for (const g of physicalGroups()) {
     const typ = g.physical.typology as SpecialTypology;
     if (g.physical.kind !== 'slab' || !SPECIAL_TYPOLOGIES.includes(typ)) continue;
+    yield;
     const key = `S${g.id}`, choice = sd.systems?.[key];
     const reading = readSlabPanel(g, choice?.direction, choice?.angle ?? (choice?.direction ? undefined : spanAngleOf(g.data) ?? undefined));
     if (!reading) continue;

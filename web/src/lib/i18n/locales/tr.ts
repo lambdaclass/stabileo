@@ -12091,6 +12091,7 @@ const tr: Translations = {
   "ai.app.running": "Bir dakika, yapıyorum.",
   "ai.app.failed": "Tamamlanamadı: {name}",
   "ai.app.done": "Tamamlandı: {list}",
+  "ai.app.outOfRounds": "Bu istek, yapay zekâ son sonuçları özetleyemeden en fazla adım turuna ulaştı. Bunları kontrol edilmiş saymayın: özeti yeni bir mesajla isteyin.",
   "ai.edit.links": "Bağlar",
   "ai.edit.projectOnly": "Proje bilgileri güncellendi",
   "ai.edit.fixedBases": "Kolonun iki mesneti olan yerlerde ankastre tabanlar: {n}",
