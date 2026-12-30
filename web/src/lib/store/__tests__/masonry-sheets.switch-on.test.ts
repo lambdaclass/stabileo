@@ -14,6 +14,8 @@ import { baseForces } from '../../masonry-sheets/walls';
 import { masonrySheet } from '../../masonry-sheets/design';
 import { MASONRY_SHEET_CODES } from '../../masonry-sheets/types';
 import { memberAxes } from '../rc-sheets-piers';
+import { particularElements } from '../particular-elements';
+import { memoElementState } from '../../report/memoria/types';
 
 beforeAll(async () => { await wasmSolver.initSolver(); });
 afterAll(() => { uiStore.analysisMode = '3d'; });
@@ -82,6 +84,9 @@ for (const prepared of [false, true]) for (const [id, storeys, count] of [['pro-
     for (const c of quakes) c.type = 'W';
     expect(readMasonry().kind).toBe('noQuake');
     expect(readMasonry({ ...masonrySettings(), code: 'inpres-cirsoc-103-iii' }).kind).toBe('read');
+    const walls = particularElements((k) => k, String).filter((e) => e.family === 'masonry');
+    expect(walls.length).toBeGreaterThan(0);
+    for (const w of walls) { expect(w.rows).toEqual([]); expect(w.heldBy).toEqual(['masonrySheet.noQuake']); expect(memoElementState(w)).toBe('open'); }
     for (const c of quakes) c.type = 'E';
     expect(readMasonry().kind).toBe('read');
   });

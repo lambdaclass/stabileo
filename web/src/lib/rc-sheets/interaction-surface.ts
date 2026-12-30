@@ -14,8 +14,8 @@ export function fullTurn(c: Pick<Capacity, 'signed'>, contour: readonly MomentPo
   return [...on(contour, 1, 1), ...on(back, -1, 1), ...on(contour, -1, -1), ...on(back, 1, -1)];
 }
 
-/** The P–Mx–My surface of a section, level by level from its axial limit in tension to the one in compression. */
-export function interactionSurface(c: Capacity, levels = LEVELS, around = AROUND): Surface | null {
+/** `interactionSurface` with a stop after each level: a section of many bars takes tens of milliseconds at every one. */
+export function* surfaceSteps(c: Capacity, levels = LEVELS, around = AROUND): Generator<undefined, Surface | null, void> {
   const { max, min } = c.limits, inset = (max - min) * 1e-6;
   if (!(max - min > 1e-9) || !Number.isFinite(max - min)) return null;
   const steps = c.signed ? around : around / 4;
@@ -24,12 +24,21 @@ export function interactionSurface(c: Capacity, levels = LEVELS, around = AROUND
     const n = min + inset + (max - min - 2 * inset) * (i / levels);
     const points = fullTurn(c, momentContour(c, n, steps));
     if (points.length === around) rings.push({ n, points });
+    else if (!points.length && (i === 0 || i === levels)) rings.push({ n, points: Array.from({ length: around }, () => ({ mx: 0, my: 0 })) });
+    yield;
   }
   if (rings.length < 2) return null;
   const most = (of: (p: MomentPoint) => number) => Math.max(...rings.flatMap((r) => r.points.map((p) => Math.abs(of(p)))));
   const mx = most((p) => p.mx), my = most((p) => p.my);
   return mx > 1e-9 && my > 1e-9 ? { rings, reach: { mx, my, max, min } } : null;
 }
+
+export function finished<T>(steps: Generator<undefined, T, void>): T {
+  for (let r = steps.next(); ; r = steps.next()) if (r.done) return r.value;
+}
+
+/** The P–Mx–My surface of a section, level by level from its axial limit in tension to the one in compression. */
+export const interactionSurface = (c: Capacity, levels = LEVELS, around = AROUND): Surface | null => finished(surfaceSteps(c, levels, around));
 
 export interface View { yaw: number; pitch: number }
 export interface Spot { x: number; y: number; /** Towards the reader. */ depth: number }

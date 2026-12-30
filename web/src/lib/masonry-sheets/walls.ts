@@ -15,6 +15,8 @@ export interface MasonryWall {
   columns: TieAt[]; beam?: { b: number; h: number };
   /** The wall it stands on, by key. */
   below?: string;
+  /** Held at both ends, by a tie column or a wall across it. */
+  held?: boolean;
   openings: number;
 }
 /** At a wall's base, kN and kN·m: axial load down, shear and moment in its plane, with their signs in one case. */
@@ -58,6 +60,18 @@ function shared(a: MasonryWall, b: MasonryWall): number {
   const c = at(b.plan.x1, b.plan.y1), d = at(b.plan.x2, b.plan.y2);
   if (Math.max(c.off, d.off) > 0.1) return 0;
   return Math.max(0, Math.min(a.axis, Math.max(c.s, d.s)) - Math.max(0, Math.min(c.s, d.s)));
+}
+
+/** Whether each end of a wall has a tie column or another wall of its storey standing across it, as high as it is. */
+export function heldAtEnds(w: Pick<MasonryWall, 'plan' | 'axis' | 'columns' | 'storey' | 'z' | 'h'>, all: readonly Pick<MasonryWall, 'plan' | 'axis' | 'storey' | 'z' | 'h'>[]): boolean {
+  const { x1, y1, x2, y2 } = w.plan, ux = (x2 - x1) / w.axis, uy = (y2 - y1) / w.axis;
+  return ([[x1, y1, 0], [x2, y2, w.axis]] as const).every(([x, y, s]) => w.columns.some((c) => Math.abs(c.s - s) < TOUCH) || all.some((o) => {
+    if (o.storey !== w.storey || o.z + o.h < w.z + w.h - TOUCH) return false;
+    const vx = (o.plan.x2 - o.plan.x1) / o.axis, vy = (o.plan.y2 - o.plan.y1) / o.axis;
+    if (Math.abs(ux * vy - uy * vx) < 0.5) return false;
+    const dx = x - o.plan.x1, dy = y - o.plan.y1, along = dx * vx + dy * vy;
+    return Math.abs(dx * vy - dy * vx) < TOUCH && along > -TOUCH && along < o.axis + TOUCH;
+  }));
 }
 
 export interface WallReading { wall: MasonryWall; demand: WallDemand }
@@ -104,7 +118,9 @@ export function readMasonryWalls(input: DemandInput): WallReading[] {
   });
   const levels = [...new Set(found.map((f) => Math.round(f.wall.z * 20) / 20))].sort((a, b) => a - b);
   for (const f of found) f.wall.storey = levels.indexOf(Math.round(f.wall.z * 20) / 20) + 1;
+  const all = found.map((f) => f.wall);
   for (const f of found) {
+    f.wall.held = heldAtEnds(f.wall, all);
     let best = 0;
     for (const o of found) {
       if (o === f || Math.abs(o.wall.z + o.wall.h - f.wall.z) > 0.6 || o.wall.storey === f.wall.storey) continue;

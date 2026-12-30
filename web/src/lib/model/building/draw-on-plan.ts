@@ -1,6 +1,6 @@
 import { modelStore } from '../../store/model.svelte';
 import { rectSection } from '../../store/rect-section';
-import { computeLocalAxes3D } from '../../engine/local-axes-3d';
+import { computeLocalAxes3D, memberRoll, statedLocalY } from '../../engine/local-axes-3d';
 import { NodeIndex } from '../edit/node-index';
 import { splitAtNodes } from '../edit/cut-members';
 import type { Vec3 } from '../edit/affine';
@@ -122,10 +122,9 @@ function heldByPhysical(): Set<number> {
   return held;
 }
 
-function axesOf(id: number) {
-  const e = modelStore.elements.get(id)!;
+function axesOf(id: number, e = modelStore.elements.get(id)!) {
   const a = modelStore.nodes.get(e.nodeI)!, b = modelStore.nodes.get(e.nodeJ)!;
-  return computeLocalAxes3D({ id: a.id, x: a.x, y: a.y, z: a.z ?? 0 }, { id: b.id, x: b.x, y: b.y, z: b.z ?? 0 }, undefined, e.rollAngle ?? 0);
+  return computeLocalAxes3D({ id: a.id, x: a.x, y: a.y, z: a.z ?? 0 }, { id: b.id, x: b.x, y: b.y, z: b.z ?? 0 }, statedLocalY(e), memberRoll(e, modelStore.sections));
 }
 
 /**
@@ -138,7 +137,8 @@ function seatColumnSection(id: number, f: Footprint, sectionId?: number): void {
   const rolls = [want, -want, want + 90, -want + 90, want - 90, -want - 90];
   const along = (roll: number) => {
     modelStore.updateElement(id, { rollAngle: roll });
-    const ax = axesOf(id);
+    // The section it is about to be given, whose own rotation adds to the roll: a new one has none.
+    const ax = axesOf(id, { ...modelStore.elements.get(id)!, sectionId: sectionId ?? -1 });
     return { u: Math.abs(ax.ey[0] * f.u.x + ax.ey[1] * f.u.y), v: Math.abs(ax.ey[0] * f.v.x + ax.ey[1] * f.v.y) };
   };
   let best = { roll: want, u: -1 };

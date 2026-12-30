@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bandOf, cellBands, columnLines, momentField, pressureCells, pressureMap, shellTriangles, stripDiagrams, stripOutline, triangleBands, useField, type MapTriangle } from '../level-map';
+import { bandOf, cellBands, columnLines, fieldRange, momentField, pressureCells, pressureMap, shellTriangles, stripDiagrams, stripOutline, triangleBands, useField, type MapTriangle } from '../level-map';
 import type { SlabRow } from '../slab-row';
 import type { FootingRow } from '../footing-types';
 
@@ -83,6 +83,18 @@ describe('the soil under the footings', () => {
     const m = pressureMap([footing(0.12, -0.2)]);
     expect(m.peaks).toEqual([{ key: 'f', v: expect.closeTo(264, 6), at: [expect.closeTo(6.1, 9), expect.closeTo(3.8, 9)] }]);
     expect(m.max).toBeCloseTo(264, 6);
+  });
+
+  it('a pressure the same everywhere has a scale too, and only what holds nothing has none', () => {
+    const even = pressureMap([footing(0, 0)]), range = fieldRange(even)!;
+    expect(range).toEqual([0, expect.closeTo(150, 9)]);
+    expect(cellBands(even.cells, range[0], range[1], 10).map((d) => d.length > 0)).toEqual([...Array(9).fill(false), true]);
+    const uneven = pressureMap([footing(0.12, -0.2)]);
+    expect(fieldRange(uneven)).toEqual([uneven.min, uneven.max]);
+    const flat = { ...slab(), demand: { ...slab().demand, faceField: slab().demand.faceField!.map((c) => ({ ...c, m: [3, 0, 0, 0] as [number, number, number, number] })) } };
+    expect(fieldRange(momentField([flat], 'bottomX'))).toEqual([0, 3]);
+    expect(fieldRange(momentField([flat], 'topX'))).toBeNull();
+    expect(fieldRange(pressureMap([]))).toBeNull();
   });
 
   it('paints nothing under a pile cap or a footing that overturns', () => {

@@ -61,6 +61,12 @@ function axesAlong(e: ElementLike, a: V3, b: V3): { ey: V3; ez: V3 } | null {
   } catch { return null; }
 }
 
+/** A beam's axes as its sheet draws it, z the side of the section that is vertical, upwards. */
+function standingAxes({ ey, ez }: { ey: V3; ez: V3 }): { ey: V3; ez: V3 } {
+  const minus = (v: V3): V3 => [-v[0], -v[1], -v[2]];
+  return [{ ey, ez }, { ey: minus(ez), ez: ey }, { ey: minus(ey), ez: minus(ez) }, { ey: ez, ez: minus(ey) }].reduce((best, a) => (a.ez[2] > best.ez[2] + 1e-9 ? a : best));
+}
+
 function elementAxes(id: number | undefined): { ey: V3; ez: V3 } | null {
   const e = id === undefined ? undefined : modelStore.elements.get(id);
   const nI = e && modelStore.nodes.get(e.nodeI), nJ = e && modelStore.nodes.get(e.nodeJ);
@@ -94,8 +100,10 @@ export function modelFrames(rows: SheetRows): Rebar3dFrames {
       const el = e0 === undefined ? undefined : modelStore.elements.get(e0);
       if (!el || e1 === undefined) return null;
       const a = plus(v3(A), offsetAt(el.id, first.startNode)), b = plus(v3(B), offsetAt(e1, last.endNode));
-      const ax = axesAlong(el, a, b);
-      return ax ? { o: a, x: unit(a, b), y: ax.ey, z: ax.ez } : null;
+      const own = axesAlong(el, a, b);
+      if (!own) return null;
+      const ax = standingAxes(own);
+      return { o: a, x: unit(a, b), y: ax.ey, z: ax.ez };
     },
     column(r) {
       const n = r.demand.nodes, P = n && modelStore.nodes.get(n.bottom), Q = n && modelStore.nodes.get(n.top);

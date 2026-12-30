@@ -11,7 +11,7 @@
   const cm = (m: number) => fmt(m * 100, Math.abs(m * 100 - Math.round(m * 100)) < 0.05 ? 0 : 1);
   const fig = $derived(stairFigure(stairFlights(all, row), row, {
     width: Math.max(620, Math.min(1180, Math.floor(room / 20) * 20)), ...(row.demand.bearings ? { bearings: row.demand.bearings } : {}),
-    text: { len: cm, bar: (b) => `Ø${b.dia} c/${cm(b.spacing)}`, level: (z) => `${z < 0 ? '−' : z > 0.0005 ? '+' : '±'}${fmt(Math.abs(z), 2)}`, steps: (n, size) => `${n} × ${cm(size)}` },
+    text: { len: cm, bar: (b) => `Ø${b.dia} c/${cm(b.spacing)}`, level: (z) => `${z < -0.0005 ? '−' : z > 0.0005 ? '+' : '±'}${fmt(Math.abs(z), 2)}`, steps: (n, size) => `${n} × ${cm(size)}` },
   }));
   const forces = $derived(stairForces(row));
   const pts = (ps: readonly P2[]) => ps.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');

@@ -41,6 +41,13 @@ describe('the notices of the sheets', () => {
     expect(ids([testing, left(2)])).toEqual(['leftOut']);
   });
 
+  it('asked for again, stays open in the next session', () => {
+    sheetNotices.close([testing]);
+    sheetNotices.reopen([testing]);
+    sheetNotices.reload();
+    expect(ids([testing])).toEqual(['testing']);
+  });
+
   it('are all open where what was kept cannot be read', () => {
     for (const raw of ['{', '7', '{"testing":true}', '[1,null]']) {
       store.set(CLOSED_SHEET_NOTICES_KEY, raw);

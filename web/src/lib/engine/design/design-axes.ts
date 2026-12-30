@@ -65,9 +65,9 @@ export interface DesignAxes {
  * A beam with no slab, or turned about its axis, keeps its biaxial check (`resolveDesignAxes`
  * with `slab` designs an upright beam under its slab about My whatever its in-plane moment).
  */
-/** A beam with its section upright, turned less than 5° about its axis: its My bends it vertically. */
-export function uprightBeam(e: { rollAngle?: number } | undefined): boolean {
-  const roll = (((e?.rollAngle ?? 0) % 180) + 180) % 180;
+/** A beam whose section stands upright, within 5° (`turn` as `sectionTurn` gives it): its My bends it vertically. */
+export function uprightBeam(turn: number): boolean {
+  const roll = ((turn % 180) + 180) % 180;
   return roll < 5 || roll > 175;
 }
 

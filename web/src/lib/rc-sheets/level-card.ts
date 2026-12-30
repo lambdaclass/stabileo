@@ -23,7 +23,7 @@ export function levelCard(rows: CardRows, items: ReadonlyArray<Pick<PlanItem, 'k
     const r = rows.line.find((x) => x.key === key);
     if (!r) return null;
     const spans = rows.beam.filter((b) => b.demand.line?.group === r.group);
-    return { name: r.name, status: lineRowStatus(r, spans), size: spans[0] ? section(spans[0].b, spans[0].h) : '', bars: drawn, reading: readLine(r, spans) };
+    return { name: r.name, status: lineRowStatus(r, spans), size: [...new Set(spans.map((s) => section(s.b, s.h)))].join(' · '), bars: drawn, reading: readLine(r, spans) };
   }
   if (family === 'column') {
     const r = rows.column.find((x) => x.key === key);
