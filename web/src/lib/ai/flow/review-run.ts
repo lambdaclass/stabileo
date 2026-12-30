@@ -5,7 +5,7 @@ import { uiStore } from '../../store/ui.svelte';
 import { nextFrame } from '../../store/mesh-progress.svelte';
 import { steelSheets } from '../../store/steel-sheets.svelte';
 import { sheetsProgress, sheetsSecondsLeft } from '../../store/rc-sheets-progress.svelte';
-import { isConcreteItem, seniorReview, withItems, withSteelSheet, type SeniorItem, type SeniorReview } from '../../review/senior-review';
+import { isConcreteItem, isOtherSheetItem, seniorReview, withItems, withSteelSheet, type SeniorItem, type SeniorReview } from '../../review/senior-review';
 import type { SteelSheet } from '../../steel-sheets/sheet';
 import { verifySteelRun } from '../steel-run';
 import { UNREAD } from './next-step';
@@ -65,8 +65,19 @@ export async function runReview(o: ReviewRun): Promise<SeniorReview | null> {
   review = await withSteel(review, o);
   if (!o.still()) return null;
   o.soFar?.(review);
-  const read = await withConcrete(review, o);
+  review = await withConcrete(review, o);
+  if (!o.still()) return null;
+  o.soFar?.(review);
+  const read = await withOtherSheets(review, o);
   return o.still() ? read : null;
+}
+
+async function withOtherSheets(review: SeniorReview, o: ReviewRun): Promise<SeniorReview> {
+  const { otherSheetSteps, otherSheetsToRead } = await import('../../review/other-sheets-review');
+  const left = () => withItems(review, isOtherSheetItem, [{ key: UNREAD.sheets, status: 'pending', title: `${t('otherSheet.cmd')} · ${t('mat.state.none')}` }]);
+  if (o.signal.aborted) return otherSheetsToRead() ? left() : review;
+  const items = await sliced(otherSheetSteps(), (s) => o.tell(at('checks', s.done, s.total)), o.signal);
+  return items ? withItems(review, isOtherSheetItem, items) : left();
 }
 
 async function withSteel(review: SeniorReview, o: ReviewRun): Promise<SeniorReview> {

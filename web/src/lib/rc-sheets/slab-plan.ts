@@ -1,3 +1,4 @@
+import { coverOf, faceOf, offAlong, reachFrom, type OffLine } from './plan-support';
 import { CIRSOC_LINE, type LineCode } from './beam-line';
 import { bentBarMandrel, standardHook } from '../codes/cirsoc201/bar-geometry';
 import type { BeamContext } from './beam-row';
@@ -15,9 +16,10 @@ export type PlanLayer = 'bottom' | 'top';
 export interface PlanRect { x0: number; x1: number; y0: number; y1: number }
 
 /** A beam or a wall in plan, along its axis; `b` is its width, m. */
-export interface PlanBeam { x1: number; y1: number; x2: number; y2: number; b: number; /** A beam's depth, m. */ h?: number; kind: 'beam' | 'wall' }
+export interface PlanBeam extends OffLine { x1: number; y1: number; x2: number; y2: number; b: number; /** A beam's depth, m. */ h?: number; kind: 'beam' | 'wall' }
 
-export interface PlanColumn { x: number; y: number; b: number; h: number }
+/** A column under a slab: how far it reaches along global X (`b`) and Y (`h`), m. */
+export interface PlanColumn extends OffLine { x: number; y: number; b: number; h: number }
 
 export interface LevelGeometry { level: string; beams: PlanBeam[]; columns: PlanColumn[]; z?: number }
 
@@ -82,8 +84,8 @@ export interface PlanSupport {
   /** The line's coordinate along `dir`, and its extent across, m. */
   at: number; from: number; to: number;
   kind: SupportKind;
-  /** Half the width of the beam or wall on it, m. */
-  half: number;
+  /** Half the width of the beam or wall on it, and how far its middle stands off the line along `dir`, m. */
+  half: number; shift?: number;
   below?: string; above?: string;
 }
 
@@ -243,13 +245,13 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
   });
 
   /** A stretch cut where the beams and walls on it start and end: each piece they cover rests on them, the rest on columns or nothing. */
-  const classify = (d: PlanDir, at: number, a0: number, a1: number, none: 'joint' | 'free' | 'columns'): Array<{ from: number; to: number; kind: SupportKind; half: number }> => {
-    const covered: Array<{ from: number; to: number; kind: 'beam' | 'wall'; half: number }> = [];
+  const classify = (d: PlanDir, at: number, a0: number, a1: number, none: 'joint' | 'free' | 'columns'): Array<{ from: number; to: number; kind: SupportKind; half: number; shift?: number }> => {
+    const covered: Array<{ from: number; to: number; kind: 'beam' | 'wall'; half: number; shift?: number }> = [];
     for (const b of geom.beams) {
       const [p, q, s0, s1] = d === 'x' ? [b.x1, b.x2, b.y1, b.y2] : [b.y1, b.y2, b.x1, b.x2];
       if (Math.abs(p - q) > TOL || Math.abs((p + q) / 2 - at) > Math.max(TOL, b.b / 2)) continue;
       const from = Math.max(a0, Math.min(s0, s1)), to = Math.min(a1, Math.max(s0, s1));
-      if (to - from > 1e-9) covered.push({ from, to, kind: b.kind, half: b.b / 2 });
+      if (to - from > 1e-9) covered.push({ from, to, kind: b.kind, ...coverOf([{ half: b.b / 2, shift: offAlong(b, d) }]) });
     }
     const cuts = [...new Set(covered.flatMap((c) => [c.from, c.to]))].sort((p, q) => p - q);
     const merged: typeof covered = [];
@@ -257,19 +259,19 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
       const u = cuts[i - 1]!, w = cuts[i]!, last = merged[merged.length - 1];
       const on = covered.filter((c) => c.from <= u + 1e-9 && c.to >= w - 1e-9);
       if (!on.length) { if (last && w - u <= TOL) last.to = w; continue; }
-      const half = Math.max(...on.map((c) => c.half)), kind = on.some((c) => c.kind === 'beam') ? 'beam' as const : 'wall' as const;
-      if (last && last.to >= u - TOL && Math.abs(last.half - half) < 1e-9 && last.kind === kind) last.to = w;
-      else merged.push({ from: u, to: w, kind, half });
+      const own = coverOf(on), kind = on.some((c) => c.kind === 'beam') ? 'beam' as const : 'wall' as const;
+      if (last && last.to >= u - TOL && Math.abs(last.half - own.half) < 1e-9 && Math.abs((last.shift ?? 0) - (own.shift ?? 0)) < 1e-9 && last.kind === kind) last.to = w;
+      else merged.push({ from: u, to: w, kind, ...own });
     }
     const gapOf = (g0: number, g1: number) => {
       const cols = columnsOn(d, at, g0, g1);
-      return cols.length ? { kind: 'columns' as const, half: Math.max(...cols.map((k) => (d === 'x' ? k.b : k.h))) / 2 } : { kind: none, half: 0 };
+      return cols.length ? { kind: 'columns' as const, ...coverOf(cols.map((k) => ({ half: (d === 'x' ? k.b : k.h) / 2, shift: offAlong(k, d) }))) } : { kind: none, half: 0 };
     };
-    const out: Array<{ from: number; to: number; kind: SupportKind; half: number }> = [];
+    const out: Array<{ from: number; to: number; kind: SupportKind; half: number; shift?: number }> = [];
     let x = a0;
     for (const c of merged) {
       if (c.from - x > TOL) out.push({ from: x, to: c.from, ...gapOf(x, c.from) });
-      out.push({ from: out.length || c.from - x > TOL ? Math.max(x, c.from) : a0, to: c.to, kind: c.kind, half: c.half });
+      out.push({ from: out.length || c.from - x > TOL ? Math.max(x, c.from) : a0, to: c.to, kind: c.kind, half: c.half, ...(c.shift ? { shift: c.shift } : {}) });
       x = c.to;
     }
     if (a1 - x > TOL) out.push({ from: x, to: a1, ...gapOf(x, a1) });
@@ -316,8 +318,8 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
     if (lines.some((s) => s.below === s.above) || new Set(lines.map((s) => Math.round(s.at / TOL))).size !== 1) return false;
     return !linesOf(p, other(d)).some((s) => s.kind !== 'joint');
   };
-  const halfAt = (p: Panel, d: PlanDir, at: number) => Math.max(0, ...linesOf(p, d).filter((s) => Math.abs(s.at - at) <= TOL).map((s) => s.half));
-  const clearSpan = (p: Panel, d: PlanDir) => hi(p.rect, d) - lo(p.rect, d) - halfAt(p, d, lo(p.rect, d)) - halfAt(p, d, hi(p.rect, d));
+  const reachAt = (p: Panel, d: PlanDir, at: number, sign: number) => Math.max(0, ...linesOf(p, d).filter((s) => Math.abs(s.at - at) <= TOL).map((s) => reachFrom(s, sign)));
+  const clearSpan = (p: Panel, d: PlanDir) => hi(p.rect, d) - lo(p.rect, d) - reachAt(p, d, lo(p.rect, d), 1) - reachAt(p, d, hi(p.rect, d), -1);
   /** The panel beyond a line on one side: its clear span to the next support, and where a bar there must stop. */
   const sideOf = (s: PlanSupport, side: 'below' | 'above') => {
     const p = byKey.get(s[side]!)!;
@@ -325,15 +327,15 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
     const lines = linesOf(p, d).map((x) => x.at).filter((v) => sign * (v - s.at) > TOL);
     const next = lines.length ? (sign > 0 ? Math.min(...lines) : Math.max(...lines)) : null;
     const edge = sign > 0 ? hi(p.rect, d) : lo(p.rect, d);
-    const ln = Math.abs((next ?? edge) - s.at) - s.half - (next !== null ? halfAt(p, d, next) : 0);
+    const ln = Math.abs((next ?? edge) - s.at) - reachFrom(s, sign) - (next !== null ? reachAt(p, d, next, -sign) : 0);
     const cantilever = next === null && isCantilever(p, d);
-    return { p, ln: Math.max(0, ln), stop: next !== null ? next + sign * (halfAt(p, d, next) - c.cover) : edge - sign * c.cover, cantilever };
+    return { p, ln: Math.max(0, ln), stop: next !== null ? next + sign * (reachAt(p, d, next, sign) - c.cover) : edge - sign * c.cover, cantilever };
   };
 
   const cantilevers: LevelPlan['cantilevers'] = [];
   for (const p of panels) for (const d of ['x', 'y'] as const) if (isCantilever(p, d)) {
     const s = linesOf(p, d)[0]!;
-    cantilevers.push({ panel: p.name, dir: d, length: Math.max(0, (s.below === p.key ? s.at - lo(p.rect, d) : hi(p.rect, d) - s.at) - s.half) });
+    cantilevers.push({ panel: p.name, dir: d, length: Math.max(0, s.below === p.key ? faceOf(s, -1) - lo(p.rect, d) : hi(p.rect, d) - faceOf(s, 1)) });
   }
 
   const packages: SlabPackage[] = [];
@@ -365,8 +367,8 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
   };
   const topEnd = (s: PlanSupport, side: 'below' | 'above', dia: number, frac: number, spacing: number) => {
     const sign = side === 'above' ? 1 : -1;
-    const faceAt = s.at + sign * s.half;
-    if (!s[side]) return { end: s.at + sign * (s.half - c.cover), needed: 0, reach: Math.max(0, s.half * 2 - c.cover), edge: true };
+    const faceAt = faceOf(s, sign);
+    if (!s[side]) return { end: faceAt - sign * c.cover, needed: 0, reach: Math.max(0, s.half * 2 - c.cover), edge: true };
     const me = sideOf(s, side);
     const opp = s[side === 'above' ? 'below' : 'above'] ? sideOf(s, side === 'above' ? 'below' : 'above') : null;
     if (me.cantilever) return { end: me.stop, needed: Math.max(0, me.ln - c.cover), reach: Math.abs(me.stop - faceAt), edge: false };
@@ -384,9 +386,9 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
         const at = end === 'lo' ? lo(p.rect, d) : hi(p.rect, d), sign = end === 'lo' ? -1 : 1;
         const e = edgeSupports(p, d, end).filter((s) => s.kind !== 'free' && overlap(s.from, s.to, u0, u1) > TOL / 2);
         if (!e.length) return { x: at - sign * c.cover, leg: true };
-        const half = Math.max(...e.map((s) => s.half));
+        const over = { at, ...coverOf(e) }, half = over.half;
         const held = e.some((s) => s.kind === 'beam' || s.kind === 'wall');
-        if (half > 0) return { x: at + sign * (-half + (held ? Math.min(code.bottomEmbed(mesh.dia), 2 * half - c.cover) : 2 * half - c.cover)), leg: true };
+        if (half > 0) return { x: faceOf(over, -sign) + sign * (held ? Math.min(code.bottomEmbed(mesh.dia), 2 * half - c.cover) : 2 * half - c.cover), leg: true };
         if (e.some((s) => s.below && s.above)) return { x: at + sign * up(lap(mesh.dia, false, p.h, mesh.spacing) / 2), leg: false };
         return { x: at - sign * c.cover, leg: true };
       });
@@ -413,7 +415,7 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
       const half2 = { dia: mesh.dia, spacing: mesh.spacing * 2 };
       straight(half2, 'span', band);
       const [sLo, sHi] = [edgeSupports(p, d, 'lo')[0]!, edgeSupports(p, d, 'hi')[0]!];
-      const faceLo = sLo.at + sLo.half, faceHi = sHi.at - sHi.half, ln = faceHi - faceLo;
+      const faceLo = faceOf(sLo, 1), faceHi = faceOf(sHi, -1), ln = faceHi - faceLo;
       const yt = yTop(p.h, d, mesh.dia, p.row.adopted.topX.dia || mesh.dia), yb = y;
       const run = yt - yb;
       const e0 = topEnd(sLo, 'below', mesh.dia, sLo.below ? code.topReach.interior : code.topReach.end, mesh.spacing);
@@ -508,7 +510,7 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
     }
     const strips: Array<{ from: number; to: number; frac: number }> = [];
     if (s.kind === 'columns') {
-      const cols = columnsOn(s.dir, s.at, s.from, s.to).map((k) => (s.dir === 'x' ? k.y : k.x)).sort((u, v) => u - v);
+      const cols = columnsOn(s.dir, s.at, s.from, s.to).map((k) => (s.dir === 'x' ? k.y : k.x) + offAlong(k, other(s.dir))).sort((u, v) => u - v);
       const spanAcross = Math.min(...sides.map((p) => hi(p.rect, other(s.dir)) - lo(p.rect, other(s.dir))));
       const spanAlong = Math.min(...sides.map((p) => hi(p.rect, s.dir) - lo(p.rect, s.dir)));
       const w = 0.25 * Math.min(spanAcross, spanAlong);
@@ -535,7 +537,7 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
         layer: 'top', dir: s.dir, kind: cantSide ? 'cantilever' : edge ? 'edge' : 'support', bars, ...(staggerFrom ? { stagger: staggerFrom(st.from) } : {}), from: x0, to: x1, band: { from: st.from, to: st.to },
         shape: { pts: [[0, yt - leg], [0, yt], [x1 - x0, yt], [x1 - x0, yt - leg]], mandrel: mandrel(bars.dia), dia: bars.dia },
         runs: [{ face: 'top', from: x0, to: x1 }], panels: sides.map((p) => p.key),
-        reach: [...(e0.edge ? [] : [{ at: s.at - s.half, length: e0.reach, needed: e0.needed }]), ...(e1.edge ? [] : [{ at: s.at + s.half, length: e1.reach, needed: e1.needed }])],
+        reach: [...(e0.edge ? [] : [{ at: faceOf(s, -1), length: e0.reach, needed: e0.needed }]), ...(e1.edge ? [] : [{ at: faceOf(s, 1), length: e1.reach, needed: e1.needed }])],
         ...(anchor ? { anchor } : {}),
       });
     }
@@ -560,8 +562,8 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
       const bars = own.dia > 0 && own.spacing > 0 && meshArea(own) >= need - 1e-6 && own.spacing <= sMax + 1e-6 ? own : proposeMesh(need, sMax, c.diameters);
       const endAt = (end: 'lo' | 'hi') => {
         const at = end === 'lo' ? lo(p.rect, d) : hi(p.rect, d), sign = end === 'lo' ? -1 : 1;
-        const half = Math.max(0, ...edgeSupports(p, d, end).filter((s) => s.kind !== 'free').map((s) => s.half));
-        return half > 0 ? at + sign * (half - c.cover) : at - sign * c.cover;
+        const held = edgeSupports(p, d, end).filter((s) => s.kind !== 'free' && s.half > 0);
+        return held.length ? at + sign * (reachFrom(coverOf(held), sign) - c.cover) : at - sign * c.cover;
       };
       const x0 = endAt('lo'), x1 = endAt('hi');
       const yt = yTop(p.h, d, bars.dia, Math.max(p.row.adopted.topX.dia, bars.dia)), leg = legDown(p.h, yt, 'top', bars.dia);
@@ -607,7 +609,7 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
     const crossing = packages.filter((pk) => pk.layer === 'top' || pk.kind === 'bent').filter((pk) => pk.dir === s.dir && overlap(pk.band.from, pk.band.to, s.from, s.to) > TOL);
     const samples = crossing.length ? [...new Set(crossing.map((pk) => (Math.max(pk.band.from, s.from) + Math.min(pk.band.to, s.to)) / 2))] : [(s.from + s.to) / 2];
     if (req <= 1e-6) continue;
-    const along = s.below && s.above ? s.at : s.below ? s.at - s.half - TOL : s.at + s.half + TOL;
+    const along = s.below && s.above ? s.at : s.below ? faceOf(s, -1) - TOL : faceOf(s, 1) + TOL;
     checks.push(governingCheck(samples.map((v) => stripCheck(packages, 'top', s.dir, along, v, s.id, req, sMax)), (x) => x.provided)!);
   }
   for (const d of ['x', 'y'] as const) for (const p of panels) {
