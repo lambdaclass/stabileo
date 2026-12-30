@@ -157,7 +157,7 @@ const body: PostBody = {
       "k": "embed",
       "mode": "pro",
       "query": "example=rc-beam-flexure&proTab=rcSheets",
-      "label": "A gerenda a Stabileo PRO-ban, a „Betonlapok” nézetben. Nyomja meg a „Számítás” gombot, térjen vissza a „Betonlapok” nézethez, és nyomja meg a „Vasalás méretezése” gombot. A „Gerendák” alatt ekkor a kiválasztott betétek, az igénybevétel és az ellenállás aránya, valamint a mértékadó ellenőrzés látható. Módosítsa a terhet, és futtassa újra. A betonlapok tesztelés alatt állnak: ellenőrizze az eredményeket függetlenül."
+      "label": "A gerenda a Stabileo PRO-ban, a „Betonlapok” nézetben. Nyomja meg a „Számítás” gombot, térjen vissza a „Lapok” csoport „Beton” nézetéhez, és nyomja meg a „Vasalás méretezése” gombot. A „Gerendák” alatt ekkor a kiválasztott betétek, az igénybevétel és az ellenállás aránya, valamint a mértékadó ellenőrzés látható. Módosítsa a terhet, és futtassa újra. A betonlapok tesztelés alatt állnak: ellenőrizze az eredményeket függetlenül."
     },
     {
       "k": "h",

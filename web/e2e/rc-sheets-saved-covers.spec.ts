@@ -1,5 +1,6 @@
 import { BUILD_FEATURES } from './build-features';
 import { test, expect, loadModel, solveModel } from './fixtures';
+import { says, sheetNotice } from './sheet-notices';
 if (BUILD_FEATURES.proRcSheets) {
 
   /**
@@ -27,10 +28,9 @@ if (BUILD_FEATURES.proRcSheets) {
     await page.getByTestId('rc-design').click();
     await expect(page.getByTestId('rc-open-beam')).toBeEnabled({ timeout: 30_000 }); // slow-ok: the sheets design every member and combination before the families open
 
-    const notice = page.getByTestId('rc-covers-under');
-    await expect(notice).toBeVisible();
+    const notice = await sheetNotice(page, 'covers');
     await expect(notice).toContainText('Tabla 20.5.1.3.1');
-    const items = page.getByTestId('rc-covers-item');
+    const items = notice.getByTestId('sheet-notice-line');
     expect(await items.evaluateAll((li) => li.map((i) => i.getAttribute('data-kind')).sort())).toEqual(expect.arrayContaining(['beam', 'column']));
     for (const origin of await items.evaluateAll((li) => li.map((i) => i.getAttribute('data-origin')))) expect(origin).toBe('oldDefault');
     await expect(notice).toContainText('valor por defecto anterior del programa');
@@ -53,7 +53,7 @@ if (BUILD_FEATURES.proRcSheets) {
     expect(before.filter((n) => HELD.includes(n))).toEqual([]);
 
     await ws.getByTestId('rc-covers-apply').click();
-    await expect(notice).toHaveCount(0);
+    await expect(says(page, 'covers')).toHaveCount(0);
     await expect(page.getByTestId('rc-building')).toHaveCount(0, { timeout: 60_000 }); // slow-ok: the new covers design every member again
     await expect(page.getByTestId('rc-stale')).toHaveCount(0);
     await ws.getByTestId('rc-tab-schedule').click();

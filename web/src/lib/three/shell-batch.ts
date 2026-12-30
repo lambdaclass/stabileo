@@ -10,6 +10,7 @@
  * writes again only the colours of the shells whose colour changed.
  */
 import * as THREE from 'three';
+import { applyMasonry, finishOf } from './masonry-finish';
 
 type Look = { mesh: THREE.Mesh | THREE.LineSegments; key: string };
 const BATCH = 'shellBatch';
@@ -40,7 +41,7 @@ function sources(parent: THREE.Object3D): Array<THREE.Mesh | THREE.Line> {
 const lookOf = (o: THREE.Mesh | THREE.Line): string => {
   const m = o.material as THREE.Material;
   const st = m as THREE.MeshStandardMaterial;
-  return `${o instanceof THREE.Line ? 'L' : 'M'}|${o.renderOrder}|${m.type}|${m.transparent ? 1 : 0}|${m.opacity}|${m.depthWrite ? 1 : 0}|${m.depthTest ? 1 : 0}|${m.side}|${m.polygonOffset ? `${m.polygonOffsetFactor},${m.polygonOffsetUnits}` : ''}|${st.roughness ?? ''}|${st.metalness ?? ''}|${st.emissive?.getHex() ?? ''}|${st.flatShading ? 1 : 0}|${st.wireframe ? 1 : 0}`;
+  return `${m.vertexColors ? '' : finishOf(m) ?? ''}${o instanceof THREE.Line ? 'L' : 'M'}|${o.renderOrder}|${m.type}|${m.transparent ? 1 : 0}|${m.opacity}|${m.depthWrite ? 1 : 0}|${m.depthTest ? 1 : 0}|${m.side}|${m.polygonOffset ? `${m.polygonOffsetFactor},${m.polygonOffsetUnits}` : ''}|${st.roughness ?? ''}|${st.metalness ?? ''}|${st.emissive?.getHex() ?? ''}|${st.flatShading ? 1 : 0}|${st.wireframe ? 1 : 0}`;
 };
 
 /** The vertices a source draws, in the order a mesh's triangles or a set of line segments takes them: a line strip's or loop's as its segments. */
@@ -97,7 +98,7 @@ export class ShellBatch {
       const m = o.material as THREE.Material, g = o.geometry;
       mix(o.id); mix(g.id); mix((m as unknown as { id: number }).id);
       mix((g.getAttribute('position') as THREE.BufferAttribute | undefined)?.version ?? -1);
-      mix(Math.round(m.opacity * 1000)); mix(m.transparent ? 1 : 0); mix(m.depthWrite ? 1 : 0);
+      mix(Math.round(m.opacity * 1000)); mix(m.transparent ? 1 : 0); mix(m.depthWrite ? 1 : 0); mix(finishOf(m) && m.vertexColors ? 1 : 0);
       const e = o.matrixWorld.elements;
       for (const i of [0, 5, 10, 12, 13, 14]) mix(Math.round(e[i]! * 1e4));
     }
@@ -171,6 +172,8 @@ export class ShellBatch {
       const mat = (list[0]!.material as THREE.Material).clone();
       delete mat.userData.halftone;
       mat.visible = true;
+      const finish = finishOf(list[0]!.material as THREE.Material);
+      if (finish && !(list[0]!.material as THREE.Material).vertexColors) applyMasonry(mat as THREE.MeshStandardMaterial, finish, true);
       mat.vertexColors = true;
       colorOf(mat)!.setRGB(1, 1, 1);
       const mesh = lines ? new THREE.LineSegments(geo, mat) : new THREE.Mesh(geo, mat);

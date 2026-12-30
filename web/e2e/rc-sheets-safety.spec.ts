@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { setDesignOption } from './design-options';
 import { test, expect, loadModel, solveModel } from './fixtures';
 import type { Page } from '@playwright/test';
+import { says, sheetNotice } from './sheet-notices';
 if (BUILD_FEATURES.proRcSheets) {
 
   /**
@@ -43,17 +44,15 @@ if (BUILD_FEATURES.proRcSheets) {
     await expect(page.getByTestId('rc-open-beam')).toHaveCount(0);
     await design(page);
 
-    const left = page.getByTestId('rc-left-out');
-    await expect(left).toBeVisible();
-    await expect(page.getByTestId('rc-left-out-summary')).toHaveText(/^\d+ elementos? de hormigón no lo?s? dimensionan estas planillas$/);
-    await page.getByTestId('rc-left-out-summary').click();
-    const rows = left.locator('[data-testid="rc-left-out-row"][data-reason="layout"]');
+    const left = await sheetNotice(page, 'leftOut');
+    await expect(left.locator('.t')).toHaveText(/^\d+ elementos? de hormigón no lo?s? dimensionan estas planillas$/);
+    const rows = left.locator('[data-testid="sheet-notice-line"][data-reason="layout"]');
     expect(await rows.count()).toBeGreaterThan(0);
     for (const text of await rows.allTextContents()) expect(text).toMatch(/^.+ \(.+\): sus barras no forman una columna continua que las planillas puedan armar/);
     await expect(page.getByTestId('rc-open-vertical')).toBeDisabled();
 
     await page.getByTestId('rc-open-beam').click();
-    await expect(page.getByTestId('rc-sheets-workspace').getByTestId('rc-left-out')).toBeVisible();
+    await expect(says(page.getByTestId('rc-sheets-workspace'), 'leftOut')).toBeVisible();
   });
 
   test('@smoke a flat slab on a column: punching from a real solve, in Spanish', async ({ pro: page }) => {
@@ -108,7 +107,7 @@ if (BUILD_FEATURES.proRcSheets) {
     await solveModel(page);
     await openPanel(page);
     await design(page);
-    await expect(page.getByTestId('rc-covers-under')).toHaveCount(0);
+    await expect(says(page, 'covers')).toHaveCount(0);
     await page.getByTestId('rc-open-beam').click();
     const ws = page.getByTestId('rc-sheets-workspace');
 

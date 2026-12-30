@@ -98,3 +98,20 @@ describe('infill strut', () => {
     expect(rows[0]!.code).toBe('fema-356');
   });
 });
+
+describe('vertical steel of a wall with distributed reinforcement, 7.2.1', () => {
+  const wall = (L: number, hn: number, ahm: number, avm: number) => confinedWallRows({
+    kind: 'reforzada', unit: 'hollowConcrete', fm: 2, fv: 0.3, zone: 3, storiesAbove: 0, L, t: 0.19, H: 3, edges: 'threeOrMore', Lo: 3, Ho: 3, nMin: 100, vu: 50, vup: 50,
+    distributed: { ahm: ahm / 1e6, avm: avm / 1e6, fy: 420, hn, sh: 0.2, sv: 0.4 },
+  }).rows.filter((r) => /verticalSteel/.test(r.titleKey!));
+  it('asks for Ahm, no more, of a wall longer than it is high', () => {
+    expect(wall(9, 3, 300, 300)).toHaveLength(1);
+    expect(wall(9, 3, 300, 300)[0]).toMatchObject({ demand: 300, ratio: 1 });
+    expect(wall(9, 3, 300, 290)[0]!.status).toBe('fail');
+    expect(wall(9, 3, 300, 310).map((r) => r.titleKey)).toContain('check.masonry.verticalSteelMax');
+  });
+  it('follows [7-3] between a third of Ahm and Ahm', () => {
+    expect(wall(3, 6, 300, 200)[0]!.demand).toBeCloseTo((1.45 - 0.9) * 300, 6);
+    expect(wall(3, 9, 300, 200)[0]!.demand).toBeCloseTo(100, 6);
+  });
+});

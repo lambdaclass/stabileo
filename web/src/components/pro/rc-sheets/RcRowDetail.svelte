@@ -26,7 +26,7 @@
   import { showRebarOf } from '../../../lib/store/rc-rebar-3d.svelte';
   import { notBuilt, notVerified } from '../../../lib/store/rc-sheets-resize';
 
-  let { row: r, rows, code, endZones, slabCover, onleave }: { row: SheetRow; rows: SheetRows; code: SheetCode; endZones: boolean; slabCover: number; onleave: () => void } = $props();
+  let { row: r, rows, code, endZones, slabCover, onleave, onopen }: { row: SheetRow; rows: SheetRows; code: SheetCode; endZones: boolean; slabCover: number; onleave: () => void; onopen?: (key: string) => void } = $props();
   const source = $derived((r.family === 'column' || r.family === 'wall') && !notBuilt(r) ? interactionOf(r, code) : null);
   let picked = $state.raw<Picked | null>(null);
   const chosen = $derived(source ? chosenAt(source, picked) : null);
@@ -37,7 +37,7 @@
 {#if r.family === 'column' || r.family === 'slab' || r.family === 'footing'}<RcGiveToLike {rows} of={r.key} />{/if}
 {#if r.family === 'stair'}
   {#if notVerified(r)}<RcFigureUnverified />{/if}
-  <RcStairDetail row={r} />
+  <RcStairDetail row={r} all={rows.stair} {onopen} />
 {:else if r.family === 'footing'}
   {#if r.status === 'fail' && !r.isAdopted}<RcResize row={r} walls={rows.wall} {onleave} />{/if}
   {#if notVerified(r)}<RcFigureUnverified />{/if}

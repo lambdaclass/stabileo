@@ -1,12 +1,14 @@
 <script lang="ts">
   /** A stair's bars to adopt or edit, what the model did not say and was presumed, and its section. */
-  import { t } from '../../../lib/i18n';
+  import { i18n, t } from '../../../lib/i18n';
+  import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { setAdopted } from '../../../lib/store/rc-sheets.svelte';
   import type { StairAdopted, StairRow } from '../../../lib/rc-sheets/stair-row';
   import { commitNumber } from './number-edit';
   import RcStairSvg from './RcStairSvg.svelte';
 
-  let { row }: { row: StairRow } = $props();
+  let { row, all = [row], onopen }: { row: StairRow; all?: readonly StairRow[]; onopen?: (key: string) => void } = $props();
+  const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
   const DIAS = [6, 8, 10, 12, 16, 20];
   const copy = (): StairAdopted => JSON.parse(JSON.stringify(row.adopted));
   const set = (k: 'main' | 'top' | 'dist', p: Partial<{ dia: number; spacing: number }>) => {
@@ -36,7 +38,7 @@
     {/each}
     {#if !row.isAdopted}<button type="button" class="pk-btn" onclick={() => setAdopted(row.key, row.proposed)} data-testid="rc-stair-adopt">{t('rcSheets.adoptProposal')}</button>{/if}
   </div>
-  <div class="rcw-secs"><RcStairSvg {row} /></div>
+  <div class="rcw-secs"><RcStairSvg {row} {all} {fmt} {onopen} /></div>
 {/if}
 
 <style>

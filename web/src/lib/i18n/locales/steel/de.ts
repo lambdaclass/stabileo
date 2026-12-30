@@ -1741,6 +1741,7 @@ const steelDe: Translations = {
   'steelSheet.cmd': 'Stahl-Nachweisblätter',
   'steelSheet.cmdDesc': 'Nachweis jedes Stahlbauteils nach Familien, mit Zuschnittliste und Stabbestellung',
   "otherSheet.cmd": 'Weitere Blätter',
+  "otherSheet.inGroup": 'Weitere',
   "otherSheet.cmdDesc": "Holz, Aluminium, Sonder- und Spanndecken, Konsolen, Mauerwerk, Brand und weiche Geschosse, jeweils mit ihren Nachweisen",
   "otherSheet.fileName": "sonderblaetter",
   "mat.note.timberNbr": "NBR 7190-1 mit den charakteristischen Eigenschaften der Klasse und kmod. Experimentelle Berechnung.",
