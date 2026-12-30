@@ -4658,9 +4658,9 @@ function createModelStore() {
     },
 
     updateLoadCaseType(id: number, type: LoadCaseType): void {
-      if (!_undoBatching) _pushUndo?.();
       const lc = model.loadCases.find(c => c.id === id);
       if (!lc || lc.type === type) return;
+      if (!_undoBatching) _pushUndo?.();
       lc.type = type;
       model.loadCases = [...model.loadCases];
     },

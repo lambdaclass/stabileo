@@ -30,6 +30,8 @@ export interface SheetsExport extends ExportRecord {
 export function sheetsExports(): SheetsExport[] {
   const records = exportRecordStore.exports.filter((r) => r.seriesId === SHEETS_SERIES);
   if (!records.length) return [];
-  const now = sheetsStateFingerprint(), ofNow = (f: string | undefined) => f === now || f === wholeStateFingerprint();
+  const now = sheetsStateFingerprint();
+  let whole: string | undefined;
+  const ofNow = (f: string | undefined) => f === now || f === (whole ??= wholeStateFingerprint());
   return records.map((r) => ({ ...r, current: !r.staleSheets && ofNow(r.fingerprint) })).reverse();
 }
