@@ -712,7 +712,7 @@ function syncShellsNow(ctx: SceneSyncContext): void {
     seen.add(key);
   }
 
-  if (unifiedPlates()) syncStairSteps(ctx.shellsParent, renderMode, getNode);
+  if (unifiedPlates()) syncStairSteps(ctx.shellsParent, renderMode, getNode, (key) => ctx.shellGroups.get(key)?.userData.baseFaceColor as number | undefined);
   for (const [key, group] of ctx.shellGroups) group.userData.edgeless = edgeless.has(key);
 
   // Re-apply selection tint to surviving/rebuilt shell groups.
