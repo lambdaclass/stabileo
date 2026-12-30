@@ -218,12 +218,24 @@ before a retry finds the object in place.
 | Read the last run | `journalctl -u stabileo-sql-dump.service -n 40` |
 | See the next run | `systemctl list-timers stabileo-sql-dump.timer` |
 
-**Restoring**, into an empty database. `unzip` cannot open AES-256; use `7z`.
+**Restoring** on a host, as root. The dump carries no owners and no grants, so load it as the
+backend's role, `stabileo`: loaded as `postgres`, every table would belong to `postgres` and the
+backend could read none of them. `unzip` cannot open AES-256; use `7z`.
 
 ```bash
-rclone copyto r2:<bucket>/sql-dumps/production/latest.sql.zip dump.zip
-7z x -so -p"$SQL_DUMP_PASSWORD" dump.zip | psql -v ON_ERROR_STOP=1 -d <database>
+set -o pipefail
+set -a && . /etc/stabileo/sql-dump.env && set +a
+systemctl stop stabileo-backend
+rclone copyto <destination>/latest.sql.zip dump.zip
+sudo -u postgres createdb -O stabileo stabileo
+7z x -so -p"$SQL_DUMP_PASSWORD" dump.zip \
+  | sudo -u postgres env PGOPTIONS='-c role=stabileo' psql -v ON_ERROR_STOP=1 -d stabileo
+systemctl start stabileo-backend
 ```
+
+`createdb` refuses a database that still exists, which keeps a restore from landing on live data:
+rename or drop the old one first. Without `pipefail` a wrong password goes unnoticed: `7z` fails,
+`psql` reads nothing and reports success.
 
 ## Rollback
 

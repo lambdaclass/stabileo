@@ -17,6 +17,12 @@ if [ -z "${SQL_DUMP_PASSWORD:-}" ]; then
   exit 1
 fi
 
+read -ra DESTINATIONS <<<"$SQL_DUMP_DESTINATIONS"
+if [ "${#DESTINATIONS[@]}" -eq 0 ]; then
+  echo "ERROR: SQL_DUMP_DESTINATIONS names no destination." >&2
+  exit 1
+fi
+
 SEVENZ="$(command -v 7zz || command -v 7z)"
 
 # /tmp is a tmpfs on the hosts: a dump written there is held in memory.
@@ -44,8 +50,7 @@ upload_to() {
 }
 
 FAILED=()
-set -f
-for destination in $SQL_DUMP_DESTINATIONS; do
+for destination in "${DESTINATIONS[@]}"; do
   upload_to "$destination" || FAILED+=("$destination")
 done
 

@@ -59,10 +59,18 @@ ARCHIVE="$ROOT/b/sql-dumps/latest.sql.zip"
 if "$SEVENZ" x -so -p"wrong" "$ARCHIVE" >/dev/null 2>&1; then fail "the archive opens with a wrong password"; fi
 if grep -a -q "truss bridge" "$ARCHIVE"; then fail "the archive holds the data in the clear"; fi
 
-createdb restored
-"$SEVENZ" x -so -p"$SQL_DUMP_PASSWORD" "$ARCHIVE" | psql -q -v ON_ERROR_STOP=1 -d restored >/dev/null
-rows="$(psql -At -d restored -c "SELECT id || ':' || name FROM projects ORDER BY id" | paste -sd, -)"
-[ "$rows" = "1:portal frame,2:truss bridge" ] || fail "restored rows: $rows"
+psql -q -d postgres -c "CREATE ROLE backend NOLOGIN"
+createdb -O backend restored
+"$SEVENZ" x -so -p"$SQL_DUMP_PASSWORD" "$ARCHIVE" | PGOPTIONS='-c role=backend' psql -q -v ON_ERROR_STOP=1 -d restored >/dev/null
+rows="$(PGOPTIONS='-c role=backend' psql -At -d restored -c "SELECT id || ':' || name FROM projects ORDER BY id" | paste -sd, -)"
+[ "$rows" = "1:portal frame,2:truss bridge" ] || fail "restored rows, read as the backend's role: $rows"
+foreign="$(psql -At -d restored -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tableowner <> 'backend'")"
+[ "$foreign" = 0 ] || fail "$foreign restored tables do not belong to the backend's role"
+
+createdb -O backend wrongpw
+if "$SEVENZ" x -so -p"wrong" "$ARCHIVE" 2>/dev/null | psql -q -v ON_ERROR_STOP=1 -d wrongpw >/dev/null 2>&1; then
+  fail "a restore with a wrong password reported success"
+fi
 
 mkdir "$ROOT/c"
 if SQL_DUMP_PASSWORD='' SQL_DUMP_DESTINATIONS="$ROOT/c" bash "$DUMP" >/dev/null 2>&1; then
@@ -93,6 +101,11 @@ for days in 0 "" abc 30d; do
   rm -rf "$ROOT/r"
   calls >/dev/null
 done
+
+if SQL_DUMP_DESTINATIONS="   " bash "$DUMP" >/dev/null 2>&1; then
+  fail "reported success with no destination to upload to"
+fi
+[ -z "$(calls)" ] || fail "sent a pulse for a dump that was uploaded nowhere"
 
 mkdir -p "$ROOT/glob/x1"
 (cd "$ROOT/glob" && SQL_DUMP_DESTINATIONS="$ROOT/glob/x*" bash "$DUMP" >/dev/null)
