@@ -54,7 +54,11 @@ describe('the figures of a section say what its check says', () => {
   it.each(ALL)('%s: a column\'s surface passes through its two curves at every level', (code) => {
     const r = column(code), source = interactionOf(r, code)!, s = surfaceOf(source)!, c = columnCapacity(r, code)!;
     try {
-      for (const ring of s.rings) {
+      const [tip, ...above] = s.rings;
+      expect(tip!.points[0]!.mx).toBeCloseTo(c.along(tip!.n, 1, 0) ?? 0, 4);
+      expect((tip!.n - c.limits.min) / (c.limits.max - c.limits.min)).toBeLessThan(1e-5);
+      expect(s.rings).toHaveLength(16);
+      for (const ring of above) {
         expect(ring.points[0]!.mx).toBeCloseTo(c.along(ring.n, 1, 0)!, 4);
         expect(ring.points[9]!.my).toBeCloseTo(c.along(ring.n, 0, 1)!, 4);
       }

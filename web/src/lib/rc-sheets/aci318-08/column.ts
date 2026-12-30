@@ -128,7 +128,7 @@ export const columnRowForSet = (set: Aci08Set) => (d: ColumnDemand, c: ColumnCon
     let confined = confineColumn21(set, system, d, c, first.layout, fmt, fits);
     for (const dia of dias.filter((x) => x > Math.max(...layoutDias(first.layout)))) {
       if (confined.ok || first.exhausted) break;
-      const thicker = propose(d, c, t, ast, most, dias.filter((x) => x >= dia), demands, undefined, short);
+      const thicker = propose(d, c, t, ast, most, dias.filter((x) => x >= dia), demands, stack.pattern, short);
       if (thicker.exhausted) break;
       const again = confineColumn21(set, system, d, c, thicker.layout, fmt, fits);
       if (again.ok) confined = again;
