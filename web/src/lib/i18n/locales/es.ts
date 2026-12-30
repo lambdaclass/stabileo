@@ -18651,7 +18651,7 @@ const es: Record<string, string> = {
   "rcSheets.adoptAllShort": "Adoptar",
   "rcSheets.unify.open": "Unificar",
   "rcSheets.unify.title": "Unificar armados parecidos",
-  "rcSheets.unify.lede": "Junta en un mismo armado las columnas de un nivel con igual sección, las vigas de iguales tramos, los paños de un piso con igual espesor y las bases bajo columnas iguales. Cada propuesta se verifica diseñando toda la estructura, y nada cambia hasta que la adoptás. Lo que editaste a mano no se toca.",
+  "rcSheets.unify.lede": "Junta en un mismo armado las columnas de un nivel con igual sección, las vigas de iguales tramos, los paños de un piso con igual espesor y las bases bajo columnas iguales. Cada propuesta se verifica diseñando toda la estructura, y nada cambia hasta adoptarla. Lo que editaste a mano no se toca.",
   "rcSheets.unify.extra": "Costo de más admitido",
   "rcSheets.unify.plan": "Buscar",
   "rcSheets.unify.reading": "Verificando toda la estructura, vuelta {round}: {done} de {total}",

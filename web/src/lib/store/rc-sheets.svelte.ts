@@ -586,29 +586,25 @@ export interface Redesign {
   /** A rejection that can be established before designing the trial reinforcement. */
   rejectsShrink?: (demand: never) => boolean;
 }
-const redesigners = new Map<string, Redesign>();
-export const redesignerOf = (key: string): Redesign | undefined => redesigners.get(key);
+export const redesignerOf = (key: string): Redesign | undefined => shown.redesigners.get(key);
 
 /** A physical beam designed again whole, every span with another width, depth or concrete: its line and the spans as the line lays them out; by line group. */
 export type LineRedesign = (o: RedesignWith & { b?: number; h?: number }) => { line: LineLayout; spans: BeamRow[]; status: RowStatus };
-const lineRedesigners = new Map<number, LineRedesign>();
-export const lineRedesignerOf = (group: number): LineRedesign | undefined => lineRedesigners.get(group);
+export const lineRedesignerOf = (group: number): LineRedesign | undefined => shown.lineRedesigners.get(group);
 
 /** A line laid out again with other bars, as the last build read its demands: what its drawing shows while a bar end is dragged, before the bars are adopted. */
 export type LinePreview = (bars: LineAdopted) => LineLayout;
-const linePreviews = new Map<string, LinePreview>();
-export const linePreviewOf = (key: string): LinePreview | undefined => linePreviews.get(key);
+export const linePreviewOf = (key: string): LinePreview | undefined => shown.linePreviews.get(key);
 
-const rowFc = new Map<string, number>();
 /** The concrete a row was designed with, MPa, as the last build read it. */
-export const concreteOfRow = (key: string): number | undefined => rowFc.get(key);
+export const concreteOfRow = (key: string): number | undefined => shown.rowFc.get(key);
+
+const noRedesigners = () => ({ redesigners: new Map<string, Redesign>(), lineRedesigners: new Map<number, LineRedesign>(), linePreviews: new Map<string, LinePreview>(), rowFc: new Map<string, number>() });
+const shown = noRedesigners();
 
 /** Drops the redesigners and concretes of the last build, which hold its demands alive. */
 export function forgetRedesigners(): void {
-  redesigners.clear();
-  lineRedesigners.clear();
-  linePreviews.clear();
-  rowFc.clear();
+  for (const m of Object.values(shown)) m.clear();
 }
 
 const withRedesign = <C extends { mat: { fc: number; fy: number } }>(ctx: C, o?: RedesignWith): C =>
@@ -622,18 +618,8 @@ export function sheetsHavePhysical(): boolean {
   return physicalModelReadable();
 }
 
-/** The rows the structure would have with `trial` adopted: nothing is saved, and the redesigners of the rows shown are put back when it ends or is let go. */
-export function* trialRowsSteps(fmt: Fmt, trial: Readonly<Record<string, Adopted>>): Generator<SheetProgress, SheetRows, void> {
-  const kept = [redesigners, lineRedesigners, linePreviews, rowFc].map((m) => [m, new Map<unknown, unknown>(m as Map<unknown, unknown>)] as const);
-  try {
-    return yield* sheetRowsSteps(fmt, trial);
-  } finally {
-    for (const [m, was] of kept) {
-      m.clear();
-      for (const [k, v] of was) (m as Map<unknown, unknown>).set(k, v);
-    }
-  }
-}
+/** The rows the structure would have with `trial` adopted: nothing is saved, and the rows shown keep their own redesigners. */
+export const trialRowsSteps = (fmt: Fmt, trial: Readonly<Record<string, Adopted>>): Generator<SheetProgress, SheetRows, void> => sheetRowsSteps(fmt, trial);
 
 /** The bars in force and those of `next`, as the sheets' own proposals: a later change of code or design data lets them go. */
 export function adoptTogether(next: Readonly<Record<string, Adopted>>): void {
@@ -760,7 +746,8 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
   const derived = new Map<string, BeamAdopted>();
   const edited = new Set(data.edited ?? []);
   const linesAdopted = new Set<number>();
-  forgetRedesigners();
+  if (!trial) forgetRedesigners();
+  const { redesigners, lineRedesigners, linePreviews, rowFc } = trial ? noRedesigners() : shown;
   for (const [g, rows] of byLine) {
     const first = rows[0]!;
     const ctx = beamCtx(first.demand);
@@ -1019,7 +1006,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record
   const checked = seismic && special ? jointChecks(framed, beam, modelStore.nodes, fmt, joint) : framed;
   const checkedBy = new Map(checked.map((x) => [x.key, x]));
   const columnsFinal = column.map((r) => (r.pier ? r : checkedBy.get(r.key) ?? r));
-  if (seismic && special) for (const r of checked) jointAwareRedesign(r, checked, beam, (rows, beams) => jointChecks(rows, beams, modelStore.nodes, fmt, joint));
+  if (seismic && special) for (const r of checked) jointAwareRedesign(redesigners, r, checked, beam, (rows, beams) => jointChecks(rows, beams, modelStore.nodes, fmt, joint));
   const stair = sheetStairs({ code, fmt, adopted: adoptedNow, diameters: slabBars, cover: dd.covers.slab, fy, fcOf: (q) => fcOfShells(q, []), levelAt: storeyBelowNamer(), quads: concreteQuads() });
   const covered = [...beam, ...columnsFinal, ...slab, ...wall, ...wall.flatMap((r) => r.lintels ?? [])].map(r => ({ key: r.key, members: r.demand.memberKeys ?? [] }))
     .concat(stair.flatMap((r) => (r.demand.group !== undefined ? [{ key: `stair:${r.demand.group}`, members: r.demand.quads.map((q) => `q${q}`) }] : [])));
@@ -1063,7 +1050,7 @@ export function leftOut(code: SheetCode, covered: Parameters<typeof sheetsLeftOu
  * members framing into it as they are. The strong-column rule stays with the column's own Mn: the
  * joint's share of it falls to the columns above as well, which the hint does not resize.
  */
-function jointAwareRedesign(r: ColumnRow, columns: readonly ColumnRow[], beams: readonly BeamRow[], check: (rows: ColumnRow[], beams: BeamRow[]) => ColumnRow[]): void {
+function jointAwareRedesign(redesigners: Map<string, Redesign>, r: ColumnRow, columns: readonly ColumnRow[], beams: readonly BeamRow[], check: (rows: ColumnRow[], beams: BeamRow[]) => ColumnRow[]): void {
   const own = redesigners.get(r.key), top = r.demand.nodes?.top;
   if (!own || top === undefined) return;
   const near = columns.filter((x) => x.demand.nodes?.top === top || x.demand.nodes?.bottom === top);
