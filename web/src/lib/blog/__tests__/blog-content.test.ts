@@ -936,9 +936,23 @@ describe('the JEPA post keeps the archived study’s numbers', () => {
     expect(numericCells(post!.i18n.en.blocks)).toEqual(['7101', '1743', '6907', '1779', '6924', '1831', '57.95', '56.66', '48.26']);
   });
 
-  it('links its evidence only at the archive tag', () => {
-    const links = post!.i18n.en.blocks.flatMap((b) => (b.k === 'ext' ? [b.href] : []));
-    expect(links.length).toBeGreaterThan(0);
-    for (const href of links) expect(href).toContain('/research/jepa-trusses-2026-12/AI');
+  it('links each claim to its file at the archive tag', () => {
+    const at = 'https://github.com/lambdaclass/stabileo';
+    const file = (path: string) => `${at}/blob/research/jepa-trusses-2026-12/AI/${path}`;
+    expect(post!.i18n.en.blocks.flatMap((b) => (b.k === 'ext' ? [b.href] : []))).toEqual([
+      `${at}/tree/research/jepa-trusses-2026-12/AI`,
+      file('arena/HYBRID.md#L87-L98'),
+      file('arena/HYBRID.md#L110-L186'),
+      file('arena/REWIRE.md#L77-L155'),
+      file('arena/REWIRE.md#L1-L24'),
+      file('shed/SPATIAL.md#L1-L98'),
+      file('arena/FLEET.md'),
+      file('shed/EDIT_WORLD.md#L68-L177'),
+    ]);
+  });
+
+  it('says that the shed layout found in six solves failed a later strength check', () => {
+    const shed = post!.i18n.en.blocks.find((b) => b.k === 'p' && b.t.includes('6 solves instead of 66'));
+    expect(shed && 't' in shed && shed.t).toContain('later ruled that layout out');
   });
 });

@@ -1,12 +1,12 @@
 import type { PostBody } from '../../types';
 
 const body: PostBody = {
-  "title": "Ein JEPA-Weltmodell schlägt die Physik nicht, wenn Nachweise billig und exakt sind",
-  "excerpt": "Wir haben ein JEPA-Weltmodell trainiert, das beim Entwurf von Stahl-Dachbindern helfen sollte. Eine einfache physikalische Schätzung und ein schneller Solver waren gleich gut oder besser. Was wir getestet haben, was funktioniert hat und wo Lernen noch helfen kann.",
+  "title": "Ein JEPA-Weltmodell war der Physik nicht durchgängig überlegen, wenn Nachweise billig und exakt sind",
+  "excerpt": "Wir haben ein JEPA-Weltmodell trainiert, das beim Entwurf von Stahl-Dachbindern helfen sollte. Eine einfache physikalische Schätzung und ein schneller Solver waren etwa gleich gut. Was wir getestet haben, was funktioniert hat und wo Lernen noch helfen kann.",
   "blocks": [
     {
       "k": "p",
-      "t": "JEPA (joint embedding predictive architecture) trainiert ein Netz darauf, eine interne Darstellung dessen vorherzusagen, was als Nächstes kommt, statt jedes Detail davon. Wir wollten wissen, ob ein so trainiertes Modell einem Programm hilft, leichtere Stahldächer zu entwerfen. In unseren Tests hat es die einfache Physik nicht geschlagen. Wir haben die Forschung archiviert, und nichts von ihrem Code steckt in Stabileo."
+      "t": "JEPA (joint embedding predictive architecture) trainiert ein Netz darauf, eine interne Darstellung dessen vorherzusagen, was als Nächstes kommt, statt jedes Detail davon. Wir wollten wissen, ob ein so trainiertes Modell einem Programm hilft, leichtere Stahldächer zu entwerfen. In unseren Tests verbesserte es einige Vorhersagen leicht, aber wir fanden keinen durchgängigen Vorteil gegenüber einfacher Physik oder direktem Lernen. Wir haben die Forschung archiviert, und nichts von ihrem Code steckt in Stabileo."
     },
     {
       "k": "img",
@@ -34,7 +34,7 @@ const body: PostBody = {
         "Die Tragwerke waren synthetische Stahldächer aus Binderpaaren mit erzeugten Lasten.",
         "Das JEPA-Modell lernte, eine physikalische Schätzung zu korrigieren. Wir haben es mit dieser Schätzung allein verglichen und mit derselben Korrektur, die ohne JEPA direkt auf den Fehler trainiert wurde.",
         "Die Testdächer kamen im Training nicht vor.",
-        "Der Rust-Solver von Stabileo hat die ausgewählten Entwürfe unabhängig nachgerechnet."
+        "Im JEPA-Vergleich hat der Rust-Solver von Stabileo die endgültige Auswahl unabhängig nachgerechnet. Die anderen Studien nutzten andere Prüfungen, die in ihren Berichten beschrieben sind."
       ]
     },
     {
@@ -89,21 +89,21 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Bei 96 neuen Dächern bekam jedes Verfahren 32 Prüfungen. Zwei Suchen nutzten dieselben JEPA-Vorhersagen: eine Baumsuche (PUCT, die Art, die AlphaZero verwendet) und eine Bestensuche, die immer den aussichtsreichsten Kandidaten nimmt. Der Baum gewann 1-mal, erreichte 75-mal Gleichstand und verlor 20-mal. Die Bestensuche sparte im Mittel 789,02 kg eingekauften Stahl mit JEPA-Vorhersagen und 789,44 kg mit Physik allein."
+      "t": "Bei 96 neuen Dächern konnte jede Suche nach einer gemeinsamen Vorbereitung 32 weitere Kandidaten je Dach prüfen. Zwei Suchen nutzten dieselben JEPA-Vorhersagen: eine Baumsuche (PUCT, die Art, die AlphaZero verwendet) und eine Bestensuche, die immer den aussichtsreichsten Kandidaten nimmt. Der Baum gewann 1-mal, erreichte 75-mal Gleichstand und verlor 20-mal. Die Bestensuche sparte im Mittel 789,02 kg eingekauften Stahl mit JEPA-Vorhersagen und 789,44 kg mit Physik allein. In einem früheren Test mit 16 Prüfungen sparte JEPA etwas mehr als die Physik, 561,08 kg gegenüber 559,27 kg, aber eine Kontrolle mit zufällig vertauschten Zielwerten sparte genauso viel."
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L169-L186",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L110-L186",
       "label": "Ergebnisse von Baum- und Bestensuche",
       "t": "Die 96 Dächer, Verfahren für Verfahren:"
     },
     {
       "k": "p",
-      "t": "In einer anderen Studie mit 96 Binderpaaren versetzte die Suche jeweils einen Verband. Dieser Planer lernte eine Strategie und nutzte kein JEPA. Eine einfache Regel sparte etwas mehr Stahl als er: am Ende mit dem größeren Diagonalrohr beginnen. Gefunden haben wir die Regel, indem wir der gelernten Strategie zugesehen haben."
+      "t": "In einer anderen Studie mit 96 neuen Binderpaaren fügte die Suche jeweils einen Verbandsstab hinzu oder entfernte einen, mit bis zu drei zusätzlichen Stäben. Dieser Planer lernte eine Strategie und nutzte kein JEPA. Nach 48 geprüften Anordnungen hatte eine einfache Regel im Mittel etwas mehr Stahl gespart: am Ende mit dem größeren Diagonalrohr beginnen. Nach 24 und 32 Anordnungen lag der gelernte Planer vorn. Gefunden haben wir die Regel, indem wir der gelernten Strategie zugesehen haben."
     },
     {
       "k": "table",
-      "caption": "Mittlere Einsparung an eingebautem Stahl je Paar, mit 48 Prüfungen",
+      "caption": "Mittlere Einsparung an eingebautem Stahl je Paar nach 48 geprüften Anordnungen",
       "head": [
         "Verfahren",
         "Einsparung (kg)"
@@ -125,7 +125,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L117",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L155",
       "label": "Verbandsstudie",
       "t": "Wie die Verbände wandern und was jede Suche gekostet hat:"
     },
@@ -135,7 +135,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Einen Entwurf zuerst schwerer werden lassen. Bei 42 der 43 Binderpaare, die sich verbessern ließen, fügte jeder zulässige Weg zu einem leichteren Entwurf zuerst Stahl hinzu. Das gilt für unsere Schritte von je einem Stab und unser Bemessungsverfahren."
+      "t": "Einen Entwurf zuerst schwerer werden lassen. In einem früheren Test mit 160 Binderpaaren und bis zu zwei zusätzlichen Verbandsstäben ließen sich 43 Paare verbessern. Bei 42 davon fügte jeder zulässige Weg zu einem leichteren Entwurf zuerst Stahl hinzu. Das gilt für unsere Schritte von je einem Stab und unser Bemessungsverfahren."
     },
     {
       "k": "ext",
@@ -145,11 +145,11 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Eine exakte Suche in guter Reihenfolge. Bei einer 30-m-Halle haben wir 33 Verbandsanordnungen nach Gewicht sortiert und zuerst den Windsog geprüft. Die Suche fand dieselbe leichteste Anordnung wie die Prüfung aller, mit 6 Berechnungen statt 66. Die mittlere Zeit (Median) sank von 1.356 ms auf 97 ms. Ein neuronales Netz ist nicht beteiligt."
+      "t": "Eine exakte Suche in guter Reihenfolge. Bei einer 30-m-Halle haben wir 33 Verbandsanordnungen nach Gewicht sortiert und zuerst den Windsog geprüft. Die Suche fand dieselbe leichteste Anordnung, die unsere globale Knickprüfung besteht, wie die Prüfung aller, mit 6 Berechnungen statt 66. Die mittlere Zeit (Median) sank von 1.356 ms auf 97 ms. Ein neuronales Netz ist nicht beteiligt. Eine getrennte Prüfung der Stabtragfähigkeit schloss diese Anordnung später aus, eine echte Suche muss diese Prüfung also ebenfalls enthalten."
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L91",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L1-L98",
       "label": "Verbandssuche für die Halle",
       "t": "Die Anordnungen und die Zeiten:"
     },
@@ -169,7 +169,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L92",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L177",
       "label": "Änderungsfolgen und Knicken",
       "t": "Beide Ergebnisse mit ihren Intervallen:"
     },
@@ -180,9 +180,9 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "Die Binder haben ideale Gelenke, und die meisten Stäbe tragen nur Normalkraft.",
+        "Die meisten Stäbe wurden als beidseitig gelenkig und nur mit Normalkraft modelliert. Ein Hallenmodell hatte durchlaufende Gurte, und eine Studie bildete nachgiebige Anschlüsse näherungsweise ab.",
         "Die Berechnung ist linear. Sie enthält einen linearen Knickfaktor, aber kein nichtlineares Verhalten.",
-        "Kein Entwurf wurde nach einer Norm nachgewiesen. Anschlüsse und Bauzustände fehlen.",
+        "Kein Entwurf erhielt einen vollständigen Normnachweis, eine Bemessung der Anschlüsse oder eine Berechnung der Bauzustände.",
         "Dächer und Lasten sind synthetisch. Die Ergebnisse gelten für diese Generatoren und diese Zahl von Prüfungen."
       ]
     },

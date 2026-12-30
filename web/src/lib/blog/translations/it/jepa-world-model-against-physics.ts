@@ -1,12 +1,12 @@
 import type { PostBody } from '../../types';
 
 const body: PostBody = {
-  "title": "Un modello del mondo JEPA non batte la fisica quando verificare è economico ed esatto",
-  "excerpt": "Abbiamo addestrato un modello del mondo JEPA per aiutare a progettare capriate in acciaio per coperture. Una stima fisica semplice e un solutore veloce hanno fatto altrettanto bene o meglio. Che cosa abbiamo provato, che cosa ha funzionato e dove l'apprendimento può ancora aiutare.",
+  "title": "Nessun vantaggio costante di un modello del mondo JEPA sulla fisica se verificare è economico ed esatto",
+  "excerpt": "Abbiamo addestrato un modello del mondo JEPA per aiutare a progettare capriate in acciaio per coperture. Una stima fisica semplice e un solutore veloce hanno dato risultati simili. Che cosa abbiamo provato, che cosa ha funzionato e dove l'apprendimento può ancora aiutare.",
   "blocks": [
     {
       "k": "p",
-      "t": "JEPA (joint embedding predictive architecture) addestra una rete a prevedere una rappresentazione interna di ciò che segue, invece di ogni suo dettaglio. Volevamo sapere se un modello addestrato così potesse aiutare un programma a progettare coperture in acciaio più leggere. Nelle nostre prove non ha battuto la fisica semplice. Abbiamo archiviato la ricerca, e nulla del suo codice è in Stabileo."
+      "t": "JEPA (joint embedding predictive architecture) addestra una rete a prevedere una rappresentazione interna di ciò che segue, invece di ogni suo dettaglio. Volevamo sapere se un modello addestrato così potesse aiutare un programma a progettare coperture in acciaio più leggere. Nelle nostre prove ha migliorato di poco alcune previsioni, ma non abbiamo trovato un vantaggio costante sulla fisica semplice né sull'apprendimento diretto. Abbiamo archiviato la ricerca, e nulla del suo codice è in Stabileo."
     },
     {
       "k": "img",
@@ -34,7 +34,7 @@ const body: PostBody = {
         "Le strutture erano coperture in acciaio sintetiche, formate da coppie di capriate, con carichi generati.",
         "Il modello JEPA ha imparato a correggere una stima fisica. Lo abbiamo confrontato con quella stima da sola e con la stessa correzione addestrata direttamente sull'errore, senza JEPA.",
         "Le coperture di prova sono rimaste fuori dall'addestramento.",
-        "Il solutore in Rust di Stabileo ha ricalcolato in modo indipendente i progetti scelti."
+        "Nel confronto su JEPA, il solutore in Rust di Stabileo ha ricalcolato in modo indipendente le scelte finali. Gli altri studi hanno usato verifiche diverse, descritte nei loro rapporti."
       ]
     },
     {
@@ -89,21 +89,21 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Su 96 coperture nuove abbiamo dato a ogni metodo 32 verifiche. Due ricerche usavano le stesse previsioni JEPA: una ricerca ad albero (PUCT, del tipo usato da AlphaZero) e una ricerca best-first, che prende sempre il candidato più promettente. L'albero ha vinto 1 volta, pareggiato 75 e perso 20. La ricerca best-first ha risparmiato in media 789,02 kg di acciaio acquistato con le previsioni JEPA, e 789,44 kg con la sola fisica."
+      "t": "Su 96 coperture nuove, dopo una fase di preparazione comune, ogni ricerca poteva verificare altri 32 candidati per copertura. Due ricerche usavano le stesse previsioni JEPA: una ricerca ad albero (PUCT, del tipo usato da AlphaZero) e una ricerca best-first, che prende sempre il candidato più promettente. L'albero ha vinto 1 volta, pareggiato 75 e perso 20. La ricerca best-first ha risparmiato in media 789,02 kg di acciaio acquistato con le previsioni JEPA, e 789,44 kg con la sola fisica. In una prova precedente con 16 verifiche, JEPA ha risparmiato poco più della fisica, 561,08 kg contro 559,27 kg, ma un controllo addestrato su obiettivi mescolati ha risparmiato altrettanto."
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L169-L186",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L110-L186",
       "label": "Risultati dell'albero e del best-first",
       "t": "Le 96 coperture, metodo per metodo:"
     },
     {
       "k": "p",
-      "t": "In un altro studio, su 96 coppie di capriate, la ricerca spostava un controvento alla volta. Quel pianificatore imparava una politica e non usava JEPA. Una regola semplice ha risparmiato un po' più acciaio: cominciare dall'estremità con il tubo diagonale più grande. Abbiamo trovato la regola guardando che cosa faceva la politica appresa."
+      "t": "In un altro studio, su 96 nuove coppie di capriate, la ricerca aggiungeva o toglieva un controvento alla volta, con al massimo tre controventi in più. Quel pianificatore imparava una politica e non usava JEPA. Dopo 48 disposizioni provate, una regola semplice aveva risparmiato in media un po' più acciaio: cominciare dall'estremità con il tubo diagonale più grande. Dopo 24 e 32 disposizioni era avanti il pianificatore addestrato. Abbiamo trovato la regola guardando che cosa faceva la politica appresa."
     },
     {
       "k": "table",
-      "caption": "Acciaio installato risparmiato in media per coppia, con 48 verifiche",
+      "caption": "Acciaio installato risparmiato in media per coppia, dopo 48 disposizioni provate",
       "head": [
         "Metodo",
         "Risparmio (kg)"
@@ -125,7 +125,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L117",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L155",
       "label": "Studio dei controventi",
       "t": "Come si spostano i controventi e quanto è costata ogni ricerca:"
     },
@@ -135,7 +135,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Lasciare che un progetto diventi prima più pesante. In 42 delle 43 coppie di capriate migliorabili, ogni percorso valido verso un progetto più leggero cominciava aggiungendo acciaio. Vale per le nostre modifiche di un'asta alla volta e per la nostra procedura di dimensionamento."
+      "t": "Lasciare che un progetto diventi prima più pesante. In una prova precedente su 160 coppie di capriate, con al massimo due controventi in più, 43 coppie erano migliorabili. In 42 di queste, ogni percorso valido verso un progetto più leggero cominciava aggiungendo acciaio. Vale per le nostre modifiche di un'asta alla volta e per la nostra procedura di dimensionamento."
     },
     {
       "k": "ext",
@@ -145,11 +145,11 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Una ricerca esatta in un buon ordine. Per un capannone di 30 m abbiamo ordinato 33 disposizioni di controventi per peso e provato prima il sollevamento. La ricerca ha trovato la stessa disposizione più leggera che si ottiene verificandole tutte, con 6 risoluzioni invece di 66. Il tempo mediano è sceso da 1.356 ms a 97 ms. Non usa reti neurali."
+      "t": "Una ricerca esatta in un buon ordine. Per un capannone di 30 m abbiamo ordinato 33 disposizioni di controventi per peso e provato prima il sollevamento. La ricerca ha trovato la stessa disposizione più leggera che supera la nostra verifica di instabilità globale che si ottiene provandole tutte, con 6 risoluzioni invece di 66. Il tempo mediano è sceso da 1.356 ms a 97 ms. Non usa reti neurali. Una verifica separata della resistenza delle aste ha poi escluso quella disposizione, quindi una ricerca reale deve includere anche questa verifica."
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L91",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L1-L98",
       "label": "Ricerca dei controventi del capannone",
       "t": "Le disposizioni e i tempi:"
     },
@@ -169,7 +169,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L92",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L177",
       "label": "Sequenze di modifiche e instabilità",
       "t": "I due risultati, con i loro intervalli:"
     },
@@ -180,9 +180,9 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "Le capriate hanno cerniere ideali, e la maggior parte delle aste porta solo sforzo assiale.",
+        "La maggior parte delle aste è modellata come incernierata alle estremità, con solo sforzo assiale. Un modello di capannone aveva correnti continui, e uno studio approssimava la cedevolezza dei collegamenti.",
         "L'analisi è lineare. Comprende un fattore di instabilità lineare, ma non la risposta non lineare.",
-        "Nessun progetto è stato verificato secondo una norma. Mancano i collegamenti e le fasi di costruzione.",
+        "Nessun progetto ha avuto una verifica completa secondo una norma, un progetto dei collegamenti o un'analisi delle fasi di costruzione.",
         "Coperture e carichi sono sintetici. I risultati valgono per questi generatori e questi numeri di verifiche."
       ]
     },

@@ -1,12 +1,12 @@
 import type { PostBody } from '../../types';
 
 const body: PostBody = {
-  "title": "Model dunia JEPA tidak mengalahkan fisika ketika pemeriksaan murah dan eksak",
-  "excerpt": "Kami melatih model dunia JEPA untuk membantu merancang rangka atap baja. Perkiraan fisika sederhana dan solver yang cepat memberi hasil yang sama baik atau lebih baik. Apa yang kami uji, apa yang berhasil, dan di mana pembelajaran masih bisa membantu.",
+  "title": "Model dunia JEPA tidak menunjukkan keunggulan konsisten atas fisika ketika pemeriksaan murah dan eksak",
+  "excerpt": "Kami melatih model dunia JEPA untuk membantu merancang rangka atap baja. Perkiraan fisika sederhana dan solver yang cepat memberi hasil yang kurang lebih sama. Apa yang kami uji, apa yang berhasil, dan di mana pembelajaran masih bisa membantu.",
   "blocks": [
     {
       "k": "p",
-      "t": "JEPA (joint embedding predictive architecture) melatih jaringan untuk memprediksi representasi internal dari apa yang terjadi berikutnya, bukan setiap detailnya. Kami ingin tahu apakah model yang dilatih seperti ini dapat membantu program merancang atap baja yang lebih ringan. Dalam pengujian kami, model ini tidak mengalahkan fisika sederhana. Penelitian ini sudah kami arsipkan, dan tidak ada kodenya di Stabileo."
+      "t": "JEPA (joint embedding predictive architecture) melatih jaringan untuk memprediksi representasi internal dari apa yang terjadi berikutnya, bukan setiap detailnya. Kami ingin tahu apakah model yang dilatih seperti ini dapat membantu program merancang atap baja yang lebih ringan. Dalam pengujian kami, model ini sedikit memperbaiki beberapa prediksi, tetapi kami tidak menemukan keunggulan konsisten atas fisika sederhana atau pembelajaran langsung. Penelitian ini sudah kami arsipkan, dan tidak ada kodenya di Stabileo."
     },
     {
       "k": "img",
@@ -34,7 +34,7 @@ const body: PostBody = {
         "Strukturnya berupa atap baja sintetis dari pasangan rangka, dengan beban yang dibangkitkan.",
         "Model JEPA belajar mengoreksi perkiraan fisika. Kami membandingkannya dengan perkiraan itu saja, dan dengan koreksi yang sama yang dilatih langsung pada galatnya, tanpa JEPA.",
         "Atap uji tidak dipakai dalam pelatihan.",
-        "Solver Rust milik Stabileo menghitung ulang desain terpilih secara independen."
+        "Dalam perbandingan JEPA, solver Rust milik Stabileo menghitung ulang pilihan akhir secara independen. Studi lainnya memakai pemeriksaan berbeda, yang dijelaskan dalam laporannya."
       ]
     },
     {
@@ -89,21 +89,21 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Pada 96 atap baru, setiap metode mendapat 32 pemeriksaan. Dua pencarian memakai prediksi JEPA yang sama: pencarian pohon (PUCT, jenis yang dipakai AlphaZero) dan pencarian terbaik-dahulu, yang selalu mengambil kandidat paling menjanjikan. Pohon menang 1 kali, seri 75 kali, dan kalah 20 kali. Pencarian terbaik-dahulu rata-rata menghemat 789,02 kg baja yang dibeli dengan prediksi JEPA, dan 789,44 kg dengan fisika saja."
+      "t": "Pada 96 atap baru, setelah tahap persiapan bersama, setiap pencarian dapat memeriksa 32 kandidat lagi per atap. Dua pencarian memakai prediksi JEPA yang sama: pencarian pohon (PUCT, jenis yang dipakai AlphaZero) dan pencarian terbaik-dahulu, yang selalu mengambil kandidat paling menjanjikan. Pohon menang 1 kali, seri 75 kali, dan kalah 20 kali. Pencarian terbaik-dahulu rata-rata menghemat 789,02 kg baja yang dibeli dengan prediksi JEPA, dan 789,44 kg dengan fisika saja. Dalam uji sebelumnya dengan 16 pemeriksaan, JEPA menghemat sedikit lebih banyak daripada fisika, 561,08 kg berbanding 559,27 kg, tetapi model kontrol yang dilatih dengan target teracak menghemat jumlah yang sama."
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L169-L186",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L110-L186",
       "label": "Hasil pohon dan terbaik-dahulu",
       "t": "96 atap, metode demi metode:"
     },
     {
       "k": "p",
-      "t": "Dalam studi lain, pada 96 pasang rangka, pencarian memindahkan satu pengaku setiap kali. Perencana itu mempelajari sebuah strategi dan tidak memakai JEPA. Aturan sederhana menghemat sedikit lebih banyak baja: mulai dari ujung dengan pipa diagonal yang lebih besar. Kami menemukan aturan itu dengan mengamati apa yang dilakukan strategi terlatih."
+      "t": "Dalam studi lain, pada 96 pasang rangka baru, pencarian menambah atau melepas satu pengaku setiap kali, dengan paling banyak tiga pengaku tambahan. Perencana itu mempelajari sebuah strategi dan tidak memakai JEPA. Setelah mencoba 48 susunan, aturan sederhana rata-rata menghemat sedikit lebih banyak baja: mulai dari ujung dengan pipa diagonal yang lebih besar. Setelah 24 dan 32 susunan, perencana terlatih lebih unggul. Kami menemukan aturan itu dengan mengamati apa yang dilakukan strategi terlatih."
     },
     {
       "k": "table",
-      "caption": "Rata-rata baja terpasang yang dihemat per pasang, dengan 48 pemeriksaan",
+      "caption": "Rata-rata baja terpasang yang dihemat per pasang, setelah mencoba 48 susunan",
       "head": [
         "Metode",
         "Penghematan (kg)"
@@ -125,7 +125,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L117",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L155",
       "label": "Studi pengaku",
       "t": "Cara pengaku berpindah dan biaya setiap pencarian:"
     },
@@ -135,7 +135,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Membiarkan desain menjadi lebih berat dulu. Pada 42 dari 43 pasang rangka yang dapat diperbaiki, setiap jalur yang memenuhi menuju desain lebih ringan selalu menambah baja lebih dulu. Ini berlaku untuk perubahan satu batang dan prosedur penentuan ukuran kami."
+      "t": "Membiarkan desain menjadi lebih berat dulu. Dalam uji sebelumnya pada 160 pasang rangka, dengan paling banyak dua pengaku tambahan, 43 pasang dapat diperbaiki. Pada 42 di antaranya, setiap jalur yang memenuhi menuju desain lebih ringan selalu menambah baja lebih dulu. Ini berlaku untuk perubahan satu batang dan prosedur penentuan ukuran kami."
     },
     {
       "k": "ext",
@@ -145,11 +145,11 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Pencarian eksak dengan urutan yang baik. Pada gudang 30 m, kami mengurutkan 33 susunan pengaku menurut berat dan menguji angkat angin lebih dulu. Pencarian menemukan susunan teringan yang sama seperti memeriksa semuanya, dengan 6 perhitungan alih-alih 66. Waktu median turun dari 1.356 ms menjadi 97 ms. Pencarian ini tidak memakai jaringan saraf."
+      "t": "Pencarian eksak dengan urutan yang baik. Pada gudang 30 m, kami mengurutkan 33 susunan pengaku menurut berat dan menguji angkat angin lebih dulu. Pencarian menemukan susunan teringan yang lolos pemeriksaan tekuk global kami, sama seperti mencoba semuanya, dengan 6 perhitungan alih-alih 66. Waktu median turun dari 1.356 ms menjadi 97 ms. Pencarian ini tidak memakai jaringan saraf. Pemeriksaan kekuatan batang yang terpisah kemudian menggugurkan susunan itu, jadi pencarian yang sesungguhnya harus menyertakan pemeriksaan tersebut."
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L91",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L1-L98",
       "label": "Pencarian pengaku gudang",
       "t": "Susunan dan waktunya:"
     },
@@ -165,11 +165,11 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Belajar di dekat tekuk. Dalam studi berikutnya, jaringan lain mengoreksi model fisika yang lebih kuat. Ini bukan JEPA. Pada atap yang dekat dengan tekuk, jaringan itu menurunkan prediksi salah tentang memenuhi atau gagal dari 1,388% menjadi 0,427%. Dengan 12 pemeriksaan penuh per atap, desainnya tidak menjadi lebih ringan secara terukur. Analisis kami sesudahnya menunjukkan bahwa pemeriksaan itu sendirilah yang memperbaiki prediksi."
+      "t": "Belajar di dekat tekuk. Dalam studi berikutnya, jaringan lain mengoreksi model fisika yang lebih kuat. Ini bukan JEPA. Pada atap yang dekat dengan tekuk, jaringan itu menurunkan prediksi salah tentang memenuhi atau gagal dari 1,388% menjadi 0,427%. Dengan 12 pemeriksaan penuh per atap, desainnya tidak menjadi lebih ringan secara terukur. Analisis lanjutan kami mengisyaratkan bahwa pemeriksaan itu sendiri mungkin memperbaiki prediksi."
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L92",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L177",
       "label": "Rangkaian perubahan dan tekuk",
       "t": "Kedua hasil beserta intervalnya:"
     },
@@ -180,9 +180,9 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "Rangka memakai sendi ideal, dan sebagian besar batang hanya memikul gaya aksial.",
+        "Sebagian besar batang dimodelkan bersendi di kedua ujung dan hanya memikul gaya aksial. Satu model gudang memakai batang tepi menerus, dan satu studi memperkirakan kelenturan sambungan.",
         "Analisisnya linear. Ada faktor tekuk linear, tetapi tidak ada respons nonlinear.",
-        "Tidak ada desain yang diperiksa terhadap standar. Sambungan dan tahap konstruksi tidak disertakan.",
+        "Tidak ada desain yang menjalani pemeriksaan standar secara lengkap, desain sambungan, atau analisis tahap konstruksi.",
         "Atap dan bebannya sintetis. Hasilnya berlaku untuk pembangkit ini dan jumlah pemeriksaan ini."
       ]
     },

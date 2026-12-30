@@ -1,12 +1,12 @@
 import type { PostBody } from '../../types';
 
 const body: PostBody = {
-  "title": "Kontrol ucuz ve kesin olduğunda bir JEPA dünya modeli fiziği geçemiyor",
-  "excerpt": "Çelik çatı makaslarının tasarımına yardım etmesi için bir JEPA dünya modeli eğittik. Basit bir fizik tahmini ve hızlı bir çözücü en az onun kadar iyi sonuç verdi. Neyi denedik, ne işe yaradı ve öğrenme nerede hâlâ yardımcı olabilir.",
+  "title": "Kontrol ucuz ve kesin olduğunda bir JEPA dünya modeli fiziğe karşı tutarlı bir üstünlük göstermedi",
+  "excerpt": "Çelik çatı makaslarının tasarımına yardım etmesi için bir JEPA dünya modeli eğittik. Basit bir fizik tahmini ve hızlı bir çözücü yaklaşık aynı sonucu verdi. Neyi denedik, ne işe yaradı ve öğrenme nerede hâlâ yardımcı olabilir.",
   "blocks": [
     {
       "k": "p",
-      "t": "JEPA (joint embedding predictive architecture), bir ağı sonra olacakların her ayrıntısını değil, içsel bir temsilini tahmin etmek üzere eğitir. Böyle eğitilen bir modelin bir programa daha hafif çelik çatılar tasarlamada yardım edip edemeyeceğini merak ettik. Testlerimizde basit fiziği geçemedi. Araştırmayı arşivledik ve kodunun hiçbir parçası Stabileo'da yok."
+      "t": "JEPA (joint embedding predictive architecture), bir ağı sonra olacakların her ayrıntısını değil, içsel bir temsilini tahmin etmek üzere eğitir. Böyle eğitilen bir modelin bir programa daha hafif çelik çatılar tasarlamada yardım edip edemeyeceğini merak ettik. Testlerimizde bazı tahminleri biraz iyileştirdi, ancak basit fiziğe veya doğrudan öğrenmeye karşı tutarlı bir üstünlük bulmadık. Araştırmayı arşivledik ve kodunun hiçbir parçası Stabileo'da yok."
     },
     {
       "k": "img",
@@ -34,7 +34,7 @@ const body: PostBody = {
         "Yapılar, makas çiftlerinden oluşan ve yükleri üretilmiş sentetik çelik çatılardı.",
         "JEPA modeli bir fizik tahminini düzeltmeyi öğrendi. Onu tek başına bu tahminle ve JEPA olmadan doğrudan hata üzerinde eğitilmiş aynı düzeltmeyle karşılaştırdık.",
         "Test çatıları eğitimin dışında tutuldu.",
-        "Stabileo'nun Rust çözücüsü seçilen tasarımları bağımsız olarak yeniden hesapladı."
+        "JEPA karşılaştırmasında Stabileo'nun Rust çözücüsü son seçimleri bağımsız olarak yeniden hesapladı. Diğer çalışmalar, raporlarında açıklanan farklı kontroller kullandı."
       ]
     },
     {
@@ -89,21 +89,21 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "96 yeni çatıda her yönteme 32 kontrol verdik. İki arama aynı JEPA tahminlerini kullandı: bir ağaç araması (AlphaZero'nun kullandığı türden PUCT) ve her zaman en umut verici adayı alan en iyi önce araması. Ağaç 1 kez kazandı, 75 kez berabere kaldı ve 20 kez kaybetti. En iyi önce araması, satın alınan çelikten JEPA tahminleriyle ortalama 789,02 kg, yalnızca fizikle 789,44 kg tasarruf etti."
+      "t": "96 yeni çatıda, ortak bir hazırlık aşamasından sonra her arama çatı başına 32 aday daha kontrol edebiliyordu. İki arama aynı JEPA tahminlerini kullandı: bir ağaç araması (AlphaZero'nun kullandığı türden PUCT) ve her zaman en umut verici adayı alan en iyi önce araması. Ağaç 1 kez kazandı, 75 kez berabere kaldı ve 20 kez kaybetti. En iyi önce araması, satın alınan çelikten JEPA tahminleriyle ortalama 789,02 kg, yalnızca fizikle 789,44 kg tasarruf etti. 16 kontrollü daha önceki bir testte JEPA fizikten biraz daha fazla tasarruf etti (559,27 kg'a karşı 561,08 kg), ancak karıştırılmış hedeflerle eğitilen bir kontrol modeli de aynı tasarrufu sağladı."
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L169-L186",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L110-L186",
       "label": "Ağaç ve en iyi önce sonuçları",
       "t": "96 çatı, yöntem yöntem:"
     },
     {
       "k": "p",
-      "t": "96 makas çifti üzerindeki başka bir çalışmada arama her seferinde bir çaprazın yerini değiştirdi. O planlayıcı bir strateji öğrendi ve JEPA kullanmadı. Basit bir kural ondan biraz daha fazla çelik tasarrufu sağladı: daha büyük diyagonal borunun bulunduğu uçtan başlamak. Kuralı, öğrenilen stratejinin ne yaptığına bakarak bulduk."
+      "t": "96 yeni makas çifti üzerindeki başka bir çalışmada arama her seferinde bir çapraz ekledi veya çıkardı; en fazla üç ek çapraza izin vardı. O planlayıcı bir strateji öğrendi ve JEPA kullanmadı. 48 düzen denendikten sonra basit bir kural ortalamada biraz daha fazla çelik tasarrufu sağlamıştı: daha büyük diyagonal borunun bulunduğu uçtan başlamak. 24 ve 32 düzenden sonra öğrenilmiş planlayıcı öndeydi. Kuralı, öğrenilen stratejinin ne yaptığına bakarak bulduk."
     },
     {
       "k": "table",
-      "caption": "48 kontrolle çift başına ortalama kullanılan çelik tasarrufu",
+      "caption": "48 düzen denendikten sonra çift başına ortalama kullanılan çelik tasarrufu",
       "head": [
         "Yöntem",
         "Tasarruf (kg)"
@@ -125,7 +125,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L117",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L155",
       "label": "Çapraz çalışması",
       "t": "Çaprazların nasıl yer değiştirdiği ve her aramanın maliyeti:"
     },
@@ -135,7 +135,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Tasarımın önce ağırlaşmasına izin vermek. İyileştirilebilen 43 makas çiftinin 42'sinde, daha hafif bir tasarıma giden her geçerli yol önce çelik ekledi. Bu, her seferinde tek çubukluk değişikliklerimiz ve boyutlandırma yöntemimiz için geçerlidir."
+      "t": "Tasarımın önce ağırlaşmasına izin vermek. En fazla iki ek çapraza izin verilen, 160 makas çiftiyle yapılan daha önceki bir testte 43 çift iyileştirilebildi. Bunların 42'sinde, daha hafif bir tasarıma giden her geçerli yol önce çelik ekledi. Bu, her seferinde tek çubukluk değişikliklerimiz ve boyutlandırma yöntemimiz için geçerlidir."
     },
     {
       "k": "ext",
@@ -145,11 +145,11 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "İyi bir sırayla kesin arama. 30 m'lik bir hangarda 33 çapraz düzenini ağırlığa göre sıraladık ve önce rüzgâr emmesini denedik. Arama, hepsini kontrol etmekle aynı en hafif düzeni 66 yerine 6 çözümle buldu. Ortanca süre 1.356 ms'den 97 ms'ye düştü. Sinir ağı kullanmıyor."
+      "t": "İyi bir sırayla kesin arama. 30 m'lik bir hangarda 33 çapraz düzenini ağırlığa göre sıraladık ve önce rüzgâr emmesini denedik. Arama, genel burkulma kontrolümüzü sağlayan en hafif düzen olarak hepsini denemekle aynı düzeni 66 yerine 6 çözümle buldu. Ortanca süre 1.356 ms'den 97 ms'ye düştü. Sinir ağı kullanmıyor. Ayrı bir çubuk dayanımı kontrolü daha sonra bu düzeni eledi; bu yüzden gerçek bir arama bu kontrolü de içermelidir."
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L91",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L1-L98",
       "label": "Hangar çapraz araması",
       "t": "Düzenler ve süreler:"
     },
@@ -169,7 +169,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L92",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L177",
       "label": "Değişiklik dizileri ve burkulma",
       "t": "Aralıklarıyla birlikte iki sonuç:"
     },
@@ -180,9 +180,9 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "Makaslarda ideal mafsallar var ve çubukların çoğu yalnızca eksenel kuvvet taşıyor.",
+        "Çubukların çoğu iki ucu mafsallı ve yalnızca eksenel kuvvet taşıyan elemanlar olarak modellendi. Bir hangar modelinde sürekli başlıklar vardı, bir çalışma da birleşimlerin esnekliğini yaklaşık olarak hesaba kattı.",
         "Analiz doğrusaldır. Doğrusal bir burkulma çarpanı içerir, doğrusal olmayan davranışı içermez.",
-        "Hiçbir tasarım bir yönetmeliğe göre kontrol edilmedi. Birleşimler ve yapım aşamaları dışarıda bırakıldı.",
+        "Hiçbir tasarım için eksiksiz bir yönetmelik kontrolü, birleşim tasarımı veya yapım aşaması analizi yapılmadı.",
         "Çatılar ve yükler sentetiktir. Sonuçlar bu üreteçler ve bu kontrol sayıları için geçerlidir."
       ]
     },

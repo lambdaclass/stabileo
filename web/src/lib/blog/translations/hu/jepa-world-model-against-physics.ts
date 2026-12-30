@@ -1,12 +1,12 @@
 import type { PostBody } from '../../types';
 
 const body: PostBody = {
-  "title": "A JEPA világmodell nem győzi le a fizikát, ha az ellenőrzés olcsó és pontos",
-  "excerpt": "Betanítottunk egy JEPA világmodellt, hogy segítsen acél tetőszerkezetek rácsos tartóit tervezni. Egy egyszerű fizikai becslés és egy gyors solver ugyanolyan jó vagy jobb volt. Mit próbáltunk ki, mi működött, és hol segíthet még a tanulás.",
+  "title": "A JEPA világmodell nem mutatott következetes előnyt a fizikával szemben, ha az ellenőrzés olcsó és pontos",
+  "excerpt": "Betanítottunk egy JEPA világmodellt, hogy segítsen acél tetőszerkezetek rácsos tartóit tervezni. Egy egyszerű fizikai becslés és egy gyors solver nagyjából ugyanolyan jó volt. Mit próbáltunk ki, mi működött, és hol segíthet még a tanulás.",
   "blocks": [
     {
       "k": "p",
-      "t": "A JEPA (joint embedding predictive architecture) arra tanít egy hálózatot, hogy a következő állapot belső leképezését jósolja meg, ne minden részletét. Arra voltunk kíváncsiak, segíthet-e egy így tanított modell könnyebb acéltetőket tervezni. A próbáinkban nem győzte le az egyszerű fizikát. A kutatást archiváltuk, és a kódjából semmi sincs a Stabileóban."
+      "t": "A JEPA (joint embedding predictive architecture) arra tanít egy hálózatot, hogy a következő állapot belső leképezését jósolja meg, ne minden részletét. Arra voltunk kíváncsiak, segíthet-e egy így tanított modell könnyebb acéltetőket tervezni. A próbáinkban kissé javított néhány jóslaton, de nem találtunk következetes előnyt az egyszerű fizikával vagy a közvetlen tanulással szemben. A kutatást archiváltuk, és a kódjából semmi sincs a Stabileóban."
     },
     {
       "k": "img",
@@ -34,7 +34,7 @@ const body: PostBody = {
         "A szerkezetek rácsostartó-párokból álló szintetikus acéltetők voltak, generált terhekkel.",
         "A JEPA modell egy fizikai becslés javítását tanulta meg. Összevetettük magával a becsléssel, és ugyanezzel a javítással, amelyet JEPA nélkül, közvetlenül a hibán tanítottunk.",
         "A teszttetők kimaradtak a tanításból.",
-        "A Stabileo Rustban írt solvere függetlenül újraszámolta a kiválasztott terveket."
+        "A JEPA összehasonlításban a Stabileo Rustban írt solvere függetlenül újraszámolta a végső választásokat. A többi tanulmány más ellenőrzéseket használt, ezeket a jelentéseik írják le."
       ]
     },
     {
@@ -89,21 +89,21 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "96 új tetőn minden módszer 32 ellenőrzést kapott. Két keresés ugyanazokat a JEPA jóslatokat használta: egy fakeresés (PUCT, az AlphaZero által is használt fajta) és egy legjobbat-először keresés, amely mindig a legígéretesebb jelöltet veszi. A fa 1-szer nyert, 75-ször döntetlent ért el, és 20-szor veszített. A legjobbat-először keresés átlagosan 789,02 kg megvásárolt acélt takarított meg a JEPA jóslataival, és 789,44 kg-ot csak fizikával."
+      "t": "96 új tetőn, egy közös előkészítő szakasz után, minden keresés tetőnként további 32 jelöltet ellenőrizhetett. Két keresés ugyanazokat a JEPA jóslatokat használta: egy fakeresés (PUCT, az AlphaZero által is használt fajta) és egy legjobbat-először keresés, amely mindig a legígéretesebb jelöltet veszi. A fa 1-szer nyert, 75-ször döntetlent ért el, és 20-szor veszített. A legjobbat-először keresés átlagosan 789,02 kg megvásárolt acélt takarított meg a JEPA jóslataival, és 789,44 kg-ot csak fizikával. Egy korábbi, 16 ellenőrzéses próbában a JEPA kicsivel többet takarított meg a fizikánál, 561,08 kg-ot 559,27 kg-mal szemben, de egy összekevert célértékeken tanított kontroll ugyanennyit takarított meg."
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L169-L186",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L110-L186",
       "label": "A fakeresés és a legjobbat-először eredményei",
       "t": "A 96 tető, módszerenként:"
     },
     {
       "k": "p",
-      "t": "Egy másik tanulmányban, 96 tartópáron, a keresés egyszerre egy merevítést helyezett át. Az a tervező egy stratégiát tanult meg, és nem használt JEPA-t. Egy egyszerű szabály valamivel több acélt takarított meg nála: a nagyobb átlós cső felőli végen kell kezdeni. A szabályt úgy találtuk meg, hogy megnéztük, mit csinál a tanult stratégia."
+      "t": "Egy másik tanulmányban, 96 új tartópáron, a keresés egyszerre egy merevítést adott hozzá vagy vett el, legfeljebb három további merevítéssel. Az a tervező egy stratégiát tanult meg, és nem használt JEPA-t. 48 kipróbált elrendezés után egy egyszerű szabály átlagosan kicsivel több acélt takarított meg: a nagyobb átlós cső felőli végen kell kezdeni. 24 és 32 elrendezés után a tanított tervező vezetett. A szabályt úgy találtuk meg, hogy megnéztük, mit csinál a tanult stratégia."
     },
     {
       "k": "table",
-      "caption": "Páronként átlagosan megtakarított beépített acél, 48 ellenőrzéssel",
+      "caption": "Páronként átlagosan megtakarított beépített acél, 48 kipróbált elrendezés után",
       "head": [
         "Módszer",
         "Megtakarítás (kg)"
@@ -125,7 +125,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L117",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L155",
       "label": "Merevítési tanulmány",
       "t": "Hogyan mozognak a merevítések, és mennyibe került az egyes keresés:"
     },
@@ -135,7 +135,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Hagyni, hogy a terv előbb nehezebb legyen. A javítható 43 tartópárból 42-nél minden megfelelő út a könnyebb tervhez először acélt adott hozzá. Ez a mi egyrudas lépéseinkre és méretezési eljárásunkra igaz."
+      "t": "Hagyni, hogy a terv előbb nehezebb legyen. Egy korábbi próbában, 160 tartópáron, legfeljebb két további merevítéssel, 43 párt lehetett javítani. Ezek közül 42-nél minden megfelelő út a könnyebb tervhez először acélt adott hozzá. Ez a mi egyrudas lépéseinkre és méretezési eljárásunkra igaz."
     },
     {
       "k": "ext",
@@ -145,11 +145,11 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Pontos keresés jó sorrendben. Egy 30 m-es csarnoknál 33 merevítési elrendezést rendeztünk tömeg szerint, és először a szélszívást vizsgáltuk. A keresés ugyanazt a legkönnyebb elrendezést találta meg, mint az összes ellenőrzése, 66 helyett 6 megoldással. A medián idő 1356 ms-ról 97 ms-ra csökkent. Nem használ neurális hálózatot."
+      "t": "Pontos keresés jó sorrendben. Egy 30 m-es csarnoknál 33 merevítési elrendezést rendeztünk tömeg szerint, és először a szélszívást vizsgáltuk. A keresés ugyanazt a legkönnyebb, a globális kihajlási ellenőrzésünknek megfelelő elrendezést találta meg, mint az összes kipróbálása, 66 helyett 6 megoldással. A medián idő 1356 ms-ról 97 ms-ra csökkent. Nem használ neurális hálózatot. Egy külön rúdszilárdsági ellenőrzés később kizárta ezt az elrendezést, ezért egy valódi keresésnek ezt az ellenőrzést is tartalmaznia kell."
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L91",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L1-L98",
       "label": "A csarnok merevítésének keresése",
       "t": "Az elrendezések és az idők:"
     },
@@ -169,7 +169,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L92",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L177",
       "label": "Módosítássorozatok és kihajlás",
       "t": "Mindkét eredmény az intervallumaival:"
     },
@@ -180,9 +180,9 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "A tartók csuklói ideálisak, és a legtöbb rúd csak normálerőt visel.",
+        "A legtöbb rudat mindkét végén csuklósnak, csak normálerőt viselőnek modelleztük. Egy csarnokmodell folytonos öveket használt, egy tanulmány pedig közelítőleg figyelembe vette a kapcsolatok hajlékonyságát.",
         "A számítás lineáris. Tartalmaz lineáris kihajlási tényezőt, de nemlineáris viselkedést nem.",
-        "Egyetlen tervet sem ellenőriztünk szabvány szerint. A kapcsolatok és az építési fázisok kimaradtak.",
+        "Egyetlen terv sem kapott teljes szabványos ellenőrzést, kapcsolattervezést vagy építési fázisokra vonatkozó számítást.",
         "A tetők és a terhek szintetikusak. Az eredmények ezekre a generátorokra és ezekre az ellenőrzésszámokra érvényesek."
       ]
     },

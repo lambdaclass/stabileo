@@ -1,12 +1,12 @@
 import type { PostBody } from '../../types';
 
 const body: PostBody = {
-  "title": "Model świata JEPA nie wygrywa z fizyką, gdy sprawdzanie jest tanie i dokładne",
-  "excerpt": "Wytrenowaliśmy model świata JEPA, aby pomagał projektować stalowe kratownice dachowe. Proste oszacowanie fizyczne i szybki solver wypadły tak samo dobrze lub lepiej. Co sprawdziliśmy, co zadziałało i gdzie uczenie może jeszcze pomóc.",
+  "title": "Model świata JEPA nie wykazał stałej przewagi nad fizyką, gdy sprawdzanie jest tanie i dokładne",
+  "excerpt": "Wytrenowaliśmy model świata JEPA, aby pomagał projektować stalowe kratownice dachowe. Proste oszacowanie fizyczne i szybki solver wypadły podobnie. Co sprawdziliśmy, co zadziałało i gdzie uczenie może jeszcze pomóc.",
   "blocks": [
     {
       "k": "p",
-      "t": "JEPA (joint embedding predictive architecture) uczy sieć przewidywać wewnętrzną reprezentację tego, co nastąpi, zamiast każdego szczegółu. Chcieliśmy wiedzieć, czy tak wytrenowany model pomoże programowi projektować lżejsze dachy stalowe. W naszych testach nie wygrał z prostą fizyką. Badania zarchiwizowaliśmy i żadna część ich kodu nie trafiła do Stabileo."
+      "t": "JEPA (joint embedding predictive architecture) uczy sieć przewidywać wewnętrzną reprezentację tego, co nastąpi, zamiast każdego szczegółu. Chcieliśmy wiedzieć, czy tak wytrenowany model pomoże programowi projektować lżejsze dachy stalowe. W naszych testach nieco poprawił niektóre przewidywania, ale nie znaleźliśmy stałej przewagi nad prostą fizyką ani nad uczeniem bezpośrednim. Badania zarchiwizowaliśmy i żadna część ich kodu nie trafiła do Stabileo."
     },
     {
       "k": "img",
@@ -34,7 +34,7 @@ const body: PostBody = {
         "Konstrukcje były syntetycznymi dachami stalowymi z par kratownic, z wygenerowanymi obciążeniami.",
         "Model JEPA uczył się poprawiać oszacowanie fizyczne. Porównaliśmy go z samym oszacowaniem oraz z tą samą poprawką uczoną bezpośrednio na błędzie, bez JEPA.",
         "Dachy testowe nie były używane w treningu.",
-        "Solver Stabileo w języku Rust niezależnie przeliczył wybrane projekty."
+        "W porównaniu z JEPA solver Stabileo w języku Rust niezależnie przeliczył ostateczne wybory. W pozostałych badaniach stosowano inne sprawdzenia, opisane w ich raportach."
       ]
     },
     {
@@ -89,21 +89,21 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Na 96 nowych dachach każda metoda dostała 32 sprawdzenia. Dwa wyszukiwania korzystały z tych samych przewidywań JEPA: przeszukiwanie drzewa (PUCT, takie jak w AlphaZero) oraz wyszukiwanie „najpierw najlepszy”, które zawsze bierze najbardziej obiecującego kandydata. Drzewo wygrało 1 raz, zremisowało 75 razy i przegrało 20 razy. „Najpierw najlepszy” oszczędził średnio 789,02 kg kupowanej stali z przewidywaniami JEPA i 789,44 kg z samą fizyką."
+      "t": "Na 96 nowych dachach, po wspólnym etapie przygotowania, każde wyszukiwanie mogło sprawdzić jeszcze 32 kandydatów na dach. Dwa wyszukiwania korzystały z tych samych przewidywań JEPA: przeszukiwanie drzewa (PUCT, takie jak w AlphaZero) oraz wyszukiwanie „najpierw najlepszy”, które zawsze bierze najbardziej obiecującego kandydata. Drzewo wygrało 1 raz, zremisowało 75 razy i przegrało 20 razy. „Najpierw najlepszy” oszczędził średnio 789,02 kg kupowanej stali z przewidywaniami JEPA i 789,44 kg z samą fizyką. We wcześniejszym teście z 16 sprawdzeniami JEPA oszczędził nieco więcej niż fizyka, 561,08 kg wobec 559,27 kg, ale model kontrolny uczony na przetasowanych celach oszczędził tyle samo."
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L169-L186",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L110-L186",
       "label": "Wyniki drzewa i „najpierw najlepszy”",
       "t": "96 dachów, metoda po metodzie:"
     },
     {
       "k": "p",
-      "t": "W innym badaniu, na 96 parach kratownic, wyszukiwanie przesuwało jedno stężenie naraz. Ten planista uczył się strategii i nie używał JEPA. Prosta reguła oszczędziła nieco więcej stali niż on: zacząć od końca z większą rurą ukośną. Znaleźliśmy tę regułę, patrząc, co robi wyuczona strategia."
+      "t": "W innym badaniu, na 96 nowych parach kratownic, wyszukiwanie dodawało lub usuwało jedno stężenie naraz, z najwyżej trzema dodatkowymi stężeniami. Ten planista uczył się strategii i nie używał JEPA. Po wypróbowaniu 48 układów prosta reguła oszczędziła średnio nieco więcej stali: zacząć od końca z większą rurą ukośną. Po 24 i 32 układach prowadził wyuczony planista. Znaleźliśmy tę regułę, patrząc, co robi wyuczona strategia."
     },
     {
       "k": "table",
-      "caption": "Średnia oszczędność wbudowanej stali na parę przy 48 sprawdzeniach",
+      "caption": "Średnia oszczędność wbudowanej stali na parę po wypróbowaniu 48 układów",
       "head": [
         "Metoda",
         "Oszczędność (kg)"
@@ -125,7 +125,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L117",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L155",
       "label": "Badanie stężeń",
       "t": "Jak przesuwają się stężenia i ile kosztowało każde wyszukiwanie:"
     },
@@ -135,7 +135,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Pozwolić, by projekt najpierw stał się cięższy. W 42 z 43 par kratownic, które dało się poprawić, każda dopuszczalna droga do lżejszego projektu zaczynała się od dodania stali. Dotyczy to naszych zmian po jednym pręcie i naszej procedury doboru przekrojów."
+      "t": "Pozwolić, by projekt najpierw stał się cięższy. We wcześniejszym teście 160 par kratownic, z najwyżej dwoma dodatkowymi stężeniami, dało się poprawić 43 pary. W 42 z nich każda dopuszczalna droga do lżejszego projektu zaczynała się od dodania stali. Dotyczy to naszych zmian po jednym pręcie i naszej procedury doboru przekrojów."
     },
     {
       "k": "ext",
@@ -145,11 +145,11 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Dokładne wyszukiwanie w dobrej kolejności. Dla hali o rozpiętości 30 m ułożyliśmy 33 układy stężeń według masy i najpierw sprawdzaliśmy ssanie wiatru. Wyszukiwanie znalazło ten sam najlżejszy układ co sprawdzenie wszystkich, przy 6 obliczeniach zamiast 66. Mediana czasu spadła z 1356 ms do 97 ms. Nie używa sieci neuronowej."
+      "t": "Dokładne wyszukiwanie w dobrej kolejności. Dla hali o rozpiętości 30 m ułożyliśmy 33 układy stężeń według masy i najpierw sprawdzaliśmy ssanie wiatru. Wyszukiwanie znalazło ten sam najlżejszy układ spełniający nasze sprawdzenie wyboczenia globalnego co wypróbowanie wszystkich, przy 6 obliczeniach zamiast 66. Mediana czasu spadła z 1356 ms do 97 ms. Nie używa sieci neuronowej. Osobne sprawdzenie nośności prętów wykluczyło później ten układ, więc prawdziwe wyszukiwanie musi obejmować także to sprawdzenie."
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L91",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L1-L98",
       "label": "Wyszukiwanie stężeń hali",
       "t": "Układy i czasy:"
     },
@@ -169,7 +169,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L92",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L177",
       "label": "Sekwencje zmian i wyboczenie",
       "t": "Oba wyniki z przedziałami:"
     },
@@ -180,9 +180,9 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "Kratownice mają idealne przeguby, a większość prętów przenosi tylko siłę osiową.",
+        "Większość prętów zamodelowano jako przegubowe na obu końcach, przenoszące tylko siłę osiową. Jeden model hali miał ciągłe pasy, a jedno badanie w przybliżeniu ujmowało podatność połączeń.",
         "Analiza jest liniowa. Obejmuje liniowy współczynnik wyboczenia, ale nie odpowiedź nieliniową.",
-        "Żadnego projektu nie sprawdzono według normy. Pominięto połączenia i etapy budowy.",
+        "Żaden projekt nie przeszedł pełnego sprawdzenia normowego, projektowania połączeń ani analizy etapów budowy.",
         "Dachy i obciążenia są syntetyczne. Wyniki dotyczą tych generatorów i tych liczb sprawdzeń."
       ]
     },

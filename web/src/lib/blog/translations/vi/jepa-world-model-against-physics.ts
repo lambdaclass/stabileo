@@ -1,12 +1,12 @@
 import type { PostBody } from '../../types';
 
 const body: PostBody = {
-  "title": "Mô hình thế giới JEPA không thắng được vật lý khi việc kiểm tra rẻ và chính xác",
-  "excerpt": "Chúng tôi huấn luyện một mô hình thế giới JEPA để hỗ trợ thiết kế giàn mái thép. Một ước lượng vật lý đơn giản và một bộ giải nhanh cho kết quả ngang bằng hoặc tốt hơn. Chúng tôi đã thử gì, điều gì hiệu quả và học máy còn có thể giúp ở đâu.",
+  "title": "Mô hình thế giới JEPA không cho thấy lợi thế nhất quán so với vật lý khi việc kiểm tra rẻ và chính xác",
+  "excerpt": "Chúng tôi huấn luyện một mô hình thế giới JEPA để hỗ trợ thiết kế giàn mái thép. Một ước lượng vật lý đơn giản và một bộ giải nhanh cho kết quả gần như tương đương. Chúng tôi đã thử gì, điều gì hiệu quả và học máy còn có thể giúp ở đâu.",
   "blocks": [
     {
       "k": "p",
-      "t": "JEPA (joint embedding predictive architecture) huấn luyện một mạng dự đoán biểu diễn bên trong của điều sẽ xảy ra, thay vì mọi chi tiết. Chúng tôi muốn biết một mô hình được huấn luyện như vậy có giúp chương trình thiết kế mái thép nhẹ hơn không. Trong các thử nghiệm của chúng tôi, nó không thắng được vật lý đơn giản. Chúng tôi đã lưu trữ nghiên cứu này, và Stabileo không chứa mã nào của nó."
+      "t": "JEPA (joint embedding predictive architecture) huấn luyện một mạng dự đoán biểu diễn bên trong của điều sẽ xảy ra, thay vì mọi chi tiết. Chúng tôi muốn biết một mô hình được huấn luyện như vậy có giúp chương trình thiết kế mái thép nhẹ hơn không. Trong các thử nghiệm của chúng tôi, nó cải thiện nhẹ một số dự đoán, nhưng chúng tôi không thấy lợi thế nhất quán so với vật lý đơn giản hay cách học trực tiếp. Chúng tôi đã lưu trữ nghiên cứu này, và Stabileo không chứa mã nào của nó."
     },
     {
       "k": "img",
@@ -34,7 +34,7 @@ const body: PostBody = {
         "Kết cấu là các mái thép tổng hợp gồm từng cặp giàn, với tải trọng được sinh ra.",
         "Mô hình JEPA học cách hiệu chỉnh một ước lượng vật lý. Chúng tôi so sánh nó với riêng ước lượng đó, và với cùng phép hiệu chỉnh được huấn luyện trực tiếp trên sai số, không dùng JEPA.",
         "Các mái thử nghiệm không được dùng khi huấn luyện.",
-        "Bộ giải Rust của Stabileo đã tính lại độc lập các thiết kế được chọn."
+        "Trong phần so sánh JEPA, bộ giải Rust của Stabileo đã tính lại độc lập các lựa chọn cuối cùng. Các nghiên cứu khác dùng những phép kiểm tra khác, được mô tả trong báo cáo của chúng."
       ]
     },
     {
@@ -89,21 +89,21 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Trên 96 mái mới, mỗi phương pháp được 32 lần kiểm tra. Hai cách tìm kiếm dùng cùng các dự đoán JEPA: tìm kiếm theo cây (PUCT, loại mà AlphaZero dùng) và tìm kiếm tốt-nhất-trước, luôn chọn phương án hứa hẹn nhất. Cây thắng 1 lần, hòa 75 lần và thua 20 lần. Tìm kiếm tốt-nhất-trước tiết kiệm trung bình 789,02 kg thép mua với dự đoán JEPA, và 789,44 kg chỉ với vật lý."
+      "t": "Trên 96 mái mới, sau một giai đoạn chuẩn bị chung, mỗi cách tìm kiếm được kiểm tra thêm 32 phương án cho mỗi mái. Hai cách tìm kiếm dùng cùng các dự đoán JEPA: tìm kiếm theo cây (PUCT, loại mà AlphaZero dùng) và tìm kiếm tốt-nhất-trước, luôn chọn phương án hứa hẹn nhất. Cây thắng 1 lần, hòa 75 lần và thua 20 lần. Tìm kiếm tốt-nhất-trước tiết kiệm trung bình 789,02 kg thép mua với dự đoán JEPA, và 789,44 kg chỉ với vật lý. Trong một thử nghiệm trước đó với 16 lần kiểm tra, JEPA tiết kiệm nhiều hơn vật lý một chút, 561,08 kg so với 559,27 kg, nhưng một mô hình đối chứng được huấn luyện với mục tiêu bị xáo trộn cũng tiết kiệm bằng như vậy."
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L169-L186",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L110-L186",
       "label": "Kết quả của cây và tốt-nhất-trước",
       "t": "96 mái, theo từng phương pháp:"
     },
     {
       "k": "p",
-      "t": "Trong một nghiên cứu khác, trên 96 cặp giàn, quá trình tìm kiếm dời mỗi lần một thanh giằng. Bộ lập kế hoạch đó học một chiến lược và không dùng JEPA. Một quy tắc đơn giản tiết kiệm được nhiều thép hơn một chút: bắt đầu từ đầu có ống chéo lớn hơn. Chúng tôi tìm ra quy tắc này khi quan sát chiến lược đã học."
+      "t": "Trong một nghiên cứu khác, trên 96 cặp giàn mới, quá trình tìm kiếm thêm hoặc bớt mỗi lần một thanh giằng, với tối đa ba thanh giằng bổ sung. Bộ lập kế hoạch đó học một chiến lược và không dùng JEPA. Sau khi thử 48 cách bố trí, một quy tắc đơn giản tiết kiệm trung bình nhiều thép hơn một chút: bắt đầu từ đầu có ống chéo lớn hơn. Sau 24 và 32 cách bố trí, bộ lập kế hoạch đã học dẫn trước. Chúng tôi tìm ra quy tắc này khi quan sát chiến lược đã học."
     },
     {
       "k": "table",
-      "caption": "Thép lắp đặt tiết kiệm trung bình mỗi cặp, với 48 lần kiểm tra",
+      "caption": "Thép lắp đặt tiết kiệm trung bình mỗi cặp, sau khi thử 48 cách bố trí",
       "head": [
         "Phương pháp",
         "Tiết kiệm (kg)"
@@ -125,7 +125,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L117",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L155",
       "label": "Nghiên cứu thanh giằng",
       "t": "Các thanh giằng dời chỗ ra sao và mỗi cách tìm tốn bao nhiêu:"
     },
@@ -135,7 +135,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Cho phép thiết kế nặng hơn trước đã. Ở 42 trong 43 cặp giàn có thể cải thiện, mọi lộ trình đạt yêu cầu dẫn tới thiết kế nhẹ hơn đều phải thêm thép trước. Điều này đúng với các bước đổi một thanh và quy trình chọn tiết diện của chúng tôi."
+      "t": "Cho phép thiết kế nặng hơn trước đã. Trong một thử nghiệm trước đó trên 160 cặp giàn, với tối đa hai thanh giằng bổ sung, có 43 cặp cải thiện được. Ở 42 cặp trong số đó, mọi lộ trình đạt yêu cầu dẫn tới thiết kế nhẹ hơn đều phải thêm thép trước. Điều này đúng với các bước đổi một thanh và quy trình chọn tiết diện của chúng tôi."
     },
     {
       "k": "ext",
@@ -145,11 +145,11 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Tìm kiếm chính xác theo thứ tự hợp lý. Với một nhà xưởng 30 m, chúng tôi xếp 33 cách bố trí giằng theo khối lượng và thử gió bốc trước. Quá trình này tìm được đúng cách bố trí nhẹ nhất như khi kiểm tra tất cả, với 6 lần giải thay vì 66. Thời gian trung vị giảm từ 1.356 ms xuống 97 ms. Nó không dùng mạng nơ-ron."
+      "t": "Tìm kiếm chính xác theo thứ tự hợp lý. Với một nhà xưởng 30 m, chúng tôi xếp 33 cách bố trí giằng theo khối lượng và kiểm tra trường hợp tải trọng gió hút mái trước. Quá trình này tìm được đúng cách bố trí nhẹ nhất đạt phép kiểm tra ổn định tổng thể của chúng tôi như khi thử tất cả, với 6 lần giải thay vì 66. Thời gian trung vị giảm từ 1.356 ms xuống 97 ms. Nó không dùng mạng nơ-ron. Một phép kiểm tra độ bền thanh riêng biệt sau đó đã loại cách bố trí này, nên một quá trình tìm kiếm thực sự cũng phải có phép kiểm tra đó."
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L91",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L1-L98",
       "label": "Tìm kiếm giằng cho nhà xưởng",
       "t": "Các cách bố trí và thời gian:"
     },
@@ -169,7 +169,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L92",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L177",
       "label": "Chuỗi thay đổi và mất ổn định",
       "t": "Cả hai kết quả cùng khoảng tin cậy:"
     },
@@ -180,9 +180,9 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "Giàn dùng khớp lý tưởng, và phần lớn các thanh chỉ chịu lực dọc.",
+        "Phần lớn các thanh được mô hình hóa là thanh hai đầu khớp, chỉ chịu lực dọc. Một mô hình nhà xưởng dùng thanh cánh liên tục, và một nghiên cứu xét gần đúng độ mềm của liên kết.",
         "Phân tích là tuyến tính. Có hệ số ổn định tuyến tính, nhưng không có ứng xử phi tuyến.",
-        "Không thiết kế nào được kiểm tra theo tiêu chuẩn. Liên kết và các giai đoạn thi công không được xét.",
+        "Không thiết kế nào được kiểm tra đầy đủ theo tiêu chuẩn, được thiết kế liên kết hay được phân tích các giai đoạn thi công.",
         "Mái và tải trọng đều là tổng hợp. Kết quả chỉ đúng với các bộ sinh này và số lần kiểm tra này."
       ]
     },

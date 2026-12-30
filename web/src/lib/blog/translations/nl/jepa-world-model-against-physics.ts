@@ -1,12 +1,12 @@
 import type { PostBody } from '../../types';
 
 const body: PostBody = {
-  "title": "Een JEPA-wereldmodel verslaat de fysica niet als controleren goedkoop en exact is",
-  "excerpt": "We trainden een JEPA-wereldmodel om te helpen bij het ontwerpen van stalen dakspanten. Een eenvoudige fysische schatting en een snelle solver deden het even goed of beter. Wat we testten, wat wel werkte en waar leren nog kan helpen.",
+  "title": "Een JEPA-wereldmodel toonde geen consistent voordeel boven fysica als controleren goedkoop en exact is",
+  "excerpt": "We trainden een JEPA-wereldmodel om te helpen bij het ontwerpen van stalen dakspanten. Een eenvoudige fysische schatting en een snelle solver deden het ongeveer even goed. Wat we testten, wat wel werkte en waar leren nog kan helpen.",
   "blocks": [
     {
       "k": "p",
-      "t": "JEPA (joint embedding predictive architecture) traint een netwerk om een interne voorstelling te voorspellen van wat volgt, in plaats van elk detail ervan. We wilden weten of een zo getraind model een programma kon helpen lichtere stalen daken te ontwerpen. In onze tests versloeg het de eenvoudige fysica niet. We hebben het onderzoek gearchiveerd, en niets van de code zit in Stabileo."
+      "t": "JEPA (joint embedding predictive architecture) traint een netwerk om een interne voorstelling te voorspellen van wat volgt, in plaats van elk detail ervan. We wilden weten of een zo getraind model een programma kon helpen lichtere stalen daken te ontwerpen. In onze tests verbeterde het sommige voorspellingen iets, maar we vonden geen consistent voordeel boven eenvoudige fysica of direct leren. We hebben het onderzoek gearchiveerd, en niets van de code zit in Stabileo."
     },
     {
       "k": "img",
@@ -34,7 +34,7 @@ const body: PostBody = {
         "De constructies waren synthetische stalen daken van gekoppelde spanten, met gegenereerde belastingen.",
         "Het JEPA-model leerde een fysische schatting te corrigeren. We vergeleken het met die schatting alleen, en met dezelfde correctie die zonder JEPA rechtstreeks op de fout was getraind.",
         "De testdaken bleven buiten de training.",
-        "De Rust-solver van Stabileo rekende de gekozen ontwerpen onafhankelijk na."
+        "In de JEPA-vergelijking rekende de Rust-solver van Stabileo de uiteindelijke keuzes onafhankelijk na. De andere studies gebruikten andere controles, beschreven in hun rapporten."
       ]
     },
     {
@@ -89,21 +89,21 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Op 96 nieuwe daken kreeg elke methode 32 controles. Twee zoekmethoden gebruikten dezelfde JEPA-voorspellingen: een boomzoektocht (PUCT, het type dat AlphaZero gebruikt) en een best-first-zoektocht, die altijd de meest belovende kandidaat neemt. De boom won 1 keer, speelde 75 keer gelijk en verloor 20 keer. Best-first bespaarde gemiddeld 789,02 kg ingekocht staal met JEPA-voorspellingen, en 789,44 kg met alleen fysica."
+      "t": "Op 96 nieuwe daken kon elke zoektocht, na een gezamenlijke voorbereiding, nog 32 kandidaten per dak controleren. Twee zoekmethoden gebruikten dezelfde JEPA-voorspellingen: een boomzoektocht (PUCT, het type dat AlphaZero gebruikt) en een best-first-zoektocht, die altijd de meest belovende kandidaat neemt. De boom won 1 keer, speelde 75 keer gelijk en verloor 20 keer. Best-first bespaarde gemiddeld 789,02 kg ingekocht staal met JEPA-voorspellingen, en 789,44 kg met alleen fysica. In een eerdere test met 16 controles bespaarde JEPA iets meer dan fysica, 561,08 kg tegen 559,27 kg, maar een controlemodel dat op door elkaar gehusselde doelen was getraind, bespaarde evenveel."
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L169-L186",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L110-L186",
       "label": "Resultaten van boom en best-first",
       "t": "De 96 daken, methode voor methode:"
     },
     {
       "k": "p",
-      "t": "In een andere studie, op 96 paren spanten, verplaatste de zoektocht één verband tegelijk. Die planner leerde een strategie en gebruikte geen JEPA. Een eenvoudige regel bespaarde iets meer staal: begin aan het uiteinde met de grootste diagonaalbuis. We vonden de regel door te kijken wat de geleerde strategie deed."
+      "t": "In een andere studie, op 96 nieuwe paren spanten, voegde de zoektocht telkens één verband toe of haalde er één weg, met hoogstens drie extra verbanden. Die planner leerde een strategie en gebruikte geen JEPA. Na 48 geprobeerde indelingen had een eenvoudige regel gemiddeld iets meer staal bespaard: begin aan het uiteinde met de grootste diagonaalbuis. Na 24 en 32 indelingen lag de getrainde planner voor. We vonden de regel door te kijken wat de geleerde strategie deed."
     },
     {
       "k": "table",
-      "caption": "Gemiddeld bespaard geplaatst staal per paar, met 48 controles",
+      "caption": "Gemiddeld bespaard geplaatst staal per paar, na 48 geprobeerde indelingen",
       "head": [
         "Methode",
         "Besparing (kg)"
@@ -125,7 +125,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L117",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L155",
       "label": "Studie van de verbanden",
       "t": "Hoe de verbanden verschuiven en wat elke zoektocht kostte:"
     },
@@ -135,7 +135,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Een ontwerp eerst zwaarder laten worden. Bij 42 van de 43 paren spanten die beter konden, voegde elke geldige route naar een lichter ontwerp eerst staal toe. Dit geldt voor onze stappen van één staaf en onze dimensioneringsmethode."
+      "t": "Een ontwerp eerst zwaarder laten worden. In een eerdere test met 160 paren spanten en hoogstens twee extra verbanden konden 43 paren beter. Bij 42 daarvan voegde elke geldige route naar een lichter ontwerp eerst staal toe. Dit geldt voor onze stappen van één staaf en onze dimensioneringsmethode."
     },
     {
       "k": "ext",
@@ -145,11 +145,11 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Een exacte zoektocht in een goede volgorde. Voor een loods van 30 m sorteerden we 33 verbandindelingen op gewicht en testten we eerst opwaaien. De zoektocht vond dezelfde lichtste indeling als het controleren van alle indelingen, met 6 berekeningen in plaats van 66. De mediane tijd daalde van 1356 ms naar 97 ms. Er komt geen neuraal netwerk aan te pas."
+      "t": "Een exacte zoektocht in een goede volgorde. Voor een loods van 30 m sorteerden we 33 verbandindelingen op gewicht en testten we eerst opwaaien. De zoektocht vond dezelfde lichtste indeling die onze globale knikcontrole doorstaat als het proberen van alle indelingen, met 6 berekeningen in plaats van 66. De mediane tijd daalde van 1356 ms naar 97 ms. Er komt geen neuraal netwerk aan te pas. Een aparte controle van de staafsterkte sloot die indeling later uit, dus een echte zoektocht moet die controle ook bevatten."
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L91",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L1-L98",
       "label": "Verbanden zoeken voor de loods",
       "t": "De indelingen en de tijden:"
     },
@@ -169,7 +169,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L92",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L177",
       "label": "Reeksen wijzigingen en knik",
       "t": "Beide resultaten, met hun intervallen:"
     },
@@ -180,9 +180,9 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "De spanten hebben ideale scharnieren, en de meeste staven dragen alleen normaalkracht.",
+        "De meeste staven zijn gemodelleerd als scharnierend aan beide einden, met alleen normaalkracht. Eén loodsmodel had doorgaande randstaven, en één studie benaderde de flexibiliteit van verbindingen.",
         "De berekening is lineair. Ze bevat een lineaire knikfactor, maar geen niet-lineair gedrag.",
-        "Geen enkel ontwerp is aan een norm getoetst. Verbindingen en bouwfasen ontbreken.",
+        "Geen enkel ontwerp kreeg een volledige normtoets, een ontwerp van de verbindingen of een analyse van de bouwfasen.",
         "Daken en belastingen zijn synthetisch. De resultaten horen bij deze generatoren en deze aantallen controles."
       ]
     },

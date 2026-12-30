@@ -1,12 +1,12 @@
 import type { PostBody } from '../../types';
 
 const body: PostBody = {
-  "title": "Un modèle du monde JEPA ne bat pas la physique quand vérifier est rapide et exact",
-  "excerpt": "Nous avons entraîné un modèle du monde JEPA pour aider à concevoir des fermes de toiture en acier. Une estimation physique simple et un solveur rapide ont fait aussi bien ou mieux. Ce que nous avons testé, ce qui a marché et où l'apprentissage peut encore aider.",
+  "title": "Un modèle du monde JEPA n'a montré aucun avantage constant sur la physique quand vérifier est rapide et exact",
+  "excerpt": "Nous avons entraîné un modèle du monde JEPA pour aider à concevoir des fermes de toiture en acier. Une estimation physique simple et un solveur rapide ont fait à peu près aussi bien. Ce que nous avons testé, ce qui a marché et où l'apprentissage peut encore aider.",
   "blocks": [
     {
       "k": "p",
-      "t": "JEPA (joint embedding predictive architecture) entraîne un réseau à prédire une représentation interne de ce qui suit, plutôt que tous ses détails. Nous voulions savoir si un modèle ainsi entraîné pouvait aider un programme à concevoir des toitures en acier plus légères. Dans nos essais, il n'a pas battu la physique simple. Nous avons archivé cette recherche, et rien de son code n'est dans Stabileo."
+      "t": "JEPA (joint embedding predictive architecture) entraîne un réseau à prédire une représentation interne de ce qui suit, plutôt que tous ses détails. Nous voulions savoir si un modèle ainsi entraîné pouvait aider un programme à concevoir des toitures en acier plus légères. Dans nos essais, il a légèrement amélioré certaines prédictions, mais nous n'avons trouvé aucun avantage constant sur la physique simple ni sur l'apprentissage direct. Nous avons archivé cette recherche, et rien de son code n'est dans Stabileo."
     },
     {
       "k": "img",
@@ -34,7 +34,7 @@ const body: PostBody = {
         "Les structures étaient des toitures en acier synthétiques, formées de paires de fermes, avec des charges générées.",
         "Le modèle JEPA a appris à corriger une estimation physique. Nous l'avons comparé à cette estimation seule et à la même correction entraînée directement sur l'erreur, sans JEPA.",
         "Les toitures de test n'ont pas servi à l'entraînement.",
-        "Le solveur Rust de Stabileo a recalculé les conceptions retenues de façon indépendante."
+        "Dans la comparaison JEPA, le solveur Rust de Stabileo a recalculé les sélections finales de façon indépendante. Les autres études ont utilisé d'autres vérifications, décrites dans leurs rapports."
       ]
     },
     {
@@ -89,21 +89,21 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Sur 96 nouvelles toitures, nous avons donné 32 vérifications à chaque méthode. Deux recherches utilisaient les mêmes prédictions JEPA : une recherche arborescente (PUCT, du type qu'utilise AlphaZero) et une recherche du meilleur d'abord, qui prend toujours le candidat le plus prometteur. L'arbre a gagné 1 fois, fait 75 égalités et perdu 20 fois. Le meilleur d'abord a économisé en moyenne 789,02 kg d'acier acheté avec les prédictions JEPA, et 789,44 kg avec la physique seule."
+      "t": "Sur 96 nouvelles toitures, après une préparation commune, chaque recherche pouvait vérifier 32 candidats de plus par toiture. Deux recherches utilisaient les mêmes prédictions JEPA : une recherche arborescente (PUCT, du type qu'utilise AlphaZero) et une recherche du meilleur d'abord, qui prend toujours le candidat le plus prometteur. L'arbre a gagné 1 fois, fait 75 égalités et perdu 20 fois. Le meilleur d'abord a économisé en moyenne 789,02 kg d'acier acheté avec les prédictions JEPA, et 789,44 kg avec la physique seule. Dans un essai antérieur avec 16 vérifications, JEPA a économisé un peu plus que la physique, 561,08 kg contre 559,27 kg, mais un contrôle entraîné sur des cibles mélangées a économisé autant."
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L169-L186",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L110-L186",
       "label": "Résultats de l'arbre et du meilleur d'abord",
       "t": "Les 96 toitures, méthode par méthode :"
     },
     {
       "k": "p",
-      "t": "Dans une autre étude, sur 96 paires de fermes, la recherche déplaçait un contreventement à la fois. Ce planificateur apprenait une politique et n'utilisait pas JEPA. Une règle simple a économisé un peu plus d'acier que lui : commencer par l'extrémité qui a le plus gros tube diagonal. Nous avons trouvé la règle en regardant ce que faisait la politique apprise."
+      "t": "Dans une autre étude, sur 96 nouvelles paires de fermes, la recherche ajoutait ou retirait un contreventement à la fois, avec au plus trois contreventements supplémentaires. Ce planificateur apprenait une politique et n'utilisait pas JEPA. Après 48 dispositions essayées, une règle simple avait économisé en moyenne un peu plus d'acier : commencer par l'extrémité qui a le plus gros tube diagonal. Après 24 et 32 dispositions, le planificateur entraîné était devant. Nous avons trouvé la règle en regardant ce que faisait la politique apprise."
     },
     {
       "k": "table",
-      "caption": "Acier installé économisé en moyenne par paire, avec 48 vérifications",
+      "caption": "Acier installé économisé en moyenne par paire, après 48 dispositions essayées",
       "head": [
         "Méthode",
         "Économie (kg)"
@@ -125,7 +125,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L117",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L155",
       "label": "Étude des contreventements",
       "t": "Comment les contreventements se déplacent et ce que chaque recherche a coûté :"
     },
@@ -135,7 +135,7 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Laisser une conception s'alourdir d'abord. Pour 42 des 43 paires de fermes améliorables, tout chemin valable vers une conception plus légère commençait par ajouter de l'acier. Cela vaut pour nos modifications d'une barre à la fois et notre procédure de dimensionnement."
+      "t": "Laisser une conception s'alourdir d'abord. Dans un essai antérieur sur 160 paires de fermes, avec au plus deux contreventements supplémentaires, 43 paires pouvaient être améliorées. Pour 42 d'entre elles, tout chemin valable vers une conception plus légère commençait par ajouter de l'acier. Cela vaut pour nos modifications d'une barre à la fois et notre procédure de dimensionnement."
     },
     {
       "k": "ext",
@@ -145,11 +145,11 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Une recherche exacte dans le bon ordre. Pour un hangar de 30 m, nous avons trié 33 dispositions de contreventement par poids et testé d'abord le soulèvement. La recherche a trouvé la même disposition la plus légère qu'en les vérifiant toutes, avec 6 résolutions au lieu de 66. Le temps médian est passé de 1 356 ms à 97 ms. Elle n'utilise aucun réseau de neurones."
+      "t": "Une recherche exacte dans le bon ordre. Pour un hangar de 30 m, nous avons trié 33 dispositions de contreventement par poids et testé d'abord le soulèvement. La recherche a trouvé la même disposition la plus légère satisfaisant notre vérification de flambement global qu'en les essayant toutes, avec 6 résolutions au lieu de 66. Le temps médian est passé de 1 356 ms à 97 ms. Elle n'utilise aucun réseau de neurones. Une vérification séparée de la résistance des barres a ensuite écarté cette disposition ; une vraie recherche doit donc l'inclure aussi."
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L91",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L1-L98",
       "label": "Recherche de contreventement du hangar",
       "t": "Les dispositions et les temps :"
     },
@@ -169,7 +169,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L92",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L177",
       "label": "Suites de modifications et flambement",
       "t": "Les deux résultats, avec leurs intervalles :"
     },
@@ -180,9 +180,9 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "Les fermes ont des articulations idéales, et la plupart des barres ne portent qu'un effort normal.",
+        "La plupart des barres ont été modélisées comme biarticulées, avec un effort normal seul. Un modèle de hangar avait des membrures continues, et une étude représentait de façon approchée la souplesse des assemblages.",
         "Le calcul est linéaire. Il comprend un facteur de flambement linéaire, mais pas de réponse non linéaire.",
-        "Aucune conception n'a été vérifiée selon une norme. Les assemblages et les phases de construction sont exclus.",
+        "Aucune conception n'a eu de vérification normative complète, de calcul des assemblages ni d'analyse des phases de construction.",
         "Les toitures et les charges sont synthétiques. Les résultats valent pour ces générateurs et ces nombres de vérifications."
       ]
     },

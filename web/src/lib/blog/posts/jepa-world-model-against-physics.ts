@@ -8,12 +8,12 @@ export const jepaWorldModelAgainstPhysics: Post = {
   tagKeys: ['blog.tag.research', 'blog.tag.ai'],
   i18n: {
     en: {
-      "title": "A JEPA world model doesn't beat physics when checks are cheap and exact",
-      "excerpt": "We trained a JEPA world model to help design steel roof trusses. A simple physics estimate and a fast solver did as well or better. What we tested, what did work, and where learning may still help.",
+      "title": "A JEPA world model showed no consistent advantage over physics when checks are cheap and exact",
+      "excerpt": "We trained a JEPA world model to help design steel roof trusses. A simple physics estimate and a fast solver did about as well. What we tested, what did work, and where learning may still help.",
       "blocks": [
         {
           "k": "p",
-          "t": "JEPA (joint embedding predictive architecture) trains a network to predict an internal representation of what comes next, rather than every detail of it. We asked whether a model trained this way could help a program design lighter steel roofs. In our tests it did not beat simple physics. We have archived the research, and none of its code is in Stabileo."
+          "t": "JEPA (joint embedding predictive architecture) trains a network to predict an internal representation of what comes next, rather than every detail of it. We asked whether a model trained this way could help a program design lighter steel roofs. In our tests it improved some forecasts slightly, but we found no consistent advantage over simple physics or direct learning. We have archived the research, and none of its code is in Stabileo."
         },
         {
           "k": "img",
@@ -41,7 +41,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
             "The structures were synthetic steel roofs made of paired trusses, with generated loads.",
             "The JEPA model learned to correct a physics estimate. We compared it with that estimate alone, and with the same correction trained directly on the error, without JEPA.",
             "The test roofs were kept out of training.",
-            "Stabileo's Rust solver recalculated the selected designs independently."
+            "In the JEPA comparison, Stabileo's Rust solver recalculated the final selections independently. The other studies used different checks, described in their reports."
           ]
         },
         {
@@ -96,21 +96,21 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "p",
-          "t": "On 96 new roofs we gave each method 32 checks. Two searches used the same JEPA forecasts: a tree search (PUCT, the kind AlphaZero uses) and a best-first search, which always takes the most promising candidate. The tree won 1 time, tied 75 and lost 20. Best-first saved 789.02 kg of purchased steel on average with JEPA forecasts, and 789.44 kg with physics alone."
+          "t": "On 96 new roofs, after a common preparation stage, each search could check 32 more candidates per roof. Two searches used the same JEPA forecasts: a tree search (PUCT, the kind AlphaZero uses) and a best-first search, which always takes the most promising candidate. The tree won 1 time, tied 75 and lost 20. Best-first saved 789.02 kg of purchased steel on average with JEPA forecasts, and 789.44 kg with physics alone. In an earlier test with 16 checks, JEPA saved slightly more than physics, 561.08 kg against 559.27 kg, but a control trained on shuffled targets saved the same."
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L169-L186",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L110-L186",
           "label": "Tree and best-first results",
           "t": "The 96 roofs, method by method:"
         },
         {
           "k": "p",
-          "t": "In another study, on 96 pairs of trusses, the search moved one brace at a time. That planner learned a policy and did not use JEPA. A simple rule saved slightly more steel than it did: start at the end with the larger diagonal tube. We found the rule by looking at what the learned policy did."
+          "t": "In another study, on 96 new pairs of trusses, the search added or removed one brace at a time, with up to three extra braces. That planner learned a policy and did not use JEPA. After trying 48 layouts, a simple rule had saved slightly more steel on average: start at the end with the larger diagonal tube. After 24 and 32 layouts, the learned planner was ahead. We found the rule by looking at what the learned policy did."
         },
         {
           "k": "table",
-          "caption": "Average installed steel saved per pair, with 48 checks",
+          "caption": "Average installed steel saved per pair, after trying 48 layouts",
           "head": [
             "Method",
             "Saved (kg)"
@@ -132,7 +132,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L117",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L155",
           "label": "Brace study",
           "t": "How the braces move, and what each search cost:"
         },
@@ -142,7 +142,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "p",
-          "t": "Letting a design get heavier first. In 42 of the 43 truss pairs that could be improved, every passing route to a lighter design first added steel. This holds for our one-bar moves and our sizing procedure."
+          "t": "Letting a design get heavier first. In an earlier test of 160 truss pairs, with up to two extra braces, 43 pairs could be improved. In 42 of them, every passing route to a lighter design first added steel. This holds for our one-bar moves and our sizing procedure."
         },
         {
           "k": "ext",
@@ -152,11 +152,11 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "p",
-          "t": "An exact search in a good order. On a 30 m shed we sorted 33 bracing layouts by weight and tested uplift first. The search found the same lightest layout as checking them all, with 6 solves instead of 66. The median time fell from 1,356 ms to 97 ms. It uses no neural network."
+          "t": "An exact search in a good order. On a 30 m shed we sorted 33 bracing layouts by weight and tested uplift first. The search found the same lightest layout that passes our global buckling check as testing them all, with 6 solves instead of 66. The median time fell from 1,356 ms to 97 ms. It uses no neural network. A separate member-strength check later ruled that layout out, so a real search has to include that check too."
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L91",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L1-L98",
           "label": "Shed bracing search",
           "t": "The layouts and the timing:"
         },
@@ -176,7 +176,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L92",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L177",
           "label": "Edit sequences and buckling",
           "t": "Both results, with their intervals:"
         },
@@ -187,9 +187,9 @@ export const jepaWorldModelAgainstPhysics: Post = {
         {
           "k": "ul",
           "items": [
-            "The trusses use ideal pin joints, and most members carry only axial force.",
+            "Most members were modelled as pin-ended bars that carry only axial force. One shed model used continuous chords, and one study approximated flexible connections.",
             "The analysis is linear. It includes a linear buckling factor, but no nonlinear response.",
-            "No design was checked against a building code. Connections and construction stages are left out.",
+            "No design had a complete building-code check, connection design or construction-stage analysis.",
             "Roofs and loads are synthetic. The results belong to these generators and these numbers of checks."
           ]
         },
@@ -224,12 +224,12 @@ export const jepaWorldModelAgainstPhysics: Post = {
       ]
     },
     es: {
-      "title": "Un modelo de mundo JEPA no le gana a la física cuando verificar es barato y exacto",
-      "excerpt": "Entrenamos un modelo de mundo JEPA para ayudar a diseñar cerchas de acero para cubiertas. Una estimación física simple y un solver rápido dieron resultados iguales o mejores. Qué probamos, qué funcionó y dónde el aprendizaje todavía puede ayudar.",
+      "title": "Un modelo de mundo JEPA no mostró una ventaja consistente sobre la física cuando verificar es barato y exacto",
+      "excerpt": "Entrenamos un modelo de mundo JEPA para ayudar a diseñar cerchas de acero para cubiertas. Una estimación física simple y un solver rápido dieron resultados parecidos. Qué probamos, qué funcionó y dónde el aprendizaje todavía puede ayudar.",
       "blocks": [
         {
           "k": "p",
-          "t": "JEPA (joint embedding predictive architecture) entrena una red para predecir una representación interna de lo que sigue, en lugar de todos sus detalles. Quisimos saber si un modelo entrenado así podía ayudar a un programa a diseñar cubiertas de acero más livianas. En nuestras pruebas no le ganó a la física simple. Archivamos la investigación, y nada de su código está en Stabileo."
+          "t": "JEPA (joint embedding predictive architecture) entrena una red para predecir una representación interna de lo que sigue, en lugar de todos sus detalles. Quisimos saber si un modelo entrenado así podía ayudar a un programa a diseñar cubiertas de acero más livianas. En nuestras pruebas mejoró un poco algunas predicciones, pero no encontramos una ventaja consistente sobre la física simple ni sobre el aprendizaje directo. Archivamos la investigación, y nada de su código está en Stabileo."
         },
         {
           "k": "img",
@@ -257,7 +257,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
             "Las estructuras eran cubiertas de acero sintéticas, formadas por pares de cerchas, con cargas generadas.",
             "El modelo JEPA aprendió a corregir una estimación física. Lo comparamos con esa estimación sola y con la misma corrección entrenada directamente sobre el error, sin JEPA.",
             "Las cubiertas de prueba quedaron fuera del entrenamiento.",
-            "El solver en Rust de Stabileo recalculó los diseños elegidos de forma independiente."
+            "En la comparación de JEPA, el solver en Rust de Stabileo recalculó las selecciones finales de forma independiente. Los otros estudios usaron otras verificaciones, descritas en sus informes."
           ]
         },
         {
@@ -312,21 +312,21 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "p",
-          "t": "En 96 cubiertas nuevas le dimos 32 verificaciones a cada método. Dos búsquedas usaron las mismas predicciones de JEPA: una búsqueda en árbol (PUCT, del tipo que usa AlphaZero) y una búsqueda por el mejor primero, que siempre toma el candidato más prometedor. El árbol ganó 1 vez, empató 75 y perdió 20. La búsqueda por el mejor primero ahorró en promedio 789,02 kg de acero comprado con las predicciones de JEPA, y 789,44 kg solo con la física."
+          "t": "En 96 cubiertas nuevas, después de una etapa de preparación común, cada búsqueda podía verificar 32 candidatos más por cubierta. Dos búsquedas usaron las mismas predicciones de JEPA: una búsqueda en árbol (PUCT, del tipo que usa AlphaZero) y una búsqueda por el mejor primero, que siempre toma el candidato más prometedor. El árbol ganó 1 vez, empató 75 y perdió 20. La búsqueda por el mejor primero ahorró en promedio 789,02 kg de acero comprado con las predicciones de JEPA, y 789,44 kg solo con la física. En una prueba anterior con 16 verificaciones, JEPA ahorró un poco más que la física, 561,08 kg contra 559,27 kg, pero un control entrenado con objetivos mezclados al azar ahorró lo mismo."
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L169-L186",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L110-L186",
           "label": "Resultados del árbol y del mejor primero",
           "t": "Las 96 cubiertas, método por método:"
         },
         {
           "k": "p",
-          "t": "En otro estudio, sobre 96 pares de cerchas, la búsqueda movía una riostra por vez. Ese planificador aprendió una política y no usaba JEPA. Una regla simple ahorró un poco más de acero que él: empezar por el extremo con el tubo diagonal más grande. Encontramos la regla mirando lo que hacía la política aprendida."
+          "t": "En otro estudio, sobre 96 pares nuevos de cerchas, la búsqueda agregaba o quitaba una riostra por vez, con hasta tres riostras adicionales. Ese planificador aprendió una política y no usaba JEPA. Después de probar 48 disposiciones, una regla simple había ahorrado en promedio un poco más de acero: empezar por el extremo con el tubo diagonal más grande. Con 24 y 32 disposiciones, el planificador entrenado iba adelante. Encontramos la regla mirando lo que hacía la política aprendida."
         },
         {
           "k": "table",
-          "caption": "Acero instalado ahorrado en promedio por par, con 48 verificaciones",
+          "caption": "Acero instalado ahorrado en promedio por par, después de probar 48 disposiciones",
           "head": [
             "Método",
             "Ahorro (kg)"
@@ -348,7 +348,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L117",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L155",
           "label": "Estudio de riostras",
           "t": "Cómo se mueven las riostras y cuánto costó cada búsqueda:"
         },
@@ -358,7 +358,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "p",
-          "t": "Dejar que un diseño primero se vuelva más pesado. En 42 de los 43 pares de cerchas que se podían mejorar, todo camino que cumplía y llevaba a un diseño más liviano empezaba por agregar acero. Esto vale para nuestros cambios de una barra por vez y nuestro procedimiento de dimensionamiento."
+          "t": "Dejar que un diseño primero se vuelva más pesado. En una prueba anterior con 160 pares de cerchas y hasta dos riostras adicionales, se podían mejorar 43 pares. En 42 de ellos, todo camino que cumplía y llevaba a un diseño más liviano empezaba por agregar acero. Esto vale para nuestros cambios de una barra por vez y nuestro procedimiento de dimensionamiento."
         },
         {
           "k": "ext",
@@ -368,11 +368,11 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "p",
-          "t": "Una búsqueda exacta en un buen orden. En un galpón de 30 m ordenamos 33 disposiciones de riostras por peso y probamos primero la succión. La búsqueda encontró la misma disposición más liviana que al verificarlas todas, con 6 resoluciones en lugar de 66. La mediana del tiempo bajó de 1.356 ms a 97 ms. No usa ninguna red neuronal."
+          "t": "Una búsqueda exacta en un buen orden. En un galpón de 30 m ordenamos 33 disposiciones de riostras por peso y probamos primero la succión. La búsqueda encontró la misma disposición más liviana que cumple nuestra verificación de pandeo global que al probarlas todas, con 6 resoluciones en lugar de 66. La mediana del tiempo bajó de 1.356 ms a 97 ms. No usa ninguna red neuronal. Una verificación aparte de la resistencia de las barras descartó después esa disposición, así que una búsqueda real también tiene que incluirla."
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L91",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L1-L98",
           "label": "Búsqueda de riostras del galpón",
           "t": "Las disposiciones y los tiempos:"
         },
@@ -392,7 +392,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L92",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L177",
           "label": "Secuencias de cambios y pandeo",
           "t": "Los dos resultados, con sus intervalos:"
         },
@@ -403,9 +403,9 @@ export const jepaWorldModelAgainstPhysics: Post = {
         {
           "k": "ul",
           "items": [
-            "Las cerchas usan articulaciones ideales, y la mayoría de las barras solo lleva esfuerzo axial.",
+            "La mayoría de las barras se modeló como biarticulada, con solo esfuerzo axial. Un modelo de galpón usó cordones continuos, y un estudio aproximó la flexibilidad de las uniones.",
             "El análisis es lineal. Incluye un factor de pandeo lineal, pero no la respuesta no lineal.",
-            "Ningún diseño se verificó contra un reglamento. Quedan afuera las uniones y las etapas de construcción.",
+            "Ningún diseño tuvo una verificación completa según un reglamento, ni diseño de uniones, ni análisis de etapas de construcción.",
             "Las cubiertas y las cargas son sintéticas. Los resultados valen para estos generadores y estas cantidades de verificaciones."
           ]
         },
@@ -440,12 +440,12 @@ export const jepaWorldModelAgainstPhysics: Post = {
       ]
     },
     pt: {
-      "title": "Um modelo de mundo JEPA não supera a física quando verificar é barato e exato",
-      "excerpt": "Treinamos um modelo de mundo JEPA para ajudar a projetar treliças de aço para coberturas. Uma estimativa física simples e um solver rápido foram iguais ou melhores. O que testamos, o que funcionou e onde o aprendizado ainda pode ajudar.",
+      "title": "Um modelo de mundo JEPA não mostrou vantagem consistente sobre a física quando verificar é barato e exato",
+      "excerpt": "Treinamos um modelo de mundo JEPA para ajudar a projetar treliças de aço para coberturas. Uma estimativa física simples e um solver rápido tiveram resultados parecidos. O que testamos, o que funcionou e onde o aprendizado ainda pode ajudar.",
       "blocks": [
         {
           "k": "p",
-          "t": "JEPA (joint embedding predictive architecture) treina uma rede para prever uma representação interna do que vem a seguir, em vez de todos os seus detalhes. Perguntamos se um modelo treinado assim poderia ajudar um programa a projetar coberturas de aço mais leves. Em nossos testes, ele não superou a física simples. Arquivamos a pesquisa, e nada do seu código está no Stabileo."
+          "t": "JEPA (joint embedding predictive architecture) treina uma rede para prever uma representação interna do que vem a seguir, em vez de todos os seus detalhes. Perguntamos se um modelo treinado assim poderia ajudar um programa a projetar coberturas de aço mais leves. Em nossos testes, ele melhorou um pouco algumas previsões, mas não encontramos vantagem consistente sobre a física simples nem sobre o aprendizado direto. Arquivamos a pesquisa, e nada do seu código está no Stabileo."
         },
         {
           "k": "img",
@@ -473,7 +473,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
             "As estruturas eram coberturas de aço sintéticas, formadas por pares de treliças, com cargas geradas.",
             "O modelo JEPA aprendeu a corrigir uma estimativa física. Comparamos o modelo com essa estimativa sozinha e com a mesma correção treinada diretamente sobre o erro, sem JEPA.",
             "As coberturas de teste ficaram fora do treinamento.",
-            "O solver em Rust do Stabileo recalculou os projetos escolhidos de forma independente."
+            "Na comparação do JEPA, o solver em Rust do Stabileo recalculou as seleções finais de forma independente. Os outros estudos usaram outras verificações, descritas em seus relatórios."
           ]
         },
         {
@@ -528,21 +528,21 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "p",
-          "t": "Em 96 coberturas novas, demos 32 verificações a cada método. Duas buscas usaram as mesmas previsões do JEPA: uma busca em árvore (PUCT, do tipo usado pelo AlphaZero) e uma busca pelo melhor primeiro, que sempre pega o candidato mais promissor. A árvore ganhou 1 vez, empatou 75 e perdeu 20. A busca pelo melhor primeiro economizou em média 789,02 kg de aço comprado com as previsões do JEPA, e 789,44 kg só com a física."
+          "t": "Em 96 coberturas novas, depois de uma etapa de preparação comum, cada busca podia verificar mais 32 candidatos por cobertura. Duas buscas usaram as mesmas previsões do JEPA: uma busca em árvore (PUCT, do tipo usado pelo AlphaZero) e uma busca pelo melhor primeiro, que sempre pega o candidato mais promissor. A árvore ganhou 1 vez, empatou 75 e perdeu 20. A busca pelo melhor primeiro economizou em média 789,02 kg de aço comprado com as previsões do JEPA, e 789,44 kg só com a física. Em um teste anterior com 16 verificações, o JEPA economizou um pouco mais que a física, 561,08 kg contra 559,27 kg, mas um controle treinado com alvos embaralhados economizou o mesmo."
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L169-L186",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L110-L186",
           "label": "Resultados da árvore e do melhor primeiro",
           "t": "As 96 coberturas, método por método:"
         },
         {
           "k": "p",
-          "t": "Em outro estudo, com 96 pares de treliças, a busca movia um contraventamento por vez. Esse planejador aprendeu uma política e não usava JEPA. Uma regra simples economizou um pouco mais de aço que ele: começar pela extremidade com o maior tubo diagonal. Encontramos a regra observando o que a política aprendida fazia."
+          "t": "Em outro estudo, com 96 pares novos de treliças, a busca acrescentava ou retirava um contraventamento por vez, com até três contraventamentos adicionais. Esse planejador aprendeu uma política e não usava JEPA. Depois de testar 48 arranjos, uma regra simples tinha economizado em média um pouco mais de aço: começar pela extremidade com o maior tubo diagonal. Com 24 e 32 arranjos, o planejador treinado estava na frente. Encontramos a regra observando o que a política aprendida fazia."
         },
         {
           "k": "table",
-          "caption": "Aço instalado economizado em média por par, com 48 verificações",
+          "caption": "Aço instalado economizado em média por par, depois de testar 48 arranjos",
           "head": [
             "Método",
             "Economia (kg)"
@@ -564,7 +564,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L117",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L155",
           "label": "Estudo de contraventamentos",
           "t": "Como os contraventamentos se movem e quanto custou cada busca:"
         },
@@ -574,7 +574,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "p",
-          "t": "Deixar o projeto ficar mais pesado primeiro. Em 42 dos 43 pares de treliças que podiam ser melhorados, todo caminho que atendia e levava a um projeto mais leve começava acrescentando aço. Isso vale para nossas mudanças de uma barra por vez e nosso procedimento de dimensionamento."
+          "t": "Deixar o projeto ficar mais pesado primeiro. Em um teste anterior com 160 pares de treliças e até dois contraventamentos adicionais, 43 pares podiam ser melhorados. Em 42 deles, todo caminho que atendia e levava a um projeto mais leve começava acrescentando aço. Isso vale para nossas mudanças de uma barra por vez e nosso procedimento de dimensionamento."
         },
         {
           "k": "ext",
@@ -584,11 +584,11 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "p",
-          "t": "Uma busca exata em uma boa ordem. Em um galpão de 30 m, ordenamos 33 arranjos de contraventamento por peso e testamos primeiro a sucção. A busca encontrou o mesmo arranjo mais leve que a verificação de todos, com 6 resoluções em vez de 66. O tempo mediano caiu de 1.356 ms para 97 ms. Ela não usa rede neural."
+          "t": "Uma busca exata em uma boa ordem. Em um galpão de 30 m, ordenamos 33 arranjos de contraventamento por peso e testamos primeiro a sucção. A busca encontrou o mesmo arranjo mais leve que atende à nossa verificação de flambagem global que o teste de todos, com 6 resoluções em vez de 66. O tempo mediano caiu de 1.356 ms para 97 ms. Ela não usa rede neural. Uma verificação separada da resistência das barras descartou depois esse arranjo, então uma busca real também precisa incluí-la."
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L91",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L1-L98",
           "label": "Busca de contraventamento do galpão",
           "t": "Os arranjos e os tempos:"
         },
@@ -608,7 +608,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L92",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L177",
           "label": "Sequências de mudanças e flambagem",
           "t": "Os dois resultados, com seus intervalos:"
         },
@@ -619,9 +619,9 @@ export const jepaWorldModelAgainstPhysics: Post = {
         {
           "k": "ul",
           "items": [
-            "As treliças usam articulações ideais, e a maioria das barras só recebe esforço axial.",
+            "A maioria das barras foi modelada como birrotulada, só com esforço axial. Um modelo de galpão usou banzos contínuos, e um estudo aproximou a flexibilidade das ligações.",
             "A análise é linear. Inclui um fator de flambagem linear, mas não a resposta não linear.",
-            "Nenhum projeto foi verificado por uma norma. As ligações e as etapas de construção ficaram de fora.",
+            "Nenhum projeto teve uma verificação completa por norma, nem projeto de ligações, nem análise de etapas de construção.",
             "As coberturas e as cargas são sintéticas. Os resultados valem para estes geradores e estas quantidades de verificações."
           ]
         },
