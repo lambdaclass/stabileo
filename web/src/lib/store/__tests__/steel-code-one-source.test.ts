@@ -16,6 +16,7 @@ import { memoElementState } from '../../report/memoria/types';
 import { memoriaInput } from '../memoria-inputs';
 import { materialCheckState, runMaterialChecks } from '../material-check.svelte';
 import { runNbrStability } from '../nbr-stability';
+import { tabManager } from '../tabs.svelte';
 import { setWorkingCountry } from '../working-country';
 
 beforeAll(async () => { await initSolver(); });
@@ -146,6 +147,25 @@ describe('a structure the stability analysis of NBR 8800 finds without equilibri
     expect(materialCheckState.results.get(column)).toMatchObject({ code: 'nbr-8800', status: 'notVerified' });
     expect(materialCheckState.results.get(column)!.rows.at(-1)!.derivationMessages).toEqual([{ key: 'direct.unstable', params: { n: 1 } }]);
     expect(jointState({ nodeId: 1, elementIds: [e] })).toMatchObject({ state: 'unresolved', unresolvedKey: 'nbr88.stab.unstable' });
+  });
+
+  it.each([['a new tab', () => tabManager.createTab()], ['a new project in the same tab', () => modelStore.clear()]])('holds no other project: %s', async (_, open) => {
+    tabManager.init();
+    await cantilever('BR', 90, 2);
+    await steelSheets.setCode('nbr8800-2024');
+    const stable = JSON.parse(JSON.stringify(modelStore.snapshot()));
+    await cantilever('BR', 250, 1);
+    await checked();
+    expect(withoutEquilibrium()).toBe(1);
+    open();
+    modelStore.restore(stable);
+    uiStore.analysisMode = 'pro';
+    expect(usesNbrStability()).toBe(true);
+    expect(withoutEquilibrium()).toBe(0);
+    expect(await runGlobalSolve({ force: true })).toMatchObject({ ok: true });
+    await steelSheets.verify();
+    expect(steelSheets.sheet!.groups[0]!.verdict).toBe('ok');
+    expect(checkerFor('nbr8800-2024').prepare([...modelStore.elements.keys()])).not.toBeNull();
   });
 
   it('says nothing under another code', async () => {

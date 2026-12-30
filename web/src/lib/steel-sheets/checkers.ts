@@ -584,9 +584,9 @@ const CHECKERS: Record<SteelSheetCode, SheetChecker> = {
 
 /** `base` under NBR 8800: while its stability analysis has combinations without equilibrium no member verifies and no profile is tried. */
 function withStability(base: SheetChecker): SheetChecker {
-  return {
+  const held: SheetChecker = {
     ...base,
-    check(ids) { return drain(this.checkSteps(ids)); },
+    check: (ids) => drain(held.checkSteps(ids)),
     *checkSteps(ids) {
       const out = yield* base.checkSteps(ids), why = stabilityHold();
       if (why) for (const [id, m] of out) out.set(id, memberOf(id, heldRows(m.rows, why), [...m.reasonKeys, why.key], [...m.reasons, why]));
@@ -597,6 +597,7 @@ function withStability(base: SheetChecker): SheetChecker {
     lightest: (ids, family, worst, criteria) => (stabilityHold() ? null : base.lightest(ids, family, worst, criteria)),
     *search(ids, family, worst, criteria) { return stabilityHold() ? null : yield* base.search(ids, family, worst, criteria); },
   };
+  return held;
 }
 
 const NBR_8800 = withStability(CHECKERS['nbr8800-2024']);
