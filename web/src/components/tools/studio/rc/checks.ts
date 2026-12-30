@@ -15,10 +15,10 @@ const LABELS: Record<Topic, string> = {
   minimum: 'rhoMin barDia colMinBar colBarMin',
   sag: 'deflection deflectionDepth deflLong deflNoTable',
   cracks: 'crack',
-  fit: 'fitBottom fitTop colSpacing colMaxPitch colCornerLargest longList',
+  fit: 'fitBottom fitTop colSpacing colMaxPitch colCornerLargest longList lapDia',
   stirrups: 'stirrupSpacing stirrupLegs wideLegs transverseMin linkMin legs',
   ties: 'tieSpacing tieDia tieList crossties',
-  size: 'colMinSide colSize mainCover',
+  size: 'beamSize colMinSide colSize mainCover',
   slender: 'slenderMax secondOrderLimit swayStable slenderLimit slender90 unsupported',
 };
 const TOPIC = new Map(TOPICS.flatMap((topic) => LABELS[topic].split(' ').map((key) => [key, topic] as const)));
@@ -30,9 +30,9 @@ const FOLLOWS = new Map<string, Topic>([['everyCombo', 'bending'], ['concurrentB
 /** The steel a face needs, for its strength or as the minimum. */
 const NEEDED = new Set(['minBottom', 'minTop']);
 /** Laps, torsion, and answers that the page gave nothing to read. */
-const OUTSIDE = new Set(['colSpliceC', 'colSpliceT', 'colLap', 'deflectionNoService', 'crackNoService', 'torsionNeglect', 'torsionMin', 'torsionMinOnly', 'torsionCompat', 'al', 'alSpacing', 'alDia']);
+const OUTSIDE = new Set(['colSpliceC', 'colSpliceT', 'colSpliceTension', 'colLap', 'deflectionNoService', 'crackNoService', 'torsionNeglect', 'torsionMin', 'torsionMinOnly', 'torsionCompat', 'al', 'alSpacing', 'alDia']);
 
-/** The name of a verification without its code: `rcSheets.ts500.u.barDia` and `rcSheets.v.barDia` are both `barDia`. */
+/** The name of a verification without its code: `rcSheets.nbr6118.u.barDia` and `rcSheets.v.barDia` are both `barDia`. */
 const keyOf = (label: string) => label.replace(/^rcSheets\.(?:[a-z0-9]+\.)?[uv]\./, '').replace(/\..*$/, '');
 
 /** The topic of a verification; null for one that is not about this member, undefined for one the page does not know. */

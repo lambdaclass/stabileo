@@ -116,8 +116,6 @@ export interface BendRules {
   /** The hooks of a cross tie, start and end. */
   crossTieHooks: [HookAngle, HookAngle];
   clause: string;
-  /** An i18n key, when the rules are assumed rather than the code's own. */
-  confirm?: string;
 }
 
 const radiusOf = (dia: number, mandrel: number) => (mandrel + dia / 1000) / 2;

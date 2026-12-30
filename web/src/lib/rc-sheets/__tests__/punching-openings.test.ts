@@ -20,5 +20,5 @@ it('raises the stress by the perimeter it loses, with the clause of each code', 
   expect(r.verifications.at(-1)).toMatchObject({ label: 'rcSheets.v.punchingOpening', clause: '§22.6.4.3', ok: true });
   expect(withPunchingOpenings(row(0.95), 'aci318-19', [hole]).status).toBe('fail');
   expect(openingReach('en1992-1-1', 0.2, 0.17)).toMatchObject({ reach: 6 * 0.17, clause: '§6.4.2(3)' });
-  expect(openingReach('ts500-2000', 0.2, 0.17).clause).toMatch(/ACI 318-19 §22.6.4.3/);
+  expect(openingReach('ts500-2000', 0.2, 0.17).clause).toContain('8.3.1');
 });

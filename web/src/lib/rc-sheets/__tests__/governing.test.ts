@@ -9,7 +9,7 @@ const v = (name: string, ratio?: number, ok = (ratio ?? 0) <= 1): CheckLine => c
 
 /** Checks that carry a ratio in the source and compare no force with a resistance: minima, lengths, spacings, scope and service. */
 const NOT_STRENGTH = `al alDia alSpacing asMax barDia capBandSpacing capPileUplift capSecondary capStmAngle capTie capTieOnPiles capTop colBarMin colCornerLargest colCrank colLap colLapFit
-  colMaxPitch colMinBar colMinSide colNoLayout colOffset colPatternDowels colSize colSpacing colSpliceC colSpliceT columnInPier columnTieLimit concurrentBeamStations crack
+  colMaxPitch colMinBar colMinSide colNoLayout colOffset colPatternDowels colSize colSpacing colSpliceC colSpliceT colSpliceTension columnInPier columnTieLimit concurrentBeamStations crack
   crackNoService crossties deflLong deflNoTable deflection deflectionDepth deflectionNoService deflectionRoofService ductility everyCombo fitBottom fitTop flange
   flangeWidth footAnchor footBand footBetweenLines footCapital footCarried footCarriedLine footCodeOut footColumnInside footColumnLift footColumnMoment footColumnTie
   footContact footDowelAnchor footDowelArea footDowelCover footGroup footGroupAnchor footMin footMinD footNeedsSoil footNoColumn footNoCompression footNoService footNoSoil
@@ -21,7 +21,7 @@ const NOT_STRENGTH = `al alDia alSpacing asMax barDia capBandSpacing capPileUpli
   ribDepthSpan ribHeads ribMin ribSpacing ribTopping ribToppingMesh ribWidth ribs secondOrderLimit seisBeamDims seisBeamHalf seisBeamHoops seisBeamQuarter seisBeamRho
   seisColAsh seisColDim seisColHx seisColRho seisColSo sideBars skin skinNotDrawn slabDia slabDistribution slabMin slabSpacing slabSum slender90 slenderLimit slenderMax
   spanLineUnchecked stairDistribution stairMin stairSpacing stairThickness stairThicknesses stairTop stirrupLegs stirrupSpacing swayStable tieDia tieList tieSpacing
-  torsionCompat torsionMin torsionMinOnly torsionNeglect transverseMin unsupported wallBase wallBoundaryAsh wallCurtains wallEdgeTies wallJoint wallJointRefused wallLinks
+  torsionCompat torsionMin torsionMinOnly torsionNeglect transverseMin unsupported beamSize lapDia wallAspect wallBase wallBoundaryAsh wallCurtains wallEdgeTies wallJoint wallJointRefused wallLinks
   lintelMesh wallMesh wallRhoL wallRhoT wallRhoVMax wallSeisCurtains wallSeisRho wallSpacing wallSpecialBoundary wallThickness wallTieFloor wallTieFloorBars wideLegs xd`.split(/\s+/);
 
 function sources(dir: string): string[] {

@@ -56,6 +56,10 @@ export interface LineCode {
   endAnchorArea?(c: BeamContext, vu: number, row: BeamRow): number;
   /** How far a bar runs past the point where the envelope no longer needs it, m; max(d; 12·db) (§9.7.3.3) when the code gives none here. */
   cutExtension?(c: BeamContext, dia: number, top: boolean, h: number, d: number): number;
+  /** How far from each support's face the closer stirrups of the ends run at least, m; as far as the shear needs them when the code gives none here. */
+  endZone?(d: BeamDemand): [number, number];
+  /** The widest stirrups along a lap of `length` in a member `h` deep, m; the span's own when the code gives none here. */
+  lapHoops?(h: number, length: number): number;
   /** Inside diameter a longitudinal bar is bent on, m; 6 bar diameters when the code gives none here. */
   mandrel?(dia: number): number;
   /** Straight leg past a 90° hook's bend, m; 12 bar diameters (Table 25.3.1) when the code gives none here. */
@@ -1047,6 +1051,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   };
   const designFrom = () => {
     allow180 = false;
+    const unraised = proposed, spent = iterations;
     iterate();
     if ([endStart, endEnd].some((e) => !!e && e.kind === 'column' && e.half > 0)) {
       const standard = [...c.diameters].some((d) => d >= 10 && anchorsAtColumns(d, true, true));
@@ -1056,12 +1061,25 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
         if (!g || !best || g.count <= 0 || fits(g.dia)) return g;
         return { dia: best, count: Math.max(2, Math.ceil((g.count * barArea(g.dia)) / barArea(best) - 1e-9)) };
       };
-      const next: LineAdopted = JSON.parse(JSON.stringify(proposed));
-      next.bottom = shrink(next.bottom)!; next.top = shrink(next.top)!;
-      const last = next.supportTop.length - 1;
-      next.supportTop[0] = shrink(next.supportTop[0])!; next.supportTop[last] = shrink(next.supportTop[last])!;
-      if (next.bent?.length) { next.bent[0] = shrink(next.bent[0])!; next.bent[next.bent.length - 1] = shrink(next.bent[next.bent.length - 1])!; }
-      if (JSON.stringify(next) !== JSON.stringify(proposed)) { proposed = next; bars = layout(proposed); env = verify(proposed, bars); iterate(); }
+      const anchoring = (from: LineAdopted): LineAdopted => {
+        const next: LineAdopted = JSON.parse(JSON.stringify(from)), last = next.supportTop.length - 1;
+        next.bottom = shrink(next.bottom)!; next.top = shrink(next.top)!;
+        next.supportTop[0] = shrink(next.supportTop[0])!; next.supportTop[last] = shrink(next.supportTop[last])!;
+        if (next.bent?.length) { next.bent[0] = shrink(next.bent[0])!; next.bent[next.bent.length - 1] = shrink(next.bent[next.bent.length - 1])!; }
+        return next;
+      };
+      const next = anchoring(proposed);
+      if (JSON.stringify(next) !== JSON.stringify(proposed)) {
+        const again = (from: LineAdopted) => { proposed = from; bars = layout(proposed); env = verify(proposed, bars); iterate(); };
+        const total = iterations;
+        again(next);
+        const kept = { proposed, bars, env, iterations }, misfits = lastMisfits.length;
+        iterations = spent;
+        again(anchoring(unraised));
+        const lighter = worstOf(env) <= Math.max(1, worstOf(kept.env)) + 1e-9 && endsShort(bars) <= endsShort(kept.bars) && lastMisfits.length <= misfits && lineWeight(bars) < lineWeight(kept.bars) - 1e-9;
+        if (lighter) iterations = Math.max(total, iterations);
+        else { ({ proposed, bars, env, iterations } = kept); bars = layout(proposed); }
+      }
     }
     const piOk = () => inflectionsOf(env, proposed.bottom).every((x) => x.ld <= x.reach + 1e-6);
     if (!piOk()) {
@@ -1236,7 +1254,17 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const local = (x: number) => sectionCage(a, bars.filter(b => b !== bar), k, s.x0 + x);
     return certifyCut(a, st, local, k, cut.x - s.x0, cut.face, bar.bars.dia, Math.abs(cut.x - bar.to) < Math.abs(cut.x - bar.from));
   };
-  const zonesOf = (): LineLayout['zones'] => spans.flatMap((s, k) => {
+  const withLapHoops = (zones: LineLayout['zones']): LineLayout['zones'] => (!code.lapHoops || !lastSplices.length ? zones : zones.flatMap((z) => {
+    const laps = lastSplices.map((p) => ({ from: p.x - p.length / 2, to: p.x + p.length / 2, s: roundDown(code.lapHoops!(spans[z.span]!.h, p.length)) }))
+      .filter((l) => l.s < z.stirrups.spacing - 1e-9 && l.to > z.from + 1e-6 && l.from < z.to - 1e-6);
+    if (!laps.length) return [z];
+    const cuts = [...new Set([z.from, z.to, ...laps.flatMap((l) => [Math.max(z.from, l.from), Math.min(z.to, l.to)])])].sort((p, q) => p - q);
+    return cuts.slice(1).map((to, i) => {
+      const from = cuts[i]!, over = laps.filter((l) => l.from < to - 1e-9 && l.to > from + 1e-9);
+      return { ...z, from, to, stirrups: { ...z.stirrups, spacing: Math.min(z.stirrups.spacing, ...over.map((l) => l.s)) } };
+    });
+  }));
+  const zonesOf = (): LineLayout['zones'] => withLapHoops(spans.flatMap((s, k) => {
     const seismicZone = seismicZones(k);
     if (seismicZone) return seismicZone;
     const st = a.stirrups?.[k] ?? s.row.proposed.stirrups;
@@ -1252,8 +1280,9 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const needs = (e: (typeof env1)[number]) => e.v > phiVnMid(e) + 1e-6 || (e.t ?? Infinity) > tLimit + 1e-6;
     const need = env1.filter(needs);
     const left = need.filter((e) => e.x < s.L / 2), right = need.filter((e) => e.x >= s.L / 2);
-    const xa = Math.max(faceL, left.length ? step(Math.max(faceL, ...left.map((e) => e.x)) + 0.05) : 0);
-    const xb = Math.min(faceR, right.length ? s.L - step(s.L - Math.min(faceR, ...right.map((e) => e.x)) + 0.05) : s.L);
+    const [hoopsL, hoopsR] = code.endZone?.(s.row.demand) ?? [0, 0];
+    const xa = Math.max(faceL + hoopsL, left.length ? step(Math.max(faceL, ...left.map((e) => e.x)) + 0.05) : 0);
+    const xb = Math.min(faceR - hoopsR, right.length ? s.L - step(s.L - Math.min(faceR, ...right.map((e) => e.x)) + 0.05) : s.L);
     if (xa >= xb - 0.1 || !env1.some((e) => e.x > xa && e.x < xb && !needs(e))) return whole;
     if (lastCuts.some(cut => cut.x >= s.x0 + xa && cut.x <= s.x0 + xb && !actualCut(cut, k, { ...st, spacing: sMid }).ok)) return whole;
     return [
@@ -1261,7 +1290,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       { span: k, from: s.x0 + xa, to: s.x0 + xb, stirrups: { ...st, spacing: sMid } },
       ...(xb < faceR - 1e-6 ? [{ span: k, from: s.x0 + xb, to: s.x0 + faceR, stirrups: st }] : []),
     ];
-  });
+  }));
 
   /** Where each span's row reads its shear: d from a support face, from the face where it frames into a beam (§9.4.3.2). */
   const shearWindow = (s: Span): [number, number] => {

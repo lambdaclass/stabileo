@@ -23,7 +23,7 @@ it.each(CODES)('a %s wall with one light combination read is not withheld for mi
     expect(row.verifications.filter((v) => !v.ok).map((v) => v.label), 'A19 9.6.3 asks 0.004 of horizontal steel for fyk 400, over the 0.0039 of this mesh').toEqual(['rcSheets.v.wallRhoT']);
     return;
   }
-  expect(row.status, 'verified; NBR 6118 reads the 10 mm mesh as generous against its lower minimums').toBe(code === 'nbr6118-2023' ? 'warn' : 'ok');
+  expect(row.status, 'verified; NBR 6118 and TS 500 read the 10 mm mesh as generous against their lower minimums').toBe(code === 'nbr6118-2023' || code === 'ts500-2000' ? 'warn' : 'ok');
 });
 
 it('a row whose combinations were read but some are named missing still fails with them named', () => {

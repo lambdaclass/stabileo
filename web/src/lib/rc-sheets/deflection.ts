@@ -11,7 +11,7 @@
  * lets a resize ask a smaller or deeper member the same question.
  */
 import type { Aci08Set, NtcRules } from './aci318-08/basis';
-import { roofServiceLabel } from './missing-input';
+import { DEFLECTION_ROOF_SERVICE } from './missing-input';
 import type { BeamDemand, BeamRow } from './beam-row';
 import type { SlabDemand, SlabFace, SlabRow } from './slab-row';
 import type { Fmt } from './format';
@@ -164,7 +164,7 @@ function serviceChecks(checkOne: DeflectionCode['check']): DeflectionCode {
       const result = checkOne({ ...input, service: undefined }, fmt);
       if (result.ok) return result;
       const steps = result.group.steps.filter((x) => x.label !== 'rcSheets.s.defl.noService');
-      return { ...result, line: { ...result.line, label: roofServiceLabel(result.line.label) }, group: { ...result.group, steps: [...steps, { label: 'rcSheets.s.defl.roofCases', value: nameText(s.names.roof), ok: false }] } };
+      return { ...result, line: { ...result.line, label: DEFLECTION_ROOF_SERVICE }, group: { ...result.group, steps: [...steps, { label: 'rcSheets.s.defl.roofCases', value: nameText(s.names.roof), ok: false }] } };
     }
     return checkOne(input, fmt);
   } };
@@ -525,65 +525,73 @@ export function ec2Deflection(mech: DeflectionMechanics, annex: { ldMaxK?: numbe
   });
 }
 
+/** TS 500 Table 13.1: the span over the depth below which no deflection is calculated. */
+const TS500_NO_CALCULATION = {
+  beam: { simple: 10, oneEnd: 12, both: 15, cantilever: 5 },
+  oneWay: { simple: 20, oneEnd: 25, both: 30, cantilever: 10 },
+  twoWay: { simple: 25, oneEnd: 30, both: 35, cantilever: 10 },
+} as const;
+
+/** TS 500 13.2.2: midspan's inertia averaged with the mean of its continuous supports'. */
+export const ts500Inertia = (middle: number, ends: readonly number[]): number => (ends.length ? (middle + ends.reduce((t, x) => t + x, 0) / ends.length) / 2 : middle);
+
 /**
- * TS 500 §13.2, as far as read: Branson's effective inertia with Mcr from fctk, the long-term
- * factor 2 − 1.2·A′s/As ≥ 0.6, the limits of ACI 318's table; the slabs' thickness that needs no
- * calculation of §11.2 (one-way) and §11.4 (two-way, (11.1)). Beams have no such table here: their
- * deflection is always calculated. Each line says it is to be confirmed with the text.
+ * TS 500 §13.2: Table 13.1 spares the calculation where nothing deflection-sensitive is carried;
+ * otherwise (13.1) with Mcr = 2.5·fctd·Ic/y, δt = δi + λ·δig with λ = γt/(1 + 50ρ′), and Table 13.3,
+ * whose ℓ/240 and ℓ/480 read the whole deflection under the sustained load, immediate and long-term,
+ * and the immediate one of the rest. A slab's inertia is midspan's alone: its supports' steel is not read.
  */
 export function ts500Deflection(mech: Pick<DeflectionMechanics, 'crackedInertia'>): DeflectionCode {
   return serviceChecks((x, f) => {
       const s = resolved(x.settings, x.service);
       const sec = x.section;
-      let min: { h: number; formula: string } | null = null;
-      if (x.member === 'slab' && x.twoWay) {
-        const m = x.twoWay.lnLong / Math.max(x.twoWay.lnShort, 1e-6);
-        min = { h: Math.max(0.08, (x.twoWay.lnShort / (15 + 20 / m)) * (1 - x.twoWay.continuousShare / 4)), formula: `ℓsn/(15 + 20/m)·(1 − αs/4) ≥ 80 mm; m = ${f(m, 2)}, αs = ${f(x.twoWay.continuousShare, 2)}` };
-      } else if (x.member === 'slab') {
-        const den = { simple: 25, oneEnd: 30, both: 35, cantilever: 12 }[x.ends];
-        min = { h: Math.max(0.08, x.L / den), formula: `ℓn/${den} ≥ 80 mm` };
-      }
-      const tableOk = !x.twoWay?.unknownSupports && !!min && sec.h >= min.h - 1e-6;
-      const depthStep: Step = min ? { label: 'rcSheets.s.defl.minDepth', formula: `h ≥ ${min.formula}`, value: `${cm(f, sec.h)} ≥ ${cm(f, min.h)}`, ok: tableOk } : { label: 'rcSheets.s.defl.noTable', value: '' };
-      const why = min ? whyStep(tableOk, s) : { label: 'rcSheets.s.defl.why.noTable', value: '' };
+      const over = TS500_NO_CALCULATION[x.member === 'beam' ? 'beam' : x.twoWay ? 'twoWay' : 'oneWay'][x.ends];
+      const span = x.twoWay ? x.twoWay.lnShort : x.L, hMin = span / over;
+      const tableOk = !x.twoWay?.unknownSupports && meetsTableDepth(sec.h, hMin);
+      const depthStep: Step = { label: 'rcSheets.s.defl.minDepth', formula: `h ≥ ℓn/${over} (Çizelge 13.1); ℓn = ${f(span, 2)} m`, value: `${cm(f, sec.h)} ≥ ${cm(f, hMin)}`, ok: tableOk };
+      const why = whyStep(tableOk, s);
       if (!why) {
-        return spared(check('rcSheets.ts500.u.deflectionDepth', true, { clause: x.twoWay ? '11.4' : '11.2', demand: cm(f, min!.h), capacity: `h = ${cm(f, sec.h)}`, ratio: min!.h / sec.h }), depthStep);
+        return spared(check('rcSheets.v.deflectionDepth', true, { clause: '13.2.1, Çizelge 13.1', demand: cm(f, hMin), capacity: `h = ${cm(f, sec.h)}`, ratio: hMin / sec.h }), depthStep);
       }
-      if (!x.service) return noService('rcSheets.ts500.u.deflectionNoService', '13.2', [depthStep, why], x.refusal);
+      const clause = '13.2, Çizelge 13.3';
+      if (!x.service) return noService('rcSheets.v.deflectionNoService', clause, [depthStep, why], x.refusal);
       const st = combinedStates(x.service, s.sustained);
       const Ec = (3250 * Math.sqrt(x.fc) + 14000) * 1000;
       const n = ES / (Ec / 1000);
-      const stiffness = (moment: number) => sectionStiffness(sec, n, moment, 0.35 * Math.sqrt(x.fc) * 1000, mech);
+      const stiffness = (moment: number, at = sec) => sectionStiffness(at, n, moment, (2.5 * 0.35 * Math.sqrt(x.fc) * 1000) / 1.5, mech);
       const totalSection = stiffness(st.total.m);
       const { Mcr, Icr } = totalSection;
-      const branson = (orientation: number, magnitude: number) => {
-        const props = stiffness(orientation);
-        const r = Math.abs(magnitude) > props.Mcr ? (props.Mcr / Math.abs(magnitude)) ** 3 : 1;
-        return Math.min(props.Ig, r * props.Ig + (1 - r) * props.Icr);
+      const ends = x.atSupports ? endMoments(x.service, s.sustained) : null;
+      const effective = (state: 'dead' | 'sustained' | 'total', level: 'dead' | 'total') => {
+        const at = (orientation: number, magnitude: number, section = sec) => {
+          const p = stiffness(orientation, section);
+          return bransonInertia(p.Ig, p.Icr, p.Mcr, Math.abs(magnitude));
+        };
+        return ts500Inertia(at(st[state].m, st[level].m), !ends ? [] : (['start', 'end'] as const).flatMap((e) => { const own = x.atSupports![e]; return own ? [at(ends[state][e], ends[level][e], own)] : []; }));
       };
-      const IeT = branson(st.total.m, st.total.m), IeD = branson(st.dead.m, st.dead.m);
-      const dT = st.total.k / (Ec * IeT), dD = st.dead.k / (Ec * IeD), dS = st.sustained.k / (Ec * branson(st.sustained.m, st.total.m));
+      const IeT = effective('total', 'total'), IeD = effective('dead', 'dead');
+      const dT = st.total.k / (Ec * IeT), dD = st.dead.k / (Ec * IeD), dS = st.sustained.k / (Ec * effective('sustained', 'total'));
       const sustained = stiffness(st.sustained.m);
-      const lambda = Math.max(0.6, 2 - (1.2 * sustained.Ac) / Math.max(sustained.As, 1e-12));
+      const rhoP = sustained.Ac / (sec.b * sustained.d);
+      const gamma = xiOf(s.months), lambda = gamma / (1 + 50 * rhoP);
       const dL = dT - dD;
-      const after = lambda * dS + (dT - dS);
-      const nLim = reading(s.supports);
-      const delta = Math.abs(s.supports === 'none' ? dL : after);
+      const nLim = x.flatRoof && s.supports === 'none' ? 180 : reading(s.supports);
+      const delta = Math.abs(s.supports === 'none' ? dL : dT + lambda * dS);
       const limit = x.L / nLim;
       const ok = delta <= limit + 1e-9;
       const steps: Step[] = [
         depthStep, why, methodStep(x), loadsStep(x, s, f),
         { label: 'rcSheets.s.defl.ec', formula: 'Ec = 3250·√fck + 14000; n = Es/Ec', value: `${f(Ec / 1000, 0)} MPa; n = ${f(n, 2)}` },
-        { label: 'rcSheets.s.defl.mcr', formula: 'Mcr = fctk·Ig/yt; fctk = 0.35·√fck', value: `${f(Mcr, 1)} kN·m${x.member === 'slab' ? '/m' : ''}` },
+        { label: 'rcSheets.s.defl.mcr', formula: 'Mcr = 2.5·fctd·Ic/y (13.2)', value: `${f(Mcr, 1)} kN·m${x.member === 'slab' ? '/m' : ''}` },
         { label: 'rcSheets.s.defl.icr', formula: `As = ${f(totalSection.As * 1e4, 2)} cm², A's = ${f(totalSection.Ac * 1e4, 2)} cm², d = ${cm(f, totalSection.d)}`, value: `Icr = ${f(Icr * 1e8, 0)} cm⁴` },
-        { label: 'rcSheets.s.defl.ieBranson', formula: 'Ie = (Mcr/Ma)³·Ig + [1 − (Mcr/Ma)³]·Icr ≤ Ig', value: `${f(IeT * 1e8, 0)} · ${f(IeD * 1e8, 0)} cm⁴` },
-        { label: 'rcSheets.s.defl.immediate', formula: 'Δi = K/(Ec·Ie)', value: `Δ(D + L) = ${mm(f, dT)}; Δ(D) = ${mm(f, dD)}; Δ(D + ψL) = ${mm(f, dS)}; Δ(L) = ${mm(f, dL)}` },
-        { label: 'rcSheets.s.defl.longTerm', formula: "λ = 2 − 1.2·A's/As ≥ 0.6", value: `λ = ${f(lambda, 2)}` },
-        { label: `rcSheets.s.defl.reading.${s.supports}`, formula: s.supports === 'none' ? 'Δ(L) ≤ ℓ/360' : `λ·Δ(D + ψL) + [Δ(D + L) − Δ(D + ψL)] ≤ ℓ/${nLim}`, value: `${mm(f, delta)} ≤ ${mm(f, limit)}`, ok },
+        { label: 'rcSheets.s.defl.ieBranson', formula: `Ief = (Mcr/Mmax)³·Ic + [1 − (Mcr/Mmax)³]·Icr (13.1)${ends ? '; (Ief,m + Ief,sup)/2' : ''}`, value: `${f(IeT * 1e8, 0)} · ${f(IeD * 1e8, 0)} cm⁴` },
+        { label: 'rcSheets.s.defl.immediate', formula: 'δi = K/(Ec·Ief)', value: `δ(G + Q) = ${mm(f, dT)}; δ(G) = ${mm(f, dD)}; δ(G + ψQ) = ${mm(f, dS)}; δ(Q) = ${mm(f, dL)}` },
+        { label: 'rcSheets.s.defl.longTerm', formula: `λ = γt/(1 + 50ρ') (13.4); γt = ${f(gamma, 1)} (Çizelge 13.2); ρ' = ${f(rhoP * 100, 2)} %`, value: `λ = ${f(lambda, 2)}` },
+        { label: `rcSheets.s.defl.reading.${s.supports}`, formula: s.supports === 'none' ? `δ(Q) ≤ ℓn/${nLim}` : `(1 + λ)·δ(G + ψQ) + [δ(G + Q) − δ(G + ψQ)] ≤ ℓn/${nLim}`, value: `${mm(f, delta)} ≤ ${mm(f, limit)}`, ok },
         ...courseSteps(dD, dS, f),
       ];
       return {
-        line: check('rcSheets.ts500.u.deflection', ok, { clause: '13.2', demand: `Δ = ${mm(f, delta)}`, capacity: `≤ ℓ/${nLim} = ${mm(f, limit)}`, ratio: delta / limit }),
+        line: check('rcSheets.v.deflection', ok, { clause, demand: `δ = ${mm(f, delta)}`, capacity: `≤ ℓn/${nLim} = ${mm(f, limit)}`, ratio: delta / limit }),
         group: { title: 'rcSheets.g.deflection', steps }, ok, computed: true,
       };
   });

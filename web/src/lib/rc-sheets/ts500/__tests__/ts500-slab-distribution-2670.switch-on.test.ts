@@ -3,11 +3,12 @@ import type { SlabDemand } from '../../slab-row';
 import { meshArea } from '../../bars';
 import { makeFmt } from '../../format';
 import { ts500Rules } from '..';
+import type { SlabEdge } from '../../deflection';
 
 const f = makeFmt('.');
 const ctx = { mat: { fc: 25, fy: 420 }, cover: 0.02, diameters: [8, 10, 12] };
 const slab = (bottomX: number, topX: number, topY = 0): SlabDemand => ({ key: 's', name: 'S', lx: 2, ly: 6, h: 0.12, m: { bottomX: { value: bottomX }, bottomY: { value: 0 }, topX: { value: topX }, topY: { value: topY } } });
-const minLine = (r: ReturnType<typeof ts500Rules.slabRow>, face: string) => r.verifications.find((v) => v.label === `rcSheets.ts500.u.slabMin.${face}`);
+const minLine = (r: ReturnType<typeof ts500Rules.slabRow>, face: string) => r.verifications.find((v) => v.label === `rcSheets.v.slabMin.${face}`);
 
 describe('TS 500 one-way slab distribution steel from the provided main steel', () => {
   it('heavier adopted main bars raise the distribution requirement to a fifth of them', () => {
@@ -32,8 +33,9 @@ describe('TS 500 one-way slab distribution steel from the provided main steel', 
     expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toEqual([]);
   });
 
-  it('a slab with no top moment and no top bars asks no top distribution steel', () => {
-    const r = ts500Rules.slabRow(slab(9, 0), ctx, undefined, f);
+  it('a slab with no top moment and no beam over its short sides asks no top steel across', () => {
+    const edge = (kind: SlabEdge['kind']): SlabEdge => ({ continuous: false, kind, alpha: 0, half: 0 });
+    const r = ts500Rules.slabRow({ ...slab(9, 0), edges: { x0: edge('beam'), x1: edge('beam'), y0: edge('free'), y1: edge('free') } }, ctx, undefined, f);
     expect(meshArea(r.adopted.topX)).toBe(0);
     expect(minLine(r, 'topY')).toBeUndefined();
   });

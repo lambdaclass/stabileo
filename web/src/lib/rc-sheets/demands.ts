@@ -1319,7 +1319,7 @@ export function punchingDemands(m: DemandInput): SheetPunchingDemand[] {
         key: `punching:${g.id}:${i}`, name: g.name, level: m.levelAt ? m.levelAt(zOf(p)) : g.level,
         thickness: Math.min(...shells.map((sh) => sh.thickness)),
         slab: slabOf(shells),
-        joint: { nodeId: node, at: { x: p.x, y: p.y }, columnElementId: r.e.id, b: (sec?.b ?? 0.3) * footprintScale(sec), h: (sec?.h ?? 0.3) * footprintScale(sec), elementBelow: r.e.id, elementAbove: above?.e.id ?? null, forces },
+        joint: { nodeId: node, at: { x: p.x, y: p.y }, columnElementId: r.e.id, b: (sec?.b ?? 0.3) * footprintScale(sec), h: (sec?.h ?? 0.3) * footprintScale(sec), ...(isRound(sec) ? { round: true as const } : {}), elementBelow: r.e.id, elementAbove: above?.e.id ?? null, forces },
         adjoining: shells.map((sh) => ({ elementId: sh.id, nodeIds: sh.nodes, points: sh.nodes.map((n) => m.nodes.get(n)!).map((q) => ({ id: q.id, x: q.x, y: q.y, z: q.z ?? 0 })) })),
       });
     });

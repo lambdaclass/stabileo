@@ -5,7 +5,16 @@ import { TS500_BENDS, minEccentricity, vcrOf, vmaxOf, type Ts500Mat } from './ba
 import { utilisation, type RectSection } from './biaxial';
 import { columnBarsClear, heldBars } from '../column-layout';
 
-export interface AxisResult { k: number; lk: number; lambda: number; lim: number; slender: boolean; m1: number; m2: number; cm: number; nk: number; beta: number; emin: number }
+/** 7.13 holds 1.5·Q under 0.05. */
+export const SWAY_INDEX = 0.05 / 1.5;
+/** 7.6.2.5: ΣNd over ΣNk in a storey that sways. */
+export const SWAY_SHARE = 0.45;
+export const RHO_MIN = 0.01, RHO_MAX = 0.04, RHO_LAPPED = 0.06, MIN_DIA = 14, SLENDER_MAX = 100;
+
+/** A column's slenderness in one plane (7.6.2); `both`, long enough for its own β and the storey's βs to multiply. */
+export interface Slender { k: number; lk: number; lambda: number; lim: number; slender: boolean; cm: number; nk: number; beta: number; both: boolean }
+
+export interface AxisResult extends Slender { m1: number; m2: number; /** What M2 is multiplied by. */ times: number; emin: number }
 export interface Tuple { pu: number; mx: number; my: number }
 export interface CaseResult { c: ColumnCase; x: AxisResult; y: AxisResult; tuples: Tuple[]; ratio: number }
 
@@ -13,25 +22,38 @@ export const coverToBar = (c: ColumnContext, tie: number, dia: number) => c.cove
 
 export const kNonSway = (a1: number, a2: number): number => Math.min(1, 0.7 + 0.05 * (a1 + a2), 0.85 + 0.05 * Math.min(a1, a2));
 
-export function axis(d: ColumnDemand, t: Ts500Mat, cs: ColumnCase, about: 'x' | 'y'): AxisResult {
+/** Eq. 7.15. */
+export function kSwayOf(a1: number, a2: number): number {
+  const am = (a1 + a2) / 2;
+  return am < 2 ? ((20 - am) / 20) * Math.sqrt(1 + am) : 0.9 * Math.sqrt(1 + am);
+}
+
+/** 7.6.2.3 to 7.6.2.5; `free` is ℓn, and Cm is 1 in a storey that sways or under a load along the column. */
+export function slenderOf(t: Ts500Mat, sec: { area: number; inertia: number; radius: number }, p: { m1: number; m2: number; pu: number; puD?: number; loaded: boolean }, free: number, k: number, sway: boolean): Slender {
+  const r = p.m2 > 1e-9 ? p.m1 / p.m2 : 0, lk = k * free, lambda = lk / sec.radius, lim = sway ? 22 : Math.min(40, 34 - 12 * r), nd = Math.max(0, p.pu);
+  const rm = p.puD !== undefined && p.pu > 1e-9 ? Math.min(1, Math.max(0, p.puD / p.pu)) : 1, slender = lambda > lim + 1e-9;
+  const nk = (Math.PI ** 2 * 0.4 * t.ec * 1000 * sec.inertia) / (1 + rm) / Math.max(lk * lk, 1e-9), cm = sway || p.loaded ? 1 : Math.max(0.4, 0.6 + 0.4 * r);
+  return {
+    k, lk, lambda, lim, slender, cm, nk, beta: !slender ? 1 : 1.3 * nd >= nk ? Infinity : Math.max(1, cm / (1 - (1.3 * nd) / nk)),
+    both: sway && nd > 0 && free / sec.radius > 35 / Math.sqrt(nd / (t.fck * sec.area * 1000)),
+  };
+}
+
+/** What a slender column's end moment is multiplied by, the storey's βs with it (7.6.2.5). */
+export const magnifierOf = (s: Slender, betaS: number): number => (!s.slender ? 1 : s.both ? s.beta * betaS : Math.max(s.beta, betaS));
+
+/** βs of eq. 7.27; Infinity where the storey is unstable. */
+export const betaSOf = (share: number): number => (1.3 * share < 1 ? 1 / (1 - 1.3 * share) : Infinity);
+
+export function axis(d: ColumnDemand, t: Ts500Mat, cs: ColumnCase, about: 'x' | 'y', storey: { sway: boolean; betaS: number }): AxisResult {
   const top = about === 'x' ? cs.mxTop : cs.myTop, bot = about === 'x' ? cs.mxBot : cs.myBot;
   const big = Math.abs(top) >= Math.abs(bot) ? top : bot, small = big === top ? bot : top;
   const m2 = Math.abs(big);
   const m1 = m2 > 1e-9 ? Math.sign(big * small) * Math.abs(small) : 0;
   const depth = about === 'x' ? d.h : d.b, width = about === 'x' ? d.b : d.h;
-  const k = kNonSway(d.psiTop, d.psiBot);
-  const lk = k * d.lu, i = 0.3 * depth;
-  const lambda = lk / i;
-  const r = m2 > 1e-9 ? m1 / m2 : 0;
-  const lim = 34 - 12 * r;
-  const slender = lambda > lim + 1e-9;
-  const rm = cs.puD !== undefined && cs.pu > 1e-9 ? Math.min(1, Math.max(0, cs.puD / cs.pu)) : 1;
-  const ei = 0.4 * t.ec * 1000 * (width * depth ** 3 / 12) / (1 + rm);
-  const nk = Math.PI ** 2 * ei / Math.max(lk * lk, 1e-9);
-  const cm = Math.max(0.4, 0.6 + 0.4 * r);
-  const nd = Math.max(0, cs.pu);
-  const beta = !slender ? 1 : 1.3 * nd >= nk ? Number.POSITIVE_INFINITY : Math.max(1, cm / (1 - 1.3 * nd / nk));
-  return { k, lk, lambda, lim, slender, m1, m2, cm, nk, beta, emin: minEccentricity(depth) };
+  const k = storey.sway ? kSwayOf(d.psiTop, d.psiBot) : kNonSway(d.psiTop, d.psiBot);
+  const own = slenderOf(t, { area: width * depth, inertia: (width * depth ** 3) / 12, radius: 0.3 * depth }, { m1, m2, pu: cs.pu, puD: cs.puD, loaded: !!cs.inner?.length }, d.lu, k, storey.sway);
+  return { ...own, m1, m2, times: magnifierOf(own, storey.betaS), emin: minEccentricity(depth) };
 }
 
 export function tuplesOf(cs: ColumnCase, x: AxisResult, y: AxisResult): Tuple[] {
@@ -44,14 +66,14 @@ export function tuplesOf(cs: ColumnCase, x: AxisResult, y: AxisResult): Tuple[] 
     const amplified = (n: number, m2x: number, m2y: number): Tuple[] => {
       const nc = Math.max(0, n);
       return [
-        { pu: n, mx: x.beta * Math.max(m2x, nc * x.emin), my: y.beta * m2y },
-        { pu: n, mx: x.beta * m2x, my: y.beta * Math.max(m2y, nc * y.emin) },
+        { pu: n, mx: x.times * Math.max(m2x, nc * x.emin), my: y.times * m2y },
+        { pu: n, mx: x.times * m2x, my: y.times * Math.max(m2y, nc * y.emin) },
       ];
     };
     const both = cs.puMin !== undefined && cs.puMin < cs.pu - 1e-9 ? [cs.pu, cs.puMin] : [cs.pu];
     return [
       ...both.flatMap((n) => amplified(n, x.m2, y.m2)),
-      ...inner.flatMap((t) => amplified(t.pu, Math.max(x.m2, Math.abs(t.mx) / Math.max(x.cm, 1e-9)), Math.max(y.m2, Math.abs(t.my) / Math.max(y.cm, 1e-9)))),
+      ...inner.flatMap((t) => amplified(t.pu, Math.max(x.m2, Math.abs(t.mx)), Math.max(y.m2, Math.abs(t.my)))),
     ];
   }
   return [...raise(cs.puTop ?? cs.puMin ?? cs.pu, cs.mxTop, cs.myTop), ...raise(cs.puBottom ?? cs.pu, cs.mxBot, cs.myBot), ...inner.flatMap((t) => raise(t.pu, t.mx, t.my))];
@@ -75,12 +97,19 @@ export function evenLayout(d: ColumnDemand, c: ColumnContext, dia: number, tie: 
   return { corner: dia, nx: n(d.b), dx: dia, ny: n(d.h), dy: dia, tieDia: tie, tieSpacing: 0 };
 }
 
-/** max(1.5·Ø; 40 mm) between every pair of bars, the inner rows' included, every bar inside the tie, and the ties laid round them clear of every bar. */
+/** 9.5.2 for columns, m; `aggregate` in mm. */
+export const clearOf = (dia: number, aggregate = 0): number => Math.max((1.5 * dia) / 1000, 0.04, ((4 / 3) * aggregate) / 1000);
+
+/** `clearOf` between every pair of bars, the inner rows' included, every bar inside the tie, and the ties laid round them clear of every bar. */
 export function clearOk(d: ColumnDemand, c: ColumnContext, a: ColumnAdopted): boolean {
-  return columnBarsClear(d, a, c.cover, c.aggregate, dia => Math.max(1.5 * dia / 1000, 0.04)) && tiesClear(d, a, c.cover, TS500_BENDS, c.aggregate);
+  return columnBarsClear(d, a, c.cover, c.aggregate, dia => clearOf(dia, c.aggregate)) && tiesClear(d, a, c.cover, TS500_BENDS, c.aggregate);
 }
 
-export const tieDiaFor = (longDia: number): number => [6, 8, 10, 12].find((x) => x >= longDia / 3 - 1e-9) ?? 12;
+/** Ø/3 of the thickest bar (7.4.1), and Ø8 at least where the bars are lapped (9.2.5a), mm. */
+export const tieDiaFor = (longDia: number, lapped = false): number => [6, 8, 10, 12].find((x) => x >= longDia / 3 - 1e-9 && (!lapped || x >= 8)) ?? 12;
+
+/** The hoops over a lap `length` long in a section `least` deep, m: a quarter of it, 200 mm, and six of them (9.2.5a, 9.2.6a). */
+export const lapHoops = (least: number, length: number): number => Math.min(least / 4, 0.2, length / 5);
 
 export const tieMaxOf = (thinnest: number): number => Math.min(12 * thinnest / 1000, 0.2);
 
@@ -115,6 +144,12 @@ export function shearRatios(d: ColumnDemand, c: ColumnContext, t: Ts500Mat, a: C
 export function anyTension(d: ColumnDemand, tuples: Tuple[]): boolean {
   const ac = d.b * d.h, wx = d.b * d.h * d.h / 6, wy = d.h * d.b * d.b / 6;
   return tuples.some((q) => q.pu / ac - q.mx / wx - q.my / wy < 0);
+}
+
+/** Whether some tuple leaves no part of the gross section in compression (7.4.2). */
+export function wholeTension(d: ColumnDemand, tuples: Tuple[]): boolean {
+  const ac = d.b * d.h, wx = (d.b * d.h * d.h) / 6, wy = (d.h * d.b * d.b) / 6;
+  return tuples.some((q) => q.pu / ac + q.mx / wx + q.my / wy < 0);
 }
 
 export const areaOf = columnArea;

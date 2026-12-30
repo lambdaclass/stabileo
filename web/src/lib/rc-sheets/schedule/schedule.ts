@@ -66,8 +66,6 @@ export interface BendingSchedule {
   waste: number;
   scope: MarkScope;
   clause: string;
-  /** An i18n key, when the code's bending rules are assumed. */
-  confirm?: string;
   /** The levels from the lowest up, where the rows know them: the level view groups by storey (`storeys.ts`). */
   levels?: string[];
   /** Keys of hand-set elements whose bars are listed but do not verify. */
@@ -176,6 +174,6 @@ export function scheduleOf(elements: readonly ScheduleElement[], o: Pick<Schedul
     fabricationBlock: elements.find(e => e.fabricationBlock)?.fabricationBlock,
     rows: out, marked: marked.filter((e) => e.marks.length), byDiameter, byFamily,
     total: { length: out.reduce((s, r) => s + r.totalLength, 0), kg, withWaste: kg * (1 + waste) },
-    waste, scope, clause: bends.clause, ...(bends.confirm ? { confirm: bends.confirm } : {}),
+    waste, scope, clause: bends.clause,
   };
 }

@@ -70,7 +70,7 @@ describe.each(SHEET_CODE_LIST)('the ties of a round column by %s', (code) => {
     expect(coils.some((x) => x.long)).toBe(false);
     const girth = 2 * Math.PI * windingRadius(0.5, r.adopted, r.cover);
     expect(coils.map((x) => x.unitLength)).toContainEqual(expect.closeTo(layout.spiral!.turns * Math.hypot(girth, layout.spiral!.pitch) + 2 * r.winding!.anchor * girth, 6));
-    expect(s.byDiameter.find((d) => d.dia === r.adopted.tieDia)!.kg).toBeGreaterThanOrEqual(coils.reduce((n, x) => n + x.kg, 0) - 1e-6);
+    for (const { dia, kg } of s.byDiameter) expect(kg).toBeGreaterThanOrEqual(coils.filter((x) => x.dia === dia).reduce((n, x) => n + x.kg, 0) - 1e-6);
   });
 
   it('are drawn in space as long as the schedule cuts them, inside the cover', () => {

@@ -1,4 +1,5 @@
 import { is456Deflection, withBeamDeflection } from '../../deflection';
+import { IS456_FLANGE, withCodeFlange } from '../../flange-width';
 import { is456Mat } from '../../is456/basis';
 import { beamRow } from '../../is456/beam';
 import { axialLimits, rectState } from '../../is456/biaxial';
@@ -7,8 +8,8 @@ import { MECHANICS } from './mechanics';
 import { sweepNeutralAxis, type MemberRules } from './types';
 
 export const is456Members: MemberRules = {
-  beamRow: withBeamDeflection(beamRow as never, is456Deflection(MECHANICS)) as MemberRules['beamRow'],
-  sectionRow: beamRow as MemberRules['beamRow'],
+  beamRow: withCodeFlange(IS456_FLANGE, withBeamDeflection(beamRow as never, is456Deflection(MECHANICS))) as MemberRules['beamRow'],
+  sectionRow: withCodeFlange(IS456_FLANGE, beamRow) as MemberRules['beamRow'],
   columnRow: columnRow as MemberRules['columnRow'],
   interaction: ({ b, h }, bars, mat) => {
     const section = { b, h, bars: [...bars] }, t = is456Mat(mat);
