@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { forceSymbol } from '../../lib/i18n/force-symbols';
   import AnalysisMeshControl from './plates/AnalysisMeshControl.svelte';
   import { plateMeshSummary } from '../../lib/store/physical-plates';
   import { deskUi } from '../../lib/store/design-desk-ui.svelte';
@@ -320,7 +321,7 @@
   {#if !live}
     <button type="button" class="pr-cmd" tabindex="-1">
       <span class="pr-icon"><Icon name={c.icon ?? 'data'} rotate={c.rotate ?? 0} size={20} /></span>
-      <span class="pr-cmd-label" class:symbol={!!c.label} data-text={c.label ?? t(c.labelKey)}></span>
+      <span class="pr-cmd-label" class:symbol={!!c.label} data-text={c.label ? forceSymbol(c.label) : t(c.labelKey)}></span>
       {#if c.testing}<span class="pr-cmd-testing" data-text={t('rcSheets.testingBadge')}></span>{/if}
     </button>
   {:else}
@@ -343,12 +344,12 @@
   >
     <span class="pr-icon"><Icon name={c.icon ?? 'data'} rotate={c.rotate ?? 0} size={20} /></span>
     {#if inMenu && c.label}
-      <span class="pr-menu-sym">{c.label}</span><span class="pr-cmd-label">{t(c.labelKey)}</span>
+      <span class="pr-menu-sym">{forceSymbol(c.label)}</span><span class="pr-cmd-label">{t(c.labelKey)}</span>
     {:else if inMenu && c.menuDescKey}
       <span class="pr-menu-text"><span class="pr-cmd-label">{t(c.labelKey)}</span><span class="pr-menu-desc">{t(c.menuDescKey)}</span></span>
     {:else}
     <span class="pr-cmd-label" class:symbol={!!c.label}>
-      {c.label ?? (c.id === 'solve' && isSolving ? t('pro.solving') : t(c.labelKey))}
+      {c.label ? forceSymbol(c.label) : c.id === 'solve' && isSolving ? t('pro.solving') : t(c.labelKey)}
     </span>
     {/if}
     {#if c.testing}<span class="pr-cmd-testing" data-testid="pr-cmd-testing-{c.id}">{t('rcSheets.testingBadge')}</span>{/if}
@@ -420,7 +421,7 @@
 
 {#snippet resultsPicker(g: ProStage['groups'][number], live: boolean)}
   {@const current = g.cmds.find((c) => isOn(c)) ?? g.cmds[0]!}
-  {@const faceText = current.label ?? t(current.labelKey)}
+  {@const faceText = current.label ? forceSymbol(current.label) : t(current.labelKey)}
   {#if !live}
     <button type="button" class="pr-cmd pr-pick" tabindex="-1"><span class="pr-icon"><Icon name="deformed" size={20} /></span><span class="pr-cmd-label" data-text="{t('ribbon.deformed')} ▾"></span></button>
   {:else}
@@ -442,7 +443,7 @@
       {#if moreOpen === g.id}
         <div class="pr-more-list pr-pick-list" style:left="{morePos.left}px" style:top="{morePos.top}px" data-testid="pr-more-list-{g.id}">
           <ResultTiles label={t(g.labelKey)} testid={(id) => `pr-cmd-${id}`}
-            tiles={g.cmds.map((c) => ({ id: c.id, icon: c.icon ?? 'data', rotate: c.rotate, symbol: c.label, name: t(c.labelKey), enabled: !c.enabled || c.enabled(), active: isOn(c) }))}
+            tiles={g.cmds.map((c) => ({ id: c.id, icon: c.icon ?? 'data', rotate: c.rotate, symbol: c.label && forceSymbol(c.label), name: t(c.labelKey), enabled: !c.enabled || c.enabled(), active: isOn(c) }))}
             onpick={(id) => { const c = g.cmds.find((x) => x.id === id); if (c) { moreOpen = null; runProCommand(c); } }} />
         </div>
       {/if}

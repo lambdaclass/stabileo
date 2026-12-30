@@ -125,6 +125,11 @@ const messages: Translations = {
   "loads.nec.seismic.derivation.torsion": "Kazara burulma: kütle en büyük kat boyutunun ±%{e}'i kadar kaydırıldı (§6.3.6).",
   "loads.nec.seismic.note.modalIgnored": "İstenen modal analiz kullanılmaz: bu plan NEC-SE-DS'nin statik yöntemini uygular (§6.3).",
   "loads.nec.seismic.note.notCovered": "Düşey bileşen (§3.4), burulma düzensizliği katsayısı Ax (§6.3.7), P-Δ etkileri (§6.3.8) ve göreli kat ötelemesi kontrolü (§6.3.9) üretilmez: ayrıca kontrol edin.",
+  "regulations.name.necAc": "NEC-SE-AC ({edition})",
+  "steelSheet.country.EC": "Ekvador",
+  "steelSheet.necAc.basis": "{clause}: NEC-SE-AC, ANSI/AISC 360-10'u benimser; hesap adımları AISC 360 ({aisc}) ifadeleri ve numaralandırmasıyla yazılır, bunlar burada NEC-SE-AC'ninkilerle aynıdır.",
+  "steelSheet.necAc.held": "{clause} değerlendirilmedi: AISC 360-22 ({aisc}) bu kontrolü NEC-SE-AC'nin benimsediği AISC 360-10'dan farklı yazar ve 2010 sürümü uygulanmamıştır.",
+  "steelSheet.necAc.scope": "NEC-SE-AC'nin AISC 360-10'unun aynı şeyi söylediği yerlerde AISC 360-22 çubuk kontrolü (D, E3, F2, F3, F6 ile F8 arası, G, H). Değerlendirilmeyenler: basınç altında narin elemanlı çubuklar (E7), basınç altında korniyerler ve çok parçalı çubuklar (E5, E6), eğilmede narin gövdeler (F4, F5), T'ler, korniyerler ve dolu kesitler (F9 ile F13 arası) ve h/tw oranı 1,10·√(5·E/Fy) üzerindeki gövdeler. NEC-SE-AC'nin 5 ile 9 arası bölümlerindeki deprem koşulları da değerlendirilmez.",
 };
 
 export default messages;

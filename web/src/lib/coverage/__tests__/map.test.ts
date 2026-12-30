@@ -21,7 +21,8 @@ describe('the coverage map', () => {
     const concrete = coverageByCountry(census, 'concrete');
     for (const code of EU_MEMBERS) expect(concrete.get(code)?.state, code).toBe('available');
     expect(concrete.get('AR')?.state).toBe('available');
-    expect(concrete.get('CO')?.state).toBe('planned');
+    expect(concrete.get('CO')?.state).toBe('available');
+    expect(concrete.get('PE')?.state).toBe('available');
     expect(concrete.has('NG')).toBe(false);
   });
 

@@ -4,6 +4,7 @@
  * model and results on screen. Nothing is checked here: a member the sheet has not read is not
  * verified, and the AI is told so.
  */
+import { combinationsHold } from '../store/combination-gaps.svelte';
 import { modelStore } from '../store/model.svelte';
 import { resultsStore } from '../store/results.svelte';
 import { uiStore } from '../store/ui.svelte';
@@ -36,11 +37,13 @@ function steelOf(id: number, read: SheetReading, leftOut: () => ReadonlyMap<numb
   const sheet = read.sheet && !read.outOfDate ? read.sheet : null;
   const m = sheet?.groups.flatMap((g) => g.members).find((x) => x.elementId === id);
   if (sheet && m) {
+    if (m.verdict === 'ok' && combinationsHold()) return { state: 'pending', code: sheet.code, reason: 'other' };
     if ((m.verdict === 'ok' || m.verdict === 'fail') && m.ratio !== null) {
       const g = m.governing;
       return { state: 'checked', code: sheet.code, verdict: m.verdict, ratio: r(m.ratio, 3), governs: g ? `${g.title}${g.clause ? ` (${g.clause})` : ''}` : 'the largest ratio' };
     }
-    return { state: 'pending', code: sheet.code, reason: pendingKind(m) };
+    const kind = pendingKind(m);
+    return { state: 'pending', code: sheet.code, reason: kind === 'stability' ? 'other' : kind };
   }
   const why = leftOut().get(id);
   if (why) return { state: 'leftOut', reason: LEFT_OUT[why] ?? why };

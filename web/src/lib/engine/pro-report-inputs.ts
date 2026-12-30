@@ -38,6 +38,7 @@ import { regulationsStore } from '../store/regulations.svelte';
 import { findBehaviour } from '../codes/cirsoc103/behaviour';
 import type { DestinationGroup } from '../codes/cirsoc103/spectrum';
 import { shouldEmbedFlat2DModelIn3D } from './solver-service';
+import { combinationsHold } from '../store/combination-gaps.svelte';
 import { activePerCombo3D } from '../store/active-results';
 import { modelStore, resultsStore, uiStore } from '../store';
 import { pointOnElementFormatter } from './calc-report-loads';
@@ -288,6 +289,7 @@ export function buildProReportData(opts: {
     loads: serializeLoads(t, config.axes),
     results,
     combinations: serializeCombinations(reportFrame),
+    combinationsUnproven: combinationsHold((key, params) => Object.entries(params ?? {}).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, String(v)), t(key))) ?? undefined,
     advancedResults,
     diagnostics: resultsStore.diagnostics3D.length > 0 ? resultsStore.diagnostics3D : undefined,
     screenshot,

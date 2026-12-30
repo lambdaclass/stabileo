@@ -202,6 +202,14 @@ const messages: Translations = {
   "loads.bd.seismic.system.E4": "Mixte avec portiques intermédiaires : voiles ordinaires en béton armé",
   "loads.bd.seismic.system.F": "Mixte : portiques ordinaires et voiles ordinaires en béton",
   "loads.bd.seismic.system.G": "Systèmes en acier sans dispositions sismiques particulières",
+  "regulations.name.bnbcConcrete": "BNBC ({edition}), béton",
+  "regulations.name.bnbcSteel": "BNBC ({edition}), acier",
+  "steelSheet.country.BD": "Bangladesh",
+  "steelSheet.bnbc.basis": "{clause} : le BNBC 2020 adopte l’ANSI/AISC 360-05 ; le développement est écrit avec les expressions et la numérotation de l’AISC 360 ({aisc}), qui sont ici celles du BNBC 2020.",
+  "steelSheet.bnbc.held": "{clause} n’est pas évalué : l’AISC 360-22 ({aisc}) écrit cette vérification autrement que l’AISC 360-05 adoptée par le BNBC 2020, et la version 2005 n’est pas implémentée.",
+  "steelSheet.bnbc.scope": "Le vérificateur de l’AISC 360-22 là où l’AISC 360-05 du BNBC 2020 dit la même chose (10.4, 10.5.3, 10.6.2, 10.6.3, 10.6.6 à 10.6.8, 10.7, 10.8). Non évalués : les barres à éléments élancés en compression (10.5.7), les cornières et barres composées en compression (10.5.5, 10.5.6), les âmes élancées en flexion (10.6.4, 10.6.5), les tés, cornières et sections pleines (10.6.9 à 10.6.13), et les âmes avec h/tw supérieur à 1,10·√(5·E/Fy). KL/r ≤ 150 (10.5.2), 300 (10.4.1).",
+  "steelSheet.bnbc.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (BNBC 2020, {clause})",
+  "rcSheets.aci08.s.bnbcAggregate": "Granulat de pierre. Avec un granulat de brique, Ec vaut 3750·√f'c (5.13.2.2) et l’armature de retrait et de température 1,5 fois celle-ci (8.1.11.2(b)) ; ni l’un ni l’autre n’est calculé.",
 };
 
 export default messages;

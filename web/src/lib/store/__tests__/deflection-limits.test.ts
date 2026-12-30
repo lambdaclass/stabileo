@@ -8,7 +8,8 @@ import { resultsStore } from '../results.svelte';
 import { uiStore } from '../ui.svelte';
 import '../index';
 import { initSolver } from '../../engine/wasm-solver';
-import { deflectionChecks } from '../serviceability';
+import { deflectionChecks, ruleContext } from '../serviceability';
+import { regulationsStore } from '../regulations.svelte';
 import { ruleFor, DEFAULT_BEAM_RULE, type DeflectionLimits } from '../../engine/deflection-limits';
 import { modelToCode, codeToModel } from '../../model/code/format';
 import { deflectionCheckRows, memoriaInput } from '../memoria-inputs';
@@ -27,6 +28,25 @@ describe('which rule', () => {
     expect(ruleFor(11, limits, ctx)).toBeNull();
     expect(ruleFor(1, undefined, ctx)).toBe(DEFAULT_BEAM_RULE);
     expect(ruleFor(2, { rules: [limits.rules[1]!] }, ctx)!.direction).toBe('localZ');
+  });
+});
+
+describe('the limit a beam takes without a rule', () => {
+  it('is its own code’s, and a rule still wins over it', () => {
+    const ctx = { kindOf: () => 'beam' as const, groupsOf: () => [], beamLimitOf: (id: number) => (id === 1 ? 350 : 360) };
+    expect(ruleFor(1, undefined, ctx)).toEqual({ ...DEFAULT_BEAM_RULE, n: 350 });
+    expect(ruleFor(2, undefined, ctx)).toBe(DEFAULT_BEAM_RULE);
+    expect(ruleFor(1, { rules: [{ id: 1, scope: { kind: 'memberKind', value: 'beam' }, n: 250, direction: 'resultant' }] }, ctx)!.n).toBe(250);
+  });
+
+  it('is L/350 for a steel beam under NBR 8800, L/360 under CIRSOC 301', () => {
+    modelStore.clear();
+    const beam = modelStore.addElement(modelStore.addNode(0, 0, 3), modelStore.addNode(6, 0, 3), 'frame');
+    expect(ruleFor(beam, undefined, ruleContext())!.n).toBe(360);
+    regulationsStore.requestChange('steel', 'nbr8800-2024');
+    regulationsStore.applyPending('designRegulation');
+    expect(ruleFor(beam, undefined, ruleContext())!.n).toBe(350);
+    modelStore.clear();
   });
 });
 

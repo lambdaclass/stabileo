@@ -1,3 +1,4 @@
+import { forceSymbol } from '../i18n/force-symbols';
 import { quantityTransform } from '../axes/quantity-transform';
 const pseudoToUser = (f: import('../axes/frame').AxesFrame, values: import('../axes/frame').Vec3) => quantityTransform(f, 'toUser').triple({ kind: 'pseudovector', values });
 const toUser = (f: import('../axes/frame').AxesFrame, values: import('../axes/frame').Vec3) => quantityTransform(f, 'toUser').triple({ kind: 'vector', values });
@@ -397,7 +398,7 @@ export function writeDxf(model: DxfModel, opts: DxfWriteOptions, tr: (key: strin
       if (!(gmax > 1e-9)) continue;
       const L = use(kind === 'axial' ? tr(LAYER[kind]!) : `${tr(LAYER[kind]!)}_${SYM[kind]}`, COLOUR[kind as keyof typeof COLOUR] as number);
       const k = ((opts.diagramSize ?? 0.08) * size) / gmax;
-      notes.push(`${SYM[kind]}: 1 ${kind.startsWith('moment') ? 'kN·m' : 'kN'} = ${fmt(k * f)} ${opts.units}`);
+      notes.push(`${forceSymbol(SYM[kind]!)}: 1 ${kind.startsWith('moment') ? 'kN·m' : 'kN'} = ${fmt(k * f)} ${opts.units}`);
       const isMoment = kind === 'momentY' || kind === 'momentZ';
       for (const e of model.elements.values()) {
         const forces = ef.get(e.id); const pI = scene(e.nodeI), pJ = scene(e.nodeJ);

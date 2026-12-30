@@ -1,0 +1,4 @@
+### Added
+#### Reinforced concrete sheets for Mexico (NTC-Concreto 2023) (2026-12-27)
+
+Beams, columns, slabs, walls, punching, deflection, ribbed slabs and stairs are designed and checked to Mexico City's NTC-Concreto of 2023, for low ductility. It brings its own φ from the yield strain, shear with the size effect where there are no stirrups, 20 mm off thin dimensions, the least eccentricity of every column, hoops at the column ends, wall shear by the wall's proportions, and the total long-term deflection against ℓ/240 + 5 mm. The modulus of elasticity is that of basaltic aggregate, the lower of the two in the code, and Ø12 stands for the No. 4 bar. New projects in Mexico start with this code instead of ACI 318-19. Medium and high ductility, the strong column with weak beam, joints and footings are not checked.

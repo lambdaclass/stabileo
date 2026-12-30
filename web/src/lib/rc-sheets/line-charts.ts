@@ -6,7 +6,7 @@ import { ENV_GAP, ENV_M, ENV_S, ENV_V, LEGEND } from './line-chart-layout';
 export type ChartKind = 'moment' | 'steel';
 
 export * from './line-chart-layout';
-export const chartHeight = (kind: ChartKind): number => (kind === 'moment' ? ENV_M + ENV_GAP + ENV_V + 30 : LEGEND + 2 * ENV_S + 30);
+export const chartHeight = (kind: ChartKind): number => (kind === 'moment' ? LEGEND + ENV_M + ENV_GAP + ENV_V + 30 : LEGEND + 2 * ENV_S + 30);
 
 export const finite = (v: number): number => (Number.isFinite(v) ? v : 0);
 
@@ -46,6 +46,15 @@ export function providedAlong(line: Pick<LineLayout, 'bars' | 'length'>, face: '
     out.push({ x: a, v }, { x: b, v });
   }
   return out;
+}
+
+/** Where a value is written against its diagram and the capacity over it: past the diagram's edge, or inside it where the capacity passes too close. */
+export function labelPast(tip: number, cap: number, axis: number, height: number): number {
+  const out = Math.sign(tip - axis) || 1, past = tip + out * (out > 0 ? height : 3);
+  const taken = Number.isFinite(cap) && (cap - tip) * out > -2 && Math.abs(cap - tip) < height + 5;
+  if (!taken) return past;
+  const inside = tip - out * (out > 0 ? 4 : height + 1);
+  return (inside - axis) * out > 2 ? inside : cap + out * (out > 0 ? height + 1 : 4);
 }
 
 export const filled = (xs: ReadonlyArray<number>, ys: ReadonlyArray<number>, axis: number): string =>

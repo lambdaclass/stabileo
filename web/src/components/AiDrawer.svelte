@@ -55,7 +55,7 @@
   import { beyondSelection, footprintOf, reachesBeyond } from '../lib/ai/flow/footprint';
   import { replayPart } from '../lib/ai/flow/replay-scope';
   import { nextSteps, type StepId } from '../lib/ai/flow/next-step';
-  import { modelKey, reviewedAfterLoad } from '../lib/ai/flow/reviewed';
+  import { modelKey, reviewedAfterLoad, reviewKey } from '../lib/ai/flow/reviewed';
   import { reviewFlow } from '../lib/ai/flow/review-flow';
   import type { ReviewNow } from '../lib/ai/flow/review-run';
   import { hasStructure, snapshotErrors } from '../lib/ai/flow/snapshot-checks';
@@ -69,6 +69,7 @@
   import { askAnswerPrompt, type AskSpec } from '../lib/ai/capabilities/ask';
   import { buildingAssumptions, snapshotAssumptions, withEdits, type AnyBuildingSpec, type Assumption, type EditableField } from '../lib/ai/assumptions';
   import { draftFindings, noteRefused } from '../lib/ai/draft-check';
+  import { saySelfWeight, selfWeightAssumption, selfWeightTold, takeSelfWeight, tieSelfWeight } from '../lib/ai/draft-self-weight';
   import { appliedOutcome } from '../lib/ai/applied-outcome';
   import { designDraftFindings } from '../lib/ai/knowledge/design-findings';
   import { aiProvenance } from '../lib/ai/ai-provenance';
@@ -154,6 +155,14 @@
     send: (asked) => void handleBuildSend(asked),
   });
   $effect(() => { void modelStore.loadEpoch; void chat.pendingDraft; untrack(() => reviewedAfterLoad(chat)); });
+
+  $effect(() => {
+    const on = uiStore.includeSelfWeight, at = chat.pendingDraft ? chat.messages[chat.pendingIndex] : undefined;
+    untrack(() => {
+      const row = at?.selfWeight === undefined ? undefined : at.assumptions?.find((a) => a.key === 'selfWeight');
+      if (row) Object.assign(row, selfWeightAssumption(at!.selfWeight ?? null, on));
+    });
+  });
 
   $effect(() => {
     untrack(() => { if (chat.pendingDraft) quietDraftView(); });
@@ -359,6 +368,7 @@
       throw err;
     }
     chat.draftStep = historyStore.lastStep;
+    chat.selfWeightAsDrafted = uiStore.selfWeightMark;
     resultsStore.clear();
     const draft = canvas();
     revealDraft(draft, false);
@@ -735,6 +745,9 @@
       fastRebuild(normalizedSnap as unknown as ModelSnapshot, effect === 'edits');
       chat.draftStep = historyStore.lastStep;
       chat.pendingDraft = normalizedSnap;
+      const newPlaneModel = !now.is3DMode && effect === 'replaces';
+      const weightTold = newPlaneModel ? selfWeightTold(toolCallOf(resp.rawAiResponse)) : null;
+      takeSelfWeight(chat, weightTold);
 
       pushDraftMessage({
         role: 'ai',
@@ -745,6 +758,7 @@
         assumptions: snapshotAssumptions(normalizedSnap, opts.solver ? '' : request, resp.effect === 'edits' ? chat.beforeDraft : null),
         ...answer,
       }, resp.meta, balanceBefore);
+      if (newPlaneModel) saySelfWeight(chat.messages[chat.pendingIndex]!, weightTold);
       scrollChatToBottom();
     } catch (e: any) {
       chat.messages = chat.messages.filter(m => !m.isBuilding);
@@ -911,6 +925,7 @@
     settleDraft(drafted, 'applied');
     aiTelemetry.applied();
     chat.pendingIndex = -1;
+    tieSelfWeight(chat);
     chat.selfWeightBeforeDraft = null;
     restoreDraftView();
     chat.pendingDraft = null;
@@ -1382,7 +1397,7 @@
               <CompareCard rows={msg.comparison} progress={msg.comparisonNow ?? ''} done={!chat.comparing || msg.recommended !== undefined} recommended={msg.recommended ?? -1} taken={msg.taken ?? -1} hypotheses={msg.hypotheses ?? []} busy={now.modelBusy || !!chat.pendingDraft} onTake={(k) => takeCompared(i, k)} />
             {/if}
             {#if msg.review}
-              <SeniorReviewCard review={msg.review} changed={!!msg.reviewedOn && msg.reviewedOn !== modelKey(chat)} onReadAi={msg.aiReview === undefined && msg.reviewId !== undefined && msg.reviewId === chat.reviewed?.id && !chat.busy ? () => void flow.readWithAi(msg) : undefined} />
+              <SeniorReviewCard review={msg.review} changed={!!msg.reviewedOn && msg.reviewedOn !== reviewKey(chat)} onReadAi={msg.aiReview === undefined && msg.reviewId !== undefined && msg.reviewId === chat.reviewed?.id && !chat.busy ? () => void flow.readWithAi(msg) : undefined} />
             {/if}
             {#if msg.aiReview !== undefined}
               <AiReviewCard review={msg.aiReview} checks={msg.review && msg.review !== 'running' ? msg.review.items : []} error={msg.aiReviewError} busy={chat.busy} onRerun={() => void flow.readWithAi(msg)} />

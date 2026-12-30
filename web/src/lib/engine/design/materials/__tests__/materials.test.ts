@@ -175,6 +175,15 @@ describe('composite', () => {
     expect(part).toBeGreaterThan(none);
   });
 
+  it('a deck raises the slab by its ribs and takes Rg·Rp off the studs (I3.2c, I8.2a)', () => {
+    const deck = { hF: 0.075, ribs: 'perpendicular' as const, perRib: 2 }, spec = { kind: 'beam' as const, fc: 25, bEff: 1.5, tc: 0.12 };
+    expect(compositeBeamMoment(ipe, { ...spec, deck }, Infinity).mn - compositeBeamMoment(ipe, spec, Infinity).mn).toBeCloseTo(0.00538 * 235 * 1000 * 0.075, 6);
+    const sum = (d?: typeof deck) => compositeCheckRows(ipe, { ...spec, studs: { count: 10, d: 0.019, fu: 415 }, ...(d ? { deck: d } : {}) }, { L: 6 }, []).find((r) => r.titleKey === 'check.composite.degree')!.inputs[0]!.value as number;
+    const A = Math.PI * 0.019 ** 2 / 4 * 1000;
+    expect(sum(deck)).toBeCloseTo(10 * 0.85 * 0.6 * A * 415, 2);
+    expect(sum()).toBeCloseTo(10 * Math.min(0.75 * A * 415, 0.5 * A * Math.sqrt(25 * ecOf(25))), 2);
+  });
+
   it('takes φv = 1,00 for a declared rolled I within h/tw ≤ 2,24·√(E/Fy) only, 0,90 otherwise (AISC 360-10 G2.1(a))', () => {
     const shear = (shape: typeof ipe & { rolled?: boolean }) => compositeCheckRows(shape, { kind: 'beam', fc: 25, bEff: 1.5, tc: 0.12 }, { L: 6 },
       [{ n: 0, v: 50, mStrong: 10, mWeak: 0, comboName: 'U', x: 0 }]).find((r) => r.titleKey === 'check.composite.shear')!;

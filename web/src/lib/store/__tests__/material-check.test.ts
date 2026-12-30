@@ -4,15 +4,22 @@
  * by `runMaterialChecks`; the CIRSOC 301 check leaves all three alone; the desk lists them with
  * their families; the memoria carries them with the cautious vocabulary.
  */
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { modelStore } from '../model.svelte';
 import { resultsStore } from '../results.svelte';
 import { uiStore } from '../ui.svelte';
 import '../index';
+import { publishUnfactored } from './unfactored-fixture';
 import { initSolver } from '../../engine/wasm-solver';
-import { materialCheckState, otherFamilyOf, runMaterialChecks } from '../material-check.svelte';
+import { materialCheckState, materialCheckSteps, otherFamilyOf, runMaterialChecks, type ChecksDone } from '../material-check.svelte';
+import * as otherCodes from '../../engine/design/other-codes/run';
+import { PRO_EXAMPLES } from '../../data/pro-examples';
+import { historyStore } from '../history.svelte';
+import { solveForDesign } from '../design-resize';
 import { runSteelVerification } from '../../engine/verification-service';
 import { deskMembers } from '../design-desk';
+import { regulationsStore } from '../regulations.svelte';
+import { patchDesignData } from '../design-data';
 import { memoriaInput } from '../memoria-inputs';
 import { familySummary } from '../../report/memoria/render';
 import { serializeProject, deserializeProject } from '../file';
@@ -41,7 +48,7 @@ describe('other materials in the design', () => {
     modelStore.addNodalLoad3D(b, 2, 0, -15, 0, 0, 0);
     const r = modelStore.solve3D(false, false, true);
     if (!r || typeof r === 'string') throw new Error(String(r));
-    resultsStore.setResults3D(r);
+    publishUnfactored(r);
     return { col, beam, comp };
   }
 
@@ -91,5 +98,103 @@ describe('other materials in the design', () => {
     expect((modelStore.elements.get(comp) as { composite?: { kind: string } }).composite?.kind).toBe('encased');
     const mat = modelStore.materials.get(modelStore.elements.get(col)!.materialId) as { timber?: { fb: number } };
     expect(mat.timber?.fb).toBe(10);
+  });
+
+  describe('timber by the project’s code', () => {
+    const run = (material: Record<string, unknown>, adapter: string, humidity?: 1 | 2 | 3 | 4) => {
+      const { col } = model();
+      useTimber(adapter);
+      const id = modelStore.addMaterial({ name: 'x', e: 11000, nu: 0.3, rho: 4.2, ...material } as never);
+      modelStore.updateElementMaterial(col, id);
+      const r = modelStore.solve3D(false, false, true);
+      if (!r || typeof r === 'string') throw new Error(String(r));
+      publishUnfactored(r);
+      patchDesignData({ timber: { wet: false, ...(humidity ? { humidity } : {}) } });
+      runMaterialChecks();
+      return materialCheckState.results.get(col)!;
+    };
+    const useTimber = (id: string) => { regulationsStore.requestChange('timber', id); regulationsStore.applyPending('designRegulation'); };
+    const worst = (r: { rows: ReadonlyArray<{ ratio: number | null; titleKey?: string }> }) => r.rows.find((x) => x.titleKey === 'check.timber.compressionBending')!.ratio!;
+    afterEach(() => { useTimber('cirsoc601-2016'); patchDesignData({ timber: undefined }); });
+
+    it('a catalogued class is checked by NBR 7190-1, and wetter timber reads worse', () => {
+      const dry = run({ gradeId: 'nbr7190-t3-c24' }, 'nbr7190-2022', 1), wet = run({ gradeId: 'nbr7190-t3-c24' }, 'nbr7190-2022', 4);
+      expect(dry.code).toBe('nbr-7190');
+      expect(dry.rows.every((x) => x.code === 'nbr-7190' && x.edition === '2022')).toBe(true);
+      expect(worst(dry)).toBeGreaterThan(0);
+      expect(worst(wet)).toBeGreaterThan(worst(dry));
+      expect(memoriaInput((k) => k, 'en').scope.some((x) => x.code === 'nbr-7190')).toBe(true);
+    });
+
+    it.each([
+      ['a grade of another standard', { gradeId: 'en338-c24' }, 'cirsoc601-2016'],
+      ['a grade of another standard', { gradeId: 'en338-c24' }, 'nbr7190-2022'],
+      ['the CIRSOC reference values', { timber: { fb: 10, ft: 6, fc: 8, fv: 1, e: 10000, kind: 'sawn' } }, 'nbr7190-2022'],
+      ['the characteristic values of NBR', { gradeId: 'nbr7190-t2-d40' }, 'cirsoc601-2016'],
+    ])('%s is not read as the values of the other code (%o, %s)', (_n, material, adapter) => {
+      const r = run(material, adapter);
+      expect(r.rows).toHaveLength(1);
+      expect(r.rows[0]).toMatchObject({ status: 'unsupported', ratio: null, titleKey: 'check.timber.class' });
+    });
+  });
+
+  it('a composite column follows the steel code: NBR 8800 Annex M when the project binds it', () => {
+    const useSteel = (id: string) => { regulationsStore.requestChange('steel', id); regulationsStore.applyPending('designRegulation'); };
+    const before = regulationsStore.roles.steel.adapterId!;
+    const { comp } = model();
+    runMaterialChecks();
+    expect(materialCheckState.results.get(comp)!.code).toBe('aisc-360');
+    try {
+      useSteel('nbr8800-2024');
+      runMaterialChecks();
+      const r = materialCheckState.results.get(comp)!;
+      expect(r.code).toBe('nbr-8800');
+      expect(r.rows.every((x) => x.code === 'nbr-8800' && x.edition === '2024')).toBe(true);
+      expect(r.rows.find((x) => x.titleKey === 'check.composite.contribution')!.ratio).toBeGreaterThan(0);
+      expect(memoriaInput((k) => k, 'en').scope.find((x) => x.feature === 'mat.scope.composite')).toMatchObject({ code: 'nbr-8800', limitation: 'mat.scope.compositeNbr.limit' });
+    } finally { useSteel(before); }
+  });
+
+  it('checked a member a step it gives what checking them at once gives, and the results stay as they were until the last step', () => {
+    model();
+    runMaterialChecks();
+    const whole = JSON.stringify([...materialCheckState.results]), before = materialCheckState.results;
+    const steps = materialCheckSteps(1), seen: ChecksDone[] = [];
+    for (let r = steps.next(); !r.done; r = steps.next()) { seen.push(r.value); expect(materialCheckState.results).toBe(before); }
+    expect(seen).toEqual([{ done: 0, total: 3 }, { done: 1, total: 3 }, { done: 2, total: 3 }]);
+    expect(materialCheckState.results).not.toBe(before);
+    expect(JSON.stringify([...materialCheckState.results])).toBe(whole);
+  });
+
+  it('the cold-formed members of a shed checked a few a step read as they do checked together', async () => {
+    modelStore.clear(); historyStore.clear();
+    await PRO_EXAMPLES.find((e) => e.id === 'pro-simple-shed')!.load();
+    expect(solveForDesign()).toBe(true);
+    expect(runMaterialChecks()).toEqual({ checked: 45 });
+    const byId = () => JSON.stringify([...materialCheckState.results].sort((p, q) => p[0] - q[0]));
+    const whole = byId();
+    expect(whole).toContain('"family":"coldFormed"');
+    const steps = materialCheckSteps(7), seen: number[] = [];
+    for (let r = steps.next(); !r.done; r = steps.next()) seen.push(r.value.done);
+    expect(seen).toEqual([0, 7, 14, 21, 28, 35, 42]);
+    expect(byId()).toBe(whole);
+  }, 120_000);
+
+  it('reads the forces of the members of the other materials only, and of none where the model has no such member', () => {
+    const { col, beam, comp } = model();
+    const steel = [...modelStore.materials.values()].find((m) => m.name === 'F-36')!.id, tube = [...modelStore.sections.values()].find((x) => x.name === 'RHS 200x8')!.id;
+    const strut = modelStore.addElement(modelStore.elements.get(col)!.nodeJ, modelStore.elements.get(comp)!.nodeI, 'frame');
+    modelStore.updateElementMaterial(strut, steel); modelStore.updateElementSection(strut, tube);
+    publishUnfactored(modelStore.solve3D(false, false, true) as never);
+    const read = vi.spyOn(otherCodes, 'memberContexts');
+    try {
+      expect(runMaterialChecks()).toEqual({ checked: 3 });
+      expect(read.mock.calls.map((c) => [...c[3]!])).toEqual([[col, beam, comp]]);
+      read.mockClear();
+      for (const id of [col, beam, comp]) modelStore.removeElement(id);
+      publishUnfactored(modelStore.solve3D(false, false, true) as never);
+      expect(runMaterialChecks()).toEqual({ checked: 0 });
+      expect(read).not.toHaveBeenCalled();
+    } finally { read.mockRestore(); }
   });
 });

@@ -3,6 +3,7 @@ import { msg, round } from '../message';
 import { MX_ADAPTER, WIND_DEFAULTS, groupOf, type NtcWindInput } from './inputs';
 import { RETURN_PERIOD, coloniaVr } from './ntc-colonias';
 import { CP_LEEWARD, CP_WINDWARD, TOPOGRAPHY, basePressure } from './ntc-wind';
+import { countryLowRise } from './country-wind';
 import { NTC_VIENTO } from './refs';
 
 /** Tabla 5.2.1.1.1, closed buildings: walls and roofs parallel to the wind, and the leeward slope. */
@@ -19,6 +20,7 @@ export function windwardRoofCp(slopeDeg: number): number {
 
 export function ntcLowRise(b: LowRiseBuilding, codeInputs: Readonly<Record<string, unknown>>): LowRiseWindResult {
   const wi = (codeInputs[MX_ADAPTER.wind] ?? {}) as NtcWindInput;
+  if (wi.place === 'country') return countryLowRise(b, wi);
   const group = groupOf({ codeInputs });
   const vr = (wi.colonia ? coloniaVr(wi.colonia, group) : undefined) ?? wi.vr;
   if (!(vr! > 0)) return { blocked: [msg('loads.ntc.wind.blocked.vr')] };

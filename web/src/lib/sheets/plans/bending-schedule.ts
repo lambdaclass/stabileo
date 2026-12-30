@@ -24,8 +24,16 @@ export function shapeFigure(points: readonly { x: number; y: number }[], legs: R
   const P = (p: { x: number; y: number }) => ({ x: (p.x - extent.min.x) * k, y: (p.y - extent.min.y) * k });
   const out: Primitive[] = [{ kind: 'polyline', layer: 'RC-BAR', points: points.map(P) }];
   for (const l of legs) {
-    const at = P(l.at);
-    out.push({ kind: 'text', layer: 'RC-TEXT', at: l.horizontal ? { x: at.x, y: at.y + 1.5 } : { x: at.x + 1.5, y: at.y }, text: String(Math.round(l.lengthM * 100)), height: 2, align: l.horizontal ? 'center' : 'left' });
+    const at = P(l.at), text = String(Math.round(l.lengthM * 100));
+    const i = points.findIndex((p, j) => j > 0 && Math.hypot((p.x + points[j - 1]!.x) / 2 - l.at.x, (p.y + points[j - 1]!.y) / 2 - l.at.y) < 1e-9);
+    const a = P(points[i - 1] ?? l.at), b = P(points[i] ?? l.at), closed = points.length > 4 && h > 1e-3;
+    const low = closed && at.y < (h * k) / 2, left = closed && at.x < (w * k) / 2;
+    const put = (x: number, y: number, align: 'left' | 'center' | 'right') => out.push({ kind: 'text', layer: 'RC-TEXT', at: { x, y }, text, height: 2, align });
+    if (Math.abs(a.x - b.x) > 1e-6 && Math.abs(a.y - b.y) > 1e-6 && (i === 1 || i === points.length - 1)) {
+      const [free, bend] = i === 1 ? [a, b] : [b, a], right = free.x > bend.x;
+      put(free.x + (right ? 2 : -2), free.y - 2, right ? 'left' : 'right');
+    } else if (l.horizontal) put(at.x, low ? at.y - 7 : at.y + 1.5, 'center');
+    else put(at.x + (left ? -2 : 2), at.y - 2, left ? 'right' : 'left');
   }
   return out;
 }

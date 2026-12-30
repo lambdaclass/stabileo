@@ -19,8 +19,10 @@ import { forEachElementVisual } from './scene-sync';
 export { forEachElementVisual };
 import { colourScaleSource, stressMapWithheld } from '../store/result-view';
 import { DeformedSolids } from './deformed-solids';
+import type { RidingDrawings } from './deformed-ride';
 import { createDeformedLines, type ElementEI } from '../three/deformed-shape-3d';
 import { eiOf } from '../engine/member-deflection';
+import { sectionReading, type ColourScale, type SectionReading } from '../viewport/colour-scale';
 import { solveStiffnessFactors } from '../engine/member-behaviour';
 import { deformedView, nodesToLabel } from '../store/deformed-view.svelte';
 import { viewState, memberLabelText, nodeLabelText, viewVisibility, visibleElements, visiblePlates, visibleQuads, visibleNodes } from '../store/view-state.svelte';
@@ -35,10 +37,14 @@ import { discretizationStore } from '../store/discretization.svelte';
 import { createReactionArrow, createConstraintForceArrow } from '../three/create-load-arrow';
 import { dofQuantity, toDisplay, unitLabel } from '../utils/units';
 import { envelopeAxialRanges, signedAxialRange, axialPaintLabel } from '../viewport/axial-paint';
+import { memberMapKind, memberMapText, isStressKind, type MemberMapKind } from '../viewport/member-map';
+import { sampleMemberMap } from './member-map-samples';
+export { getSectionProps } from './member-map-samples';
+import { axialPair } from '../theme/axial-colors.svelte';
 import { hasUnsignedForces, computeDiagram3D, type Diagram3DKind } from '../engine/diagrams-3d';
 import type { Displacement3D } from '../engine/types-3d';
 import { timeHistoryView } from '../store/time-history-view.svelte';
-import { sampleElementValues, createHeatmapCylinder, orientHeatmapMesh, applyShellNodalColors, applyShellFlatColor, displaceShellFace, shellContourColor, type HeatmapVariable } from '../three/stress-heatmap';
+import { createHeatmapCylinder, orientHeatmapMesh, applyShellNodalColors, applyShellFlatColor, displaceShellFace, shellContourColor, type HeatmapVariable } from '../three/stress-heatmap';
 import { chainIsolines, isolineLabelMesh, isolineLayout, isolineLevels, isolineObject, isolineSegments, isolineValueText, shellVertexValues, type IsolineSegment } from '../three/shell-isolines';
 import type { ShellContourComponent } from '../engine/shell-stress';
 import { currentShellContourField, currentShellIsolineField, shellNodesOf, shellStressInputs } from '../store/shell-contour';
@@ -113,6 +119,7 @@ export interface ResultsSyncContext {
   /** The volumes drawn deformed, kept while only the field or its scale changes. */
   deformedSolids?: DeformedSolids | null;
   offsetGuides?: () => ReadonlyArray<THREE.Object3D | null>;
+  riding?: () => RidingDrawings;
   /** Whether the members at rest are faded behind a deformed shape. */
   restFaded?: boolean;
   detailDimmed?: boolean;
@@ -124,6 +131,8 @@ export interface ResultsSyncContext {
   elementLabelsGroup: THREE.Group | null;
   lengthLabelsGroup: THREE.Group | null;
   shellLabelsGroup: THREE.Group | null;
+  /** What the member colour map on screen painted, for its values; stresses in kPa. */
+  memberMap?: { kind: MemberMapKind; peaks: ReadonlyMap<number, number> } | null;
   /** Principal directions and the extreme values written over a shell contour (`shell-overlay.ts`). */
   shellOverlayGroup?: THREE.Group | null;
   verificationLabelsGroup: THREE.Group | null;
@@ -335,8 +344,8 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
     projectFlag(),
   );
   const setLinesScale = ctx.deformedGroup.userData.setScale as (s: number) => void;
-  ctx.deformedGroup.userData.setScale = (s: number) => { setLinesScale(s); solids.scale.value = s; };
-  solids.scale.value = scale;
+  ctx.deformedGroup.userData.setScale = (s: number) => { setLinesScale(s); solids.setScale(s); };
+  solids.setScale(scale);
   if (modeColor !== null) {
     ctx.deformedGroup.userData.material.color.setHex(modeColor);
   }
@@ -517,6 +526,7 @@ export function syncColorMap3D(ctx: ResultsSyncContext): void {
   const dt = resultsStore.screen.diagram;
   const wireframe = uiStore.renderMode3D === 'wireframe';
   const eb = ctx.elementsBatched;
+  ctx.memberMap = null;
 
   // The discretization-error map (an estimate, `store/discretization.svelte.ts`) takes over the
   // shells while it is switched on; members are dimmed so the shells read.
@@ -655,10 +665,48 @@ export function syncColorMap3D(ctx: ResultsSyncContext): void {
 
 // ─── Verification ratio labels ────────────────────────────────
 
+interface MemberLabel { text: string; color: string; value?: boolean }
+
+let crowdedValues = false;
+
 /**
- * Show floating ratio labels (e.g. "0.87") on each element at its midpoint.
- * Only visible when diagramType === 'verification'.
+ * What is written on each member: the verification's ratio, or the value behind the colour when
+ * values are shown. Both signs at once, or no axial force to read, are written even without them.
  */
+function memberLabeller(ctx: ResultsSyncContext): ((id: number) => MemberLabel | null) | null {
+  const { diagram, results3D } = resultsStore.screen;
+  const values = resultsStore.showDiagramValues;
+  if (diagram === 'verification') {
+    if (!verificationStore.hasResults && !verificationStore.hasDemandData) return null;
+    return (id) => {
+      const v = verificationStore.memberVerdict(id);
+      const { label } = verificationVisual({ status: v.status, local: v.local, ratio: verificationStore.getDisplayRatio(id) });
+      return label;
+    };
+  }
+  if (diagram === 'axialColor' && results3D) {
+    const forces = new Map(results3D.elementForces.map((ef) => [ef.elementId, ef] as const));
+    const rangeOf = axialRangeReader();
+    const ink = axialPair('#ff6b6b', '#6bc5ff');
+    return (id) => {
+      const ef = forces.get(id);
+      const range = ef && rangeOf(ef);
+      if (!range) return { text: t('whatif.paint.axialUnavailable'), color: '#e8eef4' };
+      if (range.peak === 0 || (!values && !range.mixed)) return null;
+      return { text: axialPaintLabel(range, uiStore.unitSystem), color: range.mixed ? '#e8eef4' : range.tension > 0 ? ink.tension : ink.compression, value: values };
+    };
+  }
+  const map = ctx.memberMap;
+  if (diagram === 'colorMap' && results3D && map && values) {
+    const k = isStressKind(map.kind) && map.kind !== 'stressRatio' ? 1e-3 : 1;
+    return (id) => {
+      const peak = map.peaks.get(id);
+      return peak !== undefined && peak > 1e-9 ? { text: memberMapText(map.kind, peak * k), color: '#e8eef4', value: true } : null;
+    };
+  }
+  return null;
+}
+
 export function syncVerificationLabels(ctx: ResultsSyncContext): void {
   if (!ctx.initialized) return;
 
@@ -669,34 +717,33 @@ export function syncVerificationLabels(ctx: ResultsSyncContext): void {
     ctx.verificationLabelsGroup = null;
   }
 
-  const axial = resultsStore.screen.diagram === 'axialColor' && resultsStore.screen.results3D;
-  if (!axial && (resultsStore.screen.diagram !== 'verification' || (!verificationStore.hasResults && !verificationStore.hasDemandData))) return;
-  const forces = new Map(axial ? axial.elementForces.map(ef => [ef.elementId, ef] as const) : []);
-  const axialRange3D = axialRangeReader();
-  const axialLabel = (id: number) => {
-    const ef = forces.get(id);
-    const range = ef && axialRange3D(ef);
-    if (range && !range.mixed) return null;
-    return { text: range ? axialPaintLabel(range, uiStore.unitSystem) : t('whatif.paint.axialUnavailable'), color: '#e8eef4' };
-  };
+  const labelOf = memberLabeller(ctx);
+  if (!labelOf) return;
 
   const project2D = projectFlag();
-
-  const group = new THREE.Group();
-  group.name = 'verification-labels';
-
+  const labels: Array<[number, MemberLabel]> = [];
   // Same partial-registry trap as the colour maps: in wireframe the labels
   // would appear only on the handful of members that happen to have a group.
   forEachElementVisual(ctx, (id) => {
-    const v = axial ? null : verificationStore.memberVerdict(id);
-    const label = v ? verificationVisual({ status: v.status, local: v.local, ratio: verificationStore.getDisplayRatio(id) }).label : axialLabel(id);
-    if (!label) return;
+    const label = labelOf(id);
+    if (label) labels.push([id, label]);
+  });
+  const crowded = labels.filter(([, l]) => l.value).length > LABEL_BUDGET;
+  if (crowded && !crowdedValues) uiStore.toast(tp('viewport.labelsCrowded', { n: LABEL_BUDGET }), 'info');
+  crowdedValues = crowded;
 
+  const group = new THREE.Group();
+  group.name = 'verification-labels';
+  const line = uiStore.showElementLabels3D ? -1.15 : -0.4;
+  const side = uiStore.showLengths3D ? [1.12, uiStore.showElementLabels3D ? -0.6 : 0.5] as [number, number] : [-0.12, 0.5] as [number, number];
+
+  for (const [id, label] of labels) {
+    if (label.value && crowded && !uiStore.selectedElements.has(id)) continue;
     const elem = modelStore.elements.get(id);
-    if (!elem) return;
+    if (!elem) continue;
     const nI = modelStore.nodes.get(elem.nodeI);
     const nJ = modelStore.nodes.get(elem.nodeJ);
-    if (!nI || !nJ) return;
+    if (!nI || !nJ) continue;
 
     // Position at element midpoint (projected to scene coordinates)
     const sceneI = projectNodeToScene(nI, project2D);
@@ -705,12 +752,21 @@ export function syncVerificationLabels(ctx: ResultsSyncContext): void {
     const my = (sceneI.y + sceneJ.y) / 2;
     const mz = (sceneI.z + sceneJ.z) / 2;
 
+    if (label.value) {
+      const sprite = createTextSpriteCached(label.text, label.color, 24, true);
+      sprite.position.set(mx, my, mz);
+      keepLabelBeside(sprite, sceneI, sceneJ, side, [0.5, line]);
+      sprite.scale.set(LABEL_SCREEN, LABEL_SCREEN, 1);
+      group.add(sprite);
+      continue;
+    }
+
     // Colour + glyph carry the verdict so it is never colour-only (a11y); ⊘ marks a held member.
     const sprite = createTextSpriteCached(label.text, label.color, 32);
     sprite.position.set(mx, my + 0.15, mz); // offset slightly above element
     sprite.scale.set(0.45, 0.45, 1);
     group.add(sprite);
-  });
+  }
 
   ctx.verificationLabelsGroup = group;
   ctx.resultsParent.add(group);
@@ -774,30 +830,6 @@ function resetShellGroup(group: THREE.Group): void {
   restoreShellColor(group);
 }
 
-/** Build section props for an element */
-export function getSectionProps(elemId: number) {
-  const elem = (resultsStore.screen.model?.elements ?? modelStore.elements).get(elemId);
-  if (!elem) return null;
-  const sec = (resultsStore.screen.model?.sections ?? modelStore.sections).get(elem.sectionId);
-  if (!sec) return null;
-  const mat = (resultsStore.screen.model?.materials ?? modelStore.materials).get(elem.materialId);
-  return {
-    A: sec.a,
-    Iz: sec.iz,
-    Iy: sec.iy ?? sec.iz,
-    h: sec.h ?? 0,
-    b: sec.b ?? 0,
-    /*
-     * fy arrives in MPa (the model store's unit) and the section-stress
-     * evaluation works in kPa (kN/m²) — feeding one into the other made every
-     * utilisation a thousand times too small. Null when the material has no
-     * yield strength: the stressRatio painter skips the member rather than
-     * grade it against a steel strength nobody entered.
-     */
-    fy: mat?.fy ? mat.fy * 1000 : null,
-  };
-}
-
 /**
  * What the legend publishes for a frame heat map, or null when nothing is
  * painted.
@@ -813,13 +845,15 @@ export function getSectionProps(elemId: number) {
 export function publishedHeatmapScale(
   variable: HeatmapVariable,
   globalMax: number,
-): { max: number; unit: string; source: string } | null {
-  if (globalMax <= 1e-10) return null;
+  sections: SectionReading = {},
+): ColourScale | null {
+  if (globalMax <= 1e-10 && !sections.unread) return null;
   const isStress = variable === 'vonMises' || variable === 'sigmaMax' || variable === 'tauMax';
   return {
     max: isStress ? globalMax / 1000 : globalMax,
     unit: colourMapUnit(variable),
     source: colourScaleSource(),
+    ...sectionReading(sections),
   };
 }
 
@@ -837,49 +871,15 @@ function applyFrameHeatmap(
 
   const project2D = projectFlag();
 
-  // Pass 1: sample values for all elements and find global max
-  const elemSamples = new Map<number, number[]>();
-  let globalMax = 0;
-
-  /*
-   * Sampled for every element on screen, not only the ones with a group.
-   *
-   * In wireframe almost none has a group, so this pass collected nothing and
-   * `globalMax` stayed zero: the heat map painted a uniform nothing, which is
-   * the same partial-registry trap the flat colour maps fell into. The comment
-   * below about mirroring onto the batched mesh was true and useless — it
-   * mirrored an empty sample set.
-   */
-  forEachElementVisual(ctx, (id) => {
-    const ef = forcesMap.get(id);
-    if (!ef) return;
-    const sec = getSectionProps(id);
-    if (!sec) return;
-    /*
-     * Utilisation divides by fy, so a member whose material has none cannot
-     * be painted honestly — substituting a default strength graded a concrete
-     * member against steel nobody entered, while the panel warned the measure
-     * "cannot be computed". Skip it, as the 2D map does.
-     */
-    if (variable === 'stressRatio' && sec.fy === null) return;
-    const values = sampleElementValues(ef, variable, sec);
-    elemSamples.set(id, values);
-    for (const v of values) {
-      if (v > globalMax) globalMax = v;
-    }
-  });
-
-  /*
-   * Utilisation is read against a FIXED scale: 1.00 is the limit, whatever
-   * the model, and a ratio past it is off the scale — painted magenta by the
-   * shared ramp, never "red, but more so". Letting the maximum stretch the
-   * scale (as the other variables do) would paint a member at 140% of fy with
-   * the same red as one at 100%.
-   */
-  if (variable === 'stressRatio') globalMax = 1.0;
+  const ids: number[] = [];
+  forEachElementVisual(ctx, (id) => ids.push(id));
+  const kind = memberMapKind(variable, true);
+  const { samples: elemSamples, peaks, max: globalMax, bounds, unread, sampled } = sampleMemberMap(ids, forcesMap, kind,
+    resultsStore.screen.envelopeActive ? resultsStore.screen.envelope3D : null);
+  ctx.memberMap = { kind, peaks };
 
   // What the legend shows, published from where the maximum is decided.
-  resultsStore.setColourScale(publishedHeatmapScale(variable, globalMax));
+  resultsStore.setColourScale(publishedHeatmapScale(variable, globalMax, { bounds, unread, sampled }));
 
   // Pass 2: create heatmap meshes (or restore visibility for skipped elements)
   // The textured cylinder is the solid-mode representation, so it is built
@@ -931,8 +931,7 @@ function applyFrameHeatmap(
       ctx.elementsBatched.setBaseColor(id, 0x555555);
       return;
     }
-    let peak = 0;
-    for (const v of values) if (v > peak) peak = v;
+    const peak = peaks.get(id)!;
     // Unclamped on purpose: past the top of the scale the shared ramp answers
     // magenta (utilisation over fy), which clamping to 1 would paint as red.
     const norm = globalMax > 0 ? peak / globalMax : 0;

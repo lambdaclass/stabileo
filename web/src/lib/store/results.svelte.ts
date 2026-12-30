@@ -26,6 +26,8 @@ import { t } from '../i18n';
 import { noteStructuralSolve } from '../utils/solve-counter';
 import { resultsToDrawnAxes, envelopeToDrawnAxes, type SignOf } from '../engine/transverse-sign-2d';
 import { createScreenHold, type ScreenModel } from './screen-hold.svelte';
+import type { ColourScale } from '../viewport/colour-scale';
+import { mapStressModel } from '../engine/member-stresses';
 
 export type DiagramType = 'none' | 'moment' | 'shear' | 'axial' | 'deformed' | 'colorMap' | 'axialColor' | 'verification' | 'influenceLine' | 'modeShape' | 'bucklingMode' | 'plasticHinges' | 'despiece'
   // 3D-specific diagram types
@@ -33,36 +35,32 @@ export type DiagramType = 'none' | 'moment' | 'shear' | 'axial' | 'deformed' | '
 
 /** Stress results for one element (both ends, extreme fiber) */
 export interface ElementStress {
-  /** Normal stress at start/end: σ = N/A ± M·y/Iz (MPa) */
-  sigmaStart: number;
-  sigmaEnd: number;
+  /** Largest |σ| over the section at start/end (MPa); null, with what follows from it, when the section has no outline to read it on */
+  sigmaStart: number | null;
+  sigmaEnd: number | null;
   /** Shear stress at start/end: τ_max ≈ 1.5·V/A for rectangular, V/A otherwise (MPa) */
   tauStart: number;
   tauEnd: number;
   /** Von Mises equivalent: σ_vm = √(σ² + 3τ²) (MPa) */
-  vonMisesStart: number;
-  vonMisesEnd: number;
+  vonMisesStart: number | null;
+  vonMisesEnd: number | null;
   /** Utilization ratio = max(σ_vm) / fy (0..∞, <1 = OK) */
   ratio: number | null; // null if no fy
 }
 
-/** Compute stresses for one element from its internal forces + section/material */
+/** Compute stresses for one element from its internal forces + section/material. */
 export function computeElementStress(ef: ElementForces, sec: Section, mat: Material): ElementStress {
   const A = sec.a;  // m²
-  const Iz = sec.iy ?? sec.iz; // m⁴ — 2D uses iy (about Y horizontal = strong axis for IPN)
-
-  // Distance to extreme fiber (y_max)
-  // If rectangular section with h: y = h/2
-  // Otherwise estimate from Iz and A: y ≈ √(3·Iz/A) (assuming Iz ≈ b·h³/12 and A = b·h → h = √(12·Iz/A))
-  const h = sec.h ?? (A > 1e-15 ? Math.sqrt(12 * Iz / A) : 0.1);
-  const yMax = h / 2;
-
-  // Normal stress: σ = |N/A| + |M|·y/Iz (extreme fiber, absolute max)
-  // Forces are in kN and kN·m, A in m², Iz in m⁴ → σ in kPa → /1000 for MPa
-  const sigmaStart = A > 1e-15 && Iz > 1e-15
-    ? (Math.abs(ef.nStart) / A + Math.abs(ef.mStart) * yMax / Iz) / 1000 : 0;
-  const sigmaEnd = A > 1e-15 && Iz > 1e-15
-    ? (Math.abs(ef.nEnd) / A + Math.abs(ef.mEnd) * yMax / Iz) / 1000 : 0;
+  const model = mapStressModel(sec, Math.sqrt(12));
+  // The section's rotation turns the plane's moment onto its axes; the inertias it states are unrotated.
+  const turn = (sec.rotation ?? 0) * Math.PI / 180;
+  const sigma = (n: number, m: number) => {
+    if (!model) return null;
+    const { max, min } = model(n, m * Math.cos(turn), -m * Math.sin(turn));
+    return Math.max(max, -min);
+  };
+  const sigmaStart = sigma(ef.nStart, ef.mStart);
+  const sigmaEnd = sigma(ef.nEnd, ef.mEnd);
 
   // Shear stress: τ_max
   // For rectangular: τ_max = 1.5·V/A
@@ -72,11 +70,10 @@ export function computeElementStress(ef: ElementForces, sec: Section, mat: Mater
   const tauEnd = A > 1e-15 ? (shearFactor * Math.abs(ef.vEnd) / A) / 1000 : 0;
 
   // Von Mises: σ_vm = √(σ² + 3·τ²)
-  const vonMisesStart = Math.sqrt(sigmaStart ** 2 + 3 * tauStart ** 2);
-  const vonMisesEnd = Math.sqrt(sigmaEnd ** 2 + 3 * tauEnd ** 2);
+  const vonMisesStart = sigmaStart === null ? null : Math.sqrt(sigmaStart ** 2 + 3 * tauStart ** 2);
+  const vonMisesEnd = sigmaEnd === null ? null : Math.sqrt(sigmaEnd ** 2 + 3 * tauEnd ** 2);
 
-  const maxVM = Math.max(vonMisesStart, vonMisesEnd);
-  const ratio = mat.fy ? maxVM / mat.fy : null;
+  const ratio = mat.fy && vonMisesStart !== null && vonMisesEnd !== null ? Math.max(vonMisesStart, vonMisesEnd) / mat.fy : null;
 
   return { sigmaStart, sigmaEnd, tauStart, tauEnd, vonMisesStart, vonMisesEnd, ratio };
 }
@@ -179,7 +176,7 @@ function createResultsStore() {
    * that code no longer runs. Making every OTHER path remember to clear it is
    * the version of this that breaks again the next time a path is added.
    */
-  let colourScale = $state<{ max: number; unit: string; source: string } | null>(null);
+  let colourScale = $state<ColourScale | null>(null);
   let colorMapKind = $state<'moment' | 'shear' | 'axial' | 'momentY' | 'momentZ' | 'shearY' | 'shearZ' | 'torsion' | 'stressRatio' | 'vonMises' | 'sigmaMax' | 'tauMax' | 'shellVonMises' | 'shellBending' | 'stress'>('moment');
   // Which shell quantity the shell contour paints (selectable in PRO results).
   let shellContourComponent = $state<import('../engine/shell-stress').ShellContourComponent>('vonMises');
@@ -696,10 +693,10 @@ function createResultsStore() {
     set animateDeformed(v: boolean) { animateDeformed = v; },
     get colourScale() { return colourScale; },
     /** Only writes on a real change: this is called from a draw loop. */
-    setColourScale(v: { max: number; unit: string; source: string } | null) {
+    setColourScale(v: ColourScale | null) {
       if (v === null) { if (colourScale !== null) colourScale = null; return; }
       if (!colourScale || colourScale.max !== v.max || colourScale.unit !== v.unit
-        || colourScale.source !== v.source) colourScale = v;
+        || colourScale.source !== v.source || colourScale.bounds !== v.bounds || colourScale.unread !== v.unread) colourScale = v;
     },
 
     get colorMapKind() { return colorMapKind; },

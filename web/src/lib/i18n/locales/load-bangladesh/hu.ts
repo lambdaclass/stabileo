@@ -202,6 +202,14 @@ const messages: Translations = {
   "loads.bd.seismic.system.E4": "Kettős rendszer közepes keretekkel: szokásos vasbeton falak",
   "loads.bd.seismic.system.F": "Kettős rendszer: szokásos keretek és szokásos vasbeton falak",
   "loads.bd.seismic.system.G": "Külön földrengési kialakítás nélküli acélrendszerek",
+  "regulations.name.bnbcConcrete": "BNBC ({edition}), vasbeton",
+  "regulations.name.bnbcSteel": "BNBC ({edition}), acél",
+  "steelSheet.country.BD": "Banglades",
+  "steelSheet.bnbc.basis": "{clause}: a BNBC 2020 az ANSI/AISC 360-05-et veszi át; a levezetés az AISC 360 ({aisc}) kifejezéseivel és számozásával készül, amelyek itt a BNBC 2020-éi.",
+  "steelSheet.bnbc.held": "{clause} nincs kiértékelve: az AISC 360-22 ({aisc}) ezt az ellenőrzést másképp írja, mint a BNBC 2020 által átvett AISC 360-05, és a 2005-es változat nincs megvalósítva.",
+  "steelSheet.bnbc.scope": "Az AISC 360-22 rúdellenőrzése ott, ahol a BNBC 2020 szerinti AISC 360-05 ugyanazt mondja (10.4, 10.5.3, 10.6.2, 10.6.3, 10.6.6–10.6.8, 10.7, 10.8). Nincs kiértékelve: a nyomott, karcsú lemezelemes rudak (10.5.7), a nyomott szögacélok és összetett rudak (10.5.5, 10.5.6), a hajlított karcsú gerincek (10.6.4, 10.6.5), a T-szelvények, szögacélok és tömör szelvények (10.6.9–10.6.13), valamint az 1,10·√(5·E/Fy) feletti h/tw arányú gerincek. KL/r ≤ 150 (10.5.2), 300 (10.4.1).",
+  "steelSheet.bnbc.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (BNBC 2020, {clause})",
+  "rcSheets.aci08.s.bnbcAggregate": "Kőzúzalék adalékanyag. Téglazúzalékkal Ec értéke 3750·√f'c (5.13.2.2), a zsugorodási és hőmérsékleti vasalás pedig ennek 1,5-szerese (8.1.11.2(b)); egyik sincs kiszámítva.",
 };
 
 export default messages;
