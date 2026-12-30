@@ -37,8 +37,8 @@ const LATIN: Record<string, string> = { к: 'k', Н: 'N', м: 'm', М: 'M', П: 
 const latin = (u: string): TextUnit => (u === 'см' ? 'cm' : u.replace(/[кНмМПас]/g, (c) => LATIN[c]!)) as TextUnit;
 const PLAIN = /^[+-]?\d+(\.\d+)?$/;
 const numberOf = (v: unknown): number | null => (typeof v === 'number' ? (Number.isFinite(v) ? v : null) : typeof v === 'string' && PLAIN.test(v) ? Number(v) : null);
-/** The assistant's cards and the reading of a drawing write their numbers as the reader does, with no thousands mark, and join a list with « + ». */
-const LOCAL = /^ai\.(as|sum|gen)\.|^planRead\.(stair|lv)\./;
+/** The assistant's cards, the review and the reading of a drawing write their numbers as the reader does, with no thousands mark, and join a list with « + ». */
+const LOCAL = /^ai\.(as|sum|gen)\.|^planRead\.(stair|lv)\.|^senior\./;
 const LOCAL_NUMBER = /^[+-]?\d+([.,]\d+)?$/;
 
 let units: TextUnits | null = null, decimalMark = () => '.';

@@ -52,6 +52,24 @@ describe('shear', () => {
   });
 });
 
+describe('a wall that is pulled', () => {
+  const steel = barsAlong(4, { endBars: 1, endDia: 15.9, dia: 15.9, s: 0.8 }).reduce((s, b) => s + b.area, 0), holds = (0.9 * steel * 420) / 1000;
+  const pulled = (n: number, o: Partial<TmsLoad> = {}) => wall({ loads: [load({ n: -n, m: 0, v: 0, ...o })] });
+
+  it('fails past φ·As·fy with no moment on it, and is not asked for it under compression', () => {
+    expect(get(pulled(1.05 * holds), 'tension')).toMatchObject({ status: 'fail', demand: expect.closeTo(1.05 * holds, 0), capacity: expect.closeTo(holds, 0) });
+    expect(get(pulled(0.8 * holds), 'tension').ratio).toBeCloseTo(0.8, 2);
+    expect(has(wall(), 'tension')).toBe(false);
+  });
+
+  it('has less left to bend across than with no load', () => {
+    const at = (n: number) => get(wall({ loads: [load({ n, m: 0, v: 0, across: 2 })] }), 'outOfPlane').capacity!;
+    expect(at(-0.5 * holds)).toBeLessThan(0.6 * at(0));
+    expect(at(-2 * holds)).toBe(0);
+    expect(at(100)).toBeGreaterThan(at(0));
+  });
+});
+
 describe('axial load and bending', () => {
   it('Pn falls with h/r and has one value where its two expressions meet', () => {
     const squash = 0.64 * 13.8 * 1000;

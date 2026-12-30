@@ -71,12 +71,17 @@ const DIMENSIONS: Partial<Record<UnitKind, Dimension>> = {
   sectionProps: { force: 0, length: 1 }, density: { force: 1, length: -3 }, springK: { force: 1, length: -1 }, springKr: { force: 1, length: 1 },
 };
 
-/** Whether `unit` measures the magnitude: one of the menu's, or any composition of its dimension. */
+/** The powers another magnitude writes a unit with: an area and an inertia from a section's, a bimoment from a moment's. */
+const RAISED: Partial<Record<UnitKind, readonly (readonly [string, number])[]>> = { sectionProps: [['²', 2], ['³', 3], ['⁴', 4]], moment: [['²', 2]] };
+const LONGEST = 16;
+
+/** Whether `unit` measures the magnitude: one of the menu's, or any composition of its dimension that reads with the powers it is written with. */
 export function isUnitOf(kind: UnitKind, unit: unknown): unit is string {
-  if (typeof unit !== 'string') return false;
+  if (typeof unit !== 'string' || unit.length > LONGEST) return false;
   if (UNIT_OPTIONS[kind].includes(unit)) return true;
   const dim = DIMENSIONS[kind], own = dim && composedUnit(unit);
-  return !!own && own.dim.force === dim.force && own.dim.length === dim.length && unit.endsWith('/rad') === (kind === 'springKr');
+  if (!own || own.dim.force !== dim.force || own.dim.length !== dim.length || unit.endsWith('/rad') !== (kind === 'springKr')) return false;
+  return (RAISED[kind] ?? []).every(([mark, power]) => { const d = composedUnit(unit + mark)?.dim; return d?.force === dim.force && d.length === power; });
 }
 
 export type { ForceUnit, LengthUnit };

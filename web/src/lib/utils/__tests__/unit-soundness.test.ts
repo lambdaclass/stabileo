@@ -91,6 +91,19 @@ describe('any choice of units', () => {
   });
 });
 
+describe('a unit stated by a file or a link', () => {
+  it('that does not read with the powers it is written with is left out, and every magnitude still has its unit', () => {
+    const stated: Record<string, string>[] = [{ sectionProps: 'm³/m²' }, { moment: 'kN·m³/m²' }, { sectionProps: 'kgf·m/kgf' }, { moment: 'm·kN' }, { force: 'MN·m·m·m·m·m·m/mm·mm·mm·mm·mm·mm' }];
+    for (const per of stated) {
+      const read = readChoice({ system: 'MKS', per })!;
+      expect(read, JSON.stringify(per)).toEqual({ system: 'MKS' });
+      const coded = `custom:${UNIT_KINDS.map((k) => per[k] ?? unitsOf('MKS')[k]).join(';')};${per.sectionProps ?? 'cm'}` as never;
+      for (const q of UNIT_QUANTITIES) expect(toDisplay(7, q, coded), q).toBe(toDisplay(7, q, 'SI'));
+    }
+    for (const k of UNIT_KINDS) for (const u of UNIT_OPTIONS[k]) expect(readChoice({ system: 'SI', per: { [k]: u } })?.per?.[k], `${k} ${u}`).toBe(u);
+  });
+});
+
 describe('a field', () => {
   it('opened and left alone commits nothing, and its own figure retyped is the value it held', () => {
     fc.assert(fc.property(anyChoice(), quantity(), values(), (c, q, v) => {

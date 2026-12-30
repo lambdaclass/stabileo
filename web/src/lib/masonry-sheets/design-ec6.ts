@@ -28,7 +28,7 @@ export function designEc6(w: MasonryWall, loads: WallLoads, o: MasonrySheetData)
     const trial = { bars: 2, barDia: 12, s: 0.2 }, at = (l: readonly [number, number, number]) => ({ bars: l[0], barDia: l[1], s: l[2] });
     let vertical = a.vertical;
     if (!vertical) {
-      const [endBars, endDia] = first(ENDS, ([n, d]) => passes(rows({ vertical: { endBars: n, endDia: d, dia: 10, s: 0.6 }, horizontal: trial }), /flexure|endBars/)).value;
+      const [endBars, endDia] = first(ENDS, ([n, d]) => passes(rows({ vertical: { endBars: n, endDia: d, dia: 10, s: 0.6 }, horizontal: trial }), /flexure|tension|endBars/)).value;
       const [dia, s] = first(MIDDLE, ([d, sp]) => passes(rows({ vertical: { endBars, endDia, dia: d, s: sp }, horizontal: trial }), /rhoV|spacingV/)).value;
       vertical = { endBars, endDia, dia, s };
     }
@@ -43,7 +43,7 @@ export function designEc6(w: MasonryWall, loads: WallLoads, o: MasonrySheetData)
     const h = first(depths, (d) => passes(rows({ column: tie(modelled.b, d, BARS[BARS.length - 1]!, a.column) }), /columnSection|flexure|\.shear$/));
     const depth = h.found ? h.value : modelled.h;
     deeper = !a.column?.h && depth > modelled.h + 1e-6;
-    column = tie(modelled.b, depth, first(BARS, (b) => passes(rows({ column: tie(modelled.b, depth, b, a.column) }), /columnSteel|flexure/)).value, a.column);
+    column = tie(modelled.b, depth, first(BARS, (b) => passes(rows({ column: tie(modelled.b, depth, b, a.column) }), /columnSteel|flexure|tension/)).value, a.column);
   }
   const bb = Math.max(w.beam?.b ?? 0, w.t), bh = Math.max(w.beam?.h ?? 0.2, 0.15);
   const beam = tie(bb, bh, first(BARS, (b) => passes(rows({ beam: tie(bb, bh, b, a.beam) }), /beamSteel/)).value, a.beam);

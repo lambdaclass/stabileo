@@ -88,6 +88,12 @@ describe('the project workbook in the project\'s units', () => {
     }
   });
 
+  it('a name that ends in a unit is a name: the figures of its row and of those below still change', () => {
+    const rows = [['name', 'E (MPa)'], ['H-30 (MPa)', 25000], ['Wind (kN)', 200000]];
+    expect(rowsInUnits(rows, 'MKS')).toEqual([['name', 'E (kgf/cm²)'], ['H-30 (MPa)', expect.closeTo(254929.05, 1)], ['Wind (kN)', expect.closeTo(2039432.4, 0)]]);
+    expect(rowsInUnits([...rows, ['name', 'N (kN)'], ['Wind (kN)', 9.80665]], 'MKS').slice(-2)).toEqual([['name', 'N (tf)'], ['Wind (kN)', 1]]);
+  });
+
   it('is written in SI exactly as it always was, the very same sheets', () => {
     const part: WorkbookPart = { name: 'Nodes', rows: [['id', 'x [m]'], [1, 0.1 + 0.2]] };
     expect(partInUnits(part, 'SI')).toBe(part);
