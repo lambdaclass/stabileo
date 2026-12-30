@@ -9,7 +9,7 @@ import { resultsStore } from './results.svelte';
 import { verificationStore } from './verification.svelte';
 import { steelDemandBasis } from './steel-demand-basis';
 import { computeStationDemands, amplifiedByCompression, gateSteelDemands, runSteelVerification } from '../engine/verification-service';
-import { steelLengths } from '../engine/steel/flange-bracing';
+import { steelLengthsOnLocalZ } from '../engine/steel/flange-bracing';
 import type { SteelSpec, SteelVerification } from '../engine/codes/argentina/cirsoc301';
 
 /** Every steel member checked to `spec` against the analysis on hand, without publishing it. */
@@ -33,7 +33,7 @@ export function* steelVerificationSteps(spec?: SteelSpec): Generator<{ done: num
    * segment (`steelSegmentDiagram`), and `freeEnd`, so a cantilever takes Cb = 1. Both were dropped
    * here, and the desk's check read Cb from the element's own diagram: 2,3 on a cantilever.
    */
-  const lengths = new Map([...steelLengths(modelStore.model as never)].map(([id, l]) => [id, { L: l.L, Lb: l.Lb, chain: l.chain, freeEnd: l.freeEnd, flanges: l.flanges }]));
+  const lengths = new Map([...steelLengthsOnLocalZ(modelStore.model as never)].map(([id, l]) => [id, { L: l.L, Lb: l.Lb, chain: l.chain, freeEnd: l.freeEnd, flanges: l.flanges }]));
   const amplified = amplifiedByCompression(perCombo.values());
   gateSteelDemands(results3D, md as never, demands);
   const forces = results3D.elementForces.filter((ef) => md.elements.has(ef.elementId));

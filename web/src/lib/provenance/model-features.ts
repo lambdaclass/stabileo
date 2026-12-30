@@ -1,3 +1,4 @@
+import { turnedBeamFeature } from './turned-beams';
 import { isSolidCircle } from '../section/solid-circle';
 import { storedAsItsBox } from '../section/boxed-assembly';
 import { EngineMessageError } from '../codes/message';
@@ -103,7 +104,7 @@ export const FEATURE_IDS = [
   'composedSectionAsRectangle',
   'shortOffAxisStrap', 'secondaryFootingReactions', 'wallEdgeRestraints', 'savedFootingPropertyLines', 'physicalPlateSprings', 'orphanedBatchAssignment', 'restrictedMemberForceTable', 'constraints', 'constraintOnSupportedNode', 'inclinedSupports', 'springs', 'multipleSupportsOnNode', 'bareRollerZ', 'bareCustom3D', 'localPlaneRoller', 'unknownSupportType', 'rollerSupports', 'namedSupportRestraintMasks', 'settlements', 'settledMaskedSupports', 'caseDisplacements',
   'slabSystems',
-  'slabLikeShells', 'slabStoodUp', 'membersOffTheirNodes',
+  'slabLikeShells', 'slabStoodUp', 'membersOffTheirNodes', 'membersReversedInPro', 'concreteBeamTurned', 'bracedSteelBeamUpsideDown',
   'connectors', 'connectorsWithShear', 'invalidStoredProjectInput', 'pathAnalysis',
   'shellThermalLoads', 'heatedFirstMaterialWithCoefficient', 'invalidThermalCoefficient', 'outOfRangeMaterialCoefficient', 'nonpositiveThermalCoefficient', 'assumedThermalFamily',
   'stagedConstruction', 'generatedStructures', 'nodalMoments', 'trussMemberLoads', 'memberLoads', 'pointOrPartialMemberLoads', 'memberThermalLoads', 'areaDeadLoads', 'unresolvedDeadLoadRows', 'opposedShellPressures', 'roofShellFrameLinks', 'smallMemberSelfWeight', 'smallGeneratedLineLoads', 'opposedGeneratedLineLoads', 'generatedLoads', 'generatedWindLoads', 'windMemberAcrossLevel', 'generatedSeismicLoads', 'connectedSeismicBraceCrossing', 'crossedSeismicColumn', 'supportedSeismicGable', 'unverifiedGeneratedSeismicLoads',
@@ -949,6 +950,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     f.add('missingDerivedPlasticMaterial');
   }
   if (values(ctx.storedSections ?? s.sections).some(storedAsItsBox)) f.add('composedSectionAsRectangle');
+  const placed = new Map(Array.isArray(s.nodes) ? s.nodes : []), turnedSections = new Map(Array.isArray(s.sections) ? s.sections : []);
   const offAxis = new Set(values(s.sections).filter(turnedOrAsymmetric).map((section) => section.id));
   const sectionMaterials = new Map<number, string>();
   const compositeReference = new Map(values(s.sections).flatMap((section) => {
@@ -978,6 +980,9 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
     const compositeOf = e.sectionId === undefined ? undefined : compositeReference.get(e.sectionId);
     if ((e.stiffness?.iy ?? 1) !== 1 || (e.stiffness?.iz ?? 1) !== 1 || (compositeOf !== undefined && compositeOf !== e.materialId)) f.add('scaledMemberInertia');
     if (e.type === 'frame' && e.sectionId !== undefined && offAxis.has(e.sectionId)) f.add('bentOffAxisSection');
+    const beamTurned = turnedBeamFeature(e, placed, turnedSections, () => familyOf(e.materialId));
+    if (beamTurned) f.add(beamTurned);
+    if (e.rollAngle === 0 && e.localYx !== undefined && ((e.sectionId !== undefined && offAxis.has(e.sectionId)) || e.bracing?.top?.length || e.bracing?.bottom?.length || offsetMoves(e.offset?.i) || offsetMoves(e.offset?.j))) f.add('membersReversedInPro');
     if (e.type === 'frame' && !e.behaviour && e.variableSection && e.variableSection.sectionJ !== e.sectionId) f.add('variableSectionMembers');
     const fam = familyOf(e.materialId);
     if (fam === 'timber' || fam === 'aluminium') f.add('timberOrAluminiumMembers');
