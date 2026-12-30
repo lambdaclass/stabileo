@@ -84,4 +84,20 @@ fi
 cmp -s "$ARCHIVE" "$ROOT/a/sql-dumps/latest.sql.zip" || fail "a failed pg_dump replaced latest.sql.zip"
 [ -z "$(calls)" ] || fail "sent a pulse for a dump that failed"
 
+for days in 0 "" abc 30d; do
+  mkdir "$ROOT/r"
+  if SQL_DUMP_RETENTION_DAYS="$days" SQL_DUMP_DESTINATIONS="$ROOT/r" bash "$DUMP" >/dev/null 2>&1; then
+    [ -z "$days" ] || fail "ran with SQL_DUMP_RETENTION_DAYS='$days'"
+  fi
+  [ -z "$days" ] || [ -z "$(ls -A "$ROOT/r")" ] || fail "uploaded with SQL_DUMP_RETENTION_DAYS='$days'"
+  rm -rf "$ROOT/r"
+  calls >/dev/null
+done
+
+mkdir -p "$ROOT/glob/x1"
+(cd "$ROOT/glob" && SQL_DUMP_DESTINATIONS="$ROOT/glob/x*" bash "$DUMP" >/dev/null)
+[ -z "$(ls -A "$ROOT/glob/x1")" ] || fail "a destination with * was expanded against existing names"
+[ -e "$ROOT/glob/x*/latest.sql.zip" ] || fail "a destination with * was not used as written"
+calls >/dev/null
+
 echo "ok: SQL dump"

@@ -5,6 +5,13 @@ set -euo pipefail
 : "${SQL_DUMP_DESTINATIONS:?SQL_DUMP_DESTINATIONS is not set}"
 RETENTION_DAYS="${SQL_DUMP_RETENTION_DAYS:-30}"
 
+case "$RETENTION_DAYS" in
+  ''|*[!0-9]*|0*)
+    echo "ERROR: SQL_DUMP_RETENTION_DAYS must be a positive whole number, got '${RETENTION_DAYS}'." >&2
+    exit 1
+    ;;
+esac
+
 if [ -z "${SQL_DUMP_PASSWORD:-}" ]; then
   echo "ERROR: SQL_DUMP_PASSWORD is empty; refusing to upload an unencrypted dump." >&2
   exit 1
@@ -20,7 +27,7 @@ NAME="${SQL_DUMP_DB}-$(date -u +%Y%m%dT%H%M%SZ).sql.zip"
 OUT="${WORK}/${NAME}"
 
 echo "Dumping ${SQL_DUMP_DB} -> ${NAME} (zip, AES-256)"
-pg_dump --dbname="$SQL_DUMP_DB" --no-owner --no-privileges \
+pg_dump --dbname="$SQL_DUMP_DB" --no-owner --no-privileges --lock-wait-timeout=60s \
   | "$SEVENZ" a -si"${SQL_DUMP_DB}.sql" -tzip -mem=AES256 -mx=3 -p"$SQL_DUMP_PASSWORD" "$OUT" >/dev/null
 echo "Archive size: $(du -h "$OUT" | cut -f1)"
 
@@ -37,6 +44,7 @@ upload_to() {
 }
 
 FAILED=()
+set -f
 for destination in $SQL_DUMP_DESTINATIONS; do
   upload_to "$destination" || FAILED+=("$destination")
 done

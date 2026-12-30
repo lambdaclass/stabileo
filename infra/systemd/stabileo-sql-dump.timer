@@ -2,7 +2,7 @@
 Description=Daily SQL dump of the Stabileo database
 
 [Timer]
-OnCalendar=*-*-* 02:00:00
+OnCalendar=*-*-* 02:00:00 UTC
 Persistent=true
 
 [Install]
