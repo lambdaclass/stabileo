@@ -9,7 +9,7 @@ import type { EngineMessage } from '../codes/message';
 const JOINT = /refuse\.(endsMissing|endRefused|netSection|noConnection)$/;
 const ANGLE = /refuse\.(e5Condition|e6Spacing|e6Connector)$/;
 const FIRST_ORDER = /refuse\.firstOrderMoments$/;
-const STABILITY = /^direct\.unstable$/;
+const STABILITY = /^(direct\.unstable|nbr88\.stab\.again)$/;
 /** A joint refused for what the member is (a cold-formed or drawn section), which no declared joint changes. */
 const OUT_OF_SCOPE = /refuse\.(coldFormed|drawn|builtUp|builtUpPart|noShape|shape)$/;
 
