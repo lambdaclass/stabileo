@@ -8,8 +8,7 @@ import { evaluateBeamSections } from '../../engine/codes/argentina/cirsoc201-bea
 import { withSection } from '../../engine/codes/argentina/cirsoc201-section';
 import { highAxialColumn } from '../../engine/design/seismic/capacity';
 import { SWAY_Q_LIMIT } from '../../engine/design/sway';
-import { barArea } from '../bars';
-import { mainCoverCheck } from '../beam-row';
+import { barArea, mainCoverCheck } from '../bars';
 import { columnLapLayout, columnSplice, swayStep, tieSpacingLimit, type ColumnCode, type LapLayout } from '../column-row';
 import { mixedLap } from '../column-stack';
 import { aciDeltaS, storeySways, swayFactor, swayMagnified } from '../column-sway';
