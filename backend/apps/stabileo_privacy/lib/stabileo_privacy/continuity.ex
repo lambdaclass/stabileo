@@ -36,6 +36,14 @@ defmodule StabileoPrivacy.Continuity do
     end
   end
 
+  @doc "Whether the last open node of this very boot left the database further than it is now."
+  def went_back? do
+    case read() do
+      {:ok, note} -> behind?(note, Ledger.rows(), Register.state())
+      :none -> false
+    end
+  end
+
   @doc "Drops the note of the state a restored copy replaced, once that copy is back in service."
   def forget do
     if path(), do: File.rm(path())

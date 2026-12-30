@@ -36,11 +36,15 @@ defmodule StabileoPrivacy.Gate do
         open()
 
       problem ->
-        reason = name(problem)
-        Logger.critical("privacy gate: HELD, #{reason}: #{describe(problem)}")
-        Hold.hold!(reason)
-        {:held, reason}
+        hold(problem)
     end
+  end
+
+  defp hold(problem) do
+    reason = name(problem)
+    Logger.critical("privacy gate: HELD, #{reason}: #{describe(problem)}")
+    Hold.hold!(reason)
+    {:held, reason}
   end
 
   @doc "Closes a node that was open when `reason` shows that its database went back."
@@ -54,11 +58,16 @@ defmodule StabileoPrivacy.Gate do
   def went_back?(reason), do: name({:error, reason}) in ~w(restored_copy register_conflict)a
 
   defp open do
-    Logger.notice("privacy gate: open, #{Ledger.head_line()}")
-    warn_manual(ManualImport.pending())
-    Continuity.save()
-    Hold.open!()
-    :open
+    case Continuity.save() do
+      :ok ->
+        Logger.notice("privacy gate: open, #{Ledger.head_line()}")
+        warn_manual(ManualImport.pending())
+        Hold.open!()
+        :open
+
+      problem ->
+        hold(problem)
+    end
   end
 
   defp warn_manual([]), do: :ok

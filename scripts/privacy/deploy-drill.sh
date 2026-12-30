@@ -47,7 +47,7 @@ fail() {
 }
 
 sudo systemctl stop "$unit" 2> /dev/null || true
-sudo rm -rf "$root" "/etc/systemd/system/$unit.service" "/etc/systemd/system/$unit.service.d"
+sudo rm -rf "$root" "/etc/systemd/system/$unit.service" "/etc/systemd/system/$unit.service.d" "/run/$unit"
 id app > /dev/null 2>&1 || sudo useradd --system --home-dir "$root" --shell /bin/bash app
 sudo mkdir -p "$root"/{live,releases,incoming,drill}
 sudo cp -R "$repo/infra/ansible" "$root/drill/ansible"
