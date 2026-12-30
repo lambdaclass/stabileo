@@ -33,7 +33,7 @@
 {"id": "ts-500-2000", "standard": "TS 500", "edition": "2000", "jurisdiction": "TR", "access": "text-held-not-read", "read": [], "where": "private library, not redistributable"},
 {"id": "is-456-2000", "standard": "IS 456", "edition": "2000", "jurisdiction": "IN", "access": "text-held-not-read", "read": [], "where": "private library, not redistributable", "note": "38.1, Annex G, Table 18"},
 {"id": "asce-7-22", "standard": "ASCE/SEI 7", "edition": "2022", "jurisdiction": "US", "access": "memory", "read": []},
-{"id": "cirsoc-101-2025", "standard": "CIRSOC 101", "edition": "2025", "jurisdiction": "AR", "access": "text-held-not-read", "read": [], "where": "private library, not redistributable"},
+{"id": "cirsoc-101-2025", "standard": "CIRSOC 101", "edition": "2025", "jurisdiction": "AR", "access": "text-read", "read": ["2.3.1 (combinaciones 1 a 7 y el factor 0,5 de L en 3, 4 y 5)"], "where": "docs/codes/CIRSOC/markdown in this repository", "note": "Tabla 4.1 was not read"},
 {"id": "cirsoc-102-2025", "standard": "CIRSOC 102", "edition": "2025", "jurisdiction": "AR", "access": "text-held-not-read", "read": [], "where": "private library, not redistributable", "note": "velocity pressure written as ASCE 7 with Kd inside qh"},
 {"id": "en-1990", "standard": "EN 1990", "edition": "2002", "jurisdiction": "EU", "access": "memory", "read": [], "note": "the choice between 6.10 and 6.10a/6.10b belongs to the National Annex"},
 {"id": "en-1991-1-1", "standard": "EN 1991-1-1", "edition": "2002", "jurisdiction": "EU", "access": "memory", "read": []},
@@ -64,5 +64,7 @@
 {"id": "en-1998-1", "standard": "EN 1998-1", "edition": "2004", "jurisdiction": "EU", "access": "memory", "read": []},
 {"id": "tcvn-9386", "standard": "TCVN 9386", "edition": "2012", "jurisdiction": "VN", "access": "memory", "read": []},
 {"id": "inpres-cirsoc-103-2018", "standard": "INPRES-CIRSOC 103 Parte I", "edition": "2018", "jurisdiction": "AR", "access": "text-read", "read": ["3.5.1 (3.1 a 3.4)", "Tabla 3.1", "6.2 (6.1 a 6.6)", "Tabla 5.1 (pórticos con ductilidad completa, R = 7)"], "where": "docs/codes/CIRSOC/markdown in this repository", "note": "γr of group B taken as 1,0 without reading its table"},
-{"id": "nec-se-cg", "standard": "NEC-SE-CG", "edition": "2015", "jurisdiction": "EC", "access": "memory", "read": []}
+{"id": "nec-se-cg", "standard": "NEC-SE-CG", "edition": "2015", "jurisdiction": "EC", "access": "memory", "read": []},
+{"id": "cirsoc-104-2005", "standard": "CIRSOC 104", "edition": "2005", "jurisdiction": "AR", "access": "text-read", "read": ["3 (1): pf = 0,7·Ce·Ct·I·pg and its minimum values"], "where": "docs/codes/CIRSOC/markdown in this repository", "note": "Tablas 2, 3 and 4 were not read"},
+{"id": "en-1991-1-3", "standard": "EN 1991-1-3", "edition": "2003", "jurisdiction": "EU", "access": "memory", "read": []}
 ]}

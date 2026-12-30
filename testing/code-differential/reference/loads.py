@@ -75,6 +75,12 @@ SEISMIC_EXTRA = {
     'vietnam': dict(source='tcvn-9386', clause='3.2.2.5, 4.3.3.2.2 (as EN 1998-1; ground C, S = 1,15, q = 3)', weight=None, c=lambda: 0.1 * 1.15 * 2.5 / 3 * 0.85),
 }
 
+SNOW = {
+    'cirsoc': dict(source='cirsoc-104-2005', clause='3 (1): pf = 0,7·Ce·Ct·I·pg; Tablas 2, 3 y 4 (terreno C parcialmente expuesto, Ce = 1; Ct = 1; categoría II, I = 1)', ground=1.5, pf=lambda g: max(0.7 * g, 1.0)),
+    'eurocode': dict(source='en-1991-1-3', clause='5.2 (5.1): s = μ1·Ce·Ct·sk; 5.3.2 (μ1 = 0,8 up to 30°)', ground=1.0, pf=lambda g: 0.8 * g),
+    'us': dict(source='asce-7-22', clause='7.3 (7.3-1): pf = 0,7·Ce·Ct·pg; Ce = 1 (C, partially exposed), Ct = 1', ground=1.5, pf=lambda g: 0.7 * g),
+}
+
 LEVEL_DEAD = [FLOOR_AREA * BUILDING['dead_kPa'] + 4 * 6 * 0.09 * 25 + metres * 0.09 * 25 for metres in (12, 12, 6)]
 LEVEL_HEIGHT = [3.0, 6.0, 9.0]
 
@@ -107,8 +113,9 @@ COMBINATIONS = {
         alternative=dict(clause='6.4.3.2 (6.10a) and (6.10b), ξ = 0,85', required=[
             {'D': 1.35, 'L': 1.05}, {'D': 1.1475, 'L': 1.5}, {'D': 1.35, 'L': 1.05, 'W': 0.9}, {'D': 1.1475, 'L': 1.5, 'W': 0.9},
             {'D': 1.1475, 'W': 1.5, 'L': 1.05}, {'D': 1.0, 'W': 1.5}, {'D': 1.0, 'E': 1.0, 'L': 0.3}])),
-    'cirsoc': dict(source='cirsoc-201-2025', clause='CIRSOC 101 2.3 / CIRSOC 201 5.3.1', required=[
-        {'D': 1.4}, {'D': 1.2, 'L': 1.6}, {'D': 0.9, 'W': 1.0}]),
+    'cirsoc': dict(source='cirsoc-101-2025', clause='2.3.1 (combinaciones 1 a 7; L con 0,5 permitido en 3, 4 y 5); INPRES-CIRSOC 103 3.5.2 (Ev = Ca/2·γr·D = 0,145 D, opcional en este caso)', required=[
+        {'D': 1.4}, {'D': 1.2, 'L': 1.6}, {'D': 1.2, 'W': 1.0, 'L': [1.0, 0.5]}, {'D': 0.9, 'W': 1.0},
+        {'D': [1.2, 1.345], 'E': 1.0, 'L': [1.0, 0.5]}, {'D': [0.9, 0.755], 'E': 1.0}]),
     'colombia': dict(source='nsr-10-c', clause='C.9.2.1 (C.9-1 a C.9-7)', required=[
         {'D': 1.4}, {'D': 1.2, 'L': 1.6}, {'D': 1.2, 'W': [1.6, 1.3], 'L': [1.0, 0.5]}, {'D': 0.9, 'W': [1.6, 1.3]},
         {'D': 1.2, 'E': 1.0, 'L': [1.0, 0.5]}, {'D': 0.9, 'E': 1.0}]),

@@ -55,12 +55,16 @@ export function familyStack(family: LoadFamilyChoice): ProjectRegulations {
   return reg;
 }
 
-export function planInput(family: LoadFamilyChoice, building: Building, withSite: boolean, gravity: 'panels' | 'width' = 'panels', width = 3): LoadPlanInput {
+const SNOW_KEY: Partial<Record<LoadFamilyChoice, [string, string]>> = { eurocode: ['en1991-1-3', 'sk'], us: ['asce7-22-snow', 'pg'] };
+
+export function planInput(family: LoadFamilyChoice, building: Building, withSite: boolean, gravity: 'panels' | 'width' = 'panels', width = 3, snowGround?: number): LoadPlanInput {
   const site = SITE[family];
+  const snowKey = SNOW_KEY[family];
   return {
+    ...(snowGround ? { snow: { enabled: true, pg: snowGround, source: 'site', terrain: 'C', exposure: 'partial', thermal: 'normal', category: 'II', roofKind: 'mono', slippery: false, roofSlopeDeg: 0, partial: false } } : {}),
     regulations: familyStack(family), model: buildingModel(building), dead: [{ labelKey: 'a', q: building.dead_kPa }], occupancyKey: OFFICES[family], tributaryWidth: width,
     reductionElementKind: 'interiorBeam', floorsSupported: 1, applyLiveReduction: false, generateCombinations: true,
-    codeInputs: withSite ? site.codeInputs : {}, gravity: gravity === 'panels' ? { mode: 'panels', loadEveryPanel: true } : { mode: 'width' }, combinationSet: 'both',
+    codeInputs: withSite ? { ...site.codeInputs, ...(snowGround && snowKey ? { [snowKey[0]]: { [snowKey[1]]: snowGround } } : {}) } : {}, gravity: gravity === 'panels' ? { mode: 'panels', loadEveryPanel: true } : { mode: 'width' }, combinationSet: 'both',
     wind: { ...WIND, ...(site.wind ?? {}) } as never,
     ...(family === 'uk' ? {} : { seismic: { ...SEISMIC, ...(site.seismic ?? {}) } as never }),
   } as LoadPlanInput;
@@ -92,7 +96,7 @@ export function runLoads(c: BankCase): Observed | { error: string } {
   const family = c.code as LoadFamilyChoice;
   const building = (c.inputs as { building: Building }).building;
   try {
-    const input = planInput(family, building, c.group !== 'missing-data', (c.inputs as { gravity?: 'panels' | 'width' }).gravity ?? 'panels', (c.inputs as { tributary_width_m?: number }).tributary_width_m ?? 3);
+    const input = planInput(family, building, c.group !== 'missing-data', (c.inputs as { gravity?: 'panels' | 'width' }).gravity ?? 'panels', (c.inputs as { tributary_width_m?: number }).tributary_width_m ?? 3, (c.inputs as { site?: { snow?: { ground_kPa?: number } } }).site?.snow?.ground_kPa);
     const p = buildLoadPlan(input);
     if (c.group === 'missing-data') return { 'plan.outcome': p.outcome === 'READY' ? 'ready' : 'not-ready', 'plan.blocked': p.blockedKeys.map((b) => b.key).join(', ') };
     const cases = resultants(p, input.model);
@@ -120,6 +124,7 @@ export function runLoads(c: BankCase): Observed | { error: string } {
     return {
       'plan.outcome': p.outcome === 'READY' ? 'ready' : 'not-ready', 'plan.blocked': p.blockedKeys.map((b) => b.key).join(', ') || null,
       'dead.total': sum(['D']), 'live.total': sum(['L']), 'live.offices': factor(p, 'occupancy'),
+      'snow.roof-total': cases.some((k) => k.type === 'S') ? Math.max(...cases.filter((k) => k.type === 'S').map((k) => -k.z)) : null,
       'wind.velocity-pressure': factor(p, 'windQh'), 'wind.resultant-x': wind.length ? Math.max(...wind.map((k) => Math.abs(k.x))) : null, 'seismic.weight': weight, 'seismic.base-shear': shear,
       'seismic.coefficient': weight && shear ? shear / weight : null,
       'seismic.top-level-share': Math.abs(total) > 1e-9 ? lateral.filter((q) => Math.abs(q.z - top) < 1e-6).reduce((s2, q) => s2 + q.fx, 0) / total : null,

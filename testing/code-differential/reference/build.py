@@ -51,7 +51,7 @@ QUANTITY_CHECK = {
     'flexure.depth': 'beam.effective-depth', 'shear.capacity': 'beam.shear', 'shear.verdict': 'beam.shear', 'pm.moment-capacity': 'column.axial-flexure', 'pm.biaxial-capacity': 'column.biaxial',
     'slab.capacity': 'slab.flexure', 'slab.verdict': 'slab.flexure', 'slab.face-verdict': 'slab.flexure', 'dead.total': 'dead', 'live.offices': 'live.table', 'live.total': 'live.table',
     'wind.velocity-pressure': 'wind.velocity-pressure', 'wind.resultant-x': 'wind.distribution', 'wind.senses': 'wind.senses', 'seismic.weight': 'seismic.weight', 'seismic.base-shear': 'seismic.base-shear',
-    'seismic.coefficient': 'seismic.base-shear', 'seismic.top-level-share': 'seismic.distribution', 'combinations.strength': 'combinations.strength', 'loads.family': 'country-default',
+    'seismic.coefficient': 'seismic.base-shear', 'seismic.top-level-share': 'seismic.distribution', 'snow.roof-total': 'snow-or-hail', 'combinations.strength': 'combinations.strength', 'loads.family': 'country-default',
 }
 GROUP_CHECK = {
     'compression': 'compression.weak-axis', 'compression.strong': 'compression.strong-axis', 'slenderness': 'slenderness-limits', 'interaction': 'interaction', 'missing-data': None, 'invalid': None, 'shear.verdict': 'shear',
@@ -481,6 +481,13 @@ def load_cases():
                               load={}, expect=[e for e in expect if e['quantity'] in ('combinations.strength', 'live.total', 'dead.total', 'wind.senses')]
                               + [row('seismic.coefficient', 'action', '-', sm['c'](), 'load.resultant', sm['clause'], sm['source'])
                                  for fam, sm in loads.SEISMIC_EXTRA.items() if fam == family and sm.get('only')], required=['combinations']))
+        if family in loads.SNOW:
+            sn = loads.SNOW[family]
+            pf = sn['pf'](sn['ground'])
+            cases.append(dict(area='loads', code=family, tier='fast', seed=None, id='loads/snow-flat-roof/%s' % family, group='snow',
+                              inputs=dict(building=loads.BUILDING, site=dict(site, snow=dict(ground_kPa=sn['ground'], terrain='C', exposure='partially exposed', thermal='heated', roof='flat')), gravity='width', tributary_width_m=1.5),
+                              hypotheses=['flat roof of 36 m², heated building, ordinary importance', 'balanced snow only: drifts and partial loading are not compared'],
+                              load={}, expect=[row('snow.roof-total', 'action', 'kN', pf * loads.FLOOR_AREA, 'load.resultant', sn['clause'], sn['source'], note='pf = %.3f kN/m²' % pf)], required=['snow']))
         cases.append(dict(area='loads', code=family, tier='fast', seed=None, id='loads/missing-site-data/%s' % family, group='missing-data',
                           inputs=dict(building=loads.BUILDING, site={}), hypotheses=['no site data given for wind or seismic'],
                           load={}, expect=[dict(quantity='plan.outcome', kind='verdict', value='not-ready', clause='-', source='statics')], required=['refusal']))

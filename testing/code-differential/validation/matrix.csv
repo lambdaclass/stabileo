@@ -1,18 +1,18 @@
 option,role,jurisdiction,standard,edition,edition_status,product_state,product_maturity,default_for,inherited_by,validation,checks_covered,checks_offered,covered,not_covered,comparisons,match,unsafe,conservative,indeterminate,missing,sources_read,sources_cited,pending
-cirsoc101-2025-basis,basis,AR,cirsoc-101,2025,current,selectable,VALIDATED,AR,,differential,1,2,combinations.strength,combinations.service,3,1,0,1,0,1,0,1,
+cirsoc101-2025-basis,basis,AR,cirsoc-101,2025,current,selectable,VALIDATED,AR,,differential,1,2,combinations.strength,combinations.service,3,1,0,1,0,1,1,1,
 cirsoc101-2005-basis,basis,AR,cirsoc-101,2005,superseded,reserved,UNSUPPORTED,,,reserved,0,2,,combinations.strength combinations.service,0,0,0,0,0,0,0,0,"reserved edition: no source, not selectable"
 en1990,basis,EU,en-1990,2002,current,selectable,VALIDATED,EU,ES IT DE FR PT NL,differential,1,2,combinations.strength,combinations.service,2,1,0,0,1,0,0,1,
-cirsoc101-2025-loads,loads,AR,cirsoc-101,2025,current,selectable,VALIDATED,AR,,differential,1,6,live.table,dead live.reduction live.patterns roof-live refusal-without-site-data,7,6,0,1,0,0,0,1,
+cirsoc101-2025-loads,loads,AR,cirsoc-101,2025,current,selectable,VALIDATED,AR,,differential,1,6,live.table,dead live.reduction live.patterns roof-live refusal-without-site-data,7,6,0,1,0,0,1,1,
 cirsoc101-2005-loads,loads,AR,cirsoc-101,2005,superseded,reserved,UNSUPPORTED,,,reserved,0,6,,dead live.table live.reduction live.patterns roof-live refusal-without-site-data,0,0,0,0,0,0,0,0,"reserved edition: no source, not selectable"
 en1991-1-1,loads,EU,en-1991-1-1,2002,current,selectable,VALIDATED,EU,ES IT DE FR PT NL,differential,1,6,live.table,dead live.reduction live.patterns roof-live refusal-without-site-data,5,5,0,0,0,0,0,1,
 cirsoc102-2025,wind,AR,cirsoc-102,2025,current,selectable,VALIDATED,AR,,differential,1,3,wind.velocity-pressure,wind.distribution wind.senses,4,3,0,1,0,0,0,1,
 cirsoc102-2005,wind,AR,cirsoc-102,2005,superseded,reserved,UNSUPPORTED,,,reserved,0,3,,wind.velocity-pressure wind.distribution wind.senses,0,0,0,0,0,0,0,0,"reserved edition: no source, not selectable"
 en1991-1-4,wind,EU,en-1991-1-4,2005,current,selectable,VALIDATED,EU,ES IT DE FR PT NL,differential,1,3,wind.velocity-pressure,wind.distribution wind.senses,3,3,0,0,0,0,0,1,
-cirsoc104-2005,snow,AR,cirsoc-104,2005,current,selectable,VALIDATED,AR,,experimental,0,1,,snow-or-hail,0,0,0,0,0,0,0,0,no comparison against an independent reference in the suite
+cirsoc104-2005,snow,AR,cirsoc-104,2005,current,selectable,VALIDATED,AR,,differential,1,1,snow-or-hail,,1,1,0,0,0,0,1,1,
 cirsoc101-2025-thermal,thermal,AR,cirsoc-101,2025,current,selectable,VALIDATED,AR,,experimental,0,1,,thermal,0,0,0,0,0,0,0,0,no comparison against an independent reference in the suite
 inpres103-2018,seismic,AR,inpres-cirsoc-103-i,2018,current,selectable,VALIDATED,AR,,differential,1,4,seismic.base-shear,seismic.weight seismic.distribution seismic.vertical,1,1,0,0,0,0,1,1,
 en1998-1,seismic,EU,en-1998-1,2004,current,selectable,VALIDATED,EU,ES IT DE FR PT NL,differential,1,4,seismic.base-shear,seismic.weight seismic.distribution seismic.vertical,3,3,0,0,0,0,0,1,
-en1991-1-3,snow,EU,en-1991-1-3,2003,current,selectable,VALIDATED,EU,ES IT DE FR PT NL,experimental,0,1,,snow-or-hail,0,0,0,0,0,0,0,0,no comparison against an independent reference in the suite
+en1991-1-3,snow,EU,en-1991-1-3,2003,current,selectable,VALIDATED,EU,ES IT DE FR PT NL,differential,1,1,snow-or-hail,,1,1,0,0,0,0,0,1,
 en1990-uk,basis,GB,bs-en-1990,NA 2004,current,selectable,IMPLEMENTED_PROVISIONAL,GB,,experimental,0,2,,combinations.strength combinations.service,0,0,0,0,0,0,0,0,no comparison against an independent reference in the suite
 en1991-1-1-uk,loads,GB,bs-en-1991-1-1,NA 2005,current,selectable,IMPLEMENTED_PROVISIONAL,GB,,differential,1,6,live.table,dead live.reduction live.patterns roof-live refusal-without-site-data,5,5,0,0,0,0,0,1,
 en1991-1-4-uk,wind,GB,bs-en-1991-1-4,NA 2005,current,selectable,IMPLEMENTED_PROVISIONAL,GB,,experimental,0,3,,wind.velocity-pressure wind.distribution wind.senses,2,2,0,0,0,0,0,0,no comparison against an independent reference in the suite
@@ -20,7 +20,7 @@ en1991-1-3-uk,snow,GB,bs-en-1991-1-3,NA 2005,current,selectable,IMPLEMENTED_PROV
 asce7-22-basis,basis,US,asce-7,2022,current,selectable,VALIDATED,US,UY PY CA AU JP ZA,differential,1,2,combinations.strength,combinations.service,3,2,0,1,0,0,0,1,
 asce7-22-loads,loads,US,asce-7,2022,current,selectable,VALIDATED,US,UY PY CA AU JP ZA,differential,1,6,live.table,dead live.reduction live.patterns roof-live refusal-without-site-data,7,6,0,1,0,0,0,1,
 asce7-22-wind,wind,US,asce-7,2022,current,selectable,VALIDATED,US,UY PY CA AU JP ZA,differential,1,3,wind.velocity-pressure,wind.distribution wind.senses,4,3,0,1,0,0,0,1,
-asce7-22-snow,snow,US,asce-7,2022,current,selectable,VALIDATED,US,UY PY CA AU JP ZA,experimental,0,1,,snow-or-hail,0,0,0,0,0,0,0,0,no comparison against an independent reference in the suite
+asce7-22-snow,snow,US,asce-7,2022,current,selectable,VALIDATED,US,UY PY CA AU JP ZA,differential,1,1,snow-or-hail,,1,0,0,1,0,0,0,1,
 asce7-22-seismic,seismic,US,asce-7,2022,current,selectable,VALIDATED,US,UY PY CA AU JP ZA,differential,3,4,seismic.base-shear seismic.distribution seismic.weight,seismic.vertical,5,4,0,1,0,0,0,1,
 ts500-2000-basis,basis,TR,ts-500,2000,current,selectable,IMPLEMENTED_PROVISIONAL,TR,,differential,1,2,combinations.strength,combinations.service,2,2,0,0,0,0,0,1,
 ts498-1997-loads,loads,TR,ts-498,1997,superseded,selectable,IMPLEMENTED_PROVISIONAL,TR,,differential,1,6,live.table,dead live.reduction live.patterns roof-live refusal-without-site-data,5,5,0,0,0,0,0,1,
