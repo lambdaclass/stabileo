@@ -37,6 +37,15 @@ describe('the bar ends that can be moved', () => {
     expect(snapCut(l, to, 1)).toBe(2.63);
   });
 
+  it('stay within a span too short for the least reach', () => {
+    const l = line([bar('D', 'support', 'top', 4.9, 5.03, [1])]);
+    (l as { spans: unknown }).spans = [{ name: 'V1-1', x0: 0, x1: 5, b: 0.2, h: 0.5 }, { name: 'V1-2', x0: 5, x1: 5.03, b: 0.2, h: 0.5 }];
+    for (const h of cutHandles(l)) {
+      expect(h.lo, h.id).toBeLessThanOrEqual(h.hi);
+      expect(snapCut(l, h, 5.02), h.id).toBeLessThanOrEqual(5.03);
+    }
+  });
+
   it('land on a step from their axis and never leave their span', () => {
     fc.assert(fc.property(fc.constantFrom(...cutHandles(line())), fc.double({ min: -5, max: 20, noNaN: true }), (h, x) => {
       const to = snapCut(line(), h, x);

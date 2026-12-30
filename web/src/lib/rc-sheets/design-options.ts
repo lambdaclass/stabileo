@@ -113,7 +113,7 @@ const RULES: Record<DesignOptionKey, Partial<Record<Family, string>> & { off?: P
   slabBentBars: { cirsoc: `§8.7.4; ${CRITERION}`, aci: '§8.7.4', ec2: '9.3.1.2', ...aci08('13.3.8') },
   spiral: { cirsoc: '§25.7.3', aci: '§25.7.3', ec2: `9.5.3; ${CRITERION}`, ts500: '7.4.1', is456: '26.5.3.2(d), 39.4', nbr6118: `18.4.3; ${CRITERION}`, ...aci08('7.10.4') },
   endZones: { cirsoc: '§25.7.2.1', aci: '§25.7.2.1', ts500: '7.4.1', is456: '26.5.3.2', nbr6118: '18.4.3', ...aci08('7.10.5'), off: { ec2: 'designData.opt.off.endZonesEc2' } },
-  seismic: { cirsoc: 'Cap. 18', aci: 'Chapter 18', off: { ec2: 'designData.opt.off.seismic', ts500: 'designData.opt.off.seismic', is456: 'designData.opt.off.seismic', nbr6118: 'designData.opt.off.seismic', ...both('designData.opt.off.seismic08') } },
+  seismic: { cirsoc: 'Cap. 18', aci: 'Chapter 18', e060: 'Cap. 21', off: { ec2: 'designData.opt.off.seismic', ts500: 'designData.opt.off.seismic', is456: 'designData.opt.off.seismic', nbr6118: 'designData.opt.off.seismic', nsr10: 'designData.opt.off.seismic08', ds60: 'designData.opt.off.seismic08' } },
   minTieSpacing: { cirsoc: '§25.7.2.1(a)', aci: '§25.7.2.1(a)', ec2: '8.2(2)', ts500: '7.4.1', is456: '26.3.2', nbr6118: '18.4.2.2', ...aci08('7.10.5') },
   deflection: { cirsoc: '§24.2, Tabla 24.2.2, Tabla 24.2.4.1.3', aci: '§24.2, Table 24.2.2, Table 24.2.4.1.3', ec2: '7.4.1, 7.4.3', ts500: '13.2', is456: '23.2, Annex C', nbr6118: '13.3, 17.3.2', ...aci08('9.5, Tabla 9.5(b)') },
   months: { cirsoc: 'Tabla 24.2.4.1.3', aci: 'Table 24.2.4.1.3', ...aci08('9.5.2.5'), off: { ec2: 'designData.opt.off.months', ts500: 'designData.opt.off.monthsTs500', is456: 'designData.opt.off.months', nbr6118: 'designData.opt.off.longTermNbr6118' } },

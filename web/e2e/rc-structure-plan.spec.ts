@@ -1,5 +1,5 @@
 import { BUILD_FEATURES } from './build-features';
-import { test, expect, loadModel, solveModel } from './fixtures';
+import { test, expect, loadModel, solveModel, foldSideViews } from './fixtures';
 import type { Locator, Page } from '@playwright/test';
 if (BUILD_FEATURES.proRcSheets) {
 
@@ -24,6 +24,7 @@ if (BUILD_FEATURES.proRcSheets) {
 
   async function planOf(page: Page, ws: Locator, family: 'beam' | 'vertical', pick: number) {
     await ws.getByTestId(`rc-tab-${family}`).click();
+    await foldSideViews(page);
     await ws.getByTestId('rc-struct-view-list').click();
     const select = ws.getByTestId('rc-level-filter').locator('select');
     const options = (await select.locator('option').allTextContents()).slice(1);
