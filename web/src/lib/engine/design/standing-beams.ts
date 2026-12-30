@@ -41,7 +41,7 @@ function standCategory(category: Category, s: Standing): { category: Category; s
     case 'Mz+': case 'Mz-': return odd ? moment('My', -n * s.my) : moment('Mz', c * s.mz);
     case 'Vz': return odd ? { category: 'Vy', sign: -n * s.mz } : { category, sign: c * s.my };
     case 'Vy': return odd ? { category: 'Vz', sign: n * s.my } : { category, sign: c * s.mz };
-    default: return { category, sign: 1 };
+    case 'N_compression': case 'N_tension': case 'Torsion': return { category, sign: 1 };
   }
 }
 
