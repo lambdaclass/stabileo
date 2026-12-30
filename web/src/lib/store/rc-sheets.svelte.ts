@@ -38,6 +38,7 @@ import { softFactor, storeyOf } from '../engine/design/seismic/soft-storey';
 import { hasSeismicLoads, seismicCaseIds, seismicSettings } from './seismic-design.svelte';
 import { DESIGN_OPTION_FLAGS, readDeflectionSettings, type AlternativeOptions, type DeflectionSettings, type DesignOptionFlag, type DesignOptions } from '../rc-sheets/design-options';
 import { defaultLevelName, sortedLevels } from '../model/grid';
+import { memberElevations, storeyElevations, storeyNamer } from './storey-levels';
 import { computeJointPsiFromModel } from '../engine/codes/argentina/cirsoc201';
 import { computeBeamCriticalSections } from '../engine/station-design-forces';
 import { beamFlangeSides, beamSlabsBeside } from '../engine/design/beam-flange';
@@ -320,17 +321,6 @@ export function setRcOption(option: DesignOptionFlag, on: boolean): void {
   setDesignOptions(next);
 }
 
-/** Never from mesh nodes: a mesh's rows of nodes are not storeys. */
-function memberElevations(): number[] {
-  return [...new Set(physicalGroups().flatMap((g) => [g.physical.levelFrom, g.physical.levelTo])
-    .filter((id): id is string => !!id?.startsWith('z:')).map((id) => Math.round(Number(id.slice(2)) * 1000) / 1000))].sort((p, q) => p - q);
-}
-
-function storeyElevations(): number[] {
-  const grid = modelStore.grid?.levels ?? [];
-  return grid.length ? grid.map((l) => l.z) : memberElevations();
-}
-
 /** One line laid out with bent bars (`true`), without them (`false`), or as the project says (`null`); its adopted proposal, unless edited by hand, goes with the old choice. */
 export function setLineBentBars(key: string, on: boolean | null): void {
   const d = rcSheetsData();
@@ -339,13 +329,6 @@ export function setLineBentBars(key: string, on: boolean | null): void {
   const adopted = { ...d.adopted };
   if (!(d.edited ?? []).includes(key)) delete adopted[key];
   save({ ...d, adopted, bentLines: Object.keys(bentLines).length ? bentLines : undefined });
-}
-
-function storeyNamer(): (z: number) => string {
-  const grid = modelStore.grid?.levels ?? [];
-  if (grid.length) return (z) => grid.find((l) => Math.abs(l.z - z) < 0.05)?.name ?? `+${z.toFixed(2)}`;
-  const zs = memberElevations();
-  return (z) => { const i = zs.findIndex((v) => Math.abs(v - z) < 0.05); return i >= 0 ? defaultLevelName(i) : `+${z.toFixed(2)}`; };
 }
 
 /** The storey a height stands in, by name: the highest level at or below it, as a stair is the stair of the floor it leaves. */
@@ -469,6 +452,15 @@ function demandInput(sets: DemandSet[], dead: AnalysisResults3D[], opts: { faces
   });
   const noFlange = new Set(groups.filter((g) => g.kind === 'beam' && flangeless(g.typology)).flatMap((g) => g.elements));
   const soft = seismicSettings().softStoreys;
+  const covers = designData(), supports = new Map<number, ReturnType<typeof computeBeamCriticalSections>>();
+  const supportOf = (id: number) => {
+    if (!supports.has(id)) {
+      const e = modelStore.elements.get(id), sec = e ? modelStore.sections.get(e.sectionId) : undefined;
+      supports.set(id, computeBeamCriticalSections(id, modelStore.nodes as never, modelStore.elements as never, modelStore.sections as never, modelStore.supports as never,
+        { b: sec?.b ?? 0.2, h: sec?.h ?? 0.4, cover: covers.covers.beam, stirrupDia: covers.stirrupDiaMm }));
+    }
+    return supports.get(id);
+  };
   const storeys = sheetStoreys(groups.filter((g) => g.kind === 'column').flatMap((g) => g.elements), sets, opts.swayKMin);
   return {
     nodes: modelStore.nodes, elements: modelStore.elements as never, sections: modelStore.sections as never,
@@ -478,13 +470,8 @@ function demandInput(sets: DemandSet[], dead: AnalysisResults3D[], opts: { faces
     shells: { nodes: modelStore.nodes, quads: modelStore.quads, plates: modelStore.plates },
     groups, sets, dead, faces: opts.faces,
     ...((fm) => ((f, sb) => ({ slabSides: (id: number) => ((g) => (g && g !== 'unknown' ? g.sides.length : 0))(f.get(id)), slabsBeside: (id: number) => sb.get(id), ...(opts.flange ? { flangeSides: (id: number) => (opts.flangeIn(id) && !noFlange.has(id) ? ((g) => (g === 'unknown' ? g : g?.sides ?? []))(f.get(id)) : undefined) } : {}) }))(beamFlangeSides(fm), beamSlabsBeside(fm)))({ nodes: modelStore.nodes, elements: modelStore.elements, sections: modelStore.sections, quads: concreteQuads() }),
-    faceOffset: (id, end) => {
-      const e = modelStore.elements.get(id);
-      const sec = e ? modelStore.sections.get(e.sectionId) : undefined;
-      const cs = computeBeamCriticalSections(id, modelStore.nodes as never, modelStore.elements as never, modelStore.sections as never, modelStore.supports as never,
-        { b: sec?.b ?? 0.2, h: sec?.h ?? 0.4, cover: designData().covers.beam, stirrupDia: designData().stirrupDiaMm });
-      return cs ? (end === 'i' ? cs.start.halfDepth : cs.end.halfDepth) : 0;
-    },
+    faceOffset: (id, end) => supportOf(id)?.[end === 'i' ? 'start' : 'end'].halfDepth ?? 0,
+    outerFace: (id, end) => supportOf(id)?.[end === 'i' ? 'start' : 'end'].insertion?.outer,
     levelZs: storeyElevations(),
     levelAt: namer,
     axesOf: memberAxes,

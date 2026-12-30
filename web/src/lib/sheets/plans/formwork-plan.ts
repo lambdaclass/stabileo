@@ -9,7 +9,8 @@ import type { DrawingInput } from '../compose';
 import type { P, Primitive } from '../primitives';
 import { boxOf, drawAxes, levelMark, rectAt, type PlanAxis } from './plan-common';
 
-export interface PlanColumn { name: string; at: { x: number; y: number }; section: { kind: 'rect'; b: number; h: number; rotDeg?: number } | { kind: 'circle'; D: number } | { kind: 'other'; label: string; b: number; h: number } }
+/** A column in plan; `rotDeg` turns its width b from global X. */
+export interface PlanColumn { name: string; at: { x: number; y: number }; section: { kind: 'rect'; b: number; h: number; rotDeg?: number } | { kind: 'circle'; D: number } | { kind: 'other'; label: string; b: number; h: number; rotDeg?: number } }
 export interface PlanBeam { name: string; a: { x: number; y: number }; b: { x: number; y: number }; width: number; depth: number }
 export interface PlanSlab {
   name: string; outline: Array<{ x: number; y: number }>; thickness: number;
@@ -70,8 +71,7 @@ export function mergeCollinearBeams(beams: readonly PlanBeam[]): PlanBeam[] {
 export function columnOutline(c: PlanColumn): Primitive {
   const at = mm(c.at);
   if (c.section.kind === 'circle') return { kind: 'circle', layer: 'FW-OUTLINE', c: at, r: (c.section.D * k) / 2, fill: true };
-  const rot = c.section.kind === 'rect' ? c.section.rotDeg ?? 0 : 0;
-  return { kind: 'polyline', layer: 'FW-OUTLINE', closed: true, fill: true, points: rectAt(at, c.section.b * k, c.section.h * k, rot) };
+  return { kind: 'polyline', layer: 'FW-OUTLINE', closed: true, fill: true, points: rectAt(at, c.section.b * k, c.section.h * k, c.section.rotDeg ?? 0) };
 }
 
 export const sectionLabel = (s: PlanColumn['section']) => s.kind === 'circle' ? `Ø${cm(s.D)}` : s.kind === 'rect' ? `${cm(s.b)}×${cm(s.h)}` : s.label;
