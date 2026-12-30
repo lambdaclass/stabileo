@@ -1,4 +1,4 @@
-import { CIRSOC102_CITY_SPEED, SPEED_OVER_2005 } from '../../codes/cirsoc102/cities';
+import { CIRSOC102_CITY_ALIASES, CIRSOC102_CITY_SPEED, SPEED_OVER_2005 } from '../../codes/cirsoc102/cities';
 import { CITY_SPEED } from '../../codes/india/is-wind';
 import { TOWNS } from '../../codes/india/is-spectrum';
 import { DEPARTMENTS as CO_DEPARTMENTS, municipalitiesOf } from '../../codes/colombia/nsr-municipios';
@@ -25,9 +25,11 @@ const named = (entries: readonly string[], place: string): string | undefined =>
 };
 
 export const indianCity = (place: string): string | undefined => named(Object.keys(CITY_SPEED), place);
+
 /** CIRSOC 102-2025 combines its wind at 1,0: the speed of CIRSOC 102-2005 for a city of its table is taken as the 2025 one. */
 export function argentineSpeed(place: string, v: number): number {
-  const city = named(Object.keys(CIRSOC102_CITY_SPEED), place.replace(/ciudad aut[oó]noma de |capital federal/gi, (m) => (/capital/i.test(m) ? 'CABA' : ''))), current = city && CIRSOC102_CITY_SPEED[city]![1];
+  const said = named([...Object.keys(CIRSOC102_CITY_SPEED), ...Object.keys(CIRSOC102_CITY_ALIASES)], place);
+  const current = said && CIRSOC102_CITY_SPEED[CIRSOC102_CITY_ALIASES[said] ?? said]![1];
   return current && Math.abs(v * SPEED_OVER_2005 - current) < 1.25 ? current : v;
 }
 

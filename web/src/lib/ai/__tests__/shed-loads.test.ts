@@ -292,7 +292,7 @@ describe('the site of a tool call', () => {
   });
 
   it.each([
-    ['Buenos Aires', 45, 55.1], ['Ciudad Autónoma de Buenos Aires', 45, 55.1], ['Capital Federal, Argentina', 45, 55.1], ['Neuquén, Neuquén', 48, 58.8],
+    ['Buenos Aires', 45, 55.1], ['Ciudad Autónoma de Buenos Aires', 45, 55.1], ['Capital Federal, Argentina', 45, 55.1], ['CABA', 45, 55.1], ['San Carlos de Bariloche, Río Negro', 46, 56.3], ['Neuquén, Neuquén', 48, 58.8],
     ['Rosario, Santa Fe', 50, 61.2], ['Mendoza', 39, 47.8], ['Tucumán', 40, 49], ['Comodoro Rivadavia, Chubut', 67.5, 82.7],
     ['Buenos Aires', 55.1, 55.1], ['Buenos Aires', 51.4, 51.4], ['Buenos Aires', 59.1, 59.1], ['Buenos Aires', 60, 60], ['Villa General Belgrano', 45, 45],
   ])('in %s a wind speed read as %d m/s is loaded as %d: CIRSOC 102-2025, Figure 1.5-1D, never the one of 2005', (place, read, loaded) => {

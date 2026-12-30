@@ -54,7 +54,7 @@ const use = (role: SiteRole, key: string, options: readonly SiteValue[], fallbac
 const acceleration = (key: string, param: string, label: string, description: string, range: readonly [number, number]): SiteField =>
   ({ role: 'seismic', key, param, label, unit: 'g', range, required: true, description: `${description}, in g` });
 
-const ARGENTINE_SPEEDS = Object.entries(CIRSOC102_CITY_SPEED).map(([city, [, v]]) => `${city.replace(/ \(.*/, '')} ${v}`).join(', ');
+const ARGENTINE_SPEEDS = Object.entries(CIRSOC102_CITY_SPEED).map(([city, [, v]]) => `${city} ${v}`).join(', ');
 
 const RISK = ['I', 'II', 'III', 'IV'] as const;
 const ASCE_RISK = 'Risk Category, Table 1.5-1: II ordinary, III large occupancies, IV essential';
