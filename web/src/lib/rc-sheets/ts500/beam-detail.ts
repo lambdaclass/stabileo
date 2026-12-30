@@ -7,7 +7,9 @@ import { check, tieFloorOf, type BeamAdopted, type CheckLine } from '../types';
 export const TORSION_CORNER = 12;
 /** 8.1.6: the ends of a frame beam, in depths of it. */
 export const END_ZONE_DEPTHS = 2;
-const END_HOOP_MAX = 0.15, BARS_PER_HOOP = 8, SIDE_GAP = 0.3;
+const END_HOOP_MAX = 0.15, BARS_PER_HOOP = 8;
+/** The farthest apart torsion's longitudinal bars stand round the stirrup, m (8.2.6). */
+export const SIDE_GAP = 0.3;
 
 const framed = (d: Pick<BeamDemand, 'ends'>, end: 'start' | 'end'): boolean => !d.ends || d.ends[end].kind === 'column';
 

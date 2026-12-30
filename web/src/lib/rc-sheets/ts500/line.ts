@@ -34,6 +34,7 @@ const bondOf = (c: BeamContext, dia: number, top: boolean, layer?: BarLayer): Bo
 };
 
 export const TS500_LINE: LineCode = {
+  poorAt: (h, y) => y > h / 2 + 1e-9 && h - y < 0.3 - 1e-9,
   development: (c, dia, top, _h, layer) => lbOf(ts500Mat(c.mat), dia, bondOf(c, dia, top, layer)),
   hooked: (c, dia, top = false) => lbkOf(ts500Mat(c.mat), dia, { top }),
   alongFallback: { clause: withCriterion('9.1.2a') },

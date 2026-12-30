@@ -58,17 +58,18 @@ function fillRow(edgeDias: number[], pool: ReadonlyMap<number, number>, slots: n
  * The first group's two bars hold the corners; the rest fill the first row symmetrically, the largest
  * first, as many as the least clear spacing lets in: equal bars mirrored in pairs, then the odd ones
  * mirrored by size with the largest left over in the middle. Only what does not fit goes to the next
- * row, so the steel sits as far from the neutral axis as it can.
+ * row, so the steel sits as far from the neutral axis as it can. A bar partly taken by torsion is
+ * laid out whole.
  */
 export function faceBars(groups: readonly BarGroup[], b: number, cover: number, stirrupDia: number): Array<{ x: number; depth: number; dia: number; row: number }> {
-  const used = groups.filter((g) => g.count > 0);
+  const used = groups.filter((g) => g.count > 0).map((g) => ({ dia: g.dia, count: Math.ceil(g.count - 1e-9) }));
   if (!used.length) return [];
   const inner = b - 2 * cover - 2 * stirrupDia / 1000;
   const corner = used[0]!;
   const pool = new Map<number, number>();
   const add = (dia: number, n: number) => { if (n > 0) pool.set(dia, (pool.get(dia) ?? 0) + n); };
-  add(corner.dia, corner.count === 1 ? 1 : Math.ceil(corner.count) - 2);
-  for (const g of used.slice(1)) add(g.dia, Math.ceil(g.count));
+  add(corner.dia, corner.count === 1 ? 1 : corner.count - 2);
+  for (const g of used.slice(1)) add(g.dia, g.count);
   let left = [...pool.values()].reduce((s, n) => s + n, 0);
   const rows: number[][] = [];
   let first = true;

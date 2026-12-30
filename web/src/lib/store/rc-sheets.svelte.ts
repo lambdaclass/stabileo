@@ -774,7 +774,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
     rowFc.set(d.key, ctx.mat.fc);
     const own = adoptedNow[d.key] as BeamAdopted | undefined;
     const a = own ?? derived.get(d.key);
-    const row = withSpanLineCheck(withMissingForces(cached(d, [code, ctx, a, dec], () => rules.beamRow(d, ctx, a, fmt)), d.missing, d.combos.length, d.oblique), own, derived.get(d.key));
+    const row = withSpanLineCheck(withMissingForces(cached(d, [code, ctx, a, dec], () => rules.beamRow(d, ctx, a, fmt)), d.missing, d.combos.length, d.oblique), !!own, derived.get(d.key));
     const lineAdopted = linesAdopted.has(d.line?.group ?? -1);
     beam.push(own ? row : { ...row, isAdopted: lineAdopted, proposed: derived.get(d.key) ?? row.proposed });
     yield step();

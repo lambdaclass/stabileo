@@ -79,6 +79,14 @@ export const listIn = (list: readonly number[], r: { min: number; max: number })
 /** Diameters in mm, spacings in m. */
 export interface BarGroup { count: number; dia: number }
 
+/**
+ * The bars on a beam's side faces, `count` on both and `perSide` on each, for torsion and for a deep
+ * web's skin; `onFace`, the torsion steel each of the top and bottom faces holds besides flexure's,
+ * cm², and `faceLeast`, the bars torsion's spacing asks of each. The two are the design's own, written
+ * again whenever the beam is.
+ */
+export interface PerimeterBars extends BarGroup { perSide?: number; onFace?: number; faceLeast?: number }
+
 export interface Stirrups { dia: number; legs: number; spacing: number }
 
 export interface MeshBars { dia: number; spacing: number }
@@ -88,7 +96,7 @@ export interface BeamAdopted {
   bottom: BarGroup[];
   top: BarGroup[];
   stirrups: Stirrups;
-  torsionLong?: BarGroup;
+  torsionLong?: PerimeterBars;
   /** The bars present at each section when they change along the span (a continuous beam's cut bars). */
   at?: Partial<Record<'start' | 'span' | 'end', { top: BarGroup[]; bottom: BarGroup[] }>>;
   /** The bars working at each combination station between those sections, x along the span in m, each counted by the share of its strength developed there. */

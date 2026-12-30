@@ -15,13 +15,15 @@ import { beamContext, beamRow, phiMnOf, sectionQuery, type BeamContext, type Bea
 import type { Fmt } from './format';
 import { CRITERION, critOf } from './criteria';
 import { stockCutShapes, stockSpliceCentres } from './stock-cuts';
-import { developedLength, hookedStraight, shapeWeight, type BarShape } from './shape';
+import { lessArea, sideStress, torsionOnFace, webOf } from './side-bars';
+import { lineSides, type LineSide, type SideHold } from './line-sides';
+import { STOCK_BAR, developedLength, hookedStraight, shapeWeight, type BarShape } from './shape';
 import { BEAM_BAR_RANGE, check, governingRatio, GENEROUS_BELOW, isGenerous, listIn, nextTie, ratioOf, tieFloorOf, type BarGroup, type BeamAdopted, type CheckLine, type RowStatus, type StepGroup, type Stirrups } from './types';
 
 const SHEAR_PHI = 0.75;
 
 const EDITION = '2025' as const;
-const STOCK_LENGTH = 12;
+const STOCK_LENGTH = STOCK_BAR;
 /** A column's longitudinal bar the beam's bars stop inside of, m. */
 const COLUMN_BAR = 0.016;
 const step = (x: number) => Math.ceil(x / 0.05 - 1e-9) * 0.05;
@@ -40,6 +42,8 @@ export interface LineCode {
   memberSurplus?: true;
   /** ld; with the bars of the layer (`count` across `width`, m), by the code's general expression where it has one. */
   development(c: BeamContext, dia: number, top: boolean, h: number, layer?: BarLayer): number;
+  /** Whether a side bar `y` over the soffit of a member `h` deep is developed as a top one; more than 30 cm of fresh concrete under it (Table 25.4.2.5) when the code gives none here. */
+  poorAt?(h: number, y: number): boolean;
   /** ldh; of a top bar in a member `h` deep where the code's bond reads the casting position. */
   hooked(c: BeamContext, dia: number, top?: boolean, h?: number): number;
   /** A lap splice in tension: class B unless asked for class A (Table 25.5.2.1; another code its own rule). */
@@ -215,6 +219,8 @@ export interface LineLayout {
   cover: number;
   proposed: LineAdopted; adopted: LineAdopted; isAdopted: boolean; iterations: number;
   bars: LineBar[];
+  /** The bars on the side faces: torsion's that are not on the top and bottom ones, and a deep web's skin. */
+  sides?: LineSide[];
   /** Stirrups by zone; a zone set out from its end (`fromEnd`) or with its first stirrup at `first` holds a seismic end zone's spacing from the support face. */
   zones: Array<{ span: number; from: number; to: number; stirrups: Stirrups; first?: number; fromEnd?: boolean }>;
   /** Where each bar longer than a stock bar is lapped, the mark it belongs to, how many of its bars, the lap's length, m, and its class: half the bars a lap and a little apart from the other half where there are two or more. */
@@ -287,6 +293,8 @@ function commonDia(groups: BarGroup[][], fallback: number): number {
   return [...counts].sort((p, q) => q[1] - p[1] || q[0] - p[0])[0]?.[0] ?? fallback;
 }
 
+const markOf = (n: number): string => String.fromCharCode(65 + (n % 26)) + (n >= 26 ? String(Math.floor(n / 26)) : '');
+
 export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopted | undefined, fmt: Fmt, code: LineCode = CIRSOC_LINE): LineLayout {
   const c = beamContext(given);
   const dev = (_c: BeamContext, dia: number, top: boolean, h: number, layer?: BarLayer) => code.development(c, dia, top, h, layer);
@@ -340,18 +348,26 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const lays = (dia: number) => inTwo(sectionGroups(run, [of(dia)], width, c, c.stirrupDia), width);
     return of(near.find(lays) ?? dias.find(lays) ?? dias[dias.length - 1] ?? least);
   };
+  /** The bottom run as proposed and the area it answers, cm²: a run set in another bar answers the area, not the bars it was rounded to. */
+  let proposedRun: { bars: BarGroup; need: number } | null = null;
+  const inBar = (g: BarGroup, dia: number): BarGroup => {
+    const area = proposedRun?.bars.dia === g.dia && proposedRun.bars.count === g.count ? proposedRun.need : g.count * barArea(g.dia);
+    return { dia, count: Math.max(2, Math.ceil(area / barArea(dia) - 1e-9)) };
+  };
   const propose = (floor: { top: number; bottom: number }): LineAdopted => {
     // The rows' bottom requirement already includes §9.6.1.3's 4/3·As.
-    const minBottom = Math.min(Math.max(...spans.map((s) => code.minBottom(c, s.b, s.d, { demand: s.row.demand, sagging: true }))), Math.max(...sorted.map((r) => r.req.bottom)));
+    const minBottom = Math.min(Math.max(...spans.map((s) => code.minBottom(c, s.b, s.d, { demand: s.row.demand, sagging: true }) + torsionShare(s))), Math.max(...sorted.map((r) => r.req.bottom)));
     const seis = c.seismic ? { top: 0.25 * faceNeg, bottom: 0.5 * faceNeg } : { top: 0, bottom: 0 };
     const comp = sorted.reduce((m, r) => ({ top: Math.max(m.top, finite(r.req.compression?.top ?? 0)), bottom: Math.max(m.bottom, finite(r.req.compression?.bottom ?? 0)) }), { top: 0, bottom: 0 });
-    const aCb = Math.max(minBottom, bottomRunNeed(), seis.bottom, floor.bottom, comp.bottom);
+    const share = Math.max(0, ...spans.map(torsionShare)), held = (area: number) => (area > 0 ? area + share : share);
+    const aCb = Math.max(minBottom, bottomRunNeed(), seis.bottom, floor.bottom, held(comp.bottom));
     const narrowest = Math.min(...spans.map((s) => s.b));
     const runDia = longs.filter((d) => d >= botDia)
       .find((d) => Math.ceil(aCb / barArea(d) - 1e-9) <= RUN_BARS && inTwo([{ dia: d, count: Math.max(2, Math.ceil(aCb / barArea(d) - 1e-9)) }], narrowest)) ?? botDia;
     const bottom = { dia: runDia, count: Math.max(2, Math.ceil(aCb / barArea(runDia) - 1e-9)) };
+    proposedRun = { bars: bottom, need: aCb };
     const spanHog = Math.max(0, ...sorted.map((r) => reqAt(r, 'neg', 'span')));
-    const topNeed = Math.max(spanHog, negMax / 6, seis.top, floor.top, comp.top), hangers = Math.max(2, Math.ceil(topNeed / barArea(hanger) - 1e-9));
+    const topNeed = Math.max(spanHog, negMax / 6, seis.top, floor.top, held(comp.top)), hangers = Math.max(2, Math.ceil(topNeed / barArea(hanger) - 1e-9));
     const top = hangers <= 3 ? { dia: hanger, count: hangers } : { dia: topDia, count: Math.max(2, Math.ceil(topNeed / barArea(topDia) - 1e-9)) };
     const supportTop = supports.map((_, j) => {
       const left = j > 0 ? reqAt(sorted[j - 1]!, 'neg', 'end') : 0, right = j < sorted.length ? reqAt(sorted[j]!, 'neg', 'start') : 0;
@@ -395,7 +411,13 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   };
 
   const capQueries = (qs: LineQuery[]) => code.moments(c, qs);
-  const query = (s: Span, tension: BarGroup[], compression: BarGroup[], sd: number, sagging: boolean, nc = 0): LineQuery => ({ demand: s.row.demand, tension, compression, sd, sagging, nc });
+  const shearQuery = (s: Span, tension: BarGroup[], compression: BarGroup[], sd: number, sagging: boolean, nc = 0): LineQuery => ({ demand: s.row.demand, tension, compression, sd, sagging, nc });
+  /** What torsion takes of each face of a span, cm²: flexure does not count on it. */
+  const torsionShare = (s: Span) => torsionOnFace(s.row.proposed.torsionLong);
+  const query = (s: Span, tension: BarGroup[], compression: BarGroup[], sd: number, sagging: boolean, nc = 0): LineQuery => {
+    const share = torsionShare(s);
+    return shearQuery(s, lessArea(tension, share), lessArea(compression, share), sd, sagging, nc);
+  };
   const axialOver = (s: Span, from: number, to: number) => Math.min(0, ...(s.row.demand.env ?? []).filter((e) => e.x >= from - 1e-6 && e.x <= to + 1e-6).map((e) => e.nV ?? 0));
   const faceS = line[0] ?? 0, faceE = total - (line[line.length - 1] ?? 0);
   const endOfLine = (i: 0 | 1) => (i === 0 ? endStart : endEnd);
@@ -450,7 +472,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const adjacent = cutoffStations(env, x), ext = code.cutExtension?.(c, dia, face === 'top', s.h, s.d) ?? Math.max(s.d, 12 * dia / 1000);
     if (!adjacent.length) return { legality: 'illegal' as const, ok: false };
     const capacity = (e: typeof adjacent[number]) => Math.min(...(['top', 'bottom'] as const).map(f =>
-      code.shear(c, query(s, local(e.x)[f], local(e.x)[f === 'top' ? 'bottom' : 'top'], st.dia, f === 'bottom', e.nV ?? 0), st).design));
+      code.shear(c, shearQuery(s, local(e.x)[f], local(e.x)[f === 'top' ? 'bottom' : 'top'], st.dia, f === 'bottom', e.nV ?? 0), st).design));
     const sag = face === 'bottom';
     const inward = env.map((e) => {
       const cont = capQueries([query(s, local(e.x)[face], local(e.x)[sag ? 'top' : 'bottom'], st.dia, sag, sag ? e.nPos ?? 0 : e.nNeg ?? 0)])[0] ?? 0;
@@ -499,7 +521,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       return ld <= reach + 1e-6 ? { ld, reach, la } : null;
     };
     let mark = 0;
-    const next = () => String.fromCharCode(65 + (mark++ % 26)) + (mark > 26 ? String(Math.floor((mark - 1) / 26)) : '');
+    const next = () => markOf(mark++);
     /** Hooks turn toward the joint's mid-depth (R18.8.5; the course's end support): top bars down, bottom bars up, their tail held to the beam's depth (`tailFor`). */
     const turnOf = (face: 'top' | 'bottom'): 1 | -1 => (face === 'top' ? -1 : 1);
     const add = (face: 'top' | 'bottom', kind: LineBar['kind'], g: BarGroup, from: number, to: number, hooksAsked: [boolean, boolean], bent?: { shape: BarShape; runs: LineBar['runs'] }, at?: number[]) => {
@@ -797,13 +819,14 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       return i % 2 === 0 ? query(s, tension, top, sd, true, p.nPos) : query(s, tension, bot, sd, false, p.nNeg);
     })));
     const route = code.memberSurplus && spans.every(s => s.row.demand.env?.length && !s.row.demand.missing?.length)
-      ? memberMinimumRoute(at.flatMap(({ bot, top }, n) => [groupsArea(bot) >= (4 / 3) * req[2 * n]!, groupsArea(top) >= (4 / 3) * req[2 * n + 1]!]))
+      ? memberMinimumRoute(at.flatMap(({ s, bot, top }, n) => [[bot, req[2 * n]!] as const, [top, req[2 * n + 1]!] as const].map(([g, need]) => ((share) => groupsArea(g) - share >= (4 / 3) * (need - share))(need > 0 ? torsionShare(s) : 0))))
       : 'ordinary';
     return at.map(({ p, s, sd }, n) => {
       const face = (side: 'top' | 'bottom', strength: number) => {
         const steel = bars.filter(b => barActsAt(b, side, p.xl)).map(b => b.bars);
         const depth = s.h - faceLayout(steel, s.b, c.cover, sd).centroidFromFace;
-        return { provided: groupsArea(steel), strength, withMin: withMinimum(strength, code.minBottom(c, s.b, depth, { demand: s.row.demand, sagging: side === 'bottom' }), route) };
+        const share = torsionShare(s), flexure = Math.max(0, strength - share);
+        return { provided: groupsArea(steel), strength: flexure + share, withMin: withMinimum(flexure, code.minBottom(c, s.b, depth, { demand: s.row.demand, sagging: side === 'bottom' }), route) + share };
       };
       return { x: p.xl, bottom: face('bottom', req[2 * n]!), top: face('top', req[2 * n + 1]!) };
     });
@@ -1079,7 +1102,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       };
       const anchoring = (from: LineAdopted): LineAdopted => {
         const next: LineAdopted = JSON.parse(JSON.stringify(from)), last = next.supportTop.length - 1;
-        next.bottom = shrink(next.bottom)!; next.top = shrink(next.top)!;
+        next.bottom = best && !fits(next.bottom.dia) ? inBar(next.bottom, best) : next.bottom; next.top = shrink(next.top)!;
         next.supportTop[0] = shrink(next.supportTop[0])!; next.supportTop[last] = shrink(next.supportTop[last])!;
         if (next.bent?.length) { next.bent[0] = shrink(next.bent[0])!; next.bent[next.bent.length - 1] = shrink(next.bent[next.bent.length - 1])!; }
         return next;
@@ -1103,7 +1126,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       let found = false;
       for (const dia of [...c.diameters].filter((d) => d >= 10 && d < kept.proposed.bottom.dia).sort((p, q) => q - p)) {
         const next: LineAdopted = JSON.parse(JSON.stringify(kept.proposed));
-        next.bottom = { dia, count: Math.max(2, Math.ceil((kept.proposed.bottom.count * barArea(kept.proposed.bottom.dia)) / barArea(dia) - 1e-9)) };
+        next.bottom = inBar(kept.proposed.bottom, dia);
         proposed = next; bars = layout(proposed); env = verify(proposed, bars); iterate();
         if (piOk()) { found = true; break; }
       }
@@ -1254,7 +1277,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       mid.spacing = Math.min(mid.spacing, adopted ? Math.max(st.spacing, roundDown(limit)) : Math.max(floor, roundDown(limit)));
     }
     const nMid = axialOver(s, faceL + zone, faceR - zone);
-    while (mid.spacing > end.spacing + 1e-9 && code.shear(c, query(s, [a.bottom], [a.top], mid.dia, false, nMid), mid).design < vMid - 1e-6) mid = { ...mid, spacing: Math.max(end.spacing, mid.spacing - 0.025) };
+    while (mid.spacing > end.spacing + 1e-9 && code.shear(c, shearQuery(s, [a.bottom], [a.top], mid.dia, false, nMid), mid).design < vMid - 1e-6) mid = { ...mid, spacing: Math.max(end.spacing, mid.spacing - 0.025) };
     sa.stirrups = end;
     if (!adopted && a.stirrups) a.stirrups[k] = end;
     if (faceR - faceL - 2 * zone < 0.05) return [{ span: k, from: s.x0 + faceL, to: s.x0 + faceR, stirrups: end, first: SEISMIC_FIRST }];
@@ -1292,7 +1315,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const extra = lastCuts.some((x) => x.legality === 'extraStirrups' && x.x >= s.x0 - 1e-6 && x.x <= s.x0 + s.L + 1e-6);
     const tLimit = s.row.req.torsionNeglected ? Infinity : s.row.req.tuNeglect;
     if (extra || tLimit === undefined || sMid <= st.spacing + 1e-9 || !env1.length) return whole;
-    const phiVnMid = (e: (typeof env1)[number]) => code.shear(c, query(s, [a.bottom], [a.top], st.dia, false, e.nV ?? 0), { ...st, spacing: sMid }).design;
+    const phiVnMid = (e: (typeof env1)[number]) => code.shear(c, shearQuery(s, [a.bottom], [a.top], st.dia, false, e.nV ?? 0), { ...st, spacing: sMid }).design;
     const needs = (e: (typeof env1)[number]) => e.v > phiVnMid(e) + 1e-6 || (e.t ?? Infinity) > tLimit + 1e-6;
     const need = env1.filter(needs);
     const left = need.filter((e) => e.x < s.L / 2), right = need.filter((e) => e.x >= s.L / 2);
@@ -1324,7 +1347,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       return [...by].sort((p, q) => q[0] - p[0]).map(([dia, count]) => ({ dia, count }));
     };
     const tension = e.neg > e.pos ? 'top' : 'bottom';
-    const phiVn = z ? code.shear(c, query(s, at(tension), at(tension === 'top' ? 'bottom' : 'top'), z.stirrups.dia, false, e.nV ?? 0), z.stirrups).design : 0;
+    const phiVn = z ? code.shear(c, shearQuery(s, at(tension), at(tension === 'top' ? 'bottom' : 'top'), z.stirrups.dia, false, e.nV ?? 0), z.stirrups).design : 0;
     const [w0, w1] = shearWindow(s);
     return { x: xl, v: e.v, vPos: e.vPos ?? e.v, vNeg: e.vNeg ?? e.v, phiVn, checked: e.x >= w0 - 1e-6 && e.x <= w1 + 1e-6, span: k };
   }));
@@ -1408,7 +1431,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   });
   const splices = lastSplices;
   for (const cut of lastCuts) {
-    const touching = zones.filter(z => cut.x >= z.from && cut.x <= z.to);
+    const touching = zones.filter(z => cut.x >= z.from - 1e-6 && cut.x <= z.to + 1e-6);
     const results = touching.map(z => actualCut(cut, z.span, z.stirrups));
     const rank: CutoffLegality[] = ['notInTension', 'lowShear', 'doubleArea', 'extraStirrups', 'illegal'];
     cut.legality = results.length && results.every(r => r.ok) ? results.reduce((worst, r) => rank.indexOf(r.legality) > rank.indexOf(worst) ? r.legality : worst, 'notInTension' as CutoffLegality) : 'illegal';
@@ -1485,6 +1508,29 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     ...(splices.length || lastOverStock.length ? [check('rcSheets.v.lineSplices', !lastOverStock.length && seismicLapFits, { clause: code.text.clause.splices, ...(lastOverStock.length ? { demand: lastOverStock.map((x) => `${x.mark}: ${fmt(x.length)} m > ${fmt(STOCK_LENGTH, 0)} m`).join(' · ') } : {}), capacity: splices.map((sp) => `${sp.mark} ${sp.bars}× ${sp.face === 'top' ? '↑' : '↓'} x = ${fmt(sp.x)} m, ${fmt(sp.length * 100, 0)} cm (${sp.spliceClass})`).join(' · ') || '—' })] : []),
     ...(c.seismic && bars.some((b) => b.kind === 'bent') ? [check('rcSheets.v.lineSeismicBent', false, { clause: code.text.clause.seismicBent, demand: bars.filter((b) => b.kind === 'bent').map((b) => b.mark).join(', ') })] : []),
   ];
+  const sideHold = (k: number, i: 0 | 1): SideHold => {
+    const s = spans[k]!, next = spans[i === 0 ? k - 1 : k + 1], e = i === 0 ? endStart : endEnd;
+    const post = i === 0 ? s.row.demand.posts?.start : s.row.demand.posts?.end, half = next ? line[i === 0 ? k : k + 1] ?? 0 : e?.half ?? 0;
+    if (next && next.b >= s.b - 1e-6 && next.h >= s.h - 1e-6) return { reach: Infinity, across: 0 };
+    if (!next && e?.kind === 'free') return { reach: -c.cover, across: 0, free: true };
+    const wide = post ? (Math.abs(post.b - 2 * half) < Math.abs(post.h - 2 * half) ? post.h : post.b) : s.b;
+    return { reach: Math.max(0, 2 * half - inset(k)), across: !next && e?.kind === 'beam' ? Infinity : (Math.min(wide, s.b) + s.b) / 2 - inset(k) - c.cover };
+  };
+  const placedSides = lineSides(spans.map((s, k) => ({
+    b: s.b, h: s.h, from: s.x0 + (k === 0 && endStart?.kind === 'free' ? 0 : Math.min(line[k] ?? 0, s.L / 2)), to: s.x0 + s.L - (k === spans.length - 1 && endEnd?.kind === 'free' ? 0 : Math.min(line[k + 1] ?? 0, s.L / 2)),
+    cover: c.cover, stirrupDia: spanAdopted[k]!.stirrups.dia, bars: spanAdopted[k]!.torsionLong, stress: s.row.req.torsionNeglected ? 0 : sideStress(spanAdopted[k]!.torsionLong, webOf(s, c.cover, spanAdopted[k]!.stirrups.dia)), ends: [sideHold(k, 0), sideHold(k, 1)],
+  })), {
+    poor: code.poorAt ?? ((_h, y) => y > 0.3 + 1e-9), development: (dia, high, h) => dev(c, dia, high, h),
+    hook: (dia, high, i, reach, tail) => {
+      const need = anchorNeed(dia, high, endOfLine(i)), long = !code.alongBar && need > reach + 1e-9 && code.alongFallback ? dev(c, dia, high, hMax) : null;
+      return code.alongBar || long !== null ? { need: long ?? need, gives: alongReach(dia, reach, tail) } : { need, gives: reach };
+    },
+    tail: extensionOf, longTail: !!(code.alongBar || code.alongFallback), mandrel: mandrelOf, lap: (dia, high, h) => lapOf(c, dia, high, h),
+  }, ((n) => () => markOf(bars.length + n++))(0));
+  if (placedSides.short.length) verifications.push(((w) => check('rcSheets.v.sideAnchor', false, {
+    clause: code.text.clause.hooks, demand: `${w.mark} Ø${w.dia}: ${fmt(w.need * 100, 0)} cm`, capacity: `${fmt(w.gives * 100, 0)} cm`, ratio: w.need / Math.max(1e-6, w.gives),
+  }))(placedSides.short.reduce((w, x) => (x.need / Math.max(1e-6, x.gives) > w.need / Math.max(1e-6, w.gives) ? x : w))));
+  else if (placedSides.sides.some((x) => x.torsion)) verifications.push(check('rcSheets.v.sideAnchor', true, { clause: code.text.clause.hooks }));
   const ok = verifications.every((v) => v.ok);
   const steps: StepGroup[] = [
     {
@@ -1518,7 +1564,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     cover: c.cover,
     supportWidths: supports.map((_, j) => 2 * Math.max(spans[j - 1]?.row.demand.supportHalf?.end ?? 0, spans[j]?.row.demand.supportHalf?.start ?? 0)),
     posts: supports.map((_, j) => spans[j - 1]?.row.demand.posts?.end ?? spans[j]?.row.demand.posts?.start ?? null),
-    proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, bars, zones, splices, joined: lastJoined, hangers, cutoffs: lastCuts, ...(lastOwn.length ? { ownCuts: lastOwn } : {}), anchorage,
+    proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, bars, ...(placedSides.sides.length ? { sides: placedSides.sides } : {}), zones, splices, joined: lastJoined, hangers, cutoffs: lastCuts, ...(lastOwn.length ? { ownCuts: lastOwn } : {}), anchorage,
     envelope: env.map((e) => ({ x: e.xl, pos: e.pos, neg: e.neg, phiPos: e.phiPos, phiNeg: e.phiNeg })), shear, steel: lineSteel,
     ends: { from: Math.min(xFrom, ...bars.map((b) => b.from)), to: Math.max(xTo, ...bars.map((b) => b.to)), ...(endStart ? { start: endStart } : {}), ...(endEnd ? { end: endEnd } : {}) },
     spanAdopted, verifications, bentNotes: adopted ? adoptedBentNotes() : bentNotes, flexuralUtilization: worst, utilization: Math.max(0, ...verifications.map(v => v.ratio ?? 0)), status: ok ? (isGenerous(verifications) ? 'warn' : 'ok') : 'fail', steps,
