@@ -211,9 +211,9 @@ describe('an EC2 slab whose cracks cannot be read says what it needs', () => {
   });
 
   it('beside the cracks of a face that can be read, which still fail', () => {
-    const root: ServiceSpan = { ...service(60, 0, 'topX'), strip: { face: 'topX', reference: 'root' } };
+    const root: ServiceSpan = { ...service(75, 0, 'topX'), strip: { face: 'topX', reference: 'root' } };
     const thin = { bottomX: mesh(12, 0.1), bottomY: mesh(8, 0.25), topX: mesh(20, 0.3), topY: mesh(0, 0) };
-    const r = row(slab({ service: root, m: { bottomX: { value: 30 }, bottomY: { value: 0 }, topX: { value: 60 }, topY: { value: 0 } } }), ctx, thin, f);
+    const r = row(slab({ service: root, m: { bottomX: { value: 30 }, bottomY: { value: 0 }, topX: { value: 75 }, topY: { value: 0 } } }), ctx, thin, f);
     expect(failed(r)).toContain('rcSheets.ec2.v.crackNoService');
     expect(failed(r)).toContain('rcSheets.ec2.v.crack');
     expect(rowNeeds(r)).toBeNull();
