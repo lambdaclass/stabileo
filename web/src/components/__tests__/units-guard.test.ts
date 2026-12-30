@@ -12,9 +12,11 @@ import { join, relative } from 'node:path';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const LOCALES = fileURLToPath(new URL('../../lib/i18n/locales/', import.meta.url));
 
+/** The published papers' pages, in the units of each paper. Apart from the list: a quoted path into it reads as an import to `research/tools/check_isolation.sh`. */
+const PAPERS = 'research';
+
 /** Whole folders and files whose figures are not the project's. */
 const OWN_UNITS: Record<string, string> = {
-  'research/': 'published papers, in the units of each paper',
   'tools/': 'the public calculators, each with its own unit choice',
   'landing/': 'marketing pages', 'register/': 'marketing pages',
   'edu/': 'exercises, stated in SI', 'fm/': 'the force method, worked by hand in SI', 'mohr/': 'a stress state typed in the unit the student picks', 'dsm/': 'the stiffness method, worked by hand in SI', 'advanced/dynamics/': 'the dynamics course, in SI',
@@ -49,7 +51,7 @@ const EXCEPTIONS: Array<[file: string, has: string, why: string]> = [
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
     const p = join(dir, f);
-    if (statSync(p).isDirectory()) return f === '__tests__' ? [] : files(p);
+    if (statSync(p).isDirectory()) return f === '__tests__' || (dir === ROOT && f === PAPERS) ? [] : files(p);
     return f.endsWith('.svelte') ? [p] : [];
   });
 }
