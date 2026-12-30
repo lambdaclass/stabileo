@@ -9,6 +9,7 @@
  * faces and a footing on its sides. Steel members weigh A·L·ρ; bars weigh what their marks weigh,
  * shared equally among the elements a mark belongs to.
  */
+import { combinationsHold } from './combination-gaps.svelte';
 import { timberRegulation } from './timber-check';
 import { compositeRegulation } from './composite-check';
 import { modelStore } from './model.svelte';
@@ -306,7 +307,9 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
     const own = steelSheet?.get(id);
     const staleNote = stale?.ids.has(id) ? [stale.note] : [];
     if (!own && !v && !staleNote.length) continue;
-    elements.push({ id: `s${id}`, family: 'steel', name: elName(id, vertical(m.elements.get(id) ?? { nodeI: 0, nodeJ: 0 }) ? 'column' : 'beam'), ...(levelOfElement(id) ? { level: levelOfElement(id)! } : {}), data: memberData(id), rows: own?.rows ?? (v ? steelCheckRows(v) : []), notes: own?.notes ?? staleNote });
+    const holds = verificationStore.memberVerdict(id).holds.filter((h) => !own || h.kind === 'analysis').map((h) => holdText(h, tr));
+    const heldBy = [...new Set([...(own?.heldBy ?? []), ...holds])];
+    elements.push({ id: `s${id}`, family: 'steel', name: elName(id, vertical(m.elements.get(id) ?? { nodeI: 0, nodeJ: 0 }) ? 'column' : 'beam'), ...(levelOfElement(id) ? { level: levelOfElement(id)! } : {}), data: memberData(id), rows: own?.rows ?? (v ? steelCheckRows(v) : []), notes: own?.notes ?? staleNote, ...(heldBy.length ? { heldBy } : {}) });
   }
   const punchingBy = new Map<string, CheckRow[]>();
   for (const a of detailingStore.assemblies) for (const r of a.families ?? []) {
@@ -423,7 +426,7 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
     const id = Number((own ?? fx)?.[1]);
     if (!Number.isFinite(id) || !verificationStore.contextFor(id)) continue;
     const verdict = verificationStore.memberVerdict(id);
-    const holds = verdict.holds.filter((h) => own || h.kind === 'analysis');
+    const holds = verdict.holds.filter((h) => h.kind !== 'combinations' && (own || h.kind === 'analysis'));
     const held = holds.map((h) => holdText(h, tr));
     // A design read on results that have since changed is open, as the screen shows it: never «Cumple».
     if (verdict.status === 'stale') held.push(holdText({ key: 'verdict.hold.stale' }, tr));
@@ -435,6 +438,8 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
     }
     if (held.length) el.heldBy = held;
   }
+  const unproven = combinationsHold(tr);
+  if (unproven) for (const el of elements) if (el.rows.length) el.heldBy = [...(el.heldBy ?? []), tr('verdict.hold.combinations')];
 
   // ── Hypotheses
   const stiffBy = new Map<string, { label: string; a: number; iy: number; iz: number; j: number; count: number }>();
@@ -525,6 +530,7 @@ export function memoriaInput(tr: Tr, locale: string): MemoriaInput {
     ],
     hypotheses: { analysis, stiffness: [...stiffBy.values()], diaphragms, shells: [...shellBy.values()], supports: [...supBy.entries()].map(([kind, count]) => ({ kind: tr(`pro.${kind}`) === `pro.${kind}` ? kind : tr(`pro.${kind}`), count })) },
     actions: {
+      ...(unproven ? { unproven } : {}),
       cases: m.loadCases.map((c) => ({ name: c.name, type: c.type ?? '', loads: loadCount.get(c.id) ?? 0 })),
       combinations: m.combinations.map((c) => ({ name: c.name, expression: c.factors.map((f) => `${fmt2(f.factor)}·${caseName.get(f.caseId) ?? f.caseId}`).join(c.method === 'srss' ? ' ⊕ ' : ' + ') })),
       ...(designData().loadBasis ? { basis: designData().loadBasis! } : {}),

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import QuantityInput from '../../loads/QuantityInput.svelte';
   import { t } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import Wind716 from '../asce7-16/Wind716.svelte';
@@ -9,11 +10,6 @@
 
   const v = $derived(value ?? {});
   const set = (patch: Partial<PkWindInput>) => onchange({ ...v, ...patch });
-  const num = (e: Event): number | undefined => {
-    const s = (e.currentTarget as HTMLInputElement).value.trim().replace(',', '.');
-    const n = Number(s);
-    return s === '' || !Number.isFinite(n) ? undefined : n;
-  };
   const region = $derived(v.speedRegion ?? WIND_DEFAULTS.region);
   const refusal = $derived(windInputRefusal(v));
   const speed = $derived(refusal ? undefined : basicSpeed(v)?.v);
@@ -25,7 +21,7 @@
       <select value={region} onchange={(e) => set({ speedRegion: e.currentTarget.value as WindRegion })} data-testid="pk-wind-region">
         {#each WIND_REGIONS as r (r)}<option value={r}>{t(`loads.pk.wind.region.${r}`)}</option>{/each}
       </select></label>
-    <label class="al-field"><span class="al-label">V [m/s]</span>
-      <input type="number" min="0" step="0.1" value={region === 'site' ? (v.V ?? '') : (speed?.toFixed(1) ?? '')} disabled={region !== 'site'} oninput={(e) => set({ V: num(e) })} data-testid="pk-wind-speed" /></label>
+    <label class="al-field"><span class="al-label">V</span>
+      <QuantityInput nullable bind:value={() => region === 'site' ? (v.V ?? null) : (speed ?? null), (n) => set({ V: n ?? undefined })} quantity="speed" min={0} disabled={region !== 'site'} shown={1} testid="pk-wind-speed" wrap="al-unit-field" /></label>
   {/snippet}
 </Wind716>

@@ -7,21 +7,23 @@ import { nextTurn, pageDrawn } from '../utils/page-turn';
 import { bindSteelOfSheet } from './design-code-choice';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
-import { regulationsStore } from './regulations.svelte';
 import { verificationStore } from './verification.svelte';
 import type { SteelSeismicSystem } from '../model/steel-seismic';
 import { designData, patchOwnDesignData, setDesignData, storedDesignData } from './design-data';
 import { stationDemandBasis } from './active-results';
 import { runGlobalSolve } from '../engine/live-calc';
 import { writeProfile } from './steel-optimise.svelte';
-import { loadFamilyOf } from '../codes/families';
 import { buildSheetSteps, type SheetGroup, type SteelSheet } from '../steel-sheets/sheet';
 import { adoptProposals, applyUnify, fixFailing, type FixRun, type FixStage, type Pace } from '../steel-sheets/fix';
 import { DEFAULT_UNIFY, unifySteps, type UnifyCriteria, type UnifyPlan, type UnifyProgress } from '../steel-sheets/unify';
 import { proposalSteps, worstFirst, type Proposal } from '../steel-sheets/proposals';
 import { DEFAULT_CUT_SETTINGS, type CutSettings } from '../steel-sheets/cut-list';
 import { VERDICT_RANK, checkerFor, joinTrials, type CheckProgress, type ProposalCriteria, type Trial } from '../steel-sheets/checkers';
-import { STEEL_SHEET_CODE_LIST, STEEL_SHEET_CODES, type SteelSheetCode } from '../steel-sheets/codes';
+import type { SteelSheetCode } from '../steel-sheets/codes';
+import { steelSheetCode } from './steel-sheet-code';
+import { materialCheckState, runMaterialChecks } from './material-check.svelte';
+import { runSteelCheck } from './steel-check';
+import { rememberStability, runStability, stabilityDue } from './steel-demand-basis';
 import { familyByWeight } from '../engine/steel/profile-optimise';
 import { isEngineError, isEngineUnavailable } from '../engine/engine-unavailable';
 import { bracingWrites, pieceRuns, type BracingPatch } from '../steel-sheets/bracing';
@@ -29,18 +31,7 @@ import type { ProfileFamily, SteelProfile } from '../data/steel-profiles';
 import type { SteelTypicals, TypicalAngles, TypicalConnection } from '../engine/steel/typical-ends';
 import type { SteelRole } from '../steel-sheets/groups';
 
-const FROM_FOREIGN: Record<string, SteelSheetCode> = { cirsoc: 'cirsoc301-2018', aisc360: 'aisc360-22', ec3: 'en1993-1-1', 'ec3-uk': 'en1993-1-1' };
-const FROM_FAMILY: Record<string, SteelSheetCode> = { cirsoc: 'cirsoc301-2018', eurocode: 'en1993-1-1', uk: 'en1993-1-1', 'aci-aisc': 'aisc360-22', colombia: 'nsr10-f2', india: 'is800-2007', brazil: 'nbr8800-2024', peru: 'e090-2006', chile: 'nch427-2016', mexico: 'ntc-acero-2023', bangladesh: 'bnbc2020-steel', ecuador: 'nec15-steel', turkey: 'cythye-2018', indonesia: 'sni1729-2020' };
-
-/** The project's own choice, else the steel code it designs to, else the steel code of its regulations, else the family of its load codes, else CIRSOC 301. */
-export function steelSheetCode(): SteelSheetCode {
-  const d = designData();
-  const own = d.steelSheets?.code;
-  if (own && STEEL_SHEET_CODES[own]) return own;
-  const bound = (regulationsStore.roles as { steel?: { adapterId?: string | null } } | undefined)?.steel?.adapterId;
-  const fromRole = STEEL_SHEET_CODE_LIST.find((c) => STEEL_SHEET_CODES[c].adapterId === bound);
-  return FROM_FOREIGN[d.foreignCodes?.steel ?? ''] ?? fromRole ?? FROM_FAMILY[loadFamilyOf(regulationsStore.roles as never) ?? ''] ?? 'cirsoc301-2018';
-}
+export { steelSheetCode };
 
 export type SheetError = 'steelSheet.error.needSolve' | 'steelSheet.error.solveFailed' | 'steelSheet.error.stopped' | 'engine.unavailable' | 'steelSheet.error.engine' | NonNullable<ReturnType<typeof stationDemandBasis>['withheld']>;
 
@@ -90,6 +81,13 @@ export async function solveAsCalculate(): Promise<boolean> {
   const o = await runGlobalSolve();
   return o.ok && !!resultsStore.results3D && !stationDemandBasis().withheld;
 }
+
+/** What was checked before a stability analysis is read again on what it found. */
+export function rereadOnStability(): void {
+  if (verificationStore.steelMap.size) runSteelCheck();
+  if (materialCheckState.results.size) runMaterialChecks();
+}
+
 /** How long a run the user asked for works between two frames, ms: short enough that the page still answers. */
 const WORK_MS = 50;
 
@@ -250,6 +248,7 @@ function createSteelSheets() {
   const stopProposals = () => { proposalRun++; proposing = null; };
   /** Take a correction run's result as the sheet on screen; an engine refusal is shown, not thrown. */
   async function finish(run: () => Promise<FixRun>): Promise<void> {
+    await stabilityAgain();
     const limits = limitsNow();
     const r = await run();
     fix = r;
@@ -329,11 +328,26 @@ function createSteelSheets() {
     }
   }
 
+  /** Where the stability analysis the steel is checked with is due, it is run before the sheet is read. */
+  async function stabilityAgain(): Promise<void> {
+    if (!stabilityDue()) return rememberStability();
+    await runStability();
+    rereadOnStability();
+  }
+  /** The solve of a run that writes profiles: each round reads the stability analysis of the profiles it wrote. */
+  async function solveRound(): Promise<boolean> {
+    if (!(await solveAsCalculate())) return false;
+    await stabilityAgain();
+    return true;
+  }
+
   /** Check every steel member against the results on screen, a slice at a time. */
   async function check(pace: Pace): Promise<void> {
     if (!resultsStore.results3D) { error = 'steelSheet.error.needSolve'; return; }
     const withheld = stationDemandBasis().withheld;
     if (withheld) { error = withheld; return; }
+    if (stabilityDue()) await pace.at('solving', 0);
+    await stabilityAgain();
     await pace.at('checking', 0);
     const limits = limitsNow();
     const next = await pace.run(buildSheetSteps(steelSheetCode()));
@@ -407,7 +421,7 @@ function createSteelSheets() {
           await pace.at('solving', 0);
           if (!(await solveAsCalculate())) { error = 'steelSheet.error.solveFailed'; return; }
         }
-        await finish(() => fixFailing(steelSheetCode(), solveAsCalculate, undefined, proposalCriteria(), pace));
+        await finish(() => fixFailing(steelSheetCode(), solveRound, undefined, proposalCriteria(), pace));
       });
     },
 
@@ -419,7 +433,7 @@ function createSteelSheets() {
           await pace.at('solving', 0);
           if (!(await solveAsCalculate())) { error = 'steelSheet.error.solveFailed'; return; }
         }
-        await finish(() => adoptProposals(steelSheetCode(), solveAsCalculate, wanted, undefined, proposalCriteria(), pace));
+        await finish(() => adoptProposals(steelSheetCode(), solveRound, wanted, undefined, proposalCriteria(), pace));
       });
     },
 
@@ -438,7 +452,7 @@ function createSteelSheets() {
         else if (!proposals.has(k) && failing.has(k)) wanted.set(k, null);
       }
       if (wanted.size === 0 || !fresh() || busy) return;
-      await paced({ rounds: true, edits: true }, (pace) => finish(() => adoptProposals(steelSheetCode(), solveAsCalculate, wanted, undefined, proposalCriteria(), pace)));
+      await paced({ rounds: true, edits: true }, (pace) => finish(() => adoptProposals(steelSheetCode(), solveRound, wanted, undefined, proposalCriteria(), pace)));
     },
 
     /**
@@ -502,7 +516,7 @@ function createSteelSheets() {
       await paced({ rounds: true, edits: true }, async (pace) => {
         unifyRun++;
         unify = null;
-        await finish(() => applyUnify(plan.code, solveAsCalculate, plan, undefined, proposalCriteria(), pace));
+        await finish(() => applyUnify(plan.code, solveRound, plan, undefined, proposalCriteria(), pace));
       });
     },
 

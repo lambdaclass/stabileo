@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { fmtAt, unitQ } from '../../../lib/store/display-units.svelte';
   /** A pressure against height, drawn: height up, pressure to the right, the points marked. */
-  interface Props { points: ReadonlyArray<readonly [number, number]>; unit?: string }
-  let { points, unit = 'kPa' }: Props = $props();
+  interface Props { points: ReadonlyArray<readonly [number, number]> }
+  let { points }: Props = $props();
   const W = 220, H = 140, P = 22;
   const view = $derived.by(() => {
     const zs = points.map(([z]) => z), ps = points.map(([, p]) => p);
@@ -16,8 +17,8 @@
   <line x1={P} y1={P} x2={P} y2={H - P} class="pc-axis" />
   <path d={view.path} class="pc-line" />
   {#each view.dots as [cx, cy], i (i)}<circle {cx} {cy} r="2.5" class="pc-dot" />{/each}
-  <text x={W - P} y={H - 6} class="pc-t" text-anchor="end">{view.pMax.toFixed(2)} {unit}</text>
-  <text x={4} y={P - 6} class="pc-t">{view.zMax.toFixed(1)} m</text>
+  <text x={W - P} y={H - 6} class="pc-t" text-anchor="end">{fmtAt(view.pMax, 'areaLoad', 2)} {unitQ('areaLoad')}</text>
+  <text x={4} y={P - 6} class="pc-t">{fmtAt(view.zMax, 'length', 1)} {unitQ('length')}</text>
 </svg>
 
 <style>

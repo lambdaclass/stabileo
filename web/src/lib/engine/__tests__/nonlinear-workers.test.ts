@@ -112,9 +112,9 @@ it.each(['sequential', 'worker', 'fallback'] as const)('ignores factored empty c
   beam('cable');
   const model = md();
   model.analysis = { ...model.analysis, combinationMethod: 'superpose' };
-  const cases = modelStore.model.loadCases;
   const [combo] = modelStore.model.combinations;
   const empty = modelStore.addLoadCase('Empty', 'L');
+  const cases = modelStore.model.loadCases;
   if (entry === 'fallback') setWorkerFactoryForTests(null);
   const solve = entry === 'sequential' ? solveCombinations3D : solveCombinations3DParallel;
   const baseline = await solve(model, cases, [combo!]);

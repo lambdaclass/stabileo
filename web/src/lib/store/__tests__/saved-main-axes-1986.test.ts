@@ -39,8 +39,9 @@ it.each([false, true])('#1986 saved projects match exact origin/main inputs and 
       axesStore.reset();
       const savedProject = readFileSync(new URL(`./fixtures/pre-axes-${name}.ded.json`, import.meta.url), 'utf8');
       for (const c of choices) {
-        axesStore.choice = c;
         expect(deserializeProject(savedProject)).toBe(true);
+        expect(axesStore.choice, 'a file that states no axes opens in the person\'s own').toEqual(DEFAULT_AXES);
+        axesStore.choice = c;
         expect(axesStore.choice).toEqual(enabled ? c : DEFAULT_AXES);
         const input = mode === '2d' ? modelStore.buildSolverInput(false)! : modelStore.buildSolverInput3D(false)!;
         expect(input).not.toBeNull();

@@ -157,7 +157,7 @@ const body: PostBody = {
       "k": "embed",
       "mode": "pro",
       "query": "example=rc-beam-flexure&proTab=rcSheets",
-      "label": "La trave in Stabileo PRO, in \"Schede calcestruzzo\". Premi \"Calcola\", torna a \"Schede calcestruzzo\" e premi \"Progetta l’armatura\". In \"Travi\" compaiono le barre scelte, il rapporto tra sollecitazione e resistenza e la verifica determinante. Cambia il carico e ripeti il calcolo. Le schede calcestruzzo sono in fase di prova: verifica i risultati in modo indipendente."
+      "label": "La trave in Stabileo PRO, in \"Schede calcestruzzo\". Premi \"Calcola\", torna a \"Calcestruzzo\", in \"Schede\", e premi \"Progetta l’armatura\". In \"Travi\" compaiono le barre scelte, il rapporto tra sollecitazione e resistenza e la verifica determinante. Cambia il carico e ripeti il calcolo. Le schede calcestruzzo sono in fase di prova: verifica i risultati in modo indipendente."
     },
     {
       "k": "h",

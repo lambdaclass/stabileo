@@ -2,7 +2,7 @@
  * Dragging an Explore slider changes the diagram on screen as it goes: no frame between two steps
  * draws the structure without it, and the last frame is the solve of the last value.
  */
-import { test, expect } from './fixtures';
+import { test, expect, chooseUnits } from './fixtures';
 import { openAdvancedFunction } from './advanced-panel';
 
 test.describe('@slow explore live', () => {
@@ -573,7 +573,7 @@ test('@slow #1927 both envelope branches are labelled on hover and click', async
   await page.mouse.move(midpoint.x + 3, midpoint.y - 41);
   await check();
   await page.getByTestId('rb-settings').click();
-  await page.getByTestId('cfg-units').selectOption('MKS');
+  await chooseUnits(page, 'MKS', 'cfg-units');
   await expect.poll(() => labels.evaluate(values => [...values].filter(label => label.endsWith(' tf·m')).sort()))
     .toEqual([expect.stringMatching(/^M Max = 1[.,]02/), expect.stringMatching(/^M Min = -2[.,]04/)]);
 

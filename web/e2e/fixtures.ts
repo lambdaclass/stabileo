@@ -998,3 +998,19 @@ export async function showLoadList(page: Page): Promise<void> {
 export async function showLoadDefine(page: Page): Promise<void> {
   await page.getByTestId('loads-view-define').click();
 }
+
+/** The project's units, chosen on their page of the project's properties, opened with `open` (the button that leads there from where the test stands). */
+export async function chooseUnits(page: Page, system: 'SI' | 'SImm' | 'MKS' | 'Imperial', open: string): Promise<void> {
+  await page.getByTestId(open).click();
+  await page.locator('label', { has: page.getByTestId(`pu-system-${system}`) }).click();
+  await expect(page.getByTestId(`pu-system-${system}`)).toBeChecked();
+  await page.getByTestId('project-settings-close').click();
+  await expect(page.getByTestId('project-settings')).toHaveCount(0);
+}
+
+/** Leave the reinforcement sheets alone on screen, with the side views folded away. */
+export async function foldSideViews(page: Page): Promise<void> {
+  const side = page.getByTestId('rc-side-panes');
+  if (await side.count()) await page.getByTestId('rc-sheets-workspace').getByRole('separator').dblclick();
+  await expect(side).toHaveCount(0);
+}

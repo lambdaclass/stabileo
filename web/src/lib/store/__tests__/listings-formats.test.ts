@@ -18,6 +18,8 @@ import { toAoa, cellText } from '../../listings/listing';
 import type { StructuralGrid } from '../../model/grid';
 import * as wasmSolver from '../../engine/wasm-solver';
 import { stateSuiteLateral } from './suite-lateral';
+import { projectSetup } from '../project-setup.svelte';
+import { OTHER_CHOICES, worth } from '../../utils/__tests__/reference-units';
 
 beforeAll(async () => {
   await new Promise((r) => setTimeout(r, 0));
@@ -52,7 +54,11 @@ function project() {
 const unesc = (s: string) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 /** A text as the PDF writes it for Helvetica: the WinAnsi code page (`to-pdf.ts`), anything else as «?». */
 const WIN: Record<string, string> = { '—': '\x97', '–': '\x96', '…': '\x85', '€': '\x80', '•': '\x95', '’': '\x92' };
-const ansi = (s: string) => [...s].map((c) => WIN[c] ?? (c.charCodeAt(0) < 256 ? c : '?')).join('');
+const SYMBOL_FONT: Record<string, string> = { a: 'α', b: 'β', d: 'δ', e: 'ε', f: 'φ', g: 'γ', l: 'λ', m: 'μ', n: 'ν', r: 'ρ', s: 'σ', t: 'τ', D: 'Δ', S: 'Σ', '\xa3': '≤', '\xb3': '≥', '\xd6': '√', '\xae': '→' };
+const LATIN = Object.fromEntries(Object.entries(WIN).map(([c, b]) => [b, c]));
+/** The texts a page shows, each as its reader sees it: one text may change of font halfway, for a Greek letter. */
+const shown = (pdf: string) => new Set([...pdf.matchAll(/(?:\/F[12] [\d.]+ Tf \((?:\\.|[^\\)])*\) Tj ?)+/g)].map((m) => [...m[0].matchAll(/\/F([12]) [\d.]+ Tf \(((?:\\.|[^\\)])*)\) Tj/g)]
+  .map(([, font, bytes]) => [...bytes!.replace(/\\([\\()])/g, '$1')].map((b) => (font === '2' ? SYMBOL_FONT[b] : LATIN[b] ?? b)).join('')).join('')));
 
 function csvRows(csv: string): string[][] {
   return csv.trim().split('\r\n').map((line) => {
@@ -85,8 +91,8 @@ describe('each listing in each format, with the same content', () => {
       expect(csvRows((await listingBytes(id, 'csv', 'es')) as string), `${id} csv`).toEqual(aoa);
       // PDF: every cell's text is on its pages.
       const pdf = Buffer.from((await listingBytes(id, 'pdf', 'es')) as Uint8Array).toString('latin1');
-      const texts = new Set([...pdf.matchAll(/\(((?:\\.|[^\\)])*)\) Tj/g)].map((m) => m[1]!.replace(/\\([\\()])/g, '$1')));
-      for (const c of aoa.flat()) if (c) expect(texts.has(ansi(c)), `${id} pdf «${c}»`).toBe(true);
+      const texts = shown(pdf);
+      for (const c of aoa.flat()) if (c) expect(texts.has(c.replaceAll('−', '–').replaceAll('\u202f', '\xa0')), `${id} pdf «${c}»`).toBe(true);
       // XLSX: numbers as numbers (at the column's digits), texts as written.
       const wb = XLSX.read((await listingBytes(id, 'xlsx', 'es')) as Uint8Array, { type: 'array' });
       const back = XLSX.utils.sheet_to_json<Array<string | number>>(wb.Sheets[wb.SheetNames[0]!]!, { header: 1, raw: true, defval: '' });
@@ -113,6 +119,36 @@ describe('each listing in each format, with the same content', () => {
     const b = listing('beams', 'es');
     expect(b.columns.map((c) => c.key)).toEqual(['member', 'check', 'ratio', 'article']);
     expect(b.rows.every((r) => String(r.check).includes('Shear'))).toBe(true);
+  });
+});
+
+describe('the listings in the project\'s units', () => {
+  it('say the same quantities, each by the unit of its column or its row, with bars in mm and mass in kg', () => {
+    project();
+    const UNITS = /^(m|m²|m³|kN|kN·m)$/, si = new Map(LISTING_IDS.map((id) => [id, listing(id, 'es')]));
+    let compared = 0;
+    try {
+      for (const c of OTHER_CHOICES) {
+        projectSetup.setUnits(c);
+        for (const [id, want] of si) {
+          const own = listing(id, 'es'), rowUnits = id === 'quantities';
+          expect(own.columns.map((x) => x.key), id).toEqual(want.columns.map((x) => x.key));
+          want.columns.forEach((col, j) => {
+            const mine = own.columns[j]!, measured = !!col.unit && UNITS.test(col.unit);
+            if (!measured && col.key !== 'index') expect(mine.unit, `${id} ${col.key}`).toBe(col.unit);
+            want.rows.forEach((row, i) => {
+              const v = row[col.key], got = own.rows[i]![col.key];
+              if (typeof v !== 'number') return;
+              const byRow = rowUnits && String(row.unit) !== 'kg' ? worth(String(own.rows[i]!.unit)) : 1, floor = worth(own.columns.find((x) => x.key === 'index')?.unit?.includes('ft²') ? 'ft²' : 'm²');
+              const factor = measured ? worth(mine.unit!) : !rowUnits ? 1 : col.key === 'index' ? byRow / floor : byRow;
+              expect(Math.abs((got as number) * factor - v * (measured ? worth(col.unit!) : 1)), `${id} ${col.key} in ${JSON.stringify(c)}: ${got} ${mine.unit} for ${v} ${col.unit}`).toBeLessThanOrEqual(1e-9 * Math.abs(v) + 1e-12);
+              compared++;
+            });
+          });
+        }
+      }
+    } finally { projectSetup.setUnits({ system: 'SI' }); }
+    expect(compared).toBeGreaterThan(500);
   });
 });
 

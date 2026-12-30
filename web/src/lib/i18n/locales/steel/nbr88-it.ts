@@ -48,6 +48,8 @@ export default nbr88Texts({
   swayLarge: "Grande spostabilità: u₂/u₁ = {r}, oltre 1,40; rigidezza all'80 % e forze nozionali in ogni combinazione. La norma chiede un'analisi rigorosa, o questa a giudizio del progettista.",
   stabUsed: "La verifica legge queste sollecitazioni.",
   stabNone: "La verifica legge l'analisi corrente, senza le forze nozionali del 4.10.7.",
+  stabUnstable: "Una combinazione non ha equilibrio del secondo ordine (NBR 8800, 4.10): non ci sono sollecitazioni con cui verificare.",
+  stabAgain: "L'acciaio di questo progetto si verifica con l'analisi di stabilità della NBR 8800 (4.10), e non ce n'è una del modello nello stato attuale. Verifica il foglio dell'acciaio per eseguirla.",
   crippling: 'Imbozzamento localizzato dell’anima del pilastro',
   webBuckling: 'Instabilità per compressione dell’anima del pilastro',
   baseFriction: 'Attrito sotto la piastra',

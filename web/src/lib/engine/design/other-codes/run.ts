@@ -10,7 +10,8 @@ import { ConcurrentDemand } from '../../concurrent-demand';
  * be safe, and wrong.
  */
 import { computeStationDemands } from '../../verification-service';
-import { steelLengths, steelRuns } from '../../steel/flange-bracing';
+import { firstOrderOf } from './sway';
+import { steelLengthsOnLocalZ, steelRuns } from '../../steel/flange-bracing';
 import { memberEndsFor } from '../../steel/tension-connection';
 import { withTypicalEnds } from '../../steel/typical-ends';
 import type { AnalysisResults3D } from '../../types-3d';
@@ -19,6 +20,11 @@ import { classifyElement } from '../../codes/argentina/cirsoc201';
 import { gov, type CheckReading, type MemberContext, type OtherCode, type OtherCodeRow, type OtherCodeRun, type StationTuple, type MemberCertificate, type StationBound3D, type DemandBound } from './types';
 import type { CertifiedMemberCheck } from '../../certificate-types';
 import { isDesignedMember, maskDemands } from '../behaviour-demands';
+import { axesOf } from '../design-spans';
+import { standingOf, standStations } from '../standing-beams';
+import { extractGoverningDemands } from '../../station-design-forces';
+import { materialFamilyOf } from '../../steel/material-family';
+import { catalogueGradeFamily } from '../../steel/grade-family';
 import { isEngineUnavailable, engineFailureText } from '../../engine-unavailable';
 
 export interface RunModel {
@@ -53,9 +59,10 @@ export function memberContexts(
 ): MemberContext[] {
   const want = ids ? new Set(ids) : null;
   const scoped = want ? { ...model, elements: new Map([...model.elements].filter(([id]) => want.has(id))) } : model;
-  const { demands } = computeStationDemands(perCombo, combinations, scoped as never);
-  const lengths = steelLengths(model as never);
+  const { demands, stations } = computeStationDemands(perCombo, combinations, scoped as never);
+  const lengths = steelLengthsOnLocalZ(model as never);
   const runs = steelRuns(model as never);
+  const firstOrder = firstOrderOf(perCombo.values(), model, (id) => lengths.get(id)?.chain);
   const out: MemberContext[] = [];
   const built = new Map<number, MemberContext | null>();
   const make = (id: number, raw: (Parameters<typeof maskDemands>[0] & { expectedCombinationIds?: readonly number[]; stationTs?: readonly number[] }) | undefined, report: boolean): MemberContext | null => {
@@ -67,15 +74,17 @@ export function memberContexts(
       : !raw ? 'otherCodes.skip.noDemand' : null;
     if (reasonKey) { if (report) opts.omitted?.push({ elementId: id, reasonKey }); return null; }
     if (!section || !material || !raw) return null;
-    // Design follows the member's behaviour, as the CIRSOC check does.
-    const d = maskDemands(raw, behaviour);
-    // The axial force the behaviour excludes, as `maskDemands` reads it, left out of the tuples too.
-    const tuples: StationTuple[] = [...(d.concurrent ?? [])];
-    const len = lengths.get(id);
     const a = model.nodes.get(e.nodeI), b = model.nodes.get(e.nodeJ);
     const kind = a && b
       ? classifyElement(a.x, a.y, a.z ?? 0, b.x, b.y, b.z ?? 0, section.b, section.h)
       : 'beam';
+    // Design follows the member's behaviour, as the CIRSOC check does.
+    const own = kind === 'beam' && ['concrete', 'unknown'].includes(materialFamilyOf(material as never, catalogueGradeFamily).family) ? stations.get(id) : undefined;
+    const standing = own && standStations(own, standingOf(axesOf(model, id), false));
+    const d = maskDemands(standing === own ? raw : extractGoverningDemands(standing!), behaviour);
+    // The axial force the behaviour excludes, as `maskDemands` reads it, left out of the tuples too.
+    const tuples: StationTuple[] = [...(d.concurrent ?? [])];
+    const len = lengths.get(id);
     const run = runs.get(id);
     return {
       elementId: id, element: e, section, material, kind,
@@ -88,6 +97,7 @@ export function memberContexts(
         ...(e.kWeak !== undefined ? { kWeak: e.kWeak } : {}),
       }),
       demands: d.demands,
+      ...(firstOrder ? { firstOrder } : {}),
       tuples,
       expectedCombinationIds: raw.expectedCombinationIds, stationTs: raw.stationTs,
       tensionEnds: withTypicalEnds(id, memberEndsFor(id, model as never, len?.chain), model as never),
@@ -146,6 +156,13 @@ const CHUNK = 48;
  * with that demand's force row. One call per phase (the governing demands, then each chunk of
  * tuples) carries every member's pairs.
  */
+/** The gap no change of section closes: the forces are first-order. */
+export const FIRST_ORDER_GAP = 'otherCodes.refuse.firstOrderMoments';
+
+/** Nothing in steel passes on first-order moments the engine flags, but for the ones the code amplifies itself; concrete adds its own second-order moments. */
+const gapsOf = (code: OtherCode, ctx: MemberContext, own: readonly string[] = []): string[] =>
+  (ctx.firstOrder && code.family !== 'concrete' && !(ctx.firstOrder === 'member' && code.amplifiesMember) ? [...own, FIRST_ORDER_GAP] : [...own]);
+
 export function runOtherCode(code: OtherCode, contexts: MemberContext[], opts: RunOptions = {}): OtherCodeRun {
   return runCompleteOtherCode(code, completeMemberCases(completeMemberDemands(contexts, opts.memberIds)), opts);
 }
@@ -164,7 +181,7 @@ function runCompleteOtherCode(code: OtherCode, complete: CompleteMemberContexts,
     const governing = converted.filter(r => r.governing).map(r => r.demand);
     const seen = new Set(governing.map(d => `${d.comboId}|${d.stationT}`));
     const rest = converted.filter(r => !r.governing).map(r => r.demand).filter(d => { const k = `${d.comboId}|${d.stationT}`; if (seen.has(k)) return false; seen.add(k); return true; });
-    ready.push({ ctx, data: m.data, flags: m.unevaluated ?? [], list: [...governing, ...rest] });
+    ready.push({ ctx, data: m.data, flags: gapsOf(code, ctx, m.unevaluated), list: [...governing, ...rest] });
   }
   /*
    * The member's reading is its worst ratio, and it carries every check the engine left out at
@@ -286,7 +303,7 @@ async function certifyCompleteOtherCode(
   for (const ctx of contexts) {
     const m = code.member(ctx);
     if ('skip' in m || ctx.demands.length === 0) continue;
-    if ((m.unevaluated ?? []).length > 0) { refuse(ctx.elementId, 'otherCodes.cert.partial'); continue; }
+    if (gapsOf(code, ctx, m.unevaluated).length > 0) { refuse(ctx.elementId, 'otherCodes.cert.partial'); continue; }
     ready.push({ ctx, data: m.data, all: ConcurrentDemand.fromCompleteTuples(byMember.get(ctx)!.forMembers([ctx.elementId])).values.map(r => r.demand) });
   }
   const rounds = ready.reduce((n, r) => Math.max(n, r.all.length), 0);

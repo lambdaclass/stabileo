@@ -1,3 +1,4 @@
+import { composedUnit } from '../utils/unit-atoms';
 import { yieldExceedsUltimate } from '../material/strength-limit';
 import { globalAxes } from '../features';
 import { catalogueGradeFamily } from '../model/grade-family';
@@ -86,7 +87,7 @@ const UNIT_FACTORS: Record<string, Record<string, number>> = {
   rad: { rad: 1, '°': Math.PI / 180, deg: Math.PI / 180 },
   '°': { '°': 1, deg: 1, grados: 1, grado: 1, graus: 1, grau: 1, degrees: 1, rad: 180 / Math.PI },
   // A temperature difference: a kelvin and a degree Celsius are the same step.
-  '°c': { '°c': 1, c: 1, k: 1 },
+  '°c': { '°c': 1, c: 1, k: 1, '°f': 5 / 9 },
   't': { t: 1, kg: 0.001, 'kn·s2/m': 1 },
   't·m2': { 't·m2': 1, 'kg·m2': 0.001, 'kn·s2·m': 1 },
 };
@@ -107,7 +108,11 @@ function unitFactor(wanted: string, given: string): number | null {
   const w = unitKey(wanted), g = unitKey(given);
   if (w === g) return 1;
   const conversions = Object.hasOwn(UNIT_FACTORS, w) ? UNIT_FACTORS[w]! : {};
-  return Object.hasOwn(conversions, g) ? conversions[g]! : null;
+  if (Object.hasOwn(conversions, g)) return conversions[g]!;
+  // Any other unit of the same dimension, as a workbook exported in a project's own units states it.
+  const to = composedUnit(wanted), from = composedUnit(given.trim());
+  if (!to || !from || to.dim.force !== from.dim.force || to.dim.length !== from.dim.length || wanted.endsWith('/rad') !== given.trim().endsWith('/rad')) return null;
+  return (to.ratio[0] * from.ratio[1]) / (to.ratio[1] * from.ratio[0]);
 }
 
 export interface RowProblem {

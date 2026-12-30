@@ -7,6 +7,7 @@ import { loadFamilyOfRegulations, type LoadFamilyChoice } from '../codes/familie
 import { bindingLabel } from '../codes/roles';
 import type { BridgeCode } from '../bridge/spec';
 import { tp } from '../i18n';
+import type { UnitSystem } from '../utils/units';
 import { uiStore } from '../store/ui.svelte';
 import { concreteRegion, DRAFT_CONCRETE } from './draft-concrete';
 import { siteCodesOf, SITE_ROLES, type SiteCodes, type SiteRole } from './site';
@@ -27,6 +28,8 @@ export interface ProjectAids {
   leftHand: boolean;
   /** The adapter of the code its loads are combined by. */
   basis?: string;
+  /** The units the project is read in, when they are not plain SI. */
+  units?: UnitSystem;
   /** INPRES-CIRSOC 103's zones say where the seismic minimums apply; under other codes the assistant says so by the place. */
   inpresZones: boolean;
 }
@@ -69,6 +72,7 @@ export function projectAids(): ProjectAids {
     region,
     leftHand: uiStore.axisConvention3D === 'leftHand',
     ...(roles.basis.adapterId ? { basis: roles.basis.adapterId } : {}),
+    ...(uiStore.unitSystem === 'SI' ? {} : { units: uiStore.unitSystem }),
     inpresZones: codes.seismic === 'inpres103-2018',
   };
 }

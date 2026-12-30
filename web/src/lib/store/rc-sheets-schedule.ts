@@ -1,7 +1,9 @@
 import { modelStore } from './model.svelte';
+import { heldWords } from './combination-gaps.svelte';
 import { designData } from './design-data';
 import { downloadText } from './file';
 import { rcSheetsData, saveRcSheetsData, type SheetRows } from './rc-sheets.svelte';
+import { floorsOf } from '../rc-sheets/storeys';
 import { bendingSchedule, DEFAULT_WASTE, type BendingSchedule } from '../rc-sheets/schedule/schedule';
 import { scheduleBvbs, scheduleCsv } from '../rc-sheets/schedule/exports';
 import { DEFAULT_SCHEDULE_VIEW, isScheduleView, type ScheduleView } from '../rc-sheets/schedule/views';
@@ -43,7 +45,7 @@ export const rowsCode = (rows: Pick<SheetRows, 'code'>): SheetCode => SHEET_CODE
 export function sheetsSchedule(rows: SheetRows): BendingSchedule {
   const dd = designData();
   const unverified = handSetUnverifiedRows(rows).map((r) => r.key);
-  return { ...bendingSchedule(verifiedRows(rows), { code: rowsCode(rows), slabCover: dd.covers.slab, endZones: dd.columnEndZones === true, ...scheduleSettings() }), ...(rows.levels ? { levels: rows.levels } : {}), ...(unverified.length ? { unverified } : {}) };
+  return { ...bendingSchedule(verifiedRows(rows), { code: rowsCode(rows), slabCover: dd.covers.slab, endZones: dd.columnEndZones === true, ...scheduleSettings() }), ...(rows.levels ? { levels: floorsOf(rows), mid: rows.mid } : {}), ...(unverified.length ? { unverified } : {}) };
 }
 
 const baseName = () => (modelStore.model.name || 'stabileo').replace(/[^\w.-]+/g, '-');
@@ -54,7 +56,7 @@ export function downloadSchedule(rows: SheetRows, kind: 'csv' | 'bvbs', tr: (k: 
   const s = sheetsSchedule(rows);
   const name = `${baseName()}-${tr('rcSheets.bbs.fileName')}`;
   if (kind === 'csv') {
-    downloadText(`﻿${scheduleCsv(s, tr, view)}`, `${name}.csv`, 'text/csv;charset=utf-8');
+    downloadText(`﻿${scheduleCsv(s, heldWords(tr), view)}`, `${name}.csv`, 'text/csv;charset=utf-8');
     recordSheetsExport('rcScheduleCsv', `${name}.csv`, tr(`rcSheets.bbs.view.${view}`));
     return;
   }

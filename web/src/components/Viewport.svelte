@@ -10,7 +10,7 @@
   import { diagramBound2D, forceReactionBound } from '../lib/engine/certificate-read';
   import type { StationBound2D, ReactionBound2D } from '../lib/engine/wasm-solver';
   import { setCanvasUnitSystem, setCanvasLoadScale } from '../lib/canvas/canvas-units';
-  import { displacementText, fixedQuantity } from '../lib/utils/unit-format';
+  import { displacementText, fixedQuantity, loadQuantity } from '../lib/utils/unit-format';
   import { nodesToLabel } from '../lib/store/deformed-view.svelte';
   import { firstGroupIndex } from '../lib/viewport/element-colour';
   import { onMount } from 'svelte';
@@ -1322,7 +1322,7 @@
               // resultant: one combined force arrow (fx, fz-up) + one moment glyph
               const s = uiStore.worldToScreen(node.x, node.y);
               const fx = d.fx ?? 0, fz = d.fz ?? d.fy ?? 0, fmag = Math.hypot(fx, fz);
-              if (fmag > 1e-9) { const dir = screenDir(node.x, node.y, fx, fz); loadArrow(s.x, s.y, dir.ux, dir.uy, fixedQuantity(fmag, 'force', 1, uiStore.unitSystem)); }
+              if (fmag > 1e-9) { const dir = screenDir(node.x, node.y, fx, fz); loadArrow(s.x, s.y, dir.ux, dir.uy, loadQuantity(fmag, 'force', 1, uiStore.unitSystem)); }
               const m = d.my ?? d.mz ?? 0;
               if (Math.abs(m) > 1e-9) drawMomentSymbol(ctx!, s.x, s.y, m, LOAD, 16 * vSize);
             } else if (load.type === 'distributed' || load.type === 'pointOnElement') {
@@ -1343,7 +1343,7 @@
                   const cx = span.aI.x + f * (span.aJ.x - span.aI.x), cy = span.aI.y + f * (span.aJ.y - span.aI.y);
                   const dir = screenDir(cx, cy, r.wx, r.wy);
                   const s = uiStore.worldToScreen(cx, cy);
-                  loadArrow(s.x, s.y, dir.ux, dir.uy, fixedQuantity(Math.abs(r.magnitude), 'force', 1, uiStore.unitSystem));
+                  loadArrow(s.x, s.y, dir.ux, dir.uy, loadQuantity(Math.abs(r.magnitude), 'force', 1, uiStore.unitSystem));
                 }
               } else if (load.type === 'distributed') {
                 const rem = remapLoadSpanToShrunk(d.a ?? 0, d.b ?? span.lenOrig, span.lenOrig, span.lenShrunk);

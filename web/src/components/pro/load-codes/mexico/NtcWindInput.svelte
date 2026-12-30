@@ -1,4 +1,7 @@
 <script lang="ts">
+  import UnitInput from '../../../UnitInput.svelte';
+  import { fmtAt, fmtBare, unitQ } from '../../../../lib/store/display-units.svelte';
+  import QuantityInput from '../../loads/QuantityInput.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import InfoTip from '../../../InfoTip.svelte';
@@ -47,8 +50,8 @@
     {#if country}
     <label class="al-field"><span class="al-label">V<sub>R</sub> [km/h]</span>
       <input type="number" min="0" step="1" value={kmh} oninput={setKmh} data-testid="mx-wind-vr" /></label>
-    <label class="al-field"><span class="al-label">{t('loads.ntc.wind.country.altitude')} [m]</span>
-      <input type="number" min="0" max="3500" step="50" value={v.altitudeM ?? ''} placeholder={String(COUNTRY_AIR.altitudeM)} oninput={(e) => set({ altitudeM: num(e) })} data-testid="mx-wind-altitude" /></label>
+    <label class="al-field"><span class="al-label">{t('loads.ntc.wind.country.altitude')}</span>
+      <UnitInput value={v.altitudeM ?? NaN} qty="length" min={0} placeholder={fmtBare(COUNTRY_AIR.altitudeM, 'length', 2)} live onchange={(altitudeM) => set({ altitudeM })} onempty={() => set({ altitudeM: undefined })} testid="mx-wind-altitude" /></label>
     <label class="al-field"><span class="al-label">τ [°C]<InfoTip text={t('loads.ntc.wind.country.minTemp')} /></span>
       <input type="number" step="1" value={v.minTempC ?? ''} placeholder={String(COUNTRY_AIR.minTempC)} oninput={(e) => set({ minTempC: num(e) })} data-testid="mx-wind-temp" /></label>
     {:else}
@@ -64,8 +67,8 @@
           {#each coloniasOf(alcaldia) as c (c)}<option value={c}>{c}</option>{/each}
         </select></label>
     {/if}
-    <label class="al-field"><span class="al-label">V<sub>R</sub> [m/s]</span>
-      <input type="number" min="0" step="0.5" value={v.colonia ? (vr ?? '') : (v.vr ?? '')} disabled={!!v.colonia} oninput={(e) => set({ vr: num(e) })} data-testid="ntc-wind-vr" /></label>
+    <label class="al-field"><span class="al-label">V<sub>R</sub></span>
+      <QuantityInput nullable bind:value={() => v.colonia ? (vr ?? null) : (v.vr ?? null), (n) => set({ vr: n ?? undefined })} quantity="speed" min={0} disabled={!!v.colonia} testid="ntc-wind-vr" wrap="al-unit-field" /></label>
     {/if}
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.ntc.wind.roughness')}</span>
       <select value={roughness} onchange={(e) => set({ roughness: e.currentTarget.value as Roughness })} data-testid="ntc-wind-roughness">
@@ -89,8 +92,8 @@
   {#if speeds}<p class="pk-hint" data-testid="ntc-wind-colonia-vr">{tp('loads.ntc.wind.coloniaVr', { v10: speeds[10], v50: speeds[50], v200: speeds[200], period })}</p>{/if}
   {#if !q}<p class="pk-warn" data-testid="ntc-wind-missing">{t(country ? 'loads.ntc.wind.country.blocked.vr' : 'loads.ntc.wind.blocked.vr')}</p>{:else}
     <table class="ntc-bands" data-testid="ntc-wind-bands">
-      <thead><tr><th>z [m]</th><th>F<sub>rz</sub></th><th>q<sub>z</sub> [kN/m²]</th></tr></thead>
-      <tbody>{#each heights as z (z)}<tr><td>{z}</td><td>{frz(roughness, z).toFixed(3)}</td><td>{q(z).toFixed(3)}</td></tr>{/each}</tbody>
+      <thead><tr><th>z [{unitQ('length')}]</th><th>F<sub>rz</sub></th><th>q<sub>z</sub> [{unitQ('areaLoad')}]</th></tr></thead>
+      <tbody>{#each heights as z (z)}<tr><td>{fmtBare(z, 'length', 2)}</td><td>{frz(roughness, z).toFixed(3)}</td><td>{fmtAt(q(z), 'areaLoad', 3)}</td></tr>{/each}</tbody>
     </table>
   {/if}
   <p class="pk-hint">{country ? t('loads.ntc.wind.country.cp') : tp('loads.ntc.wind.cp', { windward: 0.8, leeward: 0.4 })}</p>

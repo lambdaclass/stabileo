@@ -1,4 +1,4 @@
-export type ProjectSettingsPage = 'data' | 'regulations' | 'templates';
+export type ProjectSettingsPage = 'data' | 'units' | 'regulations' | 'templates';
 
 let page = $state<ProjectSettingsPage | null>(null);
 

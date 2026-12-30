@@ -1,4 +1,5 @@
 import type { ElementForces3D } from './types-3d';
+import { meets } from '../rc-sheets/support-end';
 import { CompleteDemandSet, requireDemandInventories, demandCoverage, memberDemandScope, type DemandInventory } from './complete-demand-set';
 import { hasSecondaryShearDemand, ConcurrentDemand } from './concurrent-demand';
 import { getColumnCapacityKernel, columnCapacityKernelRegistered } from './column-capacity-kernel';
@@ -144,7 +145,7 @@ interface EndGeometry {
    * support's extent: the column's axis stands `shift` m along the beam, into the span, from the
    * beam's axis end. Absent, both are on the node — the centroidal convention, assumed.
    */
-  insertion?: { shift: number };
+  insertion?: { shift: number; /** From the beam's axis end to the column's far face, away from the span (m); negative where the whole column stands inside the span, absent where the beam's end stops short of the column. */ outer?: number };
 }
 
 /** Computed beam critical section geometry for both ends. */
@@ -252,7 +253,7 @@ export function computeBeamCriticalSections(
       const tCritShear = tFace + d / L; // critical section at d from face
       return {
         tFace: +tFace.toFixed(4), tCritShear: Math.min(+tCritShear.toFixed(4), 0.4), source: bestSource, halfDepth: face,
-        ...(moved ? { insertion: { shift: +shift.toFixed(6) } } : {}),
+        ...(moved ? { insertion: { shift: +shift.toFixed(6), ...(meets(bestHalfDepth, shift) ? { outer: +Math.min(2 * bestHalfDepth, bestHalfDepth - shift).toFixed(6) } : {}) } } : {}),
       };
     }
 

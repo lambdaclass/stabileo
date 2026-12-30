@@ -6,7 +6,7 @@ import { createLabelCollector, type LabelCollector, type SegmentObstacle } from 
 
 import { canvasTheme } from './theme';
 import { canvasUnitSystem, canvasLoadScale } from './canvas-units';
-import { fixedQuantity } from '../utils/unit-format';
+import { loadQuantity } from '../utils/unit-format';
 import { toDisplay, unitLabel } from '../utils/units';
 
 /**
@@ -19,7 +19,7 @@ function temperatureDeltaText(v: number): string {
   return `${v > 0 ? '+' : ''}${shown === 0 ? 0 : shown}${unitLabel('temperatureDelta', us)}`;
 }
 
-export function planeComponentText(axis: 'x' | 'z' | 'rot', value: number, decimals: number, format = fixedQuantity): string {
+export function planeComponentText(axis: 'x' | 'z' | 'rot', value: number, decimals: number, format = loadQuantity): string {
   return format(twoD[axis](value), axis === 'rot' ? 'moment' : 'force', decimals, canvasUnitSystem());
 }
 
@@ -415,7 +415,7 @@ export function drawDistributedLoads(
        */
       const baseline = sn.y > 0 ? 12 : 0;
       labels.add({
-        text: `${casePrefix}${fixedQuantity(Math.abs(load.qI), 'distributedLoad', 1, canvasUnitSystem())}${coordLabel}`,
+        text: `${casePrefix}${loadQuantity(Math.abs(load.qI), 'distributedLoad', 1, canvasUnitSystem())}${coordLabel}`,
         colour: labelColor,
         font: '12px sans-serif',
         box: {
@@ -443,7 +443,7 @@ export function drawDistributedLoads(
         const sn = normalize(tipW.x - s.x, tipW.y - s.y);
         const aLen = ARROW_MAX_PX * Math.abs(q) / maxQ;
         labels.add({
-          text: `${casePrefix}${fixedQuantity(Math.abs(q), 'distributedLoad', 1, canvasUnitSystem())}${coordLabel}`,
+          text: `${casePrefix}${loadQuantity(Math.abs(q), 'distributedLoad', 1, canvasUnitSystem())}${coordLabel}`,
           colour: labelColor,
           font: '11px sans-serif',
           box: {
@@ -617,7 +617,7 @@ export function drawPointLoadsOnElements(
       labels.block({ x1: base.x, y1: base.y, x2: fromX, y2: fromY });
 
       labels.add({
-        text: `${ptCasePrefix}${fixedQuantity(Math.abs(load.p), 'force', 1, canvasUnitSystem())}${coordLabel}`,
+        text: `${ptCasePrefix}${loadQuantity(Math.abs(load.p), 'force', 1, canvasUnitSystem())}${coordLabel}`,
         colour: ptColor,
         font: '12px sans-serif',
         box: {
@@ -652,7 +652,7 @@ export function drawPointLoadsOnElements(
 
       const axLabel = loadIsGlobal ? TWO_D_NODAL_LOAD_LABELS.horizontal : 'Fi';
       labels.add({
-        text: `${ptCasePrefix}${axLabel}=${fixedQuantity(Math.abs(px), 'force', 1, canvasUnitSystem())}`,
+        text: `${ptCasePrefix}${axLabel}=${loadQuantity(Math.abs(px), 'force', 1, canvasUnitSystem())}`,
         colour: ptColor,
         font: '12px sans-serif',
         box: {
@@ -961,7 +961,7 @@ export function drawMovingLoadAxles(
     ctx.fillStyle = AXLE_LABEL_COLOR();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(fixedQuantity(axle.weight, 'force', 0, canvasUnitSystem()), fromX + snX * 10, fromY + snY * 10);
+    ctx.fillText(loadQuantity(axle.weight, 'force', 0, canvasUnitSystem()), fromX + snX * 10, fromY + snY * 10);
     ctx.textAlign = 'start'; // reset
     ctx.textBaseline = 'alphabetic';
   }

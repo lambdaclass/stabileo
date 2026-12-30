@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lengthSaid } from '../../lib/store/display-units.svelte';
   import InfoTip from '../InfoTip.svelte';
   import PhysicalRecognitionPending from './PhysicalRecognitionPending.svelte';
   /**
@@ -40,7 +41,7 @@
   const levelName = (id?: string) => {
     if (!id) return '—';
     const l = levels.find((x) => x.id === id);
-    return l ? l.name : id.startsWith('z:') ? `+${Number(id.slice(2)).toFixed(2)}` : id;
+    return l ? l.name : id.startsWith('z:') ? `+${lengthSaid(Number(id.slice(2)))}` : id;
   };
   const zOf = (id?: string) => levels.find((x) => x.id === id)?.z ?? (id?.startsWith('z:') ? Number(id.slice(2)) : 0);
   const shown = $derived(list

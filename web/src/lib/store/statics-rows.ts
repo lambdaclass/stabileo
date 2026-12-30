@@ -93,15 +93,18 @@ export function staticsRows(): StaticsRows | null {
 const K = ['fx', 'fy', 'fz', 'mx', 'my', 'mz'] as const;
 
 /** Every row with all six components of both sides and of the difference, as CSV. */
-export function staticsCsv(rows: StaticsRows, labels: { name: string; kind: string; caseLabel: string; comboLabel: string; applied: string; reactions: string; residual: string; relative: string }): string {
-  const units = (k: string) => (k.startsWith('f') ? 'kN' : 'kN·m');
+type StaticsUnits = Record<'force' | 'moment', { unit: string; to: (v: number) => number }>;
+
+export function staticsCsv(rows: StaticsRows, labels: { name: string; kind: string; caseLabel: string; comboLabel: string; applied: string; reactions: string; residual: string; relative: string }, shown: StaticsUnits = { force: { unit: 'kN', to: (v) => v }, moment: { unit: 'kN·m', to: (v) => v } }): string {
+  const of = (k: string) => (k.startsWith('f') ? shown.force : shown.moment);
+  const units = (k: string) => of(k).unit;
   const header = [labels.kind, labels.name,
     ...K.map((k) => `${labels.applied} Σ${k.toUpperCase()} (${units(k)})`),
     ...K.map((k) => `${labels.reactions} Σ${k.toUpperCase()} (${units(k)})`),
     ...K.map((k) => `${labels.residual} ${k.toUpperCase()} (${units(k)})`), labels.relative];
   const line = (kind: string, r: StaticsCheckRow) => {
     const [a, re, d] = [userSix(r.applied), userSix(r.reactions), userSix(r.difference)];
-    return [kind, r.caseName, ...K.map((k) => a[k]), ...K.map((k) => re[k]), ...K.map((k) => d[k]), r.worstRelative];
+    return [kind, r.caseName, ...K.map((k) => of(k).to(a[k])), ...K.map((k) => of(k).to(re[k])), ...K.map((k) => of(k).to(d[k])), r.worstRelative];
   };
   return toCsv(header, [...rows.cases.map((r) => line(labels.caseLabel, r)), ...rows.combos.map((r) => line(labels.comboLabel, r))]);
 }

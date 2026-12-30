@@ -23,6 +23,7 @@ import { aluminiumCheckRows, type AluSection } from '../engine/design/materials/
 import type { CompositeSpec } from '../engine/design/materials/composite';
 import { compositeMemberRows, compositeRegulation } from './composite-check';
 import { stageMoments } from './composite-stage';
+import { heldRows, stabilityHold } from './steel-demand-basis';
 import { shapeKind, steelShape } from './steel-shape';
 import { statusOfRatio, worstStatus, type CheckRow } from '../design-contract';
 
@@ -87,6 +88,8 @@ export function* materialCheckSteps(pace = Infinity): Generator<ChecksDone, { ch
     yield { done: k, total: ids.length };
     checkInto(out, memberContexts(m as never, perCombo, combos, ids.slice(k, k + pace)), combos);
   }
+  const why = stabilityHold();
+  if (why) for (const [id, r] of out) if (r.family === 'composite' || r.family === 'coldFormed') out.set(id, result(id, r.family, r.code, heldRows(r.rows, why)));
   results = out;
   return { checked: out.size };
 }
@@ -125,7 +128,7 @@ function checkInto(out: Map<number, MaterialMemberResult>, contexts: readonly Me
     for (const r of run.rows) {
       const rows: CheckRow[] = r.status === 'checked'
         ? [{ code: 'cirsoc-303', edition: '2009', clause: r.reading.clause ?? 'C', title: r.reading.governing, titleKey: r.reading.governing, formula: 'Ru ≤ φ·Rn', inputs: [],
-          ratio: Math.round(r.reading.ratio * 1000) / 1000, status: r.reading.pass ? statusOfRatio(r.reading.ratio) : 'fail', combination: r.comboName, location: `x = ${r.stationX.toFixed(2)} m` },
+          ratio: Math.round(r.reading.ratio * 1000) / 1000, status: r.reading.pass || r.reading.unevaluated.length ? statusOfRatio(r.reading.ratio) : 'fail', combination: r.comboName, location: `x = ${r.stationX.toFixed(2)} m` },
           ...r.reading.unevaluated.map((k) => unsupported('cirsoc-303', 'C', k, k, 'not evaluated by the checker'))]
         : [unsupported('cirsoc-303', 'A', r.reasonKey, r.reasonKey, 'not described for the checker')];
       out.set(r.elementId, result(r.elementId, 'coldFormed', 'cirsoc-303', rows));

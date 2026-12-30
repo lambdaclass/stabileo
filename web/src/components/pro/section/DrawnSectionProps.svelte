@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fineUnit, fmtBare, fmtFine, fmtWarping, unitQ, warpingUnit } from '../../../lib/store/display-units.svelte';
   import { plainNumber } from '../../../lib/utils/units';
   /**
    * The live properties of a drawn section, and a row per part.
@@ -18,29 +19,29 @@
     const x = v * scale;
     return plainNumber(x, d);
   };
-  const CM2 = 1e4, CM3 = 1e6, CM4 = 1e8, CM6 = 1e12;
+  const at = (m: number) => (Number.isFinite(m) ? String(Number(fmtFine(m, 1))) : '—');
   const deg = (r: number) => f((r * 180) / Math.PI, 1, 1);
   const rows = $derived<Array<{ k: string; v: string; u: string; note?: string; id: string }>>([
-    { id: 'a', k: 'A', v: f(p.a, CM2), u: 'cm²' },
-    { id: 'iy', k: 'Iy', v: f(p.iy, CM4), u: 'cm⁴' },
-    { id: 'iz', k: 'Iz', v: f(p.iz, CM4), u: 'cm⁴' },
-    { id: 'iyz', k: 'Iyz', v: f(p.iyz, CM4), u: 'cm⁴' },
-    { id: 'i1', k: 'I₁', v: f(p.i1, CM4), u: 'cm⁴' },
-    { id: 'i2', k: 'I₂', v: f(p.i2, CM4), u: 'cm⁴' },
+    { id: 'a', k: 'A', v: fmtBare(p.a, 'sectionArea', 2), u: unitQ('sectionArea') },
+    { id: 'iy', k: 'Iy', v: fmtBare(p.iy, 'sectionInertia', 2), u: unitQ('sectionInertia') },
+    { id: 'iz', k: 'Iz', v: fmtBare(p.iz, 'sectionInertia', 2), u: unitQ('sectionInertia') },
+    { id: 'iyz', k: 'Iyz', v: fmtBare(p.iyz, 'sectionInertia', 2), u: unitQ('sectionInertia') },
+    { id: 'i1', k: 'I₁', v: fmtBare(p.i1, 'sectionInertia', 2), u: unitQ('sectionInertia') },
+    { id: 'i2', k: 'I₂', v: fmtBare(p.i2, 'sectionInertia', 2), u: unitQ('sectionInertia') },
     { id: 'theta', k: 'θ', v: deg(p.thetaP), u: '°' },
-    { id: 'g', k: 'yG, zG', v: `${f(p.yc, 1000, 1)}, ${f(p.zc, 1000, 1)}`, u: 'mm' },
-    { id: 'stop', k: t('drawn.sTop'), v: f(p.sTop, CM3), u: 'cm³' },
-    { id: 'sbot', k: t('drawn.sBot'), v: f(p.sBot, CM3), u: 'cm³' },
-    { id: 'sleft', k: t('drawn.sLeft'), v: f(p.sLeft, CM3), u: 'cm³' },
-    { id: 'sright', k: t('drawn.sRight'), v: f(p.sRight, CM3), u: 'cm³' },
-    { id: 'zy', k: 'Zy', v: f(p.zy, CM3), u: 'cm³', note: p.zy == null ? t(p.composite ? 'drawn.noPlastic' : 'drawn.notComputed') : undefined },
-    { id: 'zz', k: 'Zz', v: f(p.zz, CM3), u: 'cm³', note: p.zz == null ? t(p.composite ? 'drawn.noPlastic' : 'drawn.notComputed') : undefined },
-    { id: 'j', k: 'J', v: f(p.j, CM4, 3), u: 'cm⁴', note: p.jBasis === 'homogenised' ? t('drawn.jHomogenised') : p.pieces > 1 ? t('drawn.jSummed') : undefined },
-    { id: 'cw', k: 'Cw', v: f(p.cw, CM6, 0), u: 'cm⁶', note: p.cw == null ? t('drawn.noCw') : undefined },
-    { id: 'asy', k: 'As,y', v: f(p.shearAreas?.asY, CM2), u: 'cm²', note: p.shearAreas ? undefined : t('drawn.noShear') },
-    { id: 'asz', k: 'As,z', v: f(p.shearAreas?.asZ, CM2), u: 'cm²', note: p.shearAreas ? undefined : t('drawn.noShear') },
-    { id: 'sc', k: 'yS, zS', v: p.shearCentre ? `${f(p.shearCentre[0], 1000, 1)}, ${f(p.shearCentre[1], 1000, 1)}` : '—', u: 'mm', note: p.shearCentre ? undefined : t('drawn.noShear') },
-    { id: 'weight', k: t('drawn.weight'), v: f(p.massPerM == null ? null : (p.massPerM * 9.80665) / 1000, 1, 3), u: 'kN/m' },
+    { id: 'g', k: 'yG, zG', v: `${at(p.yc)}, ${at(p.zc)}`, u: fineUnit() },
+    { id: 'stop', k: t('drawn.sTop'), v: fmtBare(p.sTop, 'sectionModulus', 2), u: unitQ('sectionModulus') },
+    { id: 'sbot', k: t('drawn.sBot'), v: fmtBare(p.sBot, 'sectionModulus', 2), u: unitQ('sectionModulus') },
+    { id: 'sleft', k: t('drawn.sLeft'), v: fmtBare(p.sLeft, 'sectionModulus', 2), u: unitQ('sectionModulus') },
+    { id: 'sright', k: t('drawn.sRight'), v: fmtBare(p.sRight, 'sectionModulus', 2), u: unitQ('sectionModulus') },
+    { id: 'zy', k: 'Zy', v: fmtBare(p.zy, 'sectionModulus', 2), u: unitQ('sectionModulus'), note: p.zy == null ? t(p.composite ? 'drawn.noPlastic' : 'drawn.notComputed') : undefined },
+    { id: 'zz', k: 'Zz', v: fmtBare(p.zz, 'sectionModulus', 2), u: unitQ('sectionModulus'), note: p.zz == null ? t(p.composite ? 'drawn.noPlastic' : 'drawn.notComputed') : undefined },
+    { id: 'j', k: 'J', v: fmtBare(p.j, 'sectionInertia', 3), u: unitQ('sectionInertia'), note: p.jBasis === 'homogenised' ? t('drawn.jHomogenised') : p.pieces > 1 ? t('drawn.jSummed') : undefined },
+    { id: 'cw', k: 'Cw', v: p.cw == null ? '—' : fmtWarping(p.cw), u: warpingUnit(), note: p.cw == null ? t('drawn.noCw') : undefined },
+    { id: 'asy', k: 'As,y', v: fmtBare(p.shearAreas?.asY, 'sectionArea', 2), u: unitQ('sectionArea'), note: p.shearAreas ? undefined : t('drawn.noShear') },
+    { id: 'asz', k: 'As,z', v: fmtBare(p.shearAreas?.asZ, 'sectionArea', 2), u: unitQ('sectionArea'), note: p.shearAreas ? undefined : t('drawn.noShear') },
+    { id: 'sc', k: 'yS, zS', v: p.shearCentre ? `${at(p.shearCentre[0])}, ${at(p.shearCentre[1])}` : '—', u: fineUnit(), note: p.shearCentre ? undefined : t('drawn.noShear') },
+    { id: 'weight', k: t('drawn.weight'), v: fmtBare(p.massPerM == null ? null : (p.massPerM * 9.80665) / 1000, 'distributedLoad', 3), u: unitQ('distributedLoad') },
     { id: 'mass', k: t('drawn.mass'), v: f(p.massPerM, 1, 1), u: 'kg/m', note: t('drawn.massNote') },
   ]);
 </script>
@@ -60,12 +61,12 @@
   <details>
     <summary>{t('drawn.perPart')}</summary>
     <table class="parts" data-testid="drawn-part-table">
-      <thead><tr><th>#</th><th>A cm²</th><th>yG mm</th><th>zG mm</th><th>Iy cm⁴</th><th>Iz cm⁴</th><th>n</th></tr></thead>
+      <thead><tr><th>#</th><th>A {unitQ('sectionArea')}</th><th>yG {fineUnit()}</th><th>zG {fineUnit()}</th><th>Iy {unitQ('sectionInertia')}</th><th>Iz {unitQ('sectionInertia')}</th><th>n</th></tr></thead>
       <tbody>
         {#each p.parts as r (r.id)}
           <tr class:void={r.void}>
-            <td>{r.id}{r.void ? ' ○' : ''}</td><td>{f(r.a, CM2)}</td><td>{f(r.yc, 1000, 1)}</td><td>{f(r.zc, 1000, 1)}</td>
-            <td>{f(r.iy, CM4)}</td><td>{f(r.iz, CM4)}</td><td>{r.n.toFixed(2)}</td>
+            <td>{r.id}{r.void ? ' ○' : ''}</td><td>{fmtBare(r.a, 'sectionArea', 2)}</td><td>{at(r.yc)}</td><td>{at(r.zc)}</td>
+            <td>{fmtBare(r.iy, 'sectionInertia', 2)}</td><td>{fmtBare(r.iz, 'sectionInertia', 2)}</td><td>{r.n.toFixed(2)}</td>
           </tr>
         {/each}
       </tbody>

@@ -651,6 +651,62 @@ fn a_node_on_a_span_without_a_connection_is_caught() {
     assert_eq!(r.status(CheckId::Connectivity).map(|s| s.status), Some(CheckStatusKind::Ran));
 }
 
+/// An edge column standing 0.1 m and 0.3 m off node 900, and an edge beam hung 0.225 m under the
+/// slab, divided where the slab's mesh is: its division at 0.3 m from the joint falls on the
+/// column's line. `joined` is whether the beam goes on to the node it shares with the column.
+fn edge_column_off_its_node(joined: bool) -> SanityInput {
+    let (mut input, _) = reviewed(&Spec::steel());
+    for (id, x, y, z) in [
+        (900, 100.0, 8.5, 3.0), (901, 100.0, 8.2, 3.0), (902, 100.0, 7.5, 3.0), (903, 100.0, 8.5, 0.0),
+        (910, 100.1, 8.2, 3.0), (911, 100.1, 8.2, 0.0),
+        (920, 100.1, 7.5, 2.775), (921, 100.1, 8.2, 2.775), (922, 100.1, 8.2, 2.775), (923, 100.1, 8.5, 2.775),
+    ] {
+        input.nodes.push(SanityNode { id, x, y, z });
+    }
+    let mut member = |id, node_i, node_j| input.members.push(SanityMember { id, node_i, node_j, material_id: 1, section_id: 2, truss: false });
+    member(910, 911, 910);
+    member(920, 920, 921);
+    if joined {
+        member(921, 922, 923);
+    }
+    input.links.extend([vec![900, 910], vec![903, 911], vec![902, 920], vec![901, 921]]);
+    if joined {
+        input.links.extend([vec![901, 922], vec![900, 923]]);
+    }
+    input.supports.push(SanitySupport { node_id: 903, restraint: [true; 6], spring: [None; 6] });
+    input
+}
+
+#[test]
+fn a_beam_division_on_an_eccentric_column_is_connected_through_the_joint_they_share() {
+    let r = review(&edge_column_off_its_node(true));
+    assert!(!r.has(SanityCode::NodeOnSpan), "{:#?}", r.findings);
+}
+
+#[test]
+fn a_beam_that_stops_on_an_eccentric_column_short_of_their_joint_is_caught() {
+    let r = review(&edge_column_off_its_node(false));
+    let f = find(&r, SanityCode::NodeOnSpan);
+    assert_eq!((f.element_ids.clone(), f.node_ids.clone()), (vec![910], vec![921]));
+
+    // A floor constraint over both joints is no joint between them.
+    let mut input = edge_column_off_its_node(false);
+    input.links.push(vec![900, 902, 1]);
+    let r = review(&input);
+    assert_eq!(find(&r, SanityCode::NodeOnSpan).node_ids, vec![921]);
+}
+
+#[test]
+fn a_member_drawn_over_part_of_another_is_still_caught() {
+    let (mut input, _) = reviewed(&Spec::steel());
+    let (base, top) = (node_id(&Spec::steel(), 0, 0, 0), node_id(&Spec::steel(), 0, 0, 1));
+    let p = |id| { let n = input.nodes.iter().find(|n| n.id == id).unwrap(); (n.x, n.y, n.z) };
+    let ((x, y, z0), (_, _, z1)) = (p(base), p(top));
+    input.nodes.push(SanityNode { id: 900, x, y, z: (z0 + z1) / 2.0 });
+    input.members.push(SanityMember { id: 900, node_i: 900, node_j: top, material_id: 1, section_id: 1, truss: false });
+    assert_eq!(find(&review(&input), SanityCode::NodeOnSpan).node_ids, vec![900]);
+}
+
 #[test]
 fn a_node_near_but_off_a_span_or_unused_is_not_flagged() {
     let (mut input, _) = reviewed(&Spec::steel());

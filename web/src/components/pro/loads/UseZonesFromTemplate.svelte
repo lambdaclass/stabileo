@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtAt, unitQ } from '../../../lib/store/display-units.svelte';
   import { portal } from '../../../lib/utils/portal';
   import InfoTip from '../../InfoTip.svelte';
   /**
@@ -46,14 +47,14 @@
     {#if u}
       <div class="zt-layers">{#each u.layers ?? [] as l (l)}<label><input type="checkbox" checked={layers.includes(l)} onchange={() => (layers = layers.includes(l) ? layers.filter((x) => x !== l) : [...layers, l])} /> {l}</label>{/each}</div>
       <table data-testid="zones-from-template-list">
-        <thead><tr><th></th><th>{t('useZones.label')}</th><th>m²</th><th>{t('useZones.suggested')}</th></tr></thead>
+        <thead><tr><th></th><th>{t('useZones.label')}</th><th>{unitQ('planArea')}</th><th>{t('useZones.suggested')}</th></tr></thead>
         <tbody>
           {#each outlines as o, k (k)}
             {@const s = o.label ? suggestUse(o.label) : undefined}
             <tr>
               <td><input type="checkbox" checked={chosen.has(k)} onchange={() => { const c = new Set(chosen); if (c.has(k)) c.delete(k); else c.add(k); chosen = c; }} /></td>
               <td>{o.label ?? '—'}</td>
-              <td>{area(o.points).toFixed(2)}</td>
+              <td>{fmtAt(area(o.points), 'planArea', 2)}</td>
               <td>{s?.candidates?.length ? s.candidates.map((c) => t(findOccupancy(c)?.labelKey ?? c)).join(' / ') : t('useZones.noSuggestion')}</td>
             </tr>
           {/each}

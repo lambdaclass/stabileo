@@ -18,7 +18,8 @@
   import { computeTorsionFlow, closedVersusOpen, compareTorsionTheories } from '../../lib/engine/torsion-flow';
   import { warpingProperties, withLambda, warpingResponse } from '../../lib/engine/warping';
   import { t } from '../../lib/i18n';
-  import { fmt } from './fmt';
+  import { fmt, fmtAs, fmtS, fmtShown } from './fmt';
+  import { toQ, unitQ } from '../../lib/store/display-units.svelte';
 
   interface Props {
     showTorsion: boolean;
@@ -90,16 +91,16 @@
       </div>
       <div class="ssp-tor-row">
         <span class="ssp-tor-label">{forceSymbol('T')}</span>
-        <span class="ssp-tor-val">{fmt(Math.abs(torque))}<span class="ssp-tor-unit">kN·m</span></span>
+        <span class="ssp-tor-val">{fmtAs(Math.abs(torque), 'moment')}<span class="ssp-tor-unit">{unitQ('moment')}</span></span>
       </div>
       <div class="ssp-tor-row ssp-tor-peak">
         <span class="ssp-tor-label">&tau;<sub>max</sub></span>
-        <span class="ssp-tor-val">{fmt(flow.tauMax)}<span class="ssp-tor-unit">MPa</span></span>
+        <span class="ssp-tor-val">{fmtS(flow.tauMax)}<span class="ssp-tor-unit">{unitQ('stress')}</span></span>
       </div>
       <div class="ssp-tor-row">
         <span class="ssp-tor-label">J</span>
         <!-- In cm⁴, the unit every profile table uses. -->
-        <span class="ssp-tor-val">{fmt(flow.j * 1e8)}<span class="ssp-tor-unit">cm⁴</span></span>
+        <span class="ssp-tor-val">{fmtAs(flow.j, 'sectionInertia')}<span class="ssp-tor-unit">{unitQ('sectionInertia')}</span></span>
       </div>
 
       <p class="ssp-tor-note">{t(`${flow.labelKey}Note`)}</p>
@@ -122,7 +123,7 @@
             </div>
             {#if th.applies && th.tauMax !== null}
               <div class="ssp-tt-value">
-                <span class="ssp-tt-tau">&tau;<sub>max</sub> = {fmt(th.tauMax)}<span class="ssp-tor-unit">MPa</span></span>
+                <span class="ssp-tt-tau">&tau;<sub>max</sub> = {fmtS(th.tauMax)}<span class="ssp-tor-unit">{unitQ('stress')}</span></span>
                 {#if !th.governs && governingTau && governingTau > 1e-9}
                   <!-- The gap is the teaching: two valid theories, one section,
                        different answers. -->
@@ -155,7 +156,7 @@
           <div class="ssp-tor-row">
             <span class="ssp-tor-label">C<sub>w</sub></span>
             <span class="ssp-tor-val">
-              {fmt(warp.cw * 1e12)}<span class="ssp-tor-unit">cm⁶</span>
+              {fmtShown(warp.cw * toQ(1, 'sectionDim') ** 6, warp.cw * 1e12)}<span class="ssp-tor-unit">{unitQ('sectionDim')}⁶</span>
               {#if warp.fidelity === 'thinWall'}
                 <span class="ssp-tor-approx" title={t('warp.thinWallHelp')}>≈</span>
               {/if}
@@ -164,7 +165,7 @@
           {#if warp.lambda}
             <div class="ssp-tor-row">
               <span class="ssp-tor-label">&lambda; = &radic;(EC<sub>w</sub>/GJ)</span>
-              <span class="ssp-tor-val">{fmt(warp.lambda)}<span class="ssp-tor-unit">m</span></span>
+              <span class="ssp-tor-val">{fmtAs(warp.lambda, 'length')}<span class="ssp-tor-unit">{unitQ('length')}</span></span>
             </div>
             <div class="ssp-tor-row">
               <span class="ssp-tor-label">L / &lambda;</span>
@@ -201,7 +202,7 @@
 
             <div class="ssp-tor-row ssp-tor-peak">
               <span class="ssp-tor-label">&sigma;<sub>w</sub></span>
-              <span class="ssp-tor-val">{fmt(response.sigmaW)}<span class="ssp-tor-unit">MPa</span></span>
+              <span class="ssp-tor-val">{fmtS(response.sigmaW)}<span class="ssp-tor-unit">{unitQ('stress')}</span></span>
             </div>
             <p class="ssp-tor-note ssp-tor-warn">{t('warp.addsToBending')}</p>
           {/if}

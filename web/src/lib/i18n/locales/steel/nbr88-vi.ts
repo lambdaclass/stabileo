@@ -48,6 +48,8 @@ export default nbr88Texts({
   swayLarge: "Chuyển vị ngang lớn: u₂/u₁ = {r}, trên 1,40; độ cứng 80 % và lực giả định trong mọi tổ hợp. Tiêu chuẩn yêu cầu phân tích chặt chẽ, hoặc phân tích này theo đánh giá của người thiết kế.",
   stabUsed: "Phép kiểm tra đọc các nội lực này.",
   stabNone: "Phép kiểm tra đọc phân tích hiện có, không có lực giả định của 4.10.7.",
+  stabUnstable: "Có tổ hợp không có cân bằng bậc hai (NBR 8800, 4.10): không có nội lực để kiểm tra.",
+  stabAgain: "Thép của dự án này được kiểm tra bằng phân tích ổn định của NBR 8800 (4.10), và chưa có phân tích nào cho mô hình như hiện tại. Hãy kiểm tra bảng thép để chạy phân tích.",
   crippling: 'Oằn cục bộ bụng cột',
   webBuckling: 'Mất ổn định bụng cột chịu nén',
   baseFriction: 'Ma sát dưới bản đế',

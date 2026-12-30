@@ -518,7 +518,7 @@ test.describe('blog', () => {
     await expect(app.getByTestId('rc-code-select')).toHaveValue('cirsoc201-2025');
     for (const [button, label] of [
       ['pr-cmd-solve', 'Calcular'],
-      ['pr-cmd-rcSheets', 'Planillas de hormigón'],
+      ['pr-cmd-rcSheets', 'Hormigón'],
       ['rc-design', 'Dimensionar armaduras'],
     ]) {
       expect(caption).toContain(`"${label}"`);

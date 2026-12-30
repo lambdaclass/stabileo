@@ -48,6 +48,8 @@ export default nbr88Texts({
   swayLarge: "Grande déplaçabilité : u₂/u₁ = {r}, supérieur à 1,40 ; rigidité à 80 % et forces fictives dans toutes les combinaisons. La norme demande une analyse rigoureuse, ou celle-ci au jugement du concepteur.",
   stabUsed: "La vérification lit ces efforts.",
   stabNone: "La vérification lit l'analyse en cours, sans les forces fictives du 4.10.7.",
+  stabUnstable: "Une combinaison n'a pas d'équilibre du second ordre (NBR 8800, 4.10) : il n'y a pas d'efforts pour vérifier.",
+  stabAgain: "L'acier de ce projet est vérifié avec l'analyse de stabilité de la NBR 8800 (4.10), et il n'y en a pas pour le modèle dans son état actuel. Vérifiez la feuille d'acier pour la lancer.",
   crippling: 'Voilement localisé de l’âme du poteau',
   webBuckling: 'Flambement de l’âme du poteau en compression',
   baseFriction: 'Frottement sous la platine',

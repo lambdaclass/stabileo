@@ -23,7 +23,7 @@ import { verificationStore } from '../store/verification.svelte';
 import { steelVerificationSteps } from '../store/steel-check';
 import { candidateSection, membersFor, profileFields } from '../store/steel-optimise.svelte';
 import { isColdFormedSection } from '../profiles/cold-formed-catalogue';
-import { stabilityForces, steelDemandBasis } from '../store/steel-demand-basis';
+import { secondOrderForces, steelDemandBasis, heldRows, stabilityHold } from '../store/steel-demand-basis';
 import { STEEL_SHEET_CODES, type SteelSheetCode } from './codes';
 import { deflectionTrial, sheetDeflections, type MemberDeflection } from './deflection';
 import { seismicReading, type SeismicTrial } from './seismic';
@@ -87,7 +87,7 @@ function sectionFor(profile: SteelProfile, own: import('../store/model.svelte').
 export const amplifiedNow = () => amplifiedByCompression(steelDemandBasis().perCombo.values());
 
 /** The demands carry the second-order effects: every combination solved by P-Delta, none flagged as first-order. */
-const secondOrder = (amplified: boolean) => !amplified && (modelStore.analysis?.perCombination === 'pdelta' || stabilityForces() !== null);
+const secondOrder = (amplified: boolean) => !amplified && secondOrderForces();
 
 /**
  * How `profile` does on `members`, each read as the sheet reads it (`steelMember`: the rows and
@@ -582,4 +582,23 @@ const CHECKERS: Record<SteelSheetCode, SheetChecker> = {
   'ntc2018-steel': engineChecker('ntc2018-steel', NTC_STEEL_SHEET),
 };
 
-export const checkerFor = (code: SteelSheetCode): SheetChecker => CHECKERS[code];
+/** `base` under NBR 8800: while its stability analysis has combinations without equilibrium no member verifies and no profile is tried. */
+function withStability(base: SheetChecker): SheetChecker {
+  const held: SheetChecker = {
+    ...base,
+    check: (ids) => drain(held.checkSteps(ids)),
+    *checkSteps(ids) {
+      const out = yield* base.checkSteps(ids), why = stabilityHold();
+      if (why) for (const [id, m] of out) out.set(id, memberOf(id, heldRows(m.rows, why), [...m.reasonKeys, why.key], [...m.reasons, why]));
+      return out;
+    },
+    trial: (ids, profile) => (stabilityHold() ? null : base.trial(ids, profile)),
+    prepare: (ids) => (stabilityHold() ? null : base.prepare(ids)),
+    lightest: (ids, family, worst, criteria) => (stabilityHold() ? null : base.lightest(ids, family, worst, criteria)),
+    *search(ids, family, worst, criteria) { return stabilityHold() ? null : yield* base.search(ids, family, worst, criteria); },
+  };
+  return held;
+}
+
+const NBR_8800 = withStability(CHECKERS['nbr8800-2024']);
+export const checkerFor = (code: SteelSheetCode): SheetChecker => (code === 'nbr8800-2024' ? NBR_8800 : CHECKERS[code]);

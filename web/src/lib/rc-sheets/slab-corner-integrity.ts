@@ -1,3 +1,4 @@
+import { faceOf, offAlong, reachFrom } from './plan-support';
 import { meshArea, proposeMesh } from './bars';
 import type { LevelGeometry, PlanDir, PlanIntegrity, PlanLayer, PlanRect, PlanSupport, SlabPackage, SlabPlanCheck, SlabPlanCode } from './slab-plan';
 import type { SlabFace, SlabRow } from './slab-row';
@@ -76,12 +77,12 @@ export function cornerBars(plan: ExtraBarsPlan, rule: NonNullable<SlabPlanCode['
       if (!sx || !sy) continue;
       const edges = { x: sx, y: sy };
       const inward = { x: ex === 'lo' ? 1 : -1, y: ey === 'lo' ? 1 : -1 };
-      const faceAt = { x: corner.x + inward.x * sx.half, y: corner.y + inward.y * sy.half };
+      const faceAt = { x: faceOf(sx, inward.x), y: faceOf(sy, inward.y) };
       for (const layer of rule.faces) for (const d of ['x', 'y'] as const) {
         const a = other(d), e = edges[d], sign = inward[d];
         const sMax = p.row.faces[face(d, 'bottom')].sMax;
         const mine = plan.packages.filter((pk) => pk.dir === d);
-        const alongFrom = corner[d] + sign * Math.max(e.half, plan.cover), alongTo = faceAt[d] + sign * side;
+        const alongFrom = corner[d] + sign * Math.max(reachFrom(e, sign), plan.cover), alongTo = faceAt[d] + sign * side;
         if (sign * (alongTo - alongFrom) <= 1e-6 || side <= 1e-6) {
           samples.push({ layer, dir: d, along: corner[d], across: faceAt[a], where: p.name, required, sMax, noRoom: true });
           continue;
@@ -94,7 +95,7 @@ export function cornerBars(plan: ExtraBarsPlan, rule: NonNullable<SlabPlanCode['
         })));
         if (least >= required - 1e-6) continue;
         const bars = least <= 1e-6 ? mesh : proposeMesh(required - least, sMax, plan.diameters);
-        const start = corner[d] - sign * (e.half - plan.cover), end = faceAt[d] + sign * side;
+        const start = faceOf(e, -sign) + sign * plan.cover, end = faceAt[d] + sign * side;
         const x0 = Math.min(start, end), x1 = Math.max(start, end);
         const yv = layer === 'top' ? y.top(p.h, d, bars.dia, p.row.adopted.topX.dia || bars.dia) : y.bottom(p.row, d, bars.dia);
         const legY = yv + (layer === 'top' ? -1 : 1) * y.leg(p.h, yv, layer, bars.dia);
@@ -127,7 +128,7 @@ export function integrityBars(plan: ExtraBarsPlan, geom: Pick<LevelGeometry, 'be
   const y = barHeights(plan.cover);
   const out: PlanIntegrity[] = [];
   const touches = (b: LevelGeometry['beams'][number], k: LevelGeometry['columns'][number]) => {
-    const off = (t: number) => Math.hypot(Math.max(0, Math.abs(b.x1 + t * (b.x2 - b.x1) - k.x) - k.b / 2), Math.max(0, Math.abs(b.y1 + t * (b.y2 - b.y1) - k.y) - k.h / 2));
+    const off = (t: number) => Math.hypot(Math.max(0, Math.abs(b.x1 + offAlong(b, 'x') + t * (b.x2 - b.x1) - k.x - offAlong(k, 'x')) - k.b / 2), Math.max(0, Math.abs(b.y1 + offAlong(b, 'y') + t * (b.y2 - b.y1) - k.y - offAlong(k, 'y')) - k.h / 2));
     let lo = 0, hi = 1;
     for (let i = 0; i < 80; i++) { const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3; if (off(m1) <= off(m2)) hi = m2; else lo = m1; }
     return Math.min(off(0), off(1), off((lo + hi) / 2)) <= b.b / 2 + TOL;
@@ -137,7 +138,7 @@ export function integrityBars(plan: ExtraBarsPlan, geom: Pick<LevelGeometry, 'be
     if (!host.length) continue;
     for (const d of ['x', 'y'] as const) {
       const a = other(d);
-      const at = (dd: PlanDir) => (dd === 'x' ? k.x : k.y), ext = (dd: PlanDir) => (dd === 'x' ? k.b : k.h);
+      const at = (dd: PlanDir) => (dd === 'x' ? k.x : k.y) + offAlong(k, dd), ext = (dd: PlanDir) => (dd === 'x' ? k.b : k.h);
       const core: [number, number] = [at(d) - ext(d) / 2 + inset, at(d) + ext(d) / 2 - inset];
       const across: [number, number] = [at(a) - ext(a) / 2 + inset, at(a) + ext(a) / 2 - inset];
       const dia = Math.max(0, ...host.map((p) => p.row.adopted[face(d, 'bottom')].dia)) || 12;
