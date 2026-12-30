@@ -74,6 +74,16 @@ describe('a beam between columns flush with the edge', () => {
     }
   });
 
+  it('still checks the anchorage where the column\'s near face stands on the node', () => {
+    for (const [width, dia] of [[0.25, 16], [0.3, 20], [0.35, 25]] as const) {
+      const only = { ...ctx, diameters: [dia] };
+      const anchor = (end: BeamEnd) => lineWith(end, undefined, only, 110).verifications.find((v) => v.label === 'rcSheets.v.lineEndAnchor');
+      const out = anchor({ kind: 'column', half: 0, outer: width });
+      expect(out?.ok, `${width}`).toBe(false);
+      expect(out!.ratio, `${width}`).toBeCloseTo(anchor({ kind: 'column', half: width / 2 })!.ratio!, 9);
+    }
+  });
+
   it('fails a line adopted with less steel than its face asks for', () => {
     const l = flush(0.4), a = { ...l.adopted, top: { dia: 10, count: 2 }, supportTop: l.adopted.supportTop.map((g) => ({ ...g, count: 0 })) };
     expect(l.status).not.toBe('fail');
