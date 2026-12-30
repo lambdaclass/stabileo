@@ -48,6 +48,7 @@ export default nbr88Texts({
   swayLarge: "Grote zijdelingse verplaatsing: u₂/u₁ = {r}, boven 1,40; stijfheid 80 % en fictieve krachten in elke combinatie. De norm vraagt een nauwkeurige analyse, of deze naar het oordeel van de ontwerper.",
   stabUsed: "De toets leest deze krachten.",
   stabNone: "De toets leest de huidige analyse, zonder de fictieve krachten van 4.10.7.",
+  stabUnstable: "Een combinatie heeft geen tweede-orde-evenwicht (NBR 8800, 4.10): er zijn geen krachten om mee te toetsen.",
   crippling: 'Plooiknik van het kolomlijf',
   webBuckling: 'Knik van het kolomlijf onder druk',
   baseFriction: 'Wrijving onder de voetplaat',

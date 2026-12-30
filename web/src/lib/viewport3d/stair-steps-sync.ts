@@ -14,7 +14,12 @@ import { viewVisibility } from '../store/view-state.svelte';
 type Pt = { x: number; y: number; z: number };
 const drawn = new WeakMap<THREE.Object3D, Map<number, THREE.Group>>();
 
-export function syncStairSteps(parent: THREE.Object3D, renderMode: ShellRenderMode, nodeAt: (id: number) => Pt | null): void {
+const NONE = new Map<number, THREE.Group>();
+
+/** The steps drawn under a shells' parent, by plate. */
+export const drawnStairSteps = (parent: THREE.Object3D): ReadonlyMap<number, THREE.Group> => drawn.get(parent) ?? NONE;
+
+export function syncStairSteps(parent: THREE.Object3D, renderMode: ShellRenderMode, nodeAt: (id: number) => Pt | null, colorOf: (shell: string) => number | undefined = () => undefined): void {
   let mine = drawn.get(parent);
   if (!mine) drawn.set(parent, (mine = new Map()));
   const seen = new Set<number>();
@@ -26,14 +31,15 @@ export function syncStairSteps(parent: THREE.Object3D, renderMode: ShellRenderMo
     const outline = plateLoops(pl.group).outer.map(nodeAt);
     if (outline.some((p) => !p)) continue;
     const pts = outline as Pt[];
-    const signature = `${renderMode}|${steps}|${pl.surface.thickness}|${pl.surface.materialId}|` + pts.map((p) => `${p.x}:${p.y}:${p.z}`).join(';');
+    const color = [...shells, `P${pl.id}`].reduce<number | undefined>((c, k) => c ?? colorOf(k), undefined) ?? shellColorForMaterial(pl.surface.materialId);
+    const signature = `${color}|${renderMode}|${steps}|${pl.surface.thickness}|${pl.surface.materialId}|` + pts.map((p) => `${p.x}:${p.y}:${p.z}`).join(';');
     const old = mine.get(pl.id);
-    if (old?.userData.stepsSig === signature) { seen.add(pl.id); continue; }
+    if (old?.userData.stepsSig === signature) { old.userData.on = shells; seen.add(pl.id); continue; }
     if (old) { parent.remove(old); disposeObject(old); mine.delete(pl.id); }
     const geo = flightSteps(pts, pl.surface.thickness, steps);
     if (!geo) continue;
-    const group = createFlightStepsMesh(geo, shellColorForMaterial(pl.surface.materialId), renderMode);
-    group.userData = { stepsSig: signature, stairSteps: pl.id };
+    const group = createFlightStepsMesh(geo, color, renderMode);
+    group.userData = { stepsSig: signature, stairSteps: pl.id, on: shells };
     parent.add(group);
     mine.set(pl.id, group);
     seen.add(pl.id);

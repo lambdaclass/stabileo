@@ -14,12 +14,12 @@ import { modelStore } from './model.svelte';
 import { activePerCombo3D, activeResultSet3D } from './active-results';
 import { combinationNameShown } from '../axes/case-names';
 import { envelopeAt, specialElements, statusOf } from './special-elements';
+import { steelSheetCode } from './steel-sheet-code';
 import { gradeById } from '../data/structural-grades';
 import { extractForcesAtStation } from '../engine/station-forces';
 import { axesOf } from '../engine/design/design-spans';
 import { hssTrussRows, type HssBranch, type HssJoint, type HssTrussInput } from '../engine/design/connections/hss-truss';
 import { cirsoc302TrussRows } from '../engine/design/connections/cirsoc302-truss';
-import { regulationsStore } from './regulations.svelte';
 import { timberConnectionRows } from '../engine/design/connections/timber-dowel';
 import type { CheckRow } from '../design-contract';
 import type { DowelEntry, HssJointEntry } from '../model/special-elements';
@@ -134,7 +134,7 @@ export function worstRows(runs: ReadonlyArray<{ name?: string; rows: CheckRow[] 
 }
 
 export function hssJointChecks(): HssJointCheck[] {
-  const steelCode = regulationsStore.binding('steel').adapterId, argentine = !steelCode || steelCode.startsWith('cirsoc301');
+  const argentine = steelSheetCode() === 'cirsoc301-2018';
   const names = new Map(modelStore.model.combinations.map((c) => [c.id, combinationNameShown(c)]));
   let sets: Array<{ name?: string; r: ResultSet }> = [...activePerCombo3D()].map(([id, r]) => ({ name: names.get(id) ?? String(id), r }));
   const single = sets.length === 0 ? activeResultSet3D() : null;
