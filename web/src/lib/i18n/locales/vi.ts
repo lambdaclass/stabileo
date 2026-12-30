@@ -19493,7 +19493,7 @@ const vi: Translations = {
   'rcSheets.s.defl.immediate': "Độ võng tức thời",
   'rcSheets.s.defl.longTerm': "Hệ số dài hạn",
   'rcSheets.s.defl.zeta': "Nội suy giữa tiết diện chưa nứt và đã nứt",
-  'rcSheets.s.defl.shrinkage': "Không kể độ cong do co ngót (7.4.3(6))",
+  'rcSheets.s.defl.shrinkage': "Độ cong do co ngót (7.4.3(6))",
   'rcSheets.s.defl.reading.none': "Độ võng tức thời do hoạt tải (sàn không đỡ cấu kiện dễ bị hư hại)",
   'rcSheets.s.defl.reading.nonFragile': "Độ võng sau khi lắp các cấu kiện phi kết cấu (không dễ bị hư hại)",
   'rcSheets.s.defl.reading.fragile': "Độ võng sau khi lắp các cấu kiện phi kết cấu (dễ bị hư hại)",

@@ -19110,7 +19110,7 @@ const ru: Translations = {
   'rcSheets.s.defl.immediate': "Мгновенные прогибы",
   'rcSheets.s.defl.longTerm': "Коэффициент длительности",
   'rcSheets.s.defl.zeta': "Интерполяция между сечением без трещин и с трещинами",
-  'rcSheets.s.defl.shrinkage': "Кривизна от усадки не учитывается (7.4.3(6))",
+  'rcSheets.s.defl.shrinkage': "Кривизна от усадки (7.4.3(6))",
   'rcSheets.s.defl.reading.none': "Мгновенный прогиб от временной нагрузки (перекрытие не несёт элементов, которые могут быть повреждены)",
   'rcSheets.s.defl.reading.nonFragile': "Прогиб после установки ненесущих элементов (вряд ли будут повреждены)",
   'rcSheets.s.defl.reading.fragile': "Прогиб после установки ненесущих элементов (могут быть повреждены)",

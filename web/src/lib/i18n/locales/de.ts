@@ -19152,7 +19152,7 @@ const de: Translations = {
   "rcSheets.s.defl.immediate": "Sofortige Durchbiegungen",
   "rcSheets.s.defl.longTerm": "Langzeitfaktor",
   "rcSheets.s.defl.zeta": "Interpolation zwischen ungerissenem und gerissenem Querschnitt",
-  "rcSheets.s.defl.shrinkage": "Krümmung aus Schwinden nicht enthalten (7.4.3(6))",
+  "rcSheets.s.defl.shrinkage": "Krümmung aus Schwinden (7.4.3(6))",
   "rcSheets.s.defl.reading.none": "Sofortige Durchbiegung aus Nutzlast (Decke ohne schadensanfällige Bauteile)",
   "rcSheets.s.defl.reading.nonFragile": "Durchbiegung nach Einbau der nichttragenden Bauteile (nicht schadensanfällig)",
   "rcSheets.s.defl.reading.fragile": "Durchbiegung nach Einbau der nichttragenden Bauteile (schadensanfällig)",

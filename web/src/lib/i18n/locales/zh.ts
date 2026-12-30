@@ -18881,7 +18881,7 @@ const zh: Translations = {
   "rcSheets.s.defl.immediate": "瞬时挠度",
   "rcSheets.s.defl.longTerm": "长期系数",
   "rcSheets.s.defl.zeta": "未开裂与开裂截面之间的插值",
-  "rcSheets.s.defl.shrinkage": "未计入收缩曲率（7.4.3(6)）",
+  "rcSheets.s.defl.shrinkage": "收缩曲率（7.4.3(6)）",
   "rcSheets.s.defl.reading.none": "活荷载引起的瞬时挠度（楼板不承载易损构件）",
   "rcSheets.s.defl.reading.nonFragile": "非结构构件安装后的挠度（不易损）",
   "rcSheets.s.defl.reading.fragile": "非结构构件安装后的挠度（易损）",

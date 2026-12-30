@@ -18958,7 +18958,7 @@ const pt: Translations = {
   "rcSheets.s.defl.immediate": "Flechas imediatas",
   "rcSheets.s.defl.longTerm": "Fator de longo prazo",
   "rcSheets.s.defl.zeta": "Interpolação entre seção não fissurada e fissurada",
-  "rcSheets.s.defl.shrinkage": "Não inclui a curvatura por retração (7.4.3(6))",
+  "rcSheets.s.defl.shrinkage": "Curvatura por retração (7.4.3(6))",
   "rcSheets.s.defl.reading.none": "Flecha imediata por sobrecarga (piso que não suporta elementos danificáveis)",
   "rcSheets.s.defl.reading.nonFragile": "Flecha após a colocação dos elementos não estruturais (não suscetíveis a danos)",
   "rcSheets.s.defl.reading.fragile": "Flecha após a colocação dos elementos não estruturais (suscetíveis a danos)",

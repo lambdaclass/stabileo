@@ -18804,7 +18804,7 @@ const hu: Translations = {
   "rcSheets.s.defl.immediate": "Pillanatnyi lehajlások",
   "rcSheets.s.defl.longTerm": "Hosszú idejű tényező",
   "rcSheets.s.defl.zeta": "Interpoláció a repedésmentes és a repedt keresztmetszet között",
-  "rcSheets.s.defl.shrinkage": "A zsugorodási görbület nincs benne (7.4.3(6))",
+  "rcSheets.s.defl.shrinkage": "Zsugorodási görbület (7.4.3(6))",
   "rcSheets.s.defl.reading.none": "Pillanatnyi lehajlás hasznos teherből (károsodásra hajlamos elemeket nem hordó födém)",
   "rcSheets.s.defl.reading.nonFragile": "Lehajlás a nem tartószerkezeti elemek beépítése után (nem károsodásra hajlamosak)",
   "rcSheets.s.defl.reading.fragile": "Lehajlás a nem tartószerkezeti elemek beépítése után (károsodásra hajlamosak)",

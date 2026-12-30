@@ -19493,7 +19493,7 @@ const ja: Translations = {
   'rcSheets.s.defl.immediate': "即時たわみ",
   'rcSheets.s.defl.longTerm': "長期係数",
   'rcSheets.s.defl.zeta': "ひび割れなし断面とひび割れ断面の間の補間",
-  'rcSheets.s.defl.shrinkage': "乾燥収縮による曲率は含まない（7.4.3(6)）",
+  'rcSheets.s.defl.shrinkage': "乾燥収縮による曲率（7.4.3(6)）",
   'rcSheets.s.defl.reading.none': "積載荷重による即時たわみ（損傷しやすい要素を支持しない床）",
   'rcSheets.s.defl.reading.nonFragile': "非構造要素の取付け後のたわみ（損傷しにくい）",
   'rcSheets.s.defl.reading.fragile': "非構造要素の取付け後のたわみ（損傷しやすい）",

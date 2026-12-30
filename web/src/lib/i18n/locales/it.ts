@@ -18663,7 +18663,7 @@ const it: Translations = {
   "rcSheets.s.defl.immediate": "Frecce istantanee",
   "rcSheets.s.defl.longTerm": "Fattore a lungo termine",
   "rcSheets.s.defl.zeta": "Interpolazione tra sezione non fessurata e fessurata",
-  "rcSheets.s.defl.shrinkage": "Curvatura da ritiro non inclusa (7.4.3(6))",
+  "rcSheets.s.defl.shrinkage": "Curvatura da ritiro (7.4.3(6))",
   "rcSheets.s.defl.reading.none": "Freccia istantanea dovuta al carico variabile (solaio che non sostiene elementi soggetti a danneggiamento)",
   "rcSheets.s.defl.reading.nonFragile": "Freccia dopo l’applicazione degli elementi non strutturali (non soggetti a danneggiamento)",
   "rcSheets.s.defl.reading.fragile": "Freccia dopo l’applicazione degli elementi non strutturali (soggetti a danneggiamento)",

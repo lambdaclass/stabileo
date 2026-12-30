@@ -19305,7 +19305,7 @@ const es: Record<string, string> = {
   "rcSheets.s.defl.immediate": "Flechas inmediatas",
   "rcSheets.s.defl.longTerm": "Factor de largo plazo",
   "rcSheets.s.defl.zeta": "Interpolación entre sección no fisurada y fisurada",
-  "rcSheets.s.defl.shrinkage": "No incluye la curvatura por contracción (7.4.3(6))",
+  "rcSheets.s.defl.shrinkage": "Curvatura por contracción (7.4.3(6))",
   "rcSheets.s.defl.reading.none": "Flecha inmediata por sobrecarga (entrepiso que no soporta elementos dañables)",
   "rcSheets.s.defl.reading.nonFragile": "Flecha después de colocar los elementos no estructurales (no susceptibles de daño)",
   "rcSheets.s.defl.reading.fragile": "Flecha después de colocar los elementos no estructurales (susceptibles de daño)",

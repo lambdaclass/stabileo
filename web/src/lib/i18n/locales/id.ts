@@ -19493,7 +19493,7 @@ const id: Translations = {
   'rcSheets.s.defl.immediate': "Lendutan seketika",
   'rcSheets.s.defl.longTerm': "Faktor jangka panjang",
   'rcSheets.s.defl.zeta': "Interpolasi antara penampang tak retak dan retak",
-  'rcSheets.s.defl.shrinkage': "Kelengkungan susut tidak disertakan (7.4.3(6))",
+  'rcSheets.s.defl.shrinkage': "Kelengkungan susut (7.4.3(6))",
   'rcSheets.s.defl.reading.none': "Lendutan seketika akibat beban hidup (lantai tidak memikul elemen yang mungkin rusak)",
   'rcSheets.s.defl.reading.nonFragile': "Lendutan setelah elemen nonstruktural dipasang (tidak mungkin rusak)",
   'rcSheets.s.defl.reading.fragile': "Lendutan setelah elemen nonstruktural dipasang (mungkin rusak)",

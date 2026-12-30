@@ -18955,7 +18955,7 @@ const nl: Translations = {
   "rcSheets.s.defl.immediate": "Directe doorbuigingen",
   "rcSheets.s.defl.longTerm": "Factor voor lange termijn",
   "rcSheets.s.defl.zeta": "Interpolatie tussen ongescheurde en gescheurde doorsnede",
-  "rcSheets.s.defl.shrinkage": "Krimpkromming niet inbegrepen (7.4.3(6))",
+  "rcSheets.s.defl.shrinkage": "Krimpkromming (7.4.3(6))",
   "rcSheets.s.defl.reading.none": "Directe doorbuiging door veranderlijke belasting (vloer die geen elementen draagt die waarschijnlijk beschadigd raken)",
   "rcSheets.s.defl.reading.nonFragile": "Doorbuiging nadat de niet-constructieve elementen zijn aangebracht (niet waarschijnlijk beschadigd)",
   "rcSheets.s.defl.reading.fragile": "Doorbuiging nadat de niet-constructieve elementen zijn aangebracht (waarschijnlijk beschadigd)",

@@ -21,6 +21,7 @@ import { check, isGenerous, type BeamAdopted, type CheckLine, type SlabAdopted, 
 import { nameText, withCriterion } from './criteria';
 import { ktOf } from './is456/basis';
 import { nbrMat } from './nbr6118/basis';
+import { INDOOR_HUMIDITY, SPAN_CURVATURE, shrinkageDeflection } from './ec2/shrinkage-deflection';
 
 export { DEFLECTION_SUPPORTS, LOAD_MONTHS, type DeflectionSettings, type DeflectionSupport, type LoadMonths };
 
@@ -112,14 +113,15 @@ export interface DeflectionMechanics {
   effectiveInertia(Ig: number, Icr: number, Mcr: number, Ma: number): number;
 }
 
-function sectionStiffness(section: DeflectionSection, n: number, moment: number, strength: number, mech: Pick<DeflectionMechanics, 'crackedInertia'>) {
+export function sectionStiffness(section: DeflectionSection, n: number, moment: number, strength: number, mech: Pick<DeflectionMechanics, 'crackedInertia'>) {
   const { b, h, flange } = section;
   const reverse = moment < 0;
   const d = reverse ? h - section.dPrime : section.d, dc = reverse ? h - section.d : section.dPrime;
   const As = reverse ? section.AsPrime : section.As, Ac = reverse ? section.As : section.AsPrime;
   if (!flange || flange.bf === b) {
     const Ig = b * h ** 3 / 12;
-    return { Ig, Mcr: strength * Ig / (h / 2), Icr: mech.crackedInertia({ b, h, d, dPrime: dc, As, AsPrime: Ac, n }).Icr, As, Ac, d };
+    const { Icr, kd } = mech.crackedInertia({ b, h, d, dPrime: dc, As, AsPrime: Ac, n });
+    return { Ig, Mcr: strength * Ig / (h / 2), Icr, As, Ac, d, dc, centroid: h / 2, x: kd };
   }
   const { hf, bf } = flange;
   const start = Boolean(flange.tension) !== reverse ? h - hf : 0;
@@ -144,7 +146,7 @@ function sectionStiffness(section: DeflectionSection, n: number, moment: number,
   const x = (lo + hi) / 2, cf = clipped(x);
   const Icr = b * x ** 3 / 3 + width * cf * (cf ** 2 / 12 + (x - start - cf / 2) ** 2)
     + transformed(x, d, As) * (x - d) ** 2 + transformed(x, dc, Ac) * (x - dc) ** 2;
-  return { Ig, Mcr, Icr, As, Ac, d };
+  return { Ig, Mcr, Icr, As, Ac, d, dc, centroid, x };
 }
 
 export interface DeflectionCode {
@@ -501,8 +503,9 @@ export function ec2Deflection(mech: DeflectionMechanics, annex: { ldMaxK?: numbe
       const zQ = zeta(st.sustained.m, 0.5, Mcr), zD = zeta(st.dead.m, 1, dead.Mcr);
       const dQ = defl(st.sustained.k, Eeff, IIeff, zQ);
       const dD = defl(st.dead.k, Ecm, II0, zD);
-      const after = Math.abs(dQ - dD);
-      const total = Math.abs(dQ);
+      const shrink = shrinkageDeflection(x, sec, sustained, ES / (Eeff / 1000), zQ);
+      const after = Math.abs(dQ - dD) + shrink.delta;
+      const total = Math.abs(dQ) + shrink.delta;
       const limQ = x.L / 250, limA = x.L / 500;
       const okQ = total <= limQ + 1e-9, okA = s.supports !== 'fragile' || after <= limA + 1e-9;
       const ok = okQ && okA;
@@ -514,9 +517,9 @@ export function ec2Deflection(mech: DeflectionMechanics, annex: { ldMaxK?: numbe
         { label: 'rcSheets.s.defl.mcr', formula: 'Mcr = fctm·Ig/yt', value: `${f(Mcr, 1)} kN·m${x.member === 'slab' ? '/m' : ''}` },
         { label: 'rcSheets.s.defl.icr', formula: `As = ${f(sustained.As * 1e4, 2)} cm², A's = ${f(sustained.Ac * 1e4, 2)} cm², d = ${cm(f, sustained.d)}`, value: `III(Ec,eff) = ${f(IIeff * 1e8, 0)}; III(Ecm) = ${f(II0 * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.zeta', formula: 'δ = ζ·δII + (1 − ζ)·δI; ζ = 1 − β·(Mcr/M)² (7.18, 7.19)', value: `ζ(qp, β = 0.5) = ${f(zQ, 2)}; ζ(G, β = 1) = ${f(zD, 2)}` },
-        { label: 'rcSheets.s.defl.shrinkage', value: '' },
-        { label: 'rcSheets.s.defl.reading.ec2Total', formula: 'δ(G + ψ2·Q, ∞) ≤ l/250 (7.4.1(4))', value: `${mm(f, total)} ≤ ${mm(f, limQ)}`, ok: okQ },
-        ...(s.supports === 'fragile' ? [{ label: 'rcSheets.s.defl.reading.ec2After', formula: 'δ(∞) − δ(G, t0) ≤ l/500 (7.4.1(5))', value: `${mm(f, after)} ≤ ${mm(f, limA)}`, ok: okA }] : []),
+        { label: 'rcSheets.s.defl.shrinkage', formula: `1/rcs = εcs·αe·S/I (7.21); εcs(RH ${INDOOR_HUMIDITY} %, h0 = ${f(shrink.h0, 0)} mm) = ${f(shrink.eps * 1000, 2)} ‰ (3.1.4, B.2); δcs = ${SPAN_CURVATURE[x.ends]}·(1/rcs)·l²`, value: mm(f, shrink.delta) },
+        { label: 'rcSheets.s.defl.reading.ec2Total', formula: 'δ(G + ψ2·Q, ∞) + δcs ≤ l/250 (7.4.1(4))', value: `${mm(f, total)} ≤ ${mm(f, limQ)}`, ok: okQ },
+        ...(s.supports === 'fragile' ? [{ label: 'rcSheets.s.defl.reading.ec2After', formula: 'δ(∞) − δ(G, t0) + δcs ≤ l/500 (7.4.1(5))', value: `${mm(f, after)} ≤ ${mm(f, limA)}`, ok: okA }] : []),
       ];
       return {
         line: check('rcSheets.v.deflection', ok, { clause, demand: `δ = ${mm(f, afterGoverns ? after : total)}`, capacity: afterGoverns ? `≤ l/500 = ${mm(f, limA)}` : `≤ l/250 = ${mm(f, limQ)}`, ratio }),

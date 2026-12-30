@@ -37,3 +37,11 @@ describe('who is told that crack widths are calculated under NBR 6118', () => {
     for (const code of ['en1992-1-1', 'aci318-19', 'is456-2000']) expect(told(code, C25, 'nbr6118-crack-width')).toBe(false);
   });
 });
+
+describe('who is told that the deflections of Eurocode 2 include shrinkage', () => {
+  it('its concrete projects, and no other', () => {
+    for (const code of ['en1992-1-1', 'bs-en1992-1-1', 'ce2021-concrete', 'ntc2018-concrete']) expect(told(code, C25, 'ec2-shrinkage-deflection')).toBe(true);
+    for (const code of ['aci318-19', 'nbr6118-2023', 'is456-2000']) expect(told(code, C25, 'ec2-shrinkage-deflection')).toBe(false);
+    expect(told('en1992-1-1', S355, 'ec2-shrinkage-deflection')).toBe(false);
+  });
+});

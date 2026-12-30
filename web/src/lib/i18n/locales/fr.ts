@@ -19152,7 +19152,7 @@ const fr: Translations = {
   "rcSheets.s.defl.immediate": "Flèches instantanées",
   "rcSheets.s.defl.longTerm": "Facteur à long terme",
   "rcSheets.s.defl.zeta": "Interpolation entre section non fissurée et fissurée",
-  "rcSheets.s.defl.shrinkage": "Courbure de retrait non incluse (7.4.3(6))",
+  "rcSheets.s.defl.shrinkage": "Courbure de retrait (7.4.3(6))",
   "rcSheets.s.defl.reading.none": "Flèche instantanée due à la charge d'exploitation (plancher ne portant pas d'éléments endommageables)",
   "rcSheets.s.defl.reading.nonFragile": "Flèche après la pose des éléments non structuraux (non susceptibles d'être endommagés)",
   "rcSheets.s.defl.reading.fragile": "Flèche après la pose des éléments non structuraux (susceptibles d'être endommagés)",

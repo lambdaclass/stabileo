@@ -19316,7 +19316,7 @@ const en: Record<string, string> = {
   "rcSheets.s.defl.immediate": "Immediate deflections",
   "rcSheets.s.defl.longTerm": "Long-term factor",
   "rcSheets.s.defl.zeta": "Interpolation between uncracked and cracked section",
-  "rcSheets.s.defl.shrinkage": "Shrinkage curvature not included (7.4.3(6))",
+  "rcSheets.s.defl.shrinkage": "Shrinkage curvature (7.4.3(6))",
   "rcSheets.s.defl.reading.none": "Immediate deflection due to live load (floor not carrying elements likely to be damaged)",
   "rcSheets.s.defl.reading.nonFragile": "Deflection after the nonstructural elements are attached (not likely to be damaged)",
   "rcSheets.s.defl.reading.fragile": "Deflection after the nonstructural elements are attached (likely to be damaged)",

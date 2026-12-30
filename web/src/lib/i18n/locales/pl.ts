@@ -19493,7 +19493,7 @@ const pl: Translations = {
   'rcSheets.s.defl.immediate': "Ugięcia natychmiastowe",
   'rcSheets.s.defl.longTerm': "Współczynnik długotrwały",
   'rcSheets.s.defl.zeta': "Interpolacja między przekrojem niezarysowanym i zarysowanym",
-  'rcSheets.s.defl.shrinkage': "Krzywizna od skurczu nieuwzględniona (7.4.3(6))",
+  'rcSheets.s.defl.shrinkage': "Krzywizna od skurczu (7.4.3(6))",
   'rcSheets.s.defl.reading.none': "Ugięcie natychmiastowe od obciążenia użytkowego (strop nie przenosi elementów podatnych na uszkodzenie)",
   'rcSheets.s.defl.reading.nonFragile': "Ugięcie po zamocowaniu elementów niekonstrukcyjnych (niepodatnych na uszkodzenie)",
   'rcSheets.s.defl.reading.fragile': "Ugięcie po zamocowaniu elementów niekonstrukcyjnych (podatnych na uszkodzenie)",

@@ -19153,7 +19153,7 @@ const tr: Translations = {
   "rcSheets.s.defl.immediate": "Ani sehimler",
   "rcSheets.s.defl.longTerm": "Uzun süreli etki katsayısı",
   "rcSheets.s.defl.zeta": "Çatlamamış ve çatlamış kesit arasında enterpolasyon",
-  "rcSheets.s.defl.shrinkage": "Rötre eğriliği dahil değil (7.4.3(6))",
+  "rcSheets.s.defl.shrinkage": "Rötre eğriliği (7.4.3(6))",
   "rcSheets.s.defl.reading.none": "Hareketli yükten ani sehim (hasar görebilecek eleman taşımayan döşeme)",
   "rcSheets.s.defl.reading.nonFragile": "Taşıyıcı olmayan elemanlar yerleştirildikten sonraki sehim (hasara yatkın değil)",
   "rcSheets.s.defl.reading.fragile": "Taşıyıcı olmayan elemanlar yerleştirildikten sonraki sehim (hasara yatkın)",

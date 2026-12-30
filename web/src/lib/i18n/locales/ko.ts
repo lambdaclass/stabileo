@@ -19493,7 +19493,7 @@ const ko: Translations = {
   'rcSheets.s.defl.immediate': "즉시 처짐",
   'rcSheets.s.defl.longTerm': "장기 계수",
   'rcSheets.s.defl.zeta': "비균열 단면과 균열 단면 사이 보간",
-  'rcSheets.s.defl.shrinkage': "건조수축 곡률 미포함(7.4.3(6))",
+  'rcSheets.s.defl.shrinkage': "건조수축 곡률(7.4.3(6))",
   'rcSheets.s.defl.reading.none': "활하중에 의한 즉시 처짐(손상되기 쉬운 요소를 지지하지 않는 바닥)",
   'rcSheets.s.defl.reading.nonFragile': "비구조 요소 부착 후 처짐(손상되기 어려움)",
   'rcSheets.s.defl.reading.fragile': "비구조 요소 부착 후 처짐(손상되기 쉬움)",
