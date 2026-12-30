@@ -1,78 +1,47 @@
-name: AI Code Review
+name: AI Review
+
+# Multi-model security review from lambdaclass/actions (its README, "Multi-model PR Review", lists
+# the inputs). It runs when a PR is opened or marked ready for review, when a label starting with
+# `ai-review` is added, and on a `/review` comment (`/review budget=N`, `/review continue`) from a
+# member. Comment-triggered runs use this file as it is on main. Fork PRs are not reviewed.
+#
+# Secrets: AI_REVIEW_OPENROUTER_API_KEY (every model but Opus) and ANTHROPIC_API_KEY (Opus). The
+# OpenRouter key has its own name because deploy.yml already reads OPENROUTER_API_KEY for the app.
+# .github/ai-review/threat_model.md, read from the PR's base branch, goes into every prompt.
 
 on:
   pull_request:
-    types: [opened, reopened, ready_for_review]
+    types: [opened, ready_for_review, labeled]
   issue_comment:
     types: [created]
 
-permissions:
-  contents: read
-  pull-requests: write
+permissions: {}
 
 jobs:
-  claude-review:
+  review:
     if: >
-      (github.event_name == 'pull_request' && github.event.pull_request.draft == false &&
-      github.event.pull_request.user.login != 'dependabot[bot]') ||
-      (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
-      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
-      (startsWith(github.event.comment.body, '/claude') || startsWith(github.event.comment.body, '/review')))
-    uses: lambdaclass/actions/.github/workflows/ai-review-claude.yml@d905aa25322fe65abef60e8c8b5cece2cf0f0aad
+      (
+        github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        (
+          (github.event.action != 'labeled' && github.event.pull_request.draft == false &&
+          github.event.pull_request.user.login != 'dependabot[bot]') ||
+          (github.event.action == 'labeled' && startsWith(github.event.label.name, 'ai-review'))
+        )
+      ) ||
+      (
+        github.event_name == 'issue_comment' &&
+        github.event.issue.pull_request &&
+        contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association) &&
+        (github.event.comment.body == '/review' || startsWith(github.event.comment.body, '/review ') || startsWith(github.event.comment.body, fromJSON('"/review\n"')) || startsWith(github.event.comment.body, fromJSON('"/review\r"')))
+      )
+    uses: lambdaclass/actions/.github/workflows/pr_review_multi.yml@5917ad124e0079a7cc7ac2245f390b65a4944e03 # v2.2.0
+    permissions:
+      contents: read
+      pull-requests: write
+      actions: read
+    with:
+      command: /review
     secrets:
+      OPENROUTER_API_KEY: ${{ secrets.AI_REVIEW_OPENROUTER_API_KEY }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-
-  kimi-review:
-    if: >
-      (github.event_name == 'pull_request' && github.event.pull_request.draft == false &&
-      github.event.pull_request.user.login != 'dependabot[bot]') ||
-      (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
-      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
-      (startsWith(github.event.comment.body, '/kimi') || startsWith(github.event.comment.body, '/review')))
-    uses: lambdaclass/actions/.github/workflows/ai-review-kimi.yml@d905aa25322fe65abef60e8c8b5cece2cf0f0aad
-    secrets:
-      KIMI_API_KEY: ${{ secrets.KIMI_API_KEY }}
-
-  codex-review:
-    if: >
-      (github.event_name == 'pull_request' && github.event.pull_request.draft == false &&
-      github.event.pull_request.user.login != 'dependabot[bot]') ||
-      (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
-      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
-      (startsWith(github.event.comment.body, '/codex') || startsWith(github.event.comment.body, '/review')))
-    uses: lambdaclass/actions/.github/workflows/ai-review-codex.yml@d905aa25322fe65abef60e8c8b5cece2cf0f0aad
-    secrets:
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-
-  deepseek-review:
-    if: >
-      (github.event_name == 'pull_request' && github.event.pull_request.draft == false &&
-      github.event.pull_request.user.login != 'dependabot[bot]') ||
-      (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
-      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
-      (startsWith(github.event.comment.body, '/deepseek') || startsWith(github.event.comment.body, '/review')))
-    uses: lambdaclass/actions/.github/workflows/ai-review-deepseek.yml@d905aa25322fe65abef60e8c8b5cece2cf0f0aad
-    secrets:
-      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
-
-  gemini-review:
-    if: >
-      (github.event_name == 'pull_request' && github.event.pull_request.draft == false &&
-      github.event.pull_request.user.login != 'dependabot[bot]') ||
-      (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
-      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
-      (startsWith(github.event.comment.body, '/gemini') || startsWith(github.event.comment.body, '/review')))
-    uses: lambdaclass/actions/.github/workflows/ai-review-gemini.yml@d905aa25322fe65abef60e8c8b5cece2cf0f0aad
-    secrets:
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-
-  grok-review:
-    if: >
-      (github.event_name == 'pull_request' && github.event.pull_request.draft == false &&
-      github.event.pull_request.user.login != 'dependabot[bot]') ||
-      (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
-      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
-      (startsWith(github.event.comment.body, '/grok') || startsWith(github.event.comment.body, '/review')))
-    uses: lambdaclass/actions/.github/workflows/ai-review-grok.yml@d905aa25322fe65abef60e8c8b5cece2cf0f0aad
-    secrets:
-      XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
