@@ -45,7 +45,7 @@
  */
 
 import { activeResultSet3D } from './active-results';
-import { jointCode, jointCombinations, stabilityHold } from './steel-demand-basis';
+import { jointCode, jointCombinations, stabilityDue, stabilityHold } from './steel-demand-basis';
 import { modelStore } from './model.svelte';
 import {
   designJoint, type JointDesign, type JointDesignInput,
@@ -271,7 +271,7 @@ function createJointDesignStore() {
       };
       const d = designJoint(input);
       return c.typology && !d.typology && stabilityHold()
-        ? { ...d, typology: { kind: c.typology.kind, params: { ...defaultParams(c.typology.kind), ...c.typology.params }, checks: [], parts: [], state: 'unresolved', unresolvedKey: 'nbr88.stab.unstable' } }
+        ? { ...d, typology: { kind: c.typology.kind, params: { ...defaultParams(c.typology.kind), ...c.typology.params }, checks: [], parts: [], state: 'unresolved', unresolvedKey: stabilityDue() ? 'nbr88.stab.again' : 'nbr88.stab.unstable' } }
         : d;
     },
 

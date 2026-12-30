@@ -3,6 +3,7 @@ import type { RevisionVector } from '../codes/revisions';
 import type { DetailingStore } from '../engine/detailing/assembly';
 import type { ProjectCodeSettings } from '../codes/project-code-settings';
 // Undo/Redo history store using full model snapshots
+import { storedDesignData } from './design-data';
 import { modelStore } from './model.svelte';
 import { uiStore } from './ui.svelte';
 import { pruneDeletedMembers, pruneStaleSelection } from './selection-prune';
@@ -218,6 +219,14 @@ function createHistoryStore() {
     selfWeightSteps.set(onto, { ...tied, mark: uiStore.selfWeightMark });
   };
 
+  /** That its steel is checked with the stability analysis of NBR 8800 is a record of the project, not an edit: a step taken back keeps it. */
+  const stabilityOnRecord = () => modelStore.model.designData?.steelSheets?.stability === true;
+  const carryStability = (on: boolean) => {
+    if (!on || stabilityOnRecord()) return;
+    const d = storedDesignData();
+    modelStore.model.designData = { ...d, steelSheets: { ...d.steelSheets, stability: true } };
+  };
+
   const store = {
     get canUndo() { return undoStack.length > 0; },
     get canRedo() { return redoStack.length > 0; },
@@ -266,6 +275,7 @@ function createHistoryStore() {
       if (undoStack.length === 0) return;
       modelStore.settlePending('restore');
       const current = { ...modelStore.snapshot(), presentation3D: presentationNow() };
+      const stability = stabilityOnRecord();
       const kind = undoKinds.pop() ?? 'structural';
       const prev = undoStack.pop()!;
       const prevSel = undoSel.pop() ?? null;
@@ -287,12 +297,14 @@ function createHistoryStore() {
       else if (uiStore.is3DWorkspace) uiStore.choosePresentation3D();
       selRestore(prevSel);
       carrySelfWeight(prev, 'before', redoStack[redoStack.length - 1]);
+      carryStability(stability);
     },
 
     redo(): void {
       if (redoStack.length === 0) return;
       modelStore.settlePending('restore');
       const current = { ...modelStore.snapshot(), presentation3D: presentationNow() };
+      const stability = stabilityOnRecord();
       const kind = redoKinds.pop() ?? 'structural';
       const next = redoStack.pop()!;
       const nextSel = redoSel.pop() ?? null;
@@ -314,6 +326,7 @@ function createHistoryStore() {
       else if (uiStore.is3DWorkspace) uiStore.choosePresentation3D();
       selRestore(nextSel);
       carrySelfWeight(next, 'after', undoStack[undoStack.length - 1]);
+      carryStability(stability);
     },
 
     /** Ties the self-weight an applied draft set to the draft's own step, wherever it is in the stack by now: undoing that step gives `before` back and redoing it `after`, each only while nobody has set it since. */
