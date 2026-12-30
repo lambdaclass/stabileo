@@ -48,6 +48,25 @@ defmodule StabileoPrivacy.Controllers.ErasureControllerTest do
              "missing_token"
   end
 
+  test "with self-service off the profile erases nothing and the admin site still does", %{
+    account: account,
+    token: token
+  } do
+    StabileoPrivacy.Release.self_service(false)
+    body = request(:get, "/erasure/impact", %{}, token) |> json_body(200)
+    assert body["data"]["self_service"] == false
+
+    params = %{"reauth_code" => reauth_code(account), "verifier" => @verifier, "confirm" => true}
+    body = request(:post, "/erasure", params, token) |> json_body(409)
+    assert body["error"] == "self_service_off"
+    assert Repo.aggregate(PrivacyRequest, :count) == 0
+    assert Repo.get!(Account, account.id).is_active
+
+    {:ok, ordered} = StabileoPrivacy.Erasure.restrict(Fixtures.verified_erasure(account))
+    assert {:ok, %{status: "executed"}} = StabileoPrivacy.Erasure.execute(ordered)
+    assert Repo.get(Account, account.id) == nil
+  end
+
   test "POST /erasure with a fresh re-authentication erases and answers the receipt", %{
     account: account,
     token: token
