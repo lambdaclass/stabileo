@@ -1,5 +1,6 @@
 <script lang="ts">
   import { i18n, t, tp } from '../../../lib/i18n';
+  import { heldStatus } from '../../../lib/store/combination-gaps.svelte';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { fitView } from '../../../lib/rc-sheets/plan-view';
   import { levelCard } from '../../../lib/rc-sheets/level-card';
@@ -50,7 +51,7 @@
       <g transform="matrix({v.k} 0 0 {-v.k} {v.x} {v.y})">
         {#each e.levels as l (l.name)}<line x1={e.bounds.x0 - 60 / v.k} x2={e.bounds.x1 + 20 / v.k} y1={l.z} y2={l.z} class="level" />{/each}
         {#each e.items as i (i.key)}
-          <g class="hit st-{i.status}" class:on={selected.has(i.key)} class:hov={hover?.key === i.key} role="button" tabindex="0" aria-label={`${i.name} · ${i.bars}`} data-testid="rc-frame-item" data-key={i.key} data-kind={i.kind} data-on={selected.has(i.key) || undefined}
+          <g class="hit st-{heldStatus(i.status)}" class:on={selected.has(i.key)} class:hov={hover?.key === i.key} role="button" tabindex="0" aria-label={`${i.name} · ${i.bars}`} data-testid="rc-frame-item" data-key={i.key} data-kind={i.kind} data-on={selected.has(i.key) || undefined}
             onclick={() => { if (!g.dragged) open(i); }} onkeydown={(k) => { if (k.key === 'Enter' || k.key === ' ') { k.preventDefault(); open(i); } }}
             onmouseenter={() => (hover = i)} onmouseleave={() => (hover = null)} onfocus={() => (hover = i)} onblur={() => (hover = null)}>
             {#each i.outlines as o, j (j)}<polygon points={pts(o)} />{/each}
@@ -88,6 +89,7 @@
   svg:active { cursor: grabbing; }
   svg :is(line, polygon, path) { vector-effect: non-scaling-stroke; }
   .st-ok { --c: var(--st-ok); }
+  .st-held { --c: var(--st-warn); }
   .st-warn { --c: var(--st-text-2); }
   .st-fail { --c: var(--st-danger); }
   .st-none { --c: var(--st-text-3); }
