@@ -66,16 +66,26 @@ defmodule StabileoPrivacy.Drill do
 
     Postgrex.query!(admin, "CREATE DATABASE \"#{ctx.db}\"", [])
     open(ctx)
+    migrate()
+    ctx
+  end
+
+  def migrate, do: run_migrations(:up, all: true)
+
+  @doc "Takes the open database back to what the release before the privacy module left."
+  def undo_migrations, do: run_migrations(:down, to: 20_261_222_150_453)
+
+  defp run_migrations(direction, opts) do
     Code.put_compiler_option(:ignore_module_conflict, true)
 
-    Ecto.Migrator.run(Repo, Ecto.Migrator.migrations_path(Repo), :up,
-      all: true,
-      dynamic_repo: Repo.get_dynamic_repo(),
-      log: false
+    Ecto.Migrator.run(
+      Repo,
+      Ecto.Migrator.migrations_path(Repo),
+      direction,
+      opts ++ [dynamic_repo: Repo.get_dynamic_repo(), log: false]
     )
 
     Code.put_compiler_option(:ignore_module_conflict, false)
-    ctx
   end
 
   @doc "Copies the database aside, as a backup, some time before what comes next."

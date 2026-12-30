@@ -79,6 +79,8 @@ defmodule StabileoPrivacy.Register do
     end
   end
 
+  defp mark([]), do: :ok
+
   defp mark(seqs) do
     Repo.update_all(
       from(e in PrivacyLedgerEntry, where: e.seq in ^seqs and is_nil(e.published_at)),
