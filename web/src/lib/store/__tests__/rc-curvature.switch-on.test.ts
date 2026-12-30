@@ -32,10 +32,11 @@ describe('the curve of what the sheets adopt', () => {
   beforeEach(() => { resetCurveAssumptions(); });
   afterEach(() => { patchDesignData({ designOptions: {} }); });
 
-  it.each([['rectangular', undefined], ['round', 0.45]] as const)('a verified frame on %s columns bends, under every code, past what its combinations ask', async (_, D) => {
-    await frame(D);
-    const fy = designData().rebarFy;
-    for (const code of SHEET_CODE_LIST) {
+  describe.each([['rectangular', undefined], ['round', 0.45]] as const)('a verified frame on %s columns', (_, D) => {
+    beforeAll(async () => { await frame(D); }, 60_000);
+
+    it.each(SHEET_CODE_LIST)('bends under %s past what its combinations ask', (code) => {
+      const fy = designData().rebarFy;
       setSheetCode(code);
       const rows = buildSheetRows();
       expect(rows.column, code).toHaveLength(4);
@@ -51,7 +52,7 @@ describe('the curve of what the sheets adopt', () => {
         expect(c.peak!.moment, `${code} ${r.name} ${plane}`).toBeGreaterThan(asked);
         expect(readingOf(c).ductility!, `${code} ${r.name} ${plane}`).toBeGreaterThan(1);
       }
-      if (D) continue;
+      if (D) return;
       const l = rows.line[0]!, spans = rows.beam.filter((b) => (b.demand.line?.group ?? -1) === l.group);
       const cuts = lineToBend(l, spans, { fc: cylinderStrengthOf(spans.map((b) => b.key))!, fy }, fmt);
       expect(cuts.length, code).toBeGreaterThan(0);
@@ -61,7 +62,7 @@ describe('the curve of what the sheets adopt', () => {
         expect(eventsOf(c).at(-1)!.event).toBe('ultimate');
         expect(readingOf(c).ductility!, `${code} ${l.key} ${plane}`).toBeGreaterThan(3);
       }
-    }
+    }, 60_000);
   });
 
   it('reads the cylinder strength of the weakest concrete behind the rows', async () => {

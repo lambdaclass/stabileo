@@ -7,7 +7,9 @@ import { check, tieFloorOf, type BeamAdopted, type CheckLine } from '../types';
 export const TORSION_CORNER = 12;
 /** 8.1.6: the ends of a frame beam, in depths of it. */
 export const END_ZONE_DEPTHS = 2;
-const END_HOOP_MAX = 0.15, BARS_PER_HOOP = 8, SIDE_GAP = 0.3;
+const END_HOOP_MAX = 0.15, BARS_PER_HOOP = 8;
+/** The farthest apart torsion's longitudinal bars stand round the stirrup, m (8.2.6). */
+export const SIDE_GAP = 0.3;
 
 const framed = (d: Pick<BeamDemand, 'ends'>, end: 'start' | 'end'): boolean => !d.ends || d.ends[end].kind === 'column';
 
@@ -31,9 +33,6 @@ export function withBeamBars(c: BeamContext, d?: Pick<BeamDemand, 'ends'>): Beam
 }
 
 export const hangerBarOf = (c: BeamContext): number => beamBarWhere(c, (x) => x >= TORSION_CORNER);
-
-/** Torsion bars round a stirrup `ue` m long, no farther than 300 mm apart and one in each corner (8.2.6). */
-export const sideBars = (ue: number): number => Math.max(4, 2 * Math.ceil(ue / SIDE_GAP / 2));
 
 /** 7.3 on a frame beam's concrete: 300 mm and three times the slab deep, 200 mm wide and no wider than the column and its own depth. */
 export function beamSizeCheck(d: BeamDemand, fmt: Fmt): CheckLine[] {

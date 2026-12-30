@@ -14,7 +14,7 @@ type Tr = (key: string) => string;
 const r2 = (v: number) => Math.round(v * 100) / 100;
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
-const LINE_KINDS: readonly PieceKind[] = ['continuous', 'support', 'span', 'bent'];
+const LINE_KINDS: readonly PieceKind[] = ['continuous', 'support', 'span', 'bent', 'side'];
 
 /** The i18n key naming a piece: a line's bars by the elevation's own words. */
 export const kindKey = (k: PieceKind): string => (LINE_KINDS.includes(k) ? `rcSheets.line.kind.${k}` : `rcSheets.bbs.kind.${k}`);

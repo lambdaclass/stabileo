@@ -53,7 +53,7 @@ export function flexChecks(c: BeamContext, t: Aci08Mat, d: BeamDemand, a: BeamAd
   });
 }
 
-export interface SectionNeed { s: SectionName; sign: 'pos' | 'neg'; env: Signed; n: number; r: FlexureDesign & { always?: boolean; asMin: number; asReq: number; d: number } }
+export interface SectionNeed { s: SectionName; sign: 'pos' | 'neg'; env: Signed; n: number; r: FlexureDesign & { always?: boolean; asMin: number; asReq: number; d: number; waived: boolean } }
 
 /** The steel whose φMn reaches `times` the cracking moment, cm². */
 export function crackingSteel(t: Aci08Mat, g: BeamGeom, depth: number, sagging: boolean, times: number): number {
@@ -79,8 +79,8 @@ export function flexureNeeds(c: BeamContext, t: Aci08Mat, d: BeamDemand, always 
   const d0 = d.h - c.cover - c.stirrupDia / 1000 - 0.008;
   const need = (s: SectionName, sign: 'pos' | 'neg', env: Signed, n: number): SectionNeed => {
     const r = designFlexure({ b: d.b, h: d.h, ...(sign === 'pos' && d.flange ? { flange: d.flange } : {}) }, t, env.value, n, d0, d.h - d0);
-    const least = minArea(t, d, d0, sign), asMin = always ? least : leastSteel(r.as, least);
-    return { s, sign, env, n, r: { ...r, always, asMin, asReq: Math.max(r.as, asMin), d: d0 } };
+    const full = minArea(t, d, d0, sign), asMin = always ? full : leastSteel(r.as, full);
+    return { s, sign, env, n, r: { ...r, always, asMin, asReq: Math.max(r.as, asMin), d: d0, waived: asMin < full } };
   };
   const pos = SECTION_NAMES.map((s) => need(s, 'pos', sectionOf(d, s).pos, sectionOf(d, s).nPos));
   const neg = SECTION_NAMES.map((s) => need(s, 'neg', sectionOf(d, s).neg, sectionOf(d, s).nNeg));

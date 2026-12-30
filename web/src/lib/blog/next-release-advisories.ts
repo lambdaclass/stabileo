@@ -47,6 +47,7 @@ const nextReleaseAdvisories = [
   'SA-2026-151-ts500-sheets.md',
   'SA-2026-152-beams-with-their-section-turned.md',
   'SA-2026-153-members-reversed.md',
+  'SA-2026-154-side-bars-of-beams.md',
 ];
 
 export function nextReleaseAdvisoryBlocks(status: string, linkText: string): Block[] {

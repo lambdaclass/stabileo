@@ -13,8 +13,8 @@ export type { Tr };
 
 export const COTA = 'ST-COTA', TEXTO = 'ST-TEXTO', HORM = 'ST-HORM', EJES = 'ST-EJES', RAYADO = 'ST-RAYADO', REPARTO = 'ST-REPARTO';
 
-/** Top and bottom bars, bent-up bars, stirrups and ties, column bars, the four slab layers, a wall's verticals, horizontals and edge bars. */
-export type ArmLayer = 'SUP' | 'INF' | 'LEV' | 'EST' | 'LONG' | 'INFX' | 'INFY' | 'SUPX' | 'SUPY' | 'VERT' | 'HOR' | 'BORDE';
+/** Top and bottom bars, bent-up bars, those on a beam's sides, stirrups and ties, column bars, the four slab layers, a wall's verticals, horizontals and edge bars. */
+export type ArmLayer = 'SUP' | 'INF' | 'LEV' | 'LAT' | 'EST' | 'LONG' | 'INFX' | 'INFY' | 'SUPX' | 'SUPY' | 'VERT' | 'HOR' | 'BORDE';
 export const arm = (layer: ArmLayer, dia: number): string => `ST-ARM-${layer}-Ø${dia}`;
 
 export interface PlanCtx { scale: number; fmt: Fmt; tr: Tr }

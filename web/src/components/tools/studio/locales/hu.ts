@@ -329,7 +329,7 @@ export default {
     inUse: 'Kihasználtság',
     share: 'Vashányad',
     steelAmount: 'Acél',
-    sideBars: 'Ennél a magasságnál a szabvány vékony vasakat is kér az oldallapok mentén. Ezek nincsenek sem kirajzolva, sem beszámítva.',
+    sideBars: 'Ennél a magasságnál a szabvány az oldallapok mentén is kér vasakat: {bars} mindkét oldalon.',
     curve: 'Költség magasságonként',
     score: 'Gazdaságosság',
     'about.score': 'Az ennél a szélességnél talált legolcsóbb magasság költsége osztva az Önével. A betont, az acélt és a zsaluzatot számolja; egy négyzetméter zsaluzat negyed köbméter betont ér.',

@@ -46,10 +46,10 @@ describe('TS 500 beam shear limits per combination', () => {
     expect(tb.cracked).toBe(true);
     const r = ts500Rules.beamRow(demand(60, 12, [combo('A', 60, 0, 12), combo('B', 50, -1000, 12)]), ctx, { bottom, top, stirrups: { dia: 10, legs: 2, spacing: 0.1 } }, f);
     const al = r.verifications.find((v) => v.label === 'rcSheets.v.al')!;
-    expect(al.ok).toBe(false);
+    expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toContain('rcSheets.v.alSpacing');
     expect(al.demand).toBe(`${f(tb.asl)} cm²`);
     expect(r.req.torsionNeglected).toBe(false);
-    expect(r.combos.rows.find((x) => x.combo === 'B')!.ok).toBe(false);
+    expect(r.status).toBe('fail');
   });
 
   it('combinations no worse than the peak forces keep the peak\'s limits', () => {

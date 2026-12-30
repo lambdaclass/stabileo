@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t } from '../../../lib/i18n';
   import { setAdopted, type SheetRow } from '../../../lib/store/rc-sheets.svelte';
+  import { sideBarsPlaced } from '../../../lib/rc-sheets/side-bars';
   import { SLAB_FACES } from '../../../lib/rc-sheets/slab-row';
   import type { BarGroup, BeamAdopted, ColumnAdopted, MeshBars, SlabAdopted, WallAdopted } from '../../../lib/rc-sheets/types';
   import { modelStore } from '../../../lib/store';
@@ -52,6 +53,11 @@
     if (row.family !== 'beam') return;
     save({ ...JSON.parse(JSON.stringify(row.adopted)), ...patch });
   }
+  function sidesPatch(patch: { perSide?: number; dia?: number }) {
+    if (row.family !== 'beam') return;
+    const { perSide, dia } = { perSide: sideBarsPlaced(row.adopted).perSide, dia: row.adopted.torsionLong?.dia ?? 10, ...patch };
+    beamPatch({ torsionLong: { ...row.adopted.torsionLong, perSide, count: 2 * perSide, dia } });
+  }
   function columnPatch(patch: Partial<ColumnAdopted>) {
     if (row.family !== 'column') return;
     save({ ...row.adopted, ...patch });
@@ -98,8 +104,9 @@
     <fieldset>
       <legend>{t('rcSheets.col.torsionLong')}</legend>
       <label>
-        <input type="number" min="0" max="12" step="2" value={row.adopted.torsionLong?.count ?? 0} aria-label={t('rcSheets.ed.count')} onchange={(e) => beamPatch({ torsionLong: { dia: row.adopted.torsionLong?.dia ?? 10, count: num(e) } })} />
-        <select value={row.adopted.torsionLong?.dia ?? 10} aria-label={t('rcSheets.ed.dia')} onchange={(e) => beamPatch({ torsionLong: { count: row.adopted.torsionLong?.count ?? 4, dia: num(e) } })}>
+        <span>{t('rcSheets.ed.perSide')}</span>
+        <input type="number" min="0" max="12" step="1" value={sideBarsPlaced(row.adopted).perSide} data-testid="rc-beam-per-side" aria-label={t('rcSheets.ed.count')} onchange={(e) => sidesPatch({ perSide: num(e) })} />
+        <select value={row.adopted.torsionLong?.dia ?? 10} aria-label={t('rcSheets.ed.dia')} onchange={(e) => sidesPatch({ dia: num(e) })}>
           {#each LONG as d (d)}<option value={d}>Ø{d}</option>{/each}
         </select>
       </label>

@@ -1,12 +1,13 @@
 import type { P, Primitive } from '../../sheets/primitives';
-import type { LineBar, LineLayout } from '../beam-line';
+import type { LineLayout } from '../beam-line';
+import type { DrawnBar } from '../line-geometry';
 import { elevationLayout, textBox, type ElevationLayout, type LDim, type LText, type LTrack } from '../elevation-layout';
 import { COTA, HORM, TEXTO, arm, label, pt, rect, seg, type ArmLayer, type PlanCtx } from './draw';
 
 const K = 1000;
 export const PLAN_TEXT = 2.5;
 
-const barLayer = (b: Pick<LineBar, 'kind' | 'face'>): ArmLayer => (b.kind === 'bent' ? 'LEV' : b.face === 'top' ? 'SUP' : 'INF');
+export const barLayer = (b: Pick<DrawnBar, 'kind' | 'face'>): ArmLayer => (b.kind === 'bent' ? 'LEV' : b.kind === 'side' ? 'LAT' : b.face === 'top' ? 'SUP' : 'INF');
 const ALIGN = { start: 'left', middle: 'center', end: 'right' } as const;
 
 export function planLayout(line: LineLayout, cuts: ReadonlyArray<{ x: number; label: string }>, c: PlanCtx, below: number, above = 0): ElevationLayout {

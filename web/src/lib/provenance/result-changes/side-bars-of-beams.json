@@ -1,0 +1,55 @@
+{
+  "id": "side-bars-of-beams",
+  "date": "2026-12-30",
+  "prs": [3200],
+  "area": "design",
+  "when": {
+    "all": [
+      "space3D",
+      "concreteMembers"
+    ]
+  },
+  "quantities": [
+    "rc"
+  ],
+  "title": {
+    "en": "Side bars of twisted and deep beams on the drawings and the bar schedule",
+    "es": "Barras laterales de las vigas con torsión y de las vigas altas, en los planos y en la planilla de doblado",
+    "pt": "Barras laterais das vigas com torção e das vigas altas, nos desenhos e na planilha de dobramento",
+    "de": "Seitliche Stäbe tordierter und hoher Balken in den Plänen und der Biegeliste",
+    "fr": "Barres latérales des poutres en torsion et des poutres hautes sur les plans et la nomenclature de façonnage",
+    "hu": "A csavart és a magas gerendák oldalvasai a rajzokon és a vaskivonatban",
+    "tr": "Burulmalı ve yüksek kirişlerin yan donatıları çizimlerde ve donatı açılım listesinde",
+    "it": "Barre laterali delle travi in torsione e delle travi alte nei disegni e nella distinta di piegatura",
+    "nl": "Zijstaven van balken met torsie en van hoge balken op de tekeningen en in de buigstaat",
+    "zh": "受扭梁与深梁的侧面钢筋现已出现在图纸和钢筋明细表中",
+    "ru": "Боковые стержни скручиваемых и высоких балок на чертежах и в ведомости арматуры",
+    "id": "Tulangan samping balok terpuntir dan balok tinggi pada gambar dan jadwal pembengkokan",
+    "ja": "ねじりを受ける梁とせいの高い梁の腹筋を図面と鉄筋加工表に表示",
+    "vi": "Thanh thép mặt bên của dầm chịu xoắn và dầm cao trên bản vẽ và bảng thống kê uốn thép",
+    "ko": "비틀림을 받는 보와 춤이 큰 보의 측면 철근을 도면과 철근 가공표에 표시",
+    "pl": "Pręty boczne belek skręcanych i wysokich na rysunkach i w zestawieniu stali"
+  },
+  "explanation": {
+    "en": "Design the beams of the reinforcement sheets again. The longitudinal bars that torsion asks round the stirrup were in the table of spans and in the calculation report, and were missing from the elevations, the sections, the 3D model, the cutting plan and the bar schedule. The top and bottom bars did not carry torsion's share either. The skin bars of deep beams were missing in the same way. Now every output has them, and the top and bottom steel holds the bending and the torsion together. In an example building of seven storeys under CIRSOC 201, 82 of its 126 spans lacked them.",
+    "es": "Volvé a dimensionar las vigas de las planillas de armado. Las barras longitudinales que pide la torsión alrededor del estribo estaban en la tabla de tramos y en la memoria, y faltaban en las elevaciones, los cortes, el modelo 3D, el plan de corte y la planilla de doblado. Las barras de arriba y de abajo tampoco llevaban la parte de la torsión. Las barras de piel de las vigas altas faltaban del mismo modo. Ahora están en todas las salidas, y el acero de arriba y de abajo cubre la flexión y la torsión juntas. En un edificio de ejemplo de siete pisos con CIRSOC 201 faltaban en 82 de los 126 tramos.",
+    "pt": "Dimensione novamente as vigas das planilhas de armadura. As barras longitudinais que a torção pede em volta do estribo estavam na tabela de vãos e no memorial, e faltavam nas elevações, nos cortes, no modelo 3D, no plano de corte e na planilha de dobramento. As barras de cima e de baixo também não levavam a parte da torção. A armadura de pele das vigas altas faltava do mesmo modo. Agora todas as saídas as mostram, e o aço de cima e de baixo cobre a flexão e a torção juntas. Em um edifício de exemplo de sete pavimentos com o CIRSOC 201, faltavam em 82 dos 126 vãos.",
+    "de": "Bemessen Sie die Balken der Bewehrungstabellen erneut. Die Längsstäbe, die Torsion rund um den Bügel verlangt, standen in der Feldtabelle und im Berechnungsbericht, fehlten aber in den Ansichten, den Schnitten, dem 3D-Modell, dem Schnittplan und der Biegeliste. Auch die oberen und unteren Stäbe enthielten den Anteil der Torsion nicht. Die Oberflächenbewehrung hoher Balken fehlte ebenso. Jetzt steht sie in allen Ausgaben, und der obere und untere Stahl trägt Biegung und Torsion zusammen. In einem Beispielgebäude mit sieben Geschossen nach CIRSOC 201 fehlte sie in 82 von 126 Feldern.",
+    "fr": "Dimensionnez à nouveau les poutres des feuilles de ferraillage. Les barres longitudinales que la torsion demande autour de l'étrier figuraient dans le tableau des travées et la note de calcul, mais manquaient sur les élévations, les coupes, le modèle 3D, le plan de coupe et la nomenclature de façonnage. Les barres supérieures et inférieures ne portaient pas non plus la part de la torsion. Les armatures de peau des poutres hautes manquaient de la même façon. Toutes les sorties les ont maintenant, et l'acier supérieur et inférieur reprend la flexion et la torsion ensemble. Dans un bâtiment d'exemple de sept étages selon CIRSOC 201, elles manquaient dans 82 des 126 travées.",
+    "hu": "Méretezze újra a vasalási táblázatok gerendáit. A csavarás által a kengyel mentén megkívánt hosszvasak szerepeltek a mezők táblázatában és a számítási jelentésben, de hiányoztak a nézetekről, a metszetekről, a 3D modellből, a szabási tervből és a vaskivonatból. A felső és alsó vasak sem tartalmazták a csavarás részét. A magas gerendák felületi vasalása ugyanígy hiányzott. Most minden kimenetben megvannak, és a felső és alsó acél a hajlítást és a csavarást együtt fedi. Egy hétszintes, CIRSOC 201 szerinti mintaépületben 126 mezőből 82-ben hiányoztak.",
+    "tr": "Donatı tablolarındaki kirişleri yeniden tasarlayın. Burulmanın etriye çevresinde istediği boyuna çubuklar açıklık tablosunda ve hesap raporunda yer alıyordu; görünüşlerde, kesitlerde, 3B modelde, kesim planında ve donatı açılım listesinde ise yoktu. Üst ve alt çubuklar da burulmanın payını taşımıyordu. Yüksek kirişlerin yan donatısı da aynı şekilde eksikti. Artık bütün çıktılarda var ve üst ile alt donatı eğilmeyi burulmayla birlikte karşılıyor. CIRSOC 201 ile hesaplanan yedi katlı örnek binada 126 açıklığın 82’sinde eksikti.",
+    "it": "Dimensionare di nuovo le travi delle schede di armatura. Le barre longitudinali che la torsione richiede attorno alla staffa erano nella tabella delle campate e nella relazione di calcolo, ma mancavano nei prospetti, nelle sezioni, nel modello 3D, nel piano di taglio e nella distinta di piegatura. Neppure le barre superiori e inferiori portavano la quota della torsione. Le barre di pelle delle travi alte mancavano allo stesso modo. Ora sono in tutte le uscite, e l'acciaio superiore e inferiore copre flessione e torsione insieme. In un edificio di esempio di sette piani con CIRSOC 201 mancavano in 82 delle 126 campate.",
+    "nl": "Dimensioneer de balken van de wapeningsbladen opnieuw. De langsstaven die torsie rond de beugel vraagt stonden in de tabel met velden en in het rekenrapport, maar ontbraken in de aanzichten, de doorsneden, het 3D-model, het zaagplan en de buigstaat. Ook de boven- en onderstaven droegen het aandeel van de torsie niet. De huidwapening van hoge balken ontbrak op dezelfde manier. Nu staan ze in alle uitvoer, en het boven- en onderstaal draagt buiging en torsie samen. In een voorbeeldgebouw van zeven verdiepingen volgens CIRSOC 201 ontbraken ze in 82 van de 126 velden.",
+    "zh": "请重新设计配筋表中的梁。扭矩要求沿箍筋周边布置的纵向钢筋原先只列在梁跨表和计算书中，立面图、剖面图、三维模型、下料计划和钢筋明细表都没有这些钢筋。上部和下部钢筋也没有计入扭矩所需的部分。深梁的侧面构造钢筋同样缺失。现在所有输出都包含这些钢筋，上部和下部钢筋同时满足受弯与受扭要求。在一栋按 CIRSOC 201 设计的七层示例建筑中，126 跨里有 82 跨缺少这些钢筋。",
+    "ru": "Рассчитайте балки листов армирования заново. Продольные стержни, которые кручение требует по контуру хомута, были в таблице пролётов и в расчётной записке, но отсутствовали на видах, в сечениях, в 3D-модели, в плане раскроя и в ведомости арматуры. Верхние и нижние стержни тоже не учитывали долю кручения. Точно так же отсутствовала боковая арматура высоких балок. Теперь она есть во всех документах, а верхняя и нижняя арматура воспринимает изгиб и кручение вместе. В примере семиэтажного здания по CIRSOC 201 её не было в 82 из 126 пролётов.",
+    "id": "Desain ulang balok pada lembar penulangan. Tulangan memanjang yang diminta torsi di sekeliling sengkang ada di tabel bentang dan laporan perhitungan, tetapi tidak ada pada gambar tampak, potongan, model 3D, rencana pemotongan, dan jadwal pembengkokan tulangan. Tulangan atas dan bawah juga tidak memikul bagian torsinya. Tulangan samping balok tinggi hilang dengan cara yang sama. Kini semua keluaran memuatnya, dan baja atas serta bawah memikul lentur dan torsi sekaligus. Pada contoh gedung tujuh lantai dengan CIRSOC 201, tulangan itu tidak ada di 82 dari 126 bentang.",
+    "ja": "配筋シートの梁をもう一度設計してください。ねじりに対してあばら筋に沿って必要な軸方向鉄筋は、スパン表と計算書には載っていましたが、立面図、断面図、3D モデル、切断計画、鉄筋加工表にはありませんでした。上端筋と下端筋にもねじりの分担が入っていませんでした。せいの高い梁の腹筋も同じように抜けていました。現在はすべての出力に入り、上端筋と下端筋は曲げとねじりを合わせて負担します。CIRSOC 201 による 7 階建ての例題では、126 スパンのうち 82 スパンで抜けていました。",
+    "vi": "Hãy thiết kế lại các dầm trong bảng tính cốt thép. Các thanh dọc mà mô men xoắn yêu cầu quanh cốt đai đã có trong bảng nhịp và thuyết minh tính toán, nhưng thiếu trên mặt đứng, mặt cắt, mô hình 3D, sơ đồ cắt thép và bảng thống kê uốn thép. Thép trên và thép dưới cũng chưa gồm phần của mô men xoắn. Cốt thép mặt bên của dầm cao cũng thiếu như vậy. Nay mọi đầu ra đều có chúng, và thép trên cùng thép dưới chịu đồng thời uốn và xoắn. Trong một tòa nhà mẫu bảy tầng theo CIRSOC 201, 82 trên 126 nhịp thiếu các thanh này.",
+    "ko": "배근 시트의 보를 다시 설계하세요. 비틀림이 스터럽 둘레에 요구하는 종방향 철근은 경간 표와 계산서에는 있었지만 입면도, 단면도, 3D 모델, 절단 계획, 철근 가공표에는 없었습니다. 상부근과 하부근에도 비틀림의 몫이 들어 있지 않았습니다. 춤이 큰 보의 표피철근도 똑같이 빠져 있었습니다. 이제 모든 출력물에 들어가며, 상부근과 하부근은 휨과 비틀림을 함께 부담합니다. CIRSOC 201로 설계한 7층 예제 건물에서는 126개 경간 중 82개에 이 철근이 없었습니다.",
+    "pl": "Zaprojektuj ponownie belki w arkuszach zbrojenia. Pręty podłużne, których skręcanie wymaga wokół strzemienia, były w tabeli przęseł i w raporcie obliczeń, ale brakowało ich na widokach, przekrojach, w modelu 3D, w planie cięcia i w zestawieniu stali. Pręty górne i dolne też nie obejmowały udziału skręcania. Tak samo brakowało zbrojenia przypowierzchniowego wysokich belek. Teraz są we wszystkich dokumentach, a stal górna i dolna przenosi razem zginanie i skręcanie. W przykładowym siedmiokondygnacyjnym budynku według CIRSOC 201 brakowało ich w 82 ze 126 przęseł."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-side-bars-of-beams.md",
+    "heading": "Side bars of twisted and deep beams on the drawings and the bar schedule"
+  }
+}

@@ -68,7 +68,7 @@ export function wallSlender(t: Aci08Mat, thickness: number, height: number, puPe
 export const rhoOf = (m: { diameter: number; spacing: number }, curtains: number, thickness: number) => (m.spacing > 0 ? curtains * barArea(m.diameter) * 1e-4 / (m.spacing * thickness) : 0);
 
 export interface WallEval {
-  pm: number[]; outV: number[]; outH: number[]; out: number[]; slender: number[]; shear: number[]; phiVn: number[];
+  pm: number[]; inPlane: number[]; outV: number[]; outH: number[]; out: number[]; slender: number[]; shear: number[]; phiVn: number[];
   rhoL: number; rhoT: number; rhoTShear: number; limits: WallLimits; axial: number; delta: number;
 }
 
@@ -83,7 +83,8 @@ export function evaluateWall(d: WallDemand, c: WallContext, t: Aci08Mat, a: Wall
   const across = (axial: number, m: number) => Math.max(uniaxialRatio(strip, t, Math.PI / 2, axial, m), eccentric ? uniaxialRatio(strip, t, -Math.PI / 2, axial, m) : 0);
   const horizontal = stripCapacity({ b: 1, h: net, layers: [{ depth: wallStripDepth(d.thickness, centres.horizontal) - (d.thickness - net) / 2, area: barArea(a.horizontal.diameter) * 1e-4 / a.horizontal.spacing }] }, t);
   const least = (axial: number, m: number, side: number) => (t.set.ntc ? Math.max(m, Math.max(0, axial) * leastEccentricity(t, side)) : m);
-  const pm = d.combos.map((k) => uniaxialRatio(inPlane, t, 0, k.pu, least(k.pu, Math.abs(k.mu), d.length)));
+  const moments = d.combos.map((k) => least(k.pu, Math.abs(k.mu), d.length));
+  const pm = d.combos.map((k, i) => uniaxialRatio(inPlane, t, 0, k.pu, moments[i]!));
   const outV = d.combos.map((k) => Math.max(...wallEndStrips(k.pu, k.mu, d.length).map((n) => across(n, least(n, Math.abs(k.muV), d.thickness)))));
   const outH = d.combos.map((k) => (Math.abs(k.muH) > 1e-6 ? ratioOf(Math.abs(k.muH), horizontal) : 0));
   const second = d.combos.map((k) => wallSlender(t, d.thickness, d.height, k.pu / d.length, k.muV));
@@ -91,7 +92,7 @@ export function evaluateWall(d: WallDemand, c: WallContext, t: Aci08Mat, a: Wall
   const shears = d.combos.map((k) => wallShear(t, d.length, d.thickness, rhoT, k.pu, aspectOf(d, c))), phiVn = shears.map((s) => s.phiVn);
   const area = fytOf(t) * KN * net * (t.set.walls === 'aci' ? 0.8 : 1) * d.length;
   return {
-    pm, outV, outH, out: outV.map((v, i) => Math.max(v, outH[i]!)), slender, phiVn, rhoL, rhoT,
+    pm, inPlane: moments, outV, outH, out: outV.map((v, i) => Math.max(v, outH[i]!)), slender, phiVn, rhoL, rhoT,
     shear: d.combos.map((k, i) => ratioOf(Math.abs(k.vu), phiVn[i]!)),
     rhoTShear: Math.max(0, ...d.combos.map((k, i) => (Math.abs(k.vu) / shears[i]!.phi - shears[i]!.vc) / area)),
     limits: wallLimits(d, c, t, { vertical: a.vertical.diameter, horizontal: a.horizontal.diameter }, rhoT),

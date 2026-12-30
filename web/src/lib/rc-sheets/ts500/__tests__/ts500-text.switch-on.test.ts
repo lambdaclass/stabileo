@@ -8,7 +8,7 @@ import { makeFmt } from '../../format';
 import { ribRules } from '../../rib-codes';
 import { wallTieRule } from '../../wall-detail';
 import { TS500_BENDS, ts500Mat } from '../basis';
-import { beamSizeCheck, endHoopsOf, endZoneOf, sideBars, withBeamBars } from '../beam-detail';
+import { beamSizeCheck, endHoopsOf, endZoneOf, withBeamBars } from '../beam-detail';
 import { legNeed, shearState, torsionModulus, torsionState } from '../beam-shear';
 import { kSwayOf, lapHoops, magnifierOf, slenderOf, tieDiaFor } from '../column-design';
 import { criticalPerimeter } from '../punching-perimeter';
@@ -69,11 +69,9 @@ describe('torsion (8.2)', () => {
     expect(t.asl).toBeCloseTo((tcr * t.ue) / (2 * t.ae * FYD * 1000) * 1e4, 9);
   });
 
-  it('spaces the stirrups at ue/8, d/2 and 300 mm, and the bars at 300 mm with one in each corner (8.2.6)', () => {
+  it('spaces the stirrups at ue/8, d/2 and 300 mm (8.2.6)', () => {
     const t = torsionState(C25, ctx, 0.3, 0.5, sh(40), 20, 'equilibrium', cage);
     expect(t.sMax).toBeCloseTo(Math.min(0.225, t.ue / 8), 12);
-    expect(sideBars(1.1)).toBe(4);
-    expect(sideBars(1.3)).toBe(6);
   });
 });
 

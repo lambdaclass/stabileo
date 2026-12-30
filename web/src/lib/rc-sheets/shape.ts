@@ -186,3 +186,6 @@ export function shapeKey(s: BarShape): string {
   const a = signed(legs), b = signed(back);
   return `${s.dia}|${Math.round(s.mandrel * 1000)}|${a < b ? a : b}${s.laps ? `|${s.laps.count}×${Math.round(s.laps.length * 1000)}` : ''}`;
 }
+
+/** The longest bar cut from stock, m. */
+export const STOCK_BAR = 12;

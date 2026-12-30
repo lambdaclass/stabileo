@@ -11,6 +11,7 @@ import { columnLabel, sectionSize, tieLabel, type ColumnRow } from '../rc-sheets
 import { wallLabel, type WallRow } from '../rc-sheets/wall-row';
 import { dowelsText } from '../rc-sheets/footing-dowels';
 import { SLAB_FACES, type SlabRow } from '../rc-sheets/slab-row';
+import { sideBarsPlaced, sidesText } from '../rc-sheets/side-bars';
 import { SHEET_CODES, type CheckLine, type SheetCode } from '../rc-sheets/types';
 import { localizeCriterion } from '../rc-sheets/criteria';
 import type { BeamRow } from '../rc-sheets/beam-row';
@@ -72,15 +73,16 @@ export function rowBars(r: BeamRow | LineLayout | ColumnRow | SlabRow | WallRow,
     return [['rcSheets.col.bottom', groupsLabel([a.bottom])], ['rcSheets.col.top', groupsLabel([a.top])],
       ['memo.rc.supportTop', byPosition(a.supportTop)], ['rcSheets.line.kind.span', byPosition(a.spanBottom)],
       ...(a.bent?.length ? [['rcSheets.line.kind.bent', byPosition(a.bent)] as [string, string]] : []),
+      ...(r.sides?.length ? [['rcSheets.line.kind.side', r.sides.map((s) => `${s.span + 1}: ${sidesText(s.perSide, s.dia)}`).join(' · ')] as [string, string]] : []),
       ['rcSheets.col.stirrups', zones]];
   }
   if (r.family === 'beam') {
-    const a = r.adopted;
+    const a = r.adopted, sides = sideBarsPlaced(a);
     const face = (f: 'top' | 'bottom') => a.at
       ? (['start', 'span', 'end'] as const).map((station, i) => `${['I', tr('rcSheets.planFig.kind.span'), 'J'][i]}: ${groupsLabel(a.at?.[station]?.[f] ?? a[f])}`).join(' · ')
       : groupsLabel(a[f]);
     return [['rcSheets.col.bottom', face('bottom')], ['rcSheets.col.top', face('top')], ['rcSheets.col.stirrups', stirrupsLabel(a.stirrups)],
-      ...(a.torsionLong ? [['rcSheets.col.torsionLong', groupsLabel([a.torsionLong])] as [string, string]] : [])];
+      ...(sides.perSide ? [['rcSheets.line.kind.side', sidesText(sides.perSide, sides.dia)] as [string, string]] : [])];
   }
   if (r.family === 'column') return [['rcSheets.col.bars', columnLabel(r.adopted)], ['rcSheets.col.ties', tieLabel(r.adopted)]];
   if (r.family === 'slab') return SLAB_FACES.map((f): [string, string] => [`rcSheets.face.${f}`, r.adopted[f].dia ? meshLabel(r.adopted[f]) : '—']);

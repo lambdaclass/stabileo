@@ -19,10 +19,10 @@ const heavy = { dia: 12, legs: 2, spacing: 0.075 }, light = { dia: 8, legs: 2, s
 const row = (t: number, a: BeamAdopted) => rulesFor('en1992-1-1').beamRow(demand(t), ctx, a, fmt);
 
 describe('EC2 combination verdict includes the torsion checks', () => {
-  it('fails a torsion combination with no longitudinal torsion steel', () => {
+  it('fails a torsion combination with no side bars between its faces', () => {
     const r = row(40, cage(heavy));
     expect(r.req.torsionNeglected).toBe(false);
-    expect(r.verifications.find((v) => v.label === 'rcSheets.v.al')?.ok).toBe(false);
+    expect(r.verifications.filter((v) => !v.ok).map((v) => v.label)).toContain('rcSheets.v.alSpacing');
     expect(r.combos!.rows[0]!.ok).toBe(false);
   });
 

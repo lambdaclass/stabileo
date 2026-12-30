@@ -63,7 +63,7 @@
   const level = $derived(d ? levelOf(d.ok, score) : null);
   const tone = $derived(!level ? 'wait' : level === 'good' ? 'good' : level === 'fails' ? 'bad' : 'fair');
 
-  const drawing = $derived(d ? beamSection(d.b, d.h, m.cover, d.bars.top, d.bars.bottom, d.bars.stirrups) : null);
+  const drawing = $derived(d ? beamSection(d.b, d.h, m.cover, d.bars.top, d.bars.bottom, d.bars.stirrups, undefined, d.sides ?? undefined) : null);
   const stirrups = $derived(d ? tc('every', { dia: fixed(d.bars.stirrups.dia, 1), s: fixed(d.bars.stirrups.spacing * 100, 1) }) : '–');
   const at0 = $derived(m.cover + 0.02);
   const hogs = $derived(!!d && d.capacity.hogging < Infinity && !(d.capacity.sagging < Infinity));
@@ -112,7 +112,7 @@
       <div><dt>{tc('concrete')}</dt><dd data-testid="rc-concrete">{bill ? `${fixed(bill.concrete, 2)} m³${spans ? '' : '/m'}` : '–'}</dd><small>{RC[s.code].name}</small></div>
     </dl>
     {#if d}<Checks checks={d.checks} />{/if}
-    {#if d?.sideBars}<p class="hint" data-testid="rc-side-bars">{tc('sideBars')}</p>{/if}
+    {#if d?.sides}<p class="hint" data-testid="rc-side-bars">{tc('sideBars', { bars: sayBars([{ count: d.sides.perSide, dia: d.sides.dia }]) })}</p>{/if}
     <CostCurve {sweep} h={s.h} {cost} ok={d?.ok ?? false} {width} onpick={(h) => { if (current) take(h); }} />
   {/snippet}
   {#snippet controls()}<BeamControls {s} {m} {d} onset={set} onrest={rest} />{/snippet}

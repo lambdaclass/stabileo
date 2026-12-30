@@ -9,11 +9,11 @@
  */
 import type { DrawingInput } from '../../sheets/compose';
 import type { P, Primitive } from '../../sheets/primitives';
-import type { LineBar, LineLayout } from '../beam-line';
+import type { LineLayout } from '../beam-line';
 import type { BeamRow } from '../beam-row';
-import { barTrace, hookBack, hookTurn, lineSections, lineSupports, setOut, stirrupPositions } from '../line-geometry';
+import { barTrace, barsText, hookBack, hookTurn, lineSections, lineSupports, setOut, sideBarsOf, stirrupPositions, type DrawnBar } from '../line-geometry';
 import { facesAt } from '../support-end';
-import { annotationPrimitives, planLayout, trackLabelsWithin } from './beam-annotations';
+import { annotationPrimitives, barLayer, planLayout, trackLabelsWithin } from './beam-annotations';
 import type { ElevationLayout } from '../elevation-layout';
 import { SCALES } from '../../sheets/formats';
 import { scheduleElements } from '../schedule/pieces';
@@ -36,15 +36,13 @@ export interface BeamPlanOptions extends PlanCtx {
   group: string;
 }
 
-const barLayer = (b: Pick<LineBar, 'kind' | 'face'>): ArmLayer => (b.kind === 'bent' ? 'LEV' : b.face === 'top' ? 'SUP' : 'INF');
-
 /** The stirrup diameter of a span, mm. */
 const stirrupDiaOf = (line: LineLayout, k: number) => line.zones.find((z) => z.span === k)?.stirrups.dia ?? line.adopted.stirrups?.[k]?.dia ?? 8;
 
-/** A straight bar's centreline in the elevation: its pieces span by span at their faces, joined, with its hooks as its shape turns them. */
-export function barPolyline(line: LineLayout, bar: LineBar, offset: number): P[] {
+/** A straight bar's centreline in the elevation: its pieces span by span at their faces, joined, with its hooks as its shape turns them. A side bar's is its plan. */
+export function barPolyline(line: LineLayout, bar: DrawnBar, offset: number): P[] {
   const hMax = Math.max(...line.spans.map((s) => s.h));
-  if (bar.kind === 'bent') return bar.shape.pts.map(([x, y]) => pt(x * K, (y - hMax) * K));
+  if (bar.kind === 'bent' || bar.kind === 'side') return bar.shape.pts.map(([x, y]) => pt(x * K, (y - hMax) * K));
   const pts: P[] = [];
   const yOf = (k: number) => {
     const s = line.spans[k]!, inner = line.cover * K + stirrupDiaOf(line, k) + bar.bars.dia / 2 + offset;
@@ -85,6 +83,10 @@ function elevation(line: LineLayout, cuts: Array<{ x: number; label: string }>, 
   for (const bar of line.bars) {
     const pts = barPolyline(line, bar, bar.kind === 'continuous' || bar.kind === 'bent' ? 0 : 0.8 * s);
     if (pts.length >= 2) ps.push({ kind: 'polyline', layer: arm(barLayer(bar), bar.bars.dia), points: pts, dia: bar.bars.dia });
+  }
+  for (const sd of line.sides ?? []) for (const y of sd.levels) {
+    const at = (y - line.spans[sd.span]!.h) * K;
+    ps.push(seg(arm('LAT', sd.dia), pt(sd.from * K, at), pt(sd.to * K, at), sd.dia));
   }
   const lay = planLayout(line, cuts, c, stub, STUB_UP);
   const ann = annotationPrimitives(lay, c);
@@ -142,7 +144,7 @@ function legDims(pts: readonly P[], c: PlanCtx): { ps: Primitive[]; above: boole
 function breakdown(line: LineLayout, top: number, x0: number, x1: number, c: PlanCtx): { ps: Primitive[]; bottom: number } {
   const s = c.scale, ps: Primitive[] = [];
   let y = top;
-  for (const bar of line.bars) {
+  for (const bar of [...line.bars, ...sideBarsOf(line)]) {
     if (bar.to * K < x0 - 1e-6 || bar.from * K > x1 + 1e-6) continue;
     const raw = barPolyline(line, bar, 0), ys = raw.map((q) => q.y);
     const lo = Math.min(...ys), hi = Math.max(...ys);
@@ -155,7 +157,7 @@ function breakdown(line: LineLayout, top: number, x0: number, x1: number, c: Pla
     ps.push(...legDims(pts, c).ps);
     const start = Math.max(x0, bar.from * K);
     ps.push(...bubble(pt(start + 3 * s, crown + (head - 2.5) * s), bar.mark, s));
-    ps.push(label(pt(start + 7 * s, crown + (head - 3.5) * s), `${bar.bars.count}Ø${bar.bars.dia} L=${c.fmt(bar.length, 2)}`, 2.5));
+    ps.push(label(pt(start + 7 * s, crown + (head - 3.5) * s), `${barsText(bar).replace(' ', '')} L=${c.fmt(bar.length, 2)}`, 2.5));
     const run = (bar.face === 'top' && bar.kind !== 'bent' ? hi : lo) + shift;
     y = lo + shift;
     if (so) {
@@ -204,7 +206,7 @@ export function beamPlans(line: LineLayout, spans: readonly BeamRow[], o: BeamPl
     out.push(framed(`${line.key}:elev-${i + 1}`, `${o.tr('rcSheets.plans.beamElevation', { name: line.name })} (${i + 1}/${windows.length})`, body, s, o.group, 2));
   });
   for (const g of sections) {
-    const notes = g.notes.map((n) => n.replace(/^↑ /, `${o.tr('rcSheets.col.top')}: `).replace(/^↓ /, `${o.tr('rcSheets.col.bottom')}: `));
+    const notes = g.notes.map((n) => n.replace(/^↑ /, `${o.tr('rcSheets.col.top')}: `).replace(/^↓ /, `${o.tr('rcSheets.col.bottom')}: `).replace(/^↔ /, `${o.tr('rcSheets.line.kind.side')}: `));
     const ps2 = sectionPrimitives(g.drawing, o, g.marks, [g.tags.length <= 2 ? g.tags.join(', ') : `${g.tags[0]} … (${g.tags.length})`, ...notes], undefined, g.slabs);
     out.push(framed(`${line.key}:sec-${g.label}`, `${line.name} · ${o.tr('rcSheets.plans.section', { n: g.label })}`, ps2, s, o.group));
   }
@@ -213,7 +215,7 @@ export function beamPlans(line: LineLayout, spans: readonly BeamRow[], o: BeamPl
     const bd = breakdown(line, 0, from, to, { ...o, scale: sb });
     out.push(framed(`${line.key}:bars`, o.tr('rcSheets.plans.beamBars', { name: line.name }), [...bd.ps, ...axes(from, to, 6 * sb, bd.bottom, sb)], sb, o.group));
   }
-  const marks = new Map(line.bars.map((b) => [b.mark, b]));
+  const marks = new Map([...line.bars, ...sideBarsOf(line)].map((b) => [b.mark, b]));
   const layerOf = (r: ScheduleRow): ArmLayer => (r.kind === 'stirrup' || r.kind === 'stirrupTie' || r.kind === 'hanger' ? 'EST' : marks.get(r.mark) ? barLayer(marks.get(r.mark)!) : 'INF');
   out.push(...scheduleTables(line.key, o.tr('rcSheets.plans.schedule', { name: line.name }), beamScheduleRows(line, o.code), layerOf, o, o.group));
   return out;

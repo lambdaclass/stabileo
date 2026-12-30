@@ -198,9 +198,8 @@ export function developmentAtCoefficient(input: DevelopmentInputs, coefficient: 
  *   (c) 150 mm
  *
  * Factors: ψe = 1 (§25.4.3.2 commentary: epoxy coating is not permitted in this
- * edition); ψs, ψcc, ψr default to 1.0 — the un-credited baseline, since the
- * caller rarely knows the confinement/cover conditions the sub-1.0 factors
- * require. λ defaults to 1.0 (normal weight).
+ * edition); ψs and ψr are 1.0, and ψcc is 1.0 unless the caller knows the hook has
+ * the cover of Tabla 25.4.3.2 (`covered`). λ defaults to 1.0 (normal weight).
  *
  * Returns metres because every consumer in the detailing pipeline works in metres.
  */
@@ -210,6 +209,8 @@ export interface HookedDevelopmentInputs {
   fc: number;
   /** λ — lightweight concrete factor. 1,0 for normal weight. */
   lambda?: number;
+  /** Tabla 25.4.3.2: at least 65 mm of concrete either side of the hook's plane, and 50 mm behind the tail of a 90° one. */
+  covered?: boolean;
   edition: RegulationEdition;
 }
 
@@ -227,7 +228,7 @@ export function deriveHookedDevelopment(input: HookedDevelopmentInputs): HookedD
   const lambda = input.lambda ?? 1.0;
   const psiE = 1.0;   // epoxy coating is not permitted in this edition.
   const psiS = 1.0;   // no size credit taken.
-  const psiCC = 1.0;  // no concrete-cover credit taken.
+  const psiCC = input.covered && db <= 32 ? 0.7 : 1.0;
   const psiR = 1.0;   // no confinement credit taken.
 
   const aMm = (0.24 * fy * psiE * psiS * psiCC * psiR) / (lambda * developmentSqrtFc(fc)) * db;

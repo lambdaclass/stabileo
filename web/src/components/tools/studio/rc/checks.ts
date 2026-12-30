@@ -23,8 +23,8 @@ const LABELS: Record<Topic, string> = {
 };
 const TOPIC = new Map(TOPICS.flatMap((topic) => LABELS[topic].split(' ').map((key) => [key, topic] as const)));
 
-/** Side bars, which the page asks for beside the drawing and does not place. */
-const SIDE_BARS = new Set(['skin', 'sideBars', 'skinNotDrawn']);
+/** Side bars, which the page names beside the drawing. */
+const SIDE_BARS = new Set(['skin', 'sideBars']);
 /** What follows from other checks, and what to call it when none of them fails: bending and shear together, and no set of bars being enough. */
 const FOLLOWS = new Map<string, Topic>([['everyCombo', 'bending'], ['concurrentBeamStations', 'bending'], ['colNoLayout', 'fit']]);
 /** The steel a face needs, for its strength or as the minimum. */
@@ -41,8 +41,6 @@ export function topicOf(label: string): Topic | null | undefined {
   if (NEEDED.has(key)) return 'minimum';
   return OUTSIDE.has(key) || SIDE_BARS.has(key) || FOLLOWS.has(key) ? null : TOPIC.get(key);
 }
-
-export const asksSideBars = (lines: readonly CheckLine[]) => lines.some((l) => SIDE_BARS.has(keyOf(l.label)));
 
 /** One check per topic, its worst, the failing ones first and then the most used. A failing check the page does not know still fails. */
 export function gather(lines: readonly CheckLine[], more: readonly Check[] = []): Check[] {
