@@ -3,6 +3,7 @@
  * scale (`rc-sheets/plans`), composed onto sheets with the project's name and the author and
  * licence the person writes in, and saved as DXF and/or PDF, zipped when there are several files.
  */
+import { heldWords } from './combination-gaps.svelte';
 import { modelStore } from './model.svelte';
 import { designData } from './design-data';
 import { downloadBlob } from './file';
@@ -53,7 +54,7 @@ export function buildPlanExport(rows: SheetRows, req: PlanExportRequest, tr: Tr,
     data: { fy: dd.rebarFy, concreteOf: concreteOfRow, ...(dd.exposure ? { exposure: String(dd.exposure) } : {}) },
   });
   if (!drawings.length) return { sheets: 0, file: null };
-  const sheets = planSheets(drawings, levels, req.format, project, tr);
+  const sheets = planSheets(drawings, levels, req.format, project, heldWords(tr, tr('codeCombos.pendingLong')));
   return { sheets: sheets.length, file: planDownload(planFiles(sheets, { dxf: req.dxf, pdf: req.pdf }, base, project.name), base) };
 }
 

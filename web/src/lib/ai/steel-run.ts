@@ -4,6 +4,7 @@
  * across runs; a run that was cancelled, refused, stopped or never started leaves them as they were,
  * so a result is taken only when the run replaced it.
  */
+import { combinationsHold } from '../store/combination-gaps.svelte';
 import type { SteelSheet } from '../steel-sheets/sheet';
 import type { FixRun } from '../steel-sheets/fix';
 
@@ -60,5 +61,6 @@ export async function correctSteelRun(port: SheetPort, still: () => boolean, cha
 /** How a correction ended, for the panel: nothing fails but members are held back (second order, data) is neither «every profile verifies» nor «no members to check». */
 export function correctionSaid(stopped: FixRun['stopped'], pending: number): { key: string; tone: 'success' | 'warning' } {
   if (pending > 0 && (stopped === 'verified' || stopped === 'nothingChecked')) return { key: 'ai.steel.fix.verifiedPending', tone: 'warning' };
+  if (stopped === 'verified' && combinationsHold()) return { key: 'ai.steel.fix.held', tone: 'warning' };
   return { key: `ai.steel.fix.${stopped}`, tone: stopped === 'verified' ? 'success' : 'warning' };
 }
