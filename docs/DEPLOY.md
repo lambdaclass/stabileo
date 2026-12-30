@@ -139,9 +139,6 @@ cd /srv/stabileo/live && set -a && . ./.env && set +a
 RELEASE_DISTRIBUTION=none ./backend/bin/stabileo eval 'StabileoAuth.Release.allow_admin_email("you@lambdaclass.com")'
 ```
 
-Logs: `journalctl -u stabileo-backend -f` (the `app` user is in `systemd-journal`) and
-`journalctl -u caddy -f`.
-
 ## Health check
 
 `production-health.yml` runs `scripts/production-health.mjs` against https://stabileo.com and
@@ -155,6 +152,78 @@ site opens one issue, `Production health check failing: <site>` (labels `ci-fail
 
     node scripts/production-health.mjs https://stabileo.com          # locally (web/ installed)
     gh workflow run production-health.yml -f sites=https://stabileo.com/no-such-site   # negative case
+
+## Operating a host
+
+`ssh app@<host>` is enough for everything here except what is marked root.
+
+| To | Run |
+|----|-----|
+| See what is deployed | `cat /srv/stabileo/live/VERSION` |
+| Check the services | `systemctl status stabileo-backend caddy postgresql` |
+| Read the logs | `journalctl -u stabileo-backend -f`, `journalctl -u caddy -f` |
+| Restart the backend | `sudo systemctl restart stabileo-backend` |
+| Check the API | `curl -s localhost:4100/api/v1/health` |
+| Open SQL (root) | `sudo -u postgres psql stabileo` (`stabileo_staging` on staging) |
+
+**Elixir.** There is no remote IEx: the node runs with `RELEASE_DISTRIBUTION=none` and no epmd, so
+`bin/stabileo remote` and `rpc` cannot reach it. Run code in a second, short-lived VM instead:
+
+```bash
+cd /srv/stabileo/live && set -a && . ./.env && set +a
+RELEASE_DISTRIBUTION=none ./backend/bin/stabileo eval 'IO.puts(System.version())'
+```
+
+`eval` loads the release and its configuration but starts no application. Code that needs the
+database starts what it uses first, as `StabileoAuth.Release.allow_admin_email/1` does with
+`Application.ensure_all_started(:stabileo_auth)`. Never use `start_iex` on a host: it boots a
+second copy of the whole application beside the one in service.
+
+## Database dumps
+
+Every day at 02:00 UTC `stabileo-sql-dump.timer` runs `infra/backup/stabileo-sql-dump.sh` on the
+host as `postgres`: a plain `pg_dump` (`--no-owner --no-privileges`) in a zip encrypted with
+AES-256, uploaded with rclone to every destination in `SQL_DUMP_DESTINATIONS` as
+`<db>-<UTC timestamp>.sql.zip` and as `latest.sql.zip`. Dated archives older than
+`SQL_DUMP_RETENTION_DAYS` are deleted. The dump holds real user data: without `SQL_DUMP_PASSWORD`
+nothing is uploaded.
+
+**Alerting.** Only a dump that reached every destination requests `PULSE_URL_SQL_DUMP`, an
+[updown.io](https://updown.io) pulse check. A dump that fails, misses a destination or never
+starts sends nothing, and updown alerts on the missing pulse. Nothing is posted when it works.
+One check per environment: type `pulse`, period 26 hours, Slack among its recipients.
+
+**Setting up a host**, once, and again to change a setting. Fill a copy of
+`infra/backup/sql-dump.env.example` outside the repository, then as root:
+
+```bash
+cd infra/ansible
+printf 'app:\n  hosts:\n    <host>:\n' > inventory.yml
+ansible-playbook -i inventory.yml -u root sql-dump-setup.yml -e sql_dump_env=/path/to/sql-dump.env
+```
+
+It installs `7zip` and `rclone`, the settings as `/etc/stabileo/sql-dump.env` (0600, `postgres`),
+the script, the units and the timer, and lets `app` start the service.
+
+Only production dumps on the schedule. On staging add `-e sql_dump_scheduled=false` and leave
+`PULSE_URL_SQL_DUMP` empty: the timer stays off, and a dump runs only when someone starts one.
+
+Keep `RCLONE_CONFIG_R2_NO_HEAD=true` for an R2 destination: Debian's rclone (1.60) checks each
+upload with a `HEAD ?versionId=`, which R2 answers with 501, and every upload then fails once
+before a retry finds the object in place.
+
+| To | Run |
+|----|-----|
+| Dump now (before a deploy with migrations) | Actions -> **DB dump**, or `sudo systemctl start stabileo-sql-dump.service` |
+| Read the last run | `journalctl -u stabileo-sql-dump.service -n 40` |
+| See the next run | `systemctl list-timers stabileo-sql-dump.timer` |
+
+**Restoring**, into an empty database. `unzip` cannot open AES-256; use `7z`.
+
+```bash
+rclone copyto r2:<bucket>/sql-dumps/production/latest.sql.zip dump.zip
+7z x -so -p"$SQL_DUMP_PASSWORD" dump.zip | psql -v ON_ERROR_STOP=1 -d <database>
+```
 
 ## Rollback
 

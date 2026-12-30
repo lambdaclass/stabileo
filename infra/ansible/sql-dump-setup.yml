@@ -1,0 +1,75 @@
+- name: Install the daily SQL dump
+  hosts: app
+  become: true
+
+  vars:
+    config_dir: /etc/stabileo
+    sql_dump_scheduled: true
+
+  tasks:
+    - name: Require the settings file
+      assert:
+        that: sql_dump_env is defined
+        fail_msg: "Pass -e sql_dump_env=<path to a filled copy of infra/backup/sql-dump.env.example>"
+
+    - name: Install 7zip and rclone
+      apt:
+        name:
+          - 7zip
+          - rclone
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Create the settings directory
+      file:
+        path: "{{ config_dir }}"
+        state: directory
+        owner: postgres
+        group: postgres
+        mode: '0750'
+
+    - name: Install the settings
+      copy:
+        src: "{{ sql_dump_env }}"
+        dest: "{{ config_dir }}/sql-dump.env"
+        owner: postgres
+        group: postgres
+        mode: '0600'
+      no_log: true
+
+    - name: Install the dump script
+      copy:
+        src: ../backup/stabileo-sql-dump.sh
+        dest: /usr/local/bin/stabileo-sql-dump.sh
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Install the units
+      copy:
+        src: "../systemd/{{ item }}"
+        dest: "/etc/systemd/system/{{ item }}"
+        owner: root
+        group: root
+        mode: '0644'
+      loop:
+        - stabileo-sql-dump.service
+        - stabileo-sql-dump.timer
+
+    - name: Let the deploy user start a dump
+      copy:
+        dest: /etc/sudoers.d/stabileo-sql-dump
+        owner: root
+        group: root
+        mode: '0440'
+        validate: /usr/sbin/visudo -cf %s
+        content: |
+          app ALL=(root) NOPASSWD: /usr/bin/systemctl start stabileo-sql-dump.service
+
+    - name: Schedule the dump, or leave it on demand
+      systemd:
+        name: stabileo-sql-dump.timer
+        enabled: "{{ sql_dump_scheduled | bool }}"
+        state: "{{ 'started' if sql_dump_scheduled | bool else 'stopped' }}"
+        daemon_reload: true
