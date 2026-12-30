@@ -14,7 +14,7 @@
   import { untrack } from 'svelte';
   import { uiStore } from '../../../lib/store/ui.svelte';
   import { projectSetup } from '../../../lib/store/project-setup.svelte';
-  import { fineUnit, fromFine, toFine } from '../../../lib/store/display-units.svelte';
+  import { fineUnit, fmtAt, fromFine, toFine } from '../../../lib/store/display-units.svelte';
   import { unitLabel, type Quantity } from '../../../lib/utils/units';
   import { typedValue, unitInputText } from '../../../lib/utils/unit-input';
   import { parseDecimal } from '../../../lib/utils/numeric-input';
@@ -45,6 +45,8 @@
     describedBy?: string;
     title?: string;
     disabled?: boolean;
+    /** Decimals in SI of a value the field only shows (`disabled`): a derived one, not to be read back. */
+    shown?: number;
     /** The unit beside the field; off where a column header already says it. */
     showUnit?: boolean;
     /** The SI value, when the field is left with a value that reads. */
@@ -53,11 +55,11 @@
   }
   let {
     value = $bindable(), quantity, fine = false, min, max, above, nullable = false, placeholder, testid, cls = '', wrap = '',
-    ariaLabel, describedBy, title, disabled = false, showUnit = true, onchange, invalidText = $bindable(),
+    ariaLabel, describedBy, title, disabled = false, shown, showUnit = true, onchange, invalidText = $bindable(),
   }: Props = $props();
 
   const system = $derived(uiStore.unitSystem);
-  const fmt = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? '' : fine ? String(+toFine(v).toPrecision(6)) : unitInputText(v, quantity, system));
+  const fmt = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? '' : disabled && shown !== undefined ? fmtAt(v, quantity, shown) : fine ? String(+toFine(v).toPrecision(6)) : unitInputText(v, quantity, system));
 
   let focused = $state(false);
   let text = $state('');

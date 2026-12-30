@@ -41,6 +41,12 @@ export function fixedNumber(v: number, q: Quantity, siDecimals: number, us: Unit
   return own === undefined && dropsZeros(q, us) ? String(Number(s)) : s;
 }
 
+/** `fixedNumber` without the zeros that only fill («96», not «96.00»), unless the decimals were chosen for the project. */
+export function bareNumber(v: number, q: Quantity, siDecimals: number, us: UnitSystem): string {
+  const s = fixedNumber(v, q, siDecimals, us);
+  return shownDecimals(q) === undefined && Number.isFinite(v) ? String(Number(s)) : s;
+}
+
 /** Below this, in SI, a value is what arithmetic leaves of a zero. */
 const NOTHING = 1e-9;
 

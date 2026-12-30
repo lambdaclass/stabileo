@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fmtAt, unitQ } from '../../lib/store/display-units.svelte';
+  import { fmtBare, unitQ } from '../../lib/store/display-units.svelte';
   import type { Quantity } from '../../lib/utils/units';
   import Icon from '../ribbon/Icon.svelte';
   import { modelStore, uiStore } from '../../lib/store';
@@ -63,7 +63,7 @@
     return [...g.geometry.solids, ...g.geometry.holes].map(ring).join(' ');
   }
 
-  const withU = (v: number, q: Quantity) => `${fmtAt(v, q, 2)} ${unitQ(q)}`;
+  const withU = (v: number, q: Quantity) => `${fmtBare(v, q, 2)} ${unitQ(q)}`;
 
   /**
    * Everything PRO knows about a section, in the order it is read.
