@@ -41,7 +41,6 @@ import { softFactor, storeyOf } from '../engine/design/seismic/soft-storey';
 import { hasSeismicLoads, seismicCaseIds, seismicSettings } from './seismic-design.svelte';
 import { DESIGN_OPTION_FLAGS, readDeflectionSettings, type AlternativeOptions, type DeflectionSettings, type DesignOptionFlag, type DesignOptions } from '../rc-sheets/design-options';
 import { defaultLevelName, sortedLevels } from '../model/grid';
-import { memberElevations, storeyElevations, storeyNamer } from './storey-levels';
 import { computeJointPsiFromModel } from '../engine/codes/argentina/cirsoc201';
 import { computeBeamCriticalSections } from '../engine/station-design-forces';
 import { beamFlangeSides, beamSlabsBeside } from '../engine/design/beam-flange';
