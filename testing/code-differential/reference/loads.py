@@ -113,6 +113,11 @@ COMBINATIONS = {
         alternative=dict(clause='6.4.3.2 (6.10a) and (6.10b), ξ = 0,85', required=[
             {'D': 1.35, 'L': 1.05}, {'D': 1.1475, 'L': 1.5}, {'D': 1.35, 'L': 1.05, 'W': 0.9}, {'D': 1.1475, 'L': 1.5, 'W': 0.9},
             {'D': 1.1475, 'W': 1.5, 'L': 1.05}, {'D': 1.0, 'W': 1.5}, {'D': 1.0, 'E': 1.0, 'L': 0.3}])),
+    'uk': dict(source='bs-en-1990-na', clause='NA to BS EN 1990 Table NA.A1.2(B), expression 6.10; Table NA.A1.1 (ψ0 = 0,7 offices, 0,5 wind)', required=[
+        {'D': 1.35, 'L': 1.5}, {'D': 1.35, 'L': 1.5, 'W': 0.75}, {'D': 1.35, 'W': 1.5, 'L': 1.05}, {'D': 1.0, 'W': 1.5}],
+        alternative=dict(clause='expressions 6.10a and 6.10b with ξ = 0,925', required=[
+            {'D': 1.35, 'L': 1.05}, {'D': 1.24875, 'L': 1.5}, {'D': 1.35, 'L': 1.05, 'W': 0.75}, {'D': 1.24875, 'L': 1.5, 'W': 0.75},
+            {'D': 1.24875, 'W': 1.5, 'L': 1.05}, {'D': 1.0, 'W': 1.5}])),
     'cirsoc': dict(source='cirsoc-101-2025', clause='2.3.1 (combinaciones 1 a 7; L con 0,5 permitido en 3, 4 y 5); INPRES-CIRSOC 103 3.5.2 (Ev = Ca/2·γr·D = 0,145 D, opcional en este caso)', required=[
         {'D': 1.4}, {'D': 1.2, 'L': 1.6}, {'D': 1.2, 'W': 1.0, 'L': [1.0, 0.5]}, {'D': 0.9, 'W': 1.0},
         {'D': [1.2, 1.345], 'E': 1.0, 'L': [1.0, 0.5]}, {'D': [0.9, 0.755], 'E': 1.0}]),

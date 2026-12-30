@@ -33,7 +33,7 @@ the same cases on every machine.
 
 ```
 reference/*.py        independent rules, by standard: sections from nominal dimensions, steel,
-                      concrete, loads, the code each country designs to
+                      concrete, loads, the code each country designs to, whole routes
 reference/build.py    the cases: inputs that owe nothing to the product, the expected values, and
                       for each one its unit, standard, clause, source and tolerance  ->  bank/*.json
 web/src/lib/code-differential/adapters/*.ts
@@ -127,8 +127,12 @@ same reading agree. It does not certify the standard.
 - Section properties, materials and member data are aligned with the reference case by case
   (rolled or welded, load at the shear centre, K = 1, hot-finished tubes). A product default that
   is more cautious than the declared case shows as `conservative`.
-- The concrete cases hand the sheet rows their forces directly. The steel cases solve a
-  one-member model through the store and the engine. The whole path from loads to sheets is
-  not compared yet.
+- The concrete cases hand the sheet rows their forces directly, and the steel cases solve a
+  one-member model through the store and the engine. The whole path (country, generated loads,
+  combinations, engine, demand, sheet, verdict, export) runs in the six cases of the `journeys`
+  bank only. Where the product stops a journey, the stop is the observation, and the stretch
+  after it is a case of its own that says so.
+- A member is one element unless the case says otherwise. `steel/beam-column-second-order-split`
+  is the same member in four.
 - The checks without any comparison are listed per option in `validation/MATRIX.md`, under
   "Not covered".

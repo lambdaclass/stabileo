@@ -13,7 +13,7 @@ cirsoc101-2025-thermal,thermal,AR,cirsoc-101,2025,current,selectable,VALIDATED,A
 inpres103-2018,seismic,AR,inpres-cirsoc-103-i,2018,current,selectable,VALIDATED,AR,,differential,1,4,seismic.base-shear,seismic.weight seismic.distribution seismic.vertical,1,1,0,0,0,0,1,1,
 en1998-1,seismic,EU,en-1998-1,2004,current,selectable,VALIDATED,EU,ES IT DE FR PT NL,differential,1,4,seismic.base-shear,seismic.weight seismic.distribution seismic.vertical,3,3,0,0,0,0,0,1,
 en1991-1-3,snow,EU,en-1991-1-3,2003,current,selectable,VALIDATED,EU,ES IT DE FR PT NL,differential,1,1,snow-or-hail,,1,1,0,0,0,0,0,1,
-en1990-uk,basis,GB,bs-en-1990,NA 2004,current,selectable,IMPLEMENTED_PROVISIONAL,GB,,experimental,0,2,,combinations.strength combinations.service,0,0,0,0,0,0,0,0,no comparison against an independent reference in the suite
+en1990-uk,basis,GB,bs-en-1990,NA 2004,current,selectable,IMPLEMENTED_PROVISIONAL,GB,,differential,1,2,combinations.strength,combinations.service,2,1,0,0,1,0,0,1,
 en1991-1-1-uk,loads,GB,bs-en-1991-1-1,NA 2005,current,selectable,IMPLEMENTED_PROVISIONAL,GB,,differential,1,6,live.table,dead live.reduction live.patterns roof-live refusal-without-site-data,5,5,0,0,0,0,0,1,
 en1991-1-4-uk,wind,GB,bs-en-1991-1-4,NA 2005,current,selectable,IMPLEMENTED_PROVISIONAL,GB,,experimental,0,3,,wind.velocity-pressure wind.distribution wind.senses,2,2,0,0,0,0,0,0,no comparison against an independent reference in the suite
 en1991-1-3-uk,snow,GB,bs-en-1991-1-3,NA 2005,current,selectable,IMPLEMENTED_PROVISIONAL,GB,,experimental,0,1,,snow-or-hail,0,0,0,0,0,0,0,0,no comparison against an independent reference in the suite

@@ -66,5 +66,6 @@
 {"id": "inpres-cirsoc-103-2018", "standard": "INPRES-CIRSOC 103 Parte I", "edition": "2018", "jurisdiction": "AR", "access": "text-read", "read": ["3.5.1 (3.1 a 3.4)", "Tabla 3.1", "6.2 (6.1 a 6.6)", "Tabla 5.1 (pórticos con ductilidad completa, R = 7)"], "where": "docs/codes/CIRSOC/markdown in this repository", "note": "γr of group B taken as 1,0 without reading its table"},
 {"id": "nec-se-cg", "standard": "NEC-SE-CG", "edition": "2015", "jurisdiction": "EC", "access": "memory", "read": []},
 {"id": "cirsoc-104-2005", "standard": "CIRSOC 104", "edition": "2005", "jurisdiction": "AR", "access": "text-read", "read": ["3 (1): pf = 0,7·Ce·Ct·I·pg and its minimum values"], "where": "docs/codes/CIRSOC/markdown in this repository", "note": "Tablas 2, 3 and 4 were not read"},
-{"id": "en-1991-1-3", "standard": "EN 1991-1-3", "edition": "2003", "jurisdiction": "EU", "access": "memory", "read": []}
+{"id": "en-1991-1-3", "standard": "EN 1991-1-3", "edition": "2003", "jurisdiction": "EU", "access": "memory", "read": []},
+{"id": "bs-en-1990-na", "standard": "BS EN 1990 and UK National Annex", "edition": "2002 + A1:2005", "jurisdiction": "GB", "access": "memory", "read": []}
 ]}

@@ -14,7 +14,7 @@
 "inpres103-2018": {"status":"differential","comparisons":1,"covered":["seismic.base-shear"],"unsafe":0,"otherKnown":0},
 "en1998-1": {"status":"differential","comparisons":3,"covered":["seismic.base-shear"],"unsafe":0,"otherKnown":0},
 "en1991-1-3": {"status":"differential","comparisons":1,"covered":["snow-or-hail"],"unsafe":0,"otherKnown":0},
-"en1990-uk": {"status":"experimental","comparisons":0,"covered":[],"unsafe":0,"otherKnown":0},
+"en1990-uk": {"status":"differential","comparisons":2,"covered":["combinations.strength"],"unsafe":0,"otherKnown":1},
 "en1991-1-1-uk": {"status":"differential","comparisons":5,"covered":["live.table"],"unsafe":0,"otherKnown":0},
 "en1991-1-4-uk": {"status":"experimental","comparisons":2,"covered":[],"unsafe":0,"otherKnown":0},
 "en1991-1-3-uk": {"status":"experimental","comparisons":0,"covered":[],"unsafe":0,"otherKnown":0},
