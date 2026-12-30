@@ -48,6 +48,7 @@ const nextReleaseAdvisories = [
   'SA-2026-152-beams-with-their-section-turned.md',
   'SA-2026-153-members-reversed.md',
   'SA-2026-154-side-bars-of-beams.md',
+  'SA-2026-155-hooked-bars-of-aci-318-19.md',
 ];
 
 export function nextReleaseAdvisoryBlocks(status: string, linkText: string): Block[] {

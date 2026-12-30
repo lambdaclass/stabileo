@@ -1,4 +1,5 @@
 import { coverOf, faceOf, offAlong, reachFrom, type OffLine } from './plan-support';
+import { ACI318_19_LINE } from './aci318-19/line';
 import { CIRSOC_LINE, type LineCode } from './beam-line';
 import { bentBarMandrel, standardHook } from '../codes/cirsoc201/bar-geometry';
 import type { BeamContext } from './beam-row';
@@ -54,7 +55,7 @@ const ACI_PLAN_CLAUSES = { topReach: '§8.7.4.1.3 (Fig. 8.7.4.1.3)', cantilever:
 
 /** ACI 318-19: the corner and integrity bars of §8.7.3.1 and §8.7.4.2 as CIRSOC has them; its own development and bends. */
 export const ACI_SLAB_PLAN: SlabPlanCode = {
-  line: CIRSOC_LINE,
+  line: ACI318_19_LINE,
   hookRise: (dia) => { const k = standardHook(dia, 90, 'longitudinal'); return k.centrelineRadius + k.extension; },
   topReach: { interior: 0.3, end: 0.3, middle: 0.22 },
   bendAt: { oneWay: 0.2, twoWay: 0.2 },
@@ -67,6 +68,7 @@ export const ACI_SLAB_PLAN: SlabPlanCode = {
 /** CIRSOC 201-2025, with the Stabileo criterion's bend points and bent-bar mandrels where the code is silent (FIUBA §13.1–13.2, §11.4). */
 export const CIRSOC_SLAB_PLAN: SlabPlanCode = {
   ...ACI_SLAB_PLAN,
+  line: CIRSOC_LINE,
   development: (mat, dia, top, h, layout) => cirsocSlabDevelopment(mat, dia, top, h, layout).ldM,
   lap: cirsocSlabLap,
   bendAt: { oneWay: 1 / 7, twoWay: 1 / 8 },
@@ -215,9 +217,9 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
   const hMin = panels.length ? Math.min(...panels.map((p) => p.h)) : 0.15;
   const bctx: BeamContext = { mat: c.mat, cover: c.cover, stirrupDia: 0, diameters: c.diameters, torsion: 'equilibrium' };
   const ld = (dia: number, top: boolean, h: number, spacing: number) => (code.development ? code.development(c.mat, dia, top, h, { cover: c.cover, spacing }) : code.line.development(bctx, dia, top, h));
-  const ldh = (dia: number) => code.line.hooked(bctx, dia, true, hMin);
-  const anchorAt = (available: number, dia: number) => {
-    const needed = ldh(dia), hook = !!code.hookRise && c.cover + dia / 2000 + code.hookRise(dia) <= hMin - c.cover + 1e-9;
+  const ldh = (dia: number, spacing: number) => code.line.hookedAt?.(bctx, dia, { pitch: spacing, side: Infinity }) ?? code.line.hooked(bctx, dia, true, hMin);
+  const anchorAt = (available: number, dia: number, spacing: number) => {
+    const needed = ldh(dia, spacing), hook = !!code.hookRise && c.cover + dia / 2000 + code.hookRise(dia) <= hMin - c.cover + 1e-9;
     return { available, needed, hook, ok: needed <= available + 1e-9 && hook };
   };
   const lap = (dia: number, top: boolean, h: number, spacing: number) => (code.lap ? code.lap(c.mat, dia, top, h, { cover: c.cover, spacing }) : code.line.lap(bctx, dia, top, h));
@@ -360,10 +362,10 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
   };
 
   /** Where a top bar crossing `s` stops on one side, and how far past the face it had to reach. */
-  const edgeAnchor = (ends: readonly PlanSupport[], dia: number) => {
+  const edgeAnchor = (ends: readonly PlanSupport[], bars: MeshBars) => {
     const held = ends.filter((s) => s.half > 0);
     if (!held.length) return undefined;
-    return anchorAt(Math.max(0, Math.min(...held.map((s) => 2 * s.half - c.cover))), dia);
+    return anchorAt(Math.max(0, Math.min(...held.map((s) => 2 * s.half - c.cover))), bars.dia, bars.spacing);
   };
   const topEnd = (s: PlanSupport, side: 'below' | 'above', dia: number, frac: number, spacing: number) => {
     const sign = side === 'above' ? 1 : -1;
@@ -425,7 +427,7 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
       const r0 = faceLo + bendAt * ln, r1 = faceHi - bendAt * ln;
       const leg = legDown(p.h, yt, 'top', mesh.dia);
       const pts: Array<[number, number]> = [[0, yt - leg], [0, yt], [r0 - run - x0, yt], [r0 - x0, yb], [r1 - x0, yb], [r1 + run - x0, yt], [x1 - x0, yt], [x1 - x0, yt - leg]];
-      const anchor = edgeAnchor([...(e0.edge ? [sLo] : []), ...(e1.edge ? [sHi] : [])], mesh.dia);
+      const anchor = edgeAnchor([...(e0.edge ? [sLo] : []), ...(e1.edge ? [sHi] : [])], mesh);
       add({
         layer: 'bottom', dir: d, kind: 'bent', bars: half2, stagger: mesh.spacing, from: x0, to: x1, band, shape: { pts, mandrel: bentMandrel(mesh.dia), dia: mesh.dia },
         runs: [{ face: 'top', from: x0, to: r0 - run }, { face: 'bottom', from: r0, to: r1 }, { face: 'top', from: r1 + run, to: x1 }],
@@ -503,8 +505,8 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
         .sort((m, n) => meshArea(m) - meshArea(n))[0];
       bars = fit ?? proposeMesh(req, sMax, c.diameters);
       const room = 2 * s.half - c.cover;
-      if ((!s.below || !s.above) && s.half > 0 && ldh(bars.dia) > room + 1e-9) {
-        const hooks = c.diameters.filter((x) => ldh(x) <= room + 1e-9);
+      if ((!s.below || !s.above) && s.half > 0 && ldh(bars.dia, bars.spacing) > room + 1e-9) {
+        const hooks = c.diameters.filter((x) => ldh(x, Math.min(sMax, barArea(x) / Math.max(req, 1e-3))) <= room + 1e-9);
         if (hooks.length) bars = proposeMesh(Math.max(req, 1e-3), sMax, hooks);
       }
     }
@@ -532,7 +534,7 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
       const e0 = topEnd(s, 'below', bars.dia, st.frac, developedAt), e1 = topEnd(s, 'above', bars.dia, st.frac, developedAt);
       const x0 = e0.end, x1 = e1.end;
       const edge = e0.edge || e1.edge;
-      const anchor = edge ? edgeAnchor([s], bars.dia) : undefined;
+      const anchor = edge ? edgeAnchor([s], bars) : undefined;
       add({
         layer: 'top', dir: s.dir, kind: cantSide ? 'cantilever' : edge ? 'edge' : 'support', bars, ...(staggerFrom ? { stagger: staggerFrom(st.from) } : {}), from: x0, to: x1, band: { from: st.from, to: st.to },
         shape: { pts: [[0, yt - leg], [0, yt], [x1 - x0, yt], [x1 - x0, yt - leg]], mandrel: mandrel(bars.dia), dia: bars.dia },
@@ -581,7 +583,7 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
       ln: { x: clearSpan(p, 'x'), y: clearSpan(p, 'y') },
       edges: (d: PlanDir, end: 'lo' | 'hi') => edgeSupports(p, d, end),
     })),
-    packages, add, cover: c.cover, diameters: c.diameters, mandrel, ldh, anchorAt, lap,
+    packages, add, cover: c.cover, diameters: c.diameters, mandrel, anchorAt, lap,
   };
   const cornerSamples = code.corners ? cornerBars(extra, code.corners) : [];
   const integrity = code.integrity ? integrityBars(extra, geom, code.integrity.bars, c.columnInset ?? 0.05) : [];
@@ -620,7 +622,7 @@ export function slabPlan(level: string, rows: readonly SlabRow[], geom: LevelGeo
   for (const x of integrity) checks.push({ layer: 'bottom', dir: x.dir, where: `(${x.x.toFixed(2)}; ${x.y.toFixed(2)})`, required: x.required, provided: x.bars, spacing: 0, sMax: 0, ok: x.bars >= x.required, kind: 'integrity' });
   const usedDias = [...new Set(packages.map((pk) => pk.bars.dia))].sort((p, q) => p - q);
   const closest = (dia: number) => Math.min(...packages.filter((pk) => pk.bars.dia === dia).map((pk) => pk.bars.spacing));
-  const anchorage = usedDias.map((dia) => ({ dia, ld: ld(dia, false, hMin, closest(dia)), ldTop: ld(dia, true, hMin, closest(dia)), ldh: ldh(dia), lap: lap(dia, true, hMin, closest(dia)) }));
+  const anchorage = usedDias.map((dia) => ({ dia, ld: ld(dia, false, hMin, closest(dia)), ldTop: ld(dia, true, hMin, closest(dia)), ldh: ldh(dia, closest(dia)), lap: lap(dia, true, hMin, closest(dia)) }));
   const ok = checks.every((x) => x.ok) && packages.every((pk) => pk.reach.every(sufficientReach) && (!pk.anchor || pk.anchor.ok));
   return {
     level, panels: panels.map((p) => ({ key: p.key, name: p.name, rect: p.rect, h: p.h, status: p.row.status })), beams: geom.beams, columns: geom.columns,

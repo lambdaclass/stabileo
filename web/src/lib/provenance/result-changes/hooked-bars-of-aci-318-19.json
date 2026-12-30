@@ -1,0 +1,55 @@
+{
+  "id": "hooked-bars-of-aci-318-19",
+  "date": "2026-12-30",
+  "prs": [3209],
+  "area": "design",
+  "when": {
+    "all": [
+      "concreteBarSchedule",
+      "hookedBarsBySize"
+    ]
+  },
+  "quantities": [
+    "rc"
+  ],
+  "title": {
+    "en": "Hooked bars at end supports, under ACI 318-19",
+    "es": "Barras con gancho en los apoyos extremos, según ACI 318-19",
+    "pt": "Barras com gancho nos apoios extremos, pela ACI 318-19",
+    "de": "Stäbe mit Haken an den Endauflagern nach ACI 318-19",
+    "fr": "Barres à crochet aux appuis d'extrémité selon l'ACI 318-19",
+    "hu": "Kampós betonacélok a szélső támaszoknál az ACI 318-19 szerint",
+    "tr": "ACI 318-19’a göre uç mesnetlerdeki kancalı donatılar",
+    "it": "Barre con uncino agli appoggi di estremità secondo ACI 318-19",
+    "nl": "Staven met haak bij de eindsteunpunten volgens ACI 318-19",
+    "zh": "按 ACI 318-19 计算端支座处的弯钩钢筋",
+    "ru": "Стержни с крюком на крайних опорах по ACI 318-19",
+    "id": "Tulangan berkait pada tumpuan ujung menurut ACI 318-19",
+    "ja": "ACI 318-19 による端部支点のフック付き鉄筋",
+    "vi": "Cốt thép có móc tại gối biên theo ACI 318-19",
+    "ko": "ACI 318-19에 따른 단부 받침의 갈고리 철근",
+    "pl": "Pręty z hakiem na podporach skrajnych według ACI 318-19"
+  },
+  "explanation": {
+    "en": "Design the ACI 318-19 sheets again. The development length of hooked bars came from the 2014 edition, which CIRSOC 201 keeps. The 2019 edition grows it with the diameter to the power 1.5, and by 1.6 where the bars stand closer than six diameters. For close bars of 20 mm and more the length given was too short: 64 cm for a 32 mm bar that needs 89 cm. In an example building, 30 of the 120 beam ends on outer columns did not hold under ACI. Bars of 32 mm under CIRSOC 201-25 take its size factor of 1.15 now.",
+    "es": "Volvé a dimensionar las planillas con ACI 318-19. La longitud de anclaje de las barras con gancho salía de la edición 2014, que CIRSOC 201 conserva. La edición 2019 la hace crecer con el diámetro a la 1,5, y 1,6 veces más donde las barras están a menos de seis diámetros. En barras juntas de 20 mm o más la longitud quedaba corta: 64 cm para una barra de 32 mm que necesita 89 cm. En un edificio de ejemplo, 30 de los 120 extremos de viga en columnas de borde no cumplían con ACI. Las barras de 32 mm con CIRSOC 201-25 llevan ahora su factor de tamaño de 1,15.",
+    "pt": "Dimensione novamente as planilhas pela ACI 318-19. O comprimento de ancoragem das barras com gancho vinha da edição de 2014, que a CIRSOC 201 mantém. A edição de 2019 o faz crescer com o diâmetro elevado a 1,5, e 1,6 vez mais onde as barras ficam a menos de seis diâmetros. Em barras próximas de 20 mm ou mais o comprimento era curto: 64 cm para uma barra de 32 mm que precisa de 89 cm. Em um edifício de exemplo, 30 das 120 extremidades de viga em pilares de borda não atendiam à ACI. As barras de 32 mm pela CIRSOC 201-25 agora levam o fator de tamanho de 1,15.",
+    "de": "Bemessen Sie die Tabellen nach ACI 318-19 erneut. Die Verankerungslänge der Stäbe mit Haken stammte aus der Ausgabe 2014, die CIRSOC 201 beibehält. In der Ausgabe 2019 wächst sie mit dem Durchmesser hoch 1,5 und um den Faktor 1,6, wo die Stäbe enger als sechs Durchmesser liegen. Bei eng liegenden Stäben ab 20 mm war die Länge zu kurz: 64 cm für einen 32-mm-Stab, der 89 cm braucht. In einem Beispielgebäude hielten 30 der 120 Balkenenden an Randstützen ACI nicht ein. Stäbe mit 32 mm nach CIRSOC 201-25 erhalten jetzt deren Größenbeiwert 1,15.",
+    "fr": "Dimensionnez à nouveau les feuilles selon l'ACI 318-19. La longueur d'ancrage des barres à crochet venait de l'édition 2014, que la CIRSOC 201 conserve. L'édition 2019 la fait croître avec le diamètre à la puissance 1,5, et de 1,6 fois là où les barres sont à moins de six diamètres. Pour des barres serrées de 20 mm et plus, la longueur était trop courte : 64 cm pour une barre de 32 mm qui demande 89 cm. Dans un bâtiment d'exemple, 30 des 120 extrémités de poutre sur poteaux de rive ne respectaient pas l'ACI. Les barres de 32 mm selon la CIRSOC 201-25 prennent maintenant son facteur de taille de 1,15.",
+    "hu": "Méretezze újra az ACI 318-19 szerinti táblázatokat. A kampós betonacélok lehorgonyzási hossza a 2014-es kiadásból származott, amelyet a CIRSOC 201 megtart. A 2019-es kiadásban a hossz az átmérő 1,5-ik hatványával nő, és 1,6-szeres ott, ahol a vasak hat átmérőnél közelebb vannak egymáshoz. A legalább 20 mm-es, sűrűn elhelyezett vasaknál a megadott hossz túl rövid volt: 64 cm egy 32 mm-es vasnál, amelynek 89 cm kell. Egy mintaépületben a szélső oszlopokra támaszkodó 120 gerendavégből 30 nem felelt meg az ACI-nak. A CIRSOC 201-25 szerinti 32 mm-es vasak most megkapják annak 1,15-ös méretszorzóját.",
+    "tr": "ACI 318-19 tablolarını yeniden tasarlayın. Kancalı donatıların kenetlenme boyu, CIRSOC 201’in koruduğu 2014 baskısından geliyordu. 2019 baskısında bu boy çapın 1,5’inci kuvvetiyle, donatılar altı çaptan daha sık olduğunda da 1,6 kat artar. Sık yerleştirilmiş 20 mm ve daha kalın donatılarda verilen boy kısaydı: 89 cm gereken 32 mm’lik bir donatı için 64 cm. Örnek bir binada, kenar kolonlardaki 120 kiriş ucunun 30’u ACI’yi sağlamıyordu. CIRSOC 201-25’e göre 32 mm’lik donatılar artık onun 1,15’lik çap katsayısını alıyor.",
+    "it": "Dimensionare di nuovo le schede con ACI 318-19. La lunghezza di ancoraggio delle barre con uncino veniva dall'edizione 2014, che CIRSOC 201 mantiene. L'edizione 2019 la fa crescere con il diametro elevato a 1,5, e di 1,6 volte dove le barre distano meno di sei diametri. Per barre ravvicinate da 20 mm in su la lunghezza era corta: 64 cm per una barra da 32 mm che ne richiede 89. In un edificio di esempio, 30 delle 120 estremità di trave sui pilastri di bordo non rispettavano ACI. Le barre da 32 mm con CIRSOC 201-25 hanno ora il suo fattore dimensionale di 1,15.",
+    "nl": "Ontwerp de bladen volgens ACI 318-19 opnieuw. De verankeringslengte van staven met haak kwam uit de editie van 2014, die CIRSOC 201 aanhoudt. In de editie van 2019 groeit zij met de diameter tot de macht 1,5, en met een factor 1,6 waar de staven dichter dan zes diameters bij elkaar liggen. Voor dicht opeen liggende staven van 20 mm en meer was de lengte te kort: 64 cm voor een staaf van 32 mm die 89 cm nodig heeft. In een voorbeeldgebouw voldeden 30 van de 120 balkeinden op randkolommen niet aan ACI. Staven van 32 mm volgens CIRSOC 201-25 krijgen nu de maatfactor 1,15 van die norm.",
+    "zh": "请重新设计按 ACI 318-19 计算的配筋表。带弯钩钢筋的锚固长度原先取自 2014 版，CIRSOC 201 沿用该版规定。2019 版中该长度随直径的 1.5 次方增长，钢筋间距小于六倍直径时再乘以 1.6。对于间距较密、直径 20 mm 及以上的钢筋，原先给出的长度偏短：一根 32 mm 钢筋需要 89 cm，却只给出 64 cm。在一栋示例建筑中，120 个支承在边柱上的梁端有 30 个不满足 ACI。按 CIRSOC 201-25 设计的 32 mm 钢筋现已计入该规范 1.15 的直径系数。",
+    "ru": "Рассчитайте листы по ACI 318-19 заново. Длина анкеровки стержней с крюком бралась из издания 2014 года, которое сохраняет CIRSOC 201. В издании 2019 года она растёт с диаметром в степени 1,5 и ещё в 1,6 раза там, где стержни стоят ближе шести диаметров. Для близко стоящих стержней от 20 мм длина была мала: 64 см для стержня 32 мм, которому нужно 89 см. В примере здания 30 из 120 концов балок на крайних колоннах не удовлетворяли ACI. Стержни 32 мм по CIRSOC 201-25 теперь получают её коэффициент диаметра 1,15.",
+    "id": "Desain ulang lembar ACI 318-19. Panjang penyaluran tulangan berkait diambil dari edisi 2014, yang dipertahankan CIRSOC 201. Edisi 2019 membuatnya bertambah menurut diameter pangkat 1,5, dan 1,6 kali lagi bila jarak tulangan kurang dari enam diameter. Untuk tulangan rapat berdiameter 20 mm atau lebih, panjang yang diberikan terlalu pendek: 64 cm untuk tulangan 32 mm yang memerlukan 89 cm. Pada satu gedung contoh, 30 dari 120 ujung balok di kolom tepi tidak memenuhi ACI. Tulangan 32 mm menurut CIRSOC 201-25 kini memakai faktor ukurannya, 1,15.",
+    "ja": "ACI 318-19 の配筋シートをもう一度設計してください。フック付き鉄筋の定着長さに、CIRSOC 201 が引き継いでいる 2014 年版の式を使っていました。2019 年版では、定着長さは径の 1.5 乗に比例して伸び、鉄筋の間隔が径の 6 倍より狭いとさらに 1.6 倍になります。間隔の狭い 20 mm 以上の鉄筋では長さが不足していました。89 cm 必要な 32 mm の鉄筋に 64 cm を示していました。例題の建物では、外周の柱に取り付く梁端 120 か所のうち 30 か所が ACI を満たしていませんでした。CIRSOC 201-25 の 32 mm の鉄筋には、同規準の径の係数 1.15 が入ります。",
+    "vi": "Hãy thiết kế lại các bảng tính theo ACI 318-19. Chiều dài neo của thanh có móc trước đây lấy theo ấn bản 2014, ấn bản mà CIRSOC 201 vẫn giữ. Ấn bản 2019 cho chiều dài này tăng theo đường kính lũy thừa 1,5, và thêm 1,6 lần khi các thanh cách nhau dưới sáu lần đường kính. Với các thanh từ 20 mm trở lên đặt sát nhau, chiều dài đã cho bị thiếu: 64 cm cho thanh 32 mm cần 89 cm. Trong một công trình ví dụ, 30 trên 120 đầu dầm tại cột biên không thỏa ACI. Thanh 32 mm theo CIRSOC 201-25 nay có hệ số kích thước 1,15 của tiêu chuẩn này.",
+    "ko": "ACI 318-19 시트를 다시 설계하세요. 갈고리 철근의 정착길이를 CIRSOC 201이 유지하는 2014년판에서 가져왔습니다. 2019년판에서는 정착길이가 지름의 1.5제곱에 비례해 늘고, 철근 간격이 지름의 6배보다 좁으면 1.6배가 더해집니다. 간격이 좁은 20 mm 이상 철근에서는 길이가 부족했습니다. 89 cm가 필요한 32 mm 철근에 64 cm를 제시했습니다. 예제 건물에서는 외곽 기둥에 닿는 보 단부 120곳 가운데 30곳이 ACI를 만족하지 못했습니다. CIRSOC 201-25의 32 mm 철근에는 이제 해당 기준의 크기 계수 1.15가 들어갑니다.",
+    "pl": "Zaprojektuj ponownie arkusze według ACI 318-19. Długość zakotwienia prętów z hakiem pochodziła z wydania 2014, które zachowuje CIRSOC 201. W wydaniu 2019 rośnie ona ze średnicą do potęgi 1,5, a tam, gdzie pręty leżą bliżej niż sześć średnic, jeszcze 1,6 raza. Dla gęsto ułożonych prętów od 20 mm podana długość była za mała: 64 cm dla pręta 32 mm, który wymaga 89 cm. W przykładowym budynku 30 ze 120 końców belek na słupach skrajnych nie spełniało ACI. Pręty 32 mm według CIRSOC 201-25 mają teraz jej współczynnik średnicy 1,15."
+  },
+  "changelog": {
+    "file": "docs/results-changes/2026-12-hooked-bars-of-aci-318-19.md",
+    "heading": "Hooked bars at end supports, under ACI 318-19"
+  }
+}

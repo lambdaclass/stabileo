@@ -195,7 +195,7 @@ export function analyseCombined(d: FootingDemand, c: FootingContext, a: FootingA
   const topReq = line.mTop > 1e-6 ? Math.max(asOf(line.mTop, W, dTop), asMinAlong) : 0;
   const topRoom = Math.max(0, S / 2 - Math.abs(line.atTop) - c.cover);
   const ldStraight = topMesh.dia > 0 && an ? 1.3 * an.ld({ fc: c.fc, fy: c.fy }, topMesh.dia, a.h, { cover: c.cover, spacing: topMesh.spacing }) : 0;
-  const ldTop = ldStraight <= topRoom + 1e-9 || !an || !(topMesh.dia > 0) ? ldStraight : an.ldh({ fc: c.fc, fy: c.fy }, topMesh.dia);
+  const ldTop = ldStraight <= topRoom + 1e-9 || !an || !(topMesh.dia > 0) ? ldStraight : an.ldh({ fc: c.fc, fy: c.fy }, topMesh.dia, { pitch: topMesh.spacing, side: c.cover });
   const top = {
     mu: line.mTop, asReq: topReq, asProvided: pTop.area, phiMn: capOf(pTop.area, W, dTop),
     anchorage: { ld: ldTop, available: topRoom, hooked: ldTop !== ldStraight, ok: !(line.mTop > 1e-6) || (ldTop <= topRoom + 1e-9 && (ldTop === ldStraight || hookFits(an!, topMesh.dia, a.h, c.cover))) },

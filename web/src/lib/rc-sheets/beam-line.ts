@@ -18,6 +18,7 @@ import { CRITERION, critOf } from './criteria';
 import { stockCutShapes, stockSpliceCentres } from './stock-cuts';
 import { lessArea, otherSides, sideStress, torsionOnFace, webOf } from './side-bars';
 import { lineSides, type LineSide, type SideHold, type SideRules, type SideSpan } from './line-sides';
+import type { HookSite } from './aci318-19/hook';
 import { twistShare } from './torsion-along';
 import { STOCK_BAR, developedLength, hookedStraight, shapeWeight, type BarShape } from './shape';
 import { BEAM_BAR_RANGE, check, governingRatio, GENEROUS_BELOW, isGenerous, listIn, nextTie, ratioOf, tieFloorOf, type BarGroup, type BeamAdopted, type CheckLine, type PerimeterBars, type RowStatus, type StepGroup, type Stirrups } from './types';
@@ -51,6 +52,8 @@ export interface LineCode {
   poorAt?(h: number, y: number): boolean;
   /** ldh; of a top bar in a member `h` deep where the code's bond reads the casting position. */
   hooked(c: BeamContext, dia: number, top?: boolean, h?: number): number;
+  /** ldh where it depends on how the hooked bars stand, `hooked` being its worst case. Absent: `hooked` everywhere. */
+  hookedAt?(c: BeamContext, dia: number, site: HookSite): number;
   /** A lap splice in tension: class B unless asked for class A (Table 25.5.2.1; another code its own rule). */
   lap(c: BeamContext, dia: number, top: boolean, h: number, spliceClass?: 'A' | 'B', layer?: BarLayer): number;
   /** `face`: the section and the side in tension, for a code whose least steel reads its cracking moment. */
@@ -212,6 +215,8 @@ export interface LineBar {
   hook180?: [boolean, boolean];
   /** Each hooked end anchored along the bar: its tail past the bend and the length it develops the bar over, m. */
   anchor?: [EndAnchor | null, EndAnchor | null];
+  /** ldh at each end it hooks in, m, where the code reads the bars beside it (`hookedAt`). */
+  hookNeed?: [number | null, number | null];
   /** One bar's cut length with its hooks, m, and the group's weight, kg. */
   length: number; weight: number;
   /** The bar as it is bent, in the elevation's plane: y up from the beam's soffit. */
@@ -291,6 +296,9 @@ export interface LineLayout {
 interface Span { row: BeamRow; x0: number; L: number; b: number; h: number; d: number }
 
 interface HookMisfit { mark: string; face: 'top' | 'bottom'; kind: LineBar['kind']; end: 0 | 1; dia: number; leg: number; room: number; depth: number }
+
+/** A post's side across a beam it holds over `extent` m of its axis. */
+const postAcross = (post: SupportPost, extent: number): number => (Math.abs(post.b - extent) < Math.abs(post.h - extent) ? post.h : post.b);
 
 /** An end of the bottom run left straight at a support with no column (§9.7.3.8.3(a)): ld against what the end develops, m. */
 interface StraightEnd { mark: string; end: 0 | 1; ld: number; reach: number; la: number }
@@ -480,9 +488,23 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   const faceS = line[0] ?? 0, faceE = total - (line[line.length - 1] ?? 0);
   const endOfLine = (i: 0 | 1) => (i === 0 ? endStart : endEnd);
   /** What a hooked bar ending at a support needs: ldh, or the joint's under chapter 18 at a column; a bent bar's ends are top bars. */
-  const anchorNeed = (dia: number, top: boolean, e: BeamEnd | undefined) =>
-    (c.seismic && code.jointHooked && e?.kind === 'column' ? code.jointHooked(c, dia) : code.hooked(c, dia, top, hMax));
-  const ldhOf = (b: Pick<LineBar, 'bars' | 'face' | 'kind'>, i: 0 | 1) => anchorNeed(b.bars.dia, b.face === 'top' || b.kind === 'bent', endOfLine(i));
+  const anchorNeed = (dia: number, top: boolean, e: BeamEnd | undefined, site?: HookSite) =>
+    (c.seismic && code.jointHooked && e?.kind === 'column' ? code.jointHooked(c, dia) : site && code.hookedAt ? code.hookedAt(c, dia, site) : code.hooked(c, dia, top, hMax));
+  const ldhOf = (b: Pick<LineBar, 'bars' | 'face' | 'kind' | 'hookNeed'>, i: 0 | 1) => b.hookNeed?.[i] ?? anchorNeed(b.bars.dia, b.face === 'top' || b.kind === 'bent', endOfLine(i));
+  /** How `count` bars of a face stand where they hook at an end of the line, with stirrups of `sd`. */
+  const hookSite = (i: 0 | 1, count: number, dia: number, sd: number): HookSite => {
+    const s = spans[i === 0 ? 0 : spans.length - 1]!, e = endOfLine(i), post = i === 0 ? s.row.demand.posts?.start : s.row.demand.posts?.end, clear = c.cover + sd / 1000;
+    const pitch = count > 1 ? Math.max(0, (s.b - 2 * clear - dia / 1000) / (count - 1)) : Infinity;
+    if (e?.kind === 'beam' || e?.wall) return { pitch, side: Infinity };
+    return { pitch, side: Math.max(0, clear + (post && e ? (postAcross(post, extentOf(e)) - s.b) / 2 : 0)), core: e?.kind === 'column' };
+  };
+  const withHookNeeds = (bars: LineBar[], sdOf: (k: number) => number) => {
+    if (!code.hookedAt) return;
+    for (const i of [0, 1] as const) for (const top of [true, false]) {
+      const hooked = bars.filter((b) => b.hooks[i] && (b.face === 'top' || b.kind === 'bent') === top), n = hooked.reduce((t, b) => t + b.bars.count, 0);
+      for (const b of hooked) (b.hookNeed ??= [null, null])[i] = anchorNeed(b.bars.dia, top, endOfLine(i), hookSite(i, n, b.bars.dia, sdOf(i === 0 ? 0 : spans.length - 1)));
+    }
+  };
 
   const bendRadius = (dia: number) => (mandrelOf(dia) + dia / 1000) / 2;
   const legOf = (dia: number) => bendRadius(dia) + extensionOf(dia);
@@ -505,20 +527,22 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     return tail <= Math.max(std, roomOf(k, dia, sd) - bendRadius(dia)) + 1e-9 ? tail : null;
   };
   /** How a bar of `dia` hooked at a column end anchors there: null with a standard hook that fits, its along-the-bar anchorage, or `false` where neither does. */
-  const columnAnchor = (dia: number, top: boolean, e: BeamEnd, k: number, sd: number, count: number): EndAnchor | null | false => {
-    if (!code.alongBar && anchorNeed(dia, top, e) <= columnRoom(e, k) + 1e-6) return null;
+  const columnAnchor = (dia: number, top: boolean, e: BeamEnd, k: number, sd: number, count: number, site?: HookSite): EndAnchor | null | false => {
+    if (!code.alongBar && anchorNeed(dia, top, e, site) <= columnRoom(e, k) + 1e-6) return null;
     const need = alongNeed(dia, top, e, { count, width: spans[k]!.b });
     const tail = need === null ? null : tailFor(dia, need, e, k, sd);
     return tail === null || need === null ? false : { tail, need };
   };
   /** Whether a bar of `dia` hooked at each column end of the line anchors there; with `standard`, by a standard hook of the code alone. */
-  const anchorsAtColumns = (dia: number, top: boolean, standard = false) => ([0, 1] as const).every((i) => {
+  const anchorsAtColumns = (dia: number, top: boolean, standard: boolean, on: LineAdopted) => ([0, 1] as const).every((i) => {
     const e = endOfLine(i), k = i === 0 ? 0 : spans.length - 1;
     if (!e || e.kind !== 'column' || !holds(e) || !spans[k]) return true;
-    const a = columnAnchor(dia, top, e, k, hoopDiameter(k), 2);
+    const inUpTo = (g: BarGroup | undefined) => (!g || g.count <= 0 ? 0 : g.dia <= dia ? g.count : Math.max(2, Math.ceil((g.count * barArea(g.dia)) / barArea(dia) - 1e-9)));
+    const beside = Math.max(2, inUpTo(on.bottom), inUpTo(on.top) + inUpTo(on.supportTop[i === 0 ? 0 : on.supportTop.length - 1]));
+    const a = columnAnchor(dia, top, e, k, hoopDiameter(k), 2, hookSite(i, beside, dia, hoopDiameter(k)));
     return standard && !code.alongBar ? a === null : a !== false;
   });
-  const anchorNeedOf = (b: Pick<LineBar, 'anchor' | 'bars' | 'face' | 'kind'>, i: 0 | 1) => b.anchor?.[i]?.need ?? ldhOf(b, i);
+  const anchorNeedOf = (b: Pick<LineBar, 'anchor' | 'bars' | 'face' | 'kind' | 'hookNeed'>, i: 0 | 1) => b.anchor?.[i]?.need ?? ldhOf(b, i);
   const anchorReachOf = (b: Pick<LineBar, 'anchor' | 'bars'>, i: 0 | 1, horizontal: number) => {
     const a = b.anchor?.[i];
     return a ? alongReach(b.bars.dia, horizontal, a.tail) : horizontal;
@@ -846,6 +870,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     lastCuts = cuts.map((x) => ({ mark: bars[x.bar]?.mark ?? '', face: x.face, x: x.x, legality: x.legality }));
     lastOwn = own.map(({ bar, ...x }) => ({ mark: bars[bar]?.mark ?? '', ...x }));
     lastJoined = joined.map((x) => ({ mark: bars[x.bar]?.mark ?? '', from: x.from, to: x.to, supports: x.supports }));
+    withHookNeeds(bars, sdOf);
     lastSplices = laps; lastMisfits = misfits; lastStraight = straight; lastOverStock = overStock;
     return bars;
   };
@@ -1238,8 +1263,8 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   /** `from` with every bar that hooks in an end column no thicker than anchors there. */
   const anchoring = (from: LineAdopted): LineAdopted => {
     if (![endStart, endEnd].some((e) => !!e && e.kind === 'column' && holds(e))) return from;
-    const standard = [...c.diameters].some((d) => d >= 10 && anchorsAtColumns(d, true, true));
-    const fits = (dia: number) => anchorsAtColumns(dia, true, standard);
+    const standard = [...c.diameters].some((d) => d >= 10 && anchorsAtColumns(d, true, true, from));
+    const fits = (dia: number) => anchorsAtColumns(dia, true, standard, from);
     const best = [...c.diameters].filter((d) => d >= 10 && fits(d)).sort((p, q) => q - p)[0];
     const shrink = (g: BarGroup | undefined): BarGroup | undefined => {
       if (!g || !best || g.count <= 0 || fits(g.dia)) return g;
@@ -1593,7 +1618,8 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   const dias = [...new Set(bars.map((b) => b.bars.dia))].sort((p, q) => p - q);
   const anchorage = dias.map((dia) => {
     const ld = dev(c, dia, false, hMax), ldTop = dev(c, dia, true, hMax);
-    return { dia, ld, ldTop, ldh: code.hooked(c, dia), lap: lapOf(c, dia, true, hMax) };
+    const read = bars.flatMap((b) => (b.bars.dia === dia ? b.hookNeed ?? [] : [])).filter((x) => x !== null);
+    return { dia, ld, ldTop, ldh: read.length ? Math.max(...read) : code.hooked(c, dia), lap: lapOf(c, dia, true, hMax) };
   });
   const splices = lastSplices;
   for (const cut of lastCuts) {
@@ -1681,7 +1707,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
     const post = i === 0 ? s.row.demand.posts?.start : s.row.demand.posts?.end, at = faces[k + i]!, extent = next ? at[0] + at[1] : e ? extentOf(e) : 0, past = nearFace(k, i) + (next ? at[i] : e ? outerOf(e) : 0);
     if (next && next.b >= s.b - 1e-6 && next.h >= s.h - 1e-6) return { reach: Infinity, across: 0 };
     if (!next && e?.kind === 'free') return { reach: -c.cover, across: 0, free: true };
-    const wide = post ? (Math.abs(post.b - extent) < Math.abs(post.h - extent) ? post.h : post.b) : s.b;
+    const wide = post ? postAcross(post, extent) : s.b;
     const open = !next && e?.kind === 'beam';
     return {
       reach: Math.max(0, past - inset(k)), across: open ? Infinity : (Math.min(wide, s.b) + s.b) / 2 - inset(k) - c.cover,
