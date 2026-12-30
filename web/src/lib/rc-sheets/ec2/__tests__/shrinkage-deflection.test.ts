@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { creepShrinkage } from '../../../bridge/ec2';
+import { creepAt, creepShrinkage } from '../../../bridge/ec2';
 import { MECHANICS as mech } from '../../codes/members/mechanics';
 import { ec2Deflection, sectionStiffness, type DeflectionInput, type DeflectionSection, type SpanEnds } from '../../deflection';
 import { makeFmt } from '../../format';
-import { shrinkageDeflection } from '../shrinkage-deflection';
+import { creepOf, shrinkageDeflection } from '../shrinkage-deflection';
 
 /** The reference values of structuralcodes (fib, Apache-2.0), tests/test_ec2_2004/test_ec2_2004_shrinkage_and_creep.py: h0, fcm, RH and εcs 18 263 days old, dried from day 28. */
 const REFERENCE = [
@@ -23,6 +23,20 @@ describe('the shrinkage strain', () => {
     const age = 18263, dry = (age - 28) / (age - 28 + 0.04 * Math.sqrt(h0 ** 3)), autogenous = 2.5e-6 * (fcm - 18);
     const final = creepShrinkage(fcm - 8, rh, h0, 28).eps;
     expect((final - autogenous) * dry + autogenous * (1 - Math.exp(-0.2 * Math.sqrt(age)))).toBeCloseTo(expected, 6);
+  });
+});
+
+describe('the creep coefficient', () => {
+  it.each([[136.5, 38, 3.083], [136.5, 28, 3.748]])('h0 = %d mm, fcm = %d MPa, RH = 55 %%, loaded at 7 days, is that of the same reference 18 263 days old', (h0, fcm, expected) => {
+    expect(Math.abs(creepAt(fcm - 8, 55, h0, 7, 18263) - expected)).toBeLessThan(1e-3);
+  });
+
+  it('is the design data’s where they state one, and the member’s own otherwise: a slab dries through two faces', () => {
+    const s = { b: 1, h: 0.12 };
+    expect(creepOf({ creep: 1.7 }, 25, 'slab', s)).toBe(1.7);
+    expect(creepOf(undefined, 25, 'slab', s)).toBeCloseTo(creepShrinkage(25, 50, 120, 28).phi, 9);
+    expect(creepOf({}, 25, 'beam', { b: 0.3, h: 0.6 })).toBeCloseTo(creepShrinkage(25, 50, 200, 28).phi, 9);
+    expect(creepOf({}, 25, 'slab', s)).toBeGreaterThan(creepOf({}, 40, 'slab', s));
   });
 });
 

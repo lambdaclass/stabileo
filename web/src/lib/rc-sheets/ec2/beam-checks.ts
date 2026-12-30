@@ -1,4 +1,4 @@
-import { barArea, faceLayout, meshArea, proposeMesh } from '../bars';
+import { barArea, barRows, faceBars, meshArea, proposeMesh } from '../bars';
 import type { BarGroup, MeshBars } from '../types';
 import type { SlabFace } from '../slab-row';
 import { ec2Nu, type Ec2Params } from '../../engine/design/eurocode/ec2-params';
@@ -38,15 +38,14 @@ export function interactionStrut(T: number, V: number, g: TorsionGeom, vMax: (co
 /** The crack of a face: `read` only where its bars are in tension and the service moment is known; c, s and φeq in mm. */
 export interface CrackRead { sigma: number; s: number; dia: number; c: number; read: CrackWidth | null; ok: boolean; used: boolean; noService: boolean }
 
-export function sustainedServiceMoment(own: Serviceable, given: DeflectionSettings | undefined): { ms: number | null; hog: number | null; creep: number } {
-  const creep = resolved(given, own.service).creep;
-  if (own.serviceOff || !own.service || own.service.unsolved) return { ms: null, hog: null, creep };
+export function sustainedServiceMoment(own: Serviceable, given: DeflectionSettings | undefined): { ms: number | null; hog: number | null } {
+  if (own.serviceOff || !own.service || own.service.unsolved) return { ms: null, hog: null };
   const spans = own.service.alternatives?.length ? own.service.alternatives : [own.service];
-  if (spans.some((x) => x.unsolved)) return { ms: null, hog: null, creep };
+  if (spans.some((x) => x.unsolved)) return { ms: null, hog: null };
   const along = spans.map((x) => sustainedAlong(x, resolved(given, x).sustained));
   const hog = along.every((a) => a?.length) ? Math.max(0, ...along.flatMap((a) => a!.map((m) => -m))) : null;
   const sag = spans.map((x, i) => along[i]?.length ? Math.max(...along[i]!) : combinedStates(x, resolved(given, x).sustained).sustained.m);
-  return { ms: Math.max(0, ...sag), hog, creep };
+  return { ms: Math.max(0, ...sag), hog };
 }
 
 /** The largest sagging and hogging at each station of any mix of the groups; of the stored states where they come combined. */
@@ -107,12 +106,17 @@ function peakFaceMoment(faces: NonNullable<ServiceSpan['faces']>, dead: number, 
 
 export const crackedSteelStress = (ms: number, as: number, b: number, d: number, m: Mat, creep: number): number => crackedState(ms, as, b, d, m, creep).sigma;
 
+/** The widest distance between centres of neighbouring bars in the row nearest the face, every group of it counted, m; the whole width where one bar stands alone. */
+export function outerPitch(groups: readonly BarGroup[], b: number, cover: number, sd: number): number {
+  const outer = barRows(faceBars(groups, b, cover, sd))[0] ?? [];
+  return outer.length > 1 ? Math.max(...outer.slice(1).map((p, i) => p.x - outer[i]!.x)) : b;
+}
+
 export function crackFace(groups: readonly BarGroup[], b: number, h: number, d: number, cover: number, sd: number, tension: boolean, ms: number | null, creep: number, m: Mat, used: boolean, most?: number): CrackRead {
   const bars = groups.filter((g) => g.count > 0);
   const first = bars[0] ?? { count: 0, dia: 10 };
   const as = bars.reduce((s, g) => s + g.count * barArea(g.dia), 0) * 1e-4;
-  const lay = faceLayout([first], b, cover, sd);
-  const s = (first.count > 1 ? (lay.clear[0] ?? 0) + first.dia / 1000 : b) * 1000;
+  const s = outerPitch(bars, b, cover, sd) * 1000;
   const dia = equivalentDia(bars) || first.dia, c = cover * 1000 + sd;
   const checked = used && tension, noService = checked && ms === null;
   const read = checked && ms !== null && as > 0 ? crackWidth({ b, h, d, as, dia, c, s, ms, creep, ...(most !== undefined && { most }) }, m) : null;

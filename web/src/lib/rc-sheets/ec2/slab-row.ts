@@ -4,6 +4,7 @@ import { SLAB_FACES, slabSpan, withBase, type SlabContext, type SlabDemand, type
 import { check, ratioOf, type CheckLine, type ComboTable, type MeshBars, type SlabAdopted, type Step, type StepGroup, isGenerous } from '../types';
 import { flexuralSteel, matOf, minSteel, momentCapacity, shearCapacity, xuLimit, type Ec2Set, type Mat } from './basis';
 import { ruleTexts, slabSpacing } from './rules';
+import { creepOf } from './shrinkage-deflection';
 import { sustainedFaceMoment, sustainedServiceMoment } from './beam-checks';
 import { CRACK_LIMIT, crackWidth, crackWidthSteps, thickestOfLeast, type CrackWidth } from './crack-width';
 import type { DeflectionSettings, Serviceable } from '../deflection';
@@ -29,7 +30,7 @@ export function makeSlabRow(set: Ec2Set) {
     const xl = xuLimit(m.fck, p);
     const own = d as SlabDemand & Serviceable;
     const given = (c as SlabContext & { deflection?: DeflectionSettings }).deflection;
-    const sv = sustainedServiceMoment(own, given);
+    const sv = sustainedServiceMoment(own, given), creep = creepOf(given, m.fck, 'slab', { b: 1, h: d.h });
     const stripOnly = !!own.service && [own.service, ...(own.service.alternatives ?? [])].every((x) => x.strip?.reference === 'root' && !x.invalidFields);
     const serviceAt = (f: SlabFace) => sustainedFaceMoment(own, given, f) ?? (stripOnly && own.service!.strip!.face === f ? sv.ms : null);
 
@@ -54,7 +55,7 @@ export function makeSlabRow(set: Ec2Set) {
       const crack = crackChecked && mu > 1e-6 && as > 0 ? (() => {
         const cov = c.cover * 1000 + (f.endsWith('X') ? 0 : outerDia);
         if (ms === null) return { sigma: 0, read: null, c: cov, ok: false, noService: true };
-        const read = crackWidth({ b: 1, h: d.h, d: depth, as: as * 1e-4, dia: mesh.dia, c: cov, s: mesh.spacing * 1000, ms, creep: sv.creep }, m);
+        const read = crackWidth({ b: 1, h: d.h, d: depth, as: as * 1e-4, dia: mesh.dia, c: cov, s: mesh.spacing * 1000, ms, creep }, m);
         return { sigma: read.sigma, read, c: cov, ok: read.wk <= CRACK_LIMIT + 1e-6, noService: false };
       })() : null;
       const ok = as >= asReq - 1e-6 && cap.mrd >= mu - 1e-6 && spacingOk && ductile && (!crack || crack.ok || crack.noService) && as <= p.beamMaxRatio * d.h * 1e4 + 1e-6;

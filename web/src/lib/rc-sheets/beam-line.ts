@@ -1132,6 +1132,15 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       const sa = spanAdoptedOf(proposed, bars);
       const next: LineAdopted = JSON.parse(JSON.stringify(proposed));
       const raised = new Set<string>();
+      const nearEnd = (x: number, L: number) => Math.min(x, L - x) < L / 6;
+      if (spans.some((s, k) => (spanRowOf(k, sa[k]!).wide ?? []).some((w) => !w.run && w.face === 'bottom' && nearEnd(w.x, s.L) && groupsArea([proposed.spanBottom[k]!]) > 0))) {
+        const run = { ...floor, bottom: Math.max(floor.bottom, groupsArea([oneMore(proposed.bottom)])) }, tried = propose(run), laid = layout(tried);
+        if (fitsFaces(tried, laid)) {
+          floor = run; proposed = tried; bars = laid; env = verify(proposed, bars); iterations++;
+          designFrom();
+          continue;
+        }
+      }
       spans.forEach((s, k) => {
         for (const w of spanRowOf(k, sa[k]!).wide ?? []) {
           const at = w.run ? `run-${w.face}` : w.face === 'bottom' ? `b${k}` : Math.abs(w.x - s.L / 2) < s.L / 6 ? 'run' : `t${w.x < s.L / 2 ? k : k + 1}`;

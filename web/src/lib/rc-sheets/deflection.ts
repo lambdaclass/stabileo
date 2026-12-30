@@ -21,7 +21,7 @@ import { check, isGenerous, type BeamAdopted, type CheckLine, type SlabAdopted, 
 import { nameText, withCriterion } from './criteria';
 import { ktOf } from './is456/basis';
 import { nbrMat } from './nbr6118/basis';
-import { INDOOR_HUMIDITY, SPAN_CURVATURE, shrinkageDeflection } from './ec2/shrinkage-deflection';
+import { INDOOR_HUMIDITY, creepOf, SPAN_CURVATURE, shrinkageDeflection } from './ec2/shrinkage-deflection';
 
 export { DEFLECTION_SUPPORTS, LOAD_MONTHS, type DeflectionSettings, type DeflectionSupport, type LoadMonths };
 
@@ -29,8 +29,6 @@ export const DEFAULT_SUPPORTS: DeflectionSupport = 'nonFragile';
 export const DEFAULT_MONTHS: LoadMonths = 60;
 /** The live load's sustained share where neither the design data nor a sustained service combination states one: EN 1990 Table A1.1's ψ2 for dwellings and offices. */
 export const DEFAULT_SUSTAINED = 0.3;
-/** φ(∞, 28 d) indoors (RH 50 %), h0 150–300 mm, C25–C35, from EN 1992-1-1 Figure 3.1. */
-export const DEFAULT_CREEP = 2.5;
 
 /** One load group on a span: `k` its chord deflection times the flexural stiffness (kN·m³ for a beam, kN·m³/m for a slab strip), `m` its moment where the effective inertia is read (kN·m, or kN·m/m). */
 export interface LoadState { k: number; m: number }
@@ -176,12 +174,12 @@ const ES = 200000;
 const XI: Record<LoadMonths, number> = { 3: 1.0, 6: 1.2, 12: 1.4, 60: 2.0 };
 
 /** The settings with their defaults, the sustained share from the service combination when the design data state none. */
-export function resolved(s: DeflectionSettings | undefined, service?: ServiceSpan): Required<Omit<DeflectionSettings, 'always' | 'flatRoofGroups'>> & { always: boolean; sustainedFrom: 'option' | 'combination' | 'default' } {
+export function resolved(s: DeflectionSettings | undefined, service?: ServiceSpan): Required<Omit<DeflectionSettings, 'always' | 'flatRoofGroups' | 'creep'>> & { always: boolean; sustainedFrom: 'option' | 'combination' | 'default' } {
   const own = s?.sustained;
   const sustainedFrom = own !== undefined ? 'option' : service?.psiCombo !== undefined ? 'combination' : 'default';
   return {
     supports: s?.supports ?? DEFAULT_SUPPORTS, months: s?.months ?? DEFAULT_MONTHS,
-    sustained: own ?? service?.psiCombo ?? DEFAULT_SUSTAINED, creep: s?.creep ?? DEFAULT_CREEP, always: s?.always === true, sustainedFrom,
+    sustained: own ?? service?.psiCombo ?? DEFAULT_SUSTAINED, always: s?.always === true, sustainedFrom,
   };
 }
 
@@ -494,7 +492,8 @@ export function ec2Deflection(mech: DeflectionMechanics, annex: { ldMaxK?: numbe
       const fcm = fck + 8;
       const Ecm = 22000 * (fcm / 10) ** 0.3 * 1000;
       const fctm = (fck <= 50 ? 0.3 * fck ** (2 / 3) : 2.12 * Math.log(1 + fcm / 10)) * 1000;
-      const Eeff = Ecm / (1 + s.creep);
+      const creep = creepOf(x.settings, x.fc, x.member, sec);
+      const Eeff = Ecm / (1 + creep);
       const sustained = sectionStiffness(sec, ES / (Eeff / 1000), st.sustained.m, fctm, mech);
       const dead = sectionStiffness(sec, ES / (Ecm / 1000), st.dead.m, fctm, mech);
       const { Ig, Mcr } = sustained, IIeff = sustained.Icr, II0 = dead.Icr;
@@ -513,7 +512,7 @@ export function ec2Deflection(mech: DeflectionMechanics, annex: { ldMaxK?: numbe
       const afterGoverns = s.supports === 'fragile' && after / limA > total / limQ;
       const steps: Step[] = [
         depthStep, why, methodStep(x), loadsStep(x, s, f),
-        { label: 'rcSheets.s.defl.ecm', formula: `Ecm = 22·(fcm/10)^0.3; fctm (Tab. 3.1); Ec,eff = Ecm/(1 + φ) (7.20); φ = ${f(s.creep, 2)}`, value: `${f(Ecm / 1000, 0)} · ${f(fctm / 1000, 2)} · ${f(Eeff / 1000, 0)} MPa` },
+        { label: 'rcSheets.s.defl.ecm', formula: `Ecm = 22·(fcm/10)^0.3; fctm (Tab. 3.1); Ec,eff = Ecm/(1 + φ) (7.20); φ = ${f(creep, 2)}${x.settings?.creep === undefined ? ` (RH ${INDOOR_HUMIDITY} %, t0 = 28 d, B.1)` : ''}`, value: `${f(Ecm / 1000, 0)} · ${f(fctm / 1000, 2)} · ${f(Eeff / 1000, 0)} MPa` },
         { label: 'rcSheets.s.defl.mcr', formula: 'Mcr = fctm·Ig/yt', value: `${f(Mcr, 1)} kN·m${x.member === 'slab' ? '/m' : ''}` },
         { label: 'rcSheets.s.defl.icr', formula: `As = ${f(sustained.As * 1e4, 2)} cm², A's = ${f(sustained.Ac * 1e4, 2)} cm², d = ${cm(f, sustained.d)}`, value: `III(Ec,eff) = ${f(IIeff * 1e8, 0)}; III(Ecm) = ${f(II0 * 1e8, 0)} cm⁴` },
         { label: 'rcSheets.s.defl.zeta', formula: 'δ = ζ·δII + (1 − ζ)·δI; ζ = 1 − β·(Mcr/M)² (7.18, 7.19)', value: `ζ(qp, β = 0.5) = ${f(zQ, 2)}; ζ(G, β = 1) = ${f(zD, 2)}` },

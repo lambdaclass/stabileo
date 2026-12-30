@@ -7,6 +7,7 @@ import { type BarGroup, type BeamAdopted, type Signed, check, flangeUnknownCheck
 import { GAMMA_G, flexuralSteel, grossModulus, matOf, minSteel, shearCapacity, type Ec2Set, type FlexReq, type Mat } from './basis';
 import { linkSpacing } from './rules';
 import { barsAt, beamCapacity, geomOf, tensionWidth } from './beam-section';
+import { creepOf } from './shrinkage-deflection';
 import { crackFace, interactionStrut, sustainedAt, sustainedServiceMoment, skinBars, strutMax, torsionGeom, torsionMax, torsionSteel, type CrackRead, type Skin, type TorsionGeom } from './beam-checks';
 import { thickestOfLeast } from './crack-width';
 import { beamCombos, beamSteps, beamVerifications } from './beam-report';
@@ -131,7 +132,8 @@ export function shearSteel(a: BeamAdopted, hogging: boolean): number {
 }
 
 function serviceMoments(d: BeamDemand, c: BeamContext): { moment: Record<'top' | 'bottom', number | null>; creep: number } {
-  const { ms, hog, creep } = sustainedServiceMoment(d as BeamDemand & Serviceable, (c as BeamContext & { deflection?: DeflectionSettings }).deflection);
+  const given = (c as BeamContext & { deflection?: DeflectionSettings }).deflection, creep = creepOf(given, c.mat.fc, 'beam', d);
+  const { ms, hog } = sustainedServiceMoment(d as BeamDemand & Serviceable, given);
   const cantilever = d.ends?.start.kind === 'free' || d.ends?.end.kind === 'free';
   return { moment: cantilever ? { top: ms, bottom: null } : { top: hog, bottom: ms }, creep };
 }

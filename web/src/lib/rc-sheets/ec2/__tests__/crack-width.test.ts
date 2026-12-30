@@ -114,6 +114,21 @@ const beam = (b: number, h: number, pos: number, share: number): BeamDemand & Se
 });
 const CODES: SheetCode[] = ['en1992-1-1', 'bs-en1992-1-1', 'ce2021-concrete', 'ntc2018-concrete'];
 
+describe('the distance between the bars of a face', () => {
+  const face = (groups: BarGroup[]) => crackFace(groups, 0.35, 0.65, 0.65 - faceLayout(groups, 0.35, 0.03, 8).centroidFromFace, 0.03, 8, true, 60, 2, mat(30), true);
+  it('counts every bar of the outer row, however the bars are grouped', () => {
+    const one = face([{ count: 6, dia: 12 }]), split = face([{ count: 2, dia: 12 }, { count: 2, dia: 12 }, { count: 2, dia: 12 }]);
+    expect(one.s).toBeCloseTo((350 - 76 - 12) / 5, 6);
+    expect(split.s).toBeCloseTo(one.s, 9);
+    expect(split.read!.wk).toBeCloseTo(one.read!.wk, 12);
+    expect(split.read!.far).toBe(false);
+  });
+  it('stays that of the two corner bars where nothing stands between them, and the web where one bar stands alone', () => {
+    expect(face([{ count: 2, dia: 16 }]).s).toBeCloseTo(350 - 76 - 16, 6);
+    expect(face([{ count: 1, dia: 16 }]).s).toBe(350);
+  });
+});
+
 describe('the beams the sheets propose', () => {
   it.each(CODES)('keep their cracks within the limit under %s, whatever the cover', (code) => {
     let checked = 0, governed = 0;
