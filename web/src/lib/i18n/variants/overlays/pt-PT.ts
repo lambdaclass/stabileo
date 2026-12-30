@@ -786,7 +786,7 @@ const overlay: Record<string, string> = {
   "rcSheets.v.footContact": "Base em contacto com o solo",
   "rcSheets.v.pierApart": "Pilar e parede sobrepostos, dimensionados separadamente com esta norma: o betão e as barras da sobreposição contam duas vezes",
   "rcSheets.v.punchingStirrups": "Estribos de punção (quando o betão sozinho não basta)",
-  "recheck.backupHelp": "Guarde o ficheiro de sessão baixado, depois recarregue e abra o ficheiro para restaurar todos os projetos. O aviso ainda exigirá confirmação.",
+  "recheck.backupHelp": "Guarde o ficheiro de sessão baixado, depois recarregue e abra o ficheiro para restaurar todos os projetos.",
   "recheck.details": "Registo de mudanças",
   "recheck.downloadBackup": "Transferir todos os projetos abertos",
   "recheck.recoveryFailed": "Não foi possível guardar os projetos no navegador. A página não foi recarregada. Baixe uma cópia da sessão para preservar seu trabalho.",

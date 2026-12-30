@@ -16,6 +16,12 @@ export function designData(): ProjectDesignData {
 /** What the project itself states, without the defaults. */
 export const storedDesignData = (): StoredDesignData => modelStore.designData ?? { version: 1 };
 
+/** The design data the calculation, the checks and the bars may read: all but the budget, linked models, construction phases, rooms, listings and how the project goes to other programs. */
+export function withoutOffice<T extends Partial<ProjectDesignData> | StoredDesignData>(d: T): Omit<T, 'budget' | 'federation' | 'site' | 'architecture' | 'listings' | 'exchange'> {
+  const { budget: _budget, federation: _federation, site: _site, architecture: _architecture, listings: _listings, exchange: _exchange, ...read } = d;
+  return read;
+}
+
 export function setDesignData(next: StoredDesignData | null): void {
   modelStore.setDesignData(next);
   modelStore.model.revisions = bump(modelStore.model.revisions ?? emptyRevisions(), 'materialSpec');
@@ -31,7 +37,7 @@ export function patchDesignData(patch: Partial<StoredDesignData>): void {
  * stairs, the post-tensioning, the fire settings, the particular elements). Undone like any other
  * change, but the design the rest of the project holds stays: no cover, steel or code moved.
  */
-export function patchOwnDesignData(patch: Partial<Pick<ProjectDesignData, 'specialFloors' | 'stairs' | 'postTension' | 'fire' | 'specialElements' | 'foreignCodes' | 'budget' | 'federation' | 'architecture' | 'site' | 'steelSheets' | 'frameToleranceMm' | 'rcSheets'>>): void {
+export function patchOwnDesignData(patch: Partial<Pick<ProjectDesignData, 'specialFloors' | 'stairs' | 'postTension' | 'fire' | 'specialElements' | 'foreignCodes' | 'budget' | 'federation' | 'architecture' | 'site' | 'steelSheets' | 'frameToleranceMm' | 'rcSheets' | 'windByHand'>>): void {
   modelStore.setDesignData({ ...storedDesignData(), ...patch });
 }
 

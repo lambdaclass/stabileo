@@ -29,6 +29,7 @@
  * and every setting a station takes from end I (shear areas, a drawing's materials and ratios).
  */
 import type { Section } from '../store/model.svelte';
+import { isWasmReady, type CanonicalGeometry } from '../engine/wasm-solver';
 import type { DrawnPart, DrawnSection, DrawnShape, Pt } from './drawn';
 import { drawingGeometry } from './drawing';
 import { analyzeDrawn } from './drawn-properties';
@@ -45,8 +46,17 @@ export type VariableProblem =
   | 'makeUp'        // the outlines are not made of the same pieces
   | 'composite';    // a drawing of several materials whose parts do not match the other end's
 
+/** What a normal stress needs of the section at a station: its outline, with neither torsion nor plastic moduli solved. */
+export type StationOutline = Pick<Section, 'a' | 'iy' | 'iz' | 'b' | 'h' | 'drawn'> & {
+  canonical?: { kind?: string; geometry?: CanonicalGeometry; composite?: boolean };
+};
+
 export type VariablePlan =
-  | { ok: true; mode: 'parts' | 'outline'; at: (t: number) => Section }
+  | {
+    ok: true; mode: 'parts' | 'outline'; at: (t: number) => Section;
+    /** The outline at `t`; null where the two ends give none, which `at` answers with end I's section. */
+    outlineAt: (t: number) => StationOutline | null;
+  }
   | { ok: false; problem: VariableProblem };
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -143,6 +153,17 @@ function stationSection(base: Section, drawn: DrawnSection, name: string): Secti
   return sec;
 }
 
+const outlineCache = new Map<string, StationOutline | null>();
+
+function stationOutline(drawn: DrawnSection): StationOutline | null {
+  const { geometry, properties: p } = analyzeDrawn(drawn, catalogueOutline, { torsion: false, plastic: false });
+  if (!geometry || !p) return null;
+  return {
+    a: p.a, iy: p.iy, iz: p.iz, b: p.bbox[2] - p.bbox[0], h: p.bbox[3] - p.bbox[1],
+    canonical: { kind: 'geometry-backed', geometry, composite: p.composite }, ...(p.composite ? { drawn } : {}),
+  };
+}
+
 /** A station between two sections of one template: its properties in closed form, as its ends' are, with no mesh to solve. */
 function templateStation(secI: Section, secJ: Section, t: number, name: string): Section | null {
   const between = templateBetween(secI, secJ, t);
@@ -186,6 +207,23 @@ export function variableSectionPlan(secI: Section | undefined, secJ: Section | u
         s = templateStation(secI, secJ, t, name) ?? stationSection(secI, b(t), name);
         if (stationCache.size > 2000) stationCache.clear();
         stationCache.set(k, s);
+      }
+      return s;
+    },
+    outlineAt: (t) => {
+      if (t <= 1e-9) return secI;
+      if (t >= 1 - 1e-9) return secJ;
+      const k = `${key}|${t.toFixed(5)}|${isWasmReady()}`;
+      let s = outlineCache.get(k);
+      if (s === undefined) {
+        try {
+          s = templateStation(secI, secJ, t, '') ?? stationOutline(b(t));
+        } catch (err) {
+          console.warn('[variable section] the engine could not read a station:', (err as Error)?.message ?? err);
+          return null;
+        }
+        if (outlineCache.size > 2000) outlineCache.clear();
+        outlineCache.set(k, s);
       }
       return s;
     },
@@ -264,6 +302,22 @@ export function memberSectionAt(
   if (!e.variableSection || !isVariableMember(sections, e)) return own;
   const plan = variableSectionPlan(own, sections.get(e.variableSection.sectionJ));
   return plan.ok ? plan.at(t) : own;
+}
+
+/**
+ * What each member's stress is read over, for a pass over many of them: its own section, or for one solved
+ * as a member of variable section the outline at each station. Each pair of ends is matched once.
+ */
+export function memberOutlines(sections: ReadonlyMap<number, Section>): (e: VariableMemberLike) => Section | ((t: number) => StationOutline | null) | undefined {
+  const plans = new Map<string, VariablePlan>();
+  return (e) => {
+    const own = sections.get(e.sectionId);
+    if (!e.variableSection || e.behaviour || (e.type && e.type !== 'frame')) return own;
+    const key = `${e.sectionId}>${e.variableSection.sectionJ}`;
+    let plan = plans.get(key);
+    if (!plan) plans.set(key, plan = variableSectionPlan(own, sections.get(e.variableSection.sectionJ)));
+    return plan.ok ? plan.outlineAt : own;
+  };
 }
 
 /**
