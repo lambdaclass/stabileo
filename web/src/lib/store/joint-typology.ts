@@ -118,10 +118,13 @@ export function equalizeJointPlates(): number {
 
 /** Every steel joint with its typology and state, for the list. */
 export function jointsReport() {
-  return steelJoints().map((j) => {
-    const c = jointDesignStore.choicesFor(j.nodeId);
-    const d = c.typology ? jointDesignStore.designFor(j.nodeId, j.elementIds) : null;
-    const worst = d?.typology ? Math.max(0, ...d.typology.checks.map((x) => x.ratio)) : null;
-    return { nodeId: j.nodeId, elementIds: j.elementIds, kind: c.typology?.kind ?? null, state: d?.typology?.state ?? null, worst, unresolvedKey: d?.typology?.unresolvedKey ?? null };
-  });
+  return steelJoints().map(jointState);
+}
+
+/** One joint of `steelJoints` with its typology and state; designs it again when it has one. */
+export function jointState(j: { nodeId: number; elementIds: number[] }) {
+  const c = jointDesignStore.choicesFor(j.nodeId);
+  const d = c.typology ? jointDesignStore.designFor(j.nodeId, j.elementIds) : null;
+  const worst = d?.typology ? Math.max(0, ...d.typology.checks.map((x) => x.ratio)) : null;
+  return { nodeId: j.nodeId, elementIds: j.elementIds, kind: c.typology?.kind ?? null, state: d?.typology?.state ?? null, worst, unresolvedKey: d?.typology?.unresolvedKey ?? null };
 }

@@ -12130,6 +12130,7 @@ const ko: Translations = {
   "ai.app.running": "잠시만요, 처리하겠습니다.",
   "ai.app.failed": "완료하지 못했습니다: {name}",
   "ai.app.done": "완료: {list}",
+  "ai.app.outOfRounds": "AI가 마지막 결과를 요약하기 전에 이 요청이 단계 회차의 최대 횟수에 도달했습니다. 그 결과를 검토된 것으로 보지 말고 새 메시지로 요약을 요청하세요.",
   "ai.edit.links": "구속",
   "ai.edit.projectOnly": "프로젝트 설정을 업데이트했습니다",
   "ai.edit.fixedBases": "기둥에 지점이 두 개였던 곳을 고정 지점으로 변경: {n}",

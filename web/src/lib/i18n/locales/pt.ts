@@ -12461,6 +12461,7 @@ const pt: Translations = {
   "ai.app.running": "Um momento, já faço.",
   "ai.app.failed": "Não foi possível concluir: {name}",
   "ai.app.done": "Feito: {list}",
+  "ai.app.outOfRounds": "Este pedido chegou ao máximo de rodadas de passos antes de a IA resumir os últimos resultados. Não os considere verificados: peça o resumo em uma nova mensagem.",
   "ai.edit.links": "Vínculos",
   "ai.edit.projectOnly": "Dados do projeto atualizados",
   "ai.edit.fixedBases": "Bases engastadas onde o pilar tinha dois apoios: {n}",
