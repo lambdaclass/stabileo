@@ -59,17 +59,18 @@ const span = (pieces: ReadonlyArray<{ roll: number; rotation?: number; my: numbe
 };
 
 it('reads each piece of a span in its own bending plane', () => {
-  const d = span([{ roll: 0, my: 50, mz: 0 }, { roll: 90, my: 0, mz: 80 }]);
+  const d = span([{ roll: 0, my: 50, mz: 0 }, { roll: 90, my: 0, mz: -80 }]);
   expect(d.combos[0]!.mPos).toBeCloseTo(80, 9);
   expect({ b: d.b, h: d.h }).toEqual({ b: 0.3, h: 0.3 });
   expect(d.oblique).toBeUndefined();
-  const same = span([{ roll: 0, my: 50, mz: 0 }, { roll: 0, rotation: 90, my: 0, mz: 80 }]);
+  const same = span([{ roll: 0, my: 50, mz: 0 }, { roll: 0, rotation: 90, my: 0, mz: -80 }]);
   expect(beamReading(same)).toEqual(beamReading(d));
 });
 
-it('reads a span turned throughout as before', () => {
-  const d = span([{ roll: 90, my: 0, mz: 80 }, { roll: 90, my: 0, mz: 30 }]);
+it('reads a span turned throughout by the face each moment pulls', () => {
+  const d = span([{ roll: 90, my: 0, mz: -80 }, { roll: 90, my: 0, mz: -30 }]);
   expect(d.combos[0]!.mPos).toBeCloseTo(80, 9);
+  expect(span([{ roll: 270, my: 0, mz: 80 }, { roll: 270, my: 0, mz: 30 }]).combos[0]!.mPos).toBeCloseTo(80, 9);
   expect({ b: d.b, h: d.h }).toEqual({ b: 0.5, h: 0.3 });
 });
 

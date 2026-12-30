@@ -6,13 +6,14 @@
  */
 import type { ProvidedReinforcement, RebarGroup } from '../../design-contract/reinforcement';
 import { resolveColumnReinf } from '../station-design-forces';
+import { sectionTurn } from '../local-axes-3d';
 
 export interface StackLift { id: number; zLo: number; zHi: number; sectionId: number }
 export interface ColumnStack { key: string; x: number; y: number; lifts: StackLift[]; signature: string[] }
 
 export function columnStacks(input: {
   nodes: ReadonlyMap<number, { x: number; y: number; z?: number }>;
-  elements: ReadonlyMap<number, { id: number; nodeI: number; nodeJ: number; sectionId: number; rollAngle?: number }>;
+  elements: ReadonlyMap<number, { id: number; nodeI: number; nodeJ: number; sectionId: number; rollAngle?: number; localYx?: number; localYy?: number; localYz?: number }>;
   columns: Iterable<number>;
 }): ColumnStack[] {
   const by = new Map<string, { x: number; y: number; lifts: Array<StackLift & { roll: number }> }>();
@@ -23,7 +24,7 @@ export function columnStacks(input: {
     const [lo, hi] = (a.z ?? 0) <= (b.z ?? 0) ? [a, b] : [b, a];
     const key = `${Math.round(lo.x * 1000)}:${Math.round(lo.y * 1000)}`;
     const s = by.get(key) ?? { x: lo.x, y: lo.y, lifts: [] };
-    s.lifts.push({ id, zLo: lo.z ?? 0, zHi: hi.z ?? 0, sectionId: e.sectionId, roll: Math.round(((e.rollAngle ?? 0) % 180 + 180) % 180) });
+    s.lifts.push({ id, zLo: lo.z ?? 0, zHi: hi.z ?? 0, sectionId: e.sectionId, roll: Math.round((sectionTurn(e, a, b, undefined) % 180 + 180) % 180) });
     by.set(key, s);
   }
   return [...by].map(([key, s]) => {

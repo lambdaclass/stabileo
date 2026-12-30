@@ -1,10 +1,10 @@
 /**
- * Reverse members: I becomes J. The section keeps its orientation (its local y is pinned to what
- * it was, so the web stays where it was), which reverses local x and so local z. Everything stated
+ * Reverse members: I becomes J. The section stays as it was: local x is reversed and, with it, local
+ * y, or local z on a channel (`reversedAxes`). Everything stated
  * per end or along the member follows: releases, joints, semi-rigid ends, offsets and a variable
- * member's two sections swap ends;
- * member loads are mirrored along the length, and their local z components change sign — a
- * temperature gradient too, since it is stated across local z.
+ * member's two sections swap ends, and the points where its flanges are held are measured from the other;
+ * member loads are mirrored along the length, and their local components change sign with their axes —
+ * a temperature gradient too, since it is stated across them.
  *
  * A plane load (`distributed`, `pointOnElement`) is stated against the member's direction, so
  * what the reversal does to it is what reversing that direction does: its axial part turns
@@ -16,7 +16,8 @@
  */
 import { modelStore } from '../../store/model.svelte';
 import { reverseDistributedLoad, reversePointLoad, carryThermal, carryPrestress } from '../loads/member-load-carry';
-import { computeLocalAxes3D } from '../../engine/local-axes-3d';
+import { reversedAxes } from '../../store/reverse-element';
+import { memberLoadGeometry } from './member-split';
 import { shouldEmbedFlat2DModelIn3D } from '../../engine/solver-service';
 
 export interface FlipReport { flipped: number[]; skipped: Array<{ id: number; reason: 'reinforced' | 'missing' }> }
@@ -32,12 +33,10 @@ export function flipMembers(ids: Iterable<number>): FlipReport {
       const a = e && modelStore.nodes.get(e.nodeI), b = e && modelStore.nodes.get(e.nodeJ);
       if (!e || !a || !b) { report.skipped.push({ id, reason: 'missing' }); continue; }
       if (e.reinforcement) { report.skipped.push({ id, reason: 'reinforced' }); continue; }
-      const P = (n: typeof a) => ({ x: n.x, y: n.y ?? 0, z: n.z ?? 0 });
-      const localY = e.localYx !== undefined && e.localYy !== undefined && e.localYz !== undefined ? { x: e.localYx, y: e.localYy, z: e.localYz } : undefined;
-      const axes = computeLocalAxes3D(P(a) as never, P(b) as never, localY, e.rollAngle);
-      const L = axes.L;
+      const { fields, sy, sz } = reversedAxes(e, a, b, modelStore.sections);
+      const L = e.offset ? memberLoadGeometry(modelStore.model as never).length(e) : Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0));
       const off = e.offset;
-      const mirror = (v?: { x: number; y: number; z: number }) => (v && off?.frame === 'local' ? { x: -v.x, y: v.y, z: -v.z } : v);
+      const mirror = (v?: { x: number; y: number; z: number }) => (v && off?.frame === 'local' ? { x: -v.x, y: sy * v.y, z: sz * v.z } : v);
       modelStore.updateElement(id, {
         nodeI: e.nodeJ, nodeJ: e.nodeI,
         releaseI: e.releaseJ, releaseJ: e.releaseI,
@@ -46,17 +45,16 @@ export function flipMembers(ids: Iterable<number>): FlipReport {
         ...(e.tensionConnection ? { tensionConnection: { ...(e.tensionConnection.j ? { i: e.tensionConnection.j } : {}), ...(e.tensionConnection.i ? { j: e.tensionConnection.i } : {}) } } : {}),
         ...(e.semiRigid ? { semiRigid: { ...(e.semiRigid.j ? { i: e.semiRigid.j } : {}), ...(e.semiRigid.i ? { j: e.semiRigid.i } : {}) } } : {}),
         ...(off ? { offset: { frame: off.frame, ...(off.j ? { i: mirror(off.j) } : {}), ...(off.i ? { j: mirror(off.i) } : {}) } } : {}),
-        localYx: axes.ey[0], localYy: axes.ey[1], localYz: axes.ey[2], rollAngle: 0,
+        ...fields,
       } as never);
       // Member loads along the reversed member.
       const next = modelStore.loads.map((l) => {
         const d = l.data as unknown as Record<string, number | undefined>;
         if (d.elementId !== id) return l;
-        if (l.type === 'distributed3d') return { ...l, data: reverseDistributedLoad(l.data, L, { sy: 1, sz: -1 }) };
-        // Local y kept, x and z reversed.
-        if (l.type === 'pointOnElement3d') return { ...l, data: reversePointLoad(l.data, L, { sy: 1, sz: -1 }) };
-        if (l.type === 'thermal') return { ...l, data: carryThermal(l.data, { sy: 1, sz: -1 }) };
-        if (l.type === 'prestress3d') return { ...l, data: carryPrestress(l.data, -1, true) };
+        if (l.type === 'distributed3d') return { ...l, data: reverseDistributedLoad(l.data, L, { sy, sz }) };
+        if (l.type === 'pointOnElement3d') return { ...l, data: reversePointLoad(l.data, L, { sy, sz }) };
+        if (l.type === 'thermal') return { ...l, data: carryThermal(l.data, { sy, sz }) };
+        if (l.type === 'prestress3d') return { ...l, data: carryPrestress(l.data, sz, true) };
         const local = !(l.data as { isGlobal?: boolean }).isGlobal;
         // A local plane load: axial part reversed; transverse part too, outside a flat model.
         // In a flat model that is the angle's sign; elsewhere the whole load's.

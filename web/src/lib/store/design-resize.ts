@@ -198,8 +198,9 @@ export function plannedGrowth(): Grow[] {
     const e = modelStore.elements.get(id)!;
     const sec = modelStore.sections.get(e.sectionId);
     const colWidth = Math.min(...[e.nodeI, e.nodeJ].flatMap(columnsAt).map((c) => { const k = modelStore.sections.get(modelStore.elements.get(c)!.sectionId); return Math.min(k?.b ?? Infinity, k?.h ?? Infinity); }));
-    const across = rest.some((l) => /spacing|width/i.test(l)) && (sec?.b ?? 0) + RESIZE_STEP_M <= colWidth + 1e-9;
-    want({ ...memberOf(id), kind: 'beam', db: across ? RESIZE_STEP_M : 0, dh: across ? 0 : RESIZE_STEP_M, reason: across ? 'spacing' : rest.some((l) => /shear/i.test(l)) ? 'shear' : 'flexure' });
+    const across = rest.some((l) => /spacing|width/i.test(l)) && ctx.section.b + RESIZE_STEP_M <= colWidth + 1e-9;
+    const growsB = across === (sec?.b === ctx.section.b);
+    want({ ...memberOf(id), kind: 'beam', db: growsB ? RESIZE_STEP_M : 0, dh: growsB ? 0 : RESIZE_STEP_M, reason: across ? 'spacing' : rest.some((l) => /shear/i.test(l)) ? 'shear' : 'flexure' });
   }
   return [...byMember.values()];
 }

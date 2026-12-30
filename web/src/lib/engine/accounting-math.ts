@@ -128,8 +128,9 @@ export class LoadVector {
       mul(this.magnitude, magnitude));
   }
 
+  /** `axis` is a computed unit vector: a component of it near zero still carries the rounding of the whole. */
   componentAlong(index: 0 | 1 | 2, axis: Vector): LoadVector {
-    return LoadVector.from(axis).scale(this.at(index), this.magnitude[index]);
+    return LoadVector.from(axis, [1, 1, 1]).scale(this.at(index), this.magnitude[index]);
   }
 
   projectOnto(axes: { ex: Vector; ey: Vector; ez: Vector }): LoadVector {
