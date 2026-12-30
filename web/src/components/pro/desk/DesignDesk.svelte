@@ -1,5 +1,6 @@
 <script lang="ts">
   import OutdatedNotice from '../design/OutdatedNotice.svelte';
+  import CodeCombinationsNotice from '../CodeCombinationsNotice.svelte';
   import { DESIGN_AUDIT_FEATURES } from '../../../lib/provenance/under-audit';
   import { editorActivity } from '../../../lib/utils/editor-activity';
   const editorActive = editorActivity();
@@ -221,6 +222,7 @@
         <div class="dd-split" role="separator" aria-orientation="horizontal" aria-label={t('desk.split')} onpointerdown={startSplit} data-testid="desk-split"></div>
       {/if}
       <div class="dd-canvas-body">
+        {#if deskUi.tab !== 'steel'}<CodeCombinationsNotice />{/if}
         {#if routes}<DeskPrepare {empty} />
         {:else if deskUi.tab === 'designData'}<DeskDesignData />
         {:else if deskUi.tab === 'plan'}<DeskPlan {rows} {centres} />
