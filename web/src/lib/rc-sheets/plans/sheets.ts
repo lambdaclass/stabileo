@@ -36,6 +36,7 @@ import type { Tr } from './draw';
 import type { GridAxis, StructurePlan } from '../structure-plan';
 import { foundationPlanDrawing, foundationTable } from './foundation-plan';
 import { settingOutDrawing, structurePlanDrawing } from './structure-plan';
+import { replaceName } from './whole-name';
 
 export type PlanFormat = 'A3' | 'A1' | 'A0';
 export const PLAN_FORMATS: readonly PlanFormat[] = ['A3', 'A1', 'A0'];
@@ -78,12 +79,12 @@ const levelOk = (sel: PlanSelection, level: string | undefined) => !sel.levels |
 
 /** The drawings asked for, in family order, and the level each sheet group stands for. */
 export function planDrawings(rows: PlanRows, sel: PlanSelection, o: PlanOptions): { drawings: DrawingInput[]; levels: Map<string, string> } {
-  const drawings: DrawingInput[] = [], levels = new Map<string, string>();
+  const drawings: DrawingInput[] = [], levels = new Map<string, Set<string>>();
   const e = { scale: o.scales.elevation, fmt: o.fmt, tr: o.tr }, p = { scale: o.scales.plan, fmt: o.fmt, tr: o.tr };
   const fam = (f: PlanFamily) => o.tr(`rcSheets.tab.${f}`);
   const group = (f: PlanFamily, level: string | undefined) => {
     const g = fam(f);
-    levels.set(g, [...new Set([...(levels.get(g)?.split(', ') ?? []), level || '—'])].join(', '));
+    levels.set(g, (levels.get(g) ?? new Set()).add(level || '—'));
     return g;
   };
   const elementLevel = sel.element ? rows.slab.find((r) => r.key === sel.element)?.level : undefined;
@@ -163,7 +164,7 @@ export function planDrawings(rows: PlanRows, sel: PlanSelection, o: PlanOptions)
     const lead = drawings.find((x) => x.group)?.group;
     if (table) drawings.unshift({ ...table, ...(lead ? { group: lead } : {}) });
   }
-  return { drawings, levels };
+  return { drawings, levels: new Map([...levels].map(([g, at]) => [g, [...at].join(', ')])) };
 }
 
 const onFloor = (d: DrawingInput, level: string | undefined): DrawingInput => ({ ...d, floors: [level || '—'] });
@@ -174,7 +175,7 @@ const onFloor = (d: DrawingInput, level: string | undefined): DrawingInput => ({
  */
 function alike<R extends { name: string; level?: string }>(rows: readonly R[], draw: (row: R) => DrawingInput[], order: readonly string[], eachOf: (n: number) => string): DrawingInput[] {
   const groups = new Map<string, { rows: R[]; drawings: DrawingInput[] }>();
-  const anon = (d: DrawingInput, name: string) => ({ ...d, key: '', title: d.title.split(name).join('§'), primitives: d.primitives.map((p) => (p.kind === 'text' ? { ...p, text: p.text.split(name).join('§') } : p)) });
+  const anon = (d: DrawingInput, name: string) => ({ ...d, key: '', title: replaceName(d.title, name, () => '§'), primitives: d.primitives.map((p) => (p.kind === 'text' ? { ...p, text: replaceName(p.text, name, () => '§') } : p)) });
   for (const row of rows) {
     const ds = draw(row), sig = JSON.stringify(ds.map((d) => anon(d, row.name))), same = groups.get(sig);
     if (same) same.rows.push(row);
@@ -184,7 +185,7 @@ function alike<R extends { name: string; level?: string }>(rows: readonly R[], d
     const name = g.rows[0]!.name, floors = [...new Set(g.rows.map((r) => r.level || '—'))];
     const all = nameList(g.rows.map((r) => r.name)), at = `${all} · ${levelRange(floors, order)}`;
     return g.drawings.map((d) => ({
-      ...d, floors, title: `${d.title.replace(name, () => at)}${d.paper && g.rows.length > 1 ? ` — ${eachOf(g.rows.length)}` : ''}`,
+      ...d, floors, title: `${replaceName(d.title, name, (nth) => (nth ? all : at))}${d.paper && g.rows.length > 1 ? ` — ${eachOf(g.rows.length)}` : ''}`,
       primitives: g.rows.length === 1 ? d.primitives : d.primitives.map((p) => (p.kind === 'text' && p.text === name ? { ...p, text: all } : p)),
     }));
   });

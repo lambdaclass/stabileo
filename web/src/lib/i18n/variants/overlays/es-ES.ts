@@ -1334,7 +1334,7 @@ const overlay: Record<string, string> = {
   "rcSheets.u.footColumnLift": "Pilar que tira hacia arriba de la base mientras el total la comprime: tracción en los pelos, apoyo local y flexión bajo ella no verificados",
   "rcSheets.u.footPunchSection": "Punzonado en el pilar: no verificado, los bordes de la base cortan su sección crítica de otra forma que la sección interior, de borde o de esquina con que se leyó",
   "rcSheets.u.pileBarAnchor": "Anclaje de las barras del pilote en el encepado para la tracción del pilote: no verificado",
-  "rcSheets.unify.lede": "Junta en un mismo armado los pilares de un nivel con igual sección, las vigas de iguales tramos, los paños de un piso con igual espesor y las bases bajo pilares iguales. Cada propuesta se verifica diseñando toda la estructura, y nada cambia hasta que la adoptás. Lo que editaste a mano no se toca.",
+  "rcSheets.unify.lede": "Junta en un mismo armado los pilares de un nivel con igual sección, las vigas de iguales tramos, los paños de un piso con igual espesor y las bases bajo pilares iguales. Cada propuesta se verifica diseñando toda la estructura, y nada cambia hasta adoptarla. Lo que editaste a mano no se toca.",
   "rcSheets.v.capStmAngle": "Bielas del encepado: ángulo con el tensor",
   "rcSheets.v.capStmNodeColumn": "Nudo bajo el pilar (CCC)",
   "rcSheets.v.capStmStrut": "Bielas del encepado: tensión en sus extremos",

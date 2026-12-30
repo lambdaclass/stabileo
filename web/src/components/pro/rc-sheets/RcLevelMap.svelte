@@ -3,7 +3,7 @@
   import { heldStatus } from '../../../lib/store/combination-gaps.svelte';
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { fitView, panBy, wheelFactor, zoomAt, type PlanView } from '../../../lib/rc-sheets/plan-view';
-  import { cellBands, columnLines, momentField, pressureMap, stripDiagrams, stripOutline, triangleBands, useField, type MapField } from '../../../lib/rc-sheets/level-map';
+  import { cellBands, columnLines, fieldRange, momentField, pressureMap, stripDiagrams, stripOutline, triangleBands, useField, type MapField } from '../../../lib/rc-sheets/level-map';
   import { deflectionTriangles, levelMapOf } from '../../../lib/store/rc-level-map';
   import { scaleBarLength, type PlanItem, type Pt } from '../../../lib/rc-sheets/structure-plan';
   import { placeStructureLabels } from '../../../lib/rc-sheets/structure-plan-labels';
@@ -35,7 +35,7 @@
     for (const x of tris) for (const q of x.v) { if (q < lo) lo = q; if (q > hi) hi = q; }
     return tris.length ? [lo, hi] as const : null;
   });
-  const range = $derived<readonly [number, number] | null>(view === 'use' ? (field?.cells.length ? [0, 1] : null) : field ? (field.max > field.min ? [field.min, field.max] : null) : triRange);
+  const range = $derived<readonly [number, number] | null>(view === 'use' ? (field?.cells.length ? [0, 1] : null) : field ? fieldRange(field) : triRange);
   const bands = $derived.by(() => {
     if (!range) return [];
     if (tris.length) return triangleBands(tris, range[0], range[1], BANDS);
@@ -151,7 +151,7 @@
           {#if over}<path d={over} class="over" data-testid="rc-map-over" />{/if}
         </g>
         {#each strips as s, i (i)}<path d="{outline(stripOutline(s, stripUnit * s.width))}Z" class="strip {s.layer}" class:bad={s.ratio > 1} data-testid="rc-map-strip" data-layer={s.layer} />{/each}
-        {#each map.axes as a (a.name + a.a.join())}<line x1={a.a[0]} y1={a.a[1]} x2={a.b[0]} y2={a.b[1]} class="axis" />{/each}
+        {#each map.axes as a, i (i)}<line x1={a.a[0]} y1={a.a[1]} x2={a.b[0]} y2={a.b[1]} class="axis" />{/each}
         {#each map.items as it (it.key)}
           {#snippet body()}
             {#if it.kind === 'beam'}{#each it.spans as s, j (j)}<line x1={s.a[0]} y1={s.a[1]} x2={s.b[0]} y2={s.b[1]} class="beam st-{heldStatus(it.status)}" stroke-width={Math.max(s.width, 3 / v.k)} />{/each}
@@ -162,16 +162,16 @@
       <g transform="translate({v.x} {v.y})" class="texts">
         {#each axesX.length ? [] : linesX as x (x)}<line x1={X(x)} x2={X(x)} y1={Y(map.bounds.y1) - 6} y2={Y(map.bounds.y1) - DIM_ROW + 2} class="lead" />{/each}
         {#each axesY.length ? [] : linesY as y (y)}<line x1={X(map.bounds.x0) - 6} x2={X(map.bounds.x0) - DIM_ROW + 2} y1={Y(y)} y2={Y(y)} class="lead" />{/each}
-        {#each axesX as a (a.name)}
+        {#each axesX as a, i (i)}
           <line x1={X(a.a[0])} x2={X(a.a[0])} y1={Y(map.bounds.y1)} y2={Y(map.bounds.y1) - DIM_ROW - BUBBLE} class="lead" />
           <circle cx={X(a.a[0])} cy={Y(map.bounds.y1) - DIM_ROW - 2 * BUBBLE} r={BUBBLE} class="bubble" /><text x={X(a.a[0])} y={Y(map.bounds.y1) - DIM_ROW - 2 * BUBBLE} class="bname">{a.name}</text>
         {/each}
-        {#each gaps(linesX) as g (g.mid)}{#if g.len * v.k > 26}<text x={X(g.mid)} y={Y(map.bounds.y1) - DIM_ROW + 8} class="dim" data-testid="rc-map-dim">{fmt(g.len, 2)}</text>{/if}{/each}
-        {#each axesY as a (a.name)}
+        {#each gaps(linesX) as g, i (i)}{#if g.len * v.k > 26}<text x={X(g.mid)} y={Y(map.bounds.y1) - DIM_ROW + 8} class="dim" data-testid="rc-map-dim">{fmt(g.len, 2)}</text>{/if}{/each}
+        {#each axesY as a, i (i)}
           <line x1={X(map.bounds.x0)} x2={X(map.bounds.x0) - DIM_ROW - BUBBLE} y1={Y(a.a[1])} y2={Y(a.a[1])} class="lead" />
           <circle cx={X(map.bounds.x0) - DIM_ROW - 2 * BUBBLE} cy={Y(a.a[1])} r={BUBBLE} class="bubble" /><text x={X(map.bounds.x0) - DIM_ROW - 2 * BUBBLE} y={Y(a.a[1])} class="bname">{a.name}</text>
         {/each}
-        {#each gaps(linesY) as g (g.mid)}{#if g.len * v.k > 26}<text x={X(map.bounds.x0) - DIM_ROW + 8} y={Y(g.mid)} class="dim" transform="rotate(-90 {X(map.bounds.x0) - DIM_ROW + 8} {Y(g.mid)})">{fmt(g.len, 2)}</text>{/if}{/each}
+        {#each gaps(linesY) as g, i (i)}{#if g.len * v.k > 26}<text x={X(map.bounds.x0) - DIM_ROW + 8} y={Y(g.mid)} class="dim" transform="rotate(-90 {X(map.bounds.x0) - DIM_ROW + 8} {Y(g.mid)})">{fmt(g.len, 2)}</text>{/if}{/each}
         {#if v.k >= NAMES_FROM}
           {#each painted ? [] : map.slabs as r (r.key)}{#if r.demand.bounds}<text x={X((r.demand.bounds.x0 + r.demand.bounds.x1) / 2)} y={Y((r.demand.bounds.y0 + r.demand.bounds.y1) / 2)} class="lbl slabn" class:on={isOn(r.key)}>{r.name} · h {cm(r.h)}</text>{/if}{/each}
           {#each map.footings as { row: r, box: b } (r.key)}<text x={X((b.x0 + b.x1) / 2)} y={Y(b.y0) + 11} class="lbl foot" class:on={isOn(r.key)}>{r.name}{v.k >= BARS_FROM * 0.6 ? ` · ${cm(r.B)}×${cm(r.L)}×${cm(r.h)}` : ''}</text>{/each}

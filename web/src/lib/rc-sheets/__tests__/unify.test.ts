@@ -53,6 +53,21 @@ describe('two arrangements joined', () => {
     expect(j.inner).toEqual({ nx: 1, ny: 0, dia: 16 });
     expect(j.confined).toEqual({ x: 2, y: 1 });
   });
+
+  it('a column keeps the inner bars of each direction, whichever has them', () => {
+    const base: ColumnAdopted = { corner: 16, nx: 1, dx: 16, ny: 1, dy: 16, tieDia: 6, tieSpacing: 0.2 };
+    const inside = (i: ColumnAdopted['inner']): ColumnAdopted => ({ ...base, ...(i ? { inner: i } : {}) });
+    const joined = (p: ColumnAdopted['inner'], q: ColumnAdopted['inner']) => (joinBars('column', inside(p), inside(q)) as ColumnAdopted).inner;
+    expect(joined({ nx: 2, ny: 0, dia: 16 }, { nx: 0, ny: 2, dia: 16 })).toEqual({ nx: 2, ny: 2, dia: 16 });
+    const inner = fc.option(fc.record({ nx: fc.integer({ min: 0, max: 4 }), ny: fc.integer({ min: 0, max: 4 }), dia }, { requiredKeys: ['nx', 'ny', 'dia'] }).chain((i) => fc.constantFrom<ColumnAdopted['inner']>(i, { ...i, rows: 1 }, { ...i, rows: 2 })), { nil: undefined });
+    const area = (i: ColumnAdopted['inner'], k: 'nx' | 'ny') => (i ? i[k] * (i.rows ?? 1) * i.dia ** 2 : 0);
+    fc.assert(fc.property(inner, inner, (p, q) => {
+      const j = joined(p, q);
+      expect(joined(q, p)).toEqual(j);
+      expect(joined(p, p)).toEqual(p);
+      for (const k of ['nx', 'ny'] as const) { least(area(j, k), area(p, k)); least(area(j, k), area(q, k)); }
+    }), { seed: 3135, numRuns: 400 });
+  });
 });
 
 describe('a set of like members', () => {

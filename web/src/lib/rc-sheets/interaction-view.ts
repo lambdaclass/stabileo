@@ -2,7 +2,7 @@ import {
   axialCurve, columnCapacity, columnShape, momentContour, pierCapacity, pierShape, wallCapacity, wallShape, wallStripCapacity, worstState,
   type Capacity, type MomentPoint, type PmPoint, type SectionShape,
 } from './interaction';
-import { interactionSurface, type Surface } from './interaction-surface';
+import { finished, surfaceSteps, type Surface } from './interaction-surface';
 import type { SectionState } from './section-state';
 import type { ColumnRow } from './column-row';
 import type { ForceState, SheetCode } from './types';
@@ -80,7 +80,12 @@ export function stripPlot(s: InteractionSource): Plot | null {
 }
 
 /** The surface every combination is read against; a wall alone bends in one plane and has none. */
-export const surfaceOf = (s: InteractionSource): Surface | null => (s.kind === 'wall' ? null : reading(s, (c) => interactionSurface(c)));
+export function* surfaceStepsOf(s: InteractionSource): Generator<undefined, Surface | null, void> {
+  const c = s.kind === 'wall' ? null : s.open();
+  if (!c) return null;
+  try { return yield* surfaceSteps(c); } finally { c.free?.(); }
+}
+export const surfaceOf = (s: InteractionSource): Surface | null => finished(surfaceStepsOf(s));
 
 /** The section at its strength under the axial force and in the direction of a combination. */
 export function stateAt(s: InteractionSource, at: number): SectionState | null {

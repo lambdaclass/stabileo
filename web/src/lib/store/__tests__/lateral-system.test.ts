@@ -13,7 +13,8 @@ import { physicalGroups } from '../physical';
 import { planRecognition, applyRecognition } from '../physical-recognition';
 import { groupReferences } from '../group-references';
 import { lateralData, lateralReadingFor, setBeamsLateral, setMemberLateral } from '../lateral-system';
-import { seismicRoleReadings, setSeismicRole, suggestedSeismicRoles, runSeismicChecks, applySeismicDetailing, seismicComboIds, adoptSuggestedRoles } from '../seismic-design.svelte';
+import { seismicRoleReadings, setSeismicRole, suggestedSeismicRoles, runSeismicChecks, applySeismicDetailing, seismicComboIds, adoptSuggestedRoles, patchSeismic, seismicSettings } from '../seismic-design.svelte';
+import { capacitySettings, setSheetCode } from '../rc-sheets.svelte';
 import { acceptAutosavePayload, buildProjectFile, deserializeProject, serializeProject } from '../file';
 import { placeFrame } from '../../model/building/build-on-grid';
 import { defaultDesignData } from '../../model/design-data';
@@ -211,6 +212,33 @@ describe('the geometry suggests, it never declares', () => {
       expect(applySeismicDetailing().columns).toBe(0);
       expect(modelStore.elements.get(member.id)!.reinforcement).toEqual(bars);
     }
+  });
+
+  it('the checks read the factors shown: the two E.060 fixes, not the ones stored, and the stored ones under another code', () => {
+    const { beam } = cantilever(), kids = [...modelStore.elements.values()];
+    const upright = kids.filter((e) => modelStore.nodes.get(e.nodeI)!.z !== modelStore.nodes.get(e.nodeJ)!.z);
+    modelStore.reinforcementTransaction((api) => {
+      for (const e of upright) api.setReinforcement(e.id, { column: { cornerDia: 20, faceDia: 20, nBottom: 1, nTop: 1, nLeft: 1, nRight: 1 }, stirrups: { diameter: 10, legs: 4, spacing: 0.1 } });
+      for (const e of kids) if (!upright.includes(e)) api.setReinforcement(e.id, { top: { count: 3, diameter: 16 }, bottom: { count: 2, diameter: 16 }, stirrups: { diameter: 8, legs: 2, spacing: 0.1 } } as never);
+    });
+    const e = modelStore.addLoadCase('E test', 'E');
+    modelStore.addNodalLoad3D(upright[0]!.nodeJ, 20, 0, 0, 0, 0, 0, e);
+    modelStore.addCombination('D+E', [{ caseId: 1, factor: 1 }, { caseId: e, factor: 1 }]);
+    const solved = modelStore.solveCombinations3D(true, false, true);
+    if (!solved || typeof solved === 'string') throw new Error(String(solved));
+    resultsStore.setCombinationResults3D(solved.perCase, solved.perCombo, solved.envelope);
+    expect(designRunStore.computeDemands().ok).toBe(true);
+    patchSeismic({ overstrength: 1.4, strongColumn: 1.6 });
+    const read = (code: 'aci318-19' | 'e060-2009') => {
+      setSheetCode(code);
+      const rep = runSeismicChecks(capacitySettings()), j = rep.joints.find((x) => x.strongColumn.sumBeams > 0)!;
+      return { ratio: j.strongColumn.required / j.strongColumn.sumBeams, sway: rep.members.find((m) => m.id === beam)!.beam!.mprNeg[0]! };
+    };
+    const own = read('aci318-19'), fixed = read('e060-2009');
+    expect(own.ratio).toBeCloseTo(1.6, 9);
+    expect(fixed.ratio).toBeCloseTo(1.2, 9);
+    expect(fixed.sway).toBeLessThan(own.sway * 0.95);
+    expect(seismicSettings()).toMatchObject({ overstrength: 1.4, strongColumn: 1.6 });
   });
 
   it('a cantilever the geometry calls secondary is read primary and not declared, by the design and the seismic checks', () => {
