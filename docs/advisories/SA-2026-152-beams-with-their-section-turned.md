@@ -27,6 +27,7 @@ The solver gives each moment about the member's own axes. The design took a posi
 1. **Concrete beams, reinforcement sheets.** Rolled 90° or 270°, reversed in PRO, or with their local y stated the other way, the moments over the supports were read as pulling the underside and the ones in the span as pulling the top. With the local y stated vertical, the beam was designed lying on its side and with no moment at all. Rolled 180° its steel was right, but the 3D view drew its bars upside down.
 2. **Concrete beams, Design stage.** Beams of one element rolled 90° or 180°, reversed in PRO or with their local y stated the other way had the same exchange, for the CIRSOC 201 design and for the other codes. In any beam rolled 90° or 270° the section's width was also taken as its depth to anchor and arrange the bars and to place the critical section for shear.
 3. **Steel beams with one flange held.** The bending check read the holds stated on the upper flange as if they were on the lower one.
+4. **Columns with their local y stated by hand or by an import.** The centre of rigidity of their level, their alignment with the edge of the slab, the columns taken as equal to them and, in the Design stage, the bars of T and L columns read the column as if its local y were not stated.
 
 None of this raised a warning.
 
@@ -49,7 +50,7 @@ An IPE 300 of 7 m clamped at both ends, held on its upper flange every 1.5 m, un
 
 ## How to tell if your model is affected
 
-Turn on the local axes in the 3D view and look at the beams: the ones whose z axis does not point up are affected. The program tells the projects that have them when they are opened.
+Turn on the local axes in the 3D view and look at the beams: the ones whose z axis does not point up are affected. The program tells the projects that have such beams when they are opened. Columns with a stated local y are not in that notice, so look at them too.
 
 ## Fixed in
 
@@ -65,4 +66,4 @@ Open the project, solve it again and design it again. Do not build from bars des
 
 ## Credits and references
 
-Found in an internal review of the local axes. Regression: `web/src/lib/axes/__tests__/upper-side.test.ts`, `web/src/lib/engine/design/__tests__/standing-beams.test.ts`, `web/src/lib/rc-sheets/__tests__/section-rotation-roll-2670.switch-on.test.ts`.
+Found in an internal review of the local axes. Regression: `web/src/lib/axes/__tests__/upper-side.test.ts`, `web/src/lib/axes/__tests__/turned-by-other-words.test.ts`, `web/src/lib/engine/design/__tests__/standing-beams.test.ts`, `web/src/lib/rc-sheets/__tests__/section-rotation-roll-2670.switch-on.test.ts`.
