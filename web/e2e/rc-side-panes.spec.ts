@@ -93,4 +93,30 @@ if (BUILD_FEATURES.proRcSheets) {
     await ws.getByTestId('rc-unfold-side').click();
     await expect(ws.getByTestId('rc-pane')).toHaveCount(1);
   });
+
+  test('@smoke a project whose axes repeat a name, or stand in one place, still shows its plan', async ({ pro: page }) => {
+    const crashes: string[] = [];
+    page.on('pageerror', (e) => crashes.push(e.message));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await loadModel(page, 'rc-qa-diagnostic-shells');
+    const names = await page.evaluate(() => {
+      const file = JSON.parse(window.__stabileo.serializeProject()) as { snapshot: { nodes: [number, { x: number; y: number }][]; grid?: { axes: unknown[]; levels: unknown[] } } };
+      const xs = [...new Set(file.snapshot.nodes.map(([, n]) => n.x))].sort((a, b) => a - b), ys = [...new Set(file.snapshot.nodes.map(([, n]) => n.y))].sort((a, b) => a - b);
+      const at = { x: [xs[0]!, xs[0]!, xs[0]!, xs.at(-1)!], y: [ys[0]!, ys.at(-1)!] };
+      const axes = (['x', 'y'] as const).flatMap((axis) => at[axis].map((v, i) => ({ id: `${axis}${i}`, name: 'A', axis, at: v })));
+      file.snapshot.grid = { axes, levels: file.snapshot.grid?.levels ?? [] };
+      window.__stabileoActions.loadProject(file as never);
+      return axes.length;
+    });
+    await solveModel(page);
+    await page.getByTestId('pr-stage-analyse').click();
+    await page.getByTestId('pr-cmd-rcSheets').click();
+    await page.getByTestId('rc-design').click();
+    await expect(page.getByTestId('rc-building')).toHaveCount(0, { timeout: 30_000 });
+    await page.getByTestId('rc-open-beam').click();
+    const map = page.getByTestId('rc-sheets-workspace').getByTestId('rc-level-map');
+    await expect(map.locator('[data-testid="rc-map-item"]').first()).toBeVisible();
+    await expect(map.locator('text.bname')).toHaveCount(names);
+    expect(crashes).toEqual([]);
+  });
 }
