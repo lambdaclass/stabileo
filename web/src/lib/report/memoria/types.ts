@@ -93,6 +93,8 @@ export interface MemoriaInput {
   actions: {
     cases: Array<{ name: string; type: string; loads: number }>;
     combinations: Array<{ name: string; expression: string }>;
+    /** Why what is designed with them is not yet stated as satisfying. */
+    unproven?: string;
     basis?: LoadBasis;
   };
   global: {

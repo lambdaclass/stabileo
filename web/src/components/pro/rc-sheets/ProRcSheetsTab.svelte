@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CodeCombinationsNotice from '../CodeCombinationsNotice.svelte';
   import InfoTip from '../../InfoTip.svelte';
   import { footingPreview } from '../../../lib/store/rc-sheets-footing-preview.svelte';
   import { t, tp, tpn } from '../../../lib/i18n';
@@ -60,6 +61,7 @@
 
 <div class="rcp" data-testid="rc-sheets-panel">
   <div class="rcp-code" data-testid="rc-panel-code"><RcCodePicker /><InfoTip text={about} testid="rc-code-desc" /><span class="rcp-gap"></span><SheetNoticesChip {notices} /></div>
+  <CodeCombinationsNotice />
   <SheetNotices {notices} />
   {#if bridge}
     <div class="rcp-bridge" data-testid="rc-bridge-notice">

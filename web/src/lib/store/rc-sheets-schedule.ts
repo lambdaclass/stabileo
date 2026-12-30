@@ -1,4 +1,5 @@
 import { modelStore } from './model.svelte';
+import { heldWords } from './combination-gaps.svelte';
 import { designData } from './design-data';
 import { downloadText } from './file';
 import { rcSheetsData, saveRcSheetsData, type SheetRows } from './rc-sheets.svelte';
@@ -55,7 +56,7 @@ export function downloadSchedule(rows: SheetRows, kind: 'csv' | 'bvbs', tr: (k: 
   const s = sheetsSchedule(rows);
   const name = `${baseName()}-${tr('rcSheets.bbs.fileName')}`;
   if (kind === 'csv') {
-    downloadText(`﻿${scheduleCsv(s, tr, view)}`, `${name}.csv`, 'text/csv;charset=utf-8');
+    downloadText(`﻿${scheduleCsv(s, heldWords(tr), view)}`, `${name}.csv`, 'text/csv;charset=utf-8');
     recordSheetsExport('rcScheduleCsv', `${name}.csv`, tr(`rcSheets.bbs.view.${view}`));
     return;
   }

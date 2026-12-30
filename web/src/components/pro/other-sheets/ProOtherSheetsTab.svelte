@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CodeCombinationsNotice from '../CodeCombinationsNotice.svelte';
   import { t } from '../../../lib/i18n';
   import { modelStore } from '../../../lib/store';
   import { otherSheets } from '../../../lib/store/other-sheets.svelte';
@@ -12,6 +13,7 @@
 </script>
 
 <div class="osp" data-testid="other-sheets-panel">
+  <CodeCombinationsNotice />
   <SheetNotices {notices} />
   <ul>
     {#each OTHER_TABS as k (k)}

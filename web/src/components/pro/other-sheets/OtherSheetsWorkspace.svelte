@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CodeCombinationsNotice from '../CodeCombinationsNotice.svelte';
   import { t } from '../../../lib/i18n';
   import { uiStore, resultsStore } from '../../../lib/store';
   import { fullScreenWorkspace } from '../../../lib/store/fullscreen-workspace.svelte';
@@ -49,6 +50,7 @@
     <button type="button" class="osw-btn" onclick={() => otherSheets.close()} aria-label={t('steelSheet.close')} data-testid="other-sheets-close">✕</button>
   </header>
   <div class="osw-body">
+    <CodeCombinationsNotice />
     <SheetNotices {notices} />
     {#if !solved}
       <p class="osw-note" data-testid="other-need-solve">{t('steelSheet.needSolve')}</p>
