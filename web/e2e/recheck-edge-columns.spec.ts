@@ -52,7 +52,7 @@ test('@smoke a saved building with edge columns asks to be solved again when its
   await expect(told).toContainText(/anchorage length/);
   await page.getByTestId('recheck-close').click();
   await page.getByTestId('recheck-banner-rerun').click();
-  await expect.poll(() => page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot.solvedWith?.resultsVersion), { timeout: 60_000 }).toBe(registry.currentResultsVersion);
+  await expect.poll(() => page.evaluate(() => JSON.parse(window.__stabileo.serializeProject()).snapshot.solvedWith?.resultsVersion), { timeout: 45_000 }).toBe(registry.currentResultsVersion);
   await expect(page.getByTestId('recheck-banner-details')).toHaveCount(0);
 
   await open('since.ded', version);
