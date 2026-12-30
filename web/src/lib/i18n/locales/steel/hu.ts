@@ -1686,6 +1686,7 @@ const steelHu: Translations = {
   'steelSheet.cmd': 'Acél lapok',
   'steelSheet.cmdDesc': 'Minden acél darab ellenőrzése családonként, szabási listával és rúdrendeléssel',
   "otherSheet.cmd": 'Egyéb lapok',
+  "otherSheet.inGroup": 'Egyéb',
   "otherSheet.cmdDesc": "Fa, alumínium, különleges és utófeszített födémek, rövidkonzolok, falazat, tűz és puha emeletek, mindegyik a saját ellenőrzéseivel",
   "otherSheet.fileName": "kulonleges-lapok",
   "mat.note.timberNbr": "NBR 7190-1, az osztály karakterisztikus tulajdonságaival és a kmod tényezővel. Kísérleti számítás.",

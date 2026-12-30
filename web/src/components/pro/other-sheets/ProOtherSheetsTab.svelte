@@ -1,16 +1,20 @@
 <script lang="ts">
+  import CodeCombinationsNotice from '../CodeCombinationsNotice.svelte';
   import { t } from '../../../lib/i18n';
   import { modelStore } from '../../../lib/store';
   import { otherSheets } from '../../../lib/store/other-sheets.svelte';
   import { OTHER_TABS, otherTabLabel } from '../../../lib/other-sheets/tabs';
-  import RcTestingNotice from '../rc-sheets/RcTestingNotice.svelte';
+  import SheetNotices from '../sheet-notices/SheetNotices.svelte';
+  import { testingNotice } from '../../../lib/rc-sheets/sheet-notices';
   import OtherSheetsWorkspace from './OtherSheetsWorkspace.svelte';
 
+  const notices = $derived([testingNotice(t)]);
   $effect(() => () => otherSheets.close());
 </script>
 
 <div class="osp" data-testid="other-sheets-panel">
-  <RcTestingNotice />
+  <CodeCombinationsNotice />
+  <SheetNotices {notices} />
   <ul>
     {#each OTHER_TABS as k (k)}
       <li><button type="button" onclick={() => otherSheets.show(k)} data-testid="other-open-{k}">{t(otherTabLabel(k))}</button></li>

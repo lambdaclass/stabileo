@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { heldStatus } from '../../../lib/store/combination-gaps.svelte';
   import { fixedSymbol, type ColumnFixed } from '../../../lib/rc-sheets/fixed-points';
   import { FIXED_SYMBOL_M } from '../../../lib/rc-sheets/plans/structure-plan';
   import { i18n, t, tp, tpn } from '../../../lib/i18n';
@@ -7,6 +8,7 @@
   import { placeStructureLabels } from '../../../lib/rc-sheets/structure-plan-labels';
   import type { CheckLine } from '../../../lib/rc-sheets/types';
   import { localizeCriterion } from '../../../lib/rc-sheets/criteria';
+  import ZoomFrame from './ZoomFrame.svelte';
 
   let { plan, onopen }: { plan: StructurePlan; onopen: (key: string) => void } = $props();
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
@@ -33,7 +35,7 @@
   const checkText = (c: CheckLine | undefined) => (c
     ? `${t(c.label)}${c.clause ? ` (${localizeCriterion(c.clause, t)})` : ''}${c.demand ? `: ${c.demand}` : ''}${c.capacity ? ` / ${c.capacity}` : ''}${c.ratio !== undefined && Number.isFinite(c.ratio) ? ` · ${fmt(c.ratio, 2)}` : ''}`
     : t('rcSheets.structPlan.noCheck'));
-  const tip = (it: PlanItem) => `${it.name} · ${t(`rcSheets.status.${it.status}`)} — ${checkText(it.check)}`;
+  const tip = (it: PlanItem) => `${it.name} · ${t(`rcSheets.status.${heldStatus(it.status)}`)} — ${checkText(it.check)}`;
   const shown = $derived(plan.items.find((it) => it.key === hovered));
   const onkey = (e: KeyboardEvent, key: string) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onopen(key); } };
   const family = $derived(t(plan.family === 'vertical' ? 'rcSheets.tab.vertical' : `rcSheets.family.${plan.family}`));
@@ -50,10 +52,10 @@
 <figure class="rst" data-testid="rc-struct-plan" data-family={plan.family} data-level={plan.level}>
   <figcaption>{tp('rcSheets.structPlan.title', { family, level: plan.level || '—' })}</figcaption>
   <div class="rst-legend">
-    {#each ['ok', 'warn', 'fail', 'none'] as s (s)}<span class="lg st-{s}"><i></i>{t(`rcSheets.status.${s}`)}</span>{/each}
+    {#each [...new Set(['ok', 'warn', 'fail', 'none'].map(heldStatus))] as s (s)}<span class="lg st-{s}"><i></i>{t(`rcSheets.status.${s}`)}</span>{/each}
     <span class="dim">{t(`rcSheets.structPlan.key.${plan.family}`)}</span>
   </div>
-  <div class="rst-fit" bind:clientWidth={width}>
+  <div class="rst-fit" bind:clientWidth={width}><ZoomFrame>
     <svg viewBox="0 0 {W} {H}" width={W} height={H} role="img" aria-label={tp('rcSheets.structPlan.title', { family, level: plan.level || '—' })} data-testid="rc-struct-svg">
       {#each plan.slabs as r, i (i)}
         <rect x={sx(r.x0)} y={sy(r.y1)} width={(r.x1 - r.x0) * k} height={(r.y1 - r.y0) * k} class="slab" />
@@ -67,7 +69,7 @@
       {/each}
       {#each plan.items as it (it.key)}
         {@const at = places.get(it.key)}
-        <g class="item st-{it.status}" class:hov={hovered === it.key} role="button" tabindex="0" aria-label={tip(it)}
+        <g class="item st-{heldStatus(it.status)}" class:hov={hovered === it.key} role="button" tabindex="0" aria-label={tip(it)}
           onclick={() => onopen(it.key)} onkeydown={(e) => onkey(e, it.key)} onmouseenter={() => (hovered = it.key)} onmouseleave={() => (hovered = null)} onfocus={() => (hovered = it.key)} onblur={() => (hovered = null)}
           data-testid="rc-struct-item" data-key={it.key} data-status={it.status}>
           <title>{tip(it)}</title>
@@ -97,7 +99,7 @@
         <text x={ox + bar * k + 6} y={H - 18} class="sct">{fmt(bar, bar < 1 ? 1 : 0)} m</text>
       </g>
     </svg>
-  </div>
+  </ZoomFrame></div>
   <p class="note" data-testid="rc-struct-hover">{shown ? tip(shown) : t('rcSheets.structPlan.hint')}</p>
   {#if plan.unplaced.length}<p class="note bad" data-testid="rc-struct-unplaced">{tpn('rcSheets.structPlan.unplaced', plan.unplaced.length)}</p>{/if}
 </figure>
@@ -109,9 +111,10 @@
   .lg { display: inline-flex; align-items: center; gap: 4px; }
   .lg i { width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
   .dim { color: var(--st-text-3); }
-  .rst-fit { width: 100%; overflow-x: auto; }
+  .rst-fit { width: 100%; min-width: 0; }
   svg { background: var(--st-surface); border-radius: 4px; }
   .st-ok { --c: var(--st-ok); }
+  .st-held { --c: var(--st-warn); }
   .st-warn { --c: var(--st-text-2); }
   .st-fail { --c: var(--st-danger); }
   .st-none { --c: var(--st-text-3, var(--st-text-2)); }

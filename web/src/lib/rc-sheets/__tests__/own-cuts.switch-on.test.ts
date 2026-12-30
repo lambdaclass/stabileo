@@ -3,6 +3,7 @@ import fc from 'fast-check';
 import type { LineAdopted, LineLayout } from '../beam-line';
 import type { BeamDemand, SectionEnv } from '../beam-row';
 import { rulesFor } from '../codes';
+import { cutHandles, snapCut } from '../line-edit';
 import { makeFmt } from '../format';
 import type { SheetCode } from '../types';
 
@@ -97,6 +98,15 @@ describe.each(CODES)('bar ends set by hand under %s', (code) => {
     expect(l.status).toBe('fail');
     expect(checkOf(l, 'rcSheets.v.lineOwnCut')).toMatchObject({ ok: false });
     expect(checkOf(l, 'rcSheets.v.lineOwnCut')!.ratio).toBeGreaterThan(1);
+  });
+
+  it('leave a bar to take hold of, with its own warning, when both ends are put at the support', () => {
+    const l = lineOf(code, W, { ...BARS, cuts: { top: [null, { before: 0, after: 0 }] } });
+    const bar = support(l, 1)[0]!;
+    expect(bar.to - bar.from).toBeCloseTo(0.1, 9);
+    expect(l.ownCuts!.filter((c) => c.face === 'top').map((c) => c.mark)).toEqual([bar.mark, bar.mark]);
+    expect(checkOf(l, 'rcSheets.v.lineOwnCut')).toMatchObject({ ok: false });
+    for (const h of cutHandles(l).filter((x) => x.kind === 'support' && x.at === 1)) expect(snapCut(l, h, L)).toBeCloseTo(h.side ? L + 0.05 : L - 0.05, 9);
   });
 
   it('run through the span when put at its far end', () => {

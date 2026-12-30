@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { heldCsv, heldWords } from '../../../lib/store/combination-gaps.svelte';
+  import CodeCombinationsNotice from '../CodeCombinationsNotice.svelte';
   /**
    * The steel sheets full screen: a tab per family with a row per piece, each opening in place to
    * its checks, its profile and its stability assumptions; the order to the mill and the cut list.
@@ -14,8 +16,9 @@
   import { codeValidated } from '../../../lib/steel-sheets/maturity';
   import { unevaluated } from '../../../lib/steel-sheets/proposals';
   import { missingData } from '../../../lib/steel-sheets/missing';
-  import RcTestingNotice from '../rc-sheets/RcTestingNotice.svelte';
-  import SteelLeftOut from './SteelLeftOut.svelte';
+  import SheetNotices from '../sheet-notices/SheetNotices.svelte';
+  import SheetNoticesChip from '../sheet-notices/SheetNoticesChip.svelte';
+  import { currentSteelNotices } from '../../../lib/store/steel-sheets-notices';
   import { downloadSteelWorkbook } from '../../../lib/steel-sheets/download';
   import { fullScreenWorkspace } from '../../../lib/store/fullscreen-workspace.svelte';
   import { piecesCsv } from '../../../lib/steel-sheets/export';
@@ -62,6 +65,7 @@
   let bulkProfile = $state('');
 
   const sheet = $derived(steelSheets.sheet);
+  const notices = $derived(currentSteelNotices());
   const isRole = $derived(isRoleTab(tab));
   const tabs = $derived(sheetTabs(usesNbrStability()));
   $effect(() => { if (!tabs.includes(tab)) tab = 'beam'; });
@@ -134,7 +138,8 @@
   function choose(k: SheetTab) { tab = k; level = ''; openKey = null; }
   function exportCsv() {
     if (!sheet || !isRoleTab(tab)) return;
-    downloadText(piecesCsv(sheet.pieces, tab, proposals, t, (v) => t(v === 'ok' && !validated ? 'steelSheet.verdict.provisional' : `steelSheet.verdict.${v}`)), `${t(`steelSheet.role.${tab}`)}.csv`, 'text/csv');
+    const said = heldWords(t);
+    downloadText(heldCsv(piecesCsv(sheet.pieces, tab, proposals, t, (v) => said(v === 'ok' && !validated ? 'steelSheet.verdict.provisional' : `steelSheet.verdict.${v}`))), `${t(`steelSheet.role.${tab}`)}.csv`, 'text/csv');
   }
   const openPiece = (p: { role: SheetTab; key: string }) => { tab = p.role; level = ''; failingOnly = false; proposedOnly = false; openKey = p.key; };
 </script>
@@ -163,6 +168,7 @@
       {/each}
     </div>
     <button type="button" class="ssw-btn" class:on={showData} aria-pressed={showData} onclick={() => (showData = !showData)} data-testid="steel-dd-toggle">{t('designData.title')}{#if missing.joints || missing.angles}<span class="ssw-due" data-testid="steel-dd-due">{t('steelSheet.missing.badge')}</span>{/if}</button>
+    <SheetNoticesChip {notices} />
     <button type="button" class="ssw-btn ssw-close" onclick={onclose} aria-label={t('steelSheet.close')} data-testid="steel-sheets-close">✕</button>
     {#if isRole}
       <div class="ssw-tools">
@@ -194,9 +200,9 @@
 
   <div class="ssw-frame">
     <div class="ssw-body">
-      <div data-testid="steel-testing-notice"><RcTestingNotice /></div>
+      <CodeCombinationsNotice />
+      <SheetNotices {notices} />
       <SteelSheetProgress />
-      <SteelLeftOut />
       {#if steelSheets.error}<p class="ssw-err" role="alert">{t(steelSheets.error)}</p>{/if}
       {#if steelSheets.fix}<SteelFixReport run={steelSheets.fix} />{/if}
       {#if showUnify && sheet && isRole}<SteelUnifyPanel oncriteria={() => (showData = true)} onclose={() => (showUnify = false)} />{/if}

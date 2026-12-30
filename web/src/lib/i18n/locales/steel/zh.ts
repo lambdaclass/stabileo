@@ -1686,6 +1686,7 @@ const steelZh: Translations = {
   "steelSheet.cmd": "钢结构验算表",
   "steelSheet.cmdDesc": "按类别验算每根钢构件，附下料单和型材采购",
   "otherSheet.cmd": '其他设计表',
+  "otherSheet.inGroup": '其他',
   "otherSheet.cmdDesc": "木材、铝合金、特殊楼板与后张板、牛腿、砌体、防火和软弱层，各附其验算",
   "otherSheet.fileName": "special-sheets",
   "mat.note.timberNbr": "NBR 7190-1，采用该等级的特征性能和 kmod。试验性计算。",

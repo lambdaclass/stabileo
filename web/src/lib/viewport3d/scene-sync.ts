@@ -53,7 +53,7 @@ function materialTint(materialId: number | undefined): number | undefined {
 }
 import { physicalPlates, plateFaceShift } from '../store/physical-plates';
 import { asBuiltRibElements, asBuiltShellKeys, asBuiltShown } from './building-detail';
-import { byElement, memberElementColour, modelColours, shellFaceColour } from './model-colours.svelte';
+import { byElement, memberElementColour, modelColours, shellFaceColour, shellMasonry } from './model-colours.svelte';
 import { physicalDataOf } from '../model/physical';
 import { piece } from '../store/curved-members';
 import { facingUp, plateGeometry, plateLoops } from '../model/physical/plate';
@@ -596,7 +596,8 @@ function syncShellsNow(ctx: SceneSyncContext): void {
     if (nodes.some(n => !n)) continue;
     const [n0, n1, n2] = shiftForOffset(nodes as Array<{ x: number; y: number; z: number }>, plate.offset);
     const faceColor = shellFaceColour(key, plate.materialId, plate.nodes, shellColorForMaterial(plate.materialId));
-    const signature = sig(project2D, [n0, n1, n2], [...plate.nodes], plate.thickness, plate.materialId) + netKey(key) + `|c${faceColor}`;
+    const masonry = shellMasonry(key);
+    const signature = sig(project2D, [n0, n1, n2], [...plate.nodes], plate.thickness, plate.materialId) + netKey(key) + `|c${faceColor}|${masonry ?? ''}`;
 
     const existing = ctx.shellGroups.get(key);
     if (existing && existing.userData.shellSig === signature) {
@@ -608,7 +609,7 @@ function syncShellsNow(ctx: SceneSyncContext): void {
       disposeObject(existing);
     }
     const group = createPlateMesh(n0, n1, n2, id, {
-      renderMode, thickness: plate.thickness, faceColor,
+      renderMode, thickness: plate.thickness, faceColor, ...(masonry ? { masonry } : {}),
       ...(netOf(key) ? { physicalLayers: netOf(key)!.layers } : {}),
     });
     group.userData.shellSig = signature;
@@ -625,7 +626,8 @@ function syncShellsNow(ctx: SceneSyncContext): void {
     if (nodes.some(n => !n)) continue;
     const [n0, n1, n2, n3] = shiftForOffset(nodes as Array<{ x: number; y: number; z: number }>, quad.offset);
     const faceColor = shellFaceColour(key, quad.materialId, quad.nodes, shellColorForMaterial(quad.materialId));
-    const signature = sig(project2D, [n0, n1, n2, n3], [...quad.nodes], quad.thickness, quad.materialId) + netKey(key) + `|c${faceColor}`;
+    const masonry = shellMasonry(key);
+    const signature = sig(project2D, [n0, n1, n2, n3], [...quad.nodes], quad.thickness, quad.materialId) + netKey(key) + `|c${faceColor}|${masonry ?? ''}`;
 
     const existing = ctx.shellGroups.get(key);
     if (existing && existing.userData.shellSig === signature) {
@@ -637,7 +639,7 @@ function syncShellsNow(ctx: SceneSyncContext): void {
       disposeObject(existing);
     }
     const group = createQuadMesh(n0, n1, n2, n3, id, {
-      renderMode, thickness: quad.thickness, faceColor,
+      renderMode, thickness: quad.thickness, faceColor, ...(masonry ? { masonry } : {}),
       ...(netOf(key) ? { physicalLayers: netOf(key)!.layers } : {}),
     });
     group.userData.shellSig = signature;
@@ -667,12 +669,13 @@ function syncShellsNow(ctx: SceneSyncContext): void {
     const d = physicalDataOf(pl.group);
     const loops = plateLoops(pl.group);
     const faceColor = shellFaceColour(key, pl.surface.materialId, loops.outer, shellColorForMaterial(pl.surface.materialId), d ? { kind: d.kind, ...(d.typology ? { typology: d.typology } : {}), group: pl.id } : undefined);
-    const signature = `${renderMode}|${pl.surface.materialId}|${pl.surface.thickness}|${dz}|${faceColor}|` + [outer, ...holes].map((l) => l.map((n) => `${n.x}:${n.y}:${n.z}`).join(';')).join('|');
+    const masonry = d ? shellMasonry(key, d) : undefined;
+    const signature = `${renderMode}|${pl.surface.materialId}|${pl.surface.thickness}|${dz}|${faceColor}|${masonry ?? ''}|` + [outer, ...holes].map((l) => l.map((n) => `${n.x}:${n.y}:${n.z}`).join(';')).join('|');
     const existing = ctx.shellGroups.get(key);
     if (existing && existing.userData.shellSig === signature) { seen.add(key); continue; }
     if (existing) { ctx.shellsParent.remove(existing); disposeObject(existing); }
     const group = createPhysicalPlateMesh(outer, holes,
-      { outer: geo.outer.map(uv), holes: geo.holes.map((h) => h.map(uv)) }, pl.id, { renderMode, faceColor, thickness: pl.surface.thickness });
+      { outer: geo.outer.map(uv), holes: geo.holes.map((h) => h.map(uv)) }, pl.id, { renderMode, faceColor, ...(masonry ? { masonry } : {}), thickness: pl.surface.thickness });
     group.userData.shellSig = signature;
     ctx.shellsParent.add(group);
     ctx.shellGroups.set(key, group);
@@ -709,7 +712,7 @@ function syncShellsNow(ctx: SceneSyncContext): void {
     seen.add(key);
   }
 
-  if (unifiedPlates()) syncStairSteps(ctx.shellsParent, renderMode, getNode);
+  if (unifiedPlates()) syncStairSteps(ctx.shellsParent, renderMode, getNode, (key) => ctx.shellGroups.get(key)?.userData.baseFaceColor as number | undefined);
   for (const [key, group] of ctx.shellGroups) group.userData.edgeless = edgeless.has(key);
 
   // Re-apply selection tint to surviving/rebuilt shell groups.

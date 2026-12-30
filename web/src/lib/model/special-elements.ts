@@ -62,6 +62,8 @@ export interface SpecialElementsData {
   coupling?: Record<string, CouplingChoice>;
   openings?: OpeningEntry[];
   masonry?: Record<string, MasonryChoice>;
+  /** The masonry sheets' code, materials and adopted bars (`store/masonry-sheets.svelte.ts`). */
+  masonrySheet?: import('../masonry-sheets/types').MasonrySheetData;
   infills?: InfillEntry[];
   hss?: HssJointEntry[];
   tubeLoads?: TubeLoadEntry[];

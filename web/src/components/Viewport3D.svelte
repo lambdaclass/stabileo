@@ -101,6 +101,7 @@
   import { addThermalLoadIfAny } from '../lib/store/load-ops';
   import Icon from './ribbon/Icon.svelte';
   import { COLORS, setGroupColor, findUserData, disposeObject, createTextSprite, setLabelScale3D } from '../lib/three/selection-helpers';
+  import { declutterLabels } from '../lib/three/label-declutter';
   import HiddenItemsChip from './viewport/HiddenItemsChip.svelte';
   import { paintShell, paintShellEdge, restoreShellColor } from '../lib/three/create-shell-mesh';
   import { NodesInstanced, resolveNodeStyle } from '../lib/three/nodes-instanced';
@@ -215,6 +216,7 @@
   let elementsParent: THREE.Group;
   let supportsParent: THREE.Group;
   let loadsParent: THREE.Group;
+  let labelsCleared = false;
   let resultsParent: THREE.Group;
   let shellsParent: THREE.Group;
   let shellBatch: ShellBatch | null = null;
@@ -1035,6 +1037,10 @@
         for (const b of [shellBatch, ...memberBatches]) b?.sync(buildTimelapse.active || !!soloHidden);
         batchesDirty = !!soloHidden;
       }
+      if (dirty && loadsParent.visible && (uiStore.isMobile || labelsCleared)) {
+        declutterLabels(loadsParent, camera, container.clientWidth, container.clientHeight, uiStore.isMobile);
+        labelsCleared = uiStore.isMobile;
+      }
       scene.matrixWorldAutoUpdate = dirty;
       try {
         renderer.render(scene, camera);
@@ -1372,6 +1378,10 @@
       elementsBatched,
       shellGroups: sceneCtx.shellGroups,
       offsetGuides: () => [sceneCtx.offsetVizGroup, sceneCtx.shellOffsetVizGroup],
+      riding: () => ({
+        drawn: [sceneCtx.loadGroup, resultsCtx.nodeLabelsGroup, resultsCtx.elementLabelsGroup, resultsCtx.lengthLabelsGroup, resultsCtx.shellLabelsGroup],
+        placed: [...supportGizmos.values(), ...(footingsGroup?.children ?? [])],
+      }),
       deformedGroup: null, diagramGroup: null, overlayDiagramGroup: null,
       reactionGroup: null, constraintForcesGroup: null, nodeLabelsGroup: null, elementLabelsGroup: null, lengthLabelsGroup: null, shellLabelsGroup: null, verificationLabelsGroup: null,
       lastDeformedAnimScale: null, lastDespieceSep: null,
@@ -1404,8 +1414,8 @@
   // Wrapped in perfTimed so the HUD can attribute per-edit CPU cost to scene sync.
   function syncNodes() { perfTimed(() => _syncNodes(sceneCtx)); toneDirty = true; }
   function syncElements() { perfTimed(() => _syncElements(sceneCtx)); toneDirty = true; }
-  function syncSupports() { perfTimed(() => _syncSupports(sceneCtx)); toneDirty = true; }
-  function syncLoads() { perfTimed(() => _syncLoads(sceneCtx)); toneDirty = true; }
+  function syncSupports() { perfTimed(() => _syncSupports(sceneCtx)); restDeformed(); toneDirty = true; }
+  function syncLoads() { perfTimed(() => _syncLoads(sceneCtx)); restDeformed(); toneDirty = true; }
   function syncShells() { perfTimed(() => _syncShells(sceneCtx)); restDeformed(); toneDirty = true; }
   /** What a sync has just drawn at rest gives way again to a deformed shape on screen. */
   function restDeformed() { resultsCtx?.deformedSolids?.hideRest(); }
@@ -1429,6 +1439,7 @@
     toneBelowPlanCut(planned, cut, [shellsParent], cut && uiStore.analysisMode === 'pro' ? circulationShellKeys() : undefined);
     nodesInstanced.setClipBelow(cut?.below === 'hidden' ? cut.nodeFloorZ : null);
     elementsBatched.setPlanFloor(cut ? cut.keepFromZ ?? cut.floorZ : null, cut?.below ?? 'hidden');
+    restDeformed();
   }
   // Decorative overlays (member/shell local-axis triads, offset viz) fully rebuild
   // on every call. The nodes $effect re-runs them on every modelVersion bump, i.e.
@@ -1526,7 +1537,9 @@
 
 
   function syncDeformed(scaleOverride?: number) {
+    const was = resultsCtx.deformedSolids;
     _syncDeformed(resultsCtx, scaleOverride);
+    if (resultsCtx.deformedSolids !== was) toneDirty = true;
     deformedGroup = resultsCtx.deformedGroup;
   }
   function syncDiagrams3D() {
@@ -1552,6 +1565,7 @@
   }
   function syncLabels3D() {
     _syncLabels3D(resultsCtx);
+    restDeformed();
     toneDirty = true;
   }
 
@@ -2084,6 +2098,7 @@
     const status = new Map(JSON.parse(footingStatus) as Array<[number, RowStatus]>);
     if (!scene) return;
     footingsGroup = syncFootings(scene, footingsGroup, list, nodes, color, status);
+    restDeformed();
     invalidate();
   });
 
@@ -2125,6 +2140,7 @@
     if (detailGroup) { scene.remove(detailGroup); disposeObject(detailGroup); detailGroup = null; }
     if (on) { const d = buildingDetailSpecs(asBuilt); detailGroup = buildBuildingDetail(d.slabs, d.stairs, d.walls); if (detailGroup) { dimBuildingDetail(detailGroup, untrack(deformedOnScreen)); scene.add(detailGroup); } }
     if (sceneCtx) ghostDetailedSlabs(sceneCtx);
+    restDeformed();
     invalidate();
   });
 

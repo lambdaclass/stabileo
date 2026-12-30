@@ -229,8 +229,9 @@ export function confinedWallRows(i: ConfinedWallInput): ConfinedWallResult {
     const ahmMm = d.ahm * 1e6, avmMm = d.avm * 1e6; // mm²/m
     const vn = Math.min((ahmMm * i.L * 1000 / 1000) * d.fy / 1000, 3 * fv * 1000 * Ag);
     rows.push(row('shear', 'In-plane shear', '7.2.1', 'Vu ≤ φ·Ahm·L/1000·fy ≤ φ·3,0·f\'v·Ag [7-2]', i.vu, PHI.shear * vn, 'kN', [inp('Ahm', ahmMm, 'mm²/m'), inp('L', i.L, 'm'), inp('fy', d.fy, 'MPa')]));
-    const avNeed = Math.max((1.45 - (0.45 * d.hn) / i.L) * ahmMm, ahmMm / 3);
-    rows.push(row('verticalSteel', 'Vertical steel', '7.2.1', 'Avm ≥ max((1,45 − 0,45·hn/L)·Ahm; Ahm/3) [7-3], [7-4]', avNeed, avmMm, 'mm²/m', [inp('hn', d.hn, 'm')]));
+    // [7-3] asks for more than Ahm where hn < L, which [7-4] forbids: read together, [7-4] bounds what [7-3] asks for.
+    const avNeed = Math.min(1, Math.max(1 / 3, 1.45 - (0.45 * d.hn) / i.L)) * ahmMm;
+    rows.push(row('verticalSteel', 'Vertical steel', '7.2.1', 'Avm ≥ (1,45 − 0,45·hn/L)·Ahm, between Ahm/3 and Ahm [7-3], [7-4]', avNeed, avmMm, 'mm²/m', [inp('hn', d.hn, 'm')]));
     if (avmMm > ahmMm + 1e-9) rows.push(row('verticalSteelMax', 'Vertical steel, upper limit', '7.2.1', 'Avm ≤ Ahm [7-4]', avmMm, ahmMm, 'mm²/m', []));
     rows.push(row('rhoH', 'Horizontal steel ratio', '7.3.2(a)', 'ρhm = Ahm/(1000·t) ≥ 0,0013 [7-6]', 0.0013, ahmMm / (1000 * i.t * 1000), '—', []));
     rows.push(row('rhoV', 'Vertical steel ratio', '7.3.2(b)', 'ρvm = Avm/(1000·t) ≥ 0,0007 [7-7]', 0.0007, avmMm / (1000 * i.t * 1000), '—', []));

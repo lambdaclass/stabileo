@@ -1,11 +1,14 @@
 <script lang="ts">
+  import CodeCombinationsNotice from '../CodeCombinationsNotice.svelte';
   import { t } from '../../../lib/i18n';
   import { uiStore, resultsStore } from '../../../lib/store';
   import { fullScreenWorkspace } from '../../../lib/store/fullscreen-workspace.svelte';
   import { downloadOtherWorkbook, otherSheets } from '../../../lib/store/other-sheets.svelte';
   import { OTHER_TABS, otherTabLabel } from '../../../lib/other-sheets/tabs';
   import { solveAsking } from '../../../lib/actions/solve';
-  import RcTestingNotice from '../rc-sheets/RcTestingNotice.svelte';
+  import SheetNotices from '../sheet-notices/SheetNotices.svelte';
+  import SheetNoticesChip from '../sheet-notices/SheetNoticesChip.svelte';
+  import { testingNotice } from '../../../lib/rc-sheets/sheet-notices';
   import TimberEditor from '../desk/materials/TimberEditor.svelte';
   import MaterialResults from '../desk/materials/MaterialResults.svelte';
   import SpecialFloorsEditor from '../desk/special/SpecialFloorsEditor.svelte';
@@ -16,6 +19,7 @@
 
   const solved = $derived(!!resultsStore.results3D);
   const tab = $derived(otherSheets.tab);
+  const notices = $derived([testingNotice(t)]);
   let note = $state('');
   let busy = $state(false);
 
@@ -41,11 +45,13 @@
         <button type="button" role="tab" aria-selected={tab === k} class:on={tab === k} onclick={() => { otherSheets.tab = k; note = ''; }} data-testid="other-tab-{k}">{t(otherTabLabel(k))}</button>
       {/each}
     </div>
+    <SheetNoticesChip {notices} />
     <button type="button" class="osw-btn" onclick={exportAll} disabled={!solved} data-testid="other-export">{t('steelSheet.exportXlsx')}</button>
     <button type="button" class="osw-btn" onclick={() => otherSheets.close()} aria-label={t('steelSheet.close')} data-testid="other-sheets-close">✕</button>
   </header>
   <div class="osw-body">
-    <RcTestingNotice />
+    <CodeCombinationsNotice />
+    <SheetNotices {notices} />
     {#if !solved}
       <p class="osw-note" data-testid="other-need-solve">{t('steelSheet.needSolve')}</p>
       <button type="button" class="osw-btn primary" onclick={solve} disabled={busy} data-testid="other-solve">{t('pro.solve')}</button>

@@ -1741,6 +1741,7 @@ const steelTr: Translations = {
   'steelSheet.cmd': 'Çelik tabloları',
   'steelSheet.cmdDesc': 'Her çelik parçanın aileye göre kontrolü, kesim listesi ve çubuk siparişiyle',
   "otherSheet.cmd": 'Diğer tablolar',
+  "otherSheet.inGroup": 'Diğer',
   "otherSheet.cmdDesc": "Ahşap, alüminyum, özel ve ardgermeli döşemeler, kısa konsollar, yığma, yangın ve yumuşak katlar, her biri kendi kontrolleriyle",
   "otherSheet.fileName": "ozel-tablolar",
   "mat.note.timberNbr": "Sınıfın karakteristik özellikleri ve kmod ile NBR 7190-1. Deneysel hesap.",

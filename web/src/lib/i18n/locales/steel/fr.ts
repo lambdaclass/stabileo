@@ -1741,6 +1741,7 @@ const steelFr: Translations = {
   'steelSheet.cmd': 'Feuilles acier',
   'steelSheet.cmdDesc': 'Vérification de chaque pièce en acier par famille, avec la liste de débit et la commande de barres',
   "otherSheet.cmd": 'Autres feuilles',
+  "otherSheet.inGroup": 'Autres',
   "otherSheet.cmdDesc": "Bois, aluminium, dalles spéciales et précontraintes, consoles, maçonnerie, feu et étages souples, chacun avec ses vérifications",
   "otherSheet.fileName": "feuilles-speciales",
   "mat.note.timberNbr": "NBR 7190-1, avec les propriétés caractéristiques de la classe et kmod. Calcul expérimental.",

@@ -1732,6 +1732,7 @@ const steelKo: Translations = {
   "steelSheet.cmd": "강재 시트",
   "steelSheet.cmdDesc": "각 강재 피스를 계열별로 검토하고, 절단 목록과 발주할 강재를 보여 줍니다",
   "otherSheet.cmd": '기타 시트',
+  "otherSheet.inGroup": '기타',
   "otherSheet.cmdDesc": "목재, 알루미늄, 특수 및 포스트텐션 슬래브, 코벨, 조적조, 내화, 연약층과 각각의 검토",
   "otherSheet.fileName": "special-sheets",
   "mat.note.timberNbr": "등급의 특성값과 kmod를 사용한 NBR 7190-1. 실험적 계산.",

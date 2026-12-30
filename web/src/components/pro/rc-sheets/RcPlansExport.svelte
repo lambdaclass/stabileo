@@ -9,6 +9,7 @@
   import RcExportLog from './RcExportLog.svelte';
   import { shownFootings } from '../../../lib/rc-sheets/footing-layouts';
   import { footingPreview } from '../../../lib/store/rc-sheets-footing-preview.svelte';
+  import { FOUNDATIONS, floorsOf, storeyLabel, storeysUp } from '../../../lib/rc-sheets/storeys';
   import { DEFAULT_PLAN_SCALES, drawableLevels, PLAN_FAMILIES, PLAN_FORMATS, type PlanFamily, type PlanFormat } from '../../../lib/rc-sheets/plans/sheets';
 
   let { rows: all, current = null, onclose }: { rows: SheetRows; current?: { key: string; name: string } | null; onclose: () => void } = $props();
@@ -18,7 +19,9 @@
 
   const SCALES = [10, 20, 25, 50, 75, 100, 200];
   const byFamily = $derived(drawableLevels(rows));
-  const allLevels = $derived([...new Set(Object.values(byFamily).flat())].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })));
+  const drawn = $derived([...new Set(Object.values(byFamily).flat())]);
+  const floorAt = $derived((l: string) => all.mid?.[l] ?? l);
+  const allLevels = $derived(storeysUp(drawn.map(floorAt), floorsOf(all)));
   const has = (f: PlanFamily) => byFamily[f].length > 0;
 
   let scope = $state<'current' | 'families'>(current ? 'current' : 'families');
@@ -39,7 +42,7 @@
 
   const selection = $derived(scope === 'current' && current
     ? { families: [], levels: null, element: current.key }
-    : { families: PLAN_FAMILIES.filter((f) => families[f] && has(f)), levels: allLevels.filter(levelOn) });
+    : { families: PLAN_FAMILIES.filter((f) => families[f] && has(f)), levels: drawn.filter((l) => levelOn(floorAt(l))) });
   const refused = $derived(refusedPlans(rows, selection));
   const incomplete = $derived(incompletePlans(rows, selection));
 
@@ -67,7 +70,7 @@
         <div class="rcp-row" role="group" aria-label={t('rcSheets.plans.levels')}>
           <span class="rcp-k">{t('rcSheets.plans.levels')}</span>
           {#each allLevels as l (l)}
-            <label><input type="checkbox" checked={levelOn(l)} onchange={(e) => (levels = { ...levels, [l]: e.currentTarget.checked })} data-testid="rc-plans-level" data-level={l} /> {l || '—'}</label>
+            <label><input type="checkbox" checked={levelOn(l)} onchange={(e) => (levels = { ...levels, [l]: e.currentTarget.checked })} data-testid="rc-plans-level" data-level={l} /> {l === FOUNDATIONS ? storeyLabel(l, t) : l || '—'}</label>
           {/each}
         </div>
       {/if}
