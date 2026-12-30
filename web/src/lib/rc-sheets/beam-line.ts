@@ -11,6 +11,7 @@ import { hangerArea } from '../engine/design/beam-hangers';
 import { memberMinimumRoute, requiredAreas, shortStretches, withMinimumBeside, type SteelStation } from './line-steel';
 import { spanFlange, type SpanFlange } from './flange-bars';
 import { beamSeismic, faceRule, jointBars } from './seismic';
+import { LINE_103, bars103 } from './inpres103/beam';
 import { extentOf, holds, outerOf } from './support-end';
 import { beamContext, beamRow, phiMnOf, sectionQuery, type BeamContext, type BeamDemand, type BeamEnd, type BeamRow, type SupportPost } from './beam-row';
 import type { Fmt } from './format';
@@ -128,6 +129,8 @@ export interface LineSeismic {
   share(c: BeamContext): { value: number; label: string; clause: string };
   /** The hoops along a lap at a section `d` deep, m. */
   lapHoops(c: BeamContext, d: number): number;
+  /** What the hoops past the end zones carry against the capacity shear there, kN; absent, the code's own design shear. */
+  middle?(d: BeamDemand, c: BeamContext, a: Pick<BeamAdopted, 'stirrups'>, at: (s: 'start' | 'span' | 'end') => SpanSides): number;
 }
 
 const CHAPTER_18: LineSeismic = {
@@ -345,7 +348,7 @@ function commonDia(groups: BarGroup[][], fallback: number): number {
 const markOf = (n: number): string => String.fromCharCode(65 + (n % 26)) + (n >= 26 ? String(Math.floor(n / 26)) : '');
 
 export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopted | undefined, fmt: Fmt, code: LineCode = CIRSOC_LINE, settled = false): LineLayout {
-  const c = beamContext(given.seismic && !code.seismic ? { ...given, diameters: jointBars(given.diameters, rows.map((r) => r.demand), given.mat.fy) } : given), seismicRules = code.seismic ?? CHAPTER_18;
+  const c = beamContext(given.seismic && !code.seismic ? { ...given, diameters: given.seismic.inpres ? bars103(given.diameters, rows.map((r) => r.demand), tieFloorOf(given), given.seismic.inpres) : jointBars(given.diameters, rows.map((r) => r.demand), given.mat.fy) } : given), seismicRules = given.seismic?.inpres ? LINE_103 : code.seismic ?? CHAPTER_18;
   const dev = (_c: BeamContext, dia: number, top: boolean, h: number, layer?: BarLayer) => code.development(c, dia, top, h, layer);
   const lapOf = (_c: BeamContext, dia: number, top: boolean, h: number, spliceClass?: 'A' | 'B', layer?: BarLayer) => code.lap(c, dia, top, h, spliceClass, layer);
   const sorted = [...rows].sort((p, q) => (p.demand.line?.index ?? 0) - (q.demand.line?.index ?? 0));
@@ -1492,7 +1495,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       mid.spacing = Math.min(mid.spacing, adopted ? Math.max(st.spacing, roundDown(limit)) : Math.max(floor, roundDown(limit)));
     }
     const nMid = axialOver(s, faceL + zone, faceR - zone);
-    while (mid.spacing > end.spacing + 1e-9 && code.shear(c, shearQuery(s, [a.bottom], [a.top], mid.dia, false, nMid), mid).design < vMid - 1e-6) mid = { ...mid, spacing: Math.max(end.spacing, mid.spacing - 0.025) };
+    while (mid.spacing > end.spacing + 1e-9 && (seismicRules.middle?.(s.row.demand, c, { stirrups: mid }, (sec) => sa.at![sec]!) ?? code.shear(c, shearQuery(s, [a.bottom], [a.top], mid.dia, false, nMid), mid).design) < vMid - 1e-6) mid = { ...mid, spacing: Math.max(end.spacing, mid.spacing - 0.025) };
     sa.stirrups = end;
     if (!adopted && a.stirrups) a.stirrups[k] = end;
     if (faceR - faceL - 2 * zone < 0.05) return [{ span: k, from: s.x0 + faceL, to: s.x0 + faceR, stirrups: end, first }];

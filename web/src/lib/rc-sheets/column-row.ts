@@ -8,6 +8,8 @@ import { minClearSpacingColumn } from '../codes/cirsoc201/spacing';
 import { ACI_BENDS, barArea, roundDown, mainCoverCheck } from './bars';
 import { TIE_TOLERANCE, tiePaths } from './column-tie-path';
 import { ringArea, ringChord } from './round/geometry';
+import { columnRho } from '../codes/inpres103/column';
+import { columnBars103, columnInpres103, confineColumn103, short103 } from './inpres103/column';
 import type { BendRules } from './shape';
 import { compressionLapMm, deriveCompressionDevelopment, deriveLap, type CompressionLapCode } from '../codes/cirsoc201/anchorage';
 
@@ -82,6 +84,8 @@ export interface ColumnDemand {
   missing?: string[];
   /** Absent where no combination was read for it: the storey is then taken as braced. */
   sway?: ColumnSway;
+  /** What INPRES-CIRSOC 103 Parte II reads from the frame. */
+  inpres?: import('./inpres103/types').ColumnFrame103;
   /** Its foot in plan and elevation, m, and the plan directions of its section's b (local y) and h (local z). */
   plan?: { x: number; y: number; z: number; ey: [number, number]; ez: [number, number] };
 }
@@ -96,6 +100,8 @@ export interface ColumnContext extends TransverseList {
   coverTable?: { control: boolean };
   /** The least nominal moment its joints ask of it for the strong-column rule (§18.7.3.2), kN·m, as `columnLeastMn` reads it. */
   minMn?: number;
+  /** What capacity design asks of it under INPRES-CIRSOC 103 Parte II. */
+  capacity?: import('./inpres103/types').ColumnActions103;
   /** The nominal size of the largest aggregate, mm: the 4/3·dagg of the bars' clear spacing (§25.2.3). Absent: not read. */
   aggregate?: number;
   /** The Stabileo criteria in force; absent, their defaults. */
@@ -471,7 +477,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
   const compressionDominated = puMax > 0.1 * c.mat.fc * 1000 * Ag;
   const klrMax = Math.max(0, ...results.flatMap((r) => [r.x.klr, r.y.klr]), ...(sways ? [klrSway.x, klrSway.y] : []));
 
-  const ownDias = listIn(c.diameters, COLUMN_BAR_RANGE);
+  const ownDias = c.seismic?.inpres ? columnBars103(listIn(c.diameters, COLUMN_BAR_RANGE), c.capacity) : listIn(c.diameters, COLUMN_BAR_RANGE);
   const dias = ownDias.length ? ownDias : [...c.diameters].sort((p, q) => p - q);
   const tieOf = (longDia: number): number => allowedTie(c, tieDiaFor(longDia)) ?? tieDiametersOf(c).at(-1)!;
   const refDia = dias.includes(16) ? 16 : dias[0] ?? 16;
@@ -495,20 +501,22 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
   const mnOf = axial && ((layout: ColumnAdopted) => columnLeastMn(
     { outline: { kind: 'rect', b: d.b, h: d.h }, bars: columnBars(d, layout, c) }, c.mat.fc, c.mat.fy, axial,
   ));
-  const rhoTop = c.seismic ? SEISMIC_RHO_MAX : COLUMN_STEEL_RATIO.max;
-  const shortOf = (target: number) => (a: ColumnAdopted) => mnOf !== undefined && mnOf(a) < target - 1e-6;
+  const inpres = !!c.seismic?.inpres;
+  const rhoTop = inpres ? columnRho(c.mat.fy).most : c.seismic ? SEISMIC_RHO_MAX : COLUMN_STEEL_RATIO.max;
+  const shortOf = (target: number) => (inpres ? (a: ColumnAdopted) => short103(d, c, a, fmt) : (a: ColumnAdopted) => mnOf !== undefined && mnOf(a) < target - 1e-6);
   const proposeFor = (target: number) => {
     const first = proposeColumn(d, c, ast, dias, all, stack.pattern, tieOf, { short: shortOf(target), rhoMax: rhoTop });
     let layout = first.layout, iterations = first.iterations;
     if (c.seismic) {
-      const fits = (a: ColumnAdopted) => clearOk(d, c, a) && !(demands.length && utilisation(d, c, a, demands) > 1 + 1e-6) && columnArea(a) <= rhoTop * Ag * 1e4 + 1e-6;
-      let confined = confineColumn(d, c, layout, fmt, fits);
+      const confine = inpres ? confineColumn103 : confineColumn;
+      const fits = (a: ColumnAdopted) => clearOk(d, c, a) && !(demands.length && utilisation(d, c, a, demands) > 1 + 1e-6) && columnArea(a) <= rhoTop * Ag * 1e4 + 1e-6 && !(inpres && shortOf(target)(a));
+      let confined = confine(d, c, layout, fmt, fits);
       const thicker = dias.filter((x) => x > Math.max(layout.corner, layout.dx, layout.dy)).sort((p, q) => p - q);
       for (const pool of [...(stack.pattern ? [dias] : []), ...thicker.map((dia) => dias.filter((x) => x >= dia))]) {
         if (confined.ok) break;
         const other = proposeColumn(d, c, ast, pool, all, undefined, tieOf, { short: shortOf(target), rhoMax: rhoTop });
         if (other.exhausted) break;
-        const again = confineColumn(d, c, other.layout, fmt, fits);
+        const again = confine(d, c, other.layout, fmt, fits);
         if (again.ok) confined = { ...again, iterations: confined.iterations + again.iterations };
       }
       layout = confined.layout; iterations += confined.iterations;
@@ -551,7 +559,8 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
     ? deriveSheetDevelopment({ diameterMm: dia, fy: c.mat.fy, fc: c.mat.fc, favourableSpacing: false, edition: EDITION, confinement: { ...confinementOf(dia, lapLayout.clearCoverMm, lapLayout.spacingMm), ktrMm: lapLayout.ktrMm } }).ldM
     : deriveCompressionDevelopment({ diameterMm: dia, fy: c.mat.fy, fc: c.mat.fc, edition: EDITION }).ldcM)) };
   const step = stackStep(stack.offset, stack.pattern, stackPattern(a));
-  const seis = c.seismic && cct ? columnSeismic(d, { ...c, overstrength: c.seismic.overstrength }, a, columnBars(d, a, c), cct, fmt) : null;
+  const quake = inpres ? columnInpres103(d, c, a, fmt) : null;
+  const seis = c.seismic && cct && !quake ? columnSeismic(d, { ...c, overstrength: c.seismic.overstrength }, a, columnBars(d, a, c), cct, fmt) : null;
 
   const verifications: CheckLine[] = [
     check('rcSheets.v.biaxial', ratio <= 1 + 1e-6, { clause: '§22.4, §22.2', demand: gov?.c.combo ?? '', capacity: '', ratio }),
@@ -576,7 +585,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
     check('rcSheets.v.crossties', true, { clause: '§25.7.2.3', capacity: ctText }),
     ...(stack.fromBelow ? [check(splice.tension ? 'rcSheets.v.colSpliceT' : 'rcSheets.v.colSpliceC', true, { clause: `${splice.tension ? '§25.5.2' : '§25.5.5.1'}${mixed ? (splice.tension ? ', §25.5.2.2' : ', §25.5.5.4') : ''}`, capacity: `${fmt(splice.length * 100, 0)} cm (Ø${mixed ? `${stack.belowDia}/` : ''}${longest})` })] : []),
     ...((x) => (x ? [x] : []))(stepCheck(step, fmt, '§10.7.4.1, §10.7.4.2')),
-    ...(seis?.checks ?? []),
+    ...((quake ?? seis)?.checks ?? []),
     ...(mnOf ? [((mn) => check('rcSheets.v.seisColMn', mn >= minMn - 1e-6, { clause: '§18.7.3.2', demand: `Mn ≥ ${fmt(minMn)} kN·m`, capacity: `Mn = ${fmt(mn)} kN·m`, ratio: ratioOf(minMn, mn) }))(mnOf(a))] : []),
   ];
   const ok = verifications.every((v) => v.ok);
@@ -625,7 +634,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
         { label: 'rcSheets.s.colShear', formula: 'φVn = φ·(Vc(Nu) + Av·fyt·d/s)', value: `${fmt(Math.max(shearX, shearY), 3)}`, ok: shearX <= 1 + 1e-6 && shearY <= 1 + 1e-6 },
       ],
     },
-    ...(seis ? [{ title: 'rcSheets.g.seismic', steps: seis.steps }] : []),
+    ...((x) => (x ? [{ title: 'rcSheets.g.seismic', steps: x.steps }] : []))(quake ?? seis),
     {
       title: 'rcSheets.g.proposal',
       steps: [adopted ? { label: 'rcSheets.s.adoptedByUser', value: '' } : { label: 'rcSheets.s.iterations', formula: 'ρ → nØ → (Pu, Mx, My) ≤ φ; V ≤ φVn', value: String(iterations) }],
@@ -643,6 +652,7 @@ function designColumn(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdopted 
     ...(stack.fromBelow ? { lap: splice } : {}),
     ...(stack.onFooting ? { onFooting: true as const } : {}),
     ...(step ? { step } : {}),
+    ...(quake?.confinement ? { confinement: quake.confinement } : {}),
     ...(seis?.mpr ? { confinement: { lo: seis.lo, so: seis.so, ...(c.seismic?.gravity ? { lapAtFloor: true as const } : {}) } } : {}),
     tieFloor: floor,
     ...(c.aggregate !== undefined ? { aggregate: c.aggregate } : {}),

@@ -27,7 +27,9 @@ export const OVERSTRENGTH_103 = 1.4;
 export const PHI_103 = { flexure: 0.9, shear: 0.85, capacity: 1 } as const;
 /** R (μ) of a response essentially elastic, which no capacity action need exceed. */
 export const ELASTIC_R = 1.5;
-export const LIMITED_R = 3.5;
+/** What an elastic response takes over the reduced one; absent, not known. */
+export const elasticR = (s: Pick<Settings103, 'r'>): number | undefined => (s.r === undefined ? undefined : Math.max(s.r, ELASTIC_R) / ELASTIC_R);
+const LIMITED_R = 3.5;
 const LIMITED_MU = 3;
 export const limitedMost = (e: Edition103): number => (e === '2021' ? LIMITED_R : LIMITED_MU);
 

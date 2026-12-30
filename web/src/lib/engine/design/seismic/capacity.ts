@@ -105,7 +105,7 @@ export function nominalMomentAt(outline: Outline, bars: readonly Bar[], fc: numb
   return momentAtAxial(curve, Math.abs(Math.sin(theta)) > 0.5 ? 'Mnx' : 'Mny', P);
 }
 
-function momentAtAxial(curve: SectionPoint[], axis: 'Mnx' | 'Mny', P: number): number {
+export function momentAtAxial(curve: SectionPoint[], axis: 'Mnx' | 'Mny', P: number): number {
   let best = 0;
   for (let k = 1; k < curve.length; k++) {
     const a = curve[k - 1]!, b = curve[k]!;

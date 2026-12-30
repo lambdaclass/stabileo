@@ -24,19 +24,19 @@ export function dynamicFactor(frame: Frame103, t1?: number): number {
   return Math.min(most, Math.max(least, frame === 'plane' ? 0.6 * t1 + 0.85 : 0.5 * t1 + 1.1));
 }
 
-/** ω of a level of the figure of 2.3.4.1.3: `levels` are the floors' heights over the fixity, m, the roof last; `level` counts them from 1, and 0 is the fixity. */
-export function omegaAt(frame: Frame103, levels: readonly number[], level: number, t1?: number): number {
+/** ω of a level of the figure of 2.3.4.1.3: `levels` are the floors' heights over the fixity, m, the roof last; `level` counts them from 1, and 0 is the fixity; `until` the height where the first storey that inflects ends, under it a cantilever (2.3.4.1.4). */
+export function omegaAt(frame: Frame103, levels: readonly number[], level: number, t1?: number, until = Infinity): number {
   const { least, end } = OMEGA_ENDS[frame], roof = levels.length;
   if (level <= 0 || level >= roof) return end;
   if (level === 1 || level === roof - 1) return least;
-  const full = dynamicFactor(frame, t1), z = levels[level - 1]!, first = levels[0]!, from = 0.3 * levels[roof - 1]!;
+  const full = dynamicFactor(frame, t1), z = levels[level - 1]!, first = levels[0]!, from = Math.min(0.3 * levels[roof - 1]!, until);
   return z >= from ? full : least + ((full - least) * (z - first)) / (from - first);
 }
 
 /** ω of a column's section: 2005 takes the end value over the whole last storey, 2021 only at its head. */
-export function omegaOf(s: Pick<Settings103, 'edition' | 't1'>, frame: Frame103, levels: readonly number[], storey: number, end: 'head' | 'foot'): number {
+export function omegaOf(s: Pick<Settings103, 'edition' | 't1'>, frame: Frame103, levels: readonly number[], storey: number, end: 'head' | 'foot', until?: number): number {
   if (s.edition === '2005' && storey === levels.length) return OMEGA_ENDS[frame].end;
-  return omegaAt(frame, levels, end === 'head' ? storey : storey - 1, s.t1);
+  return omegaAt(frame, levels, end === 'head' ? storey : storey - 1, s.t1, until);
 }
 
 const RM_AXIAL = [-0.15, -0.125, -0.1, -0.075, -0.05, -0.025, 0, 0.025, 0.05, 0.075, 0.1];
@@ -216,3 +216,8 @@ export const columnShearMost = (fc: number, bw: number, d: number): number => sh
 export function columnShearSpacing(nu: number, h: number, beamLike: { value: number; text: string }) {
   return nu <= 0.12 ? beamLike : leastOf([{ name: '0.75·hc', value: 0.75 * h }, { name: '600 mm', value: 0.6 }]);
 }
+
+/** 7.3.1.2: how many storeys and how high, m, a frame may be to hinge a storey's columns. */
+export const STOREY_MECHANISM = { storeys: 3, height: 12 } as const;
+/** The most R (μ) of that mechanism: \`storey\` the least height of one and \`height\` the building's, m. */
+export const storeyReduction = (s: Pick<Settings103, 'edition' | 'ductility'>, storey: number, height: number): number => 1 + ((s.ductility === 'full' ? 5 : s.edition === '2021' ? 2.5 : 2) * storey) / height;

@@ -15,6 +15,7 @@ import type { Fmt } from './format';
 import type { TwistAlong } from './torsion-along';
 import { faceHolds, facesAtLeast, firstAreas, flexuralCage, holdsSkin, perimeterBars, settled, sidesLabel, skinCheck, torsionSteelHeld, webOf, withTorsionShare, type FaceNeed, type SkinNeed, type TorsionNeed } from './side-bars';
 import { beamSeismic, jointBars, seismicBeamDiameters, type Seismic } from './seismic';
+import { bars103, beamInpres103 } from './inpres103/beam';
 import { ACI_COLUMN, CIRSOC_COLUMN } from './column-row';
 import { aciHeldSpacing, heldByDia, heldChecks, heldNeed, heldTie, type HeldNeed, type HeldRule } from './held-bars';
 import { CRITERION, critOf, withCriterion, type Criteria } from './criteria';
@@ -100,6 +101,8 @@ export interface BeamDemand {
   gravityShear?: number;
   /** The most shear of the combinations with the earthquake taken 2.5 times, kN (E.060 21.4.3 (b)). */
   amplifiedShear?: number;
+  /** What INPRES-CIRSOC 103 Parte II reads from the frame. */
+  inpres?: import('./inpres103/types').BeamFrame103;
   /** What holds each end of the span: a column or wall, a support alone, a beam it frames into, or nothing (a cantilever's tip). */
   ends?: { start: BeamEnd; end: BeamEnd };
   posts?: { start?: SupportPost; end?: SupportPost };
@@ -124,6 +127,10 @@ export interface BeamContext extends TransverseList {
   /** Those of its side bars where chapter 18 narrows the others: §18.6.4.4 reads the bars of flexure, not the skin's. */
   sideDiameters?: readonly number[];
   torsion: TorsionMode;
+  /** The nominal size of the largest aggregate, mm. */
+  aggregate?: number;
+  /** The slabs' bars that pull with each span of its line, by the span's key (INPRES-CIRSOC 103 Parte II). */
+  slabSteel?: Readonly<Record<string, import('./inpres103/types').SlabSteel[]>>;
   /** Special moment frame provisions (chapter 18), with the project's λo. */
   seismic?: Seismic;
   /** Span bars bent up over the supports, where a continuous beam's run is laid out. */
@@ -415,7 +422,7 @@ export function improveSeismic(a: BeamAdopted, s: Pick<ReturnType<typeof beamSei
     const face = asked > (next.bottom[0]?.count ?? 0) ? beamFaceWithBars(groupsArea(next.bottom), asked, d.b, c.cover, next.stirrups.dia, LONG(c)) : next.bottom;
     if (face) { next.bottom = face; next.stirrups.legs = asked; }
   }
-  if (bad('rcSheets.v.seisBeamHalf') || bad('rcSheets.e060.v.beamThird') || bad('rcSheets.v.seisBeamQuarter') || bad('rcSheets.e060.v.continuous')) {
+  if (bad('rcSheets.v.seisBeamHalf') || bad('rcSheets.e060.v.beamThird') || bad('rcSheets.v.seisBeamQuarter') || bad('rcSheets.e060.v.continuous') || bad('rcSheets.inpres.v.compression') || bad('rcSheets.inpres.v.run')) {
     const more = s.more;
     if (more.bottom > 1e-6) next.bottom = bumpFace(next.bottom, d, c, next.stirrups.dia);
     if (more.top > 1e-6) next.top = bumpFace(next.top, d, c, next.stirrups.dia);
@@ -509,7 +516,7 @@ const heldBy = (tieDia: (dia: number) => number): HeldRule => ({ spacingClause: 
 const CIRSOC_HELD = heldBy((dia) => CIRSOC_COLUMN.tieDia(dia)), ACI_HELD = heldBy((dia) => ACI_COLUMN.tieDia(dia));
 
 function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt, route: MinimumRoute): BeamRow {
-  const c = beamContext(given.seismic ? { ...given, diameters: jointBars(given.diameters, [d], given.mat.fy) } : given);
+  const c = beamContext(given.seismic ? { ...given, diameters: given.seismic.inpres ? bars103(given.diameters, [d], tieFloorOf(given), given.seismic.inpres) : jointBars(given.diameters, [d], given.mat.fy) } : given);
   const skin = webSkin(d, c);
   const p = paramsOf(d, c);
   const fc = c.mat.fc, fy = c.mat.fy;
@@ -608,7 +615,7 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
     stirrups: proposeStirrups(perLeg, legs, roundDown(sMax), c),
     ...sides,
   };
-  const seisOf = (x: BeamAdopted) => (c.seismic ? beamSeismic(d, { ...c, overstrength: c.seismic.overstrength }, x, (sec) => barsAt(x, sec), fmt) : null);
+  const seisOf = (x: BeamAdopted) => (c.seismic?.inpres ? beamInpres103(d, c, x, (sec) => barsAt(x, sec), fmt) : c.seismic ? beamSeismic(d, { ...c, overstrength: c.seismic.overstrength }, x, (sec) => barsAt(x, sec), fmt) : null);
   let proposed = initial, iterations = 0;
   if (!adopted && (provisionalTop > 0 || provisionalBottom > 0)) {
     const faces = searchFaces(initial, first.bottom, first.top || barArea(hanger) * 2, d, c, cage =>
