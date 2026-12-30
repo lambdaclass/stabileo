@@ -32,16 +32,16 @@
 
 <tr class:own data-testid="pu-row-{kind}">
   <th scope="row">{name}{#if kind === 'temperature'}<InfoTip text={t('projectUnits.temperatureTip')} />{:else if kind === 'force'}<InfoTip text={t('projectUnits.massTip')} />{/if}</th>
-  <td>
+  <td colspan={kind === 'sectionProps' ? 2 : 1}>
     {#if kind === 'rotation' || kind === 'length' || kind === 'force'}<span class="ur-fixed" data-testid="pu-unit-{kind}">{unit}</span>
     {:else}<select value={unit} onchange={(e) => choose(e.currentTarget.value)} aria-label="{name}: {t('projectUnits.unit')}" data-testid="pu-unit-{kind}">
       {#each options as u (u)}<option value={u}>{kind === 'sectionProps' ? `${u}², ${u}³, ${u}⁴` : u}</option>{/each}
     </select>{/if}
   </td>
-  <td>
-    {#if kind !== 'sectionProps'}<input type="number" min="0" max={MAX_DECIMALS} step="1" placeholder={t('view.decimalsAuto')} value={projectSetup.decimals[q] ?? ''} aria-label="{name}: {t('projectUnits.decimals')}"
-      onchange={(e) => projectSetup.setDecimals(q, e.currentTarget.value === '' ? null : Number(e.currentTarget.value))} data-testid="pu-dec-{kind}" />{/if}
-  </td>
+  {#if kind !== 'sectionProps'}<td>
+    <input type="number" min="0" max={MAX_DECIMALS} step="1" placeholder={t('view.decimalsAuto')} value={projectSetup.decimals[q] ?? ''} aria-label="{name}: {t('projectUnits.decimals')}"
+      onchange={(e) => projectSetup.setDecimals(q, e.currentTarget.value === '' ? null : Number(e.currentTarget.value))} data-testid="pu-dec-{kind}" />
+  </td>{/if}
   <td class="ur-read" data-testid="pu-read-{kind}">{kind === 'sectionProps' ? sigQ(row[1], q) : fmtQ(row[1], q)} {unitQ(q)}</td>
 </tr>
 
@@ -62,5 +62,12 @@
   input { width: 56px; text-align: right; }
   select:focus-visible, input:focus-visible { outline: 2px solid var(--st-focus); outline-offset: 1px; }
   td.ur-read { padding-right: 0; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--st-text); }
+  @media (max-width: 480px) {
+    th, td { padding-right: 6px; }
+    th { overflow-wrap: anywhere; hyphens: auto; }
+    td:not([colspan='2']) select { width: 86px; min-width: 0; padding: 0 2px; }
+    input { width: 46px; padding: 0 4px; }
+    td.ur-read { white-space: normal; }
+  }
   @media (pointer: coarse) { select, input { min-height: 40px; } }
 </style>

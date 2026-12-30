@@ -138,3 +138,19 @@ test('@smoke pro: 250 kgf/m is kept as 2.4516625 kN/m and says 250 kgf/m on the 
   const text = html.replace(/<(style|script)[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   expect([...text.matchAll(/.{0,60}kN\/m(?![²³]).{0,30}/g)].map((m) => m[0])).toEqual([]);
 });
+
+for (const [mode, lang] of [['basic', 'es'], ['pro', 'de']] as const) {
+  test(`@smoke ${mode}: on a phone every unit is read whole, in ${lang}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript((l) => { localStorage.setItem('stabileo-lang', l); localStorage.setItem('stabileo-lang-manual', '1'); }, lang);
+    await page.goto(`/app/${mode}?e2e=1`);
+    await page.waitForFunction(() => !!window.__stabileoActions);
+    await page.getByTestId(mode === 'pro' ? 'pro-settings' : 'rb-settings').first().dispatchEvent('click');
+    await page.getByTestId('cfg-units').click();
+    await page.getByTestId('pu-base-force').selectOption('kgf');
+    await page.getByTestId('pu-base-length').selectOption('mm');
+    const cut = await page.locator('[data-testid^="pu-read-"]').evaluateAll((cells) => cells.map((c) => ({ id: c.getAttribute('data-testid'), right: c.getBoundingClientRect().right, over: c.scrollWidth - c.clientWidth }))
+      .filter((c) => c.right > innerWidth || c.over > 1));
+    expect(cut).toEqual([]);
+  });
+}
