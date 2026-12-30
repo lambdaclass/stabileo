@@ -20,7 +20,11 @@ const storage = vi.hoisted(() => {
 import { historyStore, modelStore, resultsStore, tabManager, uiStore } from '..';
 import { projectSetup } from '../project-setup.svelte';
 import { setProjectStart, START_KEY } from '../project-start';
-import { acceptAutosavePayload, adoptStoredProject, buildProjectFile, deserializeProject, serializeProject, snapshotHoldsWork } from '../file';
+import {
+  acceptAutosavePayload, adoptStoredProject, buildProjectFile, deserializeProject, loadFile, loadProject, loadWorkspaceFromLocalStorage, saveWorkspaceToLocalStorage,
+  serializeProject, sessionPayload, snapshotHoldsWork,
+} from '../file';
+import { gunzipBase64, gzipBase64 } from '../../utils/gzip-base64';
 import { applyTemplate, templateFromProject } from '../office-templates';
 import { parseTemplate } from '../../model/office-template';
 import { regulationsStore } from '../regulations.svelte';
@@ -216,6 +220,71 @@ describe('the other ways a project travels', () => {
     projectSetup.setSystem('SI');
     adoptStoredProject(accepted.snapshot, accepted.name, accepted.analysisMode, accepted.setup);
     expect(projectSetup.units).toEqual({ system: 'Imperial', decimals: { stress: 1 } });
+  });
+
+  it('a session file and the stored workspace bring every tab back in its own units and axes, and one from before in the person\'s', async () => {
+    portal();
+    projectSetup.setUnits({ system: 'MKS', decimals: { force: 1 } });
+    tabManager.createTab();
+    portal();
+    projectSetup.setSystem('Imperial');
+    projectSetup.setAxes({ up: '+Y', right: '+X', hand: 'right' });
+    const wanted = [{ units: { system: 'MKS', decimals: { force: 1 } } }, { units: { system: 'Imperial' }, axes: { up: '+Y', right: '+X', hand: 'right' } }];
+    const now = () => tabManager.tabs.map((tab) => { tabManager.switchTab(tab.id); return projectSetup.capture(); });
+    const session = sessionPayload().content;
+    expect(saveWorkspaceToLocalStorage()).toBe(true);
+    const stored = loadWorkspaceFromLocalStorage()!;
+    const reset = () => { while (tabManager.tabs.length > 1) tabManager.discardTab(tabManager.tabs[1]!.id); projectSetup.setSystem('SImm'); };
+
+    reset();
+    expect(await loadFile(new File([session], 'sesion.ded'))).toEqual({ type: 'session', count: 2 });
+    expect(now()).toEqual(wanted);
+    reset();
+    tabManager.restoreSession(stored.tabs, stored.activeTabId);
+    expect(now()).toEqual(wanted);
+
+    const old = JSON.parse(session) as { tabs: Array<Record<string, unknown>> };
+    for (const tab of old.tabs) delete tab.setup;
+    setProjectStart({ units: { system: 'SImm' } });
+    reset();
+    await loadFile(new File([JSON.stringify(old)], 'sesion.ded'));
+    expect(now()).toEqual([{ units: { system: 'SImm' } }, { units: { system: 'SImm' } }]);
+    projectSetup.setSystem('MKS');
+    expect(now()).toEqual([{ units: { system: 'SImm' } }, { units: { system: 'MKS' } }]);
+  });
+
+  it('an autosave from before units were the project\'s opens in the person\'s own', () => {
+    portal();
+    projectSetup.setSystem('Imperial');
+    const { setup: _s, ...old } = JSON.parse(serializeProject());
+    setProjectStart({ units: { system: 'MKS' } });
+    const accepted = acceptAutosavePayload(old)!;
+    adoptStoredProject(accepted.snapshot, accepted.name, accepted.analysisMode, accepted.setup);
+    expect(projectSetup.units).toEqual({ system: 'MKS' });
+    expect(modelStore.elements.size).toBe(3);
+  });
+
+  it('an account project travels as the file it is', async () => {
+    portal();
+    projectSetup.setUnits({ system: 'Imperial', decimals: { moment: 2 } });
+    const kept = await gunzipBase64(await gzipBase64(serializeProject()));
+    projectSetup.setSystem('SI');
+    await loadProject(new File([kept], 'cuenta.ded'));
+    expect(projectSetup.units).toEqual({ system: 'Imperial', decimals: { moment: 2 } });
+  });
+
+  it('Basic, PRO and the plane view read the same project in the same units', () => {
+    portal();
+    projectSetup.setUnits({ system: 'MKS', decimals: { length: 3 } });
+    projectSetup.setAxes({ up: '+Y', right: '+X', hand: 'right' });
+    const setup = projectSetup.capture(), model = JSON.stringify(modelStore.snapshot().nodes);
+    for (const mode of ['pro', '3d', '2d', 'pro', '3d'] as const) {
+      uiStore.analysisMode = mode;
+      expect(projectSetup.capture(), mode).toEqual(setup);
+      expect(formatValue(9.80665, 'force', uiStore.unitSystem)).toMatch(/^1(\.0+)?$/);
+      expect(JSON.parse(serializeProject()).setup).toEqual(setup);
+    }
+    expect(JSON.stringify(modelStore.snapshot().nodes)).toBe(model);
   });
 
   it('a code link carries it, and one from before carries none', () => {
