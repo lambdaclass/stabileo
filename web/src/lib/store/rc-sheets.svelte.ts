@@ -32,6 +32,7 @@ import { materialFamilyOf, CONCRETE_E_BAND_MPA } from '../model/material-family'
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { applyPlateMeshes, physicalPlates, planPlateMesh, plateEntry, plateShellKeys, plateStatus, type PlateMeshPlan } from './physical-plates';
 import { designData, patchOwnDesignData, setDesignData, storedDesignData } from './design-data';
+import { sheetsStateFingerprint } from './rc-sheets-state';
 import { activePerCombo3D, activeResultSet3D } from './active-results';
 import { softFactor, storeyOf } from '../engine/design/seismic/soft-storey';
 import { hasSeismicLoads, seismicCaseIds, seismicSettings } from './seismic-design.svelte';
@@ -1077,11 +1078,12 @@ function strongColumns(columns: ColumnRow[], beams: BeamRow[], c: JointContext, 
 export const familyRows = (rows: SheetRows, f: SheetFamily): SheetRow[] => rows[f];
 
 export async function downloadRcSheets(rows: SheetRows, tr: (k: string) => string): Promise<void> {
+  const from = sheetsStateFingerprint();
   const { exportToExcel } = await import('../export/excel');
   const { sheetsWorkbook } = await import('./rc-sheets-workbook');
   const { recordSheetsExport } = await import('./rc-sheets-exports');
   const name = (modelStore.model.name || 'stabileo').replace(/[^\w.-]+/g, '-');
   const filename = `${name}-${tr('rcSheets.fileName')}.xlsx`;
-  await exportToExcel({ filename, onlyExtras: true, extraSheets: sheetsWorkbook(rows, tr), provenance: false });
-  recordSheetsExport('rcWorkbook', filename, SHEET_FAMILIES.filter((f) => rows[f].length).map((f) => tr(`rcSheets.family.${f}`)).join(', '));
+  if (!(await exportToExcel({ filename, onlyExtras: true, extraSheets: sheetsWorkbook(rows, tr), provenance: false }))) return;
+  recordSheetsExport('rcWorkbook', filename, SHEET_FAMILIES.filter((f) => rows[f].length).map((f) => tr(`rcSheets.family.${f}`)).join(', '), undefined, from);
 }
