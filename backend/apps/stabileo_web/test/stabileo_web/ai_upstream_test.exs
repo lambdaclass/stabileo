@@ -1,7 +1,7 @@
-defmodule StabileoWeb.AiUpstreamHttpcTest do
+defmodule StabileoWeb.AiUpstreamTest do
   use ExUnit.Case, async: true
 
-  alias StabileoAi.Upstream.Httpc
+  alias StabileoAi.Upstream.Direct
 
   defmodule Provider do
     @moduledoc false
@@ -35,7 +35,7 @@ defmodule StabileoWeb.AiUpstreamHttpcTest do
 
   test "a streamed answer arrives as its status and then its parts, in order", %{url: url} do
     assert {:ok, events} =
-             Httpc.post(url <> "/stream", [{"x-api-key", "k-1"}], ~s({"a":1}), [], &collect/2)
+             Direct.post(url <> "/stream", [{"x-api-key", "k-1"}], ~s({"a":1}), [], &collect/2)
 
     assert [{:status, 200, %{"content-type" => content_type}} | parts] = Enum.reverse(events)
     assert content_type =~ "text/event-stream"
@@ -46,7 +46,7 @@ defmodule StabileoWeb.AiUpstreamHttpcTest do
   end
 
   test "an error answer arrives with its status and whole body", %{url: url} do
-    assert {:ok, events} = Httpc.post(url <> "/overloaded", [], "{}", [], &collect/2)
+    assert {:ok, events} = Direct.post(url <> "/overloaded", [], "{}", [], &collect/2)
 
     assert [{:status, 503, %{"content-type" => content_type}}, {:data, body}] =
              Enum.reverse(events)
@@ -57,6 +57,6 @@ defmodule StabileoWeb.AiUpstreamHttpcTest do
 
   test "an unreachable provider is an error that keeps what was collected" do
     assert {:error, _reason, :kept} =
-             Httpc.post("http://127.0.0.1:1/stream", [], "{}", :kept, &collect/2)
+             Direct.post("http://127.0.0.1:1/stream", [], "{}", :kept, &collect/2)
   end
 end

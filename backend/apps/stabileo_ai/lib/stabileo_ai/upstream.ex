@@ -2,10 +2,12 @@ defmodule StabileoAi.Upstream do
   @moduledoc """
   The call to a provider. `fun` is folded over `{:status, status, headers}`
   once, the headers a map by lower-case name, and then `{:data, binary}` for each
-  part of the body as it arrives; only a 200 comes in parts. It
+  part of the body as it arrives. It
   answers the new accumulator, or `{:halt, acc}` to drop the call there: the
   provider is not read further and `{:ok, acc}` is answered. `:stop` comes when the calling process
   was asked to stop (`StabileoAi.InFlight`).
+
+  A call is made once: what a dropped one had already generated is paid for.
 
   Swapped in tests through `config :stabileo_ai, StabileoAi.Upstream`.
   """
@@ -23,5 +25,5 @@ defmodule StabileoAi.Upstream do
 
   def post(url, headers, body, acc, fun), do: impl().post(url, headers, body, acc, fun)
 
-  defp impl, do: Application.get_env(:stabileo_ai, __MODULE__, StabileoAi.Upstream.Httpc)
+  defp impl, do: Application.get_env(:stabileo_ai, __MODULE__, StabileoAi.Upstream.Direct)
 end

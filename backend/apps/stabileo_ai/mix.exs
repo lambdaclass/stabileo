@@ -34,6 +34,7 @@ defmodule StabileoAi.MixProject do
       {:stabileo_marketing, in_umbrella: true},
       {:phoenix, "~> 1.7"},
       {:jason, "~> 1.4"},
+      {:mint, "~> 1.7"},
       {:oban, "~> 2.19"}
     ]
   end

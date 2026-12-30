@@ -105,7 +105,7 @@ None beyond ownership. Admins act through the admin router.
 - `ai_payments`: one row per checkout (unique on `source`, `external_id`). Applying a notification locks the payment row, moves its status and writes the ledger entry in one transaction, so the same notification delivered twice, or two at once, adds the balance once. Test: the paid notification applied concurrently and repeatedly yields one `purchase` entry
 - Notifications can arrive out of order (a refund before the paid event): each is applied against the payment's current status, and one that cannot apply yet is answered 5xx so it is sent again
 
-No idempotency keys: a retried request is a new request to OpenRouter and is charged as one. The service repeats a request by itself at most once, and only when OpenRouter refused it before generating (`StabileoAi.ProviderFailure`): never after content, a cut, a timeout or a 5xx other than a 503, whose cost is uncertain.
+No idempotency keys: a retried request is a new request to OpenRouter and is charged as one. The service repeats a request by itself at most once, and only when OpenRouter refused it before generating (`StabileoAi.ProviderFailure`): never after content, a cut, a timeout or a 5xx other than a 503, whose cost is uncertain. Each request to OpenRouter goes on a connection of its own and is sent once (`StabileoAi.HttpOnce`): Erlang's `:httpc` sends it again by itself when a connection it reuses drops, even with half the answer delivered, and when a 503 carries `Retry-After`, which it offers no way to turn off in OTP 27.
 
 ## Non-functional Requirements
 
@@ -125,7 +125,7 @@ No idempotency keys: a retried request is a new request to OpenRouter and is cha
 |------------|---------|
 | `stabileo_auth` | Authentication plugs, admin audit log |
 | `StabileoRepo.Features` | `ai_service_enabled`, the token's value at OpenRouter and starting balance |
-| An HTTP client that streams responses | Forwarding to OpenRouter |
+| Mint | The HTTP client that forwards to OpenRouter: streams, and never repeats a request |
 | OpenRouter (chat completions) | The models of the paid service, and the cost of each request |
 | Stripe (Checkout and webhooks) | The first payment source |
 | Oban | The payment check; persisted in Postgres, so it survives a restart or a deploy |
@@ -153,6 +153,7 @@ The seeds give each demo account a balance of 5 dollars. In development the back
 | The quota has room by the time it is read again | The same request goes to OpenRouter once more: one answer, one charge |
 | A limit that passes, with `Retry-After` of 30 s or less | 503 with `Retry-After`; the browser waits and sends the same request once more with `X-Stabileo-AI-Resend`; refused again, the answer carries no `Retry-After` |
 | Cancelled, or another account signed in, while the browser waits | Nothing more is sent |
+| The connection to OpenRouter drops, before the answer or halfway through it | OpenRouter receives one request; what had arrived is kept and nothing is repeated |
 | The service stays interrupted | The person reads that the interruption is Stabileo's and nothing was taken from the balance; the request stays in the conversation with its button to send it again; drawings to be read stay attached |
 | Moderation, or a 403 that names no limit | 400 without OpenRouter's body; not counted as want of funds |
 | Person cancels mid-answer, or the tab closes | OpenRouter no longer read; request `cancelled`, `cost_status` `pending`; charged once OpenRouter reports the generation's cost |
