@@ -1,5 +1,6 @@
 <!-- The members of the other materials with their result; `sheet` opens the picked one's rows in place. -->
 <script lang="ts">
+  import { heldWords } from '../../../../lib/store/combination-gaps.svelte';
   import { untrack } from 'svelte';
   import { t, tp } from '../../../../lib/i18n';
   import { modelStore, resultsStore } from '../../../../lib/store';
@@ -21,6 +22,7 @@
     void modelStore.designData; void modelStore.elements; void modelStore.materials; void regulationsStore.roles;
     untrack(() => runMaterialChecks());
   });
+  const said = $derived(heldWords(t));
   const statusKey = (s: string) => (s === 'ok' ? 'mat.state.ok' : s === 'nearLimit' ? 'mat.state.near' : s === 'fail' ? 'mat.state.fail' : 'mat.state.none');
   function pick(id: number) { picked = picked === id ? null : id; onpick?.(id); }
 </script>
@@ -37,7 +39,7 @@
           {#each results as r (r.elementId)}
             <tr class:on={open === r} class:bad={r.status === 'fail'} onclick={() => pick(r.elementId)} data-testid="mat-row-{r.elementId}">
               <td>{modelStore.elements.get(r.elementId)?.name || r.elementId}</td><td>{t(`mat.fam.${r.family}`)}</td><td class="code">{r.code}</td>
-              <td class="num">{r.utilization !== null && Number.isFinite(r.utilization) ? r.utilization.toFixed(2) : '—'}</td><td>{t(statusKey(r.status))}</td>
+              <td class="num">{r.utilization !== null && Number.isFinite(r.utilization) ? r.utilization.toFixed(2) : '—'}</td><td>{said(statusKey(r.status))}</td>
             </tr>
           {/each}
         </tbody>

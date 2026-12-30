@@ -1,6 +1,7 @@
 import type { LineLayout } from './beam-line';
 import { stirrupsLabel } from './bars';
 import { barsText, bentLegs, hookBack, hookTurn, lineSupports, setOut, sideBarsOf, type DrawnBar } from './line-geometry';
+import { facesAt } from './support-end';
 import { zoneStirrups } from './schedule/pieces';
 import type { Fmt } from './format';
 import type { Tr } from '../sheets/details/def';
@@ -301,15 +302,15 @@ function postsOf(inp: ElevationInput, above: number, placer: Placer): LPost[] {
   const base = above - 0.6 * t;
   xs.forEach((xm, j) => {
     const post = line.posts?.[j];
-    const w = line.supportWidths[j] ?? 0;
+    const w = line.supportWidths[j] ?? 0, [before, after] = facesAt(line, j), xc = X(xm) + ((after - before) / 2) * per;
     if (!post && w <= 0) { out.push({ x: X(xm), rect: null, name: null, size: null }); return; }
     const along = w > 0 ? w : post ? post.b : 0.2;
     const across = post ? (Math.abs(post.b - along) <= Math.abs(post.h - along) ? post.h : post.b) : along;
     const hw = Math.max(along * per, 0.6 * t) / 2, d = Math.min(Math.max(across * per, 0.6 * t), 4 * t);
-    const rect: Box = { x0: X(xm) - hw, y0: base - d, x1: X(xm) + hw, y1: base };
+    const rect: Box = { x0: xc - hw, y0: base - d, x1: xc + hw, y1: base };
     placer.take(rect);
     const size = post ? placer.text({ text: `${cmOf(fmt, post.b)}×${cmOf(fmt, post.h)}`, x: rect.x1 + 0.3 * t, y: base - d / 2 + small / 2, size: small, anchor: 'start', kind: 'post' }, -1, true) : null;
-    const name = post?.name ? placer.text({ text: post.name, x: X(xm), y: rect.y0 - 0.35 * t, size: t, anchor: 'middle', kind: 'post' }, -1, true) : null;
+    const name = post?.name ? placer.text({ text: post.name, x: xc, y: rect.y0 - 0.35 * t, size: t, anchor: 'middle', kind: 'post' }, -1, true) : null;
     out.push({ x: X(xm), rect, name, size });
   });
   return out;

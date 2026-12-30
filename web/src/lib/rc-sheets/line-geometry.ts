@@ -6,6 +6,7 @@
  */
 import { barActsAt, type LineBar, type LineLayout } from './beam-line';
 import type { BeamRow } from './beam-row';
+import { facesAt } from './support-end';
 import { groupsLabel, stirrupsLabel } from './bars';
 import { beamSection, type SectionDrawing } from './drawing';
 import { zoneStirrups } from './schedule/pieces';
@@ -96,10 +97,11 @@ export function bentLegs(bar: Pick<LineBar, 'shape' | 'hooks'>): Array<{ length:
 }
 
 /** The line's extra bars as its table row writes them: each support's top bars and each span's bottom bars, the bent bars that work there marked `bentWord`. */
-export function extraBarsText(line: Pick<LineLayout, 'spans' | 'bars' | 'adopted'>, bentWord: string): { supports: string; spans: string } {
+export function extraBarsText(line: Pick<LineLayout, 'spans' | 'bars' | 'adopted' | 'supportFaces'>, bentWord: string): { supports: string; spans: string } {
   const bent = line.bars.filter((b) => b.kind === 'bent');
   const add = (own: string, at: (b: LineBar) => boolean) => [own, ...bent.filter(at).map((b) => `${b.bars.count}Ø${b.bars.dia} ${bentWord}`)].filter(Boolean).join(' + ');
-  const supports = lineSupports(line).map((xs, j) => {
+  const supports = lineSupports(line).map((axis, j, all) => {
+    const [before, after] = line.supportFaces?.[j] ?? [0, 0], xs = j === 0 ? axis + after : j === all.length - 1 ? axis - before : axis;
     const g = line.adopted.supportTop[j];
     const text = add(g?.count ? `${g.count}Ø${g.dia}` : '', (b) => barActsAt(b, 'top', xs, 1e-6));
     return text ? `${j + 1}: ${text}` : '';
@@ -135,9 +137,9 @@ export function lineSections(line: LineLayout, spans: readonly BeamRow[], fmt: F
     const xStar = spans[k]?.demand.span.x ?? (sp.x1 - sp.x0) / 2;
     const d = spans[k]?.demand, side = line.sides?.find((x) => x.span === k);
     const places: Array<['start' | 'span' | 'end', string, number, number]> = [
-      ['start', 'i', sp.x0 + 1e-3, sp.x0 + Math.max(d?.start.x ?? 0, (line.supportWidths[k] ?? 0) / 2 || 0.1)],
+      ['start', 'i', sp.x0 + 1e-3, sp.x0 + Math.max(d?.start.x ?? 0, facesAt(line, k)[1] || 0.1)],
       ['span', `x* = ${fmt(xStar)} m`, sp.x0 + xStar, sp.x0 + xStar],
-      ['end', 'j', sp.x1 - 1e-3, sp.x1 - Math.max(sp.x1 - sp.x0 - (d?.end.x ?? sp.x1 - sp.x0), (line.supportWidths[k + 1] ?? 0) / 2 || 0.1)],
+      ['end', 'j', sp.x1 - 1e-3, sp.x1 - Math.max(sp.x1 - sp.x0 - (d?.end.x ?? sp.x1 - sp.x0), facesAt(line, k + 1)[0] || 0.1)],
     ];
     for (const [sec, tag, , cutAt] of places) {
       const g = sa.at?.[sec] ?? { top: sa.top, bottom: sa.bottom };

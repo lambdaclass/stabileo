@@ -14,6 +14,8 @@ import { recognizePhysicalElements } from '../physical';
 import { buildSheetRows, setRcOption } from '../rc-sheets.svelte';
 import { galleryExample } from '../../data/__tests__/gallery-examples';
 import { slabSpanKind } from '../../rc-sheets/slab-plan';
+import { DEFLECTION_ROOF_SERVICE } from '../../rc-sheets/missing-input';
+import { rowNeeds } from '../rc-sheets-resize';
 
 beforeAll(async () => { await wasmSolver.initSolver(); });
 afterEach(() => { uiStore.analysisMode = '3d'; });
@@ -76,9 +78,15 @@ describe('the seven-storey example with seismic detailing', () => {
     for (const row of [...rows.line, ...rows.column, ...rows.wall]) expect.soft(row.verifications.filter((v) => !v.ok).map((v) => v.label), row.key).toEqual([]);
   });
 
-  it('known wrong result: #2670 all seven-storey gallery members verify with seismic detailing', () => {
+  it('known wrong result: #2670 all seven-storey gallery members verify with seismic detailing, its balconies but for the roof live load no service combination reads', () => {
     expect([rows.line.length, rows.column.length, rows.wall.length, rows.slab.length]).toEqual([49, 84, 21, 49]);
-    for (const row of [...rows.line, ...rows.column, ...rows.wall, ...rows.slab]) {
+    const balconies = rows.slab.filter(row => slabSpanKind(row, rows.slabPlan) === 'cantilever');
+    expect(balconies.map(row => row.name)).toEqual(['L4', 'L11', 'L18', 'L25', 'L32', 'L39', 'L46']);
+    for (const row of balconies) {
+      expect.soft(row.verifications.filter(check => !check.ok).map(check => check.label), row.key).toEqual([DEFLECTION_ROOF_SERVICE]);
+      expect.soft(rowNeeds(row), row.key).toBe('rcSheets.status.needsRoofService');
+    }
+    for (const row of [...rows.line, ...rows.column, ...rows.wall, ...rows.slab.filter(slab => !balconies.includes(slab))]) {
       expect.soft(row.verifications.filter(check => !check.ok).map(check => check.label), row.key).toEqual([]);
       expect.soft(['ok', 'warn'], row.key).toContain(row.status);
     }

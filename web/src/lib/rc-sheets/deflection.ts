@@ -10,6 +10,7 @@
  * displacements, `k = δ·E·h³/12` per metre. Both stay put when the section changes, which is what
  * lets a resize ask a smaller or deeper member the same question.
  */
+import { offAlong, type OffLine } from './plan-support';
 import type { Aci08Set, NtcRules } from './aci318-08/basis';
 import { DEFLECTION_ROOF_SERVICE } from './missing-input';
 import type { BeamDemand, BeamRow } from './beam-row';
@@ -1010,7 +1011,7 @@ const WALL_ALPHA = 10;
 export function slabEdges(
   rect: { x0: number; x1: number; y0: number; y1: number }, h: number,
   others: ReadonlyArray<{ x0: number; x1: number; y0: number; y1: number }>,
-  geom: { beams: ReadonlyArray<{ x1: number; y1: number; x2: number; y2: number; b: number; h?: number; kind: 'beam' | 'wall' }>; columns: ReadonlyArray<{ x: number; y: number; b: number; h: number }> },
+  geom: { beams: ReadonlyArray<{ x1: number; y1: number; x2: number; y2: number; b: number; h?: number; kind: 'beam' | 'wall' } & OffLine>; columns: ReadonlyArray<{ x: number; y: number; b: number; h: number } & OffLine> },
 ): SlabEdges {
   const TOL = 0.05;
   type Support = (typeof geom.beams)[number];
@@ -1038,7 +1039,7 @@ export function slabEdges(
     return beamOn(d2, at2, b0, b1).covered >= 0.5 * (b1 - b0) - 1e-9;
   };
   const edge = (dir: 'x' | 'y', at: number, a0: number, a1: number, side: 'lo' | 'hi'): SlabEdge => {
-    const len = a1 - a0;
+    const len = a1 - a0, inward = side === 'lo' ? 1 : -1;
     const perp = dir === 'x' ? rect.x1 - rect.x0 : rect.y1 - rect.y0;
     const neighbours = others.flatMap(q => {
       const [qlo, qhi, q0, q1] = dir === 'x' ? [q.x0, q.x1, q.y0, q.y1] : [q.y0, q.y1, q.x0, q.x1];
@@ -1059,7 +1060,7 @@ export function slabEdges(
       };
       const alpha = parts.reduce((sum, part) => sum + part.length * Math.max(...part.active.map(i => stiffness(i.support))), 0) / len;
       const wall = parts.every(part => part.active.some(i => i.support.kind === 'wall'));
-      const half = covered < len - 1e-9 ? 0 : Math.min(...parts.map(part => Math.max(...part.active.map(i => i.support.b / 2))));
+      const half = covered < len - 1e-9 ? 0 : Math.min(...parts.map(part => Math.max(...part.active.map(i => i.support.b / 2 + inward * offAlong(i.support, dir)))));
       return { continuous, kind: wall ? 'wall' : 'beam', alpha, half };
     }
     const cols = geom.columns.filter((k) => {
@@ -1068,7 +1069,7 @@ export function slabEdges(
       const end = Math.abs(s - a0) <= Math.max(TOL, ext / 2) ? 'lo' : Math.abs(s - a1) <= Math.max(TOL, ext / 2) ? 'hi' : null;
       return !end || !heldAcross(dir, end);
     });
-    if (cols.length) return { continuous, kind: 'columns', alpha: 0, half: Math.max(...cols.map((k) => (dir === 'x' ? k.b : k.h))) / 2 };
+    if (cols.length) return { continuous, kind: 'columns', alpha: 0, half: Math.max(...cols.map((k) => (dir === 'x' ? k.b : k.h) / 2 + inward * offAlong(k, dir))) };
     return { continuous, kind: 'free', alpha: 0, half: 0 };
   };
   return {

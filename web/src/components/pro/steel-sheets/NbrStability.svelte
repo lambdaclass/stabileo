@@ -2,6 +2,7 @@
   import { t, tp } from '../../../lib/i18n';
   import { directAnalysis } from '../../../lib/store/direct-analysis.svelte';
   import { stabilityForces, usesNbrStability } from '../../../lib/store/steel-demand-basis';
+  import { runNbrStability } from '../../../lib/store/nbr-stability';
   import { steelSheets } from '../../../lib/store/steel-sheets.svelte';
   import { resultsStore } from '../../../lib/store';
   import Tip from './Tip.svelte';
@@ -10,18 +11,12 @@
   const sway = $derived(own ? directAnalysis.result?.sway : undefined);
   const unstable = $derived(own ? [...(directAnalysis.result?.info.values() ?? [])].filter((i) => !i.stable || !i.converged).length : 0);
   const used = $derived(stabilityForces() !== null);
-
-  async function run() {
-    directAnalysis.settings.method = 'nbr8800';
-    await directAnalysis.run();
-    if (stabilityForces()) await steelSheets.verify();
-  }
 </script>
 
 {#if usesNbrStability()}
   <div class="ns" data-testid="nbr-stability">
     <span class="ns-t">{t('nbr88.stab.title')} <Tip text={t('nbr88.stab.hint')} /></span>
-    <button type="button" class="pk-btn" disabled={directAnalysis.running || steelSheets.busy || !resultsStore.results3D} onclick={run} data-testid="nbr-stability-run">{directAnalysis.running ? t('direct.running') : t('direct.run')}</button>
+    <button type="button" class="pk-btn" disabled={directAnalysis.running || steelSheets.busy || !resultsStore.results3D} onclick={() => runNbrStability()} data-testid="nbr-stability-run">{directAnalysis.running ? t('direct.running') : t('direct.run')}</button>
     {#if own && directAnalysis.error}
       <p class="ns-w">{directAnalysis.error === 'noCombinations' ? t('direct.noCombinations') : directAnalysis.error}</p>
     {:else if sway && !directAnalysis.fresh && !directAnalysis.running}

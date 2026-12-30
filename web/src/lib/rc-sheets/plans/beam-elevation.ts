@@ -12,6 +12,7 @@ import type { P, Primitive } from '../../sheets/primitives';
 import type { LineLayout } from '../beam-line';
 import type { BeamRow } from '../beam-row';
 import { barTrace, barsText, hookBack, hookTurn, lineSections, lineSupports, setOut, sideBarsOf, stirrupPositions, type DrawnBar } from '../line-geometry';
+import { facesAt } from '../support-end';
 import { annotationPrimitives, barLayer, planLayout, trackLabelsWithin } from './beam-annotations';
 import type { ElevationLayout } from '../elevation-layout';
 import { SCALES } from '../../sheets/formats';
@@ -70,9 +71,9 @@ function elevation(line: LineLayout, cuts: Array<{ x: number; label: string }>, 
   const supports = lineSupports(line).map((x) => x * K);
   const stub = stubBelow(line);
   supports.forEach((xs, j) => {
-    const w = (line.supportWidths[j] ?? 0) * K;
-    if (w <= 0) return;
-    ps.push(rect(HORM, xs - w / 2, 0, xs + w / 2, STUB_UP), rect(HORM, xs - w / 2, -hMax - stub, xs + w / 2, -hMax));
+    const [before, after] = facesAt(line, j).map((v) => v * K) as [number, number];
+    if (before + after <= 0) return;
+    ps.push(rect(HORM, xs - before, 0, xs + after, STUB_UP), rect(HORM, xs - before, -hMax - stub, xs + after, -hMax));
   });
   line.spans.forEach((sp) => ps.push(rect(HORM, sp.x0 * K, -sp.h * K, sp.x1 * K, 0)));
   for (const p of stirrupPositions(line)) {
@@ -182,7 +183,7 @@ export function beamPlans(line: LineLayout, spans: readonly BeamRow[], o: BeamPl
   const sections = lineSections(line, spans, o.fmt, true);
   const cuts = sections.flatMap((g) => g.at.map((x) => ({ x, label: g.label })));
   const supports = lineSupports(line).map((x) => x * K);
-  const half = Math.max(...line.supportWidths.map((w) => w * K / 2), 0);
+  const half = Math.max(...line.supportWidths.flatMap((_, j) => facesAt(line, j).map((v) => v * K)), 0);
   const from = Math.min(line.ends.from * K, -half) - 10 * s, to = Math.max(line.ends.to * K, line.length * K + half) + 10 * s;
   const room = Math.max(50, o.maxWidth - 20);
   const windows = bands(from, to, room * s, supports.slice(1, -1));
