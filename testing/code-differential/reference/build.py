@@ -37,25 +37,25 @@ TOL = {
 VERDICT_BAND = 4.0
 
 CHECKS = {
-    'steel': ['compression.weak-axis', 'compression.strong-axis', 'compression.torsional', 'compression.hollow', 'flexure.strong-axis', 'flexure.weak-axis', 'shear',
+    'steel': ['compression.weak-axis', 'compression.strong-axis', 'compression.torsional', 'compression.hollow', 'compression.slender-elements', 'flexure.strong-axis', 'flexure.weak-axis', 'shear',
               'tension', 'interaction', 'torsion', 'slenderness-limits', 'deflection', 'connections', 'seismic-provisions', 'cold-formed'],
     'concrete': ['beam.flexure', 'beam.effective-depth', 'beam.shear', 'beam.torsion', 'column.axial-flexure', 'column.axial-cap', 'column.biaxial', 'column.slenderness',
                  'slab.flexure', 'punching', 'walls', 'footings', 'cracking', 'deflection', 'minimum-steel', 'detailing', 'seismic-provisions'],
     'loads': ['dead', 'live.table', 'live.reduction', 'live.patterns', 'roof-live', 'wind.velocity-pressure', 'wind.distribution', 'wind.senses',
               'seismic.weight', 'seismic.base-shear', 'seismic.distribution', 'seismic.vertical', 'snow-or-hail', 'thermal', 'combinations.strength', 'combinations.service', 'refusal-without-site-data'],
-    'selection': ['country-default', 'absent-role', 'manual-role'],
+    'selection': ['country-default', 'absent-role', 'manual-role', 'invalid-binding'],
     'journeys': ['whole-route', 'after-a-refusal', 'after-the-plan'],
 }
 QUANTITY_CHECK = {
     'flexure.strong.capacity': 'flexure.strong-axis', 'flexure.weak.capacity': 'flexure.weak-axis', 'shear.strong.capacity': 'shear', 'flexure.capacity': 'beam.flexure', 'flexure.verdict': 'beam.flexure',
-    'flexure.depth': 'beam.effective-depth', 'shear.capacity': 'beam.shear', 'shear.verdict': 'beam.shear', 'pm.moment-capacity': 'column.axial-flexure',
+    'flexure.depth': 'beam.effective-depth', 'shear.capacity': 'beam.shear', 'shear.verdict': 'beam.shear', 'pm.moment-capacity': 'column.axial-flexure', 'pm.biaxial-capacity': 'column.biaxial',
     'slab.capacity': 'slab.flexure', 'slab.verdict': 'slab.flexure', 'slab.face-verdict': 'slab.flexure', 'dead.total': 'dead', 'live.offices': 'live.table', 'live.total': 'live.table',
     'wind.velocity-pressure': 'wind.velocity-pressure', 'wind.resultant-x': 'wind.distribution', 'wind.senses': 'wind.senses', 'seismic.weight': 'seismic.weight', 'seismic.base-shear': 'seismic.base-shear',
     'seismic.coefficient': 'seismic.base-shear', 'seismic.top-level-share': 'seismic.distribution', 'combinations.strength': 'combinations.strength', 'loads.family': 'country-default',
 }
 GROUP_CHECK = {
     'compression': 'compression.weak-axis', 'compression.strong': 'compression.strong-axis', 'slenderness': 'slenderness-limits', 'missing-data': None, 'invalid': None, 'shear.verdict': 'shear',
-    'column.cap': 'column.axial-cap', 'column.pm': 'column.axial-flexure', 'country': 'country-default', 'absent-role': 'absent-role', 'manual-role': 'manual-role',
+    'column.cap': 'column.axial-cap', 'column.pm': 'column.axial-flexure', 'column.biaxial': 'column.biaxial', 'country': 'country-default', 'absent-role': 'absent-role', 'manual-role': 'manual-role', 'invalid-binding': 'invalid-binding',
     'whole-route': 'whole-route', 'after-a-refusal': 'after-a-refusal', 'after-the-plan': 'after-the-plan',
 }
 
@@ -318,7 +318,7 @@ def concrete_cases(seed=None, count=0):
                                   inputs=inputs, hypotheses=['simply supported: no hogging moment anywhere, the bottom bars are in tension at the support', 'vertical links as adopted'],
                                   load=dict(M_pos_kNm=round(0.3 * m, 4), M_neg_kNm=0.0, V_kN=round(0.6 * v_span, 4)),
                                   expect=[row('shear.capacity', 'resistance', 'kN', v_span, 'rc.shear', concrete.clause(code, 'shear'), src, note='d of the bottom bars, %.1f mm' % d)], required=['shear']))
-        if law not in ('ntcmx', 'nbr', 'ts500', 'is456'):
+        if law != 'ntcmx':
             for i, (b, h, corner, nx, dx, ny, dy, fck, n) in enumerate(columns):
                 tie = 10
                 layers = concrete.column_layers(b, h, cover, tie, corner, nx, dx, ny, dy)
@@ -341,6 +341,23 @@ def concrete_cases(seed=None, count=0):
                     cases.append(dict(area='concrete', code=code, tier=tier, seed=None if tier == 'fast' else seed, id='concrete/column-pm/%s/%s/%s' % (tag, label, code), group='column.pm',
                                       inputs=inputs, hypotheses=['uniaxial bending, equal and opposite end moments', 'short column: 2,5 m clear, braced, effective length = clear height'],
                                       load=dict(N_kN=n, Mx_kNm=round(factor * m, 4), My_kNm=0.0), expect=expect, required=['pm']))
+                if i == 0:
+                    bars = concrete.column_bars(b, h, cover, tie, corner, nx, dx, ny, dy)
+                    for angle in (45.0, 30.0):
+                        if law == 'is456':
+                            mb = concrete.is456_biaxial(b, h, layers, bars, fck, fy, n, angle)
+                        else:
+                            mb = concrete.biaxial_capacity(code, b, h, bars, fck, fy, n, angle) - concrete.imperfection_moment(code, n, 2500.0)
+                        for label, factor in (('below', 1 - band), ('above', 1 + band)):
+                            expect = []
+                            if label == 'below':
+                                expect.append(row('pm.biaxial-capacity', 'resistance', 'kN·m', mb, 'rc.pm', concrete.clause(code, 'pm'), src,
+                                                  note=('resultant moment at constant N = %g kN with My/Mx = tan %g°, ' % (n, angle)) + ('by the load contour of 39.6' if law == 'is456' else 'by strain compatibility with the neutral axis turned' + ('; less N·l0/400 along the resultant' if law == 'ec2' else ''))))
+                            expect.append(verdict('pm.verdict', 'ok' if factor < 1 else 'fail', concrete.clause(code, 'pm'), src))
+                            cases.append(dict(area='concrete', code=code, tier='fast', seed=None, id='concrete/column-biaxial/%s-a%g/%s/%s' % (tag, angle, label, code), group='column.biaxial',
+                                              inputs=inputs, hypotheses=['biaxial bending, equal and opposite end moments about each axis', 'short column: 2,5 m clear, braced'],
+                                              load=dict(N_kN=n, Mx_kNm=round(factor * mb * math.cos(math.radians(angle)), 4), My_kNm=round(factor * mb * math.sin(math.radians(angle)), 4)),
+                                              expect=expect, required=['pm']))
                 if cap is not None and i == 0:
                     for label, factor in (('below', 0.97), ('above', 1.03)):
                         cases.append(dict(area='concrete', code=code, tier='fast', seed=None, id='concrete/column-axial-cap/%s/%s/%s' % (tag, label, code), group='column.cap',

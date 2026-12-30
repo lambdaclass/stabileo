@@ -69,4 +69,10 @@ def cases():
                 out.append(dict(area='selection', code=option, tier='fast', seed=None, id='selection/manual-%s/%s-on-%s' % (role, option, country), group='manual-role',
                                 inputs=dict(country=country, bind={role: option}), hypotheses=['a project of %s whose %s role is bound by hand to another code' % (country, role)], load={},
                                 expect=[presence('%s.sheet' % role, sheet, 'the sheet designs to the code the project binds')], required=['selection']))
+    for role, option, why in (('concrete', 'cirsoc-2005', 'a reserved edition with no source'), ('wind', 'cirsoc102-2005', 'a reserved edition with no source'),
+                              ('timber', 'nds', 'an option that is not implemented'), ('masonry', 'masonry', 'an option that is not implemented'),
+                              ('steel', 'no-such-code', 'an adapter the catalogue does not have'), ('steel', 'cirsoc', 'the option of another role')):
+        out.append(dict(area='selection', code=option, tier='fast', seed=None, id='selection/invalid-binding/%s-as-%s' % (option, role), group='invalid-binding',
+                        inputs=dict(country='AR', bind={role: option}, validate=True), hypotheses=['a project of Argentina whose %s role names %s' % (role, why)], load={},
+                        expect=[presence('stack.validation', 'refused', 'the stack is refused with an error, not designed under another code in silence')], required=['selection']))
     return out

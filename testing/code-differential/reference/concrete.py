@@ -243,3 +243,101 @@ def bottom_rows(b, cover, stirrup, count, dia, clear=25.0):
 def imperfection_moment(code, n_kn, l0_mm):
     """EN 1992-1-1 5.2(7): e_i = l0/400 for an isolated braced member up to 4 m. kN·m."""
     return n_kn * l0_mm / 400 / 1000 if LAW[code]['law'] == 'ec2' else 0.0
+
+
+def column_bars(b, h, cover, tie, corner, nx, dx, ny, dy):
+    """Bars as (x, y, area) from the centroid: corners, nx along each face parallel to x, ny along each face parallel to y."""
+    cx, cy = b / 2 - cover - tie - corner / 2, h / 2 - cover - tie - corner / 2
+    bars = [(sx * cx, sy * cy, bar_area(corner)) for sx in (-1, 1) for sy in (-1, 1)]
+    for i in range(nx):
+        x = -cx + 2 * cx * (i + 1) / (nx + 1)
+        bars += [(x, -cy, bar_area(dx)), (x, cy, bar_area(dx))]
+    for i in range(ny):
+        y = -cy + 2 * cy * (i + 1) / (ny + 1)
+        bars += [(-cx, y, bar_area(dy)), (cx, y, bar_area(dy))]
+    return bars
+
+
+def _clip(polygon, ux, uy, t):
+    out = []
+    for (x1, y1), (x2, y2) in zip(polygon, polygon[1:] + polygon[:1]):
+        s1, s2 = x1 * ux + y1 * uy - t, x2 * ux + y2 * uy - t
+        if s1 >= 0:
+            out.append((x1, y1))
+        if (s1 >= 0) != (s2 >= 0):
+            k = s1 / (s1 - s2)
+            out.append((x1 + k * (x2 - x1), y1 + k * (y2 - y1)))
+    return out
+
+
+def _area_centroid(polygon):
+    a = cx = cy = 0.0
+    for (x1, y1), (x2, y2) in zip(polygon, polygon[1:] + polygon[:1]):
+        cross = x1 * y2 - x2 * y1
+        a += cross
+        cx += (x1 + x2) * cross
+        cy += (y1 + y2) * cross
+    a /= 2
+    if abs(a) < 1e-9:
+        return 0.0, 0.0, 0.0
+    return abs(a), cx / (6 * a), cy / (6 * a)
+
+
+def biaxial_capacity(code, b, h, bars, fck, fyk, n_kn, angle_deg, steps=90, depths=700):
+    """Resultant design moment at constant design axial force for a demand whose Mx:My is cos:sin of the angle.
+
+    Mx bends the section over its depth h (compression at +y), My over its width b (compression at +x).
+    """
+    blk = block(code, fck, fyk)
+    rect = [(-b / 2, -h / 2), (b / 2, -h / 2), (b / 2, h / 2), (-b / 2, h / 2)]
+    ag = b * h
+    contour = []
+    for i in range(steps + 1):
+        alpha = math.radians(90.0 * i / steps)
+        ux, uy = math.sin(alpha), math.cos(alpha)
+        smax = max(x * ux + y * uy for x, y in rect)
+        smin = min(x * ux + y * uy for x, y in rect)
+        extreme = min(x * ux + y * uy for x, y, _ in bars)
+        previous = None
+        for j in range(1, depths + 1):
+            c = (smax - smin) * 3.0 * j / depths
+            area, gx, gy = _area_centroid(_clip(rect, ux, uy, smax - min(blk['beta'] * c, smax - smin)))
+            force = blk['fc'] * area
+            n, mx, my = force, force * gy, force * gx
+            for x, y, a in bars:
+                s_bar = x * ux + y * uy
+                fs = max(-blk['fyd'], min(blk['fyd'], blk['ecu'] * (s_bar - (smax - c)) / c * ES))
+                if fs > 0 and s_bar >= smax - blk['beta'] * c:
+                    fs -= blk['fc']
+                n += fs * a
+                mx += fs * a * y
+                my += fs * a * x
+            et = blk['ecu'] * ((smax - c) - extreme) / c
+            phi = phi_of(code, fck, fyk, et, n, ag)
+            point = (phi * n / 1e3, phi * mx / 1e6, phi * my / 1e6)
+            if previous and (previous[0] - n_kn) * (point[0] - n_kn) <= 0 and previous[0] != point[0]:
+                k = (n_kn - previous[0]) / (point[0] - previous[0])
+                contour.append((previous[1] + k * (point[1] - previous[1]), previous[2] + k * (point[2] - previous[2])))
+                break
+            previous = point
+    target = math.radians(angle_deg)
+    best = None
+    for (mx1, my1), (mx2, my2) in zip(contour, contour[1:]):
+        a1, a2 = math.atan2(my1, mx1), math.atan2(my2, mx2)
+        if (a1 - target) * (a2 - target) <= 0 and a1 != a2:
+            k = (target - a1) / (a2 - a1)
+            best = math.hypot(mx1 + k * (mx2 - mx1), my1 + k * (my2 - my1))
+    return best
+
+
+def is456_biaxial(b, h, layers, bars, fck, fyk, n_kn, angle_deg):
+    """IS 456:2000 39.6: (Mux/Mux1)^an + (Muy/Muy1)^an = 1, an from Pu/Puz. Resultant moment, kN·m."""
+    mux1 = moment_at(curve('is456-2000', b, h, layers, fck, fyk), n_kn)
+    side = [(d, a) for d, a in layers]
+    muy1 = moment_at(curve('is456-2000', h, b, side, fck, fyk), n_kn)
+    asc = sum(a for _, _, a in bars)
+    puz = (0.45 * fck * (b * h - asc) + 0.75 * fyk * asc) / 1e3
+    ratio = n_kn / puz
+    an = 1.0 if ratio <= 0.2 else 2.0 if ratio >= 0.8 else 1.0 + (ratio - 0.2) / 0.6
+    cos, sin = math.cos(math.radians(angle_deg)), math.sin(math.radians(angle_deg))
+    return ((cos / mux1) ** an + (sin / muy1) ** an) ** (-1 / an)

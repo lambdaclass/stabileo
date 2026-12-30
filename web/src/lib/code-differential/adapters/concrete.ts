@@ -56,6 +56,7 @@ function column(code: SheetCode, c: BankCase): Observed {
   const ratio = r.checks?.ratio;
   return {
     'pm.moment-capacity': typeof ratio === 'number' && ratio > 0 ? mx / ratio : null,
+    'pm.biaxial-capacity': typeof ratio === 'number' && ratio > 0 ? Math.hypot(mx, my) / ratio : null,
     'pm.ratio': ratio ?? null,
     'pm.verdict': typeof ratio === 'number' && Number.isFinite(ratio) ? (ratio <= 1 ? 'ok' : 'fail') : r.checks?.ok === false ? 'fail' : null,
     'pm.detailing': verdictOf(r.checks?.ok),

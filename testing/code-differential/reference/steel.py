@@ -188,7 +188,7 @@ def member(code, s, fy, e=200000.0, nu=0.3, length=4000.0, c1=1.0, cb=1.0, hollo
         out['_curve.y'], out['_curve.z'] = cy, cz
         if fe_t:
             out['compression.t'] = ec3_chi(math.sqrt(fy / fe_t), ALPHA[cz]) * s['A'] * fy / f['g1'] / 1e3
-        out['_class4'] = ec3_class(s, fy, True) == 4
+        out['_class4'] = ec3_class(s, fy, True) == 4 or (s['kind'] == 'I' and (s['h'] - 2 * s['tf']) / s['tw'] > 42 * math.sqrt(235 / fy))
         out['tension.yield'] = s['A'] * fy / f['g0'] / 1e3
         if s['kind'] == 'I' and ec3_class(s, fy, False) <= 2:
             out['flexure.strong.braced'] = s['Wply'] * fy / f['g0'] / 1e6
@@ -256,6 +256,8 @@ def member(code, s, fy, e=200000.0, nu=0.3, length=4000.0, c1=1.0, cb=1.0, hollo
         out['tension.yield'] = f['fr'] * fy * s['A'] / 1e3
     else:
         raise KeyError(code)
+    if '_class4' not in out:
+        out['_class4'] = s['kind'] == 'I' and (s['h'] - 2 * s['tf'] - 2 * s['r']) / s['tw'] > 1.49 * math.sqrt(e / fy)
     modes = {k[-1]: out[k] for k in ('compression.y', 'compression.z', 'compression.t') if k in out}
     out['_governing_axis'] = min(modes, key=modes.get)
     out['compression'] = modes[out['_governing_axis']]
