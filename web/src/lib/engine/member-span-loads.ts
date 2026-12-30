@@ -50,18 +50,19 @@ export function generatedMemberBounds(length: number, lengths: readonly number[]
     const a = points[0], b = points[points.length - 1];
     const delta = a.map((x, k) => b[k] - x);
     const axis = delta.reduce((best, d, k) => Math.abs(d) > Math.abs(delta[best]) ? k : best, 0);
+    const reach = points.reduce((m, p) => p.reduce((n, x) => Math.max(n, Math.abs(x)), m), 0);
+    const parameterRounding = Number.EPSILON * 12 * reach / Math.abs(delta[axis]);
     let previous = 0;
     for (const point of points) {
       const t = (point[axis] - a[axis]) / delta[axis];
-      if (!Number.isFinite(t) || t < previous || t > 1) throw new Error(tp('engine.memberLoad.geometryOrdering'));
-      const parameterRounding = Number.EPSILON * 4 * (Math.abs(point[axis]) + Math.abs(a[axis]) + Math.abs(t * delta[axis])) / Math.abs(delta[axis]);
+      if (!Number.isFinite(t) || t < previous - parameterRounding || t > 1 + parameterRounding) throw new Error(tp('engine.memberLoad.geometryOrdering'));
       const scale = a.reduce((m, x, k) => Math.max(m, Math.abs(x) + Math.abs(point[k]) + Math.abs(t * delta[k])), 0);
       for (let k = 0; k < a.length; k++) {
         const expected = a[k] + t * delta[k];
         const rounding = Number.EPSILON * 4 * scale + Math.abs(delta[k]) * parameterRounding;
         if (!Number.isFinite(point[k]) || Math.abs(point[k] - expected) > rounding) throw new Error(tp('engine.memberLoad.geometryLine'));
       }
-      previous = t;
+      previous = Math.max(previous, t);
     }
   }
   const bounds = [0];
