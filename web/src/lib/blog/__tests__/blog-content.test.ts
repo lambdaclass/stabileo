@@ -142,6 +142,8 @@ describe('blog posts', () => {
               expect(b.caption.trim()).not.toBe('');
             } else if (b.k === 'coverage') {
               expect(Object.values(b.labels.areas).every((t) => t.trim() !== '')).toBe(true);
+            } else if (b.k === 'install') {
+              expect(Object.values(b.labels).flat().every((t) => t.trim() !== '')).toBe(true);
             } else {
               expect(b.t.trim()).not.toBe('');
             }

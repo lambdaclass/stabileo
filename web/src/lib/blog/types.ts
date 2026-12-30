@@ -22,7 +22,8 @@ import { addTranslations, blogLocaleArrived, offersTranslation } from './transla
 import type { AreaGroup, CoverageArea } from '../coverage/types';
 
 export type Block =
-  | { k: 'h'; t: string }
+  /** `id` names the heading, so that a link in the page can lead to it. */
+  | { k: 'h'; t: string; id?: string }
   | { k: 'p'; t: string }
   | { k: 'ul'; items: string[] }
   | { k: 'ol'; items: string[] }
@@ -74,8 +75,14 @@ export type Block =
    * country uses. `t` introduces it; the other fields are its labels in the post's language.
    */
   | { k: 'glossary'; t: string; main: string; secondary: string; concept: string; sources: string; words: string; suggest: string; codes: string; site: string }
+  /** What an engineer asks an assistant, what comes back, and the figures of the answer: `[value, what it is]`. */
+  | { k: 'ask'; t: string; answer: string; figures: [string, string][]; shot?: { base: string; w: number; h: number; alt: string } }
+  /** How each assistant installs Stabileo MCP; the commands are in lib/mcp-install.ts. */
+  | { k: 'install'; labels: InstallLabels }
   /** `base` must exist under /screenshots as -800/-1600 .avif and .webp; `w`/`h` are the 1600 file's pixels. */
   | { k: 'img'; base: string; w: number; h: number; alt: string; caption: string; cutout?: true };
+
+export type InstallLabels = { desktop: string[]; download: string; terminal: string; cursor: string; file: string; copy: string; copied: string; check: string; other: string; otherText: string };
 
 export type Localized<T> = Record<(typeof BASE_LOCALES)[number], T> & Partial<Record<PublicLocale, T>>;
 
@@ -154,6 +161,8 @@ export function wordCount(body: PostBody, linkTitle?: (slug: string) => string |
     else if (b.k === 'img') parts.push(b.caption);
     else if (b.k === 'photo' || b.k === 'video') parts.push(b.caption);
     else if (b.k === 'coverage') parts.push(...Object.values(b.labels.areas));
+    else if (b.k === 'ask') parts.push(b.t, b.answer, ...b.figures.flat());
+    else if (b.k === 'install') parts.push(...b.labels.desktop);
     else parts.push(b.caption, ...b.head, ...b.rows.flat());
   }
   const text = parts.join(' ');

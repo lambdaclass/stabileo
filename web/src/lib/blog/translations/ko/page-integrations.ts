@@ -172,6 +172,11 @@ const body: StandingPage['i18n']['en'] = {
     {
       "k": "note",
       "t": "연동 기능은 베타이며 당분간 무료입니다."
+    },
+    {
+      "k": "link",
+      "slug": "/mcp",
+      "t": "Claude, Codex, Cursor에서 해석을 요청하려면:"
     }
   ],
   "faqTitle": "자주 묻는 질문",

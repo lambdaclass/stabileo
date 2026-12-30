@@ -172,6 +172,11 @@ const body: StandingPage['i18n']['en'] = {
     {
       "k": "note",
       "t": "Entegrasyonlar beta aşamasında ve şimdilik ücretsiz."
+    },
+    {
+      "k": "link",
+      "slug": "/mcp",
+      "t": "Claude, Codex veya Cursor üzerinden hesap istemek için:"
     }
   ],
   "faqTitle": "Sık sorulan sorular",

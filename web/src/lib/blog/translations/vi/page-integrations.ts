@@ -172,6 +172,11 @@ const body: StandingPage['i18n']['en'] = {
     {
       "k": "note",
       "t": "Các tích hợp đang ở giai đoạn beta và hiện miễn phí."
+    },
+    {
+      "k": "link",
+      "slug": "/mcp",
+      "t": "Để yêu cầu tính toán ngay từ Claude, Codex hoặc Cursor:"
     }
   ],
   "faqTitle": "Câu hỏi thường gặp",

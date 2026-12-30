@@ -172,6 +172,11 @@ const body: StandingPage['i18n']['en'] = {
     {
       "k": "note",
       "t": "連携機能はベータ版で、当面は無料です。"
+    },
+    {
+      "k": "link",
+      "slug": "/mcp",
+      "t": "Claude、Codex、Cursor から解析を依頼するには："
     }
   ],
   "faqTitle": "よくある質問",

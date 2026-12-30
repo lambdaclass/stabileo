@@ -172,6 +172,11 @@ const body: StandingPage['i18n']['en'] = {
     {
       "k": "note",
       "t": "De integraties zijn in bèta en voorlopig gratis."
+    },
+    {
+      "k": "link",
+      "slug": "/mcp",
+      "t": "Om vanuit Claude, Codex of Cursor een berekening te vragen:"
     }
   ],
   "faqTitle": "Veelgestelde vragen",

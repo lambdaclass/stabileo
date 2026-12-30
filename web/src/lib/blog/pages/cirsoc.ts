@@ -32,6 +32,8 @@ export type StandingPage = {
       description: string;
       eyebrow: string;
       lead: string;
+      /** The page's own first step, before the editor's button: a heading of the page, by its id. */
+      action?: { label: string; to: string };
       blocks: Block[];
       faqTitle: string;
       faq: { q: string; a: string }[];
