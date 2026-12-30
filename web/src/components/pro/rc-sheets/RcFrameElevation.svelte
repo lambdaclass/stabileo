@@ -27,7 +27,7 @@
   const home = $derived(fitView(e?.bounds ?? { x0: 0, y0: 0, x1: 1, y1: 1 }, w, h, 72));
   const g = planGestures(() => home, () => [w, h]);
   const v = $derived(g.view);
-  $effect(() => { void line?.id; g.fit(); });
+  $effect(() => { void line?.id; g.fit(); hover = null; });
 
   const X = (x: number) => x * v.k, Y = (y: number) => -y * v.k;
   const pts = (p: readonly Pt[]) => p.map(([x, y]) => `${x.toFixed(3)},${y.toFixed(3)}`).join(' ');

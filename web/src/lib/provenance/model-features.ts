@@ -258,6 +258,7 @@ export function applyMemberScreenEvidence(features: Set<string>, ctx: FeatureCon
 interface Offset3 { x?: number; y?: number; z?: number }
 
 const values = <T>(e: Entries<T>): T[] => (Array.isArray(e) ? e.map((x) => x?.[1]).filter((x): x is T => !!x) : []);
+const turns = (path: readonly { x: number; y: number }[]): boolean => path.slice(2).some((c, i) => { const a = path[i]!, b = path[i + 1]!, u = [b.x - a.x, b.y - a.y], v = [c.x - b.x, c.y - b.y]; return Math.abs(u[0]! * v[1]! - u[1]! * v[0]!) > 1e-3 * Math.hypot(u[0]!, u[1]!) * Math.hypot(v[0]!, v[1]!); });
 const nonZero = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v !== 0;
 const positive = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v > 0;
 const SPRING_KEYS = ['kx', 'ky', 'kz', 'krx', 'kry', 'krz'] as const;
@@ -895,7 +896,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if ((s.designData?.designOptions?.seismic ?? s.designData?.rcSheets?.seismic) === true) f.add('seismicSheetDesign');
   if (values(s.groups).some((g) => {
     const d = g.data as { kind?: unknown; circulation?: { path?: unknown } } | undefined;
-    return (d?.kind === 'stair' || d?.kind === 'ramp') && Array.isArray(d.circulation?.path) && d.circulation.path.length > 2;
+    return (d?.kind === 'stair' || d?.kind === 'ramp') && Array.isArray(d.circulation?.path) && turns(d.circulation.path as { x: number; y: number }[]);
   })) f.add('turningStairs');
   if ((s.designData?.seismic as { softStoreys?: { levels?: unknown[] } } | undefined)?.softStoreys?.levels?.length) f.add('softStoreysMarked');
   const materials = new Map(values(s.materials).map((m) => [m.id, m]));

@@ -101,7 +101,7 @@
   const tabRows = (k: SheetTab) => (k === 'beam' ? rows.line.map((l) => ({ ...l, family: 'line' as const, status: lineStatus(l) })) : k === 'footing' ? footingView : TAB_FAMILIES[k].flatMap((f) => rows[f] as ListRow[])) as ListRow[];
   const all = $derived(tabRows(tab));
   const vlevels = $derived(verticalItems(rows.column, rows.wall).map((it) => (it.kind === 'row' ? storey(it.row) : storey({ family: 'pier', level: it.pier.level }))));
-  const notices = $derived(currentRcNotices(sheetsRun.rows));
+  const notices = $derived.by(() => { void modelStore.modelVersion; void modelStore.model.groups; return currentRcNotices(sheetsRun.rows); });
   const order = $derived(floorsOf(rows));
   const storey = (r: { family: StoreyFamily; level?: string }) => storeyOf(r.family, r.level, order, rows.mid);
   const levels = $derived(storeysUp(tab === 'vertical' ? vlevels : all.map(storey), order));

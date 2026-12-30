@@ -4,7 +4,7 @@ import { ptPanels, stairChecks } from './stairs-pt';
 import { fireChecks } from './fire';
 import { corbelChecks, couplingChecks, openingChecks, specialElements } from './special-elements';
 import { infillChecks, masonryWallChecks } from './masonry-infill';
-import { readMasonry } from './masonry-sheets.svelte';
+import { masonryCode, readMasonry } from './masonry-sheets.svelte';
 import { dowelChecks, hssJointChecks } from './special-connections';
 import { tubeLoadChecks } from './tube-loads';
 import type { MemoriaElement } from '../report/memoria/types';
@@ -37,7 +37,11 @@ export function particularElements(tr: Tr, n2: N2): MemoriaElement[] {
   for (const c of openingChecks()) elements.push({ id: `op-${c.entry.id}`, family: 'beam', name: `${tr('memo.el.opening')} ${c.entry.elementId}`, data: [['x', `${n2(c.entry.x)} m`], ['lo × ho', `${n2(c.entry.lo)} × ${n2(c.entry.ho)} m`]], rows: c.rows, notes: [tr('sel.note.opening')] });
   const masonry = specialElements().masonrySheet ? readMasonry() : null;
   if (masonry?.kind === 'read') for (const d of masonry.sheet.designs) elements.push({ id: `ms-${d.wall.key}`, family: 'masonry', name: d.wall.name, data: [['L × H × t', `${n2(d.wall.L)} × ${n2(d.wall.h)} × ${n2(d.wall.t)} m`]], rows: d.rows, notes: [] });
-  else for (const c of masonryWallChecks()) elements.push({ id: `ms-${c.key}`, family: 'masonry', name: c.name, data: [['L × H × t', `${n2(c.L)} × ${n2(c.H)} × ${n2(c.t)} m`]], rows: c.rows, notes: [] });
+  else {
+    // The rows of `masonryWallChecks` are INPRES-CIRSOC 103's: no stand-in for another code's sheet.
+    const awaits = masonry && masonry.kind !== 'none' && masonryCode() !== 'inpres-cirsoc-103-iii' ? tr(`masonrySheet.${masonry.kind}`) : null;
+    for (const c of masonryWallChecks()) elements.push({ id: `ms-${c.key}`, family: 'masonry', name: c.name, data: [['L × H × t', `${n2(c.L)} × ${n2(c.H)} × ${n2(c.t)} m`]], rows: awaits ? [] : c.rows, notes: [], ...(awaits ? { heldBy: [awaits] } : {}) });
+  }
   for (const c of infillChecks()) elements.push({ id: `in-${c.entry.id}`, family: 'masonry', name: `${tr('memo.el.infill')} ${c.entry.name}`, data: c.strut ? [['a', `${n2(c.strut.width)} m`]] : [], rows: c.rows, notes: [tr('sel.note.infill')] });
   for (const c of hssJointChecks()) elements.push({ id: `hj-${c.entry.id}`, family: 'connection', name: `${tr('memo.el.node')} ${c.entry.nodeId} (${c.joint ?? '—'})`, data: [], rows: c.rows, notes: [] });
   for (const c of tubeLoadChecks()) elements.push({ id: `tl-${c.entry.id}`, family: 'connection', name: `${tr('report.loadMember')} ${c.entry.elementId} — ${tr(`sel.tubeLoads.${c.entry.kind}`)}`, data: [['x', `${n2(c.entry.x)} m`]], rows: c.rows, notes: [tr('sel.note.tubeLoads')] });

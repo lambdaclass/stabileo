@@ -30,9 +30,10 @@
   let hover = $state.raw<Target | null>(null);
   const map = $derived(levelMapOf(storey, rows));
   const home = $derived(fitView(map.bounds, w, Math.max(120, h - (section ? DRAWER : 0)), map.axes.length ? 58 : 40));
-  const view2d = planGestures(() => home, () => [w, h]);
+  const view2d = planGestures(() => home, () => [w, Math.max(120, h - (section ? DRAWER : 0))]);
   const v = $derived(view2d.view);
   $effect(() => { void storey; view2d.fit(); cut = null; });
+  $effect(() => { void storey; void view; hover = null; });
 
   const face = $derived(view === 'bottomX' || view === 'bottomY' || view === 'topX' || view === 'topY' ? view : null);
   const field = $derived<MapField | null>(face ? momentField(map.slabs, face) : view === 'use' ? useField(map.slabs) : view === 'pressure' ? pressureMap(rows.footing) : null);

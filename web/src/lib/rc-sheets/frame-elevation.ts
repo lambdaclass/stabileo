@@ -47,6 +47,8 @@ export function frameLines(axes: ReadonlyArray<{ name: string; axis: 'x' | 'y'; 
 export function frameElevation(l: FrameLine, plans: ReadonlyArray<Pick<StructurePlan, 'items'>>, rows: FrameRows, nodeAt: NodeAt): FrameElevation {
   const items: FrameItem[] = [], envelopes: FrameEnvelope[] = [], levels = new Map<string, number>();
   const columns = new Map(rows.column.map((r) => [r.key, r])), walls = new Map(rows.wall.map((r) => [r.key, r])), lines = new Map(rows.line.map((r) => [r.key, r]));
+  const spansBy = new Map<number, BeamRow[]>();
+  for (const r of rows.beam) { const g = r.demand.line?.group; if (g === undefined) continue; const own = spansBy.get(g); if (own) own.push(r); else spansBy.set(g, [r]); }
   const box = (s0: number, s1: number, z0: number, z1: number): Pt[] => [[s0, z0], [s1, z0], [s1, z1], [s0, z1]];
   const base = (it: PlanItem) => ({ key: it.key, name: it.name, status: it.status, bars: it.bars });
   for (const it of plans.flatMap((p) => p.items)) {
@@ -64,7 +66,7 @@ export function frameElevation(l: FrameLine, plans: ReadonlyArray<Pick<Structure
     } else {
       const line = lines.get(it.key);
       if (!line) continue;
-      const spans = rows.beam.filter((r) => r.demand.line?.group === line.group).sort((p, q) => (p.demand.line?.index ?? 0) - (q.demand.line?.index ?? 0))
+      const spans = [...(spansBy.get(line.group) ?? [])].sort((p, q) => (p.demand.line?.index ?? 0) - (q.demand.line?.index ?? 0))
         .flatMap((r) => { const a = nodeAt(r.demand.line?.startNode ?? -1), b = nodeAt(r.demand.line?.endNode ?? -1); return a && b ? [{ a: [along(l, [a.x, a.y]), a.z] as Pt, b: [along(l, [b.x, b.y]), b.z] as Pt, h: r.h }] : []; });
       if (!spans.length || spans.length !== it.spans.length) continue;
       const mid = spans[Math.floor(spans.length / 2)]!;

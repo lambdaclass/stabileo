@@ -13,6 +13,7 @@ describe('the results change of a stair\'s half landing', () => {
     expect(has({ kind: 'stair', circulation: spec(TURN) })).toBe(true);
     expect(has({ kind: 'ramp', circulation: spec(TURN) })).toBe(true);
     expect(has({ kind: 'stair', circulation: spec(TURN.slice(0, 2)) })).toBe(false);
+    expect(has({ kind: 'stair', circulation: spec(LINE) })).toBe(false);
     expect(has({ kind: 'slab', circulation: spec(TURN) })).toBe(false);
     expect(has({ kind: 'stair' })).toBe(false);
     expect(has(undefined)).toBe(false);

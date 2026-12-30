@@ -55,7 +55,7 @@ export function designE070(w: MasonryWall, loads: WallLoads, o: MasonrySheetData
     ...(w.storey > 1 && base?.e070 ? { crack1: base.e070.crack, ...(base.e070.flexure !== undefined ? { flexure1: base.e070.flexure } : {}) } : {}),
     ...(x.column && w.columns.length >= 2 ? { columns: { n: w.columns.length, lm: longestPanel(w), ...columnLoads(w, quake.n, quake.columns), crossWalls: false, end: x.column } } : {}),
     ...(x.beam ? { beam: x.beam } : {}), ...(x.horizontal ? { horizontal: x.horizontal } : {}), ...(x.vertical ? { vertical: x.vertical } : {}),
-    freeEnds: true, out: { zuc1: z * o.u * o.c1, e: w.t + 0.02, gamma: 18, edges: confined && w.columns.length < 2 ? 2 : 4 },
+    freeEnds: true, out: { zuc1: z * o.u * o.c1, e: w.t + 0.02, gamma: 18, edges: (confined ? w.columns.length >= 2 : w.held) ? 4 : 2 },
   });
   const own = { column: !!a.column, beam: !!a.beam, horizontal: !!a.horizontal, vertical: !!a.vertical };
   const tie = (d: number, [bars, barDia]: readonly [number, number], [tieDia, s]: readonly [number, number]): E070Tie => ({ b: modelled?.b ?? w.t, d, bars, barDia, tieDia, s, ...(a.column as Partial<E070Tie> | undefined) });

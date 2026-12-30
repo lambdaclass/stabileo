@@ -49,6 +49,7 @@ function createSheetNotices() {
     reopen(notices: readonly SheetNotice[]): void {
       const back = new Set(notices.map(said));
       closed = closed.filter((x) => !back.has(x));
+      if (notices.some((n) => n.once)) keep(kept().filter((id) => !back.has(id)));
     },
     reload(): void { closed = kept(); },
   };
