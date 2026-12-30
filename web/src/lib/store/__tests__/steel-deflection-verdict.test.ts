@@ -7,6 +7,7 @@ import { deskMembers, finalReport } from '../design-desk';
 import { deflectionCheckRows } from '../memoria-inputs';
 import { profileByName, profileToSectionFull } from '../../data/steel-profiles';
 import { DEFAULT_BEAM_RULE } from '../../engine/deflection-limits';
+import { publishUnfactored } from './unfactored-fixture';
 import * as wasmSolver from '../../engine/wasm-solver';
 
 beforeAll(async () => {
@@ -38,7 +39,7 @@ function cantilever(P: number): number {
   modelStore.addNodalLoad3D(b, 0, 0, -P, 0, 0, 0, 1);
   const r = modelStore.solve3D(false, false, true);
   if (typeof r === 'string' || !r) throw new Error(String(r));
-  resultsStore.setResults3D(r as never);
+  publishUnfactored(r);
   expect(runSteelCheck()).toEqual({ checked: 1 });
   expect(verificationStore.steelMap.has(e)).toBe(true);
   return e;

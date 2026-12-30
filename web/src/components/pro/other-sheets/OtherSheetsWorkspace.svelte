@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CodeCombinationsNotice from '../CodeCombinationsNotice.svelte';
   import { t } from '../../../lib/i18n';
   import { uiStore, resultsStore } from '../../../lib/store';
   import { fullScreenWorkspace } from '../../../lib/store/fullscreen-workspace.svelte';
@@ -46,6 +47,7 @@
   </header>
   <div class="osw-body">
     <RcTestingNotice />
+    <CodeCombinationsNotice />
     {#if !solved}
       <p class="osw-note" data-testid="other-need-solve">{t('steelSheet.needSolve')}</p>
       <button type="button" class="osw-btn primary" onclick={solve} disabled={busy} data-testid="other-solve">{t('pro.solve')}</button>
