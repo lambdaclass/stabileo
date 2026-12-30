@@ -19,7 +19,7 @@
   import type { StressTensorState } from '../../lib/section/tensors';
   import { tensorRows } from '../../lib/section/tensors';
   import { t } from '../../lib/i18n';
-  import { fmt, fmtS } from './fmt';
+  import { fmt, fmtS, fmtShown } from './fmt';
   import { toQ, unitQ } from '../../lib/store/display-units.svelte';
 
   interface Props {
@@ -112,7 +112,7 @@
         </div>
         <div class="ssp-trow">
           <span class="ssp-tlabel">J<sub>2</sub></span>
-          <span class="ssp-tval">{fmt(tensors.invariants.j2 * toQ(1, 'stress') ** 2)}<span class="ssp-tunit">{squared(unitQ('stress'))}</span></span>
+          <span class="ssp-tval">{fmtShown(tensors.invariants.j2 * toQ(1, 'stress') ** 2, tensors.invariants.j2)}<span class="ssp-tunit">{squared(unitQ('stress'))}</span></span>
         </div>
         <div class="ssp-trow">
           <span class="ssp-tlabel">&sigma;<sub>{t('stress.hydrostaticSub')}</sub></span>

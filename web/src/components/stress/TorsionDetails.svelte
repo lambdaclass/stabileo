@@ -18,7 +18,7 @@
   import { computeTorsionFlow, closedVersusOpen, compareTorsionTheories } from '../../lib/engine/torsion-flow';
   import { warpingProperties, withLambda, warpingResponse } from '../../lib/engine/warping';
   import { t } from '../../lib/i18n';
-  import { fmt, fmtS } from './fmt';
+  import { fmt, fmtAs, fmtS, fmtShown } from './fmt';
   import { toQ, unitQ } from '../../lib/store/display-units.svelte';
 
   interface Props {
@@ -91,7 +91,7 @@
       </div>
       <div class="ssp-tor-row">
         <span class="ssp-tor-label">{forceSymbol('T')}</span>
-        <span class="ssp-tor-val">{fmt(toQ(Math.abs(torque), 'moment'))}<span class="ssp-tor-unit">{unitQ('moment')}</span></span>
+        <span class="ssp-tor-val">{fmtAs(Math.abs(torque), 'moment')}<span class="ssp-tor-unit">{unitQ('moment')}</span></span>
       </div>
       <div class="ssp-tor-row ssp-tor-peak">
         <span class="ssp-tor-label">&tau;<sub>max</sub></span>
@@ -100,7 +100,7 @@
       <div class="ssp-tor-row">
         <span class="ssp-tor-label">J</span>
         <!-- In cm⁴, the unit every profile table uses. -->
-        <span class="ssp-tor-val">{fmt(toQ(flow.j, 'sectionInertia'))}<span class="ssp-tor-unit">{unitQ('sectionInertia')}</span></span>
+        <span class="ssp-tor-val">{fmtAs(flow.j, 'sectionInertia')}<span class="ssp-tor-unit">{unitQ('sectionInertia')}</span></span>
       </div>
 
       <p class="ssp-tor-note">{t(`${flow.labelKey}Note`)}</p>
@@ -156,7 +156,7 @@
           <div class="ssp-tor-row">
             <span class="ssp-tor-label">C<sub>w</sub></span>
             <span class="ssp-tor-val">
-              {fmt(warp.cw * toQ(1, 'sectionDim') ** 6)}<span class="ssp-tor-unit">{unitQ('sectionDim')}⁶</span>
+              {fmtShown(warp.cw * toQ(1, 'sectionDim') ** 6, warp.cw * 1e12)}<span class="ssp-tor-unit">{unitQ('sectionDim')}⁶</span>
               {#if warp.fidelity === 'thinWall'}
                 <span class="ssp-tor-approx" title={t('warp.thinWallHelp')}>≈</span>
               {/if}
@@ -165,7 +165,7 @@
           {#if warp.lambda}
             <div class="ssp-tor-row">
               <span class="ssp-tor-label">&lambda; = &radic;(EC<sub>w</sub>/GJ)</span>
-              <span class="ssp-tor-val">{fmt(toQ(warp.lambda, 'length'))}<span class="ssp-tor-unit">{unitQ('length')}</span></span>
+              <span class="ssp-tor-val">{fmtAs(warp.lambda, 'length')}<span class="ssp-tor-unit">{unitQ('length')}</span></span>
             </div>
             <div class="ssp-tor-row">
               <span class="ssp-tor-label">L / &lambda;</span>

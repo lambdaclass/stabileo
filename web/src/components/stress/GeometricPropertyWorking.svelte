@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fineUnit, toFine, toQ, unitQ } from '../../lib/store/display-units.svelte';
+  import { fineUnit, unitQ } from '../../lib/store/display-units.svelte';
   /**
    * The centroid and the shear centre, worked out rather than asserted.
    *
@@ -21,7 +21,7 @@
   import type { ResolvedSection } from '../../lib/engine/section-stress';
   import { centroidWorking, shearCentreWorking } from '../../lib/engine/section-teaching';
   import { t, tp } from '../../lib/i18n';
-  import { fmt } from './fmt';
+  import { fmt, fmtAs, fmtPoint } from './fmt';
 
   interface Props {
     showCentroidWork: boolean;
@@ -41,9 +41,9 @@
   const work = $derived(resolved ? centroidWorking(resolved) : null);
   const sc = $derived(resolved ? shearCentreWorking(resolved) : null);
 
-  const mm = (v: number) => fmt(toFine(v), 1);
-  const cm2 = (v: number) => fmt(toQ(v, 'sectionArea'), 2);
-  const cm3 = (v: number) => fmt(toQ(v, 'sectionModulus'), 1);
+  const mm = (v: number) => fmtPoint(v);
+  const cm2 = (v: number) => fmtAs(v, 'sectionArea', 2);
+  const cm3 = (v: number) => fmtAs(v, 'sectionModulus');
 </script>
 
 <!-- ── Centroid ─────────────────────────────────────────────── -->

@@ -1,5 +1,6 @@
 // Shared formatting helpers for stress analysis components
-import { toQ } from '../../lib/store/display-units.svelte';
+import { toFine, toQ } from '../../lib/store/display-units.svelte';
+import { toDisplay, type Quantity } from '../../lib/utils/units';
 
 /** Compact number formatting for MPa values */
 export function fmt(v: number, decimals = 1): string {
@@ -10,19 +11,20 @@ export function fmt(v: number, decimals = 1): string {
   return v.toPrecision(3);
 }
 
-/** A stress given in MPa, in the project's units, no unit. What counts as nothing is decided in MPa, whatever it is read in. */
-export function fmtS(mpa: number, decimals = 1): string {
-  if (Math.abs(mpa) < 0.01) return '0';
-  const v = toQ(mpa, 'stress');
-  return Math.abs(v) < 0.01 ? v.toPrecision(3) : fmt(v, decimals);
+/** `shown` as `fmt` writes it. `asSI` is the same value in the SI system, where what counts as nothing is decided: 5 kN is not «0» for being 0.005 MN. */
+export function fmtShown(shown: number, asSI: number, decimals = 1): string {
+  if (Math.abs(asSI) < 0.01) return '0';
+  return Math.abs(shown) < 0.01 ? String(Number(shown.toPrecision(3))) : fmt(shown, decimals);
 }
 
-/** Format force value with sign prefix */
-export function fmtForce(v: number): string {
-  const sign = v < 0 ? '-' : '';
-  const abs = Math.abs(v);
-  return sign + fmt(abs);
-}
+/** A value of the model in the project's units, no unit. */
+export const fmtAs = (v: number, q: Quantity, decimals = 1): string => fmtShown(toQ(v, q), toDisplay(v, q, 'SI'), decimals);
+
+/** A stress given in MPa. */
+export const fmtS = (mpa: number, decimals = 1): string => fmtAs(mpa, 'stress', decimals);
+
+/** A coordinate on the section, given in metres, in millimetres or inches. */
+export const fmtPoint = (m: number, decimals = 1): string => fmtShown(toFine(m), m * 1000, decimals);
 
 /** Point-in-convex-polygon test (for central core boundary check) */
 export function isPointInConvexPolygon(
