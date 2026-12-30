@@ -55,7 +55,7 @@
   import { beyondSelection, footprintOf, reachesBeyond } from '../lib/ai/flow/footprint';
   import { replayPart } from '../lib/ai/flow/replay-scope';
   import { nextSteps, type StepId } from '../lib/ai/flow/next-step';
-  import { modelKey, reviewedAfterLoad } from '../lib/ai/flow/reviewed';
+  import { modelKey, reviewedAfterLoad, reviewKey } from '../lib/ai/flow/reviewed';
   import { reviewFlow } from '../lib/ai/flow/review-flow';
   import type { ReviewNow } from '../lib/ai/flow/review-run';
   import { hasStructure, snapshotErrors } from '../lib/ai/flow/snapshot-checks';
@@ -1397,7 +1397,7 @@
               <CompareCard rows={msg.comparison} progress={msg.comparisonNow ?? ''} done={!chat.comparing || msg.recommended !== undefined} recommended={msg.recommended ?? -1} taken={msg.taken ?? -1} hypotheses={msg.hypotheses ?? []} busy={now.modelBusy || !!chat.pendingDraft} onTake={(k) => takeCompared(i, k)} />
             {/if}
             {#if msg.review}
-              <SeniorReviewCard review={msg.review} changed={!!msg.reviewedOn && msg.reviewedOn !== modelKey(chat)} onReadAi={msg.aiReview === undefined && msg.reviewId !== undefined && msg.reviewId === chat.reviewed?.id && !chat.busy ? () => void flow.readWithAi(msg) : undefined} />
+              <SeniorReviewCard review={msg.review} changed={!!msg.reviewedOn && msg.reviewedOn !== reviewKey(chat)} onReadAi={msg.aiReview === undefined && msg.reviewId !== undefined && msg.reviewId === chat.reviewed?.id && !chat.busy ? () => void flow.readWithAi(msg) : undefined} />
             {/if}
             {#if msg.aiReview !== undefined}
               <AiReviewCard review={msg.aiReview} checks={msg.review && msg.review !== 'running' ? msg.review.items : []} error={msg.aiReviewError} busy={chat.busy} onRerun={() => void flow.readWithAi(msg)} />
