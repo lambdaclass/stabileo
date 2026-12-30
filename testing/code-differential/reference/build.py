@@ -47,14 +47,14 @@ CHECKS = {
     'journeys': ['whole-route', 'after-a-refusal', 'after-the-plan'],
 }
 QUANTITY_CHECK = {
-    'flexure.strong.capacity': 'flexure.strong-axis', 'shear.strong.capacity': 'shear', 'flexure.capacity': 'beam.flexure', 'flexure.verdict': 'beam.flexure',
+    'flexure.strong.capacity': 'flexure.strong-axis', 'flexure.weak.capacity': 'flexure.weak-axis', 'shear.strong.capacity': 'shear', 'flexure.capacity': 'beam.flexure', 'flexure.verdict': 'beam.flexure',
     'flexure.depth': 'beam.effective-depth', 'shear.capacity': 'beam.shear', 'shear.verdict': 'beam.shear', 'pm.moment-capacity': 'column.axial-flexure',
     'slab.capacity': 'slab.flexure', 'slab.verdict': 'slab.flexure', 'slab.face-verdict': 'slab.flexure', 'dead.total': 'dead', 'live.offices': 'live.table', 'live.total': 'live.table',
     'wind.velocity-pressure': 'wind.velocity-pressure', 'wind.resultant-x': 'wind.distribution', 'wind.senses': 'wind.senses', 'seismic.weight': 'seismic.weight', 'seismic.base-shear': 'seismic.base-shear',
-    'seismic.coefficient': 'seismic.base-shear', 'combinations.strength': 'combinations.strength', 'loads.family': 'country-default',
+    'seismic.coefficient': 'seismic.base-shear', 'seismic.top-level-share': 'seismic.distribution', 'combinations.strength': 'combinations.strength', 'loads.family': 'country-default',
 }
 GROUP_CHECK = {
-    'compression': 'compression.weak-axis', 'compression.strong': 'compression.strong-axis', 'missing-data': None, 'invalid': None, 'shear.verdict': 'shear',
+    'compression': 'compression.weak-axis', 'compression.strong': 'compression.strong-axis', 'slenderness': 'slenderness-limits', 'missing-data': None, 'invalid': None, 'shear.verdict': 'shear',
     'column.cap': 'column.axial-cap', 'column.pm': 'column.axial-flexure', 'country': 'country-default', 'absent-role': 'absent-role', 'manual-role': 'manual-role',
     'whole-route': 'whole-route', 'after-a-refusal': 'after-a-refusal', 'after-the-plan': 'after-the-plan',
 }
@@ -165,6 +165,27 @@ def steel_cases(seed=None, count=0):
                                               supports='pinned both axes, torsion held at one end', K=1.0, fabrication='rolled'),
                                   hypotheses=['weak axis braced at the quarter points by declaration; the strong axis buckles over the whole length', 'the braces hold the weak axis only: twist is free over the whole length', 'axial load only', 'stocky enough for the unbraced analysis model to stay below its own weak-axis Euler load'],
                                   load=dict(N_kN=-round(factor * cap, 4)), expect=expect, required=['compression']))
+        for name, length, fy in (('IPE 300', 4.0, 275), ('HEB 200', 4.0, 275)):
+            s = sections.section(name)
+            m = steel.member(code, s, float(fy), length=length * 1000)
+            if 'flexure.weak' not in m:
+                continue
+            q = 0.5 * m['flexure.weak'] * 8 / length ** 2
+            cases.append(dict(area='steel', code=code, tier='fast', seed=None, id='steel/beam-weak-axis/%s-L%g-fy%d/%s' % (name.replace(' ', ''), length, fy, code), group='beam.weak',
+                              inputs=dict(profile=name, dimensions_mm=s_dims(name), length_m=length, fy_MPa=fy, fu_MPa=round(fy * 1.4), E_MPa=200000, nu=0.3,
+                                          supports='simply supported about both axes, fork ends', K=1.0, fabrication='rolled'),
+                              hypotheses=['uniform load across the web: bending about the weak axis, which does not buckle laterally'],
+                              load=dict(qy_kN_m=round(q, 6)),
+                              expect=[row('flexure.weak.capacity', 'resistance', 'kN·m', m['flexure.weak'], 'steel.section', steel.clause(code, 'weak'), src),
+                                      row('flexure.weak.demand', 'demand', 'kN·m', q * length ** 2 / 8, 'load.resultant', 'statics', 'statics')], required=['flexure.weak']))
+        if code == 'cirsoc301-2018':
+            s = sections.section('IPE 160')
+            for label, length in (('below', 3.5), ('above', 4.0)):
+                cases.append(dict(area='steel', code=code, tier='fast', seed=None, id='steel/slenderness-limit/IPE160-L%g/%s/%s' % (length, label, code), group='slenderness',
+                                  inputs=dict(profile='IPE 160', dimensions_mm=s_dims('IPE 160'), length_m=length, fy_MPa=275, fu_MPa=385, E_MPa=200000, nu=0.3,
+                                              supports='pinned both axes, torsion held at one end', K=1.0, fabrication='rolled'),
+                                  hypotheses=['a light axial load on a strut of kL/r = %.0f about its weak axis' % (length * 1000 / s['iz'])],
+                                  load=dict(N_kN=-5.0), expect=[verdict('member.verdict', 'ok' if label == 'below' else 'not-ok', 'E.2 (kL/r ≤ 200)', src)], required=['slenderness']))
         s = sections.section('IPE 300')
         m = steel.member(code, s, 355.0, length=2500.0)
         if not m.get('_class4') and m['compression'] > 1000.0:
@@ -376,7 +397,11 @@ def load_cases():
         if family in loads.WIND_RESULTANT:
             w = loads.WIND_RESULTANT[family]
             expect.append(row('wind.resultant-x', 'action', 'kN', w['value'](), 'load.resultant', w['clause'], w['source'], note='on the 6 m by 9 m face'))
-        if family in loads.SEISMIC_EXTRA:
+        if family in loads.DISTRIBUTION and lo is not None:
+            ds = loads.DISTRIBUTION[family]
+            expect.append(row('seismic.top-level-share', 'neutral', '-', loads.top_share(ds['live'], lo, ds['exponent']), 'load.resultant', ds['clause'], ds['source'],
+                              note='share of the base shear applied at the top level; every level an office floor'))
+        if family in loads.SEISMIC_EXTRA and 'only' not in loads.SEISMIC_EXTRA[family]:
             sm = loads.SEISMIC_EXTRA[family]
             c = sm['c']()
             expect.append(row('seismic.coefficient', 'action', '-', c, 'load.resultant', sm['clause'], sm['source']))
@@ -398,7 +423,9 @@ def load_cases():
             cases.append(dict(area='loads', code=family, tier='fast', seed=None, id='loads/building-3x6x3-by-width/%s' % family, group='building.after-refusal',
                               inputs=dict(building=loads.BUILDING, site=site, gravity='width', tributary_width_m=1.5),
                               hypotheses=['the same building with 1,5 m of tributary width on each of the four edge beams of a floor (4 × 6 m × 1,5 m = 36 m²): the stretch after the refusal of the panel plan, run on its own'],
-                              load={}, expect=[e for e in expect if e['quantity'] in ('combinations.strength', 'live.total', 'dead.total', 'wind.senses')], required=['combinations']))
+                              load={}, expect=[e for e in expect if e['quantity'] in ('combinations.strength', 'live.total', 'dead.total', 'wind.senses')]
+                              + [row('seismic.coefficient', 'action', '-', sm['c'](), 'load.resultant', sm['clause'], sm['source'])
+                                 for fam, sm in loads.SEISMIC_EXTRA.items() if fam == family and sm.get('only')], required=['combinations']))
         cases.append(dict(area='loads', code=family, tier='fast', seed=None, id='loads/missing-site-data/%s' % family, group='missing-data',
                           inputs=dict(building=loads.BUILDING, site={}), hypotheses=['no site data given for wind or seismic'],
                           load={}, expect=[dict(quantity='plan.outcome', kind='verdict', value='not-ready', clause='-', source='statics')], required=['refusal']))

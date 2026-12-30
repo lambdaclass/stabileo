@@ -172,7 +172,7 @@ def member(code, s, fy, e=200000.0, nu=0.3, length=4000.0, c1=1.0, cb=1.0, hollo
                 mn = lrfd99_ltb(s, fy, e, g, length, cb)
             out['flexure.strong'] = f['phi_b'] * mn / 1e6
             out['flexure.strong.braced'] = f['phi_b'] * fy * s['Wply'] / 1e6
-            out['flexure.weak'] = f['phi_b'] * min(fy * s['Wplz'], 1.6 * fy * s['Welz']) / 1e6
+            out['flexure.weak'] = f['phi_b'] * min(fy * s['Wplz'], (1.5 if f.get('lrfd99') else 1.6) * fy * s['Welz']) / 1e6
             out['_lp'], out['_lr'] = lp, lr
             h_clear = s['h'] - 2 * s['tf'] - 2 * s['r']
             rolled_stocky = h_clear / s['tw'] <= 2.24 * math.sqrt(e / fy)

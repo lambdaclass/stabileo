@@ -11,6 +11,7 @@ const ROLE: Array<[RegExp, string]> = [
   [/(^|\.)compression$|check\.steel\.E\.[34]$/, 'compression'],
   [/flexureStrong$|check\.steel\.F\.2$/, 'flexure.strong'],
   [/flexureWeak$|check\.steel\.F\.6$/, 'flexure.weak'],
+  [/slenderness$|check\.steel\.E\.2$/, 'slenderness'],
   [/(^|\.)shear$|check\.steel\.G\.2$/, 'shear.strong'],
   [/(^|\.)tension$|check\.steel\.D\.2$/, 'tension'],
 ];
@@ -39,6 +40,7 @@ function runOne(code: string, c: BankCase): Observed | { error: string } {
   modelStore.updateElement(e, { steelLoadHeight: 'web', ...(input.weak_axis_unbraced_m ? { bracing: { Ly: input.weak_axis_unbraced_m } } : {}) } as never);
   if (c.load.N_kN) modelStore.addNodalLoad3D(b, c.load.N_kN, 0, 0, 0, 0, 0, 1);
   if (c.load.qz_kN_m) modelStore.addDistributedLoad3D(e, 0, 0, -c.load.qz_kN_m, -c.load.qz_kN_m, undefined, undefined, 1);
+  if (c.load.qy_kN_m) modelStore.addDistributedLoad3D(e, -c.load.qy_kN_m, -c.load.qy_kN_m, 0, 0, undefined, undefined, 1);
   modelStore.model.combinations = [];
   modelStore.addCombination('U1', [{ caseId: 1, factor: 1 }]);
   modelStore.setAnalysis({ perCombination: 'pdelta' } as never);

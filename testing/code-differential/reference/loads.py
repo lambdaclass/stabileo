@@ -70,7 +70,25 @@ WIND_RESULTANT = {
 SEISMIC_EXTRA = {
     'eurocode': dict(source='en-1998-1', clause='3.2.2.5, 4.3.3.2.2, 4.2.4 (ψE = φ·ψ2, φ = 1,0 roof and 0,8 storeys)',
                      weight=lambda occ: DEAD_FLOORS + SELF_WEIGHT + 0.3 * (1.0 + 0.8 + 0.8) * occ * FLOOR_AREA, c=lambda: 0.25 * 1.2 * 2.5 / 3 * 0.85),
+    'cirsoc': dict(source='inpres-cirsoc-103-2018', clause='3.5.1 (3.2), Tabla 3.1 (zona 3, sitio SC: Ca = 0,29·Na, Na = 1), 6.2 (6.3), Tabla 5.1 (R = 7)', weight=None, c=lambda: 2.5 * 0.29 * 1.0 / 7,
+                   only='loads/building-3x6x3-by-width/cirsoc'),
     'vietnam': dict(source='tcvn-9386', clause='3.2.2.5, 4.3.3.2.2 (as EN 1998-1; ground C, S = 1,15, q = 3)', weight=None, c=lambda: 0.1 * 1.15 * 2.5 / 3 * 0.85),
+}
+
+LEVEL_DEAD = [FLOOR_AREA * BUILDING['dead_kPa'] + 4 * 6 * 0.09 * 25 + metres * 0.09 * 25 for metres in (12, 12, 6)]
+LEVEL_HEIGHT = [3.0, 6.0, 9.0]
+
+
+def top_share(live_fraction, occupancy_kpa, exponent):
+    weights = [w + live_fraction * occupancy_kpa * FLOOR_AREA for w in LEVEL_DEAD]
+    moments = [w * h ** exponent for w, h in zip(weights, LEVEL_HEIGHT)]
+    return moments[-1] / sum(moments)
+
+
+DISTRIBUTION = {
+    'us': dict(source='asce-7-22', clause='12.8.3 (k = 1 for T ≤ 0,5 s)', live=0.0, exponent=1),
+    'india': dict(source='is-1893-1-2016', clause='7.6.3 (Qi ∝ Wi·hi²)', live=0.25, exponent=2),
+    'peru': dict(source='e-030', clause='28.3 (k = 1 for T ≤ 0,5 s)', live=0.25, exponent=1),
 }
 
 COMBINATIONS = {
@@ -94,6 +112,15 @@ COMBINATIONS = {
     'colombia': dict(source='nsr-10-c', clause='C.9.2.1 (C.9-1 a C.9-7)', required=[
         {'D': 1.4}, {'D': 1.2, 'L': 1.6}, {'D': 1.2, 'W': [1.6, 1.3], 'L': [1.0, 0.5]}, {'D': 0.9, 'W': [1.6, 1.3]},
         {'D': 1.2, 'E': 1.0, 'L': [1.0, 0.5]}, {'D': 0.9, 'E': 1.0}]),
+    'ecuador': dict(source='nec-se-cg', clause='3.4.3', required=[
+        {'D': 1.4}, {'D': 1.2, 'L': 1.6}, {'D': 1.2, 'W': 1.0, 'L': [1.0, 0.5]}, {'D': 0.9, 'W': 1.0}, {'D': 1.2, 'E': 1.0, 'L': [1.0, 0.5]}, {'D': 0.9, 'E': 1.0}]),
+    'bangladesh': dict(source='bnbc-2020-loads', clause='2.7.3.1; 2.5.13 (E = Eh ± Ev, Ev = 0,50·ah·D, ah = (2/3)·Z·S = 0,2147)', required=[
+        {'D': 1.4}, {'D': 1.2, 'L': 1.6}, {'D': 1.2, 'W': 1.6, 'L': [1.0, 0.5]}, {'D': 0.9, 'W': 1.6},
+        {'D': 1.2 + 0.5 * 2 / 3 * 0.28 * 1.15, 'E': 1.0, 'L': [1.0, 0.5]}, {'D': 0.9 - 0.5 * 2 / 3 * 0.28 * 1.15, 'E': 1.0}]),
+    'pakistan': dict(source='bcp-2021', clause='ASCE 7-16 2.3.1, 2.3.6 (SDS = 0,8)', required=[
+        {'D': 1.4}, {'D': 1.2, 'L': 1.6}, {'D': 1.2, 'W': 1.0, 'L': [1.0, 0.5]}, {'D': 0.9, 'W': 1.0}, {'D': 1.36, 'E': 1.0, 'L': [1.0, 0.5]}, {'D': 0.74, 'E': 1.0}]),
+    'indonesia': dict(source='sni-1727-2020', clause='2.3.1, 2.3.6 (SDS = 0,7333)', required=[
+        {'D': 1.4}, {'D': 1.2, 'L': 1.6}, {'D': 1.2, 'W': 1.0, 'L': [1.0, 0.5]}, {'D': 0.9, 'W': 1.0}, {'D': 1.2 + 0.2 * 2 / 3 * 1.1, 'E': 1.0, 'L': [1.0, 0.5]}, {'D': 0.9 - 0.2 * 2 / 3 * 1.1, 'E': 1.0}]),
     'brazil': dict(source='nbr-8681', clause='5.1.3, Tabelas 1, 4 e 6', required=[
         {'D': 1.4, 'L': 1.4, 'W': 0.84}, {'D': 1.4, 'W': 1.4, 'L': 0.98}, {'D': 1.0, 'W': 1.4}]),
     'mexico': dict(source='ntc-criterios-2023', clause='2.3, 3.4, Tabla 6.1.1 (oficinas: Wa/Wm = 0,72)', required=[

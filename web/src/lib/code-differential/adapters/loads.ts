@@ -105,11 +105,24 @@ export function runLoads(c: BankCase): Observed | { error: string } {
       return out;
     });
     const weight = factor(p, 'seismicWeight'), shear = factor(p, 'baseShear');
+    const quake = p.cases.findIndex((k, i) => k.type === 'E' && Math.abs(cases[i]!.x) > 1e-6);
+    const z = (id: number) => input.model.nodes.get(id)!.z ?? 0;
+    const top = Math.max(...[...input.model.nodes.values()].map((n) => n.z ?? 0));
+    const lateral = quake < 0 ? [] : [
+      ...p.nodal.filter((q) => (q.caseIndex ?? p.cases.findIndex((k) => k.type === q.caseType)) === quake).map((q) => ({ z: z(q.nodeId), fx: q.fx })),
+      ...p.distributed.filter((d) => (d.caseIndex ?? p.cases.findIndex((k) => k.type === d.caseType)) === quake).map((d) => {
+        const e = input.model.elements.get(d.elementId)!, a = input.model.nodes.get(e.nodeI)!, b = input.model.nodes.get(e.nodeJ)!;
+        const L = (d.b ?? Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0))) - (d.a ?? 0);
+        return { z: ((a.z ?? 0) + (b.z ?? 0)) / 2, fx: (((d.qX ?? 0) + (d.qXJ ?? d.qX ?? 0)) / 2) * L };
+      }),
+    ];
+    const total = lateral.reduce((s2, q) => s2 + q.fx, 0);
     return {
       'plan.outcome': p.outcome === 'READY' ? 'ready' : 'not-ready', 'plan.blocked': p.blockedKeys.map((b) => b.key).join(', ') || null,
       'dead.total': sum(['D']), 'live.total': sum(['L']), 'live.offices': factor(p, 'occupancy'),
       'wind.velocity-pressure': factor(p, 'windQh'), 'wind.resultant-x': wind.length ? Math.max(...wind.map((k) => Math.abs(k.x))) : null, 'seismic.weight': weight, 'seismic.base-shear': shear,
       'seismic.coefficient': weight && shear ? shear / weight : null,
+      'seismic.top-level-share': Math.abs(total) > 1e-9 ? lateral.filter((q) => Math.abs(q.z - top) < 1e-6).reduce((s2, q) => s2 + q.fx, 0) / total : null,
       'combinations.strength': strength,
       'wind.senses': wind.length === 0 ? null : senses.every(Boolean) ? 'both senses of both axes' : `x+ ${senses[0]}, x− ${senses[1]}, y+ ${senses[2]}, y− ${senses[3]}`,
     };
