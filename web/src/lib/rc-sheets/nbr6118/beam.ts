@@ -199,7 +199,7 @@ export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | un
     family: 'beam', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, demand: d,
     req: { bottom: asked.bottom, top: asked.top, bottomAt: gPos.s, topAt: gNeg.s, stirrupPerLeg: e.perLegRequired, legs: e.legs, sMax: e.sMax, al: Math.max(e.torsion.tor.asl, e.side?.area ?? 0), torsionNeglected: !e.torsion.tor.design, tuDesign: e.torsion.tor.tdDesign, twist: { none: 0, full: e.torsion.tor.tdFull }, bySection: asked.bySection, ...(compTop > 0 || compBottom > 0 ? { compression: { top: compTop, bottom: compBottom } } : {}) },
     proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, flexure: e.flex, verifications,
-    combos: comboTable(d, c, t, a, topReq > 0, fmt),
+    wide: (['bottom', 'top'] as const).flatMap((face) => { const x = e.crack[face]; return x && x.wk > e.crack.limit + 1e-6 ? [{ face, x: x.x0 }] : []; }),
     combos: comboTable(d, c, t, a, topReq > 0, fmt),
     status: allOk ? (generous ? 'warn' : 'ok') : 'fail', generous, steps,
   };
