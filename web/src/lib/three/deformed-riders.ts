@@ -47,7 +47,6 @@ export class Riders {
   }
 
   add(root: THREE.Object3D): void {
-    root.updateMatrixWorld(true);
     const parts: Array<{ base: Numbers; arrows?: boolean; write: Moved['write'] }> = [];
     root.traverse((o) => {
       if (o instanceof THREE.InstancedMesh) {
@@ -86,21 +85,29 @@ export class Riders {
     }
   }
 
-  /** A mesh that hangs between points of the structure, each vertex moved by its two in their shares. */
-  addBetween(mesh: THREE.Mesh, between: (p: Pt) => { from: Pt; to: Pt; share: number }): void {
+  /** The members something here stands on. */
+  lineIds(): Set<number> {
+    const out = new Set<number>();
+    for (const m of this.moved) for (const a of m.anchors) if (a?.kind === 'line') out.add(this.lines[a.i]!.id);
+    return out;
+  }
+
+  /** A mesh that hangs between points of the structure, each vertex moved by its two in their shares: with nothing `within` reach of the second, by the first alone. */
+  addBetween(mesh: THREE.Mesh, between: (p: Pt) => { from: Pt; to: Pt; share: number; within?: number }): void {
     const p = mesh.geometry.getAttribute('position') as THREE.BufferAttribute, base = Float32Array.from(p.array), n = base.length / 3;
     const anchors: Array<Anchor | null> = [], known = new Map<string, number>(), stand = new Float64Array(base.length);
-    const anchor = (q: Pt) => {
+    const anchor = (q: Pt, within?: number) => {
       const k = `${q.x.toFixed(4)},${q.y.toFixed(4)},${q.z.toFixed(4)}`;
       let i = known.get(k);
-      if (i === undefined) known.set(k, (i = anchors.push(this.index.nearest(q)) - 1));
+      if (i === undefined) known.set(k, (i = anchors.push(this.index.nearest(q, within)) - 1));
       return i;
     };
     for (let i = 0; i < n; i++) {
       const b = between({ x: base[i * 3]!, y: base[i * 3 + 1]!, z: base[i * 3 + 2]! });
-      stand[i * 3] = anchor(b.from); stand[i * 3 + 1] = anchor(b.to); stand[i * 3 + 2] = b.share;
+      const from = anchor(b.from, b.within), to = anchor(b.to, b.within);
+      stand[i * 3] = from; stand[i * 3 + 1] = anchors[to] ? to : from; stand[i * 3 + 2] = b.share;
     }
-    this.moved.push({ base, at: new Float32Array(base.length), disp: new Float32Array(base.length), anchors, between: stand, write: (at) => { (p.array as Float32Array).set(at); p.needsUpdate = true; mesh.geometry.computeVertexNormals(); } });
+    this.moved.push({ base, at: new Float32Array(base.length), disp: new Float32Array(base.length), anchors, between: stand, write: (at) => { (p.array as Float32Array).set(at); p.needsUpdate = true; } });
   }
 
   /** Both ends of an arrow move with the one that touches the structure. */

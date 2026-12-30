@@ -38,6 +38,8 @@ export interface SlabDetailSpec {
 /** A stair or ramp as built: its flights, its landings with their top at their level, its waist. */
 export interface StairDetailSpec {
   id?: number;
+  /** Every group it is made of, when PRO keeps its flights and landings apart. */
+  parts?: readonly number[];
   flights: Array<{ a: P2; b: P2; zA: number; zB: number; kind: 'stairs' | 'ramp'; risers?: number }>;
   landings: Array<{ z: number; parts: P2[][] }>;
   width: number;
@@ -318,14 +320,15 @@ type P3 = { x: number; y: number; z: number };
 
 /** One slab, stair part or wall of the building's detail, as triangles and lines in place. */
 export interface DetailPiece {
-  id: number | undefined;
+  /** The groups it draws. */
+  of: readonly number[];
   triangles: number[];
   lines: number[];
   color: number;
   /** Nothing in the analysis model carries it: it is a load, drawn see-through. */
   load: boolean;
-  /** For a load, the two points of the structure it stands between at `p`, and the second one's share. */
-  between?: (p: P3) => { from: P3; to: P3; share: number };
+  /** For a load, the two points it stands between at `p`, the second one's share, and how near, m, the structure must be to one of them to be what holds it. */
+  between?: (p: P3) => { from: P3; to: P3; share: number; within?: number };
 }
 
 function flightSolid(s: Soup, f0: StairDetailSpec['flights'][number], st: StairDetailSpec): DetailPiece['between'] | null {
@@ -341,16 +344,21 @@ function flightSolid(s: Soup, f0: StairDetailSpec['flights'][number], st: StairD
   return (p) => ({ from: { ...f.a, z: f.zA }, to: { ...f.b, z: f.zB }, share: Math.min(1, Math.max(0, ((p.x - f.a.x) * u.x + (p.y - f.a.y) * u.y) / L)) });
 }
 
+/** From a wall's foot or head to the axis of what holds it there, m, at most: a deep beam's whole depth. */
+const WALL_REACH = 1;
+
+const only = (id: number | undefined): readonly number[] => (id === undefined ? [] : [id]);
+
 /** Everything `buildBuildingDetail` draws, piece by piece. */
 export function detailPieces(slabs: readonly SlabDetailSpec[], stairs: readonly StairDetailSpec[], walls: readonly WallDetailSpec[] = []): DetailPiece[] {
   const out: DetailPiece[] = [];
   for (const s of slabs) {
     const soup = new Soup(), lines: number[] = [];
     slabDetail(s, soup, lines);
-    out.push({ id: s.id, triangles: soup.pos, lines, color: s.color ?? CONCRETE(), load: false });
+    out.push({ of: only(s.id), triangles: soup.pos, lines, color: s.color ?? CONCRETE(), load: false });
   }
   for (const st of stairs) {
-    const base = { id: st.id, lines: [], color: st.color ?? CONCRETE(), load: !!st.asLoads };
+    const base = { of: st.parts ?? only(st.id), lines: [], color: st.color ?? CONCRETE(), load: !!st.asLoads };
     for (const f of st.flights) {
       const soup = new Soup(), between = flightSolid(soup, f, st);
       if (between) out.push({ ...base, triangles: soup.pos, between });
@@ -367,8 +375,8 @@ export function detailPieces(slabs: readonly SlabDetailSpec[], stairs: readonly 
     const soup = new Soup(), n = { x: -(w.b.y - w.a.y) / L * w.thickness / 2, y: (w.b.x - w.a.x) / L * w.thickness / 2 };
     slabOf(soup, [{ x: w.a.x - n.x, y: w.a.y - n.y }, { x: w.b.x - n.x, y: w.b.y - n.y }, { x: w.b.x + n.x, y: w.b.y + n.y }, { x: w.a.x + n.x, y: w.a.y + n.y }], w.z0, w.z1);
     out.push({
-      id: w.id, triangles: soup.pos, lines: [], color: w.color ?? CONCRETE(), load: true,
-      between: (p) => ({ from: { x: p.x, y: p.y, z: w.z0 }, to: { x: p.x, y: p.y, z: w.z1 }, share: Math.min(1, Math.max(0, (p.z - w.z0) / Math.max(1e-9, w.z1 - w.z0))) }),
+      of: only(w.id), triangles: soup.pos, lines: [], color: w.color ?? CONCRETE(), load: true,
+      between: (p) => ({ within: WALL_REACH, from: { x: p.x, y: p.y, z: w.z0 }, to: { x: p.x, y: p.y, z: w.z1 }, share: Math.min(1, Math.max(0, (p.z - w.z0) / Math.max(1e-9, w.z1 - w.z0))) }),
     });
   }
   return out;

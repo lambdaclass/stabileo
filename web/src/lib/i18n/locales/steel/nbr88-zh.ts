@@ -48,6 +48,7 @@ export default nbr88Texts({
   swayLarge: "大侧移:u₂/u₁ = {r},超过 1.40;刚度取 80 %,且每个组合都加假想力。规范要求严格分析,或由设计人判断采用本分析。",
   stabUsed: "校核采用这些内力。",
   stabNone: "校核采用当前分析,不含 4.10.7 的假想力。",
+  stabUnstable: "有荷载组合没有二阶平衡（NBR 8800，4.10）：没有可用于验算的内力。",
   crippling: '柱腹板压跛',
   webBuckling: '柱腹板受压屈曲',
   baseFriction: '底板下的摩擦',

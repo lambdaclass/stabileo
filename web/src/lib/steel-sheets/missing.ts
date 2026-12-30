@@ -9,6 +9,7 @@ import type { EngineMessage } from '../codes/message';
 const JOINT = /refuse\.(endsMissing|endRefused|netSection|noConnection)$/;
 const ANGLE = /refuse\.(e5Condition|e6Spacing|e6Connector)$/;
 const FIRST_ORDER = /refuse\.firstOrderMoments$/;
+const STABILITY = /^direct\.unstable$/;
 /** A joint refused for what the member is (a cold-formed or drawn section), which no declared joint changes. */
 const OUT_OF_SCOPE = /refuse\.(coldFormed|drawn|builtUp|builtUpPart|noShape|shape)$/;
 
@@ -20,11 +21,12 @@ function keys(m: EngineMessage | undefined, out: string[]): void {
 
 export interface MissingData { joints: number; angles: number; firstOrder: number }
 
-/** Why a member the sheet holds back is not read: second-order moments to confirm, project data to declare, a member the checks do not cover, or another reason. */
-export function pendingKind(m: { reasons: readonly EngineMessage[]; rows: ReadonlyArray<{ status: string; derivationMessages?: readonly EngineMessage[] }> }): 'secondOrder' | 'data' | 'scope' | 'other' {
+/** Why a member the sheet holds back is not read: a structure without second-order equilibrium, second-order moments to confirm, project data to declare, a member the checks do not cover, or another reason. */
+export function pendingKind(m: { reasons: readonly EngineMessage[]; rows: ReadonlyArray<{ status: string; derivationMessages?: readonly EngineMessage[] }> }): 'stability' | 'secondOrder' | 'data' | 'scope' | 'other' {
   const ks: string[] = [];
   for (const r of m.reasons) keys(r, ks);
   for (const r of m.rows) if (r.status === 'unsupported' || r.status === 'notVerified') for (const d of r.derivationMessages ?? []) keys(d, ks);
+  if (ks.some((k) => STABILITY.test(k))) return 'stability';
   if (ks.some((k) => OUT_OF_SCOPE.test(k))) return 'scope';
   if (ks.some((k) => JOINT.test(k) || ANGLE.test(k))) return 'data';
   if (ks.some((k) => FIRST_ORDER.test(k))) return 'secondOrder';

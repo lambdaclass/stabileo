@@ -14,7 +14,7 @@ import type { DeformScale } from '../three/deform-materials';
 import { DeformedMembers, type MemberSolid } from '../three/deformed-members';
 import { DeformedRide, type RidingDrawings } from './deformed-ride';
 import { DeformedShells, type ShellDetail, type ShellSolid } from '../three/deformed-shells';
-import { asBuiltRibElements, asBuiltShellKeys, asBuiltShown, buildingDetailSpecs } from './building-detail';
+import { asBuiltRibElements, asBuiltShellKeys, asBuiltShown, buildingDetailSpecs, detailColour } from './building-detail';
 import { drawnStairSteps } from './stair-steps-sync';
 import { BUILDING_DETAIL, detailPieces, type DetailPiece } from '../three/slab-detail';
 import { buildingView } from '../store/building-view.svelte';
@@ -66,11 +66,11 @@ export class DeformedSolids {
   private readonly hidden = new Set<THREE.Object3D>();
   private readonly ribs: ReadonlySet<number>;
   private pieces: DetailPiece[] = [];
-  private readonly tones = new Map<number, THREE.Color>();
+  private last: { field: DeformedField; disp: Map<number, Displacement3D>; forces: Map<number, ElementForces3D>; known: Map<number, MemberStations | null> } | null = null;
   private readonly faded = new Map<THREE.Material, BaseLook & { to: number }>();
 
   static key(projected: boolean): string {
-    return `${uiStore.renderMode3D}|${uiStore.planView3D}|${modelStore.modelVersion}|${viewVisibility.version}|${viewCategories.hiddenKey}|${deformedView.exact}|${projected}|${buildingView.stairs}`;
+    return `${uiStore.analysisMode}|${uiStore.renderMode3D}|${uiStore.planView3D}|${modelStore.modelVersion}|${viewVisibility.version}|${viewCategories.hiddenKey}|${deformedView.exact}|${projected}|${buildingView.stairs}`;
   }
 
   constructor(private readonly rest: RestScene, private readonly nodes: ReadonlyMap<number, { x: number; y: number; z?: number }>, field: DeformedField, readonly key: string, private readonly surfaceColor: () => number, private readonly projected = false) {
@@ -82,7 +82,7 @@ export class DeformedSolids {
     }
     if (this.volumes && !viewCategories.isHidden('members')) this.buildMembers(field);
     this.buildShells(field);
-    this.ride = new DeformedRide((this.volumes && rest.riding) || (() => ({ drawn: [], placed: [] })), (id) => this.at(id), (f) => this.motion(visibleElements().values(), f), this.pieces.filter((p) => p.load));
+    this.ride = new DeformedRide((this.volumes && rest.riding) || (() => ({ drawn: [], placed: [] })), (id) => this.at(id), (ids, f) => this.motion([...ids].map((id) => modelStore.elements.get(id)!), f), this.pieces.filter((p) => p.load));
     if (this.ride.group.children.length) this.group.add(this.ride.group);
     this.ride.move(field);
     this.hideRest();
@@ -98,22 +98,29 @@ export class DeformedSolids {
     return n ? { x: n.x, y: n.y, z: n.z ?? 0 } : null;
   }
 
+  /** How these members move, each worked out once for a field: the volumes and what stands on them ask for the same ones. */
   private motion(elements: Iterable<Element>, field: DeformedField): Map<number, MemberStations> {
-    const disp = new Map(field.displacements.map((d) => [d.nodeId, d]));
-    const forces = new Map(field.forces.map((f) => [f.elementId, f]));
-    const out = new Map<number, MemberStations>();
+    if (this.last?.field !== field) {
+      this.last = { field, disp: new Map(field.displacements.map((d) => [d.nodeId, d])), forces: new Map(field.forces.map((f) => [f.elementId, f])), known: new Map() };
+    }
+    const { known } = this.last, out = new Map<number, MemberStations>();
     for (const e of elements) {
-      const nodeI = this.at(e.nodeI), nodeJ = this.at(e.nodeJ), dispI = disp.get(e.nodeI), dispJ = disp.get(e.nodeJ);
-      if (!nodeI || !nodeJ || !dispI || !dispJ) continue;
-      const section = modelStore.sections.get(e.sectionId), f = forces.get(e.id);
-      const ends = this.projected ? { pI: nodeI, pJ: nodeJ, dI: dispI, dJ: dispJ } : movedMemberEnds(e, nodeI, nodeJ, dispI, dispJ, section?.rotation);
-      const s = memberStations(e, {
-        nodeI: ends.pI, nodeJ: ends.pJ, dispI: ends.dI, dispJ: ends.dJ, quick: !deformedView.exact, roll: (e.rollAngle ?? 0) + (section?.rotation ?? 0),
-        ...(f ? { forces: f, ei: eiOf(modelStore.materials.get(e.materialId), section, modelStore.analysis, solveStiffnessFactors(modelStore.model, e.id)) } : {}),
-      });
+      if (!known.has(e.id)) known.set(e.id, this.stationsOf(e, this.last.disp, this.last.forces.get(e.id)));
+      const s = known.get(e.id);
       if (s) out.set(e.id, s);
     }
     return out;
+  }
+
+  private stationsOf(e: Element, disp: ReadonlyMap<number, Displacement3D>, f: ElementForces3D | undefined): MemberStations | null {
+    const nodeI = this.at(e.nodeI), nodeJ = this.at(e.nodeJ), dispI = disp.get(e.nodeI), dispJ = disp.get(e.nodeJ);
+    if (!nodeI || !nodeJ || !dispI || !dispJ) return null;
+    const section = modelStore.sections.get(e.sectionId);
+    const ends = this.projected ? { pI: nodeI, pJ: nodeJ, dI: dispI, dJ: dispJ } : movedMemberEnds(e, nodeI, nodeJ, dispI, dispJ, section?.rotation);
+    return memberStations(e, {
+      nodeI: ends.pI, nodeJ: ends.pJ, dispI: ends.dI, dispJ: ends.dJ, quick: !deformedView.exact, roll: (e.rollAngle ?? 0) + (section?.rotation ?? 0),
+      ...(f ? { forces: f, ei: eiOf(modelStore.materials.get(e.materialId), section, modelStore.analysis, solveStiffnessFactors(modelStore.model, e.id)) } : {}),
+    });
   }
 
   private buildMembers(field: DeformedField): void {
@@ -156,7 +163,7 @@ export class DeformedSolids {
       solids.push({
         key, ...(hidden || covered.has(key) ? { bare: true } : {}), nodes: s.nodes, corners: corners as Pt[], thickness: s.thickness,
         ...(offset ? { offset } : {}),
-        ...(this.volumes && group?.userData.asBuilt === 'net' ? { net: face!.geometry } : {}),
+        ...(this.volumes && face && group?.userData.asBuilt === 'net' ? { net: face.geometry } : {}),
         color: this.volumes ? () => colorOf(faceOf(this.rest.shellGroups.get(key))) ?? colorOf(face) ?? surface : () => surface.setHex(this.surfaceColor()),
       });
     };
@@ -173,14 +180,10 @@ export class DeformedSolids {
   /** The slabs' and stairs' drawings as built, and the steps over the flights, on the shells that carry them. */
   private details(shellsHidden: boolean): ShellDetail[] {
     const out: ShellDetail[] = [];
-    this.tone();
     for (const p of this.pieces) {
-      if (p.load || p.id === undefined) continue;
-      const m = modelStore.model.groups.get(p.id)?.members, own = p.color;
-      out.push({
-        triangles: p.triangles, segments: p.lines, on: [...(m?.quads ?? []).map((q) => `q${q}`), ...(m?.plates ?? []).map((q) => `p${q}`)],
-        color: () => this.tones.get(p.id!) ?? new THREE.Color(own),
-      });
+      if (p.load) continue;
+      const on = p.of.flatMap((id) => { const m = modelStore.model.groups.get(id)?.members; return [...(m?.quads ?? []).map((q) => `q${q}`), ...(m?.plates ?? []).map((q) => `p${q}`)]; });
+      out.push({ triangles: p.triangles, segments: p.lines, on, color: () => this.toneOf(p.of) ?? new THREE.Color(p.color) });
     }
     if (shellsHidden) return out;
     for (const [plate, g] of this.steps()) {
@@ -198,11 +201,9 @@ export class DeformedSolids {
     return parent ? drawnStairSteps(parent) : new Map();
   }
 
-  private tone(): void {
-    if (!this.pieces.length) return;
-    const d = buildingDetailSpecs(asBuiltShown());
-    this.tones.clear();
-    for (const s of [...d.slabs, ...d.stairs, ...d.walls]) if (s.id !== undefined && s.color !== undefined) this.tones.set(s.id, new THREE.Color(s.color));
+  private toneOf(groups: readonly number[]): THREE.Color | undefined {
+    const c = untrack(() => detailColour(groups));
+    return c === undefined ? undefined : new THREE.Color(c);
   }
 
   /** The same volumes moved by another field: another combination, another mode, the next instant. */
@@ -213,8 +214,7 @@ export class DeformedSolids {
   }
 
   recolor(): void {
-    untrack(() => this.tone());
-    this.ride.recolor((id) => this.tones.get(id));
+    this.ride.recolor((of) => this.toneOf(of));
     this.members?.recolor();
     this.shells?.recolor();
   }

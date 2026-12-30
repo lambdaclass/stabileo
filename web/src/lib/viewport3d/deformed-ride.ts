@@ -24,37 +24,40 @@ export class DeformedRide {
   readonly group = new THREE.Group();
   private riders: Riders | null = null;
   private on: THREE.Object3D[] = [];
+  private lines: ReadonlySet<number> = new Set();
   private field: DeformedField = { displacements: [], forces: [] };
   private scale = 0;
   private taken = false;
-  private readonly meshes: Array<{ id: number | undefined; own: THREE.Color; mesh: THREE.Mesh; between: NonNullable<DetailPiece['between']> }> = [];
+  private readonly meshes: Array<{ of: readonly number[]; own: THREE.Color; mesh: THREE.Mesh; between: NonNullable<DetailPiece['between']> }> = [];
 
   constructor(
     private readonly riding: () => RidingDrawings,
     private readonly nodeAt: (id: number) => Pt | null,
-    private readonly motion: (f: DeformedField) => ReadonlyMap<number, MemberStations>,
+    private readonly motion: (ids: ReadonlySet<number>, f: DeformedField) => ReadonlyMap<number, MemberStations>,
     loads: readonly DetailPiece[],
   ) {
     for (const p of loads) {
       const own = new THREE.Color(p.color), geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(alongCut(p.triangles), 3));
-      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: own, roughness: 0.85, side: THREE.DoubleSide, transparent: true, opacity: 0.3, depthWrite: false }));
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: own, roughness: 0.85, side: THREE.DoubleSide, flatShading: true, transparent: true, opacity: 0.3, depthWrite: false }));
       mesh.frustumCulled = false;
       mesh.raycast = () => {};
       this.group.add(mesh);
-      this.meshes.push({ id: p.id, own, mesh, between: p.between ?? ((q) => ({ from: q, to: q, share: 0 })) });
+      this.meshes.push({ of: p.of, own, mesh, between: p.between ?? ((q) => ({ from: q, to: q, share: 0 })) });
     }
   }
 
   /** Take up the drawings there are now, if they were drawn again since. */
   follow(): void {
     const { drawn, placed } = this.riding();
-    const now = [...drawn.filter((o): o is THREE.Object3D => !!o && o.children.length > 0), ...placed];
+    const roots = drawn.filter((o): o is THREE.Object3D => !!o && o.children.length > 0);
+    const now = [...roots.flatMap((o) => [o, ...o.children]), ...placed];
     if (this.taken && now.length === this.on.length && now.every((o, i) => o === this.on[i])) return;
     this.riders?.release();
     this.taken = true;
     this.on = now;
     this.riders = null;
+    this.lines = new Set();
     if (!now.length && !this.meshes.length) return;
     const shells: ShellPatch[] = [], lines: RiderLine[] = [];
     for (const s of [...visibleQuads().values(), ...visiblePlates().values()]) {
@@ -66,23 +69,23 @@ export class DeformedRide {
       if (a && b) lines.push({ id: e.id, a, b });
     }
     this.riders = new Riders(shells, lines, deformedView.exact);
-    const whole = new Set(placed);
-    for (const o of now) if (!whole.has(o)) this.riders.add(o);
+    for (const o of roots) this.riders.add(o);
     this.riders.addPlaced(placed);
     for (const m of this.meshes) this.riders.addBetween(m.mesh, m.between);
-    this.riders.move(this.field.displacements, this.motion(this.field));
+    this.lines = this.riders.lineIds();
+    this.move(this.field);
     this.riders.to(this.scale);
   }
 
   move(field: DeformedField): void {
     this.field = field;
-    this.riders?.move(field.displacements, this.motion(field));
+    this.riders?.move(field.displacements, this.motion(this.lines, field));
   }
 
   to(scale: number): void { this.scale = scale; this.riders?.to(scale); }
 
-  recolor(tone: (id: number) => THREE.Color | undefined): void {
-    for (const { id, own, mesh } of this.meshes) (mesh.material as THREE.MeshStandardMaterial).color.copy((id === undefined ? undefined : tone(id)) ?? own);
+  recolor(tone: (of: readonly number[]) => THREE.Color | undefined): void {
+    for (const { of, own, mesh } of this.meshes) (mesh.material as THREE.MeshStandardMaterial).color.copy(tone(of) ?? own);
   }
 
   dispose(): void {
