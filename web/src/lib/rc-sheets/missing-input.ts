@@ -28,8 +28,8 @@ interface Checked {
 }
 
 /** A face can lack its moment with every case solved: a cantilever's strip reads one face, and a member on the ground reads none. */
-function crackNeed({ service, serviceOff, serviceRefusal }: Serviceable = {}): string {
-  if (serviceOff || serviceRefusal) return CRACK_NO_SERVICE;
+function crackNeed({ service, serviceOff }: Serviceable = {}): string {
+  if (serviceOff) return CRACK_NO_SERVICE;
   const unsolved = service && [service, ...(service.alternatives ?? [])].find((s) => s.unsolved);
   if (service && !unsolved) return CRACK_NO_SERVICE;
   return unsolved?.names.roof ? 'rcSheets.status.needsRoofService' : 'rcSheets.status.needsCases';
