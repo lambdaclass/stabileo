@@ -110,9 +110,9 @@
   /* ── H1 · estados de familia ─────────────────────────────────────── */
   .fam-state {
     margin: 8px 0; padding: 8px 10px; border-radius: 4px;
-    background: var(--st-surface); border-left: 2px solid var(--st-hair-strong);
+    background: var(--st-surface); border-left: 1px solid var(--st-hair-strong);
   }
-  .fam-state[data-state='error'], .fam-state[data-state='refused'] { border-left-color: var(--st-danger); }
+  .fam-state[data-state='error'], .fam-state[data-state='refused'] { background: var(--st-danger-bg); }
   /*
      Provisional is violet, not amber.
      It was `--st-warn` here while `ProvisionalBanner`, `RebarStatusPanel` and the 3-D scene
@@ -120,8 +120,8 @@
      either. `--st-provisional` is that same violet, held equal to Three.js by value in
      `shared-status-tokens.test.ts`.
   */
-  .fam-state[data-state='provisional'] { border-left-color: var(--st-provisional); }
-  .fam-state[data-state='designed'] { border-left-color: var(--st-ok); }
+  .fam-state[data-state='provisional'] { background: var(--st-provisional-bg); }
+  .fam-state[data-state='designed'] { background: color-mix(in srgb, var(--st-ok) 10%, transparent); }
   .fam-state-head { margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
   .fam-state-why { font-size: 0.68rem; line-height: 1.45; color: var(--st-text-2); }
   /* Glifo + palabra: el estado se lee con el color quitado. */

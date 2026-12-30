@@ -295,28 +295,27 @@
     happens when one is used as a text ground — 3.69 against AA's 4.5. The row also carried
     `--st-text` and a monospace id at `--st-text-3`, which on that blue is worse still.
 
-    So the same form the provisional row directly above uses: `-bg` tint plus a 2 px rule in the
-    plain hue on the leading edge. One shape for "this row is in a state", two hues for which
-    state, and a row that is BOTH pinned and provisional keeps both — the violet rule, because
-    provisional is the more urgent fact and wins the edge, and the blue tint underneath it.
+    So the same form the provisional row directly above uses, its `-bg` tint: one shape for "this
+    row is in a state", two hues for which. A row that is both takes the violet, the more urgent
+    fact; its lock button still says it is pinned.
   */
   ul.barlist > li.locked {
     background: var(--st-pinned-bg);
-    border-left: 2px solid var(--st-blue);
     padding-left: 0.35rem;
+    border-radius: var(--st-radius);
   }
   /*
     The violet is `--st-provisional`, and it is the SAME violet the 3-D view paints provisional
     steel with and the workspace banner borders itself with. One colour, one meaning — a fourth
     shade for the same fact is how a reader learns to distrust all of them.
 
-    A tint plus a rule rather than an opaque fill, for the reason the `.superseded` chip in
+    A tint rather than an opaque fill, for the reason the `.superseded` chip in
     `DetailingWorkflow` records: `--st-text` on an opaque accent measures under AA at this size.
   */
   ul.barlist > li.provisional {
     background: var(--st-provisional-bg);
-    border-left: 2px solid var(--st-provisional);
     padding-left: 0.35rem;
+    border-radius: var(--st-radius);
   }
 
   /* The mark leads: same weight as the rest of the row, first in reading order. */

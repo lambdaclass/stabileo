@@ -5,6 +5,7 @@
   without an amount and counted as missing.
 -->
 <script lang="ts">
+  import InfoTip from '../../../InfoTip.svelte';
   import { t, tp, i18n } from '../../../../lib/i18n';
   import {
     activeBase, budgetSettings, currentBudget, describeItem, downloadBudgetBc3, downloadBudgetCsv, downloadBudgetXlsx,
@@ -45,7 +46,7 @@
 </script>
 
 <div class="sf" data-testid="budget-editor">
-  <p class="muted">{t('bud.ui.lead')}</p>
+  <h4 class="pk-title">{t('desk.tab.budget')}<InfoTip text={t('bud.ui.lead')} /></h4>
 
   <details class="sf-sec" bind:open={basesOpen} data-testid="budget-bases">
     <summary>{t('bud.ui.bases')} <span class="muted">· {base ? `${base.name} (${base.location}, ${base.currency})` : t('bud.ui.noBase')}</span></summary>

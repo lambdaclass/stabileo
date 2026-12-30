@@ -13,6 +13,9 @@
  *   YZ: y→horizontal, z→vertical
  */
 
+import { isPlaneRoller } from '../model/support-types';
+import { asPlaneSupport, spaceSupportInPlane } from './plane-support';
+
 export const DRAW_PLANES = ['xy', 'xz', 'yz'] as const;
 export type DrawPlane = typeof DRAW_PLANES[number];
 
@@ -189,7 +192,7 @@ export interface SimplifiedModel {
   };
 }
 
-export type SimplifiedResult = { ok: true; model: SimplifiedModel } | { ok: false; error: string };
+export type SimplifiedResult = { ok: true; model: SimplifiedModel } | { ok: false; error: string; node?: number };
 
 /**
  * The builder's one failure, as a named constant: the store maps it onto an
@@ -198,6 +201,9 @@ export type SimplifiedResult = { ok: true; model: SimplifiedModel } | { ok: fals
  */
 export const PROJECTION_COLLAPSE_ERROR =
   'All elements collapse or are duplicates in this projection. Use 3D mode.';
+
+/** A support no 2D support can say in the plane; `node` names where. */
+export const PROJECTION_SUPPORT_ERROR = 'A support has no 2D equivalent in this plane. Use 3D mode.';
 
 const MERGE_TOL = 1e-4;
 
@@ -359,30 +365,31 @@ export function buildSimplified2DModel(
   }
 
   // 4. Resolve supports — map to merged nodes, remap 3D types to 2D
-  const sup3dTo2d: Record<string, string> = {
-    'fixed3d': 'fixed', 'pinned3d': 'pinned', 'spring3d': 'spring',
-    'rollerXZ': 'rollerX', 'rollerXY': 'rollerX', 'rollerYZ': 'rollerX',
-    'custom3d': 'pinned',
-  };
   const outSupports = new Map<number, { id: number; nodeId: number; type: string; [k: string]: unknown }>();
   // Every entry is set with its merged node (below), so the node id is part of the type.
   const supByMergedNode = new Map<number, { id: number; nodeId: number; type: string; [k: string]: unknown }>();
 
   for (const s of supports) {
     const mergedId = mergeMap.get(s.nodeId) ?? s.nodeId;
-    const type2d = sup3dTo2d[s.type] ?? s.type;
+    const kind = spaceSupportInPlane(plane, s);
+    if (kind === null) return { ok: false, error: PROJECTION_SUPPORT_ERROR, node: s.nodeId };
+    if (kind === 'none') continue;
+    const type2d = kind ?? (s.type === 'spring3d' ? 'spring' : s.type);
+    const held = kind ? asPlaneSupport(s, kind) : s;
     const existing = supByMergedNode.get(mergedId);
     if (existing) {
       // Multiple supports merge to same node: check compatibility
       if (existing.type !== type2d) {
         // Take the most restrictive: fixed > pinned > roller
         const rank: Record<string, number> = { 'fixed': 3, 'pinned': 2, 'rollerX': 1, 'rollerY': 1, 'rollerZ': 1, 'spring': 1 };
-        if ((rank[type2d] ?? 0) > (rank[existing.type] ?? 0)) {
-          supByMergedNode.set(mergedId, { ...s, nodeId: mergedId, type: type2d });
+        if (isPlaneRoller(type2d) && isPlaneRoller(existing.type)) {
+          supByMergedNode.set(mergedId, { ...existing, ...held, nodeId: mergedId, type: 'pinned' });
+        } else if ((rank[type2d] ?? 0) > (rank[existing.type] ?? 0)) {
+          supByMergedNode.set(mergedId, { ...held, nodeId: mergedId, type: type2d });
         }
       }
     } else {
-      supByMergedNode.set(mergedId, { ...s, nodeId: mergedId, type: type2d });
+      supByMergedNode.set(mergedId, { ...held, nodeId: mergedId, type: type2d });
     }
   }
   let supId = 1;

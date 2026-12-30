@@ -23,14 +23,12 @@ describe('#2670 a single slab panel exports only the bars that serve it', () => 
     expect(own.size).toBeGreaterThan(0);
     expect(plan.packages.some((p) => !own.has(p.mark))).toBe(true);
     expect([...scheduled(ds)].sort()).toEqual([...own].sort());
-    for (const m of labelled(ds)) expect(own.has(m)).toBe(true);
-    const topOwn = plan.packages.filter((p) => p.layer === 'top' && own.has(p.mark)).map((p) => p.mark);
-    expect([...labelled(ds)].sort()).toEqual(topOwn.sort());
+    expect([...labelled(ds)].sort()).toEqual([...own].sort());
   });
 
   it('the whole level still draws and schedules every package', () => {
     const ds = drawings({ families: ['slab'], levels: null });
     expect([...scheduled(ds)].sort()).toEqual(plan.packages.map((p) => p.mark).sort());
-    expect([...labelled(ds)].sort()).toEqual(plan.packages.filter((p) => p.layer === 'top').map((p) => p.mark).sort());
+    expect([...labelled(ds)].sort()).toEqual(plan.packages.map((p) => p.mark).sort());
   });
 });

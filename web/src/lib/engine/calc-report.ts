@@ -1,3 +1,4 @@
+import { forceSymbol } from '../i18n/force-symbols';
 import { resultComponents } from '../axes/result-components';
 /**
  * Basic Structural Calc-Book Report Generator
@@ -533,7 +534,7 @@ function buildForcesSection(data: CalcReportData, num = '5'): string {
     // Per-element table
     h.push(`<h2>${num}.2 ${t('calcReport.endForces')}</h2>`);
     const condensed = forces.length > 40;
-    h.push(`<table style="font-size:7.5pt"><tr><th>${t('table.elemLabel')}</th><th>${t('tables.end')}</th><th>N (${uf})</th><th>Vy (${uf})</th><th>Vz (${uf})</th><th>Mx (${um})</th><th>My (${um})</th><th>Mz (${um})</th></tr>`);
+    h.push(`<table style="font-size:7.5pt"><tr><th>${t('table.elemLabel')}</th><th>${t('tables.end')}</th>${['N', 'Vy', 'Vz'].map((s) => `<th>${forceSymbol(s)} (${uf})</th>`).join('')}<th>Mx (${um})</th><th>My (${um})</th><th>Mz (${um})</th></tr>`);
     const showForces = condensed ? forces.slice(0, 30) : forces;
     for (const ef of showForces) {
       h.push(`<tr><td rowspan="2">${ef.elementId}</td><td>I</td><td class="num">${F(ef.nStart)}</td><td class="num">${F(ef.vyStart)}</td><td class="num">${F(ef.vzStart)}</td><td class="num">${M(ef.mxStart)}</td><td class="num">${M(ef.myStart)}</td><td class="num">${M(ef.mzStart)}</td></tr>`);

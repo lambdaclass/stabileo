@@ -1,7 +1,7 @@
 /**
  * A column's fixed point: the point of its section that stays put up the building while the
  * section changes, by which it is set out on site. It is the centre, the middle of a face or a
- * corner, read in the section's own axes (b along its first, h along its second), standing on the
+ * corner, read in the section's own axes (its depth h along the first, along global X with no turn, and its width b along the second), standing on the
  * column's axis in every storey, so a smaller section above keeps that face or corner where it was. A circle marks the centre, a half circle a
  * face, a quarter circle a corner.
  */
@@ -10,7 +10,7 @@ import type { PlanColumnItem, Pt, StructurePlan } from './structure-plan';
 import type { FixedPointKind } from '../model/stored-placement';
 export { FIXED_POINT_KINDS, fixedPointsOf, type FixedPointKind } from '../model/stored-placement';
 
-/** Which side of the section's centre the point stands on, along b and along h. */
+/** Which side of the section's centre the point stands on, along h and along b. */
 export function fixedSigns(k: FixedPointKind): [number, number] {
   const sx = k.includes('px') ? 1 : k.includes('nx') ? -1 : 0, sy = k.includes('py') ? 1 : k.includes('ny') ? -1 : 0;
   return [sx, sy];
@@ -25,7 +25,7 @@ const turn = (v: Pt, deg: number): Pt => { const r = (deg * Math.PI) / 180, c = 
 
 /** The point in plan of a section `b` × `h` centred at `at` and turned `rotDeg`, m. */
 export const fixedPointOf = (at: Pt, rotDeg: number, b: number, h: number, k: FixedPointKind): Pt => {
-  const [sx, sy] = fixedSigns(k), o = turn([(sx * b) / 2, (sy * h) / 2], rotDeg);
+  const [sx, sy] = fixedSigns(k), o = turn([(sx * h) / 2, (sy * b) / 2], rotDeg);
   return [at[0] + o[0], at[1] + o[1]];
 };
 
@@ -43,7 +43,7 @@ export function withFixedPoints(plans: readonly StructurePlan[], _levels: readon
     items: p.items.map((it) => {
       if (it.kind !== 'column') return it;
       const stack = stackKey(it.at), kind = kindOf(stack);
-      const [sx, sy] = fixedSigns(kind), o = turn([(sx * it.b) / 2, (sy * it.h) / 2], it.rotDeg);
+      const [sx, sy] = fixedSigns(kind), o = turn([(sx * it.h) / 2, (sy * it.b) / 2], it.rotDeg);
       const centre: Pt = [it.at[0] - o[0], it.at[1] - o[1]], d: Pt = [-o[0], -o[1]];
       const move = (q: Pt): Pt => [q[0] + d[0], q[1] + d[1]];
       return { ...it, outline: it.outline.map(move), rebars: it.rebars.map((b) => ({ ...b, at: move(b.at) })), fixed: { kind, stack, at: it.at, rotDeg: it.rotDeg, centre, shift: Math.hypot(d[0], d[1]) } };

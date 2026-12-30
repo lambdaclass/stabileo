@@ -83,7 +83,7 @@ export interface AtlasRow {
   equivalent?: boolean;
   /** Its best depth is over the transportable one asked for. */
   tooDeep: boolean;
-  source: 'atlas-v0' | 'atlas-v1';
+  source: 'atlas-v1' | 'atlas-v1-302';
 }
 
 export type AtlasAnswer =
@@ -113,7 +113,7 @@ function rowOf(t: AtlasTable, r: Row, maxDepthM?: number): AtlasRow {
     typology: t.typologies[r[1]] as AtlasTypology, spanM: r[2], liveKnM2: r[3], deflection: scenario.deflection,
     spanOverDepth: r[4], band: [r[5], r[6]], panels: r[7], kgM2: r[8], depthM: r[14],
     profiles: { topChord: p(r[10])!, bottomChord: p(r[11])!, web: p(r[12])!, post: p(r[13]) },
-    scenario, interpolated: false, tooDeep: maxDepthM !== undefined && r[14] > maxDepthM + 1e-9, source: r[16] ? 'atlas-v1' : 'atlas-v0',
+    scenario, interpolated: false, tooDeep: maxDepthM !== undefined && r[14] > maxDepthM + 1e-9, source: r[16] ? 'atlas-v1-302' : 'atlas-v1',
   };
 }
 

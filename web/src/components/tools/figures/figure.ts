@@ -19,12 +19,3 @@ export type Figure = {
 export function peakOf(points: readonly [number, number][]): [number, number] {
   return points.reduce<[number, number]>((best, p) => (Math.abs(p[1]) > Math.abs(best[1]) ? p : best), points[0] ?? [0, 0]);
 }
-
-export function chartFigure(key: string, title: string, unit: string, points: [number, number][], along = { symbol: 'x', unit: 'm' }): Figure {
-  const at = peakOf(points);
-  return {
-    key, title, unit,
-    peak: { value: Math.abs(at[1]), unit, label: 'max', at },
-    chart: { series: [{ name: title, color: 'var(--lp-accent)', points }], xLabel: `${along.symbol} (${along.unit})`, yLabel: unit ? `${title} (${unit})` : title, along },
-  };
-}

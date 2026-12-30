@@ -5,6 +5,7 @@
   and the order to stress it.
 -->
 <script lang="ts">
+  import InfoTip from '../../../InfoTip.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import { ptData, ptPanels, setPtPanel, setTendonSystem, stressingPlan } from '../../../../lib/store/stairs-pt';
   import type { TendonLayout, TendonSystem } from '../../../../lib/engine/design/slabs/post-tensioned';
@@ -57,7 +58,7 @@
 </script>
 
 <div class="sf" data-testid="pt-editor">
-  <p class="muted">{t('pt.ui.lead')}</p>
+  <h4 class="pk-title">{t('desk.tab.pt')}<InfoTip text={t('pt.ui.lead')} /></h4>
 
   <details class="sf-sec" open={!pd.system} data-testid="pt-system">
     <summary>{t('pt.ui.system')} <span class="muted">· {pd.system ? tp('pt.ui.systemSummary', { fpu: pd.system.fpu, aps: pd.system.aps, j: pd.system.jackRatio }) : t('pt.ui.systemNone')}</span></summary>
@@ -104,9 +105,8 @@
   </details>
 
   <details class="sf-sec" data-testid="pt-order">
-    <summary>{t('pt.ui.order')} <span class="muted">· {tp('sfl.count', { n: plan.length })}</span></summary>
+    <summary>{t('pt.ui.order')}<InfoTip text={t('pt.ui.orderNote')} /> <span class="muted">· {tp('sfl.count', { n: plan.length })}</span></summary>
     {#each plan as s (s.key + s.dir)}<p class="muted">{s.name} · {s.dir}: {s.order.join(' → ')}</p>{/each}
-    <p class="muted">{t('pt.ui.orderNote')}</p>
   </details>
 </div>
 

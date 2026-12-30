@@ -6,11 +6,11 @@
    * largest tension and the largest compression on the cross-section (`engine/member-stresses.ts`).
    * Sorted by the largest magnitude, narrowed to the selection if wanted, exportable.
    */
-  import { memberSectionAt } from '../../lib/section/variable';
   import { modelStore, resultsStore, uiStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
-    import { toCsv } from '../../lib/engine/result-tables';
-  import { sectionStressModel, memberStationStresses, type StationStress, type SectionStressModel } from '../../lib/engine/member-stresses';
+  import { toCsv } from '../../lib/engine/result-tables';
+  import { memberStationStresses, type StationStress } from '../../lib/engine/member-stresses';
+  import { memberStressReader } from '../../lib/engine/member-stress-reader';
 
   const ROW_CAP = 2000;
   let stations = $state(5);
@@ -19,26 +19,18 @@
   const rows = $derived.by(() => {
     const r = resultsStore.results3D;
     if (!r) return [];
-    const models = new Map<number, SectionStressModel | null>();
+    const read = memberStressReader(modelStore.sections);
     const sel = onlySelection ? uiStore.selectedElements : null;
     const out: StationStress[] = [];
     for (const ef of r.elementForces) {
       if (sel && !sel.has(ef.elementId)) continue;
       const e = modelStore.elements.get(ef.elementId);
       if (!e) continue;
-      if (e.variableSection) {
-        // Each station with the section it has there.
-        out.push(...memberStationStresses(ef, (t: number) => { const s = memberSectionAt(modelStore.sections, e, t); return s ? sectionStressModel(s as never) : null; }, stations));
-        continue;
-      }
-      if (!models.has(e.sectionId)) {
-        const s = modelStore.sections.get(e.sectionId);
-        models.set(e.sectionId, s ? sectionStressModel(s as never) : null);
-      }
-      const m = models.get(e.sectionId);
+      const m = read(e);
       if (m) out.push(...memberStationStresses(ef, m, stations));
     }
-    return out.sort((a, b) => Math.max(Math.abs(b.sigmaMax), Math.abs(b.sigmaMin)) - Math.max(Math.abs(a.sigmaMax), Math.abs(a.sigmaMin)));
+    const size = (s: StationStress) => (s.basis === 'none' ? Infinity : Math.max(Math.abs(s.sigmaMax), Math.abs(s.sigmaMin)));
+    return out.sort((a, b) => (size(a) === size(b) ? 0 : size(b) - size(a)));
   });
   const unread = $derived.by(() => {
     const r = resultsStore.results3D;
@@ -50,7 +42,7 @@
   const fmt = (v: number) => (Math.abs(v) < 5e-4 ? '0' : v.toFixed(2));
   function csv() {
     void downloadResultText(toCsv([t('pro.elemLabel'), 'x (m)', `${t('mstress.tension')} (MPa)`, `${t('mstress.compression')} (MPa)`, t('mstress.basis')],
-      rows.map((r) => [r.elementId, r.x, r.sigmaMax, r.sigmaMin, r.basis])), 'member-stresses.csv', 'text/csv;charset=utf-8');
+      rows.map((r) => [r.elementId, r.x, ...(r.basis === 'none' ? ['', ''] : [r.sigmaMax, r.sigmaMin]), r.basis])), 'member-stresses.csv', 'text/csv;charset=utf-8');
   }
   function pick(id: number) { uiStore.selectMode = 'elements'; uiStore.selectElement(id, false); }
 </script>
@@ -67,11 +59,11 @@
     <thead><tr><th>{t('pro.elemLabel')}<InfoTip text={t('mstress.note')} /></th><th>x (m)</th><th>{t('mstress.tension')} (MPa)</th><th>{t('mstress.compression')} (MPa)</th></tr></thead>
     <tbody>
       {#each rows.slice(0, ROW_CAP) as r, i (i)}
-        <tr onclick={() => pick(r.elementId)} style="cursor:pointer" title={r.basis === 'bounds' ? t('mstress.boundsHint') : undefined}>
+        <tr onclick={() => pick(r.elementId)} style="cursor:pointer" title={r.basis === 'bounds' ? t('mstress.boundsHint') : r.basis === 'none' ? t('mstress.noOutline') : undefined}>
           <td class="col-id">{r.elementId}{r.basis === 'bounds' ? ' *' : ''}</td>
           <td class="col-num">{r.x.toFixed(2)}</td>
-          <td class="col-num ms-t">{fmt(Math.max(0, r.sigmaMax))}</td>
-          <td class="col-num ms-c">{fmt(Math.min(0, r.sigmaMin))}</td>
+          <td class="col-num ms-t">{r.basis === 'none' ? '—' : fmt(Math.max(0, r.sigmaMax))}</td>
+          <td class="col-num ms-c">{r.basis === 'none' ? '—' : fmt(Math.min(0, r.sigmaMin))}</td>
         </tr>
       {/each}
     </tbody>
@@ -84,5 +76,5 @@
   .ms-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0 6px; font-size: 0.62rem; color: var(--st-text-2); }
   .ms-bar label { display: inline-flex; gap: 4px; align-items: center; }
   .ms-csv { margin-left: auto; min-height: 22px; padding: 0.1rem 0.5rem; font-size: 0.62rem; }
-  .ms-note { margin: 4px 0; font-size: 0.6rem; color: var(--st-text-3); }
+  .ms-note { margin: 4px 0; font-size: 0.62rem; color: var(--st-text-3); }
 </style>

@@ -68,5 +68,5 @@
   .sf-head { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
   .sf-title { flex: 1; font-size: 0.66rem; font-weight: 600; color: var(--st-text); }
   .sf-btn { font-size: 0.62rem; padding: 1px 6px; }
-  .sf-note { font-size: 0.6rem; color: var(--st-text-2); margin: 3px 0 0; }
+  .sf-note { font-size: 0.62rem; color: var(--st-text-2); margin: 3px 0 0; }
 </style>

@@ -125,6 +125,11 @@ const messages: Translations = {
   "loads.nec.seismic.derivation.torsion": "Torsion accidentelle : masse décalée de ±{e} % de la plus grande dimension du niveau (§6.3.6).",
   "loads.nec.seismic.note.modalIgnored": "L'analyse modale demandée n'est pas utilisée : ce plan applique la méthode statique de la NEC-SE-DS (§6.3).",
   "loads.nec.seismic.note.notCovered": "La composante verticale (§3.4), le facteur Ax d'irrégularité de torsion (§6.3.7), les effets P-Δ (§6.3.8) et le contrôle des déplacements relatifs (§6.3.9) ne sont pas générés : vérifiez-les à part.",
+  "regulations.name.necAc": "NEC-SE-AC ({edition})",
+  "steelSheet.country.EC": "Équateur",
+  "steelSheet.necAc.basis": "{clause} : la NEC-SE-AC adopte l’ANSI/AISC 360-10 ; le développement est écrit avec les expressions et la numérotation de l’AISC 360 ({aisc}), qui sont ici celles de la NEC-SE-AC.",
+  "steelSheet.necAc.held": "{clause} n’est pas évalué : l’AISC 360-22 ({aisc}) écrit cette vérification autrement que l’AISC 360-10 adoptée par la NEC-SE-AC, et la version 2010 n’est pas implémentée.",
+  "steelSheet.necAc.scope": "Le vérificateur de l’AISC 360-22 là où l’AISC 360-10 de la NEC-SE-AC dit la même chose (D, E3, F2, F3, F6 à F8, G, H). Non évalués : les barres à éléments élancés en compression (E7), les cornières et barres composées en compression (E5, E6), les âmes élancées en flexion (F4, F5), les tés, cornières et sections pleines (F9 à F13), et les âmes avec h/tw supérieur à 1,10·√(5·E/Fy). Les exigences sismiques des sections 5 à 9 de la NEC-SE-AC ne sont pas évaluées non plus.",
 };
 
 export default messages;

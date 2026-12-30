@@ -114,7 +114,7 @@ export function groupBearing(g: FootingGroup, a: Pick<FootingAdopted, 'B' | 'L' 
   const s = summed(cols, (d) => d.service, 'D + L', balancedAxisOf(g));
   if (!s) return null;
   const pulled = withPulls(s, cols, strapPulls(cols, (d) => d.service, strappedAcross(g), leverOf(ref, a.h)), balancedAxisOf(g));
-  return serviceBearing(centred(a), withLoads(pulled, dropWeights(g, a), balancedAxisOf(g)), a.h, leverOf(ref, a.h), ref.soil?.unitWeight ?? ASSUMED_FILL_WEIGHT);
+  return serviceBearing(centred(a), withLoads(pulled, dropWeights(g, a), balancedAxisOf(g)), a.h, leverOf(ref, a.h), ref.soil?.unitWeight ?? ASSUMED_FILL_WEIGHT, ref.soil);
 }
 
 /** Column lines along `dir`: the columns' positions across it, clustered within half a metre; a core falls in the band of the line nearest it. */

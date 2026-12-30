@@ -924,7 +924,10 @@ inconclusive at this precision.
   bound only where it certainly runs. The least root of the asymmetric-section cubic E.4.6 (unequal
   angles) is certified by `increasing_root` on (0, min(Fex, Fey, Fez)): Courant–Fischer on the
   definite pencil puts exactly one root there. Classification thresholds of Tabla B.4.1 are
-  decided on the f64 data, as in the AISC check.
+  decided on the f64 data, as in the AISC check. Under **E.090:2006** (`cirsoc301_check/e090.rs`)
+  the web limits fall with the axial compression, so the flexural capacities are enclosed by the
+  hull of those at both ends of the compression's interval: web local buckling is the only state
+  that depends on it, never increases with it and stays at or above My until the web is slender.
 
 Wasm: `certify_steel_members`, `certify_ec3_members`, `certify_ec2_members`,
 `certify_cirsoc201_members`, `certify_cirsoc301_members`, `certify_rc_members`, `certify_timber_members`,

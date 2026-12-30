@@ -75,13 +75,13 @@ describe('a studied typology and the geometry the app builds', () => {
 });
 
 describe('what the first button promises and what it builds', () => {
-  it.each([[36, 'Warren with posts'], [42, 'Warren with posts'], [48, 'Warren with posts']])('at %i m the lightest studied typology is a reference, and the button says and builds a Pratt', (span_m, studied) => {
+  it.each([[36, 'howe'], [42, 'pratt'], [48, 'pratt']])('at %i m the lightest studied typology, a Warren with posts, is a reference, and the button says and builds a %s', (span_m, web) => {
     const b = truss({ span_m, live_load: 2 }), k = knowledgeFor(b, S275);
     const reference = referenceLine(k)!;
-    expect(reference.text).toContain(studied);
+    expect(reference.text).toContain('Warren with posts');
     expect(reference.readOnly).toBe(true);
     const a = used(k, b), p = a.spec.params as TrussParams;
-    expect(p.webPattern).toBe('pratt');
+    expect(p.webPattern).toBe(web);
     expect(buildsLines(b, k)[0]).toContain(`${a.label}, ${p.depthM.toLocaleString('en', { maximumFractionDigits: 2 })} m deep, ${p.panelsPerHalf * 2} panels, S275`);
     expect(a.startingKgM2!).toBeGreaterThan(k.atlas.inDomain ? k.atlas.rows[0]!.kgM2 : Infinity);
   });

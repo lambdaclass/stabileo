@@ -25,12 +25,14 @@ import { floatingSnapshotNodes, validateSnapshot } from './validate-snapshot';
 import { modelSummary } from './model-summary';
 import { projectSummary } from './project-summary';
 import { asU64 } from './snapshot-json';
-import { lookupSection } from './sections';
+import { defaultMaterial, lookupSection } from './sections';
 import { sectionToJson } from './builder';
 import { concreteSectionNamed } from '../../data/common-concrete-sections';
-import { materialFields } from './changes/define-material';
-import { fitMaterials, Refs } from './changes/refs';
-import { t, tp } from '../../i18n';
+import { MATERIAL_KEYS, materialFields, refuseUnknown } from './changes/define-material';
+import { sectionKeys } from './changes/define-section';
+import { MATERIAL, SECTION } from './changes/fields';
+import { fitMaterials, projectSteel, Refs } from './changes/refs';
+import { i18n, t, tp } from '../../i18n';
 import { supportTypeShown } from '../../axes/user-names';
 import type { LlmImage } from '../providers/types';
 import { floorPlanGuidance } from '../prompts';
@@ -217,7 +219,7 @@ export function buildPromptParts(locale: string, mode: string, ctx?: ModelContex
   const context = ((ctx ? contextSection(ctx) : '') + (snapshot ? snapshotSection(snapshot) : '')).trim();
   // The site's wind and earthquake, and comparing options by sizing them, are PRO's.
   const proRules = (pro && is3DWorkspace(mode) ? `\n\n${proShedRules(aids)}` : '') + (__PUBLIC_FEATURES__.aiKnowledge && is3DWorkspace(mode) ? `\n\n${knowledgeRules(pro, aids)}` : '');
-  return { system: systemText(safeLocale, capabilities + fixed, proRules), context: context ? `\n\n${context}` : '' };
+  return { system: systemText(safeLocale, capabilities + fixed, proRules, is3DWorkspace(mode)), context: context ? `\n\n${context}` : '' };
 }
 
 const knowledgeRules = (pro: boolean, aids: ProjectAids) => `${pro ? 'For a steel shed, warehouse or roof truss, call knowledge_brief with what the request says instead of create_shed or create_roof_truss: the app builds, sizes and compares the options from the solutions computed ahead, and the person chooses how to go on. Call create_shed or create_roof_truss directly only when they ask to skip that, or for a shed on reinforced concrete columns (columns: {kind: "concrete"}), which knowledge_brief does not have. ' : ''}To combine systems (a shed with a mezzanine, a roof of several spans, a special sector) or to change a structure placed with create_system, use create_system, with the same id to change it: what the person drew by hand stays.${pro ? `\n\n${designKnowledge(aids)}` : ''}`;
@@ -235,14 +237,18 @@ const proShedRules = (aids: ProjectAids) => `${siteRule(aids)}\n\n${CRANE_AND_CO
 /** The person asked the app: whatever the app can do is done by the assistant, never handed back. */
 export const NEVER_BY_HAND = `You can do anything the app can do to a model: define any section (steel profile, concrete, timber, composite, drawn from its outline) and any material, make a section vary along its member (tapered solid-web rafters and columns, haunches, rolled profiles in steps), and add, change or take out nodes, members, slabs, walls, supports, loads, load cases, combinations, links and groups. So never tell the person to create, define, draw, select or change something themselves, and never ask them for the name of a section or material before using it: do it with your tools, with a usual size when they gave none (say which and why, and that they can ask for another). When they ask for a part in another material, change what is needed for it to work: latticed steel columns asked for in concrete are replaced by one concrete column each, with their loads and supports; trusses asked for as solid-web beams, constant or tapered, are replaced by one beam each, with their loads and the columns taken up to it. A clear request is done in that same answer with sound values you state, not answered with questions about them. A tapered member is analysed as it is, and the steel sheet checks only members of constant section: say so in one sentence when you make one, and that you can also make it in steps, which that sheet does check. If a tool refuses, read its message, correct the call and try again. Only when something is truly outside the app, say so in one sentence and do the nearest thing it can.`;
 
-function systemText(safeLocale: string, capabilities: string, proRules = ''): string {
+const SPACE_GENERATORS_RULE = "Prefer the app's own generators to writing members one by one: create_shed for any steel shed, warehouse or industrial building, create_roof_truss for a roof truss on its own, create_footbridge for a footbridge or truss bridge, create_structure for vaults, domes, space trusses, frames and grids, and in PRO create_building for concrete buildings. Their geometry, supports and bracing are tested; follow with edit_model for what they do not place.";
+
+const PLANE_GENERATORS_RULE = "Prefer the generators listed below to writing members one by one; follow with edit_model for what they do not place. This workspace is 2D: everything lies in one vertical plane. create_roof_truss builds a roof truss on its own, pitched, flat or arched, in that plane. A shed, a footbridge, a dome or a building are space structures and their generators are not offered here: build their plane frame or truss with create_roof_truss, create_truss, create_portal_frame or create_model, or say in one sentence that the whole structure is built in the 3D workspace or in PRO. A point load on a beam goes where the person put it: p_mid at midspan, p with p_at at any other distance, p_tip only on the right end node of create_beam, where its support is, or on the free end of create_cantilever. When they gave a point load and not its place, ask where with ask_before_building; never choose it. Self-weight is the app's to work out: on create_beam and create_cantilever pass self_weight true or false only when the person says which, and never add it to q. «10 kN/m plus self-weight» is true: the weight comes on top. «10 kN/m including self-weight» is false: the load already holds it. Either way q is the number they gave. With any other tool the project keeps its setting: do not say the weight was counted or left out; they can ask you to switch it once the model is applied.";
+
+function systemText(safeLocale: string, capabilities: string, proRules = '', space = true): string {
   return `You are a helpful assistant embedded in Stabileo, a structural analysis app.
 
 Respond in locale: ${safeLocale}${localeVoice(safeLocale)}
 
 When the user describes a structure they want (beam, frame, truss, building, cantilever, etc.), call the appropriate tool with sound engineering defaults for whatever has one (loads, profiles, materials, supports). Ask first, with ask_before_building, only in two cases: images, photos or plans are attached (show what you read, each value with its source, and ask what they do not show), or the request lacks a decisive datum with no standard default (a span, a height, the number of storeys or bays). At most four questions, each with options and the one you recommend. Once the person has answered, build without asking again.${proRules}
 
-Prefer the app's own generators to writing members one by one: create_shed for any steel shed, warehouse or industrial building, create_roof_truss for a roof truss on its own, create_footbridge for a footbridge or truss bridge, create_structure for vaults, domes, space trusses, frames and grids, and in PRO create_building for concrete buildings. Their geometry, supports and bracing are tested; follow with edit_model for what they do not place. When none of them fits, use the create_model tool to build the structure directly. You can create ANY structure: bridges, towers, arches, domes, irregular frames, trusses, etc.
+${space ? SPACE_GENERATORS_RULE : PLANE_GENERATORS_RULE} When none of them fits, use the create_model tool to build the structure directly. You can create ANY structure: bridges, towers, arches, domes, irregular frames, trusses, etc.
 
 ${NEVER_BY_HAND}
 
@@ -250,7 +256,7 @@ Rules for create_model:
 - Use unique sequential IDs starting from 1 for each entity type
 - Every element must reference valid node, section, and material IDs
 - At least one support is required, but that alone does not make a model stable: restrain every rigid-body motion (in 2D a single pin still lets the frame rotate) and connect members, with their releases, so that no part is a mechanism
-- Materials and sections are written as the tool describes, and the app works out their properties: a catalogued grade or profile by its name, a concrete section by its shape and sides, any other by its outline. Without a material asked for, steel structures take Steel A36 and concrete ones the project's concrete
+- Materials and sections are written as the tool describes, and the app works out their properties: a catalogued grade or profile by its name, a concrete section by its shape and sides, any other by its outline. A material may be written with its id alone: steel structures then take the project's steel and concrete ones the project's concrete
 - For 2D: nodes have x, y where y = vertical (up). Nodal loads use fx/fz/my (Z-up convention). Gravity = negative fz. Downward loads use negative fz.
 - For 3D: nodes have x, y, z where z = elevation (up). Gravity = negative z. Downward loads use negative fz.
 - Model every member the structure needs to carry its loads to the supports, with realistic geometry: a stadium needs columns, tiers and roof trusses with diagonals; a bridge needs deck, piers and cables or trusses. A large regular structure is better made with a generator than written member by member.
@@ -328,21 +334,36 @@ function assembleCreateModel(p: Extract<BuildAction, { action: 'create_model' }>
 
 const DEFINED_BY = ['profile', 'shape', 'parts', 'properties'] as const;
 
+const KEPT_ON_A_MATERIAL: ReadonlySet<string> = new Set([...Object.keys(MATERIAL), 'standard', 'region']);
+const KEPT_ON_A_SECTION: ReadonlySet<string> = new Set(Object.keys(SECTION));
+
+/** A material or a section read back from the model carries what the app wrote on it. Those fields say nothing new: only the ones its definition takes are read, and a field of neither kind is still refused. */
+const told = (read: Record<string, unknown>, takes: readonly string[] | null, kept: ReadonlySet<string>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(read).filter(([k]) => !kept.has(k) || takes === null || takes.includes(k)));
+
 /** The sections and materials of a new model, by the same definitions edit_model takes: a profile written with its values half remembered is the profile. */
 function definitions(p: { materials: unknown[]; sections: unknown[] }, aids: ProjectAids): { sections: unknown[]; materials: unknown[] } {
   const materials = toTuples(p.materials).map((entry) => {
     if (!Array.isArray(entry) || !isPlainObject(entry[1])) return entry;
-    const { id: _, ...said } = entry[1];
-    return typeof said.e === 'number' && said.fc === undefined && said.family === undefined ? entry : [entry[0], { id: entry[0], ...materialFields(said, aids) }];
+    const { id: _, ...read } = entry[1];
+    if (Object.keys(read).length === 0) return [entry[0], { ...(projectSteel(aids) ?? defaultMaterial()), id: entry[0] }];
+    const said = told(read, MATERIAL_KEYS, KEPT_ON_A_MATERIAL);
+    if (typeof read.e !== 'number' || read.fc !== undefined || read.family !== undefined) return [entry[0], { id: entry[0], ...materialFields(said, aids) }];
+    refuseUnknown(said, MATERIAL_KEYS, 'a material');
+    return entry;
   });
   const refs = new Refs({ materials }, aids);
   const sections = toTuples(p.sections).map((entry) => {
     if (!Array.isArray(entry) || !isPlainObject(entry[1])) return entry;
-    const { id: _, ...said } = entry[1], name = typeof said.name === 'string' ? said.name : '', defined = DEFINED_BY.some((k) => said[k] !== undefined);
+    const { id: _, ...read } = entry[1], name = typeof read.name === 'string' ? read.name : '', defined = DEFINED_BY.some((k) => read[k] !== undefined);
     const listed = defined ? undefined : lookupSection(name);
     if (listed) return sectionToJson(entry[0] as number, listed);
+    const takes = sectionKeys(read), said = told(read, takes, KEPT_ON_A_SECTION);
+    if (said.rotation_deg === undefined && typeof read.rotation === 'number' && read.rotation !== 0) said.rotation_deg = read.rotation;
     const { a, iy, iz, j } = said, numbers = a !== undefined && !defined && !concreteSectionNamed(name);
-    return [entry[0], { id: entry[0], ...refs.defineSection(numbers ? { name, properties: { a, iy, iz, j } } : said) }];
+    if (!numbers) return [entry[0], { id: entry[0], ...refs.defineSection(said) }];
+    if (takes) refuseUnknown(said, takes, 'a section');
+    return [entry[0], { id: entry[0], ...refs.defineSection({ name, properties: { a, iy, iz, j }, ...(said.rotation_deg !== undefined ? { rotation_deg: said.rotation_deg } : {}) }) }];
   });
   return { sections, materials };
 }
@@ -402,8 +423,11 @@ function runAction(action: BuildAction, current: Record<string, unknown> | undef
 
 const capitalize = (s: string): string => (s.length === 0 ? s : s[0].toUpperCase() + s.slice(1));
 const applied = (v?: number): v is number => v !== undefined && v !== 0;
-const withLoad = (text: string, q?: number, p?: number): string =>
-  [text, ...(applied(q) ? [`q = ${q} kN/m`] : []), ...(applied(p) ? [`P = ${p} kN`] : [])].join(', ');
+/** A number of a summary, with the decimal mark of the language it is read in. */
+const shown = (v: number): string => v.toLocaleString(i18n.locale, { ...(v !== 0 && Math.abs(v) < 1e-4 ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: 4 }), useGrouping: false });
+const pointSaid = (key: string, p: number | undefined, x?: number): string[] => (applied(p) ? [tp(key, { p: shown(p), ...(x === undefined ? {} : { x: shown(x) }) })] : []);
+const weightSaid = (on: boolean | undefined): string[] => (on === undefined ? [] : [t(on ? 'ai.sum.selfWeightOn' : 'ai.sum.selfWeightOff')]);
+const withLoad = (text: string, q?: number, ...more: string[]): string => [text, ...(applied(q) ? [`q = ${shown(q)} kN/m`] : []), ...more].join(', ');
 
 function sectionSummary(p: Extract<BuildAction, { action: 'change_section' }>['params']): string {
   const section = p.section;
@@ -415,27 +439,27 @@ function sectionSummary(p: Extract<BuildAction, { action: 'change_section' }>['p
 
 export function actionSummary(a: BuildAction): string {
   switch (a.action) {
-    case 'create_beam': return withLoad(tp('ai.sum.beam', { span: a.params.span }), a.params.q, a.params.p_tip);
-    case 'create_cantilever': return withLoad(tp('ai.sum.cantilever', { length: a.params.length }), a.params.q, a.params.p_tip);
-    case 'create_continuous_beam': return withLoad(tp('ai.sum.continuousBeam', { spans: a.params.spans.join(' + ') }), a.params.q);
-    case 'create_portal_frame': return tp('ai.sum.portal', { width: a.params.width, height: a.params.height });
-    case 'create_truss': return tp('ai.sum.truss', { pattern: capitalize(a.params.pattern ?? 'pratt'), span: a.params.span, height: a.params.height });
+    case 'create_beam': return withLoad(tp('ai.sum.beam', { span: shown(a.params.span) }), a.params.q, ...pointSaid('ai.sum.pRightEnd', a.params.p_tip), ...pointSaid('ai.sum.pMid', a.params.p_mid), ...pointSaid('ai.sum.pFromLeft', a.params.p, a.params.p_at), ...weightSaid(a.params.self_weight));
+    case 'create_cantilever': return withLoad(tp('ai.sum.cantilever', { length: shown(a.params.length) }), a.params.q, ...pointSaid('ai.sum.pTip', a.params.p_tip), ...pointSaid('ai.sum.pFromFixed', a.params.p, a.params.p_at), ...weightSaid(a.params.self_weight));
+    case 'create_continuous_beam': return withLoad(tp('ai.sum.continuousBeam', { spans: a.params.spans.map(shown).join(' + ') }), a.params.q);
+    case 'create_portal_frame': return tp('ai.sum.portal', { width: shown(a.params.width), height: shown(a.params.height) });
+    case 'create_truss': return tp('ai.sum.truss', { pattern: capitalize(a.params.pattern ?? 'pratt'), span: shown(a.params.span), height: shown(a.params.height) });
     case 'create_multi_story_frame': {
       const p = a.params;
-      return tp('ai.sum.multiStory', { floors: p.n_floors, bays: p.n_bays, width: p.bay_width, height: p.floor_height });
+      return tp('ai.sum.multiStory', { floors: p.n_floors, bays: p.n_bays, width: shown(p.bay_width), height: shown(p.floor_height) });
     }
     case 'create_multi_story_frame_3d': {
       const p = a.params;
-      return tp('ai.sum.multiStory3d', { floors: p.n_floors, bx: p.n_bays_x, by: p.n_bays_z, width: p.bay_width, height: p.floor_height });
+      return tp('ai.sum.multiStory3d', { floors: p.n_floors, bx: p.n_bays_x, by: p.n_bays_z, width: shown(p.bay_width), height: shown(p.floor_height) });
     }
-    case 'create_portal_frame_3d': return tp('ai.sum.portal3d', { width: a.params.width, depth: a.params.depth, height: a.params.height });
-    case 'add_bay': return `${tp(a.params.side?.trim().toLowerCase() === 'left' ? 'ai.sum.addBayLeft' : 'ai.sum.addBayRight', { width: a.params.width })}. ${t('ai.sum.newMembersUnloaded')}`;
-    case 'add_story': return `${tp('ai.sum.addStory', { height: a.params.height })}. ${t('ai.sum.newMembersUnloaded')}`;
+    case 'create_portal_frame_3d': return tp('ai.sum.portal3d', { width: shown(a.params.width), depth: shown(a.params.depth), height: shown(a.params.height) });
+    case 'add_bay': return `${tp(a.params.side?.trim().toLowerCase() === 'left' ? 'ai.sum.addBayLeft' : 'ai.sum.addBayRight', { width: shown(a.params.width) })}. ${t('ai.sum.newMembersUnloaded')}`;
+    case 'add_story': return `${tp('ai.sum.addStory', { height: shown(a.params.height) })}. ${t('ai.sum.newMembersUnloaded')}`;
     case 'change_section': return sectionSummary(a.params);
     case 'set_all_supports': return tp('ai.sum.supports', { type: supportTypeShown(String(a.params.support_type), false) });
-    case 'set_all_beam_loads': return tp('ai.sum.beamLoads', { q: a.params.q });
+    case 'set_all_beam_loads': return tp('ai.sum.beamLoads', { q: shown(a.params.q) });
     case 'add_lateral_loads': return `${tp('ai.sum.lateral', { h: twoD.x(a.params.h) })} (${twoD.horizontal})`;
-    case 'add_distributed_load': return tp('ai.sum.distLoad', { q: a.params.q, id: a.params.element_id });
+    case 'add_distributed_load': return tp('ai.sum.distLoad', { q: shown(a.params.q), id: a.params.element_id });
     case 'add_nodal_load': return tp('ai.sum.nodalLoad', { id: a.params.node_id });
     case 'delete_element': return tp('ai.sum.deleteElement', { id: a.params.element_id });
     case 'delete_load': return tp('ai.sum.deleteLoad', { id: a.params.load_id });
@@ -535,16 +559,31 @@ function tryJson(s: string): unknown {
   }
 }
 
-export function outcomeFromText(text: string, currentSnapshot?: Record<string, unknown>): ToolOutcome {
+/** Whether an answer written as text is an action or a whole model for the app to run, and not words. */
+export function textAsksToRun(text: string): boolean {
+  const parsed = tryJson(stripFences(text.trim()));
+  return isPlainObject(parsed) && ('action' in parsed || 'snapshot' in parsed);
+}
+
+/**
+ * An answer written as text, run when it is an action or a whole model in JSON. `permit` is told
+ * the tool that does the same before anything runs, and throws when the request did not offer it:
+ * what a tool call may not do, text may not do either.
+ */
+export function outcomeFromText(text: string, currentSnapshot?: Record<string, unknown>, permit: (tool: string) => void = () => {}): ToolOutcome {
   const raw = text.trim();
   const parsed = tryJson(stripFences(raw));
 
   const actionResp = parseActionResponse(parsed);
-  if (actionResp) return outcomeFromAction(actionResp.action, actionResp.interpretation, currentSnapshot, false, projectAids());
+  if (actionResp) {
+    if (actionResp.action.action !== 'unsupported') permit(actionResp.action.action);
+    return outcomeFromAction(actionResp.action, actionResp.interpretation, currentSnapshot, false, projectAids());
+  }
 
   if (isPlainObject(parsed) && 'snapshot' in parsed && typeof parsed.interpretation === 'string') {
     const snapshot = parsed.snapshot;
     if (isPlainObject(snapshot) && 'nodes' in snapshot && 'elements' in snapshot) {
+      permit('create_model');
       const { sections, materials } = snapshot;
       const defined = Array.isArray(sections) && Array.isArray(materials) ? { ...snapshot, ...definitions({ sections, materials }, projectAids()) } : snapshot;
       validateSnapshot(defined);

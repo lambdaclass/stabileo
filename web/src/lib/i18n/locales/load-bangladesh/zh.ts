@@ -202,6 +202,14 @@ const messages: Translations = {
   "loads.bd.seismic.system.E4": "中等框架双重体系：普通钢筋混凝土剪力墙",
   "loads.bd.seismic.system.F": "双重体系：普通框架和普通混凝土剪力墙",
   "loads.bd.seismic.system.G": "无专门抗震构造的钢结构体系",
+  "regulations.name.bnbcConcrete": "BNBC（{edition}），混凝土",
+  "regulations.name.bnbcSteel": "BNBC（{edition}），钢结构",
+  "steelSheet.country.BD": "孟加拉国",
+  "steelSheet.bnbc.basis": "{clause}：BNBC 2020 采用 ANSI/AISC 360-05；计算过程按 AISC 360（{aisc}）的公式和条文编号书写，此处即 BNBC 2020 的公式和编号。",
+  "steelSheet.bnbc.held": "{clause} 未评估：AISC 360-22（{aisc}）对此项验算的写法与 BNBC 2020 采用的 AISC 360-05 不同，且未实现 2005 版。",
+  "steelSheet.bnbc.scope": "在 BNBC 2020 的 AISC 360-05 规定相同之处，采用 AISC 360-22 的构件验算（10.4、10.5.3、10.6.2、10.6.3、10.6.6 至 10.6.8、10.7、10.8）。未评估：含受压细长板件的构件（10.5.7）、受压角钢和组合构件（10.5.5、10.5.6）、受弯细长腹板（10.6.4、10.6.5）、T 形钢、角钢和实心截面（10.6.9 至 10.6.13），以及 h/tw 大于 1.10·√(5·E/Fy) 的腹板。KL/r ≤ 150（10.5.2）、300（10.4.1）。",
+  "steelSheet.bnbc.slenderness": "  KL/r = {klr}; KL/r ≤ {limit}  (BNBC 2020, {clause})",
+  "rcSheets.aci08.s.bnbcAggregate": "石子骨料。采用碎砖骨料时，Ec 为 3750·√f'c（5.13.2.2），收缩与温度钢筋为此处的 1.5 倍（8.1.11.2(b)）；两者均不计算。",
 };
 
 export default messages;

@@ -51,7 +51,7 @@ export function atCentroid(cols: readonly PlacedColumn[], pick: (d: FootingDeman
 export function combinedBearing(d: FootingDemand, a: Pick<FootingAdopted, 'B' | 'L' | 'h' | 'ex' | 'ey'>): ServiceBearing | null {
   if (!d.service || !d.carried?.service) return null;
   const lever = leverOf(d, a.h), cols = columnsOf(d, a);
-  return serviceBearing(centred(a), atCentroid(cols, (x) => x.service, lever, 'D + L'), a.h, lever, d.soil?.unitWeight ?? ASSUMED_FILL_WEIGHT);
+  return serviceBearing(centred(a), atCentroid(cols, (x) => x.service, lever, 'D + L'), a.h, lever, d.soil?.unitWeight ?? ASSUMED_FILL_WEIGHT, d.soil);
 }
 
 export interface LineReading {

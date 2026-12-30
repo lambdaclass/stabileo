@@ -30,6 +30,10 @@ export interface DisplacementRow { nodeId: number; ux: number; uy?: number; uz: 
 export interface ReactionRow { nodeId: number; fx: number; fy?: number; fz: number }
 
 export interface DigestInput {
+  /** Which results the figures are of, said before any of them. */
+  view?: string;
+  /** The vertical reaction of each load case, when the figures add several. */
+  byCase?: ReadonlyArray<{ name: string; fz: number; fh?: number }>;
   displacements?: readonly DisplacementRow[];
   reactions?: readonly ReactionRow[];
   /** The worst code check: its ratio, the section group and its members. */
@@ -49,6 +53,7 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 /** A compact numeric summary of a solved model for the AI, within `maxBytes`, the lines that do not fit counted. */
 export function resultsDigest(d: DigestInput, maxBytes = DIGEST_BYTES): string {
   const lines: string[] = [];
+  if (d.view) lines.push(d.view);
   if (d.displacements?.length) {
     let worst = d.displacements[0]!, worstU = -1;
     for (const r of d.displacements) {
@@ -63,6 +68,7 @@ export function resultsDigest(d: DigestInput, maxBytes = DIGEST_BYTES): string {
     const up = d.reactions.filter((r) => r.fz < -0.5).map((r) => r.nodeId);
     lines.push(`Reactions: ${d.reactions.length} supports, total vertical ${r1(sum.fz)} kN, horizontal (${r1(sum.fx)}, ${r1(sum.fy)}) kN; largest vertical ${r1(top.fz)} kN at node ${top.nodeId}${up.length ? `; uplift at nodes ${up.slice(0, IDS_PER_FINDING).join(', ')}` : ''}.`);
   }
+  if (d.byCase && d.byCase.length > 1) lines.push(`Vertical reaction of each load case: ${d.byCase.map((c) => `${JSON.stringify(c.name)} ${r1(c.fz)} kN${c.fh && c.fh > 0.05 ? ` (and ${r1(c.fh)} kN horizontal)` : ''}`).join(', ')}.`);
   if (d.utilization) {
     const by = d.steelSheet ? ` on the steel sheet (${d.steelSheet.code}, ${d.steelSheet.checked} of ${d.steelSheet.total} steel members checked)` : '';
     lines.push(`Highest code-check ratio${by}: ${d.utilization.ratio.toFixed(2)} in ${findingLine({ text: d.utilization.name, elementIds: d.utilization.elementIds })}.`);

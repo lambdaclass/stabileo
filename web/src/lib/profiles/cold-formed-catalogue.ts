@@ -46,8 +46,8 @@ import {
  */
 export const COLD_FORMED_FAMILIES = { C: 'CFC', Z: 'CFZ' } as const;
 
-/** The tabulated cold-formed open families of the catalogue (`ar-cold-formed.ts`, `market-sections.ts`). */
-export const CATALOGUED_COLD_FORMED: ReadonlySet<string> = new Set(['IRAMPC', 'IRAMPU', 'PKC', 'BRU', 'BRUE', 'MXPC', 'ECC', 'ECG']);
+/** The tabulated cold-formed open families of the catalogue (`ar-cold-formed.ts`, `market-sections.ts`, `co-sections.ts`). */
+export const CATALOGUED_COLD_FORMED: ReadonlySet<string> = new Set(['IRAMPC', 'IRAMPU', 'PKC', 'BRU', 'BRUE', 'MXPC', 'ECC', 'ECG', 'ECGI', 'COC']);
 export type ColdFormedFamily = (typeof COLD_FORMED_FAMILIES)[ColdFormedShape];
 
 /**

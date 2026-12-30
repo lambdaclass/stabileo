@@ -16,12 +16,13 @@ import type { DiagramType } from './results.svelte';
 import type { Tool, SelectMode, ElementColorMode } from './ui.svelte';
 import type { ViewportPresentation3D } from '../geometry/coordinate-system';
 import { t, isDefaultName } from '../i18n';
-import { hydrateProjectProvenance } from './project-provenance';
+import { hydrateProjectProvenance, resetProjectProvenance } from './project-provenance';
 import { correctMisreportedCountry, seedProStarterLibrary } from '../pro/pro-starter-library';
 import { countryCheckDue } from './working-country';
 import { whatIf } from './whatif.svelte';
 import { resetSwitchBackup } from './switch-2d';
 import { viewBase, type ViewBase } from './view-base.svelte';
+import { projectKey } from './project-key';
 import { modeLock } from './mode-lock.svelte';
 import { deskUi, type DeskViewState } from './design-desk-ui.svelte';
 import { designDrafts, type DraftsState } from './design-drafts.svelte';
@@ -106,6 +107,7 @@ export interface TabState {
   // Other per-tab settings
   includeSelfWeight: boolean;
   selfWeightCaseId?: number | null;
+  selfWeightMark?: number;
   liveCalc: boolean;
   // Viewport state (2D)
   zoom: number;
@@ -122,6 +124,8 @@ export interface TabState {
   simplified2D?: typeof uiStore.simplified2DStats;
   /** The tab's own model while it shows a reduced view of it (PRO in Basic, 3D in 2D). */
   viewBase?: ViewBase;
+  /** Which project the tab holds (`project-key.ts`); absent in a tab kept before keys were. */
+  projectKey?: string;
   /** Held in its mode: switching asks first. */
   modeLocked?: boolean;
 }
@@ -175,6 +179,7 @@ function createTabManager() {
       analysisMode: uiStore.analysisMode,
       simplified2D: uiStore.is3DWorkspace ? null : uiStore.simplified2DStats,
       viewBase: viewBase.current ?? undefined,
+      projectKey: projectKey.current,
       modeLocked: modeLock.locked || undefined,
       viewportPresentation3D: whatIf.baseline?.presentation3D ?? uiStore.viewportPresentation3D,
       // Results visualization
@@ -228,6 +233,7 @@ function createTabManager() {
       // Other per-tab settings
       includeSelfWeight: uiStore.includeSelfWeight,
       selfWeightCaseId: uiStore.selfWeightCaseId,
+      selfWeightMark: uiStore.selfWeightMark,
       liveCalc: uiStore.liveCalc,
       // Viewport state
       zoom: uiStore.zoom,
@@ -279,6 +285,7 @@ function createTabManager() {
       uiStore.simplified2DMode = !!state.simplified2D && !!state.viewBase;
       uiStore.simplified2DStats = state.simplified2D ?? null;
       viewBase.adopt(state.viewBase);
+      projectKey.adopt(state.projectKey, state.id);
       modeLock.locked = !!state.modeLocked;
 
       // Restore model
@@ -343,6 +350,7 @@ function createTabManager() {
       uiStore.selfWeightCaseId = state.selfWeightCaseId ?? null;
       // A tab kept by an older session has no case at all: its self-weight was in every D case.
       noteBasicSelfWeightRuleIfNeeded(state.selfWeightCaseId !== undefined, state.analysisMode);
+      if (state.selfWeightMark !== undefined) uiStore.selfWeightMark = state.selfWeightMark;
       onProjectOpened(state.modelSnapshot, state.analysisMode);
       viewVisibility.showAll();
       uiStore.liveCalc = state.liveCalc;
@@ -568,6 +576,7 @@ function createTabManager() {
 
       // Clear stores for clean slate
       modelStore.clear();
+      resetProjectProvenance();
       // A new PRO model starts with its concrete pair beside the steel default.
       if (uiStore.analysisMode === 'pro') seedProStarterLibrary();
       resultsStore.clear();

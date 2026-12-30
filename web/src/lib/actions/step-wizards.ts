@@ -123,6 +123,13 @@ export function openExplainedCatalog(focus: string | null = null): void {
   showPanel();
 }
 
+/** Leaves every step-by-step view, so the panel they cover is on screen again. */
+export function closeStepViews(): void {
+  dsmStepsStore.close();
+  fmStepsStore.close();
+  explainedSteps.close();
+}
+
 /** Open one explained method's document from an advanced function or the list: going back returns there. */
 export function openExplainedMethod(id: string): void {
   dsmStepsStore.close();

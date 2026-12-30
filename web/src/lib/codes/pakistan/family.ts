@@ -3,9 +3,8 @@ import { CIRSOC_CATEGORY } from '../families/cirsoc';
 import { msg, round } from '../message';
 import { pkService, pkStrength } from './bcp-combinations';
 import { findPkOccupancy, pkOccupancies, pkPartition, pkRoofLive, reducePk, PARTITION_MIN_KNM2 } from './bcp-loads';
-import { planPkWind } from './bcp-wind';
+import { pkLowRise, planPkWind } from './bcp-wind';
 import { pkLiveInMass, pkVertical, planPkSeismic } from './bcp-seismic';
-import { pkLowRise } from './low-rise';
 import { PK_ADAPTER, SEISMIC_DEFAULTS, WIND_DEFAULTS } from './inputs';
 import { BCP } from './refs';
 

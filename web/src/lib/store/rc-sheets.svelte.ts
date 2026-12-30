@@ -1,3 +1,5 @@
+import { ec2SetOf } from '../rc-sheets/ec2/basis';
+import { jurisdictionOfOption } from '../codes/jurisdictions';
 import { GRAVITY_TYPES, gravityEndShears, seismicGravityFactors } from '../engine/design/seismic/gravity-shear';
 import { slabMeshBars } from '../model/reinforcement-bars';
 import { sheetAssumptionDefaults } from '../model/sheet-design-assumptions';
@@ -13,6 +15,8 @@ import { resultsStore } from './results.svelte';
 import { physicalGroups, physicalThickness } from './physical';
 import { flangeless, routeOf } from '../rc-sheets/typology-routes';
 import { lintelBeamDemand } from '../rc-sheets/lintel-demand';
+import { LINTEL_MESH_CHECK } from '../rc-sheets/wall-mesh-notice';
+import { check as checkLine } from '../rc-sheets/types';
 import { couplingLines, openingBars } from '../rc-sheets/wall-openings-row';
 import { withPunchingOpenings } from '../rc-sheets/punching-openings';
 import { ribDemands, type RibSystemInput } from '../rc-sheets/rib-demands';
@@ -28,10 +32,16 @@ import { materialFamilyOf, CONCRETE_E_BAND_MPA } from '../model/material-family'
 import { catalogueGradeFamily } from '../engine/steel/grade-family';
 import { applyPlateMeshes, physicalPlates, planPlateMesh, plateEntry, plateShellKeys, plateStatus, type PlateMeshPlan } from './physical-plates';
 import { designData, patchOwnDesignData, setDesignData, storedDesignData } from './design-data';
+import { sheetsStateFingerprint } from './rc-sheets-state';
 import { activePerCombo3D, activeResultSet3D } from './active-results';
+import { DEFAULT_E060_SYSTEM, E060_GRAVITY, E060_JOINT, E060_JOINT_CLAUSES, frameOf } from '../rc-sheets/e060-seismic/rules';
+import { plasticHeight } from '../rc-sheets/e060-seismic/wall';
+import { softFactor, storeyOf } from '../engine/design/seismic/soft-storey';
 import { hasSeismicLoads, seismicCaseIds, seismicSettings } from './seismic-design.svelte';
+import type { SeismicDesignSettings } from '../model/seismic-design';
 import { DESIGN_OPTION_FLAGS, readDeflectionSettings, type AlternativeOptions, type DeflectionSettings, type DesignOptionFlag, type DesignOptions } from '../rc-sheets/design-options';
 import { defaultLevelName, sortedLevels } from '../model/grid';
+import { memberElevations, storeyElevations, storeyNamer } from './storey-levels';
 import { computeJointPsiFromModel } from '../engine/codes/argentina/cirsoc201';
 import { computeBeamCriticalSections } from '../engine/station-design-forces';
 import { beamFlangeSides, beamSlabsBeside } from '../engine/design/beam-flange';
@@ -51,6 +61,7 @@ import { withOverlaps } from '../rc-sheets/footing-overlaps';
 import { withStrapBeams } from '../rc-sheets/footing-strap';
 import { sheetStoreys, swayParts } from './rc-sheets-sway';
 import { setBeamAggregate } from '../rc-sheets/bars';
+import { aggregateShareOf } from '../rc-sheets/aci318-08/basis';
 import { setRowClearFactor } from '../rc-sheets/column-layout';
 import { CRITERIA, criteriaKey, criteriaOf, readCriteria, type CriterionId } from '../rc-sheets/criteria';
 import type { BeamDemand, BeamRow } from '../rc-sheets/beam-row';
@@ -58,12 +69,12 @@ import { cirsocShrinkFailsDeflection } from '../rc-sheets/deflection';
 import { lineRowStatus, type LineAdopted, type LineLayout } from '../rc-sheets/beam-line';
 import type { ColumnRow, StackPlace } from '../rc-sheets/column-row';
 import { stackOver } from '../rc-sheets/column-stack';
-import { wallHeights, wallStacks } from '../rc-sheets/wall-stack';
+import { wallHeights, wallPlaces, wallStacks } from '../rc-sheets/wall-stack';
 import { withWallJoint } from '../rc-sheets/wall-joint';
 import { SLAB_FACES, type SlabRow } from '../rc-sheets/slab-row';
 import type { WallRow } from '../rc-sheets/wall-row';
 import { makeFmt, type Fmt } from '../rc-sheets/format';
-import { defaultRcSheetsData, RC_SHEETS_LOGIC, SHEET_CODES, SHEET_FAMILIES, withMissingForces, type SheetCode, type Adopted, type BeamAdopted, type ColumnAdopted, type RcSheetsData, type RowStatus, type StoredRcSheets, type SheetFamily, type SlabAdopted, type TorsionMode, type WallAdopted } from '../rc-sheets/types';
+import { defaultRcSheetsData, RC_SHEETS_LOGIC, SHEET_CODES, SHEET_FAMILIES, sheetCodeOfOption, withMissingForces, type SheetCode, type Adopted, type BeamAdopted, type ColumnAdopted, type RcSheetsData, type RowStatus, type StoredRcSheets, type SheetFamily, type SlabAdopted, type TorsionMode, type WallAdopted } from '../rc-sheets/types';
 import { withSpanLineCheck } from '../rc-sheets/span-line-adoption';
 import type { AnalysisResults3D } from '../engine/types-3d';
 import { sheetsLeftOut, type LeftOut } from '../rc-sheets/coverage';
@@ -135,7 +146,7 @@ export function proposalBasis(dd: ProjectDesignData = designData()): string {
   return JSON.stringify({
     fy: dd.rebarFy, stirrup: dd.stirrupDiaMm, covers: dd.covers, control: dd.executionControl !== false, long: dd.longDiametersMm, ties: dd.stirrupDiametersMm,
     slab: dd.slabDiametersMm, floor: dd.minTieSpacingMm, aggregate: dd.maxAggregateMm, wall: dd.wallDiametersMm, byElement: dd.coverByElement ?? null, slabBase: dd.slabBase ?? null,
-    options: optionsView(dd.designOptions), ends: dd.columnEndZones === true, lateral: dd.lateralSystem ?? null, deflection: dd.designOptions?.deflection ?? null,
+    options: optionsView(dd.designOptions), ends: dd.columnEndZones === true, lateral: dd.lateralSystem ?? null, ...(dd.seismic?.e060System ? { e060: dd.seismic.e060System } : {}), deflection: dd.designOptions?.deflection ?? null,
     ...((k) => (k ? { criteria: k } : {}))(criteriaKey(dd.designOptions?.criteria)),
   });
 }
@@ -214,13 +225,16 @@ const FROM_LOAD_FAMILY: Record<LoadFamilyChoice, SheetCode> = {
   turkey: 'ts500-2000',
   ecuador: 'aci318-19',
   brazil: 'nbr6118-2023',
-  mexico: 'aci318-19',
+  mexico: 'ntc-concreto-2023',
   india: 'is456-2000',
-  colombia: 'aci318-19',
-  peru: 'aci318-19',
-  bangladesh: 'aci318-19',
+  colombia: 'nsr10-c-2010',
+  peru: 'e060-2009',
+  bangladesh: 'bnbc2020-concrete',
   pakistan: 'aci318-19',
-  chile: 'aci318-19',
+  chile: 'ds60-2011',
+  bolivia: 'aci318-19',
+  vietnam: 'en1992-1-1',
+  indonesia: 'sni2847-2019',
 };
 const FROM_PROJECT: Record<string, SheetCode> = { aci318: 'aci318-19', ec2: 'en1992-1-1', 'ec2-uk': 'bs-en1992-1-1' };
 
@@ -229,10 +243,19 @@ export function sheetCode(): SheetCode {
   return codeOf(designData().rcSheets);
 }
 
+/** The seismic settings with the two factors E.060 fixes (21.7.2.1, 21.6.2.2) in place of the project's, when it is the sheets' code. */
+export const capacitySettings = (code: SheetCode = sheetCode()): SeismicDesignSettings => (code === 'e060-2009' ? { ...seismicSettings(), ...E060_JOINT } : seismicSettings());
+
+/** The sheet of a concrete code whose country has no load codes of its own here (Spain, Italy): the load family cannot name it. */
+function designOnlySheet(adapterId: string | null | undefined): SheetCode | undefined {
+  const home = jurisdictionOfOption(adapterId ?? '');
+  return home && !home.loadFamily ? sheetCodeOfOption(adapterId) : undefined;
+}
+
 function codeOf(d: Pick<RcSheetsData, 'code'> | undefined): SheetCode {
   const own = d?.code;
   if (own && SHEET_CODES[own]) return own;
-  return FROM_PROJECT[designData().foreignCodes?.concrete ?? ''] ?? FROM_LOAD_FAMILY[loadFamilyOfRegulations(regulationsStore.roles) ?? 'cirsoc'];
+  return FROM_PROJECT[designData().foreignCodes?.concrete ?? ''] ?? designOnlySheet(regulationsStore.roles.concrete?.adapterId) ?? FROM_LOAD_FAMILY[loadFamilyOfRegulations(regulationsStore.roles) ?? 'cirsoc'];
 }
 
 export function setSheetCode(code: SheetCode): void {
@@ -304,17 +327,6 @@ export function setRcOption(option: DesignOptionFlag, on: boolean): void {
   setDesignOptions(next);
 }
 
-/** Never from mesh nodes: a mesh's rows of nodes are not storeys. */
-function memberElevations(): number[] {
-  return [...new Set(physicalGroups().flatMap((g) => [g.physical.levelFrom, g.physical.levelTo])
-    .filter((id): id is string => !!id?.startsWith('z:')).map((id) => Math.round(Number(id.slice(2)) * 1000) / 1000))].sort((p, q) => p - q);
-}
-
-function storeyElevations(): number[] {
-  const grid = modelStore.grid?.levels ?? [];
-  return grid.length ? grid.map((l) => l.z) : memberElevations();
-}
-
 /** One line laid out with bent bars (`true`), without them (`false`), or as the project says (`null`); its adopted proposal, unless edited by hand, goes with the old choice. */
 export function setLineBentBars(key: string, on: boolean | null): void {
   const d = rcSheetsData();
@@ -323,13 +335,6 @@ export function setLineBentBars(key: string, on: boolean | null): void {
   const adopted = { ...d.adopted };
   if (!(d.edited ?? []).includes(key)) delete adopted[key];
   save({ ...d, adopted, bentLines: Object.keys(bentLines).length ? bentLines : undefined });
-}
-
-function storeyNamer(): (z: number) => string {
-  const grid = modelStore.grid?.levels ?? [];
-  if (grid.length) return (z) => grid.find((l) => Math.abs(l.z - z) < 0.05)?.name ?? `+${z.toFixed(2)}`;
-  const zs = memberElevations();
-  return (z) => { const i = zs.findIndex((v) => Math.abs(v - z) < 0.05); return i >= 0 ? defaultLevelName(i) : `+${z.toFixed(2)}`; };
 }
 
 /** The storey a height stands in, by name: the highest level at or below it, as a stair is the stair of the floor it leaves. */
@@ -392,7 +397,7 @@ function flangeFilter(): (elementId: number) => boolean {
 
 function attachGravityShear(beams: readonly BeamDemand[]): void {
   const types = new Map(modelStore.model.loadCases.map((c) => [c.id, c.type]));
-  const gravity = seismicGravityFactors(modelStore.model.loadCases, modelStore.model.combinations);
+  const gravity = sheetCode() === 'e060-2009' ? E060_GRAVITY : seismicGravityFactors(modelStore.model.loadCases, modelStore.model.combinations);
   const solved = GRAVITY_TYPES.every((t) => !modelStore.model.loadCases.some((c) => c.type === t) || [...types].some(([id, ty]) => ty === t && resultsStore.perCase3D.has(id)));
   for (const d of beams) {
     const ids = d.memberKeys?.map((k) => Number(k.slice(1))) ?? [];
@@ -452,21 +457,27 @@ function demandInput(sets: DemandSet[], dead: AnalysisResults3D[], opts: { faces
     };
   });
   const noFlange = new Set(groups.filter((g) => g.kind === 'beam' && flangeless(g.typology)).flatMap((g) => g.elements));
+  const soft = seismicSettings().softStoreys;
+  const covers = designData(), supports = new Map<number, ReturnType<typeof computeBeamCriticalSections>>();
+  const supportOf = (id: number) => {
+    if (!supports.has(id)) {
+      const e = modelStore.elements.get(id), sec = e ? modelStore.sections.get(e.sectionId) : undefined;
+      supports.set(id, computeBeamCriticalSections(id, modelStore.nodes as never, modelStore.elements as never, modelStore.sections as never, modelStore.supports as never,
+        { b: sec?.b ?? 0.2, h: sec?.h ?? 0.4, cover: covers.covers.beam, stirrupDia: covers.stirrupDiaMm }));
+    }
+    return supports.get(id);
+  };
   const storeys = sheetStoreys(groups.filter((g) => g.kind === 'column').flatMap((g) => g.elements), sets, opts.swayKMin);
   return {
     nodes: modelStore.nodes, elements: modelStore.elements as never, sections: modelStore.sections as never,
     supportNodes: new Set(supportsByNode.keys()),
     storeyOf: (id) => storeys.get(id),
+    ...(soft.levels.length ? { softStorey: (kind, zTop) => (storeyOf(soft.levels, zTop) === null ? null : softFactor(soft, kind)) } : {}),
     shells: { nodes: modelStore.nodes, quads: modelStore.quads, plates: modelStore.plates },
     groups, sets, dead, faces: opts.faces,
     ...((fm) => ((f, sb) => ({ slabSides: (id: number) => ((g) => (g && g !== 'unknown' ? g.sides.length : 0))(f.get(id)), slabsBeside: (id: number) => sb.get(id), ...(opts.flange ? { flangeSides: (id: number) => (opts.flangeIn(id) && !noFlange.has(id) ? ((g) => (g === 'unknown' ? g : g?.sides ?? []))(f.get(id)) : undefined) } : {}) }))(beamFlangeSides(fm), beamSlabsBeside(fm)))({ nodes: modelStore.nodes, elements: modelStore.elements, sections: modelStore.sections, quads: concreteQuads() }),
-    faceOffset: (id, end) => {
-      const e = modelStore.elements.get(id);
-      const sec = e ? modelStore.sections.get(e.sectionId) : undefined;
-      const cs = computeBeamCriticalSections(id, modelStore.nodes as never, modelStore.elements as never, modelStore.sections as never, modelStore.supports as never,
-        { b: sec?.b ?? 0.2, h: sec?.h ?? 0.4, cover: designData().covers.beam, stirrupDia: designData().stirrupDiaMm });
-      return cs ? (end === 'i' ? cs.start.halfDepth : cs.end.halfDepth) : 0;
-    },
+    faceOffset: (id, end) => supportOf(id)?.[end === 'i' ? 'start' : 'end'].halfDepth ?? 0,
+    outerFace: (id, end) => supportOf(id)?.[end === 'i' ? 'start' : 'end'].insertion?.outer,
     levelZs: storeyElevations(),
     levelAt: namer,
     axesOf: memberAxes,
@@ -579,23 +590,25 @@ export interface Redesign {
   /** A rejection that can be established before designing the trial reinforcement. */
   rejectsShrink?: (demand: never) => boolean;
 }
-const redesigners = new Map<string, Redesign>();
-export const redesignerOf = (key: string): Redesign | undefined => redesigners.get(key);
+export const redesignerOf = (key: string): Redesign | undefined => shown.redesigners.get(key);
 
 /** A physical beam designed again whole, every span with another width, depth or concrete: its line and the spans as the line lays them out; by line group. */
 export type LineRedesign = (o: RedesignWith & { b?: number; h?: number }) => { line: LineLayout; spans: BeamRow[]; status: RowStatus };
-const lineRedesigners = new Map<number, LineRedesign>();
-export const lineRedesignerOf = (group: number): LineRedesign | undefined => lineRedesigners.get(group);
+export const lineRedesignerOf = (group: number): LineRedesign | undefined => shown.lineRedesigners.get(group);
 
-const rowFc = new Map<string, number>();
+/** A line laid out again with other bars, as the last build read its demands: what its drawing shows while a bar end is dragged, before the bars are adopted. */
+export type LinePreview = (bars: LineAdopted) => LineLayout;
+export const linePreviewOf = (key: string): LinePreview | undefined => shown.linePreviews.get(key);
+
 /** The concrete a row was designed with, MPa, as the last build read it. */
-export const concreteOfRow = (key: string): number | undefined => rowFc.get(key);
+export const concreteOfRow = (key: string): number | undefined => shown.rowFc.get(key);
+
+const noRedesigners = () => ({ redesigners: new Map<string, Redesign>(), lineRedesigners: new Map<number, LineRedesign>(), linePreviews: new Map<string, LinePreview>(), rowFc: new Map<string, number>() });
+const shown = noRedesigners();
 
 /** Drops the redesigners and concretes of the last build, which hold its demands alive. */
 export function forgetRedesigners(): void {
-  redesigners.clear();
-  lineRedesigners.clear();
-  rowFc.clear();
+  for (const m of Object.values(shown)) m.clear();
 }
 
 const withRedesign = <C extends { mat: { fc: number; fy: number } }>(ctx: C, o?: RedesignWith): C =>
@@ -609,6 +622,23 @@ export function sheetsHavePhysical(): boolean {
   return physicalModelReadable();
 }
 
+/** The rows the structure would have with `trial` adopted: nothing is saved, and the rows shown keep their own redesigners. */
+export const trialRowsSteps = (fmt: Fmt, trial: Readonly<Record<string, Adopted>>): Generator<SheetProgress, SheetRows, void> => sheetRowsSteps(fmt, trial);
+
+/** The bars in force and those of `next`, as the sheets' own proposals: a later change of code or design data lets them go. */
+export function adoptTogether(next: Readonly<Record<string, Adopted>>): void {
+  const d = rcSheetsData();
+  save({ ...d, adopted: JSON.parse(JSON.stringify({ ...liveAdopted(d, sheetCode()), ...next })) as Record<string, Adopted>, ...adoptionStamp(d, sheetCode()) });
+}
+
+/** The same bars set by hand on several rows, one undo step. */
+export function setAdoptedOn(keys: readonly string[], value: Adopted): void {
+  const d = withPreviewedLayout(rcSheetsData(), keys);
+  const adopted = { ...d.adopted };
+  for (const k of keys) adopted[k] = JSON.parse(JSON.stringify(value)) as Adopted;
+  save({ ...d, adopted, edited: [...new Set([...(d.edited ?? []), ...keys])] });
+}
+
 /** The sheets' rows at once (`sheetRowsSteps` run to its end). */
 export function buildSheetRows(fmt: Fmt = makeFmt(',')): SheetRows {
   const it = sheetRowsSteps(fmt);
@@ -620,22 +650,22 @@ export function buildSheetRows(fmt: Fmt = makeFmt(',')): SheetRows {
  * is designed, saying how far it has got, so a caller can let the page draw between steps
  * (`rc-sheets-view.svelte.ts`). The rows are those of `buildSheetRows`.
  */
-export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgress, SheetRows, void> {
+export function* sheetRowsSteps(fmt: Fmt = makeFmt(','), trial?: Readonly<Record<string, Adopted>>): Generator<SheetProgress, SheetRows, void> {
   const { sets, basis, dead } = designSets();
   const code = sheetCode();
   const rules = rulesFor(code);
   const codeName = SHEET_CODES[code].name;
   if (!sets.length) return { beam: [], line: [], column: [], slab: [], slabPlan: [], wall: [], punching: [], footing: [], stair: [], code: codeName, basis, combos: 0 };
   const dd = { ...sheetAssumptionDefaults, ...designData() };
-  const adoptedNow = liveAdopted(rcSheetsData(), code);
+  const adoptedNow = trial ?? liveAdopted(rcSheetsData(), code);
   const data = rcSheetsData();
   const key = basis === 'combinations' ? resultsStore.perCombo3D : sets[0]!.result;
   const groupsRev = modelStore.model.groups;
   const crit = criteriaOf(dd.designOptions?.criteria);
   const opts = { faces: data.faces === true, flange: data.flange === true, flangeIn: flangeFilter(), swayKMin: rules.swayFloor ? crit.columnSwayKMin : 1 };
-  const european = code === 'en1992-1-1' || code === 'bs-en1992-1-1';
+  const european = !!ec2SetOf(code);
   const liveShare = dd.designOptions?.deflection?.sustained;
-  const optsKey = JSON.stringify({ ...opts, european, liveShare, flangeBeams: designData().designOptions?.flangeBeams ?? null, sets: sets.map((x) => x.name) });
+  const optsKey = JSON.stringify({ ...opts, soft: seismicSettings().softStoreys, european, ...(code === 'e060-2009' ? { e060: true } : {}), liveShare, flangeBeams: designData().designOptions?.flangeBeams ?? null, sets: sets.map((x) => x.name) });
   let dem = demandCache.get(key);
   if (!dem || dem.groupsRev !== groupsRev || dem.opts !== optsKey) {
     const input = demandInput(sets, dead, opts);
@@ -682,12 +712,13 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   const groupOf = (k: string) => groupsById.get(Number(k.split(':')[1]));
   const fy = dd.rebarFy;
   const dec = fmt(1.5, 1);
-  const seismic = data.seismic && rules.seismic ? { overstrength: seismicSettings().overstrength } : undefined;
+  const e060 = code === 'e060-2009' ? seismicSettings().e060System ?? DEFAULT_E060_SYSTEM : undefined, special = !e060 || frameOf(e060) === 'special';
+  const seismic = data.seismic && rules.seismic ? { overstrength: seismicSettings().overstrength, ...(e060 ? { e060 } : {}) } : undefined;
   const bentIn = (d: (typeof D.beams)[number]) => data.bentLines?.[`line:${d.line?.group ?? -1}`] ?? data.bentBars === true;
   const coverTable = rules.coverTable ? { coverTable: { control: dd.executionControl !== false } } : {};
   const ties = { tieDiameters: dd.stirrupDiametersMm, minTieSpacing: dd.minTieSpacingMm / 1000, aggregate: dd.maxAggregateMm };
-  setBeamAggregate(dd.maxAggregateMm);
-  setRowClearFactor(code === 'cirsoc201-2025' || code === 'aci318-19' ? Math.max(4 / 3, crit.columnRowClear) : crit.columnRowClear);
+  setBeamAggregate(dd.maxAggregateMm, aggregateShareOf(code));
+  setRowClearFactor(code === 'cirsoc201-2025' || code === 'aci318-19' ? Math.max(4 / 3, crit.columnRowClear) : code === 'ntc-concreto-2023' ? Math.max(1.5, crit.columnRowClear) : crit.columnRowClear);
   const lowest = Math.min(0, ...(modelStore.grid?.levels ?? []).map((l) => l.z));
   const onGround = (key: string) => {
     const g = groupOf(key), t = g?.physical.typology;
@@ -719,7 +750,8 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   const derived = new Map<string, BeamAdopted>();
   const edited = new Set(data.edited ?? []);
   const linesAdopted = new Set<number>();
-  forgetRedesigners();
+  if (!trial) forgetRedesigners();
+  const { redesigners, lineRedesigners, linePreviews, rowFc } = trial ? noRedesigners() : shown;
   for (const [g, rows] of byLine) {
     const first = rows[0]!;
     const ctx = beamCtx(first.demand);
@@ -727,7 +759,9 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
     const la = own && ctx.seismic && !edited.has(`line:${g}`) && own.bent?.some((x) => x.count > 0) ? undefined : own;
     if (la) linesAdopted.add(g);
     const layout = cachedLine(first.demand, [code, ctx, la, dec, rows.map((r) => r.key)], () => rules.beamLine(rows, ctx, la, fmt));
-    line.push(withMissingForces(layout, rows.flatMap((r) => r.demand.missing ?? []), Math.min(...rows.map((r) => r.demand.combos.length)), rows.flatMap((r) => r.demand.oblique ?? [])));
+    const read = (l: LineLayout) => withMissingForces(l, rows.flatMap((r) => r.demand.missing ?? []), Math.min(...rows.map((r) => r.demand.combos.length)), rows.flatMap((r) => r.demand.oblique ?? []));
+    line.push(read(layout));
+    linePreviews.set(`line:${g}`, (bars) => read(rules.beamLine(rows, ctx, bars, fmt)));
     const sortedRows = [...rows].sort((p, q) => (p.demand.line?.index ?? 0) - (q.demand.line?.index ?? 0));
     sortedRows.forEach((r, k) => { const sa = layout.spanAdopted[k]; if (sa) derived.set(r.key, sa); });
     rowFc.set(`line:${g}`, ctx.mat.fc);
@@ -774,8 +808,8 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
     column.push(columnAt(d, new Map()));
     yield step();
   }
-  const joint = { fc: (r: ColumnRow) => fcOfElements(groupOf(r.key)?.members.elements), beamFc: (b: BeamRow) => fcOfElements(groupOf(b.key)?.members.elements), fy, cover: (r: ColumnRow) => coverOf('column', r.key), beamCover: (b: BeamRow) => coverOf('beam', b.key), settings: seismicSettings() };
-  if (seismic) column = strongColumns(column, beam, joint, (minMn) => { below.clear(); return D.columns.map((d) => columnAt(d, minMn)); });
+  const joint = { fc: (r: ColumnRow) => fcOfElements(groupOf(r.key)?.members.elements), beamFc: (b: BeamRow) => fcOfElements(groupOf(b.key)?.members.elements), fy, cover: (r: ColumnRow) => coverOf('column', r.key), beamCover: (b: BeamRow) => coverOf('beam', b.key), settings: capacitySettings(code), ...(e060 ? { clauses: E060_JOINT_CLAUSES, effectiveJoint: true } : {}) };
+  if (seismic && special) column = strongColumns(column, beam, joint, (minMn) => { below.clear(); return D.columns.map((d) => columnAt(d, minMn)); });
   const slabBars = slabMeshBars(dd);
   const baseFaces = Object.entries(dd.slabBase ?? {}).filter((x): x is [string, { diameter: number; spacing: number }] => !!x[1]);
   const slabBase = baseFaces.length ? { base: Object.fromEntries(baseFaces.map(([k, v]) => [k, { dia: v.diameter, spacing: v.spacing }])) } : {};
@@ -830,12 +864,13 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   const wall: WallRow[] = [];
   const wallStack = wallStacks(D.walls);
   const wallHeight = wallHeights(D.walls, wallStack);
+  const wallPlace = e060 ? wallPlaces(D.walls, (w) => plasticHeight(w.length, w.combos), wallStack) : undefined;
   const wallDone = new Map<string, WallRow>();
   const wallCtxOf = (d: (typeof D.walls)[number]) => {
     const g = groupOf(d.key);
     const stack = wallStack.get(d.key);
     const belowSpecial = !!stack?.below && wallDone.get(stack.below)?.seismic?.special === true;
-    return { mat: { fc: fcOfShells(g?.members.quads ?? [], g?.members.plates ?? []), fy }, cover: dd.covers.wall, barDia: dd.wallBarDiaMm, meshDiameters: dd.wallDiametersMm, diameters: dd.longDiametersMm, criteria: crit, wallHeight: wallHeight.get(d.key) ?? d.height, ...ties, ...(seismic ? { seismic } : {}), ...(belowSpecial ? { belowSpecial } : {}) };
+    return { mat: { fc: fcOfShells(g?.members.quads ?? [], g?.members.plates ?? []), fy }, cover: dd.covers.wall, barDia: dd.wallBarDiaMm, meshDiameters: dd.wallDiametersMm, diameters: dd.longDiametersMm, criteria: crit, wallHeight: wallHeight.get(d.key) ?? d.height, ...ties, ...(seismic ? { seismic } : {}), ...(seismic && wallPlace?.has(d.key) ? { place: wallPlace.get(d.key)! } : {}), ...(belowSpecial ? { belowSpecial } : {}) };
   };
   const pierHooks: PierHooks = {
     fmt, fy, diameters: dd.longDiametersMm,
@@ -893,7 +928,8 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
       const ctx = beamCtx(d);
       const row = rules.beamRow(d, ctx, adoptedNow[l.key] as BeamAdopted | undefined, fmt);
       const coupling = couplingLines(row, { code, seismic: !!seismic, fc: ctx.mat.fc, fy, cover: ctx.cover, diameters: dd.longDiametersMm });
-      return { ...row, verifications: [...row.verifications, ...coupling.lines], ...(coupling.diagonal ? { diagonal: coupling.diagonal } : {}), status: coupling.lines.some((x) => !x.ok) ? 'fail' as const : row.status };
+      const lines = [...((l.depthElements ?? 2) < 2 ? [checkLine(LINTEL_MESH_CHECK, false, { clause: '', demand: String(l.depthElements ?? 0), capacity: '≥ 2' })] : []), ...coupling.lines];
+      return { ...row, verifications: [...row.verifications, ...lines], ...(coupling.diagonal ? { diagonal: coupling.diagonal } : {}), status: lines.some((x) => !x.ok) ? 'fail' as const : row.status };
     });
     wall[i] = withHeld({ ...r, ...(r.demand.openings?.length ? { openingBars: openingBars(code, r.req.curtains, dd.longDiametersMm, r.hLap) } : {}), ...(lintels.length ? { lintels } : {}) }, lintels, 'rcSheets.v.lintel');
   });
@@ -948,6 +984,7 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
     if (own) for (const sd of straps.values()) {
       if (sd.group === undefined) continue;
       const g = sd.group;
+      linePreviews.delete(`line:${g}`);
       const li = line.findIndex((l) => l.key === `line:${g}`);
       if (li >= 0) line[li] = sd.line;
       const bi = beam.findIndex((b) => b.key === sd.beam.key);
@@ -970,10 +1007,10 @@ export function* sheetRowsSteps(fmt: Fmt = makeFmt(',')): Generator<SheetProgres
   for (const sys of FOUNDATION_SYSTEMS) if (feet.length && sys !== chosen && !others.has(sys)) { const hit = layoutMemo.get(layoutKey(sys)); if (hit) others.set(sys, hit); }
   const footingLayouts = FOUNDATION_SYSTEMS.flatMap((sys) => { const rows = sys === chosen ? footing : others.get(sys); return rows ? [{ system: sys, rows }] : []; });
   const framed = column.filter((r) => !r.pier);
-  const checked = seismic ? jointChecks(framed, beam, modelStore.nodes, fmt, joint) : framed;
+  const checked = seismic && special ? jointChecks(framed, beam, modelStore.nodes, fmt, joint) : framed;
   const checkedBy = new Map(checked.map((x) => [x.key, x]));
   const columnsFinal = column.map((r) => (r.pier ? r : checkedBy.get(r.key) ?? r));
-  if (seismic) for (const r of checked) jointAwareRedesign(r, checked, beam, (rows, beams) => jointChecks(rows, beams, modelStore.nodes, fmt, joint));
+  if (seismic && special) for (const r of checked) jointAwareRedesign(redesigners, r, checked, beam, (rows, beams) => jointChecks(rows, beams, modelStore.nodes, fmt, joint));
   const stair = sheetStairs({ code, fmt, adopted: adoptedNow, diameters: slabBars, cover: dd.covers.slab, fy, fcOf: (q) => fcOfShells(q, []), levelAt: storeyBelowNamer(), quads: concreteQuads() });
   const covered = [...beam, ...columnsFinal, ...slab, ...wall, ...wall.flatMap((r) => r.lintels ?? [])].map(r => ({ key: r.key, members: r.demand.memberKeys ?? [] }))
     .concat(stair.flatMap((r) => (r.demand.group !== undefined ? [{ key: `stair:${r.demand.group}`, members: r.demand.quads.map((q) => `q${q}`) }] : [])));
@@ -1017,7 +1054,7 @@ export function leftOut(code: SheetCode, covered: Parameters<typeof sheetsLeftOu
  * members framing into it as they are. The strong-column rule stays with the column's own Mn: the
  * joint's share of it falls to the columns above as well, which the hint does not resize.
  */
-function jointAwareRedesign(r: ColumnRow, columns: readonly ColumnRow[], beams: readonly BeamRow[], check: (rows: ColumnRow[], beams: BeamRow[]) => ColumnRow[]): void {
+function jointAwareRedesign(redesigners: Map<string, Redesign>, r: ColumnRow, columns: readonly ColumnRow[], beams: readonly BeamRow[], check: (rows: ColumnRow[], beams: BeamRow[]) => ColumnRow[]): void {
   const own = redesigners.get(r.key), top = r.demand.nodes?.top;
   if (!own || top === undefined) return;
   const near = columns.filter((x) => x.demand.nodes?.top === top || x.demand.nodes?.bottom === top);
@@ -1063,11 +1100,12 @@ function strongColumns(columns: ColumnRow[], beams: BeamRow[], c: JointContext, 
 export const familyRows = (rows: SheetRows, f: SheetFamily): SheetRow[] => rows[f];
 
 export async function downloadRcSheets(rows: SheetRows, tr: (k: string) => string): Promise<void> {
+  const from = sheetsStateFingerprint();
   const { exportToExcel } = await import('../export/excel');
   const { sheetsWorkbook } = await import('./rc-sheets-workbook');
   const { recordSheetsExport } = await import('./rc-sheets-exports');
   const name = (modelStore.model.name || 'stabileo').replace(/[^\w.-]+/g, '-');
   const filename = `${name}-${tr('rcSheets.fileName')}.xlsx`;
-  await exportToExcel({ filename, onlyExtras: true, extraSheets: sheetsWorkbook(rows, tr), provenance: false });
-  recordSheetsExport('rcWorkbook', filename, SHEET_FAMILIES.filter((f) => rows[f].length).map((f) => tr(`rcSheets.family.${f}`)).join(', '));
+  if (!(await exportToExcel({ filename, onlyExtras: true, extraSheets: sheetsWorkbook(rows, tr), provenance: false }))) return;
+  recordSheetsExport('rcWorkbook', filename, SHEET_FAMILIES.filter((f) => rows[f].length).map((f) => tr(`rcSheets.family.${f}`)).join(', '), undefined, from);
 }

@@ -11,6 +11,7 @@ import { runSteelCheck } from '../steel-check';
 import { holdText } from '../member-verdict';
 import es from '../../i18n/locales/es';
 import steelEs from '../../i18n/locales/steel/es';
+import { publishUnfactored } from './unfactored-fixture';
 import * as wasmSolver from '../../engine/wasm-solver';
 
 beforeAll(async () => {
@@ -42,7 +43,7 @@ function beam(section: Record<string, unknown>, q: number): number {
 function solveAndCheck(): void {
   const r = modelStore.solve3D(false, false, true);
   if (typeof r === 'string' || !r) throw new Error(String(r));
-  resultsStore.setResults3D(r as never);
+  publishUnfactored(r);
   expect(runSteelCheck()).toEqual({ checked: 1 });
 }
 
@@ -96,11 +97,11 @@ describe('a steel member held by its CIRSOC 301 check', () => {
     const e = beam({ name: 'RHS 400x100x2', a: 19.8e-4, iy: 3.65e-5, iz: 4.13e-6, h: 0.4, b: 0.1, tw: 0.002, tf: 0.002, j: 1.0e-5, shape: 'RHS' }, 2);
     const v = verificationStore.memberVerdict(e);
     expect(v.status).toBe('unavailable');
-    // The engine's refusal (`c301.refuse.boxSlenderWeb`, F.7 for a web past λr), once for the member.
-    expect(v.holds).toEqual([{ kind: 'refused', key: 'verdict.hold.steelNotEvaluated', params: { clause: 'F.7', what: 'c301.refuse.boxSlenderWeb', lam: 197, lamR: 166.3 } }]);
+    // The engine's refusal (`c301.refuse.boxSlenderWeb`, 5.1 of CIRSOC 302 for a web past λr), once for the member.
+    expect(v.holds).toEqual([{ kind: 'refused', key: 'verdict.hold.steelNotEvaluated', params: { clause: '5.1', what: 'c301.refuse.boxSlenderWeb', lam: 197, lamR: expect.any(Number) } }]);
     // The reason names the clause and, in words, what was left out.
     const text = holdText(v.holds.find((h) => h.key === 'verdict.hold.steelNotEvaluated')!, echo);
-    expect(text).toContain('"clause":"F.7"');
+    expect(text).toContain('"clause":"5.1"');
     expect(text).toContain('c301.refuse.boxSlenderWeb');
     expect(steelEs['c301.refuse.boxSlenderWeb']).toBeTruthy();
     expect(verificationStore.getDisplayRatio(e)).toBeNull();

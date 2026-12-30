@@ -39,28 +39,13 @@ import {
   boltLayoutEnvelope, type BoltLayoutEnvelope, type EdgeFinish, type Exposure,
 } from './bolt-geometry';
 
-/** The bolt grades Tabla J.3.2 tabulates. */
-export const BOLT_GRADES = ['A307', 'A325', 'A490'] as const;
-export type BoltGrade = (typeof BOLT_GRADES)[number];
+import {
+  boltAreaCm2, jointProvisions,
+  type BoltGrade, type JointCodeId, type ThreadCondition,
+} from './provisions';
 
-/** Whether the threads lie in a shear plane, which changes `Fnv` by 20–25 %. */
-export type ThreadCondition = 'included' | 'excluded';
-
-/**
- * Tabla J.3.2 — nominal strengths, MPa.
- *
- * `A307` has one shear value: the table gives no threads-excluded column for it, and inventing
- * one by analogy with A325 would be reading a row the code does not have.
- */
-const NOMINAL: Record<BoltGrade, { fnt: number; fnvIncluded: number; fnvExcluded: number | null }> =
-  Object.freeze({
-    A307: { fnt: 260, fnvIncluded: 140, fnvExcluded: null },
-    A325: { fnt: 620, fnvIncluded: 330, fnvExcluded: 415 },
-    A490: { fnt: 778, fnvIncluded: 414, fnvExcluded: 517 },
-  });
-
-/** φ for both tension and shear — Tabla J.3.2 — and for bearing — §J.3.10. */
-const PHI = 0.75;
+export { BOLT_GRADES, boltAreaCm2, nominalShearMPa, nominalTensionMPa } from './provisions';
+export type { BoltGrade, ThreadCondition } from './provisions';
 
 export interface BoltLayoutChoice {
   /** Nominal diameter, mm. */
@@ -163,28 +148,6 @@ export interface BoltedJointDesign {
 const none = (id: Check['id'], clause: string, keys: string[]): Check =>
   ({ id, state: 'unavailable', clause, capacityKN: null, demandKN: null, ratio: null, noteKeys: keys });
 
-/** Nominal bolt area, cm². `Ab` in J.3.1 is the nominal body area. */
-export function boltAreaCm2(diameterMm: number): number {
-  const rCm = diameterMm / 20;
-  return Math.PI * rCm * rCm;
-}
-
-/**
- * `Fnv` for a grade and thread condition, or null.
- *
- * Null for A307 with threads excluded: Tabla J.3.2 has no such row, and interpolating one from
- * the A325 ratio would be reading a value the code does not publish.
- */
-export function nominalShearMPa(grade: BoltGrade, threads: ThreadCondition): number | null {
-  const row = NOMINAL[grade];
-  return threads === 'excluded' ? row.fnvExcluded : row.fnvIncluded;
-}
-
-/** `Fnt` for a grade — Tabla J.3.2. Present for all three. */
-export function nominalTensionMPa(grade: BoltGrade): number {
-  return NOMINAL[grade].fnt;
-}
-
 /**
  * The clear distance `Lc` for the END bolt, cm — §J.3.10.
  *
@@ -242,8 +205,11 @@ export function designBoltedJoint(
   layout: BoltLayoutChoice | null,
   plate: PlateInput,
   demand: JointDemandInput,
+  code: JointCodeId = 'cirsoc301',
 ): BoltedJointDesign {
+  const cp = jointProvisions(code);
   const envelope = boltLayoutEnvelope({
+    code,
     diameterMm: layout?.diameterMm,
     plateThicknessMm: plate.thicknessMm,
     edgeFinish: layout?.edgeFinish,
@@ -272,17 +238,16 @@ export function designBoltedJoint(
   const checks: Check[] = [];
 
   // ── §J.3.6 shear ────────────────────────────────────────────────
-  const fnv = nominalShearMPa(layout.grade, layout.threads);
-  if (fnv === null) {
-    checks.push(none('boltShear', 'J.3.6', ['bolted.missing.fnvNotTabulated']));
+  const perPlane = cp.boltShear(layout.diameterMm, layout.grade, layout.threads);
+  if (perPlane === null) {
+    checks.push(none('boltShear', cp.clause.boltShear, ['bolted.missing.fnvNotTabulated']));
   } else if (demand.shearKN === undefined) {
-    checks.push(none('boltShear', 'J.3.6', ['bolted.missing.shearDemand']));
+    checks.push(none('boltShear', cp.clause.boltShear, ['bolted.missing.shearDemand']));
   } else {
-    // Rn = φ Fn Ab (10⁻¹) per shear plane, summed over the group.
-    const cap = PHI * fnv * ab * 0.1 * planes * layout.count;
+    const cap = perPlane * planes * layout.count;
     checks.push({
       id: 'boltShear', state: demand.shearKN <= cap ? 'adequate' : 'exceeded',
-      clause: 'J.3.6', capacityKN: cap, demandKN: demand.shearKN,
+      clause: cp.clause.boltShear, capacityKN: cap, demandKN: demand.shearKN,
       ratio: cap > 0 ? demand.shearKN / cap : null,
       noteKeys: [`bolted.threads.${layout.threads}`],
     });
@@ -290,12 +255,12 @@ export function designBoltedJoint(
 
   // ── §J.3.6 tension ──────────────────────────────────────────────
   if (demand.tensionKN === undefined) {
-    checks.push(none('boltTension', 'J.3.6', ['bolted.missing.tensionDemand']));
+    checks.push(none('boltTension', cp.clause.boltTension, ['bolted.missing.tensionDemand']));
   } else {
-    const cap = PHI * nominalTensionMPa(layout.grade) * ab * 0.1 * layout.count;
+    const cap = cp.boltTension(layout.diameterMm, layout.grade) * layout.count;
     checks.push({
       id: 'boltTension', state: demand.tensionKN <= cap ? 'adequate' : 'exceeded',
-      clause: 'J.3.6', capacityKN: cap, demandKN: demand.tensionKN,
+      clause: cp.clause.boltTension, capacityKN: cap, demandKN: demand.tensionKN,
       ratio: cap > 0 ? demand.tensionKN / cap : null,
       /*
        * Prying is NOT included. §J.3.6 says the applied force is the factored force «y de
@@ -308,25 +273,11 @@ export function designBoltedJoint(
   }
 
   // ── §J.3.7 combined ─────────────────────────────────────────────
-  if (fnv !== null && demand.shearKN !== undefined && demand.tensionKN !== undefined) {
-    const fnt = nominalTensionMPa(layout.grade);
-    /*
-     * `frv` is the REQUIRED shear stress, `V / (Ab · planes · n)`, with no φ in it: the φ of
-     * eq. J.3.3 sits under `Fnv` only. Tabla J.3.6 spells the result out — «806 – 2,5 fv» for an
-     * A325 with threads included is 1,3·620 − 620/(0,75·330)·fv — and an extra φ here put the
-     * reduced tension 20–40 % below the table at moderate shear.
-     */
-    const frv = demand.shearKN / (ab * 0.1 * planes * layout.count);
-    /*
-     * `F'nt = 1,3 Fnt − (Fnt / φ Fnv) frv ≤ Fnt` — the reduced tension strength. Both the
-     * expression and the cap come from §J.3.7; the cap matters, because at low shear the
-     * expression exceeds `Fnt` and using it would report more tension capacity than the bolt has.
-     */
-    const fntPrime = Math.min(fnt, 1.3 * fnt - (fnt / (PHI * fnv)) * frv);
-    const cap = PHI * Math.max(0, fntPrime) * ab * 0.1 * layout.count;
+  if (perPlane !== null && demand.shearKN !== undefined && demand.tensionKN !== undefined) {
+    const cap = cp.tensionBeside(layout.diameterMm, layout.grade, layout.threads, demand.shearKN / (planes * layout.count))! * layout.count;
     checks.push({
       id: 'combined', state: demand.tensionKN <= cap ? 'adequate' : 'exceeded',
-      clause: 'J.3.7', capacityKN: cap, demandKN: demand.tensionKN,
+      clause: cp.clause.combined, capacityKN: cap, demandKN: demand.tensionKN,
       ratio: cap > 0 ? demand.tensionKN / cap : null,
       noteKeys: ['bolted.note.combinedReducesTension'],
     });
@@ -340,35 +291,35 @@ export function designBoltedJoint(
      * so a wrong key put the joint in the wrong state. Caught by the test that distinguishes
      * them.
      */
-    const why = fnv === null
+    const why = perPlane === null
       ? ['bolted.missing.fnvNotTabulated']
       : ['bolted.missing.bothDemands'];
-    checks.push(none('combined', 'J.3.7', why));
+    checks.push(none('combined', cp.clause.combined, why));
   }
 
   // ── §J.3.10 bearing ─────────────────────────────────────────────
   const hole = envelope.standardHoleDiameter.valueMm;
   if (!plate.thicknessMm || !plate.fuMPa || hole === null) {
-    checks.push(none('bearing', 'J.3.10', [
+    checks.push(none('bearing', cp.clause.bearing, [
       ...(!plate.thicknessMm ? ['bolted.missing.plateThickness'] : []),
       ...(!plate.fuMPa ? ['bolted.missing.plateFu'] : []),
       ...(hole === null ? ['bolt.hole.notTabulated'] : []),
     ]));
   } else if (demand.shearKN === undefined) {
-    checks.push(none('bearing', 'J.3.10', ['bolted.missing.shearDemand']));
+    checks.push(none('bearing', cp.clause.bearing, ['bolted.missing.shearDemand']));
   } else {
     const group = boltGroupBearing({
       diameterMm: layout.diameterMm, holeMm: hole, thicknessMm: plate.thicknessMm, fuMPa: plate.fuMPa,
       edgeDistanceMm: layout.edgeDistanceMm, spacingMm: layout.spacingMm,
       count: layout.count, rows: layout.rows,
       deformationConsidered: layout.deformationConsidered ?? true,
-      shearPerBoltKN: fnv === null ? null : fnv * ab * 0.1 * planes,
+      shearPerBoltKN: perPlane === null ? null : (perPlane * planes) / cp.rupture,
     });
     const deformed = layout.deformationConsidered ?? true;
-    const cap = PHI * group.effectiveKN;
+    const cap = cp.rupture * group.effectiveKN;
     checks.push({
       id: 'bearing', state: demand.shearKN <= cap ? 'adequate' : 'exceeded',
-      clause: 'J.3.10', capacityKN: cap, demandKN: demand.shearKN,
+      clause: cp.clause.bearing, capacityKN: cap, demandKN: demand.shearKN,
       ratio: cap > 0 ? demand.shearKN / cap : null,
       noteKeys: [deformed ? 'bolted.note.deformationConsidered' : 'bolted.note.deformationAllowed'],
     });
@@ -377,20 +328,20 @@ export function designBoltedJoint(
   // ── §J.3.3 and §J.3.4, against the chosen layout ────────────────
   const minS = envelope.minSpacing.valueMm;
   checks.push(minS === null
-    ? none('spacing', 'J.3.3', ['bolt.needsDiameter'])
+    ? none('spacing', cp.clause.spacing, ['bolt.needsDiameter'])
     : {
         id: 'spacing', state: layout.spacingMm >= minS ? 'adequate' : 'exceeded',
-        clause: 'J.3.3', capacityKN: null, demandKN: null,
+        clause: cp.clause.spacing, capacityKN: null, demandKN: null,
         ratio: minS > 0 ? layout.spacingMm / minS : null,
         noteKeys: ['bolted.note.spacingIsGeometric'],
       });
 
   const minE = envelope.minEdgeDistance.valueMm;
   checks.push(minE === null
-    ? none('edgeDistance', 'J.3.4', [envelope.minEdgeDistance.noteKey])
+    ? none('edgeDistance', cp.clause.edge, [envelope.minEdgeDistance.noteKey])
     : {
         id: 'edgeDistance', state: layout.edgeDistanceMm >= minE ? 'adequate' : 'exceeded',
-        clause: 'J.3.4', capacityKN: null, demandKN: null,
+        clause: cp.clause.edge, capacityKN: null, demandKN: null,
         ratio: minE > 0 ? layout.edgeDistanceMm / minE : null,
         noteKeys: ['bolted.note.edgeIsGeometric'],
       });

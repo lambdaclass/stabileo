@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { evaluateDiagramAt } from '../engine/diagrams-3d';
 import { computeSectionStress } from '../engine/section-stress-3d';
+import { onSection } from '../engine/station-forces';
+import type { SectionStressModel } from '../engine/member-stresses';
 import type { ElementForces3D } from '../engine/types-3d';
 import { heatmapColor } from './selection-helpers';
 import { ensureOwnShellMaterial } from './create-shell-mesh';
@@ -13,7 +15,7 @@ import { shellContourColor } from './shell-contour-colour';
 
 export { shellContourColor };
 
-const HEATMAP_SEGMENTS = 16; // Number of segments along each element
+export const HEATMAP_SEGMENTS = 16; // Number of segments along each element
 const HEATMAP_RADIUS = 0.07; // Slightly larger than default cylinder (0.06)
 const RADIAL_SEGMENTS = 8;
 
@@ -45,11 +47,26 @@ interface SectionProps {
   fy: number | null;
 }
 
+/** A stress measure at one station, from its forces and the section there. */
+export function stressMeasure(
+  variable: HeatmapVariable, f: { n: number; vy: number; vz: number; torsion: number; my: number; mz: number }, sec: SectionProps, section: SectionStressModel | null,
+): number {
+  const { tauMax } = computeSectionStress(f.n, f.vy, f.vz, f.torsion, f.my, f.mz, sec.A, sec.Iz, sec.Iy, sec.h, sec.b);
+  if (variable === 'tauMax') return tauMax;
+  if (!section) return NaN;
+  const at = onSection(f);
+  const { max, min } = section(at.n, at.my, at.mz);
+  const sigmaMax = Math.max(max, -min) * 1000; // MPa → kPa
+  if (variable === 'sigmaMax') return sigmaMax;
+  const vonMises = Math.sqrt(sigmaMax * sigmaMax + 3 * tauMax * tauMax);
+  return variable === 'vonMises' ? vonMises : vonMises / sec.fy!;
+}
+
 /**
  * Compute the heatmap value at a given t ∈ [0,1] along an element.
  * Returns the raw (unsigned) value for normalization.
  */
-function sampleValue(ef: ElementForces3D, variable: HeatmapVariable, t: number, sec: SectionProps): number {
+export function sampleValue(ef: ElementForces3D, variable: HeatmapVariable, t: number, sec: SectionProps, section: SectionStressModel | null): number {
   switch (variable) {
     case 'moment': {
       // Intentional: max of both axes for color intensity, NOT axis assignment.
@@ -89,34 +106,25 @@ function sampleValue(ef: ElementForces3D, variable: HeatmapVariable, t: number, 
       const Mx = evaluateDiagramAt(ef, 'torsion', t);
       const My = evaluateDiagramAt(ef, 'momentY', t);
       const Mz = evaluateDiagramAt(ef, 'momentZ', t);
-      /*
-       * A null fy reaches the evaluation as the default only so the ABSOLUTE
-       * stresses still compute — they do not divide by anything. The ratio it
-       * then produces is fictitious, which is why the stressRatio painter
-       * skips a null-fy member upstream instead of sampling it.
-       */
-      const stress = computeSectionStress(N, Vy, Vz, Mx, My, Mz, sec.A, sec.Iz, sec.Iy, sec.h, sec.b, sec.fy ?? 355_000);
-      return variable === 'stressRatio' ? stress.ratio
-        : variable === 'vonMises' ? stress.vonMises
-        : variable === 'sigmaMax' ? stress.sigmaMax
-        : stress.tauMax;
+      return stressMeasure(variable, { n: N, vy: Vy, vz: Vz, torsion: Mx, my: My, mz: Mz }, sec, section);
     }
   }
 }
 
 /**
- * Sample values at all segment positions for an element.
+ * Sample values at all segment positions for an element; `section` gives a stress measure its σ, and without it they are NaN.
  * Returns array of (HEATMAP_SEGMENTS + 1) values.
  */
 export function sampleElementValues(
   ef: ElementForces3D,
   variable: HeatmapVariable,
   sec: SectionProps,
+  section: SectionStressModel | null = null,
 ): number[] {
   const values: number[] = [];
   for (let i = 0; i <= HEATMAP_SEGMENTS; i++) {
     const t = i / HEATMAP_SEGMENTS;
-    values.push(sampleValue(ef, variable, t, sec));
+    values.push(sampleValue(ef, variable, t, sec, section));
   }
   return values;
 }

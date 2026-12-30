@@ -34,29 +34,39 @@ export function equivalent(own: number, other: number, mt: number): number {
 
 export interface Is456Flexure extends FlexureCheck { rho: number; rhoMax: number; epsLimit: number }
 
-export function flexChecks(c: BeamContext, t: Is456Mat, d: BeamDemand, a: BeamAdopted, mt: number): Is456Flexure[] {
-  const sd = a.stirrups.dia;
-  const items: Array<{ section: SectionName; sign: 'pos' | 'neg'; mu: number; nc: number }> = [];
+type Item = { section: SectionName; sign: 'pos' | 'neg'; mu: number; nc: number };
+
+function itemsOf(d: BeamDemand, mt: number): Item[] {
+  const items: Item[] = [];
   for (const s of SECTION_NAMES) {
     const e = sectionOf(d, s);
     items.push({ section: s, sign: 'pos', mu: equivalent(e.pos.value, e.neg.value, mt), nc: e.nPos }, { section: s, sign: 'neg', mu: equivalent(e.neg.value, e.pos.value, mt), nc: e.nNeg });
   }
   if (d.negAny.value > Math.max(d.start.neg.value, d.span.neg.value, d.end.neg.value) + 1e-6) items.push({ section: peakSection(d, d.negAny.source?.x) ?? 'span', sign: 'neg', mu: d.negAny.value + mt, nc: d.nNegAny });
-  return items.map((i) => {
-    const g = barsAt(a, i.section);
-    const sag = i.sign === 'pos';
-    const bs = sag ? beamStrip(d, c, g.bottom, g.top, sd, true) : beamStrip(d, c, g.top, g.bottom, sd, false);
-    const st = stripAtAxial(bs.strip, t, i.nc);
-    const phiMn = Math.max(0, st?.m ?? 0);
-    const rho = bs.as / (d.b * d.h * 1e4);
-    const loaded = i.mu > 1e-6;
-    const ductile = !loaded || (!!st && st.epsT >= t.epsLimit - 1e-9);
-    return {
-      ...i, phiMn, epsT: st?.epsT ?? 0, epsTMin: t.epsLimit, d: bs.d, ductile,
-      ok: !(loaded || Math.abs(i.nc) > 1e-6) || (!!st && phiMn >= i.mu - 1e-6 && ductile), rho, rhoMax: 0.04, epsLimit: t.epsLimit,
-    };
-  });
+  return items;
 }
+
+function flexCheck(c: BeamContext, t: Is456Mat, d: BeamDemand, a: BeamAdopted, i: Item): Is456Flexure {
+  const sd = a.stirrups.dia;
+  const g = barsAt(a, i.section);
+  const sag = i.sign === 'pos';
+  const bs = sag ? beamStrip(d, c, g.bottom, g.top, sd, true) : beamStrip(d, c, g.top, g.bottom, sd, false);
+  const st = stripAtAxial(bs.strip, t, i.nc);
+  const phiMn = Math.max(0, st?.m ?? 0);
+  const rho = bs.as / (d.b * d.h * 1e4);
+  const loaded = i.mu > 1e-6;
+  const ductile = !loaded || (!!st && st.epsT >= t.epsLimit - 1e-9);
+  return {
+    ...i, phiMn, epsT: st?.epsT ?? 0, epsTMin: t.epsLimit, d: bs.d, ductile,
+    ok: !(loaded || Math.abs(i.nc) > 1e-6) || (!!st && phiMn >= i.mu - 1e-6 && ductile), rho, rhoMax: 0.04, epsLimit: t.epsLimit,
+  };
+}
+
+export const flexChecks = (c: BeamContext, t: Is456Mat, d: BeamDemand, a: BeamAdopted, mt: number): Is456Flexure[] => itemsOf(d, mt).map((i) => flexCheck(c, t, d, a, i));
+
+/** Whether every one of `flexChecks` is ok, up to the first that is not: a section without moment or axial force always is. */
+export const flexHolds = (c: BeamContext, t: Is456Mat, d: BeamDemand, a: BeamAdopted, mt: number): boolean =>
+  itemsOf(d, mt).every((i) => !(i.mu > 1e-6 || Math.abs(i.nc) > 1e-6) || flexCheck(c, t, d, a, i).ok);
 
 export interface SectionNeed { s: SectionName; sign: 'pos' | 'neg'; env: Signed; n: number; r: FlexureDesign & { asMin: number; asReq: number; d: number } }
 

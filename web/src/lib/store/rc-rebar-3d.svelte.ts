@@ -27,8 +27,17 @@ export function saveGhostPreference(on: boolean): void {
   try { globalThis.localStorage?.setItem(GHOST_KEY, on ? '1' : '0'); } catch { return; }
 }
 
-export const rebarView = $state<{ on: boolean; row: { key: string; name: string; keys?: readonly string[] } | null; level: string; families: Record<Rebar3dFamily, boolean>; ghost: boolean }>({
-  on: false, row: null, level: '', families: { beam: true, column: true, slab: true, wall: true, footing: true, punching: true, stair: true }, ghost: readGhostPreference(),
+export type RebarColour = 'diameter' | 'role';
+const COLOUR_KEY = 'stabileo-rc-rebar-3d-colour';
+export function readColourPreference(): RebarColour {
+  try { return globalThis.localStorage?.getItem(COLOUR_KEY) === 'role' ? 'role' : 'diameter'; } catch { return 'diameter'; }
+}
+export function saveColourPreference(c: RebarColour): void {
+  try { globalThis.localStorage?.setItem(COLOUR_KEY, c); } catch { return; }
+}
+
+export const rebarView = $state<{ on: boolean; row: { key: string; name: string; keys?: readonly string[] } | null; level: string; families: Record<Rebar3dFamily, boolean>; ghost: boolean; colour: RebarColour; hidden: number[] }>({
+  on: false, row: null, level: '', families: { beam: true, column: true, slab: true, wall: true, footing: true, punching: true, stair: true }, ghost: readGhostPreference(), colour: readColourPreference(), hidden: [],
 });
 
 export function showRebarOf(row: { key: string; name: string; keys?: readonly string[] }): void {
@@ -50,6 +59,12 @@ function axesAlong(e: ElementLike, a: V3, b: V3): { ey: V3; ez: V3 } | null {
     const ax = computeLocalAxes3D({ id: 0, x: a[0], y: a[1], z: a[2] }, { id: 0, x: b[0], y: b[1], z: b[2] }, localY, memberRoll(e, modelStore.sections));
     return { ey: ax.ey, ez: ax.ez };
   } catch { return null; }
+}
+
+/** A beam's axes as its sheet draws it, z the side of the section that is vertical, upwards. */
+function standingAxes({ ey, ez }: { ey: V3; ez: V3 }): { ey: V3; ez: V3 } {
+  const minus = (v: V3): V3 => [-v[0], -v[1], -v[2]];
+  return [{ ey, ez }, { ey: minus(ez), ez: ey }, { ey: minus(ey), ez: minus(ez) }, { ey: ez, ez: minus(ey) }].reduce((best, a) => (a.ez[2] > best.ez[2] + 1e-9 ? a : best));
 }
 
 function elementAxes(id: number | undefined): { ey: V3; ez: V3 } | null {
@@ -85,8 +100,10 @@ export function modelFrames(rows: SheetRows): Rebar3dFrames {
       const el = e0 === undefined ? undefined : modelStore.elements.get(e0);
       if (!el || e1 === undefined) return null;
       const a = plus(v3(A), offsetAt(el.id, first.startNode)), b = plus(v3(B), offsetAt(e1, last.endNode));
-      const ax = axesAlong(el, a, b);
-      return ax ? { o: a, x: unit(a, b), y: ax.ey, z: ax.ez } : null;
+      const own = axesAlong(el, a, b);
+      if (!own) return null;
+      const ax = standingAxes(own);
+      return { o: a, x: unit(a, b), y: ax.ey, z: ax.ez };
     },
     column(r) {
       const n = r.demand.nodes, P = n && modelStore.nodes.get(n.bottom), Q = n && modelStore.nodes.get(n.top);

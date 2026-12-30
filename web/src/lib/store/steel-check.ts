@@ -7,9 +7,9 @@
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { verificationStore } from './verification.svelte';
-import { stationDemandBasis } from './active-results';
+import { steelDemandBasis } from './steel-demand-basis';
 import { computeStationDemands, amplifiedByCompression, gateSteelDemands, runSteelVerification } from '../engine/verification-service';
-import { steelLengths } from '../engine/steel/flange-bracing';
+import { steelLengthsOnLocalZ } from '../engine/steel/flange-bracing';
 import type { SteelSpec, SteelVerification } from '../engine/codes/argentina/cirsoc301';
 
 /** Every steel member checked to `spec` against the analysis on hand, without publishing it. */
@@ -24,7 +24,7 @@ const STEP = 2;
 /** The same check a few members at a time, yielding how many are done, so a caller can let the page draw between them. */
 export function* steelVerificationSteps(spec?: SteelSpec): Generator<{ done: number; total: number }, SteelVerification[] | { refused: 'noResults' }> {
   const results3D = resultsStore.results3D;
-  const { perCombo, combinations: combos, withheld } = stationDemandBasis();
+  const { perCombo, combinations: combos, withheld } = steelDemandBasis();
   if (!results3D || withheld) return { refused: 'noResults' };
   const md = { elements: modelStore.elements, nodes: modelStore.nodes, sections: modelStore.sections, materials: modelStore.materials, supports: modelStore.supports, designData: modelStore.designData };
   const { demands, stations } = computeStationDemands(perCombo, combos, md as never);
@@ -33,7 +33,7 @@ export function* steelVerificationSteps(spec?: SteelSpec): Generator<{ done: num
    * segment (`steelSegmentDiagram`), and `freeEnd`, so a cantilever takes Cb = 1. Both were dropped
    * here, and the desk's check read Cb from the element's own diagram: 2,3 on a cantilever.
    */
-  const lengths = new Map([...steelLengths(modelStore.model as never)].map(([id, l]) => [id, { L: l.L, Lb: l.Lb, chain: l.chain, freeEnd: l.freeEnd, flanges: l.flanges }]));
+  const lengths = new Map([...steelLengthsOnLocalZ(modelStore.model as never)].map(([id, l]) => [id, { L: l.L, Lb: l.Lb, chain: l.chain, freeEnd: l.freeEnd, flanges: l.flanges }]));
   const amplified = amplifiedByCompression(perCombo.values());
   gateSteelDemands(results3D, md as never, demands);
   const forces = results3D.elementForces.filter((ef) => md.elements.has(ef.elementId));

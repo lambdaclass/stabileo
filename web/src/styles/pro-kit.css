@@ -84,3 +84,5 @@
 :where(.pro-panel, .st-pro-surface) textarea:focus-visible { outline: 2px solid var(--st-interactive); outline-offset: 0; }
 :where(.pro-panel, .st-pro-surface) input[type='checkbox'],
 :where(.pro-panel, .st-pro-surface) input[type='radio'] { accent-color: var(--st-accent); }
+
+.pk-title { display: flex; align-items: center; gap: 4px; margin: 0 0 8px; font-size: 0.86rem; font-weight: 600; color: var(--st-text); }
