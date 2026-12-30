@@ -1134,10 +1134,11 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
       const raised = new Set<string>();
       spans.forEach((s, k) => {
         for (const w of spanRowOf(k, sa[k]!).wide ?? []) {
-          const at = w.face === 'bottom' ? `b${k}` : Math.abs(w.x - s.L / 2) < s.L / 6 ? 'run' : `t${w.x < s.L / 2 ? k : k + 1}`;
+          const at = w.run ? `run-${w.face}` : w.face === 'bottom' ? `b${k}` : Math.abs(w.x - s.L / 2) < s.L / 6 ? 'run' : `t${w.x < s.L / 2 ? k : k + 1}`;
           if (raised.has(at)) continue;
           raised.add(at);
-          if (at === 'run') next.top = oneMore(next.top);
+          if (at === 'run' || at === 'run-top') next.top = oneMore(next.top);
+          else if (at === 'run-bottom') next.bottom = oneMore(next.bottom);
           else if (w.face === 'bottom') next.spanBottom[k] = oneMore(next.spanBottom[k]!);
           else { const j = Number(at.slice(1)); next.supportTop[j] = oneMore(next.supportTop[j]!); }
         }
