@@ -22,6 +22,32 @@ export function textBox(at: Pt, w: number, h: number, rot: number): Box {
 
 const upright = (deg: number) => { let d = ((deg % 180) + 180) % 180; if (d > 90) d -= 180; return d; };
 
+/** The places a `w` × `h` text may take round a box, its corners first, `gap` off it and each ring `step` farther. */
+function spotsRound(b: Box, w: number, h: number, gap: number, step: number): LabelSpot[] {
+  const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+  return [0, 1, 2, 3, 4].flatMap((ring) => {
+    const g = gap + ring * step, right = b.x1 + g + w / 2, left = b.x0 - g - w / 2, up = b.y1 + g + h / 2, down = b.y0 - g - h / 2;
+    return ([[right, up], [right, down], [left, up], [left, down], [cx, up], [cx, down], [right, cy], [left, cy]] as Pt[]).map((at) => ({ at, rot: 0, box: textBox(at, w, h, 0) }));
+  });
+}
+
+/** Where a block of lines stands beside each box, clear of the boxes `taken`, the blocks placed before it and, last, the axes. */
+export function placeBoxLabels(items: ReadonlyArray<{ key: string; box: Box; lines: readonly string[] }>, s: { char: number; line: number; gap: number }, taken: readonly Box[], axes: ReadonlyArray<[Pt, Pt]>): Map<string, Box> {
+  const placed = [...taken], out = new Map<string, Box>();
+  for (const it of items) {
+    const w = Math.max(...it.lines.map((l) => l.length)) * s.char, h = it.lines.length * s.line;
+    let best: { box: Box; score: number } | null = null;
+    for (const { box } of spotsRound(it.box, w, h, s.gap, s.line)) {
+      const score = COST.label * placed.filter((q) => overlap(q, box)).length + COST.axis * axes.filter(([p, q]) => segmentHitsBox(p, q, box)).length;
+      if (!best || score < best.score) best = { box, score };
+      if (score === 0) break;
+    }
+    out.set(it.key, best!.box);
+    placed.push(best!.box);
+  }
+  return out;
+}
+
 /** The places a label of `chars` characters may take beside its element, nearest first. */
 export function labelSpots(it: PlanItem, chars: number, s: PlanTextSize): LabelSpot[] {
   const w = chars * s.char, h = s.height, out: LabelSpot[] = [];
@@ -39,12 +65,7 @@ export function labelSpots(it: PlanItem, chars: number, s: PlanTextSize): LabelS
     for (const sp of spans) along(sp.a, sp.b, sp.width / 2);
   } else if (it.kind === 'wall') along(it.a, it.b, it.thickness / 2);
   else {
-    const b = boxOf(it.outline), cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
-    for (const ring of [0, 1, 2, 3, 4]) {
-      const gx = s.gap + ring * (h + s.gap), gy = s.gap + ring * (h + s.gap);
-      const right = b.x1 + gx + w / 2, left = b.x0 - gx - w / 2, up = b.y1 + gy + h / 2, down = b.y0 - gy - h / 2;
-      for (const at of [[right, up], [right, down], [left, up], [left, down], [cx, up], [cx, down], [right, cy], [left, cy]] as Pt[]) out.push({ at, rot: 0, box: textBox(at, w, h, 0) });
-    }
+    out.push(...spotsRound(boxOf(it.outline), w, h, s.gap, h + s.gap));
   }
   return out;
 }

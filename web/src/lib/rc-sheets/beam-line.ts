@@ -19,6 +19,9 @@ import { stockCutShapes, stockSpliceCentres } from './stock-cuts';
 import { developedLength, hookedStraight, shapeWeight, type BarShape } from './shape';
 import { BEAM_BAR_RANGE, check, governingRatio, GENEROUS_BELOW, isGenerous, listIn, nextTie, ratioOf, tieFloorOf, type BarGroup, type BeamAdopted, type CheckLine, type RowStatus, type StepGroup, type Stirrups } from './types';
 
+/** What a bar over a support keeps past its axis however short it is made, m. */
+export const LEAST_REACH = 0.05;
+
 const SHEAR_PHI = 0.75;
 
 const EDITION = '2025' as const;
@@ -596,7 +599,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
         const face = (fromStart ? s.row.demand.faces?.start : s.row.demand.faces?.end) ?? 0;
         const needed = Math.max(need + ext, face + ld, third);
         const set = a.cuts?.top?.[j]?.[fromStart ? 'after' : 'before'];
-        const dist = Math.min(s.L, set === undefined ? step(needed) : Math.max(0, set));
+        const dist = Math.min(s.L, set === undefined ? step(needed) : Math.max(LEAST_REACH, set));
         if (dist >= s.L - 1e-6) return { dist };
         const x = fromStart ? dist : s.L - dist, l = legality(k, x, 'top', g.dia, fromStart);
         if (set !== undefined) return { dist, cut: { x: s.x0 + x, legality: l.ok ? l.legality : 'illegal', own: { placed: dist, needed: Math.min(s.L, needed) } } };

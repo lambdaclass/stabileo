@@ -8,7 +8,7 @@ import { modelStore } from './model.svelte';
 import { designData } from './design-data';
 import { downloadBlob } from './file';
 import { rowsCode } from './rc-sheets-schedule';
-import type { SheetRows } from './rc-sheets.svelte';
+import { concreteOfRow, type SheetRows } from './rc-sheets.svelte';
 import { i18n } from '../i18n';
 import { decimalFor, makeFmt } from '../rc-sheets/format';
 import type { Tr } from '../rc-sheets/plans/draw';
@@ -43,7 +43,7 @@ export function planRows(rows: SheetRows, sel: PlanSelection, structure: readonl
   const unverified = handSetUnverifiedRows(rows).map((r) => r.key), marked = new Set(unverified);
   const geometryOnly = (it: StructurePlan['items'][number]) => (out.has(it.key) ? { ...it, bars: '', notVerified: true, ...(it.kind === 'column' ? { rebars: [] } : {}) } : marked.has(it.key) ? { ...it, notVerified: true } : it);
   const incomplete = incompleteRows(rows).map(({ key, name, with: w }) => ({ key, name, with: w }));
-  return { ...verifiedRows(rows), structure: structure.map((sp) => ({ ...sp, items: sp.items.map(geometryOnly) })), ...(unverified.length ? { unverified } : {}), ...(incomplete.length ? { incomplete } : {}) };
+  return { ...verifiedRows(rows), axes: modelStore.grid?.axes ?? [], refusedFootings: rows.footing.filter((r) => out.has(r.key)), structure: structure.map((sp) => ({ ...sp, items: sp.items.map(geometryOnly) })), ...(unverified.length ? { unverified } : {}), ...(incomplete.length ? { incomplete } : {}) };
 }
 
 export function buildPlanExport(rows: SheetRows, req: PlanExportRequest, tr: Tr, project: PlanProject, base: string) {
@@ -51,6 +51,7 @@ export function buildPlanExport(rows: SheetRows, req: PlanExportRequest, tr: Tr,
   const { drawings, levels } = planDrawings(planRows(rows, req.selection), req.selection, {
     format: req.format, scales: req.scales, code: rowsCode(rows), endZones: dd.columnEndZones === true, slabCover: dd.covers.slab,
     fmt: makeFmt(decimalFor(i18n.locale)), tr,
+    data: { fy: dd.rebarFy, concreteOf: concreteOfRow, ...(dd.exposure ? { exposure: String(dd.exposure) } : {}) },
   });
   if (!drawings.length) return { sheets: 0, file: null };
   const sheets = planSheets(drawings, levels, req.format, project, heldWords(tr, tr('codeCombos.pendingLong')));
