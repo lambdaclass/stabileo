@@ -12246,6 +12246,7 @@ const tr: Translations = {
   'otherCodes.check.aiscSlender': 'narin elemanlı basınç (E7)',
   'otherCodes.check.aiscWebShear': 'Cv1 < 1 ile gövde kesmesi (G2)',
   'otherCodes.check.ec3Interaction': 'k katsayılarıyla eksenel kuvvet ve eğilme etkileşimi (6.3.3)',
+  'otherCodes.refuse.firstOrderMoments': "ikinci mertebe etkileri: analiz doğrusaldır ve basınç momentlerini %10'dan fazla büyütebilir. Bir P-Δ analizi bunları içerir",
   'otherCodes.check.ec3ShearBending': '0,5·Vpl,Rd değerini aşan kesmeyle eğilme (6.2.8)',
   'otherCodes.check.ec3ShearBuckling': 'gövdenin kesme burkulması (6.2.6(6))',
   'otherCodes.check.ec3LtbOpen': 'desteksiz bölümü komşu çubukta devam eden bir T profilin veya korniyerin yanal burulmalı burkulması (6.3.4 genel yöntemi çubukları tek tek inceler)',

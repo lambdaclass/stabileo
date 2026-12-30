@@ -12522,6 +12522,7 @@ const nl: Translations = {
   "otherCodes.check.aiscSlender": "druk met slanke elementen (E7)",
   "otherCodes.check.aiscWebShear": "lijfdwarskracht met Cv1 < 1 (G2)",
   "otherCodes.check.ec3Interaction": "interactie van normaalkracht en buiging met k-factoren (6.3.3)",
+  'otherCodes.refuse.firstOrderMoments': "tweede-orde-effecten: de berekening is lineair en de druk kan haar momenten met meer dan 10 % vergroten. Een P-Δ-berekening neemt ze mee",
   "otherCodes.check.ec3ShearBending": "buiging met dwarskracht boven 0.5·Vpl,Rd (6.2.8)",
   "otherCodes.check.ec3ShearBuckling": "plooien van het lijf door dwarskracht (6.2.6(6))",
   "otherCodes.check.ec3LtbOpen": "kip van een T-profiel of een hoekprofiel waarvan het ongesteunde deel doorloopt in de volgende staaf (de algemene methode van 6.3.4 analyseert één staaf tegelijk)",

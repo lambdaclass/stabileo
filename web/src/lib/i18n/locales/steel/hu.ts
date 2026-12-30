@@ -1813,7 +1813,7 @@ const steelHu: Translations = {
   "steelSheet.unify.sets": "Csoportok",
   "steelSheet.bracing.other": "Más osztás és kihajlási hosszak",
   "steelSheet.report.stale": "Az acéllap nem naprakész: számolja újra, hogy a jelentés mutassa az ellenőrzéseit.",
-  "steelSheet.missing.firstOrderHint": "A nyomatékok lineáris számításból származnak, és a nyomóerő felnagyítja őket: a CIRSOC 301 és az AISC 360 másodrendű nyomatékokat kér. Egy P-Δ számítás megerősíti ezeket a rudakat.",
+  "steelSheet.missing.firstOrderHint": "A nyomatékok lineáris számításból származnak, és a nyomóerő felnagyítja őket: az acélszabványok másodrendű nyomatékokat kérnek. Egy P-Δ számítás megerősíti ezeket a rudakat.",
   "steelSheet.missing.count": "{n} nincs megadva",
   "steelSheet.missing.badge": "Hiányzó adatok",
   "steelSheet.missing.firstOrderShort": "{n} rúd másodrendű nyomatékkal megerősítendő",

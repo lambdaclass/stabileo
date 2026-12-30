@@ -11878,6 +11878,7 @@ const hu: Translations = {
   "otherCodes.check.aiscSlender": "nyomás karcsú elemekkel (E7)",
   "otherCodes.check.aiscWebShear": "gerinclemez nyírása Cv1 < 1 mellett (G2)",
   "otherCodes.check.ec3Interaction": "normálerő és hajlítás kölcsönhatása k tényezőkkel (6.3.3)",
+  'otherCodes.refuse.firstOrderMoments': "a másodrendű hatások: a számítás lineáris, és a nyomóerő 10 %-nál jobban felnagyíthatja a nyomatékait. Egy P-Δ számítás tartalmazza őket",
   "otherCodes.check.ec3ShearBending": "hajlítás 0,5·Vpl,Rd feletti nyírással (6.2.8)",
   "otherCodes.check.ec3ShearBuckling": "a gerinc nyírási horpadása (6.2.6(6))",
   "otherCodes.check.ec3LtbOpen": "egy T szelvény vagy szögacél kifordulása, amelynek megtámasztatlan szakasza a szomszédos rúdban folytatódik (a 6.3.4 általános módszer egyszerre egy rudat vizsgál)",

@@ -1516,7 +1516,7 @@ const steelId: Translations = {
   "steelSheet.unify.sets": "Tampilkan kelompok",
   "steelSheet.bracing.other": "Jarak lain dan panjang tekuk",
   "steelSheet.report.stale": "Lembar baja sudah kedaluwarsa: hitung ulang agar laporan menampilkan pemeriksaannya.",
-  "steelSheet.missing.firstOrderHint": "Momen berasal dari analisis linear dan gaya tekan memperbesarnya: CIRSOC 301 dan AISC 360 meminta momen orde kedua. Analisis P-Δ mengonfirmasi batang-batang ini.",
+  "steelSheet.missing.firstOrderHint": "Momen berasal dari analisis linear dan gaya tekan memperbesarnya: peraturan baja meminta momen orde kedua. Analisis P-Δ mengonfirmasi batang-batang ini.",
   "steelSheet.missing.count": "{n} belum dinyatakan",
   "steelSheet.missing.badge": "Data belum ada",
   "steelSheet.missing.firstOrderShort": "{n} batang perlu dikonfirmasi dengan momen orde kedua",

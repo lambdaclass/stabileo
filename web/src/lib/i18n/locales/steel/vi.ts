@@ -1516,7 +1516,7 @@ const steelVi: Translations = {
   "steelSheet.unify.sets": "Hiện các nhóm",
   "steelSheet.bracing.other": "Khoảng cách khác và chiều dài tính toán",
   "steelSheet.report.stale": "Bảng thép đã cũ: hãy tính lại để báo cáo hiển thị các kiểm tra của nó.",
-  "steelSheet.missing.firstOrderHint": "Mô men lấy từ phân tích tuyến tính và lực nén khuếch đại chúng: CIRSOC 301 và AISC 360 yêu cầu mô men bậc hai. Phân tích P-Δ sẽ xác nhận các thanh này.",
+  "steelSheet.missing.firstOrderHint": "Mô men lấy từ phân tích tuyến tính và lực nén khuếch đại chúng: các tiêu chuẩn thép yêu cầu mô men bậc hai. Phân tích P-Δ sẽ xác nhận các thanh này.",
   "steelSheet.missing.count": "{n} chưa khai báo",
   "steelSheet.missing.badge": "Thiếu dữ liệu",
   "steelSheet.missing.firstOrderShort": "{n} thanh cần xác nhận bằng mô men bậc hai",

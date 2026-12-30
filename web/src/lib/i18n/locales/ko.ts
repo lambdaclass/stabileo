@@ -12237,6 +12237,7 @@ const ko: Translations = {
   'otherCodes.check.aiscSlender': "세장 요소가 있는 압축 (E7)",
   'otherCodes.check.aiscWebShear': "Cv1 < 1인 복부 전단 (G2)",
   'otherCodes.check.ec3Interaction': "k 계수를 사용한 축력과 휨의 상관식 (6.3.3)",
+  'otherCodes.refuse.firstOrderMoments': "2차 효과: 선형 해석이므로 압축이 모멘트를 10 % 넘게 증폭할 수 있습니다. P-Δ 해석에는 이 효과가 포함됩니다",
   'otherCodes.check.ec3ShearBending': "0.5·Vpl,Rd를 넘는 전단이 있는 휨 (6.2.8)",
   'otherCodes.check.ec3ShearBuckling': "복부 전단좌굴 (6.2.6(6))",
   'otherCodes.check.ec3LtbOpen': "비지지 구간이 다음 부재까지 이어지는 T형강 또는 ㄱ형강의 횡비틀림 좌굴(6.3.4의 일반법은 부재를 하나씩 해석합니다)",

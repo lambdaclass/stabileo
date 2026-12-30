@@ -12136,6 +12136,7 @@ const vi: Translations = {
   'otherCodes.check.aiscSlender': "nén với phần tử mảnh (E7)",
   'otherCodes.check.aiscWebShear': "cắt bụng với Cv1 < 1 (G2)",
   'otherCodes.check.ec3Interaction': "tương tác lực dọc và uốn với các hệ số k (6.3.3)",
+  'otherCodes.refuse.firstOrderMoments': "hiệu ứng bậc hai: phân tích là tuyến tính và lực nén có thể khuếch đại mô men của nó hơn 10 %. Phân tích P-Δ có xét đến chúng",
   'otherCodes.check.ec3ShearBending': "uốn kèm cắt lớn hơn 0.5·Vpl,Rd (6.2.8)",
   'otherCodes.check.ec3ShearBuckling': "mất ổn định cục bộ do cắt của bụng (6.2.6(6))",
   'otherCodes.check.ec3LtbOpen': "mất ổn định xoắn-uốn bên của thép chữ T hoặc thép góc có đoạn không giằng kéo dài sang thanh kế tiếp (phương pháp tổng quát của 6.3.4 phân tích từng thanh một)",

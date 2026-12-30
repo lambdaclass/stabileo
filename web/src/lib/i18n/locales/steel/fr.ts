@@ -1868,7 +1868,7 @@ const steelFr: Translations = {
   'steelSheet.unify.sets': 'Voir les groupes',
   'steelSheet.bracing.other': 'Autre espacement et longueurs de flambement',
   'steelSheet.report.stale': 'La feuille acier n\'est pas à jour : recalculez-la pour que le rapport montre ses vérifications.',
-  'steelSheet.missing.firstOrderHint': 'Les moments viennent d\'une analyse linéaire et la compression les amplifie : CIRSOC 301 et AISC 360 demandent des moments du second ordre. Une analyse P-Δ confirme ces barres.',
+  'steelSheet.missing.firstOrderHint': 'Les moments viennent d\'une analyse linéaire et la compression les amplifie : les normes d’acier demandent des moments du second ordre. Une analyse P-Δ confirme ces barres.',
   'steelSheet.missing.count': '{n} non déclarées',
   'steelSheet.missing.badge': 'Données manquantes',
   'steelSheet.missing.firstOrderShort': '{n} barres à confirmer au second ordre',

@@ -1516,7 +1516,7 @@ const steelPl: Translations = {
   "steelSheet.unify.sets": "Pokaż grupy",
   "steelSheet.bracing.other": "Inne rozstawy i długości wyboczeniowe",
   "steelSheet.report.stale": "Arkusz stali jest nieaktualny: przelicz go, aby raport pokazał jego sprawdzenia.",
-  "steelSheet.missing.firstOrderHint": "Momenty pochodzą z analizy liniowej, a ściskanie je zwiększa: CIRSOC 301 i AISC 360 wymagają momentów II rzędu. Analiza P-Δ potwierdza te pręty.",
+  "steelSheet.missing.firstOrderHint": "Momenty pochodzą z analizy liniowej, a ściskanie je zwiększa: normy stalowe wymagają momentów II rzędu. Analiza P-Δ potwierdza te pręty.",
   "steelSheet.missing.count": "Nie podano: {n}",
   "steelSheet.missing.badge": "Brak danych",
   "steelSheet.missing.firstOrderShort": "Pręty do potwierdzenia momentami II rzędu: {n}",

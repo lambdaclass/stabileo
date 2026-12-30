@@ -13295,6 +13295,7 @@ const en: Record<string, string> = {
   'otherCodes.check.aiscSlender': 'compression with slender elements (E7)',
   'otherCodes.check.aiscWebShear': 'web shear with Cv1 < 1 (G2)',
   'otherCodes.check.ec3Interaction': 'axial force and bending interaction with k factors (6.3.3)',
+  'otherCodes.refuse.firstOrderMoments': "second-order effects: the analysis is linear and compression may amplify its moments by more than 10 %. A P-Δ analysis includes them",
   'otherCodes.check.ec3ShearBending': 'bending with shear above 0.5·Vpl,Rd (6.2.8)',
   'otherCodes.check.ec3ShearBuckling': 'web shear buckling (6.2.6(6))',
   'otherCodes.check.ec3LtbOpen': 'lateral-torsional buckling of a tee or an angle whose unbraced stretch continues into the next member (the general method of 6.3.4 analyzes one member at a time)',
