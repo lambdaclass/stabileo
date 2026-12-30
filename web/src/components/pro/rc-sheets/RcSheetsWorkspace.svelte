@@ -1,4 +1,6 @@
 <script lang="ts">
+  import CodeCombinationsNotice from '../CodeCombinationsNotice.svelte';
+  import { heldStatus } from '../../../lib/store/combination-gaps.svelte';
   import { shownFootings } from '../../../lib/rc-sheets/footing-layouts';
   import { t, tp, i18n, tpn } from '../../../lib/i18n';
   import { fullScreenWorkspace } from '../../../lib/store/fullscreen-workspace.svelte';
@@ -222,6 +224,7 @@
     <RcPlansExport {rows} current={openRow && openRow.family !== 'punching' ? { key: openRow.key, name: openRow.name } : null} onclose={() => (plansOpen = false)} />
   {/if}
   <div class="rcw-body">
+    <CodeCombinationsNotice />
     <RcCoversNotice />
     <RcSeismicNotice />
     {#if sheetsRun.rows && !schedule}<RcLeftOut left={rows.left ?? []} />{/if}
@@ -288,7 +291,7 @@
         <tbody>
           {#each shown as r (r.key)}
             {@const mark = rowMark(r, r.family === 'line' ? spansOf(r) : [], edited.has(r.key))}
-            <tr class="row st-{r.status}" class:open={openKey === r.key} class:none={mark?.kind === 'none' || mark?.kind === 'needs'} onclick={() => { openKey = openKey === r.key ? null : r.key; highlight = []; }} data-testid="rc-row" data-key={r.key}>
+            <tr class="row st-{heldStatus(r.status)}" class:open={openKey === r.key} class:none={mark?.kind === 'none' || mark?.kind === 'needs'} onclick={() => { openKey = openKey === r.key ? null : r.key; highlight = []; }} data-testid="rc-row" data-key={r.key}>
               <td class="nm">{r.name}{#if mark?.kind === 'none' || mark?.kind === 'needs'}<span class="tag none" title={t(mark.title)} data-testid={mark.kind === 'none' ? 'rc-no-arrangement-tag' : 'rc-needs-input-tag'}>✕</span>{:else if mark?.kind === 'proposal'}<span class="tag" title={t('rcSheets.showingProposal')}>P</span>{:else if mark?.kind === 'edited'}<span class="tag" title={t('rcSheets.editedByHand')} data-testid="rc-edited-tag">✎</span>{/if}</td>
               <td>{storeyLabel(storey(r), t)}</td>
               {#if r.family === 'line'}
@@ -340,7 +343,7 @@
                 {/each}
               {/if}
               <RcVerdictCells reading={r.family === 'line' ? readLine(r, spansOf(r)) : readRow(r)} />
-              <td class="stc" data-testid="rc-row-status">{t(needs(r) ?? (nothingFits(r) ? 'rcSheets.status.noArrangement' : r.family === 'footing' && onlyOverlaps(r) ? 'rcSheets.status.overlap' : `rcSheets.status.${r.status}`))}</td>
+              <td class="stc" data-testid="rc-row-status">{t(needs(r) ?? (nothingFits(r) ? 'rcSheets.status.noArrangement' : r.family === 'footing' && onlyOverlaps(r) ? 'rcSheets.status.overlap' : `rcSheets.status.${heldStatus(r.status)}`))}</td>
             </tr>
             {#if openKey === r.key}
               <tr class="detail">
@@ -419,6 +422,7 @@
   .tag { margin-left: 4px; font-size: 0.62rem; border: 1px solid var(--st-hair); border-radius: 3px; padding: 0 3px; color: var(--st-text-3); }
   .stc { font-weight: 600; }
   tr.st-ok .stc { color: var(--st-ok); }
+  tr.st-held .stc { color: var(--st-warn); }
   tr.st-warn .stc { color: var(--st-text-2); }
   tr.st-fail .stc { color: var(--st-danger); }
   .tag.none { color: var(--st-danger); border-color: var(--st-danger); }

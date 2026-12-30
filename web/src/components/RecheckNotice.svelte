@@ -61,10 +61,10 @@
     recheckStore.closeReview();
   }
 
-  let closedStrip = $state('');
+  let closedStrips = $state.raw<ReadonlySet<string>>(new Set());
   const strip = $derived(`${recheckStore.assessedId}:${bannerText}`);
   function dismissStrip() {
-    closedStrip = strip;
+    closedStrips = new Set([...closedStrips, strip]);
     if (!recheckStore.stale) recheckStore.acknowledge();
   }
 
@@ -80,9 +80,10 @@
     : openAdvisories.length
       ? [certain.length ? tp('recheck.advisoryBanner', { names: certain.map(advisoryName).join(', ') }) : '', ...openAdvisories.filter((x) => x.analysis || maybe(x)).map((adv) => advisoryText(adv, true))].filter(Boolean).join(' ')
       : tp('recheck.banner', { n: a.changes.length }));
+  const shownText = $derived(closedStrips.has(strip) ? null : bannerText);
   const canRerun = $derived(details && resolve && !recheckStore.solvedAgain);
   observeRecheckBoard?.(() => hostedOnBoard, () => ({
-    text: bannerText, solved: !loadFailed && !recheckStore.stale, project: recheckStore.assessedId ?? '', alert: openAdvisories.length > 0, canRerun,
+    text: shownText, solved: !loadFailed && !recheckStore.stale, project: recheckStore.assessedId ?? '', alert: openAdvisories.length > 0, canRerun,
     busy, review: () => recheckStore.review(), rerun, dismiss: dismissStrip,
   }));
 </script>
@@ -164,7 +165,7 @@
   </dialog>
 {/if}
 
-{#if bannerText && closedStrip !== strip && (showLocalBanner?.(hostedOnBoard) ?? true)}
+{#if shownText && (showLocalBanner?.(hostedOnBoard) ?? true)}
   <div class="rc-banner" style:z-index={__PUBLIC_FEATURES__.proPlatesUnified ? 920 : null} class:rc-banner-advisory={openAdvisories.length > 0} role={openAdvisories.length ? 'alert' : 'status'} data-testid="recheck-stale-banner">
     <span data-testid={openAdvisories.length ? 'recheck-advisory-banner' : undefined}>{bannerText}</span>
     <button class="rc-banner-btn" onclick={() => recheckStore.review()} data-testid="recheck-banner-details">{t('recheck.bannerDetails')}</button>

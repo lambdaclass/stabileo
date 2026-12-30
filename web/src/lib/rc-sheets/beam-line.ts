@@ -1411,12 +1411,12 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   const seismicLapFits = !c.seismic || splices.every(sp => {
     const lo = sp.x - sp.length / 2, hi = sp.x + sp.length / 2;
     return spans.some((s, k) => {
-      if (sp.x < s.x0 + line[k]! + 2 * s.h + sp.length / 2 || sp.x > s.x0 + s.L - line[k + 1]! - 2 * s.h - sp.length / 2) return false;
-      const covering = zones.filter(z => z.span === k && z.to > lo && z.from < hi);
+      if (sp.x < s.x0 + line[k]! + 2 * s.h + sp.length / 2 - 1e-9 || sp.x > s.x0 + s.L - line[k + 1]! - 2 * s.h - sp.length / 2 + 1e-9) return false;
+      const covering = zones.filter(z => z.span === k && z.to > lo + 1e-9 && z.from < hi - 1e-9);
       return covering.length > 0 && covering.every(z => {
         const cage = sectionCage(a, bars, k, sp.x);
         const depth = s.h - faceLayout(cage[sp.face], s.b, c.cover, z.stirrups.dia).centroidFromFace;
-        return z.stirrups.spacing <= seismicRules.lapHoops(c, depth);
+        return z.stirrups.spacing <= seismicRules.lapHoops(c, depth) + 1e-9;
       });
     });
   });
