@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { effectiveJointArea } from '../../../engine/design/seismic/frame-checks';
 import { wallPlaces } from '../../wall-stack';
-import { capacityShear, jointDiameters, throughJoint, widthLimit } from '../beam';
+import { capacityShear, endRoom, jointDiameters, throughJoint, widthLimit } from '../beam';
 import { columnCapacity } from '../column';
 import { ashPerMetre, beamHoopSpacing, columnHoopSpacing, columnOutsideSpacing, concreteAllowed, confinedLength, frameOf, lapHoopSpacing, leastHoop, E060_SYSTEMS, REDUCTION } from '../rules';
 import { crackingDemand, jointFriction, plasticHeight, raisedShear, yields } from '../wall';
@@ -105,6 +105,21 @@ describe('a beam at its columns', () => {
   it('21.5.1.4: ¾·h past each side of the column across it', () => {
     const d = { h: 0.5, ends: { start: col(0.2), end: { kind: 'free', half: 0 } }, posts: { start: { b: 0.3, h: 0.4 } } } as never as Parameters<typeof widthLimit>[0];
     expect(widthLimit(d)).toBeCloseTo(0.3 + 1.5 * 0.5, 12);
+  });
+  it('21.7.2.4 is about columns: a wall the beam crosses leaves its bars free', () => {
+    const d = { ends: { start: { ...col(0.1), wall: true }, end: col(0.25) }, line: line(1, 3) } as never as Parameters<typeof throughJoint>[0];
+    expect(throughJoint(d)).toBeCloseTo(25, 9);
+    expect(jointDiameters([10, 16, 25], 'frames', [d])).toEqual([10, 16, 25]);
+  });
+  it('a column off its node is as deep as the same column on it, whichever way it stands', () => {
+    const room = (half: number, outer?: number) => {
+      const held = { kind: 'column', half, ...(outer === undefined ? {} : { outer }) }, free = { kind: 'free', half: 0 };
+      const at = (index: number, spans: number, ends: object) => ({ h: 0.5, ends, posts: { start: { b: 0.3, h: 0.4 } }, line: line(index, spans) }) as never as Parameters<typeof widthLimit>[0] & Parameters<typeof throughJoint>[0];
+      return [throughJoint(at(1, 2, { start: held, end: free })), endRoom([at(0, 1, { start: held, end: free })], 0.03, 8), widthLimit(at(0, 1, { start: held, end: free }))];
+    };
+    const centred = room(0.2);
+    expect(centred[0]).toBeCloseTo(20, 9);
+    for (const [half, outer] of [[0.3, 0.1], [0.1, 0.3], [0, 0.4], [0.4, 0]] as const) room(half, outer).forEach((x, i) => expect(x, `${half} + ${outer}`).toBeCloseTo(centred[i]!, 9));
   });
   it('21.7.4.1: the joint is as wide as the column, or as the beam and the joint\'s depth', () => {
     expect(effectiveJointArea({ b: 0.4, h: 0.4 }, [{ b: 0.3 }])).toBeCloseTo(0.16, 12);
