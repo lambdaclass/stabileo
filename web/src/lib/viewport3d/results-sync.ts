@@ -872,12 +872,12 @@ function applyFrameHeatmap(
   const ids: number[] = [];
   forEachElementVisual(ctx, (id) => ids.push(id));
   const kind = memberMapKind(variable, true);
-  const { samples: elemSamples, peaks, max: globalMax, bounds, unread } = sampleMemberMap(ids, forcesMap, kind,
+  const { samples: elemSamples, peaks, max: globalMax, bounds, unread, sampled } = sampleMemberMap(ids, forcesMap, kind,
     resultsStore.screen.envelopeActive ? resultsStore.screen.envelope3D : null);
   ctx.memberMap = { kind, peaks };
 
   // What the legend shows, published from where the maximum is decided.
-  resultsStore.setColourScale(publishedHeatmapScale(variable, globalMax, { bounds, unread }));
+  resultsStore.setColourScale(publishedHeatmapScale(variable, globalMax, { bounds, unread, sampled }));
 
   // Pass 2: create heatmap meshes (or restore visibility for skipped elements)
   // The textured cylinder is the solid-mode representation, so it is built
