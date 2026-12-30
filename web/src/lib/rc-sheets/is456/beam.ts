@@ -19,7 +19,8 @@ interface Requirement { held: (a: BeamAdopted) => HeldNeed | null; bottom: numbe
 
 interface ShearCase { combo: string; sh: ShearState; tor: TorsionState }
 
-interface ComboRatio { combo: string; pos: number; neg: number; stir: number; shear: number; ratio: number }
+/** `section`, what no stirrup raises: the concrete's own limit. */
+interface ComboRatio { combo: string; pos: number; neg: number; stir: number; shear: number; section: number; ratio: number }
 
 interface Evaluation {
   held: HeldNeed | null;
@@ -27,7 +28,7 @@ interface Evaluation {
   fitBottom: boolean; fitTop: boolean; areaBottom: boolean; areaTop: boolean;
   sh: ShearState; tor: TorsionState; vr: number; legs: number; reqLegs: number;
   shear: ShearCase; spacing: ShearCase; torsion: ShearCase; vdMax: number; vmaxCase: ShearCase;
-  perLegProvided: number; perLegRequired: number; sMax: number; sShear: number;
+  perLegProvided: number; perLegRequired: number; /** What one leg needs however many there are, cm²/m: torsion is the outer ones' alone. */ perLegLeast: number; sMax: number; sShear: number;
   rhoTop: number; rhoBottom: number;
   side: SideBars | null; sideProvided: number;
   combos: ComboRatio[];
@@ -108,7 +109,7 @@ function evaluate(d: BeamDemand, c: BeamContext, t: Is456Mat, a: BeamAdopted, re
   const areaOk = (sign: 'pos' | 'neg') => req.bySection.filter((x) => x.sign === sign).every((x) => groupsArea(barsAt(a, x.section)[sign === 'pos' ? 'bottom' : 'top']) >= x.req - 1e-6);
   const fitBottom = fits('bottom'), fitTop = fits('top'), areaBottom = areaOk('pos'), areaTop = areaOk('neg');
   const all = flex.every((f) => f.ok) && fitBottom && fitTop && areaBottom && areaTop && Object.values(ok).every(Boolean) && heldByDia(held, a);
-  return { held, flex, fitBottom, fitTop, areaBottom, areaTop, sh, tor, shear, spacing, torsion, vdMax, vmaxCase, vr, legs, reqLegs: req.legs, perLegProvided, perLegRequired, sMax, sShear, rhoTop, rhoBottom, side, sideProvided, combos, ok, all };
+  return { held, flex, fitBottom, fitTop, areaBottom, areaTop, sh, tor, shear, spacing, torsion, vdMax, vmaxCase, vr, legs, reqLegs: req.legs, perLegProvided, perLegRequired, perLegLeast: Math.max(...cases.map((k) => perLegOf(k, Infinity))), sMax, sShear, rhoTop, rhoBottom, side, sideProvided, combos, ok, all };
 }
 
 const LONG = (c: BeamContext) => c.diameters.filter((x) => x >= 10 && x <= 32);
@@ -129,12 +130,12 @@ function improve(a: BeamAdopted, e: Evaluation, d: BeamDemand, c: BeamContext): 
   if (!e.fitTop) next.top = proposeBeamFace(groupsArea(next.top), d.b, d.h, c.cover, sd, LONG(c));
   if (!e.ok.legs) next.stirrups.legs = e.reqLegs;
   if (e.held && !heldByDia(e.held, next)) next.stirrups.dia = heldTie(e.held, next, c);
-  if (!e.ok.shear || !e.ok.stirrups || !e.ok.spacing || over('stir') || over('shear')) {
+  if (Math.min(e.shear.sh.ve, e.shear.sh.vmax) > e.vr + 1e-6 || !e.ok.stirrups || !e.ok.spacing || over('stir') || over('shear')) {
     if (!e.ok.spacing && next.stirrups.spacing > e.sMax + 1e-9) next.stirrups.spacing = roundDown(e.sMax);
     else {
       const more = moreStirrup(next.stirrups, c, Math.min(0.15, roundDown(e.sMax)));
       if (more) next.stirrups = more;
-      else next.stirrups.legs += 2;
+      else if (e.perLegLeast <= e.perLegProvided + 1e-6) next.stirrups.legs += 2;
     }
   }
   if (!e.ok.side && e.side) {
@@ -303,8 +304,8 @@ function comboRatios(d: BeamDemand, c: BeamContext, t: Is456Mat, a: BeamAdopted,
       k.mNeg > 1e-9 ? ratioOf(k.mNeg + mt, sn ? peak(sn, false) : Math.min(mr(S, false, k.nStart), mr(E, false, k.nEnd), mr(M, false, k.nSpan))) : 0);
     const spacing = ratioOf(a.stirrups.spacing, Math.min(sh.sMax, tor.sMax));
     const stir = Math.max(ratioOf(perLegOf(cases[i]!, legs), perLegProvided), spacing > 1 + 1e-9 ? spacing : 0);
-    const shear = Math.max(ratioOf(sh.ve, vrOf(t, sh, a.stirrups)), ratioOf(sh.ve, sh.vmax));
-    return { combo: k.combo, pos, neg, stir, shear, ratio: Math.max(pos, neg, stir, shear) };
+    const vr = vrOf(t, sh, a.stirrups), shear = ratioOf(Math.min(sh.ve, sh.vmax), vr), section = ratioOf(sh.ve, sh.vmax);
+    return { combo: k.combo, pos, neg, stir, shear, section, ratio: Math.max(pos, neg, stir, ratioOf(sh.ve, vr), section) };
   });
 }
 
@@ -321,7 +322,7 @@ function dataSteps(d: BeamDemand, c: BeamContext, t: Is456Mat, f: Fmt): StepGrou
       ...materialSteps(t, f),
       { label: 'rcSheets.s.cover', formula: 'c', value: `${f(c.cover * 100, 1)} cm` },
       d.faces ? { label: 'rcSheets.s.atFaces', formula: 'Mu(x = c) · Vu, Tu(x = c + d)', value: `${f(d.faces.start * 100, 0)} · ${f(d.faces.end * 100, 0)} cm; d = ${f(d.faces.shearAt * 100, 0)} cm` } : { label: 'rcSheets.s.assumptionAxis', value: '' },
-      ...(d.flange ? [{ label: 'rcSheets.is456.s.flangeGiven', formula: 'bf · Df', value: `bf = ${f(d.flange.bf * 100, 0)} cm; Df = ${f(d.flange.hf * 100, 0)} cm` }] : []),
+      ...(d.flange ? [{ label: 'rcSheets.s.flangeWidth', formula: 'bf · Df (23.1.2)', value: `bf = ${f(d.flange.bf * 100, 0)} cm; Df = ${f(d.flange.hf * 100, 0)} cm` }] : []),
       sec('start'), sec('span'), sec('end'),
       ...(d.negAny.value > Math.max(d.start.neg.value, d.span.neg.value, d.end.neg.value) + 1e-6
         ? [{ label: 'rcSheets.s.negAny', formula: `x = ${f(d.negAny.source?.x ?? 0)} m`, value: `M⁻ = ${f(d.negAny.value)} kN·m${src(d.negAny)}` }] : []),

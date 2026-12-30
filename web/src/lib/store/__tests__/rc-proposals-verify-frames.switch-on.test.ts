@@ -29,7 +29,6 @@ const AREA_LOADS: Partial<Record<SheetCode, Refusals>> = {
   'bs-en1992-1-1': CRACK_UNREAD,
   'ce2021-concrete': CRACK_UNREAD,
   'ntc2018-concrete': CRACK_UNREAD,
-  'ts500-2000': { 'rcSheets.ts500.u.deflectionRoofService: rcSheets.status.needsRoofService': ALL },
   'nbr6118-2023': { 'rcSheets.v.deflectionRoofService: rcSheets.status.needsRoofService': ALL },
 };
 

@@ -13,12 +13,11 @@ import type { PunchingDemand } from '../../punching-row';
 import { makeFmt } from '../../format';
 import { faceLayout } from '../../bars';
 import { rulesFor } from '../../codes';
-import { alpha1, k1Of, lapOf, lbOf, rhoMinBeam, ts500Mat, vcrOf } from '../basis';
+import { columnLapOf, k1Of, lapOf, lbkOf, lbOf, rhoMinBeam, ts500Mat, vcrOf } from '../basis';
 import { designFlexure } from '../section';
 import { capacityAt, utilisation } from '../biaxial';
 import { shearState } from '../beam-shear';
 import { axis, heldFaceBars, tieDiaFor, tieMaxOf } from '../column-design';
-import { punchingGamma } from '../punching';
 import { ts500Rules } from '..';
 
 const f = makeFmt('.');
@@ -90,13 +89,23 @@ describe('anchorage and laps (9.1, 9.3)', () => {
   it('lb = 0.12·(fyd/fctd)·Ø ≥ 20·Ø: Ø16 in C25/S420 is 60.1 cm', () => {
     expect(lbOf(C25, 16)).toBeCloseTo(0.12 * (C25.fyd / C25.fctd) * 0.016, 9);
     expect(lbOf(C25, 16)).toBeCloseTo(0.601, 3);
-    expect(lbOf(C25, 16, true)).toBeCloseTo(1.4 * 0.601, 3);
+    expect(lbOf(C25, 16, { top: true })).toBeCloseTo(1.4 * 0.601, 3);
+    expect(lbOf(C25, 16, { top: true, tight: true })).toBeCloseTo(1.4 * 1.2 * 0.601, 3);
+    expect(lbkOf(C25, 16)).toBeCloseTo(0.75 * 0.601, 3);
+    expect(lbOf(C25, 40)).toBeCloseTo((100 / 92) * 0.12 * (C25.fyd / C25.fctd) * 0.04, 9);
     expect(lbOf(ts500Mat({ fc: 50, fy: 220 }), 16)).toBeCloseTo(20 * 0.016, 9);
   });
 
-  it('a lap is α1·lb: 1.8 where every bar is spliced at one section', () => {
-    expect(alpha1(1)).toBe(1.8);
-    expect(lapOf(C25, 16, false, 1)).toBeCloseTo(1.8 * 0.601, 3);
+  it('a lap is α1·lb, α1 = 1 + 0.5·r (9.3), and 1.8 in a member wholly in tension', () => {
+    expect(lapOf(C25, 16)).toBeCloseTo(1.5 * 0.601, 3);
+    expect(lapOf(C25, 16, {}, 0.5)).toBeCloseTo(1.25 * 0.601, 3);
+    expect(lapOf(C25, 16, {}, 1, true)).toBeCloseTo(1.8 * 0.601, 3);
+  });
+
+  it('a column lap is lb and 300 mm in compression, 1.5·lb with any bar in tension (9.2.6, 9.2.7)', () => {
+    expect(columnLapOf(C25, 16, false)).toBeCloseTo(0.601, 3);
+    expect(columnLapOf(ts500Mat({ fc: 50, fy: 220 }), 12, false)).toBe(0.3);
+    expect(columnLapOf(C25, 16, true)).toBeCloseTo(1.5 * 0.601, 3);
   });
 });
 
@@ -125,7 +134,7 @@ describe('column capacity (7.1, 7.6)', () => {
 
   it('moment magnification β = Cm/(1 − 1.3·Nd/Nk), Nk = π²·0.4·Ec·Ic/((1 + Rm)·ℓk²)', () => {
     const d: ColumnDemand = { key: 'c', name: 'C', b: 0.4, h: 0.4, length: 6, lu: 6, psiTop: 20, psiBot: 20, cases: [] };
-    const r = axis(d, C25, { combo: 'U', pu: 1000, mxTop: 50, mxBot: 50, myTop: 0, myBot: 0 }, 'x');
+    const r = axis(d, C25, { combo: 'U', pu: 1000, mxTop: 50, mxBot: 50, myTop: 0, myBot: 0 }, 'x', { sway: false, betaS: 1 });
     expect(r.k).toBe(1);
     expect(r.lambda).toBeCloseTo(6 / 0.12, 9);
     expect(r.lim).toBeCloseTo(22, 9);
@@ -172,7 +181,7 @@ describe('slab strip (7.1, 8.1.3)', () => {
     const sum = r.verifications.find((v) => v.label === 'rcSheets.ts500.v.slabSum')!;
     expect(sum.demand).toBe(`${f(0.0035 * 0.15 * 1e4)} cm²/m`);
     expect(sum.ok).toBe(true);
-    expect(r.faces.bottomY.sMax).toBeCloseTo(0.25, 9);
+    expect(r.faces.bottomY.sMax).toBeCloseTo(1.5 * 0.15, 9);
     expect(r.faces.bottomX.sMax).toBeCloseTo(0.2, 9);
     expect(r.shear.x.phiVc).toBeCloseTo(0.65 * C25.fctd * Math.min(r.faces.bottomX.d, r.faces.bottomX.d) * 1000, 6);
     expect(r.verifications.every((v) => v.ok)).toBe(true);
@@ -216,8 +225,7 @@ describe('punching (8.3.1)', () => {
 
   it('a transferred moment lowers γ through e = 0.4·M/Vpd', () => {
     const r = ts500Rules.punchingRow(demand(50), ctx, f);
-    const g = punchingGamma(0, 0.4 * 50 / 300, 0.4 + d, 0.4 + d);
-    expect(g).toBeCloseTo(1 / (1 + 1.5 * (0.4 * 50 / 300) / (0.4 + d)), 9);
+    const g = 1 / (1 + 1.5 * (0.4 * 50 / 300) / (0.4 + d));
     expect(r.phiVc).toBeCloseTo(g * C25.fctd * 4 * (0.4 + d) * d * 1000, 3);
   });
 });
@@ -247,9 +255,10 @@ describe('beam row and line', () => {
 
   it('torsion past the cracking interaction gets Ao/s = Td/(2·Ak·fywd) and Asl', () => {
     const r = ts500Rules.beamRow({ ...d, tu: { value: 25 } }, beamCtx, undefined, f);
-    const ak = (0.3 - 0.05 - 0.008) * (0.5 - 0.05 - 0.008);
+    const bk = 0.3 - 0.05 - 0.016 - 0.012, hk = 0.5 - 0.05 - 0.016 - 0.012;
+    expect(r.adopted.top.at(-1)!.dia).toBe(12);
     expect(r.req.torsionNeglected).toBe(false);
-    expect(r.req.al).toBeCloseTo(25 * 2 * (0.242 + 0.442) / (2 * ak * C25.fyd * 1000) * 1e4, 3);
+    expect(r.req.al).toBeCloseTo(25 * 2 * (bk + hk) / (2 * bk * hk * C25.fyd * 1000) * 1e4, 3);
     expect(r.verifications.every((v) => v.ok)).toBe(true);
   });
 
@@ -267,7 +276,7 @@ describe('wall', () => {
     const d: WallDemand = { key: 'wall:1', name: 'P1', length: 3, height: 3, thickness: 0.2, combos: [{ combo: 'U', pu: 1200, mu: 900, vu: 250, muV: 5, muH: 3 }] };
     const r = ts500Rules.wallRow(d, { mat: { fc: 25, fy: 420 }, cover: 0.025, barDia: 10, diameters: [10, 12, 16] }, undefined, f);
     expect(r.verifications.every((v) => v.ok)).toBe(true);
-    expect(r.req.rhoL).toBeCloseTo(0.0025, 9);
+    expect(r.req.rhoL).toBeCloseTo(0.0015, 9);
   });
 });
 

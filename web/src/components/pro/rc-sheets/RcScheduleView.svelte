@@ -194,7 +194,6 @@
       </table>
     </div>
     <p class="dim">{tp('rcSheets.bbs.legsNote', { clause: localizeCriterion(s.clause, t) })}</p>
-    {#if s.confirm}<p class="dim warn" data-testid="rc-bbs-confirm">{t(s.confirm)}</p>{/if}
     <RcExportLog />
   {/if}
 </section>
@@ -234,5 +233,4 @@
   tfoot td { position: sticky; bottom: -16px; background: var(--st-surface-2); border-top: 1px solid var(--st-hair); }
   .sums { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
   .dim { font-size: 0.7rem; color: var(--st-text-3); max-width: 90ch; margin: 4px 0; font-weight: 400; }
-  .warn { color: var(--st-warn); }
 </style>

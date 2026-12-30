@@ -18,6 +18,7 @@ import { t as translate } from '../i18n';
 import { aci08SetOf } from './aci318-08/basis';
 import { tieDiaFor as is456TieDia } from './is456/column-design';
 import { tieDiaFor as nbrTieDia } from './nbr6118/column-design';
+import { tieDiaFor as ts500TieDia } from './ts500/column-design';
 import { wallCurtainLayout } from './wall-curtain-layout';
 import { wallVerticalBars } from './wall-member';
 import { barArea, roundDown } from './bars';
@@ -68,7 +69,7 @@ export class WallTieUnavailable extends RangeError {
   }
 }
 
-export const wallTieRule = (code: SheetCode) => aci08SetOf(code)?.tieDia ?? (code === 'is456-2000' ? is456TieDia : code === 'nbr6118-2023' ? nbrTieDia : code === 'aci318-19' ? ACI_COLUMN.tieDia : CIRSOC_COLUMN.tieDia);
+export const wallTieRule = (code: SheetCode) => aci08SetOf(code)?.tieDia ?? (code === 'is456-2000' ? is456TieDia : code === 'nbr6118-2023' ? nbrTieDia : code === 'ts500-2000' ? ts500TieDia : code === 'aci318-19' ? ACI_COLUMN.tieDia : CIRSOC_COLUMN.tieDia);
 
 /** The failing line a row reports when its detail asks for a tie the project's list does not have; null when every tie it draws is listed. */
 export function wallTieListCheck(row: WallRow, code: SheetCode): CheckLine | null {
@@ -77,7 +78,7 @@ export function wallTieListCheck(row: WallRow, code: SheetCode): CheckLine | nul
     return null;
   } catch (error) {
     if (!(error instanceof WallTieUnavailable)) throw error;
-    return check('rcSheets.v.tieList', false, { clause: wallCodeFamily(code) === 'ec2' ? '9.6.4' : wallCodeFamily(code) === 'is456' ? '26.5.3.2(c)(2)' : wallCodeFamily(code) === 'nbr6118' ? '18.4.3' : aci08SetOf(code)?.ref('7.10.5.1') ?? '§25.7.2.2', demand: `≥ Ø${error.minimum}` });
+    return check('rcSheets.v.tieList', false, { clause: wallCodeFamily(code) === 'ec2' ? '9.6.4' : wallCodeFamily(code) === 'is456' ? '26.5.3.2(c)(2)' : wallCodeFamily(code) === 'nbr6118' ? '18.4.3' : wallCodeFamily(code) === 'ts500' ? '12.3' : aci08SetOf(code)?.ref('7.10.5.1') ?? '§25.7.2.2', demand: `≥ Ø${error.minimum}` });
   }
 }
 
@@ -99,7 +100,7 @@ export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
   const notes: WallDetailNote[] = [];
 
   const seis = row.seismic;
-  const lapClause = fam === 'aci' ? (seis?.anchorEnds ? '§25.5.2, §18.10.6.5(b)' : '§25.5.2') : fam === 'ec2' ? eu('8.7.3') : fam === 'is456' ? '26.2.5.1' : fam === 'nbr6118' ? '9.5.2' : cite('9.3', '12.15');
+  const lapClause = fam === 'aci' ? (seis?.anchorEnds ? '§25.5.2, §18.10.6.5(b)' : '§25.5.2') : fam === 'ec2' ? eu('8.7.3') : fam === 'is456' ? '26.2.5.1' : fam === 'nbr6118' ? '9.5.2' : cite('9.2.5', '12.15');
   const ends: WallDetail['ends'] = curtains === 2
     ? { kind: 'ubar', dia: a.horizontal.diameter, spacing: a.horizontal.spacing, lap: row.hLap, clause: lapClause }
     : { kind: 'hook', dia: a.horizontal.diameter, spacing: a.horizontal.spacing, lap: 0, clause: fam === 'aci' ? (seis?.anchorEnds ? '§25.3, §18.10.6.5(b)' : '§25.3') : fam === 'ec2' ? eu('8.5') : fam === 'is456' ? '26.2.2.1' : fam === 'nbr6118' ? '9.4.2.3' : cite('', '12.5') };
@@ -148,10 +149,10 @@ export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
 
   let crossTies: WallDetail['crossTies'] = null;
   const rhoV = curtains * barArea(a.vertical.diameter) * 1e-4 / (a.vertical.spacing * t);
-  if (fam === 'ec2' && curtains === 2) {
-    const along = notAbove(0.5, a.vertical.spacing);
-    crossTies = { along, up: notAbove(0.25 / along, a.horizontal.spacing), dia: pick(6), clause: eu('9.6.4(2)') };
-    notes.push({ key: 'rcSheets.wallFig.n.links', clause: eu('9.6.4(2)'), params: { a: Math.round(crossTies.along * 100), u: Math.round(crossTies.up * 100) } });
+  if ((fam === 'ec2' || fam === 'ts500') && curtains === 2) {
+    const along = notAbove(0.5, a.vertical.spacing), clause = fam === 'ec2' ? eu('9.6.4(2)') : '12.3';
+    crossTies = { along, up: notAbove(0.25 / along, a.horizontal.spacing), dia: fam === 'ec2' ? pick(6) : tieFor(a.vertical.diameter), clause };
+    notes.push({ key: 'rcSheets.wallFig.n.links', clause, params: { a: Math.round(crossTies.along * 100), u: Math.round(crossTies.up * 100) } });
   } else if (aciLike && curtains === 2 && rhoV > 0.01) {
     const dia = tieFor(a.vertical.diameter);
     crossTies = { along: 2 * a.vertical.spacing, up: notAbove(tieSpacingLimit(a.vertical.diameter, dia, t), a.horizontal.spacing), dia, clause: cite('§11.7.4.1', '14.3.6') };
@@ -161,7 +162,7 @@ export function wallDetail(row: WallRow, code: SheetCode): WallDetail {
   }
   const vl = row.vLaps?.find((x) => x.dia === a.vertical.diameter);
   if (vl && (row.onFooting || row.stack?.above)) {
-    const clause = fam === 'aci' ? (vl.tension ? (seis ? '§25.5.2, §18.10.2.3' : '§25.5.2') : '§25.5.5.1') : fam === 'ec2' ? eu('8.7.3') : cite('9.3', '12.15');
+    const clause = fam === 'aci' ? (vl.tension ? (seis ? '§25.5.2, §18.10.2.3' : '§25.5.2') : '§25.5.5.1') : fam === 'ec2' ? eu('8.7.3') : cite('9.2.5', '12.15');
     if (row.onFooting) notes.push({ key: 'rcSheets.wallFig.n.dowels', clause, params: { lap: Math.round(vl.lap * 100) } });
     if (row.stack?.above) notes.push({ key: 'rcSheets.wallFig.n.lapUp', clause, params: { lap: Math.round(vl.lap * 100) } });
   }

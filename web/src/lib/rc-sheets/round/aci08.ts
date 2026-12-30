@@ -141,7 +141,7 @@ export const aci08Round = (set: Aci08Set): RoundCode => ({ d, c, fmt, stack }) =
     },
     tensionAt: 'edge', ...(system ? { tensionAlways: true as const } : {}),
     splice: (a, tension, below) => lap(a, Math.max(a.corner, below ?? a.corner), tension), lap,
-    spliceClause, spliceText: (tension) => `${tension ? '1.3·ℓd' : '0.071·fy·db'} ≥ 300 mm (${spliceClause(tension)})`,
+    spliceTensionLabel: 'rcSheets.v.colSpliceT', spliceClause, spliceText: (tension) => `${tension ? '1.3·ℓd' : '0.071·fy·db'} ≥ 300 mm (${spliceClause(tension)})`,
     before: () => [
       ...materialLimit(t, fmt),
       ...(ntc ? [check('rcSheets.aci08.v.size', D >= ntc.column.sideMin - 1e-9, { clause: '6.4.2.1.1', demand: `${fmt(D * 100, 0)} cm`, capacity: `≥ ${fmt(ntc.column.sideMin * 100, 0)} cm` })] : []),

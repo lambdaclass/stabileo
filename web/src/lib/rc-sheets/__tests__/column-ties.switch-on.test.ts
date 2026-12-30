@@ -96,9 +96,11 @@ describe('column ties along the storey', () => {
     expect(held.notes).toContain('rcSheets.elev.n.shearHolds');
   });
 
-  it('TS 500: one spacing along the storey', () => {
+  it('TS 500: one spacing along the storey, closer over a lap: a quarter of the side, 200 mm and six of them (9.2.5a)', () => {
     const seg = tieSegments(columnTieLayout(row({ s: 0.15, lap: 0.6, joint: 0 }), 'ts500-2000'));
-    expect(seg.map((z) => [z.kind, z.spacing, z.clause])).toEqual([['lap', 0.15, '9.3'], ['middle', 0.15, '7.4.1']]);
+    expect(seg.map((z) => [z.kind, z.spacing, z.clause])).toEqual([['lap', 0.1, '9.2.5a, 9.2.6a'], ['middle', 0.15, '7.4.1']]);
+    const short = tieSegments(columnTieLayout(row({ s: 0.15, lap: 0.3, joint: 0 }), 'ts500-2000'));
+    expect(short.find((z) => z.kind === 'lap')!.spacing).toBeCloseTo(0.3 / 5, 9);
   });
 });
 

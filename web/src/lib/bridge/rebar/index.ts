@@ -73,7 +73,7 @@ export function rebarSchedule(rb: BridgeRebar, label: (e: RebarElement) => { nam
     return { key: e.key, name: l.name, ...(l.level ? { level: l.level } : {}), family: e.family, pieces };
   });
   const s = scheduleOf(elements, { code: R.sheet, waste: 0.1, scope: 'element' });
-  return { ...s, clause: R.cite('bends'), confirm: undefined };
+  return { ...s, clause: R.cite('bends') };
 }
 
 export type { RebarElement, RebarCheck, RebarBar } from './types';

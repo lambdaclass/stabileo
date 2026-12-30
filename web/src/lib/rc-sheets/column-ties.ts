@@ -11,11 +11,13 @@ import { t } from '../i18n';
  * (§18.7.5.5), at so over a lap kept to the middle half (§18.7.4.3) and through the joint
  * (§18.8.3.1). EN 1992-1-1 takes 0.6·scl,max within max(b; h) of a beam or slab and over a lap of
  * bars larger than 14 mm, with three ties at least in the lap (9.5.3(4)), and scl,max between
- * (9.5.3(3)). TS 500 spaces them evenly (7.4.1); its confinement zones are TBDY 2018's. Where
+ * (9.5.3(3)). TS 500 spaces them evenly (7.4.1), closer over a lap (9.2.5a); its confinement zones
+ * are TBDY 2018's. Where
  * the project asks for denser ends (`columnEndZones`, the design's own rule) and the code asks
  * for none, they are drawn as the design places them. Between the ends a spacing never opens
  * beyond what the row's shear check leaves room for.
  */
+import { lapHoops } from './ts500/column-design';
 import { columnEndZoneGeometry, minimumColumnTieSpacing } from '../engine/design/column-end-zone';
 import { roundDown } from './bars';
 import { layoutDias } from './column-layout';
@@ -130,7 +132,7 @@ export function columnTieLayout(row: ColumnRow, code: SheetCode, opts: { endZone
     else if (!row.endHoops) notes.push(one.note);
     if (row.lap) {
       lap = { from: 0, to: Math.min(row.lap.length, clear), fits: row.lap.length <= clear + 1e-6 };
-      zones.push({ kind: 'lap', from: lap.from, to: lap.to, spacing: s, clause: fam === 'aci' ? (row.lap.tension ? '§25.5.2' : '§25.5.5.1') : fam === 'is456' ? '26.2.5.1' : fam === 'nbr6118' ? '9.5.2' : fam === 'ntc2018' ? 'EN 1992-1-1 8.7.3' : old ? old.ref(row.lap.tension ? '12.15' : '12.16') : '9.3' });
+      zones.push({ kind: 'lap', from: lap.from, to: lap.to, spacing: fam === 'ts500' ? Math.min(s, roundDown(lapHoops(Math.min(row.b, row.h), lap.to - lap.from), 0.005)) : s, clause: fam === 'aci' ? (row.lap.tension ? '§25.5.2' : '§25.5.5.1') : fam === 'is456' ? '26.2.5.1' : fam === 'nbr6118' ? '9.5.2' : fam === 'ntc2018' ? 'EN 1992-1-1 8.7.3' : old ? old.ref(row.lap.tension ? '12.15' : '12.16') : '9.2.5a, 9.2.6a' });
     }
     if (jointTop > 0) zones.push({ kind: 'joint', from: clear, to: clear + jointTop, spacing: s, clause: one.joint });
   }
@@ -202,7 +204,7 @@ export function lapFit(row: ColumnRow, code: SheetCode, fmt: Fmt): CheckLine | n
   const fam = family(code), clear = Math.max(0.1, row.demand.lu);
   const own = row.confinement?.clauses, middle = (fam === 'aci' || !!own) && !!row.confinement && !row.confinement.lapAtFloor;
   const room = middle ? clear / 2 : clear;
-  const clause = own ? own.lap : fam === 'aci' ? (middle ? '§18.7.4.3' : row.lap.tension ? '§25.5.2' : '§25.5.5.1') : fam === 'ec2' ? '8.7.3' : fam === 'is456' ? '26.2.5.1' : fam === 'nbr6118' ? '9.5.2' : aci08SetOf(code)?.ref(row.lap.tension ? '12.15' : '12.16') ?? '9.3';
+  const clause = own ? own.lap : fam === 'aci' ? (middle ? '§18.7.4.3' : row.lap.tension ? '§25.5.2' : '§25.5.5.1') : fam === 'ec2' ? '8.7.3' : fam === 'is456' ? '26.2.5.1' : fam === 'nbr6118' ? '9.5.2' : aci08SetOf(code)?.ref(row.lap.tension ? '12.15' : '12.16') ?? '9.2.7';
   return check('rcSheets.v.colLapFit', row.lap.length <= room + 1e-6, { clause, demand: `${fmt(row.lap.length * 100, 0)} cm`, capacity: `≤ ${fmt(room * 100, 0)} cm`, ratio: row.lap.length / room });
 }
 

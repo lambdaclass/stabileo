@@ -108,10 +108,10 @@ const ec2Of = (set: Ec2Set): StairCodeRules => {
 /**
  * TS 500-2000: 1.4G + 1.6Q (§6.2.6); the strip by §7.1, its steel within 0.85 of the balanced
  * (§7.4); one-way slab steel of §11.2.3, 0.002 (0.003 for S220) of the gross section, distribution a
- * fifth of the main; spacing 1.5h ≤ 200 mm main, 300 mm distribution (§11.2.4); Vcr = 0.65·fctd·b·d
- * (§8.1.3); the least depth of §11.2.1, ℓn/25 simply supported, ℓn/30 with an end continuous, never
- * under 80 mm; lb of §9.1, ×1.4 for top bars. TS 500 gives no top steel at a support it does not
- * analyse; the sheets keep ACI's wu·ℓn²/24 as a criterion.
+ * fifth of the main; spacing 1.5h ≤ 200 mm main, 300 mm distribution; Vcr = 0.65·fctd·b·d (§8.1.3).
+ * Nothing here calculates the flight's deflection, so its depth is the one Table 13.1 asks to leave
+ * it out, ℓn/20 simply supported and ℓn/25 with an end continuous, over the ℓn/25, ℓn/30 and 80 mm of
+ * §11.2.2, whose pd·ℓ²/24 is an outer support's moment; lb of §9.1, ×1.4 for top bars.
  */
 const TS500: StairCodeRules = {
   wu: (d, l) => 1.4 * d + 1.6 * l,
@@ -127,13 +127,13 @@ const TS500: StairCodeRules = {
   sDistMax: () => 0.3,
   shear: (d, _as, m) => vcrOf(ts500Mat(m), 1, d),
   depth: ({ developed, ends, h }) => {
-    const den = ends === 'simple' ? 25 : 30, hMin = Math.max(0.08, developed / den);
+    const den = ends === 'simple' ? 20 : 25, hMin = Math.max(0.08, developed / den);
     return { demand: hMin, capacity: h, text: (cm) => [cm(hMin), cm(h)] };
   },
   topMoment: (w, span) => (w / span) * span * span / 24,
   topFormula: 'wu·ℓn²/24',
-  ld: (dia, top, _h, m) => lbOf(ts500Mat(m), dia, top),
-  clause: { thickness: '§11.2.1', flexure: '§7.1', min: '§11.2.3', spacing: '§11.2.4', top: withCriterion('ACI 318-19 §6.5.2'), distribution: '§11.2.3', shear: '§8.1.3', load: '§6.2.6' },
+  ld: (dia, top, _h, m) => lbOf(ts500Mat(m), dia, { top }),
+  clause: { thickness: 'Çizelge 13.1, §11.2.2', flexure: '§7.1', min: '§11.2.3', spacing: '§11.2.3', top: '§11.2.2', distribution: '§11.2.3', shear: '§8.1.3', load: '§6.2.6' },
 };
 
 

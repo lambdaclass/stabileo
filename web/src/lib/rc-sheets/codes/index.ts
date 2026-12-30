@@ -27,6 +27,7 @@ import { withCriterion } from '../criteria';
 import { ACI_BENDS } from '../bars';
 import type { BendRules } from '../shape';
 import { MECHANICS } from './members/mechanics';
+import { IS456_FLANGE, NBR6118_FLANGE, TS500_FLANGE, withCodeFlange, type FlangeRule } from '../flange-width';
 import { ROUND_CODES, withRound } from '../round';
 
 export interface SheetRules {
@@ -78,6 +79,8 @@ const cirsocRules: SheetRules = { ...aciRules, wallRow, beamRow: (d, c, a, fmt) 
 const withDeflection = (r: SheetRules, code: DeflectionCode): SheetRules =>
   ({ ...r, beamRow: withBeamDeflection(r.beamRow as never, code) as typeof beamRow, slabRow: withSlabDeflection(r.slabRow as never, code) as typeof slabRow });
 
+const flanged = (rule: FlangeRule, r: SheetRules): SheetRules => ({ ...r, beamRow: withCodeFlange(rule, r.beamRow) });
+
 const rounded = (code: SheetCode, r: SheetRules): SheetRules => ({ ...r, columnRow: withRound(ROUND_CODES[code], r.columnRow) });
 
 const RULES: Record<SheetCode, SheetRules> = {
@@ -87,9 +90,9 @@ const RULES: Record<SheetCode, SheetRules> = {
   'bs-en1992-1-1': rounded('bs-en1992-1-1', withDeflection(ukRules, ec2Deflection(MECHANICS, { ldMaxK: 40 }))),
   'ce2021-concrete': rounded('ce2021-concrete', withDeflection(ceRules, ec2Deflection(MECHANICS))),
   'ntc2018-concrete': ntcCited(rounded('ntc2018-concrete', withDeflection(ntcRules, ec2Deflection(MECHANICS)))),
-  'ts500-2000': rounded('ts500-2000', withDeflection(ts500Rules, ts500Deflection(MECHANICS))),
-  'is456-2000': rounded('is456-2000', withDeflection(is456Rules, is456Deflection(MECHANICS))),
-  'nbr6118-2023': rounded('nbr6118-2023', withDeflection(nbr6118Rules, nbr6118Deflection(MECHANICS))),
+  'ts500-2000': rounded('ts500-2000', flanged(TS500_FLANGE, withDeflection(ts500Rules, ts500Deflection(MECHANICS)))),
+  'is456-2000': rounded('is456-2000', flanged(IS456_FLANGE, withDeflection(is456Rules, is456Deflection(MECHANICS)))),
+  'nbr6118-2023': rounded('nbr6118-2023', flanged(NBR6118_FLANGE, withDeflection(nbr6118Rules, nbr6118Deflection(MECHANICS)))),
   'nsr10-c-2010': rounded('nsr10-c-2010', withDeflection(nsr10Rules, aciDeflection(MECHANICS, NSR10_SET))),
   'ds60-2011': rounded('ds60-2011', withDeflection(ds60Rules, aciDeflection(MECHANICS, DS60_SET))),
   'e060-2009': rounded('e060-2009', withDeflection(e060Rules, aciDeflection(MECHANICS, E060_SET))),

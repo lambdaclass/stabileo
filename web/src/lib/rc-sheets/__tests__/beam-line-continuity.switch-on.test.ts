@@ -70,8 +70,9 @@ describe('extra top bars over neighbouring supports', () => {
     const l = lineOf([3, 3, 3, 3], 150, 30);
     expect(l.adopted.top).toEqual({ count: 5, dia: 16 });
     expect(l.joined).toEqual([]);
-    expect(l.adopted.supportTop.map((g) => g.count)).toEqual([3, 0, 0, 0, 3]);
+    expect(l.adopted.supportTop.map((g) => g.count), 'no bars left at the ends for the hooks that did not anchor before').toEqual([0, 0, 0, 0, 0]);
     expect(l.status).not.toBe('fail');
+    expect(l.bars.reduce((t, b) => t + b.weight, 0)).toBeLessThan(171);
   });
 
   it('proposes one stirrup diameter along the line, so its cage is checked for fit', () => {

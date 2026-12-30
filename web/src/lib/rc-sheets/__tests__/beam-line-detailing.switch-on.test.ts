@@ -338,7 +338,7 @@ describe('TS 500 lines', () => {
       expect(TS500_LINE.mandrel!(dia)).toBeCloseTo(R.mandrel(dia, 'longitudinal'), 12);
       expect(TS500_LINE.hookExtension!(dia)).toBeCloseTo(R.extension(dia, 90, 'longitudinal'), 12);
     }
-    expect(TS500_LINE.mandrel!(32)).toBeCloseTo(8 * 0.032, 12);
+    expect(TS500_LINE.mandrel!(32), '9.3.1: 6Ø whatever the bar').toBeCloseTo(6 * 0.032, 12);
   });
 });
 

@@ -176,7 +176,7 @@ export const roundRow = (code: RoundCode) => (d: ColumnDemand, c: ColumnContext,
   const seis = s.seismic?.(a, cases), ends = s.endHoops?.(a);
   const rhoOk = area >= s.steel.least - 1e-6 && area <= s.steel.cap + 1e-6;
   const cm = (v: number, digits = 1) => fmt(v * 100, digits), listOf = (l: readonly number[]) => l.map((x) => `Ø${x}`).join(' ');
-  const [n, m, v] = s.headers, spliceLabel = tension ? 'rcSheets.v.colSpliceT' : 'rcSheets.v.colSpliceC';
+  const [n, m, v] = s.headers, spliceLabel = tension ? s.spliceTensionLabel ?? 'rcSheets.v.colSpliceTension' : 'rcSheets.v.colSpliceC';
 
   const verifications: CheckLine[] = [
     check('rcSheets.round.v.flexure', ratio <= ONE, { clause: s.clause.flexure, demand: gov?.c.combo ?? '', capacity: '', ratio }),

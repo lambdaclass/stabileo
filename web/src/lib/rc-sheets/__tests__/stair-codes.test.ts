@@ -31,8 +31,8 @@ describe('a stair under each code the sheets design to', () => {
     const clauses = (code: SheetCode) => at(code).verifications.map((v) => v.clause);
     expect(clauses('en1992-1-1')).toEqual(['§7.4.2', '§6.1', '§9.3.1.1(1)', '§9.3.1.1(3)', '§9.3.1.2(2)', '§9.3.1.1(2)', '§6.2.2(1)']);
     expect(clauses('bs-en1992-1-1')).toEqual(clauses('en1992-1-1'));
-    expect(clauses('ts500-2000').slice(0, 4)).toEqual(['§11.2.1', '§7.1', '§11.2.3', '§11.2.4']);
-    expect(clauses('ts500-2000')[4]).toContain('ACI 318-19 §6.5.2');
+    expect(clauses('ts500-2000').slice(0, 4)).toEqual(['Çizelge 13.1, §11.2.2', '§7.1', '§11.2.3', '§11.2.3']);
+    expect(clauses('ts500-2000')[4]).toBe('§11.2.2');
   });
 
   it("over a support cast with it, takes ACI's wu·ℓn²/24 and EN 1992's quarter of the span's moment", () => {
@@ -41,6 +41,13 @@ describe('a stair under each code the sheets design to', () => {
     const span = aci.design!.geometry.span, W = aci.design!.loads.wuFlight * aci.design!.geometry.run + aci.design!.loads.wuLanding * 1.2;
     expect(top(aci)).toBeCloseTo((W * span) / 24, 1);
     expect(top(ec)).toBeCloseTo(0.25 * ec.design!.mu, 1);
+  });
+
+  it('is as deep as TS 500 Table 13.1 asks where nothing calculates its deflection: ℓ/20 on simple supports, ℓ/25 cast with one, 80 mm at least', () => {
+    const at = (developed: number, ends: 'simple' | 'monolithic') => stairRules('ts500-2000').depth({ developed, ends, h: 0.18, d: 0.15, asReq: 5e-4, asProv: 5e-4, m: { fc: 25, fy: 420 } }).demand;
+    expect(at(4, 'simple')).toBeCloseTo(0.2, 9);
+    expect(at(4, 'monolithic')).toBeCloseTo(0.16, 9);
+    expect(at(1.2, 'simple')).toBe(0.08);
   });
 
   it("is limited by each code's spacing: 3h ≤ 30 cm, 3h ≤ 40 cm, 1.5h ≤ 20 cm", () => {

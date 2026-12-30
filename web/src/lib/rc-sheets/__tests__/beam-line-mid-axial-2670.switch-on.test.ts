@@ -52,8 +52,9 @@ describe('#2670 a seismic beam line sizes its mid-span hoops with the axial forc
     const tension = seismicLine(-700, 1.25), none = seismicLine(0, 1.25);
     for (const [k, s] of tension.entries()) {
       expect(s.mid && none[k]!.mid).toBeTruthy();
-      expect(s.mid!.stirrups.spacing).toBeLessThan(none[k]!.mid!.stirrups.spacing);
+      expect(s.mid!.stirrups.spacing).toBeLessThanOrEqual(none[k]!.mid!.stirrups.spacing);
     }
+    expect(tension.some((s, k) => s.mid!.stirrups.spacing < none[k]!.mid!.stirrups.spacing - 1e-9)).toBe(true);
   });
 
   it('still holds the mid-span shear with no axial force', () => {

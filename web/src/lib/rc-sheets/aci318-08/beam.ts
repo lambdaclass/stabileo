@@ -16,7 +16,8 @@ const MAX_ITERATIONS = 14;
 
 interface Requirement { held: (a: BeamAdopted) => HeldNeed | null; /** 10.5.3 does not apply. */ always?: boolean; bottom: number; top: number; bySection: BeamRow['req']['bySection'] }
 interface ShearCase { combo: string; sh: ShearState; tor: TorsionState }
-interface ComboRatio { combo: string; pos: number; neg: number; stir: number; shear: number; ratio: number }
+/** `section`, what no stirrup raises: the concrete's own limit; `al`, the longitudinal steel of torsion. */
+interface ComboRatio { combo: string; pos: number; neg: number; stir: number; shear: number; section: number; al: number; ratio: number }
 /** `s` is the widest gap between the outer bars, m, or Z, kN/mm; `count` the bars that would meet the limit. */
 interface Crack { s: number; ok: boolean; count: number }
 
@@ -25,7 +26,7 @@ interface Evaluation {
   flex: Aci08Flexure[];
   fitBottom: boolean; fitTop: boolean; areaBottom: boolean; areaTop: boolean;
   shear: ShearCase; torsion: ShearCase; section: ShearCase; crush: ShearCase; phiVn: number;
-  perLegProvided: number; perLegRequired: number; sMax: number; sShear: number; legs: number; legsMin: number;
+  perLegProvided: number; perLegRequired: number; /** What one leg needs however many there are, cm²/m: torsion is the outer ones' alone. */ perLegLeast: number; sMax: number; sShear: number; legs: number; legsMin: number;
   alProvided: number; alNeed: { count: number; area: number; dia: number }; skin: number;
   crack: { max: number; bottom: Crack; top: Crack };
   combos: ComboRatio[];
@@ -101,7 +102,7 @@ function evaluate(d: BeamDemand, c: BeamContext, t: Aci08Mat, a: BeamAdopted, re
   const areaOk = (sign: 'pos' | 'neg') => req.bySection.filter((x) => x.sign === sign).every((x) => groupsArea(barsAt(a, x.section)[sign === 'pos' ? 'bottom' : 'top']) >= x.req - 1e-6);
   const fitBottom = fits('bottom'), fitTop = fits('top'), areaBottom = areaOk('pos'), areaTop = areaOk('neg');
   const all = flex.every((f) => f.ok) && fitBottom && fitTop && areaBottom && areaTop && Object.values(ok).every(Boolean) && heldByDia(held, a);
-  return { held, flex, fitBottom, fitTop, areaBottom, areaTop, shear, torsion, section, crush, phiVn, perLegProvided, perLegRequired, sMax, sShear, legs, legsMin, alProvided, alNeed, skin, crack, combos, ok, all };
+  return { held, flex, fitBottom, fitTop, areaBottom, areaTop, shear, torsion, section, crush, phiVn, perLegProvided, perLegRequired, perLegLeast: Math.max(...cases.map((k) => perLegOf(k, Infinity))), sMax, sShear, legs, legsMin, alProvided, alNeed, skin, crack, combos, ok, all };
 }
 
 const long = (c: BeamContext) => c.diameters.filter((x) => x >= 10 && x <= 25);
@@ -128,10 +129,10 @@ function improve(a: BeamAdopted, e: Evaluation, d: BeamDemand, c: BeamContext): 
   if (e.held && !heldByDia(e.held, next)) next.stirrups.dia = heldTie(e.held, next, c);
   if (e.legs < e.legsMin) next.stirrups.legs = 2 * Math.ceil(e.legsMin / 2);
   else if (!e.ok.spacing) next.stirrups.spacing = roundDown(e.sMax);
-  else if (!e.ok.shear || !e.ok.stirrups || over('stir') || over('shear')) {
+  else if (Math.min(e.shear.sh.vu, e.shear.sh.ceiling) > e.phiVn + 1e-6 || !e.ok.stirrups || over('stir') || over('shear')) {
     const more = moreStirrup(next.stirrups, c, Math.min(0.15, roundDown(e.sMax)));
     if (more) next.stirrups = more;
-    else next.stirrups.legs += 2;
+    else if (e.perLegLeast <= e.perLegProvided + 1e-6) next.stirrups.legs += 2;
   }
   if (!e.ok.al) {
     const { count, area, dia: least } = e.alNeed;
@@ -290,9 +291,9 @@ function comboRatios(d: BeamDemand, c: BeamContext, t: Aci08Mat, a: BeamAdopted,
     const neg = Math.max(at(k.mStart, S, k.nStart, false), at(k.mSpan, M, k.nSpan, false), at(k.mEnd, E, k.nEnd, false),
       ratioOf(k.mNeg, sn ? peak(sn, false) : Math.min(strength(S, false, k.nStart), strength(E, false, k.nEnd), strength(M, false, k.nSpan))));
     const { sh, tor } = cases[i]!, spacing = Math.max(ratioOf(a.stirrups.spacing, spacingOf(cases[i]!)), legs >= legsOf(cases[i]!, d, c, t, sd) ? 0 : 2);
-    const stir = Math.max(ratioOf(perLegOf(cases[i]!, legs), perLegProvided), spacing > 1 + 1e-9 ? spacing : 0, tor.design ? ratioOf(tor.al, alProvided) : 0);
-    const shear = Math.max(ratioOf(sh.vu, phiVnOf(t, sh, a.stirrups)), ratioOf(sh.vu, sh.ceiling), tor.design ? tor.stress / tor.stressMax : 0);
-    return { combo: k.combo, pos, neg, stir, shear, ratio: Math.max(pos, neg, stir, shear) };
+    const stir = Math.max(ratioOf(perLegOf(cases[i]!, legs), perLegProvided), spacing > 1 + 1e-9 ? spacing : 0), al = tor.design ? ratioOf(tor.al, alProvided) : 0;
+    const vr = phiVnOf(t, sh, a.stirrups), shear = ratioOf(Math.min(sh.vu, sh.ceiling), vr), section = Math.max(ratioOf(sh.vu, sh.ceiling), tor.design ? tor.stress / tor.stressMax : 0);
+    return { combo: k.combo, pos, neg, stir, shear, section, al, ratio: Math.max(pos, neg, stir, ratioOf(sh.vu, vr), section, al) };
   });
 }
 

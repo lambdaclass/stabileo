@@ -66,7 +66,7 @@ export interface RoundSpec {
   /** `below`: the largest bar of the storey below. */
   splice: (a: ColumnAdopted, tension: boolean, below: number | undefined) => number;
   lap: (a: ColumnAdopted, dia: number, tension: boolean) => number;
-  spliceClause: (tension: boolean, mixed: boolean) => string; spliceText: (tension: boolean) => string;
+  spliceTensionLabel?: string; spliceClause: (tension: boolean, mixed: boolean) => string; spliceText: (tension: boolean) => string;
   /** The checks that come before the steel's and after the ties'. */
   before?: (a: ColumnAdopted, cases: readonly RoundCase[]) => CheckLine[];
   after?: (a: ColumnAdopted, cases: readonly RoundCase[]) => CheckLine[];

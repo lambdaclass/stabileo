@@ -131,7 +131,7 @@ export const aciRound = (code: ColumnCode): RoundCode => ({ d, c, fmt }) => {
     tensionAt: 'bars', ...(seismic ? { tensionAlways: true as const } : {}),
     splice: (a, tension, below) => mixedLap(a.corner, below, (dia) => lap(a, dia, tension), (dia) => straight(a, dia, tension)),
     lap,
-    spliceClause: (tension, mixed) => `${tension ? '§25.5.2' : '§25.5.5.1'}${mixed ? (tension ? ', §25.5.2.2' : ', §25.5.5.4') : ''}`,
+    spliceTensionLabel: 'rcSheets.v.colSpliceT', spliceClause: (tension, mixed) => `${tension ? '§25.5.2' : '§25.5.5.1'}${mixed ? (tension ? ', §25.5.2.2' : ', §25.5.5.4') : ''}`,
     spliceText: (tension) => (tension ? '1.3·ld (§25.5.2.1)' : '§25.5.5.1'),
     before: (a) => [
       check('rcSheets.v.slenderMax', klrMax <= 100 + 1e-9, { clause: '§6.2.6', demand: `k·lu/r = ${fmt(klrMax, 1)}`, capacity: '≤ 100' }),
