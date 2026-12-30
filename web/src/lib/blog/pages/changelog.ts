@@ -2,7 +2,7 @@ import type { StandingPage } from './cirsoc';
 
 export const changelogPage: StandingPage = {
   path: '/changelog',
-  updated: '2026-12-25',
+  updated: '2027-01-01',
   view: 'changelog',
   i18n: {
     es: {
