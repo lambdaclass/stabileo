@@ -31,24 +31,21 @@ async function footingsRefusedUnder(code: SheetCode, frame: Refusals): Promise<R
   return Object.fromEntries(refused.filter((x) => !ofLines.includes(x)));
 }
 
-const SKIN = 'rcSheets.v.skin', SKIN_TS = 'rcSheets.ts500.v.skin', SKIN_IS = 'rcSheets.is456.v.skin';
+const SKIN_TS = 'rcSheets.ts500.v.skin', SKIN_IS = 'rcSheets.is456.v.skin';
 const EC2_STRAP = ['rcSheets.ec2.u.skinNotDrawn', 'rcSheets.ec2.v.crackNoService'];
 const EC2_STRAPS = { 'C1 → C2': EC2_STRAP, 'C4 → C1': EC2_STRAP, 'C4 → C5': EC2_STRAP, 'C5 → C2': EC2_STRAP, 'C6 → C3': EC2_STRAP };
 /**
  * What the strap beams fail. Those deep enough ask for side bars the sheets do not carry yet, but
  * under NBR 6118 and the codes on ACI 318-08 (#2745). A strap is designed on statics, so under the
- * Eurocodes it has no service moment for its cracks either. Under IS 456 one is short of its
- * minimum steel too.
+ * Eurocodes it has no service moment for its cracks either.
  */
 const STRAPS: Partial<Record<SheetCode, Record<string, string[]>>> = {
-  'cirsoc201-2025': { 'C4 → C1': [SKIN] },
-  'aci318-19': { 'C4 → C1': [SKIN] },
   'en1992-1-1': EC2_STRAPS,
   'bs-en1992-1-1': EC2_STRAPS,
   'ce2021-concrete': EC2_STRAPS,
   'ntc2018-concrete': EC2_STRAPS,
-  'ts500-2000': { 'C1 → C2': [SKIN_TS], 'C4 → C5': [SKIN_TS], 'C5 → C2': [SKIN_TS], 'C6 → C3': [SKIN_TS] },
-  'is456-2000': { 'C4 → C1': [SKIN_IS], 'C5 → C2': [SKIN_IS], 'C6 → C3': [SKIN_IS, 'rcSheets.v.lineMinimum'] },
+  'ts500-2000': { 'C1 → C2': [SKIN_TS], 'C4 → C1': [SKIN_TS], 'C4 → C5': [SKIN_TS], 'C5 → C2': [SKIN_TS] },
+  'is456-2000': { 'C4 → C1': [SKIN_IS], 'C5 → C2': [SKIN_IS] },
 };
 function strapsFailing(): Record<string, string[]> {
   const out: Record<string, string[]> = {};
@@ -63,7 +60,7 @@ function strapsFailing(): Record<string, string[]> {
 const CUT_FIT = 'rcSheets.s.lineCutoff + rcSheets.v.lineFit', FIT = 'rcSheets.v.lineFit';
 const CUT: Refusals = { [CUT_FIT]: lines(1, 2), [FIT]: lines(6, 7) };
 const CLOSE: Partial<Record<SheetCode, Refusals>> = {
-  'ts500-2000': { [`${CUT_FIT}: no alternative`]: lines(1, 2, 6, 7) },
+  'ts500-2000': { [`${FIT}: no alternative`]: lines(1, 2), [`${CUT_FIT}: no alternative`]: lines(6, 7) },
   'nsr10-c-2010': CUT,
   'ds60-2011': CUT,
   'ntc-concreto-2023': CUT,
@@ -75,14 +72,12 @@ const strapsOf = (...names: string[]) => ({ 'rcSheets.v.footCodeOut + rcSheets.v
 const EVERY_STRAP = strapsOf('C1', 'C4', 'C5', 'C6');
 /** The footings refused for them. */
 const STRAPS_REFUSED: Partial<Record<SheetCode, Record<string, string[]>>> = {
-  'cirsoc201-2025': { 'rcSheets.v.footStrapBeam': ['footing C4'] },
-  'aci318-19': { 'rcSheets.v.footStrapBeam': ['footing C4'] },
   'en1992-1-1': EVERY_STRAP,
   'bs-en1992-1-1': EVERY_STRAP,
   'ce2021-concrete': EVERY_STRAP,
   'ntc2018-concrete': EVERY_STRAP,
-  'ts500-2000': EVERY_STRAP,
-  'is456-2000': strapsOf('C4', 'C5', 'C6'),
+  'ts500-2000': strapsOf('C1', 'C4', 'C5'),
+  'is456-2000': strapsOf('C4', 'C5'),
 };
 
 const byName = (rows: ReturnType<typeof buildSheetRows>['footing'], n: string) => rows.find((r) => r.name === n)!;
@@ -135,10 +130,8 @@ describe('two property lines declared in the design data', () => {
     for (const r of f) for (const s of r.edge?.straps ?? []) {
       expect(s.line, `${r.name} → ${s.partner}`).toBeDefined();
       const failed = [...s.line!.verifications, ...s.beam!.verifications].filter((v) => !v.ok).map((v) => v.label);
-      const deep = r.name === 'C4' && s.partner === 'C1';
-      // 130 cm deep: it needs the side bars of §9.7.2.3, which the sheets do not carry yet (#2745).
-      expect(failed, `${r.name} → ${s.partner}`).toEqual(deep ? ['rcSheets.v.skin'] : []);
-      expect(lineRowStatus(s.line!, [s.beam!]) === 'fail', `${r.name} → ${s.partner}`).toBe(deep);
+      expect(failed, `${r.name} → ${s.partner}`).toEqual([]);
+      expect(lineRowStatus(s.line!, [s.beam!]), `${r.name} → ${s.partner}`).not.toBe('fail');
       expect(s.beam!.demand.negAny.value, `${r.name} → ${s.partner}`).toBeGreaterThanOrEqual(s.M - 1e-6);
       expect(s.h, `${r.name} → ${s.partner}`).toBeGreaterThanOrEqual(Math.max(s.L / 8, r.h + 0.1) - 1e-6);
     }
