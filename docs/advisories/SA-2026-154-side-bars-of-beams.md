@@ -5,7 +5,7 @@
 | Severity | Critical |
 | Status | Published 2026-12-30 |
 | Issue | [#2733](https://github.com/lambdaclass/stabileo/issues/2733), for the skin bars |
-| Fix | PR [#@PR@](https://github.com/lambdaclass/stabileo/pull/@PR@) |
+| Fix | PR [#3200](https://github.com/lambdaclass/stabileo/pull/3200) |
 | Fixed release | the next release after 0.6.4 |
 | Affected versions | stabileo.com only, from 2026-11-08 until this fix; no numbered release has these sheets |
 | Re-check registry | web/src/lib/provenance/result-changes/`side-bars-of-beams`.json |
@@ -42,7 +42,7 @@ The project has concrete beams designed in the reinforcement sheets. Its beams a
 
 ## Fixed in
 
-PR [#@PR@](https://github.com/lambdaclass/stabileo/pull/@PR@) and the next release after 0.6.4.
+PR [#3200](https://github.com/lambdaclass/stabileo/pull/3200) and the next release after 0.6.4.
 
 ## Workaround
 

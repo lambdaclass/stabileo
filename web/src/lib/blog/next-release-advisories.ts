@@ -44,6 +44,7 @@ const nextReleaseAdvisories = [
   'SA-2026-148-columns-bent-about-both-axes.md',
   'SA-2026-149-members-that-are-not-rectangles.md',
   'SA-2026-151-ts500-sheets.md',
+  'SA-2026-154-side-bars-of-beams.md',
 ];
 
 export function nextReleaseAdvisoryBlocks(status: string, linkText: string): Block[] {
