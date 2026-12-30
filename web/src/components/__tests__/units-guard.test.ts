@@ -18,7 +18,7 @@ const OWN_UNITS: Record<string, string> = {
   'tools/': 'the public calculators, each with its own unit choice',
   'landing/': 'marketing pages', 'register/': 'marketing pages',
   'edu/': 'exercises, stated in SI', 'fm/': 'the force method, worked by hand in SI', 'mohr/': 'a stress state typed in the unit the student picks', 'dsm/': 'the stiffness method, worked by hand in SI', 'advanced/dynamics/': 'the dynamics course, in SI',
-  'pro/desk/': 'design editors: their codes write in SI', 'pro/rc-sheets/': 'design sheets, in their code\'s units', 'pro/steel-sheets/': 'design sheets, in their code\'s units', 'pro/steel/': 'connection design, in its code\'s units',
+  'pro/desk/': 'design editors: their codes write in SI', 'pro/rc-sheets/': 'design sheets, in their code\'s units', 'pro/masonry-sheets/': 'design sheets, in their code\'s units', 'pro/steel-sheets/': 'design sheets, in their code\'s units', 'pro/steel/': 'connection design, in its code\'s units',
   'pro/connections/': 'connection design, in its code\'s units', 'pro/ProConnectionsTab.svelte': 'connection design, in its code\'s units', 'pro/bridge/': 'bridge design, in its code\'s units', 'pro/spec/SpecPrestressed.svelte': 'prestressed girders, in their code\'s units',
   'CirsocFlexPanel.svelte': 'the CIRSOC flexure tables, in cm, kN and MPa', 'flex/': 'the CIRSOC flexure tables, in cm, kN and MPa',
   'pro/design/BatchEditDialog.svelte': 'reinforcement: spacings and covers', 'pro/design/ConflictInspector.svelte': 'reinforcement clearances', 'pro/design/DesignOptionsSections.svelte': 'grades and spacings of reinforcement',
