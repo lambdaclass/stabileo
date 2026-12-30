@@ -205,7 +205,7 @@ export const beamRowFor = (set: Aci08Set) => (d: BeamDemand, given: BeamContext,
     family: 'beam', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, demand: d,
     req: {
       bottom: asked.bottom, top: asked.top, bottomAt: gPos.s, topAt: gNeg.s, stirrupPerLeg: e.perLegRequired, legs: 2, sMax: e.sMax, al: e.torsion.tor.al,
-      torsionNeglected: !e.torsion.tor.design, tuDesign: e.torsion.tor.tuDesign, bySection: asked.bySection,
+      torsionNeglected: !e.torsion.tor.design, tuDesign: e.torsion.tor.tuDesign, twist: { none: e.torsion.tor.threshold }, bySection: asked.bySection,
       ...(compTop > 0 || compBottom > 0 ? { compression: { top: compTop, bottom: compBottom } } : {}),
     },
     proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, flexure: e.flex, verifications, combos: comboTable(d, e.combos, fmt),

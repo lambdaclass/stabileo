@@ -14,6 +14,7 @@ import { mainBarCoverMm } from '../codes/cirsoc201/cover';
 import { barArea, beamFaceWithBars, faceBars, faceLayout, groupsArea, groupsLabel, moreStirrup, proposeBeamFace, proposeStirrups, roundDown, rowsInTwo, stirrupsLabel } from './bars';
 import { oneBarMore } from './bars';
 import type { Fmt } from './format';
+import type { TwistAlong } from './torsion-along';
 import { faceHolds, facesAtLeast, firstAreas, flexuralCage, holdsSkin, perimeterBars, settled, sidesLabel, skinCheck, torsionSteelHeld, webOf, withTorsionShare, type FaceNeed, type SkinNeed, type TorsionNeed } from './side-bars';
 import { beamSeismic, seismicBeamDiameters, type Seismic } from './seismic';
 import { CRITERION, critOf, withCriterion, type Criteria } from './criteria';
@@ -161,6 +162,8 @@ export interface BeamRow {
     al: number; torsionNeglected: boolean; tuDesign: number;
     /** The torsion below which it may be neglected, kN·m, where the code gives one to read station by station. */
     tuNeglect?: number;
+    /** Where along the span torsion asks `al`; absent, everywhere. */
+    twist?: TwistAlong;
     /** The compression steel the doubly reinforced sections ask of each face, cm², already raised by the margin bars are chosen with; absent where none is. */
     compression?: { top: number; bottom: number };
     /** What each section asks of its tension face, cm². */
@@ -689,7 +692,7 @@ function designBeamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted |
 
   return {
     family: 'beam', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, demand: d,
-    req: { minimumRoute, bottom: asked.bottom, top: asked.top, bottomAt: gPos.s, topAt: gNeg.s, stirrupPerLeg: e.perLegRequired, legs: e.requiredLegs, sMax: sMaxA, al: Math.max(alReq, alMin), torsionNeglected: ta.tor.neglect, tuDesign: ta.tuDesign, tuNeglect: PHI_V * ta.tor0.Tcr / 4, bySection: asked.bySection, ...(compTop > 0 || compBottom > 0 ? { compression: { top: compTop, bottom: compBottom } } : {}) },
+    req: { minimumRoute, bottom: asked.bottom, top: asked.top, bottomAt: gPos.s, topAt: gNeg.s, stirrupPerLeg: e.perLegRequired, legs: e.requiredLegs, sMax: sMaxA, al: Math.max(alReq, alMin), torsionNeglected: ta.tor.neglect, tuDesign: ta.tuDesign, tuNeglect: PHI_V * ta.tor0.Tcr / 4, twist: { none: PHI_V * ta.tor0.Tcr / 4 }, bySection: asked.bySection, ...(compTop > 0 || compBottom > 0 ? { compression: { top: compTop, bottom: compBottom } } : {}) },
     proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, flexure: e.flex, verifications, combos: { headers: combos.headers, rows: combos.rows.map(({ short: _, ...r }) => r) },
     status: allOk ? (generous ? 'warn' : 'ok') : 'fail', generous, steps,
   };

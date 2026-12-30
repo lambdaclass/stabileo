@@ -1,11 +1,10 @@
 /**
  * The same for a larger frame and a ribbed mat on soil springs: the frame's proposals verify in
- * every code, its beams under chapter 18 too (its columns there are another round's). The mat's two
- * central ribs, under its heaviest column, are 50 × 60: under CIRSOC 201 and ACI 318 every line
- * verifies; under the Eurocodes one of them, V13, needs more than that section and concrete give,
- * and says so with the section or concrete that would. Under TS 500 three more ribs, whose soil bends
- * them the other way, are laid out by their line with more steel than the code's 2 % allows: they
- * too say so, and are what is left to the lines over interior supports.
+ * every code, its beams under chapter 18 too (its columns there are another round's). The mat's
+ * ribs verify in every code but three: a 20 cm web takes less shear than four of them carry under
+ * IS 456 and the NTC of concrete, and less torsion than one does under the NTC 2018; under the NTC
+ * of concrete the end support of a fifth is too narrow for its torsion bars. All of them say so
+ * with the section or concrete that would do.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as wasmSolver from '../../engine/wasm-solver';
@@ -22,8 +21,11 @@ describe('the proposals of a frame and a mat verify, or declare their alternativ
 
   it('mat-foundation', async () => {
     await solveExample('mat-foundation');
-    for (const code of ['cirsoc201-2025', 'aci318-19'] as const) expect(failingUnder(code), code).toEqual([]);
-    for (const code of ['en1992-1-1', 'bs-en1992-1-1'] as const) expect(failingUnder(code), code).toEqual(['line V13']);
-    expect(failingUnder('ts500-2000')).toEqual(['line V3', 'line V4', 'line V6', 'line V13']);
+    const narrow: Partial<Record<(typeof CODES)[number], string[]>> = {
+      'is456-2000': ['line V3', 'line V6', 'line V11', 'line V15'],
+      'ntc-concreto-2023': ['line V3', 'line V6', 'line V10', 'line V11', 'line V15'],
+      'ntc2018-concrete': ['line V3'],
+    };
+    for (const code of CODES) expect(failingUnder(code), code).toEqual(narrow[code] ?? []);
   }, 600000);
 });

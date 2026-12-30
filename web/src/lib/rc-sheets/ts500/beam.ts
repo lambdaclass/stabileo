@@ -201,7 +201,7 @@ export function beamRow(d: BeamDemand, given: BeamContext, adopted: BeamAdopted 
   ];
   return {
     family: 'beam', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, demand: d,
-    req: { bottom: asked.bottom, top: asked.top, bottomAt: gPos.s, topAt: gNeg.s, stirrupPerLeg: e.perLegRequired, legs: e.legs, sMax: e.sMax, al: e.torsion.tor.asl, torsionNeglected: !e.torsion.tor.design, tuDesign: e.torsion.tor.tdDesign, bySection: asked.bySection, ...(compTop > 0 || compBottom > 0 ? { compression: { top: compTop, bottom: compBottom } } : {}) },
+    req: { bottom: asked.bottom, top: asked.top, bottomAt: gPos.s, topAt: gNeg.s, stirrupPerLeg: e.perLegRequired, legs: e.legs, sMax: e.sMax, al: e.torsion.tor.asl, torsionNeglected: !e.torsion.tor.design, tuDesign: e.torsion.tor.tdDesign, twist: { none: (0.65 / 1.35) * e.torsion.tor.tcr, full: e.torsion.tor.tdDesign }, bySection: asked.bySection, ...(compTop > 0 || compBottom > 0 ? { compression: { top: compTop, bottom: compBottom } } : {}) },
     proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, flexure: e.flex, verifications, combos: comboTable(d, c, t, a, topReq > 0, fmt),
     status: allOk ? (generous ? 'warn' : 'ok') : 'fail', generous, steps,
   };

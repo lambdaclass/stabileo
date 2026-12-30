@@ -41,6 +41,8 @@ export interface SideSpan {
   /** How much of the bars' yield force torsion asks; 0 for a skin torsion does not count on. */
   stress: number;
   ends: [SideHold, SideHold];
+  /** How much of `stress` torsion asks at each support's face; all of it where absent. */
+  asked?: [number, number];
 }
 
 export interface SideRules {
@@ -76,15 +78,16 @@ export function lineSides(spans: readonly SideSpan[], rules: SideRules, mark: ()
     if (!placed.perSide) return;
     const { perSide, dia } = placed, torsion = s.stress > 0, id = mark(), levels = sideLevels(s.h, s.cover, s.stirrupDia, perSide);
     const high = levels.some((y) => rules.poor(s.h, y - dia / 2000)), mandrel = rules.mandrel(dia), bend = (mandrel + dia / 1000) / 2;
-    const straight = torsion ? rules.development(dia, high, s.h) : SKIN_INTO;
+    const straight = rules.development(dia, high, s.h);
     const end = (i: 0 | 1): { past: number; hook: boolean; tail: number } => {
-      const hold = s.ends[i], std = rules.tail(dia);
+      const hold = s.ends[i], std = rules.tail(dia), asked = s.asked?.[i] ?? 1;
       if (hold.free) return { past: hold.reach, hook: false, tail: std };
-      if (!torsion || straight <= hold.reach + 1e-9) return { past: Math.max(0, Math.min(straight, hold.reach)), hook: false, tail: std };
+      const into = torsion ? Math.max(SKIN_INTO, straight * asked) : SKIN_INTO;
+      if (!torsion || straight * asked <= hold.reach + 1e-9) return { past: Math.max(0, Math.min(into, hold.reach)), hook: false, tail: std };
       const widest = hold.across - bend;
       let tail = std, own = rules.hook(dia, high, i, hold.reach, tail);
       if (rules.longTail) for (; own.gives < own.need - 1e-9 && tail + TAIL_STEP <= widest + 1e-9; own = rules.hook(dia, high, i, hold.reach, tail)) tail += TAIL_STEP;
-      const gives = tail > widest + 1e-6 ? Math.max(0, widest) : own.gives, need = own.need * Math.min(1, s.stress);
+      const gives = tail > widest + 1e-6 ? Math.max(0, widest) : own.gives, need = own.need * Math.min(1, s.stress) * asked;
       if (gives < need - 1e-6) short.push({ span, mark: id, end: i, dia, need, gives });
       return { past: hold.reach, hook: true, tail };
     };

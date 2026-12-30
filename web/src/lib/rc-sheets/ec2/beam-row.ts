@@ -307,7 +307,7 @@ export function makeBeamRow(set: Ec2Set) {
       family: 'beam', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, demand: d,
       req: {
         bottom: asked.bottom, top: asked.top, bottomAt: gPos.section, topAt: gNeg.section, stirrupPerLeg: checked.perLeg, legs: checked.legs, sMax: checked.sMax,
-        al: checked.alReq, torsionNeglected: checked.neglect, tuDesign: req.compat ? 0 : d.tu.value, bySection: asked.bySection,
+        al: checked.alReq, torsionNeglected: checked.neglect, tuDesign: req.compat ? 0 : d.tu.value, twist: { none: checked.tg.trdc, v: checked.shear.vrdc, full: d.tu.value }, bySection: asked.bySection,
         serviceSteel: req.items.map(i => ({ section: i.section, sign: i.sign, req: i.req, comp: i.r.as2 * 1e4 })),
         ...(req.compTop > 0 || req.compBottom > 0 ? { compression: { top: req.compTop, bottom: req.compBottom } } : {}),
       },

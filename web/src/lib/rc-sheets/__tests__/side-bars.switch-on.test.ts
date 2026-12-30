@@ -190,6 +190,19 @@ describe('side bars along a line', () => {
     expect(sides[0]!.to).toBeCloseTo(5.77, 9);
   });
 
+  it('end straight where torsion asks little of them at the support, and hook where it asks more than fits', () => {
+    const at = (asked: [number, number]) => lineSides([span({ asked, ends: [{ reach: 0.35, across: 0.25 }, { reach: 0.35, across: 0.25 }] })], rules(), marks());
+    const { sides, short } = at([0, 0.6]), s = sides[0]!, straight = 0.04 * 10 * 1.3;
+    expect(short).toEqual([]);
+    expect(s.hooks).toEqual([false, false]);
+    expect(s.from).toBeCloseTo(0.2 - 0.15, 9);
+    expect(s.to).toBeCloseTo(5.8 + straight * 0.6, 9);
+    expect(at([1, 1]).sides[0]!.hooks).toEqual([true, true]);
+    const tight = (asked: [number, number]) => lineSides([span({ asked, ends: [{ reach: 0.1, across: 0.25 }, { reach: Infinity, across: 0 }] })], rules(), marks()).short;
+    expect(tight([1, 1]).map((x) => x.need)).toEqual([expect.closeTo(0.16, 9)]);
+    expect(tight([0.5, 1])).toEqual([]);
+  });
+
   it('are cut from 12 m stock and lapped where they are longer', () => {
     const s = lineSides([span({ to: 15.8 })], rules(), marks()).sides[0]!;
     expect(s.cuts).toHaveLength(2);
