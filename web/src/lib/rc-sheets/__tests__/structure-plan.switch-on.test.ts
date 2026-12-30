@@ -82,6 +82,16 @@ describe('the beams of a level in plan', () => {
     expect(plan.bounds.x0).toBeCloseTo(-1, 9);
   });
 
+  it('with axes running one way only, dimensions the slab the other way beside it', () => {
+    for (const [axis, other] of [['x', 'y'], ['y', 'x']] as const) {
+      const one = structurePlan('beam', 'N1', rows(), model({ axes: [{ name: 'A', axis, at: 0 }, { name: 'B', axis, at: 4 }] }));
+      const dims = structurePlanDrawing(one, { ...ctx(50), group: 'G' } as never).primitives.filter((p) => p.kind === 'dimension');
+      for (const d of dims) if (d.kind === 'dimension') for (const v of [d.a.x, d.a.y, d.b.x, d.b.y]) expect(Number.isFinite(v), `axes ${axis}: ${d.text}`).toBe(true);
+      const across = dims.filter((d) => d.kind === 'dimension' && Math.abs(d.a[axis] - d.b[axis]) < 1e-6);
+      expect(across, `the slab along ${other}`).toHaveLength(1);
+    }
+  });
+
   it('draws nothing of another level, including slab footprints from a level below', () => {
     const other = structurePlan('beam', 'N2', rows(), model());
     expect(other.items).toEqual([]);

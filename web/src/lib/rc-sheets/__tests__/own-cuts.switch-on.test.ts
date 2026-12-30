@@ -71,6 +71,17 @@ describe.each(CODES)('bar ends set by hand under %s', (code) => {
     expect(auto.ownCuts).toBeUndefined();
   });
 
+  it('both at the same section keep the bar drawn, and report it and not the one before', () => {
+    const l = lineOf(code, W, { ...BARS, cuts: { bottom: [null, { from: 5.99, to: 0.01 }] } } as unknown as LineAdopted);
+    const [first, second] = [spanBar(l, 0), spanBar(l, 1)];
+    expect(second, 'the bar of the second span').toBeDefined();
+    expect(second.to - second.from).toBeGreaterThan(0.04);
+    expect(second.peak! - L).toBeCloseTo(spanBar(auto, 1).peak! - L, 9);
+    expect(first.peak).toBeCloseTo(spanBar(auto, 0).peak!, 9);
+    expect(new Set((l.ownCuts ?? []).map((c) => c.mark))).toEqual(new Set([second.mark]));
+    expect(checkOf(l, 'rcSheets.v.lineOwnCut')!.ok).toBe(false);
+  });
+
   it('stay where they are put, and pass only at or past the shortest the rules allow', () => {
     fc.assert(fc.property(fc.integer({ min: 4, max: 59 }), fc.integer({ min: 0, max: 29 }), (reach, start) => {
       const after = reach / 10, from = start / 10;

@@ -40,10 +40,32 @@ describe('a beam that counts on its compression bars', () => {
       expect(line(wide, 'rcSheets.v.heldSpacing')).toMatchObject({ ok: false });
       expect(line(rules.beamRow(beam(40, 0), ctx(), undefined, fmt), 'rcSheets.v.heldSpacing')).toBeUndefined();
     });
+
+    it('says so once, and leaves the shear limit its own value and its own clause', () => {
+      const deep = beam(420, 0, { h: 0.6, vu: { value: 60 } }), r = rules.beamRow(deep, ctx(), undefined, fmt);
+      const held = parseFloat(line(r, 'rcSheets.v.heldSpacing')!.capacity!.slice(2)) / 100, shear = parseFloat(line(r, 'rcSheets.v.stirrupSpacing')!.capacity!.slice(2)) / 100;
+      expect(shear).toBeGreaterThan(held + 0.01);
+      const between = rules.beamRow(deep, ctx(), { ...r.adopted, stirrups: { ...r.adopted.stirrups, spacing: (held + shear) / 2 } }, fmt);
+      expect(between.verifications.filter((v) => !v.ok && /[sS]pacing$/.test(v.label)).map((v) => v.label)).toEqual(['rcSheets.v.heldSpacing']);
+      expect(between.status).toBe('fail');
+      const steps = JSON.stringify(between.steps);
+      expect(steps).toContain(`${fmt(shear * 100, 1)} cm`);
+      expect(between.req.sMax).toBeCloseTo(held, 3);
+    });
   });
 });
 
 describe('chapter 18', () => {
+  it('a face with no bars asks for the least steel, in numbers', () => {
+    const bars = [{ count: 3, dia: 16 }], none = [{ top: bars, bottom: [] }, { top: [], bottom: bars }, { top: [], bottom: [] }];
+    for (const s of none) for (const e of none) {
+      const r = faceRule({ b: 0.25, h: 0.5 }, { mat: { fc: 25, fy: 420 }, cover: 0.03 }, 8, s, s, e);
+      expect(r.least.need).toBeGreaterThan(3);
+      expect(Number.isFinite(r.more.top) && Number.isFinite(r.more.bottom)).toBe(true);
+      expect(r.quarterOk).toBe(false);
+    }
+  });
+
   const seismic = { overstrength: 1.25 };
   const inner = { faces: { start: 0.2, end: 0.2, shearAt: 0.4 }, ends: { start: column(0.2), end: column(0.2) }, line: { group: 1, index: 1, spans: 3, startNode: 1, endNode: 2, lineName: 'V1' }, gravityShear: 20, b: 0.25, h: 0.5 };
 
