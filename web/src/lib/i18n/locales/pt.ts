@@ -15227,7 +15227,7 @@ const pt: Translations = {
   'userSpectrum.name': 'Nome do espectro',
   'userSpectrum.source': 'Espectro',
   'windProfile.use': 'Usar um perfil de pressão próprio (em vez da norma)',
-  'windProfile.bad': 'Cada linha: altura (m) e pressão líquida (kPa), pelo menos duas.',
+  'windProfile.bad': 'Cada linha: altura ({len}) e pressão líquida ({q}), pelo menos duas.',
   'windProfile.hint': 'Pressão lateral líquida (barlavento mais sotavento) contra altura, linear entre pontos; cobre o vento de qualquer norma lido de suas tabelas. Só o caso 1, sem pressões de cobertura.',
   'pro.supportsAdded': '{n} apoio(s) adicionado(s); {replaced} substituíram o que o nó tinha.',
   'pro.supportNoTarget': 'Não há onde colocá-lo: escolha os nós.',

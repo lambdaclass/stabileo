@@ -13908,7 +13908,7 @@ const vi: Translations = {
   'userSpectrum.name': "Tên phổ",
   'userSpectrum.source': "Phổ",
   'windProfile.use': "Dùng biểu đồ áp lực riêng của tôi (thay cho của tiêu chuẩn)",
-  'windProfile.bad': "Mỗi dòng: chiều cao (m) và áp lực thuần (kPa), ít nhất hai dòng.",
+  'windProfile.bad': "Mỗi dòng: chiều cao ({len}) và áp lực thuần ({q}), ít nhất hai dòng.",
   'windProfile.hint': "Áp lực ngang thuần (phía đón gió cộng phía khuất gió) theo chiều cao, tuyến tính giữa các điểm; nó bao quát gió của mọi tiêu chuẩn đọc từ các bảng của chúng. Chỉ trường hợp 1, không có áp lực mái.",
   'pro.supportsAdded': "Đã thêm {n} gối tựa; {replaced} gối thay cho gối mà nút đã có.",
   'pro.supportNoTarget': "Không có gì để đặt lên: hãy chọn các nút.",

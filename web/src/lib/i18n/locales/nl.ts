@@ -14627,7 +14627,7 @@ const nl: Translations = {
   "userSpectrum.name": "Spectrumnaam",
   "userSpectrum.source": "Responsspectrum",
   "windProfile.use": "Een eigen drukprofiel gebruiken (in plaats van dat van de norm)",
-  "windProfile.bad": "Elke rij: hoogte (m) en netto druk (kPa), minstens twee.",
+  "windProfile.bad": "Elke rij: hoogte ({len}) en netto druk ({q}), minstens twee.",
   "windProfile.hint": "Netto zijdelingse druk (loef plus lij) tegen de hoogte, lineair tussen de punten; het dekt de wind van elke norm die uit zijn tabellen is afgelezen. Alleen geval 1, zonder dakdrukken.",
   "pro.supportsAdded": "{n} oplegging(en) toegevoegd; {replaced} verving de oplegging die de knoop had.",
   "pro.supportNoTarget": "Niets om hem op te zetten: kies de knopen.",

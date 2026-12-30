@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { localQ, unitQ } from '../../lib/store/display-units.svelte';
   import { t, tp, i18n } from '../../lib/i18n';
   import { dist } from '../../lib/plan-reading/geometry';
   import { stairRise } from '../../lib/plan-reading/stairs';
@@ -21,6 +22,7 @@
   const k = $derived(sheet.scale.metresPerUnit);
   const layout = $derived(laidLayout(sheet, region));
   const cm = (m: number) => (m * 100).toLocaleString(i18n.locale, { maximumFractionDigits: 1 });
+  /** In metres: the sentence that carries it (`tp`) says it in the project's units. */
   const m = (v: number) => v.toLocaleString(i18n.locale, { maximumFractionDigits: 2, minimumFractionDigits: 2 });
   const edit = $derived(region.stairEdit ?? {});
   const climbsToRoof = $derived(roof?.roof === 'asked' || roof?.roof === 'inferred');
@@ -43,7 +45,7 @@
       {/each}
       {#each layout.landings as l, i (i)}
         {@const a = dist(l[0]!, l[1]!) * k}{@const b = dist(l[1]!, l[2]!) * k}
-        <dt>{t('planRead.stair.landing')}</dt><dd data-testid="plan-stair-landing-row">{m(Math.max(a, b))} × {m(Math.min(a, b))} m</dd>
+        <dt>{t('planRead.stair.landing')}</dt><dd data-testid="plan-stair-landing-row">{localQ(Math.max(a, b), 'length', 2, true)} × {localQ(Math.min(a, b), 'length', 2, true)} {unitQ('length')}</dd>
       {/each}
     </dl>
     {#if heights.length}

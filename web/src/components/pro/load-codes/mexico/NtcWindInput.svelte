@@ -1,4 +1,5 @@
 <script lang="ts">
+  import UnitInput from '../../../UnitInput.svelte';
   import { fmtAt, fmtQ, unitQ } from '../../../../lib/store/display-units.svelte';
   import QuantityInput from '../../loads/QuantityInput.svelte';
   import { t, tp } from '../../../../lib/i18n';
@@ -49,8 +50,8 @@
     {#if country}
     <label class="al-field"><span class="al-label">V<sub>R</sub> [km/h]</span>
       <input type="number" min="0" step="1" value={kmh} oninput={setKmh} data-testid="mx-wind-vr" /></label>
-    <label class="al-field"><span class="al-label">{t('loads.ntc.wind.country.altitude')} [m]</span>
-      <input type="number" min="0" max="3500" step="50" value={v.altitudeM ?? ''} placeholder={String(COUNTRY_AIR.altitudeM)} oninput={(e) => set({ altitudeM: num(e) })} data-testid="mx-wind-altitude" /></label>
+    <label class="al-field"><span class="al-label">{t('loads.ntc.wind.country.altitude')}</span>
+      <UnitInput value={v.altitudeM ?? NaN} qty="length" min={0} placeholder={fmtQ(COUNTRY_AIR.altitudeM, 'length')} live onchange={(altitudeM) => set({ altitudeM })} onempty={() => set({ altitudeM: undefined })} testid="mx-wind-altitude" /></label>
     <label class="al-field"><span class="al-label">τ [°C]<InfoTip text={t('loads.ntc.wind.country.minTemp')} /></span>
       <input type="number" step="1" value={v.minTempC ?? ''} placeholder={String(COUNTRY_AIR.minTempC)} oninput={(e) => set({ minTempC: num(e) })} data-testid="mx-wind-temp" /></label>
     {:else}

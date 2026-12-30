@@ -1,6 +1,7 @@
 <script lang="ts">
+  import UnitInput from '../../../UnitInput.svelte';
+  import { fmtAt, headed, unitQ } from '../../../../lib/store/display-units.svelte';
   import QuantityInput from '../../loads/QuantityInput.svelte';
-  import { fmtAt, unitQ } from '../../../../lib/store/display-units.svelte';
   import InfoTip from '../../../InfoTip.svelte';
   import { t } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
@@ -29,8 +30,8 @@
       <label class="ec-field"><span class="pk-label">s<sub>k</sub> </span>
         <QuantityInput nullable bind:value={() => v.sk ?? null, (n) => set('sk', n ?? undefined)} quantity="areaLoad" min={0} testid="ec-snow-sk" wrap="al-unit-field" /></label>
     {/if}
-    <label class="ec-field"><span class="pk-label">{t('loads.ec.ui.altitude')}<InfoTip text={t('loads.ec.ui.snowHint')} /></span>
-      <input type="number" step="1" value={v.altitude ?? ''} oninput={(e) => set('altitude', num(e))} data-testid="ec-snow-altitude" /></label>
+    <label class="ec-field"><span class="pk-label">{headed(t('loads.ec.ui.altitude'), unitQ('length'))}<InfoTip text={t('loads.ec.ui.snowHint')} /></span>
+      <UnitInput value={v.altitude ?? NaN} qty="length" unit={false} live onchange={(n) => set('altitude', n)} onempty={() => set('altitude', undefined)} testid="ec-snow-altitude" /></label>
     <label class="ec-field"><span class="pk-label">C<sub>t</sub></span>
       <input type="number" step="0.05" min="0" disabled={uk} value={coefficients(v.exposure ?? SNOW_DEFAULTS.exposure).ct} oninput={(e) => set('ct', num(e))} /></label>
   </div>

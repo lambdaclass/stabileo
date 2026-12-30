@@ -1,4 +1,6 @@
 <script lang="ts">
+  import QuantityInput from '../pro/loads/QuantityInput.svelte';
+  import { headed, unitQ } from '../../lib/store/display-units.svelte';
   /**
    * Plates and quads in one table.
    *
@@ -124,6 +126,7 @@
     const v = selectedKeys.map((k) => f(rows.find((r) => r.key === k)!));
     return v.length && v.every((x) => x === v[0]) ? String(v[0]) : '';
   };
+  const sharedThickness = $derived.by(() => { const v = sameOf((r) => r.thickness); return typeof v === 'number' ? v : null; });
   function batchUpdate(patch: { materialId?: number; thickness?: number }) {
     if (patch.thickness !== undefined && !(patch.thickness > 0)) return;
     sayPlates(setShellProperties(selectedKeys, patch));
@@ -178,9 +181,9 @@
         {#each materials as m (m.id)}<option value={String(m.id)}>{m.name}</option>{/each}
       </select>
     </label>
-    <label>{t('pro.thickness')}
-      <input type="number" step="0.01" min="0.001" value={sameOf((r) => r.thickness)} placeholder={t('behaviour.mixed')}
-        onchange={(e) => batchUpdate({ thickness: parseFloat(e.currentTarget.value) })} data-testid="batch-shell-thickness" />
+    <label>{headed(t('pro.thickness'), unitQ('length'))}
+      <QuantityInput quantity="length" above={0} nullable showUnit={false} value={sharedThickness} placeholder={t('behaviour.mixed')}
+        onchange={(v: number | null) => { if (v !== null) batchUpdate({ thickness: v }); }} testid="batch-shell-thickness" />
     </label>
     <button class="pk-btn" onclick={() => { uiStore.specSection = 'surfaces'; uiStore.proActiveTab = 'specifications'; }} data-testid="batch-shell-spec">{t('pro.thSpec')}…</button>
   </BatchEditBar>
@@ -193,7 +196,7 @@
         <th>{t('pro.thKind')}</th>
         <th>{t('pro.nodes')}</th>
         <th>{t('pro.thMaterial')}</th>
-        <th>{t('pro.thickness')}</th>
+        <th>{headed(t('pro.thickness'), unitQ('length'))}</th>
         {#if pro}<th title={t('pro.thSpecHint')}>{t('pro.thSpec')}</th>{:else}<th title={t('pro.shellCurvatureHint')}>≈</th>{/if}
         <th></th>
       </tr>

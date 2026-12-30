@@ -15132,7 +15132,7 @@ const zh: Translations = {
   "userSpectrum.name": "谱名称",
   "userSpectrum.source": "谱",
   "windProfile.use": "使用我自己的压力剖面（而不是规范的）",
-  "windProfile.bad": "每行：高度（m）和净压力（kPa），至少两行。",
+  "windProfile.bad": "每行：高度（{len}）和净压力（{q}），至少两行。",
   "windProfile.hint": "净侧向压力（迎风面加背风面）随高度变化，点间线性插值；可涵盖由任何规范表格读出的风荷载。仅限工况 1，不含屋面压力。",
   "pro.supportsAdded": "已添加 {n} 个支座；其中 {replaced} 个替换了节点原有的支座。",
   "pro.supportNoTarget": "没有可设置的对象：请拾取节点。",

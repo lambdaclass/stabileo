@@ -1,11 +1,11 @@
 <script lang="ts">
+  import { dimSaid, displayUnits, fmtCoord, lengthSaid, unitQ } from '../lib/store/display-units.svelte';
   import { deformedAnimationShare } from '../lib/utils/deformed-animation';
   import { canvasTheme } from '../lib/canvas/theme';
   import { themedContext } from '../lib/theme/ink';
   import { editorActivity } from '../lib/utils/editor-activity';
   const editorActive = editorActivity();
   import { is3DWorkspace } from '../lib/utils/workspace';
-  import { displayUnits, fmtCoord, unitQ } from '../lib/store/display-units.svelte';
   import QuickInfoCard from './viewport/QuickInfoCard.svelte';
   import PlateSelectionCard from './pro/plates/PlateSelectionCard.svelte';
   import { syncViewOverlays } from '../lib/viewport3d/view-overlays';
@@ -4170,7 +4170,7 @@
         if (s) tooltipText = t('viewport3d.supportTooltip').replace('{id}', String(s.id)).replace('{type}', supportTypeShown(s.type, uiStore.is3DWorkspace));
       } else if (newHover.type === 'plate' || newHover.type === 'quad') {
         const sh = newHover.type === 'plate' ? modelStore.plates.get(newHover.id) : modelStore.quads.get(newHover.id);
-        if (sh) tooltipText = `${newHover.type === 'plate' ? 'Plate' : 'Quad'} ${newHover.id} · t=${sh.thickness}m`;
+        if (sh) tooltipText = `${newHover.type === 'plate' ? 'Plate' : 'Quad'} ${newHover.id} · t=${dimSaid(sh.thickness)}`;
         const reading = sh && shellContourActive() ? shellReading(newHover.type === 'plate' ? 'p' : 'q', newHover.id) : null;
         if (reading) tooltipText += ` · ${reading}`;
       }
@@ -4219,7 +4219,7 @@
               break;
             }
             const formatted = formatDiagramValue3D(val, kind, uiStore.unitSystem);
-            const posLabel = `x=${(station * ef.length).toFixed(2)}m`;
+            const posLabel = `x=${lengthSaid(station * ef.length)}`;
             // The certified bound holds at every point of an engine member (not a split or combined one).
             const cert = ef.pieces?.length || ef.combined ? null
               : diagramBound3D(certificateStore.stationBound<StationBound3D>(true, elemId), kind);

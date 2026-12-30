@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { headed, unitQ } from '../../../../lib/store/display-units.svelte';
+  import UnitInput from '../../../UnitInput.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import InfoTip from '../../../InfoTip.svelte';
@@ -21,10 +23,10 @@
 <div class="al-sub" data-testid="nec-hail-input">
   <span class="al-sub-title">{t('loads.nec.hail.title')}<InfoTip text={tp('loads.nec.hail.hint', { andean: ANDEAN_ALTITUDE_M })} /></span>
   <div class="al-grid">
-    <label class="al-field"><span class="al-label">{t('loads.nec.hail.altitude')}</span>
-      <input type="number" min="0" step="10" value={v.altitudeM ?? ''} oninput={(e) => set({ altitudeM: num(e) })} data-testid="nec-hail-altitude" /></label>
-    <label class="al-field"><span class="al-label">H<sub>S</sub> [m]</span>
-      <input type="number" min="0" step="0.01" value={v.depthM ?? ''} placeholder="0" oninput={(e) => set({ depthM: num(e) })} data-testid="nec-hail-depth" /></label>
+    <label class="al-field"><span class="al-label">{unitQ('length') === 'm' ? t('loads.nec.hail.altitude') : headed(t('loads.nec.hail.altitude'), unitQ('length'))}</span>
+      <UnitInput value={v.altitudeM ?? NaN} qty="length" min={0} unit={false} live onchange={(altitudeM) => set({ altitudeM })} onempty={() => set({ altitudeM: undefined })} testid="nec-hail-altitude" /></label>
+    <label class="al-field"><span class="al-label">H<sub>S</sub></span>
+      <UnitInput value={v.depthM ?? NaN} qty="length" min={0} placeholder="0" live onchange={(depthM) => set({ depthM })} onempty={() => set({ depthM: undefined })} testid="nec-hail-depth" /></label>
   </div>
   {#if v.altitudeM === undefined}
     <p class="pk-warn" data-testid="nec-hail-missing">{t('loads.nec.hail.blocked.altitude')}</p>

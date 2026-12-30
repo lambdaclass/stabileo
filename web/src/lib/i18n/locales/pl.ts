@@ -13907,7 +13907,7 @@ const pl: Translations = {
   'userSpectrum.name': "Nazwa spektrum",
   'userSpectrum.source': "Spektrum",
   'windProfile.use': "Użyj własnego profilu ciśnienia (zamiast normowego)",
-  'windProfile.bad': "Każdy wiersz: wysokość (m) i ciśnienie wypadkowe (kPa), co najmniej dwa.",
+  'windProfile.bad': "Każdy wiersz: wysokość ({len}) i ciśnienie wypadkowe ({q}), co najmniej dwa.",
   'windProfile.hint': "Wypadkowe ciśnienie poziome (nawietrzna plus zawietrzna) w funkcji wysokości, liniowo między punktami; obejmuje wiatr z dowolnej normy odczytany z jej tabel. Tylko przypadek 1, bez ciśnień na dachu.",
   'pro.supportsAdded': "Dodane podpory: {n}; {replaced} zastąpiło podporę, którą miał węzeł.",
   'pro.supportNoTarget': "Nie ma gdzie jej umieścić: wybierz węzły.",

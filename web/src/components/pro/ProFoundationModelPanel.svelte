@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { fmtAt, lengthSaid } from '../../lib/store/display-units.svelte';
+  import QuantityInput from './loads/QuantityInput.svelte';
+  import { fmtAt, headed, lengthSaid, unitQ } from '../../lib/store/display-units.svelte';
   import InfoTip from '../InfoTip.svelte';
   import { modelStore, resultsStore, uiStore } from '../../lib/store';
   import { t, tp } from '../../lib/i18n';
@@ -192,10 +193,10 @@
     <h4 class="pk-heading">{t('fdn.manual.place')}<InfoTip text={t('fdn.explain')} /></h4>
     <FootingKindPicker bind:value={kind} />
     <div class="fd-row">
-      <label class="fd-inline">{t('building.thickness')} <input type="number" min="0.2" step="0.05" bind:value={thickness} data-testid="foundation-thickness" /></label>
+      <label class="fd-inline">{headed(t('building.thickness'), unitQ('length'))} <QuantityInput quantity="length" min={0.2} showUnit={false} bind:value={thickness} testid="foundation-thickness" /></label>
       {#if kind === 'pileCap'}
-        <label class="fd-inline">{t('fdn.pileDiameter')} <input type="number" min="0.2" step="0.05" bind:value={pileDiameter} /></label>
-        <label class="fd-inline">{t('fdn.pileLength')} <input type="number" min="2" step="0.5" bind:value={pileLength} /></label>
+        <label class="fd-inline">{headed(t('fdn.pileDiameter'), unitQ('length'))} <QuantityInput quantity="length" min={0.2} showUnit={false} bind:value={pileDiameter} /></label>
+        <label class="fd-inline">{headed(t('fdn.pileLength'), unitQ('length'))} <QuantityInput quantity="length" min={2} showUnit={false} bind:value={pileLength} /></label>
       {/if}
     </div>
     {#if kind === 'isolated' || kind === 'pileCap'}
@@ -248,7 +249,7 @@
       <div class="fd-row">
         <label><input type="checkbox" bind:checked={withTies} /> {t('physical.typ.tie')}</label>
         <label><input type="checkbox" bind:checked={withStraps} /> {t('physical.typ.strap')}</label>
-        <label class="fd-inline">{t('fdn.maxDistance')} <input type="number" min="1" step="0.5" bind:value={maxDistance} data-testid="foundation-max-distance" /> m</label>
+        <label class="fd-inline">{t('fdn.maxDistance')} <QuantityInput quantity="length" min={1} bind:value={maxDistance} testid="foundation-max-distance" /></label>
         <label class="fd-inline">{t('fdn.visibility')} <input type="number" min="5" max="90" step="5" bind:value={visibility} /> °</label>
       </div>
       <div class="fd-row">

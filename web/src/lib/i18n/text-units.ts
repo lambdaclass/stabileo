@@ -16,7 +16,7 @@ type Params = Record<string, unknown>;
 /** The families of sentences about the model, its loads and its results. */
 const FAMILIES = new Set([
   'adv', 'ai', 'autoLoad', 'barEdit', 'building', 'calcReport', 'caseDetails', 'designData', 'diag', 'finishes', 'floorLoad', 'foundation', 'list', 'loadPlan', 'loads', 'loadTables', 'loadTarget',
-  'moving', 'pieces', 'planDraw', 'pro', 'report', 'senior', 'shellConv', 'snow', 'solver', 'stair', 'svc', 'toast', 'useZones', 'verdict', 'wall', 'wind', 'writeLoad',
+  'moving', 'pieces', 'planDraw', 'planRead', 'pro', 'report', 'senior', 'shellConv', 'snow', 'solver', 'stair', 'svc', 'toast', 'useZones', 'verdict', 'wall', 'wind', 'writeLoad',
 ]);
 /**
  * A code's own arithmetic and limits, whose coefficients and tabulated values hold in its units
@@ -35,8 +35,8 @@ const LATIN: Record<string, string> = { к: 'k', Н: 'N', м: 'm', М: 'M', П: 
 const latin = (u: string): TextUnit => (u === 'см' ? 'cm' : u.replace(/[кНмМПас]/g, (c) => LATIN[c]!)) as TextUnit;
 const PLAIN = /^[+-]?\d+(\.\d+)?$/;
 const numberOf = (v: unknown): number | null => (typeof v === 'number' ? (Number.isFinite(v) ? v : null) : typeof v === 'string' && PLAIN.test(v) ? Number(v) : null);
-/** The assistant's cards write their numbers as the reader does, with no thousands mark, and join a list with « + ». */
-const LOCAL = /^ai\.(as|sum|gen)\./;
+/** The assistant's cards and the reading of a drawing write their numbers as the reader does, with no thousands mark, and join a list with « + ». */
+const LOCAL = /^ai\.(as|sum|gen)\.|^planRead\.(stair|lv)\./;
 const LOCAL_NUMBER = /^[+-]?\d+([.,]\d+)?$/;
 
 let units: TextUnits | null = null, decimalMark = () => '.';

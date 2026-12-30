@@ -70,8 +70,14 @@ export const fmtFine = (m: number, mm = 0): string => {
 /** A table's cell: `si` decimals in SI, as many more as a larger unit needs, and no unit. */
 export const fmtAt = (v: number | null | undefined, q: Quantity, si: number): string => (v === null || v === undefined ? '—' : fixedNumber(v, q, si, uiStore.unitSystem));
 
+/** `fmtAt` with the reader's decimal and thousands marks; `fixed` keeps the trailing zeros. */
+export function localQ(v: number, q: Quantity, si: number, fixed = false): string {
+  const s = fmtAt(v, q, si), d = (s.split('.')[1] ?? '').length;
+  return Number(s).toLocaleString(i18n.locale, { minimumFractionDigits: fixed ? d : 0, maximumFractionDigits: d });
+}
+
 /** A heading that ends in a unit, «Tension [kN]», with the one it is shown in. */
-export const headed = (text: string, unit: string): string => text.replace(/([([])[^()[\]]*([)\]])\s*$/, `$1${unit}$2`);
+export const headed = (text: string, unit: string): string => text.replace(/([([])[^()[\]]*([)\]])(\s*[:：]?)\s*$/, `$1${unit}$2$3`);
 
 /** A slab's or a beam's dimension, said short: «20 cm», «7.87 in». */
 export const dimText = (m: number, si = 1): string => String(Number(fmtAt(m, 'sectionDim', unitQ('sectionDim') === 'in' ? si + 1 : si)));

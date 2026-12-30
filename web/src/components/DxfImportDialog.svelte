@@ -1,4 +1,6 @@
 <script lang="ts">
+  import QuantityInput from './pro/loads/QuantityInput.svelte';
+  import { headed, unitQ } from '../lib/store/display-units.svelte';
   import { askAboutOverlapsInModel } from '../lib/model/edit/connection-questions';
   import { viewportCanvas } from '../lib/utils/viewport-canvas';
   import { modelStore, uiStore, resultsStore, historyStore } from '../lib/store';
@@ -57,12 +59,9 @@
     remapModel();
   }
 
-  function handleToleranceChange(e: Event) {
-    const val = parseFloat((e.currentTarget as HTMLInputElement).value);
-    if (!isNaN(val) && val > 0) {
-      snapTolerance = val;
-      remapModel();
-    }
+  function handleToleranceChange(val: number) {
+    snapTolerance = val;
+    remapModel();
   }
 
   function handleImport() {
@@ -188,8 +187,8 @@
             </select>
           </div>
           <div class="dxf-field">
-            <label>{t('dxf.snapTolerance')}</label>
-            <input type="number" step="0.001" min="0.001" value={snapTolerance} onchange={handleToleranceChange} />
+            <label>{headed(t('dxf.snapTolerance'), unitQ('length'))}</label>
+            <QuantityInput quantity="length" min={0.001} showUnit={false} value={snapTolerance} onchange={handleToleranceChange} />
           </div>
         </div>
 

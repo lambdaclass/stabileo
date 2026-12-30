@@ -14009,7 +14009,7 @@ const ko: Translations = {
   'userSpectrum.name': "스펙트럼 이름",
   'userSpectrum.source': "스펙트럼",
   'windProfile.use': "기준 대신 직접 만든 압력 분포 사용",
-  'windProfile.bad': "각 행: 높이(m)와 순압력(kPa), 2개 이상.",
+  'windProfile.bad': "각 행: 높이({len})와 순압력({q}), 2개 이상.",
   'windProfile.hint': "높이에 따른 순 횡압력(풍상측 더하기 풍하측)이며 점 사이는 선형입니다. 표에서 읽은 어떤 기준의 풍하중도 다룰 수 있습니다. 케이스 1만 적용하며 지붕 압력은 제외합니다.",
   'pro.supportsAdded': "지점 {n}개를 추가했습니다. {replaced}개는 절점에 있던 지점을 대체했습니다.",
   'pro.supportNoTarget': "지정할 대상이 없습니다. 절점을 선택하십시오.",

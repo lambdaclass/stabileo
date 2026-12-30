@@ -15574,7 +15574,7 @@ const es: Record<string, string> = {
   'userSpectrum.name': 'Nombre del espectro',
   'userSpectrum.source': 'Espectro',
   'windProfile.use': 'Usar un perfil de presión propio (en lugar de la norma)',
-  'windProfile.bad': 'Cada fila: altura (m) y presión neta (kPa), al menos dos.',
+  'windProfile.bad': 'Cada fila: altura ({len}) y presión neta ({q}), al menos dos.',
   'windProfile.hint': 'Presión neta lateral (barlovento más sotavento) contra altura, lineal entre puntos; cubre el viento de cualquier norma leída de sus tablas. Sólo el caso 1, sin presiones de cubierta.',
   'pro.supportsAdded': '{n} apoyo(s) agregado(s); {replaced} reemplazaron al que tenía el nodo.',
   'pro.supportNoTarget': 'No hay dónde ponerlo: elegí los nodos.',

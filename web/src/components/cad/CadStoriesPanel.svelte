@@ -1,4 +1,6 @@
 <script lang="ts">
+  import QuantityInput from '../pro/loads/QuantityInput.svelte';
+  import { fmtAt, headed, unitQ } from '../../lib/store/display-units.svelte';
   import { t, tp } from '../../lib/i18n';
   import { formatFloors, planOfFloor } from '../../lib/cad/floor-regions';
 
@@ -39,21 +41,21 @@
     <label>{t('cad.nFloors')}
       <input type="number" min="1" max="50" step="1" bind:value={nFloors} data-testid="cad-stories-n" />
     </label>
-    <label>{t('cad.storyHeight')}
-      <input type="number" min="0.1" step="0.1" bind:value={storyHeight} />
+    <label>{headed(t('cad.storyHeight'), unitQ('length'))}
+      <QuantityInput quantity="length" min={0.1} showUnit={false} bind:value={storyHeight} />
     </label>
     <button class="btn mini" onclick={() => { heights = heights.map(() => storyHeight); }}>{t('cad.stories.applyAll')}</button>
   </div>
   <table class="stories-table" data-testid="cad-stories-table">
     <thead>
-      <tr><th>{t('cad.stories.floor')}</th><th>{t('cad.stories.height')}</th><th>{t('cad.stories.top')}</th><th>{t('cad.stories.plan')}</th></tr>
+      <tr><th>{t('cad.stories.floor')}</th><th>{headed(t('cad.stories.height'), unitQ('length'))}</th><th>{headed(t('cad.stories.top'), unitQ('length'))}</th><th>{t('cad.stories.plan')}</th></tr>
     </thead>
     <tbody>
       {#each floorsDesc as k (k)}
         <tr class:gap={plans.length > 0 && planOf[k - 1] === -1} data-testid="cad-story-row">
           <td class="num">{k}</td>
-          <td><input type="number" min="0.1" step="0.05" bind:value={heights[k - 1]} data-testid="cad-story-height" /></td>
-          <td class="num">{(tops[k - 1] ?? 0).toFixed(2)}</td>
+          <td><QuantityInput quantity="length" min={0.1} showUnit={false} bind:value={heights[k - 1]} testid="cad-story-height" /></td>
+          <td class="num">{fmtAt(tops[k - 1] ?? 0, 'length', 2)}</td>
           <td>
             {#if plans.length}
               <select value={planOf[k - 1]} onchange={(e) => onassign(k, Number((e.currentTarget as HTMLSelectElement).value))} data-testid="cad-story-plan">

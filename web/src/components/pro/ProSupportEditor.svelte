@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromQ, headed, smallUnit, toQ, toSmall, unitQ } from '../../lib/store/display-units.svelte';
   import InfoTip from '../InfoTip.svelte';
   import { supportIsLocal } from '../../lib/model/support-3d';
   import { parseDecimal } from '../../lib/utils/numeric-input';
@@ -19,7 +20,6 @@
   import { defaultDofs } from '../../lib/store/support-dofs';
   import { supportDofs3D } from '../../lib/engine/support-dofs-3d';
   import { inclinePatch } from '../../lib/model/edit/support-incline';
-  import { unitQ, fromQ, smallUnit, toQ, toSmall } from '../../lib/store/display-units.svelte';
   import QuantityInput from './loads/QuantityInput.svelte';
   import { modelIndexOfUser, userVec, XYZ } from '../../lib/axes/display';
 
@@ -101,7 +101,7 @@
 
 <div class="se" data-testid="sup-editor-{support.id}">
   <table class="se-grid">
-    <thead><tr><th></th><th>{t('support.fixed')}</th><th>{t('support.spring')}</th><th>{t('support.curve')}<InfoTip text={t('support.curveHint')} /></th></tr></thead>
+    <thead><tr><th></th><th>{t('support.fixed')}</th><th>{t('support.spring')}</th><th>{headed(t('support.curve'), `${smallUnit()} ${unitQ('force')}; …`)}<InfoTip text={t('support.curveHint')} /></th></tr></thead>
     <tbody>
       {#each rows as d (d.key)}
         <tr>
@@ -116,7 +116,7 @@
           <td>
             {#if d.c}
               <input type="text" class="se-curve" value={curveText(d.c)} placeholder="{smallUnit()} {unitQ('force')}; …" disabled={fixed(d.key)}
-                     onchange={(e) => { if (e.currentTarget.value.trim() !== curveText(d.c!)) setCurve(d.c!, e.currentTarget.value); }} data-testid="sup-curve-{support.id}-{d.c}" aria-label="{t('support.curve')} {d.label}" />
+                     onchange={(e) => { if (e.currentTarget.value.trim() !== curveText(d.c!)) setCurve(d.c!, e.currentTarget.value); }} data-testid="sup-curve-{support.id}-{d.c}" aria-label="{headed(t('support.curve'), `${smallUnit()} ${unitQ('force')}; …`)} {d.label}" />
             {/if}
           </td>
         </tr>

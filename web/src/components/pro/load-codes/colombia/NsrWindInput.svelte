@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fmtQ, unitQ } from '../../../../lib/store/display-units.svelte';
+  import { fmtAt, fmtQ, unitQ } from '../../../../lib/store/display-units.svelte';
   import QuantityInput from '../../loads/QuantityInput.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
@@ -40,8 +40,8 @@
       <input type="number" min="1" step="0.05" value={v.kzt ?? ''} placeholder={String(WIND_DEFAULTS.kzt)} oninput={(e) => set({ kzt: num(e) })} data-testid="nsr-wind-kzt" /></label>
   </div>
   <table class="nsr-bands" data-testid="nsr-wind-bands">
-    <thead><tr><th>z [m]</th><th>K<sub>z</sub></th></tr></thead>
-    <tbody>{#each heights as z (z)}<tr><td>{z}</td><td>{kz(exposure, z).toFixed(2)}</td></tr>{/each}</tbody>
+    <thead><tr><th>z [{unitQ('length')}]</th><th>K<sub>z</sub></th></tr></thead>
+    <tbody>{#each heights as z (z)}<tr><td>{fmtAt(z, 'length', 1)}</td><td>{kz(exposure, z).toFixed(2)}</td></tr>{/each}</tbody>
   </table>
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}</span>

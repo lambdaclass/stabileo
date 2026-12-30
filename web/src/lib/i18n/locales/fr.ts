@@ -14528,7 +14528,7 @@ const fr: Translations = {
   'userSpectrum.name': 'Nom du spectre',
   'userSpectrum.source': 'Spectre',
   'windProfile.use': 'Utiliser mon propre profil de pression (au lieu de celui de la norme)',
-  'windProfile.bad': 'Chaque ligne : hauteur (m) et pression nette (kPa), au moins deux.',
+  'windProfile.bad': 'Chaque ligne : hauteur ({len}) et pression nette ({q}), au moins deux.',
   'windProfile.hint': 'Pression latérale nette (au vent plus sous le vent) en fonction de la hauteur, linéaire entre les points ; elle couvre le vent de n\'importe quelle norme lu dans ses tableaux. Cas 1 uniquement, sans pressions de toiture.',
   'pro.supportsAdded': '{n} appui(s) ajouté(s) ; {replaced} ont remplacé celui que le nœud avait.',
   'pro.supportNoTarget': 'Rien sur quoi le placer : choisissez les nœuds.',

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { headed, unitQ } from '../../../lib/store/display-units.svelte';
   /**
    * A footing's geometry and its ground, edited in place: kind and piles, plan, thickness, cover,
    * founding level, rotation, eccentricity, the column it carries, its stratum and its pedestal,
@@ -45,13 +46,13 @@
       <input type="number" min="1" step="1" value={f.piles?.count ?? 2} data-testid="footing-piles"
              onchange={(e) => modelStore.updateFooting(f.id, { piles: { diameter: 0.5, length: 12, spacing: 1.5, ...f.piles, count: Math.max(1, Math.round(num(e.currentTarget.value))) } })} />
     </label>
-    <label>{t('fdn.pileDiameter')}
-      <input type="number" min="0.2" step="0.05" value={f.piles?.diameter ?? 0.5}
-             onchange={(e) => modelStore.updateFooting(f.id, { piles: { count: 2, length: 12, spacing: 1.5, ...f.piles, diameter: num(e.currentTarget.value) } })} />
+    <label>{headed(t('fdn.pileDiameter'), unitQ('length'))}
+      <QuantityInput quantity="length" min={0.2} showUnit={false} value={f.piles?.diameter ?? 0.5}
+             onchange={(diameter) => modelStore.updateFooting(f.id, { piles: { count: 2, length: 12, spacing: 1.5, ...f.piles, diameter } })} />
     </label>
-    <label>{t('fdn.pileLength')}
-      <input type="number" min="1" step="0.5" value={f.piles?.length ?? 12}
-             onchange={(e) => modelStore.updateFooting(f.id, { piles: { count: 2, diameter: 0.5, spacing: 1.5, ...f.piles, length: num(e.currentTarget.value) } })} />
+    <label>{headed(t('fdn.pileLength'), unitQ('length'))}
+      <QuantityInput quantity="length" min={1} showUnit={false} value={f.piles?.length ?? 12}
+             onchange={(length) => modelStore.updateFooting(f.id, { piles: { count: 2, diameter: 0.5, spacing: 1.5, ...f.piles, length } })} />
     </label>
   {/if}
   <label>{t('footing.ui.field.B')}

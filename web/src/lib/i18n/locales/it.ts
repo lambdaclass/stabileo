@@ -14860,7 +14860,7 @@ const it: Translations = {
   'userSpectrum.name': "Nome dello spettro",
   'userSpectrum.source': "Spettro",
   'windProfile.use': "Usa un profilo di pressione mio (al posto di quello della norma)",
-  'windProfile.bad': "Ogni riga: altezza (m) e pressione netta (kPa), almeno due.",
+  'windProfile.bad': "Ogni riga: altezza ({len}) e pressione netta ({q}), almeno due.",
   'windProfile.hint': "Pressione laterale netta (sopravvento più sottovento) in funzione dell’altezza, lineare tra i punti; copre il vento di qualsiasi norma ricavato dalle sue tabelle. Solo caso 1, senza pressioni di copertura.",
   'pro.supportsAdded': "{n} vincolo/i aggiunto/i; {replaced} ha/hanno sostituito quello che il nodo aveva.",
   'pro.supportNoTarget': "Niente su cui metterlo: scegli i nodi.",

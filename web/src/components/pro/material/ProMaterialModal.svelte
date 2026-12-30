@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fmtQ, unitQ } from '../../../lib/store/display-units.svelte';
   import { portal } from '../../../lib/utils/portal';
   /**
    * The PRO material selector.
@@ -358,7 +359,7 @@
                 <span class="name">{p.name}</span>
                 <span class="meta">
                   {p.standard ?? '—'}
-                  {#if p.fy}· fy {p.fy} MPa{/if}
+                  {#if p.fy}· fy {fmtQ(p.fy, 'stress')} {unitQ('stress')}{/if}
                   {#if p.region}· {t(`cat.region.${p.region}`)}{/if}
                 </span>
               </button>

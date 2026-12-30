@@ -15585,7 +15585,7 @@ const en: Record<string, string> = {
   'userSpectrum.name': 'Spectrum name',
   'userSpectrum.source': 'Spectrum',
   'windProfile.use': 'Use a pressure profile of my own (instead of the code\'s)',
-  'windProfile.bad': 'Each row: height (m) and net pressure (kPa), at least two.',
+  'windProfile.bad': 'Each row: height ({len}) and net pressure ({q}), at least two.',
   'windProfile.hint': 'Net lateral pressure (windward plus leeward) against height, linear between points; it covers any code\'s wind read off its tables. Case 1 only, without roof pressures.',
   'pro.supportsAdded': '{n} support(s) added; {replaced} replaced the one the node had.',
   'pro.supportNoTarget': 'Nothing to put it on: pick the nodes.',

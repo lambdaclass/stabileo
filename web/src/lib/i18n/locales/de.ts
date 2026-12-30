@@ -14528,7 +14528,7 @@ const de: Translations = {
   'userSpectrum.name': 'Name des Spektrums',
   'userSpectrum.source': 'Spektrum',
   'windProfile.use': 'Eigenes Druckprofil verwenden (statt dem der Norm)',
-  'windProfile.bad': 'Jede Zeile: Höhe (m) und Nettodruck (kPa), mindestens zwei.',
+  'windProfile.bad': 'Jede Zeile: Höhe ({len}) und Nettodruck ({q}), mindestens zwei.',
   'windProfile.hint': 'Horizontaler Nettodruck (Luv plus Lee) über der Höhe, linear zwischen den Punkten; deckt den Wind jeder Norm ab, aus deren Tabellen abgelesen. Nur Fall 1, ohne Dachdrücke.',
   'pro.supportsAdded': '{n} Auflager hinzugefügt; {replaced} ersetzten das vorhandene des Knotens.',
   'pro.supportNoTarget': 'Nichts, worauf es gesetzt werden kann: Wählen Sie die Knoten.',

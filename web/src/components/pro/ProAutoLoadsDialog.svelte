@@ -1015,7 +1015,7 @@
                     <label class="al-check"><input type="checkbox" bind:checked={windProfileOn} data-testid="al-wind-profile-on" /> {t('windProfile.use')}<InfoTip text={t('windProfile.hint')} /></label>
                     {#if windProfileOn}
                       <textarea class="al-profile" rows="5" bind:value={windProfileText} placeholder="z ({unitQ('length')}); p ({unitQ('areaLoad')})" data-testid="al-wind-profile-text"></textarea>
-                      {#if windProfile}<ProfileChart points={windProfile} />{:else}<p class="al-hint">{t('windProfile.bad')}</p>{/if}
+                      {#if windProfile}<ProfileChart points={windProfile} />{:else}<p class="al-hint">{tp('windProfile.bad', { len: unitQ('length'), q: unitQ('areaLoad') })}</p>{/if}
                       <!-- A structure other than a building takes the code's coefficients: the profile is not used. -->
                       {#if windStructure.kind !== 'building'}<p class="al-warn" data-testid="al-wind-profile-other">{t('loadPlan.note.windProfileOther')}</p>{/if}
                     {/if}

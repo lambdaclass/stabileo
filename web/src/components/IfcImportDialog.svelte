@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { fmtQ, unitQ } from '../lib/store/display-units.svelte';
+  import QuantityInput from './pro/loads/QuantityInput.svelte';
+  import { fmtQ, headed, unitQ } from '../lib/store/display-units.svelte';
   import { ask } from '../lib/store/ask.svelte';
   import { modelStore, uiStore, resultsStore } from '../lib/store';
   import type { IfcFootingRead, IfcStairRead, IfcMember, IfcMappingResult, IfcStorey, IfcSurface } from '../lib/ifc/ifc-mapper';
@@ -105,12 +106,9 @@
   }
   function choose(cls: string, c: ClassChoice) { choices = { ...choices, [cls]: c }; remapModel(); }
 
-  function handleToleranceChange(e: Event) {
-    const val = parseFloat((e.currentTarget as HTMLInputElement).value);
-    if (!isNaN(val) && val > 0) {
-      snapTolerance = val;
-      remapModel();
-    }
+  function handleToleranceChange(val: number) {
+    snapTolerance = val;
+    remapModel();
   }
 
   const hasModel = $derived(modelStore.nodes.size > 0 || modelStore.elements.size > 0);
@@ -172,8 +170,8 @@
         {:else}
           <div class="ifc-options">
             <div class="ifc-field">
-              <label>{t('ifc.snapTolerance')}</label>
-              <input type="number" step="0.001" min="0.001" value={snapTolerance} onchange={handleToleranceChange} />
+              <label>{headed(t('ifc.snapTolerance'), unitQ('length'))}</label>
+              <QuantityInput quantity="length" min={0.001} showUnit={false} value={snapTolerance} onchange={handleToleranceChange} />
             </div>
             <label class="ifc-check">
               <input type="checkbox" bind:checked={membersAsTruss} onchange={() => remapModel()} />
@@ -204,8 +202,8 @@
               <div class="ifc-options ifc-options-list">
                 {#if surfaces.length > 0}
                   <div class="ifc-field">
-                    <label for="ifc-mesh">{t('ifc.meshSize')}</label>
-                    <input id="ifc-mesh" type="number" step="0.1" min="0.1" bind:value={meshSize} onchange={() => remapModel()} />
+                    <label>{headed(t('ifc.meshSize'), unitQ('length'))}</label>
+                    <QuantityInput quantity="length" min={0.1} showUnit={false} bind:value={meshSize} onchange={() => remapModel()} />
                   </div>
                 {/if}
                 <label class="ifc-check"><input type="checkbox" bind:checked={declareElements} onchange={() => remapModel()} /> {t('ifc.declare')}</label>

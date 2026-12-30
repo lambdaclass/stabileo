@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { parseDecimal } from '../../lib/utils/numeric-input';
+  import { fromQ, headed, localQ, unitQ } from '../../lib/store/display-units.svelte';
   import { t, tp, i18n } from '../../lib/i18n';
   import { area, dist } from '../../lib/plan-reading/geometry';
   import { ROOM_USES, REGION_KINDS, type PlanItem, type PlanSheet, type Pt, type RegionItem } from '../../lib/plan-reading/types';
@@ -39,6 +41,7 @@
   } = $props();
 
   const k = $derived(sheet.scale.metresPerUnit);
+  const typedLength = (s: string) => fromQ(parseDecimal(s) ?? NaN, 'length');
   const fmt = (v: number, d = 2) => v.toLocaleString(i18n.locale, { maximumFractionDigits: d });
   const one = $derived(selected.length === 1 ? selected[0]! : null);
   const rooms = $derived(sheet.items.filter((i): i is RegionItem => i.kind === 'room'));
@@ -96,13 +99,13 @@
           <p class="pk-hint" data-testid="plan-insp-use-by">{t('planRead.useBy')}: {one.useBy.map((r) => t(`planRead.rule.${r}`)).join(' · ')}</p>
         {/if}
         {#if one.kind === 'step'}
-          <label class="field"><span class="pk-label">{t('planRead.f.drop')}</span>
-            <input class="num" inputmode="decimal" value={one.dropM !== undefined ? fmt(one.dropM) : ''} placeholder="0,45" onchange={(e) => { const v = Number(e.currentTarget.value.replace(',', '.')); onChange(one.id, { dropM: e.currentTarget.value.trim() && Number.isFinite(v) && Math.abs(v) <= 10 ? v : undefined }); }} data-testid="plan-insp-drop" />
+          <label class="field"><span class="pk-label">{headed(t('planRead.f.drop'), unitQ('length'))}</span>
+            <input class="num" inputmode="decimal" value={one.dropM !== undefined ? localQ(one.dropM, 'length', 2) : ''} placeholder={localQ(0.45, 'length', 2)} onchange={(e) => { const v = typedLength(e.currentTarget.value); onChange(one.id, { dropM: e.currentTarget.value.trim() && Number.isFinite(v) && Math.abs(v) <= 10 ? v : undefined }); }} data-testid="plan-insp-drop" />
           </label>
           <p class="pk-hint">{t('planRead.f.dropHint')}</p>
         {/if}
         <dl>
-          <dt>{t('planRead.f.area')}</dt><dd>{k ? `${fmt(area(one.outline) * k * k, 1)} m²` : t('planRead.noScaleShort')}</dd>
+          <dt>{t('planRead.f.area')}</dt><dd>{k ? `${localQ(area(one.outline) * k * k, 'planArea', 1)} ${unitQ('planArea')}` : t('planRead.noScaleShort')}</dd>
           <dt>{t('planRead.f.vertices')}</dt><dd>{one.outline.length}</dd>
         </dl>
       {:else if one.kind === 'wall'}
@@ -112,23 +115,23 @@
           </select>
         </label>
         <label class="pk-check"><input type="checkbox" checked={!!one.exterior} onchange={(e) => onChange(one.id, { exterior: e.currentTarget.checked || undefined })} />{t('planRead.f.exterior')}</label>
-        <dl><dt>{t('planRead.f.length')}</dt><dd>{k ? `${fmt(dist(one.a, one.b) * k)} m` : t('planRead.noScaleShort')}</dd></dl>
+        <dl><dt>{t('planRead.f.length')}</dt><dd>{k ? `${localQ(dist(one.a, one.b) * k, 'length', 2)} ${unitQ('length')}` : t('planRead.noScaleShort')}</dd></dl>
       {:else if one.kind === 'door' || one.kind === 'window'}
         <label class="field"><span class="pk-label">{t('planRead.f.kind')}</span>
           <select value={one.kind} onchange={(e) => onChange(one.id, { kind: e.currentTarget.value as 'door' })}>
             <option value="door">{t('planRead.kind.door')}</option><option value="window">{t('planRead.kind.window')}</option>
           </select>
         </label>
-        <dl><dt>{t('planRead.f.length')}</dt><dd>{k ? `${fmt(dist(one.a, one.b) * k)} m` : t('planRead.noScaleShort')}</dd></dl>
+        <dl><dt>{t('planRead.f.length')}</dt><dd>{k ? `${localQ(dist(one.a, one.b) * k, 'length', 2)} ${unitQ('length')}` : t('planRead.noScaleShort')}</dd></dl>
       {:else if one.kind === 'column'}
         <label class="field"><span class="pk-label">{t('planRead.f.label')}</span>
           <input value={one.label ?? ''} maxlength="12" onchange={(e) => onChange(one.id, { label: e.currentTarget.value.trim() || undefined })} />
         </label>
       {:else if one.kind === 'dimension'}
-        <label class="field"><span class="pk-label">{t('planRead.f.value')}</span>
-          <input class="num" inputmode="decimal" value={fmt(one.valueM, 3)} onchange={(e) => { const v = Number(e.currentTarget.value.replace(',', '.')); if (v > 0) onChange(one.id, { valueM: v }); }} />
+        <label class="field"><span class="pk-label">{headed(t('planRead.f.value'), unitQ('length'))}</span>
+          <input class="num" inputmode="decimal" value={localQ(one.valueM, 'length', 3)} onchange={(e) => { const v = typedLength(e.currentTarget.value); if (v > 0) onChange(one.id, { valueM: v }); }} />
         </label>
-        <dl><dt>{t('planRead.f.measured')}</dt><dd>{k ? `${fmt(dist(one.a, one.b) * k)} m` : t('planRead.noScaleShort')}</dd></dl>
+        <dl><dt>{t('planRead.f.measured')}</dt><dd>{k ? `${localQ(dist(one.a, one.b) * k, 'length', 2)} ${unitQ('length')}` : t('planRead.noScaleShort')}</dd></dl>
       {:else if one.kind === 'grid'}
         <label class="field"><span class="pk-label">{t('planRead.f.label')}</span>
           <input value={one.label ?? ''} maxlength="6" onchange={(e) => onChange(one.id, { label: e.currentTarget.value.trim() || undefined })} />
@@ -178,7 +181,7 @@
         <dd class:missing={!k} data-testid="plan-scale">{k ? t(`planRead.scaleBy.${sheet.scale.by === 'dxf' && sheet.source.format === 'dwg' ? 'dwg' : sheet.scale.by}`) : t('planRead.noScaleShort')}</dd>
         {#if sheet.scale.spread !== undefined}<dt>{t('planRead.f.spread')}</dt><dd class:missing={sheet.scale.spread > 0.05}>{fmt(sheet.scale.spread * 100, 1)} %</dd>{/if}
         <dt>{t('planRead.f.rooms')}</dt><dd>{rooms.length}</dd>
-        {#if totalM2 !== null}<dt>{t('planRead.f.roomArea')}</dt><dd>{fmt(totalM2, 1)} m²</dd>{/if}
+        {#if totalM2 !== null}<dt>{t('planRead.f.roomArea')}</dt><dd>{localQ(totalM2, 'planArea', 1)} {unitQ('planArea')}</dd>{/if}
         <dt>{t('planRead.f.walls')}</dt><dd>{sheet.items.filter((i) => i.kind === 'wall').length}</dd>
       </dl>
       {#if sheet.source.kind !== 'dxf'}

@@ -14538,7 +14538,7 @@ const tr: Translations = {
   'userSpectrum.name': 'Spektrum adı',
   'userSpectrum.source': 'Spektrum',
   'windProfile.use': 'Kendi basınç profilimi kullan (yönetmeliğinki yerine)',
-  'windProfile.bad': 'Her satır: yükseklik (m) ve net basınç (kPa), en az iki.',
+  'windProfile.bad': 'Her satır: yükseklik ({len}) ve net basınç ({q}), en az iki.',
   'windProfile.hint': 'Yüksekliğe karşı net yatay basınç (rüzgaraltı artı rüzgarüstü), noktalar arasında doğrusal; herhangi bir yönetmeliğin tablolarından okunan rüzgarı kapsar. Yalnızca durum 1, çatı basınçları olmadan.',
   'pro.supportsAdded': '{n} mesnet eklendi; {replaced} tanesi düğümdeki mevcut mesnetin yerini aldı.',
   'pro.supportNoTarget': 'Konulacak yer yok: düğümleri seçin.',

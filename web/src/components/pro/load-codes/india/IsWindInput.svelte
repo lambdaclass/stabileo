@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { fmtAt, fmtQ, unitQ } from '../../../../lib/store/display-units.svelte';
+  import UnitInput from '../../../UnitInput.svelte';
+  import { fmtAt, fmtQ, headed, unitQ } from '../../../../lib/store/display-units.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import InfoTip from '../../../InfoTip.svelte';
@@ -49,8 +50,8 @@
       </select></label>
     <label class="al-field"><span class="al-label">k<sub>3</sub></span>
       <input type="number" min="1" max="1.36" step="0.01" value={v.k3 ?? ''} placeholder={String(WIND_DEFAULTS.k3)} oninput={(e) => set({ k3: num(e) })} data-testid="is-wind-k3" /></label>
-    <label class="al-field"><span class="al-label">{t('loads.is.wind.area')}</span>
-      <input type="number" min="0" step="1" value={v.tributaryAreaM2 ?? ''} oninput={(e) => set({ tributaryAreaM2: num(e) })} data-testid="is-wind-area" /></label>
+    <label class="al-field"><span class="al-label">{headed(t('loads.is.wind.area'), unitQ('planArea'))}</span>
+      <UnitInput value={v.tributaryAreaM2 ?? NaN} qty="planArea" unit={false} min={0} live onchange={(tributaryAreaM2) => set({ tributaryAreaM2 })} onempty={() => set({ tributaryAreaM2: undefined })} testid="is-wind-area" /></label>
   </div>
   {#if v.city !== undefined && vb === undefined}<p class="pk-warn" data-testid="is-wind-city-unknown">{tp('loads.is.wind.blocked.city', { city: v.city })}</p>
   {:else if vb === undefined}<p class="pk-warn" data-testid="is-wind-missing">{t('loads.is.wind.blocked.speed')}</p>{/if}

@@ -14010,7 +14010,7 @@ const ja: Translations = {
   'userSpectrum.name': "スペクトル名",
   'userSpectrum.source': "スペクトル",
   'windProfile.use': "基準のものではなく、独自の圧力分布を使用",
-  'windProfile.bad': "各行: 高さ (m) と正味圧力 (kPa)、2 行以上。",
+  'windProfile.bad': "各行: 高さ ({len}) と正味圧力 ({q})、2 行以上。",
   'windProfile.hint': "高さに対する水平正味圧力（風上側と風下側の合計）で、点の間は線形です。どの基準の風も、その表から読み取って入力できます。ケース 1 のみで、屋根圧力は含みません。",
   'pro.supportsAdded': "支点を {n} 個追加しました。{replaced} 個は、その節点にあった支点を置き換えました。",
   'pro.supportNoTarget': "設定先がありません。節点を選択してください。",

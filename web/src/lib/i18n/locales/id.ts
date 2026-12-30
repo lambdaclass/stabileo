@@ -14010,7 +14010,7 @@ const id: Translations = {
   'userSpectrum.name': "Nama spektrum",
   'userSpectrum.source': "Spektrum",
   'windProfile.use': "Gunakan profil tekanan saya sendiri (bukan milik peraturan)",
-  'windProfile.bad': "Setiap baris: ketinggian (m) dan tekanan neto (kPa), sekurang-kurangnya dua.",
+  'windProfile.bad': "Setiap baris: ketinggian ({len}) dan tekanan neto ({q}), sekurang-kurangnya dua.",
   'windProfile.hint': "Tekanan lateral neto (sisi angin datang ditambah sisi belakang) terhadap ketinggian, linear di antara titik; mencakup angin peraturan mana pun yang dibaca dari tabelnya. Hanya kasus 1, tanpa tekanan atap.",
   'pro.supportsAdded': "{n} tumpuan ditambahkan; {replaced} menggantikan tumpuan yang dimiliki titik simpul.",
   'pro.supportNoTarget': "Tidak ada tempat untuk meletakkannya: pilih titik simpul.",

@@ -13930,7 +13930,7 @@ const hu: Translations = {
   "userSpectrum.name": "A spektrum neve",
   "userSpectrum.source": "Spektrum",
   "windProfile.use": "Saját nyomásprofil használata (a szabványé helyett)",
-  "windProfile.bad": "Soronként: magasság (m) és nettó nyomás (kPa), legalább kettő.",
+  "windProfile.bad": "Soronként: magasság ({len}) és nettó nyomás ({q}), legalább kettő.",
   "windProfile.hint": "Nettó oldalnyomás (szél felőli és szél alatti együtt) a magasság függvényében, pontok között lineárisan; bármely szabvány táblázataiból leolvasott szélterhet lefed. Csak az 1. eset, tetőnyomások nélkül.",
   "pro.supportsAdded": "{n} támasz hozzáadva; {replaced} felváltotta a csomópont korábbi támaszát.",
   "pro.supportNoTarget": "Nincs mire helyezni: jelölje ki a csomópontokat.",

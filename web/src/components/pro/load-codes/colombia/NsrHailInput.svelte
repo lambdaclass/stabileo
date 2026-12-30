@@ -1,4 +1,6 @@
 <script lang="ts">
+  import UnitInput from '../../../UnitInput.svelte';
+  import { headed, unitQ } from '../../../../lib/store/display-units.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import InfoTip from '../../../InfoTip.svelte';
@@ -20,8 +22,8 @@
 <div class="al-sub" data-testid="nsr-hail-input">
   <span class="al-sub-title">{t('loads.nsr.hail.title')}<InfoTip text={t('loads.nsr.hail.hint')} /></span>
   <div class="al-grid">
-    <label class="al-field"><span class="al-label">{t('loads.nsr.hail.altitude')}</span>
-      <input type="number" min="0" step="10" value={v.altitudeM ?? ''} oninput={(e) => set({ altitudeM: num(e) })} data-testid="nsr-hail-altitude" /></label>
+    <label class="al-field"><span class="al-label">{headed(t('loads.nsr.hail.altitude'), unitQ('length'))}</span>
+      <UnitInput value={v.altitudeM ?? NaN} qty="length" unit={false} live onchange={(n) => set({ altitudeM: n })} onempty={() => set({ altitudeM: undefined })} testid="nsr-hail-altitude" /></label>
   </div>
   <label class="pk-check"><input type="checkbox" checked={v.required === true} onchange={(e) => set({ required: e.currentTarget.checked || undefined })} data-testid="nsr-hail-required" />{t('loads.nsr.hail.required')}</label>
   {#if v.altitudeM === undefined && !v.required}
