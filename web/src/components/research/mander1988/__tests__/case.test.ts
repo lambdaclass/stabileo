@@ -4,6 +4,7 @@ import {
   benchmark, column, compressiveMeridian, concreteStress, confinement, columnInput, curve, defaults, eq29, fibreRatios, fig4Curves, paper, replay, replayRun,
   SectionSolver, SHAPES, steelStress, strengthRatio, VARIANTS, type Shape, type Wasm,
 } from '../case';
+import { MANDER } from '../../../../lib/concrete/mander';
 
 async function engine(): Promise<Wasm> {
   const solver = await import('../../../../lib/engine/wasm-solver');
@@ -14,6 +15,11 @@ async function engine(): Promise<Wasm> {
 const rel = (a: number, b: number) => Math.abs(a - b) / Math.max(Math.abs(b), 1e-300);
 
 describe('Mander, Priestley and Park (1988), the confinement model in the page', () => {
+  it('works with the constants of the paper and the surface fitted to its Fig. 4', () => {
+    const { ecCoefficient, epsCo, peakStrainFactor, eq29: { a, b, c, d } } = paper.equations;
+    expect(MANDER).toMatchObject({ ecCoefficient, epsCo, peakStrainFactor, eq29: { a, b, c, d }, spalling: benchmark.spallingStrain, surface: { b0: benchmark.surface.b0, b1: benchmark.surface.b1 } });
+  });
+
   it('takes the compressive meridian from Eq. 29 and reproduces Eq. 29 for equal pressures', () => {
     const m = compressiveMeridian();
     expect(m.a0).toBeCloseTo(benchmark.surface.a0, 11);

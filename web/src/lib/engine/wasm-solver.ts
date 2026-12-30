@@ -12,6 +12,7 @@ import { sha256HexAsync } from '../provenance/sha256';
 import { registerCirsoc201BeamKernel } from './codes/argentina/cirsoc201-beam-kernel';
 import { registerCirsoc301Kernel } from './codes/argentina/cirsoc301-kernel';
 import { registerCirsoc301InputsKernel } from './steel/cirsoc301-inputs';
+import type { MomentCurvature, MomentCurvatureInput } from './moment-curvature-types';
 import type { PlateThickness } from './shell-combos';
 import { packedShellCombinationKernel, packedShellEnvelopeKernel, registerShellCombinationKernel, registerShellEnvelopeKernel } from './shell-combination-kernel';
 import { registerCirsoc201Engine } from './codes/argentina/cirsoc201-engine';
@@ -193,6 +194,7 @@ let wasmOpenMemberBuckling: ((json: string) => string) | null = null;
 let wasmCheckEc2Members: ((json: string) => string) | null = null;
 let wasmCheckCirsoc201Members: ((json: string) => string) | null = null;
 let wasmCheckCfsMembers: ((json: string) => string) | null = null;
+let wasmSectionMomentCurvature: ((json: string) => string) | null = null;
 let wasmCheckCirsoc303Member: ((json: string) => string) | null = null;
 let wasmSizeCirsoc303Member: ((json: string) => string) | null = null;
 let wasmCheckMasonryMembers: ((json: string) => string) | null = null;
@@ -418,6 +420,7 @@ export function bindWasm(wasm: typeof import('../wasm/dedaliano_engine.js')): vo
   wasmCheckEc2Members = wasm.check_ec2_members ?? null;
   wasmCheckCirsoc201Members = wasm.check_cirsoc201_members ?? null;
   wasmCheckCfsMembers = wasm.check_cfs_members ?? null;
+  wasmSectionMomentCurvature = wasm.section_moment_curvature ?? null;
   wasmCheckCirsoc303Member = wasm.check_cirsoc303_member ?? null;
   wasmSizeCirsoc303Member = wasm.size_cirsoc303_member ?? null;
   wasmCheckMasonryMembers = wasm.check_masonry_members ?? null;
@@ -2005,6 +2008,11 @@ export function checkIsolatedFootings(input: any): any {
 /** Certified CIRSOC 201 isolated footings: the same formulas in interval arithmetic. */
 export function certifyIsolatedFootings(input: any): any {
   return runDesignCheck('certified CIRSOC 201 isolated footing checks', wasmCertifyIsolatedFootings, input);
+}
+
+/** The moment–curvature of a concrete section under a constant axial force (`postprocess::moment_curvature`). Throws like the checks above. */
+export function sectionMomentCurvature(input: MomentCurvatureInput): MomentCurvature {
+  return runDesignCheck('the moment–curvature of the section', wasmSectionMomentCurvature, input);
 }
 
 /** Check if a specific WASM design check function is available. */
