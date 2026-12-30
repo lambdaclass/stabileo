@@ -12961,6 +12961,7 @@ const it: Translations = {
   'otherCodes.check.aiscSlender': "compressione con elementi snelli (E7)",
   'otherCodes.check.aiscWebShear': "taglio dell’anima con Cv1 < 1 (G2)",
   'otherCodes.check.ec3Interaction': "interazione tra sforzo normale e flessione con i fattori k (6.3.3)",
+  'otherCodes.refuse.firstOrderMoments': "gli effetti del secondo ordine: l'analisi è lineare e la compressione può amplificarne i momenti di oltre il 10 %. Un'analisi P-Δ li include",
   'otherCodes.check.ec3ShearBending': "flessione con taglio superiore a 0,5·Vpl,Rd (6.2.8)",
   'otherCodes.check.ec3ShearBuckling': "instabilità per taglio dell’anima (6.2.6(6))",
   'otherCodes.check.ec3LtbOpen': 'instabilità flesso-torsionale di un T o di un angolare il cui tratto non vincolato prosegue nell’asta vicina (il metodo generale 6.3.4 analizza un’asta alla volta)',

@@ -1516,7 +1516,7 @@ const steelJa: Translations = {
   "steelSheet.unify.sets": "グループを表示",
   "steelSheet.bracing.other": "その他の間隔と座屈長さ",
   "steelSheet.report.stale": "鋼構造シートが最新ではありません：レポートに検定を載せるには再計算してください。",
-  "steelSheet.missing.firstOrderHint": "曲げモーメントは線形解析によるもので、圧縮がそれを増幅します：CIRSOC 301 と AISC 360 は二次のモーメントを求めます。P-Δ 解析でこれらの部材を確認できます。",
+  "steelSheet.missing.firstOrderHint": "曲げモーメントは線形解析によるもので、圧縮がそれを増幅します：鋼構造の規準は二次のモーメントを求めます。P-Δ 解析でこれらの部材を確認できます。",
   "steelSheet.missing.count": "未指定 {n} 件",
   "steelSheet.missing.badge": "データ不足",
   "steelSheet.missing.firstOrderShort": "二次のモーメントで確認が必要な部材 {n} 本",

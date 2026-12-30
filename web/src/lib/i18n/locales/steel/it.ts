@@ -1814,7 +1814,7 @@ const steelIt: Translations = {
   "steelSheet.unify.sets": "Mostra gruppi",
   "steelSheet.bracing.other": "Altra spaziatura e lunghezze di libera inflessione",
   "steelSheet.report.stale": "Il foglio acciaio non è aggiornato: ricalcolalo perché la relazione mostri le sue verifiche.",
-  "steelSheet.missing.firstOrderHint": "I momenti vengono da un'analisi lineare e la compressione li amplifica: CIRSOC 301 e AISC 360 chiedono momenti del secondo ordine. Un'analisi P-Δ conferma queste aste.",
+  "steelSheet.missing.firstOrderHint": "I momenti vengono da un'analisi lineare e la compressione li amplifica: le norme per l’acciaio chiedono momenti del secondo ordine. Un'analisi P-Δ conferma queste aste.",
   "steelSheet.missing.count": "{n} non dichiarate",
   "steelSheet.missing.badge": "Mancano dati",
   "steelSheet.missing.firstOrderShort": "{n} aste da confermare con il secondo ordine",

@@ -12736,6 +12736,7 @@ const pt: Translations = {
   'otherCodes.check.aiscSlender': 'compressão com elementos esbeltos (E7)',
   'otherCodes.check.aiscWebShear': 'cisalhamento da alma com Cv1 < 1 (G2)',
   'otherCodes.check.ec3Interaction': 'interação normal e flexão com fatores k (6.3.3)',
+  'otherCodes.refuse.firstOrderMoments': "os efeitos de segunda ordem: a análise é linear e a compressão pode amplificar seus momentos em mais de 10 %. Uma análise P-Δ os inclui",
   'otherCodes.check.ec3ShearBending': 'flexão com cisalhamento acima de 0,5·Vpl,Rd (6.2.8)',
   'otherCodes.check.ec3ShearBuckling': 'flambagem da alma por cisalhamento (6.2.6(6))',
   'otherCodes.check.ec3LtbOpen': 'flambagem lateral com torção de um T ou cantoneira cujo trecho destravado continua na barra vizinha (o método geral 6.3.4 analisa uma barra por vez)',

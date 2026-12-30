@@ -12359,6 +12359,7 @@ const de: Translations = {
   'otherCodes.check.aiscSlender': 'Druck mit schlanken Querschnittsteilen (E7)',
   'otherCodes.check.aiscWebShear': 'Schub im Steg mit Cv1 < 1 (G2)',
   'otherCodes.check.ec3Interaction': 'Interaktion Normalkraft und Biegung mit k-Beiwerten (6.3.3)',
+  'otherCodes.refuse.firstOrderMoments': "Effekte nach Theorie II. Ordnung: Die Berechnung ist linear, und die Druckkraft kann ihre Momente um mehr als 10 % vergrößern. Eine P-Δ-Berechnung enthält sie",
   'otherCodes.check.ec3ShearBending': 'Biegung mit Querkraft über 0.5·Vpl,Rd (6.2.8)',
   'otherCodes.check.ec3ShearBuckling': 'Schubbeulen des Stegs (6.2.6(6))',
   'otherCodes.check.ec3LtbOpen': 'Biegedrillknicken eines T-Profils oder Winkels, dessen ungehaltener Abschnitt in den Nachbarstab weiterläuft (das allgemeine Verfahren 6.3.4 untersucht einen Stab nach dem anderen)',

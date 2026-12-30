@@ -12359,6 +12359,7 @@ const ja: Translations = {
   'otherCodes.check.aiscSlender': "細長い要素を持つ圧縮 (E7)",
   'otherCodes.check.aiscWebShear': "Cv1 < 1 のウェブせん断 (G2)",
   'otherCodes.check.ec3Interaction': "k 係数による軸力と曲げの相関 (6.3.3)",
+  'otherCodes.refuse.firstOrderMoments': "二次の効果：線形解析のため、圧縮によって曲げモーメントが 10 % を超えて増幅される可能性があります。P-Δ 解析ではこれが考慮されます",
   'otherCodes.check.ec3ShearBending': "0.5·Vpl,Rd を超えるせん断を伴う曲げ (6.2.8)",
   'otherCodes.check.ec3ShearBuckling': "ウェブのせん断座屈 (6.2.6(6))",
   'otherCodes.check.ec3LtbOpen': "非拘束区間が隣の部材まで続く T 形鋼または山形鋼の横ねじれ座屈（6.3.4 の一般法は部材を 1 本ずつ解析します）",

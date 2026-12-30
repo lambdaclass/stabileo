@@ -13405,6 +13405,7 @@ const es: Record<string, string> = {
   'otherCodes.check.aiscSlender': 'compresión con elementos esbeltos (E7)',
   'otherCodes.check.aiscWebShear': 'corte del alma con Cv1 < 1 (G2)',
   'otherCodes.check.ec3Interaction': 'interacción axil y flexión con factores k (6.3.3)',
+  'otherCodes.refuse.firstOrderMoments': "los efectos de segundo orden: el análisis es lineal y la compresión puede amplificar sus momentos más de un 10 %. Un análisis P-Δ los incluye",
   'otherCodes.check.ec3ShearBending': 'flexión con corte mayor que 0,5·Vpl,Rd (6.2.8)',
   'otherCodes.check.ec3ShearBuckling': 'abolladura del alma por corte (6.2.6(6))',
   'otherCodes.check.ec3LtbOpen': 'pandeo lateral-torsional de una Te o un ángulo cuyo tramo sin arriostrar sigue en la barra vecina (el método general 6.3.4 analiza una barra por vez)',

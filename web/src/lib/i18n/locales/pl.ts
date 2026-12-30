@@ -12256,6 +12256,7 @@ const pl: Translations = {
   'otherCodes.check.aiscSlender': "ściskanie z elementami smukłymi (E7)",
   'otherCodes.check.aiscWebShear': "ścinanie środnika przy Cv1 < 1 (G2)",
   'otherCodes.check.ec3Interaction': "interakcja siły podłużnej i zginania ze współczynnikami k (6.3.3)",
+  'otherCodes.refuse.firstOrderMoments': "efekty II rzędu: analiza jest liniowa, a ściskanie może zwiększyć jej momenty o ponad 10 %. Analiza P-Δ je uwzględnia",
   'otherCodes.check.ec3ShearBending': "zginanie przy ścinaniu powyżej 0.5·Vpl,Rd (6.2.8)",
   'otherCodes.check.ec3ShearBuckling': "niestateczność środnika przy ścinaniu (6.2.6(6))",
   'otherCodes.check.ec3LtbOpen': "zwichrzenie teownika lub kątownika, którego odcinek niestężony przechodzi na następny pręt (metoda ogólna z 6.3.4 analizuje pręty pojedynczo)",
