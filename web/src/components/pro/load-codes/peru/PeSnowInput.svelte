@@ -9,11 +9,6 @@
   let { value, onchange }: CodeInputProps<PeSnowInput> = $props();
 
   const v = $derived(value ?? {});
-  const num = (e: Event): number | undefined => {
-    const s = (e.currentTarget as HTMLInputElement).value.trim().replace(',', '.');
-    const n = Number(s);
-    return s === '' || !Number.isFinite(n) ? undefined : n;
-  };
   const qs = $derived(v.qs === undefined || !(v.qs > 0) ? undefined : Math.max(v.qs, QS_MIN_KNM2));
 </script>
 

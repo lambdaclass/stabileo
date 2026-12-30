@@ -11,11 +11,6 @@
 
   const v = $derived(value ?? {});
   const set = (patch: Partial<NsrHailInput>) => onchange({ ...v, ...patch });
-  const num = (e: Event): number | undefined => {
-    const s = (e.currentTarget as HTMLInputElement).value.trim().replace(',', '.');
-    const n = Number(s);
-    return s === '' || !Number.isFinite(n) ? undefined : n;
-  };
   const applies = $derived(v.required === true || (v.altitudeM !== undefined && v.altitudeM > HAIL_ALTITUDE_M));
 </script>
 

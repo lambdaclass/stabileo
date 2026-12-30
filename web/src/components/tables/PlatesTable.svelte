@@ -1,6 +1,6 @@
 <script lang="ts">
+  import { headed, saidPlainly, unitQ } from '../../lib/store/display-units.svelte';
   import QuantityInput from '../pro/loads/QuantityInput.svelte';
-  import { headed, unitQ } from '../../lib/store/display-units.svelte';
   /**
    * Plates and quads in one table.
    *
@@ -114,7 +114,7 @@
   });
   const specsOf = (row: Row) => {
     const sh = row.kind === 'plate' ? modelStore.plates.get(row.id) : modelStore.quads.get(row.id);
-    return sh ? shellSpecifications(sh as never, t) : [];
+    return sh ? shellSpecifications(sh as never, t, saidPlainly) : [];
   };
   function openSpec(row: Row) {
     uiStore.selectMode = 'shells';

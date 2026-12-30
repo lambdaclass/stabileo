@@ -1,3 +1,5 @@
+import { rowsInUnits } from '../export/table-units';
+import type { WorkbookRow } from '../export/workbook-cells';
 import { projectSetup } from './project-setup.svelte';
 import { projectStart, startUnits } from './project-start';
 import { onlyStarts, readSetup, sameUnits, type ProjectSetup } from '../model/project-setup';
@@ -815,52 +817,36 @@ export function exportResultsCSV(solveError?: string, record?: ResultProvenance)
     return lines.join('\n');
   }
 
+  const table = (rows: WorkbookRow[]) => { for (const r of rowsInUnits(rows, uiStore.unitSystem)) lines.push(r.join(',')); };
+
   if (is3D && r3d) {
     // 3D Displacements
     lines.push(`# ${t('file.displacements')}`);
-    lines.push(`${t('file.node')},ux (m),uy (m),uz (m),rx (rad),ry (rad),rz (rad)`);
-    for (const d of r3d.displacements) {
-      lines.push([d.nodeId, ...resultComponents(axesStore.frame, r3d).vec(d.ux, d.uy, d.uz), ...resultComponents(axesStore.frame, r3d).rot(d.rx, d.ry, d.rz)].join(','));
-    }
+    table([[t('file.node'), 'ux (m)', 'uy (m)', 'uz (m)', 'rx (rad)', 'ry (rad)', 'rz (rad)'], ...r3d.displacements.map((d) => [d.nodeId, ...resultComponents(axesStore.frame, r3d).vec(d.ux, d.uy, d.uz), ...resultComponents(axesStore.frame, r3d).rot(d.rx, d.ry, d.rz)])]);
     lines.push('');
 
     // 3D Reactions
     lines.push(`# ${t('file.reactions')}`);
-    lines.push(`${t('file.node')},Fx (kN),Fy (kN),Fz (kN),Mx (kN·m),My (kN·m),Mz (kN·m)`);
-    for (const r of r3d.reactions) {
-      lines.push([r.nodeId, ...resultComponents(axesStore.frame, r3d).vec(r.fx, r.fy, r.fz), ...resultComponents(axesStore.frame, r3d).rot(r.mx, r.my, r.mz)].join(','));
-    }
+    table([[t('file.node'), 'Fx (kN)', 'Fy (kN)', 'Fz (kN)', 'Mx (kN·m)', 'My (kN·m)', 'Mz (kN·m)'], ...r3d.reactions.map((r) => [r.nodeId, ...resultComponents(axesStore.frame, r3d).vec(r.fx, r.fy, r.fz), ...resultComponents(axesStore.frame, r3d).rot(r.mx, r.my, r.mz)])]);
     lines.push('');
 
     // 3D Element forces
     lines.push(`# ${t('file.internalForces')}`);
-    lines.push(`${t('file.element')},L (m),Ni (kN),Nj (kN),Vyi (kN),Vyj (kN),Vzi (kN),Vzj (kN),Mxi (kN·m),Mxj (kN·m),Myi (kN·m),Myj (kN·m),Mzi (kN·m),Mzj (kN·m)`);
-    for (const f of r3d.elementForces) {
-      lines.push(`${f.elementId},${f.length},${f.nStart},${f.nEnd},${f.vyStart},${f.vyEnd},${f.vzStart},${f.vzEnd},${f.mxStart},${f.mxEnd},${f.myStart},${f.myEnd},${f.mzStart},${f.mzEnd}`);
-    }
+    table([[t('file.element'), 'L (m)', 'Ni (kN)', 'Nj (kN)', 'Vyi (kN)', 'Vyj (kN)', 'Vzi (kN)', 'Vzj (kN)', 'Mxi (kN·m)', 'Mxj (kN·m)', 'Myi (kN·m)', 'Myj (kN·m)', 'Mzi (kN·m)', 'Mzj (kN·m)'], ...r3d.elementForces.map((f) => [f.elementId, f.length, f.nStart, f.nEnd, f.vyStart, f.vyEnd, f.vzStart, f.vzEnd, f.mxStart, f.mxEnd, f.myStart, f.myEnd, f.mzStart, f.mzEnd])]);
   } else if (r2d) {
     // 2D Displacements
     lines.push(`# ${t('file.displacements')}`);
-    lines.push(`${t('file.node')},${TWO_D_DISPLACEMENT_LABELS.horizontal} (m),${TWO_D_DISPLACEMENT_LABELS.vertical} (m),r${twoD.normal.toLowerCase()} (rad)`);
-    for (const d of r2d.displacements) {
-      lines.push(`${d.nodeId},${resultComponents(axesStore.frame, r2d).plane(d.ux, 'x')},${resultComponents(axesStore.frame, r2d).plane(get2DDisplayDisplacementVertical(d), 'z')},${resultComponents(axesStore.frame, r2d).plane(get2DDisplayRotation(d), 'rot')}`);
-    }
+    table([[t('file.node'), `${TWO_D_DISPLACEMENT_LABELS.horizontal} (m)`, `${TWO_D_DISPLACEMENT_LABELS.vertical} (m)`, `r${twoD.normal.toLowerCase()} (rad)`], ...r2d.displacements.map((d) => [d.nodeId, resultComponents(axesStore.frame, r2d).plane(d.ux, 'x'), resultComponents(axesStore.frame, r2d).plane(get2DDisplayDisplacementVertical(d), 'z'), resultComponents(axesStore.frame, r2d).plane(get2DDisplayRotation(d), 'rot')])]);
     lines.push('');
 
     // 2D Reactions
     lines.push(`# ${t('file.reactions')}`);
-    lines.push(`${t('file.node')},${TWO_D_REACTION_LABELS.horizontal} (kN),${TWO_D_REACTION_LABELS.vertical} (kN),${TWO_D_REACTION_LABELS.moment} (kN·m)`);
-    for (const r of r2d.reactions) {
-      lines.push(`${r.nodeId},${resultComponents(axesStore.frame, r2d).plane(r.rx, 'x')},${resultComponents(axesStore.frame, r2d).plane(get2DDisplayReactionVertical(r), 'z')},${resultComponents(axesStore.frame, r2d).plane(get2DDisplayMoment(r), 'rot')}`);
-    }
+    table([[t('file.node'), `${TWO_D_REACTION_LABELS.horizontal} (kN)`, `${TWO_D_REACTION_LABELS.vertical} (kN)`, `${TWO_D_REACTION_LABELS.moment} (kN·m)`], ...r2d.reactions.map((r) => [r.nodeId, resultComponents(axesStore.frame, r2d).plane(r.rx, 'x'), resultComponents(axesStore.frame, r2d).plane(get2DDisplayReactionVertical(r), 'z'), resultComponents(axesStore.frame, r2d).plane(get2DDisplayMoment(r), 'rot')])]);
     lines.push('');
 
     // 2D Element forces
     lines.push(`# ${t('file.internalForces')}`);
-    lines.push(`${t('file.element')},N_i (kN),N_j (kN),V_i (kN),V_j (kN),M_i (kN·m),M_j (kN·m),L (m),qI (kN/m),qJ (kN/m)`);
-    for (const f of r2d.elementForces) {
-      lines.push(`${f.elementId},${f.nStart},${f.nEnd},${f.vStart},${f.vEnd},${f.mStart},${f.mEnd},${f.length},${f.qI},${f.qJ}`);
-    }
+    table([[t('file.element'), 'N_i (kN)', 'N_j (kN)', 'V_i (kN)', 'V_j (kN)', 'M_i (kN·m)', 'M_j (kN·m)', 'L (m)', 'qI (kN/m)', 'qJ (kN/m)'], ...r2d.elementForces.map((f) => [f.elementId, f.nStart, f.nEnd, f.vStart, f.vEnd, f.mStart, f.mEnd, f.length, f.qI, f.qJ])]);
   }
 
   return lines.join('\n');

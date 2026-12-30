@@ -51,8 +51,8 @@
 
   function applyCalibration(e: SubmitEvent) {
     e.preventDefault();
-    const v = Number(distance.replace(',', '.'));
-    if (v > 0 && Number.isFinite(v)) { onCalibrate(v); distance = ''; }
+    const v = typedLength(distance);
+    if (v > 0) { onCalibrate(v); distance = ''; }
   }
 </script>
 
@@ -63,8 +63,8 @@
       <p class="pk-hint">{t('planRead.cal.lead')}</p>
       <div class="pk-row">
         <!-- svelte-ignore a11y_autofocus -->
-        <input class="num pk-grow" inputmode="decimal" bind:value={distance} placeholder="5,00" autofocus data-testid="plan-cal-distance" />
-        <span class="pk-label">m</span>
+        <input class="num pk-grow" inputmode="decimal" bind:value={distance} placeholder={localQ(5, 'length', 2, true)} autofocus data-testid="plan-cal-distance" />
+        <span class="pk-label">{unitQ('length')}</span>
       </div>
       <div class="pk-row pk-row-end">
         <button type="button" class="pk-btn" onclick={onCancelCalibration}>{t('planRead.cancel')}</button>

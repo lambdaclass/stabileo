@@ -9,6 +9,7 @@ import { i18n } from '../i18n/store.svelte';
 import { setTextUnits, type TextUnit } from '../i18n/text-units';
 import { chosenUnits, systemOf, type UnitChoice } from '../utils/unit-choice';
 import { formatValue, formatCoordinate, fromDisplay, isUnitSystem, unitLabel, toDisplay, type Quantity } from '../utils/units';
+import { unitInputText } from '../utils/unit-input';
 import { displacementText, fixedNumber, shellUnitIn, significantNumber, smallDisplacement, toShellIn, type ShellQuantity } from '../utils/unit-format';
 import { elasticToDisplay, type DisplayQuantities } from '../engine/unit-types';
 
@@ -83,6 +84,8 @@ export const headed = (text: string, unit: string): string => text.replace(/([([
 export const dimText = (m: number, si = 1): string => String(Number(fmtAt(m, 'sectionDim', unitQ('sectionDim') === 'in' ? si + 1 : si)));
 export const dimSaid = (m: number, si = 1): string => `${dimText(m, si)} ${unitQ('sectionDim')}`;
 export const lengthSaid = (m: number, si = 2): string => `${fmtAt(m, 'length', si)} ${unitQ('length')}`;
+/** A value as it was given, with no more digits than it has, and its unit. */
+export const saidPlainly = (v: number, q: Quantity): string => `${uiStore.unitSystem === 'SI' ? +v.toFixed(4) : unitInputText(v, q, uiStore.unitSystem)} ${unitQ(q)}`;
 export const areaSaid = (m2: number, si = 2): string => `${fmtAt(m2, 'planArea', si)} ${unitQ('planArea')}`;
 
 /** A structure's displacement, in the unit its size asks for (`smallDisplacement`): the number, its unit, and the factor a column of them is exported with. */

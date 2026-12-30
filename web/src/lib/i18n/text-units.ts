@@ -16,7 +16,7 @@ type Params = Record<string, unknown>;
 /** The families of sentences about the model, its loads and its results. */
 const FAMILIES = new Set([
   'adv', 'ai', 'autoLoad', 'barEdit', 'building', 'calcReport', 'caseDetails', 'designData', 'diag', 'finishes', 'floorLoad', 'foundation', 'list', 'loadPlan', 'loads', 'loadTables', 'loadTarget',
-  'moving', 'pieces', 'planDraw', 'planRead', 'pro', 'report', 'senior', 'shellConv', 'snow', 'solver', 'stair', 'svc', 'toast', 'useZones', 'verdict', 'wall', 'wind', 'writeLoad',
+  'moving', 'pieces', 'planDraw', 'planRead', 'pro', 'report', 'senior', 'shellConv', 'snow', 'solver', 'stair', 'svc', 'toast', 'underlay', 'useZones', 'verdict', 'wall', 'wind', 'writeLoad',
 ]);
 /**
  * A code's own arithmetic and limits, whose coefficients and tabulated values hold in its units

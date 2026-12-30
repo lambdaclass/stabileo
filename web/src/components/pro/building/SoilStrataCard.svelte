@@ -40,8 +40,8 @@
             <tr>
               <td><input value={s.name} onchange={(e) => edit(i, { name: e.currentTarget.value })} /></td>
               <td><QuantityInput value={s.thickness} quantity="length" min={0} showUnit={false} ariaLabel={t('fdn.stratum')} onchange={(v) => edit(i, { thickness: v })} /></td>
-              <td><QuantityInput value={s.shaftFrictionKPa} quantity="areaLoad" min={0} showUnit={false} ariaLabel={t('fdn.shaft')} onchange={(v) => edit(i, { shaftFrictionKPa: v })} /></td>
-              <td><QuantityInput value={s.tipResistanceKPa} quantity="areaLoad" min={0} showUnit={false} ariaLabel={t('fdn.tip')} onchange={(v) => edit(i, { tipResistanceKPa: v })} /></td>
+              <td><QuantityInput value={s.shaftFrictionKPa} quantity="areaLoad" min={0} showUnit={false} ariaLabel={headed(t('fdn.shaft'), unitQ('areaLoad'))} onchange={(v) => edit(i, { shaftFrictionKPa: v })} /></td>
+              <td><QuantityInput value={s.tipResistanceKPa} quantity="areaLoad" min={0} showUnit={false} ariaLabel={headed(t('fdn.tip'), unitQ('areaLoad'))} onchange={(v) => edit(i, { tipResistanceKPa: v })} /></td>
               <td><button class="pk-btn" title={t('grid.remove')} onclick={() => set(strata.filter((_, k) => k !== i))}>×</button></td>
             </tr>
           {/each}
