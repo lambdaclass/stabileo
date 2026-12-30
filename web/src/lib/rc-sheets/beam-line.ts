@@ -11,7 +11,7 @@ import { hangerArea } from '../engine/design/beam-hangers';
 import { memberMinimumRoute, requiredAreas, shortStretches, withMinimum, type SteelStation } from './line-steel';
 import { spanFlange, type SpanFlange } from './flange-bars';
 import { beamSeismic, faceRule, jointBars } from './seismic';
-import { extentOf, outerOf } from './support-end';
+import { extentOf, holds, outerOf } from './support-end';
 import { beamContext, beamRow, phiMnOf, sectionQuery, type BeamContext, type BeamDemand, type BeamEnd, type BeamRow, type SupportPost } from './beam-row';
 import type { Fmt } from './format';
 import { CRITERION, critOf } from './criteria';
@@ -463,7 +463,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   /** Whether a bar of `dia` hooked at each column end of the line anchors there; with `standard`, by a standard hook of the code alone. */
   const anchorsAtColumns = (dia: number, top: boolean, standard = false) => ([0, 1] as const).every((i) => {
     const e = endOfLine(i), k = i === 0 ? 0 : spans.length - 1;
-    if (!e || e.kind !== 'column' || e.half <= 0 || !spans[k]) return true;
+    if (!e || e.kind !== 'column' || !holds(e) || !spans[k]) return true;
     const a = columnAnchor(dia, top, e, k, hoopDiameter(k), 2);
     return standard && !code.alongBar ? a === null : a !== false;
   });
@@ -567,7 +567,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
         const e = endOfLine(i), k = i === 0 ? 0 : spans.length - 1;
         if (!hooks[i] || !e || !spans[k] || hook180[i]) return;
         const top = face === 'top' || kind === 'bent';
-        if (e.kind !== 'column' || e.half <= 0) {
+        if (e.kind !== 'column' || !holds(e)) {
           if (code.alongBar) anchor[i] = { tail: tail[i], need: anchorNeed(g.dia, top, e) };
           return;
         }
@@ -1041,7 +1041,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   };
   const lineWeight = (laid: LineBar[]) => laid.reduce((t, b) => t + b.weight, 0);
   const endsShort = (laid: LineBar[]) => ([[endStart, xFrom, true], [endEnd, xTo, false]] as const).reduce((n, [e, xe, first]) => {
-    if (!e || e.kind !== 'column' || e.half <= 0) return n;
+    if (!e || e.kind !== 'column' || !holds(e)) return n;
     const room = columnRoom(e, first ? 0 : spans.length - 1);
     return n + laid.filter((b) => (first ? b.from <= xe + 1e-6 : b.to >= xe - 1e-6) && ldhOf(b, first ? 0 : 1) > room + 1e-6).length;
   }, 0);
@@ -1089,7 +1089,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   const designFrom = () => {
     allow180 = false;
     iterate();
-    if ([endStart, endEnd].some((e) => !!e && e.kind === 'column' && e.half > 0)) {
+    if ([endStart, endEnd].some((e) => !!e && e.kind === 'column' && holds(e))) {
       const standard = [...c.diameters].some((d) => d >= 10 && anchorsAtColumns(d, true, true));
       const fits = (dia: number) => anchorsAtColumns(dia, true, standard);
       const best = [...c.diameters].filter((d) => d >= 10 && fits(d)).sort((p, q) => q - p)[0];
@@ -1385,7 +1385,7 @@ export function beamLine(rows: BeamRow[], given: BeamContext, adopted: LineAdopt
   const worstShear = shear.filter((x) => x.checked).reduce<(typeof shear)[number] | undefined>((w, x) => (!w || ratioOf(x.v, x.phiVn) > ratioOf(w.v, w.phiVn) ? x : w), undefined);
   const inflections = inflectionsOf(env, a.bottom);
   const endAnchors = ([[endStart, xFrom, 0], [endEnd, xTo, 1]] as const).flatMap(([e, xe, i]) => {
-    if (!e || e.kind !== 'column' || e.half <= 0) return [];
+    if (!e || e.kind !== 'column' || !holds(e)) return [];
     const room = columnRoom(e, i === 0 ? 0 : spans.length - 1);
     const reaching = bars.filter((b) => (i === 0 ? b.from <= xe + 1e-6 : b.to >= xe - 1e-6));
     return reaching.map((b) => ({ dia: b.bars.dia, ldh: anchorNeedOf(b, i), room: anchorReachOf(b, i, room), along: b.anchor?.[i] ?? null }));

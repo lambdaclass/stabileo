@@ -433,6 +433,7 @@
   .rcw-head[data-fit="2"] .rcw-tabs button, .rcw-head[data-fit="3"] .rcw-tabs button { padding-left: 6px; padding-right: 6px; }
   .rcw-head[data-fit="2"] .rcw-tools, .rcw-head[data-fit="3"] .rcw-tools { gap: 5px; }
   .rcw-head[data-fit="3"] { flex-wrap: wrap; }
+  .rcw-head[data-fit="3"] .rcw-code { flex: 1 1 0; max-width: max-content; }
   .rcw-head[data-fit="3"] .rcw-tools { margin-left: auto; }
   .rcw-head[data-fit="3"] .rcw-tabs { order: 1; flex: 1 1 100%; min-width: 0; margin-left: 0; overflow-x: auto; scrollbar-width: thin; }
   .rcw-head strong { font-family: var(--st-display); font-size: 0.9rem; }
