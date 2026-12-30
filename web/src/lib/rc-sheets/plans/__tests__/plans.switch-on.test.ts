@@ -124,11 +124,31 @@ describe('elements drawn alike', () => {
     const twin = { ...low!, key: 'column:2:0', name: 'C2' }, other = { ...low!, key: 'column:3:0', name: 'C3', b: 0.5 };
     const rows = { line: [], beam: [], column: [low!, twin, other], slab: [], slabPlan: [], wall: [] };
     const { drawings } = planDrawings(rows, { families: ['vertical'], levels: null }, { format: 'A1', scales: DEFAULT_PLAN_SCALES, code: 'cirsoc201-2025', endZones: false, slabCover: 0.02, fmt, tr });
-    const titles = drawings.map((d) => d.title);
+    const titles = drawings.map((d) => d.title), own = drawings.filter((d) => !d.key.startsWith('columns:table'));
     expect(titles.some((t) => t.includes('C1 = C2'))).toBe(true);
     expect(titles.some((t) => t.includes('C2') && !t.includes('C1 = C2'))).toBe(false);
     expect(titles.some((t) => t.includes('C3'))).toBe(true);
-    expect(drawings.length).toBe(2 * planDrawings({ ...rows, column: [low!] }, { families: ['vertical'], levels: null }, { format: 'A1', scales: DEFAULT_PLAN_SCALES, code: 'cirsoc201-2025', endZones: false, slabCover: 0.02, fmt, tr }).drawings.length);
+    expect(own.length).toBe(2 * planDrawings({ ...rows, column: [low!] }, { families: ['vertical'], levels: null }, { format: 'A1', scales: DEFAULT_PLAN_SCALES, code: 'cirsoc201-2025', endZones: false, slabCover: 0.02, fmt, tr }).drawings.length);
+  });
+});
+
+describe('elements drawn alike, whatever they are called', () => {
+  const say = (key: string, p?: Record<string, string | number>) => (key === 'rcSheets.tab.vertical' ? 'Columnas' : `Columna ${p?.name ?? ''} ${key.split('.').at(-1)}`.trim());
+  const named = (names: readonly string[], levels: readonly string[] = names.map(() => 'N0')) => {
+    const [low] = columnStack();
+    const column = names.map((name, i) => ({ ...low!, key: `column:${i + 1}:0`, name, level: levels[i]! }));
+    return planDrawings({ line: [], beam: [], column, slab: [], slabPlan: [], wall: [] }, { families: ['vertical'], levels: null },
+      { format: 'A1', scales: DEFAULT_PLAN_SCALES, code: 'cirsoc201-2025', endZones: false, slabCover: 0.02, fmt, tr: say as never });
+  };
+
+  it('keep the words of their title when a name is part of one of them', () => {
+    const own = named(['ol', 'mn']).drawings.filter((d) => d.key.endsWith(':elev'));
+    expect(own).toHaveLength(1);
+    for (const d of own) expect(d.title).toMatch(/^Columna /);
+  });
+
+  it('name each level once, with a comma in its name too', () => {
+    expect(named(['C1', 'C2'], ['Planta 1, sector A', 'Planta 1, sector A']).levels.get('Columnas')).toBe('Planta 1, sector A');
   });
 });
 

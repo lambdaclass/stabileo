@@ -8,6 +8,7 @@
   import { placeStructureLabels } from '../../../lib/rc-sheets/structure-plan-labels';
   import type { CheckLine } from '../../../lib/rc-sheets/types';
   import { localizeCriterion } from '../../../lib/rc-sheets/criteria';
+  import ZoomFrame from './ZoomFrame.svelte';
 
   let { plan, onopen }: { plan: StructurePlan; onopen: (key: string) => void } = $props();
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
@@ -54,7 +55,7 @@
     {#each [...new Set(['ok', 'warn', 'fail', 'none'].map(heldStatus))] as s (s)}<span class="lg st-{s}"><i></i>{t(`rcSheets.status.${s}`)}</span>{/each}
     <span class="dim">{t(`rcSheets.structPlan.key.${plan.family}`)}</span>
   </div>
-  <div class="rst-fit" bind:clientWidth={width}>
+  <div class="rst-fit" bind:clientWidth={width}><ZoomFrame>
     <svg viewBox="0 0 {W} {H}" width={W} height={H} role="img" aria-label={tp('rcSheets.structPlan.title', { family, level: plan.level || '—' })} data-testid="rc-struct-svg">
       {#each plan.slabs as r, i (i)}
         <rect x={sx(r.x0)} y={sy(r.y1)} width={(r.x1 - r.x0) * k} height={(r.y1 - r.y0) * k} class="slab" />
@@ -98,7 +99,7 @@
         <text x={ox + bar * k + 6} y={H - 18} class="sct">{fmt(bar, bar < 1 ? 1 : 0)} m</text>
       </g>
     </svg>
-  </div>
+  </ZoomFrame></div>
   <p class="note" data-testid="rc-struct-hover">{shown ? tip(shown) : t('rcSheets.structPlan.hint')}</p>
   {#if plan.unplaced.length}<p class="note bad" data-testid="rc-struct-unplaced">{tpn('rcSheets.structPlan.unplaced', plan.unplaced.length)}</p>{/if}
 </figure>
@@ -110,7 +111,7 @@
   .lg { display: inline-flex; align-items: center; gap: 4px; }
   .lg i { width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
   .dim { color: var(--st-text-3); }
-  .rst-fit { width: 100%; overflow-x: auto; }
+  .rst-fit { width: 100%; min-width: 0; }
   svg { background: var(--st-surface); border-radius: 4px; }
   .st-ok { --c: var(--st-ok); }
   .st-held { --c: var(--st-warn); }
