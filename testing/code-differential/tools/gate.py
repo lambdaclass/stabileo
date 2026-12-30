@@ -34,7 +34,7 @@ def matches(path, globs):
 
 
 def trailers(base, head, key):
-    log = git('log', '--format=%(trailers:key=%s,valueonly,separator=%%x1f)%%x1e' % key, '%s..%s' % (base, head))
+    log = git('log', '--format=%(trailers:key=' + key + ',valueonly,separator=%x1f)%x1e', '%s..%s' % (base, head))
     return [v.strip() for entry in log.split('\x1e') for v in entry.split('\x1f') if v.strip()]
 
 
