@@ -9,10 +9,14 @@ import { roundHoop, spiralPath, spiralShape } from './round/ties';
 import { at, barOf, laid, type Frame, type Rebar3d } from './rebar-3d-geometry';
 import type { BendRules } from './shape';
 
-const inward = (x: number, y: number): [number, number] => {
-  const l = Math.hypot(x, y);
-  return l > 1e-9 ? [-x / l, -y / l] : [1, 0];
-};
+/** Which way a bar's top hook turns: toward the section's middle, or along its longer side where the hook would come out through the far face. */
+export function topHookWay(bar: { x: number; y: number }, reach: number, d: { b: number; h: number }): [number, number] {
+  const l = Math.hypot(bar.x, bar.y), middle: [number, number] = l > 1e-9 ? [-bar.x / l, -bar.y / l] : [1, 0];
+  const holds = ([x, y]: [number, number]) => Math.abs(bar.x + x * reach) <= d.b / 2 && Math.abs(bar.y + y * reach) <= d.h / 2;
+  const sx = bar.x > 0 ? -1 : 1, sy = bar.y > 0 ? -1 : 1;
+  const long: [number, number] = d.h >= d.b ? [0, sy] : [sx, 0];
+  return holds(middle) || !holds(long) ? middle : long;
+}
 
 export function columnBars3d(rows: readonly ColumnRow[], r: ColumnRow, f: Frame, o: PieceOptions, R: BendRules): Rebar3d[] {
   const out: Rebar3d[] = [];
@@ -24,7 +28,7 @@ export function columnBars3d(rows: readonly ColumnRow[], r: ColumnRow, f: Frame,
     const pieces = columnBarPieces(run, bar.dia, e, R).flatMap((pc) => Array.from({ length: pc.count }, () => pc));
     let z = run.from;
     for (const pc of pieces) {
-      const [dx, dy] = pc.kind === 'cranked' ? toward : inward(bar.x, bar.y);
+      const [dx, dy] = pc.kind === 'cranked' ? toward : topHookWay(bar, Math.max(...pc.shape.pts.map((p) => Math.abs(p[1]))), r);
       const z0 = z;
       out.push(barOf(pc.shape, laid(pc.shape, f, (u, v) => [bar.x + v * dx, bar.y + v * dy, z0 + u]), { ...base, kind: pc.kind, tone: 'column' }));
       z += pc.shape.pts.reduce((m, p) => Math.max(m, p[0]), 0) - run.own;

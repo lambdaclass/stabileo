@@ -23,7 +23,7 @@ describe('the stresses of the exported workbook', () => {
     const member = (section: number) => { const id = modelStore.addElement(n0, n1, 'frame'); modelStore.updateElementSection(id, section); return id; };
     const pairs = Array.from({ length: 40 }, () => member(pair)), boxes = Array.from({ length: 40 }, () => member(box));
 
-    const read = memberStressModels();
+    const read = memberStressModels() as (id: number) => stresses.SectionStressModel | null;
     const mPair = pairs.map((id) => read(id)!(0, 10, 0).max), mBox = boxes.map((id) => read(id)!(0, 10, 0).max);
     expect(vi.mocked(stresses.sectionStressModel)).toHaveBeenCalledTimes(2);
 

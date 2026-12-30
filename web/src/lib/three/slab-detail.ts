@@ -12,6 +12,8 @@ import { fromSpanFrame, toSpanFrame } from '../model/building/slab-span';
 import { ink3 } from '../theme/ink';
 
 export interface SlabDetailSpec {
+  /** The group it draws. */
+  id?: number;
   outline: P2[];
   /** Its holes, each a loop in plan: left out of the topping, the ribs and the planks. */
   holes?: P2[][];
@@ -35,6 +37,9 @@ export interface SlabDetailSpec {
 
 /** A stair or ramp as built: its flights, its landings with their top at their level, its waist. */
 export interface StairDetailSpec {
+  id?: number;
+  /** Every group it is made of, when PRO keeps its flights and landings apart. */
+  parts?: readonly number[];
   flights: Array<{ a: P2; b: P2; zA: number; zB: number; kind: 'stairs' | 'ramp'; risers?: number }>;
   landings: Array<{ z: number; parts: P2[][] }>;
   width: number;
@@ -45,7 +50,7 @@ export interface StairDetailSpec {
 }
 
 /** A wall carried as a load (an infill, a partition): its line, floor, top and thickness; drawn see-through. */
-export interface WallDetailSpec { a: P2; b: P2; z0: number; z1: number; thickness: number; color?: number }
+export interface WallDetailSpec { id?: number; a: P2; b: P2; z0: number; z1: number; thickness: number; color?: number }
 
 export const BUILDING_DETAIL = 'buildingDetail';
 
@@ -311,32 +316,80 @@ export function flightProfile(L: number, H: number, kind: 'stairs' | 'ramp', ris
   return pts;
 }
 
-function stairDetail(st: StairDetailSpec, s: Soup) {
-  for (const f0 of st.flights) {
-    const f = f0.zB >= f0.zA ? f0 : { ...f0, a: f0.b, b: f0.a, zA: f0.zB, zB: f0.zA };
-    const L = Math.hypot(f.b.x - f.a.x, f.b.y - f.a.y);
-    if (L < 1e-6) continue;
-    const shape = new THREE.Shape(flightProfile(L, f.zB - f.zA, f.kind, f.risers ?? 0, st.waist).map(([x, y]) => new THREE.Vector2(x, y)));
-    const u = { x: (f.b.x - f.a.x) / L, y: (f.b.y - f.a.y) / L }, v = { x: -u.y, y: u.x };
-    const o = { x: f.a.x - v.x * st.width / 2, y: f.a.y - v.y * st.width / 2 };
-    // Shape x along the flight, y up, extruded across it.
-    const m = new THREE.Matrix4().set(u.x, 0, v.x, o.x, u.y, 0, v.y, o.y, 0, 1, 0, f.zA, 0, 0, 0, 1);
-    s.add(new THREE.ExtrudeGeometry(shape, { depth: st.width, bevelEnabled: false }), m);
-  }
-  for (const l of st.landings) for (const part of l.parts) slabOf(s, part, l.z - st.waist, l.z);
+type P3 = { x: number; y: number; z: number };
+
+/** One slab, stair part or wall of the building's detail, as triangles and lines in place. */
+export interface DetailPiece {
+  /** The groups it draws. */
+  of: readonly number[];
+  triangles: number[];
+  lines: number[];
+  color: number;
+  /** Nothing in the analysis model carries it: it is a load, drawn see-through. */
+  load: boolean;
+  /** For a load, the two points it stands between at `p`, the second one's share, and how near, m, the structure must be to one of them to be what holds it. */
+  between?: (p: P3) => { from: P3; to: P3; share: number; within?: number };
 }
 
-export function buildBuildingDetail(slabs: readonly SlabDetailSpec[], stairs: readonly StairDetailSpec[], walls: readonly WallDetailSpec[] = []): THREE.Group | null {
-  if (!slabs.length && !stairs.length && !walls.length) return null;
-  const solid = new Map<number, Soup>(), loadsOnly = new Map<number, Soup>(), lines: number[] = [];
-  const soup = (m: Map<number, Soup>, c: number | undefined) => { const k = c ?? CONCRETE(); return m.get(k) ?? m.set(k, new Soup()).get(k)!; };
-  for (const s of slabs) slabDetail(s, soup(solid, s.color), lines);
-  for (const st of stairs) stairDetail(st, soup(st.asLoads ? loadsOnly : solid, st.color));
+function flightSolid(s: Soup, f0: StairDetailSpec['flights'][number], st: StairDetailSpec): DetailPiece['between'] | null {
+  const f = f0.zB >= f0.zA ? f0 : { ...f0, a: f0.b, b: f0.a, zA: f0.zB, zB: f0.zA };
+  const L = Math.hypot(f.b.x - f.a.x, f.b.y - f.a.y);
+  if (L < 1e-6) return null;
+  const shape = new THREE.Shape(flightProfile(L, f.zB - f.zA, f.kind, f.risers ?? 0, st.waist).map(([x, y]) => new THREE.Vector2(x, y)));
+  const u = { x: (f.b.x - f.a.x) / L, y: (f.b.y - f.a.y) / L }, v = { x: -u.y, y: u.x };
+  const o = { x: f.a.x - v.x * st.width / 2, y: f.a.y - v.y * st.width / 2 };
+  // Shape x along the flight, y up, extruded across it.
+  const m = new THREE.Matrix4().set(u.x, 0, v.x, o.x, u.y, 0, v.y, o.y, 0, 1, 0, f.zA, 0, 0, 0, 1);
+  s.add(new THREE.ExtrudeGeometry(shape, { depth: st.width, bevelEnabled: false }), m);
+  return (p) => ({ from: { ...f.a, z: f.zA }, to: { ...f.b, z: f.zB }, share: Math.min(1, Math.max(0, ((p.x - f.a.x) * u.x + (p.y - f.a.y) * u.y) / L)) });
+}
+
+/** From a wall's foot or head to the axis of what holds it there, m, at most: a deep beam's whole depth. */
+const WALL_REACH = 1;
+
+const only = (id: number | undefined): readonly number[] => (id === undefined ? [] : [id]);
+
+/** Everything `buildBuildingDetail` draws, piece by piece. */
+export function detailPieces(slabs: readonly SlabDetailSpec[], stairs: readonly StairDetailSpec[], walls: readonly WallDetailSpec[] = []): DetailPiece[] {
+  const out: DetailPiece[] = [];
+  for (const s of slabs) {
+    const soup = new Soup(), lines: number[] = [];
+    slabDetail(s, soup, lines);
+    out.push({ of: only(s.id), triangles: soup.pos, lines, color: s.color ?? CONCRETE(), load: false });
+  }
+  for (const st of stairs) {
+    const base = { of: st.parts ?? only(st.id), lines: [], color: st.color ?? CONCRETE(), load: !!st.asLoads };
+    for (const f of st.flights) {
+      const soup = new Soup(), between = flightSolid(soup, f, st);
+      if (between) out.push({ ...base, triangles: soup.pos, between });
+    }
+    for (const l of st.landings) for (const part of l.parts) {
+      const soup = new Soup();
+      slabOf(soup, part, l.z - st.waist, l.z);
+      out.push({ ...base, triangles: soup.pos });
+    }
+  }
   for (const w of walls) {
     const L = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y);
     if (L < 1e-6) continue;
-    const n = { x: -(w.b.y - w.a.y) / L * w.thickness / 2, y: (w.b.x - w.a.x) / L * w.thickness / 2 };
-    slabOf(soup(loadsOnly, w.color), [{ x: w.a.x - n.x, y: w.a.y - n.y }, { x: w.b.x - n.x, y: w.b.y - n.y }, { x: w.b.x + n.x, y: w.b.y + n.y }, { x: w.a.x + n.x, y: w.a.y + n.y }], w.z0, w.z1);
+    const soup = new Soup(), n = { x: -(w.b.y - w.a.y) / L * w.thickness / 2, y: (w.b.x - w.a.x) / L * w.thickness / 2 };
+    slabOf(soup, [{ x: w.a.x - n.x, y: w.a.y - n.y }, { x: w.b.x - n.x, y: w.b.y - n.y }, { x: w.b.x + n.x, y: w.b.y + n.y }, { x: w.a.x + n.x, y: w.a.y + n.y }], w.z0, w.z1);
+    out.push({
+      of: only(w.id), triangles: soup.pos, lines: [], color: w.color ?? CONCRETE(), load: true,
+      between: (p) => ({ within: WALL_REACH, from: { x: p.x, y: p.y, z: w.z0 }, to: { x: p.x, y: p.y, z: w.z1 }, share: Math.min(1, Math.max(0, (p.z - w.z0) / Math.max(1e-9, w.z1 - w.z0))) }),
+    });
+  }
+  return out;
+}
+
+export function buildBuildingDetail(slabs: readonly SlabDetailSpec[], stairs: readonly StairDetailSpec[], walls: readonly WallDetailSpec[] = []): THREE.Group | null {
+  const solid = new Map<number, Soup>(), loadsOnly = new Map<number, Soup>(), lines: number[] = [];
+  for (const p of detailPieces(slabs, stairs, walls)) {
+    const m = p.load ? loadsOnly : solid;
+    if (!m.has(p.color)) m.set(p.color, new Soup());
+    const into = m.get(p.color)!.pos;
+    for (const v of p.triangles) into.push(v);
+    for (const v of p.lines) lines.push(v);
   }
   const group = new THREE.Group();
   group.name = BUILDING_DETAIL;

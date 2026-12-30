@@ -19,6 +19,7 @@ import { forEachElementVisual } from './scene-sync';
 export { forEachElementVisual };
 import { colourScaleSource, stressMapWithheld } from '../store/result-view';
 import { DeformedSolids } from './deformed-solids';
+import type { RidingDrawings } from './deformed-ride';
 import { createDeformedLines, type ElementEI } from '../three/deformed-shape-3d';
 import { eiOf } from '../engine/member-deflection';
 import { sectionReading, type ColourScale, type SectionReading } from '../viewport/colour-scale';
@@ -118,6 +119,7 @@ export interface ResultsSyncContext {
   /** The volumes drawn deformed, kept while only the field or its scale changes. */
   deformedSolids?: DeformedSolids | null;
   offsetGuides?: () => ReadonlyArray<THREE.Object3D | null>;
+  riding?: () => RidingDrawings;
   /** Whether the members at rest are faded behind a deformed shape. */
   restFaded?: boolean;
   detailDimmed?: boolean;
@@ -342,8 +344,8 @@ export function syncDeformed(ctx: ResultsSyncContext, scaleOverride?: number): v
     projectFlag(),
   );
   const setLinesScale = ctx.deformedGroup.userData.setScale as (s: number) => void;
-  ctx.deformedGroup.userData.setScale = (s: number) => { setLinesScale(s); solids.scale.value = s; };
-  solids.scale.value = scale;
+  ctx.deformedGroup.userData.setScale = (s: number) => { setLinesScale(s); solids.setScale(s); };
+  solids.setScale(scale);
   if (modeColor !== null) {
     ctx.deformedGroup.userData.material.color.setHex(modeColor);
   }
@@ -872,12 +874,12 @@ function applyFrameHeatmap(
   const ids: number[] = [];
   forEachElementVisual(ctx, (id) => ids.push(id));
   const kind = memberMapKind(variable, true);
-  const { samples: elemSamples, peaks, max: globalMax, bounds, unread } = sampleMemberMap(ids, forcesMap, kind,
+  const { samples: elemSamples, peaks, max: globalMax, bounds, unread, sampled } = sampleMemberMap(ids, forcesMap, kind,
     resultsStore.screen.envelopeActive ? resultsStore.screen.envelope3D : null);
   ctx.memberMap = { kind, peaks };
 
   // What the legend shows, published from where the maximum is decided.
-  resultsStore.setColourScale(publishedHeatmapScale(variable, globalMax, { bounds, unread }));
+  resultsStore.setColourScale(publishedHeatmapScale(variable, globalMax, { bounds, unread, sampled }));
 
   // Pass 2: create heatmap meshes (or restore visibility for skipped elements)
   // The textured cylinder is the solid-mode representation, so it is built
