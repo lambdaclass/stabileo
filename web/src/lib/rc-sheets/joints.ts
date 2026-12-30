@@ -8,7 +8,7 @@ import { columnBars, type ColumnRow } from './column-row';
 import type { Fmt } from './format';
 import { check, ratioOf, type CheckLine } from './types';
 
-export interface JointContext { fc: (r: ColumnRow) => number; beamFc: (b: BeamRow) => number; fy: number; cover: (r: ColumnRow) => number; beamCover: (b: BeamRow) => number; settings: SeismicDesignSettings }
+export interface JointContext { fc: (r: ColumnRow) => number; beamFc: (b: BeamRow) => number; fy: number; cover: (r: ColumnRow) => number; beamCover: (b: BeamRow) => number; settings: SeismicDesignSettings; clauses?: { strongColumn: string; shear: string }; effectiveJoint?: boolean }
 type P = { id: number; x: number; y: number; z?: number };
 
 const layers = (g: readonly BarGroup[]) => g.filter((x) => x.count > 0).map((x, row) => ({ count: x.count, diameter: x.dia, row }));
@@ -59,7 +59,7 @@ export function frameJoints(columns: ColumnRow[], beams: BeamRow[], nodes: Reado
       vu: Math.max(0, ...r.demand.cases.map((k) => Math.max(k.vx ?? 0, k.vy ?? 0))),
     });
   });
-  return { joints: seismicFrameChecks({ nodes, members, settings: c.settings }).joints, columnId };
+  return { joints: seismicFrameChecks({ nodes, members, settings: c.settings, ...(c.effectiveJoint ? { effectiveJoint: true } : {}) }).joints, columnId };
 }
 
 /** Strong column–weak beam (18.7.3.2) and joint shear (18.8.4) at the top joint of each column storey, through the frame checks the design runs. */
@@ -77,8 +77,8 @@ export function jointChecks(columns: ColumnRow[], beams: BeamRow[], nodes: Reado
     const shear = assessed.length ? assessed.reduce((w, j) => (j.shear.utilization > w.shear.utilization ? j : w)) : undefined;
     const extra: CheckLine[] = [
       ...(missing.length ? [check('seisDes.issue.jointUnassessed', false, { demand: [...new Set(missing)].map(id => columnNames.get(id)).join(', ') })] : []),
-      ...(scwb ? [check('rcSheets.v.seisScwb', scwb.strongColumn.ok, { clause: '§18.7.3.2', demand: `${fmt(c.settings.strongColumn)}·ΣMnb = ${fmt(scwb.strongColumn.required)} kN·m`, capacity: `ΣMnc = ${fmt(scwb.strongColumn.sumColumns)} kN·m`, ratio: scwb.strongColumn.utilization })] : []),
-      ...(shear ? [check('rcSheets.v.seisJoint', shear.shear.utilization <= 1 + 1e-6, { clause: '§18.8.4', demand: `Vj = ${fmt(shear.shear.vj)} kN`, capacity: `${fmt(shear.shear.phiVn)} kN`, ratio: ratioOf(shear.shear.vj, shear.shear.phiVn) })] : []),
+      ...(scwb ? [check('rcSheets.v.seisScwb', scwb.strongColumn.ok, { clause: c.clauses?.strongColumn ?? '§18.7.3.2', demand: `${fmt(c.settings.strongColumn)}·ΣMnb = ${fmt(scwb.strongColumn.required)} kN·m`, capacity: `ΣMnc = ${fmt(scwb.strongColumn.sumColumns)} kN·m`, ratio: scwb.strongColumn.utilization })] : []),
+      ...(shear ? [check('rcSheets.v.seisJoint', shear.shear.utilization <= 1 + 1e-6, { clause: c.clauses?.shear ?? '§18.8.4', demand: `Vj = ${fmt(shear.shear.vj)} kN`, capacity: `${fmt(shear.shear.phiVn)} kN`, ratio: ratioOf(shear.shear.vj, shear.shear.phiVn) })] : []),
     ];
     const fail = extra.some((x) => !x.ok);
     return { ...r, verifications: [...r.verifications, ...extra], status: fail ? 'fail' : r.status, checks: { ...r.checks, ok: r.checks.ok && !fail } };

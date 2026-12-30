@@ -8,6 +8,10 @@ import { beamStrip, minArea } from './beam-flexure';
 import { allowedBars, beamRowFor } from './beam';
 import { phiVnOf, shearState } from './beam-shear';
 import { stripCapacity } from './section';
+import { beamChapter21, endRoom, faceStrengths, jointDiameters } from '../e060-seismic/beam';
+import { DEFAULT_E060_SYSTEM, FRAME_RULES, frameOf, lapHoopSpacing } from '../e060-seismic/rules';
+
+const systemOf = (c: BeamContext) => c.seismic?.e060 ?? DEFAULT_E060_SYSTEM, ruleOf = (c: BeamContext) => FRAME_RULES[frameOf(systemOf(c))];
 
 /** The line lays bars out against the envelope, whose axial force at a station may be another combination's: it takes no benefit from compression, so each combination's own check holds. */
 export function lineCodeOf(set: Aci08Set): LineCode {
@@ -15,6 +19,13 @@ export function lineCodeOf(set: Aci08Set): LineCode {
   const ld = (c: BeamContext, dia: number, top: boolean, h: number) => ldOf(mat(c), dia, top && castOver300(h, c.cover + c.stirrupDia / 1000, dia), c.cover * 1000 + c.stirrupDia >= dia);
   return {
     memberSurplus: true,
+    ...(set.id === 'e060' ? { seismic: {
+      faces: (d, c, sd, start, span, end) => faceStrengths(d, c, set, { start, span, end }, sd, ruleOf(c).faceShare),
+      hoops: (d, c, a, at, fmt) => beamChapter21(set, systemOf(c), d, c, a, at, fmt),
+      first: (c) => ruleOf(c).beam.firstHoop,
+      share: (c) => ({ value: ruleOf(c).faceShare, label: frameOf(systemOf(c)) === 'special' ? 'rcSheets.v.seisBeamHalf' : 'rcSheets.e060.v.beamThird', clause: ruleOf(c).beam.faces }),
+      lapHoops: (c, d) => lapHoopSpacing(frameOf(systemOf(c)), d),
+    } } : {}),
     development: ld,
     hooked: (c, dia) => ldhOf(mat(c), dia),
     flatHooked: (c, hook) => ldhOf(mat(c), hook.dia, coveredHook(hook)),
@@ -42,7 +53,7 @@ export function lineCodeOf(set: Aci08Set): LineCode {
       },
       clause: {
         envelope: ref('12.10, 10.2'), minimum: ref('10.5.1, 10.5.3'), bottomRun: ref('12.11.1'), fit: ref('7.6.1'), hooks: ref('12.5'), splices: ref('12.15'),
-        shear: ref('11.1, 11.4.5'), integrity: ref('7.13.2.2'), inflection: ref('12.11.3'), straightEnd: ref('12.11.3'), hook180: ref('7.1.1'),
+        shear: ref('11.1, 11.4.5'), seismicBent: '21.4.4, 21.5.3', integrity: ref('7.13.2.2'), inflection: ref('12.11.3'), straightEnd: ref('12.11.3'), hook180: ref('7.1.1'),
       },
       formula: {
         capacity: 'φMn(x) ≥ Mu(x) ∀x',
@@ -54,6 +65,21 @@ export function lineCodeOf(set: Aci08Set): LineCode {
 }
 
 export const lineFor = (set: Aci08Set) => {
-  const code = lineCodeOf(set);
-  return (rows: BeamRow[], c: BeamContext, a: LineAdopted | undefined, fmt: Fmt): LineLayout => layoutLine(rows, allowedBars(c, set), a, fmt, code);
+  const code = lineCodeOf(set), chapter21: LineCode = { ...code, memberSurplus: undefined };
+  return (given: BeamRow[], c: BeamContext, a: LineAdopted | undefined, fmt: Fmt): LineLayout => {
+    if (set.id !== 'e060' || !c.seismic?.e060) return layoutLine(given, allowedBars(c, set), a, fmt, code);
+    const demands = given.map((r) => r.demand), diameters = jointDiameters(c.diameters, c.seismic.e060, demands);
+    const lay = (list: readonly number[], from: BeamRow[]) => {
+      const hoop = Math.max(...from.map((r) => r.proposed.stirrups.dia));
+      const rows = from.map((r) => (r.proposed.stirrups.dia < hoop ? { ...r, proposed: { ...r.proposed, stirrups: { ...r.proposed.stirrups, dia: hoop } } } : r));
+      return layoutLine(rows, { ...c, diameters: list }, a, fmt, chapter21);
+    };
+    const room = endRoom(demands, c.cover, Math.max(...given.map((r) => r.proposed.stirrups.dia))), anchored = a ? [] : diameters.filter((x) => code.hooked(c, x) <= room + 1e-9);
+    if (!anchored.length || anchored.length === diameters.length) return lay(diameters, given);
+    const holds = (l: LineLayout) => l.verifications.every((v) => v.ok);
+    const first = lay(anchored, given.map((r) => ({ ...r, proposed: beamRowFor(set)(r.demand, { ...c, diameters: anchored }, undefined, fmt).proposed })));
+    if (holds(first)) return first;
+    const all = lay(diameters, given);
+    return holds(all) ? all : first;
+  };
 };

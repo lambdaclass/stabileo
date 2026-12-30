@@ -7,9 +7,11 @@
   const FILTER_FROM = 8;
   let byRatio = $state(false);
   let wanted = $state('');
+  let failing = $state(false);
+  const fails = $derived(table.rows.filter((r) => !r.ok).length);
   const rows = $derived.by(() => {
     const q = wanted.trim().toLocaleLowerCase(i18n.locale);
-    const list = table.rows.map((r, at) => ({ ...r, at })).filter((r) => !q || r.combo.toLocaleLowerCase(i18n.locale).includes(q));
+    const list = table.rows.map((r, at) => ({ ...r, at })).filter((r) => !(failing && fails && r.ok) && (!q || r.combo.toLocaleLowerCase(i18n.locale).includes(q)));
     return byRatio ? list.sort((a, b) => (b.ratio === a.ratio ? a.at - b.at : b.ratio - a.ratio)) : list;
   });
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
@@ -18,6 +20,7 @@
 
 {#if table.rows.length}
   {#if table.rows.length > FILTER_FROM}<input class="q" type="search" bind:value={wanted} placeholder={t('rcSheets.pm.search')} aria-label={t('rcSheets.pm.search')} data-testid="rc-combos-filter" />{/if}
+  {#if fails && fails < table.rows.length}<label class="only"><input type="checkbox" bind:checked={failing} data-testid="rc-combos-failing" /> {t('rcSheets.combo.failing')} ({fails})</label>{/if}
   <table class="rck" data-testid="rc-combos">
     <thead>
       <tr><th>{t('rcSheets.combo.name')}</th>{#each table.headers as h (h)}<th class="n">{head(h)}</th>{/each}<th class="n" aria-sort={byRatio ? 'descending' : 'none'}><button type="button" class="sort" onclick={() => (byRatio = !byRatio)} data-testid="rc-combos-sort">{t('rcSheets.col.ratio')}{byRatio ? ' ↓' : ''}</button></th><th></th></tr>
@@ -42,6 +45,7 @@
   .n { font-family: var(--st-mono); text-align: right; white-space: nowrap; }
   .st { width: 1.4em; text-align: center; font-weight: 700; color: var(--st-ok); }
   .q { font-size: 0.72rem; margin: 0 0 4px; padding: 3px 6px; width: min(100%, 18rem); background: var(--st-surface); color: var(--st-text); border: 1px solid var(--st-hair); border-radius: 4px; }
+  .only { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 4px 8px; font-size: 0.72rem; color: var(--st-text-2); }
   .sort, .pick { font: inherit; color: inherit; background: none; border: none; padding: 0; cursor: pointer; text-align: inherit; }
   .pick { width: 100%; }
   .sort:hover, .pick:hover { text-decoration: underline; }

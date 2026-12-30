@@ -11,17 +11,17 @@ import type { RoundSeismic } from './spec';
 interface Input { d: ColumnDemand; c: ColumnContext & { seismic: Seismic }; a: ColumnAdopted; fmt: Fmt; minMn: number }
 
 /** The bars turned half their spacing about the centre, the ring's other extreme orientation. */
-const turned = (bars: readonly RingBar[]): RingBar[] => {
+export const turned = (bars: readonly RingBar[]): RingBar[] => {
   const t = Math.PI / Math.max(1, bars.length), cos = Math.cos(t), sin = Math.sin(t);
   return bars.map((b) => ({ x: b.x * cos - b.y * sin, y: b.x * sin + b.y * cos, area: b.area }));
 };
 
-const outlineOf = (D: number) => ({ kind: 'circle' as const, D });
+export const discOutline = (D: number) => ({ kind: 'circle' as const, D });
 
 /** The least nominal moment the storey reaches over its axial forces, either way round the ring (§18.7.3.2), kN·m. */
 export function leastNominal(d: ColumnDemand, c: ColumnContext, a: ColumnAdopted): number {
   const axial = columnAxialRange(d.cases), bars = ringBars(d.b, a, c.cover);
-  return axial ? Math.min(...[bars, turned(bars)].map((x) => columnLeastMn({ outline: outlineOf(d.b), bars: x }, c.mat.fc, c.mat.fy, axial))) : 0;
+  return axial ? Math.min(...[bars, turned(bars)].map((x) => columnLeastMn({ outline: discOutline(d.b), bars: x }, c.mat.fc, c.mat.fy, axial))) : 0;
 }
 
 /**
@@ -38,7 +38,7 @@ export function aciSeismic({ d, c, a, fmt, minMn }: Input, probable?: number): R
   const kf = Math.max(1, fc / 175 + 0.6);
   const need = Math.max(0.45 * (Ag / Ach - 1) * fc / fyt, (0.12 * fc) / fyt, high ? (0.35 * kf * puMax) / 1000 / (fyt * Ach) : 0), own = spiralRatio(D, a, c.cover);
   const bars = ringBars(D, a, c.cover);
-  const mpr = probable ?? Math.max(...[bars, turned(bars)].flatMap((x) => { const m = probableColumnMoments(outlineOf(D), x, fc, c.seismic.overstrength * fy, axial); return [m.x, m.y]; }));
+  const mpr = probable ?? Math.max(...[bars, turned(bars)].flatMap((x) => { const m = probableColumnMoments(discOutline(D), x, fc, c.seismic.overstrength * fy, axial); return [m.x, m.y]; }));
   const vu = Math.max(0, ...d.cases.map((k) => Math.hypot(k.vx ?? 0, k.vy ?? 0)));
   const shear = columnCapacityShear({ b: D, h: Ag / D, d: 0.8 * D, fc, fyt: fy, mpr: [mpr, mpr], lu: d.lu, vu, pu: puMax, ties: { diameter: a.tieDia, legs: 2, spacing: a.tieSpacing } });
   const rho = ringArea(a) * 1e-4 / Ag, mn = minMn > 0 ? leastNominal(d, c, a) : 0, cm = (v: number, digits = 1) => fmt(v * 100, digits);
@@ -62,21 +62,24 @@ export function aciSeismic({ d, c, a, fmt, minMn }: Input, probable?: number): R
   };
 }
 
-/** The widest spacing the ring's hoops or spiral meet chapter 18 at, a thicker bar tried before a closer spacing; the last tried where none does. */
-export function confineRing(o: Input): ColumnAdopted {
-  const { c, a: start } = o, step = start.spiral ? 0.005 : 0.025, floor = start.spiral ? 0.025 + start.tieDia / 1000 : tieFloorOf(c);
-  const { confinement } = aciSeismic(o);
-  if (!confinement) return start;
-  const widest = Math.max(floor, roundDown(Math.min(start.tieSpacing || 1, confinement.so) + 1e-9, step));
-  const mpr = aciSeismic(o).mpr;
+/** The widest spacing, `so` at most, the ring's hoops or spiral hold at, a thicker bar tried before a closer spacing; the last tried where none does. */
+export function tightenRing(c: ColumnContext, start: ColumnAdopted, so: number, holds: (a: ColumnAdopted) => boolean): ColumnAdopted {
+  const step = start.spiral ? 0.005 : 0.025, floor = start.spiral ? 0.025 + start.tieDia / 1000 : tieFloorOf(c);
+  const widest = Math.max(floor, roundDown(Math.min(start.tieSpacing || 1, so) + 1e-9, step));
   let last = start;
   for (let s = widest; s >= floor - 1e-9; s = Math.round((s - step) * 1000) / 1000) {
     for (const tieDia of tieDiametersOf(c).filter((t) => t >= start.tieDia)) {
-      const a = { ...start, tieDia, tieSpacing: s };
-      last = a;
-      const run = aciSeismic({ ...o, a }, tieDia === start.tieDia ? mpr : undefined);
-      if (run.checks.every((x) => x.ok || ['rcSheets.v.seisColDim', 'rcSheets.v.seisColRho', 'rcSheets.v.seisColMn'].includes(x.label))) return a;
+      last = { ...start, tieDia, tieSpacing: s };
+      if (holds(last)) return last;
     }
   }
   return last;
+}
+
+/** `tightenRing` to chapter 18. */
+export function confineRing(o: Input): ColumnAdopted {
+  const { confinement, mpr } = aciSeismic(o);
+  if (!confinement) return o.a;
+  return tightenRing(o.c, o.a, confinement.so, (a) => aciSeismic({ ...o, a }, a.tieDia === o.a.tieDia ? mpr : undefined)
+    .checks.every((x) => x.ok || ['rcSheets.v.seisColDim', 'rcSheets.v.seisColRho', 'rcSheets.v.seisColMn'].includes(x.label)));
 }

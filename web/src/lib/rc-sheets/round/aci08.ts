@@ -7,6 +7,8 @@ import { confinedTies } from '../column-row';
 import { aciDeltaS, storeySways, swayFactor, swayMagnified } from '../column-sway';
 import { CRITERION } from '../criteria';
 import { COLUMN_BAR_RANGE, check, listIn, ratioOf, type ColumnAdopted, type Step } from '../types';
+import { leastNominal } from './aci-seismic';
+import { confineRing21, e060RoundSeismic } from './e060-seismic';
 import { coreDiameter, discArea, discInertia, spiralRatio, type RingBar } from './geometry';
 import { axialsOf, planeOf, secondOrderShare, type RoundPlane } from './plane';
 import { capacityFrom, neutralAxis, roundState, type PlaneTuple, type RoundCapacity, type RoundLaw } from './section';
@@ -55,6 +57,7 @@ export const aci08Round = (set: Aci08Set): RoundCode => ({ d, c, fmt, stack }) =
   const D = d.b, Ag = discArea(D), { ref, ntc } = set, t = aci08Mat(c.mat, set);
   const wound: Aci08Mat = { ...t, set: { ...set, phiTies: set.spiral.phi, axialCap: set.spiral.cap } };
   const sways = storeySways(d, set.swayIndex), k = swayFactor(d, 1), klrSway = (k * d.lu) / (D / 4), swayFrom = ntc ? 0 : SWAY_LIMIT;
+  const system = set.id === 'e060' ? c.seismic?.e060 : undefined;
   const magnifies = sways && klrSway > swayFrom, deltaS = (combo: string) => (magnifies ? aciDeltaS(d, combo).deltaS : 1);
   const unstable = d.cases.find((cs) => !Number.isFinite(deltaS(cs.combo)));
 
@@ -136,7 +139,7 @@ export const aci08Round = (set: Aci08Set): RoundCode => ({ d, c, fmt, stack }) =
         clause: ref('10.9.3'), formula: "ρs ≥ 0.45·(Ag/Ach − 1)·f'c/fyt",
       }),
     },
-    tensionAt: 'edge',
+    tensionAt: 'edge', ...(system ? { tensionAlways: true as const } : {}),
     splice: (a, tension, below) => lap(a, Math.max(a.corner, below ?? a.corner), tension), lap,
     spliceTensionLabel: 'rcSheets.v.colSpliceT', spliceClause, spliceText: (tension) => `${tension ? '1.3·ℓd' : '0.071·fy·db'} ≥ 300 mm (${spliceClause(tension)})`,
     before: () => [
@@ -155,6 +158,11 @@ export const aci08Round = (set: Aci08Set): RoundCode => ({ d, c, fmt, stack }) =
         ];
       },
       endHoops: ends,
+    } : {}),
+    ...(system ? {
+      seismic: (a: ColumnAdopted) => e060RoundSeismic({ set, system, d, c, a, fmt }),
+      dress: (a: ColumnAdopted) => confineRing21({ set, system, d, c, a, fmt }),
+      ...(c.minMn ? { enough: (a: ColumnAdopted) => leastNominal(d, c, a) >= c.minMn! - 1e-6 } : {}),
     } : {}),
   };
 };

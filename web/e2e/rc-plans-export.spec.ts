@@ -19,7 +19,7 @@ if (BUILD_FEATURES.proRcSheets) {
     const lines = pdf.split('\n');
     const rule = /^([-\d.]+) ([-\d.]+) m ([-\d.]+) ([-\d.]+) l S$/;
     const spans = lines.flatMap((line, i) => {
-      if (!line.endsWith(' Tm (500) Tj ET')) return [];
+      if (!/ Tm (?:\/\S+ [\d.]+ Tf )?\(500\) Tj ET$/.test(line)) return [];
       const points = rule.exec(lines[i - 4] ?? '');
       if (!points || points[2] !== points[4]) return [];
       return [Math.abs(Number(points[3]) - Number(points[1]))];

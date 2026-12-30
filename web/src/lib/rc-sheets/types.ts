@@ -209,7 +209,7 @@ export interface ForceState { n: number; mx: number; my: number; ratio: number }
 /** The forces of one combination on a row and how the adopted bars carry them. `headers` are i18n keys or symbols. */
 export interface ComboTable {
   headers: string[];
-  rows: Array<{ combo: string; values: string[]; ratio: number; ok: boolean; state?: ForceState }>;
+  rows: Array<{ combo: string; values: string[]; ratio: number; ok: boolean; state?: ForceState; /** A metre of wall bent out of its plane, `mx` across its thickness, kN/m and kN·m/m. */ strip?: ForceState }>;
 }
 
 export interface DemandSource { combo: string; x?: number }

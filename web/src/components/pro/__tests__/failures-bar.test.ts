@@ -22,7 +22,7 @@ describe('the bar at the foot of PRO says what fails', () => {
     expect(failingNow()).toBeNull();
     expect(html()).not.toContain('failures-bar');
     publish('rc', [{ tab: 'beam', label: 'rcSheets.tab.beam', fail: 0 }]);
-    expect(failingNow()).toEqual([]);
+    expect(failingNow()).toEqual({ chips: [], stale: false });
     expect(html()).not.toContain('failures-bar');
     expect(html(true)).toContain('data-failing="0"');
   });
@@ -47,9 +47,16 @@ describe('the bar at the foot of PRO says what fails', () => {
     expect(html(), 'the total counts the sheet that is behind').toMatch(/class="[^"]*\bstale\b/);
   });
 
+  it('reads each sheet once to say it all', () => {
+    const read = vi.fn(() => ({ families: [{ tab: 'beam', label: 'rcSheets.tab.beam', fail: 1 }], stale: false }));
+    registerFailing('rc', { read, open: () => {} });
+    html();
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
   it('each family opens its own sheet', () => {
     const open = publish('rc', [{ tab: 'beam', label: 'rcSheets.tab.beam', fail: 1 }], true);
-    failingNow()![0]!.open();
+    failingNow()!.chips[0]!.open();
     expect(open).toHaveBeenCalledWith('beam');
   });
 });

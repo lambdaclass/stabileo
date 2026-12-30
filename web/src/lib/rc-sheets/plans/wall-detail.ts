@@ -27,6 +27,7 @@ export function wallElevationPrimitives(row: WallRow, o: WallPlanOptions, all: r
   const d = wallDetail(row, o.code), s = o.scale, L = d.length * K, H = row.height * K, cov = d.cover * K;
   const ps: Primitive[] = [rect(HORM, 0, 0, L, H)];
   const y0 = Math.min(...d.verticals.map((v) => v.y));
+  const clear = 6 + Math.max(0, ...d.columns.flatMap((c) => c.outline.map((q) => -q.x * K))) / s;
   const face = d.verticals.filter((q) => Math.abs(q.y - y0) < 1e-6);
   const up = wallAbove(all, row), joint = up ? wallJoint(row, up, o.code) : null, bends = rulesFor(o.code).bends;
   const laps: Array<{ x: number; lap: number }> = [];
@@ -47,7 +48,7 @@ export function wallElevationPrimitives(row: WallRow, o: WallPlanOptions, all: r
     ps.push(seg(arm('LONG', dw.dia), pt(dw.at[0] * K, H - lap * K), pt(dw.at[0] * K, H + reach * K), dw.dia));
   }
   const first = laps.reduce<(typeof laps)[number] | undefined>((w, v) => (!w || v.x < w.x ? v : w), undefined);
-  if (first && first.lap > 0) ps.push(dim(pt(first.x, H), pt(first.x, H + first.lap), -3, o.tr('rcSheets.elev.lapLength', { l: cm(o.fmt, first.lap / K) })));
+  if (first && first.lap > 0) ps.push(dim(pt(first.x, H), pt(first.x, H + first.lap), clear + first.x / s, o.tr('rcSheets.elev.lapLength', { l: cm(o.fmt, first.lap / K) })));
   if (row.onFooting) {
     const foot = FOOT * K;
     ps.push(rect(HORM, -FOOT_OUT, -foot, L + FOOT_OUT, 0));
@@ -58,7 +59,7 @@ export function wallElevationPrimitives(row: WallRow, o: WallPlanOptions, all: r
     const f0 = face[0];
     if (f0) {
       const lap = (row.vLaps?.find((x) => x.dia === f0.dia)?.lap ?? 0) * K;
-      ps.push(dim(pt(f0.x * K, 0), pt(f0.x * K, Math.min(H, lap)), 3, o.tr('rcSheets.elev.lapLength', { l: cm(o.fmt, lap / K) })));
+      ps.push(dim(pt(f0.x * K, 0), pt(f0.x * K, Math.min(H, lap)), clear + (f0.x * K) / s, o.tr('rcSheets.elev.lapLength', { l: cm(o.fmt, lap / K) })));
       ps.push(label(pt(L / 2, -foot / 2), o.tr('rcSheets.elev.footDowels', { off: o.fmt(f0.dia / 10, 1) }), 2.2));
     }
   }
@@ -81,12 +82,13 @@ export function wallElevationPrimitives(row: WallRow, o: WallPlanOptions, all: r
     ps.push({ kind: 'circle', layer: arm('EST', d.crossTies.dia), c: pt(x * K, y * K), r: 0.8 * s, dia: d.crossTies.dia });
   }
   for (const c of d.columns) {
-    const xs = c.outline.map((q) => Math.min(d.length, Math.max(0, q.x)) * K);
+    const xs = c.outline.map((q) => q.x * K);
     ps.push(rect(HORM, Math.min(...xs), 0, Math.max(...xs), H));
     const near = Math.min(...c.bars.map((b) => b.y));
     for (const b of c.bars.filter((q) => Math.abs(q.y - near) < 1e-6)) ps.push(seg(arm('BORDE', b.dia), pt(b.x * K, 0), pt(b.x * K, H), b.dia));
   }
-  ps.push(dim(pt(0, 0), pt(L, 0), -6, cm(o.fmt, d.length)), dim(pt(0, 0), pt(0, H), 6, cm(o.fmt, row.height)));
+  const under = row.onFooting ? -FOOT * K : 0;
+  ps.push(dim(pt(0, under), pt(L, under), -6, cm(o.fmt, d.length)), dim(pt(0, 0), pt(0, H), clear + (row.onFooting ? FOOT_OUT / s + 8 : 0), cm(o.fmt, row.height)));
   return ps;
 }
 
