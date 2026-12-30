@@ -8,9 +8,9 @@ import { t } from '../i18n';
 import { i18n } from '../i18n/store.svelte';
 import { setTextUnits, type TextUnit } from '../i18n/text-units';
 import { chosenUnits, systemOf, type UnitChoice } from '../utils/unit-choice';
-import { formatValue, formatCoordinate, fromDisplay, isUnitSystem, unitLabel, toDisplay, type Quantity } from '../utils/units';
+import { formatValue, formatCoordinate, fromDisplay, isUnitSystem, plainNumber, unitLabel, toDisplay, type Quantity } from '../utils/units';
 import { unitInputText } from '../utils/unit-input';
-import { displacementText, fixedNumber, shellUnitIn, significantNumber, smallDisplacement, toShellIn, type ShellQuantity } from '../utils/unit-format';
+import { displacementText, bareNumber, fixedNumber, shellUnitIn, significantNumber, smallDisplacement, toShellIn, type ShellQuantity } from '../utils/unit-format';
 import { elasticToDisplay, type DisplayQuantities } from '../engine/unit-types';
 
 export const displayUnits = {
@@ -71,6 +71,9 @@ export const fmtFine = (m: number, mm = 0): string => {
 /** A table's cell: `si` decimals in SI, as many more as a larger unit needs, and no unit. */
 export const fmtAt = (v: number | null | undefined, q: Quantity, si: number): string => (v === null || v === undefined ? '—' : fixedNumber(v, q, si, uiStore.unitSystem));
 
+/** `fmtAt` without the zeros that only fill. */
+export const fmtBare = (v: number | null | undefined, q: Quantity, si: number): string => (v === null || v === undefined ? '—' : bareNumber(v, q, si, uiStore.unitSystem));
+
 /** `fmtAt` with the reader's decimal and thousands marks; `fixed` keeps the trailing zeros. */
 export function localQ(v: number, q: Quantity, si: number, fixed = false): string {
   const s = fmtAt(v, q, si), d = (s.split('.')[1] ?? '').length;
@@ -106,6 +109,8 @@ export const toVolume = (m3: number): number => (volumeUnit() === 'ft³' ? m3 * 
 /** A warping constant (length⁶), from the unit the section's other properties are in. */
 export const warpingUnit = (): string => unitQ('sectionModulus').replace('³', '⁶');
 export const toWarping = (m6: number): number => m6 * toQ(1, 'sectionModulus') ** 2;
+/** A warping constant to read: whole cm⁶, or six figures of any other unit. */
+export const fmtWarping = (m6: number): string => (warpingUnit() === 'cm⁶' ? plainNumber(toWarping(m6), 0) : String(+toWarping(m6).toPrecision(6)));
 
 const STATED_AS: Record<Exclude<TextUnit, 'kN·m/m' | 'm³' | 'cm' | 'mm'>, Quantity> = {
   'kN·m': 'moment', 'kN/m²': 'areaLoad', 'kN/m³': 'density', 'kN/m': 'distributedLoad', kN: 'force', MPa: 'stress', kPa: 'areaLoad', 'm²': 'planArea', 'm/s': 'speed', m: 'length',

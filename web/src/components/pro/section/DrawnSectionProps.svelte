@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fineUnit, fmtAt, fmtFine, toWarping, unitQ, warpingUnit } from '../../../lib/store/display-units.svelte';
+  import { fineUnit, fmtBare, fmtFine, fmtWarping, unitQ, warpingUnit } from '../../../lib/store/display-units.svelte';
   import { plainNumber } from '../../../lib/utils/units';
   /**
    * The live properties of a drawn section, and a row per part.
@@ -19,28 +19,29 @@
     const x = v * scale;
     return plainNumber(x, d);
   };
+  const at = (m: number) => (Number.isFinite(m) ? String(Number(fmtFine(m, 1))) : '—');
   const deg = (r: number) => f((r * 180) / Math.PI, 1, 1);
   const rows = $derived<Array<{ k: string; v: string; u: string; note?: string; id: string }>>([
-    { id: 'a', k: 'A', v: fmtAt(p.a, 'sectionArea', 2), u: unitQ('sectionArea') },
-    { id: 'iy', k: 'Iy', v: fmtAt(p.iy, 'sectionInertia', 2), u: unitQ('sectionInertia') },
-    { id: 'iz', k: 'Iz', v: fmtAt(p.iz, 'sectionInertia', 2), u: unitQ('sectionInertia') },
-    { id: 'iyz', k: 'Iyz', v: fmtAt(p.iyz, 'sectionInertia', 2), u: unitQ('sectionInertia') },
-    { id: 'i1', k: 'I₁', v: fmtAt(p.i1, 'sectionInertia', 2), u: unitQ('sectionInertia') },
-    { id: 'i2', k: 'I₂', v: fmtAt(p.i2, 'sectionInertia', 2), u: unitQ('sectionInertia') },
+    { id: 'a', k: 'A', v: fmtBare(p.a, 'sectionArea', 2), u: unitQ('sectionArea') },
+    { id: 'iy', k: 'Iy', v: fmtBare(p.iy, 'sectionInertia', 2), u: unitQ('sectionInertia') },
+    { id: 'iz', k: 'Iz', v: fmtBare(p.iz, 'sectionInertia', 2), u: unitQ('sectionInertia') },
+    { id: 'iyz', k: 'Iyz', v: fmtBare(p.iyz, 'sectionInertia', 2), u: unitQ('sectionInertia') },
+    { id: 'i1', k: 'I₁', v: fmtBare(p.i1, 'sectionInertia', 2), u: unitQ('sectionInertia') },
+    { id: 'i2', k: 'I₂', v: fmtBare(p.i2, 'sectionInertia', 2), u: unitQ('sectionInertia') },
     { id: 'theta', k: 'θ', v: deg(p.thetaP), u: '°' },
-    { id: 'g', k: 'yG, zG', v: `${fmtFine(p.yc, 1)}, ${fmtFine(p.zc, 1)}`, u: fineUnit() },
-    { id: 'stop', k: t('drawn.sTop'), v: fmtAt(p.sTop, 'sectionModulus', 2), u: unitQ('sectionModulus') },
-    { id: 'sbot', k: t('drawn.sBot'), v: fmtAt(p.sBot, 'sectionModulus', 2), u: unitQ('sectionModulus') },
-    { id: 'sleft', k: t('drawn.sLeft'), v: fmtAt(p.sLeft, 'sectionModulus', 2), u: unitQ('sectionModulus') },
-    { id: 'sright', k: t('drawn.sRight'), v: fmtAt(p.sRight, 'sectionModulus', 2), u: unitQ('sectionModulus') },
-    { id: 'zy', k: 'Zy', v: fmtAt(p.zy, 'sectionModulus', 2), u: unitQ('sectionModulus'), note: p.zy == null ? t(p.composite ? 'drawn.noPlastic' : 'drawn.notComputed') : undefined },
-    { id: 'zz', k: 'Zz', v: fmtAt(p.zz, 'sectionModulus', 2), u: unitQ('sectionModulus'), note: p.zz == null ? t(p.composite ? 'drawn.noPlastic' : 'drawn.notComputed') : undefined },
-    { id: 'j', k: 'J', v: fmtAt(p.j, 'sectionInertia', 3), u: unitQ('sectionInertia'), note: p.jBasis === 'homogenised' ? t('drawn.jHomogenised') : p.pieces > 1 ? t('drawn.jSummed') : undefined },
-    { id: 'cw', k: 'Cw', v: p.cw == null ? '—' : String(+toWarping(p.cw).toPrecision(6)), u: warpingUnit(), note: p.cw == null ? t('drawn.noCw') : undefined },
-    { id: 'asy', k: 'As,y', v: fmtAt(p.shearAreas?.asY, 'sectionArea', 2), u: unitQ('sectionArea'), note: p.shearAreas ? undefined : t('drawn.noShear') },
-    { id: 'asz', k: 'As,z', v: fmtAt(p.shearAreas?.asZ, 'sectionArea', 2), u: unitQ('sectionArea'), note: p.shearAreas ? undefined : t('drawn.noShear') },
-    { id: 'sc', k: 'yS, zS', v: p.shearCentre ? `${fmtFine(p.shearCentre[0], 1)}, ${fmtFine(p.shearCentre[1], 1)}` : '—', u: fineUnit(), note: p.shearCentre ? undefined : t('drawn.noShear') },
-    { id: 'weight', k: t('drawn.weight'), v: fmtAt(p.massPerM == null ? null : (p.massPerM * 9.80665) / 1000, 'distributedLoad', 3), u: unitQ('distributedLoad') },
+    { id: 'g', k: 'yG, zG', v: `${at(p.yc)}, ${at(p.zc)}`, u: fineUnit() },
+    { id: 'stop', k: t('drawn.sTop'), v: fmtBare(p.sTop, 'sectionModulus', 2), u: unitQ('sectionModulus') },
+    { id: 'sbot', k: t('drawn.sBot'), v: fmtBare(p.sBot, 'sectionModulus', 2), u: unitQ('sectionModulus') },
+    { id: 'sleft', k: t('drawn.sLeft'), v: fmtBare(p.sLeft, 'sectionModulus', 2), u: unitQ('sectionModulus') },
+    { id: 'sright', k: t('drawn.sRight'), v: fmtBare(p.sRight, 'sectionModulus', 2), u: unitQ('sectionModulus') },
+    { id: 'zy', k: 'Zy', v: fmtBare(p.zy, 'sectionModulus', 2), u: unitQ('sectionModulus'), note: p.zy == null ? t(p.composite ? 'drawn.noPlastic' : 'drawn.notComputed') : undefined },
+    { id: 'zz', k: 'Zz', v: fmtBare(p.zz, 'sectionModulus', 2), u: unitQ('sectionModulus'), note: p.zz == null ? t(p.composite ? 'drawn.noPlastic' : 'drawn.notComputed') : undefined },
+    { id: 'j', k: 'J', v: fmtBare(p.j, 'sectionInertia', 3), u: unitQ('sectionInertia'), note: p.jBasis === 'homogenised' ? t('drawn.jHomogenised') : p.pieces > 1 ? t('drawn.jSummed') : undefined },
+    { id: 'cw', k: 'Cw', v: p.cw == null ? '—' : fmtWarping(p.cw), u: warpingUnit(), note: p.cw == null ? t('drawn.noCw') : undefined },
+    { id: 'asy', k: 'As,y', v: fmtBare(p.shearAreas?.asY, 'sectionArea', 2), u: unitQ('sectionArea'), note: p.shearAreas ? undefined : t('drawn.noShear') },
+    { id: 'asz', k: 'As,z', v: fmtBare(p.shearAreas?.asZ, 'sectionArea', 2), u: unitQ('sectionArea'), note: p.shearAreas ? undefined : t('drawn.noShear') },
+    { id: 'sc', k: 'yS, zS', v: p.shearCentre ? `${at(p.shearCentre[0])}, ${at(p.shearCentre[1])}` : '—', u: fineUnit(), note: p.shearCentre ? undefined : t('drawn.noShear') },
+    { id: 'weight', k: t('drawn.weight'), v: fmtBare(p.massPerM == null ? null : (p.massPerM * 9.80665) / 1000, 'distributedLoad', 3), u: unitQ('distributedLoad') },
     { id: 'mass', k: t('drawn.mass'), v: f(p.massPerM, 1, 1), u: 'kg/m', note: t('drawn.massNote') },
   ]);
 </script>
@@ -64,8 +65,8 @@
       <tbody>
         {#each p.parts as r (r.id)}
           <tr class:void={r.void}>
-            <td>{r.id}{r.void ? ' ○' : ''}</td><td>{fmtAt(r.a, 'sectionArea', 2)}</td><td>{fmtFine(r.yc, 1)}</td><td>{fmtFine(r.zc, 1)}</td>
-            <td>{fmtAt(r.iy, 'sectionInertia', 2)}</td><td>{fmtAt(r.iz, 'sectionInertia', 2)}</td><td>{r.n.toFixed(2)}</td>
+            <td>{r.id}{r.void ? ' ○' : ''}</td><td>{fmtBare(r.a, 'sectionArea', 2)}</td><td>{at(r.yc)}</td><td>{at(r.zc)}</td>
+            <td>{fmtBare(r.iy, 'sectionInertia', 2)}</td><td>{fmtBare(r.iz, 'sectionInertia', 2)}</td><td>{r.n.toFixed(2)}</td>
           </tr>
         {/each}
       </tbody>

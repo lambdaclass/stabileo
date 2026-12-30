@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fmtAt, unitQ } from '../../../lib/store/display-units.svelte';
+  import { fmtBare, unitQ } from '../../../lib/store/display-units.svelte';
   import UnitInput from '../../UnitInput.svelte';
   /**
    * Whether a section's members deform in shear, and with what areas: none (flexural only, as
@@ -37,7 +37,7 @@
     </select>
   </label>
   {#if mode === 'geometry' && geo}
-    <p class="sa-hint">{tp('shear.values', { y: fmtAt(geo.asY, 'sectionArea', 2), z: fmtAt(geo.asZ, 'sectionArea', 2), unit: unitQ('sectionArea') })}</p>
+    <p class="sa-hint">{tp('shear.values', { y: fmtBare(geo.asY, 'sectionArea', 2), z: fmtBare(geo.asZ, 'sectionArea', 2), unit: unitQ('sectionArea') })}</p>
   {:else if mode === 'declared' && section.shearAreas?.basis === 'declared'}
     <div class="sa-row">
       <label>A<sub>s,y</sub> <UnitInput value={section.shearAreas.asY} qty="sectionArea" onchange={(v) => setDeclared('asY', v)} /></label>

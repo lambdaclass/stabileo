@@ -27,6 +27,6 @@
         {#each WIND_REGIONS as r (r)}<option value={r}>{t(`loads.pk.wind.region.${r}`)}</option>{/each}
       </select></label>
     <label class="al-field"><span class="al-label">V</span>
-      <QuantityInput nullable bind:value={() => region === 'site' ? (v.V ?? null) : (speed ?? null), (n) => set({ V: n ?? undefined })} quantity="speed" min={0} disabled={region !== 'site'} testid="pk-wind-speed" wrap="al-unit-field" /></label>
+      <QuantityInput nullable bind:value={() => region === 'site' ? (v.V ?? null) : (speed ?? null), (n) => set({ V: n ?? undefined })} quantity="speed" min={0} disabled={region !== 'site'} shown={1} testid="pk-wind-speed" wrap="al-unit-field" /></label>
   {/snippet}
 </Wind716>

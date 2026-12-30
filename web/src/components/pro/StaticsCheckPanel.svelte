@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fmtAt, toQ, unitQ } from '../../lib/store/display-units.svelte';
+  import { fmtBare, toQ, unitQ } from '../../lib/store/display-units.svelte';
   import InfoTip from '../InfoTip.svelte';
   import { downloadResultText } from '../../lib/export/provenance-attach';
   /**
@@ -46,7 +46,7 @@
   const IDX = { fx: 0, fy: 1, fz: 2 } as const;
   const axisOf = (k: 'fx' | 'fy' | 'fz') => along(IDX[k]);
 
-  const fmt = (v: number, q: 'force' | 'moment' = 'force') => (Math.abs(v) < 5e-4 ? '0' : fmtAt(v, q, 2));
+  const fmt = (v: number, q: 'force' | 'moment' = 'force') => (Math.abs(v) < 5e-4 ? '0' : fmtBare(v, q, 2));
   const qOf = (c: string) => (c.startsWith('m') ? 'moment' as const : 'force' as const);
 </script>
 

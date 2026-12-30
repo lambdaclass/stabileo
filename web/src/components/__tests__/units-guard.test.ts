@@ -33,6 +33,7 @@ const EXCEPTIONS: Array<[file: string, has: string, why: string]> = [
   ['ColourScaleLegend.svelte', "const QTY", 'maps the engine\'s unit to a magnitude'],
   ['MaterialPresetSelector.svelte', 'isSI ?', 'the plain SI branch of a formatter'], ['MaterialPresetSelector.svelte', 'if (isSI)', 'the plain SI branch of a formatter'],
   ['viewport/ShellContourLegend.svelte', 'meta.unit', 'maps the engine\'s unit to a magnitude'], ['pro/section/ProfileDimensioned.svelte', 'tf {mm(', 'the flange\'s symbol, not tonnes'], ['pro/ProEditPanel.svelte', "'tf', 'tw'", 'the flange\'s symbol, not tonnes'],
+  ['advanced/SpectralCertificate.svelte', ".replace('kN', unitQ('force'))", 'the unit of the sentence, exchanged for the project\'s'],
   ['SectionShapeBuilder.svelte', 'displayUnit ===', 'the builder\'s own m/cm switch'],
   ['SectionShapeBuilder.svelte', '</button>', 'the builder\'s own m/cm switch'], ['pro/section/DrawnSectionEditor.svelte', '<option', 'the drawing\'s own unit'],
   ['pro/section/ProfileTableBrowser.svelte', '<span>mm</span>', 'the mill\'s catalogue'], ['pro/section/ProfileTableBrowser.svelte', 'const UNIT', 'the mill\'s catalogue'],
