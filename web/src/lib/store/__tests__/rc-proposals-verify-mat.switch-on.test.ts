@@ -16,9 +16,8 @@ const MAT: Partial<Record<SheetCode, Refusals>> = {
   'en1992-1-1': { [`${SHORT}: no alternative`]: lines(1, 2, 5, 8, 12, 14, 17), [`${HOOKS}: no alternative`]: lines(4, 9), [SHORT]: lines(11, 15), [HOOKS]: lines(13) },
   'bs-en1992-1-1': { [`${SHORT}: no alternative`]: lines(1, 2, 5, 8, 9, 12, 14, 17), [`${HOOKS}: no alternative`]: lines(4), [SHORT]: lines(11, 15), [HOOKS]: lines(13) },
   'ts500-2000': {
-    'rcSheets.ts500.u.al + rcSheets.ts500.v.rhoBal + rcSheets.ts500.v.rhoMax + rcSheets.v.everyCombo': lines(3),
     'rcSheets.v.lineEnvelope': lines(4, 13),
-    'rcSheets.ts500.v.rhoBal + rcSheets.ts500.v.rhoMax': lines(6),
+    'rcSheets.ts500.v.rhoBal + rcSheets.ts500.v.rhoMax': lines(3, 6),
   },
 };
 

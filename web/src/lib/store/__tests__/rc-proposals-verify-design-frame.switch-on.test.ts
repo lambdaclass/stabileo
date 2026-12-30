@@ -14,10 +14,6 @@ const FRAME: Partial<Record<SheetCode, () => Refusals>> = {
   // Every beam is 65 cm deep, and the sheets do not carry the side bars TS 500 asks past 60 (#2745).
   'ts500-2000': () => ({ 'rcSheets.ts500.v.skin: no alternative': buildSheetRows().line.map((l) => `line ${l.name}`) }),
   'nbr6118-2023': () => ({ 'rcSheets.v.everyCombo': lines(12, 13, 19, 20) }),
-  'ntc2018-concrete': () => ({
-    'rcSheets.ec2.v.xd + rcSheets.v.flexNeg.end + rcSheets.v.flexNeg.start': lines(1, 2),
-    'rcSheets.ec2.v.xd + rcSheets.v.flexNeg.end + rcSheets.v.flexNeg.span + rcSheets.v.flexNeg.start': lines(10, 11, 12),
-  }),
 };
 
 beforeAll(async () => { await wasmSolver.initSolver(); });

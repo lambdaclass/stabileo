@@ -69,8 +69,8 @@ export const lines = (...n: number[]) => n.map((k) => `line V${k}`);
 
 const FIT = 'rcSheets.v.lineFit', CRACK_FIT = 'rcSheets.ec2.v.crack + rcSheets.v.lineFit';
 const CUTOFF_FIT = 'rcSheets.ec2.v.crack + rcSheets.s.lineCutoff + rcSheets.v.lineFit';
-const CENTRAL = { [FIT]: lines(1), [CRACK_FIT]: lines(2, 6, 7) };
-const NATIONAL = { [FIT]: lines(1, 2), [CRACK_FIT]: lines(6), [CUTOFF_FIT]: lines(7) };
+const CENTRAL = { [CRACK_FIT]: lines(1, 2, 6, 7) };
+const NATIONAL = { [CRACK_FIT]: lines(1, 2, 6), [CUTOFF_FIT]: lines(7) };
 /**
  * Its lines of a 50 cm span and a 60 cm one: straight bars do not run through the step of the
  * soffit. One depth along the line verifies, except under TS 500, where 65 cm asks for the side
