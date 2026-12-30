@@ -1868,7 +1868,7 @@ const steelTr: Translations = {
   'steelSheet.unify.sets': 'Grupları göster',
   'steelSheet.bracing.other': 'Başka aralık ve burkulma boyları',
   'steelSheet.report.stale': 'Çelik tablosu güncel değil: raporun kontrollerini göstermesi için yeniden hesaplayın.',
-  'steelSheet.missing.firstOrderHint': 'Momentler doğrusal analizden gelir ve basınç onları büyütür: CIRSOC 301 ve AISC 360 ikinci mertebe moment ister. Bir P-Δ analizi bu çubukları doğrular.',
+  'steelSheet.missing.firstOrderHint': 'Momentler doğrusal analizden gelir ve basınç onları büyütür: çelik yönetmelikleri ikinci mertebe moment ister. Bir P-Δ analizi bu çubukları doğrular.',
   'steelSheet.missing.count': '{n} tanımlanmadı',
   'steelSheet.missing.badge': 'Eksik veri',
   'steelSheet.missing.firstOrderShort': 'İkinci mertebe ile doğrulanacak {n} çubuk',

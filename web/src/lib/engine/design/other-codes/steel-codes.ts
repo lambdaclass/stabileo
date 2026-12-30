@@ -310,6 +310,7 @@ function ec3OpenMember(ctx: MemberContext, p: OpenProps) {
 export const EC3: OtherCode = {
   id: 'ec3',
   family: 'steel',
+  amplifiesMember: true,
   labelKey: 'otherCodes.code.ec3',
   coverageKey: 'otherCodes.coverage.ec3',
   member(ctx) {

@@ -12238,6 +12238,7 @@ const id: Translations = {
   'otherCodes.check.aiscSlender': "tekan dengan elemen langsing (E7)",
   'otherCodes.check.aiscWebShear': "geser badan dengan Cv1 < 1 (G2)",
   'otherCodes.check.ec3Interaction': "interaksi gaya aksial dan lentur dengan faktor k (6.3.3)",
+  'otherCodes.refuse.firstOrderMoments': "efek orde kedua: analisisnya linear dan gaya tekan dapat memperbesar momennya lebih dari 10 %. Analisis P-Δ memperhitungkannya",
   'otherCodes.check.ec3ShearBending': "lentur dengan geser di atas 0,5·Vpl,Rd (6.2.8)",
   'otherCodes.check.ec3ShearBuckling': "tekuk geser badan (6.2.6(6))",
   'otherCodes.check.ec3LtbOpen': "tekuk torsi lateral pada profil T atau siku yang bentang tak terkekangnya berlanjut ke batang berikutnya (metode umum 6.3.4 menganalisis satu batang setiap kali)",

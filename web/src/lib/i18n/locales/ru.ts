@@ -12786,6 +12786,7 @@ const ru: Translations = {
   'otherCodes.check.aiscSlender': "сжатие с гибкими элементами (E7)",
   'otherCodes.check.aiscWebShear': "сдвиг стенки при Cv1 < 1 (G2)",
   'otherCodes.check.ec3Interaction': "взаимодействие продольной силы и изгиба с коэффициентами k (6.3.3)",
+  'otherCodes.refuse.firstOrderMoments': "эффекты второго порядка: расчёт линейный, и сжатие может увеличить его моменты более чем на 10 %. Расчёт P-Δ их учитывает",
   'otherCodes.check.ec3ShearBending': "изгиб со сдвигом выше 0.5·Vpl,Rd (6.2.8)",
   'otherCodes.check.ec3ShearBuckling': "потеря устойчивости стенки при сдвиге (6.2.6(6))",
   'otherCodes.check.ec3LtbOpen': "потеря устойчивости плоской формы изгиба тавра или уголка, нераскреплённый участок которого продолжается в соседний стержень (общий метод 6.3.4 рассматривает стержни по одному)",

@@ -1516,7 +1516,7 @@ const steelKo: Translations = {
   "steelSheet.unify.sets": "그룹 표시",
   "steelSheet.bracing.other": "다른 간격과 좌굴 길이",
   "steelSheet.report.stale": "강재 시트가 최신이 아닙니다: 보고서에 검토가 나오도록 다시 계산하십시오.",
-  "steelSheet.missing.firstOrderHint": "모멘트는 선형 해석에서 나온 것이며 압축이 이를 증폭합니다: CIRSOC 301과 AISC 360은 2차 모멘트를 요구합니다. P-Δ 해석으로 이 부재들을 확인할 수 있습니다.",
+  "steelSheet.missing.firstOrderHint": "모멘트는 선형 해석에서 나온 것이며 압축이 이를 증폭합니다: 강구조 기준은 2차 모멘트를 요구합니다. P-Δ 해석으로 이 부재들을 확인할 수 있습니다.",
   "steelSheet.missing.count": "미지정 {n}건",
   "steelSheet.missing.badge": "데이터 없음",
   "steelSheet.missing.firstOrderShort": "2차 모멘트로 확인이 필요한 부재 {n}개",

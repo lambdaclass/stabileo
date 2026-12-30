@@ -13059,6 +13059,7 @@ const zh: Translations = {
   "otherCodes.check.aiscSlender": "含细长板件的受压（E7）",
   "otherCodes.check.aiscWebShear": "Cv1 < 1 的腹板受剪（G2）",
   "otherCodes.check.ec3Interaction": "含 k 系数的轴力与弯矩相关作用（6.3.3）",
+  'otherCodes.refuse.firstOrderMoments': "二阶效应：当前为线性分析，轴压可能使其弯矩放大超过 10%。P-Δ 分析会计入这些效应",
   "otherCodes.check.ec3ShearBending": "剪力大于 0.5·Vpl,Rd 时的受弯（6.2.8）",
   "otherCodes.check.ec3ShearBuckling": "腹板剪切屈曲（6.2.6(6)）",
   "otherCodes.check.ec3LtbOpen": "T 形钢或角钢的侧向扭转屈曲，其无支撑段延续到相邻构件（6.3.4 一般方法逐根分析构件）",

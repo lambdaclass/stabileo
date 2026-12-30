@@ -12239,6 +12239,7 @@ const fr: Translations = {
   'otherCodes.check.aiscSlender': 'compression avec éléments élancés (E7)',
   'otherCodes.check.aiscWebShear': 'cisaillement de l\'âme avec Cv1 < 1 (G2)',
   'otherCodes.check.ec3Interaction': 'interaction effort normal et flexion avec facteurs k (6.3.3)',
+  'otherCodes.refuse.firstOrderMoments': "les effets du second ordre : l’analyse est linéaire et la compression peut amplifier ses moments de plus de 10 %. Une analyse P-Δ les inclut",
   'otherCodes.check.ec3ShearBending': 'flexion avec effort tranchant supérieur à 0.5·Vpl,Rd (6.2.8)',
   'otherCodes.check.ec3ShearBuckling': 'voilement de l\'âme par cisaillement (6.2.6(6))',
   'otherCodes.check.ec3LtbOpen': 'déversement d’un té ou d’une cornière dont le tronçon non maintenu se poursuit dans la barre voisine (la méthode générale 6.3.4 analyse une barre à la fois)',

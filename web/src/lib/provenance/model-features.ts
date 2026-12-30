@@ -5,6 +5,7 @@ import { systemPermitted } from '../codes/families/international-load-codes';
 import type { Sdc } from '../codes/asce7/seismic-systems';
 import { findDeadEntry, LEGACY_PARTITION_DEAD_ROW } from '../codes/cirsoc101/dead-loads';
 import { LOAD_AFFECTING_ROLES } from '../codes/roles';
+import { FAMILY_STACKS } from '../codes/families/stacks';
 import { FLANGE_LEVEL_TOLERANCE } from '../engine/design/beam-flange';
 import { memberRoll } from '../engine/local-axes-3d';
 import { classifyElement } from '../engine/codes/argentina/cirsoc201';
@@ -94,7 +95,7 @@ export const FEATURE_IDS = [
   'native:planar-nodal-vector', 'native:analysis-wire-unknown-fields', 'native:wasm-iterable-solver-tables',
   'native:duplicate-json-connector-keys', 'native:staged-unconsumed-tables', 'native:staged-unknown-fields',
   'native:duplicate-json-analysis-table-keys', 'native:wasm-iterable-load-fields', 'native:producer-wire-metadata',
-  GLOBAL_AXES_EVIDENCE, 'conflictingModelAliases', 'outOfPlaneNodalComponents', 'duplicateFixtureEndRelease',
+  GLOBAL_AXES_EVIDENCE, 'conflictingModelAliases', 'swaySteelOnLinearAnalysis', 'outOfPlaneNodalComponents', 'duplicateFixtureEndRelease',
   'plane2D', 'educationWorkspace', 'educationProfileOrGuide', 'space3D', 'members', 'massCarryingElements', 'sharedSectionMaterials', 'missingDerivedPlasticMaterial', 'invalidDeclaredPlasticStrength', 'cableMembers', 'contactElements', 'frameMembers', 'trussMembers', 'unrestrainedAxialTip', 'hinges', 'arcMembers', 'shearAreas', 'thermalAtRelease',
   'steelMembers', 'steelChannelMembers', 'steelIHMembers', 'steelCirsoc301', 'steelTensionWithoutConnection', 'steelDeclaredUnbracedLength', 'steelStaggeredOrUnboltedWebEnd', 'steelSolidRoundBars', 'steelPretensionDeclared', 'steelTubes', 'timberOrAluminiumMembers',
   'concreteMembers', 'concreteBarSchedule', 'seismicFrameAssessment', 'seismicSheetDesign', 'softStoreysMarked', 'fiberMembers', 'hognestadFiberMembers', 'cirsoc201', 'aci318', 'footings', 'strappedFootings', 'jointDesigns', 'rotatedConcreteJoint', 'ukConcreteDesign', 'defaultDesignCovers', 'specifiedBarDiameters', 'slabAxisPlacement', 'groundFacingMemberCover', 'highStrengthEc2Flexure',
@@ -203,7 +204,7 @@ interface FeatureSnapshotFields {
   regulations?: { roles?: Record<string, { adapterId?: string | null; settings?: Record<string, unknown>; state?: string; appliedAtRevision?: number | null } | undefined> };
   dynamics?: { timeHistory?: unknown; spectra?: unknown[] };
   massSource?: unknown;
-  analysis?: { selfWeight?: unknown[]; standaloneSelfWeight?: string };
+  analysis?: { selfWeight?: unknown[]; standaloneSelfWeight?: string; perCombination?: string };
   includeSelfWeight?: boolean;
   designData?: {
     stairs?: unknown[]; architecture?: { walls?: unknown[]; rooms?: unknown[] };
@@ -215,7 +216,8 @@ interface FeatureSnapshotFields {
     seismic?: unknown;
     designOptions?: { seismic?: boolean };
     rcSheets?: { code?: string; seismic?: boolean; adopted?: Record<string, unknown>; fixedPoints?: unknown; footingSetup?: Record<string, { position?: string; balance?: string } | undefined> };
-    foreignCodes?: { concrete?: string };
+    foreignCodes?: { concrete?: string; steel?: string };
+    steelSheets?: { code?: string };
     loadBasis?: OccupancyBasis & { resultsVersion?: unknown; seismic?: unknown; levels?: Array<{ elevation?: number; weightKN?: number }> }; covers?: unknown; site?: { phases?: unknown[] };
     specialFloors?: { systems?: Record<string, { ribbed?: { spacingX?: number; spacingY?: number } } | undefined> };
   };
@@ -849,6 +851,15 @@ function finiteNonzero(net: bigint | undefined): boolean {
   return net !== undefined && net !== 0n && (net < 0n ? -net : net) < FACTOR_OVERFLOW;
 }
 
+/** Whether the steel is read by EN 1993-1-1, IS 800, the Código Estructural or NTC 2018, the codes that did not hold a check on first-order moments. */
+const HELD_LATE = new Set(['en1993-1-1', 'eurocode3', 'is800-2007', 'ce2021-steel', 'ntc2018-steel', 'ec3', 'ec3-uk']);
+const HELD_LATE_BASIS = new Set(['en1990', 'en1990-uk', FAMILY_STACKS.india.basis]);
+function readsFirstOrderSteel(s: FeatureSnapshot): boolean {
+  const roles = s.regulations?.roles ?? {};
+  const code = s.designData?.steelSheets?.code ?? s.designData?.foreignCodes?.steel ?? roles.steel?.adapterId;
+  return code ? HELD_LATE.has(code) : HELD_LATE_BASIS.has(roles.basis?.adapterId ?? '');
+}
+
 /** The features of one saved model. */
 export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set<FeatureId> {
   const f = new Set<FeatureId>();
@@ -1231,6 +1242,7 @@ export function modelFeatures(s: FeatureSnapshot, ctx: FeatureContext = {}): Set
   if (globalAxes() && cases.some(c => c.axisNamed === true)) f.add(GLOBAL_AXES_EVIDENCE);
   if (cases.some((c) => c.alternatives?.startsWith('move:'))) f.add('movingLoads');
   if (s.includeSelfWeight || s.analysis?.selfWeight?.length) f.add('selfWeight');
+  if (f.has('steelMembers') && s.analysis?.perCombination !== 'pdelta' && readsFirstOrderSteel(s)) f.add('swaySteelOnLinearAnalysis');
   addSelfWeightFeatures(s, materials, cases, f);
   if (s.analysis?.standaloneSelfWeight === 'gravity' && s.includeSelfWeight !== true &&
       (elements.length || quads.length || values(s.plates).length)) {
