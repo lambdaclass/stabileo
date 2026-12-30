@@ -1,5 +1,5 @@
 /** The elements with a design of their own beside the members' (special floors, particular elements, fire, post-tensioning, stairs), each with its check rows, as the report, the sheets and the assistant read them. */
-import { headChecks, matChecks, pileChecks, specialPanels, type SpecialTypology } from './special-floors';
+import { headChecks, matChecks, pileChecks, specialPanels, type SpecialPanel, type SpecialTypology } from './special-floors';
 import { ptPanels, stairChecks } from './stairs-pt';
 import { fireChecks } from './fire';
 import { corbelChecks, couplingChecks, openingChecks, specialElements } from './special-elements';
@@ -12,12 +12,17 @@ import type { MemoriaElement } from '../report/memoria/types';
 type Tr = (key: string, params?: Record<string, string | number>) => string;
 type N2 = (v: number) => string;
 
-export function panelElements(tr: Tr, n2: N2, only: readonly SpecialTypology[] = ['waffle', 'hollowCore', 'composite']): MemoriaElement[] {
-  return specialPanels().filter((p) => only.includes(p.typology)).map((p) => ({ id: `sp-${p.key}`, family: 'slab', name: `${p.name} (${tr(`physical.typ.${p.typology}`)})`, data: [[tr('memo.el.span'), `${n2(p.reading.span)} m (${p.reading.dir})`]], rows: p.rows, notes: [] }));
+export function panelElements(tr: Tr, n2: N2, only: readonly SpecialTypology[] = ['waffle', 'hollowCore', 'composite'], panels: readonly SpecialPanel[] = specialPanels()): MemoriaElement[] {
+  return panels.filter((p) => only.includes(p.typology)).map((p) => ({ id: `sp-${p.key}`, family: 'slab', name: `${p.name} (${tr(`physical.typ.${p.typology}`)})`, data: [[tr('memo.el.span'), `${n2(p.reading.span)} m (${p.reading.dir})`]], rows: p.rows, notes: [] }));
 }
 
 export function floorElements(tr: Tr, n2: N2): MemoriaElement[] {
-  const elements: MemoriaElement[] = [...panelElements(tr, n2)];
+  return [...panelElements(tr, n2), ...underFloorElements(tr)];
+}
+
+/** The floors' elements that are no slab panel: the column heads, the mat and the pile groups. */
+export function underFloorElements(tr: Tr): MemoriaElement[] {
+  const elements: MemoriaElement[] = [];
   for (const h of headChecks()) elements.push({ id: `hd-${h.nodeId}`, family: 'slab', name: `${tr('memo.el.node')} ${h.nodeId} — ${tr('memo.el.head')}`, data: [], rows: h.rows, notes: [] });
   const mt = matChecks();
   if (mt) elements.push({ id: 'mat', family: 'footing', name: tr('memo.el.mat'), data: [[tr('memo.el.nodes'), String(mt.nodes)]], rows: mt.rows, notes: [] });

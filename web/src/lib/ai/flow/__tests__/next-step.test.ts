@@ -70,6 +70,7 @@ describe('what a review leaves to do', () => {
   });
   it('knows when something was left unread and what is oversized', () => {
     expect(reviewFacts(review([[UNREAD.concrete, 'pending']])).partial).toBe(true);
+    expect(reviewFacts(review([[UNREAD.sheets, 'pending']])).partial).toBe(true);
     expect(reviewFacts(review([['steel-light', 'info'], ['concrete-light', 'info']])).light).toEqual({ steel: true, concrete: true });
   });
 });

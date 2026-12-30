@@ -6,17 +6,20 @@
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as wasmSolver from '../../engine/wasm-solver';
-import { buildSheetRows } from '../rc-sheets.svelte';
+import { buildSheetRows, type SheetRows } from '../rc-sheets.svelte';
 import { bentPoints, local, solvedExample } from './rc-rebar-3d-fixture';
 import { sheetBars3d, sheetGhosts3d } from '../rc-rebar-3d.svelte';
 import { t } from '../../i18n';
 
-beforeAll(async () => { await wasmSolver.initSolver(); });
-
 describe('the building between party walls in the sheets', () => {
-  it('has its twelve flights as stairs of the risers they declare, each between its landings and verified, and its core walls', async () => {
+  let rows: SheetRows;
+  beforeAll(async () => {
+    await wasmSolver.initSolver();
     await solvedExample('pro-rc-party-wall');
-    const rows = buildSheetRows();
+    rows = buildSheetRows();
+  }, 900_000);
+
+  it('has its twelve flights as stairs of the risers they declare, each between its landings and verified, and its core walls', () => {
     const stairs = rows.stair;
     expect(stairs).toHaveLength(12);
     for (const s of stairs) {
@@ -40,5 +43,37 @@ describe('the building between party walls in the sheets', () => {
       return d > 1e-3 ? [`${b.element} ${b.kind} ${d.toFixed(3)} m out`] : [];
     }));
     expect(out.slice(0, 5), 'every stair bar inside its stair\'s concrete').toEqual([]);
-  }, 900_000);
+  });
+
+  it('draws every bar inside the concrete, its columns flush with the slabs\' edges and its lift wall on the party line', () => {
+    const ghosts = sheetGhosts3d(rows), bars = sheetBars3d(rows);
+    const outBy = (g: (typeof ghosts)[number], p: readonly [number, number, number], under = 0) => {
+      const q = local(g.frame, [...p]);
+      return Math.max(...[0, 1, 2].map((i) => Math.max(g.from[i]! - (i === 2 ? under : 0) - q[i]!, q[i]! - g.to[i]!)));
+    };
+    const slab = Math.max(...rows.slab.map((r) => r.h)), walls = ghosts.filter((g) => g.family === 'wall');
+    const out = new Map<string, number>();
+    let points = 0;
+    for (const b of bars) for (const p of bentPoints(b)) {
+      points++;
+      if (ghosts.some((g) => outBy(g, p) <= 5e-3)) continue;
+      // The floor under a wall that stands on its edge is the joint of the two.
+      if (b.family === 'slab' && walls.some((g) => outBy(g, p, slab) <= 5e-3)) continue;
+      out.set(`${b.element} ${b.kind}`, (out.get(`${b.element} ${b.kind}`) ?? 0) + 1);
+    }
+    expect(points).toBeGreaterThan(50_000);
+    expect([...out]).toEqual([]);
+    const plan = (r: { demand: { bounds?: { x0: number; x1: number; y0: number; y1: number } } }) => r.demand.bounds!;
+    const x0 = Math.min(...rows.slab.map((r) => plan(r).x0)), x1 = Math.max(...rows.slab.map((r) => plan(r).x1));
+    const columns = ghosts.filter((g) => g.family === 'column').map((g) => {
+      const half = [0, 1].map((i) => (Math.abs(g.frame.x[i]!) * (g.to[0] - g.from[0]) + Math.abs(g.frame.y[i]!) * (g.to[1] - g.from[1])) / 2);
+      return [g.frame.o[0] - half[0]!, g.frame.o[0] + half[0]!] as const;
+    });
+    expect(columns.length).toBeGreaterThan(0);
+    for (const [a, b] of columns) { expect(a).toBeGreaterThanOrEqual(x0 - 1e-6); expect(b).toBeLessThanOrEqual(x1 + 1e-6); }
+    expect(columns.some(([a]) => Math.abs(a - x0) < 1e-6)).toBe(true);
+    const lift = rows.wall.filter((w) => Math.abs(w.demand.plan!.x1 - w.demand.plan!.x2) < 1e-6 && w.demand.plan!.x1 < x0 + 0.2);
+    expect(lift.length).toBeGreaterThan(6);
+    expect(new Set(lift.map((w) => (w.demand.plan!.x1 - w.thickness / 2 - x0).toFixed(6)))).toEqual(new Set(['0.000000']));
+  });
 });

@@ -1,8 +1,9 @@
 import { beamCapacityShear, columnCapacityShear, detailedColumnConfinement, hoopSpacingFor, probableColumnMoments } from '../engine/design/seismic/capacity';
 import { evaluateBeamSections } from '../engine/codes/argentina/cirsoc201-beam-kernel';
+import { extentOf } from './support-end';
 import { sectionQuery } from './beam-section-query';
 import { faceLayout, groupsArea } from './bars';
-import { shearSqrtFc } from '../engine/codes/argentina/cirsoc201-basis';
+import { minFlexuralSteelCm2, shearSqrtFc } from '../engine/codes/argentina/cirsoc201-basis';
 import type { Fmt } from './format';
 import { layoutDias } from './column-layout';
 import { BEAM_BAR_RANGE, check, inRange, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type ColumnAdopted, type Step } from './types';
@@ -25,7 +26,45 @@ export function seismicBeamDiameters(list: readonly number[], floor: number): nu
   return own.length ? [...list.filter((d) => !inRange(d, BEAM_BAR_RANGE)), ...own].sort((p, q) => p - q) : [...list];
 }
 
+interface JointBeam { h: number; ends?: { start: SeismicEnd; end: SeismicEnd }; line?: { index: number; spans: number } }
+
+/** The least side along the beam of the columns it continues past, m; Infinity where it passes none. */
+export function throughColumn(d: Pick<JointBeam, 'ends' | 'line'>): number {
+  const at = d.line, past = { start: !!at && at.index > 0, end: !!at && at.index < at.spans - 1 };
+  return Math.min(Infinity, ...(['start', 'end'] as const).flatMap((k) => { const e = d.ends?.[k]; return past[k] && e?.kind === 'column' && e.half > 0 ? [2 * e.half] : []; }));
+}
+
+/** §18.8.2.3(a), (b): the joint's depth in diameters of the bars through it, 20 for Grade 420 and 26 above it. */
+export const jointDiameters = (fy: number): number => (fy > 420 + 1e-9 ? 26 : 20);
+
+/** The bars that fit through the columns their beams continue past, or the thinnest beam bar where none does. */
+export function jointBars(list: readonly number[], beams: ReadonlyArray<Pick<JointBeam, 'ends' | 'line'>>, fy: number): number[] {
+  const most = Math.min(Infinity, ...beams.map(throughColumn)) * 1000 / jointDiameters(fy), beam = list.filter((x) => inRange(x, BEAM_BAR_RANGE));
+  if (beam.every((x) => x <= most + 1e-9)) return [...list];
+  const least = Math.min(...beam);
+  return list.filter((x) => x <= Math.max(most, least) + 1e-9);
+}
+
+/** §18.8.2.3: the column's side along the beam against the bars through it and half the beam's depth; the end nearest to it or furthest under, m. */
+export function jointDepth(d: JointBeam, thickest: number, fy: number): { has: number; need: number; text: string } | null {
+  const through = throughColumn(d), times = jointDiameters(fy);
+  const sides = (['start', 'end'] as const).flatMap((k) => { const e = d.ends?.[k]; return e?.kind === 'column' && e.half > 0 ? [2 * e.half] : []; });
+  const list = [
+    ...(Number.isFinite(through) ? [{ has: through, need: times * thickest / 1000, text: `${times}·db` }] : []),
+    ...(sides.length ? [{ has: Math.min(...sides), need: d.h / 2, text: 'h/2' }] : []),
+  ];
+  return list.length ? list.reduce((w, x) => (x.need / x.has > w.need / w.has ? x : w)) : null;
+}
+
 interface BeamSide { top: BarGroup[]; bottom: BarGroup[] }
+
+/** §18.6.3.1: the steel of §9.6.1.2 in both faces all along the beam, §9.6.1.3 aside; the section and face nearest to it or furthest under, cm². */
+function continuousSteel(d: SeismicSection, c: SeismicMaterial, stirrupDia: number, sections: BeamSide[]) {
+  return sections.flatMap((s) => (['bottom', 'top'] as const).map((face) => {
+    const depth = d.h - faceLayout(s[face], d.b, c.cover, stirrupDia).centroidFromFace;
+    return { face, has: groupsArea(s[face]), need: minFlexuralSteelCm2(c.mat.fc, c.mat.fy, d.b, depth) };
+  })).reduce((w, x) => (x.has - x.need < w.has - w.need ? x : w));
+}
 
 type SeismicSection = { b: number; h: number; flange?: { bf: number; hf: number } };
 type SeismicMaterial = { mat: { fc: number; fy: number }; cover: number };
@@ -52,7 +91,9 @@ export function faceRule(d: SeismicSection, c: SeismicMaterial, stirrupDia: numb
       if (available > 0 && target > available) more[face] = Math.max(more[face], groupsArea(section[face]) * (target / available - 1));
     }
   }
-  return { maxEnd, minAny, quarterOk: minAny >= 0.25 * maxEnd && maxEnd > 0, halfOk, more };
+  const least = continuousSteel(d, c, stirrupDia, sections);
+  more[least.face] = Math.max(more[least.face], least.need - least.has);
+  return { least, maxEnd, minAny, quarterOk: minAny >= 0.25 * maxEnd && maxEnd > 0, halfOk, more };
 }
 
 /** Gravity shear at the ends: the largest of the combinations with no earthquake case; NaN, failing the Ve check, when every combination has one. */
@@ -61,7 +102,7 @@ function gravityShear(combos: Array<{ seismic?: boolean; v: number }>): number {
   return g.length ? Math.max(...g.map((k) => k.v)) : NaN;
 }
 
-type SeismicEnd = { kind: string; half: number };
+type SeismicEnd = { kind: string; half: number; outer?: number };
 type SeismicPost = { b: number; h: number };
 
 /**
@@ -74,7 +115,7 @@ export function beamDimensionLimits(d: { b: number; h: number; ends?: { start: S
   const widest = (['start', 'end'] as const).flatMap((k) => {
     const end = d.ends?.[k], post = d.posts?.[k];
     if (end?.kind !== 'column' || !post || !(end.half > 0)) return [];
-    const c1 = 2 * end.half, c2 = Math.abs(post.b - c1) <= Math.abs(post.h - c1) ? post.h : post.b;
+    const c1 = extentOf(end), c2 = Math.abs(post.b - c1) <= Math.abs(post.h - c1) ? post.h : post.b;
     return [c2 + 2 * Math.min(c2, 0.75 * c1)];
   });
   const bMin = Math.min(0.3 * d.h, 0.25), bMax = widest.length ? Math.min(...widest) : Infinity;
@@ -82,7 +123,7 @@ export function beamDimensionLimits(d: { b: number; h: number; ends?: { start: S
 }
 
 export function beamSeismic(
-  d: SeismicSection & { length: number; faces?: { start: number; end: number }; combos: Array<{ seismic?: boolean; v: number }>; vu: { value: number }; gravityShear?: number; ends?: { start: SeismicEnd; end: SeismicEnd }; posts?: { start?: SeismicPost; end?: SeismicPost }; coupling?: true },
+  d: SeismicSection & Pick<JointBeam, 'line'> & { length: number; faces?: { start: number; end: number }; combos: Array<{ seismic?: boolean; v: number }>; vu: { value: number }; gravityShear?: number; ends?: { start: SeismicEnd; end: SeismicEnd }; posts?: { start?: SeismicPost; end?: SeismicPost }; coupling?: true },
   c: { mat: { fc: number; fy: number }; cover: number; overstrength: number },
   a: BeamAdopted, at: (s: 'start' | 'span' | 'end') => BeamSide, fmt: Fmt,
 ): { checks: CheckLine[]; steps: Step[]; sZone: number; ve: number; vg: number; ln: number; veCapped: boolean; more: { top: number; bottom: number } } {
@@ -106,8 +147,10 @@ export function beamSeismic(
   const sVe = Number.isNaN(cap.ve) ? undefined : hoopSpacingFor(cap.ve, cap.vcZero, d.b, dEff, c.mat.fc, c.mat.fy, sd, a.stirrups.legs);
   const veCapped = cap.ve / 0.75 - (cap.vcZero ? 0 : 0.17 * shearSqrtFc(c.mat.fc) * d.b * dEff * 1000) > 0.66 * Math.sqrt(c.mat.fc) * d.b * dEff * 1000;
   const sZone = Math.min(cap.hoops.spacing, sVe ?? cap.hoops.spacing);
-  const { maxEnd, minAny, quarterOk, halfOk, more } = faceRule(d, c, sd, S, M, E);
+  const { least, maxEnd, minAny, quarterOk, halfOk, more } = faceRule(d, c, sd, S, M, E);
   const rho = Math.max(...[S, M, E].flatMap((x) => [area(x.top), area(x.bottom)])) * 1e-4 / (d.b * dEff);
+  const rhoMax = c.mat.fy > 420 + 1e-9 ? 0.02 : 0.025;
+  const joint = jointDepth(d, Math.max(0, ...[S, E].flatMap((x) => [...x.top, ...x.bottom]).filter((g) => g.count > 0).map((g) => g.dia)), c.mat.fy);
   const dims = beamDimensionLimits(d, ln, dEff);
   const cm = (v: number) => `${fmt(v * 100, 0)} cm`;
   return {
@@ -118,7 +161,9 @@ export function beamSeismic(
       check('rcSheets.v.seisBeamHoops', a.stirrups.spacing <= sZone + 1e-6, { clause: '§18.6.4.4', demand: `${fmt(a.stirrups.spacing * 100, 1)} cm`, capacity: `≤ ${fmt(sZone * 100, 1)} cm (2h = ${fmt(2 * d.h * 100, 0)} cm)` }),
       check('rcSheets.v.seisBeamHalf', halfOk, { clause: '§18.6.3.2' }),
       check('rcSheets.v.seisBeamQuarter', quarterOk, { clause: '§18.6.3.2', demand: `${fmt(minAny)} kN·m`, capacity: `≥ ${fmt(0.25 * maxEnd)} kN·m` }),
-      check('rcSheets.v.seisBeamRho', rho <= 0.025 + 1e-9, { clause: '§18.6.3.1', demand: `${fmt(rho * 100, 2)} %`, capacity: '≤ 2.5 %' }),
+      check('rcSheets.e060.v.continuous', least.has >= least.need * (1 - 1e-3) - 1e-6, { clause: '§18.6.3.1', demand: `${least.face === 'bottom' ? '↓' : '↑'} ${fmt(least.has)} cm²`, capacity: `≥ ${fmt(least.need)} cm² (§9.6.1.2)`, ratio: ratioOf(least.need, least.has) }),
+      check('rcSheets.v.seisBeamRho', rho <= rhoMax + 1e-9, { clause: '§18.6.3.1', demand: `${fmt(rho * 100, 2)} %`, capacity: `≤ ${fmt(rhoMax * 100, 1)} %` }),
+      ...(joint ? [check('rcSheets.v.seisJointDepth', joint.has >= joint.need - 1e-9, { clause: '§18.8.2.3', demand: `${joint.text} = ${cm(joint.need)}`, capacity: cm(joint.has), ratio: ratioOf(joint.need, joint.has) })] : []),
       ...(d.coupling ? [] : [check('rcSheets.v.seisBeamDims', dims.ok, { clause: '§18.6.2.1', demand: `ln = ${fmt(ln)} m · bw = ${cm(d.b)}`, capacity: `ln ≥ 4d = ${fmt(4 * dEff)} m · ${cm(dims.bMin)} ≤ bw${Number.isFinite(dims.bMax) ? ` ≤ c2 + 2·min(c2; 0,75c1) = ${cm(dims.bMax)}` : ''}` })]),
     ],
     steps: [

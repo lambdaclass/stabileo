@@ -15,7 +15,7 @@
   let { children }: { children: Snippet } = $props();
   const appNotices = $derived.by((): ResultNotice[] => {
     const out: ResultNotice[] = [];
-    const failing = uiStore.appMode === 'pro' && uiStore.isMobile && !uiStore.viewerMode ? failingNow() ?? [] : [], n = failing.reduce((s, c) => s + c.fail, 0);
+    const failing = uiStore.appMode === 'pro' && uiStore.isMobile && !uiStore.viewerMode ? failingNow()?.chips ?? [] : [], n = failing.reduce((s, c) => s + c.fail, 0);
     if (n) out.push({ kind: 'failing', level: 'warning', details: [], summary: tpn('rcSheets.countFailing', n), key: `failing:${failing.map((c) => `${c.source}.${c.tab}.${c.fail}`).join()}` });
     if (recheckBanner.text && !boardCovered()) out.push({ kind: 'outdated', level: recheckBanner.alert ? 'blocking' : 'warning', details: [], ...(recheckBanner.solved ? { summary: t('recheck.bannerDetails'), label: t('recheck.bannerDetails') } : {}), key: `${recheckBanner.alert ? 'advisory' : 'stale'}:${recheckBanner.project}:${recheckBanner.text}` });
     if (!deskUi.open && !rebarWorkspace.open && underAudit([...modelAuditFeatures(modelStore.model), ...(verificationStore.concrete.length ? ['rc-design' as const] : [])])) out.push({ kind: 'underReview', level: 'info', details: [] });
