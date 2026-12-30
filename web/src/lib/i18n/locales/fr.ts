@@ -12084,6 +12084,7 @@ const fr: Translations = {
   "ai.app.running": "Un instant, je m’en occupe.",
   "ai.app.failed": "Impossible de terminer : {name}",
   "ai.app.done": "Fait : {list}",
+  "ai.app.outOfRounds": "Cette demande a atteint le nombre maximal de tours d’étapes avant que l’IA ne résume les derniers résultats. Ne les tenez pas pour vérifiés : demandez le résumé dans un nouveau message.",
   "ai.edit.links": "Liaisons",
   "ai.edit.projectOnly": "Données du projet mises à jour",
   "ai.edit.fixedBases": "Pieds encastrés là où le poteau avait deux appuis : {n}",

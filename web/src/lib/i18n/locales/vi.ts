@@ -12029,6 +12029,7 @@ const vi: Translations = {
   "ai.app.running": "Chờ một chút, tôi làm ngay.",
   "ai.app.failed": "Không hoàn tất được: {name}",
   "ai.app.done": "Đã xong: {list}",
+  "ai.app.outOfRounds": "Yêu cầu này đã đạt số vòng bước tối đa trước khi AI tóm tắt các kết quả cuối. Đừng coi chúng là đã kiểm tra: hãy yêu cầu bản tóm tắt trong tin nhắn mới.",
   "ai.edit.links": "Liên kết",
   "ai.edit.projectOnly": "Đã cập nhật dữ liệu dự án",
   "ai.edit.fixedBases": "Chân cột ngàm tại nơi cột có hai gối: {n}",

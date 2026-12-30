@@ -12687,6 +12687,7 @@ const it: Translations = {
   "ai.app.running": "Un momento, lo faccio.",
   "ai.app.failed": "Impossibile completare: {name}",
   "ai.app.done": "Fatto: {list}",
+  "ai.app.outOfRounds": "Questa richiesta ha raggiunto il numero massimo di giri di passi prima che l’IA riassumesse gli ultimi risultati. Non considerarli verificati: chiedi il riepilogo in un nuovo messaggio.",
   "ai.edit.links": "Collegamenti",
   "ai.edit.projectOnly": "Dati del progetto aggiornati",
   "ai.edit.fixedBases": "Basi incastrate dove il pilastro aveva due vincoli: {n}",

@@ -13130,6 +13130,7 @@ const es: Record<string, string> = {
   "ai.app.running": "Un momento, lo hago.",
   "ai.app.failed": "No se pudo completar: {name}",
   "ai.app.done": "Hecho: {list}",
+  "ai.app.outOfRounds": "Este pedido llegó al máximo de rondas de pasos antes de que la IA resumiera los últimos resultados. No los des por verificados: pedí el resumen en un mensaje nuevo.",
   "ai.edit.links": "Vínculos",
   "ai.edit.projectOnly": "Datos del proyecto actualizados",
   "ai.edit.fixedBases": "Bases empotradas donde la columna tenía dos apoyos: {n}",

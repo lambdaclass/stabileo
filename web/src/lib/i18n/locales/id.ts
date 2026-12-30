@@ -12131,6 +12131,7 @@ const id: Translations = {
   "ai.app.running": "Sebentar, saya kerjakan.",
   "ai.app.failed": "Tidak dapat diselesaikan: {name}",
   "ai.app.done": "Selesai: {list}",
+  "ai.app.outOfRounds": "Permintaan ini mencapai jumlah putaran langkah maksimum sebelum AI merangkum hasil terakhir. Jangan anggap hasil itu sudah diperiksa: minta rangkumannya dalam pesan baru.",
   "ai.edit.links": "Kekangan",
   "ai.edit.projectOnly": "Data proyek diperbarui",
   "ai.edit.fixedBases": "Dasar jepit di tempat kolom memiliki dua tumpuan: {n}",
