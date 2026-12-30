@@ -183,7 +183,7 @@ function trackOf(inp: ElevationInput, bar: DrawnBar): { track: LTrack; lo: numbe
   const below = bar.kind !== 'bent' && bar.face === 'bottom';
   const flip = (q: LText): LText => (below ? { ...q, y: q.size - q.y } : q);
   const lab = flip(label), bub = bubble && below ? { ...bubble, y: -bubble.y } : bubble;
-  const ds = below ? dims.map((d) => ({ ...d, y: -d.y, text: flip(d.text) })) : dims;
+  const ds = below ? dims.map((d) => ({ ...d, y: -d.y, text: { ...d.text, y: d.text.y - 2 * d.y } })) : dims;
   const boxes = [textBox(lab), ...(bub ? [bubbleBox(bub)] : []), ...ds.map((d) => textBox(d.text)), ...legs.map(textBox)];
   const ys = [...boxes.flatMap((b) => [b.y0, b.y1]), ...hooks, ...ds.map((d) => d.y), ...(shape ?? []).map((q) => q[1])];
   const xs = [x0, x1, x0 + back[0], x1 + back[1], ...boxes.flatMap((b) => [b.x0, b.x1])];
