@@ -11,7 +11,7 @@ import { wallTieListCheck, wallTieRule } from './wall-detail';
 import { wallAspect, wallSeismic, type WallSeismic } from './wall-seismic';
 import { barArea, roundDown } from './bars';
 import type { Fmt } from './format';
-import { allowedTie, check, ratioOf, type TransverseList, type CheckLine, type ComboTable, type Materials, type RowStatus, type Step, type StepGroup, type WallAdopted, isGenerous } from './types';
+import { allowedTie, check, ratioOf, type TransverseList, type CheckLine, type ComboTable, type Materials, type RowStatus, type Step, type StepGroup, type WallAdopted, type ForceState, isGenerous } from './types';
 import { critOf, type Criteria } from './criteria';
 import { WALL_MESH_CHECK } from './wall-mesh-notice';
 
@@ -22,7 +22,7 @@ const EDITION = '2025' as const;
  * moments per metre on the vertical and the horizontal bars; and the base's signed resultant in
  * global axes about the plan origin (`CutForces`), which a pier sums.
  */
-export interface WallComboForces { combo: string; pu: number; mu: number; vu: number; muV: number; muH: number; global?: import('./piers').CutForces }
+export interface WallComboForces { combo: string; seismic?: boolean; pu: number; mu: number; vu: number; muV: number; muH: number; global?: import('./piers').CutForces }
 
 export interface WallDemand {
   memberKeys?: readonly string[];
@@ -69,6 +69,8 @@ export interface WallContext extends TransverseList {
   belowSpecial?: boolean;
   /** The height of the whole wall this storey belongs to, m; absent, the storey's own. */
   wallHeight?: number;
+  /** Where this storey stands in the whole wall (E.060 21.9.5.3). */
+  place?: import('./e060-seismic/wall').WallPlace;
   /** A wall of a pier: its in-plane axial force and bending are the pier's, and `boundary` the least end bars the pier asks of it. */
   pier?: { boundary?: { count: number; diameter: number } };
 }
@@ -126,6 +128,7 @@ interface Eval {
   rhoL: number; rhoT: number; rhoLMin: number; rhoTMin: number;
   sMaxV: number; sMaxH: number; shearSteel: boolean;
   phiVn: number[];
+  strips: Array<ForceState | undefined>;
 }
 
 function evaluate(d: WallDemand, c: WallContext, a: WallAdopted): Eval {
@@ -147,6 +150,7 @@ function evaluate(d: WallDemand, c: WallContext, a: WallAdopted): Eval {
     pmOk: inPlane.map((x) => x?.ok ?? true), outVOk: outOf.map((xs) => xs.every((x) => horizontal(x) || x.ok)), outHOk: outOf.map((xs) => xs.every((x) => !horizontal(x) || x.ok)), shearOk: sh.map((x) => x.ok),
     rhoL, rhoT, rhoLMin: min.rhoL, rhoTMin: min.rhoT, sMaxV, sMaxH, shearSteel,
     phiVn: sh.map((x) => x.phiVn),
+    strips: outOf.map((xs) => { const v = xs.find((x) => x.strip); return v ? { n: v.strip!.n, mx: v.strip!.m, my: 0, ratio: v.utilization } : undefined; }),
   };
 }
 
@@ -227,7 +231,7 @@ export function wallRow(d: WallDemand, c: WallContext, adopted: WallAdopted | un
     headers: ['Pu', 'Mu', 'Vu', 'Mv', 'Mh'],
     rows: d.combos.map((k, i) => {
       const ratio = Math.max(ev.pm[i] ?? 0, ev.shear[i] ?? 0, ev.out[i] ?? 0);
-      return { combo: k.combo, values: [fmt(k.pu, 1), fmt(k.mu, 1), fmt(k.vu, 1), fmt(k.muV, 1), fmt(k.muH, 1)], ratio, ok: ev.pmOk[i]! && ev.shearOk[i]! && ev.outVOk[i]! && ev.outHOk[i]!, ...(c.pier ? {} : { state: { n: k.pu, mx: 0, my: Math.abs(k.mu), ratio: ev.pm[i] ?? 0 } }) };
+      return { combo: k.combo, values: [fmt(k.pu, 1), fmt(k.mu, 1), fmt(k.vu, 1), fmt(k.muV, 1), fmt(k.muH, 1)], ratio, ok: ev.pmOk[i]! && ev.shearOk[i]! && ev.outVOk[i]! && ev.outHOk[i]!, ...(ev.strips[i] ? { strip: ev.strips[i] } : {}), ...(c.pier ? {} : { state: { n: k.pu, mx: 0, my: Math.abs(k.mu), ratio: ev.pm[i] ?? 0 } }) };
     }),
   };
   const boundaryLabel = ad.boundary && ad.boundary.count > 0 ? `${ad.boundary.count} Ø${ad.boundary.diameter}` : '—';

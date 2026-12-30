@@ -14,11 +14,15 @@
     runSeismicChecks, seismicSettings, seismicState,
   } from '../../../../lib/store/seismic-design.svelte';
   import { SEISMIC_CATEGORIES, type SoftKind } from '../../../../lib/model/seismic-design';
+  import { sheetCode } from '../../../../lib/store/rc-sheets.svelte';
+  import { E060_JOINT } from '../../../../lib/rc-sheets/e060-seismic/rules';
   import SeismicRolesPlan from './SeismicRolesPlan.svelte';
 
   /** `sheets`: beside the concrete sheets, which run the frame checks themselves. */
   let { sheets = false }: { sheets?: boolean } = $props();
   const s = $derived.by(() => { void modelStore.designData; return seismicSettings(); });
+  /** E.060 fixes both factors (21.7.2.1, 21.6.2.2). */
+  const own = $derived.by(() => { void modelStore.designData; return sheetCode() === 'e060-2009'; });
   const seismic = $derived.by(() => { void modelStore.model.loadCases; return isSeismicProject(); });
   const storeys = $derived.by(() => { void modelStore.model.loads; return modelStoreyStiffness(); });
   const rep = $derived(seismicState.report);
@@ -58,8 +62,8 @@
   <section class="se-card">
     <h5>{t('seisDes.capacity')}</h5>
     <div class="se-row">
-      <label>{t('seisDes.overstrength')} <input type="number" min="1" max="2" step="0.05" value={s.overstrength} onchange={(e) => patchSeismic({ overstrength: +e.currentTarget.value })} data-testid="seismic-overstrength" /></label>
-      <label>{t('seisDes.strongColumn')} <input type="number" min="1" max="2" step="0.05" value={s.strongColumn} onchange={(e) => patchSeismic({ strongColumn: +e.currentTarget.value })} /></label>
+      <label>{t('seisDes.overstrength')} <input type="number" min="1" max="2" step="0.05" value={own ? E060_JOINT.overstrength : s.overstrength} disabled={own} onchange={(e) => patchSeismic({ overstrength: +e.currentTarget.value })} data-testid="seismic-overstrength" /></label>
+      <label>{t('seisDes.strongColumn')} <input type="number" min="1" max="2" step="0.05" value={own ? E060_JOINT.strongColumn : s.strongColumn} disabled={own} onchange={(e) => patchSeismic({ strongColumn: +e.currentTarget.value })} /></label>
       <label><input type="checkbox" checked={s.slabFlange} onchange={(e) => patchSeismic({ slabFlange: e.currentTarget.checked })} /> {t('seisDes.slabFlange')}</label>
     </div>
   </section>

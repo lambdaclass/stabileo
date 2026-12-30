@@ -11,5 +11,7 @@ export interface AppCommand extends AppCommandDoc {
   label: string;
   /** It reads or calculates the model, so a draft still waiting is applied first. */
   onModel?: boolean;
+  /** Its numbers are the answer: the assistant is told them even when it asked for nothing after the steps. */
+  reads?: boolean;
   run(settings: Readonly<Record<string, unknown>>, host: ChatHost): CommandEnd | Promise<CommandEnd>;
 }
