@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as wasmSolver from '../../engine/wasm-solver';
-import { codesWith, lines, refusalsUnder, solveExample, type Refusals } from './rc-proposals-verify';
+import { CODES, lines, refusalsUnder, solveExample, type Refusals } from './rc-proposals-verify';
 import { buildSheetRows } from '../rc-sheets.svelte';
 import type { SheetCode } from '../../rc-sheets/types';
 
@@ -23,7 +23,7 @@ const FRAME: Partial<Record<SheetCode, () => Refusals>> = {
 beforeAll(async () => { await wasmSolver.initSolver(); });
 
 describe('the proposals of a larger frame verify, or declare their alternatives', () => {
-  const cases = [false, true].flatMap((seismic) => codesWith(seismic).map((code) => ({ code, seismic })));
+  const cases = [false, true].flatMap((seismic) => CODES.map((code) => ({ code, seismic })));
   it.each(cases)('rc-design-frame, $code, seismic $seismic', async ({ code, seismic }) => {
     await solveExample('rc-design-frame');
     const refused = await refusalsUnder(code, seismic);

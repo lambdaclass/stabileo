@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as wasmSolver from '../../engine/wasm-solver';
-import { codesWith, lines, refusalsUnder, solveExample, steppedRefusals, type Refusals } from './rc-proposals-verify';
+import { CODES, lines, refusalsUnder, solveExample, steppedRefusals, type Refusals } from './rc-proposals-verify';
 import { buildSheetRows, setAdopted, setSheetCode } from '../rc-sheets.svelte';
 import { lineResizeHint } from '../rc-sheets-resize';
 import { concreteFacts, concreteReviewSteps } from '../../review/concrete-review';
@@ -57,7 +57,7 @@ describe('the proposals of framed examples verify in every code, or say why not'
         for (const r of buildSheetRows().beam) depths.set(r.demand.line!.lineName, (depths.get(r.demand.line!.lineName) ?? new Set()).add(r.demand.h));
         expect([...depths].filter(([, h]) => h.size > 1).map(([name]) => name).sort()).toEqual(['V1', 'V2', 'V6', 'V7']);
       }
-      for (const code of codesWith(seismic)) expect(await refusalsUnder(code, seismic), code).toEqual(expected(code, seismic));
+      for (const code of CODES) expect(await refusalsUnder(code, seismic), code).toEqual(expected(code, seismic));
     }, 600_000);
   }
 });

@@ -5,9 +5,6 @@ import { amendWithPlateMeshesAsync, physicalPlates, plateStatus, type PlateMeshP
 import { ensurePhysicalModel } from '../plates-from-shells';
 import { cutPlateCells, plateFigure } from '../plate-shape';
 
-/** The work of a second's drawing on an idle machine: a slower or busier one draws for longer, as it meshes for longer. */
-const DRAW_WORK = 45_000_000;
-
 const page = vi.hoisted(() => ({ drawMs: 0, drawn: [] as number[], spins: 0, clock: null as null | { t: number; tick: number } }));
 
 vi.mock('../mesh-progress.svelte', async (importOriginal) => {
@@ -19,8 +16,7 @@ vi.mock('../mesh-progress.svelte', async (importOriginal) => {
       if (page.clock) page.clock.t += page.drawMs;
       else {
         const until = performance.now() + page.drawMs;
-        const enough = page.spins + DRAW_WORK;
-        while (performance.now() < until || page.spins < enough) page.spins++;
+        while (performance.now() < until) page.spins++;
       }
       page.drawn.push(performance.now());
     },

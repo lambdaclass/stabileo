@@ -17,7 +17,6 @@ import { alternatives, lineAlternatives, noArrangement, rowNeeds } from '../rc-s
 import { lineRowStatus } from '../../rc-sheets/beam-line';
 import { galleryExample } from '../../data/__tests__/gallery-examples';
 import { SHEET_CODE_LIST, type SheetCode } from '../../rc-sheets/types';
-import { rulesFor } from '../../rc-sheets/codes';
 import { settleReports } from '../../../__tests__/worker-yield';
 import { setFoundationSystem } from '../rc-sheets-footings';
 
@@ -64,8 +63,6 @@ export async function refusalsUnder(code: SheetCode, seismic = false): Promise<R
 }
 
 export const CODES = SHEET_CODE_LIST;
-/** The codes to read with and without the seismic option: it does nothing under a code the sheets have no seismic design for. */
-export const codesWith = (seismic: boolean) => CODES.filter((code) => !seismic || rulesFor(code).seismic);
 
 export type Refusals = Record<string, string[]>;
 export const lines = (...n: number[]) => n.map((k) => `line V${k}`);

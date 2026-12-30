@@ -196,6 +196,19 @@ describe('an EC2 slab whose cracks cannot be read says what it needs', () => {
     }
   });
 
+  it('as the face left unread, not as cases to solve, where they are solved or the slab is on the ground', () => {
+    const root: ServiceSpan = { ...service(18, 0, 'topX'), strip: { face: 'topX', reference: 'root' } };
+    const cantilever = row(slab({ service: root, m: { bottomX: { value: 30 }, bottomY: { value: 0 }, topX: { value: 60 }, topY: { value: 0 } } }), ctx, undefined, f);
+    const onGround = row(slab({ service: service(18, 10), serviceOff: true }), ctx, undefined, f);
+    for (const r of [cantilever, onGround]) {
+      expect(r.status).toBe('fail');
+      expect(failed(r)).toEqual(NO_SERVICE);
+      expect(rowNeeds(r)).toBe('rcSheets.ec2.v.crackNoService');
+      expect(noArrangement(r)).toBe(false);
+      expect(resizeHints(r)).toEqual([]);
+    }
+  });
+
   it('beside the cracks of a face that can be read, which still fail', () => {
     const root: ServiceSpan = { ...service(60, 0, 'topX'), strip: { face: 'topX', reference: 'root' } };
     const thin = { bottomX: mesh(12, 0.1), bottomY: mesh(8, 0.25), topX: mesh(20, 0.3), topY: mesh(0, 0) };

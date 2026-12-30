@@ -87,6 +87,16 @@ describe('a row that fails only for missing input', () => {
     const strength = slabRow([line('rcSheets.v.flexure', false), line('rcSheets.ec2.v.crackNoService', false)]);
     expect(noArrangement(strength)).toBe(true);
   });
+  it('asks for no case to be solved where the service state is solved, refused or not read on the ground', () => {
+    const crack = (demand: object) => ({ status: 'fail' as const, verifications: [line('rcSheets.ec2.v.crackNoService', false)], demand });
+    const FACE = 'rcSheets.ec2.v.crackNoService';
+    expect(missingInput(crack({ service: { ...roofOnly } }))).toBe(FACE);
+    expect(missingInput(crack({ serviceOff: true }))).toBe(FACE);
+    expect(missingInput(crack({ serviceOff: true, service: { unsolved: true, ...roofOnly } }))).toBe(FACE);
+    expect(missingInput(crack({ serviceRefusal: { cases: [] } }))).toBe(FACE);
+    expect(missingInput(crack({ service: { ...roofOnly, alternatives: [{ unsolved: true, names: { roof: '' } }] } }))).toBe('rcSheets.status.needsCases');
+    expect(missingInput(crack({ service: { ...roofOnly } }), [crack({})])).toBe('rcSheets.status.needsCases');
+  });
   it('reads each span of a line with its own service state, whatever their order', () => {
     const crack = [line('rcSheets.ec2.v.crackNoService', false)];
     const roof = { verifications: crack, demand: { service: { unsolved: true, ...roofOnly } } };
