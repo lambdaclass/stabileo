@@ -11,6 +11,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { modelStore } from '../model.svelte';
 import { designRunStore } from '../design-run.svelte';
+import { tabManager } from '../index';
 import { exportRecordStore } from '../export-record.svelte';
 import {
   captureProjectProvenance, hydrateProjectProvenance, resetProjectProvenance,
@@ -34,6 +35,21 @@ describe('a new project knows its own history', () => {
     expect(exportRecordStore.exports).toEqual([]);
     expect(designRunStore.manualProvenanceKnown).toBe(true);
     expect(designRunStore.manualOverrides.size).toBe(0);
+  });
+
+  it('has none of the project in the tab it was opened from, which finds its own on the way back', () => {
+    tabManager.init();
+    exportRecordStore.record('rc-sheets', draft({ filename: 'first.xlsx' }));
+    designRunStore.hydrateManual([7]);
+    tabManager.createTab();
+    const [first, second] = tabManager.tabs.slice(-2);
+    expect(exportRecordStore.exports).toEqual([]);
+    expect(designRunStore.manualOverrides.size).toBe(0);
+    tabManager.switchTab(first!.id);
+    expect(exportRecordStore.exports.map((r) => r.filename)).toEqual(['first.xlsx']);
+    expect([...designRunStore.manualOverrides]).toEqual([7]);
+    tabManager.switchTab(second!.id);
+    expect(exportRecordStore.exports).toEqual([]);
   });
 
   /*
