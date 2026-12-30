@@ -25,6 +25,10 @@ setDisplayDecimals(first.units.decimals ?? {});
 let visit = $state(0);
 let visits = 0;
 
+/** Counts what the person chose, so that the shell keeps it at once and not at its next timed save. */
+let choices = $state(0);
+let chosen = 0;
+
 function take(next: ProjectSetup): void {
   setup = next;
   system = systemOf(next.units);
@@ -42,7 +46,9 @@ export const projectSetup = {
 
   setUnits(units: ProjectUnits): void {
     const read = readUnits(units);
-    if (read) take({ ...setup, units: read });
+    if (!read) return;
+    take({ ...setup, units: read });
+    choices = ++chosen;
   },
   /** A quick system, with nothing chosen apart from it. The decimals stay. */
   setSystem(system: UnitPreset): void { this.setUnits({ system, ...(setup.units.decimals ? { decimals: setup.units.decimals } : {}) }); },
@@ -65,7 +71,8 @@ export const projectSetup = {
     const own = n === null || !Number.isFinite(n) || n < 0 ? rest : { ...rest, [q]: Math.min(MAX_DECIMALS, Math.floor(n)) };
     this.setUnits({ ...setup.units, decimals: own });
   },
-  setAxes(axes: AxesChoice): void { take({ ...setup, axes: { ...axes } }); },
+  setAxes(axes: AxesChoice): void { take({ ...setup, axes: { ...axes } }); choices = ++chosen; },
+  get choices(): number { return choices; },
 
   /** What a tab, a file or a link keeps. */
   capture(): ProjectSetup { return JSON.parse(JSON.stringify(setup)) as ProjectSetup; },

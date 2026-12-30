@@ -131,6 +131,12 @@
   $effect(() => { syncModelTabWithResults(uiStore.appMode, basicPanel, basicDataTab); });
 
   $effect(() => {
+    if (!projectSetup.choices || uiStore.embedMode || uiStore.viewerMode) return;
+    const soon = setTimeout(requestWorkspaceSave, 400);
+    return () => clearTimeout(soon);
+  });
+
+  $effect(() => {
     const open = basicPanel !== null;
     if (uiStore.appMode === 'basico' && !uiStore.isMobile) untrack(() => shellLayout.rememberPanelOpen(open));
   });

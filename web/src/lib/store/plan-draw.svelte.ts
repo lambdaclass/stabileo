@@ -1,5 +1,5 @@
 import { uiStore } from './ui.svelte';
-import { dimSaid, dimText, fmtAt, fromQ, lengthSaid } from './display-units.svelte';
+import { fmtAt, fromQ, lengthSaid } from './display-units.svelte';
 import { modelStore } from './model.svelte';
 import { buildingUi } from './building-ui.svelte';
 import { t, tp } from '../i18n';

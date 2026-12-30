@@ -11,6 +11,7 @@ async function boot(page: Page, mode: 'basic' | 'pro') {
   await page.waitForFunction(() => !!window.__stabileoActions, null, { timeout: 45_000 });
 }
 async function openUnits(page: Page, mode: 'basic' | 'pro') {
+  if (await page.getByTestId('cfg-units').isVisible()) return;
   await page.getByTestId(mode === 'pro' ? 'pro-settings' : 'rb-settings').click();
 }
 async function newTab(page: Page) {
@@ -47,10 +48,16 @@ for (const mode of ['basic', 'pro'] as const) {
     expect(await setup(page)).toEqual({ units: { system: 'MKS', decimals: { force: 3 } } });
     expect(await page.evaluate(() => (window.__stabileo.entityData('setting', 'projectInfo') as { client?: string }).client)).toBe('Acme');
 
-    await expect.poll(() => page.evaluate(() => Object.values({ ...localStorage }).some((v) => v.includes('"MKS"')))).toBe(true);
+    // Choosing is kept at once, with every tab, and not at the next timed save.
+    await openUnits(page, mode);
+    await page.getByTestId('cfg-units').click();
+    await page.getByTestId('pu-dec-force').fill('2');
+    await page.getByTestId('pu-dec-force').blur();
+    await page.getByTestId('project-settings-close').click();
+    await expect.poll(() => page.evaluate(() => (localStorage.getItem('stabileo-workspace') ?? '').includes('"force":2')), { timeout: 5_000 }).toBe(true);
     await page.reload();
     await page.waitForFunction(() => !!window.__stabileoActions && window.__stabileo.nodeCount() > 0, null, { timeout: 45_000 });
-    expect(await setup(page)).toEqual({ units: { system: 'MKS', decimals: { force: 3 } } });
+    expect(await setup(page)).toEqual({ units: { system: 'MKS', decimals: { force: 2 } } });
     await toTab(page, 1);
     expect(await setup(page)).toEqual({ units: { system: 'SI' } });
   });
