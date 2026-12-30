@@ -11,9 +11,10 @@ import * as nbr6118 from './nbr6118/biaxial';
 import { ts500Mat } from './ts500/basis';
 import * as ts500 from './ts500/biaxial';
 import type { ForceState, Materials, SheetCode } from './types';
-import { wallVerticalBars } from './wall-member';
+import { wallStripBars, wallVerticalBars } from './wall-member';
 import type { WallRow } from './wall-row';
 import type { PierSection } from './pier-design';
+import type { P, SectionState } from './section-state';
 
 export interface PmPoint { m: number; n: number }
 export interface MomentPoint { mx: number; my: number }
@@ -26,6 +27,8 @@ export interface Capacity {
   along(n: number, mx: number, my: number): number | null;
   /** Four quadrants: the section is not doubly symmetric and the moments keep their signs. */
   signed?: true;
+  /** The section at that strength, where the code's reading gives its neutral axis. */
+  state?(n: number, mx: number, my: number): SectionState | null;
   free?(): void;
 }
 
@@ -33,11 +36,20 @@ const EC2: Partial<Record<SheetCode, Ec2Set>> = { 'en1992-1-1': EC2_SET, 'bs-en1
 const RECT = { 'ts500-2000': ts500, 'is456-2000': is456, 'nbr6118-2023': nbr6118 } as const;
 const isRect = (code: SheetCode): code is keyof typeof RECT => code in RECT;
 
+/** §22.2.2.1. */
+const CRUSHING = 0.003;
+
 function kernelCapacity(s: PreparedSection, signed?: true): Capacity {
   const info = s.info();
   return {
     limits: { max: info.phiPnMax, min: info.phiPntMax },
     along: (n, mx, my) => (n > info.phiPnMax || n < info.phiPntMax ? null : s.momentCapacityAtAxial(n, mx, my)?.phiMn ?? null),
+    state(n, mx, my) {
+      const at = n > info.phiPnMax || n < info.phiPntMax ? null : s.momentCapacityAtAxial(n, mx, my);
+      if (!at || !(at.state.c > 0) || !Number.isFinite(at.state.c)) return null;
+      const theta = Math.atan2((mx < 0 ? -1 : 1) * Math.cos(at.fi), (my < 0 ? 1 : -1) * Math.sin(at.fi)), { dt } = s.depths(theta);
+      return { theta, c: at.state.c, dt, strain: { edge: CRUSHING, far: CRUSHING * (1 - dt / at.state.c) } };
+    },
     free: () => s.free(),
     ...(signed ? { signed } : {}),
   };
@@ -124,11 +136,33 @@ export function wallCapacity(row: WallRow, code: SheetCode): Capacity | null {
     return {
       limits: { max: sectionResistance(1e3 * shape.h, plane, m, set.p.es).n, min: sectionResistance(1e-6 * shape.h, plane, m, set.p.es).n },
       along: (n) => momentCapacity(n, shape, layers, m)?.mrd ?? null,
+      state(n, _mx, my) {
+        const at = momentCapacity(n, shape, layers, m);
+        if (!at || !(at.x > 0) || at.x >= shape.h) return null;
+        const dt = Math.max(...layers.map((l) => l.y));
+        return { theta: my < 0 ? 0 : Math.PI, c: at.x, dt, strain: { edge: m.ecu3, far: m.ecu3 * (1 - dt / at.x) } };
+      },
     };
   }
   if (isRect(code)) return rectCapacity(code, { b: row.length, h: row.thickness, bars }, row.mat);
   return kernelCapacity(prepareSection({ kind: 'rect', b: row.length, h: row.thickness }, bars, { ...row.mat, edition: CIRSOC201_DESIGN_EDITION }));
 }
+
+/** A metre of a wall bent out of its plane, about the axis along its length. */
+export function wallStripCapacity(row: WallRow, code: SheetCode): Capacity | null {
+  if (!row.mat || EC2[code] || isRect(code)) return null;
+  const bars = wallStripBars(row.thickness, row.cover, row.adopted);
+  return kernelCapacity(prepareSection({ kind: 'rect', b: 1, h: row.thickness }, bars, { ...row.mat, edition: CIRSOC201_DESIGN_EDITION }));
+}
+
+/** A section as its figures draw it, m from its centroid. */
+export interface SectionShape { outer: P[]; bars: Array<P & { area: number }> }
+const rectOf = (b: number, h: number): P[] => [{ x: -b / 2, y: -h / 2 }, { x: b / 2, y: -h / 2 }, { x: b / 2, y: h / 2 }, { x: -b / 2, y: h / 2 }];
+
+const discOf = (D: number, sides = 48): P[] => Array.from({ length: sides }, (_, i) => ({ x: (D / 2) * Math.cos((2 * Math.PI * i) / sides), y: (D / 2) * Math.sin((2 * Math.PI * i) / sides) }));
+export const columnShape = (row: ColumnRow): SectionShape => ({ outer: row.demand.round ? discOf(row.b) : rectOf(row.b, row.h), bars: columnBars(row, row.adopted, row) });
+export const wallShape = (row: WallRow): SectionShape => ({ outer: rectOf(row.length, row.thickness), bars: wallVerticalBars(row.length, row.thickness, row.cover, row.adopted) });
+export const pierShape = (s: PierSection): SectionShape => ({ outer: s.outline.outer, bars: [...s.bars] });
 
 export const pierCapacity = (s: PierSection): Capacity =>
   kernelCapacity(prepareSection(s.outline, s.bars, { ...s.mat, edition: CIRSOC201_DESIGN_EDITION }), true);
@@ -150,8 +184,10 @@ export function axialCurve(c: Capacity, mx: number, my: number, steps = CURVE_ST
 /** The moments the section carries together at axial force `n`: the first quadrant, or all four where the signs matter. */
 export function momentContour(c: Capacity, n: number, steps = c.signed ? 72 : 36): MomentPoint[] {
   const sweep = c.signed ? 2 * Math.PI : Math.PI / 2, out: MomentPoint[] = [];
+  const reach = (mx: number, my: number) => { const m = c.along(n, mx, my); return m !== null && Number.isFinite(m) && m > 1e-9 ? m : 1; };
+  const rx = reach(1, 0), ry = reach(0, 1);
   for (let i = 0; i <= steps; i++) {
-    const a = (sweep * i) / steps, ux = Math.cos(a), uy = Math.sin(a);
+    const a = (sweep * i) / steps, dx = rx * Math.cos(a), dy = ry * Math.sin(a), size = Math.hypot(dx, dy), ux = dx / size, uy = dy / size;
     const m = c.along(n, Math.abs(ux) < 1e-9 ? 0 : ux, Math.abs(uy) < 1e-9 ? 0 : uy);
     if (m !== null && Number.isFinite(m)) out.push({ mx: m * ux, my: m * uy });
   }

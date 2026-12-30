@@ -1,4 +1,4 @@
-import type { ColumnCase, ColumnContext, ColumnDemand, StackPlace } from '../column-row';
+import type { ColumnCase, ColumnContext, ColumnDemand, ColumnRow, StackPlace } from '../column-row';
 import type { Fmt } from '../format';
 import type { CheckLine, ColumnAdopted, Step } from '../types';
 import type { RingBar } from './geometry';
@@ -13,8 +13,10 @@ export interface RoundInput { d: ColumnDemand; c: ColumnContext; fmt: Fmt; stack
 /** The length each joint face asks closer hoops over, what the code checks there, and the layout that meets it. */
 export interface RoundSeismic {
   checks: CheckLine[]; steps: Step[];
-  confinement?: { lo: number; so: number };
+  confinement?: NonNullable<ColumnRow['confinement']>;
   ok: boolean;
+  /** Its group's title where it is another code's than chapter 18. */
+  title?: string;
 }
 
 /**

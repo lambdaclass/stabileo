@@ -79,7 +79,24 @@ export function capacityAt(s: RectSection, t: Aci08Mat, theta: number, pu: numbe
   return { mx: r.mx, my: r.my, c };
 }
 
+/** The nominal moments and the neutral axis at Pn, kN and + in compression, with the compressed side towards (cos θ, sin θ); null past the section's own forces. */
+export function nominalAt(s: RectSection, t: Aci08Mat, theta: number, pn: number): { mx: number; my: number; c: number } | null {
+  const nx = Math.cos(theta), ny = Math.sin(theta), far = (s.b / 2) * Math.abs(nx) + (s.h / 2) * Math.abs(ny);
+  let lo = 1e-6 * (s.b + s.h), hi = 200 * (s.b + s.h);
+  const axial = (c: number) => nominal(s, t, nx, ny, far, c).n;
+  if (axial(hi) < pn || axial(lo) > pn) return null;
+  for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (axial(mid) > pn) hi = mid; else lo = mid; }
+  const c = (lo + hi) / 2, r = nominal(s, t, nx, ny, far, c);
+  return { mx: r.mx, my: r.my, c };
+}
+
 const axialRatio = (lim: { max: number; min: number }, pu: number): number => (pu >= 0 ? pu / Math.max(lim.max, 1e-9) : pu / Math.min(lim.min, -1e-9));
+
+/** The design moment at Pu about one axis alone, kN·m; 0 past the section's axial limits. */
+export function uniaxialMoment(s: RectSection, t: Aci08Mat, theta: number, pu: number): number {
+  const lim = axialLimits(s, t), p = pu > lim.max || pu < lim.min ? null : capacityAt(s, t, theta, pu);
+  return p ? Math.abs(Math.abs(Math.cos(theta)) > 0.5 ? p.my : p.mx) : 0;
+}
 
 /** The ratio about one axis alone, as a wall reads it. */
 export function uniaxialRatio(s: RectSection, t: Aci08Mat, theta: number, pu: number, m: number): number {

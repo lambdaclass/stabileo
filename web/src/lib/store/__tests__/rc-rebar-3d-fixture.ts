@@ -11,9 +11,13 @@ import { scheduleElements, type PieceOptions, type PieceRows } from '../../rc-sh
 import { developedLength } from '../../rc-sheets/shape';
 import { setFoundationSystem } from '../rc-sheets-footings';
 
-export async function solvedExample(id: string): Promise<void> {
+export const solvedExample = (id: string): Promise<void> => solvedModel(() => galleryExample(id).load());
+
+export const solvedFixture = (id: string): Promise<void> => solvedModel(() => modelStore.loadExample(id));
+
+async function solvedModel(load: () => unknown): Promise<void> {
   modelStore.clear(); historyStore.clear(); resultsStore.clear(); uiStore.analysisMode = 'pro';
-  await galleryExample(id).load();
+  await load();
   ensurePhysicalModel();
   meshBeforeAnalysis.value = true;
   preparePlatesForAnalysis();

@@ -107,7 +107,13 @@ function unassessedMember(m: FrameMember): MemberSeismic {
   };
 }
 
-export function seismicFrameChecks(i: { nodes: ReadonlyMap<number, P>; members: readonly FrameMember[]; settings: SeismicDesignSettings }): SeismicReport {
+/** The joint's area taken no wider than its narrowest beam and the column's lesser side (E.060 21.7.4.1), with the shallower side as depth: the columns' sides are not told apart in plan, m². */
+export function effectiveJointArea(col: { b: number; h: number }, beams: ReadonlyArray<{ b: number }>): number {
+  const beam = Math.min(...beams.map((b) => b.b));
+  return Math.min(...[[col.b, col.h], [col.h, col.b]].map(([width, depth]) => Math.min(width!, beam + depth!) * depth!));
+}
+
+export function seismicFrameChecks(i: { nodes: ReadonlyMap<number, P>; members: readonly FrameMember[]; settings: SeismicDesignSettings; effectiveJoint?: boolean }): SeismicReport {
   const { settings: s } = i;
   const members: MemberSeismic[] = [];
   const byId = new Map(i.members.map((m) => [m.id, m]));
@@ -212,7 +218,7 @@ export function seismicFrameChecks(i: { nodes: ReadonlyMap<number, P>; members: 
       const faces = beams.filter((b) => byId.get(b)!.role === 'primary').length;
       const opposite = along.length === 2;
       const confinement: JointConfinementKind = faces >= 4 ? 'fourFaces' : faces === 3 || opposite ? 'threeOrOpposite' : 'other';
-      const sh = seismicJointShear({ fc: col.fc, fy: col.fy, overstrength: s.overstrength, topOneSide: pair.t, bottomOtherSide: pair.b, columnShear: vcol, aj: col.b * col.h, confinement });
+      const sh = seismicJointShear({ fc: col.fc, fy: col.fy, overstrength: s.overstrength, topOneSide: pair.t, bottomOtherSide: pair.b, columnShear: vcol, aj: i.effectiveJoint ? effectiveJointArea(col, along.map((b) => byId.get(b)!)) : col.b * col.h, confinement });
       joints.push({ nodeId: node, direction: dir, columns: cols, beams: along, strongColumn: sc, shear: { ...sh, confinement }, ok: sc.ok && sh.utilization <= 1 + 1e-9 });
     }
   }

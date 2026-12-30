@@ -11,14 +11,17 @@
   import { modelStore } from '../../../../lib/store';
   import {
     applyInertiaFactors, applySeismicDetailing, isSeismicProject, modelStoreyStiffness, patchSeismic,
-    runSeismicChecks, seismicSettings, seismicState,
+    runSeismicChecks, seismicState,
   } from '../../../../lib/store/seismic-design.svelte';
   import { SEISMIC_CATEGORIES, type SoftKind } from '../../../../lib/model/seismic-design';
+  import { capacitySettings, sheetCode } from '../../../../lib/store/rc-sheets.svelte';
   import SeismicRolesPlan from './SeismicRolesPlan.svelte';
 
   /** `sheets`: beside the concrete sheets, which run the frame checks themselves. */
   let { sheets = false }: { sheets?: boolean } = $props();
-  const s = $derived.by(() => { void modelStore.designData; return seismicSettings(); });
+  const s = $derived.by(() => { void modelStore.designData; return capacitySettings(); });
+  /** E.060 fixes both factors (21.7.2.1, 21.6.2.2). */
+  const own = $derived.by(() => { void modelStore.designData; return sheetCode() === 'e060-2009'; });
   const seismic = $derived.by(() => { void modelStore.model.loadCases; return isSeismicProject(); });
   const storeys = $derived.by(() => { void modelStore.model.loads; return modelStoreyStiffness(); });
   const rep = $derived(seismicState.report);
@@ -58,8 +61,8 @@
   <section class="se-card">
     <h5>{t('seisDes.capacity')}</h5>
     <div class="se-row">
-      <label>{t('seisDes.overstrength')} <input type="number" min="1" max="2" step="0.05" value={s.overstrength} onchange={(e) => patchSeismic({ overstrength: +e.currentTarget.value })} data-testid="seismic-overstrength" /></label>
-      <label>{t('seisDes.strongColumn')} <input type="number" min="1" max="2" step="0.05" value={s.strongColumn} onchange={(e) => patchSeismic({ strongColumn: +e.currentTarget.value })} /></label>
+      <label>{t('seisDes.overstrength')} <input type="number" min="1" max="2" step="0.05" value={s.overstrength} disabled={own} onchange={(e) => patchSeismic({ overstrength: +e.currentTarget.value })} data-testid="seismic-overstrength" /></label>
+      <label>{t('seisDes.strongColumn')} <input type="number" min="1" max="2" step="0.05" value={s.strongColumn} disabled={own} onchange={(e) => patchSeismic({ strongColumn: +e.currentTarget.value })} /></label>
       <label><input type="checkbox" checked={s.slabFlange} onchange={(e) => patchSeismic({ slabFlange: e.currentTarget.checked })} /> {t('seisDes.slabFlange')}</label>
     </div>
   </section>
@@ -86,8 +89,8 @@
   <section class="se-card">
     <h5>{t('seisDes.checks')}</h5>
     <div class="se-row">
-      <button onclick={() => runSeismicChecks()} data-testid="seismic-run">{t('seisDes.run')}</button>
-      <button disabled={!rep || failing.length === 0} onclick={() => { const r = applySeismicDetailing(); note = tp('seisDes.detailed', { beams: r.beams, columns: r.columns }); }} data-testid="seismic-apply">{t('seisDes.apply')}</button>
+      <button onclick={() => runSeismicChecks(s)} data-testid="seismic-run">{t('seisDes.run')}</button>
+      <button disabled={!rep || failing.length === 0} onclick={() => { const r = applySeismicDetailing(s); note = tp('seisDes.detailed', { beams: r.beams, columns: r.columns }); }} data-testid="seismic-apply">{t('seisDes.apply')}</button>
     </div>
     {#if note}<p class="se-hint" role="status" data-testid="seismic-note">{note}</p>{/if}
     {#if rep}

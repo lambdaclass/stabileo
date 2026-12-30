@@ -43,6 +43,8 @@ export interface FootingPier {
   walls: string[];
   /** Its section in plan, global X and Y, m. */
   outline?: Array<{ x: number; y: number }>;
+  /** The voids its walls close, as `outline`. */
+  holes?: Array<Array<{ x: number; y: number }>>;
 }
 
 const reactionAt = (r: Reactions, node: number) => r.reactions?.find((x) => x.nodeId === node);
@@ -142,7 +144,7 @@ function pierDemand(p: FootingPier, m: FootingDemandInput): FootingDemand | null
     column: { b: p.box.x1 - p.box.x0, h: p.box.y1 - p.box.y0, area: p.area, ...(p.storey ? { storey: p.storey } : {}) },
     ...read,
     soil: m.soilOf(own ? m.footings.find((f) => f.id === own.id)?.soilProfileId ?? null : null),
-    ...(own ? { footing: own } : {}), pier: { key: p.key, nodes: p.nodes, walls: p.walls, ...(p.outline ? { outline: p.outline } : {}), points: pts.map(({ p: q }) => ({ x: q.x, y: q.y })) },
+    ...(own ? { footing: own } : {}), pier: { key: p.key, nodes: p.nodes, walls: p.walls, ...(p.outline ? { outline: p.outline } : {}), ...(p.holes?.length ? { holes: p.holes } : {}), points: pts.map(({ p: q }) => ({ x: q.x, y: q.y })) },
   };
 }
 
