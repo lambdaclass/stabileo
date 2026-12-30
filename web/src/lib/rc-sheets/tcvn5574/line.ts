@@ -1,4 +1,4 @@
-import { faceLayout } from '../bars';
+import { faceLayout, groupsArea } from '../bars';
 import { beamLine as layoutLine, type CutoffInput, type LineAdopted, type LineCode, type LineLayout } from '../beam-line';
 import type { BeamContext, BeamRow } from '../beam-row';
 import { withCriterion } from '../criteria';
@@ -10,6 +10,7 @@ import { lanOf, lapOf, TCVN_BENDS, tcvnMat } from './basis';
 import { beamRow } from './beam';
 import { leastSteel } from './beam-flexure';
 import { shearState, vrOf } from './shear';
+import { momentLeft } from './torsion';
 
 /** The code runs a bar past the envelope and sets no shear condition there; the sheets keep ACI 318-19 §9.7.3.5's as a criterion, so a bar runs on where the shear is high. */
 function cutoff(input: CutoffInput): { legality: CutoffLegality; extraStirrups: null } {
@@ -30,7 +31,11 @@ export const TCVN5574_LINE: LineCode = {
   spanRow: beamRow,
   lap: (c, dia) => lapOf(tcvnMat(c.mat), dia, true, 0.5),
   minBottom: (c, b, d) => leastSteel(tcvnMat(c.mat), b, d + c.cover + c.stirrupDia / 1000 + 0.008, d).ratio,
-  moments: (c, qs) => { const t = tcvnMat(c.mat); return qs.map((q) => stripCapacity(beamStrip(q.demand, c, q.tension, q.compression, q.sd, q.sagging).strip, t, Math.min(0, q.nc ?? 0))); },
+  moments: (c, qs) => {
+    const t = tcvnMat(c.mat);
+    return qs.map((q) => stripCapacity(beamStrip(q.demand, c, q.tension, q.compression, q.sd, q.sagging).strip, t, Math.min(0, q.nc ?? 0))
+      * (q.torque ? momentLeft(t, q.demand.b, q.demand.h, groupsArea(q.tension), q.torque.td, q.torque.stirrups) : 1));
+  },
   shear: (c, q, st) => {
     const t = tcvnMat(c.mat);
     const d = q.demand.h - faceLayout(q.tension, q.demand.b, c.cover, q.sd).centroidFromFace;

@@ -1,8 +1,8 @@
 <script lang="ts">
   import { t } from '../../../lib/i18n';
 
-  let { label, count, most = 12, dia, dias, onchange, testid }: {
-    label: string; /** Left out where the number of bars is fixed. */ count?: number; most?: number; dia: number; dias: readonly number[];
+  let { label, count, least = 0, most = 12, dia, dias, onchange, testid }: {
+    label: string; /** Left out where the number of bars is fixed. */ count?: number; least?: number; most?: number; dia: number; dias: readonly number[];
     onchange: (patch: { count?: number; dia?: number }) => void; testid: string;
   } = $props();
   const next = $derived({ thin: dias.filter((d) => d < dia).at(-1), thick: dias.find((d) => d > dia) });
@@ -11,7 +11,7 @@
 <div class="rbs" role="group" aria-label={label} data-testid={testid}>
   {#if count !== undefined}
     {@const n = count}
-    <button type="button" disabled={n <= 0} aria-label="{t('rcSheets.ed.count')} −" title="{label} −" onclick={() => onchange({ count: n - 1 })} data-testid="rc-step-less">−</button>
+    <button type="button" disabled={n <= least} aria-label="{t('rcSheets.ed.count')} −" title="{label} −" onclick={() => onchange({ count: n - 1 })} data-testid="rc-step-less">−</button>
     <output>{n}</output>
     <button type="button" disabled={n >= most} aria-label="{t('rcSheets.ed.count')} +" title="{label} +" onclick={() => onchange({ count: n + 1 })} data-testid="rc-step-more">+</button>
   {/if}

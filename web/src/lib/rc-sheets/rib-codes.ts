@@ -42,7 +42,12 @@ export interface RibCodeRules {
   vc: (bw: number, d: number, as: number, m: Mat) => number;
   /** The stirrups' Av/s the shear asks past `vc`, m²/m; null past the most the web takes. */
   stirrups: (vu: number, bw: number, d: number, as: number, m: Mat) => number | null;
-  stirrupSpacing: (d: number) => number;
+  /** The most apart its stirrups stand, m; `vu` and `vc`, kN, for a code that closes them under high shear. */
+  stirrupSpacing: (d: number, vu?: number, vc?: number) => number;
+  /** Open stirrups a rib keeps where its shear needs none, and their spacing, m. */
+  openStirrups?: { spacing: number; clause: string };
+  /** Ribs across a one-way floor's own that its span asks. */
+  crossRibs?: (span: number) => { count: number; clause: string };
   limits: (o: { bw: number; h: number; hf: number; spacing: number; clear: number; waffle: boolean }) => RibLimit[];
   /** The depth its span asks, as a check; null where the code has no table for ribs. */
   depth: (o: { span: number; ends: RibEnds; h: number; d: number; bw: number; bf: number; asReq: number; asProv: number; m: Mat; other?: number; heq: number }) => { ok: boolean; demand: string; capacity: string; ratio: number; clause: string } | null;
@@ -169,9 +174,10 @@ const ec2Of = (set: Ec2Set): RibCodeRules => {
  * TS 500-2000 §11.3, joist and waffle floors: ribs at least 100 mm wide and no more than 700 mm
  * apart in the clear, the slab over them at least 1/10 of that and 50 mm. The rib as a beam: §7.1
  * with its steel within 0.85 of the balanced (§7.4) and no less than 0.8·fctd/fyd (§7.3), Vcr of
- * §8.1.3 and, past it, stirrups for Vd − 0.8·Vcr (§8.1.4) within 0.22·fcd·bw·d (§8.1.5). TS 500
- * gives ribs no depth table and the topping no steel of its own: the sheets take its one-way slab's
- * 0.002 and 250 mm as a criterion.
+ * §8.1.3 and, past it, stirrups for Vd − 0.8·Vcr (§8.1.4) within 0.22·fcd·bw·d (§8.1.5) at d/2, or
+ * d/4 over 3·Vcr (§8.1.6); under Vcr, open ones at most 250 mm apart (§11.3.3). The topping has
+ * 0.0015 each way at most 250 mm apart. Nothing here calculates a rib's deflection, so its depth is
+ * the one Table 13.1 asks to leave it out, over the 1/20, 1/25 and 1/10 of §11.3.2.
  */
 const TS500: RibCodeRules = {
   flexure: (as, s, d, sagging, m) => {
@@ -187,18 +193,24 @@ const TS500: RibCodeRules = {
     if (vu > vmaxOf(t, bw, d)) return null;
     return Math.max(0.3 * (t.fctd / t.fyd) * bw, (vu - 0.8 * vcr) / (t.fyd * KN * d));
   },
-  stirrupSpacing: (d) => Math.min(d / 2, 0.2),
+  stirrupSpacing: (d, vu = 0, vc = Infinity) => (vu > 3 * vc ? d / 4 : d / 2),
+  openStirrups: { spacing: 0.25, clause: '§11.3.3' },
+  crossRibs: (span) => ({ count: span > 7 + 1e-9 ? 2 : span > 4 + 1e-9 ? 1 : 0, clause: '§11.3.2' }),
   limits: ({ bw, hf, clear }) => {
     const top = Math.max(clear / 10, 0.05);
     return [
-      { label: 'rcSheets.v.ribWidth', ok: bw >= 0.1 - 1e-9, clause: '§11.3', demand: `bw = ${cm(bw)}`, capacity: '≥ 10 cm' },
-      { label: 'rcSheets.v.ribClear', ok: clear <= 0.7 + 1e-9, clause: '§11.3', demand: cm(clear), capacity: '≤ 70 cm' },
-      { label: 'rcSheets.v.ribTopping', ok: hf >= top - 1e-9, clause: '§11.3', demand: `hf = ${cm(hf)}`, capacity: `≥ máx(ℓc/10; 5 cm) = ${cm(top)}` },
+      { label: 'rcSheets.v.ribWidth', ok: bw >= 0.1 - 1e-9, clause: '§11.3.2', demand: `bw = ${cm(bw)}`, capacity: '≥ 10 cm' },
+      { label: 'rcSheets.v.ribClear', ok: clear <= 0.7 + 1e-9, clause: '§11.3.2', demand: cm(clear), capacity: '≤ 70 cm' },
+      { label: 'rcSheets.v.ribTopping', ok: hf >= top - 1e-9, clause: '§11.3.2', demand: `hf = ${cm(hf)}`, capacity: `≥ máx(ℓc/10; 5 cm) = ${cm(top)}` },
     ];
   },
-  depth: () => null,
-  topping: (hf) => ({ asMin: 0.002 * hf, sMax: 0.25, clause: withCriterion('TS 500 §11.2.3') }),
-  clause: { flexure: '§7.1', min: '§7.3', shear: '§8.1.3', stirrups: '§8.1.4' },
+  depth: ({ span, ends, h, other }) => {
+    if (other !== undefined && span > other + 1e-9) return null;
+    const den = { simple: 15, oneEnd: 18, both: 20, cantilever: 8 }[ends], min = span / den;
+    return { ok: h >= min - 1e-9, demand: `ℓn/${den} = ${cm(min)}`, capacity: `h = ${cm(h)}`, ratio: min / h, clause: 'Çizelge 13.1, §11.3.2' };
+  },
+  topping: (hf) => ({ asMin: 0.0015 * hf, sMax: 0.25, clause: '§11.3.3' }),
+  clause: { flexure: '§7.1', min: '§7.3', shear: '§8.1.3', stirrups: '§8.1.4, §8.1.6' },
 };
 
 

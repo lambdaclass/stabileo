@@ -65,7 +65,8 @@ function propose(d: ColumnDemand, c: ColumnContext, t: TcvnMat, sway: Sway, need
       while (!strong(a) && it < 24) { const g = grow(a); if (!g) break; a = g; it++; }
       if (!densest || columnArea(a) > columnArea(densest)) densest = a;
       if (!fits(a)) continue;
-      const s = shearFix(d, c, t, a);
+      let s = shearFix(d, c, t, a);
+      for (; !strong(s.a) && it < 24; it++) { const g = grow(s.a); if (!g) break; s = shearFix(d, c, t, g); }
       ok.push({ a: s.a, it: it + s.it });
     }
     const pick = pickPractical(ok, (x) => columnArea(x.a), (x) => barCount(x.a), (x) => x.a.corner);
@@ -185,7 +186,7 @@ export function columnRow(d: ColumnDemand, c: ColumnContext, adopted: ColumnAdop
         { label: 'rcSheets.s.tieDia', formula: 'Øw ≥ max(6 mm; 0.25·Ø) (10.3.4)', value: `Ø${a.tieDia}`, ok: tieDiaOk },
         { label: 'rcSheets.s.tieSpacing', formula: tieMax.dense ? 'μ > 1.5 %: s ≤ min(10·Ø; 300 mm) (10.3.4)' : 's ≤ min(15·Ø; 500 mm) (10.3.4)', value: `${tieLabel(a)} ≤ ${fmt(tieMax.s * 100, 0)} cm`, ok: a.tieSpacing <= tieMax.s + 1e-6 },
         { label: 'rcSheets.s.crossties', formula: '≤ 400 mm (10.3.4)', value: ctText, ok: ct.ok },
-        { label: 'rcSheets.s.colShear', formula: 'Q ≤ min C (φn·Qb + Qsw) ≤ 0.3·φn·Rb·b·h0 (8.1.3)', value: fmt(Math.max(shearX, shearY), 3), ok: shearX <= 1 + 1e-6 && shearY <= 1 + 1e-6 },
+        { label: 'rcSheets.s.colShear', formula: 'Q ≤ min C (φn·Qb + Qsw) ≤ 0.3·φn·Rb·b·h0 (8.1.3); σ = N/(b·h + α·As) (SP 63 8.1.34)', value: fmt(Math.max(shearX, shearY), 3), ok: shearX <= 1 + 1e-6 && shearY <= 1 + 1e-6 },
         { label: tension ? 'rcSheets.v.colSpliceT' : 'rcSheets.v.colSpliceC', formula: `Llap = α2·L0,an, α2 = ${tension ? '2.0' : '1.2'} (10.3.6)`, value: `${fmt(splice * 100, 0)} cm` },
       ],
     },

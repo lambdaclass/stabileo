@@ -1,6 +1,6 @@
 import { t, tp, tpn, i18n } from '../i18n';
 import { modelStore } from '../store/model.svelte';
-import { alternatives, lineAlternatives, lineResizeHint, notVerified, resizeHints, rowElements, rowNeeds, type Alternative, type ResizeHint } from '../store/rc-sheets-resize';
+import { alternatives, lineAlternatives, lineResizeHint, notVerified, resizeHints, rowElements, rowNeeds, sizeText, type Alternative, type ResizeHint } from '../store/rc-sheets-resize';
 import type { SheetRow, SheetRows } from '../store/rc-sheets.svelte';
 import { decimalFor, makeFmt } from '../rc-sheets/format';
 import { lineRowStatus, type LineLayout } from '../rc-sheets/beam-line';
@@ -56,17 +56,17 @@ function why(r: Read): string[] {
   return [...new Set(lines.filter((v) => !v.ok).sort((a, b) => (b.ratio ?? 0) - (a.ratio ?? 0)).map((v) => t(v.label)))].slice(0, REASONS_SHOWN);
 }
 
-const cm = (v: readonly number[]) => v.map((x) => makeFmt(decimalFor(i18n.locale))(x * 100, 0)).join(' × ');
+const size = (row: Read['row'], v: readonly number[]) => sizeText(row, v, (x) => makeFmt(decimalFor(i18n.locale))(x * 100, 0));
 const mpa = (x: number) => makeFmt(decimalFor(i18n.locale))(x, 0);
 
-function altText(a: Alternative): string {
-  if (a.kind === 'section') return tp(`rcSheets.alt.section.${a.what}`, { to: cm(a.to), from: cm(a.from) });
+function altText(row: Read['row'], a: Alternative): string {
+  if (a.kind === 'section') return tp(`rcSheets.alt.section.${a.what}`, { to: size(row, a.to), from: size(row, a.from) });
   if (a.kind === 'concrete') return tp('rcSheets.alt.concrete', { name: a.name, to: mpa(a.to), from: mpa(a.from) });
   if (a.kind === 'ties') return tp('rcSheets.alt.ties', { to: `Ø${a.to}`, from: a.from.map((d) => `Ø${d}`).join(', ') });
   return t(`rcSheets.alt.footing.${a.what}`);
 }
 
-const smallerText = (h: ResizeHint) => tp(`rcSheets.resize.${h.direction}.${h.what}`, { to: cm(h.to!), from: cm(h.from) });
+const smallerText = (row: Read['row'], h: ResizeHint) => tp(`rcSheets.resize.${h.direction}.${h.what}`, { to: size(row, h.to!), from: size(row, h.from) });
 
 function grouped(reads: ReadonlyArray<{ r: Read; said: string }>): Array<{ family: Read['family']; reads: Read[]; said: string }> {
   const by = new Map<string, { family: Read['family']; reads: Read[]; said: string }>();
@@ -115,7 +115,7 @@ export function* concreteReviewSteps(rows: SheetRows): Generator<StepsDone, Seni
   for (const [k, r] of without.entries()) {
     yield { done: k, total: without.length };
     const alts = 'spanAdopted' in r.row ? lineAlternatives(r.row, r.spans) : alternatives(r.row);
-    found.push({ r, said: alts.length ? alts.map(altText).join(' ') : t('review.rc.noSize') });
+    found.push({ r, said: alts.length ? alts.map((a) => altText(r.row, a)).join(' ') : t('review.rc.noSize') });
   }
   for (const [k, g] of grouped(found).entries()) {
     out.push({
@@ -168,7 +168,7 @@ export function* smallerSizesSteps(rows: SheetRows): Generator<StepsDone, Senior
     yield { done: k, total: light.length };
     const hints = 'spanAdopted' in r.row ? [lineResizeHint(r.spans)] : resizeHints(r.row);
     const smaller = hints.find((h) => h?.direction === 'shrink' && h.to);
-    if (smaller) found.push({ r, said: smallerText(smaller) });
+    if (smaller) found.push({ r, said: smallerText(r.row, smaller) });
   }
   return grouped(found).map((g, k) => ({ key: `concrete-smaller-${k}`, status: 'info', title: `${t(`rcSheets.family.${g.family}`)}: ${list(g.reads.map((r) => r.name))}`, detail: g.said, ...about(g.reads) }));
 }

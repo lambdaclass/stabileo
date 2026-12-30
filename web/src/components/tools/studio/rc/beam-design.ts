@@ -1,9 +1,10 @@
 import type { BeamContext, BeamRow } from '../../../../lib/rc-sheets/beam-row';
 import type { MemberRules } from '../../../../lib/rc-sheets/codes/members';
 import { makeFmt } from '../../../../lib/rc-sheets/format';
+import { sideBarsPlaced } from '../../../../lib/rc-sheets/side-bars';
 import type { BarGroup, BeamAdopted, Stirrups } from '../../../../lib/rc-sheets/types';
 import { DEFAULT_MIN_TIE_SPACING } from '../../../../lib/rc-sheets/types';
-import { asksSideBars, gather, headline, type Check } from './checks';
+import { gather, headline, type Check } from './checks';
 import { RC, type RcCode } from './codes';
 import { barMass, tieMass, type Bill } from './cost';
 import { beamDemand, sectionDemand, type Loads, type Responses } from './forces';
@@ -18,8 +19,8 @@ export type ChosenBars = { bottom?: BarGroup; top?: BarGroup; stirrups?: Pick<St
 export type BeamDesign = {
   b: number; h: number; row: BeamRow; bars: BeamAdopted; checks: Check[]; ok: boolean;
   worst: Check;
-  /** The code asks for bars along the sides at this depth. */
-  sideBars: boolean;
+  /** The bars along each side that the code asks for at this depth. */
+  sides: { perSide: number; dia: number } | null;
   /** Whether the bars the code asks for hold, when the reader chose others. */
   usual: boolean;
   /** Design moments the section resists with tension below and above, kN·m, where a load asks for them. */
@@ -35,6 +36,7 @@ function withChosen(proposed: BeamAdopted, chosen: ChosenBars): BeamAdopted {
   return {
     bottom: chosen.bottom ? [chosen.bottom] : proposed.bottom, top: chosen.top ? [chosen.top] : proposed.top,
     stirrups: chosen.stirrups ? { ...proposed.stirrups, ...chosen.stirrups } : proposed.stirrups,
+    ...(proposed.torsionLong ? { torsionLong: proposed.torsionLong } : {}),
   };
 }
 
@@ -56,7 +58,7 @@ function read(design: MemberRules['beamRow'], demand: Parameters<MemberRules['be
   const row = picks(chosen) ? design(demand, context, withChosen(auto.proposed, chosen), fmt) : auto;
   const own = summary(row, spans);
   return {
-    b: demand.b, h: demand.h, row, bars: row.adopted, ...own, worst: headline(own.checks), sideBars: !!row.req.skin || asksSideBars(row.verifications),
+    b: demand.b, h: demand.h, row, bars: row.adopted, ...own, worst: headline(own.checks), sides: ((s) => (s.perSide ? { perSide: s.perSide, dia: s.dia } : null))(sideBarsPlaced(row.adopted)),
     usual: row === auto ? own.ok : summary(auto, spans).ok,
   };
 }
@@ -90,9 +92,9 @@ export function beamBill(d: BeamDesign, r: Responses, cover: number): Bill {
 export const sectionBill = (d: BeamDesign, cover: number): Bill => bill(d, 1, 1, cover);
 
 function bill(d: BeamDesign, L: number, over: number, cover: number): Bill {
-  const { bottom, top, stirrups } = d.bars;
+  const { bottom, top, stirrups } = d.bars, sides = d.sides ? 2 * d.sides.perSide * barMass(d.sides.dia, L) : 0;
   const run = bottom.reduce((s, g) => s + g.count * barMass(g.dia, L), 0);
   const above = top.reduce((s, g, k) => { const through = k === 0 ? Math.min(2, g.count) : 0; return s + through * barMass(g.dia, L) + (g.count - through) * barMass(g.dia, over); }, 0);
   const ties = stirrups.spacing > 0 ? (L / stirrups.spacing) * tieMass(d.b, d.h, cover, stirrups.dia, { along: Math.max(0, stirrups.legs - 2), across: 0 }) : 0;
-  return { concrete: d.b * d.h * L, formwork: (d.b + 2 * d.h) * L, steel: run + above + ties };
+  return { concrete: d.b * d.h * L, formwork: (d.b + 2 * d.h) * L, steel: run + above + sides + ties };
 }

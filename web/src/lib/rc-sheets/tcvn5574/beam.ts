@@ -2,13 +2,14 @@ import { barArea, groupsArea, moreStirrup, proposeBeamFace, proposeStirrups, rou
 import { compressionMargin, hangerBar, SECTION_NAMES, searchFaces, type BeamContext, type BeamDemand, type BeamRow } from '../beam-row';
 import type { Fmt } from '../format';
 import { barsAt, flexChecks, flexHolds, type NbrFlexure, type SectionNeed } from '../nbr6118/beam-flexure';
+import { holdsSkin, perimeterBars, settled, sideBarsPlaced, webOf, type SkinNeed } from '../side-bars';
 import { flangeUnknownCheck, isGenerous, missingForceCheck, type BarGroup, type BeamAdopted, type StepGroup } from '../types';
 import { tcvnMat, type TcvnMat } from './basis';
-import { actionCases, clearFits, designsTorque, heldSpacing, legArea, shearRatio, sideBarsOf, torsionOf, type ActionCase, type SideBars } from './beam-actions';
+import { actionCases, clearFits, heldSpacing, legArea, shearRatio, sideBarsOf, torsionOf, type ActionCase } from './beam-actions';
 import { flexureNeeds } from './beam-flexure';
 import { beamSteps, checks, comboRatios, comboTable, type ComboRatio } from './beam-report';
 import { shearState, vrOf } from './shear';
-import type { TorsionCheck } from './torsion';
+import { crackingTorque, NEGLECTED, type TorsionCheck } from './torsion';
 
 const MAX_ITERATIONS = 40;
 
@@ -20,7 +21,9 @@ export interface Evaluation {
   shear: ActionCase; vr: number; strip: ActionCase;
   torsion: { k: ActionCase; r: TorsionCheck } | null;
   perLegProvided: number; perLegRequired: number; sMax: number;
-  side: SideBars | null; sideProvided: number;
+  side: SkinNeed | null;
+  /** The bars given, those of the sides counted side by side. */
+  cage: BeamAdopted;
   combos: ComboRatio[];
   ok: { shear: boolean; strip: boolean; stirrups: boolean; spacing: boolean; torsion: boolean; side: boolean; combos: boolean };
   all: boolean;
@@ -37,7 +40,8 @@ function worstTorsion(d: BeamDemand, c: BeamContext, t: TcvnMat, a: BeamAdopted,
   return worst;
 }
 
-function evaluate(d: BeamDemand, c: BeamContext, t: TcvnMat, a: BeamAdopted, req: Requirement): Evaluation {
+function evaluate(d: BeamDemand, c: BeamContext, t: TcvnMat, given: BeamAdopted, req: Requirement): Evaluation {
+  const a = settled(given, webOf(d, c.cover, given.stirrups.dia), null);
   const flex = flexChecks(c, t, d, a);
   const fits = (face: 'top' | 'bottom') => SECTION_NAMES.every((s) => clearFits(barsAt(a, s)[face], d.b, c.cover, a.stirrups.dia, face === 'top'));
   const cases = actionCases(d, c, t, a, req.top > 0);
@@ -46,19 +50,19 @@ function evaluate(d: BeamDemand, c: BeamContext, t: TcvnMat, a: BeamAdopted, req
   const sMax = Math.min(...cases.map((k) => k.sh.sMax), heldSpacing(d, c, a, req.compressed));
   const shear = governing(cases, (k) => shearRatio(t, d.b, k, a)), strip = governing(cases, (k) => k.sh.vd / Math.max(k.sh.qMax, 1e-9));
   const torsion = worstTorsion(d, c, t, a, cases);
-  const side = sideBarsOf(d, c), sideProvided = a.torsionLong ? a.torsionLong.count * barArea(a.torsionLong.dia) : 0;
+  const side = sideBarsOf(d, c);
   const combos = comboRatios(d, c, t, a, cases.slice(1));
   const ok = {
     shear: shearRatio(t, d.b, shear, a) <= 1 + 1e-6, strip: strip.sh.vd <= strip.sh.qMax + 1e-6,
     stirrups: perLegProvided >= perLegRequired - 1e-6, spacing: a.stirrups.spacing <= sMax + 1e-6,
     torsion: !torsion || torsion.r.ratio <= 1 + 1e-6,
-    side: !side || ((a.torsionLong?.count ?? 0) >= side.count && sideProvided >= side.area - 1e-6),
+    side: !side || holdsSkin(a, side),
     combos: combos.every((k) => k.ratio <= 1 + 1e-6),
   };
   const areaOk = (sign: 'pos' | 'neg') => req.bySection.filter((x) => x.sign === sign).every((x) => groupsArea(barsAt(a, x.section)[sign === 'pos' ? 'bottom' : 'top']) >= x.req - 1e-6);
   const fitBottom = fits('bottom'), fitTop = fits('top'), areaBottom = areaOk('pos'), areaTop = areaOk('neg');
   const all = flex.every((f) => f.ok) && fitBottom && fitTop && areaBottom && areaTop && Object.values(ok).every(Boolean);
-  return { flex, fitBottom, fitTop, areaBottom, areaTop, shear, vr: vrOf(t, d.b, shear.sh, a.stirrups), strip, torsion, perLegProvided, perLegRequired, sMax, side, sideProvided, combos, ok, all };
+  return { flex, fitBottom, fitTop, areaBottom, areaTop, shear, vr: vrOf(t, d.b, shear.sh, a.stirrups), strip, torsion, perLegProvided, perLegRequired, sMax, side, cage: a, combos, ok, all };
 }
 
 const LONG = (c: BeamContext) => c.diameters.filter((x) => x >= 10 && x <= 32);
@@ -77,16 +81,26 @@ function faceFor(area: number, d: BeamDemand, c: BeamContext, sd: number, top: b
 
 const more = (groups: BarGroup[]) => groupsArea(groups) + barArea(groups.find((g) => g.count > 0)?.dia ?? 16) * 0.999;
 
-/** The next stirrups or side bars, whichever lowers the torsion's ratio the most. */
+/** The closest side bars stand, m. */
+const SIDE_PITCH = 0.1;
+
+/** The next stirrups, side bars or bars at the faces, whichever lowers the torsion's ratio the most. */
 function moreTorsion(a: BeamAdopted, e: Evaluation, d: BeamDemand, c: BeamContext, t: TcvnMat, hogging: boolean): BeamAdopted {
-  const al = a.torsionLong && a.torsionLong.count >= 4 ? a.torsionLong : { count: Math.max(4, e.side?.count ?? 0), dia: 10 };
-  const thicker = LONG(c).find((x) => x > al.dia), st = moreStirrup(a.stirrups, c, Math.min(0.15, roundDown(e.sMax)));
-  const options: BeamAdopted[] = a.torsionLong && a.torsionLong.count >= 4
-    ? [...(st ? [{ ...a, stirrups: st }] : []), ...(thicker ? [{ ...a, torsionLong: { ...al, dia: thicker } }] : []), { ...a, torsionLong: { ...al, count: al.count + 2 } }]
-    : [{ ...a, torsionLong: al }];
+  const { perSide, dia } = sideBarsPlaced(a), sides = (n: number, x: number): BeamAdopted => ({ ...a, torsionLong: { count: 2 * n, dia: x, perSide: n } });
+  const thicker = perSide ? LONG(c).find((x) => x > dia) : undefined, st = moreStirrup(a.stirrups, c, Math.min(0.15, roundDown(e.sMax)));
+  const web = webOf(d, c.cover, a.stirrups.dia), face = (f: 'top' | 'bottom') => faceFor(more(a[f]), d, c, a.stirrups.dia, f === 'top');
+  const options: BeamAdopted[] = [
+    ...(st ? [{ ...a, stirrups: st }] : []),
+    ...(web.h / (perSide + 2) >= SIDE_PITCH - 1e-9 ? [sides(perSide + 1, Math.max(10, dia))] : []),
+    ...(thicker ? [sides(perSide, thicker)] : []),
+    { ...a, bottom: face('bottom') }, { ...a, top: face('top') }, { ...a, bottom: face('bottom'), top: face('top') },
+  ];
   const ratio = (x: BeamAdopted) => worstTorsion(d, c, t, x, actionCases(d, c, t, x, hogging))?.r.ratio ?? 0;
   return options.map((x) => ({ x, r: ratio(x) })).reduce((w, x) => (x.r < w.r - 1e-9 ? x : w)).x;
 }
+
+const skinBars = (d: BeamDemand, c: BeamContext, sd: number, side: SkinNeed) =>
+  perimeterBars(webOf(d, c.cover, sd), null, side, (f) => LONG(c).find(f) ?? LONG(c).at(-1) ?? 10);
 
 function improve(a: BeamAdopted, e: Evaluation, d: BeamDemand, c: BeamContext, t: TcvnMat, req: Requirement): BeamAdopted {
   const sd = a.stirrups.dia;
@@ -107,11 +121,7 @@ function improve(a: BeamAdopted, e: Evaluation, d: BeamDemand, c: BeamContext, t
     if (st) next.stirrups = st;
     else if (e.ok.strip && next.stirrups.legs < 6) next.stirrups.legs += 2;
   } else if (e.torsion && !e.ok.torsion && e.torsion.r.strip <= 1 + 1e-6) next = moreTorsion(next, e, d, c, t, req.top > 0);
-  if (!e.ok.side && e.side) {
-    const count = Math.max(next.torsionLong?.count ?? 0, e.side.count), least = Math.max(10, next.torsionLong?.dia ?? 0);
-    const dia = LONG(c).find((x) => x >= least && count * barArea(x) >= e.side!.area - 1e-9) ?? least;
-    next.torsionLong = { count, dia };
-  }
+  if (!e.ok.side && e.side) next.torsionLong = skinBars(d, c, sd, e.side);
   return next;
 }
 
@@ -132,12 +142,12 @@ export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | un
   const req: Requirement = { bottom: bottomReq, top: topReq, bySection, compressed: { top: compTop > 0, bottom: compBottom > 0 } };
   const sh0 = shearState(t, d.b, d.h, gPos.r.d, d.vu.value, d.nAtV);
   const legs = d.b > 0.4 + 1e-9 ? 4 : 2;
-  const twists = designsTorque(d, c, t, d.tu.value), side = sideBarsOf(d, c);
+  const side = sideBarsOf(d, c);
   const initial: BeamAdopted = {
     bottom: faceFor(Math.max(bottomReq, compBottom), d, c, c.stirrupDia, false),
     top: topReq > 0 || compTop > 0 ? faceFor(Math.max(topReq, compTop), d, c, c.stirrupDia, true) : [{ count: 2, dia: hangerBar(c) }],
     stirrups: proposeStirrups(Math.max(sh0.swReq, sh0.swMin) / legs, legs, roundDown(sh0.sMax), c),
-    ...(twists || side ? { torsionLong: { count: Math.max(twists ? 4 : 0, side?.count ?? 0), dia: 10 } } : {}),
+    ...(side ? { torsionLong: skinBars(d, c, c.stirrupDia, side) } : {}),
   };
   let proposed = initial, iterations = 0, ev = evaluate(d, c, t, proposed, req);
   const loop = () => {
@@ -156,7 +166,8 @@ export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | un
     ev = evaluate(d, c, t, proposed, req);
     if (faces) loop();
   }
-  const a = adopted ?? proposed, e = adopted ? evaluate(d, c, t, a, req) : ev;
+  const e = adopted ? evaluate(d, c, t, adopted, req) : ev, a = e.cage;
+  proposed = ev.cage;
   const verifications = checks(d, c, t, e, a, req, fmt);
   const missing = missingForceCheck(d.missing, d.combos.length, d.oblique);
   verifications.unshift(...flangeUnknownCheck(d));
@@ -173,7 +184,8 @@ export function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | un
     family: 'beam', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, demand: d,
     req: {
       bottom: bottomReq, top: topReq, bottomAt: gPos.s, topAt: gNeg.s, stirrupPerLeg: e.torsion ? Math.max(e.perLegProvided, e.perLegRequired) : e.perLegRequired, legs: Math.max(1, a.stirrups.legs), sMax: e.sMax,
-      al: Math.max(e.torsion ? e.sideProvided : 0, e.side?.area ?? 0), torsionNeglected: !e.torsion, tuDesign: e.torsion?.k.td ?? 0, skin: null, bySection,
+      al: e.torsion ? sideBarsPlaced(a).area : e.side?.area ?? 0, torsionNeglected: !e.torsion, tuDesign: e.torsion?.k.td ?? 0, bySection,
+      ...(e.torsion ? { twist: { none: NEGLECTED * crackingTorque(t, d.b, d.h), full: e.torsion.k.td, beside: true } } : {}),
       ...(compTop > 0 || compBottom > 0 ? { compression: { top: compTop, bottom: compBottom } } : {}),
     },
     proposed, adopted: a, isAdopted: !!adopted, iterations: adopted ? 0 : iterations, flexure: e.flex, verifications, combos: comboTable(d, e.combos, fmt),

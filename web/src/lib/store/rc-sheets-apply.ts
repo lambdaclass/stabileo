@@ -7,6 +7,7 @@
  * diameter allowed is the project's design data, not the model: the sheets design again with it.
  */
 import { modelStore, type Material, type Section } from './model.svelte';
+import { isSolidCircle } from '../section/solid-circle';
 import { plateOfShell, setPlateProperties } from './physical-plates';
 import { rectJ } from '../cad/draft';
 import { concreteClassOf, concreteModulus, cubeGradeOf, sheetStrength } from '../rc-sheets/concrete-classes';
@@ -46,6 +47,13 @@ export function canApply(row: SheetRow | LineLayout, alt: Alternative): boolean 
   if (alt.kind === 'footing') return alt.what === 'strap' || alt.what === 'tie' || alt.what === 'eccentric';
   const t = targetsOf(row, alt);
   return t.members.length + t.plates.length > 0;
+}
+
+function discFor(D: number, name: string): { id: number; name: string; created: boolean } {
+  const same = [...modelStore.sections.values()].find((s) => isSolidCircle(s) && Math.abs(s.h! - D) < 1e-6);
+  if (same) return { id: same.id, name: same.name, created: false };
+  const i = (Math.PI * D ** 4) / 64;
+  return { id: modelStore.addSection({ name, shape: 'CHS', b: D, h: D, a: (Math.PI * D ** 2) / 4, iy: i, iz: i, j: 2 * i }), name, created: true };
 }
 
 function sectionFor(old: Section, b: number, h: number, name: string): { id: number; name: string; created: boolean } {
@@ -109,7 +117,7 @@ export function applyAlternative(row: SheetRow | LineLayout, alt: Alternative): 
       if (!e || !old) continue;
       const turned = old.b !== undefined && old.h !== undefined && Math.abs(old.b - (from1 ?? 0)) < 1e-6 && Math.abs(old.h - (from0 ?? 0)) < 1e-6 && Math.abs(old.b - old.h) > 1e-6;
       const [sb, sh] = turned ? [h, b] : [b, h];
-      const s = made.get(old.id) ?? sectionFor(old, sb, sh, `${row.name} ${cm(sb)}×${cm(sh)}`);
+      const s = made.get(old.id) ?? (isSolidCircle(old) ? discFor(b, `${row.name} ⌀${cm(b)}`) : sectionFor(old, sb, sh, `${row.name} ${cm(sb)}×${cm(sh)}`));
       made.set(old.id, s);
       modelStore.updateElementSection(id, s.id);
     }

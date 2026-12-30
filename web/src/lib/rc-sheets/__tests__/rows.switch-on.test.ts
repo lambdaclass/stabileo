@@ -8,6 +8,7 @@ import { columnTieLayout } from '../column-ties';
 import { slabRow } from '../slab-row';
 import { wallRow, type WallDemand } from '../wall-row';
 import { makeFmt } from '../format';
+import { sideBarsPlaced, torsionOnFace } from '../side-bars';
 
 const f = makeFmt('.');
 const env = (x: number, pos: number, neg: number, n = 0, combo = 'U'): SectionEnv => ({ x, pos: { value: pos, source: { combo, x } }, neg: { value: neg, source: { combo, x } }, nPos: n, nNeg: n });
@@ -36,7 +37,7 @@ describe('beam row', () => {
     const section = checkSheetFlexure({ ...beamCtx.mat, cover: beamCtx.cover, stirrupDia: beamCtx.stirrupDia, b: v0001.b, h: v0001.h }, 216.265, 21.752);
     const depth = v0001.h - beamCtx.cover - beamCtx.stirrupDia / 1000 - section.barDia / 2000;
     expect(Number(mus.value!.split(' ')[0])).toBeCloseTo(216.265 + 21.752 * (depth - 0.4), 1);
-    expect(r.req.bottom).toBeCloseTo((1.4 / 420) * 30 * depth * 100, 1);
+    expect(r.req.bottom - torsionOnFace(r.adopted.torsionLong)).toBeCloseTo((1.4 / 420) * 30 * depth * 100, 1);
     expect(r.req.top).toBeGreaterThan(r.req.bottom);
     expect(r.req.topAt).toBe('start');
   });
@@ -120,10 +121,11 @@ describe('beam row', () => {
     expect(ok(few, 'rcSheets.v.alSpacing')).toBe(false);
   });
 
-  it('asks skin reinforcement past 90 cm of depth', () => {
+  it('puts skin reinforcement on the sides past 90 cm of depth', () => {
     const deep = beamRow({ ...v0001, h: 1.0 }, beamCtx, undefined, f);
-    expect(deep.req.skin).not.toBeNull();
-    expect(beamRow(v0001, beamCtx, undefined, f).req.skin).toBeNull();
+    expect(ok(deep, 'rcSheets.v.skin')).toBe(true);
+    expect(sideBarsPlaced(deep.adopted).perSide).toBeGreaterThan(0);
+    expect(beamRow(v0001, beamCtx, undefined, f).verifications.some((v) => v.label === 'rcSheets.v.skin')).toBe(false);
   });
 
   it('caps the stirrup spacing at d/2 and 40 cm (Table 9.7.6.2.2)', () => {

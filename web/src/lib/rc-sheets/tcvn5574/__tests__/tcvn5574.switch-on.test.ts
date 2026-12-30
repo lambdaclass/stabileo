@@ -5,12 +5,14 @@ import type { ColumnDemand } from '../../column-row';
 import type { PunchingDemand } from '../../punching-row';
 import type { SlabDemand } from '../../slab-row';
 import type { WallDemand } from '../../wall-row';
-import { barArea } from '../../bars';
+import { barArea, groupsArea } from '../../bars';
 import { rulesFor } from '../../codes';
 import { concreteClasses, concreteModulus } from '../../concrete-classes';
 import { makeFmt } from '../../format';
 import { designFlexure, stripCapacity } from '../../nbr6118/section';
 import { SHEET_CODES, sheetCodeOfOption } from '../../types';
+import { sideBarsPlaced } from '../../side-bars';
+import { TCVN5574_LINE } from '../line';
 import { accidentalEccentricity, alpha2, l0anOf, lanOf, lapOf, mcrcOf, muMin, tcvnMat } from '../basis';
 import { MECHANICS } from '../../codes/members/mechanics';
 import { creepOf, limitRatio, tcvn5574Deflection } from '../deflection';
@@ -18,7 +20,7 @@ import { leastSteel } from '../beam-flexure';
 import { axisOf, lengthFactor, tieDiaFor } from '../column-design';
 import { columnContour, punchingRatio } from '../punching-geometry';
 import { capacityOf, inclinedCapacity, phiNOf, shearState } from '../shear';
-import { faceTorque, stripTorque, torsionCheck } from '../torsion';
+import { crackingTorque, faceTorque, momentLeft, NEGLECTED, sideSteel, stripTorque, torsionCheck } from '../torsion';
 import { horizontalFor, panelShear } from '../wall';
 import { tcvn5574Rules } from '..';
 
@@ -112,6 +114,18 @@ describe('torsion (8.1.4)', () => {
     const q = 100, as = 6e-4, z1 = 0.3, z2 = 0.6, ns = 350e3 * as;
     expect(q * z1 / ns).toBeLessThan(0.5);
     expect(faceTorque(B25, q, as, z1, z2)).toBeCloseTo(z2 * (q * z1 * z1 / (2 * z2 + z1) + 0.5 * 2 * q * z1), 9);
+  });
+
+  it('a side counts its own bars and those at its two corners, once each', () => {
+    const faces = { top: [{ count: 2, dia: 12 }], bottom: [{ count: 2, dia: 20 }, { count: 2, dia: 16 }] };
+    expect(sideSteel({}, faces)).toBeCloseTo((barArea(12) + barArea(20)) * 1e-4, 12);
+    expect(sideSteel({ torsionLong: { count: 4, dia: 10, perSide: 2 } }, faces)).toBeCloseTo((2 * barArea(10) + barArea(12) + barArea(20)) * 1e-4, 12);
+  });
+
+  it('leaves a face the moment that closes (T/T0)² + (M/M0)² = 1', () => {
+    const st = { dia: 10, legs: 2, spacing: 0.1 }, as = 9.4, q1 = barArea(10) * 1e-4 / 0.1 * B25.rsw * 1000, t0 = faceTorque(B25, q1, as * 1e-4, 0.3, 0.5);
+    for (const share of [0, 0.3, 0.6, 0.9]) expect((share ** 2) + momentLeft(B25, 0.3, 0.5, as, share * t0, st) ** 2).toBeCloseTo(1, 9);
+    expect(momentLeft(B25, 0.3, 0.5, as, 1.2 * t0, st)).toBe(0);
   });
 
   it('every ratio grows with the torque and with the shear', () => {
@@ -232,6 +246,32 @@ describe('beam, slab and punching rows', () => {
     expect(failing(twisted(45))).toContain('rcSheets.tcvn5574.v.torsionShear');
   });
 
+  it('the bars at the corners belong to the faces, and those between them stand on the sides', () => {
+    const wide = { ...ctx, diameters: [10, ...ctx.diameters] }, column = { kind: 'column' as const, half: 0.2 }, post = { b: 0.4, h: 0.4 };
+    const twisted = (t: number, h = 0.5) => tcvn5574Rules.beamRow({ ...beam, h, ends: { start: column, end: column }, posts: { start: post, end: post }, supportHalf: { start: 0.2, end: 0.2 }, tu: { value: t }, combos: beam.combos.map((k) => ({ ...k, t })), env: stations.map((e) => ({ ...e, t })) } as BeamDemand, wide, undefined, f);
+    for (const r of [twisted(10), twisted(18), twisted(18, 0.9)]) {
+      expect(failing(r)).toEqual([]);
+      const a = r.adopted, side = sideSteel(a, a), got = torsionCheck(B25, {
+        b: r.b, h: r.h, d: r.flexure[0]!.d, td: r.demand.tu.value, vd: 0, phiN: 1, mPos: 0, mNeg: 0, stirrups: a.stirrups,
+        faces: { bottom: groupsArea(a.bottom) * 1e-4, top: groupsArea(a.top) * 1e-4, side },
+      });
+      expect(got.shear).toBeLessThan(1);
+      expect(r.req.twist).toMatchObject({ none: NEGLECTED * crackingTorque(B25, r.b, r.h), full: r.demand.tu.value, beside: true });
+      const line = tcvn5574Rules.beamLine([r], wide, undefined, f), { perSide } = sideBarsPlaced(a);
+      expect(line.utilization, failing(line).join()).toBeLessThanOrEqual(1 + 1e-6);
+      expect((line.sides ?? []).reduce((n, s) => n + s.count, 0)).toBe(2 * perSide);
+      expect((line.sides ?? []).every((s) => s.torsion)).toBe(true);
+    }
+    expect(sideBarsPlaced(twisted(18, 0.9).adopted).perSide).toBeGreaterThanOrEqual(2);
+  });
+
+  it('a cut of the line leaves the torque its share of the moment', () => {
+    const q = { demand: { b: 0.25, h: 0.5 }, tension: [{ count: 3, dia: 20 }], compression: [{ count: 2, dia: 12 }], sd: 8, sagging: true }, st = { dia: 8, legs: 2, spacing: 0.1 };
+    const [alone, both] = TCVN5574_LINE.moments(ctx, [q, { ...q, torque: { td: 12, stirrups: st } }]);
+    expect(both! / alone!).toBeCloseTo(momentLeft(B25, 0.25, 0.5, groupsArea(q.tension), 12, st), 12);
+    expect(both!).toBeLessThan(alone! * 0.95);
+  });
+
   it('a slab checks both shears of one element together', () => {
     const face = (value: number) => ({ value, source: { combo: 'U' } });
     const slab = (qBoth: { x: number; y: number }): SlabDemand => ({ key: 'slab:1', name: 'S1', lx: 4, ly: 5, h: 0.12, m: { bottomX: face(10), bottomY: face(6), topX: face(0), topY: face(0) }, q: { x: face(35), y: face(30) }, combos: [{ combo: 'U', bottomX: 10, bottomY: 6, topX: 0, topY: 0, qx: 35, qy: 30, qBoth }] });
@@ -287,7 +327,7 @@ describe('deflection (8.2.3)', () => {
 });
 
 it('TCVN 5574:2018 is Vietnam\'s, with its classes and moduli', () => {
-  expect(rulesFor('tcvn5574-2018').columnRow).toBe(tcvn5574Rules.columnRow);
+  expect(rulesFor('tcvn5574-2018').beamLine).toBe(tcvn5574Rules.beamLine);
   expect(SHEET_CODES['tcvn5574-2018']).toMatchObject({ country: 'VN', maturity: 'provisional' });
   expect(sheetCodeOfOption('tcvn5574-2018')).toBe('tcvn5574-2018');
   expect(concreteClasses('tcvn5574-2018').map((k) => k.name)).toEqual(['B15', 'B20', 'B25', 'B30', 'B35', 'B40', 'B45', 'B50', 'B55', 'B60']);

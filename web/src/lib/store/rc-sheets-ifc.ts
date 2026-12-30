@@ -18,7 +18,7 @@ import type { IfcExportInput } from '../ifc/ifc-writer';
 type Bar = IfcExportInput['bars'][number];
 
 const groupElements = (g: number) => physicalGroups().find((x) => x.id === g)?.members.elements ?? [];
-const LIGATURES = new Set(['stirrup', 'stirrupTie', 'hanger', 'hoop', 'crossTie']);
+const LIGATURES = new Set(['stirrup', 'stirrupTie', 'hanger', 'hoop', 'spiral', 'crossTie']);
 
 /** Every bar of the beam lines and column storeys the sheets designed, each stock piece as the 3D view lays it. */
 export function sheetsIfcBars(rows: SheetRows): Bar[] {

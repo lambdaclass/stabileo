@@ -94,9 +94,8 @@ describe('schedule rows and totals', () => {
     expect(lapped.byDiameter[0]!.stockBars).toBe(6);
   });
 
-  it('TS 500 bends to the ACI rule and says so; the other codes cite their own clauses', () => {
-    expect(scheduleOf(els, { code: 'ts500-2000' }).confirm).toBe('rcSheets.bbs.confirmTs500');
-    expect(scheduleOf(els, { code: 'aci318-19' }).confirm).toBeUndefined();
+  it('cites the clauses each code bends by', () => {
+    expect(scheduleOf(els, { code: 'ts500-2000' }).clause).toBe('9.3.1, 9.3.2');
     expect(scheduleOf(els, { code: 'en1992-1-1' }).clause).toBe('8.3, 8.4.1, 8.5');
   });
 

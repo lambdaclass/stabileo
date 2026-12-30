@@ -1,8 +1,9 @@
 import { ec2Shear } from '../../engine/design/eurocode/ec2-beam';
-import { barArea, faceLayout, groupsArea, moreStirrup, proposeBeamFace, oneBarMore, proposeStirrups, roundDown } from '../bars';
-import { beamBarWhere, hangerBar, peakSection, searchFaces, shearDepth, torsionLayout } from '../beam-row';
+import { barArea, beamFaceWithBars, faceLayout, groupsArea, moreStirrup, proposeBeamFace, oneBarMore, proposeStirrups, roundDown } from '../bars';
+import { beamBarWhere, hangerBar, peakSection, searchFaces, shearDepth } from '../beam-row';
 import { SECTION_NAMES, type BeamContext, type BeamDemand, type BeamRow, type FlexureCheck, type SectionName } from '../beam-row';
 import type { Fmt } from '../format';
+import { faceHolds, facesAtLeast, firstAreas, flexuralCage, holdsSkin, perimeterBars, settled, torsionSteelHeld, webOf, withTorsionShare, type FaceNeed, type SkinNeed, type TorsionNeed } from '../side-bars';
 import { type BarGroup, type BeamAdopted, type Signed, check, flangeUnknownCheck, missingForceCheck, isGenerous } from '../types';
 import { GAMMA_G, flexuralSteel, grossModulus, matOf, minSteel, shearCapacity, type Ec2Set, type FlexReq, type Mat } from './basis';
 import { linkSpacing } from './rules';
@@ -23,7 +24,7 @@ export interface BeamReq {
   bottom: number; top: number; asMax: number;
   /** The compression steel the doubly reinforced sections ask of each face, cm². */
   compTop: number; compBottom: number;
-  bySection: Array<{ section: SectionName; sign: 'pos' | 'neg'; req: number }>;
+  bySection: FaceNeed[];
   shear: ReturnType<typeof ec2Shear>; vEd: number; sigmaCp: number; dShear: number;
   tg: TorsionGeom; screen: number; neglect: boolean; compat: boolean; torSection: boolean;
   cot: number; aswS: number; tPerLeg: number; alReq: number; interaction: number;
@@ -38,8 +39,10 @@ export interface BeamEval {
   fitBottom: boolean; fitTop: boolean; areaBottom: boolean; areaTop: boolean; maxOk: boolean;
   crackBottom: CrackRead; crackTop: CrackRead;
   vrd: number; vrdMax: number; shearOk: boolean;
-  perLegProvided: number; rhoW: number; ok: { stirrups: boolean; linkMin: boolean; spacing: boolean; legs: boolean; al: boolean; alSpacing: boolean; torsionSection: boolean };
+  perLegProvided: number; rhoW: number; ok: { stirrups: boolean; linkMin: boolean; spacing: boolean; legs: boolean; al: boolean; alSpacing: boolean; torsionSection: boolean; skin: boolean };
   alProvided: number; alSpacing: number;
+  /** The bars given, with what torsion asks of the faces. */
+  cage: BeamAdopted;
   all: boolean;
 }
 
@@ -74,8 +77,8 @@ function requirement(set: Ec2Set, d: BeamDemand, c: BeamContext, m: Mat, geom = 
   const bottom = Math.max(...pos.map((x) => x.req), comp(hogging));
   const top = Math.max(hogging.length ? Math.max(...hogging.map((x) => x.req)) : 0, comp(pos));
   const bySection = [
-    ...pos.filter((x) => x.mu > 1e-6 || x.section === 'span').map((x) => ({ section: x.section, sign: 'pos' as const, req: x.req })),
-    ...hogging.map((x) => ({ section: x.section, sign: 'neg' as const, req: x.req })),
+    ...pos.filter((x) => x.mu > 1e-6 || x.section === 'span').map((x) => ({ section: x.section, sign: 'pos' as const, req: x.req, strength: x.r.as * 1e4 })),
+    ...hogging.map((x) => ({ section: x.section, sign: 'neg' as const, req: x.req, strength: x.r.as * 1e4 })),
     ...items.filter((x) => x.r.as2 > 0).map((x) => ({ section: x.section, sign: (x.sign === 'pos' ? 'neg' : 'pos') as 'pos' | 'neg', req: x.r.as2 * 1e4 })),
   ];
 
@@ -109,8 +112,8 @@ function requirement(set: Ec2Set, d: BeamDemand, c: BeamContext, m: Mat, geom = 
   };
 }
 
-export function flexChecks(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAdopted, m: Mat): FlexureCheck[] {
-  const g = geomOf(d), sd = a.stirrups.dia;
+export function flexChecks(set: Ec2Set, d: BeamDemand, c: BeamContext, cage: BeamAdopted, m: Mat): FlexureCheck[] {
+  const a = flexuralCage(cage), g = geomOf(d), sd = a.stirrups.dia;
   return itemsOf(d).map((it) => {
     const bars = barsAt(a, it.section);
     const [t, k] = it.sign === 'pos' ? [bars.bottom, bars.top] : [bars.top, bars.bottom];
@@ -144,12 +147,16 @@ function atBars(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAdopted, desi
   return { ...designed, shear, dShear, tg, screen, neglect, torSection, cot, aswS, tPerLeg, alReq, interaction, legs, stMax, sMax, perLeg };
 }
 
-function evaluate(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAdopted, designed: BeamReq, m: Mat): BeamEval {
-  const sd = a.stirrups.dia, p = set.p, req = atBars(set, d, c, a, designed, m);
+/** 9.2.3(4): torsion's longitudinal bars at most 350 mm apart round the link. */
+const twistOf = (req: Pick<BeamReq, 'neglect' | 'alReq'>): TorsionNeed | null => (req.neglect ? null : { al: req.alReq, gap: 0.35, dia: 10 });
+
+function evaluate(set: Ec2Set, d: BeamDemand, c: BeamContext, given: BeamAdopted, designed: BeamReq, m: Mat): BeamEval {
+  const sd = given.stirrups.dia, p = set.p, req = atBars(set, d, c, given, designed, m);
+  const web = webOf(d, c.cover, sd), a = settled(given, web, twistOf(req)), held = torsionSteelHeld(a, d.b, c.cover, web, twistOf(req));
   const flex = flexChecks(set, d, c, a, m);
   const xd = flex.map((f) => m.ecu3 / (f.epsT + m.ecu3));
   const fits = (face: 'top' | 'bottom') => SECTION_NAMES.every((s) => faceLayout(barsAt(a, s)[face], d.b, c.cover, sd).fits);
-  const areaOk = (sign: 'pos' | 'neg') => req.bySection.filter((x) => x.sign === sign).every((x) => groupsArea(barsAt(a, x.section)[sign === 'pos' ? 'bottom' : 'top']) >= x.req - 1e-6);
+  const areaOk = (sign: 'pos' | 'neg') => faceHolds(a, req.bySection, sign);
   const maxOk = SECTION_NAMES.every((s) => groupsArea(barsAt(a, s).bottom) <= req.asMax + 1e-6 && groupsArea(barsAt(a, s).top) <= req.asMax + 1e-6);
   const sv = serviceMoments(d, c);
   const worstCrack = (face: 'top' | 'bottom', used: boolean) => {
@@ -169,22 +176,19 @@ function evaluate(set: Ec2Set, d: BeamDemand, c: BeamContext, a: BeamAdopted, de
   const asl = shearSteel(a, req.top > 0);
   const cap = shearCapacity(d.b, shearDepth(d, c, a, req.top > 0), asl, forShear, m, p, req.sigmaCp, req.neglect ? p.cotThetaMax : req.cot);
   const rhoW = a.stirrups.spacing > 0 ? (legs * ab * 1e-4) / (a.stirrups.spacing * d.b) : 0;
-  const al = a.torsionLong;
-  const alProvided = al ? al.count * barArea(al.dia) : 0;
-  const alSpacing = torsionLayout(d, c, sd, al?.count ?? 0, EC2_TORSION_GAP).gap;
   const ok = {
     stirrups: perLegProvided >= req.perLeg - 1e-6,
     linkMin: rhoW >= req.shear.rhoWMin - 1e-9,
     spacing: a.stirrups.spacing <= linkSpacingLimit(req, a) + 1e-6,
     legs: a.stirrups.legs >= req.legs,
-    al: req.neglect || alProvided >= req.alReq - 1e-6,
-    alSpacing: req.neglect || alSpacing <= EC2_TORSION_GAP + 1e-6,
+    al: held.area && held.dia, alSpacing: held.spacing,
     torsionSection: req.torSection,
+    skin: !req.skin || holdsSkin(a, webSkin(req.skin, d, c)),
   };
   const shearOk = req.vEd <= cap.vrd + 1e-6;
   const fitBottom = fits('bottom'), fitTop = fits('top'), areaBottom = areaOk('pos'), areaTop = areaOk('neg');
   const all = flex.every((f) => f.ok) && fitBottom && fitTop && areaBottom && areaTop && maxOk && (crackBottom.ok || crackBottom.noService) && (crackTop.ok || crackTop.noService) && shearOk && Object.values(ok).every(Boolean);
-  return { req, flex, xd, fitBottom, fitTop, areaBottom, areaTop, maxOk, crackBottom, crackTop, vrd: cap.vrd, vrdMax: cap.vrdMax, shearOk, perLegProvided, rhoW, ok, alProvided, alSpacing, all };
+  return { req, flex, xd, fitBottom, fitTop, areaBottom, areaTop, maxOk, crackBottom, crackTop, vrd: cap.vrd, vrdMax: cap.vrdMax, shearOk, perLegProvided, rhoW, ok, alProvided: held.provided, alSpacing: held.gap, cage: a, all };
 }
 
 /** The largest link spacing: `sMax`, and 15 times the thinnest bar the links hold in compression where the design counts on one (9.2.1.2(3)). */
@@ -192,8 +196,6 @@ export function linkSpacingLimit(req: BeamReq, a: BeamAdopted): number {
   const held = [...(req.compTop > 1e-9 ? a.top : []), ...(req.compBottom > 1e-9 ? a.bottom : [])].filter((g) => g.count > 0).map((g) => g.dia);
   return held.length ? Math.min(req.sMax, (15 * Math.min(...held)) / 1000) : req.sMax;
 }
-
-const EC2_TORSION_GAP = 0.35;
 
 const LONG = (c: BeamContext) => c.diameters.filter((x) => x >= 10 && x <= 25);
 
@@ -207,6 +209,14 @@ function finerFace(groups: BarGroup[], d: BeamDemand, c: BeamContext, sd: number
   const pool = LONG(c).filter((x) => x < cur);
   return pool.length ? proposeBeamFace(groupsArea(groups), d.b, d.h, c.cover, sd, pool) : oneBarMore(groups);
 }
+
+/** 7.3.3(3)'s skin on the side faces, from the bottom bars to the top ones: the beam may be in tension on either face. */
+export function webSkin(s: Skin, d: Pick<BeamDemand, 'b' | 'h'>, c: Pick<BeamContext, 'cover' | 'stirrupDia'>): SkinNeed {
+  const { h } = webOf(d, c.cover, c.stirrupDia);
+  return { perSide: Math.max(1, Math.ceil(h / s.mesh.spacing - 1e-9) - 1), dia: s.mesh.dia, area: s.perFace * h };
+}
+
+const sidesOf = (d: BeamDemand, c: BeamContext, sd: number, req: BeamReq) => perimeterBars(webOf(d, c.cover, sd), twistOf(req), req.skin ? webSkin(req.skin, d, c) : null, (f) => beamBarWhere(c, f));
 
 function improve(a: BeamAdopted, e: BeamEval, d: BeamDemand, c: BeamContext): BeamAdopted {
   const sd = a.stirrups.dia, req = e.req;
@@ -227,12 +237,8 @@ function improve(a: BeamAdopted, e: BeamEval, d: BeamDemand, c: BeamContext): Be
     if (more) next.stirrups = more;
     else next.stirrups.legs += 2;
   }
-  if (!e.ok.al || !e.ok.alSpacing) {
-    const al = next.torsionLong ?? { count: 4, dia: 10 };
-    const count = Math.max(al.count, torsionLayout(d, c, sd, 4, EC2_TORSION_GAP).need);
-    const dia = !e.ok.al ? beamBarWhere(c, (x) => count * barArea(x) >= req.alReq - 1e-6) : al.dia;
-    next.torsionLong = { count: count * barArea(dia) < req.alReq - 1e-6 ? count + 2 : count, dia };
-  }
+  if (!e.ok.al || !e.ok.alSpacing || !e.ok.skin) next.torsionLong = sidesOf(d, c, sd, req);
+  Object.assign(next, facesAtLeast(next, (g, n) => beamFaceWithBars(groupsArea(g), n, d.b, c.cover, sd, LONG(c)) ?? g));
   return next;
 }
 
@@ -241,11 +247,13 @@ export function makeBeamRow(set: Ec2Set) {
   return function beamRow(d: BeamDemand, c: BeamContext, adopted: BeamAdopted | undefined, fmt: Fmt): BeamRow {
     const m = matOf(c.mat.fc, c.mat.fy, set.p);
     const req = requirement(set, d, c, m);
+    const sides: Pick<BeamAdopted, 'torsionLong'> = req.neglect && !req.skin ? {} : { torsionLong: sidesOf(d, c, c.stirrupDia, req) };
+    const hangers = [{ count: 2, dia: hangerBar(c) }], first = firstAreas(req, { top: 0, bottom: 0 }, sides, groupsArea(hangers));
     const initial: BeamAdopted = {
-      bottom: proposeBeamFace(req.bottom, d.b, d.h, c.cover, c.stirrupDia, c.diameters),
-      top: req.top > 0 ? proposeBeamFace(req.top, d.b, d.h, c.cover, c.stirrupDia, c.diameters) : [{ count: 2, dia: hangerBar(c) }],
+      bottom: proposeBeamFace(first.bottom, d.b, d.h, c.cover, c.stirrupDia, c.diameters),
+      top: first.top > 0 ? proposeBeamFace(first.top, d.b, d.h, c.cover, c.stirrupDia, c.diameters) : hangers,
       stirrups: proposeStirrups(req.perLeg, req.legs, roundDown(req.sMax), c),
-      ...(req.neglect ? {} : { torsionLong: { count: torsionLayout(d, c, c.stirrupDia, 4, EC2_TORSION_GAP).need, dia: 10 } }),
+      ...sides,
     };
     let proposed = initial, iterations = 0;
     let ev = evaluate(set, d, c, proposed, req, m);
@@ -258,28 +266,28 @@ export function makeBeamRow(set: Ec2Set) {
     };
     loop();
     if (!adopted && !ev.flex.every((f) => f.ok)) {
-      const faces = searchFaces(proposed, req.bottom, req.top, d, c, (x) => flexChecks(set, d, c, x, m).every((f) => f.ok));
-      proposed = faces ?? { ...proposed, bottom: initial.bottom, top: initial.top };
+      const faces = searchFaces(ev.cage, first.bottom, first.top, d, c, (x) => flexChecks(set, d, c, x, m).every((f) => f.ok));
+      proposed = faces ?? { ...ev.cage, bottom: initial.bottom, top: initial.top };
       ev = evaluate(set, d, c, proposed, req, m);
       if (faces) loop();
     }
     for (let k = 0; !adopted && ev.all && k < MAX_ITERATIONS; k++) {
-      const bad = beamCombos(set, d, c, proposed, ev.req, m, fmt).rows.filter((r) => !r.ok);
+      const bad = beamCombos(set, d, c, ev.cage, ev.req, m, fmt).rows.filter((r) => !r.ok);
       if (!bad.length) break;
-      const next: BeamAdopted = JSON.parse(JSON.stringify(proposed));
+      const next: BeamAdopted = JSON.parse(JSON.stringify(ev.cage));
       const sd = next.stirrups.dia;
       if (bad.some((r) => r.short.bottom)) next.bottom = bumpFace(next.bottom, d, c, sd);
       if (bad.some((r) => r.short.top)) next.top = bumpFace(next.top, d, c, sd);
       if (bad.some((r) => r.short.stirrups)) next.stirrups = moreStirrup(next.stirrups, c, Math.min(0.15, roundDown(ev.req.sMax))) ?? { ...next.stirrups, legs: next.stirrups.legs + 2 };
-      if (JSON.stringify(next) === JSON.stringify(proposed)) break;
+      if (JSON.stringify(next) === JSON.stringify(ev.cage)) break;
       iterations++;
       proposed = next;
       ev = evaluate(set, d, c, proposed, req, m);
       loop();
     }
-    const a = adopted ?? proposed;
-    const e = adopted ? evaluate(set, d, c, a, req, m) : ev;
-    const checked = e.req;
+    const e = adopted ? evaluate(set, d, c, adopted, req, m) : ev, a = e.cage;
+    proposed = ev.cage;
+    const checked = e.req, asked = withTorsionShare(req, a);
     const combos = beamCombos(set, d, c, a, checked, m, fmt);
     const worst = combos.rows.reduce<(typeof combos.rows)[number] | undefined>((w, x) => (!w || x.ratio > w.ratio ? x : w), undefined);
     const missing = missingForceCheck(d.missing, d.combos.length, d.oblique);
@@ -287,7 +295,7 @@ export function makeBeamRow(set: Ec2Set) {
       ...(missing ? [missing] : []),
       ...flangeUnknownCheck(d),
       ...flangeWidthChecks(d, fmt),
-      ...beamVerifications(set, d, checked, e, a, m, fmt),
+      ...beamVerifications(set, d, { ...checked, bottom: asked.bottom, top: asked.top }, e, a, c, m, fmt),
       ...(worst ? [check('rcSheets.v.everyCombo', worst.ok, { clause: '6.1, 6.2, 6.3', demand: worst.combo, ratio: worst.ratio })] : []),
     ];
     const allOk = verifications.every((v) => v.ok);
@@ -298,8 +306,8 @@ export function makeBeamRow(set: Ec2Set) {
     return {
       family: 'beam', key: d.key, name: d.name, level: d.level, b: d.b, h: d.h, length: d.length, demand: d,
       req: {
-        bottom: req.bottom, top: req.top, bottomAt: gPos.section, topAt: gNeg.section, stirrupPerLeg: checked.perLeg, legs: checked.legs, sMax: checked.sMax,
-        al: checked.alReq, torsionNeglected: checked.neglect, tuDesign: req.compat ? 0 : d.tu.value, skin: req.skin ? req.skin.mesh : null, bySection: req.bySection,
+        bottom: asked.bottom, top: asked.top, bottomAt: gPos.section, topAt: gNeg.section, stirrupPerLeg: checked.perLeg, legs: checked.legs, sMax: checked.sMax,
+        al: checked.alReq, torsionNeglected: checked.neglect, tuDesign: req.compat ? 0 : d.tu.value, twist: { none: checked.tg.trdc, v: checked.shear.vrdc, full: d.tu.value }, bySection: asked.bySection,
         serviceSteel: req.items.map(i => ({ section: i.section, sign: i.sign, req: i.req, comp: i.r.as2 * 1e4 })),
         ...(req.compTop > 0 || req.compBottom > 0 ? { compression: { top: req.compTop, bottom: req.compBottom } } : {}),
       },

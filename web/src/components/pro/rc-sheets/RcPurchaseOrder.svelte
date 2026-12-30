@@ -45,7 +45,7 @@
           <td class="n">{l.ratio === null ? '—' : fmt(l.ratio, 0)}</td>
           {#each dias as d (d)}
             {@const b = barsAt(l, d)}
-            <td class="n" title={b ? `${fmt(b.withWaste, 0)} kg` : ''}>{b ? b.stockBars : '—'}</td>
+            <td class="n" title={b ? `${fmt(b.withWaste, 0)} kg` : ''}>{b ? (b.stockBars || !b.coil ? b.stockBars : '') : '—'}{#if b?.coil}{b.stockBars ? ' + ' : ''}<span title={t('rcSheets.order.coil')} data-testid="rc-order-coil">{fmt(b.coil, 0)} kg</span>{/if}</td>
           {/each}
         </tr>
       {/each}

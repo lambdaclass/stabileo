@@ -11,7 +11,7 @@ import { wallVerticalBars } from '../wall-member';
 import type { WallDemand, WallRow } from '../wall-row';
 
 const fmt = makeFmt('.');
-const CODES: SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'tcvn5574-2018'];
+const CODES: SheetCode[] = ['cirsoc201-2025', 'aci318-19', 'en1992-1-1', 'bs-en1992-1-1', 'ts500-2000', 'is456-2000', 'nbr6118-2023', 'tcvn5574-2018', 'nsr10-c-2010', 'ds60-2011', 'e060-2009', 'ntc-concreto-2023', 'bnbc2020-concrete', 'sni2847-2019'];
 const EC2: SheetCode[] = ['en1992-1-1', 'bs-en1992-1-1'];
 const RUNS = { numRuns: 12, seed: 20261227 };
 

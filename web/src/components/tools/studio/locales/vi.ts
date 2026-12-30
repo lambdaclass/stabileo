@@ -329,7 +329,7 @@ export default {
     inUse: 'Mức sử dụng',
     share: 'Hàm lượng cốt thép',
     steelAmount: 'Thép',
-    sideBars: 'Với chiều cao này, tiêu chuẩn còn yêu cầu các thanh nhỏ ở hai mặt bên. Chúng không được vẽ và không được tính.',
+    sideBars: 'Với chiều cao này, tiêu chuẩn còn yêu cầu các thanh ở hai mặt bên: {bars} mỗi mặt.',
     curve: 'Chi phí theo chiều cao',
     score: 'Tính kinh tế',
     'about.score': 'Chi phí của chiều cao rẻ nhất tìm được với bề rộng này, chia cho chi phí của bạn. Gồm bê tông, thép và ván khuôn; một mét vuông ván khuôn bằng một phần tư mét khối bê tông.',

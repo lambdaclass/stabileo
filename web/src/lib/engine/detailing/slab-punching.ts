@@ -123,6 +123,8 @@ export interface SlabColumnJoint {
   /** Column plan dimensions, m. */
   b: number;
   h: number;
+  /** A round column, whose `b` and `h` are the sides of a square of its girth. */
+  round?: true;
   elementBelow: number | null;
   elementAbove: number | null;
   forces: readonly SlabJointForce[];

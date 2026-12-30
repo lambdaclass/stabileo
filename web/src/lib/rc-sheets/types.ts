@@ -80,6 +80,14 @@ export const listIn = (list: readonly number[], r: { min: number; max: number })
 /** Diameters in mm, spacings in m. */
 export interface BarGroup { count: number; dia: number }
 
+/**
+ * The bars on a beam's side faces, `count` on both and `perSide` on each, for torsion and for a deep
+ * web's skin; `onFace`, the torsion steel each of the top and bottom faces holds besides flexure's,
+ * cm², and `faceLeast`, the bars torsion's spacing asks of each. The two are the design's own, written
+ * again whenever the beam is.
+ */
+export interface PerimeterBars extends BarGroup { perSide?: number; onFace?: number; faceLeast?: number }
+
 export interface Stirrups { dia: number; legs: number; spacing: number }
 
 export interface MeshBars { dia: number; spacing: number }
@@ -89,7 +97,7 @@ export interface BeamAdopted {
   bottom: BarGroup[];
   top: BarGroup[];
   stirrups: Stirrups;
-  torsionLong?: BarGroup;
+  torsionLong?: PerimeterBars;
   /** The bars present at each section when they change along the span (a continuous beam's cut bars). */
   at?: Partial<Record<'start' | 'span' | 'end', { top: BarGroup[]; bottom: BarGroup[] }>>;
   /** The bars working at each combination station between those sections, x along the span in m, each counted by the share of its strength developed there. */
@@ -107,6 +115,10 @@ export interface ColumnAdopted {
   inner?: { nx: number; ny: number; dia: number; rows?: number };
   /** Crossties in the confinement zones of chapter 18 (lo and the joint), `x` holding bars along b and `y` along h, where more than §25.7.2.3's. */
   confined?: { x: number; y: number };
+  /** The bars of a round column, all of `corner`'s diameter and evenly round one ring; nx and ny are then 0. */
+  ring?: number;
+  /** One continuous spiral at a pitch of `tieSpacing` in place of separate hoops. */
+  spiral?: true;
 }
 
 export interface SlabAdopted { bottomX: MeshBars; bottomY: MeshBars; topX: MeshBars; topY: MeshBars }
@@ -137,6 +149,8 @@ export interface RcSheetsData {
   bentLines?: Record<string, boolean>;
   /** Slabs whose span bars, every other one, rise over both supports in the level plan. */
   slabBentBars?: boolean;
+  /** Round columns wound in a spiral instead of tied with circular hoops. */
+  spiral?: boolean;
   /** How the footings are sized: from the loads, never under the modelled footing ('minimum' when absent), or as modelled with only their bars designed. */
   footingSizing?: import('./footing-types').FootingSizing;
   /** The foundation layout adopted for the building; absent: none yet, or the recommendation where the model holds footings; null: none, cleared by hand. Without one the superstructure stands alone and no footing enters the drawings, the schedule or the 3D view. */
@@ -164,7 +178,7 @@ export interface RcSheetsData {
 }
 
 /** The sheets' data as the project stores it: the options the design takes before it starts live in the design data (`design-options.ts`). */
-export type StoredRcSheets = Omit<RcSheetsData, 'torsion' | 'faces' | 'flange' | 'seismic' | 'bentBars' | 'slabBentBars'>;
+export type StoredRcSheets = Omit<RcSheetsData, 'torsion' | 'faces' | 'flange' | 'seismic' | 'bentBars' | 'slabBentBars' | 'spiral'>;
 
 /** Raised whenever what the proposals propose changes, so the proposals adopted before it are proposed again. */
 export const RC_SHEETS_LOGIC = 27;

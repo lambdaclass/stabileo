@@ -1,5 +1,6 @@
 import { barArea } from '../bars';
-import type { Stirrups } from '../types';
+import { sideBarsPlaced } from '../side-bars';
+import type { BarGroup, BeamAdopted, Stirrups } from '../types';
 import type { TcvnMat } from './basis';
 import { capacityOf } from './shear';
 
@@ -25,6 +26,9 @@ export function faceTorque(t: TcvnMat, q1: number, as1: number, z1: number, z2: 
   return z2 * (tr * z1 / (2 * z2 + z1) + 0.5 * lo);
 }
 
+/** What one stirrup leg pulls along the member, kN/m. */
+const legForce = (t: TcvnMat, st: Stirrups): number => (st.spacing > 0 ? barArea(st.dia) * 1e-4 / st.spacing * t.rsw * 1000 : 0);
+
 /** Longitudinal bars at each face, m². */
 export interface FaceSteel { bottom: number; top: number; side: number }
 
@@ -46,7 +50,7 @@ export interface TorsionInput {
 
 export function torsionCheck(t: TcvnMat, i: TorsionInput): TorsionCheck {
   const { b, h, d, stirrups: st } = i;
-  const q1 = st.spacing > 0 ? barArea(st.dia) * 1e-4 / st.spacing * t.rsw * 1000 : 0;
+  const q1 = legForce(t, st);
   const bottom = faceTorque(t, q1, i.faces.bottom, b, h), top = faceTorque(t, q1, i.faces.top, b, h), side = faceTorque(t, q1, i.faces.side, h, b);
   const share = (x: number, cap: number) => (x <= 1e-9 ? 0 : cap > 1e-12 ? x / cap : Infinity);
   const t0 = Math.min(bottom, top, side);
@@ -57,8 +61,14 @@ export function torsionCheck(t: TcvnMat, i: TorsionInput): TorsionCheck {
   return { strip, shear, moment, t0, ratio: Math.max(strip, shear, Math.sqrt(moment)) };
 }
 
-/** The bars round the web as the faces share them: one at each corner, the rest up the sides, m². */
-export function faceShare(count: number, dia: number): { flat: number; side: number } {
-  const a = barArea(dia) * 1e-4;
-  return count < 4 ? { flat: 0, side: 0 } : { flat: 2 * a, side: (2 + Math.floor((count - 4) / 2)) * a };
+/** The bars at one side, m²: its own and those at the corners of the top and bottom faces, which stand at both. */
+export const sideSteel = (a: Pick<BeamAdopted, 'torsionLong'>, faces: { top: readonly BarGroup[]; bottom: readonly BarGroup[] }): number => {
+  const s = sideBarsPlaced(a), corner = (groups: readonly BarGroup[]) => barArea(groups.find((g) => g.count > 0)?.dia ?? 0);
+  return (s.area / 2 + corner(faces.top) + corner(faces.bottom)) * 1e-4;
+};
+
+/** The share of Mult left beside a torque: M ≤ M0·√(1 − (T/T0)²) at the face the moment stretches (8.1.4.3). */
+export function momentLeft(t: TcvnMat, b: number, h: number, as: number, td: number, st: Stirrups): number {
+  const t0 = faceTorque(t, legForce(t, st), as * 1e-4, b, h);
+  return td <= 1e-9 ? 1 : Math.sqrt(Math.max(0, 1 - Math.min(1, td / Math.max(t0, 1e-9)) ** 2));
 }

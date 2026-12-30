@@ -329,7 +329,7 @@ export default {
     inUse: 'Kullanılan',
     share: 'Donatı oranı',
     steelAmount: 'Çelik',
-    sideBars: 'Bu yükseklikte yönetmelik yan yüzlere ince çubuklar da ister. Bunlar ne çizildi ne de sayıldı.',
+    sideBars: 'Bu yükseklikte yönetmelik yan yüzlere de çubuk ister: her yüzde {bars}.',
     curve: 'Yüksekliğe göre maliyet',
     score: 'Ekonomi',
     'about.score': 'Bu genişlikte bulunan en ucuz yüksekliğin maliyetinin sizinkinin maliyetine oranı. Beton, çelik ve kalıp sayılır; bir metrekare kalıp, çeyrek metreküp beton değerindedir.',

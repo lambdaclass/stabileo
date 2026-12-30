@@ -10,7 +10,7 @@ export interface RebarLook { key(b: Rebar3d): string | number; colour(b: Rebar3d
 /** Every tone a colour of its own, none near the concrete ghost's (the text colour): a member's main bars, then its stirrups; foundation members in the footings' warm tones. */
 export const REBAR_FIXED: Partial<Record<RebarTone, string>> = {
   continuous: '#6fb3d9', column: '#8f9cf5',
-  bent: '#b48cf2', bottomX: '#4ecdc4', bottomY: '#5b8def', topX: '#e0a03c', topY: '#d9607a',
+  bent: '#b48cf2', side: '#c3cc5a', bottomX: '#4ecdc4', bottomY: '#5b8def', topX: '#e0a03c', topY: '#d9607a',
   vertical: '#4ecdc4', horizontal: '#5b8def', ubar: '#e0a03c', wallTie: '#d9607a', punching: '#c084fc',
   strapMain: '#b8692e', strapStirrup: '#9c8068',
 };

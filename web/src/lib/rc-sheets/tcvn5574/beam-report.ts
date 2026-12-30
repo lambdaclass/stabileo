@@ -3,6 +3,7 @@ import { axialOnlyChecks, peakSection, SECTION_NAMES, zeroMomentRatio, type Beam
 import type { Fmt } from '../format';
 import { barsAt, beamStrip, mrOf, sectionOf, type NbrFlexure, type SectionNeed } from '../nbr6118/beam-flexure';
 import { stripAtAxial } from '../nbr6118/section';
+import { sidesLabel, skinCheck } from '../side-bars';
 import { check, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type ComboTable, type Step, type StepGroup } from '../types';
 import type { Evaluation, Requirement } from './beam';
 import type { TcvnMat } from './basis';
@@ -13,25 +14,34 @@ import { crackingTorque, NEGLECTED, stripTorque } from './torsion';
 
 export interface ComboRatio { combo: string; pos: number; neg: number; shear: number; ratio: number }
 
+type Bars = { top: BarGroup[]; bottom: BarGroup[] };
+
+/** The bars each side of `x`, where a moment peaks between a line's sections; `s`'s own without its stations. */
+export function barsAround(d: BeamDemand, a: BeamAdopted, x: number | undefined, s: SectionName): Bars[] {
+  if (x === undefined || !a.stations?.length) return [barsAt(a, s)];
+  const all = [...SECTION_NAMES.map((name) => ({ x: sectionOf(d, name).x, ...barsAt(a, name) })), ...a.stations];
+  const before = all.filter((p) => p.x <= x + 1e-9).sort((p, q) => q.x - p.x)[0], after = all.filter((p) => p.x >= x - 1e-9).sort((p, q) => p.x - q.x)[0];
+  return [before, after].filter((p) => !!p);
+}
+
 export function comboRatios(d: BeamDemand, c: BeamContext, t: TcvnMat, a: BeamAdopted, cases: ActionCase[]): ComboRatio[] {
   const sd = a.stirrups.dia;
-  type Bars = { top: BarGroup[]; bottom: BarGroup[] };
   const mr = (b: Bars, sag: boolean, n: number) => (sag ? mrOf(d, c, t, b.bottom, b.top, sd, true, n) : mrOf(d, c, t, b.top, b.bottom, sd, false, n));
   const carries = (b: Bars, n: number) => !!stripAtAxial(beamStrip(d, c, b.bottom, b.top, sd, true).strip, t, n);
   return d.combos.map((k, i) => {
     const at = { start: { m: k.mStart, n: k.nStart }, span: { m: k.mSpan, n: k.nSpan }, end: { m: k.mEnd, n: k.nEnd } };
     const flex = (sag: boolean) => Math.max(...SECTION_NAMES.map((s) => (sag === at[s].m >= 0 ? ratioOf(Math.abs(at[s].m), mr(barsAt(a, s), sag, at[s].n)) : 0)));
-    const peak = (s: SectionName, sag: boolean) => mr(barsAt(a, s), sag, at[s].n);
+    const peak = (x: number | undefined, s: SectionName, sag: boolean) => Math.min(...barsAround(d, a, x, s).map((b) => mr(b, sag, at[s].n)));
     const sn = peakSection(d, k.xNeg);
     const axial = Math.max(...SECTION_NAMES.map((s) => zeroMomentRatio(at[s].m, at[s].n, () => carries(barsAt(a, s), at[s].n))));
-    const pos = Math.max(axial, flex(true), ratioOf(k.mPos, peak(peakSection(d, k.xPos) ?? 'span', true)));
-    const neg = Math.max(flex(false), ratioOf(k.mNeg, sn ? peak(sn, false) : Math.min(...SECTION_NAMES.map((s) => peak(s, false)))));
+    const pos = Math.max(axial, flex(true), ratioOf(k.mPos, peak(k.xPos, peakSection(d, k.xPos) ?? 'span', true)));
+    const neg = Math.max(flex(false), ratioOf(k.mNeg, sn ? peak(k.xNeg, sn, false) : Math.min(...SECTION_NAMES.map((s) => peak(undefined, s, false)))));
     const act = cases[i]!, s = act.sh;
     const shear = Math.max(
       shearRatio(t, d.b, act, a), ratioOf(s.vd, s.qMax), ratioOf(Math.max(s.swReq, s.swMin) / Math.max(1, a.stirrups.legs), legArea(a)),
-      a.stirrups.spacing > s.sMax + 1e-6 ? a.stirrups.spacing / s.sMax : 0, torsionOf(d, c, t, a, act)?.ratio ?? 0,
+      a.stirrups.spacing > s.sMax + 1e-6 ? a.stirrups.spacing / s.sMax : 0,
     );
-    return { combo: k.combo, pos, neg, shear, ratio: Math.max(pos, neg, shear) };
+    return { combo: k.combo, pos, neg, shear, ratio: Math.max(pos, neg, shear, torsionOf(d, c, t, a, act)?.ratio ?? 0) };
   });
 }
 
@@ -61,7 +71,7 @@ export function checks(d: BeamDemand, c: BeamContext, t: TcvnMat, e: Evaluation,
       check('rcSheets.tcvn5574.v.torsionShear', Math.max(tor.r.strip, tor.r.shear) <= 1 + 1e-6, { clause: '8.1.4', demand: `T = ${fmt(tor.k.td)} kN·m · Q = ${fmt(tor.k.sh.vd)} kN`, capacity: `T0 = ${fmt(tor.r.t0)} kN·m`, ratio: Math.max(tor.r.strip, tor.r.shear) }),
       check('rcSheets.tcvn5574.v.torsionMoment', tor.r.moment <= 1 + 2e-6, { clause: '8.1.4', demand: '(T/T0)² + (M/M0)²', capacity: '≤ 1', ratio: Math.sqrt(tor.r.moment) }),
     ] : d.tu.value > 1e-6 ? [check(c.torsion === 'compatibility' ? 'rcSheets.nbr6118.v.torsionCompat' : 'rcSheets.tcvn5574.v.torsionSmall', true, { clause: '8.1.4', demand: `T = ${fmt(d.tu.value)} kN·m`, capacity: c.torsion === 'compatibility' ? '—' : `≤ ${fmt(NEGLECTED * crackingTorque(t, d.b, d.h))} kN·m` })] : []),
-    ...(e.side ? [check('rcSheets.nbr6118.v.skin', e.ok.side, { clause: 'SP 63.13330 10.4.13', demand: `${e.side.count} · ${fmt(e.side.area)} cm²`, capacity: a.torsionLong ? `${groupsLabel([a.torsionLong])} · ${fmt(e.sideProvided)} cm²` : '—', ratio: ratioOf(e.side.area, e.sideProvided) })] : []),
+    ...(e.side ? [skinCheck('rcSheets.nbr6118.v.skin', 'SP 63.13330 10.4.13', a, e.side, fmt)] : []),
     ...(heaviest ? [check('rcSheets.v.everyCombo', e.ok.combos, { clause: '8.1', demand: heaviest.combo, ratio: heaviest.ratio })] : []),
   ];
 }
@@ -159,7 +169,7 @@ function torsionSteps(d: BeamDemand, c: BeamContext, t: TcvnMat, e: Evaluation, 
       { label: 'rcSheets.tcvn5574.s.torsionT0', formula: 'Z2·(δ·qsw·Z1 + 0.5·Rs·As,1); δ = Z1/(2·Z2 + Z1); 0.5 ≤ qsw·Z1/(Rs·As,1) ≤ 1.5', value: `${f(r.t0)} kN·m` },
       { label: 'rcSheets.tcvn5574.v.torsionShear', formula: 'T/T0 + Q/Q0 ≤ 1', value: f(r.shear, 3), ok: r.shear <= 1 + 1e-6 },
       { label: 'rcSheets.tcvn5574.v.torsionMoment', formula: '(T/T0)² + (M/M0)² ≤ 1', value: f(r.moment, 3), ok: r.moment <= 1 + 2e-6 },
-      { label: 'rcSheets.s.stirrups', formula: `${stirrupsLabel(a.stirrups)}${a.torsionLong ? ` · ${groupsLabel([a.torsionLong])}` : ''}`, value: '' },
+      { label: 'rcSheets.s.stirrups', formula: `${stirrupsLabel(a.stirrups)} · ${sidesLabel(a.torsionLong, f)}`, value: '' },
     ],
   };
 }

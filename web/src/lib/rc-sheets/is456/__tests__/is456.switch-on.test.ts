@@ -316,7 +316,7 @@ describe('registry', () => {
   });
 
   it('IS 456:2000 resolves to its own rules for India, its classes M20 … M60 with Ec = 5000·√fck', () => {
-    expect(rulesFor('is456-2000').columnRow).toBe(is456Rules.columnRow);
+    expect(rulesFor('is456-2000').beamLine).toBe(is456Rules.beamLine);
     expect(rulesFor('is456-2000').seismic).toBe(false);
     expect(SHEET_CODES['is456-2000']).toMatchObject({ name: 'IS 456:2000', country: 'IN', maturity: 'validated' });
     expect(sheetCodeOfOption('is456-2000')).toBe('is456-2000');

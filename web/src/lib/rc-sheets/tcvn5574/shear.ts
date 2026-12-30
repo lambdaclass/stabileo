@@ -20,6 +20,16 @@ export function phiNOf(t: TcvnMat, sigma: number): number {
 }
 
 /**
+ * φn with `as` m² of bars in the section, `nd` kN of compression: σ = N/(b·h + α·As), α = Es·εb0/Rb of
+ * concrete past its elastic range, and 2.5·(1 − σ/Rb) over Rb/2 (SP 63.13330.2018 8.1.34, amendment 2,
+ * the code this one adapts). A bar's share of a column's load is not the concrete's.
+ */
+export function phiNWithBars(t: TcvnMat, nd: number, area: number, as: number): number {
+  const sigma = nd / 1000 / (area + (t.es * t.ec2 / t.rb) * as);
+  return Math.min(1, Math.max(0, 2.5 * (1 - sigma / t.rb)));
+}
+
+/**
  * The least of Qb(C) + Qsw(C) over the inclined sections (8.1.3.3), kN for qsw in kN/m:
  * Qb = 1.5·Rbt·b·h0²/C within 0.5 … 2.5·Rbt·b·h0 and Qsw = 0.75·qsw·C with C from h0 to 2·h0;
  * past 2·h0 the stirrups give no more while the concrete falls to 0.5·Rbt·b·h0 at 3·h0.
@@ -41,8 +51,9 @@ export function capacityOf(t: TcvnMat, b: number, d: number, qsw: number, phiN =
 
 export const swMinOf = (t: TcvnMat, b: number): number => 0.25 * t.rbt * b / t.rsw * 1e4;
 
-export function shearState(t: TcvnMat, b: number, h: number, d: number, vd: number, nd: number): ShearState {
-  const phiN = phiNOf(t, nd / (b * h * 1000));
+/** `as`: a column's bars, m². */
+export function shearState(t: TcvnMat, b: number, h: number, d: number, vd: number, nd: number, as = 0): ShearState {
+  const phiN = Math.max(phiNOf(t, nd / (b * h * 1000)), as > 0 && nd > 0 ? phiNWithBars(t, nd, b * h, as) : 0);
   const qMax = 0.3 * t.rb * b * d * 1000 * phiN, qb = 0.5 * t.rbt * b * d * 1000 * phiN;
   const needs = vd > qb + 1e-9;
   const swMin = needs ? swMinOf(t, b) : 0;

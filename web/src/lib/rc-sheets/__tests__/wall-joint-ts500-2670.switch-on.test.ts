@@ -2,17 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { wallRow, type WallDemand, type WallRow } from '../wall-row';
 import { makeFmt } from '../format';
 import type { WallAdopted } from '../types';
-import { wallJointCheck, withWallJoint, type WallJoint } from '../wall-joint';
-import es from '../../i18n/locales/es';
-import en from '../../i18n/locales/en';
-import pt from '../../i18n/locales/pt';
-import de from '../../i18n/locales/de';
-import fr from '../../i18n/locales/fr';
-import tr from '../../i18n/locales/tr';
-import hu from '../../i18n/locales/hu';
-import zh from '../../i18n/locales/zh';
+import { wallJointCheck, wallMinClear, withWallJoint, type WallJoint } from '../wall-joint';
 
-const dicts = { es, en, pt, de, fr, tr, hu, zh } as Record<string, Record<string, string>>;
 const f = makeFmt('.');
 const ctx = { mat: { fc: 30, fy: 420 }, cover: 0.025, barDia: 10, diameters: [10, 12, 16, 20, 25] };
 const plan = { x1: 0, y1: 0, x2: 2.5, y2: 0 };
@@ -28,17 +19,20 @@ function pair(below: number, above: number) {
 
 const roomy: WallJoint = { bars: [], dowels: [], unlapped: 0, overlap: false, crank: 0.01, tightest: { clear: 0.1, least: 0.025 } };
 
-describe('#2670 a TS 500 wall joint does not print a CIRSOC/ACI clearance as TS 500', () => {
-  it('under TS 500 the joint spacing is refused as not verified against TS 500, with no clause and no minimum', () => {
-    const c = wallJointCheck(roomy, 'ts500-2000', f);
-    expect(c).toEqual({ label: 'rcSheets.ts500.u.wallJoint', ok: false, demand: '100.0 mm', capacity: '—' });
+describe('#2670 a TS 500 wall joint is held to TS 500\'s own clear spacing', () => {
+  it('9.5.2: no less than 25 mm nor the thicker bar, the laps included', () => {
+    expect(wallMinClear('ts500-2000', 10)).toBe(0.025);
+    expect(wallMinClear('ts500-2000', 32)).toBe(0.032);
+    expect(wallJointCheck(roomy, 'ts500-2000', f)).toMatchObject({ label: 'rcSheets.v.wallJoint', ok: true, demand: '100.0 mm', capacity: '≥ 25.0 mm' });
+    expect(wallJointCheck(roomy, 'ts500-2000', f).clause).toContain('9.5.2');
+    expect(wallJointCheck({ ...roomy, tightest: { clear: 0.02, least: 0.025 } }, 'ts500-2000', f).ok).toBe(false);
   });
 
-  it('through the sheet rows: the M6 joint that holds under CIRSOC is refused under TS 500', () => {
+  it('through the sheet rows: a joint whose bars stand clear holds, and one left with no bar to lap fails', () => {
     const { lo, rows } = pair(0.15, 0.325);
-    const t = withWallJoint(lo, rows, 'ts500-2000', f);
-    expect(t.verifications.filter((v) => v.label.includes('wallJoint')).map((v) => [v.label, v.ok, v.clause])).toEqual([['rcSheets.ts500.u.wallJoint', false, undefined]]);
-    expect(t.status).toBe('fail');
+    const joint = (r: WallRow) => r.verifications.find((v) => v.label === 'rcSheets.v.wallJoint')!;
+    expect(joint(withWallJoint(lo, rows, 'ts500-2000', f)).ok).toBe(true);
+    expect(wallJointCheck({ ...roomy, unlapped: 2 }, 'ts500-2000', f).ok).toBe(false);
   });
 
   it('CIRSOC, ACI and EC2 keep their cited clearance checks', () => {
@@ -47,9 +41,5 @@ describe('#2670 a TS 500 wall joint does not print a CIRSOC/ACI clearance as TS 
     expect(wallJointCheck(roomy, 'en1992-1-1', f)).toMatchObject({ label: 'rcSheets.v.wallJoint', ok: true, clause: '8.2(2), 8.7.2' });
     const { lo, rows } = pair(0.15, 0.325);
     expect(withWallJoint(lo, rows, 'cirsoc201-2025', f).verifications.find((v) => v.label === 'rcSheets.v.wallJoint')!.ok).toBe(true);
-  });
-
-  it('every offered locale says the TS 500 joint is not verified', () => {
-    for (const [l, dict] of Object.entries(dicts)) expect(dict['rcSheets.ts500.u.wallJoint'], l).toMatch(/TS 500/);
   });
 });

@@ -27,6 +27,7 @@ pub mod ec3_check;
 pub mod ec3_trace;
 pub mod member_buckling;
 pub mod masonry_check;
+pub mod moment_curvature;
 pub mod beam_stations;
 pub mod design_axes;
 pub mod design_demands;

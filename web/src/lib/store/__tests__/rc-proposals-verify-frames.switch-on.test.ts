@@ -23,14 +23,15 @@ const STOREHOUSE: Partial<Record<SheetCode, Refusals>> = {
 
 const ALL = lines(...Array.from({ length: 28 }, (_, k) => k + 1));
 const CRACK_UNREAD: Refusals = { 'rcSheets.ec2.v.crackNoService: rcSheets.status.needsRoofService': ALL };
+const DEFLECTION_UNREAD: Refusals = { 'rcSheets.v.deflectionRoofService: rcSheets.status.needsRoofService': ALL };
 /** Its roof live load is in no service combination: a code that has to read the service state cannot. */
 const AREA_LOADS: Partial<Record<SheetCode, Refusals>> = {
   'en1992-1-1': CRACK_UNREAD,
   'bs-en1992-1-1': CRACK_UNREAD,
   'ce2021-concrete': CRACK_UNREAD,
   'ntc2018-concrete': CRACK_UNREAD,
-  'ts500-2000': { 'rcSheets.ts500.u.deflectionRoofService: rcSheets.status.needsRoofService': ALL },
-  'nbr6118-2023': { 'rcSheets.v.deflectionRoofService: rcSheets.status.needsRoofService': ALL },
+  'nbr6118-2023': DEFLECTION_UNREAD,
+  'tcvn5574-2018': DEFLECTION_UNREAD,
 };
 
 /** Its 35 × 35 cm columns carry chapter 21's strong column only with more steel than E.060 10.9.1 leaves room for at the laps. */

@@ -42,7 +42,7 @@ describe('TS 500 beam shear depth from the tension face', () => {
     expect(s).toBeGreaterThan(dTop / 2);
     expect(s).toBeLessThan(dBottom / 2);
     const r = ts500Rules.beamRow(demand(220), ctx, { bottom, top: twoLayersTop, stirrups: { dia: 8, legs: 2, spacing: s } }, f);
-    expect(r.verifications.find((v) => v.label === 'rcSheets.ts500.u.stirrupSpacing')!.ok).toBe(false);
+    expect(r.verifications.find((v) => v.label === 'rcSheets.v.stirrupSpacing')!.ok).toBe(false);
   });
 
   it('the row reports the spacing limit and stirrup need of its final evaluation', () => {

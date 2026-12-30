@@ -5786,6 +5786,83 @@
           }
         }
       ]
+    },
+    {
+      "id": "moment-curvature",
+      "files": [
+        "engine/tests/benchmarks/moment_curvature.json",
+        "engine/tests/benchmarks/moment_curvature.rs"
+      ],
+      "quantities": [
+        {
+          "quantity": "Moment of a beam, a rectangular column and a round column at seven curvatures under a constant axial force, Popovics concrete without tension and elastic-plastic bars",
+          "unit": "kN m",
+          "references": [
+            {
+              "source": "structuralcodes 0.8.0 (fib), BeamSection.calculate_moment_curvature with the same laws, fibres of 0.0005 of the section",
+              "location": "engine/tests/benchmarks/moment_curvature.json /cases/0/structuralcodes/3",
+              "value": 339.189,
+              "unit": "kN m"
+            },
+            {
+              "source": "concreteproperties 0.8.0, ConcreteSection.moment_curvature_analysis with the same laws",
+              "location": "engine/tests/benchmarks/moment_curvature.json /cases/0/concreteproperties/3",
+              "value": 339.063,
+              "unit": "kN m"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.003,
+            "justification": "structuralcodes reads the concrete's curve at 401 strains and agrees within 2e-4 (bound 3e-4). concreteproperties read it at 25 strains and interpolates its own curvatures, which separates it by up to 2.4e-3."
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/moment_curvature.rs",
+              "pattern": "\\(\\\"\\\",\\s*(3e\\-4)\\)"
+            },
+            {
+              "file": "engine/tests/benchmarks/moment_curvature.rs",
+              "pattern": "\\(\\\"\\\",\\s*(3e\\-3)\\)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "Two open programs with their own integration and equilibrium search; neither shares code with the engine."
+        },
+        {
+          "quantity": "Moment along the curve, its peak, the curvature at first yield and at the first hoop fracture of the circular and rectangular columns of the Mander, Priestley and Park page, confined and without confinement, integrated through the depth instead of by fibres",
+          "unit": "kN m",
+          "references": [
+            {
+              "source": "Independent fibre integration in standard-library Python (research/benchmarks/mander-1988/reference.py)",
+              "location": "research/benchmarks/mander-1988/reference-results/reference.json /cases/circular/confined/peakMoment",
+              "value": 704.2410935,
+              "unit": "kN m"
+            }
+          ],
+          "tolerance": {
+            "relative": 0.015,
+            "justification": "The reference's fibre mesh moves the moment by 0.4 % of its peak (its meshError); the observed differences are 0.3 % at the peak, 0.6 % along the curve and 0.9 % in the last curvature, which hangs on the strain of one edge."
+          },
+          "test_tolerances": [
+            {
+              "file": "engine/tests/benchmarks/moment_curvature.rs",
+              "pattern": "moment / peak - 1\\.0\\)\\.abs\\(\\) < (0\\.005)"
+            },
+            {
+              "file": "engine/tests/benchmarks/moment_curvature.rs",
+              "pattern": "/ peak\\)\\.abs\\(\\) < (0\\.01)"
+            }
+          ],
+          "independent_of_derivation": true,
+          "independence_note": "reference.py integrates the fibres and solves the axial equilibrium with no engine code.",
+          "exemption": {
+            "kind": "single-reference",
+            "reason": "The paper gives no moment-curvature results; the columns are ours.",
+            "issue": 1481,
+            "reviewed": "The two open programs of the other quantity do not model a confined core that outlives its cover."
+          }
+        }
+      ]
     }
   ]
 }

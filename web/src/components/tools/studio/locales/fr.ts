@@ -329,7 +329,7 @@ export default {
     inUse: 'Utilisé',
     share: 'Taux d’armatures',
     steelAmount: 'Acier',
-    sideBars: 'À cette hauteur, la norme demande aussi des barres fines sur les faces latérales. Elles ne sont ni dessinées ni comptées.',
+    sideBars: 'À cette hauteur, la norme demande aussi des barres sur les faces latérales : {bars} sur chacune.',
     curve: 'Coût selon la hauteur',
     score: 'Économie',
     'about.score': 'Le coût de la hauteur la moins chère trouvée pour cette largeur, divisé par le coût de la vôtre. Il compte le béton, l’acier et le coffrage, dont un mètre carré vaut un quart de mètre cube de béton.',

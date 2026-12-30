@@ -12,14 +12,19 @@ import { makeBeamRow } from './beam-row';
 const KPA = 1000;
 
 const goodBond = (top: boolean, h: number) => !top || h <= 0.25 + 1e-9;
+/** Figure 8.2: poor over the bottom 250 mm, and in a member deeper than 600 mm only in its top 300 mm. */
+const poorAt = (h: number, y: number) => (h > 0.6 + 1e-9 ? h - y < 0.3 - 1e-9 : y > 0.25 + 1e-9);
 
 export function ec2LineCode(set: Ec2Set): LineCode {
   const mat = (c: BeamContext) => matOf(c.mat.fc, c.mat.fy, set.p);
   return {
+    poorAt,
     development: (c, dia, top, h) => designAnchorage(mat(c), dia, goodBond(top, h)),
     endAnchorArea: (c, vu, row) => (vu * shiftOf(set, row, c).cot) / (2 * mat(c).fyd * 1000) * 1e4,
     cutExtension: (c, dia, top, h) => designAnchorage(mat(c), dia, goodBond(top, h)),
     hooked: (c, dia, top = false, h = 0) => designAnchorage(mat(c), dia, goodBond(top, h), hookAlpha(c.cover + c.stirrupDia / 1000, dia)),
+    flatHooked: (c, k) => designAnchorage(mat(c), k.dia, goodBond(k.high, k.h), hookAlpha((k.pitch - k.dia / 1000) / 2, k.dia)),
+    hookedPartly: (c, dia) => Math.max(0.3 * designAnchorage(mat(c), dia, true), (10 * dia) / 1000, 0.1),
     alongBar: true,
     spanRow: makeBeamRow(set),
     mandrel: (dia) => mandrel(dia) / 1000,

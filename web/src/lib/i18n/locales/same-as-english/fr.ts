@@ -1059,4 +1059,6 @@ export const SAME_AS_ENGLISH: readonly string[] = [
   'c301.t302.phiMn',
   'c301.t302.torsion',
   'fat.title',
+  'rcSheets.mc.hardening',
+  'rcSheets.mc.section',
 ];

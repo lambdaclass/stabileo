@@ -96,7 +96,7 @@ describe('a column in a sway storey', () => {
     const ts = rulesFor('ts500-2000').columnRow;
     const plain = ts(column(), ctx, bars, fmt), sway = ts(column({ sway: swaying(0.2, 3000, 13000) }), ctx, bars, fmt);
     expect(sway.checks.ratio).toBeGreaterThan(plain.checks.ratio);
-    expect(step(sway, 'rcSheets.ts500.u.storeySway')!.value).toContain(fmt(1 / (1 - (1.3 * 3000) / 13000), 3));
+    expect(step(sway, 'rcSheets.ts500.s.storeySway')!.value).toContain(fmt(1 / (1 - (1.3 * 3000) / 13000), 3));
   });
 });
 

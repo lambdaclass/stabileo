@@ -11,11 +11,11 @@ import { columnLayout, type PlacedBar } from './column-layout';
 import { jointRise, type ColumnRow } from './column-row';
 import { columnTieLayout } from './column-ties';
 import { CRANK_SLOPE, faceMovement, jointStep, inwardOf, lapOffset } from './column-stack';
-import { crankedBar, developedLength, hookedStraight, type BarShape, type BendRules } from './shape';
+import { STOCK_BAR, crankedBar, developedLength, hookedStraight, type BarShape, type BendRules } from './shape';
 import type { SheetCode } from './types';
 
 /** The length of a stock bar, m. */
-export const STOCK = 12;
+export const STOCK = STOCK_BAR;
 
 const stackOf = (key: string) => {
   const [, g, k] = key.split(':');

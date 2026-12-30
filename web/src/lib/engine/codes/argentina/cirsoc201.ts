@@ -1039,6 +1039,7 @@ export function checkSlender(
     psiB?: number;    // restraint Ψ at end B
     PuD?: number;     // factored dead load (kN) for βdns
     PuL?: number;     // factored live load (kN) for βdns
+    disc?: true;      // a round section of diameter h: r = 0.25·D (§6.2.5.2), Ig = π·D⁴/64
   },
 ): SlenderResult {
   const { fc, b, h } = params;
@@ -1048,8 +1049,8 @@ export function checkSlender(
   const MuAbs = Math.abs(Mu);
 
   // Radius of gyration: r = 0.3·h for rectangular sections (§10.10.1.2)
-  const r = 0.3 * h;
-  steps.push(`r = 0.3·h = ${(r * 100).toFixed(1)} cm`);
+  const r = (opts?.disc ? 0.25 : 0.3) * h;
+  steps.push(`r = ${opts?.disc ? '0.25·D' : '0.3·h'} = ${(r * 100).toFixed(1)} cm`);
 
   // ─── Effective length factor k ───
   let k: number;
@@ -1131,7 +1132,7 @@ export function checkSlender(
 
   // ─── Euler critical load Pc ───
   const Ec = 4700 * Math.sqrt(fc); // MPa
-  const Ig = b * Math.pow(h, 3) / 12; // m⁴
+  const Ig = opts?.disc ? Math.PI * Math.pow(h, 4) / 64 : b * Math.pow(h, 3) / 12; // m⁴
   const EI_eff = (0.4 * Ec * 1000 * Ig) / (1 + betaDns); // kN·m²
   const Pc = Math.PI * Math.PI * EI_eff / Math.pow(k * Lu, 2);
   steps.push(`EI,eff = 0.4·Ec·Ig/(1+βdns) = ${EI_eff.toFixed(0)} kN·m²`);

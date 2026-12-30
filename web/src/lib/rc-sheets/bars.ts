@@ -24,15 +24,15 @@ export const meshLabel = (m: MeshBars): string => `Ø${m.dia} c/${cm(m.spacing)}
 
 export const meshArea = (m: MeshBars): number => (m.spacing > 0 ? barArea(m.dia) / m.spacing : 0);
 
-let beamAggregate = DEFAULT_AGGREGATE_MM, aggregateShare = 4 / 3;
+let beamAggregate = DEFAULT_AGGREGATE_MM, aggregateShare = 4 / 3, leastClear = 0;
 
-/** The project's largest aggregate the beams' clear spacing reads, mm (`maxAggregateMm`): set by the sheets as they read the design data, the default until then; `share`, the part of it the clear spacing keeps. */
-export function setBeamAggregate(mm: number, share = 4 / 3): void { beamAggregate = mm; aggregateShare = share; }
+/** The project's largest aggregate the beams' clear spacing reads, mm (`maxAggregateMm`): set by the sheets as they read the design data, the default until then; `share`, the part of it the clear spacing keeps; `least`, the code's own floor over 25 mm, m. */
+export function setBeamAggregate(mm: number, share = 4 / 3, least = 0): void { beamAggregate = mm; aggregateShare = share; leastClear = least; }
 
 export const beamAggregateMm = (): number => beamAggregate;
 
 /** The least clear spacing between a beam's bars in a row, m: max(25 mm; db; 4/3·dagg), §25.2.1. */
-export const minClearSpacing = (dia: number): number => Math.max(minClearSpacingInLayer('2025', { barDiameterMm: dia, maxAggregateSizeMm: beamAggregate }).minClear, aggregateShare * beamAggregate / 1000);
+export const minClearSpacing = (dia: number): number => Math.max(minClearSpacingInLayer('2025', { barDiameterMm: dia, maxAggregateSizeMm: beamAggregate }).minClear, aggregateShare * beamAggregate / 1000, leastClear);
 
 /** How many bars of `dia` (mm) fit in one row across `inner` (m) at the code's least clear spacing. */
 const rowCapacity = (inner: number, dia: number) => {
@@ -59,17 +59,18 @@ function fillRow(edgeDias: number[], pool: ReadonlyMap<number, number>, slots: n
  * The first group's two bars hold the corners; the rest fill the first row symmetrically, the largest
  * first, as many as the least clear spacing lets in: equal bars mirrored in pairs, then the odd ones
  * mirrored by size with the largest left over in the middle. Only what does not fit goes to the next
- * row, so the steel sits as far from the neutral axis as it can.
+ * row, so the steel sits as far from the neutral axis as it can. A bar partly taken by torsion is
+ * laid out whole.
  */
 export function faceBars(groups: readonly BarGroup[], b: number, cover: number, stirrupDia: number): Array<{ x: number; depth: number; dia: number; row: number }> {
-  const used = groups.filter((g) => g.count > 0);
+  const used = groups.filter((g) => g.count > 0).map((g) => ({ dia: g.dia, count: Math.ceil(g.count - 1e-9) }));
   if (!used.length) return [];
   const inner = b - 2 * cover - 2 * stirrupDia / 1000;
   const corner = used[0]!;
   const pool = new Map<number, number>();
   const add = (dia: number, n: number) => { if (n > 0) pool.set(dia, (pool.get(dia) ?? 0) + n); };
-  add(corner.dia, corner.count === 1 ? 1 : Math.ceil(corner.count) - 2);
-  for (const g of used.slice(1)) add(g.dia, Math.ceil(g.count));
+  add(corner.dia, corner.count === 1 ? 1 : corner.count - 2);
+  for (const g of used.slice(1)) add(g.dia, g.count);
   let left = [...pool.values()].reduce((s, n) => s + n, 0);
   const rows: number[][] = [];
   let first = true;

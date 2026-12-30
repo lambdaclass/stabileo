@@ -2,7 +2,7 @@
  * The definitions taken before design that the reinforcement sheets read, kept with the project's
  * design data (`ProjectDesignData.designOptions`, and `columnEndZones` beside it): how the beams
  * take torsion, their moments at the support faces, the slab as their flange, bent-up bars in beams
- * and in slabs, denser ties at column ends and chapter 18. Projects that kept them under
+ * and in slabs, round columns in spirals, denser ties at column ends and chapter 18. Projects that kept them under
  * `rcSheets` read them from there until they are stated anew.
  */
 import { ntcClause } from './ec2/ntc-clauses';
@@ -27,8 +27,8 @@ export interface DeflectionSettings {
   always?: true;
 }
 
-export type DesignOptionFlag = 'faces' | 'flange' | 'bentBars' | 'slabBentBars' | 'seismic';
-export const DESIGN_OPTION_FLAGS: readonly DesignOptionFlag[] = ['faces', 'flange', 'bentBars', 'slabBentBars', 'seismic'];
+export type DesignOptionFlag = 'faces' | 'flange' | 'bentBars' | 'slabBentBars' | 'spiral' | 'seismic';
+export const DESIGN_OPTION_FLAGS: readonly DesignOptionFlag[] = ['faces', 'flange', 'bentBars', 'slabBentBars', 'spiral', 'seismic'];
 
 /**
  * What a row with no arrangement for its section and concrete may be offered: a stronger concrete
@@ -111,13 +111,14 @@ const RULES: Record<DesignOptionKey, Partial<Record<Family, string>> & { off?: P
   flange: { cirsoc: 'Tabla 6.3.2.1', aci: 'Table 6.3.2.1', ec2: '5.3.2.1', is456: '23.1.2', ...aci08('8.12') },
   bentBars: { cirsoc: `§9.7.3; ${CRITERION}`, aci: '§9.7.3', ec2: '9.2.1.3', is456: '26.2.3', ...aci08('12.10') },
   slabBentBars: { cirsoc: `§8.7.4; ${CRITERION}`, aci: '§8.7.4', ec2: '9.3.1.2', ...aci08('13.3.8') },
+  spiral: { cirsoc: '§25.7.3', aci: '§25.7.3', ec2: `9.5.3; ${CRITERION}`, ts500: '7.4.1', is456: '26.5.3.2(d), 39.4', nbr6118: `18.4.3; ${CRITERION}`, tcvn5574: `10.3.4; ${CRITERION}`, ...aci08('7.10.4') },
   endZones: { cirsoc: '§25.7.2.1', aci: '§25.7.2.1', ts500: '7.4.1', is456: '26.5.3.2', nbr6118: '18.4.3', tcvn5574: '10.3.4', ...aci08('7.10.5'), off: { ec2: 'designData.opt.off.endZonesEc2' } },
   seismic: { cirsoc: 'Cap. 18', aci: 'Chapter 18', e060: 'Cap. 21', off: { ec2: 'designData.opt.off.seismic', ts500: 'designData.opt.off.seismic', is456: 'designData.opt.off.seismic', nbr6118: 'designData.opt.off.seismic', tcvn5574: 'designData.opt.off.seismic', nsr10: 'designData.opt.off.seismic08', ds60: 'designData.opt.off.seismic08' } },
   minTieSpacing: { cirsoc: '§25.7.2.1(a)', aci: '§25.7.2.1(a)', ec2: '8.2(2)', ts500: '7.4.1', is456: '26.3.2', nbr6118: '18.4.2.2', tcvn5574: '10.3.2', ...aci08('7.10.5') },
-  deflection: { cirsoc: '§24.2, Tabla 24.2.2, Tabla 24.2.4.1.3', aci: '§24.2, Table 24.2.2, Table 24.2.4.1.3', ec2: '7.4.1, 7.4.3', ts500: '13.2', is456: '23.2, Annex C', nbr6118: '13.3, 17.3.2', tcvn5574: '8.2.3', ...aci08('9.5, Tabla 9.5(b)') },
-  months: { cirsoc: 'Tabla 24.2.4.1.3', aci: 'Table 24.2.4.1.3', ...aci08('9.5.2.5'), off: { ec2: 'designData.opt.off.months', ts500: 'designData.opt.off.monthsTs500', is456: 'designData.opt.off.months', nbr6118: 'designData.opt.off.longTermNbr6118', tcvn5574: 'designData.opt.off.months' } },
+  deflection: { cirsoc: '§24.2, Tabla 24.2.2, Tabla 24.2.4.1.3', aci: '§24.2, Table 24.2.2, Table 24.2.4.1.3', ec2: '7.4.1, 7.4.3', ts500: '13.2.1, 13.2.4', is456: '23.2, Annex C', nbr6118: '13.3, 17.3.2', tcvn5574: '8.2.3', ...aci08('9.5, Tabla 9.5(b)') },
+  months: { cirsoc: 'Tabla 24.2.4.1.3', aci: 'Table 24.2.4.1.3', ts500: 'Çizelge 13.2', ...aci08('9.5.2.5'), off: { ec2: 'designData.opt.off.months', is456: 'designData.opt.off.months', nbr6118: 'designData.opt.off.longTermNbr6118', tcvn5574: 'designData.opt.off.months' } },
   creep: { ec2: '3.1.4, 7.4.3(5)', is456: '6.2.5.1, C-4', tcvn5574: '6.1.4', off: { cirsoc: 'designData.opt.off.creep', aci: 'designData.opt.off.creep', ts500: 'designData.opt.off.creep', nbr6118: 'designData.opt.off.longTermNbr6118', ...both('designData.opt.off.creep') } },
-  aggregate: { cirsoc: '§25.2.1, §25.2.3', aci: '§25.2.1, §25.2.3', ec2: '8.2(2)', is456: '26.3.2', nbr6118: '18.4.2.2', tcvn5574: '10.3.2', ...aci08('3.3.2, 7.6'), off: { ts500: 'designData.opt.off.aggregateTs500' } },
+  aggregate: { cirsoc: '§25.2.1, §25.2.3', aci: '§25.2.1, §25.2.3', ec2: '8.2(2)', is456: '26.3.2', nbr6118: '18.4.2.2', ts500: '7.4.1, 9.5.2', tcvn5574: '10.3.2', ...aci08('3.3.2, 7.6') },
   alternatives: { cirsoc: `§19.2; ${CRITERION}`, aci: '§19.2', ec2: 'Table 3.1', ts500: 'Table 3.1', is456: 'Table 2', nbr6118: '8.2.1', tcvn5574: '6.1.2', ...aci08('5.1') },
 };
 

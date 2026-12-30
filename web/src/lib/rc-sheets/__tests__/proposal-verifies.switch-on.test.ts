@@ -92,10 +92,20 @@ describe('a beam\'s bars anchored in an end column', () => {
     }
   });
 
+  it('trades a bar that does not anchor for a thinner one sized on the moment, not on what the short hooks left out', () => {
+    for (const code of ['ts500-2000', 'cirsoc201-2025'] as const) for (const half of [0.15, 0.175]) {
+      const l = frameSpan(code, { half }), area = l.bars.filter((b) => b.face === 'top' && b.from < 0).reduce((s, b) => s + b.bars.count * barArea(b.bars.dia), 0);
+      expect(anchor(l).ok, `${code} ${half}`).toBe(true);
+      expect(l.utilization, `${code} ${half}`).toBeLessThanOrEqual(1 + 1e-6);
+      expect(area, `${code} ${half}`).toBeLessThan(13);
+    }
+  });
+
   it('reads the along-the-bar reach from the room, the bend\'s quarter arc and the tail', () => {
     const code = ec2LineCode(EC2_SET);
     expect(code.alongBar).toBe(true);
-    expect(TS500_LINE.alongBar).toBe(true);
+    expect(TS500_LINE.alongBar, 'Fig. 9.1 measures ℓbk to the outside of the hook').toBeUndefined();
+    expect(TS500_LINE.alongFallback).toBeDefined();
     expect(CIRSOC_LINE.alongBar).toBeUndefined();
   });
 
@@ -144,7 +154,7 @@ describe('the neutral axis limit without redistribution (5.5(4), δ = 1)', () =>
   });
 });
 
-const NO_SERVICE = new Set(['rcSheets.v.deflectionNoService', 'rcSheets.ts500.u.deflectionNoService']);
+const NO_SERVICE = new Set(['rcSheets.v.deflectionNoService']);
 
 describe('a TS 500 slab proposal', () => {
   const slab = (m: number, h = 0.15) => ({
@@ -159,7 +169,7 @@ describe('a TS 500 slab proposal', () => {
     for (let m = 4; m <= 58; m += 0.5) {
       const r = rules.slabRow(slab(m) as never, sctx, undefined, fmt);
       if (r.verifications.some((v) => !v.ok && !NO_SERVICE.has(v.label))) failing.push(m);
-      expect(r.verifications.filter((v) => !v.ok && NO_SERVICE.has(v.label)).map((v) => v.label)).toEqual(r.verifications.some((v) => !v.ok && NO_SERVICE.has(v.label)) ? ['rcSheets.ts500.u.deflectionNoService'] : []);
+      expect(r.verifications.filter((v) => !v.ok && NO_SERVICE.has(v.label)).map((v) => v.label)).toEqual(r.verifications.some((v) => !v.ok && NO_SERVICE.has(v.label)) ? ['rcSheets.v.deflectionNoService'] : []);
     }
     expect(failing).toEqual([]);
   });
