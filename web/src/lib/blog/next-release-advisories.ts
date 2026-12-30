@@ -45,6 +45,8 @@ const nextReleaseAdvisories = [
   'SA-2026-149-members-that-are-not-rectangles.md',
   'SA-2026-150-supports-off-their-nodes.md',
   'SA-2026-151-ts500-sheets.md',
+  'SA-2026-152-beams-with-their-section-turned.md',
+  'SA-2026-153-members-reversed.md',
   'SA-2026-154-side-bars-of-beams.md',
 ];
 
