@@ -844,11 +844,7 @@
                   </div>
                   {#if unitWarning}
                     <div class="unit-warn" role="alert">
-                      ⚠ {t('cad.unitSanity')
-                        .replace('{cur}', unit)
-                        .replace('{curM}', unitWarning.currentExtentM.toFixed(2))
-                        .replace('{sug}', unitWarning.suggested)
-                        .replace('{sugM}', unitWarning.suggestedExtentM.toFixed(2))}
+                      ⚠ {tp('cad.unitSanity', { cur: unit, curM: unitWarning.currentExtentM.toFixed(2), sug: unitWarning.suggested, sugM: unitWarning.suggestedExtentM.toFixed(2) })}
                       <button class="btn mini" onclick={applySuggestedUnit}>
                         {t('cad.unitUseSuggested').replace('{u}', unitWarning.suggested)}
                       </button>
@@ -857,9 +853,7 @@
                   {#if flatDoc?.bbox}
                     {@const k = CAD_UNIT_SCALE[unit]}
                     <div class="row hint">
-                      {t('cad.extents')
-                        .replace('{w}', ((flatDoc.bbox.maxX - flatDoc.bbox.minX) * k).toFixed(2))
-                        .replace('{h}', ((flatDoc.bbox.maxY - flatDoc.bbox.minY) * k).toFixed(2))}
+                      {tp('cad.extents', { w: ((flatDoc.bbox.maxX - flatDoc.bbox.minX) * k).toFixed(2), h: ((flatDoc.bbox.maxY - flatDoc.bbox.minY) * k).toFixed(2) })}
                     </div>
                   {/if}
                   <details class="panel crop-panel">

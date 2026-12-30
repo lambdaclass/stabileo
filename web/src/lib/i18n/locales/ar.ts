@@ -3850,7 +3850,7 @@ const ar: Translations = {
   'certificate.pdeltaStable': 'حالة الرتبة الثانية معتمدة مستقرة',
   'certificate.pdeltaStabilityUnknown': 'الاستقرار غير معتمد',
   'certificate.pdeltaTooltip': 'شهادة نيوتن–كانتوروفيتش: توازن P-Δ الدقيق موجود، وهو الوحيد قرب المحسوب، ويختلف عن الإزاحات المحسوبة بهذا المقدار على الأكثر (المعيار الإقليدي على كل درجات الحرية الحرة). مستقر: الجساءة الدقيقة من الرتبة الثانية معتمدة موجبة التحديد. غير مُصاغ في Lean.',
-  'certificate.spectral': 'معتمد: Vb ∈ {vb} كN · خطأ الإزاحات ≤ {du} · خطأ القوى ≤ {df}',
+  'certificate.spectral': 'معتمد: Vb ∈ {vb} kN · خطأ الإزاحات ≤ {du} · خطأ القوى ≤ {df}',
   'certificate.spectralTooltip': 'حصر صارم لاستجابة SRSS/CQC للأنماط الدنيا الدقيقة: قص القاعدة الدقيق يقع في الفترة، وكل إزاحة وقوة عنصر مُبلَّغ عنها ضمن الحد من قيمتها الدقيقة. غير مُصاغ في Lean.',
   'certificate.harmonicMethod': 'الطريقة: {method}',
   'certificate.harmonicModes': '{n} أنماط من {dof} درجة حرية',

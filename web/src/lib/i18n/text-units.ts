@@ -15,18 +15,20 @@ type Params = Record<string, unknown>;
 
 /** The families of sentences about the model, its loads and its results. */
 const FAMILIES = new Set([
-  'adv', 'ai', 'autoLoad', 'barEdit', 'building', 'calcReport', 'caseDetails', 'designData', 'diag', 'finishes', 'floorLoad', 'foundation', 'list', 'loadPlan', 'loads', 'loadTables', 'loadTarget',
-  'moving', 'pieces', 'planDraw', 'planRead', 'pro', 'report', 'senior', 'shellConv', 'snow', 'solver', 'stair', 'svc', 'toast', 'underlay', 'useZones', 'verdict', 'wall', 'wind', 'writeLoad',
+  'adv', 'ai', 'autoLoad', 'barEdit', 'building', 'cad', 'calcReport', 'caseDetails', 'designData', 'diag', 'finishes', 'floorLoad', 'foundation', 'generator', 'geotechnical', 'joints', 'list', 'loadPlan', 'loads', 'loadTables', 'loadTarget',
+  'moving', 'pieces', 'planDraw', 'planRead', 'pro', 'report', 'sel', 'senior', 'shellConv', 'slabColumnJoint', 'snow', 'solver', 'stair', 'svc', 'toast', 'underlay', 'useZones', 'verdict', 'wall', 'wind', 'writeLoad',
 ]);
 /**
  * A code's own arithmetic and limits, whose coefficients and tabulated values hold in its units
  * (every `loads.<code>.…` but a preview of the result), and a sentence with another value whose
  * unit it leaves unsaid.
  */
-const CODE_TEXT = /\.derivation\.|\.reduction|\.limit|^loadPlan\.blocked\.|^loads\.(?!surface\.)\w+\.(?!(\w+\.)*(\w*P|p)review$)|^loads\.cirsoc|^diag\.sanity\.period|^wind\.(other\.minimum|cladding\.basis)|^verdict\.hold\.shallow|^loads\.surface\.vary$|^ai\.(draft\.|bld\.(axes|levels|size)|sum\.bld\.loads)|^stair\.ui\.reactions|^building\.general\.more/;
+const CODE_TEXT = /\.derivation\.|\.reduction|\.limit|^loadPlan\.blocked\.|^loads\.(?!surface\.)\w+\.(?!(\w+\.)*(\w*P|p)review$)|^loads\.cirsoc|^diag\.sanity\.period|^wind\.(other\.minimum|cladding\.basis)|^verdict\.hold\.shallow|^loads\.surface\.vary$|^ai\.(draft\.|bld\.(axes|levels|size)|sum\.bld\.loads)|^stair\.ui\.reactions|^building\.general\.more|^cad\.assume\.(concrete|defaultSections)$/;
 /** The names of load cases and of generated models: they are kept in the file, so they say the same whatever is shown. */
 const NAMES = /^autoLoad\.(\w*Case|crane)|^snow\.case\.|^moving\.(position|lane)Case|^loads\.(\w+\.)+case$|^ai\.gen\.\w*Name$/;
-export const readsInProjectUnits = (key: string): boolean => FAMILIES.has(key.slice(0, key.indexOf('.'))) && !CODE_TEXT.test(key) && !NAMES.test(key);
+/** Sentences about the model in a family that otherwise belongs to the design of a member. */
+const ALONE = new Set(['design.orient.horizontalGravityLoad', 'steel.panel.summary']);
+export const readsInProjectUnits = (key: string): boolean => ALONE.has(key) || FAMILIES.has(key.slice(0, key.indexOf('.'))) && !CODE_TEXT.test(key) && !NAMES.test(key);
 
 /** Japanese, Korean and Chinese write what follows a unit right against it. */
 const STATED = /(\{\w+\}(?: ?[×–/·] ?\{\w+\})*)([ \u00a0\u202f]?)(kN·m\/m|kN·m|kN\/m²|kN\/m³|kN\/m|kN|MPa|kPa|m²|m³|m\/s|mm|cm|m|кН·м\/м|кН·м|кН\/м²|кН\/м³|кН\/м|кН|МПа|кПа|м²|м³|м\/с|мм|см|м)(?![\p{Script=Latin}\p{Script=Cyrillic}\p{N}²³⁴/·^])/gu;
