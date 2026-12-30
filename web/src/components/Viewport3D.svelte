@@ -27,6 +27,7 @@
   import { axesStore } from '../lib/axes/axes.svelte';
   import { forgetGizmoPress, pressOnGizmo, releaseOnGizmo } from '../lib/axes/gizmo-press';
   import { overGizmo } from '../lib/axes/gizmo-press';
+  import { onView } from '../lib/viewport3d/press-target';
   import AxesAffordance from './AxesAffordance.svelte';
   import { userComponent, XYZ, along, modelAxisOf, modelLoad3D, planeDistributedLoad, planeGlobalAngle, twoD } from '../lib/axes/display';
   import { nodeMoveArgs3D, nodeShown3D } from '../lib/axes/node-coords';
@@ -2347,6 +2348,7 @@
   }
   function handleContextMenu3D(e: MouseEvent) {
     e.preventDefault();
+    if (!onView(e, container)) return;
     if (rightHeld) { pendingMenu = e; return; }
     if (rightDownAt && Math.hypot(e.clientX - rightDownAt.x, e.clientY - rightDownAt.y) > RIGHT_CLICK_PX) { rightDownAt = null; return; }
     rightDownAt = null;
@@ -2385,6 +2387,7 @@
 
   function handleMouseDown(e: MouseEvent) {
     if (uiStore.showAxes3D && pressOnGizmo(e, axesHit3D)) return;
+    if (!onView(e, container)) { mouseDownPos = { x: Infinity, y: Infinity }; return; }
     // Placing: the model is view-only; a click (not a drag, which orbits) places.
     if (placementStore.active) { if (e.button === 0) mouseDownPos = { x: e.clientX, y: e.clientY }; return; }
     if (e.button === 0) {
@@ -3677,6 +3680,7 @@
    * (`ProQuickEdit.svelte`). The two clicks before it have already selected it.
    */
   function handleDoubleClick3D(e: MouseEvent) {
+    if (!onView(e, container)) return;
     if (uiStore.analysisMode !== 'pro' || uiStore.currentTool !== 'select' || !camera || uiStore.viewerMode) return;
     if (uiStore.shellNodePick.active || drawState.active) return;
     // A node or member the clicks on this spot stepped to (see pick-cycle) is what is lit, and what opens.
@@ -3984,6 +3988,7 @@
     updateMouseNDC(e);
     gizmoHover = uiStore.showAxes3D && overGizmo(e, axesHit3D);
     if (!camera || !initialized) return;
+    if (!e.buttons && !onView(e, container)) { clearHover(); return; }
 
     // Update status bar with 3D world position (cheap single-plane raycast)
     raycaster.setFromCamera(mouse, camera);
@@ -4272,6 +4277,24 @@
   function handleMouseLeave() {
     forgetGizmoPress(axesHit3D);
     gizmoHover = false;
+    clearHover();
+
+    // Cancel box select / drag on mouse leave
+    if (boxSelect3D) {
+      boxSelect3D = null;
+      controls.enabled = true;
+    }
+    if (draggedNodeId3D !== null) {
+      // Nothing was pushed before the first movement, so there is nothing to take back.
+      draggedNodeId3D = null;
+      dragMoved3D = false;
+      dragStartWorld3D = null;
+      controls.enabled = true;
+      finalizeDecorAfterDrag(); // triads/offset viz were suppressed during the drag
+    }
+  }
+
+  function clearHover() {
     drawFeedback.setTarget(null);
     nodeHint = null;
     stretchHint = null;
@@ -4287,20 +4310,6 @@
     }
     hoverTooltip = null;
     hoveredNodeId3D = null;
-
-    // Cancel box select / drag on mouse leave
-    if (boxSelect3D) {
-      boxSelect3D = null;
-      controls.enabled = true;
-    }
-    if (draggedNodeId3D !== null) {
-      // Nothing was pushed before the first movement, so there is nothing to take back.
-      draggedNodeId3D = null;
-      dragMoved3D = false;
-      dragStartWorld3D = null;
-      controls.enabled = true;
-      finalizeDecorAfterDrag(); // triads/offset viz were suppressed during the drag
-    }
   }
 
   function restoreColor(data: { type: string; id: number }) {
