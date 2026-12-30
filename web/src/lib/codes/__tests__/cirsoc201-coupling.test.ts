@@ -74,6 +74,7 @@ const COUPLED = [
   'lib/export/rc-cad-handoff-v2.ts',
   'lib/export/rc-cad-handoff.ts',
   'lib/model/design-data.ts',
+  'lib/rc-sheets/aci318-19/hook.ts',
   'lib/rc-sheets/bars.ts',
   'lib/rc-sheets/beam-line.ts',
   'lib/rc-sheets/beam-row.ts',

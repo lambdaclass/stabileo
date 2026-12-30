@@ -4,6 +4,8 @@
  * them; what a code does not check is said in its rows, never left out silently.
  */
 import { beamRow } from '../beam-row';
+import { aciHook } from '../aci318-19/hook';
+import { ACI318_19_LINE } from '../aci318-19/line';
 import { beamLine, CIRSOC_2025_LINE } from '../beam-line';
 import { ACI_COLUMN, CIRSOC_COLUMN, columnRowFor, tensionLap } from '../column-row';
 import { ACI_SLAB_ROW, CIRSOC_SLAB_ROW, cirsocSlabDevelopment, slabRow, slabRowFor } from '../slab-row';
@@ -56,7 +58,7 @@ export interface SheetRules {
 /** CIRSOC 201-2025's mandrels and hooks, and for bent-up bars the Stabileo criterion's 9·db, 12·db and 15·db (FIUBA §11.4), which the code does not give. */
 export const CIRSOC_BENDS: BendRules = { ...ACI_BENDS, bentMandrel: bentBarMandrel, clause: withCriterion('§25.3.1, §25.3.2') };
 
-/** CIRSOC 201-2025 chapter 25, which ACI 318-19 shares: ld by §25.4.2.4 (ψt = 1, bottom bars), ldh by §25.4.3, ldc by §25.4.9, §25.5.5.1 in compression and a class B tension lap no shorter where a bar is in tension. */
+/** CIRSOC 201-2025 chapter 25: ld by §25.4.2.4 (ψt = 1, bottom bars), ldh by §25.4.3, ldc by §25.4.9, §25.5.5.1 in compression and a class B tension lap no shorter where a bar is in tension. */
 export const CIRSOC_FOOTING_ANCHORAGE: FootingAnchorage = {
   ld: (mat, dia, h, layout) => cirsocSlabDevelopment(mat, dia, false, h, layout).ldM,
   ldh: (mat, dia) => deriveHookedDevelopment({ diameterMm: dia, fy: mat.fy, fc: mat.fc, edition: '2025' }).ldhM,
@@ -66,13 +68,14 @@ export const CIRSOC_FOOTING_ANCHORAGE: FootingAnchorage = {
   clause: { straight: '§25.4.2', hooked: '§25.4.3', compression: '§25.4.9' },
 };
 
-/** ACI 318-19 chapter 25 as CIRSOC 201-2025 shares it, with ACI's own §25.5.5.1 compression lap (0.071·fy·db, a third longer under 21 MPa). */
+/** ACI 318-19 chapter 25 as CIRSOC 201-2025 shares it, with ACI's own hooks (§25.4.3) and §25.5.5.1 compression lap (0.071·fy·db, a third longer under 21 MPa). */
 export const ACI_FOOTING_ANCHORAGE: FootingAnchorage = {
   ...CIRSOC_FOOTING_ANCHORAGE,
+  ldh: aciHook,
   lap: (mat, dia, tension) => Math.max(tension ? tensionLap(mat, dia) : 0, compressionLapMm(mat.fy, dia, mat.fc, 'aci318-19') / 1000),
 };
 
-const aciRules: SheetRules = { beamRow, beamLine, columnRow: columnRowFor(ACI_COLUMN), slabRow: slabRowFor(ACI_SLAB_ROW), wallRow: (d, c, a, fmt) => wallRow(d, c, a, fmt, 'aci318-19'), punchingRow, footingRow: footingRowFor({ ...ACI_ONE_WAY, anchorage: ACI_FOOTING_ANCHORAGE }), slabPlan: ACI_SLAB_PLAN, seismic: true, bends: ACI_BENDS, piers: true };
+const aciRules: SheetRules = { beamRow, beamLine: (rows, c, a, fmt) => beamLine(rows, c, a, fmt, ACI318_19_LINE), columnRow: columnRowFor(ACI_COLUMN), slabRow: slabRowFor(ACI_SLAB_ROW), wallRow: (d, c, a, fmt) => wallRow(d, c, a, fmt, 'aci318-19'), punchingRow, footingRow: footingRowFor({ ...ACI_ONE_WAY, anchorage: ACI_FOOTING_ANCHORAGE }), slabPlan: ACI_SLAB_PLAN, seismic: true, bends: ACI_BENDS, piers: true };
 const cirsocRules: SheetRules = { ...aciRules, wallRow, beamRow: (d, c, a, fmt) => beamRow(d, { ...c, course: true }, a, fmt), beamLine: (rows, c, a, fmt) => beamLine(rows, { ...c, course: true }, a, fmt, CIRSOC_2025_LINE), columnRow: columnRowFor(CIRSOC_COLUMN), slabRow: slabRowFor(CIRSOC_SLAB_ROW), footingRow: footingRowFor({ ...CIRSOC_ONE_WAY, anchorage: CIRSOC_FOOTING_ANCHORAGE }), slabPlan: CIRSOC_SLAB_PLAN, bends: CIRSOC_BENDS, coverTable: { mainBarMm: mainBarCoverMm }, swayFloor: true };
 
 /** A code's beam and slab rows with their deflection checked (`deflection.ts`). */

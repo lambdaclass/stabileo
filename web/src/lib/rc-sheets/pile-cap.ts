@@ -378,7 +378,7 @@ export function analyseCap(d: FootingDemand, c: FootingContext, a: FootingAdopte
       return deep ? Math.min(...far.map((p) => S / 2 - sd * along(dir, p) - D / 2)) : Math.min(...cols.map((col) => S / 2 - sd * along(dir, col) - (dir === 'x' ? col.b : col.h) / 2));
     };
     const available = Math.max(0, Math.min(reach(1), reach(-1)) - cover), an = code.anchorage;
-    const ldh = an && m.dia > 0 ? an.ldh({ fc: c.fc, fy: c.fy }, m.dia) : 0;
+    const ldh = an && m.dia > 0 ? an.ldh({ fc: c.fc, fy: c.fy }, m.dia, { pitch: m.spacing, side: cover }) : 0;
     const anchorage = { ld: ldh, available, hooked: true, ok: !(m.dia > 0) || (!!an && ldh <= available + 1e-9 && hookFits(an, m.dia, a.h, cover)) };
     return { dir, mu, vu, width: W, d: dD, asReq: Math.max(asFlex, asMin), asMin, asProvided: pArea, phiMn, phiVc, anchorage, mTop, top: topSide } as FootingDirection & { mTop: number; top: CapTop };
   });
