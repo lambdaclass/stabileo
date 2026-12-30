@@ -4433,7 +4433,7 @@ function createModelStore() {
     addLoadCase(name: string, type: LoadCaseType = '', opts: { alternatives?: string; pattern?: boolean; category?: LoadCase['category']; generated?: boolean; snowBasis?: 'flatRoof'; group?: string } = {}): number {
       if (!_undoBatching) _pushUndo?.();
       const id = nextId.loadCase++;
-      model.loadCases = [...model.loadCases, { id, type, name, ...(opts.group !== undefined ? { group: opts.group } : {}), ...(opts.alternatives ? { alternatives: opts.alternatives } : {}), ...(opts.pattern ? { pattern: true } : {}), ...(opts.category ? { category: opts.category } : {}), ...(opts.generated ? { generated: true } : {}), ...(opts.snowBasis ? { snowBasis: opts.snowBasis } : {}) }];
+      model.loadCases.push({ id, type, name, ...(opts.group !== undefined ? { group: opts.group } : {}), ...(opts.alternatives ? { alternatives: opts.alternatives } : {}), ...(opts.pattern ? { pattern: true } : {}), ...(opts.category ? { category: opts.category } : {}), ...(opts.generated ? { generated: true } : {}), ...(opts.snowBasis ? { snowBasis: opts.snowBasis } : {}) });
       return id;
     },
 
@@ -4668,7 +4668,7 @@ function createModelStore() {
     addCombination(name: string, factors: Array<{ caseId: number; factor: number }>, origin?: LoadCombination['origin']): number {
       if (!_undoBatching) _pushUndo?.();
       const id = nextId.combination++;
-      model.combinations = [...model.combinations, { id, name, factors: [...factors], ...(origin ? { origin: { ...origin } } : {}) }];
+      model.combinations.push({ id, name, factors: [...factors], ...(origin ? { origin: { ...origin } } : {}) });
       return id;
     },
 

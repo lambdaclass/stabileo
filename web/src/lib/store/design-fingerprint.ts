@@ -95,7 +95,7 @@ function memoised(of: (m: typeof modelStore.model) => string): () => string {
     const m = modelStore.model;
     const a = m as unknown as Record<string, unknown>;
     const keys = [m.nodes, m.elements, m.sections, m.materials, m.supports, m.plates, m.quads, m.loads,
-      a.loadCases, a.combinations, m.constraints, a.analysis, m.groups];
+      a.loadCases, m.loadCases?.length, a.combinations, m.combinations?.length, m.constraints, a.analysis, m.groups];
     if (memo && memo.keys.every((k, i) => k === keys[i])) return memo.value;
     memo = { keys, value: of(m) };
     return memo.value;
@@ -105,8 +105,9 @@ function memoised(of: (m: typeof modelStore.model) => string): () => string {
 /**
  * The current model's design fingerprint.
  *
- * Every collection is replaced (never mutated) on a change, so the identities of the collections
- * say whether anything changed; the hash is recomputed only then. Reading them here also makes a
+ * Every collection is replaced on a change, so the identities of the collections say whether
+ * anything changed; the hash is recomputed only then. Load cases and combinations are added in
+ * place, which their number tells: copying the list for each one is quadratic. Reading them here also makes a
  * caller inside a `$derived` follow the model.
  */
 export const designFingerprint = memoised(fingerprintOf);
