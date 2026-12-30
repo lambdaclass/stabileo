@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fmtAt, fmtQ, unitQ } from '../../../../lib/store/display-units.svelte';
+  import { fmtAt, fmtBare, unitQ } from '../../../../lib/store/display-units.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import InfoTip from '../../../InfoTip.svelte';
@@ -41,7 +41,7 @@
   {:else if site}
     <table class="bo-bands" data-testid="bo-wind-bands">
       <thead><tr><th>z [{unitQ('length')}]</th><th>q<sub>z</sub> [{unitQ('areaLoad')}]</th></tr></thead>
-      <tbody>{#each heights as z (z)}<tr><td>{fmtQ(z, 'length')}</td><td>{fmtAt(velocityPressure(z, site) / 1000, 'areaLoad', 3)}</td></tr>{/each}</tbody>
+      <tbody>{#each heights as z (z)}<tr><td>{fmtBare(z, 'length', 2)}</td><td>{fmtAt(velocityPressure(z, site) / 1000, 'areaLoad', 3)}</td></tr>{/each}</tbody>
     </table>
   {/if}
   <div class="pk-row">

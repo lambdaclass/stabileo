@@ -62,7 +62,7 @@
   const fmt = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? '' : disabled && shown !== undefined ? fmtAt(v, quantity, shown) : fine ? String(+toFine(v).toPrecision(6)) : unitInputText(v, quantity, system));
 
   let focused = $state(false);
-  let text = $state('');
+  let text = $state(untrack(() => invalidText ?? fmt(value)));
   /** The value the field showed when it was entered. */
   let kept: number | null | undefined;
   // What the value says, written into the field whenever the reader is not typing in it.

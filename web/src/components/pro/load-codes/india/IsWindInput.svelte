@@ -1,6 +1,6 @@
 <script lang="ts">
   import UnitInput from '../../../UnitInput.svelte';
-  import { fmtAt, fmtQ, headed, unitQ } from '../../../../lib/store/display-units.svelte';
+  import { fmtAt, fmtBare, headed, unitQ } from '../../../../lib/store/display-units.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
   import InfoTip from '../../../InfoTip.svelte';
@@ -29,12 +29,12 @@
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.is.wind.city')}</span>
       <select value={v.city ?? ''} onchange={(e) => set({ city: e.currentTarget.value || undefined })} data-testid="is-wind-city">
         <option value="">—</option>
-        {#each CITIES as c (c)}<option value={c}>{c} · {fmtQ(cityOf(c) ?? 0, 'speed')} {unitQ('speed')}</option>{/each}
+        {#each CITIES as c (c)}<option value={c}>{c} · {fmtBare(cityOf(c) ?? 0, 'speed', 2)} {unitQ('speed')}</option>{/each}
       </select></label>
     <label class="al-field"><span class="al-label">V<sub>b</sub> [{unitQ('speed')}]</span>
       <select value={vb === undefined ? '' : String(vb)} disabled={v.city !== undefined} onchange={(e) => set({ zone: e.currentTarget.value ? (Number(e.currentTarget.value) as BasicSpeed) : undefined })} data-testid="is-wind-zone">
         <option value="">—</option>
-        {#each BASIC_SPEEDS as s (s)}<option value={String(s)}>{fmtQ(s, 'speed')}</option>{/each}
+        {#each BASIC_SPEEDS as s (s)}<option value={String(s)}>{fmtBare(s, 'speed', 2)}</option>{/each}
       </select></label>
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.is.wind.terrain')}</span>
       <select value={String(terrain)} onchange={(e) => set({ terrain: Number(e.currentTarget.value) as Terrain })} data-testid="is-wind-terrain">
@@ -57,7 +57,7 @@
   {:else if vb === undefined}<p class="pk-warn" data-testid="is-wind-missing">{t('loads.is.wind.blocked.speed')}</p>{/if}
   <table class="is-bands" data-testid="is-wind-bands">
     <thead><tr><th>z [{unitQ('length')}]</th><th>k<sub>2</sub></th>{#if vb !== undefined}<th>V<sub>z</sub> [{unitQ('speed')}]</th>{/if}</tr></thead>
-    <tbody>{#each heights as z (z)}<tr><td>{fmtQ(z, 'length')}</td><td>{k2(terrain, z).toFixed(2)}</td>{#if vb !== undefined}<td>{fmtAt(vb * k1(cls, vb) * k2(terrain, z) * (v.k3 ?? 1) * K4[v.cyclonic ?? 'none'], 'speed', 1)}</td>{/if}</tr>{/each}</tbody>
+    <tbody>{#each heights as z (z)}<tr><td>{fmtBare(z, 'length', 2)}</td><td>{k2(terrain, z).toFixed(2)}</td>{#if vb !== undefined}<td>{fmtAt(vb * k1(cls, vb) * k2(terrain, z) * (v.k3 ?? 1) * K4[v.cyclonic ?? 'none'], 'speed', 1)}</td>{/if}</tr>{/each}</tbody>
   </table>
   <p class="pk-hint">{tp('loads.is.wind.dynamicHint', { ratio: 5 })}</p>
   <div class="pk-row">

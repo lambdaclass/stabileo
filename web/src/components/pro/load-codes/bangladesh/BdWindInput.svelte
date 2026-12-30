@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fmtAt, fmtQ, unitQ } from '../../../../lib/store/display-units.svelte';
+  import { fmtAt, fmtBare, unitQ } from '../../../../lib/store/display-units.svelte';
   import QuantityInput from '../../loads/QuantityInput.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
@@ -31,7 +31,7 @@
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.bd.wind.location')}</span>
       <select value={v.location ?? ''} onchange={(e) => set({ location: e.currentTarget.value || undefined, V: undefined })} data-testid="bd-wind-location">
         <option value="">{t('loads.bd.wind.typed')}</option>
-        {#each windPlaces() as p (p.name)}<option value={p.name}>{p.name} · {fmtQ(p.v ?? 0, 'speed')} {unitQ('speed')}</option>{/each}
+        {#each windPlaces() as p (p.name)}<option value={p.name}>{p.name} · {fmtBare(p.v ?? 0, 'speed', 2)} {unitQ('speed')}</option>{/each}
       </select></label>
     <label class="al-field"><span class="al-label">V</span>
       <QuantityInput nullable bind:value={() => v.location ? (basicSpeed(v)?.v ?? null) : (v.V ?? null), (n) => set({ V: n ?? undefined })} quantity="speed" min={0} disabled={v.location !== undefined} testid="bd-wind-speed" wrap="al-unit-field" /></label>
@@ -50,7 +50,7 @@
   {:else}
     <table class="bd-bands" data-testid="bd-wind-bands">
       <thead><tr><th>z [{unitQ('length')}]</th><th>q<sub>z</sub> [{unitQ('areaLoad')}]</th></tr></thead>
-      <tbody>{#each heights as z (z)}<tr><td>{fmtQ(z, 'length')}</td><td>{fmtAt(velocityPressure(z, { V: speed.v, exposure, kzt: v.kzt ?? WIND_DEFAULTS.kzt, importance }) / 1000, 'areaLoad', 3)}</td></tr>{/each}</tbody>
+      <tbody>{#each heights as z (z)}<tr><td>{fmtBare(z, 'length', 2)}</td><td>{fmtAt(velocityPressure(z, { V: speed.v, exposure, kzt: v.kzt ?? WIND_DEFAULTS.kzt, importance }) / 1000, 'areaLoad', 3)}</td></tr>{/each}</tbody>
     </table>
     <p class="pk-hint">{tp('loads.bd.wind.preview', { v: speed.v, i: importance })}</p>
   {/if}

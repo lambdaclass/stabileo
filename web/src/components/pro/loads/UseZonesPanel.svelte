@@ -1,6 +1,6 @@
 <script lang="ts">
   import QuantityInput from './QuantityInput.svelte';
-  import { areaSaid, fmtAt, fmtQ, lengthSaid, unitQ } from '../../../lib/store/display-units.svelte';
+  import { areaSaid, fmtAt, fmtBare, lengthSaid, unitQ } from '../../../lib/store/display-units.svelte';
   import InfoTip from '../../InfoTip.svelte';
   import { editorActivity } from '../../../lib/utils/editor-activity';
   const editorActive = editorActivity();
@@ -74,7 +74,7 @@
   }
   /** The table of the project's loads code: a zone's use is one of its rows, never another family's. */
   const table = $derived(occupancyTableFor(regulationsStore.binding('loads')?.adapterId));
-  const label = (key: string) => { const row = findOccupancy(key); return row ? `${t(row.labelKey)}${row.uniformKNm2 !== null ? ` · ${fmtQ(row.uniformKNm2, 'areaLoad')} ${unitQ('areaLoad')}` : ` · ${t('useZones.seeArticle')}`}` : key; };
+  const label = (key: string) => { const row = findOccupancy(key); return row ? `${t(row.labelKey)}${row.uniformKNm2 !== null ? ` · ${fmtBare(row.uniformKNm2, 'areaLoad', 3)} ${unitQ('areaLoad')}` : ` · ${t('useZones.seeArticle')}`}` : key; };
   const statusLabel = (s: ZoneStatus) => t(`useZones.status.${s}`);
 </script>
 

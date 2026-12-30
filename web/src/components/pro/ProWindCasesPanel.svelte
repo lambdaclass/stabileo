@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fmtAt, fmtQ, unitQ } from '../../lib/store/display-units.svelte';
+  import { fmtAt, fmtBare, unitQ } from '../../lib/store/display-units.svelte';
   import InfoTip from '../InfoTip.svelte';
   import { signedAxisText } from '../../lib/axes/typed-frame';
   /**
@@ -154,7 +154,7 @@
         {/each}
         {#if hover !== null}
           {@const r = rows[hover]}
-          <text class="wc-tip" x={Math.min(px(r.qz) + 8, W - 90)} y={py(r.z) - 6}>z {fmtQ(r.z, 'length')} {unitQ('length')} · {fmtAt(r.qz, 'areaLoad', 3)} {unitQ('areaLoad')}</text>
+          <text class="wc-tip" x={Math.min(px(r.qz) + 8, W - 90)} y={py(r.z) - 6}>z {fmtBare(r.z, 'length', 2)} {unitQ('length')} · {fmtAt(r.qz, 'areaLoad', 3)} {unitQ('areaLoad')}</text>
         {/if}
       </svg>
       <table class="wc-table">

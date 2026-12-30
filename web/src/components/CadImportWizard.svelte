@@ -1,6 +1,6 @@
 <script lang="ts">
   import QuantityInput from './pro/loads/QuantityInput.svelte';
-  import { fmtQ, headed, unitQ } from '../lib/store/display-units.svelte';
+  import { fmtBare, headed, unitQ } from '../lib/store/display-units.svelte';
   import { canvasToken, themedContext } from '../lib/theme/ink';
   import { saveFile } from '../lib/export/save-file';
   import { askAboutOverlapsInModel } from '../lib/model/edit/connection-questions';
@@ -1157,7 +1157,7 @@
                   {#if roomBasedLiveLoads}
                     <div class="room-map">
                       {#each [...new Map(plan.roomLabels.map((r) => [r.category, r.q]))] as [cat, q]}
-                        <span>{t(`cad.roomCat.${cat}`)} → {fmtQ(q, 'areaLoad')} {unitQ('areaLoad')}</span>
+                        <span>{t(`cad.roomCat.${cat}`)} → {fmtBare(q, 'areaLoad', 3)} {unitQ('areaLoad')}</span>
                       {/each}
                     </div>
                   {/if}

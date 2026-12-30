@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fmtQ, fmtAt, unitQ } from '../../../../lib/store/display-units.svelte';
+  import { fmtAt, fmtBare, unitQ } from '../../../../lib/store/display-units.svelte';
   import QuantityInput from '../../loads/QuantityInput.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
@@ -30,7 +30,7 @@
   <span class="al-sub-title">{t('loads.nbr.wind.title')}<InfoTip text={t('loads.nbr.wind.hint')} /></span>
   <div class="al-grid">
     <label class="al-field"><span class="al-label">V<sub>0</sub></span>
-      <QuantityInput nullable bind:value={() => v.v0 ?? null, (n) => set({ v0: n ?? undefined })} quantity="speed" min={0} placeholder={fmtQ(WIND_DEFAULTS.v0, 'speed')} testid="nbr-wind-v0" wrap="al-unit-field" /></label>
+      <QuantityInput nullable bind:value={() => v.v0 ?? null, (n) => set({ v0: n ?? undefined })} quantity="speed" min={0} placeholder={fmtBare(WIND_DEFAULTS.v0, 'speed', 2)} testid="nbr-wind-v0" wrap="al-unit-field" /></label>
     <label class="al-field"><span class="al-label">S<sub>1</sub></span>
       <input type="number" min="0" step="0.05" value={v.s1 ?? ''} placeholder={String(WIND_DEFAULTS.s1)} oninput={(e) => set({ s1: num(e) })} data-testid="nbr-wind-s1" /></label>
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.nbr.wind.category')}</span>
@@ -52,7 +52,7 @@
   </div>
   <table class="nbr-bands" data-testid="nbr-wind-bands">
     <thead><tr><th>z [{unitQ('length')}]</th><th>S₂ (A)</th><th>q [{unitQ('areaLoad')}]</th></tr></thead>
-    <tbody>{#each heights as z (z)}<tr><td>{fmtQ(z, 'length')}</td><td>{s2(category, 'A', z).toFixed(3)}</td><td>{fmtAt(dynamicPressure(vs * s2(category, 'A', z)), 'areaLoad', 3)}</td></tr>{/each}</tbody>
+    <tbody>{#each heights as z (z)}<tr><td>{fmtBare(z, 'length', 2)}</td><td>{s2(category, 'A', z).toFixed(3)}</td><td>{fmtAt(dynamicPressure(vs * s2(category, 'A', z)), 'areaLoad', 3)}</td></tr>{/each}</tbody>
   </table>
   <p class="pk-hint" data-testid="nbr-wind-summary">{tp('loads.nbr.wind.summary', { vs: vs.toFixed(1) })}</p>
   <div class="pk-row">

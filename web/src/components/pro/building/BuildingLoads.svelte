@@ -1,6 +1,6 @@
 <script lang="ts">
   import QuantityInput from '../loads/QuantityInput.svelte';
-  import { fmtQ, unitQ } from '../../../lib/store/display-units.svelte';
+  import { fmtBare, unitQ } from '../../../lib/store/display-units.svelte';
   import InfoTip from '../../InfoTip.svelte';
   /**
    * The building's loads, before the review: two ways that live together. The simple one, as
@@ -97,7 +97,7 @@
           <td><QuantityInput nullable showUnit={false} cls="bl-num" value={loadOf(l, 'live')} quantity="areaLoad" placeholder="0" onchange={(v) => set(l, 'live', v)} ariaLabel={tp('building.storeys.liveOf', { name: l.name })} testid="storey-live-{l.name}" /></td>
           <td><select value="" onchange={(e) => { byUse(l, e.currentTarget.value); e.currentTarget.value = ''; }} aria-label={tp('building.loads.useOf', { name: l.name })} data-testid="storey-use-{l.name}">
             <option value="">{t('building.loads.byUse')}</option>
-            {#each uses as o (o.key)}<option value={o.key}>{t(o.labelKey)} · {fmtQ(o.uniformKNm2 ?? 0, 'areaLoad')}</option>{/each}
+            {#each uses as o (o.key)}<option value={o.key}>{t(o.labelKey)} · {fmtBare(o.uniformKNm2 ?? 0, 'areaLoad', 3)}</option>{/each}
           </select></td>
         </tr>
       {/each}

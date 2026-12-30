@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fmtAt, fmtQ, unitQ } from '../../../../lib/store/display-units.svelte';
+  import { fmtBare, unitQ } from '../../../../lib/store/display-units.svelte';
   import QuantityInput from '../../loads/QuantityInput.svelte';
   import { t, tp } from '../../../../lib/i18n';
   import type { CodeInputProps } from '../registry';
@@ -28,10 +28,10 @@
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.nsr.wind.region')}</span>
       <select value={v.region === undefined ? '' : String(v.region)} onchange={(e) => set({ region: e.currentTarget.value ? (Number(e.currentTarget.value) as WindRegion) : undefined })} data-testid="nsr-wind-region">
         <option value="">{tp('loads.nsr.wind.regionNone', { v: UNSTUDIED_SPEED })}</option>
-        {#each WIND_REGIONS as r (r)}<option value={String(r)}>{r} · {fmtQ(REGION_SPEED[r] ?? 0, 'speed')} {unitQ('speed')}</option>{/each}
+        {#each WIND_REGIONS as r (r)}<option value={String(r)}>{r} · {fmtBare(REGION_SPEED[r] ?? 0, 'speed', 2)} {unitQ('speed')}</option>{/each}
       </select></label>
     <label class="al-field"><span class="al-label">V</span>
-      <QuantityInput nullable bind:value={() => v.speed ?? null, (n) => set({ speed: n ?? undefined })} quantity="speed" min={0} placeholder={fmtQ(speed, 'speed')} testid="nsr-wind-speed" wrap="al-unit-field" /></label>
+      <QuantityInput nullable bind:value={() => v.speed ?? null, (n) => set({ speed: n ?? undefined })} quantity="speed" min={0} placeholder={fmtBare(speed, 'speed', 2)} testid="nsr-wind-speed" wrap="al-unit-field" /></label>
     <label class="al-field al-field-wide"><span class="al-label">{t('loads.nsr.wind.exposure')}</span>
       <select value={exposure} onchange={(e) => set({ exposure: e.currentTarget.value as Exposure })} data-testid="nsr-wind-exposure">
         {#each EXPOSURES as x (x)}<option value={x}>{x} · {t(`loads.nsr.wind.exposure${x}`)}</option>{/each}
@@ -41,7 +41,7 @@
   </div>
   <table class="nsr-bands" data-testid="nsr-wind-bands">
     <thead><tr><th>z [{unitQ('length')}]</th><th>K<sub>z</sub></th></tr></thead>
-    <tbody>{#each heights as z (z)}<tr><td>{fmtAt(z, 'length', 1)}</td><td>{kz(exposure, z).toFixed(2)}</td></tr>{/each}</tbody>
+    <tbody>{#each heights as z (z)}<tr><td>{fmtBare(z, 'length', 2)}</td><td>{kz(exposure, z).toFixed(2)}</td></tr>{/each}</tbody>
   </table>
   <div class="pk-row">
     <span class="pk-label">{t('loads.tr.directions')}</span>

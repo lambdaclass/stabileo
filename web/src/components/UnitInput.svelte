@@ -51,7 +51,7 @@
    * typed in, and left alone while it is: a field that committed on every
    * keystroke would otherwise be rewritten under the cursor ("1." to "1").
    */
-  let text = $state('');
+  let text = $state(untrack(() => shown));
   let focused = $state(false);
   $effect(() => { const s = shown; if (!focused) text = s; });
   // What was being typed was meant for another project, or in other units: it is dropped, never read as this one's.

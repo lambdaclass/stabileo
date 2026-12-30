@@ -18,7 +18,7 @@
   import { t, tp } from '../../lib/i18n';
   import { te } from '../../lib/i18n/engine-text';
   import type { EngineMessage } from '../../lib/codes/message';
-  import { toQ, unitQ, fmtQ } from '../../lib/store/display-units.svelte';
+  import { fmtBare, toQ, unitQ } from '../../lib/store/display-units.svelte';
   import { uiStore } from '../../lib/store/ui.svelte';
   import { fromDisplay } from '../../lib/utils/units';
   import { OCCUPANCY_TABLE_2025 } from '../../lib/codes/cirsoc101/live-loads';
@@ -88,7 +88,7 @@
       {:else}
         <label class="al-field" for="al-roof-occupancy"><span class="al-label">{t(foreign ? 'autoLoad.roof.occupancyOf' : 'loads.cirsoc101.occupancy')}</span>
           <OccupancySelect id="al-roof-occupancy" value={config.occupancyKey} rows={roofRows}
-            formatPressure={(q) => `${fmtQ(q, 'areaLoad')} ${unitQ('areaLoad')}`} choose={key => { config.occupancyKey = key; }} />
+            formatPressure={(q) => `${fmtBare(q, 'areaLoad', 3)} ${unitQ('areaLoad')}`} choose={key => { config.occupancyKey = key; }} />
         </label>
       {/if}
 </div>
