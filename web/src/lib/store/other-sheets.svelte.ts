@@ -3,10 +3,12 @@ import { OTHER_TABS, otherTabLabel, type OtherTab } from '../other-sheets/tabs';
 import { safeText, type WorkbookSheet } from '../export/workbook-cells';
 import { worstStatus, type CheckRow } from '../design-contract';
 import type { MemoriaElement } from '../report/memoria/types';
+import { heldSheets, heldWords } from './combination-gaps.svelte';
 import { modelStore } from './model.svelte';
 import { resultsStore } from './results.svelte';
 import { materialCheckState, runMaterialChecks, type OtherMaterialFamily } from './material-check.svelte';
-import { fireElements, floorElements, panelElements, particularElements, postTensionElements } from './particular-elements';
+import { fireElements, panelElements, particularElements, postTensionElements, underFloorElements } from './particular-elements';
+import type { SpecialPanel } from './special-floors';
 
 /** The tabs that answer with check rows; soft storeys only change the forces the concrete sheets design for. */
 export type CheckedSheet = Exclude<OtherTab, 'seismic'> | 'composite';
@@ -33,12 +35,12 @@ function materialElements(family: OtherMaterialFamily): MemoriaElement[] {
   });
 }
 
-/** The elements of a sheet with their check rows, as the model and its results stand. */
-export function sheetElements(sheet: CheckedSheet): MemoriaElement[] {
+/** The elements of a sheet with their check rows, as the model and its results stand; `panels` are `specialPanels()` already read. */
+export function sheetElements(sheet: CheckedSheet, panels?: readonly SpecialPanel[]): MemoriaElement[] {
   switch (sheet) {
     case 'timber': case 'aluminium': return materialElements(sheet);
-    case 'composite': return [...materialElements('composite'), ...panelElements(tr, n2, ['composite'])];
-    case 'floors': return floorElements(tr, n2).filter((x) => !x.id.startsWith('sp-')).concat(panelElements(tr, n2, ['waffle', 'hollowCore']));
+    case 'composite': return [...materialElements('composite'), ...panelElements(tr, n2, ['composite'], panels)];
+    case 'floors': return underFloorElements(tr).concat(panelElements(tr, n2, ['waffle', 'hollowCore'], panels));
     case 'pt': return postTensionElements(tr, n2);
     case 'elements': return particularElements(tr, n2);
     case 'fire': return fireElements(tr);
@@ -61,16 +63,16 @@ const r3 = (x: number | null | undefined) => (x === null || x === undefined || !
 
 export function sheetTable(sheet: CheckedSheet): Array<Array<string | number>> {
   const header = [t('steelSheet.col.piece'), t('mat.code'), t('steelSheet.col.governs'), t('memo.act.expression'), 'D', 'C', '', t('steelSheet.col.ratio'), t('steelSheet.col.verdict')];
-  const body = sheetElements(sheet).flatMap((e) => e.rows.map((r) => [
+  const said = heldWords(t), body = sheetElements(sheet).flatMap((e) => e.rows.map((r) => [
     safeText(e.name), safeText([r.code, r.edition].filter(Boolean).join(' ')), safeText([r.titleKey ? t(r.titleKey) : r.title, r.clause].filter(Boolean).join(' · ')), safeText(r.formula ?? ''),
-    r3(r.demand), r3(r.capacity), r.unit ?? '', r3(r.ratio), t(stateKey(r.status)),
+    r3(r.demand), r3(r.capacity), r.unit ?? '', r3(r.ratio), said(stateKey(r.status)),
   ]));
   return [header, ...body];
 }
 
 /** Every sheet with something checked, one page each; empty when there is none. */
 export function otherSheetsWorkbook(): WorkbookSheet[] {
-  return CHECKED_SHEETS.filter((k) => k !== 'composite').map((k) => ({ name: t(otherTabLabel(k as OtherTab)).slice(0, 31), rows: sheetTable(k) })).filter((s) => s.rows.length > 1);
+  return heldSheets(CHECKED_SHEETS.filter((k) => k !== 'composite').map((k) => ({ name: t(otherTabLabel(k as OtherTab)).slice(0, 31), rows: sheetTable(k) })).filter((s) => s.rows.length > 1));
 }
 
 export async function downloadOtherWorkbook(): Promise<boolean> {

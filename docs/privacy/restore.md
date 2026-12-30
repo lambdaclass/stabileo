@@ -107,6 +107,9 @@ the mail, and the original stopped for good. The gate holds the jobs and the rou
 that allows the machine back into service has to live outside what was restored. Two machines with the
 same database must never run at once.
 
+The dump itself is loaded as in `docs/DEPLOY.md`, "Restoring", up to but not including the start of the
+service. These steps run from `/srv/stabileo/live`, or from `/srv/stabileo/tmp-<sha>` on a new host.
+
 1. Leave the service held or stopped. Every step can be run with the read-only credentials, given in
    the environment instead of the service's, except step 5.
 2. `bin/stabileo eval 'StabileoPrivacy.Release.plan_restore()'` says how many lines the database
@@ -137,6 +140,10 @@ same database must never run at once.
    nobody twice: check the case file.
 
 Restoring the same backup again later is the same again: it lacks the head written in step 5.
+
+The database that was replaced stays as `stabileo_before_restore`. If it can still be read, it has the
+requests and restrictions of the time in between: compare it in step 4, and drop it once the restored one
+is checked. It is one more copy of people who were erased.
 
 An erasure made by hand before this release is in the ledger only once `import_manual_erasure/2` has
 recorded it. If the case file has a receipt that was never imported and the restored copy has the
@@ -217,13 +224,14 @@ even if nobody restores anything.
 ## What is not decided or not verified
 
 - **How long entries are kept.** They have to outlive every recoverable copy of the database. Today
-  none expires, and neither does the lock. An expiry needs the inventory of backups and a decision of
+  none expires, and neither does the lock. The daily dumps are kept 30 days (`docs/DEPLOY.md`, "Database
+  dumps"), so that is the least; machine snapshots, if any, may last longer. An expiry needs a decision of
   management and counsel; removing old entries is not implemented.
 - **The provider.** The lock, the permissions of both tokens and the answer to a repeated write are
   proved against the real bucket by the preflight and by `init_register`, never assumed: until they
   have run there, they are only what the documentation says.
-- **Backups and snapshots**: which exist, for how long, who can restore them, and what isolates the
-  restored machine. Until that is confirmed, nobody restores without the person in charge of this page.
+- **Snapshots of the machine**: whether any exist, for how long, who can restore them, and what isolates
+  the restored machine. Until that is confirmed, nobody restores without the person in charge of this page.
 
 ## How it is tested
 

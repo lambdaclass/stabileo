@@ -7,6 +7,7 @@ import { historyStore, modelStore, resultsStore, uiStore } from '../index';
 import { verificationStore } from '../verification.svelte';
 import { runSteelCheck } from '../steel-check';
 import { amplifiedByCompression, runSteelVerification } from '../../engine/verification-service';
+import { publishUnfactored } from './unfactored-fixture';
 import * as wasmSolver from '../../engine/wasm-solver';
 
 beforeAll(async () => {
@@ -28,7 +29,7 @@ describe('the steel check in the design', () => {
       modelStore.addDistributedLoad3D(e, 0, 0, -q, -q, undefined, undefined, 1);
       const r = modelStore.solve3D(false, false, true);
       if (typeof r === 'string' || !r) throw new Error(String(r));
-      resultsStore.setResults3D(r as never);
+      publishUnfactored(r);
       expect(runSteelCheck()).toEqual({ checked: 1 });
       return { u: verificationStore.getDisplayRatio(e)!, s: verificationStore.getDisplayStatus(e) };
     };
@@ -57,7 +58,7 @@ describe('the steel check in the design', () => {
       const loaded = cantilever(3, 0, [fx, 1, -10]), quiet = cantilever(0, 3, [1, -10, -10]);
       const r = modelStore.solve3D(false, false, true);
       if (typeof r === 'string' || !r) throw new Error(String(r));
-      resultsStore.setResults3D(r as never);
+      publishUnfactored(r);
       expect(runSteelCheck()).toEqual({ checked: 2 });
       const second = (r as { structuredDiagnostics?: Array<{ phase?: string; elementIds?: number[] }> }).structuredDiagnostics?.filter((d) => d.phase?.startsWith('LIN-SECOND-ORDER')) ?? [];
       return { second, loaded: verificationStore.steelMap.get(loaded)!, quiet: verificationStore.steelMap.get(quiet)!, ids: [loaded, quiet] };

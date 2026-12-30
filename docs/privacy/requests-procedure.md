@@ -102,7 +102,7 @@ In a review of data that only shares the address, choose each element that is pr
 | AI provider | Whether the person used the assistant, and what the provider in production keeps. |
 | Research copies | Find and delete any downloaded copy of the person's projects (admin downloads are in the audit log). |
 | Mailbox | Keep only what the request needs; delete other messages of the person when they are not needed. |
-| Backups | Confirm how long backups live, and that whoever restores them knows `docs/privacy/restore.md`. |
+| Backups | The daily encrypted dumps expire 30 days after they are made (`docs/DEPLOY.md`, "Database dumps"). Confirm that the setting is still that, whether the machine has snapshots, and that whoever restores them knows `docs/privacy/restore.md`. |
 | Server logs | Caddy and journald keep IP addresses; record their real retention. |
 | One review per reason | Decide each with its own basis, after asking the course or institution where other people's work is involved. A decision never closes another review. |
 

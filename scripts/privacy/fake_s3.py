@@ -34,6 +34,12 @@ def sign(secret, region, day, to_sign):
     return key.hex()
 
 
+SIGNED = re.compile(
+    r"AWS4-HMAC-SHA256 Credential=([^/]+)/(\d{8})/([^/]+)/s3/aws4_request, "
+    r"SignedHeaders=([^,]+), Signature=([0-9a-f]{64})"
+)
+
+
 class Bucket:
     def __init__(self, directory, lock):
         self.dir, self.locked, self.mutex = directory, lock, Lock()
@@ -78,11 +84,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def signed(self, body):
         """The access key of a request whose signature is right."""
-        match = re.fullmatch(
-            r"AWS4-HMAC-SHA256 Credential=([^/]+)/(\d{8})/([^/]+)/s3/aws4_request, "
-            r"SignedHeaders=([^,]+), Signature=([0-9a-f]{64})",
-            self.headers.get("Authorization", ""),
-        )
+        match = SIGNED.fullmatch(self.headers.get("Authorization", ""))
         if not match:
             return None
         access, day, region, names, given = match.groups()

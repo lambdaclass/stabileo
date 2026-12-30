@@ -2,7 +2,7 @@
        lint.engine gen.result-sites test.engine.units-types check.engine.acceptance-models test.engine.gates test.engine.metamorphic test.engine.invariance.quick test.engine.mechanism-fuzz.quick test.engine.mechanism-fuzz.long test.engine.mechanism-fuzz.replay test.engine.suite test.engine.differential.quick test.engine.differential.full bench.engine test.engine.benches mutants.engine mutants.web.ai eval.web.ai mutants.safety.report mutants.safety.record \
        web.deps typecheck.web typecheck.web.baseline typecheck.web.units typecheck.web.svelte test.web.unit test.web.build web.build.tested test.web.build.shared test.web.timing test.web.results snapshots-update check.results-snapshot-gate test.web.determinism e2e.web.setup e2e.web.build e2e.web.smoke e2e.web.slow e2e.web.timing e2e.web.visual e2e.web.flaky \
        perf.lighthouse.deps perf.lighthouse \
-       test.ci-scripts test.web.route-budget test.nightly-scripts test.infra.caddy test.infra.caddy.redirects check.web.translations check.web.route-size \
+       test.ci-scripts test.web.route-budget test.nightly-scripts test.infra.caddy test.infra.caddy.redirects test.infra.sql-dump check.web.translations check.web.route-size \
        test test.engine test.engine.benchmark-protocol test.backend test.backend.live-billing test.backend.file test.web test.ai-backend test.inventory test-changed check.quick check.fast check.fail-closed lint.repo test.agent-mistakes test.web.fast \
        lint.backend format format.backend \
        wasm web.setup web.run web.build admin.run admin.build \
@@ -771,6 +771,9 @@ test.infra.caddy:
 
 test.infra.caddy.redirects:
 	nix shell --inputs-from . nixpkgs#caddy nixpkgs#curl nixpkgs#python3 --command bash infra/caddy/test-language-redirects.sh
+
+test.infra.sql-dump:
+	nix shell --inputs-from . nixpkgs#postgresql_18 nixpkgs#rclone nixpkgs#_7zz nixpkgs#shellcheck --command bash -c 'shellcheck -S warning infra/backup/*.sh && bash infra/backup/test-sql-dump.sh'
 
 lint.backend:
 	$(NIX_RUN) bash -c "cd backend && mix format --check-formatted"

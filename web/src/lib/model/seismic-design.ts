@@ -5,6 +5,7 @@
  * amplified because they are softer than the rest (open ground floors, lighter infill).
  */
 import { CIRSOC201_STIFFNESS } from '../engine/member-behaviour';
+import { E060_SYSTEMS, type E060System } from '../rc-sheets/e060-seismic/rules';
 
 export type SeismicRole = 'primary' | 'secondary';
 /** Frame members only: walls and slabs are shells, and the solver takes no inertia factor on a shell yet. */
@@ -35,6 +36,8 @@ export interface SeismicDesignSettings {
    */
   roles: Record<string, SeismicRole>;
   softStoreys: SoftStoreys;
+  /** The building's lateral system by E.060 chapter 21; absent, the one that asks most. */
+  e060System?: E060System;
 }
 
 export const DEFAULT_SOFT_FACTOR = 1.5;
@@ -76,5 +79,6 @@ export function migrateSeismicDesign(raw: unknown): SeismicDesignSettings {
       levels: Array.isArray(ss.levels) ? (ss.levels as unknown[]).filter((x): x is number => typeof x === 'number' && Number.isFinite(x)) : [],
       shear: f(ss.shear, d.softStoreys.shear), moment: f(ss.moment, d.softStoreys.moment),
     },
+    ...(E060_SYSTEMS.includes(r.e060System as E060System) ? { e060System: r.e060System as E060System } : {}),
   };
 }

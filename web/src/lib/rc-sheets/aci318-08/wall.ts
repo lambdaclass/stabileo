@@ -1,4 +1,5 @@
 import { barArea, roundDown } from '../bars';
+import { raisedDemand, wallChapter21 } from '../e060-seismic/wall';
 import type { Fmt } from '../format';
 import { boundaryBars, settleWall } from '../wall-proposal';
 import { WALL_MESH_CHECK } from '../wall-mesh-notice';
@@ -10,26 +11,44 @@ import { alphaC, evaluateWall, wallShear, type WallEval } from './wall-design';
 
 const T_MIN = 0.1, AXIAL_MAX = 0.35;
 
+/** The checks of E.060 21.9 more vertical bars answer. */
+const UPRIGHT = new Set(['rcSheets.e060.v.wallSquat', 'rcSheets.e060.v.wallCracking', 'rcSheets.e060.v.wallJoint']);
+
 const ok1 = (v: number) => v <= 1 + 1e-6;
+
+const NO_FMT: Fmt = () => '';
+const systemOf = (c: WallContext, t: Aci08Mat) => (t.set.id === 'e060' ? c.seismic?.e060 : undefined);
+
+/** The forces the wall is checked under with its bars: E.060 21.9.5.3 raises the earthquake's shear to their strength. */
+const demandWith = (d: WallDemand, c: WallContext, t: Aci08Mat, a: WallAdopted): WallDemand => {
+  const system = systemOf(c, t);
+  return system ? raisedDemand(d, c, t, a, system, c.place) : d;
+};
 
 function proposeWall(d: WallDemand, c: WallContext, t: Aci08Mat): { a: WallAdopted; e: WallEval; iterations: number } {
   const probe = evaluateWall(d, c, t, { vertical: { diameter: c.barDia, spacing: 0.2 }, horizontal: { diameter: c.barDia, spacing: 0.2 }, curtains: 1 });
-  const { curtains, sMaxV, sMaxH } = probe.limits, thickestBoundary = t.set.walls === 'ds60' ? d.thickness * 1000 / 9 : Infinity;
+  const system = systemOf(c, t), evaluated = (x: WallAdopted) => evaluateWall(demandWith(d, c, t, x), c, t, x);
+  const quakeOf = (x: WallAdopted) => (system ? wallChapter21(d, c, t, x, system, c.place, NO_FMT).checks.filter((k) => !k.ok).map((k) => k.label) : []);
+  const { sMaxV, sMaxH } = probe.limits, curtains: 1 | 2 = system && d.thickness >= 0.2 - 1e-9 ? 2 : probe.limits.curtains;
+  const thickestBoundary = t.set.walls === 'ds60' ? d.thickness * 1000 / 9 : Infinity;
   const meshFor = (rho: number, most: number) => ({ diameter: c.barDia, spacing: Math.max(0.075, roundDown(Math.min(most, curtains * barArea(c.barDia) * 1e-4 / Math.max(rho * d.thickness, 1e-9)))) });
   const start: WallAdopted = { vertical: meshFor(probe.limits.rhoL, sMaxV), horizontal: meshFor(Math.max(probe.limits.rhoT, probe.rhoTShear), sMaxH), curtains };
-  return settleWall(d, c, start, (a) => evaluateWall(d, c, t, a), (x) => ({
-    inPlane: !x.pm.every(ok1), vertical: !x.outV.every(ok1) || !x.slender.every(ok1) || x.rhoL < x.limits.rhoL - 1e-9,
+  const settle = (from: WallAdopted) => settleWall(d, c, from, (a) => ({ e: evaluated(a), quake: quakeOf(a) }), ({ e: x, quake }) => ({
+    inPlane: !x.pm.every(ok1), vertical: !x.outV.every(ok1) || !x.slender.every(ok1) || x.rhoL < x.limits.rhoL - 1e-9 || quake.some((k) => UPRIGHT.has(k)),
     horizontal: !x.shear.every(ok1) || !x.outH.every(ok1) || x.rhoT < Math.max(x.limits.rhoT, x.rhoTShear) - 1e-9,
   }), { boundary: boundaryBars(c.diameters).filter((x) => x <= thickestBoundary + 1e-9), mesh: c.diameters });
+  const one = settle(start), found = one.e.quake.includes('rcSheets.e060.v.wallCurtains') && one.a.curtains < 2 ? settle({ ...start, curtains: 2 }) : one;
+  return { a: found.a, e: found.e.e, iterations: found.iterations };
 }
 
 export const wallRowForSet = (set: Aci08Set) => (d: WallDemand, c: WallContext, adopted: WallAdopted | undefined, fmt: Fmt): WallRow => {
   const decree = set.walls === 'ds60', peru = set.walls === 'e060', { ntc } = set;
   const t = aci08Mat(c.mat, set), { ref } = set, found = proposeWall(d, c, t);
-  const a = adopted ?? found.a, e = adopted ? evaluateWall(d, c, t, a) : found.e, lim = e.limits;
+  const a = adopted ?? found.a, q = demandWith(d, c, t, a), e = adopted ? evaluateWall(q, c, t, a) : found.e, lim = e.limits;
+  const system = systemOf(c, t), quake = system ? wallChapter21(d, c, t, a, system, c.place, fmt) : null;
   const top = (xs: number[]) => xs.reduce((w, x, i) => (x > xs[w]! ? i : w), 0), most = (xs: number[]) => Math.max(0, ...xs);
   const nameOf = (xs: number[]) => d.combos[top(xs)]?.combo ?? '', pct = (x: number) => `${fmt(x * 100, 3)} %`;
-  const gov = wallShearGoverning(d.combos, e.shear, e.phiVn), rhoTNeed = Math.max(lim.rhoT, e.rhoTShear);
+  const gov = wallShearGoverning(q.combos, e.shear, e.phiVn), rhoTNeed = Math.max(lim.rhoT, e.rhoTShear);
   const shearClause = ref(decree ? '21.9.4, 9.3.4' : '11.9'), steelClause = ref(!lim.heavy && !peru ? '14.3' : decree ? '21.9.2.1' : '11.9.9');
   const tMin = peru ? Math.max(T_MIN, d.height / 25) : T_MIN, aspect = (c.wallHeight ?? d.height) / d.length;
   const lengthMost = e.axial >= 0.3 ? 40 : 70, lt = d.length / d.thickness;
@@ -51,6 +70,7 @@ export const wallRowForSet = (set: Aci08Set) => (d: WallDemand, c: WallContext, 
     ...(ntc ? [check('rcSheets.aci08.v.wallProportion', lt <= lengthMost + 1e-9, { clause: 'Tabla 6.5.3.1', demand: `ℓw/h = ${fmt(lt, 1)}`, capacity: `≤ ${lengthMost}` })] : []),
     check('rcSheets.v.wallThickness', d.thickness >= tMin - 1e-6, { clause: peru ? '21.9.3.2' : ref('14.5.3.1'), demand: `${fmt(d.thickness * 100, 0)} cm`, capacity: `≥ ${fmt(tMin * 100, peru ? 1 : 0)} cm` }),
   ];
+  if (quake) verifications.push(...quake.checks);
   const allOk = verifications.every((v) => v.ok), generous = isGenerous(verifications);
   const combos: ComboTable = {
     headers: ['Pu', 'Mu', 'Vu', 'Mv', 'Mh'],
@@ -90,6 +110,7 @@ export const wallRowForSet = (set: Aci08Set) => (d: WallDemand, c: WallContext, 
         ...(e.slender.some((x) => x > 0) ? [{ label: 'rcSheets.s.magnifier', formula: 'δns = 1/(1 − Pu/(0.75·Pc)); Pc = π²·0.25·Ec·Ig/ℓu²; Mc = δns·max(Mv; Pu·' + (ntc ? 'max(0.05·h; 20 mm))' : '(15 + 0.03·h))'), value: `${fmt(e.delta, 3)} → ${fmt(most(e.slender), 3)}`, ok: e.slender.every(ok1) }] : []),
       ],
     },
+    ...(quake ? [{ title: 'rcSheets.g.seismic21', steps: quake.steps }] : []),
     {
       title: 'rcSheets.g.proposal',
       steps: [{ label: 'rcSheets.s.adopted', formula: wallLabel(a), value: '' }, adopted ? { label: 'rcSheets.s.adoptedByUser', value: '' } : { label: 'rcSheets.s.iterations', formula: 'ρmin → As,ends → (Pu, Mu), Vu, (Mv, Mh)', value: String(found.iterations) }],
@@ -104,6 +125,7 @@ export const wallRowForSet = (set: Aci08Set) => (d: WallDemand, c: WallContext, 
     cover: c.cover, hLap: lapOf(a.horizontal.diameter, true),
     vLaps: [...new Set([a.vertical.diameter, ...(bounded ? [a.boundary!.diameter] : [])])].map((dia) => ({ dia, lap: lapOf(dia) })),
     status: allOk ? (generous ? 'warn' : 'ok') : 'fail', generous, steps,
+    ...(quake ? { seismic: quake.seismic } : {}),
     ...(c.tieDiameters ? { tieDiameters: c.tieDiameters } : {}), ...(c.minTieSpacing !== undefined ? { minTieSpacing: c.minTieSpacing } : {}),
   };
 };

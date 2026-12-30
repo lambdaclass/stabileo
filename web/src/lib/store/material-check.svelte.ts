@@ -23,6 +23,7 @@ import { aluminiumCheckRows, type AluSection } from '../engine/design/materials/
 import type { CompositeSpec } from '../engine/design/materials/composite';
 import { compositeMemberRows, compositeRegulation } from './composite-check';
 import { stageMoments } from './composite-stage';
+import { heldRows, stabilityHold } from './steel-demand-basis';
 import { shapeKind, steelShape } from './steel-shape';
 import { statusOfRatio, worstStatus, type CheckRow } from '../design-contract';
 
@@ -62,8 +63,16 @@ function result(elementId: number, family: OtherMaterialFamily, code: string, ro
   return { elementId, family, code, rows, utilization, status: rows.length ? worstStatus(rows.map((r) => r.status)) : 'notVerified' };
 }
 
-/** Check every member of the other materials against the active results. */
-export function runMaterialChecks(): { checked: number } | { refused: 'noResults' } {
+/** The members a checker of the other materials reads, by id. */
+export function otherMaterialMembers(): number[] {
+  const m = modelStore.model;
+  return [...m.elements.values()].filter((e) => { const material = m.materials.get(e.materialId); return !!material && !!otherFamilyOf(e as never, m.sections.get(e.sectionId) as never, material as never); }).map((e) => e.id);
+}
+
+export interface ChecksDone { done: number; total: number }
+
+/** `runMaterialChecks` in steps of `pace` members; the results change at the end, and not at all when it is left unfinished. */
+export function* materialCheckSteps(pace = Infinity): Generator<ChecksDone, { checked: number } | { refused: 'noResults' }> {
   const m = modelStore.model;
   let perCombo = activePerCombo3D(), combos = activeCombinations();
   // A single solve without combinations: read as one, holding every load case.
@@ -73,11 +82,29 @@ export function runMaterialChecks(): { checked: number } | { refused: 'noResults
     combos = [{ id: 0, name: 'solve', factors: m.loadCases.map((c) => ({ caseId: c.id, factor: 1 })) }];
   }
   if (perCombo.size === 0) { results = new Map(); return { refused: 'noResults' }; }
-  const contexts = memberContexts(m as never, perCombo, combos).filter((c) => otherFamilyOf(c.element as never, c.section as never, c.material as never));
+  const ids = otherMaterialMembers();
+  const out = new Map<number, MaterialMemberResult>();
+  for (let k = 0; k < ids.length; k += pace) {
+    yield { done: k, total: ids.length };
+    checkInto(out, memberContexts(m as never, perCombo, combos, ids.slice(k, k + pace)), combos);
+  }
+  const why = stabilityHold();
+  if (why) for (const [id, r] of out) if (r.family === 'composite' || r.family === 'coldFormed') out.set(id, result(id, r.family, r.code, heldRows(r.rows, why)));
+  results = out;
+  return { checked: out.size };
+}
+
+/** Check every member of the other materials against the active results. */
+export function runMaterialChecks(): { checked: number } | { refused: 'noResults' } {
+  const steps = materialCheckSteps();
+  for (;;) { const r = steps.next(); if (r.done) return r.value; }
+}
+
+function checkInto(out: Map<number, MaterialMemberResult>, contexts: readonly MemberContext[], combos: ReturnType<typeof activeCombinations>): void {
+  const m = modelStore.model;
   const caseType = new Map(m.loadCases.map((c) => [c.id, c.type ?? '']));
   const typesOf = new Map(combos.map((c) => [c.id, c.factors.filter((f) => f.factor !== 0).map((f) => caseType.get(f.caseId) ?? '')]));
   const sharesOf = new Map(combos.map((c) => [c.id, c.factors.map((f) => ({ type: caseType.get(f.caseId) ?? '', factor: f.factor }))]));
-  const out = new Map<number, MaterialMemberResult>();
   const cfs: MemberContext[] = [];
   const settings = designData().timber ?? { wet: false }, timber = timberRegulation(), composite = compositeRegulation();
   for (const ctx of contexts) {
@@ -108,8 +135,6 @@ export function runMaterialChecks(): { checked: number } | { refused: 'noResults
     }
     if (run.errorKey) for (const c of cfs) if (!out.has(c.elementId)) out.set(c.elementId, result(c.elementId, 'coldFormed', 'cirsoc-303', [unsupported('cirsoc-303', 'A', run.errorKey, run.errorKey, 'checker unavailable')]));
   }
-  results = out;
-  return { checked: out.size };
 }
 
 /** Forget the results (a new analysis, a new project). */
