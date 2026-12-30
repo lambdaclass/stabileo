@@ -86,7 +86,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L87-L98",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#twelve-decisions-with-known-optima",
           "label": "Hybrid study",
           "t": "The full comparison, with its controls:"
         },
@@ -100,7 +100,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L110-L186",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#switching-to-the-tree-when-progress-stalls",
           "label": "Tree and best-first results",
           "t": "The 96 roofs, method by method:"
         },
@@ -132,7 +132,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L155",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#what-the-learned-search-contributed",
           "label": "Brace study",
           "t": "How the braces move, and what each search cost:"
         },
@@ -146,7 +146,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L1-L24",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md",
           "label": "Heavier first, lighter later",
           "t": "The routes and their peaks:"
         },
@@ -156,7 +156,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L1-L98",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md",
           "label": "Shed bracing search",
           "t": "The layouts and the timing:"
         },
@@ -176,7 +176,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L177",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#results",
           "label": "Edit sequences and buckling",
           "t": "Both results, with their intervals:"
         },
@@ -302,7 +302,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L87-L98",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#twelve-decisions-with-known-optima",
           "label": "Estudio híbrido",
           "t": "La comparación completa, con sus controles:"
         },
@@ -316,7 +316,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L110-L186",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#switching-to-the-tree-when-progress-stalls",
           "label": "Resultados del árbol y del mejor primero",
           "t": "Las 96 cubiertas, método por método:"
         },
@@ -348,7 +348,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L155",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#what-the-learned-search-contributed",
           "label": "Estudio de riostras",
           "t": "Cómo se mueven las riostras y cuánto costó cada búsqueda:"
         },
@@ -362,7 +362,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L1-L24",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md",
           "label": "Primero más pesado, después más liviano",
           "t": "Los caminos y sus máximos:"
         },
@@ -372,7 +372,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L1-L98",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md",
           "label": "Búsqueda de riostras del galpón",
           "t": "Las disposiciones y los tiempos:"
         },
@@ -392,7 +392,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L177",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#results",
           "label": "Secuencias de cambios y pandeo",
           "t": "Los dos resultados, con sus intervalos:"
         },
@@ -518,7 +518,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L87-L98",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#twelve-decisions-with-known-optima",
           "label": "Estudo híbrido",
           "t": "A comparação completa, com seus controles:"
         },
@@ -532,7 +532,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L110-L186",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#switching-to-the-tree-when-progress-stalls",
           "label": "Resultados da árvore e do melhor primeiro",
           "t": "As 96 coberturas, método por método:"
         },
@@ -564,7 +564,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L155",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#what-the-learned-search-contributed",
           "label": "Estudo de contraventamentos",
           "t": "Como os contraventamentos se movem e quanto custou cada busca:"
         },
@@ -578,7 +578,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L1-L24",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md",
           "label": "Primeiro mais pesado, depois mais leve",
           "t": "Os caminhos e seus picos:"
         },
@@ -588,7 +588,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L1-L98",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md",
           "label": "Busca de contraventamento do galpão",
           "t": "Os arranjos e os tempos:"
         },
@@ -608,7 +608,7 @@ export const jepaWorldModelAgainstPhysics: Post = {
         },
         {
           "k": "ext",
-          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L177",
+          "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#results",
           "label": "Sequências de mudanças e flambagem",
           "t": "Os dois resultados, com seus intervalos:"
         },

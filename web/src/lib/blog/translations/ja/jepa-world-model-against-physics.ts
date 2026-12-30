@@ -79,7 +79,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L87-L98",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#twelve-decisions-with-known-optima",
       "label": "ハイブリッド研究",
       "t": "対照を含む比較の全体："
     },
@@ -93,7 +93,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L110-L186",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#switching-to-the-tree-when-progress-stalls",
       "label": "木探索と最良優先の結果",
       "t": "96 棟の屋根の手法別の結果："
     },
@@ -103,7 +103,7 @@ const body: PostBody = {
     },
     {
       "k": "table",
-      "caption": "48 通りの配置を試した後の、1 組あたりの平均節約鋼材量",
+      "caption": "48 通りの配置を試した後の、1 組あたりの平均設置鋼材削減量",
       "head": [
         "手法",
         "節約量（kg）"
@@ -125,7 +125,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L155",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#what-the-learned-search-contributed",
       "label": "ブレースの研究",
       "t": "ブレースの動かし方と各探索の手間："
     },
@@ -139,7 +139,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L1-L24",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md",
       "label": "先に重く、後で軽く",
       "t": "経路とその最大値："
     },
@@ -149,7 +149,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L1-L98",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md",
       "label": "上屋のブレース探索",
       "t": "配置と所要時間："
     },
@@ -169,7 +169,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L177",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#results",
       "label": "変更の連続と座屈",
       "t": "2 つの結果とその区間："
     },

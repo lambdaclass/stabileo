@@ -79,7 +79,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L87-L98",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#twelve-decisions-with-known-optima",
       "label": "Nghiên cứu lai",
       "t": "So sánh đầy đủ cùng các đối chứng:"
     },
@@ -93,7 +93,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L110-L186",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#switching-to-the-tree-when-progress-stalls",
       "label": "Kết quả của cây và tốt-nhất-trước",
       "t": "96 mái, theo từng phương pháp:"
     },
@@ -125,7 +125,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L155",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#what-the-learned-search-contributed",
       "label": "Nghiên cứu thanh giằng",
       "t": "Các thanh giằng dời chỗ ra sao và mỗi cách tìm tốn bao nhiêu:"
     },
@@ -139,7 +139,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L1-L24",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md",
       "label": "Nặng hơn trước, nhẹ hơn sau",
       "t": "Các lộ trình và đỉnh của chúng:"
     },
@@ -149,7 +149,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L1-L98",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md",
       "label": "Tìm kiếm giằng cho nhà xưởng",
       "t": "Các cách bố trí và thời gian:"
     },
@@ -169,7 +169,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L177",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#results",
       "label": "Chuỗi thay đổi và mất ổn định",
       "t": "Cả hai kết quả cùng khoảng tin cậy:"
     },

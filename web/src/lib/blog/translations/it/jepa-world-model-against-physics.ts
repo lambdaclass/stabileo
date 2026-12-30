@@ -79,7 +79,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L87-L98",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#twelve-decisions-with-known-optima",
       "label": "Studio ibrido",
       "t": "Il confronto completo, con i suoi controlli:"
     },
@@ -93,7 +93,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L110-L186",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#switching-to-the-tree-when-progress-stalls",
       "label": "Risultati dell'albero e del best-first",
       "t": "Le 96 coperture, metodo per metodo:"
     },
@@ -125,7 +125,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L155",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#what-the-learned-search-contributed",
       "label": "Studio dei controventi",
       "t": "Come si spostano i controventi e quanto è costata ogni ricerca:"
     },
@@ -139,7 +139,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L1-L24",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md",
       "label": "Prima più pesante, poi più leggero",
       "t": "I percorsi e i loro massimi:"
     },
@@ -149,7 +149,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L1-L98",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md",
       "label": "Ricerca dei controventi del capannone",
       "t": "Le disposizioni e i tempi:"
     },
@@ -165,11 +165,11 @@ const body: PostBody = {
     },
     {
       "k": "p",
-      "t": "Imparare vicino all'instabilità. In uno studio successivo un'altra rete correggeva un modello fisico più solido. Non è un JEPA. Su coperture vicine all'instabilità ha ridotto le previsioni sbagliate di esito dal 1,388% allo 0,427%. Con 12 verifiche complete per copertura, questo non ha reso i progetti più leggeri in modo misurabile. La nostra analisi successiva suggerisce che siano le verifiche stesse a correggere le previsioni."
+      "t": "Imparare vicino all'instabilità. In uno studio successivo un'altra rete correggeva un modello fisico più solido. Non è un JEPA. Su coperture vicine all'instabilità ha ridotto le previsioni sbagliate di esito dall'1,388% allo 0,427%. Con 12 verifiche complete per copertura, questo non ha reso i progetti più leggeri in modo misurabile. La nostra analisi successiva suggerisce che siano le verifiche stesse a correggere le previsioni."
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L177",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#results",
       "label": "Sequenze di modifiche e instabilità",
       "t": "I due risultati, con i loro intervalli:"
     },

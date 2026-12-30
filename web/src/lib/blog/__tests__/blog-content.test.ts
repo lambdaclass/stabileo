@@ -941,13 +941,13 @@ describe('the JEPA post keeps the archived study’s numbers', () => {
     const file = (path: string) => `${at}/blob/research/jepa-trusses-2026-12/AI/${path}`;
     expect(post!.i18n.en.blocks.flatMap((b) => (b.k === 'ext' ? [b.href] : []))).toEqual([
       `${at}/tree/research/jepa-trusses-2026-12/AI`,
-      file('arena/HYBRID.md#L87-L98'),
-      file('arena/HYBRID.md#L110-L186'),
-      file('arena/REWIRE.md#L77-L155'),
-      file('arena/REWIRE.md#L1-L24'),
-      file('shed/SPATIAL.md#L1-L98'),
+      file('arena/HYBRID.md#twelve-decisions-with-known-optima'),
+      file('arena/HYBRID.md#switching-to-the-tree-when-progress-stalls'),
+      file('arena/REWIRE.md#what-the-learned-search-contributed'),
+      file('arena/REWIRE.md'),
+      file('shed/SPATIAL.md'),
       file('arena/FLEET.md'),
-      file('shed/EDIT_WORLD.md#L68-L177'),
+      file('shed/EDIT_WORLD.md#results'),
     ]);
   });
 

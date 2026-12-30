@@ -79,7 +79,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L87-L98",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#twelve-decisions-with-known-optima",
       "label": "Гибридное исследование",
       "t": "Полное сравнение с контрольными вариантами:"
     },
@@ -93,7 +93,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#L110-L186",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/HYBRID.md#switching-to-the-tree-when-progress-stalls",
       "label": "Результаты дерева и «сначала лучший»",
       "t": "96 покрытий, метод за методом:"
     },
@@ -125,7 +125,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L77-L155",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#what-the-learned-search-contributed",
       "label": "Исследование связей",
       "t": "Как переставляются связи и сколько стоил каждый поиск:"
     },
@@ -139,18 +139,18 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md#L1-L24",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/arena/REWIRE.md",
       "label": "Сначала тяжелее, потом легче",
       "t": "Пути и их максимумы:"
     },
     {
       "k": "p",
-      "t": "Точный поиск в удачном порядке. Для навеса пролётом 30 м мы упорядочили 33 схемы связей по массе и сначала проверяли отрыв ветром. Поиск нашёл ту же самую лёгкую схему, проходящую нашу проверку общей устойчивости, что и перебор всех, за 6 расчётов вместо 66. Медианное время сократилось с 1356 мс до 97 мс. Нейронная сеть не используется. Отдельная проверка прочности стержней позже исключила эту схему, поэтому настоящий поиск должен включать и её."
+      "t": "Точный поиск в удачном порядке. Для ангара пролётом 30 м мы упорядочили 33 схемы связей по массе и сначала проверяли отрыв ветром. Поиск нашёл самую лёгкую из схем, проходящих нашу проверку общей устойчивости, ту же, что и перебор всех, за 6 расчётов вместо 66. Медианное время сократилось с 1356 мс до 97 мс. Нейронная сеть не используется. Отдельная проверка прочности стержней позже исключила эту схему, поэтому настоящий поиск должен включать и её."
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md#L1-L98",
-      "label": "Поиск связей навеса",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/SPATIAL.md",
+      "label": "Поиск связей ангара",
       "t": "Схемы и время:"
     },
     {
@@ -169,7 +169,7 @@ const body: PostBody = {
     },
     {
       "k": "ext",
-      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#L68-L177",
+      "href": "https://github.com/lambdaclass/stabileo/blob/research/jepa-trusses-2026-12/AI/shed/EDIT_WORLD.md#results",
       "label": "Последовательности изменений и устойчивость",
       "t": "Оба результата с интервалами:"
     },
@@ -180,7 +180,7 @@ const body: PostBody = {
     {
       "k": "ul",
       "items": [
-        "Большинство стержней смоделировано с шарнирами на концах и только с продольной силой. В одной модели навеса были неразрезные пояса, а в одном исследовании приближённо учтена податливость узлов.",
+        "Большинство стержней смоделировано с шарнирами на концах и только с продольной силой. В одной модели ангара были неразрезные пояса, а в одном исследовании приближённо учтена податливость узлов.",
         "Расчёт линейный. Он включает линейный коэффициент устойчивости, но не нелинейную работу.",
         "Ни один проект не прошёл полной проверки по нормам, расчёта узлов или анализа стадий строительства.",
         "Покрытия и нагрузки синтетические. Результаты относятся к этим генераторам и этому числу проверок."
