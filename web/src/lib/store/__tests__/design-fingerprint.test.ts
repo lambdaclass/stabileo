@@ -6,7 +6,9 @@ import { exportRecordStore } from '../export-record.svelte';
 import { buildProjectFile, deserializeProject } from '../file';
 import { recordSheetsExport, sheetsExports } from '../rc-sheets-exports';
 import { wholeStateFingerprint } from '../rc-sheets-state';
-import { downloadRcSheets, type SheetRows } from '../rc-sheets.svelte';
+import { downloadRcSheets, setSheetCode, type SheetRows } from '../rc-sheets.svelte';
+import { FAMILY_STACKS } from '../../codes/families/stacks';
+import { regulationsStore } from '../regulations.svelte';
 
 const written = vi.hoisted(() => vi.fn<() => Promise<boolean>>());
 vi.mock('../../export/excel', async (real) => ({ ...(await real<object>()), exportToExcel: written }));
@@ -77,6 +79,20 @@ describe('a file drawn from the sheets', () => {
     expect(current()).toBe(holds);
     reopen();
     expect(current()).toBe(holds);
+  });
+
+  it('is out of date under the codes of another country or another concrete code, and holds again once they are back', () => {
+    recordSheetsExport('rcWorkbook', 'sheets.xlsx', 'all');
+    for (const [away, back] of [
+      [() => regulationsStore.requestStack(FAMILY_STACKS.brazil), () => regulationsStore.requestStack(FAMILY_STACKS.cirsoc)],
+      [() => setSheetCode('aci318-19'), () => setSheetCode('cirsoc201-2025')],
+    ]) {
+      expect(current()).toBe(true);
+      away!();
+      expect(current()).toBe(false);
+      back!();
+    }
+    expect(current()).toBe(true);
   });
 
   it('recorded by an earlier version still matches the model it was drawn from, and no other', () => {

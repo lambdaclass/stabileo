@@ -82,9 +82,11 @@ export function reviewFlow(chat: AiChatSession, host: FlowHost) {
       const run = await chat.onScreen(async () => {
         const started = asRead();
         const epoch = modelStore.loadEpoch, visit = chat.visit;
-        const still = () => chat.shown && chat.visit === visit && modelStore.loadEpoch === epoch && chat.messages.includes(msg);
-        const read = await runReview({ signal: cut.signal, still, tell, sheet: o.sheet ?? null, soFar: (r) => { msg.review = r; host.scroll(); } });
-        return read && { read, ...started };
+        let moved = false;
+        const watch = () => { moved ||= designBasis() !== started.basis || designFingerprint() !== started.print; };
+        const still = () => { watch(); return chat.shown && chat.visit === visit && modelStore.loadEpoch === epoch && chat.messages.includes(msg); };
+        const read = await runReview({ signal: cut.signal, still, tell: (now) => { watch(); tell(now); }, sheet: o.sheet ?? null, soFar: (r) => { msg.review = r; host.scroll(); } });
+        return read && { read, ...started, mixed: moved };
       });
       if (!run) return null;
       if (!run.value) return drop({ role: 'system', tone: 'info', text: t('ai.projectChanged') });
@@ -92,7 +94,7 @@ export function reviewFlow(chat: AiChatSession, host: FlowHost) {
       msg.review = read;
       msg.reviewId = ++chat.reviewSeq;
       const same = designBasis() === model.basis && designFingerprint() === model.print;
-      chat.reviewed = { ...model, id: msg.reviewId, on: same ? reviewKey(chat) : model.on, digest: modelDigest(read, false, results) };
+      chat.reviewed = { ...model, id: msg.reviewId, on: model.mixed ? `${model.on}|mixed` : same ? reviewKey(chat) : model.on, digest: modelDigest(read, false, results) };
       msg.reviewedOn = chat.reviewed.on;
       chat.toReview = false;
     } catch (e) {
@@ -109,7 +111,7 @@ export function reviewFlow(chat: AiChatSession, host: FlowHost) {
   }
 
   /** The model as the review starts reading it: what is edited while it runs was not reviewed. */
-  function asRead(): Omit<ReviewedModel, 'id' | 'digest'> & { results: DigestInput } {
+  function asRead(): Omit<ReviewedModel, 'id' | 'digest' | 'mixed'> & { results: DigestInput } {
     return {
       results: resultsRead(), epoch: chat.mark.epoch, on: reviewKey(chat), print: designFingerprint(), basis: designBasis(),
       snapshot: plainDeepCopy(modelStore.snapshot()) as unknown as Record<string, unknown>, context: buildModelContext(modelStore as never),

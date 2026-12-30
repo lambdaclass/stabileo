@@ -13,6 +13,8 @@ export interface ReviewedModel {
   print: string;
   /** The codes and design data it was checked with (`designBasis`). */
   basis: string;
+  /** Edited while it was read: it holds some of before and some of after, so it is of no state of the model, even once the edit is undone. */
+  mixed: boolean;
   snapshot: Record<string, unknown>;
   context: ModelContext;
   digest: string;
@@ -32,7 +34,7 @@ export function modelKey(chat: AiChatSession): string {
 export const reviewKey = (chat: AiChatSession): string => `${modelKey(chat)}|${designBasis()}`;
 
 /** Whether the structure, or what it is checked with, is no longer the one reviewed: an edit undone, or one that only names or arranges, is no change. */
-export const changedSince = (chat: AiChatSession, r: ReviewedModel): boolean => reviewKey(chat) !== r.on && (designBasis() !== r.basis || designFingerprint() !== r.print);
+export const changedSince = (chat: AiChatSession, r: ReviewedModel): boolean => r.mixed || reviewKey(chat) !== r.on && (designBasis() !== r.basis || designFingerprint() !== r.print);
 
 /** Half of its nodes where they were: the same project, not another one opened over it. */
 function stillThere(r: ReviewedModel): boolean {
@@ -45,7 +47,7 @@ function stillThere(r: ReviewedModel): boolean {
 export function reviewedAfterLoad(chat: AiChatSession): void {
   const r = chat.reviewed, { epoch } = chat.mark;
   if (!r || r.epoch === epoch || chat.pendingDraft) return;
-  const back = designFingerprint() === r.print;
+  const back = !r.mixed && designFingerprint() === r.print;
   if (!back && !stillThere(r)) return;
   const on = back ? `${modelKey(chat)}|${r.basis}` : r.on;
   chat.reviewed = { ...r, epoch, on };

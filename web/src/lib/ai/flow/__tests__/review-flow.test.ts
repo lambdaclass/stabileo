@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../../store/index';
 import { t } from '../../../i18n';
 import { historyStore, uiStore } from '../../../store';
@@ -297,6 +297,23 @@ describe('review, then correct what it found', { timeout: 60_000 }, () => {
     expect(chat.reviewed!.print).toBe(was);
     expect((chat.reviewed!.snapshot.nodes as Array<[number, { x: number }]>).map(([, n]) => n.x)).toEqual(read);
     expect(chat.reviewed!.digest).toMatch(/reaction/i);
+  });
+
+  it('is of no state of the model when it is changed while it runs and put back before it ends', async () => {
+    await building(0.35);
+    const { chat, flow, steps } = panel(), was = designData().covers;
+    const running = flow.review();
+    await new Promise((r) => setTimeout(r));
+    patchDesignData({ covers: { ...was, column: 0.05 } });
+    await vi.waitFor(() => expect(chat.runNow?.stage).not.toBe('checks'), { timeout: 20_000, interval: 1 });
+    expect(chat.reviewing).toBe(true);
+    patchDesignData({ covers: was });
+    await running;
+    const said = chat.messages.find((m) => m.reviewId === chat.reviewed!.id)!;
+    expect(said.reviewedOn).not.toBe(reviewKey(chat));
+    expect(flow.facts()!.stale).toBe(true);
+    expect(changedSince(chat, chat.reviewed!)).toBe(true);
+    expect(steps()).toContain('review-again');
   });
 
   it('forgets the review when another project is loaded, and finds it again if it comes back', async () => {
