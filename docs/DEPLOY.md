@@ -218,24 +218,43 @@ before a retry finds the object in place.
 | Read the last run | `journalctl -u stabileo-sql-dump.service -n 40` |
 | See the next run | `systemctl list-timers stabileo-sql-dump.timer` |
 
-**Restoring** on a host, as root. The dump carries no owners and no grants, so load it as the
-backend's role, `stabileo`: loaded as `postgres`, every table would belong to `postgres` and the
-backend could read none of them. `unzip` cannot open AES-256; use `7z`.
+### Restoring
+
+On the host, as root. The dump carries no owners and no grants, so load it as the backend's role,
+`stabileo`: loaded as `postgres`, every table would belong to `postgres` and the backend could read
+none of them. `unzip` cannot open AES-256; use `7z`. The database is `stabileo_staging` on staging.
 
 ```bash
 set -o pipefail
 set -a && . /etc/stabileo/sql-dump.env && set +a
 systemctl stop stabileo-backend
+
+rclone lsf <destination>/
 rclone copyto <destination>/latest.sql.zip dump.zip
+
+sudo -u postgres psql -c 'ALTER DATABASE stabileo RENAME TO stabileo_before_restore'
 sudo -u postgres createdb -O stabileo stabileo
 7z x -so -p"$SQL_DUMP_PASSWORD" dump.zip \
   | sudo -u postgres env PGOPTIONS='-c role=stabileo' psql -v ON_ERROR_STOP=1 -d stabileo
+
 systemctl start stabileo-backend
+curl -s localhost:4100/api/v1/health
+sudo -u postgres psql -d stabileo -c 'select count(*) from accounts'
 ```
 
-`createdb` refuses a database that still exists, which keeps a restore from landing on live data:
-rename or drop the old one first. Without `pipefail` a wrong password goes unnoticed: `7z` fails,
-`psql` reads nothing and reports success.
+- **Another day:** `rclone lsf` lists the dated archives; copy one of them in place of
+  `latest.sql.zip`.
+- **The old database** stays as `stabileo_before_restore` until the restored one is checked:
+  `sudo -u postgres dropdb stabileo_before_restore`. The rename needs the backend stopped, and
+  `createdb` refuses a name still in use, so a restore cannot land on live data.
+- **Without `pipefail`** a wrong password goes unnoticed: `7z` fails, `psql` reads nothing and
+  reports success.
+- **A lost host:** create it from `infra/cloud-init/<environment>.yaml`, run `sql-dump-setup.yml`,
+  restore as above without the backend and health lines (the rename moves the empty database
+  cloud-init made), and only then run **Deploy**: its migrations start from what the dump
+  already has. The settings file is in no
+  backup; the R2 keys and the archive password are in 1Password, item
+  `Stabileo Database Backups - Dumps`.
 
 ## Rollback
 
