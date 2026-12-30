@@ -231,7 +231,7 @@ describe('the geometry suggests, it never declares', () => {
     patchSeismic({ overstrength: 1.4, strongColumn: 1.6 });
     const read = (code: 'aci318-19' | 'e060-2009') => {
       setSheetCode(code);
-      const rep = runSeismicChecks(capacitySettings()), j = rep.joints.find((x) => x.strongColumn.sumBeams > 0)!;
+      const rep = runSeismicChecks(capacitySettings()), j = rep.joints.flatMap((x) => ('strongColumn' in x ? [x] : [])).find((x) => x.strongColumn.sumBeams > 0)!;
       return { ratio: j.strongColumn.required / j.strongColumn.sumBeams, sway: rep.members.find((m) => m.id === beam)!.beam!.mprNeg[0]! };
     };
     const own = read('aci318-19'), fixed = read('e060-2009');
