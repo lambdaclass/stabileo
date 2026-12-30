@@ -25,7 +25,7 @@
  * Pure: no store.
  */
 
-import { exchangeFlanges } from '../../engine/steel/flange-bracing';
+import { carriedBracing } from '../../engine/steel/flange-bracing';
 import { supportDofs3D } from '../../engine/support-dofs-3d';
 import { isPlaneRoller, isUnresolvedSupport, remapSupportElement, resolvePlaneSupportSettlement } from '../support-types';
 import { computeLocalAxes3D } from '../../engine/local-axes-3d';
@@ -101,7 +101,11 @@ export function carriedOrientation(
 ): { fields: Pick<Element, 'localYx' | 'localYy' | 'localYz' | 'rollAngle' | 'bracing'>; sy: 1 | -1; sz: 1 | -1; exact: boolean } {
   const theta = section?.rotation ?? 0;
   const { sy, sz, exact } = frameSigns(T, section);
-  const fields = (f: Parameters<typeof pick>[0]) => ({ ...pick(f), ...(sz < 0 && e.bracing ? { bracing: exchangeFlanges(e.bracing) } : {}) });
+  const sections = new Map([[e.sectionId, section ?? {}]]);
+  const fields = (f: Parameters<typeof pick>[0]) => {
+    const own = pick(f);
+    return { ...own, ...(e.bracing ? { bracing: carriedBracing(e.bracing, [e, ni, nj, sections], [{ ...own, sectionId: e.sectionId }, ni2, nj2, sections], sz) } : {}) };
+  };
   const ref = referenceOf(ni, nj, e);
   const d = isReflection(T) ? -1 : 1;
   const rho = e.rollAngle ?? 0;

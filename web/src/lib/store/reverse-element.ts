@@ -16,7 +16,7 @@
  *   axes is the same load.
  * - A space member keeps its local z and turns its y over, or the other way round on a channel, so
  *   that the section stays as it was (`turnedSigns`). Local loads change sign with their axis, a
- *   roll angle about x changes sign, and where z turns over the two flanges exchange their names.
+ *   roll angle about x changes sign, and each flange keeps its holds, measured from the other end.
  *
  * Checked by solving before and after: same reactions, same displacements.
  */
@@ -26,27 +26,31 @@ import { hasExplicitLocalY } from '../model/element-3d-metadata';
 import { memberLoadGeometry } from '../model/edit/member-split';
 import { turnedSigns } from '../model/edit/transform-fields';
 import { computeLocalAxes3D } from '../engine/local-axes-3d';
-import { exchangeFlanges, type SteelBracing } from '../engine/steel/flange-bracing';
+import { carriedBracing, type SteelBracing } from '../engine/steel/flange-bracing';
 import type { ModelData } from '../engine/solver-service';
 
-/** Where a member's flanges are held, measured from its other end; `over`: its local z turned over, so each flange is the other one. */
-export function reverseBracing(held: SteelBracing, L: number, over: boolean): SteelBracing {
+type Sections = ReadonlyMap<number, Pick<Section, 'shape' | 'rotation'>>;
+
+/** Where a member's flanges are held, measured from its other end. */
+function reversedBracing(el: Element, ni: Point, nj: Point, sections: Sections, fields: Partial<Element>, sz: 1 | -1): SteelBracing {
+  const L = Math.hypot(nj.x - ni.x, nj.y - ni.y, (nj.z ?? 0) - (ni.z ?? 0));
+  const { top, bottom, ...rest } = carriedBracing(el.bracing!, [el, ni, nj, sections], [{ ...el, ...fields, sectionId: el.variableSection?.sectionJ ?? el.sectionId }, nj, ni, sections], sz);
   const turn = (h: SteelBracing['top']) => (Array.isArray(h) ? h.map((x) => Math.round((L - x) * 1e9) / 1e9).sort((a, b) => a - b) : h);
-  const { top, bottom, ...rest } = over ? exchangeFlanges(held) : held;
   return { ...rest, ...(top !== undefined ? { top: turn(top) } : {}), ...(bottom !== undefined ? { bottom: turn(bottom) } : {}) };
 }
 
-/** The local axes of a member told from its other end: the fields that state them, and the sign each axis takes. */
-export function reversedAxes(el: Element, ni: Point, nj: Point, sections: ReadonlyMap<number, Pick<Section, 'shape' | 'rotation'>>): { fields: Partial<Element>; sy: 1 | -1; sz: 1 | -1 } {
+/** The local axes of a member told from its other end: the fields that state them, its bracing with them, and the sign each axis takes. */
+export function reversedAxes(el: Element, ni: Point, nj: Point, sections: Sections): { fields: Partial<Element>; sy: 1 | -1; sz: 1 | -1 } {
   const { sy, sz } = turnedSigns(sections.get(el.sectionId));
   const rotation = (id: number) => sections.get(id)?.rotation ?? 0, first = rotation(el.sectionId), last = rotation(el.variableSection?.sectionJ ?? el.sectionId);
   const roll = -(el.rollAngle ?? 0) - first - last;
   const fields: Partial<Element> = el.rollAngle !== undefined || first !== 0 || last !== 0 ? { rollAngle: roll + 0 } : {};
   const stated = hasExplicitLocalY(el);
-  if (!stated && sz === 1) return { fields, sy, sz };
+  const told = (f: Partial<Element>) => ({ fields: el.bracing ? { ...f, bracing: reversedBracing(el, ni, nj, sections, f, sz) } : f, sy, sz });
+  if (!stated && sz === 1) return told(fields);
   const P = (id: number, n: Point) => ({ id, x: n.x, y: n.y, z: n.z ?? 0 });
   const y = stated ? [el.localYx!, el.localYy!, el.localYz!] : computeLocalAxes3D(P(el.nodeI, ni), P(el.nodeJ, nj)).ey;
-  return { fields: { ...fields, localYx: sy * y[0]! + 0, localYy: sy * y[1]! + 0, localYz: sy * y[2]! + 0 }, sy, sz };
+  return told({ ...fields, localYx: sy * y[0]! + 0, localYy: sy * y[1]! + 0, localYz: sy * y[2]! + 0 });
 }
 
 type Point = { x: number; y: number; z?: number };
@@ -90,7 +94,6 @@ export function reverseElementInModel(model: ReversibleModel, id: number, is3D =
     const tc = el.tensionConnection;
     next.tensionConnection = { ...(tc.j ? { i: tc.j } : {}), ...(tc.i ? { j: tc.i } : {}) };
   }
-  if (el.bracing) next.bracing = reverseBracing(el.bracing, L, sz < 0);
   Object.assign(next, fields);
   if (el.offset) {
     const turn = (v?: { x: number; y: number; z: number }) => {

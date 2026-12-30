@@ -16,7 +16,7 @@
  */
 import { modelStore } from '../../store/model.svelte';
 import { reverseDistributedLoad, reversePointLoad, carryThermal, carryPrestress } from '../loads/member-load-carry';
-import { reverseBracing, reversedAxes } from '../../store/reverse-element';
+import { reversedAxes } from '../../store/reverse-element';
 import { memberLoadGeometry } from './member-split';
 import { shouldEmbedFlat2DModelIn3D } from '../../engine/solver-service';
 
@@ -34,8 +34,7 @@ export function flipMembers(ids: Iterable<number>): FlipReport {
       if (!e || !a || !b) { report.skipped.push({ id, reason: 'missing' }); continue; }
       if (e.reinforcement) { report.skipped.push({ id, reason: 'reinforced' }); continue; }
       const { fields, sy, sz } = reversedAxes(e, a, b, modelStore.sections);
-      const chord = Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0));
-      const L = e.offset ? memberLoadGeometry(modelStore.model as never).length(e) : chord;
+      const L = e.offset ? memberLoadGeometry(modelStore.model as never).length(e) : Math.hypot(b.x - a.x, b.y - a.y, (b.z ?? 0) - (a.z ?? 0));
       const off = e.offset;
       const mirror = (v?: { x: number; y: number; z: number }) => (v && off?.frame === 'local' ? { x: -v.x, y: sy * v.y, z: sz * v.z } : v);
       modelStore.updateElement(id, {
@@ -46,7 +45,6 @@ export function flipMembers(ids: Iterable<number>): FlipReport {
         ...(e.tensionConnection ? { tensionConnection: { ...(e.tensionConnection.j ? { i: e.tensionConnection.j } : {}), ...(e.tensionConnection.i ? { j: e.tensionConnection.i } : {}) } } : {}),
         ...(e.semiRigid ? { semiRigid: { ...(e.semiRigid.j ? { i: e.semiRigid.j } : {}), ...(e.semiRigid.i ? { j: e.semiRigid.i } : {}) } } : {}),
         ...(off ? { offset: { frame: off.frame, ...(off.j ? { i: mirror(off.j) } : {}), ...(off.i ? { j: mirror(off.i) } : {}) } } : {}),
-        ...(e.bracing ? { bracing: reverseBracing(e.bracing, chord, sz < 0) } : {}),
         ...fields,
       } as never);
       // Member loads along the reversed member.

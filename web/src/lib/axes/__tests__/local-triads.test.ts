@@ -3,6 +3,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { computeLocalAxes3D, type LocalAxes3D } from '../../engine/local-axes-3d';
 import { allChoices, makeFrame, toModel, toUser } from '../frame';
+import { quantityTransform } from '../quantity-transform';
 
 type V = [number, number, number];
 type M = [V, V, V];
@@ -116,6 +117,14 @@ describe('global to local and back', () => {
       expect(f.det).toBe(c.hand === 'right' ? 1 : -1);
       const turn = toUser(f, cross(a, b)), own = cross(ua, ub), size = Math.hypot(...a) * Math.hypot(...b) + 1e-9;
       own.forEach((x, k) => expect(Math.abs(x - f.det * turn[k]!)).toBeLessThan(1e-12 * size));
+    }), RUNS);
+  });
+
+  it('component by component as in the whole vector, for a force, a moment and a magnitude', () => {
+    fc.assert(fc.property(fc.constantFrom(...allChoices()), vector, fc.constantFrom('toUser' as const, 'toModel' as const), fc.constantFrom('vector' as const, 'pseudovector' as const, 'magnitude' as const), (c, v, way, kind) => {
+      const t = quantityTransform(makeFrame(c), way), out = [NaN, NaN, NaN];
+      v.forEach((x, k) => { const at = t.component(k, x, kind); out[at.index] = at.value; });
+      expect(out).toEqual(t.triple({ kind, values: v }).map((x) => x + 0));
     }), RUNS);
   });
 });

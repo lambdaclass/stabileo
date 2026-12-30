@@ -1,3 +1,4 @@
+import { confirmWindByHand, useCodeCombinations } from '../../../store/code-combinations';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FAMILY_STACKS } from '../../../codes/families/stacks';
 import { runGlobalSolve } from '../../../engine/live-calc';
@@ -113,6 +114,8 @@ describe('a reading is of the model as it is now, and says what it stands on', (
 
   it('what it says to do for the members held for second order is what lets the sheet read them', async () => {
     await portal('brazil');
+    useCodeCombinations(); confirmWindByHand(); edited();
+    expect(await run('solve')).toMatchObject({ ok: true });
     const held = await steelOf();
     const why = (held.notVerifiedWhy ?? []).find((w) => w.includes('second-order'));
     expect(why, JSON.stringify(held)).toContain('perCombination to pdelta with edit_model');

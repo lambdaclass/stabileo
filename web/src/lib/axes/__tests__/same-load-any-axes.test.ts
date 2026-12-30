@@ -2,6 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { modelStore } from '../../store';
 import { flipMembers } from '../../model/edit/flip-members';
+import { reframedMemberLoad } from '../../model/loads/load-frame';
 import { initSolver } from '../../engine/wasm-solver';
 import type { AnalysisResults3D, ElementForces3D } from '../../engine/types-3d';
 import { FAMILIES, Rng } from '../../engine/__tests__/helpers/random-models-3d';
@@ -72,6 +73,28 @@ describe('one load', () => {
     let changed = 0;
     each(FRAMED, 9, (r) => { loadMembers(r, { projected: true }); offsets(r, 0); }, () => { changed += restate(to); return (f) => f; });
     expect(changed).toBeGreaterThan(200);
+  });
+
+  it.each([['right', false], ['left', true]] as const)('moved to the other axes by the app, member axes in the %s hand, gives the same answer', (_hand, left) => {
+    const wrong: string[] = [];
+    let moved = 0;
+    for (const family of FRAMED) for (let seed = 1; seed <= 5; seed++) {
+      structure(family, seed, (r) => loadMembers(r, { projected: true }));
+      const before = solved(left);
+      if (typeof before === 'string') continue;
+      for (const to of ['global', 'local'] as const) {
+        for (const l of [...modelStore.loads]) {
+          const edit = reframedMemberLoad(l, modelStore.model as never, to, left);
+          if (edit) { modelStore.updateLoad(l.data.id, edit as never); moved++; }
+        }
+        const after = solved(left);
+        if (typeof after === 'string') throw new Error(after);
+        const d = difference(before, after, {});
+        if (d > 1e-7) wrong.push(`${family} ${seed} ${to}: ${d.toExponential(1)}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+    expect(moved).toBeGreaterThan(200);
   });
 
   it('stated along the y of the left hand is the opposite one of the right hand', () => {

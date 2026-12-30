@@ -6,9 +6,9 @@ import { initSolver } from '../../engine/wasm-solver';
 import type { AnalysisResults3D } from '../../engine/types-3d';
 import { transformInPlace } from '../../model/edit/transform-in-place';
 import { flipMembers } from '../../model/edit/flip-members';
-import { buildSheet } from '../../steel-sheets/sheet';
 import { profileByName, profileToSectionFull } from '../../data/steel-profiles';
 import { Rng } from '../../engine/__tests__/helpers/random-models-3d';
+import { CODES, same, verdicts } from './helpers/verdicts';
 import { add, anyRotation, cross, difference, dot, nodalPulls, norm, place, pullsOn, rotation, scale, unbalanced, type M, type Pull, type V } from './helpers/structures';
 
 beforeAll(async () => { await initSolver(); });
@@ -93,8 +93,6 @@ describe('a structure with shells', () => {
   });
 });
 
-const CODES = ['aisc360-22', 'en1993-1-1', 'cirsoc301-2018', 'nbr8800-2024', 'is800-2007'] as const;
-
 /** A steel portal with a ridge beam across, loaded both ways. */
 function portal(): number[] {
   modelStore.clear(); uiStore.analysisMode = 'pro';
@@ -108,21 +106,6 @@ function portal(): number[] {
   modelStore.addNodalLoad3D(n[1]!, 12, 5, 0, 0, 0, 0, 1);
   modelStore.updateElement(ids[1]!, { bracing: { top: [1.5, 3.5] }, unbracedLength: 3 } as never);
   return ids;
-}
-
-type Row = readonly [member: number, title: string | undefined, status: string, ratio: unknown];
-function verdicts(code: (typeof CODES)[number]): Row[] {
-  resultsStore.clear(); verificationStore.clear();
-  const r = modelStore.solveCombinations3D(false, false, true);
-  if (!r || typeof r === 'string') throw new Error(String(r));
-  resultsStore.setCombinationResults3D(r.perCase, r.perCombo, r.envelope);
-  return buildSheet(code).pieces.flatMap((x) => x.members).flatMap((m) => m.rows.map((x) => [m.elementId, x.titleKey, x.status, x.ratio] as const)).sort((a, b) => a[0] - b[0]);
-}
-function same(got: Row[], want: Row[], what: string): void {
-  const key = (r: Row) => `${r[0]} ${r[1]} ${r[2]}`, byKey = (rows: Row[]) => [...rows].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : Number(a[3] ?? 0) - Number(b[3] ?? 0)));
-  const [mine, theirs] = [byKey(got), byKey(want)];
-  expect(mine.map(key), what).toEqual(theirs.map(key));
-  mine.forEach((r, i) => { const w = theirs[i]![3]; if (typeof w === 'number') expect(Math.abs((r[3] as number) - w), `${what}: ${key(r)} ${String(r[3])} for ${w}`).toBeLessThan(1e-7 * Math.max(1, Math.abs(w))); });
 }
 
 describe.each(CODES)('the sheet of %s', (code) => {

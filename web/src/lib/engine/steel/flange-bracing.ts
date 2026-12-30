@@ -4,6 +4,7 @@
  * arrive (purlins on a rafter, webs on a chord). A flange no element of the run states a hold for
  * is deduced as `memberLengths` does, held wherever something arrives.
  */
+import { zPointsDown } from '../local-axes-3d';
 import { COLLINEAR_COS, constraintNodes, memberLengths, type LengthModel, type MemberLengths } from './unbraced-length';
 
 export type Flange = 'top' | 'bottom';
@@ -12,11 +13,15 @@ export const FLANGES: readonly Flange[] = ['top', 'bottom'];
 /** Where a flange is held along one element: points from its start node, m, or along its whole length. */
 export type FlangeHold = number[] | 'continuous';
 
-/** Bracing stated on a steel member: each flange's holds; lengths for flexural buckling per axis, m. */
+/** Bracing stated on a steel member: each flange's holds, the top one being the upper one as the member stands, whichever way its local z points; lengths for flexural buckling per axis, m. */
 export interface SteelBracing { top?: FlangeHold; bottom?: FlangeHold; Lx?: number; Ly?: number }
 
-/** The same holds on a member whose local z turned over: what was its top flange is now the bottom one. */
-export function exchangeFlanges({ top, bottom, ...rest }: SteelBracing): SteelBracing {
+type Placed = Parameters<typeof zPointsDown>;
+
+/** The holds of a member told in other axes, or moved: each stays on the flange it was on, which changes name where that flange is now the other one of the two. `sz`: the sign its local z took. */
+export function carriedBracing(held: SteelBracing, was: Placed, is: Placed, sz: 1 | -1): SteelBracing {
+  if ((zPointsDown(...was) !== zPointsDown(...is)) === (sz < 0)) return held;
+  const { top, bottom, ...rest } = held;
   return { ...rest, ...(bottom !== undefined ? { top: bottom } : {}), ...(top !== undefined ? { bottom: top } : {}) };
 }
 
@@ -42,7 +47,7 @@ export interface MemberFlanges { top: FlangeLength; bottom: FlangeLength }
 
 export interface RunModel extends LengthModel {
   elements: ReadonlyMap<number, { id: number; nodeI: number; nodeJ: number; type: string; unbracedLength?: number; sectionId: number; materialId: number; bracing?: SteelBracing }>;
-  sections: ReadonlyMap<number, { a?: number }>;
+  sections: ReadonlyMap<number, { a?: number; rotation?: number }>;
 }
 
 export interface SteelRun {
@@ -212,4 +217,14 @@ export function steelLengths(model: RunModel): Map<number, MemberLengths & { fla
   const lengths = memberLengths(model);
   const flanges = memberFlanges(model, lengths);
   return new Map([...lengths].map(([id, l]) => [id, { ...l, flanges: flanges.get(id)! }]));
+}
+
+/** `steelLengths` for a check, which reads the top flange on the side of the member's local z: exchanged where that points to the ground. */
+export function steelLengthsOnLocalZ(model: RunModel): ReturnType<typeof steelLengths> {
+  const lengths = steelLengths(model);
+  for (const [id, l] of lengths) {
+    const e = model.elements.get(id), a = e && model.nodes.get(e.nodeI), b = e && model.nodes.get(e.nodeJ);
+    if (e && a && b && zPointsDown(e, a, b, model.sections)) lengths.set(id, { ...l, flanges: { top: l.flanges.bottom, bottom: l.flanges.top } });
+  }
+  return lengths;
 }
