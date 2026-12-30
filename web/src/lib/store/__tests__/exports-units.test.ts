@@ -4,6 +4,7 @@ import { modelStore, resultsStore, uiStore } from '..';
 import { projectSetup } from '../project-setup.svelte';
 import { saidPlainly } from '../display-units.svelte';
 import { exportResultsCSV } from '../file';
+import { physicalForceRows, physicalForcesCsv } from '../design-exchange';
 import { initSolver } from '../../engine/wasm-solver';
 import { buildForcesReport } from '../../engine/forces-report';
 import { RC_FORCES_DEFAULT } from '../../flow/rc-forces-report';
@@ -91,6 +92,21 @@ describe('the forces report', () => {
       si.forEach((s, i) => { compared += same(own[i]!.aoa, s.aoa, `${s.section} in ${uiStore.unitSystem}`, 'full'); });
     }
     expect(compared).toBeGreaterThan(OTHER_CHOICES.length * 500);
+  });
+});
+
+describe('the forces of each physical member', () => {
+  it('are in the units their headings name, in the table and in its text file', () => {
+    solve3D();
+    const csv = () => physicalForcesCsv().trim().split(/\r?\n/).map((l) => l.split(',')), si = physicalForceRows(), siCsv = csv();
+    let compared = 0;
+    for (const c of OTHER_CHOICES) {
+      projectSetup.setUnits(c);
+      compared += same(physicalForceRows(), si, `physical members in ${uiStore.unitSystem}`, 'full') + same(csv(), siCsv, `their csv in ${uiStore.unitSystem}`, 'full');
+    }
+    expect(compared).toBeGreaterThan(OTHER_CHOICES.length * 100);
+    projectSetup.setUnits({ system: 'SI', force: 'kgf' });
+    expect(physicalForceRows()[0]).toEqual(expect.arrayContaining(['N i (kgf)', 'Mz j (kgf·m)']));
   });
 });
 
