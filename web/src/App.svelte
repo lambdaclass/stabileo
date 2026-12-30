@@ -1286,7 +1286,7 @@
     if (uiStore.is3DWorkspace) void tick().then(() => requestAnimationFrame(() => window.dispatchEvent(new Event('stabileo-restore-camera-3d'))));
   });
   onMount(() => () => applyTheme(theme.current, 'public'));
-  $effect(() => applyTheme(theme.current, publicActive ? 'public' : 'editor'));
+  $effect.pre(() => applyTheme(theme.current, publicActive ? 'public' : 'editor'));
 
   onMount(() => {
     if (accountsEnabled) void authStore.init();

@@ -25,6 +25,12 @@ if (BUILD_FEATURES.proRcSheets) {
     const solo = page.locator('.viewport3d-wrapper[data-scene-solo]');
     await expect(solo).toHaveCount(1);
     await expect(secondary).toHaveCount(0);
+    const dia = page.getByTestId('rc-rebar-dia').first();
+    await dia.click();
+    await expect(dia).toHaveAttribute('aria-pressed', 'false');
+    await toggle.click();
+    await toggle.click();
+    await expect(dia, 'a diameter left out is back the next time the bars are shown').toHaveAttribute('aria-pressed', 'true');
     await toggle.click();
     await expect(solo).toHaveCount(0);
     await expect(secondary).toBeVisible();

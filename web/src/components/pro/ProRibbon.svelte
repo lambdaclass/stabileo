@@ -894,7 +894,7 @@
   :is(.pr-groups, .pr-tail, .pr-copy) .pr-cmd:not(.pr-menu-item) { position: relative; }
   :is(.pr-groups, .pr-tail, .pr-copy)[data-fit='0'] .pr-cmd:has(.pr-cmd-testing) .pr-cmd-label { max-width: none; white-space: nowrap; }
   :is(.pr-groups, .pr-tail, .pr-copy):not([data-fit='0']) .pr-cmd:not(.pr-menu-item) .pr-cmd-testing {
-    position: absolute; top: 3px; left: calc(50% + 9px); width: 7px; height: 7px; padding: 0; overflow: hidden; border-radius: 50%; background: var(--st-warn); color: transparent; font-size: 0; line-height: 0;
+    position: absolute; top: 3px; left: calc(50% + 9px); width: 7px; height: 7px; padding: 0; overflow: hidden; border-radius: 50%; background: var(--st-warn); color: var(--st-bg); font-size: 0; line-height: 0;
   }
 
   /* A symbol is a symbol: mono, so N and My read as notation, not as words. */

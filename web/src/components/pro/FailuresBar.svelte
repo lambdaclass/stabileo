@@ -2,12 +2,13 @@
   import { t, tpn } from '../../lib/i18n';
   import { proPhoneStage } from '../../lib/pro/phone-stage.svelte';
   import { uiStore } from '../../lib/store/ui.svelte';
-  import { failingNow, failingStale } from '../../lib/store/failing-members.svelte';
+  import { failingNow } from '../../lib/store/failing-members.svelte';
 
   /** What fails in the sheets, by family, always at the foot of the screen; each opens its rows that fail. */
   let { foot = false, quiet = false }: { foot?: boolean; /** Not there while nothing fails. */ quiet?: boolean } = $props();
-  const chips = $derived(failingNow());
-  const stale = $derived(failingStale());
+  const now = $derived(failingNow());
+  const chips = $derived(now?.chips);
+  const stale = $derived(now?.stale ?? false);
   const total = $derived(chips?.reduce((n, c) => n + c.fail, 0) ?? 0);
 
   function show(open: () => void) {

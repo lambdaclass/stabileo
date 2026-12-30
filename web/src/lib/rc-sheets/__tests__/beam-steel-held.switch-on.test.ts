@@ -1,0 +1,73 @@
+/** The beam rows of each code hold the compression bars they count on, and chapter 18 asks its least steel, its ratio and its joint. */
+import { describe, expect, it } from 'vitest';
+import { beamRow, type BeamContext, type BeamDemand, type BeamEnd, type SectionEnv } from '../beam-row';
+import { rulesFor } from '../codes';
+import { makeFmt } from '../format';
+import { faceRule } from '../seismic';
+import type { SheetCode } from '../types';
+
+const fmt = makeFmt('.');
+const ctx = (o: Partial<BeamContext> = {}): BeamContext => ({ mat: { fc: 25, fy: 420 }, cover: 0.03, stirrupDia: 6, diameters: [10, 12, 16, 20, 25], tieDiameters: [6, 8, 10, 12], torsion: 'equilibrium', ...o }) as BeamContext;
+const column = (half: number): BeamEnd => ({ kind: 'column', half });
+
+function beam(pos: number, neg: number, o: Partial<BeamDemand> = {}): BeamDemand {
+  const L = 6, v = (4 * (pos + neg)) / L;
+  const at = (x: number, p: number, n: number): SectionEnv => ({ x, pos: { value: p }, neg: { value: n }, nPos: 0, nNeg: 0 });
+  return {
+    key: 'beam:1:0', name: 'V1', length: L, b: 0.2, h: 0.4, start: at(0, 0, neg), span: at(3, pos, 0), end: at(6, 0, neg), negAny: { value: neg }, nNegAny: 0,
+    vu: { value: v }, nAtV: 0, tu: { value: 0 }, combos: [], ...o,
+  } as BeamDemand;
+}
+const line = (r: ReturnType<typeof beamRow>, label: string) => r.verifications.find((v) => v.label === label);
+
+describe('a beam that counts on its compression bars', () => {
+  for (const code of ['cirsoc201-2025', 'aci318-19', 'nsr10-c-2010', 'ds60-2011', 'e060-2009', 'is456-2000'] as SheetCode[]) describe(code, () => {
+    const rules = rulesFor(code);
+
+    it('proposes stirrups that hold them', () => {
+      const r = rules.beamRow(beam(150, 0), ctx(), undefined, fmt);
+      expect(line(r, 'rcSheets.v.heldSpacing')).toMatchObject({ ok: true });
+      expect(line(r, 'rcSheets.v.heldDia')).toMatchObject({ ok: true });
+      const thinnest = Math.min(...r.adopted.top.filter((g) => g.count > 0).map((g) => g.dia));
+      expect(r.adopted.stirrups.spacing).toBeLessThanOrEqual(Math.min(0.016 * thinnest, 0.2) + 1e-9);
+      expect(r.req.sMax).toBeLessThanOrEqual(Math.min(0.016 * thinnest, 0.2) + 1e-9);
+    });
+
+    it('fails with them farther apart, and says nothing where the concrete is enough', () => {
+      const r = rules.beamRow(beam(150, 0), ctx(), undefined, fmt);
+      const wide = rules.beamRow(beam(150, 0), ctx(), { ...r.adopted, stirrups: { ...r.adopted.stirrups, spacing: 0.25 } }, fmt);
+      expect(wide.status).toBe('fail');
+      expect(line(wide, 'rcSheets.v.heldSpacing')).toMatchObject({ ok: false });
+      expect(line(rules.beamRow(beam(40, 0), ctx(), undefined, fmt), 'rcSheets.v.heldSpacing')).toBeUndefined();
+    });
+  });
+});
+
+describe('chapter 18', () => {
+  const seismic = { overstrength: 1.25 };
+  const inner = { faces: { start: 0.2, end: 0.2, shearAt: 0.4 }, ends: { start: column(0.2), end: column(0.2) }, line: { group: 1, index: 1, spans: 3, startNode: 1, endNode: 2, lineName: 'V1' }, gravityShear: 20, b: 0.25, h: 0.5 };
+
+  it('proposes the least steel in both faces and no bar thicker than the column over 20', () => {
+    const r = beamRow(beam(60, 90, inner), ctx({ seismic }), undefined, fmt);
+    expect(line(r, 'rcSheets.e060.v.continuous')).toMatchObject({ ok: true, clause: '§18.6.3.1' });
+    expect(line(r, 'rcSheets.v.seisJointDepth')).toMatchObject({ ok: true, clause: '§18.8.2.3' });
+    expect(Math.max(...[...r.adopted.top, ...r.adopted.bottom].map((g) => g.dia))).toBeLessThanOrEqual(20);
+  });
+
+  it('asks for the steel a face lacks: 1.4·b·d/fy with 25 MPa concrete', () => {
+    const d = beam(60, 90, inner), bars = { top: [{ count: 2, dia: 10 }], bottom: [{ count: 4, dia: 16 }] };
+    const r = faceRule(d, ctx(), 8, bars, bars, bars);
+    const depth = 0.5 - 0.03 - 0.008 - 0.005, need = (1.4 / 420) * 0.25 * depth * 1e4;
+    expect(r.least).toMatchObject({ face: 'top', has: expect.closeTo(1.571, 2), need: expect.closeTo(need, 3) });
+    expect(r.more.top).toBeGreaterThanOrEqual(need - 1.571 - 1e-3);
+  });
+
+  it('2.5 % of Grade 420 bars and 2 % of stronger ones; a Ø25 through a 40 cm column does not verify', () => {
+    const own = { bottom: [{ count: 3, dia: 25 }], top: [{ count: 3, dia: 25 }], stirrups: { legs: 2, dia: 10, spacing: 0.1 } };
+    const at = (fy: number) => beamRow(beam(60, 90, inner), ctx({ seismic, mat: { fc: 25, fy } }), own, fmt);
+    expect(line(at(420), 'rcSheets.v.seisBeamRho')!.capacity).toBe('≤ 2.5 %');
+    expect(line(at(500), 'rcSheets.v.seisBeamRho')!.capacity).toBe('≤ 2.0 %');
+    expect(line(at(420), 'rcSheets.v.seisJointDepth')).toMatchObject({ ok: false, demand: '20·db = 50 cm', capacity: '40 cm' });
+    expect(line(at(500), 'rcSheets.v.seisJointDepth')).toMatchObject({ ok: false, demand: '26·db = 65 cm' });
+  });
+});

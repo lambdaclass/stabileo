@@ -65,7 +65,7 @@ describe('the structure plans of an export', () => {
     const rows = rowsOf([verified, meshRefused]);
     const item = (r: typeof verified) => ({ kind: 'wall' as const, key: r.key, name: r.name, status: 'ok' as const, bars: 'Ø10 c/20', a: [0, 0] as [number, number], b: [3, 0] as [number, number], thickness: r.thickness, outline: [] });
     const col = { kind: 'column' as const, key: 'column:9:0', name: 'C9', status: 'ok' as const, bars: '4Ø16', at: [0, 0] as [number, number], rotDeg: 0, b: 0.3, h: 0.3, outline: [], rebars: [{ at: [0, 0] as [number, number], dia: 16 }] };
-    const plan = { family: 'vertical' as const, level: 'N1', items: [item(verified), item(meshRefused), col], unplaced: [], slabs: [], axes: [] } as unknown as StructurePlan;
+    const plan = { family: 'vertical' as const, level: 'N1', items: [item(verified), item(meshRefused), col], unplaced: [], slabs: [], axes: [], bounds: { x0: 0, y0: 0, x1: 4, y1: 3 } } as unknown as StructurePlan;
     const items = planRows(rows, { families: ['vertical'], levels: null }, [plan]).structure.flatMap((sp) => sp.items);
     expect(items.map((it) => it.key)).toEqual([verified.key, meshRefused.key, col.key]);
     expect(items[1]).toEqual({ ...item(meshRefused), bars: '', notVerified: true });
@@ -78,7 +78,7 @@ describe('the structure plans of an export', () => {
   it('label a member that does not verify Not verified, a hand-set one with its bars kept, and a verified one plainly', () => {
     const rows = rowsOf([verified, meshRefused, handSet]);
     const item = (r: typeof verified) => ({ kind: 'wall' as const, key: r.key, name: r.name, status: 'ok' as const, bars: 'Ø10 c/20', a: [0, 0] as [number, number], b: [3, 0] as [number, number], thickness: r.thickness, outline: [] });
-    const plan = { family: 'vertical' as const, level: 'N1', items: [item(verified), item(meshRefused), item(handSet)], unplaced: [], slabs: [], axes: [] } as unknown as StructurePlan;
+    const plan = { family: 'vertical' as const, level: 'N1', items: [item(verified), item(meshRefused), item(handSet)], unplaced: [], slabs: [], axes: [], bounds: { x0: 0, y0: 0, x1: 4, y1: 3 } } as unknown as StructurePlan;
     const sp = planRows(rows, { families: ['vertical'], levels: null }, [plan]).structure[0]!;
     expect(sp.items.map((it) => it.notVerified ?? false)).toEqual([false, true, true]);
     expect(sp.items[2]).toEqual({ ...item(handSet), notVerified: true });
