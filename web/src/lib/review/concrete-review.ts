@@ -27,8 +27,13 @@ const statusOf = (r: Read) => ('spanAdopted' in r.row ? lineRowStatus(r.row, r.s
 const overlaps = (r: Read) => !('spanAdopted' in r.row) && r.row.family === 'footing' && r.row.status === 'fail' && onlyOverlaps(r.row);
 /** The checks that stand on their own in a row the sheets cannot assess whole: a base in a code with no footing design, a joint whose punching is not supported. */
 const STAND_ALONE = new Set(['footBearing', 'footContact', 'footBetweenLines', 'punchingIntegrity', 'punchingStirrups'].map((k) => `rcSheets.v.${k}`));
-/** What a row without a status fails all the same. */
-const failsAlone = (r: Read): readonly CheckLine[] => (statusOf(r) === 'none' ? r.row.verifications.filter((v) => !v.ok && STAND_ALONE.has(v.label)) : []);
+const CODE_OUT = 'rcSheets.v.footCodeOut';
+/** What a row fails all the same where the sheets cannot assess it whole, for it has no status or its code designs no footings. */
+function failsAlone(r: Read): readonly CheckLine[] {
+  const failed = r.row.verifications.filter((v) => !v.ok);
+  if (statusOf(r) === 'none') return failed.filter((v) => STAND_ALONE.has(v.label));
+  return failed.some((v) => v.label === CODE_OUT) ? failed.filter((v) => v.label !== CODE_OUT) : [];
+}
 const list = (names: readonly string[]) => `${names.slice(0, NAMES_SHOWN).join(', ')}${names.length > NAMES_SHOWN ? ` +${names.length - NAMES_SHOWN}` : ''}`;
 
 function about(reads: readonly Read[]): Pick<SeniorItem, 'elementIds' | 'plateIds' | 'shellIds'> {
@@ -102,14 +107,15 @@ export function concreteFacts(rows: SheetRows): Record<string, unknown> {
 export function* concreteReviewSteps(rows: SheetRows): Generator<StepsDone, SeniorItem[]> {
   const { all, unread, failing, partly } = sorted(rows), out: SeniorItem[] = [];
   const overlapping = all.filter(overlaps);
-  const byHand = failing.filter((r) => 'isAdopted' in r.row && r.row.isAdopted && r.family !== 'punching');
-  const without = failing.filter((r) => !byHand.includes(r));
+  const whole = failing.filter((r) => !partly.includes(r));
+  const byHand = whole.filter((r) => 'isAdopted' in r.row && r.row.isAdopted && r.family !== 'punching');
+  const without = whole.filter((r) => !byHand.includes(r));
 
   const found: Array<{ r: Read; said: string }> = [];
   for (const [k, r] of without.entries()) {
     yield { done: k, total: without.length };
     const alts = 'spanAdopted' in r.row ? lineAlternatives(r.row, r.spans) : alternatives(r.row);
-    found.push({ r, said: alts.length ? alts.map(altText).join(' ') : partly.includes(r) ? '' : t('review.rc.noSize') });
+    found.push({ r, said: alts.length ? alts.map(altText).join(' ') : t('review.rc.noSize') });
   }
   for (const [k, g] of grouped(found).entries()) {
     out.push({
@@ -117,11 +123,15 @@ export function* concreteReviewSteps(rows: SheetRows): Generator<StepsDone, Seni
       detail: [[...new Set(g.reads.flatMap(why))].slice(0, REASONS_SHOWN).join(', '), g.said].filter(Boolean).join('. '), why: t('review.rc.failsWhy'), ...about(g.reads),
     });
   }
+  // Neither other bars nor a larger section is said to help: what fails is the soil, the plot or a detail.
+  for (const [k, g] of grouped(partly.map((r) => ({ r, said: why(r).join(', ') }))).entries()) {
+    out.push({ key: `concrete-partly-${k}`, status: 'fail', title: `${t(`rcSheets.family.${g.family}`)}: ${list(g.reads.map((r) => r.name))}. ${t('rcSheets.status.fail')}`, detail: g.said, ...about(g.reads) });
+  }
   if (byHand.length) out.push({ key: 'concrete-by-hand', status: 'fail', title: tp('review.rc.byHand', { list: list(byHand.map((r) => r.name)) }), detail: [...new Set(byHand.flatMap(why))].slice(0, REASONS_SHOWN).join(', '), why: t('review.rc.byHandWhy'), ...about(byHand) });
   if (overlapping.length) out.push({ key: 'concrete-overlap', status: 'warn', title: tp('review.rc.overlap', { list: list(overlapping.map((r) => r.name)) }), ...about(overlapping) });
 
   const reasons = new Map<string, Read[]>();
-  for (const r of [...unread, ...partly]) { const need = rowNeeds(r.row, r.spans) ?? 'rcSheets.status.none'; reasons.set(need, [...(reasons.get(need) ?? []), r]); }
+  for (const r of all.filter((x) => unread.includes(x) || partly.includes(x))) { const need = rowNeeds(r.row, r.spans) ?? 'rcSheets.status.none'; reasons.set(need, [...(reasons.get(need) ?? []), r]); }
   for (const [need, reads] of reasons) out.push({ key: `concrete-unread-${need.split('.').at(-1)}`, status: 'pending', title: tp('review.rc.unread', { list: list(reads.map((r) => r.name)) }), detail: t(need), ...about(reads) });
   const left = (rows.left ?? []).reduce((n, l) => n + l.members, 0);
   if (left) out.push({ key: 'concrete-left-out', status: 'pending', title: tpn('rcSheets.leftOut.summary', left) });

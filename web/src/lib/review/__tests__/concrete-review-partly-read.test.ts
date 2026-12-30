@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import '../../store/index';
+import { t } from '../../i18n';
 import type { SheetRow, SheetRows } from '../../store/rc-sheets.svelte';
 import type { CheckLine } from '../../rc-sheets/types';
 import { reviewFacts } from '../../ai/flow/next-step';
@@ -19,27 +20,53 @@ function review(rows: SheetRows) {
   return step.value;
 }
 
+/** What the review says of the rows it does not assess whole: only what fails, never a remedy nobody worked out. */
+function partly(rows: SheetRows) {
+  const items = review(rows), said = items.filter((i) => i.key.startsWith('concrete-partly-'));
+  for (const i of said) expect([i.status, i.why]).toEqual(['fail', undefined]);
+  expect(items.map((i) => i.key).filter((k) => k.startsWith('concrete-fails-') || k === 'concrete-by-hand' || k === 'concrete-ok')).toEqual([]);
+  expect(reviewFacts({ items, steelKg: null, planAreaM2: null })).toMatchObject({ toFix: said.length, fails: true, partial: true });
+  return { said: said.map((i) => [i.title, i.detail]), unread: items.find((i) => i.key === 'concrete-unread-none')!.title };
+}
+
 describe('the review of a row the sheets cannot assess whole', () => {
-  it('reports the soil a base overloads under a code with no footing design, and that the rest is unread', () => {
+  const [OUT, FOOTINGS, JOINTS, FAILS] = [line('footCodeOut', false), t('rcSheets.family.footing'), t('rcSheets.family.punching'), t('rcSheets.status.fail')];
+
+  it.each([['adopted', true], ['proposed', false]] as const)('names the soil an %s base overloads under a code with no footing design, and no other bars or section', (_, adopted) => {
     const rows = rowsOf([], [
-      footing('C1', [line('footBearing', true, 0.8), line('footCodeOut', false)], 'none'),
-      footing('C5', [line('footBearing', false, 6.43), line('footCodeOut', false)], 'none', true),
+      footing('C1', [line('footBearing', true, 0.8), OUT], 'none'),
+      footing('C5', [line('footBearing', false, 6.43), OUT], 'none', adopted),
     ]);
     expect(concreteFacts(rows)).toMatchObject({ elements: 2, verify: 0, fail: 1, notVerified: 1 });
-    const items = review(rows), failed = items.find((i) => i.key === 'concrete-by-hand')!;
-    expect(failed).toMatchObject({ status: 'fail', title: expect.stringContaining('C5') });
-    expect(failed.title).not.toContain('C1');
-    expect(items.find((i) => i.key === 'concrete-unread-none')!.title).toMatch(/C1.*C5/);
-    expect(items.some((i) => i.key === 'concrete-ok')).toBe(false);
-    expect(reviewFacts({ items, steelKg: null, planAreaM2: null })).toMatchObject({ toFix: 1, fails: true, partial: true });
+    const { said, unread } = partly(rows);
+    expect(said).toEqual([[`${FOOTINGS}: C5. ${FAILS}`, t('rcSheets.v.footBearing')]]);
+    expect(unread).toMatch(/C1.*C5/);
   });
 
-  it('reports the integrity bars missing at a joint whose punching is not supported', () => {
+  it('names the property line a base crosses', () => {
+    const { said } = partly(rowsOf([], [footing('C2', [line('footBearing', true, 0.5), line('footBetweenLines', false), OUT], 'none')]));
+    expect(said).toEqual([[`${FOOTINGS}: C2. ${FAILS}`, t('rcSheets.v.footBetweenLines')]]);
+  });
+
+  it('names the integrity bars missing at a joint whose punching is not supported', () => {
     const rows = rowsOf([joint('C2', [line('punchingUnsupported', false), line('punchingIntegrity', false)]), joint('C3', [line('punchingUnsupported', false), line('punchingIntegrity', true)])], []);
     expect(concreteFacts(rows)).toMatchObject({ verify: 0, fail: 1, notVerified: 1 });
-    const items = review(rows);
-    expect(items.find((i) => i.key === 'concrete-fails-0')).toMatchObject({ status: 'fail', title: expect.stringContaining('C2') });
-    expect(items.some((i) => i.key === 'concrete-ok')).toBe(false);
+    const { said, unread } = partly(rows);
+    expect(said).toEqual([[`${JOINTS}: C2. ${FAILS}`, t('rcSheets.v.punchingIntegrity')]]);
+    expect(unread).toMatch(/C2.*C3/);
+  });
+
+  it('leaves unread the rest of overlapping bases under a code with no footing design', () => {
+    const over = [line('footBearing', true, 0.5), OUT, line('footOverlap', false)];
+    const { said, unread } = partly(rowsOf([], [footing('C1', over, 'fail'), footing('C2', over, 'fail')]));
+    expect(said).toEqual([[`${FOOTINGS}: C1, C2. ${FAILS}`, t('rcSheets.v.footOverlap')]]);
+    expect(unread).toMatch(/C1.*C2/);
+  });
+
+  it('says the section or its bars fall short only of a row it assesses whole', () => {
+    const items = review(rowsOf([], [footing('C1', [line('footBearing', false, 1.2)], 'fail', true)]));
+    expect(items.find((i) => i.key === 'concrete-by-hand')?.why).toBe(t('review.rc.byHandWhy'));
+    expect(items.some((i) => i.key.startsWith('concrete-partly-'))).toBe(false);
   });
 
   it('counts footings that only overlap apart from those that verify', () => {
