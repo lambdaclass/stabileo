@@ -19,8 +19,8 @@ function buildingIssuesSafe(): BuildingIssue[] {
   try { return buildingIssues(); } catch { return []; }
 }
 
-/** What the AI is told of the model on the canvas and its results: numbers with the ids they are about, capped in size. */
-export function modelDigest(review?: SeniorReview | null, withFailing = true): string {
+/** The results on hand as the AI is told of them. */
+export function resultsRead(): DigestInput {
   const r3 = resultsStore.results3D, r2 = resultsStore.results;
   const input: DigestInput = {};
   const viewed = viewedResults();
@@ -37,6 +37,11 @@ export function modelDigest(review?: SeniorReview | null, withFailing = true): s
     input.displacements = r2.displacements.map((d) => ({ nodeId: d.nodeId, ux: d.ux, uz: d.uz }));
     input.reactions = r2.reactions.map((r) => ({ nodeId: r.nodeId, fx: r.rx, fz: r.rz }));
   }
+  return input;
+}
+
+/** What the AI is told of the model on the canvas and its results: numbers with the ids they are about, capped in size. */
+export function modelDigest(review?: SeniorReview | null, withFailing = true, input = resultsRead()): string {
   const failing: Pointed[] = [];
   if (review) {
     input.utilization = review.utilization ?? null;

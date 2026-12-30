@@ -48,6 +48,7 @@ export default nbr88Texts({
   swayLarge: "Duża przesuwność: u₂/u₁ = {r}, ponad 1,40; sztywność 80 % i siły zastępcze w każdej kombinacji. Norma wymaga analizy ścisłej albo tej, według oceny projektanta.",
   stabUsed: "Sprawdzenie odczytuje te siły.",
   stabNone: "Sprawdzenie odczytuje bieżącą analizę, bez sił zastępczych z 4.10.7.",
+  stabUnstable: "Jedna z kombinacji nie ma równowagi drugiego rzędu (NBR 8800, 4.10): brak sił do sprawdzenia.",
   crippling: 'Lokalna utrata stateczności środnika słupa',
   webBuckling: 'Wyboczenie środnika słupa przy ściskaniu',
   baseFriction: 'Tarcie pod blachą',

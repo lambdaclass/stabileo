@@ -62,6 +62,6 @@ async function choose(s: S): Promise<CommandEnd> {
 export const useCodes = (): AppCommand => ({
   id: 'use_codes', label: t('autoLoad.family'),
   says: 'the codes of the project: a country, or a family of loads, brings its loads, concrete, steel and timber codes; name a design code to keep the others',
-  takes: { country: oneOf(...COUNTRIES), family: oneOf(...LOAD_FAMILY_CHOICES), concrete: oneOf(...SHEET_CODE_LIST), steel: oneOf(...STEEL_SHEET_CODE_LIST), timber: oneOf(...TIMBER) },
+  takes: { country: oneOf(...COUNTRIES), family: { doc: 'a family of loads by name, where no country says it', read: oneOf(...LOAD_FAMILY_CHOICES).read }, concrete: oneOf(...SHEET_CODE_LIST), steel: oneOf(...STEEL_SHEET_CODE_LIST), timber: oneOf(...TIMBER) },
   run: choose,
 });

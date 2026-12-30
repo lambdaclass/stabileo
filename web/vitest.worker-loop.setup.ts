@@ -2,10 +2,13 @@ import { relative } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { clearInterval, setImmediate, setInterval } from 'node:timers';
 import { MessageChannel } from 'node:worker_threads';
-import { afterAll, afterEach } from 'vitest';
+import { afterAll, afterEach, beforeEach } from 'vitest';
+import { settleReports } from './src/__tests__/worker-yield';
 
 const sampleIntervalMs = 50;
 const warnAtMs = 30_000;
+/** A test allowed this long may hold the event loop past the 60 s Vitest waits for a report. */
+const heavyTestMs = 300_000;
 const now = performance.now.bind(performance);
 let lastSample = now();
 let longestGap = 0;
@@ -37,6 +40,8 @@ function drainPostedMessages() {
     pollPass.port1.postMessage(drain);
   }));
 }
+
+beforeEach(({ task }) => (task.timeout >= heavyTestMs ? settleReports() : undefined));
 
 afterEach(drainPostedMessages);
 
