@@ -3,7 +3,7 @@
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import type { MomentCurvature } from '../../../lib/engine/moment-curvature-types';
   import { roundTicks, tickDecimals } from '../../../lib/rc-sheets/interaction-view';
-  import { eventsOf, pointAt } from '../../../lib/rc-sheets/moment-curvature/view';
+  import { eventsOf, pointAt, type MarkedPoint } from '../../../lib/rc-sheets/moment-curvature/view';
 
   let { curve, demand = null, title }: { curve: MomentCurvature; demand?: number | null; title: string } = $props();
   const fmt = $derived(makeFmt(decimalFor(i18n.locale)));
@@ -19,6 +19,8 @@
   const line = (pts: ReadonlyArray<readonly [number, number]>) => pts.map(([k, m], i) => `${i ? 'L' : 'M'}${X(k).toFixed(1)},${Y(m).toFixed(1)}`).join('');
   const path = $derived(line(curve.points.map((p) => [p.curvature, p.moment])));
   const straight = $derived(ideal ? line([[0, curve.points[0]?.moment ?? 0], [ideal.yieldCurvature, ideal.moment], [Math.max(ideal.ultimateCurvature, ideal.yieldCurvature), ideal.moment]]) : '');
+  /** Their numbers go under the curve, clear of the axis it climbs beside. */
+  const rising = (e: MarkedPoint) => e.event === 'cracking' || e.event === 'firstYield';
   let over = $state<number | null>(null);
   const read = $derived(over === null ? null : pointAt(curve.points, over));
   function follow(e: PointerEvent & { currentTarget: SVGSVGElement }) {
@@ -49,7 +51,7 @@
     {#each events as e, i (e.event)}
       <g class="pt" data-testid="rc-curvature-event" data-event={e.event}>
         <circle cx={X(e.point.curvature)} cy={Y(e.point.moment)} r="3.5" class="dot" />
-        <text x={X(e.point.curvature)} y={Y(e.point.moment) - 7} class="tick mid">{i + 1}</text>
+        <text x={X(e.point.curvature) + (rising(e) ? 9 : 0)} y={Y(e.point.moment) + (rising(e) ? 9 : -7)} class="tick mid">{i + 1}</text>
       </g>
     {/each}
     {#if read}

@@ -66,7 +66,7 @@ describe('the curve of what the sheets adopt', () => {
 
   it('reads the cylinder strength of the weakest concrete behind the rows', async () => {
     await frame();
-    const rows = buildSheetRows(), key = rows.column[0]!.key, id = [...modelStore.model.groups.get(Number(key.split(':')[1]))!.members.elements][0]!;
+    const rows = buildSheetRows(), key = rows.column[0]!.key, id = [...modelStore.model.groups.get(Number(key.split(':')[1]))!.members.elements!][0]!;
     const weak = modelStore.addMaterial({ name: 'weak', e: 25000, nu: 0.2, rho: 25, fy: 21, fc: 21 } as never);
     expect(cylinderStrengthOf([key])).toBe(rows.column[0]!.mat!.fc);
     modelStore.updateElementMaterial(id, weak);

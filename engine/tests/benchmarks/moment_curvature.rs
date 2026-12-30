@@ -113,17 +113,17 @@ fn the_mander_columns_follow_their_reference() {
                 "axial": c["axialLoad"], "direction": UP, "strengthLoss": 0.99,
             }));
             let peak = f(&known["peakMoment"]);
-            assert!((curve.peak.unwrap().moment / peak - 1.0).abs() < 0.015, "{key} {variant}: {:?}", curve.peak);
+            assert!((curve.peak.unwrap().moment / peak - 1.0).abs() < 0.005, "{key} {variant}: {:?}", curve.peak);
             for p in known["points"].as_array().unwrap() {
                 let k = f(&p["phi"]);
                 if curve.points.last().unwrap().curvature > k {
-                    assert!((at(&curve, k) - f(&p["moment"])).abs() < 0.03 * peak, "{key} {variant} at {k}: {} and {}", at(&curve, k), p["moment"]);
+                    assert!(((at(&curve, k) - f(&p["moment"])) / peak).abs() < 0.01, "{key} {variant} at {k}: {} and {}", at(&curve, k), p["moment"]);
                 }
             }
-            let y = curve.points.iter().find(|p| p.bar_strain <= -0.0021).unwrap().curvature;
-            assert!((y / f(&known["phiY"]) - 1.0).abs() < 0.06, "{key} {variant}: {y}");
+            let y = curve.first_yield.unwrap().curvature;
+            assert!((y / f(&known["phiY"]) - 1.0).abs() < 0.01, "{key} {variant}: {y}");
             if variant == "confined" {
-                assert!((curve.ultimate.unwrap().point.curvature / f(&known["phiU"]) - 1.0).abs() < 0.05, "{key}: {:?}", curve.ultimate);
+                assert!((curve.ultimate.unwrap().point.curvature / f(&known["phiU"]) - 1.0).abs() < 0.015, "{key}: {:?}", curve.ultimate);
             }
         }
     }
