@@ -42,7 +42,7 @@ describe('the load check alone: an answer that is not what was asked is applied 
     ['same-resultant-as-written', null],
     ['same-resultant-by-the-tool', 'agrees'],
     ['cancelling-as-written', null],
-    ['cancelling-by-the-tool', null],
+    ['cancelling-by-the-tool', 'agrees'],
     ['support-fixed-ends', 'agrees'],
     ['support-beam-for-cantilever', 'agrees'],
   ] as const)('%s: a success, and the load line says %s', (id, line) => {
