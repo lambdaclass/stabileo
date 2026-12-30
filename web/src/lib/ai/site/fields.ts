@@ -1,5 +1,6 @@
 import { msg, type EngineMessage } from '../../codes/message';
-import { bangladeshiSeismicTown, bangladeshiWindTown, bolivianTown, bolivianWindCity, chileanCommune, colombianMunicipality, indianCity, indianTown, peruvianDistrict, vietnameseSeismicPlace, vietnameseWindPlace } from './places';
+import { CIRSOC102_CITY_SPEED } from '../../codes/cirsoc102/cities';
+import { argentineSpeed, bangladeshiSeismicTown, bangladeshiWindTown, bolivianTown, bolivianWindCity, chileanCommune, colombianMunicipality, indianCity, indianTown, peruvianDistrict, vietnameseSeismicPlace, vietnameseWindPlace } from './places';
 
 export type SiteValue = number | string;
 export type SiteRole = 'basis' | 'wind' | 'snow' | 'seismic';
@@ -28,6 +29,8 @@ export interface SiteField {
   find?: (place: string) => string | undefined;
   /** The values that table gives, which are then not read from the assistant. */
   gives?: readonly string[];
+  /** The value the code in force has at the place for one read off an earlier edition; any other comes back as it is. */
+  current?: (place: string, v: number) => number;
   /** A factor from the parameter's unit to the code's. */
   scale?: number;
 }
@@ -51,12 +54,14 @@ const use = (role: SiteRole, key: string, options: readonly SiteValue[], fallbac
 const acceleration = (key: string, param: string, label: string, description: string, range: readonly [number, number]): SiteField =>
   ({ role: 'seismic', key, param, label, unit: 'g', range, required: true, description: `${description}, in g` });
 
+const ARGENTINE_SPEEDS = Object.entries(CIRSOC102_CITY_SPEED).map(([city, [, v]]) => `${city} ${v}`).join(', ');
+
 const RISK = ['I', 'II', 'III', 'IV'] as const;
 const ASCE_RISK = 'Risk Category, Table 1.5-1: II ordinary, III large occupancies, IV essential';
 
 export const SITE_FIELDS: Readonly<Record<string, readonly SiteField[]>> = {
   'cirsoc102-2025': [
-    wind('basicSpeed', [20, 85], 'Basic wind speed V from CIRSOC 102-2025 Figura 1A for the place (e.g. Buenos Aires 45)'),
+    wind('basicSpeed', [20, 90], `Basic wind speed V of CIRSOC 102-2025, Figuras 1.5-1 A to D, never the one of CIRSOC 102-2005, which is lower (Buenos Aires 45). Risk Category II: ${ARGENTINE_SPEEDS}. Elsewhere, read Figura 1.5-1A, which is 1.225 times the 2005 speed. Category I takes 0.933 of it, III and IV 1.073`, { current: argentineSpeed }),
     { role: 'wind', key: 'exposure', param: 'exposure', label: msg('autoLoad.windExposure'), options: ['B', 'C', 'D'], fallback: 'C', description: 'Terrain exposure, §1.6.3: B urban or wooded with closely spaced obstructions; C open terrain with scattered obstructions (the usual industrial park or rural site); D flat unobstructed coast. Default C' },
     altitude('wind', 'siteAltitudeM', { fallback: 0, description: 'Site altitude above sea level, m (K_e, §1.12). Default 0' }),
   ],
