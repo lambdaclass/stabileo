@@ -84,8 +84,8 @@ export function reviewFlow(chat: AiChatSession, host: FlowHost) {
         const epoch = modelStore.loadEpoch, visit = chat.visit;
         let moved = false;
         const watch = () => { moved ||= designBasis() !== started.basis || designFingerprint() !== started.print; };
-        const still = () => { watch(); return chat.shown && chat.visit === visit && modelStore.loadEpoch === epoch && chat.messages.includes(msg); };
-        const read = await runReview({ signal: cut.signal, still, tell: (now) => { watch(); tell(now); }, sheet: o.sheet ?? null, soFar: (r) => { msg.review = r; host.scroll(); } });
+        const still = () => chat.shown && chat.visit === visit && modelStore.loadEpoch === epoch && chat.messages.includes(msg);
+        const read = await runReview({ signal: cut.signal, still: () => { watch(); return still(); }, tell: (now) => { watch(); tell(now); }, sheet: o.sheet ?? null, soFar: (r) => { msg.review = r; host.scroll(); } });
         return read && { read, ...started, mixed: moved };
       });
       if (!run) return null;
