@@ -58,7 +58,10 @@ describe('the review of a row the sheets cannot assess whole', () => {
 
   it('leaves unread the rest of overlapping bases under a code with no footing design', () => {
     const over = [line('footBearing', true, 0.5), OUT, line('footOverlap', false)];
-    const { said, unread } = partly(rowsOf([], [footing('C1', over, 'fail'), footing('C2', over, 'fail')]));
+    const rows = rowsOf([], [footing('C1', over, 'fail'), footing('C2', over, 'fail')]);
+    expect(concreteFacts(rows)).toMatchObject({ elements: 2, verify: 0, fail: 2, notVerified: 0 });
+    expect(concreteFacts(rows)).not.toHaveProperty('overlap');
+    const { said, unread } = partly(rows);
     expect(said).toEqual([[`${FOOTINGS}: C1, C2. ${FAILS}`, t('rcSheets.v.footOverlap')]]);
     expect(unread).toMatch(/C1.*C2/);
   });
