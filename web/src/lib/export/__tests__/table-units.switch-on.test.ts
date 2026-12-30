@@ -5,7 +5,7 @@ import { projectSetup } from '../../store/project-setup.svelte';
 import { currentWorkbookSheets } from '../../store/project-workbook';
 import { initSolver } from '../../engine/wasm-solver';
 import { parseWorkbook } from '../../excel-import/parse';
-import { DEFAULT_AXES, type AxesChoice } from '../../axes/frame';
+import { allChoices, DEFAULT_AXES, type AxesChoice } from '../../axes/frame';
 import { OTHER_CHOICES } from '../../utils/__tests__/reference-units';
 
 const reset = () => { projectSetup.setUnits({ system: 'SI' }); projectSetup.setAxes(DEFAULT_AXES); modelStore.clear(); };
@@ -46,6 +46,21 @@ describe('the workbook with its loads', () => {
         close(back.model.loads, si.model.loads, at);
         close(back.model.nodes, si.model.nodes, at);
       }
+    }
+  });
+
+  it('comes back as the same loads from every one of the 48 axes, components that are zero included', () => {
+    loaded();
+    modelStore.addDistributedLoad3D(1, 0, 0, -3, -3, undefined, undefined, 1);
+    modelStore.addNodalLoad3D(3, 0, 0, -9, 0, 0, 0, 1);
+    const book = () => parseWorkbook(Object.fromEntries(currentWorkbookSheets(5, { results: false, design: false }).map((s) => [s.name, s.rows])));
+    const stated = (m: ReturnType<typeof book>) => m.model.loads.map((l) => (l.type === 'distributed3d' ? { ...l, data: { qXI: 0, qXJ: 0, ...(l.data as object) } } : l)), si = book();
+    for (const axes of allChoices()) {
+      projectSetup.setAxes(axes);
+      const back = book(), at = JSON.stringify(axes);
+      expect(back.problems, at).toEqual([]);
+      close(stated(back), stated(si), at);
+      close(back.model.nodes, si.model.nodes, at);
     }
   });
 });
