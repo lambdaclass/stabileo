@@ -4,6 +4,7 @@
   import { decimalFor, makeFmt } from '../../../lib/rc-sheets/format';
   import { meshArea, meshLabel } from '../../../lib/rc-sheets/bars';
   import { planDrawing, sufficientReach, type LevelPlan, type PlanBarDrawing } from '../../../lib/rc-sheets/slab-plan';
+  import { offAlong } from '../../../lib/rc-sheets/plan-support';
   import { legLabelBox, placePlanLabels } from '../../../lib/rc-sheets/slab-plan-labels';
   import { localizeCriterion } from '../../../lib/rc-sheets/criteria';
 
@@ -66,10 +67,11 @@
       <text x={sx((p.rect.x0 + p.rect.x1) / 2)} y={sy(p.rect.y1) + 12} class="pname">{p.name} · h={cm(p.h)}</text>
     {/each}
     {#each plan.beams as b, i (i)}
-      <line x1={sx(b.x1)} y1={sy(b.y1)} x2={sx(b.x2)} y2={sy(b.y2)} class="support {b.kind}" stroke-width={Math.max(2, b.b * k)} />
+      {@const ox = offAlong(b, 'x')}{@const oy = offAlong(b, 'y')}
+      <line x1={sx(b.x1 + ox)} y1={sy(b.y1 + oy)} x2={sx(b.x2 + ox)} y2={sy(b.y2 + oy)} class="support {b.kind}" stroke-width={Math.max(2, b.b * k)} />
     {/each}
     {#each plan.columns as c, i (i)}
-      <rect x={sx(c.x) - Math.max(3, c.b * k / 2)} y={sy(c.y) - Math.max(3, c.h * k / 2)} width={Math.max(6, c.b * k)} height={Math.max(6, c.h * k)} class="column" />
+      <rect x={sx(c.x + offAlong(c, 'x')) - Math.max(3, c.b * k / 2)} y={sy(c.y + offAlong(c, 'y')) - Math.max(3, c.h * k / 2)} width={Math.max(6, c.b * k)} height={Math.max(6, c.h * k)} class="column" />
     {/each}
     {#each bars as b (b.id)}
       {@const main = b.legs.reduce((m, l, j) => (l.length > b.legs[m]!.length ? j : m), 0)}
