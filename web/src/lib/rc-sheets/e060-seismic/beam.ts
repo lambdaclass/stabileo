@@ -6,6 +6,7 @@ import { barArea, faceLayout, groupsArea } from '../bars';
 import type { Fmt } from '../format';
 import { throughColumn } from '../seismic';
 import { COLUMN_BAR } from '../beam-line';
+import { extentOf } from '../support-end';
 import type { BeamContext, BeamDemand } from '../beam-row';
 import { check, ratioOf, type BarGroup, type BeamAdopted, type CheckLine, type Step } from '../types';
 import { FC_RANGE, FRAME_RULES, LEGS_APART, beamHoopSpacing, concreteAllowed, frameOf, leastHoop, type E060System } from './rules';
@@ -121,7 +122,7 @@ export function jointDiameters(diameters: readonly number[], system: E060System 
 
 /** The room for the hooks at the columns the line ends in, m (12.5): the bars of a face that hinges there develop fy. */
 export function endRoom(beams: ReadonlyArray<Pick<BeamDemand, 'ends' | 'line'>>, cover: number, hoop: number): number {
-  const at = (d: Pick<BeamDemand, 'ends' | 'line'> | undefined, k: 'start' | 'end') => { const e = d?.ends?.[k]; return e?.kind === 'column' && e.half > 0 ? 2 * e.half - cover - hoop / 1000 - COLUMN_BAR : Infinity; };
+  const at = (d: Pick<BeamDemand, 'ends' | 'line'> | undefined, k: 'start' | 'end') => { const e = d?.ends?.[k]; return e?.kind === 'column' && extentOf(e) > 0 ? extentOf(e) - cover - hoop / 1000 - COLUMN_BAR : Infinity; };
   const order = [...beams].sort((p, q) => (p.line?.index ?? 0) - (q.line?.index ?? 0));
   return Math.min(at(order[0], 'start'), at(order[order.length - 1], 'end'));
 }
@@ -130,8 +131,8 @@ export function endRoom(beams: ReadonlyArray<Pick<BeamDemand, 'ends' | 'line'>>,
 export function widthLimit(d: Pick<BeamDemand, 'h' | 'ends' | 'posts'>): number {
   const widths = (['start', 'end'] as const).flatMap((k) => {
     const end = d.ends?.[k], post = d.posts?.[k];
-    if (end?.kind !== 'column' || !post || !(end.half > 0)) return [];
-    const along = 2 * end.half, across = Math.abs(post.b - along) <= Math.abs(post.h - along) ? post.h : post.b;
+    if (end?.kind !== 'column' || !post || !(extentOf(end) > 0)) return [];
+    const along = extentOf(end), across = Math.abs(post.b - along) <= Math.abs(post.h - along) ? post.h : post.b;
     return [across + 1.5 * d.h];
   });
   return widths.length ? Math.min(...widths) : Infinity;

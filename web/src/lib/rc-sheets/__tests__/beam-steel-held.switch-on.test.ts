@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { beamRow, type BeamContext, type BeamDemand, type BeamEnd, type SectionEnv } from '../beam-row';
 import { rulesFor } from '../codes';
 import { makeFmt } from '../format';
-import { faceRule } from '../seismic';
+import { faceRule, jointBars, jointDepth } from '../seismic';
 import type { SheetCode } from '../types';
 
 const fmt = makeFmt('.');
@@ -52,6 +52,28 @@ describe('chapter 18', () => {
     expect(line(r, 'rcSheets.e060.v.continuous')).toMatchObject({ ok: true, clause: '§18.6.3.1' });
     expect(line(r, 'rcSheets.v.seisJointDepth')).toMatchObject({ ok: true, clause: '§18.8.2.3' });
     expect(Math.max(...[...r.adopted.top, ...r.adopted.bottom].map((g) => g.dia))).toBeLessThanOrEqual(20);
+  });
+
+  it('a column off its node lets through the bars of the same column on it, whichever way it stands', () => {
+    const at = (half: number, outer?: number) => {
+      const held: BeamEnd = { kind: 'column', half, ...(outer === undefined ? {} : { outer }) };
+      return beam(60, 90, { ...inner, ends: { start: held, end: held } });
+    };
+    expect(jointBars([10, 12, 16, 20, 25], [at(0.2)], 420)).toEqual([10, 12, 16, 20]);
+    for (const [half, outer] of [[0.3, 0.1], [0.1, 0.3], [0, 0.4], [0.4, 0]] as const) {
+      expect(jointBars([10, 12, 16, 20, 25], [at(half, outer)], 420), `${half} + ${outer}`).toEqual([10, 12, 16, 20]);
+      const depth = jointDepth(at(half, outer), 20, 420)!, centred = jointDepth(at(0.2), 20, 420)!;
+      expect(depth.has).toBeCloseTo(centred.has, 9);
+      expect(depth.need).toBeCloseTo(centred.need, 9);
+    }
+  });
+
+  it('a wall the beam crosses is no beam-column joint: its bars are free and its thickness is not checked as one', () => {
+    const wall: BeamEnd = { kind: 'column', half: 0.1, wall: true }, across = beam(60, 90, { ...inner, ends: { start: wall, end: wall } });
+    expect(jointBars([10, 12, 16, 20, 25], [across], 420)).toEqual([10, 12, 16, 20, 25]);
+    expect(jointDepth(across, 25, 420)).toBeNull();
+    expect(jointDepth(beam(60, 90, { ...inner, ends: { start: wall, end: column(0.2) } }), 25, 420)!.has).toBeCloseTo(0.4, 9);
+    expect(line(beamRow(across, ctx({ seismic }), undefined, fmt), 'rcSheets.v.seisJointDepth')).toBeUndefined();
   });
 
   it('asks for the steel a face lacks: 1.4·b·d/fy with 25 MPa concrete', () => {
