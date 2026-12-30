@@ -71,6 +71,17 @@ fn validation_ec2_annex_b_reference_values() {
     }
 }
 
+/// 3.1.4(6): only the drying part waits for the end of curing. For C30/37, ε_ca(∞) = 2.5·(30 − 10) = 50e-6
+/// and ε_ca(t) = (1 − e^(−0.2·√t))·50e-6.
+#[test]
+fn validation_ec2_autogenous_shrinkage_starts_at_casting() {
+    let at = |t: f64| ec2_shrinkage_strain(&params_c30(), t);
+    assert_eq!(at(0.0), 0.0);
+    assert!((at(1.0) - 9.06346e-6).abs() < 1e-10, "one day: {}", at(1.0));
+    assert!((at(3.0) - 14.63888e-6).abs() < 1e-10, "end of curing: {}", at(3.0));
+    assert!((at(3.0 + 1e-9) - at(3.0)).abs() < 1e-12, "a jump at the end of curing");
+}
+
 #[test]
 fn validation_ec2_creep_is_continuous_at_fcm_35() {
     let at = |fc: f64| ec2_creep_coefficient(&ConcreteCreepParams { fc, ..params_c30() }, 25_550.0);

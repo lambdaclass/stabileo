@@ -128,11 +128,12 @@ fn ec2_kh(h0: f64) -> f64 {
     POINTS[3].1
 }
 
-/// The shrinkage strain ε_cs(t) of EN 1992-1-1 3.1.4(6) and B.2, a shortening, drying from 3 days.
+/// The shrinkage strain ε_cs(t) of EN 1992-1-1 3.1.4(6) and B.2, a shortening: the autogenous part
+/// grows from casting, the drying part from the end of curing at 3 days.
 pub fn ec2_shrinkage_strain(params: &ConcreteCreepParams, t_days: f64) -> f64 {
     let ConcreteCreepParams { fc: fcm, rh, h0, .. } = *params;
     let t_s = 3.0;
-    if t_days <= t_s { return 0.0; }
+    if t_days <= 0.0 { return 0.0; }
 
     let (alpha_ds1, alpha_ds2) = match params.cement_class.as_str() {
         "S" => (3.0, 0.13),
@@ -141,7 +142,7 @@ pub fn ec2_shrinkage_strain(params: &ConcreteCreepParams, t_days: f64) -> f64 {
     };
     let beta_rh = 1.55 * (1.0 - (rh / 100.0).powi(3));
     let eps_cd0 = 0.85 * (220.0 + 110.0 * alpha_ds1) * (-alpha_ds2 * fcm / 10.0).exp() * 1e-6 * beta_rh;
-    let dt = t_days - t_s;
+    let dt = (t_days - t_s).max(0.0);
     let beta_ds = dt / (dt + 0.04 * h0.powf(1.5));
 
     let eps_ca_inf = 2.5 * (fcm - 18.0).max(0.0) * 1e-6;
